@@ -19,7 +19,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 Let `f` be locally integrable on `(0, ∞)`. Its Mellin transform `𝓜f(z) = ∫₀^∞ t^{z-1} f(t) dt`
 converges absolutely only on a vertical strip, whose left edge is set by the behaviour of `f` at
 `0+` and whose right edge by its behaviour at `+∞`. An asymptotic expansion of `f` at either end
-continues `𝓜f` across that edge, with simple poles: residue `a_k` at `-α_k` for an expansion at
+continues `𝓜f` across it, with possible simple poles: residue `a_k` at `-α_k` for an expansion at
 `0+`, and residue `-b_k` at `β_k` for an expansion at `+∞`.
 
 If `f(t) ∼ ∑ a_k t^{α_k}` as `t → 0+`, subtracting the first `n` terms on `(0, 1]` and integrating
@@ -44,12 +44,9 @@ restriction on `z`: a nonzero coefficient `a_k` of an expansion with strictly in
 integrals of functions with values in a complex normed space `E`; the identities which subtract
 terms of an expansion, move the split point or rescale the variable assume `E` complete.
 
-The two continuations are exchanged by the substitution `t ↦ t⁻¹`
-(`TauCeti.mellinContAtTop_eq_mellinContAtZero`), which is how the results at `+∞` are derived
-from those at `0+`. The split point `1` of the defining formulas may be moved to any `R > 0`, the
-explicit terms `a_k/(z + α_k)` becoming `a_k R^{z+α_k}/(z + α_k)`; with the substitution `u = x t`
-this shows that the continuation of `t ↦ f(x t)`, whose coefficients are `x^{α_k} a_k` (respectively
-`x^{-β_k} b_k`), is `x^{-z}` times that of `f`, as for the Mellin transform itself.
+Inversion exchanges the continuations (`TauCeti.mellinContAtTop_eq_mellinContAtZero`).
+Moving the split point from `1` to `R > 0` yields the usual scaling law for `t ↦ f(x t)`
+with rescaled coefficients and transform multiplied by `x^{-z}`.
 
 These continuations are the analytic input of the Mellin-transform methods for the asymptotics
 of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(ii)) and of the distributional methods of DLMF §2.6.
@@ -68,10 +65,8 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(ii)) and of the distribution
   terms subtracted, each continuation is the Mellin integral split at `1`.
 * `TauCeti.mellinContAtZero_eq_mellin`, `TauCeti.mellinContAtTop_eq_mellin`: the continuations
   agree with `mellin f` wherever it converges absolutely.
-* `TauCeti.hasMellin_sub_sum_mellinContAtZero`, `TauCeti.hasMellin_sub_sum_mellinContAtTop`: to the
-  left of the candidate poles `-α_k`, `k < n`, respectively to the right of the candidate poles
-  `β_k`, `k < n`, the continuation is the Mellin transform of the remainder
-  `f(t) - ∑_{k<n} a_k t^{α_k}`, respectively `f(t) - ∑_{k<n} b_k t^{-β_k}`.
+* `TauCeti.hasMellin_sub_sum_mellinContAtZero`, `TauCeti.hasMellin_sub_sum_mellinContAtTop`:
+  beyond the candidate poles the continuation is the Mellin transform of the remainder.
 * `TauCeti.mellinContAtZero_eq_of_le`, `TauCeti.mellinContAtTop_eq_of_le`: independence of the
   number of terms where the domains overlap. `TauCeti.mellinContAtTop_eq_of_le_of_isBigO`: the
   same at `+∞` from remainder bounds at the intermediate orders only.
@@ -369,6 +364,16 @@ theorem mellinContAtZero_eq_mellin [CompleteSpace E]
     rw [mellinContAtZero_succ (integrableOn_Ioc_sub_sum_of_mellinConvergent hfz fun j _ ↦
       hpos j) (or_iff_not_imp_left.mpr (hpos n)), ih]
 
+/-- An expansion at zero and a power bound at infinity give absolute Mellin convergence
+on the strip between the two exponents. -/
+theorem mellinConvergent_of_expansion (hf : LocallyIntegrableOn f (Ioi 0))
+    {b : ℝ} (hb : f =O[atTop] (· ^ (-b)))
+    (hexp : HasAsymptoticExpansion (𝓝[>] 0) (fun k (t : ℝ) ↦ (t : ℂ) ^ α k) a f)
+    (hz₀ : -(α 0).re < z.re) (hzb : z.re < b) : MellinConvergent f z := by
+  refine mellinConvergent_of_isBigO_rpow hf hb hzb ?_ hz₀
+  simpa only [Finset.range_zero, Finset.sum_empty, sub_zero] using
+    (hexp.isBigO 0).trans_ofReal_cpow_rpow eventually_mem_nhdsWithin (neg_neg (α 0).re).symm
+
 /-- The continuation at `0+` assembled (DLMF 2.5.25–2.5.26): for an expansion of `f` at `0+` with
 strictly increasing `Re α_k` and `f = O(t^{-b})` at `+∞`, `mellinContAtZero f a α n` is holomorphic
 on the strip `-Re α_n < Re z < b` away from the poles `-α_k`, agrees with the continuation through
@@ -392,11 +397,7 @@ theorem mellinContAtZero_spec [CompleteSpace E] (hf : LocallyIntegrableOn f (Ioi
     · exact (mellinContAtZero_eq_of_le hf hexp hα.monotone hnm
         (by rwa [min_eq_left hnm] at hz)).symm
     · exact mellinContAtZero_eq_of_le hf hexp hα.monotone hmn (by rwa [min_eq_right hmn] at hz)
-  · have hbot : f =O[𝓝[>] 0] (· ^ (-(-(α 0).re))) := by
-      simpa only [Finset.range_zero, Finset.sum_empty, sub_zero] using
-        (hexp.isBigO 0).trans_ofReal_cpow_rpow eventually_mem_nhdsWithin (neg_neg (α 0).re).symm
-    exact mellinContAtZero_eq_mellin hexp hα
-      (mellinConvergent_of_isBigO_rpow hf hb hz.2 hbot hz.1) n
+  · exact mellinContAtZero_eq_mellin hexp hα (mellinConvergent_of_expansion hf hb hexp hz.1 hz.2) n
 
 /-- The continuation at `0+` may be split at any `R > 0` instead of `1`:
 `∫₀^R t^{z-1} (f(t) - ∑_{k<n} a_k t^{α_k}) dt + ∑_{k<n} a_k R^{z+α_k}/(z + α_k)

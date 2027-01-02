@@ -906,6 +906,17 @@ theorem rpow_of_norm_le_mul [Norm V] [SeminormedAddGroup W] [Norm U]
 
 end IsBigO
 
+/-- Along any filter where `t` tends to infinity, an eventual bound by a multiple of
+`(1 + t)^p` gives a bound of order `t^p`, for any real exponent. -/
+theorem isBigO_rpow_of_norm_le_mul_one_add_rpow {X E : Type*} [Norm E] {l : Filter X}
+    {t : X → ℝ} {g : X → E} {C p : ℝ} (ht : Tendsto t l atTop)
+    (hg : ∀ᶠ x in l, ‖g x‖ ≤ C * (1 + t x) ^ p) : g =O[l] fun x ↦ t x ^ p := by
+  have h := (TauCeti.isTheta_one_add_rpow_rpow_atTop one_pos p).isBigO.comp_tendsto ht
+  simp only [Function.comp_def, Real.rpow_one, one_mul] at h
+  refine IsBigO.trans (.of_bound C ?_) h
+  filter_upwards [hg, ht.eventually_ge_atTop 0] with x hx hx₀
+  rwa [Real.norm_of_nonneg (by positivity)]
+
 /-- **A power law along the natural numbers holds in every degree.** If `u n = O(n ^ e)` as
 `n → ∞`, then `‖u n‖ ≤ C * (1 + n) ^ e` for every `n`, including `n = 0`, for some constant `C`. -/
 theorem IsBigO.exists_norm_le_mul_one_add_rpow {E : Type*} [Norm E] {u : ℕ → E} {e : ℝ}

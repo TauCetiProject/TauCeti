@@ -16,7 +16,7 @@ import TauCeti.Analysis.BoundedVariation.IntervalIntegral
 import TauCeti.Analysis.BoundedVariation.RiemannSum
 import TauCeti.Analysis.MellinTransform.Analytic
 import TauCeti.Analysis.MellinTransform.Basic
-import TauCeti.Analysis.MellinTransform.Continued
+import TauCeti.Analysis.MellinTransform.Continued.Basic
 import TauCeti.Analysis.MellinTransform.Series
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Exp.LatticeSum

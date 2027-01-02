@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 
-import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
@@ -21,7 +21,8 @@ On a finite-dimensional real normed space of dimension `d`, a locally integrable
 `O((1 + ‖x‖) ^ (-r))` at infinity for some `r > d` is integrable, for every additive Haar measure
 (`MeasureTheory.LocallyIntegrable.integrable_of_isBigO_one_add_norm_rpow_neg`). This combines
 Mathlib's integrability of the Japanese bracket (`integrable_one_add_norm`) with its criterion
-`MeasureTheory.LocallyIntegrable.integrable_of_isBigO_cocompact`.
+`MeasureTheory.LocallyIntegrable.integrable_of_isBigO_cocompact`. The bound may equally be
+`O(‖x‖ ^ (-r))` (`MeasureTheory.LocallyIntegrable.integrable_of_isBigO_norm_rpow_neg`).
 
 For a bounded scalar action and `F = O(P)`, the weighted norm `Q * ‖ψ • F‖` is integrable if
 it is almost everywhere strongly measurable and `P * Q * ‖ψ‖` is integrable
@@ -71,6 +72,16 @@ theorem LocallyIntegrable.integrable_of_isBigO_one_add_norm_rpow_neg
     (hf : LocallyIntegrable f μ) {r : ℝ} (hr : (finrank ℝ E : ℝ) < r)
     (ho : f =O[cocompact E] fun x ↦ (1 + ‖x‖) ^ (-r)) : Integrable f μ :=
   hf.integrable_of_isBigO_cocompact ho ((integrable_one_add_norm hr).integrableAtFilter _)
+
+/-- A locally integrable function on a finite-dimensional real normed space which is
+`O(‖x‖ ^ (-r))` at infinity, with `r` larger than the dimension, is integrable. -/
+theorem LocallyIntegrable.integrable_of_isBigO_norm_rpow_neg
+    (hf : LocallyIntegrable f μ) {r : ℝ} (hr : (finrank ℝ E : ℝ) < r)
+    (ho : f =O[cocompact E] fun x ↦ ‖x‖ ^ (-r)) : Integrable f μ := by
+  have h := (TauCeti.isTheta_one_add_rpow_rpow_atTop one_pos (-r)).symm.isBigO.comp_tendsto
+    (tendsto_norm_cocompact_atTop (E := E))
+  simp only [Function.comp_def, Real.rpow_one, one_mul] at h
+  exact hf.integrable_of_isBigO_one_add_norm_rpow_neg hr (ho.trans h)
 
 /-- If `w` is integrable on `s ⊆ [a, ∞)` and `h` is continuous on `[a, ∞)` and bounded at `+∞`
 (`h =O[atTop] (1 : ℝ → ℝ)`), then `t ↦ w t • h t` is integrable on `s`. -/

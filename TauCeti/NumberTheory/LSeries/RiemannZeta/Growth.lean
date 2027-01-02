@@ -10,8 +10,10 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.Analysis.Complex.GrowthOrder
 public import TauCeti.Analysis.Complex.VerticalStrip.Growth
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Order
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 import TauCeti.NumberTheory.LFunctions.Data.RiemannZeta
 import TauCeti.NumberTheory.LFunctions.GammaFactor.Vertical
@@ -19,6 +21,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Bounds
 import TauCeti.NumberTheory.LSeries.RiemannZeta.FunctionalEquation
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Growth of the pole-removed Riemann zeta function
@@ -52,6 +55,8 @@ the convexity exponent.
   every height.
 * `TauCeti.exists_norm_LFunctionTrivChar₁_one_le_rpow_of_norm_sub_le`: the same polynomial growth
   on closed discs of a fixed radius centred on a vertical line.
+* `TauCeti.exists_isBigO_riemannZeta_abs_rpow`: `ζ(σ + it) = O(|t| ^ B)` as `|t| → ∞`, uniformly
+  for `σ` in a bounded interval.
 
 ## References
 
@@ -260,5 +265,37 @@ theorem exists_norm_LFunctionTrivChar₁_one_le_rpow_of_norm_sub_le (σ₀ R : �
     · exact le_max_left _ _
   simpa only [one_mul] using le_mul_rpow_mul_rpow_of_norm_sub_le
     (zero_le_one.trans (le_max_right _ _)) zero_le_one (le_max_right _ _) hstrip hs₀ hw
+
+/-- On every vertical strip `a ≤ σ ≤ b` the Riemann zeta function has polynomial growth:
+`ζ(σ + it) = O(|t| ^ B)` as `|t| → ∞`, uniformly in `σ`, for some `B`. -/
+theorem exists_isBigO_riemannZeta_abs_rpow (a b : ℝ) :
+    ∃ B : ℝ, (fun q : ℝ × ℝ ↦ riemannZeta (q.1 + q.2 * I))
+      =O[𝓟 (Icc a b) ×ˢ cocompact ℝ] fun q ↦ |q.2| ^ B := by
+  obtain ⟨C, -, B, -, hC⟩ :=
+    hasVerticalStripGrowth_LFunctionTrivChar₁_one.exists_bound_of_continuousOn
+      (differentiable_LFunctionTrivChar₁ 1).continuous.continuousOn (a := a) (b := b)
+  refine ⟨B, Asymptotics.isBigO_rpow_of_norm_le_mul_one_add_rpow (C := C)
+    (tendsto_abs_cocompact_atTop.comp tendsto_snd) ?_⟩
+  filter_upwards [prod_mem_prod (mem_principal_self _)
+    (tendsto_abs_cocompact_atTop.eventually_ge_atTop 1)] with q ⟨hq, ht⟩
+  set s : ℂ := q.1 + q.2 * I with hs
+  have him : 1 ≤ |s.im| := by simpa [hs] using ht
+  have h := hC s (by simpa [hs] using hq)
+  rw [LFunctionTrivChar₁_one_apply_of_ne_one (ne_one_of_one_le_abs_im him), norm_mul] at h
+  simpa [hs, Function.comp_def] using
+    (le_mul_of_one_le_left (norm_nonneg _) (one_le_norm_sub_one him)).trans h
+
+/-- A product of `ζ` with a function of rapid decay on a vertical strip has rapid decay. -/
+theorem isBigO_riemannZeta_mul {M : ℂ → ℂ} {u v : ℝ}
+    (hM : ∀ K : ℝ, (fun q : ℝ × ℝ ↦ M (q.1 + q.2 * I)) =O[𝓟 (Icc u v) ×ˢ cocompact ℝ]
+      fun q ↦ |q.2| ^ (-K)) (K : ℝ) :
+    (fun q : ℝ × ℝ ↦ riemannZeta (q.1 + q.2 * I) * M (q.1 + q.2 * I))
+      =O[𝓟 (Icc u v) ×ˢ cocompact ℝ] fun q ↦ |q.2| ^ (-K) := by
+  obtain ⟨B, hB⟩ := exists_isBigO_riemannZeta_abs_rpow u v
+  refine (hB.mul (hM (B + K))).congr' EventuallyEq.rfl ?_
+  filter_upwards [tendsto_snd.eventually
+    (tendsto_abs_cocompact_atTop.eventually_gt_atTop (0 : ℝ))] with q hq
+  rw [← Real.rpow_add hq]
+  ring_nf
 
 end TauCeti

@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Analysis.MellinTransform
 public import TauCeti.Analysis.Contour.Residue.Basic
-import TauCeti.Analysis.Contour.ConnectorLimit
-import TauCeti.Analysis.Contour.VerticalLineShift
-import TauCeti.Analysis.Contour.Residue.VerticalLineShift
-import TauCeti.Analysis.MellinInversion
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Contour.ConnectorLimit
+import TauCeti.Analysis.Contour.Residue.SimplePole
+import TauCeti.Analysis.Contour.Residue.VerticalLineShift
+import TauCeti.Analysis.Contour.VerticalLineShift
+import TauCeti.Analysis.MellinInversion
 
 /-!
 # Shifting the line of Mellin inversion (DLMF 2.5.6)
@@ -142,5 +143,18 @@ theorem mellinInv_eq_mellinInv_of_differentiableOn {E : Type*} [NormedAddCommGro
     (Contour.tendsto_intervalIntegral_horizontal (by rwa [uIcc_of_le hdc]))
   simp only [mellinInv, hFdef] at hEq ⊢
   rw [hEq]
+
+/-- The residue of `x^{-z} G(z)` at a point where `G` has at most a simple pole. -/
+theorem residue_cpow_neg_mul {G : ℂ → ℂ} {p L : ℂ} {x : ℂ} (hx : x ≠ 0)
+    (hd : ∀ᶠ z in 𝓝[≠] p, DifferentiableAt ℂ G z)
+    (h : Tendsto (fun z ↦ (z - p) * G z) (𝓝[≠] p) (𝓝 L)) :
+    Contour.residue (fun z ↦ x ^ (-z) * G z) p = x ^ (-p) * L := by
+  have hpow : Differentiable ℂ fun z : ℂ ↦ x ^ (-z) := fun z ↦
+    (differentiableAt_id.neg).const_cpow (Or.inl hx)
+  have hG := Contour.meromorphicAt_of_tendsto_sub_mul hd h
+  rw [funext fun z ↦ mul_comm (x ^ (-z)) (G z), mul_comm,
+    Contour.residue_mul_of_neg_one_le hG
+      (Contour.neg_one_le_meromorphicOrderAt_of_tendsto_sub_mul h) (hpow.analyticAt p),
+    Contour.residue_eq_of_tendsto_sub_mul hG h]
 
 end TauCeti
