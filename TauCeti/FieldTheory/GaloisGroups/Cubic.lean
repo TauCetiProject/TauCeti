@@ -23,12 +23,13 @@ Galois image lies in the alternating group exactly when the discriminant is a sq
 discriminant therefore determines the Galois group of an irreducible separable cubic on its
 own: the label is `3T1` when `f.discr` is a square and `3T2` when it is not.
 
-The two classical examples over `ℚ` are computed in full. The cubic `X³ - 3X - 1` has discriminant
-`81 = 9²`, so its Galois group is cyclic of order three; the cubic `X³ - 2` has discriminant
-`-108`, which is not a square in `ℚ` since it is negative, so its Galois group is `S₃`, of order
-six. Irreducibility over `ℚ` is checked by the integral root theorem and a reduction modulo a small
-prime. In a field of characteristic zero, the cube roots of `2` are then the products of one of
-them with the cube roots of unity, and `X³ - 2` is the minimal polynomial over `ℚ` of each.
+The classical examples over `ℚ` are computed in full. The cubics `X³ - 3X - 1` and `X³ - 3X + 1`
+have discriminant `81 = 9²`, so their Galois groups are cyclic of order three; the cubic `X³ - 2`
+has discriminant `-108`, which is not a square in `ℚ` since it is negative, so its Galois group is
+`S₃`, of order six. Irreducibility over `ℚ` is checked by the integral root theorem and a
+reduction modulo a small prime. In a field of characteristic zero, the cube roots of `2` are then
+the products of one of them with the cube roots of unity, and `X³ - 2` is the minimal polynomial
+over `ℚ` of each.
 
 ## Main results
 
@@ -43,6 +44,9 @@ them with the cube roots of unity, and `X³ - 2` is the minimal polynomial over 
   that of `X³ - 2` is not.
 * `TauCeti.hasGaloisLabel_X_pow_three_sub_three_mul_X_sub_one`: `X³ - 3X - 1` over `ℚ` has label
   `3T1`, and `TauCeti.natCard_gal_X_pow_three_sub_three_mul_X_sub_one`: its Galois group has
+  order `3`.
+* `TauCeti.hasGaloisLabel_X_pow_three_sub_three_mul_X_add_one`: `X³ - 3X + 1` over `ℚ` has label
+  `3T1`, and `TauCeti.natCard_gal_X_pow_three_sub_three_mul_X_add_one`: its Galois group has
   order `3`.
 * `TauCeti.hasGaloisLabel_X_pow_three_sub_two`: `X³ - 2` over `ℚ` has label `3T2`, and
   `TauCeti.natCard_gal_X_pow_three_sub_two`: its Galois group has order `6`.
@@ -127,7 +131,7 @@ theorem hasGaloisLabel_three_one_iff :
 
 end General
 
-/-! ### Two cubics over `ℚ` -/
+/-! ### Three cubics over `ℚ` -/
 
 /-- The discriminant of `X³ - 3X - 1` is `81`. -/
 theorem discr_X_pow_three_sub_three_mul_X_sub_one :
@@ -149,6 +153,25 @@ theorem irreducible_X_pow_three_sub_three_mul_X_sub_one :
     (by monicity!) (by compute_degree!) fun m hm => by
       have h2 := congrArg (Int.cast : ℤ → ZMod 2) hm
       push_cast [eval_sub, eval_pow, eval_X, eval_mul, eval_one, eval_ofNat] at h2
+      generalize (m : ZMod 2) = y at h2
+      revert y
+      decide
+  simpa using this
+
+/-- The discriminant of `X³ - 3X + 1` is `81`. -/
+theorem discr_X_pow_three_sub_three_mul_X_add_one :
+    (X ^ 3 - 3 * X + 1 : ℚ[X]).discr = 81 := by
+  rw [discr_of_degree_eq_three (by compute_degree!)]
+  simp only [coeff_add, coeff_sub, coeff_X_pow, coeff_X, coeff_one, coeff_ofNat_mul]
+  norm_num
+
+/-- `X³ - 3X + 1` is irreducible over `ℚ`: it has no root modulo `2`, so no integral root. -/
+theorem irreducible_X_pow_three_sub_three_mul_X_add_one :
+    Irreducible (X ^ 3 - 3 * X + 1 : ℚ[X]) := by
+  have := Monic.irreducible_map_of_natDegree_eq_three (K := ℚ) (g := (X ^ 3 - 3 * X + 1 : ℤ[X]))
+    (by monicity!) (by compute_degree!) fun m hm => by
+      have h2 := congrArg (Int.cast : ℤ → ZMod 2) hm
+      push_cast [eval_add, eval_sub, eval_pow, eval_X, eval_mul, eval_one, eval_ofNat] at h2
       generalize (m : ZMod 2) = y at h2
       revert y
       decide
@@ -257,6 +280,14 @@ theorem hasGaloisLabel_X_pow_three_sub_three_mul_X_sub_one :
       irreducible_X_pow_three_sub_three_mul_X_sub_one, by compute_degree!,
       discr_X_pow_three_sub_three_mul_X_sub_one ▸ ⟨9, by norm_num⟩⟩
 
+/-- **`X³ - 3X + 1` has label `3T1`**: its Galois group over `ℚ` is cyclic of order three. -/
+theorem hasGaloisLabel_X_pow_three_sub_three_mul_X_add_one :
+    HasGaloisLabel (X ^ 3 - 3 * X + 1 : ℚ[X]) (⟨0, by simp⟩ : TransitiveGroupIndex 3) :=
+  (hasGaloisLabel_three_zero_iff (by simp)).mpr
+    ⟨irreducible_X_pow_three_sub_three_mul_X_add_one.separable,
+      irreducible_X_pow_three_sub_three_mul_X_add_one, by compute_degree!,
+      discr_X_pow_three_sub_three_mul_X_add_one ▸ ⟨9, by norm_num⟩⟩
+
 /-- **`X³ - 2` has label `3T2`**: its Galois group over `ℚ` is the symmetric group on its three
 roots. The discriminant `-108` is negative, hence not a square. -/
 theorem hasGaloisLabel_X_pow_three_sub_two :
@@ -271,6 +302,12 @@ theorem hasGaloisLabel_X_pow_three_sub_two :
 theorem natCard_gal_X_pow_three_sub_three_mul_X_sub_one :
     Nat.card (X ^ 3 - 3 * X - 1 : ℚ[X]).Gal = 3 := by
   rw [hasGaloisLabel_X_pow_three_sub_three_mul_X_sub_one.natCard_gal,
+    natCard_referenceSubgroup_three_zero]
+
+/-- The Galois group of `X³ - 3X + 1` over `ℚ` has order `3`. -/
+theorem natCard_gal_X_pow_three_sub_three_mul_X_add_one :
+    Nat.card (X ^ 3 - 3 * X + 1 : ℚ[X]).Gal = 3 := by
+  rw [hasGaloisLabel_X_pow_three_sub_three_mul_X_add_one.natCard_gal,
     natCard_referenceSubgroup_three_zero]
 
 /-- The Galois group of `X³ - 2` over `ℚ` has order `6`. -/

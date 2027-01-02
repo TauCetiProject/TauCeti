@@ -36,6 +36,8 @@ Both follow from `TauCeti.KaehlerDeRham.extDeriv_smul_of_D_eq_zero`.
 * `TauCeti.KaehlerDeRham.extDeriv_pow_smul_of_natCast_eq_zero`: the exterior derivative commutes
   with multiplication by `s ^ m` when `m` vanishes in `S`.
 * `TauCeti.KaehlerDeRham.extDeriv_pow_char_smul`: the case of `p`-th powers in characteristic `p`.
+* `TauCeti.KaehlerDeRham.extDerivFrobeniusImage_comp_extDerivFrobeniusImage`: `d ∘ d = 0` for
+  `extDerivFrobeniusImage`.
 -/
 
 public section
@@ -73,5 +75,12 @@ noncomputable def extDerivFrobeniusImage (hm : (m : S) = 0) :
 theorem extDerivFrobeniusImage_apply (hm : (m : S) = 0) (ω : ExteriorAlgebra S Ω[S⁄R]) :
     extDerivFrobeniusImage R hm ω = extDeriv R S ω :=
   (rfl)
+
+/-- `extDerivFrobeniusImage` squares to zero as a `frobeniusImage R S m`-linear map. -/
+@[simp]
+theorem extDerivFrobeniusImage_comp_extDerivFrobeniusImage (hm : (m : S) = 0) :
+    (extDerivFrobeniusImage R hm).comp (extDerivFrobeniusImage R hm) = 0 := by
+  ext ω
+  simp
 
 end TauCeti.KaehlerDeRham

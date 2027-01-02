@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Transfer
+import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Algebra.Star.Subalgebra
+import TauCeti.Topology.ContinuousMap.Compact
+import TauCeti.Topology.ContinuousOn.Extension
 
 /-!
 # The continuous functional calculus of a closed star subalgebra
 
 Let `B` be a Banach `⋆`-algebra over `𝕜 = ℝ` or `ℂ` carrying a continuous functional calculus
 for the elements satisfying a predicate `q`, and let `S` be a closed star subalgebra of `B`.
-Mathlib's `cfc_mem` says that `cfc f x` lies in `S` whenever `x` does. This file draws the two
-consequences of that fact.
+Mathlib's `cfc_mem` says that `cfc f x` lies in `S` whenever `x` does. The first part of this
+file draws the two consequences of that fact.
 
 * **Spectral permanence.** For `x ∈ S` with `q x`, the spectrum of `x` in `S` equals its
   spectrum in `B` (`StarSubalgebra.spectrum_eq_of_predicate`): if `r - x` is invertible in `B`,
@@ -34,9 +38,19 @@ on its complexification: the self-adjoint elements of the real algebra acquire a
 functional calculus, which Mathlib constructs only for complex `C⋆`-algebras.
 
 Mathlib's `StarSubalgebra.spectrum_eq` is the analogous spectral permanence statement for closed
-complex star subalgebras of a complex `C⋆`-algebra, where it holds for every element. Here only the
-calculus of `B` is used, so the statement covers real subalgebras, but it is restricted to the
-elements on which that calculus is defined.
+complex star subalgebras of a complex `C⋆`-algebra, where it holds for every element. The
+closed-subalgebra results use only the calculus of `B`, so they cover real subalgebras, but they
+are restricted to the elements on which that calculus is defined.
+
+The last part concerns a unital `⋆`-homomorphism `φ : A →⋆ₐ[𝕜] B` when both algebras already
+carry a continuous functional calculus. If `φ` is injective and continuous, it preserves the
+spectrum of every `a` such that `a` and `φ a` satisfy the two predicates, with no closed range
+and no completeness (`StarAlgHom.spectrum_apply_eq_of_injective_of_continuous`). The closed-range
+version `StarAlgHom.spectrum_apply_eq_of_injective_of_isClosed_range` instead needs no calculus
+or topology on `A`, and between `C⋆`-algebras `StarAlgHom.spectrum_apply_eq_of_injective` in
+`TauCeti.Analysis.CStarAlgebra.Spectrum.Permanence` holds for every element. If `φ` is moreover an
+isometry into an algebra with an isometric calculus, the calculus of `A` is isometric
+(`StarAlgHom.isometricContinuousFunctionalCalculus_of_isometry`).
 
 ## Main declarations
 
@@ -49,6 +63,10 @@ elements on which that calculus is defined.
   injective `⋆`-homomorphism with closed range.
 * `StarAlgHom.continuousFunctionalCalculus_of_isClosedEmbedding`: a closed embedding of
   `⋆`-algebras pulls the continuous functional calculus back.
+* `StarAlgHom.spectrum_apply_eq_of_injective_of_continuous`: spectral permanence along an
+  injective continuous `⋆`-homomorphism between algebras with continuous functional calculi.
+* `StarAlgHom.isometricContinuousFunctionalCalculus_of_isometry`: an isometric embedding into an
+  algebra with an isometric calculus makes the calculus of the domain isometric.
 -/
 
 public section
@@ -175,3 +193,68 @@ theorem StarAlgHom.continuousFunctionalCalculus_of_isClosedEmbedding (φ : A →
     fun y ↦ by rw [hpq, he]
 
 end Banach
+
+section Isometry
+
+variable {𝕜 A B : Type*} {p : A → Prop} {q : B → Prop} [RCLike 𝕜]
+  [Ring A] [StarRing A] [Algebra 𝕜 A] [Ring B] [StarRing B] [Algebra 𝕜 B]
+
+open ContinuousFunctionalCalculus in
+/-- **Spectral permanence** along an injective continuous unital `⋆`-homomorphism `φ` between
+algebras with continuous functional calculi: if `a` and `φ a` satisfy the predicates of the two
+calculi, then `φ a` has the same spectrum as `a`. Neither closed range nor completeness is
+needed; between `C⋆`-algebras, `StarAlgHom.spectrum_apply_eq_of_injective` needs no calculus and
+holds for every element.
+
+The statement and proof are adapted from Mathlib's `IsSelfAdjoint.map_spectrum_real`
+(Jireh Loreaux, `Mathlib.Analysis.CStarAlgebra.Hom`), which is the case of self-adjoint elements
+and the real spectrum. -/
+theorem StarAlgHom.spectrum_apply_eq_of_injective_of_continuous [TopologicalSpace A]
+    [ContinuousFunctionalCalculus 𝕜 A p] [TopologicalSpace B] [T2Space B]
+    [ContinuousFunctionalCalculus 𝕜 B q] (φ : A →⋆ₐ[𝕜] B) (hφ : Function.Injective φ)
+    (hφc : Continuous φ) {a : A} (ha : p a) (hb : q (φ a)) :
+    spectrum 𝕜 (φ a) = spectrum 𝕜 a := by
+  refine (AlgHom.spectrum_apply_subset φ a).antisymm fun x hx ↦ ?_
+  -- A point `x` of the spectrum of `a` outside that of `φ a` is detected by a continuous function
+  -- vanishing on the spectrum of `φ a`: its calculus at `a` is nonzero, its image under `φ` zero.
+  by_contra hx'
+  obtain ⟨f, hf0, hf1, -⟩ := exists_continuous_zero_one_of_isClosed
+    (isCompact_spectrum (R := 𝕜) (φ a)).isClosed (isClosed_singleton (x := x)) (by simpa)
+  let g : 𝕜 → 𝕜 := fun t ↦ (f t : 𝕜)
+  have hg : Continuous g := RCLike.continuous_ofReal.comp f.continuous
+  have h0 : φ (cfc g a) = 0 := calc
+    φ (cfc g a) = cfc g (φ a) := φ.map_cfc g a hg.continuousOn hφc ha hb
+    _ = cfc (0 : 𝕜 → 𝕜) (φ a) := cfc_congr fun t ht ↦ by simp [g, hf0 ht]
+    _ = 0 := cfc_zero 𝕜 (φ a)
+  rw [map_eq_zero_iff φ hφ, ← cfc_zero 𝕜 a] at h0
+  have h := eqOn_of_cfc_eq_cfc h0 hg.continuousOn continuous_zero.continuousOn ha hx
+  simp [g, hf1 (Set.mem_singleton x)] at h
+
+open scoped ContinuousFunctionalCalculus in
+/-- An isometric unital `⋆`-homomorphism `φ` into an algebra with an isometric continuous
+functional calculus makes the calculus of its domain isometric, provided `φ` carries the
+predicate of the calculus of the domain to that of the codomain. For the self-adjoint predicate
+on both sides, this hypothesis is `IsSelfAdjoint.map`. -/
+theorem StarAlgHom.isometricContinuousFunctionalCalculus_of_isometry [MetricSpace A]
+    [ContinuousFunctionalCalculus 𝕜 A p] [MetricSpace B]
+    [IsometricContinuousFunctionalCalculus 𝕜 B q] (φ : A →⋆ₐ[𝕜] B) (hφ : Isometry φ)
+    (hpq : ∀ a, p a → q (φ a)) : IsometricContinuousFunctionalCalculus 𝕜 A p := by
+  refine { isometric := ?_ }
+  intro a ha
+  have hb := hpq a ha
+  -- Spectral permanence identifies the two sup metrics.
+  have hσ := φ.spectrum_apply_eq_of_injective_of_continuous hφ.injective hφ.continuous ha hb
+  let e := Homeomorph.setCongr hσ
+  have he (f : C(spectrum 𝕜 a, 𝕜)) : φ (cfcHom ha f) = cfcHom hb (f.comp e.toContinuousMap) := by
+    set g : 𝕜 → 𝕜 := Function.extend Subtype.val f 0
+    have hgf (x : spectrum 𝕜 a) : g x = f x := Subtype.val_injective.extend_apply f 0 x
+    have hg : ContinuousOn g (spectrum 𝕜 a) := f.continuous.continuousOn_extend_subtypeVal 0
+    rw [cfcHom_eq_cfc_extend 0 ha, φ.map_cfc g a hg hφ.continuous ha hb,
+      cfc_apply g (φ a) hb (hg.mono hσ.subset)]
+    exact congrArg (cfcHom hb) (ContinuousMap.ext fun x ↦ hgf (e x))
+  intro f g
+  rw [← hφ.edist_eq, he, he, (isometry_cfcHom (φ a) hb).edist_eq,
+    ← e.compLinearIsometryEquiv_apply 𝕜 𝕜 f, ← e.compLinearIsometryEquiv_apply 𝕜 𝕜 g]
+  exact (e.compLinearIsometryEquiv 𝕜 𝕜).edist_map f g
+
+end Isometry
