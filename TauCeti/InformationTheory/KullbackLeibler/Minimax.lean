@@ -232,8 +232,9 @@ theorem _root_.MeasureTheory.Measure.iInf_max_klDiv_eq_zero_iff (μ ν : Measure
   refine ⟨fun h ↦ ?_, ?_⟩
   · have := nonempty_of_isProbabilityMeasure μ
     obtain ⟨ξ, _, hξ⟩ := μ.exists_isProbabilityMeasure_max_klDiv_eq_iInf ν
-    obtain ⟨hμ, hν⟩ := max_eq_bot.1 (hξ.trans h)
-    exact (klDiv_eq_zero_iff.1 hμ).symm.trans (klDiv_eq_zero_iff.1 hν)
+    obtain ⟨hμ, hν⟩ := max_le_iff.1 (hξ.trans h).le
+    exact (klDiv_eq_zero_iff.1 (nonpos_iff_eq_zero.1 hμ)).symm.trans
+      (klDiv_eq_zero_iff.1 (nonpos_iff_eq_zero.1 hν))
   · rintro rfl
     exact nonpos_iff_eq_zero.1 <| iInf₂_le_of_le μ inferInstance (by simp)
 

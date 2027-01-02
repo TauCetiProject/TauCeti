@@ -110,9 +110,8 @@ theorem iInf_max_klDiv_eq_one_sub_mul_renyiDiv_of_isMaxOn (ha₀ : 0 < a) (ha₁
     ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ), max (klDiv ξ μ) (klDiv ξ ν) =
       ENNReal.ofReal (1 - a) * renyiDiv a μ ν := by
   rw [μ.iInf_max_klDiv_eq_iSup_one_sub_mul_renyiDiv ν]
-  exact le_antisymm (iSup₂_le (isMaxOn_iff.1 hmax))
-    (le_iSup₂ (f := fun b (_ : b ∈ Ioo (0 : ℝ) 1) ↦ ENNReal.ofReal (1 - b) * renyiDiv b μ ν)
-      a ⟨ha₀, ha₁⟩)
+  rw [iSup_subtype']
+  exact hmax.iSup_eq (mem_Ioo.2 ⟨ha₀, ha₁⟩)
 
 /-- If the order `a ∈ (0, 1)` maximizes `(1 - a) D_a(μ ‖ ν)` on `(0, 1)` and `D_a(μ ‖ ν) ≠ ∞`, then
 the Rényi measure of order `a` attains the Chernoff information of `μ` and `ν`. -/
