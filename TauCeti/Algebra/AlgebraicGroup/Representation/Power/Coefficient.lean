@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Diagonal
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Tensor
+public import TauCeti.RingTheory.PruferDomain.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BiInvariant
 
 /-!
@@ -22,7 +22,7 @@ The coefficient function of `(V, m, φ)` is the function `g ↦ φ (g m)` on `G^
 
 This file proves the properties of the coefficient functions that the theory of excursion operators
 uses. If `m` and `φ` are invariant under the diagonal copy of `K`, then the coefficient function is
-invariant under the left and the right translations by it. Over a Dedekind domain, for projective
+invariant under the left and the right translations by it. Over a Prüfer domain, for projective
 `H` and flat `D`, each function with this invariance is such a coefficient function. The pullback of
 `V` along a map `f : I → J` corresponds to the pullback of functions along `G^J → G^I`, and the
 external tensor product of representations corresponds to the external product of functions.
@@ -43,7 +43,7 @@ diagonal copy of `K` is `CommHopfAlgCat.diagonalBiInvariants`.
 
 * `TauCeti.PowerRep.coefficient_mem_diagonalBiInvariants`: coefficient functions of invariant data
   are bi-invariant.
-* `TauCeti.PowerRep.mem_diagonalBiInvariants_iff_exists_coefficient_eq`: over a Dedekind domain, for
+* `TauCeti.PowerRep.mem_diagonalBiInvariants_iff_exists_coefficient_eq`: over a Prüfer domain, for
   projective `H` and flat `D`, a function is bi-invariant if and only if it is a coefficient
   function of invariant data on a finite projective representation.
 * `TauCeti.PowerRep.coefficient_repPullbackProjective` and
@@ -332,11 +332,11 @@ theorem coefficient_externalTensor_apply (A : CommAlgCat.{v} R) (V : PowerRep R 
   -- The tuple `Sum.elim g g'` restricts to `g` and to `g'` by definition.
   rfl
 
-/-- **Bi-invariant functions are coefficient functions.** Let `R` be a Dedekind domain, let `H` be
+/-- **Bi-invariant functions are coefficient functions.** Let `R` be a Prüfer domain, let `H` be
 projective and let `D` be flat. A function on `G^I` is invariant under left and right translation by
 the diagonal copy of `K` if and only if it is the coefficient function of an invariant vector and an
 invariant functional of a representation of `G^I` on a finite projective module. -/
-theorem mem_diagonalBiInvariants_iff_exists_coefficient_eq [IsDedekindDomain R]
+theorem mem_diagonalBiInvariants_iff_exists_coefficient_eq [IsDomain R] [IsPruferDomain R]
     [Module.Projective R H] [Module.Flat R D] {c : tensorPower R H I} :
     c ∈ diagonalBiInvariants p I ↔ ∃ V : PowerRep R H I, ∃ φ ∈ V.diagonalInvariantFunctionals p,
       ∃ m ∈ V.diagonalInvariants p, V.coefficient φ m = c := by
