@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Chow.Mixed.FlatPullback
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Functoriality
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.BaseChange
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
-import TauCeti.AlgebraicGeometry.AlgebraicCycle.Specializing
 import TauCeti.Algebra.Homology.TotalComplex.Additive
 
 /-!
@@ -442,37 +441,18 @@ lemma mixedCyclesPullback_simplicialToMixed [IsLocallyNoetherian X] [IsLocallyNo
     coe_simplicialCyclesPullback]
   exact AlgebraicCycle.pullback_pullback_of_isPullback (isPullback_map _) _
 
-omit [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
-  [LocallyOfFiniteType (Y ↘ Spec (.of k))] in
+include k in
+omit [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))] in
 /-- The identification of simplicial cycles with the mixed cycles of cube degree `0` commutes with
-pushforward along universally closed morphisms. -/
+pushforward along universally closed morphisms locally of finite type to a scheme locally of finite
+type over a field `k`. -/
 lemma mixedCyclesMap_simplicialToMixed [IsLocallyNoetherian X] [IsLocallyNoetherian Y] (f : X ⟶ Y)
-    [UniversallyClosed f] (α : simplicialCycles X j m) :
+    [LocallyOfFiniteType f] [UniversallyClosed f] (α : simplicialCycles X j m) :
     mixedCyclesMap f j 0 m (simplicialToMixed j m α) =
       simplicialToMixed j m (simplicialCyclesMap f j m α) := by
-  let F := AffineSpace.map (ULift.{u} (Fin m)) f
-  let p := 𝔸(ULift.{u} (Fin 0); 𝔸(ULift.{u} (Fin m); X)) ↘ 𝔸(ULift.{u} (Fin m); X)
-  let q := 𝔸(ULift.{u} (Fin 0); 𝔸(ULift.{u} (Fin m); Y)) ↘ 𝔸(ULift.{u} (Fin m); Y)
   apply mixedCycles_ext
   rw [coe_mixedCyclesMap, coe_simplicialToMixed, coe_simplicialToMixed, coe_simplicialCyclesMap]
-  -- The projections `p` and `q` from the `0`-cubes are isomorphisms, so pushing forward along `p`
-  -- is inverse to pulling back, and it is enough to compare the pushforwards along `q`.
-  have hp : AlgebraicCycle.map p height height (AlgebraicCycle.pullback p α.val) = α.val := by
-    ext x
-    obtain ⟨x, rfl⟩ := p.surjective x
-    rw [AlgebraicCycle.map_height_apply_of_isClosedImmersion, AlgebraicCycle.pullback_apply,
-      AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion, Nat.cast_one, mul_one]
-  have hq (β : AlgebraicCycle _ ℤ) : AlgebraicCycle.map q height height
-      (AlgebraicCycle.map (AffineSpace.map _ F) height height β) =
-        AlgebraicCycle.map F height height (AlgebraicCycle.map p height height β) := by
-    rw [← AlgebraicCycle.map_height_comp_of_specializingMap _ q
-        (Scheme.Hom.isClosedMap _).specializingMap q.isClosedMap.specializingMap,
-      ← AlgebraicCycle.map_height_comp_of_specializingMap p F
-        p.isClosedMap.specializingMap F.isClosedMap.specializingMap]
-    simp only [p, q, AffineSpace.map_over]
-  ext y
-  rw [AlgebraicCycle.pullback_apply, AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion,
-    Nat.cast_one, mul_one, ← AlgebraicCycle.map_height_apply_of_isClosedImmersion q, hq, hp]
+  exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map _) _
 
 /-- The identification of Bloch's cycle complex with the column `0` of the bicomplex of mixed cycles
 commutes with flat pullback. -/
@@ -503,7 +483,7 @@ theorem map_simplicialCycleModuleMap_comp_simplicialToMixedColumn (f : X ⟶ Y) 
   have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
   exact map_comp_simplicialToMixedColumn fun m α ↦
     (mixedCycleModuleMap_app_f_apply k f _).trans <|
-      (mixedCyclesMap_simplicialToMixed f α).trans <|
+      (mixedCyclesMap_simplicialToMixed k f α).trans <|
         congrArg (simplicialToMixed j m) (simplicialCycleModuleMap_app_apply k f α).symm
 
 /-- **The inclusion of the simplex axis commutes with flat pullback**, in particular with
