@@ -31,7 +31,9 @@ In the namespace `CategoryTheory.Pseudofunctor.StrongTrans`:
   `hasColimitsOfShape` and `preservesColimitsOfShape_evaluation` are the versions for a shape `J`.
 * `preservesColimitsOfShape_precomp`: precomposition with a strong transformation `E ⟶ F` preserves
   these colimits.
-* `epi_iff_forall_epi_app`: a modification is an epimorphism if and only if its values are.
+* `epi_iff_forall_epi_app`: a modification is an epimorphism if and only if its values are, when the
+  categories `G(a)` have pushouts and the functors `G(f)` preserve them. The direction
+  `epi_of_forall_epi_app`, from the values to the modification, needs no assumption on `G`.
 -/
 
 public section
