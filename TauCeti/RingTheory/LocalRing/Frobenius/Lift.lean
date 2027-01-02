@@ -104,8 +104,8 @@ endomorphism of the `R`-algebra `O` which lifts the `p ^ f`-power Frobenius, wit
 induces an `R`-linear endomorphism `Φ` of `𝔪 ^ n / 𝔪 ^ (n + 1)`, viewed as an ideal of
 `O / 𝔪 ^ (n + 1)`, and `Φ - 1` is surjective. -/
 theorem exists_linearMap_surjective_sub_id_of_residue_eq_pow {R O : Type*} [CommRing R] [CommRing O]
-    [IsLocalRing O] [Algebra R O] {p f : ℕ} [CharP (ResidueField O) p] [IsSepClosed (ResidueField O)]
-    {φ : O →ₐ[R] O} (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
+    [IsLocalRing O] [Algebra R O] {p f : ℕ} [CharP (ResidueField O) p]
+    [IsSepClosed (ResidueField O)] {φ : O →ₐ[R] O} (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (n : ℕ) :
     ∃ Φ : (maximalIdeal O ^ n).map (Ideal.Quotient.mk (maximalIdeal O ^ (n + 1))) →ₗ[R]
         (maximalIdeal O ^ n).map (Ideal.Quotient.mk (maximalIdeal O ^ (n + 1))),
@@ -132,8 +132,8 @@ theorem exists_linearMap_surjective_sub_id_of_residue_eq_pow {R O : Type*} [Comm
   have hI (z : O ⧸ J) :
       z ∈ (I • ⊤ : Submodule O (O ⧸ J)) ↔ z ∈ I.map (Ideal.Quotient.mk J) := by
     rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.Quotient.algebraMap_eq]
-  refine ⟨(φJ.toLinearMap.comp ((I.map (Ideal.Quotient.mk J)).restrictScalars R).subtype).codRestrict
-    ((I.map (Ideal.Quotient.mk J)).restrictScalars R) hN, fun _ ↦ rfl, fun z ↦ ?_⟩
+  let N : Submodule R (O ⧸ J) := (I.map (Ideal.Quotient.mk J)).restrictScalars R
+  refine ⟨(φJ.toLinearMap.comp N.subtype).codRestrict N hN, fun _ ↦ rfl, fun z ↦ ?_⟩
   obtain ⟨b, hb, hbz⟩ :=
     LinearMap.surjOn_sub_id_pow_smul_top_of_residue_eq_pow h𝔪 hf hφ Ψ n ((hI z).mpr z.property)
   -- the values of `Φ` and of `Ψ` are those of `φJ` by definition
