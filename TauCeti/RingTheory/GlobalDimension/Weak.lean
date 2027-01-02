@@ -279,7 +279,8 @@ variable (A : Type u) [Ring A]
 /-- A ring is von Neumann regular exactly when its weak global dimension is at most `0`. -/
 theorem isVonNeumannRegularRing_iff_weakGlobalDimension_le_zero [Small.{v} A] :
     IsVonNeumannRegularRing A ↔ weakGlobalDimension.{v} A ≤ 0 := by
-  rw [weakGlobalDimension_eq_smallModel, ← isVonNeumannRegularCategory_smallModel_iff.{v}]
+  rw [weakGlobalDimension_eq_smallModel,
+    ← isVonNeumannRegularCategory_smallModel_singleObj_mulOpposite_iff.{v}]
   exact (isVonNeumannRegularCategory_tfae (SmallModel.{v} (SingleObj Aᵐᵒᵖ))).out 1 2
 
 /-- A nonzero von Neumann regular ring, for instance a nonzero Boolean ring, has weak global
@@ -356,7 +357,7 @@ theorem weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing [Small.{v} A]
     weakGlobalDimension.{v} A = 1 ↔ ¬ IsVonNeumannRegularRing A := by
   rw [weakGlobalDimension_eq_smallModel] at h ⊢
   rw [ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory h,
-    isVonNeumannRegularCategory_smallModel_iff]
+    isVonNeumannRegularCategory_smallModel_singleObj_mulOpposite_iff]
 
 end VonNeumannRegular
 

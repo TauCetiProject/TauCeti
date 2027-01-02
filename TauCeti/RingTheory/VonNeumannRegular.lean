@@ -29,7 +29,8 @@ A ring is von Neumann regular when each element `a` has an inner inverse `b`
 satisfying `a * b * a = a`. The categorical criterion applies to both
 `SingleObj A` and `SingleObj Aᵐᵒᵖ`, the latter being the source category
 for left modules (and likewise to its small model,
-`TauCeti.isVonNeumannRegularCategory_smallModel_iff`). In particular, regularity is preserved by
+`TauCeti.isVonNeumannRegularCategory_smallModel_singleObj_mulOpposite_iff`).
+In particular, regularity is preserved by
 reversing multiplication, and regular rings have zero Jacobson radical. Regularity is also preserved
 by lifting to a higher universe along `ULift`. Over a regular
 ring, every finitely generated submodule of a projective module is a direct summand
@@ -79,7 +80,8 @@ theorem isVonNeumannRegularCategory_singleObj_mulOpposite_iff (A : Type*) [Ring 
 /-- The small model of the one-object category `SingleObj Aᵐᵒᵖ`, whose modules are the left
 `A`-modules, is von Neumann regular exactly when `A` is. -/
 @[simp]
-theorem isVonNeumannRegularCategory_smallModel_iff (A : Type u) [Ring A] [Small.{v} A] :
+theorem isVonNeumannRegularCategory_smallModel_singleObj_mulOpposite_iff
+    (A : Type u) [Ring A] [Small.{v} A] :
     IsVonNeumannRegularCategory (SmallModel.{v} (SingleObj Aᵐᵒᵖ)) ↔ IsVonNeumannRegularRing A :=
   (equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).isVonNeumannRegularCategory_iff.symm.trans
     (isVonNeumannRegularCategory_singleObj_mulOpposite_iff A)
