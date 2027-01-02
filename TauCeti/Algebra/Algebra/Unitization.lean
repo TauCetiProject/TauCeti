@@ -48,6 +48,8 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
   `Unitization R A`.
 * `Unitization.inr_snd_of_fst_eq_zero`: an element with scalar part `0` lies in `A`.
 * `Unitization.inr_sum`: the inclusion of `A` commutes with finite sums.
+* `Unitization.smul_eq_fst_smul_add`: the action of `(r, a)` on a module over `Unitization R A` is
+  the sum of the actions of `r` and `a`.
 * `Unitization.addSubgroupClosure_range_inl_union_range_inr`: `R` and `A` generate the unitization
   as an additive group.
 * `Unitization.exact_inr_fst`: the unitization extension `0 → A → A⁺ → R → 0` is exact in the
@@ -143,6 +145,14 @@ theorem addSubgroupClosure_range_inl_union_range_inr {R A : Type*} [AddGroup R] 
   eq_top_iff.2 fun x _ ↦ inl_fst_add_inr_snd_eq x ▸
     add_mem (AddSubgroup.subset_closure (.inl ⟨_, rfl⟩))
       (AddSubgroup.subset_closure (.inr ⟨_, rfl⟩))
+
+/-- The action of `(r, a)` on a module over the unitization is the sum of the actions of `r` and
+`a`. -/
+theorem smul_eq_fst_smul_add {R A M : Type*} [CommSemiring R] [NonUnitalSemiring A] [Module R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] [AddCommMonoid M] [Module R M]
+    [Module (Unitization R A) M] [IsScalarTower R (Unitization R A) M] (x : Unitization R A)
+    (m : M) : x • m = x.fst • m + (x.snd : Unitization R A) • m := by
+  conv_lhs => rw [← inl_fst_add_inr_snd_eq x, add_smul, ← algebraMap_eq_inl, algebraMap_smul]
 
 /-- The unitization extension `0 → A → Unitization R A → R → 0` is exact in the middle: the
 elements with scalar part `0` are those of `A`. -/

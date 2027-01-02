@@ -192,8 +192,7 @@ theorem integratedActionAlgHom_representationOfHeckeModule
     (r : Unitization A (HeckeAlgebra μ)) (m : M) :
     integratedActionAlgHom μ (representationOfHeckeModule μ hM) r m = r • m := by
   rw [integratedActionAlgHom_apply, integratedAction_representationOfHeckeModule,
-    ← IsScalarTower.algebraMap_smul (A := Unitization A (HeckeAlgebra μ)), ← add_smul,
-    Unitization.algebraMap_eq_inl, Unitization.inl_fst_add_inr_snd_eq]
+    r.smul_eq_fst_smul_add]
 
 /-- Every Hecke module map intertwines the reconstructed group actions. -/
 theorem map_representationOfHeckeModule {N : Type*} [AddCommGroup N]
