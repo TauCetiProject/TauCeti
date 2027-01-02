@@ -90,7 +90,8 @@ theorem isWeakTransfer_changeOfPinning_iff
         (fun v ↦ .changeOfPinning he L L' ha₁ (ι v : Wl v →* W) (I v) E (c v))
         (fun v ↦ .changeOfPinning hd K K' ha₂ (ι v : Wl v →* W) (I v) E (c' v)) ↔
       φ.IsWeakTransfer ι I c c' := by
-  simp only [changeOfPinning_eq_congr, LocalClasses.changeOfPinning_eq_congr, isWeakTransfer_congr_iff]
+  simp only [changeOfPinning_eq_congr, LocalClasses.changeOfPinning_eq_congr,
+    isWeakTransfer_congr_iff]
 
 /-- **Weak functoriality does not depend on the choice of the pinned groups and the root data.** -/
 @[simp]
@@ -101,7 +102,8 @@ theorem isWeaklyFunctorial_changeOfPinning_iff
         ((fun c v ↦ .changeOfPinning he L L' ha₁ (ι v : Wl v →* W) (I v) E (c v)) '' 𝒜)
         ((fun c v ↦ .changeOfPinning hd K K' ha₂ (ι v : Wl v →* W) (I v) E (c v)) '' ℬ) ↔
       φ.IsWeaklyFunctorial ι I 𝒜 ℬ := by
-  simp only [changeOfPinning_eq_congr, LocalClasses.changeOfPinning_eq_congr, isWeaklyFunctorial_congr_iff]
+  simp only [changeOfPinning_eq_congr, LocalClasses.changeOfPinning_eq_congr,
+    isWeaklyFunctorial_congr_iff]
 
 end LHom
 

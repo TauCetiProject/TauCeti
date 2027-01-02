@@ -19,10 +19,10 @@ inertia acts trivially on `G₁` and `G₂` and `φ` is unramified.
 
 This file shows that these conditions hold automatically, if `G₂` is of finite type, a neighbourhood
 of `1` in `W_F` acts trivially on `G₁` and `G₂`, and the coefficients are a normed ring `E` such as
-`ℂ` (`NormSMulClass ℤ E`). So weak transfer is a condition on the classes only, and every system that
-has classes at almost all places has a weak transfer as a system of classes. The assumption on `E`
-excludes `ℚ_ℓ`, over which there are continuous representations that are ramified at infinitely many
-places.
+`ℂ` (`NormSMulClass ℤ E`). So weak transfer is a condition on the classes only, and every system
+that has classes at almost all places has a weak transfer as a system of classes. The assumption on
+`E` excludes `ℚ_ℓ`, over which there are continuous representations that are ramified at infinitely
+many places.
 
 For the dual groups of two reductive groups the assumption on the actions holds by
 `TauCeti.AbsoluteRootData.isOpen_ker_pinnedAction_coordinate`. Automorphic representations do not
@@ -74,8 +74,8 @@ private theorem eventually_ker_weilDegree_le_ker_comp_localWeilMap
 
 variable (j φ) in
 /-- At almost all places the L-homomorphism is trivial on inertia, as the kernel of the degree of
-the local Weil group, if a neighbourhood of `1` in the global Weil group acts trivially on the target
-and the target is of finite type. -/
+the local Weil group, if a neighbourhood of `1` in the global Weil group acts trivially on the
+target and the target is of finite type. -/
 private theorem eventually_ker_weilDegree_le_ker_cocycle_comap_localWeilMap
     (hτ : (τ.ker : Set (GlobalWeilGroup F)) ∈ 𝓝 1) :
     ∀ᶠ v in cofinite, (weilDegree (v.adicCompletion F)).ker ≤
