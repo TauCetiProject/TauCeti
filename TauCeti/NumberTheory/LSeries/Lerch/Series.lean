@@ -63,7 +63,8 @@ in `(z, s, c)` admit uniform summable bounds, giving joint analyticity, the lowe
 * `TauCeti.summable_norm_lerchSeries_term_of_norm_le_one`,
   `TauCeti.summable_lerchSeries_term_of_norm_le_one`,
   `TauCeti.hasSum_lerchSeries_of_norm_le_one`, `TauCeti.summable_lerchZeta_term_of_im_nonneg`,
-  `TauCeti.hasSum_lerchZeta_of_im_nonneg`: boundary convergence on `‖z‖ ≤ 1, 1 < s.re`.
+  `TauCeti.hasSum_lerchZeta_of_im_nonneg`: boundary convergence on `‖z‖ ≤ 1, 1 < s.re`, and
+  `TauCeti.continuousOn_lerchSeries_left`: continuity in `z` on the closed disc there.
 
 ## References
 
@@ -783,6 +784,19 @@ theorem hasSum_lerchSeries_of_norm_le_one {z s : ℂ} (hz : ‖z‖ ≤ 1) (hs :
     HasSum (fun n : ℕ => z ^ n * Complex.exp (-s * Complex.log (n + c))) (lerchSeries z s c) := by
   rw [lerchSeries_def]
   exact (summable_lerchSeries_term_of_norm_le_one hz hs c).hasSum
+
+/-- For `1 < s.re` the Lerch series is continuous in `z` on the closed unit disc, where it
+converges absolutely. -/
+theorem continuousOn_lerchSeries_left {s : ℂ} (hs : 1 < s.re) (c : ℂ) :
+    ContinuousOn (fun z => lerchSeries z s c) (closedBall (0 : ℂ) 1) := by
+  simp only [lerchSeries_def]
+  refine continuousOn_tsum (u := fun n : ℕ => ‖Complex.exp (-s * Complex.log (n + c))‖)
+    (fun n => ((continuous_pow n).mul continuous_const).continuousOn)
+    (by simpa using summable_norm_lerchSeries_term_of_norm_le_one (z := 1) (by simp) hs c)
+    fun n z hz => ?_
+  rw [norm_mul, norm_pow]
+  exact mul_le_of_le_one_left (norm_nonneg _)
+    (pow_le_one₀ (norm_nonneg _) (mem_closedBall_zero_iff.mp hz))
 
 /-- Summability of the `lerchZeta` series on `0 ≤ a.im` (including real `a`) when `1 < s.re`. -/
 theorem summable_lerchZeta_term_of_im_nonneg {s a : ℂ} (hs : 1 < s.re) (ha : 0 ≤ a.im) (c : ℂ) :

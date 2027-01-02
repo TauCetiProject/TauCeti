@@ -45,6 +45,8 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 * `Complex.exp_two_pi_mul_I_mul_eq_one_iff`: `exp (2 π i z) = 1` iff `z` is an integer.
 * `Complex.exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff`: `exp (2 π i z) = exp (2 π i w)` iff
   `z - w` is an integer.
+* `Complex.one_sub_exp_two_pi_mul_I_mul_mem_slitPlane_iff`: `exp (2 π i z)` avoids the ray
+  `[1, ∞)` if and only if `0 < Im z` or `Re z` is not an integer.
 * `Complex.exp_neg_two_pi_mul_I_mul_add_intCast`: `exp (-(2 π i (z + k))) = exp (-(2 π i z))` for
   an integer `k`.
 * `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_mul_I`: `exp (-2 π i (k + y i)) = exp (2 π y)` for
@@ -270,6 +272,53 @@ theorem exp_two_pi_mul_I_mul_eq_exp_re_mul_exp_im (τ : ℂ) :
 theorem norm_exp_two_pi_mul_I_mul_eq_one_iff {τ : ℂ} : ‖cexp (2 * π * I * τ)‖ = 1 ↔ τ.im = 0 := by
   rw [norm_exp_two_pi_mul_I_mul, Real.exp_eq_one_iff, neg_eq_zero,
     mul_eq_zero_iff_left (by positivity)]
+
+/-- The number `exp (2 π i z)` lies on the ray `[1, ∞)` exactly when `Re z` is an integer and
+`Im z ≤ 0`: `1 - exp (2 π i z)` lies in the slit plane if and only if `0 < Im z` or `Re z` is not
+an integer. -/
+theorem one_sub_exp_two_pi_mul_I_mul_mem_slitPlane_iff {z : ℂ} :
+    1 - cexp (2 * π * I * z) ∈ slitPlane ↔ 0 < z.im ∨ ∀ m : ℤ, z.re ≠ m := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · -- if `Re z = m` and `Im z ≤ 0`, then `exp (2 π i z) = exp (-2 π Im z) ≥ 1`
+    by_contra hz
+    simp only [not_or, not_lt, not_forall, not_not] at hz
+    obtain ⟨him, m, hm⟩ := hz
+    have he : cexp (2 * π * I * z) = (Real.exp (-(2 * π * z.im)) : ℂ) := by
+      conv_lhs => rw [← re_add_im z, hm, ofReal_intCast, add_comm, exp_two_pi_mul_I_mul_add_intCast]
+      rw [ofReal_exp]
+      congr 1
+      push_cast
+      rw [show 2 * π * I * (z.im * I) = 2 * π * z.im * (I * I) by ring, I_mul_I]
+      ring
+    rw [he, mem_slitPlane_iff] at h
+    simp only [sub_re, one_re, ofReal_re, sub_im, one_im, ofReal_im, sub_zero, ne_eq,
+      not_true_eq_false, or_false, sub_pos, Real.exp_lt_one_iff, neg_lt_zero] at h
+    nlinarith [Real.pi_pos]
+  rcases h with h | hz
+  · -- for `0 < Im z`, `exp (2 π i z)` lies in the open unit disc
+    have hn : ‖-cexp (2 * π * I * z)‖ < 1 := by
+      rw [norm_neg, norm_exp_two_pi_mul_I_mul, Real.exp_lt_one_iff, neg_lt_zero]
+      positivity
+    simpa [sub_eq_add_neg] using mem_slitPlane_of_norm_lt_one hn
+  by_contra h
+  rw [mem_slitPlane_iff, not_or, not_lt, not_not, sub_re, one_re, sub_im, one_im, zero_sub,
+    neg_eq_zero] at h
+  set x := (cexp (2 * π * I * z)).re
+  have hx : 0 < x := by linarith [h.1]
+  -- `exp (2 π i z)` is the positive real number `x = exp (2 π i w)` with `w = -i t`,
+  -- `t = log x / (2 π)`
+  obtain ⟨t, ht⟩ : ∃ t : ℝ, t = Real.log x / (2 * π) := ⟨_, rfl⟩
+  have hw : 2 * π * I * ((t : ℂ) * -I) = (Real.log x : ℂ) := by
+    rw [ht]
+    push_cast
+    field_simp
+    rw [I_sq]
+    ring
+  have he : cexp (2 * π * I * z) = cexp (2 * π * I * ((t : ℂ) * -I)) := by
+    rw [hw, ← ofReal_exp, Real.exp_log hx]
+    exact Complex.ext (by simp [x]) (by simpa using h.2)
+  obtain ⟨m, hm⟩ := exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff.mp he
+  exact hz m (by simpa using congrArg re hm)
 
 /-- `‖exp (2 π i (x τ + y))‖ = exp (-2 π Im y) ‖q‖ ^ x` for `q = exp (2 π i τ)`, real `x` and
 complex `y` and `τ`. -/

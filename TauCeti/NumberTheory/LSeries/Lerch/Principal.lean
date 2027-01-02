@@ -40,7 +40,9 @@ differential equation and the rational values at `s = -m` from the disc to the w
   every admissible number of lowering steps and shifts.
 * `TauCeti.analyticOnNhd_lerchPrincipal`: joint analyticity on `lerchPrincipalDomain`.
 * `TauCeti.lerchPrincipal_eq_lerchSeries`, `TauCeti.lerchPrincipal_eq_lerchIntegral`: agreement
-  with the series on `‖z‖ < 1` and with the integral on `0 < re s`, `0 < re c`.
+  with the series on `‖z‖ < 1` and with the integral on `0 < re s`, `0 < re c`;
+  `TauCeti.lerchPrincipal_eq_lerchSeries_of_norm_le_one`: agreement with the series on the closed
+  disc off `[1, ∞)` for `1 < re s`.
 * `TauCeti.eqOn_lerchPrincipal`: uniqueness among functions analytic on `lerchPrincipalDomain`
   that agree with the series on `lerchSeriesDomain`.
 * `TauCeti.lerchPrincipal_eq_exp_add_mul_add_one_right`,
@@ -271,6 +273,23 @@ theorem lerchPrincipal_eq_lerchSeries (s : ℂ) {z : ℂ} (hz : ‖z‖ < 1) (c 
     lerchPrincipal (s, z, c) = lerchSeries z s c := by
   rw [lerchPrincipal_eq_shifted]
   exact shifted_eq_lerchSeries hz (re_add_reIndex_pos c)
+
+/-- On the closed unit disc off the cut `[1, ∞)`, for `1 < re s` (where the Lerch series still
+converges), `lerchPrincipal (s, z, c)` is the Lerch series `lerchSeries z s c`. -/
+theorem lerchPrincipal_eq_lerchSeries_of_norm_le_one {s z c : ℂ} (hs : 1 < s.re) (hz : ‖z‖ ≤ 1)
+    (hz' : 1 - z ∈ Complex.slitPlane) (hc : c ∈ Complex.slitPlane) :
+    lerchPrincipal (s, z, c) = lerchSeries z s c := by
+  -- both sides are continuous at `z` within the open disc, where they agree
+  have hcl : z ∈ closure (ball (0 : ℂ) 1) := by
+    rwa [closure_ball _ one_ne_zero, mem_closedBall_zero_iff]
+  have := mem_closure_iff_nhdsWithin_neBot.mp hcl
+  refine tendsto_nhds_unique_of_eventuallyEq
+    ((analyticOnNhd_lerchPrincipal_middle s hc z hz').continuousAt.tendsto.mono_left
+      nhdsWithin_le_nhds)
+    ((continuousOn_lerchSeries_left hs c z (mem_closedBall_zero_iff.mpr hz)).tendsto.mono_left
+      (nhdsWithin_mono _ ball_subset_closedBall)) ?_
+  filter_upwards [self_mem_nhdsWithin] with w hw
+  exact lerchPrincipal_eq_lerchSeries s (mem_ball_zero_iff.mp hw) c
 
 /-- On `0 < re s`, `1 - z ∈ Complex.slitPlane`, `0 < re c`, `lerchPrincipal` is the principal
 integral `lerchIntegral`. -/
