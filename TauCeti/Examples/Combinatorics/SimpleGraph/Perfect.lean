@@ -15,6 +15,9 @@ import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Chordal.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph.Enumeration
+import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Cycle
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.Join
 import TauCeti.Combinatorics.SimpleGraph.Matching.Numbers
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Comparability
@@ -32,8 +35,10 @@ graphs.
 
 * *The pentagon* `cycleGraph 5` has `χ = 3` and `ω = α = 2`. It is not perfect, and it fails
   Lovász's condition `|V| ≤ α · ω` on its whole vertex set. It is isomorphic to its complement.
+  Like every odd cycle on at least five vertices, it is not a comparability graph.
 * *Graphs on few vertices*: every graph on at most four vertices is perfect, and a graph on five
-  vertices is perfect unless it is a pentagon.
+  vertices is perfect unless it is a pentagon. So `1012 = 1024 - 12` of the graphs on five labelled
+  vertices are perfect, the `12` exceptions being the labelled pentagons.
 * *The disjoint union of a pentagon and a triangle* has `χ = ω = 3` but is not perfect: perfection
   asks for equality on every induced subgraph, not only on the whole graph.
 * *The 4-cycle and the triangular prism* (the complement of `cycleGraph 6`) are perfect and not
@@ -75,6 +80,11 @@ example : (cycleGraph 5).indepNum * (cycleGraph 5).cliqueNum < Nat.card (Fin 5) 
 example : Nonempty (cycleGraph 5 ≃g (cycleGraph 5)ᶜ) ∧ ¬(cycleGraph 5)ᶜ.IsPerfect :=
   ⟨nonempty_iso_compl_cycleGraph_five, not_isPerfect_compl_cycleGraph_of_odd le_rfl (by decide)⟩
 
+/-- An odd cycle on at least five vertices, the pentagon for instance, is not a comparability
+graph: comparability graphs are perfect. -/
+example {n : ℕ} (hn : 5 ≤ n) (hodd : Odd n) : ¬(cycleGraph n).IsComparabilityGraph :=
+  fun h ↦ not_isPerfect_cycleGraph_of_odd hn hodd h.isPerfect
+
 /-! ### Graphs on few vertices -/
 
 /-- Every graph on at most four vertices is perfect. -/
@@ -84,6 +94,28 @@ example {V : Type*} [Finite V] (G : SimpleGraph V) (h : Nat.card V ≤ 4) : G.Is
 /-- A graph on five vertices is perfect exactly when it is not a pentagon. -/
 example (G : SimpleGraph (Fin 5)) : G.IsPerfect ↔ IsEmpty (G ≃g cycleGraph 5) := by
   rw [← not_nonempty_iff, ← not_isPerfect_iff_nonempty_iso_cycleGraph_five (by simp), not_not]
+
+/-- There are `1012 = 1024 - 12` perfect graphs on five labelled vertices. The `12` imperfect ones
+are the labelled pentagons: the `120` bijections from `Fin 5` give each of them once for each of the
+`10` automorphisms of `cycleGraph 5`. -/
+theorem natCard_isPerfect_of_natCard_eq_five {V : Type*} (hV : Nat.card V = 5) :
+    Nat.card {G : SimpleGraph V // G.IsPerfect} = 1012 := by
+  classical
+  have : Finite V := Nat.finite_of_card_ne_zero (by lia)
+  -- the graphs that are not perfect are the labelled 5-cycles
+  have hnot : Nat.card {G : SimpleGraph V // ¬G.IsPerfect} = 12 := by
+    have h :
+        Nat.card {G : SimpleGraph V // G.Connected ∧ ∀ v, (G.neighborSet v).ncard = 2} = 12 := by
+      simp [natCard_connected_ncard_neighborSet_eq_two, hV, Nat.factorial]
+    rw [← h]
+    refine Nat.card_congr (Equiv.subtypeEquivRight fun G ↦ ?_)
+    rw [← nonempty_cycleGraph_iso_iff (by lia), hV,
+      not_isPerfect_iff_nonempty_iso_cycleGraph_five hV]
+    exact ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩
+  have hsum := Nat.card_congr (Equiv.sumCompl fun G : SimpleGraph V ↦ G.IsPerfect)
+  rw [Nat.card_sum, hnot, card_simpleGraph, hV] at hsum
+  have htotal : 2 ^ (5 : ℕ).choose 2 = 1024 := by simp [Nat.choose]
+  lia
 
 /-! ### A pentagon beside a triangle -/
 

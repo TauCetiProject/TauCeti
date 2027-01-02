@@ -8,6 +8,9 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Order
 
 import Mathlib.Order.SuccPred.Int
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph.Enumeration
+import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Cycle
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.Hasse
 
 /-!
@@ -36,6 +39,9 @@ perfect elimination orderings on the standard small examples.
   Dirac's simplicial vertex theorem needs finiteness. The set `{1}` is its only minimal `0`–`2`
   separator; the set `{-1, 1}` of all neighbours of `0` also separates `0` from `2` but is not
   minimal.
+* *Labelled chordal graphs on few vertices*: on `1`, `2`, `3` and `4` labelled vertices there are
+  `1`, `2`, `8` and `61` chordal graphs. Every graph on at most three vertices is chordal, and the
+  `3` graphs on four vertices that are not are the labelled 4-cycles.
 
 ## References
 
@@ -286,5 +292,36 @@ example : (hasse ℤ).IsSeparator 0 2 {-1, 1} ∧ ¬(hasse ℤ).IsMinimalSeparat
   have := (isMinimalSeparator_def.1 h).2 hasse_int_isSeparator_singleton (by simp)
     (Set.mem_insert (-1) {1})
   simp at this
+
+/-! ### Counting labelled chordal graphs -/
+
+/-- Every graph on at most three vertices is chordal, so on `1`, `2` and `3` labelled vertices there
+are `1`, `2` and `8` chordal graphs. -/
+theorem natCard_isChordal_of_natCard_le_three {V : Type*} [Finite V] (hV : Nat.card V ≤ 3) :
+    Nat.card {G : SimpleGraph V // G.IsChordal} = 2 ^ (Nat.card V).choose 2 := by
+  rw [← card_simpleGraph]
+  exact Nat.card_congr (Equiv.subtypeUnivEquiv fun _ ↦ isChordal_of_natCard_le_three hV)
+
+/-- There are `61 = 64 - 3` chordal graphs on four labelled vertices. The `3` graphs that are not
+chordal are the labelled 4-cycles: the `24` bijections from `Fin 4` give each of them once for each
+of the `8` automorphisms of `cycleGraph 4`. -/
+theorem natCard_isChordal_of_natCard_eq_four {V : Type*} (hV : Nat.card V = 4) :
+    Nat.card {G : SimpleGraph V // G.IsChordal} = 61 := by
+  classical
+  have : Finite V := Nat.finite_of_card_ne_zero (by lia)
+  -- the graphs that are not chordal are the labelled 4-cycles
+  have hnot : Nat.card {G : SimpleGraph V // ¬G.IsChordal} = 3 := by
+    have h :
+        Nat.card {G : SimpleGraph V // G.Connected ∧ ∀ v, (G.neighborSet v).ncard = 2} = 3 := by
+      simp [natCard_connected_ncard_neighborSet_eq_two, hV, Nat.factorial]
+    rw [← h]
+    refine Nat.card_congr (Equiv.subtypeEquivRight fun G ↦ ?_)
+    rw [← nonempty_cycleGraph_iso_iff (by lia), hV,
+      not_isChordal_iff_nonempty_iso_cycleGraph_four hV]
+    exact ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩
+  have hsum := Nat.card_congr (Equiv.sumCompl fun G : SimpleGraph V ↦ G.IsChordal)
+  rw [Nat.card_sum, hnot, card_simpleGraph, hV] at hsum
+  have htotal : 2 ^ (4 : ℕ).choose 2 = 64 := by simp [Nat.choose]
+  lia
 
 end TauCeti.ChordalExample
