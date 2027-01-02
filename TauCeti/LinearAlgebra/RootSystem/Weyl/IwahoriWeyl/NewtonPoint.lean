@@ -436,12 +436,9 @@ theorem extendedAffineWeylGroupToCoinvariants_map_of_sub_mem {γ : Γ} {f : P.ex
     (hσ : (σ f).val 0 - (μ γ).coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ) :
     P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
       P.extendedAffineWeylGroupToCoinvariants μ f := by
-  have h : P.hodgeSharp μ ((σ f).val 0 - (μ γ).coweightEquiv.symm (f.val 0)) = 0 := by
-    rw [← LinearMap.mem_ker, ker_hodgeSharp]
-    exact Submodule.mem_sup_left hσ
   rw [← extendedAffineWeylGroupToCoinvariants_conj μ γ f,
     extendedAffineWeylGroupToCoinvariants_apply, extendedAffineWeylGroupToCoinvariants_apply,
-    conjExtendedAffineWeylGroup_apply_zero, sub_eq_zero.mp ((map_sub _ _ _).symm.trans h)]
+    conjExtendedAffineWeylGroup_apply_zero, P.hodgeSharp_eq_of_sub_mem_corootSpan μ hσ]
 
 variable (hσ : ∀ f, P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
     P.extendedAffineWeylGroupToCoinvariants μ f)

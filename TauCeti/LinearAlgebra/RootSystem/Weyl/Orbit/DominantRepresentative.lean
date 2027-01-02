@@ -15,9 +15,9 @@ import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Comparison
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 
 /-!
 # The dominant representative of a Weyl orbit
@@ -49,6 +49,9 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
   pairings.
 * `RootPairing.dominantRepresentative_map_smul`: equivariance under automorphisms, and
   `RootPairing.dominantRepresentative_smul_of_mem_basedAut` for those preserving the base.
+* `RootPairing.Hom.weightMap_dominantRepresentative` and
+  `RootPairing.Hom.coweightMap_dominantRepresentative`: a morphism of root pairings compatible with
+  the bases commutes with taking the dominant representative of a weight and of a coweight.
 * `RootPairing.mk_rootSpan_dominantRepresentative`: a weight and its dominant representative agree
   modulo the span of the roots.
 * `RootPairing.dominantRepresentative_neg`: the representative of `-x` is `-w₀` applied to that of
@@ -160,6 +163,40 @@ theorem dominantRepresentative_dominantRepresentative_of_range_reflection_subset
 theorem dominantRepresentative_zero : P.dominantRepresentative b 0 = 0 :=
   dominantRepresentative_eq_self_iff.mpr (zero_mem_dominantChamber P b)
 
+variable {P b} in
+/-- **Morphisms commute with taking the dominant representative**, if every simple root of the base
+`c` of the target is the image of a simple root of `b`. The weight map need be neither injective nor
+surjective. -/
+theorem Hom.weightMap_dominantRepresentative {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂}
+    [Q.IsCrystallographic] [Q.IsReduced] (f : P.Hom Q) {c : Q.Base}
+    (hbase : ∀ i ∈ c.support, f.indexEquiv.symm i ∈ b.support) (x : M) :
+    f.weightMap (P.dominantRepresentative b x) = Q.dominantRepresentative c (f.weightMap x) := by
+  refine eq_dominantRepresentative_iff.mpr ⟨?_, (mem_dominantChamber _ _ _).mpr fun i hi ↦ ?_⟩
+  · obtain ⟨w, hw⟩ := mem_orbit_iff.mp (P.dominantRepresentative_mem_orbit b x)
+    obtain ⟨v, hv⟩ := f.exists_weylGroup_smul_weightMap w
+    exact ⟨v, (hv x).trans (congrArg _ hw)⟩
+  · rw [← f.indexEquiv.apply_symm_apply i, f.coroot'_weightMap]
+    exact (mem_dominantChamber _ _ _).mp (P.dominantRepresentative_mem_dominantChamber b x) _
+      (hbase i hi)
+
+omit [P.IsReduced] in
+variable {P b} in
+/-- **Morphisms commute with taking the dominant representative of a coweight**, if they carry
+simple roots to simple roots. This is `RootPairing.Hom.weightMap_dominantRepresentative` for the
+flipped morphism. The coweight map need be neither injective nor surjective. -/
+theorem Hom.coweightMap_dominantRepresentative {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂}
+    [Q.IsCrystallographic] [P.flip.IsReduced] [Q.flip.IsReduced] (f : P.Hom Q) {c : Q.Base}
+    (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support) (y : N₂) :
+    f.coweightMap (Q.flip.dominantRepresentative c.flip y) =
+      P.flip.dominantRepresentative b.flip (f.coweightMap y) := by
+  rw [← f.flip_weightMap]
+  refine f.flip.weightMap_dominantRepresentative (fun i hi ↦ ?_) y
+  rw [Base.flip_support] at hi ⊢
+  rw [f.flip_indexEquiv, _root_.Equiv.symm_symm]
+  exact hbase i hi
+
 variable {P} in
 /-- **Transport of structure**: an equivalence `e` of root pairings carries the representative
 dominant for `b` to the representative dominant for the transported base `b.map e`. -/
@@ -168,11 +205,10 @@ theorem Equiv.weightEquiv_dominantRepresentative {ι₂ M₂ N₂ : Type*} [Fini
     [Q.IsCrystallographic] [Q.IsReduced] (e : P.Equiv Q) (b : P.Base) (x : M) :
     e.weightEquiv (P.dominantRepresentative b x) =
       Q.dominantRepresentative (b.map e) (e.weightEquiv x) := by
-  obtain ⟨w, hw⟩ := P.dominantRepresentative_mem_orbit b x
-  refine eq_dominantRepresentative_iff.mpr ⟨⟨e.weylGroupEquiv w, ?_⟩,
-    (e.weightEquiv_mem_dominantChamber_map_iff b).mpr
-      (P.dominantRepresentative_mem_dominantChamber b x)⟩
-  exact (e.weylGroupEquiv_smul w x).trans (congrArg _ hw)
+  classical
+  refine e.toHom.weightMap_dominantRepresentative (fun i hi ↦ ?_) x
+  obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp (b.support_map_eq e ▸ hi)
+  rwa [_root_.Equiv.symm_apply_apply]
 
 /-- An automorphism `g` of the root pairing carries the representative dominant for `b` to the
 representative dominant for `b.map g`. This is
@@ -307,22 +343,13 @@ theorem dominantRepresentative_baseChange_tmul {a : ℚ} (ha : 0 ≤ a) (x : M) 
       a ⊗ₜ P.dominantRepresentative b x := by
   obtain rfl | ha := ha.eq_or_lt
   · simp
-  obtain ⟨⟨w, hw⟩, h⟩ := mem_orbit_iff.mp (P.dominantRepresentative_mem_orbit b x)
-  refine (eq_dominantRepresentative_iff.mpr ⟨?_, (tmul_mem_dominantChamber_baseChange_iff P b ha
-    _).mpr (P.dominantRepresentative_mem_dominantChamber b x)⟩).symm
-  rw [← h]
-  clear h
+  obtain ⟨w, hw⟩ := mem_orbit_iff.mp (P.dominantRepresentative_mem_orbit b x)
   -- A product of reflections of `P` acts on `a ⊗ x` as the same product for `P.baseChange ℚ`.
-  induction hw using weylGroup.induction generalizing x with
-  | mem i =>
-    refine ⟨weylGroup.ofIdx (P.baseChange ℚ) i, ?_⟩
-    simp [Subgroup.smul_def]
-  | one =>
-    rw [← Submonoid.one_def, one_smul]
-    exact mem_orbit_self _
-  | mul w₁ w₂ hw₁ hw₂ ih₁ ih₂ =>
-    rw [← Submonoid.mk_mul_mk _ _ _ hw₁ hw₂, mul_smul, ← orbit_eq_iff.mpr (ih₂ x)]
-    exact ih₁ _
+  obtain ⟨v, hv⟩ := exists_weylGroup_forall_rel_smul (Q := P.baseChange ℚ)
+    (r := fun x y ↦ a ⊗ₜ x = y) (fun i ↦ ⟨i, by rintro x _ rfl; simp⟩) w
+  exact (eq_dominantRepresentative_iff.mpr ⟨⟨v, (hv x _ rfl).symm.trans (by rw [hw])⟩,
+    (tmul_mem_dominantChamber_baseChange_iff P b ha _).mpr
+      (P.dominantRepresentative_mem_dominantChamber b x)⟩).symm
 
 end BaseChange
 

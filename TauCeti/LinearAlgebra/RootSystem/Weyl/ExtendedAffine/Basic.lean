@@ -89,6 +89,7 @@ the relation of lying on the same side of each of them
   `W_aff ≤ W_ext`.
 * `RootPairing.constVAdd_mem_extendedAffineWeylGroup_iff`: the translations in `W_ext` are the
   translations by the coweight lattice.
+* `RootPairing.mul_apply_zero_sub_add_mem_corootSpan`: translation parts add modulo `Q∨`.
 * `RootPairing.ker_extendedAffineWeylGroupToQuotient`: the kernel of `W_ext → P∨ / (P∨ ∩ Q∨)` is
   `W_aff ∩ W_ext`;
   `RootPairing.extendedAffineWeylGroupToQuotient_inclusion_affineWeylGroup` is the statement that
@@ -235,6 +236,19 @@ theorem intCast_lt_root'_apply_iff_of_mem_extendedAffineWeylGroup [PartialOrder 
 
 /-! ### The quotient by the affine Weyl group -/
 
+/-- **Translation parts add modulo the coroot lattice**: `(f g) 0` and `f 0 + g 0` differ by an
+element of `Q∨`, because the Weyl group acts trivially on `P∨` modulo `Q∨`. -/
+theorem mul_apply_zero_sub_add_mem_corootSpan (f g : P.extendedAffineWeylGroup) :
+    (f * g).val 0 - (f.val 0 + g.val 0) ∈ P.corootSpan ℤ := by
+  -- `(f g) 0 = f.linear (g 0) + f 0`, and `f.linear (g 0) - g 0` lies in the coroot lattice.
+  have h := P.sub_mem_corootSpan_of_mem_closure_range_coreflection
+    (P.mem_extendedAffineWeylGroup_iff.1 f.property).1
+    (P.mem_extendedAffineWeylGroup_iff.1 g.property).2
+  rw [Subgroup.coe_mul, AffineEquiv.coe_mul, comp_apply,
+    AffineEquiv.apply_eq_linear_add f.val (g.val 0)]
+  convert h using 1
+  abel
+
 /-- The homomorphism from the extended affine Weyl group to `P∨ / (P∨ ∩ Q∨)` taking an element to
 the class of its translation part `f 0` modulo the coroot lattice; for a crystallographic pairing
 the target is `P∨ / Q∨`. It is a homomorphism because the Weyl group acts trivially on this
@@ -251,16 +265,8 @@ def extendedAffineWeylGroupToQuotient :
   map_mul' f g := by
     rw [← ofAdd_add, ← Submodule.Quotient.mk_add, Multiplicative.ofAdd.injective.eq_iff,
       Submodule.Quotient.eq]
-    -- `(f g) 0 = f.linear (g 0) + f 0`, and `f.linear (g 0) - g 0` lies in the coroot lattice.
-    have h := P.sub_mem_corootSpan_of_mem_closure_range_coreflection
-      (P.mem_extendedAffineWeylGroup_iff.1 f.property).1 (P.mem_extendedAffineWeylGroup_iff.1
-          g.property).2
-    rw [Submodule.mem_comap]
-    simp only [Subgroup.coe_mul, AffineEquiv.coe_mul, comp_apply, Submodule.subtype_apply,
-      Submodule.coe_sub, Submodule.coe_add]
-    rw [AffineEquiv.apply_eq_linear_add f.val (g.val 0)]
-    convert h using 1
-    abel
+    simpa only [Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_sub,
+      Submodule.coe_add] using P.mul_apply_zero_sub_add_mem_corootSpan f g
 
 @[simp]
 lemma extendedAffineWeylGroupToQuotient_apply (f : P.extendedAffineWeylGroup) :
@@ -402,15 +408,10 @@ def latticeAffineWeylGroupToQuotient :
   map_mul' f g := by
     rw [← ofAdd_add, ← Submodule.Quotient.mk_add, Multiplicative.ofAdd.injective.eq_iff,
       Submodule.Quotient.eq, Submodule.mem_comap]
-    -- `(f g) 0 = f.linear (g 0) + f 0`, and `f.linear (g 0) - g 0` lies in the coroot lattice.
-    have h := P.sub_mem_corootSpan_of_mem_closure_range_coreflection
-      ((P.mem_latticeAffineWeylGroup_iff hQ hP).1 f.property).1
-      (hP ((P.mem_latticeAffineWeylGroup_iff hQ hP).1 g.property).2)
-    simp only [Subgroup.coe_mul, AffineEquiv.coe_mul, comp_apply, Submodule.subtype_apply,
-      Submodule.coe_sub, Submodule.coe_add]
-    rw [AffineEquiv.apply_eq_linear_add f.val (g.val 0)]
-    convert h using 1
-    abel
+    have hle := P.latticeAffineWeylGroup_le_extendedAffineWeylGroup hQ hP
+    simpa only [Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_sub, Submodule.coe_add,
+      ← map_mul, Subgroup.coe_inclusion] using
+      P.mul_apply_zero_sub_add_mem_corootSpan (Subgroup.inclusion hle f) (Subgroup.inclusion hle g)
 
 @[simp]
 lemma latticeAffineWeylGroupToQuotient_apply (f : P.latticeAffineWeylGroup Y hQ hP) :

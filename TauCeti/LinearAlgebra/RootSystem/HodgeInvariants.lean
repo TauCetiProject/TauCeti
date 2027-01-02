@@ -97,6 +97,11 @@ datum, that is, the action for the quasi-split inner form.
   which vanish on `x^◇` vanish on `x*`.
 * `RootPairing.Base.baseChange_mkQ_hodgeDiamond`: `δ (x^◇)` is the average of `x^♯`, and
   `RootPairing.Base.isOfFinAddOrder_hodgeSharp_iff`: `x^♯` is torsion exactly when `δ (x^◇) = 0`.
+* `RootPairing.Hom.coinvariantsMap_fundamentalGroupIntertwiningMap_hodgeSharp` and
+  `RootPairing.Hom.baseChange_coweightMap_hodgeDiamond`: functoriality of the two invariants for a
+  morphism of root data with equivariant coweight map, which for `x^◇` also carries simple roots to
+  simple roots. For example, this applies to a central extension of reductive groups or the
+  projection to the adjoint group. The coweight map need be neither injective nor surjective.
 * `RootPairing.Base.hodgeDiamond_map`: transport of `x^◇` along an equivalence of root pairings.
 * `RootPairing.compMap_hodgeSharp_comp`,
   `RootPairing.Base.smoothAverage_hodgeDiamond_comp_subtype`: the behaviour of the two invariants
@@ -113,7 +118,9 @@ datum, that is, the action for the quasi-split inner form.
 * M. Kisin, K. Madapusi Pera, S. W. Shin, *Honda–Tate theory for Shimura varieties*, Duke Math. J.
   171 (2022), §1.1.5.
 * M. Borovoi, *Abelian Galois cohomology of reductive groups*, Mem. Amer. Math. Soc. 626 (1998),
-  §1, for the algebraic fundamental group and its Galois action.
+  §1, for the algebraic fundamental group, its Galois action and its functoriality.
+* R. Kottwitz, *Isocrystals with additional structure. II*, Compositio Math. 109 (1997), §6.5, for
+  the passage to the adjoint group.
 -/
 
 public section
@@ -142,6 +149,36 @@ theorem hodgeSharp_apply (x : N) :
     P.hodgeSharp μ x =
       Coinvariants.mk (P.fundamentalGroupRepresentation μ) (Submodule.Quotient.mk x) :=
   (rfl)
+
+/-- Cocharacters which agree modulo the span of the coroots have the same integral Hodge
+invariant. -/
+theorem hodgeSharp_eq_of_sub_mem_corootSpan {x y : N} (h : x - y ∈ P.corootSpan ℤ) :
+    P.hodgeSharp μ x = P.hodgeSharp μ y := by
+  rw [hodgeSharp_apply, hodgeSharp_apply, (Submodule.Quotient.eq _).mpr h]
+
+section Hom
+
+variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [AddCommGroup N₂] {P} {Q : RootPairing ι₂ ℤ M₂ N₂}
+  {μ} {μ' : Γ →* Q.Aut} (f : P.Hom Q) (hf : ∀ γ, f.coweightMap ∘ₗ Q.dualGaloisRepresentation μ' γ =
+    P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap)
+
+/-- **Functoriality of the integral Hodge invariant**: the map `π₁(Q)_Γ → π₁(P)_Γ` induced by a
+morphism `f` with equivariant coweight map sends `y^♯` to `f(y)^♯`. -/
+@[simp]
+theorem Hom.coinvariantsMap_fundamentalGroupIntertwiningMap_hodgeSharp (y : N₂) :
+    Coinvariants.map _ _ (f.fundamentalGroupIntertwiningMap hf) (Q.hodgeSharp μ' y) =
+      P.hodgeSharp μ (f.coweightMap y) := by
+  rw [hodgeSharp_apply, Coinvariants.map_mk, fundamentalGroupIntertwiningMap_mk, hodgeSharp_apply]
+
+include hf in
+/-- Cocharacters with the same integral Hodge invariant have images with the same integral Hodge
+invariant, if the coweight map is equivariant for the actions of `Γ`. -/
+theorem Hom.hodgeSharp_coweightMap_eq_of_hodgeSharp_eq {x y : N₂}
+    (h : Q.hodgeSharp μ' x = Q.hodgeSharp μ' y) :
+    P.hodgeSharp μ (f.coweightMap x) = P.hodgeSharp μ (f.coweightMap y) := by
+  simpa using congrArg (Coinvariants.map _ _ (f.fundamentalGroupIntertwiningMap hf)) h
+
+end Hom
 
 /-- Every coinvariant class of the algebraic fundamental group is `x^♯` for a cocharacter `x`. -/
 theorem hodgeSharp_surjective : Function.Surjective (P.hodgeSharp μ) := by
@@ -514,6 +551,25 @@ theorem smoothAverage_hodgeDiamond_comp_subtype (Γ' : Subgroup Γ) [CompactSpac
 
 variable {μ}
 
+/-- **Functoriality of the rational Hodge invariant**: the extension to `ℚ` of the coweight map of a
+morphism `f` of root data sends `y^◇` to `f(y)^◇`, if the coweight map is equivariant for the
+actions of `Γ` and `f` carries simple roots to simple roots. -/
+theorem _root_.RootPairing.Hom.baseChange_coweightMap_hodgeDiamond {ι₂ M₂ N₂ : Type*} [Finite ι₂]
+    [AddCommGroup M₂] [AddCommGroup N₂] {Q : RootPairing ι₂ ℤ M₂ N₂} [Q.flip.IsReduced]
+    {μ' : Γ →* Q.Aut} [IsSmooth (Q.dualGaloisRepresentation μ')] (f : P.Hom Q)
+    (hf : ∀ γ, f.coweightMap ∘ₗ Q.dualGaloisRepresentation μ' γ =
+      P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap)
+    {b : P.Base} {c : Q.Base} (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support) (y : N₂) :
+    f.coweightMap.baseChange ℚ (c.hodgeDiamond μ' y) = b.hodgeDiamond μ (f.coweightMap y) := by
+  let F : (Q.dualGaloisRepresentation μ').IntertwiningMap (P.dualGaloisRepresentation μ) :=
+    ⟨f.coweightMap, hf⟩
+  have h := IntertwiningMap.map_smoothAverage ((Q.dualGaloisRepresentation μ').baseChange ℚ)
+    (hasUnitProOrder_of_algebra ℚ) (F.baseChange ℚ) (1 ⊗ₜ Q.flip.dominantRepresentative c.flip y)
+  rw [IntertwiningMap.baseChange_tmul, ← IntertwiningMap.coe_toLinearMap,
+    IntertwiningMap.toLinearMap_baseChange] at h
+  rw [hodgeDiamond, hodgeDiamond, ← f.coweightMap_dominantRepresentative hbase]
+  simpa only [F, IntertwiningMap.coe_mk, IntertwiningMap.toLinearMap_mk] using h
+
 /-- **Transport of structure**: an equivalence `e` of root pairings which intertwines the actions of
 `Γ` carries the rational Hodge invariant for the base `b` to the one for the transported base
 `b.map e`. -/
@@ -523,19 +579,17 @@ theorem hodgeDiamond_map {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup 
     (h : ∀ γ, e.autCongr (μ γ) = ν γ) (x : N) :
     (b.map e).hodgeDiamond ν (e.coweightEquiv.symm x) =
       e.coweightEquiv.symm.toLinearMap.baseChange ℚ (b.hodgeDiamond μ x) := by
-  let f : (P.dualGaloisRepresentation μ).IntertwiningMap (Q.dualGaloisRepresentation ν) :=
-    ⟨e.coweightEquiv.symm.toLinearMap, fun γ ↦ LinearMap.ext fun y ↦ by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
-        dualGaloisRepresentation_apply_eq_coweightEquiv_symm, ← h]
-      simp [Equiv.autCongr_apply]⟩
-  have hd := Equiv.weightEquiv_dominantRepresentative (Equiv.symm Q.flip P.flip e.flip) b.flip x
-  rw [Equiv.weightEquiv_symm_flip, ← flip_map] at hd
-  have hf := IntertwiningMap.map_smoothAverage _ (hasUnitProOrder_of_algebra ℚ) (f.baseChange ℚ)
-    (1 ⊗ₜ P.flip.dominantRepresentative b.flip x)
-  rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_baseChange] at hf
-  rw [hodgeDiamond, hodgeDiamond, ← hd]
-  simpa [f] using hf.symm
+  classical
+  have key := (Equiv.symm P Q e).toHom.baseChange_coweightMap_hodgeDiamond (μ := ν) (μ' := μ)
+    (b := b.map e) (c := b) (fun γ ↦ LinearMap.ext fun y ↦ ?_) (fun i hi ↦ ?_) x
+  · rw [Equiv.inv_coweightMap] at key
+    exact key.symm
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, Equiv.inv_coweightMap,
+      LinearEquiv.coe_toLinearMap, dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
+      dualGaloisRepresentation_apply_eq_coweightEquiv_symm, ← h]
+    simp [Equiv.autCongr_apply]
+  · obtain ⟨i, hib, rfl⟩ := Finset.mem_image.mp (b.support_map_eq e ▸ hi)
+    simpa using hib
 
 /-- The rational Hodge invariant is unchanged under the action of an element of `Γ` which preserves
 the base. -/

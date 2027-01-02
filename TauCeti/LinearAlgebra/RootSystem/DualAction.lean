@@ -239,6 +239,19 @@ theorem dualGaloisRepresentation_apply_eq_coweightEquiv_symm (σ : Γ) (y : N) :
     P.dualGaloisRepresentation μ σ y = (μ σ).coweightEquiv.symm y := by
   rw [dualGaloisRepresentation_apply, dualGaloisAction_apply, Equiv.autFlip_smul_coweight]
 
+variable {P μ} in
+/-- The coweight map of a morphism intertwines the coweight representations at `γ` exactly when it
+intertwines the actions on coweights of the two automorphisms by which `γ` acts. -/
+theorem Hom.coweightMap_comp_dualGaloisRepresentation_eq_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} {μ' : Γ →* Q.Aut}
+    (f : P.Hom Q) {γ : Γ} :
+    f.coweightMap ∘ₗ Q.dualGaloisRepresentation μ' γ =
+        P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap ↔
+      ∀ y, f.coweightMap ((μ' γ).coweightEquiv.symm y) =
+        (μ γ).coweightEquiv.symm (f.coweightMap y) := by
+  simp only [LinearMap.ext_iff, LinearMap.comp_apply,
+    dualGaloisRepresentation_apply_eq_coweightEquiv_symm]
+
 /-- The coweight representation permutes the coroots as the action permutes the roots. -/
 theorem dualGaloisRepresentation_coroot (σ : Γ) (i : ι) :
     P.dualGaloisRepresentation μ σ (P.coroot i) = P.coroot ((μ σ).indexEquiv i) := by

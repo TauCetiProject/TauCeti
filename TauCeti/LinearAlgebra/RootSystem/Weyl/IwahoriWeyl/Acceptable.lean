@@ -240,9 +240,7 @@ theorem mem_acceptableNewtonPoints_iff (h : P.IsInnerFrobenius (μ φ) σ F)
     obtain ⟨w, hw, hwν⟩ := h.exists_dominantNewtonPoint_eq hb hν hφν (x := x) <| by
       convert h₃ using 1
       abel
-    refine ⟨w, ?_, hwν⟩
-    rw [← sub_eq_zero, ← map_sub, ← LinearMap.mem_ker, ker_hodgeSharp]
-    exact Submodule.mem_sup_left hw
+    exact ⟨w, P.hodgeSharp_eq_of_sub_mem_corootSpan μ hw, hwν⟩
 
 /-- In simple-root coordinates, the acceptable Newton points are given by the admissible
 coordinates. -/

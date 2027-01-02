@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import TauCeti.Geometry.Convex.Cone.Face.Simplicial
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 
 /-!
 # Integral root dominance
@@ -50,6 +51,10 @@ simple roots is then constant along it, so comparable weights have the same cent
 coefficients: `∑ᵢ dᵢ αᵢ ≥ 0` exactly when every `dᵢ ≥ 0`
 (`RootPairing.rootConeLE_zero_sum_smul_root_iff`), so a negative coefficient is not made up for
 by another one (`RootPairing.not_rootConeLE_zero_smul_root_add_smul_root`).
+
+A morphism of root pairings which carries simple roots to simple roots preserves and reflects the
+comparison of two weights in the same coset of the span of the roots
+(`RootPairing.Hom.rootConeLE_weightMap_iff_of_sub_mem`).
 
 ## References
 
@@ -568,6 +573,31 @@ theorem rootConeLE_zero_sum_smul_root_iff (d : ι → R) :
   have heq := (linearIndepOn_iff'.mp b.linearIndepOn_root) b.support (d - c) subset_rfl
     (by simp [sub_smul, Finset.sum_sub_distrib, hdc])
   exact fun i hi ↦ (hc i hi).trans (sub_eq_zero.mp (heq i hi)).ge
+
+variable {P b} in
+/-- **Cone dominance along a morphism of root pairings.** Let `f` carry the simple roots of `b` to
+simple roots of `c`. Then `f` preserves and reflects cone dominance between weights which differ by
+an element of the span of the roots. The weight map of `f` need not be injective. -/
+theorem Hom.rootConeLE_weightMap_iff_of_sub_mem {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} (f : P.Hom Q) (c : Q.Base)
+    (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support) {x y : M}
+    (hxy : y - x ∈ P.rootSpan R) :
+    Q.rootConeLE c (f.weightMap x) (f.weightMap y) ↔ P.rootConeLE b x y := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · have := Module.subsingleton R M
+    rw [Subsingleton.elim x y]
+    exact iff_of_true (rootConeLE_refl _ _ _) (rootConeLE_refl _ _ _)
+  have hsupp := f.mem_support_indexEquiv_iff hbase
+  obtain ⟨d, hd⟩ := b.mem_rootSpan_iff_exists_sum_smul_root.mp hxy
+  have hfd : f.weightMap y - f.weightMap x =
+      ∑ i ∈ c.support, d (f.indexEquiv.symm i) • Q.root i := by
+    rw [← map_sub, hd, map_sum]
+    refine Finset.sum_equiv f.indexEquiv (fun i ↦ (hsupp i).symm) fun i _ ↦ ?_
+    rw [map_smul, f.root_weightMap_apply, f.indexEquiv.symm_apply_apply]
+  rw [rootConeLE_iff_sub_mem_hull, rootConeLE_iff_sub_mem_hull, ← rootConeLE_zero_left_iff,
+    ← rootConeLE_zero_left_iff, hfd, hd, rootConeLE_zero_sum_smul_root_iff,
+    rootConeLE_zero_sum_smul_root_iff, f.indexEquiv.forall_congr_left]
+  simp [← hsupp]
 
 /-- **A negative simple-root coordinate is not made up for by another one**: for distinct simple
 roots `αᵢ` and `αⱼ` and `a < 0`, the weight `a αᵢ + t αⱼ` is not `≥ 0`, however large `t` is. -/

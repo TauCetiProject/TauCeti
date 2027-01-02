@@ -28,6 +28,8 @@ fundamental group with Galois action.
 
 * `RootPairing.fundamentalGroupRepresentation P μ`: the action of `Γ` on `N ⧸ RΦ^∨`.
 * `RootPairing.fundamentalGroupMk P μ`: the projection `N → N ⧸ RΦ^∨` as an intertwining map.
+* `RootPairing.Hom.fundamentalGroupIntertwiningMap`: the equivariant map of algebraic fundamental
+  groups induced by a morphism of root pairings with equivariant coweight map.
 * `RootPairing.Equiv.fundamentalGroupEquiv e`: the isomorphism of algebraic fundamental groups
   induced by an equivalence `e` of root data.
 
@@ -116,6 +118,58 @@ theorem fundamentalGroupMk_apply (x : N) :
 theorem fundamentalGroupMk_surjective : Function.Surjective (P.fundamentalGroupMk μ) := by
   rw [fundamentalGroupMk]
   exact Subrepresentation.mkQ_surjective _
+
+variable {P μ}
+
+/-- **The map of algebraic fundamental groups** `N₂ ⧸ RΦ₂^∨ → N ⧸ RΦ^∨` induced by a morphism of
+root pairings whose coweight map is equivariant. -/
+noncomputable def Hom.fundamentalGroupIntertwiningMap {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} {μ' : Γ →* Q.Aut}
+    (f : P.Hom Q) (hf : ∀ γ, f.coweightMap ∘ₗ Q.dualGaloisRepresentation μ' γ =
+      P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap) :
+    (Q.fundamentalGroupRepresentation μ').IntertwiningMap (P.fundamentalGroupRepresentation μ) :=
+  Subrepresentation.liftQ _ ((P.fundamentalGroupMk μ).comp ⟨f.coweightMap, hf⟩) fun y hy ↦ by
+    rw [LinearMap.mem_ker, IntertwiningMap.comp_toLinearMap, LinearMap.comp_apply,
+      toLinearMap_fundamentalGroupMk, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact f.coweightMap_mem_corootSpan hy
+
+/-- The map of algebraic fundamental groups sends the class of `y` to the class of its image under
+the coweight map. -/
+@[simp]
+theorem Hom.fundamentalGroupIntertwiningMap_mk {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} {μ' : Γ →* Q.Aut} (f : P.Hom Q)
+    (hf : ∀ γ, f.coweightMap ∘ₗ Q.dualGaloisRepresentation μ' γ =
+      P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap) (y : N₂) :
+    f.fundamentalGroupIntertwiningMap hf (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (f.coweightMap y) :=
+  -- The action on `N₂ ⧸ RΦ₂^∨` is the quotient by the coroot subrepresentation by definition.
+  (Subrepresentation.liftQ_mk ..).trans (P.fundamentalGroupMk_apply μ _)
+
+/-- The identity morphism induces the identity of the algebraic fundamental group. -/
+@[simp]
+theorem Hom.fundamentalGroupIntertwiningMap_id
+    (h : ∀ γ, (Hom.id P).coweightMap ∘ₗ P.dualGaloisRepresentation μ γ =
+      P.dualGaloisRepresentation μ γ ∘ₗ (Hom.id P).coweightMap) :
+    (Hom.id P).fundamentalGroupIntertwiningMap h =
+      IntertwiningMap.id (P.fundamentalGroupRepresentation μ) :=
+  IntertwiningMap.ext <| Submodule.linearMap_qext _ <| LinearMap.ext fun y ↦ by simp
+
+-- Not a `simp` lemma: the left side does not determine the action `μ'` on the middle pairing.
+/-- A composite of morphisms induces the composite of the maps of algebraic fundamental groups, in
+the opposite order. -/
+theorem Hom.fundamentalGroupIntertwiningMap_comp {ι₂ M₂ N₂ ι₃ M₃ N₃ : Type*} [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup N₂] [Module R N₂] [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃]
+    [Module R N₃] {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃} {μ' : Γ →* Q.Aut}
+    {μ'' : Γ →* S.Aut} (g : Q.Hom S) (f : P.Hom Q)
+    (hg : ∀ γ, g.coweightMap ∘ₗ S.dualGaloisRepresentation μ'' γ =
+      Q.dualGaloisRepresentation μ' γ ∘ₗ g.coweightMap)
+    (hf : ∀ γ, f.coweightMap ∘ₗ Q.dualGaloisRepresentation μ' γ =
+      P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap)
+    (h : ∀ γ, (g.comp f).coweightMap ∘ₗ S.dualGaloisRepresentation μ'' γ =
+      P.dualGaloisRepresentation μ γ ∘ₗ (g.comp f).coweightMap) :
+    (g.comp f).fundamentalGroupIntertwiningMap h =
+      (f.fundamentalGroupIntertwiningMap hf).comp (g.fundamentalGroupIntertwiningMap hg) :=
+  IntertwiningMap.ext <| Submodule.linearMap_qext _ <| LinearMap.ext fun y ↦ by simp
 
 end
 

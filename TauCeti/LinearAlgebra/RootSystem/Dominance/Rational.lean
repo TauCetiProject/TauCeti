@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.Geometry.Convex.Cone.Saturation
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -48,6 +49,9 @@ coefficient ring, so over `ℤ` it is integral dominance and not this relation.
   dominance.
 * `RootPairing.Base.rootConeLE_baseChange_one_tmul_iff`: for a root datum, rational dominance is
   cone dominance after base change to `ℚ`.
+* `RootPairing.Hom.rootConeLE_baseChange_coweightMap_iff_of_sub_mem`: a morphism of root data
+  which carries simple roots to simple roots preserves and reflects cone dominance between rational
+  coweights which differ by a combination of coroots.
 
 ## References
 
@@ -232,3 +236,26 @@ theorem rootConeLE_baseChange_one_tmul_iff {M N : Type*} [AddCommGroup M] [AddCo
     simp [LinearMap.sum_apply, root', mul_comm, h]
 
 end RootPairing.Base
+
+/-- **Comparison of rational coweights along a morphism of root data.** Let `f` carry simple roots
+to simple roots. For vectors `x` and `y` of `ℚ ⊗ N₂` which differ by a rational combination of
+coroots, `y` is above `x` in the rational cone of the simple coroots exactly when this holds for
+their images in `ℚ ⊗ N`. -/
+theorem RootPairing.Hom.rootConeLE_baseChange_coweightMap_iff_of_sub_mem {ι ι₂ M N M₂ N₂ : Type*}
+    [AddCommGroup M] [AddCommGroup N] [AddCommGroup M₂] [AddCommGroup N₂] [Module.Free ℤ M]
+    [Module.Finite ℤ M] [Module.Free ℤ M₂] [Module.Finite ℤ M₂] {P : RootPairing ι ℤ M N}
+    {Q : RootPairing ι₂ ℤ M₂ N₂} (f : P.Hom Q) {b : P.Base} {c : Q.Base}
+    (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support) {x y : ℚ ⊗[ℤ] N₂}
+    (hxy : y - x ∈ (Q.flip.baseChange ℚ).rootSpan ℚ) :
+    (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ) (f.coweightMap.baseChange ℚ x)
+        (f.coweightMap.baseChange ℚ y) ↔
+      (Q.flip.baseChange ℚ).rootConeLE (c.flip.baseChange ℚ) x y := by
+  have hmap : f.coweightMap.baseChange ℚ = (f.flip.baseChange ℚ).weightMap := by
+    rw [Hom.weightMap_baseChange, Hom.flip_weightMap]
+  rw [hmap]
+  refine (f.flip.baseChange ℚ).rootConeLE_weightMap_iff_of_sub_mem (b := c.flip.baseChange ℚ)
+    (b.flip.baseChange ℚ) (fun i hi ↦ ?_) hxy
+  obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
+  rw [Base.support_baseChange, Base.flip_support] at hi ⊢
+  rw [Hom.indexEquiv_baseChange, Hom.flip_indexEquiv, Equiv.symm_apply_apply]
+  exact (f.mem_support_indexEquiv_iff hbase i).mp hi
