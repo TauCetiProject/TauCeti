@@ -111,8 +111,8 @@ theorem valuation_apply_le_of_eq_zpow {R K Γ₀ : Type*} [CommSemiring R] [Fiel
     rwa [map_mul, ← map_zpow₀, mul_eq_left₀ htn] at hx
   have hn : v (n : K) ≤ 1 := v.map_intCast_le_one n
   -- `leibniz_zpow` needs a ring of scalars, so read `D` as a derivation over `ℤ`.
-  have hz : D (t ^ n) = n • t ^ (n - 1) • D t :=
-    (Derivation.mk' (D : K →+ K).toIntLinearMap D.leibniz).leibniz_zpow t n
+  have hz : D (t ^ n) = n • t ^ (n - 1) • D t := by
+    simpa only [restrictScalars_apply] using (D.restrictScalars ℤ).leibniz_zpow t n
   have h : D (t ^ n * u) = t ^ n * (D u + n * (t⁻¹ * D t) * u) := by
     rw [leibniz, hz, zpow_sub_one₀ ht0]
     simp only [smul_eq_mul, zsmul_eq_mul]

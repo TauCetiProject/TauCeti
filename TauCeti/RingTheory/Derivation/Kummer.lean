@@ -105,9 +105,13 @@ theorem valuation_apply_le_of_isPrimitiveRoot (δ : Derivation R E E)
   have hzσ {y : E} (hy : y ∈ ({1, x} : Set E)) (hy0 : y ≠ 0) (σ : E ≃ₐ[F] E) :
       w (σ (z * y)) ≤ w (z * y) := by
     by_cases hσ : w.comap (σ : E →+* E) = w
-    · exact (DFunLike.congr_fun hσ (z * y)).le
+    · have h := DFunLike.congr_fun hσ (z * y)
+      rw [Valuation.comap_apply, RingHom.coe_coe] at h
+      exact h.le
     · rw [map_mul w, hz1, one_mul]
-      exact (hz ⟨_, σ, rfl⟩ (fun H ↦ hσ (congrArg Subtype.val H)) y (by simpa using hy) hy0).le
+      have h := hz ⟨_, σ, rfl⟩ (fun H ↦ hσ (congrArg Subtype.val H)) y (by simpa using hy) hy0
+      rw [Valuation.comap_apply, RingHom.coe_coe] at h
+      exact h.le
   have h1 := δ.valuation_apply_le_of_forall_algEquiv_le hζ hn h
     (by simpa using hzσ (by simp) one_ne_zero)
   have h2 := δ.valuation_apply_le_of_forall_algEquiv_le hζ hn h (hzσ (by simp) hx0)

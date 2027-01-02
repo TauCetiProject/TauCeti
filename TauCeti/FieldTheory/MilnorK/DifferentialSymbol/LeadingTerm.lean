@@ -624,7 +624,7 @@ private theorem hasLeadingSymbol_insert {V : Set (ValuationSubring k)}
     by_cases he : W.valuation ((∏ i ∈ s, b i) * e) < 1
     · exact TwoSidedIdeal.mul_mem_left _ _ _ (hxV W ⟨hW, he⟩)
     · refine TwoSidedIdeal.mul_mem_right _ _ _
-        (ValuationSubring.ofUnit_mem_milnorPrincipalUnitIdeal
+        (ValuationSubring.ofUnit_mem_milnorPrincipalUnitIdeal_iff.2
           (huV W hW (lt_of_not_ge fun h ↦ ?_)))
       refine (haV W hW).not_ge ?_
       have hmul : (∏ i ∈ insert m s, b i) * a = b m * (e⁻¹ * a) * ((∏ i ∈ s, b i) * e) := by
@@ -927,9 +927,11 @@ theorem forall_valuation_prod_mul_repr_dlog_lt_one_iff (hB : ∀ i, D A k (b i) 
       ∃ y ∈ degree k n, dlog A y = dlog A x ∧ v.serreMap t ht y = 0 := by
   have hiso := v.isEquiv_valuation_valuationSubring
   have hW (i : ι) (x : k) : v.valuationSubring.valuation (b i * B.dualDerivation i x) ≤
-      v.valuationSubring.valuation x :=
-    (hiso _ _).1
-      ((b i • B.dualDerivation i).valuation_apply_le_of_ord_eq_one (hv i) ht (hvt i) x)
+      v.valuationSubring.valuation x := by
+    have h := (b i • B.dualDerivation i).valuation_apply_le_of_ord_eq_one (v := v) (t := t)
+      (by simpa only [smul_apply, smul_eq_mul] using hv i) ht
+      (by simpa only [smul_apply, smul_eq_mul] using hvt i) x
+    exact (hiso _ _).1 (by simpa only [smul_apply, smul_eq_mul] using h)
   simp only [hiso.lt_one_iff_lt_one, Valuation.serreMap_eq_zero_iff]
   refine ⟨fun h ↦ ?_, ?_⟩
   · have hvd := Valuation.valuationSubring_isDiscreteValuationRing_of_surjective v
