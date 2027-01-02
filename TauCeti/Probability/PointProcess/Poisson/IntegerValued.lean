@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
-public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Probability.RandomMeasure.AeEq
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -32,6 +32,9 @@ the atoms of almost every realization then form a closed discrete set, as in a l
 point configuration. These statements justify passing from the independent-count definition to
 point-measure realizations; they do not assert simplicity, since atomic intensities allow multiple
 occurrences.
+
+Likewise the sum over a Poisson random measure of a natural-number-valued function that is nonzero
+only on a set of finite intensity is almost surely a natural number, on any location space.
 
 ## References
 
@@ -73,19 +76,35 @@ global σ-finiteness assumption on the intensity. -/
 theorem IsPoissonRandomMeasure.ae_isIntegerValued_restrict [MeasurableSpace.CountablyGenerated X]
     (h : IsPoissonRandomMeasure P N Λ) {A : Set X} (hA : MeasurableSet A) (hfin : Λ A < ∞) :
     ∀ᵐ ω ∂P, ((N ω).restrict A).IsIntegerValued := by
-  classical
-  obtain ⟨C, hcount, hpi, huniv, hgen⟩ :=
-    MeasurableSpace.exists_countable_isPiSystem_generateFrom (α := X)
-  have hmeas : ∀ B ∈ C, MeasurableSet B := fun B hB => by
-    rw [hgen]
-    exact MeasurableSpace.measurableSet_generateFrom hB
-  have hcounts : ∀ B ∈ C, ∀ᵐ ω ∂P, ∃ k : ℕ, N ω (B ∩ A) = k := fun B hB =>
-    h.ae_exists_eq_natCast ((hmeas B hB).inter hA)
-      ((measure_mono inter_subset_right).trans_lt hfin)
-  filter_upwards [(ae_ball_iff hcount).2 hcounts] with ω hω
-  refine Measure.isIntegerValued_of_isPiSystem hgen hpi (fun B hB => ?_) ?_
-  · simpa only [Measure.restrict_apply (hmeas B hB)] using hω B hB
-  · simpa only [Measure.restrict_apply MeasurableSet.univ, univ_inter] using hω univ huniv
+  exact Measure.ae_isIntegerValued_restrict_of_forall fun B hB ↦
+    h.ae_exists_eq_natCast (hB.inter hA) ((measure_mono inter_subset_right).trans_lt hfin)
+
+/-- The sum of a natural-number-valued function over a Poisson random measure is almost surely a
+natural number, if the function is nonzero only on a set of finite intensity: almost surely only
+finitely many points contribute. The location space is an arbitrary measurable space. -/
+theorem IsPoissonRandomMeasure.ae_exists_lintegral_eq_natCast (h : IsPoissonRandomMeasure P N Λ)
+    {g : X → ℝ≥0∞} (hg : AEMeasurable g Λ) (hnat : ∀ᵐ x ∂Λ, ∃ n : ℕ, g x = n)
+    (hfin : Λ {x | g x ≠ 0} ≠ ∞) : ∀ᵐ ω ∂P, ∃ n : ℕ, ∫⁻ x, g x ∂N ω = n := by
+  -- Replace `g` by a measurable function `k` with values in `ℕ`.
+  let k : X → ℕ := fun x ↦ ⌊(hg.mk g x).toNNReal⌋₊
+  have hk : Measurable k := hg.measurable_mk.ennreal_toNNReal.nat_floor
+  have hgk : ∀ᵐ x ∂Λ, g x = k x := by
+    filter_upwards [hnat, hg.ae_eq_mk] with x ⟨n, hn⟩ hx
+    simp [k, ← hx, hn]
+  -- The image of `N` under `k` is a Poisson random measure on `ℕ`, of finite intensity off `0`.
+  have hA : (Λ.map k) {0}ᶜ < ∞ := by
+    rw [Measure.map_apply hk (measurableSet_singleton 0).compl, lt_top_iff_ne_top]
+    refine ne_top_of_le_ne_top hfin (measure_mono_ae ?_)
+    filter_upwards [hgk] with x hx hkx
+    simpa [hx] using hkx
+  filter_upwards [h.ae_eq_zero hgk, (h.map hk).ae_lt_top (measurableSet_singleton 0).compl hA,
+    (h.map hk).ae_isIntegerValued_restrict (measurableSet_singleton 0).compl hA] with ω hω hlt hint
+  have : IsFiniteMeasure (((N ω).map k).restrict {0}ᶜ) := isFiniteMeasure_restrict.2 hlt.ne
+  obtain ⟨n, hn⟩ := hint.exists_lintegral_eq_natCast (g := fun n : ℕ ↦ (n : ℝ≥0∞))
+    (ae_of_all _ fun n ↦ ⟨n, rfl⟩) (measure_ne_top _ _)
+  refine ⟨n, ?_⟩
+  rw [lintegral_congr_ae hω, ← hn, setLIntegral_eq_of_support_subset (by simp),
+    lintegral_map (by fun_prop) hk]
 
 /-- On a countably generated measurable space, a Poisson random measure with sigma-finite
 intensity is almost surely integer-valued, simultaneously on all measurable sets. -/

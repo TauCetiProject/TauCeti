@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.PointProcess.Poisson.Laplace
 public import TauCeti.Probability.PointProcess.Poisson.LaplaceCharacterization
-public import TauCeti.Probability.RandomMeasure.Superposition
+public import TauCeti.Probability.PointProcess.Poisson.Construction
 
 /-!
 # Countable independent superposition of Poisson random measures
@@ -21,6 +21,9 @@ Neither the component intensities nor their sum need be sigma-finite. In particu
 result can assemble Poisson measures on finite-intensity pieces without assuming a finite
 total intensity or local finiteness. The proof combines the countable independent
 superposition formula for Laplace functionals with the Poisson Laplace characterization.
+
+Applied to independent samples of the laws `Measure.poissonLaw`, it realizes every countable sum of
+σ-finite measures, hence every s-finite measure, as the intensity of a Poisson random measure.
 
 ## References
 
@@ -50,5 +53,15 @@ theorem isPoissonRandomMeasure_sum {ι Ω X : Type*} [Countable ι]
   · intro f hf
     exact hind.laplaceFunctional_sum_eq_expNeg (fun i => (h i).measurable) hf
       (fun i => (h i).laplaceFunctional_eq_expNeg hf)
+
+/-- Independent samples of the Poisson laws of countably many σ-finite measures `Λ i` superpose to a
+Poisson random measure with intensity `Measure.sum Λ`, which need not be σ-finite. -/
+theorem isPoissonRandomMeasure_sum_infinitePi_poissonLaw {ι X : Type*} [Countable ι]
+    [MeasurableSpace X] (Λ : ι → Measure X) [∀ i, SigmaFinite (Λ i)] :
+    IsPoissonRandomMeasure (Measure.infinitePi fun i ↦ (Λ i).poissonLaw) Measure.sum
+      (Measure.sum Λ) :=
+  isPoissonRandomMeasure_sum (iIndepFun_infinitePi fun _ ↦ measurable_id) fun i ↦
+    (isPoissonRandomMeasure_iff_hasLaw_poissonLaw (measurable_pi_apply i)).2
+      (measurePreserving_eval_infinitePi (fun i ↦ (Λ i).poissonLaw) i).hasLaw
 
 end TauCeti.Probability

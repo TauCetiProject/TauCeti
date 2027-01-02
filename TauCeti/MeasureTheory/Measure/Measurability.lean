@@ -15,6 +15,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Option
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Topology.ContinuousMap.Weierstrass
+import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.Measure.Count.Enumeration
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
@@ -37,6 +38,9 @@ measurable.
   embedding is measurable in the measure.
 * `MeasureTheory.Measure.measurableSet_setOf_forall_ne_top` — the measures finite on each set of
   a countable family of measurable sets form a measurable set.
+* `MeasureTheory.Measure.exists_countable_ext_of_cover` and
+  `MeasureTheory.Measure.measurableSet_eq_of_cover` — countably many evaluations determine
+  measures finite on a countable cover and give a measurable equality event for measurable covers.
 * `Measurable.measure_of_isPiSystem_of_iUnion` — measurability on a generating π-system
   suffices for measures finite on each set of a fixed countable cover by π-system sets,
   without finite total mass.
@@ -133,6 +137,43 @@ theorem measurableSet_setOf_forall_ne_top {X : Type*} [MeasurableSpace X] {C : �
     (hC : ∀ n, MeasurableSet (C n)) : MeasurableSet {μ : Measure X | ∀ n, μ (C n) ≠ ∞} := by
   simp only [Set.ofPred_forall]
   exact .iInter fun n ↦ measurable_coe (hC n) (measurableSet_singleton ∞).compl
+
+open Set in
+/-- On a countably generated space, testing a countable family of sets on each piece of a
+countable cover determines any measure finite on those pieces. -/
+theorem exists_countable_ext_of_cover {X ι : Type*} [MeasurableSpace X]
+    [MeasurableSpace.CountablyGenerated X] [Countable ι] {s : ι → Set X}
+    (hcover : ⋃ i, s i = univ) :
+    ∃ C : Set (Set X), C.Countable ∧ (∀ A ∈ C, MeasurableSet A) ∧
+      ∀ μ ν : Measure X, (∀ i, μ (s i) ≠ ∞) →
+        (∀ i, ∀ A ∈ C, μ (A ∩ s i) = ν (A ∩ s i)) → μ = ν := by
+  obtain ⟨C, hcount, hpi, huniv, hgen⟩ :=
+    MeasurableSpace.exists_countable_isPiSystem_generateFrom (α := X)
+  have hC : ∀ A ∈ C, MeasurableSet A :=
+    fun A hA ↦ hgen ▸ MeasurableSpace.measurableSet_generateFrom hA
+  refine ⟨C, hcount, hC, fun μ ν hfin heq ↦ ?_⟩
+  exact ext_of_generateFrom_of_cover hgen (countable_range s) hpi ((sUnion_range s).trans hcover)
+    (forall_mem_range.2 hfin) (forall_mem_range.2 heq)
+    (forall_mem_range.2 fun i ↦ by simpa using heq i univ huniv)
+
+open Set in
+/-- On a countably generated measurable space, the parameters at which two measurable families of
+measures agree form a measurable set, if one of the families is finite on each piece of a countable
+measurable cover. -/
+theorem measurableSet_eq_of_cover {Ω X ι : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
+    [MeasurableSpace.CountablyGenerated X] [Countable ι] {M₁ M₂ : Ω → Measure X}
+    (hM₁ : Measurable M₁) (hM₂ : Measurable M₂) {s : ι → Set X} (hs : ∀ i, MeasurableSet (s i))
+    (hcover : ⋃ i, s i = univ) (hfin : ∀ ω i, M₁ ω (s i) ≠ ∞) :
+    MeasurableSet {ω | M₁ ω = M₂ ω} := by
+  obtain ⟨C, hcount, hC, hext⟩ := exists_countable_ext_of_cover hcover
+  have heq : {ω | M₁ ω = M₂ ω} = ⋂ i, ⋂ A ∈ C, {ω | M₁ ω (A ∩ s i) = M₂ ω (A ∩ s i)} := by
+    ext ω
+    simp only [mem_iInter, mem_ofPred_eq]
+    exact ⟨fun h i A _ ↦ by rw [h], hext _ _ (hfin ω)⟩
+  rw [heq]
+  exact .iInter fun i ↦ .biInter hcount fun A hA ↦ measurableSet_eq_fun
+    ((measurable_coe ((hC A hA).inter (hs i))).comp hM₁)
+    ((measurable_coe ((hC A hA).inter (hs i))).comp hM₂)
 
 end MeasureTheory.Measure
 
