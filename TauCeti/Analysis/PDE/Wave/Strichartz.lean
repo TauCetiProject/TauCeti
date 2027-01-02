@@ -85,8 +85,8 @@ In the namespace `TauCeti.IsHomogeneousDyadicFamily`, for a smooth homogeneous d
 If the symbols `ψⱼ` are real, as for the Littlewood–Paley blocks of a bump function, then
 `Pⱼ* = Pⱼ`, and the dual estimates take the form in which `Pⱼ` is applied before the propagator:
 
-* `exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le` and
-  `exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_eLpNorm_one`.
+* `exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le` and
+  `exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le_eLpNorm_one`.
 
 ## References
 
@@ -270,8 +270,8 @@ private theorem exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le_rpow
   rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hE | hE
   · -- In dimension `0` the symbol of `Pⱼ` vanishes, and with it `W₊(τ) Pⱼ`.
     have : Subsingleton E := Module.finrank_zero_iff.1 hE
-    rw [hψ.fourierMultiplierCLM_eq_zero hm, ContinuousLinearMap.comp_zero, zero_apply,
-      eLpNorm_congr_ae (Lp.coeFn_zero _ _ _), eLpNorm_zero]
+    rw [hψ.fourierMultiplierCLM_eq_zero_of_subsingleton hm, ContinuousLinearMap.comp_zero,
+      zero_apply, eLpNorm_congr_ae (Lp.coeFn_zero _ _ _), eLpNorm_zero]
     exact zero_le
   refine eLpNorm_apply_le_of_eLpNorm_top_le hq
     (two_le_finrank_of_waveAdmissible hq (ENNReal.HolderConjugate.ne_zero r r') hqr hE).2.2 hqr _
@@ -624,7 +624,7 @@ almost everywhere strongly measurable `F : ℝ → L²(E)`,
 `‖∫ W₊(-s) Pⱼ F(s) ds‖₂ ≤ C 2^{jγ} ‖F‖_{L^p_t L^{r'}_x}`.
 
 This is the estimate for complex symbols, with `Pⱼ* = Pⱼ`. -/
-theorem exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le
+theorem exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le
     (hψ : IsHomogeneousDyadicFamily ψ) {p q : ℝ≥0} (hq : 2 < q)
     (hpq : p.HolderConjugate q)
     (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
@@ -649,7 +649,7 @@ family of real functions, and let `Pⱼ` be the `L²` Fourier multiplier with sy
 for every `j ∈ ℤ` and every almost everywhere strongly measurable `F : ℝ → L²(E)`,
 
 `‖∫ W₊(-s) Pⱼ F(s) ds‖₂ ≤ C 2^{jγ} ‖F‖_{L¹_t L^{r'}_x}`. -/
-theorem exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_eLpNorm_one
+theorem exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le_eLpNorm_one
     (hψ : IsHomogeneousDyadicFamily ψ) (hr : 2 ≤ r) :
     ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
       m =ᵐ[volume] (fun ξ ↦ (ψ j ξ : ℂ)) →

@@ -35,7 +35,8 @@ with `C` independent of `j`. In the namespace `TauCeti.IsHomogeneousDyadicFamily
   `exists_enorm_integral_inner_halfWavePropagator_fourierMultiplierCLM_le_of_endpoint`;
 * in its dual form,
   `exists_enorm_integral_fourierMultiplierCLM_halfWavePropagator_neg_le_of_endpoint`, which for real
-  symbols is `exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_of_endpoint`.
+  symbols is
+  `exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le_of_endpoint`.
 
 The endpoint exponent satisfies `2 ≤ r < ∞` (`TauCeti.two_le_and_ne_top_of_waveEndpoint`), and it is
 at most every exponent `r` beyond the endpoint, `1 + (n - 1) / r < (n - 1) / 2`
@@ -57,7 +58,7 @@ of times `(s, t)`:
 The general statement, in the namespace `TauCeti.IsHomogeneousDyadicFamily`, is
 `exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_le_of_endpoint`, and
 the one for real symbols is
-`exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplier_ofReal_le_of_endpoint`.
+`exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_ofReal_le_of_endpoint`.
 The half plane `s < t` gives the retarded endpoint estimate, the weak form of the inhomogeneous
 estimate with the endpoint pair on both sides.
 
@@ -549,7 +550,7 @@ strongly measurable `F : ℝ → L²(E)`,
 `‖∫ W₊(-s) Pⱼ F(s) ds‖₂ ≤ C 2^{jγ} ‖F‖_{L²_t L^{r'}_x}`.
 
 This is the estimate for complex symbols, with `Pⱼ* = Pⱼ`. -/
-theorem exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_of_endpoint
+theorem exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le_of_endpoint
     (hψ : IsHomogeneousDyadicFamily ψ) (hn : 3 < Module.finrank ℝ E)
     (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
     ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),
@@ -577,7 +578,7 @@ pairs of times `(s, t)` and all integrable `F, G : ℝ → L²(E)`,
 
 This is the estimate for complex symbols, with `Pⱼ* = Pⱼ`. -/
 theorem
-    exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplier_ofReal_le_of_endpoint
+    exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_ofReal_le_of_endpoint
     (hψ : IsHomogeneousDyadicFamily ψ) (hn : 3 < Module.finrank ℝ E)
     (hr : 1 + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
     ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure E)),

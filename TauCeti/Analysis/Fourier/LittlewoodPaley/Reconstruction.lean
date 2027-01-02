@@ -21,7 +21,7 @@ sums of the inhomogeneous Littlewood–Paley blocks of a bump function converge 
 homogeneous blocks have the same limit on a nontrivial space, since their symbols sum to one off the
 origin and the origin has measure zero. On the zero-dimensional space every homogeneous block
 vanishes, also for an arbitrary smooth homogeneous dyadic family
-(`TauCeti.IsHomogeneousDyadicFamily.fourierMultiplierCLM_eq_zero`).
+(`TauCeti.IsHomogeneousDyadicFamily.fourierMultiplierCLM_eq_zero_of_subsingleton`).
 
 Both reconstruction theorems apply `MeasureTheory.Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto`
 to the partial sums of the symbols, which are uniformly bounded. Lower semicontinuity then bounds
@@ -73,7 +73,7 @@ end MeasureTheory.Lp
 /-- On the zero space every piece `ψⱼ` of a homogeneous dyadic family vanishes, and so does the
 block `Pⱼ`: the `L²` Fourier multiplier with any symbol in `L^∞` almost everywhere equal to `ψⱼ` is
 `0`. -/
-theorem TauCeti.IsHomogeneousDyadicFamily.fourierMultiplierCLM_eq_zero {V F : Type*}
+theorem TauCeti.IsHomogeneousDyadicFamily.fourierMultiplierCLM_eq_zero_of_subsingleton {V F : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V]
     [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
     [Subsingleton V] {ψ : ℤ → V → ℂ} (hψ : IsHomogeneousDyadicFamily ψ) {j : ℤ}
@@ -97,7 +97,8 @@ theorem fourierMultiplierCLM_littlewoodPaley_eq_zero [Subsingleton V] {φ : Cont
     {j : ℤ} {m : Lp ℂ ∞ (volume : Measure V)}
     (hm : m =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) :
     Lp.fourierMultiplierCLM F m = 0 :=
-  φ.isHomogeneousDyadicPartition_littlewoodPaley.ofReal.fourierMultiplierCLM_eq_zero hm
+  φ.isHomogeneousDyadicPartition_littlewoodPaley.ofReal
+    |>.fourierMultiplierCLM_eq_zero_of_subsingleton hm
 
 /-- **Homogeneous Littlewood–Paley reconstruction in `L²`.** On a nontrivial space, the partial
 sums `∑_{-N < j ≤ N} Pⱼ f` of the homogeneous Littlewood–Paley blocks of `f ∈ L²(V, F)` converge

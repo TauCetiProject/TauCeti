@@ -199,7 +199,7 @@ theorem exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le_of_lt_en
   -- the Hölder conjugate of the endpoint exponent.
   have := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr₀2)
   obtain ⟨C, hC⟩ := φ.isHomogeneousDyadicPartition_littlewoodPaley
-      |>.exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_of_endpoint
+      |>.exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le_of_endpoint
     (r' := (1 - r₀⁻¹)⁻¹) hn hr₀
   obtain ⟨σ, hσ⟩ := φ.exists_fourierMultiplierCLM_dyadicMultiplier_eq (F := ℂ)
   set B := eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate σ 0)) (1 + (1 - r₀⁻¹)⁻¹⁻¹ - r'⁻¹)⁻¹ volume

@@ -47,7 +47,7 @@ covered.
 ## The argument
 
 For the half-wave propagator in weak form, the frequency-localized dual estimate
-(`exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le` in the namespace
+(`exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le` in the namespace
 `TauCeti.IsHomogeneousDyadicFamily`) bounds the blocks of `g = ∫ W₊(-t) G(t) dt`: since the blocks
 commute with the propagator, `Pₖ g = ∫ W₊(-t) Pₖ G(t) dt`, and
 `‖Pₖ g‖₂ ≤ C 2^{kγ} ‖G‖_{L^{q'}_t L^{r'}_x}` uniformly in `k`. That is, `g ∈ \dot B^{-γ}_{2,∞}`. The
@@ -133,7 +133,7 @@ theorem exists_enorm_integral_inner_halfWavePropagator_le_tsum (hq : 2 < q)
               ‖Lp.fourierMultiplierCLM ℂ (m j) f‖ₑ) *
             eLpNorm (fun t ↦ eLpNorm (G t) r' volume) p volume := by
   obtain ⟨C, hC⟩ := φ.isHomogeneousDyadicPartition_littlewoodPaley
-      |>.exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le
+      |>.exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le
     (r' := r') hq hpq hqr
   obtain ⟨K, hK⟩ := φ.exists_enorm_inner_le_mul_tsum (F := ℂ)
     ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹)

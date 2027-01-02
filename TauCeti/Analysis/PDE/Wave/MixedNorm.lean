@@ -164,7 +164,7 @@ theorem IsHomogeneousDyadicFamily.exists_eLpNorm_eLpNorm_halfWavePropagator_four
     have : Subsingleton E := Module.finrank_zero_iff.1 hE
     refine ⟨0, fun j m hm f ↦
       (eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero (.of_forall fun t ↦ ?_)).trans_le zero_le⟩
-    rw [hψ.fourierMultiplierCLM_eq_zero hm, zero_apply, map_zero]
+    rw [hψ.fourierMultiplierCLM_eq_zero_of_subsingleton hm, zero_apply, map_zero]
   obtain ⟨-, -, hr2⟩ := two_le_finrank_of_waveAdmissible hq hr0 hqr hE
   -- Test against `L^{r'}` with `r'` the Hölder conjugate of `r`.
   have hrr := ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hr2)

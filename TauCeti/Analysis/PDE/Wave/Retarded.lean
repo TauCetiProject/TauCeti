@@ -69,15 +69,15 @@ the restriction `s < t` the pairing of `W₊(t - s) Pⱼ Pⱼ F(s)` with `G(t)` 
 the Christ–Kiselev lemma passes the bound to the retarded region
 (`TauCeti.enorm_integral_setIntegral_Iio_inner_adjoint_le`), since `q₁' < q` as long as the two time
 exponents are not both `2`. At the endpoint the dual estimate is that of Keel and Tao
-(`exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_of_endpoint` in the
+(`exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le_of_endpoint` in the
 namespace `TauCeti.IsHomogeneousDyadicFamily`). The `W₊(-τ)` halves use the same argument for the
 operators `W₊(-t) Pⱼ`, whose dual estimates follow by reversing time
 (`TauCeti.enorm_integral_adjoint_neg_le`). When both pairs are at the endpoint, the Christ–Kiselev
 constant is infinite and that lemma gives no useful bound, so the Keel–Tao bound on every region of
 times,
-`exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplier_ofReal_le_of_endpoint` in
-the same namespace, is used on the region `s < t`, and, after reflecting time, on the region `t < s`
-for the `W₊(-τ)` halves. Finally, testing against `L²`-valued functions
+`exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_ofReal_le_of_endpoint`
+in the same namespace, is used on the region `s < t`, and, after reflecting time, on the region
+`t < s` for the `W₊(-τ)` halves. Finally, testing against `L²`-valued functions
 (`MeasureTheory.AEStronglyMeasurable.eLpNorm_eLpNorm_le_of_forall_enorm_integral_inner_le`) turns
 the weak retarded bounds into mixed-norm estimates.
 
@@ -384,9 +384,9 @@ section TwoPairs
 Hölder conjugate `p` of `q`, where `q = 2` only at the endpoint `1 + (n - 1) / r = (n - 1) / 2` in
 dimension `n ≥ 4`: the endpoint estimate, the finite-`q` estimate and the estimate at `q = ∞` for
 real homogeneous dyadic families
-(`exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_of_endpoint`,
-`exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le` and
-`exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_eLpNorm_one` in the
+(`exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le_of_endpoint`,
+`exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le` and
+`exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le_eLpNorm_one` in the
 namespace `TauCeti.IsHomogeneousDyadicFamily`) in one statement. -/
 private theorem exists_enorm_integral_halfWavePropagator_neg_le_of_two_le {p q r r' : ℝ≥0∞}
     [p.HolderConjugate q] [r'.HolderConjugate r] (hq : 2 ≤ q) (hr : 2 ≤ r)
@@ -407,7 +407,7 @@ private theorem exists_enorm_integral_halfWavePropagator_neg_le_of_two_le {p q r
     obtain ⟨hn, hr'⟩ := hq2 rfl
     obtain ⟨C, hC⟩ :=
       φ.isHomogeneousDyadicPartition_littlewoodPaley
-        |>.exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_of_endpoint
+        |>.exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le_of_endpoint
           (r' := r') hn hr'
     exact ⟨C, fun j m hm F hF ↦ by simpa using hC j m hm F hF⟩
   rcases eq_or_ne q ⊤ with rfl | hqtop
@@ -415,7 +415,7 @@ private theorem exists_enorm_integral_halfWavePropagator_neg_le_of_two_le {p q r
     obtain rfl : p = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one ⊤ p).1 rfl
     obtain ⟨C, hC⟩ :=
       φ.isHomogeneousDyadicPartition_littlewoodPaley
-        |>.exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le_eLpNorm_one
+        |>.exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le_eLpNorm_one
           (r' := r') hr
     exact ⟨C, fun j m hm F hF ↦ by simpa using hC j m hm F hF⟩
   -- For `q < ∞` pass to the real exponents `q.toNNReal` and `p.toNNReal`.
@@ -426,7 +426,7 @@ private theorem exists_enorm_integral_halfWavePropagator_neg_le_of_two_le {p q r
     (ENNReal.HolderConjugate.toNNReal (p := q) (q := p) (one_lt_two.trans hqn)).symm
   obtain ⟨C, hC⟩ :=
     φ.isHomogeneousDyadicPartition_littlewoodPaley
-      |>.exists_enorm_integral_halfWavePropagator_neg_fourierMultiplier_ofReal_le
+      |>.exists_enorm_integral_halfWavePropagator_neg_fourierMultiplierCLM_ofReal_le
         (r' := r') hqn hpq hqr
   refine ⟨C, fun j m hm F hF ↦ ?_⟩
   have h := hC j m hm F hF
@@ -562,7 +562,7 @@ private theorem integrable_halfWavePropagator_fourierMultiplierCLM
 
 /-- The retarded estimate for the frequency-localized half-wave propagator `W₊` with both pairs at
 the endpoint, in weak form: the Keel–Tao estimate on the region `s < t`, from
-`exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplier_ofReal_le_of_endpoint`
+`exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_ofReal_le_of_endpoint`
 in the namespace `TauCeti.IsHomogeneousDyadicFamily`. -/
 private theorem exists_enorm_integral_setIntegral_Iio_inner_halfWavePropagator_sub_le_of_endpoint
     (hn : 3 < Module.finrank ℝ E)
@@ -577,9 +577,9 @@ private theorem exists_enorm_integral_setIntegral_Iio_inner_halfWavePropagator_s
             eLpNorm (fun s ↦ eLpNorm (F s) r' volume) 2 volume *
             eLpNorm (fun t ↦ eLpNorm (G t) r' volume) 2 volume := by
   obtain ⟨C, hC⟩ :=
-    φ.isHomogeneousDyadicPartition_littlewoodPaley
-    |>.exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplier_ofReal_le_of_endpoint
-      (r' := r') hn hr
+    open IsHomogeneousDyadicFamily in
+    exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_ofReal_le_of_endpoint
+      φ.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily (r' := r') hn hr
   refine ⟨C, fun j m hm F G hF hG ↦ ?_⟩
   -- The pairing is `⟪W₊(-s) Pⱼ F(s), W₊(-t) Pⱼ G(t)⟫`, integrable on the plane.
   have hint : Integrable (fun z : ℝ × ℝ ↦ ⟪halfWavePropagator ℂ (z.2 - z.1)
@@ -614,9 +614,9 @@ private theorem
             eLpNorm (fun s ↦ eLpNorm (F s) r' volume) 2 volume *
             eLpNorm (fun t ↦ eLpNorm (G t) r' volume) 2 volume := by
   obtain ⟨C, hC⟩ :=
-    φ.isHomogeneousDyadicPartition_littlewoodPaley
-    |>.exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplier_ofReal_le_of_endpoint
-      (r' := r') hn hr
+    open IsHomogeneousDyadicFamily in
+    exists_enorm_setIntegral_inner_halfWavePropagator_sub_fourierMultiplierCLM_ofReal_le_of_endpoint
+      φ.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily (r' := r') hn hr
   refine ⟨C, fun j m hm F G hF hG ↦ ?_⟩
   -- The pairing is `⟪W₊(s) Pⱼ F(s), W₊(t) Pⱼ G(t)⟫`, integrable on the plane.
   have hk (z : ℝ × ℝ) : ⟪halfWavePropagator ℂ (-(z.2 - z.1))
