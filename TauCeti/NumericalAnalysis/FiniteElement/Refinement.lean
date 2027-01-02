@@ -119,15 +119,24 @@ theorem parent_surjective (h : M.IsRefinement M') : Function.Surjective h.parent
 
 /-- The parent map of the trivial refinement is the identity. -/
 @[simp]
-theorem parent_refl (i : Fin M.numCells) : (IsRefinement.refl M).parent i = i :=
-  (parent_eq_iff _).2 subset_rfl
+theorem parent_refl (M : SimplicialMesh d) : (IsRefinement.refl M).parent = id :=
+  funext fun _ ↦ (parent_eq_iff _).2 subset_rfl
 
-/-- The parent under a composite refinement is the parent of the parent. This is not a `simp` lemma:
-by proof irrelevance the left-hand side matches every refinement of `M` by `M''`. -/
-theorem parent_trans (h : M.IsRefinement M') (h' : M'.IsRefinement M'') (l : Fin M''.numCells) :
-    (h.trans h').parent l = h.parent (h'.parent l) :=
-  (parent_eq_iff _).2
-    ((h'.closedInterior_subset_parent l).trans (h.closedInterior_subset_parent _))
+omit [NeZero d] in
+/-- The parent map of a composite refinement is the composition of the parent maps. This is not a
+`simp` lemma: by proof irrelevance the left-hand side matches every refinement of `M` by `M''`. -/
+theorem parent_trans (h : M.IsRefinement M') (h' : M'.IsRefinement M'') :
+    (h.trans h').parent = h.parent ∘ h'.parent := by
+  funext l
+  rcases eq_zero_or_neZero d with rfl | _
+  · -- In dimension zero all cells are equal, so the same parent is chosen for all of them.
+    have hl : M''.cell l = M'.cell (h'.parent l) :=
+      Affine.Simplex.ext fun _ ↦ Subsingleton.elim _ _
+    change Exists.choose _ = Exists.choose _
+    congr 1
+    rw [hl]
+  · exact (parent_eq_iff _).2
+      ((h'.closedInterior_subset_parent l).trans (h.closedInterior_subset_parent _))
 
 /-- Every point of a cell of the original mesh lies in one of its subcells. -/
 theorem exists_parent_eq_and_mem_closedInterior (h : M.IsRefinement M') {i : Fin M.numCells}
@@ -243,8 +252,9 @@ theorem neighbor_eq_some_or_exists_subset_faceOpposite (h : M.IsRefinement M')
   · right
     rw [(M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i)] at hint
     obtain ⟨a, hwa⟩ := mem_iUnion.1 ((M.cell i).closedInterior_sdiff_interior.subset ⟨hwi, hint⟩)
-    have hF := closedInterior_faceOpposite_subset_of_faceOppositeCentroid_mem
-      (h.closedInterior_subset_parent j) hwa
+    have hF := closedInterior_subset_faceOpposite_of_centroid_mem
+      (((M'.cell j).closedInterior_faceOpposite_subset_closedInterior b).trans
+        (h.closedInterior_subset_parent j)) hwa
     exact ⟨a, hF, facetNormal_eq_of_faceOppositeCentroid_mem
       (h.closedInterior_subset_parent j) hwa, h.map_parent_neighbor_eq hF⟩
 

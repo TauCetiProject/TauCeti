@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.LinearAlgebra.AffineSpace.Combination
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Module.BigOperators
 
 /-!
 # Affine and linear combinations with weights of prescribed sum
@@ -25,7 +23,8 @@ the weights can be changed by integers so that their sum, if it is an integer, b
 integer.
 
 In an affine space, an affine combination of affine combinations of the same points is an affine
-combination of these points, with the averaged weights.
+combination of these points, with the averaged weights. As an identity of Mathlib's
+`Finset.affineCombination` this holds for all weights, whatever their sums.
 
 ## Main statements
 
@@ -39,28 +38,18 @@ combination of these points, with the averaged weights.
 
 public section
 
-/-- **Affine combinations of affine combinations.** If the weights `w i` have sum `1`, and so do the
-weights `W i j` for each `i`, then the affine combination with weights `w` of the points
-`∑ j, W i j • p j` is the affine combination of the points `p j` with weights
-`∑ i, w i * W i j`. -/
+/-- **Affine combinations of affine combinations.** The affine combination with weights `w i` of the
+points `∑ j, W i j • p j` is the affine combination of the points `p j` with weights
+`∑ i, w i * W i j`. The weights need not have sum `1`, since all these combinations are formed from
+the same base point. -/
 theorem Finset.affineCombination_affineCombination {k V P ι κ : Type*} [Ring k] [AddCommGroup V]
-    [Module k V] [AddTorsor V P] (s : Finset ι) (t : Finset κ) (p : κ → P) {w : ι → k}
-    {W : ι → κ → k} (hw : ∑ i ∈ s, w i = 1) (hW : ∀ i ∈ s, ∑ j ∈ t, W i j = 1) :
+    [Module k V] [AddTorsor V P] (s : Finset ι) (t : Finset κ) (p : κ → P) (w : ι → k)
+    (W : ι → κ → k) :
     s.affineCombination k (fun i ↦ t.affineCombination k p (W i)) w =
       t.affineCombination k p (fun j ↦ ∑ i ∈ s, w i * W i j) := by
-  have hsum : ∑ j ∈ t, ∑ i ∈ s, w i * W i j = 1 := by
-    rw [sum_comm, ← hw]
-    exact sum_congr rfl fun i hi ↦ by rw [← mul_sum, hW i hi, mul_one]
-  -- Compare the vectors from a common base point.
-  obtain ⟨b⟩ := (inferInstance : Nonempty P)
-  rw [s.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ hw b,
-    t.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ hsum b]
-  congr 1
-  simp only [weightedVSubOfPoint_apply, sum_smul, mul_smul]
+  simp only [affineCombination_apply, weightedVSubOfPoint_apply, vadd_vsub, smul_sum, sum_smul,
+    mul_smul]
   rw [sum_comm]
-  refine sum_congr rfl fun i hi ↦ ?_
-  rw [← smul_sum, t.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ (hW i hi) b,
-    vadd_vsub, weightedVSubOfPoint_apply]
 
 namespace TauCeti
 

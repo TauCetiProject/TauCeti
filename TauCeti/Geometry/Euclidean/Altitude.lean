@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Euclidean.Altitude
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
-import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 
@@ -36,10 +35,8 @@ of the facet, on the same side of it, so their open cells meet
 disjoint open cells, as two cells of a mesh across a common facet, have opposite normals on it
 (`Affine.Simplex.facetNormal_eq_neg_of_disjoint_interior`).
 
-If instead a simplex lies in another one and the centroid of one of its facets lies in a facet of
-the larger one, then the whole facet does
-(`Affine.Simplex.closedInterior_faceOpposite_subset_of_faceOppositeCentroid_mem`). If the two
-simplices have the same dimension, then the two facets also have the same normal
+If instead a simplex lies in another one of the same dimension and the centroid of one of its facets
+lies in a facet of the larger one, then the two facets have the same normal
 (`Affine.Simplex.facetNormal_eq_of_faceOppositeCentroid_mem`). This is the relation of a cell of a
 refined mesh to the cell containing it.
 -/
@@ -295,105 +292,46 @@ end SharedFacet
 
 section NestedSimplices
 
-variable {m : ℕ} [NeZero m] {K : Simplex ℝ P n} {a : Fin (n + 1)}
-
-/-- If `K' ⊆ K` and the centroid of the facet of `K'` opposite `b` lies in the facet of `K` opposite
-`a`, then so do the vertices of the facet of `K'`: their signed distances to the facet of `K` have
-one sign and vanish in the mean. -/
-private theorem points_mem_closedInterior_faceOpposite {K' : Simplex ℝ P m} {b : Fin (m + 1)}
-    (h : K'.closedInterior ⊆ K.closedInterior)
-    (hw : K'.faceOppositeCentroid b ∈ (K.faceOpposite a).closedInterior) {j : Fin (m + 1)}
-    (hj : j ≠ b) : K'.points j ∈ (K.faceOpposite a).closedInterior := by
-  have hwa := closedInterior_subset_affineSpan hw
-  rw [range_faceOpposite_points] at hwa
-  choose ω hω1 hω hωp using fun l ↦ h (K'.point_mem_closedInterior l)
-  have hdist (l : Fin (m + 1)) : ⟪K'.points l -ᵥ K'.faceOppositeCentroid b, K.facetNormal a⟫ =
-      -(ω l a * K.height a) := by
-    rw [← hωp l, K.inner_affineCombination_vsub_facetNormal hwa (hω1 l)]
-  have hm : (m : ℝ)⁻¹ ≠ 0 := inv_ne_zero (Nat.cast_ne_zero.2 (NeZero.ne m))
-  have hsum : ∑ l ∈ ({b}ᶜ : Finset (Fin (m + 1))), (m : ℝ)⁻¹ * -(ω l a * K.height a) = 0 := by
-    have h1 : ∑ _l ∈ ({b}ᶜ : Finset (Fin (m + 1))), (m : ℝ)⁻¹ = 1 := by
-      simp [Finset.card_compl, NeZero.ne m]
-    simp_rw [← hdist, ← real_inner_smul_left]
-    rw [← sum_inner, Finset.sum_smul_vsub_const_eq_affineCombination_vsub _ _ _ _ h1,
-      ← faceOppositeCentroid_eq_affineCombination, vsub_self, inner_zero_left]
-  have h0 := (Finset.sum_eq_zero_iff_of_nonpos fun l _ ↦ mul_nonpos_of_nonneg_of_nonpos
-    (inv_nonneg.2 m.cast_nonneg)
-      (neg_nonpos.2 (mul_nonneg (hω l a).1 (K.height_pos a).le))).1 hsum j (by simpa using hj)
-  rw [mul_eq_zero, or_iff_right hm, neg_eq_zero, mul_eq_zero,
-    or_iff_left (K.height_pos a).ne'] at h0
-  rw [← hωp j, faceOpposite, K.affineCombination_mem_closedInterior_face_iff_nonneg _ (hω1 j)]
-  exact ⟨fun l _ ↦ (hω j l).1, fun l hl ↦ by
-    obtain rfl : l = a := by simpa using hl
-    exact h0⟩
-
-/-- A facet normal is parallel to the simplex. -/
-theorem facetNormal_mem_vectorSpan (i : Fin (n + 1)) :
-    s.facetNormal i ∈ vectorSpan ℝ (range s.points) :=
-  Submodule.smul_mem _ _ (vsub_mem_vectorSpan_of_mem_affineSpan_of_mem_affineSpan
-    (affineSpan_mono ℝ (image_subset_range _ _) (s.altitudeFoot_mem_affineSpan_image_compl i))
-    (mem_affineSpan ℝ (mem_range_self i)))
+/-- A facet normal is a direction vector of the altitude from the opposite vertex. -/
+theorem facetNormal_mem_direction_altitude (i : Fin (n + 1)) :
+    s.facetNormal i ∈ (s.altitude i).direction :=
+  Submodule.smul_mem _ _
+    (AffineSubspace.vsub_mem_direction (s.altitudeFoot_mem_altitude i) (s.mem_altitude i))
 
 /-- **Normals of nested simplices.** Let `K' ⊆ K` be simplices of the same dimension such that the
 centroid of the facet of `K'` opposite its vertex `b` lies in the closed facet of `K` opposite `a`.
 Then the two facets have the same outward unit normal. -/
-theorem facetNormal_eq_of_faceOppositeCentroid_mem {K' : Simplex ℝ P n} {b : Fin (n + 1)}
+theorem facetNormal_eq_of_faceOppositeCentroid_mem {K K' : Simplex ℝ P n} {a b : Fin (n + 1)}
     (h : K'.closedInterior ⊆ K.closedInterior)
     (hw : K'.faceOppositeCentroid b ∈ (K.faceOpposite a).closedInterior) :
     K'.facetNormal b = K.facetNormal a := by
-  set w := K'.faceOppositeCentroid b
-  set ν' := K'.facetNormal b
-  set ν := K.facetNormal a
-  have hwa := closedInterior_subset_affineSpan hw
-  rw [range_faceOpposite_points] at hwa
-  have hh := K'.height_pos b
-  -- `K` lies on the inner side of its facet, and so does the vertex `b` of `K'`.
-  set c := -⟪K'.points b -ᵥ w, ν⟫ / K'.height b
-  have hc : 0 ≤ c := by
+  -- The facet of `K'` lies in the one of `K`, so the altitudes are parallel lines.
+  have hF := vectorSpan_range_points_eq_of_closedInterior_subset
+    (closedInterior_subset_faceOpposite_of_centroid_mem
+      ((K'.closedInterior_faceOpposite_subset_closedInterior b).trans h) hw)
+  rw [range_faceOpposite_points, range_faceOpposite_points] at hF
+  have hmem := K.facetNormal_mem_direction_altitude a
+  rw [direction_altitude, ← hF, ← vectorSpan_range_points_eq_of_closedInterior_subset h,
+    ← direction_altitude, eq_span_singleton_of_mem_of_finrank_eq_one
+      (K'.finrank_direction_altitude b) (K'.facetNormal_mem_direction_altitude b)
+      (norm_ne_zero_iff.1 (by simp)), Submodule.mem_span_singleton] at hmem
+  obtain ⟨c, hc⟩ := hmem
+  -- The normals point to the same side: `K` lies on the inner side of its facet, and so does the
+  -- vertex `b` of `K'`.
+  have hc0 : 0 ≤ c := by
+    have hwa := closedInterior_subset_affineSpan hw
+    have hwb := closedInterior_subset_affineSpan
+      (K'.faceOppositeCentroid_mem_closedInterior_faceOpposite b)
+    rw [range_faceOpposite_points] at hwa hwb
     obtain ⟨ω, hω1, hω, hωp⟩ := h (K'.point_mem_closedInterior b)
-    refine div_nonneg (neg_nonneg.2 ?_) hh.le
-    rw [← hωp, K.inner_affineCombination_vsub_facetNormal hwa hω1, neg_nonpos]
-    exact mul_nonneg (hω a).1 (K.height_pos a).le
-  -- On the vectors parallel to `K'` the two normals are proportional.
-  have hinner {v : V} (hv : v ∈ vectorSpan ℝ (range K'.points)) : ⟪v, ν - c • ν'⟫ = 0 := by
-    rw [vectorSpan_eq_span_vsub_set_right ℝ (mem_range_self b)] at hv
-    induction hv using Submodule.span_induction with
-    | mem v hv =>
-      obtain ⟨_, ⟨j, rfl⟩, rfl⟩ := hv
-      dsimp only
-      rcases eq_or_ne j b with rfl | hj
-      · simp
-      have hja := closedInterior_subset_affineSpan (points_mem_closedInterior_faceOpposite h hw hj)
-      rw [range_faceOpposite_points] at hja
-      have h₁ := K.inner_vsub_facetNormal_eq_zero hja hwa
-      have h₂ := K'.inner_points_vsub_facetNormal (K'.mem_affineSpan_image_iff.2 hj)
-      rw [← neg_vsub_eq_vsub_rev, inner_neg_left, neg_inj] at h₂
-      rw [inner_sub_right, real_inner_smul_right, h₂, div_mul_cancel₀ _ hh.ne',
-        ← vsub_sub_vsub_cancel_right (K'.points j) _ w, inner_sub_left, h₁]
-      ring
-    | zero => exact inner_zero_left _
-    | add x y _ _ hx hy => rw [inner_add_left, hx, hy, add_zero]
-    | smul t x _ hx => rw [real_inner_smul_left, hx, mul_zero]
-  have hν : ν = c • ν' := sub_eq_zero.1 (inner_self_eq_zero.1 (hinner (Submodule.sub_mem _
-    (vectorSpan_range_points_eq_of_closedInterior_subset h ▸ K.facetNormal_mem_vectorSpan a)
-      (Submodule.smul_mem _ c (K'.facetNormal_mem_vectorSpan b)))))
-  have hc1 : c = 1 := by
-    have := K.norm_facetNormal a
-    rwa [show K.facetNormal a = _ from hν, norm_smul, K'.norm_facetNormal, mul_one,
-      Real.norm_of_nonneg hc] at this
-  rw [hν, hc1, one_smul]
-
-/-- **Facets of nested simplices.** Let `K' ⊆ K` be simplices, not necessarily of the same
-dimension. If the centroid of a facet of `K'` lies in a closed facet of `K`, then so does the whole
-closed facet of `K'`. -/
-theorem closedInterior_faceOpposite_subset_of_faceOppositeCentroid_mem
-    {K' : Simplex ℝ P m} {b : Fin (m + 1)}
-    (h : K'.closedInterior ⊆ K.closedInterior)
-    (hw : K'.faceOppositeCentroid b ∈ (K.faceOpposite a).closedInterior) :
-    (K'.faceOpposite b).closedInterior ⊆ (K.faceOpposite a).closedInterior := by
-  refine closedInterior_subset_iff_forall_points_mem.2 fun i ↦ ?_
-  obtain ⟨j, hj, hji⟩ := (K'.range_faceOpposite_points b).subset (mem_range_self i)
-  exact hji ▸ points_mem_closedInterior_faceOpposite h hw hj
+    have hb := K.inner_affineCombination_vsub_facetNormal hwa hω1
+    rw [hωp, ← hc, real_inner_smul_right, K'.inner_points_vsub_facetNormal hwb, mul_neg,
+      neg_inj] at hb
+    exact nonneg_of_mul_nonneg_left (hb ▸ mul_nonneg (hω a).1 (K.height_pos a).le)
+      (K'.height_pos b)
+  have hc1 := congrArg norm hc
+  rw [norm_smul, norm_facetNormal, norm_facetNormal, mul_one, Real.norm_of_nonneg hc0] at hc1
+  rw [← hc, hc1, one_smul]
 
 end NestedSimplices
 

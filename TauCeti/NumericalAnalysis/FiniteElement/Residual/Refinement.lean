@@ -14,11 +14,13 @@ import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 
 Let `u_h` be a piecewise polynomial on a simplicial mesh `M`, and `η_K²` its squared residual error
 indicators for the equation `-div (D ∇u) = f` with a cellwise constant coefficient `D`
-(`TauCeti.SimplicialMesh.residualIndicatorSq`). On a refinement `M'` of `M` the same function has
-indicators `η'_K'²`, computed with the coefficient and the polynomial of the parent of each cell.
-Nothing but the weights `|K|^(2/d)` and `|K|^(1/d)` changes in them. The integrals over the
-subcells of `K` add up to the integral over `K`. The normal flux does not jump over the facets
-inside `K`, and the remaining facets of the subcells subdivide those of `K`, with the same jumps.
+(`TauCeti.SimplicialMesh.residualIndicatorSq`). Assume that `f` is square integrable on each cell of
+`M`; for the estimate on a single cell `K` this is needed on `K` only. On a refinement `M'` of `M`
+the same function has indicators `η'_K'²`, computed with the coefficient and the polynomial of the
+parent of each cell. Nothing but the weights `|K|^(2/d)` and `|K|^(1/d)` changes in them. The
+integrals over the subcells of `K` add up to the integral over `K`. The normal flux does not jump
+over the facets inside `K`, and the remaining facets of the subcells subdivide those of `K`, with
+the same jumps.
 
 * `TauCeti.SimplicialMesh.IsRefinement.sum_residualIndicatorSq_le_mul`: if the sizes `|K'|^(1/d)` of
   the subcells of `K` are at most `t` times that of `K`, then their squared indicators add up to at
@@ -27,9 +29,11 @@ inside `K`, and the remaining facets of the subcells subdivide those of `K`, wit
   a set `S` have volume at most `κ` times that of their parent, then
   `∑ η'_K'² ≤ ∑ η_K² - (1 - κ^(1/d)) ∑_{K ∈ S} η_K²`.
 
-In an adaptive finite element method `S` is the set of marked cells. If it carries a fixed fraction
-of the squared estimator `∑ η_K²`, then refinement reduces this sum by a fixed factor, before the
-discrete function is recomputed on `M'`. One bisection of every marked cell gives `κ = 1/2`.
+In an adaptive finite element method `S` is the set of marked cells. If it carries at least a fixed
+fraction `θ > 0` of the squared estimator `∑ η_K²`, and the volume ratio `κ` is fixed with
+`0 ≤ κ < 1`, then refinement reduces this sum at least by the fixed factor
+`1 - θ (1 - κ^(1/d)) < 1`, before the discrete function is recomputed on `M'`. One bisection of
+every marked cell gives `κ = 1/2`.
 
 ## References
 

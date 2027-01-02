@@ -28,7 +28,8 @@ A closed simplex lies in another one iff its vertices do
 dimension are parallel (`Affine.Simplex.vectorSpan_range_points_eq_of_closedInterior_subset`). If
 the smaller simplex does not lie in a facet of the larger one, then each of its points in that facet
 lies in one of its facets contained there, or in two different ones of its facets
-(`Affine.Simplex.exists_mem_closedInterior_faceOpposite_of_subset`).
+(`Affine.Simplex.exists_mem_closedInterior_faceOpposite_of_subset`). Hence it lies in the facet as
+soon as its centroid does (`Affine.Simplex.closedInterior_subset_faceOpposite_of_centroid_mem`).
 -/
 
 public section
@@ -108,6 +109,24 @@ theorem faceOppositeCentroid_mem_closedInterior_faceOpposite {𝕜 V P : Type*} 
     s.faceOppositeCentroid i ∈ (s.faceOpposite i).closedInterior :=
   (s.faceOpposite i).centroid_mem_closedInterior
 
+/-- If the vertices of `s` are affine combinations of those of `t` with nonnegative weights `W i`,
+then the affine combination of the vertices of `s` with nonnegative weights `w` is the one of the
+vertices of `t` with the averaged weights, which are nonnegative and have sum `1`. -/
+private theorem affineCombination_points_eq_of_forall {k V P : Type*} [Ring k] [PartialOrder k]
+    [IsOrderedRing k] [AddCommGroup V] [Module k V] [AddTorsor V P] {m n : ℕ}
+    {s : Simplex k P m} {t : Simplex k P n} {W : Fin (m + 1) → Fin (n + 1) → k}
+    (hW1 : ∀ i, ∑ j, W i j = 1) (hW : ∀ i j, 0 ≤ W i j)
+    (hWs : ∀ i, univ.affineCombination k t.points (W i) = s.points i) {w : Fin (m + 1) → k}
+    (hw1 : ∑ i, w i = 1) (hw : ∀ i, 0 ≤ w i) :
+    ∑ j, ∑ i, w i * W i j = 1 ∧ (∀ j, 0 ≤ ∑ i, w i * W i j) ∧
+      univ.affineCombination k s.points w =
+        univ.affineCombination k t.points fun j ↦ ∑ i, w i * W i j := by
+  refine ⟨?_, fun j ↦ sum_nonneg fun i _ ↦ mul_nonneg (hw i) (hW i j), ?_⟩
+  · rw [sum_comm]
+    simp only [← mul_sum, hW1, mul_one, hw1]
+  · rw [← univ.affineCombination_affineCombination]
+    simp only [hWs]
+
 /-- A closed simplex lies in a second one iff its vertices do. -/
 theorem closedInterior_subset_iff_forall_points_mem {k V P : Type*} [Ring k] [PartialOrder k]
     [IsOrderedRing k] [AddCommGroup V] [Module k V] [AddTorsor V P] {m n : ℕ}
@@ -117,13 +136,8 @@ theorem closedInterior_subset_iff_forall_points_mem {k V P : Type*} [Ring k] [Pa
   choose W hW1 hW hWs using h
   obtain ⟨w, hw1, hw, rfl⟩ := hx
   -- The weights of `x` with respect to `t` are the averages of those of the vertices of `s`.
-  have hsum : ∑ j, ∑ i, w i * W i j = 1 := by
-    rw [sum_comm]
-    simp only [← mul_sum, hW1, mul_one, hw1]
-  have hcomb := univ.affineCombination_affineCombination univ t.points hw1 fun i _ ↦ hW1 i
-  simp only [hWs] at hcomb
-  have h0 (j : Fin (n + 1)) : 0 ≤ ∑ i, w i * W i j :=
-    sum_nonneg fun i _ ↦ mul_nonneg (hw i).1 (hW i j).1
+  obtain ⟨hsum, h0, hcomb⟩ :=
+    affineCombination_points_eq_of_forall hW1 (fun i j ↦ (hW i j).1) hWs hw1 fun i ↦ (hw i).1
   refine ⟨fun j ↦ ∑ i, w i * W i j, hsum,
     fun j ↦ ⟨h0 j, (single_le_sum (fun l _ ↦ h0 l) (mem_univ j)).trans_eq hsum⟩, hcomb.symm⟩
 
@@ -148,18 +162,13 @@ theorem exists_mem_closedInterior_faceOpposite_of_subset {k V P : Type*} [Ring k
     simp [hw]
   choose W hW1 hW hWs using fun i ↦ h (s.point_mem_closedInterior i)
   obtain ⟨w, hw1, hw, rfl⟩ := hxs
-  have hsum : ∑ j, ∑ i, w i * W i j = 1 := by
-    rw [sum_comm]
-    simp only [← mul_sum, hW1, mul_one, hw1]
-  have hcomb := univ.affineCombination_affineCombination univ t.points hw1 fun i _ ↦ hW1 i
-  simp only [hWs] at hcomb
-  have hnn (i : Fin (m + 1)) (j : Fin (n + 1)) : 0 ≤ w i * W i j :=
-    mul_nonneg (hw i).1 (hW i j).1
+  obtain ⟨hsum, h0, hcomb⟩ :=
+    affineCombination_points_eq_of_forall hW1 (fun i j ↦ (hW i j).1) hWs hw1 fun i ↦ (hw i).1
   -- At `x` the weights of the vertices of `s` off the facet of `t` vanish.
   have hzero (i : Fin (m + 1)) (hi : W i a ≠ 0) :
       univ.affineCombination k s.points w ∈ (s.faceOpposite i).closedInterior := by
-    rw [hcomb, hface t hsum (fun j ↦ sum_nonneg fun i _ ↦ hnn i j),
-      sum_eq_zero_iff_of_nonneg fun i _ ↦ hnn i a] at hx
+    rw [hcomb, hface t hsum h0,
+      sum_eq_zero_iff_of_nonneg fun i _ ↦ mul_nonneg (hw i).1 (hW i a).1] at hx
     rw [hface s hw1 fun i ↦ (hw i).1]
     by_contra hwi
     exact (mul_pos ((hw i).1.lt_of_ne' hwi) ((hW i a).1.lt_of_ne' hi)).ne' (hx i (mem_univ i))
@@ -174,6 +183,28 @@ theorem exists_mem_closedInterior_faceOpposite_of_subset {k V P : Type*} [Ring k
     refine .inl ⟨b, closedInterior_subset_iff_forall_points_mem.2 fun i ↦ ?_, hzero b hb⟩
     obtain ⟨l, hl, hli⟩ := (s.range_faceOpposite_points b).subset (Set.mem_range_self i)
     exact hli ▸ (hmem l).2 (hc l (Ne.symm hl))
+
+/-- If a closed simplex `s` lies in the closed simplex `t` and the centroid of `s` lies in a closed
+facet of `t`, then so does all of `s`. The dimensions may differ; in particular `s` may be a facet
+of a simplex contained in `t`. -/
+theorem closedInterior_subset_faceOpposite_of_centroid_mem {𝕜 V P : Type*} [Field 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup V] [Module 𝕜 V] [AddTorsor V P]
+    {m n : ℕ} [NeZero n] {s : Simplex 𝕜 P m} {t : Simplex 𝕜 P n} {a : Fin (n + 1)}
+    (h : s.closedInterior ⊆ t.closedInterior)
+    (hs : s.centroid ∈ (t.faceOpposite a).closedInterior) :
+    s.closedInterior ⊆ (t.faceOpposite a).closedInterior := by
+  rcases eq_zero_or_neZero m with rfl | _
+  · have hc := s.centroid_mem_closedInterior
+    rw [closedInterior_eq_singleton, Set.mem_singleton_iff] at hc
+    rwa [closedInterior_eq_singleton, Set.singleton_subset_iff, ← hc]
+  · -- Otherwise the centroid lies in a facet of `s`, but it is an interior point.
+    by_contra hst
+    obtain ⟨b, hb⟩ : ∃ b, s.centroid ∈ (s.faceOpposite b).closedInterior := by
+      rcases exists_mem_closedInterior_faceOpposite_of_subset h hst
+        s.centroid_mem_closedInterior hs with ⟨b, -, hb⟩ | ⟨b, -, -, hb, -⟩
+      exacts [⟨b, hb⟩, ⟨b, hb⟩]
+    exact Set.disjoint_left.1 (s.disjoint_interior_closedInterior_faceOpposite b)
+      s.centroid_mem_interior hb
 
 /-- Nested simplices of the same dimension are parallel: their vertices span the same direction. -/
 theorem vectorSpan_range_points_eq_of_closedInterior_subset {𝕜 V P : Type*} [DivisionRing 𝕜]
