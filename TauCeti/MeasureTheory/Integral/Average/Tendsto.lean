@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Topology.ShrinkingCompactNhds
+import Mathlib.MeasureTheory.Integral.Bochner.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
@@ -27,7 +28,8 @@ Continuity at a point also makes the average norm of the deviation over shrinkin
 zero, for any measure. For an extended nonnegative function, upper semicontinuity at a point bounds
 the upper limit of the averages over sets shrinking to the point by the value there, for any
 measure, and lower semicontinuity bounds the lower limit from below by the value, for a measure
-that is positive and finite on these sets.
+that is positive and finite on these sets. The Bochner averages of a function with values in a
+Banach space over sets shrinking to a point where it is continuous converge to its value there.
 
 Let `f` be integrable near a point `x` for some measure. If the average norm of `f - v` over the
 balls shrinking to `x` tends to zero, then so does that of `g ∘ f - g v` for a Lipschitz map `g`.
@@ -43,6 +45,10 @@ to a neighbourhood does not change the convergence of the averages.
 * `ContinuousAt.tendsto_setLAverage_shrinkingCompactNhds` gives convergence of averages
   of an extended nonnegative function over shrinking compact neighborhoods. The limit
   can be infinite.
+* `ContinuousAt.tendsto_setAverage` and `ContinuousAt.tendsto_setAverage_shrinkingCompactNhds`:
+  their counterparts for the Bochner averages of a function with values in a Banach space, over
+  arbitrary sets of positive measure shrinking to the point and over shrinking compact
+  neighborhoods.
 
 * `ContinuousAt.tendsto_setAverage_ball_norm_sub`: continuity implies vanishing average deviation
   over shrinking balls.
@@ -317,6 +323,52 @@ theorem ContinuousAt.tendsto_setLAverage_shrinkingCompactNhds (hf : ContinuousAt
       ⟨univ, univ_mem, fun _ _ hk _ ↦ hk.measure_lt_top.ne⟩)
 
 end SmallSets
+
+section SmallSetsBochner
+
+open Set
+
+variable {X E : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : X → E} {x : X}
+
+/-- At a point `x` of continuity, the averages of a function with values in a Banach space over sets
+shrinking to `x` tend to its value, for a measure that is finite on some neighborhood of `x` and
+eventually positive on these sets. The function is assumed almost everywhere strongly measurable on
+some neighborhood of `x`; the sets need be neither measurable nor neighborhoods of `x`. This is the
+counterpart for the Bochner integral of `ContinuousAt.tendsto_setLAverage`. -/
+theorem ContinuousAt.tendsto_setAverage {ι : Type*} {ν : Measure X} {l : Filter ι} {s : ι → Set X}
+    (hf : ContinuousAt f x) (hfm : StronglyMeasurableAtFilter f (𝓝 x) ν)
+    (hν : ν.FiniteAtFilter (𝓝 x)) (hs : Tendsto s l (𝓝 x).smallSets)
+    (h0 : ∀ᶠ i in l, ν (s i) ≠ 0) :
+    Tendsto (fun i ↦ ⨍ y in s i, f y ∂ν) l (𝓝 (f x)) := by
+  have hpos : ∀ᶠ i in l, ν.real (s i) ≠ 0 := by
+    filter_upwards [h0, hs.eventually hν.eventually] with i hi hfin
+    exact ENNReal.toReal_ne_zero.2 ⟨hi, hfin.ne⟩
+  rw [← tendsto_sub_nhds_zero_iff]
+  refine ((hf.tendsto.mono_left inf_le_left).integral_sub_linear_isLittleO_ae hfm hν
+    hs).tendsto_inv_smul_nhds_zero.congr' ?_
+  filter_upwards [hpos] with i hi
+  rw [setAverage_eq, smul_sub, inv_smul_smul₀ hi]
+
+/-- At a point `x` of continuity, the averages of a function with values in a Banach space over
+compact neighborhoods of `x` shrinking to `x`, of arbitrary shape, tend to its value. The function
+is assumed almost everywhere strongly measurable on some neighborhood of `x`. -/
+theorem ContinuousAt.tendsto_setAverage_shrinkingCompactNhds (hf : ContinuousAt f x)
+    {m : Measure X} [m.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts m]
+    (hfm : StronglyMeasurableAtFilter f (𝓝 x) m) :
+    Tendsto (fun s ↦ ⨍ y in s, f y ∂m) (TauCeti.shrinkingCompactNhds x) (𝓝 (f x)) := by
+  by_cases hx : ∃ K, IsCompact K ∧ K ∈ 𝓝 x
+  · obtain ⟨K, hK, hKx⟩ := hx
+    exact hf.tendsto_setAverage hfm ⟨K, hKx, hK.measure_lt_top⟩
+      (tendsto_smallSets_iff.2 fun U hU ↦
+        TauCeti.eventually_shrinkingCompactNhds.2 ⟨U, hU, fun _ hs _ _ ↦ hs⟩)
+      (TauCeti.eventually_shrinkingCompactNhds.2
+        ⟨univ, univ_mem, fun _ _ _ hn ↦ (m.measure_pos_of_mem_nhds hn).ne'⟩)
+  · -- Without compact neighborhoods of `x` the filter is trivial.
+    exact fun _ _ ↦ TauCeti.eventually_shrinkingCompactNhds.2
+      ⟨univ, univ_mem, fun s _ hs hn ↦ (hx ⟨s, hs, hn⟩).elim⟩
+
+end SmallSetsBochner
 
 section Ball
 

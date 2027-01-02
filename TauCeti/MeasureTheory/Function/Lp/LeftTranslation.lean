@@ -11,6 +11,10 @@ public import Mathlib.MeasureTheory.Group.Integral
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
+import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
+import TauCeti.MeasureTheory.Integral.Average.Indicator
+import TauCeti.Topology.UniformSpace.Equicontinuity
 
 /-!
 # Left translation on `Lᵖ` of a group
@@ -48,10 +52,17 @@ on bounded uniformly continuous functions with invariant means on `L∞` of a Ha
 * `MeasureTheory.Lp.leftTranslation_linftyIndicator`: it takes the indicator class of `s` in
   `L∞` to that of `g • s`.
 * `MeasureTheory.Lp.integral_leftTranslation`: left translation preserves integrals.
+* `MeasureTheory.Lp.integral_leftTranslation_smul`: pairing `L_g f` with a function `F` is pairing
+  `f` with `t ↦ F (g * t)`.
+* `MeasureTheory.Lp.integral_leftTranslation_indicatorConstLp_inv_smul`: pairing `F` with the left
+  translate by `g` of the normalized indicator of `V` averages `y ↦ F (g * y)` over `V`.
 * `MeasureTheory.Lp.leftTranslation_star`: left translation commutes with pointwise `star`.
 * `MeasureTheory.Lp.castLpₗᵢ_leftTranslation`: transporting along an equality of measures commutes
   with left translation.
 * `MeasureTheory.Lp.continuous_leftTranslation_apply`: for `p < ∞`, `g ↦ L_g f` is continuous.
+* `MeasureTheory.Lp.tendstoUniformlyOn_integral_leftTranslation_smul`: if uniformly bounded
+  functions `φ i` converge to `ψ` against every `f ∈ L¹`, then for a fixed `f` the pairings of the
+  left translates `L_g f` with `φ i` converge to those with `ψ`, uniformly for `g` in a compact set.
 * `MeasureTheory.Lp.tendsto_leftTranslation_apply_nhds_one`: for `p < ∞`, `L_g f → f` as `g → 1`.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_comp_mul_left_sub`: for `1 ≤ p < ∞`, the left translation
   increments `‖f (g * ·) - f‖_p` of an `Lᵖ` function tend to `0` as `g → 1`.
@@ -66,7 +77,7 @@ public section
 noncomputable section
 
 open Filter
-open scoped ENNReal BoundedContinuousFunction
+open scoped ENNReal NNReal BoundedContinuousFunction
 
 namespace MeasureTheory.Lp
 
@@ -138,6 +149,25 @@ theorem integral_leftTranslation [NormedSpace ℝ E] (g : G) (f : Lp E p μ) :
     ∫ x, leftTranslation μ p 𝕜 g f x ∂μ = ∫ x, f x ∂μ := by
   rw [integral_congr_ae (coeFn_leftTranslation g f), integral_mul_left_eq_self]
 
+omit [IsBoundedSMul 𝕜 E] in
+/-- Pairing the left translate `L_g f` with `F` is pairing `f` with `t ↦ F (g * t)`, since `μ` is
+left invariant. -/
+theorem integral_leftTranslation_smul [NormedSpace ℝ E] (g : G) (f : Lp 𝕜 p μ) (F : G → E) :
+    ∫ x, leftTranslation μ p 𝕜 g f x • F x ∂μ = ∫ t, f t • F (g * t) ∂μ := by
+  rw [← integral_mul_left_eq_self (fun t ↦ f t • F (g * t)) g⁻¹]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_leftTranslation (𝕜 := 𝕜) g f] with x hx
+  rw [hx, mul_inv_cancel_left]
+
+/-- Pairing a function `F` with the left translate by `g` of the normalized indicator of `V`
+averages `y ↦ F (g * y)` over `V`. -/
+theorem integral_leftTranslation_indicatorConstLp_inv_smul {𝕜 : Type*} [RCLike 𝕜] [Module 𝕜 E]
+    [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] {V : Set G} (hV : MeasurableSet V) (hμV : μ V ≠ ∞)
+    (F : G → E) (g : G) :
+    ∫ x, leftTranslation μ p 𝕜 g (indicatorConstLp p hV hμV ((μ.real V)⁻¹ : 𝕜)) x • F x ∂μ =
+      ∫ y, F (g * y) ∂(ProbabilityTheory.cond μ V) := by
+  rw [integral_leftTranslation_smul, integral_indicatorConstLp_inv_smul]
+
 /-- Left translation commutes with pointwise `star` on `Lᵖ`. -/
 theorem leftTranslation_star [StarAddMonoid E] [NormedStarGroup E] (g : G) (f : Lp E p μ) :
     leftTranslation μ p 𝕜 g (star f) = star (leftTranslation μ p 𝕜 g f) := by
@@ -179,6 +209,31 @@ theorem continuous_leftTranslation_apply [TopologicalSpace G] [IsTopologicalGrou
   have : Fact (p ≠ ∞) := ⟨hp⟩
   simp_rw [leftTranslation_apply]
   exact (DomMulAct.continuous_mk.comp continuous_inv).smul continuous_const
+
+open Topology in
+/-- If almost everywhere strongly measurable functions `φ i`, eventually bounded almost everywhere
+by a common constant, converge to `ψ` against every `f ∈ L¹(G, μ)`, then for a fixed `f` the
+pairings `g ↦ ∫ (L_g f) • φ i` with the left translates `L_g f` converge to `g ↦ ∫ (L_g f) • ψ`
+uniformly on every compact set. -/
+theorem tendstoUniformlyOn_integral_leftTranslation_smul [TopologicalSpace G]
+    [IsTopologicalGroup G] [BorelSpace G] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
+    [NormedSpace ℝ E] {ι : Type*} {l : Filter ι} {φ : ι → G → E} {ψ : G → E} {C : ℝ≥0}
+    (hφm : ∀ᶠ i in l, AEStronglyMeasurable (φ i) μ) (hφ : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖φ i x‖ ≤ C)
+    (h : ∀ f : Lp 𝕜 1 μ, Tendsto (fun i ↦ ∫ x, f x • φ i x ∂μ) l (𝓝 (∫ x, f x • ψ x ∂μ)))
+    (f : Lp 𝕜 1 μ) {K : Set G} (hK : IsCompact K) :
+    TendstoUniformlyOn (fun i g ↦ ∫ x, leftTranslation μ 1 𝕜 g f x • φ i x ∂μ)
+      (fun g ↦ ∫ x, leftTranslation μ 1 𝕜 g f x • ψ x ∂μ) l K := by
+  -- The pairings are equi-Lipschitz on `L¹`, and the orbit of `f` over `K` is compact there.
+  set T : G → Lp 𝕜 1 μ := fun g ↦ leftTranslation μ 1 𝕜 g f
+  have hT : Continuous T := continuous_leftTranslation_apply ENNReal.one_ne_top f
+  have heq : UniformEquicontinuousOn
+      (fun j : {i | AEStronglyMeasurable (φ i) μ ∧ ∀ᵐ x ∂μ, ‖φ i x‖ ≤ C} ↦
+        fun f : Lp 𝕜 1 μ ↦ ∫ x, f x • φ j x ∂μ) (T '' K) :=
+    (LipschitzWith.uniformEquicontinuous _ C fun j ↦
+      lipschitzWith_integral_L1_smul_of_norm_le j.property.1
+        j.property.2).uniformEquicontinuousOn _
+  exact ((TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn (hφm.and hφ) heq
+    (hK.image hT).totallyBounded fun f _ ↦ h f).comp T).mono (Set.subset_preimage_image T K)
 
 open Topology in
 /-- For `p < ∞`, the left translates `L_g f` tend to `f` in `Lᵖ` as `g → 1`. -/

@@ -46,6 +46,8 @@ permanence of the Haagerup property under increasing unions and finite-index ove
 * `Matrix.PosSemidef.re_apply_one_nonneg`, `Matrix.PosSemidef.ofReal_re_apply_one`,
   `Matrix.PosSemidef.eq_zero_of_apply_one_eq_zero` and
   `Matrix.PosSemidef.norm_apply_le_re_apply_one`: the value at `1`.
+* `Matrix.PosSemidef.norm_apply_sub_apply_sq_le`: the estimate
+  `‖φ g - φ h‖ ^ 2 ≤ 2 re (φ 1) (re (φ 1) - re (φ (g⁻¹ * h)))`.
 * `Matrix.PosSemidef.memℓp_infty`: positive-definite functions are bounded.
 * `Matrix.PosSemidef.inv_mul_add` and `Matrix.PosSemidef.inv_mul_smul`: sums and nonnegative
   real multiples.
@@ -109,6 +111,21 @@ theorem norm_apply_le_re_apply_one (s : G) : ‖φ s‖ ≤ RCLike.re (φ 1) := 
   simp only [of_apply, inv_one, one_mul, inv_mul_cancel] at h
   rw [← sq_le_sq₀ (norm_nonneg _) hφ.re_apply_one_nonneg, ← RCLike.normSq_eq_def', sq]
   exact h
+
+/-- The difference of two values of a positive-definite function is controlled by its real part at
+their quotient: `‖φ g - φ h‖ ^ 2 ≤ 2 re (φ 1) (re (φ 1) - re (φ (g⁻¹ * h)))`. -/
+theorem norm_apply_sub_apply_sq_le (g h : G) :
+    ‖φ g - φ h‖ ^ 2 ≤
+      2 * RCLike.re (φ 1) * (RCLike.re (φ 1) - RCLike.re (φ (g⁻¹ * h))) := by
+  -- Cauchy–Schwarz for the kernel on `(1, g, h)`, with the vectors `(1, 0, 0)` and `(0, 1, -1)`.
+  have h3 := (hφ.submatrix ![1, g, h]).normSq_star_dotProduct_mulVec_le ![1, 0, 0] ![0, 1, -1]
+  have hc : RCLike.re (φ (h⁻¹ * g)) = RCLike.re (φ (g⁻¹ * h)) := by
+    have := hφ.isHermitian.apply h g
+    simp only [of_apply] at this
+    rw [← this, RCLike.star_def, RCLike.conj_re]
+  simp [dotProduct, mulVec, Fin.sum_univ_succ, hc] at h3
+  rw [← RCLike.normSq_eq_def', sub_eq_add_neg]
+  linarith
 
 /-- A positive-definite function is bounded. -/
 theorem memℓp_infty : Memℓp φ ⊤ :=
