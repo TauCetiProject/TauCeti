@@ -24,7 +24,8 @@ file also describes the points of pullbacks in `ContAction V G`.
 ## Main definitions
 
 * `Quiver.Hom.carrierMap`: the continuous map underlying a morphism of `ContAction V G`. It is
-  equivariant (`Quiver.Hom.carrierMap_smul`).
+  equivariant (`Quiver.Hom.carrierMap_smul`) and determines the morphism
+  (`Quiver.Hom.carrierMap_injective`).
 
 ## Main results
 
@@ -98,6 +99,20 @@ def carrierMap {X Y : ContAction V G} (f : X ⟶ Y) :
 theorem carrierMap_def {X Y : ContAction V G} (f : X ⟶ Y) :
     f.carrierMap = ((forget₂ V TopCat).map f.hom.hom).hom :=
   (rfl)
+
+/-- A morphism of objects with a continuous action is determined by its underlying continuous
+map. -/
+theorem carrierMap_injective {X Y : ContAction V G} :
+    Function.Injective (carrierMap : (X ⟶ Y) → _) := fun f g h ↦ by
+  rw [carrierMap_def, carrierMap_def] at h
+  exact ObjectProperty.hom_ext _ (Action.Hom.ext ((forget₂ V TopCat).map_injective
+    (TopCat.hom_ext h)))
+
+/-- Two morphisms are equal if and only if their underlying continuous maps are equal. -/
+@[simp]
+theorem carrierMap_inj {X Y : ContAction V G} {f g : X ⟶ Y} :
+    f.carrierMap = g.carrierMap ↔ f = g :=
+  carrierMap_injective.eq_iff
 
 /-- The continuous map underlying a composite is the composite of the underlying maps. -/
 @[simp]
