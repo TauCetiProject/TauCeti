@@ -76,7 +76,8 @@ on the norm by the variation of the integrator up to `t` is
   integrand to the times `t ≤ τ`.
 * `TauCeti.HasIntegrableVariation.hasIntegrableVariation_stieltjesIntegralProcess` and
   `TauCeti.HasLocallyIntegrableVariation.hasLocallyIntegrableVariation_stieltjesIntegralProcess`:
-  integrals of bounded processes integrable against `dA` keep (locally) integrable variation.
+  if `V` is integrable against `dA` and bounded after `⊥` by a constant, uniformly in `ω` almost
+  surely, the integral keeps (locally) integrable variation.
 
 ## References
 
@@ -641,8 +642,9 @@ section IntegrableVariation
 
 variable {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ}
 
-/-- The integral of a process `V` integrable against `dA` and almost surely bounded after `⊥`,
-against a process `A` of integrable variation, has integrable variation. -/
+/-- Let `A` have integrable variation and `V` be integrable against `dA`. If there is a constant `c`
+such that almost surely `‖V t‖ ≤ c` for all `t > ⊥`, then the integral of `V` against `A` has
+integrable variation. -/
 theorem HasIntegrableVariation.hasIntegrableVariation_stieltjesIntegralProcess
     (hA : HasIntegrableVariation A P) (hVA : StieltjesIntegrable V A) {c : ℝ}
     (hc : ∀ᵐ ω ∂P, ∀ t, ⊥ < t → ‖V t ω‖ ≤ c) :
@@ -661,8 +663,9 @@ theorem HasIntegrableVariation.hasIntegrableVariation_stieltjesIntegralProcess
     rw [lintegral_const_mul' _ _ htop]
     exact ENNReal.mul_lt_top htop.lt_top hA.lintegral_eVariationOn_lt_top
 
-/-- The integral of a process `V` integrable against `dA` and almost surely bounded after `⊥`,
-against a process `A` of locally integrable variation, has locally integrable variation. -/
+/-- Let `A` have locally integrable variation and `V` be integrable against `dA`. If there is a
+constant `c` such that almost surely `‖V t‖ ≤ c` for all `t > ⊥`, then the integral of `V` against
+`A` has locally integrable variation. -/
 theorem HasLocallyIntegrableVariation.hasLocallyIntegrableVariation_stieltjesIntegralProcess
     (hA : HasLocallyIntegrableVariation A ℱ P) (hVA : StieltjesIntegrable V A) {c : ℝ}
     (hc : ∀ᵐ ω ∂P, ∀ t, ⊥ < t → ‖V t ω‖ ≤ c) :
