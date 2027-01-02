@@ -280,21 +280,13 @@ instance : (finiteProjectiveActions R G).IsMonoidal :=
 
 noncomputable instance : (forget R G).Monoidal := inferInstanceAs (_ ⋙ _).Monoidal
 
--- Conflations split on underlying modules, and tensoring preserves split sequences. Mapping a short
--- complex along a composite functor is by definition mapping it twice, so `s.map` is a splitting of
--- the image of `S` under `forget R G` followed by the tensor product, as `mapNatIso` requires.
+-- Conflations are the sequences which split on underlying modules, so `forget R G` preserves and
+-- reflects them for the split exact structure on modules, which is monoidal.
 /-- The tensor product of actions on finite projective modules is biexact. -/
-instance : (finiteProjectiveActionsExactStructure R G).IsMonoidal where
-  isConflationExact_tensorLeft X := ⟨fun {S} hS ↦ by
-    rw [conflation_iff_nonempty_splitting] at hS ⊢
-    obtain ⟨s⟩ := hS
-    exact ⟨(s.map (tensorLeft ((forget R G).obj X))).ofIso
-      (S.mapNatIso (Functor.Monoidal.commTensorLeft (forget R G) X)).symm⟩⟩
-  isConflationExact_tensorRight X := ⟨fun {S} hS ↦ by
-    rw [conflation_iff_nonempty_splitting] at hS ⊢
-    obtain ⟨s⟩ := hS
-    exact ⟨(s.map (tensorRight ((forget R G).obj X))).ofIso
-      (S.mapNatIso (Functor.Monoidal.commTensorRight (forget R G) X)).symm⟩⟩
+instance : (finiteProjectiveActionsExactStructure R G).IsMonoidal :=
+  ExactStructure.isMonoidal_of_preserves_reflects _ (.split (ModuleCat.{u} R)) (forget R G)
+    ⟨fun hS ↦ (ExactStructure.split_conflation _).mpr ((conflation_iff_nonempty_splitting _).mp hS)⟩
+    ⟨fun hS ↦ (conflation_iff_nonempty_splitting _).mpr ((ExactStructure.split_conflation _).mp hS)⟩
 
 variable {R G} {M N : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
   [Module.Projective R M] [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
