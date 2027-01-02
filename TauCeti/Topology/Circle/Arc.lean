@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.Path.Extend.Basic
 
 /-!
 # The closed and open arcs of the circle
@@ -213,22 +214,8 @@ theorem _root_.Circle.isPathConnected_path_image_Ioo (u v : Circle) :
   -- The arc is the image of the real interval `Ioo 0 1` under `Path.extend`, which
   -- reparametrizes `Circle.path u v` by all of `ℝ`, so it inherits path-connectedness from
   -- the convex set `Ioo 0 1`.
-  have hproj : Set.projIcc (0 : ℝ) 1 zero_le_one '' Ioo 0 1 = Ioo 0 1 := by
-    ext t
-    simp only [mem_image, mem_Ioo]
-    refine ⟨?_, fun ht => ⟨t, ⟨unitInterval.coe_pos.2 ht.1, unitInterval.coe_lt_one.2 ht.2⟩,
-      Set.projIcc_val _ t⟩⟩
-    rintro ⟨s, hs, rfl⟩
-    rw [Set.projIcc_of_mem _ (Ioo_subset_Icc_self hs)]
-    exact ⟨by simpa [← unitInterval.coe_pos] using hs.1,
-      by simpa [← unitInterval.coe_lt_one] using hs.2⟩
-  have himg : (Circle.path u v).extend '' Ioo (0 : ℝ) 1 = Circle.path u v '' Ioo 0 1 := by
-    rw [← hproj, ← image_comp]
-    refine image_congr fun t ht => ?_
-    rw [Function.comp_apply, ← (Circle.path u v).extend_extends' (Set.projIcc 0 1 zero_le_one t),
-      Set.projIcc_of_mem _ (Ioo_subset_Icc_self ht)]
-  exact himg ▸ ((convex_Ioo (0 : ℝ) 1).isPathConnected (by simp)).image'
-    (Path.continuous_extend _).continuousOn
+  exact (Circle.path u v).image_extend_Ioo ▸ ((convex_Ioo (0 : ℝ) 1).isPathConnected
+    (by simp)).image' (Path.continuous_extend _).continuousOn
 
 /-- The open arc from `z` to a different point `w` of the circle is an open set. -/
 theorem _root_.Circle.isOpen_path_image_Ioo {z w : Circle} (hzw : z ≠ w) :

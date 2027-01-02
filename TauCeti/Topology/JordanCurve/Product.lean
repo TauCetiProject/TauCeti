@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Connected.LocallyPathConnected
 public import TauCeti.Topology.JordanCurve.Sides
-import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Topology.Connected.Arcwise
 import TauCeti.Topology.JordanCurve.Path
 import TauCeti.Topology.Path.Basic
@@ -16,24 +15,26 @@ import TauCeti.Topology.Path.Basic
 # Arcs in a factor of a product with the line that has Jordan separation
 
 Let `T` be a Hausdorff space such that the product `ℝ × T` has Jordan separation. This happens for
-the sections of a flow on a surface: a flow box is homeomorphic to `(-ε, ε) × S` for a section `S`,
-hence to `ℝ × S`, and it is an open subset of the surface. This file shows that `T` is then
-one-dimensional in the following sense.
+a small enough section `S` of a flow on a surface: its flow box is homeomorphic to `(-ε, ε) × S`,
+hence to `ℝ × S`, and is an open subset of a chart domain, which has Jordan separation. This file
+shows that `T` is then one-dimensional in the following sense.
 
 For an injective path `κ` in `T` from `a` to `b`, the boundary of the rectangle
 `[0, 1] × range κ` is a Jordan curve in `ℝ × T`, made of the two vertical arcs `{0} × range κ`,
-`{1} × range κ` and the two horizontal segments `[0, 1] × {a}`, `[0, 1] × {b}`. A point of this
-curve cannot have a neighbourhood whose part off the curve lies in a preconnected set disjoint
-from the curve, since the curve has a pair of sides. Applied at the points of the left vertical
-arc, this shows that `T` has no further points near the interior of `κ`; applied at the middle of
-the bottom segment, it shows that no neighbourhood of `a` lies in the range of `κ`. Together
-with local path connectedness these give, through every point of `T` that is not isolated, an
-arc whose interior is open in `T`.
+`{1} × range κ` and the two horizontal segments `[0, 1] × {a}`, `[0, 1] × {b}`. Fix a pair of
+sides of this curve. For a point `q` of the interior of `κ`, the points `(-1, q)` and `(1 / 2, q)`
+lie on different sides, since otherwise all points near `(0, q)` off the curve would lie on one
+side; so the same holds for the points `s` near `q`, and such an `s` lies on `κ`, since otherwise
+the whole line `ℝ × {s}` would miss the curve. Hence the interior of `κ` is open. A point of the
+curve also cannot have a neighbourhood whose part off the curve lies in a preconnected set
+disjoint from the curve; applied at the middle of the bottom segment, this shows that no
+neighbourhood of `a` lies in the range of `κ`. Together with local path connectedness these give,
+through every point of `T` that is not isolated, an arc whose interior is open in `T`.
 
 ## Main results
 
 * `TauCeti.isOpen_image_Ioo_of_hasJordanSeparation_prod`: the interior `κ '' Ioo 0 1` of an arc
-  `κ` of a locally connected `T` is open in `T`.
+  `κ` of `T` is open in `T`.
 * `TauCeti.range_notMem_nhds_source_of_hasJordanSeparation_prod`: the range of an arc is not a
   neighbourhood of its starting point.
 * `TauCeti.exists_injective_path_isOpen_image_Ioo_of_hasJordanSeparation_prod`: if `T` is also
@@ -43,8 +44,8 @@ arc whose interior is open in `T`.
 ## References
 
 * O. Hájek, *Sections of dynamical systems in E²*, Czechoslovak Math. J. 15 (1965), 205–211,
-  Theorem 1, p. 207, where sections of flows on 2-manifolds are shown to be arcs by a different
-  argument.
+  Theorem 1, p. 207, for locally connected continuum sections on a 2-manifold, proved there by a
+  different argument.
 -/
 
 public section
@@ -76,36 +77,17 @@ private theorem rectangle_inter {K : Set T} {a b : T} (hab : a ≠ b) (ha : a �
 
 variable [TopologicalSpace T]
 
-/-- The points of `Ioo (-1) 1 × N` off the segment `{0} × K` form a preconnected set, for a
-preconnected `N` that is not contained in `K`: its two halves `t < 0` and `t > 0` are joined
-through the segment `Ioo (-1) 1 × {s₀}` at a point `s₀ ∈ N \ K`. -/
-private theorem isPreconnected_Ioo_prod_diff {N K : Set T} (hN : IsPreconnected N) {s₀ : T}
-    (hs₀N : s₀ ∈ N) (hs₀K : s₀ ∉ K) :
-    IsPreconnected (Ioo (-1 : ℝ) 1 ×ˢ N \ {0} ×ˢ K) := by
-  have hpos : Ioo 0 1 ×ˢ N ⊆ Ioo (-1 : ℝ) 1 ×ˢ N \ {0} ×ˢ K := fun y hy ↦
-    ⟨⟨⟨by linarith [hy.1.1], hy.1.2⟩, hy.2⟩, fun h ↦ hy.1.1.ne' h.1⟩
-  have hneg : Ioo (-1) 0 ×ˢ N ⊆ Ioo (-1 : ℝ) 1 ×ˢ N \ {0} ×ˢ K := fun y hy ↦
-    ⟨⟨⟨hy.1.1, by linarith [hy.1.2]⟩, hy.2⟩, fun h ↦ hy.1.2.ne h.1⟩
-  have hseg : ∀ s ∈ N, s ∉ K → Ioo (-1) 1 ×ˢ {s} ⊆ Ioo (-1 : ℝ) 1 ×ˢ N \ {0} ×ˢ K := by
-    rintro s hs hsK ⟨t, s'⟩ ⟨ht, rfl : s' = s⟩
-    exact ⟨⟨ht, hs⟩, fun h ↦ hsK h.2⟩
-  have hL : ∀ s : T, IsPreconnected (Ioo (-1 : ℝ) 1 ×ˢ {s}) := fun s ↦
-    isPreconnected_Ioo.prod isPreconnected_singleton
-  have hmem : ∀ {t : ℝ} {s : T}, t ∈ Ioo (-1) 1 → (t, s) ∈ Ioo (-1) 1 ×ˢ {s} := fun ht ↦ ⟨ht, rfl⟩
-  have hhalf : (1 / 2 : ℝ) ∈ Ioo (-1) 1 := by norm_num
-  refine isPreconnected_of_forall (1 / 2, s₀) fun ⟨t, s⟩ ⟨⟨ht, hs⟩, hts⟩ ↦ ?_
-  rcases lt_trichotomy t 0 with htn | rfl | htp
-  · have h₁ : ((-1 / 2 : ℝ), s₀) ∈ Ioo (-1) 0 ×ˢ N := ⟨by norm_num, hs₀N⟩
-    exact ⟨Ioo (-1) 0 ×ˢ N ∪ Ioo (-1) 1 ×ˢ {s₀}, union_subset hneg (hseg s₀ hs₀N hs₀K),
-      Or.inr (hmem hhalf), Or.inl ⟨⟨ht.1, htn⟩, hs⟩,
-      (isPreconnected_Ioo.prod hN).union _ h₁ (hmem (by norm_num)) (hL s₀)⟩
-  · have hsK : s ∉ K := fun hsK ↦ hts ⟨rfl, hsK⟩
-    have h₂ : ((1 / 2 : ℝ), s) ∈ Ioo 0 1 ×ˢ N := ⟨by norm_num, hs⟩
-    exact ⟨Ioo (-1) 1 ×ˢ {s} ∪ Ioo 0 1 ×ˢ N, union_subset (hseg s hs hsK) hpos,
-      Or.inr ⟨by norm_num, hs₀N⟩, Or.inl (hmem ht),
-      (hL s).union _ (hmem hhalf) h₂ (isPreconnected_Ioo.prod hN)⟩
-  · exact ⟨Ioo 0 1 ×ˢ N, hpos, ⟨by norm_num, hs₀N⟩, ⟨⟨htp, ht.2⟩, hs⟩,
-      isPreconnected_Ioo.prod hN⟩
+/-- A preconnected piece `I × {s}` of a horizontal line in `ℝ × T` that misses a set `J` with a
+pair of sides `A`, `B` does not meet both sides. -/
+private theorem notMem_right_of_prod_singleton {J A B : Set (ℝ × T)} (h : IsSidePair J A B)
+    {I : Set ℝ} {s : T} (hI : IsPreconnected I) (hIs : ∀ t ∈ I, (t, s) ∉ J) {t t' : ℝ}
+    (ht : t ∈ I) (ht' : t' ∈ I) (hA : (t, s) ∈ A) : (t', s) ∉ B := by
+  have hdisj : Disjoint (I ×ˢ {s}) J := by
+    rw [disjoint_left]
+    rintro ⟨u, s'⟩ ⟨hu, rfl : s' = s⟩
+    exact hIs u hu
+  exact h.disjoint.notMem_of_mem_left (h.subset_left (hI.prod isPreconnected_singleton) hdisj
+    ⟨_, ⟨ht, mem_singleton s⟩, hA⟩ ⟨ht', mem_singleton s⟩)
 
 variable [T2Space T]
 
@@ -163,35 +145,58 @@ private theorem isJordanCurve_rectangle {a b : T} {κ : Path a b} (hκ : Injecti
 
 variable [HasJordanSeparation (ℝ × T)]
 
-/-- **The interior of an arc is open.** If `ℝ × T` has Jordan separation and `T` is locally
-connected, the image `κ '' Ioo 0 1` of the open unit interval under an injective path `κ` in `T` is
-open in `T`. -/
-theorem isOpen_image_Ioo_of_hasJordanSeparation_prod [LocallyConnectedSpace T] {a b : T}
-    {κ : Path a b} (hκ : Injective κ) : IsOpen (κ '' Ioo 0 1) := by
+/-- **The interior of an arc is open.** If `ℝ × T` has Jordan separation, the image `κ '' Ioo 0 1`
+of the open unit interval under an injective path `κ` in `T` is open in `T`. -/
+theorem isOpen_image_Ioo_of_hasJordanSeparation_prod {a b : T} {κ : Path a b}
+    (hκ : Injective κ) : IsOpen (κ '' Ioo 0 1) := by
   rw [Path.image_Ioo_eq_range_sdiff_endpoints hκ, isOpen_iff_mem_nhds]
   rintro q ⟨hqK, hqab⟩
-  obtain ⟨N, ⟨hNo, hqN, hNc⟩, hNab⟩ := (LocallyConnectedSpace.open_connected_basis q).mem_iff.1
-    ((Set.toFinite {a, b}).isClosed.isOpen_compl.mem_nhds hqab)
-  refine Filter.mem_of_superset (hNo.mem_nhds hqN) fun s₀ hs₀ ↦ ⟨?_, hNab hs₀⟩
-  -- A point `s₀` of `N` off the arc would make the points of `Ioo (-1) 1 × N` off the boundary of
-  -- the rectangle `[0, 1] × range κ` a preconnected set, but `(0, q)` is on the boundary.
-  by_contra hs₀K
+  set Γ : Set (ℝ × T) := {0, 1} ×ˢ range κ ∪ Icc 0 1 ×ˢ {a, b}
   obtain ⟨A, B, hAB⟩ := (isJordanCurve_rectangle hκ).exists_isSidePair
-  -- Near the left edge, the boundary of the rectangle is the left edge itself.
-  have hΓ : ∀ {t : ℝ} {s : T}, t < 1 → s ∈ N →
-      ((t, s) ∈ ({0, 1} ×ˢ range κ ∪ Icc 0 1 ×ˢ {a, b} : Set (ℝ × T)) ↔ t = 0 ∧ s ∈ range κ) := by
-    intro t s ht hs
-    have hsab := hNab hs
-    simp only [mem_compl_iff, mem_insert_iff, mem_singleton_iff, not_or] at hsab
-    simp [ht.ne, hsab.1, hsab.2]
-  refine hAB.not_diff_subset_of_isPreconnected (p := (0, q)) ((hΓ zero_lt_one hqN).2 ⟨rfl, hqK⟩)
-    (prod_mem_nhds (Ioo_mem_nhds (by norm_num : (-1 : ℝ) < 0) zero_lt_one) (hNo.mem_nhds hqN))
-    (isPreconnected_Ioo_prod_diff hNc.isPreconnected hs₀ hs₀K) ?_ ?_
-  · rw [disjoint_left]
-    rintro ⟨t, s⟩ ⟨⟨ht, hs⟩, hts⟩ hΓts
-    exact hts ((hΓ ht.2 hs).1 hΓts)
-  · rintro ⟨t, s⟩ ⟨⟨ht, hs⟩, hΓts⟩
-    exact ⟨⟨ht, hs⟩, fun h ↦ hΓts ((hΓ ht.2 hs).2 h)⟩
+  -- Three pieces of horizontal lines miss `Γ`: the left half lines, the lines through points off
+  -- `range κ`, and the open segments between the vertical edges away from `a` and `b`.
+  have hneg : ∀ s : T, ∀ t ∈ Iio (0 : ℝ), (t, s) ∉ Γ := by
+    rintro s t ht (⟨rfl | rfl, -⟩ | ⟨⟨h, -⟩, -⟩) <;> linarith [mem_Iio.1 ht]
+  have hoff : ∀ s ∉ range κ, ∀ t ∈ (univ : Set ℝ), (t, s) ∉ Γ := by
+    rintro s hs t - (⟨-, h⟩ | ⟨-, rfl | rfl⟩)
+    exacts [hs h, hs κ.source_mem_range, hs κ.target_mem_range]
+  have hmid : ∀ s ∉ ({a, b} : Set T), ∀ t ∈ Ioo (0 : ℝ) 1, (t, s) ∉ Γ := by
+    rintro s hs t ht (⟨rfl | rfl, -⟩ | ⟨-, h⟩)
+    exacts [ht.1.false, ht.2.false, hs h]
+  have hq₁ : ((-1 : ℝ), q) ∈ A ∪ B := by rw [hAB.union_eq]; exact hneg q _ (by norm_num)
+  have hq₂ : ((1 / 2 : ℝ), q) ∈ A ∪ B := by rw [hAB.union_eq]; exact hmid q hqab _ (by norm_num)
+  -- If `(-1, q)` and `(1 / 2, q)` were on the same side, so would be every point near `(0, q)`
+  -- off `Γ`, although `(0, q)` is on `Γ`.
+  have same : ∀ {A' B' : Set (ℝ × T)}, IsSidePair Γ A' B' → ((-1 : ℝ), q) ∈ A' →
+      ((1 / 2 : ℝ), q) ∈ A' → False := by
+    intro A' B' h h₁ h₂
+    have hU : Ioo (-1 : ℝ) 1 ×ˢ ({s | ((-1 : ℝ), s) ∈ A'} ∩ {s | ((1 / 2 : ℝ), s) ∈ A'} ∩
+        ({a, b} : Set T)ᶜ) ∈ 𝓝 ((0 : ℝ), q) :=
+      prod_mem_nhds (Ioo_mem_nhds (by norm_num) zero_lt_one) (Filter.inter_mem (Filter.inter_mem
+        ((h.isOpen_left.preimage (Continuous.prodMk_right _)).mem_nhds h₁)
+        ((h.isOpen_left.preimage (Continuous.prodMk_right _)).mem_nhds h₂))
+        ((Set.toFinite {a, b}).isClosed.isOpen_compl.mem_nhds hqab))
+    obtain ⟨⟨t, s⟩, ⟨ht, ⟨hs₁, hs₂⟩, hsab⟩, hB⟩ :=
+      h.inter_right_nonempty_of_mem_nhds (mem_union_left _ ⟨mem_insert _ _, hqK⟩) hU
+    rcases lt_trichotomy t 0 with htn | rfl | htp
+    · exact notMem_right_of_prod_singleton h isPreconnected_Iio (hneg s) neg_one_lt_zero htn hs₁ hB
+    · have hsK : s ∉ range κ := fun hsK ↦
+        h.disjoint_right.notMem_of_mem_left hB (mem_union_left _ ⟨mem_insert _ _, hsK⟩)
+      exact notMem_right_of_prod_singleton h isPreconnected_univ (hoff s hsK) trivial trivial hs₁ hB
+    · exact notMem_right_of_prod_singleton h isPreconnected_Ioo (hmid s hsab) (by norm_num)
+        ⟨htp, ht.2⟩ hs₂ hB
+  -- So they are on different sides, and then so are `(-1, s)` and `(1 / 2, s)` for every `s` near
+  -- `q`; such an `s` is on `κ`, since otherwise the whole line through it would miss `Γ`.
+  have opp : ∀ {A' B' : Set (ℝ × T)}, IsSidePair Γ A' B' → ((-1 : ℝ), q) ∈ A' →
+      ((1 / 2 : ℝ), q) ∈ B' → range κ \ {a, b} ∈ 𝓝 q := by
+    intro A' B' h h₁ h₂
+    filter_upwards [(h.isOpen_left.preimage (Continuous.prodMk_right _)).mem_nhds h₁,
+      (h.isOpen_right.preimage (Continuous.prodMk_right _)).mem_nhds h₂,
+      (Set.toFinite {a, b}).isClosed.isOpen_compl.mem_nhds hqab] with s hs₁ hs₂ hsab
+    exact ⟨of_not_not fun hsK ↦ notMem_right_of_prod_singleton h isPreconnected_univ (hoff s hsK)
+      trivial trivial hs₁ hs₂, hsab⟩
+  rcases hq₁ with h₁ | h₁ <;> rcases hq₂ with h₂ | h₂
+  exacts [(same hAB h₁ h₂).elim, opp hAB h₁ h₂, opp hAB.symm h₁ h₂, (same hAB.symm h₁ h₂).elim]
 
 /-- **An arc does not contain a neighbourhood of its starting point.** If `ℝ × T` has Jordan
 separation, the range of an injective path `κ` in `T` from `a` is not a neighbourhood of `a`. -/
@@ -202,7 +207,7 @@ theorem range_notMem_nhds_source_of_hasJordanSeparation_prod {a b : T} {κ : Pat
   intro hK
   obtain ⟨A, B, hAB⟩ := (isJordanCurve_rectangle hκ).exists_isSidePair
   have hint : κ '' Ioo 0 1 = range κ \ {a, b} := Path.image_Ioo_eq_range_sdiff_endpoints hκ
-  refine hAB.not_diff_subset_of_isPreconnected (p := (1 / 2, a)) (s := Ioo 0 1 ×ˢ range κ)
+  refine hAB.not_sdiff_subset_of_isPreconnected (p := (1 / 2, a)) (s := Ioo 0 1 ×ˢ range κ)
     (M := Ioo 0 1 ×ˢ (κ '' Ioo 0 1)) (Or.inr ⟨by norm_num, Or.inl rfl⟩)
     (prod_mem_nhds (Ioo_mem_nhds (by norm_num) (by norm_num)) hK)
     (isPreconnected_Ioo.prod (isPreconnected_Ioo.image _ κ.continuous.continuousOn)) ?_ ?_

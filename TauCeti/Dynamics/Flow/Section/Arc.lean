@@ -13,7 +13,9 @@ import Mathlib.Order.Interval.Set.IsoIoo
 import Mathlib.Topology.Algebra.GroupWithZero
 import TauCeti.Analysis.Complex.PlaneSeparation.Sides
 import TauCeti.Geometry.Manifold.Connected
+import TauCeti.Topology.Constructions.Basic
 import TauCeti.Topology.JordanCurve.Product
+import TauCeti.Topology.Path.Extend.Basic
 import TauCeti.Topology.Separation.CompletelyRegular
 
 /-!
@@ -78,15 +80,10 @@ theorem hasJordanSeparation_prod (h : φ.IsSection S ε) {O : Set X} [HasJordanS
     have := h.pos
     exact ⟨fun h ↦ ⟨by nlinarith [h.1], by nlinarith [h.2]⟩,
       fun h ↦ ⟨by nlinarith [h.1], by nlinarith [h.2]⟩⟩
-  -- The flow box map, as a map into `O`, is an open embedding, since the flow box is open.
   have hmem : ∀ q : Ioo (-ε) ε × S, φ q.1 q.2 ∈ O := fun q ↦
     hSO (mem_image2_of_mem q.1.property q.2.property)
-  have heO : IsOpenEmbedding (codRestrict (fun q : Ioo (-ε) ε × S ↦ φ q.1 q.2) O hmem) := by
-    refine ⟨h.isOpenEmbedding.isEmbedding.codRestrict _ hmem,
-      isOpen_induced_iff.2 ⟨_, h.isOpenEmbedding.isOpen_range, ?_⟩⟩
-    ext ⟨y, hy⟩
-    simp
-  exact .of_isOpenEmbedding (heO.comp (hR.prodCongr (Homeomorph.refl S)).isOpenEmbedding)
+  exact .of_isOpenEmbedding ((h.isOpenEmbedding.codRestrict O hmem).comp
+    (hR.prodCongr (Homeomorph.refl S)).isOpenEmbedding)
 
 /-- A point `p` of a section `S` is not isolated in `S` if every neighbourhood of `p` contains a
 neighbourhood `V` of `p` with `V \ {p}` preconnected. -/
@@ -190,14 +187,8 @@ theorem exists_isSection_arc {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
     ⟨_, (chartAt E p).open_source.mem_nhds (mem_chart_source E p), hO⟩ fun U hU ↦
       (exists_mem_nhds_subset_isConnected_sdiff_singleton hrank p hU).imp
         fun _ ⟨hV, hVU, hc⟩ ↦ ⟨hV, hVU, hc.isPreconnected⟩
-  have himage : κ.extend '' Ioo 0 1 = κ '' Ioo 0 1 := by
-    ext z
-    constructor
-    · rintro ⟨t, ht, rfl⟩
-      exact ⟨⟨t, Ioo_subset_Icc_self ht⟩, ⟨ht.1, ht.2⟩, (κ.extend_extends' _).symm⟩
-    · rintro ⟨t, ht, rfl⟩
-      exact ⟨t, ⟨ht.1, ht.2⟩, κ.extend_extends' t⟩
-  refine ⟨κ.extend, ε, himage ▸ ⟨t₀, ⟨ht₀, ht₀'⟩, hκt₀⟩, ?_, himage ▸ hS.mono ?_ ?_ hS.pos le_rfl⟩
+  refine ⟨κ.extend, ε, κ.image_extend_Ioo ▸ ⟨t₀, ⟨ht₀, ht₀'⟩, hκt₀⟩, ?_,
+    κ.image_extend_Ioo ▸ hS.mono ?_ ?_ hS.pos le_rfl⟩
   · have : (fun s : Ioo (0 : ℝ) 1 ↦ κ.extend s) = κ ∘ inclusion Ioo_subset_Icc_self := by
       ext s
       exact κ.extend_extends' (inclusion Ioo_subset_Icc_self s)

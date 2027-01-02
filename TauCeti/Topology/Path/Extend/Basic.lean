@@ -13,9 +13,11 @@ import TauCeti.Algebra.Order.Floor.Ring
 
 Pointwise properties can be transferred between a path on `unitInterval` and its constant
 endpoint extension on all of `ℝ`. This lets statements about the extended curve use properties
-established on the original path. For the corresponding range equality, see `Path.extend_range`.
-Away from the joining parameter, a concatenation locally agrees with its rescaled component, and
-at the rescaled parameters `t / 2` and `(1 + t) / 2` it takes the values of its two components.
+established on the original path. For the corresponding range equality, see `Path.extend_range`;
+on the open interval `Ioo 0 1` the extended path has the same image as the path
+(`Path.image_extend_Ioo`). Away from the joining parameter, a concatenation locally agrees with its
+rescaled component, and at the rescaled parameters `t / 2` and `(1 + t) / 2` it takes the values of
+its two components.
 A loop read at the fractional part of the time agrees with the loop on `[0, 1]`, which identifies
 the limits of a family that is `1`-periodic in the time with the loop it converges to on `[0, 1]`.
 -/
@@ -29,6 +31,13 @@ open scoped Topology
 theorem Path.forall_extend_iff {E : Type*} [TopologicalSpace E] {p q : E} (γ : Path p q)
     {P : E → Prop} : (∀ t : ℝ, P (γ.extend t)) ↔ ∀ t, P (γ t) := by
   rw [← Set.forall_mem_range, γ.extend_range, Set.forall_mem_range]
+
+/-- On the open interval `Ioo 0 1`, an extended path has the same image as the path. -/
+theorem Path.image_extend_Ioo {E : Type*} [TopologicalSpace E] {p q : E} (γ : Path p q) :
+    γ.extend '' Ioo 0 1 = γ '' Ioo 0 1 := by
+  conv_rhs => rw [← γ.extend_comp_subtype_val]
+  rw [image_comp, Set.image_subtypeVal_Ioo]
+  rfl
 
 /-- Below the joining parameter, an extended concatenation locally equals its first piece. -/
 theorem Path.eventuallyEq_extend_trans_of_lt_half {E : Type*} [TopologicalSpace E] {p q r : E}
