@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.Algebra.Group.ForwardDiff.Reflection
 import TauCeti.Algebra.Order.Interval.Set.Monoid
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
@@ -39,7 +41,9 @@ constant for `t ≥ (b - a) / r` when `r ≠ 0`, and only depends on the class o
 on `[a, b]`; its `ρ`-th power is subadditive in `f`; it is homogeneous;
 `ω_{r+k}(f, t)_{p,[a,b]} ^ ρ ≤ 2 ^ k ω_r(f, t)_{p,[a,b]} ^ ρ` and
 `ω_r(f, t)_{p,[a,b]} ^ ρ ≤ 2 ^ r ‖f‖_{Lᵖ[a,b]} ^ ρ`, together with their unpowered forms; and
-`ω_r(f, m t)_{p,[a,b]} ^ ρ ≤ m ^ r ω_r(f, t)_{p,[a,b]} ^ ρ` for `m ≠ 0`. It is bounded by the
+`ω_r(f, m t)_{p,[a,b]} ^ ρ ≤ m ^ r ω_r(f, t)_{p,[a,b]} ^ ρ` for `m ≠ 0`. It is invariant under
+the reflection `f ↦ f (a + b - ·)`, which carries `Δ_h^r f` on `[a, b - r h]` to `± Δ_h^r` of the
+reflection on the same interval. It is bounded by the
 modulus on `ℝ` both of `f` and of its extension by zero outside `[a, b]`, and for `p < ∞`, `r ≠ 0`
 and `f ∈ Lᵖ[a, b]` it tends to zero with `t`.
 
@@ -50,10 +54,16 @@ and `f ∈ Lᵖ[a, b]` it tends to zero with `t`.
   step `h ≥ 0` has `‖Δ_h^k g‖_{Lᵖ[a, c - k h]} ^ ρ ≤ 2 ^ k ‖g‖_{Lᵖ[a, c]} ^ ρ`.
 * `MeasureTheory.AEStronglyMeasurable.fwdDiff_iter_restrict_Icc`: the iterated difference `Δ_h^k g`,
   `h ≥ 0`, is almost everywhere strongly measurable on `[a, c - k h]` when `g` is on `[a, c]`.
+* `TauCeti.eLpNorm_fwdDiff_iter_nsmul_restrict_Icc_rpow_min_le`: a difference with step `m • h` is
+  a sum of `m ^ j` translates of the difference with step `h`, so
+  `‖Δ_{m h}^j g‖_{Lᵖ[a, c]} ^ ρ ≤ m ^ j ‖Δ_h^j g‖_{Lᵖ[a, c + j (m - 1) h]} ^ ρ`.
+* `TauCeti.eLpNorm_fwdDiff_iter_comp_sub_left_restrict_Icc`: differences of the reflection
+  `g (c - ·)` on `[u, v]` are differences of `g` on `[c - k h - v, c - k h - u]`.
 * `Filter.EventuallyEq.fwdDiff_iter_restrict_Icc`: the iterated differences `Δ_h^k f` and `Δ_h^k g`,
   `h ≥ 0`, agree almost everywhere on `[a, c - k h]` when `f` and `g` agree on `[a, c]`.
 * `TauCeti.intervalModulus_congr_ae`: the modulus only depends on `f` almost everywhere on `[a, b]`.
 * `TauCeti.intervalModulus_add_rpow_min_le`: `ρ`-subadditivity in `f`.
+* `TauCeti.intervalModulus_comp_sub_left`: invariance under the reflection `f ↦ f (a + b - ·)`.
 * `TauCeti.intervalModulus_order_add_rpow_min_le`,
   `TauCeti.intervalModulus_rpow_min_le_two_pow_mul`, `TauCeti.intervalModulus_order_add_le`,
   `TauCeti.intervalModulus_le_two_pow_rpow_inv_mul`: raising the order and the bound by the
@@ -141,6 +151,60 @@ theorem eLpNorm_fwdDiff_iter_restrict_Icc_rpow_min_le (g : ℝ → F) {h : ℝ} 
     have hc : c - ((k + 1 : ℕ) : ℝ) * h = c - k * h - h := by push_cast; ring
     rw [Function.iterate_succ_apply', hc, pow_succ', mul_assoc]
     exact (eLpNorm_fwdDiff_restrict_Icc_rpow_min_le _ hh a _).trans (by gcongr)
+
+/-- An iterated difference with step `m • h`, `h ≥ 0`, is a sum of `m ^ j` translates of the
+difference with step `h` by at most `j (m - 1) h`, so that for `p ≠ 0` and `ρ = min 1 p`,
+`‖Δ_{m h}^j g‖_{Lᵖ[a, c]} ^ ρ ≤ m ^ j ‖Δ_h^j g‖_{Lᵖ[a, c + j (m - 1) h]} ^ ρ`. -/
+theorem eLpNorm_fwdDiff_iter_nsmul_restrict_Icc_rpow_min_le (hp : p ≠ 0) (g : ℝ → F) {h : ℝ}
+    (hh : 0 ≤ h) (a c : ℝ) (m j : ℕ) :
+    eLpNorm (Δ_[m • h]^[j] g) p (volume.restrict (Icc a c)) ^ (min 1 p).toReal ≤
+      m ^ j * eLpNorm (Δ_[h]^[j] g) p
+        (volume.restrict (Icc a (c + j * (m - 1) * h))) ^ (min 1 p).toReal := by
+  have hsum : Δ_[m • h]^[j] g =
+      ∑ i : Fin j → Fin m, fun x ↦ Δ_[h]^[j] g (x + (∑ l, (i l : ℕ)) • h) := by
+    ext x
+    rw [fwdDiff_iter_nsmul_eq_sum, Finset.sum_apply]
+  rw [hsum]
+  refine (eLpNorm_sum_rpow_min_le hp _ _).trans ?_
+  -- translating by `s h` with `0 ≤ s ≤ j (m - 1)` carries `[a, c]` into `[a, c + j (m - 1) h]`
+  have hterm (i : Fin j → Fin m) :
+      eLpNorm (fun x ↦ Δ_[h]^[j] g (x + (∑ l, (i l : ℕ)) • h)) p
+          (volume.restrict (Icc a c)) ^ (min 1 p).toReal ≤
+        eLpNorm (Δ_[h]^[j] g) p
+          (volume.restrict (Icc a (c + j * (m - 1) * h))) ^ (min 1 p).toReal := by
+    have hs : ∑ l, ((i l : ℕ) + 1) ≤ ∑ _l : Fin j, m :=
+      Finset.sum_le_sum fun l _ ↦ (i l).isLt
+    rw [Finset.sum_add_distrib] at hs
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hs
+    have hs' : ((∑ l, (i l : ℕ) : ℕ) : ℝ) ≤ j * (m - 1) := by
+      have : ((∑ l, (i l : ℕ) : ℕ) : ℝ) + j ≤ j * m := by exact_mod_cast hs
+      linarith
+    refine ENNReal.rpow_le_rpow ?_ ENNReal.toReal_nonneg
+    refine (measurePreserving_add_right volume _).eLpNorm_comp_restrict_le_of_mapsTo
+      measurableSet_Icc (mapsTo_add_const_Icc (nsmul_nonneg hh _) ?_) _ p
+    rw [nsmul_eq_mul]
+    nlinarith
+  refine (Finset.sum_le_card_nsmul _ _ _ fun i _ ↦ hterm i).trans_eq ?_
+  simp [Finset.card_univ, nsmul_eq_mul]
+
+/-- **Differences of a reflected function**: the `Lᵖ` seminorm on `[u, v]` of the iterated
+difference `Δ_h^k` of `x ↦ g (c - x)` is that of `Δ_h^k g` on the reflected interval
+`[c - k h - v, c - k h - u]`, since `Δ_h^k (g (c - ·)) (x) = (-1) ^ k Δ_h^k g (c - k h - x)`. -/
+theorem eLpNorm_fwdDiff_iter_comp_sub_left_restrict_Icc (g : ℝ → F) (c h : ℝ) (k : ℕ) (u v : ℝ) :
+    eLpNorm (Δ_[h]^[k] fun x ↦ g (c - x)) p (volume.restrict (Icc u v)) =
+      eLpNorm (Δ_[h]^[k] g) p (volume.restrict (Icc (c - k * h - v) (c - k * h - u))) := by
+  set d := c - k * h
+  have hΔ : (Δ_[h]^[k] fun x ↦ g (c - x)) = (-1 : ℤ) ^ k • ((Δ_[h]^[k] g) ∘ fun x ↦ d - x) := by
+    funext x
+    rw [fwdDiff_iter_comp_sub_left, Pi.smul_apply, Function.comp_apply, nsmul_eq_mul,
+      sub_right_comm]
+  have hpre : (fun x ↦ d - x) ⁻¹' Icc (d - v) (d - u) = Icc u v := by
+    rw [preimage_const_sub_Icc, sub_sub_cancel, sub_sub_cancel]
+  have hσ := (Measure.measurePreserving_sub_left volume d).eLpNorm_comp_restrict_preimage
+    (MeasurableEquiv.subLeft d).measurableEmbedding (Δ_[h]^[k] g) p (Icc (d - v) (d - u))
+  rw [hpre] at hσ
+  rw [hΔ, ← hσ]
+  rcases neg_one_pow_eq_or ℤ k with h1 | h1 <;> simp [h1, eLpNorm_neg]
 
 end Differences
 
@@ -255,6 +319,16 @@ theorem intervalModulus_neg (t : ℝ) :
   simp only [intervalModulus, hneg, eLpNorm_neg]
 
 variable (f) in
+/-- **The modulus is invariant under reflection** about the midpoint of `[a, b]`:
+`ω_r(f (a + b - ·), t)_{p,[a,b]} = ω_r(f, t)_{p,[a,b]}`. -/
+@[simp]
+theorem intervalModulus_comp_sub_left (t : ℝ) :
+    intervalModulus p r a b (fun x ↦ f (a + b - x)) t = intervalModulus p r a b f t := by
+  simp only [intervalModulus_def, eLpNorm_fwdDiff_iter_comp_sub_left_restrict_Icc,
+    show ∀ h : ℝ, a + b - r * h - (b - r * h) = a from fun _ ↦ by ring,
+    show ∀ h : ℝ, a + b - r * h - a = b - r * h from fun _ ↦ by ring]
+
+variable (f) in
 /-- **Raising the order of the modulus** by `k` multiplies its `ρ`-th power, `ρ = min 1 p`, by at
 most `2 ^ k`: `ω_{r+k}(f, t)_{p,[a,b]} ^ ρ ≤ 2 ^ k ω_r(f, t)_{p,[a,b]} ^ ρ`. -/
 theorem intervalModulus_order_add_rpow_min_le (r k : ℕ) (t : ℝ) :
@@ -335,31 +409,12 @@ theorem intervalModulus_mul_rpow_min_le (r : ℕ) {m : ℕ} (hm : m ≠ 0) (t : 
   have hh : h ∈ Ioc 0 t :=
     ⟨div_pos hh'.1 hm', (div_le_iff₀ hm').2 (by rw [mul_comm]; exact hh'.2)⟩
   have hmh : h' = m • h := by rw [nsmul_eq_mul, hh_def, mul_div_cancel₀ _ hm'.ne']
-  have hsum : Δ_[h']^[r] f =
-      ∑ i : Fin r → Fin m, fun x ↦ Δ_[h]^[r] f (x + (∑ j, (i j : ℕ)) • h) := by
-    ext x
-    rw [hmh, fwdDiff_iter_nsmul_eq_sum, Finset.sum_apply]
-  rw [hsum]
-  refine (eLpNorm_sum_rpow_min_le hp _ _).trans ?_
-  -- `Δ_{m h}^r f` is a sum of `m ^ r` translates `Δ_h^r f (· + s h)` with `0 ≤ s ≤ r (m - 1)`,
-  -- and translating by `s h` carries `[a, b - r m h]` into `[a, b - r h]`
-  have hterm (i : Fin r → Fin m) :
-      eLpNorm (fun x ↦ Δ_[h]^[r] f (x + (∑ j, (i j : ℕ)) • h)) p
-          (volume.restrict (Icc a (b - r * h'))) ^ (min 1 p).toReal ≤
-        intervalModulus p r a b f t ^ (min 1 p).toReal := by
-    have hs : ∑ j, ((i j : ℕ) + 1) ≤ ∑ _j : Fin r, m :=
-      Finset.sum_le_sum fun j _ ↦ (i j).isLt
-    rw [Finset.sum_add_distrib] at hs
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hs
-    have hs' : ((∑ j, (i j : ℕ) : ℕ) : ℝ) + r ≤ r * m := by exact_mod_cast hs
-    gcongr
-    refine ((measurePreserving_add_right volume _).eLpNorm_comp_restrict_le_of_mapsTo
-      measurableSet_Icc (mapsTo_add_const_Icc (nsmul_nonneg hh.1.le _) ?_) _ p).trans
-        (eLpNorm_fwdDiff_iter_le_intervalModulus hh)
-    rw [nsmul_eq_mul, hmh, nsmul_eq_mul]
-    nlinarith [hh.1]
-  refine (Finset.sum_le_card_nsmul _ _ _ fun i _ ↦ hterm i).trans_eq ?_
-  simp [Finset.card_univ, nsmul_eq_mul]
+  have hc : b - r * h' + r * (m - 1) * h = b - r * h := by rw [hmh, nsmul_eq_mul]; ring
+  rw [hmh]
+  refine (eLpNorm_fwdDiff_iter_nsmul_restrict_Icc_rpow_min_le hp f hh.1.le a _ m r).trans ?_
+  rw [← hmh, hc]
+  gcongr
+  exact eLpNorm_fwdDiff_iter_le_intervalModulus hh
 
 end Modulus
 
