@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
 # Submodule families in an ideal quotient
@@ -19,7 +20,8 @@ multiplicative families, and spanning families descend to spanning families. The
 to overlapping families such as polynomial degree filtrations, without asserting a direct-sum
 grading of the quotient.
 
-The scalar base is a commutative semiring, and `I` is a two-sided ideal of the ambient ring.
+The scalar base is a commutative semiring except in `finrank_quotientPiece_congr`, which requires
+a commutative ring. The ideal `I` is two-sided.
 When `𝒜` is a grading and `I` is homogeneous, the additional direct-sum construction is in
 `TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient`.
 
@@ -35,7 +37,11 @@ The quotient-piece construction follows Antoine Chambert-Loir's
 * `TauCeti.GradedAlgebra.quotientPiece_le_iff_of_eq_span`: a piece lies in a submodule of the
   quotient exactly when the classes of a spanning set of the original piece do.
 * `TauCeti.GradedAlgebra.quotientPiece_eq_bot_iff`: a piece vanishes exactly when it lies in `I`.
+* `TauCeti.GradedAlgebra.finrank_quotientPiece_congr`: the dimension of a piece of the quotient
+  depends only on the members of the ideal in the original piece.
 * `TauCeti.GradedAlgebra.iSup_quotientPiece_eq_top`: a spanning family spans the quotient.
+* `TauCeti.GradedAlgebra.quotientPiece_monotone_of_sub_one_mem`: in a quotient in which an element
+  of degree one becomes `1`, the pieces of a multiplicative family increase with the degree.
 -/
 
 public section
@@ -150,6 +156,39 @@ theorem iSup_quotientPiece_eq_top (h𝒜 : ⨆ i, 𝒜 i = ⊤) : ⨆ i, quotien
   simp only [quotientPiece]
   rw [← Submodule.map_iSup, h𝒜, Submodule.map_top, LinearMap.range_eq_top]
   exact Ideal.Quotient.mkₐ_surjective R I
+
+variable {I} in
+/-- If `I` contains `u - 1` for an element `u` of degree one, the pieces of the quotient by `I`
+increase with the degree: multiplication by `u` raises degrees by one in the original algebra and
+is the identity on the quotient. -/
+theorem quotientPiece_monotone_of_sub_one_mem {𝒜 : ℕ → Submodule R A} [SetLike.GradedMul 𝒜]
+    {u : A} (hu : u ∈ 𝒜 1) (huI : u - 1 ∈ I) : Monotone (quotientPiece 𝒜 I) := by
+  refine monotone_nat_of_le_succ fun d x hx ↦ ?_
+  obtain ⟨y, hy, rfl⟩ := (mem_quotientPiece_iff 𝒜 I).1 hx
+  refine (mem_quotientPiece_iff 𝒜 I).2 ⟨y * u, SetLike.mul_mem_graded hy hu, ?_⟩
+  rw [Ideal.Quotient.eq, ← mul_sub_one]
+  exact I.mul_mem_left y huI
+
+end TauCeti.GradedAlgebra
+
+namespace TauCeti.GradedAlgebra
+
+variable {ι R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+
+/-- The dimension of the image of `𝒜 i` in the quotient by `I` depends only on the members of `I`
+that lie in `𝒜 i`. -/
+theorem finrank_quotientPiece_congr (𝒜 : ι → Submodule R A) {I J : Ideal A} [I.IsTwoSided]
+    [J.IsTwoSided] {i : ι} (h : ∀ y ∈ 𝒜 i, y ∈ I ↔ y ∈ J) :
+    Module.finrank R (quotientPiece 𝒜 I i) = Module.finrank R (quotientPiece 𝒜 J i) := by
+  let f := (Ideal.Quotient.mkₐ R I).toLinearMap.domRestrict (𝒜 i)
+  let g := (Ideal.Quotient.mkₐ R J).toLinearMap.domRestrict (𝒜 i)
+  have hker : LinearMap.ker f = LinearMap.ker g := by
+    ext ⟨y, hy⟩
+    simpa [f, g, Ideal.Quotient.eq_zero_iff_mem] using h y hy
+  rw [quotientPiece_def, quotientPiece_def, ← LinearMap.range_domRestrict,
+    ← LinearMap.range_domRestrict]
+  exact (f.quotKerEquivRange.symm.trans
+    ((Submodule.quotEquivOfEq _ _ hker).trans g.quotKerEquivRange)).finrank_eq
 
 end TauCeti.GradedAlgebra
 

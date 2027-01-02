@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.GradedAlgebra.Radical
 import TauCeti.Algebra.DirectSum.Submodule
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Submodule
@@ -59,6 +60,8 @@ ordered additive commutative grading monoid, the setting of Mathlib's
 * `Ideal.IsHomogeneous.of_mem_minimalPrimes`: for a linearly ordered cancellative grading,
   every minimal prime over a homogeneous ideal is homogeneous. Indeed, its homogeneous core
   is prime by `Ideal.IsPrime.homogeneousCore`.
+* `Ideal.IsHomogeneous.mem_sup_span_sub_one_iff`: setting a positive-degree homogeneous element
+  equal to one detects saturation on homogeneous elements.
 * `Ideal.IsHomogeneous.colon_singleton`: the colon ideal of a homogeneous ideal by a homogeneous
   element is homogeneous.
 * `DirectSum.homogeneousIdealOfComponents`: the homogeneous left ideal of a graded algebra
@@ -246,6 +249,51 @@ theorem of_mem_minimalPrimes {ι σ A : Type*} [CommRing A] [AddCommMonoid ι] [
   have hle := J.toIdeal_homogeneousCore_le 𝒜
   refine le_antisymm hle (hJ.2 ⟨hJ.isPrime.homogeneousCore, ?_⟩ hle)
   exact hI.toIdeal_homogeneousCore_eq_self.symm.trans_le (homogeneousCore_mono 𝒜 hJ.le)
+
+/-- For a homogeneous ideal `I` and a homogeneous element `u` of positive degree, a homogeneous
+element `p` lies in `I + (u - 1)` exactly when `I` contains `p` times some power of `u`. -/
+theorem mem_sup_span_sub_one_iff {A σ : Type*} [CommRing A] [SetLike σ A]
+    [AddSubmonoidClass σ A] {𝒜 : ℕ → σ} [GradedRing 𝒜] {I : Ideal A}
+    (hI : I.IsHomogeneous 𝒜) {u p : A} {d e : ℕ} (hd : 0 < d) (hu : u ∈ 𝒜 d) (hp : p ∈ 𝒜 e) :
+    p ∈ I ⊔ span {u - 1} ↔ ∃ n : ℕ, u ^ n * p ∈ I := by
+  classical
+  constructor
+  · intro h
+    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp h
+    obtain ⟨c, rfl⟩ := mem_span_singleton.mp hb
+    -- Choose a degree above the support of c but below the degree of u ^ (m + 1).
+    let n := (decompose 𝒜 c).support.sup id + 1
+    let m := n * d + e
+    have hnm : n ≤ m := le_trans (Nat.le_mul_of_pos_right n hd) (Nat.le_add_right _ _)
+    have hc : GradedRing.proj 𝒜 m c = 0 := by
+      by_contra hne
+      have hle : (decompose 𝒜 c).support.sup id < m :=
+        lt_of_lt_of_le (Nat.lt_succ_self _) hnm
+      exact hle.not_ge (Finset.le_sup (f := id) ((GradedRing.mem_support_iff 𝒜 c m).2 hne))
+    have hpow (j : ℕ) : u ^ j ∈ 𝒜 (j * d) := by
+      simpa only [smul_eq_mul] using SetLike.pow_mem_graded j hu
+    have huc : GradedRing.proj 𝒜 m (u ^ (m + 1) * c) = 0 :=
+      coe_decompose_mul_of_left_mem_of_not_le 𝒜 (hpow _) (not_le.mpr
+        (lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_mul_of_pos_right _ hd)))
+    -- Multiplying by the geometric sum leaves only u ^ n * p in degree m modulo I.
+    have hs : GradedRing.proj 𝒜 m ((∑ j ∈ Finset.range (m + 1), u ^ j) * p) = u ^ n * p := by
+      rw [Finset.sum_mul, map_sum, Finset.sum_eq_single_of_mem n (Finset.mem_range.mpr
+        (Nat.lt_succ_of_le hnm))]
+      · exact decompose_of_mem_same 𝒜 (SetLike.mul_mem_graded (hpow n) hp)
+      · intro j _ hj
+        exact decompose_of_mem_ne 𝒜 (SetLike.mul_mem_graded (hpow j) hp)
+          (fun he ↦ hj (Nat.eq_of_mul_eq_mul_right hd (Nat.add_right_cancel he)))
+    refine ⟨n, ?_⟩
+    rw [← hs, ← hab, mul_add, ← mul_assoc, geom_sum_mul, sub_mul, one_mul, map_add,
+      map_sub, huc, hc, sub_zero, add_zero]
+    exact hI m (I.mul_mem_left _ ha)
+  · rintro ⟨n, hn⟩
+    -- Modulo `I + (u - 1)` the element `u ^ n * p` is congruent to `p`.
+    have hu1 : Quotient.mk (I ⊔ span {u - 1}) u = 1 := by
+      rw [← map_one (Quotient.mk (I ⊔ span {u - 1})), Quotient.eq]
+      exact mem_sup_right (mem_span_singleton_self _)
+    have h := Quotient.eq_zero_iff_mem.2 (mem_sup_left (T := span {u - 1}) hn)
+    rwa [map_mul, map_pow, hu1, one_pow, one_mul, Quotient.eq_zero_iff_mem] at h
 
 variable {ι σ A : Type*} [CommSemiring A] [DecidableEq ι] [AddLeftCancelMonoid ι] [SetLike σ A]
   [AddSubmonoidClass σ A] {𝒜 : ι → σ} [GradedRing 𝒜]
