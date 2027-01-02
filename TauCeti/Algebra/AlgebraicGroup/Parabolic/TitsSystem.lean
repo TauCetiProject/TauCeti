@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.GroupTheory.TitsSystem.Parabolic.Type
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
@@ -205,16 +206,14 @@ theorem parabolicType_quotientPointsSubgroup_eq_iff_exists_conjugate_eq
         T.parabolicType (CommHopfAlgCat.quotientPointsSubgroup H.obj Q (CommAlgCat.of k k)) ↔
       ∃ g : WithConv (H →ₐ[k] k), P.conjugate g = Q := by
   have := hP.isAlgClosed
+  -- Both subgroups are smooth, hence reduced, so their rational points determine them.
+  have := hP.isReduced
+  have := hQ.isReduced
   rw [T.parabolicType_eq_parabolicType_iff
     (exists_subgroupB_le_conj_smul_quotientPointsSubgroup hT hB hP)
     (exists_subgroupB_le_conj_smul_quotientPointsSubgroup hT hB hQ)]
-  refine exists_congr fun g ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · -- Both subgroups are smooth, hence reduced, so their rational points determine them.
-    have := (hP.conjugate g).isReduced
-    have := hQ.isReduced
-    exact HopfIdeal.eq_of_quotientPointsSubgroup_eq (K := k)
-      ((CommHopfAlgCat.quotientPointsSubgroup_conjugate_eq_conj_smul P g).trans h)
-  · rw [← h, CommHopfAlgCat.quotientPointsSubgroup_conjugate_eq_conj_smul]
+  exact exists_congr fun g ↦
+    (HopfIdeal.conjugate_eq_iff_conj_smul_quotientPointsSubgroup_eq g).symm
 
 /-- A parabolic subgroup `P` has type `J` exactly when the rational points of some conjugate
 `g P g⁻¹` are the standard parabolic `P_J(k)` of the Tits system. -/

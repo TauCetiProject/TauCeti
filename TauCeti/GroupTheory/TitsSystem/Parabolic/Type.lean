@@ -66,7 +66,9 @@ variable {G : Type u} [Group G] (T : TitsSystem G)
 lies in some conjugate `g P g⁻¹` of `P` containing `B`. A parabolic subgroup, that is a conjugate
 of a standard parabolic `P_J`, has type `J`
 (`TauCeti.TitsSystem.parabolicType_eq_iff_exists_conj_smul_eq`); a subgroup containing no
-conjugate of `B` has empty type. -/
+conjugate of `B` has empty type. For the general-linear Tits system and a parabolic subgroup
+scheme, `TauCeti.GeneralLinear.parabolicType` is the same type, labelled by adjacent coordinate
+pairs. -/
 def parabolicType (P : Subgroup G) : Set T.simple :=
   {s | ∃ g : G, T.subgroupB ≤ MulAut.conj g • P ∧
     T.bruhatCell (s : T.WeylGroup) ⊆ (MulAut.conj g • P : Subgroup G)}
