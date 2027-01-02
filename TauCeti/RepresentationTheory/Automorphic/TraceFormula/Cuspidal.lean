@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Automorphic.CuspidalSpectrum.StronglyCuspidal
 public import TauCeti.RepresentationTheory.Automorphic.RightTranslation
 public import TauCeti.RepresentationTheory.Continuous.Integrated.Trace
+import TauCeti.Analysis.OperatorIdeal.Family.Compression
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Block
 
 /-!
@@ -115,7 +116,8 @@ theorem integratedOperatorCc_lpRightTranslation_mem_traceClass_iff_cuspidalLpRig
   obtain ⟨hTW, h0, h⟩ := Γ.exists_restrict_eq_integratedOperatorCc_cuspidalLpRightTranslation
     (V := V) (ν := ν) (N := N) μ hcusp
   rw [← h]
-  exact ContinuousLinearMap.restrict_mem_traceClass_iff hTW h0 |>.symm
+  simp only [OperatorGauge.mem_finiteSubmodule, OperatorIdealFamily.operatorGauge_apply,
+    OperatorIdealFamily.gauge_restrict_eq_of_forall_mem_orthogonal _ _ h0]
 
 /-- **The trace of a strongly cuspidal function is its trace on the cuspidal spectrum.** Let `μ` be
 invariant under inversion. For `f` strongly cuspidal, the trace of `R(f)` on `L²(Γ \ 𝒢)` is the
@@ -126,15 +128,16 @@ theorem trace_integratedOperatorCc_lpRightTranslation_eq_cuspidalLpRightTranslat
         (Γ.continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top) μ f).trace =
       (integratedOperatorCc (Γ.cuspidalLpRightTranslation V 2 ν N 𝕜)
         (Γ.continuous_cuspidalLpRightTranslation_apply ENNReal.ofNat_ne_top) μ f).trace := by
-  obtain ⟨hTW, h0, h⟩ := Γ.exists_restrict_eq_integratedOperatorCc_cuspidalLpRightTranslation
-    (V := V) (ν := ν) (N := N) μ hcusp
-  rw [← h]
   by_cases hT : integratedOperatorCc (lpRightTranslation 𝒢 𝕜 V 2 ν)
       (Γ.continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top) μ f ∈
       ((OperatorIdealFamily.traceClass 𝕜).operatorGauge _ _).finiteSubmodule
-  · exact (ContinuousLinearMap.trace_restrict_eq_of_forall_mem hT hTW).symm
-  · rw [ContinuousLinearMap.trace_of_notMem hT, ContinuousLinearMap.trace_of_notMem
-      (mt (ContinuousLinearMap.restrict_mem_traceClass_iff hTW h0).1 hT)]
+  · obtain ⟨hTW, -, h⟩ := Γ.exists_restrict_eq_integratedOperatorCc_cuspidalLpRightTranslation
+      (V := V) (ν := ν) (N := N) μ hcusp
+    rw [← h]
+    exact (ContinuousLinearMap.trace_restrict_eq_of_forall_mem hT hTW).symm
+  · rw [ContinuousLinearMap.trace_of_notMem hT, ContinuousLinearMap.trace_of_notMem (mt
+      (Γ.integratedOperatorCc_lpRightTranslation_mem_traceClass_iff_cuspidalLpRightTranslation
+        μ hcusp).2 hT)]
 
 /-- **The spectral expansion of a strongly cuspidal function is discrete.** Let `μ` be invariant
 under inversion, let the cuspidal subspace of `L²(Γ \ 𝒢)` be the Hilbert sum of closed invariant
