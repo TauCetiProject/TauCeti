@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.PowerSeries.Jet.Expand
 
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # The big Witt power-series comparison
@@ -61,8 +60,6 @@ group law, injectivity and surjectivity follow from the finite ones.
 * `TauCeti.BigWitt.jetExpand_truncatedPowerSeriesEquiv` and
   `TauCeti.BigWitt.expand_powerSeriesEquiv`: Verschiebung corresponds to substitution of `X ^ n`
   on truncated and formal power series.
-* `TauCeti.BigWitt.rescale_powerSeriesEquiv`: multiplication by a Teichmüller representative
-  corresponds to rescaling the variable.
 
 ## References
 
@@ -579,24 +576,5 @@ its quotient by `n`. -/
   rw [← jetExpand_jet n hn (Nat.lt_mul_div_succ N (Nat.pos_of_ne_zero hn)),
     jet_powerSeriesEquiv, jet_powerSeriesEquiv, jetExpand_truncatedPowerSeriesEquiv]
   simp only [BigWittVector.restrict_verschiebung, BigWittVector.restrict_restrict]
-
-/-! ### Teichmüller multiplication as rescaling -/
-
-/-- **Multiplication by a Teichmüller representative on formal series.** Multiplication by the
-Teichmüller representative of `r` corresponds to the substitution of `r X` for `X`. -/
-@[simp] theorem rescale_powerSeriesEquiv (r : R) (x : BigWittVector ⊤ R) :
-    rescale r ((powerSeriesEquiv R x).toMul.val : R⟦X⟧) =
-      (powerSeriesEquiv R (x * BigWittVector.teichmuller ⊤ r)).toMul.val := by
-  have h : rescale r (↑((powerSeriesEquiv R x).toMul.val⁻¹) : R⟦X⟧) =
-      ↑((powerSeriesEquiv R (x * BigWittVector.teichmuller ⊤ r)).toMul.val⁻¹) := by
-    ext n
-    rw [coeff_rescale, coeff_powerSeriesEquiv_inv, coeff_powerSeriesEquiv_inv, ← coeff_rescale,
-      map_prodOneSubCMulXPow (rescale r), prodOneSubCMulXPow_eq_prod]
-    congr 1
-    refine Finset.prod_congr rfl fun d _ ↦ ?_
-    simp [mul_pow, rescale_X, PowerSeries.rescale_C]
-    ring
-  refine Units.mul_inv_eq_one.mp ?_
-  rw [← h, ← map_mul, Units.mul_inv, map_one]
 
 end TauCeti.BigWitt

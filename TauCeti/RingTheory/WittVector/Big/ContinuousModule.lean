@@ -34,7 +34,7 @@ nilpotent in `R`.
 
 ## Main results
 
-* `TauCeti.BigWittVector.bijective_natCast_nsmul`: an integer invertible in `R` acts bijectively.
+* `TauCeti.BigWittVector.nsmul_bijective`: an integer invertible in `R` acts bijectively.
 * `TauCeti.BigWittVector.IsContinuousModule.exists_pow_nsmul_eq_zero`: if `n` is nilpotent in `R`,
   every element of a continuous module is killed by a power of `n`.
 
@@ -116,7 +116,7 @@ end IsContinuousModule
 variable (R M) in
 /-- **Unique divisibility of modules over `W(R)`.** If `n` is invertible in `R`, multiplication by
 `n` is bijective on every `W(R)`-module. -/
-theorem bijective_natCast_nsmul {n : ℕ} (hn : IsUnit (n : R)) : Bijective (n • · : M → M) := by
+theorem nsmul_bijective {n : ℕ} (hn : IsUnit (n : R)) : Bijective (n • · : M → M) := by
   simpa only [Nat.cast_smul_eq_nsmul] using
     (isUnit_natCast (S := ⊤) hn).smul_bijective (β := M)
 

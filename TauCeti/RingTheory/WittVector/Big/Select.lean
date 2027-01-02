@@ -183,9 +183,10 @@ theorem coeff_natCast_mul_of_forall_dvd {k : ℕ} (n : ℕ) {x : BigWittVector S
       one_mul]
 
 /-- If `n ^ r = 0` in `R`, then `n ^ (r * N) = 0` in `W_S(R)` for every `S` contained in
-`{1, …, N}`: each factor `n ^ r` kills one more coordinate. -/
+`{1, …, N}`. -/
 theorem natCast_pow_mul_eq_zero {n r N : ℕ} (hn : (n : R) ^ r = 0) (hS : S ≤ TruncationSet.Ioc N) :
     (n : BigWittVector S R) ^ (r * N) = 0 := by
+  -- each factor `n ^ r` kills one more coordinate
   suffices h : ∀ k, ∀ d ∈ S, d ≤ k → ((n : BigWittVector S R) ^ (r * k)).coeff d = 0 by
     refine ext fun d ↦ ?_
     by_cases hd : d ∈ S

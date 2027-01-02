@@ -13,8 +13,7 @@ public import TauCeti.RingTheory.WittVector.Big.Verschiebung
 
 The Teichmüller map sends a coefficient to the Witt vector supported at index one. Its
 ghosts are powers of the coefficient, so Frobenius sends a Teichmüller representative to
-another Teichmüller representative. Multiplication by the Teichmüller representative of `r`
-scales the coordinate of index `n` by `r ^ n`. On a finite truncation set every Witt vector is a sum
+another Teichmüller representative. On a finite truncation set every Witt vector is a sum
 of Verschiebung translates of the Teichmüller representatives of its coordinates. On an
 arbitrary truncation set these sums agree with the vector upon every finite restriction.
 
@@ -148,26 +147,6 @@ theorem frobenius_teichmuller (n : ℕ) (r : R) :
     simpa only [ghostMap_frobenius, ghostMap_teichmuller] using pow_mul r n (k : ℕ)
   simpa only [← frobenius_map, map_teichmuller, map_pow] using
     map_counit_eq_of_ghostMap_eq hghost
-
-/-- Multiplication by the Teichmüller representative of `r` multiplies the coordinate of index `n`
-by `r ^ n`. -/
-@[simp]
-theorem coeff_mul_teichmuller (x : BigWittVector S R) (r : R) (n : ℕ) :
-    (x * teichmuller S r).coeff n = x.coeff n * r ^ n := by
-  obtain ⟨x, rfl⟩ := map_surjective (counit R) (counit_surjective R) x
-  obtain ⟨r, rfl⟩ := counit_surjective R r
-  have hghost : ghostMap (x * teichmuller S r) = ghostMap (mk' fun n ↦ x.coeff n * r ^ n) := by
-    funext k
-    rw [map_mul, Pi.mul_apply, ghostMap_teichmuller, ghostMap_apply, ghostMap_apply,
-      ghostPolynomial_congr (x := (mk' _ : BigWittVector S _).coeff) fun d hd ↦
-        coeff_mk'_of_mem _ (S.mem_of_dvd k.property hd)]
-    simp only [ghostPolynomial_eq_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun d hd ↦ ?_
-    rw [mul_pow, ← pow_mul, Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hd), mul_assoc]
-  have h := congrArg (·.coeff n) (map_counit_eq_of_ghostMap_eq hghost)
-  by_cases hn : n ∈ S
-  · simpa [hn, coeff_mk'_of_mem] using h
-  · rw [coeff_eq_zero_of_notMem _ n hn, coeff_eq_zero_of_notMem _ n hn, zero_mul]
 
 private theorem ghostMap_sum_verschiebung_teichmuller
     (h : T ≤ S) (s : Finset ℕ) (hs : ∀ n ∈ T, n ∈ s) (x : BigWittVector S R) :

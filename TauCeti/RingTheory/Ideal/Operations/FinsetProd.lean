@@ -17,8 +17,7 @@ ideals indexed by a finite set is zero exactly when one of the factors is zero
 
 If `n` elements `xᵢ` of an ideal `I` of a commutative ring are congruent to `yᵢ` modulo `I ^ 2`,
 then the products `∏ xᵢ` and `∏ yᵢ` are congruent modulo `I ^ (n + 1)`
-(`Finset.prod_sub_prod_mem_pow_card_succ`). If the `xᵢ` lie in `I`, then `∏ (1 + xᵢ)` is congruent
-to `1 + ∑ xᵢ` modulo `I ^ 2` (`Finset.prod_one_add_sub_one_add_sum_mem_sq`).
+(`Finset.prod_sub_prod_mem_pow_card_succ`).
 -/
 
 public section
@@ -57,18 +56,3 @@ theorem Finset.prod_sub_prod_mem_pow_card_succ {R ι : Type*} [CommRing R] {I : 
       ring
     · convert Ideal.mul_mem_mul hy (ih hx.2 h.2) using 1
       ring
-
-/-- If all `xᵢ` lie in an ideal `I`, then `∏ (1 + xᵢ)` is congruent to `1 + ∑ xᵢ` modulo
-`I ^ 2`. -/
-theorem Finset.prod_one_add_sub_one_add_sum_mem_sq {R ι : Type*} [CommRing R] {I : Ideal R}
-    (s : Finset ι) {x : ι → R} (hx : ∀ i ∈ s, x i ∈ I) :
-    ∏ i ∈ s, (1 + x i) - (1 + ∑ i ∈ s, x i) ∈ I ^ 2 := by
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons i s hi ih =>
-    simp only [Finset.forall_mem_cons] at hx
-    rw [Finset.prod_cons, Finset.sum_cons, show (1 + x i) * ∏ j ∈ s, (1 + x j) -
-        (1 + (x i + ∑ j ∈ s, x j)) = (1 + x i) * (∏ j ∈ s, (1 + x j) - (1 + ∑ j ∈ s, x j)) +
-          x i * ∑ j ∈ s, x j by ring]
-    exact add_mem (Ideal.mul_mem_left _ _ (ih hx.2))
-      (pow_two I ▸ Ideal.mul_mem_mul hx.1 (sum_mem hx.2))
