@@ -64,12 +64,12 @@ variable {S} (G) in
 `a` times `v` with its coefficients extended along `R → S`. -/
 theorem baseChangeOfMulActionEquiv_tmul (a : S) (v : MonoidAlgebra R X) :
     baseChangeOfMulActionEquiv R S G X (a ⊗ₜ[R] v) = a • monoidAlgebraScalarMap R S X v := by
-  induction v using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add v₁ v₂ h₁ h₂ => rw [tmul_add, map_add, h₁, h₂, map_add, smul_add]
-  | single x r =>
-    rw [baseChangeOfMulActionEquiv_tmul_single, monoidAlgebraScalarMap_single,
-      MonoidAlgebra.smul_single', Algebra.smul_def, Algebra.commutes]
+  -- The case `a = 1` is `coeff_baseChangeOfMulActionEquiv_one_tmul`, read coefficientwise; the
+  -- general case follows by `S`-linearity.
+  have h : baseChangeOfMulActionEquiv R S G X (1 ⊗ₜ[R] v) = monoidAlgebraScalarMap R S X v := by
+    ext x
+    rw [coeff_baseChangeOfMulActionEquiv_one_tmul, coeff_monoidAlgebraScalarMap]
+  rw [← h, ← map_smul, smul_tmul', smul_eq_mul, mul_one]
 
 end ScalarMap
 
