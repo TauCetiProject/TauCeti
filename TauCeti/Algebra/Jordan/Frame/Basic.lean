@@ -22,7 +22,9 @@ A Jordan frame (`IsJordanFrame`) is a complete system of primitive idempotents.
 Each member admits no decomposition into two nonzero orthogonal idempotents
 (`TauCeti.IsPrimitiveIdempotent`). Over a commutative ring, even without
 associativity, this is equivalent to each member fixing only itself among
-nonzero idempotents under multiplication (`isJordanFrame_iff`).
+nonzero idempotents under multiplication (`isJordanFrame_iff`). The unit alone is a
+Jordan frame exactly when it is primitive
+(`isPrimitiveIdempotent_one_iff_exists_isJordanFrame_fin_one`).
 
 Let a Jordan algebra be finitely generated and torsion-free as a module over an
 integral domain of characteristic different from two. Then
@@ -56,6 +58,19 @@ theorem isJordanFrame_iff {ι J : Type*} [Fintype ι] [NonAssocCommRing J] {p : 
   · rintro ⟨hp, h⟩
     exact ⟨hp, fun i ↦ isPrimitiveIdempotent_of_eq_zero_or_eq (hp.isIdempotentElem i)
       (hp.nonzero i) fun d hd he _ ↦ or_iff_not_imp_left.mpr (h i d hd he)⟩
+
+/-- In a unital, possibly nonassociative semiring with a `Fin 1` Jordan frame, the identity element
+`1` is primitive. -/
+theorem isPrimitiveIdempotent_one_of_isJordanFrame_fin_one {J : Type*} [NonAssocSemiring J]
+    {c : Fin 1 → J} (hc : IsJordanFrame c) : IsPrimitiveIdempotent (1 : J) :=
+  (Fin.sum_univ_one c).symm.trans hc.sum_eq_one ▸ hc.isPrimitive 0
+
+/-- In a unital, possibly nonassociative semiring, `1` is primitive exactly when there is a
+Jordan frame with one member. -/
+theorem isPrimitiveIdempotent_one_iff_exists_isJordanFrame_fin_one {J : Type*}
+    [NonAssocSemiring J] : IsPrimitiveIdempotent (1 : J) ↔ ∃ c : Fin 1 → J, IsJordanFrame c :=
+  ⟨fun h ↦ ⟨fun _ ↦ 1, ⟨fun _ ↦ h.ne_zero, Subsingleton.pairwise, by simp⟩, fun _ ↦ h⟩,
+    fun ⟨_, hc⟩ ↦ isPrimitiveIdempotent_one_of_isJordanFrame_fin_one hc⟩
 
 namespace IsCompleteSystem
 

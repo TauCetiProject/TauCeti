@@ -24,6 +24,13 @@ abelian groups, since the free solid abelian group on `S` is the dual of `Locall
 * `TauCeti.locallyConstantTensorAlgEquiv`: the Künneth isomorphism for compact spaces over a
   commutative semiring.
 
+## Main results
+
+* `ContinuousMap.comap_prodMap_locallyConstantTensorAlgEquiv`: the Künneth isomorphism is
+  natural in both spaces.
+* `TensorProduct.comap_swap_locallyConstantTensorAlgEquiv`: pullback along the exchange of the
+  spaces is the exchange of the tensor factors.
+
 ## References
 
 * Mathlib's `Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct`.
@@ -65,5 +72,41 @@ theorem locallyConstantTensorAlgEquiv_tmul_apply [CompactSpace X] [CompactSpace 
   obtain ⟨x, y⟩ := p
   simp [locallyConstantTensorAlgEquiv,
     Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply]
+
+/-- The Künneth isomorphism is natural in both spaces: pullback along `f × g` is the tensor product
+of the pullbacks along `f` and along `g`. -/
+@[simp]
+theorem _root_.ContinuousMap.comap_prodMap_locallyConstantTensorAlgEquiv {X' Y' : Type*}
+    [TopologicalSpace X'] [TopologicalSpace Y'] [CompactSpace X] [CompactSpace Y]
+    [CompactSpace X'] [CompactSpace Y']
+    (f : C(X, X')) (g : C(Y, Y')) (z : LocallyConstant X' R ⊗[R] LocallyConstant Y' R) :
+    (locallyConstantTensorAlgEquiv R X' Y' z).comap (f.prodMap g) =
+      locallyConstantTensorAlgEquiv R X Y
+        (TensorProduct.map (LocallyConstant.comapₗ R f) (LocallyConstant.comapₗ R g) z) := by
+  have h : LocallyConstant.comapₗ R (f.prodMap g) ∘ₗ
+        (locallyConstantTensorAlgEquiv R X' Y').toLinearMap =
+      (locallyConstantTensorAlgEquiv R X Y).toLinearMap ∘ₗ
+        TensorProduct.map (LocallyConstant.comapₗ R f) (LocallyConstant.comapₗ R g) :=
+    TensorProduct.ext' fun a b ↦ by
+      ext p
+      simp
+  exact LinearMap.congr_fun h z
+
+/-- Pullback of functions along the exchange `X × Y → Y × X` corresponds under the Künneth
+isomorphisms to the exchange of the two tensor factors. -/
+@[simp]
+theorem _root_.TensorProduct.comap_swap_locallyConstantTensorAlgEquiv
+    [CompactSpace X] [CompactSpace Y]
+    (z : LocallyConstant Y R ⊗[R] LocallyConstant X R) :
+    (locallyConstantTensorAlgEquiv R Y X z).comap ContinuousMap.prodSwap =
+      locallyConstantTensorAlgEquiv R X Y (TensorProduct.comm R _ _ z) := by
+  have h : LocallyConstant.comapₗ R ContinuousMap.prodSwap ∘ₗ
+        (locallyConstantTensorAlgEquiv R Y X).toLinearMap =
+      (locallyConstantTensorAlgEquiv R X Y).toLinearMap ∘ₗ
+        (TensorProduct.comm R _ _).toLinearMap :=
+    TensorProduct.ext' fun a b ↦ by
+      ext p
+      simp [mul_comm]
+  exact LinearMap.congr_fun h z
 
 end TauCeti

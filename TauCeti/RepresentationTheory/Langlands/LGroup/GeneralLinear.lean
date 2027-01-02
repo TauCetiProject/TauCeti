@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Product
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Topology
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.Topology.Algebra.Group.Equiv.Pi
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
@@ -18,7 +20,8 @@ split, the Galois group acts trivially on its based root datum
 (`TauCeti.GeneralLinear.galoisAction_absoluteRootData`). So its L-group is the direct product
 `GL_n(A) × W`. The projection to `GL_n(A)` is defined without a topology on `A` or `W`. The
 triviality of the action is a hypothesis `σ = 1` on the homomorphism `σ` that defines it, because
-`σ` often has another form.
+`σ` often has another form. For a finite product `∏ i, GL_{n i}` with trivial actions the L-group is
+in the same way `(∏ i, GL_{n i}(A)) × W`.
 
 ## Main definitions
 
@@ -26,6 +29,8 @@ triviality of the action is a hypothesis `σ = 1` on the homomorphism `σ` that 
   `GL_n` to `GL_n(A)`.
 * `TauCeti.Langlands.LGroup.generalLinearContinuousMulEquiv`: the L-group of a trivial action on
   `GL_n` is `GL_n(A) × W`, as a topological group.
+* `TauCeti.Langlands.LGroup.piGeneralLinearContinuousMulEquiv`: the L-group of trivial actions on
+  the factors of `∏ i, GL_{n i}` is `(∏ i, GL_{n i}(A)) × W`, as a topological group.
 
 ## Main results
 
@@ -43,7 +48,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat _root_.CommHopfAlgCat
 
 namespace TauCeti.Langlands.LGroup
 
@@ -122,5 +127,52 @@ theorem fst_generalLinearContinuousMulEquiv (x : LGroup σ A) :
   rw [generalLinearContinuousMulEquiv_apply, toGeneralLinear_apply]
 
 end Topology
+
+section Pi
+
+variable {ι : Type*} [Finite ι] {n : ι → ℕ}
+  {σ : ∀ i, W →* Aut (GeneralLinear.coordinateHopfAlgebra R (n i))} (hσ : ∀ i, σ i = 1)
+  [TopologicalSpace W] (A : Type*) [CommRing A] [Algebra R A] [TopologicalSpace A]
+  [IsTopologicalRing A]
+
+/-- **The L-group of `∏ i, GL_{n i}`** is the direct product `(∏ i, GL_{n i}(A)) × W`, for trivial
+actions `σ i` of `W` on the factors. -/
+def piGeneralLinearContinuousMulEquiv :
+    LGroup (piAction.{u, u} σ) A ≃ₜ*
+      (∀ i, Matrix.GeneralLinearGroup (Fin (n i)) A) × W :=
+  (SemidirectProduct.continuousMulEquivProd <| by
+    have h : piAction.{u, u} σ = 1 :=
+      MonoidHom.ext fun _ ↦ (piAction_apply_eq_one_iff.{u, u} σ).2 fun i ↦ by simp [hσ i]
+    rw [h, pointsAction_one]).trans <|
+    .prodCongr ((iteratedTensorProductPointsContinuousMulEquiv.{u, _, u} R _ A).trans <|
+      .piCongrRight fun i ↦ GeneralLinear.pointsContinuousMulEquiv (n i)) (.refl W)
+
+@[simp]
+theorem piGeneralLinearContinuousMulEquiv_apply
+    (x : LGroup (piAction.{u, u} σ) A) :
+    piGeneralLinearContinuousMulEquiv hσ A x =
+      (fun i ↦ toGeneralLinear (hσ i) (piProj σ A i x), x.right) := by
+  refine Prod.ext (funext fun i ↦ ?_) ?_ <;>
+    simp [piGeneralLinearContinuousMulEquiv, toGeneralLinear_apply, -BialgHom.mapDomain_apply]
+
+/-- The projections of the element of the L-group given by a tuple of matrices and an element
+of `W`. -/
+@[simp]
+theorem piProj_piGeneralLinearContinuousMulEquiv_symm
+    (x : (∀ i, Matrix.GeneralLinearGroup (Fin (n i)) A) × W) (i : ι) :
+    piProj σ A i ((piGeneralLinearContinuousMulEquiv hσ A).symm x) =
+      (generalLinearContinuousMulEquiv (hσ i) A).symm (x.1 i, x.2) := by
+  obtain ⟨y, rfl⟩ := (piGeneralLinearContinuousMulEquiv hσ A).surjective x
+  rw [ContinuousMulEquiv.symm_apply_apply, ContinuousMulEquiv.eq_symm_apply]
+  simp [toGeneralLinear_apply, -BialgHom.mapDomain_apply]
+
+@[simp]
+theorem piGeneralLinearContinuousMulEquiv_symm_right
+    (x : (∀ i, Matrix.GeneralLinearGroup (Fin (n i)) A) × W) :
+    ((piGeneralLinearContinuousMulEquiv hσ A).symm x).right = x.2 := by
+  obtain ⟨y, rfl⟩ := (piGeneralLinearContinuousMulEquiv hσ A).surjective x
+  rw [ContinuousMulEquiv.symm_apply_apply, piGeneralLinearContinuousMulEquiv_apply]
+
+end Pi
 
 end TauCeti.Langlands.LGroup

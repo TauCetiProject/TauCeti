@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 
@@ -32,6 +33,10 @@ vanish on the orbit vanish. So if `K` is a topological field, for instance `ℂ`
 `v` under `G(K)` is a closed subset of `K ⊗ V` with the module topology over `K`, which is the usual
 topology if `K ⊗ V` is finite-dimensional.
 
+Closedness does not depend on the representation in which the orbit is considered: an injective
+morphism of representations over a field maps a vector with closed orbit to a vector with closed
+orbit, and conversely.
+
 The statement for the points over `K` does not hold over a field that is not algebraically closed.
 For the action of `𝔾ₘ` on a line with weight `2`, plus its dual, the orbit of `(1, 1)` is the
 hyperbola `x y = 1`, and over `ℝ` the real points with `x < 0` are not in the orbit under
@@ -39,6 +44,8 @@ hyperbola `x y = 1`, and over `ℝ` the real points with `x < 0` are not in the 
 
 ## Main declarations
 
+* `TauCeti.Comodule.isClosed_range_comap_orbitCoordinates_map_iff`: an injective morphism of
+  representations preserves and reflects closedness of orbits.
 * `TauCeti.Comodule.range_endOfPoint_tmul_of_isClosed`: the orbit of `v` under `G(K)` is the set of
   zeros of the polynomials that vanish on the orbit.
 * `TauCeti.Comodule.isClosed_range_endOfPoint_tmul`: the orbit of `v` under `G(K)` is closed in
@@ -55,6 +62,30 @@ open WithConv
 open scoped TensorProduct TauCeti.PointTopology
 
 namespace TauCeti.Comodule
+
+/-! ### Closed orbits under morphisms of representations -/
+
+section Map
+
+/-- **Closed orbits in a larger representation.** Let `f` be an injective morphism of
+representations over a field. The orbit of `f m` is closed if and only if the orbit of `m` is. -/
+theorem isClosed_range_comap_orbitCoordinates_map_iff {k H M N : Type*} [Field k] [CommRing H]
+    [Bialgebra k H] [AddCommGroup M] [Module k M] [Comodule k H M] [AddCommGroup N] [Module k N]
+    [Comodule k H N] {f : Hom k H M N} (hf : Function.Injective f) (m : M) :
+    IsClosed (Set.range
+        (PrimeSpectrum.comap (orbitCoordinates (R := k) (H := H) (f m)).toRingHom)) ↔
+      IsClosed (Set.range
+        (PrimeSpectrum.comap (orbitCoordinates (R := k) (H := H) m).toRingHom)) := by
+  have hsurj : Function.Surjective (SymmetricAlgebra.map k f.toLinearMap.dualMap) :=
+    SymmetricAlgebra.map_surjective k _ (LinearMap.dualMap_surjective_of_injective hf)
+  rw [orbitCoordinates_map, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom,
+    PrimeSpectrum.comap_comp, Set.range_comp, AlgHom.toRingHom_eq_coe]
+  exact ((PrimeSpectrum.isClosedEmbedding_comap_of_surjective _ _ hsurj).isClosed_iff_image_isClosed
+    ).symm
+
+end Map
+
+/-! ### Points of a closed orbit -/
 
 variable {k H V : Type*} [CommRing k] [CommRing H] [Bialgebra k H] [Algebra.FiniteType k H]
   [AddCommGroup V] [Module k V] [Comodule k H V] [Module.Projective k V] {v : V}
