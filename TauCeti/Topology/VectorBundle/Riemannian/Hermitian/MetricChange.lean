@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
+public import TauCeti.Topology.VectorBundle.BundleMap
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Riemannian.MetricChange.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
@@ -51,7 +52,9 @@ For a second continuous Riemannian metric `h` on a real Riemannian bundle, the i
 * `TauCeti.continuous_totalSpaceMk_modulus`: the fibrewise moduli of a continuous bundle map are
   continuous on the total space.
 * `TauCeti.continuous_metricChangeUnitary`, `TauCeti.continuous_metricChangeUnitary_symm`:
-  continuity of the isometric equivalences and of their inverses.
+  continuity of the isometric equivalences and of their inverses;
+  `TauCeti.isContinuousBundleMap_metricChangeUnitary`,
+  `TauCeti.isContinuousBundleMap_metricChangeUnitary_symm` are the same in charts.
 * `TauCeti.WithFiberMetric.inner_adjoint_comp_metricChange`: for two Riemannian metrics `g` and `h`
   on one bundle, `H = G† G` satisfies `g(H u, v) = h(u, v)`.
 * `TauCeti.WithFiberMetric.modulus_metricChange_eq_smul_one`: if `h = c² g` on a fibre, with
@@ -196,6 +199,21 @@ theorem continuous_metricChangeUnitary_symm :
       (VectorBundle.finiteDimensional_iff 𝕜 F' E' x).1 (G x).toLinearEquiv.finiteDimensional
     exact continuous_bundle_symm (fun x ↦ (metricChangeUnitary G x).toContinuousLinearEquiv)
       (continuous_metricChangeUnitary G hG)
+
+variable {G}
+
+/-- The metric change unitaries of a continuous bundle isomorphism are continuous in charts. -/
+theorem isContinuousBundleMap_metricChangeUnitary :
+    IsContinuousBundleMap 𝕜 F' F id
+      fun x ↦ (metricChangeUnitary G x).toLinearIsometry.toContinuousLinearMap :=
+  isContinuousBundleMap_id_of_continuous (continuous_metricChangeUnitary G hG)
+
+/-- The inverses of the metric change unitaries of a continuous bundle isomorphism are continuous in
+charts. -/
+theorem isContinuousBundleMap_metricChangeUnitary_symm :
+    IsContinuousBundleMap 𝕜 F F' id
+      fun x ↦ (metricChangeUnitary G x).symm.toLinearIsometry.toContinuousLinearMap :=
+  isContinuousBundleMap_id_of_continuous (continuous_metricChangeUnitary_symm G hG)
 
 end Continuity
 

@@ -42,7 +42,8 @@ weight is `TauCeti.weightL2Isometry`.
 
 ## Main results
 
-* `TauCeti.eLpNorm_norm_smul_eq_eLpNorm_withDensity`: the seminorm identity behind both.
+* `TauCeti.eLpNorm_norm_smul_eq_eLpNorm_withDensity`,
+  `TauCeti.eLpNorm_norm_inv_smul_eq_eLpNorm_withDensity`: the seminorm identities behind both.
 * `TauCeti.LpSection.coeFn_sqrtWithDensityEquiv`,
   `TauCeti.LpSection.coeFn_sqrtWithDensityEquiv_symm`: representatives of the images.
 * `TauCeti.LpSection.sqrtWithDensityEquiv_mk`, `TauCeti.LpSection.sqrtWithDensityEquiv_symm_mk`:
@@ -107,26 +108,24 @@ theorem memLp_norm_smul_iff_withDensity (hg : AEStronglyMeasurable g μ) (s : �
   rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
     eLpNorm_norm_smul_eq_eLpNorm_withDensity hg s]
 
+/-- **Seminorm identity for the inverse multiplier.** If `g` is nonzero almost everywhere, then the
+`L²(|g|² μ)` seminorm of the fibre norm of `g⁻¹ s` is the `L²(μ)` seminorm of the fibre norm of
+`s`. -/
+theorem eLpNorm_norm_inv_smul_eq_eLpNorm_withDensity (hg : AEStronglyMeasurable g μ)
+    (hg₀ : ∀ᵐ x ∂μ, g x ≠ 0) (s : ∀ x, E x) :
+    eLpNorm (fun x ↦ ‖(g x)⁻¹ • s x‖) 2 (μ.withDensity fun x ↦ ENNReal.ofReal (‖g x‖ ^ 2)) =
+      eLpNorm (fun x ↦ ‖s x‖) 2 μ := by
+  rw [← eLpNorm_norm_smul_eq_eLpNorm_withDensity hg]
+  exact eLpNorm_congr_ae <| hg₀.mono fun x hx ↦ by simp only [smul_inv_smul₀ hx]
+
 /-- The norm of the section `g⁻¹ s` is square integrable for `|g|² μ` exactly when that of `s` is so
 for `μ`, if `g` is nonzero almost everywhere. -/
 theorem memLp_norm_inv_smul_iff_withDensity (hg : AEStronglyMeasurable g μ)
     (hg₀ : ∀ᵐ x ∂μ, g x ≠ 0) (s : ∀ x, E x) :
     MemLp (fun x ↦ ‖(g x)⁻¹ • s x‖) 2 (μ.withDensity fun x ↦ ENNReal.ofReal (‖g x‖ ^ 2)) ↔
       MemLp (fun x ↦ ‖s x‖) 2 μ := by
-  rw [← memLp_norm_smul_iff_withDensity hg]
-  exact memLp_congr_ae <| hg₀.mono fun x hx ↦ by simp only [smul_inv_smul₀ hx]
-
-private theorem eLpNorm_smul_of_eq_withDensity (hg : AEStronglyMeasurable g μ)
-    (hν : ν = μ.withDensity fun x ↦ ENNReal.ofReal (‖g x‖ ^ 2)) (s : ∀ x, E x) :
-    eLpNorm (fun x ↦ ‖g x • s x‖) 2 μ = eLpNorm (fun x ↦ ‖s x‖) 2 ν := by
-  rw [hν, eLpNorm_norm_smul_eq_eLpNorm_withDensity hg s]
-
-private theorem eLpNorm_inv_smul_of_eq_withDensity (hg : AEStronglyMeasurable g μ)
-    (hg₀ : ∀ᵐ x ∂μ, g x ≠ 0) (hν : ν = μ.withDensity fun x ↦ ENNReal.ofReal (‖g x‖ ^ 2))
-    (s : ∀ x, E x) : eLpNorm (fun x ↦ ‖(g x)⁻¹ • s x‖) 2 ν = eLpNorm (fun x ↦ ‖s x‖) 2 μ := by
-  rw [← eLpNorm_smul_of_eq_withDensity hg hν fun x ↦ (g x)⁻¹ • s x]
-  refine eLpNorm_congr_ae (hg₀.mono fun x hx ↦ ?_)
-  simp only [smul_smul, mul_inv_cancel₀ hx, one_smul]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    eLpNorm_norm_inv_smul_eq_eLpNorm_withDensity hg hg₀ s]
 
 end Seminorm
 
@@ -219,8 +218,10 @@ def aeSMulWithDensityEquiv : LpSection 𝕜 F E 2 ν ≃ₗᵢ[𝕜] LpSection �
   have hμν : μ ≪ ν := hν ▸ absolutelyContinuous_withDensity_norm_sq hg hg₀
   have hνμ : ν ≪ μ := hν ▸ withDensity_absolutelyContinuous μ _
   have hg' : AEStronglyMeasurable (fun x ↦ (g x)⁻¹) ν := AEStronglyMeasurable.mono_ac hνμ hg.inv₀
-  have h (s : ∀ x, E x) := eLpNorm_smul_of_eq_withDensity hg hν s
-  have h' (s : ∀ x, E x) := eLpNorm_inv_smul_of_eq_withDensity hg hg₀ hν s
+  have h (s : ∀ x, E x) : eLpNorm (fun x ↦ ‖g x • s x‖) 2 μ = eLpNorm (fun x ↦ ‖s x‖) 2 ν :=
+    hν ▸ eLpNorm_norm_smul_eq_eLpNorm_withDensity hg s
+  have h' (s : ∀ x, E x) : eLpNorm (fun x ↦ ‖(g x)⁻¹ • s x‖) 2 ν = eLpNorm (fun x ↦ ‖s x‖) 2 μ :=
+    hν ▸ eLpNorm_norm_inv_smul_eq_eLpNorm_withDensity hg hg₀ s
   .ofLinearIsometry (smulₗᵢ g hg hμν h) (smulₗᵢ (fun x ↦ (g x)⁻¹) hg' hνμ h').toLinearMap
     (LinearMap.ext <| smulₗᵢ_smulₗᵢ hg' hνμ h' hg hμν h (hg₀.mono fun _ hx ↦ mul_inv_cancel₀ hx))
     (LinearMap.ext <| smulₗᵢ_smulₗᵢ hg hμν h hg' hνμ h'
@@ -231,7 +232,7 @@ everywhere. -/
 theorem coeFn_aeSMulWithDensityEquiv (f : LpSection 𝕜 F E 2 ν) :
     ∀ᵐ x ∂μ, aeSMulWithDensityEquiv hg hg₀ hν f x = g x • f x :=
   coeFn_smulₗᵢ hg (hν ▸ absolutelyContinuous_withDensity_norm_sq hg hg₀)
-    (eLpNorm_smul_of_eq_withDensity hg hν) f
+    (fun s ↦ hν ▸ eLpNorm_norm_smul_eq_eLpNorm_withDensity hg s) f
 
 /-- The image of `f` under the inverse of `TauCeti.LpSection.aeSMulWithDensityEquiv` is `g⁻¹ f`,
 almost everywhere for `μ`, and hence also for `ν`. -/
@@ -241,7 +242,7 @@ theorem coeFn_aeSMulWithDensityEquiv_symm (f : LpSection 𝕜 F E 2 μ) :
   have hνμ : ν ≪ μ := hν ▸ withDensity_absolutelyContinuous μ _
   have h : ∀ᵐ x ∂ν, (aeSMulWithDensityEquiv hg hg₀ hν).symm f x = (g x)⁻¹ • f x :=
     coeFn_smulₗᵢ (AEStronglyMeasurable.mono_ac hνμ hg.inv₀) hνμ
-      (eLpNorm_inv_smul_of_eq_withDensity hg hg₀ hν) f
+      (fun s ↦ hν ▸ eLpNorm_norm_inv_smul_eq_eLpNorm_withDensity hg hg₀ s) f
   h.filter_mono hμν.ae_le
 
 /-- `TauCeti.LpSection.aeSMulWithDensityEquiv` sends the class of a section `s` to the class of
@@ -285,32 +286,6 @@ section Density
 
 variable {w : B → ℝ≥0∞} (hw : AEMeasurable w μ) (hw₀ : ∀ᵐ x ∂μ, w x ≠ 0)
   (hw₁ : ∀ᵐ x ∂μ, w x ≠ ∞)
-
-variable (𝕜) in
-include hw in
-/-- The multiplier `√w` of an almost everywhere measurable density `w` is almost everywhere strongly
-measurable. -/
-theorem aestronglyMeasurable_sqrt_toReal :
-    AEStronglyMeasurable (fun x ↦ ((√(w x).toReal : ℝ) : 𝕜)) μ :=
-  RCLike.continuous_ofReal.comp_aestronglyMeasurable hw.ennreal_toReal.sqrt.aestronglyMeasurable
-
-variable (𝕜) in
-include hw₀ hw₁ in
-/-- The multiplier `√w` of a density `w` with `0 < w < ∞` almost everywhere is nonzero almost
-everywhere. -/
-private theorem ae_sqrt_toReal_ne_zero : ∀ᵐ x ∂μ, ((√(w x).toReal : ℝ) : 𝕜) ≠ 0 := by
-  filter_upwards [hw₀, hw₁] with x h₀ h₁
-  exact RCLike.ofReal_ne_zero.2 (Real.sqrt_pos.2 (ENNReal.toReal_pos h₀ h₁)).ne'
-
-variable (𝕜) in
-include hw₁ in
-/-- The density `w` is `|√w|²` almost everywhere. -/
-private theorem withDensity_eq_withDensity_norm_sq_sqrt :
-    μ.withDensity w =
-      μ.withDensity fun x ↦ ENNReal.ofReal (‖((√(w x).toReal : ℝ) : 𝕜)‖ ^ 2) :=
-  withDensity_congr_ae <| hw₁.mono fun x hx ↦ by
-    simp only [RCLike.norm_ofReal, sq_abs, Real.sq_sqrt ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal hx]
 
 section Seminorm
 

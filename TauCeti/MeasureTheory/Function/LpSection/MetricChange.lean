@@ -72,21 +72,6 @@ variable {𝕜 B F F' : Type*} [RCLike 𝕜] [TopologicalSpace B]
   {G : ∀ x, E x ≃L[𝕜] E' x}
   (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd))
 
-include hG in
-/-- The metric change unitaries of a continuous bundle isomorphism are continuous in charts. -/
-theorem isContinuousBundleMap_metricChangeUnitary :
-    IsContinuousBundleMap 𝕜 F' F id
-      fun x ↦ (metricChangeUnitary G x).toLinearIsometry.toContinuousLinearMap :=
-  isContinuousBundleMap_id_of_continuous (continuous_metricChangeUnitary G hG)
-
-include hG in
-/-- The inverses of the metric change unitaries of a continuous bundle isomorphism are continuous in
-charts. -/
-theorem isContinuousBundleMap_metricChangeUnitary_symm :
-    IsContinuousBundleMap 𝕜 F F' id
-      fun x ↦ (metricChangeUnitary G x).symm.toLinearIsometry.toContinuousLinearMap :=
-  isContinuousBundleMap_id_of_continuous (continuous_metricChangeUnitary_symm G hG)
-
 namespace LpSection
 
 variable [MeasurableSpace B] [OpensMeasurableSpace B] [SecondCountableTopology B] (p : ℝ≥0∞)
