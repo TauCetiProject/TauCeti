@@ -29,6 +29,8 @@ degree-`n` Taylor partial sum `∑ k ∈ range (n + 1), z ^ k / k!` equals the s
   Taylor remainder is bounded by the magnitude of the first omitted term.
 * `Real.sum_le_exp_of_even`: since the remainder after a partial sum with an even number of terms
   carries an even power of `x`, such partial sums lie below `exp x` for every real `x`.
+* `Real.exp_le_sum_of_odd_of_nonpos`: partial sums with an odd number of terms lie above `exp x`
+  for `x ≤ 0`.
 * `Real.one_add_add_sq_div_two_mul_le_exp_of_neg_le`: if `-c ≤ x`, then
   `1 + x + x ^ 2 / 2 * (1 - c / 3) ≤ exp x`, the lower companion of Bernstein's bound
   `Real.exp_le_one_add_add_sq_div_of_le`.
@@ -147,6 +149,17 @@ theorem sum_le_exp_of_even {n : ℕ} (hn : Even n) (x : ℝ) :
         mul_nonneg (pow_nonneg (by linarith [hs.2]) _) (exp_pos _).le
     have := mul_nonneg (div_nonneg (hn.pow_nonneg x) (Nat.cast_nonneg n !)) hint
     linarith
+
+/-- For `x ≤ 0`, a partial sum of the exponential series with an odd number of terms lies above
+`exp x`. Partial sums with an even number of terms lie below it (`Real.sum_le_exp_of_even`). -/
+theorem exp_le_sum_of_odd_of_nonpos {n : ℕ} (hn : Odd n) {x : ℝ} (hx : x ≤ 0) :
+    exp x ≤ ∑ i ∈ Finset.range n, x ^ i / i ! := by
+  obtain ⟨k, rfl⟩ := hn
+  -- the error after `2 * k` terms is at most the next term, which is nonnegative
+  have h := (abs_le.1 (abs_exp_sub_sum_range_le_of_nonpos x (2 * k) hx)).2
+  rw [(even_two_mul k).pow_abs] at h
+  rw [Finset.sum_range_succ]
+  linarith
 
 /-- If `-c ≤ x`, then `1 + x + x ^ 2 / 2 * (1 - c / 3) ≤ exp x`. Only a lower bound on `x` is
 needed. This is the lower companion of `Real.exp_le_one_add_add_sq_div_of_le`, and gives lower
