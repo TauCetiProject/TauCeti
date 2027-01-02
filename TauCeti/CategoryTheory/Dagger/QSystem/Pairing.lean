@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
-public import TauCeti.CategoryTheory.Dagger.QSystem.Basic
+public import TauCeti.CategoryTheory.Dagger.Frobenius.Category
 public import TauCeti.CategoryTheory.Monoidal.Rigid.PairMonoid
 import Mathlib.Tactic.CategoryTheory.Monoidal.PureCoherence
 
@@ -24,9 +24,13 @@ its conjugate.
 ## Main declarations
 
 * `CategoryTheory.ExactPairing.daggerFrobeniusObj_monObj`: `X ⊗ Y` is a dagger Frobenius object.
+* `CategoryTheory.ExactPairing.daggerFrobenius`: the bundled dagger Frobenius object `X ⊗ Y`.
 * `CategoryTheory.ExactPairing.isQSystem_monObj`: it is a Q-system when `ev ev† = 1`.
 * `CategoryTheory.ExactPairing.dagger_monObj_mul_comp_monObj_mul_of_eq_smul`: `m m† = r` when
   `ev ev† = r`.
+* `CategoryTheory.ExactPairing.one_comp_dagger_one_daggerFrobenius_rescale_inv`,
+  `CategoryTheory.ExactPairing.dagger_mul_comp_mul_daggerFrobenius_rescale_inv`: if both loop values
+  are `r = c* c`, then rescaling by `c⁻¹` gives `i†i = 1` and `m m† = r ^ 2`.
 
 ## References
 
@@ -37,6 +41,7 @@ its conjugate.
 public section
 
 open CategoryTheory MonoidalCategory TauCeti
+open scoped MonObj
 
 namespace CategoryTheory.ExactPairing
 
@@ -65,6 +70,15 @@ theorem daggerFrobeniusObj_monObj : @DaggerFrobeniusObj _ _ _ _ (X ⊗ Y) P.monO
     _ = 𝟙 _ ⊗≫ X ◁ (ε_ X Y ▷ 𝟙_ C ≫ 𝟙_ C ◁ e) ▷ Y ⊗≫ 𝟙 _ := by monoidal
     _ = _ := by rw [← whisker_exchange]; monoidal
 
+/-- The dagger Frobenius object `X ⊗ Y` of an exact pairing of `X` with `Y`, with unit the
+coevaluation and multiplication the evaluation of the two inner factors. It is exposed because the
+types of morphisms into and out of it mention its underlying object. -/
+@[expose, implicit_reducible, simps X monObj]
+noncomputable def daggerFrobenius : DaggerFrobenius C where
+  X := X ⊗ Y
+  monObj := P.monObj
+  daggerFrobeniusObj := P.daggerFrobeniusObj_monObj
+
 /-- If `ev ev† = 1`, the monoid object `X ⊗ Y` of an exact pairing in a dagger monoidal category is
 a Q-system. -/
 theorem isQSystem_monObj (h : dagger (ε_ X Y) ≫ ε_ X Y = 𝟙 (𝟙_ C)) :
@@ -80,5 +94,34 @@ theorem dagger_monObj_mul_comp_monObj_mul_of_eq_smul [Preadditive C] [MonoidalPr
     (h : dagger (ε_ X Y) ≫ ε_ X Y = r • 𝟙 (𝟙_ C)) :
     dagger P.monObj.mul ≫ P.monObj.mul = r • 𝟙 (X ⊗ Y) := by
   simp [dagger_monObj_mul_comp_monObj_mul, h]
+
+section Rescale
+
+variable [Preadditive C] [MonoidalPreadditive C] {R : Type*} [CommSemiring R] [StarRing R]
+  [Linear R C] [DaggerLinear R C] [MonoidalLinear R C] {r : R} {c : Rˣ}
+
+/-- If `coev† coev` is the scalar `r = c* c`, then the dagger Frobenius object `X ⊗ Y` of an exact
+pairing, rescaled by `c⁻¹`, has an isometric unit, `i†i = 1`. -/
+theorem one_comp_dagger_one_daggerFrobenius_rescale_inv
+    (h : η_ X Y ≫ dagger (η_ X Y) = r • 𝟙 (𝟙_ C)) (hc : star (c : R) * c = r) :
+    η[(P.daggerFrobenius.rescale c⁻¹).X] ≫ dagger η[(P.daggerFrobenius.rescale c⁻¹).X] =
+      𝟙 (𝟙_ C) :=
+  rescale_inv_one_comp_dagger_eq_id P.daggerFrobenius.X c
+    (by rw [daggerFrobenius_monObj, monObj_one, h, hc])
+
+/-- If `ev ev†` is the scalar `r = c* c`, then the dagger Frobenius object `X ⊗ Y` of an exact
+pairing, rescaled by `c⁻¹`, satisfies `m m† = r ^ 2`. -/
+theorem dagger_mul_comp_mul_daggerFrobenius_rescale_inv
+    (h : dagger (ε_ X Y) ≫ ε_ X Y = r • 𝟙 (𝟙_ C)) (hc : star (c : R) * c = r) :
+    dagger μ[(P.daggerFrobenius.rescale c⁻¹).X] ≫ μ[(P.daggerFrobenius.rescale c⁻¹).X] =
+      r ^ 2 • 𝟙 (P.daggerFrobenius.rescale c⁻¹).X := by
+  refine (dagger_rescale_mul_comp_rescale_mul (Q := P.daggerFrobenius.X) _).trans ?_
+  refine (congrArg _ (P.dagger_monObj_mul_comp_monObj_mul_of_eq_smul h)).trans ?_
+  rw [inv_inv, hc, smul_smul, ← sq]
+  -- The object of the rescaled dagger Frobenius object is `X ⊗ Y`, by `DaggerFrobenius.rescale_X`
+  -- and `daggerFrobenius_X`. They do not rewrite here, because types depend on the object.
+  rfl
+
+end Rescale
 
 end CategoryTheory.ExactPairing

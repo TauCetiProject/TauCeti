@@ -54,14 +54,10 @@ the parameter. -/
 theorem matrixHom_frobeniusSemisimplification [CharZero E] [FiniteDimensional E V]
     (D : WeilDeligneParameter E W V deg q) (hI : (D.r '' (deg.ker : Set W)).Finite)
     (b : Module.Basis (Fin n) E V) (w : W) :
-    (D.frobeniusSemisimplification hI).matrixHom b w =
-      Matrix.GeneralLinearGroup.semisimplePart (D.matrixHom b w) := by
-  have h (D' : WeilDeligneParameter E W V deg q) : D'.matrixHom b w =
-      Units.map (LinearMap.toMatrixAlgEquiv b : Module.End E V →* Matrix (Fin n) (Fin n) E)
-        (D'.r.toHomUnits w) :=
-    Units.ext (by rw [coe_matrixHom, LinearMap.coe_unitsMap_toMatrixAlgEquiv,
-      MonoidHom.coe_toHomUnits])
-  rw [h, h, toHomUnits_frobeniusSemisimplification_r, unitsMap_toMatrixAlgEquiv_semisimplePart]
+    (D.frobeniusSemisimplification hI).r.matrixHom b w =
+      Matrix.GeneralLinearGroup.semisimplePart (D.r.matrixHom b w) := by
+  rw [Representation.matrixHom_apply, Representation.matrixHom_apply,
+    toHomUnits_frobeniusSemisimplification_r, unitsMap_toMatrixAlgEquiv_semisimplePart]
 
 end Matrix
 
@@ -80,7 +76,7 @@ theorem frobeniusSemisimplification_algebraicComp [CharZero E] [FiniteDimensiona
   refine WeilDeligneParameter.ext_toHomUnits (fun w ↦ ?_) (by simp)
   have hr (D' : WeilDeligneParameter E W V deg q) :
       ((ofLinear D' b).algebraicComp M).r.toHomUnits w =
-        (matrixAction M).toHomUnits (D'.matrixHom b w) :=
+        (matrixAction M).toHomUnits (D'.r.matrixHom b w) :=
     Units.ext (ofLinear_algebraicComp_r D' b M w)
   rw [toHomUnits_frobeniusSemisimplification_r, hr, hr, matrixHom_frobeniusSemisimplification,
     toHomUnits_matrixAction_semisimplePart]
@@ -103,7 +99,7 @@ theorem frobeniusSemisimplification_algebraicCompPi [CharZero E] [∀ i, FiniteD
   refine WeilDeligneParameter.ext_toHomUnits (fun w ↦ ?_) (by simp)
   have hr (D' : ∀ i, WeilDeligneParameter E W (V i) deg q) :
       (algebraicCompPi D' b M).r.toHomUnits w =
-        (matrixActionPi M).toHomUnits fun i ↦ (D' i).matrixHom (b i) w :=
+        (matrixActionPi M).toHomUnits fun i ↦ (D' i).r.matrixHom (b i) w :=
     Units.ext (algebraicCompPi_r D' b M w)
   rw [toHomUnits_frobeniusSemisimplification_r, hr, hr]
   simp only [matrixHom_frobeniusSemisimplification]

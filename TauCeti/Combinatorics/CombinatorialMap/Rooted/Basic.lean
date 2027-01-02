@@ -34,6 +34,9 @@ number of pointed rooted classes from the number of pairs of a labelled map and 
 * `TauCeti.CombinatorialMap.RootedClass.transportEquiv`,
   `TauCeti.CombinatorialMap.PointedRootedClass.transportEquiv`: the equivalences on rooted and
   pointed rooted classes induced by a bijection of the dart types.
+* `TauCeti.CombinatorialMap.RootedClass.rootFaceDegree`: the degree of the face of the root.
+* `TauCeti.CombinatorialMap.RootedClass.equivSubtype`: passing to a stronger map property is
+  equivalent to taking the corresponding subtype of rooted classes.
 * `TauCeti.CombinatorialMap.PointedRootedClass.forget`: forget the marked vertex.
 * `TauCeti.CombinatorialMap.RootedClass.prodStabilizerEquiv`: for a property of connected maps
   invariant under the relabellings fixing the root, a labelled map is a rooted class with a
@@ -175,6 +178,59 @@ theorem lift_mk {β : Sort*} (f : {M // P M} → β)
     (hf : ∀ (M M' : {M // P M}) (τ : Perm D), τ r = r → τ • M.val = M'.val → f M = f M')
     (M : {M // P M}) : lift f hf (mk r M) = f M := (rfl)
 
+/-- If `Q` implies `P` and is characterized on representatives by a predicate `S` on rooted
+classes with property `P`, the rooted classes with property `Q` are equivalent to the subtype
+of those classes satisfying `S`. -/
+def equivSubtype {Q : CombinatorialMap D → Prop} {S : RootedClass P r → Prop}
+    (hQP : ∀ ⦃M⦄, Q M → P M) (hS : ∀ M : {M // P M}, Q M.val ↔ S (mk r M)) :
+    RootedClass Q r ≃ Subtype S :=
+  let e : {M : {M // P M} // Q M.val} ≃ {M // Q M} :=
+    Equiv.subtypeSubtypeEquivSubtype (fun h ↦ hQP h)
+  let s := (rootedSetoid P r).comap (Subtype.val : {M : {M // P M} // Q M.val} → _)
+  let e₁ : RootedClass Q r ≃ Quotient s :=
+    Quotient.congr e.symm fun _ _ ↦ by
+      simp only [s, Setoid.comap_rel, rootedSetoid_iff]
+      -- The subtype equivalence retains the underlying maps of the two representatives.
+      rfl
+  e₁.trans (Equiv.subtypeQuotientEquivQuotientSubtype _ S hS (fun _ _ ↦ Iff.rfl)).symm
+
+/-- The equivalence on a representative retains the same rooted map and records its property in
+the subtype. -/
+@[simp]
+theorem equivSubtype_mk {Q : CombinatorialMap D → Prop} {S : RootedClass P r → Prop}
+    (hQP : ∀ ⦃M⦄, Q M → P M) (hS : ∀ M : {M // P M}, Q M.val ↔ S (mk r M))
+    (M : {M // Q M}) :
+    (equivSubtype hQP hS (mk r M)).val = mk r ⟨M.val, hQP M.property⟩ := by
+  simp only [equivSubtype, mk_def]
+  -- The quotient maps and the subtype equivalence compute on representatives.
+  rfl
+
+/-- The inverse equivalence sends the class of a map that satisfies `S` to the class of the same
+map, with its property `Q`. -/
+@[simp]
+theorem equivSubtype_symm_mk {Q : CombinatorialMap D → Prop} {S : RootedClass P r → Prop}
+    (hQP : ∀ ⦃M⦄, Q M → P M) (hS : ∀ M : {M // P M}, Q M.val ↔ S (mk r M))
+    (M : {M // P M}) (h : S (mk r M)) :
+    (equivSubtype hQP hS).symm ⟨mk r M, h⟩ = mk r ⟨M.val, (hS M).2 h⟩ := by
+  refine (Equiv.symm_apply_eq _).2 (Subtype.ext ?_)
+  rw [equivSubtype_mk]
+
+/-- The degree of the root face of a rooted class, that is, of the face of the root. -/
+noncomputable def rootFaceDegree : RootedClass P r → ℕ :=
+  lift (fun M ↦ M.val.faceDegree r) fun M M' τ hr hτ ↦ by
+    rw [← hτ, smul_eq_transport, faceDegree_transport, τ.symm_apply_eq.2 hr.symm]
+
+/-- The degree of the root face of the class of a map is the degree of the face of the root. -/
+@[simp]
+theorem rootFaceDegree_mk (M : {M // P M}) : (mk r M).rootFaceDegree = M.val.faceDegree r := by
+  rw [rootFaceDegree, lift_mk]
+
+/-- The degree of the face of the root in the chosen map of a rooted class is the degree of the root
+face of the class. -/
+@[simp]
+theorem faceDegree_out (c : RootedClass P r) : c.out.val.faceDegree r = c.rootFaceDegree := by
+  rw [← rootFaceDegree_mk, mk_out]
+
 /-- For a property of connected maps that is invariant under the relabellings fixing the root, a
 map with this property is a rooted class together with a relabelling fixing the root, applied to
 the chosen map of the class. -/
@@ -247,6 +303,13 @@ theorem transportEquiv_symm_mk (e : D ≃ D') (h : ∀ M, P M ↔ P' (M.transpor
       mk r ⟨M.val.transport e.symm,
         (h (M.val.transport e.symm)).2 (by simpa using M.property)⟩ := by
   rw [Equiv.symm_apply_eq, transportEquiv_mk]
+  simp
+
+/-- Transport preserves the degree of the root face. -/
+@[simp]
+theorem rootFaceDegree_transportEquiv (e : D ≃ D') (h : ∀ M, P M ↔ P' (M.transport e)) (r : D)
+    (c : RootedClass P r) : (transportEquiv e h r c).rootFaceDegree = c.rootFaceDegree := by
+  obtain ⟨M, rfl⟩ := mk_surjective c
   simp
 
 end Transport

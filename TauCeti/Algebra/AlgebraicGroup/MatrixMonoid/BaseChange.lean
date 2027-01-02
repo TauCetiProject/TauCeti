@@ -105,20 +105,16 @@ private theorem subtype_homogeneousBaseChangeLinearEquiv (d : ℕ) :
 private def homogeneousBaseChangeCoalgHom (d : ℕ) :
     S ⊗[R] (homogeneousSubcoalgebra R ι d).toSubmodule →ₗc[S]
       (homogeneousSubcoalgebra S ι d).toSubmodule := by
-  let : Module.Free R (coordinateBialgebra R ι) :=
-    Module.Free.of_equiv (coordinateBialgebraAlgEquiv R ι).toLinearEquiv
   let : Module.Free S (coordinateBialgebra S ι) :=
     Module.Free.of_equiv (coordinateBialgebraAlgEquiv S ι).toLinearEquiv
-  let jR := (homogeneousSubcoalgebra R ι d).subtypeCoalgHom
-  let jS := (homogeneousSubcoalgebra S ι d).subtypeCoalgHom
+  let jR := homogeneousSubcoalgebraInclusion R ι d
+  let jS := homogeneousSubcoalgebraInclusion S ι d
   let J := Coalgebra.TensorProduct.map (CoalgHom.id S S) jR
   have hJ : J.toLinearMap =
       (homogeneousSubcoalgebra R ι d).toSubmodule.subtype.baseChange S := by
     ext p
     simp [J, jR]
-  have hjS : Function.Injective jS.toLinearMap := by
-    intro x y h
-    exact Subtype.ext (by simpa [jS] using h)
+  have hjS : Function.Injective jS.toLinearMap := homogeneousSubcoalgebraInclusion_injective S ι d
   refine jS.ofComp (homogeneousBaseChangeLinearEquiv R S ι d).toLinearMap
     ((baseChangeBialgEquiv R S ι).toCoalgEquiv.toCoalgHom.comp J)
     (TensorProduct.map_injective_of_flat_flat _ _ hjS hjS) ?_

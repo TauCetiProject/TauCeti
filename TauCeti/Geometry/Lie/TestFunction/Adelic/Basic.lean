@@ -37,6 +37,8 @@ constant functions with compact support from `Gf` to `C_c^∞(G)`.
 
 * `TauCeti.AdelicTestFunction I G Gf`: the tensor product `C_c^∞(G) ⊗ C_c^∞(Gf)`.
 * `TauCeti.AdelicTestFunction.toFunction`: the realization as functions on `G × Gf`.
+* `TauCeti.AdelicTestFunction.toCompactlySupportedContinuousMap`: the same function, as a continuous
+  function with compact support.
 * `TauCeti.AdelicTestFunction.finiteSlice I Gf g`: the slice `F ↦ F (g, ·)`.
 * `TauCeti.AdelicTestFunction.archimedeanSlice I G h`: the slice `F ↦ F (·, h)`.
 
@@ -188,6 +190,33 @@ theorem hasCompactSupport_toFunction (F : AdelicTestFunction I G Gf) :
   | add F F' h₁ h₂ =>
     rw [map_add]
     exact h₁.add h₂
+
+section CompactlySupportedContinuousMap
+
+open scoped CompactlySupported
+
+variable (I G Gf) in
+/-- An adelic test function as a continuous function with compact support on `G × Gf`, as a
+complex-linear map. -/
+def toCompactlySupportedContinuousMap : AdelicTestFunction I G Gf →ₗ[ℂ] C_c(G × Gf, ℂ) where
+  toFun F := ⟨⟨toFunction I G Gf F, continuous_toFunction F⟩, hasCompactSupport_toFunction F⟩
+  map_add' F F' := CompactlySupportedContinuousMap.ext fun p ↦
+    congrFun (map_add (toFunction I G Gf) F F') p
+  map_smul' c F := CompactlySupportedContinuousMap.ext fun p ↦
+    congrFun (map_smul (toFunction I G Gf) c F) p
+
+@[simp]
+theorem coe_toCompactlySupportedContinuousMap (F : AdelicTestFunction I G Gf) :
+    ⇑(toCompactlySupportedContinuousMap I G Gf F) = toFunction I G Gf F :=
+  (rfl)
+
+/-- An adelic test function is determined by the compactly supported continuous function it
+defines. -/
+theorem toCompactlySupportedContinuousMap_injective [T2Space Gf] :
+    Injective (toCompactlySupportedContinuousMap I G Gf) :=
+  fun _ _ h ↦ ext fun p ↦ by simpa using congr($h p)
+
+end CompactlySupportedContinuousMap
 
 section Level
 

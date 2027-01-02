@@ -260,14 +260,8 @@ private theorem isClosedImmersion_liftRestrict_lift_id_id_of_completeAffinoidOpe
       (hφA ▸ hφ)
   obtain ⟨eU, heU⟩ := exists_restrict_iso_ofPair CX
   obtain ⟨eW, heW⟩ := exists_restrict_iso_ofPair CS
-  refine isClosedImmersion_liftRestrict_lift_id_id (eU := eU) (eW := eW) hs hTT hφA ?_
-  rw [reassoc_of% heU, heW, ← ofPairIsoOfPresentation_hom_comapOfPresentation_assoc
-    CS.isSheafyForEveryPresentation CX.isSheafyForEveryPresentation
-    CS.pairOfDefinition CS.le_plus CX.pairOfDefinition CX.le_plus φ]
-  congr 1
-  ext1
-  simpa only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
-    comapOfPresentation_hom] using hsq.symm
+  exact isClosedImmersion_liftRestrict_lift_id_id (eU := eU) (eW := eW) hs hTT hφA
+    (inv_ofRestrict_comp_eq_comapOfPair CX CS φ hsq heU heW)
 
 /-- **The diagonal of a morphism locally of weakly finite type is a locally closed immersion**
 (Zavyalov, Lemma B.7.3). Let `IsPullback p q f f` be a fibre product square of a morphism

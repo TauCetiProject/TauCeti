@@ -22,7 +22,10 @@ coordinate tuple at the lifted indices. This is the adapter used by chosen split
 ## Main definitions
 
 * `TauCeti.SplitTorus.characterCoordinateRingIso`: the isomorphism of coordinate Hopf algebras given
-  by an isomorphism of character lattices.
+  by an isomorphism of character lattices. Over a nontrivial ring it determines that isomorphism
+  (`TauCeti.SplitTorus.characterCoordinateRingIso_injective`), and over a ring with connected prime
+  spectrum every isomorphism arises in this way
+  (`TauCeti.SplitTorus.characterCoordinateRingIso_surjective`).
 * `TauCeti.SplitTorus.uliftCoordinateRingIso`: the universe lift of the coordinate indices.
 
 ## References
@@ -76,6 +79,27 @@ theorem characterCoordinateRingIso_hom_single (φ : (σ →₀ ℤ) ≃+ (τ →
   DiagonalizableGroup.coordinateRingIso_hom_single R
     (G := characterGroup σ) (G' := characterGroup τ)
     (AddEquiv.toMultiplicative φ : Multiplicative (σ →₀ ℤ) ≃* Multiplicative (τ →₀ ℤ)) χ a
+
+/-- Over a nontrivial ring, an isomorphism of character lattices is determined by its coordinate
+isomorphism. -/
+theorem characterCoordinateRingIso_injective [Nontrivial R] :
+    Function.Injective (characterCoordinateRingIso (σ := σ) (τ := τ) R) :=
+  (DiagonalizableGroup.coordinateRingIso_injective R
+    (G := characterGroup σ) (G' := characterGroup τ)).comp AddEquiv.toMultiplicative.injective
+
+/-- Over a nontrivial ring, two coordinate isomorphisms given by isomorphisms of character lattices
+are equal exactly when the lattice isomorphisms are. -/
+@[simp]
+theorem characterCoordinateRingIso_inj [Nontrivial R] {φ ψ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)} :
+    characterCoordinateRingIso R φ = characterCoordinateRingIso R ψ ↔ φ = ψ :=
+  (characterCoordinateRingIso_injective R).eq_iff
+
+/-- Over a ring with connected prime spectrum, every isomorphism of the coordinate Hopf algebras of
+split tori is given by an isomorphism of character lattices. -/
+theorem characterCoordinateRingIso_surjective [ConnectedSpace (PrimeSpectrum R)] :
+    Function.Surjective (characterCoordinateRingIso (σ := σ) (τ := τ) R) :=
+  (DiagonalizableGroup.coordinateRingIso_surjective R
+    (G := characterGroup σ) (G' := characterGroup τ)).comp AddEquiv.toMultiplicative.surjective
 
 /-- The coordinate isomorphism of `φ` is reindexing of the group algebra along `φ`. -/
 theorem hom_characterCoordinateRingIso_hom (φ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)) :

@@ -21,8 +21,9 @@ resistances and voltages.
 * The `2 × 2` grid of unit squares has three segments, at levels `0`, `1` and `2`, with conductance
   `2` between consecutive ones. Its resistance is `1`, and the voltages are `0`, `1 / 2` and `1`.
   The level is harmonic at the middle segment but not at the poles, where the sums are `2` and `-2`.
-  The only spanning tree of the network has weight `4`, and its path from the top to the bottom
-  edge crosses from the top to the middle segment.
+  The only spanning tree of the network has weight `4`, the number of spanning trees of the Smith
+  multigraph, and its path from the top to the bottom edge crosses from the top to the middle
+  segment.
 * In the `2 × 2` grid, the top sides of the two lower squares meet only at the point `(1, 1)`. If
   sides had to overlap in an interval of positive length to meet, then no side in the left column
   would be linked to a side in the right column, and the top edge would not be a single vertex.
@@ -57,8 +58,8 @@ example : tallTile.smithNetwork.effResistance (tallTileSegment 1) (tallTileSegme
 /-- The total weight of the spanning trees is not an integer. -/
 example [DecidableRel tallTile.smithNetwork.graph.Adj] :
     ∑ T ∈ tallTile.smithNetwork.graph.spanningTrees,
-      ∏ e ∈ T, tallTile.smithNetwork.edgeCond e = 1 / 2 :=
-  (sum_prod_edgeCond_grid 1 1 one_pos two_pos).trans (by norm_num)
+      forestWeight tallTile.smithNetwork.edgeCond T = 1 / 2 :=
+  (sum_forestWeight_edgeCond_grid 1 1 one_pos two_pos).trans (by norm_num)
 
 /-! ### Two unit squares in parallel and in series -/
 
@@ -133,8 +134,12 @@ theorem voltage_squareGrid (s : Fin 3) :
 /-- The spanning trees have total weight `4`: one of two squares is chosen in each row. -/
 example [DecidableRel squareGrid.smithNetwork.graph.Adj] :
     ∑ T ∈ squareGrid.smithNetwork.graph.spanningTrees,
-      ∏ e ∈ T, squareGrid.smithNetwork.edgeCond e = 4 :=
-  (sum_prod_edgeCond_grid 2 2 one_pos one_pos).trans (by norm_num)
+      forestWeight squareGrid.smithNetwork.edgeCond T = 4 :=
+  (sum_forestWeight_edgeCond_grid 2 2 one_pos one_pos).trans (by norm_num)
+
+/-- The Smith multigraph, with one edge for each square, has four spanning trees. -/
+example : Nat.card squareGrid.smithMultigraph.SpanningTree = 4 :=
+  card_spanningTree_smithMultigraph_grid 2 2 one_pos one_pos
 
 /-- The network is a path, so it has only one spanning tree. -/
 example [DecidableRel squareGrid.smithNetwork.graph.Adj] :

@@ -60,38 +60,17 @@ namespace MinTensorProduct
 
 open TwoSidedIdeal.Quotient (mkStarAlgHom)
 
-variable {B D : Type*} [NonUnitalCStarAlgebra B] [NonUnitalCStarAlgebra D]
-  (J : TwoSidedIdeal D) [IsClosed (J : Set D)]
-
-/-- The corestriction of `B ⊗min J → B ⊗min D` to the kernel of `B ⊗min D → B ⊗min (D/J)`. -/
-def minTensorIdealToKer : MinTensorProduct B J →⋆ₙₐ[ℂ]
-    TwoSidedIdeal.ker (map (NonUnitalStarAlgHom.id ℂ B) (mkStarAlgHom J)) :=
-  (TwoSidedIdeal.toNonUnitalStarSubalgebraEquiv _).symm.toNonUnitalStarAlgHom.comp
-    ((map (NonUnitalStarAlgHom.id ℂ B) J.starAlgHom).codRestrict _ fun y ↦
-      (TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _).2 <|
-        (TwoSidedIdeal.mem_ker _).2 (map_mkStarAlgHom_map_starAlgHom_eq_zero J y))
-
-@[simp]
-theorem coe_minTensorIdealToKer_apply (y : MinTensorProduct B J) :
-    (minTensorIdealToKer J y : MinTensorProduct B D) =
-      map (NonUnitalStarAlgHom.id ℂ B) J.starAlgHom y := by
-  simp [minTensorIdealToKer]
-
-theorem minTensorIdealToKer_bijective [CStarAlgebra.IsExact.{w} B] {D : Type w}
-    [NonUnitalCStarAlgebra D] (J : TwoSidedIdeal D) [IsClosed (J : Set D)] :
-    Function.Bijective (minTensorIdealToKer (B := B) J) := by
-  refine ⟨fun y y' h ↦ map_injective_right J.starAlgHom_injective ?_, fun x ↦ ?_⟩
-  · simpa using congrArg Subtype.val h
-  · obtain ⟨y, hy⟩ := (CStarAlgebra.IsExact.exact_map (A := B) D J x).1
-      ((TwoSidedIdeal.mem_ker _).1 x.property)
-    exact ⟨y, Subtype.ext ((coe_minTensorIdealToKer_apply J y).trans hy)⟩
+variable {B : Type*} [NonUnitalCStarAlgebra B]
 
 /-- For exact `B`, the map `B ⊗min J → B ⊗min D` is a star isomorphism onto the kernel of
 `B ⊗min D → B ⊗min (D/J)`. -/
 def minTensorIdealEquivKer [CStarAlgebra.IsExact.{w} B] {D : Type w} [NonUnitalCStarAlgebra D]
     (J : TwoSidedIdeal D) [IsClosed (J : Set D)] : MinTensorProduct B J ≃⋆ₐ[ℂ]
       TwoSidedIdeal.ker (map (NonUnitalStarAlgHom.id ℂ B) (mkStarAlgHom J)) :=
-  StarAlgEquiv.ofBijective (minTensorIdealToKer J) (minTensorIdealToKer_bijective J)
+  (TwoSidedIdeal.ker _).equivOfInjective
+    (map (NonUnitalStarAlgHom.id ℂ B) J.starAlgHom)
+    (map_injective_right J.starAlgHom_injective) fun x =>
+      (TwoSidedIdeal.mem_ker _).trans (CStarAlgebra.IsExact.exact_map D J x)
 
 @[simp]
 theorem coe_minTensorIdealEquivKer_apply [CStarAlgebra.IsExact.{w} B] {D : Type w}
@@ -99,7 +78,7 @@ theorem coe_minTensorIdealEquivKer_apply [CStarAlgebra.IsExact.{w} B] {D : Type 
     (y : MinTensorProduct B J) :
     (minTensorIdealEquivKer J y : MinTensorProduct B D) =
       map (NonUnitalStarAlgHom.id ℂ B) J.starAlgHom y := by
-  simp [minTensorIdealEquivKer]
+  rw [minTensorIdealEquivKer, TwoSidedIdeal.coe_equivOfInjective_apply]
 
 end MinTensorProduct
 

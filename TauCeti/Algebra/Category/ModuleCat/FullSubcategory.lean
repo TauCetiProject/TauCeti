@@ -11,7 +11,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
-# Isomorphisms in full subcategories of modules
+# Isomorphisms and central elements in full subcategories of modules
 
 An isomorphism in a full subcategory of `ModuleCat K` transports one `R`-submodule to another
 exactly when its forward and inverse maps preserve membership. This criterion is used to compare
@@ -22,6 +22,20 @@ objects are isomorphic exactly when they are linearly equivalent
 (`ModuleCat.nonempty_iso_fullSubcategory_iff`), and the automorphism group of an object is the group
 of linear automorphisms of its module (`ModuleCat.autMulEquivFullSubcategory`), so the two have the
 same number of elements (`ModuleCat.natCard_aut_fullSubcategory`).
+
+Composites and zero morphisms in such a subcategory are evaluated on elements by
+`ModuleCat.fullSubcategory_comp_hom_hom_apply` and `ModuleCat.fullSubcategory_zero_hom_hom_apply`.
+Natural transformations between functors to such a subcategory are compared on elements by
+`ModuleCat.fullSubcategory_natTrans_ext_iff`.
+
+If the subcategory contains a copy of the regular module, a natural endomorphism of its identity
+functor is multiplication by a central element of the ring
+(`LinearEquiv.fullSubcategory_natTrans_id_app_hom_hom_apply`,
+`LinearEquiv.fullSubcategory_natTrans_id_app_mem_center`). This element does not depend on the copy
+of the regular module (`LinearEquiv.symm_fullSubcategory_natTrans_id_app_hom_hom_apply_one`), and it
+is a unit if the endomorphism is an automorphism
+(`LinearEquiv.fullSubcategory_natIso_id_inv_app_mul_hom_app`,
+`LinearEquiv.fullSubcategory_natIso_id_hom_app_mul_inv_app`).
 -/
 
 public section
@@ -31,6 +45,25 @@ open CategoryTheory
 namespace ModuleCat
 
 variable {K : Type*} [Ring K] {C : ObjectProperty (ModuleCat K)} {P Q : C.FullSubcategory}
+
+/-- A composite in a full subcategory of modules is evaluated as the composite of the maps. -/
+theorem fullSubcategory_comp_hom_hom_apply {S : C.FullSubcategory} (f : P ⟶ Q) (g : Q ⟶ S)
+    (x : P.obj) : (f ≫ g).hom.hom x = g.hom.hom (f.hom.hom x) := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp, LinearMap.comp_apply]
+
+variable (P Q) in
+/-- The zero morphism in a full subcategory of modules is evaluated as the zero map. -/
+theorem fullSubcategory_zero_hom_hom_apply (x : P.obj) : (0 : P ⟶ Q).hom.hom x = 0 := by
+  rw [ObjectProperty.zero_hom, ModuleCat.hom_zero, LinearMap.zero_apply]
+
+/-- Two natural transformations between functors to a full subcategory of modules are equal exactly
+when their components agree on elements. -/
+theorem fullSubcategory_natTrans_ext_iff {D : Type*} [Category* D] {F G : D ⥤ C.FullSubcategory}
+    {α β : F ⟶ G} : α = β ↔
+      ∀ (M : D) (m : (F.obj M).obj), (α.app M).hom.hom m = (β.app M).hom.hom m := by
+  refine ⟨fun h _ _ ↦ h ▸ rfl, fun h ↦ ?_⟩
+  ext M : 3
+  exact ModuleCat.hom_ext (LinearMap.ext (h M))
 
 /-- Two objects of a full subcategory of modules are isomorphic exactly when the underlying modules
 are linearly equivalent. -/
@@ -110,3 +143,62 @@ theorem fullSubcategory_map_submodule_eq_iff (e : P ≅ Q) {R : Type*} [Semiring
     Functor.mapIso_inv, ObjectProperty.ι_map] using h
 
 end ModuleCat
+
+/-! ### Natural endomorphisms of the identity functor -/
+
+namespace LinearEquiv
+
+variable {K : Type*} [Ring K] {C : ObjectProperty (ModuleCat K)} {A : C.FullSubcategory}
+  (e : K ≃ₗ[K] A.obj) (τ : 𝟭 C.FullSubcategory ⟶ 𝟭 C.FullSubcategory)
+
+/-- A natural endomorphism `τ` of the identity functor of a full subcategory of modules that
+contains a copy `A` of the regular module is multiplication by one element of the ring on every
+object: the value of `τ` at `1` on `A`. -/
+theorem fullSubcategory_natTrans_id_app_hom_hom_apply (M : C.FullSubcategory) (m : M.obj) :
+    (τ.app M).hom.hom m = e.symm ((τ.app A).hom.hom (e 1)) • m := by
+  -- Naturality of `τ` along the map `A ⟶ M` that sends `e 1` to `m`, evaluated at `e 1`.
+  let f : A ⟶ M := ObjectProperty.homMk (ModuleCat.ofHom (e.symm.toLinearMap.smulRight m))
+  have h := congrArg (fun φ => φ.hom.hom (e 1)) (τ.naturality f)
+  simpa [f] using h
+
+/-- The element of the ring by which a natural endomorphism of the identity functor of a full
+subcategory of modules acts does not depend on the copy of the regular module on which it is
+computed. -/
+theorem symm_fullSubcategory_natTrans_id_app_hom_hom_apply_one {A' : C.FullSubcategory}
+    (e' : K ≃ₗ[K] A'.obj) :
+    e'.symm ((τ.app A').hom.hom (e' 1)) = e.symm ((τ.app A).hom.hom (e 1)) := by
+  rw [e.fullSubcategory_natTrans_id_app_hom_hom_apply τ A' (e' 1), map_smul, e'.symm_apply_apply,
+    smul_eq_mul, mul_one]
+
+/-- The element of the ring by which a natural endomorphism of the identity functor of a full
+subcategory of modules acts is central, if the subcategory contains a copy `A` of the regular
+module. -/
+theorem fullSubcategory_natTrans_id_app_mem_center :
+    e.symm ((τ.app A).hom.hom (e 1)) ∈ Set.center K := by
+  refine Semigroup.mem_center_iff.2 fun a => ?_
+  -- Both sides are the value of `τ` at `a • e 1`, in the coordinate `e`.
+  have h := congrArg e.symm (e.fullSubcategory_natTrans_id_app_hom_hom_apply τ A (a • e 1))
+  simpa only [_root_.map_smul, e.symm_apply_apply, smul_eq_mul, mul_one] using h
+
+/-- The elements of the ring by which a natural automorphism of the identity functor of a full
+subcategory of modules and its inverse act are inverse to each other, if the subcategory contains a
+copy `A` of the regular module. -/
+theorem fullSubcategory_natIso_id_inv_app_mul_hom_app
+    (σ : 𝟭 C.FullSubcategory ≅ 𝟭 C.FullSubcategory) :
+    e.symm ((σ.inv.app A).hom.hom (e 1)) * e.symm ((σ.hom.app A).hom.hom (e 1)) = 1 := by
+  refine e.injective ?_
+  have h := ModuleCat.fullSubcategory_comp_hom_hom_apply (σ.hom.app A) (σ.inv.app A) (e 1)
+  rw [Iso.hom_inv_id_app] at h
+  rw [← smul_eq_mul, map_smul, e.apply_symm_apply,
+    ← e.fullSubcategory_natTrans_id_app_hom_hom_apply σ.inv A, ← h]
+  simp
+
+/-- The elements of the ring by which a natural automorphism of the identity functor of a full
+subcategory of modules and its inverse act are inverse to each other, in the other order. -/
+theorem fullSubcategory_natIso_id_hom_app_mul_inv_app
+    (σ : 𝟭 C.FullSubcategory ≅ 𝟭 C.FullSubcategory) :
+    e.symm ((σ.hom.app A).hom.hom (e 1)) * e.symm ((σ.inv.app A).hom.hom (e 1)) = 1 := by
+  simpa only [Iso.symm_inv, Iso.symm_hom] using
+    e.fullSubcategory_natIso_id_inv_app_mul_hom_app σ.symm
+
+end LinearEquiv

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.RationalGroup
 public import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.Action
 public import TauCeti.RepresentationTheory.CharacterTable.FieldOfValues
 public import Mathlib.Algebra.Algebra.Hom.Rat
@@ -12,6 +13,7 @@ public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Data.ZMod.Pow
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
+import TauCeti.RepresentationTheory.BaseChange
 
 /-!
 # The field of values as a fixed field of power maps
@@ -45,6 +47,8 @@ identity is fixed by every power map, while its values generate a field containi
   second lies in that of the first.
 * `TauCeti.exists_int_eq_of_forall_apply_pow_eq`: a virtual character fixed by every power map
   coprime to the group order is integer-valued.
+* `TauCeti.IsRationalGroup.character_mem_range_intCast`: every character of a finite rational group
+  over a field of characteristic zero is integer-valued.
 
 ## References
 
@@ -247,5 +251,21 @@ theorem exists_int_eq_of_forall_apply_pow_eq {k G : Type*} [Field k] [IsAlgClose
     exact (A.isIntegral_character g).sub (B.isIntegral_character g)
   obtain ⟨z, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.1 (isIntegral_algebraMap_iff.1 hint)
   exact ⟨z, by rw [← hq, eq_intCast, map_intCast]⟩
+
+/-- **The characters of a finite rational group are integer-valued**, over any field of
+characteristic zero. The field need not be algebraically closed, and the representation need not be
+irreducible. -/
+theorem IsRationalGroup.character_mem_range_intCast {k G V : Type*} [Field k] [CharZero k]
+    [Group G] [Finite G] [AddCommGroup V] [Module k V] (hG : IsRationalGroup G)
+    (ρ : Representation k G V) (g : G) :
+    ρ.character g ∈ Set.range ((↑) : ℤ → k) := by
+  -- Read the character over an algebraic closure, where power maps detect integrality.
+  let σ := ρ.baseChange (AlgebraicClosure k)
+  obtain ⟨z, hz⟩ := exists_int_eq_of_forall_apply_pow_eq
+    (ClassFunction.ofCharacter_mem_virtualCharacters σ)
+    (fun j hj x ↦ (ClassFunction.eq_of_isConj (ClassFunction.ofCharacter σ)
+      (hG.isConj_pow x (hj.coprime_dvd_right (orderOf_dvd_natCard x)))).symm) g
+  refine ⟨z, (algebraMap k (AlgebraicClosure k)).injective ?_⟩
+  rw [map_intCast, ← hz, ClassFunction.ofCharacter_apply, Representation.character_baseChange]
 
 end TauCeti

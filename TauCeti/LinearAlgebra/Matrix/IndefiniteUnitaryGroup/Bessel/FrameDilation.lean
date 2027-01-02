@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 
 /-!
 # Diagonal changes of basis for the split Bessel frame
@@ -96,5 +96,23 @@ theorem besselFrameDilation_conjTranspose_mul_mul
     simp +contextual [mul_diagonal, diagonal_mul, hd, hdi, Matrix.one_apply, mul_ite, ite_mul]
 
 end Ring
+
+section CommRing
+
+variable [CommRing R] [StarRing R]
+
+/-- Conjugating `splitInclusion r N h` by `besselFrameDilation d` gives `splitInclusion r N' h`,
+because `besselFrameDilation d` fixes the `X`-block and is diagonal elsewhere. -/
+theorem inv_besselFrameDilation_mul_splitInclusion_mul
+    (d : Fin (r + 1) → Rˣ) (N N' : R) (h : unitaryGroup X R) :
+    (besselFrameDilation (X := X) d)⁻¹ * (splitInclusion r N h : GL (BesselIndex r X) R) *
+        besselFrameDilation (X := X) d =
+      (splitInclusion r N' h : GL (BesselIndex r X) R) := by
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul]
+  apply Units.ext
+  rw [Units.val_mul, Units.val_mul, coe_splitInclusion, coe_splitInclusion, besselFrameDilation_coe]
+  ext (i | (i | ⟨⟩) | i) (j | (j | ⟨⟩) | j) <;> simp [Matrix.one_apply] <;> grind
+
+end CommRing
 
 end TauCeti

@@ -46,6 +46,8 @@ quotient. Callers supply that structure, the `ZMod p` structures and all bases.
 * `Module.Basis.exists_addEquiv_rat_pruferSum`: classification of divisible abelian groups.
 * `AddEquiv.lift_rank_quotient_torsion_eq_lift_mk` and
   `AddEquiv.lift_rank_torsionBy_eq_lift_mk`: recover multiplicities from any decomposition.
+* `AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_ratCirclePrimarySum`: recover the multiplicity
+  in a single-primary decomposition.
 
 ## References
 
@@ -59,13 +61,27 @@ namespace TauCeti
 
 open _root_.AddSubgroup
 
-private theorem mem_range_mapRange_toRatCirclePrimaryComponent_iff {ι : Type*} {p : ℕ} [NeZero p]
-    (x : ι →₀ ratCirclePrimaryComponent p) :
-    x ∈ Set.range (Finsupp.mapRange (ZMod.toRatCirclePrimaryComponent p) (map_zero _)) ↔
-      p • x = 0 := by
-  rw [Finsupp.range_mapRange, ← AddMonoidHom.coe_range, ZMod.toRatCirclePrimaryComponent_range]
-  simp only [Set.mem_ofPred_eq, SetLike.mem_coe, torsionBy.nsmul_iff, Finsupp.ext_iff,
-    smul_apply, zero_apply]
+private noncomputable def ratCirclePrimarySumTorsionByAddEquiv (ι : Type*)
+    (p : ℕ) [NeZero p] :
+    (ι →₀ ZMod p) ≃+ (ι →₀ ratCirclePrimaryComponent p)[(p : ℤ)] :=
+  (Finsupp.mapRange.addEquiv
+    ((AddMonoidHom.ofInjective
+      (ZMod.toRatCirclePrimaryComponent_injective p (dvd_pow_self p one_ne_zero))).trans
+      (AddEquiv.addSubgroupCongr
+        (ZMod.range_toRatCirclePrimaryComponent p (dvd_pow_self p one_ne_zero))))).trans
+    (AddSubgroup.torsionByFinsuppEquiv ι (ratCirclePrimaryComponent p) (p : ℤ))
+
+@[simp]
+private theorem ratCirclePrimarySumTorsionByAddEquiv_apply_coe
+    (ι : Type*) (p : ℕ) [NeZero p] (a : ι →₀ ZMod p) :
+    (ratCirclePrimarySumTorsionByAddEquiv ι p a : ι →₀ ratCirclePrimaryComponent p) =
+      Finsupp.mapRange (ZMod.toRatCirclePrimaryComponent p
+        (dvd_pow_self p one_ne_zero)) (map_zero _) a := by
+  ext i
+  simp only [ratCirclePrimarySumTorsionByAddEquiv, AddEquiv.trans_apply,
+    AddSubgroup.torsionByFinsuppEquiv_apply_coe, Finsupp.mapRange.addEquiv_apply,
+    Finsupp.mapRange_apply, AddEquiv.addSubgroupCongr_apply,
+    AddMonoidHom.ofInjective_apply]
 
 section Primary
 
@@ -78,12 +94,15 @@ variable [Module (ZMod p) A[p]]
 private theorem exists_ratCirclePrimaryComponent_hom [NeZero p]
     (D : AddSubgroup A) (hD : D.IsDivisible) (hle : A[p] ≤ D) (v : A[p]) :
     ∃ f : ratCirclePrimaryComponent p →+ A,
-      ∀ a : ZMod p, f (ZMod.toRatCirclePrimaryComponent p a) = ((a • v : A[p]) : A) := by
+      ∀ a : ZMod p,
+        f (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self p one_ne_zero) a) =
+          ((a • v : A[p]) : A) := by
   have := isDivisible_iff_isDivisibleBy.mp hD
   let g : ZMod p →+ D := ((A[p]).inclusion hle).comp
     (LinearMap.toSpanSingleton (ZMod p) A[p] v).toAddMonoidHom
   obtain ⟨f, hf⟩ := (Module.Baer.of_isDivisibleBy D).extension_property_addMonoidHom
-    (ZMod.toRatCirclePrimaryComponent p) (ZMod.toRatCirclePrimaryComponent_injective p) g
+    (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self p one_ne_zero))
+    (ZMod.toRatCirclePrimaryComponent_injective p (dvd_pow_self p one_ne_zero)) g
   exact ⟨D.subtype.comp f, fun a ↦ congrArg Subtype.val (DFunLike.congr_fun hf a)⟩
 
 /-- If a divisible subgroup contains the `p`-torsion of `A`, a basis of that torsion extends
@@ -94,12 +113,14 @@ theorem _root_.Module.Basis.exists_injective_addMonoidHom_ratCirclePrimarySum [N
     (b : Module.Basis ι (ZMod p) A[p]) (D : AddSubgroup A) (hD : D.IsDivisible)
     (hle : A[p] ≤ D) :
     ∃ f : (ι →₀ ratCirclePrimaryComponent p) →+ A, Function.Injective f ∧
-      f.comp (Finsupp.mapRange.addMonoidHom (ZMod.toRatCirclePrimaryComponent p)) =
+      f.comp (Finsupp.mapRange.addMonoidHom
+        (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self p one_ne_zero))) =
         (A[p]).subtype.comp b.repr.symm.toAddMonoidHom := by
   classical
   choose g hg using fun i ↦ exists_ratCirclePrimaryComponent_hom D hD hle (b i)
   let f := Finsupp.liftAddHom g
-  have hcomp : f.comp (Finsupp.mapRange.addMonoidHom (ZMod.toRatCirclePrimaryComponent p)) =
+  have hcomp : f.comp (Finsupp.mapRange.addMonoidHom
+    (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self p one_ne_zero))) =
       (A[p]).subtype.comp b.repr.symm.toAddMonoidHom := by
     ext i a
     simp [f, hg]
@@ -107,7 +128,13 @@ theorem _root_.Module.Basis.exists_injective_addMonoidHom_ratCirclePrimarySum [N
     _root_.AddCommGroup.primaryComponent.isAddPGroup (AddCircle (1 : ℚ)) p
   refine ⟨f, hprimary.finsupp.injective_of_eq_zero_of_nsmul_eq_zero_of_map_eq_zero f ?_, hcomp⟩
   · intro x hx hfx
-    obtain ⟨a, rfl⟩ := (mem_range_mapRange_toRatCirclePrimaryComponent_iff x).mpr hx
+    obtain ⟨a, ha⟩ := (ratCirclePrimarySumTorsionByAddEquiv ι p).surjective
+      ⟨x, torsionBy.nsmul_iff.mpr hx⟩
+    have he : Finsupp.mapRange
+        (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self p one_ne_zero)) (map_zero _) a = x := by
+      simpa only [ratCirclePrimarySumTorsionByAddEquiv_apply_coe] using
+        congrArg Subtype.val ha
+    subst x
     have ha : b.repr.symm a = 0 := Subtype.ext <|
       (DFunLike.congr_fun hcomp a).symm.trans hfx
     have ha0 : a = 0 := b.repr.symm.injective (ha.trans b.repr.symm.map_zero.symm)
@@ -119,7 +146,8 @@ specified basis line. For prime `p`, the summands are Prüfer groups. -/
 theorem _root_.IsAddPGroup.exists_addEquiv_ratCirclePrimarySum [NeZero p] [IsDivisibleBy A ℕ]
     (hA : IsAddPGroup p A) (b : Module.Basis ι (ZMod p) A[p]) :
     ∃ e : A ≃+ (ι →₀ ratCirclePrimaryComponent p), ∀ (i : ι) (a : ZMod p),
-      e.symm (Finsupp.single i (ZMod.toRatCirclePrimaryComponent p a)) =
+      e.symm (Finsupp.single i
+        (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self p one_ne_zero) a)) =
         ((a • b i : A[p]) : A) := by
   classical
   have htop : (⊤ : AddSubgroup A).IsDivisible :=
@@ -137,7 +165,8 @@ theorem _root_.IsAddPGroup.exists_addEquiv_ratCirclePrimarySum [NeZero p] [IsDiv
     let v : A[p] := ⟨x, AddSubgroup.torsionBy.nsmul_iff.mpr hx⟩
     have hv : (v : A) ∈ f.range := by
       let a := b.repr v
-      refine ⟨Finsupp.mapRange (ZMod.toRatCirclePrimaryComponent p) (map_zero _) a, ?_⟩
+      refine ⟨Finsupp.mapRange
+        (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self p one_ne_zero)) (map_zero _) a, ?_⟩
       exact (DFunLike.congr_fun hcomp a).trans
         (congrArg Subtype.val (b.repr.symm_apply_apply v))
     have heq := hr ⟨x, hv⟩
@@ -171,7 +200,9 @@ theorem _root_.IsAddTorsion.exists_addEquiv_pruferSum {A : Type*} [AddCommGroup 
     (b : ∀ p : Nat.Primes, Module.Basis (ι p) (ZMod p) A[(p : ℤ)]) :
     ∃ e : A ≃+ ⨁ p : Nat.Primes, (ι p →₀ ratCirclePrimaryComponent p),
       ∀ (p : Nat.Primes) (i : ι p) (a : ZMod p),
-        e.symm (DirectSum.of _ p (Finsupp.single i (ZMod.toRatCirclePrimaryComponent p a))) =
+        e.symm (DirectSum.of _ p
+          (Finsupp.single i
+            (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self (p : ℕ) one_ne_zero) a))) =
           ((a • b p i : A[(p : ℤ)]) : A) := by
   classical
   have hle (p : Nat.Primes) : A[(p : ℤ)] ≤ AddCommGroup.primaryComponent A p := by
@@ -182,7 +213,8 @@ theorem _root_.IsAddTorsion.exists_addEquiv_pruferSum {A : Type*} [AddCommGroup 
   have hex (p : Nat.Primes) :
       ∃ e : AddCommGroup.primaryComponent A p ≃+ (ι p →₀ ratCirclePrimaryComponent p),
         ∀ (i : ι p) (a : ZMod p),
-          e.symm (Finsupp.single i (ZMod.toRatCirclePrimaryComponent p a)) =
+          e.symm (Finsupp.single i
+            (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self (p : ℕ) one_ne_zero) a)) =
             ((a • B p i : (AddCommGroup.primaryComponent A p)[(p : ℤ)]) :
               AddCommGroup.primaryComponent A p) := by
     let : Fact (p : ℕ).Prime := ⟨p.property⟩
@@ -196,7 +228,9 @@ theorem _root_.IsAddTorsion.exists_addEquiv_pruferSum {A : Type*} [AddCommGroup 
   refine ⟨eA.symm.trans (DFinsupp.mapRange.addEquiv e), fun p i a ↦ ?_⟩
   rw [AddEquiv.symm_trans_apply, AddEquiv.symm_symm]
   have hmap := (DFunLike.congr_fun (DFinsupp.mapRange.addEquiv_symm e)
-    (DirectSum.of _ p (Finsupp.single i (ZMod.toRatCirclePrimaryComponent p a)))).trans
+    (DirectSum.of _ p
+      (Finsupp.single i
+        (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self (p : ℕ) one_ne_zero) a)))).trans
     ((DFinsupp.mapRange.addEquiv_apply (fun p ↦ (e p).symm) _).trans
       (DFinsupp.mapRange_single (hf := fun p ↦ map_zero (e p).symm)))
   refine (congrArg eA hmap).trans ((congrArg
@@ -217,7 +251,7 @@ attribute [local instance] AddSubgroup.torsionBy.zmodModule
 basis representation of the torsion-free quotient. The inverse sends cyclic generators in the
 Prüfer summands to the supplied `p`-torsion basis lines. The caller chooses both scalar
 structures and bases. In the `i`th Prüfer summand at `p`, the inverse sends
-`ZMod.toRatCirclePrimaryComponent p a` to `a • b p i`. -/
+`ZMod.toRatCirclePrimaryComponent p (dvd_pow_self (p : ℕ) one_ne_zero) a` to `a • b p i`. -/
 theorem _root_.Module.Basis.exists_addEquiv_rat_pruferSum {A ι₀ : Type*} [AddCommGroup A]
     [IsDivisibleBy A ℕ] [Module ℚ (A ⧸ AddCommGroup.torsion A)]
     {ι : Nat.Primes → Type*} [∀ p : Nat.Primes, Module (ZMod p) A[(p : ℤ)]]
@@ -226,7 +260,9 @@ theorem _root_.Module.Basis.exists_addEquiv_rat_pruferSum {A ι₀ : Type*} [Add
     ∃ e : A ≃+ (ι₀ →₀ ℚ) × (⨁ p : Nat.Primes, (ι p →₀ ratCirclePrimaryComponent p)),
       (∀ x : A, (e x).1 = b₀.repr (QuotientAddGroup.mk x)) ∧
       ∀ (p : Nat.Primes) (i : ι p) (a : ZMod p),
-        e.symm (0, DirectSum.of _ p (Finsupp.single i (ZMod.toRatCirclePrimaryComponent p a))) =
+        e.symm (0, DirectSum.of _ p
+          (Finsupp.single i
+            (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self (p : ℕ) one_ne_zero) a))) =
           ((a • b p i : A[(p : ℤ)]) : A) := by
   classical
   let D := AddCommGroup.torsion A
@@ -309,6 +345,20 @@ private theorem eq_zero_of_pruferSum_component_nsmul_eq_zero {ι : Nat.Primes �
     ⟨1, by simpa using hx⟩
   rwa [hq, AddSubgroup.mem_bot] at hmem
 
+/-- The index cardinality of a sum of copies of the `p`-primary component of `ℚ/ℤ` is
+the rank of its `p`-torsion over `ZMod p`, for `1 < p`. -/
+theorem _root_.AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_ratCirclePrimarySum
+    {p : ℕ} {A : Type u} {ι : Type v} [AddCommGroup A]
+    [Module (ZMod p) A[(p : ℤ)]] (e : A ≃+ (ι →₀ ratCirclePrimaryComponent p))
+    (hp : 1 < p) :
+    Cardinal.lift.{v} (Module.rank (ZMod p) A[(p : ℤ)]) =
+      Cardinal.lift.{u} (Cardinal.mk ι) := by
+  let : NeZero p := ⟨by omega⟩
+  let : Fact (1 < p) := ⟨hp⟩
+  let eT := (e.torsionByCongr (p : ℤ)).trans (ratCirclePrimarySumTorsionByAddEquiv ι p).symm
+  simpa only [rank_finsupp_self, Cardinal.lift_uzero] using
+    lift_rank_eq_of_equiv_equiv (id : ZMod p → ZMod p) eT Function.bijective_id (ZMod.map_smul eT)
+
 private noncomputable def pruferSumTorsionByAddEquiv (ι₀ : Type v)
     (ι : Nat.Primes → Type w) (p : Nat.Primes) :
     (ι p →₀ ZMod p) ≃+
@@ -316,30 +366,28 @@ private noncomputable def pruferSumTorsionByAddEquiv (ι₀ : Type v)
   classical
   let : NeZero (p : ℕ) := ⟨p.property.ne_zero⟩
   let T := ⨁ q : Nat.Primes, (ι q →₀ ratCirclePrimaryComponent q)
-  let g : (ι p →₀ ZMod p) →+ (ι p →₀ ratCirclePrimaryComponent p) :=
-    Finsupp.mapRange.addMonoidHom (ZMod.toRatCirclePrimaryComponent p)
-  let j := (AddMonoidHom.inr (ι₀ →₀ ℚ) T).comp ((DirectSum.of _ p).comp g)
+  let g := ratCirclePrimarySumTorsionByAddEquiv (ι p) p
+  let j := (AddMonoidHom.inr (ι₀ →₀ ℚ) T).comp ((DirectSum.of _ p).comp
+    ((torsionBy (ι p →₀ ratCirclePrimaryComponent p) (p : ℤ)).subtype.comp g.toAddMonoidHom))
   let f := j.codRestrict ((ι₀ →₀ ℚ) × T)[(p : ℤ)] fun x ↦ by
     rw [torsionBy.nsmul_iff, ← map_nsmul]
     rw [ZModModule.char_nsmul_eq_zero (p : ℕ) x, map_zero]
   have hf (x : ι p →₀ ZMod p) : (f x : (ι₀ →₀ ℚ) × T) =
-      (0, DirectSum.of _ p (g x)) := by
+      (0, DirectSum.of _ p (g x : ι p →₀ ratCirclePrimaryComponent p)) := by
     simp only [f, AddMonoidHom.codRestrict_apply, j, AddMonoidHom.comp_apply,
-      AddMonoidHom.inr_apply]
+      AddMonoidHom.inr_apply, AddSubgroup.subtype_apply, AddEquiv.coe_toAddMonoidHom]
   refine AddEquiv.ofBijective f ⟨?_, ?_⟩
   · intro x y h
     have h' := congrArg (fun z ↦ (Subtype.val z).2) h
     rw [hf, hf] at h'
-    exact Finsupp.mapRange_injective _ (map_zero _)
-      (ZMod.toRatCirclePrimaryComponent_injective p) <|
-      DirectSum.of_injective p h'
+    exact g.injective (Subtype.ext (DirectSum.of_injective p h'))
   · intro x
     have hx := torsionBy.nsmul_iff.mp x.property
     have h₀ : x.val.1 = 0 :=
       (nsmul_eq_zero_iff_right p.property.ne_zero).mp (congrArg Prod.fst hx)
     have hq (q : Nat.Primes) : (p : ℕ) • x.val.2 q = 0 :=
       congrArg (fun z : (ι₀ →₀ ℚ) × T ↦ z.2 q) hx
-    obtain ⟨y, hy⟩ := (mem_range_mapRange_toRatCirclePrimaryComponent_iff (x.val.2 p)).mpr (hq p)
+    obtain ⟨y, hy⟩ := g.surjective ⟨x.val.2 p, torsionBy.nsmul_iff.mpr (hq p)⟩
     refine ⟨y, Subtype.ext ?_⟩
     rw [hf]
     apply Prod.ext h₀.symm
@@ -347,7 +395,7 @@ private noncomputable def pruferSumTorsionByAddEquiv (ι₀ : Type v)
     intro q
     by_cases heq : q = p
     · subst q
-      exact (DirectSum.of_eq_same _ _).trans hy
+      exact (DirectSum.of_eq_same _ _).trans (congrArg Subtype.val hy)
     · rw [DirectSum.of_eq_of_ne _ _ _ heq,
         eq_zero_of_pruferSum_component_nsmul_eq_zero heq (hq q)]
 
@@ -361,10 +409,8 @@ theorem _root_.AddEquiv.lift_rank_torsionBy_eq_lift_mk
       Cardinal.lift.{u} (Cardinal.mk (ι p)) := by
   let : Fact (p : ℕ).Prime := ⟨p.property⟩
   let eT := (e.torsionByCongr (p : ℤ)).trans (pruferSumTorsionByAddEquiv ι₀ ι p).symm
-  let eL := LinearEquiv.ofBijective (eT.toAddMonoidHom.toZModLinearMap p)
-    (by simpa only [AddMonoidHom.coe_toZModLinearMap, AddEquiv.coe_toAddMonoidHom]
-      using eT.bijective)
-  simpa only [rank_finsupp_self, Cardinal.lift_uzero] using eL.lift_rank_eq
+  simpa only [rank_finsupp_self, Cardinal.lift_uzero] using
+    lift_rank_eq_of_equiv_equiv (id : ZMod p → ZMod p) eT Function.bijective_id (ZMod.map_smul eT)
 
 end Multiplicities
 

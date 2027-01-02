@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.FlatPullback
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.Restriction
-import TauCeti.AlgebraicGeometry.AlgebraicCycle.Specializing
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
 /-!
@@ -32,7 +30,8 @@ The face maps commute with flat pullback along a morphism of bases, and so with 
 The square formed by the faces of the two cubes and the induced maps of cubes is cartesian, so this
 follows from the compatibility of restriction to a principal divisor and flat pullback
 (`Chow.principalRestriction_pullback_of_isPullback`). They also commute with pushforward along
-proper morphisms of bases, by the projection formula `Chow.map_principalIntersection_of_isProper`.
+proper morphisms of bases, by the compatibility of restriction and proper pushforward
+(`Chow.map_principalRestriction_of_isPullback`).
 
 The parameter `ε` is `false` for the face at `0` and `true` for the face at `1`. In the coordinate
 `t / (t - 1)` on `ℙ¹ \ {1}` these are the faces `t = 0` and `t = ∞`.
@@ -136,27 +135,6 @@ theorem cubicalFace_eq_zero (i : Fin (n + 1)) (ε : Bool) {α : cubicalCycles X 
     cubicalFace k j i ε α = 0 :=
   Subtype.ext ((coe_cubicalFace k i ε α).trans (principalRestriction_eq_zero _ _ h))
 
-omit [IsLocallyNoetherian X] in
-/-- The equations of two faces in different directions intersect a cubical cycle properly. -/
-private lemma height_add_one_ne_of_mem_support {α : cubicalCycles X j (n + 2)} (i : Fin (n + 2))
-    (l : Fin (n + 1)) (ε δ : Bool) {v x : 𝔸(ULift.{u} (Fin (n + 2)); X)}
-    (hv : v ∈ (α : AlgebraicCycle _ ℤ).support) (hvx : v ⤳ x)
-    (hi : x ∈ Set.range (cubeFace X i (if ε then 1 else 0)))
-    (hl : x ∈ Set.range (cubeFace X (i.succAbove l) (if δ then 1 else 0))) :
-    height x + 1 ≠ height v := by
-  obtain ⟨y, rfl⟩ := hi
-  obtain ⟨z, rfl⟩ : y ∈ Set.range (cubeFace X l (if δ then 1 else 0)) := by
-    rw [mem_range_cubeFace_iff] at hl ⊢
-    rwa [← cubeFace_appTop_cubeFaceEquation_succAbove i l (if ε then 1 else 0),
-      ← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage]
-  obtain ⟨hdim, hadm⟩ := mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp α.property hv)
-  -- The double face of the closure of `v` has dimension at most `j + n`.
-  have hadm' := (isAdmissibleCubeSupport_succ_iff.mp hadm).2 i ε
-  obtain ⟨b, hb, hbj⟩ := ((isAdmissibleCubeSupport_succ_iff.mp hadm').2 l δ).exists_height_le
-    (y := z) (specializes_iff_mem_closure.mp hvx)
-  rw [Scheme.Hom.height_apply_eq_height, Scheme.Hom.height_apply_eq_height]
-  exact (height_add_one_lt_height_of_mem_pointsOfDimension hdim hb (by push_cast; omega)).ne
-
 /-- **The cubical identity for face maps on cycles**, with the indexing of
 `TauCeti.CubicalModule`. -/
 theorem cubicalFace_comp_cubicalFace (i : Fin (n + 2)) (l : Fin (n + 1)) (ε δ : Bool) :
@@ -171,8 +149,14 @@ theorem cubicalFace_comp_cubicalFace (i : Fin (n + 2)) (l : Fin (n + 1)) (ε δ 
   rw [Fin.succAbove_succAbove_predAbove] at hi
   rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, coe_cubicalFace, coe_cubicalFace,
     coe_cubicalFace, coe_cubicalFace, ← hl, ← hi]
-  exact principalRestriction_principalRestriction_comm k (ker_cubeFace i _) (ker_cubeFace _ _)
-    (cubeFace_cubeFace i l _ _) fun v hv x ↦ height_add_one_ne_of_mem_support i l ε δ hv
+  refine principalRestriction_principalRestriction_comm_of_isPullback k (d := j + n)
+    (ker_cubeFace i _) (ker_cubeFace _ _) (isPullback_cubeFace_cubeFace i l _ _)
+    (by push_cast; omega) (cubicalCycles_le_cyclesOfDimension α.property) fun v hv z hvz ↦ ?_
+  -- The double face of the closure of `v` has dimension at most `j + n`.
+  have hadm := (mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp α.property hv)).2
+  have hadm' := (isAdmissibleCubeSupport_succ_iff.mp hadm).2 i ε
+  exact ((isAdmissibleCubeSupport_succ_iff.mp hadm').2 l δ).exists_height_le (y := z)
+    (specializes_iff_mem_closure.mp hvz)
 
 section Functoriality
 
@@ -237,21 +221,12 @@ theorem cubicalCyclesMap_cubicalFace (f : Y ⟶ X) [IsProper f] (i : Fin (n + 1)
     (α : cubicalCycles Y j (n + 1)) :
     cubicalCyclesMap f j n (cubicalFace k j i ε α) =
       cubicalFace k j i ε (cubicalCyclesMap f j (n + 1) α) := by
-  have he : f.appTop (if ε then 1 else 0) = (if ε then 1 else 0) := by cases ε <;> simp
-  have hw := map_cubeFace (n := n) i (if ε then 1 else 0) f
-  rw [he] at hw
-  have hp (m : ℕ) : IsProper (AffineSpace.map (ULift.{u} (Fin m)) f) :=
-    MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
-  have hs {S T : Scheme.{u}} (g : S ⟶ T) [IsProper g] : SpecializingMap g :=
-    g.isClosedMap.specializingMap
+  have H := isPullback_map_cubeFace (n := n) i (if ε then 1 else 0) f
+  have he := map_appTop_cubeFaceEquation i (if ε then 1 else 0) f
+  rw [MonoidWithZeroHom.map_ite_one_zero] at H he
   apply Subtype.ext
-  refine AlgebraicCycle.map_height_injective_of_isClosedImmersion
-    (cubeFace X i (if ε then 1 else 0)) ?_
-  rw [map_cubicalFace, coe_cubicalCyclesMap, coe_cubicalCyclesMap,
-    ← AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _),
-    ← map_principalIntersection_of_isProper _ k, map_appTop_cubeFaceEquation, he,
-    ← map_cubicalFace k, ← AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _)]
-  simp only [hw]
+  rw [coe_cubicalCyclesMap, coe_cubicalFace, coe_cubicalFace, coe_cubicalCyclesMap, ← he]
+  exact map_principalRestriction_of_isPullback k H.flip _ _
 
 end Functoriality
 

@@ -7,8 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Tower
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple.Basic
 
 /-!
 # Geometric simplicity of abelian varieties
@@ -71,9 +70,7 @@ theorem IsIsogeny.isGeomSimple_iff {f : A ⟶ B} (hf : IsIsogeny f) :
 
 /-- Every abelian variety of dimension one is geometrically simple. -/
 theorem isGeomSimple_of_dim_eq_one (h : A.dim = 1) : A.IsGeomSimple :=
-  isGeomSimple_def.mpr (isSimple_of_dim_eq_one
-    ((topologicalKrullDim_eq_of_isPullback_Spec_map_of_field
-      (A.isPullback_baseChangeπ (AlgebraicClosure K))).trans h))
+  isGeomSimple_def.mpr (isSimple_of_dim_eq_one ((A.dim_baseChange (AlgebraicClosure K)).trans h))
 
 /-- The trivial abelian variety is not geometrically simple. -/
 @[simp]

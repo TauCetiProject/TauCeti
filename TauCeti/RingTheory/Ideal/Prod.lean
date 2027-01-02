@@ -19,7 +19,10 @@ its extensions along the components (`Ideal.map_ringHom_prod`); for the structur
 of two `A`-algebras this is `Ideal.map_algebraMap_prod`. The two projections, as homomorphisms of
 `A`-algebras, carry `I.prod J` into `I` and `J` (`Ideal.prod_le_comap_fst`,
 `Ideal.prod_le_comap_snd`). Multiplication and powers of ideals are computed componentwise
-(`Ideal.prod_mul_prod`, `Ideal.prod_pow`).
+(`Ideal.prod_mul_prod`, `Ideal.prod_pow`), and so are sums (`Ideal.prod_sup_prod`) and the extension
+of `I.prod J` along a product of two homomorphisms (`Ideal.map_prodMap_prod`). A proper ideal of
+`R × S` generates a proper ideal in one of the two factors
+(`Ideal.map_fst_ne_top_or_map_snd_ne_top`).
 -/
 
 public section
@@ -64,5 +67,26 @@ theorem prod_pow (I : Ideal R) (J : Ideal S) (n : ℕ) : I.prod J ^ n = (I ^ n).
   induction n with
   | zero => simp only [Submodule.pow_zero, one_eq_top, prod_top_top]
   | succ n ih => rw [Submodule.pow_succ, ih, prod_mul_prod, Submodule.pow_succ, Submodule.pow_succ]
+
+/-- The sum of two product ideals is computed componentwise. -/
+@[simp]
+theorem prod_sup_prod (I I' : Ideal R) (J J' : Ideal S) :
+    I.prod J ⊔ I'.prod J' = (I ⊔ I').prod (J ⊔ J') := by
+  rw [ideal_prod_eq (I.prod J ⊔ I'.prod J')]
+  simp only [map_sup, map_fst_prod, map_snd_prod]
+
+/-- The extension of `I.prod J` along a product `f × g` of ring homomorphisms is the product of the
+extensions of `I` and of `J`. -/
+@[simp]
+theorem map_prodMap_prod {R' S' : Type*} [Semiring R'] [Semiring S'] (f : R →+* R') (g : S →+* S')
+    (I : Ideal R) (J : Ideal S) :
+    (I.prod J).map (f.prodMap g) = (I.map f).prod (J.map g) := by
+  rw [RingHom.prodMap_def, map_ringHom_prod, ← map_map, ← map_map, map_fst_prod, map_snd_prod]
+
+/-- A proper ideal of `R × S` generates a proper ideal in one of the two factors. -/
+theorem map_fst_ne_top_or_map_snd_ne_top {I : Ideal (R × S)} (hI : I ≠ ⊤) :
+    I.map (RingHom.fst R S) ≠ ⊤ ∨ I.map (RingHom.snd R S) ≠ ⊤ := by
+  by_contra! h
+  exact hI (by rw [ideal_prod_eq I, h.1, h.2, prod_top_top])
 
 end Ideal

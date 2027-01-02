@@ -82,7 +82,7 @@ attribute [-instance] AddCommGroup.toIntModule in
 over `ℤ`. -/
 theorem finiteAdelicPoints_ext {g g' : FiniteAdelicPoints ℤ ℚ (L.genericFiber b)}
     (h : ∀ a : L.coordinate b, g.ofConv (1 ⊗ₜ[ℤ] a) = g'.ofConv (1 ⊗ₜ[ℤ] a)) : g = g' :=
-  IntegralModel.points_ext (O := ℤ) (A := L.coordinate b) (BialgEquiv.refl ℚ (L.genericFiber b)) h
+  BialgEquiv.point_ext (k := ℤ) (A := L.coordinate b) (BialgEquiv.refl ℚ (L.genericFiber b)) h
 
 /-! ### Reduction modulo `N` -/
 

@@ -6,14 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.TorsionFree
-public import Mathlib.RingTheory.Localization.Defs
+public import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.RingTheory.Localization.Module
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.Algebra.Module.Torsion.IsomorphismCriterion
+import TauCeti.RingTheory.Localization.Module
 
 /-!
-# Recovering an isomorphism from its reduction and its localization
+# Linear maps and localization away from an element
 
-Let `R` be a commutative ring, `π ∈ R`, and `A` a localization of `R` away from `π`, such as
+This file extends linear maps to localizations away from an element, and recovers an isomorphism
+from its reduction and its localization.
+
+Let `f : A → B` be a homomorphism of commutative semirings, `s ∈ A`, and `σ : B → A` an additive map
+which is `A`-linear through `f`, for instance an `A`-linear retraction of `f`. Then
+`b / f(s) ^ n ↦ σ(b) / s ^ n` is a well-defined additive map `B[1/f(s)] → A[1/s]`, linear through
+`A[1/s] → B[1/f(s)]`.
+
+Now let `R` be a commutative ring, `π ∈ R`, and `A` a localization of `R` away from `π`, such as
 `Localization.Away π`. A linear map `f : M → N` of `R`-modules has two shadows: its reduction
 `f.lTensor (R ⧸ (π)) : R ⧸ (π) ⊗ M → R ⧸ (π) ⊗ N` modulo `π`, and its localization
 `f.lTensor A : A ⊗ M → A ⊗ N` away from `π`. If `π` is regular on `M` and on `N`, then `f` is an
@@ -33,6 +43,8 @@ injective. Both are checked in `TauCeti.Examples.RingTheory.Localization.Away.Li
 
 ## Main results
 
+* `RingHom.exists_addMonoidHom_awayMap_mul`: an additive map `B → A` which is `A`-linear
+  through `f : A → B` extends to an `A[1/s]`-linear map `B[1/f(s)] → A[1/s]`.
 * `LinearMap.bijective_of_injective_lTensor_quotient_of_bijective_lTensor_away`: if `π` is regular
   on `M` and `N`, `f.lTensor (R ⧸ (π))` is injective and `f.lTensor A` is bijective, then `f` is
   bijective; `LinearMap.bijective_iff_injective_lTensor_quotient_and_bijective_lTensor_away` is
@@ -47,6 +59,28 @@ injective. Both are checked in `TauCeti.Examples.RingTheory.Localization.Away.Li
 -/
 
 public section
+
+namespace RingHom
+
+/-- **Linear maps extend to localizations away from an element.** Let `f : A → B` be a homomorphism
+of commutative semirings and `σ : B → A` an additive map with `σ (f a * b) = a * σ b`. Then `σ`
+extends to an additive map `B[1/f(s)] → A[1/s]` which is `A[1/s]`-linear through the localization
+`A[1/s] → B[1/f(s)]` of `f`. -/
+theorem exists_addMonoidHom_awayMap_mul {A B : Type*} [CommSemiring A] [CommSemiring B]
+    (f : A →+* B) (s : A) (S S' : Type*) [CommSemiring S] [CommSemiring S']
+    [Algebra A S] [Algebra B S']
+    [IsLocalization.Away s S] [IsLocalization.Away (f s) S'] (σ : B →+ A)
+    (hσ : ∀ a b, σ (f a * b) = a * σ b) :
+    ∃ G : S' →+ S, (∀ b, G (algebraMap B S' b) = algebraMap A S (σ b)) ∧
+      ∀ x y, G (IsLocalization.Away.map S S' f s x * y) = x * G y := by
+  let _ : Algebra A B := f.toAlgebra
+  have : IsLocalization (Algebra.algebraMapSubmonoid B (.powers s)) S' := by
+    rwa [Algebra.algebraMapSubmonoid_powers, RingHom.algebraMap_toAlgebra]
+  let g : B →ₗ[A] A :=
+    { σ with map_smul' := fun a b ↦ by simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra, hσ] }
+  exact LinearMap.exists_localized_map_mul_eq (.powers s) S S' g
+
+end RingHom
 
 open Function TensorProduct
 

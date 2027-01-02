@@ -30,6 +30,8 @@ This generalizes the polynomial step of `exists_integral_blowup` in
 
 * `IsUnit.exists_coeff_zero_eq_one_and_aeval_eq_zero`: a unit `y` with `IsIntegral K (↑hy.unit⁻¹)`
   is annihilated by a polynomial `p : K[X]` with `p.coeff 0 = 1`.
+* `IsUnit.exists_monic_and_coeff_zero_eq_one_and_aeval_eq_zero`: if `y` is integral as well, then
+  `p` can be chosen monic.
 * `Polynomial.exists_unit_sub_isIntegral_inv_of_isUnit_eval`: if `p(x) = 0` and `p(c)`
   is a unit in the coefficient ring, then `x - c` is a unit with integral inverse.
 -/
@@ -50,6 +52,23 @@ theorem IsUnit.exists_coeff_zero_eq_one_and_aeval_eq_zero {K A : Type*} [CommRin
     have hinv : ⅟(↑hy.unit⁻¹ : A) = y := by simp
     rw [aeval_def, ← hinv, eval₂_reverse_eq_zero_iff']
     exact hr
+
+/-- If `y` is a unit of an algebra `A` over a commutative ring `K` and both `y` and its inverse are
+integral over `K`, then `y` is annihilated by a monic polynomial `p : K[X]` with constant term
+`p.coeff 0 = 1`. -/
+theorem IsUnit.exists_monic_and_coeff_zero_eq_one_and_aeval_eq_zero {K A : Type*} [CommRing K]
+    [Ring A] [Algebra K A] {y : A} (hy : IsUnit y) (hy_int : IsIntegral K y)
+    (hy_inv_int : IsIntegral K (↑hy.unit⁻¹ : A)) :
+    ∃ p : K[X], p.Monic ∧ p.coeff 0 = 1 ∧ aeval y p = 0 := by
+  obtain ⟨f, hf, hfy⟩ := hy_int
+  obtain ⟨g, hg, hgy⟩ := hy.exists_coeff_zero_eq_one_and_aeval_eq_zero hy_inv_int
+  rw [← aeval_def] at hfy
+  -- adding `X ^ k * f` for large `k` to `g` keeps the constant term and makes the sum monic
+  refine ⟨X ^ (g.natDegree + 1) * f + g, ?_, by simp [mul_coeff_zero, hg], by simp [hfy, hgy]⟩
+  nontriviality K
+  refine ((monic_X_pow _).mul hf).add_of_left (degree_lt_degree ?_)
+  rw [(monic_X_pow _).natDegree_mul hf, natDegree_X_pow]
+  lia
 
 /-- If an annihilating polynomial of `x` takes a unit value at `c`, then `x - c` is a unit
 with integral inverse. For the slope `x = a / b` and `c = -μ`, this gives the integrality

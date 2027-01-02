@@ -15,6 +15,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.Retract
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.CategoryTheory.Abelian.Subcategory
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
@@ -267,6 +268,17 @@ into `ModuleCat R` preserves and reflects epimorphisms. -/
 theorem epi_iff_surjective {X Y : FGModuleCat.{v} R} (f : X ⟶ Y) :
     Epi f ↔ Function.Surjective f.hom.hom :=
   ((ModuleCat.isFG.{v} R).ι.epi_map_iff_epi f).symm.trans (ModuleCat.epi_iff_surjective f.hom)
+
+/-- An epimorphism onto a finitely generated module remains epic after precomposition
+with a suitable map from a finitely generated module. -/
+theorem exists_epi_comp (X : FGModuleCat.{v} R) {Y : ModuleCat.{v} R}
+    (f : Y ⟶ X.obj) [Epi f] : ∃ (P : FGModuleCat.{v} R) (i : P.obj ⟶ Y), Epi (i ≫ f) := by
+  have : Module.Finite R X.obj := X.property
+  have htop := (ModuleCat.epi_iff_range_eq_top f).mp inferInstance
+  obtain ⟨N, hN, hmap⟩ := Module.Finite.fg_top.exists_fg_map_eq_of_le_range htop.ge
+  have : Module.Finite R N := Module.Finite.iff_fg.mpr hN
+  exact ⟨of R N, ModuleCat.ofHom N.subtype, (ModuleCat.epi_iff_range_eq_top _).mpr
+    ((LinearMap.range_domRestrict N f.hom).trans hmap)⟩
 
 /-- **Finitely generated modules form a balanced category**: a morphism of finitely generated
 modules that is both a monomorphism and an epimorphism is an isomorphism, over any ring. -/

@@ -44,7 +44,7 @@ extension to an algebraic closure, keeping the geometric notion of semisimplicit
 
 The radical-image step uses
 `TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Quotient`; the finite-kernel step uses
-`TauCeti.HopfIdeal.augmentation_eq_bot_of_moduleFinite`.
+`TauCeti.HopfIdeal.augmentation_eq_bot_of_isIntegral`.
 -/
 
 public section

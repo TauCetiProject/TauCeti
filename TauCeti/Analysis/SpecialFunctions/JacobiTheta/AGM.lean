@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Gauss
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.ImaginaryAxis
+public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Hypergeometric
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Limits
 
 /-!
@@ -40,6 +42,8 @@ supplies the limit and differentiability of the complementary modulus.
   `M(θ₃²(0|it), θ₄²(0|it)) = 1` for `t > 0`.
 * `TauCeti.legendreK_thetaModulus`: `K(k) = (π/2) θ₃²(0|it)` and `K(k′) = t K(k)` for `t > 0`;
   `TauCeti.legendreK_thetaComplModulus_div_legendreK_thetaModulus`: `K(k′)/K(k) = t`.
+* `TauCeti.ordinaryHypergeometric_thetaModulus_sq`: the hypergeometric form
+  `₂F₁(1/2, 1/2; 1; k²) = θ₃²(0|it)` of Jacobi's formula.
 * `TauCeti.existsUnique_thetaModulus_eq`: Jacobi's inversion, every `k ∈ (0, 1)` is
   `thetaModulus (it)` for exactly one `t > 0`.
 
@@ -50,7 +54,7 @@ supplies the limit and differentiability of the complementary modulus.
 * D. F. Lawden, *Elliptic Functions and Applications*, Springer, 1989, (2.2.3), p. 27.
 * J. V. Armitage, W. F. Eberlein, *Elliptic Functions*, Cambridge University Press, 2006,
   (4.36)–(4.38), p. 89, and §5.2, p. 109.
-* NIST *Digital Library of Mathematical Functions*, 20.9.2 and 23.15.1.
+* NIST *Digital Library of Mathematical Functions*, 19.5.1, 20.9.2 and 23.15.1.
 * The AGM argument is adapted from B. Braams, `lean-DLMF`, files `DLMF/Elliptic/ThetaAGM.lean`
   and `DLMF/JacobiElliptic/ModulusInversion.lean`, <https://github.com/bjbraams/lean-DLMF>.
 -/
@@ -164,6 +168,19 @@ theorem legendreK_thetaModulus {t : ℝ} (ht : 0 < t) :
   · have h := legendreK_thetaComplModulus_div_legendreK_thetaModulus ht
     have := Real.thetaModulus_I_mul_re_lt_one t
     rwa [div_eq_iff (legendreK_pos (by nlinarith [thetaModulus_I_mul_re_pos ht])).ne'] at h
+
+/-- **Jacobi's formula in hypergeometric form** on the imaginary axis:
+`₂F₁(1/2, 1/2; 1; k²) = θ₃²(0|it)` for `t > 0`, where `k = k(it)` (DLMF 19.5.1 and 20.9.2). -/
+theorem ordinaryHypergeometric_thetaModulus_sq {t : ℝ} (ht : 0 < t) :
+    ₂F₁ (1 / 2 : ℂ) (1 / 2) 1 (thetaModulus (I * t) ^ 2) = jacobiThetaThree 0 (I * t) ^ 2 := by
+  have hk : (thetaModulus (I * t)).re ^ 2 < 1 := by
+    nlinarith [thetaModulus_I_mul_re_pos ht, Real.thetaModulus_I_mul_re_lt_one t]
+  have h := (legendreK_thetaModulus ht).1
+  rw [Real.legendreK_eq_ordinaryHypergeometric hk, ofReal_mul,
+    Complex.ofReal_ordinaryHypergeometric] at h
+  push_cast at h
+  rw [Real.ofReal_re_thetaModulus_I_mul] at h
+  exact mul_left_cancel₀ (by positivity) h
 
 /-- **Jacobi's inversion** on the imaginary axis: every `k ∈ (0, 1)` is `thetaModulus (it)` for
 exactly one `t > 0`. To compute it, combine

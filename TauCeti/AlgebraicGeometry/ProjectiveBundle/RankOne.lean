@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Map
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
@@ -33,6 +34,7 @@ The convention is that of quotients: `P(L) = Proj_S (Sym L)` parametrizes invert
 ## Main declarations
 
 * `isIso_projection_of_isInvertible` and `rankOne`: the projection `P(L) ⟶ S` is an isomorphism.
+* `rankOne_inv_comp_mapOfEpi`: its inverse is natural in `L` along isomorphisms.
 * `universalQuotientIso`: the tautological quotient as an isomorphism `π^* L ≅ 𝒪(1)`.
 * `tensorZPowPullbackIsoTwistingSheaf`: `(π^* L)^{⊗ n} ≅ 𝒪(n)` for every `n ∈ ℤ`, compatible with
   multiplication by `π^* L ≅ 𝒪(1)`.
@@ -123,6 +125,21 @@ theorem rankOne_hom (L : InvertibleSheaf S) : (rankOne L).hom = projection S L.o
 theorem rankOne_inv_projection (L : InvertibleSheaf S) :
     (rankOne L).inv ≫ projection S L.obj = 𝟙 S := by
   rw [← rankOne_hom, Iso.inv_hom_id]
+
+/-- **The rank-one comparison is natural in the invertible sheaf.** An isomorphism `e : L ≅ M`
+induces the isomorphism `mapOfEpi e : P(M) ⟶ P(L)` of projective bundles over `S`, which carries
+the inverse of `P(M) ≅ S` to the inverse of `P(L) ≅ S`. -/
+@[reassoc]
+theorem rankOne_inv_comp_mapOfEpi {L M : InvertibleSheaf S} (e : L ≅ M) :
+    (rankOne M).inv ≫ mapOfEpi ((InvertibleSheaf.toQuasicoherent S).map e.hom).hom =
+      (rankOne L).inv := by
+  refine (cancel_mono (rankOne L).hom).mp ?_
+  rw [Category.assoc, Iso.inv_hom_id, rankOne_hom]
+  -- `projection S L.obj` is the projection of `P(F)` for `F` the quasicoherent sheaf underlying
+  -- `L` only after unfolding `InvertibleSheaf.toQuasicoherent`, so the step is a term.
+  exact (congrArg ((rankOne M).inv ≫ ·)
+    (mapOfEpi_projection ((InvertibleSheaf.toQuasicoherent S).map e.hom).hom)).trans
+      (rankOne_inv_projection M)
 
 /-- On the projective bundle of a line bundle, the tautological quotient is the isomorphism
 from its pullback to `𝒪(1)`. -/

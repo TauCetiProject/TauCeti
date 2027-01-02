@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.Predictable.StrictPast
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Predictable times
@@ -15,7 +16,8 @@ A random time `τ : Ω → WithTop ι` is predictable (`MeasureTheory.IsPredicta
 stochastic interval `[[τ, ∞[[ = {(t, ω) | τ ω ≤ t}` is a predictable set. The definition makes sense
 on every preordered time set with a least element and for every filtration, with no measure and no
 regularity of the filtration. On `ℕ` it says that `{τ ≤ 0}` is known at time `0` and that
-`{τ ≤ n + 1}` is known at time `n` (`MeasureTheory.isPredictableTime_nat_iff`).
+`{τ ≤ n + 1}` is known at time `n` (`MeasureTheory.isPredictableTime_nat_iff`), so that the times
+`min (τ - 1) n` are stopping times (`MeasureTheory.IsPredictableTime.isStoppingTime_min_sub_one`).
 
 Predictable times are stopping times. They are stable under pasting along events known at the
 initial time if the time set is partially ordered, under finite maxima if it is a join-semilattice,
@@ -23,7 +25,8 @@ and under finite minima if it is linearly ordered. On a linearly ordered time se
 time `τ` can also be restricted to any event of its strict past `𝓕_{τ−}`
 (`MeasureTheory.IsPredictableTime.piecewise_top`). The other results need more of the time set:
 
-* constants are predictable if the order topology is first countable;
+* constants are predictable if the order topology is first countable. In a linear order without any
+  topology, the constant time `t` is predictable if `t` covers some `s`;
 * countable suprema of predictable times are predictable if the order is conditionally complete;
 * if the time set is a directed partial order with a countable cofinal subset, comparisons with a
   predictable time are known strictly earlier than for stopping times: if `σ` is predictable, then
@@ -34,7 +37,10 @@ time `τ` can also be restricted to any event of its strict past `𝓕_{τ−}`
 
 The following stochastic intervals are predictable: `[[σ, τ[[` for two predictable times and, if the
 order topology is second countable, `[[σ, τ]]` for a predictable time `σ` and a stopping time `τ`,
-and `]]σ, τ[[` for a stopping time `σ` and a predictable time `τ`.
+and `]]σ, τ[[` for a stopping time `σ` and a predictable time `τ`. If time is a linear order with a
+separable order-closed topology, for instance a second-countable order topology, the intervals
+`[[σ, τ[[` between predictable times generate the predictable σ-algebra
+(`MeasureTheory.Filtration.predictable_eq_generateFrom_stochIco`).
 
 As an application, the jump of a càdlàg martingale at a predictable time is centered given the
 strict past, under suitable boundedness or integrability assumptions. This is not proved here.
@@ -50,7 +56,9 @@ strict past, under suitable boundedness or integrability assumptions. This is no
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/GeneralTheory/LeftSigmaAlgebra.lean` by Rémy Degenne, for the comparison events, the
-restrictions of a predictable time and the characterization by the graph. The definition of
+restrictions of a predictable time and the characterization by the graph, and file
+`BrownianMotion/GeneralTheory/SectionTheorem.lean` by Rémy Degenne, for the generation of the
+predictable σ-algebra by stochastic intervals. The definition of
 `IsPredictableTime` follows file `BrownianMotion/StochasticIntegral/PredictableTime.lean` by Etienne
 Marion; no code of that file was copied.
 -/
@@ -169,7 +177,16 @@ theorem measurableSet_predictable_gt (hτ : IsPredictableTime 𝓕 τ) :
     MeasurableSet[𝓕.predictable] {p : ι × Ω | (p.1 : WithTop ι) < τ p.2} := by
   simpa only [compl_ofPred, not_le] using hτ.measurableSet_predictable_le.compl
 
-/-- Every constant time is predictable. -/
+/-- If `t` covers `s`, the constant time `t` is predictable. No topology on the time set is
+needed. -/
+theorem const_of_covBy (𝓕 : Filtration ι m) {s t : ι} (hst : s ⋖ t) :
+    IsPredictableTime 𝓕 fun _ ↦ (t : WithTop ι) := by
+  rw [isPredictableTime_iff]
+  convert measurableSet_predictable_Ioi_prod (𝓕 := 𝓕) (i := s) .univ using 1
+  ext p
+  simp [hst.Ioi_eq]
+
+/-- If the order topology is first countable, every constant time is predictable. -/
 @[simp]
 theorem const [TopologicalSpace ι] [OrderTopology ι] [FirstCountableTopology ι]
     (𝓕 : Filtration ι m) (t : WithTop ι) : IsPredictableTime 𝓕 fun _ ↦ t := by
@@ -300,6 +317,22 @@ theorem measurableSet_leftMeasurableSpace_eq (hσ : IsPredictableTime 𝓕 σ) (
   exact (hσ.measurableSet_leftMeasurableSpace_le τ).inter
     (hσ.isStoppingTime.measurableSet_leftMeasurableSpace_ge τ)
 
+/-- The strict pasts of two predictable times `σ` and `τ` have the same trace on the event
+`{σ = τ}`. -/
+theorem measurableSet_leftMeasurableSpace_inter_eq_iff (hσ : IsPredictableTime 𝓕 σ)
+    (hτ : IsPredictableTime 𝓕 τ) (A : Set Ω) :
+    MeasurableSet[𝓕.leftMeasurableSpace σ] (A ∩ {ω | σ ω = τ ω}) ↔
+      MeasurableSet[𝓕.leftMeasurableSpace τ] (A ∩ {ω | σ ω = τ ω}) := by
+  have h {σ τ : Ω → WithTop ι} (hσ : IsPredictableTime 𝓕 σ)
+      (hA : MeasurableSet[𝓕.leftMeasurableSpace σ] (A ∩ {ω | σ ω = τ ω})) :
+      MeasurableSet[𝓕.leftMeasurableSpace τ] (A ∩ {ω | σ ω = τ ω}) := by
+    simpa only [inter_assoc, inter_self] using
+      Filtration.measurableSet_leftMeasurableSpace_inter_eq hA
+        (hσ.measurableSet_leftMeasurableSpace_eq τ)
+  refine ⟨h hσ, fun hA ↦ ?_⟩
+  simp only [eq_comm (a := σ _)] at hA ⊢
+  exact h hτ hA
+
 end IsPredictableTime
 
 section SecondCountable
@@ -324,6 +357,49 @@ theorem isPredictableTime_iff_measurableSet_stochGraph (hτ : IsStoppingTime �
 
 end SecondCountable
 
+/-- If time is a linear order with a least element and a separable order-closed topology, the
+predictable σ-algebra is generated by the stochastic intervals `[[σ, τ[[` between predictable
+times. -/
+theorem Filtration.predictable_eq_generateFrom_stochIco [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [SeparableSpace ι] (𝓕 : Filtration ι m) :
+    𝓕.predictable = MeasurableSpace.generateFrom
+      (image2 stochIco {σ | IsPredictableTime 𝓕 σ} {τ | IsPredictableTime 𝓕 τ}) := by
+  classical
+  refine le_antisymm ?_ (MeasurableSpace.generateFrom_le ?_)
+  swap
+  · rintro _ ⟨σ, hσ, τ, hτ, rfl⟩
+    exact hσ.measurableSet_predictable_stochIco hτ
+  let m' := MeasurableSpace.generateFrom
+    (image2 stochIco {σ | IsPredictableTime 𝓕 σ} {τ | IsPredictableTime 𝓕 τ})
+  have hray {τ : Ω → WithTop ι} (hτ : IsPredictableTime 𝓕 τ) :
+      MeasurableSet[m'] (stochIco τ fun _ ↦ ⊤) :=
+    MeasurableSpace.measurableSet_generateFrom (mem_image2_of_mem hτ (.top 𝓕))
+  -- constant times are predictable: `(-∞, s)` is a countable union of rays `(-∞, b]`, `b < s`
+  have hconst (s : ι) : IsPredictableTime 𝓕 fun _ ↦ (s : WithTop ι) := by
+    obtain ⟨S, -, hSc, he⟩ :=
+      TauCeti.exists_countable_Ioi_eq_biUnion_Ici (OrderDual.toDual s)
+    rw [isPredictableTime_iff, ← MeasurableSet.compl_iff]
+    convert MeasurableSet.biUnion hSc fun b _ ↦
+      measurableSet_predictable_Iic_prod (ℱ := 𝓕) (A := univ) (OrderDual.ofDual b) .univ using 1
+    ext p
+    simpa [OrderDual.le_toDual] using Set.ext_iff.1 he (OrderDual.toDual p.1)
+  -- the rays `(t, ∞) × A` with `A ∈ 𝓕 t` are countable unions of intervals `[[s_A, ∞[[`, `s > t`
+  have hIoi (t : ι) (A : Set Ω) (hA : MeasurableSet[𝓕 t] A) : MeasurableSet[m'] (Ioi t ×ˢ A) := by
+    obtain ⟨S, hSt, hSc, he⟩ := TauCeti.exists_countable_Ioi_eq_biUnion_Ici t
+    simp_rw [he, iUnion_prod_const]
+    refine MeasurableSet.biUnion hSc fun s hs ↦ ?_
+    convert hray ((hconst s).piecewise_top
+      (Filtration.le_leftMeasurableSpace_const (WithTop.coe_lt_coe.2 (hSt hs)) _ hA)) using 1
+    ext p
+    by_cases hp : p.2 ∈ A <;> simp [hp]
+  refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) hIoi
+  have he : ({⊥} : Set ι) ×ˢ A =
+      stochIco (A.piecewise (fun _ ↦ ⊥) fun _ ↦ ⊤) (fun _ ↦ ⊤) \ Ioi ⊥ ×ˢ univ := by
+    ext p
+    by_cases hp : p.2 ∈ A <;> simp [hp]
+  rw [he]
+  exact (hray (.bot_piecewise_top hA)).diff (hIoi ⊥ univ .univ)
+
 /-- On `ℕ`, a random time `τ` is predictable if and only if `{τ ≤ 0}` is known at time `0` and
 `{τ ≤ n + 1}` is known at time `n` for every `n`. -/
 theorem isPredictableTime_nat_iff {𝓕 : Filtration ℕ m} {τ : Ω → WithTop ℕ} :
@@ -341,5 +417,18 @@ theorem isPredictableTime_nat_iff {𝓕 : Filtration ℕ m} {τ : Ω → WithTop
   rw [he]
   exact (measurableSet_predictable_singleton_bot_prod h.1).union
     (.iUnion fun n ↦ measurableSet_predictable_singleton_prod (h.2 n))
+
+/-- On `ℕ`, the times `min (τ - 1) n` are stopping times if `τ` is predictable. They announce `τ` by
+`TauCeti.announces_min_sub_one`. -/
+theorem IsPredictableTime.isStoppingTime_min_sub_one {𝓕 : Filtration ℕ m} {τ : Ω → WithTop ℕ}
+    (hτ : IsPredictableTime 𝓕 τ) (n : ℕ) :
+    IsStoppingTime 𝓕 fun ω ↦ Min.min (τ ω - 1) (WithTop.some n) := fun i ↦ by
+  rcases le_or_gt n i with hni | hin
+  · simp [hni]
+  · convert (isPredictableTime_nat_iff.1 hτ).2 i using 1
+    ext ω
+    cases h : τ ω with
+    | top => simp [h, hin]
+    | coe k => simp [h, hin.not_ge]
 
 end MeasureTheory

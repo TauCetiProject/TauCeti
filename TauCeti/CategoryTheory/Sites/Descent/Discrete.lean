@@ -151,6 +151,11 @@ underlying element. -/
 def homMk {M N : (ofPresheaf.{w'} P).obj (.mk X)} (h : objEquiv X M = objEquiv X N) : M ⟶ N :=
   eqToHom (ULift.ext (Discrete.ext h))
 
+/-- The morphism `homMk h` is the transport along the equality of objects given by `h`. -/
+lemma homMk_eq_eqToHom {M N : (ofPresheaf.{w'} P).obj (.mk X)}
+    (h : objEquiv X M = objEquiv X N) : homMk h = eqToHom ((objEquiv X).injective h) :=
+  rfl
+
 /-- The isomorphism between two objects of a fibre of the discrete pseudofunctor with the same
 underlying element. -/
 def isoMk {M N : (ofPresheaf.{w'} P).obj (.mk X)} (h : objEquiv X M = objEquiv X N) : M ≅ N :=
@@ -213,6 +218,15 @@ def ofPresheafMap {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) :
 lemma ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q)
     {X : Cᵒᵖ} (M : (ofPresheaf.{w'} P).obj (.mk X)) :
     objEquiv X (((ofPresheafMap α).app (.mk X)).toFunctor.obj M) = α.app X (objEquiv X M) :=
+  (rfl)
+
+/-- The strong transformation induced by `α` sends the object of the section `x` to that of
+`α.app X x`. -/
+@[simp]
+lemma ofPresheafMap_app_toFunctor_obj_objEquiv_symm {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) {X : Cᵒᵖ}
+    (x : P.obj X) :
+    ((ofPresheafMap.{w'} α).app (.mk X)).toFunctor.obj ((objEquiv X).symm x) =
+      (objEquiv X).symm (α.app X x) :=
   (rfl)
 
 /-- The components of the strong transformation induced by a morphism of presheaves are

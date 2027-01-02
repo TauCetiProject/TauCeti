@@ -91,10 +91,8 @@ theorem strictComplexes_iff {E : CochainComplex X.Modules ℤ} :
 
 /-- The homology of a strict complex vanishes outside a finite set of degrees. -/
 theorem exists_finset_isZero_homology {E : CochainComplex X.Modules ℤ}
-    (hE : 𝒥.strictComplexes E) : ∃ s : Finset ℤ, ∀ n ∉ s, IsZero (E.homology n) := by
-  obtain ⟨s, hs⟩ :=
-    (CochainComplex.bounded_iff_exists_finset_isZero_X _ E).mp (strictComplexes_iff.mp hE).1
-  exact ⟨s, fun n hn ↦ (E.sc n).isZero_homology_of_isZero_X₂ (hs n hn)⟩
+    (hE : 𝒥.strictComplexes E) : ∃ s : Finset ℤ, ∀ n ∉ s, IsZero (E.homology n) :=
+  CochainComplex.exists_finset_isZero_homology_of_bounded (strictComplexes_iff.mp hE).1
 
 /-! ### Closure properties -/
 

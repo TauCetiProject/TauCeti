@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.HahnSeries.Map
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 import Mathlib.FieldTheory.PrimeField
+import TauCeti.RingTheory.PowerSeries.SubringCoeff
 
 /-!
 # Laurent series with coefficients in a subfield or a subring
@@ -38,6 +39,9 @@ this expresses, for instance, that a `q`-expansion has algebraic integer coeffic
   (`TauCeti.LaurentSeries.coeffSubfield_toSubring`), so the lemmas above specialize to it.
 * `TauCeti.LaurentSeries.mem_coeffSubfield_bot_iff`: over a field of characteristic zero, having
   coefficients in the smallest subfield means having coefficients in the image of `ℚ`.
+* `TauCeti.LaurentSeries.exists_powerSeries_map_eq`: a Laurent series with coefficients in the image
+  of `A` that agrees with the image of `a : A` at `X = 0` is the image of a power series over `A`
+  with constant coefficient `a`.
 -/
 
 public noncomputable section
@@ -186,5 +190,25 @@ theorem single_mem_coeffSubfield {n : ℤ} {c : L} :
 /-- A constant Laurent series lies in `coeffSubfield K` exactly when its value lies in `K`. -/
 theorem C_mem_coeffSubfield {c : L} : HahnSeries.C c ∈ coeffSubfield K ↔ c ∈ K := by
   rw [mem_coeffSubfield_iff_mem_coeffSubring, C_mem_coeffSubring, Subfield.mem_toSubring]
+
+/-! ### Coefficients in the image of a ring -/
+
+/-- Let `F` be a Laurent series over a field with coefficients in the image of a ring `A`. If `F`
+agrees with the image of `a` at `X = 0`, then `F` is the image of a power series over `A` with
+constant coefficient `a`. -/
+theorem exists_powerSeries_map_eq {A : Type*} [Ring A] {f : A →+* L} {F : LaurentSeries L}
+    (hF : F ∈ coeffSubring f.range) {a : A} (h : Valued.v (F - HahnSeries.C (f a)) < 1) :
+    ∃ P : PowerSeries A, PowerSeries.constantCoeff P = a ∧ (P.map f : LaurentSeries L) = F := by
+  obtain ⟨g, hg⟩ := mem_range_ofPowerSeries_iff.2 (_root_.LaurentSeries.valuation_le_one_iff.1 h.le)
+  have hg0 : PowerSeries.constantCoeff g = 0 := valuation_coe_lt_one_iff.1 (hg ▸ h)
+  obtain rfl : ((PowerSeries.C (f a) + g : PowerSeries L) : LaurentSeries L) = F := by
+    rw [PowerSeries.coe_add, PowerSeries.coe_C]
+    exact add_eq_of_eq_sub' hg
+  obtain ⟨q, hq⟩ := (PowerSeries.mem_map_range f).2 (coe_mem_coeffSubring.1 hF)
+  have hq0 : f (PowerSeries.constantCoeff q) = f a := by
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, ← PowerSeries.coeff_map, hq]
+    simp [hg0]
+  refine ⟨q + PowerSeries.C (a - PowerSeries.constantCoeff q), by simp, congrArg _ ?_⟩
+  rw [map_add, hq, PowerSeries.map_C, map_sub, hq0, sub_self, map_zero, add_zero]
 
 end TauCeti.LaurentSeries

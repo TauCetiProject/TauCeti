@@ -11,8 +11,8 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Dominance
 # Specht multiplicities in Young permutation modules
 
 For a Young diagram `lam` and a partition `μ` of its number of cells, the multiplicity of the
-Specht representation `S^lam` in the Young permutation module `M^μ` is the dimension of the
-intertwiner space
+Specht representation `S^lam` in the Young permutation module `M^μ` over `ℚ` is the dimension
+of the intertwiner space
 
 `Hom_{Sₙ}(S^lam, M^μ)`.
 
@@ -29,13 +29,16 @@ particular, they supply the unitriangular part of the multiplicity statement in 
 
 * `TauCeti.spechtMultiplicity`: the multiplicity of `S^lam` in `M^μ`.
 * `TauCeti.spechtSelfMultiplicityEquiv`: the canonical equivalence
-  `ℚ ≃ₗ[ℚ] Hom_{Sₙ}(S^lam, M^lam)` given by scalar multiples of the inclusion.
+  `R ≃ₗ[R] Hom_{Sₙ}(S^lam, M^lam)` given by scalar multiples of the inclusion, over any
+  commutative ring `R` in which multiplication by `2` is injective.
 
 ## Main results
 
 * `TauCeti.spechtMultiplicity_eq_zero_of_not_dominates`: the multiplicity vanishes outside the
   dominance cone.
 * `TauCeti.dominates_of_spechtMultiplicity_ne_zero`: a nonzero multiplicity forces dominance.
+* `TauCeti.spechtSelfMultiplicityEquiv_symm_apply`: the inverse reads off the coefficient of
+  `{t}` in the image of `e_t` for any tableau `t`.
 * `TauCeti.spechtMultiplicity_self`: the diagonal multiplicity is one.
 
 ## References
@@ -74,11 +77,12 @@ the unitriangular multiplicity matrix in Young's rule. -/
 @[simp]
 theorem spechtMultiplicity_eq_zero_of_not_dominates (μ : lam.card.Partition)
     (h : ¬(shapePartition lam).Dominates μ) : spechtMultiplicity lam μ = 0 := by
+  have h2 : IsLeftRegular (2 : ℚ) := (IsRegular.of_ne_zero two_ne_zero).left
   have : Subsingleton
       (Representation.IntertwiningMap (spechtSubrepresentation (R := ℚ) lam).toRepresentation
         (permutationModule (R := ℚ) μ).ρ) :=
     ⟨fun f g => sub_eq_zero.mp
-      (intertwiningMap_eq_zero_of_not_dominates μ h (f - g))⟩
+      (h2.intertwiningMap_eq_zero_of_not_dominates μ h (f - g))⟩
   exact Module.finrank_zero_of_subsingleton
 
 /-- **A nonzero Specht multiplicity forces dominance.** -/
@@ -89,101 +93,57 @@ theorem dominates_of_spechtMultiplicity_ne_zero (μ : lam.card.Partition)
 
 /-! ### The diagonal intertwiner space -/
 
-/-- Every intertwiner `S^lam → M^lam` is a scalar multiple of the canonical inclusion.  This
-characterizes the diagonal intertwiner space and yields the diagonal case of Young's rule. -/
-private theorem exists_intertwiningMap_eq_smul_subtype
-    (f : Representation.IntertwiningMap (spechtSubrepresentation (R := ℚ) lam).toRepresentation
-      (permutationModule (R := ℚ) (shapePartition lam)).ρ) :
-    ∃ κ : ℚ, f = κ • (spechtSubrepresentation (R := ℚ) lam).subtype := by
-  obtain ⟨t⟩ := YoungTableau.nonempty lam
-  obtain ⟨v, hv, hbv⟩ :=
-    exists_mem_asAlgebraHom_columnAntisymmetrizer_eq_polytabloid t
-  let v' : (spechtSubrepresentation (R := ℚ) lam).toSubmodule := ⟨v, hv⟩
-  let et : (spechtSubrepresentation (R := ℚ) lam).toSubmodule :=
-    ⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩
-  have hmap : f
-      ((spechtSubrepresentation (R := ℚ) lam).toRepresentation.asAlgebraHom
-        (columnAntisymmetrizer (R := ℚ) t) v') =
-      (permutationModule (R := ℚ) (shapePartition lam)).ρ.asAlgebraHom
-        (columnAntisymmetrizer (R := ℚ) t) (f v') :=
-    (Representation.IntertwiningMap.equivLinearMapAsModule _ _ f).map_smul'
-      (columnAntisymmetrizer (R := ℚ) t) v'
-  have hbet :
-      (spechtSubrepresentation (R := ℚ) lam).toRepresentation.asAlgebraHom
-          (columnAntisymmetrizer (R := ℚ) t) v' = et := by
-    apply Subtype.ext
-    simpa only [v', et, Subrepresentation.coe_toRepresentation_asAlgebraHom_apply] using hbv
-  have hκ := asAlgebraHom_columnAntisymmetrizer_eq_tabloidForm_smul t (f v')
-  set κ : ℚ := tabloidForm (shapePartition lam) (f v') (polytabloid (R := ℚ) t)
-  refine ⟨κ, ?_⟩
-  have het : f et = κ • (et : (permutationModule (R := ℚ) (shapePartition lam)).V) := by
-    rw [← hbet, hmap, hκ]
-    simpa only [et] using congrArg
-      (fun x : (spechtSubrepresentation (R := ℚ) lam).toSubmodule =>
-        κ • (x : (permutationModule (R := ℚ) (shapePartition lam)).V)) hbet.symm
-  have hspan := spechtSubrepresentation_span_orbit_polytabloid_eq_top (R := ℚ) t
-  apply Representation.IntertwiningMap.ext
-  refine (Submodule.linearMap_eq_iff_of_span_eq_top _ _ hspan).2 ?_
-  rintro ⟨_, ⟨σ, rfl⟩⟩
-  have hf := Representation.IntertwiningMap.isIntertwining
-    (spechtSubrepresentation (R := ℚ) lam).toRepresentation
-    (permutationModule (R := ℚ) (shapePartition lam)).ρ f σ et
-  rw [het] at hf
-  simpa only [Representation.IntertwiningMap.toLinearMap_apply,
-    Representation.IntertwiningMap.smul_apply, Subrepresentation.coe_subtype,
-    Subrepresentation.toRepresentation_apply, LinearMap.restrict_apply, map_smul] using hf
+section CommRing
 
-/-- Scalar multiplication of the inclusion `S^lam ↪ M^lam`, as a linear map into the diagonal
-intertwiner space. -/
-private noncomputable def scalarToSpechtIntertwiningMap (lam : YoungDiagram) :
-    ℚ →ₗ[ℚ] Representation.IntertwiningMap (spechtSubrepresentation (R := ℚ) lam).toRepresentation
-      (permutationModule (R := ℚ) (shapePartition lam)).ρ where
-  toFun κ := κ • (spechtSubrepresentation (R := ℚ) lam).subtype
-  map_add' κ ν := by rw [add_smul]
-  map_smul' κ ν := by rw [smul_eq_mul, mul_smul, RingHom.id_apply]
+variable {R : Type*} [CommRing R]
 
-private theorem scalarToSpechtIntertwiningMap_injective (lam : YoungDiagram) :
-    Function.Injective (scalarToSpechtIntertwiningMap lam) := by
-  intro κ ν hκν
-  obtain ⟨t⟩ := YoungTableau.nonempty lam
-  let et : (spechtSubrepresentation (R := ℚ) lam).toSubmodule :=
-    ⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩
-  have happ : κ • (polytabloid (R := ℚ) t : (permutationModule (R := ℚ) (shapePartition lam)).V) =
-      ν • (polytabloid (R := ℚ) t : (permutationModule (R := ℚ) (shapePartition lam)).V) := by
-    simpa only [scalarToSpechtIntertwiningMap,
-      LinearMap.coe_mk, AddHom.coe_mk, Representation.IntertwiningMap.smul_apply,
-      Subrepresentation.coe_subtype, et] using
-      DFunLike.congr_fun hκν et
-  have hpoly : (polytabloid (R := ℚ) t : (permutationModule (R := ℚ) (shapePartition lam)).V) ≠ 0 :=
-    polytabloid_ne_zero t
-  have hsub : (κ - ν) • (polytabloid (R := ℚ) t : (permutationModule (R := ℚ) (shapePartition
-    lam)).V) = 0 := by
-    rw [sub_smul]
-    exact sub_eq_zero.mpr happ
-  exact sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right hpoly)
-
-/-- **The diagonal intertwiner space is one-dimensional.**  The equivalence sends a scalar `κ`
-to `κ` times the canonical inclusion `S^lam ↪ M^lam`. -/
-noncomputable def spechtSelfMultiplicityEquiv (lam : YoungDiagram) :
-    ℚ ≃ₗ[ℚ] Representation.IntertwiningMap (spechtSubrepresentation (R := ℚ) lam).toRepresentation
-      (permutationModule (R := ℚ) (shapePartition lam)).ρ :=
-  LinearEquiv.ofBijective (scalarToSpechtIntertwiningMap lam)
-    ⟨scalarToSpechtIntertwiningMap_injective lam,
-      fun f => by
-        obtain ⟨κ, hκ⟩ := exists_intertwiningMap_eq_smul_subtype f
-        exact ⟨κ, hκ.symm⟩⟩
+/-- **Every diagonal intertwiner is a unique scalar multiple of the inclusion** `S^lam ↪ M^lam`
+when multiplication by `2` is injective in `R`. The scalar is the coefficient of `{t}` in the
+image of `e_t` for any tableau `t`, even when the order of its column group is zero in `R`. -/
+noncomputable def spechtSelfMultiplicityEquiv (lam : YoungDiagram) (h2 : IsLeftRegular (2 : R)) :
+    R ≃ₗ[R] Representation.IntertwiningMap (spechtSubrepresentation (R := R) lam).toRepresentation
+      (permutationModule (R := R) (shapePartition lam)).ρ :=
+  LinearEquiv.ofBijective
+    (LinearMap.toSpanSingleton R _ (spechtSubrepresentation (R := R) lam).subtype) <| by
+    refine ⟨lam.toSpanSingleton_spechtSubrepresentation_subtype_injective, fun f ↦ ?_⟩
+    obtain ⟨t⟩ := YoungTableau.nonempty lam
+    let e : (spechtSubrepresentation (R := R) lam).toSubmodule :=
+      ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩
+    refine ⟨(f e).coeff (tabloid t), ?_⟩
+    rw [LinearMap.toSpanSingleton_apply]
+    apply spechtSubrepresentation_intertwiningMap_ext t
+    rw [Representation.IntertwiningMap.smul_apply, Subrepresentation.coe_subtype]
+    exact (eq_coeff_smul_polytabloid_of_forall_mem_colSubgroup h2 t (f e)
+      (f.apply_polytabloid_of_mem_colSubgroup t)).symm
 
 /-- The diagonal equivalence sends `κ` to `κ` times the inclusion. -/
 @[simp]
-theorem spechtSelfMultiplicityEquiv_apply (lam : YoungDiagram) (κ : ℚ) :
-    spechtSelfMultiplicityEquiv lam κ = κ • (spechtSubrepresentation (R := ℚ) lam).subtype := (rfl)
+theorem spechtSelfMultiplicityEquiv_apply (lam : YoungDiagram) (h2 : IsLeftRegular (2 : R))
+    (κ : R) :
+    spechtSelfMultiplicityEquiv lam h2 κ = κ • (spechtSubrepresentation (R := R) lam).subtype :=
+  (rfl)
+
+/-- The inverse diagonal equivalence recovers the scalar from the coefficient of `{t}` in
+`f e_t`. Any tableau `t` works; it is not determined by the left-hand side. -/
+theorem spechtSelfMultiplicityEquiv_symm_apply (h2 : IsLeftRegular (2 : R)) (t : YoungTableau lam)
+    (f : Representation.IntertwiningMap (spechtSubrepresentation (R := R) lam).toRepresentation
+      (permutationModule (R := R) (shapePartition lam)).ρ) :
+    (spechtSelfMultiplicityEquiv lam h2).symm f =
+      (f ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩).coeff (tabloid t) := by
+  obtain ⟨κ, rfl⟩ := (spechtSelfMultiplicityEquiv lam h2).surjective f
+  rw [LinearEquiv.symm_apply_apply, spechtSelfMultiplicityEquiv_apply lam h2 κ]
+  simp only [Representation.IntertwiningMap.smul_apply, Subrepresentation.coe_subtype,
+    MonoidAlgebra.coeff_smul_apply, polytabloid_coeff_tabloid, smul_eq_mul, mul_one]
+
+end CommRing
 
 /-- **The diagonal Specht multiplicity is one.**  There is exactly one copy of `S^lam` in
 `M^lam`: every equivariant map `S^lam → M^lam` is a scalar multiple of the inclusion. -/
 @[simp]
 theorem spechtMultiplicity_self (lam : YoungDiagram) :
     spechtMultiplicity lam (shapePartition lam) = 1 := by
-  rw [spechtMultiplicity, ← (spechtSelfMultiplicityEquiv lam).finrank_eq]
+  have h2 : IsLeftRegular (2 : ℚ) := (IsRegular.of_ne_zero two_ne_zero).left
+  rw [spechtMultiplicity, ← (spechtSelfMultiplicityEquiv lam h2).finrank_eq]
   exact Module.finrank_self ℚ
 
 end TauCeti

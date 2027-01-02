@@ -85,6 +85,8 @@ generally, a map agreeing with `L ∘ F` up to `o(‖F‖)` at a zero of `F` has
   of coordinates of the source.
 * `TauCeti.HomologicalOrientation.localIndex_eq_sign_det_mul_of_apply_eq_sub`: the local index of a
   difference under a change of coordinates of the target.
+* `TauCeti.HomologicalOrientation.localIndex_neg_map`: negating a map into an `n`-dimensional
+  space multiplies its local index by `(-1) ^ n`.
 
 ## References
 
@@ -386,6 +388,22 @@ theorem localIndex_eq_sign_det_mul_of_apply_eq_sub {F G' : C(M, V)} {a b : M →
   -- `G' - L ∘ F` is the error of the strict derivative of `Ψ` along `(a, b)`.
   refine o.localIndex_eq_sign_det_mul_of_isLittleO o' hV (by rw [hF, hab, sub_self]) hL ?_
   convert hΨ.isLittleO.comp_tendsto hT using 1 <;> ext p <;> simp [hF, hG']
+
+include hV in
+/-- **The local index of a negated map**: negation multiplies the local index of a map into an
+`n`-dimensional normed space by `(-1) ^ n`. -/
+theorem localIndex_neg_map (f : C(M, V)) (x : M) :
+    o.localIndex o' (-f) x = (-1) ^ n * o.localIndex o' f x := by
+  let ν : C(V, V) := ⟨Neg.neg, continuous_neg⟩
+  have hν : o'.localIndex o' ν (f x) = (-1) ^ n := by
+    have hdet : (-ContinuousLinearMap.id ℝ V).det = (-1) ^ n := by
+      rw [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_neg, ← neg_one_smul ℝ,
+        LinearMap.det_smul, hV]
+      simp
+    rw [o'.localIndex_eq_sign_det hV (f := ν) (hasFDerivAt_id (f x)).neg (by simp [hdet]), hdet]
+    rcases n.even_or_odd with h | h <;> simp [h.neg_one_pow]
+  exact (o.localIndex_comp o' o' hV (f := f) (g := ν) (eventually_nhdsWithin_of_forall
+    fun z hz h ↦ hz (neg_injective h))).trans (by rw [hν])
 
 end TargetChange
 

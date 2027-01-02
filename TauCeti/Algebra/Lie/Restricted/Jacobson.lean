@@ -27,8 +27,9 @@ additive, but its failure to be additive is a Lie polynomial: Jacobson's formula
 
 where `Λ_p(x, y) = ∑_{0 < i < p} s_i(x, y)` and `i • s_i(x, y)` is the coefficient of `t ^ (i - 1)`
 in `ad(t x + y) ^ (p - 1) (x)`. This is the identity behind the axioms of a restricted Lie algebra,
-whose `p`-map satisfies `(x + y)^[p] = x^[p] + y^[p] + Λ_p(x, y)`, and behind the additivity of
-the `p`-th power of derivations and of the `p`-curvature of a flat connection.
+whose `p`-map satisfies `(x + y)^[p] = x^[p] + y^[p] + Λ_p(x, y)`, behind the formula
+`(D + E) ^ p = D ^ p + E ^ p + Λ_p(D, E)` for derivations `D` and `E`, and behind the additivity of
+the `p`-curvature of a flat connection.
 
 We work in an arbitrary Lie ring `L`. `jacobsonCoeff x y k j` is the coefficient of `t ^ j` in
 `ad(t x + y) ^ k (x)`, defined by the recursion that `ad(t x + y)` induces on coefficients;
