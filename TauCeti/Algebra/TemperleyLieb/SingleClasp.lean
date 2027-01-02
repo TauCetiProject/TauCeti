@@ -84,7 +84,8 @@ private theorem jonesWenzl_add_two_eq_add_smul_aux :
         map_add, map_smul, map_mul]
     have hFH : F * H = F := by
       simpa only [F, H, ← map_mul] using
-        congrArg strandIncl (jonesWenzl_mul_strandIncl_jonesWenzl hprev)
+        congrArg strandIncl
+          (jonesWenzl_mul_strandIncl_jonesWenzl (isUnit_qInt_of_le n.le_succ hprev))
     have hEH : E * H = H * E :=
       (commute_e_last_strandIncl_strandIncl (jonesWenzl δ (n + 1))).eq
     have hFEH : F * E * H = F * E := by

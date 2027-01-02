@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.UpperUnitriangular
+public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.Whittaker.Function
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
@@ -42,10 +44,13 @@ expresses `W_φ` on `GLₙ₋₁` as a Whittaker coefficient of `c_φ`.
   `W_φ(v g) = ψ_N(v) W_φ(g)`, and
   `TauCeti.GlobalNumberFields.isWhittakerFunction_whittakerCoefficient`: `W_φ` is a Whittaker
   function in the sense of `TauCeti.IsWhittakerFunction`.
-* `TauCeti.GlobalNumberFields.whittakerCoefficient_comp_mul_right`: `φ ↦ W_φ` commutes with right
-  translation.
+* `TauCeti.GlobalNumberFields.whittakerCoefficient_comp_mul_right`,
+  `TauCeti.GlobalNumberFields.whittakerCoefficient_rightRegular_apply`: `φ ↦ W_φ` commutes with
+  right translation.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_upperUnitriangularGroupMap_mul`: `W_φ` is left
-  invariant under `N(K)`.
+  invariant under `N(K)`, and
+  `TauCeti.GlobalNumberFields.whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq`:
+  `W_φ([[γ, 0], [0, 1]] g)` depends only on the coset of `γ` in `Nₙ(K) \ GLₙ(K)`.
 * `TauCeti.GlobalNumberFields.continuous_whittakerCoefficient`: `W_φ` is continuous when `ψ` and `φ`
   are.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_add`,
@@ -172,12 +177,39 @@ theorem whittakerCoefficient_upperUnitriangularGroupMap_mul
     UpperUnitriangularGroup.adjacentChar_map_eq_one (a := 1) hK fun _ ↦ one_mem _,
     Circle.coe_one, one_mul]
 
+/-- If `φ` is left invariant under `N(K)`, then `W_φ([[γ, 0], [0, 1]] g)`, for `γ ∈ GLₙ(K)`, depends
+only on the coset of `γ` in `Nₙ(K) \ GLₙ(K)`. -/
+theorem whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) {γ δ : GL (Fin n) K}
+    (h : (Quotient.mk _ γ : UpperUnitriangularQuotient (Fin n) K) = Quotient.mk _ δ)
+    (g : GL (Fin (n + 1)) 𝔸[K]) :
+    whittakerCoefficient ψ φ
+        (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ) 0 * g) =
+      whittakerCoefficient ψ φ
+        (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) δ) 0 * g) := by
+  obtain ⟨u, hu, rfl⟩ := UpperUnitriangularQuotient.mk_eq_mk_iff.1 h
+  rw [← whittakerCoefficient_upperUnitriangularGroupMap_mul hK hφ
+    (UpperUnitriangularGroup.lastColumnEquiv (⟨u, hu⟩, 0))
+    (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) δ) 0 * g), ← mul_assoc]
+  simp [Function.comp_def, ← Pi.zero_def]
+
 /-- **Right translation**: the Whittaker coefficient of `x ↦ φ(x h)` at `g` is `W_φ(g h)`. -/
 @[simp]
 theorem whittakerCoefficient_comp_mul_right (ψ : AddChar 𝔸[K] Circle)
     (φ : GL (Fin (n + 1)) 𝔸[K] → ℂ) (h g : GL (Fin (n + 1)) 𝔸[K]) :
     whittakerCoefficient ψ (fun x ↦ φ (x * h)) g = whittakerCoefficient ψ φ (g * h) := by
   simp only [whittakerCoefficient, mul_assoc]
+
+/-- The Whittaker coefficient of the right translate of `φ` by `h` is the right translate of `W_φ`,
+for the right regular representation. -/
+@[simp]
+theorem whittakerCoefficient_rightRegular_apply (ψ : AddChar 𝔸[K] Circle)
+    (φ : GL (Fin (n + 1)) 𝔸[K] → ℂ) (h g : GL (Fin (n + 1)) 𝔸[K]) :
+    whittakerCoefficient ψ (Representation.rightRegular ℂ _ ℂ h φ) g =
+      whittakerCoefficient ψ φ (g * h) := by
+  rw [funext (Representation.rightRegular_apply h φ), whittakerCoefficient_comp_mul_right]
 
 /-- The Whittaker coefficient is homogeneous in `φ`. -/
 @[simp]

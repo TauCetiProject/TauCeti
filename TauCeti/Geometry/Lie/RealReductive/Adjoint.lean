@@ -51,10 +51,8 @@ theorem Ad_lieExp_eq_one_iff_of_differential_add_mem_center {X : LeftInvariantDe
       rw [LinearMap.mem_ker, hY]
       by_cases h0 : Y = 0
       · simp [h0]
-      rw [LeftInvariantDerivation.Ad_lieExp_eq_normedExp] at h
       have he : Real.exp μ • Y = Y := by
-        rw [Real.exp_eq_exp_ℝ, ← LieDerivation.normedExp_apply_of_apply_eq_smul
-          (LieDerivation.ad ℝ _ X) (x := Y) (μ := μ) (by simpa using hY), h]
+        rw [← Ad_lieExp_apply_of_lie_eq_smul (I := I) (X := X) (by rw [← ad_apply ℝ, hY]), h]
         rfl
       have hμ := (Real.exp_eq_one_iff μ).mp
         (smul_left_injective ℝ h0 (he.trans (one_smul ℝ Y).symm))

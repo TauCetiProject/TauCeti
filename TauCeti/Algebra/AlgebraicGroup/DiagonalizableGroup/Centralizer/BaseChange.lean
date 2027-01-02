@@ -15,9 +15,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adjoint
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 
 /-!
@@ -72,8 +72,7 @@ theorem isCentralPoint_of_weightSpace_eq_top [CommMonoid X] {H V : Type u} [Comm
     (hV : Comodule.IsFaithful (k := E) (H := H) (V := V)) {x : X}
     (hx : DiagonalizableGroup.weightSpace (L ⊗[E] V) ν.toCoalgHom x = ⊤) :
     HopfAlgebra.IsCentralPoint (toConv ν.toAlgHom) :=
-  HopfAlgebra.isCentralPoint_of_endOfPoint_one_tmul_eq_tmul (hV.baseChange (K := L)) fun v ↦
-    (DiagonalizableGroup.mem_weightSpace_iff_endOfPoint _ _ _ v).mp (hx ▸ Submodule.mem_top)
+  (hV.baseChange (K := L)).isCentralPoint_of_weightSpace_eq_top hx
 
 section Connected
 

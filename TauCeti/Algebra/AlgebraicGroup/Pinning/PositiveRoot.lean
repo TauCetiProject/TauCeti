@@ -45,10 +45,15 @@ by adding positive roots.
   positive, also for a closed subgroup which is not a Borel subgroup.
 * `TauCeti.SplitMaximalTorus.IsPositiveRoot.of_isSimpleRoot_imp`: a closed subgroup for which the
   simple roots are positive has all positive roots.
+* `TauCeti.SplitMaximalTorus.le_borel_of_isSimpleRoot_imp`: a closed subgroup which contains the
+  torus and for which the simple roots are positive contains the Borel subgroup.
 * `TauCeti.SplitMaximalTorus.borel_eq_of_isSimpleRoot_imp`: the simple roots determine the Borel
   subgroup.
-* `TauCeti.SplitMaximalTorus.eq_top_of_adjointWeightSpace_le`: over a field, the torus and the
-  root spaces of the simple roots and of their negatives generate the Lie algebra.
+* `TauCeti.SplitMaximalTorus.hom_mem_of_isSimpleRoot`: a homomorphism from a reductive group maps
+  the Borel subgroup into a closed subgroup `I` if it maps the torus into `I` and its differential
+  maps the simple root spaces into the Lie algebra of `I`.
+* `TauCeti.SplitMaximalTorus.eq_top_of_adjointWeightSpace_le`: over a field of characteristic zero,
+  the torus and the root spaces of the simple roots and of their negatives generate the Lie algebra.
 
 ## References
 
@@ -58,7 +63,7 @@ by adding positive roots.
 
 public section
 
-open Module
+open CategoryTheory Module
 
 namespace TauCeti.SplitMaximalTorus
 
@@ -201,28 +206,35 @@ theorem IsPositiveRoot.of_isSimpleRoot_imp
   hα.induction hH hB hBT h fun β γ _ _ hβγ h₁ h₂ ↦
     h₁.add hH h₂ ((T.isPositiveRoot_iff B (β + γ)).mp hβγ).1
 
-/-- `borel_eq_of_isSimpleRoot_imp` over a field. -/
-private theorem borel_eq_of_isSimpleRoot_imp_of_field {k : Type u} [Field k] [CharZero k]
-    {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (T : SplitMaximalTorus k H r) {B B' : HopfIdeal k H} (hB : B.IsBorelOver k H)
-    (hBT : B ≤ T.definingIdeal) (hB' : B'.IsBorelOver k H) (hBT' : B' ≤ T.definingIdeal)
-    (h : ∀ α, T.IsSimpleRoot B α → T.IsPositiveRoot B' α) : B = B' := by
-  have hH' := reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH
-  have himp {α} : T.IsPositiveRoot B α → T.IsPositiveRoot B' α :=
-    .of_isSimpleRoot_imp hH' hB hBT h
-  -- If `α` is positive only for `B'`, then `-α` is positive for `B`, hence also for `B'`.
-  have hpos (α) : T.IsPositiveRoot B α ↔ T.IsPositiveRoot B' α := by
-    refine ⟨himp, fun hα ↦ by_contra fun hα' ↦ ?_⟩
-    have hroot := ((T.isPositiveRoot_iff B' α).mp hα).1
-    exact (T.isPositiveRoot_neg_iff hH' hB' hBT' hroot).mp
-      (himp ((T.isPositiveRoot_neg_iff hH' hB hBT hroot).mpr hα')) hα
-  refine HopfIdeal.eq_of_lieSubalgebra_eq_of_geometricallyConnected
-    hB.isBorel.isBorelCandidate.geometricallyConnected
-    hB'.isBorel.isBorelCandidate.geometricallyConnected ?_
-  rw [← LieSubalgebra.toSubmodule_inj, T.lieSubalgebra_eq_sup_iSup_isPositiveRoot hH hBT,
-    T.lieSubalgebra_eq_sup_iSup_isPositiveRoot hH hBT']
-  simp only [hpos]
+/-- **A closed subgroup contains a Borel subgroup as soon as it contains the torus and the simple
+roots are positive for it**, in a reductive group over a domain of characteristic zero. The closed
+subgroup `B'` need not be a Borel subgroup. -/
+theorem le_borel_of_isSimpleRoot_imp
+    (hH : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H))
+    (T : SplitMaximalTorus R H r) {B B' : HopfIdeal R H} (hB : B.IsBorelOver R H)
+    (hBT : B ≤ T.definingIdeal) (hBT' : B' ≤ T.definingIdeal)
+    (h : ∀ α, T.IsSimpleRoot B α → T.IsPositiveRoot B' α) : B' ≤ B := by
+  let K := FractionRing R
+  have hinj := FaithfulSMul.algebraMap_injective R K
+  have : CharZero K := charZero_of_injective_algebraMap hinj
+  have : Algebra.Smooth R H := hH.smooth
+  have hHK := (hH.baseChange K).reductiveCommHopfAlgProperty
+  have hle {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal) :
+      CommHopfAlgCat.baseChangeHopfIdeal (K := K) I ≤ (T.baseChange K).definingIdeal := by
+    rw [definingIdeal_baseChange]
+    exact CommHopfAlgCat.baseChangeHopfIdeal_mono hI
+  -- The quotient by `B` is smooth, so it is flat and embeds in its generic fiber.
+  have := hB.smooth
+  have := Algebra.Smooth.flat R (CommHopfAlgCat.quotient H B)
+  refine (CommHopfAlgCat.baseChangeHopfIdeal_le_iff hinj).mp ?_
+  refine HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected
+    (hB.baseChange K).isBorel.isBorelCandidate.geometricallyConnected ?_
+  rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
+    (T.baseChange K).lieSubalgebra_eq_sup_iSup_isPositiveRoot hHK (hle hBT),
+    (T.baseChange K).lieSubalgebra_eq_sup_iSup_isPositiveRoot hHK (hle hBT')]
+  refine sup_le_sup_left (Submodule.map_mono <| biSup_mono fun α ↦ ?_) _
+  rw [isPositiveRoot_baseChange_iff, isPositiveRoot_baseChange_iff]
+  exact .of_isSimpleRoot_imp hH hB hBT h
 
 /-- **A Borel subgroup containing a split maximal torus is determined by its simple roots**, in a
 reductive group over a domain of characteristic zero. It is enough that the simple roots for `B` are
@@ -232,26 +244,38 @@ theorem borel_eq_of_isSimpleRoot_imp
     (T : SplitMaximalTorus R H r) {B B' : HopfIdeal R H} (hB : B.IsBorelOver R H)
     (hBT : B ≤ T.definingIdeal) (hB' : B'.IsBorelOver R H) (hBT' : B' ≤ T.definingIdeal)
     (h : ∀ α, T.IsSimpleRoot B α → T.IsPositiveRoot B' α) : B = B' := by
-  let K := FractionRing R
-  have hinj := FaithfulSMul.algebraMap_injective R K
-  have : CharZero K := charZero_of_injective_algebraMap hinj
-  have : Algebra.Smooth R H := hH.smooth
-  have hle {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal) :
-      CommHopfAlgCat.baseChangeHopfIdeal (K := K) I ≤ (T.baseChange K).definingIdeal := by
-    rw [definingIdeal_baseChange]
-    exact CommHopfAlgCat.baseChangeHopfIdeal_mono hI
-  have hK := (T.baseChange K).borel_eq_of_isSimpleRoot_imp_of_field
-    (hH.baseChange K).reductiveCommHopfAlgProperty (hB.baseChange K) (hle hBT) (hB'.baseChange K)
-    (hle hBT') fun α ↦ by
-      rw [isSimpleRoot_baseChange_iff, isPositiveRoot_baseChange_iff]
-      exact h α
-  -- The quotients by `B` and `B'` are smooth, so they are flat and embed in their generic fibers.
-  have := hB.smooth
-  have := hB'.smooth
-  have := Algebra.Smooth.flat R (CommHopfAlgCat.quotient H B)
-  have := Algebra.Smooth.flat R (CommHopfAlgCat.quotient H B')
-  exact le_antisymm ((CommHopfAlgCat.baseChangeHopfIdeal_le_iff hinj).mp hK.le)
-    ((CommHopfAlgCat.baseChangeHopfIdeal_le_iff hinj).mp hK.ge)
+  refine le_antisymm (T.le_borel_of_isSimpleRoot_imp hH hB' hBT' hBT fun α hα ↦ ?_)
+    (T.le_borel_of_isSimpleRoot_imp hH hB hBT hBT' h)
+  -- If `α` is positive only for `B'`, then `-α` is positive for `B`, hence also for `B'`.
+  by_contra hα'
+  have hroot := ((T.isPositiveRoot_iff B' α).mp hα.isPositiveRoot).1
+  exact (T.isPositiveRoot_neg_iff hH hB' hBT' hroot).mp
+    (.of_isSimpleRoot_imp hH hB hBT h ((T.isPositiveRoot_neg_iff hH hB hBT hroot).mpr hα'))
+    hα.isPositiveRoot
+
+/-- **A homomorphism maps a Borel subgroup into a closed subgroup as soon as it does so on the torus
+and on the root spaces of the simple roots.** Let `B` be a Borel subgroup containing a split maximal
+torus `T` of a reductive group over a domain of characteristic zero, and let `f` be the coordinate
+map of a homomorphism to an affine group scheme with a closed subgroup `I`. If `T` maps into `I`,
+and the differential maps the root spaces of the simple roots into the Lie algebra of `I`, then `B`
+maps into `I`. -/
+theorem hom_mem_of_isSimpleRoot
+    (hH : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H))
+    (T : SplitMaximalTorus R H r) {B : HopfIdeal R H} (hB : B.IsBorelOver R H)
+    (hBT : B ≤ T.definingIdeal) {L : CommHopfAlgCat.{u} R} {f : L ⟶ H} {I : HopfIdeal R L}
+    (htorus : ∀ x ∈ I, f.hom x ∈ T.definingIdeal)
+    (hsimple : ∀ α, T.IsSimpleRoot B α →
+      ∀ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α),
+        Derivation.cotangentLinearEquiv (B := R) (Derivation.dualCotangentMap f.hom y) ∈
+          I.lieSubalgebra (B := R))
+    {x : L} (hx : x ∈ I) : f.hom x ∈ B := by
+  -- The preimage of `I` is a closed subgroup which contains `T`.
+  refine HopfIdeal.map_le_iff.mp (T.le_borel_of_isSimpleRoot_imp hH hB hBT
+    (HopfIdeal.map_le_iff.mpr htorus) fun α hα ↦ (T.isPositiveRoot_iff _ α).mpr
+      ⟨((T.isPositiveRoot_iff B α).mp hα.isPositiveRoot).1, fun y hy ↦ ?_⟩) hx
+  rw [HopfIdeal.lieSubalgebra_map, LieSubalgebra.mem_comap, derivationCompLieHom_apply,
+    ← Derivation.cotangentLinearEquiv_dualCotangentMap]
+  exact hsimple α hα y hy
 
 /-- **The Lie algebra of a reductive group is generated by the torus and the root spaces of the
 simple roots and of their negatives**, over a field of characteristic zero. -/
