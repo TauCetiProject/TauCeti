@@ -355,8 +355,9 @@ private theorem isClassicalElliptic_and_uniformBdd_of_pos
     IsClassicalElliptic d P ∧ P ∈ classicalPseudodifferentialOperators d ∧
       UniformBdd R he ψ fun _ ↦ P := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
-  have hP := mem_classicalPseudodifferentialOperators_of_pos hpos
-  exact ⟨isClassicalElliptic_of_pos hpos, hP, uniformBdd_const_of_mem hψ hP⟩
+  have hPe := isClassicalElliptic_of_pos hpos
+  have hP := hPe.mem_of_compactSpace
+  exact ⟨hPe, hP, uniformBdd_const_of_mem hψ hP⟩
 
 omit hψ [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] in
 /-- A family on `R` is the restriction of a family on `ℂ`. -/

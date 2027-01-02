@@ -19,8 +19,9 @@ from each of its points a segment of the fixed length `ρ / 4`
 typical examples; these are the sets of parameters on which parameter-dependent estimates are
 proved by moving along segments.
 
-An open set contained in a closed sector `re r ≤ c |r|`, `c < 1`, does not contain `0`, so it lies
-in a larger open sector (`TauCeti.exists_forall_re_lt_mul_norm`), to which these statements apply.
+An open set contained in a closed sector `re r ≤ c |r|`, `c < 1`, does not contain `0`
+(`TauCeti.zero_notMem_of_isOpen_of_forall_re_le_mul_norm`), so it lies in a larger open sector
+(`TauCeti.exists_forall_re_lt_mul_norm`), to which these statements apply.
 
 ## Main results
 
@@ -28,8 +29,10 @@ in a larger open sector (`TauCeti.exists_forall_re_lt_mul_norm`), to which these
   from each of its points.
 * `TauCeti.exists_forall_add_mul_mem_inter_ball`: a truncated cone without its vertex contains a
   segment of a fixed length from each of its points.
-* `TauCeti.exists_forall_re_lt_mul_norm`: an open set in the sector `re r ≤ c |r|`, `c < 1`, lies in
-  an open sector `re r < c' |r|`, `c' < 1`.
+* `TauCeti.zero_notMem_of_isOpen_of_forall_re_le_mul_norm`: an open set in the sector
+  `re r ≤ c |r|`, `c < 1`, does not contain `0`.
+* `TauCeti.exists_forall_re_lt_mul_norm`: a set avoiding `0` in the sector `re r ≤ c |r|`, `c < 1`,
+  lies in an open sector `re r < c' |r|`, `c' < 1`.
 -/
 
 public section
@@ -74,19 +77,22 @@ theorem exists_forall_add_mul_mem_inter_ball {S : Set ℂ} (h0 : (0 : ℂ) ∉ S
   · refine ⟨(-1 : ℝ) * (r / ‖r‖), by simp [hr0.ne'], fun t ht ↦ key ?_ ?_⟩ <;>
       linarith [ht.1, ht.2]
 
-/-- An open set `U` contained in the closed sector `re r ≤ c |r|`, `c < 1`, is contained in an open
-sector `re r < c' |r|`, `c' < 1`. It does not contain the vertex `0`, near which there are positive
-numbers. -/
-theorem exists_forall_re_lt_mul_norm {U : Set ℂ} (hU : IsOpen U) {c : ℝ} (hc : c < 1)
-    (h : ∀ r ∈ U, r.re ≤ c * ‖r‖) : ∃ c' < 1, ∀ r ∈ U, r.re < c' * ‖r‖ := by
-  refine ⟨(c + 1) / 2, by linarith, fun r hr ↦ (h r hr).trans_lt ?_⟩
-  have hr0 : r ≠ 0 := by
-    rintro rfl
-    obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU 0 hr
-    have hε2 : 0 < ε / 2 := half_pos hε
-    have := h (ε / 2 : ℝ) (hεU (by simpa [abs_of_pos hε] using half_lt_self hε))
-    rw [Complex.ofReal_re, Complex.norm_real, Real.norm_of_nonneg hε2.le] at this
-    nlinarith
-  exact mul_lt_mul_of_pos_right (by linarith) (norm_pos_iff.2 hr0)
+/-- An open set `U` contained in the closed sector `re r ≤ c |r|`, `c < 1`, does not contain the
+vertex `0`, near which there are positive numbers. -/
+theorem zero_notMem_of_isOpen_of_forall_re_le_mul_norm {U : Set ℂ} (hU : IsOpen U) {c : ℝ}
+    (hc : c < 1) (h : ∀ r ∈ U, r.re ≤ c * ‖r‖) : (0 : ℂ) ∉ U := by
+  intro h0
+  obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU 0 h0
+  have hε2 : 0 < ε / 2 := half_pos hε
+  have := h (ε / 2 : ℝ) (hεU (by simpa [abs_of_pos hε] using half_lt_self hε))
+  rw [Complex.ofReal_re, Complex.norm_real, Real.norm_of_nonneg hε2.le] at this
+  nlinarith
+
+/-- A set `U` avoiding `0` and contained in the closed sector `re r ≤ c |r|`, `c < 1`, is contained
+in an open sector `re r < c' |r|`, `c' < 1`. -/
+theorem exists_forall_re_lt_mul_norm {U : Set ℂ} (h0 : (0 : ℂ) ∉ U) {c : ℝ} (hc : c < 1)
+    (h : ∀ r ∈ U, r.re ≤ c * ‖r‖) : ∃ c' < 1, ∀ r ∈ U, r.re < c' * ‖r‖ :=
+  ⟨(c + 1) / 2, by linarith, fun r hr ↦ (h r hr).trans_lt <|
+    mul_lt_mul_of_pos_right (by linarith) (norm_pos_iff.2 fun h ↦ h0 (h ▸ hr))⟩
 
 end TauCeti

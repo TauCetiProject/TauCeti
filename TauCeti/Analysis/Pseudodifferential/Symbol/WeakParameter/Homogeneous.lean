@@ -177,8 +177,8 @@ theorem IsQuasiHomogeneousAbove.of_coefficient_eq_smul {a : WeakParameterSymbol 
     (hb : ∀ p r, b.coefficient p r = r • a.coefficient p r) :
     b.IsQuasiHomogeneousAbove (μ - d) ρ := fun x ξ hξ r hr t ht htr => by
   have ht0 : 0 < t := zero_lt_one.trans_le ht
-  rw [hb, hb, ha x ξ hξ r hr t ht htr, Real.rpow_sub ht0, div_eq_mul_inv, mul_smul, smul_assoc,
-    smul_comm r (t ^ μ), smul_comm ((t ^ d)⁻¹) (t ^ μ)]
+  rw [hb, hb, ha x ξ hξ r hr t ht htr, Real.rpow_sub ht0, Complex.real_smul, Complex.ofReal_inv]
+  module
 
 /-- Restricting the parameters to a smaller open set keeps quasi-homogeneity. -/
 theorem IsQuasiHomogeneousAbove.restrict {R' : TopologicalSpace.Opens ℂ}

@@ -149,7 +149,7 @@ private theorem exists_parametrix {ι : Type*} [Fintype ι]
       ∀ K : ℕ, K ≠ 0 → ∀ s : ℝ, ∃ D, ∀ (r : R) u,
         ‖chartReading he φ (s + K) (G r u - (r : ℂ) • P (G r u) - u)‖ ≤
           D * ‖chartReading he φ s u‖ := by
-  have hP := mem_classicalPseudodifferentialOperators_of_pos hpos
+  have hP := (isClassicalElliptic_of_pos hpos).mem_of_compactSpace
   obtain ⟨ψ, ψ₁, θ, hφψ, hψψ₁, hψ₁θ⟩ := TestFunction.exists_nested_cutoffs (n := ⊤) φ
   obtain ⟨p, hp, a, hph, hah, -, hE⟩ :=
     exists_patchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos hP hpos he hφ
@@ -214,17 +214,21 @@ theorem
     (E := CoordinateSpace n) (M := M)
   replace hφ y := hφ y (mem_univ y)
   -- Construct `G` on an open sector `R' ⊇ R`, which contains a ray from each of its points.
-  obtain ⟨c', hc', hRc'⟩ := exists_forall_re_lt_mul_norm R.isOpen hc hR
+  obtain ⟨c', hc', hRc'⟩ := exists_forall_re_lt_mul_norm
+    (zero_notMem_of_isOpen_of_forall_re_le_mul_norm R.isOpen hc hR) hc hR
   let R' : Opens ℂ := ⟨{r | r.re < c' * ‖r‖},
     isOpen_lt Complex.continuous_re (continuous_const.mul continuous_norm)⟩
-  have hRR' : R ≤ R' := hRc'
+  -- Membership in `R'` is its defining inequality.
+  have hmem (z : ℂ) : z ∈ R' ↔ z.re < c' * ‖z‖ := Iff.rfl
+  have hRR' : R ≤ R' := fun r hr ↦ (hmem r).2 (hRc' r hr)
   have hray (r : ℂ) (hr : r ∈ R') : ∃ v : ℂ, ‖v‖ = 1 ∧ ∀ t ∈ Icc (0 : ℝ) 1, r + t * v ∈ R' := by
     obtain ⟨v, hv, h⟩ := exists_forall_add_mul_mem_of_forall_mul_mem (S := R') (by simp [R'])
-      (fun z (hz : z.re < c' * ‖z‖) t ht ↦ show (t * z : ℂ).re < c' * ‖(t * z : ℂ)‖ by
+      (fun z hz t ht ↦ (hmem _).2 <| by
         rw [Complex.re_ofReal_mul, norm_mul, Complex.norm_of_nonneg ht.le, mul_left_comm]
-        exact mul_lt_mul_of_pos_left hz ht) hr
+        exact mul_lt_mul_of_pos_left ((hmem z).1 hz) ht) hr
     exact ⟨v, hv, fun t ht ↦ h t ht.1⟩
-  obtain ⟨G, hG, hrG, hE⟩ := exists_parametrix (R := R') hc' (fun _ hr ↦ le_of_lt hr) hpos _ hφ
+  obtain ⟨G, hG, hrG, hE⟩ :=
+    exists_parametrix (R := R') hc' (fun r hr ↦ ((hmem r).1 hr).le) hpos _ hφ
   have hle (m μ : ℝ) :=
     weaklyPolyhomogeneousPseudodifferentialOperators_le_weakParameterPseudodifferentialOperators
       (n := n) (M := M) (R := R') (d := d) (m := m) (μ := μ)
@@ -235,7 +239,7 @@ theorem
         mem_weakParameterPseudodifferentialOperators_of_forall_exists_norm_chartReading_le one_pos
           hray hφ (sub_smul_comp_sub_id_mem_weakParameterPseudodifferentialOperators
             (const_mem_weakParameterPseudodifferentialOperators
-              (mem_classicalPseudodifferentialOperators_of_pos hpos))
+              (isClassicalElliptic_of_pos hpos).mem_of_compactSpace)
             (hle _ _ hG) (hle _ _ hrG))
           (fun s ↦ ?_) ν⟩
   -- The remainder gains `K + 1 ≥ 2 s` orders.
@@ -249,6 +253,22 @@ variable {Q : R → Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘
   (hl : ∀ r : R, Q r * (1 - (r : ℂ) • P) = 1)
 
 include hl
+
+omit [CompactSpace M] hc hR hpos in
+/-- If `Q(r)` is a left inverse of `1 - r P` and `(1 - r P) G(r) - 1` has every frequency order,
+then `w(r) Q(r) - w(r) G(r) = -w(r) Q(r) ((1 - r P) G(r) - 1)` has every frequency order, for every
+weight `w` with `(w(r) Q(r))` weakly parametric. -/
+private theorem smul_sub_smul_mem_of_mul_one_sub_smul_eq_one [NeZero n] {m : ℝ} {w : R → ℂ}
+    (hQ : (fun r ↦ w r • Q r) ∈ weakParameterPseudodifferentialOperators R d m)
+    {G : R → Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hE : ∀ ν : ℝ, (fun r : R ↦ G r - (r : ℂ) • P ∘ₗ G r - LinearMap.id) ∈
+      weakParameterPseudodifferentialOperators R d ν) (ν : ℝ) :
+    (fun r ↦ w r • Q r) - (fun r ↦ w r • G r) ∈ weakParameterPseudodifferentialOperators R d ν := by
+  convert neg_mem (comp_mem_weakParameterPseudodifferentialOperators_of_forall_mem_right hQ hE ν)
+    using 1
+  refine funext fun r ↦ LinearMap.ext fun u ↦ ?_
+  simpa [one_sub_mul, smul_sub] using
+    congr(w r • $(sub_eq_neg_mul_mul_sub_one_of_mul_eq_one (hl r) (G r)) u)
 
 /-- **The weakly homogeneous expansion of the exact resolvent.** Let `P` have a positive principal
 symbol of order `d` on a compact manifold `M`, and let `Q(r)`, `r ∈ R`, be left inverses of
@@ -270,10 +290,7 @@ theorem mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_mul_one_sub_smul
     exists_mem_weaklyPolyhomogeneousPseudodifferentialOperators_sub_smul_comp_sub_id_mem hc
       hR hpos
   refine mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_forall_sub_mem hG fun ν ↦ ?_
-  convert neg_mem (comp_mem_weakParameterPseudodifferentialOperators_of_forall_mem_right hQ hE ν)
-    using 1
-  refine funext fun r ↦ LinearMap.ext fun u ↦ ?_
-  simpa [one_sub_mul] using congr($(sub_eq_neg_mul_mul_sub_one_of_mul_eq_one (hl r) (G r)) u)
+  simpa using smul_sub_smul_mem_of_mul_one_sub_smul_eq_one hl (w := fun _ ↦ 1) (by simpa) hE ν
 
 /-- **The weakly homogeneous expansion of the exact resolvent, with its decay in the parameter.**
 Let `P` have a positive principal symbol of order `d` on a compact manifold `M`, and let `Q(r)`,
@@ -299,12 +316,8 @@ theorem smul_mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_mul_one_sub
   obtain ⟨G, -, hrG, hE⟩ :=
     exists_mem_weaklyPolyhomogeneousPseudodifferentialOperators_sub_smul_comp_sub_id_mem hc
       hR hpos
-  refine mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_forall_sub_mem hrG fun ν ↦ ?_
-  convert neg_mem (comp_mem_weakParameterPseudodifferentialOperators_of_forall_mem_right hQ hE ν)
-    using 1
-  refine funext fun r ↦ LinearMap.ext fun u ↦ ?_
-  simpa [one_sub_mul, smul_sub] using
-    congr((r : ℂ) • $(sub_eq_neg_mul_mul_sub_one_of_mul_eq_one (hl r) (G r)) u)
+  exact mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_forall_sub_mem hrG
+    (smul_sub_smul_mem_of_mul_one_sub_smul_eq_one hl hQ hE)
 
 end Resolvent
 

@@ -660,7 +660,7 @@ theorem exists_negPow_eq_integral_Ioi_chartSobolevExpansionResolventParametrix_a
               (chartSobolevRealization hμ he φ hφ P hd).negPow hA h (k + 1)) -
           chartSobolevToLp μ he φ hμ hφ (mul_nonneg s.coe_nonneg hd) ∘L S := by
   have hPe := isClassicalElliptic_of_pos hsymb
-  have hP := mem_classicalPseudodifferentialOperators_of_pos hsymb
+  have hP := hPe.mem_of_compactSpace
   have hsd : d ≤ (s + 1) * d := le_mul_of_one_le_left hd (by linarith [s.coe_nonneg])
   have hdN : d ≤ N := (hsd.trans_lt hN).le
   have hN0 : N ≠ 0 := (Nat.cast_pos.1 (hd.trans_lt (hsd.trans_lt hN))).ne'
