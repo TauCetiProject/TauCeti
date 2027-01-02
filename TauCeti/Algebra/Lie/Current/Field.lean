@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.LeftIdeal
 public import TauCeti.Algebra.Lie.Current.SmoothAction
-public import TauCeti.Algebra.Vertex.VertexOperator
+public import TauCeti.Algebra.Vertex.Smear
 
 /-!
 # Current fields on smooth modules
@@ -63,6 +63,8 @@ operator.
 ## Main results
 
 * `TauCeti.CurrentAlgebra.ncoeff_currentField`: the coefficients of `J^x(z)` are the modes of `x`.
+* `TauCeti.CurrentAlgebra.smear_currentField`: smearing `J^x(z)` by a Laurent series `f` gives the
+  action of `x ⊗ f`.
 * `TauCeti.CurrentAlgebra.exists_forall_ncoeff_currentField_apply_eq_zero`: the fields are
   truncated uniformly in `x`.
 * `TauCeti.CurrentAlgebra.ncoeff_currentField_mul_sub_mul`: the commutator formula.
@@ -134,6 +136,16 @@ def currentField : L →ₗ[R] VertexOperator R M where
 theorem ncoeff_currentField (x : L) (n : ℤ) :
     (currentField σ hσ x)[[n]] = σ (HahnSeries.single n 1 ⊗ₜ x) := by
   simp [currentField]
+
+/-- The current field of `x`, smeared by `f`, is the action of the current `x ⊗ f`. -/
+@[simp]
+theorem smear_currentField (f : R⸨X⸩) (x : L) :
+    VertexOperator.smear f (currentField σ hσ x) = σ (f ⊗ₜ x) := by
+  ext m
+  obtain ⟨N, hN⟩ := isSmooth_iff.1 hσ m
+  exact (VertexOperator.eq_smear_apply (T := (σ ∘ₗ (TensorProduct.mk R R⸨X⸩ L).flip x).flip m)
+    (fun f hf ↦ hN _ (tmul_mem_orderSubmodule R L N
+      (LaurentSeries.mem_lattice_iff_le_orderTop.1 hf) x)) (fun n ↦ by simp) f).symm
 
 /-- **Truncation.** For each vector `m` there is a cutoff `N` such that `J^x[[n]] m = 0` for every
 `x` and every `n ≥ N`. -/

@@ -62,7 +62,8 @@ invariant under conjugation.
   bialgebra isomorphisms.
 * `TauCeti.HopfAlgebra.isSemisimplePoint_pointsMulEquiv_iff`: over a perfect field, a point of a
   product affine group is semisimple if and only if both component points are semisimple.
-* `TauCeti.HopfAlgebra.isSemisimplePoint_conj_iff`: invariance under conjugation.
+* `TauCeti.HopfAlgebra.isSemisimplePoint_conj_iff`,
+  `TauCeti.HopfAlgebra.isSemisimplePoint_iff_of_isConj`: invariance under conjugation.
 
 ## References
 
@@ -352,6 +353,12 @@ theorem isSemisimplePoint_conj_iff (g h : WithConv (H →ₐ[k] K)) :
     LinearMap.GeneralLinearGroup.ofLinearEquiv_mul,
     LinearMap.GeneralLinearGroup.ofLinearEquiv_inv,
     GeneralLinearGroup.isSemisimple_conj_iff]
+
+/-- Semisimplicity of a point only depends on its conjugacy class. -/
+theorem isSemisimplePoint_iff_of_isConj {g h : WithConv (H →ₐ[k] K)} (hc : IsConj g h) :
+    IsSemisimplePoint g ↔ IsSemisimplePoint h := by
+  obtain ⟨c, rfl⟩ := isConj_iff.1 hc
+  exact (isSemisimplePoint_conj_iff g c).symm
 
 section PerfectField
 
