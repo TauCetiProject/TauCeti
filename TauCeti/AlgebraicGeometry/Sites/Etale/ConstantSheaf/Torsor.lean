@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyConstant
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
+import TauCeti.AlgebraicGeometry.Limits.Coproduct.KernelPair
 import TauCeti.AlgebraicGeometry.Sites.Etale.Localization
 
 /-!
@@ -88,30 +89,50 @@ private lemma comp_smulSection_left {U : S.Etale} (f : LocallyConstant U.left A)
     j ≫ (smulSection P ρ f s).left = j ≫ s.left ≫ (ρ a).asHom.left := by
   rw [smulSection_left, f.comp_toSigma_of_forall_eq_assoc _ j h, Sigma.ι_comp_desc]
 
+/-- The constant function `1` acts trivially. -/
+private lemma smulSection_one {U : S.Etale} (s : U ⟶ P) : smulSection P ρ 1 s = s := by
+  apply MorphismProperty.Over.Hom.ext
+  simpa using comp_smulSection_left P ρ 1 s (𝟙 _) (a := 1) fun _ ↦ rfl
+
+/-- The action of a product of locally constant functions is the composite of the actions. -/
+private lemma smulSection_mul {U : S.Etale} (f g : LocallyConstant U.left A) (s : U ⟶ P) :
+    smulSection P ρ (f * g) s = smulSection P ρ f (smulSection P ρ g s) := by
+  apply MorphismProperty.Over.Hom.ext
+  -- Compare the two sides on the fibres of the pair `(f, g)`, where both are constant.
+  let q : LocallyConstant U.left (A × A) :=
+    ⟨fun x ↦ (f x, g x), f.isLocallyConstant.prodMk g.isLocallyConstant⟩
+  refine q.hom_ext_fiberClopens fun b ↦ ?_
+  have hq (x) : q (Scheme.Opens.ι (q.fiberClopens b).toOpens x) = b :=
+    q.apply_ι_fiberClopens b x
+  have hf (x) : f (Scheme.Opens.ι (q.fiberClopens b).toOpens x) = b.1 := congrArg Prod.fst (hq x)
+  have hg (x) : g (Scheme.Opens.ι (q.fiberClopens b).toOpens x) = b.2 := congrArg Prod.snd (hq x)
+  rw [comp_smulSection_left P ρ _ s _ (a := b.1 * b.2) fun x ↦ by simp [hf, hg],
+    comp_smulSection_left P ρ _ _ _ hf, reassoc_of% comp_smulSection_left P ρ _ s _ hg,
+    map_mul, End.mul_asHom]
+  simp
+
+/-- The action commutes with restriction along `t : V ⟶ U`, which pulls back locally constant
+functions and precomposes morphisms. -/
+private lemma comp_smulSection {U V : S.Etale} (t : V ⟶ U) (g : LocallyConstant U.left A)
+    (s : U ⟶ P) : t ≫ smulSection P ρ g s = smulSection P ρ (g.comap t.left.base.hom) (t ≫ s) := by
+  apply MorphismProperty.Over.Hom.ext
+  refine (MorphismProperty.Comma.comp_left t _).trans ?_
+  let f := g.comap t.left.base.hom
+  refine f.hom_ext_fiberClopens fun a ↦ ?_
+  have hfa (x) : f (Scheme.Opens.ι (f.fiberClopens a).toOpens x) = a :=
+    f.apply_ι_fiberClopens a x
+  rw [← Category.assoc, comp_smulSection_left P ρ g s _ (a := a) hfa,
+    comp_smulSection_left P ρ f _ _ hfa]
+  simp
+
 /-- The action of locally constant functions `U → A` on the morphisms `U ⟶ P` over `S`. -/
 @[instance_reducible]
 private noncomputable def sectionsMulAction (U : S.Etale) :
     MulAction (LocallyConstant U.left A) (U ⟶ P) where
   smul := smulSection P ρ
-  one_smul s := by
-    apply MorphismProperty.Over.Hom.ext
-    change (smulSection P ρ 1 s).left = s.left
-    simpa using comp_smulSection_left P ρ 1 s (𝟙 _) (a := 1) fun _ ↦ rfl
-  mul_smul f g s := by
-    apply MorphismProperty.Over.Hom.ext
-    change (smulSection P ρ (f * g) s).left = (smulSection P ρ f (smulSection P ρ g s)).left
-    -- Compare the two sides on the fibres of the pair `(f, g)`, where both are constant.
-    let q : LocallyConstant U.left (A × A) :=
-      ⟨fun x ↦ (f x, g x), f.isLocallyConstant.prodMk g.isLocallyConstant⟩
-    refine q.hom_ext_fiberClopens fun b ↦ ?_
-    have hq (x) : q (Scheme.Opens.ι (q.fiberClopens b).toOpens x) = b :=
-      q.apply_ι_fiberClopens b x
-    have hf (x) : f (Scheme.Opens.ι (q.fiberClopens b).toOpens x) = b.1 := congrArg Prod.fst (hq x)
-    have hg (x) : g (Scheme.Opens.ι (q.fiberClopens b).toOpens x) = b.2 := congrArg Prod.snd (hq x)
-    rw [comp_smulSection_left P ρ _ s _ (a := b.1 * b.2) fun x ↦ by simp [hf, hg],
-      comp_smulSection_left P ρ _ _ _ hf, reassoc_of% comp_smulSection_left P ρ _ s _ hg,
-      map_mul, End.mul_asHom]
-    simp
+  -- The scalar multiplication is `smulSection P ρ` by the definition just given.
+  one_smul := smulSection_one P ρ
+  mul_smul := smulSection_mul P ρ
 
 /-- **The étale torsor of sections of a scheme with a simply transitive action.** Let `P` be étale
 and surjective over `S`, with an action `ρ` of the group `A` over `S` which is simply transitive on
@@ -127,29 +148,25 @@ noncomputable def sectionsTorsor [Surjective P.hom]
     Sheaf.Torsor (etaleLocallyConstantGrpSheaf S A) where
   sheaf := (smallEtaleTopology S).yoneda.obj P
   mulAction U := sectionsMulAction P ρ U.unop
-  map_smul U V t g s := by
-    apply MorphismProperty.Over.Hom.ext
-    let f := g.comap t.unop.left.base.hom
-    -- The underlying morphism of a composite in `S.Etale` is the composite of the underlying
-    -- morphisms, by definition of the slice category.
-    change t.unop.left ≫ (smulSection P ρ g s).left = (smulSection P ρ f (t.unop ≫ s)).left
-    refine f.hom_ext_fiberClopens fun a ↦ ?_
-    have hfa (x) : f (Scheme.Opens.ι (f.fiberClopens a).toOpens x) = a :=
-      f.apply_ι_fiberClopens a x
-    rw [← Category.assoc, comp_smulSection_left P ρ g s _ (a := a) hfa,
-      comp_smulSection_left P ρ f _ _ hfa]
-    simp
+  -- By definition, the restriction maps of the sheaf represented by `P` and of the constant sheaf
+  -- are precomposition with `t.unop` and `LocallyConstant.comap`, and the action is `smulSection`.
+  map_smul U V t g s := comp_smulSection P ρ t.unop g s
   coversTop := (coversTop_smallEtaleTopology_iff _).2 fun x ↦
     ⟨⟨P, ⟨𝟙 P⟩⟩, P.hom.surjective x⟩
   bijective U := by
     have H := (isPullback_sigmaDesc_iff P.hom (fun a ↦ (ρ a).asHom.left) fun a ↦ by simp).1 h
+    -- Below, `f • s` is `smulSection P ρ f s` by definition of the action.
     refine ⟨fun ⟨f, s⟩ ⟨g, s'⟩ hfg ↦ ?_, fun ⟨s', s⟩ ↦ ?_⟩
     · obtain ⟨hfg, rfl : s = s'⟩ := Prod.ext_iff.1 hfg
+      have hfg' : smulSection P ρ f s = smulSection P ρ g s := hfg
       have w : (smulSection P ρ f s).left ≫ P.hom = s.left ≫ P.hom := by simp
       obtain ⟨_, -, hu⟩ := H _ s.left w
-      exact Prod.ext ((hu f rfl).trans (hu g (congrArg (·.left) hfg).symm).symm) rfl
+      refine Prod.ext ((hu f (smulSection_left P ρ f s).symm).trans (hu g ?_).symm) rfl
+      exact (smulSection_left P ρ g s).symm.trans (congrArg (·.left) hfg'.symm)
     · obtain ⟨f, hf, -⟩ := H s'.left s.left (by simp)
-      exact ⟨(f, s), Prod.ext (MorphismProperty.Over.Hom.ext hf) rfl⟩
+      have hs : smulSection P ρ f s = s' :=
+        MorphismProperty.Over.Hom.ext ((smulSection_left P ρ f s).trans hf)
+      exact ⟨(f, s), Prod.ext hs rfl⟩
 
 variable [Surjective P.hom]
   (h : IsPullback (Sigma.desc fun a ↦ (ρ a).asHom.left) (Sigma.desc fun _ : A ↦ 𝟙 P.left) P.hom
@@ -175,6 +192,7 @@ lemma sectionsTorsorSectionEquiv_map {U V : S.Etaleᵒᵖ} (t : U ⟶ V)
 
 /-- **The action on sections.** A locally constant function `f : U → A` acts on a section `s` of
 `P` over `U` by `s` followed by `ρ a` on the fibre of `f` over `a`. -/
+@[simp]
 lemma sectionsTorsorSectionEquiv_smul_left {U : S.Etaleᵒᵖ} (f : LocallyConstant U.unop.left A)
     (s : (sectionsTorsor P ρ h).sheaf.obj.obj U) :
     (sectionsTorsorSectionEquiv P ρ h U

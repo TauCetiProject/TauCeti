@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.MultiplicativeGroup
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 public import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # The Lang map of a commutative group scheme over a finite field
@@ -288,6 +289,21 @@ Frobenius of `Spec k` is the identity. -/
 theorem exists_comp_langKernelι (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X) :
     ∃ y, y ≫ langKernelι k a ha G = x :=
   (exists_comp_langKernelι_iff k a ha x).2 (by simp)
+
+/-- The Lang map kills the `k`-rational points of `G`, which are fixed by Frobenius. -/
+@[reassoc]
+theorem comp_langMap_hom_hom_hom_of_rationalPoint (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X) :
+    x ≫ (langMap k a ha G).hom.hom.hom = 1 := by
+  obtain ⟨y, rfl⟩ := exists_comp_langKernelι k a ha x
+  rw [Category.assoc, langKernelι_comp_langMap_hom_hom_hom, comp_one]
+
+/-- Left multiplication by a `k`-rational point `x` of `G`, the translation `g ↦ x · g`, commutes
+with the Lang map. -/
+@[reassoc (attr := simp)]
+theorem mulLeft_comp_langMap_hom_hom_hom (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X) :
+    MonObj.mulLeft x ≫ (langMap k a ha G).hom.hom.hom = (langMap k a ha G).hom.hom.hom := by
+  rw [MonObj.mulLeft_comp, comp_langMap_hom_hom_hom_of_rationalPoint, MonObj.mulLeft_one,
+    Category.comp_id]
 
 /-- The point of the kernel of the Lang map given by a point `x : T ⟶ G` over `k` fixed by
 Frobenius: `F_T ≫ x = x`, where `F_T` is the `q`-power Frobenius of `T`. -/

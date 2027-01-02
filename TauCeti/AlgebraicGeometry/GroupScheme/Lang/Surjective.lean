@@ -136,7 +136,7 @@ theorem surjective_rationalPointsNorm [LocallyOfFinitePresentation G.X.hom]
   have ht : t ≫ N = toUnit T ≫ y := Over.OverMorphism.ext ht₀
   -- `t` is fixed by the `q ^ n`-power Frobenius of `Spec Ω`: `F ^ n (t) / t = L (N t) = L y = 1`.
   have hyL : y ≫ (langMap k a ha G).hom.hom.hom = 1 :=
-    (exists_comp_langKernelι_iff_comp_langMap k a ha y).1 (exists_comp_langKernelι k a ha y)
+    comp_langMap_hom_hom_hom_of_rationalPoint k a ha y
   have hfix : (End.of (qPowerFrobeniusOver k a ha T) ^ n).asHom ≫ t = t := by
     have h : t ≫ N ≫ (langMap k a ha G).hom.hom.hom = 1 := by
       rw [reassoc_of% ht, hyL, comp_one]
