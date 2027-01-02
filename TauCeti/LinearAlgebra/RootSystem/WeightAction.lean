@@ -206,12 +206,6 @@ theorem mem_range_weightHom_iff_forall_reflection [IsAddTorsionFree R]
 
 end Finite
 
-/-- The reflection of a root pairing in a root is the module reflection in this root with the coroot
-as its linear form. -/
-theorem reflection_coroot_root_two (P : RootPairing ι R M N) (i : ι) :
-    Module.reflection (P.coroot_root_two i) = P.reflection i :=
-  LinearEquiv.ext fun x ↦ by rw [Module.reflection_apply, reflection_apply]
-
 /-- **Preserving the roots is enough for isomorphisms matching finite groups that contain the
 reflections.** A linear equivalence `g` of weight spaces which carries the roots of `P` onto those
 of `Q` is the weight map of an equivalence of root pairings if the reflections of `Q` and the
