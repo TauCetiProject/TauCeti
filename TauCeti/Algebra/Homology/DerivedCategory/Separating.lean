@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
+import TauCeti.Algebra.Homology.DerivedCategory.Homology.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.Single.Homology
 
@@ -49,7 +50,9 @@ theorem isZero_homologyFunctor_obj_of_isSeparating {P : ObjectProperty C} (hP : 
   let e : Q.obj K ≅ X := Q.objObjPreimageIso X
   suffices hπ : K.homologyπ n = 0 by
     have := IsZero.of_epi_eq_zero (K.homologyπ n) hπ
+    -- `(Q ⋙ homologyFunctor C n).obj K` is `(homologyFunctor C n).obj (Q.obj K)` by definition.
     exact this.of_iso ((homologyFunctor C n).mapIso e.symm ≪≫ (homologyFunctorFactors C n).app K)
+  -- `P.IsSeparating` is the cancellation property for morphisms from objects of `P` by definition.
   refine hP _ _ fun S hS c ↦ ?_
   -- A cocycle `c : S ⟶ Zⁿ(K)` is a morphism of complexes `S[-n] ⟶ K`.
   let g : (single C (.up ℤ) n).obj S ⟶ K := mkHomFromSingle (c ≫ K.iCycles n) (by simp)
@@ -57,9 +60,7 @@ theorem isZero_homologyFunctor_obj_of_isSeparating {P : ObjectProperty C} (hP : 
     have := h S hS ((singleFunctorIsoCompQ C n).hom.app S ≫ Q.map g ≫ e.hom)
     rwa [Preadditive.IsIso.comp_left_eq_zero, Preadditive.IsIso.comp_right_eq_zero] at this
   have hgn : homologyMap g n = 0 := by
-    rw [← cancel_epi ((homologyFunctorFactors C n).hom.app _),
-      ← homologyFunctorFactors_hom_naturality, hg]
-    simp
+    rw [homologyMap_eq_of_Q_map_eq (hg.trans (Q.map_zero _ _).symm), homologyMap_zero]
   have hc : (singleObjCyclesSelfIso (.up ℤ) n S).inv ≫ cyclesMap g n = c :=
     singleObjCyclesSelfIso_inv_comp_cyclesMap_mkHomFromSingle K c
   rw [← hc, Category.assoc, ← homologyπ_naturality, hgn]

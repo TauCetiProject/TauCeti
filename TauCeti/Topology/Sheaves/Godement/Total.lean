@@ -341,8 +341,9 @@ instance mono_toGodementTotal_app (K : CochainComplex (X.Sheaf C) ℕ) :
   mono_of_mono_f _ fun q ↦ by
     rw [toGodementTotal_app_f]
     -- the summand index condition `0 + q = q` holds only up to unfolding `ComplexShape.π`, so
-    -- instance search cannot find `mono_ιTotal` here
-    exact @mono_comp _ _ _ _ _ _ (mono_toGodement_app C X _) _ (mono_ιTotal _ _ _ _ _ _)
+    -- instance search cannot find `isSplitMono_ιTotal` here
+    exact @mono_comp _ _ _ _ _ _ (mono_toGodement_app C X _) _
+      (@IsSplitMono.mono _ _ _ _ _ (isSplitMono_ιTotal _ _ _ _ _ _))
 
 /-- The augmentation of the stupid truncation into the Godement total at `b` is a
 monomorphism. -/

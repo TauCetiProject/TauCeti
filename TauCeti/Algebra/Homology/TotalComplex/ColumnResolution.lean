@@ -8,8 +8,13 @@ module
 public import Mathlib.Algebra.Homology.TotalComplex
 public import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 public import TauCeti.Algebra.Homology.HomologicalComplex.TriangularDecomposition
+public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
+public import TauCeti.CategoryTheory.GradedObject.Projection
 import TauCeti.Algebra.Homology.DerivedCategory.DegreewiseSplit
+import TauCeti.Algebra.Homology.DerivedCategory.Homology.Basic
+import TauCeti.Algebra.Homology.HomotopyCategory.KProjective
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.TriangularDecomposition
+import TauCeti.Algebra.Homology.Split
 import TauCeti.Algebra.Homology.TotalComplex.LowestColumn
 import TauCeti.Algebra.Homology.CochainComplex.Shift
 import TauCeti.CategoryTheory.Shift.CommShift.Square
@@ -33,13 +38,19 @@ finite affine cover. Its Čech double complex `K` has finitely many columns, eac
 cohomology of one term. If these cohomology modules are projective over the base ring, one can
 take `G p` to be the cohomology of the term in position `-p` with zero differential. Choose
 the resolution maps by lifting the identity on cohomology along the surjections from cycles,
-then composing with the inclusions of cycles. These complexes are K-projective since the
-cohomology vanishes above the length of the cover.
+then composing with the inclusions of cycles. Complexes of projectives with zero differential are
+K-projective. `HomologicalComplex₂.exists_triangularDecomposition_of_column_homologyIso` carries out
+this construction. In position `0` it only needs the surjections from the cycles onto the
+cohomology to split. It writes the terms as coproducts of the cohomology objects and identifies the
+blocks between adjacent columns with the maps on cohomology.
 
 ## Main results
 
 * `HomologicalComplex₂.exists_triangularDecomposition_of_column_resolutions`:
   a triangular model for the total complex of a double complex with resolved columns.
+* `HomologicalComplex₂.exists_triangularDecomposition_of_column_homologyIso`: the same from the
+  cohomology of the columns, if it is projective in negative positions and splits off the cycles in
+  position `0`, with terms and blocks indexed by column and degree.
 
 The induction adapts the projection invariant and the last-index case split of
 `DerivedCategory.exists_triangularDecomposition_of_tower_succ`. As in that proof,
@@ -59,6 +70,37 @@ open CategoryTheory Limits Pretriangulated HomologicalComplex CochainComplex Der
 universe w
 
 namespace HomologicalComplex₂
+
+/-- The terms of a complex with a triangular decomposition whose `p`-th piece is the `p`-th shift
+of the complex with terms `X (p, j)` and zero differential, if the `X (p, j)` with `p ≥ r` vanish:
+the term in degree `n` is the coproduct of the `X (p, j)` over `j - p = n`, with the inclusions and
+projections of the decomposition. -/
+private theorem exists_mapObjIso_of_triangularDecomposition {C : Type*} [Category* C]
+    [Preadditive C] {r : ℕ} (X : GradedObject (ℕ × ℤ) C) [X.HasMap fun i ↦ i.2 - i.1]
+    (hX : ∀ p j, r ≤ p → IsZero (X (p, j))) {F : CochainComplex C ℤ}
+    (T : F.TriangularDecomposition fun p : Fin r ↦
+      (graded (.up ℤ) fun j ↦ X (p, j))⟦((p : ℕ) : ℤ)⟧) :
+    ∃ t : ∀ n, F.X n ≅ X.mapObj (fun i ↦ i.2 - i.1) n, ∀ (p : Fin r) (n : ℤ),
+      X.ιMapObj (fun i ↦ i.2 - i.1) (p, n + (p : ℕ)) n (by simp) ≫ (t n).inv = T.inc p n ∧
+      (t n).hom ≫ X.πMapObj (fun i ↦ i.2 - i.1) (p, n + (p : ℕ)) n (by simp) = T.proj p n := by
+  -- In degree `n` the nonzero summands of the regrading are the `X (p, n + p)` with `p < r`.
+  have inj (n : ℤ) : Function.Injective fun p : Fin r ↦ ((p : ℕ), n + (p : ℕ)) :=
+    fun p q h ↦ Fin.ext (Prod.ext_iff.1 h).1
+  have hX' (n : ℤ) (i : ℕ × ℤ) (hi : i.2 - i.1 = n)
+      (hi' : i ∉ Set.range fun p : Fin r ↦ ((p : ℕ), n + (p : ℕ))) : IsZero (X i) :=
+    hX i.1 i.2 (not_lt.1 fun h ↦ hi' ⟨⟨i.1, h⟩, Prod.ext rfl (by simp; lia)⟩)
+  -- The piece `(graded (.up ℤ) fun j ↦ X (p, j))⟦p⟧` has the term `X (p, n + p)` in degree `n` by
+  -- definition. So `T.XIso n` and `mapObjIsoBiproduct` have the same biproduct.
+  have (n : ℤ) := T.hasBiproduct n
+  have (n : ℤ) : HasBiproduct fun p : Fin r ↦ X ((p : ℕ), n + (p : ℕ)) := T.hasBiproduct n
+  refine ⟨fun n ↦ T.XIso n ≪≫ (X.mapObjIsoBiproduct (inj n) (fun p ↦ by simp) (hX' n)).symm,
+    fun p n ↦ ⟨?_, ?_⟩⟩
+  · rw [Iso.trans_inv, Iso.symm_inv,
+      X.ιMapObj_mapObjIsoBiproduct_hom_assoc (inj n) (fun p ↦ by simp) (hX' n) p]
+    exact T.ι_XIso_inv n p
+  · rw [Iso.trans_hom, Iso.symm_hom, Category.assoc,
+      X.mapObjIsoBiproduct_inv_πMapObj (inj n) (fun p ↦ by simp) (hX' n) p]
+    exact T.XIso_hom_π n p
 
 variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w} C]
 
@@ -204,5 +246,87 @@ theorem exists_triangularDecomposition_of_column_resolutions {r : ℕ}
     obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.mpr hq.ne
     obtain rfl : p = j.succ := Fin.ext h
     exact hT j
+
+/-- **The total complex from the cohomology of the columns.** Let `K` be a double complex in an
+abelian category whose columns vanish outside the positions `-p` for `0 ≤ p < r`. Suppose that for
+all `p ≥ 0` and `j` the cohomology in degree `j` of the column in position `-p` is isomorphic to
+`X (p, j)`, that `X (p, j)` is projective for `0 < p < r`, that the surjections from the cycles of
+the column in position `0` onto its cohomology split, and that the coproducts of the `X (p, j)` over
+`j - p = n` exist. Then the total complex of `K` is isomorphic in the derived category to a complex
+`F` whose term in degree `n` is the coproduct of the `X (p, j)` over `j - p = n`. It has a
+triangular decomposition with the same inclusions and projections, in which the piece `p` is the
+`p`-th shift of the complex with terms `X (p, j)` and zero differential. The block of its
+differential from `(p, j)` to `(q, i)` is zero unless `q < p`, and the block from `(p + 1, j)` to
+`(p, j)` is the map on cohomology induced by the horizontal differential of `K`, under the given
+isomorphisms. -/
+theorem exists_triangularDecomposition_of_column_homologyIso {r : ℕ}
+    (K : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
+    [K.HasTotal (ComplexShape.up ℤ)] (hK : ∀ p : ℤ, p ≤ -r ∨ 0 < p → IsZero (K.X p))
+    (X : GradedObject (ℕ × ℤ) C) [X.HasMap fun i ↦ i.2 - i.1]
+    (hX : ∀ i : ℕ × ℤ, 0 < i.1 → i.1 < r → Projective (X i))
+    (h₀ : ∀ j, IsSplitEpi ((K.X 0).homologyπ j))
+    (e : ∀ (p : ℕ) (j : ℤ), (K.X (-p)).homology j ≅ X (p, j)) :
+    ∃ (F : CochainComplex C ℤ)
+      (T : TriangularDecomposition F fun p : Fin r ↦
+        (graded (.up ℤ) fun j ↦ X (p, j))⟦((p : ℕ) : ℤ)⟧)
+      (t : ∀ n, F.X n ≅ X.mapObj (fun i ↦ i.2 - i.1) n),
+      Nonempty (Q.obj F ≅ Q.obj (K.total (ComplexShape.up ℤ))) ∧
+      (∀ (p : Fin r) (n : ℤ),
+        X.ιMapObj (fun i ↦ i.2 - i.1) (p, n + (p : ℕ)) n (by simp) ≫ (t n).inv = T.inc p n ∧
+        (t n).hom ≫ X.πMapObj (fun i ↦ i.2 - i.1) (p, n + (p : ℕ)) n (by simp) = T.proj p n) ∧
+      (∀ (i i' : ℕ × ℤ) (n m : ℤ) (h : i.2 - i.1 = n) (h' : i'.2 - i'.1 = m), i.1 ≤ i'.1 →
+        X.ιMapObj _ i n h ≫ (t n).inv ≫ F.d n m ≫ (t m).hom ≫ X.πMapObj _ i' m h' = 0) ∧
+      ∀ (p : ℕ) (j n m : ℤ) (h : j - (p + 1 : ℕ) = n) (h' : j - p = m),
+        X.ιMapObj _ (p + 1, j) n h ≫ (t n).inv ≫ F.d n m ≫ (t m).hom ≫ X.πMapObj _ (p, j) m h' =
+          (e (p + 1) j).inv ≫ homologyMap (K.d (-(p + 1 : ℕ)) (-p)) j ≫ (e p j).hom := by
+  -- `(homologyFunctor _ _ j).obj (K.X (-p))` is `(K.X (-p)).homology j` by definition.
+  have hX₀ (p : ℕ) (j : ℤ) (hp : r ≤ p) : IsZero (X (p, j)) :=
+    ((HomologicalComplex.homologyFunctor _ _ j).map_isZero (hK (-p) (.inl (by lia)))).of_iso
+      (e p j).symm
+  have hsplit (p : Fin r) (j : ℤ) : IsSplitEpi ((K.X (-((p : ℕ) : ℤ))).homologyπ j) := by
+    obtain hp | hp := Nat.eq_zero_or_pos p
+    · rw [show -((p : ℕ) : ℤ) = 0 by simp [hp]]
+      exact h₀ j
+    · have := hX (p, j) hp p.isLt
+      have := Projective.of_iso (e p j).symm this
+      infer_instance
+  choose s _ hs using fun p : Fin r ↦
+    exists_quasiIso_graded_of_homologyIso (K.X (-((p : ℕ) : ℤ))) (e p)
+  obtain ⟨F, T, hiso, hT⟩ := K.exists_triangularDecomposition_of_column_resolutions hK _
+    (fun p hp ↦ have (j : ℤ) : Projective (X (p, j)) := hX (p, j) hp p.isLt
+      inferInstance) s
+  -- The term of `(graded (.up ℤ) fun j ↦ X (p, j))⟦p⟧` in degree `n` is `X (p, n + p)` by
+  -- definition. So `T.inc p n`, `T.proj p n` and `φ.f (n + p)` below are composed with maps of
+  -- the objects `X (p, j)`.
+  obtain ⟨t, ht⟩ := exists_mapObjIso_of_triangularDecomposition X hX₀ T
+  refine ⟨F, T, t, hiso, ht, fun ⟨p, j⟩ ⟨q, j'⟩ n m h h' hpq ↦ ?_, fun p j n m h h' ↦ ?_⟩
+  · by_cases hq : q < r
+    · obtain rfl : j = n + p := by lia
+      obtain rfl : j' = m + q := by lia
+      rw [reassoc_of% (ht ⟨p, hpq.trans_lt hq⟩ n).1, (ht ⟨q, hq⟩ m).2]
+      obtain hlt | rfl := hpq.lt_or_eq
+      · exact T.inc_d_proj_of_lt hlt n m
+      · simp
+    · exact (hX₀ q j' (not_lt.1 hq)).eq_of_tgt _ _
+  by_cases hp : p + 1 < r
+  · obtain ⟨φ, hφ, hφ'⟩ := hT ⟨p + 1, hp⟩ ⟨p, by lia⟩ rfl
+    obtain rfl : j = n + (p + 1 : ℕ) := by lia
+    obtain rfl : m = n + 1 := by lia
+    have hφ₁ : φ.f (n + (p + 1 : ℕ)) ≫ (e p _).inv = (e (p + 1) _).inv ≫
+        homologyMap (K.d (-(p + 1 : ℕ)) (-p)) _ := by
+      have := homologyMap_eq_of_Q_map_eq hφ (n + (p + 1 : ℕ))
+      rw [homologyMap_comp, homologyMap_comp] at this
+      rw [← hs ⟨p, by lia⟩, ← hs ⟨p + 1, hp⟩, Category.assoc, ← this,
+        XIsoHomologyOfDEqZero_hom_naturality_assoc _ _ (by simp) (by simp) (by simp) (by simp)]
+    have hπ (j : ℤ) (hj : n + 1 + p = j) : (t (n + 1)).hom ≫
+        X.πMapObj (fun i ↦ i.2 - i.1) (p, j) (n + 1) (by simp; lia) =
+          T.proj ⟨p, by lia⟩ (n + 1) ≫
+            ((graded (.up ℤ) fun j ↦ X (p, j)).XIsoOfEq hj).hom := by
+      subst hj
+      simpa using (ht ⟨p, by lia⟩ (n + 1)).2
+    rw [← reassoc_of% hφ₁, Iso.inv_hom_id, hπ _ (by lia), reassoc_of% (ht ⟨p + 1, hp⟩ n).1,
+      reassoc_of% (hφ' n)]
+    simp
+  · exact (hX₀ (p + 1) j (not_lt.1 hp)).eq_of_src _ _
 
 end HomologicalComplex₂

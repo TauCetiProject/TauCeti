@@ -23,7 +23,9 @@ Conversely, in a balanced preadditive category with a zero object, if `X ⟶ Y �
 an epimorphism `g` as second map, and postcomposing `g` with `h` leaves it exact, then `h` is a
 monomorphism (`CategoryTheory.ShortComplex.Exact.mono_of_exact_comp`). Even without balance, the
 first map of an exact `X ⟶ Y ⟶ Z` lifts to an epimorphism onto any kernel of the second
-(`CategoryTheory.ShortComplex.Exact.epi_lift_of_isLimit`).
+(`CategoryTheory.ShortComplex.Exact.epi_lift_of_isLimit`). So a morphism from a projective object to
+`Y` that the second map kills lifts along the first
+(`CategoryTheory.ShortComplex.Exact.exists_comp_eq_of_projective`).
 
 Exactness also gives morphisms of short complexes: in a balanced preadditive category, a morphism of
 the middle objects extends uniquely to one when its composite from the first object of the source to
@@ -42,6 +44,8 @@ the third object of the target vanishes (`CategoryTheory.ShortComplex.Exact.exis
   an epimorphism `g`, and so is `X ⟶ Y ⟶ Z'` with second map `g ≫ h`, then `h` is a monomorphism.
 * `CategoryTheory.ShortComplex.Exact.epi_lift_of_isLimit`: the lift of the first map of an exact
   short complex to a kernel of its second map is an epimorphism.
+* `CategoryTheory.ShortComplex.Exact.exists_comp_eq_of_projective`: lifting a morphism from a
+  projective object along the first map of an exact short complex.
 * `CategoryTheory.ShortComplex.Exact.isLimitKernelForkOfIsPullback`: for an exact `0 ⟶ X₁ ⟶ X₂ ⟶ X₃`
   and `c : G ⟶ X₂`, the pullback of `c` and `X₁ ⟶ X₂` is the kernel of `c ≫ g`.
 * `CategoryTheory.ShortComplex.Exact.existsUnique_hom`: if `S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` and
@@ -95,6 +99,15 @@ end HasZeroMorphisms
 section Preadditive
 
 variable [Preadditive C] {S : ShortComplex C}
+
+/-- If `S` is exact, a morphism from a projective object to `S.X₂` whose composite with `S.g`
+vanishes lifts along `S.f`. In an abelian category `Exact.liftFromProjective` is such a lift. -/
+lemma Exact.exists_comp_eq_of_projective (hS : S.Exact) {P : C} [Projective P] (x : P ⟶ S.X₂)
+    (hx : x ≫ S.g = 0) : ∃ l : P ⟶ S.X₁, l ≫ S.f = x :=
+  have := hS.hasHomology
+  have := hS.epi_toCycles
+  ⟨Projective.factorThru (S.liftCycles x hx) S.toCycles, by
+    rw [← S.toCycles_i, Projective.factorThru_comp_assoc, S.liftCycles_i]⟩
 
 /-- Let `S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` and `0 ⟶ S'.X₁ ⟶ S'.X₂ ⟶ S'.X₃` be exact. If the composite
 `S.X₁ ⟶ S.X₂ ⟶ S'.X₂ ⟶ S'.X₃` with a morphism `f : S.X₂ ⟶ S'.X₂` vanishes, then `f` extends uniquely
