@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.IntegrableSup
 import TauCeti.Probability.Martingale.ClassD
 import TauCeti.Probability.Martingale.ContinuousStopping.Submartingale
 import TauCeti.Probability.Process.IntegrableSup.Criteria
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Local martingales have locally integrable supremum
@@ -58,8 +59,9 @@ integrable supremum. The filtration need not be right-continuous. -/
 theorem IsLocalSubmartingale.hasLocallyIntegrableSup {X : ι → Ω → ℝ}
     (hX : IsLocalSubmartingale X 𝓕 P) : HasLocallyIntegrableSup X 𝓕 P :=
   Locally.hasLocallyIntegrableSup_of_integrable_stoppedValue
-    ((isLocalSubmartingale_iff.1 hX).mono fun _ hY ↦ ⟨hY.1.stronglyAdapted, hY.2, fun _ _ hτ hτT ↦
-      hY.1.integrable_stoppedValue_of_ae_isRightContinuous
+    ((isLocalSubmartingale_iff.1 hX).mono fun _ hY ↦ ⟨hY.1.stronglyAdapted,
+      fun ω ↦ (hY.2 ω).isRightContinuous, ae_of_all _ fun ω ↦ (hY.2 ω).biSup_eNorm_lt_top,
+      fun _ _ hτ hτT ↦ hY.1.integrable_stoppedValue_of_ae_isRightContinuous
         (ae_of_all _ fun ω ↦ (hY.2 ω).isRightContinuous) hτ (ae_of_all _ fun _ ↦ bot_le)
         (ae_of_all _ hτT)⟩)
 
@@ -70,7 +72,9 @@ space has locally integrable supremum. The filtration need not be right-continuo
 theorem IsLocalMartingale.hasLocallyIntegrableSup (hM : IsLocalMartingale M 𝓕 P) :
     HasLocallyIntegrableSup M 𝓕 P := by
   refine Locally.hasLocallyIntegrableSup_of_integrable_stoppedValue
-    ((isLocalMartingale_iff.1 hM).mono fun Y hY ↦ ⟨hY.1.stronglyAdapted, hY.2, fun τ T hτ hτT ↦ ?_⟩)
+    ((isLocalMartingale_iff.1 hM).mono fun Y hY ↦ ⟨hY.1.stronglyAdapted,
+      fun ω ↦ (hY.2 ω).isRightContinuous, ae_of_all _ fun ω ↦ (hY.2 ω).biSup_eNorm_lt_top,
+      fun τ T hτ hτT ↦ ?_⟩)
   -- Class DL is set up for the Borel σ-algebra of the time set, on which integrability does not
   -- depend.
   let : MeasurableSpace ι := borel ι

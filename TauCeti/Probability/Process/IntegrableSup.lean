@@ -78,6 +78,9 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
   locally integrable supremum if and only if `X - X ⊥` does. If the measure is σ-finite on the
   initial σ-algebra, there is no condition on `X ⊥`
   (`ProbabilityTheory.Locally.hasLocallyIntegrableSup_sub_bot_iff`).
+* For a locally strongly adapted process with right-continuous paths, locally integrable supremum
+  is a condition on the lower integrals of the running supremum alone, so it does not depend on the
+  σ-algebra on time, which need only contain the open sets.
 * `ProbabilityTheory.Locally.hasLocallyIntegrableSup_iff_locally_lintegral_iSup_lt_top`: a process
   whose running supremum is locally strongly measurable has locally integrable supremum if and only
   if, locally, its supremum over all times has finite lower integral.
@@ -93,7 +96,8 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
 The time index is a linear order. The stability under stopping, the closure of locally integrable
 suprema under sums and differences, the local results on `X - X ⊥` and the two equivalences for
 locally strongly measurable running suprema assume moreover that it has a bottom element and is
-second-countable, with its order topology and Borel σ-algebra.
+second-countable, with its order topology and Borel σ-algebra. The result on locally adapted
+right-continuous processes asks instead only that the σ-algebra on time contain the open sets.
 
 ## References
 
@@ -477,6 +481,50 @@ theorem isStable_hasLocallyIntegrableSup (P : Measure Ω) :
 
 end MeasureTheory.Filtration
 
+/-! ### The σ-algebra on time -/
+
+namespace TauCeti
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [LinearOrder ι] [OrderBot ι]
+  [NormedAddCommGroup E] {ℱ : Filtration ι mΩ}
+
+/-- The processes whose running supremum has finite lower integral at each time are stable under
+stopping. No measurability is needed. -/
+private theorem isStable_lintegral_biSup_lt_top :
+    IsStable ℱ fun Z : ι → Ω → E ↦ ∀ t, ∫⁻ ω, ⨆ s ≤ t, ‖Z s ω‖ₑ ∂P < ∞ :=
+  isStable_iff_stopIndicator.2 fun Z hZ τ _ t ↦ (lintegral_mono fun ω ↦ iSup₂_le fun s hs ↦
+    (eNorm_stopIndicator_le_biSup τ Z s ω).trans <| iSup₂_le fun r hr ↦ iSup_le fun _ ↦
+      le_iSup₂ (f := fun r (_ : r ≤ t) ↦ ‖Z r ω‖ₑ) r (hr.trans hs)).trans_lt (hZ t)
+
+end TauCeti
+
+namespace ProbabilityTheory.Locally
+
+open TauCeti
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [LinearOrder ι] [OrderBot ι]
+  [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
+  [OpensMeasurableSpace ι] [NormedAddCommGroup E] {X : ι → Ω → E} {ℱ : Filtration ι mΩ}
+
+/-- A process which is locally strongly adapted with right-continuous paths has locally integrable
+supremum if and only if, locally, its running supremum has finite lower integral at each time. The
+σ-algebra on time need only contain the open sets. The second condition does not involve it, so
+neither does the local integrability of the supremum of such a process. -/
+theorem hasLocallyIntegrableSup_iff_locally_lintegral_biSup_lt_top_of_isRightContinuous
+    (hX : Locally (fun Y ↦ StronglyAdapted ℱ Y ∧ ∀ ω, IsRightContinuous (Y · ω)) ℱ X P) :
+    HasLocallyIntegrableSup X ℱ P ↔
+      Locally (fun Z ↦ ∀ t, ∫⁻ ω, ⨆ s ≤ t, ‖Z s ω‖ₑ ∂P < ∞) ℱ X P := by
+  have hstable : IsStable ℱ fun Y : ι → Ω → E ↦
+      StronglyAdapted ℱ Y ∧ ∀ ω, IsRightContinuous (Y · ω) :=
+    isStable_iff_stopIndicator.2 fun _ hY _ hτ ↦
+      ⟨hY.1.stopIndicator hY.2 hτ, fun ω ↦ (hY.2 ω).stopIndicator⟩
+  refine ⟨Locally.mono fun _ h ↦ h.lintegral_biSup_lt_top, fun h ↦ ?_⟩
+  exact ((hstable.locally_and_iff isStable_lintegral_biSup_lt_top).2 ⟨hX, h⟩).mono fun _ h ↦
+    .of_lintegral_biSup_lt_top (hasStronglyMeasurableSupProcess_iff.2 <|
+      h.1.1.stronglyMeasurable_uncurry_biSup_eNorm_le_of_isRightContinuous h.1.2) h.2
+
+end ProbabilityTheory.Locally
+
 /-! ### Operations on processes with locally integrable supremum
 
 In this section the time index is a second-countable linear order with a bottom element, with its
@@ -495,13 +543,9 @@ theorem _root_.ProbabilityTheory.Locally.hasLocallyIntegrableSup_iff_locally_lin
     (hX : Locally HasStronglyMeasurableSupProcess ℱ X P) :
     HasLocallyIntegrableSup X ℱ P ↔
       Locally (fun Z ↦ ∀ t, ∫⁻ ω, ⨆ s ≤ t, ‖Z s ω‖ₑ ∂P < ∞) ℱ X P := by
-  have hstable : IsStable ℱ fun Z : ι → Ω → E ↦ ∀ t, ∫⁻ ω, ⨆ s ≤ t, ‖Z s ω‖ₑ ∂P < ∞ :=
-    isStable_iff_stopIndicator.2 fun Z hZ τ _ t ↦ (lintegral_mono fun ω ↦ iSup₂_le fun s hs ↦
-      (eNorm_stopIndicator_le_biSup τ Z s ω).trans <| iSup₂_le fun r hr ↦ iSup_le fun _ ↦
-        le_iSup₂ (f := fun r (_ : r ≤ t) ↦ ‖Z r ω‖ₑ) r (hr.trans hs)).trans_lt (hZ t)
   refine ⟨Locally.mono fun _ h ↦ h.lintegral_biSup_lt_top, fun h ↦ ?_⟩
-  exact ((ℱ.isStable_hasStronglyMeasurableSupProcess.locally_and_iff hstable).2 ⟨hX, h⟩).mono
-    fun _ h ↦ .of_lintegral_biSup_lt_top h.1 h.2
+  exact ((ℱ.isStable_hasStronglyMeasurableSupProcess.locally_and_iff
+    isStable_lintegral_biSup_lt_top).2 ⟨hX, h⟩).mono fun _ h ↦ .of_lintegral_biSup_lt_top h.1 h.2
 
 /-- A process whose running supremum is locally strongly measurable has locally integrable supremum
 if and only if, locally, its supremum over all times has finite lower integral. -/

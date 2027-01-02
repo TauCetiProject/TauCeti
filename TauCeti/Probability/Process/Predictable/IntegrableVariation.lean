@@ -61,7 +61,7 @@ theorem isPredictableTime_leastGE_eVariationOn (hX : IsStronglyPredictable 𝓕 
       fun ω ↦ (hv.isRightContinuous ω).isRightContinuousOn
   exact isPredictableTime_hittingAfter_of_monotone hV.measurable
     (fun _ _ _ hst ↦ eVariationOn.mono _ (Iic_subset_Iic.2 hst))
-    hv.isRightContinuous_eVariationOn_Iic isClosed_Ici (IsUpperSet.Ici r)
+    hv.isRightContinuous_eVariationOn_Iic isClosed_Ici (IsUpperSet.Ici r) (.bot 𝓕)
 
 omit [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] in
 /-- The variation of a predictable process of finite variation is at most `n` up to a time which
@@ -72,8 +72,7 @@ private theorem eVariationOn_Iic_le_of_le_announces {ω : Ω} {n : ℕ} {σ : �
   rcases eq_bot_or_bot_lt t with rfl | ht0
   · rw [Iic_bot, eVariationOn.subsingleton _ subsingleton_singleton]
     exact zero_le
-  have h0 := (WithTop.coe_lt_coe.2 ht0).trans_le (ht.trans (h.le k))
-  exact (not_le.1 (Function.notMem_of_lt_hittingAfter bot_le (ht.trans_lt (h.lt h0 k)))).le
+  exact (not_le.1 (h.notMem_of_le_hittingAfter bot_le ht0 ht)).le
 
 /-- For a finite measure, a predictable process of finite variation can be stopped, outside an event
 of arbitrarily small measure up to a given time, so that its total variation is almost surely

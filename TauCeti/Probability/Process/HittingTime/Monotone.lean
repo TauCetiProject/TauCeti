@@ -25,8 +25,8 @@ filtration (`MeasureTheory.Adapted.isStoppingTime_hittingAfter_of_monotone`). Th
 the first time at which a nondecreasing right-continuous `[0, ∞]`-valued process reaches a level
 `[c, ∞]`, as for the localizing times of a control process in Métivier's construction of the
 stochastic integral. For a process which is predictable, jointly in time and `ω`, the hitting time
-from the least time `⊥` is a predictable time
-(`MeasureTheory.isPredictableTime_hittingAfter_of_monotone`).
+from a time `n` which is predictable as a deterministic time, for instance from the least time `⊥`,
+is a predictable time (`MeasureTheory.isPredictableTime_hittingAfter_of_monotone`).
 
 ## Main statements
 
@@ -34,9 +34,9 @@ from the least time `⊥` is a predictable time
   set `s`, `hittingAfter f s n ≤ t ↔ n ≤ t ∧ f t ∈ s`.
 * `MeasureTheory.Adapted.isStoppingTime_hittingAfter_of_monotone`: the hitting time of a closed
   upper set by an adapted process with nondecreasing right-continuous paths is a stopping time.
-* `MeasureTheory.isPredictableTime_hittingAfter_of_monotone`: the hitting time from `⊥` of a closed
-  upper set by a predictable process with nondecreasing right-continuous paths is a predictable
-  time.
+* `MeasureTheory.isPredictableTime_hittingAfter_of_monotone`: the hitting time from a predictable
+  deterministic time of a closed upper set by a predictable process with nondecreasing
+  right-continuous paths is a predictable time.
 
 ## References
 
@@ -103,17 +103,20 @@ variable {ι β Ω : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topologica
   [OrderTopology ι] [Preorder β] [TopologicalSpace β] [MeasurableSpace β] [OpensMeasurableSpace β]
   {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ} {X : ι → Ω → β} {s : Set β}
 
-/-- The first time at which a predictable process with nondecreasing right-continuous paths is in a
-closed upper set `s` is a predictable time. -/
-theorem isPredictableTime_hittingAfter_of_monotone
+/-- The first time after `n` at which a predictable process with nondecreasing right-continuous
+paths is in a closed upper set `s` is a predictable time, if the deterministic time `n` is
+predictable, as `⊥` is (`MeasureTheory.IsPredictableTime.bot`). -/
+theorem isPredictableTime_hittingAfter_of_monotone {n : ι}
     (hX : Measurable[𝓕.predictable] (Function.uncurry X)) (hX_mono : ∀ ω, Monotone (X · ω))
-    (hX_rc : ∀ ω, IsRightContinuous (X · ω)) (hs : IsClosed s) (hs_up : IsUpperSet s) :
-    IsPredictableTime 𝓕 fun ω ↦ Function.hittingAfter (X · ω) s ⊥ := by
-  have h_eq : {p : ι × Ω | Function.hittingAfter (X · p.2) s ⊥ ≤ p.1} =
-      Function.uncurry X ⁻¹' s := by
+    (hX_rc : ∀ ω, IsRightContinuous (X · ω)) (hs : IsClosed s) (hs_up : IsUpperSet s)
+    (hn : IsPredictableTime 𝓕 fun _ ↦ (n : WithTop ι)) :
+    IsPredictableTime 𝓕 fun ω ↦ Function.hittingAfter (X · ω) s n := by
+  have h_eq : {p : ι × Ω | Function.hittingAfter (X · p.2) s n ≤ p.1} =
+      {p : ι × Ω | (n : WithTop ι) ≤ p.1} ∩ Function.uncurry X ⁻¹' s := by
     ext p
-    exact ((hX_mono p.2).hittingAfter_le_iff (hX_rc p.2) hs hs_up).trans (and_iff_right bot_le)
+    exact ((hX_mono p.2).hittingAfter_le_iff (hX_rc p.2) hs hs_up).trans
+      (and_congr_left' WithTop.coe_le_coe.symm)
   rw [isPredictableTime_iff, h_eq]
-  exact hX hs.measurableSet
+  exact hn.measurableSet_predictable_le.inter (hX hs.measurableSet)
 
 end MeasureTheory

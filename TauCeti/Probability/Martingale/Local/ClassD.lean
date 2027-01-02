@@ -15,12 +15,14 @@ import TauCeti.Probability.Martingale.Local.Submartingale
 import TauCeti.Probability.Process.IntegrableSup.Criteria
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.MonotoneAE
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Processes which are locally of class D
 
-For a filtration on which the measure is σ-finite, a strongly adapted process with càdlàg paths is
-locally of class D as soon as its values at bounded stopping times are integrable
+For a filtration on which the measure is σ-finite, a strongly adapted process with right-continuous
+paths and almost surely finite running suprema, for instance a càdlàg one, is locally of class D as
+soon as its values at bounded stopping times are integrable
 (`MeasureTheory.StronglyAdapted.locally_isClassD_of_integrable_stoppedValue`): such a process has
 locally integrable supremum. The filtration need be neither right-continuous nor complete.
 
@@ -74,7 +76,7 @@ usual conditions. No code was copied.
 public section
 
 open Filter MeasureTheory ProbabilityTheory Set
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace MeasureTheory
 
@@ -82,27 +84,30 @@ variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topological
   [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {𝓕 : Filtration ι mΩ} [SigmaFiniteFiltration P 𝓕]
 
-/-- For a filtration on which the measure is σ-finite, a strongly adapted process with càdlàg paths
-whose values at bounded stopping times are integrable is locally of class D. The filtration need be
-neither right-continuous nor complete. -/
+/-- For a filtration on which the measure is σ-finite, a strongly adapted process with
+right-continuous paths, almost surely finite running suprema and integrable values at bounded
+stopping times is locally of class D. Càdlàg paths have finite running suprema
+(`IsCadlag.biSup_eNorm_lt_top`). The filtration need be neither right-continuous nor complete. -/
 theorem StronglyAdapted.locally_isClassD_of_integrable_stoppedValue [NormedAddCommGroup E]
-    {X : ι → Ω → E} (hX : StronglyAdapted 𝓕 X) (hc : ∀ ω, IsCadlag (X · ω))
+    {X : ι → Ω → E} (hX : StronglyAdapted 𝓕 X) (hc : ∀ ω, IsRightContinuous (X · ω))
+    (hfin : ∀ᵐ ω ∂P, ∀ t, ⨆ s ≤ t, ‖X s ω‖ₑ < ∞)
     (hint : ∀ (τ : Ω → WithTop ι) (T : ι), IsStoppingTime 𝓕 τ → (∀ ω, τ ω ≤ T) →
       Integrable (stoppedValue X τ) P) :
     Locally (TauCeti.IsClassD · 𝓕 P) 𝓕 X P := by
   borelize ι
   have : TopologicalSpace.MetrizableSpace ι :=
     TopologicalSpace.metrizableSpace_of_t3_secondCountable ι
-  exact (hX.hasLocallyIntegrableSup_of_integrable_stoppedValue hc hint).locally_isClassD
-    (.of_prop (hX.isStronglyProgressive_of_isRightContinuous fun ω ↦ (hc ω).isRightContinuous))
+  exact (hX.hasLocallyIntegrableSup_of_integrable_stoppedValue hc hfin hint).locally_isClassD
+    (.of_prop (hX.isStronglyProgressive_of_isRightContinuous hc))
 
 /-- For a filtration on which the measure is σ-finite, a real submartingale with càdlàg paths is
 locally of class D. It need not be of class DL, and the filtration need be neither right-continuous
 nor complete. -/
 theorem Submartingale.locally_isClassD {X : ι → Ω → ℝ} (hX : Submartingale X 𝓕 P)
     (hc : ∀ ω, IsCadlag (X · ω)) : Locally (TauCeti.IsClassD · 𝓕 P) 𝓕 X P :=
-  hX.stronglyAdapted.locally_isClassD_of_integrable_stoppedValue hc fun _ _ hτ hτT ↦
-    hX.integrable_stoppedValue_of_ae_isRightContinuous
+  hX.stronglyAdapted.locally_isClassD_of_integrable_stoppedValue
+    (fun ω ↦ (hc ω).isRightContinuous) (ae_of_all _ fun ω ↦ (hc ω).biSup_eNorm_lt_top)
+    fun _ _ hτ hτT ↦ hX.integrable_stoppedValue_of_ae_isRightContinuous
       (ae_of_all _ fun ω ↦ (hc ω).isRightContinuous) hτ (ae_of_all _ fun _ ↦ bot_le)
       (ae_of_all _ hτT)
 

@@ -36,12 +36,14 @@ least `K`. Up to time `t`, the process stopped at `ρ` is bounded in norm by `ma
 of its value at `ρ` if `ρ ≤ t` (`MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`). No bound on
 the jumps is assumed: the value at `ρ` may exceed `K`.
 
-The first times at which the running supremum of the norm of a strongly adapted process with càdlàg
-paths reaches the levels `n` form a localizing sequence for every filtration
-(`MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_biSup_eNorm`), and strictly before them
-the norm is less than `n` (`MeasureTheory.norm_lt_of_lt_leastGE_biSup_eNorm`). When only the
-processes stopped along a localizing sequence are adapted and càdlàg, stopping also at these times
-gives again a localizing sequence
+The first times at which the running supremum of the norm of a strongly adapted process with
+right-continuous paths and almost surely finite running suprema, for instance a càdlàg one, reaches
+the levels `n` form a localizing sequence for every filtration
+(`MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_biSup_eNorm`), and strictly before the
+first time at which the running supremum reaches a level the norm is less than that level
+(`MeasureTheory.eNorm_lt_of_lt_leastGE_biSup_eNorm`). When only the processes stopped along a
+localizing sequence satisfy these conditions, stopping also at these times gives again a localizing
+sequence
 (`ProbabilityTheory.IsLocalizingSequence.inf_leastGE_biSup_eNorm`).
 
 When the jumps of an adapted right-continuous process are bounded by `c`, its norm is at most
@@ -70,7 +72,7 @@ not have a least element. An infimum need not be attained: the process may equal
 * `MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_biSup_eNorm`: the levels of the
   running supremum of the norm form a localizing sequence, for every filtration.
 * `ProbabilityTheory.IsLocalizingSequence.inf_leastGE_biSup_eNorm`: the same along a localizing
-  sequence on whose stages the process is adapted and càdlàg.
+  sequence on whose stages the process is adapted, right-continuous and has finite running suprema.
 * `MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`: the bound on the supremum of the process
   stopped when its norm reaches a level.
 * `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`: the first passage above a level
@@ -248,58 +250,53 @@ section RunningSup
 
 omit [TopologicalSpace ι] [OrderTopology ι] [ℱ.IsRightContinuous] in
 /-- Strictly before the first time at which the running supremum of the norm of a process reaches
-the level `n`, the norm of the process is less than `n`. -/
-theorem norm_lt_of_lt_leastGE_biSup_eNorm [SeminormedAddGroup E] {X : ι → Ω → E} {ω : Ω} {n : ℕ}
-    {s : ι} (h : (s : WithTop ι) < leastGE (fun t ω ↦ ⨆ r ≤ t, ‖X r ω‖ₑ) n ω) : ‖X s ω‖ < n := by
-  have hs : ¬ (n : ℝ≥0∞) ≤ ⨆ r ≤ s, ‖X r ω‖ₑ := Function.notMem_of_lt_hittingAfter bot_le h
-  have hsup : ‖X s ω‖ₑ ≤ ⨆ r ≤ s, ‖X r ω‖ₑ := le_iSup₂_of_le s le_rfl le_rfl
-  have hlt : ‖X s ω‖ₑ < n := hsup.trans_lt (not_le.1 hs)
-  rwa [← ofReal_norm, ENNReal.ofReal_lt_natCast] at hlt
-  rintro rfl
-  simp at hlt
+the level `r`, the norm of the process is less than `r`. -/
+theorem eNorm_lt_of_lt_leastGE_biSup_eNorm [ENorm E] {X : ι → Ω → E} {ω : Ω} {r : ℝ≥0∞} {s : ι}
+    (h : (s : WithTop ι) < leastGE (fun t ω ↦ ⨆ u ≤ t, ‖X u ω‖ₑ) r ω) : ‖X s ω‖ₑ < r :=
+  (le_iSup₂ (f := fun u (_ : u ≤ s) ↦ ‖X u ω‖ₑ) s le_rfl).trans_lt
+    (not_le.1 (Function.notMem_of_lt_hittingAfter bot_le h))
 
 variable [SecondCountableTopology ι]
 
 omit [ℱ.IsRightContinuous] in
-/-- For a strongly adapted process with càdlàg paths, the first times at which the running supremum
-of its norm reaches the levels `n` form a localizing sequence. No condition on the filtration is
-needed. -/
-theorem StronglyAdapted.isLocalizingSequence_leastGE_biSup_eNorm [SeminormedAddGroup E]
-    {X : ι → Ω → E} (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsCadlag (X · ω)) (P : Measure Ω) :
+/-- For a strongly adapted process with right-continuous paths whose running suprema are almost
+surely finite, as those of a càdlàg path are (`IsCadlag.biSup_eNorm_lt_top`), the first times at
+which the running supremum of its norm reaches the levels `n` form a localizing sequence. No
+condition on the filtration is needed. -/
+theorem StronglyAdapted.isLocalizingSequence_leastGE_biSup_eNorm [TopologicalSpace E]
+    [ContinuousENorm E] {X : ι → Ω → E} (hX : StronglyAdapted ℱ X)
+    (hc : ∀ ω, IsRightContinuous (X · ω)) (hfin : ∀ᵐ ω ∂P, ∀ t, ⨆ s ≤ t, ‖X s ω‖ₑ < ∞) :
     ProbabilityTheory.IsLocalizingSequence ℱ
       (fun n : ℕ ↦ leastGE (fun t ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ) n) P := by
   borelize ι
   have hrc (ω : Ω) : IsRightContinuous fun t ↦ ‖X t ω‖ₑ :=
-    (hc ω).isRightContinuous.continuous_comp continuous_eNorm
-  refine Adapted.isLocalizingSequence_hittingAfter_Ici
+    (hc ω).continuous_comp continuous_eNorm
+  exact Adapted.isLocalizingSequence_hittingAfter_Ici
     (A := fun t ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ)
     (Adapted.isProgressive_biSup_le_of_isRightContinuous (fun t ↦ (hX t).eNorm) hrc).adapted
     (fun ω ↦ isRightContinuous_iff_continuousWithinAt_Ici.1 (hrc ω).biSup_le)
     (fun ω s t hst ↦ biSup_mono fun r hr ↦ le_trans hr hst) P
-    (.of_forall fun ω t ↦ ?_) ENNReal.tendsto_nat_nhds_top Nat.mono_cast ⊥
-  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1
-    (isBounded_image_of_isCadlag_of_isCompact (hc ω) (isCompact_Icc (a := ⊥) (b := t)))
-  refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := C)) (iSup₂_le fun s hs ↦ ?_)
-  rw [← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal (hC _ (mem_image_of_mem _ ⟨bot_le, hs⟩))
+    (hfin.mono fun ω h t ↦ (h t).ne) ENNReal.tendsto_nat_nhds_top Nat.mono_cast ⊥
 
 omit [ℱ.IsRightContinuous] in
 /-- Let `σ` be a localizing sequence along which the stopped processes `X^{σ k}` are strongly
-adapted with càdlàg paths. Stopping also when the running supremum of the norm of `X^{σ k}` reaches
-`k` gives again a localizing sequence, although the paths of `X` itself need not be càdlàg. -/
+adapted with right-continuous paths and almost surely finite running suprema. Stopping also when the
+running supremum of the norm of `X^{σ k}` reaches `k` gives again a localizing sequence, although
+the paths of `X` itself need not be right-continuous. -/
 theorem _root_.ProbabilityTheory.IsLocalizingSequence.inf_leastGE_biSup_eNorm
     [SeminormedAddGroup E] {X : ι → Ω → E} {σ : ℕ → Ω → WithTop ι}
     (hσ : ProbabilityTheory.IsLocalizingSequence ℱ σ P)
     (hYa : ∀ k, StronglyAdapted ℱ (stopIndicator (σ k) X))
-    (hYc : ∀ k ω, IsCadlag (stopIndicator (σ k) X · ω)) :
+    (hYc : ∀ k ω, IsRightContinuous (stopIndicator (σ k) X · ω))
+    (hYf : ∀ k, ∀ᵐ ω ∂P, ∀ t, ⨆ s ≤ t, ‖stopIndicator (σ k) X s ω‖ₑ < ∞) :
     ProbabilityTheory.IsLocalizingSequence ℱ (fun k : ℕ ↦
       σ k ⊓ leastGE (fun t ω ↦ ⨆ s ≤ t, ‖stopIndicator (σ k) X s ω‖ₑ) k) P := by
-  have hloc (k : ℕ) := (hYa k).isLocalizingSequence_leastGE_biSup_eNorm (hYc k) P
+  have hloc (k : ℕ) := (hYa k).isLocalizingSequence_leastGE_biSup_eNorm (hYc k) (hYf k)
   have hhit (k n : ℕ) (ω : Ω) (t : ι) :
       leastGE (fun t ω ↦ ⨆ s ≤ t, ‖stopIndicator (σ k) X s ω‖ₑ) n ω ≤ t ↔
         (n : ℝ≥0∞) ≤ ⨆ s ≤ t, ‖stopIndicator (σ k) X s ω‖ₑ :=
     (Monotone.hittingAfter_le_iff (fun _ _ h ↦ biSup_mono fun _ hr ↦ le_trans hr h)
-      (((hYc k ω).isRightContinuous.continuous_comp continuous_eNorm).biSup_le)
+      (((hYc k ω).continuous_comp continuous_eNorm).biSup_le)
       isClosed_Ici (IsUpperSet.Ici _)).trans (and_iff_right bot_le)
   -- Before `σ k`, the stopped processes have the same running supremum.
   have hsup (ω : Ω) (k l : ℕ) (hkl : σ k ω ≤ σ l ω) (t : ι) (ht : (t : WithTop ι) < σ k ω) :

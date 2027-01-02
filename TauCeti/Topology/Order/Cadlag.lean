@@ -71,7 +71,8 @@ on each coordinate (`TauCeti.isCadlag_pi_iff`), and a pair of càdlàg functions
 
 A càdlàg path into a seminormed group is bounded in norm on compact sets
 (`IsCadlag.exists_norm_le_of_isCompact`). In particular its norm is bounded on every `[⊥, t]`, on a
-domain with a bottom element and compact intervals (`IsCadlag.bddAbove_norm_image_Iic`).
+domain with a bottom element and compact intervals (`IsCadlag.bddAbove_norm_image_Iic`), where the
+running supremum of its extended norm is finite (`IsCadlag.biSup_eNorm_lt_top`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
 there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`). A uniform bound on the
@@ -579,6 +580,17 @@ theorem bddAbove_norm_image_Iic {X E : Type*} [LinearOrder X] [OrderBot X] [Topo
     BddAbove ((fun s ↦ ‖f s‖) '' Iic t) :=
   let ⟨C, hC⟩ := hf.exists_norm_le_of_isCompact TauCeti.isCompact_Iic
   ⟨C, forall_mem_image.2 hC⟩
+
+/-- The running supremum of the extended norm of a càdlàg function is finite, if the intervals
+`[⊥, t]` are compact. -/
+theorem biSup_eNorm_lt_top {X E : Type*} [LinearOrder X] [OrderBot X] [TopologicalSpace X]
+    [CompactIccSpace X] [SeminormedAddGroup E] {f : X → E} (hf : IsCadlag f) (t : X) :
+    ⨆ s ≤ t, ‖f s‖ₑ < ⊤ := by
+  obtain ⟨C, hC⟩ := (isBounded_image_of_isCadlag_of_isCompact hf
+    (TauCeti.isCompact_Iic (a := t))).exists_norm_le
+  refine (iSup₂_le fun s hs ↦ ?_).trans_lt (ENNReal.ofReal_lt_top (r := C))
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal (hC _ (mem_image_of_mem f hs))
 
 /-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
 function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of

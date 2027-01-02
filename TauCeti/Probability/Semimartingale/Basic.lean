@@ -161,12 +161,10 @@ theorem jump_eq_add [CompleteSpace F] (h : IsSemimartingaleDecomposition X M A �
       (nhdsWithin t (Set.Iio t)) (nhds l) :=
     have ⟨_, hl⟩ := hM
     ⟨_, tendsto_const_nhds.add hl⟩
-  have hleft : leftLimProcess X t ω = X ⊥ ω + leftLimProcess M t ω + leftLimProcess A t ω := by
-    refine (congrArg (leftLimProcess · t ω) hX).trans ?_
-    rw [leftLimProcess_add h0M hA, leftLimProcess_add (X := fun _ ↦ X ⊥) h0 hM,
-      leftLimProcess_const]
-  rw [h.eq_add t ω, hleft]
-  abel
+  -- The constant initial value does not jump.
+  have hsum := sub_leftLimProcess_add h0M hA
+  rwa [sub_leftLimProcess_add (X := fun _ ↦ X ⊥) h0 hM, leftLimProcess_const, sub_self, zero_add,
+    ← hX] at hsum
 
 end IsSemimartingaleDecomposition
 
