@@ -15,6 +15,11 @@ import TauCeti.RepresentationTheory.OfModule
 A classification of irreducible representations gives an exhaustive family of simple
 group-algebra modules. This bridge lets simple-class bases use representation classifications
 without repeating the transport from a module to its associated representation.
+
+Conversely, an exhaustive family of pairwise non-isomorphic simple modules `S i` gives a complete
+family of pairwise inequivalent irreducible representations `Representation.ofModule' (S i)`
+(`TauCeti.Representation.pairwise_isEmpty_equiv_ofModule'` and
+`TauCeti.IsExhaustiveSimpleFamily.exists_equiv_ofModule'`).
 -/
 
 public section
@@ -75,5 +80,31 @@ theorem isExhaustiveSimpleFamily_asModuleFG [Finite G] {U : I → Type (max u v)
     -- `(σ c).asModule`, so the target is a `k[G]`-module isomorphism of the `asModule`s.
     exact ⟨c, show Nonempty (σ'.asModule ≃ₗ[k[G]] (σ c).asModule) from
       Representation.nonempty_equiv_iff.mp hc⟩
+
+/-- Pairwise non-isomorphic `k[G]`-modules give pairwise inequivalent representations
+`Representation.ofModule'`. -/
+theorem Representation.pairwise_isEmpty_equiv_ofModule' {S : I → Type*} [∀ i, AddCommGroup (S i)]
+    [∀ i, Module k (S i)] [∀ i, Module k[G] (S i)] [∀ i, IsScalarTower k k[G] (S i)]
+    (hS : Pairwise fun i j ↦ IsEmpty (S i ≃ₗ[k[G]] S j)) :
+    Pairwise fun i j ↦ IsEmpty ((_root_.Representation.ofModule' (k := k) (G := G) (S i)).Equiv
+      (_root_.Representation.ofModule' (k := k) (G := G) (S j))) := fun i j hij ↦
+  ⟨fun φ ↦ (hS hij).elim ((ofModule'AsModuleEquiv (S i)).symm.trans
+    ((asModuleLinearEquivOfEquiv φ).trans (ofModule'AsModuleEquiv (S j))))⟩
+
+/-- If `(S i)` is an exhaustive family of simple `k[G]`-modules, every finite-dimensional
+irreducible representation of `G` over `k` is equivalent to some
+`Representation.ofModule' (S i)`. -/
+theorem IsExhaustiveSimpleFamily.exists_equiv_ofModule' {S : I → FGModuleCat.{max u v} k[G]}
+    [∀ i, Module k (S i).obj] [∀ i, IsScalarTower k k[G] (S i).obj]
+    (hS : IsExhaustiveSimpleFamily S) (W : Type (max u v)) [AddCommGroup W] [Module k W]
+    [FiniteDimensional k W] (ρ : _root_.Representation k G W) (hρ : ρ.IsIrreducible) :
+    ∃ i, Nonempty (ρ.Equiv (_root_.Representation.ofModule' (k := k) (G := G) (S i).obj)) := by
+  have hsimple : IsSimpleModule k[G] ρ.asModule :=
+    (_root_.Representation.irreducible_iff_isSimpleModule_asModule ρ).mp hρ
+  obtain ⟨i, ⟨e⟩⟩ := (isExhaustiveSimpleFamily_iff S).mp hS
+    (@FGModuleCat.of k[G] _ ρ.asModule _ _
+      (Module.Finite.of_restrictScalars_finite k k[G] ρ.asModule)) hsimple
+  exact ⟨i, ⟨Representation.equivOfAsModuleLinearEquiv
+    (e.trans (Representation.ofModule'AsModuleEquiv (S i).obj).symm)⟩⟩
 
 end TauCeti

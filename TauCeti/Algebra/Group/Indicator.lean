@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Indicator
 public import Mathlib.Algebra.Group.Pi.Basic
 public import Mathlib.Algebra.Notation.Indicator
 
@@ -12,7 +13,8 @@ public import Mathlib.Algebra.Notation.Indicator
 # Indicator functions of disjoint sets and of coordinate vectors
 
 For disjoint sets `U` and `V`, the function `U.indicator f + V.indicator g` is `f` on `U` and `g`
-on `V`. The function `Pi.single i a` is its own indicator on every set that contains `i`.
+on `V`. The function `Pi.single i a` is its own indicator on every set that contains `i`. Mathlib's
+bundled homomorphism `Set.indicatorHom` takes a function to its indicator.
 
 ## Main results
 
@@ -21,6 +23,8 @@ on `V`. The function `Pi.single i a` is its own indicator on every set that cont
 * `Disjoint.indicator_add_indicator_apply_of_mem_right`: on `V`, `U.indicator f + V.indicator g`
   is `g`.
 * `Set.indicator_single_of_mem`: `s.indicator (Pi.single i a) = Pi.single i a` for `i ∈ s`.
+* `Set.mulIndicatorHom_apply`, `Set.indicatorHom_apply`: the values of Mathlib's bundled
+  homomorphisms `Set.mulIndicatorHom` and `Set.indicatorHom`.
 -/
 
 public section
@@ -45,3 +49,11 @@ theorem Disjoint.indicator_add_indicator_apply_of_mem_right (hd : Disjoint U V) 
 theorem Set.indicator_single_of_mem {ι M : Type*} [Zero M] [DecidableEq ι] {s : Set ι} {i : ι}
     (hi : i ∈ s) (a : M) : s.indicator (Pi.single i a) = Pi.single i a :=
   indicator_eq_self.2 (Pi.support_single_subset.trans (singleton_subset_iff.2 hi))
+
+/-- The homomorphism `Set.mulIndicatorHom M s` sends a function to its multiplicative indicator on
+`s`. -/
+@[to_additive (attr := simp) /-- The homomorphism `Set.indicatorHom M s` sends a function to its
+indicator on `s`. -/]
+theorem Set.mulIndicatorHom_apply {α M : Type*} [MulOneClass M] (s : Set α) (f : α → M) :
+    Set.mulIndicatorHom M s f = s.mulIndicator f :=
+  rfl

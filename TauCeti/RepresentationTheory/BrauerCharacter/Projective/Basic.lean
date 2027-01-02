@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.BrauerCharacter.Multiplicity
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
+import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SimpleBasis
 import TauCeti.RepresentationTheory.OfModule
 
 /-!
@@ -173,26 +174,8 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul
       ∑ i, (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j : L) *
         (_root_.Representation.ofModule' (k := k) (G := G)
           ↥(S i).obj).brauerCharacter p τ g := by
-  have hpair : Pairwise fun i j ↦ IsEmpty ((_root_.Representation.ofModule' (k := k) (G := G)
-          ↥(S i).obj).Equiv (_root_.Representation.ofModule' (k := k) (G := G)
-          ↥(S j).obj)) := by
-    intro i j hij
-    exact ⟨fun φ ↦ (hSnoniso hij).elim
-      ((TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj).symm.trans
-        ((TauCeti.Representation.asModuleLinearEquivOfEquiv φ).trans
-          (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S j).obj)))⟩
-  have hcomp : ∀ (W' : Type u) [AddCommGroup W'] [Module k W'] [FiniteDimensional k W']
-      (τ' : _root_.Representation k G W'), τ'.IsIrreducible →
-        ∃ i, Nonempty (τ'.Equiv (_root_.Representation.ofModule' (k := k) (G := G)
-          ↥(S i).obj)) := by
-    intro W' _ _ _ τ' hτ'
-    have hsimple : IsSimpleModule (MonoidAlgebra k G) τ'.asModule :=
-      (_root_.Representation.irreducible_iff_isSimpleModule_asModule τ').mp hτ'
-    obtain ⟨i, ⟨e⟩⟩ := (TauCeti.isExhaustiveSimpleFamily_iff S).mp hSexhaustive
-      (@FGModuleCat.of (MonoidAlgebra k G) _ τ'.asModule _ _
-        (Module.Finite.of_restrictScalars_finite k (MonoidAlgebra k G) τ'.asModule)) hsimple
-    exact ⟨i, ⟨TauCeti.Representation.equivOfAsModuleLinearEquiv
-      (e.trans (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj).symm)⟩⟩
+  have hpair := TauCeti.Representation.pairwise_isEmpty_equiv_ofModule' (k := k) hSnoniso
+  have hcomp := hSexhaustive.exists_equiv_ofModule' (k := k)
   have hterm : ∀ i, (TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G)
       (_root_.Representation.ofModule' (k := k) (G := G)
           ↥(P j).obj).asModule (_root_.Representation.ofModule' (k := k) (G := G)

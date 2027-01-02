@@ -50,7 +50,9 @@ taking invariants under it.
 * `Representation.IntertwiningMap.resLinearEquivOfSurjective`: along a surjective homomorphism,
   restriction is a linear equivalence of intertwining spaces.
 * `Representation.nonempty_equiv_comp_iff_of_surjective`: along a surjective homomorphism,
-  restriction preserves and reflects equivalence of representations.
+  restriction preserves and reflects equivalence of representations, and
+  `Representation.pairwise_isEmpty_equiv_comp_iff_of_surjective`: hence also pairwise inequivalence
+  of a family.
 * `DistribMulActionHom.toIntertwiningMap`: an equivariant additive map of `G`-modules, as an
   intertwining map of the attached representations over `ℤ`.
 * `MulDistribMulActionHom.toIntertwiningMap`: an equivariant homomorphism of multiplicative
@@ -833,6 +835,16 @@ theorem _root_.Representation.nonempty_equiv_comp_iff_of_surjective (f : H →* 
   ⟨fun ⟨e⟩ ↦ ⟨.mk e.toLinearEquiv fun g ↦ by
       obtain ⟨h, rfl⟩ := hf g
       exact e.isIntertwining' h⟩, fun ⟨e⟩ ↦ ⟨e.res f⟩⟩
+
+/-- **Pairwise inequivalence along a surjective homomorphism**: for surjective `f : H →* G`, the
+restrictions `π i ∘ f` of a family of representations are pairwise inequivalent exactly when the
+`π i` are. -/
+theorem _root_.Representation.pairwise_isEmpty_equiv_comp_iff_of_surjective {ι : Type*}
+    {U : ι → Type*} [∀ i, AddCommMonoid (U i)] [∀ i, Module A (U i)]
+    {π : ∀ i, Representation A G (U i)} (f : H →* G) (hf : Function.Surjective f) :
+    (Pairwise fun i j ↦ IsEmpty (Equiv ((π i).comp f) ((π j).comp f))) ↔
+      Pairwise fun i j ↦ IsEmpty (Equiv (π i) (π j)) := by
+  simp only [← not_nonempty_iff, nonempty_equiv_comp_iff_of_surjective f hf]
 
 end Restriction
 

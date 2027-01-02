@@ -49,6 +49,8 @@ The latter case is in `TauCeti.RepresentationTheory.Smooth.CentralCharacter`.
   of `ρ`.
 * `Representation.centralCharacterOfBijectiveAlgebraMap_ofLinearCharacter`: the central character
   of the line of a character `χ` is the restriction of `χ` to the centre.
+* `Representation.character_mul_eq_centralCharacterOfBijectiveAlgebraMap_mul`: the character `χ` of
+  `ρ` satisfies `χ (z * g) = ω z * χ g` for central `z`.
 -/
 
 public section
@@ -164,6 +166,21 @@ theorem centralCharacterOfBijectiveAlgebraMap_ofLinearCharacter (χ : G →* kˣ
   ((eq_centralCharacterOfBijectiveAlgebraMap_iff h).2 fun z v ↦ by simp [Units.smul_def]).symm
 
 end CommSemiring
+
+section CommRing
+
+variable [CommRing k] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
+
+/-- **Characters at the multiples of a central element.** The character `χ` of a representation with
+central character `ω` satisfies `χ (z * g) = ω z * χ g` for central `z` and every `g`. -/
+theorem character_mul_eq_centralCharacterOfBijectiveAlgebraMap_mul
+    (h : Function.Bijective (algebraMap k (IntertwiningMap ρ ρ))) (z : Subgroup.center G) (g : G) :
+    ρ.character (z * g) = (ρ.centralCharacterOfBijectiveAlgebraMap h z : k) * ρ.character g := by
+  have hz : ρ z = (ρ.centralCharacterOfBijectiveAlgebraMap h z : k) • (1 : Module.End k V) :=
+    LinearMap.ext (apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h z)
+  simp [character, hz]
+
+end CommRing
 
 section Field
 

@@ -20,10 +20,14 @@ minimal polynomial of `τ₁ ζ` over `ℤ` is the `m`-th cyclotomic polynomial.
 between values of `τ₁` with integer coefficients gives the same identity between values of `τ₂`. For
 Brauer characters, `L₁` is the valuation ring of a `p`-modular system and `L₂` is `ℂ`.
 
+An identification with the roots of unity of a domain also extends along every injective
+homomorphism to another domain, for instance to an algebraic closure.
+
 ## Main results
 
 * `TauCeti.exists_subalgebra_rootsOfUnity_mulEquiv`: the subring, its identification with the
   roots of unity of `k`, and the ring homomorphism.
+* `TauCeti.exists_rootsOfUnity_mulEquiv_eq_map`: the extension along an injective homomorphism.
 -/
 
 public section
@@ -31,6 +35,21 @@ public section
 open Polynomial
 
 namespace TauCeti
+
+/-- **Identifications of roots of unity extend along injective ring homomorphisms.** If `k` contains
+a primitive `m`-th root of unity and `f : L →+* L'` is an injective homomorphism of domains, then
+every identification `τ` of the `m`-th roots of unity of `k` with those of `L`, followed by `f`, is
+an identification with the `m`-th roots of unity of `L'`. -/
+theorem exists_rootsOfUnity_mulEquiv_eq_map {k L L' : Type*} [CommMonoid k] [CommRing L]
+    [IsDomain L] [CommRing L'] [IsDomain L'] {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity k m]
+    (τ : rootsOfUnity m k ≃* rootsOfUnity m L) {f : L →+* L'} (hf : Function.Injective f) :
+    ∃ τ' : rootsOfUnity m k ≃* rootsOfUnity m L',
+      ∀ ζ : rootsOfUnity m k, ((τ' ζ : L'ˣ) : L') = f ((τ ζ : Lˣ) : L) := by
+  have := τ.hasEnoughRootsOfUnity
+  obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L m
+  refine ⟨τ.trans (rootsOfUnityEquivOfPrimitiveRoots hf
+    (Finset.nonempty_def.2 ⟨ξ, (mem_primitiveRoots (NeZero.pos m)).2 hξ⟩)), fun ζ ↦ ?_⟩
+  rw [MulEquiv.trans_apply, val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe]
 
 /-- **Transfer of identities between roots of unity.** Let `k` contain a primitive `m`-th root of
 unity, and let `τ₁` and `τ₂` identify the `m`-th roots of unity of `k` with those of a domain `L₁`
