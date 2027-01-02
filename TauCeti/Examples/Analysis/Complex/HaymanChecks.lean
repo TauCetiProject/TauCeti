@@ -109,15 +109,18 @@ example : IsHaymanAdmissible
 example (r : ℝ) : haymanA
     (fun z ↦ exp (Polynomial.aeval z (Polynomial.X + Polynomial.C (1 / 2 : ℝ) * Polynomial.X ^ 2)))
     r = r + r ^ 2 := by
-  rw [haymanA_exp_aeval]
-  simp
+  simp only [haymanA_exp_aeval, Polynomial.derivative_add, Polynomial.derivative_X,
+    Polynomial.derivative_C_mul_X_pow, Polynomial.eval_add, Polynomial.eval_one,
+    Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_mul, Polynomial.eval_pow]
   ring
 
 example (r : ℝ) : haymanB
     (fun z ↦ exp (Polynomial.aeval z (Polynomial.X + Polynomial.C (1 / 2 : ℝ) * Polynomial.X ^ 2)))
     r = r + 2 * r ^ 2 := by
-  rw [haymanB_exp_aeval]
-  simp
+  simp only [haymanB_exp_aeval, Polynomial.derivative_add, Polynomial.derivative_X,
+    Polynomial.derivative_C_mul_X_pow, Polynomial.derivative_one, Polynomial.eval_add,
+    Polynomial.eval_one, Polynomial.eval_zero, Polynomial.eval_C, Polynomial.eval_X,
+    Polynomial.eval_mul, Polynomial.eval_pow]
   ring
 
 end TauCeti.Examples.Hayman

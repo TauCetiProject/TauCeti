@@ -39,8 +39,8 @@ proof is direct, without Hayman's closure theorems:
   `d = deg P`;
 * (decay) `|e^{P(r e^{iθ})}|/e^{P(r)} = exp(-∑ pₙ rⁿ (1 - cos nθ))`. On `θ₀(r) ≤ |θ| ≤ π/d` every
   `|nθ|` is at most `π`, so the sum is at least `(2/π²) θ² b(r) ≥ (2/π²) b(r) ^ (1/6)`. On
-  `π/d ≤ |θ| ≤ π` the Daffodil argument (`TauCeti.sum_one_sub_cos_pos`) and compactness give
-  `∑_{n ∈ supp P} (1 - cos nθ) ≥ m > 0`, so the sum is at least `m p r` for `r ≥ 1`, with `p`
+  `π/d ≤ |θ| ≤ π` the Daffodil argument with compactness (`TauCeti.exists_pos_le_sum_one_sub_cos`)
+  gives `∑_{n ∈ supp P} (1 - cos nθ) ≥ m > 0`, so the sum is at least `m p r` for `r ≥ 1`, with `p`
   the smallest nonzero coefficient. Both bounds beat `log √b(r) = O(log r)`.
 
 The support condition cannot be dropped: `e^{z²}` has `|G(-r)| = G(r)` and vanishing odd
@@ -78,9 +78,9 @@ variable {P : ℝ[X]}
 /-- For `G = e^{P}` with a real polynomial `P`, Hayman's `a(r)` is `r P′(r)`. -/
 theorem haymanA_exp_aeval (P : ℝ[X]) (r : ℝ) :
     haymanA (fun z ↦ exp (aeval z P)) r = r * (derivative P).eval r := by
-  rw [haymanA_def, ((P.hasDerivAt_aeval (r : ℂ)).cexp).deriv, ← ofReal_aeval, ← ofReal_aeval,
-    mul_left_comm, mul_div_cancel_left₀ _ (exp_ne_zero _), ← ofReal_mul, ofReal_re,
-    coe_aeval_eq_eval]
+  rw [haymanA_def, ((P.hasDerivAt_aeval (r : ℂ)).cexp).deriv]
+  field_simp
+  simp [← ofReal_aeval]
 
 /-- For `G = e^{P}` with a real polynomial `P`, Hayman's `b(r)` is `r P′(r) + r² P′′(r)`. -/
 theorem haymanB_exp_aeval (P : ℝ[X]) (r : ℝ) :
@@ -125,11 +125,9 @@ private theorem exp_aeval_ofReal (P : ℝ[X]) (r : ℝ) :
 private theorem norm_exp_aeval_ofReal_mul_exp (P : ℝ[X]) (r θ : ℝ) :
     ‖exp (aeval ((r : ℂ) * exp (θ * I)) P)‖ = Real.exp (P.eval r) *
       Real.exp (-∑ n ∈ P.support, P.coeff n * r ^ n * (1 - Real.cos (n * θ))) := by
-  rw [norm_exp, ← Real.exp_add, aeval_ofReal_mul_exp, re_sum, eval_eq_sum, Polynomial.sum_def,
-    ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
+  rw [norm_exp, ← Real.exp_add, aeval_ofReal_mul_exp, re_sum, eval_eq_sum, Polynomial.sum_def]
   congr 1
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [re_ofReal_mul, exp_ofReal_mul_I_re]
+  simp only [re_ofReal_mul, exp_ofReal_mul_I_re, mul_sub, mul_one, Finset.sum_sub_distrib]
   ring
 
 variable (P) in
@@ -264,29 +262,6 @@ private theorem eventually_norm_exp_aeval_sub_le (hP : ∀ n, 0 ≤ P.coeff n)
         refine (norm_exp_sub_one_le (by linarith)).trans ?_
         linarith
     _ = _ := by ring
-
-/-- The Daffodil argument with compactness: away from `θ = 0`, the sum `∑_{n ∈ S} (1 - cos nθ)`
-has a positive lower bound. -/
-private theorem exists_pos_le_sum_one_sub_cos {S : Finset ℕ}
-    (hS : ∀ d : ℕ, 2 ≤ d → ∃ n ∈ S, ¬d ∣ n) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ m > 0, ∀ θ : ℝ, δ ≤ |θ| → |θ| ≤ π → m ≤ ∑ n ∈ S, (1 - Real.cos (n * θ)) := by
-  set K := {θ : ℝ | δ ≤ |θ| ∧ |θ| ≤ π}
-  have hK : IsCompact K := isCompact_Icc.of_isClosed_subset
-    ((isClosed_le continuous_const continuous_abs).inter
-      (isClosed_le continuous_abs continuous_const)) fun θ hθ ↦ abs_le.1 hθ.2
-  rcases K.eq_empty_or_nonempty with hK0 | hne
-  · exact ⟨1, one_pos, fun θ h₁ h₂ ↦ absurd (show θ ∈ K from ⟨h₁, h₂⟩) (hK0 ▸ Set.notMem_empty θ)⟩
-  have hf : Continuous fun θ : ℝ ↦ ∑ n ∈ S, (1 - Real.cos (n * θ)) := by fun_prop
-  obtain ⟨θ₁, hθ₁, hmin⟩ := hK.exists_isMinOn hne hf.continuousOn
-  refine ⟨_, sum_one_sub_cos_pos hS fun k hk ↦ ?_, fun θ h₁ h₂ ↦ isMinOn_iff.1 hmin θ ⟨h₁, h₂⟩⟩
-  -- A multiple `θ₁ = 2πk` of `2π` cannot satisfy `0 < δ ≤ |θ₁| ≤ π`.
-  obtain ⟨h₁, h₂⟩ := hθ₁
-  rw [hk, abs_mul, abs_of_pos Real.two_pi_pos] at h₁ h₂
-  rcases eq_or_ne k 0 with hk0 | hk0
-  · rw [hk0, Int.cast_zero, abs_zero, zero_mul] at h₁
-    linarith
-  · have : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hk0
-    nlinarith [Real.pi_pos]
 
 variable (P) in
 /-- Near `θ = 0`: if `deg P · |θ| ≤ π`, then `∑ pₙ rⁿ (1 - cos nθ) ≥ (2/π²) θ² b(r)`. -/
@@ -466,8 +441,6 @@ theorem coeff_exp_polynomial_isEquivalent (P : ℝ[X]) (hP : ∀ n, 0 ≤ P.coef
   have h := hG.coeff_isEquivalent (a := fun n ↦ (a n : ℂ)) (fun z _ ↦ ha z)
     (by rwa [leftNhdsRadius_top]) (hr.mono fun n hn ↦ by rw [haymanA_exp_aeval, hn.2])
   refine Complex.isEquivalent_ofReal.1 (h.congr_right (.of_forall fun n ↦ ?_))
-  simp only [exp_aeval_ofReal, haymanB_exp_aeval]
-  push_cast
-  rfl
+  simp only [exp_aeval_ofReal, haymanB_exp_aeval, ofReal_div, ofReal_mul, ofReal_pow]
 
 end TauCeti
