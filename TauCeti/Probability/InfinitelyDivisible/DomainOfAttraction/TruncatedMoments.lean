@@ -254,22 +254,6 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_sub_div_of_tendsto_cente
     (a := fun n => c * a n) (b := b) hident hTc hc1' hconv_c hbc
   have h2 := hlim.const_mul c; refine h2.congr' ?_; filter_upwards with n
   rw [abs_mul, abs_of_pos hc, ← mul_div_assoc, mul_div_mul_left _ _ hc.ne']
-private theorem scaled_sq_integral_eq_variance_decomp {Ω : Type*} [MeasurableSpace Ω] {P : Measure
-  Ω} [IsProbabilityMeasure P] {Y : Ω → ℝ} (hY : MemLp Y 2 P) {B c : ℝ} (hc : c ≠ 0) {n : ℕ} :
-  c ^ 2 * (n * Var[Y; P] / (c * B) ^ 2 + ((n * ∫ ω, Y ω ∂P) / (c * B)) ^ 2 / n)
-  = n * ∫ ω, (Y ω / B) ^ 2 ∂P := by
-  by_cases hB : B = 0
-  · simp [hB]
-  · by_cases hn : n = 0
-    · simp [hn]
-    · have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast hn
-      have hvar_eq : Var[Y; P] = (∫ ω, (Y ω) ^ 2 ∂P) - (∫ ω, Y ω ∂P) ^ 2 := by
-        rw [variance_eq_sub hY, Pi.pow_def]
-      have hint_sq : ∫ ω, (Y ω / B) ^ 2 ∂P = (∫ ω, (Y ω) ^ 2 ∂P) / B ^ 2 := by
-        have hfun : (fun ω => (Y ω / B) ^ 2) = fun ω => (Y ω) ^ 2 * (B ^ 2)⁻¹ := by
-          funext ω; rw [div_eq_mul_inv, mul_pow, inv_pow]
-        rw [hfun, integral_mul_const, div_eq_mul_inv]
-      rw [hvar_eq, hint_sq]; field_simp [hB, hc, hnR]; ring
 /-- **Scaled truncated second moments, for a general limit.** Let `X 0, X 1, …` be independent
 identically distributed real random variables with sums `S n` and norming constants `B n`. If the
 uncentered sums `S n / B n` converge in distribution to a law with triplet `T`, `c > 0`, and
@@ -285,53 +269,45 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_div_sq_of_levyMeasure {�
   T.levyMeasure {x | |x| = c} = 0) : Tendsto (fun n : ℕ => n * ∫ ω, (Real.truncate (c * |B n|) (X 0
   ω) / B n) ^ 2 ∂P) atTop (𝓝 ((T.gaussVar : ℝ) + truncSecondMoment T.levyMeasure c)) := by
   -- Stage 1: rescale the limit and its Lévy triplet by `c⁻¹`.
-  let Tc : LevyTriplet := T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0; obtain ⟨hTc, hconv_c, hc1'⟩ :=
-    map_mul_inv_and_tendsto_and_levyMeasure (a := B) (b := fun _ : ℕ => (0 : ℝ))
-      hT (by simpa only [sub_zero] using hconv) hc hc1
+  let Tc : LevyTriplet := T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0
+  obtain ⟨hTc, hconv_c, hc1'⟩ := map_mul_inv_and_tendsto_and_levyMeasure (a := B)
+    (b := fun _ : ℕ => (0 : ℝ)) hT (by simpa only [sub_zero] using hconv) hc hc1
   have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
-  -- First moment and variance of the truncated summands.
-  have hmean0 : Tendsto (fun n : ℕ => (n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / B n)
-      atTop (𝓝 (c * Tc.drift)) := by
-    simpa only [sub_zero, Tc] using
-      tendsto_natCast_mul_integral_truncate_const_mul_sub_div_of_tendsto_centering
-        (a := B) (b := fun _ : ℕ => (0 : ℝ)) hindep hident hT (by simpa only [sub_zero] using hconv)
-        (by simpa only [zero_div] using tendsto_const_nhds (x := (0 : ℝ))) hc hc1
-  have hmean : Tendsto (fun n : ℕ => (n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / (c * B n))
-      atTop (𝓝 Tc.drift) := by
-    have h := hmean0.div_const c
-    have hval : c * Tc.drift / c = Tc.drift := by field_simp [hc.ne']
-    rw [hval] at h; refine h.congr' ?_; filter_upwards with n; rw [div_div, mul_comm (B n) c]
-  -- Stage 2: the truncated variance tends to the truncated second moment of the triplet.
-  have hvar : Tendsto (fun n : ℕ => n * Var[fun ω => Real.truncate (c * |B n|) (X 0 ω); P] /
-        (c * B n) ^ 2) atTop (𝓝 Tc.truncVar) := by
-    have h := hindep.tendsto_natCast_mul_variance_truncate_div_sq_of_levyMeasure
-      (a := fun n => c * B n) (b := fun _ : ℕ => (0 : ℝ)) hident hTc hc1'
-      (by simpa only [sub_zero] using hconv_c)
-    refine h.congr fun n => ?_; rw [abs_mul, abs_of_pos hc]
-  -- The squared mean term vanishes after normalization.
-  have hmean_lim : Tendsto
-      (fun n : ℕ => ((n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / (c * B n)) ^ 2 / n)
-      atTop (𝓝 0) := by
-    have hsq := (hmean.pow 2).div_atTop tendsto_natCast_atTop_atTop; simpa using hsq
-  -- Stage 3: combine variance and squared mean, then expand the scaled second moment.
+  -- Stage 2: the raw truncated second moment of the scaled rows.
+  have hrows := (hindep.tendstoInDistribution_sum_range_sub_div_iff_iid hident
+    (ν := ν.map fun x : ℝ => c⁻¹ * x) (a := fun n => c * B n)
+    (b := fun _ : ℕ => (0 : ℝ))).1 (by simpa only [sub_zero] using hconv_c)
+  have hsq := hrows.tendsto_natCast_mul_integral_truncate_sq_of_iid tendsto_id hTc hc1'
+  have hsqP : Tendsto (fun n : ℕ => (n : ℝ) * ∫ ω,
+      (Real.truncate (c * |B n|) (X 0 ω) / B n) ^ 2 ∂P) atTop (𝓝 (c ^ 2 * Tc.truncVar)) := by
+    refine (hsq.const_mul (c ^ 2)).congr' ?_
+    filter_upwards with n
+    have hint_eq : ∫ x, Real.truncate 1 x ^ 2 ∂
+        ((P.map (X 0)).map fun x : ℝ => (x - (0 : ℝ) / n) / (c * B n)) =
+        ∫ ω : Ω, Real.truncate 1 ((X 0 ω - (0 : ℝ) / n) / (c * B n)) ^ 2 ∂P := by
+      rw [AEMeasurable.map_map_of_aemeasurable
+        (by fun_prop : Measurable fun x : ℝ => (x - (0 : ℝ) / n) / (c * B n)).aemeasurable hX]
+      exact integral_map (f := fun x : ℝ => Real.truncate 1 x ^ 2)
+        ((hX.sub_const (0 / n)).div_const (c * B n))
+        (by fun_prop : Measurable fun x : ℝ => Real.truncate 1 x ^ 2).aestronglyMeasurable
+    have hpt (ω : Ω) : Real.truncate 1 ((X 0 ω - (0 : ℝ) / n) / (c * B n)) =
+        Real.truncate (c * |B n|) (X 0 ω) / (c * B n) := by
+      simpa only [zero_div, sub_zero, add_zero, abs_mul, abs_of_pos hc] using
+        truncate_one_sub_div_add (n := n) (a := c * B n) (b := 0) (x := X 0 ω)
+    have hfun : (fun ω : Ω => (Real.truncate (c * |B n|) (X 0 ω) / B n) ^ 2) =
+        fun ω => c ^ 2 * (Real.truncate 1 ((X 0 ω - (0 : ℝ) / n) / (c * B n)) ^ 2) := by
+      funext ω; rw [hpt ω]; field_simp [hc.ne']
+    rw [hint_eq]
+    simp only [hfun, integral_const_mul]
+    ring
+  -- Stage 3: rescale the limit by `c ^ 2` to recover the truncated second moment of `T`.
   have hcTc : c ^ 2 * Tc.truncVar = (T.gaussVar : ℝ) + truncSecondMoment T.levyMeasure c := by
     have h := LevyTriplet.mapAffine_truncVar (T := T) (a := c⁻¹) (d := 0)
       (ne_of_gt (inv_pos.mpr hc))
     have habs : |c⁻¹|⁻¹ = c := by rw [abs_of_pos (inv_pos.mpr hc), inv_inv]
     dsimp only [Tc]; rw [h, habs]; field_simp [hc.ne']
-  have hlim0 : Tendsto
-      (fun n : ℕ => c ^ 2 * (n * Var[fun ω => Real.truncate (c * |B n|) (X 0 ω); P] /
-        (c * B n) ^ 2 + ((n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / (c * B n)) ^ 2 / n))
-      atTop (𝓝 (c ^ 2 * Tc.truncVar)) := by
-    simpa only [add_zero] using (hvar.add hmean_lim).const_mul (c ^ 2)
-  have hlim : Tendsto
-      (fun n : ℕ => c ^ 2 * (n * Var[fun ω => Real.truncate (c * |B n|) (X 0 ω); P] /
-        (c * B n) ^ 2 + ((n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / (c * B n)) ^ 2 / n))
-      atTop (𝓝 ((T.gaussVar : ℝ) + truncSecondMoment T.levyMeasure c)) := by
-    rw [← hcTc]; exact hlim0
-  -- Expand the variance and the scaled second moment algebraically.
-  refine hlim.congr' ?_; filter_upwards with n
-  exact scaled_sq_integral_eq_variance_decomp (hX.memLp_truncate_comp (c * |B n|) 2) hc.ne'
+  rwa [hcTc] at hsqP
+
 end General
 
 /-! ### Stable limits -/

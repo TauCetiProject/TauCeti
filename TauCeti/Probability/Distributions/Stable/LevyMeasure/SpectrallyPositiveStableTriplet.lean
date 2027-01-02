@@ -10,7 +10,8 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 /-!
 # Triplet calculations for the spectrally positive stable law
 For `1 < α < 2`, the triplet of `S₀(α, 1, s_α, m_α)`, its Lévy measure, Laplace exponent and
-affine scalings; the `Real.expNegRemainder y` integral against the Lévy measure equals `y ^ α`. -/
+affine scalings; for `y ≥ 0`, the `Real.expNegRemainder y` integral against the Lévy measure equals
+`y ^ α`. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology

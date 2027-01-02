@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
+public import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 /-!
 # Behaviour of the Laplace exponent at zero
 For a triplet `T = (b, σ², ν)` with `ν` carried by `[0, ∞)` and integrable `x` over `(1, ∞)`,
@@ -51,14 +52,11 @@ private theorem abs_levyLaplaceIntegrand_div_le_of_nonneg {r y : ℝ} (hr : 0 �
 private theorem tendsto_levyLaplaceIntegrand_div_of_nonneg {r : ℝ} (hr : 0 ≤ r) :
     Tendsto (fun y : ℝ => levyLaplaceIntegrand y r / y) (𝓝[>] (0 : ℝ))
       (𝓝 (-((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r))) := by
-  have hderiv : HasDerivAt (fun y : ℝ => Real.exp ((-y) * r)) (-r) 0 := by
-    have hlin : HasDerivAt (fun y : ℝ => (-y) * r) (-r) 0 := by
-      have h := (hasDerivAt_id (0 : ℝ)).neg.mul_const r; simpa using h
-    have h := hlin.exp; simpa using h
-  have hslope := hderiv.tendsto_slope_zero_right
   have hlim_quot : Tendsto (fun y : ℝ => (Real.exp ((-y) * r) - 1) / y) (𝓝[>] (0 : ℝ))
       (𝓝 (-r)) := by
-    refine hslope.congr' ?_; filter_upwards [self_mem_nhdsWithin] with y _; simp [div_eq_inv_mul]
+    have h := (Real.tendsto_exp_mul_sub_one_div (-r)).mono_left (nhdsGT_le_nhdsNE (0 : ℝ))
+    refine h.congr fun y => ?_
+    rw [show (-r) * y = (-y) * r by ring]
   have hf_eq : -((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) = -r + Real.truncate 1 r := by
     have h := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg 1 hr; linarith
   rw [hf_eq]; have hsum := hlim_quot.add (tendsto_const_nhds (x := Real.truncate 1 r))
@@ -74,13 +72,11 @@ theorem expNegRemainder_eq_levyLaplaceIntegrand_add {r : ℝ} (hr : 0 ≤ r) (y 
       _ = _ := by ring
   rw [Real.expNegRemainder_def, levyLaplaceIntegrand_def, hy]; ring
 namespace LevyTriplet
-/-- For `T = (b, σ², ν)` with `ν` on `[0, ∞)` and `∫_{>1} x dν < ∞`,
-`ψ_T(y) / y → -(b + ∫_{>1} x dν)` as `y → 0⁺`. -/
-theorem tendsto_tripletLogLaplace_div (T : LevyTriplet) (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
+private theorem tendsto_integral_levyLaplaceIntegrand_div (T : LevyTriplet)
+    (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
     (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) :
-    Tendsto (fun y : ℝ => tripletLogLaplace T y / y) (𝓝[>] (0 : ℝ))
-      (𝓝 (-(T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure))) := by
-  -- Stage 1: domination of the Laplace integrand divided by y.
+    Tendsto (fun y : ℝ => ∫ r, levyLaplaceIntegrand y r / y ∂T.levyMeasure)
+      (𝓝[>] (0 : ℝ)) (𝓝 (-∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure)) := by
   let g : ℝ → ℝ := fun r => (Iic (1 : ℝ)).indicator (fun r => min 1 (r ^ 2)) r +
       (Ioi (1 : ℝ)).indicator (fun r => r) r
   have hint1 : Integrable (fun r : ℝ => (Iic (1 : ℝ)).indicator (fun r => min 1 (r ^ 2)) r)
@@ -94,22 +90,26 @@ theorem tendsto_tripletLogLaplace_div (T : LevyTriplet) (hν : ∀ᵐ r ∂T.lev
       (eventually_lt_nhds zero_lt_one)] with y hypos hy1
     filter_upwards [hν] with r hr; rw [Real.norm_eq_abs]
     exact abs_levyLaplaceIntegrand_div_le_of_nonneg hr hypos hy1
-  -- Stage 2: pointwise limit and dominated convergence for the integral.
   let f : ℝ → ℝ := -((Ioi (1 : ℝ)).indicator (fun r => r)); have hlim : ∀ᵐ r ∂T.levyMeasure,
       Tendsto (fun y : ℝ => levyLaplaceIntegrand y r / y) (𝓝[>] (0 : ℝ)) (𝓝 (f r)) := by
     filter_upwards [hν] with r hr; exact tendsto_levyLaplaceIntegrand_div_of_nonneg hr
-  have hlimInt : Tendsto (fun y : ℝ => ∫ r, levyLaplaceIntegrand y r / y ∂T.levyMeasure)
-    (𝓝[>] (0 : ℝ)) (𝓝 (-∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure)) := by
-    have hF_meas : ∀ᶠ y : ℝ in 𝓝[>] (0 : ℝ), AEStronglyMeasurable (fun r : ℝ =>
-      levyLaplaceIntegrand y r / y) T.levyMeasure := Eventually.of_forall fun y =>
-        ((measurable_levyLaplaceIntegrand y).div_const y).aestronglyMeasurable
-    have h := tendsto_integral_filter_of_dominated_convergence (l := 𝓝[>] (0 : ℝ))
-      (μ := T.levyMeasure) (F := fun y r => levyLaplaceIntegrand y r / y)
-      (f := f) g hF_meas hbound hintg hlim
-    have hval : (∫ r, f r ∂T.levyMeasure) = -∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure := by
-      dsimp only [f]; simp only [Pi.neg_apply]
-      rw [integral_neg, integral_indicator measurableSet_Ioi]
-    simpa only [hval] using h
+  have hF_meas : ∀ᶠ y : ℝ in 𝓝[>] (0 : ℝ), AEStronglyMeasurable (fun r : ℝ =>
+    levyLaplaceIntegrand y r / y) T.levyMeasure := Eventually.of_forall fun y =>
+      ((measurable_levyLaplaceIntegrand y).div_const y).aestronglyMeasurable
+  have h := tendsto_integral_filter_of_dominated_convergence (l := 𝓝[>] (0 : ℝ))
+    (μ := T.levyMeasure) (F := fun y r => levyLaplaceIntegrand y r / y)
+    (f := f) g hF_meas hbound hintg hlim
+  have hval : (∫ r, f r ∂T.levyMeasure) = -∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure := by
+    dsimp only [f]; simp only [Pi.neg_apply]
+    rw [integral_neg, integral_indicator measurableSet_Ioi]
+  simpa only [hval] using h
+/-- For `T = (b, σ², ν)` with `ν` on `[0, ∞)` and `∫_{>1} x dν < ∞`,
+`ψ_T(y) / y → -(b + ∫_{>1} x dν)` as `y → 0⁺`. -/
+theorem tendsto_tripletLogLaplace_div (T : LevyTriplet) (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
+    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) :
+    Tendsto (fun y : ℝ => tripletLogLaplace T y / y) (𝓝[>] (0 : ℝ))
+      (𝓝 (-(T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure))) := by
+  have hlimInt := tendsto_integral_levyLaplaceIntegrand_div T hν hint
   have hgauss : Tendsto (fun y : ℝ => (T.gaussVar : ℝ) * y / 2) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
     have h : Tendsto (fun y : ℝ => y) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
       tendsto_id.mono_left nhdsWithin_le_nhds

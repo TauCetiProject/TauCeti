@@ -47,7 +47,7 @@ theorem offspringMean_eq_one_of_forall_integral_tendsto {ν : Measure ℕ} [IsPr
   have hX0mean : ∫ ω : ℕ → ℕ, ((ω 0 : ℝ) - 1) ∂(Measure.infinitePi fun _ : ℕ => ν) = 0 :=
     Pairwise.integral_eq_zero_of_tendstoInDistribution
       (fun _ _ hij => hhiid.iIndepFun.indepFun hij) (fun i => hhiid.identDistrib i 0)
-      hX0int hQ.not_isDegenerate (by simpa only [sub_zero] using hconvQ)
+      hQ.not_isDegenerate (by simpa only [sub_zero] using hconvQ)
   have hcast_mean : ∫ ω : ℕ → ℕ, (ω 0 : ℝ) ∂(Measure.infinitePi fun _ : ℕ => ν) = 1 := by
     have h1 : (fun ω : ℕ → ℕ => (ω 0 : ℝ)) = fun ω => ((ω 0 : ℝ) - 1) + 1 := by funext ω; ring
     rw [h1, integral_add hX0int (integrable_const (1 : ℝ)), hX0mean]; simp

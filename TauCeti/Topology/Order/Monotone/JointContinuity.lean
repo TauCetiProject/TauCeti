@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Constructions.SumProd
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Topology.Order.LeftRight
+import TauCeti.Topology.Order.NeighborhoodBasis
 
 /-!
 # Joint continuity of functions monotone in one variable
@@ -89,21 +90,6 @@ theorem tendsto_uncurry_nhds_prod_of_antitoneOn {ι : Type*} {l : Filter ι} {f 
     (f := fun s y => toDual (f s y)) hI (hanti.mono fun _ h => h.dual_right)
     (continuous_toDual.continuousAt.comp hg) (hlt.mono fun _ => hd) (hgt.mono fun _ => hd)
 
-private theorem exists_mem_Ici_nhds_of_eventually {p : α → Prop} (h : ∀ᶠ s in 𝓝 t, p s) :
-    ∃ s, p s ∧ Ici s ∈ 𝓝 t := by
-  by_cases hbot : 𝓝[<] t = ⊥
-  · exact ⟨t, mem_of_mem_nhds h,
-      by simpa [← nhdsLT_sup_nhdsGE, hbot] using self_mem_nhdsWithin⟩
-  · let : NeBot (𝓝[<] t) := Filter.neBot_iff.mpr hbot
-    obtain ⟨s, hst, hs⟩ := h.exists_lt; exact ⟨s, hs, Ici_mem_nhds hst⟩
-private theorem exists_mem_Iic_nhds_of_eventually {p : α → Prop} (h : ∀ᶠ s in 𝓝 t, p s) :
-    ∃ s, p s ∧ Iic s ∈ 𝓝 t := by
-  have h' : ∀ᶠ s : αᵒᵈ in 𝓝 (toDual t), p (ofDual s) :=
-    (continuous_ofDual.tendsto (toDual t)).eventually h
-  obtain ⟨s, hs, hsI⟩ := exists_mem_Ici_nhds_of_eventually (t := toDual t) h'
-  refine ⟨ofDual s, hs, ?_⟩
-  have hpre : toDual ⁻¹' Ici s ∈ 𝓝 t := (continuous_toDual.tendsto t).eventually hsI
-  rw [Set.Iic_ofDual]; exact hpre
 /-- **Joint limit of eventually monotone functions.** Let `F · y` be monotone on `I ∈ 𝓝 t`
 eventually along `l`, `F s y → g s` along `l` for `s` eventually near `t`, and let `g` be
 continuous at `t`. Then `F s y → g t` as `s → t` and `y` tends along `l`, jointly. -/

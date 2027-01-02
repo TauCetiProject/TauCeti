@@ -477,20 +477,22 @@ theorem one_le_index_of_integrable (hindep : iIndepFun X P)
   simp [Real.rpow_neg_one, div_eq_mul_inv]
 
 /-- **Zero mean from an uncentered limit.** Let `X 0, X 1, …` be pairwise independent identically
-distributed integrable real random variables with sums `S n` and norming constants `a n`. If
+distributed real random variables with sums `S n` and norming constants `a n`. If
 `S n / a n` converges in distribution to a law `ν` that is not a point mass, then
 `E[X 0] = 0`. -/
 theorem _root_.Pairwise.integral_eq_zero_of_tendstoInDistribution (hindep : Pairwise fun i j ↦
-  IndepFun (X i) (X j) P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hint : Integrable (X 0) P)
+  IndepFun (X i) (X j) P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
   (hν : ¬ IsDegenerate ν) {a : ℕ → ℝ} (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range
   n, X i ω) / a n) atTop id (fun _ : ℕ => P) ν) : ∫ ω, X 0 ω ∂P = 0 := by
-  have hconv0 : TendstoInDistribution
-      (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / a n) atTop id (fun _ : ℕ => P) ν :=
-    by simpa only [sub_zero] using hconv
-  have hcent := Pairwise.tendsto_centering_div_natCast_of_integrable (a := a)
-    (b := fun _ : ℕ => (0 : ℝ)) hindep hident hint hν hconv0
-  have hzero : Tendsto (fun n : ℕ => (0 : ℝ) / n) atTop (𝓝 0) := by simp
-  exact tendsto_nhds_unique hcent hzero
+  by_cases hint : Integrable (X 0) P
+  · have hconv0 : TendstoInDistribution
+        (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / a n) atTop id (fun _ : ℕ => P) ν :=
+      by simpa only [sub_zero] using hconv
+    have hcent := Pairwise.tendsto_centering_div_natCast_of_integrable (a := a)
+      (b := fun _ : ℕ => (0 : ℝ)) hindep hident hint hν hconv0
+    have hzero : Tendsto (fun n : ℕ => (0 : ℝ) / n) atTop (𝓝 0) := by simp
+    exact tendsto_nhds_unique hcent hzero
+  · exact integral_undef hint
 end ProbabilityTheory.iIndepFun
 
 namespace TauCeti

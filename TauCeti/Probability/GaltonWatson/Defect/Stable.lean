@@ -83,14 +83,9 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
       (Q := Q) (by simpa only [Q] using hconv)
   have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω := ae_of_all _ fun ω => by
       simp only [X]; have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _; linarith
-  have hB : ∀ᶠ n : ℕ in atTop, 0 < B n :=
-    hindep.eventually_norming_pos_of_tendstoInDistribution hident hlower hα
+  obtain ⟨hB, hBtop, hX0int, _⟩ :=
+    iIndepFun.norming_consequences_of_tendstoInDistribution hindep hident hlower hα
       (by simpa only [P, X, Q, sub_zero] using hconvQ)
-  have hBtop : Tendsto B atTop atTop :=
-    tendsto_norming_atTop_of_forall_integral_tendsto hQstable.not_isDegenerate hB
-      (by simpa only [Q] using hconv)
-  have hX0int : Integrable (X 0) P := iIndepFun.integrable_of_tendstoInDistribution (a := B) (b :=
-    fun _ : ℕ => (0 : ℝ)) hindep hident hQstable hα.1 hconvQ 0
   have hcrit : ν.offspringMean = 1 :=
     offspringMean_eq_one_of_forall_integral_tendsto hQstable hα.1 hconv
   -- Stage 2: the exponential-remainder integral `T n z` and its monotonicity in the scale variable.

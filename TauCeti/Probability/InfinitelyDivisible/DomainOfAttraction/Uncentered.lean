@@ -75,95 +75,18 @@ open MeasureTheory ProbabilityTheory Filter Set TauCeti TauCeti.Probability
 open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
-private noncomputable def normingTestFunction (r : ℝ) : ℝ := min (1 : ℝ) (max 0 (r - 1))
-
-private theorem normingTestFunction_continuous : Continuous normingTestFunction := by
-  unfold normingTestFunction; fun_prop
-
-private theorem normingTestFunction_nonneg (r : ℝ) : 0 ≤ normingTestFunction r :=
-  le_min zero_le_one (le_max_left 0 (r - 1))
-
-private theorem normingTestFunction_abs_le_one (r : ℝ) : |normingTestFunction r| ≤ 1 := by
-  rw [abs_of_nonneg (normingTestFunction_nonneg r)]; exact min_le_left _ _
-
-private theorem normingTestFunction_eq_zero_of_le_one {r : ℝ} (hr : r ≤ 1) :
-    normingTestFunction r = 0 := by
-  dsimp only [normingTestFunction]
-  rw [max_eq_left (by linarith), min_eq_right (zero_le_one : (0 : ℝ) ≤ 1)]
-
-private theorem normingTestFunction_eq_zero_of_abs_lt_one (r : ℝ) (hr : |r| < 1) :
-  normingTestFunction r = 0 := normingTestFunction_eq_zero_of_le_one (le_of_lt (abs_lt.mp hr).2)
-
-private theorem normingTestFunction_pos_of_one_lt {r : ℝ} (hr : 1 < r) :
-    0 < normingTestFunction r := by
-  dsimp only [normingTestFunction]
-  rw [max_eq_right (by linarith)]
-  exact lt_min zero_lt_one (by linarith)
-
-private theorem one_lt_of_normingTestFunction_ne_zero {r : ℝ}
-    (hr : normingTestFunction r ≠ 0) : 1 < r := by
-  by_contra hle
-  exact hr (normingTestFunction_eq_zero_of_le_one (le_of_not_gt hle))
-
-private theorem integral_normingTestFunction_levyMeasure_pos {α : ℝ} (hα : α ∈ Ioo 1 2) :
-    0 < ∫ r, normingTestFunction r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure := by
+private theorem measure_Ioi_one_pos_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2) :
+    0 < (spectrallyPositiveStableTriplet α hα).levyMeasure (Set.Ioi (1 : ℝ)) := by
   let T := spectrallyPositiveStableTriplet α hα
-  have hT : HasLevyTriplet (stableMeasure α 1 (stableScale α) (stableLocation α)) T :=
-    hasLevyTriplet_spectrallyPositiveStableTriplet hα
-  have hmeas_fin : T.levyMeasure (Set.Ioi (1 : ℝ)) < ∞ := T.measure_Ioi_lt_top one_pos
-  have hmeas_pos_real : 0 < T.levyMeasure.real (Set.Ioi (1 : ℝ)) := by
-    have htail := hT.measureReal_levyMeasure_Ioi_of_stableMeasure (x := (1 : ℝ)) one_pos
-    rw [htail]
-    have hα0 : α ∈ Ioo 0 2 := ⟨by linarith [hα.1], hα.2⟩
-    have hC : 0 < stableTailConstant α := stableTailConstant_pos hα0
+  have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα
+  have hfin : T.levyMeasure (Set.Ioi (1 : ℝ)) < ∞ := T.measure_Ioi_lt_top one_pos
+  have hpos : 0 < T.levyMeasure.real (Set.Ioi (1 : ℝ)) := by
+    rw [hT.measureReal_levyMeasure_Ioi_of_stableMeasure (x := (1 : ℝ)) one_pos]
     have hscale : 0 < (stableScale α : ℝ) := coe_stableScale_pos ⟨hα.1, hα.2.le⟩
     have hpow : 0 < ((stableScale α : ℝ) / 1) ^ α := by
       rw [div_one]; exact Real.rpow_pos_of_pos hscale α
-    exact mul_pos (mul_pos hC (by norm_num)) hpow
-  have hmeas_pos : 0 < T.levyMeasure (Set.Ioi (1 : ℝ)) :=
-    pos_iff_ne_zero.2 ((measureReal_ne_zero_iff hmeas_fin.ne).1 hmeas_pos_real.ne')
-  have hf_int : Integrable normingTestFunction T.levyMeasure :=
-    T.integrable_of_norm_le normingTestFunction_continuous.aestronglyMeasurable (C := 1)
-      (Eventually.of_forall fun r => by
-        simpa only [Real.norm_eq_abs] using normingTestFunction_abs_le_one r)
-      (by
-        filter_upwards [Metric.ball_mem_nhds (0 : ℝ) one_pos] with r hr
-        exact normingTestFunction_eq_zero_of_abs_lt_one r (by simpa [Real.dist_eq] using hr))
-  have hf_supp : Function.support normingTestFunction = Set.Ioi (1 : ℝ) := by
-    ext r; simp only [Function.mem_support, Set.mem_Ioi]; constructor
-    · intro hne; exact one_lt_of_normingTestFunction_ne_zero hne
-    · intro hr
-      exact (normingTestFunction_pos_of_one_lt hr).ne'
-  exact (integral_pos_iff_support_of_nonneg normingTestFunction_nonneg hf_int).2
-    (by rw [hf_supp]; exact hmeas_pos)
-
-private theorem pos_norming_of_lower_bound_and_integral_pos {Ω : Type*} [MeasurableSpace Ω] {P :
-  Measure Ω} {X : ℕ → Ω → ℝ} {m B : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) (hBabs : |m| < |B|)
-    (hint : 0 < ∫ ω, normingTestFunction (X 0 ω / B) ∂P) : 0 < B := by
-  by_contra hnot
-  have hBle : B ≤ 0 := le_of_not_gt hnot
-  have hBne : B ≠ 0 := by
-    intro hzero
-    apply (ne_of_gt hint)
-    have hzero_fun : (fun ω : Ω => normingTestFunction (X 0 ω / B)) = fun _ => 0 := by
-      funext ω; rw [hzero, div_zero]
-      exact normingTestFunction_eq_zero_of_le_one (by norm_num)
-    rw [hzero_fun, integral_zero]
-  have hBneg : B < 0 := lt_of_le_of_ne hBle hBne
-  have hex : ∃ ω, m ≤ X 0 ω ∧ normingTestFunction (X 0 ω / B) ≠ 0 := by
-    by_contra hnone
-    have hzero_ae : ∀ᵐ ω ∂P, normingTestFunction (X 0 ω / B) = 0 := by
-      filter_upwards [hlower] with ω hω
-      by_contra hne
-      exact hnone ⟨ω, hω, hne⟩
-    exact (ne_of_gt hint) (integral_eq_zero_of_ae hzero_ae)
-  obtain ⟨ω, hmω, hfne⟩ := hex
-  have hratio_gt : 1 < X 0 ω / B := one_lt_of_normingTestFunction_ne_zero hfne
-  have hXlt : X 0 ω < B := (one_lt_div_of_neg hBneg).1 hratio_gt
-  have hm_lt_B : m < B := lt_of_le_of_lt hmω hXlt; have hmneg : m < 0 := lt_of_lt_of_le hm_lt_B hBle
-  have hcontr : |B| < |m| := by
-    rw [abs_of_neg hBneg, abs_of_neg hmneg]; linarith
-  linarith
+    exact mul_pos (mul_pos (stableTailConstant_pos ⟨by linarith [hα.1], hα.2⟩) (by norm_num)) hpow
+  exact pos_iff_ne_zero.2 ((measureReal_ne_zero_iff hfin.ne).1 hpos.ne')
 
 /-- For i.i.d. summands bounded below, convergence of uncentered sums divided by `B n` to
 `S₀(α, 1, s_α, m_α)` (`1 < α < 2`) forces `B n > 0` eventually. -/
@@ -175,38 +98,89 @@ theorem eventually_norming_pos_of_tendstoInDistribution {Ω : Type*} [Measurable
       TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
         (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α)))) :
     ∀ᶠ n : ℕ in atTop, 0 < B n := by
-  -- Stage 1: pass to `TendstoInDistribution`.
   let Q := stableMeasure α 1 (stableScale α) (stableLocation α)
-  have hQindex : IsStableLawWithIndex α Q := by
+  have hQstable : IsStableLawWithIndex α Q := by
     simpa only [Q] using isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩
-  let : IsProbabilityMeasure Q := hQindex.isProbabilityMeasure
+  let : IsProbabilityMeasure Q := hQstable.isProbabilityMeasure
   have hconvQ : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
       (fun _ : ℕ => P) Q := by simpa only [Q] using hconv
-  have hconv0 : TendstoInDistribution
-      (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id
-      (fun _ : ℕ => P) Q := by simpa only [sub_zero] using hconvQ
+  have hconv0 : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n)
+      atTop id (fun _ : ℕ => P) Q := by simpa only [sub_zero] using hconvQ
   let T := spectrallyPositiveStableTriplet α hα
-  have hT : HasLevyTriplet Q T := by
-    simpa only [Q] using hasLevyTriplet_spectrallyPositiveStableTriplet hα
-  -- Stage 2: the test function has positive integral against the Lévy measure.
-  have hint_pos : 0 < ∫ r, normingTestFunction r ∂T.levyMeasure := by
-    simpa only [T] using integral_normingTestFunction_levyMeasure_pos hα
-  -- Stage 3: the scaled-root limit makes the sample integral positive in the limit.
-  have hlim : Tendsto (fun n : ℕ => (n : ℝ) * ∫ ω, normingTestFunction (X 0 ω / B n) ∂P) atTop (𝓝 (∫
-    r, normingTestFunction r ∂T.levyMeasure)) := hindep.tendsto_natCast_mul_integral_comp_div hident
-    hT hconvQ normingTestFunction_continuous normingTestFunction_abs_le_one one_pos
-    normingTestFunction_eq_zero_of_abs_lt_one
-  have hposlim : ∀ᶠ n : ℕ in atTop, 0 < ∫ ω, normingTestFunction (X 0 ω / B n) ∂P := by
-    filter_upwards [hlim.eventually (Ioi_mem_nhds hint_pos)] with n hn
-    exact pos_of_mul_pos_right hn (Nat.cast_nonneg n)
+  have hT : HasLevyTriplet Q T :=
+    by simpa only [Q] using hasLevyTriplet_spectrallyPositiveStableTriplet hα
+  have htail_pos : 0 < T.levyMeasure (Set.Ioi (1 : ℝ)) := by
+    simpa only [T] using measure_Ioi_one_pos_spectrallyPositiveStableTriplet hα
+  let ρ : ℕ → Measure ℝ := fun n => (P.map (X 0)).map fun x => (x - (0 : ℝ) / n) / B n
+  have hρ_eq (n : ℕ) : ρ n = P.map (fun ω : Ω => X 0 ω / B n) := by
+    have hg : AEMeasurable (fun x : ℝ => (x - (0 : ℝ) / n) / B n) (P.map (X 0)) := by fun_prop
+    simpa only [ρ, Function.comp_def, zero_div, sub_zero] using
+      AEMeasurable.map_map_of_aemeasurable hg (hident 0).aemeasurable_fst
   have habs : Tendsto (fun n : ℕ => |B n|) atTop atTop :=
-    TauCeti.tendsto_abs_atTop_of_tendsto_norm_charFun_pow hQindex.not_isDegenerate
+    TauCeti.tendsto_abs_atTop_of_tendsto_norm_charFun_pow hQstable.not_isDegenerate
       (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv0)
-  -- Stage 4: once `|B n| > |m|` and the sample integral is positive, `B n > 0`.
-  filter_upwards [habs.eventually_gt_atTop |m|, hposlim] with n hBabs hintpos
-  exact pos_norming_of_lower_bound_and_integral_pos hlower hBabs hintpos
-
-
+  have hrows := (hindep.tendstoInDistribution_sum_range_sub_div_iff_iid hident (ν := Q) (a := B)
+    (b := fun _ : ℕ => (0 : ℝ))).1 hconv0
+  have hav : TendstoAwayFromZero (fun n : ℕ => (n : ℝ≥0∞) • ρ n) T.levyMeasure :=
+    hrows.tendstoAwayFromZero_of_iid tendsto_id hT
+  by_contra hnot
+  rw [not_eventually] at hnot
+  have hfreq_zero : ∃ᶠ n : ℕ in atTop, ((n : ℝ≥0∞) • ρ n) (Set.Ioi (1 : ℝ)) = 0 := by
+    refine (hnot.and_eventually (habs.eventually_gt_atTop |m|)).mono ?_
+    rintro n ⟨hBnle, hBabs⟩
+    have hBneg : B n < 0 := by
+      have hBne : B n ≠ 0 := fun h0 => by
+        rw [h0, abs_zero] at hBabs; exact not_lt_of_ge (abs_nonneg m) hBabs
+      exact lt_of_le_of_ne (le_of_not_gt hBnle) hBne
+    have hBm : B n < m := by
+      rw [show B n = -|B n| by rw [abs_of_neg hBneg]; ring]
+      linarith [neg_abs_le m, neg_lt_neg hBabs]
+    have hmdiv : m / B n ≤ 1 := (div_le_one_of_neg hBneg).2 hBm.le
+    have hρzero : ρ n (Set.Ioi (1 : ℝ)) = 0 := by
+      rw [hρ_eq n, Measure.map_apply_of_aemeasurable
+        ((hident 0).aemeasurable_fst.div_const (B n)) measurableSet_Ioi]
+      have hsub : (fun ω : Ω => X 0 ω / B n) ⁻¹' Set.Ioi (1 : ℝ) ⊆ {ω | ¬ m ≤ X 0 ω} := by
+        intro ω hω hmem
+        have hratio_le : X 0 ω / B n ≤ m / B n := by
+          rw [div_eq_mul_inv, div_eq_mul_inv]
+          exact mul_le_mul_of_nonpos_right hmem (inv_nonpos.mpr hBneg.le)
+        exact not_lt_of_ge (hratio_le.trans hmdiv) (mem_Ioi.mp hω)
+      exact measure_mono_null hsub (ae_iff.1 hlower)
+    rw [smul_apply, hρzero, smul_zero]
+  have htail_zero : T.levyMeasure (Set.Ioi (1 : ℝ) \ {0}) = 0 :=
+    hav.measure_sdiff_singleton_eq_zero_of_isOpen
+      (fun r hr => (T.measure_abs_ge_lt_top hr).ne) isOpen_Ioi hfreq_zero
+  rw [Set.sdiff_singleton_eq_self (by norm_num : (0 : ℝ) ∉ Set.Ioi (1 : ℝ))] at htail_zero
+  exact htail_pos.ne' htail_zero
+/-- **Consequences of stable convergence of uncentered sums.** For i.i.d. summands bounded below
+whose sums divided by `B n` converge in distribution to `S₀(α, 1, s_α, m_α)` (`1 < α < 2`), the
+norming is eventually positive and tends to infinity, the summands are integrable with mean zero. -/
+theorem norming_consequences_of_tendstoInDistribution {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {m : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω)
+    {α : ℝ} (hα : α ∈ Ioo 1 2) {B : ℕ → ℝ}
+    (hconv : (letI : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+        (isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩).isProbabilityMeasure;
+      TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
+        (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α)))) :
+    (∀ᶠ n : ℕ in atTop, 0 < B n) ∧ Tendsto B atTop atTop ∧ Integrable (X 0) P ∧
+      ∫ ω, X 0 ω ∂P = 0 := by
+  have hQstable : IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩
+  let : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    hQstable.isProbabilityMeasure
+  have hB : ∀ᶠ n : ℕ in atTop, 0 < B n :=
+    hindep.eventually_norming_pos_of_tendstoInDistribution hident hlower hα hconv
+  have hconv0 : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n)
+      atTop id (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    by simpa only [sub_zero] using hconv
+  have hBtop : Tendsto B atTop atTop := hindep.tendsto_norming_atTop (b := fun _ : ℕ => (0 : ℝ))
+    hident hB hQstable.not_isDegenerate hconv0
+  have hX0int : Integrable (X 0) P := hindep.integrable_of_tendstoInDistribution (a := B) (b := fun
+    _ : ℕ => (0 : ℝ)) hident hQstable hα.1 hconv0 0
+  have hmean : ∫ ω, X 0 ω ∂P = 0 := Pairwise.integral_eq_zero_of_tendstoInDistribution (fun _ _ hij
+    => hindep.indepFun hij) hident hQstable.not_isDegenerate hconv
+  exact ⟨hB, hBtop, hX0int, hmean⟩
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {X : ℕ → Ω → ℝ} {a : ℕ → ℝ} {ν : Measure ℝ} [IsProbabilityMeasure ν] {α : ℝ}
 
@@ -292,7 +266,7 @@ theorem exists_cgf_eq_and_charFunDensity_eq_stableDensity_of_integrable (hindep 
       stableCentering_one_eq_zero_iff hs.ne' m one_lt_two] at hc
     exact one_ne_zero hc
   have hX0 : P[X 0] = 0 := Pairwise.integral_eq_zero_of_tendstoInDistribution (fun _ _ hij =>
-    hindep.indepFun hij) hident hint hν hconv
+    hindep.indepFun hij) hident hν hconv
   have hmean : ∫ x, x ∂ν = 0 := tendsto_nhds_unique
     (hindep.tendsto_mul_integral_sub_div_of_tendstoInDistribution hident hindex hconv' hα1)
     (by simp [hX0])

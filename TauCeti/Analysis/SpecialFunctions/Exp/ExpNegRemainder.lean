@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Analysis.SpecialFunctions.Exp.Modular
 /-!
 # The second-order exponential remainder
 For `Real.expNegRemainder y r = exp (-y r) - 1 + y r`, we record its bounds, symmetry, scaling and
@@ -57,12 +58,12 @@ theorem monotoneOn_expNegRemainder_left (r : ℝ) :
     MonotoneOn (fun y : ℝ => expNegRemainder y r) (Set.Ici (0 : ℝ)) := by
   intro y hy z _ hyz
   change expNegRemainder y r ≤ expNegRemainder z r; rw [expNegRemainder_def, expNegRemainder_def]
-  have hexp : Real.exp ((-z) * r) = Real.exp ((-y) * r) * Real.exp ((-(z - y)) * r) := by
-    rw [← Real.exp_add]; congr 1; ring
-  have hineq : 1 + (-(z - y)) * r ≤ Real.exp ((-(z - y)) * r) := by
-    simpa only [add_comm] using Real.add_one_le_exp ((-(z - y)) * r)
-  have hstep : Real.exp ((-y) * r) * (1 + (-(z - y)) * r) ≤ Real.exp ((-z) * r) := by
-    rw [hexp]; exact mul_le_mul_of_nonneg_left hineq (le_of_lt (Real.exp_pos _))
+  have htangent := Real.exp_two_mul_sub_one_sub_two_mul_add_mul_le ((-y) * r / 2) ((-z) * r / 2)
+  have hA : 0 ≤ Real.exp ((-z) * r) - Real.exp ((-y) * r) +
+      (z - y) * r * Real.exp ((-y) * r) := by
+    have h := htangent
+    ring_nf at h ⊢
+    linarith
   have hy0 : 0 ≤ y := hy
   have hzy : 0 ≤ z - y := by linarith
   have hsign : 0 ≤ (z - y) * r * (1 - Real.exp ((-y) * r)) := by
@@ -73,9 +74,5 @@ theorem monotoneOn_expNegRemainder_left (r : ℝ) :
     · have hprod : 0 ≤ -y * r := by nlinarith [mul_nonpos_of_nonneg_of_nonpos hy0 hr]
       have hge : 1 ≤ Real.exp ((-y) * r) := Real.one_le_exp hprod
       exact mul_nonneg_of_nonpos_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hzy hr) (by linarith)
-  have hdiff : Real.exp ((-z) * r) - Real.exp ((-y) * r) + (z - y) * r =
-      (Real.exp ((-z) * r) - Real.exp ((-y) * r) * (1 + (-(z - y)) * r)) +
-        (z - y) * r * (1 - Real.exp ((-y) * r)) := by ring
-  have hnonneg : 0 ≤ Real.exp ((-z) * r) - Real.exp ((-y) * r) * (1 + (-(z - y)) * r) := by linarith
-  linarith [hdiff, hnonneg, hsign]
+  linarith
 end Real

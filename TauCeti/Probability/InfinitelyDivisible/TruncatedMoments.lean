@@ -124,6 +124,19 @@ theorem tendsto_natCast_mul_integral_truncate_add_sub_of_iid
     gcongr
     exact abs_integral_le_integral_abs
 
+/-- **The raw truncated second moment from the rows.** If the sums of `k n → ∞` independent draws
+from `ρ n` converge in distribution to a law with triplet `T` whose Lévy measure does not charge
+`{|x| = 1}`, then `k n ∫ x, truncate 1 x ^ 2 ∂ρ n` tends to `T.truncVar`. -/
+theorem tendsto_natCast_mul_integral_truncate_sq_of_iid
+    (hρ : TendstoInDistribution (fun n (x : Fin (k n) → ℝ) ↦ ∑ i, x i) atTop id
+      (fun n ↦ Measure.pi fun _ ↦ ρ n) ν) (hk : Tendsto k atTop atTop) (hT : HasLevyTriplet ν T)
+    (h1 : T.levyMeasure {x | |x| = 1} = 0) :
+    Tendsto (fun n ↦ k n * ∫ x, truncate 1 x ^ 2 ∂ρ n) atTop (𝓝 T.truncVar) := by
+  have h := LevyTriplet.tendsto_truncVar_of_tendsto_exponent h1
+    (hρ.tendsto_exponent_compoundPoisson_of_iid hk hT)
+  simpa only [Measure.truncVar_compoundPoisson, ← Measure.integral_sq_truncate,
+    integral_smul_nnreal_measure, NNReal.smul_def, NNReal.coe_natCast, smul_eq_mul] using h
+
 /-- **The truncated variance from the rows.** Let the sums of `k n → ∞` independent draws from the
 laws `ρ n` on `ℝ` converge in distribution to a law with triplet `T`, whose Lévy measure does not
 charge `{|x| = 1}`, and let `δ n → 0`. If `Y n` has law `ρ n`, then `k n` times the variance of
@@ -143,11 +156,7 @@ theorem tendsto_natCast_mul_variance_truncate_add_of_iid
     (hρ.tendsto_natCast_mul_integral_truncate_add_sub_of_iid hk hT h1 hδ).congr fun n ↦ by
       rw [integral_sub (integrable_truncate_add _ _) (integrable_const _), integral_const,
         probReal_univ, one_smul]
-  have hsqU : Tendsto (fun n ↦ k n * ∫ x, truncate 1 x ^ 2 ∂ρ n) atTop (𝓝 T.truncVar) := by
-    have h := LevyTriplet.tendsto_truncVar_of_tendsto_exponent h1
-      (hρ.tendsto_exponent_compoundPoisson_of_iid hk hT)
-    simpa only [Measure.truncVar_compoundPoisson, ← Measure.integral_sq_truncate,
-      integral_smul_nnreal_measure, NNReal.smul_def, NNReal.coe_natCast, smul_eq_mul] using h
+  have hsqU := hρ.tendsto_natCast_mul_integral_truncate_sq_of_iid hk hT h1
   -- The second moments of the two truncations differ by a negligible amount.
   have hsq : Tendsto (fun n ↦ k n * ∫ x, (W n x ^ 2 - truncate 1 x ^ 2) ∂ρ n) atTop (𝓝 0) := by
     refine squeeze_zero_norm' ?_ (by simpa using

@@ -11,8 +11,9 @@ public import TauCeti.Probability.GeneratingFunction.Defect
 /-!
 # The generating-function defect
 Let `f = pgf id ν` and let the defect be `D u = f (1 - u) - (1 - u)`. For an offspring law with
-`ν.offspringMean ≤ 1`, `D` is nonnegative, positive on `(0, 1]` unless `ν = δ₁`, its reciprocal is
-interval integrable on every `[a, b] ⊆ (0, 1]`, and `D u / u → 1 - m` for finite mean. -/
+`ν.offspringMean ≤ 1`, `D` is nonnegative on `[0, 1]`, positive on `(0, 1]` unless `ν = δ₁`, its
+reciprocal is interval integrable on every `[a, b] ⊆ (0, 1]`, and `D u / u → 1 - m` for finite
+mean. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology

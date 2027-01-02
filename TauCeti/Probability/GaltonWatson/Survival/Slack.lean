@@ -53,15 +53,6 @@ private theorem intervalIntegral_inv_pgfDefect_bounds {ν : Measure ℕ} [IsProb
     exact hlow_int
   · rw [hlen] at hup_int
     rw [div_eq_mul_inv]; exact hup_int
-private theorem integral_inv_pgfDefect_increment_bounds {ν : Measure ℕ} [IsProbabilityMeasure ν]
-  (hmean : ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) {s : ℕ → ℝ} (hs_pos : ∀ j, 0 < s j) (hs_le_one : ∀
-  j, s j ≤ 1) (hrec : ∀ j, s (j + 1) = s j - ν.pgfDefect (s j)) (j : ℕ) : 1
-  ≤ ∫ u in s (j + 1)..s j, (ν.pgfDefect u)⁻¹ ∧ (∫ u in s (j + 1)..s j, (ν.pgfDefect u)⁻¹) ≤
-  ν.pgfDefect (s j) / ν.pgfDefect (s (j + 1)) := by
-  have hlen : s j - s (j + 1) = ν.pgfDefect (s j) := by have h := hrec j; linarith
-  have hlt : s (j + 1) < s j := by
-    have hpos := ν.pgfDefect_pos hmean h1 ⟨hs_pos j, hs_le_one j⟩; linarith
-  exact intervalIntegral_inv_pgfDefect_bounds hmean (hs_pos (j + 1)) (hs_le_one j) hlt hlen
 private theorem tendsto_integral_inv_pgfDefect_div_natCast {ν : Measure ℕ} [IsProbabilityMeasure ν]
   {α : ℝ} (hα : 1 < α) (hDvar : ∀ c : ℝ, 0 < c → Tendsto (fun u : ℝ => ν.pgfDefect (c * u) /
   ν.pgfDefect u) (𝓝[>] (0 : ℝ)) (𝓝 (c ^ α))) : Tendsto (fun k : ℕ => (∫ u in (1 - (pgf id ν)^[k]
@@ -73,9 +64,9 @@ private theorem tendsto_integral_inv_pgfDefect_div_natCast {ν : Measure ℕ} [I
   have hs_pos (j : ℕ) : 0 < s j := by
     simpa only [s] using one_sub_iterate_pgf_zero_pos (by simp [hcrit]) j
   have hs_le_one (j : ℕ) : s j ≤ 1 := by
-    simpa only [s] using one_sub_iterate_pgf_zero_le_one (ν := ν) j
+    simpa only [s] using MeasureTheory.Measure.one_sub_iterate_pgf_zero_le_one ν j
   have hrec (j : ℕ) : s (j + 1) = s j - ν.pgfDefect (s j) := by
-    simpa only [s] using one_sub_iterate_pgf_zero_succ ν j
+    simpa only [s] using MeasureTheory.Measure.one_sub_iterate_pgf_zero_succ ν j
   have hs_next_lt (j : ℕ) : s (j + 1) < s j := by
     have hpos := ν.pgfDefect_pos hcrit.le h1 ⟨hs_pos j, hs_le_one j⟩
     linarith [hrec j]
@@ -93,14 +84,16 @@ private theorem tendsto_integral_inv_pgfDefect_div_natCast {ν : Measure ℕ} [I
     have hsplit : F (s (j + 1)) - F (s j) = ∫ u in s (j + 1)..s j, (ν.pgfDefect u)⁻¹ := by
       dsimp only [F]; have hadd := intervalIntegral.integral_add_adjacent_intervals hii1 hii2
       linarith
-    rw [hsplit]; exact integral_inv_pgfDefect_increment_bounds hcrit.le h1 hs_pos hs_le_one hrec j
+    rw [hsplit]
+    exact intervalIntegral_inv_pgfDefect_bounds hcrit.le (hs_pos (j + 1)) (hs_le_one j) hlt
+      (by linarith [hrec j])
   -- Stage 3: the defect ratio tends to `1`, so the increments tend to `1`.
   have hratio_a :
       Tendsto (fun j : ℕ => ν.pgfDefect (s (j + 1)) / ν.pgfDefect (s j)) atTop (𝓝 1) := by
     have hs_ratio : Tendsto (fun j : ℕ => s (j + 1) / s j) atTop (𝓝 1) := by
       have h := tendsto_one_sub_iterate_pgf_zero_succ_div hcrit.le
       rw [hcrit, ENNReal.toReal_one] at h; simpa only [s] using h
-    have h := tendsto_pgfDefect_div_of_tendsto_div hcrit.le hDvar hs_nhds hs_ratio one_pos
+    have h := tendsto_pgfDefect_div_of_tendsto_div hDvar hs_nhds hs_ratio one_pos
     simpa only [Real.one_rpow] using h
   have hinc_tendsto : Tendsto (fun j : ℕ => F (s (j + 1)) - F (s j)) atTop (𝓝 1) := by
     have hinv : Tendsto (fun j : ℕ => ν.pgfDefect (s j) / ν.pgfDefect (s (j + 1))) atTop (𝓝 1) := by

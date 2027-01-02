@@ -47,10 +47,10 @@ may be infinite. Without that hypothesis it still tends to the second moment whe
 * `TauCeti.truncSecondMoment_add_sq_mul_measureReal`: the layer-cake formula, for a finite measure,
   `L₀ x + x² μ {|y| > x} = ∫_0^x 2 t μ {|y| > t} dt`.
 * `TauCeti.truncSecondMoment_map_sub`: the truncated second moment of a translate.
-* `TauCeti.truncSecondMoment_map_mul`: the truncated second moment of a dilation.
-* `TauCeti.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` for every measure; if
-  `y²` is not integrable on any `[-r, r]` with `r > 0`, the truncated second moment is `0` near
-  `0⁺` by the convention for non-integrable functions.
+* `MeasureTheory.Measure.truncSecondMoment_map_mul`: the truncated second moment of a dilation.
+* `MeasureTheory.Measure.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` for every
+  measure; if `y²` is not integrable on any `[-r, r]` with `r > 0`, it is `0` near `0⁺` by the
+  convention for non-integrable functions.
 -/
 
 public section
@@ -300,35 +300,24 @@ theorem truncSecondMoment_map_sub (μ : Measure ℝ) (c x : ℝ) :
 
 /-- The truncated second moment of a dilation: the image of `μ` under `y ↦ a y` has truncated
 second moment `a²` times that of `μ` at level `|a|⁻¹ * x`. -/
-theorem truncSecondMoment_map_mul (μ : Measure ℝ) (a x : ℝ) :
+theorem _root_.MeasureTheory.Measure.truncSecondMoment_map_mul (μ : Measure ℝ) (a x : ℝ) :
     truncSecondMoment (μ.map (a * ·)) x = a ^ 2 * truncSecondMoment μ (|a|⁻¹ * x) := by
-  by_cases ha : a = 0
-  · subst a
-    have h1 : μ.map ((0 : ℝ) * ·) = μ.map fun _ : ℝ => 0 := by simp
-    have h2 : (0 : ℝ) ^ 2 * truncSecondMoment μ (|(0 : ℝ)|⁻¹ * x) = 0 := by
-      rw [sq, zero_mul, zero_mul]
-    rw [h1, h2, truncSecondMoment_def]; by_cases hx : x < 0
-    · rw [Icc_eq_empty_of_lt (by linarith), Measure.restrict_empty, integral_zero_measure]
-    · have h0mem : (0 : ℝ) ∈ Icc (-x) x := ⟨by linarith, by linarith⟩
-      rw [setIntegral_map measurableSet_Icc (by fun_prop) measurable_const.aemeasurable,
-        show (fun _ : ℝ => (0 : ℝ)) ⁻¹' Icc (-x) x = univ by ext y; simp [h0mem], integral_const]
-      simp
-  · have hmeas : Measurable fun y : ℝ => a * y := measurable_const.mul measurable_id
-    rw [truncSecondMoment_def, truncSecondMoment_def,
-      setIntegral_map measurableSet_Icc (by fun_prop) hmeas.aemeasurable]
-    have hpre : (fun y : ℝ => a * y) ⁻¹' Icc (-x) x = Icc (-(|a|⁻¹ * x)) (|a|⁻¹ * x) := by
-      ext y
-      simp only [Set.mem_preimage, Set.mem_Icc, ← abs_le, ← abs_le, abs_mul]
-      have hapos : 0 < |a| := abs_pos.mpr ha; refine ⟨fun h => ?_, fun h => ?_⟩
-      · rw [inv_mul_eq_div, le_div_iff₀ hapos]; linarith [mul_comm |y| |a|]
-      · have h2 := mul_le_mul_of_nonneg_left h hapos.le
-        rwa [← mul_assoc, mul_inv_cancel₀ hapos.ne', one_mul] at h2
-    rw [hpre, show (fun y : ℝ => (a * y) ^ 2) = fun y => a ^ 2 * y ^ 2 by funext y; ring,
-      integral_const_mul]
+  rw [← MeasureTheory.Measure.integral_sq_truncate, ← MeasureTheory.Measure.integral_sq_truncate]
+  have hmap : ∫ y, Real.truncate x y ^ 2 ∂(μ.map (a * ·)) =
+      ∫ z, Real.truncate x (a * z) ^ 2 ∂μ :=
+    integral_map (φ := fun z : ℝ => a * z) (f := fun y : ℝ => Real.truncate x y ^ 2)
+      (by fun_prop : Measurable fun z : ℝ => a * z).aemeasurable
+      (by fun_prop : Measurable fun y : ℝ => Real.truncate x y ^ 2).aestronglyMeasurable
+  rw [hmap]
+  have hfun : (fun z : ℝ => Real.truncate x (a * z) ^ 2) =
+      fun z => a ^ 2 * Real.truncate (|a|⁻¹ * x) z ^ 2 := by
+    funext z
+    rw [Real.truncate_mul, mul_pow, show x / |a| = |a|⁻¹ * x by rw [div_eq_inv_mul]]
+  rw [hfun, integral_const_mul]
 /-- The truncated second moment tends to `0` at `0⁺`. If `y²` is not integrable on any `[-r, r]`
 with `r > 0`, the truncated second moment is `0` near `0⁺` by the convention for non-integrable
 functions. -/
-theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ) :
+theorem _root_.MeasureTheory.Measure.tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ) :
     Tendsto (fun c : ℝ => truncSecondMoment μ c) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
   by_cases h : ∃ r : ℝ, 0 < r ∧ IntegrableOn (fun y : ℝ => y ^ 2) (Icc (-r) r) μ
   · obtain ⟨r, hr, hint⟩ := h

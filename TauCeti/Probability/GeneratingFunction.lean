@@ -92,7 +92,7 @@ consequently a law on `ℕ` is determined by its generating function near `0`.
 * `TauCeti.Probability.iterate_pgf_zero_mem_Icc`, `TauCeti.Probability.monotone_iterate_pgf_zero`
   and `TauCeti.Probability.iterate_pgf_zero_le` — for a probability measure on `ℕ`, the iterates
   `f^[n] 0` of its generating function `f` lie in `[0, 1]`, increase and lie below every
-  `s ≥ 0` with `f s ≤ s`; `TauCeti.Probability.one_sub_iterate_pgf_zero_le_one` bounds
+  `s ≥ 0` with `f s ≤ s`; `MeasureTheory.Measure.one_sub_iterate_pgf_zero_le_one` bounds
   `1 - f^[j] 0 ≤ 1`.
 * `TauCeti.Probability.isLeast_of_tendsto_iterate_pgf_zero` and
   `TauCeti.Probability.isLeast_iSup_iterate_pgf_zero` — the limit of these iterates is the least
@@ -839,9 +839,9 @@ theorem iterate_pgf_zero_mem_Icc (n : ℕ) : (pgf id ν)^[n] 0 ∈ Icc (0 : ℝ)
 
 /-- For a probability offspring law, the survival probabilities `s j = 1 - f^[j] 0` are at most
 one. -/
-theorem one_sub_iterate_pgf_zero_le_one
-    (j : ℕ) : 1 - (pgf id ν)^[j] 0 ≤ 1 := by
-  have h := (iterate_pgf_zero_mem_Icc (ν := ν) j).1; linarith
+theorem _root_.MeasureTheory.Measure.one_sub_iterate_pgf_zero_le_one (μ : Measure ℕ)
+    [IsProbabilityMeasure μ] (j : ℕ) : 1 - (pgf id μ)^[j] 0 ≤ 1 := by
+  have h := (iterate_pgf_zero_mem_Icc (ν := μ) j).1; linarith
 
 /-- The iterates `f^[n] 0` of the generating function `f` of a probability measure on `ℕ` form a
 nondecreasing sequence. -/

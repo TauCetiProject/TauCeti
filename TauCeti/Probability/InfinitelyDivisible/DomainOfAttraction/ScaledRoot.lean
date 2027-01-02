@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 public import TauCeti.Probability.InfinitelyDivisible.ScaledRoot
 /-!
 # Convergence away from zero for scaled roots

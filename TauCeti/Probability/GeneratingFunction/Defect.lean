@@ -8,8 +8,10 @@ public import TauCeti.Probability.GeneratingFunction
 /-!
 # The generating-function defect
 For `D u = f (1 - u) - (1 - u)` with `f = pgf id ν`, this module gives its defining equation,
-endpoints, continuity and convexity, the monotonicity of `D u / u` on `(0, 1]`, and the recurrence
-`s (j + 1) = s j - D (s j)` of the survival probabilities `s j = 1 - f^[j] 0`. -/
+endpoints, continuity and convexity, and for a probability offspring law the monotonicity of
+`D u / u` on `(0, 1]`. It also records the algebraic recurrence
+`s (j + 1) = s j - D (s j)` for `s j = 1 - f^[j] 0`, which for a probability offspring law is the
+recurrence of the survival probabilities `1 - f^[j] 0`. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -85,11 +87,10 @@ theorem two_mul_pgfDefect_le (ν : Measure ℕ) [IsProbabilityMeasure ν] {u : �
     calc (2 * ν.pgfDefect u) * u = ν.pgfDefect u * (2 * u) := by ring
       _ ≤ ν.pgfDefect (2 * u) * u := hcross
   exact le_of_mul_le_mul_right h' hu
-end MeasureTheory.Measure
-namespace TauCeti.Probability
-/-- With `f = pgf id ν`, `s j = 1 - f^[j] 0` and `D = ν.pgfDefect`, the recurrence
-`s (j + 1) = s j - D (s j)` of the survival probabilities. -/
+/-- For any measure `ν` on `ℕ`, with `f = pgf id ν`, `D = ν.pgfDefect` and
+`s j = 1 - f^[j] 0`, the algebraic recurrence `s (j + 1) = s j - D (s j)` holds. For a probability
+offspring law, `s j` is the survival probability at generation `j`. -/
 theorem one_sub_iterate_pgf_zero_succ (ν : Measure ℕ) (j : ℕ) : 1 - (pgf id ν)^[j + 1] 0 =
       (1 - (pgf id ν)^[j] 0) - ν.pgfDefect (1 - (pgf id ν)^[j] 0) := by
-  rw [Function.iterate_succ_apply', MeasureTheory.Measure.pgfDefect_one_sub]; ring
-end TauCeti.Probability
+  rw [Function.iterate_succ_apply', pgfDefect_one_sub]; ring
+end MeasureTheory.Measure

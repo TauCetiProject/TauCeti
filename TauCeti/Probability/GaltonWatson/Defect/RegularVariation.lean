@@ -209,24 +209,38 @@ theorem tendsto_integral_inv_pgfDefect_mul {ν : Measure ℕ} [IsProbabilityMeas
     have hsub := integral_pgfDefectInvKernel_eq_integral_inv_pgfDefect (ν := ν) hsinv1; rw [hsub]
     have hinv_inv : (s⁻¹)⁻¹ = s := inv_inv s; rw [hinv_inv]; field_simp [hspos.ne']
   refine hcomp.congr' ?_; exact hev.mono fun s hs => hs
-/-- If `ν.offspringMean ≤ 1`, `D = ν.pgfDefect` is regularly varying of index `α` at `0`, and
-`u → 0⁺` with `v / u → c > 0`, then `D (v j) / D (u j) → c ^ α`. -/
+/-- If `D = ν.pgfDefect` is regularly varying of index `α` at `0`, and `u → 0⁺` with
+`v / u → c > 0`, then `D (v j) / D (u j) → c ^ α`. -/
 theorem tendsto_pgfDefect_div_of_tendsto_div {ν : Measure ℕ} [IsProbabilityMeasure ν] {α :
-  ℝ} (hmean : ν.offspringMean ≤ 1) (hDvar : ∀ c : ℝ, 0 < c → Tendsto (fun u : ℝ => ν.pgfDefect (c *
+  ℝ} (hDvar : ∀ c : ℝ, 0 < c → Tendsto (fun u : ℝ => ν.pgfDefect (c *
   u) / ν.pgfDefect u) (𝓝[>] (0 : ℝ)) (𝓝 (c ^ α))) {ι : Type*} {l : Filter ι} {u v : ι → ℝ} (hu :
   Tendsto u l (𝓝[>] (0 : ℝ))) {c : ℝ} (hv_ratio : Tendsto (fun j : ι => v j / u j) l (𝓝 c)) (hc : 0
   < c) : Tendsto (fun j : ι => ν.pgfDefect (v j) / ν.pgfDefect (u j)) l (𝓝 (c ^ α)) := by
-  let U : ℝ → ℝ := fun t => ν.pgfDefect t⁻¹
-  have hU : IsRegularlyVarying (-α) U := isRegularlyVarying_pgfDefect_inv hmean hDvar
-  have hmeas : ∃ b : ℝ, Measurable fun t : Ici b => U t :=
-    ⟨1, (continuousOn_pgfDefect_inv (ν := ν)).domRestrict.measurable⟩
   have hf : Tendsto (fun j : ι => (u j)⁻¹) l atTop := hu.inv_tendsto_nhdsGT_zero
   have hgf : Tendsto (fun j : ι => (v j)⁻¹ / (u j)⁻¹) l (𝓝 c⁻¹) := by
     refine (hv_ratio.inv₀ hc.ne').congr fun j => ?_
     rw [inv_div, div_eq_mul_inv, div_eq_mul_inv, inv_inv]; ring
-  have hlim := hU.tendsto_comp_div_of_tendsto_div hmeas (inv_pos.mpr hc) hf hgf
   have hval : (c⁻¹) ^ (-α) = c ^ α := by rw [Real.inv_rpow hc.le, Real.rpow_neg hc.le, inv_inv]
-  rw [hval] at hlim; refine hlim.congr fun j => ?_; simp only [U, inv_inv]
+  by_cases hmean : ν.offspringMean ≤ 1
+  · have hlim := (isRegularlyVarying_pgfDefect_inv hmean hDvar).tendsto_comp_div_of_tendsto_div
+      ⟨1, (continuousOn_pgfDefect_inv (ν := ν)).domRestrict.measurable⟩ (inv_pos.mpr hc) hf hgf
+    rw [hval] at hlim; refine hlim.congr fun j => by simp only [inv_inv]
+  · have hgt : 1 < ν.offspringMean := lt_of_not_ge hmean
+    let U : ℝ → ℝ := fun t => -ν.pgfDefect t⁻¹
+    have hU : IsRegularlyVarying (-α) U := by
+      have hneg := eventually_pgfDefect_neg_of_one_lt_offspringMean hgt
+      refine ⟨by
+        filter_upwards [tendsto_inv_atTop_nhdsGT_zero.eventually hneg] with t ht
+        exact neg_pos.mpr ht, fun x hx => ?_⟩
+      have hcomp := (hDvar x⁻¹ (inv_pos.mpr hx)).comp tendsto_inv_atTop_nhdsGT_zero
+      have hpow : (x⁻¹) ^ α = x ^ (-α) := by rw [Real.inv_rpow hx.le, ← Real.rpow_neg hx.le]
+      rw [hpow] at hcomp
+      refine hcomp.congr' ?_
+      filter_upwards with t; simp only [Function.comp_apply, U]; rw [neg_div_neg_eq, mul_inv_rev]
+    have hlim := hU.tendsto_comp_div_of_tendsto_div
+      ⟨1, (continuousOn_pgfDefect_inv (ν := ν)).neg.domRestrict.measurable⟩ (inv_pos.mpr hc) hf hgf
+    rw [hval] at hlim; refine hlim.congr fun j => ?_
+    simpa only [U, inv_inv] using neg_div_neg_eq (ν.pgfDefect (v j)) (ν.pgfDefect (u j))
 private theorem monotoneOn_pgfDefect_mul {ν : Measure ℕ} [IsProbabilityMeasure ν]
     (hmean : ν.offspringMean ≤ 1) {c s : ℝ} (hc : 0 < c) (hs0 : 0 ≤ s) (hs : 2 * c * s ≤ 1) :
     MonotoneOn (fun w : ℝ => ν.pgfDefect (w * s)) (Set.Ioo (c / 2) (2 * c)) := by
