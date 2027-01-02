@@ -164,6 +164,16 @@ theorem mapDomain_localDegree (v : Place K) :
     have hw' := InfinitePlace.mem_placesOver.mp (Set.mem_toFinset.mp hw)
     rw [localDegree_inr, InfinitePlace.liesOver_iff_comap_eq.mp hw']
 
+/-- Every place of the base field has a place of `L` above it. -/
+theorem under_surjective : Function.Surjective (under K : Place L → Place K) := by
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := NumberField.of_tower ℚ L K
+  intro v
+  have h := mapDomain_localDegree K L v
+  by_contra! hv
+  rw [mapDomain_apply, Finset.sum_eq_zero fun w hw ↦ (hv w (by simpa using hw)).elim] at h
+  exact (Module.finrank_pos (R := K) (M := L)).ne h
+
 end Fibres
 
 section Tower
@@ -209,6 +219,12 @@ omit [NumberField L] in
   cases v with
   | inl p => simp only [under_inl, Sum.smul_inl, AlgEquiv.restrictNormal_smul_under]
   | inr w => simp only [under_inr, Sum.smul_inr, AlgEquiv.restrictNormal_smul_comap]
+
+omit [NumberField L] in
+/-- An automorphism of `L` over `K` does not change the place of `K` below. -/
+@[simp] theorem under_smul (σ : L ≃ₐ[K] L) (v : Place L) : under K (σ • v) = under K v := by
+  rw [← σ.restrictNormal_smul_placeUnder (K := K), Subsingleton.elim (σ.restrictNormal K) 1]
+  exact one_smul (K ≃ₐ[K] K) (under K v)
 
 variable (K) in
 /-- Conjugate places have the same local degree over a normal intermediate field. -/
