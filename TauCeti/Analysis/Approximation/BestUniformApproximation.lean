@@ -28,7 +28,9 @@ a best uniform approximation of `f` from `V` when `‖f - v‖ = Metric.infDist 
   every `w ∈ V` satisfies `e x * w x ≤ 0` at some extremal point `x`. The underlying perturbation
   estimate is `TauCeti.exists_pos_norm_sub_smul_lt_norm`, a special case of
   `ContinuousMap.exists_pos_norm_sub_smul_lt_norm_of_inner_pos` for continuous functions with
-  values in a real inner product space.
+  values in a real inner product space. Its uniform, reweighted form
+  `ContinuousMap.exists_pos_forall_norm_sub_smul_lt_norm_of_inner_pos` also controls nonlinear
+  perturbations, such as those of rational functions of a fixed type.
 * **The characterization by extremal points**
   (`TauCeti.norm_sub_eq_infDist_iff_exists_sum_mul_eq_zero`): when `V` is finite-dimensional,
   `v` is a best approximation iff there are at most `dim V + 1` extremal points `x` and positive
@@ -94,49 +96,77 @@ private theorem exists_pos_sublevel_bound [CompactSpace K] {F : Type*}
 
 /-- On a compact space `K`, let `e` and `w` be continuous functions with values in a real inner
 product space `F`, and let `e` be nonzero. If the inner product of `e x` and `w x` is positive at
+every point where `‖e x‖` attains `‖e‖`, then steps from `e` in the direction of `-w` lower the
+uniform norm even when reweighted pointwise: for every `α > 0` and every `β` there is `ε₀ > 0`
+such that `‖e - ε • (g • w)‖ < ‖e‖` for all `0 < ε ≤ ε₀` and all continuous `g` with values in
+`[α, β]`.
+
+The weights arise from nonlinear perturbations: a curve `ε ↦ e - ε • (g_ε • w)` whose reweighting
+`g_ε` stays in a fixed interval `[α, β]` still decreases the norm. -/
+theorem _root_.ContinuousMap.exists_pos_forall_norm_sub_smul_lt_norm_of_inner_pos [CompactSpace K]
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] (e w : C(K, F)) (he : e ≠ 0)
+    (hw : ∀ x, ‖e x‖ = ‖e‖ → 0 < inner ℝ (e x) (w x)) {α : ℝ} (hα : 0 < α) (β : ℝ) :
+    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε ∈ Set.Ioc 0 ε₀, ∀ g : C(K, ℝ), (∀ x, g x ∈ Set.Icc α β) →
+      ‖e - ε • (g • w)‖ < ‖e‖ := by
+  have he' : 0 < ‖e‖ := norm_pos_iff.2 he
+  obtain ⟨c, hc, M, hM, hMb⟩ := exists_pos_sublevel_bound hw
+  set Q : ℝ := ‖w‖ + 1
+  have hQ : 1 ≤ Q := by simp [Q]
+  have hwQ (x : K) : ‖w x‖ ≤ Q := by linarith [w.norm_coe_le_norm x]
+  set B : ℝ := |β| + 1
+  have hB : 0 < B := by positivity
+  set δ : ℝ := min (‖e‖ - M) c
+  have hδ : 0 < δ := lt_min (sub_pos.2 hM) hc
+  have hQ0 : 0 < Q := by linarith
+  have hδM : δ ≤ ‖e‖ - M := min_le_left _ _
+  have hδc : δ ≤ c := min_le_right _ _
+  refine ⟨δ / (2 * B * Q ^ 2), by positivity, fun ε ⟨hε, hεle⟩ g hg ↦
+    (ContinuousMap.norm_lt_iff _ he').2 fun x ↦ ?_⟩
+  -- The step at `x` is `s • w x` with `0 < s = ε * g x` and `s * Q ^ 2 ≤ δ / 2`.
+  set s := ε * g x
+  have hs : 0 < s := mul_pos hε (hα.trans_le (hg x).1)
+  have hsQ : s * Q ^ 2 ≤ δ / 2 := by
+    have hgB : g x ≤ B := (hg x).2.trans ((le_abs_self β).trans (by simp [B]))
+    calc s * Q ^ 2 ≤ δ / (2 * B * Q ^ 2) * B * Q ^ 2 := by
+          gcongr
+          exact mul_le_mul hεle hgB (hα.trans_le (hg x).1).le (by positivity)
+      _ = δ / 2 := by field_simp
+  have hsQ' : s * Q ≤ δ / 2 := hsQ.trans' (mul_le_mul_of_nonneg_left (by nlinarith) hs.le)
+  have hstep : (e - ε • (g • w)) x = e x - s • w x := by
+    simp [s, ContinuousMap.smul_apply', smul_smul]
+  rw [hstep]
+  by_cases hx : inner ℝ (e x) (w x) ≤ c / 2
+  · -- Away from the extremal points, `‖e x‖` is at most `M`, and the step is too short to matter.
+    calc ‖e x - s • w x‖ ≤ ‖e x‖ + s * ‖w x‖ := by
+          simpa [norm_smul, abs_of_pos hs] using norm_sub_le (e x) (s • w x)
+      _ ≤ M + s * Q := add_le_add (hMb x hx) (mul_le_mul_of_nonneg_left (hwQ x) hs.le)
+      _ < ‖e‖ := by linarith
+  · -- Near the extremal points, the inner product of `e x` and `w x` exceeds `c / 2`, and the
+    -- step brings `‖e x - s • w x‖ ^ 2` below `‖e‖ ^ 2`.
+    have hex : ‖e x‖ ≤ ‖e‖ := e.norm_coe_le_norm x
+    have hwx : ‖w x‖ ^ 2 ≤ Q ^ 2 := (sq_le_sq₀ (norm_nonneg _) hQ0.le).2 (hwQ x)
+    have hsq : ‖e x - s • w x‖ ^ 2 < ‖e‖ ^ 2 := by
+      have h1 : s * (s * ‖w x‖ ^ 2) ≤ s * (δ / 2) :=
+        mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_left hwx hs.le).trans hsQ) hs.le
+      have hsqe : ‖e x‖ ^ 2 ≤ ‖e‖ ^ 2 := (sq_le_sq₀ (norm_nonneg _) he'.le).2 hex
+      have hinner : c / 2 < inner ℝ (e x) (w x) := lt_of_not_ge hx
+      have h2 : s * (c / 2) < s * inner ℝ (e x) (w x) := mul_lt_mul_of_pos_left hinner hs
+      have h3 : s * (δ / 2) ≤ s * (c / 2) := mul_le_mul_of_nonneg_left (by linarith) hs.le
+      have h4 : 0 < s * inner ℝ (e x) (w x) := mul_pos hs (by linarith)
+      rw [norm_sub_sq_real, real_inner_smul_right, norm_smul, Real.norm_of_nonneg hs.le]
+      linarith [show (s * ‖w x‖) ^ 2 = s * (s * ‖w x‖ ^ 2) by ring]
+    exact (sq_lt_sq₀ (norm_nonneg _) he'.le).1 hsq
+
+/-- On a compact space `K`, let `e` and `w` be continuous functions with values in a real inner
+product space `F`, and let `e` be nonzero. If the inner product of `e x` and `w x` is positive at
 every point where `‖e x‖` attains `‖e‖`, then
 `‖e - ε • w‖ < ‖e‖` for some `ε > 0`. -/
 theorem _root_.ContinuousMap.exists_pos_norm_sub_smul_lt_norm_of_inner_pos [CompactSpace K]
     {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] (e w : C(K, F)) (he : e ≠ 0)
     (hw : ∀ x, ‖e x‖ = ‖e‖ → 0 < inner ℝ (e x) (w x)) :
     ∃ ε : ℝ, 0 < ε ∧ ‖e - ε • w‖ < ‖e‖ := by
-  have he' : 0 < ‖e‖ := norm_pos_iff.2 he
-  obtain ⟨c, hc, M, hM, hMb⟩ := exists_pos_sublevel_bound hw
-  set Q : ℝ := ‖w‖ + 1
-  have hQ : 1 ≤ Q := by simp [Q]
-  have hwQ (x : K) : ‖w x‖ ≤ Q := by linarith [w.norm_coe_le_norm x]
-  set δ : ℝ := min (‖e‖ - M) c
-  have hδ : 0 < δ := lt_min (sub_pos.2 hM) hc
-  have hQ0 : 0 < Q := by linarith
-  set ε := δ / (2 * Q ^ 2)
-  have hε : 0 < ε := by positivity
-  refine ⟨ε, hε, (ContinuousMap.norm_lt_iff _ he').2 fun x ↦ ?_⟩
-  have hεQ : ε * Q ^ 2 = δ / 2 := by simp only [ε]; field_simp
-  have hεQ' : ε * Q ≤ δ / 2 := hεQ ▸ mul_le_mul_of_nonneg_left (by nlinarith) hε.le
-  have hδM : δ ≤ ‖e‖ - M := min_le_left _ _
-  have hδc : δ ≤ c := min_le_right _ _
-  rw [sub_apply, smul_apply]
-  by_cases hx : inner ℝ (e x) (w x) ≤ c / 2
-  · -- Away from the extremal points, `‖e x‖` is at most `M`, and the step is too short to matter.
-    calc ‖e x - ε • w x‖ ≤ ‖e x‖ + ε * ‖w x‖ := by
-          simpa [norm_smul, abs_of_pos hε] using norm_sub_le (e x) (ε • w x)
-      _ ≤ M + ε * Q := add_le_add (hMb x hx) (mul_le_mul_of_nonneg_left (hwQ x) hε.le)
-      _ < ‖e‖ := by linarith
-  · -- Near the extremal points, the inner product of `e x` and `w x` exceeds `c / 2`, and the
-    -- step brings `‖e x - ε • w x‖ ^ 2` below `‖e‖ ^ 2`.
-    have hex : ‖e x‖ ≤ ‖e‖ := e.norm_coe_le_norm x
-    have hwx : ‖w x‖ ^ 2 ≤ Q ^ 2 := (sq_le_sq₀ (norm_nonneg _) hQ0.le).2 (hwQ x)
-    have hsq : ‖e x - ε • w x‖ ^ 2 < ‖e‖ ^ 2 := by
-      have h1 : ε * (ε * ‖w x‖ ^ 2) ≤ ε * (δ / 2) :=
-        mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_left hwx hε.le).trans_eq hεQ) hε.le
-      have hsqe : ‖e x‖ ^ 2 ≤ ‖e‖ ^ 2 := (sq_le_sq₀ (norm_nonneg _) he'.le).2 hex
-      have hinner : c / 2 < inner ℝ (e x) (w x) := lt_of_not_ge hx
-      have h2 : ε * (c / 2) < ε * inner ℝ (e x) (w x) := mul_lt_mul_of_pos_left hinner hε
-      have h3 : ε * (δ / 2) ≤ ε * (c / 2) := mul_le_mul_of_nonneg_left (by linarith) hε.le
-      have h4 : 0 < ε * inner ℝ (e x) (w x) := mul_pos hε (by linarith)
-      rw [norm_sub_sq_real, real_inner_smul_right, norm_smul, Real.norm_of_nonneg hε.le]
-      linarith [show (ε * ‖w x‖) ^ 2 = ε * (ε * ‖w x‖ ^ 2) by ring]
-    exact (sq_lt_sq₀ (norm_nonneg _) he'.le).1 hsq
+  obtain ⟨ε, hε, h⟩ := e.exists_pos_forall_norm_sub_smul_lt_norm_of_inner_pos w he hw one_pos 1
+  exact ⟨ε, hε, by simpa using h ε ⟨hε, le_rfl⟩ 1 fun _ ↦ by simp⟩
 
 /-- If `w` has the sign of `e` at every point where `|e|` attains `‖e‖`, then a small step from `e`
 in the direction of `-w` lowers the uniform norm: `‖e - ε • w‖ < ‖e‖` for some `ε > 0`. -/
