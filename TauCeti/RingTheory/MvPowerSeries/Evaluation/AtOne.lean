@@ -9,7 +9,9 @@ public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.HahnSeries.Summable
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.RingTheory.PowerSeries.Inverse
+public import TauCeti.RingTheory.HahnSeries.MvPolynomial
+import TauCeti.RingTheory.Algebraic.Specialization
+import TauCeti.RingTheory.HahnSeries.NonZeroDivisors
 import TauCeti.RingTheory.HahnSeries.Summable
 import TauCeti.RingTheory.MvPolynomial.Kronecker
 import TauCeti.RingTheory.MvPowerSeries.Kronecker
@@ -24,15 +26,24 @@ need not make sense. The relation `MvPowerSeries.HasSumAtOne y z` says that the 
 in `R⟦Γ⟧`, form a summable family of Hahn series, and that its formal sum is `z`. This value is
 unique when it exists, and it is additive and multiplicative.
 
+When `R` is commutative, a series with a value at one, with its coefficients read as Hahn series,
+comes from a unique Hahn series over the polynomial ring `MvPolynomial σ R`, and its value at one is
+taken coefficientwise there (`MvPowerSeries.hasSumAtOne_iff_exists_hahnSeries` and
+`HahnSeries.toMvPowerSeriesOfMvPolynomial_injective`).
+
 The main theorem is that specialization at one preserves algebraicity
-(`MvPowerSeries.HasSumAtOne.isAlgebraic`): over a commutative ring `S` and in finitely many
-variables, if `y` is algebraic over the polynomials `S[X]` and `y(1, …, 1) = z`, then `z` is
-algebraic over `S`. In one variable `X`, take a nonzero relation `∑ Pᵢ yⁱ = 0` with coefficients
-`Pᵢ` in `S[X]`. As long as all `Pᵢ` vanish at one, divide them by `X - 1`, which is a unit of the
-power series; specializing the final relation at one gives a nonzero relation for `z`. Several
-variables are reduced to one by the Kronecker substitution `X s ↦ X ^ e s`: it keeps the value at
-one, and for a suitable choice of the positive exponents `e s` it does not kill a given nonzero
-polynomial (`Finsupp.exists_injOn_weight`).
+(`MvPowerSeries.HasSumAtOne.isAlgebraic`): if `y` is algebraic over the polynomials
+`MvPolynomial σ F` and `y(1, 1, …) = z`, then `z` is algebraic over `F`. The commutative ring `F`
+need not be the coefficient ring `S` of `y`: the coefficients of `y` may lie in `K((t))` while the
+relation is over `K(t)`. There may be infinitely many variables. In one variable `X`, a nonzero
+relation is divided by the largest power of `X - 1` that divides all its coefficients, and the
+result specializes to a nonzero relation for `z` (`IsAlgebraic.map_of_algebraMap_eval`). Several
+variables are reduced to one by the Kronecker substitution `X s ↦ X ^ e s`, applied to the
+coefficients of the Hahn series over `MvPolynomial σ R`: it keeps the value at one, and for a
+suitable choice of the exponents `e s` it does not kill a given nonzero polynomial
+(`Finsupp.exists_injOn_weight`). The ring `R` need not be commutative: the images of the
+coefficients of `y` in the Hahn series are central, and this reduces the theorem to Hahn series over
+the center of `R`.
 
 ## Main definitions
 
@@ -43,12 +54,14 @@ polynomial (`Finsupp.exists_injOn_weight`).
 * `MvPowerSeries.HasSumAtOne.unique`, `MvPowerSeries.HasSumAtOne.add`,
   `MvPowerSeries.HasSumAtOne.mul`, `MvPowerSeries.HasSumAtOne.pow`: the value at one is unique,
   additive and multiplicative.
+* `MvPowerSeries.HasSumAtOne.smul`, `MvPowerSeries.HasSumAtOne.sub`,
+  `MvPowerSeries.HasSumAtOne.neg`: compatibility with scalars, subtraction and negation.
 * `MvPowerSeries.hasSumAtOne_monomial`, `MvPowerSeries.hasSumAtOne_C`,
   `MvPowerSeries.hasSumAtOne_X`: the values of monomials, constants and variables.
 * `MvPowerSeries.HasSumAtOne.subst_X_pow`: the Kronecker substitution `X s ↦ X ^ e s`, with
   positive exponents, keeps the value at one.
-* `Polynomial.hasSumAtOne_coe`: the value at one of a polynomial in one variable is the
-  evaluation at one.
+* `Polynomial.hasSumAtOne_coe`, `MvPolynomial.hasSumAtOne_coe`: the value at one of a polynomial is
+  its evaluation at one.
 * `MvPowerSeries.HasSumAtOne.isAlgebraic`: the value at one of an algebraic series is algebraic.
 
 ## References
@@ -57,16 +70,19 @@ polynomial (`Finsupp.exists_injOn_weight`).
   Proposition 6.1.12, p. 168, over a field. The proof there sets the variables to one one at a
   time; here a single Kronecker substitution reduces to one variable.
 * C. Defant, https://github.com/AxiomMath/EnumerativeCombinatorics, commit
-  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa (Apache-2.0),
-  `EnumerativeCombinatorics/AlgebraicSeries/EvalOne.lean`, formalizes Stanley's statement.
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa (Apache-2.0). `MvPowerSeries.HasSumAtOne` follows
+  `EnumerativeCombinatorics.HasEvalOne` in `EnumerativeCombinatorics/Definitions.lean`, and
+  `MvPowerSeries.HasSumAtOne.isAlgebraic` generalizes
+  `EnumerativeCombinatorics.isAlgebraic_hsum_of_mvPowerSeries` and the power series case of
+  `EnumerativeCombinatorics.isAlgebraic_of_summable_coeff` in
+  `EnumerativeCombinatorics/AlgebraicSeries/EvalOne.lean`.
 -/
 
 public section
 
 noncomputable section
 
-open HahnSeries (SummableFamily)
-open scoped HahnSeries
+open HahnSeries
 
 namespace MvPowerSeries
 
@@ -103,6 +119,12 @@ theorem add (h : HasSumAtOne y z) (h' : HasSumAtOne y' z') :
   obtain ⟨t, ht, rfl⟩ := h'
   exact ⟨s + t, fun d => by simp [hs, ht], SummableFamily.hsum_add⟩
 
+/-- The value at one is compatible with scalars. -/
+theorem smul (r : S) (h : HasSumAtOne y z) : HasSumAtOne (r • y) (r • z) := by
+  obtain ⟨s, hs, rfl⟩ := h
+  exact ⟨algebraMap S R⟦Γ⟧ r • s, fun m => by simp [hs, of_symm_smul_of_eq_mul], by
+    rw [SummableFamily.hsum_smul, Algebra.smul_def]⟩
+
 /-- The value at one is multiplicative. -/
 theorem mul (h : HasSumAtOne y z) (h' : HasSumAtOne y' z') :
     HasSumAtOne (y * y') (z * z') := by
@@ -110,11 +132,9 @@ theorem mul (h : HasSumAtOne y z) (h' : HasSumAtOne y' z') :
   obtain ⟨s, hs, rfl⟩ := h
   obtain ⟨t, ht, rfl⟩ := h'
   -- Sum the products of the members of the two families over the antidiagonals.
-  have hf (d : σ →₀ ℕ) : ((fun p : (σ →₀ ℕ) × (σ →₀ ℕ) => p.1 + p.2) ⁻¹' {d}).Finite :=
-    (Finset.HasAntidiagonal.antidiagonal d).finite_toSet.subset fun p hp => by simpa using hp
-  refine ⟨(s.mul t).mapDomain _ hf, fun d => ?_, by
+  refine ⟨(s.mul t).mapDomain fun p => p.1 + p.2, fun d => ?_, by
     rw [SummableFamily.hsum_mapDomain, SummableFamily.hsum_mul]⟩
-  rw [SummableFamily.mapDomain_apply _ _ fun _ => Finset.HasAntidiagonal.mem_antidiagonal,
+  rw [SummableFamily.mapDomain_apply _ fun _ => Finset.HasAntidiagonal.mem_antidiagonal,
     coeff_mul, map_sum]
   simp [hs, ht]
 
@@ -151,7 +171,46 @@ theorem HasSumAtOne.pow (h : HasSumAtOne y z) (n : ℕ) : HasSumAtOne (y ^ n) (z
   | zero => simp
   | succ n ih => simpa [pow_succ] using ih.mul h
 
+/-- The value at one of a polynomial in any variables is its evaluation at one. -/
+theorem _root_.MvPolynomial.hasSumAtOne_coe (p : MvPolynomial σ S) :
+    HasSumAtOne (p : MvPowerSeries σ S) (algebraMap S R⟦Γ⟧ (MvPolynomial.eval 1 p)) :=
+  ⟨.ofFinsupp (p.coeff.mapRange (algebraMap S R⟦Γ⟧) (map_zero _)), fun m => by simp, by
+    rw [SummableFamily.hsum_ofFinsupp, Finsupp.sum_mapRange_index fun _ => rfl]
+    simp [MvPolynomial.eval_eq, MvPolynomial.finsupp_support_eq_support, Finsupp.sum]⟩
+
 end Semiring
+
+section Ring
+
+variable [Ring R] [CommRing S] [Algebra S R⟦Γ⟧] {y y' : MvPowerSeries σ S} {z z' : R⟦Γ⟧}
+
+/-- The value at one is compatible with subtraction. -/
+theorem HasSumAtOne.sub (h : HasSumAtOne y z) (h' : HasSumAtOne y' z') :
+    HasSumAtOne (y - y') (z - z') := by
+  obtain ⟨s, hs, rfl⟩ := h
+  obtain ⟨t, ht, rfl⟩ := h'
+  exact ⟨s - t, fun m => by simp [hs, ht], SummableFamily.hsum_sub⟩
+
+/-- The value at one is compatible with negation. -/
+theorem HasSumAtOne.neg (h : HasSumAtOne y z) : HasSumAtOne (-y) (-z) := by
+  simpa only [zero_sub] using hasSumAtOne_zero.sub h
+
+end Ring
+
+section CommSemiring
+
+variable [CommSemiring R] [CommSemiring S] [Algebra S R⟦Γ⟧]
+
+/-- The value of `y` at one is `z` exactly when `y`, with its coefficients read in `R⟦Γ⟧`, comes
+from a Hahn series over `MvPolynomial σ R` whose coefficientwise value at one is `z`. -/
+theorem hasSumAtOne_iff_exists_hahnSeries {y : MvPowerSeries σ S} {z : R⟦Γ⟧} :
+    HasSumAtOne y z ↔ ∃ x : (MvPolynomial σ R)⟦Γ⟧,
+      toMvPowerSeriesOfMvPolynomial x = map (algebraMap S R⟦Γ⟧) y ∧
+        mapRingHom (MvPolynomial.eval 1) x = z := by
+  rw [HasSumAtOne, summableFamilyEquivAddMonoidAlgebra.surjective.exists]
+  simp [MvPowerSeries.ext_iff]
+
+end CommSemiring
 
 section Substitution
 
@@ -169,10 +228,11 @@ theorem HasSumAtOne.subst_X_pow (he : ∀ s, 0 < e s) (h : HasSumAtOne y z) :
     (Finsupp.finite_of_nat_weight_eq e (fun s => (he s).ne') (n ())).subset fun d hd => by
       rw [Set.mem_preimage, Set.mem_singleton_iff] at hd
       simp [← hd]
-  refine ⟨s.mapDomain _ hf, fun n => ?_, s.hsum_mapDomain hf⟩
+  refine ⟨s.mapDomain fun d => Finsupp.single () (Finsupp.weight e d), fun n => ?_,
+    s.hsum_mapDomain _⟩
   have ht (d : σ →₀ ℕ) : d ∈ (hf n).toFinset ↔ Finsupp.single () (Finsupp.weight e d) = n := by
     simp
-  rw [coeff_subst_powerSeries_X_pow he y ht, map_sum, SummableFamily.mapDomain_apply _ hf ht]
+  rw [coeff_subst_powerSeries_X_pow he y ht, map_sum, SummableFamily.mapDomain_apply _ ht]
   simp [hs]
 
 end Substitution
@@ -199,106 +259,117 @@ theorem hasSumAtOne_coe (p : Polynomial S) :
 
 end Polynomial
 
-namespace MvPowerSeries.HasSumAtOne
-
-variable {Γ R : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
-
-/-- If a series `w` in one variable has the value `z` at one, then for a polynomial `Q` whose
-coefficients are polynomials, `Q(w)` has as value at one `Q(z)` with the coefficients evaluated at
-one. -/
-private theorem aeval {S : Type*} [Semiring R] [CommSemiring S] [Algebra S R⟦Γ⟧]
-    {w : PowerSeries S} {z : R⟦Γ⟧} (h : HasSumAtOne w z) (Q : Polynomial (Polynomial S)) :
-    HasSumAtOne (Polynomial.aeval w Q)
-      (Polynomial.aeval z (Q.map (Polynomial.evalRingHom 1))) := by
-  induction Q using Polynomial.induction_on with
-  | C a =>
-    simpa [PowerSeries.algebraMap_apply'] using Polynomial.hasSumAtOne_coe (R := R) (Γ := Γ) a
-  | add p q hp hq => simpa using hp.add hq
-  | monomial n a ih => simpa [pow_succ, ← mul_assoc] using ih.mul h
-
-/-- If a series `w` in one variable is a root of a nonzero polynomial `Q` whose coefficients are
-polynomials, then it is a root of such a polynomial whose coefficients do not all vanish at one:
-divide `Q` by `X - 1`, which is a unit of the power series, as long as all its coefficients vanish
-at one. -/
-private theorem exists_aeval_eq_zero_and_map_ne_zero {S : Type*} [CommRing S]
-    {w : PowerSeries S} {Q : Polynomial (Polynomial S)} (hQ : Q ≠ 0)
-    (hQw : Polynomial.aeval w Q = 0) :
-    ∃ Q' : Polynomial (Polynomial S),
-      Polynomial.aeval w Q' = 0 ∧ Q'.map (Polynomial.evalRingHom 1) ≠ 0 := by
-  obtain _ | _ := subsingleton_or_nontrivial S
-  · exact absurd (Subsingleton.elim Q 0) hQ
-  have hu :
-      IsUnit (algebraMap (Polynomial S) (PowerSeries S) (Polynomial.X - Polynomial.C 1)) := by
-    simp [PowerSeries.isUnit_iff_constantCoeff, PowerSeries.algebraMap_apply']
-  -- Induction on a strict bound for the degrees of the nonzero coefficients of `Q`.
-  obtain ⟨N, hN⟩ : ∃ N, ∀ i, Q.coeff i ≠ 0 → (Q.coeff i).natDegree < N :=
-    ⟨(Q.support.sup fun i => (Q.coeff i).natDegree) + 1, fun i hi => Nat.lt_succ_of_le <|
-      Finset.le_sup (f := fun i => (Q.coeff i).natDegree) (Polynomial.mem_support_iff.2 hi)⟩
-  induction N generalizing Q with
-  | zero =>
-    obtain ⟨i, hi⟩ : ∃ i, Q.coeff i ≠ 0 :=
-      ⟨Q.natDegree, by rwa [Polynomial.coeff_natDegree, Ne, Polynomial.leadingCoeff_eq_zero]⟩
-    exact absurd (hN i hi) (Nat.not_lt_zero _)
-  | succ N ih =>
-    by_cases h1 : Q.map (Polynomial.evalRingHom 1) = 0
-    · -- Every coefficient of `Q` vanishes at one, so `Q` is divisible by `X - 1`.
-      obtain ⟨Q₁, rfl⟩ : Polynomial.C (Polynomial.X - Polynomial.C 1) ∣ Q :=
-        (Polynomial.C_dvd_iff_dvd_coeff _ _).2 fun i => Polynomial.dvd_iff_isRoot.2 <| by
-          simpa using congrArg (fun q => q.coeff i) h1
-      rw [map_mul, Polynomial.aeval_C, hu.mul_right_eq_zero] at hQw
-      refine ih (right_ne_zero_of_mul hQ) hQw fun i hi => ?_
-      have hm := Polynomial.monic_X_sub_C (1 : S)
-      have h := hN i (by rw [Polynomial.coeff_C_mul]; exact hm.mul_right_ne_zero hi)
-      rw [Polynomial.coeff_C_mul, hm.natDegree_mul' hi, Polynomial.natDegree_X_sub_C] at h
-      omega
-    · exact ⟨Q, hQw, h1⟩
-
-/-- A series in one variable that is a root of a nonzero polynomial with polynomial coefficients
-has an algebraic value at one, when the value is defined. -/
-private theorem isAlgebraic_of_aeval_eq_zero {S : Type*} [Ring R] [CommRing S] [Algebra S R⟦Γ⟧]
-    {w : PowerSeries S} {z : R⟦Γ⟧} (h : HasSumAtOne w z) {Q : Polynomial (Polynomial S)}
-    (hQ : Q ≠ 0) (hQw : Polynomial.aeval w Q = 0) : IsAlgebraic S z := by
-  obtain ⟨Q', hQ'w, hQ'⟩ := exists_aeval_eq_zero_and_map_ne_zero hQ hQw
-  have hz := aeval h Q'
-  rw [hQ'w] at hz
-  exact ⟨_, hQ', hz.unique hasSumAtOne_zero⟩
-
-end MvPowerSeries.HasSumAtOne
-
 namespace MvPowerSeries
 
 variable {σ Γ R S : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
-  [Ring R] [CommRing S] [Algebra S R⟦Γ⟧] [Finite σ] {y : MvPowerSeries σ S} {z : R⟦Γ⟧}
 
-/-- **Specialization at one preserves algebraicity.** In finitely many variables over a commutative
-ring `S`, if a power series is algebraic over the polynomials and its value at `(1, …, 1)` is
-defined, then this value is algebraic over `S`. -/
-theorem HasSumAtOne.isAlgebraic (h : HasSumAtOne y z) (hy : IsAlgebraic (MvPolynomial σ S) y) :
-    IsAlgebraic S z := by
+section CommRing
+
+open scoped Polynomial
+
+variable {F : Type*} [CommRing F] [CommRing R] [Algebra F R⟦Γ⟧]
+
+/-- Setting the variable to `1` in a Hahn series over `R[X]` that is algebraic over `F[X]` gives a
+Hahn series algebraic over `F`. -/
+private theorem isAlgebraic_mapRingHom_eval_one {x : R[X]⟦Γ⟧} {P : F[X][X]} (hP : P ≠ 0)
+    (hPx : P.eval₂ (AddMonoidAlgebra.toHahnSeries (algebraMap F R⟦Γ⟧)) x = 0) :
+    IsAlgebraic F (mapRingHom (Polynomial.evalRingHom 1) x) := by
+  -- below, `algebraMap F[X] R[X]⟦Γ⟧` is by definition `toHahnSeries (algebraMap F R⟦Γ⟧)`
+  let := (AddMonoidAlgebra.toHahnSeries (algebraMap F R⟦Γ⟧) : F[X] →+* R[X]⟦Γ⟧).toAlgebra
+  have h1 : (mapRingHom (Polynomial.evalRingHom 1)).comp
+        (AddMonoidAlgebra.toHahnSeries (algebraMap F R⟦Γ⟧)) =
+      (algebraMap F R⟦Γ⟧).comp (Polynomial.evalRingHom 1) :=
+    Polynomial.ringHom_ext (fun r => by ext; simp) (by simp)
+  have hx : IsAlgebraic F[X] x := ⟨P, hP, (Polynomial.aeval_def _ _).trans hPx⟩
+  refine hx.map_of_algebraMap_eval (a := 1) ?_ _ fun p => by
+    rw [RingHom.algebraMap_toAlgebra, ← RingHom.comp_apply, h1, RingHom.comp_apply,
+      Polynomial.coe_evalRingHom]
+  have h2 : algebraMap F[X] R[X]⟦Γ⟧ (Polynomial.X - Polynomial.C 1) =
+      single 0 (Polynomial.X - Polynomial.C 1) := by
+    simp [RingHom.algebraMap_toAlgebra]
+  rw [h2, single_mem_nonZeroDivisors]
+  exact (Polynomial.monic_X_sub_C 1).mem_nonZeroDivisors
+
+/-- The case of `HasSumAtOne.isAlgebraic` in which `R` is commutative. -/
+private theorem HasSumAtOne.isAlgebraic_of_commRing [CommRing S] [Algebra F S] [Algebra S R⟦Γ⟧]
+    [IsScalarTower F S R⟦Γ⟧] {y : MvPowerSeries σ S} {z : R⟦Γ⟧} (h : HasSumAtOne y z)
+    (hy : IsAlgebraic (MvPolynomial σ F) y) : IsAlgebraic F z := by
+  obtain ⟨x, hx, rfl⟩ := hasSumAtOne_iff_exists_hahnSeries.mp h
   obtain ⟨P, hP, hPy⟩ := hy
-  obtain ⟨i, hi⟩ : ∃ i, P.coeff i ≠ 0 :=
-    ⟨P.natDegree, by rwa [Polynomial.coeff_natDegree, Ne, Polynomial.leadingCoeff_eq_zero]⟩
-  -- A Kronecker substitution keeps the coefficient `P i` nonzero.
-  obtain ⟨e, he, hinj⟩ := Finsupp.exists_injOn_weight (P.coeff i).support
-  obtain ⟨μ, hμ⟩ := Finset.nonempty_of_ne_empty (mt MvPolynomial.support_eq_empty.1 hi)
-  let κ : MvPolynomial σ S →ₐ[S] Polynomial S := MvPolynomial.aeval fun s => Polynomial.X ^ e s
-  have hκ : (algebraMap (Polynomial S) (PowerSeries S)).comp κ.toRingHom =
-      (substAlgHom (HasSubst.powerSeries_X_pow he)).toRingHom.comp
-        (algebraMap (MvPolynomial σ S) (MvPowerSeries σ S)) := by
-    refine MvPolynomial.ringHom_ext (fun c => ?_) fun s => ?_ <;>
-      simp [κ, PowerSeries.algebraMap_apply', MvPowerSeries.algebraMap_apply',
-        subst_X (HasSubst.powerSeries_X_pow he), PowerSeries.C_apply]
-  refine isAlgebraic_of_aeval_eq_zero (h.subst_X_pow he)
-    (Q := P.map κ.toRingHom) (fun h0 => ?_) ?_
-  · have h0 := congrArg (fun Q => (Q.coeff i).coeff (Finsupp.weight e μ)) h0
-    simp only [Polynomial.coeff_map, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      Polynomial.coeff_zero] at h0
-    rw [MvPolynomial.coeff_aeval_X_pow_weight hinj subset_rfl hμ] at h0
-    exact MvPolynomial.mem_support_iff.1 hμ h0
-  · have h0 :=
-      congrArg (substAlgHom (R := S) (HasSubst.powerSeries_X_pow (S := S) he)).toRingHom hPy
-    rw [map_zero, Polynomial.aeval_def, Polynomial.hom_eval₂, ← hκ, ← Polynomial.eval₂_map,
-      ← Polynomial.aeval_def] at h0
-    simpa [substAlgHom_apply] using h0
+  have hPx : P.eval₂ (AddMonoidAlgebra.toHahnSeries (algebraMap F R⟦Γ⟧)) x = 0 := by
+    apply toMvPowerSeriesOfMvPolynomial_injective
+    have hcomp : toMvPowerSeriesOfMvPolynomial.comp
+        (AddMonoidAlgebra.toHahnSeries (algebraMap F R⟦Γ⟧)) =
+          (map (algebraMap S R⟦Γ⟧)).comp (algebraMap (MvPolynomial σ F) (MvPowerSeries σ S)) := by
+      refine RingHom.ext fun p => ?_
+      simp only [RingHom.comp_apply, algebraMap_apply',
+        MvPolynomial.toMvPowerSeriesOfMvPolynomial_toHahnSeries,
+        IsScalarTower.algebraMap_eq F S R⟦Γ⟧, map_comp]
+    rw [Polynomial.hom_eval₂, hcomp, hx, ← Polynomial.hom_eval₂, ← Polynomial.aeval_def, hPy,
+      map_zero, map_zero]
+  obtain ⟨e, -, he⟩ := Finsupp.exists_injOn_weight P.leadingCoeff.support
+  let κF : MvPolynomial σ F →ₐ[F] F[X] := MvPolynomial.aeval fun s => Polynomial.X ^ e s
+  let κR : MvPolynomial σ R →ₐ[R] R[X] := MvPolynomial.aeval fun s => Polynomial.X ^ e s
+  have hκR : (Polynomial.evalRingHom 1).comp κR.toRingHom = MvPolynomial.eval (1 : σ → R) :=
+    MvPolynomial.ringHom_ext (by simp [κR]) (by simp [κR])
+  rw [← hκR, mapRingHom_comp, RingHom.comp_apply]
+  refine isAlgebraic_mapRingHom_eval_one (P := P.map κF.toRingHom) ?_ ?_
+  · intro h0
+    refine Polynomial.leadingCoeff_ne_zero.mpr hP (MvPolynomial.injOn_aeval_X_pow he ?_ ?_ ?_)
+    · exact (MvPolynomial.mem_restrictSupport_iff F).mpr subset_rfl
+    · exact zero_mem _
+    · simpa [κF] using congr(($h0).coeff P.natDegree)
+  · rw [Polynomial.eval₂_map, ← MvPolynomial.mapRingHom_aeval_X_pow_comp_toHahnSeries,
+      ← Polynomial.hom_eval₂, hPx, map_zero]
+
+end CommRing
+
+section Center
+
+variable [Ring R] [CommRing S] [Algebra S R⟦Γ⟧]
+
+/-- **Specialization at `1` preserves algebraicity.** Let `y` be a power series over `S` that is
+algebraic over the polynomials `MvPolynomial σ F`. If setting all variables to `1` is defined and
+gives the Hahn series `z`, then `z` is algebraic over `F`. The coefficient ring `R` need not be
+commutative. The case `S = F = K(t)`, `R⟦Γ⟧ = K((t))` is Stanley's Proposition 6.1.12 for power
+series. -/
+theorem HasSumAtOne.isAlgebraic {F : Type*} [CommRing F] [Algebra F S] [Algebra F R⟦Γ⟧]
+    [IsScalarTower F S R⟦Γ⟧] {y : MvPowerSeries σ S} {z : R⟦Γ⟧} (h : HasSumAtOne y z)
+    (hy : IsAlgebraic (MvPolynomial σ F) y) : IsAlgebraic F z := by
+  obtain ⟨ψ, hψ⟩ := exists_mapRingHom_center_comp_eq (φ := algebraMap S R⟦Γ⟧)
+    fun r c => Algebra.commutes r (HahnSeries.C c)
+  let ι : (Subring.center R)⟦Γ⟧ →+* R⟦Γ⟧ := mapRingHom (Subring.center R).subtype
+  have hι : Function.Injective (Subring.center R).subtype := Subring.subtype_injective _
+  let := ψ.toAlgebra
+  let := ((algebraMap S (Subring.center R)⟦Γ⟧).comp (algebraMap F S)).toAlgebra
+  have : IsScalarTower F S (Subring.center R)⟦Γ⟧ :=
+    .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
+  have hιS (r : S) : ι (algebraMap S (Subring.center R)⟦Γ⟧ r) = algebraMap S R⟦Γ⟧ r := by
+    rw [RingHom.algebraMap_toAlgebra, ← RingHom.comp_apply, hψ]
+  have hιF (r : F) : ι (algebraMap F (Subring.center R)⟦Γ⟧ r) = algebraMap F R⟦Γ⟧ r := by
+    rw [IsScalarTower.algebraMap_apply F S (Subring.center R)⟦Γ⟧, hιS,
+      ← IsScalarTower.algebraMap_apply]
+  obtain ⟨s, hs, rfl⟩ := h
+  have hs' (m : σ →₀ ℕ) : s m = ι (algebraMap S (Subring.center R)⟦Γ⟧ (coeff m y)) :=
+    (hs m).trans (hιS _).symm
+  let t : SummableFamily Γ (Subring.center R) (σ →₀ ℕ) :=
+    { toFun m := algebraMap S (Subring.center R)⟦Γ⟧ (coeff m y)
+      isPWO_iUnion_support' := by
+        simpa only [hs', ι, support_mapRingHom_of_injective _ hι] using s.isPWO_iUnion_support
+      finite_co_support' g :=
+        (s.finite_co_support g).subset fun m hm => by simpa [hs', ι] using hm }
+  have ht' (m : σ →₀ ℕ) : t m = algebraMap S (Subring.center R)⟦Γ⟧ (coeff m y) :=
+    congrFun (SummableFamily.coe_mk ..) m
+  have ht : ι t.hsum = s.hsum := by
+    ext g
+    simp only [ι, coeff_mapRingHom, SummableFamily.coeff_hsum, hs', ht']
+    -- `RingHom.toAddMonoidHom` keeps the underlying function
+    exact AddMonoidHom.map_finsum_of_injective (Subring.center R).subtype.toAddMonoidHom hι _
+  have hz : IsAlgebraic F t.hsum := HasSumAtOne.isAlgebraic_of_commRing ⟨t, ht', rfl⟩ hy
+  rw [← ht]
+  exact hz.ringHom_of_comp_eq (RingHom.id F) ι Function.injective_id
+    (RingHom.ext fun r => by simp only [RingHom.comp_apply, RingHom.coe_coe, RingHom.id_apply, hιF])
+
+end Center
 
 end MvPowerSeries
