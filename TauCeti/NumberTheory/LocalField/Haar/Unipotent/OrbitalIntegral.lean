@@ -109,7 +109,7 @@ omit [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] in
 /-- **`U(λ)(K)` is unimodular**: every Haar measure on it is right invariant, if it is locally
 compact. This holds because `U(λ)(K)` is contracted by conjugation by `λ(ϖ)`, for a
 uniformizer `ϖ`. -/
-theorem isMulRightInvariant_unipotent [LocallyCompactSpace (unipotent K l)]
+instance isMulRightInvariant_unipotent [LocallyCompactSpace (unipotent K l)]
     [MeasurableSpace (unipotent K l)] [BorelSpace (unipotent K l)]
     (μ : Measure (unipotent K l)) [μ.IsHaarMeasure] : μ.IsMulRightInvariant := by
   obtain ⟨D, hD, -⟩ := exists_contracting_automorphism l
@@ -188,7 +188,6 @@ theorem map_eq_inv_smul_of_unipotent_inv_mul_mul_eq {e : unipotent K l → unipo
   have hmD' := hmD m⁻¹ (by simpa using hm)
   have hc := (isHomeomorph_commutatorMap_normalizerConj_of_tendsto_iterate _ hN _ _ hdet
     (D := D.toMulEquiv) (by simpa using hD) (by simpa using hmD')).continuous.measurable
-  have : μ.IsMulRightInvariant := isMulRightInvariant_unipotent μ
   have : μ.IsInvInvariant := isInvInvariant_of_isMulRightInvariant μ
   let i := (Homeomorph.inv (unipotent K l)).toMeasurableEquiv
   have hi : ⇑i = Inv.inv := by rw [Homeomorph.toMeasurableEquiv_coe, Homeomorph.coe_inv]
