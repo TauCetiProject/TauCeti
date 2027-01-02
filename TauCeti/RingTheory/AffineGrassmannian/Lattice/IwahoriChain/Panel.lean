@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.Basic
+import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.LengthAdditive
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 
 /-!
 # Lattice chains which differ in one member
@@ -226,8 +226,9 @@ theorem HasChainPosition.eq_of_forall_ne
       (w.left k).toAdd - ((if i < w.right⁻¹ l then 1 else 0) - (w.left l).toAdd)).toNat ∣
         x k l := by
     rw [← hg', ← hg₁', mul_smul, smul_left_cancel_iff, iwahoriWeylLift_smul_standardChain, eq_comm,
-      map_smul_diagonal_eq_iff, mem_diagonalLatticeStabilizer, mem_diagonalLatticeSubalgebra]
-    simp only [chainPosition_apply, sub_add_cancel]
+      map_smul_diagonal_eq_iff]
+    simp only [mem_diagonalLatticeStabilizer, mem_diagonalLatticeSubalgebra, chainPosition_apply,
+      sub_add_cancel]
   refine funext fun i ↦ ?_
   obtain rfl | hi := eq_or_ne i (affineSimpleRootIndex n t).1
   swap
@@ -310,51 +311,43 @@ theorem smul_standardChain_affineSimpleTransvection_eq_iff (hn : n ≠ 0)
         iwahoriWeylLift hξ.unit (affineSimpleReflection n t)) • standardChain hξ i) ↔
       ξ ∣ d - c := by
   have hab := affineSimpleRootIndex_fst_ne_snd hn t
-  rw [funext_iff, forall_smul_standardChain_eq_iff]
-  have h : (g * affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K c) *
-        iwahoriWeylLift hξ.unit (affineSimpleReflection n t))⁻¹ *
-      (g * affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K d) *
-        iwahoriWeylLift hξ.unit (affineSimpleReflection n t)) =
-      (iwahoriWeylLift hξ.unit (affineSimpleReflection n t))⁻¹ *
-         affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K (d - c)) *
-        iwahoriWeylLift hξ.unit (affineSimpleReflection n t) := by
-    rw [map_sub, sub_eq_neg_add, affineSimpleTransvection_add, ← affineSimpleTransvection_inv]
-    group
-  rw [h, affineSimpleTransvection_of_ne_zero _ _ _ hn,
-    iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift]
-  simp only [toAdd_affineSimpleReflection_left, affineSimpleReflection_right, swap_inv]
-  rw [transvectionUnit_congr _ hab.symm (swap_apply_left _ _) (swap_apply_right _ _)]
+  -- The chains agree if and only if the integral matrix `x_t(d - c)` stabilizes the lattices
+  -- `m_s L i`, a condition on its entry at the affine root.
+  have hX : affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K d) =
+      affineSimpleTransvection t (algebraMap B K ξ) (algebraMap B K c) *
+        GeneralLinearGroup.map (algebraMap B K) (affineSimpleTransvection t ξ (d - c)) := by
+    rw [map_affineSimpleTransvection, ← affineSimpleTransvection_add, ← map_add, add_sub_cancel]
+  simp only [hX, funext_iff, mul_smul, smul_left_cancel_iff, iwahoriWeylLift_smul_standardChain]
+  simp only [eq_comm (a := ProjectiveLattice.diagonal _ hξ), map_smul_diagonal_eq_iff,
+    mem_diagonalLatticeStabilizer, mem_diagonalLatticeSubalgebra,
+    chainPosition_affineSimpleReflection, affineSimpleTransvection_of_ne_zero _ _ _ hn]
+  generalize_proofs
   generalize (affineSimpleRootIndex n t).1 = a, (affineSimpleRootIndex n t).2 = b at *
-  -- This matrix is a transvection at the position opposite to the affine root.
-  obtain hlt | hlt := hab.lt_or_gt
-  · simp only [hlt.not_gt, hlt, ite_true, ite_false, sub_self, zpow_zero, Units.val_one, one_mul,
-      ← map_transvectionUnit]
-    rw [Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective
-      (FaithfulSMul.algebraMap_injective B K)),
-      transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff, Ideal.mem_span_singleton,
-      or_iff_right hlt.not_gt]
-  · have hu (x : K) : ((hξ.unit ^ (0 - 1 - (1 - 0) : ℤ) : Kˣ) : K) * (algebraMap B K ξ * x) =
-        (hξ.unit⁻¹ : Kˣ) * x := by
-      have he : (hξ.unit ^ (0 - 1 - (1 - 0) : ℤ) : Kˣ) = hξ.unit⁻¹ * hξ.unit⁻¹ := by
-        rw [← _root_.zpow_neg_one, ← _root_.zpow_add]
-        norm_num
-      rw [he, Units.val_mul]
-      linear_combination ((hξ.unit⁻¹ : Kˣ) * x : K) * hξ.val_inv_mul
-    simp only [hlt, hlt.not_gt, hab, hab.symm, ite_true, ite_false, hu]
-    constructor
-    · rintro ⟨y, -, hyx⟩
-      have hyx := congrArg (fun x : GL (Fin (n + 1)) K ↦ x.val b a) hyx
-      simp only [GeneralLinearGroup.map_apply, coe_transvectionUnit_apply_same] at hyx
-      refine ⟨y b a, FaithfulSMul.algebraMap_injective B K ?_⟩
-      rw [map_mul]
-      linear_combination -algebraMap B K ξ * hyx - algebraMap B K (d - c) * hξ.mul_val_inv
-    · rintro ⟨q, hq⟩
-      have hdc : (hξ.unit⁻¹ : Kˣ) * algebraMap B K (d - c) = algebraMap B K q := by
-        rw [hq, map_mul]
-        linear_combination algebraMap B K q * hξ.val_inv_mul
-      rw [hdc, ← map_transvectionUnit]
-      exact Subgroup.mem_map_of_mem _
-        ((transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2 (.inl hlt))
+  have hreg : ξ * ξ ∣ ξ * (d - c) ↔ ξ ∣ d - c :=
+    (isRegular_iff_mem_nonZeroDivisors.2 <| mem_nonZeroDivisors_of_injective
+      (FaithfulSMul.algebraMap_injective B K) hξ.mem_nonZeroDivisors).left.dvd_cancel_left
+  constructor
+  · intro h
+    have h := h a a b
+    obtain hlt | hlt := hab.lt_or_gt <;>
+      simpa [hab, hab.symm, hlt, hlt.not_gt, pow_two, hreg] using h
+  · intro h i k l
+    obtain rfl | hkl := eq_or_ne k l
+    · simp
+    rw [coe_transvectionUnit_apply_of_ne _ hkl]
+    by_cases hkl' : a = k ∧ b = l
+    swap
+    · simp [hkl']
+    obtain ⟨rfl, rfl⟩ := hkl'
+    obtain rfl | hi := eq_or_ne i a
+    · obtain hlt | hlt := hab.lt_or_gt <;>
+        simpa [hab, hab.symm, hlt, hlt.not_gt, pow_two, hreg] using h
+    · -- The other members do not change, and the exponent is at most `1`.
+      simp only [ite_eq_right hi, and_self, ite_true]
+      refine (pow_dvd_pow ξ (n := 1) (by split_ifs <;> omega)).trans ?_
+      rw [pow_one]
+      split_ifs
+      exacts [h, dvd_mul_right _ _]
 
 /-- If the simple reflection of the node `t` lengthens `w` from the right, then the conjugate by
 `m_w` of an element of the root subgroup of `t` stabilizes the standard chain. -/
@@ -380,11 +373,9 @@ private theorem standardChain_le_of_apply_eq {M : ProjectiveLattice B K (Fin 1 �
     (hvb : v b = (hξ.unit ^ ((if a < b then 1 else 0) - 1 : ℤ) : Kˣ))
     (hva : v a = algebraMap B K c) : standardChain hξ i ≤ M := by
   obtain rfl := Subsingleton.elim a b
-  have hc : ξ * c = 1 := FaithfulSMul.algebraMap_injective B K <| by
-    rw [ite_eq_right (lt_irrefl a), zero_sub, _root_.zpow_neg_one] at hvb
-    rw [map_mul, map_one]
-    linear_combination algebraMap B K ξ * (hvb - hva) + hξ.mul_val_inv
-  have hξ' : IsUnit ξ := .of_mul_eq_one c hc
+  have hξ' : IsUnit ξ := isUnit_of_dvd_one <| by
+    simpa using ((FaithfulSMul.algebraMap_injective B K).val_inv_zpow_mul_algebraMap_mem_range_iff
+      hξ.unit_spec.symm 1 1).1 ⟨c, by simpa [← hva] using hvb⟩
   have hξ₀ : Associated ξ (ξ ^ 0) := by simpa [associated_one_iff_isUnit] using hξ'
   rw [standardChain_def, diagonal_eq_diagonal_nsmul_of_associated_pow hξ₀ _ hξ hξ]
   rw [diagonal_eq_diagonal_nsmul_of_associated_pow hξ₀ _ hξ hξ] at hM
@@ -485,8 +476,8 @@ private theorem exists_apply_eq_of_forall_ne_smul_standardChain_eq (hn : n ≠ 0
       ξ ^ ((if i < k then 1 else 0) - (if (affineSimpleRootIndex n t).2 < k then 1 else 0) -
         ((if i < l then 1 else 0) - if (affineSimpleRootIndex n t).2 < l then 1 else 0) :
           ℤ).toNat ∣ y k l := by
-    rw [hL, ← inv_smul_eq_iff, ← mul_smul, ← mul_smul, ← hy, map_smul_diagonal_eq_iff,
-      mem_diagonalLatticeStabilizer, mem_diagonalLatticeSubalgebra]
+    rw [hL, ← inv_smul_eq_iff, ← mul_smul, ← mul_smul, ← hy, map_smul_diagonal_eq_iff]
+    simp only [mem_diagonalLatticeStabilizer, mem_diagonalLatticeSubalgebra]
   have hentry (k l) : x.val k l = d k * algebraMap B K (y k l) * ((d l)⁻¹ : Kˣ) := by
     rw [← GeneralLinearGroup.map_apply, hy, diagGL_inv_mul_mul_apply]
     simp [mul_assoc]
@@ -494,11 +485,8 @@ private theorem exists_apply_eq_of_forall_ne_smul_standardChain_eq (hn : n ≠ 0
     y.val (affineSimpleRootIndex n t).2 (affineSimpleRootIndex n t).1,
     (hentry _ _).trans ?_, (hentry _ _).trans ?_, fun hz i ↦ ?_⟩
   · rw [mul_right_comm, Units.mul_inv, one_mul]
-  · rw [hd]
-    dsimp only
-    rw [ite_eq_right (lt_irrefl _), _root_.zpow_zero, Units.val_one, one_mul, mul_comm]
-    congr 2
-    split_ifs <;> simp
+  · by_cases hba : (affineSimpleRootIndex n t).2 < (affineSimpleRootIndex n t).1 <;>
+      simp [hd, hba, mul_comm]
   obtain rfl | hi := eq_or_ne i (affineSimpleRootIndex n t).1
   swap
   · exact h i hi
@@ -526,12 +514,13 @@ private theorem iwahoriWeylLift_mul_affineSimpleTransvection_mul_apply (hn : n �
             then c else algebraMap B K ξ * c) *
               x.val (affineSimpleRootIndex n t).2 (affineSimpleRootIndex n t).1) := by
   have hab := affineSimpleRootIndex_fst_ne_snd hn t
-  rw [← col_apply (Units.val _), Units.val_mul, col_mul_eq_mulVec_col, iwahoriWeylLift_mulVec_apply,
-    Units.val_mul, col_mul_eq_mulVec_col, affineSimpleTransvection_of_ne_zero _ _ _ hn,
-    transvectionUnit_mulVec, affineSimpleReflection_right, swap_inv, swap_apply_right,
-    Function.update_self, toAdd_affineSimpleReflection_left]
-  congr 3
-  split_ifs <;> simp_all
+  rw [← col_apply (Units.val _)]
+  simp only [Units.val_mul, col_mul_eq_mulVec_col, iwahoriWeylLift_mulVec_apply,
+    affineSimpleTransvection_of_ne_zero _ _ _ hn, transvectionUnit_mulVec]
+  -- The simple reflection moves the row `a` to the row `b`.
+  simp only [affineSimpleReflection_right, swap_inv, swap_apply_right, Function.update_self,
+    toAdd_affineSimpleReflection_left, col_apply]
+  obtain hlt | hlt := hab.lt_or_gt <;> simp [hlt, hlt.not_gt, hab.symm]
 
 /-- **Chains which agree in all members but one.** Let `ξ` generate a maximal ideal, and let
 `n ≠ 0`. Two translates of the standard chain which agree in all members except the one which the
