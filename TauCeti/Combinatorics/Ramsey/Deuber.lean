@@ -76,6 +76,8 @@ their generators, in increasing order, generate a monochromatic `(m, p, c)`-set.
   `mpcNumber m p c κ ≤ mpcRowMonoNumber (Nat.card κ * m + 1) p c κ`.
 * `TauCeti.mpcNumber_one`: `mpcNumber 1 p c κ = c` for nonempty `κ`.
 * `TauCeti.mpcNumber_zero_left`: `mpcNumber (m + 1) 0 c κ = c` for nonempty `κ`.
+* `TauCeti.mpcRowMonoNumber_eq_zero_of_infinite`, `TauCeti.mpcNumber_eq_zero_of_infinite`: for
+  infinitely many colours and `p ≥ 1`, both `(m + 2, p, c)` numbers are `0`.
 * `TauCeti.isMPCBound_two_one_one_iff`: the `(2, 1, 1)` bounds are the lengths `n` such that every
   colouring has `0 < y < x` with `x + y ≤ n` and `x - y`, `x`, `x + y`, `y` of one colour.
 * `TauCeti.mpcRowMonoNumber_le_mpcNumber`: `mpcRowMonoNumber m p c κ ≤ mpcNumber m p c κ`.
@@ -131,6 +133,13 @@ variable {m p c n M W : ℕ} {κ : Type*}
 theorem IsMPCRowMonoBound.mpcRowMonoNumber_le (h : IsMPCRowMonoBound m p c κ n) :
     mpcRowMonoNumber m p c κ ≤ n :=
   (mpcRowMonoNumber_eq_sInf m p c κ).trans_le (Nat.sInf_le h)
+
+/-- If there is a row-monochromatic `(m, p, c)` bound, the row-monochromatic `(m, p, c)` number is
+one. -/
+theorem IsMPCRowMonoBound.isMPCRowMonoBound_mpcRowMonoNumber (h : IsMPCRowMonoBound m p c κ n) :
+    IsMPCRowMonoBound m p c κ (mpcRowMonoNumber m p c κ) := by
+  rw [mpcRowMonoNumber_eq_sInf]
+  exact Nat.sInf_mem (s := {n | IsMPCRowMonoBound m p c κ n}) ⟨n, h⟩
 
 /-- Lengthening the interval preserves a row-monochromatic `(m, p, c)` bound. -/
 theorem IsMPCRowMonoBound.mono (h : IsMPCRowMonoBound m p c κ n) (hnM : n ≤ M) :
@@ -456,6 +465,15 @@ theorem IsMPCBound.isMPCBound_mpcNumber (h : IsMPCBound m p c κ n) :
     IsMPCBound m p c κ (mpcNumber m p c κ) := by
   rw [mpcNumber_eq_sInf]
   exact Nat.sInf_mem (s := {n | IsMPCBound m p c κ n}) ⟨n, h⟩
+
+/-- For infinitely many colours, at least two generators and `p ≥ 1`, there is no `(m + 2, p, c)`
+bound, since it would be a row-monochromatic one. So the number is `0`. -/
+theorem mpcNumber_eq_zero_of_infinite [Infinite κ] (hp : 1 ≤ p) (m c : ℕ) :
+    mpcNumber (m + 2) p c κ = 0 := by
+  have hS : {n | IsMPCBound (m + 2) p c κ n} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun _ hn ↦
+      not_isVdWBound_of_infinite (by omega) hn.isMPCRowMonoBound.isVdWBound
+  rw [mpcNumber_eq_sInf, hS, Nat.sInf_empty]
 
 /-- Lengthening the interval preserves an `(m, p, c)` bound. -/
 theorem IsMPCBound.mono (h : IsMPCBound m p c κ n) (hnM : n ≤ M) : IsMPCBound m p c κ M := by
