@@ -13,6 +13,8 @@ import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Exponential.Generation
+import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The centre of the enveloping algebra is the algebra of adjoint invariants
@@ -63,6 +65,7 @@ algebra `ℝ`, so that every element of `U(ℝ) = ℝ[X]` is central, but the ad
 * `TauCeti.Lie.connectedComponentOfOne_le_ker_centerAd`, `TauCeti.Lie.finiteIndex_ker_centerAd`: the
   action `TauCeti.Lie.centerAd` of `G` on `Z(U(ℂ ⊗ 𝔤₀))` is trivial on the identity component, so
   that it factors through a finite group if `G` has finitely many components.
+* `TauCeti.Lie.isLocallyConstant_centerAd`: this action is locally constant on `G`.
 -/
 
 public section
@@ -443,5 +446,13 @@ theorem finiteIndex_ker_centerAd [IsTopologicalGroup G]
     [Finite (G ⧸ Subgroup.connectedComponentOfOne G)] : (centerAd I G).ker.FiniteIndex :=
   have : (Subgroup.connectedComponentOfOne G).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   Subgroup.finiteIndex_of_le (connectedComponentOfOne_le_ker_centerAd I G)
+
+variable (I G) in
+/-- The adjoint action of `G` on the centre of `U(ℂ ⊗ 𝔤₀)` is locally constant. -/
+theorem isLocallyConstant_centerAd : IsLocallyConstant (centerAd I G) :=
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  (centerAd I G).isLocallyConstant_of_isOpen_ker <|
+    Subgroup.isOpen_mono (connectedComponentOfOne_le_ker_centerAd I G)
+      (Subgroup.isOpen_connectedComponentOfOne I)
 
 end TauCeti.Lie

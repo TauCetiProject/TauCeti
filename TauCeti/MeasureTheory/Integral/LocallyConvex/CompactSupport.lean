@@ -276,4 +276,18 @@ with compact-support integration. -/
     (isClosed_tsupport _).measurableSet hs]
   simp only [compactSupportIntegral_def, compactSetIntegral_smul]
 
+/-- If a continuous map with compact support takes its values in a closed subspace, then so does its
+integral. -/
+theorem compactSupportIntegral_mem {W : Submodule ℝ E} (hW : IsClosed (W : Set E)) {f : C(X, E)}
+    (hf : HasCompactSupport f) (h : ∀ x, f x ∈ W) : f.compactSupportIntegral μ hf ∈ W := by
+  have := hW.completeSpace_coe
+  have : IsUniformAddGroup W := W.toAddSubgroup.isUniformAddGroup
+  let g : C(X, W) := ⟨fun x ↦ ⟨f x, h x⟩, f.continuous.subtype_mk h⟩
+  have hg : HasCompactSupport g := hf.mono fun x ↦ by simp [g]
+  have hfg : (ContinuousMap.ofClass W.subtypeL).comp g = f := by ext; simp [g]
+  have hint := W.subtypeL.compactSupportIntegral_comp_comm μ g hg
+  simp only [hfg, Submodule.subtypeL_apply] at hint
+  rw [hint]
+  exact Submodule.coe_mem _
+
 end ContinuousMap
