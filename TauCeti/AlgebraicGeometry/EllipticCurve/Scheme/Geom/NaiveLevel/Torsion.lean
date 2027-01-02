@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
-public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Discrete
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Constant
 import TauCeti.Algebra.Module.ZMod.Exponent
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Basic
 
 /-!
 # Naive full level structures trivialize the torsion group scheme
@@ -39,27 +39,12 @@ namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
 
 variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {N : ℕ}
 
-/-- A full level homomorphism, viewed as sections of the torsion group scheme. -/
-noncomputable def fullLevelTorsionSections
-    (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) :
-    Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ (E.torsion N).X) :=
-  (E.torsionPointsMulEquiv N _).symm.toMonoidHom.comp
-    (φ.codRestrict _ fun a ↦ E.range_le_ker_mulBy φ ⟨a, rfl⟩)
-
-/-- The lifted sections recover the original full level homomorphism in the curve. -/
-@[reassoc (attr := simp)]
-theorem fullLevelTorsionSections_torsionι
-    (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
-    (a : Multiplicative (ZMod N × ZMod N)) :
-    fullLevelTorsionSections φ a ≫ E.torsionι N = φ a := by
-  simp [fullLevelTorsionSections]
-
 /-- Every point of the torsion scheme lies on one of the sections of a naive full level
 structure. This holds over arbitrary bases. -/
-private theorem IsFiberwiseInjective.exists_fullLevelTorsionSections_apply_eq [NeZero N]
+private theorem IsFiberwiseInjective.exists_torsionSections_apply_eq [NeZero N]
     {φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)}
     (hφ : E.IsFiberwiseInjective φ) (z : (E.torsion N).X.left) :
-    ∃ s a, (fullLevelTorsionSections φ a).left s = z := by
+    ∃ s a, (E.torsionSections N _ φ (E.range_le_ker_mulBy φ) a).left s = z := by
   let T := (E.torsion N).X.left
   let f : T ⟶ S := (E.torsion N).X.hom
   let E' := E.baseChange f
@@ -71,7 +56,6 @@ private theorem IsFiberwiseInjective.exists_fullLevelTorsionSections_apply_eq [N
   obtain ⟨U, χ, hz, hχ⟩ :=
     (hφ.pointsPullback (E.isPullback_baseChange f) (by simp)).exists_opens_ι_comp_eq (ψ := ψ) hψ z
   let zU : U := ⟨z, hz⟩
-  have hzU : U.ι zU = z := rfl
   have h := congrArg (fun k : U.toScheme ⟶ E'.carrier ↦
     k ≫ (E.baseChangeIso f).hom ≫ pullback.fst _ _) (hχ (.ofAdd 1))
   have hψ₁ : (ψ (.ofAdd 1)).left ≫ (E.baseChangeIso f).hom ≫ pullback.fst _ _ =
@@ -83,106 +67,56 @@ private theorem IsFiberwiseInjective.exists_fullLevelTorsionSections_apply_eq [N
   -- Equality in the curve determines equality in its closed torsion subscheme.
   have hinj := (E.torsionι N).left.isClosedEmbedding.injective
   refine ⟨f z, χ (.ofAdd 1), hinj ?_⟩
-  rw [← Scheme.Hom.comp_apply, ← Over.comp_left, fullLevelTorsionSections_torsionι]
-  have hz'' : (φ (χ (.ofAdd 1))).left (f (U.ι zU)) = (E.torsionι N).left (U.ι zU) := hz'.symm
-  simpa only [hzU] using hz''
+  rw [← Scheme.Hom.comp_apply, ← Over.comp_left, torsionSections_torsionι]
+  -- The evaluation uses `E.carrier`, while the goal uses `(Over.mk E.structureMap).left`.
+  -- `erw` crosses that definitional wrapper so the explicit evaluation lemmas match.
+  erw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, Scheme.Opens.ι_apply] at hz'
+  exact hz'.symm
 
 /-- A naive full level structure splits `E[N]` as the disjoint union of its `N²` sections.
 No reducedness or connectedness assumption on the base is needed. -/
-theorem IsFiberwiseInjective.isSplitBy_fullLevelTorsionSections [NeZero N]
+theorem IsFiberwiseInjective.isSplitBy_torsionSections [NeZero N]
     {φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)}
     (hφ : E.IsFiberwiseInjective φ) :
-    GroupScheme.IsSplitBy (fullLevelTorsionSections φ) := by
+    GroupScheme.IsSplitBy (E.torsionSections N _ φ (E.range_le_ker_mulBy φ)) := by
   have := E.etale_torsion_hom_of_forall_intCast_ne_zero
     (n := N) (by exact_mod_cast hφ.natCast_residueField_ne_zero)
   refine GroupScheme.isSplitBy_of_unramified (fun a s hs ↦ hφ.left_apply_injective s ?_) fun z ↦ ?_
   · have h := congrArg (fun z ↦ (E.torsionι N).left z) hs
     simpa only [← Scheme.Hom.comp_apply, ← Over.comp_left,
-      fullLevelTorsionSections_torsionι, MonObj.one_comp, map_one] using h
-  · obtain ⟨s, a, h⟩ := hφ.exists_fullLevelTorsionSections_apply_eq z
+      torsionSections_torsionι, MonObj.one_comp, map_one] using h
+  · obtain ⟨s, a, h⟩ := hφ.exists_torsionSections_apply_eq z
     exact ⟨a, s, h⟩
 
-/-- The morphism from the constant group scheme to the torsion scheme determined by a full
-level homomorphism. It is an isomorphism when the homomorphism is injective on every fibre. -/
-noncomputable def fullLevelTorsionHom
-    (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) :
-    sigmaConstOver (S := S) (Multiplicative (ZMod N × ZMod N)) ⟶ (E.torsion N).X :=
-  (GroupScheme.isSplitBy_sigmaConstOverSection S _).desc (fullLevelTorsionSections φ)
-
-/-- The morphism of torsion schemes is a group homomorphism. -/
-instance isMonHom_fullLevelTorsionHom
-    (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) :
-    IsMonHom (fullLevelTorsionHom φ) :=
-  (GroupScheme.isSplitBy_sigmaConstOverSection S _).isMonHom_desc _
-
-/-- On a constant section, the morphism to the torsion scheme is the corresponding lifted
-section of the full level structure. -/
-@[reassoc (attr := simp)]
-theorem sigmaConstOverSection_fullLevelTorsionHom
-    (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
-    (a : Multiplicative (ZMod N × ZMod N)) :
-    GroupScheme.sigmaConstOverSection S _ a ≫ fullLevelTorsionHom φ =
-      fullLevelTorsionSections φ a :=
-  (GroupScheme.isSplitBy_sigmaConstOverSection S _).comp_desc _ a
-
-/-- A naive full level structure gives an isomorphism of the constant scheme with `E[N]`. -/
-theorem IsFiberwiseInjective.isIso_fullLevelTorsionHom [NeZero N]
+/-- A naive full level structure gives an isomorphism from `(ℤ/Nℤ)²_S` to `E[N]`
+for `N ≠ 0`. -/
+theorem IsFiberwiseInjective.isIso_torsionHom [NeZero N]
     {φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)}
-    (hφ : E.IsFiberwiseInjective φ) : IsIso (fullLevelTorsionHom φ) := by
-  let e : sigmaConstOver (S := S) (Multiplicative (ZMod N × ZMod N)) ≅ (E.torsion N).X :=
-    { hom := fullLevelTorsionHom φ
-      inv := hφ.isSplitBy_fullLevelTorsionSections.desc (GroupScheme.sigmaConstOverSection S _)
-      hom_inv_id := (GroupScheme.isSplitBy_sigmaConstOverSection S _).hom_ext fun a ↦ by simp
-      inv_hom_id := hφ.isSplitBy_fullLevelTorsionSections.hom_ext fun a ↦ by simp }
-  exact e.isIso_hom
+    (hφ : E.IsFiberwiseInjective φ) :
+    IsIso (torsionHom φ (E.range_le_ker_mulBy φ)) :=
+  (isIso_torsionHom_iff _ _).mpr hφ.isSplitBy_torsionSections
 
-/-- A full level homomorphism gives an isomorphism with the constant torsion scheme exactly
-when it is injective on every fibre. -/
-@[simp]
-theorem isIso_fullLevelTorsionHom_iff [NeZero N]
-    (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) :
-    IsIso (fullLevelTorsionHom φ) ↔ E.IsFiberwiseInjective φ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.isIso_fullLevelTorsionHom⟩
+/-- A full level homomorphism whose induced morphism `(ℤ/Nℤ)²_S ⟶ E[N]` is an
+isomorphism is injective on every fibre, including at level zero. -/
+theorem isFiberwiseInjective_of_isIso_torsionHom
+    (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
+    [IsIso (torsionHom φ (E.range_le_ker_mulBy φ))] : E.IsFiberwiseInjective φ := by
+  have hsplit := (isIso_torsionHom_iff φ (E.range_le_ker_mulBy φ)).mp inferInstance
   rw [isFiberwiseInjective_iff]
   intro a ha s hs
-  have hι (b : Multiplicative (ZMod N × ZMod N)) :
-      (E.torsionι N).left ((fullLevelTorsionSections φ b).left s) = (φ b).left s := by
-    rw [← Scheme.Hom.comp_apply, ← Over.comp_left, fullLevelTorsionSections_torsionι]
-  have h' : (fullLevelTorsionSections φ a).left s =
-      (fullLevelTorsionSections φ 1).left s := by
-    apply (E.torsionι N).left.isClosedEmbedding.injective
-    rw [hι, hι]
-    simpa [hom_one_left] using hs
-  have h'' : (GroupScheme.sigmaConstOverSection S _ a).left s =
-      (GroupScheme.sigmaConstOverSection S _ (1 : Multiplicative (ZMod N × ZMod N))).left s := by
-    apply (fullLevelTorsionHom φ).left.isOpenEmbedding.injective
-    simpa only [← Scheme.Hom.comp_apply, ← Over.comp_left,
-      sigmaConstOverSection_fullLevelTorsionHom] using h'
-  have hlabel (b : Multiplicative (ZMod N × ZMod N)) :
-      sigmaIndex (fun _ : Multiplicative (ZMod N × ZMod N) ↦ S)
-        ((GroupScheme.sigmaConstOverSection S _ b).left s) = b := by
-    have hb := congrArg (fun k : LocallyConstant (𝟙_ (Over S)).left
-      (Multiplicative (ZMod N × ZMod N)) ↦ k s)
-      (GroupScheme.sigmaConstOverMulEquiv_section S _ b)
-    simpa only [GroupScheme.sigmaConstOverMulEquiv_apply, sigmaConstOverHomEquiv_apply,
-      LocallyConstant.coe_const, Function.const_apply] using hb
-  exact ha ((hlabel a).symm.trans ((congrArg (sigmaIndex _) h'').trans (hlabel 1)))
+  apply ha
+  apply hsplit.left_apply_injective s
+  apply (E.torsionι N).left.isClosedEmbedding.injective
+  simp only [← Scheme.Hom.comp_apply, ← Over.comp_left, torsionSections_torsionι]
+  simpa [hom_one_left] using hs
 
-/-- The lifted torsion sections commute with arbitrary base change. -/
-@[reassoc (attr := simp)]
-theorem fullLevelTorsionSections_pointsPullback_left_comp
-    {S' : Scheme.{u}} {E' : EllipticCurveGeom S'}
-    {g : E'.carrier ⟶ E.carrier} {f : S' ⟶ S}
-    (hg : IsPullback g E'.structureMap E.structureMap f) (h0 : E'.zero ≫ g = f ≫ E.zero)
-    (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
-    (a : Multiplicative (ZMod N × ZMod N)) :
-    (fullLevelTorsionSections ((pointsPullback hg h0).comp φ) a).left ≫ torsionMap N hg h0 =
-      f ≫ (fullLevelTorsionSections φ a).left := by
-  rw [← cancel_mono (E.torsionι N).left]
-  rw [Category.assoc, torsionMap_torsionι, ← Category.assoc,
-    ← Over.comp_left, fullLevelTorsionSections_torsionι]
-  rw [Category.assoc, ← Over.comp_left, fullLevelTorsionSections_torsionι]
-  exact pointsPullback_left_comp hg h0 _
+/-- For `N ≠ 0`, the morphism from the constant group scheme `(ℤ/Nℤ)²_S` to `E[N]`
+is an isomorphism exactly when the full level homomorphism is injective on every fibre. -/
+@[simp]
+theorem isIso_torsionHom_iff_isFiberwiseInjective [NeZero N]
+    (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) :
+    IsIso (torsionHom φ (E.range_le_ker_mulBy φ)) ↔ E.IsFiberwiseInjective φ :=
+  ⟨fun _ ↦ isFiberwiseInjective_of_isIso_torsionHom φ, fun h ↦ h.isIso_torsionHom⟩
 
 /-- **A naive full level structure is a trivialization of the torsion group scheme.**
 The constant group scheme `(ℤ/Nℤ)²_S` maps isomorphically to `E[N]`, carrying each constant
@@ -191,15 +125,28 @@ noncomputable def IsFiberwiseInjective.fullLevelTorsionIso [NeZero N]
     {φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)}
     (hφ : E.IsFiberwiseInjective φ) :
     Grp.mk (sigmaConstOver (S := S) (Multiplicative (ZMod N × ZMod N))) ≅ E.torsion N :=
-  have := hφ.isIso_fullLevelTorsionHom
-  Grp.mkIso' (asIso (fullLevelTorsionHom φ))
+  have := hφ.isIso_torsionHom
+  Grp.mkIso' (asIso (torsionHom φ (E.range_le_ker_mulBy φ)))
 
 /-- The forward map of the trivialization is the morphism specified by the full level structure. -/
 @[simp]
 theorem IsFiberwiseInjective.fullLevelTorsionIso_hom_hom_hom [NeZero N]
     {φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)}
     (hφ : E.IsFiberwiseInjective φ) :
-    hφ.fullLevelTorsionIso.hom.hom.hom = fullLevelTorsionHom φ :=
+    hφ.fullLevelTorsionIso.hom.hom.hom = torsionHom φ (E.range_le_ker_mulBy φ) :=
   (rfl)
+
+/-- The inverse trivialization reads the prescribed coordinate from each lifted section. -/
+@[reassoc (attr := simp)]
+theorem IsFiberwiseInjective.torsionSections_fullLevelTorsionIso_inv [NeZero N]
+    {φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)}
+    (hφ : E.IsFiberwiseInjective φ) (a : Multiplicative (ZMod N × ZMod N)) :
+    E.torsionSections N _ φ (E.range_le_ker_mulBy φ) a ≫
+      hφ.fullLevelTorsionIso.inv.hom.hom = GroupScheme.sigmaConstOverSection S _ a := by
+  have he := congrArg (fun k ↦ k.hom.hom) hφ.fullLevelTorsionIso.hom_inv_id
+  simp only [Grp.comp_hom_hom, Grp.id_hom_hom, fullLevelTorsionIso_hom_hom_hom] at he
+  rw [← sigmaConstOverSection_torsionHom φ (E.range_le_ker_mulBy φ) a,
+    Category.assoc, he]
+  simp
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

@@ -220,6 +220,23 @@ theorem torsionPointsMulEquiv_symm_apply_torsionι
     (E.torsionPointsMulEquiv n Z).symm x ≫ E.torsionι n = x := by
   rw [← coe_torsionPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
 
+/-- A homomorphism of points whose values are killed by `[n]`, lifted to the points of
+`E[n]`. The parameter scheme and the source group are arbitrary. -/
+noncomputable def torsionSections {A : Type*} [Group A]
+    (φ : A →* (Z ⟶ Over.mk E.structureMap))
+    (hφ : φ.range ≤ (IsMonHom.monoidHom (E.mulBy n) Z).ker) :
+    A →* (Z ⟶ (E.torsion n).X) :=
+  (E.torsionPointsMulEquiv n Z).symm.toMonoidHom.comp
+    (φ.codRestrict _ fun a ↦ hφ ⟨a, rfl⟩)
+
+/-- The lifted homomorphism recovers the prescribed points after inclusion into the curve. -/
+@[reassoc (attr := simp)]
+theorem torsionSections_torsionι {A : Type*} [Group A]
+    (φ : A →* (Z ⟶ Over.mk E.structureMap))
+    (hφ : φ.range ≤ (IsMonHom.monoidHom (E.mulBy n) Z).ker) (a : A) :
+    E.torsionSections n Z φ hφ a ≫ E.torsionι n = φ a := by
+  simp [torsionSections]
+
 /-- The only point of `E[n]` with values in `Z` is zero exactly when the only point `x` of `E` with
 values in `Z` and `x ^ n = 1` is zero. -/
 theorem forall_torsion_eq_one_iff :
