@@ -49,7 +49,7 @@ theorem titsForm_realComplex (x : Bool → ℝ) :
 
 /-- The opposite of the real–complex arrow has the four-term certificate of type `B₂`.
 Its first entry is the complex dimension at the target of the original arrow. -/
-theorem isRankTwoCertificate_realComplex :
+theorem isRankTwoCertificate_op_realComplex :
     ((ofDivisionAlgebra ℝ ℂ).arrowAt false true).op.IsRankTwoCertificate [1, 2, 1, 2] := by
   rw [isRankTwoCertificate_op_iff, valuation_ofDivisionAlgebra, ite_eq_left rfl,
     Complex.finrank_real_complex]
@@ -61,15 +61,15 @@ theorem isRankTwoCertificate_realComplex :
 from the real numbers to the complex numbers. -/
 theorem card_indecomposable_realComplex :
     Nat.card (((ofDivisionAlgebra ℝ ℂ).arrowAt false true).IndecomposableClasses
-      isRankTwoCertificate_realComplex.finiteLeft_of_op) = 4 :=
-  isRankTwoCertificate_realComplex.card_indecomposable
+      isRankTwoCertificate_op_realComplex.finiteLeft_of_op) = 4 :=
+  isRankTwoCertificate_op_realComplex.card_indecomposable
 
 open CategoryTheory in
 /-- Taking the real source and complex target dimensions identifies the four
 indecomposable classes bijectively with the four branches of type `B₂`. -/
 theorem bijOn_dimensionVector_realComplex :
     Set.BijOn (fun X : ((ofDivisionAlgebra ℝ ℂ).arrowAt false true).IndecomposableClasses
-        isRankTwoCertificate_realComplex.finiteLeft_of_op ↦
+        isRankTwoCertificate_op_realComplex.finiteLeft_of_op ↦
       ((fromSkeleton _).obj X).obj.dimensionVector)
       Set.univ {(0, 1), (1, 1), (2, 1), (1, 0)} := by
   have hv : (↑(DimensionSequence.branchSystem [1, 2, 1, 2]) : Set (ℤ × ℤ)) =
@@ -77,6 +77,6 @@ theorem bijOn_dimensionVector_realComplex :
     ext v
     simp [DimensionSequence.mem_branchSystem, DimensionSequence.typeB₂.2]
   rw [← hv]
-  exact isRankTwoCertificate_realComplex.bijOn_dimensionVector
+  exact isRankTwoCertificate_op_realComplex.bijOn_dimensionVector
 
 end TauCeti.FieldSpecies
