@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.LinearIndependent.Card
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.LinearAlgebra.Submodule.Basic
 
@@ -44,6 +45,9 @@ between `U` and `Y` of dimension `dim U + d`, so they number
 
 ## Main results
 
+* `TauCeti.natCard_linearIndependent_and_span`: the number of linearly independent `k`-tuples whose
+  span satisfies a given condition, in terms of the number of `k`-dimensional subspaces satisfying
+  it.
 * `TauCeti.card_submodule_finrank_eq_gaussianBinomial`: the number of `k`-dimensional subspaces
   of `V` is `[finrank K V k]_q`.
 * `TauCeti.sum_submodule_apply_finrank`: a sum over all subspaces of a function of the dimension,
@@ -74,41 +78,55 @@ namespace TauCeti
 
 variable {K V : Type*} [DivisionRing K] [Fintype K] [AddCommGroup V] [Module K V] [Finite V]
 
+/-- **Counting subspaces by their frames.** For a finite vector space `V` over a division
+ring with `q` elements and a predicate `P` on subspaces, the linearly independent `k`-tuples whose
+span satisfies `P` number `∏_{i < k} (q ^ k - q ^ i)` times the `k`-dimensional subspaces
+satisfying `P`: each such subspace is spanned by as many tuples as there are independent
+`k`-tuples in a `k`-dimensional space. -/
+theorem natCard_linearIndependent_and_span {K V : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [Finite V] (k : ℕ) (P : Submodule K V → Prop) :
+    Nat.card {s : Fin k → V // LinearIndependent K s ∧ P (span K (Set.range s))} =
+      Nat.card {W : Submodule K V // finrank K W = k ∧ P W} *
+        ∏ i : Fin k, (Nat.card K ^ k - Nat.card K ^ i.val) := by
+  classical
+  have := Fintype.ofFinite {W : Submodule K V // finrank K W = k ∧ P W}
+  let span' : {s : Fin k → V // LinearIndependent K s ∧ P (span K (Set.range s))} →
+      {W : Submodule K V // finrank K W = k ∧ P W} := fun s ↦
+    ⟨span K (Set.range s.val), by rw [finrank_span_eq_card s.property.1, Fintype.card_fin],
+      s.property.2⟩
+  have hfiber (W) : Nat.card {s // span' s = W} =
+      ∏ i : Fin k, (Nat.card K ^ k - Nat.card K ^ i.val) := by
+    have e : {s // span' s = W} ≃
+        {s : {s : Fin k → V // LinearIndependent K s} // span K (Set.range s.val) = W.val} :=
+      { toFun s := ⟨⟨s.val.val, s.val.property.1⟩, congrArg Subtype.val s.property⟩
+        invFun s := ⟨⟨s.val.val, s.val.property, by rw [s.property]; exact W.property.2⟩,
+          Subtype.ext s.property⟩
+        left_inv _ := rfl
+        right_inv _ := rfl }
+    rw [Nat.card_congr (e.trans (W.val.linearIndependentSpanEqEquiv
+        (W.property.1.trans (Fintype.card_fin k).symm))),
+      natCard_linearIndependent, W.property.1, Nat.card_fin]
+  rw [Nat.card_congr (Equiv.sigmaFiberEquiv span').symm, Nat.card_sigma,
+    sum_congr rfl fun W _ ↦ hfiber W]
+  simp [Nat.card_eq_fintype_card]
+
 /-- **The number of `k`-dimensional subspaces** of a finite vector space `V` over a finite
 division ring `K` with `q` elements is the Gaussian binomial coefficient `[finrank K V k]_q`. -/
 theorem card_submodule_finrank_eq_gaussianBinomial (k : ℕ) :
     Nat.card {W : Submodule K V // finrank K W = k} =
       gaussianBinomial (Fintype.card K) (finrank K V) k := by
-  classical
-  have := Fintype.ofFinite V
-  set q := Fintype.card K
-  set n := finrank K V
-  rcases lt_or_ge n k with hnk | hkn
-  · rw [gaussianBinomial_eq_zero_of_lt _ hnk, Nat.card_eq_zero]
-    exact .inl ⟨fun W ↦ (W.val.finrank_le.trans_lt hnk).ne W.property⟩
-  let Sub := {W : Submodule K V // finrank K W = k}
-  let span' : {s : Fin k → V // LinearIndependent K s} → Sub := fun s ↦
-    ⟨span K (Set.range s.val), by rw [finrank_span_eq_card s.property, Fintype.card_fin]⟩
-  -- Every subspace in the image is spanned by as many tuples as there are independent
-  -- `k`-tuples in a `k`-dimensional space.
-  have hfiber (W : Sub) : Nat.card {s // span' s = W} = ∏ i : Fin k, (q ^ k - q ^ i.val) := by
-    rw [Nat.card_congr ((Equiv.subtypeEquivRight fun s ↦ Subtype.ext_iff).trans
-        (W.val.linearIndependentSpanEqEquiv (W.property.trans (Fintype.card_fin k).symm))),
-      card_linearIndependent W.property.ge, W.property]
-  have hcount : Nat.card Sub * ∏ i : Fin k, (q ^ k - q ^ i.val) =
-      ∏ i : Fin k, (q ^ n - q ^ i.val) := by
-    rw [← card_linearIndependent hkn, Nat.card_congr (Equiv.sigmaFiberEquiv span').symm,
-      Nat.card_sigma, sum_congr rfl fun W _ ↦ hfiber W]
-    simp [Nat.card_eq_fintype_card]
-  have hq : 1 < q := Fintype.one_lt_card
-  have hpos : 0 < ∏ i : Fin k, (q ^ k - q ^ i.val) :=
-    prod_pos fun i _ ↦ Nat.sub_pos_of_lt (Nat.pow_lt_pow_right hq i.isLt)
-  refine Nat.eq_of_mul_eq_mul_right hpos (hcount.trans ?_)
+  have hcount := natCard_linearIndependent_and_span (K := K) (V := V) k fun _ ↦ True
+  simp only [and_true] at hcount
+  rw [natCard_linearIndependent, Nat.card_fin, Nat.card_eq_fintype_card (α := K)] at hcount
+  have hq : 1 < Fintype.card K := Fintype.one_lt_card
+  refine Nat.eq_of_mul_eq_mul_right
+    (prod_pos fun i _ ↦ Nat.sub_pos_of_lt (Nat.pow_lt_pow_right hq i.isLt)) (hcount.symm.trans ?_)
   -- Compare with the product formula for the Gaussian coefficient in `ℤ`.
-  have key := gaussianBinomial_mul_prod_pow_sub_pow (q : ℤ) n k
+  have key := gaussianBinomial_mul_prod_pow_sub_pow (Fintype.card K : ℤ) (finrank K V) k
   rw [← Fin.prod_univ_eq_prod_range, ← Fin.prod_univ_eq_prod_range] at key
-  have hG : ((gaussianBinomial q n k : ℕ) : ℤ) = gaussianBinomial (q : ℤ) n k :=
-    map_gaussianBinomial (Nat.castRingHom ℤ) q n k
+  have hG : ((gaussianBinomial (Fintype.card K) (finrank K V) k : ℕ) : ℤ) =
+      gaussianBinomial (Fintype.card K : ℤ) (finrank K V) k :=
+    map_gaussianBinomial (Nat.castRingHom ℤ) (Fintype.card K) (finrank K V) k
   apply Nat.cast_injective (R := ℤ)
   rw [Nat.cast_mul, hG, Nat.cast_prod_pow_sub_pow hq.le, Nat.cast_prod_pow_sub_pow hq.le]
   exact key.symm
