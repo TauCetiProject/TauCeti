@@ -43,6 +43,8 @@ algebraically closed field.
 
 * `TauCeti.FiniteField.exists_inv_mul_frobeniusPoints_eq`: Lang's theorem for a geometrically
   connected affine group over a finite field.
+* `TauCeti.FiniteField.exists_mem_quotientPointsSubgroup_inv_mul_frobeniusPoints_eq`: Lang's
+  theorem for a geometrically connected closed subgroup, on points of the ambient group.
 * `TauCeti.FiniteField.exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem`: a
   Frobenius-stable coset of a geometrically connected closed subgroup has a rational point.
 
@@ -221,6 +223,25 @@ section Cosets
 
 variable {H : CommHopfAlgCat.{u} k}
 
+/-- **Lang's theorem inside an ambient group.** Let `S`, cut out by the Hopf ideal `I`, be a
+geometrically connected closed subgroup of an affine group `G` over a finite field `k`, and let `K`
+be a separably closed extension of `k`. Then every `y ∈ S(K)` is of the form `s⁻¹ F(s)` with
+`s ∈ S(K)`, where `F` is the Frobenius of `G`. -/
+theorem exists_mem_quotientPointsSubgroup_inv_mul_frobeniusPoints_eq {K : Type u} [Field K]
+    [IsSepClosed K] [Algebra k K] (I : HopfIdeal k H)
+    (hI : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H I))
+    {y : WithConv (H →ₐ[k] K)} (hy : y ∈ CommHopfAlgCat.quotientPointsSubgroup H I (.of k K)) :
+    ∃ s : WithConv (H →ₐ[k] K), s ∈ CommHopfAlgCat.quotientPointsSubgroup H I (.of k K) ∧
+      s⁻¹ * frobeniusPoints k 1 s = y := by
+  obtain ⟨y, rfl⟩ := hy
+  obtain ⟨s, hs⟩ := exists_inv_mul_frobeniusPoints_eq hI y
+  let j := BialgHom.mapDomain (A := K) (CommHopfAlgCat.mkQuotient H I).hom
+  have hj (y) : CommHopfAlgCat.quotientPointsHom H I (.of k K) y = j y :=
+    congrFun (CommHopfAlgCat.coe_quotientPointsHom H I (.of k K)) y
+  refine ⟨j s, ⟨s, hj s⟩, ?_⟩
+  rw [← mapDomain_frobeniusPoints_apply, ← map_inv, ← map_mul, hs]
+  exact (hj y).symm
+
 /-- The case of a separably closed extension `K` of `k`. -/
 private theorem exists_inv_mul_mapValue_ofId_mem_of_isSepClosed {K : Type u} [Field K]
     [IsSepClosed K] [Algebra k K] (I : HopfIdeal k H)
@@ -230,19 +251,12 @@ private theorem exists_inv_mul_mapValue_ofId_mem_of_isSepClosed {K : Type u} [Fi
     ∃ g₀ : WithConv (H →ₐ[k] k),
       g⁻¹ * AlgHom.mapValue (Algebra.ofId k K) g₀ ∈
         CommHopfAlgCat.quotientPointsSubgroup H I (.of k K) := by
-  obtain ⟨y, hy⟩ := hg
   -- By Lang's theorem for `S`, `g⁻¹ F(g) = s⁻¹ F(s)` for some `s ∈ S(K)`.
-  obtain ⟨s, hs⟩ := exists_inv_mul_frobeniusPoints_eq hI y
-  let j := BialgHom.mapDomain (A := K) (CommHopfAlgCat.mkQuotient H I).hom
-  have hjq (y) : CommHopfAlgCat.quotientPointsHom H I (.of k K) y = j y :=
-    congrFun (CommHopfAlgCat.coe_quotientPointsHom H I (.of k K)) y
-  have hj (y) : j y ∈ CommHopfAlgCat.quotientPointsSubgroup H I (.of k K) := ⟨y, hjq y⟩
-  have hs' : (j s)⁻¹ * frobeniusPoints k 1 (j s) = g⁻¹ * frobeniusPoints k 1 g := by
-    rw [← mapDomain_frobeniusPoints_apply, ← map_inv, ← map_mul, hs, ← hy]
-    exact (hjq y).symm
+  obtain ⟨s, hs, hsg⟩ := exists_mem_quotientPointsSubgroup_inv_mul_frobeniusPoints_eq I hI hg
   -- Hence the coset of `g` contains an element fixed by the Frobenius, which is rational.
   obtain ⟨c, hc, hfix⟩ :=
-    ((frobeniusPoints k 1).exists_mem_map_mul_eq_self_iff _ g).mpr ⟨j s, hj s, hs'⟩
+    ((frobeniusPoints k 1).exists_mem_map_mul_eq_self_iff
+      (CommHopfAlgCat.quotientPointsSubgroup H I (.of k K)) g).mpr ⟨s, hs, by rw [hsg]⟩
   rw [← mem_fixedSubgroup, ← range_mapValue_ofId] at hfix
   obtain ⟨g₀, hg₀⟩ := hfix
   exact ⟨g₀, by rwa [hg₀, inv_mul_cancel_left]⟩

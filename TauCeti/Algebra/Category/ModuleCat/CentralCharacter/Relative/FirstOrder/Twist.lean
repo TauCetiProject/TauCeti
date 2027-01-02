@@ -46,6 +46,9 @@ The equivariant structure depends on `b`, and not only on the derivations `ad (b
   and their versions `inverseLeftLinear_firstOrderTransport_μₗ_hom_twistElem` and
   `inverseLeftLinear_firstOrderTransport_δₗ_hom_twistElem` for the inverse, in the namespace
   `TauCeti.derivationLieAlgebra`: the formulas for the lineators.
+* `inverseLeftLinear_firstOrderTransport_μₗ_hom` and
+  `inverseLeftLinear_firstOrderTransport_δₗ_hom`, in the same namespace: the lineators of the
+  inverse are those of restriction of scalars along `1 - e D`.
 * `isLeftLinear_firstOrderTransportZero_hom`, `isLeftLinear_firstOrderTransportAdd_hom`,
   `isLeftLinear_firstOrderTransportInnerIso_hom` and
   `isLeftLinear_firstOrderTransportIsoOfSMulEq_hom`, in the same namespace: the comparisons are
@@ -227,6 +230,32 @@ theorem inverseLeftLinear_firstOrderTransport_μₗ_hom_twistElem (c : Discrete 
     (hκ _).trans <| congrArg (a.twistElem c) <| smul_firstOrderTransport_inverse he hD h
       (by rw [map_add, map_one, firstOrderAlgEquiv_symm_apply_smul]) M x
 
+/-- The lax lineators of the inverse equivalence, with the equivariant structure
+`CategoryTheory.Equivalence.inverseLeftLinear`, are those of restriction of scalars along
+`1 - e D`. -/
+@[simp]
+theorem inverseLeftLinear_firstOrderTransport_μₗ_hom (c : Discrete H)
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ').FullSubcategory) :
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hS hz
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ' ha hS hz
+    letI := leftLinearFirstOrderTransport.{w} ha hS hz he hD hb h
+    letI := (firstOrderTransport.{w} e he hD h).inverseLeftLinear (Discrete H)
+    letI := a.restrictScalarsMonoidalLeftAction.{w}
+    letI := leftLinearInverseRestrictScalarsFirstOrder.{w} he hS hb
+    (μₗ (firstOrderTransport.{w} e he hD h).inverse c M).hom =
+      μₗ (ModuleCat.restrictScalars.{w} (firstOrderAlgEquiv e he (baseChange S D)).symm.toRingHom)
+        c M.obj := by
+  let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hS hz
+  let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ' ha hS hz
+  let := leftLinearFirstOrderTransport.{w} ha hS hz he hD hb h
+  let := (firstOrderTransport.{w} e he hD h).inverseLeftLinear (Discrete H)
+  let := a.restrictScalarsMonoidalLeftAction.{w}
+  let := leftLinearInverseRestrictScalarsFirstOrder.{w} he hS hb
+  -- Twisting does not change the elements of a module, so the values on `a.twistElem c x` suffice.
+  exact ModuleCat.hom_ext <| LinearMap.ext fun (x : M.obj) ↦
+    (inverseLeftLinear_firstOrderTransport_μₗ_hom_twistElem ha hS hz he hD hb h c M x).trans
+      (leftLinearInverseRestrictScalarsFirstOrder_μₗ_twistElem he hS hb c M.obj x).symm
+
 /-- The oplax lineators of the inverse equivalence, with the equivariant structure
 `CategoryTheory.Equivalence.inverseLeftLinear`, are multiplication by `1 - e (a g)⁻¹ (b g)`. -/
 @[simp↓]
@@ -260,6 +289,32 @@ theorem inverseLeftLinear_firstOrderTransport_δₗ_hom_twistElem (c : Discrete 
   exact (congrArg (fun y ↦ η.hom (μ.hom y)) hκ).trans <| (congrArg η.hom hμ).trans <|
     (hη _).trans <| congrArg (a.twistElem c) <| smul_firstOrderTransport_inverse he hD h
       (by rw [map_sub, map_one, firstOrderAlgEquiv_symm_apply_smul]) M x
+
+/-- The oplax lineators of the inverse equivalence, with the equivariant structure
+`CategoryTheory.Equivalence.inverseLeftLinear`, are those of restriction of scalars along
+`1 - e D`. -/
+@[simp]
+theorem inverseLeftLinear_firstOrderTransport_δₗ_hom (c : Discrete H)
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ').FullSubcategory) :
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hS hz
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ' ha hS hz
+    letI := leftLinearFirstOrderTransport.{w} ha hS hz he hD hb h
+    letI := (firstOrderTransport.{w} e he hD h).inverseLeftLinear (Discrete H)
+    letI := a.restrictScalarsMonoidalLeftAction.{w}
+    letI := leftLinearInverseRestrictScalarsFirstOrder.{w} he hS hb
+    (δₗ (firstOrderTransport.{w} e he hD h).inverse c M).hom =
+      δₗ (ModuleCat.restrictScalars.{w} (firstOrderAlgEquiv e he (baseChange S D)).symm.toRingHom)
+        c M.obj := by
+  let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hS hz
+  let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ' ha hS hz
+  let := leftLinearFirstOrderTransport.{w} ha hS hz he hD hb h
+  let := (firstOrderTransport.{w} e he hD h).inverseLeftLinear (Discrete H)
+  let := a.restrictScalarsMonoidalLeftAction.{w}
+  let := leftLinearInverseRestrictScalarsFirstOrder.{w} he hS hb
+  -- As for the lax lineators, the values on `a.twistElem c x` suffice.
+  exact ModuleCat.hom_ext <| LinearMap.ext fun (x : M.obj) ↦
+    (inverseLeftLinear_firstOrderTransport_δₗ_hom_twistElem ha hS hz he hD hb h c M x).trans
+      (leftLinearInverseRestrictScalarsFirstOrder_δₗ_twistElem he hS hb c M.obj x).symm
 
 /-- **Changing the derivation by an inner derivation.** If `E = D + ad c`, multiplication by
 `1 + e ⊗ c` is an equivariant isomorphism from the transport along `D`, with the correction `b`, to

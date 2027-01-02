@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.Subgroup.Center
+public import Mathlib.Order.Atoms
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.GroupTheory.Subgroup.Centralizer
 
 /-!
 # Homomorphisms with central range and actions on the center
@@ -18,7 +20,8 @@ A group homomorphism whose range lies in the center of its target has values tha
 every element of the target. An action on a group by automorphisms restricts to an action on its
 center, because the center is a characteristic subgroup. The conjugacy class of an element is
 nontrivial exactly when the element is not central. A subgroup of order at most two is centralized
-by every element that normalizes it.
+by every element that normalizes it. An element that commutes with a maximal subgroup and with some
+element outside it is central.
 
 ## Main definitions
 
@@ -30,6 +33,8 @@ by every element that normalizes it.
   every element.
 * `Subgroup.commute_of_mem_of_card_dvd_two`: an element `h` of a subgroup of order at most two
   commutes with `g` as soon as its conjugate by `g` is in the subgroup.
+* `Subgroup.mem_center_of_isCoatom`: an element that commutes with every element of a maximal
+  subgroup and with some element outside it is central.
 * `ConjClasses.mk_mem_noncenter_iff`: the class of `g` is noncentral exactly when `g` is not
   central.
 * `MonoidHom.coe_centerAction_apply`: the action on the center is the restriction of the action.
@@ -62,6 +67,16 @@ theorem commute_of_mem_of_card_dvd_two {G : Type*} [Group G] {H : Subgroup G}
   have key := ((Nat.card_eq_two_iff' (1 : H)).mp h2).unique (y₁ := ⟨_, hconj⟩) (y₂ := ⟨h, hh⟩)
     (by simpa [Subtype.ext_iff] using h1) (by simpa [Subtype.ext_iff] using h1)
   exact (mul_inv_eq_iff_eq_mul.mp (congrArg Subtype.val key)).symm
+
+/-- An element that commutes with every element of a maximal subgroup `M`, and with some element
+outside `M`, is central. By `Subgroup.isCoatom_of_index_prime`, this applies to subgroups of prime
+index. -/
+theorem mem_center_of_isCoatom {G : Type*} [Group G] {M : Subgroup G} (hM : IsCoatom M) {g t : G}
+    (hg : ∀ m ∈ M, Commute m g) (ht : t ∉ M) (htg : Commute t g) : g ∈ center G := by
+  have hle : M ≤ centralizer {g} := fun m hm ↦ mem_centralizer_singleton_iff.mpr (hg m hm)
+  have htop := hM.lt_iff.mp (hle.lt_of_not_ge fun h ↦
+    ht (h (mem_centralizer_singleton_iff.mpr htg)))
+  exact centralizer_eq_top_iff_subset.mp htop rfl
 
 end Subgroup
 
