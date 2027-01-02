@@ -83,7 +83,7 @@ theorem locallyFinite_signCell [LocallyConnectedSpace V]
 
 /-- The set where no function of an affine family vanishes is the complement of the union of the
 zero sets. -/
-private theorem setOf_forall_ne_zero_eq_compl :
+theorem setOf_forall_ne_zero_eq_compl :
     {x | ∀ i, g i x ≠ 0} = (⋃ i, {x | g i x = 0})ᶜ := by
   ext x
   simp

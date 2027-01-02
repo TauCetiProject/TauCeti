@@ -65,8 +65,9 @@ def hyperplane (p : E × ℝ) : Set E :=
 
 /-- A hyperplane is the zero set of the continuous affine function `x ↦ ⟪x, u⟫ - τ`. -/
 theorem exists_hyperplane_eq_setOf_continuousAffineMap_eq_zero (p : E × ℝ) :
-    ∃ g : E →ᴬ[ℝ] ℝ, hyperplane p = {x | g x = 0} :=
-  ⟨(innerSL ℝ p.1).toContinuousAffineMap - ContinuousAffineMap.const ℝ E p.2, by
+    ∃ g : E →ᴬ[ℝ] ℝ, (∀ x, g x = ⟪x, p.1⟫ - p.2) ∧ hyperplane p = {x | g x = 0} :=
+  ⟨(innerSL ℝ p.1).toContinuousAffineMap - ContinuousAffineMap.const ℝ E p.2,
+    by intro x; simp [real_inner_comm], by
     ext x
     simp [real_inner_comm, sub_eq_zero]⟩
 

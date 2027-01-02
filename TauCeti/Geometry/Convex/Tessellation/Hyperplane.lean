@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Hyperplane
+public import TauCeti.Analysis.Convex.Polyhedron.SignCell.Component
 public import TauCeti.Geometry.Convex.Tessellation.Basic
-import TauCeti.Analysis.Convex.Polyhedron.SignCell.Component
 import TauCeti.Analysis.Convex.Polyhedron.SignCell.Face
 import TauCeti.Topology.Algebra.Module.LocallyContractible
 
@@ -36,6 +36,8 @@ of either of them that lies on all the hyperplanes separating them.
 
 ## Main results
 
+* `TauCeti.mem_hyperplaneCells_range_iff`: the cells of the zero sets of an affine family are
+  exactly the nonempty compact closures of sign cells with no zero sign.
 * `TauCeti.isTessellation_hyperplaneCells`: in a real topological vector space, the cells of a
   locally finite set of hyperplanes, none of them the whole space, form a tessellation if the
   closures of all components of the complement are compact.
@@ -78,7 +80,7 @@ def hyperplaneCells (S : Set (Set X)) : Set (NonemptyCompacts X) :=
 
 /-- A nonempty compact set is a cell of `S` exactly when it is the closure of the component of some
 point in the complement of the union of `S`. -/
-theorem mem_hyperplaneCells {K : NonemptyCompacts X} :
+@[simp] theorem mem_hyperplaneCells {K : NonemptyCompacts X} :
     K ∈ hyperplaneCells S ↔ ∃ x ∉ ⋃₀ S, (K : Set X) = closure (connectedComponentIn (⋃₀ S)ᶜ x) :=
   Iff.rfl
 
@@ -140,19 +142,12 @@ private theorem exists_eq_range_setOf_eq_zero {E : Type u} [AddCommGroup E] [Mod
   have hg' : (fun H ↦ {x | g H x = 0}) = ((↑) : S → Set E) := (funext hg).symm
   exact ⟨S, g, hg' ▸ Subtype.val_injective, by rw [hg', Subtype.range_coe]⟩
 
-omit [ContinuousAdd E] [ContinuousSMul ℝ E] in
-/-- The complement of the union of the zero sets of an affine family. -/
-private theorem compl_sUnion_range_setOf_eq_zero (g : ι → E →ᴬ[ℝ] ℝ) :
-    (⋃₀ range fun i ↦ {x | g i x = 0})ᶜ = {x | ∀ i, g i x ≠ 0} := by
-  ext x
-  simp
-
 /-- The cells of the zero sets of an affine family are the nonempty compact sets that are the
 closure of a sign cell with no zero sign. -/
-private theorem mem_hyperplaneCells_range_iff {g : ι → E →ᴬ[ℝ] ℝ} {K : NonemptyCompacts E} :
+theorem mem_hyperplaneCells_range_iff {g : ι → E →ᴬ[ℝ] ℝ} {K : NonemptyCompacts E} :
     K ∈ hyperplaneCells (range fun i ↦ {x | g i x = 0}) ↔
       ∃ σ : ι → SignType, (∀ i, σ i ≠ 0) ∧ (K : Set E) = closure (signCell g σ) := by
-  simp only [mem_hyperplaneCells, ← mem_compl_iff, compl_sUnion_range_setOf_eq_zero]
+  simp only [mem_hyperplaneCells, ← mem_compl_iff, sUnion_range, ← setOf_forall_ne_zero_eq_compl]
   constructor
   · rintro ⟨x, hx, hK⟩
     exact ⟨_, fun i ↦ sign_ne_zero.2 (hx i), by
@@ -225,7 +220,7 @@ theorem isTessellation_hyperplaneCells {S : Set (Set E)}
     · simp [h]
     · obtain rfl : (fun i ↦ SignType.sign (g i x)) = σ := funext (mem_signCell.1 hx)
       have hx0 : ∀ i, g i x ≠ 0 := fun i ↦ sign_ne_zero.1 (hσ i)
-      simp only [← mem_compl_iff, compl_sUnion_range_setOf_eq_zero] at hc
+      simp only [← mem_compl_iff, sUnion_range, ← setOf_forall_ne_zero_eq_compl] at hc
       rw [← connectedComponentIn_setOf_forall_ne_zero hx0]
       exact hc x hx0
 
@@ -270,7 +265,8 @@ theorem isTessellation_hyperplaneCells_image_hyperplane {E : Type*} [NormedAddCo
       IsCompact (closure (connectedComponentIn (⋃₀ (hyperplane '' A))ᶜ x))) :
     IsTessellation (hyperplaneCells (hyperplane '' A)) :=
   isTessellation_hyperplaneCells
-    (forall_mem_image.2 fun p _ ↦ exists_hyperplane_eq_setOf_continuousAffineMap_eq_zero p)
+    (forall_mem_image.2 fun p _ ↦
+      (exists_hyperplane_eq_setOf_continuousAffineMap_eq_zero p).imp fun _ h ↦ h.2)
     (fun ⟨_, hp, h⟩ ↦ h0 (hyperplane_eq_univ_iff.1 h ▸ hp)) hfin hc
 
 /-- The cells of any set of hyperplanes `{x | ⟪x, u⟫ = τ}` of a real inner product space, or of a
@@ -279,7 +275,8 @@ theorem isFaceToFace_hyperplaneCells_image_hyperplane {E : Type*} [SeminormedAdd
     [InnerProductSpace ℝ E] (A : Set (E × ℝ)) :
     IsFaceToFace (hyperplaneCells (hyperplane '' A)) :=
   isFaceToFace_hyperplaneCells
-    (forall_mem_image.2 fun p _ ↦ exists_hyperplane_eq_setOf_continuousAffineMap_eq_zero p)
+    (forall_mem_image.2 fun p _ ↦
+      (exists_hyperplane_eq_setOf_continuousAffineMap_eq_zero p).imp fun _ h ↦ h.2)
 
 end InnerProductSpace
 
