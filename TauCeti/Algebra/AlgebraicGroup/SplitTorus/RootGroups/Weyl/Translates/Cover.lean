@@ -22,7 +22,7 @@ cover of the scheme `G`.
 The cover is indexed by the Weyl group, and its members are the morphisms
 `(v, z, u) ↦ n_w v z u`. It is a cover of the scheme: a point of `G` over a general ring need not
 lie in one member, while a point over a local ring does
-(`TauCeti.SplitMaximalTorus.RootGroups.exists_mapValue_mul_eq_of_isLocalRing`).
+(`TauCeti.SplitMaximalTorus.RootGroups.exists_mapValue_mul_mul_mul_eq_of_isLocalRing`).
 
 The construction follows that of `TauCeti.DynkinType.ChevalleyDatum.bigCellOpenCover` for the group
 scheme of a Chevalley datum, including the passage from points over fields to points of the scheme
@@ -75,7 +75,7 @@ theorem exists_mem_range_specMap_translatedBigCellCoordinateMap (x : Spec (.of H
   let := (p.hom.comp (algebraMap R H)).toAlgebra
   let y : H →ₐ[R] K := { p.hom with commutes' := fun _ ↦ rfl }
   have := hconn (AlgebraicClosure (IsLocalRing.ResidueField K))
-  obtain ⟨w, h⟩ := D.exists_mapValue_mul_eq_of_isLocalRing hrep ψ (toConv y)
+  obtain ⟨w, h⟩ := D.exists_mapValue_mul_mul_mul_eq_of_isLocalRing hrep ψ (toConv y)
   obtain ⟨f, hf⟩ :=
     (BialgHom.exists_comp_translatedBigCellCoordinateMap_eq_iff _ (rep w) (x := y)).mpr h
   refine ⟨w, Spec.map (CommRingCat.ofHom f.toRingHom), ?_⟩

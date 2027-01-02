@@ -65,7 +65,7 @@ that `P` is reduced.
   exchanges the root groups of `α_i` and `-α_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_reflectionPerm_self`: `n_{-i}(u) = n_i(-u⁻¹)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_rootPoints_mul_weylElement`: the exchange
-  identity `n_i(1) x_i(u) n_i(1) = x_i(-u⁻¹) α_i^∨(-u⁻¹) n_i(1) x_i(-u⁻¹)`.
+  identity `n_i(v) x_i(u) n_i(v) = x_i(-v² u⁻¹) α_i^∨(-v u⁻¹) n_i(v) x_i(-v² u⁻¹)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.conjugatesBy_weylElement`: `n_i(u)` acts on `T` through the
   reflection `s_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_mem_closure_conjugatesBy_inv`: every element of the
@@ -408,29 +408,33 @@ theorem weylElement_reflectionPerm_self (i : ι) (u : Aˣ) :
   simp only [Units.val_neg, inv_neg, inv_inv, neg_neg, mul_assoc]
 
 /-- **The exchange identity in rank one**:
-`n_i(1) x_i(u) n_i(1) = x_i(-u⁻¹) α_i^∨(-u⁻¹) n_i(1) x_i(-u⁻¹)` for a unit `u`. -/
-theorem weylElement_mul_rootPoints_mul_weylElement (i : ι) (u : Aˣ) :
-    D.weylElement i 1 * D.rootPoints i (.ofAdd (u : A)) * D.weylElement i 1 =
-      D.rootPoints i (.ofAdd (-(↑u⁻¹ : A))) * T.corootPoints P i (-u⁻¹) * D.weylElement i 1 *
-        D.rootPoints i (.ofAdd (-(↑u⁻¹ : A))) := by
-  -- Conjugation by `n_i(1)` carries `x_i(u)` to `x_{-i}(-u)`, which is the middle factor of
-  -- `n_i(u⁻¹)`.
-  have hconj := D.weylElement_mul_rootPoints_self i (1 : Aˣ) (u : A)
-  simp only [inv_one, Units.val_one, one_pow, one_mul] at hconj
-  have hopp : D.rootPoints (P.reflectionPerm i i) (.ofAdd (-(u : A))) =
-      D.rootPoints i (.ofAdd (-(↑u⁻¹ : A))) * D.weylElement i u⁻¹ *
-        D.rootPoints i (.ofAdd (-(↑u⁻¹ : A))) := by
-    rw [weylElement_def, inv_inv, ofAdd_neg (↑u⁻¹ : A), map_inv]
+`n_i(v) x_i(u) n_i(v) = x_i(-v² u⁻¹) α_i^∨(-v u⁻¹) n_i(v) x_i(-v² u⁻¹)` for units `v` and `u`. -/
+theorem weylElement_mul_rootPoints_mul_weylElement (i : ι) (v u : Aˣ) :
+    D.weylElement i v * D.rootPoints i (.ofAdd (u : A)) * D.weylElement i v =
+      D.rootPoints i (.ofAdd (-((v : A) ^ 2 * ↑u⁻¹))) * T.corootPoints P i (-(v * u⁻¹)) *
+        D.weylElement i v * D.rootPoints i (.ofAdd (-((v : A) ^ 2 * ↑u⁻¹))) := by
+  -- Conjugation by `n_i(v)` carries `x_i(u)` to `x_{-i}(-v⁻² u)`, which is the middle factor of
+  -- `n_i(w)` for `w = v² u⁻¹`.
+  obtain ⟨w, hw⟩ : ∃ w : Aˣ, w = v ^ 2 * u⁻¹ := ⟨_, rfl⟩
+  have hwA : (v : A) ^ 2 * ↑u⁻¹ = w := by rw [hw, Units.val_mul, Units.val_pow_eq_pow_val]
+  have hwi : (↑v⁻¹ : A) ^ 2 * u = ↑w⁻¹ := by
+    rw [hw, mul_inv, inv_inv, ← inv_pow, Units.val_mul, Units.val_pow_eq_pow_val]
+  have hopp : D.rootPoints (P.reflectionPerm i i) (.ofAdd (-(↑w⁻¹ : A))) =
+      D.rootPoints i (.ofAdd (-(w : A))) * D.weylElement i w *
+        D.rootPoints i (.ofAdd (-(w : A))) := by
+    rw [weylElement_def, ofAdd_neg (w : A), map_inv]
     simp only [mul_assoc, mul_inv_cancel, mul_one, inv_mul_cancel_left]
-  -- The square `α_i^∨(-1)` of `n_i(1)` commutes with `x_i`.
-  have hcomm := D.corootPoints_mul_rootPoints i i (-1) (-(↑u⁻¹ : A))
+  -- The square `α_i^∨(-1)` of `n_i(v)` commutes with `x_i`.
+  have hcomm := D.corootPoints_mul_rootPoints i i (-1) (-(w : A))
   rw [P.pairing_same, even_two.neg_one_zpow, Units.val_one, one_mul] at hcomm
-  have hsq : D.weylElement i u⁻¹ * T.corootPoints P i (-1) =
-      T.corootPoints P i (-u⁻¹) * D.weylElement i 1 := by
-    rw [← D.weylElement_mul_self i 1, D.weylElement_eq_corootPoints_mul i u⁻¹, mul_assoc,
-      ← mul_assoc (D.weylElement i 1), D.weylElement_mul_self, ← mul_assoc, ← map_mul, mul_neg_one]
-  rw [hconj, mul_assoc, D.weylElement_mul_self, hopp, mul_assoc, ← hcomm, mul_assoc,
-    ← mul_assoc _ _ (D.rootPoints i _), hsq]
+  have hsq : D.weylElement i w * T.corootPoints P i (-1) =
+      T.corootPoints P i (-(v * u⁻¹)) * D.weylElement i v := by
+    have hc : -1⁻¹ * w = -(v * u⁻¹) * v := by
+      rw [hw, inv_one, neg_one_mul, neg_mul, pow_two, mul_right_comm]
+    rw [weylElement_mul_corootPoints, inv_neg, D.weylElement_eq_corootPoints_mul i w,
+      D.weylElement_eq_corootPoints_mul i v, ← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul, hc]
+  rw [D.weylElement_mul_rootPoints_self, hwA, hwi, mul_assoc, D.weylElement_mul_self, hopp,
+    mul_assoc, ← hcomm, mul_assoc, ← mul_assoc _ _ (D.rootPoints i _), hsq]
   simp only [mul_assoc]
 
 /-- The inverse of a Weyl element also acts on the torus through the reflection of its root, here
