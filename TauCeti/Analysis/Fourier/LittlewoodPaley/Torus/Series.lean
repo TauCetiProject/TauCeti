@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Torus.PartialSum
-public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Blocks
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.SteinhausSeries
-import TauCeti.MeasureTheory.Function.Lp.BochnerDual
-import TauCeti.Probability.RandomSums.Duality
 
 /-!
 # Randomized Fourier block series on the torus
@@ -68,50 +65,8 @@ theorem steinhausMoment_partialSum_le_of_polynomial_bound {n : ℕ}
       ← D.partialSum_comp, ContinuousLinearMap.comp_apply]
     simpa only [D, mFourierCoeff_mFourierProjectionFamily_partialSum] using
       coeFn_mFourierProjectionFamily_partialSum t (D.partialSum (s j) g)
-  have hb := h t (mFourierCoeff g)
-  rw [← eLpNorm_congr_ae (coeFn_mFourierProjectionFamily_partialSum t g), ← Lp.eNorm_def] at hb
-  have hm : ENNReal.ofReal (steinhausMoment p (fun j ↦ D.partialSum (s j) (D.partialSum t g))) =
-      eLpNorm (fun x ↦ steinhausMoment p fun j ↦
-        ∑ m ∈ t, mFourier m x • (if m ∈ s j then mFourierCoeff g m else 0)) (.ofReal p) volume := by
-    rw [ofReal_steinhausMoment_Lp]
-    apply eLpNorm_congr_ae
-    filter_upwards [ae_all_iff.mpr he] with x hx
-    exact congrArg (steinhausMoment p) (funext hx)
-  rw [← hm] at hb
-  simpa only [D, ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm,
-    ENNReal.toReal_ofReal (steinhausMoment_nonneg _)] using
-    ENNReal.toReal_mono (by finiteness) hb
-
-/-- An upper estimate on reflected dual blocks bounds synthesis on the original
-blocks. The estimate holds for any finite list of blocks, even with overlaps. -/
-theorem norm_sum_partialSum_le_of_dual_steinhausMoment_bound
-    [Fact (1 ≤ ENNReal.ofReal q)] (hpq : p.HolderConjugate q) {n : ℕ}
-    (s : Fin n → Finset (d → ℤ))
-    (h : ∀ g : Lp (StrongDual ℂ E) (.ofReal q) (volume : Measure (UnitAddTorus d)),
-      steinhausMoment q (fun j ↦ (mFourierProjectionFamily (.ofReal q)).partialSum (-(s j)) g)
-        ≤ B * ‖g‖)
-    (u : Fin n → Lp E (.ofReal p) (volume : Measure (UnitAddTorus d))) :
-    ‖∑ j, (mFourierProjectionFamily (.ofReal p)).partialSum (s j) (u j)‖ ≤
-      B * steinhausMoment p u := by
-  have : (ENNReal.ofReal q).HolderConjugate (.ofReal p) := hpq.symm.ennrealOfReal
-  let T := bochnerDualMap ℂ E (volume : Measure (UnitAddTorus d)) (.ofReal p) (.ofReal q)
-  refine norm_le_of_dual_pairing_bound_of_ne_top (𝕜 := ℂ) (q := .ofReal q)
-    ENNReal.ofReal_ne_top _ (mul_nonneg B.coe_nonneg (steinhausMoment_nonneg _)) fun g ↦ ?_
-  let v := fun j ↦ (mFourierProjectionFamily (.ofReal q)).partialSum (-(s j)) g
-  have hT : ‖T‖ ≤ 1 := T.opNorm_le_bound zero_le_one fun w ↦ by
-    rw [one_mul]
-    exact norm_bochnerDualMap_apply_le w
-  have hv : steinhausMoment q (fun j ↦ T (v j)) ≤ B * ‖g‖ :=
-    (radBound_iff.mp (radBound_singleton q T) n (fun _ ↦ T) v (fun _ ↦ rfl)).trans
-      ((mul_le_of_le_one_left (steinhausMoment_nonneg v) hT).trans (h g))
-  have he : T g (∑ j, (mFourierProjectionFamily (.ofReal p)).partialSum (s j) (u j)) =
-      ∑ j, T (v j) (u j) := by
-    rw [map_sum]
-    exact Finset.sum_congr rfl fun j _ ↦
-      bochnerDualMap_mFourierProjectionFamily_partialSum (s j) g (u j)
-  rw [he]
-  exact (norm_sum_apply_le_steinhausMoment_mul hpq (fun j ↦ T (v j)) u).trans
-    ((mul_le_mul_of_nonneg_right hv (steinhausMoment_nonneg u)).trans_eq (mul_right_comm _ _ _))
+  exact steinhausMoment_Lp_le_of_eLpNorm (coeFn_mFourierProjectionFamily_partialSum t g)
+    he (h t (mFourierCoeff g))
 
 /-- **Periodic Littlewood–Paley series from polynomial tests.** Suppose finite blocks
 partition the frequency lattice. An upper randomized estimate on polynomials and
@@ -149,8 +104,12 @@ theorem unconditional_and_exists_steinhausSeries_of_polynomial_bounds
   intro n k hk f
   simp only [D, ProjectionFamily.blocks_component, id_eq]
   refine ⟨steinhausMoment_partialSum_le_of_polynomial_bound (s ∘ k) (h k hk) f, ?_⟩
-  simpa only [P, comp_apply, ProjectionFamily.partialSum_partialSum] using
-    norm_sum_partialSum_le_of_dual_steinhausMoment_bound hpq (s ∘ k)
+  have : (ENNReal.ofReal q).HolderConjugate (.ofReal p) := hpq.symm.ennrealOfReal
+  simpa only [P, ProjectionFamily.partialSum_partialSum] using
+    norm_sum_apply_le_of_dual_steinhausMoment_bound hpq
+      (fun j ↦ (mFourierProjectionFamily P).partialSum (s (k j)))
+      (fun j ↦ (mFourierProjectionFamily (.ofReal q)).partialSum (-(s (k j))))
+      (fun j ↦ bochnerDualMap_mFourierProjectionFamily_partialSum (s (k j)))
       (steinhausMoment_partialSum_le_of_polynomial_bound (fun j ↦ -(s (k j))) (h' k hk))
       (fun j ↦ (mFourierProjectionFamily P).partialSum (s (k j)) f)
 

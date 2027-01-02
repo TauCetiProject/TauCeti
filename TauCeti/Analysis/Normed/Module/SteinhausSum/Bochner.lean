@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
+public import TauCeti.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.Probability.RandomSums.Bochner
+import TauCeti.Probability.RandomSums.Duality
 
 /-!
 # Steinhaus moments of Bochner functions
@@ -15,7 +18,8 @@ import TauCeti.Probability.RandomSums.Bochner
 At equal spatial and random exponents the Steinhaus moment of a tuple of Bochner
 functions is the spatial norm of the pointwise moments. This identifies the finite
 randomized estimates for Fourier projections with norm inequalities in the Bochner
-space itself. The spatial measure need not be σ-finite.
+space itself. An upper estimate on a family of transposed operators also gives a
+synthesis estimate on the original family. The spatial measure need not be σ-finite.
 
 Finite tensor sums with independent uniform phases have the same norm on any
 realization of the phases.
@@ -45,6 +49,31 @@ theorem ofReal_steinhausMoment_Lp {α : Type*} [MeasurableSpace α] {μ : Measur
   simpa only [a, hr.eLpNorm_sum_smul_eq_ofReal_steinhausMoment (Equiv.refl _),
     Equiv.refl_symm, Equiv.coe_refl, Function.comp_id] using h
 
+/-- The spatial norm of the pointwise Steinhaus moment can be computed using any
+representatives of the Bochner classes. -/
+theorem ofReal_steinhausMoment_Lp_of_ae_eq {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)] {n : ℕ}
+    {f : Fin n → Lp E (.ofReal p) μ} {g : Fin n → α → E} (hf : ∀ i, ⇑(f i) =ᵐ[μ] g i) :
+    ENNReal.ofReal (steinhausMoment p f) =
+      eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) (.ofReal p) μ := by
+  rw [ofReal_steinhausMoment_Lp]
+  apply eLpNorm_congr_ae
+  filter_upwards [ae_all_iff.mpr hf] with x hx
+  exact congrArg (steinhausMoment p) (funext hx)
+
+/-- An upper bound for the spatial norm of pointwise Steinhaus moments gives
+the same bound on the Steinhaus moment of the Bochner classes. -/
+theorem steinhausMoment_Lp_le_of_eLpNorm {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)] {n : ℕ} {A : ℝ≥0}
+    {u : Lp E (.ofReal p) μ} {a : α → E} (ha : ⇑u =ᵐ[μ] a)
+    {f : Fin n → Lp E (.ofReal p) μ} {g : Fin n → α → E} (hf : ∀ i, ⇑(f i) =ᵐ[μ] g i)
+    (hu : eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) (.ofReal p) μ ≤
+      A * eLpNorm a (.ofReal p) μ) :
+    steinhausMoment p f ≤ A * ‖u‖ := by
+  rw [← ofReal_steinhausMoment_Lp_of_ae_eq hf, ← eLpNorm_congr_ae ha, ← Lp.eNorm_def] at hu
+  simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm,
+    ENNReal.toReal_ofReal (steinhausMoment_nonneg _)] using ENNReal.toReal_mono (by finiteness) hu
+
 /-- Bounds on the spatial norms of the pointwise Steinhaus moment and sum of
 representatives give the same analysis and synthesis bounds on their Bochner classes. -/
 theorem steinhausMoment_Lp_bounds_of_eLpNorm {α : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -56,20 +85,44 @@ theorem steinhausMoment_Lp_bounds_of_eLpNorm {α : Type*} [MeasurableSpace α] {
     (hl : eLpNorm (fun x ↦ ∑ i, g i x) (.ofReal p) μ ≤
       B * eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) (.ofReal p) μ) :
     steinhausMoment p f ≤ A * ‖u‖ ∧ ‖∑ i, f i‖ ≤ B * steinhausMoment p f := by
-  have hr : ENNReal.ofReal (steinhausMoment p f) =
-      eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) (.ofReal p) μ := by
-    rw [ofReal_steinhausMoment_Lp]
-    apply eLpNorm_congr_ae
-    filter_upwards [ae_all_iff.mpr hf] with x hx
-    exact congrArg (steinhausMoment p) (funext hx)
+  refine ⟨steinhausMoment_Lp_le_of_eLpNorm ha hf hu, ?_⟩
   have hs : ⇑(∑ i, f i) =ᵐ[μ] fun x ↦ ∑ i, g i x :=
     (Lp.coeFn_fun_finsetSum _ f).trans <| (ae_all_iff.mpr hf).mono fun _ hx ↦
       Finset.sum_congr rfl fun i _ ↦ hx i
-  rw [← hr, ← eLpNorm_congr_ae ha, ← Lp.eNorm_def] at hu
-  rw [← hr, ← eLpNorm_congr_ae hs, ← Lp.eNorm_def] at hl
+  rw [← ofReal_steinhausMoment_Lp_of_ae_eq hf, ← eLpNorm_congr_ae hs, ← Lp.eNorm_def] at hl
   simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm,
-    ENNReal.toReal_ofReal (steinhausMoment_nonneg _)] using
-    And.intro (ENNReal.toReal_mono (by finiteness) hu) (ENNReal.toReal_mono (by finiteness) hl)
+    ENNReal.toReal_ofReal (steinhausMoment_nonneg _)] using ENNReal.toReal_mono (by finiteness) hl
+
+/-- An upper Steinhaus moment bound for the transposes under the Bochner pairing
+bounds the norm of the sum of the original operators applied to arbitrary inputs. -/
+theorem norm_sum_apply_le_of_dual_steinhausMoment_bound
+    {α : Type*} [MeasurableSpace α] {μ : Measure α} {p q : ℝ}
+    [Fact (1 ≤ ENNReal.ofReal p)] [Fact (1 ≤ ENNReal.ofReal q)]
+    (hpq : p.HolderConjugate q) {n : ℕ} {B : ℝ≥0}
+    (P : Fin n → Lp E (.ofReal p) μ → Lp E (.ofReal p) μ)
+    (Q : Fin n → Lp (StrongDual ℂ E) (.ofReal q) μ → Lp (StrongDual ℂ E) (.ofReal q) μ)
+    (hPQ : have : (ENNReal.ofReal q).HolderConjugate (.ofReal p) := hpq.symm.ennrealOfReal
+           let T := bochnerDualMap ℂ E μ (.ofReal p) (.ofReal q)
+           ∀ j g x, T g (P j x) = T (Q j g) x)
+    (h : ∀ g, steinhausMoment q (fun j ↦ Q j g) ≤ B * ‖g‖)
+    (u : Fin n → Lp E (.ofReal p) μ) :
+    ‖∑ j, P j (u j)‖ ≤ B * steinhausMoment p u := by
+  have : (ENNReal.ofReal q).HolderConjugate (.ofReal p) := hpq.symm.ennrealOfReal
+  let T := bochnerDualMap ℂ E μ (.ofReal p) (.ofReal q)
+  refine norm_le_of_dual_pairing_bound_of_ne_top (𝕜 := ℂ) (q := .ofReal q)
+    ENNReal.ofReal_ne_top _ (mul_nonneg B.coe_nonneg (steinhausMoment_nonneg _)) fun g ↦ ?_
+  let v := fun j ↦ Q j g
+  have hT : ‖T‖ ≤ 1 :=
+    (ContinuousLinearMap.norm_lpPairing_le _).trans ContinuousLinearMap.norm_id_le
+  have hv : steinhausMoment q (fun j ↦ T (v j)) ≤ B * ‖g‖ :=
+    (radBound_iff.mp (radBound_singleton q T) n (fun _ ↦ T) v (fun _ ↦ rfl)).trans
+      ((mul_le_of_le_one_left (steinhausMoment_nonneg v) hT).trans (h g))
+  have he : T g (∑ j, P j (u j)) = ∑ j, T (v j) (u j) := by
+    rw [map_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ hPQ j g (u j)
+  rw [he]
+  exact (norm_sum_apply_le_steinhausMoment_mul hpq (fun j ↦ T (v j)) u).trans
+    ((mul_le_mul_of_nonneg_right hv (steinhausMoment_nonneg u)).trans_eq (mul_right_comm _ _ _))
 
 /-- The norm of a finite series of elementary tensors with independent uniform phases,
 expressed as a Steinhaus moment in any enumeration of the summation set. -/
