@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Hom.Action
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.ScalarConjugation
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.ScalarMap
 public import Mathlib.FieldTheory.Normal.Defs
 import Mathlib.FieldTheory.KrullTopology
 import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.Conjugacy
 import TauCeti.Algebra.Bialgebra.BaseChange
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.FieldTheory.Galois.Restriction
@@ -46,6 +48,8 @@ specialized along a homomorphism `A → L`, which exists by the Nullstellensatz.
 
 ## Main results
 
+* `TauCeti.GaloisPoints.scalarConjCoeff_smul_bialgHom`: the action of `Gal(L/k)` on the coefficients
+  of a conjugate homomorphism.
 * `TauCeti.DiagonalizableHomClasses.mapScalars_injective`: extension of scalars from an
   algebraically closed field is injective.
 * `TauCeti.DiagonalizableHomClasses.mapScalars_eq_mapScalars_of_forall_smul_eq`: extension of
@@ -119,6 +123,25 @@ theorem mapScalars_smul (ι : L →ₐ[k] M) (g : GaloisPoints k H L)
     simp
   simp only [toPoint_mapScalars, toPoint_smul, map_mul, map_inv, h, AlgHom.mapValue_mapValue,
     MonoidAlgebra.mapAlgHom_comp_toAlgHom]
+
+/-- **The action on the coefficients of a conjugate homomorphism**: `σ(g • ν) = σ(g) • σν`, where
+`σ` acts on the coefficients only. For `X = ℤ` this is
+`TauCeti.GaloisPoints.scalarConjCocharacter_smul`. -/
+theorem scalarConjCoeff_smul_bialgHom {X : Type*} [AddCommMonoid X] (σ : L ≃ₐ[k] L)
+    (g : GaloisPoints k H L) (ν : L ⊗[k] H →ₐc[L] AddMonoidAlgebra L X) :
+    (g • ν).scalarConjCoeff σ = (σ • g) • ν.scalarConjCoeff σ := by
+  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv L L X
+  -- In multiplicative notation the action on the coefficients is the extension of scalars by `σ`.
+  have key (μ : L ⊗[k] H →ₐc[L] AddMonoidAlgebra L X) :
+      e.toBialgHom.comp (μ.scalarConjCoeff σ) =
+        BialgHom.mapScalars (σ : L →ₐ[k] L) (e.toBialgHom.comp μ) := by
+    refine BialgHom.ext_one_tmul fun h ↦ ?_
+    ext x
+    simp [e, AddMonoidAlgebra.coeff_toMultiplicativeBialgEquiv_apply]
+  refine BialgHom.ext fun y ↦ e.injective ?_
+  refine DFunLike.congr_fun (f := e.toBialgHom.comp ((g • ν).scalarConjCoeff σ))
+    (g := e.toBialgHom.comp ((σ • g) • ν.scalarConjCoeff σ)) ?_ y
+  rw [key, comp_smul_bialgHom, comp_smul_bialgHom, mapScalars_smul, key, mapValue_algEquiv]
 
 /-- **Descent of conjugacy.** Let `L` be an algebraically closed field and `G` of finite type. If
 the extensions of scalars of two homomorphisms `D(X)_L → G_L` to some nonzero `L`-algebra `M` are

@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Descent
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Hom.Diagonalizable
 import TauCeti.Algebra.MonoidAlgebra.MapDomain.Lift
 
 /-!
@@ -27,6 +28,9 @@ the characters. A homomorphism `ν` also has a value `ν(d)` at each point
 `d : Multiplicative X →* Lˣ` of `D_X`. The two are compatible: `σ (ν d) = (σ ν) (σ d)`. These are
 the two ingredients of the conditions that define an algebraic 1-cocycle of a gerb bound by `D_X`.
 
+If `H` is commutative, `G(L)` acts on the homomorphisms `ν` by conjugation. Both the twist and the
+values are compatible with this action.
+
 ## Main definitions
 
 * `BialgHom.galoisTwist`: the twist `σ ν` of `ν`.
@@ -40,6 +44,10 @@ the two ingredients of the conditions that define an algebraic 1-cocycle of a ge
 * `TauCeti.GaloisPoints.smul_ofDiagonalizable`: evaluation is equivariant.
 * `TauCeti.GaloisPoints.ofDiagonalizable_zpowersMulHom`: for a cocharacter, `ν(d)` is its usual
   value.
+* `TauCeti.GaloisPoints.galoisTwist_smul`: the twist of a conjugate, `σ(g • ν) = σ(g) • σν`.
+* `TauCeti.GaloisPoints.ofDiagonalizable_smul`: the values of a conjugate,
+  `(g • ν)(d) = g ν(d) g⁻¹`.
+* `TauCeti.GaloisPoints.ofDiagonalizable_smul_self`: the values of `ν` centralize `ν`.
 
 ## References
 
@@ -177,5 +185,53 @@ theorem map_ofDiagonalizable {H' : Type*} [Semiring H'] [HopfAlgebra k H'] (φ :
       ofDiagonalizable (ν.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ)) d := by
   ext a
   simp
+
+/-! ### Conjugation by `G(L)` -/
+
+section Conj
+
+variable {k L H X : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [CommSemiring H]
+  [HopfAlgebra k H] [AddCommGroup X]
+
+/-- **The Galois twist of a conjugate homomorphism**: `σ(g • ν) = σ(g) • σν`. -/
+theorem galoisTwist_smul (σ : L ≃ₐ[k] L) (rho : Representation ℤ (L ≃ₐ[k] L) X)
+    (g : GaloisPoints k H L) (ν : L ⊗[k] H →ₐc[L] AddMonoidAlgebra L X) :
+    (g • ν).galoisTwist σ rho = (σ • g) • ν.galoisTwist σ rho := by
+  rw [BialgHom.galoisTwist, scalarConjCoeff_smul_bialgHom, comp_smul_bialgHom,
+    BialgHom.galoisTwist]
+
+/-- The point of `G_L` given by the value `ν(d)` is the image of the point `d` of `D_X` under the
+homomorphism `ν`. -/
+theorem baseChangeEquiv_ofDiagonalizable (ν : L ⊗[k] H →ₐc[L] AddMonoidAlgebra L X)
+    (d : Multiplicative X →* Lˣ) :
+    baseChangeEquiv k L H (ofDiagonalizable ν d) =
+      BialgHom.mapDomain ν (toConv (AddMonoidAlgebra.lift L L X ((Units.coeHom L).comp d))) := by
+  apply WithConv.ext
+  refine Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_)
+  simp [BialgHom.mapDomain_apply]
+
+/-- **The values of a conjugate homomorphism**: `(g • ν)(d) = g ν(d) g⁻¹`. -/
+@[simp]
+theorem ofDiagonalizable_smul (g : GaloisPoints k H L)
+    (ν : L ⊗[k] H →ₐc[L] AddMonoidAlgebra L X) (d : Multiplicative X →* Lˣ) :
+    ofDiagonalizable (g • ν) d = g * ofDiagonalizable ν d * g⁻¹ := by
+  apply (baseChangeEquiv k L H).injective
+  rw [baseChangeEquiv_ofDiagonalizable, smul_bialgHom_def, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply, HopfAlgebra.mapDomain_pointConjugationBialgEquiv_self, map_mul, map_mul,
+    map_inv, baseChangeEquiv_ofDiagonalizable]
+
+/-- The values of a homomorphism `ν : D_X → G_L` centralize it, because `D_X` is commutative. -/
+@[simp]
+theorem ofDiagonalizable_smul_self (ν : L ⊗[k] H →ₐc[L] AddMonoidAlgebra L X)
+    (d : Multiplicative X →* Lˣ) : ofDiagonalizable ν d • ν = ν := by
+  refine BialgHom.coe_toAlgHom_injective (toConv_injective ?_)
+  have h : toConv ν.toAlgHom =
+      BialgHom.mapDomain ν (toConv (AlgHom.id L (AddMonoidAlgebra L X))) := by
+    rw [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp]
+  rw [smul_bialgHom_def, HopfAlgebra.toConv_comp_pointConjugationBialgEquiv,
+    baseChangeEquiv_ofDiagonalizable, ← BialgHom.mapDomain_mapValue_apply, h, ← map_inv, ← map_mul,
+    ← map_mul, mul_comm (AlgHom.mapValue _ _), mul_inv_cancel_right]
+
+end Conj
 
 end TauCeti.GaloisPoints
