@@ -37,6 +37,8 @@ with weights `1` and `-1`, the invariants are the polynomials in `x y`
 * `TauCeti.ComoduleAlgebra.mvPolynomialWeight`: the comodule algebra structure on
   `MvPolynomial σ R` over `R[G]` given by the weights `w`.
 * `TauCeti.ComoduleAlgebra.mvPolynomialWeight_coact_monomial`: monomials are weight vectors.
+* `TauCeti.ComoduleAlgebra.mvPolynomialWeightCoact_eq_tmul_single_iff`: the weight vectors are the
+  weighted homogeneous polynomials.
 * `TauCeti.ComoduleAlgebra.mem_coinvariants_mvPolynomialWeight_iff`: the invariants are the
   weighted homogeneous polynomials of degree `0`.
 -/
@@ -153,6 +155,19 @@ theorem mvPolynomialWeight_coact_monomial (w : σ → G) (s : σ →₀ ℕ) (c 
       monomial s c ⊗ₜ[R] MonoidAlgebra.single (monomialWeight w s) 1 := by
   rw [mvPolynomialWeight_coact, mvPolynomialWeightCoact_monomial]
 
+/-- **The weight vectors of a diagonal action.** The coaction multiplies a polynomial by `g`
+exactly when every monomial of the polynomial has weight `g`, that is, when the polynomial is
+weighted homogeneous of degree `g` for the weights `w`, read additively. -/
+theorem mvPolynomialWeightCoact_eq_tmul_single_iff (w : σ → G) {p : MvPolynomial σ R} {g : G} :
+    mvPolynomialWeightCoact w p = p ⊗ₜ[R] MonoidAlgebra.single g 1 ↔
+      p.IsWeightedHomogeneous (Additive.ofMul ∘ w) (Additive.ofMul g) := by
+  let := mvPolynomialWeight (R := R) w
+  rw [← mvPolynomialWeight_coact, ← Comodule.mem_weightSpace,
+    Comodule.mem_weightSpace_ofWeights_iff (basisMonomials σ R)]
+  simp only [Finsupp.mem_support_iff, basisMonomials_repr_apply, monomialWeight_def,
+    IsWeightedHomogeneous]
+  exact forall₂_congr fun _ _ ↦ (Additive.toMul.eq_symm_apply).symm
+
 /-- **The invariants of a diagonal action** are the polynomials all of whose monomials have
 weight `1`: the weighted homogeneous polynomials of degree `0` for the weights `w`, read
 additively. -/
@@ -162,9 +177,7 @@ theorem mem_coinvariants_mvPolynomialWeight_iff (w : σ → G) {p : MvPolynomial
       p.IsWeightedHomogeneous (Additive.ofMul ∘ w) 0 := by
   let := mvPolynomialWeight (R := R) w
   -- An invariant is a vector of weight `1`.
-  rw [mem_coinvariants, MonoidAlgebra.one_def, ← Comodule.mem_weightSpace,
-    Comodule.mem_weightSpace_ofWeights_iff (basisMonomials σ R)]
-  simp only [Finsupp.mem_support_iff, basisMonomials_repr_apply, monomialWeight_def,
-    toMul_eq_one, IsWeightedHomogeneous]
+  rw [mem_coinvariants, MonoidAlgebra.one_def, mvPolynomialWeight_coact,
+    mvPolynomialWeightCoact_eq_tmul_single_iff, ofMul_one]
 
 end TauCeti.ComoduleAlgebra

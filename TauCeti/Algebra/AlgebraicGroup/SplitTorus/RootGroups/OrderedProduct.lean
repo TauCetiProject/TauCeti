@@ -28,6 +28,8 @@ pullback of a function `h` is given by the values of the root vectors `X_{e_k}` 
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootProd`: the ordered product of root group points.
+* `TauCeti.SplitMaximalTorus.RootGroups.mapDomain_mul_rootProd`: the torus acts on an ordered
+  product through the roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootProdCoordinateMap`: the homomorphism of coordinate rings
   `R[G] → R[X_1, …, X_n]` of the product map.
 * `TauCeti.SplitMaximalTorus.RootGroups.toConv_comp_rootProdCoordinateMap`: on points this
@@ -72,6 +74,31 @@ theorem rootProd_succ (e : Fin (n + 1) → ι) (a : Fin (n + 1) → A) :
     D.rootProd e a =
       D.rootPoints (e 0) (.ofAdd (a 0)) * D.rootProd (fun k ↦ e k.succ) fun k ↦ a k.succ := by
   rw [rootProd_def, List.ofFn_succ, List.prod_cons, rootProd_def]
+
+/-- The ordered product for a concatenation of two sequences is the product of the two ordered
+products. -/
+@[simp]
+theorem rootProd_append {m : ℕ} (e : Fin m → ι) (f : Fin n → ι) (a : Fin m → A) (b : Fin n → A) :
+    D.rootProd (Fin.append e f) (Fin.append a b) = D.rootProd e a * D.rootProd f b := by
+  have h : (fun k ↦ D.rootPoints (Fin.append e f k) (.ofAdd (Fin.append a b k))) =
+      Fin.append (fun k ↦ D.rootPoints (e k) (.ofAdd (a k)))
+        fun k ↦ D.rootPoints (f k) (.ofAdd (b k)) :=
+    funext <| Fin.addCases (by simp) (by simp)
+  rw [rootProd_def, h, List.ofFn_fin_append, List.prod_append, rootProd_def, rootProd_def]
+
+/-- **The torus acts on an ordered product of root groups through the roots**:
+`t x_{e 0}(a_0) x_{e 1}(a_1) ⋯ = x_{e 0}(α_{e 0}(t) a_0) x_{e 1}(α_{e 1}(t) a_1) ⋯ t`. -/
+theorem mapDomain_mul_rootProd
+    (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A))
+    (a : Fin n → A) :
+    T.coordinateMap.hom.mapDomain t * D.rootProd e a =
+      D.rootProd e (fun k ↦ t.ofConv (MonoidAlgebra.single (.ofAdd (P.root (e k))) 1) * a k) *
+        T.coordinateMap.hom.mapDomain t := by
+  induction n with
+  | zero => simp [rootProd_def]
+  | succ n ih =>
+    rw [rootProd_succ, rootProd_succ, ← mul_assoc, mapDomain_mul_rootPoints, mul_assoc, ih,
+      mul_assoc]
 
 /-- Ordered products of root group points are natural in the ring of values. -/
 theorem mapValue_rootProd {B : Type*} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B) (a : Fin n → A) :
