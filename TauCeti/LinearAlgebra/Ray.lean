@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Ray
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Order.Preorder.Finite
@@ -40,6 +41,8 @@ two signed copies `(-1) ^ m • x` and `(-1) ^ n • x` of a ray is `(-1) ^ m * 
 (`Module.Ray.ite_neg_one_pow_smul_eq`, `Module.Ray.ite_neg_one_pow_smul_eq_self`). Over a
 linearly ordered ring, any map of rays commuting with negation also commutes with scaling by units
 (`Module.Ray.units_smul_of_map_neg`).
+A module of rank one has only two rays: any two are equal or opposite (`Module.Ray.eq_or_eq_neg`),
+and are opposite exactly when they are different (`Module.Ray.eq_neg_iff_ne`).
 Over a linearly ordered field, the chosen vector of a ray is a positive multiple of any nonzero
 vector representing it (`Module.Ray.exists_pos_someVector_eq_smul`), and that of `-x` a positive
 multiple of minus that of `x` (`Module.Ray.exists_pos_someVector_neg_eq_smul`).
@@ -239,6 +242,26 @@ theorem Module.Ray.units_smul_of_map_neg {F : Module.Ray R M → Module.Ray R N}
   rcases lt_or_gt_of_ne u.ne_zero with hu | hu
   · rw [units_smul_of_neg u hu, units_smul_of_neg u hu, hF]
   · rw [units_smul_of_pos u hu, units_smul_of_pos u hu]
+
+variable [IsTorsionFree R M]
+
+/-- **A module of rank one has only two rays**: any two are equal or opposite. -/
+theorem Module.Ray.eq_or_eq_neg (h : finrank R M = 1) (x y : Module.Ray R M) :
+    x = y ∨ x = -y := by
+  induction x using Module.Ray.ind with | h v hv => ?_
+  induction y using Module.Ray.ind with | h w hw => ?_
+  rw [neg_rayOfNeZero, ray_eq_iff, ray_eq_iff, sameRay_or_sameRay_neg_iff_not_linearIndependent]
+  intro hli
+  have hle := hli.cardinal_lift_le_rank
+  rw [rank_eq_one_iff_finrank_eq_one.2 h] at hle
+  simp at hle
+
+/-- In a module of rank one, a ray is the opposite of `y` exactly when it is not `y`. -/
+theorem Module.Ray.eq_neg_iff_ne (h : finrank R M = 1) {x y : Module.Ray R M} :
+    x = -y ↔ x ≠ y := by
+  refine ⟨?_, (eq_or_eq_neg h x y).resolve_left⟩
+  rintro rfl
+  exact (ne_neg_self y).symm
 
 end LinearOrder
 

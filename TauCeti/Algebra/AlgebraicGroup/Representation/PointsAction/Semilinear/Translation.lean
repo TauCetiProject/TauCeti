@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
-public import TauCeti.Algebra.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!

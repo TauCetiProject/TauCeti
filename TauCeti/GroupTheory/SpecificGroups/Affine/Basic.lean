@@ -171,11 +171,9 @@ theorem AffineGroup.map_inr {F E : Type*} [Ring F] [Ring E] (f : F →+* E) (a :
 
 /-- The homomorphism of affine groups induced by an injective ring homomorphism is injective. -/
 theorem AffineGroup.map_injective {F E : Type*} [Ring F] [Ring E] {f : F →+* E}
-    (hf : Function.Injective f) : Function.Injective (AffineGroup.map f) := by
-  intro g h hgh
-  ext
-  · exact hf (by simpa using congrArg (fun k : AffineGroup E ↦ k.left.toAdd) hgh)
-  · exact hf (by simpa using congrArg (fun k : AffineGroup E ↦ (k.right : E)) hgh)
+    (hf : Function.Injective f) : Function.Injective (AffineGroup.map f) :=
+  -- By definition, `AffineGroup.map f` is a map of semidirect products.
+  SemidirectProduct.map_injective _ hf (Units.map_injective hf)
 
 /-- A ring homomorphism intertwines the affine actions: `map f g • f x = f (g • x)`. -/
 theorem AffineGroup.map_smul {F E : Type*} [Ring F] [Ring E] (f : F →+* E) (g : AffineGroup F)
@@ -229,6 +227,14 @@ namespace AffineGroup
 open SemidirectProduct Multiplicative
 
 variable {F : Type*} [Ring F] {x a : AffineGroup F}
+
+/-- Dilation by a unit `a` carries translation by `b` to translation by `a * b`. -/
+theorem semiconjBy_inr_inl (a : Fˣ) (b : F) :
+    SemiconjBy (inr a : AffineGroup F) (inl (ofAdd b)) (inl (ofAdd ((a : F) * b))) := by
+  have h : affineAction F a (ofAdd b) = ofAdd ((a : F) * b) := by
+    apply Multiplicative.toAdd.injective
+    rw [affineAction_apply_toAdd, toAdd_ofAdd, toAdd_ofAdd]
+  rw [SemiconjBy, inr_mul_inl, h]
 
 /-- An integral power of a translation multiplies its displacement by the exponent. -/
 theorem zpow_translation (ha : a.right = 1) (s : ℤ) :

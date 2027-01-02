@@ -157,10 +157,12 @@ variable (A) in
 projective module over a commutative ring `k`, and let `χ` be the character with `χ F = q` and
 `χ τ = 1`. Then the dual of `RΓ(Γ, A)` is `RΓ(Γ, A^∨(χ))[2]`. -/
 def derivedDualityIso [Module.Finite k A] [Module.Projective k A] :
-    (derivedCoefficientDual k).obj (op ((derivedCochainsFunctor k Γ).obj A)) ≅
+    (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).obj
+        (op ((derivedCochainsFunctor k Γ).obj A)) ≅
       ((derivedCochainsFunctor k Γ).obj (Rep.twistedDual χ A))⟦(2 : ℤ)⟧ :=
-  (derivedCoefficientDual k).mapIso (tameComplexIsoDerivedCochains e A).op ≪≫
-    derivedCoefficientDualQObjIso k _ ≪≫
+  (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).mapIso
+      (tameComplexIsoDerivedCochains e A).op ≪≫
+    derivedDualCoefficientQObjIso k _ ≪≫
     Q.mapIso (tameDualityIso (of_true_mul_of_false e) hF hτ A).symm ≪≫
     (Q.commShiftIso (2 : ℤ)).app _ ≪≫
     (shiftFunctor _ (2 : ℤ)).mapIso (tameComplexIsoDerivedCochains e _)
@@ -171,8 +173,9 @@ variable (A) in
 and of the derived dual of the tame complex with its linear dual complex. -/
 theorem derivedDualityIso_hom [Module.Finite k A] [Module.Projective k A] :
     (derivedDualityIso e A hF hτ).hom =
-      (derivedCoefficientDual k).map (tameComplexIsoDerivedCochains e A).hom.op ≫
-        (derivedCoefficientDualQObjIso k _).hom ≫
+      (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).map
+          (tameComplexIsoDerivedCochains e A).hom.op ≫
+        (derivedDualCoefficientQObjIso k _).hom ≫
           Q.map (tameDualityIso (of_true_mul_of_false e) hF hτ A).inv ≫
             (Q.commShiftIso (2 : ℤ)).hom.app _ ≫
               (tameComplexIsoDerivedCochains e (Rep.twistedDual χ A)).hom⟦(2 : ℤ)⟧' :=
@@ -182,7 +185,8 @@ theorem derivedDualityIso_hom [Module.Finite k A] [Module.Projective k A] :
 @[reassoc]
 theorem derivedDualityIso_hom_naturality [Module.Finite k A] [Module.Projective k A]
     [Module.Finite k B] [Module.Projective k B] :
-    (derivedCoefficientDual k).map ((derivedCochainsFunctor k Γ).map φ).op ≫
+    (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).map
+        ((derivedCochainsFunctor k Γ).map φ).op ≫
         (derivedDualityIso e A hF hτ).hom =
       (derivedDualityIso e B hF hτ).hom ≫
         ((derivedCochainsFunctor k Γ).map (Rep.twistedDualMap χ φ))⟦(2 : ℤ)⟧' := by
@@ -190,8 +194,8 @@ theorem derivedDualityIso_hom_naturality [Module.Finite k A] [Module.Projective 
   let S := shiftFunctor (DerivedCategory (ModuleCat.{u} k)) (2 : ℤ)
   -- The five squares for the five isomorphisms in the definition of the duality isomorphism.
   have s₁ := (CommSq.mk (tameComplexIsoDerivedCochains_hom_naturality e φ)).flip.op.map
-    (derivedCoefficientDual k)
-  have s₂ := CommSq.mk (derivedCoefficientDualQObjIso_hom_naturality k
+    (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k)))
+  have s₂ := CommSq.mk (derivedDualCoefficientQObjIso_hom_naturality k
     (HomologicalComplex.extendMap (tameComplexMap h φ) embeddingUpNat)).symm
   have s₃ := (CommSq.horiz_inv (f := tameDualityIso h hF hτ B) (i := tameDualityIso h hF hτ A)
     (CommSq.mk (tameDualityIso_hom_naturality h hF hτ φ).symm)).map Q

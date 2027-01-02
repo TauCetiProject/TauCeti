@@ -63,6 +63,8 @@ first projection relates `y` to its translates by points of `X`.
   by `x` sends `1` to `x`, so it is the identity morphism if and only if `x = 1`.
 * `TauCeti.leftTranslation_hom_comp`: a homomorphism `i` intertwines translation by `x` with
   translation by `x ≫ i`.
+* `TauCeti.exists_comp_leftTranslation_hom_left_eq_iff`: over a base `S`, a point `p` factors
+  through the translate of a morphism `f` by `x` if and only if `x⁻¹ * p` factors through `f`.
 * `TauCeti.lift_comp_leftTranslationProd_hom`: translation by `φ` sends a point `(a, b)` of
   `G ⊗ Y` to `((b ≫ φ) * a, b)`.
 * `TauCeti.leftTranslationProd_hom_comp_whiskerRight`: a homomorphism `i` intertwines translation
@@ -233,6 +235,18 @@ translation by its image `x ≫ i`. -/
 theorem leftTranslation_hom_comp {H : C} [GrpObj H] (i : H ⟶ G) [IsMonHom i] (x : 𝟙_ C ⟶ H) :
     (leftTranslation x).hom ≫ i = i ≫ (leftTranslation (x ≫ i)).hom :=
   MonObj.mulLeft_comp i x
+
+/-- **Factorization through a translate**: let `G` be a group object over `S`, and `f : X ⟶ G` a
+morphism of the underlying objects. A `T`-point `p` of `G` factors through the translate of `f` by a
+global point `x` exactly when `x⁻¹ * p` factors through `f`. -/
+theorem exists_comp_leftTranslation_hom_left_eq_iff {C : Type*} [Category* C] {S : C}
+    [CartesianMonoidalCategory (Over S)] {G T : Over S} [GrpObj G] {X : C}
+    (f : X ⟶ G.left) (x : 𝟙_ (Over S) ⟶ G) (p : T ⟶ G) :
+    (∃ q : T.left ⟶ X, q ≫ f ≫ (leftTranslation x).hom.left = p.left) ↔
+      ∃ q : T.left ⟶ X, q ≫ f = ((toUnit T ≫ x)⁻¹ * p).left := by
+  have h : ((toUnit T ≫ x)⁻¹ * p).left ≫ (leftTranslation x).hom.left = p.left := by
+    rw [← Over.comp_left, comp_leftTranslation_hom, mul_inv_cancel_left]
+  simp only [← h, ← Category.assoc, cancel_mono]
 
 /-! ### Translation by a point with values in an object -/
 

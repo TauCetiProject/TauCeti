@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Relative.Index
 public import TauCeti.CategoryTheory.Bicategory.Functor.Grothendieck
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Transport
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp
 public import TauCeti.CategoryTheory.Functor.TwoSquare
 
@@ -47,7 +48,9 @@ The rest of the structure is derived.
   `RelativeEquivariantLift.transportBaseChangeIso_id` and
   `RelativeEquivariantLift.transportBaseChangeIso_comp`. They are also compatible with identities
   and composition in `A`, by `RelativeEquivariantLift.transportBaseChangeIso_id_base` and
-  `RelativeEquivariantLift.transportBaseChangeIso_comp_base`.
+  `RelativeEquivariantLift.transportBaseChangeIso_comp_base`. For an arrow of `Γ R` which `u` sends
+  to an identity, base change does not see the transport functor:
+  `RelativeEquivariantLift.transportBaseChangeIsoOfMapEqId`.
 
 The base change functors `B_u(p)` are not assumed to be equivalences.
 
@@ -61,6 +64,7 @@ The base change functors `B_u(p)` are not assumed to be equivalences.
 * `TauCeti.RelativeEquivariantLift.total`: the total pseudofunctor with fibres those of `P`;
 * `TauCeti.RelativeEquivariantLift.IsLinear`: linearity of the transport functors over
   coefficient rings depending on `R`;
+* `TauCeti.RelativeEquivariantLift.copy`: a lift of `P` as a lift of a copy of `P`;
 * `TauCeti.RelativeEquivariantLift.ofJoint`: a pseudofunctor on the total index category, as a
   relative lift of its own restriction.
 
@@ -592,6 +596,73 @@ theorem transportBaseChangeIso_comp (h : (Γ.map u).toFunctor.obj p = q)
   -- pasting equation of their squares, written with the 2-cells of `Cat`.
   exact TwoSquare.whiskerVertical_app_comp_app_eq_map_app_comp _ _ _ _ _ _ _ _ _ hpaste
 
+/-- **Transport along an arrow with trivial image does not change the base change**: for
+`u : R ⟶ S` and an arrow `g : p ⟶ p'` of `Γ R` whose image under `u` is the identity of `q`, up to
+equalities `h` and `h'` of the endpoints, transport along `g` followed by the prescribed base change
+along `u` is isomorphic to base change. -/
+noncomputable def transportBaseChangeIsoOfMapEqId (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (g : p ⟶ p')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h) :
+    (L.lift R).transport g ⋙ prescribedBaseChange P u h' ≅ prescribedBaseChange P u h :=
+  L.transportBaseChangeIso u h h' g (𝟙 q) (hg.trans (Category.comp_id _).symm) ≪≫
+    Functor.isoWhiskerLeft _ ((L.lift S).transportId q) ≪≫ Functor.rightUnitor _
+
+@[simp]
+theorem transportBaseChangeIsoOfMapEqId_hom_app (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (g : p ⟶ p')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h)
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIsoOfMapEqId u h h' g hg).hom.app M =
+      (L.transportBaseChangeIso u h h' g (𝟙 q) (hg.trans (Category.comp_id _).symm)).hom.app M ≫
+        ((L.lift S).transportId q).hom.app ((prescribedBaseChange P u h).obj M) := by
+  simp [transportBaseChangeIsoOfMapEqId]
+
+@[simp]
+theorem transportBaseChangeIsoOfMapEqId_inv_app (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (g : p ⟶ p')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h)
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIsoOfMapEqId u h h' g hg).inv.app M =
+      ((L.lift S).transportId q).inv.app ((prescribedBaseChange P u h).obj M) ≫
+        (L.transportBaseChangeIso u h h' g (𝟙 q) (hg.trans (Category.comp_id _).symm)).inv.app
+          M := by
+  simp [transportBaseChangeIsoOfMapEqId]
+
+/-- At the identity of `p`, the isomorphism `transportBaseChangeIsoOfMapEqId` is the base change of
+the unit isomorphism of transport. -/
+theorem transportBaseChangeIsoOfMapEqId_id (h : (Γ.map u).toFunctor.obj p = q)
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIsoOfMapEqId u h h (𝟙 p) (by simp)).hom.app M =
+      (prescribedBaseChange P u h).map (((L.lift R).transportId p).hom.app M) := by
+  rw [transportBaseChangeIsoOfMapEqId_hom_app, transportBaseChangeIso_id]
+
+/-- The isomorphisms `transportBaseChangeIsoOfMapEqId` are compatible with composition in `Γ R`,
+along the composition isomorphisms of transport. -/
+theorem transportBaseChangeIsoOfMapEqId_comp (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (h'' : (Γ.map u).toFunctor.obj p'' = q)
+    (f : p ⟶ p') (g : p' ⟶ p'') (fg : p ⟶ p'') (hfg : f ≫ g = fg)
+    (hf : (Γ.map u).toFunctor.map f ≫ eqToHom h' = eqToHom h)
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h'' = eqToHom h')
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIsoOfMapEqId u h h'' fg
+        (by rw [← hfg, Functor.map_comp, Category.assoc, hg, hf])).hom.app M =
+      (prescribedBaseChange P u h'').map (((L.lift R).transportComp f g fg hfg).inv.app M) ≫
+        (L.transportBaseChangeIsoOfMapEqId u h' h'' g hg).hom.app (((L.lift R).transport f).obj M) ≫
+          (L.transportBaseChangeIsoOfMapEqId u h h' f hf).hom.app M := by
+  have hf' := hf.trans (Category.comp_id _).symm
+  have hg' := hg.trans (Category.comp_id _).symm
+  let T := (L.lift S).transportId q
+  have hcomp := L.transportBaseChangeIso_comp_assoc u h h' h'' f g fg hfg (𝟙 q) (𝟙 q) (𝟙 q)
+    (Category.comp_id _) hf' hg' M (T.hom.app _ ≫ T.hom.app _)
+  have hT : ((L.lift S).transportComp (𝟙 q) (𝟙 q) (𝟙 q) (Category.comp_id _)).inv.app
+      ((prescribedBaseChange P u h).obj M) ≫ T.hom.app _ = 𝟙 _ := by
+    rw [← (L.lift S).transportComp_right_unitality, Iso.inv_hom_id_app]
+  have hnat := T.hom.naturality_assoc ((L.transportBaseChangeIso u h h' f (𝟙 q) hf').hom.app M)
+    (T.hom.app _)
+  rw [reassoc_of% hT] at hcomp
+  simp only [transportBaseChangeIsoOfMapEqId_hom_app, Category.assoc]
+  exact hcomp.trans (congrArg _ (congrArg _ hnat))
+
 /-- The isomorphism of transport with base change is compatible with identities of `A`: over `𝟙 R`,
 it is the comparison of the unit isomorphisms of the prescribed base change at the two
 endpoints. -/
@@ -683,6 +754,72 @@ theorem isLinear_iff : L.IsLinear k ↔
   exact ⟨fun h ↦ h.isLinear_lift, fun h ↦ ⟨h⟩⟩
 
 end Linear
+
+/-! ### Copies of the prescribed family -/
+
+section Copy
+
+variable (map₂ : ∀ {X Y} {f g : X ⟶ Y}, (f ⟶ g) → (P.map f ⟶ P.map g))
+  (mapId : ∀ X, P.map (𝟙 X) ≅ 𝟙 (P.obj X))
+  (mapComp : ∀ {X Y Z} (f : X ⟶ Y) (g : Y ⟶ Z), P.map (f ≫ g) ≅ P.map f ≫ P.map g)
+  (h₂ : ∀ {X Y} {f g : X ⟶ Y} (η : f ⟶ g), map₂ η = P.map₂ η)
+  (hId : ∀ X, mapId X = P.mapId X)
+  (hComp : ∀ {X Y Z} (f : X ⟶ Y) (g : Y ⟶ Z), mapComp f g = P.mapComp f g)
+
+/-- A relative lift of `P` as a relative lift of a copy `CategoryTheory.Pseudofunctor.copy` of `P`,
+whose action on 2-morphisms and comparison isomorphisms are replaced by equal ones. The data of the
+lift are unchanged. -/
+-- The body is exposed so that the transport functors of the two lifts agree by definition.
+@[expose, simps! joint]
+noncomputable def copy : RelativeEquivariantLift (P.copy map₂ mapId mapComp h₂ hId hComp) where
+  joint := L.joint
+  comparison :=
+    { app X := L.comparison.app X
+      naturality f := L.comparison.naturality f
+      naturality_naturality η := by
+        simp only [Pseudofunctor.copy, h₂]
+        exact L.comparison.naturality_naturality η
+      naturality_id X := by
+        simp only [Pseudofunctor.copy, hId]
+        exact L.comparison.naturality_id X
+      naturality_comp f g := by
+        simp only [Pseudofunctor.copy, hComp]
+        exact L.comparison.naturality_comp f g }
+  isEquivalence_comparison X := L.isEquivalence_comparison X
+
+variable {R S : A} (u : R ⟶ S) {p p' : Γ.obj R} {q : Γ.obj S}
+
+/-- The transport functors of a copy are those of `L`. -/
+@[simp]
+theorem copy_lift_transport (g : p ⟶ p') :
+    ((L.copy map₂ mapId mapComp h₂ hId hComp).lift R).transport g = (L.lift R).transport g :=
+  rfl
+
+/-- The fiber comparisons of a copy have the naturality isomorphisms of those of `L`. -/
+theorem copy_lift_comparison_naturality {x y : SingleObj (H.obj R)} (g : x ⟶ y) :
+    (((L.copy map₂ mapId mapComp h₂ hId hComp).lift R).comparison p).naturality g.toLoc =
+      ((L.lift R).comparison p).naturality g.toLoc := by
+  obtain rfl : @map₂ = @P.map₂ := by funext X Y f g η; exact h₂ η
+  obtain rfl : mapId = P.mapId := funext hId
+  obtain rfl : @mapComp = @P.mapComp := by funext a b c f g; exact hComp f g
+  rfl
+
+/-- The isomorphisms of transport with base change of a copy, along arrows with trivial image, are
+those of `L`. -/
+@[simp]
+theorem copy_transportBaseChangeIsoOfMapEqId_hom_app (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (g : p ⟶ p')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h)
+    (M : P.obj ⟨(monoidInclusion R p).obj (SingleObj.star _)⟩) :
+    ((L.copy map₂ mapId mapComp h₂ hId hComp).transportBaseChangeIsoOfMapEqId u h h' g
+        hg).hom.app M =
+      (L.transportBaseChangeIsoOfMapEqId u h h' g hg).hom.app M := by
+  obtain rfl : @map₂ = @P.map₂ := by funext X Y f g η; exact h₂ η
+  obtain rfl : mapId = P.mapId := funext hId
+  obtain rfl : @mapComp = @P.mapComp := by funext a b c f g; exact hComp f g
+  rfl
+
+end Copy
 
 /-! ### Lifts from pseudofunctors on the total index category -/
 

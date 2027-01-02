@@ -18,8 +18,9 @@ principal angles. This file chooses the best basis of `V`.
 
 For orthonormal families, `∑ⱼ ‖wⱼ - uⱼ‖² = 2 (d - re ∑ⱼ ⟪uⱼ, wⱼ⟫)`, so making `w` close to `u` means
 maximizing `re ∑ⱼ ⟪uⱼ, wⱼ⟫`. Writing an orthonormal family of `V` as `wⱼ = ∑ᵢ Qᵢⱼ vᵢ` for a unitary
-coefficient matrix `Q`, this sum is `tr (O Q)`, which is at most `∑ₖ cos θₖ` by Ky Fan's maximum
-principle, with equality for a suitable `Q` (the unitary factor of a polar decomposition of `O`).
+coefficient matrix `Q`, this real part is `re tr (O Q)`, which is at most `∑ₖ cos θₖ` by Ky Fan's
+maximum principle, with equality for a suitable `Q` (the adjoint of a unitary factor `W` of a polar
+decomposition `O = W |O|`).
 The resulting *aligned family* spans `V` and satisfies
 
   `∑ⱼ ‖wⱼ - uⱼ‖² = 2 ∑ₖ (1 - cos θₖ) ≤ 2 ∑ₖ (1 - cos² θₖ) = 2 sin²_F Θ`,

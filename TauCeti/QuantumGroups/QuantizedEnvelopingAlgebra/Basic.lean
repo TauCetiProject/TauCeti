@@ -73,7 +73,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 * `TauCeti.QuantizedEnvelopingAlgebra.halfEquiv`: the isomorphism of half algebras along
   `CartanDatum.Hom`, compatible with `map` by `map_negativeHalf` and `map_positiveHalf`.
 * `TauCeti.QuantizedEnvelopingAlgebra.k_mul_positiveHalf`, `positiveHalf_mul_k`,
-  `k_mul_negativeHalf`: moving `K_y` past an element of the positive or the negative half.
+  `k_mul_negativeHalf`, `negativeHalf_mul_k`: moving `K_y` past an element of the positive or the
+  negative half.
 * `TauCeti.QuantizedEnvelopingAlgebra.reverse_chevalleyInvolution`: word reversal commutes with the
   Chevalley involution.
 
@@ -429,6 +430,13 @@ theorem quantumDividedPower_e_mul_k (q' : K) (y : Y) (i : ι) (n : ℕ) :
     quantumDividedPower q' (e D q i) n * k D q y =
       (q ^ (-D.pairing (D.root i) y)) ^ n • (k D q y * quantumDividedPower q' (e D q i) n) :=
   quantumDividedPower_mul_of_mul_eq_smul_mul q' (e_mul_k D q y i) n
+
+/-- Moving `K_y` left past a divided power of `Fᵢ`:
+`Fᵢ^(n) K_y = (q^⟨αᵢ, y⟩)^n K_y Fᵢ^(n)`. -/
+theorem quantumDividedPower_f_mul_k (q' : K) (y : Y) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (f D q i) n * k D q y =
+      (q ^ D.pairing (D.root i) y) ^ n • (k D q y * quantumDividedPower q' (f D q i) n) :=
+  quantumDividedPower_mul_of_mul_eq_smul_mul q' (f_mul_k D q y i) n
 
 /-- `Kᵢ Eᵢ^(n) = qᵢ^(2n) Eᵢ^(n) Kᵢ`. -/
 theorem simpleK_mul_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
@@ -1122,6 +1130,16 @@ theorem k_mul_negativeHalf (y : Y) (x : Half (cartanBraiding D q) (cartanBraidin
   simp only [map_mul, chevalleyInvolution_k, chevalleyInvolution_positiveHalf, neg_neg] at h
   rw [show torusScale D q y = fun i => q ^ D.pairing (D.root i) (-y) from
     funext fun i => by rw [torusScale_apply, map_neg], ← h, mul_assoc _ (k D q (-y)), k_neg_mul_k,
+    mul_one]
+
+/-- Moving `K_y` from right to left past an element of the negative half rescales each generator
+`θᵢ` by `q^⟨αᵢ, y⟩`. -/
+theorem negativeHalf_mul_k (y : Y) (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    negativeHalf D q x * k D q y =
+      k D q y * negativeHalf D q
+        (halfScale _ (cartanBraiding_symm D q) (torusScale D q (-y)) x) := by
+  rw [← one_mul (negativeHalf D q x * k D q y), ← k_mul_k_neg D q y, mul_assoc,
+    ← mul_assoc (k D q (-y)), k_mul_negativeHalf, mul_assoc (negativeHalf D q _), k_neg_mul_k,
     mul_one]
 
 /-- The Chevalley involution carries `u` into `U⁻` if and only if `u ∈ U⁺`. -/

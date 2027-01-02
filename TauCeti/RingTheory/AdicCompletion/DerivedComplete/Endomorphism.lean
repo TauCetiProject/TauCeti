@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Algebra.Module.LinearMap.End
 import TauCeti.RingTheory.Jacobson.Basic

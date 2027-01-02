@@ -275,7 +275,8 @@ theorem nonempty_iso_stokesTorsorOfLocallyNonempty_of_sdiv_eq_transition
   have hY : (Opens.grothendieckTopology (ℂˣ ⧸ Subgroup.zpowers q)).CoversTop
       (fun i ↦ stokesOpen hq (c i)) := (Opens.coversTop_iff _ _).mpr (IsOpenCover.mk hU)
   obtain ⟨f, -⟩ := Q.exists_hom_app_eq_of_sdiv_eq
-    (Q := stokesTorsorOfLocallyNonempty q ν A B hcov) hY s
+    (Q := stokesTorsorOfLocallyNonempty q ν A B hcov)
+    (stokesTorsorOfLocallyNonempty q ν A B hcov).sheaf.property hY s
     (fun i ↦ (stokesGaugeSectionEquiv hcov (op (stokesOpen hq (c i)))).symm
       (StokesGaugeSection.ofStokesGaugeInv hq (F i)))
     (fun Z i j a b ↦ by

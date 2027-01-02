@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.RepresentationTheory.Charpoly
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.RingTheory.Finiteness.Pi
 
@@ -35,6 +40,10 @@ differential forms of top degree.
 * `Derivation.characterValue_adjointDeterminant`: its value at a point `g` is `det Ad(g)`.
 * `Derivation.det_adjointActionHom`: `Ad(g)` has the same determinant on the scalar extension of
   the Lie algebra.
+* `Derivation.det_dualCotangentMap_pointConjugationBialgEquiv`: for a rational point `g`, it is the
+  determinant of the differential of conjugation by `g`.
+* `Derivation.detChar_adjointRepresentation_baseChangePointsMulEquiv`: `det Ad` does not change when
+  an `A`-valued point of `G` is regarded as an `A`-valued point of the base change of `G` to `A`.
 * `Derivation.adjointDeterminant_eq_one_of_isCocomm`: it is trivial for a commutative group.
 * `Derivation.detChar_adjointRepresentation_eq_one_of_not_finite`: the convention in infinite rank.
 * `Derivation.mapGroupLike_adjointDeterminant`: it is compatible with homomorphisms whose
@@ -74,6 +83,35 @@ theorem detChar_adjointRepresentation_mapDomain {H' : Type*} [CommRing H'] [Hopf
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, MonoidHom.comp_apply, he,
       derivationComp_adjointRepresentation]
   rw [φ.detChar_eq, Representation.detChar_comp, MonoidHom.comp_apply]
+
+/-- **The determinant of the differential of conjugation** by a rational point `g`, on the dual of
+the cotangent space at the identity, is the determinant of `Ad(g)`. -/
+theorem det_dualCotangentMap_pointConjugationBialgEquiv (g : WithConv (H →ₐ[R] R)) :
+    LinearMap.det (dualCotangentMap (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom) =
+      LinearMap.det (adjointRepresentation R H R g) := by
+  rw [← LinearMap.det_conj _ (cotangentLinearEquiv (R := R) (A := H) (B := R))]
+  congr 1
+  ext1 d
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap, cotangentLinearEquiv_dualCotangentMap,
+    LinearEquiv.apply_symm_apply, derivationComp_pointConjugationBialgEquiv,
+    mapValue_ofId_eq_pointInCounitAlgebra, adjointRepresentation_apply]
+
+/-- **The determinant of the adjoint action is compatible with base change of the group**: a
+`B`-valued point of `Spec H` and the corresponding `B`-valued point of the base change
+`Spec (B ⊗[R] H)` have the same `det Ad`. -/
+@[simp]
+theorem detChar_adjointRepresentation_baseChangePointsMulEquiv (g : WithConv (H →ₐ[R] B)) :
+    (adjointRepresentation B (B ⊗[R] H) B).detChar (AlgHom.baseChangePointsMulEquiv g) =
+      (adjointRepresentation R H B).detChar g := by
+  let φ : (adjointRepresentation R H B).Equiv ((adjointRepresentation B (B ⊗[R] H) B).comp
+      (AlgHom.baseChangePointsMulEquiv (K := B)).toMonoidHom) :=
+    .mk (tangentBaseChangeLieEquiv (R := R) (H := H) (K := B)).toLinearEquiv fun g ↦ by
+      ext1 d
+      have h := tangentBaseChangeLieEquiv_adDerivation g d
+      rwa [adDerivation_pointsMulEquiv_symm, derivationComp_pointConjugationBialgEquiv,
+        mapValue_ofId_eq_pointInCounitAlgebra, ← adjointRepresentation_apply] at h
+  rw [φ.detChar_eq, Representation.detChar_comp, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
 
 /-- The adjoint action on the scalar extension `A ⊗[R] 𝔤` of the Lie algebra has the same
 determinant as the adjoint action on the `A`-valued Lie algebra. -/

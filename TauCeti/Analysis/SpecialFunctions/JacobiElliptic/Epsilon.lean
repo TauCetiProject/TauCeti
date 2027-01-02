@@ -426,12 +426,10 @@ theorem jacobiEpsilonTau_I_mul {τ u : ℂ} (hc : nevilleTheta .c (-1 / τ) u �
 theorem jacobiETau_legendre {τ : ℂ} (hτ : 0 < τ.im) :
     jacobiETau τ * jacobiK (-1 / τ) + jacobiETau (-1 / τ) * jacobiK τ -
       jacobiK τ * jacobiK (-1 / τ) = π / 2 := by
-  have hK {σ : ℂ} (hσ : 0 < σ.im) : jacobiK σ ≠ 0 := by
-    simp [jacobiK_def, jacobiThetaThree_zero_ne_zero hσ]
   have hc {a b : ℂ} (ha : a ≠ 0) (hb : b ≠ 0) : a * b * (π / (2 * a * b)) = π / 2 := by
     field_simp
   rw [jacobiETau_eq_jacobiK_mul, jacobiETau_eq_jacobiK_mul]
-  linear_combination hc (hK hτ) (hK (im_neg_one_div_pos hτ)) -
+  linear_combination hc (jacobiK_ne_zero hτ) (jacobiK_ne_zero (im_neg_one_div_pos hτ)) -
     jacobiK τ * jacobiK (-1 / τ) * deriv_jacobiZetaTau_zero_add hτ
 
 end TauCeti

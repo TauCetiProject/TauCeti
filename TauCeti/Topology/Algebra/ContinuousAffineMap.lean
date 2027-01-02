@@ -16,6 +16,10 @@ recovers `g`; over a division ring, a nonzero-height value is `t • g (t⁻¹ �
 This construction supplies the linear functionals used to homogenize affine inequalities
 and the linear pieces used to extend piecewise-affine maps to geometric cones.
 
+The linear part of the identity map is the identity (`ContinuousAffineMap.id_contLinear`). A
+continuous affine map between modules is its linear part plus its value at `0`
+(`ContinuousAffineMap.apply_eq_linear_add_apply_zero`).
+
 Adapted from `Mei/Geometry/Convex/Homogenization/Inequalities.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca`, licensed under Apache 2.0.
@@ -24,6 +28,22 @@ Adapted from `Mei/Geometry/Convex/Homogenization/Inequalities.lean` in
 public section
 
 namespace ContinuousAffineMap
+
+/-- The linear part of the identity map is the identity. -/
+@[simp]
+theorem id_contLinear {R V P : Type*} [Ring R] [AddCommGroup V] [Module R V] [TopologicalSpace V]
+    [TopologicalSpace P] [AddTorsor V P] [IsTopologicalAddTorsor P] :
+    (ContinuousAffineMap.id R P).contLinear = .id R V := by
+  ext v
+  simp [ContinuousAffineMap.id]
+
+/-- A continuous affine map on a module is its linear part plus its value at `0`. Unlike in
+`ContinuousAffineMap.decomp`, the topologies need not be compatible with the module structures, and
+the linear part is not bundled as a continuous map. -/
+theorem apply_eq_linear_add_apply_zero {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
+    [TopologicalSpace V] [AddCommGroup W] [Module R W] [TopologicalSpace W] (f : V →ᴬ[R] W)
+    (x : V) : f x = f.toAffineMap.linear x + f 0 := by
+  simpa only [coe_toAffineMap, Pi.add_apply] using congrFun f.toAffineMap.decomp x
 
 section Ring
 

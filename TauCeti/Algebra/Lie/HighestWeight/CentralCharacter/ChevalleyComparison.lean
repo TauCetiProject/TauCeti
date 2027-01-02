@@ -23,12 +23,12 @@ isomorphism of algebras
 
 `Z(U(L)) ≃ₐ[K] S(L)^L`
 
-from the centre to the invariant polynomials (`TauCeti.harishChandraChevalleyIso b`). It depends
-on the Cartan subalgebra, the base and the translation by `-ρ` built into the linear
-Harish-Chandra isomorphism; it is not the symmetrization map, which identifies `S(L)^L` with the
-centre only linearly. Its value at a central element `z` is the invariant polynomial whose
-restriction to `H` is the linear Harish-Chandra projection of `z`, so its restriction evaluated at
-a weight `λ` is the central character `χ_{λ - ρ}(z)`.
+from the centre to the invariant polynomials (`TauCeti.harishChandraChevalleyIso b`). The
+construction uses a base `b` and the translation by `-ρ`. For fixed `H`, the resulting isomorphism
+is independent of `b` by `TauCeti.hcProjectionLinear_eq`. In contrast, symmetrization identifies
+`S(L)^L` with the centre only linearly. The image of a central element `z` under the isomorphism
+is the invariant polynomial whose restriction to `H` is the linear Harish-Chandra projection of
+`z`. Evaluating this restriction at a weight `λ` gives the central character `χ_{λ - ρ}(z)`.
 
 ## Main definitions
 
@@ -76,8 +76,9 @@ local notation "U" => _root_.UniversalEnvelopingAlgebra K
 
 /-- **The centre of the enveloping algebra is isomorphic to the invariant polynomials**,
 `Z(U(L)) ≃ₐ[K] S(L)^L`: the linear Harish-Chandra isomorphism `Z(U(L)) ≃ₐ[K] S(H)^W` followed by
-the inverse of Chevalley's restriction isomorphism `S(L)^L ≃ₐ[K] S(H)^W`. It depends on `H`, on
-the base `b` and on the translation by `-ρ`. -/
+the inverse of Chevalley's restriction isomorphism `S(L)^L ≃ₐ[K] S(H)^W`. The construction uses
+`b` and the translation by `-ρ`, but for fixed `H` the isomorphism is independent of `b` by
+`TauCeti.hcProjectionLinear_eq`. -/
 noncomputable def harishChandraChevalleyIso :
     Subalgebra.center K (U L) ≃ₐ[K] lieInvariants K L L :=
   (harishChandraLinearIso b).trans H.lieChevalleyRestrictionIso.symm

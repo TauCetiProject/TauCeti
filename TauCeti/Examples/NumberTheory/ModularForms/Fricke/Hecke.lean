@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Hecke
 public import TauCeti.NumberTheory.ModularForms.Fricke.Hecke
 public import Mathlib.NumberTheory.MulChar.Lemmas
+import TauCeti.Data.ZMod.OrderOf
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
 
@@ -40,20 +41,12 @@ abbrev two : (ZMod 5)ˣ := ZMod.unitOfCoprime 2 (by norm_num)
 theorem coe_two : ((two : (ZMod 5)ˣ) : ZMod 5) = 2 :=
   ZMod.coe_unitOfCoprime 2 _
 
-/-- `2` has order `4` modulo `5`. -/
-theorem orderOf_two : orderOf two = 4 := by
-  rw [orderOf_eq_iff (by norm_num)]
-  refine ⟨Units.ext ?_, fun m hm h0 ↦ ?_⟩
-  · rw [Units.val_pow_eq_pow_val, coe_two]
-    decide
-  · rw [Ne, Units.ext_iff, Units.val_pow_eq_pow_val, coe_two]
-    interval_cases m <;> decide
-
 /-- `2` generates `(ZMod 5)ˣ`. -/
 theorem mem_zpowers_two (x : (ZMod 5)ˣ) : x ∈ Subgroup.zpowers two := by
   have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
   have htop : Subgroup.zpowers two = ⊤ := Subgroup.eq_top_of_card_eq _ (by
-    rw [Nat.card_zpowers, orderOf_two, Nat.card_eq_fintype_card, ZMod.card_units])
+    rw [Nat.card_zpowers, ZMod.orderOf_unitOfCoprime_two_five, Nat.card_eq_fintype_card,
+      ZMod.card_units])
   rw [htop]
   exact Subgroup.mem_top x
 

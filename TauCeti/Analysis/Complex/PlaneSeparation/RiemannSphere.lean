@@ -40,7 +40,7 @@ such a point turns it into a bounded Jordan domain of the plane.
 
 ## References
 
-* A. Hatcher, *Algebraic Topology*, Section 2.B, Corollary 2B.2.
+* A. Hatcher, *Algebraic Topology*, Section 2.B, Proposition 2B.1(b) and the paragraph after it.
 -/
 
 public section
