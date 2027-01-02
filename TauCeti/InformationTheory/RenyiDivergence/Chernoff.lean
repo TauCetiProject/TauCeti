@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
-public import TauCeti.InformationTheory.RenyiDivergence.Basic
 public import TauCeti.InformationTheory.RenyiDivergence.RenyiMeasure
 import TauCeti.InformationTheory.Hellinger.Continuity
 import TauCeti.InformationTheory.KullbackLeibler.Basic
@@ -25,23 +24,22 @@ It follows from a minimax identity for relative entropy and the variational form
 divergence. No hypothesis is made on the measurable space, and both sides may be infinite, which
 happens exactly when `μ` and `ν` are mutually singular.
 
-The orders that attain the supremum are described by the Rényi measure `ρ_a`, the normalized
-geometric mean of `μ` and `ν`: an order `a` maximizes `(1 - a) D_a(μ ‖ ν)` on `(0, 1)` exactly when
-`ρ_a` is equidistant from `μ` and `ν`, that is `KL(ρ_a ‖ μ) = KL(ρ_a ‖ ν)`. If moreover
-`D_a(μ ‖ ν) ≠ ∞`, then `ρ_a` attains the Chernoff information. Such an order exists if `μ` and `ν`
-are absolutely continuous with respect to each other. It need not exist otherwise.
+The orders that attain the supremum are described by the Rényi measure `ρ_a`, the geometric mean
+of `μ` and `ν`. It is normalized to a probability measure when `D_a(μ ‖ ν) ≠ ∞`, and it is the zero
+measure when `μ` and `ν` are mutually singular. An order `a` maximizes `(1 - a) D_a(μ ‖ ν)` on
+`(0, 1)` exactly when `ρ_a` is equidistant from `μ` and `ν`, that is `KL(ρ_a ‖ μ) = KL(ρ_a ‖ ν)`.
+If moreover `D_a(μ ‖ ν) ≠ ∞`, then `ρ_a` attains the Chernoff information. Such an order exists if
+`μ` and `ν` are absolutely continuous with respect to each other. It need not exist otherwise.
 
 ## Main statements
 
 * `MeasureTheory.Measure.iInf_max_klDiv_eq_iSup_one_sub_mul_renyiDiv`: Chernoff's formula.
-* `MeasureTheory.Measure.iInf_max_klDiv_eq_top_iff`,
-  `MeasureTheory.Measure.iInf_max_klDiv_eq_zero_iff`: when the Chernoff information is infinite, and
-  when it vanishes.
+* `MeasureTheory.Measure.iInf_max_klDiv_eq_top_iff`: when the Chernoff information is infinite.
 * `TauCeti.klDiv_renyiMeasure_eq_klDiv_renyiMeasure_iff_isMaxOn`: the maximizing orders are those at
   which the Rényi measure is equidistant from `μ` and `ν`.
 * `TauCeti.iInf_max_klDiv_eq_one_sub_mul_renyiDiv_of_isMaxOn`,
   `TauCeti.max_klDiv_renyiMeasure_eq_iInf_of_isMaxOn`: the value of the Chernoff information at a
-  maximizing order, and the Rényi measure of that order attains it.
+  maximizing order, and, if `D_a(μ ‖ ν) ≠ ∞`, the Rényi measure of that order attains it.
 * `MeasureTheory.Measure.exists_isMaxOn_one_sub_mul_renyiDiv`: existence of a maximizing order.
 
 ## References
@@ -103,19 +101,6 @@ theorem _root_.MeasureTheory.Measure.iInf_max_klDiv_eq_top_iff (μ ν : Measure 
     exact IsProbabilityMeasure.ne_zero ξ <|
       Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hξν (hs.mono_ac hξμ .rfl)
 
-/-- For a probability measure `μ` and a finite measure `ν`, the infimum over probability measures
-`ξ` of `max (KL(ξ ‖ μ)) (KL(ξ ‖ ν))` is `0` exactly when `μ = ν`. -/
-theorem _root_.MeasureTheory.Measure.iInf_max_klDiv_eq_zero_iff (μ ν : Measure X)
-    [IsProbabilityMeasure μ] [IsFiniteMeasure ν] :
-    ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ), max (klDiv ξ μ) (klDiv ξ ν) = 0 ↔ μ = ν := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · have := nonempty_of_isProbabilityMeasure μ
-    obtain ⟨ξ, _, hξ⟩ := μ.exists_isProbabilityMeasure_max_klDiv_eq_iInf ν
-    obtain ⟨hμ, hν⟩ := max_eq_bot.1 (hξ.trans h)
-    exact (klDiv_eq_zero_iff.1 hμ).symm.trans (klDiv_eq_zero_iff.1 hν)
-  · rintro rfl
-    exact nonpos_iff_eq_zero.1 <| iInf₂_le_of_le μ inferInstance (by simp)
-
 variable [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
 
 /-- If the order `a` maximizes `(1 - a) D_a(μ ‖ ν)` on `(0, 1)`, then the Chernoff information of
@@ -143,14 +128,9 @@ theorem max_klDiv_renyiMeasure_eq_iInf_of_isMaxOn (ha₀ : 0 < a) (ha₁ : a < 1
   have heq : ENNReal.ofReal a * klDiv ξ μ + ENNReal.ofReal (1 - a) * klDiv ξ ν =
       ENNReal.ofReal (1 - a) * renyiDiv a μ ν := by
     refine le_antisymm ?_ (mul_renyiDiv_le_mul_klDiv_add_mul_klDiv ha₀ ha₁)
-    calc ENNReal.ofReal a * klDiv ξ μ + ENNReal.ofReal (1 - a) * klDiv ξ ν
-        ≤ ENNReal.ofReal a * max (klDiv ξ μ) (klDiv ξ ν) +
-            ENNReal.ofReal (1 - a) * max (klDiv ξ μ) (klDiv ξ ν) := by
-          gcongr
-          exacts [le_max_left _ _, le_max_right _ _]
-      _ = ENNReal.ofReal (1 - a) * renyiDiv a μ ν := by
-          rw [← add_mul, ← ENNReal.ofReal_add ha₀.le (sub_nonneg.2 ha₁.le), add_sub_cancel,
-            ENNReal.ofReal_one, one_mul, hξ, hV]
+    have hadd : ENNReal.ofReal a + ENNReal.ofReal (1 - a) = 1 := by
+      rw [← ENNReal.ofReal_add ha₀.le (sub_nonneg.2 ha₁.le), add_sub_cancel, ENNReal.ofReal_one]
+    exact (Convex.combo_le_max (𝕜 := ℝ≥0∞) _ _ zero_le zero_le hadd).trans_eq (hξ.trans hV)
   rwa [(mul_klDiv_add_mul_klDiv_eq_mul_renyiDiv_iff ha₀ ha₁ h).1 heq] at hξ
 
 /-- **The maximizing orders.** For probability measures `μ` and `ν` and `0 < a < 1`, the Rényi
@@ -172,7 +152,8 @@ theorem klDiv_renyiMeasure_eq_klDiv_renyiMeasure_iff_isMaxOn (ha₀ : 0 < a) (ha
     rw [← ENNReal.ofReal_add ha₀.le (sub_nonneg.2 ha₁.le), add_sub_cancel, ENNReal.ofReal_one]
   refine ⟨fun heq ↦ isMaxOn_iff.2 fun b hb ↦ ?_, fun hmax ↦ ?_⟩
   · have := isProbabilityMeasure_renyiMeasure ha₀ h
-    rw [← heq, ← add_mul, hadd, one_mul] at hsum
+    rw [← heq, ← smul_eq_mul, ← smul_eq_mul (ENNReal.ofReal (1 - a)),
+      Convex.combo_self hadd] at hsum
     calc ENNReal.ofReal (1 - b) * renyiDiv b μ ν
         ≤ ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ), max (klDiv ξ μ) (klDiv ξ ν) := by
           rw [μ.iInf_max_klDiv_eq_iSup_one_sub_mul_renyiDiv ν]

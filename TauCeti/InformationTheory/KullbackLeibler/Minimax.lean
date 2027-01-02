@@ -49,6 +49,8 @@ The infimum is computed for Bernoulli laws in
 * `MeasureTheory.Measure.exists_isProbabilityMeasure_max_klDiv_eq_iInf`,
   `TauCeti.existsUnique_isProbabilityMeasure_max_klDiv_eq_iInf` and
   `MeasureTheory.Measure.iInf_max_klDiv_eq_iSup_iInf`: the same three statements for two measures.
+* `MeasureTheory.Measure.iInf_max_klDiv_eq_zero_iff`: for a probability measure `μ` and a finite
+  measure `ν`, the infimum for the two measures is `0` exactly when `μ = ν`.
 * `TauCeti.iInf_max_klDiv_pi_le`: the infimum for two finite products of probability measures is at
   most the sum of the infima for the factors.
 
@@ -221,6 +223,19 @@ theorem _root_.MeasureTheory.Measure.iInf_max_klDiv_eq_iSup_iInf (μ ν : Measur
         ENNReal.ofReal a * klDiv ξ μ + ENNReal.ofReal (1 - a) * klDiv ξ ν :=
   (Measure.convexOn_klDiv_left_isProbabilityMeasure μ).iInf₂_max_eq_iSup₂_iInf₂
     (Measure.convexOn_klDiv_left_isProbabilityMeasure ν)
+
+/-- For a probability measure `μ` and a finite measure `ν`, the infimum over probability measures
+`ξ` of `max (klDiv ξ μ) (klDiv ξ ν)` is `0` exactly when `μ = ν`. -/
+theorem _root_.MeasureTheory.Measure.iInf_max_klDiv_eq_zero_iff (μ ν : Measure X)
+    [IsProbabilityMeasure μ] [IsFiniteMeasure ν] :
+    ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ), max (klDiv ξ μ) (klDiv ξ ν) = 0 ↔ μ = ν := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have := nonempty_of_isProbabilityMeasure μ
+    obtain ⟨ξ, _, hξ⟩ := μ.exists_isProbabilityMeasure_max_klDiv_eq_iInf ν
+    obtain ⟨hμ, hν⟩ := max_eq_bot.1 (hξ.trans h)
+    exact (klDiv_eq_zero_iff.1 hμ).symm.trans (klDiv_eq_zero_iff.1 hν)
+  · rintro rfl
+    exact nonpos_iff_eq_zero.1 <| iInf₂_le_of_le μ inferInstance (by simp)
 
 end Pair
 
