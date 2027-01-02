@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LocalField.Unramified.ReductiveGroup
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Algebra.AlgebraicGroup.Borel.Descent
-import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.FieldTheory.Galois.Restriction
@@ -115,10 +114,8 @@ theorem reductiveCommHopfAlgProperty.eventually_exists_isBorel_adicCompletion
         HopfIdeal.IsBorel (v.adicCompletion K)
           (FiniteTypeCommHopfAlgCat.baseChange (K := v.adicCompletion K) H).obj B := by
   -- a Borel subgroup `B` over a finite Galois extension `L` with `σ(B) = g σ B (g σ)⁻¹`
-  obtain ⟨L₀, _, r, ⟨T⟩⟩ :=
-    SplitMaximalTorus.exists_finiteDimensional_nonempty_baseChange K H.obj
-  obtain ⟨B₀, hB₀, -⟩ := T.exists_isBorel hH.baseChange
-  obtain ⟨L, _, _, B, hB, hg⟩ := hB₀.exists_isGalois_mapScalarsHopfIdeal_eq_conjugate
+  obtain ⟨L, _, _, B, hB, hg⟩ :=
+    HopfIdeal.exists_isGalois_isBorel_mapScalarsHopfIdeal_eq_conjugate K H.obj
   choose g hg using hg
   have : NumberField L := .of_module_finite K L
   -- a smooth model with connected fibres outside a finite set `S` of places

@@ -15,19 +15,21 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 # Central closed subgroups under base change
 
 This file proves that extension of scalars preserves central Hopf ideals (equivalently, central
-closed subgroup schemes), and that a faithfully flat extension of scalars also reflects them.
-Preservation is also stated for base change along an arbitrary homomorphism of `k`-algebras, and
-reflection for base change along a faithfully flat one.
+closed subgroup schemes), and that a pure extension of scalars, for instance a faithfully flat one,
+also reflects them. Preservation is also stated for base change along an arbitrary homomorphism of
+`k`-algebras, and reflection for base change along a pure one.
 
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.isCentral_baseChangeHopfIdeal`: base change preserves central Hopf
   ideals.
+* `TauCeti.CommHopfAlgCat.isCentral_of_baseChangeHopfIdeal_of_isPure`: a pure base change reflects
+  centrality of closed subgroup schemes.
 * `TauCeti.CommHopfAlgCat.isCentral_baseChangeHopfIdeal_iff`: a faithfully flat base change
   preserves and reflects centrality of closed subgroup schemes.
 * `TauCeti.CommHopfAlgCat.isCentral_mapScalarsHopfIdeal` and
   `TauCeti.CommHopfAlgCat.isCentral_mapScalarsHopfIdeal_iff`: the same for base change along a
-  homomorphism of `k`-algebras, respectively a faithfully flat one.
+  homomorphism of `k`-algebras, respectively a pure one.
 
 ## References
 
@@ -72,21 +74,18 @@ theorem isCentral_mapScalarsHopfIdeal
     (EquivLike.surjective
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm)
 
-section FaithfullyFlat
-
-variable {K : Type w} [CommRing K] [Algebra k K] [Module.FaithfullyFlat k K]
-
-/-- Centrality of a closed subgroup scheme is reflected by a faithfully flat base change. Every
-point of the subgroup and every test point extend to the value algebra `K ⊗[k] B`, where they
+/-- Centrality of a closed subgroup scheme is reflected by base change along a pure map `k → K`.
+Every point of the subgroup and every test point extend to the value algebra `K ⊗[k] B`, where they
 commute, and `B` embeds in `K ⊗[k] B`. -/
-theorem isCentral_of_baseChangeHopfIdeal {J : HopfIdeal k H}
+theorem isCentral_of_baseChangeHopfIdeal_of_isPure {K : Type w} [CommRing K] [Algebra k K]
+    (hK : (algebraMap k K).IsPure) {J : HopfIdeal k H}
     (hJ : (baseChangeHopfIdeal (K := K) J).IsCentral) : J.IsCentral := by
   rw [isCentral_iff_forall_isCentralPoint]
   intro A g hg
   rw [HopfAlgebra.isCentralPoint_def]
   intro B _ _ φ h
   let j : B →ₐ[k] K ⊗[k] B := Algebra.TensorProduct.includeRight
-  have hj : Function.Injective j := Module.FaithfullyFlat.tensorProduct_mk_injective B
+  have hj : Function.Injective j := hK.injective_tensorProduct_mk B
   let e := AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := K ⊗[k] B)
   have hmem : e (AlgHom.mapValue (j.comp φ) g) ∈
       quotientPointsSubgroup (baseChange (K := K) H) (baseChangeHopfIdeal (K := K) J)
@@ -101,6 +100,16 @@ theorem isCentral_of_baseChangeHopfIdeal {J : HopfIdeal k H}
   rw [← MonoidHom.comp_apply, ← AlgHom.mapValue_comp]
   exact hcentral.commute _
 
+section FaithfullyFlat
+
+variable {K : Type w} [CommRing K] [Algebra k K] [Module.FaithfullyFlat k K]
+
+/-- Centrality of a closed subgroup scheme is reflected by a faithfully flat base change. -/
+theorem isCentral_of_baseChangeHopfIdeal {J : HopfIdeal k H}
+    (hJ : (baseChangeHopfIdeal (K := K) J).IsCentral) : J.IsCentral :=
+  isCentral_of_baseChangeHopfIdeal_of_isPure (RingHom.faithfullyFlat_algebraMap_iff.mpr ‹_›).isPure
+    hJ
+
 /-- A faithfully flat base change preserves and reflects centrality of closed subgroup
 schemes. -/
 -- Do not index on the bundled carrier, whose coercion may reduce before simplification.
@@ -112,18 +121,18 @@ theorem isCentral_baseChangeHopfIdeal_iff (J : HopfIdeal k H) :
 
 end FaithfullyFlat
 
-/-- Base change along a faithfully flat homomorphism of `k`-algebras preserves and reflects
-centrality of closed subgroup schemes. -/
+/-- Base change along a pure homomorphism of `k`-algebras, for instance a faithfully flat one,
+preserves and reflects centrality of closed subgroup schemes. -/
 theorem isCentral_mapScalarsHopfIdeal_iff
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
-    {f : K₁ →ₐ[k] K₂} (hf : f.toRingHom.FaithfullyFlat)
+    {f : K₁ →ₐ[k] K₂} (hf : f.toRingHom.IsPure)
     {I : HopfIdeal K₁ (baseChange (K := K₁) H)} :
     (mapScalarsHopfIdeal f I).IsCentral ↔ I.IsCentral := by
   refine ⟨fun h ↦ ?_, isCentral_mapScalarsHopfIdeal f⟩
   let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
   have : IsScalarTower k K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
-  have : Module.FaithfullyFlat K₁ K₂ := hf
-  refine isCentral_of_baseChangeHopfIdeal (K := K₂) ?_
+  rw [← RingHom.algebraMap_toAlgebra f.toRingHom] at hf
+  refine isCentral_of_baseChangeHopfIdeal_of_isPure hf ?_
   rw [← comapOfSurjective_mapScalarsHopfIdeal f f.algebraMap_toAlgebra_apply]
   exact h.comapOfSurjective_of_bijective _
     (EquivLike.injective (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂)) _

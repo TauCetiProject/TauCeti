@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
+public import TauCeti.RingTheory.RingHom.Pure
 
 /-!
 # Base change of Hopf ideals
@@ -54,6 +55,9 @@ along `h ↦ 1 ⊗ h`.
   augmentation ideal, so the identity section base-changes to the identity section.
 * `TauCeti.HopfIdeal.baseChangeHopfIdeal_eq_augmentation_of_algHom`: along a `k`-algebra map
   `K₁ → K₂`, triviality of the closed subgroup cut out by `J` passes from `K₁` to `K₂`.
+* `TauCeti.CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal_iff_of_isPure` and
+  `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_le_iff_of_isPure`: along a pure map of base rings,
+  base change reflects membership in Hopf ideals and containment of Hopf ideals.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_le_iff_of_faithfullyFlat`: faithfully flat base
   change reflects containment of Hopf ideals.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_injective`: faithfully flat base change reflects
@@ -318,6 +322,23 @@ theorem baseChangeHopfIdeal_le_iff (halg : Function.Injective (algebraMap k K))
     exact (mkQuotient_eq_zero_iff H J' x).mp hzero
   · exact baseChangeHopfIdeal_mono
 
+/-- If `k → K` is pure, for instance faithfully flat or split, then an element `x` lies in a Hopf
+ideal `J` if and only if `1 ⊗ x` lies in its base change. -/
+theorem one_tmul_mem_baseChangeHopfIdeal_iff_of_isPure (hK : (algebraMap k K).IsPure)
+    {J : HopfIdeal k H} {x : H} :
+    (1 : K) ⊗ₜ[k] x ∈ baseChangeHopfIdeal (K := K) J ↔ x ∈ J := by
+  rw [mem_baseChangeHopfIdeal_iff, baseChangeMap_apply_tmul, ← mkQuotient_eq_zero_iff H J x]
+  exact map_eq_zero_iff (TensorProduct.mk k K (CommHopfAlgCat.quotient H J) 1)
+    (hK.injective_tensorProduct_mk _)
+
+/-- If `k → K` is pure, for instance faithfully flat or split, then base change preserves and
+reflects containment of Hopf ideals. -/
+theorem baseChangeHopfIdeal_le_iff_of_isPure (hK : (algebraMap k K).IsPure)
+    {J J' : HopfIdeal k H} :
+    baseChangeHopfIdeal (K := K) J ≤ baseChangeHopfIdeal (K := K) J' ↔ J ≤ J' :=
+  ⟨fun h _ hx ↦ (one_tmul_mem_baseChangeHopfIdeal_iff_of_isPure hK).mp
+    (h (one_tmul_mem_baseChangeHopfIdeal hx)), baseChangeHopfIdeal_mono⟩
+
 section FaithfullyFlat
 
 variable [Module.FaithfullyFlat k K]
@@ -328,24 +349,8 @@ Contravariantly, one closed subgroup scheme is contained in another exactly when
 after base change. -/
 @[simp]
 theorem baseChangeHopfIdeal_le_iff_of_faithfullyFlat (J J' : HopfIdeal k H) :
-    baseChangeHopfIdeal (K := K) J ≤ baseChangeHopfIdeal (K := K) J' ↔ J ≤ J' := by
-  rw [← HopfIdeal.toIdeal_le_toIdeal, baseChangeHopfIdeal_toIdeal,
-    baseChangeHopfIdeal_toIdeal]
-  constructor
-  · intro hJJ'
-    have hcomp : (Algebra.TensorProduct.comm k K H).toRingHom.comp
-        Algebra.TensorProduct.includeRight.toRingHom = algebraMap H (H ⊗[k] K) := by
-      ext x
-      exact DFunLike.congr_fun
-        (Algebra.TensorProduct.comm_comp_includeRight k K H) x
-    have hmap : J.toIdeal.map (algebraMap H (H ⊗[k] K)) ≤
-        J'.toIdeal.map (algebraMap H (H ⊗[k] K)) := by
-      rw [← hcomp, ← Ideal.map_map, ← Ideal.map_map]
-      exact Ideal.map_mono hJJ'
-    exact Ideal.le_comap_map.trans <|
-      (Ideal.comap_mono hmap).trans_eq
-        (Ideal.comap_map_eq_self_of_faithfullyFlat J'.toIdeal)
-  · exact Ideal.map_mono
+    baseChangeHopfIdeal (K := K) J ≤ baseChangeHopfIdeal (K := K) J' ↔ J ≤ J' :=
+  baseChangeHopfIdeal_le_iff_of_isPure (RingHom.faithfullyFlat_algebraMap_iff.mpr ‹_›).isPure
 
 /-- Faithfully flat base change reflects equality of Hopf ideals. -/
 theorem baseChangeHopfIdeal_injective :
@@ -359,9 +364,9 @@ theorem baseChangeHopfIdeal_injective :
 only if `1 ⊗ x` lies in its base change. -/
 @[simp↓ high]
 theorem one_tmul_mem_baseChangeHopfIdeal_iff (J : HopfIdeal k H) (x : H) :
-    (1 : K) ⊗ₜ[k] x ∈ baseChangeHopfIdeal (K := K) J ↔ x ∈ J := by
-  rw [mem_baseChangeHopfIdeal_iff, baseChangeMap_apply_tmul,
-    Module.FaithfullyFlat.one_tmul_eq_zero_iff, _root_.CommHopfAlgCat.mkQuotient_eq_zero_iff]
+    (1 : K) ⊗ₜ[k] x ∈ baseChangeHopfIdeal (K := K) J ↔ x ∈ J :=
+  one_tmul_mem_baseChangeHopfIdeal_iff_of_isPure
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr ‹_›).isPure
 
 end FaithfullyFlat
 

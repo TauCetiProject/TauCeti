@@ -12,20 +12,22 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 /-!
 # Descent of normal closed subgroups
 
-Normality of a closed subgroup can be checked after a faithfully flat extension of scalars, for
-instance an extension of the ground field. The pointwise criterion for normality is reflected by
-the injective map from any value algebra into its scalar extension. This permits descent of the
-normality condition in the construction of solvable radicals.
+Normality of a closed subgroup can be checked after a pure extension of scalars, for instance a
+faithfully flat one such as an extension of the ground field. The pointwise criterion for normality
+is reflected by the injective map from any value algebra into its scalar extension. This permits
+descent of the normality condition in the construction of solvable radicals.
 
 ## Main results
 
+* `TauCeti.CommHopfAlgCat.isNormal_of_baseChangeHopfIdeal_of_isPure`: a pure base change reflects
+  normality of closed subgroup schemes.
 * `TauCeti.CommHopfAlgCat.isNormal_of_baseChangeHopfIdeal` and
   `TauCeti.CommHopfAlgCat.isNormal_baseChangeHopfIdeal_iff`: a faithfully flat base change reflects
   normality of closed subgroup schemes.
 * `TauCeti.CommHopfAlgCat.isNormal_mapScalarsHopfIdeal_iff` and
   `TauCeti.CommHopfAlgCat.isNormal_mapScalarsHopfIdeal_algEquiv_iff`: normality is preserved and
-  reflected by base change along a faithfully flat homomorphism of `k`-algebras, in particular along
-  an equivalence.
+  reflected by base change along a pure homomorphism of `k`-algebras, in particular along an
+  equivalence.
 -/
 
 public section
@@ -40,12 +42,9 @@ universe u v w x
 variable {k : Type u} [CommRing k]
 variable {H : _root_.CommHopfAlgCat.{v} k}
 
-section BaseChange
-
-variable {K : Type w} [CommRing K] [Algebra k K] [Module.FaithfullyFlat k K]
-
-/-- Normality of a closed subgroup is reflected by a faithfully flat base change. -/
-theorem isNormal_of_baseChangeHopfIdeal {I : HopfIdeal k H}
+/-- Normality of a closed subgroup is reflected by base change along a pure map `k → K`. -/
+theorem isNormal_of_baseChangeHopfIdeal_of_isPure {K : Type w} [CommRing K] [Algebra k K]
+    (hK : (algebraMap k K).IsPure) {I : HopfIdeal k H}
     (hI : (baseChangeHopfIdeal (K := K) I).IsNormal) : I.IsNormal := by
   rw [isNormal_iff_quotientPointsSubgroup_normal]
   intro A
@@ -70,10 +69,20 @@ theorem isNormal_of_baseChangeHopfIdeal {I : HopfIdeal k H}
     (mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem I _).mpr hconj
   rw [mem_quotientPointsSubgroup_iff] at hmap ⊢
   intro x hx
-  have hinj : Function.Injective j := Module.FaithfullyFlat.tensorProduct_mk_injective A
+  have hinj : Function.Injective j := hK.injective_tensorProduct_mk A
   have hz : j ((g * n * g⁻¹).ofConv x) = 0 := by
     simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] using hmap x hx
   exact hinj (hz.trans (map_zero j).symm)
+
+section FaithfullyFlat
+
+variable {K : Type w} [CommRing K] [Algebra k K] [Module.FaithfullyFlat k K]
+
+/-- Normality of a closed subgroup is reflected by a faithfully flat base change. -/
+theorem isNormal_of_baseChangeHopfIdeal {I : HopfIdeal k H}
+    (hI : (baseChangeHopfIdeal (K := K) I).IsNormal) : I.IsNormal :=
+  isNormal_of_baseChangeHopfIdeal_of_isPure
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr ‹_›).isPure hI
 
 /-- A closed subgroup is normal exactly when its base change along a faithfully flat extension of
 scalars is normal. -/
@@ -82,20 +91,20 @@ theorem isNormal_baseChangeHopfIdeal_iff (I : HopfIdeal k H) :
     (baseChangeHopfIdeal (K := K) I).IsNormal ↔ I.IsNormal :=
   ⟨isNormal_of_baseChangeHopfIdeal, isNormal_baseChangeHopfIdeal⟩
 
-end BaseChange
+end FaithfullyFlat
 
-/-- A closed subgroup is normal exactly when its base change along a faithfully flat homomorphism
-of `k`-algebras is normal. -/
+/-- A closed subgroup is normal exactly when its base change along a pure homomorphism of
+`k`-algebras, for instance a faithfully flat one, is normal. -/
 theorem isNormal_mapScalarsHopfIdeal_iff
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
-    {f : K₁ →ₐ[k] K₂} (hf : f.toRingHom.FaithfullyFlat)
+    {f : K₁ →ₐ[k] K₂} (hf : f.toRingHom.IsPure)
     {I : HopfIdeal K₁ (baseChange (K := K₁) H)} :
     (mapScalarsHopfIdeal f I).IsNormal ↔ I.IsNormal := by
   refine ⟨fun h ↦ ?_, isNormal_mapScalarsHopfIdeal f⟩
   let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
   have : IsScalarTower k K₁ K₂ := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
-  have : Module.FaithfullyFlat K₁ K₂ := hf
-  refine isNormal_of_baseChangeHopfIdeal (K := K₂) ?_
+  rw [← RingHom.algebraMap_toAlgebra f.toRingHom] at hf
+  refine isNormal_of_baseChangeHopfIdeal_of_isPure hf ?_
   rw [← comapOfSurjective_mapScalarsHopfIdeal f f.algebraMap_toAlgebra_apply]
   exact h.comapOfSurjective_of_bijective _
     (EquivLike.injective (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂)) _

@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+public import TauCeti.RingTheory.RingHom.Pure
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
@@ -47,10 +47,10 @@ automorphism of `S` or of `S'`.
   group, intersections of closed subgroups and the trivial subgroup.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_comapOfSurjective`: base change commutes with pulling
   back along the scalar extension of a surjective homomorphism `H → L`.
-* `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff`,
-  `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_injective` and
-  `TauCeti.CommHopfAlgCat.map_mem_mapScalarsHopfIdeal_iff`: for faithfully flat `f`, base change
-  reflects containment, equality and membership.
+* `TauCeti.CommHopfAlgCat.map_mem_mapScalarsHopfIdeal_iff`,
+  `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff` and
+  `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_injective`: for pure `f`, for instance faithfully flat
+  `f`, base change reflects membership, containment and equality.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_conjugate`: the base change of the conjugate by
   `g ∈ G(S)` is the conjugate of the base change by `f(g)`.
 
@@ -293,39 +293,35 @@ theorem mapScalarsHopfIdeal_augmentation (f : S →ₐ[k] S') :
   rw [← baseChangeHopfIdeal_augmentation, mapScalarsHopfIdeal_baseChangeHopfIdeal,
     baseChangeHopfIdeal_augmentation]
 
-/-- Base change along a faithfully flat homomorphism preserves and reflects containment of Hopf
-ideals. -/
-theorem mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff {f : S →ₐ[k] S'}
-    (hf : f.toRingHom.FaithfullyFlat) {I J : HopfIdeal S (S ⊗[k] H)} :
-    mapScalarsHopfIdeal f I ≤ mapScalarsHopfIdeal f J ↔ I ≤ J := by
-  let _ : Algebra S S' := f.toRingHom.toAlgebra
-  have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
-  have : Module.FaithfullyFlat S S' := hf
-  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f f.algebraMap_toAlgebra_apply,
-    mapScalarsHopfIdeal_eq_comapOfSurjective f f.algebraMap_toAlgebra_apply,
-    HopfIdeal.comapOfSurjective_le_comapOfSurjective_iff,
-    baseChangeHopfIdeal_le_iff_of_faithfullyFlat]
-
-/-- Base change of Hopf ideals along a faithfully flat homomorphism is injective. -/
-theorem mapScalarsHopfIdeal_injective {f : S →ₐ[k] S'} (hf : f.toRingHom.FaithfullyFlat) :
-    Function.Injective (mapScalarsHopfIdeal (H := H) f) := fun _ _ h ↦
-  le_antisymm ((mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff hf).mp h.le)
-    ((mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff hf).mp h.ge)
-
-/-- Along a faithfully flat homomorphism `f`, an element lies in `I` exactly when its image under
-`f ⊗ id` lies in `mapScalarsHopfIdeal f I`. -/
-theorem map_mem_mapScalarsHopfIdeal_iff {f : S →ₐ[k] S'} (hf : f.toRingHom.FaithfullyFlat)
+/-- Along a pure homomorphism `f`, for instance a faithfully flat one, an element lies in `I`
+exactly when its image under `f ⊗ id` lies in `mapScalarsHopfIdeal f I`. -/
+theorem map_mem_mapScalarsHopfIdeal_iff {f : S →ₐ[k] S'} (hf : f.toRingHom.IsPure)
     {I : HopfIdeal S (S ⊗[k] H)} {x : S ⊗[k] H} :
     Algebra.TensorProduct.map f (AlgHom.id k H) x ∈ mapScalarsHopfIdeal f I ↔ x ∈ I := by
   let _ : Algebra S S' := f.toRingHom.toAlgebra
   have : IsScalarTower k S S' := .of_algebraMap_eq fun c ↦ (f.commutes c).symm
-  have : Module.FaithfullyFlat S S' := hf
   have hs (s : S) : algebraMap S S' s = f s := f.algebraMap_toAlgebra_apply s
   have hf' : IsScalarTower.toAlgHom k S S' = f := AlgHom.ext hs
+  rw [← RingHom.algebraMap_toAlgebra f.toRingHom] at hf
   rw [mapScalarsHopfIdeal_eq_comapOfSurjective f hs, HopfIdeal.mem_comapOfSurjective,
     BialgEquiv.coe_toBialgHom, ← hf', ← TensorProduct.baseChangeTowerBialgEquiv_one_tmul,
     BialgEquiv.symm_apply_apply]
-  exact one_tmul_mem_baseChangeHopfIdeal_iff (H := baseChange (K := S) H) I x
+  exact one_tmul_mem_baseChangeHopfIdeal_iff_of_isPure (H := baseChange (K := S) H) hf
+
+/-- Base change along a pure homomorphism, for instance a faithfully flat one, preserves and
+reflects containment of Hopf ideals. -/
+theorem mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff {f : S →ₐ[k] S'}
+    (hf : f.toRingHom.IsPure) {I J : HopfIdeal S (S ⊗[k] H)} :
+    mapScalarsHopfIdeal f I ≤ mapScalarsHopfIdeal f J ↔ I ≤ J :=
+  ⟨fun h _ hx ↦ (map_mem_mapScalarsHopfIdeal_iff hf).mp (h (map_mem_mapScalarsHopfIdeal f hx)),
+    fun h ↦ mapScalarsHopfIdeal_mono f h⟩
+
+/-- Base change of Hopf ideals along a pure homomorphism, for instance a faithfully flat one, is
+injective. -/
+theorem mapScalarsHopfIdeal_injective {f : S →ₐ[k] S'} (hf : f.toRingHom.IsPure) :
+    Function.Injective (mapScalarsHopfIdeal (H := H) f) := fun _ _ h ↦
+  le_antisymm ((mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff hf).mp h.le)
+    ((mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff hf).mp h.ge)
 
 /-- **Base change commutes with conjugation.** The base change along `f : S →ₐ[k] S'` of the
 conjugate of a closed subgroup of `G_S` by `g ∈ G(S)` is the conjugate of its base change by

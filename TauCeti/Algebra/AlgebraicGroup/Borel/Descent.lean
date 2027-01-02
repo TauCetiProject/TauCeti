@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.IntermediateField
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
@@ -29,9 +30,10 @@ over the fixed field `E` of `φ`. If `φ` only carries `B` to a conjugate `c B c
 `φ(h) c = h` has a solution `h ∈ G(Ω)`, then `h B h⁻¹` is fixed by `φ`, and `G_E` still has a Borel
 subgroup. When `φ` is a Frobenius automorphism, the solution `h` comes from Lang's theorem.
 
-Any two Borel subgroups over an algebraically closed field are conjugate. Hence, if `k` is a perfect
-field and `G` has a Borel subgroup over a finite extension of `k`, there is a Borel subgroup over a
-finite Galois extension `L` whose Galois conjugates are all conjugate to it by points of `G(L)`.
+Let now `k` be a field. Over an algebraic closure of `k` the group `G` has a Borel subgroup, which
+is defined over a finite extension of `k`, and any two Borel subgroups are conjugate. Hence, if `k`
+is perfect, there is a Borel subgroup over a finite Galois extension `L` whose Galois conjugates are
+all conjugate to it by points of `G(L)`.
 
 ## Main results
 
@@ -39,7 +41,9 @@ finite Galois extension `L` whose Galois conjugates are all conjugate to it by p
   base change along a homomorphism of fields over `k`.
 * `TauCeti.HopfIdeal.IsBorel.exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate`: descent of a
   Borel subgroup along one automorphism which carries it to a conjugate.
-* `TauCeti.HopfIdeal.IsBorel.exists_isGalois_mapScalarsHopfIdeal_eq_conjugate`: a Borel subgroup
+* `TauCeti.HopfIdeal.exists_finiteDimensional_isBorel`: an affine group of finite type over a field
+  has a Borel subgroup over a finite extension.
+* `TauCeti.HopfIdeal.exists_isGalois_isBorel_mapScalarsHopfIdeal_eq_conjugate`: a Borel subgroup
   over a finite Galois extension whose Galois conjugates are conjugate over that extension.
 
 ## References
@@ -116,16 +120,28 @@ theorem IsBorel.exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate {E Ω : Type 
 
 end CommRing
 
+/-- **Every affine group of finite type over a field acquires a Borel subgroup over a finite
+extension** of the field. -/
+theorem exists_finiteDimensional_isBorel (k : Type u) [Field k] (H : _root_.CommHopfAlgCat.{u} k)
+    [Algebra.FiniteType k H] :
+    ∃ (K : IntermediateField k (AlgebraicClosure k)) (_ : FiniteDimensional k K)
+      (B : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)),
+      IsBorel K (CommHopfAlgCat.baseChange (K := K) H) B := by
+  let Ω := AlgebraicClosure k
+  obtain ⟨B₁, hB₁⟩ := exists_geometricBorel (FiniteTypeCommHopfAlgCat.of k H)
+  have : IsNoetherianRing (Ω ⊗[k] H) := Algebra.FiniteType.isNoetherianRing Ω _
+  obtain ⟨K, hK, B, hB⟩ := CommHopfAlgCat.exists_finiteDimensional_mapScalarsHopfIdeal_toAlgHom_eq
+    (I := B₁) (IsNoetherian.noetherian B₁.toIdeal)
+  refine ⟨K, hK, B, (isBorel_mapScalarsHopfIdeal_iff (IsScalarTower.toAlgHom k K Ω)).mp ?_⟩
+  rw [hB]
+  exact isBorelOver_iff_isBorel.mp (isBorelOver_iff_isBorelOverAlgClosed.mpr hB₁)
+
 /-- **A Borel subgroup over a finite Galois extension whose Galois conjugates are conjugate.** Let
-`G` be an affine group of finite type over a perfect field `k` which has a Borel subgroup over some
-finite extension of `k`. Then there are a finite Galois extension `L / k` and a Borel subgroup `B`
-of `G_L` such that for every `σ ∈ Gal(L / k)`, the Borel subgroup `σ(B)` is the conjugate of `B` by
-a point of `G(L)`. -/
-theorem IsBorel.exists_isGalois_mapScalarsHopfIdeal_eq_conjugate {k : Type u} [Field k]
-    [PerfectField k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {K : Type u}
-    [Field K] [Algebra k K] [FiniteDimensional k K]
-    {B₀ : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)}
-    (hB₀ : IsBorel K (CommHopfAlgCat.baseChange (K := K) H) B₀) :
+`G` be an affine group of finite type over a perfect field `k`. Then there are a finite Galois
+extension `L / k` and a Borel subgroup `B` of `G_L` such that for every `σ ∈ Gal(L / k)`, the Borel
+subgroup `σ(B)` is the conjugate of `B` by a point of `G(L)`. -/
+theorem exists_isGalois_isBorel_mapScalarsHopfIdeal_eq_conjugate (k : Type u) [Field k]
+    [PerfectField k] (H : _root_.CommHopfAlgCat.{u} k) [Algebra.FiniteType k H] :
     ∃ (L : IntermediateField k (AlgebraicClosure k)) (_ : FiniteDimensional k L)
       (_ : IsGalois k L) (B : HopfIdeal L (CommHopfAlgCat.baseChange (K := L) H)),
       IsBorel L (CommHopfAlgCat.baseChange (K := L) H) B ∧
@@ -133,7 +149,8 @@ theorem IsBorel.exists_isGalois_mapScalarsHopfIdeal_eq_conjugate {k : Type u} [F
           CommHopfAlgCat.mapScalarsHopfIdeal σ B =
             B.conjugate (AlgHom.baseChangePointsMulEquiv g) := by
   let Ω := AlgebraicClosure k
-  let j : K →ₐ[k] Ω := IsAlgClosed.lift
+  obtain ⟨K, _, B₀, hB₀⟩ := exists_finiteDimensional_isBorel k H
+  let j : K →ₐ[k] Ω := K.val
   -- over `Ω`, the base changes of `B₀` along all embeddings of `K` are conjugate
   have hconj (f : K →ₐ[k] Ω) : ∃ g : WithConv (H →ₐ[k] Ω),
       (CommHopfAlgCat.mapScalarsHopfIdeal j B₀).conjugate (AlgHom.baseChangePointsMulEquiv g) =
@@ -145,14 +162,12 @@ theorem IsBorel.exists_isGalois_mapScalarsHopfIdeal_eq_conjugate {k : Type u} [F
   choose g hg using hconj
   choose E hE hgE using fun f ↦ AlgHom.exists_finiteDimensional_mem_range_mapValue k (g f)
   -- a finite Galois extension over which all these conjugating elements are defined
-  let M : IntermediateField k Ω := j.fieldRange ⊔ ⨆ f, E f
-  have : FiniteDimensional k j.fieldRange := .equiv j.equivFieldRange.toLinearEquiv
+  let M : IntermediateField k Ω := K ⊔ ⨆ f, E f
   have : FiniteDimensional k ↥(⨆ f, E f) := IntermediateField.finiteDimensional_iSup_of_finite
   let L : IntermediateField k Ω := IntermediateField.normalClosure k M Ω
   have hML : M ≤ L := M.le_normalClosure
-  have hjL (x : K) : j x ∈ L := hML (le_sup_left (a := j.fieldRange) ⟨x, rfl⟩)
-  let i : K →ₐ[k] L := j.codRestrict L.toSubalgebra hjL
-  -- `L.val` and `L.toSubalgebra.val` are the same inclusion by definition
+  let i : K →ₐ[k] L := IntermediateField.inclusion (le_sup_left.trans hML)
+  -- the inclusions of `K` in `L` and of `L` in `Ω` compose to that of `K` in `Ω` by definition
   have hi : L.val.comp i = j := AlgHom.ext fun _ ↦ rfl
   refine ⟨L, inferInstance, ⟨⟩, CommHopfAlgCat.mapScalarsHopfIdeal i B₀,
     hB₀.mapScalarsHopfIdeal i, fun σ ↦ ?_⟩
@@ -161,9 +176,9 @@ theorem IsBorel.exists_isGalois_mapScalarsHopfIdeal_eq_conjugate {k : Type u} [F
     (((le_iSup E f).trans le_sup_right).trans hML) (hgE f)
   -- the inclusion of `L` is the structure map of `Ω` over `L`
   have hval : IsScalarTower.toAlgHom k L Ω = L.val := AlgHom.ext fun _ ↦ rfl
-  have hL : L.val.toRingHom.FaithfullyFlat := by
+  have hL : L.val.toRingHom.IsPure := by
     rw [← hval]
-    exact RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance
+    exact (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).isPure
   rw [hval] at hγ
   refine ⟨γ, CommHopfAlgCat.mapScalarsHopfIdeal_injective hL ?_⟩
   have hσ : CommHopfAlgCat.mapScalarsHopfIdeal L.val

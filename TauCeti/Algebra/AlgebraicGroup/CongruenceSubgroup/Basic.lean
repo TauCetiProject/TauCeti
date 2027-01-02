@@ -224,8 +224,7 @@ be points of `G(R)` such that `g (N + 1)` and `g N` differ by an element of the 
 of level `I ^ N`. Then exactly one point of `G(R)` differs from every `g N` by an element of the
 congruence subgroup of level `I ^ N`. For `g N` the partial products `u_N ⋯ u_1` with `u_(N + 1)` in
 the congruence subgroup of level `I ^ N`, this is the infinite product `⋯ u_2 u_1`. -/
-theorem existsUnique_forall_mul_inv_mem_congruenceSubgroup {k H R : Type*} [CommRing k] [CommRing H]
-    [_root_.HopfAlgebra k H] [CommRing R] [Algebra k R] {I : Ideal R} [IsAdicComplete I R]
+theorem existsUnique_forall_mul_inv_mem_congruenceSubgroup {I : Ideal R} [IsAdicComplete I R]
     {g : ℕ → WithConv (H →ₐ[k] R)}
     (hg : ∀ N, g (N + 1) * (g N)⁻¹ ∈ congruenceSubgroup k H (I ^ N)) :
     ∃! p : WithConv (H →ₐ[k] R), ∀ N, p * (g N)⁻¹ ∈ congruenceSubgroup k H (I ^ N) := by
@@ -239,27 +238,36 @@ theorem existsUnique_forall_mul_inv_mem_congruenceSubgroup {k H R : Type*} [Comm
     | succ N hMN ih =>
       exact (hF.1 (congruenceSubgroup_mono k H R (Ideal.pow_le_pow_right hMN) (hg N))).trans ih
   have hcompat {M N : ℕ} (h : M ≤ N) :
-      (Ideal.Quotient.factorₐ k (Ideal.pow_le_pow_right h)).comp (F N (g N)).ofConv =
-        (F M (g M)).ofConv := by
+      (Ideal.Quotient.factorPow I h).comp ((F N (g N)).ofConv : H →+* R ⧸ I ^ N) =
+        ((F M (g M)).ofConv : H →+* R ⧸ I ^ M) := by
     rw [← hgF h]
     ext a
     simp [F]
+  have hFa (N : ℕ) (p : WithConv (H →ₐ[k] R)) (a : H) :
+      (F N p).ofConv a = Ideal.Quotient.mk (I ^ N) (p.ofConv a) := by
+    simp [F]
+  let l : H →+* R :=
+    IsAdicComplete.liftRingHom I (fun N ↦ ((F N (g N)).ofConv : H →+* R ⧸ I ^ N)) hcompat
+  have hl (N : ℕ) (a : H) : Ideal.Quotient.mk (I ^ N) (l a) = (F N (g N)).ofConv a :=
+    IsAdicComplete.mk_liftRingHom I _ hcompat N a
+  -- `l` is a homomorphism of `k`-algebras, because it is one modulo every power of `I`
+  have hlk (c : k) : l (algebraMap k H c) = algebraMap k R c :=
+    congrFun (IsHausdorff.funext' I (f := fun c ↦ l (algebraMap k H c)) fun N c ↦ by
+      rw [hl, AlgHom.commutes, Ideal.Quotient.mk_algebraMap]) c
   simp only [hF]
-  refine ⟨toConv (IsAdicComplete.liftAlgHom I (fun N ↦ (F N (g N)).ofConv) hcompat), fun N ↦ ?_,
-    fun p hp ↦ ofConv_injective ?_⟩
-  · refine ofConv_injective ?_
-    rw [AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv,
-      IsAdicComplete.mkₐ_comp_liftAlgHom]
-  · rw [ofConv_toConv]
-    refine IsAdicComplete.algHom_ext I fun N ↦ ?_
-    rw [IsAdicComplete.mkₐ_comp_liftAlgHom, ← hp N, AlgHom.mapValue_apply, ofConv_toConv]
+  refine ⟨toConv { l with commutes' := hlk }, fun N ↦ ?_, fun p hp ↦ ?_⟩
+  · refine ofConv_injective (AlgHom.ext fun a ↦ ?_)
+    rw [hFa, ofConv_toConv]
+    exact hl N a
+  · refine ofConv_injective (DFunLike.coe_injective (IsHausdorff.funext' I fun N a ↦ ?_))
+    rw [ofConv_toConv, ← hFa, hp N]
+    exact (hl N a).symm
 
 /-- **Convergence of infinite products of points.** Let `R` be `I`-adically complete, and let `u n`
 be a point of the congruence subgroup of `G(R)` of level `I ^ (n + 1)`, for every `n`. Then there is
 a point of `G(R)` which agrees with every partial product `u 0 * ⋯ * u (n - 1)` up to right
 multiplication by an element of the congruence subgroup of level `I ^ (n + 1)`. -/
-theorem exists_forall_prod_inv_mul_mem_congruenceSubgroup {k H R : Type*} [CommRing k] [CommRing H]
-    [_root_.HopfAlgebra k H] [CommRing R] [Algebra k R] {I : Ideal R} [IsAdicComplete I R]
+theorem exists_forall_prod_inv_mul_mem_congruenceSubgroup {I : Ideal R} [IsAdicComplete I R]
     {u : ℕ → WithConv (H →ₐ[k] R)} (hu : ∀ n, u n ∈ congruenceSubgroup k H (I ^ (n + 1))) :
     ∃ x, ∀ n, ((List.range n).map u).prod⁻¹ * x ∈ congruenceSubgroup k H (I ^ (n + 1)) := by
   have hP (n : ℕ) : ((List.range (n + 1)).map u).prod * ((List.range n).map u).prod⁻¹ ∈

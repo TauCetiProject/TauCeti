@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
-# Free base change and common-kernel Hopf ideals
+# Free and pure base change, and common-kernel Hopf ideals
 
 This file studies base change of Hopf ideals along a free module extension `k → K`, and the
 interaction of base change with common-kernel Hopf ideals (the closed subgroup schemes generated
@@ -23,6 +23,10 @@ which is left adjoint to `baseChangeHopfIdeal`. This yields the reverse of the g
 `baseChangeHopfIdeal_commonKernelHopfIdeal_le`, showing that subgroup generation commutes with
 free base change (in particular, with every field extension).
 
+If `k → K` is only assumed to be pure, a Hopf ideal of `K ⊗[k] H` still comes from a Hopf ideal of
+`H` as soon as its underlying ideal comes from an ideal of `H`: purity reflects the three conditions
+on a Hopf ideal.
+
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_commonKernelHopfIdeal_le`: the subgroup generated
@@ -33,6 +37,9 @@ free base change (in particular, with every field extension).
   a prescribed Hopf ideal, constructed by taking coefficients in a basis of the base algebra.
 * `Module.Basis.coefficientHopfIdeal_le_iff_le_baseChangeHopfIdeal`: its adjunction with base
   change of Hopf ideals.
+* `TauCeti.CommHopfAlgCat.exists_baseChangeHopfIdeal_eq_iff_exists_map_eq`: when `k → K` is pure,
+  for instance when `K` is free and nonzero, a Hopf ideal of `K ⊗[k] H` descends to `H` as soon as
+  its underlying ideal does.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_commonKernelHopfIdeal`: when `K` is free over `k`,
   for instance a field extension, the two subgroups agree, so generation commutes with base change.
 * `TauCeti.CommHopfAlgCat.map_baseChangeHopfIdeal_commonKernelHopfIdeal_le` and
@@ -276,6 +283,72 @@ theorem baseChangeHopfIdeal_commonKernelHopfIdeal [Module.Free k K] (f : ∀ i, 
     (commonKernelHopfIdeal f)).mp hI₀) hy
 
 end FreeBaseChange
+
+section PureBaseChange
+
+/-- Let `k → K` be pure, and let `I` be a Hopf ideal of `K ⊗[k] H` whose underlying ideal is the
+extension of an ideal `I₀` of `H`. If `1 ⊗ x ∈ I`, then `Δ x` lies in `I₀ ⊗ H + H ⊗ I₀`. -/
+private theorem comul_mem_of_one_tmul_mem (hK : (algebraMap k K).IsPure)
+    {I : HopfIdeal K (K ⊗[k] H)} {I₀ : Ideal H}
+    (hI₀ : I₀.map (Algebra.TensorProduct.includeRight : H →ₐ[k] K ⊗[k] H) = I.toIdeal) {x : H}
+    (hx : 1 ⊗ₜ[k] x ∈ I) :
+    Coalgebra.comul (R := k) x ∈
+      Ideal.leftTensorIdeal (R := k) (B := H) I₀ ⊔ Ideal.rightTensorIdeal (R := k) (A := H) I₀ := by
+  set D := Ideal.leftTensorIdeal (R := k) (B := H) I₀ ⊔ Ideal.rightTensorIdeal (R := k) (A := H) I₀
+  let q := Algebra.TensorProduct.map (AlgHom.id K K) (Ideal.Quotient.mkₐ k D)
+  -- the comparison map carries `I ⊗ 1` and `1 ⊗ I` into the kernel of reduction modulo `D`
+  have hle : Ideal.leftTensorIdeal (R := K) (B := K ⊗[k] H) I.toIdeal ⊔
+      Ideal.rightTensorIdeal (R := K) (A := K ⊗[k] H) I.toIdeal ≤
+        RingHom.ker (q.comp (tensorSquareBaseChangeHom H) :
+          (K ⊗[k] H) ⊗[K] (K ⊗[k] H) →+* K ⊗[k] ((H ⊗[k] H) ⧸ D)) := by
+    refine sup_le ((Ideal.leftTensorIdeal_le_iff _ _).2 ?_)
+      ((Ideal.rightTensorIdeal_le_iff _ _).2 ?_) <;>
+      rw [← hI₀, Ideal.map_le_iff_le_comap] <;> intro a ha <;>
+      simp only [Ideal.mem_comap, RingHom.mem_ker]
+    · have hD : Ideal.Quotient.mkₐ k D (a ⊗ₜ 1) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr
+        (Ideal.mem_sup_left (Ideal.includeLeft_mem_leftTensorIdeal k H ha))
+      simp [q, tensorSquareBaseChangeHom, hD]
+    · have hD : Ideal.Quotient.mkₐ k D (1 ⊗ₜ a) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr
+        (Ideal.mem_sup_right (Ideal.includeRight_mem_rightTensorIdeal k H ha))
+      simp [q, tensorSquareBaseChangeHom, hD]
+  have h := RingHom.mem_ker.mp (hle (I.comul_mem hx))
+  rw [RingHom.coe_coe, AlgHom.comp_apply, tensorSquareBaseChangeHom_comul,
+    Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+    AlgHom.id_apply, Bialgebra.comulAlgHom_apply] at h
+  exact Ideal.Quotient.eq_zero_iff_mem.mp
+    (hK.injective_tensorProduct_mk ((H ⊗[k] H) ⧸ D) (h.trans (tmul_zero _ _).symm))
+
+/-- **Descent of Hopf ideals is descent of ideals.** Let `k → K` be pure, for instance an extension
+of fields or faithfully flat. A Hopf ideal of `K ⊗[k] H` is the base change of a Hopf ideal of `H`
+as soon as its underlying ideal is the extension of some ideal of `H`. -/
+theorem exists_baseChangeHopfIdeal_eq_iff_exists_map_eq (hK : (algebraMap k K).IsPure)
+    {I : HopfIdeal K (K ⊗[k] H)} :
+    (∃ J : HopfIdeal k H, baseChangeHopfIdeal (K := K) J = I) ↔
+      ∃ 𝔞 : Ideal H,
+        𝔞.map (Algebra.TensorProduct.includeRight : H →ₐ[k] K ⊗[k] H) = I.toIdeal := by
+  refine ⟨fun ⟨J, hJ⟩ ↦ ⟨J.toIdeal, by rw [← hJ, baseChangeHopfIdeal_toIdeal]⟩, fun ⟨𝔞, h𝔞⟩ ↦ ?_⟩
+  -- `I` is also the extension of its contraction to `H`, which is a Hopf ideal
+  let I₀ : Ideal H := I.toIdeal.comap
+    ((Algebra.TensorProduct.includeRight : H →ₐ[k] K ⊗[k] H) : H →+* K ⊗[k] H)
+  have hI₀ : I₀.map (Algebra.TensorProduct.includeRight : H →ₐ[k] K ⊗[k] H) = I.toIdeal :=
+    le_antisymm Ideal.map_comap_le
+      (h𝔞.ge.trans (Ideal.map_mono (Ideal.map_le_iff_le_comap.mp h𝔞.le)))
+  have hmem {x : H} : x ∈ I₀ ↔ 1 ⊗ₜ[k] x ∈ I := Ideal.mem_comap.trans HopfIdeal.mem_toIdeal
+  have hcounit (x : H) (hx : x ∈ I₀) : Coalgebra.counit (R := k) x = 0 := by
+    have h := I.counit_eq_zero (hmem.mp hx)
+    rw [TensorProduct.counit_tmul, CommSemiring.counit_apply] at h
+    exact hK.injective (by rw [map_zero, Algebra.algebraMap_eq_smul_one, h])
+  have hantipode (x : H) (hx : x ∈ I₀) : HopfAlgebra.antipode k x ∈ I₀ := by
+    have h := I.antipode_mem (hmem.mp hx)
+    rwa [TensorProduct.antipode_def, TensorProduct.AlgebraTensorModule.map_tmul,
+      HopfAlgebra.antipode_one, ← hmem] at h
+  let J := HopfIdeal.ofIdeal I₀
+    (fun _ hx ↦ comul_mem_of_one_tmul_mem hK hI₀ (hmem.mp hx)) hcounit hantipode
+  have hJ : J.toIdeal = I₀ := Ideal.ext fun _ ↦ HopfIdeal.mem_toIdeal.trans HopfIdeal.mem_ofIdeal
+  refine ⟨J, HopfIdeal.ext fun y ↦ ?_⟩
+  rw [← HopfIdeal.mem_toIdeal, baseChangeHopfIdeal_toIdeal, hJ, hI₀, HopfIdeal.mem_toIdeal]
+
+end PureBaseChange
 
 section CommonKernelIso
 
