@@ -110,8 +110,8 @@ theorem pointNatIso_hom_app (g : WithConv (H →ₐ[R] A))
     (pointNatIso R H A g).hom.app M =
       eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
         (Comodule.pointsAction M g).toModuleIsoₛ.hom ≫
-          eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M).symm :=
-  (rfl)
+          eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M).symm := by
+  simp only [pointNatIso, NatIso.ofComponents_hom_app, pointIso, Iso.trans_hom, eqToIso.hom]
 
 /-- The inverse component of the point natural automorphism is the transported inverse point
 action. -/
@@ -121,8 +121,35 @@ theorem pointNatIso_inv_app (g : WithConv (H →ₐ[R] A))
     (pointNatIso R H A g).inv.app M =
       eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
         (Comodule.pointsAction M g).toModuleIsoₛ.inv ≫
-          eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M).symm :=
-  (rfl)
+          eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M).symm := by
+  simp only [pointNatIso, NatIso.ofComponents_inv_app, pointIso, Iso.trans_inv, eqToIso.inv,
+    Category.assoc]
+
+/-- On elements, the component of the point natural automorphism is the point action. -/
+theorem pointNatIso_hom_app_apply (g : WithConv (H →ₐ[R] A)) (M : ComoduleCat.{u, v, w} R H)
+    (z : (ComoduleCat.scalarExtensionFunctor R H A).obj M) :
+    eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) ((pointNatIso R H A g).hom.app M z) =
+      Comodule.pointsAction M g (eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) z) := by
+  have h : (pointNatIso R H A g).hom.app M ≫
+      eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) =
+      eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
+        (Comodule.pointsAction M g).toModuleIsoₛ.hom := by
+    simp
+  exact ConcreteCategory.congr_hom h z
+
+/-- On elements, the inverse component of the point natural automorphism is the inverse of the point
+action. -/
+theorem pointNatIso_inv_app_apply (g : WithConv (H →ₐ[R] A)) (M : ComoduleCat.{u, v, w} R H)
+    (z : (ComoduleCat.scalarExtensionFunctor R H A).obj M) :
+    eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) ((pointNatIso R H A g).inv.app M z) =
+      (Comodule.pointsAction M g).symm
+        (eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) z) := by
+  have h : (pointNatIso R H A g).inv.app M ≫
+      eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) =
+      eqToHom (ComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
+        (Comodule.pointsAction M g).toModuleIsoₛ.inv := by
+    simp
+  exact ConcreteCategory.congr_hom h z
 
 /-- Algebra-valued points act on the scalar-extension functor by natural automorphisms. -/
 noncomputable def pointNatIsoHom :
@@ -182,8 +209,11 @@ private theorem fgPointNatIsoHom_apply (g : WithConv (H →ₐ[R] A)) :
         (eqToIso (FGComoduleCat.scalarExtensionFunctor_def R H A)).symm)
           (.of (((Functor.whiskeringLeft _ _ _).obj
             (FGComoduleCat.incl (R := R) (C := H))).mapIso
-              (pointNatIsoHom R H A g).asIso)) :=
-  (rfl)
+              (pointNatIsoHom R H A g).asIso)) := by
+  rw [fgPointNatIsoHom, MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  -- `Functor.mapAut` is stated for the value of the whiskering functor at
+  -- `ComoduleCat.scalarExtensionFunctor`, which is the composite functor by definition.
+  exact congrArg _ (Aut.ext (Functor.mapAut_apply_asIso _ _ _))
 
 /-- The component of the finite-comodule point automorphism is the transported point action. -/
 @[simp]
@@ -193,16 +223,7 @@ theorem fgPointNatIsoHom_hom_app (g : WithConv (H →ₐ[R] A))
       eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
         (Comodule.pointsAction M g).toModuleIsoₛ.hom ≫
           eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M).symm := by
-  rw [fgPointNatIsoHom_apply]
-  -- Rewriting unfolds the outer monoid homomorphism application but does not expose the
-  -- hom component assembled by `autMulEquivOfIso` and whiskering, so reduce that component.
-  change
-    (eqToIso (FGComoduleCat.scalarExtensionFunctor_def R H A).symm).inv.app M ≫
-          (pointNatIso R H A g).hom.app
-            ((FGComoduleCat.incl (R := R) (C := H)).obj M) ≫
-        (eqToIso (FGComoduleCat.scalarExtensionFunctor_def R H A).symm).hom.app M = _
-  rw [pointNatIso_hom_app]
-  simp
+  simp [fgPointNatIsoHom_apply]
 
 /-- The inverse component of the finite-comodule point automorphism is the transported inverse
 point action. -/
@@ -213,16 +234,37 @@ theorem fgPointNatIsoHom_inv_app (g : WithConv (H →ₐ[R] A))
       eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
         (Comodule.pointsAction M g).toModuleIsoₛ.inv ≫
           eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M).symm := by
-  rw [fgPointNatIsoHom_apply]
-  -- Rewriting unfolds the outer monoid homomorphism application but does not expose the
-  -- inverse component assembled by `autMulEquivOfIso` and whiskering, so reduce that component.
-  change
-    (eqToIso (FGComoduleCat.scalarExtensionFunctor_def R H A).symm).inv.app M ≫
-          (pointNatIso R H A g).inv.app
-            ((FGComoduleCat.incl (R := R) (C := H)).obj M) ≫
-        (eqToIso (FGComoduleCat.scalarExtensionFunctor_def R H A).symm).hom.app M = _
-  rw [pointNatIso_inv_app]
-  simp
+  simp [fgPointNatIsoHom_apply]
+
+/-- On elements, the component of the finite-comodule point automorphism is the point action. -/
+theorem fgPointNatIsoHom_hom_app_apply (g : WithConv (H →ₐ[R] A))
+    (M : FGComoduleCat.{u, v, w} R H)
+    (z : (FGComoduleCat.scalarExtensionFunctor R H A).obj M) :
+    eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M)
+        ((fgPointNatIsoHom R H A g).asIso.hom.app M z) =
+      Comodule.pointsAction M g (eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) z) := by
+  have h : (fgPointNatIsoHom R H A g).asIso.hom.app M ≫
+      eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) =
+      eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
+        (Comodule.pointsAction M g).toModuleIsoₛ.hom := by
+    simp
+  exact ConcreteCategory.congr_hom h z
+
+/-- On elements, the inverse component of the finite-comodule point automorphism is the inverse of
+the point action. -/
+theorem fgPointNatIsoHom_inv_app_apply (g : WithConv (H →ₐ[R] A))
+    (M : FGComoduleCat.{u, v, w} R H)
+    (z : (FGComoduleCat.scalarExtensionFunctor R H A).obj M) :
+    eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M)
+        ((fgPointNatIsoHom R H A g).asIso.inv.app M z) =
+      (Comodule.pointsAction M g).symm
+        (eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) z) := by
+  have h : (fgPointNatIsoHom R H A g).asIso.inv.app M ≫
+      eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) =
+      eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
+        (Comodule.pointsAction M g).toModuleIsoₛ.inv := by
+    simp
+  exact ConcreteCategory.congr_hom h z
 
 end TauCeti.Tannaka
 
@@ -233,10 +275,12 @@ universe u v
 namespace FGPointRepresentationCat
 
 variable (R : Type u) [CommRing R] (H : Type v) [CommRing H] [HopfAlgebra R H]
-variable (A : Type u) [CommRing A] [Algebra R A]
+variable (A : Type u) [CommSemiring A] [Algebra R A]
 
 /-- Scalar extension of finite natural point representations, with its tensor structure
-inherited from the representation--comodule equivalence. -/
+inherited from the representation--comodule equivalence. Its tensor and unit comparisons are given
+by `CategoryTheory.Functor.precomposeLaxMonoidal_obj_μ` and
+`CategoryTheory.Functor.precomposeLaxMonoidal_obj_ε`. -/
 noncomputable abbrev scalarExtensionMonoidalFunctor :
     LaxMonoidalFunctor (FGPointRepresentationCat.{u, v, u} R H) (SemimoduleCat.{u} A) :=
   (fgPointRepresentationCategoryEquivalence R H).functor.precomposeLaxMonoidal.obj
@@ -290,28 +334,6 @@ theorem scalarExtensionMonoidalFunctor_map
     cases hg
     rfl
   exact hbase _ _ hV hW hf
-
-open MonoidalCategory Functor.LaxMonoidal
-
-/-- The tensorator is comodule scalar extension's tensorator followed by base change of
-the representation--comodule tensor comparison. -/
-theorem scalarExtensionMonoidalFunctor_μ
-    (V W : FGPointRepresentationCat.{u, v, u} R H) :
-    μ (scalarExtensionMonoidalFunctor R H A).toFunctor V W =
-      μ (FGComoduleCat.scalarExtensionFunctor R H A)
-          ((toComodule R H).obj V) ((toComodule R H).obj W) ≫
-        (FGComoduleCat.scalarExtensionFunctor R H A).map (μ (toComodule R H) V W) :=
-  Functor.precomposeLaxMonoidal_obj_μ
-    (toComodule R H) (FGComoduleCat.scalarExtensionMonoidalFunctor R H A) V W
-
-/-- The unit comparison is comodule scalar extension's unit comparison followed by base
-change of the representation--comodule unit comparison. -/
-theorem scalarExtensionMonoidalFunctor_ε :
-    ε (scalarExtensionMonoidalFunctor R H A).toFunctor =
-      ε (FGComoduleCat.scalarExtensionFunctor R H A) ≫
-        (FGComoduleCat.scalarExtensionFunctor R H A).map (ε (toComodule R H)) :=
-  Functor.precomposeLaxMonoidal_obj_ε
-    (toComodule R H) (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)
 
 end FGPointRepresentationCat
 

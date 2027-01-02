@@ -24,11 +24,11 @@ with the action on morphisms given by base change of components
 (`TauCeti.Tannaka.tensorAutMapValue`).
 
 The functor needs no antipode: only the bialgebra structure enters. When `H` is moreover a
-commutative Hopf algebra, flat over a noetherian ring `R` (for instance any commutative Hopf
-algebra over a field), the pointwise Tannakian equivalence
-`TauCeti.Tannaka.fgPointTensorIsoEquiv` is natural in `A`, so the functor of points of `H` is
-isomorphic to this tensor-automorphism functor. This is the group-functor form of Tannakian
-reconstruction: it identifies the two as functors of points, not merely group by group.
+Hopf algebra, flat over a noetherian ring `R` (for instance any Hopf algebra over a field),
+the pointwise Tannakian equivalence `TauCeti.Tannaka.fgPointTensorIsoEquiv` is natural in `A`, so
+the functor of points of `H` is isomorphic to this tensor-automorphism functor. This is the
+group-functor form of Tannakian reconstruction: it identifies the two as functors of points, not
+merely group by group.
 
 The equivalence identifies every subgroup of the tensor automorphisms with its preimage in the
 points (`TauCeti.Tannaka.subgroupEquivOfComapEq`). For kernels, it identifies the points reducing to
@@ -135,7 +135,7 @@ end Functor
 
 section Reconstruction
 
-variable (k H : Type u) [CommRing k] [IsNoetherianRing k] [CommRing H] [HopfAlgebra k H]
+variable (k H : Type u) [CommRing k] [IsNoetherianRing k] [Semiring H] [HopfAlgebra k H]
   [Module.Flat k H]
 
 /-- The pointwise Tannakian equivalence commutes with base change of the value algebra. -/
