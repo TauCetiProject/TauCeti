@@ -20,18 +20,19 @@ definite terminal space `Y_m = D.gridSpace W 0 false 0 m` of level
 `J_ξ^last = D.chainLevel (D.lowerChainBlockNumber m) ξ` and character
 `D.chainLevelChar (D.lowerChainBlockNumber m) ξ`.
 
-The Petersson pairing over `Γ_{Y_0} \ G(Y_0)` is positive definite on the subspace of good forms
-`D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_char`
-(`isPosDef_lowerChainGoodPeterssonForm`), turning it into a complex inner product space via
-`LinearMap.PairingSpace`. Restricting `lowerChainAtLevel` to this inner product space defines the
-chain map on good forms (`lowerChainOnGood`), whose squared norm determinant with respect to the
-class-sum inner product on `Y_m` is the **chain determinant** `Z(ξ) = det (Θ_ξ* Θ_ξ)`
-(`chainDeterminant`).
+The Petersson pairing over `Γ_V \ G(V)` is positive definite on the subspace of good forms
+`D.goodForms V μ e T_char` for any framed hermitian space `V` and Haar measure `μ`
+(`goodFormsPeterssonForm`, `isPosDef_goodFormsPeterssonForm`), turning it into a complex inner
+product space via `LinearMap.PairingSpace`. Specializing to `Y_0` and restricting
+`lowerChainAtLevel` to this inner product space defines the chain map on good forms
+(`lowerChainOnGood`), whose squared norm determinant with respect to the class-sum inner product
+on `Y_m` is the **chain determinant** `Z(ξ) = det (Θ_ξ* Θ_ξ)` (`chainDeterminant`).
 
 ## Main definitions
 
-* `TauCeti.OneSidedBound.AdmissibleData.lowerChainGoodPeterssonForm`: the Petersson sesquilinear
-  form on the good forms of `Y_0`.
+* `TauCeti.OneSidedBound.AdmissibleData.goodFormsPeterssonForm`: the Petersson sesquilinear form
+  on the good forms `D.goodForms V μ e T_char` of any framed hermitian space `V` and Haar measure
+  `μ`.
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChainOnGood`: the lower chain `lowerChainAtLevel`
   restricted to the Petersson inner product space of good forms on `Y_0`.
 * `TauCeti.OneSidedBound.AdmissibleData.chainDeterminant`: the Gram determinant
@@ -39,8 +40,8 @@ class-sum inner product on `Y_m` is the **chain determinant** `Z(ξ) = det (Θ_�
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.isPosDef_lowerChainGoodPeterssonForm`: the Petersson form
-  on good forms of `Y_0` is positive definite.
+* `TauCeti.OneSidedBound.AdmissibleData.isPosDef_goodFormsPeterssonForm`: the Petersson form on
+  the good forms `D.goodForms V μ e T_char` is positive definite.
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChainOnGood_injective_iff`: `lowerChainOnGood` is
   injective iff `lowerChainUpTo` at stage `2 ^ D.e` is injective on good forms.
 * `TauCeti.OneSidedBound.AdmissibleData.inner_lowerChainOnGood`: the class inner product of
@@ -93,62 +94,55 @@ private local instance instBorelSpaceInfiniteAdelicUnitaryGroupHost {ι : Type*}
     BorelSpace (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) s) :=
   inferInstance
 
-/-! ### The Petersson inner product on good forms of `Y_0` -/
+/-! ### The Petersson inner product on good forms -/
 
 section GoodPetersson
 
-variable (W : WeilData (P.hostCMType (22 * D.e)))
-  {D} (T : D.TriangleTypes)
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
+  (V : FramedHermitianSpace (P.hostField (22 * D.e)) s)
+  (μ : Measure (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) s))
+  (e : infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) s → ℂ)
   (T_char : ∀ w : D.auxiliaryPrimePlaces,
     MulChar (AlgebraicClosure (ResidueField
       (w.val.adicCompletionIntegers (P.hostField (22 * D.e))))) ℂ)
 
-/-- The canonical inclusion of good forms on `Y_0 = D.gridSpace W 0 false 0 0` into bounded
-automorphic functions on `Y_0`. -/
-private def goodFormsToBounded :
-    D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_char →ₗ[ℂ]
-      (D.gridSpace W 0 false 0 0).BoundedAutomorphicFunction :=
-  ((D.gridSpace W 0 false 0 0).formsOfType (T.μ false 0 0) (T.e false 0 0)).toSubmodule.subtype ∘ₗ
-    ((D.gridSpace W 0 false 0 0).principalForms (T.μ false 0 0) (T.e false 0 0)
-      (fun w : D.auxiliaryPrimePlaces ↦ w.val)).subtype ∘ₗ
-    (D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_char).subtype
+/-- The canonical inclusion of good forms on `V` into the forms of type `(μ, e)` on `V`. -/
+private def goodFormsToFormsOfType :
+    D.goodForms V μ e T_char →ₗ[ℂ] (V.formsOfType μ e).toSubmodule :=
+  (V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)).subtype ∘ₗ
+    (D.goodForms V μ e T_char).subtype
 
-private theorem goodFormsToBounded_injective :
-    Function.Injective (goodFormsToBounded W T T_char) :=
-  Subtype.val_injective.comp (Subtype.val_injective.comp Subtype.val_injective)
+private theorem goodFormsToFormsOfType_injective :
+    Function.Injective (D.goodFormsToFormsOfType V μ e T_char) :=
+  Subtype.val_injective.comp Subtype.val_injective
 
-/-- The Petersson sesquilinear form over `Γ_{Y_0} \ G(Y_0)` restricted to the good forms on
-`Y_0 = D.gridSpace W 0 false 0 0`. -/
-def lowerChainGoodPeterssonForm :
-    D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_char →ₗ⋆[ℂ]
-      D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_char →ₗ[ℂ] ℂ :=
-  (((D.gridSpace W 0 false 0 0).peterssonForm (triangleMeasure W T false 0 0)).comp
-    (goodFormsToBounded W T T_char)).compl₂ (goodFormsToBounded W T T_char)
+variable [μ.IsHaarMeasure]
 
-/-- Evaluation of `lowerChainGoodPeterssonForm` as the Petersson integral over `Γ_{Y_0} \ G(Y_0)`.
--/
+/-- The Petersson sesquilinear form over `Γ_V \ G(V)` restricted to the good forms
+`D.goodForms V μ e T_char` on a framed hermitian space `V` with Haar measure `μ`. -/
+def goodFormsPeterssonForm :
+    D.goodForms V μ e T_char →ₗ⋆[ℂ] D.goodForms V μ e T_char →ₗ[ℂ] ℂ :=
+  (((V.peterssonForm (V.rationalPoints.cutoffMeasure
+      (adelicUnitaryGroup.prodHaar E s μ))).domRestrict₁₂
+        (V.formsOfType μ e).toSubmodule (V.formsOfType μ e).toSubmodule).comp
+    (D.goodFormsToFormsOfType V μ e T_char)).compl₂ (D.goodFormsToFormsOfType V μ e T_char)
+
+/-- Evaluation of `goodFormsPeterssonForm` as the Petersson integral over `Γ_V \ G(V)`. -/
 @[simp]
-theorem lowerChainGoodPeterssonForm_apply
-    (x y : D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_char) :
-    lowerChainGoodPeterssonForm W T T_char x y =
-      adelicUnitaryGroup.petersson (triangleMeasure W T false 0 0) x.val.val.val y.val.val.val :=
-  (D.gridSpace W 0 false 0 0).peterssonForm_apply _ _
+theorem goodFormsPeterssonForm_apply (x y : D.goodForms V μ e T_char) :
+    D.goodFormsPeterssonForm V μ e T_char x y =
+      adelicUnitaryGroup.petersson
+        (V.rationalPoints.cutoffMeasure (adelicUnitaryGroup.prodHaar E s μ))
+        x.val.val.val y.val.val.val :=
+  V.peterssonForm_apply _ _
 
-/-- The Petersson form on the good forms of `Y_0` is positive definite, making
-`LinearMap.PairingSpace (lowerChainGoodPeterssonForm W T T_char)` a complex inner product space. -/
-instance isPosDef_lowerChainGoodPeterssonForm :
-    (lowerChainGoodPeterssonForm W T T_char).IsPosDef where
-  isSymm := ⟨fun x y ↦ by
-    simpa only [lowerChainGoodPeterssonForm_apply] using
-      adelicUnitaryGroup.conj_petersson (triangleMeasure W T false 0 0) x.val.val.val y.val.val.val⟩
-  re_apply_self_pos v hv := by
-    have hv' : goodFormsToBounded W T T_char v ≠ 0 :=
-      (map_ne_zero_iff _ (goodFormsToBounded_injective W T T_char)).2 hv
-    have hpos := FramedHermitianSpace.re_peterssonForm_cutoffMeasure_self_pos
-      (μ := adelicUnitaryGroup.prodHaar E _ (T.μ false 0 0)) hv'
-    rw [FramedHermitianSpace.peterssonForm_apply] at hpos
-    rw [lowerChainGoodPeterssonForm_apply, RCLike.re_eq_complex_re]
-    exact hpos
+/-- The Petersson form on the good forms `D.goodForms V μ e T_char` is positive definite, making
+`LinearMap.PairingSpace (D.goodFormsPeterssonForm V μ e T_char)` a complex inner product space. -/
+instance isPosDef_goodFormsPeterssonForm :
+    (D.goodFormsPeterssonForm V μ e T_char).IsPosDef := by
+  have := V.isPosDef_domRestrict_peterssonForm (adelicUnitaryGroup.prodHaar E s μ)
+    (V.formsOfType μ e).toSubmodule
+  exact LinearMap.IsPosDef.comp_compl₂ _ (D.goodFormsToFormsOfType_injective V μ e T_char)
 
 end GoodPetersson
 
@@ -190,14 +184,18 @@ variable {ζ₄ ζ₇ : P.hostField (22 * D.e)} (h₄ : IsPrimitiveRoot ζ₄ 4)
 /-- **The lower chain restricted to good forms (`Θ_ξ`)**: `lowerChainAtLevel` precomposed with the
 inclusion of the good forms on `Y_0`, viewed on their Petersson inner product space. -/
 def lowerChainOnGood :
-    LinearMap.PairingSpace (lowerChainGoodPeterssonForm W T T_char) →ₗ[ℂ]
+    LinearMap.PairingSpace
+        (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0)
+          (T.μ false 0 0) (T.e false 0 0) T_char) →ₗ[ℂ]
       (D.gridSpace W 0 false 0 (2 ^ D.e)).algebraicModularFormsOfLevel (A := ℂ) (W := W')
         π.toRepresentation
         (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
         (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ) :=
   lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ ∘ₗ
     (D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_char).subtype ∘ₗ
-    (LinearMap.PairingSpace.equiv (lowerChainGoodPeterssonForm W T T_char)).symm.toLinearMap
+    (LinearMap.PairingSpace.equiv
+      (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0)
+        (T.μ false 0 0) (T.e false 0 0) T_char)).symm.toLinearMap
 
 /-- On a good form `y` (read in the Petersson pairing space), `lowerChainOnGood` agrees with
 `lowerChainAtLevel`. -/
@@ -205,33 +203,30 @@ def lowerChainOnGood :
 theorem lowerChainOnGood_apply
     (y : D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_char) :
     lowerChainOnGood h₄ h₇ W T T_char hπ hu hi hv hμ he hυ ξ hχ θ hθ
-        (LinearMap.PairingSpace.equiv (lowerChainGoodPeterssonForm W T T_char) y) =
+        (LinearMap.PairingSpace.equiv
+          (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0)
+            (T.μ false 0 0) (T.e false 0 0) T_char) y) =
       lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ y.val := by
   dsimp only [lowerChainOnGood, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Submodule.coe_subtype]
   exact congrArg (fun z ↦ lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ z.val)
-    ((LinearMap.PairingSpace.equiv (lowerChainGoodPeterssonForm W T T_char)).symm_apply_apply y)
+    ((LinearMap.PairingSpace.equiv
+      (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0)
+        (T.μ false 0 0) (T.e false 0 0) T_char)).symm_apply_apply y)
 
 /-- `lowerChainOnGood` is injective if and only if `lowerChainUpTo` at stage `2 ^ D.e` is
 injective on the good forms of `Y_0`. -/
+@[simp]
 theorem lowerChainOnGood_injective_iff :
     Function.Injective (lowerChainOnGood h₄ h₇ W T T_char hπ hu hi hv hμ he hυ ξ hχ θ hθ) ↔
       Function.Injective (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) ∘ₗ
         (D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0)
           T_char).subtype) := by
-  let eG := LinearMap.PairingSpace.equiv (lowerChainGoodPeterssonForm W T T_char)
-  constructor
-  · intro hinj x y hxy
-    refine eG.injective (hinj ?_)
-    dsimp only [eG]
-    rw [lowerChainOnGood_apply, lowerChainOnGood_apply, lowerChainAtLevel_eq_iff]
-    exact hxy
-  · intro hinj x y hxy
-    obtain ⟨x', rfl⟩ := eG.surjective x
-    obtain ⟨y', rfl⟩ := eG.surjective y
-    dsimp only [eG] at hxy
-    rw [lowerChainOnGood_apply, lowerChainOnGood_apply, lowerChainAtLevel_eq_iff] at hxy
-    exact congrArg eG (hinj hxy)
+  let eG := LinearMap.PairingSpace.equiv
+    (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_char)
+  rw [← EquivLike.injective_comp eG]
+  simp only [Function.Injective, Function.comp_apply, eG, lowerChainOnGood_apply,
+    lowerChainAtLevel_eq_iff, LinearMap.comp_apply, Submodule.coe_subtype]
 
 variable [Fintype (DoubleCoset.Quotient
   ((D.gridSpace W 0 false 0 (2 ^ D.e)).finiteRationalPoints :
@@ -252,9 +247,13 @@ theorem inner_lowerChainOnGood
       (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
       (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
     ⟪lowerChainOnGood h₄ h₇ W T T_char hπ hu hi hv hμ he hυ ξ hχ θ hθ
-        (LinearMap.PairingSpace.equiv (lowerChainGoodPeterssonForm W T T_char) x),
+        (LinearMap.PairingSpace.equiv
+          (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0)
+            (T.μ false 0 0) (T.e false 0 0) T_char) x),
       lowerChainOnGood h₄ h₇ W T T_char hπ hu hi hv hμ he hυ ξ hχ θ hθ
-        (LinearMap.PairingSpace.equiv (lowerChainGoodPeterssonForm W T T_char) y)⟫_ℂ =
+        (LinearMap.PairingSpace.equiv
+          (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0)
+            (T.μ false 0 0) (T.e false 0 0) T_char) y)⟫_ℂ =
       (finrank ℂ W' : ℂ) *
         ((D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ).relIndex
           (integralAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))) : ℂ) *
@@ -265,7 +264,8 @@ theorem inner_lowerChainOnGood
   exact inner_lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ x.val y.val
 
 variable [FiniteDimensional ℂ
-  (LinearMap.PairingSpace (lowerChainGoodPeterssonForm W T T_char))]
+  (LinearMap.PairingSpace
+    (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_char))]
 
 /-- **The chain determinant `Z(ξ) = det (Θ_ξ* Θ_ξ)`**: the squared norm determinant of
 `lowerChainOnGood` from the Petersson inner product space of good forms on `Y_0` to the class-sum
@@ -313,7 +313,9 @@ theorem chainDeterminant_pos_iff :
 images of any Petersson-orthonormal basis of good forms on `Y_0`. -/
 theorem chainDeterminant_eq_det_gram {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : OrthonormalBasis ι ℂ
-      (LinearMap.PairingSpace (lowerChainGoodPeterssonForm W T T_char))) :
+      (LinearMap.PairingSpace
+        (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0)
+          (T.μ false 0 0) (T.e false 0 0) T_char))) :
     letI := (D.gridSpace W 0 false 0 (2 ^ D.e)).levelClassNormedAddCommGroup π.toRepresentation
       (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
       (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
@@ -336,18 +338,26 @@ theorem chainDeterminant_eq_det_gram {ι : Type*} [Fintype ι] [DecidableEq ι]
 an endomorphism `S` of the good forms, then `chainDeterminant` (cast to `ℂ`) equals
 `((finrank ℂ W') * [K₀ : J_ξ^last] * c) ^ dim(goodForms) * S.det`. -/
 theorem ofReal_chainDeterminant_eq_pow_mul_det {c : ℂ}
-    {S : Module.End ℂ (LinearMap.PairingSpace (lowerChainGoodPeterssonForm W T T_char))}
+    {S : Module.End ℂ (LinearMap.PairingSpace
+      (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0)
+        (T.μ false 0 0) (T.e false 0 0) T_char))}
     (hS : ∀ x y : D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_char,
       adelicUnitaryGroup.petersson (triangleMeasure W T false 0 (2 ^ D.e))
           (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) x.val).val
           (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) y.val).val =
-        c * ⟪LinearMap.PairingSpace.equiv (lowerChainGoodPeterssonForm W T T_char) x,
-          S (LinearMap.PairingSpace.equiv (lowerChainGoodPeterssonForm W T T_char) y)⟫_ℂ) :
+        c * ⟪LinearMap.PairingSpace.equiv
+            (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0)
+              (T.μ false 0 0) (T.e false 0 0) T_char) x,
+          S (LinearMap.PairingSpace.equiv
+            (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0)
+              (T.μ false 0 0) (T.e false 0 0) T_char) y)⟫_ℂ) :
     (chainDeterminant h₄ h₇ W T T_char hπ hu hi hv hμ he hυ ξ hχ θ hθ : ℂ) =
       ((finrank ℂ W' : ℂ) *
           ((D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ).relIndex
             (integralAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))) : ℂ) * c) ^
-          finrank ℂ (LinearMap.PairingSpace (lowerChainGoodPeterssonForm W T T_char)) *
+          finrank ℂ (LinearMap.PairingSpace
+            (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0)
+              (T.μ false 0 0) (T.e false 0 0) T_char)) *
         S.det := by
   let _ := (D.gridSpace W 0 false 0 (2 ^ D.e)).levelClassNormedAddCommGroup π.toRepresentation
     (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
@@ -355,8 +365,11 @@ theorem ofReal_chainDeterminant_eq_pow_mul_det {c : ℂ}
   let _ := (D.gridSpace W 0 false 0 (2 ^ D.e)).levelClassInnerProductSpace π.toRepresentation
     (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
     (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
-  let eG := LinearMap.PairingSpace.equiv (lowerChainGoodPeterssonForm W T T_char)
-  have hgram : ∀ x y : LinearMap.PairingSpace (lowerChainGoodPeterssonForm W T T_char),
+  let eG := LinearMap.PairingSpace.equiv
+    (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_char)
+  have hgram : ∀ x y : LinearMap.PairingSpace
+        (D.goodFormsPeterssonForm (D.gridSpace W 0 false 0 0)
+          (T.μ false 0 0) (T.e false 0 0) T_char),
       ⟪lowerChainOnGood h₄ h₇ W T T_char hπ hu hi hv hμ he hυ ξ hχ θ hθ x,
         lowerChainOnGood h₄ h₇ W T T_char hπ hu hi hv hμ he hυ ξ hχ θ hθ y⟫_ℂ =
         ((finrank ℂ W' : ℂ) *
