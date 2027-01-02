@@ -141,18 +141,6 @@ theorem formallySupported_of_annihilator_le
     let ⟨U, hx, n, hn⟩ := formallySupported_iff.mp hF x
     ⟨U, hx, n, hn.trans h⟩
 
-/-- If a power of `𝒥` kills `F` over an open set, then its stalks at the points of this open set
-kill the stalks of `F`. -/
-private theorem stalkIdeal_pow_le_annihilator_of_ofOpen_mul_pow_le {U : Opens X} {n : ℕ}
-    (h : ofOpen X.sheaf U * 𝒥 ^ n ≤ SheafOfModules.annihilator (R := X.sheaf) F) {x : X}
-    (hx : x ∈ U) : 𝒥.stalkIdeal (R := X.sheaf) x ^ n ≤
-      Module.annihilator ↑(X.presheaf.stalk x) ↑(TopCat.Presheaf.stalk F.val.presheaf x) := by
-  have h1 : (ofOpen X.sheaf U).stalkIdeal x = ⊤ := (Ideal.eq_top_iff_one _).mpr <|
-    map_one (X.presheaf.germ U x hx).hom ▸ germ_mem_stalkIdeal (R := X.sheaf)
-      ((ofOpen_sections_eq_top (R := X.sheaf) le_rfl).ge trivial) hx
-  have := SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le.mp h x
-  rwa [stalkIdeal_mul, stalkIdeal_pow, h1, Ideal.top_mul] at this
-
 /-- **Formal support is checked on stalks.** Let `𝒥` be an ideal sheaf and `F` a module, both of
 finite type. Then `F` is formally supported on `V(𝒥)` exactly when each stalk of `F` is killed by a
 power of the stalk of `𝒥`. It does not suffice that the stalks of `F` vanish at the points outside
@@ -162,12 +150,14 @@ theorem formallySupported_iff_forall_exists_stalkIdeal_pow_le [𝒥.toSheafOfMod
     𝒥.formallySupported F ↔ ∀ x : X, ∃ n : ℕ, 𝒥.stalkIdeal (R := X.sheaf) x ^ n ≤
       Module.annihilator ↑(X.presheaf.stalk x) ↑(TopCat.Presheaf.stalk F.val.presheaf x) := by
   rw [formallySupported_iff]
-  refine forall_congr' fun x ↦ ⟨fun ⟨U, hxU, n, hn⟩ ↦
-    ⟨n, stalkIdeal_pow_le_annihilator_of_ofOpen_mul_pow_le hn hxU⟩, fun ⟨n, hn⟩ ↦ ?_⟩
-  obtain ⟨U, hxU, hU⟩ := exists_ofOpen_mul_le_of_stalkIdeal_le (R := X.sheaf) (N := 𝒥 ^ n)
-    (((stalkIdeal_pow (R := X.sheaf) 𝒥 n x).trans_le hn).trans_eq
-      (SheafOfModules.stalkIdeal_annihilator (R := X.sheaf) F x).symm)
-  exact ⟨U, hxU, n, hU⟩
+  refine forall_congr' fun x ↦ ⟨fun ⟨U, hxU, n, hn⟩ ↦ ⟨n, ?_⟩, fun ⟨n, hn⟩ ↦ ?_⟩
+  · exact ((stalkIdeal_pow (R := X.sheaf) 𝒥 n x).ge.trans
+      (stalkIdeal_le_of_ofOpen_mul_le (R := X.sheaf) hn hxU)).trans_eq
+        (SheafOfModules.stalkIdeal_annihilator (R := X.sheaf) F x)
+  · obtain ⟨U, hxU, hU⟩ := exists_ofOpen_mul_le_of_stalkIdeal_le (R := X.sheaf) (N := 𝒥 ^ n)
+      (((stalkIdeal_pow (R := X.sheaf) 𝒥 n x).trans_le hn).trans_eq
+        (SheafOfModules.stalkIdeal_annihilator (R := X.sheaf) F x).symm)
+    exact ⟨U, hxU, n, hU⟩
 
 /-- **A uniform exponent.** If `𝒥` is the unit ideal at the points outside a compact set `K`, a
 module is formally supported on `V(𝒥)` exactly when one power of `𝒥` kills it. -/
@@ -176,7 +166,11 @@ theorem formallySupported_iff_exists_pow_le_annihilator_of_isCompact {K : Set X}
     𝒥.formallySupported F ↔ ∃ n, 𝒥 ^ n ≤ SheafOfModules.annihilator (R := X.sheaf) F := by
   refine ⟨fun h ↦ ?_, fun ⟨_, hn⟩ ↦ formallySupported_of_pow_le_annihilator hn⟩
   choose U hxU n hn using formallySupported_iff.mp h
-  have hU {x y : X} (hy : y ∈ U x) := stalkIdeal_pow_le_annihilator_of_ofOpen_mul_pow_le (hn x) hy
+  have hU {x y : X} (hy : y ∈ U x) : 𝒥.stalkIdeal (R := X.sheaf) y ^ n x ≤
+      Module.annihilator ↑(X.presheaf.stalk y) ↑(TopCat.Presheaf.stalk F.val.presheaf y) :=
+    (stalkIdeal_pow (R := X.sheaf) 𝒥 (n x) y).ge.trans <|
+      (stalkIdeal_le_of_ofOpen_mul_le (R := X.sheaf) (hn x) hy).trans
+        (SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le.mp le_rfl y)
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x ↦ (U x : Set X))
     (fun x ↦ (U x).isOpen) fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxU x⟩
   refine ⟨t.sup n, SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le.mpr fun y ↦ ?_⟩

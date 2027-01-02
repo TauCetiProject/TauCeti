@@ -503,6 +503,7 @@ theorem le_annihilator_iff_forall_stalkIdeal_le {M : SheafOfModules.{u} (ringCat
 /-- **Stalks of the annihilator.** On a topological space, the stalks of the annihilator of a sheaf
 of modules of finite type are the annihilators of its stalks. The inclusion `≤` holds for every
 sheaf of modules, by `SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le`. -/
+@[simp]
 theorem stalkIdeal_annihilator (M : SheafOfModules.{u} (ringCatSheaf R))
     [hM : M.IsFiniteType] (x : X) :
     (annihilator (R := R) M).stalkIdeal x =

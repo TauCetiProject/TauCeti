@@ -18,6 +18,7 @@ import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 import Mathlib.CategoryTheory.Monoidal.Limits.Preserves
 import Mathlib.RingTheory.Flat.Tensor
 import TauCeti.Algebra.Category.ModuleCat.AB
+import TauCeti.Algebra.Category.ModuleCat.Annihilated
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.ModuleCat.Tensor.Coefficients
 import TauCeti.CategoryTheory.Abelian.LeftDerived
@@ -224,13 +225,11 @@ theorem annihilator_le_annihilator_Tor_left (X M : ModuleCat.{u} A) (n : ℕ) :
     Module.annihilator A X ≤
       Module.annihilator A (((Tor (ModuleCat.{u} A) n).obj X).obj M) := by
   let W : ObjectProperty (ModuleCat.{u} A) :=
-    fun N ↦ Module.annihilator A X ≤ Module.annihilator A N
-  have : W.IsClosedUnderSubobjects := ⟨fun φ _ h ↦ h.trans
-    (φ.hom.annihilator_le_of_injective ((mono_iff_injective φ).1 inferInstance))⟩
-  have : W.IsClosedUnderQuotients := ⟨fun φ _ h ↦ h.trans
-    (φ.hom.annihilator_le_of_surjective ((epi_iff_surjective φ).1 inferInstance))⟩
-  refine W.prop_leftDerived_obj ((tensoringLeft _).obj X) (fun Z _ r hr ↦ ?_) M n
-  refine Module.mem_annihilator.2 fun t ↦ ?_
+    fun N ↦ Module.IsTorsionBySet A N (Module.annihilator A X : Set A)
+  have : W.IsClosedUnderSubobjects := Ideal.isClosedUnderSubobjects_isTorsionBySet _
+  have : W.IsClosedUnderQuotients := Ideal.isClosedUnderQuotients_isTorsionBySet _
+  refine (Module.isTorsionBySet_iff_subset_annihilator A _).1
+    (W.prop_leftDerived_obj ((tensoringLeft _).obj X) (fun Z _ t ⟨r, hr⟩ ↦ ?_) M n)
   induction t using TensorProduct.inductionOn with
   | tmul x z => exact (TensorProduct.smul_tmul' r x z).trans (by
       rw [Module.mem_annihilator.1 hr x, TensorProduct.zero_tmul])

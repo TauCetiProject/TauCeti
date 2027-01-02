@@ -29,7 +29,8 @@ all the stalks (`isFiniteType_iff_exists_finite_stalkIdeal_eq_span`). Hence a se
 generates the stalk at one point generates the stalks at all points nearby
 (`exists_le_forall_stalkIdeal_eq_span_singleton`), and sums, products and powers of ideal sheaves
 of finite type are of finite type. An inclusion `N_x ≤ N'_x` of stalks with `N` of finite type holds
-on a neighbourhood of `x` (`exists_ofOpen_mul_le_of_stalkIdeal_le`).
+on a neighbourhood of `x` (`exists_ofOpen_mul_le_of_stalkIdeal_le`); conversely, an inclusion over
+an open set gives inclusions of the stalks at its points (`stalkIdeal_le_of_ofOpen_mul_le`).
 
 For a morphism `R ⟶ f_* S`, where the continuous map `f` induces the topology of its source, the
 stalks of the preimage of an ideal sheaf are the preimages of the stalks
@@ -64,6 +65,8 @@ corresponding ideal is `AlgebraicGeometry.Scheme.IdealSheafData.stalkIdeal`.
   powers are of finite type.
 * `SheafOfModules.Submodule.exists_ofOpen_mul_le_of_stalkIdeal_le`: inclusions of stalks of an ideal
   sheaf of finite type spread out to a neighbourhood.
+* `SheafOfModules.Submodule.stalkIdeal_le_of_ofOpen_mul_le`: an inclusion of ideal sheaves over an
+  open set gives inclusions of the stalks at its points.
 * `SheafOfModules.Submodule.stalkIdeal_eq_comap_of_isInducing` and
   `SheafOfModules.Submodule.stalkIdeal_eq_ker_of_isInducing`: stalks of preimages and of kernels.
 
@@ -238,6 +241,18 @@ lemma stalkIdeal_pow (N : (SheafOfModules.unit (ringCatSheaf R)).Submodule) (n :
   | zero => rw [pow_zero, pow_zero, one_eq_top (R := R), stalkIdeal_top, Ideal.one_eq_top]
   | succ n ih => rw [pow_succ, pow_succ, stalkIdeal_mul, ih]
 
+/-- The stalks of the ideal sheaf `ofOpen R U` at the points of `U` are the unit ideals. -/
+@[simp]
+lemma stalkIdeal_ofOpen_of_mem (hx : x ∈ U) : (ofOpen R U).stalkIdeal x = ⊤ :=
+  (Ideal.eq_top_iff_one _).mpr <| mem_stalkIdeal_iff.mpr
+    ⟨U, hx, 1, by rw [ofOpen_sections_eq_top (R := R) le_rfl]; trivial, map_one _⟩
+
+/-- If `N ≤ N'` over an open set `U`, expressed by the ideal sheaf
+`SheafOfModules.Submodule.ofOpen R U`, then `N_x ≤ N'_x` at the points `x` of `U`. -/
+lemma stalkIdeal_le_of_ofOpen_mul_le {N' : (SheafOfModules.unit (ringCatSheaf R)).Submodule}
+    (h : ofOpen R U * N ≤ N') (hx : x ∈ U) : N.stalkIdeal x ≤ N'.stalkIdeal x := by
+  simpa [hx] using stalkIdeal_mono h x
+
 /-! ### Ideal sheaves of finite type -/
 
 variable (N x) in
@@ -386,7 +401,8 @@ end Operations
 
 /-- **Spreading out an inclusion of stalks.** If `N` is of finite type and `N_x ≤ N'_x` at a point
 `x`, then `N ≤ N'` on a neighbourhood `U` of `x`; the restriction to `U` is expressed by the ideal
-sheaf `SheafOfModules.Submodule.ofOpen R U`. -/
+sheaf `SheafOfModules.Submodule.ofOpen R U`. The converse is
+`SheafOfModules.Submodule.stalkIdeal_le_of_ofOpen_mul_le`. -/
 theorem exists_ofOpen_mul_le_of_stalkIdeal_le
     {N N' : (SheafOfModules.unit (ringCatSheaf R)).Submodule} [hN : N.toSheafOfModules.IsFiniteType]
     {x : X} (h : N.stalkIdeal x ≤ N'.stalkIdeal x) :

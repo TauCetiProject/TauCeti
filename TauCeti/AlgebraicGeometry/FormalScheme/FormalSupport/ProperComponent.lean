@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.ClosedUnion
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.ExpectedCodimension
-import TauCeti.RingTheory.CohenMacaulay.Codimension
+import TauCeti.RingTheory.CohenMacaulay.Tor
 
 /-!
 # Components of the expected codimension of an intersection
@@ -149,9 +149,11 @@ theorem stalkIdeal_le_of_mem_support_stalk_derivedTor_succ (hp : p ≫ i = k) (h
       (ENat.addLECancellable_of_ne_top (localCodim_lt_top j _).ne).add_le_add_iff_left,
       localCodim_eq_height_ker_stalkMap (stalkMap_surjective q.hom w)] at hd
     refine hd.trans_eq ((congrArg Ideal.height h).trans ?_)
+    have he (r) : e (Ideal.Quotient.mk _ r) = (j.hom.stalkMap (q.hom.base w)).hom r := by
+      rw [RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+        RingHom.quotientKerEquivOfSurjective_apply_mk]
     rw [← e.height_map, Ideal.map_map]
-    -- by definition, `e` carries the class of a germ of `𝒪_X` to its image in the local ring of `Z`
-    rfl
+    exact congrArg (fun f ↦ (Ideal.map f _).height) (RingHom.ext he).symm
   · rw [hrs']
     exact (Modules.stalkDerivedTorPushforwardUnitIso i j (j.hom.base (q.hom.base w))
       (n + 1)).toLinearEquiv.support_eq ▸ hP
@@ -160,8 +162,8 @@ end Stalk
 
 section Support
 
-variable [IsClosedImmersion i] [IsClosedImmersion j] [X.sheaf.IsCoherentRing]
-  [𝒦.toSheafOfModules.IsFiniteType]
+variable [IsClosedImmersion i] [IsClosedImmersion j] [LocallyRingedSpace.IsClosedImmersion k.hom]
+  [X.sheaf.IsCoherentRing] [𝒦.toSheafOfModules.IsFiniteType]
   [hX : ∀ w, IsNoetherianRing (X.presheaf.stalk (j.hom.base (q.hom.base w)))]
   [∀ w, Ring.IsCohenMacaulay (Z.presheaf.stalk (q.hom.base w))]
   (hp : p ≫ i = k) (hq : q ≫ j = k) (hW : ker k * 𝒦 ≤ ker i ⊔ ker j)
@@ -172,11 +174,12 @@ include hp hq hW hi hd
 
 /-- **Higher Tor sheaves in the presence of a component of the expected codimension.** Let `Y` and
 `Z` be closed formal subschemes of `X`, where `𝒪_X` is coherent, whose intersection contains `W` and
-is contained in the union of `W` and `V(𝒦)`. Suppose that at every point of `W` the local ring of
-`X` is noetherian, for instance because `X` is locally noetherian, `Z` is Cohen–Macaulay, `Y` is a
-regular immersion, and the codimension of `W` in `X` is at least the sum of those of `Y` and `Z`.
-Then `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)` is formally supported on `V(𝒦)` for all `n > 0`. -/
-theorem formallySupported_derivedTor_succ [LocallyRingedSpace.IsClosedImmersion k.hom] (n : ℕ) :
+is contained in the union of `W` and `V(𝒦)`, with `𝒦` of finite type. Suppose that at every point of
+`W` the local ring of `X` is noetherian, for instance because `X` is locally noetherian, `Z` is
+Cohen–Macaulay, `Y` is a regular immersion, and the codimension of `W` in `X` is at least the sum of
+those of `Y` and `Z`. Then `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)` is formally supported on `V(𝒦)` for all
+`n > 0`. -/
+theorem formallySupported_derivedTor_succ (n : ℕ) :
     𝒦.formallySupported (((derivedTor X.Modules (n + 1)).obj
       ((Modules.pushforward i).obj (𝟙_ Y.Modules))).obj
         ((Modules.pushforward j).obj (𝟙_ Z.Modules))) := by
@@ -205,25 +208,23 @@ theorem formallySupported_derivedTor_succ [LocallyRingedSpace.IsClosedImmersion 
       ((isClosedEmbedding k.hom).isClosed_range.closure_eq.symm ▸ hx), Ideal.top_mul] at hF
     exact ⟨1, (pow_one _).trans_le hF⟩
 
-variable [IsClosedImmersion k]
-
 /-- **Higher Tor sheaves restricted to a component of the expected codimension** (Zhang, Lemma
-B.2(ii)). In the situation of `TauCeti.FormalScheme.formallySupported_derivedTor_succ`, the
-restriction of `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)` to `W` is formally supported on `W ∩ V(𝒦)` for all `n > 0`.
-It need not be zero. -/
+B.2(ii)). In the situation of `TauCeti.FormalScheme.formallySupported_derivedTor_succ`, in
+particular for `𝒦` of finite type, the restriction of `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)` to `W` is formally
+supported on `W ∩ V(𝒦)` for all `n > 0`. It need not be zero. -/
 theorem formallySupported_pushforward_pullback_derivedTor_succ (n : ℕ) :
     (ker k ⊔ 𝒦).formallySupported ((Modules.pushforward k).obj ((Modules.pullback k).obj
       (((derivedTor X.Modules (n + 1)).obj ((Modules.pushforward i).obj (𝟙_ Y.Modules))).obj
         ((Modules.pushforward j).obj (𝟙_ Z.Modules))))) := by
   rw [formallySupported_sup]
-  exact ⟨formallySupported_of_pow_le_annihilator (n := 1)
-      ((pow_one _).trans_le (ker_le_annihilator_pushforward k _)),
+  exact ⟨formallySupported_pushforward_of_pow_le_ker (n := 1) (pow_one _).le _,
     𝒦.formallySupported.prop_of_epi ((Modules.pullbackPushforwardAdjunction k).unit.app _)
       (formallySupported_derivedTor_succ hp hq hW hi hd n)⟩
 
 /-- **Higher Tor sheaves on a component of the expected codimension**, in the form
-`Tor_n(i_* 𝒪_Y, j_* 𝒪_Z) ⊗ k_* 𝒪_W`: this sheaf is formally supported on `W ∩ V(𝒦)` for all `n > 0`.
-See `TauCeti.FormalScheme.formallySupported_pushforward_pullback_derivedTor_succ`. -/
+`Tor_n(i_* 𝒪_Y, j_* 𝒪_Z) ⊗ k_* 𝒪_W`: for `𝒦` of finite type, this sheaf is formally supported on
+`W ∩ V(𝒦)` for all `n > 0`, in the situation of
+`TauCeti.FormalScheme.formallySupported_derivedTor_succ`. -/
 theorem formallySupported_derivedTor_succ_tensorObj_pushforward_unit (n : ℕ) :
     (ker k ⊔ 𝒦).formallySupported
       (((derivedTor X.Modules (n + 1)).obj ((Modules.pushforward i).obj (𝟙_ Y.Modules))).obj
@@ -231,8 +232,7 @@ theorem formallySupported_derivedTor_succ_tensorObj_pushforward_unit (n : ℕ) :
           (Modules.pushforward k).obj (𝟙_ W.Modules)) := by
   rw [sup_comm]
   exact formallySupported_sup_tensorObj (formallySupported_derivedTor_succ hp hq hW hi hd n)
-    (formallySupported_of_pow_le_annihilator (n := 1)
-      ((pow_one _).trans_le (ker_le_annihilator_pushforward k _)))
+    (formallySupported_pushforward_of_pow_le_ker (n := 1) (pow_one _).le _)
 
 end Support
 
@@ -252,12 +252,14 @@ variable {T W₀ : FormalScheme.{u}} {m : T ⟶ X} {l : W ⟶ T} (c : W₀ ⟶ W
 
 include hp hq hi hd
 
-/-- **Higher Tor vanishes modulo the other component.** Let `W ⊆ T ⊆ X` be closed formal subschemes
-such that `W` has the expected codimension in `Y ∩ Z`, which is contained in the union of `W` and
-`V(𝒦)`. Let `W₀` be a quasi-compact closed formal subscheme of `W` such that modules on `T` formally
-supported on `W ∩ V(𝒦)` are formally supported on `W₀`, for instance `W₀ = W ∩ V(𝒦)`. Then the
-class of the restriction of `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)` to `W` vanishes in `K′₀(W) ⧸ K′₀(W₀)` for all
-`n > 0`. One can take `T = X`, or for `T` the whole intersection `Y ∩ Z`. -/
+/-- **Higher Tor vanishes modulo the other component.** In the situation of
+`TauCeti.FormalScheme.formallySupported_derivedTor_succ`, let `T` be a closed formal subscheme of
+`X` containing `W`. So `W ⊆ Y ∩ Z` has at least the expected codimension in `X`, the sum of those of
+`Y` and `Z`, and `Y ∩ Z` is contained in the union of `W` and `V(𝒦)`, with `𝒦` of finite type. Let
+`W₀` be a quasi-compact closed formal subscheme of `W` such that modules on `T` formally supported
+on `W ∩ V(𝒦)` are formally supported on `W₀`, for instance `W₀ = W ∩ V(𝒦)`. Then the class of the
+restriction of `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)` to `W` vanishes in `K′₀(W) ⧸ K′₀(W₀)` for all `n > 0`. One
+can take `T = X`, or for `T` the whole intersection `Y ∩ Z`. -/
 theorem cohK0Coker_mk_of_pullback_tor_succ_eq_zero [𝒦.toSheafOfModules.IsFiniteType]
     (hW : ker (l ≫ m) * 𝒦 ≤ ker i ⊔ ker j)
     (hV : (ker l ⊔ 𝒦.extension m).formallySupported ≤ (ker (c ≫ l)).formallySupported) (n : ℕ) :

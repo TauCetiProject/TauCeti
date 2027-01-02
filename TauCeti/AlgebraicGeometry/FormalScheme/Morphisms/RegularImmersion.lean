@@ -641,18 +641,6 @@ private theorem mem_maximalIdeal_of_ofList_eq_ker {rs : List (Z.presheaf.stalk (
     ∀ r ∈ rs, r ∈ maximalIdeal (Z.presheaf.stalk (q.hom.base w)) := fun _ hr ↦
   le_maximalIdeal (RingHom.ker_ne_top _) (h.le (Ideal.subset_span hr))
 
-/-- If a closed immersion `k` of locally ringed spaces factors as `q ≫ j` with `j` a closed
-immersion, then `q` is a closed immersion. The ideal sheaves need not be of finite type; if they
-are, see `TauCeti.FormalScheme.IsClosedImmersion.of_comp`. -/
-theorem isClosedImmersion_hom_of_comp_eq [LocallyRingedSpace.IsClosedImmersion j.hom]
-    [LocallyRingedSpace.IsClosedImmersion k.hom] (hq : q ≫ j = k) :
-    LocallyRingedSpace.IsClosedImmersion q.hom := by
-  subst hq
-  -- `(q ≫ j).hom` is by definition the composite of the morphisms of locally ringed spaces
-  have : LocallyRingedSpace.IsClosedImmersion (q.hom ≫ j.hom) :=
-    inferInstanceAs (LocallyRingedSpace.IsClosedImmersion (q ≫ j).hom)
-  exact .of_comp q.hom j.hom
-
 variable [LocallyRingedSpace.IsClosedImmersion i.hom] [LocallyRingedSpace.IsClosedImmersion j.hom]
   [LocallyRingedSpace.IsClosedImmersion k.hom]
   [IsNoetherianRing (X.presheaf.stalk (j.hom.base (q.hom.base w)))]

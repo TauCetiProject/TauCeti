@@ -19,6 +19,7 @@ public import TauCeti.Algebra.Homology.SquareZero.Cone
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.Support
 import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
@@ -714,7 +715,7 @@ theorem notMem_support_Tor_succ_quotient_ofList {C : ModuleCat.{u} R} {rs : List
   let D := of R (Localization S)
   have hD : Module.Flat R D := IsLocalization.flat (Localization S) S
   have e (M : ModuleCat.{u} R) : LocalizedModule S M ≃ₗ[R] TensorProduct R M (Localization S) :=
-    IsLocalizedModule.iso S (TensorProduct.mk R (Localization S) M 1) ≪≫ₗ TensorProduct.comm R _ _
+    (LocalizedModule.equivTensorProduct S M).restrictScalars R ≪≫ₗ TensorProduct.comm R _ _
   have h := (isZero_Tor_succ_quotient_ofList (C := C ⊗ D) hR
     (((e C).isWeaklyRegular_congr rs).1 hC) n).of_iso
       ((TauCeti.torFlipCompTensorRightIso C D (n + 1)).app _)
