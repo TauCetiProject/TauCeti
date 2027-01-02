@@ -113,10 +113,8 @@ private lemma LogSobolevInequality.mgf_le_of_pos (h : LogSobolevInequality μ C)
     (ht : 0 < t) : mgf G μ t ≤ exp (t * ∫ x, G x ∂μ + C * K ^ 2 * t ^ 2 / 2) := by
   have hint (s : ℝ) : Integrable (fun x ↦ exp (s * G x)) μ :=
     integrable_exp_mul_of_mem_Icc hG.continuous.aemeasurable (.of_forall fun x ↦ abs_le.1 (hGM x))
-  have hGint : Integrable G μ := .of_bound hG.continuous.aestronglyMeasurable M
-    (.of_forall fun x ↦ by rw [Real.norm_eq_abs]; exact hGM x)
   -- Herbst's differential inequality is the entropy bound of Herbst's argument.
-  have hcgf := TauCeti.cgf_le_of_entropy_le (v := C * K ^ 2) hGint ht (hint t)
+  have hcgf := TauCeti.cgf_le_of_entropy_le (v := C * K ^ 2) ht.le (hint t)
     (fun s _ ↦ by
       rw [TauCeti.entropy_exp_mul_eq]
       linarith [h.mul_integral_mul_exp_sub_mgf_mul_log_le hG hGM hGK s])

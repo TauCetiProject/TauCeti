@@ -328,11 +328,7 @@ private theorem integrable_of_bousquet_entropy_le (ht : 0 < t)
     with s hs hb
   have hi := Integrable.Ioo_subset_interior_integrableExpSet (a := 0) (by simp) hint hs
   refine ⟨interior_subset hi, ?_⟩
-  have hD : Integrable (fun x ↦ X x * exp (s * X x)) μ := by
-    simpa only [pow_one] using integrable_pow_mul_exp_of_mem_interior_integrableExpSet hi 1
-  have hE := μ.entropy_nonneg (.of_forall fun x ↦ (exp_pos _).le)
-    (integrable_of_mem_integrableExpSet (interior_subset hi))
-    ((hD.const_mul s).congr (.of_forall fun x ↦ by simp only [log_exp]; ring))
+  have hE := entropy_exp_mul_nonneg hi
   have hφ : 0 < exp (-s) + s - 1 :=
     sub_pos.2 (sub_lt_iff_lt_add.1 (one_sub_lt_exp_neg hs.1.ne'))
   have hd := one_sub_exp_neg_div_two_nonneg hs.1.le
