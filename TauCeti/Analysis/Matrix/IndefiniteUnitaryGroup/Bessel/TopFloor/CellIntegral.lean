@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.System
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSize
 import TauCeti.LinearAlgebra.Matrix.GramSize.Head.Basic
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 
@@ -345,7 +346,7 @@ private theorem inner_besselOrbitalIntegral_splitWeylElement_mul
   have h_int {r : ℕ → ℂˣ} (hr : (complexGramSize L hL).IsHead ϱ r) (i : I × I) :=
     have h_mp := measurePreserving_mul_left μ
       (splitWeylElement ϱ (fun a : Fin ϱ ↦ r a) (middleGram 1) * σ)⁻¹
-    integrable_mul_conj hW (hW.comp_measurePreserving h_mp) hC
+    hW.integrable_apply_mul_conj_apply (hW.comp_measurePreserving h_mp) hC
       (h_mp.quasiMeasurePreserving.ae hC)
       (isCompact_mem_matsOfSize hL (60 * (ϱ + 1) ^ 2)).measure_lt_top.ne
       (fun _ hy hy' ↦ hr.mem_matsOfSize_of_besselU_mul_mem _

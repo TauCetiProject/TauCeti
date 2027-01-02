@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.System
-import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
@@ -305,9 +306,8 @@ theorem Gauge.inner_besselOrbitalIntegral (Γ : F.Gauge)
   have h_compact := h_emb.isCompact_preimage (Γ.isCompact_matsOfSize (60 * (ϱ + 1) ^ 2))
   obtain ⟨C, hC⟩ := hW.exists_norm_le
   have h_integrable {r : ℕ → Aˣ} (hr : Γ.IsHead ϱ r) (i : I × I) :=
-    integrable_mul_conj (μ := μ)
+    (hW.stronglyMeasurable.aestronglyMeasurable (μ := μ)).integrable_apply_mul_conj_apply
       (W := fun y ↦ W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ r b) T * x)⁻¹ * y))
-      hW.stronglyMeasurable.aestronglyMeasurable
       (hW.stronglyMeasurable.comp_measurable (measurable_const_mul _)).aestronglyMeasurable
       (.of_forall hC) (.of_forall fun _ ↦ hC _) h_compact.measure_lt_top.ne
       (fun _ ↦ Γ.mem_matsOfSize_of_ne_zero hW hr hx) i.1 i.2

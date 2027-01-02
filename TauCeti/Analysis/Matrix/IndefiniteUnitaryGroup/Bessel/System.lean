@@ -49,9 +49,6 @@ continuous functions with values in `ℂ^I` of an irreducible type, such that `W
 
 ## Main results
 
-* `TauCeti.integrable_mul_conj`: the coordinate product `y ↦ V y i * conj (W y j)` is integrable
-  if `V` and `W` are a.e. strongly measurable and essentially bounded with product supported in a
-  set of finite measure.
 * `TauCeti.inner_besselOrbitalIntegral_eq_integral_prod`: the inner product of two orbital
   integrals as an integral over two copies of the group.
 * `TauCeti.BesselSystem.ext`: Bessel systems with the same index set, functions, degree and type
@@ -90,29 +87,6 @@ open scoped InnerProductSpace ComplexConjugate Nat
 namespace TauCeti
 
 /-! ### The orbital integral -/
-
-/-- The coordinate product `y ↦ V y i * conj (W y j)` is integrable if `V` and `W` are a.e.
-strongly measurable and essentially bounded, and one of them vanishes at each point off a set `S`
-of finite measure. -/
-theorem integrable_mul_conj {α I : Type*} [MeasurableSpace α] [Fintype I] {μ : Measure α}
-    {V W : α → EuclideanSpace ℂ I} (hV : AEStronglyMeasurable V μ)
-    (hW : AEStronglyMeasurable W μ) {C C' : ℝ} (hC : ∀ᵐ y ∂μ, ‖V y‖ ≤ C)
-    (hC' : ∀ᵐ y ∂μ, ‖W y‖ ≤ C') {S : Set α} (hS : μ S ≠ ⊤)
-    (hsupp : ∀ y, V y ≠ 0 → W y ≠ 0 → y ∈ S) (i j : I) :
-    Integrable (fun y ↦ V y i * conj (W y j)) μ := by
-  have h_supp : Function.support (fun y ↦ V y i * conj (W y j)) ⊆ S := fun y hy ↦ by
-    obtain ⟨h₁, h₂⟩ := mul_ne_zero_iff.1 hy
-    refine hsupp y (fun h ↦ h₁ ?_) fun h ↦ h₂ ?_ <;> simp [h]
-  have h_meas : AEStronglyMeasurable (fun y ↦ V y i * conj (W y j)) μ :=
-    ((PiLp.continuous_apply 2 _ i).comp_aestronglyMeasurable hV).mul
-      (Complex.continuous_conj.comp_aestronglyMeasurable
-        ((PiLp.continuous_apply 2 _ j).comp_aestronglyMeasurable hW))
-  refine (integrableOn_iff_integrable_of_support_subset h_supp).1
-    (Measure.integrableOn_of_bounded hS h_meas (M := C * C') (ae_restrict_of_ae ?_))
-  filter_upwards [hC, hC'] with y hy hy'
-  rw [norm_mul, RCLike.norm_conj]
-  exact mul_le_mul ((PiLp.norm_apply_le _ _).trans hy) ((PiLp.norm_apply_le _ _).trans hy')
-    (norm_nonneg _) ((norm_nonneg _).trans hy)
 
 section Orbital
 
