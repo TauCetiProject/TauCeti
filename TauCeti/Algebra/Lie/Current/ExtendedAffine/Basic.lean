@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.Derivation
+public import TauCeti.Algebra.Lie.Hom
 public import TauCeti.Algebra.Lie.UniversalEnveloping.SemiDirect
+import TauCeti.Algebra.Lie.SemiDirect.Line
 
 /-!
 # The extended affine algebra and its level enveloping algebras
@@ -50,6 +52,8 @@ form `κ` is the case `Φ = -κ`.
 * `TauCeti.CurrentAlgebra.toExtendedResidueExtension` and
   `TauCeti.CurrentAlgebra.degreeElement`: the inclusion of `ĝ` and the adjoined element `d`.
 * `TauCeti.CurrentAlgebra.extendedResidueExtensionProdEquiv`: the coordinates `(x, t) ↦ x + t d`.
+* `TauCeti.CurrentAlgebra.extendedResidueExtensionAutHom`: the extension to `ĝ ⋊ R d` of an action
+  on `ĝ` which preserves `t d/dt` up to the inner derivations of a cocycle with values in `ĝ`.
 * `TauCeti.CurrentAlgebra.toExtendedEnveloping`: the algebra map `U → U'`.
 * `TauCeti.CurrentAlgebra.constantCurrent`: the Lie algebra morphism `x ↦ x ⊗ 1` from `L` to `U'`,
   and `TauCeti.CurrentAlgebra.constantCurrentLieRingModule`, the `L`-module structure it gives to
@@ -198,6 +202,40 @@ theorem toExtendedResidueExtension_centralElement_mem_center :
   obtain ⟨x, t, rfl⟩ := exists_eq_add_smul_degreeElement Φ hΦ hΦs y
   rw [add_lie, smul_lie, lie_degreeElement_centralElement, smul_zero, add_zero, ← LieHom.map_lie,
     (LieModule.mem_maxTrivSubmodule R E E _).1 (centralElement_mem_center c) x, map_zero]
+
+/-- **Extending an action to the degree element.** Let a group or a monoid act on `ĝ` by
+automorphisms `φ g` with `φ g (t x') = t (φ g x)' + ⁅w g, φ g x⁆`, for elements with
+`w (g h) = w g + φ g (w h)`. Then `g · (x + s d) = φ g x + s (w g + d)` is an action on the extended
+affine algebra. -/
+def extendedResidueExtensionAutHom {Γ : Type*} [Monoid Γ] (φ : Γ →* (E ≃ₗ⁅R⁆ E)) (w : Γ → E)
+    (hw : ∀ g h, w (g * h) = w g + φ g (w h)) (h : ∀ g x, φ g (δ x) = δ (φ g x) + ⁅w g, φ g x⁆) :
+    Γ →* (E' ≃ₗ⁅R⁆ E') :=
+  LieDerivation.lineAutHom δ φ w hw h
+
+variable {Φ hΦ hΦs} in
+/-- The extended action restricts to the given action on `ĝ`. -/
+@[simp]
+theorem extendedResidueExtensionAutHom_toExtendedResidueExtension {Γ : Type*} [Monoid Γ]
+    {φ : Γ →* (E ≃ₗ⁅R⁆ E)} {w : Γ → E} (hw : ∀ g h, w (g * h) = w g + φ g (w h))
+    (h : ∀ g x, φ g (δ x) = δ (φ g x) + ⁅w g, φ g x⁆) (g : Γ) (x : E) :
+    extendedResidueExtensionAutHom Φ hΦ hΦs φ w hw h g (toExtendedResidueExtension Φ hΦ hΦs x) =
+      toExtendedResidueExtension Φ hΦ hΦs (φ g x) :=
+  -- The same equation in the underlying semidirect sum.
+  have key : LieDerivation.lineAutHom δ φ w hw h g (inl ψ x) = inl ψ (φ g x) := by ext <;> simp
+  key
+
+variable {Φ hΦ hΦs} in
+/-- The extended action moves the degree element by `g · d = w g + d`. -/
+@[simp]
+theorem extendedResidueExtensionAutHom_degreeElement {Γ : Type*} [Monoid Γ]
+    {φ : Γ →* (E ≃ₗ⁅R⁆ E)} {w : Γ → E} (hw : ∀ g h, w (g * h) = w g + φ g (w h))
+    (h : ∀ g x, φ g (δ x) = δ (φ g x) + ⁅w g, φ g x⁆) (g : Γ) :
+    extendedResidueExtensionAutHom Φ hΦ hΦs φ w hw h g (degreeElement Φ hΦ hΦs) =
+      toExtendedResidueExtension Φ hΦ hΦs (w g) + degreeElement Φ hΦ hΦs :=
+  -- The same equation in the underlying semidirect sum.
+  have key : LieDerivation.lineAutHom δ φ w hw h g (inr ψ 1) = inl ψ (w g) + inr ψ 1 := by
+    ext <;> simp
+  key
 
 end Extension
 

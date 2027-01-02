@@ -22,19 +22,27 @@ loops. It acts on `Û` by `g · ι(u) = ι(φ g u) - a B(θ g, φ g u)`, where
 `B(f ⊗ x, h ⊗ y) = Res(f h dt) Φ(x, y)`.
 
 A Laurent series `h` defines the derivation `D_h` of `Û` which extends the vector field `h d/dt` on
-currents. The derivative `d/dt` does not commute with `φ g`, but satisfies
-`φ g (u') = (φ g u)' - ⁅θ g, φ g u⁆`. So `D_h` is not preserved by `g`. This file computes the
+currents. The derivative `d/dt` need not commute with `φ g`, but satisfies
+`φ g (u') = (φ g u)' - ⁅θ g, φ g u⁆`. So `g` need not preserve `D_h`. This file computes the
 difference: if `φ g` commutes with multiplication by `h`, then
 
 `g ∘ D_h ∘ g⁻¹ = D_h + ad (b g)`, where `b g = r B(θ g, h θ g) - ι(h θ g)`.
 
-The scalar `r B(θ g, h θ g)` does not change the inner derivation `ad (b g)`. When `2 r Φ = a Φ`,
-for instance for `r = a / 2`, it makes `b` a cocycle, `b (g g') = b g + g · b g'`: the action of `g`
-on `ι(h θ g')` creates the scalar `a B(θ g, φ g (h θ g'))`, which is the mixed term of the quadratic
-form `r B(θ, h θ)` at `θ (g g') = θ g + φ g (θ g')`.
+The scalar `r B(θ g, h θ g)` does not change the inner derivation `ad (b g)`. If every `φ g`
+commutes with multiplication by `h` and `2 r Φ = a Φ`, for instance for `r = a / 2` if `2` is
+invertible, it makes `b` a cocycle, `b (g g') = b g + g · b g'`: the action of `g` on `ι(h θ g')`
+creates the scalar `a B(θ g, φ g (h θ g'))`, which is the mixed term of the quadratic form
+`r B(θ, h θ)` at `θ (g g') = θ g + φ g (θ g')`.
+
+The same holds on the residue central extension `ĝ = L((t)) ⊕ R K` itself. Let `δ_h` be the
+derivation of `ĝ` defined by `h d/dt`. If `φ g` commutes with multiplication by `h`, then
+`g ∘ δ_h ∘ g⁻¹ = δ_h + ad (w g)` for `w g = -h θ g + r B(θ g, h θ g) K`. If this holds for every `g`
+and `2 r Φ = Φ`, then `w` is a cocycle.
 
 ## Main definitions
 
+* `TauCeti.CurrentAlgebra.MaurerCartanAction.extensionVectorFieldCorrection`: the element
+  `-h θ g + r B(θ g, h θ g) K` of `ĝ`.
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.vectorFieldCorrection`: the element
   `r B(θ g, h θ g) - ι(h θ g)` of `Û`.
 
@@ -42,6 +50,10 @@ form `r B(θ, h θ)` at `θ (g g') = θ g + φ g (θ g')`.
 
 In the namespace `TauCeti.CurrentAlgebra.MaurerCartanAction`:
 
+* `lift_vectorFieldExtensionDerivation` and `extensionVectorFieldCorrection_mul`: the conjugation
+  formula and the product law on `ĝ`.
+* `toCompletedEnveloping_ι_extensionVectorFieldCorrection`: the correction in `ĝ` has image the
+  correction in `Û`.
 * `completedEnvelopingAut_vectorFieldCompletedEnvelopingDerivation`: the conjugation formula.
 * `vectorFieldCorrection_mul`: the product law.
 * `tendsto_vectorFieldCorrection_single`: the corrections of `tᵐ d/dt` tend to zero as `m → ∞`.
@@ -83,6 +95,126 @@ local notation "i" => toCompletedEnveloping Φ hΦ hΦs a
 local notation "D[" h "]" =>
   (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a h : Module.End R Û)
 
+/-! ### The quadratic form of the logarithmic derivative -/
+
+section Quadratic
+
+variable {ρ} {h : R⸨X⸩} {g : Γ}
+
+include hΦs in
+/-- **The quadratic form of the logarithmic derivative on a product.** If `φ g` commutes with
+multiplication by `h`, then `q g = B(θ g, h θ g)` satisfies
+`q (g g') = q g + q g' + 2 B(θ g, φ g (h θ g'))`. -/
+theorem residueProductPairing_logDeriv_mul_smul
+    (hh : ∀ u, ρ.toMonoidHom g (h • u) = h • ρ.toMonoidHom g u) (g' : Γ) :
+    residueProductPairing R L Φ (ρ.logDeriv (g * g')) (h • ρ.logDeriv (g * g')) =
+      residueProductPairing R L Φ (ρ.logDeriv g) (h • ρ.logDeriv g) +
+        residueProductPairing R L Φ (ρ.logDeriv g') (h • ρ.logDeriv g') +
+          2 * residueProductPairing R L Φ (ρ.logDeriv g)
+            (ρ.toMonoidHom g (h • ρ.logDeriv g')) := by
+  have h₁ : residueProductPairing R L Φ (ρ.toMonoidHom g (ρ.logDeriv g')) (h • ρ.logDeriv g) =
+      residueProductPairing R L Φ (ρ.logDeriv g) (h • ρ.toMonoidHom g (ρ.logDeriv g')) := by
+    rw [← residueProductPairing_smul_left_eq_smul_right]
+    exact (isSymm_residueProductPairing R L hΦs).eq _ _
+  have h₂ : residueProductPairing R L Φ (ρ.toMonoidHom g (ρ.logDeriv g'))
+        (h • ρ.toMonoidHom g (ρ.logDeriv g')) =
+      residueProductPairing R L Φ (ρ.logDeriv g') (h • ρ.logDeriv g') := by
+    rw [← hh, (ρ.isMaurerCartanPair g).residueProductPairing_map_map]
+  simp only [ρ.logDeriv_mul, smul_add, map_add, LinearMap.add_apply, h₁, h₂, hh]
+  ring
+
+end Quadratic
+
+/-! ### The correction in the residue central extension -/
+
+section Extension
+
+local notation "E" => ofTwoCocycle c
+
+/-- **The correction of the vector field `h d/dt` in the residue central extension** under a
+Maurer–Cartan action `(φ, θ)`: the element `-h θ g + r B(θ g, h θ g) K` of `ĝ`. -/
+def extensionVectorFieldCorrection (r : R) (h : R⸨X⸩) (g : Γ) : E :=
+  ofProd c (-(h • ρ.logDeriv g), (TrivialLieModule.equiv R C R).symm
+    (r * residueProductPairing R L Φ (ρ.logDeriv g) (h • ρ.logDeriv g)))
+
+/-- The formula for the correction of a vector field in the residue central extension. -/
+theorem extensionVectorFieldCorrection_def (r : R) (h : R⸨X⸩) (g : Γ) :
+    ρ.extensionVectorFieldCorrection hΦ hΦs r h g =
+      ofProd c (-(h • ρ.logDeriv g), (TrivialLieModule.equiv R C R).symm
+        (r * residueProductPairing R L Φ (ρ.logDeriv g) (h • ρ.logDeriv g))) :=
+  (rfl)
+
+/-- The correction in the residue central extension vanishes at the identity. -/
+@[simp]
+theorem extensionVectorFieldCorrection_one (r : R) (h : R⸨X⸩) :
+    ρ.extensionVectorFieldCorrection hΦ hΦs r h 1 = 0 :=
+  (ofProd c).symm.injective (by simp [extensionVectorFieldCorrection_def])
+
+/-- The correction of the zero vector field in the residue central extension vanishes. -/
+@[simp]
+theorem extensionVectorFieldCorrection_zero (r : R) (g : Γ) :
+    ρ.extensionVectorFieldCorrection hΦ hΦs r 0 g = 0 :=
+  (ofProd c).symm.injective (by simp [extensionVectorFieldCorrection_def])
+
+/-- The correction in the residue central extension is additive in the vector field. -/
+theorem extensionVectorFieldCorrection_add (r : R) (h h' : R⸨X⸩) (g : Γ) :
+    ρ.extensionVectorFieldCorrection hΦ hΦs r (h + h') g =
+      ρ.extensionVectorFieldCorrection hΦ hΦs r h g +
+        ρ.extensionVectorFieldCorrection hΦ hΦs r h' g :=
+  (ofProd c).symm.injective <| by
+    simp [extensionVectorFieldCorrection_def, add_smul, mul_add, add_comm]
+
+/-- The correction in the residue central extension is homogeneous in the vector field. -/
+theorem extensionVectorFieldCorrection_smul (r s : R) (h : R⸨X⸩) (g : Γ) :
+    ρ.extensionVectorFieldCorrection hΦ hΦs r (s • h) g =
+      s • ρ.extensionVectorFieldCorrection hΦ hΦs r h g := by
+  rw [extensionVectorFieldCorrection_def, extensionVectorFieldCorrection_def, ← of_smul,
+    Prod.smul_mk, smul_neg, ← map_smul _ s, smul_assoc, map_smul _ s, smul_eq_mul, smul_eq_mul,
+    mul_left_comm]
+
+variable {ρ hΦ hΦs}
+
+/-- **Conjugating a vector field on the residue central extension by a Maurer–Cartan action.** If
+`φ g` commutes with multiplication by `h`, then `g ∘ δ_h ∘ g⁻¹ = δ_h + ad (w g)` for the derivation
+`δ_h` of `ĝ` defined by `h d/dt` and `w g = -h θ g + r B(θ g, h θ g) K`, for every scalar `r`. -/
+theorem lift_vectorFieldExtensionDerivation {h : R⸨X⸩} {g : Γ}
+    (hh : ∀ u, ρ.toMonoidHom g (h • u) = h • ρ.toMonoidHom g u) (r : R) (x : E) :
+    ρ.lift hΦ hΦs g (vectorFieldExtensionDerivation Φ hΦ hΦs h x) =
+      vectorFieldExtensionDerivation Φ hΦ hΦs h (ρ.lift hΦ hΦs g x) +
+        ⁅ρ.extensionVectorFieldCorrection hΦ hΦs r h g, ρ.lift hΦ hΦs g x⁆ := by
+  obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
+  rw [vectorFieldExtensionDerivation_ofProd, lift_ofProd, lift_ofProd,
+    vectorFieldExtensionDerivation_ofProd, extensionVectorFieldCorrection_def, bracket_ofTwoCocycle,
+    (ρ.isMaurerCartanPair g).residueProductPairing_map_vectorFieldDerivation hΦ hh,
+    (ρ.isMaurerCartanPair g).map_vectorFieldDerivation hh, ← of_add]
+  simp [sub_eq_add_neg, trivial_lie_zero]
+
+/-- **The product law for the correction in the residue central extension.** Suppose that
+`2 r Φ = Φ`, for instance `r = 1 / 2` if `2` is invertible, and that `φ g` commutes with
+multiplication by `h`. Then the elements `w g = -h θ g + r B(θ g, h θ g) K` satisfy
+`w (g g') = w g + g · w g'`. -/
+theorem extensionVectorFieldCorrection_mul {r : R} (hr : (2 * r) • Φ = Φ) {h : R⸨X⸩} {g : Γ}
+    (hh : ∀ u, ρ.toMonoidHom g (h • u) = h • ρ.toMonoidHom g u) (g' : Γ) :
+    ρ.extensionVectorFieldCorrection hΦ hΦs r h (g * g') =
+      ρ.extensionVectorFieldCorrection hΦ hΦs r h g +
+        ρ.lift hΦ hΦs g (ρ.extensionVectorFieldCorrection hΦ hΦs r h g') := by
+  have hB (u v : C) : residueProductPairing R L Φ u v =
+      2 * r * residueProductPairing R L Φ u v := by
+    simpa using congrArg (fun Ψ ↦ residueProductPairing R L Ψ u v) hr.symm
+  rw [extensionVectorFieldCorrection_def, extensionVectorFieldCorrection_def,
+    extensionVectorFieldCorrection_def, lift_ofProd, ← of_add,
+    residueProductPairing_logDeriv_mul_smul hΦs hh]
+  congr 1
+  ext
+  · simp [ρ.logDeriv_mul, hh, add_comm]
+  · apply (TrivialLieModule.equiv R C R).injective
+    simp only [Prod.snd_add, map_neg, map_add, neg_neg, LinearEquiv.apply_symm_apply]
+    linear_combination -hB (ρ.logDeriv g) (ρ.toMonoidHom g (h • ρ.logDeriv g'))
+
+end Extension
+
+/-! ### The correction in the completed enveloping algebra -/
+
 /-- **The correction of the vector field `h d/dt`** under a Maurer–Cartan action `(φ, θ)`: the
 element `r B(θ g, h θ g) - ι(h θ g)` of the completed enveloping algebra. -/
 def vectorFieldCorrection (r : R) (h : R⸨X⸩) (g : Γ) : Û :=
@@ -95,6 +227,16 @@ theorem vectorFieldCorrection_def (r : R) (h : R⸨X⸩) (g : Γ) :
       algebraMap R _ (r * residueProductPairing R L Φ (ρ.logDeriv g) (h • ρ.logDeriv g)) -
         i (envelopingι c a (h • ρ.logDeriv g)) :=
   (rfl)
+
+/-- The correction of a vector field in the residue central extension has image the correction in
+the completed enveloping algebra. -/
+theorem toCompletedEnveloping_ι_extensionVectorFieldCorrection (s : R) (h : R⸨X⸩) (g : Γ) :
+    toCompletedEnveloping Φ hΦ hΦs a
+        (CentralQuotient.ι _ a (ρ.extensionVectorFieldCorrection hΦ hΦs s h g)) =
+      ρ.vectorFieldCorrection hΦ hΦs a (a * s) h g := by
+  rw [extensionVectorFieldCorrection_def, ofTwoCocycle.ι_ofProd, vectorFieldCorrection_def,
+    map_add, AlgHom.commutes, map_neg, map_neg, LinearEquiv.apply_symm_apply, mul_assoc]
+  abel
 
 /-- The correction vanishes at the identity. -/
 @[simp]
@@ -155,18 +297,8 @@ private theorem completedEnvelopingAut_vectorFieldCompletedEnvelopingDerivation_
       D[h] (ρ.completedEnvelopingAut hΦ hΦs a g (i (envelopingι c a u))) +
         ⁅ρ.vectorFieldCorrection hΦ hΦs a r h g,
           ρ.completedEnvelopingAut hΦ hΦs a g (i (envelopingι c a u))⁆ := by
-  have hv (v : C) : vectorFieldDerivation R L h v = h • vectorFieldDerivation R L 1 v := by
-    rw [← vectorFieldDerivation_mul, mul_one]
-  have hd : ρ.toMonoidHom g (vectorFieldDerivation R L h u) =
-      vectorFieldDerivation R L h (ρ.toMonoidHom g u) -
-        ⁅h • ρ.logDeriv g, ρ.toMonoidHom g u⁆ := by
-    rw [hv, hh, hv, (ρ.isMaurerCartanPair g).vectorFieldDerivation_one_apply, smul_add, smul_lie,
-      add_sub_cancel_right]
-  have hB : residueProductPairing R L Φ (ρ.logDeriv g)
-        (ρ.toMonoidHom g (vectorFieldDerivation R L h u)) =
-      residuePairing R L Φ (h • ρ.logDeriv g) (ρ.toMonoidHom g u) := by
-    rw [hd, smul_lie, map_sub, residueProductPairing_self_smul_lie R L hΦ, sub_zero,
-      residuePairing_eq_residueProductPairing, residueProductPairing_smul_left_eq_smul_right, ← hv]
+  have hd := (ρ.isMaurerCartanPair g).map_vectorFieldDerivation hh u
+  have hB := (ρ.isMaurerCartanPair g).residueProductPairing_map_vectorFieldDerivation hΦ hh u
   have hs (s : R) (x : Û) : ⁅algebraMap R Û s, x⁆ = 0 := by
     rw [← lie_skew, IsDerivationAction.lie_algebraMap, neg_zero]
   have hc : ⁅i (envelopingι c a (h • ρ.logDeriv g)), i (envelopingι c a (ρ.toMonoidHom g u))⁆ =
@@ -212,8 +344,8 @@ theorem completedEnvelopingAut_vectorFieldCompletedEnvelopingDerivation {h : R�
   simpa using this
 
 /-- **The product law for the correction of a vector field.** Suppose that `2 r Φ = a Φ`, for
-instance `r = a / 2`, and that `φ g` commutes with multiplication by `h`. Then the elements
-`b g = r B(θ g, h θ g) - ι(h θ g)` satisfy `b (g g') = b g + g · b g'`. -/
+instance `r = a / 2` if `2` is invertible, and that `φ g` commutes with multiplication by `h`. Then
+the elements `b g = r B(θ g, h θ g) - ι(h θ g)` satisfy `b (g g') = b g + g · b g'`. -/
 theorem vectorFieldCorrection_mul {r : R} (hr : (2 * r) • Φ = a • Φ) {h : R⸨X⸩} {g : Γ}
     (hh : ∀ u, ρ.toMonoidHom g (h • u) = h • ρ.toMonoidHom g u) (g' : Γ) :
     ρ.vectorFieldCorrection hΦ hΦs a r h (g * g') =
@@ -222,17 +354,11 @@ theorem vectorFieldCorrection_mul {r : R} (hr : (2 * r) • Φ = a • Φ) {h : 
   have hB (u v : C) : a * residueProductPairing R L Φ u v =
       2 * r * residueProductPairing R L Φ u v := by
     simpa using congrArg (fun Ψ ↦ residueProductPairing R L Ψ u v) hr.symm
-  have h₁ : residueProductPairing R L Φ (ρ.toMonoidHom g (ρ.logDeriv g')) (h • ρ.logDeriv g) =
-      residueProductPairing R L Φ (ρ.logDeriv g) (h • ρ.toMonoidHom g (ρ.logDeriv g')) := by
-    rw [← residueProductPairing_smul_left_eq_smul_right]
-    exact (isSymm_residueProductPairing R L hΦs).eq _ _
-  have h₂ : residueProductPairing R L Φ (ρ.toMonoidHom g (ρ.logDeriv g'))
-        (h • ρ.toMonoidHom g (ρ.logDeriv g')) =
-      residueProductPairing R L Φ (ρ.logDeriv g') (h • ρ.logDeriv g') := by
-    rw [← hh, (ρ.isMaurerCartanPair g).residueProductPairing_map_map]
+  have hq := residueProductPairing_logDeriv_mul_smul hΦs hh g'
+  rw [vectorFieldCorrection_def, hq]
   simp only [vectorFieldCorrection_def, ρ.logDeriv_mul, smul_add, map_add, map_sub,
-    LinearMap.add_apply, completedEnvelopingAut_envelopingι, hh, AlgEquiv.commutes, hB, h₁, h₂,
-    two_mul, mul_add, add_mul]
+    completedEnvelopingAut_envelopingι, hh, AlgEquiv.commutes, hB, mul_add, ← mul_assoc,
+    mul_comm r 2]
   abel
 
 /-- **The explicit inner correction of a vector field.** Let a monoid `M` act through `Γ`, by

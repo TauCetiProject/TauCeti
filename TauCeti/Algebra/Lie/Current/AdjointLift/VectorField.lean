@@ -67,8 +67,8 @@ theorem isInnerCorrection_vectorFieldCompletedEnvelopingDerivation_loopMaurerCar
       (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a h)
       ((loopMaurerCartanAction R H Φ).vectorFieldCorrection hΦ hΦs a r h) := by
   simpa using MaurerCartanAction.isInnerCorrection_vectorFieldCompletedEnvelopingDerivation hr
-    (MonoidHom.id _) (ρ := loopMaurerCartanAction R H Φ) (h := h) fun g u ↦ by
-      simp [loopAdjoint_smul]
+    (MonoidHom.id _) (ρ := loopMaurerCartanAction R H Φ) (h := h)
+    (loopMaurerCartanAction_toMonoidHom_smul Φ h)
 
 /-- **The correction of a vector field at a first-order loop**: `b (1 + e x) = -e D_h (ι x)`, for a
 scalar `e` of square zero. -/

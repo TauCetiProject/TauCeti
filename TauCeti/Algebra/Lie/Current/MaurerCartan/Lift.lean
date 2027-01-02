@@ -73,6 +73,8 @@ Nothing here needs `R` to be a field, `L` to be finite-dimensional or `Φ` to be
   Maurer–Cartan pairs are closed under the crossed-homomorphism product and inverse.
 * `TauCeti.CurrentAlgebra.IsMaurerCartanPair.conj_baseChange`: transport of Maurer–Cartan pairs
   along an isomorphism of Lie algebras.
+* `TauCeti.CurrentAlgebra.IsMaurerCartanPair.map_vectorFieldDerivation`: the conjugate of a vector
+  field on currents by the automorphism of a Maurer–Cartan pair.
 * `TauCeti.CurrentAlgebra.maurerCartanLiftEquiv_mul`: the lift of a product is the product of the
   lifts.
 * `TauCeti.CurrentAlgebra.isMaurerCartanPair_one_iff`: `(1, θ)` is a Maurer–Cartan pair exactly
@@ -183,6 +185,34 @@ theorem conj_baseChange {L' : Type*} [LieRing L'] [LieAlgebra R L'] {Ψ : Linear
       LieEquiv.baseChange_apply _ e.symm, LieEquiv.baseChange_apply _ e.symm,
       vectorFieldDerivation_linearMap_baseChange, LieEquiv.baseChange_apply,
       LieEquiv.baseChange_apply]
+
+section VectorField
+
+variable {φ : currentAlgebra R L ≃ₗ⁅R⁆ currentAlgebra R L} {θ : currentAlgebra R L} {f : R⸨X⸩}
+
+/-- **Conjugating a vector field on currents.** Let `(φ, θ)` be a Maurer–Cartan pair. If `φ`
+commutes with multiplication by the Laurent series `f`, then `φ (f u') = f (φ u)' - ⁅f θ, φ u⁆`. -/
+theorem map_vectorFieldDerivation (h : IsMaurerCartanPair Φ φ θ) (hf : ∀ u, φ (f • u) = f • φ u)
+    (u : C) :
+    φ (vectorFieldDerivation R L f u) = vectorFieldDerivation R L f (φ u) - ⁅f • θ, φ u⁆ := by
+  have hv (v : C) : vectorFieldDerivation R L f v = f • vectorFieldDerivation R L 1 v := by
+    rw [← vectorFieldDerivation_mul, mul_one]
+  rw [hv, hf, hv, h.vectorFieldDerivation_one_apply, smul_add, smul_lie, add_sub_cancel_right]
+
+/-- Let `(φ, θ)` be a Maurer–Cartan pair for an invariant form, and let `φ` commute with
+multiplication by `f`. Then `B(θ, φ (f u')) = c(f θ, φ u)`, where `B` is the residue product
+pairing and `c(u, v) = B(u, v')` is the residue pairing. -/
+theorem residueProductPairing_map_vectorFieldDerivation (h : IsMaurerCartanPair Φ φ θ)
+    (hΦ : Φ.lieInvariant L) (hf : ∀ u, φ (f • u) = f • φ u) (u : C) :
+    residueProductPairing R L Φ θ (φ (vectorFieldDerivation R L f u)) =
+      residuePairing R L Φ (f • θ) (φ u) := by
+  -- The bracket term does not contribute, by invariance.
+  rw [h.map_vectorFieldDerivation hf, smul_lie, map_sub, residueProductPairing_self_smul_lie R L hΦ,
+    sub_zero]
+  rw [residuePairing_eq_residueProductPairing, residueProductPairing_smul_left_eq_smul_right,
+    ← vectorFieldDerivation_mul, mul_one]
+
+end VectorField
 
 end IsMaurerCartanPair
 
