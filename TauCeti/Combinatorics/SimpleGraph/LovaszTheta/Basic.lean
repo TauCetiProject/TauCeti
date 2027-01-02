@@ -30,6 +30,11 @@ a nonempty vertex type the supremum is attained: the admissible matrices form a 
 set, since a positive-semidefinite matrix of trace `1` has all entries in `[-1, 1]`. On the empty
 vertex type no matrix has trace `1` and `ϑ = 0`.
 
+Schrijver's variant `ϑ′(G)`, `SimpleGraph.thetaPrime`, adds the condition that `B` be entrywise
+nonnegative. Its admissible matrices form a closed subset of those of `ϑ`, so it is attained as
+well, and `ϑ′(G) ≤ ϑ(G)`. On the class graphs of an association scheme it is Delsarte's
+linear-programming bound.
+
 We use the convention in which nonadjacent vertices are unconstrained, so that the edgeless graph
 on `n` vertices has `ϑ = n` and the complete graph has `ϑ = 1`; with this convention, adding edges
 can only decrease `ϑ`.
@@ -37,6 +42,7 @@ can only decrease `ϑ`.
 ## Main definitions
 
 * `SimpleGraph.lovaszTheta G`: the Lovász theta function of a finite simple graph.
+* `SimpleGraph.thetaPrime G`: Schrijver's variant `ϑ′(G)`, with entrywise nonnegative matrices.
 
 ## Main results
 
@@ -51,12 +57,19 @@ can only decrease `ϑ`.
   vertices has `ϑ = n`, and the complete graph on a nonempty vertex type has `ϑ = 1`.
 * `SimpleGraph.one_le_lovaszTheta`, `SimpleGraph.lovaszTheta_le_card`: `1 ≤ ϑ(G) ≤ n` on a
   nonempty vertex type.
+* `SimpleGraph.isGreatest_thetaPrime`, `SimpleGraph.sum_le_thetaPrime`: `ϑ′(G)` is attained on a
+  nonempty vertex type and bounds every admissible entry sum.
+* `SimpleGraph.thetaPrime_le_lovaszTheta`: `ϑ′(G) ≤ ϑ(G)`.
 
 ## References
 
 * L. Lovász, *On the Shannon capacity of a graph*, IEEE Trans. Inform. Theory 25 (1979).
 * D. E. Knuth, *The sandwich theorem*, Electron. J. Combin. 1 (1994), #A1, §7, definition (7.1)
   and the matrix form stated after it, p. 10.
+* A. Schrijver, *A comparison of the Delsarte and Lovász bounds*, IEEE Trans. Inform. Theory 25
+  (1979), 425–429, for `ϑ′`.
+* F. Vallentin, *Lecture notes: semidefinite programs and harmonic analysis*, arXiv:0809.2017,
+  §2.2, p. 6, for the semidefinite form of `ϑ′` used here.
 -/
 
 public section
@@ -104,17 +117,22 @@ private theorem isCompact_admissible (G : SimpleGraph V) : IsCompact (admissible
     exact Finset.single_le_sum (f := fun l ↦ B l l) (fun l _ ↦ hB.1.diag_nonneg)
       (Finset.mem_univ k)
 
-/-- On a nonempty vertex type a diagonal matrix unit is admissible. -/
-private theorem admissible_nonempty [Nonempty V] (G : SimpleGraph V) :
-    (admissible G).Nonempty := by
-  classical
-  obtain ⟨i⟩ := ‹Nonempty V›
-  refine ⟨diagonal (Pi.single i 1), PosSemidef.diagonal fun j ↦ ?_, by simp [trace_diagonal],
+/-- A diagonal matrix unit is admissible. -/
+private theorem diagonal_single_mem_admissible [DecidableEq V] (G : SimpleGraph V) (i : V) :
+    diagonal (Pi.single i 1) ∈ admissible G := by
+  refine ⟨PosSemidef.diagonal fun j ↦ ?_, by simp [trace_diagonal],
     fun j k hjk ↦ diagonal_apply_ne _ hjk.ne⟩
   by_cases hj : j = i
   · subst hj
     simp
   · simp [hj]
+
+/-- On a nonempty vertex type a diagonal matrix unit is admissible. -/
+private theorem admissible_nonempty [Nonempty V] (G : SimpleGraph V) :
+    (admissible G).Nonempty := by
+  classical
+  obtain ⟨i⟩ := ‹Nonempty V›
+  exact ⟨_, diagonal_single_mem_admissible G i⟩
 
 /-- **The Lovász theta function is attained.** On a nonempty vertex type, `lovaszTheta G` is the
 greatest entry sum `∑ i, ∑ j, B i j` of a real positive-semidefinite matrix `B` of trace `1` with
@@ -227,5 +245,74 @@ theorem lovaszTheta_nonneg (G : SimpleGraph V) : 0 ≤ G.lovaszTheta := by
   rcases isEmpty_or_nonempty V with hV | hV
   · simp
   · exact zero_le_one.trans (one_le_lovaszTheta G)
+
+/-! ### Schrijver's variant `ϑ′` -/
+
+/-- **Schrijver's theta function** `ϑ′(G)` of a finite simple graph `G`: the supremum of the entry
+sum `∑ i, ∑ j, B i j` over real positive-semidefinite matrices `B` that are entrywise nonnegative,
+have trace `1` and satisfy `B i j = 0` whenever `i` and `j` are adjacent. It is the Lovász theta
+function `lovaszTheta G` with the additional constraint `0 ≤ B i j`. On the empty vertex type no
+such matrix exists and the value is `0`. -/
+noncomputable def thetaPrime (G : SimpleGraph V) : ℝ :=
+  sSup {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ (∀ i j, 0 ≤ B i j) ∧ B.trace = 1 ∧
+    (∀ i j, G.Adj i j → B i j = 0) ∧ ∑ i, ∑ j, B i j = s}
+
+/-- **Schrijver's theta function is attained.** On a nonempty vertex type, `thetaPrime G` is the
+greatest entry sum `∑ i, ∑ j, B i j` of a real positive-semidefinite, entrywise nonnegative matrix
+`B` of trace `1` with `B i j = 0` whenever `i` and `j` are adjacent. -/
+theorem isGreatest_thetaPrime [Nonempty V] (G : SimpleGraph V) :
+    IsGreatest {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ (∀ i j, 0 ≤ B i j) ∧ B.trace = 1 ∧
+      (∀ i j, G.Adj i j → B i j = 0) ∧ ∑ i, ∑ j, B i j = s} G.thetaPrime := by
+  classical
+  have hvals : {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ (∀ i j, 0 ≤ B i j) ∧ B.trace = 1 ∧
+      (∀ i j, G.Adj i j → B i j = 0) ∧ ∑ i, ∑ j, B i j = s} =
+      (fun B : Matrix V V ℝ ↦ ∑ i, ∑ j, B i j) '' (admissible G ∩ {B | ∀ i j, 0 ≤ B i j}) := by
+    ext s
+    simp only [Set.mem_ofPred_eq, Set.mem_image, Set.mem_inter_iff, admissible]
+    grind
+  -- The nonnegative admissible matrices are a closed subset of the compact admissible set.
+  have hclosed : IsClosed {B : Matrix V V ℝ | ∀ i j, 0 ≤ B i j} := by
+    simp only [Set.ofPred_forall]
+    exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦
+      isClosed_le continuous_const (continuous_id.matrix_elem i j)
+  have hf : Continuous fun B : Matrix V V ℝ ↦ ∑ i, ∑ j, B i j :=
+    continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun j _ ↦
+      continuous_id.matrix_elem i j
+  -- A diagonal matrix unit is admissible and entrywise nonnegative.
+  obtain ⟨i⟩ := ‹Nonempty V›
+  have hne : (admissible G ∩ {B | ∀ i j, 0 ≤ B i j}).Nonempty :=
+    ⟨_, diagonal_single_mem_admissible G i, fun j k ↦ by
+      by_cases hjk : j = k
+      · subst hjk
+        by_cases hj : j = i <;> simp [hj]
+      · simp [diagonal_apply_ne _ hjk]⟩
+  rw [thetaPrime, hvals]
+  exact (((isCompact_admissible G).inter_right hclosed).image hf).isGreatest_sSup (hne.image _)
+
+/-- Every real positive-semidefinite, entrywise nonnegative matrix of trace `1` that vanishes on
+the edges of `G` has entry sum at most `thetaPrime G`. -/
+theorem sum_le_thetaPrime {G : SimpleGraph V} {B : Matrix V V ℝ} (hB : B.PosSemidef)
+    (hnn : ∀ i j, 0 ≤ B i j) (htr : B.trace = 1) (hG : ∀ i j, G.Adj i j → B i j = 0) :
+    ∑ i, ∑ j, B i j ≤ G.thetaPrime := by
+  have : Nonempty V := by
+    by_contra hV
+    rw [not_nonempty_iff] at hV
+    simp [trace] at htr
+  exact (isGreatest_thetaPrime G).2 ⟨B, hB, hnn, htr, hG, rfl⟩
+
+/-- On the empty vertex type no matrix has trace `1`, so `thetaPrime G = 0`. -/
+@[simp]
+theorem thetaPrime_of_isEmpty [IsEmpty V] (G : SimpleGraph V) : G.thetaPrime = 0 := by
+  have : {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ (∀ i j, 0 ≤ B i j) ∧ B.trace = 1 ∧
+      (∀ i j, G.Adj i j → B i j = 0) ∧ ∑ i, ∑ j, B i j = s} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun _ ⟨_, _, _, htr, _⟩ ↦ by simp [trace] at htr
+  rw [thetaPrime, this, Real.sSup_empty]
+
+/-- `ϑ′(G) ≤ ϑ(G)`: Schrijver's program has one constraint more than Lovász's. -/
+theorem thetaPrime_le_lovaszTheta (G : SimpleGraph V) : G.thetaPrime ≤ G.lovaszTheta := by
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp
+  obtain ⟨B, hB, -, htr, hG, hsum⟩ := (isGreatest_thetaPrime G).1
+  exact hsum ▸ sum_le_lovaszTheta hB htr hG
 
 end SimpleGraph

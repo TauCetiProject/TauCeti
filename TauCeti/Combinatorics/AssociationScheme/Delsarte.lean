@@ -53,6 +53,12 @@ theorem sum_inner_adjMat (rel : X → X → Fin (d + 1)) (B : Matrix X X ℝ) :
   rw [← sum_inner, sum_adjMat, frobenius_real_inner_eq_sum_mul]
   simp
 
+/-- On a scheme the class sum of the diagonal class is the trace, since `A_0 = I`. -/
+theorem IsAssocScheme.inner_adjMat_zero {rel : X → X → Fin (d + 1)}
+    (h : IsAssocScheme rel) (B : Matrix X X ℝ) : ⟪adjMat rel 0, B⟫ = B.trace := by
+  classical
+  rw [h.adjMat_zero, frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_one, one_mul]
+
 /-- A matrix vanishing on a class has zero Frobenius pairing with its adjacency matrix. -/
 theorem inner_adjMat_eq_zero_of_forall (rel : X → X → Fin (d + 1))
     (B : Matrix X X ℝ) (i : Fin (d + 1))
