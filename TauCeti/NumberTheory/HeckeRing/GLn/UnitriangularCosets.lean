@@ -78,7 +78,7 @@ theorem eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL [LinearOrder m] (hϖ : ¬Is
     ext
     simp
   -- A power of `ϖ` with a nonzero exponent is not the image of a unit of `R`.
-  exact (sub_eq_zero.1 (hinj.eq_zero_of_map_eq_val_zpow hπ hϖ
+  exact (sub_eq_zero.1 (eq_zero_of_map_eq_val_zpow hπ (hinj.val_inv_notMem_range hϖ hπ)
     (UpperTriangularGroup.diag ⟨g, hgtri⟩ i).isUnit (by rw [← hdiag]; simp))).symm
 
 /-- **Clearing denominators by the diagonal torus.** If `K` is a localization of `R`, every upper

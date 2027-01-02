@@ -21,9 +21,8 @@ passing to `Units.map`.
 
 Finally, let `v` be a unit in the range of a homomorphism `f` such that `v⁻¹` is not in the range.
 An equation `v ^ m * f u = f b * v ^ n`, with `u` a unit and `f b` commuting with `v`, then forces
-`n ≤ m`. This applies to the image `v` of a nonunit if `f` is injective, or more generally if `f`
-sends only units to `1`. In the injective case no nonzero integer power of `v` is the image of a
-unit.
+`n ≤ m`. In particular no nonzero integer power of `v` is the image of a unit. This applies to the
+image `v` of a nonunit if `f` is injective, or more generally if `f` sends only units to `1`.
 
 ## Main results
 
@@ -35,8 +34,8 @@ unit.
   unit `v` as its image, then `v⁻¹` is not in the range.
 * `TauCeti.le_of_val_zpow_mul_map_eq`: the comparison of exponents, for a unit `v` in the range
   whose inverse is not in the range.
-* `Function.Injective.eq_zero_of_map_eq_val_zpow`: a power `v ^ n` of the image `v` of a nonunit is
-  the image of a unit only for `n = 0`, if the homomorphism is injective.
+* `TauCeti.eq_zero_of_map_eq_val_zpow`: for such a unit `v`, a power `v ^ n` is the image of a unit
+  only for `n = 0`.
 -/
 
 public section
@@ -90,6 +89,20 @@ theorem le_of_val_zpow_mul_map_eq {f : F} {a : M} {v : Nˣ} (hv : f a = v)
   refine hv' ⟨a ^ (n - m - 1).toNat * b * ↑u⁻¹, Units.eq_inv_of_mul_eq_one_left ?_⟩
   rw [map_mul, ← mul_assoc, ← hfu, ← map_mul, u.mul_inv, map_one]
 
+/-- Let `v` be a unit in the range of a monoid homomorphism `f` whose inverse is not in the range. An
+integer power of `v` is the image of a unit only if the exponent is zero. -/
+theorem eq_zero_of_map_eq_val_zpow {f : F} {a : M} {v : Nˣ} (hv : f a = v)
+    (hv' : (↑v⁻¹ : N) ∉ Set.range f) {b : M} (hb : IsUnit b) {n : ℤ} (h : f b = ↑(v ^ n)) :
+    n = 0 := by
+  refine Int.le_antisymm (le_of_val_zpow_mul_map_eq hv hv' (b := 1) hb ?_ ?_)
+    (le_of_val_zpow_mul_map_eq hv hv' (b := b) isUnit_one ?_ ?_)
+  · rw [map_one]
+    exact .one_left _
+  · simp [h]
+  · rw [h]
+    exact .units_zpow_left (.refl _) n
+  · simp [h]
+
 end TauCeti
 
 /-- If an injective monoid homomorphism sends a nonunit to a unit `v`, then `v⁻¹` is not in its
@@ -98,18 +111,3 @@ theorem Function.Injective.val_inv_notMem_range {f : F} (hf : Function.Injective
     (ha : ¬IsUnit a) {v : Nˣ} (hv : f a = v) : (↑v⁻¹ : N) ∉ Set.range f :=
   TauCeti.val_inv_notMem_range_of_forall_isUnit
     (fun _ hx ↦ hf (hx.trans (map_one f).symm) ▸ isUnit_one) ha hv
-
-/-- Let an injective monoid homomorphism send a nonunit `a` to a unit `v`. An integer power of `v`
-is the image of a unit only if the exponent is zero. -/
-theorem Function.Injective.eq_zero_of_map_eq_val_zpow {f : F} (hf : Function.Injective f) {a : M}
-    {v : Nˣ} (hv : f a = v) (ha : ¬IsUnit a) {b : M} (hb : IsUnit b) {n : ℤ}
-    (h : f b = ↑(v ^ n)) : n = 0 := by
-  have hv' := hf.val_inv_notMem_range ha hv
-  refine Int.le_antisymm (TauCeti.le_of_val_zpow_mul_map_eq hv hv' (b := 1) hb ?_ ?_)
-    (TauCeti.le_of_val_zpow_mul_map_eq hv hv' (b := b) isUnit_one ?_ ?_)
-  · rw [map_one]
-    exact .one_left _
-  · simp [h]
-  · rw [h]
-    exact .units_zpow_left (.refl _) n
-  · simp [h]
