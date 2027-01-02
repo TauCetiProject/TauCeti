@@ -28,7 +28,9 @@ over a field.
 * `TauCeti.ChainComplex.kronecker`: the Kronecker map, with
   `TauCeti.ChainComplex.kronecker_homologyπ` computing it on classes of cycles and cocycles (and
   `TauCeti.ChainComplex.kronecker_homologyπ_homologyπ` its elementwise form for complexes of
-  modules) and `TauCeti.ChainComplex.kronecker_naturality` its naturality.
+  modules), `TauCeti.ChainComplex.homologyπ_kronecker_homologyMap` computing it on classes
+  transported along a morphism into `Hom(X, Y)`, and `TauCeti.ChainComplex.kronecker_naturality`
+  its naturality.
 * `TauCeti.ChainComplex.homologyClassOfComp`: the class of the cocycle `f ≫ g` for a cochain
   `f : Xᵢ ⟶ A` vanishing on boundaries, with
   `TauCeti.ChainComplex.homologyπ_kronecker_homologyClassOfComp` computing its Kronecker image.
@@ -119,6 +121,19 @@ lemma kronecker_homologyπ (i : α) (φ : (X.linearYonedaObj k Y).cycles i) :
     (toCycles_comp_kroneckerCyclesHom i)).property φ
   rw [kronecker]
   exact (congrArg (X.homologyπ i ≫ ·) hfac).trans (homologyπ_kroneckerOfCycles i φ)
+
+/-- For a morphism `e` from a cochain complex `K` to `Hom(X, Y)`, evaluating the image under `e` of
+the class of a cocycle `z` of `K` on the class of a cycle is evaluating the cochain `e z` on the
+cycle. -/
+@[reassoc]
+lemma homologyπ_kronecker_homologyMap {K : CochainComplex (ModuleCat k) α}
+    (e : K ⟶ X.linearYonedaObj k Y) (i : α) (z : K.cycles i) :
+    X.homologyπ i ≫ kronecker k X Y i (homologyMap e i (K.homologyπ i z)) =
+      X.iCycles i ≫ e.f i (K.iCycles i z) := by
+  have hπ := ConcreteCategory.congr_hom (homologyπ_naturality e i) z
+  have hi := ConcreteCategory.congr_hom (cyclesMap_i e i) z
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hπ hi
+  rw [hπ, kronecker_homologyπ, hi]
 
 /-- **Naturality of the Kronecker map**: evaluating the pull-back of a class along a chain map
 `f : X' ⟶ X` is evaluating the class after pushing forward along `f`. -/
