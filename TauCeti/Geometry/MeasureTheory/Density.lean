@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Euclidean.Volume.UnitBall
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Order.Filter.ENNReal
 import Mathlib.Topology.Order.LiminfLimsup
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
 import TauCeti.Topology.Algebra.Order.Field
@@ -43,6 +44,16 @@ This file proves:
 * the mass of a set `A ⊆ B_s(x)`, divided by `ω_k rᵏ`, is at most
   `(s / r)ᵏ` times the density ratio at `x` and radius `s`
   (`MeasureTheory.Measure.measure_div_le_ofReal_div_pow_mul_densityRatio`);
+* if `e^{Lρ} μ(B_ρ(x)) / (ω_k ρᵏ)` is non-decreasing on `(0, ρ₀)`, as the monotonicity formulas
+  give for the weight of a varifold, then the density exists
+  (`MeasureTheory.Measure.hasDensity_upperDensity_of_monotoneOn`), it is at most each of these
+  weighted ratios (`MeasureTheory.Measure.upperDensity_le_exp_mul_densityRatio_of_monotoneOn`),
+  so a lower density bound gives a lower mass bound on balls
+  (`MeasureTheory.Measure.le_measure_eball_of_le_upperDensity_of_monotoneOn`); the monotonicity
+  persists when `L` is increased (`MeasureTheory.Measure.monotoneOn_exp_mul_densityRatio_of_le`);
+  if it holds with
+  one `L` and `ρ₀` at all points near `x`, the upper density is upper semicontinuous at `x`
+  (`MeasureTheory.Measure.limsup_upperDensity_le_of_eventually_monotoneOn`);
 * `x ↦ Θ^{*k}(μ, x)` is Borel measurable for every measure `μ`
   (`MeasureTheory.Measure.measurable_upperDensity`), since `x ↦ μ (B_r(x))` is lower
   semicontinuous (`MeasureTheory.Measure.lowerSemicontinuous_measure_eball`);
@@ -432,6 +443,162 @@ theorem hasDensity_dirac_self (x : X) (hk : k ≠ 0) : (dirac x).HasDensity k x 
 /-- An atom has upper density `∞` for `k ≥ 1`. -/
 theorem upperDensity_dirac_self (x : X) (hk : k ≠ 0) : (dirac x).upperDensity k x = ∞ :=
   (hasDensity_dirac_self x hk).upperDensity_eq
+
+/-! ### Densities from a monotone weighted density ratio
+
+The monotonicity formulas of geometric measure theory say that `e^{Lρ}` times the density ratio,
+`ρ ↦ e^{Lρ} μ(B_ρ(x)) / (ω_k ρᵏ)`, is non-decreasing on an interval `(0, ρ₀)`. The consequences for
+the density use nothing else, and are proved here for an arbitrary measure. -/
+
+section MonotoneOn
+
+variable {L ρ₀ : ℝ}
+
+/-- **Existence of the density from monotonicity.** If `e^{Lρ} μ(B_ρ(x)) / (ω_k ρᵏ)` is
+non-decreasing on `(0, ρ₀)` with `ρ₀ > 0`, then the density `Θ^k(μ, x)` exists. -/
+theorem hasDensity_upperDensity_of_monotoneOn (hρ₀ : 0 < ρ₀)
+    (h : MonotoneOn (fun ρ ↦ ENNReal.ofReal (Real.exp (L * ρ)) * μ.densityRatio k x ρ)
+      (Ioo 0 ρ₀)) :
+    μ.HasDensity k x (μ.upperDensity k x) := by
+  -- The weighted ratio has a limit at `0⁺`, and the weight `e^{Lρ}` tends to `1`.
+  have hg := h.tendsto_nhdsWithin_Ioo_right (nonempty_Ioo.2 hρ₀) (OrderBot.bddBelow _)
+  have hL := ENNReal.Tendsto.mul (ENNReal.tendsto_ofReal_exp_mul_nhdsGT (-L))
+    (Or.inl one_ne_zero) hg (Or.inr ENNReal.one_ne_top)
+  rw [one_mul] at hL
+  have hd : μ.HasDensity k x _ := hasDensity_iff.2 <| hL.congr fun ρ ↦ by
+    rw [neg_mul, ENNReal.ofReal_exp_neg_mul_ofReal_exp_mul]
+  rwa [hd.upperDensity_eq]
+
+/-- If the density `Θ^k(μ, x)` exists and equals `θ`, then so does the limit of the weighted
+ratio `e^{Ls} μ(B_s(x)) / (ω_k sᵏ)` as `s ↓ 0`, for every real `L`. -/
+theorem HasDensity.tendsto_exp_mul_densityRatio (h : μ.HasDensity k x θ) (L : ℝ) :
+    Tendsto (fun s ↦ ENNReal.ofReal (Real.exp (L * s)) * μ.densityRatio k x s) (𝓝[>] 0)
+      (𝓝 θ) := by
+  simpa using ENNReal.Tendsto.mul (ENNReal.tendsto_ofReal_exp_mul_nhdsGT L) (Or.inl one_ne_zero)
+    (hasDensity_iff.1 h) (Or.inr ENNReal.one_ne_top)
+
+/-- **The density is bounded by the weighted density ratios.** If
+`e^{Lρ} μ(B_ρ(x)) / (ω_k ρᵏ)` is non-decreasing on `(0, ρ₀)`, then
+`Θ^{*k}(μ, x) ≤ e^{Lρ} μ(B_ρ(x)) / (ω_k ρᵏ)` for every `0 < ρ < ρ₀`: the density is the limit of
+these weighted ratios as `ρ ↓ 0`. -/
+theorem upperDensity_le_exp_mul_densityRatio_of_monotoneOn
+    (h : MonotoneOn (fun ρ ↦ ENNReal.ofReal (Real.exp (L * ρ)) * μ.densityRatio k x ρ)
+      (Ioo 0 ρ₀)) {ρ : ℝ} (hρ : ρ ∈ Ioo 0 ρ₀) :
+    μ.upperDensity k x ≤ ENNReal.ofReal (Real.exp (L * ρ)) * μ.densityRatio k x ρ := by
+  refine le_of_tendsto ((hasDensity_upperDensity_of_monotoneOn (hρ.1.trans hρ.2) h
+    ).tendsto_exp_mul_densityRatio L) ?_
+  filter_upwards [Ioo_mem_nhdsGT hρ.1] with σ hσ using h ⟨hσ.1, hσ.2.trans hρ.2⟩ hρ hσ.2.le
+
+/-- If `e^{Lρ} μ(B_ρ(x)) / (ω_k ρᵏ)` is non-decreasing on `(0, ρ₀)`, then so is
+`e^{L'ρ} μ(B_ρ(x)) / (ω_k ρᵏ)` for every `L' ≥ L`. -/
+theorem monotoneOn_exp_mul_densityRatio_of_le {L' : ℝ} (hLL' : L ≤ L')
+    (h : MonotoneOn (fun ρ ↦ ENNReal.ofReal (Real.exp (L * ρ)) * μ.densityRatio k x ρ)
+      (Ioo 0 ρ₀)) :
+    MonotoneOn (fun ρ ↦ ENNReal.ofReal (Real.exp (L' * ρ)) * μ.densityRatio k x ρ)
+      (Ioo 0 ρ₀) := by
+  have he (ρ : ℝ) : ENNReal.ofReal (Real.exp (L' * ρ)) * μ.densityRatio k x ρ =
+      ENNReal.ofReal (Real.exp ((L' - L) * ρ)) *
+        (ENNReal.ofReal (Real.exp (L * ρ)) * μ.densityRatio k x ρ) := by
+    rw [← mul_assoc, ← ENNReal.ofReal_exp_add, ← add_mul, sub_add_cancel]
+  intro a ha b hb hab
+  simp only [he]
+  exact mul_le_mul' (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2
+    (mul_le_mul_of_nonneg_left hab (sub_nonneg.2 hLL')))) (h ha hb hab)
+
+/-- **The lower mass bound from a lower density bound.** If
+`e^{Lρ} μ(B_ρ(x)) / (ω_k ρᵏ)` is non-decreasing on `(0, ρ₀)` and `θ ≤ Θ^{*k}(μ, x)`, then
+`μ(B_ρ(x)) ≥ e^{-Lρ} θ ω_k ρᵏ` for every `0 < ρ < ρ₀`. -/
+theorem le_measure_eball_of_le_upperDensity_of_monotoneOn
+    (h : MonotoneOn (fun ρ ↦ ENNReal.ofReal (Real.exp (L * ρ)) * μ.densityRatio k x ρ)
+      (Ioo 0 ρ₀)) (hθ : θ ≤ μ.upperDensity k x) {ρ : ℝ} (hρ : ρ ∈ Ioo 0 ρ₀) :
+    ENNReal.ofReal (Real.exp (-(L * ρ))) * θ * (unitBallVolume k * ENNReal.ofReal ρ ^ k) ≤
+      μ (eball x (ENNReal.ofReal ρ)) := by
+  have hθ' := hθ.trans (upperDensity_le_exp_mul_densityRatio_of_monotoneOn h hρ)
+  rw [densityRatio_def, ← mul_div_assoc,
+    ENNReal.le_div_iff_mul_le (Or.inl (unitBallVolume_mul_ofReal_pow_ne_zero k hρ.1))
+      (Or.inl (unitBallVolume_mul_ofReal_pow_ne_top k ρ))] at hθ'
+  calc ENNReal.ofReal (Real.exp (-(L * ρ))) * θ * (unitBallVolume k * ENNReal.ofReal ρ ^ k)
+      = ENNReal.ofReal (Real.exp (-(L * ρ))) * (θ * (unitBallVolume k * ENNReal.ofReal ρ ^ k)) :=
+        mul_assoc _ _ _
+    _ ≤ ENNReal.ofReal (Real.exp (-(L * ρ))) *
+          (ENNReal.ofReal (Real.exp (L * ρ)) * μ (eball x (ENNReal.ofReal ρ))) := by
+        gcongr
+    _ = μ (eball x (ENNReal.ofReal ρ)) := ENNReal.ofReal_exp_neg_mul_ofReal_exp_mul _ _
+
+/-- Let the density `Θ^k(μ, x)` exist and equal `θ`. If, for every `t ∈ (0, 1)`,
+`A ≤ t⁻ᵐ e^{Ls} μ(B_s(x)) / (ω_k sᵏ)` for all small `s > 0`, then `A ≤ θ`. -/
+theorem HasDensity.le_of_forall_eventually_le_inv_pow_mul (h : μ.HasDensity k x θ)
+    {A : ℝ≥0∞} {m : ℕ} (hA : ∀ t ∈ Ioo (0 : ℝ) 1, ∀ᶠ s in 𝓝[>] 0, A ≤
+      ENNReal.ofReal ((t ^ m)⁻¹) * (ENNReal.ofReal (Real.exp (L * s)) * μ.densityRatio k x s)) :
+    A ≤ θ := by
+  -- First let `s ↓ 0` for a fixed `t`, then let `t ↑ 1`.
+  have hA' (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) : A ≤ ENNReal.ofReal ((t ^ m)⁻¹) * θ :=
+    ge_of_tendsto (ENNReal.Tendsto.const_mul (h.tendsto_exp_mul_densityRatio L)
+      (Or.inr ENNReal.ofReal_ne_top)) (hA t ht)
+  refine ENNReal.le_of_forall_one_lt_le_ofReal_pow_mul m fun c hc ↦ ?_
+  have hc0 : 0 < c := one_pos.trans hc
+  simpa only [inv_pow, inv_inv, ENNReal.ofReal_pow hc0.le] using
+    hA' c⁻¹ ⟨inv_pos.2 hc0, inv_lt_one_of_one_lt₀ hc⟩
+
+/-- Let `L ≥ 0` and let `e^{Lr} μ(B_r(y)) / (ω_k rᵏ)` be non-decreasing in `r ∈ (0, ρ₀)`. If
+`t ∈ (0, 1)`, `s > 0`, `t² s < ρ₀` and `d(y, x) < t (1 - t) s`, then
+`Θ^{*k}(μ, y) ≤ t⁻²ᵏ e^{Ls} μ(B_s(x)) / (ω_k sᵏ)`: the ball of radius `t² s` about `y` lies in the
+ball of radius `t s` about `x`. -/
+private theorem upperDensity_le_of_edist_lt_of_monotoneOn {y : X} (hL : 0 ≤ L)
+    (h : MonotoneOn (fun r ↦ ENNReal.ofReal (Real.exp (L * r)) * μ.densityRatio k y r)
+      (Ioo 0 ρ₀))
+    {t s : ℝ} (ht : t ∈ Ioo 0 1) (hs : 0 < s) (htsρ : t * t * s < ρ₀)
+    (hy : edist y x < .ofReal (t * (1 - t) * s)) :
+    μ.upperDensity k y ≤ ENNReal.ofReal ((t ^ (2 * k))⁻¹) *
+      (ENNReal.ofReal (Real.exp (L * s)) * μ.densityRatio k x s) := by
+  have ht0 := ht.1
+  have htts : t * t * s ∈ Ioo 0 ρ₀ := ⟨by positivity, htsρ⟩
+  have hts : t * s ≤ s := mul_le_of_le_one_left hs.le ht.2.le
+  have htts_s : t * t * s ≤ s :=
+    (mul_le_mul_of_nonneg_right (mul_le_of_le_one_left ht0.le ht.2.le) hs.le).trans hts
+  have hsub : eball y (.ofReal (t * t * s)) ⊆ eball x (.ofReal (t * s)) := by
+    refine eball_subset ?_ hy.ne_top
+    calc edist y x + .ofReal (t * t * s) ≤ .ofReal (t * (1 - t) * s) + .ofReal (t * t * s) := by
+          gcongr
+      _ = .ofReal (t * s) := by
+          rw [← ENNReal.ofReal_add (mul_nonneg (mul_nonneg ht0.le (sub_pos.2 ht.2).le) hs.le)
+            (by positivity)]
+          ring_nf
+  calc μ.upperDensity k y
+      ≤ ENNReal.ofReal (Real.exp (L * (t * t * s))) * μ.densityRatio k y (t * t * s) :=
+        upperDensity_le_exp_mul_densityRatio_of_monotoneOn h htts
+    _ ≤ ENNReal.ofReal (Real.exp (L * s)) * (μ (eball x (.ofReal (t * s))) /
+          (unitBallVolume k * ENNReal.ofReal (t * t * s) ^ k)) := by
+        rw [densityRatio_def]
+        gcongr
+    _ ≤ ENNReal.ofReal (Real.exp (L * s)) *
+          (ENNReal.ofReal ((s / (t * t * s)) ^ k) * μ.densityRatio k x s) := by
+        gcongr
+        exact measure_div_le_ofReal_div_pow_mul_densityRatio _ k
+          (eball_subset_eball (ENNReal.ofReal_le_ofReal hts)) htts.1
+    _ = _ := by
+        rw [div_mul_cancel_right₀ hs.ne', ← inv_pow, pow_mul, sq, mul_inv, mul_left_comm]
+
+/-- **Upper semicontinuity of the density from monotonicity.** Let `ρ₀ > 0`, and let
+`e^{Lρ} μ(B_ρ(y)) / (ω_k ρᵏ)` be non-decreasing in `ρ ∈ (0, ρ₀)` for every `y` near `x`. Then
+`lim sup_{y → x} Θ^{*k}(μ, y) ≤ Θ^{*k}(μ, x)`. -/
+theorem limsup_upperDensity_le_of_eventually_monotoneOn (hρ₀ : 0 < ρ₀)
+    (h : ∀ᶠ y in 𝓝 x, MonotoneOn
+      (fun ρ ↦ ENNReal.ofReal (Real.exp (L * ρ)) * μ.densityRatio k y ρ) (Ioo 0 ρ₀)) :
+    limsup (fun y ↦ μ.upperDensity k y) (𝓝 x) ≤ μ.upperDensity k x := by
+  -- Replace `L` by `max L 0`, so that the weight `e^{Lρ}` is non-decreasing.
+  replace h := h.mono fun y hy ↦ monotoneOn_exp_mul_densityRatio_of_le (le_max_left L 0) hy
+  refine (hasDensity_upperDensity_of_monotoneOn hρ₀ h.self_of_nhds
+    ).le_of_forall_eventually_le_inv_pow_mul (m := 2 * k) (L := max L 0) fun t ht ↦ ?_
+  filter_upwards [Ioo_mem_nhdsGT hρ₀] with s hs
+  have ht' : 0 < t * (1 - t) := mul_pos ht.1 (sub_pos.2 ht.2)
+  refine limsup_le_of_le (by isBoundedDefault) ?_
+  filter_upwards [h, eball_mem_nhds x (ENNReal.ofReal_pos.2 (mul_pos ht' hs.1))] with y hy hyx
+  refine upperDensity_le_of_edist_lt_of_monotoneOn (le_max_right L 0) hy ht hs.1 ?_ hyx
+  calc t * t * s ≤ s := mul_le_of_le_one_left hs.1.le (by nlinarith [ht.1, ht.2])
+    _ < ρ₀ := hs.2
+
+end MonotoneOn
 
 end PseudoEMetricSpace
 

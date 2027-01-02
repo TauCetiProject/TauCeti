@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 public import TauCeti.Geometry.MeasureTheory.Varifold.Density
 import TauCeti.Analysis.Distribution.Mass.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 import TauCeti.MeasureTheory.Covering.Besicovitch
 
@@ -168,9 +169,7 @@ private theorem one_le_lowerDensity_of_frequently_le_weight_ball
       nhdsWithin_le_nhds) (by filter_upwards [Ioo_mem_nhdsLT hs.1] with ρ hρ using hlt s hs.2 ρ hρ)
   -- Hence the closed-ball density ratios are at least `e^{-Λs}`, which tends to `1`.
   have hexp : Tendsto (fun s : ℝ ↦ ENNReal.ofReal (exp (-(Λ * s)))) (𝓝[>] 0) (𝓝 1) := by
-    have hc : Continuous fun s : ℝ ↦ ENNReal.ofReal (exp (-(Λ * s))) :=
-      ENNReal.continuous_ofReal.comp (by fun_prop)
-    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+    simpa only [neg_mul] using ENNReal.tendsto_ofReal_exp_mul_nhdsGT (-Λ)
   rw [Measure.lowerDensity_eq_liminf_closedEBall, ← hexp.liminf_eq]
   refine liminf_le_liminf ?_
   filter_upwards [Ioo_mem_nhdsGT hR] with s hs

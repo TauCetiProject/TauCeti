@@ -8,11 +8,9 @@ module
 public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
-import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Restrict
 import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Identity
-import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Monotonicity of the mass ratio and densities of Euclidean varifolds
@@ -189,15 +187,9 @@ theorem monotoneOn_exp_mul_densityRatio [IsFiniteMeasureOnCompacts V] (hW : ball
 theorem upperDensity_le_exp_mul_densityRatio [IsFiniteMeasureOnCompacts V] (hW : ball x ρ₀ ⊆ W)
     (hδ : ∀ t ∈ Ioo 0 ρ₀, firstVariationMass V (ball x t) ≤ Λ * weight V (ball x t)) {ρ : ℝ}
     (hρ : ρ ∈ Ioo 0 ρ₀) :
-    (weight V).upperDensity k x ≤ ENNReal.ofReal (exp (Λ * ρ)) * (weight V).densityRatio k x ρ := by
-  rw [Measure.upperDensity_def]
-  refine limsup_le_of_le (by isBoundedDefault) ?_
-  filter_upwards [Ioo_mem_nhdsGT hρ.1] with σ hσ
-  calc (weight V).densityRatio k x σ
-      ≤ ENNReal.ofReal (exp (Λ * σ)) * (weight V).densityRatio k x σ :=
-        le_mul_of_one_le_left' (ENNReal.one_le_ofReal.2
-          (one_le_exp (mul_nonneg Λ.coe_nonneg hσ.1.le)))
-    _ ≤ _ := monotoneOn_exp_mul_densityRatio hW hδ ⟨hσ.1, hσ.2.trans hρ.2⟩ hρ hσ.2.le
+    (weight V).upperDensity k x ≤ ENNReal.ofReal (exp (Λ * ρ)) * (weight V).densityRatio k x ρ :=
+  Measure.upperDensity_le_exp_mul_densityRatio_of_monotoneOn
+    (monotoneOn_exp_mul_densityRatio hW hδ) hρ
 
 /-- Near a point `x ∈ W` at which `‖δV‖ ≤ Λ ‖V‖` on all small balls, the bound holds on the balls
 of radius below some `ρ₀ > 0` with `B_ρ₀(x) ⊆ W`. -/
@@ -217,17 +209,7 @@ theorem hasDensity_upperDensity [IsFiniteMeasureOnCompacts V] (hx : x ∈ W)
     (hδ : ∀ᶠ t in 𝓝[>] 0, firstVariationMass V (ball x t) ≤ Λ * weight V (ball x t)) :
     (weight V).HasDensity k x ((weight V).upperDensity k x) := by
   obtain ⟨ρ₀, hρ₀, hW, hδ⟩ := exists_pos_ball_subset_forall_firstVariationMass_le hx hδ
-  have hg := (monotoneOn_exp_mul_densityRatio (k := k) hW hδ).tendsto_nhdsWithin_Ioo_right
-    (nonempty_Ioo.2 hρ₀) (OrderBot.bddBelow _)
-  have hexp : Tendsto (fun ρ : ℝ ↦ ENNReal.ofReal (exp (-(Λ * ρ)))) (𝓝[>] 0) (𝓝 1) := by
-    have hc : Continuous fun ρ : ℝ ↦ ENNReal.ofReal (exp (-(Λ * ρ))) :=
-      ENNReal.continuous_ofReal.comp (by fun_prop)
-    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
-  have hL := ENNReal.Tendsto.mul hexp (Or.inl one_ne_zero) hg (Or.inr ENNReal.one_ne_top)
-  rw [one_mul] at hL
-  have hd : (weight V).HasDensity k x _ := Measure.hasDensity_iff.2 <| hL.congr fun ρ ↦
-    ENNReal.ofReal_exp_neg_mul_ofReal_exp_mul _ _
-  rwa [hd.upperDensity_eq]
+  exact Measure.hasDensity_upperDensity_of_monotoneOn hρ₀ (monotoneOn_exp_mul_densityRatio hW hδ)
 
 /-- **Finiteness of the density.** If `x ∈ W` and `‖δV‖(B_t(x)) ≤ Λ ‖V‖(B_t(x))` for all small
 `t > 0`, then `Θ^{*k}(‖V‖, x) < ∞`. -/
@@ -373,36 +355,6 @@ private theorem eventually_firstVariationMass_ball_le (hU : IsOpen U)
   filter_upwards [Ioo_mem_nhdsGT hR] with t ht using
     hδ x t ((ball_subset_ball ht.2.le).trans hRU)
 
-/-- At a point `x ∈ W` where `‖δV‖ ≤ Λ ‖V‖` on all small balls, `e^{Λs} ‖V‖(B_s(x)) / (ω_k sᵏ)`
-tends to the density `Θ^k(‖V‖, x)` as `s ↓ 0`. -/
-private theorem tendsto_exp_mul_densityRatio [IsFiniteMeasureOnCompacts V] (hx : x ∈ W)
-    (hδ : ∀ᶠ t in 𝓝[>] 0, firstVariationMass V (ball x t) ≤ Λ * weight V (ball x t)) :
-    Tendsto (fun s ↦ ENNReal.ofReal (exp (Λ * s)) * (weight V).densityRatio k x s) (𝓝[>] 0)
-      (𝓝 ((weight V).upperDensity k x)) := by
-  have hexp : Tendsto (fun s : ℝ ↦ ENNReal.ofReal (exp (Λ * s))) (𝓝[>] 0) (𝓝 1) := by
-    have hc : Continuous fun s : ℝ ↦ ENNReal.ofReal (exp (Λ * s)) :=
-      ENNReal.continuous_ofReal.comp (by fun_prop)
-    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
-  simpa using ENNReal.Tendsto.mul hexp (Or.inl one_ne_zero)
-    (Measure.hasDensity_iff.1 (hasDensity_upperDensity hx hδ)) (Or.inr ENNReal.one_ne_top)
-
-/-- Let `x ∈ W` with `‖δV‖ ≤ Λ ‖V‖` on all small balls about `x`. If, for every `t ∈ (0, 1)`,
-`L ≤ t⁻ᵐ e^{Λs} ‖V‖(B_s(x)) / (ω_k sᵏ)` for all small `s > 0`, then `L ≤ Θ^{*k}(‖V‖, x)`. -/
-private theorem le_upperDensity_of_forall [IsFiniteMeasureOnCompacts V] (hx : x ∈ W)
-    (hδ : ∀ᶠ t in 𝓝[>] 0, firstVariationMass V (ball x t) ≤ Λ * weight V (ball x t))
-    {L : ℝ≥0∞} {m : ℕ} (h : ∀ t ∈ Ioo (0 : ℝ) 1, ∀ᶠ s in 𝓝[>] 0, L ≤
-      ENNReal.ofReal ((t ^ m)⁻¹) * (ENNReal.ofReal (exp (Λ * s)) * (weight V).densityRatio k x s)) :
-    L ≤ (weight V).upperDensity k x := by
-  -- First let `s ↓ 0` for a fixed `t`, then let `t ↑ 1`.
-  have hL (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) :
-      L ≤ ENNReal.ofReal ((t ^ m)⁻¹) * (weight V).upperDensity k x :=
-    ge_of_tendsto (ENNReal.Tendsto.const_mul (tendsto_exp_mul_densityRatio hx hδ)
-      (Or.inr ENNReal.ofReal_ne_top)) (h t ht)
-  refine ENNReal.le_of_forall_one_lt_le_ofReal_pow_mul m fun c hc ↦ ?_
-  have hc0 : 0 < c := one_pos.trans hc
-  simpa only [inv_pow, inv_inv, ENNReal.ofReal_pow hc0.le] using
-    hL c⁻¹ ⟨inv_pos.2 hc0, inv_lt_one_of_one_lt₀ hc⟩
-
 /-- Let `U ⊆ W` with `‖δV‖(B) ≤ Λ ‖V‖(B)` for every open ball `B ⊆ U`, and let `B_R(x) ⊆ U`,
 `t ∈ (0, 1)` and `0 < s < R / 2`. At a point `y` with
 `|y - x| < t (1 - t) s`, the density is at most `e^{Λs} ‖V‖(K) / (ω_k (t² s)ᵏ)`, where `K` is the
@@ -455,16 +407,13 @@ theorem limsup_upperDensity_le [IsFiniteMeasureOnCompacts V] (hU : IsOpen U) (hU
     (hδ : ∀ y t, ball y t ⊆ U → firstVariationMass V (ball y t) ≤ Λ * weight V (ball y t))
     (hx : x ∈ U) :
     limsup (fun y ↦ (weight V).upperDensity k y) (𝓝 x) ≤ (weight V).upperDensity k x := by
+  -- About every `y ∈ B_{R/2}(x)`, the balls of radius below `R / 2` lie in `B_R(x) ⊆ U`.
   obtain ⟨R, hR, hRU⟩ := Metric.isOpen_iff.1 hU x hx
-  refine le_upperDensity_of_forall (m := 2 * k) (hUW hx)
-    (eventually_firstVariationMass_ball_le hU hδ hx) fun t ht ↦ ?_
-  filter_upwards [Ioo_mem_nhdsGT (half_pos hR)] with s hs
-  refine limsup_le_of_le (by isBoundedDefault) ?_
-  filter_upwards [ball_mem_nhds x (mul_pos (mul_pos ht.1 (sub_pos.2 ht.2)) hs.1)] with y hy
-  refine (upperDensity_le_exp_mul_weight_closedBall_div hUW hδ hRU ht hs hy).trans ?_
-  rw [mul_left_comm]
-  gcongr
-  exact measure_closedBall_div_le _ k x ht hs.1
+  refine Measure.limsup_upperDensity_le_of_eventually_monotoneOn (L := Λ) (half_pos hR) ?_
+  filter_upwards [ball_mem_nhds x (half_pos hR)] with y hy
+  have hyU : ball y (R / 2) ⊆ U := (ball_subset_ball' (by linarith [mem_ball.1 hy])).trans hRU
+  exact monotoneOn_exp_mul_densityRatio (hyU.trans hUW)
+    fun r hr ↦ hδ y r ((ball_subset_ball hr.2.le).trans hyU)
 
 /-- **Upper semicontinuity of the density**, in the language of semicontinuous functions: if
 `‖δV‖(B) ≤ Λ ‖V‖(B)` for every open ball `B` inside an open set `U ⊆ W`, then `Θ^k(‖V‖, ·)` is
@@ -493,8 +442,8 @@ theorem limsup_upperDensity_le_of_varifoldTendsto {V : ℕ → Measure (W × gra
     firstVariationMass_ball_le_of_varifoldTendsto h (hyt.trans hUW) fun j s hs ↦
       hδ j y s ((ball_subset_ball hs.2.le).trans hyt)
   obtain ⟨R, hR, hRU⟩ := Metric.isOpen_iff.1 hU x hx
-  refine le_upperDensity_of_forall (m := 2 * k) (hUW hx)
-    (eventually_firstVariationMass_ball_le hU hδ₀ hx) fun t ht ↦ ?_
+  refine (hasDensity_upperDensity (hUW hx) (eventually_firstVariationMass_ball_le hU hδ₀ hx)
+    ).le_of_forall_eventually_le_inv_pow_mul (m := 2 * k) (L := Λ) fun t ht ↦ ?_
   filter_upwards [Ioo_mem_nhdsGT (half_pos hR)] with s hs
   -- Compare the densities at `x_j` with the masses of the closed ball `K` of radius `ts` about
   -- `x`, which is compact, so that the weights are upper semicontinuous on it.
@@ -535,16 +484,9 @@ theorem le_weight_ball_of_le_upperDensity [IsFiniteMeasureOnCompacts V] (hW : ba
     {θ : ℝ≥0∞} (hθ : θ ≤ (weight V).upperDensity k x) {ρ : ℝ} (hρ : ρ ∈ Ioo 0 ρ₀) :
     ENNReal.ofReal (exp (-(Λ * ρ))) * θ * (unitBallVolume k * ENNReal.ofReal ρ ^ k) ≤
       weight V (ball x ρ) := by
-  have h := hθ.trans (upperDensity_le_exp_mul_densityRatio hW hδ hρ)
-  rw [Measure.densityRatio_eq_measure_ball_div, ← mul_div_assoc,
-    ENNReal.le_div_iff_mul_le (Or.inl (unitBallVolume_mul_ofReal_pow_ne_zero k hρ.1))
-      (Or.inl (unitBallVolume_mul_ofReal_pow_ne_top k ρ))] at h
-  calc ENNReal.ofReal (exp (-(Λ * ρ))) * θ * (unitBallVolume k * ENNReal.ofReal ρ ^ k)
-      = ENNReal.ofReal (exp (-(Λ * ρ))) * (θ * (unitBallVolume k * ENNReal.ofReal ρ ^ k)) :=
-        mul_assoc _ _ _
-    _ ≤ ENNReal.ofReal (exp (-(Λ * ρ))) * (ENNReal.ofReal (exp (Λ * ρ)) * weight V (ball x ρ)) :=
-        by gcongr
-    _ = weight V (ball x ρ) := ENNReal.ofReal_exp_neg_mul_ofReal_exp_mul _ _
+  rw [← eball_ofReal]
+  exact Measure.le_measure_eball_of_le_upperDensity_of_monotoneOn
+    (monotoneOn_exp_mul_densityRatio hW hδ) hθ hρ
 
 /-- **The density is at least `1` on the support** (Simon, *Lectures on Geometric Measure
 Theory*, 17.9, for rectifiable varifolds). Let `U ⊆ W` be open, with `‖δV‖(B) ≤ Λ ‖V‖(B)` for
@@ -554,33 +496,26 @@ theorem one_le_upperDensity_of_mem_support [IsFiniteMeasureOnCompacts V] (hU : I
     (hUW : U ⊆ W)
     (hδ : ∀ y t, ball y t ⊆ U → firstVariationMass V (ball y t) ≤ Λ * weight V (ball y t))
     (h1 : ∀ᵐ y ∂weight V, y ∈ U → 1 ≤ (weight V).upperDensity k y)
-    (hx : x ∈ (weight V).support) (hxU : x ∈ U) : 1 ≤ (weight V).upperDensity k x := by
-  refine le_trans (le_limsup_of_frequently_le ?_ (by isBoundedDefault))
+    (hx : x ∈ (weight V).support) (hxU : x ∈ U) : 1 ≤ (weight V).upperDensity k x :=
+  Measure.le_of_mem_support_of_ae_le_of_limsup_le hx (hU.mem_nhds hxU) h1
     (limsup_upperDensity_le hU hUW hδ hxU)
-  -- Every open neighbourhood `s` of `x` meets `U` in a set of positive weight, so it contains a
-  -- point of `U` where the density is at least `1`.
-  rw [(nhds_basis_opens x).frequently_iff]
-  rintro s ⟨hxs, hs⟩
-  have hpos : weight V (s ∩ U) ≠ 0 := ((Measure.mem_support_iff_forall x).1 hx _
-    (inter_mem (hs.mem_nhds hxs) (hU.mem_nhds hxU))).ne'
-  obtain ⟨y, hy, hy1⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae hpos (ae_restrict_of_ae h1)
-  exact ⟨y, hy.1, hy1 hy.2⟩
 
 /-- **The lower mass bound on the support** (Simon, *Lectures on Geometric Measure Theory*,
-17.9(1), for rectifiable varifolds). Let `U ⊆ W` be open, with `‖δV‖(B) ≤ Λ ‖V‖(B)` for every
+17.9(1), for rectifiable varifolds). Let `U ⊆ W`, with `‖δV‖(B) ≤ Λ ‖V‖(B)` for every
 open ball `B ⊆ U`, and `Θ^{*k}(‖V‖, y) ≥ 1` for `‖V‖`-almost every `y ∈ U`. If `x` is in the
 support of `‖V‖` and `B_ρ₀(x) ⊆ U`, then `‖V‖(B_ρ(x)) ≥ e^{-Λρ} ω_k ρᵏ` for every `0 < ρ < ρ₀`. -/
-theorem le_weight_ball_of_mem_support [IsFiniteMeasureOnCompacts V] (hU : IsOpen U)
-    (hUW : U ⊆ W)
+theorem le_weight_ball_of_mem_support [IsFiniteMeasureOnCompacts V] (hUW : U ⊆ W)
     (hδ : ∀ y t, ball y t ⊆ U → firstVariationMass V (ball y t) ≤ Λ * weight V (ball y t))
     (h1 : ∀ᵐ y ∂weight V, y ∈ U → 1 ≤ (weight V).upperDensity k y)
     (hx : x ∈ (weight V).support) (hρ₀ : ball x ρ₀ ⊆ U) {ρ : ℝ} (hρ : ρ ∈ Ioo 0 ρ₀) :
     ENNReal.ofReal (exp (-(Λ * ρ))) * (unitBallVolume k * ENNReal.ofReal ρ ^ k) ≤
       weight V (ball x ρ) := by
-  have hxU : x ∈ U := hρ₀ (mem_ball_self (hρ.1.trans hρ.2))
+  -- Apply the density bound on the open ball `B_ρ₀(x)`.
   simpa using le_weight_ball_of_le_upperDensity (hρ₀.trans hUW)
     (fun t ht ↦ hδ x t ((ball_subset_ball ht.2.le).trans hρ₀))
-    (one_le_upperDensity_of_mem_support hU hUW hδ h1 hx hxU) hρ
+    (one_le_upperDensity_of_mem_support isOpen_ball (hρ₀.trans hUW)
+      (fun y t h ↦ hδ y t (h.trans hρ₀)) (h1.mono fun y hy hyB ↦ hy (hρ₀ hyB)) hx
+      (mem_ball_self (hρ.1.trans hρ.2))) hρ
 
 end Semicontinuity
 
