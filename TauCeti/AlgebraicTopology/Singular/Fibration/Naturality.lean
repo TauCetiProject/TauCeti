@@ -27,9 +27,12 @@ and compatible with morphisms of coefficients
 (`TauCeti.filteredSpaceSpectralSequenceMap_comp_filteredSpaceSpectralSequenceCoefficientMap`).
 The underlying morphism of spectral objects is `TauCeti.TopCat.serreSpectralObjectMap`.
 
+Let `M` be a module over a ring `R`. The cellular-chain statement with local coefficients
+uses the regular module `M = ModuleCat.of R R`.
+
 A map `f` over the identity of `B`, that is `f ≫ p' = p`, induces the morphism
 `TauCeti.TopCat.serreSpectralSequenceMapOver`. Between Serre fibrations, its first page is described
-cell by cell. Through the identifications `E¹_{k,q} ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); R)` of
+cell by cell. Through the identifications `E¹_{k,q} ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); M)` of
 `TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoSigma`, the morphism acts on the summand of the
 `k`-cell `j` by the map induced on `Hq` by the restriction `p⁻¹(χⱼ(0)) ⟶ p'⁻¹(χⱼ(0))` of `f` to the
 fibres over the centre of the cell

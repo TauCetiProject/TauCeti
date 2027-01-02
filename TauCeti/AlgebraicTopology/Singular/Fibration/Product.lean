@@ -643,7 +643,8 @@ def serreSpectralSequenceFstSecondPageXIsoTensor (k q : ℕ) (pq : ℤ × ℤ) (
     pageTwoHomologyIso F K k q pq (pq.1 + q, pq.2) hb hb ha (by dsimp only; lia) ≪≫
     whiskerRightIso (((serreSpectralSequence univ (𝟙 B)
         (ModuleCat.of K K)).iso 2 3 (pq.1 + q, pq.2)) ≪≫
-      serreSpectralSequenceIdSecondPageXIsoSingularHomology K k (pq.1 + q, pq.2) hb
+      serreSpectralSequenceIdSecondPageXIsoSingularHomology (ModuleCat.of K K) k
+             (pq.1 + q, pq.2) hb
         (by dsimp only; lia)) _
 
 variable (B) in
@@ -670,7 +671,8 @@ lemma homologyπ_comp_serreSpectralSequenceFstSecondPageXIsoTensor_hom (k q : �
       c ≫ ((((serreSpectralSequence univ (𝟙 B)
           (ModuleCat.of K K)).page 2).homologyπ (pq.1 + q, pq.2) ≫
         ((serreSpectralSequence univ (𝟙 B) (ModuleCat.of K K)).iso 2 3 (pq.1 + q, pq.2)).hom ≫
-          (serreSpectralSequenceIdSecondPageXIsoSingularHomology K k (pq.1 + q, pq.2) hb
+          (serreSpectralSequenceIdSecondPageXIsoSingularHomology (ModuleCat.of K K) k
+             (pq.1 + q, pq.2) hb
             (by dsimp only; lia)).hom) ▷ _) := by
   rw [serreSpectralSequenceFstSecondPageXIsoTensor, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
     Iso.hom_inv_id_assoc, reassoc_of% homologyπ_comp_pageTwoHomologyIso_hom F K k q pq

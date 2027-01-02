@@ -116,14 +116,15 @@ variable (p : E ⟶ B) (R : Type u) [Ring R] [IsEmpty E]
 /-- **The Serre spectral sequence over an arbitrary base of a map from the empty space vanishes**:
 every object of every page is zero. -/
 theorem isZero_arbitraryBaseSerreSpectralSequence_page_X_of_isEmpty (r : ℤ) (hr : 2 ≤ r)
-    (pq : ℤ × ℤ) : IsZero (((p.arbitraryBaseSerreSpectralSequence R).page r).X pq) :=
+    (pq : ℤ × ℤ)
+        : IsZero (((p.arbitraryBaseSerreSpectralSequence (ModuleCat.of R R)).page r).X pq) :=
   TopCat.Hom.isZero_serreSpectralSequence_page_X_of_isEmpty _ (ModuleCat.of R R) _ r hr pq
 
 /-- The abutment of the Serre spectral sequence over an arbitrary base of a map from the empty space
 vanishes
 in every integer degree. -/
 theorem isZero_arbitraryBaseSerreSpectralObject_abutment_of_isEmpty (m : ℤ) :
-    IsZero ((p.arbitraryBaseSerreSpectralObject R).abutment m) :=
+    IsZero ((p.arbitraryBaseSerreSpectralObject (ModuleCat.of R R)).abutment m) :=
   TopCat.Hom.isZero_serreSpectralObject_abutment_of_isEmpty _ (ModuleCat.of R R) _ m
 
 end TopCat.Hom

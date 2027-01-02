@@ -100,7 +100,8 @@ def brownModelFibrationSerreSpectralSequenceIso {p : C(E, B)}
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
         (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) ≅
       TopCat.serreSpectralSequence C (TopCat.ofHom p) (ModuleCat.of R R) :=
-  haveI := TopCat.isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C) R hp
+  haveI := TopCat.isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C)
+      (ModuleCat.of R R) hp
   brownModelSerreSpectralSequenceIso τ hC p ≪≫
     filteredSpaceCubicalSpectralSequenceIso R _ ≪≫
     (asIso (TopCat.serreSpectralSequenceMapOver C (ModuleCat.of R R) (p := TopCat.ofHom p)

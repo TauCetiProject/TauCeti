@@ -209,7 +209,7 @@ def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : serreFibrations (To
     ((serreSpectralSequence C (TopCat.ofHom p) (ModuleCat.of R R)).page 3).X pq ≅
       (complexBasePair C).twistedHomology
         (serreFiberLocalSystemOn (B := TopCat.of B) C R hp q) n :=
-  haveI := isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C) R hp
+  haveI := isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C) (ModuleCat.of R R) hp
   have := isIso_serreFiberLocalSystemOnMap_mooreReplacementIncl (B := TopCat.of B) C R hp q
   (((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ pq).mapIso
       (asIso (serreSpectralSequenceMapOver C (ModuleCat.of R R) (p := TopCat.ofHom p)
@@ -233,7 +233,8 @@ theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_eq
     (hp : serreFibrations (TopCat.ofHom p)) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
     (ha : pq.1 + pq.2 = -(q + n)) :
     serreSpectralSequenceSecondPageXIsoTwistedHomology R τ hC hp n q pq hb ha =
-      haveI := isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C) R hp
+      haveI := isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C)
+          (ModuleCat.of R R) hp
       haveI := isIso_serreFiberLocalSystemOnMap_mooreReplacementIncl (B := TopCat.of B) C R hp q
       (((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ pq).mapIso
           (asIso (serreSpectralSequenceMapOver C (ModuleCat.of R R) (p := TopCat.ofHom p)

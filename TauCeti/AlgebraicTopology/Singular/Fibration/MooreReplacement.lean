@@ -63,8 +63,9 @@ namespace TauCeti.TopCat
 
 open MooreReplacement
 
-variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (C : Set B) (R : Type u) [Ring R]
+variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (C : Set B)
 
+variable (R : Type u) [Ring R] in
 /-- **The local systems of fibre homology of a Serre fibration and of its Moore-path replacement
 are isomorphic.** For a Serre fibration `p`, the morphism from the local system `H_q(p⁻¹(b); R)`
 of fibre homology of `p`, restricted to a subspace `C`, to that of the end point map `E' → B`,
@@ -78,6 +79,7 @@ theorem isIso_serreFiberLocalSystemOnMap_mooreReplacementIncl (hp : serreFibrati
 
 variable {C} [T2Space B] {D : Set B} [RelCWComplex C D]
 
+variable {R : Type*} [Ring R] (M : ModuleCat.{u} R) in
 /-- **The Serre spectral sequences of a Serre fibration and of its Moore-path replacement are
 isomorphic.** For a Serre fibration `p : E ⟶ B` and a relative CW complex `C ⊆ B`, the morphism
 from the Serre spectral sequence of `p` over `C` to that of the end point map `E' → B` of its
@@ -85,12 +87,12 @@ Moore-path replacement, induced by the inclusion `E → E'` over `B`, is an isom
 sequences, so in particular on every object of every page `r ≥ 2`. -/
 theorem isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (hp : serreFibrations p) :
     IsIso (serreSpectralSequenceMapOver C
-        (ModuleCat.of R R) (p' := _root_.TopCat.ofHom (endpoint p.hom))
+        M (p' := _root_.TopCat.ofHom (endpoint p.hom))
       (f := _root_.TopCat.ofHom (incl p.hom)) (_root_.TopCat.hom_ext (endpoint_comp_incl p.hom))) :=
   isIso_serreSpectralSequenceMapOver hp (mem_serreFibrations_endpoint p.hom)
-    (ModuleCat.of R R) _ fun k j q ↦
+    M _ fun k j q ↦
     (isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl hp
-      (RelCWComplex.map k j 0)).isIso_singularHomologyMap (ModuleCat.of R R) q
+      (RelCWComplex.map k j 0)).isIso_singularHomologyMap M q
 
 end TauCeti.TopCat
 

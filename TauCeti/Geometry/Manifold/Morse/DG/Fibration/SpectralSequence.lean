@@ -99,7 +99,7 @@ theorem exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
     {Z : Type u} [TopologicalSpace Z] {p : C(Z, Y)} (hp : TopCat.serreFibrations (TopCat.ofHom p)) :
     ∃ φ : (hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence
         (fibrationLocalSystem k p y₀).differential (fibrationLocalSystem k p y₀).isDGRightModule ⟶
-      (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence k,
+      (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence (ModuleCat.of k k),
       ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
   have := pathConnectedSpace_of_forall_criticalPoints_joined (y₀ := y₀) (fun x ↦ by rw [hθ x])
     hθw.exists_joined
@@ -107,7 +107,7 @@ theorem exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
   -- The cocycle of `N` is the row-finite form of the Barraud–Cornea cocycle.
   have key : ∀ m, N.cocycle = m → ∀ hm, ∃ φ : m.indexSpectralSequence
       (fibrationLocalSystem k p y₀).isDGRightModule hm ⟶
-        (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence k,
+        (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence (ModuleCat.of k k),
       ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
     rintro _ rfl _
     exact N.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence hp
@@ -146,7 +146,7 @@ theorem IsMorse.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
         ∃ φ : (hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence
             (fibrationLocalSystem k p m₀).differential
             (fibrationLocalSystem k p m₀).isDGRightModule ⟶
-          (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence k,
+          (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence (ModuleCat.of k k),
           ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
   obtain ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS, hSΓ⟩ :=
     hf.exists_isMorseSmale_extendsToLatourCells m₀ k

@@ -15,6 +15,8 @@ public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 /-!
 # The Serre spectral sequence over the path components of a CW base
 
+Let `M` be a module over a ring `R`.
+
 Let `p : E ⟶ B` be a Serre fibration over a CW complex `C` that is all of `B`, which need not be
 path connected. Each path component of `B` is a subcomplex `S_c` of `C`
 (`Topology.CWComplex.pathComponentInSubcomplex`), and the preimages of the skeleta of `S_c` lie in
@@ -63,7 +65,8 @@ namespace TauCeti
 
 namespace TopCat
 
-variable (R : Type u) [Ring R] {E B : _root_.TopCat.{u}} [T2Space B] {p : E ⟶ B}
+variable {R : Type*} [Ring R] (M : ModuleCat.{u} R)
+  {E B : _root_.TopCat.{u}} [T2Space B] {p : E ⟶ B}
 
 section Subcomplex
 
@@ -75,13 +78,13 @@ map of a `k`-cell `j` of a relative CW complex `C'` to the object of the first p
 spectral sequence of `p` over `C'` at `pq`, with `pq.2 = k - 1`. -/
 private abbrev firstPageCellLeg (C' : Set B) {D' : Set B} [RelCWComplex C' D'] (k m : ℕ)
     (pq : ℤ × ℤ) (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -m) (j : cell C' k) :
-    (cellDiskPullbackPair p C' k j).singularHomology (ModuleCat.of R R) m ⟶
-      ((serreSpectralSequence C' p (ModuleCat.of R R)).page 2).X pq :=
+    (cellDiskPullbackPair p C' k j).singularHomology M m ⟶
+      ((serreSpectralSequence C' p M).page 2).X pq :=
   (cellDiskPullbackPair p C' k j).singularHomologyMap (cellDiskPullbackPairMap p C' k j)
-      (ModuleCat.of R R) m ≫
-    eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) m)
+      M m ≫
+    eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology M m)
       (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C') (p := p) k pq.2 hb)).symm ≫
-    (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
+    (filteredSpaceSpectralSequenceFirstPageXIso M
       (monotone_preimageSkeleton (C := C') p) pq pq.2 (pq.2 + 1) rfl rfl (pq.1 + pq.2) rfl m
       ha).inv
 
@@ -89,12 +92,12 @@ private abbrev firstPageCellLeg (C' : Set B) {D' : Set B} [RelCWComplex C' D'] (
 is the coproduct, over the `k`-cells `j`, of the relative homology of the pullbacks `(Pⱼ, ∂Pⱼ)`. -/
 private def isColimitCofanFirstPageCellLeg (hp : serreFibrations p) (C' : Set B) {D' : Set B}
     [RelCWComplex C' D'] (k m : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -m) :
-    IsColimit (Cofan.mk (((serreSpectralSequence C' p (ModuleCat.of R R)).page 2).X pq)
-      (firstPageCellLeg R p C' k m pq hb ha)) :=
-  (isColimitCofanSingularHomologyPreimageSkeletonPair C' hp (ModuleCat.of R R) k m).ofIsoColimit
-    (Cofan.ext (eqToIso (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) m)
+    IsColimit (Cofan.mk (((serreSpectralSequence C' p M).page 2).X pq)
+      (firstPageCellLeg M p C' k m pq hb ha)) :=
+  (isColimitCofanSingularHomologyPreimageSkeletonPair C' hp M k m).ofIsoColimit
+    (Cofan.ext (eqToIso (congrArg (fun P : TopPair.{u} ↦ P.singularHomology M m)
         (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C') (p := p) k pq.2 hb)).symm ≪≫
-      (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
+      (filteredSpaceSpectralSequenceFirstPageXIso M
         (monotone_preimageSkeleton (C := C') p) pq pq.2 (pq.2 + 1) rfl rfl (pq.1 + pq.2) rfl m
         ha).symm) fun j ↦ by simp)
 
@@ -102,20 +105,20 @@ private def isColimitCofanFirstPageCellLeg (hp : serreFibrations p) (C' : Set B)
 carries the leg of a cell `j` of `S` to the leg of the same cell of `C`. -/
 private lemma firstPageCellLeg_comp_subcomplexMap (S : Subcomplex C) (k m : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -m) (j : cell (S : Set B) k) :
-    firstPageCellLeg R p (S : Set B) k m pq hb ha j ≫
-        ((serreSpectralSequenceSubcomplexMap (ModuleCat.of R R) p S).hom 2 le_rfl).f pq =
+    firstPageCellLeg M p (S : Set B) k m pq hb ha j ≫
+        ((serreSpectralSequenceSubcomplexMap M p S).hom 2 le_rfl).f pq =
       TopPair.singularHomologyMap (cellDiskPullbackPairSubcomplexIso p S k j).hom
-          (ModuleCat.of R R) m ≫ firstPageCellLeg R p C k m pq hb ha j.val := by
+          M m ≫ firstPageCellLeg M p C k m pq hb ha j.val := by
   let incl := preimageSkeletonPairSubcomplexMap p S k
   have hS := mapsTo_preimageSkeleton_of_mapsTo_skeletonLT (p := p) (p' := p) (f := 𝟙 E)
     (g := 𝟙 B) (by simp) fun n _ hx ↦ skeletonLT_subcomplex_subset S n hx
   -- Through the identifications of the first pages, the morphism is the map of consecutive stages.
-  have h₁ := filteredSpaceSpectralSequenceFirstPageXIso_hom_naturality (ModuleCat.of R R)
+  have h₁ := filteredSpaceSpectralSequenceFirstPageXIso_hom_naturality M
     (monotone_preimageSkeleton (C := (S : Set B)) p) (monotone_preimageSkeleton (C := C) p) (𝟙 E)
     hS pq pq.2 (pq.2 + 1) rfl rfl (pq.1 + pq.2) rfl m ha
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv] at h₁
   -- Up to the identifications of the pairs, the map of consecutive stages is `incl`.
-  have h₂ := TopPair.singularHomologyMap_comp_eqToHom_of_eq (R := ModuleCat.of R R)
+  have h₂ := TopPair.singularHomologyMap_comp_eqToHom_of_eq (R := M)
     (preimageSkeleton_eq_preimage_skeletonLT p k pq.2 hb).symm
     (preimageSkeleton_add_one_eq_preimage_skeletonLT p k pq.2 hb).symm
     (preimageSkeleton_eq_preimage_skeletonLT p k pq.2 hb).symm
@@ -143,16 +146,16 @@ a CW base `B` to the Serre spectral sequence of `p` over `B`. -/
 abbrev serreSpectralSequencePathComponentCofan :
     Cofan fun c : ZerothHomotopy B ↦
       serreSpectralSequence (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B) p
-          (ModuleCat.of R R) :=
-  Cofan.mk (serreSpectralSequence (univ : Set B) p (ModuleCat.of R R)) fun c ↦
+          M :=
+  Cofan.mk (serreSpectralSequence (univ : Set B) p M) fun c ↦
     serreSpectralSequenceSubcomplexMap
-        (ModuleCat.of R R) p (CWComplex.pathComponentInSubcomplex univ (β.point c))
+        M p (CWComplex.pathComponentInSubcomplex univ (β.point c))
 
 /-- The first pages of the Serre spectral sequences over the path components of a CW base are a
 coproduct decomposition of the first page over the base. -/
 private def isColimitPageTwoSerreSpectralSequencePathComponentCofan (hp : serreFibrations p) :
     IsColimit ((SpectralSequence.pageFunctor _ _ 2 2 le_rfl).mapCocone
-      (serreSpectralSequencePathComponentCofan R p β)) := by
+      (serreSpectralSequencePathComponentCofan M p β)) := by
   refine HomologicalComplex.isColimitOfEval _ _ fun pq ↦ ?_
   refine (isColimitMapCoconeCofanMkEquiv (SpectralSequence.pageFunctor _ _ 2 2 le_rfl ⋙
     HomologicalComplex.eval _ _ pq) _ _).symm ?_
@@ -163,21 +166,21 @@ private def isColimitPageTwoSerreSpectralSequencePathComponentCofan (hp : serreF
       (isZero_filteredSpaceSpectralSequence_page_two_X _ (monotone_preimageSkeleton p) pq hpos)
   by_cases hq : pq.2 ≤ -2
   · exact IsColimit.ofIsZero _ (Functor.isZero _ fun _ ↦
-      isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two (ModuleCat.of R R) _ pq hq)
-      (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two (ModuleCat.of R R) _ pq hq)
+      isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two M _ pq hq)
+      (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two M _ pq hq)
   have hm : pq.1 + pq.2 = -((-(pq.1 + pq.2)).toNat : ℕ) := by lia
   have hk : pq.2 = ((pq.2 + 1).toNat : ℕ) - 1 := by lia
   -- Regroup the cofan over the cells of `B` along the path components of their centres.
-  refine Cofan.isColimitOfIsColimitSigma _ (fun c j ↦ firstPageCellLeg R p _ _ _ pq hk hm j)
-    (fun c ↦ isColimitCofanFirstPageCellLeg R hp _ _ _ pq hk hm)
-    ((Cofan.isColimitOfEquiv _ (isColimitCofanFirstPageCellLeg R hp univ _ _ pq hk hm)
+  refine Cofan.isColimitOfIsColimitSigma _ (fun c j ↦ firstPageCellLeg M p _ _ _ pq hk hm j)
+    (fun c ↦ isColimitCofanFirstPageCellLeg M hp _ _ _ pq hk hm)
+    ((Cofan.isColimitOfEquiv _ (isColimitCofanFirstPageCellLeg M hp univ _ _ pq hk hm)
       (CWComplex.pathComponentCellEquiv (univ : Set B) β (fun x ↦ mem_univ x) _)
-      fun x ↦ TopPair.singularHomologyMapIso (ModuleCat.of R R)
+      fun x ↦ TopPair.singularHomologyMapIso M
         (cellDiskPullbackPairSubcomplexIso p _ _ x.2) _).ofIsoColimit
           (Cofan.ext (Iso.refl _) fun x ↦ ?_))
   simp only [Cofan.mk_pt, cofan_mk_inj, Iso.refl_hom, Category.comp_id,
     TopPair.singularHomologyMapIso_hom]
-  exact (firstPageCellLeg_comp_subcomplexMap R _ _ _ pq hk hm x.2).symm
+  exact (firstPageCellLeg_comp_subcomplexMap M _ _ _ pq hk hm x.2).symm
 
 /-- **The Serre spectral sequence over a CW base is the coproduct of the Serre spectral sequences
 over its path components.** For a Serre fibration `p : E ⟶ B` over a CW complex that is all of `B`
@@ -186,9 +189,9 @@ sequences of `p` over the subcomplexes of the path components exhibit the Serre 
 of `p` over `B` as their coproduct. In particular every page, from the first on, is the direct sum
 of the corresponding pages over the path components. -/
 def isColimitCofanSerreSpectralSequencePathComponent (hp : serreFibrations p) :
-    IsColimit (serreSpectralSequencePathComponentCofan R p β) :=
+    IsColimit (serreSpectralSequencePathComponentCofan M p β) :=
   SpectralSequence.isColimitOfPage _ fun r hr ↦ SpectralSequence.isColimitPageOfLE _ 2 le_rfl
-    (isColimitPageTwoSerreSpectralSequencePathComponentCofan R β hp) r hr
+    (isColimitPageTwoSerreSpectralSequencePathComponentCofan M β hp) r hr
 
 end PathComponent
 

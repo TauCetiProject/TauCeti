@@ -119,7 +119,8 @@ def serreSpectralObjectPullbackAbutmentIsoCubical {g : B' ⟶ B}
     (hg : g.hom.IsWeakHomotopyEquivalence) (n : ℕ) :
     (serreSpectralObject C (_root_.TopCat.pullbackFst g p) (ModuleCat.of R R)).abutment (-n) ≅
       ((normalizedCubicalChainComplex R).obj E).homology n :=
-  serreSpectralObjectPullbackAbutmentIso hp R C hg n ≪≫ singularCubicalHomologyIso R E n
+  serreSpectralObjectPullbackAbutmentIso hp
+      (ModuleCat.of R R) C hg n ≪≫ singularCubicalHomologyIso R E n
 
 /-- The isomorphism `TauCeti.TopCat.serreSpectralObjectPullbackAbutmentIsoCubical` is the abutment
 isomorphism with simplicial singular homology, followed by the map induced on homology by the
@@ -128,9 +129,9 @@ comparison `TauCeti.singularToCubical`. -/
 lemma serreSpectralObjectPullbackAbutmentIsoCubical_hom {g : B' ⟶ B}
     (hg : g.hom.IsWeakHomotopyEquivalence) (n : ℕ) :
     (serreSpectralObjectPullbackAbutmentIsoCubical hp R C hg n).hom =
-      (serreSpectralObjectPullbackAbutmentIso hp R C hg n).hom ≫
+      (serreSpectralObjectPullbackAbutmentIso hp (ModuleCat.of R R) C hg n).hom ≫
         HomologicalComplex.homologyMap ((singularToCubical R).app E) n :=
-  congrArg ((serreSpectralObjectPullbackAbutmentIso hp R C hg n).hom ≫ ·)
+  congrArg ((serreSpectralObjectPullbackAbutmentIso hp (ModuleCat.of R R) C hg n).hom ≫ ·)
     (singularCubicalHomologyIso_hom (k := R) E n)
 
 /-- The inverse of `TauCeti.TopCat.serreSpectralObjectPullbackAbutmentIsoCubical` is the map
@@ -141,8 +142,8 @@ lemma serreSpectralObjectPullbackAbutmentIsoCubical_inv {g : B' ⟶ B}
     (hg : g.hom.IsWeakHomotopyEquivalence) (n : ℕ) :
     (serreSpectralObjectPullbackAbutmentIsoCubical hp R C hg n).inv =
       HomologicalComplex.homologyMap ((cubicalToSingular R).app E) n ≫
-        (serreSpectralObjectPullbackAbutmentIso hp R C hg n).inv :=
-  congrArg (· ≫ (serreSpectralObjectPullbackAbutmentIso hp R C hg n).inv)
+        (serreSpectralObjectPullbackAbutmentIso hp (ModuleCat.of R R) C hg n).inv :=
+  congrArg (· ≫ (serreSpectralObjectPullbackAbutmentIso hp (ModuleCat.of R R) C hg n).inv)
     (singularCubicalHomologyIso_inv (k := R) E n)
 
 variable (C) in
@@ -157,7 +158,7 @@ def serreSpectralSequencePullbackFirstPageXIsoSigmaCubical (g : B' ⟶ B) (k q :
     ((serreSpectralSequence C (_root_.TopCat.pullbackFst g p) (ModuleCat.of R R)).page 2).X pq ≅
       ∐ fun j : cell C k ↦
         ((normalizedCubicalChainComplex R).obj (p.fiber (g (map k j 0)))).homology q :=
-  serreSpectralSequencePullbackFirstPageXIsoSigma hp R C g k q pq hb ha ≪≫
+  serreSpectralSequencePullbackFirstPageXIsoSigma hp (ModuleCat.of R R) C g k q pq hb ha ≪≫
     Sigma.mapIso fun _ ↦ singularCubicalHomologyIso R _ q
 
 /-- The isomorphism `TauCeti.TopCat.serreSpectralSequencePullbackFirstPageXIsoSigmaCubical` is the
@@ -167,9 +168,10 @@ by the map induced on homology by the comparison `TauCeti.singularToCubical`. -/
 lemma serreSpectralSequencePullbackFirstPageXIsoSigmaCubical_hom (g : B' ⟶ B) (k q : ℕ)
     (pq : ℤ × ℤ) (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
     (serreSpectralSequencePullbackFirstPageXIsoSigmaCubical hp R C g k q pq hb ha).hom =
-      (serreSpectralSequencePullbackFirstPageXIsoSigma hp R C g k q pq hb ha).hom ≫
+      (serreSpectralSequencePullbackFirstPageXIsoSigma hp (ModuleCat.of R R) C g k q pq hb ha).hom ≫
         Limits.Sigma.map fun _ ↦ HomologicalComplex.homologyMap ((singularToCubical R).app _) q :=
-  congrArg ((serreSpectralSequencePullbackFirstPageXIsoSigma hp R C g k q pq hb ha).hom ≫ ·)
+  congrArg ((serreSpectralSequencePullbackFirstPageXIsoSigma hp
+      (ModuleCat.of R R) C g k q pq hb ha).hom ≫ ·)
     (sigmaMapIso_singularCubicalHomologyIso_hom R _ q)
 
 /-- On the summand of the `k`-cell `j`, the inverse of
@@ -185,7 +187,8 @@ lemma ι_serreSpectralSequencePullbackFirstPageXIsoSigmaCubical_inv (g : B' ⟶ 
         Sigma.ι (fun j : cell C k ↦
           ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
             (ModuleCat.of R R)).obj (p.fiber (g (map k j 0)))) j ≫
-        (serreSpectralSequencePullbackFirstPageXIsoSigma hp R C g k q pq hb ha).inv :=
+        (serreSpectralSequencePullbackFirstPageXIsoSigma hp
+            (ModuleCat.of R R) C g k q pq hb ha).inv :=
   (congrArg (Sigma.ι _ j ≫ · ≫ _) (sigmaMapIso_singularCubicalHomologyIso_inv R _ q)).trans
     (Sigma.ι_map_assoc _ j _)
 
@@ -197,11 +200,11 @@ base is the normalized cubical singular homology `H^□ₙ(E; R)` of the total s
 `TauCeti.TopCat.arbitraryBaseSerreAbutmentIso` with simplicial singular homology, followed by the
 comparison `TauCeti.singularCubicalHomologyIso`. -/
 def arbitraryBaseSerreAbutmentIsoCubical (n : ℕ) :
-    (p.arbitraryBaseSerreSpectralObject R).abutment (-n) ≅
+    (p.arbitraryBaseSerreSpectralObject (ModuleCat.of R R)).abutment (-n) ≅
       ((normalizedCubicalChainComplex R).obj E).homology n :=
   -- Not stated as the case of `serreSpectralObjectPullbackAbutmentIsoCubical`: the definition of
   -- `arbitraryBaseSerreAbutmentIso` as its pullback version is not exposed outside its file.
-  arbitraryBaseSerreAbutmentIso hp R n ≪≫ singularCubicalHomologyIso R E n
+  arbitraryBaseSerreAbutmentIso hp (ModuleCat.of R R) n ≪≫ singularCubicalHomologyIso R E n
 
 /-- The isomorphism `TauCeti.TopCat.arbitraryBaseSerreAbutmentIsoCubical` is the abutment
 isomorphism with simplicial singular homology, followed by the map induced on homology by the
@@ -209,9 +212,9 @@ comparison `TauCeti.singularToCubical`. -/
 @[reassoc]
 lemma arbitraryBaseSerreAbutmentIsoCubical_hom (n : ℕ) :
     (arbitraryBaseSerreAbutmentIsoCubical hp R n).hom =
-      (arbitraryBaseSerreAbutmentIso hp R n).hom ≫
+      (arbitraryBaseSerreAbutmentIso hp (ModuleCat.of R R) n).hom ≫
         HomologicalComplex.homologyMap ((singularToCubical R).app E) n :=
-  congrArg ((arbitraryBaseSerreAbutmentIso hp R n).hom ≫ ·)
+  congrArg ((arbitraryBaseSerreAbutmentIso hp (ModuleCat.of R R) n).hom ≫ ·)
     (singularCubicalHomologyIso_hom (k := R) E n)
 
 /-- The inverse of `TauCeti.TopCat.arbitraryBaseSerreAbutmentIsoCubical` is the map induced on
@@ -221,8 +224,8 @@ isomorphism with simplicial singular homology. -/
 lemma arbitraryBaseSerreAbutmentIsoCubical_inv (n : ℕ) :
     (arbitraryBaseSerreAbutmentIsoCubical hp R n).inv =
       HomologicalComplex.homologyMap ((cubicalToSingular R).app E) n ≫
-        (arbitraryBaseSerreAbutmentIso hp R n).inv :=
-  congrArg (· ≫ (arbitraryBaseSerreAbutmentIso hp R n).inv)
+        (arbitraryBaseSerreAbutmentIso hp (ModuleCat.of R R) n).inv :=
+  congrArg (· ≫ (arbitraryBaseSerreAbutmentIso hp (ModuleCat.of R R) n).inv)
     (singularCubicalHomologyIso_inv (k := R) E n)
 
 /-- **The first page of the Serre spectral sequence in cubical singular homology.** For a Serre
@@ -232,13 +235,13 @@ cubical singular homology of the fibres over the images of the centres of the `k
 CW approximation `f : ΓB ⟶ B`. In the classical indexing this is `E¹_{k,q}`. -/
 def arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigmaCubical (k q : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
-    ((p.arbitraryBaseSerreSpectralSequence R).page 2).X pq ≅
+    ((p.arbitraryBaseSerreSpectralSequence (ModuleCat.of R R)).page 2).X pq ≅
       ∐ fun j : cell (univ : Set (sigmaCWApproximation B)) k ↦
         ((normalizedCubicalChainComplex R).obj
           (p.fiber (sigmaCWApproximationMap B (map k j 0)))).homology q :=
   -- Built from `arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma`, whose definition as the
   -- pullback version is not exposed outside its file.
-  arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma hp R k q pq hb ha ≪≫
+  arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma hp (ModuleCat.of R R) k q pq hb ha ≪≫
     Sigma.mapIso fun _ ↦ singularCubicalHomologyIso R _ q
 
 /-- The isomorphism `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigmaCubical` is
@@ -248,9 +251,11 @@ by the map induced on homology by the comparison `TauCeti.singularToCubical`. -/
 lemma arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigmaCubical_hom (k q : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
     (arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigmaCubical hp R k q pq hb ha).hom =
-      (arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma hp R k q pq hb ha).hom ≫
+      (arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma hp
+          (ModuleCat.of R R) k q pq hb ha).hom ≫
         Limits.Sigma.map fun _ ↦ HomologicalComplex.homologyMap ((singularToCubical R).app _) q :=
-  congrArg ((arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma hp R k q pq hb ha).hom ≫ ·)
+  congrArg ((arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma hp
+      (ModuleCat.of R R) k q pq hb ha).hom ≫ ·)
     (sigmaMapIso_singularCubicalHomologyIso_hom R _ q)
 
 /-- On the summand of the `k`-cell `j`, the inverse of
@@ -268,7 +273,8 @@ lemma ι_arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigmaCubical_inv (k q : 
         Sigma.ι (fun j : cell (univ : Set (sigmaCWApproximation B)) k ↦
           ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
             (ModuleCat.of R R)).obj (p.fiber (sigmaCWApproximationMap B (map k j 0)))) j ≫
-        (arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma hp R k q pq hb ha).inv :=
+        (arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma hp
+            (ModuleCat.of R R) k q pq hb ha).inv :=
   (congrArg (Sigma.ι _ j ≫ · ≫ _) (sigmaMapIso_singularCubicalHomologyIso_inv R _ q)).trans
     (Sigma.ι_map_assoc _ j _)
 

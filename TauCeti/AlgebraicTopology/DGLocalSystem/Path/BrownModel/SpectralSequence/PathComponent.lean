@@ -90,7 +90,8 @@ private def isColimitCofanSecondPagePathComponent (hp : serreFibrations (_root_.
         (CWComplex.pathComponentInSubcomplex univ (β.point c))).hom 3 (by lia)).f pq) :=
   isColimitMapCoconeCofanMkEquiv (SpectralSequence.pageFunctor _ _ 2 3 (by lia) ⋙
       HomologicalComplex.eval _ _ pq) _ _
-    (isColimitOfPreserves _ (isColimitCofanSerreSpectralSequencePathComponent R β hp))
+    (isColimitOfPreserves _ (isColimitCofanSerreSpectralSequencePathComponent
+        (ModuleCat.of R R) β hp))
 
 /-- **The second page of the Serre spectral sequence over a CW base, path component by path
 component.** Let `p : E → B` be a Serre fibration over a CW complex that is all of `B`, and `β c`

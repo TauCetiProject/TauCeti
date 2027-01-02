@@ -151,7 +151,8 @@ theorem brownModelFibrationSerreSpectralSequenceIso_hom_naturality {p : C(E, B)}
         (brownModelFibrationSerreSpectralSequenceIso τ hC hp'').hom := by
   -- Compose with the isomorphism induced by the inclusion of `p''` into its Moore-path
   -- replacement, and move `h` across the inclusions to the map of replacements.
-  have := TopCat.isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C) R hp''
+  have := TopCat.isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C)
+      (ModuleCat.of R R) hp''
   rw [← cancel_mono (TopCat.serreSpectralSequenceMapOver C
       (ModuleCat.of R R) (p := TopCat.ofHom p'')
       (p' := TopCat.ofHom (endpoint p'')) (f := TopCat.ofHom (incl p''))
