@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 public import Mathlib.RepresentationTheory.Intertwining
 
 /-!
@@ -21,6 +22,12 @@ exterior powers recover the trivial and original representations.
 * `Representation.exteriorPower` is the induced action on `⋀[R]^d M`.
 * `IntertwiningMap.exteriorPower` is the induced map between exterior-power representations.
 * `Representation.Equiv.exteriorPower` is the induced equivalence.
+
+## Main results
+
+* `Representation.exteriorPowerDual_exteriorPower_apply`: if an equivalence of a finite projective
+  module with its dual intertwines two elements of a group, then so does the induced equivalence on
+  exterior powers.
 
 ## References
 
@@ -99,6 +106,29 @@ theorem exteriorPowerOneEquiv_toLinearEquiv (ρ : Representation R G M) :
   (rfl)
 
 end CommRing
+
+section Dual
+
+variable [CommRing R] [Group G] [AddCommGroup M] [Module R M] [Module.Finite R M]
+  [Module.Projective R M]
+
+/-- If `B` intertwines two elements of the group through the dual, then so does the induced
+equivalence on exterior powers. -/
+theorem exteriorPowerDual_exteriorPower_apply {ρ : Representation R G M}
+    {B : M ≃ₗ[R] Module.Dual R M} {g g' : G} (h : ∀ v, B (ρ g v) = ρ.dual g' (B v)) (d : ℕ)
+    (x : ⋀[R]^d M) : B.exteriorPowerDual d (ρ.exteriorPower d g x) =
+      (ρ.exteriorPower d).dual g' (B.exteriorPowerDual d x) := by
+  have hB : B.toLinearMap ∘ₗ ρ g = (ρ g'⁻¹).dualMap ∘ₗ B.toLinearMap := LinearMap.ext fun v ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h, dual_apply,
+      LinearMap.dualMap_def]
+  rw [LinearEquiv.exteriorPowerDual_apply, LinearEquiv.exteriorPowerDual_apply,
+    exteriorPower_apply, dual_apply, exteriorPower_apply, ← LinearMap.dualMap_def,
+    ← LinearMap.comp_apply (_root_.exteriorPower.map d B.toLinearMap),
+    ← _root_.exteriorPower.map_comp, hB, _root_.exteriorPower.map_comp, LinearMap.comp_apply,
+    ← LinearMap.comp_apply (_root_.exteriorPower.pairingDual R M d),
+    _root_.exteriorPower.pairingDual_comp_map_dualMap, LinearMap.comp_apply]
+
+end Dual
 
 end Representation
 

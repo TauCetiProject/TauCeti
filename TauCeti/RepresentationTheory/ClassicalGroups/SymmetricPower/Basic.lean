@@ -38,7 +38,7 @@ exterior power gives.
 ## References
 
 * The standard-representation specialization is adapted from the formal template in
-  `TauCeti.RepresentationTheory.ClassicalGroups.ExteriorPower`.
+  `TauCeti.RepresentationTheory.ClassicalGroups.Exterior.Power`.
 -/
 
 public section

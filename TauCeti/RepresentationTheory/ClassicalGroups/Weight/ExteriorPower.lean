@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 -- The exterior-power representation of `GL n k` and the basis of `⋀[k]^d (Fin n → k)`.
-public import TauCeti.RepresentationTheory.ClassicalGroups.ExteriorPower
+public import TauCeti.RepresentationTheory.ClassicalGroups.Exterior.Power
 -- The weight spaces of a representation with a basis of weight vectors.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
 

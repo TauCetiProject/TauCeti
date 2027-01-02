@@ -24,6 +24,10 @@ for each `a` in the support of `d`, of an element of the fibre of `f` over `d a`
 `Finsupp.mapRange f` over `d` has `∏ a ∈ d.support, #(f ⁻¹ (d a))` elements
 (`Finsupp.mapRangeFiberEquiv`, `Finsupp.natCard_mapRange_eq`). It is finite when these fibres of `f`
 are (`Finsupp.finite_mapRange_eq`).
+
+For the coordinatewise absolute value `mapRange Int.natAbs` of an integral exponent, a step away
+from zero in one coordinate is a step of the absolute value
+(`Finsupp.mapRange_natAbs_add_single`, `Finsupp.mapRange_natAbs_sub_single`).
 -/
 
 public section
@@ -121,5 +125,33 @@ theorem natCard_mapRange_eq {f : M → N} (hf : ∀ x, f x = 0 ↔ x = 0) (d : �
       d.prod fun _ y ↦ Nat.card {x // f x = y} := by
   rw [Nat.card_congr (mapRangeFiberEquiv hf d), Nat.card_pi, Finsupp.prod,
     Finset.prod_coe_sort d.support fun a ↦ Nat.card {x // f x = d a}]
+
+/-- The coordinatewise absolute value of a natural exponent, read as an integral one, is the
+exponent. -/
+theorem mapRange_natAbs_mapRange_natCast (b : α →₀ ℕ) :
+    (b.mapRange Nat.cast Nat.cast_zero : α →₀ ℤ).mapRange Int.natAbs Int.natAbs_zero = b := by
+  ext
+  simp
+
+/-- Adding `n` to a nonnegative coordinate adds `n` to its absolute value. -/
+theorem mapRange_natAbs_add_single {a : α →₀ ℤ} {i : α} (h : 0 ≤ a i) (n : ℕ) :
+    (a + single i (n : ℤ)).mapRange Int.natAbs Int.natAbs_zero =
+      a.mapRange Int.natAbs Int.natAbs_zero + single i n := by
+  classical
+  ext j
+  obtain rfl | hj := eq_or_ne j i
+  · simpa using Int.natAbs_add_of_nonneg h (Int.natCast_nonneg n)
+  · simp [hj]
+
+/-- Subtracting `n` from a nonpositive coordinate adds `n` to its absolute value. -/
+theorem mapRange_natAbs_sub_single {a : α →₀ ℤ} {i : α} (h : a i ≤ 0) (n : ℕ) :
+    (a - single i (n : ℤ)).mapRange Int.natAbs Int.natAbs_zero =
+      a.mapRange Int.natAbs Int.natAbs_zero + single i n := by
+  classical
+  ext j
+  obtain rfl | hj := eq_or_ne j i
+  · simp only [mapRange_apply, sub_apply, add_apply, single_eq_same]
+    omega
+  · simp [hj]
 
 end Finsupp

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.PositiveSubring
-public import TauCeti.RepresentationTheory.ClassicalGroups.ExteriorPower
+public import TauCeti.RepresentationTheory.ClassicalGroups.Exterior.Power
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
