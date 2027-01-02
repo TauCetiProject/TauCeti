@@ -70,6 +70,16 @@ theorem flip_apply_symm_apply {k G W W' : Type*} [CommSemiring k] [Monoid G] [Ad
     (w' : W') (w : W) : β.flip (σ' g w') (σ (τ.symm g) w) = β.flip w' w := by
   simpa using hβ (τ.symm g) w w'
 
+/-- A `τ`-invariant pairing of `σ` with `σ'`, read as an equivariant map from `σ` to the dual of
+`σ' ∘ τ`. -/
+private def toTwistedDual {k G W W' : Type*} [CommSemiring k] [Group G] [AddCommMonoid W]
+    [Module k W] [AddCommMonoid W'] [Module k W'] {τ : G ≃* G} {σ : Representation k G W}
+    {σ' : Representation k G W'} {β : W →ₗ[k] W' →ₗ[k] k}
+    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') :
+    IntertwiningMap σ (Representation.dual (σ'.comp (τ : G →* G))) :=
+  ⟨β, fun g ↦ LinearMap.ext₂ fun w w' ↦ by
+    simpa [Module.Dual.transpose_apply] using hβ g w (σ' (τ g)⁻¹ w')⟩
+
 /-- **Factoring `τ`-invariant pairings**: if `β` is a `τ`-invariant pairing between `σ` and `σ'`
 that identifies the space of `σ'` with the dual of that of `σ`, then every `τ`-invariant pairing
 between `σ` and `σ''` is `(w, w'') ↦ β w (T w'')` for an equivariant map `T : σ'' → σ'`. The
@@ -83,14 +93,9 @@ theorem exists_intertwiningMap_of_bijective_flip {k G W W' W'' : Type*} [CommSem
     (hb : Function.Bijective β.flip) (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w')
     (hγ : ∀ g w w'', γ (σ g w) (σ'' (τ g) w'') = γ w w'') :
     ∃ T : IntertwiningMap σ'' σ', ∀ w w'', γ w w'' = β w (T w'') := by
-  let T : W'' →ₗ[k] W' := (LinearEquiv.ofBijective β.flip hb).symm.toLinearMap ∘ₗ γ.flip
-  have hT (w : W) (w'' : W'') : β w (T w'') = γ w w'' :=
-    LinearMap.congr_fun ((LinearEquiv.ofBijective β.flip hb).apply_symm_apply (γ.flip w'')) w
-  refine ⟨⟨T, fun g ↦ LinearMap.ext fun w'' ↦ ?_⟩, fun w w'' ↦ (hT w w'').symm⟩
-  obtain ⟨g, rfl⟩ := τ.surjective g
-  refine hb.injective (LinearMap.ext fun w ↦ ?_)
-  obtain ⟨w, rfl⟩ := (σ.apply_bijective g).surjective w
-  exact (hT _ _).trans ((hγ _ _ _).trans ((hT _ _).symm.trans (hβ _ _ _).symm))
+  let e := (toTwistedDual (flip_apply_symm_apply hβ)).ofBijective hb
+  exact ⟨e.symm.toIntertwiningMap.comp (toTwistedDual (flip_apply_symm_apply hγ)), fun w w'' ↦
+    (LinearMap.congr_fun (e.apply_symm_apply (γ.flip w'')) w).symm⟩
 
 /-- **A representation is paired with at most one irreducible representation**: if `β` is a
 nondegenerate `τ`-invariant pairing between `σ` and the finite-dimensional irreducible `σ'`, every
@@ -121,13 +126,6 @@ theorem IsAbsolutelyIrreducible.exists_eq_smul_of_nondegenerate {γ : W →ₗ[k
   refine ⟨c, LinearMap.ext₂ fun w w' ↦ ?_⟩
   rw [hT, ← IntertwiningMap.toLinearMap_apply, ← hc]
   simp
-
-/-- A `τ`-invariant pairing of `σ` with `σ'`, read as an equivariant map from `σ` to the dual of
-`σ' ∘ τ`. -/
-private def toTwistedDual (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') :
-    IntertwiningMap σ (Representation.dual (σ'.comp (τ : G →* G))) :=
-  ⟨β, fun g ↦ LinearMap.ext₂ fun w w' ↦ by
-    simpa [Module.Dual.transpose_apply] using hβ g w (σ' (τ g)⁻¹ w')⟩
 
 /-- A nonzero `τ`-invariant pairing whose left factor is irreducible is left-separating. -/
 theorem IsIrreducible.separatingLeft_of_ne_zero (hσ : σ.IsIrreducible)

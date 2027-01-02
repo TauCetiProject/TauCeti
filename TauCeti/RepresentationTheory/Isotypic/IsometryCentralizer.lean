@@ -434,8 +434,14 @@ theorem exists_isometryCentralizer_mulEquiv [IsAlgClosed k]
           (LinearMap.GeneralLinearGroup.generalLinearEquiv k V : _ →* (V ≃ₗ[k] V)) : Subgroup _) ≃*
         ((∀ i, Matrix.orthogonalGroup (Fin (m i)) k) × ∀ j, GLSymplecticFin (n j) k) ×
           ∀ l, GL (Fin (p l)) k) := by
-  obtain ⟨I, K, _, _, σ, β, β', hF⟩ := exists_isPairedFamily
+  obtain ⟨I, K, σ, β, β', hF⟩ := exists_isPairedFamily
     (fun U hU ↦ hU.isAbsolutelyIrreducible) hΦ hΦnd hs
+  have : Module.Finite k ρ.asModule := .equiv ρ.asModuleEquiv.symm
+  have : IsNoetherian (MonoidAlgebra k G) ρ.asModule := isNoetherian_of_tower k inferInstance
+  have := hF.finite
+  have : Finite I := .sum_left (K ⊕ K)
+  have : Finite (K ⊕ K) := .sum_right I
+  have : Finite K := .sum_left K
   have hpos (x) : 0 < finrank k (IntertwiningMap (σ x).toRepresentation ρ) :=
     have := hF.nontrivial_intertwiningMap x
     finrank_pos

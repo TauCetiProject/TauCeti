@@ -5,28 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.SimpleModule.Isotypic
 public import TauCeti.RepresentationTheory.Isotypic.MultiplicityPairing
 import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.Order.Involutive
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.InvariantForm.Twisted
 import TauCeti.RepresentationTheory.Isotypic
 
 /-!
 # Paired families of constituents
 
-Let `ρ` be a semisimple finite-dimensional representation of a group `G`, and `Φ` a nondegenerate
-form on its space with `Φ (ρ g v) (ρ (τ g) v') = Φ v v'` for an automorphism `τ` of `G`. Assume
-that the irreducible subrepresentations of `ρ` are absolutely irreducible, as is automatic over an
-algebraically closed field. By Schur's lemma, `Φ` pairs the isotypic component of each irreducible
-constituent of `ρ` with that of exactly one constituent. If `Φ` satisfies a sign condition
-`Φ v u = b * Φ u (ρ t v)`, for instance if it is symmetric or alternating, this correspondence is an
-involution on the constituents. Its fixed points are the self-paired constituents, and the other
-constituents fall into pairs.
+Let `ρ` be a semisimple representation of a group `G`, and `Φ` a nondegenerate form on its space
+with `Φ (ρ g v) (ρ (τ g) v') = Φ v v'` for an automorphism `τ` of `G`. Assume that the irreducible
+subrepresentations of `ρ` are absolutely irreducible, as is automatic for finite-dimensional `ρ`
+over an algebraically closed field. By Schur's lemma, `Φ` pairs the isotypic component of each
+irreducible constituent of `ρ` with that of exactly one constituent. If `Φ` satisfies a sign
+condition `Φ v u = b * Φ u (ρ t v)`, for instance if it is symmetric or alternating, this
+correspondence is an involution on the constituents. Its fixed points are the self-paired
+constituents, and the other constituents fall into pairs.
 
 `Representation.IsPairedFamily` records such a list of constituents, indexed by `I ⊕ K ⊕ K`: the
 type `I` indexes the self-paired constituents, and the two copies of `K` index the first and
 second members of the pairs. `Representation.exists_isPairedFamily` proves that such a list exists
-under these assumptions.
+under these assumptions. The index types are finite if `ρ` has finitely many isotypic components,
+for instance if it is finite-dimensional (`Representation.IsPairedFamily.finite`).
 
 ## Main definitions
 
@@ -41,6 +44,8 @@ under these assumptions.
 * `Representation.IsPairedFamily.bijective_flip_multiplicityPairing_swap`: for finite multiplicity,
   such a pairing identifies the second multiplicity space of an exchanged pair with the dual of the
   first.
+* `Representation.IsPairedFamily.finite`: a paired family for a representation with finitely many
+  isotypic components is finite.
 * `Representation.exists_isPairedFamily`: the existence of paired families.
 
 ## References
@@ -97,9 +102,23 @@ structure IsPairedFamily (τ : G ≃* G) (ρ : Representation k G V)
   exists_swap_reverse (l) : ∃ γ : W (.inr (.inr l)) →ₗ[k] W (.inr (.inl l)) →ₗ[k] k,
     (∀ g w' w, γ (σ _ g w') (σ _ (τ g) w) = γ w' w) ∧ γ.Nondegenerate
 
-variable [ρ.IsSemisimpleRepresentation] {σ : ∀ x, Representation k G (W x)}
-  {β : ∀ i, W (.inl i) →ₗ[k] W (.inl i) →ₗ[k] k}
+variable {σ : ∀ x, Representation k G (W x)} {β : ∀ i, W (.inl i) →ₗ[k] W (.inl i) →ₗ[k] k}
   {β' : ∀ l, W (.inr (.inl l)) →ₗ[k] W (.inr (.inr l)) →ₗ[k] k}
+
+open scoped MonoidAlgebra in
+/-- A paired family of constituents of `ρ` is finite if the `k[G]`-module of `ρ` has finitely many
+isotypic components, for instance if `ρ` is finite-dimensional. -/
+theorem IsPairedFamily.finite [Finite (isotypicComponents k[G] ρ.asModule)]
+    (hF : IsPairedFamily τ ρ σ β β') : Finite (I ⊕ K ⊕ K) := by
+  have (x : I ⊕ K ⊕ K) : IsSimpleModule k[G] (σ x).asModule :=
+    (irreducible_iff_isSimpleModule_asModule _).1 (hF.isAbsolutelyIrreducible x).isIrreducible
+  refine Set.finite_univ_iff.1 <| (TauCeti.finite_setOf_nontrivial_linearMap k[G] ρ.asModule
+    (fun x ↦ (σ x).asModule) fun x y h ↦ hF.eq_of_nonempty_equiv x y
+      (TauCeti.Representation.nonempty_equiv_iff.2 h)).subset fun x _ ↦ ?_
+  have := hF.nontrivial_intertwiningMap x
+  exact (IntertwiningMap.equivLinearMapAsModule (σ x) ρ).symm.toEquiv.nontrivial
+
+variable [ρ.IsSemisimpleRepresentation]
 
 /-- The form induced by a nondegenerate `τ`-invariant form `Φ` on the multiplicity space of a
 self-paired constituent of a semisimple `ρ` is nondegenerate. -/
@@ -134,21 +153,25 @@ end Structure
 
 /-! ### Existence -/
 
-/-- **Existence of paired families.** Let `ρ` be a semisimple finite-dimensional representation
-whose irreducible subrepresentations are absolutely irreducible, as is automatic over an
+/-- **Existence of paired families.** Let `ρ` be a semisimple representation whose irreducible
+subrepresentations are absolutely irreducible, as is automatic for finite-dimensional `ρ` over an
 algebraically closed field. If `Φ` is a nondegenerate `τ`-invariant form on `ρ` with the sign
 condition `Φ v u = b * Φ u (ρ t v)`, the constituents of `ρ` can be listed as a paired family of
-subrepresentations with finite index types. -/
-theorem exists_isPairedFamily [FiniteDimensional k V] [ρ.IsSemisimpleRepresentation]
+subrepresentations. Its index types are finite if `ρ` has finitely many isotypic components, by
+`Representation.IsPairedFamily.finite`. -/
+theorem exists_isPairedFamily [ρ.IsSemisimpleRepresentation]
     (habs : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
       U.toRepresentation.IsAbsolutelyIrreducible)
     (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v') (hΦnd : Φ.Nondegenerate) {b : k} {t : G}
     (hs : ∀ u v, Φ v u = b * Φ u (ρ t v)) :
-    ∃ (I K : Type u) (_ : Finite I) (_ : Finite K) (σ : I ⊕ K ⊕ K → Subrepresentation ρ)
+    ∃ (I K : Type u) (σ : I ⊕ K ⊕ K → Subrepresentation ρ)
       (β : ∀ i, (σ (.inl i)).toSubmodule →ₗ[k] (σ (.inl i)).toSubmodule →ₗ[k] k)
       (β' : ∀ l, (σ (.inr (.inl l))).toSubmodule →ₗ[k] (σ (.inr (.inr l))).toSubmodule →ₗ[k] k),
       IsPairedFamily τ ρ (fun x ↦ (σ x).toRepresentation) β β' := by
-  obtain ⟨ι, hι, σ, hirr, hσσ, hρ⟩ := ρ.exists_finite_representatives
+  have h := ρ.exists_representatives
+  -- Forget the inclusion order of the isotypic components; the proof uses a well-order instead.
+  generalize ↥(isotypicComponents (MonoidAlgebra k G) ρ.asModule) = ι at h
+  obtain ⟨σ, hirr, hσσ, hρ⟩ := h
   let P (x y : ι) : Prop := ∃ (f : IntertwiningMap (σ x).toRepresentation ρ)
     (f' : IntertwiningMap (σ y).toRepresentation ρ) (w : _) (w' : _), Φ (f w) (f' w') ≠ 0
   -- Every constituent is paired with a unique one, and this relation is symmetric.
@@ -163,13 +186,13 @@ theorem exists_isPairedFamily [FiniteDimensional k V] [ρ.IsSemisimpleRepresenta
   have hPsymm {x y} : P x y → P y x := fun ⟨f, f', w, w', h⟩ ↦
     ⟨f', f, w', (σ x).toRepresentation t w, fun h0 ↦ h (by
       rw [hs, ← f.isIntertwining, h0, mul_zero])⟩
-  have hPuniq {x y z} (hy : P x y) (hz : P x z) : z = y := by
-    obtain ⟨_, _, _, _, hy⟩ := hy
+  have hPuniq {x y z} : P x y → P x z → z = y := by
+    rintro ⟨_, _, _, _, hy⟩ ⟨f, f', w, w', h⟩
     obtain ⟨γ, hγ, hγn⟩ := exists_nondegenerate_of_apply_ne_zero hΦ (hirr x) (hirr y) hy
-    obtain ⟨f, f', w, w', h⟩ := hz
     by_contra hzy
     have : IsEmpty ((σ z).toRepresentation.Equiv (σ y).toRepresentation) :=
       not_nonempty_iff.1 fun e ↦ hzy (hσσ z y e)
+    have := (habs _ (hirr y)).finiteDimensional
     have := hirr y
     have := hirr z
     exact h (apply_apply_eq_zero_of_isEmpty_equiv_right hΦ hγ hγn f f' w w')
@@ -187,8 +210,7 @@ theorem exists_isPairedFamily [FiniteDimensional k V] [ρ.IsSemisimpleRepresenta
     (σ (c x)).nontrivial_intertwiningMap
   choose β hβ using fun i : {x // s x = x} ↦ hpair (y := i.val) (i.property ▸ hPs i.val)
   choose β' hβ' using fun l : {x // x < s x} ↦ hpair (hPs l.val)
-  refine ⟨{x // s x = x}, {x // x < s x}, inferInstance, inferInstance,
-    fun x ↦ σ (c x), β, β',
+  refine ⟨{x // s x = x}, {x // x < s x}, fun x ↦ σ (c x), β, β',
     ⟨fun x ↦ habs _ (hirr _), fun x y h ↦ hbij.injective (hσσ _ _ h), fun U hU ↦ ?_,
       hocc, fun i ↦ (hβ i).1, fun i ↦ (hβ i).2,
       fun l ↦ (hβ' l).1, fun l ↦ (hβ' l).2, fun l ↦ hpair (hPsymm (hPs l.val))⟩⟩

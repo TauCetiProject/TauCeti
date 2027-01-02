@@ -17,6 +17,7 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
 import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
+import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
 
 /-!
 # Isotypic components of a representation
@@ -108,8 +109,9 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   equivalence. Hence the images of all equivariant maps from the members of such a family span it
   (`Representation.submodule_eq_top_of_forall_apply_mem`), and linear maps agreeing on these images
   are equal (`Representation.linearMap_ext_of_forall_apply`).
-* `Representation.exists_finite_representatives`: finitely many irreducible subrepresentations of a
-  finite-dimensional representation represent all of them up to equivalence.
+* `Representation.exists_representatives`: a family of irreducible subrepresentations, indexed by
+  the isotypic components of the `k[G]`-module, represents each of them exactly once up to
+  equivalence.
 
 ## References
 
@@ -729,31 +731,34 @@ theorem linearMap_ext_of_forall_apply [ρ.IsSemisimpleRepresentation]
 
 end Family
 
-/-- A finite-dimensional representation has a finite family of irreducible subrepresentations
-representing each equivalence class of irreducible subrepresentations exactly once. -/
-theorem exists_finite_representatives {V : Type u} [AddCommGroup V] [Module k V]
-    (ρ : Representation k G V) [FiniteDimensional k V] :
-    ∃ (ι : Type u) (_ : Finite ι) (σ : ι → Subrepresentation ρ),
-      (∀ i, (σ i).toRepresentation.IsIrreducible) ∧
-      (∀ i j, Nonempty ((σ i).toRepresentation.Equiv (σ j).toRepresentation) → i = j) ∧
+open scoped MonoidAlgebra in
+/-- **Representatives of the irreducible subrepresentations.** Every representation `ρ` has a family
+of irreducible subrepresentations that represents each equivalence class of irreducible
+subrepresentations exactly once. It is indexed by the isotypic components of the `k[G]`-module of
+`ρ`, so it is finite if `ρ` is finite-dimensional. -/
+theorem exists_representatives (ρ : Representation k G V) :
+    ∃ σ : isotypicComponents k[G] ρ.asModule → Subrepresentation ρ,
+      (∀ c, (σ c).toRepresentation.IsIrreducible) ∧
+      (∀ c d, Nonempty ((σ c).toRepresentation.Equiv (σ d).toRepresentation) → c = d) ∧
       ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
-        ∃ i, Nonempty (U.toRepresentation.Equiv (σ i).toRepresentation) := by
-  let r : Setoid {U : Subrepresentation ρ // U.toRepresentation.IsIrreducible} :=
-    { r U U' := Nonempty (U.val.toRepresentation.Equiv U'.val.toRepresentation)
-      iseqv := ⟨fun U ↦ ⟨.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨e'⟩ ↦ ⟨e.trans e'⟩⟩ }
-  have hirr (q : Quotient r) : q.out.val.toRepresentation.IsIrreducible := q.out.property
-  have hinj (q q' : Quotient r)
-      (h : Nonempty (q.out.val.toRepresentation.Equiv q'.out.val.toRepresentation)) : q = q' :=
-    Quotient.out_equiv_out.1 h
-  refine ⟨Quotient r, ?_, fun q ↦ q.out, hirr, hinj, fun U hU ↦
-    ⟨⟦⟨U, hU⟩⟧, r.symm (Quotient.mk_out (s := r) ⟨U, hU⟩)⟩⟩
-  refine WellFoundedGT.finite_of_iSupIndep (iSupIndep_isotypicComponent (ρ := ρ) hinj) fun q h ↦ ?_
-  have := (hirr q).nontrivial
-  obtain ⟨w, hw⟩ := exists_ne (0 : q.out.val.toSubmodule)
-  have hmem : (w : V) ∈ ρ.isotypicComponent q.out.val.toRepresentation :=
-    by simpa using apply_mem_isotypicComponent q.out.val.subtype w
-  rw [h, Submodule.mem_bot] at hmem
-  exact hw (Subtype.ext hmem)
+        ∃ c, Nonempty (U.toRepresentation.Equiv (σ c).toRepresentation) := by
+  choose S hS hSc using fun c : isotypicComponents k[G] ρ.asModule ↦ c.property
+  have hσ (c) : IsSimpleModule k[G] (Subrepresentation.ofSubmodule' (S c)).asSubmodule := hS c
+  have hequiv (U U' : Subrepresentation ρ) : Nonempty (U.toRepresentation.Equiv
+      U'.toRepresentation) ↔ Nonempty (U.asSubmodule ≃ₗ[k[G]] U'.asSubmodule) :=
+    TauCeti.Representation.nonempty_equiv_iff.trans <| .intro
+      (.map fun e ↦ U.asModuleEquivAsSubmodule.symm.trans (e.trans U'.asModuleEquivAsSubmodule))
+      (.map fun e ↦ U.asModuleEquivAsSubmodule.trans (e.trans U'.asModuleEquivAsSubmodule.symm))
+  refine ⟨fun c ↦ .ofSubmodule' (S c), fun c ↦ isIrreducible_toRepresentation_of_isAtom
+    (Subrepresentation.isSimpleModule_asSubmodule_iff.1 (hσ c)), fun c d h ↦ Subtype.ext ?_,
+    fun U hU ↦ ?_⟩
+  · rw [hSc c, hSc d]
+    exact TauCeti.isotypicComponent_eq_isotypicComponent_iff.2 ((hequiv _ _).1 h)
+  · have : IsSimpleModule k[G] U.asSubmodule := U.asModuleEquivAsSubmodule.isSimpleModule_iff.1
+      ((irreducible_iff_isSimpleModule_asModule _).1 hU)
+    let c : isotypicComponents k[G] ρ.asModule := ⟨_, U.asSubmodule, this, rfl⟩
+    exact ⟨c, (hequiv U (.ofSubmodule' (S c))).2
+      (TauCeti.isotypicComponent_eq_isotypicComponent_iff.1 (hSc c))⟩
 
 section Projection
 
