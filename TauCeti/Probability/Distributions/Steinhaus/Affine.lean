@@ -28,7 +28,7 @@ necessity.
 
 The case `p = q` extends to random vectors `Y` and `N` that need not be independent. If the `Lᵖ`
 norm of `Y + c • N` depends only on `‖c‖`, then it is nondecreasing in `‖c‖`
-(`TauCeti.Probability.eLpNorm_add_smul_mono_of_phase_invariant`).
+(`MeasureTheory.AEStronglyMeasurable.eLpNorm_add_smul_mono_of_phase_invariant`).
 
 On the complex line through a unit vector the affine function `1 + t z` has moments
 `𝔼 |1 + t z| ^ p = 1 + p ^ 2 / 4 * t ^ 2 + O(t ^ 3)`
@@ -226,8 +226,9 @@ theorem forall_eLpNorm_add_mul_smul_phaseLaw_le_iff {E : Type*} [SeminormedAddCo
 seminormed space, which need not be independent. If multiplying the coefficient `c` by a complex
 number of modulus one never changes the `Lᵖ` norm of `Y + c • N`, then this norm is nondecreasing in
 `‖c‖`. Every exponent `p` is allowed, and the norms may be infinite. -/
-theorem eLpNorm_add_smul_mono_of_phase_invariant {Ω E : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [SFinite μ] [SeminormedAddCommGroup E] [NormedSpace ℂ E] {Y N : Ω → E}
+theorem _root_.MeasureTheory.AEStronglyMeasurable.eLpNorm_add_smul_mono_of_phase_invariant
+    {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [SFinite μ] [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] {Y N : Ω → E}
     (hY : AEStronglyMeasurable Y μ) (hN : AEStronglyMeasurable N μ) {p : ENNReal}
     (hphase : ∀ c z : ℂ, ‖z‖ = 1 →
       eLpNorm (fun ω ↦ Y ω + (z * c) • N ω) p μ = eLpNorm (fun ω ↦ Y ω + c • N ω) p μ)

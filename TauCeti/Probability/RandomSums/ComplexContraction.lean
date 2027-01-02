@@ -37,7 +37,8 @@ that the constant one fails. For a uniform phase `z` and vectors `x, y`, the fun
 `c ↦ ‖x + c • y‖ ^ p` is subharmonic for every `p > 0`. Hence its circular means, the
 `p`-th moments of `x + (c * z) • y`, are nondecreasing in `‖c‖`. Since a phase can be
 inserted in one summand without changing the norm of the sum, integrating this inequality over the
-remaining summands (`TauCeti.Probability.eLpNorm_add_smul_mono_of_phase_invariant`) changes the
+remaining summands
+(`MeasureTheory.AEStronglyMeasurable.eLpNorm_add_smul_mono_of_phase_invariant`) changes the
 coefficients one at a time.
 
 No moment, completeness or separability is assumed, and both sides may be infinite. Only the
@@ -70,6 +71,11 @@ any law if all the others are symmetric
 * The product-law argument for random norms follows
   `MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le` in
   `TauCeti.Probability.RandomSums.UnitRandomization`.
+* The proofs for series follow the sign-symmetric deletion estimates in
+  `TauCeti.Probability.RandomSums.Deletion`: the passage to the limit is that of
+  `ProbabilityTheory.iIndepFun.eLpNorm_le_LpAddConst_mul_of_tendstoInMeasure_indicator`, and the
+  case of a finite subsum is derived from it as in
+  `ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_le_LpAddConst_mul_of_tendstoInMeasure`.
 -/
 
 public section
@@ -100,8 +106,8 @@ private theorem eLpNorm_sum_update_smul_mono [SFinite μ] [Fintype ι] [Decidabl
     rw [add_comm, ← Finset.sum_update_of_mem (Finset.mem_univ j)]
     exact Finset.sum_congr rfl fun i _ ↦ Function.apply_update (fun i (c : ℂ) ↦ c • Z i ω) d j c i
   simp only [hsplit] at hphase ⊢
-  exact TauCeti.Probability.eLpNorm_add_smul_mono_of_phase_invariant
-    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hZ i).const_smul (d i)) (hZ j) hphase hab
+  exact (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hZ i).const_smul (d i))
+    |>.eLpNorm_add_smul_mono_of_phase_invariant (hZ j) hphase hab
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E]
 
