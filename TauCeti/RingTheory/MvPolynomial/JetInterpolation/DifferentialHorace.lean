@@ -65,10 +65,12 @@ roots (`Matrix.eventually_cofinite_mulVec_injective_map_evalRingHom`).
 
 ## References
 
-* J. Alexander, A. Hirschowitz, *La méthode d'Horace éclatée : application à l'interpolation en
-  degré quatre*, Invent. Math. 107 (1992), 585–602.
+* J. Alexander, A. Hirschowitz, *Un lemme d'Horace différentiel : application aux singularités
+  hyperquartiques de P⁵*, J. Algebraic Geom. 1 (1992), no. 3, 411–426.
 * M. C. Brambilla, G. Ottaviani, *On the Alexander–Hirschowitz theorem*, J. Pure Appl. Algebra
-  212 (2008), no. 5, 1229–1251, §4.
+  212 (2008), no. 5, 1229–1251, §6, Theorem 6.4; §4 for the ordinary Horace method.
+* Related work: J. Alexander, A. Hirschowitz, *La méthode d'Horace éclatée : application à
+  l'interpolation en degré quatre*, Invent. Math. 107 (1992), 585–602.
 -/
 
 public section
