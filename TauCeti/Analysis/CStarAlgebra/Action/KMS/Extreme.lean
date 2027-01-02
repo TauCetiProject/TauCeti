@@ -10,15 +10,15 @@ public import TauCeti.Analysis.CStarAlgebra.GNS.RadonNikodym
 public import TauCeti.Analysis.CStarAlgebra.GNS.VonNeumannAlgebra
 public import TauCeti.Analysis.CStarAlgebra.State.Tracial
 public import TauCeti.Analysis.VonNeumannAlgebra.Factor
+import TauCeti.Algebra.Order.Star.Subalgebra
 import TauCeti.Analysis.CStarAlgebra.Action.Covariant.RadonNikodym
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
 import TauCeti.Analysis.CStarAlgebra.Action.KMS.Dense
 import TauCeti.Analysis.CStarAlgebra.Action.KMS.Separating
 import TauCeti.Analysis.CStarAlgebra.Action.KMS.TomitaCommutation
 import TauCeti.Analysis.CStarAlgebra.GNS.Extreme
-import TauCeti.Analysis.CStarAlgebra.OrderUnit
-import TauCeti.Analysis.InnerProductSpace.Positive.Basic
-import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
+import TauCeti.Analysis.CStarAlgebra.State.Pure
+import TauCeti.Analysis.Normed.Module.Normalize
 
 /-!
 # Extreme KMS states and factor states
@@ -57,6 +57,7 @@ public section
 noncomputable section
 
 open Complex ContinuousLinearMap PositiveLinearMap Set
+open PositiveContinuousLinearMap (gnsVectorFunctional_star_mul gnsVectorPositiveFunctional_apply)
 open scoped ComplexOrder ComplexStarModule CStarAlgebra InnerProductSpace NNReal Pointwise
 
 namespace TauCeti.CStarAction
@@ -72,25 +73,25 @@ theorem IsKMSState.gnsVectorFunctional_mul_entireExtension_mul_I (hω : α.IsKMS
     (hz : z ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra ⊓
       ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant)
     (a : A) {b : A} (hb : α.IsEntireAnalytic b) :
-    ω.toPositiveLinearMap.gnsVectorFunctional z (a * α.entireExtension b (β * I)) =
-      ω.toPositiveLinearMap.gnsVectorFunctional z (b * a) := by
+    ω.gnsVectorFunctional z (a * α.entireExtension b (β * I)) =
+      ω.gnsVectorFunctional z (b * a) := by
   let f := ω.toPositiveLinearMap; let π := f.gnsNonUnitalStarAlgHom
   obtain ⟨hzM, hzM'⟩ := VonNeumannAlgebra.mem_inf.mp hz
   have hz_comm : z ∈ Set.centralizer (Set.range π) :=
     f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hzM'
   have hz_adj : z ∈ VonNeumannAlgebra.adjoin (Set.range f.gnsStarAlgHom) := by
     rwa [← gnsVonNeumannAlgebra_eq_adjoin_range_gnsStarAlgHom]
-  calc f.gnsVectorFunctional z (a * α.entireExtension b (β * I))
-      = f.gnsVectorFunctional z (star (star a) * α.entireExtension b (β * I)) := by rw [star_star]
+  calc ω.gnsVectorFunctional z (a * α.entireExtension b (β * I))
+      = ω.gnsVectorFunctional z (star (star a) * α.entireExtension b (β * I)) := by rw [star_star]
     _ = ⟪(f.toPreGNS (star a) : f.GNS),
           z (f.toPreGNS (α.entireExtension b (β * I)) : f.GNS)⟫_ℂ := by
-        rw [gnsVectorFunctional_star_mul f hz_comm, toGNS_apply, toGNS_apply]
+        rw [gnsVectorFunctional_star_mul ω hz_comm, toGNS_apply, toGNS_apply]
     _ = ⟪(f.toPreGNS (star a * star b) : f.GNS), z (f.toPreGNS 1 : f.GNS)⟫_ℂ :=
         hω.inner_apply_toPreGNS_entireExtension_mul_I hz_adj (star a) hb
     _ = ⟪f.toGNS (star (b * a)), z (f.toGNS 1)⟫_ℂ := by
         rw [star_mul, ← toGNS_apply, ← toGNS_apply]
-    _ = f.gnsVectorFunctional z (b * a) := by
-        rw [← gnsVectorFunctional_star_mul f hz_comm (star (b * a)) 1, star_star, mul_one]
+    _ = ω.gnsVectorFunctional z (b * a) := by
+        rw [← gnsVectorFunctional_star_mul ω hz_comm (star (b * a)) 1, star_star, mul_one]
 
 /-- If `T := f.gnsRadonNikodym φ` satisfies `B := J₀ T J₀ ∈ M_ω` and `B Ω = T Ω`, then `B`
 commutes with `π_ω(α_{iβ}(b))` for every entire analytic `b`. -/
@@ -190,20 +191,20 @@ private theorem toWeakDual_smul_gnsVectorFunctional_mem_kmsStates (hω : α.IsKM
     {y : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS}
     (hyZ : y ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra ⊓
       ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant)
-    (hy_pos : y.IsPositive) (h : ω.toPositiveLinearMap.gnsVectorFunctional y ≠ 0) :
-    StrongDual.toWeakDual (‖ω.toPositiveLinearMap.gnsVectorFunctional y‖⁻¹ •
-      ω.toPositiveLinearMap.gnsVectorFunctional y) ∈ α.kmsStates β := by
+    (hy_pos : y.IsPositive) (h : ω.gnsVectorFunctional y ≠ 0) :
+    StrongDual.toWeakDual (‖ω.gnsVectorFunctional y‖⁻¹ • ω.gnsVectorFunctional y) ∈
+      α.kmsStates β := by
   let f := ω.toPositiveLinearMap
-  let ψ := f.gnsVectorPositiveFunctional
+  let ψ := ω.gnsVectorPositiveFunctional
     (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp
       (VonNeumannAlgebra.mem_inf.mp hyZ).2) hy_pos
-  have hψ : (ψ : A →L[ℂ] ℂ) = f.gnsVectorFunctional y :=
-    f.toContinuousLinearMap_gnsVectorPositiveFunctional _ _
+  have hψ : (ψ : A →L[ℂ] ℂ) = ω.gnsVectorFunctional y :=
+    ω.toContinuousLinearMap_gnsVectorPositiveFunctional _ _
   have hkms : α.IsKMSState β ψ.normalize := by
     refine isKMSState_iff_forall_isEntireAnalytic.mpr
       ⟨ψ.opNorm_normalize (by rwa [hψ]), fun x _ z hz => ?_⟩
     simp only [PositiveContinuousLinearMap.normalize_apply, ψ, gnsVectorPositiveFunctional_apply,
-      f, hω.gnsVectorFunctional_mul_entireExtension_mul_I hyZ x hz]
+      hω.gnsVectorFunctional_mul_entireExtension_mul_I hyZ x hz]
   rw [← hψ, ← PositiveContinuousLinearMap.toContinuousLinearMap_normalize]
   exact toWeakDual_mem_kmsStates_iff.mpr hkms
 
@@ -217,97 +218,55 @@ private theorem IsKMSState.norm_gnsVector (hω : α.IsKMSState β ω) :
     ‖ω.toPositiveLinearMap.gnsVector‖ = 1 :=
   ω.toPositiveLinearMap.norm_gnsVector (toPositiveLinearMap_one hω)
 
-/-- A central operator bounded between `(1 / 4) • 1` and `(3 / 4) • 1` for an extreme β-KMS state
-is a scalar multiple of the identity. -/
-private theorem eq_smul_one_of_mem_extremePoints_of_bounds (hω : α.IsKMSState β ω)
+/-- Operators in the GNS centre of an extreme β-KMS state are scalar multiples of the identity. -/
+private theorem exists_eq_smul_one_of_mem_extremePoints_kmsStates
     (hext : StrongDual.toWeakDual (ω : A →L[ℂ] ℂ) ∈ Set.extremePoints ℝ (α.kmsStates β))
-    {y : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS}
-    (hyZ : y ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra ⊓
-      ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant)
-    (hy_lo : ((1 / 4 : ℝ) : ℂ) • (1 : _ →L[ℂ] _) ≤ y)
-    (hy_hi : y ≤ ((3 / 4 : ℝ) : ℂ) • (1 : _ →L[ℂ] _)) :
-    ∃ t : ℝ, y = (t : ℂ) • (1 : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS) := by
-  have hy_pos : y.IsPositive :=
-    ContinuousLinearMap.IsPositive.of_smul_one_le (c := 1 / 4) (by norm_num) hy_lo
-  have h1y_pos : (1 - y).IsPositive :=
-    ContinuousLinearMap.IsPositive.one_sub_of_le_smul_one (b := 3 / 4) (by norm_num) hy_hi
-  refine ω.toPositiveLinearMap.exists_eq_smul_one_of_mem_extremePoints
-    (toPositiveLinearMap_one hω) hext (fun a => by simp)
+    {z : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS}
+    (hz : z ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra ⊓
+      ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant) :
+    ∃ c : ℂ, z = c • (1 : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS) := by
+  have hω : α.IsKMSState β ω := toWeakDual_mem_kmsStates_iff.mp hext.1
+  -- It suffices to treat nonnegative operators, and these can be scaled to have norm at most one.
+  suffices h : (ω.toPositiveLinearMap.gnsVonNeumannAlgebra ⊓
+      ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant).toStarSubalgebra ≤ ⊥ by
+    obtain ⟨c, hc⟩ := StarSubalgebra.mem_bot.1 (h (VonNeumannAlgebra.mem_carrier.2 hz))
+    exact ⟨c, by rw [← hc, Algebra.algebraMap_eq_smul_one]⟩
+  refine StarSubalgebra.le_of_forall_nonneg_mem fun x hx hx₀ => ?_
+  rw [VonNeumannAlgebra.mem_carrier, SetLike.mem_coe] at hx
+  have hyZ : NormedSpace.normalize x ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra ⊓
+      ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant := by
+    rw [NormedSpace.normalize, ← Complex.coe_smul]
+    exact SMulMemClass.smul_mem _ hx
+  have hy₀ : 0 ≤ NormedSpace.normalize x := by
+    rw [NormedSpace.normalize]
+    exact smul_nonneg (inv_nonneg.2 (norm_nonneg x)) hx₀
+  have hy₁ : NormedSpace.normalize x ≤ 1 :=
+    (CStarAlgebra.norm_le_one_iff_of_nonneg _ hy₀).1 (NormedSpace.norm_normalize_le_one x)
+  have hy_pos := nonneg_iff_isPositive.1 hy₀
+  have h1y_pos := nonneg_iff_isPositive.1 (sub_nonneg.2 hy₁)
+  obtain ⟨t, ht⟩ := ω.exists_eq_smul_one_of_mem_extremePoints hω.norm_eq_one hext
     (ω.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp
       (VonNeumannAlgebra.mem_inf.mp hyZ).2) hy_pos h1y_pos
     (toWeakDual_smul_gnsVectorFunctional_mem_kmsStates hω hyZ hy_pos)
     (toWeakDual_smul_gnsVectorFunctional_mem_kmsStates hω (sub_mem (one_mem _) hyZ) h1y_pos)
-
-/-- Self-adjoint operators in the GNS centre of an extreme β-KMS state are scalar multiples of
-the identity. -/
-private theorem eq_smul_one_of_mem_extremePoints_of_isSelfAdjoint (hω : α.IsKMSState β ω)
-    (hext : StrongDual.toWeakDual (ω : A →L[ℂ] ℂ) ∈ Set.extremePoints ℝ (α.kmsStates β))
-    {z : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS}
-    (hz : z ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra ⊓
-      ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant)
-    (hz_sa : IsSelfAdjoint z) :
-    ∃ c : ℂ, z = c • (1 : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS) := by
-  let f := ω.toPositiveLinearMap
-  let Z : VonNeumannAlgebra f.GNS := f.gnsVonNeumannAlgebra ⊓ f.gnsVonNeumannAlgebra.commutant
-  set r : ℝ := 4 * (‖z‖ + 1); have hr : 0 < r := by positivity
-  let y : f.GNS →L[ℂ] f.GNS := (2⁻¹ : ℂ) • 1 + ((r⁻¹ : ℝ) : ℂ) • z
-  have hyZ : y ∈ Z := add_mem (SMulMemClass.smul_mem _ (one_mem Z)) (SMulMemClass.smul_mem _ hz)
-  have hr_norm : |r⁻¹| * ‖z‖ ≤ 1 / 4 := by
-    rw [abs_of_pos (inv_pos.mpr hr), inv_mul_le_iff₀ hr]
-    simp only [r]
-    linarith [norm_nonneg z]
-  have hy_eq : y = algebraMap ℝ (f.GNS →L[ℂ] f.GNS) (1 / 2) + r⁻¹ • z := by
-    simp only [y, Algebra.algebraMap_eq_smul_one, ← Complex.coe_smul, one_div,
-      Complex.ofReal_inv, Complex.ofReal_ofNat]
-  have hy_lo : ((1 / 4 : ℝ) : ℂ) • (1 : f.GNS →L[ℂ] f.GNS) ≤ y := by
-    have h := hz_sa.algebraMap_sub_le_algebraMap_add_smul (1 / 2) hr_norm
-    norm_num at h
-    simpa only [hy_eq, Algebra.algebraMap_eq_smul_one, ← Complex.coe_smul] using h
-  have hy_hi : y ≤ ((3 / 4 : ℝ) : ℂ) • (1 : f.GNS →L[ℂ] f.GNS) := by
-    have h := hz_sa.algebraMap_add_smul_le_algebraMap_add (1 / 2) hr_norm
-    norm_num at h
-    simpa only [hy_eq, Algebra.algebraMap_eq_smul_one, ← Complex.coe_smul] using h
-  obtain ⟨t, hy_smul⟩ := eq_smul_one_of_mem_extremePoints_of_bounds hω hext hyZ hy_lo hy_hi
-  refine ⟨(r : ℂ) * ((t : ℂ) - 2⁻¹), ?_⟩
-  have hrz : ((r⁻¹ : ℝ) : ℂ) • z = ((t : ℂ) - 2⁻¹) • (1 : f.GNS →L[ℂ] f.GNS) := by
-    rw [sub_smul]; exact eq_sub_of_add_eq' hy_smul
-  simpa [smul_smul, mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr hr.ne')] using
-    congrArg (fun S : f.GNS →L[ℂ] f.GNS => (r : ℂ) • S) hrz
+  rw [← NormedSpace.norm_smul_normalize x, ht, ← Complex.coe_smul]
+  exact StarSubalgebra.smul_mem _ (StarSubalgebra.smul_mem _ (one_mem _) _) _
 
 /-- A β-KMS factor state is an extreme point of `α.kmsStates β`. -/
 private theorem mem_extremePoints_kmsStates_of_isFactor (hω : α.IsKMSState β ω)
     (hfactor : ω.toPositiveLinearMap.gnsVonNeumannAlgebra.IsFactor) :
     StrongDual.toWeakDual (ω : A →L[ℂ] ℂ) ∈ Set.extremePoints ℝ (α.kmsStates β) := by
-  let f := ω.toPositiveLinearMap
-  refine mem_extremePoints_iff_left.mpr ⟨toWeakDual_mem_kmsStates_iff.mpr hω, ?_⟩
-  rintro φ₁ hφ₁ φ₂ hφ₂ ⟨s, t, hs, ht, _, hcomb⟩
-  obtain ⟨ω₁, hω₁, rfl⟩ := mem_kmsStates_iff.mp hφ₁
-  obtain ⟨ω₂, _, rfl⟩ := mem_kmsStates_iff.mp hφ₂
-  let φc : A →P[ℂ] ℂ := Real.toNNReal s • ω₁
-  let φ : A →ₚ[ℂ] ℂ := φc.toPositiveLinearMap
-  have hφ_apply (a : A) : φ a = (s : ℂ) * ω₁ a := by
-    simp [φ, φc, NNReal.smul_def, Complex.real_smul, Real.coe_toNNReal _ hs.le]
-  have hcomb_apply (a : A) : (s : ℂ) * ω₁ a + (t : ℂ) * ω₂ a = ω a := by
-    simpa only [_root_.add_apply, _root_.smul_apply, StrongDual.toWeakDual_apply,
-      PositiveContinuousLinearMap.coe_toContinuousLinearMap, Complex.real_smul] using
-      DFunLike.congr_fun hcomb a
-  have hdom : ∀ a, 0 ≤ a → φ a ≤ (1 : ℂ) * ω a := fun a ha => by
-    rw [one_mul, hφ_apply, ← hcomb_apply a, le_add_iff_nonneg_right]
-    exact mul_nonneg (Complex.le_def.mpr ⟨ht.le, by simp⟩) (ω₂.map_nonneg ha)
-  have hT_center := VonNeumannAlgebra.mem_inf.mp (hω.gnsRadonNikodym_mem_inf_commutant hdom
-    fun a _ b hb => by simp only [hφ_apply, hω₁.apply_mul_entireExtension_mul_I a hb])
-  obtain ⟨c, hc⟩ := hfactor.exists_eq_smul_one hT_center.1 hT_center.2
-  have hval (a : A) : (s : ℂ) * ω₁ a = c * ω a := by
-    simpa [f, hc, gnsVectorFunctional_smul, gnsVectorFunctional_one, hφ_apply] using
-      (gnsVectorFunctional_gnsRadonNikodym (f := f) (g := φ) hdom a).symm
-  have hcs : c = (s : ℂ) := by
-    have h1 := hval 1
-    rw [← PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one ω₁,
-      ← PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one ω,
-      hω₁.norm_eq_one, hω.norm_eq_one, Complex.ofReal_one, mul_one, mul_one] at h1; exact h1.symm
-  refine DFunLike.ext _ _ fun a => ?_
-  simp only [StrongDual.toWeakDual_apply, PositiveContinuousLinearMap.coe_toContinuousLinearMap]
-  exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hs.ne') (by rw [hval a, hcs])
+  refine PositiveContinuousLinearMap.toWeakDual_mem_extremePoints_of_forall_eq_smul
+    kmsStates_subset_stateSpace (toWeakDual_mem_kmsStates_iff.mpr hω) fun ψ hψ s hs => ?_
+  rw [toWeakDual_mem_kmsStates_iff] at hψ
+  have hdom (a : A) (ha : 0 ≤ a) : (s • ψ) a ≤ ((1 : ℝ) : ℂ) * ω a := by simpa using hs a ha
+  -- The Radon–Nikodym operator of `s • ψ` lies in the centre of a factor, so it is a scalar.
+  have hT := VonNeumannAlgebra.mem_inf.mp <| hω.gnsRadonNikodym_mem_inf_commutant
+    (φ := (s • ψ).toPositiveLinearMap) hdom fun a _ b hb => by
+      simp [NNReal.smul_def, hψ.apply_mul_entireExtension_mul_I a hb]
+  obtain ⟨c, hc⟩ := hfactor.exists_eq_smul_one hT.1 hT.2
+  exact ⟨_, PositiveContinuousLinearMap.eq_nnNorm_gnsRadonNikodym_smul hdom
+    ⟨c, by rw [hc, Algebra.algebraMap_eq_smul_one]⟩⟩
 
 /-- **Extreme KMS states are factor states (Bratteli–Robinson 2, Theorem 5.3.30).** For a unital
 C⋆-dynamical system `(A, α)` and any real `β` (including `β = 0`), a β-KMS state `ω` is an
@@ -326,20 +285,8 @@ theorem mem_extremePoints_kmsStates_iff (α : CStarAction (Multiplicative ℝ) A
       simpa using congrArg (fun T : f.GNS →L[ℂ] f.GNS => T f.gnsVector) h10
     rw [h0, norm_zero] at hΩ
     exact one_ne_zero hΩ.symm
-  · let f := ω.toPositiveLinearMap
-    let Z : VonNeumannAlgebra f.GNS := f.gnsVonNeumannAlgebra ⊓ f.gnsVonNeumannAlgebra.commutant
-    have hzZ : z ∈ Z := VonNeumannAlgebra.mem_inf.mpr ⟨hzM, hzM'⟩
-    have hxZ : (ℜ z : f.GNS →L[ℂ] f.GNS) ∈ Z := by
-      rw [realPart_apply_coe, ← Complex.coe_smul]
-      exact SMulMemClass.smul_mem _ (add_mem hzZ (star_mem hzZ))
-    have hyZ : (ℑ z : f.GNS →L[ℂ] f.GNS) ∈ Z := by
-      rw [imaginaryPart_apply_coe, ← Complex.coe_smul]
-      exact SMulMemClass.smul_mem _ (SMulMemClass.smul_mem _ (sub_mem hzZ (star_mem hzZ)))
-    obtain ⟨c₁, hc₁⟩ := eq_smul_one_of_mem_extremePoints_of_isSelfAdjoint hω hext hxZ (ℜ z).property
-    obtain ⟨c₂, hc₂⟩ := eq_smul_one_of_mem_extremePoints_of_isSelfAdjoint hω hext hyZ (ℑ z).property
-    refine ⟨c₁ + I * c₂, ?_⟩
-    conv_lhs => rw [← realPart_add_I_smul_imaginaryPart z]
-    rw [hc₁, hc₂, smul_smul, ← add_smul]
+  · exact exists_eq_smul_one_of_mem_extremePoints_kmsStates hext
+      (VonNeumannAlgebra.mem_inf.mpr ⟨hzM, hzM'⟩)
 
 end TauCeti.CStarAction
 
