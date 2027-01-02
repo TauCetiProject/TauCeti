@@ -35,71 +35,16 @@ Theorem 4.10.
 public section
 
 open MeasureTheory TopologicalSpace Module Laplacian TauCeti TauCeti.Covector
-open scoped LinearPMap ENNReal
+open scoped LinearPMap
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {μ : Measure V} [μ.IsAddHaarMeasure] {Ω : Opens V}
   {k l n : ℕ}
 
-private theorem ContDiffOn.hasWeakExtDerivOn_toCovector_iff
-    {ω : V → V [⋀^Fin k]→L[ℝ] ℝ}
-    (hω : ContDiffOn ℝ 1 ω Ω) {u : V → Covector V k} {v : V → Covector V (k + 1)}
-    (hu : u =ᵐ[μ.restrict Ω] fun x ↦ toCovector (ω x)) :
-    HasWeakExtDerivOn μ Ω u v ↔ v =ᵐ[μ.restrict Ω] fun x ↦ toCovector (extDeriv ω x) := by
-  have h : HasWeakExtDerivOn μ Ω (fun x ↦ toCovector (ω x))
-      (fun x ↦ toCovector (extDeriv ω x)) := by
-    rw [hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn]
-    simpa only [ofCovector_toCovector] using hω.hasWeakExtDerivFormOn_extDeriv (μ := μ)
-  exact ⟨fun hv ↦ (hv.congr_ae hu).ae_eq h, fun hv ↦ (h.congr_ae hu.symm).congr_ae_deriv hv.symm⟩
-
-/-- On a `C¹` representative, the minimal differential has its classical value.
-The domain condition retains the zero boundary condition. -/
-theorem ContDiffOn.mem_graph_weakExtDerivPMap₀_iff {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    {ω : V → V [⋀^Fin k]→L[ℝ] ℝ} (hω : ContDiffOn ℝ 1 ω Ω)
-    {u : Lp (Covector V k) p (μ.restrict Ω)} {v : Lp (Covector V (k + 1)) p (μ.restrict Ω)}
-    (hu : u =ᵐ[μ.restrict Ω] fun x ↦ toCovector (ω x)) :
-    (u, v) ∈ (weakExtDerivPMap₀ μ Ω p k).graph ↔ u ∈ (weakExtDerivPMap₀ μ Ω p k).domain ∧
-      v =ᵐ[μ.restrict Ω] fun x ↦ toCovector (extDeriv ω x) := by
-  have hval {w : Lp (Covector V (k + 1)) p (μ.restrict Ω)}
-      (h : (u, w) ∈ (weakExtDerivPMap₀ μ Ω p k).graph) :=
-    (hω.hasWeakExtDerivOn_toCovector_iff hu (v := ⇑w)).mp
-      (mem_graph_weakExtDerivPMap_iff.mp (LinearPMap.le_graph_of_le weakExtDerivPMap₀_le h))
-  rw [LinearPMap.mem_domain_iff]
-  constructor
-  · exact fun h ↦ ⟨⟨v, h⟩, hval h⟩
-  · rintro ⟨⟨w, hw⟩, hv⟩
-    rwa [Lp.ext (hv.trans (hval hw).symm)]
-
 namespace Orientation
 
 variable [Fact (finrank ℝ V = n)] (o : Orientation ℝ V (Fin n))
   {ω : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ} {u : Lp (Covector V (k + 1)) 2 (μ.restrict Ω)}
-
-/-- The adjoint of the minimal differential acts by the classical codifferential on
-`C¹` representatives. No boundary condition on the representative is needed. -/
-theorem mem_graph_adjoint_weakExtDerivPMap₀_iff_of_contDiffOn (hkl : k + 1 + l = finrank ℝ V)
-    (hω : ContDiffOn ℝ 1 ω Ω) (hu : u =ᵐ[μ.restrict Ω] fun x ↦ toCovector (ω x))
-    {a : Lp (Covector V k) 2 (μ.restrict Ω)} :
-    (u, a) ∈ (weakExtDerivPMap₀ μ Ω 2 k)†.graph ↔
-      a =ᵐ[μ.restrict Ω] fun x ↦ toCovector (o.codifferential hkl ω x) := by
-  have hstar : ContDiffOn ℝ 1 (fun x ↦ o.formHodgeStar hkl (ω x)) Ω :=
-    fun _ hx ↦ (o.contDiffAt_formHodgeStar_comp hkl
-      (hω.contDiffAt (Ω.isOpen.mem_nhds hx))).contDiffWithinAt
-  have hs : (fun x ↦ o.covectorHodgeStar hkl (u x)) =ᵐ[μ.restrict Ω]
-      fun x ↦ toCovector (o.formHodgeStar hkl (ω x)) := by
-    filter_upwards [hu] with x hx
-    rw [hx, covectorHodgeStar_toCovector]
-  rw [o.mem_graph_adjoint_weakExtDerivPMap₀_iff_hasWeakExtDerivOn hkl,
-    hstar.hasWeakExtDerivOn_toCovector_iff hs]
-  have hk : k + (l + 1) = finrank ℝ V := by omega
-  apply Filter.eventually_congr
-  filter_upwards with x
-  conv_rhs =>
-    rw [← (o.covectorHodgeStar hk).injective.eq_iff,
-      o.covectorHodgeStar_toCovector hk (o.codifferential hkl ω x),
-      o.formHodgeStar_codifferential hkl hk, toCovector_smul]
-    rw [← smul_right_inj (by simp : (-1 : ℝ) ^ (k + 1) ≠ 0), smul_smul, ← mul_pow]
-    simp
 
 private theorem mem_graph_adjoint_of_extDeriv_iff (hkl : k + 1 + (l + 1) = finrank ℝ V)
     (hω : ContDiffOn ℝ 2 ω Ω)

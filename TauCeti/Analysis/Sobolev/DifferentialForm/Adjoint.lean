@@ -100,6 +100,36 @@ theorem _root_.Orientation.mem_graph_adjoint_weakExtDerivPMap₀_iff_hasWeakExtD
   simp only [inner_ambientToLp_restrict_left, covectorExtDerivCLM_apply, e, postcompCLE_apply,
     Covector.ofCovectorL_symm_apply, Covector.ofCovector_toCovector, extDerivCLM_apply]
 
+open Covector in
+/-- The adjoint of the minimal differential acts by the classical codifferential on
+`C¹` representatives. No boundary condition on the representative is needed. -/
+theorem _root_.Orientation.mem_graph_adjoint_weakExtDerivPMap₀_iff_of_contDiffOn
+    [Fact (finrank ℝ V = n)] (o : Orientation ℝ V (Fin n))
+    {ω : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ} {u : Lp (Covector V (k + 1)) 2 (μ.restrict Ω)}
+    (hkl : k + 1 + l = finrank ℝ V) (hω : ContDiffOn ℝ 1 ω Ω)
+    (hu : u =ᵐ[μ.restrict Ω] fun x ↦ toCovector (ω x))
+    {a : Lp (Covector V k) 2 (μ.restrict Ω)} :
+    (u, a) ∈ (weakExtDerivPMap₀ μ Ω 2 k)†.graph ↔
+      a =ᵐ[μ.restrict Ω] fun x ↦ toCovector (o.codifferential hkl ω x) := by
+  have hstar : ContDiffOn ℝ 1 (fun x ↦ o.formHodgeStar hkl (ω x)) Ω :=
+    fun _ hx ↦ (o.contDiffAt_formHodgeStar_comp hkl
+      (hω.contDiffAt (Ω.isOpen.mem_nhds hx))).contDiffWithinAt
+  have hs : (fun x ↦ o.covectorHodgeStar hkl (u x)) =ᵐ[μ.restrict Ω]
+      fun x ↦ toCovector (o.formHodgeStar hkl (ω x)) := by
+    filter_upwards [hu] with x hx
+    rw [hx, o.covectorHodgeStar_toCovector]
+  rw [o.mem_graph_adjoint_weakExtDerivPMap₀_iff_hasWeakExtDerivOn hkl,
+    hstar.hasWeakExtDerivOn_toCovector_iff hs]
+  have hk : k + (l + 1) = finrank ℝ V := by omega
+  apply Filter.eventually_congr
+  filter_upwards with x
+  conv_rhs =>
+    rw [← (o.covectorHodgeStar hk).injective.eq_iff,
+      o.covectorHodgeStar_toCovector hk (o.codifferential hkl ω x),
+      o.formHodgeStar_codifferential hkl hk, toCovector_smul]
+    rw [← smul_right_inj (by simp : (-1 : ℝ) ^ (k + 1) ≠ 0), smul_smul, ← mul_pow]
+    simp
+
 /-- For any additive Haar measure, a form belongs to the adjoint domain of the minimal exterior
 derivative exactly when its pointwise Hodge star belongs to the maximal domain in complementary
 degree. `Orientation.mem_domain_adjoint_weakExtDerivPMap₀_iff` states this on Euclidean space
