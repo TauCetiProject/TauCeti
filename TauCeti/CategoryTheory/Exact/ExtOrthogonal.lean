@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Exact.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
 import TauCeti.Algebra.Homology.Ext.Opposite
+import TauCeti.Algebra.Homology.Ext.Retract
 
 /-!
 # Ext-orthogonal subcategories of an abelian category
@@ -129,18 +130,14 @@ instance (n : ℕ) : (P.extRightOrthogonal n).ContainsZero :=
   ⟨0, isZero_zero C, fun _ _ _ ↦ (subsingleton_ext_of_isZero_right _ (isZero_zero C) n).elim _ _⟩
 
 instance (n : ℕ) : (P.extLeftOrthogonal n).IsStableUnderRetracts where
-  of_retract r h _ hY x := by
-    calc
-      x = (Ext.mk₀ r.i).comp ((Ext.mk₀ r.r).comp x (zero_add n)) (zero_add n) := by
-        rw [Ext.mk₀_comp_mk₀_assoc, r.retract, Ext.mk₀_id_comp]
-      _ = 0 := by rw [h hY ((Ext.mk₀ r.r).comp x (zero_add n)), Ext.comp_zero]
+  of_retract r h _ hY x :=
+    have : Subsingleton (Ext.{w} _ _ n) := subsingleton_of_forall_eq 0 (h hY)
+    (r.subsingleton_ext _ n).elim x 0
 
 instance (n : ℕ) : (P.extRightOrthogonal n).IsStableUnderRetracts where
-  of_retract r h _ hX x := by
-    calc
-      x = (x.comp (Ext.mk₀ r.i) (add_zero n)).comp (Ext.mk₀ r.r) (add_zero n) := by
-        rw [Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, r.retract, Ext.comp_mk₀_id]
-      _ = 0 := by rw [h hX (x.comp (Ext.mk₀ r.i) (add_zero n)), Ext.zero_comp]
+  of_retract r h _ hX x :=
+    have : Subsingleton (Ext.{w} _ _ n) := subsingleton_of_forall_eq 0 (h hX)
+    (r.subsingleton_ext_right _ n).elim x 0
 
 instance (n : ℕ) : (P.extLeftOrthogonal n).IsClosedUnderIsomorphisms :=
   (P.isExtensionClosed_extLeftOrthogonal n).isClosedUnderIsomorphisms

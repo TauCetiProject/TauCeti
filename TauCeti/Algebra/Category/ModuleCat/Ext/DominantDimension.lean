@@ -103,9 +103,9 @@ theorem subsingleton_ext_of_natCast_le_dominantDimension [Small.{v} A] (M : Modu
   | succ n ih =>
     obtain ⟨I, f, hf, ⟨hP, hI⟩, hc⟩ := ObjectProperty.isSyzygy_succ_iff_exists_mono.mp h
     rintro (i | i) hi
-    · have := subsingleton_ext_of_projective_of_injective (I := I) hT 0
+    · have := I.subsingleton_ext_of_projective_of_injective hT 0
       exact ⟨fun x y ↦ Ext.postcomp_mk₀_injective_of_mono T f (Subsingleton.elim _ _)⟩
-    · exact (subsingleton_ext_cokernel_iff f hT i).mp (ih _ hc i (Nat.lt_of_succ_lt_succ hi))
+    · exact (f.subsingleton_ext_cokernel_iff hT i).mp (ih _ hc i (Nat.lt_of_succ_lt_succ hi))
 
 /-- Over a left Artinian ring of positive dominant dimension, the cutoff `n` for a finitely
 generated module is equivalent to Ext vanishing in degrees below `n` against all finitely
@@ -125,7 +125,7 @@ theorem natCast_le_dominantDimension_iff_forall_subsingleton_ext [IsArtinianRing
     obtain ⟨I, f, hf, hfin, hP, hI⟩ := exists_mono_projective_injective_of_hom hA M
       fun T _ hT ↦ Ext.addEquiv₀.subsingleton_congr.mp (h T hT 0 (Nat.zero_lt_succ n))
     exact ⟨I, f, hf, ⟨hfin, hP, hI⟩, ih _ fun T _ hT i hi ↦
-      (subsingleton_ext_cokernel_iff f hT i).mpr (h T hT (i + 1) (Nat.succ_lt_succ hi))⟩
+      (f.subsingleton_ext_cokernel_iff hT i).mpr (h T hT (i + 1) (Nat.succ_lt_succ hi))⟩
 
 /-- **Dominant dimension along a projective-injective extension.** Over a left Artinian ring `A` of
 positive dominant dimension, let `0 → X → I → Z → 0` be short exact with `I` finitely generated,
@@ -141,7 +141,7 @@ theorem natCast_add_one_le_dominantDimension_iff_of_shortExact [IsArtinianRing A
     have : Module.Finite A S.X₃ := Module.Finite.of_surjective S.g.hom hS.moduleCat_surjective_g
     rw [natCast_le_dominantDimension_iff_forall_subsingleton_ext hA]
     intro T _ hT i hi
-    exact (subsingleton_ext_iff_of_shortExact hS hT i).2
+    exact (hS.subsingleton_ext_iff_of_projective_of_injective hT i).2
       (subsingleton_ext_of_natCast_le_dominantDimension S.X₁ h T hT (i + 1) (by omega))
   · exact hS.natCast_add_one_le_dominantDimension h
 

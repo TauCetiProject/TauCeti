@@ -89,6 +89,8 @@ space contains such a family, which gives coordinates on the space.
   `v` and linear forms `f` splits the module as `span (range v) ⊕ ⋂ᵢ ker (f i)`.
 * `Module.forall_dual_apply_mem_iff`: in a projective module, `m ∈ I • M` for a two-sided ideal
   `I` exactly when every linear functional takes a value in `I` at `m`.
+* `Module.subsingleton_linearMap_of_subsingleton_dual`: a module with zero dual has only the zero
+  linear map into any projective module.
 * `Module.Finite.of_finite_end`: a vector space is finite-dimensional once its endomorphism
   algebra is, and `Module.Finite.of_surjective_end`: in particular once a finite-dimensional space
   maps linearly onto its endomorphism algebra.
@@ -625,6 +627,15 @@ theorem forall_dual_apply_mem_iff {R M : Type*} [Semiring R] [AddCommMonoid M] [
     exact Submodule.sum_mem _ fun x _ ↦
       Submodule.smul_mem_smul (h (FunLike.evalLinearMap R (M →₀ R) x ∘ₗ s)) Submodule.mem_top
   · exact φ.apply_mem_of_mem_smul_top hm
+
+/-- A module with zero dual has only the zero linear map into any projective module. -/
+theorem subsingleton_linearMap_of_subsingleton_dual {R T I : Type*} [Semiring R]
+    [AddCommMonoid T] [Module R T] [AddCommMonoid I] [Module R I] [Module.Projective R I]
+    (hT : Subsingleton (Module.Dual R T)) : Subsingleton (T →ₗ[R] I) := by
+  refine subsingleton_of_forall_eq 0 fun f ↦ LinearMap.ext fun x ↦ ?_
+  refine (forall_dual_apply_eq_zero_iff R (f x)).mp fun φ ↦ ?_
+  simpa only [LinearMap.comp_apply, LinearMap.zero_apply] using
+    LinearMap.congr_fun (hT.elim (φ ∘ₗ f) 0) x
 
 end Module
 

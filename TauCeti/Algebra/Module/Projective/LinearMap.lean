@@ -11,8 +11,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Isomorphisms
-import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.Algebra.Module.LinearMap.HomLength
+import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Length.Free
 import TauCeti.RingTheory.Regular.LinearMap.Divisibility
@@ -43,11 +44,53 @@ the maps `P → V`. Over `R = ℤ_p` and `x = p`, this makes the number of maps 
   for a projective `P` and any scalar `x`.
 * `Module.Finite.linearMap_of_projective`: `Hom_A(P, V)` is finitely generated over `S` when `P`
   is finitely generated and projective over `A` and `V` is finitely generated over `S`.
+* `LinearMap.mem_smul_top_of_forall_apply_mem` and
+  `LinearMap.mem_smul_top_of_forall_apply_mem_of_fg`: for `P` projective over `A`, a map `P → V`
+  with values in `I • V` lies in `I • Hom_A(P, V)` whenever `P` or the ideal `I` is finitely
+  generated. Here `I` is an ideal of a semiring `R` whose action on `V` commutes with that of `A`.
 * `AddMonoidHom.exists_comp_eq_of_projective`: an additive homomorphism out of a projective
   `ℤ`-module, such as `ℤ ^ r`, lifts through every surjection of commutative groups.
 -/
 
 public section
+
+section IdealSMul
+
+variable {R A P V : Type*} [Semiring A] [AddCommMonoid P] [Module A P] [Module.Projective A P]
+  [AddCommMonoid V] [Module A V]
+
+/-- Let `P` be a finitely generated projective `A`-module, and let `R` act on `V` compatibly with
+`A`, for instance through an algebra structure on `A`. An `A`-linear map `P → V` with values in
+`I • V`, for a left ideal `I` of `R`, lies in `I • Hom_A(P, V)`. -/
+theorem LinearMap.mem_smul_top_of_forall_apply_mem [Semiring R] [Module R V] [SMulCommClass A R V]
+    [Module.Finite A P] {I : Ideal R} (f : P →ₗ[A] V)
+    (hf : ∀ p, f p ∈ I • (⊤ : Submodule R V)) : f ∈ I • (⊤ : Submodule R (P →ₗ[A] V)) := by
+  obtain ⟨n, b, φ, hsum⟩ := TauCeti.exists_sum_dual_smul_eq (R := A) (M := P)
+  rw [f.eq_sum_smulRight hsum]
+  refine Submodule.sum_mem _ fun j _ ↦ ?_
+  -- The map `v ↦ (φ j).smulRight v` is `R`-linear.
+  let σ : V →ₗ[R] P →ₗ[A] V :=
+    LinearMap.lcomp R V (φ j) ∘ₗ (LinearMap.ringLmapEquivSelf A R V).symm.toLinearMap
+  have hσ : σ (f (b j)) = (φ j).smulRight (f (b j)) := by ext p; simp [σ]
+  exact hσ ▸ Submodule.smul_top_le_comap_smul_top I σ (hf (b j))
+
+/-- Let `P` be a projective `A`-module, and let the commutative semiring `R` act on `V` compatibly
+with `A`, for instance through an algebra structure on `A`. An `A`-linear map `P → V` with values
+in `I • V`, for a finitely generated ideal `I` of `R`, lies in `I • Hom_A(P, V)`. -/
+theorem LinearMap.mem_smul_top_of_forall_apply_mem_of_fg [CommSemiring R] [Module R V]
+    [SMulCommClass A R V] {I : Ideal R} (hI : I.FG) (f : P →ₗ[A] V)
+    (hf : ∀ p, f p ∈ I • (⊤ : Submodule R V)) : f ∈ I • (⊤ : Submodule R (P →ₗ[A] V)) := by
+  obtain ⟨n, a, rfl⟩ := Submodule.fg_iff_exists_fin_generating_family.1 hI
+  let q : (Fin n → V) →ₗ[A] V := ∑ i, a i • LinearMap.proj i
+  have hq : LinearMap.range f ≤ LinearMap.range q := by
+    rintro _ ⟨p, rfl⟩
+    obtain ⟨y, hy⟩ := Submodule.mem_span_range_smul_top_iff_exists_fun.1 (hf p)
+    exact ⟨y, by simpa [q] using hy⟩
+  obtain ⟨g, rfl⟩ := TauCeti.exists_comp_eq_of_range_le hq
+  exact Submodule.mem_span_range_smul_top_iff_exists_fun.2
+    ⟨fun i ↦ LinearMap.proj i ∘ₗ g, by ext p; simp [q]⟩
+
+end IdealSMul
 
 namespace TauCeti
 
@@ -114,32 +157,18 @@ without any regularity assumption on `x`. -/
 theorem ker_compRight_mkQ_eq_smul_top_of_projective :
     LinearMap.ker (LinearMap.compRight (M := P) R
       (Ideal.span {algebraMap R A x} • (⊤ : Submodule A V)).mkQ) = x • ⊤ := by
-  let N : Submodule A V := Ideal.span {algebraMap R A x} • ⊤
-  let sx : V →ₗ[A] N := (DistribSMul.toLinearMap A V x).codRestrict N fun v =>
-    (Submodule.mem_span_algebraMap_smul_iff ⊤ x).mpr ⟨v, Submodule.mem_top, rfl⟩
-  have hsx : Function.Surjective sx := by
-    intro v
-    obtain ⟨w, _, hw⟩ := (Submodule.mem_span_algebraMap_smul_iff ⊤ x).mp v.property
-    refine ⟨w, Subtype.ext ?_⟩
-    simpa only [sx, LinearMap.codRestrict_apply, DistribSMul.toLinearMap_apply] using hw
   ext h
-  simp only [LinearMap.mem_ker, Submodule.mem_smul_pointwise_iff_exists,
-    Submodule.mem_top, true_and]
-  constructor
-  · intro hh
-    have hmem : ∀ p, h p ∈ N := fun p =>
-      (Submodule.Quotient.mk_eq_zero N).mp (LinearMap.congr_fun hh p)
-    obtain ⟨g, hg⟩ := Module.projective_lifting_property sx (h.codRestrict N hmem) hsx
-    refine ⟨g, ?_⟩
-    ext p
-    have hp := congrArg Subtype.val (LinearMap.congr_fun hg p)
-    simpa only [sx, LinearMap.comp_apply, LinearMap.codRestrict_apply,
-      DistribSMul.toLinearMap_apply, LinearMap.smul_apply] using hp
-  · rintro ⟨g, rfl⟩
-    ext p
-    simp only [LinearMap.compRight_apply, LinearMap.comp_apply, LinearMap.smul_apply,
-      Submodule.mkQ_apply, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-    exact (Submodule.mem_span_algebraMap_smul_iff ⊤ x).mpr ⟨g p, Submodule.mem_top, rfl⟩
+  have hker : h ∈ LinearMap.ker (LinearMap.compRight (M := P) R
+      (Ideal.span {algebraMap R A x} • (⊤ : Submodule A V)).mkQ) ↔ ∀ p, ∃ v, x • v = h p := by
+    simp only [LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.compRight_apply,
+      LinearMap.comp_apply, Submodule.mkQ_apply, LinearMap.zero_apply,
+      Submodule.Quotient.mk_eq_zero, Submodule.mem_span_algebraMap_smul_iff, Submodule.mem_top,
+      true_and]
+  simp only [hker, Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top, true_and]
+  refine ⟨fun hh ↦ ?_, fun ⟨g, hg⟩ p ↦ ⟨g p, LinearMap.congr_fun hg p⟩⟩
+  exact Submodule.mem_span_singleton_smul_top_iff.1 <|
+    h.mem_smul_top_of_forall_apply_mem_of_fg (Submodule.fg_span_singleton x) fun p ↦
+      Submodule.mem_span_singleton_smul_top_iff.2 (hh p)
 
 end CommSemiring
 

@@ -24,6 +24,8 @@ finite projectives, as required when forming the Auslander–Bridger transpose.
 * `TauCeti.exists_sum_dual_smul_eq_self`, `TauCeti.exists_sum_dual_smul_eq`: the dual basis
   lemma, pointwise for projective and uniformly for finite projective modules.
   `TauCeti.exists_sum_dual_smul_eq_of_span_eq_top` takes the basis from a given spanning set.
+* `LinearMap.eq_sum_smulRight`: expansion of a linear map along a dual basis as a sum of
+  rank-one maps.
 * `TauCeti.oppositeDual_free`: the opposite dual of a finite free module is free.
 * `TauCeti.oppositeDual_projective`: the opposite dual of a finite projective module is projective.
 * `TauCeti.oppositeDual_finite`: the opposite dual of a finite projective module is finite.
@@ -48,6 +50,16 @@ theorem exists_sum_dual_smul_eq_self [Module.Projective R M] (x : M) :
   refine ⟨n, fun j ↦ a (Pi.single j 1), fun j ↦ LinearMap.proj j ∘ₗ b, ?_⟩
   simpa only [LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.toSpanSingleton_apply,
     one_smul, ← map_smul, ← map_sum, ← pi_eq_sum_univ'] using LinearMap.congr_fun h 1
+
+/-- A linear map `f : M →ₗ[R] N` expands along a dual basis `∑ i, φ i x • b i = x` as
+`f = ∑ i, (φ i).smulRight (f (b i))`. -/
+theorem _root_.LinearMap.eq_sum_smulRight {N ι : Type*} [AddCommMonoid N] [Module R N]
+    [Fintype ι] {b : ι → M} {φ : ι → Module.Dual R M} (hsum : ∀ x, ∑ i, φ i x • b i = x)
+    (f : M →ₗ[R] N) :
+    f = ∑ i, (φ i).smulRight (f (b i)) := by
+  ext x
+  conv_lhs => rw [← hsum x]
+  simp [map_sum, map_smul]
 
 -- The free case transports the coordinates `Module.Basis.oppositeDualEquiv`. The other cases use
 -- `Module.Finite.exists_comp_eq_id_of_projective`, following the retract argument of
