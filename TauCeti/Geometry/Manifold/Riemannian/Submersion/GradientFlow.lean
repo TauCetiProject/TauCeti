@@ -29,13 +29,15 @@ nondegenerate critical point `x` of `g` to another one `y` converges
 exponentially fast to a point of the fibre over `y` as `t → ∞`, and to a point of the fibre over
 `x` as `t → -∞`, when it stays in a compact set.
 
-* **Projection.** If `g` is differentiable at the points of the projected curve, `f` maps an
-  integral curve of `V` to an integral curve of `W`
+* **Projection.** If `γ` is an integral curve of `V` on a set `s` of times and `g` is
+  differentiable at `f (γ t)` for every `t ∈ s`, then `f ∘ γ` is an integral curve of `W` on `s`
   (`TauCeti.IsRiemannianSubmersion.isMIntegralCurveOn_comp`). For a `C²` function `g` and a
-  `C¹` metric on a Hausdorff base, integral curves of `W` are unique, and the maximal flow of `V`
-  covers that of `W` (`TauCeti.IsRiemannianSubmersion.apply_maximalIntegralCurve`). Since `df` is
-  an isometry on horizontal vectors, a trajectory of `V` and its projection have the same speed, so
-  the same Riemannian length on every time interval
+  `C¹` metric on a Hausdorff base, integral curves of `W` are unique, and the projection of the
+  maximal trajectory of `V` through `z` agrees with the maximal trajectory of `W` through `f z` at
+  all times at which the former exists
+  (`TauCeti.IsRiemannianSubmersion.apply_maximalIntegralCurve`). Since `df` is an isometry on
+  horizontal vectors, a trajectory of `V` and its projection have the same speed, so the same
+  Riemannian length on every time interval on which the trajectory of `V` exists
   (`TauCeti.IsRiemannianSubmersion.pathELength_maximalIntegralCurve`).
 * **Lifting.** When `V` is complete, as on a compact boundaryless `M`, the global trajectories of
   `V` correspond bijectively to the pairs of a global trajectory `c` of `W` and a point of the fibre
@@ -99,9 +101,9 @@ section Projection
 variable [IsManifold I 1 M] [IsManifold J 1 N] (h : IsRiemannianSubmersion I J f)
 include h
 
-/-- **Trajectories project to trajectories.** A Riemannian submersion `f` maps an integral curve
-of `-grad (g ∘ f)` to an integral curve of `-grad g` if `g` is differentiable at the points of the
-projected curve. -/
+/-- **Trajectories project to trajectories.** Let `f` be a Riemannian submersion and `γ` an integral
+curve of `-grad (g ∘ f)` on a set `s` of times. If `g` is differentiable at `f (γ t)` for every
+`t ∈ s`, then `f ∘ γ` is an integral curve of `-grad g` on `s`. -/
 theorem isMIntegralCurveOn_comp {γ : ℝ → M} {s : Set ℝ}
     (hg : ∀ t ∈ s, MDifferentiableAt J 𝓘(ℝ) g (f (γ t)))
     (hγ : IsMIntegralCurveOn γ (-mgradient I (g ∘ f)) s) :
@@ -111,7 +113,7 @@ theorem isMIntegralCurveOn_comp {γ : ℝ → M} {s : Set ℝ}
     fun t ht ↦ h.mfderiv_neg_mgradient_comp (hg t ht)
 
 /-- A Riemannian submersion `f` maps a global integral curve of `-grad (g ∘ f)` to a global
-integral curve of `-grad g` if `g` is differentiable at the points of the projected curve. -/
+integral curve of `-grad g` if `g` is differentiable at `f (γ t)` for every `t`. -/
 theorem isMIntegralCurve_comp {γ : ℝ → M}
     (hg : ∀ t, MDifferentiableAt J 𝓘(ℝ) g (f (γ t)))
     (hγ : IsMIntegralCurve γ (-mgradient I (g ∘ f))) :
