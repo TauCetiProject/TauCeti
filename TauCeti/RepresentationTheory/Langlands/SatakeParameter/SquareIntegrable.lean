@@ -112,7 +112,8 @@ private theorem tendsto_pow_mul_norm_sphericalFunction_sq
     rw [h1, h2, Units.val_pow_eq_pow_val]
   have hK := isOpen_integralGL_integer F (Fin 2)
   obtain ⟨l, hl, v, hlv, hg⟩ :=
-    h.exists_matrixCoefficient_charTwist_eq hK (isCompact_integralGL_integer F (Fin 2)) χ
+    h.exists_matrixCoefficient_charTwist_eq hK (isCompact_integralGL_integer F (Fin 2))
+      (hasUnitProOrder_of_algebra E) χ
   have hsum := hσ.summable_norm_matrixCoefficient_sq hl v hK (x := x) <| by
     rintro ⟨m, b⟩ ⟨n, c⟩ hbc
     obtain ⟨rfl, hbc⟩ : m = n ∧ c.out - b.out ∈ Ideal.span {ϖ ^ m} :=

@@ -98,7 +98,8 @@ omit [TopologicalSpace G] [SeparatelyContinuousMul G] [OpensMeasurableSpace G] i
 is at most the Lebesgue integral over `G` of the function induced by `f`. If `J` is an open subgroup
 of a separable group, the two are equal
 (`MeasureTheory.lintegral_comp_quotientGroup_mk_of_isOpen`). -/
-@[to_additive /-- For a measurable additive subgroup `J`, which may have uncountably many cosets,
+@[to_additive mul_tsum_le_lintegral_comp_quotientAddGroup_mk
+/-- For a measurable additive subgroup `J`, which may have uncountably many cosets,
 `μ J * ∑' q : G ⧸ J, f q` is at most the Lebesgue integral over `G` of the function induced by `f`.
 If `J` is an open subgroup of a separable group, the two are equal
 (`MeasureTheory.lintegral_comp_quotientAddGroup_mk_of_isOpen`). -/]

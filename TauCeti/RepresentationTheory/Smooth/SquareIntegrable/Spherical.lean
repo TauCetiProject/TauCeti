@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Function.Basic
 public import TauCeti.RepresentationTheory.Smooth.SquareIntegrable.Basic
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Quotient
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
@@ -21,12 +22,13 @@ values are taken after applying `ι`. So square-integrability is a statement abo
 elements `x i` of `G` lie in distinct left cosets of `Z K`, for an open subgroup `K`, then
 `∑ |ι (c (x i))| ^ 2` converges for every matrix coefficient `c` of a smooth linear form.
 
-Suppose that `K` is open and compact and that the Hecke algebra of `(G, K)` acts through a character
-on the nonzero space of `K`-fixed vectors of a representation `ρ` over `E`. Let `χ` be a character
-of `G` with values in `E`. If the twist of `ρ` by `χ` is smooth, then one of its matrix
-coefficients, for a smooth linear form, is a nonzero multiple of `χ φ`, where `φ` is the spherical
-function of the character of the Hecke algebra. So if the twist is `ι`-square-integrable modulo
-`Z`, then `∑ |ι (χ (x i) φ (x i))| ^ 2` converges for elements `x i` as above.
+Suppose that `K` is open and compact, that its pro-order is invertible in `E`, and that the Hecke
+algebra of `(G, K)` acts through a character on the nonzero space of `K`-fixed vectors of a
+representation `ρ` over `E`. Let `χ` be a character of `G` with values in `E`. If the twist of `ρ`
+by `χ` is smooth, then one of its matrix coefficients, for a smooth linear form, is a nonzero
+multiple of `χ φ`, where `φ` is the spherical function of the character of the Hecke algebra. So if
+the twist is `ι`-square-integrable modulo `Z`, then `∑ |ι (χ (x i) φ (x i))| ^ 2` converges for
+elements `x i` as above.
 
 ## Main results
 
@@ -53,16 +55,17 @@ namespace Representation
 variable {E G V : Type*} [Field E] [Group G] [AddCommGroup V] [Module E V]
   {ρ : Representation E G V} [TopologicalSpace G] [SeparatelyContinuousMul G] {K : Subgroup G}
 
-/-- **A spherical matrix coefficient of a twist.** Let `ρ` be a representation over a field of
-characteristic zero, let the Hecke algebra of a compact open subgroup `K` act on the nonzero space
-of `K`-fixed vectors of `ρ` through a character with spherical function `φ`, and let `χ` be a
-character of `G` such that the twist of `ρ` by `χ` is smooth. Then the twist has a matrix
-coefficient, for a smooth linear form, which is a nonzero multiple of `χ φ`. Neither `χ` nor `ρ` is
-assumed smooth, since both are if the twist is. -/
-theorem HasSphericalCharacter.exists_matrixCoefficient_charTwist_eq [CharZero E]
+/-- **A spherical matrix coefficient of a twist.** Let `ρ` be a representation over a field `E`, let
+`K` be a compact open subgroup whose pro-order is invertible in `E`, for instance any compact open
+subgroup if `E` has characteristic zero, and let the Hecke algebra of `K` act on the nonzero space
+of `K`-fixed vectors of `ρ` through a character with spherical function `φ`. Let `χ` be a character
+of `G` such that the twist of `ρ` by `χ` is smooth. Then the twist has a matrix coefficient, for a
+smooth linear form, which is a nonzero multiple of `χ φ`. Neither `χ` nor `ρ` is assumed smooth,
+since both are if the twist is. -/
+theorem HasSphericalCharacter.exists_matrixCoefficient_charTwist_eq
     [FiniteStabilizerOrbits G (G ⧸ K)] {θ : K.HeckeFunctionAlgebra E →ₐ[E] E}
     (h : ρ.HasSphericalCharacter K θ) (hK : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G))
-    (χ : G →* Eˣ) [IsSmooth (charTwist χ ρ)] :
+    (hKE : HasUnitProOrder E K) (χ : G →* Eˣ) [IsSmooth (charTwist χ ρ)] :
     ∃ l ∈ (charTwist χ ρ).dual.smoothVectors, ∃ v, l v ≠ 0 ∧
       ∀ g, (charTwist χ ρ).matrixCoefficient l v g = χ g * θ.sphericalFunction g * l v := by
   have := h.nontrivial
@@ -80,11 +83,11 @@ theorem HasSphericalCharacter.exists_matrixCoefficient_charTwist_eq [CharZero E]
   have : IsSmooth ρ := (hχ.isSmooth_charTwist_iff ρ).1 ‹_›
   have : CompactSpace (⟨K, hK⟩ : OpenSubgroup G) := isCompact_iff_compactSpace.1 hKc
   obtain ⟨l, hl, hlK, hlv⟩ := ρ.exists_mem_smoothVectors_dual_forall_apply_eq_and_apply_ne_zero
-    ⟨K, hK⟩ (hasUnitProOrder_of_algebra E) hfix hv0
+    ⟨K, hK⟩ hKE hfix hv0
   refine ⟨l, hχ.mem_smoothVectors_dual_charTwist_iff.2 hl, v, hlv, fun g ↦ ?_⟩
   rw [matrixCoefficient_apply, charTwist_apply_apply, map_smul,
     h.map_apply_eq_sphericalFunction_smul hv l hlK
-      (Nat.cast_ne_zero.2 Subgroup.IsFiniteRelIndex.relIndex_ne_zero), smul_eq_mul, smul_eq_mul,
+      (hKE.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hK g)).ne_zero, smul_eq_mul, smul_eq_mul,
     mul_assoc]
 
 /-- **Square-integrability as a sum over cosets.** Let `ρ` be a representation over a field `E` that
