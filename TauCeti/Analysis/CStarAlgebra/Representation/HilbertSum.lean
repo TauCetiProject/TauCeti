@@ -27,7 +27,8 @@ representation.
 ## Main declarations
 
 * `NonUnitalStarAlgHom.hilbertSum`: the direct sum `⊕ π i` of a family of representations, with
-  coordinate, `lp.evalCLM`, `lp.single`, injectivity-on-families, and composition lemmas.
+  coordinate, `lp.evalCLM`, `lp.single`, `lp.singleContinuousLinearMap`, injectivity-on-families,
+  and composition lemmas.
 * `NonUnitalStarAlgHom.norm_hilbertSum_apply`: `‖(⊕ π i) a‖ = ⨆ i, ‖π i a‖`.
 * `NonUnitalStarAlgHom.injective_hilbertSum_iff`: `⊕ π i` is faithful exactly when no nonzero
   `a` is killed by every `π i`.
@@ -100,6 +101,14 @@ theorem evalCLM_comp_hilbertSum_apply (a : A) (i : ι) :
 theorem hilbertSum_apply_single [DecidableEq ι] (a : A) (i : ι) (ξ : H i) :
     hilbertSum π a (lp.single 2 i ξ) = lp.single 2 i (π i a ξ) := by
   simp [hilbertSum_apply]
+
+/-- The inclusion of the `i`-th summand intertwines `π i a` with `hilbertSum π a`. -/
+@[simp]
+theorem hilbertSum_apply_comp_singleContinuousLinearMap [DecidableEq ι] (a : A) (i : ι) :
+    hilbertSum π a ∘L lp.singleContinuousLinearMap ℂ H 2 i =
+      lp.singleContinuousLinearMap ℂ H 2 i ∘L π i a := by
+  ext1 ξ
+  simp
 
 /-- **Norm of a direct sum of representations.** `‖(⊕ π i) a‖ = ⨆ i, ‖π i a‖`, which is `0` for an
 empty family. -/

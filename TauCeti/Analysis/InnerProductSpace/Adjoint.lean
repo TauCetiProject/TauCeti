@@ -64,7 +64,9 @@ and conjugation by a unitary operator transports inner products
 (`Unitary.inner_inv_mul_mul_apply`).
 If unitary operators `S₀`, `S₁` carry `A` to `A'`, `A' ∘ S₀ = S₁ ∘ A`, they carry the adjoints
 in the reverse direction, `A'† ∘ S₁ = S₀ ∘ A†`
-(`ContinuousLinearMap.adjoint_comp_eq_comp_adjoint_of_mem_unitary`).
+(`ContinuousLinearMap.adjoint_comp_eq_comp_adjoint_of_mem_unitary`). The adjoint of an operator
+`S` intertwining two star-preserving maps `π`, `π'` into bounded operators, `S π(b) = π'(b) S`,
+intertwines them in the other direction (`ContinuousLinearMap.adjoint_comp_eq_comp_adjoint`).
 
 An isometric inclusion also identifies the operator algebra of its source isometrically with
 an orthogonal corner in the target's operator algebra: extend by zero using `e T e†`.
@@ -744,6 +746,17 @@ theorem adjoint_comp_eq_comp_adjoint_of_mem_unitary {A A' : E →L[𝕜] F} {S�
     rw [← comp_assoc, ← h, comp_assoc, hS₀', one_def, comp_id]
   rw [hA', adjoint_comp, adjoint_comp, adjoint_adjoint, comp_assoc, comp_assoc, hS₁', one_def,
     comp_id]
+
+/-- **Adjoints of intertwiners.** If `S` intertwines two star-preserving maps into bounded
+operators, `S π(b) = π'(b) S`, then its adjoint intertwines them in the other direction:
+`S† π'(b) = π(b) S†`. -/
+theorem adjoint_comp_eq_comp_adjoint {B G G' : Type*} [Star B]
+    [FunLike G B (E →L[𝕜] E)] [StarHomClass G B (E →L[𝕜] E)]
+    [FunLike G' B (F →L[𝕜] F)] [StarHomClass G' B (F →L[𝕜] F)]
+    {π : G} {π' : G'} {S : E →L[𝕜] F} (hS : ∀ b, S.comp (π b) = (π' b).comp S) (b : B) :
+    (adjoint S).comp (π' b) = (π b).comp (adjoint S) := by
+  have h := congr(adjoint $(hS (star b)))
+  simpa only [adjoint_comp, map_star, star_eq_adjoint, adjoint_adjoint] using h.symm
 
 /-- The Hilbert-space adjoint of a finite-rank bounded operator has finite rank. -/
 theorem _root_.LinearMap.HasFiniteRange.adjoint {A : E →L[𝕜] F}
