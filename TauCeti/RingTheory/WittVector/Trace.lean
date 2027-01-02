@@ -166,12 +166,10 @@ theorem mem_range_map_algebraMap_iff (n : ℕ) (x : TruncatedWittVector p n L) :
   · rintro ⟨y, rfl⟩ σ
     exact map_map_algebraMap n σ y
   · intro hx
-    have hcoeff (i : Fin n) : x.coeff i ∈ Set.range (algebraMap K L) := by
-      apply (InfiniteGalois.mem_range_algebraMap_iff_fixed _).mpr
-      intro σ
-      simpa using congrArg (fun y ↦ y.coeff i) (hx σ)
-    choose y hy using hcoeff
-    exact ⟨mk p y, ext fun i ↦ by simpa only [map_coeff, coeff_mk] using hy i⟩
+    refine (mem_range_map_iff x (algebraMap K L)).2 fun i ↦ ?_
+    apply (InfiniteGalois.mem_range_algebraMap_iff_fixed _).mpr
+    intro σ
+    simpa using congrArg (fun y ↦ y.coeff i) (hx σ)
 
 private theorem map_truncate_galoisTrace_out (n : ℕ) (x : TruncatedWittVector p n L) :
     map n (algebraMap K L) (WittVector.truncate n (WittVector.galoisTrace K L x.out)) =

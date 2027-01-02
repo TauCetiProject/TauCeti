@@ -38,6 +38,8 @@ sum over the permutations of the rows.
   over the bijections of the row index onto the column index.
 * `Matrix.det_submatrix_id_symm_eq_sign_mul_det`: the determinants for two bijections `e`, `e'`
   differ by the sign of the permutation `e ∘ e'⁻¹` of `m`.
+* `Matrix.associated_det_submatrix_equiv_equiv`: reindexing the rows and the columns of a square
+  matrix along two bijections changes the determinant by a unit.
 * `Matrix.abs_det_submatrix_id_symm_eq`: over a linearly ordered ring, the absolute value of the
   determinant does not depend on the bijection.
 * `Matrix.inv_submatrix_id_symm_submatrix`: the matrix `(A.submatrix id e.symm)⁻¹.submatrix e id`,
@@ -69,6 +71,14 @@ theorem det_submatrix_id_symm_eq_sum [Fintype n] [DecidableEq n] (A : Matrix m n
   rw [← det_transpose, det_apply']
   refine Fintype.sum_equiv (Equiv.equivCongr (Equiv.refl m) e.symm) _ _ fun τ => ?_
   simp [Equiv.trans_assoc]
+
+/-- Reindexing the rows and the columns of a square matrix along two bijections `r` and `c` changes
+its determinant by a unit. -/
+theorem associated_det_submatrix_equiv_equiv [Fintype n] [DecidableEq n] (A : Matrix m m R)
+    (r c : n ≃ m) : Associated (A.submatrix r c).det A.det := by
+  have h : A.submatrix r c = A.reindex r.symm c.symm := by simp
+  rw [h, det_reindex]
+  exact associated_unit_mul_left _ _ ((Equiv.Perm.sign _).isUnit.map (Int.castRingHom R))
 
 /-- The determinants of a matrix squared along two bijections `e`, `e'` of its column index onto
 its row index differ by the sign of the permutation `e ∘ e'⁻¹` of the rows. -/

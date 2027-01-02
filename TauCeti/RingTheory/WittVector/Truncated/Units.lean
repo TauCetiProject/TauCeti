@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Jacobson.Radical
-public import TauCeti.RingTheory.WittVector.Truncated.Ghost
+public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
-import TauCeti.RingTheory.Jacobson.Basic
-import TauCeti.RingTheory.WittVector.Truncated.Basic
 import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 import TauCeti.RingTheory.WittVector.Units
@@ -21,6 +18,11 @@ Over any commutative ring `R`, a finite Witt vector `x : W_n(R)` is a unit if an
 its ghost components are units (`TruncatedWittVector.isUnit_iff_forall_isUnit_ghostComponent`). In
 particular, an integer invertible in `R` is invertible in every `W_n(R)`, and conversely when `n`
 is positive, so `W_n(R)` is a `ℤ_(p)`-algebra whenever `R` is one.
+
+If a ring homomorphism `f : A →+* B` reflects units, then so does `W_n(f) : W_n(A) →+* W_n(B)`
+(`TruncatedWittVector.isLocalHom_map`). So if the first `n` coordinates of a unit `x` of `W(A)` lie
+in a subring of `A` that is closed under inverses, then so do those of `x⁻¹`
+(`WittVector.mem_coeffSubring_of_mul_eq_one`).
 
 The ring `W(R)` is the limit of the tower of its truncations `W_n(R)`
 (`WittVector.isRingTowerLimit_truncate`), so a Witt vector `x : W(R)` is a unit exactly when all of
@@ -91,6 +93,13 @@ theorem isUnit_natCast_iff {m n : ℕ} :
   ⟨fun h ↦ by simpa using h.map (ghostComponent (p := p) (R := R) (0 : Fin (n + 1))),
     fun h ↦ isUnit_natCast h _⟩
 
+/-- If `f : A →+* B` reflects units, then so does the induced map `W_n(A) →+* W_n(B)`. -/
+instance isLocalHom_map {A B : Type*} [CommRing A] [CommRing B] (n : ℕ) (f : A →+* B)
+    [IsLocalHom f] : IsLocalHom (map (p := p) n f) where
+  map_nonunit x hx := (isUnit_iff_forall_isUnit_ghostComponent x).2 fun i ↦
+    isUnit_of_map_unit f _ <| by
+      simpa using (isUnit_iff_forall_isUnit_ghostComponent _).1 hx i
+
 end TruncatedWittVector
 
 namespace WittVector
@@ -114,5 +123,19 @@ theorem isUnit_iff_isUnit_coeff_zero_of_natCast_mem_jacobson (hp : (p : R) ∈ R
     (ghostComponent i x) (x.coeff 0 ^ p ^ (i : ℕ)), hc, add_comm,
     TauCeti.Ring.isUnit_add_iff_of_mem_jacobson (Ideal.mul_mem_right c _ hp)]
   exact hx.pow _
+
+/-- Let `S` be a subring of `A` that contains the inverses in `A` of its elements, for instance a
+subfield of a field. If the first `n` Witt coordinates of a unit `x` of `W(A)` lie in `S`, then so
+do the first `n` Witt coordinates of its inverse. -/
+theorem mem_coeffSubring_of_mul_eq_one {A : Type*} [CommRing A]
+    {S : Subring A} [IsLocalHom S.subtype] {n : ℕ} {x y : WittVector p A} (hxy : x * y = 1)
+    (hx : x ∈ coeffSubring p S n) : y ∈ coeffSubring p S n := by
+  rw [coeffSubring_def, Subring.mem_comap] at hx ⊢
+  obtain ⟨v, hv⟩ := hx
+  have hxy' : truncate n x * truncate n y = 1 := by rw [← map_mul, hxy, map_one]
+  have hxu := IsUnit.of_mul_eq_one _ hxy'
+  obtain ⟨w, hw⟩ :=
+    (isUnit_of_map_unit (TruncatedWittVector.map n S.subtype) v (hv ▸ hxu)).exists_right_inv
+  exact ⟨w, hxu.mul_left_cancel (by rw [hxy', ← hv, ← map_mul, hw, map_one])⟩
 
 end WittVector

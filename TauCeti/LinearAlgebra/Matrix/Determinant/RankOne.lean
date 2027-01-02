@@ -22,10 +22,11 @@ any invertibility of `A` (`Matrix.det_add_vecMulVec`); Mathlib's
 `Matrix.det_add_replicateCol_mul_replicateRow` is the version for an invertible `A`. Applied to
 the singular Laplacian of a weighted digraph and the all-ones matrix, it turns the adjugate form of
 the matrix-tree theorem into a single determinant. Changing a single entry of a matrix is also a
-rank-one perturbation, so a minor containing this entry in its last row and column changes by a
-multiple of the minor without them (`Matrix.det_submatrix_add_single`). Similarly the entry `(i, j)`
-is determined by the other entries and the determinant if its cofactor, the entry `(j, i)` of the
-adjugate, is not a zero divisor (`Matrix.apply_eq_of_det_eq`).
+rank-one perturbation: adding `c` to the entry `(i, j)` adds `c` times the cofactor of this entry to
+the determinant (`Matrix.det_add_single`), and a minor containing this entry in its last row and
+column changes by a multiple of the minor without them (`Matrix.det_submatrix_add_single`).
+Similarly the entry `(i, j)` is determined by the other entries and the determinant if its cofactor,
+the entry `(j, i)` of the adjugate, is not a zero divisor (`Matrix.apply_eq_of_det_eq`).
 
 In particular the determinant is affine in the scalar multiplying a rank-one perturbation, even
 when the original matrix is singular and the coefficient ring has zero divisors. This is the
@@ -97,6 +98,15 @@ theorem det_add_vecMulVec (A : Matrix ι ι R) (u v : ι → R) :
   rw [Finset.sum_comm]
   exact congrArg _ <| Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
+/-- Adding `c` to the entry `(i, j)` of a square matrix `A` changes its determinant by `c` times the
+cofactor of this entry. -/
+theorem det_add_single (A : Matrix ι ι R) (i j : ι) (c : R) :
+    (A + single i j c).det = A.det + c * A.adjugate j i := by
+  have h : single i j c = vecMulVec (c • Pi.single i 1) (Pi.single j 1) := by
+    rw [smul_vecMulVec, ← single_eq_single_vecMulVec_single, smul_single, smul_eq_mul, mul_one]
+  rw [h, det_add_vecMulVec, mulVec_smul]
+  simp
+
 /-- Adding `c` to the entry `(a, b)` of a rectangular matrix `A` changes a minor whose last row is
 `a` and whose last column is `b` by `c` times the minor without its last row and column. -/
 theorem det_submatrix_add_single {m n : Type*} [DecidableEq m] [DecidableEq n] (A : Matrix m n R)
@@ -106,14 +116,12 @@ theorem det_submatrix_add_single {m n : Type*} [DecidableEq m] [DecidableEq n] (
     ((A + single a b c).submatrix rows cols).det = (A.submatrix rows cols).det +
       c * (A.submatrix (rows ∘ Fin.castSucc) (cols ∘ Fin.castSucc)).det := by
   have h : (A + single a b c).submatrix rows cols = A.submatrix rows cols +
-      vecMulVec (Pi.single (Fin.last k) c) (Pi.single (Fin.last k) 1) := by
+      single (Fin.last k) (Fin.last k) c := by
     ext i j
     have hi : a = rows i ↔ i = Fin.last k := by rw [← hr, hrows.eq_iff, eq_comm]
     have hj : b = cols j ↔ j = Fin.last k := by rw [← hc, hcols.eq_iff, eq_comm]
-    by_cases h : i = Fin.last k <;>
-      simp [single_apply, vecMulVec_apply, Pi.single_apply, hi, hj, hr, h]
-  rw [h, det_add_vecMulVec]
-  simp [adjugate_last_last_eq_det_submatrix_castSucc]
+    simp [single_apply, hi, hj, eq_comm]
+  rw [h, det_add_single, adjugate_last_last_eq_det_submatrix_castSucc, submatrix_submatrix]
 
 /-- If two square matrices agree except possibly in the entry `(i, j)`, have the same determinant
 and the cofactor of that entry is not a zero divisor, then they agree there too. -/

@@ -47,6 +47,9 @@ the zero ring, then still `p ^ n = 0` in `W_n(A)` (`TruncatedWittVector.natCast_
 for perfect `A` the elements of `W(A)` with zero truncation are those of `p ^ n W(A)`
 (`WittVector.truncate_eq_zero_iff_mem_pow_smul_top`).
 
+For a subring `S` of `A`, the Witt vectors over `A` whose first `n` coordinates lie in `S` form the
+subring `WittVector.coeffSubring p S n` of `W(A)`, the preimage of the image of `W_n(S)`.
+
 The truncation makes `W_n(A)` an algebra over `W(A)`, by the scoped instance
 `TruncatedWittVector.truncateAlgebra`.
 
@@ -142,6 +145,19 @@ theorem wittVector_truncate_out {n : ℕ} (x : TruncatedWittVector p n A) :
     WittVector.truncate n x.out = x := by
   ext i
   simp
+
+/-- A truncated Witt vector is the sum of the vector of its first `N` coordinates and the vector of
+its remaining coordinates, each extended by zero. -/
+theorem exists_add_eq_and_coeff_eq_ite {n : ℕ} (x : TruncatedWittVector p n A) (N : ℕ) :
+    ∃ y z : TruncatedWittVector p n A, y + z = x ∧
+      (∀ i, y.coeff i = if (i : ℕ) < N then x.coeff i else 0) ∧
+      ∀ i, z.coeff i = if (i : ℕ) < N then 0 else x.coeff i := by
+  refine ⟨WittVector.truncate n (WittVector.init N x.out),
+    WittVector.truncate n (WittVector.tail N x.out), ?_, fun i ↦ ?_, fun i ↦ ?_⟩
+  · rw [← map_add, WittVector.init_add_tail, wittVector_truncate_out]
+  · simp [WittVector.init, WittVector.select]
+  · simp only [WittVector.tail, WittVector.select, WittVector.coeff_truncate, coeff_out]
+    split_ifs <;> first | rfl | omega
 
 /-- The truncated Witt vectors `W_n(A)` as an algebra over `W(A)`, through the truncation map. -/
 scoped instance truncateAlgebra (n : ℕ) : Algebra (WittVector p A) (TruncatedWittVector p n A) :=
@@ -273,6 +289,15 @@ theorem map_surjective (n : ℕ) (f : A →+* B) (hf : Function.Surjective f) :
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) n B y
   obtain ⟨x, rfl⟩ := WittVector.map_surjective f hf x
   exact ⟨WittVector.truncate n x, map_wittVector_truncate n f x⟩
+
+/-- A truncated Witt vector comes from `A` along `f : A →+* B` exactly when its coordinates do. -/
+theorem mem_range_map_iff {n : ℕ} (x : TruncatedWittVector p n B) (f : A →+* B) :
+    x ∈ (map n f).range ↔ ∀ i, x.coeff i ∈ f.range := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨y, rfl⟩ i
+    exact ⟨y.coeff i, (map_coeff n f y i).symm⟩
+  · choose y hy using h
+    exact ⟨mk p y, by ext i; simp [hy]⟩
 
 /-- Coefficient change commutes with truncation between finite lengths. -/
 @[simp]
@@ -509,6 +534,31 @@ theorem mul_coeff_one {n : ℕ} (x y : TruncatedWittVector p (n + 2) A) :
 end TruncatedWittVector
 
 namespace WittVector
+
+section CoeffSubring
+
+variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
+
+variable (p) in
+/-- The subring of the Witt vectors over `A` whose first `n` coordinates lie in the subring `S`
+of `A`. -/
+def coeffSubring (S : Subring A) (n : ℕ) : Subring (WittVector p A) :=
+  (TruncatedWittVector.map n S.subtype).range.comap (truncate n)
+
+/-- The subring `coeffSubring p S n` is the preimage under truncation of the image of `W_n(S)`. -/
+theorem coeffSubring_def (S : Subring A) (n : ℕ) : coeffSubring p S n =
+    (TruncatedWittVector.map n S.subtype).range.comap (truncate n) :=
+  (rfl)
+
+/-- A Witt vector lies in `coeffSubring p S n` exactly when its first `n` coordinates lie in
+`S`. -/
+@[simp]
+theorem mem_coeffSubring {S : Subring A} {n : ℕ} {x : WittVector p A} :
+    x ∈ coeffSubring p S n ↔ ∀ m < n, x.coeff m ∈ S := by
+  rw [coeffSubring, Subring.mem_comap, TruncatedWittVector.mem_range_map_iff, Fin.forall_iff]
+  simp
+
+end CoeffSubring
 
 variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [CharP A p] [PerfectRing A p]
 

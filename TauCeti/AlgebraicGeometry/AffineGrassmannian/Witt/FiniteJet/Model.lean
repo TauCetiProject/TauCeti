@@ -31,14 +31,19 @@ and those of the entries of `A * γ` are polynomials in these coordinates. The e
 `det₀ = ⋯ = det_{N-1} = 0`, the invertibility of `det_N`, and for pairs the equality of the Witt
 coordinates of the entries of `A * γ` and `A` and the invertibility of the determinant of `γ`,
 define finitely presented algebras over any base ring `k`. On perfect algebras of characteristic `p`
-their points are the determinant locus and the pairs `(A, γ)`. For `k = 𝔽_p`, maps to a perfect ring
-factor uniquely through the perfection. On rings that are not perfect the models need not describe
-the locus of matrices with determinant `p ^ N` times a unit.
+their points are the determinant locus and the pairs `(A, γ)`; on an arbitrary algebra, the points
+of the first are the matrices that satisfy these conditions on their Witt coordinates. For
+`k = 𝔽_p`, maps to a perfect ring factor uniquely through the perfection. On rings that are not
+perfect the models need not describe the locus of matrices with determinant `p ^ N` times a unit.
 
 ## Main definitions
 
 * `TauCeti.AffineGrassmannian.DetLocusModel`, `TauCeti.AffineGrassmannian.StabilizerModel`: the
   coordinate algebras over `k` of the two loci, which are finitely presented.
+* `TauCeti.AffineGrassmannian.detLocusModelAlgHomEquiv`: the points of `DetLocusModel` in an
+  arbitrary `k`-algebra, with the universal matrix `TauCeti.AffineGrassmannian.detLocusMatrix`.
+* `TauCeti.AffineGrassmannian.detLocusModelBaseChangeEquiv`: the formation of `DetLocusModel`
+  commutes with base change.
 * `TauCeti.AffineGrassmannian.detLocusModelEquiv`,
   `TauCeti.AffineGrassmannian.stabilizerModelEquiv`: their points in perfect `k`-algebras of
   characteristic `p`.
@@ -51,6 +56,8 @@ the locus of matrices with determinant `p ^ N` times a unit.
 
 ## Main results
 
+* `TauCeti.AffineGrassmannian.nontrivial_detLocusModel`: the truncated determinant locus over a
+  nontrivial ring is nonempty for matrices of nonzero size.
 * `TauCeti.AffineGrassmannian.coe_detLocusPerfectionEquiv_comp`,
   `TauCeti.AffineGrassmannian.coe_stabilizerPerfectionEquiv_comp`: these descriptions are natural in
   the perfect ring.
@@ -64,7 +71,7 @@ the locus of matrices with determinant `p ^ N` times a unit.
 public section
 
 open Matrix MvPolynomial TruncatedWittVector
-open scoped TruncatedWittVector
+open scoped TruncatedWittVector TensorProduct
 
 namespace TauCeti.AffineGrassmannian
 
@@ -104,6 +111,163 @@ instance finitePresentation_detLocusModel :
   have := Algebra.FinitePresentation.quotient (R := k) (fg_detLocusIdeal p k ι (N := N) (h := h))
   inferInstance
 
+section AlgHom
+
+variable (S : Type*) [CommRing S] [Algebra k S]
+
+/-- For every `k`-algebra `S`, the `k`-algebra maps `DetLocusModel p k ι hNh → S` are the matrices
+over `W_h(S)` whose determinant has vanishing first `N` Witt coordinates and invertible `N`-th Witt
+coordinate. -/
+noncomputable def detLocusModelAlgHomEquiv :
+    (DetLocusModel p k ι hNh →ₐ[k] S) ≃
+      {A : Matrix ι ι (TruncatedWittVector p h S) //
+        (∀ m : Fin h, (m : ℕ) < N → A.det.coeff m = 0) ∧ IsUnit (A.det.coeff ⟨N, hNh⟩)} :=
+  (IsLocalization.Away.quotientAlgHomEquiv (detLocusIdeal p k ι N h)
+    ((genericMatrix p h k ι ι id).det.coeff ⟨N, hNh⟩)).trans <|
+    (matrixAlgHomEquiv p h k ι ι).subtypeEquiv fun f ↦ by
+      rw [← genericMatrix_map, detLocusIdeal, Ideal.span_le, Set.image_subset_iff]
+      simp [Set.subset_def, RingHom.mem_ker]
+
+variable {S}
+
+/-- The Witt coordinates of the matrix of an algebra map `g` out of `DetLocusModel p k ι hNh` are
+the values of `g` at the variables. -/
+@[simp]
+theorem coeff_detLocusModelAlgHomEquiv (g : DetLocusModel p k ι hNh →ₐ[k] S) (i j : ι)
+    (m : Fin h) : ((detLocusModelAlgHomEquiv p k ι hNh S g).val i j).coeff m =
+      g (algebraMap (_ ⧸ detLocusIdeal p k ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m)))) := by
+  simp [detLocusModelAlgHomEquiv]
+
+/-- The algebra map attached to a matrix sends the variables to the Witt coordinates of the
+matrix. -/
+@[simp]
+theorem detLocusModelAlgHomEquiv_symm_apply_X
+    (A : {A : Matrix ι ι (TruncatedWittVector p h S) //
+      (∀ m : Fin h, (m : ℕ) < N → A.det.coeff m = 0) ∧ IsUnit (A.det.coeff ⟨N, hNh⟩)})
+    (i j : ι) (m : Fin h) : (detLocusModelAlgHomEquiv p k ι hNh S).symm A
+      (algebraMap (_ ⧸ detLocusIdeal p k ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m)))) =
+        (A.val i j).coeff m := by
+  rw [← coeff_detLocusModelAlgHomEquiv, Equiv.apply_symm_apply]
+
+/-- The description of the algebra maps out of `DetLocusModel p k ι hNh` is natural in the
+`k`-algebra. -/
+theorem coe_detLocusModelAlgHomEquiv_comp {S' : Type*} [CommRing S'] [Algebra k S']
+    (f : S →ₐ[k] S') (g : DetLocusModel p k ι hNh →ₐ[k] S) :
+    (detLocusModelAlgHomEquiv p k ι hNh S' (f.comp g)).val =
+      (detLocusModelAlgHomEquiv p k ι hNh S g).val.map
+        (TruncatedWittVector.map h (f : S →+* S')) := by
+  ext i j m
+  simp
+
+/-- The universal matrix over the truncated determinant locus: the matrix over `W_h` of the
+coordinate algebra `DetLocusModel p k ι hNh` that corresponds to the identity map. -/
+noncomputable def detLocusMatrix :
+    Matrix ι ι (TruncatedWittVector p h (DetLocusModel p k ι hNh)) :=
+  (detLocusModelAlgHomEquiv p k ι hNh _ (AlgHom.id k _)).val
+
+/-- The Witt coordinates of the universal matrix are the variables. -/
+@[simp]
+theorem coeff_detLocusMatrix (i j : ι) (m : Fin h) :
+    (detLocusMatrix p k ι hNh i j).coeff m =
+      algebraMap (_ ⧸ detLocusIdeal p k ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m))) := by
+  simp [detLocusMatrix]
+
+/-- The matrix of an algebra map `g` out of `DetLocusModel p k ι hNh` is the image under `g` of the
+universal matrix. -/
+theorem detLocusMatrix_map (g : DetLocusModel p k ι hNh →ₐ[k] S) :
+    (detLocusMatrix p k ι hNh).map (TruncatedWittVector.map h (g : _ →+* S)) =
+      (detLocusModelAlgHomEquiv p k ι hNh S g).val := by
+  rw [detLocusMatrix, ← coe_detLocusModelAlgHomEquiv_comp, AlgHom.comp_id]
+
+/-- The Witt coordinates below `N` of the determinant of the universal matrix vanish. -/
+@[simp]
+theorem coeff_det_detLocusMatrix_of_lt {m : Fin h} (hm : (m : ℕ) < N) :
+    (detLocusMatrix p k ι hNh).det.coeff m = 0 := by
+  rw [detLocusMatrix]
+  exact (detLocusModelAlgHomEquiv p k ι hNh _ (AlgHom.id k _)).property.1 m hm
+
+/-- The `N`-th Witt coordinate of the determinant of the universal matrix is invertible. -/
+@[simp]
+theorem isUnit_coeff_det_detLocusMatrix :
+    IsUnit ((detLocusMatrix p k ι hNh).det.coeff ⟨N, hNh⟩) := by
+  rw [detLocusMatrix]
+  exact (detLocusModelAlgHomEquiv p k ι hNh _ (AlgHom.id k _)).property.2
+
+/-- The truncated determinant locus over a nontrivial ring is nonempty for matrices of nonzero
+size. -/
+instance nontrivial_detLocusModel [Nontrivial k] [Nonempty ι] :
+    Nontrivial (DetLocusModel p k ι hNh) := by
+  -- It contains a diagonal matrix with entries `V^N(1), 1, …, 1`.
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  let x : TruncatedWittVector p h k := WittVector.truncate h (WittVector.verschiebung^[N] 1)
+  have hx : (diagonal (Function.update 1 i x)).det = x := by
+    simp [det_diagonal, Finset.prod_update_of_mem]
+  let g := (detLocusModelAlgHomEquiv p k ι hNh k).symm ⟨diagonal (Function.update 1 i x), by
+    rw [hx]
+    refine ⟨fun m hm ↦ ?_, ?_⟩
+    · simpa [x] using WittVector.iterate_verschiebung_coeff_eq_zero _ hm
+    · simp [x, WittVector.iterate_verschiebung_coeff_self]⟩
+  exact (g : DetLocusModel p k ι hNh →+* k).domain_nontrivial
+
+/-- If the coordinate algebra of the truncated determinant locus is nontrivial, then there are at
+most as many equations as coordinates. -/
+theorem le_card_sq_mul_of_nontrivial_detLocusModel [Nontrivial (DetLocusModel p k ι hNh)] :
+    N ≤ Fintype.card ι ^ 2 * h := by
+  cases isEmpty_or_nonempty ι
+  · -- The determinant of the empty matrix is `1`, whose zeroth coordinate does not vanish.
+    obtain rfl | hN := N.eq_zero_or_pos
+    · exact Nat.zero_le _
+    obtain ⟨h, rfl⟩ := Nat.exists_eq_add_one.mpr (hN.trans hNh)
+    simpa using coeff_det_detLocusMatrix_of_lt p k ι hNh (m := 0) hN
+  · exact hNh.le.trans (Nat.le_mul_of_pos_left h (pow_pos Fintype.card_pos 2))
+
+section BaseChange
+
+variable (R : Type*) [CommRing R] [Algebra R k]
+
+/-- The coordinate algebra of the truncated determinant locus commutes with base change: for an
+`R`-algebra `k`, the base change to `k` of the coordinate algebra over `R` is the one over `k`. -/
+noncomputable def detLocusModelBaseChangeEquiv :
+    k ⊗[R] DetLocusModel p R ι hNh ≃ₐ[k] DetLocusModel p k ι hNh :=
+  .ofAlgHom
+    (Algebra.TensorProduct.lift (Algebra.ofId k _)
+      ((detLocusModelAlgHomEquiv p R ι hNh _).symm
+        (detLocusModelAlgHomEquiv p k ι hNh _ (AlgHom.id k _))) fun _ _ ↦ .all _ _)
+    ((detLocusModelAlgHomEquiv p k ι hNh _).symm
+      (detLocusModelAlgHomEquiv p R ι hNh _ Algebra.TensorProduct.includeRight))
+    ((detLocusModelAlgHomEquiv p k ι hNh _).injective <| Subtype.ext <| by ext; simp)
+    (Algebra.TensorProduct.ext_ring <|
+      (detLocusModelAlgHomEquiv p R ι hNh _).injective <| Subtype.ext <| by ext; simp)
+
+/-- The base change equivalence sends the variables to the variables. -/
+@[simp]
+theorem detLocusModelBaseChangeEquiv_tmul_X (a : k) (i j : ι) (m : Fin h) :
+    detLocusModelBaseChangeEquiv p k ι hNh R (a ⊗ₜ
+      algebraMap (_ ⧸ detLocusIdeal p R ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m)))) =
+        a • algebraMap (_ ⧸ detLocusIdeal p k ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m))) := by
+  simp [detLocusModelBaseChangeEquiv, Algebra.ofId_apply, Algebra.smul_def]
+
+/-- The inverse of the base change equivalence sends the variables to the variables. -/
+@[simp]
+theorem detLocusModelBaseChangeEquiv_symm_apply_X (i j : ι) (m : Fin h) :
+    (detLocusModelBaseChangeEquiv p k ι hNh R).symm
+      (algebraMap (_ ⧸ detLocusIdeal p k ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m)))) =
+        1 ⊗ₜ algebraMap (_ ⧸ detLocusIdeal p R ι N h) _ (Ideal.Quotient.mk _ (X ((i, j), m))) := by
+  simp [detLocusModelBaseChangeEquiv]
+
+/-- The base change equivalence takes the universal matrix over `R` to the one over `k`. -/
+theorem detLocusMatrix_map_baseChangeEquiv :
+    (detLocusMatrix p R ι hNh).map (TruncatedWittVector.map h
+      ((detLocusModelBaseChangeEquiv p k ι hNh R : _ →+* _).comp
+        (Algebra.TensorProduct.includeRight : _ →ₐ[R] k ⊗[R] _).toRingHom)) =
+      detLocusMatrix p k ι hNh := by
+  ext
+  simp
+
+end BaseChange
+
+end AlgHom
+
 variable (S : Type*) [CommRing S] [Algebra k S] [CharP S p] [PerfectRing S p]
 
 /-- **Points of the truncated determinant locus.** For a perfect `k`-algebra `S` of characteristic
@@ -111,12 +275,8 @@ variable (S : Type*) [CommRing S] [Algebra k S] [CharP S p] [PerfectRing S p]
 determinant locus `V_{N,h}`. -/
 noncomputable def detLocusModelEquiv :
     (DetLocusModel p k ι hNh →ₐ[k] S) ≃ detLocus ι (p : TruncatedWittVector p h S) N :=
-  (IsLocalization.Away.quotientAlgHomEquiv (detLocusIdeal p k ι N h)
-    ((genericMatrix p h k ι ι id).det.coeff ⟨N, hNh⟩)).trans <|
-    (matrixAlgHomEquiv p h k ι ι).subtypeEquiv fun f ↦ by
-      rw [mem_detLocus_truncatedWittVector_iff hNh, ← genericMatrix_map, detLocusIdeal,
-        Ideal.span_le, Set.image_subset_iff]
-      simp [Set.subset_def, RingHom.mem_ker]
+  (detLocusModelAlgHomEquiv p k ι hNh S).trans <|
+    Equiv.subtypeEquivRight fun _ ↦ (mem_detLocus_truncatedWittVector_iff hNh).symm
 
 variable {S}
 

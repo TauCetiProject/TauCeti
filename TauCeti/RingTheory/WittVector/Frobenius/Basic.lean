@@ -55,6 +55,7 @@ inverse of `V`, a frame in the sense of displays.
   characteristic `p`, `W(f)` commutes with `φ` and `φ⁻¹`.
 * `WittVector.iterate_frobenius_iterate_verschiebung` : `φⁿ (Vⁿ x) = pⁿ x` for every commutative
   ring.
+* `WittVector.prod_verschiebung` : `∏ V(xᵢ) = p ^ (m - 1) V(∏ xᵢ)` for `m ≥ 1` factors.
 * `WittVector.charP_of_noZeroDivisors` : if `W(R)` has no zero divisors and `R` is nontrivial, then
   `R` has characteristic `p`.
 * `WittVector.frobenius_pow_eq_map_iterateFrobenius` : `φⁿ = W(x ↦ x ^ p ^ n)` in characteristic
@@ -199,6 +200,20 @@ theorem verschiebung_mul_verschiebung {p : ℕ} [Fact p.Prime] {R : Type*} [Comm
   rw [← verschiebung_mul_frobenius, frobenius_verschiebung, ← mul_assoc, ← nsmul_eq_mul',
     map_nsmul, nsmul_eq_mul]
 
+/-- A product of `m + 1` Verschiebung images is `p ^ m` times the Verschiebung of the product:
+`∏ V(xᵢ) = p ^ (#s - 1) * V(∏ xᵢ)` for a nonempty finite set `s`. -/
+theorem prod_verschiebung {p : ℕ} [Fact p.Prime] {R ι : Type*} [CommRing R] {s : Finset ι}
+    (hs : s.Nonempty) (x : ι → WittVector p R) :
+    ∏ i ∈ s, verschiebung (x i) =
+      (p : WittVector p R) ^ (s.card - 1) * verschiebung (∏ i ∈ s, x i) := by
+  induction hs using Finset.Nonempty.cons_induction with
+  | singleton => simp
+  | cons a s ha hs ih =>
+    obtain ⟨m, hm⟩ := Nat.exists_eq_add_one.mpr hs.card_pos
+    simp only [Finset.prod_cons, Finset.card_cons, hm, Nat.add_sub_cancel] at ih ⊢
+    rw [ih, mul_left_comm, verschiebung_mul_verschiebung]
+    ring
+
 /-- If `R` is nontrivial and `W(R)` has no zero divisors, then `R` has characteristic `p`. So the
 characteristic hypothesis in the instance that `W(R)` has no zero divisors is necessary. -/
 theorem charP_of_noZeroDivisors (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R]
@@ -216,11 +231,7 @@ theorem charP_of_noZeroDivisors (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R
 theorem verschiebung_pow_succ {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
     (y : WittVector p R) (n : ℕ) :
     verschiebung y ^ (n + 1) = (p : WittVector p R) ^ n * verschiebung (y ^ (n + 1)) := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, ih, mul_assoc, verschiebung_mul_verschiebung, ← pow_succ]
-    ring
+  simpa using prod_verschiebung Finset.univ_nonempty fun _ : Fin (n + 1) ↦ y
 
 section FrobeniusLift
 

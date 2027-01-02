@@ -307,20 +307,16 @@ theorem ker_truncatedArtinSchreierWitt [IsDomain R] :
   refine ⟨fun hx ↦ ?_, ?_⟩
   · let := ZMod.algebra R p
     -- Every coordinate of `x` is a root of `X ^ p - X`, so comes from `𝔽_p`.
-    have hc (i : Fin n) : x.coeff i ∈ Set.range (algebraMap (ZMod p) R) := by
-      have h := congr_arg (TruncatedWittVector.coeff i) hx
-      rw [TruncatedWittVector.map_coeff, frobenius_def] at h
-      rwa [← FiniteField.pow_card_eq_self_iff_mem_range_algebraMap, ZMod.card]
-    choose c hc using hc
-    -- The truncated Witt vector over `𝔽_p` with coordinates `c` is an integer `m`.
-    obtain ⟨a, ha⟩ := (TruncatedWittVector.zmodEquivTrunc p n).surjective
-      (TruncatedWittVector.mk p c)
+    obtain ⟨y, rfl⟩ := (TruncatedWittVector.mem_range_map_iff x (algebraMap (ZMod p) R)).2
+      fun i ↦ by
+        have h := congr_arg (TruncatedWittVector.coeff i) hx
+        rw [TruncatedWittVector.map_coeff, frobenius_def] at h
+        rwa [RingHom.mem_range, ← Set.mem_range,
+          ← FiniteField.pow_card_eq_self_iff_mem_range_algebraMap, ZMod.card]
+    -- The truncated Witt vector `y` over `𝔽_p` is an integer `m`.
+    obtain ⟨a, rfl⟩ := (TruncatedWittVector.zmodEquivTrunc p n).surjective y
     obtain ⟨m, rfl⟩ := ZMod.intCast_surjective a
-    refine ⟨m, ?_⟩
-    have hx' : TruncatedWittVector.map n (algebraMap (ZMod p) R) (TruncatedWittVector.mk p c) =
-        x := TruncatedWittVector.ext fun i ↦ by
-      rw [TruncatedWittVector.map_coeff, TruncatedWittVector.coeff_mk, hc]
-    rw [← hx', ← ha, map_intCast, map_intCast]
+    exact ⟨m, by rw [map_intCast, map_intCast]⟩
   · rintro ⟨m, rfl⟩
     rw [map_intCast]
 
