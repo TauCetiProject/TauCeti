@@ -8,10 +8,9 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.System
-import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
-import Mathlib.MeasureTheory.SpecificCodomains.WithLp
-import TauCeti.MeasureTheory.Integral.Kernel.Pairing
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
@@ -245,16 +244,10 @@ theorem Gauge.mem_matsOfSize_of_ne_zero (Γ : F.Gauge)
     (hx : x ∈ floorFixingSubgroup ϱ T ϱ) {y : unitaryGroupOf (splitGram ϱ T)} (hy : W y ≠ 0)
     (hy' : W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ p b) T * x)⁻¹ * y) ≠ 0) :
     ((y : GL (BesselIndex ϱ κ) A) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A) ∈
-      Γ.matsOfSize (60 * (ϱ + 1) ^ 2) := by
-  obtain ⟨u, hu, hu_box⟩ := hW.exists_mul_mem_box hy
-  obtain ⟨u', hu', hu'_box⟩ := hW.exists_mul_mem_box hy'
-  have hη : u' * x⁻¹ ∈ partialUnitriangularSubgroup ϱ T ϱ :=
-    mul_mem (besselU_le_partialUnitriangularSubgroup ϱ hu')
-      (floorFixingSubgroup_le_partialUnitriangularSubgroup ϱ (inv_mem hx))
-  refine (hp.mem_matsOfSize_of_splitWeylElement Γ.toGramSize hT F.isUnit le_rfl hη ?_
-    ((unipotentBelow_eq_besselU le_rfl).ge hu) (Γ.mem_matsOfSize_of_mem_box hu_box)).1
-  have h := Γ.mem_matsOfSize_of_mem_box hu'_box
-  rwa [_root_.mul_inv_rev, ← mul_assoc, ← mul_assoc] at h
+      Γ.matsOfSize (60 * (ϱ + 1) ^ 2) :=
+  hp.mem_matsOfSize_of_besselU_mul_mem Γ.toGramSize hT F.isUnit
+    (fun _ h ↦ Γ.mem_matsOfSize_of_mem_box h) hx (hW.exists_mul_mem_box hy)
+    (hW.exists_mul_mem_box hy')
 
 section Integration
 
@@ -310,48 +303,15 @@ theorem Gauge.inner_besselOrbitalIntegral (Γ : F.Gauge)
           W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ q b) T * x)⁻¹ * z.2)⟫_ℂ ∂μ.prod μ := by
   have h_emb := unitaryGroupOf.isClosedEmbedding_val (isUnit_splitGram ϱ F.isUnit)
   have : SigmaCompactSpace (unitaryGroupOf (splitGram ϱ T)) := h_emb.sigmaCompactSpace
-  -- The coordinate `i` of the orbital integral at `w_r x` is the integral of `f r i`.
-  let f (r : ℕ → Aˣ) (i : I × I) (y : unitaryGroupOf (splitGram ϱ T)) : ℂ :=
-    W y i.1 * conj (W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ r b) T * x)⁻¹ * y) i.2)
-  -- For a head `r`, `f r i` is bounded, measurable and vanishes off a compact set.
-  let K := {y : unitaryGroupOf (splitGram ϱ T) |
-    ((y : GL (BesselIndex ϱ κ) A) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A) ∈
-      Γ.matsOfSize (60 * (ϱ + 1) ^ 2)}
-  have h_compact : IsCompact K := h_emb.isCompact_preimage (Γ.isCompact_matsOfSize _)
+  have h_compact := h_emb.isCompact_preimage (Γ.isCompact_matsOfSize (60 * (ϱ + 1) ^ 2))
   obtain ⟨C, hC⟩ := hW.exists_norm_le
-  have h_integrable {r : ℕ → Aˣ} (hr : Γ.IsHead ϱ r) (i : I × I) : Integrable (f r i) μ := by
-    have h_meas : StronglyMeasurable (f r i) :=
-      ((PiLp.continuous_apply 2 _ i.1).comp_stronglyMeasurable hW.stronglyMeasurable).mul
-        (Complex.continuous_conj.comp_stronglyMeasurable
-          ((PiLp.continuous_apply 2 _ i.2).comp_stronglyMeasurable
-            (hW.stronglyMeasurable.comp_measurable (measurable_const_mul _))))
-    have h_supp : Function.support (f r i) ⊆ K := fun y hy ↦ by
-      obtain ⟨h_left, h_right⟩ := mul_ne_zero_iff.1 hy
-      refine Γ.mem_matsOfSize_of_ne_zero hW hr hx (fun h_zero ↦ ?_) fun h_zero ↦ ?_
-      · exact h_left (by rw [h_zero, PiLp.zero_apply])
-      · exact h_right (by rw [h_zero, PiLp.zero_apply, map_zero])
-    refine (integrableOn_iff_integrable_of_support_subset h_supp).1
-      (Measure.integrableOn_of_bounded h_compact.measure_lt_top.ne
-        h_meas.aestronglyMeasurable (M := C * C) (.of_forall fun y ↦ ?_))
-    rw [norm_mul, RCLike.norm_conj]
-    exact mul_le_mul ((PiLp.norm_apply_le _ _).trans (hC _))
-      ((PiLp.norm_apply_le _ _).trans (hC _)) (norm_nonneg _) ((norm_nonneg _).trans (hC y))
-  -- The orbital integral at `w_r x` is the integral of `y ↦ (f r i y)_i`.
-  let g (r : ℕ → Aˣ) (y : unitaryGroupOf (splitGram ϱ T)) : EuclideanSpace ℂ (I × I) :=
-    WithLp.toLp 2 fun i ↦ f r i y
-  have hg {r : ℕ → Aˣ} (hr : Γ.IsHead ϱ r) :
-      besselOrbitalIntegral μ W (splitWeylElement ϱ (fun b : Fin ϱ ↦ r b) T * x) =
-        ∫ y, g r y ∂μ := by
-    ext i
-    rw [besselOrbitalIntegral_apply, eval_integral_piLp (fun i ↦ h_integrable hr i)]
-  rw [hg hp, hg hq, inner_integral_integral_eq_integral_prod
-    (Integrable.of_eval_piLp fun i ↦ h_integrable hp i)
-    (Integrable.of_eval_piLp fun i ↦ h_integrable hq i)]
-  refine integral_congr_ae (.of_forall fun z ↦ ?_)
-  simp only [g, f, PiLp.inner_apply, RCLike.inner_apply, Fintype.sum_prod_type,
-    _root_.map_sum, map_mul, Complex.conj_conj]
-  rw [Finset.sum_mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun i' _ ↦ by ring
+  have h_integrable {r : ℕ → Aˣ} (hr : Γ.IsHead ϱ r) (i : I × I) :=
+    (hW.stronglyMeasurable.aestronglyMeasurable (μ := μ)).integrable_apply_mul_conj_apply
+      (W := fun y ↦ W ((splitWeylElement ϱ (fun b : Fin ϱ ↦ r b) T * x)⁻¹ * y))
+      (hW.stronglyMeasurable.comp_measurable (measurable_const_mul _)).aestronglyMeasurable
+      (.of_forall hC) (.of_forall fun _ ↦ hC _) h_compact.measure_lt_top.ne
+      (.of_forall fun _ ↦ Γ.mem_matsOfSize_of_ne_zero hW hr hx) i.1 i.2
+  exact inner_besselOrbitalIntegral_eq_integral_prod (h_integrable hp) (h_integrable hq)
 
 end Integration
 

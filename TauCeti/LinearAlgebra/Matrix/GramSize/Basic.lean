@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.Topology.Instances.Matrix
 
 /-!
 # Sizes of numbers, vectors and matrices
@@ -185,6 +186,13 @@ theorem vecsOfSize_eq_pi (i : ℕ) :
 
 theorem mem_matsOfSize {M : Matrix m n A} : M ∈ S.matsOfSize i ↔ ∀ a b, M a b ∈ S.ofSize i :=
   Iff.rfl
+
+/-- If the numbers of size `i` form a compact set, then so do the matrices of size `i`. -/
+theorem isCompact_matsOfSize [TopologicalSpace A] (h : IsCompact (S.ofSize i)) :
+    IsCompact (S.matsOfSize i : Set (Matrix m n A)) := by
+  have h' : (S.matsOfSize i : Set (Matrix m n A)) = (S.ofSize i).matrix :=
+    Set.ext fun _ ↦ S.mem_matsOfSize.trans Set.mem_matrix.symm
+  exact h' ▸ h.matrix
 
 theorem vecsOfSize_monotone : Monotone (fun i => S.vecsOfSize i (κ := κ)) :=
   fun _ _ hij _ hv k => S.ofSize_monotone hij (hv k)

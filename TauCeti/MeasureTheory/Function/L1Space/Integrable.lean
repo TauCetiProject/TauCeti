@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
@@ -171,6 +172,11 @@ as a linear isometric equivalence, which simplifies to `withDensitySMulLI`
 (`MeasureTheory.coe_withDensitySMulLIE`) and whose inverse is division by `w`
 (`MeasureTheory.coeFn_withDensitySMulLIE_symm`). This transports statements about
 `L¹` of a finite measure to `L¹` of a σ-finite one.
+
+For two almost everywhere strongly measurable, essentially bounded functions `V` and `W` into
+`EuclideanSpace 𝕜 I` (with `[RCLike 𝕜]`) such that almost everywhere at least one of them vanishes
+off a set of finite measure, each coordinate product `y ↦ V y i * conj (W y j)` is integrable
+(`MeasureTheory.AEStronglyMeasurable.integrable_apply_mul_conj_apply`).
 -/
 
 public section
@@ -840,6 +846,38 @@ theorem coeFn_withDensitySMulLIE_symm (hw : Measurable w) (hw0 : ∀ᵐ x ∂μ,
   rw [hx, NNReal.smul_def, inv_smul_smul₀ (NNReal.coe_ne_zero.2 hx0)]
 
 end WithDensitySMul
+
+section EuclideanSpace
+
+open scoped ComplexConjugate
+
+/-- The coordinate product `y ↦ V y i * conj (W y j)` is integrable if `V` and `W` are a.e.
+strongly measurable and essentially bounded, and almost everywhere one of them vanishes off a set
+`S` of finite measure. -/
+theorem AEStronglyMeasurable.integrable_apply_mul_conj_apply {α I 𝕜 : Type*} [MeasurableSpace α]
+    [Fintype I] [RCLike 𝕜] {μ : Measure α} {V W : α → EuclideanSpace 𝕜 I}
+    (hV : AEStronglyMeasurable V μ) (hW : AEStronglyMeasurable W μ) {C C' : ℝ}
+    (hC : ∀ᵐ y ∂μ, ‖V y‖ ≤ C) (hC' : ∀ᵐ y ∂μ, ‖W y‖ ≤ C') {S : Set α} (hS : μ S ≠ ⊤)
+    (hsupp : ∀ᵐ y ∂μ, V y ≠ 0 → W y ≠ 0 → y ∈ S) (i j : I) :
+    Integrable (fun y ↦ V y i * conj (W y j)) μ := by
+  have h_meas : AEStronglyMeasurable (fun y ↦ V y i * conj (W y j)) μ :=
+    ((PiLp.continuous_apply 2 _ i).comp_aestronglyMeasurable hV).mul
+      (RCLike.continuous_conj.comp_aestronglyMeasurable
+        ((PiLp.continuous_apply 2 _ j).comp_aestronglyMeasurable hW))
+  refine (Measure.integrableOn_of_bounded hS h_meas (M := C * C')
+    (ae_restrict_of_ae ?_)).integrable_of_ae_notMem_eq_zero ?_
+  · filter_upwards [hC, hC'] with y hy hy'
+    rw [norm_mul, RCLike.norm_conj]
+    exact mul_le_mul ((PiLp.norm_apply_le _ _).trans hy) ((PiLp.norm_apply_le _ _).trans hy')
+      (norm_nonneg _) ((norm_nonneg _).trans hy)
+  · filter_upwards [hsupp] with y hy hyS
+    by_cases hVy : V y = 0
+    · simp [hVy]
+    · by_cases hWy : W y = 0
+      · simp [hWy]
+      · exact absurd (hy hVy hWy) hyS
+
+end EuclideanSpace
 
 end MeasureTheory
 

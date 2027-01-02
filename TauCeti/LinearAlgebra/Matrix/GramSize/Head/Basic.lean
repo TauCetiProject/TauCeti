@@ -47,6 +47,9 @@ with parameters `p`, for `j ≤ ϱ`. Suppose that `s g` and `η w_p⁻¹ g` have
   (`TauCeti.GramSize.IsHead.mem_matsOfSize_of_splitWeylElement`), using that the inverse of an
   isometry of size `i` of the invertible form `J` has size `i + 4`
   (`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unitaryGroupOf`).
+* In particular `g` has size `60n²` when `U g` and `U (w_p σ)⁻¹ g` meet a set of elements of size
+  `1`, for `U = TauCeti.besselU ϱ T`, a head `p` of length `ϱ` and an element `σ` of
+  `TauCeti.floorFixingSubgroup ϱ T ϱ` (`TauCeti.GramSize.IsHead.mem_matsOfSize_of_besselU_mul_mem`).
 * The basis vector `e*_a` is dual to `e_a` along the flag of the `e_b`
   (`TauCeti.GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar`), and the `e_b`
   are orthogonal to each other
@@ -430,5 +433,26 @@ theorem IsHead.mem_matsOfSize_of_splitWeylElement (hT : T.IsHermitian) (hT' : Is
   have h : ⟪(splitWeylElement j (fun a : Fin ϱ ↦ p a) T)⁻¹ * g⟫ ∈ S.matsOfSize _ :=
     S.mul_mem_matsOfSize hw hg
   exact ⟨hg, S.mem_matsOfSize_of_le h (by nlinarith)⟩
+
+/-- **Heads of length `ϱ` keep the point bounded, for translates by `U`.** Let `T` be Hermitian and
+invertible, let the elements of `K` have size `1`, let `p` be a head of length `ϱ` and `σ ∈ H_ϱ`.
+If the translates of `g` and of `(w_p σ)⁻¹ g` by `U = besselU ϱ T` both meet `K`, then `g` has size
+`60 (ϱ + 1)²`. -/
+theorem IsHead.mem_matsOfSize_of_besselU_mul_mem (hT : T.IsHermitian) (hT' : IsUnit T)
+    {K : Set (unitaryGroupOf (splitGram ϱ T))} (hK : ∀ x ∈ K, ⟪x⟫ ∈ S.matsOfSize 1) {p : ℕ → Aˣ}
+    (hp : S.IsHead ϱ p) {σ g : unitaryGroupOf (splitGram ϱ T)}
+    (hσ : σ ∈ floorFixingSubgroup ϱ T ϱ) (hg : ∃ u ∈ besselU ϱ T, u * g ∈ K)
+    (hg' : ∃ u ∈ besselU ϱ T,
+      u * ((splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) T * σ)⁻¹ * g) ∈ K) :
+    ⟪g⟫ ∈ S.matsOfSize (60 * (ϱ + 1) ^ 2) := by
+  obtain ⟨u, hu, huK⟩ := hg
+  obtain ⟨u', hu', hu'K⟩ := hg'
+  have hη : u' * σ⁻¹ ∈ partialUnitriangularSubgroup ϱ T ϱ :=
+    MulMemClass.mul_mem (besselU_le_partialUnitriangularSubgroup ϱ hu')
+      (floorFixingSubgroup_le_partialUnitriangularSubgroup ϱ (inv_mem hσ))
+  refine (hp.mem_matsOfSize_of_splitWeylElement S hT hT' le_rfl hη ?_
+    ((unipotentBelow_eq_besselU le_rfl).ge hu) (hK _ huK)).1
+  have h := hK _ hu'K
+  rwa [_root_.mul_inv_rev, ← mul_assoc, ← mul_assoc] at h
 
 end TauCeti.GramSize

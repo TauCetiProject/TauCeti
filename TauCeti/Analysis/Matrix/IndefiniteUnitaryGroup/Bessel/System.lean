@@ -14,6 +14,8 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.B
 public import TauCeti.MeasureTheory.Integral.SieveSystem
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
 public import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
+import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -47,6 +49,8 @@ continuous functions with values in `ℂ^I` of an irreducible type, such that `W
 
 ## Main results
 
+* `TauCeti.inner_besselOrbitalIntegral_eq_integral_prod`: the inner product of two orbital
+  integrals as an integral over two copies of the group.
 * `TauCeti.BesselSystem.ext`: Bessel systems with the same index set, functions, degree and type
   are equal.
 * `TauCeti.BesselSystem.nonempty`, `TauCeti.BesselSystem.eight_le`: the index set is nonempty, and
@@ -100,6 +104,28 @@ theorem besselOrbitalIntegral_apply (μ : Measure G) (W : G → EuclideanSpace �
     (x : I × I) :
     besselOrbitalIntegral μ W γ x = ∫ y, W y x.1 * conj (W (γ⁻¹ * y) x.2) ∂μ :=
   (rfl)
+
+/-- **The inner product of two orbital integrals** at `γ` and `γ'`, whose coordinate integrands are
+integrable, is the `μ × μ`-integral of `⟪W y, W y'⟫ conj ⟪W (γ⁻¹ y), W (γ'⁻¹ y')⟫`. -/
+theorem inner_besselOrbitalIntegral_eq_integral_prod [Fintype I] {μ : Measure G} [SFinite μ]
+    {W : G → EuclideanSpace ℂ I} {γ γ' : G}
+    (h : ∀ x : I × I, Integrable (fun y ↦ W y x.1 * conj (W (γ⁻¹ * y) x.2)) μ)
+    (h' : ∀ x : I × I, Integrable (fun y ↦ W y x.1 * conj (W (γ'⁻¹ * y) x.2)) μ) :
+    ⟪besselOrbitalIntegral μ W γ, besselOrbitalIntegral μ W γ'⟫_ℂ =
+      ∫ z, ⟪W z.1, W z.2⟫_ℂ * conj ⟪W (γ⁻¹ * z.1), W (γ'⁻¹ * z.2)⟫_ℂ ∂μ.prod μ := by
+  let g (δ y : G) : EuclideanSpace ℂ (I × I) :=
+    WithLp.toLp 2 fun x ↦ W y x.1 * conj (W (δ⁻¹ * y) x.2)
+  have hg {δ : G} (hδ : ∀ x : I × I, Integrable (fun y ↦ W y x.1 * conj (W (δ⁻¹ * y) x.2)) μ) :
+      besselOrbitalIntegral μ W δ = ∫ y, g δ y ∂μ := by
+    ext x
+    rw [besselOrbitalIntegral_apply, eval_integral_piLp hδ]
+  rw [hg h, hg h', inner_integral_integral_eq_integral_prod (Integrable.of_eval_piLp h)
+    (Integrable.of_eval_piLp h')]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp only [g, PiLp.inner_apply, RCLike.inner_apply, Fintype.sum_prod_type, _root_.map_sum,
+    map_mul, Complex.conj_conj]
+  rw [Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun i' _ ↦ by ring
 
 end Orbital
 

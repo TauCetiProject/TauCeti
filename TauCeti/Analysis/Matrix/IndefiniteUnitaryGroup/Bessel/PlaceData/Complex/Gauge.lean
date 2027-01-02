@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Complex.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSize
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Complex.CommonBound
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.HermitianPlace.SphereFibres
@@ -49,9 +50,6 @@ open scoped ENNReal NNReal Real Matrix.Norms.L2Operator
 namespace TauCeti
 
 variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-/-- The split form with middle block `diag(1, …, 1, -1)` over `ℂ`. -/
-local notation "J" => splitGram ϱ (middleGram (κ := κ) (1 : ℂ))
 
 /-! ### Close pairs -/
 
@@ -136,30 +134,10 @@ private theorem ofReal_sphere_mass_le {L : ℝ≥0} (hL : 3 ≤ L) (j : ℕ) :
 
 /-! ### The gauge -/
 
-/-- The size at `ℂ` of scale `L`: a number has size `j` if its modulus is at most `L ^ j`. -/
-private noncomputable def complexSize (L : ℝ≥0)
-    (hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L) : GramSize J :=
-  have h_gram (a b : BesselIndex ϱ κ) : ‖J a b‖ ≤ (L : ℝ) :=
-    (entry_norm_bound_of_unitary splitGram_middleGram_one_mem_unitary a b).trans
-      ((le_add_of_nonneg_left (Nat.cast_nonneg _)).trans hL)
-  .ofNorm L hL h_gram (by rwa [inv_splitGram_middleGram_one])
-
-private theorem ofSize_complexSize {L : ℝ≥0}
+private theorem ofSize_complexGramSize {L : ℝ≥0}
     (hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L) (j : ℕ) :
-    (complexSize L hL).ofSize j = {c : ℂ | ‖c‖ ≤ (L : ℝ) ^ j} := by
-  ext c
-  exact GramSize.mem_ofNorm_ofSize
-
-private theorem mem_vecsOfSize_complexSize {L : ℝ≥0}
-    {hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L} {j : ℕ} {ν : Type*} {v : ν → ℂ} :
-    v ∈ (complexSize L hL).vecsOfSize j ↔ ∀ k, ‖v k‖ ≤ (L : ℝ) ^ j := by
-  simp [GramSize.mem_vecsOfSize, ofSize_complexSize]
-
-private theorem mem_matsOfSize_complexSize {L : ℝ≥0}
-    {hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L} {j : ℕ} {ν ν' : Type*}
-    {M : Matrix ν ν' ℂ} :
-    M ∈ (complexSize L hL).matsOfSize j ↔ ∀ a b, ‖M a b‖ ≤ (L : ℝ) ^ j := by
-  simp [GramSize.mem_matsOfSize, ofSize_complexSize]
+    (complexGramSize (L : ℝ) hL).ofSize j = {c : ℂ | ‖c‖ ≤ (L : ℝ) ^ j} :=
+  Set.ext fun _ ↦ mem_complexGramSize_ofSize
 
 namespace PlaceData
 
@@ -180,13 +158,8 @@ noncomputable def complexGauge (k₀ : κ) [MeasurableSpace (unitaryGroup κ ℂ
     have : (L : ℝ) ≠ 0 := by linarith
     exact_mod_cast this
   have h_free : Fintype.card {i // i ≠ k₀} = Fintype.card κ - 1 := by simp
-  { toGramSize := complexSize L hL
-    isCompact_ofSize j := by
-      have h_set : {c : ℂ | ‖c‖ ≤ (L : ℝ) ^ j} = Metric.closedBall 0 ((L : ℝ) ^ j) := by
-        ext c
-        simp
-      rw [ofSize_complexSize, h_set]
-      exact isCompact_closedBall _ _
+  { toGramSize := complexGramSize L hL
+    isCompact_ofSize _ := isCompact_complexGramSize_ofSize
     loss := L ^ 2
     two_le_loss := by
       calc (2 : ℝ≥0) ≤ 10 ^ 2 := by norm_num
@@ -199,40 +172,40 @@ noncomputable def complexGauge (k₀ : κ) [MeasurableSpace (unitaryGroup κ ℂ
       simp only [complex_level, Units.val_one]
       exact GramSize.one_mem _ _
     basisMatrix_mem_matsOfSize := by
-      rw [mem_matsOfSize_complexSize, complex_toHyperbolicBasis, pow_one]
+      rw [mem_complexGramSize_matsOfSize, complex_toHyperbolicBasis, pow_one]
       exact fun a b ↦ (norm_complexHyperbolicBasis_basisMatrix_le_one k₀ a b).trans (by linarith)
     τ_mul_inv_δ_mem_ofSize := by
       have h_norm : ‖(2 : ℂ)⁻¹ * (Complex.I / 2)⁻¹‖ = 1 := by simp
-      rw [ofSize_complexSize, mem_ofPred_eq, pow_one, Units.val_inv_eq_inv_val,
+      rw [ofSize_complexGramSize, mem_ofPred_eq, pow_one, Units.val_inv_eq_inv_val,
         HermitianPlace.complex_τ, HermitianPlace.coe_complex_δ, h_norm]
       linarith
     mem_matsOfSize_of_mem_box := fun x hx ↦ by
-      rw [mem_matsOfSize_complexSize, pow_one]
+      rw [mem_complexGramSize_matsOfSize, pow_one]
       exact fun a b ↦ (norm_apply_le_l2_opNorm _ a b).trans
         (((mem_complex_box ϱ k₀ μ ρ).1 hx).trans hρ)
     fst_mem_vecsOfSize := fun p hp ↦ by
       rw [complex_closePairs] at hp
-      rw [mem_vecsOfSize_complexSize, pow_one]
+      rw [mem_complexGramSize_vecsOfSize, pow_one]
       exact fun k ↦ (norm_apply_le_one_of_mem_euclideanClosePairs hp k).1.trans (by linarith)
     inv_level_smul_sub_mem_vecsOfSize := fun p hp ↦ by
       rw [complex_closePairs] at hp
-      rw [mem_vecsOfSize_complexSize, pow_one, complex_level, inv_one, Units.val_one, one_smul]
+      rw [mem_complexGramSize_vecsOfSize, pow_one, complex_level, inv_one, Units.val_one, one_smul]
       intro k
       obtain ⟨h₁, h₂⟩ := norm_apply_le_one_of_mem_euclideanClosePairs hp k
       exact (norm_sub_le_of_le h₁ h₂).trans (by linarith)
     exists_unit_smul_mem_closePairs i _ := by
       refine ⟨(Units.mk0 ((L : ℂ) ^ (i + 2)) (pow_ne_zero _ h_ne))⁻¹, ?_, fun ω₁ h₁ ω₂ h₂ ↦ ?_⟩
-      · simp [ofSize_complexSize]
-      · rw [mem_vecsOfSize_complexSize] at h₁ h₂
+      · simp [ofSize_complexGramSize]
+      · rw [mem_complexGramSize_vecsOfSize] at h₁ h₂
         rw [complex_closePairs, Units.val_inv_eq_inv_val, Units.val_mk0]
         exact inv_pow_smul_mem_euclideanClosePairs (by linarith) (by linarith) h₁ h₂
     distribHaarChar_le j u hu := by
-      rw [ofSize_complexSize, mem_ofPred_eq] at hu
+      rw [ofSize_complexGramSize, mem_ofPred_eq] at hu
       rw [distribHaarChar_complex_eq, ← NNReal.coe_le_coe]
       have h := pow_le_pow_left₀ (norm_nonneg _) hu 2
       simpa [← pow_mul, mul_comm] using h
     volume_ofSize_le j := by
-      rw [ofSize_complexSize]
+      rw [ofSize_complexGramSize]
       exact volume_setOf_norm_le_pow_le ((by norm_num : (2 : ℝ≥0) ≤ 10).trans h10') j
     two_mul_hyperbolicBlockRank_le := by
       rw [h_free, hyperbolicBlockRank_eq]
@@ -242,9 +215,9 @@ noncomputable def complexGauge (k₀ : κ) [MeasurableSpace (unitaryGroup κ ℂ
         HermitianPlace.exists_isDisintegration_complex_one (κ := Fin (hyperbolicBlockRank 0))
           (by simp [hyperbolicBlockRank_eq])
       refine ⟨l, h_finite, h_dis, fun β j ↦ ?_⟩
-      have h_vecs : (complexSize L hL).vecsOfSize j =
+      have h_vecs : (complexGramSize L hL).vecsOfSize j =
           {y : Fin (hyperbolicBlockRank 0) → ℂ | ∀ i, ‖y i‖ ≤ (L : ℝ) ^ j} :=
-        Set.ext fun _ ↦ mem_vecsOfSize_complexSize
+        Set.ext fun _ ↦ mem_complexGramSize_vecsOfSize
       rw [h_vecs]
       refine (h_mass β ((L : ℝ) ^ j)).trans ?_
       refine (le_of_eq_of_le ?_ (ofReal_sphere_mass_le
@@ -262,7 +235,7 @@ noncomputable def complexGauge (k₀ : κ) [MeasurableSpace (unitaryGroup κ ℂ
           Fintype.card (BesselIndex ϱ κ) := by exact_mod_cast h_le
         linarith
       refine (complex ϱ k₀ μ ρ).exists_isCommonBound_complex (complex_closePairs ϱ k₀ μ ρ) (by simp)
-        (ofSize_complexSize hL) (by exact_mod_cast h_dim) (Nat.zero_le _) ?_ (by simp) g z v
+        (ofSize_complexGramSize hL) (by exact_mod_cast h_dim) (Nat.zero_le _) ?_ (by simp) g z v
       rw [Fintype.card_fin, h_free, hyperbolicBlockRank_eq]
       omega }
 
@@ -277,9 +250,9 @@ variable {k₀ : κ} [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace (unitar
 @[simp]
 theorem mem_complexGauge_ofSize {j : ℕ} {c : ℂ} :
     c ∈ (complexGauge k₀ μ L hρ hL h_card).ofSize j ↔ ‖c‖ ≤ (L : ℝ) ^ j := by
-  -- the sizes of the gauge are those of `complexSize` by definition
-  change c ∈ (complexSize L hL).ofSize j ↔ _
-  simp [ofSize_complexSize]
+  -- the sizes of the gauge are those of `complexGramSize` by definition
+  change c ∈ (complexGramSize L hL).ofSize j ↔ _
+  simp [ofSize_complexGramSize]
 
 /-- The loss of the gauge at `ℂ` is `L ^ 2`. -/
 @[simp]
