@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.LocalEquation
-public import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf
+public import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf.Pullback
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.RegularImmersion
 import TauCeti.Algebra.Regular.SMul
@@ -51,6 +51,10 @@ schemes, the corresponding notion for quasi-coherent ideal sheaves is
   `TauCeti.FormalScheme.IdealSheafData.IsEffectiveCartier.extension_of_flat`: sums and pullbacks.
 * `TauCeti.FormalScheme.IdealSheafData.IsEffectiveCartier.extension_iff`: a pullback is an effective
   Cartier divisor exactly when the local equations stay nonzerodivisors.
+* `TauCeti.FormalScheme.IdealSheafData.IsEffectiveCartier.mono_pullback_map_ι_iff`: equivalently,
+  when the inverse image of the inclusion `𝒥 ⟶ 𝒪_X` is a monomorphism. The inverse image of the
+  module `𝒥` is then the ideal sheaf of the pullback
+  (`TauCeti.FormalScheme.IdealSheafData.IsEffectiveCartier.isIso_pullbackToExtension`).
 * `isEffectiveCartier_iff_forall_exists_stalkIdeal_eq_span_singleton`, in the same namespace:
   the criterion on local rings.
 * `TauCeti.FormalScheme.IdealSheafData.isEffectiveCartier_ker_iff`: effective Cartier divisors are
@@ -200,6 +204,28 @@ theorem IsEffectiveCartier.extension_of_injective_stalkMap (h : 𝒥.IsEffective
   · have := hd z hz
     exact mem_nonZeroDivisors_of_ne_zero
       ((map_ne_zero_iff _ (hf z hz)).mpr (nonZeroDivisors.ne_zero ht))
+
+/-- **When the ideal sheaf of a Cartier divisor pulls back to an ideal sheaf.** For an effective
+Cartier ideal sheaf `𝒥`, the inverse image of the inclusion `𝒥 ⟶ 𝒪_X` along `f` is a monomorphism
+exactly when the extension of `𝒥` along `f` is effective Cartier. -/
+theorem IsEffectiveCartier.mono_pullback_map_ι_iff (h : 𝒥.IsEffectiveCartier) (f : Z ⟶ X) :
+    Mono ((Modules.pullback f).map 𝒥.ι) ↔ (𝒥.extension f).IsEffectiveCartier := by
+  rw [_root_.SheafOfModules.mono_iff_forall_injective_stalkMapCommRing (R := Z.sheaf),
+    h.extension_iff]
+  refine forall_congr' fun z ↦ ?_
+  have key {t : X.presheaf.stalk (f.hom.base z)} (ht : t ∈ nonZeroDivisors _)
+      (hspan : 𝒥.stalkIdeal (R := X.sheaf) (f.hom.base z) = Ideal.span {t}) :=
+    injective_stalkMapCommRing_pullback_map_ι_iff (𝒪X := X.sheaf) (𝒪Y := Z.sheaf)
+      (toRingCatSheafHom f) 𝒥 z ht hspan
+  simp only [ringStalkMap_toRingCatSheafHom] at key
+  obtain ⟨t, ht, hspan⟩ := h.exists_stalkIdeal_eq_span_singleton (f.hom.base z)
+  exact ⟨fun h' t ht hspan ↦ (key ht hspan).mp h', fun h' ↦ (key ht hspan).mpr (h' t ht hspan)⟩
+
+/-- If `𝒥` and its extension along `f` are effective Cartier, the inverse image `f^* 𝒥` is the ideal
+sheaf `𝒥 𝒪_Z`. -/
+theorem IsEffectiveCartier.isIso_pullbackToExtension (h : 𝒥.IsEffectiveCartier) (f : Z ⟶ X)
+    (h' : (𝒥.extension f).IsEffectiveCartier) : IsIso (pullbackToExtension 𝒥 f) :=
+  (isIso_pullbackToExtension_iff 𝒥 f).mpr ((h.mono_pullback_map_ι_iff f).mpr h')
 
 /-- The extension of an effective Cartier ideal sheaf along a flat morphism, for instance an open
 immersion, is effective Cartier. -/

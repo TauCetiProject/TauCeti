@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.Coherent.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport
 
+import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf.Pullback
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
 /-!
@@ -33,6 +34,8 @@ in `Y`.
 ## Main results
 
 * `cohSupported_anti`, `cohSupported_bot`: the dependence on `Y`.
+* `cohSupported_cokernel_ι`, `cohSupported_cokernel_extension_ι`: the structure sheaves of `V(𝒥)`
+  and of its inverse images are coherent if `𝒥` is of finite type.
 * The instances for zero, finite products, cokernels, extensions and, if `𝒪_X` is a coherent sheaf
   of rings, kernels, which make the full subcategory of `cohSupported 𝒥` abelian.
 
@@ -112,6 +115,18 @@ instance : 𝒥.cohSupported.IsClosedUnderCokernels where
   cokernels_le _ := fun ⟨_, _, hk, hf⟩ ↦
     ⟨ObjectProperty.prop_of_isColimit_cokernelCofork _ hk hf.1.1 hf.2.1,
       ObjectProperty.prop_of_isColimit_cokernelCofork _ hk hf.1.2 hf.2.2⟩
+
+/-- If `𝒥` is of finite type, the structure sheaf `𝒪_Z ⧸ 𝒥 𝒪_Z` of the inverse image `f⁻¹ V(𝒥)` along
+a morphism `f : Z ⟶ X`, as an `𝒪_Z`-module, lies in `Coh_Y(Z)` for every closed formal subscheme
+`Y = V(ℒ)` of `Z` containing `f⁻¹ V(𝒥)`. -/
+theorem cohSupported_cokernel_extension_ι {Z : FormalScheme.{u}} {ℒ : Z.IdealSheafData} {f : Z ⟶ X}
+    [𝒥.toSheafOfModules.IsFiniteType] (h : ℒ ≤ 𝒥.extension f) :
+    ℒ.cohSupported (cokernel (𝒥.extension f).ι) := by
+  have h𝒥 := cohSupported_iff.mp (cohSupported_cokernel_ι (𝒥 := 𝒥))
+  have := h𝒥.1
+  exact cohSupported_anti h _ <| ObjectProperty.prop_of_iso _ (pullbackCokernelιIso 𝒥 f) <|
+    cohSupported_iff.mpr ⟨Modules.isFinitePresentation_pullback f _,
+      formallySupported_extension_pullback h𝒥.2 f⟩
 
 /-- If `𝒪_X` is a coherent sheaf of rings, for instance if `X` is locally noetherian, `Coh_Y(X)` is
 closed under kernels, so that it is an abelian full subcategory of the `𝒪_X`-modules: coherent

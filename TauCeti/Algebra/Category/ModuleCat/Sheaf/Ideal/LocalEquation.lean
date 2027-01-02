@@ -247,7 +247,7 @@ theorem injective_stalkMapCommRing_pullback_map_ι_iff
     (EquivLike.comp_injective _ (e.baseChange _ ↑(stalk 𝒪Y.obj y) _ _)).symm.trans ?_
   have key := LinearMap.injective_baseChange_iff_of_range_eq_span_singleton
     (S := ↑(stalk 𝒪Y.obj y)) (stalkToRing_injective N (f y)) ht ((range_stalkToRing N _).trans h)
-  have hcomp := (congrArg (LinearMap.baseChange ↑(stalk 𝒪Y.obj y)) (stalkToRing_eq N (f y))).trans
+  have hcomp := (congrArg (LinearMap.baseChange ↑(stalk 𝒪Y.obj y)) (stalkToRing_def N (f y))).trans
     (LinearMap.baseChange_comp _ _)
   rw [hcomp] at key
   -- by definition of `stalkAlgebra`, the structure map of the algebra `𝒪_{Y,y}` is the stalk map

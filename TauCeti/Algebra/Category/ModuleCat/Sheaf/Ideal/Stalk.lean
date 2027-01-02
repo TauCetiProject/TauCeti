@@ -248,7 +248,7 @@ noncomputable def stalkToRing :
 variable (N x) in
 /-- The map `N_x → R_x` is the stalk map of the inclusion of `N`, followed by the identification of
 the stalk of the unit sheaf of modules with `R_x`. -/
-theorem stalkToRing_eq : N.stalkToRing x =
+theorem stalkToRing_def : N.stalkToRing x =
     (PresheafOfModules.unitStalkLinearEquivCommRing x R.obj).symm.toLinearMap ∘ₗ
       PresheafOfModules.stalkMapCommRing (S := R.obj) x N.ι.val :=
   (rfl)

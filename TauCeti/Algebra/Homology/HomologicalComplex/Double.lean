@@ -41,7 +41,9 @@ isomorphism, need a preadditive category with a zero object.
   for a functor `F`, an isomorphism compatible with `doubleι₁` and Mathlib's
   `singleMapHomologicalComplex` (`HomologicalComplex.doubleι₁_comp_doubleToMapHomologicalComplex`).
 * `HomologicalComplex.doubleToSingle`: the map `(X₀ ⟶ X₁) ⟶ Z[i₁]` given by a morphism `X₁ ⟶ Z`
-  which vanishes on `X₀`. It is a quasi-isomorphism for a short exact sequence `X₀ ⟶ X₁ ⟶ Z` in an
+  which vanishes on `X₀`, compatible with `doubleι₁` and `doubleMap`
+  (`HomologicalComplex.doubleι₁_doubleToSingle`, `HomologicalComplex.doubleMap_doubleToSingle`).
+  It is a quasi-isomorphism for a short exact sequence `X₀ ⟶ X₁ ⟶ Z` in an
   abelian category (`HomologicalComplex.quasiIso_doubleToSingle`).
 * `HomologicalComplex.doubleHomologyIso₀` and `HomologicalComplex.doubleHomologyIso₁`: the
   homology of `X₀ ⟶ X₁` in degree `i₀` is the point of any limit kernel fork of `g`, and in degree
@@ -374,6 +376,23 @@ noncomputable def doubleToSingle : double g hi₀₁ ⟶ (single C c i₁).obj Z
 theorem doubleToSingle_f₁ : (doubleToSingle hi₀₁ h g π w).f i₁ =
     ((doubleXIso₁ g hi₀₁ h).hom ≫ π) ≫ (singleObjXSelf c i₁ Z).inv :=
   mkHomToSingle_f _ _
+
+/-- On the degree-`i₁` term, the map `doubleToSingle` is `π`. -/
+@[reassoc (attr := simp)]
+theorem doubleι₁_doubleToSingle :
+    doubleι₁ g hi₀₁ h ≫ doubleToSingle hi₀₁ h g π w = (single C c i₁).map π := by
+  apply from_single_hom_ext
+  simp [single_map_f_self]
+
+/-- The map `doubleToSingle` is natural in the two-term complex and in the target. -/
+@[reassoc]
+theorem doubleMap_doubleToSingle {Y₀ Y₁ Z' : C} {g' : Y₀ ⟶ Y₁} {π' : Y₁ ⟶ Z'} (w' : g' ≫ π' = 0)
+    (τ₀ : X₀ ⟶ Y₀) (τ₁ : X₁ ⟶ Y₁) (comm : τ₀ ≫ g' = g ≫ τ₁) (σ : Z ⟶ Z')
+    (hσ : τ₁ ≫ π' = π ≫ σ) :
+    doubleMap hi₀₁ h τ₀ τ₁ comm ≫ doubleToSingle hi₀₁ h g' π' w' =
+      doubleToSingle hi₀₁ h g π w ≫ (single C c i₁).map σ := by
+  apply to_single_hom_ext
+  simp [single_map_f_self, reassoc_of% hσ]
 
 end
 

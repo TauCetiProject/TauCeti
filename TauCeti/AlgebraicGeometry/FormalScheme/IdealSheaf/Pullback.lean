@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FormalScheme.EffectiveCartierDivisor
+public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.ClosedImmersion
 
 /-!
 # Inverse images of ideal sheaves as modules
@@ -19,11 +19,10 @@ sheaf of `V(𝒥)` is the structure sheaf of `f⁻¹ V(𝒥)`:
 
 `f^* (𝒪_X ⧸ 𝒥) ≅ 𝒪_Z ⧸ 𝒥 𝒪_Z`.
 
-The epimorphism is an isomorphism if `f` is flat, but not in general. If `𝒥` is the ideal sheaf of
-an effective Cartier divisor `D`, it is an isomorphism when the inverse image `f⁻¹ D` is again an
-effective Cartier divisor, and this happens exactly when `f^* 𝒥 ⟶ f^* 𝒪_X` is a monomorphism. At
-the other extreme, `𝒥 𝒪_Z = 0` if `f` factors through `D`, while `f^* 𝒥` is still a line bundle: for
-the inclusion of `D` it is the conormal bundle of `D`.
+The epimorphism is an isomorphism if `f` is flat, but not in general: if `f` factors through `V(𝒥)`,
+then `𝒥 𝒪_Z = 0`, while `f^* 𝒥` need not vanish. For the inclusion of an effective Cartier divisor
+`D` it is the conormal bundle of `D`. The case of effective Cartier divisors is treated in
+`TauCeti.AlgebraicGeometry.FormalScheme.EffectiveCartierDivisor`.
 
 ## Main definitions
 
@@ -37,8 +36,8 @@ the inclusion of `D` it is the conormal bundle of `D`.
 
 * `TauCeti.FormalScheme.IdealSheafData.isIso_pullbackToExtension_iff`: `f^* 𝒥` is the ideal sheaf
   `𝒥 𝒪_Z` exactly when `f^* 𝒥 ⟶ f^* 𝒪_X` is a monomorphism.
-* `TauCeti.FormalScheme.IdealSheafData.IsEffectiveCartier.mono_pullback_map_ι_iff`: for an
-  effective Cartier divisor `D`, this happens exactly when `f⁻¹ D` is an effective Cartier divisor.
+* `TauCeti.FormalScheme.IdealSheafData.isIso_pullbackToExtension_of_flat`: this holds if `f` is
+  flat.
 
 ## References
 
@@ -185,29 +184,5 @@ theorem pullbackCokernelKerιIso_inv :
     (pullbackCokernelKerιIso f).inv =
       (Modules.pullbackObjUnitIso f).inv ≫ (Modules.pullback f).map (cokernel.π (ker f).ι) := by
   rw [Iso.eq_inv_comp, Iso.comp_inv_eq, map_π_pullbackCokernelKerιIso_hom]
-
-variable {𝒥}
-
-/-- **When the ideal sheaf of a Cartier divisor pulls back to an ideal sheaf.** For an effective
-Cartier ideal sheaf `𝒥`, the inverse image of the inclusion `𝒥 ⟶ 𝒪_X` along `f` is a monomorphism
-exactly when the extension of `𝒥` along `f` is effective Cartier. -/
-theorem IsEffectiveCartier.mono_pullback_map_ι_iff (h : 𝒥.IsEffectiveCartier) :
-    Mono ((Modules.pullback f).map 𝒥.ι) ↔ (𝒥.extension f).IsEffectiveCartier := by
-  rw [_root_.SheafOfModules.mono_iff_forall_injective_stalkMapCommRing (R := Z.sheaf),
-    h.extension_iff]
-  refine forall_congr' fun z ↦ ?_
-  have key {t : X.presheaf.stalk (f.hom.base z)} (ht : t ∈ nonZeroDivisors _)
-      (hspan : 𝒥.stalkIdeal (R := X.sheaf) (f.hom.base z) = Ideal.span {t}) :=
-    injective_stalkMapCommRing_pullback_map_ι_iff (𝒪X := X.sheaf) (𝒪Y := Z.sheaf)
-      (toRingCatSheafHom f) 𝒥 z ht hspan
-  simp only [ringStalkMap_toRingCatSheafHom] at key
-  obtain ⟨t, ht, hspan⟩ := h.exists_stalkIdeal_eq_span_singleton (f.hom.base z)
-  exact ⟨fun h' t ht hspan ↦ (key ht hspan).mp h', fun h' ↦ (key ht hspan).mpr (h' t ht hspan)⟩
-
-/-- If `𝒥` and its extension along `f` are effective Cartier, the inverse image `f^* 𝒥` is the ideal
-sheaf `𝒥 𝒪_Z`. -/
-theorem IsEffectiveCartier.isIso_pullbackToExtension (h : 𝒥.IsEffectiveCartier)
-    (h' : (𝒥.extension f).IsEffectiveCartier) : IsIso (pullbackToExtension 𝒥 f) :=
-  (isIso_pullbackToExtension_iff 𝒥 f).mpr ((h.mono_pullback_map_ι_iff f).mpr h')
 
 end TauCeti.FormalScheme.IdealSheafData

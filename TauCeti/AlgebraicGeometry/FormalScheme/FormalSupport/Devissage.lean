@@ -197,6 +197,7 @@ theorem cohK0EquivCohSupported_symm_of_cokernel_ι {𝒦 : X.IdealSheafData}
     (hi : IdealSheafData.ker i = 𝒦) (hF : 𝒥.cohSupported (cokernel 𝒦.ι)) :
     (cohK0EquivCohSupported i h).symm (.of ⟨_, hF⟩) = (.of (𝟙_ Y.Coh) : CohK0 Y) := by
   subst hi
+  -- the module underlying the tensor unit `𝟙_ Y.Coh` is by definition the structure sheaf
   exact (cohK0EquivCohSupported_symm_of_of_ker_le_annihilator i h ⟨_, hF⟩
     (SheafOfModules.annihilator_cokernel_ι (R := X.sheaf) _).ge).trans <|
       AbelianK0.of_congr (ObjectProperty.isoMk _ (IdealSheafData.pullbackCokernelKerιIso i))

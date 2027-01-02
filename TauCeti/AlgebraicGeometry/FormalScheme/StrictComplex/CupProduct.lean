@@ -176,6 +176,15 @@ theorem strictK0_one_def :
     (1 : StrictK0 (⊥ : X.IdealSheafData)) = .of ⟨_, strictComplexes_tensorUnit⟩ :=
   (rfl)
 
+/-- The unit of `K₀(X)` is the class of the complex with the structure sheaf in degree zero. -/
+theorem strictK0_one_eq_of_single :
+    (1 : StrictK0 (⊥ : X.IdealSheafData)) =
+      .of ⟨(single X.Modules (.up ℤ) 0).obj (SheafOfModules.unit X.ringCatSheaf),
+        strictComplexes_single_iff.mpr ⟨isFiniteLocallyFree_unit X, by simp⟩⟩ :=
+  -- the unit complex is by definition the tensor unit of `X.Modules` in degree zero, and this tensor
+  -- unit is by definition the structure sheaf
+  strictK0_one_def
+
 /-- The class of the structure sheaf is a left unit for the cup product. -/
 @[simp]
 theorem strictK0Cup_one_left (h : ℒ ≤ ⊥ ⊔ 𝒥) (x : StrictK0 𝒥) :
