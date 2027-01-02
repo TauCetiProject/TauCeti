@@ -51,6 +51,10 @@ homomorphism whose prime values are the global Artin symbols of the prime idele 
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.exists_isUniformizer_smul_primeIdeleClass_eq` and
+  `TauCeti.ClassFieldTheory.exists_isUniformizer_ideleClassExtension_primeIdeleClass_eq`: the
+  conjugates of a prime idele class, and its image in the idele class group of an extension, in
+  terms of uniformizers.
 * `TauCeti.ClassFieldTheory.globalArtinMap_ofAdicCompletion_eq_of_isArithFrobAt`: at an
   unramified place, the global Artin symbol of `x ∈ K_vˣ` is Frobenius to the power `v(x)`.
 * `TauCeti.ClassFieldTheory.globalArtinMap_primeIdeleClass_eq_of_isArithFrobAt`: the global Artin
@@ -114,6 +118,45 @@ theorem exists_isUniformizer_primeIdeleClass_eq (v : HeightOneSpectrum (𝓞 K))
     ∃ π : (v.adicCompletion K)ˣ, IsUniformizer (v.adicCompletion K) π ∧
       primeIdeleClass K v = IdeleClassGroup.ofAdicCompletion (𝓞 K) K v π :=
   ⟨_, (exists_isUniformizer (v.adicCompletion K)).choose_spec, rfl⟩
+
+section Extension
+
+open GlobalNumberFields
+open scoped AdeleGaloisAction AdicCompletionExtension Pointwise
+
+variable {K} {L : Type} [Field L] [NumberField L] [Algebra K L]
+
+omit [NumberField K] in
+/-- **Conjugates of a prime idele class.** An automorphism `σ` of `L/K` sends the prime idele class
+at `w` to the class of a uniformizer at `σ w`. -/
+theorem exists_isUniformizer_smul_primeIdeleClass_eq (σ : L ≃ₐ[K] L) (w : HeightOneSpectrum (𝓞 L)) :
+    ∃ x : ((σ • w).adicCompletion L)ˣ, IsUniformizer ((σ • w).adicCompletion L) x ∧
+      σ • primeIdeleClass L w = IdeleClassGroup.ofAdicCompletion (𝓞 L) L (σ • w) x := by
+  obtain ⟨π, hπ, h⟩ := exists_isUniformizer_primeIdeleClass_eq L w
+  have hσ := HeightOneSpectrum.valuation_apply_eq_of_asIdeal_eq_smul (L := L) σ
+    (HeightOneSpectrum.asIdeal_smul σ w)
+  refine ⟨_, ?_, by rw [h, IdeleClassGroup.smul_ofAdicCompletion σ hσ]⟩
+  rw [HeightOneSpectrum.isUniformizer_iff_valued_eq_exp_neg_one] at hπ ⊢
+  rw [← hπ]
+  simp
+
+/-- **The prime idele class in an extension.** If the place `v` of `K` is unramified in `L`, then
+the image in `C_L` of the prime idele class at `v` is the product of the classes of uniformizers at
+the places `w` of `L` above `v`. -/
+theorem exists_isUniformizer_ideleClassExtension_primeIdeleClass_eq {v : HeightOneSpectrum (𝓞 K)}
+    (hv : ∀ w : HeightOneSpectrum (𝓞 L), w.asIdeal.LiesOver v.asIdeal →
+      Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal) :
+    ∃ x : ∀ w : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal},
+        (w.val.adicCompletion L)ˣ,
+      (∀ w, IsUniformizer (w.val.adicCompletion L) (x w)) ∧
+        ideleClassExtension K L (primeIdeleClass K v) =
+          ∏ᶠ w, IdeleClassGroup.ofAdicCompletion (𝓞 L) L w.val (x w) := by
+  obtain ⟨π, hπ, h⟩ := exists_isUniformizer_primeIdeleClass_eq K v
+  refine ⟨_, fun w ↦ ?_, h ▸ ideleClassExtension_ofAdicCompletion K L v π⟩
+  have := hv w.val w.property
+  exact HeightOneSpectrum.isUniformizer_adicCompletionExtension _ _ hπ
+
+end Extension
 
 variable {K} (L : Type) [Field L] [NumberField L] [Algebra K L]
 

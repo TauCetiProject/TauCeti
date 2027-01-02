@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.AbsoluteValue.Action
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Basic
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Relative
+public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.NumberTheory.RamificationInertia.Galois
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Action
 
@@ -38,6 +40,8 @@ those that lie over `v`. This file proves that it permutes them transitively:
   chooses an automorphism carrying `w' v` to the infinite place itself
   (`NumberField.conjPair_infinitePlace`) or to the local-degree root `W.relativeAbsValue K` of a
   finite place `W` (`NumberField.conjPair_finitePlace`).
+* In a quadratic extension the finite places above `v` are one of them and its conjugate
+  (`IsDedekindDomain.HeightOneSpectrum.liesOver_iff_eq_or_eq_smul`).
 
 ## Implementation notes
 
@@ -249,5 +253,36 @@ theorem conjPair_finitePlace [IsGalois K F] (W : FinitePlace F) (v : FinitePlace
 end conjPair
 
 end NumberField
+
+section Quadratic
+
+open scoped NumberField
+
+/-- **The places above a place in a quadratic extension** `F / K`: if `σ` is a nontrivial
+automorphism and `w` is a finite place of `F` above `v`, then the places above `v` are `w` and
+`σ w`, which may be equal. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.liesOver_iff_eq_or_eq_smul {K F : Type*}
+    [Field K] [Field F] [Algebra K F] [Algebra.IsQuadraticExtension K F] {σ : F ≃ₐ[K] F}
+    (hσ : σ ≠ 1) {v : HeightOneSpectrum (𝓞 K)} (w : HeightOneSpectrum (𝓞 F))
+    [w.asIdeal.LiesOver v.asIdeal] {w' : HeightOneSpectrum (𝓞 F)} :
+    w'.asIdeal.LiesOver v.asIdeal ↔ w' = w ∨ w' = σ • w := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have : Algebra.IsInvariant (𝓞 K) (𝓞 F) (F ≃ₐ[K] F) := ⟨fun x hx ↦ by
+      obtain ⟨y, hy⟩ := (Algebra.IsQuadraticExtension.mem_range_algebraMap_iff_apply_eq_self K F
+        hσ).2 (congrArg (algebraMap (𝓞 F) F) (hx σ))
+      exact ⟨⟨y, isIntegral_algebraMap_iff.1 (by rw [hy]; exact x.isIntegral_coe)⟩,
+        RingOfIntegers.ext hy⟩⟩
+    obtain ⟨τ, hτ⟩ := Algebra.IsInvariant.exists_smul_of_under_eq (𝓞 K) (𝓞 F) (F ≃ₐ[K] F)
+      w.asIdeal w'.asIdeal ((w.asIdeal.over_def v.asIdeal).symm.trans h.over)
+    rw [← HeightOneSpectrum.asIdeal_smul] at hτ
+    obtain rfl | rfl := Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq K F hσ τ
+    · exact .inl (by rw [HeightOneSpectrum.ext hτ, one_smul])
+    · exact .inr (HeightOneSpectrum.ext hτ)
+  · rintro (rfl | rfl)
+    · infer_instance
+    · rw [HeightOneSpectrum.asIdeal_smul]
+      infer_instance
+
+end Quadratic
 
 end NumberField
