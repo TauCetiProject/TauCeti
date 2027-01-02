@@ -26,6 +26,9 @@ common kernel. That the continuous dual has the same dimension as the space,
 `ContinuousLinearMap.dual_finrank_eq`, holds for any finite-dimensional Hausdorff topological vector
 space and is in `TauCeti.Topology.Algebra.Module.FiniteDimension`.
 
+For a finite ordered basis, `Module.Basis.norm_selectedCoords_le` bounds the norm of
+each coordinate projection by the norm of the full coordinate map.
+
 Two complements of the same space in a finite-dimensional space are continuously linearly
 isomorphic. This allows pointwise choices of complements to be identified with a single model.
 Any nonzero vector over `ℝ` or `ℂ` is the last basis vector `(0, 1)` of suitable linear
@@ -311,6 +314,28 @@ theorem exists_sq_opNorm_le_mul_sum_sq {κ F G : Type*} [Finite κ] [NormedAddCo
   linarith [Finset.single_le_sum (fun s _ ↦ hC s) (Finset.mem_univ s)]
 
 end TauCeti
+
+section
+
+open Set Set.powersetCard
+
+variable {𝕜 R : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  {k : ℕ} {ι : Type*} [LinearOrder ι]
+
+variable [NormedAddCommGroup R] [NormedSpace 𝕜 R] [Fintype ι]
+  (b : Module.Basis ι 𝕜 R)
+
+/-- All coordinate projections have a common operator norm bound. -/
+theorem Module.Basis.norm_selectedCoords_le (s : powersetCard ι k) :
+    ‖b.selectedCoords s‖ ≤ ‖b.equivFunL.toContinuousLinearMap‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
+  have he : b.selectedCoords s x = b.equivFunL x ∘ ofFinEmbEquiv.symm s :=
+    funext fun i ↦ by simp
+  rw [he]
+  exact (pi_norm_comp_le (b.equivFunL x) (ofFinEmbEquiv.symm s)).trans
+    (b.equivFunL.toContinuousLinearMap.le_opNorm x)
+
+end
 
 namespace Module.Basis
 

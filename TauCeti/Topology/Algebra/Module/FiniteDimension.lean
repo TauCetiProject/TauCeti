@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Hom.PowersetCard
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
@@ -40,6 +41,9 @@ continuous version.
 A linear map `T` on the algebraic dual of a finite-dimensional normed space is read as the
 continuous linear map `LinearMap.compCoeStrongDual T` on the continuous dual
 (`LinearMap.compCoeStrongDual_apply`).
+
+For a finite ordered basis, `Module.Basis.selectedCoords` is the continuous linear map
+that reads a fixed subset of coordinates in increasing order.
 
 Since every linear functional on a finite-dimensional Hausdorff topological vector space is
 continuous, the continuous dual `E →L[𝕜] 𝕜` has the same dimension as `E`:
@@ -597,6 +601,32 @@ equivalence. -/
     v.equivFunL.toLinearEquiv = v.equivFun := by
   ext x i
   simp [equivFun_apply]
+
+section
+
+open Set Set.powersetCard
+
+variable [LinearOrder ι] [Finite ι] (b : Basis ι 𝕜 E) {k : ℕ}
+
+/-- Project to the selected ambient coordinates in increasing order. -/
+noncomputable def selectedCoords (s : powersetCard ι k) :
+    E →L[𝕜] (Fin k → 𝕜) :=
+  (Pi.compRightL 𝕜 (fun _ ↦ 𝕜) (ofFinEmbEquiv.symm s)).comp
+    b.equivFunL.toContinuousLinearMap
+
+/-- The selected entry is the corresponding ambient coordinate. -/
+@[simp] theorem selectedCoords_apply (s : powersetCard ι k) (x : E) (i : Fin k) :
+    b.selectedCoords s x i = b.coord (ofFinEmbEquiv.symm s i) x := by
+  simp [selectedCoords]
+
+/-- The underlying linear map reads the selected coordinate forms. -/
+@[simp] theorem selectedCoords_toLinearMap (s : powersetCard ι k) :
+    (b.selectedCoords s).toLinearMap =
+      LinearMap.pi fun i ↦ b.coord (ofFinEmbEquiv.symm s i) := by
+  ext x i
+  simp
+
+end
 
 variable [Fintype ι]
 
