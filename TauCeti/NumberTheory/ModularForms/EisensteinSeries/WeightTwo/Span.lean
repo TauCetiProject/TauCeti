@@ -166,8 +166,8 @@ private lemma weightedG2_sub_mem_g2Span {p : ℕ} (hp : p.Prime) (hNM : N = M * 
       exact (hc (by rw [hWp_apply, hπι, sub_self])).elim
     push Not at hι
     rw [hWp_apply' hι, sub_zero] at hc
-    refine (nonempty_gammaSet_iff_of_eq_mul hNM c).mpr ⟨hW _ hc,
-      (nonempty_gammaSet_iff_ne_zero hp _).mpr fun h0 ↦ ?_⟩
+    refine (nonempty_gammaSet_iff_of_dvd_mul h (Dvd.intro_left M hNM.symm) hNM.dvd c).mpr
+      ⟨hW _ hc, (nonempty_gammaSet_iff_ne_zero hp _).mpr fun h0 ↦ ?_⟩
     obtain ⟨e, he⟩ :=
       (Function.Exact.piMap (fun _ : Fin 2 ↦ ZMod.exact_mulCastHom_castHom p hNM.symm) c).mp h0
     exact hι e he

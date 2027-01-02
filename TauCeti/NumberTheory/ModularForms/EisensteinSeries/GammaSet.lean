@@ -18,8 +18,8 @@ Mathlib's `EisensteinSeries.gammaSet N 1 a` is the set of coprime integer pairs 
 exactly the coprime pairs in `ZMod N`, equivalently the bottom rows modulo `N` of the inverses of
 matrices in `SL(2, ℤ)` (the form in which primitive residue pairs modulo simultaneous negation
 index the cusps of `Γ(N)`), and equivalently the residues of integer pairs whose gcd is prime to
-`N`. It also records how nonemptiness behaves under scalar multiplication, negation, reduction
-modulo a divisor, factorization of the level, and prime levels.
+`N`. It also records how nonemptiness behaves under scalar multiplication, negation and reduction
+modulo one or two divisors of the level, and at prime levels.
 
 ## Main results
 
@@ -38,8 +38,9 @@ modulo a divisor, factorization of the level, and prime levels.
 * `TauCeti.EisensteinSeries.nonempty_gammaSet_neg_iff`,
   `TauCeti.EisensteinSeries.exists_mem_gammaSet_neg_iff`: `gammaSet N r (-a)` is nonempty exactly
   when `gammaSet N r a` is.
-* `TauCeti.EisensteinSeries.nonempty_gammaSet_iff_of_eq_mul`: a residue pair modulo `N = M * K`
-  lifts to a coprime pair exactly when its reductions modulo `M` and modulo `K` both do.
+* `TauCeti.EisensteinSeries.nonempty_gammaSet_iff_of_dvd_mul`: for divisors `M` and `K` of `N`
+  with `N ∣ M * K`, a residue pair modulo `N` lifts to a coprime pair exactly when its reductions
+  modulo `M` and modulo `K` both do.
 * `TauCeti.EisensteinSeries.nonempty_gammaSet_iff_ne_zero`: modulo a prime `p`, a residue pair
   lifts to a coprime pair exactly when it is nonzero.
 -/
@@ -130,15 +131,18 @@ theorem exists_mem_gammaSet_neg_iff {r : ℕ} (a : Fin 2 → ZMod N) :
     (∃ x, x ∈ gammaSet N r (-a)) ↔ ∃ x, x ∈ gammaSet N r a := by
   simpa only [nonempty_subtype] using nonempty_gammaSet_neg_iff a
 
-/-- A residue pair modulo `N = M * K` lifts to a coprime integer pair exactly when its reductions
-modulo `M` and modulo `K` both do. -/
-theorem nonempty_gammaSet_iff_of_eq_mul {M K : ℕ} (h : N = M * K) (c : Fin 2 → ZMod N) :
+/-- If `M` and `K` divide `N` and `N` divides `M * K`, a residue pair modulo `N` lifts to a coprime
+integer pair exactly when its reductions modulo `M` and modulo `K` both do. This covers both
+`N = M * K` and `N = lcm M K`. -/
+theorem nonempty_gammaSet_iff_of_dvd_mul {M K : ℕ} (hM : M ∣ N) (hK : K ∣ N) (hN : N ∣ M * K)
+    (c : Fin 2 → ZMod N) :
     Nonempty (gammaSet N 1 c) ↔
-      Nonempty (gammaSet M 1 (ZMod.castHom ⟨K, h⟩ (ZMod M) ∘ c)) ∧
-        Nonempty (gammaSet K 1 (ZMod.castHom ⟨M, by rw [h, mul_comm]⟩ (ZMod K) ∘ c)) := by
-  rw [nonempty_gammaSet_iff_coprime_val, nonempty_gammaSet_castHom_iff_coprime_val ⟨K, h⟩,
-    nonempty_gammaSet_castHom_iff_coprime_val ⟨M, by rw [h, mul_comm]⟩,
-    ← Nat.coprime_mul_iff_right, ← h]
+      Nonempty (gammaSet M 1 (ZMod.castHom hM (ZMod M) ∘ c)) ∧
+        Nonempty (gammaSet K 1 (ZMod.castHom hK (ZMod K) ∘ c)) := by
+  rw [nonempty_gammaSet_iff_coprime_val, nonempty_gammaSet_castHom_iff_coprime_val hM,
+    nonempty_gammaSet_castHom_iff_coprime_val hK]
+  exact ⟨fun h ↦ ⟨h.coprime_dvd_right hM, h.coprime_dvd_right hK⟩,
+    fun h ↦ (h.1.mul_right h.2).coprime_dvd_right hN⟩
 
 /-- Modulo a prime `p`, a residue pair lifts to a coprime integer pair exactly when it is
 nonzero. -/
