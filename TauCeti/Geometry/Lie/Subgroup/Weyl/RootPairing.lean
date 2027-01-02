@@ -12,7 +12,7 @@ import TauCeti.Geometry.Lie.Subgroup.Weyl.Faithful
 import TauCeti.Geometry.Lie.Subgroup.Weyl.Finite
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
-import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
+import TauCeti.RepresentationTheory.ReflectingHyperplane.Wall
 
 /-!
 # The Weyl group of a maximal torus is the Weyl group of its root pairing
