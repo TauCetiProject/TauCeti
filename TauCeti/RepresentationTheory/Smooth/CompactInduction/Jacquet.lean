@@ -900,8 +900,7 @@ theorem nonempty_jacquetFunctor_cIndFunctor_obj_iso_of_forall_mem [WeaklyLocally
     T.toLinearMap
     (fun n v ↦ by
       refine congrArg T ((twist_obj_obj_ρ_apply _ hδ X _ v).trans ?_)
-      rw [hXN n n.property, MonoidHom.mem_ker.1 (hδN n.property), one_smul]
-      rfl)
+      rw [hXN n n.property, MonoidHom.mem_ker.1 (hδN n.property), one_smul, one_apply_eq_self])
     (fun v hv ↦ by
       rw [show v = 0 from T.map_eq_zero_iff.1 hv]
       exact zero_mem _)

@@ -16,12 +16,12 @@ import TauCeti.Topology.Maps.OpenQuotient
 /-!
 # The double coset filtration of the flag variety of `GLₙ`
 
-Let `F` be a topological field and let `B` be the group of upper triangular matrices in
-`G = GLₙ(F)`. The `B`-orbits on `G ⧸ B` are the images of the Bruhat cells `B w B`, for the
-permutations `w`. This file transfers the topology of the cells to the orbits. Each orbit is locally
-closed, and the permutations can be listed so that the union of the first `k` orbits is open for
-every `k`. This is the hypothesis on the order of the double cosets in the Mackey filtration
-`Representation.compactInductionMackeyFiltration` of a representation induced from `B`.
+Let `F` be a topological field whose points are closed, and let `B` be the group of upper
+triangular matrices in `G = GLₙ(F)`. The `B`-orbits on `G ⧸ B` are the images of the Bruhat cells
+`B w B`, for the permutations `w`. This file transfers the topology of the cells to the orbits. Each
+orbit is locally closed, and the permutations can be listed so that the union of the first `k`
+orbits is open for every `k`. This is the hypothesis on the order of the double cosets in the Mackey
+filtration `Representation.compactInductionMackeyFiltration` of a representation induced from `B`.
 
 ## Main results
 
@@ -54,16 +54,18 @@ theorem mk_mem_range_mackeyCoset_permutationGL_iff (w : Equiv.Perm (Fin n)) (g :
     mem_doubleCoset_iff_mk_mem_orbit, range_eq_orbit (mackeyCoset_smul _ _ _), mackeyCoset_mk,
     Subgroup.coe_one, one_mul]
 
-/-- **The `B`-orbits on `GLₙ(F) ⧸ B` are locally closed.** -/
+/-- **The `B`-orbits on `GLₙ(F) ⧸ B` are locally closed**, over a topological field whose points are
+closed. -/
 theorem isLocallyClosed_range_mackeyCoset_permutationGL (w : Equiv.Perm (Fin n)) :
     IsLocallyClosed (Set.range (mackeyCoset (permutationGL (k := F) w) B B)) := by
   rw [← QuotientGroup.isOpenQuotientMap_mk.isLocallyClosed_preimage_iff]
   convert GeneralLinearGroup.isLocallyClosed_setOf_bruhatPerm_eq (F := F) w using 1
   exact Set.ext fun g ↦ mk_mem_range_mackeyCoset_permutationGL_iff w g
 
-/-- **The Bruhat cells can be listed with open initial unions.** There is a list of the permutations
-such that the permutation matrices represent each double coset of `B` in `GLₙ(F)` once, and such
-that the union of the first `k` of the `B`-orbits on `GLₙ(F) ⧸ B` is open for every `k`. -/
+/-- **The Bruhat cells can be listed with open initial unions**, over a topological field whose
+points are closed. There is a list of the permutations such that the permutation matrices represent
+each double coset of `B` in `GLₙ(F)` once, and such that the union of the first `k` of the
+`B`-orbits on `GLₙ(F) ⧸ B` is open for every `k`. -/
 theorem exists_equiv_isOpen_mackeyOrbitUnion_permutationGL :
     ∃ e : Fin (Nat.card (Equiv.Perm (Fin n))) ≃ Equiv.Perm (Fin n),
       (Function.Bijective fun i ↦ DoubleCoset.mk B B (permutationGL (k := F) (e i))) ∧

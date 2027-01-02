@@ -26,6 +26,8 @@ vector transforming by `detProdChar b χ` is fixed by the unipotent part, transf
 
 * `TauCeti.permutationGL_mem_leviSubgroup`: block-preserving permutation matrices lie in
   `leviSubgroup b R`.
+* `TauCeti.permutationGL_mem_normalizer_leviSubgroup`: permutation matrices normalize
+  `leviSubgroup b R` for injective `b`, the group of diagonal matrices.
 * `TauCeti.BlockTriangularGroup.detProdCharOn`: the determinant-product character using only a
   specified finite set of blocks.
 * `TauCeti.BlockTriangularGroup.detProdChar`: the determinant-product character on
@@ -67,6 +69,14 @@ theorem permutationGL_mem_leviSubgroup [DecidableEq m] {b : m → α} {σ : Equi
   refine (mem_leviSubgroup b).mpr fun i j hij ↦ ?_
   have hne : σ.symm i ≠ j := fun h ↦ hij (by rw [← h, ← hσ (σ.symm i), Equiv.apply_symm_apply])
   simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Equiv.Perm.inv_def, hne]
+
+/-- If the labelling `b` is injective, so that `leviSubgroup b R` is the group of diagonal matrices,
+then the permutation matrices normalize it. -/
+theorem permutationGL_mem_normalizer_leviSubgroup [DecidableEq m] {b : m → α}
+    (hb : Function.Injective b) (σ : Equiv.Perm m) :
+    permutationGL (k := R) σ ∈ Subgroup.normalizer (leviSubgroup b R : Set (GL m R)) := by
+  rw [leviSubgroup_eq_range_diagonal_of_injective hb]
+  exact permutationGL_mem_normalizer_range_diagonal σ
 
 namespace BlockTriangularGroup
 

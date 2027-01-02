@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.To
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Group.Pi.Lemmas
+import TauCeti.Algebra.BigOperators.Finset.SymmDiff
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Finset.Basic
 
@@ -49,6 +50,10 @@ the character `t ↦ ∏ i, θ i (t i) * |t i|^((N - 1)/2)`.
 * `TauCeti.borelModulusChar_one`, `TauCeti.borelModulusChar_mul`, `TauCeti.borelModulusChar_inv`,
   `TauCeti.borelModulusChar_pow`: multiplicativity of `borelModulusChar` in the base character `ν`.
 * `TauCeti.map_borelModulusChar`: compatibility with homomorphisms of the target.
+* `TauCeti.borelModulusChar_mul_borelModulusChar_comp_perm`: for a permutation `w` of `m`, the
+  identity `δ_ℬ(t) * δ_ℬ(t ∘ w) = (∏ ν (t i) * (ν (t j))⁻¹) ^ 2`, for the product over the pairs
+  with `i < j` and `w⁻¹ i < w⁻¹ j`. For the positive roots `Φ⁺` it says that
+  `∑_{Φ⁺} α + ∑_{w Φ⁺} α = 2 ∑_{Φ⁺ ∩ w Φ⁺} α`, because `-Φ⁺` and `Φ⁺` partition the roots.
 * `TauCeti.shiftedTorusChar_eq_borelModulusChar_mul`: the normalized principal-series
   factorization `shiftedTorusChar (ν_half ^ 2) θ t = borelModulusChar ν_half t * ∏ i, θ i (t i) *`
   `ν_half (t i) ^ (|m| - 1)`.
@@ -180,6 +185,19 @@ theorem borelModulusChar_pow (ν : G →* H) (n : ℕ) :
   rw [mul_pow, inv_pow]
 
 end BorelModulus
+
+/-- **The identity of roots for a Weyl group element.** The modulus character at `t`, times its
+value at `t ∘ w`, is the square of the product of the `ν (t i) * (ν (t j))⁻¹` over the pairs with
+`i < j` and `w⁻¹ i < w⁻¹ j`. -/
+theorem borelModulusChar_mul_borelModulusChar_comp_perm {m G H : Type*} [Fintype m] [LinearOrder m]
+    [Monoid G] [CommGroup H] (ν : G →* H) (w : Equiv.Perm m) (t : m → G) :
+    borelModulusChar ν t * borelModulusChar ν (t ∘ w) =
+      (∏ p : m × m with p.1 < p.2 ∧ w.symm p.1 < w.symm p.2, ν (t p.1) * (ν (t p.2))⁻¹) ^ 2 := by
+  refine .trans ?_ <| prod_filter_lt_mul_prod_filter_lt_eq_sq (b := id) Function.injective_id
+    w.symm.injective (fun p ↦ ν (t p.1) * (ν (t p.2))⁻¹) fun p ↦ by simp
+  rw [borelModulusChar_apply, borelModulusChar_apply]
+  refine congrArg₂ _ rfl (Finset.prod_equiv (w.prodCongr w) (fun p ↦ ?_) fun p _ ↦ rfl)
+  simp
 
 section FinSpecialization
 

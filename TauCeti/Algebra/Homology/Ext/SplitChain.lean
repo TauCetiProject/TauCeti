@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Ext.Realization
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Fin
 
 /-!
 # A filtered object with no extensions between its graded pieces is their direct sum
@@ -17,8 +17,7 @@ direct sum of the `Zᵢ`.
 
 ## Main results
 
-* `CategoryTheory.ShortComplex.ShortExact.nonempty_iso_biproduct_of_subsingleton_ext`: this
-  isomorphism.
+* `TauCeti.nonempty_iso_biproduct_of_shortExact_of_subsingleton_ext`: this isomorphism.
 -/
 
 public section
@@ -27,31 +26,24 @@ open CategoryTheory Limits Abelian
 
 universe w v u
 
-namespace CategoryTheory.ShortComplex.ShortExact
+namespace TauCeti
 
 -- An abelian category has finite biproducts, but Mathlib does not make this an instance.
 attribute [local instance] Abelian.hasFiniteBiproducts
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
 
-/-- The direct sum of `n + 1` objects is that of the first `n` and of the last one. -/
-private noncomputable def biprodIsoLast {n : ℕ} (Z : Fin (n + 1) → C) :
-    (⨁ fun i : Fin n ↦ Z i.castSucc) ⊞ Z (Fin.last n) ≅ ⨁ Z :=
-  biprod.braiding _ _ ≪≫
-    biprod.mapIso (eqToIso (by simp)) (biproduct.mapIso fun i ↦ eqToIso (by simp)) ≪≫
-    (TauCeti.biproductOptionIso (Z ∘ finSuccEquivLast.symm)).symm ≪≫
-    biproduct.whiskerEquiv finSuccEquivLast.symm fun _ ↦ Iso.refl _
-
 /-- **A chain of extensions splits if the graded pieces have no extensions.** Suppose that
 `0 → Yᵢ → Yᵢ₊₁ → Zᵢ → 0` is exact for `i < n`, that `Y₀ = 0`, and that `Ext¹(Zᵢ, Zⱼ) = 0` for all
 `j < i`. Then `Yₙ` is isomorphic to the direct sum of the `Zᵢ`. -/
-theorem nonempty_iso_biproduct_of_subsingleton_ext [HasExt.{w} C] {n : ℕ} {Y : Fin (n + 1) → C}
-    {Z : Fin n → C} {f : ∀ i : Fin n, Y i.castSucc ⟶ Y i.succ} {g : ∀ i : Fin n, Y i.succ ⟶ Z i}
-    {hfg : ∀ i, f i ≫ g i = 0} (h : ∀ i, (ShortComplex.mk (f i) (g i) (hfg i)).ShortExact)
+theorem nonempty_iso_biproduct_of_shortExact_of_subsingleton_ext [HasExt.{w} C] {n : ℕ}
+    {Y : Fin (n + 1) → C} {Z : Fin n → C} {f : ∀ i : Fin n, Y i.castSucc ⟶ Y i.succ}
+    {g : ∀ i : Fin n, Y i.succ ⟶ Z i} {hfg : ∀ i, f i ≫ g i = 0}
+    (h : ∀ i, (ShortComplex.mk (f i) (g i) (hfg i)).ShortExact)
     (h₀ : IsZero (Y 0)) (hZ : ∀ i j, j < i → Subsingleton (Ext.{w} (Z i) (Z j) 1)) :
     Nonempty (Y (Fin.last n) ≅ ⨁ Z) := by
   induction n with
-  | zero => exact ⟨h₀.iso (TauCeti.isZero_biproduct_of_isEmpty Z)⟩
+  | zero => exact ⟨h₀.iso (isZero_biproduct_of_isEmpty Z)⟩
   | succ n ih =>
     obtain ⟨e⟩ := ih (Y := fun i ↦ Y i.castSucc) (Z := fun i ↦ Z i.castSucc)
       (f := fun i ↦ f i.castSucc) (g := fun i ↦ g i.castSucc) (fun i ↦ h i.castSucc) h₀
@@ -65,6 +57,6 @@ theorem nonempty_iso_biproduct_of_subsingleton_ext [HasExt.{w} C] {n : ℕ} {Y :
       have hx : x.comp (Ext.mk₀ e.hom) (add_zero 1) = 0 := Subsingleton.elim _ _
       simpa using congrArg (fun y ↦ y.comp (Ext.mk₀ e.inv) (add_zero 1)) hx
     obtain ⟨σ⟩ := (h (Fin.last n)).extClass_eq_zero_iff_nonempty_splitting.1 (Subsingleton.elim _ _)
-    exact ⟨σ.isoBinaryBiproduct ≪≫ biprod.mapIso e (Iso.refl _) ≪≫ biprodIsoLast Z⟩
+    exact ⟨σ.isoBinaryBiproduct ≪≫ biprod.mapIso e (Iso.refl _) ≪≫ (biproductFinSuccIso Z).symm⟩
 
-end CategoryTheory.ShortComplex.ShortExact
+end TauCeti
