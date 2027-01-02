@@ -28,8 +28,10 @@ linearly equivalent to zero. It follows that `h⁰(K + K) = h¹(-K) = 1`.
   the inverse on global sections is the Serre duality functional of the corresponding
   differential section.
 * `TauCeti.RiemannSurface.tangentDivisorDualityEquiv`: the specialization to the divisor `-K`.
-* `TauCeti.RiemannSurface.tangentDivisorDualityEquiv_def`: its expression as divisor Serre
-  duality followed by transport along the divisor equality.
+* `TauCeti.RiemannSurface.tangentDivisorDualityEquiv_symm_apply_eq_serreDualityMap`:
+  the inverse on a section of `𝒪_(K + K)` is the Serre duality functional of its product with `ω`.
+* `TauCeti.RiemannSurface.tangentDivisorDualityEquiv_symm_apply`:
+  evaluation of that functional by the residue pairing.
 * `TauCeti.RiemannSurface.IsCanonicalDivisor.finrank_divisorSheaf_add_self_of_genus_eq_one`:
   `h⁰(K + K) = 1` in genus one.
 * `TauCeti.RiemannSurface.IsCanonicalDivisor.finrank_divisorCechCohomology_neg_one_of_genus_eq_one`:
@@ -121,21 +123,51 @@ def tangentDivisorDualityEquiv (ω : OneForm X) (hω : ∀ x, ω.MeromorphicAt x
     (hω₀ : ∀ x, ω.order x ≠ ⊤) :
     Module.Dual ℂ (divisorCechCohomology (-ω.divisor) 1) ≃ₗ[ℂ]
       ((divisorSheaf (ω.divisor + ω.divisor)).obj.obj (op ⊤)) :=
-  (divisorSerreDualityEquiv ω hω hω₀ (-ω.divisor)).trans
-    (LinearEquiv.cast
-      (M := fun D : WeilDivisor X ↦ ↥((divisorSheaf (D + ω.divisor)).obj.obj (op ⊤)))
-      (neg_neg ω.divisor))
+  let sectionsIso := ((sheafSections _ _).obj (op ⊤)).mapIso
+    (differentialSheafIsoDivisorSheaf (D := -(-ω.divisor)) (E := ω.divisor + ω.divisor) ω hω
+      (fun x ↦ by simpa [WeilDivisor.coeff] using (OneForm.coe_coeff_divisor hω (hω₀ x)).symm))
+  (serreDualityEquiv (-ω.divisor)).symm.trans <|
+    (differentialSheafSectionsEquiv (-(-ω.divisor)) ⊤).symm.trans sectionsIso.toLinearEquiv
 
-/-- The tangent specialization is divisor Serre duality at `-div ω`, followed by transport
-of the global sections along `-(-div ω) = div ω`. -/
-theorem tangentDivisorDualityEquiv_def (ω : OneForm X) (hω : ∀ x, ω.MeromorphicAt x)
-    (hω₀ : ∀ x, ω.order x ≠ ⊤) :
-    tangentDivisorDualityEquiv ω hω hω₀ =
-      (divisorSerreDualityEquiv ω hω hω₀ (-ω.divisor)).trans
-        (LinearEquiv.cast
-          (M := fun D : WeilDivisor X ↦ ↥((divisorSheaf (D + ω.divisor)).obj.obj (op ⊤)))
-          (neg_neg ω.divisor)) :=
-  (rfl)
+-- Cancel the composites before the inverse is rewritten to the residue functional.
+/-- Tangent divisor duality followed by its inverse recovers the functional. -/
+@[simp↓ high]
+theorem tangentDivisorDualityEquiv_symm_apply_apply (ω : OneForm X) (hω : ∀ x, ω.MeromorphicAt x)
+    (hω₀ : ∀ x, ω.order x ≠ ⊤) (φ : Module.Dual ℂ (divisorCechCohomology (-ω.divisor) 1)) :
+    (tangentDivisorDualityEquiv ω hω hω₀).symm (tangentDivisorDualityEquiv ω hω hω₀ φ) = φ :=
+  LinearEquiv.symm_apply_apply _ φ
+
+/-- The inverse followed by tangent divisor duality recovers the global section. -/
+@[simp↓]
+theorem tangentDivisorDualityEquiv_apply_symm_apply (ω : OneForm X) (hω : ∀ x, ω.MeromorphicAt x)
+    (hω₀ : ∀ x, ω.order x ≠ ⊤) (s : (divisorSheaf (ω.divisor + ω.divisor)).obj.obj (op ⊤)) :
+    tangentDivisorDualityEquiv ω hω hω₀ ((tangentDivisorDualityEquiv ω hω hω₀).symm s) = s :=
+  LinearEquiv.apply_symm_apply _ s
+
+/-- The inverse on a global section of `𝒪_(K + K)` is the Serre duality functional of its product
+with `ω` in `Ω_{-(-K)}`, where `K = div ω`. -/
+@[simp↓]
+theorem tangentDivisorDualityEquiv_symm_apply_eq_serreDualityMap (ω : OneForm X)
+    (hω : ∀ x, ω.MeromorphicAt x) (hω₀ : ∀ x, ω.order x ≠ ⊤)
+    (s : (divisorSheaf (ω.divisor + ω.divisor)).obj.obj (op ⊤)) :
+    (tangentDivisorDualityEquiv ω hω hω₀).symm s =
+      serreDualityMap (-ω.divisor) (differentialSheafSectionsEquiv (-(-ω.divisor)) ⊤
+        ((differentialSheafIsoDivisorSheaf ω hω (fun x ↦ by
+          simpa [WeilDivisor.coeff] using
+            (OneForm.coe_coeff_divisor hω (hω₀ x)).symm)).inv.hom.app (op ⊤) s)) := by
+  simp [tangentDivisorDualityEquiv]
+
+/-- The functional corresponding to a section of `𝒪_(K + K)` evaluates by the residue pairing
+with the section of `Ω_{-(-K)}` obtained by multiplying by `ω`. `simp` proves this equality. -/
+theorem tangentDivisorDualityEquiv_symm_apply (ω : OneForm X) (hω : ∀ x, ω.MeromorphicAt x)
+    (hω₀ : ∀ x, ω.order x ≠ ⊤) (s : (divisorSheaf (ω.divisor + ω.divisor)).obj.obj (op ⊤))
+    (ξ : divisorCechCohomology (-ω.divisor) 1) :
+    (tangentDivisorDualityEquiv ω hω hω₀).symm s ξ =
+      serreDualityPairing (-ω.divisor) ξ (differentialSheafSectionsEquiv (-(-ω.divisor)) ⊤
+        ((differentialSheafIsoDivisorSheaf ω hω (fun x ↦ by
+          simpa [WeilDivisor.coeff] using
+            (OneForm.coe_coeff_divisor hω (hω₀ x)).symm)).inv.hom.app (op ⊤) s)) := by
+  rw [tangentDivisorDualityEquiv_symm_apply_eq_serreDualityMap, serreDualityMap_apply]
 
 /-- In genus one, twice any canonical divisor has a one-dimensional space of global sections. -/
 theorem IsCanonicalDivisor.finrank_divisorSheaf_add_self_of_genus_eq_one {K : WeilDivisor X}
