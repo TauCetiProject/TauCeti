@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Approximation
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
-import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.IntegralLimit
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 
@@ -503,13 +502,9 @@ theorem IsControlProcess.stochIntegral_add (hA : B.IsControlProcess X A 𝓕 P)
       ((h₁.eventually_lt_controlTime ω t).and (h₂.eventually_lt_controlTime ω t)).exists
     exact ⟨k, lt_min hk₁ hk₂⟩
   · simp only [SimpleProcess.coe_add, add_sub_add_comm]
-    have h_meas {V : ι → Ω → E} (hV : IsStronglyPredictable 𝓕 V) (U : SimpleProcess E 𝓕) :
-        Measurable fun p : ι × Ω ↦ ‖(⇑U - V) p.1 p.2‖ₑ :=
-      ((U.isStronglyPredictable.sub hV).stronglyMeasurable_uncurry.mono
-        𝓕.predictable_le_prod).eNorm
     exact P.tendsto_controlNormSq_add hA.measurable_stieltjesMeasureOfMono (hρ k).measurable'
-      (fun n ↦ h_meas hV₁.isStronglyPredictable (W₁ n))
-      (fun n ↦ h_meas hV₂.isStronglyPredictable (W₂ n))
+      (fun n ↦ ((W₁ n).isStronglyPredictable.sub hV₁.isStronglyPredictable).measurable_eNorm)
+      (fun n ↦ ((W₂ n).isStronglyPredictable.sub hV₂.isStronglyPredictable).measurable_eNorm)
       (Tendsto.controlNormSq_of_le (h₁.tendsto_controlNormSq k)
         (ae_of_all _ fun ω ↦ min_le_left _ _))
       (Tendsto.controlNormSq_of_le (h₂.tendsto_controlNormSq k)

@@ -862,6 +862,16 @@ theorem MeasureTheory.IsStronglyPredictable.stronglyMeasurable_path {ι Ω E : T
     StronglyMeasurable (fun t ↦ H t ω) :=
   (hH.mono ℱ.predictable_le_prod).of_uncurry_right
 
+/-- The norm of a strongly predictable process is jointly measurable in time and in the sample
+point. Applied to a difference of strongly predictable processes, this gives the joint measurability
+of their distance. -/
+theorem MeasureTheory.IsStronglyPredictable.measurable_eNorm {ι Ω E : Type*}
+    {m : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace ι] [ClosedIicTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    [TopologicalSpace E] [ContinuousENorm E] {ℱ : Filtration ι m} {H : ι → Ω → E}
+    (hH : IsStronglyPredictable ℱ H) : Measurable fun p : ι × Ω ↦ ‖H p.1 p.2‖ₑ :=
+  (hH.stronglyMeasurable_uncurry.mono ℱ.predictable_le_prod).eNorm
+
 /-- Each time-section (path) of a strongly predictable process has measurable squared extended
 norm `t ↦ ‖H t ω‖ₑ ^ 2`. -/
 theorem MeasureTheory.IsStronglyPredictable.measurable_enorm_sq_path {ι Ω E : Type*}

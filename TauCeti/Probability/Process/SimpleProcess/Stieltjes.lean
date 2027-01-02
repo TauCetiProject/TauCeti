@@ -5,17 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
-public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
-public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 public import TauCeti.Probability.Process.SimpleProcess.Basic
-public import TauCeti.Probability.Process.Variation
+public import TauCeti.Probability.Process.Stieltjes.FiniteVariation
 import TauCeti.MeasureTheory.Integral.Lebesgue.Variation
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 import TauCeti.Order.Interval.Finite
-import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.NormalForm
 
 /-!
@@ -46,6 +42,9 @@ variation `|X|`, which is the path of the variation process `TauCeti.variationPr
   for a vector measure with the increments of `X`;
   `TauCeti.SimpleProcess.integral_apply_sub_eq_setIntegral` is the version for the increments of the
   integral.
+* `TauCeti.HasFiniteVariation.stieltjesIntegralProcess_simpleProcess`: against a process of finite
+  variation, and for complete `F` and `G`, the elementary integral is the Stieltjes integral
+  process.
 * `TauCeti.SimpleProcess.integral_apply_eq_setIntegral_stieltjesMeasureOfMono`: the case of a
   monotone right-continuous path.
 * `TauCeti.SimpleProcess.integral_apply_eq_setIntegral_vectorMeasureIcc`: the case of a path of
@@ -148,6 +147,33 @@ theorem integral_apply_eq_setIntegral_vectorMeasureIcc [MeasurableSpace ι] [Top
   V.integral_apply_eq_setIntegral (measure_ne_top _ _) fun u v huv hv ↦
     hX.vectorMeasureIcc_Ioc bot_le (hX_rc u ⟨bot_le, huv.trans hv⟩) (hX_rc v ⟨bot_le, hv⟩)
       ⟨bot_le, huv.trans hv⟩ ⟨bot_le, hv⟩ huv
+
+section FiniteVariation
+
+variable [MeasurableSpace ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+  [BorelSpace ι] [CompactIccSpace ι] [CompleteSpace F]
+
+omit [NormedSpace ℝ F] in
+/-- A simple process is Stieltjes integrable against every process. -/
+theorem stieltjesIntegrable (V : SimpleProcess E 𝓕) (X : ι → Ω → F) : StieltjesIntegrable V X :=
+  let ⟨C, hC⟩ := V.exists_norm_coe_le
+  stieltjesIntegrable_of_bddAbove (fun _ ↦ V.isStronglyPredictable.stronglyMeasurable_path)
+    fun ω _ ↦ ⟨C, forall_mem_image.2 fun s _ ↦ hC s ω⟩
+
+/-- **Agreement with the Stieltjes integral process.** Against a process of finite variation, the
+Stieltjes integral process of a simple process is its elementary integral. Both the space `F` of
+values of the integrator and the space `G` of values of the integral are complete. -/
+theorem _root_.TauCeti.HasFiniteVariation.stieltjesIntegralProcess_simpleProcess [CompleteSpace G]
+    (hX : HasFiniteVariation X) (B : E →L[ℝ] F →L[ℝ] G) (V : SimpleProcess E 𝓕) :
+    B.stieltjesIntegralProcess V X = (V ●[B] X) := by
+  ext t ω
+  have hX_bv := hX.locallyBoundedVariationOn ω
+  rw [B.stieltjesIntegralProcess_apply, stieltjesIntegral_def]
+  refine (V.integral_apply_eq_setIntegral (measure_ne_top _ _) fun u v huv hv ↦ ?_).symm
+  rw [hX_bv.stieltjesMeasureIic_Ioc (hX.isRightContinuous ω) huv, min_eq_left hv,
+    min_eq_left (huv.trans hv)]
+
+end FiniteVariation
 
 section Monotone
 

@@ -56,7 +56,9 @@ The lower integral of a nonnegative integrand cut off at `τ` is the stopped cum
 integral. This pathwise identity includes infinite energies and infinite stopping times;
 taking `f s ω = ‖H s ω‖ₑ ^ 2` identifies the square energy of the cutoff integrand
 with the stopped square energy. In particular, it does not replace an infinite energy
-by the fallback value of a Bochner integral.
+by the fallback value of a Bochner integral. Similarly, cutting the integrand off outside `]]σ, τ[[`
+restricts its pathwise lower integral to the times strictly between `σ` and `τ`
+(`TauCeti.lintegral_indicator_stochIoo`).
 
 ## References
 
@@ -487,6 +489,26 @@ theorem setLIntegral_ite_le_eq_stoppedProcess (f : ι → Ω → ℝ≥0∞)
       by_cases hs : s ≤ u <;> simp [hs]
     rw [he, lintegral_indicator measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic,
       Iic_inter_Ioc_of_le hut]
+
+omit [Nonempty ι] in
+/-- Cutting a nonnegative integrand off outside the stochastic interval `]]σ, τ[[` restricts its
+lower integral along the path of `ω` to the times strictly between `σ ω` and `τ ω`. No measurability
+of the random times or of the integrand is needed. -/
+theorem lintegral_indicator_stochIoo (f : ι × Ω → ℝ≥0∞) (σ τ : Ω → WithTop ι) (μ : Measure ι)
+    (ω : Ω) :
+    ∫⁻ s, (stochIoo σ τ).indicator f (s, ω) ∂μ =
+      ∫⁻ s in {s : ι | σ ω < s ∧ (s : WithTop ι) < τ ω}, f (s, ω) ∂μ := by
+  have h_left : MeasurableSet {s : ι | σ ω < s} := by
+    cases σ ω with
+    | top => simp
+    | coe a => simpa only [WithTop.coe_lt_coe, Ioi_def] using measurableSet_Ioi
+  have h_right : MeasurableSet {s : ι | (s : WithTop ι) < τ ω} := by
+    cases τ ω with
+    | top => simp
+    | coe b => simpa only [WithTop.coe_lt_coe, Iio_def] using measurableSet_Iio
+  have h_meas : MeasurableSet {s : ι | σ ω < s ∧ (s : WithTop ι) < τ ω} := h_left.inter h_right
+  rw [← lintegral_indicator h_meas]
+  simp only [indicator, mem_stochIoo, mem_ofPred_eq]
 
 end TauCeti
 
