@@ -217,7 +217,6 @@ private theorem isIrreducible_normalizedParabolicIndGL_fin_two (hr : (r : ℂ) ^
     ((normalizedParabolicIndGL.{0, 0, 0, 0} ℂ id r).obj hχ.smoothRep).obj.ρ.IsIrreducible := by
   -- The space of `hχ.smoothRep` is `ℂ`.
   have : Nontrivial hχ.smoothRep.obj := inferInstanceAs (Nontrivial ℂ)
-  have := nontrivial_normalizedParabolicIndGL_obj.{0, 0, 0, 0} r hχ.smoothRep
   exact isIrreducible_of_model
     (unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one hr) (toFun hχ r)
     (toFun_injective hχ) (toFun_ρ_apply hχ) (toFun_mk_mul hχ h) h₁ h₂

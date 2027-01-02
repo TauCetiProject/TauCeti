@@ -230,7 +230,7 @@ theorem indEvalOne_surjective [NonarchimedeanGroup G] (Y : SmoothRep.{max v w} A
   exact ⟨⟨f, hf⟩, (indEvalOne_hom_apply Y _).trans hf1⟩
 
 /-- The smooth induction of a nonzero representation is not zero when `G` is nonarchimedean. -/
-theorem nontrivial_indFunctor_obj [NonarchimedeanGroup G] (Y : SmoothRep.{max v w} A H)
+instance nontrivial_indFunctor_obj [NonarchimedeanGroup G] (Y : SmoothRep.{max v w} A H)
     [Nontrivial Y.obj] : Nontrivial ((indFunctor.{u, v, w} A H).obj Y).obj :=
   (indEvalOne_surjective Y).nontrivial
 

@@ -100,10 +100,16 @@ theorem normalizedParabolicIndGL_obj_apply_mul (W : SmoothRep.{max v v' w} A (le
   exact twistedParabolicInd_obj_apply_mul.{u, max v v', max v v', w} _ _ W f p g
 
 /-- The normalized parabolic induction of a nonzero representation is not zero. -/
-theorem nontrivial_normalizedParabolicIndGL_obj (W : SmoothRep.{max v v' w} A (leviSubgroup b F))
+instance nontrivial_normalizedParabolicIndGL_obj (W : SmoothRep.{max v v' w} A (leviSubgroup b F))
     [Nontrivial W.obj] : Nontrivial ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj :=
   -- The inflated and twisted representation has the same space as `W`.
-  @nontrivial_indFunctor_obj.{u, max v v', w} _ _ _ _ _ _ _ _ _ ‹Nontrivial W.obj›
+  have : Nontrivial ((twist _ (Subgroup.isSmoothCharacter_modulusChar
+      (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
+      (one_lt_natCard_residueField (K := F) (R := ℕ))
+      (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r)).obj
+        ((resFunctor A (continuousLeviProjection b F)).obj W)).obj :=
+    inferInstanceAs (Nontrivial W.obj)
+  nontrivial_indFunctor_obj.{u, max v v', w} _
 
 /-- **Normalized parabolic induction preserves central characters**: if the scalar matrix `z` acts
 on `σ` by `c`, then it acts on the normalized parabolic induction of `σ` by `c`. -/
