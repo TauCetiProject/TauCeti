@@ -48,6 +48,9 @@ the divergence behind Rényi differential privacy.
   finite.
 * `renyiDiv_cond`: the divergence of a conditional law `Q[|A]` from `Q` is `-log Q(A)` for every
   order `α` with `0 < α`, `α ≠ 1`.
+* `MeasureTheory.Measure.ofReal_one_sub_mul_renyiDiv_cond`: in the other direction,
+  `(1 - α) D_α(Q ‖ Q[|A]) = -α log Q(A)` for finite `Q`, `Q(A) ≠ 0` and `0 < α < 1`, truncated to
+  `0` if `Q(A) > 1`.
 * `ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub`: the skew symmetry
   `(1 - α) D_α(P ‖ Q) = α D_{1-α}(Q ‖ P)` for `0 < α < 1`.
 * `renyiDiv_eq_top_of_not_absolutelyContinuous`: for `α > 1` the divergence is `∞` unless
@@ -317,6 +320,20 @@ theorem renyiDiv_cond [IsFiniteMeasure Q] {A : Set X} (hA : MeasurableSet A) (hQ
     exact (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hQA) hQA').ne'
   · rw [hellingerIntegral_cond hA hQA hα0]
     exact ENNReal.rpow_ne_top_of_ne_zero hQA hQA'
+
+/-- For `0 < α < 1`, the weighted divergence `(1 - α) D_α(Q ‖ Q[|A])` of a finite measure `Q` from
+its conditional law `Q[|A]` is `-α log Q(A)`, truncated to `0` if `Q(A) > 1`, when `Q(A) ≠ 0`.
+The set `A` need not be measurable. -/
+theorem _root_.MeasureTheory.Measure.ofReal_one_sub_mul_renyiDiv_cond (Q : Measure X)
+    [IsFiniteMeasure Q] {A : Set X} (hQA : Q A ≠ 0) (hα0 : 0 < α) (hα1 : α < 1) :
+    ENNReal.ofReal (1 - α) * renyiDiv α Q Q[|A] =
+      ENNReal.ofReal α * ENNReal.ofReal (-Real.log (Q.real A)) := by
+  -- Conditioning on `A` is the same as conditioning on its measurable hull.
+  rw [ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub hα0 hα1,
+    ← ProbabilityTheory.cond_toMeasurable_eq,
+    renyiDiv_cond (measurableSet_toMeasurable Q A) (by rwa [measure_toMeasurable])
+      (sub_pos.2 hα1) (sub_lt_self 1 hα0).ne]
+  simp only [measureReal_def, measure_toMeasurable]
 
 /-- For `α > 1`, the Rényi divergence is `∞` unless `P` is absolutely continuous with respect to
 `Q`. The converse fails: a finite Hellinger integral is not implied by `P ≪ Q`. -/
