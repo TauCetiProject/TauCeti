@@ -11,8 +11,10 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Logarithm
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Primitive
 import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Basic
+import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
 
 /-!
 # Exponential homomorphisms from the additive group
@@ -28,7 +30,8 @@ locally nilpotent invariant vector field is such a homomorphism. This file const
 homomorphism from `𝔾ₐ` is determined by its value at `1` when `R` has no additive torsion
 (`BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_one_eq`). So, when `G` is an affine group, a
 homomorphism from `𝔾ₐ` through a locally unipotent point `u` is the exponential homomorphism
-of `log u`, and its derivative at `0` is `log u`.
+of `log u`, and its derivative at `0` is `log u`. Every homomorphism from `𝔾ₐ` is the exponential
+homomorphism of its derivative at `0`, by naturality of the exponential curves.
 
 ## Main declarations
 
@@ -36,6 +39,10 @@ of `log u`, and its derivative at `0` is `log u`.
 * `TauCeti.Bialgebra.derivationComp_expPointBialgHom`: its derivative at `0` is `d`.
 * `Bialgebra.IsPrimitiveElem.expPointBialgHom_apply`: its composite with a homomorphism `f : G → 𝔾ₐ`
   is multiplication by `d(f)`.
+* `BialgHom.eq_expPointBialgHom_derivationComp`: every homomorphism from `𝔾ₐ` is the exponential
+  homomorphism of its derivative at `0`.
+* `BialgHom.derivationComp_gaTangentLinearEquiv_symm_one_injective`: so it is determined by this
+  derivative.
 * `BialgHom.derivationComp_eq_logPoint`: the derivative at `0` of a homomorphism from `𝔾ₐ` is the
   logarithm of its value at `1`.
 
@@ -118,6 +125,43 @@ end TauCeti.Bialgebra
 namespace BialgHom
 
 open TauCeti.Bialgebra TauCeti.HopfAlgebra
+
+section Bialgebra
+
+variable {R H : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [Algebra ℚ H]
+
+/-- **A homomorphism from the additive group is the exponential homomorphism of its derivative at
+`0`.** -/
+theorem eq_expPointBialgHom_derivationComp (φ : H →ₐc[R] SymmetricAlgebra R R) :
+    φ = expPointBialgHom (derivationComp φ ((gaTangentLinearEquiv (R := R) (B := R)).symm 1))
+      (φ.exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero _) := by
+  -- The exponential homomorphism of `𝔾ₐ` itself and the naturality lemma `expPointPolynomial_comp`
+  -- need the coordinate ring of `𝔾ₐ` to be a `ℚ`-algebra. Only `H` is assumed to be one, so we
+  -- compose `ℚ → H` with `φ`. As there is at most one ring homomorphism from `ℚ` to a given ring,
+  -- the resulting structure does not depend on `φ`.
+  let : Algebra ℚ (SymmetricAlgebra R R) := (φ.toAlgHom.toRingHom.comp (algebraMap ℚ H)).toAlgebra
+  let d := (gaTangentLinearEquiv (R := R) (B := R)).symm 1
+  have hd := exists_iterate_leftInvariantDerivation_eq_zero d
+  -- The exponential homomorphism of the unit tangent vector of `𝔾ₐ` is the identity.
+  have hid : expPointBialgHom d hd = .id R _ := by
+    refine BialgHom.coe_toAlgHom_injective (SymmetricAlgebra.algHom_ext (LinearMap.ext_ring ?_))
+    refine ((isPrimitiveElem_ι (R := R) (1 : R)).expPointBialgHom_apply d hd).trans ?_
+    rw [← gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+    simp
+  ext x
+  rw [expPointBialgHom_apply, ← φ.expPointPolynomial_comp d hd]
+  exact (DFunLike.congr_fun hid (φ x)).symm.trans (expPointBialgHom_apply d hd (φ x))
+
+/-- **A homomorphism from the additive group is determined by its derivative at `0`**, if the
+coordinate ring of the target is a `ℚ`-algebra. -/
+theorem derivationComp_gaTangentLinearEquiv_symm_one_injective :
+    Function.Injective fun φ : H →ₐc[R] SymmetricAlgebra R R ↦
+      derivationComp φ ((gaTangentLinearEquiv (R := R) (B := R)).symm 1) := by
+  intro φ ψ h
+  rw [φ.eq_expPointBialgHom_derivationComp, ψ.eq_expPointBialgHom_derivationComp]
+  simp only [h]
+
+end Bialgebra
 
 variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [Algebra ℚ H]
   {φ : H →ₐc[R] SymmetricAlgebra R R} {u : WithConv (H →ₐ[R] R)}

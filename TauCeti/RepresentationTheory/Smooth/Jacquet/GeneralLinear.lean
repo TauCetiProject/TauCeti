@@ -60,19 +60,14 @@ theorem IsAdmissible.of_surjective_of_coinvariantsKer_unitriangularSubgroup_le
       LinearMap.ker pr.toLinearMap) :
     IsAdmissible J := by
   obtain ⟨a, haM, ha⟩ := exists_mem_center_leviSubgroup_forall_isStrictlyPositive F b
-  refine IsAdmissible.of_surjective_of_coinvariantsKer_le continuous_subtypeVal pr hsurj hN
-    fun U _ ↦ ?_
-  obtain ⟨s, hs, hsU⟩ := mem_nhds_induced _ _ _ |>.1 (U.isOpen.mem_nhds U.one_mem)
-  obtain ⟨r, hr, hK, hKs⟩ := hA.exists_map_ker_map_quotientMk_subset hs
+  refine IsAdmissible.of_surjective_of_forall_exists_hasIwahoriFactorization
+    (N' := unitriangularSubgroup (toDual ∘ b) F) hA .subtypeVal pr hsurj hN fun s hs ↦ ?_
+  obtain ⟨r, hr, hrs⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_iff.1 hs
   have hJ : 𝓂[F] ^ r ≤ Ring.jacobson 𝒪[F] :=
     (Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
-  exact ⟨_, _, a, isCompact_map_ker_map_quotientMk r, isOpen_map_ker_map_quotientMk r, hK,
-    fun c hc ↦
-      let ⟨n, hn, h⟩ := (hasIwahoriFactorization_map_ker_map_quotientMk hJ).exists_eq_mul c hc
-      ⟨n, hn.2, h⟩,
-    fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ haM) m).1,
-    fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 (ha r).mem_positiveSubmonoid).2 l hl).1,
-    (ha r).exists_inv_pow_mul_mul_mem, fun x hx ↦ hsU (hKs hx)⟩
+  exact ⟨_, a, hrs, isCompact_map_ker_map_quotientMk r, isOpen_map_ker_map_quotientMk r,
+    hasIwahoriFactorization_map_ker_map_quotientMk hJ, ha r,
+    fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ haM) m).1⟩
 
 /-- **The Jacquet module `V_N` of an admissible representation `V` of `GL_m(F)` is admissible** as a
 representation of the block diagonal Levi subgroup `M`, for every standard parabolic subgroup
