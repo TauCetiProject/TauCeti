@@ -22,8 +22,7 @@ For coordinates, use `open scoped TauCeti.ProjectiveUnitaryLift.CircleExtension`
 
 Compare P. Aniello, *Square integrable projective representations and square integrable
 representations modulo a relatively central subgroup (I)*, arXiv:quant-ph/0302200v3,
-(15)–(17) and Theorem 2, pp. 7–9. In his convention the multiplier is `conj m`
-and the circle coordinate is `z⁻¹`.
+(15)–(17), pp. 7–8. In his convention the multiplier is `conj m` and the circle coordinate is `z⁻¹`.
 -/
 
 public section

@@ -8,32 +8,36 @@ module
 public import Mathlib.MeasureTheory.Group.Circle
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.GroupExtension.FactorSet
-public import TauCeti.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.CircleExtension
-public import TauCeti.RepresentationTheory.ProjectiveRepresentation.FormalDegree.Dimension
+public import TauCeti.RepresentationTheory.ProjectiveRepresentation.FormalDegree.Basic
+import TauCeti.Analysis.Normed.Group.NormSqProduct
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
-import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.RepresentationTheory.Continuous.Unitary.AdmissibleWindows
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Orthogonality
+import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.SquareIntegral
 import TauCeti.RepresentationTheory.ProjectiveRepresentation.Coefficient
+import TauCeti.RepresentationTheory.ProjectiveRepresentation.FormalDegree.Dimension
 
 /-!
 # Square integrability of projective unitary lifts
 
-The circle extension turns a projective unitary lift `D` into an ordinary unitary
-representation, and the coefficient of `(z,x)` gains the factor `conj z`.
-Any measure on the extension projecting to the original measure preserves squared
-coefficient integrals and the paired products in Schur orthogonality. We use the product
-with Haar probability on the circle for existence and the canonical section for a supplied
-degree.
+The circle extension turns a projective unitary lift `D` of `G` into an ordinary unitary
+representation, and the coefficient at `(z, x)` gains the factor `conj z`. So a measure on the
+extension that projects to a measure `μ` on `G` gives the same squared coefficient integrals, the
+same `Lᵖ` conditions and the same paired products as `μ`. By `FactorSet.measurePreserving_right`
+this applies to the product of Haar probability on the circle with an s-finite `μ`, which transfers
+square integrability and formal degrees between `D` and its circle representation. Schur
+orthogonality for a lift with a given formal degree follows by transfer along the canonical
+section. It needs neither irreducibility nor invariance of `μ`.
 
-Let `D` be topologically irreducible on a second-countable group, with a measure invariant
-under left translation and inversion. One square-integrable coefficient of two nonzero vectors
-makes the measure locally finite and every coefficient square integrable. If the measure is
-positive on nonempty open sets, it also gives a unique formal degree. This covers Haar measure
-on a unimodular group. The mixed identity for a supplied degree needs neither irreducibility nor
-invariance of the measure.
+Existence is proved on `G` itself. Let `D` be topologically irreducible and `μ` invariant under left
+translation. Then `a ↦ ∫ ‖⟪D x v, a⟫‖² ∂μ` is invariant under every `D y`, and Schur's lemma for
+invariant square integrals makes it a multiple of `‖a‖²` as soon as it is finite at one nonzero
+vector. If `μ` is also invariant under inversion, the integral is symmetric in `v` and `a`. Hence
+one square-integrable coefficient of two nonzero vectors makes every coefficient square integrable.
+If moreover `μ` is positive on nonempty open sets, there is exactly one formal degree. This covers
+regular Haar measure on a unimodular locally compact group. For a left-invariant probability measure
+that is positive on nonempty open sets, the space is finite-dimensional and the degree is its
+dimension, without a hypothesis on inversion.
 
 Compare P. Aniello, *Square integrable projective representations and square integrable
 representations modulo a relatively central subgroup (I)*, arXiv:quant-ph/0302200v3,
@@ -42,8 +46,6 @@ and the circle coordinate is `z⁻¹`.
 -/
 
 public section
-
-noncomputable section
 
 open MeasureTheory
 open scoped InnerProductSpace ENNReal ComplexConjugate
@@ -132,129 +134,112 @@ end Measure
 
 section Existence
 
-variable [MeasurableSpace G] [IsTopologicalGroup G] [BorelSpace G] {μ : Measure G}
-
-variable {D} in
-/-- If a topologically irreducible lift has a coefficient of two nonzero vectors in `Lᵖ` of a
-left-invariant measure for a finite exponent `p`, then the measure is locally finite. -/
-theorem IsTopologicallyIrreducible.isLocallyFiniteMeasure_of_memLp_inner [μ.IsMulLeftInvariant]
-    (h : D.IsTopologicallyIrreducible) {p : ℝ≥0∞} (hp : p ≠ ∞) {v₀ u₀ : H} (hv : v₀ ≠ 0)
-    (hu : u₀ ≠ 0) (hsq : MemLp (fun x ↦ ⟪D x v₀, u₀⟫_ℂ) p μ) : IsLocallyFiniteMeasure μ := by
-  obtain ⟨x, hx⟩ : ∃ x, ⟪D x v₀, u₀⟫_ℂ ≠ 0 := by
-    by_contra! h₀
-    have hle : Submodule.span ℂ (Set.range fun x ↦ D.circleRepresentation x v₀) ≤ (ℂ ∙ u₀)ᗮ :=
-      Submodule.span_le.2 <| Set.range_subset_iff.2 fun x ↦
-        Submodule.mem_orthogonal_singleton_iff_inner_left.2 (by simp [inner_smul_left, h₀])
-    have hd := (D.isTopologicallyIrreducible_circleRepresentation_iff.mpr h).dense_span hv
-    exact hu <| hd.eq_zero_of_inner_right ℂ fun w hw ↦
-      Submodule.mem_orthogonal_singleton_iff_inner_left.1 (hle hw)
-  -- The coefficient exceeds some `ε > 0` in norm on a nonempty open set of finite measure.
-  obtain ⟨ε, hε, hεx⟩ := exists_between (nnNorm_pos.2 hx)
-  have hc : Continuous fun y ↦ ‖⟪D y v₀, u₀⟫_ℂ‖₊ :=
-    ((D.continuous_apply v₀).inner continuous_const).nnNorm
-  refine isLocallyFiniteMeasure_of_smulInvariant G (isOpen_lt continuous_const hc) ⟨x, hεx⟩ ?_
-  rcases eq_or_ne p 0 with rfl | hp₀
-  · refine ((measure_mono fun y hy ↦ ?_).trans_lt hsq.measure_support_lt_top).ne
-    simpa using (hε.trans hy).ne'
-  · exact ((measure_mono fun y hy ↦ le_of_lt hy).trans_lt
-      (hsq.meas_ge_lt_top hp₀ hp hε.ne')).ne
-
-variable [SecondCountableTopology G]
-
-section Product
-
-variable (μ)
-
-/-- The product of Haar probability on the circle with base Haar measure is a Haar measure. -/
-theorem isHaarMeasure_circleFactorSet [μ.IsHaarMeasure] [SFinite μ] :
-    (D.circleFactorSet.prodMeasure (Measure.haarMeasure ⊤) μ).IsHaarMeasure := by
-  apply FactorSet.isHaarMeasure_prodMeasure _ _ _ D.continuous_circleFactorSet.measurable
-  exact fun _ ↦ MeasurePreserving.id _
-
-/-- The product of Haar probability on the circle with a base measure invariant under left
-translation and inversion is invariant under inversion. -/
-theorem isInvInvariant_circleFactorSet [μ.IsMulLeftInvariant] [μ.IsInvInvariant] :
-    (D.circleFactorSet.prodMeasure (Measure.haarMeasure ⊤) μ).IsInvInvariant := by
-  by_cases hμ : SFinite μ
-  swap
-  · simp only [FactorSet.prodMeasure_def, Measure.prod_eq_zero_of_not_sfinite hμ, Measure.map_zero]
-    exact ⟨Measure.map_zero _⟩
-  have := D.circleFactorSet.isMulLeftInvariant_prodMeasure
-    (Measure.haarMeasure ⊤) μ D.continuous_circleFactorSet.measurable
-    (fun _ ↦ MeasurePreserving.id _)
-  have := Measure.isMulRightInvariant_of_isInvInvariant μ
-  have := D.circleFactorSet.isMulRightInvariant_prodMeasure
-    (Measure.haarMeasure ⊤) μ D.continuous_circleFactorSet.measurable
-    (fun _ ↦ measurable_const)
-  have := ((D.circleFactorSet.measurePreserving_measurableEquivProd
-    (Measure.haarMeasure ⊤) μ).symm _).sfinite
-  exact Measure.isInvInvariant_of_isMulRightInvariant _
-
-end Product
+variable [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableMul G] {μ : Measure G}
 
 variable {D}
+
+/-- Let `D` be topologically irreducible and `μ` left invariant. If the squared coefficient of `v`
+and some nonzero vector `a₀` has finite integral, then the integral of the squared coefficient of
+`v` and `a` is a constant multiple of `‖a‖ ^ 2`. -/
+theorem IsTopologicallyIrreducible.exists_lintegral_enorm_inner_sq_eq [μ.IsMulLeftInvariant]
+    (h : D.IsTopologicallyIrreducible) {v a₀ : H} (ha₀ : a₀ ≠ 0)
+    (hfin : ∫⁻ x, ‖⟪D x v, a₀⟫_ℂ‖ₑ ^ 2 ∂μ < ∞) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ a, ∫⁻ x, ‖⟪D x v, a⟫_ℂ‖ₑ ^ 2 ∂μ = ENNReal.ofReal (C * ‖a‖ ^ 2) := by
+  have hc := D.continuous_apply v
+  refine (D.isTopologicallyIrreducible_circleRepresentation_iff.mpr h)
+    |>.exists_lintegral_enorm_inner_sq_eq_of_lt_top D.isUnitary_circleRepresentation
+    (fun a b ↦ ((continuous_const.inner hc).mul
+      (hc.inner continuous_const)).aestronglyMeasurable) (fun g a ↦ ?_) ha₀ hfin
+  rw [← D.lintegral_enorm_inner_map_right_sq g.right v a]
+  refine lintegral_congr fun x ↦ ?_
+  rw [circleRepresentation_apply, inner_smul_right, ← ofReal_norm, ← ofReal_norm, norm_mul,
+    Circle.norm_coe, one_mul]
+
+section Unimodular
+
+variable [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvInvariant]
+
+/-- If a topologically irreducible lift has a square-integrable coefficient of two nonzero vectors,
+for a measure invariant under left translation and inversion, then the integral of the squared
+coefficient of `v` and `u` is a constant multiple of `‖v‖ ^ 2 * ‖u‖ ^ 2`. -/
+theorem IsTopologicallyIrreducible.exists_lintegral_enorm_inner_sq_eq_mul
+    (h : D.IsTopologicallyIrreducible) {v₀ u₀ : H} (hv : v₀ ≠ 0) (hu : u₀ ≠ 0)
+    (hsq : MemLp (fun x ↦ ⟪D x v₀, u₀⟫_ℂ) 2 μ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ v u, ∫⁻ x, ‖⟪D x v, u⟫_ℂ‖ₑ ^ 2 ∂μ =
+      ENNReal.ofReal (C * ‖v‖ ^ 2 * ‖u‖ ^ 2) := by
+  obtain ⟨C₀, h₀, hC₀⟩ := h.exists_lintegral_enorm_inner_sq_eq hu
+    (hsq.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hsq)
+  refine ⟨C₀ / ‖v₀‖ ^ 2, by positivity, fun v ↦ ?_⟩
+  have hs := D.lintegral_enorm_inner_sq_comm (μ := μ) v v₀
+  obtain ⟨C, -, hC⟩ := h.exists_lintegral_enorm_inner_sq_eq (μ := μ) (v := v) hv
+    (by rw [hs, hC₀]; exact ENNReal.ofReal_lt_top)
+  exact eq_ofReal_mul_norm_sq_mul_norm_sq (F := fun v u ↦ ∫⁻ x, ‖⟪D x v, u⟫_ℂ‖ₑ ^ 2 ∂μ)
+    (norm_ne_zero_iff.2 hv) hs hC₀ hC
 
 /-- **One-coefficient criterion.** If a topologically irreducible lift has a square-integrable
 coefficient of two nonzero vectors, for a measure invariant under left translation and inversion,
 then all its coefficients are square integrable. -/
-theorem IsTopologicallyIrreducible.memLp_inner_of_memLp [μ.IsMulLeftInvariant] [μ.IsInvInvariant]
-    (h : D.IsTopologicallyIrreducible) {v₀ u₀ : H} (hv : v₀ ≠ 0) (hu : u₀ ≠ 0)
-    (hsq : MemLp (fun x ↦ ⟪D x v₀, u₀⟫_ℂ) 2 μ) (v u : H) :
-    MemLp (fun x ↦ ⟪D x v, u⟫_ℂ) 2 μ := by
-  have := h.isLocallyFiniteMeasure_of_memLp_inner ENNReal.ofNat_ne_top hv hu hsq
-  let ν : Measure Circle := Measure.haarMeasure ⊤
-  have := D.circleFactorSet.isMulLeftInvariant_prodMeasure ν μ
-    D.continuous_circleFactorSet.measurable (fun _ ↦ MeasurePreserving.id _)
-  have := D.isInvInvariant_circleFactorSet μ
-  have hi := D.isTopologicallyIrreducible_circleRepresentation_iff.mpr h
-  have hU := D.isUnitary_circleRepresentation
-  have hp := D.circleFactorSet.measurePreserving_right ν μ
-  have hw := hi.mem_squareIntegrableVectors_of_memLp hU hu
-    ((D.memLp_inner_circleRepresentation_iff hp v₀ u₀).2 hsq)
-  have htop := hi.squareIntegrableVectors_eq_top hU D.continuous_circleRepresentation_apply hv hw
-  exact (D.memLp_inner_circleRepresentation_iff hp v u).1
-    (ContRepresentation.mem_squareIntegrableVectors.1 (htop ▸ Submodule.mem_top) u)
+theorem IsTopologicallyIrreducible.memLp_inner_of_memLp (h : D.IsTopologicallyIrreducible)
+    {v₀ u₀ : H} (hv : v₀ ≠ 0) (hu : u₀ ≠ 0) (hsq : MemLp (fun x ↦ ⟪D x v₀, u₀⟫_ℂ) 2 μ)
+    (v u : H) : MemLp (fun x ↦ ⟪D x v, u⟫_ℂ) 2 μ := by
+  obtain ⟨C, -, hC⟩ := h.exists_lintegral_enorm_inner_sq_eq_mul hv hu hsq
+  have hc : Continuous fun x ↦ ⟪D x v, u⟫_ℂ := (D.continuous_apply v).inner continuous_const
+  rw [hc.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top, hC]
+  exact ENNReal.ofReal_lt_top
+
+variable [μ.IsOpenPosMeasure]
 
 /-- If a topologically irreducible lift has a square-integrable coefficient of two nonzero vectors,
 for a measure invariant under left translation and inversion and positive on nonempty open sets,
 then it has a formal degree for that measure. -/
-theorem IsTopologicallyIrreducible.exists_hasFormalDegree [μ.IsMulLeftInvariant]
-    [μ.IsInvInvariant] [μ.IsOpenPosMeasure] (h : D.IsTopologicallyIrreducible) {v₀ u₀ : H}
-    (hv : v₀ ≠ 0) (hu : u₀ ≠ 0) (hsq : MemLp (fun x ↦ ⟪D x v₀, u₀⟫_ℂ) 2 μ) :
+theorem IsTopologicallyIrreducible.exists_hasFormalDegree (h : D.IsTopologicallyIrreducible)
+    {v₀ u₀ : H} (hv : v₀ ≠ 0) (hu : u₀ ≠ 0) (hsq : MemLp (fun x ↦ ⟪D x v₀, u₀⟫_ℂ) 2 μ) :
     ∃ d, D.HasFormalDegree μ d := by
-  have := h.isLocallyFiniteMeasure_of_memLp_inner ENNReal.ofNat_ne_top hv hu hsq
-  have : μ.IsHaarMeasure := {}
-  have := D.isHaarMeasure_circleFactorSet μ
-  have := D.isInvInvariant_circleFactorSet μ
-  have hi := D.isTopologicallyIrreducible_circleRepresentation_iff.mpr h
-  have hc := D.continuous_circleRepresentation_apply
-  have hp := D.circleFactorSet.measurePreserving_right (Measure.haarMeasure ⊤) μ
-  obtain ⟨d, hd⟩ := hi.exists_hasFormalDegree D.isUnitary_circleRepresentation hc hv fun v ↦
-    (((hc v).inner continuous_const).aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top).1
-      ((D.memLp_inner_circleRepresentation_iff hp v v₀).2 (h.memLp_inner_of_memLp hv hu hsq v v₀))
-  exact ⟨d, (D.hasFormalDegree_circleRepresentation_iff hp).mp hd⟩
+  obtain ⟨C, hC₀, hC⟩ := h.exists_lintegral_enorm_inner_sq_eq_mul hv hu hsq
+  have hpos : 0 < C := by
+    refine hC₀.lt_of_ne ?_
+    rintro rfl
+    simpa [hC] using D.lintegral_enorm_inner_sq_pos (μ := μ) (inner_self_ne_zero.2 hv)
+  exact ⟨C⁻¹, inv_pos.2 hpos, fun v u ↦ by rw [hC, div_inv_eq_mul, mul_comm _ C, mul_assoc]⟩
 
 /-- If a topologically irreducible lift has a square-integrable coefficient of two nonzero vectors,
 for a measure invariant under left translation and inversion and positive on nonempty open sets,
 then it has exactly one formal degree for that measure. -/
-theorem IsTopologicallyIrreducible.existsUnique_hasFormalDegree [μ.IsMulLeftInvariant]
-    [μ.IsInvInvariant] [μ.IsOpenPosMeasure] (h : D.IsTopologicallyIrreducible) {v₀ u₀ : H}
-    (hv : v₀ ≠ 0) (hu : u₀ ≠ 0) (hsq : MemLp (fun x ↦ ⟪D x v₀, u₀⟫_ℂ) 2 μ) :
+theorem IsTopologicallyIrreducible.existsUnique_hasFormalDegree (h : D.IsTopologicallyIrreducible)
+    {v₀ u₀ : H} (hv : v₀ ≠ 0) (hu : u₀ ≠ 0) (hsq : MemLp (fun x ↦ ⟪D x v₀, u₀⟫_ℂ) 2 μ) :
     ∃! d, D.HasFormalDegree μ d := by
   have := h.nontrivial
   obtain ⟨d, hd⟩ := h.exists_hasFormalDegree hv hu hsq
   exact ⟨d, hd, fun _ hd' ↦ hd'.unique hd⟩
 
-/-- For Haar probability, in particular on a compact group, a topologically irreducible lift acts on
-a finite-dimensional space, and its dimension is a formal degree. -/
+end Unimodular
+
+/-- For a left-invariant probability measure that is positive on nonempty open sets, for example
+Haar probability on a compact group, a topologically irreducible lift acts on a finite-dimensional
+space, and its dimension is a formal degree. -/
 theorem IsTopologicallyIrreducible.finiteDimensional_and_hasFormalDegree_finrank
-    [μ.IsHaarMeasure] [IsProbabilityMeasure μ] (h : D.IsTopologicallyIrreducible) :
+    [μ.IsMulLeftInvariant] [μ.IsOpenPosMeasure] [IsProbabilityMeasure μ]
+    (h : D.IsTopologicallyIrreducible) :
     FiniteDimensional ℂ H ∧ D.HasFormalDegree μ (Module.finrank ℂ H) := by
+  have key {v : H} (hv : v ≠ 0) :
+      ∃ C : ℝ, 0 < C ∧ ∀ a, ∫⁻ x, ‖⟪D x v, a⟫_ℂ‖ₑ ^ 2 ∂μ = ENNReal.ofReal (C * ‖a‖ ^ 2) := by
+    have hsq := D.memLp_inner_of_isFiniteMeasure (p := 2) μ v v
+    obtain ⟨C, hC₀, hC⟩ := h.exists_lintegral_enorm_inner_sq_eq hv
+      (hsq.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hsq)
+    refine ⟨C, hC₀.lt_of_ne ?_, hC⟩
+    rintro rfl
+    simpa [hC] using D.lintegral_enorm_inner_sq_pos (μ := μ) (inner_self_ne_zero.2 hv)
   have := h.nontrivial
-  obtain ⟨v, hv⟩ := exists_ne (0 : H)
-  obtain ⟨_, hd⟩ := h.exists_hasFormalDegree hv hv (D.memLp_inner_of_isFiniteMeasure μ v v)
-  obtain ⟨hfin, rfl⟩ := hd.finiteDimensional_and_eq_finrank
-  exact ⟨hfin, hd⟩
+  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : H)
+  obtain ⟨C₀, hC₀, h₀⟩ := key hv₀
+  have hfin := (finiteDimensional_and_finrank_mul_eq hC₀ h₀).1
+  have hn : 0 < (Module.finrank ℂ H : ℝ) := Nat.cast_pos.2 Module.finrank_pos
+  refine ⟨hfin, hn, fun v u ↦ ?_⟩
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  obtain ⟨C, hC₀, hC⟩ := key hv
+  rw [hC, ← (finiteDimensional_and_finrank_mul_eq hC₀ hC).2, mul_assoc,
+    mul_div_cancel_left₀ _ hn.ne']
 
 end Existence
 
