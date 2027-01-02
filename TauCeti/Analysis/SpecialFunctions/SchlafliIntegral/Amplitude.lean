@@ -68,6 +68,9 @@ of `hankelCoeff p k`.
 * `Complex.hankelCoeff_eq_ascPochhammer`, `Complex.hankelCoeff_conj`, and
   `TauCeti.ringChoose_sub_half_mul_Gamma_add_half_add`: Hankel's coefficients through Pochhammer
   symbols, at the conjugate order, and through binomial coefficients and Gamma values.
+* `TauCeti.hankelCoeff_natCast_add_inv_two` and `TauCeti.hankelCoeff_add_two_succ`: Hankel's
+  coefficients at the half-odd orders as ratios of factorials (DLMF 10.49.1), and their
+  recurrence in the order.
 
 ## References
 
@@ -835,6 +838,64 @@ exponential form of `K_{1/2}`. -/
 @[simp]
 theorem hankelCoeff_inv_two_succ (k : ℕ) : hankelCoeff 2⁻¹ (k + 1) = 0 := by
   simpa using hankelCoeff_natCast_add_inv_two_of_lt (Nat.zero_lt_succ k)
+
+/-- At the half-odd order `n + 2⁻¹`, Hankel's coefficients are the ratios of factorials
+`a_k(n + 1/2) = (n + k)! / (2^k k! (n - k)!)` for `k ≤ n` (DLMF 10.49.1); for `k > n` they vanish
+(`TauCeti.hankelCoeff_natCast_add_inv_two_of_lt`). -/
+theorem hankelCoeff_natCast_add_inv_two {n k : ℕ} (hk : k ≤ n) :
+    hankelCoeff ((n : ℂ) + 2⁻¹) k = ((n + k)! : ℂ) / (2 ^ k * (k ! : ℂ) * ((n - k)! : ℂ)) := by
+  induction k with
+  | zero => simp [Nat.factorial_ne_zero]
+  | succ k ih =>
+    rw [hankelCoeff_succ, ih (by omega)]
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
+    rw [show k + 1 + d - k = d + 1 by omega, show k + 1 + d - (k + 1) = d by omega,
+      show k + 1 + d + (k + 1) = k + 1 + d + k + 1 by omega, Nat.factorial_succ (k + 1 + d + k),
+      Nat.factorial_succ d, Nat.factorial_succ k]
+    push_cast
+    field_simp
+    ring
+
+/-- Hankel's coefficients satisfy the recurrence in the order
+`a_{k+1}(p + 2) = a_{k+1}(p) + 2 (p + 1) a_k(p + 1)`. It is the coefficientwise form of the
+recurrence `K_{ν+1}(z) = K_{ν-1}(z) + (2ν/z) K_ν(z)` at `ν = p + 1` in Hankel's expansion of
+`K_ν`. -/
+theorem hankelCoeff_add_two_succ (p : ℂ) (k : ℕ) :
+    hankelCoeff (p + 2) (k + 1) =
+      hankelCoeff p (k + 1) + 2 * (p + 1) * hankelCoeff (p + 1) k := by
+  rw [Complex.hankelCoeff_eq_ascPochhammer, Complex.hankelCoeff_eq_ascPochhammer,
+    Complex.hankelCoeff_eq_ascPochhammer]
+  set U := (ascPochhammer ℂ k).eval (1 / 2 - (p + 1))
+  set V := (ascPochhammer ℂ k).eval (1 / 2 + (p + 1))
+  -- both products of Pochhammer symbols of length `k + 1` are multiples of `U V`
+  have h₁ : (ascPochhammer ℂ (k + 1)).eval (1 / 2 - (p + 2)) *
+      (ascPochhammer ℂ (k + 1)).eval (1 / 2 + (p + 2)) =
+        -(U * V * (p + k + 3 / 2) * (p + k + 5 / 2)) := by
+    have e₁ : (ascPochhammer ℂ (k + 1)).eval (1 / 2 - (p + 2)) = (1 / 2 - (p + 2)) * U := by
+      rw [ascPochhammer_succ_left, eval_mul, eval_X, eval_comp, eval_add, eval_X, eval_one,
+        show 1 / 2 - (p + 2) + 1 = 1 / 2 - (p + 1) by ring]
+    have e₂ := ascPochhammer_eval_succ (k + 1) (1 / 2 + (p + 1))
+    have e₃ := ascPochhammer_succ_eval k (1 / 2 + (p + 1))
+    rw [show 1 / 2 + (p + 1) + 1 = 1 / 2 + (p + 2) by ring] at e₂
+    push_cast at e₂ e₃
+    rw [e₁]
+    linear_combination (-U) * e₂ - U * (p + k + 5 / 2) * e₃
+  have h₂ : (ascPochhammer ℂ (k + 1)).eval (1 / 2 - p) *
+      (ascPochhammer ℂ (k + 1)).eval (1 / 2 + p) =
+        -(U * V * (k - p - 1 / 2) * (k - p + 1 / 2)) := by
+    have e₁ : (ascPochhammer ℂ (k + 1)).eval (1 / 2 + p) = (1 / 2 + p) * V := by
+      rw [ascPochhammer_succ_left, eval_mul, eval_X, eval_comp, eval_add, eval_X, eval_one,
+        show 1 / 2 + p + 1 = 1 / 2 + (p + 1) by ring]
+    have e₂ := ascPochhammer_eval_succ (k + 1) (1 / 2 - (p + 1))
+    have e₃ := ascPochhammer_succ_eval k (1 / 2 - (p + 1))
+    rw [show 1 / 2 - (p + 1) + 1 = 1 / 2 - p by ring] at e₂
+    push_cast at e₂ e₃
+    rw [e₁]
+    linear_combination (-V) * e₂ - V * (k - p + 1 / 2) * e₃
+  rw [h₁, h₂, Nat.factorial_succ, pow_succ]
+  push_cast
+  field_simp
+  ring
 
 /-- The `k`-th Maclaurin coefficient `2 ^ (-1 / 2 : ℂ) * hankelCoeff p k / (1 / 2)_k` of
 `schlafliAmplitude p` at `w = 0`. -/
