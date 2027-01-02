@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
-import TauCeti.Algebra.MonoidAlgebra.TautologicalCharacter
 import TauCeti.RingTheory.Pure.Basic
 
 /-!
@@ -218,28 +217,28 @@ section GroupLikePoint
 variable (R) (B : Type*) [CommSemiring B] [Algebra R B]
 
 /-- A homomorphism `f : G → G'` of commutative groups gives a point of `D(G)` with values in
-`B[G']`: the character `g` takes the value `f g`, by `MonoidHom.tautologicalCharacter`. For
-`f = id` this is the universal point among those with values in `B`-algebras, see
-`TauCeti.DiagonalizableGroup.mapValue_groupLikePoint`. For
+`B[G']`: the character `g` takes the value `f g`. For `f = id` this is the universal point among
+those with values in `B`-algebras, see `TauCeti.DiagonalizableGroup.mapValue_groupLikePoint`. For
 `B = R` it is the homomorphism `R[G] → R[G']` induced by `f`, see
 `TauCeti.DiagonalizableGroup.groupLikePoint_self`. -/
 noncomputable def groupLikePoint (f : G →* G') :
     WithConv (MonoidAlgebra R G →ₐ[R] MonoidAlgebra B G') :=
-  pointsMulEquiv.symm (f.tautologicalCharacter B)
+  pointsMulEquiv.symm ((MonoidAlgebra.of B G').toHomUnits.comp f)
 
 /-- The character of `G` that belongs to the point of `f` is `f`, with values in the group elements
 of `B[G']`. -/
 -- Not `@[simp]`: `pointsMulEquiv_apply` already simplifies the left-hand side.
 theorem pointsMulEquiv_groupLikePoint_apply (f : G →* G') (g : G) :
     (pointsMulEquiv (groupLikePoint R B f) g : MonoidAlgebra B G') = .single (f g) 1 := by
-  rw [groupLikePoint, MulEquiv.apply_symm_apply, MonoidHom.coe_tautologicalCharacter_apply]
+  rw [groupLikePoint, MulEquiv.apply_symm_apply, MonoidHom.comp_apply, MonoidHom.coe_toHomUnits,
+    MonoidAlgebra.of_apply]
 
 /-- The point of `f` maps `r g` to `r f(g)`, for `r` in `R` and `g` in `G`. -/
 @[simp]
 theorem groupLikePoint_ofConv_single (f : G →* G') (g : G) (r : R) :
     (groupLikePoint R B f).ofConv (.single g r) = .single (f g) (algebraMap R B r) := by
-  rw [groupLikePoint, pointsMulEquiv_symm_apply, ofConv_toConv, point_single,
-    MonoidHom.coe_tautologicalCharacter_apply, MonoidAlgebra.smul_single,
+  rw [groupLikePoint, pointsMulEquiv_symm_apply, ofConv_toConv, point_single, MonoidHom.comp_apply,
+    MonoidHom.coe_toHomUnits, MonoidAlgebra.of_apply, MonoidAlgebra.smul_single,
     Algebra.algebraMap_eq_smul_one]
 
 /-- For `B = R` the point of `f` is the homomorphism `R[G] → R[G']` induced by `f`. -/
@@ -259,8 +258,7 @@ theorem groupLikePoint_id : groupLikePoint R R (.id G) = toConv (AlgHom.id R _) 
 -- Not `@[simp]`: `pointsMap_apply` already simplifies the left-hand side.
 theorem pointsMap_groupLikePoint (f : G' →* G'') (g : G →* G') :
     pointsMap g (groupLikePoint R B f) = groupLikePoint R B (f.comp g) := by
-  rw [groupLikePoint, pointsMap_pointsMulEquiv_symm_apply, groupLikePoint,
-    MonoidHom.tautologicalCharacter_comp]
+  rw [groupLikePoint, pointsMap_pointsMulEquiv_symm_apply, groupLikePoint, MonoidHom.comp_assoc]
 
 /-- Every point is an image of the universal point: a point `t` of `D(G')` with values in a
 `B`-algebra `A` gives a homomorphism `B[G'] → A` of `B`-algebras, by the character of `t`. It maps
