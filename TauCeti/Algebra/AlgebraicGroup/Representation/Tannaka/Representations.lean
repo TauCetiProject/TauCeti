@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ScalarExtension
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.GroupFunctor
+import TauCeti.CategoryTheory.Monoidal.Whiskering
 
 /-!
 # Tannakian reconstruction using natural point representations
@@ -46,19 +47,8 @@ natural point representations, by precomposition with their monoidal equivalence
 noncomputable def tensorAutEquivPointRepresentation :
     Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A) ≃*
       Aut (FGPointRepresentationCat.scalarExtensionMonoidalFunctor R H A) :=
-  MulEquiv.ofBijective
-    ((fgPointRepresentationCategoryEquivalence R H).functor.precomposeLaxMonoidal.mapAut
-      (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)) (by
-    have h := ((fgPointRepresentationCategoryEquivalence R H).precomposeLaxMonoidalEquivalence
-      (E := SemimoduleCat.{u} A)).fullyFaithfulFunctor.autMulEquivOfFullyFaithful
-        (FGComoduleCat.scalarExtensionMonoidalFunctor R H A) |>.bijective
-    -- The fully faithful automorphism equivalence has `mapAut` as its forward function.
-    change Function.Bijective
-      (((fgPointRepresentationCategoryEquivalence R H).precomposeLaxMonoidalEquivalence
-        (E := SemimoduleCat.{u} A)).functor.mapAut
-          (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)) at h
-    rw [Equivalence.precomposeLaxMonoidalEquivalence_functor] at h
-    exact h)
+  (fgPointRepresentationCategoryEquivalence R H).functor.whiskerLeftAutEquiv
+    (FGComoduleCat.scalarExtensionFunctor R H A)
 
 /-- On a representation the comparison evaluates the original automorphism on its recovered
 comodule. -/
@@ -68,10 +58,15 @@ theorem tensorAutEquivPointRepresentation_hom_app
     (V : FGPointRepresentationCat.{u, v, u} R H) :
     (tensorAutEquivPointRepresentation R H A η).asIso.hom.hom.app V =
       η.asIso.hom.hom.app ((fgPointRepresentationCategoryEquivalence R H).functor.obj V) := by
-  simp only [tensorAutEquivPointRepresentation, MulEquiv.ofBijective_apply,
-    Functor.mapAut_apply_asIso, Functor.mapIso_hom]
-  exact Functor.precomposeLaxMonoidal_map_hom_app
-    (fgPointRepresentationCategoryEquivalence R H).functor η.asIso.hom V
+  have h (θ : Aut (LaxMonoidalFunctor.of (FGComoduleCat.scalarExtensionFunctor R H A))) :
+      ((fgPointRepresentationCategoryEquivalence R H).functor.whiskerLeftAutEquiv _
+        θ).asIso.hom.hom.app V =
+          θ.asIso.hom.hom.app ((fgPointRepresentationCategoryEquivalence R H).functor.obj V) := by
+    rw [Functor.whiskerLeftAutEquiv_apply, Functor.whiskerLeftAut_apply_asIso_hom_hom_app]
+  rw [tensorAutEquivPointRepresentation]
+  -- The bundled scalar-extension functors unfold to `LaxMonoidalFunctor.of` of their underlying
+  -- functors, for which `h` is stated. `rw` does not unfold them.
+  exact h η
 
 /-- Base change of tensor automorphisms of finite point-representation scalar extension.
 It is the base change of comodule components, transported through the monoidal dictionary. -/

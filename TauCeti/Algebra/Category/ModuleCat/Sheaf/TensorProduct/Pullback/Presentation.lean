@@ -93,7 +93,8 @@ theorem isIso_pullback_δ :
   refine Functor.OplaxMonoidal.isIso_δ_of_isColimit_left (pullback φ) _ _ P.isColimit N ?_
   rintro (_ | _) <;> exact isIso_pullback_δ_free φ _ N
 
-/-- The pullback tensor isomorphism for a globally presented left factor. -/
+/-- The pullback tensor isomorphism for a globally presented left factor, provided that the unit
+comparison `φ^*S ⟶ R` becomes invertible after tensoring on the right with `φ^*N`. -/
 def pullbackTensorIso :
     (pullback φ).obj (M ⊗ N) ≅ (pullback φ).obj M ⊗ (pullback φ).obj N :=
   have := P.isIso_pullback_δ φ N
@@ -121,7 +122,8 @@ theorem isIso_pullback_δ_right :
   refine Functor.OplaxMonoidal.isIso_δ_of_isColimit_right (pullback φ) _ _ P.isColimit M ?_
   rintro (_ | _) <;> exact isIso_pullback_δ_free_right φ _ M
 
-/-- The pullback tensor isomorphism for a globally presented right factor. -/
+/-- The pullback tensor isomorphism for a globally presented right factor, provided that the unit
+comparison `φ^*S ⟶ R` becomes invertible after tensoring on the right with `φ^*M`. -/
 def pullbackTensorIsoRight :
     (pullback φ).obj (M ⊗ N) ≅ (pullback φ).obj M ⊗ (pullback φ).obj N :=
   have := P.isIso_pullback_δ_right φ M

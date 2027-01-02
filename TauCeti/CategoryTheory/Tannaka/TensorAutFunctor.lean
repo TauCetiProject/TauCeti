@@ -87,7 +87,7 @@ noncomputable def tensorAutMapValue (f : R →ₐ[K] S) :
     (.of (ω.scalarExtension R ⋙ ModuleCat.extendScalars (f : R →+* S))) (.of (ω.scalarExtension S))
     (ω.scalarExtensionCompIso f)
     (inferInstanceAs (NatTrans.IsMonoidal (ω.scalarExtensionCompIso f).hom)))).toMonoidHom.comp
-      (LaxMonoidalFunctor.whiskerRightAut _ _)
+      (Functor.whiskerRightAut _ _)
 
 /-- The components of the base change of a monoidal natural automorphism are the extended
 components, conjugated by the composition isomorphism of extension of scalars. -/
@@ -103,7 +103,7 @@ theorem tensorAutMapValue_apply_asIso_hom_hom_app (f : R →ₐ[K] S)
   simp only [tensorAutMapValue, MonoidHom.coe_comp, Function.comp_apply,
     MulEquiv.coe_toMonoidHom, Aut.autMulEquivOfIso_apply_asIso, Iso.trans_hom, Iso.symm_hom,
     LaxMonoidalFunctor.comp_hom, NatTrans.comp_app]
-  rw [LaxMonoidalFunctor.whiskerRightAut_apply_asIso_hom_hom_app]
+  rw [Functor.whiskerRightAut_apply_asIso_hom_hom_app]
   -- Normalize the bundling constructors across `LaxMonoidalFunctor.of`.
   dsimp only [LaxMonoidalFunctor.isoMk, LaxMonoidalFunctor.homMk, LaxMonoidalFunctor.of]
   simp only [scalarExtensionCompIso_inv_app, scalarExtensionCompIso_hom_app]
@@ -165,7 +165,7 @@ noncomputable def tensorAutMapOfIso (R : Type u) [CommRing R] [Algebra K R] :
     (.of (F ⋙ ω'.scalarExtension R)) (.of (ω.scalarExtension R))
     (scalarExtensionIsoOfIso F ι R)
     (inferInstanceAs (NatTrans.IsMonoidal (scalarExtensionIsoOfIso F ι R).hom)))).toMonoidHom.comp
-      (LaxMonoidalFunctor.whiskerLeftAut F _)
+      (F.whiskerLeftAut _)
 
 /-- The components of a restricted monoidal automorphism are the components at the image under
 `F`, conjugated by the scalar extension of `ι`. -/
@@ -179,7 +179,7 @@ theorem tensorAutMapOfIso_apply_asIso_hom_hom_app (R : Type u) [CommRing R] [Alg
   simp only [tensorAutMapOfIso, MonoidHom.coe_comp, Function.comp_apply,
     MulEquiv.coe_toMonoidHom, Aut.autMulEquivOfIso_apply_asIso,
     Iso.trans_hom, Iso.symm_hom, LaxMonoidalFunctor.comp_hom, NatTrans.comp_app]
-  rw [LaxMonoidalFunctor.whiskerLeftAut_apply_asIso_hom_hom_app]
+  rw [Functor.whiskerLeftAut_apply_asIso_hom_hom_app]
   -- Normalize the bundling constructors before applying the scalar-extension component API.
   dsimp only [LaxMonoidalFunctor.isoMk, LaxMonoidalFunctor.homMk, LaxMonoidalFunctor.of]
   simp only [scalarExtensionIsoOfIso_inv_app, scalarExtensionIsoOfIso_hom_app]
@@ -210,7 +210,7 @@ and a monoidal isomorphism `ι : e.functor ⋙ ω' ≅ ω` of fibre functors. -/
 noncomputable def tensorAutEquivOfIso (R : Type u) [CommRing R] [Algebra K R] :
     Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R)) ≃*
       Aut (LaxMonoidalFunctor.of (ω.scalarExtension R)) :=
-  (LaxMonoidalFunctor.whiskerLeftAutEquiv e.functor _).trans
+  (e.functor.whiskerLeftAutEquiv _).trans
     (Aut.autMulEquivOfIso (@LaxMonoidalFunctor.isoMk _ _ _ _ _ _
       (.of (e.functor ⋙ ω'.scalarExtension R)) (.of (ω.scalarExtension R))
       (scalarExtensionIsoOfIso e.functor ι R)
@@ -222,7 +222,7 @@ theorem tensorAutEquivOfIso_apply (R : Type u) [CommRing R] [Algebra K R]
     (η : Aut (LaxMonoidalFunctor.of (ω'.scalarExtension R))) :
     tensorAutEquivOfIso e ι R η = tensorAutMapOfIso e.functor ι R η := by
   rw [tensorAutEquivOfIso, tensorAutMapOfIso, MulEquiv.trans_apply, MonoidHom.comp_apply,
-    LaxMonoidalFunctor.whiskerLeftAutEquiv_apply, MulEquiv.coe_toMonoidHom]
+    Functor.whiskerLeftAutEquiv_apply, MulEquiv.coe_toMonoidHom]
 
 /-- The components of a transported monoidal automorphism are the components at the image under
 `e.functor`, conjugated by the scalar extension of `ι`. -/

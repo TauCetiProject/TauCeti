@@ -67,7 +67,7 @@ comodules are the tensor automorphisms of scalar extension of finite comodules t
 noncomputable def fiberFunctorTensorAutEquiv :
     Aut (LaxMonoidalFunctor.of ((FGComoduleCat.moduleFiberFunctor R H).scalarExtension A)) ≃*
       Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A) :=
-  (LaxMonoidalFunctor.whiskerRightAutEquiv _ ModuleCat.equivalenceSemimoduleCat.functor).trans
+  (Functor.whiskerRightAutEquiv _ ModuleCat.equivalenceSemimoduleCat.functor).trans
     (Aut.autMulEquivOfIso (@LaxMonoidalFunctor.isoMk _ _ _ _ _ _
       (.of ((FGComoduleCat.moduleFiberFunctor R H).scalarExtension A ⋙
         ModuleCat.equivalenceSemimoduleCat.functor))
@@ -111,8 +111,8 @@ theorem scalarExtensionComponent_fiberFunctorTensorAutEquiv
   rw [h]
   simp only [fiberFunctorTensorAutEquiv, MulEquiv.trans_apply, Aut.autMulEquivOfIso_apply_asIso,
     Iso.trans_hom, Iso.symm_hom, LaxMonoidalFunctor.comp_hom, NatTrans.comp_app,
-    LaxMonoidalFunctor.whiskerRightAutEquiv_apply]
-  rw [LaxMonoidalFunctor.whiskerRightAut_apply_asIso_hom_hom_app]
+    Functor.whiskerRightAutEquiv_apply]
+  rw [Functor.whiskerRightAut_apply_asIso_hom_hom_app]
   -- Normalize the bundling constructors before applying the component API.
   dsimp only [LaxMonoidalFunctor.isoMk, LaxMonoidalFunctor.homMk, LaxMonoidalFunctor.of]
   rw [FGComoduleCat.scalarExtensionForgetIso_inv_app,

@@ -236,7 +236,9 @@ variable (R : Type u) [CommRing R] (H : Type v) [CommRing H] [HopfAlgebra R H]
 variable (A : Type u) [CommRing A] [Algebra R A]
 
 /-- Scalar extension of finite natural point representations, with its tensor structure
-inherited from the representation--comodule equivalence. -/
+inherited from the representation--comodule equivalence. Its tensor and unit comparisons are given
+by `CategoryTheory.Functor.precomposeLaxMonoidal_obj_μ` and
+`CategoryTheory.Functor.precomposeLaxMonoidal_obj_ε`. -/
 noncomputable abbrev scalarExtensionMonoidalFunctor :
     LaxMonoidalFunctor (FGPointRepresentationCat.{u, v, u} R H) (SemimoduleCat.{u} A) :=
   (fgPointRepresentationCategoryEquivalence R H).functor.precomposeLaxMonoidal.obj
@@ -290,28 +292,6 @@ theorem scalarExtensionMonoidalFunctor_map
     cases hg
     rfl
   exact hbase _ _ hV hW hf
-
-open MonoidalCategory Functor.LaxMonoidal
-
-/-- The tensorator is comodule scalar extension's tensorator followed by base change of
-the representation--comodule tensor comparison. -/
-theorem scalarExtensionMonoidalFunctor_μ
-    (V W : FGPointRepresentationCat.{u, v, u} R H) :
-    μ (scalarExtensionMonoidalFunctor R H A).toFunctor V W =
-      μ (FGComoduleCat.scalarExtensionFunctor R H A)
-          ((toComodule R H).obj V) ((toComodule R H).obj W) ≫
-        (FGComoduleCat.scalarExtensionFunctor R H A).map (μ (toComodule R H) V W) :=
-  Functor.precomposeLaxMonoidal_obj_μ
-    (toComodule R H) (FGComoduleCat.scalarExtensionMonoidalFunctor R H A) V W
-
-/-- The unit comparison is comodule scalar extension's unit comparison followed by base
-change of the representation--comodule unit comparison. -/
-theorem scalarExtensionMonoidalFunctor_ε :
-    ε (scalarExtensionMonoidalFunctor R H A).toFunctor =
-      ε (FGComoduleCat.scalarExtensionFunctor R H A) ≫
-        (FGComoduleCat.scalarExtensionFunctor R H A).map (ε (toComodule R H)) :=
-  Functor.precomposeLaxMonoidal_obj_ε
-    (toComodule R H) (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)
 
 end FGPointRepresentationCat
 
