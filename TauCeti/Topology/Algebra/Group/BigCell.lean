@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
-import TauCeti.Topology.Algebra.Group.Quotient.RightRel
-import TauCeti.Topology.Algebra.GroupAction.SliceChart
+import TauCeti.Topology.Algebra.Group.OpenCell
 
 /-!
 # Open big cells of topological groups
@@ -83,16 +82,8 @@ theorem isClosed : IsClosed (P : Set G) :=
 
 /-- The map `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in `G ⧸ P`. -/
 theorem isOpenEmbedding_mk_inv [IsTopologicalGroup G] :
-    IsOpenEmbedding fun n : N ↦ (((w * n : G)⁻¹ : G) : G ⧸ P) := by
-  have he : IsOpenEmbedding fun x : P × N ↦ x.1 • (w * x.2) := by
-    simpa only [Subgroup.smul_def, smul_eq_mul, mul_assoc] using h.isOpenEmbedding
-  -- `n ↦ w * n` is a slice for left multiplication by `P`, whose orbits are the right cosets.
-  convert (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel P).isOpenEmbedding.comp <|
-    (TauCeti.MulAction.isOpenEmbedding_quotientMk_slice (σ := fun n : N ↦ w * (n : G)) isOpen_univ
-      he.injective.injOn (he.isLocalHomeomorph.isLocalHomeomorphOn.mono (Set.subset_univ _))).comp
-        (Homeomorph.Set.univ N).symm.isOpenEmbedding using 1
-  exact funext fun n ↦
-    (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_mk P (w * n : G)).symm
+    IsOpenEmbedding fun n : N ↦ (((w * n : G)⁻¹ : G) : G ⧸ P) :=
+  isOpenEmbedding_mk_inv_of_isOpenEmbedding_mul h.isOpenEmbedding
 
 /-- For an open subgroup `U` of `N`, `(p, u) ↦ p w u` is an open embedding of `P × U`. -/
 theorem isOpenEmbedding_of_isOpen {U : Subgroup G} (hUN : U ≤ N)

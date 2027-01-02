@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
-public import TauCeti.RepresentationTheory.Smooth.Induction
+public import TauCeti.RepresentationTheory.Smooth.Induction.OpenCell
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants.Exact
 public import TauCeti.Topology.Algebra.Group.BigCell
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
-import TauCeti.Logic.Function.Extend
 import TauCeti.Data.Nat.Cast.Field
-import TauCeti.RepresentationTheory.EquivariantExtension
 import TauCeti.Topology.Algebra.Group.Compact
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -88,79 +86,6 @@ universe u v w'
 variable {A : Type u} [Ring A] {G : Type v} [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G] {P N U V : Subgroup G} {w : G} {X : SmoothRep.{max v w'} A P}
 
-/-! ### Cell functions -/
-
-section CellFun
-
-/-- The function on `G` with value `ρ p x` at `p * w * u`, for `p ∈ P` and `u ∈ U`, and with value
-`0` outside `P w U`: the equivariant extension of the value `x` at `w`. -/
-private noncomputable abbrev cellFun (X : SmoothRep.{max v w'} A P) (w : G) (U : Subgroup G)
-    (x : X.obj) : G → X.obj :=
-  X.obj.ρ.cosetExtension P.subtype (fun _ : Unit ↦ w) U fun _ ↦ x
-
-variable (h : P.HasOpenBigCell N w) (hUN : U ≤ N) (x : X.obj)
-
-include h hUN
-
-omit [IsTopologicalGroup G] in
-private theorem cosetCompatible_cellFun :
-    X.obj.ρ.CosetCompatible P.subtype (fun _ : Unit ↦ w) U fun _ ↦ x := by
-  refine (X.obj.ρ.cosetCompatible_iff _ _ _ _).2 fun p _ _ hp ↦ ?_
-  have hp₁ : p = 1 := (h.mul_mul_inj (n := 1) (n' := ⟨_, hUN hp⟩).1 (by simp [mul_assoc])).1
-  rw [hp₁, map_one, one_apply_eq_self]
-
-omit [IsTopologicalGroup G] in
-private theorem cellFun_apply_of_mem (p : P) {n : G} (hn : n ∈ U) :
-    cellFun X w U x (p * w * n) = X.obj.ρ p x :=
-  X.obj.ρ.cosetExtension_eq_of_mk_eq P.subtype _ U _ (cosetCompatible_cellFun h hUN x) (h := ())
-    (QuotientGroup.mk_mul_of_mem _ hn).symm
-
-omit [IsTopologicalGroup G] in
-omit h hUN in
-private theorem cellFun_apply_eq_zero_of_forall_ne {g : G}
-    (hg : ∀ (p : P) (u : U), (p : G) * w * u ≠ g) : cellFun X w U x g = 0 :=
-  X.obj.ρ.cosetExtension_eq_zero_of_not_exists P.subtype _ U _ fun ⟨p, _, hp⟩ ↦
-    hg p ⟨_, QuotientGroup.eq.1 hp⟩ (mul_inv_cancel_left _ _)
-
-private theorem isLocallyConstant_cellFun (ho : IsOpen (U.subgroupOf N : Set N))
-    (hc : IsCompact (U : Set G)) : IsLocallyConstant (cellFun X w U x) := by
-  have := X.property
-  -- On the open set `P w U` the function is an orbit map of `X`.
-  rw [← extend_comp_eq_of_forall_notMem_range (f := fun y : P × U ↦ (y.1 : G) * w * y.2)
-    (v := cellFun X w U x) (e := 0) fun g hg ↦
-      cellFun_apply_eq_zero_of_forall_ne x fun p u hu ↦ hg ⟨(p, u), hu⟩]
-  refine IsLocallyConstant.extend_zero ?_ (h.isOpenEmbedding_of_isOpen hUN ho) ?_
-  · have he : cellFun X w U x ∘ (fun y : P × U ↦ (y.1 : G) * w * y.2) = fun y ↦ X.obj.ρ y.1 x :=
-      funext fun y ↦ cellFun_apply_of_mem h hUN x y.1 y.2.property
-    exact he ▸ (isLocallyConstant_orbit X.obj.ρ x).comp_continuous continuous_fst
-  -- The range is `P w U`, the product of a closed and of a compact set.
-  convert h.isClosed.mul_right_of_isCompact (hc.image (continuous_const_mul w)) using 1
-  ext g
-  simp only [Set.mem_range, Prod.exists, Subtype.exists, Set.mem_mul, SetLike.mem_coe,
-    Set.exists_mem_image, exists_prop, mul_assoc]
-
-private theorem cellFun_mem_compactInduction (ho : IsOpen (U.subgroupOf N : Set N))
-    (hc : IsCompact (U : Set G)) :
-    (⟨cellFun X w U x, mem_coindV.2 <|
-      X.obj.ρ.cosetExtension_mul_left P.subtype _ U _ (cosetCompatible_cellFun h hUN x)⟩ :
-        X.obj.ρ.coindV P.subtype) ∈ X.obj.ρ.compactInduction := by
-  have hl := isLocallyConstant_cellFun h hUN x ho hc
-  refine mem_compactInduction_iff_isLocallyConstant.2 ⟨hl, ?_⟩
-  -- The support modulo `P` is a closed subset of the image of `U` under `u ↦ (w * u)⁻¹ P`.
-  refine (hc.image (f := fun u ↦ (((w * u)⁻¹ : G) : G ⧸ P)) <| QuotientGroup.continuous_mk.comp
-    (continuous_const_mul w).inv).of_isClosed_subset ?_ fun y hy ↦ ?_
-  · refine (QuotientGroup.isOpenQuotientMap_mk_inv (K := P)).isQuotientMap.isClosed_preimage.1 ?_
-    convert (LocallyConstant.isClopen_support ⟨_, hl⟩).isClosed using 1
-    ext g
-    exact coindSupport_mk_inv_mem_iff
-  · obtain ⟨g, rfl⟩ := (QuotientGroup.isOpenQuotientMap_mk_inv (K := P)).surjective y
-    obtain ⟨p, u, rfl⟩ : ∃ (p : P) (u : U), (p : G) * w * u = g := by
-      by_contra! hg
-      exact coindSupport_mk_inv_mem_iff.1 hy (cellFun_apply_eq_zero_of_forall_ne x hg)
-    exact ⟨u, u.property, QuotientGroup.mk_inv_eq_mk_inv_iff.2 (by simp [mul_assoc])⟩
-
-end CellFun
-
 /-! ### Cell sections -/
 
 section CellSection
@@ -198,27 +123,52 @@ theorem isCompact_setOf_apply_weyl_mul_ne_zero_of_hasOpenBigCell {W : Type*} [Ad
 
 variable (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
 
+omit h
+
+/-- The function on `N` with value `x` on `U` and `0` outside `U`, linear in `x`. -/
+private noncomputable def cellFun : X.obj →ₗ[A] LocallyConstant.compactlySupported A N X.obj where
+  toFun x := ⟨(LocallyConstant.const N x).indicator ⟨Subgroup.isClosed_of_isOpen _ ho, ho⟩,
+    LocallyConstant.indicator_mem_compactlySupported _ _ <|
+      IsInducing.subtypeVal.isCompact_preimage' hc fun u hu ↦ ⟨⟨u, hUN hu⟩, rfl⟩⟩
+  map_add' x y := Subtype.ext <| LocallyConstant.coe_injective <|
+    Set.indicator_add (U.subgroupOf N : Set N) (fun _ ↦ x) fun _ ↦ y
+  map_smul' a x := Subtype.ext <| LocallyConstant.coe_injective <|
+    Set.indicator_const_smul (U.subgroupOf N : Set N) a fun _ ↦ x
+
+private theorem cellFun_apply_of_mem (x : X.obj) {n : N} (hn : (n : G) ∈ U) :
+    (cellFun hUN ho hc x).val n = x :=
+  LocallyConstant.indicator_of_mem (a := n) _ ⟨Subgroup.isClosed_of_isOpen _ ho, ho⟩ hn
+
+private theorem cellFun_apply_of_notMem (x : X.obj) {n : N} (hn : (n : G) ∉ U) :
+    (cellFun hUN ho hc x).val n = 0 :=
+  LocallyConstant.indicator_of_notMem (a := n) _ ⟨Subgroup.isClosed_of_isOpen _ ho, ho⟩ hn
+
+include h
+
 /-- **The cell section** `f_{U,x}`, linear in `x`: the vector of `Ind_P^G X` supported on `P w U`
-with `f_{U,x} (w * u) = x` for `u` in the compact open subgroup `U` of `N`. -/
-noncomputable def cellSection : X.obj →ₗ[A] ((indFunctor.{u, v, w'} A P).obj X).obj where
-  toFun x := ⟨⟨cellFun X w U x, _⟩,
-    (mem_compactInduction_iff.1 (cellFun_mem_compactInduction h hUN x ho hc)).1⟩
-  map_add' x y := indFunctor_obj_ext fun g ↦
-    X.obj.ρ.cosetExtension_add P.subtype _ U (fun _ ↦ x) (fun _ ↦ y) g
-  map_smul' a x := indFunctor_obj_ext fun g ↦
-    X.obj.ρ.cosetExtension_smul P.subtype _ U a (fun _ ↦ x) g
+with `f_{U,x} (w * u) = x` for `u` in the compact open subgroup `U` of `N`. It is the extension by
+zero (`TauCeti.SmoothRep.cellExtend`) of the function on `N` with value `x` on `U` and `0` outside
+`U`. -/
+noncomputable def cellSection : X.obj →ₗ[A] ((indFunctor.{u, v, w'} A P).obj X).obj :=
+  cellExtend h.isOpenEmbedding ∘ₗ cellFun hUN ho hc
 
 variable (x : X.obj)
 
 /-- The cell section `f_{U,x}` has the value `ρ p x` at `p * w * n`, for `p ∈ P` and `n ∈ U`. -/
 theorem cellSection_apply_mul_mul_of_mem (p : P) {n : G} (hn : n ∈ U) :
-    (cellSection h hUN ho hc x).val.val (p * w * n) = X.obj.ρ p x :=
-  cellFun_apply_of_mem h hUN x p hn
+    (cellSection h hUN ho hc x).val.val (p * w * n) = X.obj.ρ p x := by
+  refine (cellExtend_apply_mul_mul h.isOpenEmbedding _ p ⟨n, hUN hn⟩).trans ?_
+  rw [cellFun_apply_of_mem hUN ho hc x hn]
 
 /-- The cell section `f_{U,x}` vanishes outside `P w U`. -/
 theorem cellSection_apply_eq_zero {g : G} (hg : ∀ (p : P) (u : U), (p : G) * w * u ≠ g) :
-    (cellSection h hUN ho hc x).val.val g = 0 :=
-  cellFun_apply_eq_zero_of_forall_ne x hg
+    (cellSection h hUN ho hc x).val.val g = 0 := by
+  by_cases hg' : ∃ (p : P) (n : N), (p : G) * w * n = g
+  · obtain ⟨p, n, rfl⟩ := hg'
+    refine (cellExtend_apply_mul_mul h.isOpenEmbedding _ p n).trans ?_
+    rw [cellFun_apply_of_notMem hUN ho hc x fun hn ↦ hg p ⟨n, hn⟩ rfl, map_zero]
+  · push Not at hg'
+    exact cellExtend_apply_eq_zero h.isOpenEmbedding _ hg'
 
 /-- A cell section vanishes on `P`, the complement of the big cell. -/
 @[simp]
@@ -253,14 +203,20 @@ theorem cellSection_apply_weyl_mul_of_notMem {n : G} (hn : n ∈ N) (hnU : n ∉
 induction from `P`. -/
 theorem isCompact_coindSupport_cellSection :
     IsCompact (coindSupport (cellSection h hUN ho hc x).val) :=
-  (mem_compactInduction_iff.1 (cellFun_mem_compactInduction h hUN x ho hc)).2
+  isCompact_coindSupport_cellExtend h.isOpenEmbedding _
 
 /-- The elements of `U` fix the cell section `f_{U,x}`. -/
 theorem le_stabilizer_cellSection :
     U ≤ stabilizer ((indFunctor.{u, v, w'} A P).obj X).obj.ρ (cellSection h hUN ho hc x) :=
   fun u hu ↦ mem_stabilizer.2 <| indFunctor_obj_ext fun g ↦ by
     rw [indFunctor_obj_ρ_apply_val_val]
-    exact X.obj.ρ.cosetExtension_mul_right P.subtype _ U (fun _ ↦ x) g hu
+    by_cases hg : ∃ (p : P) (v : U), (p : G) * w * v = g
+    · obtain ⟨p, v, rfl⟩ := hg
+      rw [mul_assoc _ (v : G), cellSection_apply_mul_mul_of_mem h _ _ _ _ _ (mul_mem v.property hu),
+        cellSection_apply_mul_mul_of_mem h _ _ _ _ _ v.property]
+    · push Not at hg
+      rw [cellSection_apply_eq_zero h _ _ _ _ hg, cellSection_apply_eq_zero h _ _ _ _ fun p v hv ↦
+        hg p (v * ⟨u, hu⟩⁻¹) (by simp [← mul_assoc, hv])]
 
 /-- The translate by `w` of the cell section `f_{U,x}` has the value `x` at `1`. -/
 theorem ρ_weyl_cellSection_apply_one :

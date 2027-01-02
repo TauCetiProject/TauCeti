@@ -43,6 +43,8 @@ value of this determinant is the modulus character of `P`. The module `𝔫` is
 ## Main results
 
 * `TauCeti.blockRadicalAdDet_eq_prod`: the formula above.
+* `TauCeti.blockRadicalAdDet_toDual_mul`: on block diagonal matrices, the determinants for the two
+  opposite parabolic subgroups are inverse to each other.
 * `TauCeti.blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup`: the determinant is trivial on
   `N`, and on the block upper unitriangular matrices in `P` for any other ranking.
 * `RingHom.map_blockRadicalAdDet`: the determinant commutes with ring homomorphisms.
@@ -113,6 +115,29 @@ theorem blockRadicalAdDet_eq_prod (p : blockTriangularGroup R b) :
     BlockTriangular.det_strictMulLeftRight]
   simp only [Units.coe_prod, Units.val_mul, Units.val_pow_eq_pow_val, ← inv_pow, ← map_inv,
     GeneralLinearGroup.val_det_apply, coe_diagBlock, InvMemClass.coe_inv]
+
+open BlockTriangularGroup OrderDual in
+/-- **The determinants for opposite parabolic subgroups are inverse to each other**: on a block
+diagonal matrix, the determinant of the adjoint action on the block lower triangular radical is the
+inverse of that on the block upper triangular one. -/
+theorem blockRadicalAdDet_toDual_mul {p : blockTriangularGroup R b}
+    {p' : blockTriangularGroup R (toDual ∘ b)} (h : (p' : GL m R) = p) :
+    blockRadicalAdDet R (toDual ∘ b) p' * blockRadicalAdDet R b p = 1 := by
+  have hd (a : α) : GeneralLinearGroup.det (diagBlock (toDual ∘ b) (toDual a) p') =
+      GeneralLinearGroup.det (diagBlock b a p) := Units.ext <| by
+    rw [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply, coe_diagBlock,
+      coe_diagBlock, h]
+    rfl
+  rw [blockRadicalAdDet_eq_prod, blockRadicalAdDet_eq_prod, mul_eq_one_iff_eq_inv,
+    ← Finset.prod_inv_distrib]
+  refine Finset.prod_bij' (fun x _ ↦ (ofDual x.2, ofDual x.1))
+    (fun x _ ↦ (toDual x.2, toDual x.1))
+    (by simp +contextual) (by simp +contextual) (by simp) (by simp) fun x _ ↦ ?_
+  have h₁ := hd (ofDual x.1)
+  have h₂ := hd (ofDual x.2)
+  rw [toDual_ofDual] at h₁ h₂
+  rw [h₁, h₂, _root_.mul_inv_rev, inv_inv]
+  rfl
 
 open BlockTriangularGroup in
 /-- The determinant of the adjoint action commutes with ring homomorphisms: if `q` is the image of
