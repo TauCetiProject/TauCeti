@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Data.Finset.GridNext
 public import TauCeti.Probability.Process.SimpleProcess.NormalForm
-import TauCeti.Data.Finset.Sort
 
 /-!
 # Simple processes on a finite set of times
@@ -33,8 +32,6 @@ times of `G`, without a common enumeration of the endpoints.
   `G.gridNext s` is known at time `s`.
 * `TauCeti.SimpleProcess.ofGrid_apply_of_mem_Ioc`: `ofGrid G c` is `c s` on `(s, G.gridNext s]`.
 * `TauCeti.SimpleProcess.integral_ofGrid_apply`: the elementary integral of `ofGrid`.
-* `TauCeti.SimpleProcess.exists_monotone_integral_apply_eq_sum`: the elementary integral at a given
-  time as a sum of predictable heights paired with increments along a monotone sequence of times.
 
 ## Provenance
 
@@ -101,56 +98,6 @@ theorem integral_apply_eq_sum_gridNext (V : SimpleProcess E 𝓕)
   refine Finset.sum_congr rfl fun p hp ↦ ?_
   rw [← Finset.sum_filter, ← map_sum, Finset.sum_gridNext_sub (fun u ↦ X (min u t) ω)
     (hG (fst_mem_endpoints hp)) (hG (snd_mem_endpoints hp)) (V.le_of_mem_support_value p hp)]
-
-/-- **The elementary integral along a sampling sequence.** For a simple process `V` and a time `t`
-there is a monotone sequence of times `τ` which reaches `t` at some index `n`, such that for every
-`k < n` the value `V (τ (k + 1))` is known at time `τ k` and, for every process `X`,
-`(V ●[B] X) t = ∑ k ∈ range n, B (V (τ (k + 1))) (X (τ (k + 1)) - X (τ k))`. This presents the
-elementary integral at time `t` as a discrete transform along the filtration sampled at `τ`. -/
-theorem exists_monotone_integral_apply_eq_sum (V : SimpleProcess E 𝓕) (t : ι) :
-    ∃ (τ : ℕ → ι) (n : ℕ), Monotone τ ∧ τ n = t ∧
-      (∀ k < n, StronglyMeasurable[𝓕 (τ k)] (V (τ (k + 1)))) ∧
-      ∀ (B : E →L[ℝ] F →L[ℝ] G') (X : ι → Ω → F) (ω : Ω),
-        (V ●[B] X) t ω =
-          ∑ k ∈ Finset.range n, B (V (τ (k + 1)) ω) (X (τ (k + 1)) ω - X (τ k) ω) := by
-  classical
-  -- enumerate the end points of `V` together with `t`
-  set G : Finset ι := insert t V.endpoints
-  have hG : V.endpoints ⊆ G := Finset.subset_insert _ _
-  obtain ⟨τ, hτ, hstrict, hmem, himage, -, -⟩ :=
-    G.exists_strictMonoOn_Iic_surj (Finset.insert_nonempty _ _)
-  obtain ⟨n, hn, hτn⟩ : t ∈ τ '' Set.Iic (G.card - 1) :=
-    himage ▸ Finset.mem_coe.2 (Finset.mem_insert_self _ _)
-  -- before the last index, the successor in `G` is the next term of the enumeration
-  have hnext (k : ℕ) (hk : k < G.card - 1) : G.gridNext (τ k) = τ (k + 1) := by
-    have hlt : τ k < τ (k + 1) :=
-      hstrict (Set.mem_Iic.2 hk.le) (Set.mem_Iic.2 hk) k.lt_succ_self
-    refine le_antisymm (Finset.gridNext_le (hmem _) hlt) ?_
-    have hgt : τ k < G.gridNext (τ k) := Finset.lt_gridNext_iff.2 ⟨_, hmem _, hlt⟩
-    obtain ⟨j, -, hj⟩ : G.gridNext (τ k) ∈ τ '' Set.Iic (G.card - 1) :=
-      himage ▸ Finset.mem_coe.2 (Finset.gridNext_mem_of_lt hgt)
-    rw [← hj] at hgt ⊢
-    exact hτ (Nat.succ_le_of_lt (hτ.reflect_lt hgt))
-  refine ⟨τ, n, hτ, hτn, fun k hk ↦ ?_, fun B X ω ↦ ?_⟩
-  · rw [← hnext k (hk.trans_le hn)]
-    exact V.stronglyMeasurable_apply_gridNext hG _
-  have hsum : G = (Finset.range (G.card - 1 + 1)).image τ := by
-    refine Finset.coe_injective ?_
-    rw [Finset.coe_image, Finset.coe_range, ← himage]
-    exact congrArg _ (Set.ext fun _ ↦ Nat.lt_succ_iff.symm)
-  have hinj : Set.InjOn τ (Finset.range (G.card - 1 + 1)) :=
-    hstrict.injOn.mono fun k hk ↦ Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-  rw [V.integral_apply_eq_sum_gridNext hG X t ω]
-  conv_lhs => arg 1; rw [hsum]
-  rw [Finset.sum_image hinj]
-  -- the terms from the index of `t` on vanish
-  rw [← Finset.sum_subset (Finset.range_mono (hn.trans (Nat.le_succ _))) fun k _ hk ↦ ?_]
-  · refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hk := Finset.mem_range.1 hk
-    rw [hnext k (hk.trans_le hn), min_eq_left (hτn ▸ hτ (Nat.succ_le_of_lt hk)),
-      min_eq_left (hτn ▸ hτ hk.le)]
-  · have htk : t ≤ τ k := hτn ▸ hτ (not_lt.1 (mt Finset.mem_range.2 hk))
-    rw [min_eq_right htk, min_eq_right (htk.trans (G.le_gridNext _)), sub_self, map_zero]
 
 /-! ### The simple process of a family of heights on a finite set of times -/
 

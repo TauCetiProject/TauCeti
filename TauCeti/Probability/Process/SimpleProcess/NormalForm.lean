@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.SimpleProcess.Basic
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Order.Interval.Finite
+import TauCeti.Order.Monotone.Basic
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -42,6 +43,8 @@ pairwise disjoint and its heights are values of the process of `V`.
   endpoints, the process is constant and known at the left endpoint.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply`,
   `TauCeti.SimpleProcess.integral_apply_eq_sum`: the elementary integral along a grid.
+* `TauCeti.SimpleProcess.exists_monotone_integral_apply_eq_sum`: the elementary integral at a given
+  time as a sum of predictable heights paired with increments along a monotone sequence of times.
 * `TauCeti.SimpleProcess.tendsto_coe_Iio_atTop_integral`: if the path of `X` has the left value `l`
   at `s`, that is the limit `l` along `atTop` on `Iio s`, the left value of `V ●[B] X` at `s` is
   `(V ●[B] X) s - B (V s) (X s - l)`. This has content at the times isolated on the left.
@@ -264,6 +267,32 @@ theorem integral_apply_eq_sum (V : SimpleProcess E 𝓕) (X : ι → Ω → F) {
     (V ●[B] X) (τ n) ω =
       ∑ k ∈ Finset.range n, B (V (τ (k + 1)) ω) (X (τ (k + 1)) ω - X (τ k) ω) := by
   rw [← V.integral_apply_sub_eq_sum X hτ h, hτ0, integral_bot, Pi.zero_apply, sub_zero]
+
+/-- **The elementary integral along a sampling sequence.** For a simple process `V` and a time `t`
+there is a monotone sequence of times `τ` which increases strictly from `⊥` to `t` up to some index
+`n`, such that for every `k < n` the value `V (τ (k + 1))` is known at time `τ k` and, for every
+process `X`, `(V ●[B] X) t = ∑ k ∈ range n, B (V (τ (k + 1))) (X (τ (k + 1)) - X (τ k))`. This
+presents the elementary integral at time `t` as a discrete transform along the filtration sampled at
+`τ`. -/
+theorem exists_monotone_integral_apply_eq_sum (V : SimpleProcess E 𝓕) (t : ι) :
+    ∃ (τ : ℕ → ι) (n : ℕ), Monotone τ ∧ StrictMonoOn τ (Set.Iic n) ∧ τ 0 = ⊥ ∧ τ n = t ∧
+      (∀ k < n, StronglyMeasurable[𝓕 (τ k)] (V (τ (k + 1)))) ∧
+      ∀ (B : E →L[ℝ] F →L[ℝ] G) (X : ι → Ω → F) (ω : Ω),
+        (V ●[B] X) t ω =
+          ∑ k ∈ Finset.range n, B (V (τ (k + 1)) ω) (X (τ (k + 1)) ω - X (τ k) ω) := by
+  obtain ⟨n, τ, hτ, hτ0, hτn, havoid⟩ :=
+    V.endpoints.exists_strictMonoOn_Iic_forall_notMem_Ioo (bot_le (a := t))
+  -- freeze the grid after `n`
+  have hmin (k : ℕ) (hk : k ≤ n) : τ (min k n) = τ k := by rw [min_eq_left hk]
+  refine ⟨fun k ↦ τ (min k n), n, hτ.monotoneOn.comp_inf_right,
+    hτ.congr fun k hk ↦ (hmin k hk).symm, by simp [hτ0], by simp [hτn], fun k hk ↦ ?_,
+    fun B X ω ↦ ?_⟩
+  · have h := V.stronglyMeasurable_apply_of_notMem_Ioo (havoid k hk)
+    rwa [← hmin k hk.le, ← hmin (k + 1) hk] at h
+  · rw [← hτn, V.integral_apply_eq_sum X hτ.monotoneOn hτ0 havoid]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    have hk := Finset.mem_range.1 hk
+    simp only [hmin k hk.le, hmin (k + 1) hk]
 
 /-! ### Left values of the elementary integral -/
 
