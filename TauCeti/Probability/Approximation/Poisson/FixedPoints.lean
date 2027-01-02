@@ -13,6 +13,7 @@ import TauCeti.Combinatorics.Derangements.Exponential
 import TauCeti.Combinatorics.Derangements.FixedPoints
 import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
+import TauCeti.Probability.Distributions.Poisson.MeanMass
 import TauCeti.Probability.Distributions.Poisson.SmallRate
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
@@ -75,7 +76,7 @@ theorem abs_measureReal_map_card_fixedPoints_sub_poissonMeasure_le (j : ℕ) :
     |((uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x}).real {j} -
         Po(1).real {j}| ≤ 1 / ((j ! : ℝ) * (Fintype.card α + 1 - j)!) := by
   rcases lt_or_ge (Fintype.card α) j with hj | hj
-  · have hP : Po(1).real {j} = Real.exp (-1) / j ! := by simp [poissonMeasure_real_singleton]
+  · have hP := poissonMeasure_one_real_singleton j
     have hF : ((j ! : ℝ) * (Fintype.card α + 1 - j)!) = j ! := by
       simp [Nat.sub_eq_zero_of_le hj]
     rw [measureReal_map_card_fixedPoints_singleton_eq_zero hj, hP, hF, zero_sub, abs_neg,
