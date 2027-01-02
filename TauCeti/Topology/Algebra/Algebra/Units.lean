@@ -17,6 +17,7 @@ public import TauCeti.RingTheory.Norm.Units
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Algebra.Units.BaseChange
+import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.Topology.Algebra.Algebra.Norm.Basic
 import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
@@ -154,9 +155,8 @@ theorem compactSpace_units_quotient_center (K D : Type*) [Field K] [TopologicalS
     [Algebra K D] [FiniteDimensional K D] [TopologicalSpace D] [IsModuleTopology K D] {t : Kˣ}
     (ht : IsTopologicallyNilpotent (t : K)) : CompactSpace (Dˣ ⧸ Subgroup.center Dˣ) := by
   have := compactSpace_units_quotient_zpowers K D ht
-  have hz : Units.map (algebraMap K D).toMonoidHom t ∈ Subgroup.center Dˣ :=
-    Subgroup.mem_center_iff.2 fun _ ↦ Units.ext (Algebra.commutes _ _).symm
-  exact Subgroup.compactSpace_quotient_of_le (Subgroup.zpowers_le.2 hz)
+  exact Subgroup.compactSpace_quotient_of_le <| Subgroup.zpowers_le.2 <|
+    Subgroup.range_unitsMap_algebraMap_le_center K D ⟨t, rfl⟩
 
 /-- **The norm of a finite-dimensional division algebra over a locally compact field is proper** on
 the groups of units. The field is required to contain a unit `t` with `t ^ n → 0`; then the scalar

@@ -92,14 +92,10 @@ theorem exists_measurableSpace_borelSpace_measurableMul [TopologicalSpace G] (N 
     [N.Normal] [SeparatelyContinuousMul (G ⧸ N)] :
     ∃ _ : MeasurableSpace G, BorelSpace (G ⧸ N) ∧ MeasurableMul G := by
   let _ : MeasurableSpace G := (borel (G ⧸ N)).comap mk
-  have hB : BorelSpace (G ⧸ N) := ⟨by
-    ext s
-    rw [measurableSet_quotient]
-    exact ⟨fun ⟨t, ht, hts⟩ ↦ by rwa [← mk_surjective.preimage_injective hts],
-      fun hs ↦ ⟨s, hs, rfl⟩⟩⟩
-  have hG {f : G → G} (hf : Measurable fun g ↦ (f g : G ⧸ N)) : Measurable f := by
-    rintro _ ⟨t, ht, rfl⟩
-    exact hf (by rwa [BorelSpace.measurable_eq (X := G ⧸ N)])
+  -- The σ-algebra on `G ⧸ N` is by definition the image of the one on `G`.
+  have hB : BorelSpace (G ⧸ N) := ⟨MeasurableSpace.map_comap_eq_of_surjective mk_surjective⟩
+  have hG {f : G → G} (hf : Measurable fun g ↦ (f g : G ⧸ N)) : Measurable f :=
+    measurable_comap_iff.2 (by rwa [BorelSpace.measurable_eq (X := G ⧸ N)] at hf)
   exact ⟨_, hB, ⟨fun g ↦ hG ((measurable_const_mul (g : G ⧸ N)).comp measurable_coe),
     fun g ↦ hG ((measurable_mul_const (g : G ⧸ N)).comp measurable_coe)⟩⟩
 

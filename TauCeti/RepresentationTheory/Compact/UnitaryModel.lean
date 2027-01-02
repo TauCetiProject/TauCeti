@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Compact.Unitarizable
 public import TauCeti.RepresentationTheory.Continuous.Representative
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.Intertwining
@@ -146,7 +147,7 @@ theorem exists_isUnitary_congr_of_compactSpace_quotient (Z : Subgroup G) [Compac
   have hS : IsCompact (s.range : Set (V →L[𝕜] V)ˣ) := isCompact_range hs
   have : s.range.Normal := Subgroup.normal_of_le_center <| by
     rintro _ ⟨c, rfl⟩
-    exact Subgroup.mem_center_iff.2 fun T ↦ Units.ext (Algebra.commutes _ _).symm
+    exact Subgroup.range_unitsMap_algebraMap_le_center 𝕜 (V →L[𝕜] V) ⟨Unitary.toUnits c, rfl⟩
   let q := QuotientGroup.mk' s.range
   have hq (g z : G) (hz : z ∈ Z) : q (f (g * z)) = q (f g) := by
     obtain ⟨c, hc, hcz⟩ := h z hz
