@@ -91,17 +91,6 @@ private theorem eq_of_maurerCartan_eq {n : Type*} [Fintype n] [DecidableEq n]
 
 namespace IsGoodRepresentative
 
-omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
-/-- **A good representative at infinity.** Outside a ball about the origin `A = B - O;x`. -/
-theorem exists_ae_coe_eq (h : S.IsGoodRepresentative O B A μ) :
-    ∃ r > 0, ∀ᵐ x ∂μ, r < ‖x‖ → ∀ v,
-      (A x v : Matrix n n ℂ) = (B x v : Matrix n n ℂ) - fderiv ℝ O x v * (O x)⁻¹ := by
-  obtain ⟨η, hη, hA⟩ := h.exists_ae_eq
-  obtain ⟨r, hr, hηr⟩ := hη.exists_forall_eq_one
-  refine ⟨r, hr, hA.mono fun x hx hxr v ↦ ?_⟩
-  have hO := h.isSmoothHomogeneous.eventually_mem (norm_pos_iff.1 (hr.trans hxr))
-  simp [hx, hηr x hxr.le, S.coe_rightLieMaurerCartan_apply hO]
-
 /-- **The Maurer–Cartan form of `U = O'⁻¹ P O`.** Let `(O, B)` and `(O', B')` be good
 representatives of `A` and of its gauge transform `A' = P·A`. Then outside a ball about the origin
 `U;x = Ad(O'⁻¹ P) B - Ad(O'⁻¹) B'`. -/
@@ -272,12 +261,13 @@ theorem sphereClass_eq_of_connectedSpace [ConnectedSpace S.group]
     (hO : S.IsGaugeAtInfinity O A μ) (hO' : S.IsGaugeAtInfinity O' A' μ)
     (hP : S.group.MemWkpLoc 1 (finrank ℝ E) ⊤ P μ) (hPA : S.IsGaugeTransformOn ⊤ P A A' μ) :
     S.group.sphereClass 0 1 O' μ = S.group.sphereClass 0 1 O μ := by
-  have : LocallyPathConnectedSpace S.group := S.group.instLocallyPathConnectedSpace
+  -- Instance search does not see through the coercion of a `ClosedSubgroup` to its `toSubgroup`.
+  have : LocallyPathConnectedSpace S.group :=
+    inferInstanceAs (LocallyPathConnectedSpace S.group.toSubgroup)
   have : PathConnectedSpace S.group := pathConnectedSpace_iff_connectedSpace.2 ‹_›
   by_cases hd : finrank ℝ E = 1
   · -- The unit sphere consists of two points.
     have := discreteTopology_sphere_of_finrank_eq_one hd (0 : E) 1
-    have := HomotopyClassGroup.subsingleton_of_discreteTopology (sphere (0 : E) 1) S.group
     exact Subsingleton.elim _ _
   obtain ⟨g, h, hgh⟩ := hO.exists_sphereClass_eq hO' hd hP hPA
   rw [hgh, HomotopyClassGroup.mk_const_eq_one, HomotopyClassGroup.mk_const_eq_one, one_mul, mul_one]

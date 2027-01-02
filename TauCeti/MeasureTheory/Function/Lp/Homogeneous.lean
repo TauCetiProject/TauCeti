@@ -28,6 +28,8 @@ ball is constant, if `n ≠ 1`. For `n = 1` the sign function on `ℝ` is a coun
 
 ## Main results
 
+* `TauCeti.eLpNorm_restrict_compl_closedBall_mul_of_homogeneous`: in degree `-n/p`, the `Lᵖ` norm is
+  the same outside every ball about the origin.
 * `TauCeti.ae_eq_zero_of_homogeneous_of_memLp`: vanishing in degree `-n/p`.
 * `TauCeti.exists_forall_eq_of_homogeneous_of_memLp_fderiv`: constancy in degree zero.
 -/
@@ -45,12 +47,14 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- The `Lᵖ` norm of a function homogeneous of degree `-n/p` is the same on the exteriors of two
 balls about the origin. -/
-private theorem eLpNorm_restrict_compl_closedBall_mul {p : ℝ≥0∞} {u : E → F}
+theorem eLpNorm_restrict_compl_closedBall_mul_of_homogeneous {p : ℝ≥0∞} {u : E → F}
     (hu : ∀ c : ℝ, 0 < c → ∀ x, x ≠ 0 →
       u (c • x) = c ^ (-((finrank ℝ E : ℝ) / p.toReal)) • u x)
-    {c r : ℝ} (hc : 0 < c) (hr : 0 ≤ r) :
+    {c : ℝ} (hc : 0 < c) (r : ℝ) :
     eLpNorm u p (μ.restrict (closedBall 0 (c * r))ᶜ) =
       eLpNorm u p (μ.restrict (closedBall 0 r)ᶜ) := by
+  rcases lt_or_ge r 0 with hr | hr
+  · rw [closedBall_eq_empty.2 hr, closedBall_eq_empty.2 (mul_neg_of_pos_of_neg hc hr)]
   have hpre : (c • ·) ⁻¹' (closedBall (0 : E) (c * r))ᶜ = (closedBall 0 r)ᶜ := by
     ext x
     simp [norm_smul, abs_of_pos hc, hc]
@@ -77,7 +81,7 @@ theorem ae_eq_zero_of_homogeneous_of_memLp {p : ℝ≥0∞} (hp₀ : p ≠ 0) (h
     refine le_antisymm (ge_of_tendsto ((tendsto_eLpNorm_restrict_compl_ball hp h 0).comp
       (tendsto_id.atTop_mul_const hr)) ?_) zero_le
     filter_upwards [eventually_ge_atTop 1] with c hc
-    rw [← eLpNorm_restrict_compl_closedBall_mul hu (one_pos.trans_le hc) hr.le,
+    rw [← eLpNorm_restrict_compl_closedBall_mul_of_homogeneous hu (one_pos.trans_le hc),
       Function.comp_apply, id, Measure.restrict_restrict measurableSet_ball.compl]
     refine eLpNorm_mono_measure _ (Measure.restrict_mono_set μ (subset_inter ?_ ?_))
     · exact compl_subset_compl.2 ball_subset_closedBall

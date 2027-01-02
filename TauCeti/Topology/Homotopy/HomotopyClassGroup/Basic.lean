@@ -227,6 +227,7 @@ theorem mk_eq_mk_iff {f g : C(X, G)} : mk X G f = mk X G g ↔ f.Homotopic g := 
   · simpa using h.mul (Homotopic.refl g⁻¹)
 
 /-- In a path-connected group the constant maps have the class `1`. -/
+@[simp]
 theorem mk_const_eq_one [PathConnectedSpace G] (g : G) : mk X G (ContinuousMap.const X g) = 1 :=
   mk_eq_one_iff.2 ⟨(PathConnectedSpace.somePath g 1).toHomotopyConst⟩
 
@@ -344,9 +345,8 @@ theorem piMulEquivOfDiscrete_mk (f : C(X, G)) (q : X) :
     piMulEquivOfDiscrete X G (mk X G f) q = (f q : G ⧸ Subgroup.pathComponentOne G) :=
   (rfl)
 
-variable (X G) in
 /-- Any two maps from a discrete space into a path-connected group are homotopic. -/
-theorem subsingleton_of_discreteTopology [PathConnectedSpace G] :
+instance subsingleton_of_discreteTopology [PathConnectedSpace G] :
     Subsingleton (HomotopyClassGroup X G) := by
   have h (a : G ⧸ Subgroup.pathComponentOne G) (q : X) : a = 1 := by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective a
