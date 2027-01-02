@@ -30,13 +30,10 @@ function `c : G → C` with `c(σ) + σ c(τ) = e(a(σ, τ), ν) + c(σ τ)`.
 
 ## Main results
 
-* `TauCeti.BandCocycle.newton_mk_eq_zero_iff`: the classes with Newton point `0` are those of the
-  1-cocycles of `G` in `C`.
-* `TauCeti.BandCocycle.mem_range_newton_iff`: an invariant element `ν` is a Newton point exactly
-  when the 2-cochain `e(a, ν)` is the coboundary of a 1-cochain.
-
-Both results are criteria for cochains. They need neither that `a` is a 2-cocycle nor that `e` is
-equivariant.
+* `TauCeti.BandCocycle.newton_mk_eq_zero_iff`: a class has trivial Newton point exactly when it
+  is given by a 1-cocycle of `G` in `C`.
+* `TauCeti.BandCocycle.mem_range_newton_iff`: a cochain-level criterion for `ν` to be a Newton
+  point.
 
 ## References
 
@@ -143,8 +140,8 @@ theorem newton_mk_eq_zero_iff {p : cocycles e a} : newton e a (mk e a p) = 0 ↔
   rw [h, map_zero, zero_add] at this
   exact this.symm
 
-/-- An invariant element `ν` is a Newton point exactly when the 2-cochain `e(a, ν)` is the
-coboundary of a 1-cochain. -/
+/-- An element `ν` is a Newton point exactly when it is invariant and the 2-cochain
+`(σ, τ) ↦ e(a(σ, τ), ν)` is the coboundary of some `c : G → C`. -/
 theorem mem_range_newton_iff {ν : Q} : ν ∈ (newton e a).range ↔ (∀ σ : G, σ • ν = ν) ∧
     ∃ c : G → C, ∀ σ τ, e (a σ τ) ν = c σ + σ • c τ - c (σ * τ) := by
   constructor
