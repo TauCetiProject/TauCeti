@@ -14,7 +14,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.BaseChange
 Restricting a coordinate Hopf algebra isomorphism to class functions gives the geometric
 pullback used in descent. After flat scalar extension, this pullback can also be expressed
 on tensors of class functions defined over the base ring. In both descriptions, the
-inverse equivalence is induced by the inverse of the coordinate isomorphism.
+equivalences respect identity, composition, and inversion of the coordinate isomorphism.
 -/
 
 public section
@@ -45,20 +45,43 @@ theorem coe_classFunctionsEquiv (e : H' ≅ H) (f : classFunctions k H') :
     (e.classFunctionsEquiv f : H) = e.hom.hom (f : H') := by
   simp [classFunctionsEquiv]
 
-/-- The inverse of the restriction of a Hopf algebra isomorphism to class functions
-is the restriction of the inverse Hopf algebra isomorphism. -/
+/-- Over a commutative base ring `k`, the inverse of the restriction of a commutative
+Hopf algebra isomorphism to class functions is the restriction of its inverse. -/
 @[simp]
 theorem classFunctionsEquiv_symm (e : H' ≅ H) :
     e.classFunctionsEquiv.symm = e.symm.classFunctionsEquiv := by
   simp only [classFunctionsEquiv, AlgEquiv.ofAlgHom_symm, Iso.symm_hom, Iso.symm_inv]
+
+/-- The identity of a commutative Hopf algebra over `k` restricts to the identity on class
+functions. -/
+@[simp]
+theorem classFunctionsEquiv_refl :
+    (Iso.refl H).classFunctionsEquiv = AlgEquiv.refl := by
+  apply AlgEquiv.ext
+  intro f
+  simp only [classFunctionsEquiv, AlgEquiv.ofAlgHom_apply, Iso.refl_hom]
+  -- The underlying bialgebra map of the categorical identity is the identity.
+  change classFunctionsMap (BialgHom.id k H) f = f
+  simp only [classFunctionsMap_id, AlgHom.id_apply]
+
+/-- Restricting a composite of commutative Hopf algebra isomorphisms over `k` to class
+functions composes their restrictions in the same order. -/
+@[simp]
+theorem classFunctionsEquiv_trans {H'' : CommHopfAlgCat k} (e' : H'' ≅ H') (e : H' ≅ H) :
+    (e' ≪≫ e).classFunctionsEquiv = e'.classFunctionsEquiv.trans e.classFunctionsEquiv := by
+  apply AlgEquiv.ext
+  intro f
+  simp only [classFunctionsEquiv, AlgEquiv.ofAlgHom_apply, Iso.trans_hom,
+    _root_.CommHopfAlgCat.hom_comp, AlgEquiv.trans_apply, classFunctionsMap_comp,
+    AlgHom.comp_apply]
 
 section BaseChange
 
 variable {L : Type*} [CommRing L] [Algebra k L] [Module.Flat k L]
 
 /-- An isomorphism from the scalar extension of `H'` to that of `H` over a flat
-commutative `k`-algebra `L` transports tensors of class functions via the base-change
-comparisons. -/
+commutative `k`-algebra `L` transports tensors of class functions of the commutative Hopf
+algebras `H'` and `H` via the base-change comparisons. -/
 noncomputable def tensorClassFunctionsEquiv
     (e : baseChange (K := L) H' ≅ baseChange (K := L) H) :
     L ⊗[k] classFunctions k H' ≃ₐ[L] L ⊗[k] classFunctions k H :=
@@ -76,8 +99,8 @@ theorem coe_tensorClassFunctionsEquiv (e : baseChange (K := L) H' ≅ baseChange
   simpa only [tensorClassFunctionsEquiv, AlgEquiv.trans_apply, AlgEquiv.apply_symm_apply] using
     e.coe_classFunctionsEquiv (classFunctionsBaseChangeEquiv k L H' z)
 
-/-- For a flat scalar extension, the inverse of the induced equivalence on tensors
-of class functions is induced by the inverse of the scalar-extended isomorphism. -/
+/-- After extension to a flat commutative `k`-algebra `L`, the inverse equivalence on
+tensors of class functions is induced by the inverse commutative Hopf algebra isomorphism. -/
 @[simp]
 theorem tensorClassFunctionsEquiv_symm (e : baseChange (K := L) H' ≅ baseChange (K := L) H) :
     e.tensorClassFunctionsEquiv.symm = e.symm.tensorClassFunctionsEquiv := by
@@ -86,6 +109,29 @@ theorem tensorClassFunctionsEquiv_symm (e : baseChange (K := L) H' ≅ baseChang
   simp only [tensorClassFunctionsEquiv, AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm,
     AlgEquiv.trans_apply]
   rw [classFunctionsEquiv_symm e]
+
+/-- After flat scalar extension to a commutative `k`-algebra `L`, the identity coordinate
+isomorphism acts as the identity on tensors of class functions. -/
+@[simp]
+theorem tensorClassFunctionsEquiv_refl :
+    (Iso.refl (baseChange (K := L) H)).tensorClassFunctionsEquiv = AlgEquiv.refl := by
+  apply AlgEquiv.ext
+  intro z
+  simp only [tensorClassFunctionsEquiv, classFunctionsEquiv_refl, AlgEquiv.trans_apply]
+  exact (classFunctionsBaseChangeEquiv k L H).symm_apply_apply z
+
+/-- After flat scalar extension to a commutative `k`-algebra `L`, a composite of coordinate
+isomorphisms induces the composite of the equivalences on tensors of class functions. -/
+@[simp]
+theorem tensorClassFunctionsEquiv_trans {H'' : CommHopfAlgCat k}
+    (e' : baseChange (K := L) H'' ≅ baseChange (K := L) H')
+    (e : baseChange (K := L) H' ≅ baseChange (K := L) H) :
+    (e' ≪≫ e).tensorClassFunctionsEquiv =
+      e'.tensorClassFunctionsEquiv.trans e.tensorClassFunctionsEquiv := by
+  apply AlgEquiv.ext
+  intro z
+  simp only [tensorClassFunctionsEquiv, classFunctionsEquiv_trans, AlgEquiv.trans_apply,
+    AlgEquiv.apply_symm_apply]
 
 end BaseChange
 

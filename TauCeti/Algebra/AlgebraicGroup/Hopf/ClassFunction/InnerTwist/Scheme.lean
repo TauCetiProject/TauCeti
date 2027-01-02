@@ -16,8 +16,8 @@ When the automorphisms of `L` over `k` have fixed field the base field, the
 class-function pullback gives an isomorphism of the affine conjugation quotients over the base
 field. Its inverse is induced by the inverse pullback. The isomorphism respects identity
 and composition and is invariant under precomposition by inner conjugation. The evaluation
-formula gives its action on the quotient image of any geometric point. The existing
-`TauCeti.HopfAlgebra.IsSemisimplePoint.mapDomain` applies to the transported semisimple points.
+formula gives its action on the quotient image of a point with values in a commutative
+`L`-algebra.
 -/
 
 public section
@@ -30,34 +30,6 @@ namespace TauCeti.GaloisPoints
 
 universe u
 
-section Comparison
-
-variable {k : Type u} [CommRing k]
-
-private noncomputable def conjugationQuotientSpecIso (J : _root_.CommHopfAlgCat.{u} k) :
-    Over.mk (eqToHom (conjugationQuotient_eq_spec_classFunctions k J) ≫
-      Spec.map (CommRingCat.ofHom (algebraMap k (classFunctions k J)))) ≅
-    Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k (classFunctions k J)))) :=
-  Over.isoMk (eqToIso (conjugationQuotient_eq_spec_classFunctions k J)) (by simp)
-
-private theorem conjugationQuotientSpecIso_hom_left (J : _root_.CommHopfAlgCat.{u} k) :
-    (conjugationQuotientSpecIso J).hom.left =
-      eqToHom (conjugationQuotient_eq_spec_classFunctions k J) := by
-  calc
-    _ = (eqToIso (conjugationQuotient_eq_spec_classFunctions k J)).hom :=
-      Over.isoMk_hom_left ..
-    _ = _ := eqToIso.hom _
-
-private theorem conjugationQuotientSpecIso_inv_left (J : _root_.CommHopfAlgCat.{u} k) :
-    (conjugationQuotientSpecIso J).inv.left =
-      eqToHom (conjugationQuotient_eq_spec_classFunctions k J).symm := by
-  calc
-    _ = (eqToIso (conjugationQuotient_eq_spec_classFunctions k J)).inv :=
-      Over.isoMk_inv_left ..
-    _ = _ := eqToIso.inv _
-
-end Comparison
-
 variable {k L : Type u} [Field k] [Field L] [Algebra k L]
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 variable {H H' : _root_.CommHopfAlgCat.{u} k}
@@ -66,13 +38,10 @@ variable {e : baseChange (K := L) H' ≅ baseChange (K := L) H}
 /-- An inner twist over a field extension `L/k` whose `k`-automorphisms have fixed field `k`
 induces an isomorphism of the conjugation quotients over that base. -/
 noncomputable def conjugationQuotientInnerTwistIso (he : IsInnerTwist e) :
-    Over.mk (eqToHom (conjugationQuotient_eq_spec_classFunctions k H) ≫
-      Spec.map (CommRingCat.ofHom (algebraMap k (classFunctions k H)))) ≅
-    Over.mk (eqToHom (conjugationQuotient_eq_spec_classFunctions k H') ≫
-      Spec.map (CommRingCat.ofHom (algebraMap k (classFunctions k H')))) :=
-  conjugationQuotientSpecIso H ≪≫
+    conjugationQuotientOver k H ≅ conjugationQuotientOver k H' :=
+  conjugationQuotientOverSpecClassFunctionsIso k H ≪≫
     (TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv (classFunctionsInnerTwistEquiv he)).symm ≪≫
-    (conjugationQuotientSpecIso H').symm
+    (conjugationQuotientOverSpecClassFunctionsIso k H').symm
 
 /-- Under the identifications with spectra of class functions, the underlying morphism for an
 inner twist is the spectrum of the descended pullback when the automorphisms of `L` over `k` have
@@ -80,11 +49,12 @@ fixed field `k`. -/
 @[simp]
 theorem conjugationQuotientInnerTwistIso_hom_left (he : IsInnerTwist e) :
     (conjugationQuotientInnerTwistIso he).hom.left =
-      eqToHom (conjugationQuotient_eq_spec_classFunctions k H) ≫
+      (conjugationQuotientSpecClassFunctionsIso k H).hom ≫
         Spec.map (CommRingCat.ofHom (classFunctionsInnerTwistEquiv he).toRingHom) ≫
-        eqToHom (conjugationQuotient_eq_spec_classFunctions k H').symm := by
+        (conjugationQuotientSpecClassFunctionsIso k H').inv := by
   simp only [conjugationQuotientInnerTwistIso, Iso.trans_hom, Iso.symm_hom,
-    Over.comp_left, conjugationQuotientSpecIso_hom_left, conjugationQuotientSpecIso_inv_left,
+    Over.comp_left, conjugationQuotientOverSpecClassFunctionsIso_hom_left,
+    conjugationQuotientOverSpecClassFunctionsIso_inv_left,
     TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv_inv_left]
 
 /-- Under the identifications with spectra of class functions, the inverse underlying morphism is
@@ -93,13 +63,24 @@ field `k`. -/
 @[simp]
 theorem conjugationQuotientInnerTwistIso_inv_left (he : IsInnerTwist e) :
     (conjugationQuotientInnerTwistIso he).inv.left =
-      eqToHom (conjugationQuotient_eq_spec_classFunctions k H') ≫
+      (conjugationQuotientSpecClassFunctionsIso k H').hom ≫
         Spec.map (CommRingCat.ofHom (classFunctionsInnerTwistEquiv he.symm).toRingHom) ≫
-        eqToHom (conjugationQuotient_eq_spec_classFunctions k H).symm := by
+        (conjugationQuotientSpecClassFunctionsIso k H).inv := by
   rw [← classFunctionsInnerTwistEquiv_symm he]
   simp only [conjugationQuotientInnerTwistIso, Iso.trans_inv, Iso.symm_inv,
-    Over.comp_left, conjugationQuotientSpecIso_hom_left, conjugationQuotientSpecIso_inv_left,
+    Over.comp_left, conjugationQuotientOverSpecClassFunctionsIso_hom_left,
+    conjugationQuotientOverSpecClassFunctionsIso_inv_left,
     TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv_hom_left, Category.assoc]
+
+/-- If the automorphisms of `L` over `k` have fixed field `k`, the inverse of the quotient
+isomorphism induced by an inner twist is the quotient isomorphism of its inverse twist. -/
+@[simp]
+theorem conjugationQuotientInnerTwistIso_symm (he : IsInnerTwist e) :
+    (conjugationQuotientInnerTwistIso he).symm = conjugationQuotientInnerTwistIso he.symm := by
+  apply Iso.ext
+  apply Over.OverMorphism.ext
+  simp only [Iso.symm_hom, conjugationQuotientInnerTwistIso_inv_left,
+    conjugationQuotientInnerTwistIso_hom_left]
 
 /-- If the automorphisms of `L` over `k` have fixed field `k`, the identity twist induces the
 identity isomorphism of conjugation quotients. -/
@@ -121,7 +102,7 @@ theorem conjugationQuotientInnerTwistIso_trans
   apply Iso.ext
   apply Over.OverMorphism.ext
   simp only [Iso.trans_hom, Over.comp_left, conjugationQuotientInnerTwistIso_hom_left,
-    Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+    Category.assoc, Iso.inv_hom_id_assoc]
   rw [classFunctionsInnerTwistEquiv_trans he he', ← Spec.map_comp_assoc]
   have hcomp :
       ((classFunctionsInnerTwistEquiv he').trans (classFunctionsInnerTwistEquiv he)).toRingHom =
@@ -131,7 +112,7 @@ theorem conjugationQuotientInnerTwistIso_trans
   rw [hcomp, CommRingCat.ofHom_comp]
 
 /-- If the automorphisms of `L` over `k` have fixed field `k`, precomposing an inner twist of
-groups by conjugation by an `L`-point does not change the induced quotient isomorphism. On
+groups by conjugation by an `L`-point of `H` preserves the induced quotient isomorphism. On
 coordinate algebras the conjugation is postcomposed. -/
 theorem conjugationQuotientInnerTwistIso_trans_conjIso (he : IsInnerTwist e)
     (g : GaloisPoints k H L) :
@@ -156,11 +137,11 @@ theorem conjugationQuotientMap_comp_conjugationQuotientInnerTwistIso_hom_left
       Spec.map (CommRingCat.ofHom ((g.comp e.hom.hom.toAlgHom).toRingHom.comp
         (Algebra.TensorProduct.includeRight (R := k) (A := L) (B := H')).toRingHom)) ≫
           conjugationQuotientMap k H' := by
-  apply (cancel_mono (eqToHom (conjugationQuotient_eq_spec_classFunctions k H'))).mp
-  simp only [Category.assoc, conjugationQuotientInnerTwistIso_hom_left,
-    conjugationQuotientMap_comp_eqToHom_assoc, conjugationQuotientMap_comp_eqToHom]
-  simp only [eqToHom_trans, eqToHom_refl, Category.comp_id, ← Spec.map_comp]
-  congr 1
+  simp only [conjugationQuotientInnerTwistIso_hom_left,
+    conjugationQuotientMap_comp_conjugationQuotientSpecClassFunctionsIso_hom_assoc]
+  rw [← specAlgebraMap_comp_conjugationQuotientSpecClassFunctionsIso_inv k H']
+  simp only [Spec.algebraMap, Category.assoc, ← Spec.map_comp_assoc]
+  apply congrArg (fun m ↦ Spec.map m ≫ (conjugationQuotientSpecClassFunctionsIso k H').inv)
   ext f
   exact apply_classFunctionsInnerTwistEquiv he g f
 

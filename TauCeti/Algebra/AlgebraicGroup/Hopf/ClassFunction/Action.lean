@@ -28,7 +28,8 @@ universe u
 variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L]
 variable {H : _root_.CommHopfAlgCat.{u} k}
 
-/-- Conjugation by an `L`-point of the group fixes every class function over `L`. -/
+/-- For a commutative `k`-algebra `L`, conjugation by an `L`-point of `H` fixes every
+function belonging to the class-function subalgebra over `L`. -/
 theorem conjIso_apply_of_mem_classFunctions (g : GaloisPoints k H L)
     {f : L ⊗[k] H} (hf : f ∈ classFunctions L (L ⊗[k] H)) :
     (conjIso g).hom.hom f = f := by

@@ -56,7 +56,7 @@ private theorem tensorClassFunctionsEquiv_smul (he : IsInnerTwist e) (σ : L ≃
 end Equivariance
 
 variable {k L : Type u} [Field k] [Field L] [Algebra k L]
-variable {H H' H'' : _root_.CommHopfAlgCat.{u} k}
+variable {H H' : _root_.CommHopfAlgCat.{u} k}
 variable {e : baseChange (K := L) H' ≅ baseChange (K := L) H}
 variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
@@ -115,6 +115,7 @@ theorem classFunctionsInnerTwistEquiv_refl :
 /-- If the automorphisms of `L` over `k` have fixed field `k`, the descended pullbacks for two
 composable inner twists compose. -/
 theorem classFunctionsInnerTwistEquiv_trans
+    {H'' : _root_.CommHopfAlgCat.{u} k}
     {e' : baseChange (K := L) H'' ≅ baseChange (K := L) H'}
     (he : IsInnerTwist e) (he' : IsInnerTwist e') :
     classFunctionsInnerTwistEquiv (he.trans he') =

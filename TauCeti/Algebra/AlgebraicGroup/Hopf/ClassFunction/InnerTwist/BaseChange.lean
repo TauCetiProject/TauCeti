@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.InnerTwist.Basic
 
 /-!
-# Scalar extension of the conjugacy quotient isomorphism of an inner twist
+# Scalar extension of the class-function equivalence of an inner twist
 
 If the automorphisms of `L` over `k` have fixed field the base field, the class-function
 isomorphism of an inner twist is compatible with extension to any commutative base algebra.
@@ -43,8 +43,9 @@ noncomputable def classFunctionsInnerTwistEquivBaseChange (he : IsInnerTwist e) 
     (Algebra.TensorProduct.congr .refl (classFunctionsInnerTwistEquiv he)).trans
       (classFunctionsBaseChangeEquiv k E H)
 
-/-- If the automorphisms of `L` over `k` have fixed field `k`, extending an inner twist to the
-commutative `k`-algebra `E` acts on an elementary tensor by extending its pullback. -/
+/-- If the automorphisms of `L` over `k` have fixed field `k`, the descended class-function
+equivalence extended to the commutative `k`-algebra `E` acts on an elementary tensor
+by extending the pullback on that class function. -/
 @[simp]
 theorem coe_classFunctionsInnerTwistEquivBaseChange_tmul (he : IsInnerTwist e)
     (s : E) (f : classFunctions k H') :
@@ -60,7 +61,8 @@ variable {M : Type*} [CommRing M] [Algebra k M] [Algebra L M] [Algebra E M]
   [IsScalarTower k L M] [IsScalarTower k E M]
 
 /-- If the automorphisms of `L` over `k` have fixed field `k`, extending the inner-twist
-isomorphism to a commutative `k`-algebra `E` agrees with geometric pullback in a common algebra
+isomorphism to a commutative `k`-algebra `E` agrees with geometric pullback
+in a common commutative algebra
 `M` with compatible scalar towers through `E` and the extension field `L`. -/
 theorem baseChangeTowerIso_classFunctionsInnerTwistEquivBaseChange_apply
     (he : IsInnerTwist e) (f : classFunctions E (E ⊗[k] H')) :
@@ -87,8 +89,8 @@ theorem baseChangeTowerIso_classFunctionsInnerTwistEquivBaseChange_apply
     simp only [baseChangeTowerIso_hom_apply (E := L) k M H, one_smul]
   | add x y hx hy => simp only [map_add, Subalgebra.coe_add, TensorProduct.tmul_add, hx, hy]
 
-/-- If the automorphisms of `L` over `k` have fixed field the base field and the common algebra
-`M` has compatible towers through the extension field `L` and the new base `E`, with `E → M`
+/-- If the automorphisms of `L` over `k` have fixed field the base field and the common commutative
+algebra `M` has compatible towers through the extension field `L` and the new base `E`, with `E → M`
 injective, the geometric pullback of an inner twist descends uniquely over `E`. For an algebraic
 extension `L/k` and an extension field `E`, one may take an algebraic closure of `E` as `M`. -/
 theorem existsUnique_classFunctionsInnerTwistEquiv_baseChange

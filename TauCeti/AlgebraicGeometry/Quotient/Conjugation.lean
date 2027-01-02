@@ -38,6 +38,10 @@ not proved here.
 
 * `TauCeti.HopfAlgebra.conjugationQuotient`: the conjugation quotient `Conj_H = H // H`.
 * `TauCeti.HopfAlgebra.conjugationQuotientMap`: the quotient morphism `χ_H : H ⟶ Conj_H`.
+* `TauCeti.HopfAlgebra.conjugationQuotientSpecClassFunctionsIso`: the comparison with the
+  spectrum of regular class functions.
+* `TauCeti.HopfAlgebra.conjugationQuotientOver`: the quotient as a scheme over its base.
+* `TauCeti.HopfAlgebra.conjugationQuotientOverSpecClassFunctionsIso`: the comparison over the base.
 * `TauCeti.HopfAlgebra.conjugationCoact_conjugationQuotientMap`: `χ_H` is conjugation invariant.
 * `TauCeti.HopfAlgebra.existsUnique_conjugationQuotientMap_comp_eq`: the affine-target universal
   property of `χ_H`.
@@ -87,30 +91,98 @@ theorem conjugationQuotient_eq :
     conjugationQuotient R H = Spec (CommRingCat.of (conjugationInvariants R H)) := by
   rw [conjugationInvariants_def]
 
-/-- The conjugation quotient is the spectrum of the algebra of regular class functions. -/
-theorem conjugationQuotient_eq_spec_classFunctions :
-    conjugationQuotient R H = Spec (CommRingCat.of (classFunctions R H)) := by
-  rw [conjugationQuotient_eq, conjugationInvariants_eq_classFunctions]
+/-- The conjugation quotient of a commutative Hopf algebra `H` over `R` is canonically
+isomorphic to the spectrum of its algebra of regular class functions. -/
+noncomputable def conjugationQuotientSpecClassFunctionsIso :
+    conjugationQuotient R H ≅ Spec (CommRingCat.of (classFunctions R H)) :=
+  letI := conjugationComoduleAlgebra (R := R) (H := H)
+  let e := Subalgebra.equivOfEq (ComoduleAlgebra.coinvariants R H H) (classFunctions R H)
+    ((conjugationInvariants_def R H).symm.trans (conjugationInvariants_eq_classFunctions R H))
+  Scheme.Spec.mapIso e.toRingEquiv.toCommRingCatIso.symm.op
 
-/-- Transported to the spectrum of class functions, the quotient map is induced by their
-inclusion into the coordinate algebra. -/
+/-- Under the canonical comparison, the quotient morphism is induced by the inclusion of the
+class functions into the commutative Hopf algebra `H` over `R`. -/
 @[reassoc]
-theorem conjugationQuotientMap_comp_eqToHom :
-    conjugationQuotientMap R H ≫ eqToHom (conjugationQuotient_eq_spec_classFunctions R H) =
-      Spec.map (CommRingCat.ofHom (classFunctions R H).val.toRingHom) := by
+theorem conjugationQuotientMap_comp_conjugationQuotientSpecClassFunctionsIso_hom :
+    conjugationQuotientMap R H ≫ (conjugationQuotientSpecClassFunctionsIso R H).hom =
+      Spec.algebraMap (classFunctions R H) H := by
   let := conjugationComoduleAlgebra (R := R) (H := H)
-  have transport (S T : Subalgebra R H) (h : S = T) :
-      Spec.map (CommRingCat.ofHom S.val.toRingHom) ≫
-          eqToHom (congrArg (fun U : Subalgebra R H ↦ Spec (CommRingCat.of U)) h) =
-        Spec.map (CommRingCat.ofHom T.val.toRingHom) := by
-    simpa using
-      (eqToHom_naturality
-        (f := fun _ : Subalgebra R H ↦ Spec (CommRingCat.of H))
-        (g := fun U : Subalgebra R H ↦ Spec (CommRingCat.of U))
-        (fun U ↦ Spec.map (CommRingCat.ofHom U.val.toRingHom)) h)
   rw [conjugationQuotientMap_def, ComoduleAlgebra.AffineQuotient.projection_def]
-  exact transport _ _ ((conjugationInvariants_def R H).symm.trans
-    (conjugationInvariants_eq_classFunctions R H))
+  simp only [conjugationQuotientSpecClassFunctionsIso, Functor.mapIso_hom, Iso.op_hom,
+    Scheme.Spec_map, Spec.algebraMap, ← Spec.map_comp]
+  -- Both ring maps send a class function to its underlying element of `H`.
+  apply congrArg Spec.map
+  ext f
+  rfl
+
+/-- The inclusion of class functions into the commutative Hopf algebra `H` over `R` induces
+the quotient morphism after the inverse canonical comparison. -/
+@[reassoc]
+theorem specAlgebraMap_comp_conjugationQuotientSpecClassFunctionsIso_inv :
+    Spec.algebraMap (classFunctions R H) H ≫
+      (conjugationQuotientSpecClassFunctionsIso R H).inv = conjugationQuotientMap R H := by
+  rw [← conjugationQuotientMap_comp_conjugationQuotientSpecClassFunctionsIso_hom,
+    Category.assoc, Iso.hom_inv_id, Category.comp_id]
+
+section Over
+
+variable (R H : Type u) [CommRing R] [CommRing H] [_root_.HopfAlgebra R H]
+
+/-- The conjugation quotient of a commutative Hopf algebra `H` over `R`, as a scheme over
+`Spec R` via the `R`-algebra of conjugation coinvariants. -/
+noncomputable abbrev conjugationQuotientOver : Over (Spec (CommRingCat.of R)) :=
+  letI := conjugationComoduleAlgebra (R := R) (H := H)
+  Over.mk (show conjugationQuotient R H ⟶ Spec (CommRingCat.of R) from
+    Spec.algebraMap R (ComoduleAlgebra.coinvariants R H H))
+
+/-- The structure morphism of the conjugation quotient for a commutative Hopf algebra `H` over
+`R` is the structure morphism of the spectrum of class functions after the comparison. -/
+theorem conjugationQuotientOver_hom :
+    (conjugationQuotientOver R H).hom =
+      (conjugationQuotientSpecClassFunctionsIso R H).hom ≫
+        Spec.algebraMap R (classFunctions R H) := by
+  let := conjugationComoduleAlgebra (R := R) (H := H)
+  -- The quotient structure map is induced by the scalar map into the coinvariants.
+  change Spec.algebraMap R (ComoduleAlgebra.coinvariants R H H) = _
+  simp only [conjugationQuotientSpecClassFunctionsIso, Functor.mapIso_hom, Iso.op_hom,
+    Scheme.Spec_map, Spec.algebraMap, ← Spec.map_comp]
+  apply congrArg Spec.map
+  ext r
+  rfl
+
+/-- The source scheme of the conjugation quotient over `Spec R` for a commutative Hopf
+algebra `H` is the conjugation quotient scheme. -/
+theorem conjugationQuotientOver_left :
+    (conjugationQuotientOver R H).left = conjugationQuotient R H :=
+  Over.mk_left _
+
+/-- The comparison with the spectrum of class functions is an isomorphism over `Spec R` for
+a commutative Hopf algebra `H` over `R`. -/
+noncomputable def conjugationQuotientOverSpecClassFunctionsIso :
+    conjugationQuotientOver R H ≅ Over.mk (Spec.algebraMap R (classFunctions R H)) :=
+  Over.isoMk (conjugationQuotientSpecClassFunctionsIso R H) (conjugationQuotientOver_hom R H).symm
+
+/-- The underlying morphism of the comparison over `Spec R` is the canonical scheme
+comparison for the commutative Hopf algebra `H` over `R`. -/
+@[simp]
+theorem conjugationQuotientOverSpecClassFunctionsIso_hom_left :
+    (conjugationQuotientOverSpecClassFunctionsIso R H).hom.left =
+      (conjugationQuotientSpecClassFunctionsIso R H).hom :=
+  @Over.isoMk_hom_left _ _ _ (conjugationQuotientOver R H)
+    (Over.mk (Spec.algebraMap R (classFunctions R H)))
+    (conjugationQuotientSpecClassFunctionsIso R H) (conjugationQuotientOver_hom R H).symm
+
+/-- The underlying morphism of the inverse comparison over `Spec R` is the inverse
+scheme comparison for the commutative Hopf algebra `H` over `R`. -/
+@[simp]
+theorem conjugationQuotientOverSpecClassFunctionsIso_inv_left :
+    (conjugationQuotientOverSpecClassFunctionsIso R H).inv.left =
+      (conjugationQuotientSpecClassFunctionsIso R H).inv :=
+  @Over.isoMk_inv_left _ _ _ (conjugationQuotientOver R H)
+    (Over.mk (Spec.algebraMap R (classFunctions R H)))
+    (conjugationQuotientSpecClassFunctionsIso R H) (conjugationQuotientOver_hom R H).symm
+
+end Over
 
 /-- **The quotient morphism `χ_H` is conjugation invariant**: composing it with the conjugation
 action `Spec (H ⊗[R] H) ⟶ H` or with the projection `Spec (H ⊗[R] H) ⟶ H` gives the same
