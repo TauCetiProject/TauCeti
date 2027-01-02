@@ -73,9 +73,7 @@ theorem isClosed_centerPoints : IsClosed (centerPoints R K H : Set (AdelicPoints
 
 /-- `Z(𝔸_K)` is contained in the centre of the group `G(𝔸_K)`. -/
 theorem centerPoints_le_center : centerPoints R K H ≤ Subgroup.center (AdelicPoints R K H) :=
-  fun _ hx ↦ HopfAlgebra.center_le_center <| HopfAlgebra.mem_center.mpr <|
-    isCentralPoint_of_mem_quotientPointsSubgroup H _ (isCentral_centerDefiningIdeal H)
-      (CommAlgCat.of K (AdeleRing R K)) hx
+  centerPointsSubgroup_le_center H (CommAlgCat.of K (AdeleRing R K))
 
 /-- For a commutative affine group, such as `𝔾ₘ`, every adelic point lies in the centre:
 `Z(𝔸_K) = G(𝔸_K)`. -/

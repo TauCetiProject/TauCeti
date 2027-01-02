@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
@@ -28,6 +29,8 @@ convergence when the bound and its `x log x` transform are integrable.
   almost everywhere to their mean under a probability measure.
 * `MeasureTheory.MeasurePreserving.entropy_comp`: entropy is invariant under transport by a
   measure-preserving map.
+* `MeasureTheory.MemLp.integrable_mul_log`: `f log f` is integrable for `f ∈ L²` of a finite
+  measure.
 * `MeasureTheory.Measure.tendsto_entropy_of_dominated`: dominated convergence for entropy.
 * `MeasureTheory.Measure.exists_entropy_sq_neg_of_singletons`: an infinite atom can force
   negative entropy under the totalized Bochner integral.
@@ -181,17 +184,22 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_l
   linarith only [hbound,
     mul_le_mul_of_nonneg_left (le_abs_self (Real.log (f x))) (abs_nonneg (f x))]
 
+/-- On a finite measure space, `f log f` is integrable for every square-integrable `f`. -/
+theorem _root_.MeasureTheory.MemLp.integrable_mul_log {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : MemLp f 2 μ) :
+    Integrable (fun x ↦ f x * Real.log (f x)) μ :=
+  ((integrable_const (1 : ℝ)).add hf.integrable_sq).mono'
+    (Real.continuous_mul_log.comp_aestronglyMeasurable hf.aestronglyMeasurable)
+    (.of_forall fun x ↦ Real.abs_mul_log_le_one_add_sq (f x))
+
 /-- A fourth moment suffices for integrability of the entropy integrand of a square on a
 finite measure space. -/
 theorem _root_.MeasureTheory.MemLp.integrable_sq_mul_log_sq {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : MemLp f 4 μ) :
     Integrable (fun x ↦ f x ^ 2 * Real.log (f x ^ 2)) μ := by
-  refine ((integrable_const (1 : ℝ)).add (hf.integrable_norm_pow' (p := 4))).mono'
-    (Real.continuous_mul_log.comp_aestronglyMeasurable (hf.aestronglyMeasurable.pow 2))
-    (.of_forall fun x ↦ ?_)
-  rw [Pi.add_apply, Real.norm_eq_abs, Real.norm_eq_abs, (by decide : Even 4).pow_abs,
-    show (4 : ℕ) = 2 * 2 by norm_num, pow_mul]
-  exact Real.abs_mul_log_le_one_add_sq _
+  refine MemLp.integrable_mul_log ((memLp_two_iff_integrable_sq (hf.aestronglyMeasurable.pow 2)).2
+    ((hf.integrable_norm_pow' (p := 4)).congr (.of_forall fun x ↦ ?_)))
+  simp only [Pi.pow_apply, Real.norm_eq_abs, (by decide : Even 4).pow_abs, ← pow_mul]
 
 /-- Functional entropy is nonnegative under a probability measure for an a.e. nonnegative
 function, when the function and its `x log x` transform are integrable. -/

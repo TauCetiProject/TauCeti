@@ -58,6 +58,7 @@ a dominant top row `λ₁ ≤ λ₀` is `λ₀ - λ₁ + 1`, the dimension of th
 
 * `TauCeti.GTPattern.entry_anti` and `TauCeti.GTPattern.topRow_antitone`: rows are weakly
   decreasing, so the top row is a dominant weight.
+* `TauCeti.GTPattern.ext_of_forall_row_eq`: a pattern is determined by its rows.
 * `TauCeti.GTPattern.sum_rowWeight`: the weight coordinates sum to the top-row sum.
 * `TauCeti.GTPattern.entry_nonneg`: a pattern with a nonnegative top row has nonnegative entries,
   so the polynomial patterns are cut out by the top row alone.
@@ -178,6 +179,14 @@ theorem entry_le_entry_of_nonneg_of_le (P : GTPattern n) {i j j' : ℕ} (hnn : 0
   · exact P.entry_le_entry_of_le hij hj hj'
   · rw [P.entry_eq_zero_of_le hij]
     exact hnn
+
+/-- Two patterns with the same rows of length `k`, for every `k ≤ n`, are equal. -/
+theorem ext_of_forall_row_eq {P Q : GTPattern n}
+    (h : ∀ k ≤ n, (fun i : Fin k ↦ P i k) = fun i : Fin k ↦ Q i k) : P = Q := by
+  refine ext fun i k ↦ ?_
+  by_cases hik : i < k ∧ k ≤ n
+  · exact congrFun (h k hik.2) ⟨i, hik.1⟩
+  · rw [P.entry_eq_zero (by omega), Q.entry_eq_zero (by omega)]
 
 /-- Increasing both indices of a cell by the same amount decreases it. -/
 theorem entry_add_le (P : GTPattern n) {i j : ℕ} :

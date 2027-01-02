@@ -169,8 +169,8 @@ theorem mapSubgroupLinearEquiv_mul (f g : 𝕋 Δ H R) :
       mapSubgroupLinearEquiv R hHP hΔ hΔP hsurj hstab f *
         mapSubgroupLinearEquiv R hHP hΔ hΔP hsurj hstab g := by
   let L := (mapSubgroupLinearEquiv R hHP hΔ hΔP hsurj hstab).toLinearMap
-  exact map_mul_of_structureConstants R hΔ (hHP ▸ inf_le_left) (hHP ▸ inf_le_left)
-    (hHP ▸ inf_le_left) L L L (mapSubgroupLinearEquiv_single R hHP hΔ hΔP hsurj hstab)
+  exact map_mul_of_structureConstants R L L L
+    (mapSubgroupLinearEquiv_single R hHP hΔ hΔP hsurj hstab)
     (mapSubgroupLinearEquiv_single R hHP hΔ hΔP hsurj hstab)
     (mapSubgroupLinearEquiv_structureConstants R hHP hΔ hΔP hsurj hstab) f g
 

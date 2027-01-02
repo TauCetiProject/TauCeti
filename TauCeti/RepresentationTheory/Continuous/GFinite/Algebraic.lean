@@ -39,8 +39,12 @@ normed representations. For a compact group `G` such a representation is then se
   Hausdorff topological vector space with continuous orbit maps is continuous and locally finite.
 * `Representation.IsContinuousGFinite.of_separating`: continuity may be checked on functionals which
   separate the vectors.
+* `Representation.isContinuousGFinite_iff_exists_sum`: a representation is continuous and locally
+  finite exactly when every orbit map is a finite sum `ρ g v = ∑ i, c i g • u i` with continuous
+  scalar functions `c i` and vectors `u i` independent of `g`.
 * `Representation.IsContinuousGFinite.subrepresentation`: a subrepresentation of a continuous
   locally finite representation is one.
+* `Representation.IsContinuousGFinite.comp`: so is its restriction along a continuous homomorphism.
 * `Representation.IsContinuousGFinite.exists_model`: every vector comes from a continuous
   representation on a Euclidean space.
 
@@ -109,6 +113,14 @@ theorem subrepresentation [Field 𝕜] [TopologicalSpace 𝕜] [Module 𝕜 V] {
   isGFinite v := (S.isGFinite_toRepresentation_iff v).2 (hρ.isGFinite v)
   continuous_dual_apply := S.continuous_dual_apply_toRepresentation hρ.continuous_dual_apply
 
+/-- The restriction of a continuous locally finite representation along a continuous homomorphism is
+one. -/
+theorem comp [Field 𝕜] [TopologicalSpace 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V}
+    (hρ : ρ.IsContinuousGFinite) {H : Type*} [Monoid H] [TopologicalSpace H] {j : H →* G}
+    (hj : Continuous j) : IsContinuousGFinite (ρ.comp j) where
+  isGFinite v := (hρ.isGFinite v).comp j
+  continuous_dual_apply f v := (hρ.continuous_dual_apply f v).comp hj
+
 /-- **Every vector comes from a finite-dimensional model**, over `ℝ` or `ℂ`. For every vector `v`
 there are a continuous representation `π` on a Euclidean space and a linear map `T` intertwining `π`
 with `ρ` whose range contains `v`. -/
@@ -127,5 +139,27 @@ theorem exists_model [RCLike 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V
   simp [hT]
 
 end IsContinuousGFinite
+
+/-- **A representation is continuous and locally finite exactly when every orbit map is a finite
+sum** `ρ g v = ∑ i, c i g • u i` with continuous scalar functions `c i` and vectors `u i`
+independent of `g`. -/
+theorem isContinuousGFinite_iff_exists_sum [Field 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
+    [ContinuousMul 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V} : ρ.IsContinuousGFinite ↔
+    ∀ v, ∃ (ι : Type) (_ : Fintype ι) (c : ι → G → 𝕜) (u : ι → V),
+      (∀ i, Continuous (c i)) ∧ ∀ g, ρ g v = ∑ i, c i g • u i := by
+  refine ⟨fun hρ v ↦ ?_, fun h ↦ ⟨fun v ↦ ?_, fun f v ↦ ?_⟩⟩
+  · obtain ⟨S, n, b, f, hv, hfb⟩ := (hρ.isGFinite v).exists_basis_forall_dual_apply_eq
+    refine ⟨_, inferInstance, fun i g ↦ f i (ρ g v), fun i ↦ (b i : V),
+      fun i ↦ hρ.continuous_dual_apply _ _, fun g ↦ ?_⟩
+    have h := congrArg Subtype.val (b.sum_repr ⟨ρ g v, S.apply_mem_toSubmodule g hv⟩)
+    simpa only [AddSubmonoidClass.coe_finsetSum, Submodule.coe_smul, ← hfb] using h.symm
+  · obtain ⟨ι, _, c, u, -, h⟩ := h v
+    have := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range u)
+    refine IsGFinite.of_forall_apply_mem (W := Submodule.span 𝕜 (Set.range u)) fun g ↦ ?_
+    rw [h]
+    exact sum_mem fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  · obtain ⟨ι, _, c, u, hc, h⟩ := h v
+    simp only [h, map_sum, map_smul, smul_eq_mul]
+    fun_prop
 
 end Representation
