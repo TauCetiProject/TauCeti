@@ -84,12 +84,14 @@ second pages over the path components. -/
 private def isColimitCofanSecondPagePathComponent (hp : serreFibrations (_root_.TopCat.ofHom p))
     (pq : ℤ × ℤ) :
     IsColimit (Cofan.mk
-      (((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p) R).page 3).X pq)
-      fun c ↦ ((serreSpectralSequenceSubcomplexMap R (_root_.TopCat.ofHom p)
+      (((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p)
+          (ModuleCat.of R R)).page 3).X pq)
+      fun c ↦ ((serreSpectralSequenceSubcomplexMap (ModuleCat.of R R) (_root_.TopCat.ofHom p)
         (CWComplex.pathComponentInSubcomplex univ (β.point c))).hom 3 (by lia)).f pq) :=
   isColimitMapCoconeCofanMkEquiv (SpectralSequence.pageFunctor _ _ 2 3 (by lia) ⋙
       HomologicalComplex.eval _ _ pq) _ _
-    (isColimitOfPreserves _ (isColimitCofanSerreSpectralSequencePathComponent R β hp))
+    (isColimitOfPreserves _ (isColimitCofanSerreSpectralSequencePathComponent
+        (ModuleCat.of R R) β hp))
 
 /-- **The second page of the Serre spectral sequence over a CW base, path component by path
 component.** Let `p : E → B` be a Serre fibration over a CW complex that is all of `B`, and `β c`
@@ -101,7 +103,8 @@ of `β c`, with coefficients in the local system of fibre homology `b ↦ H_q(p�
 def serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology
     (hp : serreFibrations (_root_.TopCat.ofHom p)) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
     (ha : pq.1 + pq.2 = -(q + n)) :
-    ((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p) R).page 3).X pq ≅
+    ((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p)
+        (ModuleCat.of R R)).page 3).X pq ≅
       ∐ fun c : ZerothHomotopy B ↦
         TopPair.twistedHomology
           (complexBasePair (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B))
@@ -131,7 +134,7 @@ theorem ι_serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_inv
           ((CWComplex.mem_pathComponentInSubcomplex_I_iff _).1 j.property).joined).some)
         (CWComplex.pathComponent_subset_pathComponentInSubcomplex _ (subset_univ _)) hp n q pq hb
         ha).inv ≫
-      ((serreSpectralSequenceSubcomplexMap R (_root_.TopCat.ofHom p)
+      ((serreSpectralSequenceSubcomplexMap (ModuleCat.of R R) (_root_.TopCat.ofHom p)
         (CWComplex.pathComponentInSubcomplex univ (β.point c))).hom 3 (by lia)).f pq := by
   simp only [serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology, Iso.trans_inv,
     Sigma.ι_mapIso_inv_assoc]
@@ -151,7 +154,7 @@ theorem serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_hom_naturality {
     [TopologicalSpace E''] {p'' : C(E'', B)} (hp : serreFibrations (_root_.TopCat.ofHom p))
     (hp'' : serreFibrations (_root_.TopCat.ofHom p'')) (h : C(E, E'')) (hh : p''.comp h = p)
     (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    ((serreSpectralSequenceMapOver (univ : Set B) R (p := _root_.TopCat.ofHom p)
+    ((serreSpectralSequenceMapOver (univ : Set B) (ModuleCat.of R R) (p := _root_.TopCat.ofHom p)
         (p' := _root_.TopCat.ofHom p'') (f := _root_.TopCat.ofHom h)
         (_root_.TopCat.hom_ext hh)).hom 3).f pq ≫
         (serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology R β hp'' n q pq hb ha).hom =
@@ -175,7 +178,7 @@ theorem serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_hom_naturality {
   have hSS := congrArg (fun φ ↦ (φ.hom 3).f pq)
     (serreSpectralSequenceSubcomplexMap_comp_serreSpectralSequenceMapOver
       (C := univ) (p := _root_.TopCat.ofHom p) (p' := _root_.TopCat.ofHom p'')
-      (f := _root_.TopCat.ofHom h) R (_root_.TopCat.hom_ext hh)
+      (f := _root_.TopCat.ofHom h) (ModuleCat.of R R) (_root_.TopCat.hom_ext hh)
       (CWComplex.pathComponentInSubcomplex univ (β.point c)))
   simp only [SpectralSequence.comp_hom, HomologicalComplex.comp_f] at hSS
   rw [hSS, ← Category.assoc, ← Category.assoc]
@@ -192,7 +195,8 @@ column `n` and every row `q`, whether or not `B` is path connected. -/
 theorem nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomology
     (hp : serreFibrations (_root_.TopCat.ofHom p)) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
     (ha : pq.1 + pq.2 = -(q + n)) :
-    Nonempty (((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p) R).page 3).X pq ≅
+    Nonempty (((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p)
+        (ModuleCat.of R R)).page 3).X pq ≅
       (complexBasePair (univ : Set B)).twistedHomology
         (serreFiberLocalSystemOn (B := _root_.TopCat.of B) univ R hp q) n) :=
   ⟨serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology R (PathComponentBasepoints.choose B) hp

@@ -318,7 +318,8 @@ theorem isIso_singularHomologyMap_toPathFromLoopPair_sphere (k : Type) [Ring k] 
   have := TopCat.isIso_singularHomologyMap_cellPullbackPairMap
     (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1))
     ((MoorePathFrom.isHurewiczFibration_endpoint.{0} (spherePolePoint h)).mem_serreFibrations
-      (p := TopCat.ofHom (MoorePathFrom.endpoint _ (spherePolePoint h)))) k (n + 1) i
+      (p := TopCat.ofHom (MoorePathFrom.endpoint _ (spherePolePoint h))))
+    (ModuleCat.of k k) (n + 1) i
   have := isIso_topCellPairHom h
   have := isIso_skeletonPairHom h
   have : IsIso (TopPair.singularHomologyMap (topCellPairHom h) (ModuleCat.of k k) i) :=

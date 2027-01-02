@@ -113,8 +113,8 @@ skeleta. When `γ` and `γ'` are weak homotopy equivalences, the map on abutment
 homology induced by `f`
 (`TauCeti.TopCat.serreSpectralObjectPullbackAbutmentIso_hom_naturality_of_homotopy`). -/
 def serreSpectralObjectMapOfHomotopy :
-    serreSpectralObject (univ : Set X) (_root_.TopCat.pullbackFst γ p) R ⟶
-      serreSpectralObject (univ : Set Y) (_root_.TopCat.pullbackFst γ' p') R :=
+    serreSpectralObject (univ : Set X) (_root_.TopCat.pullbackFst γ p) (ModuleCat.of R R) ⟶
+      serreSpectralObject (univ : Set Y) (_root_.TopCat.pullbackFst γ' p') (ModuleCat.of R R) :=
   CochainComplex.spectralObjectMap (chainFiltrationMap (𝟙 _) (monotone_preimageSkeleton _)
       (Set.monotone_preimage.comp (monotone_skeletonLT_toNat (univ : Set X)))
       (sq.pullbackMapOfCompEq (𝟙 X) (Category.id_comp _))
@@ -159,8 +159,8 @@ theorem serreSpectralObjectPullbackAbutmentIso_hom_naturality_of_homotopy
     (hγ : γ.hom.IsWeakHomotopyEquivalence) (hγ' : γ'.hom.IsWeakHomotopyEquivalence) (n : ℕ) :
     ((serreSpectralObjectMapOfHomotopy R hp' sq hψ K).hom (-n)).app
           (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
-        (serreSpectralObjectPullbackAbutmentIso hp' R (univ : Set Y) hγ' n).hom =
-      (serreSpectralObjectPullbackAbutmentIso hp R (univ : Set X) hγ n).hom ≫
+        (serreSpectralObjectPullbackAbutmentIso hp' (ModuleCat.of R R) (univ : Set Y) hγ' n).hom =
+      (serreSpectralObjectPullbackAbutmentIso hp (ModuleCat.of R R) (univ : Set X) hγ n).hom ≫
         ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map f := by
   let F := singularChains R
   let Hn {U V : _root_.TopCat.{u}} (a : U ⟶ V) := HomologicalComplex.homologyMap (F.map a) n
@@ -209,13 +209,14 @@ theorem isIso_spectralSequenceMap_serreSpectralObjectMapOfHomotopy_hom
       _root_.TopCat.pullbackFst (γ ≫ g) p' = _root_.TopCat.pullbackFst γ p := by
     rw [CommSq.pullbackMapOfCompEq_comp_pullbackFst, Category.comp_id]
   -- The map over `X` is an isomorphism on fibres, hence on spectral sequences.
-  have h₁ : IsIso (serreSpectralSequenceMapOver (univ : Set X) R hl) := by
+  have h₁ : IsIso (serreSpectralSequenceMapOver (univ : Set X) (ModuleCat.of R R) hl) := by
     refine isIso_serreSpectralSequenceMapOver (mem_serreFibrations_pullbackFst hp _)
-      (mem_serreFibrations_pullbackFst hp' _) R hl fun k j q ↦ ?_
+      (mem_serreFibrations_pullbackFst hp' _) (ModuleCat.of R R) hl fun k j q ↦ ?_
     have := hfib k j q
     rw [CommSq.preimageMap_pullbackMapOfCompEq_id, Functor.map_comp, Functor.map_comp]
     infer_instance
-  have h₁₂ : IsIso ((serreSpectralSequenceMapOver (univ : Set X) R hl).hom r hr₂) := inferInstance
+  have h₁₂ : IsIso ((serreSpectralSequenceMapOver (univ : Set X)
+      (ModuleCat.of R R) hl).hom r hr₂) := inferInstance
   have h₁' := isIso_filteredSpaceSpectralSequenceMap_hom_congr
     (hX₁ := monotone_preimageSkeleton _)
     (hX₁' := Set.monotone_preimage.comp (monotone_skeletonLT_toNat (univ : Set X)))
@@ -227,7 +228,7 @@ theorem isIso_spectralSequenceMap_serreSpectralObjectMapOfHomotopy_hom
     (hX₁' := monotone_preimageSkeleton _) (hg₁ := mapsTo_pullbackSnd_preimageSkeleton _ hψ)
     (funext fun q ↦ preimageSkeleton_def _ q) rfl r hr₂
     (isIso_serreSpectralSequenceMap_hom_of_isPullback (mem_serreFibrations_pullbackFst hp' γ')
-      (_root_.TopCat.isPullback_pullbackSnd_pullbackFst ψ _) hψw hψ R r hr)
+      (_root_.TopCat.isPullback_pullbackSnd_pullbackFst ψ _) hψw hψ (ModuleCat.of R R) r hr)
   rw [filteredSpaceSpectralSequenceMap_def] at h₁' h₃
   rw [serreSpectralObjectMapOfHomotopy_def, Abelian.SpectralObject.spectralSequenceMap_comp,
     Abelian.SpectralObject.spectralSequenceMap_comp, SpectralSequence.comp_hom,
@@ -244,11 +245,11 @@ isomorphism of spectral sequences on every page `r ≥ 3`, that is from the clas
 on. -/
 theorem exists_serreSpectralObject_pullback_hom
     (hγ : γ.hom.IsWeakHomotopyEquivalence) (hγ' : γ'.hom.IsWeakHomotopyEquivalence) :
-    ∃ φ : serreSpectralObject (univ : Set X) (_root_.TopCat.pullbackFst γ p) R ⟶
-        serreSpectralObject (univ : Set Y) (_root_.TopCat.pullbackFst γ' p') R,
+    ∃ φ : serreSpectralObject (univ : Set X) (_root_.TopCat.pullbackFst γ p) (ModuleCat.of R R) ⟶
+        serreSpectralObject (univ : Set Y) (_root_.TopCat.pullbackFst γ' p') (ModuleCat.of R R),
       (∀ n : ℕ, (φ.hom (-n)).app (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
-          (serreSpectralObjectPullbackAbutmentIso hp' R (univ : Set Y) hγ' n).hom =
-        (serreSpectralObjectPullbackAbutmentIso hp R (univ : Set X) hγ n).hom ≫
+          (serreSpectralObjectPullbackAbutmentIso hp' (ModuleCat.of R R) (univ : Set Y) hγ' n).hom =
+        (serreSpectralObjectPullbackAbutmentIso hp (ModuleCat.of R R) (univ : Set X) hγ n).hom ≫
           ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map f) ∧
       (g.hom.IsWeakHomotopyEquivalence →
         (∀ (b : B) (q : ℕ), IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj
@@ -271,10 +272,11 @@ over arbitrary bases which is the map `Hₙ(f)` on the abutments. If moreover `g
 equivalence and `f` is a homology isomorphism on fibres, it is an isomorphism of spectral sequences
 on every page `r ≥ 3`, that is from the classical second page on. -/
 theorem exists_arbitraryBaseSerreSpectralObject_hom :
-    ∃ φ : p.arbitraryBaseSerreSpectralObject R ⟶ p'.arbitraryBaseSerreSpectralObject R,
+    ∃ φ : p.arbitraryBaseSerreSpectralObject (ModuleCat.of R R)
+        ⟶ p'.arbitraryBaseSerreSpectralObject (ModuleCat.of R R),
       (∀ n : ℕ, (φ.hom (-n)).app (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
-          (arbitraryBaseSerreAbutmentIso hp' R n).hom =
-        (arbitraryBaseSerreAbutmentIso hp R n).hom ≫
+          (arbitraryBaseSerreAbutmentIso hp' (ModuleCat.of R R) n).hom =
+        (arbitraryBaseSerreAbutmentIso hp (ModuleCat.of R R) n).hom ≫
           ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map f) ∧
       (g.hom.IsWeakHomotopyEquivalence →
         (∀ (b : B) (q : ℕ), IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj
@@ -298,11 +300,11 @@ pullbacks of `p` along `γ` and `δ` which commutes with the identifications of 
 classical second page on. -/
 theorem exists_serreSpectralObject_pullback_hom_isIso_spectralSequenceMap_hom {δ : Y ⟶ B}
     (hγ : γ.hom.IsWeakHomotopyEquivalence) (hδ : δ.hom.IsWeakHomotopyEquivalence) :
-    ∃ φ : serreSpectralObject (univ : Set X) (_root_.TopCat.pullbackFst γ p) R ⟶
-        serreSpectralObject (univ : Set Y) (_root_.TopCat.pullbackFst δ p) R,
+    ∃ φ : serreSpectralObject (univ : Set X) (_root_.TopCat.pullbackFst γ p) (ModuleCat.of R R) ⟶
+        serreSpectralObject (univ : Set Y) (_root_.TopCat.pullbackFst δ p) (ModuleCat.of R R),
       (∀ n : ℕ, (φ.hom (-n)).app (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
-          (serreSpectralObjectPullbackAbutmentIso hp R (univ : Set Y) hδ n).hom =
-        (serreSpectralObjectPullbackAbutmentIso hp R (univ : Set X) hγ n).hom) ∧
+          (serreSpectralObjectPullbackAbutmentIso hp (ModuleCat.of R R) (univ : Set Y) hδ n).hom =
+        (serreSpectralObjectPullbackAbutmentIso hp (ModuleCat.of R R) (univ : Set X) hγ n).hom) ∧
       ∀ (r : ℤ) (hr : 3 ≤ r),
         IsIso ((spectralSequenceMap coreE₂Cohomological φ).hom r (by lia)) := by
   have sq : CommSq (𝟙 E) p p (𝟙 B) := ⟨by rw [Category.id_comp, Category.comp_id]⟩

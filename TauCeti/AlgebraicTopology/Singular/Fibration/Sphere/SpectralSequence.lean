@@ -101,7 +101,7 @@ variable {E : _root_.TopCat.{u}} (p : E ⟶ _root_.TopCat.of (sphere (0 : Euclid
 `0`-cell, the pole, and one `n`-cell (`TauCeti.TopCat.sphereRelCWComplex`). -/
 abbrev sphereSerreSpectralSequence :=
   letI := sphereRelCWComplex h
-  serreSpectralSequence (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p R
+  serreSpectralSequence (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p (ModuleCat.of R R)
 
 /-- **The first page of the Serre spectral sequence of a map to `Sⁿ` has two columns.** The object
 at `pq = (a, b)` of the first page (numbered `2`) vanishes unless `b = -1` or `b = n - 1`, the
@@ -110,12 +110,7 @@ theorem isZero_sphereSerreSpectralSequence_page_two_X (pq : ℤ × ℤ) (h₀ : 
     (h₁ : pq.2 ≠ n - 1) : IsZero (((sphereSerreSpectralSequence h p R).page 2).X pq) := by
   let _ := sphereRelCWComplex h
   rcases le_or_gt pq.2 (-2) with hb | hb
-  · exact isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two R _ pq hb
-  rcases lt_or_ge 0 (pq.1 + pq.2) with hpos | hle
-  · exact isZero_filteredSpaceSpectralSequence_page_two_X _ (monotone_preimageSkeleton p) pq hpos
-  obtain ⟨m, hm⟩ := Int.exists_eq_neg_ofNat hle
-  refine IsZero.of_iso ?_ (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
-    (monotone_preimageSkeleton p) pq pq.2 (pq.2 + 1) rfl rfl _ rfl m hm)
+  · exact isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two (ModuleCat.of R R) _ pq hb
   -- The two stages `E_b ⊆ E_{b+1}` coincide: both are the fibre over the pole, or both are `E`.
   have heq : preimageSkeleton (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p (pq.2 + 1) =
       preimageSkeleton (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p pq.2 := by
@@ -124,8 +119,8 @@ theorem isZero_sphereSerreSpectralSequence_page_two_X (pq : ℤ × ℤ) (h₀ : 
         preimageSkeleton_sphereRelCWComplex_of_lt h p (by lia) hbn]
     · rw [preimageSkeleton_sphereRelCWComplex_of_le h p (by lia),
         preimageSkeleton_sphereRelCWComplex_of_le h p hbn]
-  exact (TopPair.isZero_singularHomology_ofInclusion_congr _ _ subset_rfl heq rfl m).2
-    (TopPair.isZero_singularHomology_ofInclusion_self _ _ m)
+  exact isZero_filteredSpaceSpectralSequence_page_X_of_eq (ModuleCat.of R R)
+    (monotone_preimageSkeleton p) 2 le_rfl pq heq
 
 /-- **The column `0` of the first page of the Serre spectral sequence of a map to `Sⁿ`** is the
 homology of the fibre over the pole: `E¹_{0,q} = Hq(p⁻¹(x₀), ∅; R) ≅ Hq(p⁻¹(x₀); R)`. -/
@@ -300,7 +295,7 @@ theorem epi_sphereSerreSpectralSequence_page_d (hn : 1 ≤ n) (r : ℤ) (hr : r 
   -- The outgoing differential ends below the column `0`.
   refine (exact_sphereSerreSpectralSequence_page_sc' h p R hn pq pq' _ hpq' rfl (Or.inl hb') hm
     hE).epi_f (((sphereSerreSpectralSequence h p R).isZero_page_X_of_le le_rfl
-      (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two R _ _ ?_) (n + 1)
+      (isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two (ModuleCat.of R R) _ _ ?_) (n + 1)
         (by lia)).eq_of_tgt _ _)
   rw [Prod.snd_add]
   lia
@@ -315,7 +310,7 @@ private def sphereSerreSpectralSequencePageXIsoGraded (pq : ℤ × ℤ) (hb : -1
     letI := sphereRelCWComplex h
     ((sphereSerreSpectralSequence h p R).page (n + 2)).X pq ≅
       cokernel ((serreSpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
-        R).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :=
+        (ModuleCat.of R R)).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :=
   letI := sphereRelCWComplex h
   filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive (ModuleCat.of R R)
     (monotone_preimageSkeleton (C := univ) p)
@@ -335,7 +330,7 @@ theorem isZero_serreSpectralObject_abutmentFiltration_of_lt_sphere {m : ℕ}
     {b : ℤ} (hb : b < n) :
     letI := sphereRelCWComplex h
     IsZero ((serreSpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
-      R).abutmentFiltration b (-m)) := by
+      (ModuleCat.of R R)).abutmentFiltration b (-m)) := by
   let _ := sphereRelCWComplex h
   rcases lt_or_ge b 0 with hb₀ | hb₀
   · exact CochainComplex.isZero_filtrationAbutmentFiltration _ _
@@ -365,15 +360,15 @@ private def sphereSerreSpectralSequencePageXIsoHomology (pq : ℤ × ℤ) (hb : 
     (hbn : pq.2 ≤ n - 1) {m : ℕ} (ha : pq.1 + pq.2 = -m)
     (hF : letI := sphereRelCWComplex h
       IsZero ((serreSpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
-        R).abutmentFiltration pq.2 (-m)))
+        (ModuleCat.of R R)).abutmentFiltration pq.2 (-m)))
     (hι : letI := sphereRelCWComplex h
       IsIso ((serreSpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
-        R).abutmentFiltrationι (pq.2 + 1) (-m))) :
+        (ModuleCat.of R R)).abutmentFiltrationι (pq.2 + 1) (-m))) :
     ((sphereSerreSpectralSequence h p R).page (n + 2)).X pq ≅
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
         (ModuleCat.of R R)).obj E :=
   letI := sphereRelCWComplex h
-  let X := serreSpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p R
+  let X := serreSpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p (ModuleCat.of R R)
   haveI := X.isIso_cokernel_π_abutmentFiltrationMap_of_isZero hF
   sphereSerreSpectralSequencePageXIsoGraded h p R pq hb hbn ≪≫
     eqToIso (by rw [ha]) ≪≫ (asIso (cokernel.π (X.abutmentFiltrationMap pq.2 (-m)))).symm ≪≫
@@ -395,7 +390,8 @@ def sphereSerreSpectralSequencePageXIsoHomologyZero (hp : serreFibrations p) (pq
     (hb ▸ CochainComplex.isZero_filtrationAbutmentFiltration _ _
       (singularChainFiltration_eq_bot (ModuleCat.of R R)
         (preimageSkeleton_sphereRelCWComplex_of_neg h p (by lia : (-1 : ℤ) < 0))) _)
-    (isIso_serreSpectralObject_abutmentFiltrationι hp R univ (subset_univ _) 0 (by lia))
+    (isIso_serreSpectralObject_abutmentFiltrationι hp
+        (ModuleCat.of R R) univ (subset_univ _) 0 (by lia))
 
 /-- **The top column of the last page of the Serre spectral sequence of a map to `Sⁿ`.** On the
 page `n + 2`, the last one, the object at the classical position `(n, q)` is `Hₘ(E; R)`, for
@@ -434,7 +430,7 @@ theorem isZero_sphereSerreSpectralSequence_page_X_of_fiber (hn : 1 ≤ n)
   refine (sphereSerreSpectralSequence h p R).isZero_page_X_of_le le_rfl ?_ r hr
   obtain ⟨a, b⟩ := pq
   by_cases hq : 0 ≤ a + 2 * b
-  · exact isZero_serreSpectralSequence_page_two_X hp R univ (a, b) hq
+  · exact isZero_serreSpectralSequence_page_two_X hp (ModuleCat.of R R) univ (a, b) hq
   by_cases hb : b ≠ -1 ∧ b ≠ (n : ℤ) - 1
   · exact isZero_sphereSerreSpectralSequence_page_two_X h p R (a, b) hb.1 hb.2
   obtain ⟨q, hq'⟩ := Int.eq_ofNat_of_zero_le (by lia : 0 ≤ -(a + 2 * b) - 1)

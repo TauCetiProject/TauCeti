@@ -97,7 +97,7 @@ theorem exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence (M : BrownMod
     ∃ φ : M.cocycle.indexSpectralSequence
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
         (fun _ _ h ↦ M.cocycle_m_eq_zero_of_le h) ⟶
-      (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence R,
+      (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence (ModuleCat.of R R),
       ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
   -- Pull `p` back to the pointed CW approximation `γ : W → B`.
   set X := TopCat.of B

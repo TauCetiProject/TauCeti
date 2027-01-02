@@ -97,6 +97,8 @@ singular chains.
   morphisms induced by maps of filtered spaces
   (`TauCeti.filteredSpaceSpectralSequenceMap_comp_filteredSpaceSpectralSequenceCoefficientMap`),
   so the spectral sequence is functorial in the pair of the filtered space and the coefficients.
+  On the abutment, the underlying morphism of spectral objects is the map `Hₙ(Y; R) ⟶ Hₙ(Y; R')`
+  induced by `φ` (`TauCeti.spectralObjectMap_chainFiltrationMap_abutment_comp`).
 
 Independently of the spectral sequence, vanishing passes along the filtration: if the steps
 `(X (q + 1), X q)`, `a ≤ q < b`, have vanishing relative homology in degree `n`, so does
@@ -945,6 +947,13 @@ def filteredSpaceCoefficientFiltrationMap :
   chainFiltrationMap ((singularChainComplexFunctor A).map φ) hX hX (𝟙 Y) fun q ↦ by
     simpa using Set.mapsTo_id (X q)
 
+/-- The coefficient map is the chain filtration map over the identity of the space. -/
+lemma filteredSpaceCoefficientFiltrationMap_def :
+    filteredSpaceCoefficientFiltrationMap hX φ =
+      chainFiltrationMap ((singularChainComplexFunctor A).map φ) hX hX (𝟙 Y) fun q ↦ by
+        simpa using Set.mapsTo_id (X q) :=
+  (rfl)
+
 /-- The components of `TauCeti.filteredSpaceCoefficientFiltrationMap` are the restrictions of the
 chain map induced by the morphism of coefficients. -/
 @[reassoc (attr := simp)]
@@ -1022,7 +1031,8 @@ lemma filteredSpaceSpectralSequenceCoefficientMap_def :
 lemma filteredSpaceSpectralSequenceCoefficientMap_id :
     filteredSpaceSpectralSequenceCoefficientMap hX (𝟙 R) = 𝟙 _ := by
   rw [filteredSpaceSpectralSequenceCoefficientMap_def, filteredSpaceCoefficientFiltrationMap_id,
-    CochainComplex.spectralObjectMap_id, Abelian.SpectralObject.spectralSequenceMap_id]
+    CochainComplex.spectralObjectMap_id,
+    Abelian.SpectralObject.spectralSequenceMap_id]
 
 /-- A composite of morphisms of coefficients induces the composite of the morphisms of spectral
 sequences. -/
@@ -1034,7 +1044,8 @@ lemma filteredSpaceSpectralSequenceCoefficientMap_comp :
   rw [filteredSpaceSpectralSequenceCoefficientMap_def,
     filteredSpaceSpectralSequenceCoefficientMap_def,
     filteredSpaceSpectralSequenceCoefficientMap_def, filteredSpaceCoefficientFiltrationMap_comp,
-    CochainComplex.spectralObjectMap_comp, Abelian.SpectralObject.spectralSequenceMap_comp]
+    CochainComplex.spectralObjectMap_comp,
+    Abelian.SpectralObject.spectralSequenceMap_comp]
 
 /-- **The isomorphism of spectral sequences induced by an isomorphism of coefficients.** An
 isomorphism `e : R ≅ R'` induces an isomorphism from the spectral sequence of the filtration of `Y`

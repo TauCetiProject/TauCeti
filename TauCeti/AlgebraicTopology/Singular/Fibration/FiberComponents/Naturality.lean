@@ -150,7 +150,7 @@ of `H₀` of the fibres. -/
 @[reassoc]
 theorem serreFiberClassFirstPageXIso_hom_naturality (n : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
     (ha : pq.1 + pq.2 = -n) :
-    ((serreSpectralSequenceMapOver C R hf).hom 2 le_rfl).f pq ≫
+    ((serreSpectralSequenceMapOver C (ModuleCat.of R R) hf).hom 2 le_rfl).f pq ≫
         (serreFiberClassFirstPageXIso C hp' R n pq hb ha).hom =
       (serreFiberClassFirstPageXIso C hp R n pq hb ha).hom ≫
         twistedCellularChainGroupCoefficientMap C
@@ -158,7 +158,8 @@ theorem serreFiberClassFirstPageXIso_hom_naturality (n : ℕ) (pq : ℤ × ℤ) 
   -- Read the morphism as the map of the pairs of preimages of skeleta, then use the naturality of
   -- the fibre-class maps.
   rw [serreFiberClassFirstPageXIso_hom, serreFiberClassFirstPageXIso_hom,
-    serreSpectralSequenceMapOver_f_comp_firstPageXIso_hom_comp_eqToHom_assoc C R hf n n pq hb ha,
+    serreSpectralSequenceMapOver_f_comp_firstPageXIso_hom_comp_eqToHom_assoc C
+      (ModuleCat.of R R) hf n n pq hb ha,
     serreFiberClassMap_naturality C hp hp' R hf n, Category.assoc, Category.assoc]
 
 include hp hp' in
@@ -171,15 +172,16 @@ Serre spectral sequences induced by `f` to the map of cellular homology induced 
 @[reassoc]
 theorem serreSpectralSequenceSecondPageXIsoTwistedCellularHomology_hom_naturality (n : ℕ)
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    ((serreSpectralSequenceMapOver C R hf).hom 3).f pq ≫
+    ((serreSpectralSequenceMapOver C (ModuleCat.of R R) hf).hom 3).f pq ≫
         (serreSpectralSequenceSecondPageXIsoTwistedCellularHomology C hp' R n pq hb ha).hom =
       (serreSpectralSequenceSecondPageXIsoTwistedCellularHomology C hp R n pq hb ha).hom ≫
         HomologicalComplex.homologyMap (twistedCellularChainComplexCoefficientMap C
           (serreFiberLocalSystemOnMap C R hp hp' hf 0)) n := by
   -- Both sides are compared on the classes of the cycles of the first page.
-  rw [← cancel_epi (((serreSpectralSequence C p R).page 2 le_rfl).homologyπ pq ≫
-    ((serreSpectralSequence C p R).iso 2 3 pq rfl le_rfl).hom), Category.assoc, Category.assoc,
-    ← (serreSpectralSequenceMapOver C R hf).comm_assoc 2 3 pq rfl le_rfl,
+  rw [← cancel_epi (((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).homologyπ pq ≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).iso 2 3 pq rfl le_rfl).hom),
+        Category.assoc, Category.assoc,
+    ← (serreSpectralSequenceMapOver C (ModuleCat.of R R) hf).comm_assoc 2 3 pq rfl le_rfl,
     HomologicalComplex.homologyπ_naturality_assoc,
     homologyπ_comp_serreSpectralSequenceSecondPageXIsoTwistedCellularHomology_hom,
     homologyπ_comp_serreSpectralSequenceSecondPageXIsoTwistedCellularHomology_hom_assoc,
@@ -202,7 +204,7 @@ the map `H₀(p⁻¹(b); R) ⟶ H₀(p'⁻¹(b); R)` induced by `f`. -/
 @[reassoc]
 theorem serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom_naturality (n : ℕ)
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    ((serreSpectralSequenceMapOver C R hf).hom 3).f pq ≫
+    ((serreSpectralSequenceMapOver C (ModuleCat.of R R) hf).hom 3).f pq ≫
         (serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology C hp' R n pq hb ha).hom =
       (serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology C hp R n pq hb ha).hom ≫
         (complexBasePair C).twistedHomologyCoefficientMap

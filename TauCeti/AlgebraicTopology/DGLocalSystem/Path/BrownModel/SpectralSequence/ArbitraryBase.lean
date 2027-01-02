@@ -95,7 +95,7 @@ in the local system of fibre homology `b ↦ H_q(p⁻¹(b); R)` of `p`. This hol
 and every row `q`. -/
 def arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology (hp : serreFibrations p)
     (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    ((p.arbitraryBaseSerreSpectralSequence R).page 3).X pq ≅
+    ((p.arbitraryBaseSerreSpectralSequence (ModuleCat.of R R)).page 3).X pq ≅
       (serreFiberLocalSystem hp (ModuleCat.of R R) q).twistedHomology n :=
   serreSpectralSequenceSecondPageXIsoTwistedHomology
       (p := (_root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p).hom) R τ (subset_univ _)
@@ -130,7 +130,7 @@ theorem arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology_hom_natu
     {E'' : _root_.TopCat.{u}} {p'' : E'' ⟶ B} {f : E ⟶ E''} (hp : serreFibrations p)
     (hp'' : serreFibrations p'') (hf : f ≫ p'' = p) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
     (ha : pq.1 + pq.2 = -(q + n)) :
-    ((arbitraryBaseSerreSpectralSequenceMapOver R hf).hom 3).f pq ≫
+    ((arbitraryBaseSerreSpectralSequenceMapOver (ModuleCat.of R R) hf).hom 3).f pq ≫
         (arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology R τ hp'' n q pq hb
           ha).hom =
       (arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology R τ hp n q pq hb ha).hom ≫
@@ -161,7 +161,7 @@ and the homology of `ΓB` is that of `B` (`TauCeti.TopCat.pullbackFstTwistedHomo
 theorem nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_twistedHomology
     (hp : serreFibrations p) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
     (ha : pq.1 + pq.2 = -(q + n)) :
-    Nonempty (((p.arbitraryBaseSerreSpectralSequence R).page 3).X pq ≅
+    Nonempty (((p.arbitraryBaseSerreSpectralSequence (ModuleCat.of R R)).page 3).X pq ≅
       (serreFiberLocalSystem hp (ModuleCat.of R R) q).twistedHomology n) := by
   obtain ⟨e⟩ := nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomology
     (p := (_root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p).hom) R

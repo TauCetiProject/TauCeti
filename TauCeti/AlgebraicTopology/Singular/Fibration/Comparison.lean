@@ -144,7 +144,7 @@ variable {E E' B : _root_.TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E
 section Cells
 
 variable [T2Space B] {C D : Set B} [RelCWComplex C D]
-  (hp : serreFibrations p) (hp' : serreFibrations p') (R : Type u) [Ring R]
+  (hp : serreFibrations p) (hp' : serreFibrations p') {R : Type*} [Ring R] (M : ModuleCat.{u} R)
   (P Q : ObjectProperty (ModuleCat.{u} R)) [P.IsSerreClass] [Q.IsClosedUnderIsomorphisms]
   [∀ J : Type u, Q.IsClosedUnderColimitsOfShape (Discrete J)]
 include hp hp'
@@ -152,34 +152,36 @@ include hp hp'
 /-- **A map of Serre fibrations which is an isomorphism modulo a Serre class on the homology of
 the fibres is one on consecutive stages of the skeletal filtration.** Let `p` and `p'` be Serre
 fibrations over `B`, `C ⊆ B` a relative CW complex with skeleta `Xⁿ`, and `f` a map over `B` whose
-maps of fibres over the centres of the `n`-cells have kernels and cokernels in `Q ≤ P` on `Hq(-; R)`
+maps of fibres over the centres of the `n`-cells have kernels and cokernels in `Q ≤ P` on `Hq(-; M)`
 for `q + n = m`. Then `f` induces an isomorphism modulo `P` on
-`Hₘ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R) ⟶ Hₘ(p'⁻¹(Xⁿ), p'⁻¹(Xⁿ⁻¹); R)`. -/
+`Hₘ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M) ⟶ Hₘ(p'⁻¹(Xⁿ), p'⁻¹(Xⁿ⁻¹); M)`. -/
 lemma isoModSerre_singularHomologyMap_preimagePairMap (hQP : Q ≤ P)
     (sq : CommSq f p p' (𝟙 B)) (n m : ℕ)
     (hfib : ∀ j : cell C n, ∀ q, q + n = m →
       Q (kernel (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
-        (ModuleCat.of R R)).map (sq.fiberMap (map n j 0)))) ∧
+        M).map (sq.fiberMap (map n j 0)))) ∧
       Q (cokernel (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
-        (ModuleCat.of R R)).map (sq.fiberMap (map n j 0))))) :
+        M).map (sq.fiberMap (map n j 0))))) :
     P.isoModSerre (TopPair.singularHomologyMap (TopCat.Hom.preimagePairMap f (sq.w.trans
-      (Category.comp_id p)) (skeletonLT_subset_skeletonLT_succ C n)) (ModuleCat.of R R) m) := by
+      (Category.comp_id p)) (skeletonLT_subset_skeletonLT_succ C n)) M m) := by
   have hf : f ≫ p' = p := sq.w.trans (Category.comp_id p)
   rcases Nat.lt_or_ge m n with hm | hm
   · -- Below the dimension of the cells, both groups vanish: each summand over a cell does.
     have hz {X : _root_.TopCat.{u}} {r : X ⟶ B} (hr : serreFibrations r) :
-        IsZero ((preimageSkeletonPair r C n).singularHomology (ModuleCat.of R R) m) := by
+        IsZero ((preimageSkeletonPair r C n).singularHomology M m) := by
       rw [IsZero.iff_id_eq_zero]
-      exact (isColimitCofanSingularHomologyPreimageSkeletonPair C hr R n m).hom_ext fun ⟨j⟩ ↦
-        (isZero_singularHomology_cellDiskPullbackPair hr R (ModuleCat.of R R) j hm).eq_of_src _ _
+      exact (isColimitCofanSingularHomologyPreimageSkeletonPair C hr M n
+        m).hom_ext fun ⟨j⟩ ↦
+        (isZero_singularHomology_cellDiskPullbackPair hr M j hm).eq_of_src _ _
     have := (hz hp).isIso (hz hp') (TopPair.singularHomologyMap (TopCat.Hom.preimagePairMap f hf
-      (skeletonLT_subset_skeletonLT_succ C n)) (ModuleCat.of R R) m)
+      (skeletonLT_subset_skeletonLT_succ C n)) M m)
     exact P.isomorphisms_le_isoModSerre _ this
   obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' hm
   -- Through the identifications with the sums of the homology of the fibres over the centres of
   -- the cells, the map is the sum of the maps of fibres.
-  have nat := preimageSkeletonPairSingularHomologyIsoSigma_hom_naturality (C := C) hp R hp' hf n q
-    (fun j ↦ sq.fiberMap (map n j 0)) fun j x ↦ sq.fiberMap_apply_coe _ x
+  have nat := preimageSkeletonPairSingularHomologyIsoSigma_hom_naturality (C := C) hp
+    M hp' hf n q (fun j ↦ sq.fiberMap (map n j 0))
+    fun j x ↦ sq.fiberMap_apply_coe _ x
   rw [← Iso.eq_comp_inv, Category.assoc] at nat
   rw [nat]
   refine P.isoModSerre.comp_mem _ _ (P.isoModSerre_of_isIso _)
@@ -190,18 +192,18 @@ lemma isoModSerre_singularHomologyMap_preimagePairMap (hQP : Q ≤ P)
 /-- **A map of Serre fibrations which is a homology isomorphism on the fibres is one on
 consecutive stages of the skeletal filtration.** Let `p` and `p'` be Serre fibrations over `B`,
 `C ⊆ B` a relative CW complex with skeleta `Xⁿ`, and `f` a map over `B` whose maps of fibres over
-the centres of the `n`-cells induce isomorphisms on `Hq(-; R)` for `q + n = m`. Then `f` induces an
-isomorphism `Hₘ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R) ≅ Hₘ(p'⁻¹(Xⁿ), p'⁻¹(Xⁿ⁻¹); R)`. -/
+the centres of the `n`-cells induce isomorphisms on `Hq(-; M)` for `q + n = m`. Then `f` induces an
+isomorphism `Hₘ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M) ≅ Hₘ(p'⁻¹(Xⁿ), p'⁻¹(Xⁿ⁻¹); M)`. -/
 theorem isIso_singularHomologyMap_preimagePairMap (hf : f ≫ p' = p) (n m : ℕ)
     (hfib : ∀ j : cell C n, ∀ q, q + n = m →
       IsIso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
-        (ModuleCat.of R R)).map (f.preimageMap hf {map n j 0}))) :
+        M).map (f.preimageMap hf {map n j 0}))) :
     IsIso (TopPair.singularHomologyMap (TopCat.Hom.preimagePairMap f hf
-      (skeletonLT_subset_skeletonLT_succ C n)) (ModuleCat.of R R) m) := by
+      (skeletonLT_subset_skeletonLT_succ C n)) M m) := by
   let sq : CommSq f p p' (𝟙 B) := ⟨hf.trans (Category.comp_id p).symm⟩
   -- This is the case of the Serre class of zero modules.
   exact (ObjectProperty.isoModSerre_isZero_iff _).1 <|
-    isoModSerre_singularHomologyMap_preimagePairMap hp hp' R IsZero IsZero le_rfl sq n m
+    isoModSerre_singularHomologyMap_preimagePairMap hp hp' M IsZero IsZero le_rfl sq n m
       fun j q hq ↦ (ObjectProperty.isoModSerre_isZero_iff _).2
         (by rw [sq.fiberMap_eq_preimageMap hf]; exact hfib j q hq)
 
@@ -244,7 +246,8 @@ private lemma isoModSerre_singularHomologyMap_preimageMap_skeletonLT {k : ℕ}
   -- `k + n`.
   have hrel (m' : ℕ) (hm' : m' ≤ k + n) : P.isoModSerre (TopPair.singularHomologyMap
       (TopCat.Hom.preimagePairMap f hf hST) (ModuleCat.of R R) m') :=
-    isoModSerre_singularHomologyMap_preimagePairMap hp hp' R P Q hQP sq n m' fun j q hq ↦
+    isoModSerre_singularHomologyMap_preimagePairMap hp hp'
+      (ModuleCat.of R R) P Q hQP sq n m' fun j q hq ↦
       hfib _ (closedCell_subset_complex n j ⟨0, mem_closedBall_self zero_le_one, rfl⟩) q
         (by lia)
   have key : P.isoModSerre (SSet.homologyMap (_root_.TopCat.toSSet.map
@@ -288,8 +291,9 @@ private theorem isoModSerre_singularHomologyMap_preimage_of_commSq (k : ℕ)
   have hST := skeletonLT_mono (C := C) (le_top : ((k + 1 : ℕ) : ℕ∞) + 1 ≤ ⊤)
   have hrel (m : ℕ) (hm : m ≤ k + 1) : P.isoModSerre (TopPair.singularHomologyMap
       (TopCat.Hom.preimagePairMap f hf hST) (ModuleCat.of R R) m) := by
-    have := (isZero_singularHomology_preimage_skeletonLT hp R le_top (by lia)).isIso
-      (isZero_singularHomology_preimage_skeletonLT hp' R le_top (by lia))
+    have := (isZero_singularHomology_preimage_skeletonLT hp (ModuleCat.of R R) le_top
+        (by lia)).isIso
+      (isZero_singularHomology_preimage_skeletonLT hp' (ModuleCat.of R R) le_top (by lia))
       (TopPair.singularHomologyMap (TopCat.Hom.preimagePairMap f hf hST) (ModuleCat.of R R) m)
     exact P.isomorphisms_le_isoModSerre _ this
   have hsnd (m : ℕ) (hm : m ≤ k) : P.isoModSerre (SSet.homologyMap (_root_.TopCat.toSSet.map

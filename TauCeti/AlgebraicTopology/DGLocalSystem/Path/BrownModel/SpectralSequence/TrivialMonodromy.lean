@@ -67,8 +67,8 @@ but its differential `E²_{2,0} ⟶ E²_{0,1}` is an isomorphism.
 * `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoSingularHomology_hom_naturality`,
   `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_naturality`: these
   isomorphisms are natural in maps over `B`, which act on the module `M`.
-* `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_naturality_of_isTrivial`:
-  for the homology of the fibres over `b`, they act by the map of fibres.
+* `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_naturality_of_isTrivial`
+  For the homology of the fibres over `b`, they act by the map of fibres.
 * `TauCeti.TopCat.nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_singularHomology`: over
   every base, a trivialization with fibre `M` gives `E²_{n,q} ≅ H_n(B; M)`.
 * `TauCeti.TopCat.nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_tensor`: over every
@@ -115,7 +115,7 @@ def arbitraryBaseSerreSpectralSequenceSecondPageXIsoSingularHomology (hp : serre
     (e : serreFiberLocalSystem hp (ModuleCat.of R R) q ≅
       (LocalCoefficientSystem.constantFunctor B).obj M)
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    ((p.arbitraryBaseSerreSpectralSequence R).page 3).X pq ≅
+    ((p.arbitraryBaseSerreSpectralSequence (ModuleCat.of R R)).page 3).X pq ≅
       ((singularHomologyFunctor (ModuleCat.{0} R) n).obj M).obj B :=
   arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology R τ hp n q pq hb ha ≪≫
     LocalCoefficientSystem.twistedHomologyIsoSingularHomology e n
@@ -151,7 +151,7 @@ theorem arbitraryBaseSerreSpectralSequenceSecondPageXIsoSingularHomology_hom_nat
     (hφ : serreFiberLocalSystemMapOver hp hp' (ModuleCat.of R R) hf q ≫ e'.hom =
       e.hom ≫ (LocalCoefficientSystem.constantFunctor B).map φ)
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    ((arbitraryBaseSerreSpectralSequenceMapOver R hf).hom 3).f pq ≫
+    ((arbitraryBaseSerreSpectralSequenceMapOver (ModuleCat.of R R) hf).hom 3).f pq ≫
         (arbitraryBaseSerreSpectralSequenceSecondPageXIsoSingularHomology R τ hp' n q e' pq hb
           ha).hom =
       (arbitraryBaseSerreSpectralSequenceSecondPageXIsoSingularHomology R τ hp n q e pq hb ha).hom ≫
@@ -173,7 +173,7 @@ def arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor (hp : serreFibrations
     (e : serreFiberLocalSystem hp (ModuleCat.of R R) q ≅
       (LocalCoefficientSystem.constantFunctor B).obj M)
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    ((p.arbitraryBaseSerreSpectralSequence R).page 3).X pq ≅
+    ((p.arbitraryBaseSerreSpectralSequence (ModuleCat.of R R)).page 3).X pq ≅
       ((singularHomologyFunctor (ModuleCat.{0} R) n).obj (ModuleCat.of R R)).obj B ⊗ M :=
   arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology R τ hp n q pq hb ha ≪≫
     LocalCoefficientSystem.twistedHomologyIsoTensor e n
@@ -231,7 +231,7 @@ theorem arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_naturality
     (hφ : serreFiberLocalSystemMapOver hp hp' (ModuleCat.of R R) hf q ≫ e'.hom =
       e.hom ≫ (LocalCoefficientSystem.constantFunctor B).map φ)
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    ((arbitraryBaseSerreSpectralSequenceMapOver R hf).hom 3).f pq ≫
+    ((arbitraryBaseSerreSpectralSequenceMapOver (ModuleCat.of R R) hf).hom 3).f pq ≫
         (arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor R τ hp' n q e' pq hb ha).hom =
       (arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor R τ hp n q e pq hb ha).hom ≫
         ((singularHomologyFunctor (ModuleCat.{0} R) n).obj (ModuleCat.of R R)).obj B ◁ φ := by
@@ -259,7 +259,7 @@ theorem arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_naturality_of
     [Module.Flat R (((singularHomologyFunctor (ModuleCat.{0} R) q).obj (ModuleCat.of R R)).obj
       (p'.fiber b₀))]
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    ((arbitraryBaseSerreSpectralSequenceMapOver R hf).hom 3).f pq ≫
+    ((arbitraryBaseSerreSpectralSequenceMapOver (ModuleCat.of R R) hf).hom 3).f pq ≫
         (arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor R τ hp' n q
           (serreFiberLocalSystemIsoConstantOfIsTrivial hp' (ModuleCat.of R R) q b₀) pq hb ha).hom =
       (arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor R τ hp n q
@@ -283,7 +283,7 @@ theorem nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_singularHomol
     (e : serreFiberLocalSystem hp (ModuleCat.of R R) q ≅
       (LocalCoefficientSystem.constantFunctor B).obj M)
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    Nonempty (((p.arbitraryBaseSerreSpectralSequence R).page 3).X pq ≅
+    Nonempty (((p.arbitraryBaseSerreSpectralSequence (ModuleCat.of R R)).page 3).X pq ≅
       ((singularHomologyFunctor (ModuleCat.{0} R) n).obj M).obj B) :=
   (nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_twistedHomology R hp n q pq hb
     ha).map (· ≪≫ LocalCoefficientSystem.twistedHomologyIsoSingularHomology e n)
@@ -297,7 +297,7 @@ theorem nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_tensor (hp : 
     (e : serreFiberLocalSystem hp (ModuleCat.of R R) q ≅
       (LocalCoefficientSystem.constantFunctor B).obj M)
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    Nonempty (((p.arbitraryBaseSerreSpectralSequence R).page 3).X pq ≅
+    Nonempty (((p.arbitraryBaseSerreSpectralSequence (ModuleCat.of R R)).page 3).X pq ≅
       ((singularHomologyFunctor (ModuleCat.{0} R) n).obj (ModuleCat.of R R)).obj B ⊗ M) :=
   (nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_twistedHomology R hp n q pq hb
     ha).map (· ≪≫ LocalCoefficientSystem.twistedHomologyIsoTensor e n)
@@ -315,7 +315,7 @@ theorem nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_tensor_of_isT
     [Module.Flat R (((singularHomologyFunctor (ModuleCat.{0} R) q).obj (ModuleCat.of R R)).obj
       (p.fiber b))]
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
-    Nonempty (((p.arbitraryBaseSerreSpectralSequence R).page 3).X pq ≅
+    Nonempty (((p.arbitraryBaseSerreSpectralSequence (ModuleCat.of R R)).page 3).X pq ≅
       ((singularHomologyFunctor (ModuleCat.{0} R) n).obj (ModuleCat.of R R)).obj B ⊗
         ((singularHomologyFunctor (ModuleCat.{0} R) q).obj (ModuleCat.of R R)).obj (p.fiber b)) :=
   nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_tensor R hp n q

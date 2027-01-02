@@ -192,7 +192,7 @@ with `b = n - 1` and `a + b = -n`, is the homology `H_n(B; H_0(F))` of `B` with 
 local system `H_0(F) : b ↦ H_0(p⁻¹(b); R)` of the path components of the fibres of `p`. -/
 def arbitraryBaseSerreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology (n : ℕ)
     (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -n) :
-    ((p.arbitraryBaseSerreSpectralSequence R).page 3).X pq ≅
+    ((p.arbitraryBaseSerreSpectralSequence (ModuleCat.of R R)).page 3).X pq ≅
       (serreFiberLocalSystem hp (ModuleCat.of R R) 0).twistedHomology n :=
   serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology univ
       (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B)) R n pq hb ha ≪≫
@@ -217,7 +217,7 @@ with `b = -1` and `a + b = -q`, is the homology `H_0(B; H_q(F))` of `B` with coe
 local system of fibre homology `b ↦ H_q(p⁻¹(b); R)` of `p`. -/
 def arbitraryBaseSerreSpectralSequenceSecondPageXZeroIsoTwistedHomology (q : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = -1) (ha : pq.1 + pq.2 = -q) :
-    ((p.arbitraryBaseSerreSpectralSequence R).page 3).X pq ≅
+    ((p.arbitraryBaseSerreSpectralSequence (ModuleCat.of R R)).page 3).X pq ≅
       (serreFiberLocalSystem hp (ModuleCat.of R R) q).twistedHomology 0 :=
   serreSpectralSequenceSecondPageXZeroIsoTwistedHomology univ R
       (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B)) q pq hb ha ≪≫
