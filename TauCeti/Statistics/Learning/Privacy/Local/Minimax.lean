@@ -12,16 +12,14 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Data.ENNReal.Mul
-import TauCeti.InformationTheory.KullbackLeibler.Basic
+import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
 import TauCeti.InformationTheory.KullbackLeibler.Pi
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Distributions.Laplace.Mixture
-import TauCeti.Probability.Kernel.OfFunOfCountable
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Statistics.Learning.Privacy.Local.Basic
 import TauCeti.Statistics.Learning.Privacy.Mechanisms
-import TauCeti.Statistics.Minimax.LeCam
-import TauCeti.Statistics.Minimax.Risk
+import TauCeti.Statistics.Minimax.BoundedMean
 
 /-!
 # The local minimax rate of a private mean
@@ -156,16 +154,9 @@ private theorem klDiv_comp_bernoulliMeasure_le (Q : Kernel ℝ ℝ) [IsMarkovKer
     rw [abs_mul, abs_of_nonneg hδ0, abs_of_nonneg (by positivity : 0 ≤ 4 * ε * δ)]
     exact mul_le_mul_of_nonneg_right (by linarith) hδ0
   · refine (klDiv_comp_right_le _ _ Q).trans ?_
-    suffices h : ∀ A, MeasurableSet A →
-        |Ber((1 : ℝ), -1, p).real A - Ber((1 : ℝ), -1, q).real A| ≤
-          4 * ε * δ * Ber((1 : ℝ), -1, q).real A by
-      simpa using Measure.klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le _ _ h
-    classical
-    intro A hA
     have hε : 4 * δ ≤ 4 * ε * δ := by nlinarith
-    simp only [bernoulliMeasure_real_apply _ hA, unitInterval.coe_toNNReal,
-      unitInterval.coe_symm_eq, hp, hq]
-    split_ifs <;> rw [abs_le] <;> constructor <;> nlinarith
+    apply klDiv_bernoulliMeasure_le_of_abs_sub_le <;>
+      rw [hp, hq, abs_le] <;> constructor <;> nlinarith
 
 /-- For release kernels that are `ε`-locally private on `[-1, 1]`, the relative entropy between the
 laws of the `n` releases under the laws on `{-1, 1}` with means `δ` and `-δ` is at most
@@ -187,33 +178,23 @@ the laws on `{-1, 1}` with means `δ` and `-δ` have relative entropy at most `1
 over the laws on `[-1, 1]` is at least `δ² / 12`. -/
 private theorem ofReal_div_le_iSup_of_klDiv_le_one {n : ℕ} (Q : Fin n → Kernel ℝ ℝ)
     [∀ i, IsMarkovKernel (Q i)] {est : (Fin n → ℝ) → ℝ} (hest : Measurable est) {δ : ℝ}
-    (hδ0 : 0 ≤ δ) {p q : I} (hp : (p : ℝ) = (1 + δ) / 2) (hq : (q : ℝ) = (1 - δ) / 2)
+    {p q : I} (hp : (p : ℝ) = (1 + δ) / 2) (hq : (q : ℝ) = (1 - δ) / 2)
     (hKL : klDiv (Measure.pi fun i ↦ Q i ∘ₘ Ber((1 : ℝ), -1, p))
       (Measure.pi fun i ↦ Q i ∘ₘ Ber((1 : ℝ), -1, q)) ≤ ENNReal.ofReal 1) :
     ENNReal.ofReal (δ ^ 2 / 12) ≤
       ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
         ∫⁻ z, ENNReal.ofReal ((est z - ∫ x, x ∂P) ^ 2) ∂(Measure.pi fun i ↦ Q i ∘ₘ P) := by
-  let r : Bool → I := fun b ↦ if b then p else q
-  let K : Kernel Bool (Fin n → ℝ) :=
-    Kernel.ofFunOfCountable fun b ↦ Measure.pi fun i ↦ Q i ∘ₘ Ber((1 : ℝ), -1, r b)
-  have : IsMarkovKernel K := Kernel.isMarkovKernel_ofFunOfCountable fun b ↦ by infer_instance
-  -- the parameter is the mean, `2 r - 1`
-  let g : Bool → ℝ := fun b ↦ ∫ x, x ∂Ber((1 : ℝ), -1, r b)
-  have hs : 2 * δ ≤ dist (g true) (g false) := by
-    simp only [g, r, integral_bernoulliMeasure, smul_eq_mul, ite_true, Bool.false_eq_true,
-      ite_false, hp, hq, Real.dist_eq]
-    rw [abs_of_nonneg (by linarith)]
-    linarith
-  refine le_trans ?_ ((minimaxRisk_ge_of_klDiv K g true false hδ0 hs zero_le_one hKL).trans
-    ((minimaxRisk_le_iSup_lintegral _ K hest).trans (iSup_le fun b ↦ ?_)))
-  · -- `exp (-1) ≥ 1 / 3`
-    have he : 1 / 3 ≤ Real.exp (-1) := le_trans (by norm_num) Real.exp_neg_one_gt_d9.le
-    refine ENNReal.ofReal_le_ofReal ?_
-    nlinarith [le_max_left (Real.exp (-1) / 4) ((1 - √(1 / 2)) / 2), sq_nonneg δ]
-  · refine le_iSup₂_of_le (Ber((1 : ℝ), -1, r b))
-      ⟨inferInstance, bernoulliMeasure_apply_of_notMem_of_notMem _ measurableSet_Icc.compl
-        (by norm_num) (by norm_num)⟩ (le_of_eq ?_)
-    simp only [K, Kernel.ofFunOfCountable_apply, g, Real.dist_eq, sq_abs]
+  have hs (r : I) : Ber((1 : ℝ), -1, r) (Icc (-1 : ℝ) 1)ᶜ = 0 :=
+    bernoulliMeasure_apply_of_notMem_of_notMem _ measurableSet_Icc.compl (by norm_num) (by norm_num)
+  refine le_trans (ENNReal.ofReal_le_ofReal ?_)
+    (le_iSup_boundedMeanRisk_of_klDiv (fun P ↦ Measure.pi fun i ↦ Q i ∘ₘ P)
+      hest _ _ (hs p) (hs q) zero_le_one hKL)
+  have hmean : ((∫ x, x ∂Ber((1 : ℝ), -1, p)) - ∫ x, x ∂Ber((1 : ℝ), -1, q)) / 2 = δ := by
+    simp only [integral_bernoulliMeasure, smul_eq_mul, hp, hq]
+    ring
+  rw [hmean, div_eq_mul_one_div]
+  have he : 1 / 3 ≤ Real.exp (-1) := le_trans (by norm_num) Real.exp_neg_one_gt_d9.le
+  exact mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg _)
 
 /-- **The lower bound for the local minimax risk of a private mean.** For every number `n` of
 individuals and every `ε`, the minimax mean squared error is at least
@@ -241,7 +222,7 @@ theorem ofReal_min_div_le_localMinimaxMeanRisk (n : ℕ) (ε : ℝ) :
   have hKL := klDiv_pi_comp_bernoulliMeasure_le Q (fun i ↦ (hQ i).2) hδ0 hδ
     (p := ⟨(1 + δ) / 2, by constructor <;> linarith⟩)
     (q := ⟨(1 - δ) / 2, by constructor <;> linarith⟩) rfl rfl
-  refine le_trans (ENNReal.ofReal_le_ofReal ?_) (ofReal_div_le_iSup_of_klDiv_le_one Q hest hδ0
+  refine le_trans (ENNReal.ofReal_le_ofReal ?_) (ofReal_div_le_iSup_of_klDiv_le_one Q hest
     rfl rfl (hKL.trans (ENNReal.ofReal_le_ofReal ?_)))
   · rw [hδsq]
     linarith
@@ -259,13 +240,8 @@ theorem localMinimaxMeanRisk_le_one {n : ℕ} {ε : ℝ} (hε : 0 ≤ ε) :
   · simp only [Kernel.const_apply]
     exact le_mul_of_one_le_left measureReal_nonneg (Real.one_le_exp_iff.2 hε)
   · have := hP.1
-    have hae : ∀ᵐ x ∂P, x ∈ Icc (-1 : ℝ) 1 := mem_ae_iff.2 hP.2
-    have hθ : |∫ x, x ∂P| ≤ 1 := by
-      simpa using norm_integral_le_of_norm_le_const (f := fun x : ℝ ↦ x) (C := 1)
-        (hae.mono fun x hx ↦ by rw [Real.norm_eq_abs]; exact abs_le.2 hx)
-    rw [lintegral_const, measure_univ, mul_one, ← ENNReal.ofReal_one]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rwa [zero_sub, neg_sq, sq_le_one_iff_abs_le_one]
+    rw [lintegral_const, measure_univ, mul_one]
+    exact ofReal_zero_sub_integral_sq_le_one hP.2
 
 /-- **The upper bound for the local minimax risk of a private mean.** For `n ≥ 1` and `ε > 0`, the
 minimax mean squared error is at most `(2 + 16 / ε²) / n`. -/

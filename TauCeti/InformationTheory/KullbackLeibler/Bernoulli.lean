@@ -15,6 +15,7 @@ public import TauCeti.Probability.Distributions.Bernoulli.LikelihoodRatio
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.Analysis.SpecialFunctions.BinaryEntropy
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Convex
 import TauCeti.InformationTheory.KullbackLeibler.Finite
 import TauCeti.InformationTheory.KullbackLeibler.Variational
@@ -343,6 +344,22 @@ theorem mul_log_sub_log_two_le_klBin {a : ℝ} (ha : a ∈ Icc 0 1) (M : ℕ) :
 section Bernoulli
 
 variable {X : Type*} [MeasurableSpace X]
+
+/-- If each Bernoulli weight changes by at most `c` times its reference weight, the
+relative entropy is at most `c²`, even when the atoms are not measurably separated. -/
+theorem klDiv_bernoulliMeasure_le_of_abs_sub_le (x y : X) {p q : I} {c : ℝ}
+    (hp : |(p : ℝ) - q| ≤ c * q) (hq : |(p : ℝ) - q| ≤ c * (1 - q)) :
+    klDiv Ber(x, y, p) Ber(x, y, q) ≤ ENNReal.ofReal (c ^ 2) := by
+  suffices h : ∀ A, MeasurableSet A →
+      |Ber(x, y, p).real A - Ber(x, y, q).real A| ≤ c * Ber(x, y, q).real A by
+    simpa using Measure.klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le _ _ h
+  classical
+  intro A hA
+  simp only [bernoulliMeasure_real_apply _ hA, unitInterval.coe_toNNReal,
+    unitInterval.coe_symm_eq]
+  rw [abs_le] at hp hq
+  split_ifs <;> rw [abs_le] <;> constructor <;> linarith
+
 
 /-- On `Bool`, the binary divergence is the divergence of the Bernoulli laws, for an interior
 reference mass `b` or for `a = b`. -/
