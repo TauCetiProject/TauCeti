@@ -13,7 +13,6 @@ import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.RingTheory.MilnorK.Ramification
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import TauCeti.RingTheory.Valuation.Galois
-import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.Ramification.Immediate
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -144,7 +143,7 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_of_decompositionGroup_eq_bot [I
   have hcomap (i : ι) := HasExtension.comap_valuationSubring_eq v (w i)
   -- The other extensions are conjugate to `w j`, so their decomposition groups are trivial too.
   have hd (i : ι) : (w i).valuationSubring.decompositionGroup Gal(E/F) = ⊥ := by
-    obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal
+    obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq
       ((hcomap j).trans (hcomap i).symm)
     simp [← hσ, ValuationSubring.decompositionGroup_smul, hj]
   have himm (i : ι) := open HasExtension in
@@ -211,7 +210,7 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime [Normal F E]
     obtain ⟨i, j, hij⟩ := exists_pair_ne ι
     have hne : (w i).valuationSubring ≠ (w j).valuationSubring := fun H ↦
       hij ((hw _ (hcomap j)).unique H rfl)
-    obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal
+    obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq
       ((hcomap i).trans (hcomap j).symm)
     have : IsGalois F E := isGalois_of_prime_finrank_of_exists_aut_ne_one F E hp
       ⟨σ, by

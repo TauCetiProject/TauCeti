@@ -30,10 +30,9 @@ residue extension arises this way, so the inertia quotient captures exactly the 
 symmetries and relates ramification to the separable and inseparable residue degrees.
 
 Consequently `G_Z(P) / G_T(P)` is the automorphism group of the residue extension and of its
-separable closure.  Up to here `F' / F` need only be normal, of any degree.  The order
-of the quotient is the separable residue degree, while the inertia group has order the ramification
-index times the inseparable residue degree.  When the residue extension is separable, these
-specialize to orders `f(P ∣ P ∩ F)` and `e(P ∣ P ∩ F)`, respectively.
+separable closure.  Its order is the separable residue degree, while the inertia group has order
+the ramification index times the inseparable residue degree.  When the residue extension is
+separable, these specialize to orders `f(P ∣ P ∩ F)` and `e(P ∣ P ∩ F)`, respectively.
 
 The **inertia field** `T` of `P` is the subfield of `F'` fixed by the inertia group.  Over it the
 Galois group is the whole inertia group, so it acts trivially on residues, and when the residue
@@ -76,7 +75,7 @@ order of the decomposition group, and the decomposition field — is in
 * `TauCeti.Place.ker_residueAut`: the kernel of `TauCeti.Place.residueAut` is the inertia group,
   restated elementwise as `ValuationSubring.mem_inertiaSubgroup_iff`.
 * `TauCeti.Place.residueAut_surjective`: **the decomposition group surjects onto the automorphism
-  group of the residue extension**, for a normal extension of any degree.
+  group of the residue extension**.
 * `TauCeti.Place.card_inertiaSubgroup_mul_card_residueFieldAut`: the order of the inertia group
   times the order of the residue automorphism group is `e · f`.
 * `TauCeti.Place.card_decompositionQuotientInertia_eq_finSepDegree` and
@@ -228,76 +227,6 @@ theorem normal_residueField [Normal F F'] : Normal (P.restrict k F).ResidueField
   P.integers.normal_residueField (integers_comap_restrict k F P)
     IsLocalRing.ResidueField.algebraMap_residue
 
-/-- **The decomposition group surjects onto the automorphisms of the residue extension**, for a
-normal extension `F' / F` of any degree (Stichtenoth, Theorem 3.8.2, for a finite Galois
-extension). -/
-theorem residueAut_surjective [Normal F F'] : Function.Surjective (residueAut F P) := by
-  intro τ
-  obtain ⟨g, hg⟩ := P.integers.exists_decompositionSubgroup_smul_eq
-    (integers_comap_restrict k F P) IsLocalRing.ResidueField.algebraMap_residue τ
-  refine ⟨g, AlgEquiv.ext fun z ↦ ?_⟩
-  rw [residueAut, MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply, hg]
-
-section Normal
-
-variable [Normal F F']
-
-/-- **The decomposition group modulo the inertia group is the automorphism group of the residue
-extension**, for a normal extension `F' / F` of any degree (Stichtenoth, Theorem 3.8.2, for a finite
-Galois extension). -/
-noncomputable def decompositionQuotientInertiaEquiv :
-    P.integers.decompositionSubgroup F ⧸ P.integers.inertiaSubgroup F ≃*
-      (P.ResidueField ≃ₐ[(P.restrict k F).ResidueField] P.ResidueField) :=
-  QuotientGroup.liftEquiv _ (residueAut_surjective F P) (ker_residueAut F P).symm
-
-/-- The isomorphism of `TauCeti.Place.decompositionQuotientInertiaEquiv` is induced by the residue
-action: it sends the class of `g` to the residue automorphism of `g`. -/
-@[simp]
-theorem decompositionQuotientInertiaEquiv_mk (g : P.integers.decompositionSubgroup F) :
-    decompositionQuotientInertiaEquiv F P (QuotientGroup.mk g) = residueAut F P g := by
-  rw [decompositionQuotientInertiaEquiv, QuotientGroup.liftEquiv_mk]
-
-/-- **The residue automorphism group is the automorphism group of the separable part**
-(Stichtenoth, Theorem 3.8.2).  Restriction to the separable closure is an isomorphism because the
-remaining residue extension is purely inseparable. -/
-noncomputable def residueFieldAutEquivSeparableClosure :
-    (P.ResidueField ≃ₐ[(P.restrict k F).ResidueField] P.ResidueField) ≃*
-      Gal(separableClosure (P.restrict k F).ResidueField P.ResidueField /
-        (P.restrict k F).ResidueField) := by
-  let := normal_residueField F P
-  exact (separableClosureRestrictEquiv (P.restrict k F).ResidueField P.ResidueField).toMulEquiv
-
-/-- `residueFieldAutEquivSeparableClosure` acts by restricting a residue automorphism to the
-separable closure. -/
-@[simp]
-theorem coe_residueFieldAutEquivSeparableClosure_apply
-    (σ : P.ResidueField ≃ₐ[(P.restrict k F).ResidueField] P.ResidueField)
-    (x : separableClosure (P.restrict k F).ResidueField P.ResidueField) :
-    ((residueFieldAutEquivSeparableClosure F P σ) x : P.ResidueField) = σ x := by
-  let := normal_residueField F P
-  exact coe_separableClosureRestrictEquiv_apply σ x
-
-/-- The quotient of the decomposition group by inertia, identified with the automorphism group
-of the separable part of the residue extension (Stichtenoth, Theorem 3.8.2). -/
-noncomputable def decompositionQuotientInertiaEquivSeparableClosure :
-    P.integers.decompositionSubgroup F ⧸ P.integers.inertiaSubgroup F ≃*
-      Gal(separableClosure (P.restrict k F).ResidueField P.ResidueField /
-        (P.restrict k F).ResidueField) :=
-  (decompositionQuotientInertiaEquiv F P).trans (residueFieldAutEquivSeparableClosure F P)
-
-/-- On the separable closure, the separable-part quotient equivalence sends the class of `g` to
-the residue automorphism of `g`. -/
-@[simp]
-theorem coe_decompositionQuotientInertiaEquivSeparableClosure_mk_apply
-    (g : P.integers.decompositionSubgroup F)
-    (x : separableClosure (P.restrict k F).ResidueField P.ResidueField) :
-    ((decompositionQuotientInertiaEquivSeparableClosure F P (QuotientGroup.mk g)) x :
-        P.ResidueField) = residueAut F P g x := by
-  rw [decompositionQuotientInertiaEquivSeparableClosure, MulEquiv.trans_apply,
-    decompositionQuotientInertiaEquiv_mk, coe_residueFieldAutEquivSeparableClosure_apply]
-
-end Normal
-
 end ResidueAction
 
 section Galois
@@ -338,6 +267,31 @@ theorem isIntegral_iff_mem_integers_of_decompositionSubgroup_eq_top
   exact (Algebra.IsIntegral.isIntegral (⟨z, hz⟩ : P.integers)).map
     (IsScalarTower.toAlgHom (P.restrict k F).integers P.integers F')
 
+omit [FiniteDimensional F F'] in
+/-- **The decomposition group surjects onto the automorphisms of the residue extension**
+(Stichtenoth, Theorem 3.8.2). -/
+theorem residueAut_surjective : Function.Surjective (residueAut F P) := by
+  intro τ
+  obtain ⟨g, hg⟩ := P.integers.exists_decompositionSubgroup_smul_eq
+    (integers_comap_restrict k F P) IsLocalRing.ResidueField.algebraMap_residue τ
+  refine ⟨g, AlgEquiv.ext fun z ↦ ?_⟩
+  rw [residueAut, MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply, hg]
+
+/-- **The decomposition group modulo the inertia group is the automorphism group of the residue
+extension** (Stichtenoth, Theorem 3.8.2). -/
+noncomputable def decompositionQuotientInertiaEquiv :
+    P.integers.decompositionSubgroup F ⧸ P.integers.inertiaSubgroup F ≃*
+      (P.ResidueField ≃ₐ[(P.restrict k F).ResidueField] P.ResidueField) :=
+  QuotientGroup.liftEquiv _ (residueAut_surjective F P) (ker_residueAut F P).symm
+
+omit [FiniteDimensional F F'] in
+/-- The isomorphism of `TauCeti.Place.decompositionQuotientInertiaEquiv` is induced by the residue
+action: it sends the class of `g` to the residue automorphism of `g`. -/
+@[simp]
+theorem decompositionQuotientInertiaEquiv_mk (g : P.integers.decompositionSubgroup F) :
+    decompositionQuotientInertiaEquiv F P (QuotientGroup.mk g) = residueAut F P g := by
+  rw [decompositionQuotientInertiaEquiv, QuotientGroup.liftEquiv_mk]
+
 /-- **The order of the inertia group, unconditionally** (Stichtenoth, Theorem 3.8.2): together
 with the residue automorphism group it accounts for the order `e · f` of the decomposition
 group. -/
@@ -348,6 +302,47 @@ theorem card_inertiaSubgroup_mul_card_residueFieldAut :
   rw [← card_decompositionSubgroup F P,
     ← Nat.card_congr (decompositionQuotientInertiaEquiv F P).toEquiv, mul_comm]
   exact (Subgroup.card_eq_card_quotient_mul_card_subgroup _).symm
+
+/-- **The residue automorphism group is the automorphism group of the separable part**
+(Stichtenoth, Theorem 3.8.2).  Restriction to the separable closure is an isomorphism because the
+remaining residue extension is purely inseparable. -/
+noncomputable def residueFieldAutEquivSeparableClosure :
+    (P.ResidueField ≃ₐ[(P.restrict k F).ResidueField] P.ResidueField) ≃*
+      Gal(separableClosure (P.restrict k F).ResidueField P.ResidueField /
+        (P.restrict k F).ResidueField) := by
+  let := normal_residueField F P
+  exact (separableClosureRestrictEquiv (P.restrict k F).ResidueField P.ResidueField).toMulEquiv
+
+omit [FiniteDimensional F F'] in
+/-- `residueFieldAutEquivSeparableClosure` acts by restricting a residue automorphism to the
+separable closure. -/
+@[simp]
+theorem coe_residueFieldAutEquivSeparableClosure_apply
+    (σ : P.ResidueField ≃ₐ[(P.restrict k F).ResidueField] P.ResidueField)
+    (x : separableClosure (P.restrict k F).ResidueField P.ResidueField) :
+    ((residueFieldAutEquivSeparableClosure F P σ) x : P.ResidueField) = σ x := by
+  let := normal_residueField F P
+  exact coe_separableClosureRestrictEquiv_apply σ x
+
+/-- The quotient of the decomposition group by inertia, identified with the automorphism group
+of the separable part of the residue extension (Stichtenoth, Theorem 3.8.2). -/
+noncomputable def decompositionQuotientInertiaEquivSeparableClosure :
+    P.integers.decompositionSubgroup F ⧸ P.integers.inertiaSubgroup F ≃*
+      Gal(separableClosure (P.restrict k F).ResidueField P.ResidueField /
+        (P.restrict k F).ResidueField) :=
+  (decompositionQuotientInertiaEquiv F P).trans (residueFieldAutEquivSeparableClosure F P)
+
+omit [FiniteDimensional F F'] in
+/-- On the separable closure, the separable-part quotient equivalence sends the class of `g` to
+the residue automorphism of `g`. -/
+@[simp]
+theorem coe_decompositionQuotientInertiaEquivSeparableClosure_mk_apply
+    (g : P.integers.decompositionSubgroup F)
+    (x : separableClosure (P.restrict k F).ResidueField P.ResidueField) :
+    ((decompositionQuotientInertiaEquivSeparableClosure F P (QuotientGroup.mk g)) x :
+        P.ResidueField) = residueAut F P g x := by
+  rw [decompositionQuotientInertiaEquivSeparableClosure, MulEquiv.trans_apply,
+    decompositionQuotientInertiaEquiv_mk, coe_residueFieldAutEquivSeparableClosure_apply]
 
 /-- **The residue automorphism group has order equal to the separable residue degree**
 (Stichtenoth, Theorem 3.8.2). -/

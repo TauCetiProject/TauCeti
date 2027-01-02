@@ -16,7 +16,7 @@ import TauCeti.FieldTheory.Normal.FixedField
 /-!
 # Galois descent for families of tame symbols
 
-Let `F' / F` be a normal extension of fields, finite or not, with automorphism group `G`, and let
+Let `F' / F` be a Galois extension of fields, finite or not, with Galois group `G`, and let
 `v ∈ K₂ᴹ(F')`. The tame symbols of `v` form a family of units of the residue fields at the places of
 `F'`. This file shows when the family comes from `F`, that is, when there are units `t P` of the
 residue fields at the places `P` of `F` such that the tame symbol of `v` at every place `P'` is the
@@ -181,13 +181,13 @@ theorem degreeMap_sub_mem_tameKernel_of_forall_tameHom_eq [Algebra.IsIntegral F 
   rw [map_sub, sub_eq_zero]
   exact h.tameHom_eq (hf Q rfl)
 
-/-! ### Descent along a normal extension -/
+/-! ### Descent along a Galois extension -/
 
-section Normal
+section Galois
 
-variable [Normal F F'] {v : MilnorK.degree F' 2}
+variable [IsGalois F F'] {v : MilnorK.degree F' 2}
 
-omit [Normal F F'] in
+omit [IsGalois F F'] in
 /-- If `σ v - v` is tame, `σ` moves functions with the tame symbols of `v` as residues to such
 functions. -/
 private theorem HasTameResidue.smul {Q : Place k F'} {z : F'} (h : HasTameResidue v Q z)
@@ -224,7 +224,7 @@ private theorem exists_hasTameResidue_algebraMap
   exact ⟨f, hf, by rw [← Place.algebraMap_residueField_residue k F Q f hf, hb, hres]⟩
 
 /-- **Galois descent for families of tame symbols.** Let `F' / k'` be an extension of `F / k` with
-`F' / F` normal, finite or not, and `k' / k` algebraic. Let `v` be a class of `K₂ᴹ(F')` whose tame
+`F' / F` Galois, finite or not, and `k' / k` algebraic. Let `v` be a class of `K₂ᴹ(F')` whose tame
 symbol at every place `Q` of `F' / k` is separable over the residue field of the place of `F / k`
 below `Q`; this holds if the residue extensions are separable. Then there is a family of units `t P`
 of the residue fields at the places `P` of `F / k` whose image at every place `P'` of `F' / k'` is
@@ -258,14 +258,14 @@ theorem exists_forall_tameHom_eq_iff [Algebra.IsIntegral k k']
       refine (Q.tameHom v).toMul.ne_zero ?_
       rw [← h, ← Place.algebraMap_residueField_residue k F _ f hz, h0, map_zero]
     refine ⟨Units.mk0 _ hne, f, rfl, fun Q' hQ' ↦ ?_⟩
-    -- The automorphism group permutes the places over `P` transitively and fixes `f`.
+    -- The Galois group permutes the places over `P` transitively and fixes `f`.
     obtain ⟨σ, rfl⟩ := Place.exists_smul_eq_of_restrict_eq hQ'.symm
     simpa using hf.smul (hv σ)
   choose t f hft hf using key
   exact ⟨t, fun P' ↦ (tameHom_eq_iff_hasTameResidue (hft _) rfl).2 <|
     hasTameResidue_restrict_iff.1 (hf _ _ (Place.restrict_restrict P'))⟩
 
-end Normal
+end Galois
 
 /-! ### The conditions of finite support and reciprocity -/
 
@@ -392,7 +392,7 @@ end Reciprocity
 
 /-- **Galois descent of tame symbols along an extension of the constants.** Let `F / k` be a
 function field, let `k' / k` be a separable algebraic extension, finite or not, and let
-`F' = F · k'` be normal over `F`; if `k' / k` is Galois, so is `F' / F`
+`F' = F · k'` be normal over `F`, hence Galois; if `k' / k` is Galois, this holds
 (`TauCeti.isGalois_of_constantCompositum_eq_top`). Let `v ∈ K₂ᴹ(F')` be a class
 such that `σ v - v` lies in the tame kernel for every automorphism `σ` of `F' / F`; for instance,
 `σ v - v` can be the image of a class of `K₂ᴹ(k')`. Then there is a family of units `t P` of the
@@ -409,6 +409,8 @@ theorem exists_forall_tameHom_eq_and_finprod_normUnits_eq_one [Algebra.IsSeparab
           (P'.restrict k F).ResidueField →* P'.ResidueField) (t (P'.restrict k F)))) ∧
       {P | t P ≠ 1}.Finite ∧ ∏ᶠ P, Algebra.normUnits k (t P) = 1 := by
   have hF' : IsFunctionField k' F' := hF.of_constantCompositum_eq_top h
+  have : Algebra.IsSeparable F F' := isSeparable_of_constantCompositum_eq_top (k := k) h
+  have : IsGalois F F' := ⟨⟩
   obtain ⟨t, ht⟩ := (exists_forall_tameHom_eq_iff (k := k) fun Q ↦ by
     obtain ⟨P', rfl⟩ : ∃ P' : Place k' F', P'.restrict k F' = Q :=
       ⟨_, Place.restrict_constantsEquiv Q⟩

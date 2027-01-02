@@ -26,11 +26,11 @@ trivial on the constants, so `σ • P` is a place, and `v_{σ • P} (σ x) = v
 `F` pointwise, `σ • P` lies over the same place of `F / k` as `P` does, with the same
 ramification index and the same relative degree.
 
-The main theorem is that when `F' / F` is a normal extension, finite or not, this action is
+The main theorem is that when `F' / F` is a Galois extension, finite or not, this action is
 transitive on each fibre: two places of `F' / k` lie over the same place of `F / k` exactly when one
-is carried to the other by an automorphism (Stichtenoth, Theorem 3.7.1, for finite Galois
-extensions). It is the conjugacy of the extensions of a valuation ring to a normal extension
-(`ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal`), since a place is determined by
+is carried to the other by an automorphism (Stichtenoth, Theorem 3.7.1, for finite extensions). It
+is the conjugacy of the extensions of a valuation ring to a Galois extension
+(`ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois`), since a place is determined by
 its valuation ring.
 
 Consequently the ramification index and the relative degree are constant on a fibre. For a finite
@@ -59,8 +59,8 @@ decomposition group, and is identified with Mathlib's `ValuationSubring.decompos
   `TauCeti.Place.relativeDegree_smul`: the action preserves the fibres of
   `TauCeti.Place.restrict` and the two invariants attached to a place of a fibre.
 * `TauCeti.Place.exists_smul_eq_of_restrict_eq` and the packaged
-  `TauCeti.Place.restrict_eq_iff_exists_smul_eq`: **the automorphism group of a normal
-  extension acts transitively on the places over a place** (Stichtenoth, Theorem 3.7.1), with
+  `TauCeti.Place.restrict_eq_iff_exists_smul_eq`: **the Galois group acts transitively on the
+  places over a place** (Stichtenoth, Theorem 3.7.1), with
   `TauCeti.Place.setOf_restrict_eq_eq_orbit` restating a fibre as an orbit.
 * `TauCeti.Place.ramificationIdx_eq_of_restrict_eq` and
   `TauCeti.Place.relativeDegree_eq_of_restrict_eq`: `e` and `f` are constant on a fibre, whence
@@ -70,7 +70,7 @@ decomposition group, and is identified with Mathlib's `ValuationSubring.decompos
   extension, also if the constants of `F'` are larger.
 * `TauCeti.Place.isSeparable_residueField_of_cast_finrank_ne_zero`: if the degree of a finite
   Galois extension is invertible in `k`, all its residue extensions are separable.
-* `TauCeti.Place.ramificationIdxIn_eq_ramificationIdx`: for a normal extension the places
+* `TauCeti.Place.ramificationIdxIn_eq_ramificationIdx`: for a Galois extension the places
   over a place `P` of `F` all share one ramification index, which is
   `TauCeti.Place.ramificationIdxIn` (defined for any algebraic extension in
   `TauCeti.FieldTheory.FunctionField.Place.Extension.Basic`), with
@@ -324,27 +324,30 @@ theorem degree_eq_one_of_smul_ne (hrank : Module.finrank F F' = 2) {Q : Place k 
 
 end Quadratic
 
-section Normal
+section Galois
 
-variable [Normal F F']
+variable [FiniteDimensional F F'] [IsGalois F F']
 
-/-- **The automorphism group of a normal extension acts transitively on the places over a place**
-(Stichtenoth, Theorem 3.7.1, for a finite Galois extension): if two places of `F' / k` lie
-over the same place of `F / k`, then some `F`-automorphism of `F'` carries one to the other. The
-extension `F' / F` has to be normal, but it can be infinite or inseparable. -/
+omit [FiniteDimensional F F'] in
+/-- **The Galois group acts transitively on the places over a place** (Stichtenoth,
+Theorem 3.7.1, for a finite extension): if two places of `F' / k` lie over the same place of
+`F / k`, then some `F`-automorphism of `F'` carries one to the other. The Galois extension `F' / F`
+can be infinite. -/
 theorem exists_smul_eq_of_restrict_eq {P Q : Place k F'} (h : P.restrict k F = Q.restrict k F) :
     ∃ σ : F' ≃ₐ[F] F', σ • P = Q := by
-  obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal
+  obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois
     (A := P.integers) (A' := Q.integers)
     (by rw [integers_comap_restrict k F P, integers_comap_restrict k F Q, h])
   exact ⟨σ, integers_injective ((integers_smul σ P).trans hσ)⟩
 
-/-- **The fibres of restriction are the orbits of the automorphism group** of a normal
-extension (Stichtenoth, Theorem 3.7.1, for a finite Galois extension). -/
+omit [FiniteDimensional F F'] in
+/-- **The fibres of restriction are the orbits of the Galois group** (Stichtenoth,
+Theorem 3.7.1). -/
 theorem restrict_eq_iff_exists_smul_eq {P Q : Place k F'} :
     P.restrict k F = Q.restrict k F ↔ ∃ σ : F' ≃ₐ[F] F', σ • P = Q :=
   ⟨exists_smul_eq_of_restrict_eq, by rintro ⟨σ, rfl⟩; rw [restrict_smul]⟩
 
+omit [FiniteDimensional F F'] in
 /-- The places lying over the place below `P` are exactly the places in the orbit of `P`. -/
 theorem setOf_restrict_eq_eq_orbit (P : Place k F') :
     {Q : Place k F' | Q.restrict k F = P.restrict k F} = MulAction.orbit (F' ≃ₐ[F] F') P := by
@@ -352,32 +355,6 @@ theorem setOf_restrict_eq_eq_orbit (P : Place k F') :
   refine ⟨fun hQ ↦ restrict_eq_iff_exists_smul_eq.mp hQ.symm, ?_⟩
   rintro ⟨σ, rfl⟩
   exact restrict_smul σ P
-
-/-- **The ramification index is constant on a fibre** (Stichtenoth, Corollary 3.7.2). -/
-theorem ramificationIdx_eq_of_restrict_eq {P Q : Place k F'}
-    (h : P.restrict k F = Q.restrict k F) : ramificationIdx F P = ramificationIdx F Q := by
-  obtain ⟨σ, rfl⟩ := exists_smul_eq_of_restrict_eq h
-  rw [ramificationIdx_smul]
-
-/-- **The relative degree is constant on a fibre** (Stichtenoth, Corollary 3.7.2). -/
-theorem relativeDegree_eq_of_restrict_eq {P Q : Place k F'}
-    (h : P.restrict k F = Q.restrict k F) : relativeDegree k F P = relativeDegree k F Q := by
-  obtain ⟨σ, rfl⟩ := exists_smul_eq_of_restrict_eq h
-  rw [relativeDegree_smul]
-
-/-- The ramification index of a place of the base is the ramification index of any place above
-it. -/
-theorem ramificationIdxIn_eq_ramificationIdx {P : Place k F} {P' : Place k F'}
-    (hP' : P'.restrict k F = P) : P.ramificationIdxIn F' = ramificationIdx F P' := by
-  have hex : ∃ Q : Place k F', Q.restrict k F = P := ⟨P', hP'⟩
-  rw [ramificationIdxIn_of_exists hex]
-  exact ramificationIdx_eq_of_restrict_eq (by rw [hex.choose_spec, hP'])
-
-end Normal
-
-section Galois
-
-variable [FiniteDimensional F F'] [IsGalois F F']
 
 omit [FiniteDimensional F F'] in
 /-- **Orbit--stabilizer for the places over a place**: the number of places of `F' / k` lying
@@ -406,6 +383,20 @@ theorem ncard_mul_card_stabilizer_eq_finrank (P : Place k F') :
     have : Finite (F' ≃ₐ[F] F') :=
       Finite.of_equiv _ (MulAction.orbitProdStabilizerEquivGroup _ P)
     exact not_finite (F' ≃ₐ[F] F')
+
+omit [FiniteDimensional F F'] in
+/-- **The ramification index is constant on a fibre** (Stichtenoth, Corollary 3.7.2). -/
+theorem ramificationIdx_eq_of_restrict_eq {P Q : Place k F'}
+    (h : P.restrict k F = Q.restrict k F) : ramificationIdx F P = ramificationIdx F Q := by
+  obtain ⟨σ, rfl⟩ := exists_smul_eq_of_restrict_eq h
+  rw [ramificationIdx_smul]
+
+omit [FiniteDimensional F F'] in
+/-- **The relative degree is constant on a fibre** (Stichtenoth, Corollary 3.7.2). -/
+theorem relativeDegree_eq_of_restrict_eq {P Q : Place k F'}
+    (h : P.restrict k F = Q.restrict k F) : relativeDegree k F P = relativeDegree k F Q := by
+  obtain ⟨σ, rfl⟩ := exists_smul_eq_of_restrict_eq h
+  rw [relativeDegree_smul]
 
 /-- **The fundamental identity in product form** (Stichtenoth, Corollary 3.7.2): for a finite
 Galois extension the `r` places over a place all share one ramification index `e` and one relative
@@ -450,6 +441,15 @@ theorem isSeparable_residueField_of_cast_finrank_ne_zero (h : (Module.finrank F 
       dvd_mul_of_dvd_right (dvd_mul_left _ _) _
   exact Algebra.isSeparable_of_cast_finrank_ne_zero
     (relativeDegree_def (k := k) (F := F) P ▸ ne_zero_of_dvd_ne_zero hκ (Nat.cast_dvd_cast hdvd))
+
+omit [FiniteDimensional F F'] in
+/-- The ramification index of a place of the base is the ramification index of any place above
+it. -/
+theorem ramificationIdxIn_eq_ramificationIdx {P : Place k F} {P' : Place k F'}
+    (hP' : P'.restrict k F = P) : P.ramificationIdxIn F' = ramificationIdx F P' := by
+  have hex : ∃ Q : Place k F', Q.restrict k F = P := ⟨P', hP'⟩
+  rw [ramificationIdxIn_of_exists hex]
+  exact ramificationIdx_eq_of_restrict_eq (by rw [hex.choose_spec, hP'])
 
 /-- **The branch contribution of a Galois fibre**: the places over a place `P` of `F` share one
 ramification index `e` and one relative degree `f`, and there are `[F' : F] / (e f)` of them, so

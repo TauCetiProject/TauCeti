@@ -41,7 +41,7 @@ conjugacy of the places above a given place.
   (`AbsoluteValue.Place.exists_under_eq_padic`). Both `A'` and `A_{w₀}` meet `ℚ` in the
   localization of `ℤ` at `p` (`ValuationSubring.comap_algebraMap_rat_eq_of_natCast_mem_nonunits`),
   so they are conjugate under `Gal(ℚ^alg/ℚ)`
-  (`ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal`); so `A'` is the valuation
+  (`ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois`); so `A'` is the valuation
   subring of a conjugate of `w₀`, and `A` that of its restriction to `L`.
 * **Places above a place.** For fields `K ⊆ L` with `L` algebraic over `ℚ`, every place of `K` is
   the restriction of a place of `L` (`AbsoluteValue.Place.exists_under_eq`): over a finite place
@@ -137,7 +137,7 @@ theorem exists_valuationSubring_eq [Algebra.IsAlgebraic ℚ L] {A : ValuationSub
     rw [mem_nonunits_valuationSubring_iff]
     exact apply_natCast_lt_one_of_under_eq_padic hw₀
   -- `A₀` and `A'` meet `ℚ` in the same valuation subring, so they are conjugate
-  obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal
+  obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois
     (ValuationSubring.comap_algebraMap_rat_eq_of_natCast_mem_nonunits hp hpA₀ hpA')
   have hσn : IsNonarchimedean (σ • w₀).val := by rwa [val_smul, isNonarchimedean_smul_iff]
   have hn : IsNonarchimedean ((σ • w₀).comap (f : L →+* M)).val := by
@@ -216,7 +216,7 @@ theorem exists_smul_eq_of_under_eq [IsGalois K L] {w w' : Place L} (h : w.under 
       (isNonarchimedean_iff_of_liesOver (K := K) w.val (w.under K).val).mp hw
     have hw' : IsNonarchimedean w'.val :=
       (isNonarchimedean_iff_of_liesOver (K := K) w'.val (w'.under K).val).mpr (h ▸ hwK)
-    obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal (K := K)
+    obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois (K := K)
       (A := w.val.valuationSubring hw) (A' := w'.val.valuationSubring hw') <| by
         rw [← valuationSubring_under (L := K) hw, ← valuationSubring_under (L := K) hw']
         congr 1

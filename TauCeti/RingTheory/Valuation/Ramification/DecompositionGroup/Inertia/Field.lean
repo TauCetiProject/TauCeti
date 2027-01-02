@@ -18,8 +18,6 @@ import TauCeti.RingTheory.Invariant.Etale
 import TauCeti.RingTheory.Invariant.Galois
 import TauCeti.RingTheory.Invariant.Profinite.Inertia
 import TauCeti.RingTheory.LocalRing.ResidueField.Instances
-import TauCeti.RingTheory.Valuation.AlgebraicExtension
-import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.Integral.Prufer
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import TauCeti.RingTheory.Valuation.Ramification.Group
@@ -35,8 +33,8 @@ on the decomposition group `D` and the inertia group `I` of `B` in `Gal(L/K)`.
 
 * Restriction to a normal subextension maps inertia onto inertia.
 * If `O` is a discrete valuation ring, the fixed field of `I` has the same value group as `K`.
-* The residue field of `B` is normal over that of `O`, and `D` maps onto its automorphism group. For
-  this `L / K` need only be normal.
+* The residue field of `B` is normal over that of `O`, for which `L / K` need only be normal, and
+  `D` maps onto its automorphism group.
 
 No henselian or completeness hypothesis is made on `O`, and the residue extension may be
 inseparable.
@@ -50,9 +48,6 @@ finite Galois extension `M / K`, and its stabilizer in `Gal(M/K)` contains the i
 so the ring of integral elements of `M` fixed by this stabilizer is unramified over `O` at the prime
 below `Q`. A uniformizer of `O` is then a uniformizer there.
 
-The surjectivity of `D` onto the automorphisms of the residue extension is instead a case of
-`ValuationSubring.exists_algEquiv_residue_eq`, which covers all normal extensions.
-
 ## Main results
 
 * `ValuationSubring.map_inertiaGroup_restrictNormalHom`: restriction maps inertia onto inertia.
@@ -63,7 +58,7 @@ The surjectivity of `D` onto the automorphisms of the residue extension is inste
 * `ValuationSubring.normal_residueField`: the residue extension of a normal extension
   is normal.
 * `ValuationSubring.exists_decompositionSubgroup_smul_eq`: the decomposition group maps onto the
-  automorphism group of the residue extension, for a normal extension.
+  automorphism group of the residue extension.
 
 ## References
 
@@ -231,14 +226,22 @@ theorem exists_valuation_eq_zpow_of_forall_mem_inertiaGroup [IsDiscreteValuation
 
 section Residue
 
+variable [Algebra (ResidueField O) (ResidueField B)]
+  (hB : B.comap (algebraMap K L) = O)
+  (hk : ∀ a : O, algebraMap (ResidueField O) (ResidueField B) (residue O a) =
+    residue B ⟨algebraMap K L a, mem_comap.1 (hB.ge a.property)⟩)
+
 omit [IsGalois K L] in
-/-- The place `B` has a centre `Q` on the integral closure of `O`, and the residue field of `B` is
-the residue ring of `Q`. -/
-private theorem exists_quotientEquivResidueField [Algebra.IsAlgebraic K L]
-    (hB : B.comap (algebraMap K L) = O) :
+include hk in
+/-- The place `B` has a centre `Q` on the integral closure of `O`, which is a maximal ideal over
+that of `O`, and the residue field of `B` is the residue ring of `Q`. -/
+private theorem exists_quotientEquivResidueField [Algebra.IsAlgebraic K L] :
     ∃ (Q : Ideal (integralClosure O L)) (hQ : B.IsCenteredAt Q)
+      (_ : Q.LiesOver (maximalIdeal O)) (_ : Q.IsMaximal)
       (e : (integralClosure O L ⧸ Q) ≃+* ResidueField B),
-      ∀ d, e (Ideal.Quotient.mk Q d) = residue B ⟨algebraMap _ L d, hQ.algebraMap_mem d⟩ := by
+      (∀ d, e (Ideal.Quotient.mk Q d) = residue B ⟨algebraMap _ L d, hQ.algebraMap_mem d⟩) ∧
+      ∀ x, e (algebraMap (O ⧸ maximalIdeal O) _ x) =
+        algebraMap (ResidueField O) (ResidueField B) x := by
   obtain ⟨Q, hQ⟩ : ∃ Q : Ideal (integralClosure O L), B.IsCenteredAt Q :=
     ⟨_, isCenteredAt_extensionEquivMaximalSpectrum ⟨B, hB⟩⟩
   have := hQ.isPrime
@@ -246,22 +249,23 @@ private theorem exists_quotientEquivResidueField [Algebra.IsAlgebraic K L]
   have : Q.IsMaximal := Ideal.IsMaximal.of_liesOver_isMaximal Q (maximalIdeal O)
   let e := (RingEquiv.ofBijective _ Q.bijective_algebraMap_quotient_residueField).trans
     hQ.residueFieldEquiv
-  refine ⟨Q, hQ, e, fun d ↦ ?_⟩
-  rw [RingEquiv.trans_apply, RingEquiv.ofBijective_apply,
-    Ideal.algebraMap_quotient_residueField_mk, hQ.residueFieldEquiv_apply,
-    hQ.residueFieldMap_algebraMap]
-
-variable [Algebra (ResidueField O) (ResidueField B)]
-  (hB : B.comap (algebraMap K L) = O)
-  (hk : ∀ a : O, algebraMap (ResidueField O) (ResidueField B) (residue O a) =
-    residue B ⟨algebraMap K L a, mem_comap.1 (hB.ge a.property)⟩)
+  have he (d) : e (Ideal.Quotient.mk Q d) = residue B ⟨algebraMap _ L d, hQ.algebraMap_mem d⟩ := by
+    rw [RingEquiv.trans_apply, RingEquiv.ofBijective_apply,
+      Ideal.algebraMap_quotient_residueField_mk, hQ.residueFieldEquiv_apply,
+      hQ.residueFieldMap_algebraMap]
+  refine ⟨Q, hQ, ‹_›, ‹_›, e, he, fun x ↦ ?_⟩
+  obtain ⟨o, rfl⟩ := Ideal.Quotient.mk_surjective (I := maximalIdeal O) x
+  rw [Ideal.Quotient.algebraMap_mk_of_liesOver, he]
+  -- by definition, `O` acts on its integral closure through `K`, and the class of `o` in the
+  -- quotient by the maximal ideal is its residue
+  exact (hk o).symm
 
 variable (B) in
 omit [IsGalois K L] in
 include hk in
 /-- **The residue extension of a place of a normal extension is normal.** -/
 theorem normal_residueField [Normal K L] : Normal (ResidueField O) (ResidueField B) := by
-  obtain ⟨Q, hQ, e, he⟩ := exists_quotientEquivResidueField hB
+  obtain ⟨Q, hQ, _, _, e, he, -⟩ := exists_quotientEquivResidueField hB hk
   refine TauCeti.normal_of_surjective_of_isIntegralClosure K L (f := residue O)
     (g := e.toRingHom.comp (Ideal.Quotient.mk Q))
     (e.surjective.comp Ideal.Quotient.mk_surjective) (RingHom.ext fun a ↦ ?_)
@@ -269,29 +273,33 @@ theorem normal_residueField [Normal K L] : Normal (ResidueField O) (ResidueField
   exact (hk a).trans (he (algebraMap O _ a)).symm
 
 variable (B) in
-open scoped Pointwise in
-omit [IsGalois K L] in
 include hk in
-/-- **The decomposition group maps onto the automorphisms of the residue extension**, for a normal
-extension `L / K` of any degree. Every automorphism of the residue field of `B` over that of `O` is
-induced by an element of the decomposition group. -/
-theorem exists_decompositionSubgroup_smul_eq [Normal K L]
+/-- **The decomposition group maps onto the automorphisms of the residue extension.** Every
+automorphism of the residue field of `B` over that of `O` is induced by an element of the
+decomposition group. -/
+theorem exists_decompositionSubgroup_smul_eq
     (τ : Gal(ResidueField B/ResidueField O)) :
     ∃ σ : B.decompositionSubgroup K, ∀ x : ResidueField B, σ • x = τ x := by
-  obtain ⟨g, hg⟩ := B.exists_algEquiv_residue_eq (K := K) (.id (ResidueField B))
-    (τ : ResidueField B →+* ResidueField B) fun x hx ↦ by
-      rw [← hk ⟨x, hB.le hx⟩, RingHom.id_apply, RingHom.coe_coe, AlgEquiv.commutes]
-  -- `g` maps `B` into itself, hence onto itself
-  have hle : B ≤ g⁻¹ • B := fun x hx ↦ by
-    rw [mem_pointwise_smul_iff_inv_smul_mem, inv_inv]
-    exact (hg x hx).choose
-  have hfix := eq_of_le_of_comap_eq (K := K) hle (comap_algebraMap_pointwise_smul _ _).symm
-  refine ⟨⟨g, MulAction.mem_stabilizer_iff.2 (eq_inv_smul_iff.1 hfix)⟩, fun z ↦ ?_⟩
-  obtain ⟨⟨x, hx⟩, rfl⟩ := residue_surjective z
-  obtain ⟨hgx, h⟩ := hg x hx
-  rw [RingHom.id_apply, RingHom.coe_coe] at h
-  rw [← h, ← ResidueField.residue_smul]
-  exact congrArg _ (Subtype.ext (coe_decompositionSubgroup_smul ..))
+  obtain ⟨Q, hQ, _, _, e, he, he'⟩ := exists_quotientEquivResidueField hB hk
+  -- transport `τ` to the residue ring of the centre
+  obtain ⟨g, hg⟩ := Ideal.Quotient.stabilizerHom_surjective_of_profinite (G := Gal(L/K))
+    (maximalIdeal O) Q (.ofCommutes ((e.trans τ.toRingEquiv).trans e.symm) fun x ↦ by
+      rw [RingEquiv.trans_apply, RingEquiv.symm_apply_eq, RingEquiv.trans_apply, he',
+        AlgEquiv.coe_toRingEquiv]
+      -- by definition, the residue field of `O` is its quotient by the maximal ideal
+      exact τ.commutes _)
+  refine ⟨⟨g, hQ.stabilizer_eq.ge g.property⟩, fun x ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := e.surjective x
+  obtain ⟨d, rfl⟩ := Ideal.Quotient.mk_surjective x
+  have h : e (Ideal.Quotient.mk Q (g • d)) = τ (e (Ideal.Quotient.mk Q d)) := by
+    rw [← Ideal.Quotient.stabilizerHom_apply Q (maximalIdeal O) Gal(L/K), hg,
+      AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply, RingEquiv.trans_apply,
+      RingEquiv.apply_symm_apply, AlgEquiv.coe_toRingEquiv]
+  rw [← h, he, he, ← IsLocalRing.ResidueField.residue_smul]
+  -- both sides are the residue of `g d`
+  refine congrArg _ (Subtype.ext ?_)
+  simp only [coe_decompositionSubgroup_smul, Subalgebra.algebraMap_def, Subgroup.smul_def,
+    integralClosure.coe_smul, AlgEquiv.smul_def, Algebra.algebraMap_self_apply]
 
 end Residue
 

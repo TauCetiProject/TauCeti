@@ -10,9 +10,9 @@ public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
-import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.Surjective
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -46,12 +46,10 @@ depend only on `O = A ∩ K = B ∩ K`, a contradiction.
 * `ValuationSubring.exists_smul_eq_of_comap_eq` and
   `ValuationSubring.comap_eq_comap_iff_exists_smul_eq`: **the extensions of a valuation subring
   are conjugate** under a finite group whose fixed field is purely inseparable over `K`.
-* `Valuation.exists_bijective_comap_eq_of_decompositionGroup_eq_bot`: for a normal extension
-  `L / K` of any degree, if an extension `w` of a valuation has trivial decomposition group, the
-  extensions are the `w ∘ σ` for `σ ∈ Gal(L/K)`, each once.
-
-For the whole automorphism group of a normal extension, finite or not, the conjugacy is
-`ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal`.
+* `ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq`: the case of a normal extension with
+  finite automorphism group.
+* `Valuation.exists_bijective_comap_eq_of_decompositionGroup_eq_bot`: in that case, if an extension
+  `w` of a valuation has trivial decomposition group, the extensions are the `w ∘ σ`, each once.
 
 ## References
 
@@ -147,15 +145,25 @@ theorem comap_eq_comap_iff_exists_smul_eq
     A.comap (algebraMap K L) = B.comap (algebraMap K L) ↔ ∃ g : G, g • A = B :=
   ⟨exists_smul_eq_of_comap_eq hG, fun ⟨g, hg⟩ ↦ hg ▸ (comap_algebraMap_pointwise_smul g A).symm⟩
 
+omit [Group G] [MulSemiringAction G L] [SMulCommClass G K L] [Finite G] in
+/-- **The extensions of a valuation subring to a normal extension are conjugate.** If `L / K` is
+normal with finitely many automorphisms, two valuation subrings of `L` with the same restriction
+to `K` are conjugate under `Gal(L/K)`. -/
+theorem exists_algEquiv_smul_eq_of_comap_eq [Normal K L] [Finite Gal(L/K)]
+    {A B : ValuationSubring L} (h : A.comap (algebraMap K L) = B.comap (algebraMap K L)) :
+    ∃ σ : Gal(L/K), σ • A = B :=
+  exists_smul_eq_of_comap_eq (G := Gal(L/K))
+    (fun _ hx ↦ TauCeti.mem_perfectClosure_iff_fixed.mpr fun σ ↦ hx σ) h
+
 end ValuationSubring
 
-/-- **The extensions of a valuation with trivial decomposition group.** Let `L / K` be a normal
-extension, possibly infinite. Let `w i` be surjective extensions of `v` to `L`, with values in a
-group with zero whose unit group is cyclic, for instance `ℤᵐ⁰`, such that every valuation subring of
-`L` over that of `v` is the valuation subring of exactly one `w i`. If the decomposition group of
-`w j` is trivial, then `σ ↦ w j ∘ σ` is a bijection from `Gal(L/K)` onto the family `w`. -/
+/-- **The extensions of a valuation with trivial decomposition group.** Let `L / K` be normal with
+finite automorphism group. Let `w i` be surjective extensions of `v` to `L`, with values in a group
+with zero whose unit group is cyclic, for instance `ℤᵐ⁰`, such that every valuation subring of `L`
+over that of `v` is the valuation subring of exactly one `w i`. If the decomposition group of `w j`
+is trivial, then `σ ↦ w j ∘ σ` is a bijection from `Gal(L/K)` onto the family `w`. -/
 theorem Valuation.exists_bijective_comap_eq_of_decompositionGroup_eq_bot {K L Γ₀ Δ₀ ι : Type*}
-    [Field K] [Field L] [Algebra K L] [Normal K L]
+    [Field K] [Field L] [Algebra K L] [Normal K L] [Finite Gal(L/K)]
     [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Δ₀] [IsCyclic Δ₀ˣ]
     (v : Valuation K Γ₀) (w : ι → Valuation L Δ₀) [∀ i, v.HasExtension (w i)]
     (hw : ∀ A : ValuationSubring L, A.comap (algebraMap K L) = v.valuationSubring →
@@ -181,7 +189,7 @@ theorem Valuation.exists_bijective_comap_eq_of_decompositionGroup_eq_bot {K L Γ
     exact eq_of_decompositionGroup_eq_bot_of_isEquiv_comap hj
       (.of_eq (Valuation.ext fun y ↦ by simpa using DFunLike.congr_fun he y))
   · intro i
-    obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal
+    obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq
       ((hcomap j).trans (hcomap i).symm)
     refine ⟨σ⁻¹, (hw _ (hcomap i)).unique ?_ rfl⟩
     rw [← hf, hsub, inv_inv, hσ]

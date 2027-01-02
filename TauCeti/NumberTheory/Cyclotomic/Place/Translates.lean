@@ -72,7 +72,7 @@ theorem LiesOver.eq_iff_localModularCyclotomicCharacter_eq {q : ℕ} (hq : q.Pri
   have : IsCyclotomicExtension {M} K K⟮ζ⟯ := hζ.intermediateField_adjoin_isCyclotomicExtension K
   have : NumberField K⟮ζ⟯ := IsCyclotomicExtension.numberField {M} K _
   -- an automorphism `f` over `K(ζ)` carries `g • A` to `h • A`
-  obtain ⟨f, hf⟩ := exists_algEquiv_smul_eq_of_comap_eq_of_normal
+  obtain ⟨f, hf⟩ := exists_algEquiv_smul_eq_of_comap_eq_of_isGalois
     (hv.comap_eq.trans hw.comap_eq.symm)
   have hD : (h⁻¹ * f.restrictScalars K * g) • A = A := by
     rw [mul_smul (h⁻¹ * f.restrictScalars K) g A, mul_smul h⁻¹ (f.restrictScalars K) (g • A),
@@ -104,7 +104,7 @@ theorem LiesOver.mem_range_iff_comap_eq {ι : Type*} {s : ι → Gal(AlgebraicCl
     have h := congrArg (comap · (algebraMap K K⟮ζ⟯)) (hB.comap_eq.trans (hw i).comap_eq.symm)
     simpa only [comap_comap, ← IsScalarTower.algebraMap_eq, comap_algebraMap_pointwise_smul] using h
   · -- `B` is a translate of `A`
-    obtain ⟨g, rfl⟩ := exists_algEquiv_smul_eq_of_comap_eq_of_normal h.symm
+    obtain ⟨g, rfl⟩ := exists_algEquiv_smul_eq_of_comap_eq_of_isGalois h.symm
     obtain ⟨i, hi⟩ := hs g
     exact ⟨i, LiesOver.eq_of_localModularCyclotomicCharacter_eq hζ (hw i) hB hi⟩
 

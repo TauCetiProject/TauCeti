@@ -25,7 +25,7 @@ embedding `e` of a field `Ω` lies over the prime of `K` induced by the restrict
 embedding of `K` inducing `v` (`TauCeti.exists_ringHom_padicAlgCl_padicPrime_eq`), extended to an
 algebraic closure of `Ω` by algebraic closedness; the pullback place is then moved onto an extension
 of the prescribed place above `v` by the transitivity of the Galois action on places
-(`ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal`), and restricted to `Ω`.
+(`ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois`), and restricted to `Ω`.
 
 ## Main results
 
@@ -116,7 +116,7 @@ theorem LiesOver.exists_comap_integerValuationSubring_eq {A : ValuationSubring �
   have hB₀ : ((PadicAlgCl.integerValuationSubring p).comap (e₀ : L →+* PadicAlgCl p)).LiesOver v :=
     liesOver_comap_integerValuationSubring p _ (hcomp ▸ hσ)
   -- the pullback place and `B` have the same restriction to `K`, so they are conjugate
-  obtain ⟨τ, hτ⟩ := exists_algEquiv_smul_eq_of_comap_eq_of_normal (A' := B)
+  obtain ⟨τ, hτ⟩ := exists_algEquiv_smul_eq_of_comap_eq_of_isGalois (A' := B)
     (hB₀.comap_eq.trans (by rw [← comap_comap_algebraMap (M := Ω), hBA, h.comap_eq]))
   refine ⟨((e₀ : L →+* PadicAlgCl p).comp (MulSemiringAction.toRingHom Gal(L/K) L τ⁻¹)).comp
     (algebraMap Ω L), ?_⟩

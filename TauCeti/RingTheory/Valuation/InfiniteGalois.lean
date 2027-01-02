@@ -14,7 +14,6 @@ import Mathlib.RingTheory.Invariant.Profinite
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
-import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Invariant.Galois
@@ -25,11 +24,11 @@ import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
-# Extensions of a valuation subring to an infinite normal extension
+# Extensions of a valuation subring to an infinite Galois extension
 
-Let `L / K` be a normal extension, possibly infinite, and `O` a valuation subring of `K`. This
+Let `L / K` be a Galois extension, possibly infinite, and `O` a valuation subring of `K`. This
 file shows that `Gal(L/K)` acts transitively on the valuation subrings of `L` lying over `O`
-(`ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal`). The finite case, for any
+(`ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois`). The finite case, for any
 finite group whose fixed field is purely inseparable over `K`, is
 `ValuationSubring.exists_smul_eq_of_comap_eq`; here no finiteness is assumed, but the whole
 automorphism group is needed. A countable dense subgroup `G` of `Gal(ℚ^alg/ℚ)` has fixed field `ℚ`,
@@ -52,23 +51,19 @@ contains `B` and has a centre `P_A` on `B`, a prime lying over the maximal ideal
   `ValuationSubring.exists_mem_nonunits_valuation_eq_one` gives `u`, a nonunit of `A` and a unit
   of `A'`, lying in every valuation subring over `O`; so `u` is integral over `O`, lies in `B`,
   and belongs to `P_A` but not to `P_{A'}`.
-* Assume first that `L / K` is Galois. `Gal(L/K)` is profinite, acts continuously on `B` with the
-  discrete topology (stabilizers of algebraic elements are open,
-  `TauCeti.InfiniteGalois.continuousSMul_integralClosure`), and the invariants of `B` are `O`, since
-  `O` is integrally closed in `K` (`TauCeti.Algebra.isInvariant_integralClosure`). Mathlib's
+* `Gal(L/K)` is profinite, acts continuously on `B` with the discrete topology (stabilizers of
+  algebraic elements are open, `TauCeti.InfiniteGalois.continuousSMul_integralClosure`), and the
+  invariants of `B` are `O`, since `O` is integrally closed in `K`
+  (`TauCeti.Algebra.isInvariant_integralClosure`). Mathlib's
   `Algebra.IsInvariant.exists_smul_of_under_eq_of_profinite` then moves `P_A` to `P_{A'}`, and the
   first point moves `A` to `A'`.
-* For `L / K` normal, `L` is Galois over the fixed field `E` of `Gal(L/K)`, which is purely
-  inseparable over `K`. So a valuation subring of `K` has at most one extension to `E`
-  (`ValuationSubring.comap_injective_of_isPurelyInseparable`), and the Galois case applies to
-  `L / E`.
 
 ## Main results
 
 * `ValuationSubring.eq_of_comap_eq_of_isCenteredAt`: the valuation subrings of an algebraic
   extension over `O` are determined by their centres on the integral closure of `O`.
-* `ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal`: **conjugacy of the
-  extensions** under `Gal(L/K)` for a normal extension `L / K` of any degree.
+* `ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois`: **conjugacy of the
+  extensions** under `Gal(L/K)` for a Galois extension `L / K` of any degree.
 * `ValuationSubring.comap_eq_comap_iff_exists_algEquiv_smul_eq`: the extensions of `O` form one
   orbit.
 * `ValuationSubring.exists_smul_eq_of_comap_eq_of_surjective`: the same for a group mapping onto
@@ -108,10 +103,12 @@ theorem eq_of_comap_eq_of_isCenteredAt [Algebra.IsAlgebraic K L] {O : ValuationS
   rw [← hcA'.algebraMap_mem_nonunits_iff, mem_nonunits_iff] at hb
   exact hb.ne huA'
 
-/-- The case of a Galois extension in
-`ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_normal`. -/
-private theorem exists_algEquiv_smul_eq_of_comap_eq_of_isGalois [IsGalois K L]
-    {A A' : ValuationSubring L}
+variable [IsGalois K L]
+
+/-- **The extensions of a valuation subring to a Galois extension are conjugate.** Let `L / K` be
+a Galois extension, possibly infinite. Two valuation subrings of `L` with the same restriction to
+`K` are conjugate under `Gal(L/K)`. -/
+theorem exists_algEquiv_smul_eq_of_comap_eq_of_isGalois {A A' : ValuationSubring L}
     (h : A.comap (algebraMap K L) = A'.comap (algebraMap K L)) :
     ∃ σ : Gal(L/K), σ • A = A' := by
   set O := A.comap (algebraMap K L) with hO
@@ -137,33 +134,15 @@ private theorem exists_algEquiv_smul_eq_of_comap_eq_of_isGalois [IsGalois K L]
   rw [← hσ]
   exact hc'
 
-variable [Normal K L]
-
-/-- **The extensions of a valuation subring to a normal extension are conjugate.** Let `L / K` be
-a normal extension, possibly infinite. Two valuation subrings of `L` with the same restriction to
-`K` are conjugate under `Gal(L/K)`. -/
-theorem exists_algEquiv_smul_eq_of_comap_eq_of_normal {A A' : ValuationSubring L}
-    (h : A.comap (algebraMap K L) = A'.comap (algebraMap K L)) :
-    ∃ σ : Gal(L/K), σ • A = A' := by
-  -- `L` is Galois over the fixed field `E` of `Gal(L/K)`, which is purely inseparable over `K`.
-  let E := IntermediateField.fixedField (⊤ : Subgroup Gal(L/K))
-  have : IsPurelyInseparable K E := TauCeti.IntermediateField.isPurelyInseparable_fixedField_top K L
-  have : Algebra.IsAlgebraic E L := .tower_top (K := K) E
-  have hE : A.comap (algebraMap E L) = A'.comap (algebraMap E L) :=
-    comap_injective_of_isPurelyInseparable (K := K) <| by
-      simpa only [comap_comap, ← IsScalarTower.algebraMap_eq] using h
-  obtain ⟨σ, hσ⟩ := exists_algEquiv_smul_eq_of_comap_eq_of_isGalois hE
-  exact ⟨σ.restrictScalars K, (restrictScalars_smul σ A).trans hσ⟩
-
-/-- **The extensions of a valuation subring to a normal extension form one orbit.** For a normal
+/-- **The extensions of a valuation subring to a Galois extension form one orbit.** For a Galois
 extension `L / K`, possibly infinite, two valuation subrings of `L` have the same restriction to
 `K` exactly when they are conjugate under `Gal(L/K)`. -/
 theorem comap_eq_comap_iff_exists_algEquiv_smul_eq {A A' : ValuationSubring L} :
     A.comap (algebraMap K L) = A'.comap (algebraMap K L) ↔ ∃ σ : Gal(L/K), σ • A = A' :=
-  ⟨exists_algEquiv_smul_eq_of_comap_eq_of_normal,
+  ⟨exists_algEquiv_smul_eq_of_comap_eq_of_isGalois,
     fun ⟨σ, hσ⟩ ↦ hσ ▸ (comap_algebraMap_pointwise_smul σ A).symm⟩
 
-/-- **Conjugacy under a group mapping onto the Galois group.** Let `L / K` be normal and `G` a
+/-- **Conjugacy under a group mapping onto the Galois group.** Let `L / K` be Galois and `G` a
 group acting on `L` by automorphisms fixing `K`, such that every `K`-automorphism of `L` is the
 action of an element of `G`. Two valuation subrings of `L` with the same restriction to `K` are
 conjugate under `G`. -/
@@ -171,12 +150,13 @@ theorem exists_smul_eq_of_comap_eq_of_surjective {G : Type*} [Group G] [MulSemir
     [SMulCommClass G K L] (hG : Function.Surjective (MulSemiringAction.toAlgAut G K L))
     {A A' : ValuationSubring L} (h : A.comap (algebraMap K L) = A'.comap (algebraMap K L)) :
     ∃ g : G, g • A = A' := by
-  obtain ⟨σ, rfl⟩ := exists_algEquiv_smul_eq_of_comap_eq_of_normal h
+  obtain ⟨σ, rfl⟩ := exists_algEquiv_smul_eq_of_comap_eq_of_isGalois h
   obtain ⟨g, rfl⟩ := hG σ
   refine ⟨g, ValuationSubring.ext _ _ fun x ↦ ?_⟩
   rw [mem_pointwise_smul_iff_inv_smul_mem, mem_pointwise_smul_iff_inv_smul_mem, ← map_inv,
     AlgEquiv.smul_def, MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply]
 
+omit [IsGalois K L] in
 open IsLocalRing in
 /-- **Automorphisms of a geometric point of the residue field lift to the decomposition group.**
 Let `L / K` be a normal extension, possibly infinite, `A` a valuation subring of `L`, and `ψ₁`,
@@ -184,7 +164,7 @@ Let `L / K` be a normal extension, possibly infinite, `A` a valuation subring of
 `A ∩ K`. Then some `g ∈ Gal(L/K)` preserves `A` and satisfies `ψ₁ (res (g x)) = ψ₂ (res x)` for
 `x ∈ A`. For instance `ψ₂ = σ ∘ ψ₁` with `σ` an automorphism of `Ω` over the residue field of
 `A ∩ K`. -/
-theorem exists_algEquiv_residue_eq (A : ValuationSubring L) {Ω : Type*} [CommRing Ω]
+theorem exists_algEquiv_residue_eq [Normal K L] (A : ValuationSubring L) {Ω : Type*} [CommRing Ω]
     [IsDomain Ω] (ψ₁ ψ₂ : ResidueField A →+* Ω)
     (h : ∀ x (hx : algebraMap K L x ∈ A), ψ₁ (residue A ⟨_, hx⟩) = ψ₂ (residue A ⟨_, hx⟩)) :
     ∃ g : Gal(L/K), ∀ x (hx : x ∈ A), ∃ hgx : g x ∈ A,
