@@ -192,9 +192,8 @@ def rangeCornerEquiv :
       ((isIdempotentElem_mkAlgHom_rangeIdempotent P n Λ f).compressAlgHom_self k _))
     ((AlgHom.cancel_right (restrictColors_surjective f hQ hΛ)).mp
       (AlgHom.ext fun a => by
-        simp only [AlgHom.comp_apply, restrictColorsLift_restrictColors]
-        exact (isIdempotentElem_mkAlgHom_rangeIdempotent P n Λ f).restrictCorner_compressAlgHom
-          (isMulCentral_mkAlgHom_rangeIdempotent P n Λ f) _ _ a))
+        simp only [AlgHom.comp_apply, AlgHom.id_apply, restrictColorsLift_restrictColors,
+          IsIdempotentElem.compressAlgHom_apply, IsIdempotentElem.restrictCorner_compress]))
     (AlgHom.ext fun x => by simp)
 
 @[simp]

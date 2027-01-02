@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.Algebra.MonoidAlgebra.TwistedProj
 public import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentEval
-import TauCeti.RingTheory.Idempotents.Corner.Basic
+import TauCeti.RingTheory.Idempotents.Quotient.Kernel
 
 /-!
 # Character idempotents and twisted component projections
@@ -85,10 +85,10 @@ theorem ker_componentProj [Fintype H] (hPH : P.IsComplement' H)
     RingHom.ker (componentProj hPH χ : MonoidAlgebra O G →+* MonoidAlgebra O P) =
       Ideal.span {(1 - mapDomainAlgHom O O H.subtype (TauCeti.charIdempotent χ))} :=
   (TauCeti.isIdempotentElem_mapDomainAlgHom_charIdempotent H
-    χ).ker_eq_span_one_sub_of_iff_mul_eq_zero (fun _ ↦ Commute.all _ _)
+    χ).ker_eq_span_one_sub_of_iff_mul_eq_zero
     (componentProj hPH χ : MonoidAlgebra O G →+* MonoidAlgebra O P)
     fun x ↦ by
-      rw [AlgHom.coe_toRingHom]
+      rw [AlgHom.coe_toRingHom, mul_comm x]
       refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
       · rw [charIdempotent_mul_eq_mul_mapDomain_componentProj hPH χ x, hx, map_zero, mul_zero]
       · calc
