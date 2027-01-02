@@ -184,6 +184,16 @@ theorem append_assoc {W : Scheme.{u}} {p : ℕ} (T : BlowupTower X m Y) (U : Blo
   | @snoc p W V I ih => rw [append_snoc, cast_snoc (Nat.add_assoc m n p), ih, append_snoc,
       append_snoc]
 
+/-- The strict transform along a concatenation is the strict transform along the first tower
+followed by the strict transform along the second. -/
+@[simp]
+theorem strictTransformIdeal_append (T : BlowupTower X m Y) (U : BlowupTower Y n Z)
+    (H : X.IdealSheafData) :
+    (T.append U).strictTransformIdeal H = U.strictTransformIdeal (T.strictTransformIdeal H) := by
+  induction U with
+  | nil => rw [append_nil, strictTransformIdeal_nil]
+  | snoc U I ih => rw [append_snoc, strictTransformIdeal_snoc, strictTransformIdeal_snoc, ih]
+
 /-- The projection of a concatenation is the composite of the two projections. -/
 @[simp]
 theorem toBase_append (T : BlowupTower X m Y) (U : BlowupTower Y n Z) :

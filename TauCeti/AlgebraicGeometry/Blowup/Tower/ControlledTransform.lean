@@ -85,8 +85,8 @@ theorem HasAdmissibleControlledTransform.stalkOrder_le
     have : Smooth (P.blowup ↘ Spec (.of k)) :=
       P.smooth_blowupToBase_comp_of_smooth_subscheme (T.toBase ≫ f)
     have hJ := Scheme.IdealSheafData.le_pow_of_support_subset_cosupport (T.toBase ≫ f) P J m hP
-    exact P.stalkOrder_le_of_comap_eq_exceptional_pow_mul (K := k) J (P.blowupTransform J m) m
-      (Scheme.IdealSheafData.comap_blowupToBase_eq_pow_mul_blowupTransform hJ) ih
+    exact P.stalkOrder_le_of_comap_le_exceptional_pow_mul (K := k) J (P.blowupTransform J m) m
+      (Scheme.IdealSheafData.comap_blowupToBase_eq_pow_mul_blowupTransform hJ).le ih
 
 /-- Over a field of characteristic zero, the iterated strict transform of a maximal-contact
 hypersurface on the initial smooth scheme is of maximal contact relative to the controlled

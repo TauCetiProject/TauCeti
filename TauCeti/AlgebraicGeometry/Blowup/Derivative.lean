@@ -47,7 +47,7 @@ variable (k : Type u) [CommRing k] {X : Scheme.{u}}
 
 private theorem comap_iterate_derivativeIdeal_blowup_chart_le
     (I : X.IdealSheafData) (J : P.blowup.IdealSheafData) (n j : ℕ)
-    (h : I.comap P.blowupToBase = (P.comap P.blowupToBase) ^ (n + j) * J)
+    (h : I.comap P.blowupToBase ≤ (P.comap P.blowupToBase) ^ (n + j) * J)
     (U : X.affineOpens) (a : P.ideal U) :
     let q := affineBlowupι (Localization.Away (a : Γ(X, U))) a.property ≫
       P.blowupChart U.property
@@ -82,7 +82,7 @@ private theorem comap_iterate_derivativeIdeal_blowup_chart_le
     rw [← hπ, ← Category.assoc, hq, Category.assoc,
       hU₀.fromSpec_comp_over_eq_specMap_algebraMap,
       ← Spec.map_comp]
-    congr 1
+    rw [← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq k A B]
   let : Algebra k Γ(Spec (.of B), ⊤) := (Spec (.of B)).algebraOfOver k ⊤
   let e := (Scheme.ΓSpecAlgEquiv k B hspec).symm
   let T : (Spec (.of B)).affineOpens := ⟨⊤, isAffineOpen_top _⟩
@@ -100,17 +100,20 @@ private theorem comap_iterate_derivativeIdeal_blowup_chart_le
   have hP : (P.comap P.blowupToBase).comap q =
       ofIdealTop ((Ideal.span {algebraMap A B a}).map e.toRingHom) := by
     rw [hL, Ideal.map_algebraMap_affineBlowup a.property]
-  have hB : (I.ideal U).map (algebraMap A B) =
+  have hB : (I.ideal U).map (algebraMap A B) ≤
       Ideal.span {algebraMap A B a} ^ (n + j) * J₀ := by
-    have H := congrArg (fun L : P.blowup.IdealSheafData ↦ L.comap q) h
+    have H := comap_mono q h
+    -- Expose the comap so that the product and power lemmas can rewrite it.
+    change (I.comap P.blowupToBase).comap q ≤
+      ((P.comap P.blowupToBase) ^ (n + j) * J).comap q at H
     rw [comap_mul, comap_pow, hL, hP, hJ, ← ofIdealTop_pow, ← ofIdealTop_mul,
       ← Ideal.map_pow, ← Ideal.map_mul] at H
-    have H₀ := congrArg (fun L : (Spec (.of B)).IdealSheafData ↦ L.ideal T) H
+    have H₀ := ideal_mono H T
     simp only [T, ofIdealTop_ideal, homOfLE_refl, op_id, (Spec (.of B)).presheaf.map_id,
       CommRingCat.hom_id, Ideal.map_id] at H₀
     have hmap (L : Ideal B) : (L.map e.toRingHom).map e.symm.toRingHom = L :=
       Ideal.map_of_equiv e.toRingEquiv
-    simpa only [hmap] using congrArg (Ideal.map e.symm.toRingHom) H₀
+    simpa only [hmap] using Ideal.map_mono (f := e.symm.toRingHom) H₀
   -- Apply the affine comparison and interpret it again as an inclusion of ideal sheaves.
   change (((derivativeIdeal k)^[j] I).comap P.blowupToBase).comap q ≤
     ((P.comap P.blowupToBase) ^ n * (derivativeIdeal k)^[j] J).comap q
@@ -120,14 +123,14 @@ private theorem comap_iterate_derivativeIdeal_blowup_chart_le
     ← ofIdealTop_pow, ← ofIdealTop_mul, ← Ideal.map_pow, ← Ideal.map_mul]
   exact ofIdealTop_mono (Ideal.map_mono
     ((P.ideal U).map_iterate_derivativeIdeal_le_affineBlowup (k := k) (a : A) (I.ideal U)
-      (S := S) j n hB.le))
+      (S := S) j n hB))
 
-/-- If the pullback of I factors as the mth exceptional power times J, pulling back the jth
-derivative ideal of I gives an ideal contained in the (m - j)th exceptional power times the
-jth derivative ideal of J, for j ≤ m and compatible smooth structure maps -/
+/-- If the pullback of I is contained in the mth exceptional power times J, the pullback of
+the jth derivative ideal of I is contained in the (m - j)th exceptional power times the jth
+derivative ideal of J, for j ≤ m and compatible smooth structure maps. -/
 theorem comap_iterate_derivativeIdeal_blowupToBase_le
     (I : X.IdealSheafData) (J : P.blowup.IdealSheafData) (m j : ℕ) (hj : j ≤ m)
-    (h : I.comap P.blowupToBase = (P.comap P.blowupToBase) ^ m * J) :
+    (h : I.comap P.blowupToBase ≤ (P.comap P.blowupToBase) ^ m * J) :
     ((derivativeIdeal k)^[j] I).comap P.blowupToBase ≤
       (P.comap P.blowupToBase) ^ (m - j) * (derivativeIdeal k)^[j] J := by
   let ι := Σ U : X.affineOpens, P.ideal U
@@ -159,14 +162,14 @@ theorem comap_iterate_derivativeIdeal_blowupToBase_le
     (by simpa only [Nat.sub_add_cancel hj] using h) t.1 t.2
 
 /-- Over a characteristic-zero field, if I has stalk order everywhere at most m and its
-pullback factors as the mth exceptional power times J, then J has stalk order everywhere
+pullback is contained in the mth exceptional power times J, then J has stalk order everywhere
 at most m. The ambient scheme and blowup are smooth with compatible structure maps -/
-theorem stalkOrder_le_of_comap_eq_exceptional_pow_mul {K : Type u} [Field K] [CharZero K]
+theorem stalkOrder_le_of_comap_le_exceptional_pow_mul {K : Type u} [Field K] [CharZero K]
     [X.Over (Spec (.of K))] [Smooth (X ↘ Spec (.of K))]
     [P.blowup.Over (Spec (.of K))] [P.blowupToBase.IsOver (Spec (.of K))]
     [Smooth (P.blowup ↘ Spec (.of K))]
     (I : X.IdealSheafData) (J : P.blowup.IdealSheafData) (m : ℕ)
-    (h : I.comap P.blowupToBase = (P.comap P.blowupToBase) ^ m * J)
+    (h : I.comap P.blowupToBase ≤ (P.comap P.blowupToBase) ^ m * J)
     (hI : ∀ x, I.stalkOrder x ≤ m) : ∀ y, J.stalkOrder y ≤ m := by
   have hh := P.comap_iterate_derivativeIdeal_blowupToBase_le K I J m m le_rfl h
   rw [(I.iterate_derivativeIdeal_eq_top_iff (K := K) m).mpr hI, comap_top,
@@ -174,25 +177,26 @@ theorem stalkOrder_le_of_comap_eq_exceptional_pow_mul {K : Type u} [Field K] [Ch
   exact (J.iterate_derivativeIdeal_eq_top_iff (K := K) m).mp (top_le_iff.mp hh)
 
 /-- Suppose the ambient scheme and its blowup are smooth over the same base with compatible
-structure maps. If `I` pulls back to `E ^ (n + 1) * J` and `H` pulls back to `E * H'`,
+structure maps. If the pullback of `I` lies in `E ^ (n + 1) * J`
+and the pullback of `H` contains `E * H'`,
 where `E` is the exceptional ideal, then containment of `H` in the `n`-fold derivative
 ideal of `I` implies containment of `H'` in the `n`-fold derivative ideal of `J`. -/
-theorem le_iterate_derivativeIdeal_of_comap_eq_exceptional_mul
+theorem le_iterate_derivativeIdeal_of_comap_le_exceptional_mul
     {K : Type u} [CommRing K]
     [X.Over (Spec (.of K))] [Smooth (X ↘ Spec (.of K))]
     [P.blowup.Over (Spec (.of K))] [P.blowupToBase.IsOver (Spec (.of K))]
     [Smooth (P.blowup ↘ Spec (.of K))]
     (I H : X.IdealSheafData) (J H' : P.blowup.IdealSheafData) (n : ℕ)
-    (hI : I.comap P.blowupToBase = (P.comap P.blowupToBase) ^ (n + 1) * J)
-    (hH : H.comap P.blowupToBase = P.comap P.blowupToBase * H')
+    (hI : I.comap P.blowupToBase ≤ (P.comap P.blowupToBase) ^ (n + 1) * J)
+    (hH : P.comap P.blowupToBase * H' ≤ H.comap P.blowupToBase)
     (hle : H ≤ (derivativeIdeal K)^[n] I) :
     H' ≤ (derivativeIdeal K)^[n] J := by
   have hc := P.comap_iterate_derivativeIdeal_blowupToBase_le K I J (n + 1) n
     (Nat.le_succ n) hI
   have hcomp : H.comap P.blowupToBase ≤
       ((derivativeIdeal K)^[n] I).comap P.blowupToBase := comap_mono P.blowupToBase hle
-  have hh := hcomp.trans hc
-  rw [hH, show n + 1 - n = 1 by omega, pow_one] at hh
+  have hh := hH.trans (hcomp.trans hc)
+  rw [show n + 1 - n = 1 by omega, pow_one] at hh
   rw [← sup_eq_right]
   apply P.isEffectiveCartier_comap_blowupToBase.mul_left_cancel
   have heq : P.comap P.blowupToBase * (H' ⊔ (derivativeIdeal K)^[n] J) =

@@ -662,6 +662,20 @@ lemma isScalarTower_baseRingToStructurePresheaf_appLE (R : Type u) [CommRing R]
     congrArg CommRingCat.Hom.hom
       (Scheme.baseRingToStructurePresheaf_app_comp_appLE_of_isOver R f hUV).symm
 
+/-- Restricting sections from an open to a smaller open is compatible with the base-ring
+algebra structures induced by the structure morphism. -/
+lemma isScalarTower_baseRingToStructurePresheaf_restrict (R : Type u) [CommRing R]
+    {X : Scheme.{u}} [X.Over (Spec (.of R))] {U V : X.Opens} (h : V ≤ U) :
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U
+    letI : Algebra R Γ(X, V) := X.algebraOfOver R V
+    letI : Algebra Γ(X, U) Γ(X, V) := (X.presheaf.map (homOfLE h).op).hom.toAlgebra
+    IsScalarTower R Γ(X, U) Γ(X, V) := by
+  let : Algebra R Γ(X, U) := X.algebraOfOver R U
+  let : Algebra R Γ(X, V) := X.algebraOfOver R V
+  let : Algebra Γ(X, U) Γ(X, V) := (X.presheaf.map (homOfLE h).op).hom.toAlgebra
+  exact .of_algebraMap_eq fun r ↦
+    (Scheme.presheaf_map_algebraMap (X := X) (k := R) (homOfLE h) r).symm
+
 end BaseScalars
 
 end AlgebraicGeometry.Scheme.Modules

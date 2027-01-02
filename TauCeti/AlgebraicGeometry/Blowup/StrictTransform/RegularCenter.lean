@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Multiplicity
 import TauCeti.AlgebraicGeometry.Blowup.Locality
 import TauCeti.RingTheory.Regular.AssociatedGraded
+import TauCeti.RingTheory.Regular.Cotangent
 public import TauCeti.AlgebraicGeometry.Blowup.Smooth.Center
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Regular
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
@@ -63,16 +64,14 @@ theorem comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isWeaklyRegular
       exact List.mem_iff_get.symm
     rw [he]
     exact hspan
+  have hprime : I.IsPrime := (Ideal.Quotient.isDomain_iff_prime I).mp inferInstance
   have ha₂ (i : Fin rs.length) : a i ∉ I ^ 2 := by
-    intro hi
-    have hx := hreg.associatedGradedEquiv_X hspan i
-    have hz : hreg.associatedGradedEquiv hspan (MvPolynomial.X i) = 0 :=
-      hx.trans ((Ideal.AssociatedGraded.mk_eq_zero_iff _).mpr hi)
-    exact MvPolynomial.X_ne_zero i ((hreg.associatedGradedEquiv hspan).injective
-      (hz.trans (map_zero _).symm))
+    have hproper : Ideal.ofList rs ≠ ⊤ := hspan ▸ hprime.ne_top
+    have hi := hreg.getElem_notMem_ofList_sq hproper i
+    rw [hspan] at hi
+    exact hi
   have haReg (i : Fin rs.length) : IsLeftRegular (a i) :=
     (IsRegular.of_ne_zero (a := a i) fun h ↦ ha₂ i (h ▸ Ideal.zero_mem _)).left
-  have : I.IsPrime := (Ideal.Quotient.isDomain_iff_prime I).mp inferInstance
   have := hreg.isDomain_associatedGraded hspan
   have : IsIso (P.blowupChart U) := isIso_of_isOpenImmersion_of_opensRange_eq_top _
     (by rw [opensRange_blowupChart, Scheme.Hom.preimage_top])

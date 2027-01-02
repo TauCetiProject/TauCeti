@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Derivation.DerivationIdeal
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Derivation.Order.Topology
 import TauCeti.RingTheory.Derivation.SmoothBaseChange
 
@@ -53,10 +54,8 @@ noncomputable def derivativeIdeal [Smooth (X ↘ Spec (.of k))]
     let : Algebra k Γ(X, U) := X.algebraOfOver k U.val
     let : Algebra k Γ(X, V) := X.algebraOfOver k V
     let : Algebra Γ(X, U) Γ(X, V) := ρ.hom.toAlgebra
-    have : IsScalarTower k Γ(X, U) Γ(X, V) := by
-      simpa +instances only [Scheme.Hom.id_appLE] using
-        Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_appLE k (𝟙 X)
-          U.val (X.basicOpen a) (X.basicOpen_le a)
+    have : IsScalarTower k Γ(X, U) Γ(X, V) :=
+      Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_restrict k (X.basicOpen_le a)
     have : Algebra.Smooth k Γ(X, U) :=
       smooth_baseRingToStructurePresheaf_app k U.property
     have : IsLocalization.Away a Γ(X, V) := U.property.isLocalization_basicOpen a
@@ -137,17 +136,10 @@ between smooth schemes over the same base that respects the structure maps. -/
 theorem derivativeIdeal_comap (I : X.IdealSheafData) (g : Y ⟶ X)
     [g.IsOver (Spec (.of k))] [Smooth g] :
     (I.comap g).derivativeIdeal k = (I.derivativeIdeal k).comap g := by
-  let ι := {q : X.affineOpens × Y.affineOpens // q.2.val ≤ g ⁻¹ᵁ q.1.val}
-  refine ext_of_iSup_eq_top (fun t : ι ↦ t.val.2) (top_unique ?_) ?_
-  · intro y _
-    obtain ⟨_, ⟨U, hU, rfl⟩, hyU, _⟩ :=
-      X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (g y)) isOpen_univ
-    have hy : y ∈ g ⁻¹ᵁ U := hyU
-    obtain ⟨_, ⟨V, hV, rfl⟩, hyV, hVU⟩ :=
-      Y.isBasis_affineOpens.exists_subset_of_mem_open hy (g ⁻¹ᵁ U).isOpen
-    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨(⟨U, hU⟩, ⟨V, hV⟩), hVU⟩, hyV⟩
-  · intro t
-    exact ideal_derivativeIdeal_comap k I g t.val.1 t.val.2 t.property
+  let ι := {V : Y.affineOpens // ∃ U : X.affineOpens, V.val ≤ g ⁻¹ᵁ U.val}
+  refine ext_of_iSup_eq_top (fun V : ι ↦ V.val) g.iSup_affineOpens_le_preimage_eq_top ?_
+  rintro ⟨V, U, hVU⟩
+  exact ideal_derivativeIdeal_comap k I g U V hVU
 
 /-- The iterated derivative ideal sheaf commutes with pullback along a smooth morphism
 between smooth schemes over the same base that respects the structure maps. -/

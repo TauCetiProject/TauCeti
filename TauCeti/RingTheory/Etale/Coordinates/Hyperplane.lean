@@ -23,10 +23,11 @@ namespace RingHom.Etale
 
 universe u v
 
-variable {k : Type u} {σ : Type v} {A : Type (max u v)} [CommRing k] [CommRing A] [Algebra k A]
+variable {k : Type u} {σ : Type v} {A : Type*} [CommRing k] [CommRing A] [Algebra k A]
 
-/-- Setting the distinguished variable of an étale coordinate chart to zero gives an étale
-chart in the remaining variables. -/
+/-- For an étale coordinate chart, quotienting the target by the image of the distinguished
+variable gives an étale chart in the remaining variables. Each remaining variable maps to
+the quotient class of its original image. -/
 theorem exists_etale_quotient_span_C_X {φ : MvPolynomial σ (Polynomial k) →ₐ[k] A}
     (hφ : φ.toRingHom.Etale) :
     ∃ ψ : MvPolynomial σ k →ₐ[k] A ⧸ Ideal.span {φ (MvPolynomial.C Polynomial.X)},
@@ -42,16 +43,19 @@ theorem exists_etale_quotient_span_C_X {φ : MvPolynomial σ (Polynomial k) →�
     change MvPolynomial.optionEquivRight k σ ((MvPolynomial.optionEquivLeft k σ).symm _) = _
     rw [← MvPolynomial.optionEquivLeft_X_none k σ, AlgEquiv.symm_apply_apply,
       MvPolynomial.optionEquivRight_X_none]
-  have hf : f.toRingHom.Etale := by
-    -- Expose the ring map of the composite chart to use stability of étaleness.
-    change (φ.toRingHom.comp e.toRingHom).Etale
-    exact stableUnderComposition e.toRingHom φ.toRingHom (of_bijective e.bijective) hφ
   let : Algebra R A := f.toRingHom.toAlgebra
   let : Algebra T A := (f.toRingHom.comp Polynomial.C).toAlgebra
   have : IsScalarTower T R A := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower k T A := .of_algebraMap_eq fun r ↦ by
     exact (f.commutes r).symm.trans (congrArg f (IsScalarTower.algebraMap_apply k T R r))
-  have : Algebra.Etale R A := RingHom.etale_algebraMap.mp hf
+  have : Algebra.Etale R A := by
+    let M := MvPolynomial σ (Polynomial k)
+    let : Algebra R M := e.toRingHom.toAlgebra
+    let : Algebra M A := φ.toRingHom.toAlgebra
+    have : IsScalarTower R M A := .of_algebraMap_eq fun _ ↦ rfl
+    have : Algebra.Etale R M := RingHom.etale_algebraMap.mp (.of_bijective e.bijective)
+    have : Algebra.Etale M A := RingHom.etale_algebraMap.mp hφ
+    exact .comp R M A
   let J : Ideal R := Ideal.span {Polynomial.X}
   let Q := A ⧸ J.map (algebraMap R A)
   have he : (R ⧸ J) ≃ₐ[T] T := by
@@ -71,16 +75,22 @@ theorem exists_etale_quotient_span_C_X {φ : MvPolynomial σ (Polynomial k) →�
     exact congrArg (fun x : A ↦ Ideal.span {x}) (congrArg φ heX)
   let q := Ideal.quotientEquivAlgOfEq k hJ
   let ψ := q.toAlgHom.comp (IsScalarTower.toAlgHom k T Q)
-  refine ⟨ψ, stableUnderComposition _ _ (RingHom.etale_algebraMap.mpr inferInstance)
-    (of_bijective q.bijective), fun i ↦ ?_⟩
-  have heXi : e (Polynomial.C (MvPolynomial.X i)) = MvPolynomial.X i := by
-    -- Unfold the same equivalence on a coefficient-ring variable.
-    change MvPolynomial.optionEquivRight k σ ((MvPolynomial.optionEquivLeft k σ).symm _) = _
-    rw [← MvPolynomial.optionEquivLeft_X_some k σ i, AlgEquiv.symm_apply_apply,
-      MvPolynomial.optionEquivRight_X_some]
-  -- The scalar tower sends each variable to its image under the chart, then the quotient.
-  change q (Ideal.Quotient.mk _ (f (Polynomial.C (MvPolynomial.X i)))) = _
-  rw [Ideal.quotientEquivAlgOfEq_mk]
-  exact congrArg (Ideal.Quotient.mk _) (congrArg φ heXi)
+  refine ⟨ψ, ?_, fun i ↦ ?_⟩
+  · let Q' := A ⧸ Ideal.span {φ (MvPolynomial.C Polynomial.X)}
+    let : Algebra T Q' := ψ.toRingHom.toAlgebra
+    let eQ : Q ≃ₐ[T] Q' := AlgEquiv.ofCommutes q.toRingEquiv fun _ ↦ rfl
+    have hψ : Algebra.Etale T Q' := .of_equiv eQ
+    -- The algebra structure on Q' over T was induced by ψ.
+    change (algebraMap T Q').Etale
+    exact RingHom.etale_algebraMap.mpr hψ
+  · have heXi : e (Polynomial.C (MvPolynomial.X i)) = MvPolynomial.X i := by
+      -- Unfold the same equivalence on a coefficient-ring variable.
+      change MvPolynomial.optionEquivRight k σ ((MvPolynomial.optionEquivLeft k σ).symm _) = _
+      rw [← MvPolynomial.optionEquivLeft_X_some k σ i, AlgEquiv.symm_apply_apply,
+        MvPolynomial.optionEquivRight_X_some]
+    -- The scalar tower sends each variable to its image under the chart, then the quotient.
+    change q (Ideal.Quotient.mk _ (f (Polynomial.C (MvPolynomial.X i)))) = _
+    rw [Ideal.quotientEquivAlgOfEq_mk]
+    exact congrArg (Ideal.Quotient.mk _) (congrArg φ heXi)
 
 end RingHom.Etale

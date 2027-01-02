@@ -68,10 +68,8 @@ theorem exists_etaleCoordinates_mem_iterate_derivativeIdeal (I : X.IdealSheafDat
   let ρ := X.presheaf.map (homOfLE (X.basicOpen_le f)).op
   let : Algebra k Γ(X, V) := X.algebraOfOver k V
   let : Algebra Γ(X, U) Γ(X, V) := ρ.hom.toAlgebra
-  have : IsScalarTower k Γ(X, U) Γ(X, V) := by
-    simpa +instances only [Scheme.Hom.id_appLE] using
-      Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_appLE k (𝟙 X)
-        U (X.basicOpen f) (X.basicOpen_le f)
+  have : IsScalarTower k Γ(X, U) Γ(X, V) :=
+    Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_restrict k (X.basicOpen_le f)
   have : IsLocalization.Away f Γ(X, V) := hU.isLocalization_basicOpen f
   let e := IsLocalization.algEquiv (Submonoid.powers f) (Localization.Away f) Γ(X, V)
   have he : x ∈ V'.val := by
@@ -81,7 +79,14 @@ theorem exists_etaleCoordinates_mem_iterate_derivativeIdeal (I : X.IdealSheafDat
     exact Ideal.mem_map_of_mem ρ.hom hh
   let ψ := (e.restrictScalars k).toAlgHom.comp φ
   refine ⟨V', he, ρ h, hh', d, ψ, ?_, ?_⟩
-  · have hcomp : ψ.toRingHom = e.toRingHom.comp φ.toRingHom := rfl
+  · have hcomp : ψ.toRingHom = e.toRingHom.comp φ.toRingHom := by
+      -- Restricting scalars preserves the underlying function of the equivalence.
+      have heRing : (e.restrictScalars k).toAlgHom.toRingHom = e.toRingHom :=
+        RingHom.ext fun x ↦ by
+          change (e.restrictScalars k).toAlgHom x = e.toAlgHom x
+          rw [AlgEquiv.toAlgHom_restrictScalars, AlgHom.restrictScalars_apply]
+      exact (AlgHom.comp_toRingHom (e.restrictScalars k).toAlgHom φ).trans
+        (congrArg (fun g : Localization.Away f →+* Γ(X, V) ↦ g.comp φ.toRingHom) heRing)
     rw [hcomp]
     have he' : e.toRingHom.Etale := RingHom.Etale.of_bijective e.bijective
     exact RingHom.Etale.stableUnderComposition _ _ hφ he'

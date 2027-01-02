@@ -68,7 +68,7 @@ theorem IsMaximalContact.isMaximalContact_ker_blowupMap {H I : X.IdealSheafData}
   have htr := comap_blowupToBase_eq_pow_mul_blowupTransform hdiv
   refine ⟨hH.isEffectiveCartier.of_comap_blowupToBase_eq_pow_mul (m := 1) (by rwa [pow_one]),
     P.smooth_ker_blowupMap_of_smooth_subscheme f H hDP, ?_⟩
-  exact P.le_iterate_derivativeIdeal_of_comap_eq_exceptional_mul I H _ _ n htr hfactor
+  exact P.le_iterate_derivativeIdeal_of_comap_le_exceptional_mul I H _ _ n htr.le hfactor.ge
     hH.le_iterate_derivativeIdeal
 
 
