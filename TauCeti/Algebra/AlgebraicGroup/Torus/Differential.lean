@@ -18,7 +18,7 @@ The representation can have arbitrary dimension, and the homomorphism from the t
 need not be a closed immersion.
 
 The eigenspace decomposition is transported from
-`DiagonalizableGroup.iSup_eigenspace_differential_eq_top` through a splitting isomorphism.
+`DiagonalizableGroup.iSup_eigenspace_differential_eq_top_of_equiv` through a splitting isomorphism.
 It applies in every characteristic, even when distinct characters have equal differentials.
 
 ## References
@@ -49,13 +49,9 @@ theorem splitTorusCommHopfAlgProperty.iSup_eigenspace_differential_eq_top
     ⨆ μ : k, Module.End.eigenspace
       (Comodule.differential (R := k) (H := H) (M := V) (derivationComp f d)) μ = ⊤ := by
   obtain ⟨n, ⟨i⟩⟩ := (splitTorusCommHopfAlgProperty_iff k T).mp hT
-  let e := _root_.CommHopfAlgCat.ofIso
-    ((forget₂ (FiniteTypeCommHopfAlgCat k) (_root_.CommHopfAlgCat k)).mapIso i)
-  have hd := derivationComp_derivationComp_eq_self_of_comp_eq_id
-    e.toBialgHom e.symm.toBialgHom e.comp_symm d
-  have h := DiagonalizableGroup.iSup_eigenspace_differential_eq_top V
-    (e.symm.toBialgHom.comp f) (derivationComp e.toBialgHom d)
-  simpa only [derivationComp_comp, LinearMap.comp_apply, hd] using h
+  exact DiagonalizableGroup.iSup_eigenspace_differential_eq_top_of_equiv V
+    (_root_.CommHopfAlgCat.ofIso
+      ((forget₂ (FiniteTypeCommHopfAlgCat k) (_root_.CommHopfAlgCat k)).mapIso i)) f d
 
 end Split
 

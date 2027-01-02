@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.MorphismProperty.Representable.Basic
 
+import TauCeti.CategoryTheory.Sites.LocallyBijective
+
 /-!
 # Algebraic spaces
 
@@ -50,6 +52,8 @@ an algebraic space, with no separatedness hypothesis.
   whose base changes are étale and surjective gives an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.isLocallySurjective`: an étale atlas of a presheaf is
   fppf locally surjective.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.hom_ext`: morphisms to an fppf separated presheaf
+  agree if they agree on an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.yoneda_map_comp`: precomposing an étale atlas with
   an étale surjective morphism of schemes gives an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.exists_commSq`: over étale atlases of its source
@@ -246,6 +250,13 @@ theorem isLocallySurjective (ha : EtaleAtlas a) :
     have hw := congrArg (fun φ ↦ yonedaEquiv (yoneda.map b ≫ φ)) (hr.isPullback' g).w
     simp only [← Functor.map_comp_assoc, yonedaEquiv_comp, yonedaEquiv_yoneda_map] at hw
     exact hw.trans (yonedaEquiv_symm_app_apply _ _ _)
+
+/-- Two morphisms to an fppf separated presheaf, for instance to an algebraic space, agree if they
+agree on an étale atlas. -/
+theorem hom_ext (ha : EtaleAtlas a) {G : SchemePresheaf.{u}}
+    (hG : Presieve.IsSeparated Scheme.fppfTopology G) {f g : F ⟶ G} (h : a ≫ f = a ≫ g) : f = g :=
+  have := ha.isLocallySurjective
+  Presheaf.hom_ext_of_isLocallySurjective Scheme.fppfTopology a hG h
 
 end EtaleAtlas
 

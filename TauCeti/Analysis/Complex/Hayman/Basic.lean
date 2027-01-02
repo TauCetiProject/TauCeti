@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.Complex.PowerSeries.Moments
+import Mathlib.Analysis.Calculus.LogDeriv
+import Mathlib.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.Complex.Basic
 
 /-!
@@ -46,6 +48,9 @@ bound is `aₙ ≤ G(r)/rⁿ` at every `r > 0` where the series converges
   coefficients.
 * `TauCeti.haymanA_strictMonoOn`: `a` is strictly increasing on `(0, ρ)` for `aₙ ≥ 0`
   with at least two nonzero coefficients.
+* `TauCeti.haymanA_mul`, `TauCeti.haymanB_mul`: `a` and `b` are additive under products,
+  `a_{GH} = a_G + a_H` and `b_{GH} = b_G + b_H`, at real points where `G` and `H` are analytic and
+  nonzero.
 
 ## References
 
@@ -170,6 +175,37 @@ theorem eventually_pos_and_ofReal_lt_leftNhdsRadius (ρ : ℝ≥0∞) :
   · simp
   · exact eventually_lt_and_ofReal_lt_leftNhdsRadius
       (ENNReal.ofReal_zero.trans_lt (pos_of_ne_zero hρ))
+
+/-- At a real point where `G` is analytic and nonzero, Hayman's `a` is differentiable. -/
+theorem differentiableAt_haymanA {G : ℂ → ℂ} {r : ℝ} (hG : AnalyticAt ℂ G r) (hG₀ : G r ≠ 0) :
+    DifferentiableAt ℝ (haymanA G) r := by
+  have h : AnalyticAt ℂ (fun z ↦ z * deriv G z / G z) r := (analyticAt_id.mul hG.deriv).div hG hG₀
+  rw [show haymanA G = fun x : ℝ ↦ ((x : ℂ) * deriv G x / G x).re from funext (haymanA_def G)]
+  exact (HasDerivAt.real_of_complex h.differentiableAt.hasDerivAt).differentiableAt
+
+/-- **Hayman's `a` is additive under products**: `a_{GH}(r) = a_G(r) + a_H(r)` at a real point
+where `G` and `H` are differentiable and nonzero. -/
+theorem haymanA_mul {G H : ℂ → ℂ} {r : ℝ} (hG : DifferentiableAt ℂ G r)
+    (hH : DifferentiableAt ℂ H r) (hG₀ : G r ≠ 0) (hH₀ : H r ≠ 0) :
+    haymanA (fun z ↦ G z * H z) r = haymanA G r + haymanA H r := by
+  simp only [haymanA_def, mul_div_assoc, ← logDeriv_apply]
+  rw [← Pi.mul_def, logDeriv_mul _ hG₀ hH₀ hG hH, mul_add,
+    Complex.add_re]
+
+/-- **Hayman's `b` is additive under products**: `b_{GH}(r) = b_G(r) + b_H(r)` at a real point
+where `G` and `H` are analytic and nonzero. -/
+theorem haymanB_mul {G H : ℂ → ℂ} {r : ℝ} (hG : AnalyticAt ℂ G r) (hH : AnalyticAt ℂ H r)
+    (hG₀ : G r ≠ 0) (hH₀ : H r ≠ 0) :
+    haymanB (fun z ↦ G z * H z) r = haymanB G r + haymanB H r := by
+  have hc : Tendsto (fun x : ℝ ↦ (x : ℂ)) (𝓝 r) (𝓝 (r : ℂ)) :=
+    Complex.continuous_ofReal.continuousAt
+  have hev : haymanA (fun z ↦ G z * H z) =ᶠ[𝓝 r] fun x ↦ haymanA G x + haymanA H x := by
+    filter_upwards [hc.eventually hG.eventually_analyticAt, hc.eventually hH.eventually_analyticAt,
+      hc.eventually (hG.continuousAt.eventually_ne hG₀),
+      hc.eventually (hH.continuousAt.eventually_ne hH₀)] with x h₁ h₂ h₃ h₄
+    exact haymanA_mul h₁.differentiableAt h₂.differentiableAt h₃ h₄
+  rw [haymanB_def, haymanB_def, haymanB_def, hev.deriv_eq,
+    deriv_fun_add (differentiableAt_haymanA hG hG₀) (differentiableAt_haymanA hH hH₀), mul_add]
 
 variable {a : ℕ → ℝ} {ρ : ℝ≥0∞} {G : ℂ → ℂ}
 

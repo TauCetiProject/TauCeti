@@ -117,6 +117,8 @@ Hardy–Littlewood–Sobolev inequality when `p > 1`. The strong-type bound fail
   with density `‖f‖ₑ` is s-finite, a mean of `I_α f` is the integral of the means of its kernel.
 * `TauCeti.rieszPotential_zero`, `TauCeti.rieszPotential_add_le`,
   `TauCeti.rieszPotential_const_smul`: `I_α` is sublinear.
+* `TauCeti.rieszPotential_mono_ae`, `TauCeti.rieszPotential_mono_measure`: `I_α f` is monotone in
+  `‖f‖` and in the measure.
 * `TauCeti.exists_rieszPotential_le_mul_maximalFunction_rpow_mul_eLpNorm_rpow`: Hedberg's
   inequality.
 * `TauCeti.exists_eLpNorm_rieszPotential_le`: the Hardy–Littlewood–Sobolev inequality.
@@ -441,6 +443,12 @@ theorem rieszPotential_def (μ : Measure E) (α : ℝ) (f : E → F) (x : E) :
 theorem rieszPotential_mono_ae {F' : Type*} [ENorm F'] {g : E → F'}
     (h : ∀ᵐ y ∂μ, ‖f y‖ₑ ≤ ‖g y‖ₑ) : rieszPotential μ α f x ≤ rieszPotential μ α g x :=
   lintegral_mono_ae (h.mono fun _ hy => mul_le_mul_right hy _)
+
+/-- The Riesz potential is monotone in the measure. In particular, the potential over a set is at
+most the potential over any larger set. -/
+theorem rieszPotential_mono_measure {ν : Measure E} (h : μ ≤ ν) :
+    rieszPotential μ α f x ≤ rieszPotential ν α f x :=
+  lintegral_mono' h le_rfl
 
 /-- Functions whose norms agree almost everywhere have the same Riesz potential. -/
 theorem rieszPotential_congr_ae {F' : Type*} [ENorm F'] {g : E → F'}
