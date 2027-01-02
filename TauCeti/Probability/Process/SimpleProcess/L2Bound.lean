@@ -11,7 +11,7 @@ public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 import TauCeti.Order.Interval.Finite
-import TauCeti.Probability.Martingale.SecondMoment
+import TauCeti.Probability.Martingale.Difference.Hilbert
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.Martingale
 import TauCeti.Probability.Process.SimpleProcess.NormalForm
@@ -112,7 +112,7 @@ private theorem setLIntegral_eNorm_integral_sub_sq_rel (V : SimpleProcess E 𝓕
     exact h a b (hs (left_mem_Icc.2 hab)).1 hab (hs (right_mem_Icc.2 hab)).2 (V b)
       (V.stronglyMeasurable_apply_of_notMem_Ioo hV) A hA
   · have hA' := 𝓕.mono ham A hA
-    rw [(V.martingale_integral hM).setLIntegral_eNorm_sub_sq_eq_add ham hmb hA',
+    rw [(V.martingale_integral hM).setLIntegral_eNorm_sub_sq_eq_add ℝ ham hmb hA',
       ← Ioc_union_Ioc_eq_Ioc ham hmb, union_prod, lintegral_union
         (measurableSet_Ioc.prod (𝓕.le a A hA))
         ((Ioc_disjoint_Ioc_of_le le_rfl).set_prod_left _ _), mul_add]
