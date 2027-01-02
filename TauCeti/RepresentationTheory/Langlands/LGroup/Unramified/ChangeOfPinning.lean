@@ -14,8 +14,10 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.AtPlace
 The L-group of a reductive group is formed with a pinned dual group and a lift of the Galois action
 on the dual based root datum. Two choices give isomorphic L-groups
 (`TauCeti.Langlands.LGroup.changeOfPinning` and `TauCeti.Langlands.LGroup.outerCongr`). This file
-gives the corresponding bijections of the sets of local classes at a place, which are cases of
-`TauCeti.Langlands.LGroup.LocalClasses.congr`.
+gives the corresponding bijections of the sets of local classes at a place. They are cases of
+`TauCeti.Langlands.LGroup.LocalClasses.congr`, by
+`TauCeti.Langlands.LGroup.LocalClasses.changeOfPinning_eq_congr` and
+`TauCeti.Langlands.LGroup.LocalClasses.outerCongr_eq_congr`.
 
 ## Main definitions
 
@@ -54,12 +56,19 @@ variable {ι₁ X₁ Y₁ ι₁' X₁' Y₁' : Type*} [AddCommGroup X₁] [AddCo
 
 /-- **Change of pinning for local classes.** Let `G ≅ G'` be a pinned isomorphism over an
 equivalence of root data that intertwines the based actions of `W`. It gives a bijection of the sets
-of local classes for `G` and for `G'`. This is a case of
-`TauCeti.Langlands.LGroup.LocalClasses.congr`, whose lemmas compute it. -/
-abbrev LocalClasses.changeOfPinning {W' : Type*} [Group W'] (ι : W' →* W) (I : Subgroup W')
+of local classes for `G` and for `G'`. -/
+def LocalClasses.changeOfPinning {W' : Type*} [Group W'] (ι : W' →* W) (I : Subgroup W')
     [I.Normal] (R : Type*) [CommRing R] [Algebra E R] :
     LocalClasses L.coordinate ι I R ≃ LocalClasses L'.coordinate ι I R :=
   LocalClasses.congr e fun w ↦ he.coordinate_hom_comp L L' (ha₁ (ι w))
+
+/-- The bijection for a change of pinning is a case of
+`TauCeti.Langlands.LGroup.LocalClasses.congr`, whose lemmas compute it. -/
+theorem LocalClasses.changeOfPinning_eq_congr {W' : Type*} [Group W'] (ι : W' →* W)
+    (I : Subgroup W') [I.Normal] (R : Type*) [CommRing R] [Algebra E R] :
+    LocalClasses.changeOfPinning he L L' ha₁ ι I R =
+      LocalClasses.congr e fun w ↦ he.coordinate_hom_comp L L' (ha₁ (ι w)) :=
+  (rfl)
 
 end ChangeOfPinning
 
@@ -73,13 +82,20 @@ variable {E : Type u} [Field E] [IsAlgClosed E] [CharZero E] {A A' : _root_.Comm
 
 /-- **Local classes depend only on the outer action.** Let `W` act on `G` and `G'` by pinned
 automorphisms, and let `e` be an isomorphism under which the outer actions correspond. Its pinned
-representative gives this bijection of the sets of local classes. This is a case of
-`TauCeti.Langlands.LGroup.LocalClasses.congr`, whose lemmas compute it. -/
-abbrev LocalClasses.outerCongr {W' : Type*} [Group W'] (ι : W' →* W) (I : Subgroup W')
+representative gives this bijection of the sets of local classes. -/
+def LocalClasses.outerCongr {W' : Type*} [Group W'] (ι : W' →* W) (I : Subgroup W')
     [I.Normal] (R : Type*) [CommRing R] [Algebra E R] :
     LocalClasses σ ι I R ≃ LocalClasses σ' ι I R :=
   LocalClasses.congr (P.pinnedIso P' e) fun w ↦
     Pinning.hom_comp_pinnedIso_hom (hσ (ι w)) (hσ' (ι w)) (he (ι w))
+
+/-- The bijection for corresponding outer actions is a case of
+`TauCeti.Langlands.LGroup.LocalClasses.congr`, whose lemmas compute it. -/
+theorem LocalClasses.outerCongr_eq_congr {W' : Type*} [Group W'] (ι : W' →* W) (I : Subgroup W')
+    [I.Normal] (R : Type*) [CommRing R] [Algebra E R] :
+    LocalClasses.outerCongr hσ hσ' e he ι I R = LocalClasses.congr (P.pinnedIso P' e) fun w ↦
+      Pinning.hom_comp_pinnedIso_hom (hσ (ι w)) (hσ' (ι w)) (he (ι w)) :=
+  (rfl)
 
 end OuterAction
 

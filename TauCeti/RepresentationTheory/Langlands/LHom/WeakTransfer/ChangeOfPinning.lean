@@ -90,8 +90,7 @@ theorem isWeakTransfer_changeOfPinning_iff
         (fun v ↦ .changeOfPinning he L L' ha₁ (ι v : Wl v →* W) (I v) E (c v))
         (fun v ↦ .changeOfPinning hd K K' ha₂ (ι v : Wl v →* W) (I v) E (c' v)) ↔
       φ.IsWeakTransfer ι I c c' := by
-  rw [changeOfPinning_eq_congr]
-  exact isWeakTransfer_congr_iff ..
+  simp only [changeOfPinning_eq_congr, LocalClasses.changeOfPinning_eq_congr, isWeakTransfer_congr_iff]
 
 /-- **Weak functoriality does not depend on the choice of the pinned groups and the root data.** -/
 @[simp]
@@ -102,8 +101,7 @@ theorem isWeaklyFunctorial_changeOfPinning_iff
         ((fun c v ↦ .changeOfPinning he L L' ha₁ (ι v : Wl v →* W) (I v) E (c v)) '' 𝒜)
         ((fun c v ↦ .changeOfPinning hd K K' ha₂ (ι v : Wl v →* W) (I v) E (c v)) '' ℬ) ↔
       φ.IsWeaklyFunctorial ι I 𝒜 ℬ := by
-  rw [changeOfPinning_eq_congr]
-  exact isWeaklyFunctorial_congr_iff ..
+  simp only [changeOfPinning_eq_congr, LocalClasses.changeOfPinning_eq_congr, isWeaklyFunctorial_congr_iff]
 
 end LHom
 
@@ -139,8 +137,7 @@ theorem isWeakTransfer_outerCongr_iff {c : ∀ v, LocalClasses σ (ι v : Wl v �
         (fun v ↦ .outerCongr hσ hσ' e he (ι v : Wl v →* W) (I v) E (c v))
         (fun v ↦ .outerCongr hτ hτ' d hd (ι v : Wl v →* W) (I v) E (c' v)) ↔
       φ.IsWeakTransfer ι I c c' := by
-  rw [outerCongr_eq_congr]
-  exact isWeakTransfer_congr_iff ..
+  simp only [outerCongr_eq_congr, LocalClasses.outerCongr_eq_congr, isWeakTransfer_congr_iff]
 
 /-- **Weak functoriality depends only on the outer actions.** -/
 @[simp]
@@ -151,8 +148,7 @@ theorem isWeaklyFunctorial_outerCongr_iff
         ((fun c v ↦ .outerCongr hσ hσ' e he (ι v : Wl v →* W) (I v) E (c v)) '' 𝒜)
         ((fun c v ↦ .outerCongr hτ hτ' d hd (ι v : Wl v →* W) (I v) E (c v)) '' ℬ) ↔
       φ.IsWeaklyFunctorial ι I 𝒜 ℬ := by
-  rw [outerCongr_eq_congr]
-  exact isWeaklyFunctorial_congr_iff ..
+  simp only [outerCongr_eq_congr, LocalClasses.outerCongr_eq_congr, isWeaklyFunctorial_congr_iff]
 
 end LHom
 

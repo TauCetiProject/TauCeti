@@ -17,9 +17,9 @@ L-groups. Weak transfer along `φ` at the finite places of `F`, as defined in
 `TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.Basic`, requires that at almost all places
 inertia acts trivially on `G₁` and `G₂` and `φ` is unramified.
 
-This file shows that these conditions hold automatically, if a neighbourhood of `1` in `W_F` acts
-trivially on `G₁` and `G₂` and the coefficients are a normed ring `E` such as `ℂ`
-(`NormSMulClass ℤ E`). So weak transfer is a condition on the classes only, and every system that
+This file shows that these conditions hold automatically, if `G₂` is of finite type, a neighbourhood
+of `1` in `W_F` acts trivially on `G₁` and `G₂`, and the coefficients are a normed ring `E` such as
+`ℂ` (`NormSMulClass ℤ E`). So weak transfer is a condition on the classes only, and every system that
 has classes at almost all places has a weak transfer as a system of classes. The assumption on `E`
 excludes `ℚ_ℓ`, over which there are continuous representations that are ramified at infinitely many
 places.
@@ -74,7 +74,8 @@ private theorem eventually_ker_weilDegree_le_ker_comp_localWeilMap
 
 variable (j φ) in
 /-- At almost all places the L-homomorphism is trivial on inertia, as the kernel of the degree of
-the local Weil group. -/
+the local Weil group, if a neighbourhood of `1` in the global Weil group acts trivially on the target
+and the target is of finite type. -/
 private theorem eventually_ker_weilDegree_le_ker_cocycle_comap_localWeilMap
     (hτ : (τ.ker : Set (GlobalWeilGroup F)) ∈ 𝓝 1) :
     ∀ᶠ v in cofinite, (weilDegree (v.adicCompletion F)).ker ≤
@@ -83,11 +84,11 @@ private theorem eventually_ker_weilDegree_le_ker_cocycle_comap_localWeilMap
   simpa only [range_inertiaToWeil, ker_weilDegree] using h (j v)
 
 /-- **Weak transfer over a number field is a condition on the classes only**, with coefficients in a
-normed ring `E` such as `ℂ` (`NormSMulClass ℤ E`). Let a neighbourhood of `1` in the global Weil
-group act trivially on the source and on the target, as for the dual groups of two reductive groups.
-Then at almost all places inertia acts trivially on both and the L-homomorphism is unramified, so
-the conditions on ramification in the definition of weak transfer hold. The inertia group is given
-as the kernel of the degree of the local Weil group. -/
+normed ring `E` such as `ℂ` (`NormSMulClass ℤ E`) and with target of finite type. Let a
+neighbourhood of `1` in the global Weil group act trivially on the source and on the target, as for
+the dual groups of two reductive groups. Then at almost all places inertia acts trivially on both
+and the L-homomorphism is unramified, so the conditions on ramification in the definition of weak
+transfer hold. The inertia group is given as the kernel of the degree of the local Weil group. -/
 theorem isWeakTransfer_localWeilMap_iff (hσ : (σ.ker : Set (GlobalWeilGroup F)) ∈ 𝓝 1)
     (hτ : (τ.ker : Set (GlobalWeilGroup F)) ∈ 𝓝 1) :
     φ.IsWeakTransfer (fun v ↦ (j v).localWeilMap) (fun v ↦ (weilDegree (v.adicCompletion F)).ker)
@@ -100,11 +101,11 @@ theorem isWeakTransfer_localWeilMap_iff (hσ : (σ.ker : Set (GlobalWeilGroup F)
     (eventually_ker_weilDegree_le_ker_cocycle_comap_localWeilMap φ j hτ)
 
 /-- **Existence of weak transfers as systems of classes** over a number field, with coefficients in
-a normed ring `E` such as `ℂ` (`NormSMulClass ℤ E`). Let a neighbourhood of `1` in the global Weil
-group act trivially on the target. Then a system for the source has a weak transfer along `φ`
-exactly if it has classes at almost all places. So the conditions on ramification are no obstruction
-to weak transfer. The transfer is a system of classes, and it need not come from an automorphic
-representation. -/
+a normed ring `E` such as `ℂ` (`NormSMulClass ℤ E`) and with target of finite type. Let a
+neighbourhood of `1` in the global Weil group act trivially on the target. Then a system for the
+source has a weak transfer along `φ` exactly if it has classes at almost all places. So the
+conditions on ramification are no obstruction to weak transfer. The transfer is a system of classes,
+and it need not come from an automorphic representation. -/
 theorem exists_isWeakTransfer_localWeilMap_iff (hτ : (τ.ker : Set (GlobalWeilGroup F)) ∈ 𝓝 1) :
     (∃ d, φ.IsWeakTransfer (fun v ↦ (j v).localWeilMap)
         (fun v ↦ (weilDegree (v.adicCompletion F)).ker) c d) ↔
