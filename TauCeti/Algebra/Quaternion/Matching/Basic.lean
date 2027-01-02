@@ -25,6 +25,7 @@ import TauCeti.GroupTheory.Subgroup.Center
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # Matching the conjugacy classes of a quaternion algebra and of `GL₂`
@@ -422,7 +423,7 @@ theorem coe_centralizerMulEquiv_algebraMap {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL
     Subtype.ext (by simp)
   refine Units.ext ?_
   rw [h.coe_centralizerMulEquiv hg _ hz', key, AlgEquiv.commutes]
-  simp [algebraMap_eq_diagonal, Pi.algebraMap_def]
+  exact (GeneralLinearGroup.scalar_val_eq_algebraMap (Fin 2) z).symm
 
 /-- The isomorphism of the centralizers in the unit groups takes each element to a matching
 element. -/

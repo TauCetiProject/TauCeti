@@ -171,7 +171,8 @@ matching orbital integrals. With `HasMatchingOrbitalIntegrals.twist`, this gives
 theorem hasMatchingOrbitalIntegrals_const_eulerPoincareFunction (a : E) :
     HasMatchingOrbitalIntegrals μ μ' (fun _ ↦ a) fun g ↦
       (-(((Subgroup.zpowers
-            (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) ϖ)).cutoffMeasure μ).real univ /
+            (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) ϖ)).cutoffMeasure
+            μ).real univ /
           ((Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ').real
             {x | glToGraphIso 𝒪[K] K (Fin 2) x v = v ∧ glToGraphIso 𝒪[K] K (Fin 2) x w = w}) *
         eulerPoincareFunction (glToGraphIso 𝒪[K] K (Fin 2)) v w g) • a := by
@@ -210,7 +211,8 @@ theorem exists_hasMatchingOrbitalIntegrals_of_adj (𝕜 : Type*) [RCLike 𝕜] [
       HasMatchingOrbitalIntegrals μ μ' f φ ∧
       (∀ z : Kˣ, φ (scalar (Fin 2) z) = ((Nat.card 𝓀[K] - 1) / 2 *
         (((Subgroup.zpowers
-            (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) ϖ)).cutoffMeasure μ).real univ /
+            (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) ϖ)).cutoffMeasure
+            μ).real univ /
           ((Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ').real
             {x | glToGraphIso 𝒪[K] K (Fin 2) x v = v}) : ℝ) •
           f (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) z)) ∧

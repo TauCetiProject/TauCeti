@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Algebra.Units
 
@@ -54,7 +55,7 @@ theorem discreteTopology_zpowers_scalar (hϖ : IsUniformizer F ϖ) :
   · infer_instance
   have h := Units.discreteTopology_zpowers_map_algebraMap (Matrix ι ι F) hϖ.isTopologicallyNilpotent
   have hs : Units.map (algebraMap F (Matrix ι ι F) : F →* Matrix ι ι F) ϖ = scalar ι ϖ :=
-    Units.ext (by simp [algebraMap_eq_diagonal, Pi.algebraMap_def])
+    Units.ext (GeneralLinearGroup.scalar_val_eq_algebraMap ι ϖ).symm
   rwa [hs] at h
 
 open scoped Pointwise in

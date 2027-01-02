@@ -13,6 +13,7 @@ import TauCeti.Order.Filter.Ultrafilter
 import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Group.Monothetic
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -62,7 +63,6 @@ variable {D : Type*} [MonoidWithZero D] [Nontrivial D] [TopologicalSpace D] [Con
 that `t ^ n → 0`. Then `n ↦ t ^ n` is a closed embedding of `ℤ` into the group of units. -/
 theorem isClosedEmbedding_zpow (ht : IsTopologicallyNilpotent (t : D)) :
     IsClosedEmbedding (t ^ · : ℤ → Dˣ) := by
-  have : T1Space Dˣ := t1Space_of_injective_of_continuous Units.val_injective Units.continuous_val
   refine TauCeti.isClosedEmbedding_zpow_iff_not_mapClusterPt_one_atTop_pow.2 fun h ↦ ?_
   -- the product of an element near `0` and one near `1` is not `1`, but `t ^ n * (t ^ n)⁻¹ = 1`
   have hne : ∀ᶠ p : D × D in 𝓝 0 ×ˢ 𝓝 1, p.1 * p.2 ≠ 1 := by
