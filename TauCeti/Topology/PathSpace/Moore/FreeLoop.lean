@@ -70,7 +70,8 @@ local systems on `𝓛Q` are pulled back to coefficients for the symplectic homo
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §7.1.
+  Applications to cotangent bundles*, arXiv:2404.07953, §1.4 (Moore loops) and §4
+  (Moore free loops).
 -/
 
 public noncomputable section
@@ -395,6 +396,11 @@ theorem contractibleLoops_eq_pathComponent [PathConnectedSpace X] (x : X) :
   have hc : Joined (const x) (const γ.basepoint) :=
     (PathConnectedSpace.joined x γ.basepoint).map MooreFreeLoopSpace.continuous_const
   exact ⟨hc.trans, hc.symm.trans⟩
+
+/-- For a path-connected `X`, the constant loops lie in one path component of `𝓛X`. -/
+theorem const_mem_pathComponent_const [PathConnectedSpace X] (x y : X) :
+    const y ∈ pathComponent (const x) :=
+  (PathConnectedSpace.joined x y).map MooreFreeLoopSpace.continuous_const
 
 /-- For a path-connected `X`, the contractible loops `𝓛₀X` are path connected. -/
 theorem isPathConnected_contractibleLoops [PathConnectedSpace X] :

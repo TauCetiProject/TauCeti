@@ -43,10 +43,13 @@ factors through `J ⊗ L`, where `J` is the image ideal of this functional, by a
 (`InvertibleSheaf.toImageIdealSheafTensor`). For the evaluation of a family of sections on the
 free module, `J` is the base ideal of the family.
 For a map of line bundles, `InvertibleSheaf.comap_imageIdealSheaf_twistedToUnit` computes this
-image ideal after pullback.
+image ideal after pullback. The ideal vanishes precisely when the map pulls back to zero
+(`InvertibleSheaf.comap_imageIdealSheaf_twistedToUnit_eq_bot_iff`).
 
 ## References
 
+* The pullback vanishing criterion for a map of line bundles is adapted from Richard Eager's
+  unpublished Lean formalization of Grassmannians.
 * The zero ideal and its comparison up to global units follow the construction and
   `zeroDivisor_eq_iff_exists_smul` in
   `QPainleve/AlgebraicGeometry/CartierDivisor/ZeroDivisor.lean`.
@@ -195,6 +198,16 @@ theorem comap_imageIdealSheaf_twistedToUnit (A : InvertibleSheaf Y)
   rw [← Scheme.Modules.Hom.imageIdealSheaf_pullback, ← pullback_map_twistedToUnit_eq]
   exact Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ (pullbackTwistedToUnitSourceIso A j B)
 
+/-- The inverse image of the twisted image ideal of a map of line bundles is zero precisely
+when the map pulls back to zero. -/
+theorem comap_imageIdealSheaf_twistedToUnit_eq_bot_iff (A : InvertibleSheaf Y)
+    (j : X ⟶ Y) (B : InvertibleSheaf Y) (a : A.obj ⟶ B.obj) :
+    (twistedToUnit A B a).imageIdealSheaf.comap j = ⊥ ↔ (Scheme.Modules.pullback j).map a = 0 := by
+  rw [comap_imageIdealSheaf_twistedToUnit, Scheme.Modules.Hom.imageIdealSheaf_eq_bot_iff,
+    twistedToUnit_eq_zero_iff]
+  rw [InvertibleSheaf.pullback_map, ObjectProperty.homMk_hom,
+    Preadditive.IsIso.comp_left_eq_zero, Preadditive.IsIso.comp_right_eq_zero]
+
 /-- The base scheme of a pulled-back family is the inverse image of the original base
 scheme. The family on the source consists of the specified sections pulled back along the map. -/
 theorem baseIdeal_pullbackSections {ι : Type v} (f : Y ⟶ X) (s : ι → Γ(L.obj, ⊤)) :
@@ -212,6 +225,12 @@ theorem zeroIdealSheaf_eq_bot_iff (s : Γ(L.obj, ⊤)) : L.zeroIdealSheaf s = �
 @[simp]
 theorem zeroIdealSheaf_zero : L.zeroIdealSheaf 0 = ⊥ :=
   (L.zeroIdealSheaf_eq_bot_iff 0).2 rfl
+
+/-- The base ideal of a family of sections is zero exactly when all the sections are zero. -/
+@[simp]
+theorem baseIdeal_eq_bot_iff {ι : Type v} (s : ι → Γ(L.obj, ⊤)) :
+    L.baseIdeal s = ⊥ ↔ ∀ i, s i = 0 := by
+  simp only [baseIdeal, iSup_eq_bot, zeroIdealSheaf_eq_bot_iff]
 
 /-- The pullback of a section functional is mono on an integral scheme if the pulled-back
 section is nonzero. -/
@@ -314,6 +333,13 @@ theorem compl_support_baseIdeal {ι : Type v} (s : ι → Γ(L.obj, ⊤)) :
   ext x
   simp only [SetLike.mem_coe, Closeds.mem_compl, Closeds.mem_iInf, not_forall, Opens.mem_iSup,
     L.notMem_support_zeroIdealSheaf_iff]
+
+/-- A point lies off the base scheme of a family of sections exactly when some section of the
+family does not vanish there. -/
+@[simp]
+theorem notMem_support_baseIdeal_iff {ι : Type v} (s : ι → Γ(L.obj, ⊤)) (x : X) :
+    x ∉ (L.baseIdeal s).support ↔ ∃ i, x ∈ L.obj.nonvanishingLocus (s i) := by
+  rw [← Closeds.mem_compl, L.compl_support_baseIdeal, Opens.mem_iSup]
 
 /-- A family has unit base ideal exactly when its nonvanishing loci cover the scheme. -/
 theorem baseIdeal_eq_top_iff {ι : Type v} (s : ι → Γ(L.obj, ⊤)) :

@@ -31,12 +31,21 @@ takes explicit values along the row `d₂ = −1` and the column `d₁ = 1`, giv
 
 Each angle lies in `[0, π]` (`TauCeti.lozengeTriangleAngle_mem_Icc`), in `(0, π)` for a
 nondegenerate triangle (`TauCeti.lozengeTriangleAngle_mem_Ioo`), and satisfies the law of cosines
-(`TauCeti.cos_lozengeTriangleAngle`). The angles sum to `π`
-(`TauCeti.lozengeTriangleAngle_add_add_eq_pi`), and `θ₁ = π − θ₀`,
+(`TauCeti.cos_lozengeTriangleAngle`); the law of sines holds for liquid weights
+(`TauCeti.IsLiquidWeights.mul_sin_lozengeTriangleAngle`), and a triangle whose sides are the sines
+of angles with sum `π` has these angles (`TauCeti.lozengeTriangleAngle_sin_of_add_add_eq_pi`). The
+angles sum to `π` (`TauCeti.lozengeTriangleAngle_add_add_eq_pi`), and `θ₁ = π − θ₀`,
 `θ₂ = π − φ₀` for the zero angles `θ₀`, `φ₀` (`TauCeti.lozengeZeroAngleFst`,
 `TauCeti.lozengeZeroAngleSnd`). When one weight is at least the sum of the other two, the angle
 opposite it is `π` and the other two are `0`, matching the frozen value `w₃ G_w(0) = 1` of the
 weights `(1, 1, 3)`.
+
+At every offset `d` the `φ`-integral of the integrand is explicit away from `cos θ = cos θ₀`, with
+`a = w₃ + w₂ e^{iθ}`: for `d₂ < 0` it is `2π e^{id₁θ} (−a)^{−d₂−1} w₁^{d₂}` where `cos θ < cos θ₀`
+and `0` where `cos θ > cos θ₀` (`TauCeti.integral_lozengeKernel_integrand_of_neg`), and for
+`d₂ ≥ 0` it is `2π e^{id₁θ} (−w₁)^{d₂} a^{−d₂−1}` where `cos θ > cos θ₀` and `0` where
+`cos θ < cos θ₀` (`TauCeti.integral_lozengeKernel_integrand_of_nonneg`). So `G_w(d)` is a single
+integral over an arc.
 
 ## Proof
 
@@ -46,7 +55,8 @@ By Fubini (`TauCeti.lozengeKernel_eq_integral_integral`,
 `a = w₃ + w₂ e^{iθ}`, whose integral over a period is `2π / w₁` when `|a| < w₁` and `0` when
 `|a| > w₁` (`TauCeti.integral_exp_div_add_of_norm_lt_of_nonpos`,
 `TauCeti.integral_exp_div_add_of_lt_norm_of_nonpos`;
-`TauCeti.integral_lozengeKernel_integrand_row`). Since `|a|² = w₂² + w₃² + 2 w₂ w₃ cos θ`
+`TauCeti.integral_lozengeKernel_integrand_row`, a case of
+`TauCeti.integral_lozengeKernel_integrand_of_neg`). Since `|a|² = w₂² + w₃² + 2 w₂ w₃ cos θ`
 (`Complex.sq_norm_ofReal_add_mul_exp`), the condition `|a| < w₁` says `cos θ < cos θ₀`, that
 is `θ ∈ (θ₀, 2π − θ₀)` (`Real.cos_lt_cos_iff_mem_Ioo`), an arc of length `2θ₁`, and the
 boundary case `cos θ = cos θ₀` is a null set (`Real.volume_setOf_cos_eq`;
@@ -210,7 +220,106 @@ theorem lozengeTriangleAngle_add_add_eq_pi (h₁ : 0 < w₁) (h₂ : 0 < w₂) (
     ring
   exact lozengeTriangleAngle_add_add_eq_pi_of_isLiquidWeights (isLiquidWeights_iff.2 ⟨ha, hb, hc⟩)
 
-/-! ### The inner integrals along a row and a column -/
+/-- **The law of sines** for the triangle with sides `w₁, w₂, w₃`: for liquid weights
+`w₂ sin θ₁ = w₁ sin θ₂`. -/
+theorem IsLiquidWeights.mul_sin_lozengeTriangleAngle (hw : IsLiquidWeights w₁ w₂ w₃) :
+    w₂ * Real.sin (lozengeTriangleAngle w₁ w₂ w₃) =
+      w₁ * Real.sin (lozengeTriangleAngle w₂ w₁ w₃) := by
+  rw [lozengeTriangleAngle_eq_pi_sub_lozengeZeroAngleFst,
+    lozengeTriangleAngle_eq_pi_sub_lozengeZeroAngleSnd, Real.sin_pi_sub, Real.sin_pi_sub,
+    hw.mul_sin_lozengeZeroAngleFst]
+
+/-- **The angle opposite the side `sin a`** in the triangle with sides `sin a`, `sin b`, `sin c` is
+`a`, for angles `a ≥ 0`, `b > 0`, `c > 0` with sum `π`. -/
+theorem lozengeTriangleAngle_sin_of_add_add_eq_pi {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 < b)
+    (hc : 0 < c) (h : a + b + c = π) :
+    lozengeTriangleAngle (Real.sin a) (Real.sin b) (Real.sin c) = a := by
+  have hsb : 0 < Real.sin b := Real.sin_pos_of_pos_of_lt_pi hb (by linarith)
+  have hsc : 0 < Real.sin c := Real.sin_pos_of_pos_of_lt_pi hc (by linarith)
+  rw [lozengeTriangleAngle_def]
+  refine Real.arccos_eq_of_eq_cos ha (by linarith) ?_
+  rw [div_eq_iff (mul_pos (mul_pos two_pos hsb) hsc).ne', show a = π - (b + c) by linarith,
+    Real.sin_pi_sub, Real.cos_pi_sub, Real.sin_add, Real.cos_add]
+  linear_combination -(Real.sin b) ^ 2 * Real.sin_sq_add_cos_sq c -
+    (Real.sin c) ^ 2 * Real.sin_sq_add_cos_sq b
+
+/-! ### The inner integrals
+
+The `φ`-integral of the integrand of `G_w(d)` at every offset `d`, its case `d₂ = −1` along a row,
+and the `θ`-integral at `d₁ = 1` along a column. -/
+
+/-- Away from the boundary case, `|x + y e^{iθ}| < r` says that `cos θ` is less than the cosine of
+the angle `arccos ((r² − y² − x²) / (2 y x))`, whose argument `arccos` clamps to `[−1, 1]`. -/
+private theorem norm_lt_norm_iff_cos_lt {x y r θ : ℝ} (hx : 0 < x) (hy : 0 < y) (hr : 0 < r)
+    (hθ : Real.cos θ ≠ Real.cos (Real.arccos ((r ^ 2 - y ^ 2 - x ^ 2) / (2 * y * x)))) :
+    ‖(x : ℂ) + y * exp (θ * I)‖ < ‖(r : ℂ)‖ ↔
+      Real.cos θ < Real.cos (Real.arccos ((r ^ 2 - y ^ 2 - x ^ 2) / (2 * y * x))) := by
+  rw [norm_real, Real.norm_of_nonneg hr.le, norm_ofReal_add_mul_exp_lt_iff hx hy hr]
+  exact Real.lt_iff_lt_cos_arccos ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩ hθ
+
+/-- Away from the boundary case, `r < |x + y e^{iθ}|` says that `cos θ` is greater than the cosine
+of the angle `arccos ((r² − y² − x²) / (2 y x))`. -/
+private theorem norm_lt_norm_iff_lt_cos {x y r θ : ℝ} (hx : 0 < x) (hy : 0 < y) (hr : 0 < r)
+    (hθ : Real.cos θ ≠ Real.cos (Real.arccos ((r ^ 2 - y ^ 2 - x ^ 2) / (2 * y * x)))) :
+    ‖(r : ℂ)‖ < ‖(x : ℂ) + y * exp (θ * I)‖ ↔
+      Real.cos (Real.arccos ((r ^ 2 - y ^ 2 - x ^ 2) / (2 * y * x))) < Real.cos θ := by
+  rw [norm_real, Real.norm_of_nonneg hr.le, lt_norm_ofReal_add_mul_exp_iff hx hy hr]
+  exact Real.lt_iff_cos_arccos_lt ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩ hθ
+
+/-- Multiplying numerator and denominator by `e^{iφ}`: the integrand of `G_w(d)` is `e^{id₁θ}`
+times `e^{i(d₂+1)φ} / (w₁ + a e^{iφ})`, with `a = w₃ + w₂ e^{iθ}`. -/
+private theorem lozengeKernel_integrand_eq (d : ℤ × ℤ) (θ φ : ℝ) :
+    exp ((d.1 * θ + d.2 * φ : ℝ) * I) / lozengeCharFun w₁ w₂ w₃ θ φ =
+      exp (d.1 * θ * I) * (exp (((d.2 + 1 : ℤ) : ℂ) * φ * I) /
+        (w₁ + (w₃ + w₂ * exp (θ * I)) * exp (φ * I))) := by
+  have hee : exp (φ * I) * exp (-(φ * I)) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
+  have hQ : (w₁ : ℂ) + (w₃ + w₂ * exp (θ * I)) * exp (φ * I) =
+      exp (φ * I) * lozengeCharFun w₁ w₂ w₃ θ φ := by
+    rw [lozengeCharFun_def]
+    linear_combination (-(w₁ : ℂ)) * hee
+  have e₁ : exp ((d.1 * θ + d.2 * φ : ℝ) * I) = exp (d.1 * θ * I) * exp (d.2 * φ * I) := by
+    rw [← exp_add]; congr 1; push_cast; ring
+  have e₂ : exp (((d.2 + 1 : ℤ) : ℂ) * φ * I) = exp (φ * I) * exp (d.2 * φ * I) := by
+    rw [← exp_add]; congr 1; push_cast; ring
+  rw [hQ, e₁, e₂, mul_div_mul_left _ _ (exp_ne_zero _), mul_div_assoc]
+
+/-- The `φ`-integral of the integrand of `G_w(d)` at `θ`, for `d₂ < 0`: with
+`a = w₃ + w₂ e^{iθ}` it is `2π e^{id₁θ} (−a)^{−d₂−1} w₁^{d₂}` when `|a| < w₁`, that is
+`cos θ < cos θ₀`, and `0` when `cos θ > cos θ₀`. -/
+theorem integral_lozengeKernel_integrand_of_neg (h₁ : 0 < w₁) (h₂ : 0 < w₂) (h₃ : 0 < w₃)
+    {d : ℤ × ℤ} (hd : d.2 < 0) {θ : ℝ}
+    (hθ : Real.cos θ ≠ Real.cos (lozengeZeroAngleFst w₁ w₂ w₃)) :
+    ∫ φ in Ioc 0 (2 * π), exp ((d.1 * θ + d.2 * φ : ℝ) * I) / lozengeCharFun w₁ w₂ w₃ θ φ =
+      if Real.cos θ < Real.cos (lozengeZeroAngleFst w₁ w₂ w₃) then
+        exp (d.1 * θ * I) *
+          (2 * π * (-(w₃ + w₂ * exp (θ * I))) ^ (-d.2 - 1) * (w₁ : ℂ) ^ d.2) else 0 := by
+  simp_rw [lozengeKernel_integrand_eq]
+  rw [integral_const_mul, ← intervalIntegral.integral_of_le (by positivity)]
+  rw [lozengeZeroAngleFst_def] at hθ ⊢
+  split_ifs with hlt
+  · rw [integral_exp_div_add_of_norm_lt_of_nonpos ((norm_lt_norm_iff_cos_lt h₃ h₂ h₁ hθ).2 hlt)
+      (by lia), add_sub_cancel_right, neg_add' d.2]
+  · rw [integral_exp_div_add_of_lt_norm_of_nonpos ((norm_lt_norm_iff_lt_cos h₃ h₂ h₁ hθ).2
+      (hθ.lt_or_gt.resolve_left hlt)) (by lia), mul_zero]
+
+/-- The `φ`-integral of the integrand of `G_w(d)` at `θ`, for `d₂ ≥ 0`: with
+`a = w₃ + w₂ e^{iθ}` it is `2π e^{id₁θ} (−w₁)^{d₂} a^{−d₂−1}` when `|a| > w₁`, that is
+`cos θ > cos θ₀`, and `0` when `cos θ < cos θ₀`. -/
+theorem integral_lozengeKernel_integrand_of_nonneg (h₁ : 0 < w₁) (h₂ : 0 < w₂) (h₃ : 0 < w₃)
+    {d : ℤ × ℤ} (hd : 0 ≤ d.2) {θ : ℝ}
+    (hθ : Real.cos θ ≠ Real.cos (lozengeZeroAngleFst w₁ w₂ w₃)) :
+    ∫ φ in Ioc 0 (2 * π), exp ((d.1 * θ + d.2 * φ : ℝ) * I) / lozengeCharFun w₁ w₂ w₃ θ φ =
+      if Real.cos (lozengeZeroAngleFst w₁ w₂ w₃) < Real.cos θ then
+        exp (d.1 * θ * I) *
+          (2 * π * (-(w₁ : ℂ)) ^ d.2 * (w₃ + w₂ * exp (θ * I)) ^ (-d.2 - 1)) else 0 := by
+  simp_rw [lozengeKernel_integrand_eq]
+  rw [integral_const_mul, ← intervalIntegral.integral_of_le (by positivity)]
+  rw [lozengeZeroAngleFst_def] at hθ ⊢
+  split_ifs with hlt
+  · rw [integral_exp_div_add_of_lt_norm_of_pos ((norm_lt_norm_iff_lt_cos h₃ h₂ h₁ hθ).2 hlt)
+      (by lia), add_sub_cancel_right, neg_add' d.2]
+  · rw [integral_exp_div_add_of_norm_lt_of_pos ((norm_lt_norm_iff_cos_lt h₃ h₂ h₁ hθ).2
+      (hθ.lt_or_gt.resolve_right hlt)) (by lia), mul_zero]
 
 /-- The `φ`-integral of the integrand of `G_w((m, −1))` at `θ`: it is `2π e^{imθ} / w₁` when
 `|w₃ + w₂ e^{iθ}| < w₁`, that is `cos θ < cos θ₀`, and `0` when `cos θ > cos θ₀`. -/
@@ -220,34 +329,8 @@ theorem integral_lozengeKernel_integrand_row (h₁ : 0 < w₁) (h₂ : 0 < w₂)
         lozengeCharFun w₁ w₂ w₃ θ φ =
       if Real.cos θ < Real.cos (lozengeZeroAngleFst w₁ w₂ w₃) then
         exp (m * θ * I) * (2 * π / w₁) else 0 := by
-  set a : ℂ := (w₃ : ℂ) + w₂ * exp (θ * I) with ha
-  have hpt : ∀ φ : ℝ, exp ((m * θ + ((-1 : ℤ) : ℝ) * φ : ℝ) * I) / lozengeCharFun w₁ w₂ w₃ θ φ =
-      exp (m * θ * I) * (exp (((0 : ℤ) : ℂ) * φ * I) / (w₁ + a * exp (φ * I))) := by
-    intro φ
-    have hee : exp (φ * I) * exp (-(φ * I)) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
-    have hQ : (w₁ : ℂ) + a * exp (φ * I) = exp (φ * I) * lozengeCharFun w₁ w₂ w₃ θ φ := by
-      rw [lozengeCharFun_def, ha]
-      linear_combination (-(w₁ : ℂ)) * hee
-    have e : exp ((m * θ + ((-1 : ℤ) : ℝ) * φ : ℝ) * I) = exp (m * θ * I) * exp (-(φ * I)) := by
-      rw [← exp_add]; congr 1; push_cast; ring
-    rw [hQ, e]
-    simp only [Int.cast_zero, zero_mul, exp_zero, exp_neg]
-    ring
-  simp_rw [hpt]
-  rw [integral_const_mul, ← intervalIntegral.integral_of_le (by positivity)]
-  rw [lozengeZeroAngleFst_def] at hθ ⊢
-  have hθ' : Real.cos θ ∈ Icc (-1) 1 := ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩
-  split_ifs with hlt
-  · have hn : ‖a‖ < ‖(w₁ : ℂ)‖ := by
-      rw [norm_real, Real.norm_of_nonneg h₁.le, ha, norm_ofReal_add_mul_exp_lt_iff h₃ h₂ h₁]
-      exact (Real.lt_iff_lt_cos_arccos hθ' hθ).2 hlt
-    rw [integral_exp_div_add_of_norm_lt_of_nonpos hn le_rfl]
-    simp only [neg_zero, zpow_zero, mul_one, zero_sub, zpow_neg_one]
-    ring
-  · have hn : ‖(w₁ : ℂ)‖ < ‖a‖ := by
-      rw [norm_real, Real.norm_of_nonneg h₁.le, ha, lt_norm_ofReal_add_mul_exp_iff h₃ h₂ h₁]
-      exact (Real.lt_iff_cos_arccos_lt hθ' hθ).2 (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hθ))
-    rw [integral_exp_div_add_of_lt_norm_of_nonpos hn le_rfl, mul_zero]
+  have h := integral_lozengeKernel_integrand_of_neg h₁ h₂ h₃ (d := (m, -1)) neg_one_lt_zero hθ
+  simpa only [neg_neg, sub_self, zpow_zero, mul_one, zpow_neg_one, ← div_eq_mul_inv] using h
 
 /-- The `θ`-integral of the integrand of `G_w((1, m))` at `φ`: it is `2π e^{imφ} / w₂` when
 `|w₃ + w₁ e^{−iφ}| < w₂`, that is `cos φ < cos φ₀`, and `0` when `cos φ > cos φ₀`. -/
@@ -270,20 +353,14 @@ theorem integral_lozengeKernel_integrand_column (h₁ : 0 < w₁) (h₂ : 0 < w�
     rw [hQ, e, mul_div_assoc]
   simp_rw [hpt]
   rw [integral_const_mul, ← intervalIntegral.integral_of_le (by positivity)]
-  rw [lozengeZeroAngleSnd_def] at hφ ⊢
-  have hφ' : Real.cos φ ∈ Icc (-1) 1 := ⟨Real.neg_one_le_cos φ, Real.cos_le_one φ⟩
-  have hcos : Real.cos (-φ) = Real.cos φ := Real.cos_neg φ
+  rw [lozengeZeroAngleSnd_def, ← Real.cos_neg φ] at hφ ⊢
   split_ifs with hlt
-  · have hn : ‖b‖ < ‖(w₂ : ℂ)‖ := by
-      rw [norm_real, Real.norm_of_nonneg h₂.le, hb, norm_ofReal_add_mul_exp_lt_iff h₃ h₁ h₂, hcos]
-      exact (Real.lt_iff_lt_cos_arccos hφ' hφ).2 hlt
-    rw [integral_exp_div_add_of_lt_norm_of_pos hn one_pos]
+  · rw [integral_exp_div_add_of_lt_norm_of_pos ((norm_lt_norm_iff_cos_lt h₃ h₁ h₂ hφ).2 hlt)
+      one_pos]
     simp only [sub_self, zpow_zero, mul_one, Int.reduceNeg, zpow_neg_one]
     ring
-  · have hn : ‖(w₂ : ℂ)‖ < ‖b‖ := by
-      rw [norm_real, Real.norm_of_nonneg h₂.le, hb, lt_norm_ofReal_add_mul_exp_iff h₃ h₁ h₂, hcos]
-      exact (Real.lt_iff_cos_arccos_lt hφ' hφ).2 (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hφ))
-    rw [integral_exp_div_add_of_norm_lt_of_pos hn one_pos, mul_zero]
+  · rw [integral_exp_div_add_of_norm_lt_of_pos ((norm_lt_norm_iff_lt_cos h₃ h₁ h₂ hφ).2
+      (hφ.lt_or_gt.resolve_left hlt)) one_pos, mul_zero]
 
 /-! ### The kernel along a row and a column, and the angles -/
 

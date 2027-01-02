@@ -7,8 +7,6 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
-
 /-!
 # Certified membership by sifting
 
@@ -101,16 +99,7 @@ theorem ncard_orbit_stabilizerChain_eq_length_of_sift
   have hcard := natCard_eq_prod_length_of_sift hT hne hnodup hH hsift
   have hle : ∀ j < k, (T j).length ≤ (orbit (H.stabilizerChain b j) (b j)).ncard :=
     fun j hj ↦ length_le_ncard_orbit (hT j hj) (hnodup j hj) (Finite.finite_mulAction_orbit _)
-  have hprod : ∏ j ∈ Finset.range k, (orbit (H.stabilizerChain b j) (b j)).ncard =
-      ∏ j ∈ Finset.range k, (T j).length := by
-    rw [H.prod_ncard_orbit_stabilizerChain_eq_card b
-      (stabilizerChain_eq_bot_of_sift hT hne hnodup hH hsift), hcard]
-  by_contra hne'
-  have hlt := Finset.prod_lt_prod₀
-    (fun j hj ↦ List.length_pos_iff.mpr (hne j (Finset.mem_range.mp hj)))
-    (fun j hj ↦ hle j (Finset.mem_range.mp hj))
-    ⟨i, Finset.mem_range.mpr hi, lt_of_le_of_ne (hle i hi) (Ne.symm hne')⟩
-  omega
+  exact H.ncard_orbit_stabilizerChain_eq_of_natCard_le b hle hcard.le hi
 
 /-- Successful sifts under the structured order hypotheses force each listed transversal to
 exhaust its actual basic orbit. -/

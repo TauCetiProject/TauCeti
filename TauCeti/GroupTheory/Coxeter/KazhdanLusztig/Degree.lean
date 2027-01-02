@@ -16,7 +16,9 @@ right-descent recursion) is monic of degree `ℓ(v) - ℓ(u)` on a comparable pa
 `u ≤ v`. Together with the support condition, this shows that its nonvanishing
 locus is exactly Bruhat order. The argument uses the lifting property: in an ascent step the
 `(q - 1) R(u, vs)` summand has the required leading term, while
-`q R(us, vs)` has smaller degree or vanishes.
+`q R(us, vs)` has smaller degree or vanishes. With the constant coefficient
+`(-1) ^ (ℓ(v) - ℓ(u))`, monicity shows that the R-polynomial of a Bruhat interval of length one
+is `q - 1` (`TauCeti.RConditions.eq_X_sub_one`).
 
 These results apply to `TauCeti.RConditions`; they do not assert existence of
 the polynomial family.
@@ -78,6 +80,13 @@ theorem natDegree {u v : W} (huv : cs.BruhatLE u v) :
 /-- R-polynomials on comparable endpoints are monic. -/
 theorem monic {u v : W} (huv : cs.BruhatLE u v) : (R u v).Monic :=
   (hR.isMonicOfDegree huv).monic
+
+/-- On a Bruhat interval of length one, an R-polynomial is `q - 1`. -/
+theorem eq_X_sub_one {u v : W} (huv : cs.BruhatLE u v) (hlen : cs.length v - cs.length u = 1) :
+    R u v = X - 1 := by
+  have hmon := hR.isMonicOfDegree huv
+  rw [hmon.monic.eq_X_add_C (hmon.natDegree_eq.trans hlen), hR.coeff_zero huv, hlen]
+  simp [sub_eq_add_neg]
 
 /-- Nonvanishing of an R-polynomial characterizes Bruhat order. -/
 theorem ne_zero_iff (u v : W) : R u v ≠ 0 ↔ cs.BruhatLE u v := by

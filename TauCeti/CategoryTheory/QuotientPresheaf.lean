@@ -46,9 +46,10 @@ when sheafifying on a large site.
 * `TauCeti.CategoryTheory.quotientPresheaf.isColimit`,
   `TauCeti.CategoryTheory.quotientPresheaf.isColimitUliftπ`: `π` is the coequaliser of
   `h_R ⇉ h_U`, and `uliftπ` that of its universe lift.
-* `TauCeti.CategoryTheory.quotientPresheaf.isKernelPair_π`,
-  `TauCeti.CategoryTheory.quotientPresheaf.isKernelPair_uliftπ`: for an equivalence relation
-  `(t, s)`, `h_R ⇉ h_U` is the kernel pair of `π`, and its universe lift that of `uliftπ`.
+* `TauCeti.CategoryTheory.quotientPresheaf.isKernelPair_π_of_equivalence` and
+  `TauCeti.CategoryTheory.quotientPresheaf.isKernelPair_uliftπ_of_equivalence`: jointly monic
+  legs defining an equivalence on every set of points give the kernel pair of the projection
+  and, after universe lifting, of the lifted projection.
 
 ## References
 
@@ -176,20 +177,16 @@ noncomputable def quotientPresheaf.isColimit :
   Cofork.IsColimit.mk' _ fun c ↦ ⟨quotientPresheaf.desc c.π c.condition,
     quotientPresheaf.π_desc _ _, fun hm ↦ quotientPresheaf.hom_ext s t (by simpa using hm)⟩
 
-/-- For an equivalence relation `(t, s)`, `h_R ⇉ h_U` is the kernel pair of the projection onto
-the presheaf quotient. -/
-theorem quotientPresheaf.isKernelPair_π (h : IsEquivalenceRelation t s) :
+/-- Jointly monic legs defining an equivalence on every set of points give the kernel pair
+of the projection to the presheaf quotient. -/
+theorem quotientPresheaf.isKernelPair_π_of_equivalence [JointlyMono₂ t s]
+    (h : ∀ T, _root_.Equivalence (Rel.ofPairHom t s T)) :
     IsKernelPair (quotientPresheaf.π s t) (yoneda.map t) (yoneda.map s) := by
-  have w := quotientPresheaf.condition s t
-  refine ⟨⟨w⟩, ⟨evaluationJointlyReflectsLimits _ fun T ↦
-    (isLimitMapConePullbackConeEquiv _ w).symm ?_⟩⟩
-  refine IsPullback.isLimit ((Types.isPullback_iff _ _ _ _).2 ⟨?_, ?_, ?_⟩)
-  · exact NatTrans.congr_app w T
-  · rintro r r' ⟨ht, hs⟩
-    exact h.hom_ext ht hs
-  · intro a b hab
-    obtain ⟨r, ht, hs⟩ := (quotientPresheaf.π_app_eq_iff (h.equivalence_ofPairHom _) a b).1 hab
-    exact ⟨r, ht, hs⟩
+  refine IsPullback.of_forall_isPullback_app fun T ↦ (Types.isPullback_iff _ _ _ _).2
+    ⟨NatTrans.congr_app (quotientPresheaf.condition s t) T, ?_, ?_⟩
+  · rintro a b ⟨ht, hs⟩
+    exact JointlyMono₂.right_cancellation (p₁ := t) (p₂ := s) a b ht hs
+  · exact fun a b ↦ (quotientPresheaf.π_app_eq_iff (h (unop T)) a b).mp
 
 variable (s t)
 
@@ -265,13 +262,13 @@ theorem quotientPresheaf.uliftπ_hom_ext {P : Cᵒᵖ ⥤ Type (max v w)}
     (hfg : quotientPresheaf.uliftπ s t ≫ f = quotientPresheaf.uliftπ s t ≫ g) : f = g :=
   Cofork.IsColimit.hom_ext (quotientPresheaf.isColimitUliftπ s t) hfg
 
-/-- For an equivalence relation `(t, s)`, the universe-lifted `h_R ⇉ h_U` is the kernel pair of
-the projection onto the universe-lifted presheaf quotient: the image of
-`quotientPresheaf.isKernelPair_π` under whiskering by `uliftFunctor`, which preserves limits. -/
-theorem quotientPresheaf.isKernelPair_uliftπ (h : IsEquivalenceRelation t s) :
+/-- For jointly monic legs defining an equivalence on every set of points, the lifted legs
+give the kernel pair of the projection to the universe-lifted presheaf quotient. -/
+theorem quotientPresheaf.isKernelPair_uliftπ_of_equivalence [JointlyMono₂ t s]
+    (h : ∀ T, _root_.Equivalence (Rel.ofPairHom t s T)) :
     IsKernelPair (quotientPresheaf.uliftπ.{w} s t) (uliftYoneda.{w}.map t)
       (uliftYoneda.{w}.map s) :=
   ((Functor.whiskeringRight Cᵒᵖ _ _).obj uliftFunctor.{w, v}).map_isPullback
-    (quotientPresheaf.isKernelPair_π h)
+    (quotientPresheaf.isKernelPair_π_of_equivalence h)
 
 end TauCeti.CategoryTheory

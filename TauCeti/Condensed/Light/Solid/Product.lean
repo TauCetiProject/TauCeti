@@ -5,10 +5,12 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Condensed.Light.LocallyConstant
 public import TauCeti.Condensed.Light.NullSequence.Discrete.Families
 public import TauCeti.Condensed.Light.Solid.Basic
 
 import TauCeti.Condensed.Light.Basic
+import TauCeti.Condensed.Light.NullSequence.Projective
 import TauCeti.Condensed.Light.Solid.Discrete
 import TauCeti.Condensed.Light.Solid.Summation
 
@@ -18,7 +20,10 @@ import TauCeti.Condensed.Light.Solid.Summation
 Let `∏_ℕ R` be the countable product of discrete copies of the coefficient ring `R`, formed in
 light condensed modules. It is light solid, as a limit of discrete modules
 (`TauCeti.isLightSolid_pi_locallyConstant`). The unit vectors `e_k` form a null sequence in it,
-the map `TauCeti.nullSeqToPi R : nullSeq R ⟶ ∏_ℕ R`.
+the map `TauCeti.nullSeqToPi R : nullSeq R ⟶ ∏_ℕ R`. Read as locally constant functions, the
+coordinates of its composite with a map `T ⟶ ℕ∪{∞}` are the indicator functions of the points of
+the sequence
+(`TauCeti.freeModuleHomLocallyConstantEquiv_free_map_comp_nullSeqToPi_π_apply`).
 
 When `R` is a quotient of `ℤ`, for instance the lifted integers `ULift ℤ` in any universe or
 `ZMod n`, restriction along this null sequence is a bijection from maps `∏_ℕ R ⟶ M` to maps
@@ -32,6 +37,11 @@ Rodríguez Camargo, *Notes on Solid Geometry*,
   sequence (`TauCeti.nullSeqToPi_hom_ext`);
 * every map from `nullSeq R` into a light solid module extends to `∏_ℕ R`
   (`TauCeti.exists_nullSeqToPi_comp_eq`).
+
+The product `∏_ℕ R` is not the discrete module on the product module: when `R` is nontrivial, the
+comparison map from the latter is not an epimorphism
+(`TauCeti.not_epi_piComparison_locallyConstant`), since the null sequence of unit vectors does not
+lift to a discrete module, where null sequences have finitely supported coefficients.
 
 Uniqueness writes every family of coefficient vectors as an infinite sum of unit vectors. Let
 `n : S → ℕ^ℕ` be a family over a light profinite set `S` for which each coordinate `n_k : S → ℕ` is
@@ -206,6 +216,47 @@ lemma nullSeqToPi_comp_π (k : ℕ) :
     nullSeqToPi R ≫ Pi.π _ k =
       (ModuleCat.nullSeqHomEquivFinsupp (ModuleCat.of R R)).symm (Finsupp.single k 1) :=
   Pi.lift_comp_π _ _
+
+/-- The comparison map from the discrete module on the product `∏_ℕ R` to the product of the
+discrete modules `R`, formed in light condensed modules, is not an epimorphism when `R` is
+nontrivial. -/
+theorem not_epi_piComparison_locallyConstant [Nontrivial R] :
+    ¬ Epi (piComparison (LightCondMod.LocallyConstant.functor R) fun _ : ℕ ↦ ModuleCat.of R R) := by
+  set φ := piComparison (LightCondMod.LocallyConstant.functor R) fun _ : ℕ ↦ ModuleCat.of R R
+  intro _
+  -- The null-sequence module is projective, so the null sequence of unit vectors lifts to the
+  -- discrete module, where it has finitely supported coefficients.
+  have hℓ := Projective.factorThru_comp (nullSeqToPi R) φ
+  obtain ⟨n, hn⟩ := Infinite.exists_notMem_finset
+    (ModuleCat.nullSeqHomEquivFinsupp _ (Projective.factorThru (nullSeqToPi R) φ)).support
+  -- The `n`th coefficient of the lift is `0`, while its image in the `n`th coordinate is the unit
+  -- vector at `n`.
+  have h := DFunLike.congr_fun (congrArg (fun g ↦ (ModuleCat.of R R).nullSeqHomEquivFinsupp
+    (g ≫ Pi.π _ n)) hℓ) n
+  rw [Category.assoc, piComparison_comp_π, ModuleCat.nullSeqHomEquivFinsupp_postcomp] at h
+  simp [Finsupp.notMem_support_iff.mp hn] at h
+
+open Classical LightProfinite in
+/-- The coordinates of the composite of a map to the null sequence with `nullSeqToPi` are the
+indicator functions of the points of the null sequence. -/
+lemma freeModuleHomLocallyConstantEquiv_free_map_comp_nullSeqToPi_π_apply
+    {T : LightProfinite.{u}} (h : T ⟶ liftedSequence.{u}) (j : ℕ) (x : T) :
+    T.freeModuleHomLocallyConstantEquiv _ ((free R).map (lightProfiniteToLightCondSet.map h) ≫
+      (toReducedLightFree R).app (Under.mk inftyPoint.{u}) ≫ nullSeqToPi R ≫ Pi.π _ j) x =
+      if h x = sequencePoint j then 1 else 0 := by
+  rw [freeModuleHomLocallyConstantEquiv_comp, nullSeqToPi_comp_π,
+    ← (reducedLightFreeHomEquiv R _ _).symm_apply_apply
+      ((ModuleCat.nullSeqHomEquivFinsupp _).symm _),
+    toReducedLightFree_comp_reducedLightFreeHomEquiv_symm, freeModuleHomLocallyConstantEquiv_apply]
+  simp only [Under.mk_right, AddEquiv.apply_symm_apply]
+  generalize h x = c
+  induction c using liftedSequence_cases with
+  | hpoint n =>
+    refine (ModuleCat.reducedLightFreeHomEquiv_nullSeqHomEquivFinsupp_symm_apply _ _ n).trans ?_
+    simp only [Finsupp.single_apply, sequencePoint_inj, eq_comm]
+  | hinfty =>
+    exact (ModuleCat.lightLocallyConstantSectionsEquiv_reducedLightFreeHomEquiv_sequenceInfty _
+      _).trans (ite_eq_right (sequenceInfty_ne_sequencePoint j)).symm
 
 /-- A product of discrete light condensed modules is light solid. -/
 lemma isLightSolid_pi_locallyConstant {ι : Type*} (M : ι → ModuleCat.{u} R)

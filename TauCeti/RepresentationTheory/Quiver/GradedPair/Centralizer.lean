@@ -30,6 +30,10 @@ the centralizer of any image model of `P`.
   the centralizer.
 * `TauCeti.GradedPairEquiv.centralizerEquiv`: conjugation by a graded equivalence, as a linear
   equivalence of centralizers.
+* `TauCeti.GradedPairEquiv.oppositePair`: a graded equivalence of pairs, as a graded equivalence
+  between an opposite pair and the opposite pair of the conjugate operator.
+* `TauCeti.GradedPair.centralizerShiftEquiv`: the centralizer of a pair is the centralizer of its
+  shift, with the same underlying endomorphisms.
 * `TauCeti.GradedPair.SubmoduleModel.restrictCentralizer`: restriction of the centralizer of a pair
   to the centralizer of an image model.
 * `TauCeti.GradedPair.restrictCentralizerIterated`: successive restriction to power images.
@@ -161,7 +165,59 @@ theorem centralizerEquiv_symm (e : GradedPairEquiv P Q) :
     e.centralizerEquiv.symm = e.symm.centralizerEquiv :=
   LinearEquiv.ext fun _ ↦ rfl
 
+/-- A graded equivalence of pairs is also a graded equivalence between the opposite pair of an
+element of the centralizer and the opposite pair of its conjugate. -/
+noncomputable def oppositePair (e : GradedPairEquiv P Q) (L : P.centralizer) :
+    GradedPairEquiv (P.oppositePair L) (Q.oppositePair (e.centralizerEquiv L)) where
+  toLinearEquiv := e.toLinearEquiv
+  mem_grade_iff' := e.mem_grade_iff'
+  map_operator' v := by
+    simpa only [GradedPair.operator_oppositePair, coe_toLinearEquiv] using
+      (e.centralizerEquiv_apply_apply L v).symm
+
+@[simp]
+theorem oppositePair_apply (e : GradedPairEquiv P Q) (L : P.centralizer) (v : S.Carrier) :
+    e.oppositePair L v = e v :=
+  (rfl)
+
 end GradedPairEquiv
+
+/-! ### Shifts of the centralizer -/
+
+namespace GradedPair
+
+variable {S : GradedCoordSpace} {d : StepDirection}
+
+/-- Shifting the grading does not change the opposite-degree centralizer. -/
+theorem mem_centralizer_shift_iff {P : GradedPair S d} {c : ℤ} {L : Module.End ℂ S.Carrier} :
+    L ∈ (P.shift c).centralizer ↔ L ∈ P.centralizer := by
+  simp only [mem_centralizer_iff, GradedCoordSpace.grade_shift, LinearMap.isHomogeneous_shift_iff,
+    operator_shift]
+
+/-- The identification of the centralizer of a pair with the centralizer of its shift by `c`,
+with the same underlying endomorphisms. -/
+noncomputable def centralizerShiftEquiv (P : GradedPair S d) (c : ℤ) :
+    P.centralizer ≃ₗ[ℂ] (P.shift c).centralizer :=
+  LinearEquiv.ofEq _ _ (Submodule.ext fun _ ↦ mem_centralizer_shift_iff.symm)
+
+@[simp]
+theorem coe_centralizerShiftEquiv_apply (P : GradedPair S d) (c : ℤ) (L : P.centralizer) :
+    (P.centralizerShiftEquiv c L : Module.End ℂ S.Carrier) = L :=
+  LinearEquiv.coe_ofEq_apply _ L
+
+@[simp]
+theorem coe_centralizerShiftEquiv_symm_apply (P : GradedPair S d) (c : ℤ)
+    (L : (P.shift c).centralizer) :
+    ((P.centralizerShiftEquiv c).symm L : Module.End ℂ S.Carrier) = L := by
+  rw [centralizerShiftEquiv, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
+
+/-- The opposite pair of the shifted pair is the shift of the opposite pair. -/
+@[simp]
+theorem oppositePair_centralizerShiftEquiv (P : GradedPair S d) (c : ℤ) (L : P.centralizer) :
+    (P.shift c).oppositePair (P.centralizerShiftEquiv c L) = (P.oppositePair L).shift c :=
+  GradedPair.ext (by simp)
+
+end GradedPair
 
 /-! ### Restriction to image models -/
 

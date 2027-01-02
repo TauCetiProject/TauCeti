@@ -24,9 +24,10 @@ Both have degree `p²`, so the factor `W⁽ᵖ²⁾ → W` has degree one
 (`TauCeti.Isogeny.degree_eq_one_of_comp_eq_of_degree_le`) and is an isomorphism `W⁽ᵖ²⁾ ≅ W`.
 So `j(W) ^ (p ^ 2) = j(W⁽ᵖ²⁾) = j(W)` (Silverman V.3.1).
 
-In characteristic `p > 0` this says that a supersingular `j`-invariant lies in the subfield `𝔽_(p²)`
-of `K`. When `p = 1`, the characteristic-zero case, every curve counts as supersingular and the
-statement is the trivial `j ^ 1 = j`.
+In characteristic `p > 0` this says that a supersingular `j`-invariant lies in `K ∩ 𝔽_(p²)`, where
+`𝔽_(p²)` is the subfield with `p²` elements of an algebraic closure of `K`. The field `K` itself
+need not contain `𝔽_(p²)`; for example `K` can be `𝔽_p`. When `p = 1`, the characteristic-zero case,
+every curve counts as supersingular and the statement is the trivial `j ^ 1 = j`.
 
 ## Main results
 
@@ -50,8 +51,8 @@ namespace WeierstrassCurve
 variable {K : Type*} [Field K] (p : ℕ) [ExpChar K p] (W : WeierstrassCurve K) [W.IsElliptic]
 
 /-- **A supersingular `j`-invariant is fixed by the `p²`-power map**: if `W` is supersingular, then
-`j(W) ^ (p ^ 2) = j(W)`, so in characteristic `p > 0` the `j`-invariant lies in `𝔽_(p²)`; when
-`p = 1` the statement is trivial (Silverman V.3.1). -/
+`j(W) ^ (p ^ 2) = j(W)`, so in characteristic `p > 0` the `j`-invariant lies in the subfield
+`𝔽_(p²)` of an algebraic closure of `K`; when `p = 1` the statement is trivial (Silverman V.3.1). -/
 theorem IsSupersingular.j_pow_pow_two_eq_self (hW : W.IsSupersingular p) :
     W.j ^ p ^ 2 = W.j := by
   obtain ⟨v, hv, -⟩ :=
@@ -72,8 +73,8 @@ variable {K : Type*} [Field K] (p : ℕ) [ExpChar K p]
 
 /-- **The supersingular `j`-locus is fixed by the `p²`-power map**: every supersingular
 `j`-invariant over a field of exponential characteristic `p` satisfies `j ^ (p ^ 2) = j`. In
-characteristic `p > 0` this places the supersingular `j`-locus in `𝔽_(p²)`; when `p = 1` the
-statement is trivial. -/
+characteristic `p > 0` this places the supersingular `j`-locus in the subfield `𝔽_(p²)` of an
+algebraic closure of `K`; when `p = 1` the statement is trivial. -/
 theorem pow_pow_two_eq_self_of_mem_supersingularJInvariants {j : K}
     (hj : j ∈ supersingularJInvariants K p) : j ^ p ^ 2 = j := by
   obtain ⟨W, _, hW, rfl⟩ := mem_supersingularJInvariants.1 hj

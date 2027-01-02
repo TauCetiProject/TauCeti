@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
-public import TauCeti.Geometry.Lie.SpecialLinear.RealEmbedding
+public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.ToGL
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
-public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
 # The special linear group as a global matrix-cover model

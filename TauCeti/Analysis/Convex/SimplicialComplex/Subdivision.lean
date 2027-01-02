@@ -59,6 +59,8 @@ dimension these common cells are smaller. So this need not be assumed.
 
 ## Main results
 
+* `Geometry.SimplicialComplex.isSubdivision_glue`: subdivisions of the pieces of a glued family
+  glue to a subdivision of the glued complex.
 * `Geometry.SimplicialComplex.simplexwise_affine_of_convexHull_subset`: affineness on each simplex
   passes to complexes whose simplices lie in the original simplices.
 * `Geometry.SimplicialComplex.exists_extension_of_intrinsicFrontier_subset_space`: a complex `L`
@@ -112,6 +114,20 @@ theorem IsSubdivision.trans (h' : K''.IsSubdivision K') (h : K'.IsSubdivision K)
   obtain ⟨t, ht, hst⟩ := h'.exists_convexHull_subset hs
   obtain ⟨u, hu, htu⟩ := h.exists_convexHull_subset ht
   exact ⟨u, hu, hst.trans htu⟩
+
+/-- Subdivisions of the complexes of a glued family glue to a subdivision of the glued complex. -/
+theorem isSubdivision_glue {ι : Type*} {L K : ι → SimplicialComplex 𝕜 E}
+    (h : ∀ i, (L i).IsSubdivision (K i))
+    (hL : ∀ i j, ∀ ⦃s t : Finset E⦄, s ∈ (L i).faces → t ∈ (L j).faces →
+      convexHull 𝕜 ↑s ∩ convexHull 𝕜 ↑t ⊆ convexHull 𝕜 (s ∩ t : Set E))
+    (hK : ∀ i j, ∀ ⦃s t : Finset E⦄, s ∈ (K i).faces → t ∈ (K j).faces →
+      convexHull 𝕜 ↑s ∩ convexHull 𝕜 ↑t ⊆ convexHull 𝕜 (s ∩ t : Set E)) :
+    (glue L hL).IsSubdivision (glue K hK) where
+  space_eq := by simp only [space_glue, (h _).space_eq]
+  exists_convexHull_subset s hs := by
+    obtain ⟨i, hs⟩ := (mem_glue_faces hL).1 hs
+    obtain ⟨t, ht, hst⟩ := (h i).exists_convexHull_subset hs
+    exact ⟨t, (mem_glue_faces hK).2 ⟨i, ht⟩, hst⟩
 
 /-- A map affine on each face of `K` is affine on each face of a complex whose simplices lie in
 simplices of `K`. -/

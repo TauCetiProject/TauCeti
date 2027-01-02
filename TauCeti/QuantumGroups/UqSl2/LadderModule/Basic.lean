@@ -12,8 +12,9 @@ public import TauCeti.QuantumGroups.UqSl2.Commutator
 public import TauCeti.QuantumGroups.UqSl2.QuantumTrace
 public import TauCeti.QuantumGroups.UqSl2.Weights
 
-
 import Mathlib.Tactic
+import TauCeti.LinearAlgebra.Basis.MaxSupport
+import TauCeti.QuantumGroups.UqSl2.HighestWeight
 
 /-!
 # The signed ladder modules of `U_q(sl₂)`
@@ -47,6 +48,8 @@ determines a unique module map from `L_m^ε` that sends `v₀` to `v`, and more 
   `E`, `F`, `K` on the ladder vectors, as a module map.
 * `TauCeti.UqSl2.LadderModule.lift`: the module map determined by a highest vector of weight
   `ε q^m` whose lowering string has length at most `m + 1`.
+* `TauCeti.UqSl2.LadderModule.liftEquiv`: the corresponding recognition equivalence when the
+  highest vector is nonzero and the target has complex dimension `m + 1`.
 
 ## Main results
 
@@ -399,32 +402,22 @@ private theorem span_singleton_eq_top
     (hq : quantumFactorial q m ≠ 0)
     {x : LadderModule q m ε} (hx : x ≠ 0) : Submodule.span (UqSl2 q) {x} = ⊤ := by
   set N := Submodule.span (UqSl2 q) {x}
-  -- Let `j₀` be the largest index of a nonzero coordinate of `x`.
-  have hs : ((basis q m ε).repr x).support.Nonempty := by
-    rw [Finsupp.support_nonempty_iff, Ne, LinearEquiv.map_eq_zero_iff]
-    exact hx
-  set j₀ := ((basis q m ε).repr x).support.max' hs
-  have hj₀ : (j₀ : ℕ) ≤ m := Nat.le_of_lt_succ j₀.isLt
-  -- Then `E ^ j₀ • x` is a nonzero multiple of `v₀`.
+  -- Let `v_j` be the last basis vector occurring in `x`. Then `E ^ j • x` is a nonzero multiple
+  -- of `v₀`.
   have hv₀ : vec q m ε 0 ∈ N := by
-    have hmem : e q ^ (j₀ : ℕ) • x ∈ N := N.smul_mem _ (Submodule.mem_span_singleton_self x)
-    rw [← (basis q m ε).sum_repr x] at hmem
-    rw [Finset.smul_sum, Finset.sum_eq_single j₀] at hmem
-    · rw [smul_comm, ← vec_coe, e_pow_smul_vec, sub_self, smul_smul] at hmem
-      refine vec_mem_of_smul_mem (mul_ne_zero ?_ ?_) hmem
-      · exact Finsupp.mem_support_iff.mp (Finset.max'_mem _ hs)
-      · apply Finset.prod_ne_zero_iff.mpr
-        intro i hi
-        have hi := Finset.mem_range.mp hi
-        exact mul_ne_zero (Int.cast_ne_zero.mpr ε.ne_zero)
-          (quantumInteger_ne_zero_of_quantumFactorial_ne_zero hq (by omega) (by omega))
-    · intro i _ hi
-      by_cases his : i ∈ ((basis q m ε).repr x).support
-      · have hlt : i < j₀ := lt_of_le_of_ne (Finset.le_max' _ i his) hi
-        rw [smul_comm, ← vec_coe, e_pow_smul_vec, vec_eq_zero_of_neg (by omega), smul_zero,
-          smul_zero]
-      · rw [Finsupp.notMem_support_iff.mp his, zero_smul, smul_zero]
-    · simp
+    obtain ⟨j, hj, hxj⟩ := (basis q m ε).exists_repr_ne_zero_and_apply_eq_smul
+      (fun j => Algebra.lsmul ℂ ℂ (LadderModule q m ε) (e q ^ (j : ℕ)))
+      (fun j i hij => by
+        simp only [Algebra.lsmul_coe]
+        rw [← vec_coe, e_pow_smul_vec, vec_eq_zero_of_neg (by omega), smul_zero])
+      hx
+    have hmem : e q ^ (j : ℕ) • x ∈ N := N.smul_mem _ (Submodule.mem_span_singleton_self x)
+    simp only [Algebra.lsmul_coe] at hxj
+    rw [hxj, ← vec_coe, e_pow_smul_vec, sub_self, smul_smul] at hmem
+    refine vec_mem_of_smul_mem (mul_ne_zero hj (Finset.prod_ne_zero_iff.mpr fun i hi => ?_)) hmem
+    have hi := Finset.mem_range.mp hi
+    exact mul_ne_zero (Int.cast_ne_zero.mpr ε.ne_zero)
+      (quantumInteger_ne_zero_of_quantumFactorial_ne_zero hq (by omega) (by omega))
   -- The powers of `F` recover every basis vector from `v₀`.
   have hbasis (i : Fin (m + 1)) : basis q m ε i ∈ N := by
     have hmem : f q ^ (i : ℕ) • vec q m ε 0 ∈ N := N.smul_mem _ hv₀
@@ -655,6 +648,36 @@ theorem lift_injective (hv0 : v ≠ 0) : Function.Injective (lift hq hv he hf) :
     (quantumFactorial_ne_zero hq _)
   LinearMap.injective_of_ne_zero fun h0 => hv0 <| by
     rw [← lift_vec_zero hq hv he hf, h0, LinearMap.zero_apply]
+
+/-- At a generic parameter, a `UqSl2 q`-module of complex dimension `m + 1` with a nonzero
+vector `v` of weight `ε q^m` killed by `E` is isomorphic to `L_m^ε`, via `lift`.
+The terminal lowering relation follows from the finite highest-weight theorem. -/
+noncomputable def liftEquiv (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1) :
+    LadderModule q m ε ≃ₗ[UqSl2 q] V := by
+  letI : Module.Finite ℂ V := Module.finite_of_finrank_pos (by rw [hdim]; omega)
+  have hf : f q ^ (m + 1) • v = 0 :=
+    f_pow_succ_smul_eq_zero_of_highest_weight_vector hq hv he
+  let φ := lift hq hv he hf
+  have hinj := lift_injective hq hv he hf hv0
+  have hsurj : Function.Surjective (φ.restrictScalars ℂ) :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      (by rw [finrank_eq, hdim])).mp hinj
+  exact LinearEquiv.ofBijective φ ⟨hinj, hsurj⟩
+
+/-- The recognition equivalence has `lift` as its underlying map. -/
+@[simp]
+theorem liftEquiv_apply (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1)
+    (x : LadderModule q m ε) :
+    liftEquiv hq hv he hv0 hdim x = lift hq hv he (by
+      let : Module.Finite ℂ V := Module.finite_of_finrank_pos (by rw [hdim]; omega)
+      exact f_pow_succ_smul_eq_zero_of_highest_weight_vector hq hv he) x := by
+  rw [liftEquiv]
+  rfl
+
+/-- The recognition equivalence sends the highest ladder vector to the chosen vector. -/
+theorem liftEquiv_vec_zero (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1) :
+    liftEquiv hq hv he hv0 hdim (vec q m ε 0) = v := by
+  rw [liftEquiv_apply, lift_vec_zero]
 
 include hq in
 /-- An invariant functional on `L_m^ε`, that is a module map to the trivial module, is determined

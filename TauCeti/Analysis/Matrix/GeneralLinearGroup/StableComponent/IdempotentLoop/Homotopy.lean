@@ -163,8 +163,7 @@ private theorem IsLoop.pencilIdempotent_map {S : Type*} [NormedRing S] [NormedAl
   have h1 : (companionPencil d p 1).map φ = companionPencil d (p.map (φ : R →+* S)) 1 := by
     simpa using companionPencil_map (d := d) (φ : R →+* S) p 1
   have hS : (-superdiagonalShift (d + 1) : Matrix _ _ R).map φ = -superdiagonalShift (d + 1) := by
-    ext i j
-    simp [superdiagonalShift_apply, apply_ite φ]
+    simp [Matrix.map_neg]
   have hy : (pencilSlope d p).map φ = pencilSlope d (p.map (φ : R →+* S)) := by
     rw [pencilSlope, pencilSlope, ← h1, ← hS]
     simp only [← AlgHom.mapMatrix_apply]
@@ -237,9 +236,8 @@ private theorem mk_pencilIdempotent_X_pow {k : ℕ} (hk : k ≤ d) :
   rw [Subsingleton.elim (StableComponentGroup.mk ℂ _ c) 1, map_one, one_mul, hm, map_nsmul,
     ← natCast_zsmul, ← StableComponentGroup.mk_scalar_fourierUnit] at hu'
   have key := congrArg (StableComponentGroup.windingNumber 1) hu'
-  simp only [StableComponentGroup.windingNumber_mk] at key
-  rw [ContinuousMap.windingNumberHom_of_coe_eq_fourier hdet,
-    ContinuousMap.windingNumberHom_of_coe_eq_fourier (k := m) (by ext; simp)] at key
+  rw [StableComponentGroup.windingNumber_mk, ContinuousMap.windingNumberHom_of_coe_eq_fourier hdet,
+    StableComponentGroup.windingNumber_mk_scalar_fourierUnit] at key
   exact_mod_cast (Multiplicative.ofAdd.injective key).symm
 
 private theorem isIdempotentElem_zero_one : IsIdempotentElem ((0, 1) : ℂ × ℂ) := by

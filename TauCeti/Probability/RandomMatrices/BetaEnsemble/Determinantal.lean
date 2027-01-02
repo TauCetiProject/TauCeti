@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
+public import TauCeti.MeasureTheory.Function.L2Space.HalfLineTranslate
 public import TauCeti.Probability.Determinantal.Count
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
 import Mathlib.Data.Nat.Factorial.SuperFactorial
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Tail
 import TauCeti.Data.Nat.Factorial.SuperFactorial
 
 /-!
@@ -39,11 +42,16 @@ where `sf(n) = 1! 2! ⋯ n!` is the superfactorial.
 
 ## Main results
 
+* `TauCeti.Probability.hasDerivAt_deriv_hermiteEnsembleFunction`: the Hermite equation of `φₖ`.
 * `TauCeti.Probability.integral_hermiteEnsembleFunction_mul_hermiteEnsembleFunction`: for `n ≠ 0`
   the functions `hermiteEnsembleFunction n k` are orthonormal in `L²(ℝ)`.
 * `TauCeti.Probability.integral_hermiteKernel_mul_hermiteKernel` and
   `TauCeti.Probability.integral_hermiteKernel_mul_hermiteEnsembleFunction`: the Hermite kernel is
   the kernel of the orthogonal projection onto the span of the `φₖ`, `k < n`.
+* `TauCeti.Probability.det_hermiteEnsembleFunction`: the determinant `det [φᵢ(xⱼ)]` is a multiple of
+  `exp (-(n / 4) ∑ⱼ xⱼ²)` times the Vandermonde determinant.
+* `TauCeti.Probability.det_hermiteEnsembleFunction_mul_sign_det_vandermonde`: this determinant times
+  the sign of the Vandermonde determinant is a multiple of the density at `β = 1`.
 * `TauCeti.Probability.hermiteBetaPartition_two`: the partition function at `β = 2` is
   `sf(n) (2π) ^ (n / 2) / n ^ (n² / 2)`; `TauCeti.Probability.log_hermiteBetaPartition_two` is its
   logarithm.
@@ -56,6 +64,11 @@ where `sf(n) = 1! 2! ⋯ n!` is the superfactorial.
   `TauCeti.Probability.measureReal_hermiteBetaEnsemble_two_particleCount_eq_zero`: the expectation
   of `z ^ N(B)` for the number `N(B)` of particles in `B` is `det (I + (z - 1) [∫_B φᵢ φⱼ])`, and
   the probability that no particle lies in `B` is `det (I - [∫_B φᵢ φⱼ])`.
+* `TauCeti.Probability.measureReal_hermiteBetaEnsemble_two_forall_le`: the distribution function of
+  the largest particle at `β = 2` is `det (I - G)` for the Gram matrix `G` in `L²(0, ∞)` of the
+  translates of the first `n` Hermite functions, dilated by any `c > 0`.
+* `TauCeti.Probability.inv_mul_hermiteKernel_add_inv_mul`: an affine rescaling of the Hermite kernel
+  in terms of dilated and translated Hermite functions.
 * `TauCeti.Probability.integral_hermiteKernel_self`: `∫ Kₙ(x, x) dx = n`.
 * `TauCeti.Probability.hermiteKernel_self_nonneg`, `TauCeti.Probability.abs_hermiteKernel_le` and
   `TauCeti.Probability.integrable_hermiteKernel_self`: the diagonal `Kₙ(x, x)` is nonnegative and
@@ -118,6 +131,15 @@ theorem continuous_hermiteEnsembleFunction (n k : ℕ) :
     Continuous (hermiteEnsembleFunction n k) :=
   continuous_dilatedHermiteFunction _ k
 
+/-- **The Hermite equation at the scale of the ensembles**:
+`φₖ''(x) = (n / 2) ((n / 2) x² - (2k + 1)) φₖ(x)` for the functions `φₖ` of the ensemble of
+size `n`. -/
+theorem hasDerivAt_deriv_hermiteEnsembleFunction (n k : ℕ) (x : ℝ) :
+    HasDerivAt (deriv (hermiteEnsembleFunction n k))
+      (n / 2 * (n / 2 * x ^ 2 - (2 * k + 1)) * hermiteEnsembleFunction n k x) x := by
+  have h := hasDerivAt_deriv_dilatedHermiteFunction √(n / 2) k x
+  rwa [mul_pow, sq_sqrt (by positivity), ← hermiteEnsembleFunction_eq_dilatedHermiteFunction] at h
+
 /-- The dilated Hermite functions are square integrable. -/
 theorem memLp_two_hermiteEnsembleFunction (n k : ℕ) :
     MemLp (hermiteEnsembleFunction n k) 2 volume :=
@@ -157,6 +179,19 @@ theorem hermiteKernel_eq_sum (n : ℕ) (x y : ℝ) :
   simp only [star_trivial]
   exact Fin.sum_univ_eq_sum_range (fun k ↦ hermiteEnsembleFunction n k x *
     hermiteEnsembleFunction n k y) n
+
+/-- **Affine rescaling of the Hermite kernel**: for `0 < b` the rescaled kernel
+`b⁻¹ Kₙ(a + b⁻¹ y, a + b⁻¹ z)` is the sum over `k < n` of the products of the Hermite functions
+dilated by `b⁻¹ √(n / 2)`, at the points `y + b a` and `z + b a`. -/
+theorem inv_mul_hermiteKernel_add_inv_mul (n : ℕ) {b : ℝ} (hb : 0 < b) (a y z : ℝ) :
+    b⁻¹ * hermiteKernel n (a + b⁻¹ * y) (a + b⁻¹ * z) = ∑ k ∈ Finset.range n,
+      dilatedHermiteFunction (b⁻¹ * √(n / 2)) k (y + b * a) *
+        dilatedHermiteFunction (b⁻¹ * √(n / 2)) k (z + b * a) := by
+  have hb' : 0 ≤ b⁻¹ := inv_nonneg.2 hb.le
+  have h (x : ℝ) : b⁻¹ * (x + b * a) = a + b⁻¹ * x := by
+    rw [mul_add, inv_mul_cancel_left₀ hb.ne', add_comm]
+  simp only [hermiteKernel_eq_sum, hermiteEnsembleFunction_eq_dilatedHermiteFunction,
+    dilatedHermiteFunction_mul hb', h, mul_mul_mul_comm √b⁻¹, mul_self_sqrt hb', Finset.mul_sum]
 
 /-- The Hermite kernel is symmetric. -/
 theorem hermiteKernel_comm (n : ℕ) (x y : ℝ) : hermiteKernel n x y = hermiteKernel n y x := by
@@ -206,13 +241,15 @@ theorem integral_hermiteKernel_self (n : ℕ) : ∫ x, hermiteKernel n x x = n :
 
 /-! ### The determinantal density -/
 
-/-- The evaluation matrix of the dilated Hermite functions factors as a diagonal matrix of
-normalizations, the matrix of monic Hermite polynomials and a diagonal matrix of Gaussian
-factors; the polynomial matrix has the Vandermonde determinant of `√n x`. -/
-private theorem det_hermiteEnsembleFunction (x : Fin n → ℝ) :
+/-- **The determinant of the dilated Hermite functions** at `n` points is an explicit constant times
+the Gaussian factors `exp (-(n / 4) xⱼ²)` and the Vandermonde determinant of the points. -/
+theorem det_hermiteEnsembleFunction (x : Fin n → ℝ) :
     det (Matrix.of fun i j : Fin n ↦ hermiteEnsembleFunction n i (x j)) =
       (∏ i : Fin n, √(√(n / 2)) / √((i : ℕ)! * √π)) * (∏ j : Fin n, √n ^ (j : ℕ)) *
         (∏ j, rexp (-(n * x j ^ 2 / 4))) * det (vandermonde x) := by
+  -- The evaluation matrix is a diagonal matrix of normalizations times the matrix `P` of monic
+  -- Hermite polynomials times a diagonal matrix of Gaussian factors, and `P` has the Vandermonde
+  -- determinant of `√n x`.
   set P : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i j ↦ aeval (√n * x j) (hermite i)
   have hM : (Matrix.of fun i j : Fin n ↦ hermiteEnsembleFunction n i (x j)) =
       diagonal (fun i : Fin n ↦ √(√(n / 2)) / √((i : ℕ)! * √π)) * P *
@@ -232,6 +269,22 @@ private theorem det_hermiteEnsembleFunction (x : Fin n → ℝ) :
     rw [hV, det_mul, det_diagonal] at h
     rw [← det_transpose, mul_comm, h, transpose_of]
   rw [hM, det_mul, det_mul, det_diagonal, det_diagonal, hP]
+  ring
+
+/-- **The determinant of the Hermite functions and the density at `β = 1`.** For the first `n`
+Hermite functions `φᵢ` at the scale of the ensemble of `n` particles, `det [φᵢ(xⱼ)]` times the sign
+of the Vandermonde determinant of `x` is a multiple of the density of the ensemble at `β = 1`. -/
+theorem det_hermiteEnsembleFunction_mul_sign_det_vandermonde (x : Fin n → ℝ) :
+    det (Matrix.of fun i j : Fin n ↦ hermiteEnsembleFunction n i (x j)) *
+        SignType.sign (vandermonde x).det =
+      (∏ i : Fin n, √(√(n / 2)) / √((i : ℕ)! * √π)) * (∏ j : Fin n, √n ^ (j : ℕ)) *
+        hermiteBetaPartition 1 n * hermiteBetaPDFReal 1 n x := by
+  have he : ∏ j, rexp (-(n * x j ^ 2 / 4)) = rexp (-(1 * n / 4) * ∑ i, x i ^ 2) := by
+    rw [← exp_sum, Finset.mul_sum]
+    exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ by ring)
+  rw [det_hermiteEnsembleFunction, he, hermiteBetaPDFReal_def, hermiteBetaWeight_eq, rpow_one,
+    ← self_mul_sign, mul_assoc _ (hermiteBetaPartition 1 n),
+    mul_inv_cancel_left₀ (hermiteBetaPartition_pos one_pos n).ne']
   ring
 
 /-- The normalizing constants of the dilated Hermite functions, squared, against the
@@ -355,5 +408,33 @@ theorem measureReal_hermiteBetaEnsemble_two_particleCount_eq_zero (n : ℕ) {B :
   simpa using measureReal_determinantalEnsemble_particleCount_eq_zero
     (fun k : Fin n ↦ memLp_two_hermiteEnsembleFunction n k)
     integral_hermiteEnsembleFunction_mul_star_hermiteEnsembleFunction hB
+
+/-- **The distribution function of the largest particle of the Hermite ensemble at `β = 2`.** For
+`n` particles, `c > 0` and `√(n / 2) t = c τ`, the probability that all particles are at most `t` is
+`det (I - G)`, where `G = [∫_τ^∞ φᵢ φⱼ]` is the Gram matrix in `L²(0, ∞)` of the translates by `τ`
+of the first `n` Hermite functions `φₖ`, dilated by `c`. -/
+theorem measureReal_hermiteBetaEnsemble_two_forall_le (n : ℕ) {c t τ : ℝ} (hc : 0 < c)
+    (h : √(n / 2) * t = c * τ) : (hermiteBetaEnsemble 2 n).real {x | ∀ i, x i ≤ t} =
+      det (1 - gram ℝ fun i : Fin n ↦ tailTranslate (dilatedHermiteFunction c i) τ) := by
+  have hset : {x : Fin n → ℝ | ∀ i, x i ≤ t} = {x | particleCount x (Set.Ioi t) = 0} := by
+    ext
+    simp only [Set.mem_ofPred_eq, particleCount_eq_zero_iff, Set.mem_Ioi, not_lt]
+  have hG : (Matrix.of fun i j : Fin n ↦ ∫ x in Set.Ioi t,
+      hermiteEnsembleFunction n i x * hermiteEnsembleFunction n j x) =
+        gram ℝ fun i : Fin n ↦ tailTranslate (dilatedHermiteFunction c i) τ := by
+    ext i j
+    have hn : (0 : ℝ) < n := Nat.cast_pos.2 i.pos
+    -- The scale of the ensemble is `a c`, so its functions are dilations by `a` of the `φₖ`.
+    obtain ⟨a, ha, hac⟩ : ∃ a, 0 < a ∧ √(n / 2) = a * c :=
+      ⟨√(n / 2) / c, by positivity, (div_mul_cancel₀ _ hc.ne').symm⟩
+    have hτ : a * t = τ := mul_left_cancel₀ hc.ne' (by rw [← h, hac]; ring)
+    have hm (k : ℕ) := ((superexponentialDecay_dilatedHermiteFunction c k).comp_add_const τ).memLp 0
+      two_ne_zero
+    rw [gram_apply, of_apply, (hm i).inner_tailTranslate_tailTranslate_eq_integral_Ioi (hm j), ← hτ,
+      ← integral_comp_mul_left_Ioi' _ _ ha, smul_eq_mul, ← integral_const_mul]
+    simp only [hermiteEnsembleFunction_eq_dilatedHermiteFunction, hac,
+      dilatedHermiteFunction_mul ha.le, mul_mul_mul_comm √a, mul_self_sqrt ha.le]
+  rw [hset, measureReal_hermiteBetaEnsemble_two_particleCount_eq_zero n
+    measurableSet_Ioi.nullMeasurableSet, hG]
 
 end TauCeti.Probability

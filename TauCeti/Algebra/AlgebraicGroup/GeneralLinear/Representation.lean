@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.Coalgebra.Comodule.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
+public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
@@ -296,14 +297,13 @@ theorem matrixAction_corestrict (g : Matrix.GeneralLinearGroup (Fin n) R) :
     letI : Comodule R (coordinateHopfAlgebra R n) M' :=
       Corestrict (coordinateBialgHom (H := coordinateHopfAlgebra R n) c).toCoalgHom
     matrixAction (n := n) M' g =
-      matrixAction (n := m) M' (Units.map (LinearMap.toMatrixAlgEquiv c : Module.End R M →* _)
-        ((matrixAction M).toHomUnits g)) := by
+      matrixAction (n := m) M' (Representation.matrixHom (matrixAction M) c g) := by
   let _ : Comodule R (coordinateHopfAlgebra R n) M' :=
     Corestrict (coordinateBialgHom (H := coordinateHopfAlgebra R n) c).toCoalgHom
   rw [matrixAction_apply, matrixAction_apply, basePointsRepresentation_corestrict,
     mapDomain_coordinateBialgHom]
-  refine congrArg _ (congrArg (generalLinearToPoint m) (congrArg _ (Units.ext ?_)))
-  rw [MonoidHom.coe_toHomUnits, MonoidHom.coe_toHomUnits, matrixAction_apply]
+  refine congrArg _ (congrArg (generalLinearToPoint m) (Units.ext ?_))
+  rw [Representation.coe_matrixHom, Representation.coe_matrixHom, matrixAction_apply]
 
 /-- The composite of `ρ : GLₙ → GL(M) ≅ GLₘ`, for a basis `c` of `M`, with an algebraic
 representation of `GLₘ` has the composite of the differentials as its differential. -/

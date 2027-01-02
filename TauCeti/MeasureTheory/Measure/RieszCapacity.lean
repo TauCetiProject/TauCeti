@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.RegularityCompacts
 public import Mathlib.Probability.ConditionalProbability
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
-import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.MeasureTheory.OuterMeasure.Basic
 
@@ -39,9 +39,15 @@ sets.
 * `TauCeti.capacity_ne_zero_iff`: `capacity s A ≠ 0` exactly when some probability measure
   carried by `A` has finite `s`-energy.
 * `TauCeti.energy_dirac` evaluates the energy of a unit mass at a measurable singleton.
+* `TauCeti.energy_le_measure_univ_sq_add_energy`: for `0 ≤ s ≤ t`, the `s`-energy of `μ` is at most
+  its `t`-energy plus the square of its mass.
 * `TauCeti.energy_map`: the energy of a pushforward measure, as an integral against the measure.
   An isometric measurable embedding preserves energy (`Isometry.energy_map`) and capacity
   (`Isometry.capacity_image`).
+* `TauCeti.energy_restrict_eq_lintegral_indicator`: the energy of the restriction of `μ` to `K`, as
+  an integral of the kernel over `K ×ˢ K` against `μ.prod μ`.
+* `TauCeti.measure_sq_le_energy_restrict`: for `s ≥ 0`, on a set whose points are at distance at
+  most `1` from each other, the squared mass is at most the energy.
 * `TauCeti.capacity_mono`: capacity is monotone in the set.
 * `TauCeti.capacity_zero_left`: a nonempty set has `0`-capacity `1`, when singletons are
   measurable; for `s ≤ 0` its `s`-capacity is nonzero (`TauCeti.capacity_ne_zero_of_nonpos`).
@@ -50,6 +56,8 @@ sets.
   (`TauCeti.energy_eq_top_of_measure_singleton_ne_zero`).
 * `TauCeti.energy_cond_le`: the energy of the conditional measure `μ[|K]` is at most the energy
   of `μ` divided by `μ K ^ 2`.
+* `TauCeti.le_capacity_of_mul_energy_restrict_le`: a lower bound for the capacity of `K` from the
+  mass that a measure gives to `K` and the energy of its restriction to `K`.
 * `TauCeti.capacity_eq_iSup_isCompact`: in a second-countable space with a completely
   metrizable topology and its Borel σ-algebra (the metric itself need not be complete), the
   capacity of any set is the supremum of the capacities of its compact subsets;
@@ -110,6 +118,22 @@ theorem energy_mono {μ ν : Measure X} (h : μ ≤ ν) (s : ℝ) : energy s μ 
 theorem energy_zero_left (μ : Measure X) : energy 0 μ = μ univ ^ 2 := by
   simp [energy, pow_two]
 
+/-- For `0 ≤ s ≤ t`, the `s`-energy of a measure `μ` is at most its `t`-energy plus the square of
+its total mass. In particular, a finite measure of finite `t`-energy has finite `s`-energy. -/
+theorem energy_le_measure_univ_sq_add_energy {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
+    (μ : Measure X) : energy s μ ≤ μ univ ^ 2 + energy t μ := by
+  -- the kernel of exponent `s` is at most `1` at distances at least `1`, and at most the kernel of
+  -- exponent `t` at smaller distances
+  have h (d : ℝ≥0∞) : d ^ (-s) ≤ 1 + d ^ (-t) := by
+    rcases le_total 1 d with hd | hd
+    · have := ENNReal.rpow_le_rpow_of_exponent_le hd (neg_nonpos.2 hs)
+      exact (this.trans_eq ENNReal.rpow_zero).trans le_self_add
+    · exact (ENNReal.rpow_le_rpow_of_exponent_ge hd (neg_le_neg hst)).trans le_add_self
+  calc energy s μ ≤ ∫⁻ x, ∫⁻ y, 1 + edist x y ^ (-t) ∂μ ∂μ :=
+        lintegral_mono fun x ↦ lintegral_mono fun y ↦ h _
+    _ = μ univ ^ 2 + energy t μ := by
+        simp [lintegral_add_left measurable_const, energy_def, pow_two]
+
 /-- The `s`-energy of the pushforward of an s-finite measure `μ` along a measurable map `f`, as
 an integral against `μ`. -/
 theorem energy_map [OpensMeasurableSpace X] [SecondCountableTopology X] {Z : Type*}
@@ -125,6 +149,31 @@ theorem _root_.Isometry.energy_map {Y : Type*} [PseudoEMetricSpace Y] [Measurabl
     {f : X → Y} (hf : Isometry f) (hm : MeasurableEmbedding f) (s : ℝ) (μ : Measure X) :
     energy s (μ.map f) = energy s μ := by
   simp only [energy_def, hm.lintegral_map, hf.edist_eq]
+
+/-- The `s`-energy of the restriction of an s-finite measure `μ` to a null measurable set `K`, with
+the restriction moved to the kernel: it is the integral over `μ.prod μ` of the Riesz kernel cut off
+outside `K ×ˢ K`. -/
+theorem energy_restrict_eq_lintegral_indicator [OpensMeasurableSpace X]
+    [SecondCountableTopology X] {μ : Measure X} [SFinite μ] {K : Set X}
+    (hK : NullMeasurableSet K μ) (s : ℝ) :
+    energy s (μ.restrict K) =
+      ∫⁻ p, (K ×ˢ K).indicator (fun p ↦ edist p.1 p.2 ^ (-s)) p ∂μ.prod μ := by
+  have hk : Measurable fun p : X × X ↦ edist p.1 p.2 ^ (-s) := measurable_edist.pow_const _
+  rw [lintegral_indicator₀ (hK.prod hK), ← Measure.prod_restrict,
+    lintegral_prod _ hk.aemeasurable, energy_def]
+
+/-- For `s ≥ 0`, if any two points of a null measurable set `K` are at distance at most `1`, then
+the square of the mass `μ K` is at most the `s`-energy of the restriction of `μ` to `K`: the Riesz
+kernel is at least `1` on `K ×ˢ K`. -/
+theorem measure_sq_le_energy_restrict {μ : Measure X} {K : Set X} (hK : NullMeasurableSet K μ)
+    (hK1 : ∀ x ∈ K, ∀ y ∈ K, edist x y ≤ 1) {s : ℝ} (hs : 0 ≤ s) :
+    μ K ^ 2 ≤ energy s (μ.restrict K) := by
+  have h : energy 0 (μ.restrict K) = μ K ^ 2 := by simp
+  rw [← h, energy_def, energy_def]
+  refine lintegral_mono_ae ((ae_restrict_mem₀ hK).mono fun x hx ↦
+    lintegral_mono_ae ((ae_restrict_mem₀ hK).mono fun y hy ↦ ?_))
+  rw [neg_zero, ENNReal.rpow_zero, ENNReal.rpow_neg, ENNReal.one_le_inv]
+  exact ENNReal.rpow_le_one (hK1 x hx y hy) hs
 
 /-- The **Riesz `s`-capacity** of a set `A`: the supremum, over the probability measures `μ` with
 `μ Aᶜ = 0`, of the inverse `s`-energy `(energy s μ)⁻¹`. Measures of infinite energy contribute
@@ -241,6 +290,22 @@ theorem energy_cond_le (μ : Measure X) (K : Set X) (s : ℝ) :
         energy_smul_measure s _ (ENNReal.inv_ne_top.2 hK)
     _ ≤ (μ K)⁻¹ ^ 2 * energy s μ := by gcongr; exact Measure.restrict_le_self
     _ = energy s μ / μ K ^ 2 := by rw [← ENNReal.inv_pow, div_eq_mul_inv, mul_comm]
+
+/-- A lower bound for capacity by conditioning: if a measure `μ` gives the null measurable set `K` a
+finite nonzero mass, and the `s`-energy of its restriction to `K` is at most `c⁻¹ * μ K ^ 2`, then
+`K` has `s`-capacity at least `c`. -/
+theorem le_capacity_of_mul_energy_restrict_le {K : Set X} {μ : Measure X} {c : ℝ≥0∞}
+    (hK : NullMeasurableSet K μ) (h0 : μ K ≠ 0) (htop : μ K ≠ ∞)
+    (h : c * energy s (μ.restrict K) ≤ μ K ^ 2) : c ≤ capacity s K := by
+  have := cond_isProbabilityMeasure_of_finite h0 htop
+  have hcond : (μ.restrict K)[|K] = μ[|K] := by
+    simp [ProbabilityTheory.cond, Measure.restrict_restrict₀' hK]
+  have henergy : energy s μ[|K] ≤ energy s (μ.restrict K) / μ K ^ 2 := by
+    simpa [hcond] using energy_cond_le (μ.restrict K) K s
+  refine le_trans ?_ (inv_energy_le_capacity μ[|K] (mem_ae_iff.1 (ae_cond_mem₀ hK)))
+  refine (ENNReal.le_inv_iff_mul_le).2 ((mul_le_mul_right henergy c).trans ?_)
+  rw [← mul_div_assoc]
+  exact ENNReal.div_le_of_le_mul (by simpa using h)
 
 section Regularity
 

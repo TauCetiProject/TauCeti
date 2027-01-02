@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Gegenbauer.GeneratingFunction
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
-import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 
 /-!
 # The generating function of the Legendre polynomials
@@ -28,11 +26,11 @@ for `|h| > max (|z + w|, |z - w|)`; on `-1 ≤ x ≤ 1` both moduli are `1`, and
 `x ∓ (x² - 1)^{1/2}`. Since `Pₙ = Cₙ^{(1/2)}` (`TauCeti.eval_gegenbauer_one_div_two`), the first
 expansion is the case `λ = 1/2` of the generating function of the Gegenbauer polynomials,
 `Polynomial.hasSum_gegenbauer_cpow`, and the formal generating function `G = ∑ₙ Pₙ(z) Xⁿ` in `ℂ⟦X⟧`
-is the binomial power `(1 - 2zX + X²)^{-1/2}` (`Polynomial.mk_eval_gegenbauer`).
+is the binomial power `(1 - 2zX + X²)^{-1/2}` (`Polynomial.mk_eval_gegenbauer`); see
+`TauCeti/RingTheory/Polynomial/ShiftedLegendre/GeneratingFunction.lean`.
 
 ## Main results
 
-* `Complex.mk_legP_sq_mul_eq_one`: the formal identity `(1 - 2zX + X²) G² = 1` in `ℂ⟦X⟧`.
 * `Complex.hasSum_legP_mul_pow`: **the generating function** (DLMF 14.7.19 and its complex form
   of DLMF §14.21(iii)), `∑ₙ Pₙ(z) hⁿ = (1 - 2zh + h²)^{-1/2}` for `|h| < |z ± w|`.
 * `Complex.hasSum_legP_mul_pow_of_abs_le_one`, `Complex.hasSum_legP_mul_pow_of_norm_lt_sub_sqrt`:
@@ -55,10 +53,9 @@ in `TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre` relates to the complex on
 
 Adapted from lean-DLMF (https://github.com/bjbraams/lean-DLMF),
 `DLMF/Legendre/GeneratingPolynomials.lean` (`GeneratingSeries.generatingSeries_ode`,
-`GeneratingSeries.quadratic_generatingSeries_sq`, `GeneratingSeries.sq_inj`,
-`GeneratingSeries.binomialSeries_mul`, `GeneratingSeries.generating`), rewritten for Mathlib's
-`Polynomial.shiftedLegendre`. The argument with the formal generating series and the two binomial
-series is carried out for the Gegenbauer polynomials in
+`GeneratingSeries.sq_inj`, `GeneratingSeries.binomialSeries_mul`, `GeneratingSeries.generating`),
+rewritten for Mathlib's `Polynomial.shiftedLegendre`. The argument with the formal generating series
+and the two binomial series is carried out for the Gegenbauer polynomials in
 `TauCeti/RingTheory/Polynomial/Jacobi/Gegenbauer/GeneratingFunction.lean` and
 `TauCeti/Analysis/SpecialFunctions/Jacobi/Gegenbauer/GeneratingFunction.lean`.
 
@@ -79,20 +76,6 @@ namespace Complex
 theorem legP_zero (z : ℂ) :
     ((shiftedLegendre 0).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = 1 := by
   simp
-
-/-- The formal generating function `G = ∑ₙ Pₙ(z) Xⁿ` of the Legendre polynomials satisfies
-`(1 - 2zX + X²) G² = 1` in `ℂ⟦X⟧`: `G` is the formal power series of `(1 - 2zX + X²)^{-1/2}`. -/
-theorem mk_legP_sq_mul_eq_one (z : ℂ) :
-    (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) *
-        (PowerSeries.mk fun n =>
-          ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)) ^ 2 = 1 := by
-  set Q : PowerSeries ℂ := 1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2
-  have hG : (PowerSeries.mk fun n =>
-      ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)) =
-        Q.binomialPow (-(1 / 2) : ℂ) := by
-    simp only [Q, ← mk_eval_gegenbauer, TauCeti.eval_gegenbauer_one_div_two]
-  rw [hG, mul_comm]
-  exact PowerSeries.pow_binomialPow_mul_eq_one (by simp [Q]) (by norm_num)
 
 /-- The generating function of the Legendre polynomials in the product form: if
 `ζ₁ + ζ₂ = 2z`, `ζ₁ζ₂ = 1` and `|hζ₁|, |hζ₂| < 1`, then `∑ₙ Pₙ(z) hⁿ = (1 - 2zh + h²)^{-1/2}`. -/

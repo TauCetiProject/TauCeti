@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.MeasureTheory.Integral.Layercake
 
 /-!
 # Consequences of the uniqueness of Haar measure
@@ -47,6 +48,9 @@ a single set of positive finite measure are equal.
   measure is right-invariant and inversion-invariant.
 * `MeasureTheory.Measure.isHaarMeasure_of_isMulRightInvariant_of_compactSpace`: a nonzero finite
   right-invariant measure on a compact group is a Haar measure.
+* `MeasureTheory.Measure.exists_eq_nnreal_smul_of_isMulRightInvariant`: on a second-countable
+  locally compact group, a right-invariant measure finite on compact sets is a multiple of any right
+  Haar measure. The group need not be unimodular.
 * `MeasureTheory.Measure.isMulRightInvariant_of_isHaarMeasure_of_isMulRightInvariant`: on a
   second-countable locally compact group, if one Haar measure is right-invariant, all of them are.
 * `MonoidHom.map_haar_eq_self`: a continuous surjective endomorphism of a locally compact group
@@ -54,6 +58,10 @@ a single set of positive finite measure are equal.
 * `MeasureTheory.Measure.coe_haarScalarFactor_ne_zero`: the scalar factor between two Haar
   measures is nonzero as a real number. The additive version is
   `MeasureTheory.Measure.coe_addHaarScalarFactor_ne_zero`.
+* `MeasureTheory.Measure.lintegral_ofReal_eq_haarScalarFactor_mul_of_continuous`: the integrals of
+  the positive part of a continuous function for two Haar measures, regular or not, differ by the
+  scalar factor. The additive version is
+  `MeasureTheory.Measure.lintegral_ofReal_eq_addHaarScalarFactor_mul_of_continuous`.
 
 All of the `MeasureTheory.Measure` results above have additive versions.
 -/
@@ -61,7 +69,7 @@ All of the `MeasureTheory.Measure` results above have additive versions.
 public section
 
 open MeasureTheory MeasureTheory.Measure
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 /-- A continuous group isomorphism into a second-countable locally compact group is nonsingular
 for any Haar measures on its source and target. -/
@@ -208,6 +216,24 @@ theorem haar_apply_le_haar_apply_iff {G : Type*} [Group G] [TopologicalSpace G]
   rw [isMulLeftInvariant_eq_smul μ ν]
   simp [ENNReal.mul_le_mul_iff_right, (haarScalarFactor_pos_of_isHaarMeasure μ ν).ne']
 
+/-- **Uniqueness of right Haar measure**: on a second countable locally compact group, a right
+invariant measure `ν` that is finite on compact sets is a multiple of any right Haar measure `μ`,
+that is of any right invariant measure finite on compact sets and positive on nonempty open sets. -/
+@[to_additive /-- **Uniqueness of right Haar measure**: on a second countable locally compact
+additive group, a right invariant measure `ν` that is finite on compact sets is a multiple of any
+right Haar measure `μ`, that is of any right invariant measure finite on compact sets and positive
+on nonempty open sets. -/]
+theorem exists_eq_nnreal_smul_of_isMulRightInvariant {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [MeasurableSpace G]
+    [BorelSpace G] (ν μ : Measure G) [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν]
+    [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure] :
+    ∃ c : ℝ≥0, ν = c • μ := by
+  have : μ.inv.IsHaarMeasure := {}
+  -- The images under inversion are left invariant.
+  obtain ⟨c, hc⟩ : ∃ c : ℝ≥0, ν.inv = c • μ.inv := ⟨_, isMulLeftInvariant_eq_smul ν.inv μ.inv⟩
+  exact ⟨c, by rw [← Measure.inv_inv ν, hc, Measure.inv_def,
+    Measure.map_smul _ measurable_inv.aemeasurable, ← Measure.inv_def, Measure.inv_inv]⟩
+
 /-- **One right invariant Haar measure makes all of them right invariant**: on a second countable
 locally compact group any two left Haar measures are proportional. -/
 @[to_additive /-- **One right invariant additive Haar measure makes all of them right invariant**:
@@ -227,6 +253,28 @@ theorem coe_haarScalarFactor_ne_zero {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] (μ' μ : Measure G)
     [IsHaarMeasure μ'] [IsHaarMeasure μ] : (haarScalarFactor μ' μ : ℝ) ≠ 0 :=
   NNReal.coe_ne_zero.2 (haarScalarFactor_pos_of_isHaarMeasure μ' μ).ne'
+
+/-- On a locally compact group, the integrals of the positive part of a continuous function for two
+Haar measures differ by the scalar factor of the measures. The measures need not be regular, because
+the sets `{x | t < f x}` are open. -/
+@[to_additive lintegral_ofReal_eq_addHaarScalarFactor_mul_of_continuous /-- On a locally compact
+additive group, the integrals of the positive part of a continuous function for two additive Haar
+measures differ by the scalar factor of the measures. The measures need not be regular, because the
+sets `{x | t < f x}` are open. -/]
+theorem lintegral_ofReal_eq_haarScalarFactor_mul_of_continuous {G : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G]
+    [BorelSpace G] (μ ν : Measure G) [μ.IsHaarMeasure] [ν.IsHaarMeasure] {f : G → ℝ}
+    (hf : Continuous f) :
+    ∫⁻ x, ENNReal.ofReal (f x) ∂μ = μ.haarScalarFactor ν * ∫⁻ x, ENNReal.ofReal (f x) ∂ν := by
+  have hf' : Continuous fun x ↦ max (f x) 0 := hf.max continuous_const
+  have hf0 (x : G) : 0 ≤ max (f x) 0 := le_max_right _ _
+  have hmax (x : G) : ENNReal.ofReal (f x) = ENNReal.ofReal (max (f x) 0) := by simp
+  simp_rw [hmax]
+  rw [lintegral_eq_lintegral_meas_lt μ (.of_forall hf0) hf'.aemeasurable,
+    lintegral_eq_lintegral_meas_lt ν (.of_forall hf0) hf'.aemeasurable,
+    ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  exact lintegral_congr fun t ↦
+    measure_isHaarMeasure_eq_smul_of_isOpen μ ν (isOpen_lt continuous_const hf')
 
 end MeasureTheory.Measure
 

@@ -8,10 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
-public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Kernel
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The ideal sheaf as a sheaf of modules
@@ -38,10 +38,15 @@ kernel is the ideal `I(U)` (Mathlib's `Scheme.IdealSheafData.ker_subschemeι_app
   (`sheafι_app_injective`) with image `sections I U` over `U` (`range_sheafι_app`), the ideal
   `I(U)ⁿ` for the power `Iⁿ` over an affine open `U` (`range_sheafι_app_pow`), and
   `Scheme.IdealSheafData.sectionMk` building a section of `I` from an element of `sections I U`,
-  compatibly with equality, addition and scalar multiplication (`sectionMk_inj`,
-  `sectionMk_add`, `smul_sectionMk`);
+  compatibly with equality, addition, scalar multiplication and inclusions of ideals
+  (`sectionMk_inj`, `sectionMk_add`, `smul_sectionMk`, `sheafHomOfLE_app_sectionMk`);
 * `Scheme.IdealSheafData.sheafLift`: a morphism into `𝒪_X` whose sections lie in `I` factors
   through `I`;
+* `Scheme.Hom.app_eq_zero_of_mem_sections`: the sections of an ideal sheaf contained in the kernel
+  of a morphism pull back to zero along it;
+* `Scheme.Hom.sub_mem_ker_sections_of_comp_eq`: two maps agreeing after precomposition with a
+  quasi-compact morphism pull back functions to sections equal modulo its kernel ideal;
+* `Scheme.Hom.pullbackKerPow δ n` restricts the `n`th power of the kernel ideal of `δ` along `δ`.
 * `Scheme.IdealSheafData.isIso_sheafι_top`: the unit ideal sheaf, which cuts out the empty closed
   subscheme, is the whole structure sheaf;
 * `Scheme.IdealSheafData.isZero_sheaf_bot`: the zero ideal sheaf, which cuts out all of `X`, is the
@@ -335,6 +340,16 @@ lemma sheafι_app_sheafHomOfLE_app {J : X.IdealSheafData} (h : I ≤ J) (U : X.O
       Scheme.Modules.Hom.app I.sheafι U s :=
   ConcreteCategory.congr_hom (congrArg (Scheme.Modules.Hom.app · U) (I.sheafHomOfLE_sheafι h)) s
 
+/-- The inclusion into a larger ideal carries a section represented by a function
+to the section represented by the same function. -/
+@[simp]
+lemma sheafHomOfLE_app_sectionMk {J : X.IdealSheafData} (h : I ≤ J) {U : X.Opens}
+    {s : Γ(X, U)} (hs : s ∈ I.sections U) :
+    Scheme.Modules.Hom.app (I.sheafHomOfLE h) U (I.sectionMk s hs) =
+      J.sectionMk s (sections_mono h U hs) := by
+  apply J.sheafι_app_injective
+  rw [sheafι_app_sheafHomOfLE_app, sheafι_app_sectionMk, sheafι_app_sectionMk]
+
 /-- A section of a larger ideal sheaf comes from the smaller one precisely when its underlying
 regular function belongs to the smaller ideal of sections. -/
 lemma mem_range_sheafHomOfLE_app_iff {J : X.IdealSheafData} (h : I ≤ J) (U : X.Opens)
@@ -346,8 +361,8 @@ lemma mem_range_sheafHomOfLE_app_iff {J : X.IdealSheafData} (h : I ≤ J) (U : X
     rw [I.sheafι_app_sheafHomOfLE_app h]
     exact I.sheafι_app_mem U t
   · intro hs
-    refine ⟨I.sectionMk _ hs, J.sheafι_app_injective U ?_⟩
-    exact (I.sheafι_app_sheafHomOfLE_app h U _).trans (I.sheafι_app_sectionMk _ hs)
+    exact ⟨I.sectionMk _ hs, (I.sheafHomOfLE_app_sectionMk h hs).trans
+      (J.sectionMk_sheafι_app s)⟩
 
 /-- Every regular function is a section of the unit ideal sheaf, which cuts out the empty closed
 subscheme. -/
@@ -390,17 +405,40 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}}
 
-/-- Sections of the ideal sheaf of a closed immersion are exactly the regular functions
-whose pullback to its source vanishes. -/
+/-- The sections of an ideal sheaf contained in the kernel of a morphism pull back to zero. -/
+lemma app_eq_zero_of_mem_sections (f : X ⟶ Y) {I : Y.IdealSheafData} (h : I ≤ f.ker)
+    {U : Y.Opens} {s : Γ(Y, U)} (hs : s ∈ I.sections U) : f.app U s = 0 := by
+  have hs' : f.imageι.app U s = 0 :=
+    f.ker.mem_sections_iff.mp (IdealSheafData.sections_mono h U hs)
+  rw [Scheme.Hom.congr_app f.toImage_imageι.symm U, Scheme.Hom.comp_app]
+  simp [hs']
+
+/-- Sections of the kernel ideal sheaf of a quasi-compact morphism are exactly the regular
+functions whose pullback to its source vanishes. -/
 @[simp]
-lemma mem_ker_sections_iff (f : X ⟶ Y) [IsClosedImmersion f]
+lemma mem_ker_sections_iff (f : X ⟶ Y) [QuasiCompact f]
     {U : Y.Opens} {s : Γ(Y, U)} :
     s ∈ f.ker.sections U ↔ f.app U s = 0 := by
-  rw [IdealSheafData.mem_sections_iff]
-  have hinj := (ConcreteCategory.bijective_of_isIso
-    (f.toImage.app (f.ker.subschemeι ⁻¹ᵁ U))).1
-  rw [← (map_eq_zero_iff _ hinj), ← CommRingCat.comp_apply, ← Scheme.Hom.comp_app]
-  have hfac : f.toImage ≫ f.ker.subschemeι = f := f.toImage_imageι
-  exact (congrArg (fun g : X ⟶ Y ↦ g.app U s = 0) hfac).to_iff
+  refine ⟨f.app_eq_zero_of_mem_sections le_rfl, fun hs ↦
+    IdealSheafData.mem_sections_of_forall_affineOpens fun V i ↦ ?_⟩
+  rw [f.ker_apply, RingHom.mem_ker, ← CommRingCat.comp_apply, f.naturality,
+    CommRingCat.comp_apply, hs, map_zero]
+
+/-- If two maps agree after precomposition with a quasi-compact morphism, the difference
+of their pullbacks of a regular function belongs to the kernel ideal of that morphism. -/
+lemma sub_mem_ker_sections_of_comp_eq
+    {Z P X : Scheme.{u}} (δ : Z ⟶ P) [QuasiCompact δ] {g f : P ⟶ X}
+    (h : δ ≫ g = δ ≫ f) {U : X.Opens} {V : P.Opens}
+    (hg : V ≤ g ⁻¹ᵁ U) (hf : V ≤ f ⁻¹ᵁ U) (a : Γ(X, U)) :
+    g.appLE U V hg a - f.appLE U V hf a ∈ δ.ker.sections V := by
+  rw [δ.mem_ker_sections_iff, map_sub, sub_eq_zero]
+  have sq : CommSq δ δ g f := ⟨h⟩
+  simpa only [ConcreteCategory.comp_apply, Scheme.Hom.appLE_eq_app] using
+    ConcreteCategory.congr_hom
+      (sq.appLE_comp_appLE_eq U V V (δ ⁻¹ᵁ V) le_rfl hg le_rfl hf) a
+
+/-- The restriction of the `n`th power of the kernel ideal of `δ` along `δ`. -/
+noncomputable abbrev pullbackKerPow {P : Scheme.{u}} (δ : X ⟶ P) (n : ℕ) : X.Modules :=
+  (Scheme.Modules.pullback δ).obj (δ.ker ^ n).sheaf
 
 end AlgebraicGeometry.Scheme.Hom

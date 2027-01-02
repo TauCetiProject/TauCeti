@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.BraidWord.PDCode
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # Successors after inserting two crossings on the same strand positions
@@ -25,7 +25,7 @@ to be opposite. This file does not identify the resulting whole diagram with a R
 move, which also requires the external arcs and crossing-free components to be matched.
 
 The list calculations reuse `List.formPerm_map_apply` and the two append formulas from
-`TauCeti.Data.List.Rotate`.
+`TauCeti.Data.List.Rotate.Basic`.
 
 ## References
 

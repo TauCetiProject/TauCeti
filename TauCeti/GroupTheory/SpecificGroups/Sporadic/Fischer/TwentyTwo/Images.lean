@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Perm.Table
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyTwo.Basic
-import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # The standard generators of `Fi₂₂` in its permutation model
@@ -19,8 +19,8 @@ is given by its table of images, so that words in the images compute directly.
 Both images are written as words in the generators of the model (`Fi22.imageA_eq`,
 `Fi22.imageB_eq`), which puts them in the model; conversely `Fi22.a_eq` and `Fi22.b_eq` write the
 two generators of the model as words in the two images, so the images generate the whole model.
-Each of these equations is checked by the kernel one row of `270` points at a time through
-`Equiv.Perm.eq_one_of_rows`, which keeps every kernel decision and its cache small.
+Each of these equations is checked by the kernel by comparing the tables of its two sides
+(`Equiv.Perm.eq_of_table`).
 
 The two permutations were found by a computer search in the model: a random involution with `694`
 fixed points and random conjugates of the powers of `Fi22.a` and `Fi22.b` were tried until the
@@ -448,21 +448,47 @@ the table `imageBInvTable`. -/
   let g (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 imageBInvTable i)
   Equiv.ofLeftInverseOfCardLE le_rfl f g (by decide +kernel)
 
+/-! ### Tables of the permutations
+
+With these instances the kernel computes with words in the images and in the generators of the
+model through their tables, in `65` rows of `54` points. The instances for the images are also used
+for the relators of the presentation; those for the generators are private, since only the four
+equations below need them. -/
+
+instance : Equiv.Perm.HasTable 12 54 65 imageA := .ofBitField 12 imageATable (by decide) fun _ ↦ rfl
+
+instance : Equiv.Perm.HasTable 12 54 65 imageB := .ofBitField 12 imageBTable (by decide) fun _ ↦ rfl
+
+instance : Equiv.Perm.HasTable 12 54 65 imageA⁻¹ :=
+  -- `imageA` has the same map as its forward and inverse functions
+  .copy (σ := imageA) inferInstance (Equiv.ext fun _ ↦ rfl)
+
+instance : Equiv.Perm.HasTable 12 54 65 imageB⁻¹ :=
+  .ofBitField 12 imageBInvTable (by decide) fun _ ↦ rfl
+
+private instance : Equiv.Perm.HasTable 12 54 65 a := .ofBitField 12 aTable (by decide) fun _ ↦ rfl
+
+private instance : Equiv.Perm.HasTable 12 54 65 b := .ofBitField 12 bTable (by decide) fun _ ↦ rfl
+
+private instance : Equiv.Perm.HasTable 12 54 65 a⁻¹ :=
+  .ofBitField 12 aInvTable (by decide) fun _ ↦ rfl
+
+private instance : Equiv.Perm.HasTable 12 54 65 b⁻¹ :=
+  .ofBitField 12 bInvTable (by decide) fun _ ↦ rfl
+
 /-! ### The images and the generators of the model as words in each other -/
 
 /-- The first image as a word of 29 letters in the generators of the model. -/
 theorem imageA_eq :
     imageA = a⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ * b⁻¹ * b⁻¹ * a⁻¹ * b * b * a⁻¹ * b * a * b * b * a * b *
       a⁻¹ * a⁻¹ * a⁻¹ * a⁻¹ * b⁻¹ * a * a * a * a * a * b⁻¹ * a :=
-  inv_mul_eq_one.mp <|
-    Equiv.Perm.eq_one_of_rows (m := 13) (n := 270) _ fun i ↦ by fin_cases i <;> decide +kernel
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The second image as a word of 28 letters in the generators of the model. -/
 theorem imageB_eq :
     imageB = b * a⁻¹ * b * a⁻¹ * b⁻¹ * a * b * a * b⁻¹ * a * a * b⁻¹ * b⁻¹ * a * b * a * b * a⁻¹ *
       b⁻¹ * a⁻¹ * b * a⁻¹ * b * a⁻¹ * b * a * b * a⁻¹ :=
-  inv_mul_eq_one.mp <|
-    Equiv.Perm.eq_one_of_rows (m := 13) (n := 270) _ fun i ↦ by fin_cases i <;> decide +kernel
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The first generator of the model as a word of 46 letters in the two images. -/
 theorem a_eq :
@@ -471,8 +497,7 @@ theorem a_eq :
       imageB⁻¹ * imageA * imageB⁻¹ * imageB⁻¹ * imageB⁻¹ * imageA * imageB⁻¹ * imageB⁻¹ * imageA *
       imageB * imageA * imageB⁻¹ * imageB⁻¹ * imageA * imageB * imageB * imageA * imageB * imageA *
       imageB * imageB * imageB * imageA * imageB * imageA * imageB⁻¹ * imageB⁻¹ * imageA :=
-  inv_mul_eq_one.mp <|
-    Equiv.Perm.eq_one_of_rows (m := 13) (n := 270) _ fun i ↦ by fin_cases i <;> decide +kernel
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The second generator of the model as a word of 48 letters in the two images. -/
 theorem b_eq :
@@ -482,8 +507,7 @@ theorem b_eq :
       imageB⁻¹ * imageA * imageB⁻¹ * imageB⁻¹ * imageB⁻¹ * imageA * imageB⁻¹ * imageB⁻¹ * imageA *
       imageB * imageA * imageB⁻¹ * imageB⁻¹ * imageB⁻¹ * imageB⁻¹ * imageA * imageB⁻¹ * imageA *
       imageB⁻¹ * imageA :=
-  inv_mul_eq_one.mp <|
-    Equiv.Perm.eq_one_of_rows (m := 13) (n := 270) _ fun i ↦ by fin_cases i <;> decide +kernel
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 end Fi22
 

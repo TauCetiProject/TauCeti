@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.Exact.Basic
+import Mathlib.Algebra.DirectSum.Finsupp
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Finsupp.MapRange
 
@@ -35,6 +36,8 @@ The twisted actions of the Steenrod algebras are constructed in
   elements `t_r ⊗ a`, the coefficient of `t_r`, and the degrees with nonzero coefficient.
 * `TauCeti.SingerModule.shift`: the additive automorphism `t_r ⊗ a ↦ t_(r + t) ⊗ a`.
 * `TauCeti.SingerModule.liftAddHom`: the additive maps out of it.
+* `TauCeti.SingerModule.directSumEquiv`: the isomorphism with a direct sum `⨁ r, A r` of groups
+  which are identified with `M`.
 * `TauCeti.SingerModule.mapAddHom`: functoriality for additive maps.
 * `TauCeti.SingerModule.grading`: the grading induced by a grading of `M`.
 -/
@@ -162,6 +165,28 @@ theorem linearMap_ext {R A : Type*} [Semiring R] [Module R (SingerModule M)] [Ad
   LinearMap.toAddMonoidHom_injective <| addHom_ext fun r ↦ AddMonoidHom.ext fun a ↦ by
     simpa using h r a
 
+/-- Coordinates `e r : A r ≃+ M` on a family of groups identify the group underlying the Singer
+construction with the direct sum `⨁ r, A r`. The element `t_r ⊗ a` corresponds to the element of
+`A r` with coordinate `a`. -/
+def directSumEquiv {A : ℤ → Type*} [∀ r, AddCommMonoid (A r)] (e : ∀ r, A r ≃+ M) :
+    SingerModule M ≃+ DirectSum ℤ A :=
+  (finsuppLEquivDirectSum ℤ M ℤ).toAddEquiv.trans (DirectSum.congrAddEquiv fun r ↦ (e r).symm)
+
+@[simp]
+theorem directSumEquiv_single {A : ℤ → Type*} [∀ r, AddCommMonoid (A r)] (e : ∀ r, A r ≃+ M)
+    (r : ℤ) (a : M) : directSumEquiv e (single r a) = DirectSum.of A r ((e r).symm a) := by
+  -- The element `t_r ⊗ a` is by definition `Finsupp.single r a`.
+  change DirectSum.congrAddEquiv (fun r ↦ (e r).symm)
+    (finsuppLEquivDirectSum ℤ M ℤ (Finsupp.single r a)) = _
+  rw [finsuppLEquivDirectSum_single, DirectSum.lof_eq_of, ← AddEquiv.coe_toAddMonoidHom,
+    DirectSum.coe_congrAddEquiv, DirectSum.map_of]
+  simp
+
+@[simp]
+theorem directSumEquiv_symm_of {A : ℤ → Type*} [∀ r, AddCommMonoid (A r)] (e : ∀ r, A r ≃+ M)
+    (r : ℤ) (x : A r) : (directSumEquiv e).symm (DirectSum.of A r x) = single r (e r x) := by
+  simp [AddEquiv.symm_apply_eq]
+
 /-! ### Functoriality for additive maps
 
 `mapAddHom` is `Finsupp.mapRange` on the underlying type `ℤ →₀ M`, whose properties are used
@@ -200,6 +225,14 @@ theorem mapAddHom_comp (g : N →+ P) (f : M →+ N) :
 theorem mapAddHom_shift (f : M →+ N) (t : ℤ) (v : SingerModule M) :
     mapAddHom f (shift t v) = shift t (mapAddHom f v) :=
   ext fun r ↦ by simp
+
+/-- If `f` annihilates the coefficient of `t_r` in `v`, then `mapAddHom f` removes `r` from the
+support of `v`. -/
+theorem support_mapAddHom_subset_erase {f : M →+ N} {r : ℤ} {v : SingerModule M}
+    (h : f (coeff r v) = 0) : support (mapAddHom f v) ⊆ (support v).erase r := by
+  intro s hs
+  rw [mem_support_iff, coeff_mapAddHom] at hs
+  exact Finset.mem_erase.2 ⟨by rintro rfl; exact hs h, mem_support_iff.2 fun h' ↦ hs (by simp [h'])⟩
 
 /-- `mapAddHom` preserves injective maps. -/
 theorem mapAddHom_injective {f : M →+ N} (hf : Function.Injective f) :
@@ -317,6 +350,18 @@ theorem decompose_single (r d : ℤ) (a : M) :
   obtain rfl | h := eq_or_ne r s
   · simp
   · simp [h]
+
+variable {ℳ} in
+/-- An additive submonoid contains `v` if it contains the terms `t_r ⊗ a` with `a` a homogeneous
+component of the coefficient of `t_r` in `v`. -/
+theorem mem_of_forall_single_decompose_mem {P : Type*} [SetLike P (SingerModule M)]
+    [AddSubmonoidClass P (SingerModule M)] {U : P} {v : SingerModule M}
+    (h : ∀ r e, single r (DirectSum.decompose ℳ (coeff r v) e : M) ∈ U) : v ∈ U := by
+  classical
+  rw [← sum_single_coeff v]
+  refine sum_mem fun r _ ↦ ?_
+  rw [← DirectSum.sum_support_decompose ℳ (coeff r v), map_sum]
+  exact sum_mem fun e _ ↦ h r e
 
 end Decomposition
 

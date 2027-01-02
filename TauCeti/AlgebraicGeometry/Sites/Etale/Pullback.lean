@@ -17,6 +17,7 @@ public import TauCeti.CategoryTheory.Sites.Point.Comap
 public import TauCeti.CategoryTheory.Sites.Pullback
 
 import Mathlib.CategoryTheory.Sites.LocalProperties
+import TauCeti.CategoryTheory.Sites.Pullback.OneHypercoverDense
 
 /-!
 # Direct and inverse image of sheaves on the small étale site
@@ -250,14 +251,9 @@ instance isRightAdjoint_smallEtalePushforward (f : X ⟶ Y) {A : Type*} [Categor
     [HasLimitsOfSize.{u, u} A] [HasColimitsOfSize.{u, u} A]
     [HasWeakSheafify (smallEtaleTopology X) A] :
     (f.smallEtalePushforward A).IsRightAdjoint :=
-  have := Functor.isEquivalence_of_isOneHypercoverDense.{u}
-    (AffineEtale.Spec Y) (AffineEtale.topology Y) (smallEtaleTopology Y) A
-  have := Functor.isContinuous_comp (AffineEtale.Spec Y) f.smallEtaleBaseChange
-    (AffineEtale.topology Y) (smallEtaleTopology Y) (smallEtaleTopology X)
-  have := Functor.isRightAdjoint_sheafPushforwardContinuous_of_essentiallySmall.{u}
-    (AffineEtale.Spec Y ⋙ f.smallEtaleBaseChange) A (AffineEtale.topology Y) (smallEtaleTopology X)
-  Functor.isRightAdjoint_sheafPushforwardContinuous_of_isEquivalence f.smallEtaleBaseChange A
-    (smallEtaleTopology Y) (smallEtaleTopology X) (AffineEtale.topology Y) (AffineEtale.Spec Y)
+  Functor.isRightAdjoint_sheafPushforwardContinuous_of_isOneHypercoverDense.{u}
+    (AffineEtale.Spec Y) f.smallEtaleBaseChange A (AffineEtale.topology Y) (smallEtaleTopology Y)
+    (smallEtaleTopology X)
 
 /-- When `j : X ⟶ Y` is étale, `j.smallEtalePushforward A` has a left adjoint for any category
 `A`. -/
@@ -407,6 +403,16 @@ theorem smallEtalePullbackSquareIso_def (h : f' ≫ g = g' ≫ f) :
       smallEtalePullbackCongr h A ≪≫ g'.smallEtalePullbackComp f A := by
   unfold smallEtalePullbackSquareIso
   rfl
+
+/-- Interchanging the two paths around a commutative square inverts its inverse-image
+comparison. -/
+theorem smallEtalePullbackSquareIso_symm (h : f' ≫ g = g' ≫ f) :
+    (f.smallEtalePullbackSquareIso g f' g' A h).symm =
+      g.smallEtalePullbackSquareIso f g' f' A h.symm := by
+  have := f'.isRightAdjoint_smallEtalePushforward_comp g A
+  have := g'.isRightAdjoint_smallEtalePushforward_comp f A
+  rw [smallEtalePullbackSquareIso_def, smallEtalePullbackSquareIso_def]
+  simp [Iso.trans_assoc]
 
 /-- The conjugate of the inverse-image square comparison is the corresponding composite
 of direct-image comparison maps. -/

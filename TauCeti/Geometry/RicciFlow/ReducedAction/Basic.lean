@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Piecewise
 
 /-!
@@ -283,6 +284,23 @@ theorem regularizedReducedAction_def (T : ℝ) (α : ℝ → M) (a b : ℝ) :
     regularizedReducedAction I g T α a b =
       ∫ s in a..b, regularizedReducedActionDensity g T α s :=
   (rfl)
+
+variable (g) in
+/-- The derivative of the regularized action divided by `2 * s` at nonzero square time, when
+the action density is interval integrable from zero and continuous near `s`. -/
+theorem hasDerivAt_regularizedReducedAction_div_two_mul
+    (T : ℝ) (γ : ℝ → M) {s : ℝ} (hs0 : s ≠ 0)
+    (hint : IntervalIntegrable (regularizedReducedActionDensity g T γ) volume 0 s)
+    {N : Set ℝ} (hN : N ∈ 𝓝 s) (hden : ContinuousOn (regularizedReducedActionDensity g T γ) N) :
+    HasDerivAt (fun r ↦ regularizedReducedAction I g T γ 0 r / (2 * r))
+      ((regularizedReducedActionDensity g T γ s -
+        regularizedReducedAction I g T γ 0 s / (2 * s) * 2) / (2 * s)) s := by
+  have hd := intervalIntegral.integral_hasDerivAt_right hint
+    ((hden.mono interior_subset).stronglyMeasurableAtFilter isOpen_interior s
+      (mem_interior_iff_mem_nhds.mpr hN)) (hden.continuousAt hN)
+  simp only [regularizedReducedAction_def]
+  refine (hd.div ((hasDerivAt_id' s).const_mul 2) (mul_ne_zero two_ne_zero hs0)).congr_deriv ?_
+  field_simp
 
 /-- The regularized reduced action on an interval with equal endpoints is zero. -/
 @[simp] theorem regularizedReducedAction_self (T : ℝ) (α : ℝ → M) (a : ℝ) :

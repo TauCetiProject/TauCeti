@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import Mathlib.Analysis.Normed.Group.Basic
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Topology.EMetricSpace.Basic
@@ -38,6 +39,8 @@ everywhere strongly measurable is `∞`, so that a finite bound contains the mea
 * `TauCeti.ae_tendstoUniformlyOn_limUnder_of_tsum_eLpNorm_iSup_edist_succ_ne_top`: with values in a
   complete space, summable distances between consecutive terms give almost everywhere uniform
   convergence.
+* `TauCeti.ae_eq_of_tendsto_eLpNorm_iSup_edist`: if the distances between two sequences tend to `0`,
+  their pointwise limits are almost everywhere equal.
 * `TauCeti.eLpNorm_iSup_le_of_ae_tendstoUniformlyOn`: Fatou's lemma for maximal functions.
 
 ## References
@@ -113,6 +116,23 @@ theorem ae_tendstoUniformlyOn_limUnder_of_tsum_eLpNorm_iSup_edist_succ_ne_top [C
     hx.ne).tendsto_limUnder
 
 end PseudoEMetricSpace
+
+/-- **Uniqueness of the limits under vanishing maximal distance.** If the `Lᵖ` seminorms of the
+maximal functions `⨆ t ∈ S x, edist (Y i t x) (Y' i t x)` tend to `0`, `p ≠ 0`, and for almost every
+`x` and all `t ∈ S x` the families `Y i t x` and `Y' i t x` tend to `Z t x` and `Z' t x`, then for
+almost every `x` the limits `Z t x` and `Z' t x` are equal for all `t ∈ S x`. -/
+theorem ae_eq_of_tendsto_eLpNorm_iSup_edist [EMetricSpace E] {ι : Type*} {l : Filter ι} [l.NeBot]
+    [l.IsCountablyGenerated] {Y Y' : ι → T → α → E} {Z' : T → α → E} (hp : p ≠ 0)
+    (h : Tendsto (fun i ↦ eLpNorm (fun x ↦ ⨆ t ∈ S x, edist (Y i t x) (Y' i t x)) p μ) l (𝓝 0))
+    (hZ : ∀ᵐ x ∂μ, ∀ t ∈ S x, Tendsto (fun i ↦ Y i t x) l (𝓝 (Z t x)))
+    (hZ' : ∀ᵐ x ∂μ, ∀ t ∈ S x, Tendsto (fun i ↦ Y' i t x) l (𝓝 (Z' t x))) :
+    ∀ᵐ x ∂μ, ∀ t ∈ S x, Z t x = Z' t x := by
+  -- along a sequence, the maximal functions tend to `0` almost everywhere
+  obtain ⟨φ, hφ, hae⟩ := exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm hp h
+  filter_upwards [hae, hZ, hZ'] with x hx hZx hZ'x t ht
+  refine edist_le_zero.1 <| le_of_tendsto_of_tendsto'
+    (((hZx t ht).edist (hZ'x t ht)).comp hφ) hx fun n ↦ ?_
+  exact le_iSup₂ (f := fun t (_ : t ∈ S x) ↦ edist (Y (φ n) t x) (Y' (φ n) t x)) t ht
 
 /-- **Fatou's lemma for maximal functions.** If for almost every `x` the functions `t ↦ Y n t x`
 converge to `t ↦ Z t x` uniformly on `S x`, and the `Lᵖ` seminorms of the maximal functions of `Y n`

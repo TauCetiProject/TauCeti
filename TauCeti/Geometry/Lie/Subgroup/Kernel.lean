@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.ContinuousFunctor
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Lie maps of homomorphisms with discrete kernel
@@ -34,6 +35,8 @@ kernel is trivial.
   kernel has injective differential at every point, so it is an immersion.
 * `ContinuousMonoidHom.isImmersion_of_injective`: in particular an injective continuous
   homomorphism is an immersion.
+* `TauCeti.Lie.injective_groupLieAlgebraMap_subtype`: the differential at `1` of the inclusion of a
+  Lie subgroup is injective on tangent Lie algebras, for any Lie group structure on the subgroup.
 
 ## References
 
@@ -147,3 +150,30 @@ theorem isImmersion_of_injective [I.Boundaryless] [I'.Boundaryless] (f : G →�
   exact isImmersion_of_discreteTopology_ker f
 
 end ContinuousMonoidHom
+
+namespace TauCeti.Lie
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+
+/-- Let `K` be a subgroup of a Lie group, itself a Lie group for its subspace topology, with any
+finite-dimensional model. The differential at `1` of the inclusion `K → G'`, as a map of tangent Lie
+algebras, is injective. -/
+theorem injective_groupLieAlgebraMap_subtype (K : Subgroup G') [ChartedSpace H K]
+    [LieGroup I ∞ K] : Function.Injective (K.subtype.groupLieAlgebraMap I I') := by
+  have hι : ⇑(ContinuousMonoidHom.subgroupSubtype K) = K.subtype :=
+    funext (ContinuousMonoidHom.subgroupSubtype_apply K)
+  have : DiscreteTopology (ContinuousMonoidHom.subgroupSubtype K).ker := by
+    rw [ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.coe_subgroupSubtype, K.ker_subtype]
+    infer_instance
+  intro X Y h
+  rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply, ← hι] at h
+  exact ContinuousMonoidHom.injective_mfderiv_of_discreteTopology_ker (I := I) (I' := I')
+    (ContinuousMonoidHom.subgroupSubtype K) 1 h
+
+end TauCeti.Lie

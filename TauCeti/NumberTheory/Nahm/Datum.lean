@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Rat.Lemmas
 import TauCeti.Data.Rat.NumDenDvd
 
 /-!
@@ -58,6 +59,10 @@ denominator is a strong period. A strong period need not be divisible by a denom
   strong period, for every rational matrix, symmetric or not.
 * `TauCeti.IsQuadraticDenominator.intCast_num_mul_quadraticExponent`: for a denominator `d` and an
   integer tuple `n`, the number `d Q(n)` is equal to its numerator.
+* `TauCeti.IsQuadraticDenominator.num_mul_quadraticExponent_modEq`: for odd `m`, the integer
+  `d Q(n)` modulo `m` depends only on `n` modulo `m`.
+* `TauCeti.IsQuadraticStrongPeriod.num_mul_quadraticExponent_modEq`: the numerator of `d Q(n)`
+  modulo `d` depends only on `n` modulo a strong period.
 
 ## References
 
@@ -147,6 +152,11 @@ theorem mul_quadraticExponent_sub_mul_sum (c b : K) (x : ι → K) :
   have : (fun _ : ι ↦ b) ⬝ᵥ x = b * ∑ i, x i := by simp [dotProduct, Finset.mul_sum]
   rw [this]
   ring
+
+/-- Scaling `A`, `B` and `C` scales the quadratic exponent. -/
+theorem quadraticExponent_smul_smul_mul (c : K) (x : ι → K) :
+    quadraticExponent (c • A) (c • B) (c * C) x = c * quadraticExponent A B C x := by
+  simpa [← Pi.zero_def] using (mul_quadraticExponent_sub_mul_sum A B C c 0 x).symm
 
 /-- Transposing `A` does not change the quadratic exponent. -/
 @[simp]
@@ -459,37 +469,51 @@ theorem of_dvd (h : IsQuadraticDenominator A B C d) {d' : ℕ} (hdd' : d ∣ d')
   obtain ⟨k, hk⟩ := h.exists_intCast_eq n
   exact ⟨t * k, by push_cast; rw [hk]; ring⟩
 
+/-- If `d` is a denominator of `Q` and `m > 0`, then `m d` is a denominator of `(a / m) Q` for every
+integer `a`. -/
+theorem intCast_div_smul (h : IsQuadraticDenominator A B C d) (a : ℤ) {m : ℕ} (hm : 0 < m) :
+    IsQuadraticDenominator ((a / m : ℚ) • A) ((a / m : ℚ) • B) (a / m * C) (m * d) := by
+  refine ⟨Nat.mul_pos hm h.pos, fun n ↦ ?_⟩
+  obtain ⟨k, hk⟩ := h.exists_intCast_eq n
+  refine ⟨a * k, ?_⟩
+  rw [quadraticExponent_smul_smul_mul]
+  push_cast
+  rw [hk]
+  field_simp
+
+/-- If `d` is a denominator of `Q`, then `d (Q(n + t u) - Q(n))` is an integer-valued polynomial
+in the integer `t`: it is `t p + t (t - 1) / 2 q` for integers `p` and `q` which do not depend on
+`t`. -/
+theorem exists_mul_quadraticExponent_add_smul_sub_eq (h : IsQuadraticDenominator A B C d)
+    (n u : ι → ℤ) : ∃ p q : ℤ, ∀ t : ℤ,
+      (d : ℚ) * (quadraticExponent A B C (Int.cast ∘ (n + t • u)) -
+        quadraticExponent A B C (Int.cast ∘ n)) = t * p + t * (t - 1) / 2 * q := by
+  -- `p` and `q` are the first and the second difference at `t = 0`.
+  obtain ⟨k₀, hk₀⟩ := h.exists_intCast_eq n
+  obtain ⟨k₁, hk₁⟩ := h.exists_intCast_eq (n + (1 : ℤ) • u)
+  obtain ⟨k₂, hk₂⟩ := h.exists_intCast_eq (n + (2 : ℤ) • u)
+  refine ⟨k₁ - k₀, k₂ - 2 * k₁ + k₀, fun t ↦ ?_⟩
+  have hcast (t : ℤ) : (Int.cast ∘ (n + t • u) : ι → ℚ) =
+      Int.cast ∘ n + (t : ℚ) • (Int.cast ∘ u) := by
+    ext i; simp
+  rw [hcast, quadraticExponent_add, quadraticExponent_smul] at hk₁ hk₂
+  rw [hcast, quadraticExponent_add, quadraticExponent_smul]
+  simp only [mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul] at hk₁ hk₂ ⊢
+  push_cast at hk₁ hk₂ ⊢
+  rw [hk₀, hk₁, hk₂]
+  ring
+
 /-- Twice a denominator is a strong period. This holds for every rational matrix, symmetric or
 not. -/
 theorem isQuadraticStrongPeriod_two_mul (h : IsQuadraticDenominator A B C d) :
     IsQuadraticStrongPeriod A B C (2 * d) := by
   refine ⟨by have := h.pos; omega, fun n u ↦ ?_⟩
-  -- With `β(x, y) = Q(x + y) - Q(x) - Q(y) + Q(0)`, which is bilinear and integral after
-  -- multiplication by `d`, one has
-  -- `Q(n + 2 d u) - Q(n) = 2 d β(n, u) + d (2 d - 1) β(u, u) + 2 d (Q(u) - Q(0))`.
-  obtain ⟨k₁, hk₁⟩ := h.exists_intCast_eq (n + u)
-  obtain ⟨k₂, hk₂⟩ := h.exists_intCast_eq n
-  obtain ⟨k₃, hk₃⟩ := h.exists_intCast_eq u
-  obtain ⟨k₄, hk₄⟩ := h.exists_intCast_eq 0
-  obtain ⟨k₅, hk₅⟩ := h.exists_intCast_eq (2 • u)
-  refine ⟨2 * (k₁ - k₂ - k₃ + k₄) + (2 * d - 1) * (k₅ - 2 * k₃ + k₄) + 2 * (k₃ - k₄), ?_⟩
-  set x : ι → ℚ := Int.cast ∘ n
-  set y : ι → ℚ := Int.cast ∘ u
-  have h₁ : (Int.cast ∘ (n + u) : ι → ℚ) = x + y := by ext i; simp [x, y]
-  have h₄ : (Int.cast ∘ (0 : ι → ℤ) : ι → ℚ) = 0 := by ext i; simp
-  have h₅ : (Int.cast ∘ (2 • u) : ι → ℚ) = (2 : ℚ) • y := by ext i; simp [y]
-  have hD : (Int.cast ∘ (n + (2 * d : ℕ) • u) : ι → ℚ) = x + ((2 * d : ℕ) : ℚ) • y := by
-    ext i; simp [x, y]
-  rw [h₁] at hk₁
-  rw [h₄] at hk₄
-  rw [h₅] at hk₅
-  rw [hD]
-  simp only [quadraticExponent_add, quadraticExponent_smul, quadraticExponent_zero] at hk₁ hk₄ hk₅ ⊢
-  simp only [quadraticExponent_def, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
-    at hk₁ hk₂ hk₃ hk₅ ⊢
+  obtain ⟨p, q, hpq⟩ := h.exists_mul_quadraticExponent_add_smul_sub_eq n u
+  have hd : (d : ℚ) ≠ 0 := Nat.cast_ne_zero.2 h.pos.ne'
+  refine ⟨2 * p + (2 * d - 1) * q, mul_left_cancel₀ hd ?_⟩
+  rw [← natCast_zsmul, hpq]
   push_cast
-  linear_combination 2 * (hk₁ - hk₂ - hk₃ + hk₄) + (2 * (d : ℚ) - 1) * (hk₅ - 2 * hk₃ + hk₄) +
-    2 * (hk₃ - hk₄)
+  ring
 
 /-- Simultaneous permutation of the coordinates preserves denominators. -/
 theorem submatrix_iff (e : κ ≃ ι) :
@@ -523,6 +547,34 @@ theorem intCast_num_mul_quadraticExponent (h : IsQuadraticDenominator A B C d) (
   obtain ⟨k, hk⟩ := h.exists_intCast_eq n
   rw [← hk, Rat.num_intCast]
 
+/-- The denominator of the rational number `Q(n)` divides every denominator of `Q`. -/
+theorem den_quadraticExponent_dvd (h : IsQuadraticDenominator A B C d) (n : ι → ℤ) :
+    (quadraticExponent A B C (Int.cast ∘ n)).den ∣ d := by
+  obtain ⟨k, hk⟩ := h.exists_intCast_eq n
+  refine Int.natCast_dvd_natCast.1 ((Rat.den_dvd_iff_exists_mul_intCast_eq _ d).2 ⟨k, ?_⟩)
+  rw [hk, mul_comm]
+  push_cast
+  ring
+
+/-- If `d` is a denominator of `Q` and `m` is odd, then the integer `d Q(n)` modulo `m` depends only
+on `n` modulo `m`. For even `m` this fails: take `Q(n) = n (n + 1) / 2`, `d = 1` and `m = 2`. -/
+theorem num_mul_quadraticExponent_modEq (h : IsQuadraticDenominator A B C d) {m : ℕ} (hm : Odd m)
+    {n n' : ι → ℤ} (hn : ∀ i, n i ≡ n' i [ZMOD m]) :
+    (d * quadraticExponent A B C (Int.cast ∘ n)).num ≡
+      (d * quadraticExponent A B C (Int.cast ∘ n')).num [ZMOD m] := by
+  choose u hu using fun i ↦ (hn i).dvd
+  obtain rfl : n' = n + (m : ℤ) • u := funext fun i ↦ by simp [← hu]
+  obtain ⟨p, q, hpq⟩ := h.exists_mul_quadraticExponent_add_smul_sub_eq n u
+  obtain ⟨j, hj⟩ := hm
+  refine Int.modEq_iff_dvd.2 ⟨p + j * q, ?_⟩
+  have key := hpq m
+  rw [mul_sub, ← h.intCast_num_mul_quadraticExponent n,
+    ← h.intCast_num_mul_quadraticExponent (n + (m : ℤ) • u)] at key
+  have hj' : (m : ℚ) = 2 * j + 1 := by exact_mod_cast hj
+  refine Int.cast_injective (α := ℚ) ?_
+  push_cast at key ⊢
+  linear_combination key + (m : ℚ) * q / 2 * hj'
+
 end IsQuadraticDenominator
 
 /-- Every rational quadratic exponent has a strong period. -/
@@ -530,6 +582,24 @@ theorem exists_isQuadraticStrongPeriod (A : Matrix ι ι ℚ) (B : ι → ℚ) (
     ∃ D, IsQuadraticStrongPeriod A B C D :=
   let ⟨_, h⟩ := exists_isQuadraticDenominator A B C
   ⟨_, h.isQuadraticStrongPeriod_two_mul⟩
+
+/-- If `D` is a strong period of `Q`, then for every natural number `d` the numerator of `d Q(n)`
+modulo `d` depends only on `n` modulo `D`. If `d` is a denominator, then this numerator is `d Q(n)`
+(`TauCeti.IsQuadraticDenominator.intCast_num_mul_quadraticExponent`). -/
+theorem IsQuadraticStrongPeriod.num_mul_quadraticExponent_modEq
+    (h : IsQuadraticStrongPeriod A B C D) (d : ℕ) {n n' : ι → ℤ} (hn : ∀ i, n i ≡ n' i [ZMOD D]) :
+    (d * quadraticExponent A B C (Int.cast ∘ n)).num ≡
+      (d * quadraticExponent A B C (Int.cast ∘ n')).num [ZMOD d] := by
+  choose u hu using fun i ↦ (hn i).dvd
+  obtain rfl : n' = n + D • u := funext fun i ↦ by simp [← hu]
+  obtain ⟨k, hk⟩ := h.exists_intCast_eq n u
+  set x := (d : ℚ) * quadraticExponent A B C (Int.cast ∘ n)
+  have hx : (d : ℚ) * quadraticExponent A B C (Int.cast ∘ (n + D • u)) = x + (d * k : ℤ) := by
+    push_cast
+    rw [hk]
+    ring
+  rw [hx, Rat.add_intCast_num]
+  exact Int.modEq_iff_dvd.2 ⟨k * x.den, by ring⟩
 
 /-- The constant `C` does not affect the strong-period condition. -/
 theorem isQuadraticStrongPeriod_congr_const (C' : ℚ) :

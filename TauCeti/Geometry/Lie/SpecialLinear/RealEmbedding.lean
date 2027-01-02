@@ -11,7 +11,7 @@ import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Geometry.Lie.Subgroup.Kernel
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
-import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
+import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.ToGL
 
 /-!
 # The real smooth embedding of the special linear group
@@ -58,9 +58,7 @@ smoothness of continuous homomorphisms of real Lie groups. -/
 theorem contMDiff_toGL_real :
     ContMDiff 𝓘(ℝ, Model n 𝕜) 𝓘(ℝ, Matrix n n 𝕜) ∞
       (toGL : SpecialLinearGroup n 𝕜 → GL n 𝕜) :=
-  coe_toGLContinuousMonoidHom (n := n) (R := 𝕜) ▸
-    TauCeti.Lie.contMDiff_of_continuous_monoidHom toGLContinuousMonoidHom
-      toGLContinuousMonoidHom.continuous_toFun
+  TauCeti.Lie.contMDiff_of_continuous_monoidHom toGL continuous_toGL
 
 /-- The matrix inclusion of `SL(n, 𝕜)` is a real smooth embedding for the real atlas of
 `SL(n, 𝕜)` and the `ℓ²` operator norm on the matrices. The inclusion into the general linear
@@ -70,7 +68,7 @@ theorem isSmoothEmbedding_subtypeVal_real :
       (fun A : SpecialLinearGroup n 𝕜 ↦ (A : Matrix n n 𝕜)) := by
   have h := Units.isImmersion_val_comp (ContinuousMonoidHom.isImmersion_of_injective
     (I := 𝓘(ℝ, Model n 𝕜)) (I' := 𝓘(ℝ, Matrix n n 𝕜)) toGLContinuousMonoidHom
-    (coe_toGLContinuousMonoidHom (n := n) (R := 𝕜) ▸ toGL_injective))
+    (by simpa using toGL_injective))
   rw [coe_toGLContinuousMonoidHom] at h
   exact ⟨h, .subtypeVal⟩
 

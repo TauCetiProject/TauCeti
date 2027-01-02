@@ -103,6 +103,10 @@ form in which a perturbation of the monodromy of a mapping torus is taken.
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_mul_final_eq_isNondegenerateUpToPeriod`: on a compact
   surface, a perturbation `ψ` of a diffeomorphism preserving `σ`, with `ψ ∘ Φ₁ = φ` for a diffeotopy
   `Φ` ending in `Ham_c(M, σ)`, nondegenerate up to a prescribed period.
+* `TauCeti.SmoothTwoForm.IsSymplectic.`
+  `exists_mul_final_eq_isNondegenerateUpToPeriod_of_mul_final_eq`: the same, without `Ham_c(M, σ)`,
+  for a map `φ` that need not preserve `σ`, given one perturbation `ψ₀ ∘ Φ₀₁ = φ` with `ψ₀`
+  preserving `σ`.
 
 ## References
 
@@ -539,5 +543,19 @@ theorem IsSymplectic.exists_mul_final_eq_isNondegenerateUpToPeriod [CompactSpace
       (SmoothForm.compactHamiltonianGroup_le_diffeomorphStabilizer hΦ₀)),
     isNondegenerateUpToPeriod_iff.2 fun k hk hkC x hx ↦
       hnd k (Finset.mem_Icc.2 ⟨hk, hkC⟩) x (mem_univ x) hx⟩
+
+/-- **Perturbations nondegenerate up to a period, through a perturbation preserving `σ`.** Let
+`ψ₀ ∘ Φ₀₁ = φ` for a diffeotopy `Φ₀` of a compact surface, with `ψ₀` preserving a symplectic form
+`σ`, and let `C` be a period cutoff. Then there are a diffeomorphism `ψ` and a diffeotopy `Φ` with
+`ψ ∘ Φ₁ = φ`, such that `ψ` preserves `σ` and is nondegenerate up to period `C`. The map `φ` itself
+need not preserve `σ`. -/
+theorem IsSymplectic.exists_mul_final_eq_isNondegenerateUpToPeriod_of_mul_final_eq
+    [CompactSpace M] (hσ : σ.IsSymplectic) (hE : Module.finrank ℝ E = 2) {φ ψ₀ : M ≃ₘ⟮I, I⟯ M}
+    (Φ₀ : Diffeotopy I ∞ M) (hΦ₀ : ψ₀ * Φ₀.final = φ)
+    (hψ₀σ : SmoothForm.mpullback ψ₀ ψ₀.contMDiff σ = σ) (C : ℕ) :
+    ∃ (ψ : M ≃ₘ⟮I, I⟯ M) (Φ : Diffeotopy I ∞ M), ψ * Φ.final = φ ∧
+      SmoothForm.mpullback ψ ψ.contMDiff σ = σ ∧ IsNondegenerateUpToPeriod I ψ C := by
+  obtain ⟨ψ, Φ, hΦ, -, hψσ, hψ⟩ := hσ.exists_mul_final_eq_isNondegenerateUpToPeriod hE ψ₀ hψ₀σ C
+  exact ⟨ψ, Φ * Φ₀, by rw [Diffeotopy.final_mul, ← mul_assoc, hΦ, hΦ₀], hψσ, hψ⟩
 
 end TauCeti.SmoothTwoForm

@@ -71,10 +71,14 @@ contribute.
 ## Main results
 
 * `TauCeti.sectionClassicalPseudodifferentialOperators.continuous_iff`: a family of operators
-  between bundles is continuous exactly when all its matrix entries are.
+  between bundles is continuous exactly when all its matrix entries are. The version for convergence
+  along a filter is `TauCeti.sectionClassicalPseudodifferentialOperators.tendsto_nhds_iff`.
 * `TauCeti.sectionClassicalPseudodifferentialOperators.eq_zero_of_forall_entry_eq_zero` and
   `TauCeti.sectionClassicalPseudodifferentialOperators.instT2Space`: for finite-dimensional fibres,
   an operator is determined by its matrix entries, and the topology is Hausdorff when `n ≠ 0`.
+* `continuous_of_forall_isCompact` and `continuous_of_forall_continuous_apply`, in the same
+  namespace: continuity of a family of operators is local on the base, and a linear map from a
+  Fréchet space into the operators is continuous if its values are, by the closed graph theorem.
 * `continuous_toSpanSingleton_comp_comp_cutoffFrameCoeff` and
   `continuous_of_forall_apply_eq_finsum` (in the namespace
   `TauCeti.sectionClassicalPseudodifferentialOperators`): scalar operators tensored with cut-off
@@ -115,7 +119,7 @@ public section
 
 noncomputable section
 
-open Bundle Module OpenPartialHomeomorph Set TauCeti
+open Bundle Filter Module OpenPartialHomeomorph Set TauCeti
 open scoped ContDiff Manifold Distributions Topology
 
 namespace TauCeti
@@ -224,6 +228,22 @@ theorem continuous_iff
       Continuous fun y ↦ entry t ψ hψ v t' χ hχ ℓ (P y) := by
   simp only [continuous_iInf_rng, continuous_induced_rng, Function.comp_def]
 
+/-- **Convergence of pseudodifferential operators between bundles.** A family of classical
+pseudodifferential operators of order `m` between bundles converges to `P₀` along a filter exactly
+when all its matrix entries converge to those of `P₀`. -/
+theorem tendsto_nhds_iff {Y : Type*} {l : Filter Y}
+    {P : Y → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m}
+    {P₀ : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m} :
+    Tendsto P l (𝓝 P₀) ↔ ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ),
+      Tendsto (fun y ↦ entry t ψ hψ v t' χ hχ ℓ (P y)) l
+        (𝓝 (entry t ψ hψ v t' χ hχ ℓ P₀)) := by
+  simp only [nhds_iInf, nhds_induced, tendsto_iInf, tendsto_comap_iff, Function.comp_def]
+
 /-- Each matrix entry depends continuously on the operator. -/
 theorem continuous_entry (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
     (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
@@ -309,6 +329,44 @@ instance instT2Space [NeZero n] :
     exact separated_by_continuous (continuous_entry t ψ hψ v t' χ hχ ℓ) h
 
 end Separation
+
+/-! ### Criteria for continuity -/
+
+/-- **Continuity is local.** A family `Q` of classical pseudodifferential operators of order `m`
+between bundles is continuous if, for all compact sets `K` and `K'`, some continuous family `R` has
+the same outputs over `K'` as `Q` on all sections supported in `K`. -/
+theorem continuous_of_forall_isCompact
+    {Q : X → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m}
+    (h : ∀ K K' : Set M, IsCompact K → IsCompact K' →
+      ∃ R : X → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+        (F := F) m, Continuous R ∧
+          ∀ y (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯), s.tsupport ⊆ K → ∀ x ∈ K',
+            (Q y).val s x = (R y).val s x) : Continuous Q := by
+  refine continuous_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦
+    classicalPseudodifferentialOperators.continuous_of_forall_isCompact fun K K' hK hK' ↦ ?_
+  obtain ⟨R, hR, hQR⟩ := h K K' hK hK'
+  refine ⟨_, (continuous_entry t ψ hψ v t' χ hχ ℓ).comp hR, fun y f hf x hx ↦ ?_⟩
+  simp only [Function.comp_apply, coe_entry_apply, sectionEntry_apply]
+  rw [hQR y _ ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ _).trans
+    (inter_subset_left.trans hf)) x hx]
+
+/-- **Automatic continuity.** Let `L` be a linear map from a Fréchet space `A`, or more generally a
+complete metrizable topological vector space, to the classical pseudodifferential operators of order
+`m` between bundles. If `a ↦ φ ((L a) s (x))` is continuous for every smooth section `s`, every
+point `x` and every continuous linear functional `φ` on `F_x`, then `L` is continuous. This is the
+closed graph theorem, applied to every matrix entry. -/
+theorem continuous_of_forall_continuous_apply
+    {A : Type*} [AddCommGroup A] [Module ℂ A] [UniformSpace A] [IsUniformAddGroup A]
+    [CompleteSpace A] [(𝓝 (0 : A)).IsCountablyGenerated] [T0Space A] [ContinuousSMul ℂ A]
+    (L : A →ₗ[ℂ] sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m)
+    (hL : ∀ s x (φ : F x →L[ℂ] ℂ), Continuous fun a ↦ φ ((L a).val s x)) : Continuous L := by
+  refine continuous_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦
+    classicalPseudodifferentialOperators.continuous_of_forall_continuous_apply
+      ((entry t ψ hψ v t' χ hχ ℓ).comp L) fun f x ↦ ?_
+  simp only [LinearMap.comp_apply, coe_entry_apply, sectionEntry_apply]
+  exact (hL _ x (ℓ.comp (t'.continuousLinearMapAt ℂ x))).const_smul (χ x)
 
 /-! ### Continuity of the operations -/
 

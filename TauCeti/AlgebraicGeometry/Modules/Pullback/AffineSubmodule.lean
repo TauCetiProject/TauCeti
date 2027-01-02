@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule
 
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
@@ -15,7 +15,6 @@ import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pullback.RightExact
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Pullback of quasi-coherent submodules and their quotients
@@ -40,6 +39,10 @@ For nested submodules `U ≤ V` of `M` it follows that `g^* (V / U) ≅ V' / U'`
 the projections from `g^* V` and `V'` (`IsPullbackAlong.subquotientIso`). Here only
 `g^* V ⟶ g^* M ⟶ M'` has to be a monomorphism. When `φ` is an isomorphism this holds for example
 if `g` is flat, or if `M / V` is finite locally free.
+
+On sections over affine opens, the map `g^* N ⟶ N'` and the isomorphism `g^* (V / U) ≅ V' / U'` are
+induced by `s ↦ φ (g^* s)` (`IsPullbackAlong.sheafHom_app_pullbackSectionsLE` and
+`IsPullbackAlong.subquotientIso_hom_app_pullbackSectionsLE`).
 
 Allowing `φ` to be any isomorphism lets these comparisons compose. If `M'` is `g^* M` and `M''`
 is `(f ≫ g)^* M`, then the second comparison is along the canonical isomorphism
@@ -193,6 +196,17 @@ instance isIso_sheafHom [Mono ((pullback g).map D.ι ≫ φ)] : IsIso H.sheafHom
   have := mono_of_mono_fac H.sheafHom_ι
   isIso_of_mono_of_epi _
 
+/-- On sections over affine opens `B ≤ g⁻¹ A`, `sheafHom` sends the pullback of a section `s` of
+`D` to the section `s'` of `D'` that is the image of the pullback of `s` under `φ`. -/
+theorem sheafHom_app_pullbackSectionsLE {A : X.affineOpens} {B : Y.affineOpens}
+    (hB : B.val ≤ g ⁻¹ᵁ A.val) (s : D.submodule A) (s' : D'.submodule B)
+    (hs : φ.app B (g.pullbackSectionsLE M A B hB s) = s') :
+    H.sheafHom.app B (g.pullbackSectionsLE D.sheaf A B hB ((D.sectionsEquiv A).symm s)) =
+      (D'.sectionsEquiv B).symm s' := by
+  apply D'.ι_app_injective B
+  rw [ι_app_sectionsEquiv_symm_apply, ← hs, ← Hom.comp_app_apply, H.sheafHom_ι]
+  rw [Hom.comp_app_apply, Scheme.Hom.pullbackSectionsLE_naturality, ι_app_sectionsEquiv_symm_apply]
+
 /-- `N'` is the pullback of `N` exactly when it is the affine range of `g^* N ⟶ g^* M ⟶ M'`. -/
 theorem iff_affineRange_eq :
     IsPullbackAlong φ D D' ↔ ((pullback g).map D.ι ≫ φ).affineRange = D' := by
@@ -213,18 +227,15 @@ sections of the original submodule. This is the converse of `of_forall_submodule
 theorem submodule_eq_span {A : X.affineOpens} {B : Y.affineOpens} (hB : B.val ≤ g ⁻¹ᵁ A.val) :
     D'.submodule B = Submodule.span Γ(Y, B)
       ((fun s ↦ φ.app B (g.pullbackSectionsLE M A B hB s)) '' D.submodule A) := by
-  -- The range of `g^* N ⟶ M'` on sections over `B` is spanned by its values on the pulled-back
-  -- sections, which span the sections of `g^* N`.
-  have hspan := Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := Γ(Y, B))
-    (g.span_range_pullbackSectionsLE D.sheaf A.property B.property hB)
-    (((pullback g).map D.ι ≫ φ).appₗ B)
-  have hcomp : ((pullback g).map D.ι ≫ φ).appₗ B ∘ g.pullbackSectionsLE D.sheaf A B hB =
+  have hcomp : (fun s ↦ ((pullback g).map D.ι ≫ φ).app B
+      (g.pullbackSectionsLE D.sheaf A B hB s)) =
       (fun s ↦ φ.app B (g.pullbackSectionsLE M A B hB s)) ∘ D.ι.app A := by
     funext t
-    simp only [Function.comp_apply, Hom.appₗ_apply, Hom.comp_app, ConcreteCategory.comp_apply,
+    simp only [Function.comp_apply, Hom.comp_app, ConcreteCategory.comp_apply,
       g.pullbackSectionsLE_naturality]
-  rwa [← LinearMap.coe_range, ← Hom.affineRange_submodule, iff_affineRange_eq.mp H,
-    Submodule.span_eq, hcomp, Set.range_comp, D.range_ι_app, D.sections_eq] at hspan
+  rw [← iff_affineRange_eq.mp H, Hom.affineRange_submodule,
+    g.range_appₗ_pullback D.sheaf _ A.property B.property hB, hcomp, Set.range_comp,
+    D.range_ι_app, D.sections_eq]
 
 /-- **Pullback commutes with quotients.** The isomorphism `g^* (M / N) ≅ M' / N'` induced by an
 isomorphism `φ : g^* M ⟶ M'`. No flatness is assumed. -/
@@ -289,6 +300,20 @@ theorem map_π_subquotientIso_hom :
     (pullback g).map (U.submoduleOf V).π ≫ (HU.subquotientIso HV h).hom =
       HV.sheafHom ≫ (U'.submoduleOf V').π :=
   (HU.submoduleOf HV h).map_π_quotientIso_hom
+
+/-- Let `U ≤ V` be nested submodules of `M` such that `g^* V ⟶ g^* M ⟶ M'` is a monomorphism. On
+sections over affine opens `B ≤ g⁻¹ A`, the isomorphism `g^* (V / U) ≅ V' / U'` sends the pullback
+of the class of a section `s` of `V` to the class of the image `s'` of the pullback of `s`
+under `φ`. -/
+theorem subquotientIso_hom_app_pullbackSectionsLE {A : X.affineOpens} {B : Y.affineOpens}
+    (hB : B.val ≤ g ⁻¹ᵁ A.val) (s : V.submodule A) (s' : V'.submodule B)
+    (hs : φ.app B (g.pullbackSectionsLE M A B hB s) = s') :
+    (HU.subquotientIso HV h).hom.app B (g.pullbackSectionsLE (U.submoduleOf V).quotient A B hB
+        ((U.submoduleOf V).π.app A ((V.sectionsEquiv A).symm s))) =
+      (U'.submoduleOf V').π.app B ((V'.sectionsEquiv B).symm s') := by
+  rw [← Scheme.Hom.pullbackSectionsLE_naturality, ← Hom.comp_app_apply,
+    HU.map_π_subquotientIso_hom HV h]
+  rw [Hom.comp_app_apply, HV.sheafHom_app_pullbackSectionsLE hB s s' hs]
 
 end Subquotient
 

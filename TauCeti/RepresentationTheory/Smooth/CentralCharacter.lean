@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RepresentationTheory.CentralCharacter
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.RepresentationTheory.Smooth.Character
 import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
@@ -37,8 +38,6 @@ admissibility is assumed.
   the same for a separable group with separately continuous multiplication.
 * `Representation.IsIrreducible.existsUnique_centralCharacter_of_isSmooth`: the case of the centre
   itself.
-* `Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth`: the irreducible
-  smooth representations of a commutative group are lines.
 
 ## References
 
@@ -66,10 +65,8 @@ theorem isSmoothCharacter_centralCharacterOfBijectiveAlgebraMap
     rw [not_nontrivial_iff_subsingleton] at hV
     exact one_ne_zero (h.injective (IntertwiningMap.ext (LinearMap.ext fun v ↦
       Subsingleton.elim _ _) : algebraMap k (IntertwiningMap ρ ρ) 1 = algebraMap k _ 0))
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  rw [isSmoothCharacter_iff,
-    ker_centralCharacterOfBijectiveAlgebraMap_eq_subgroupOf_stabilizer h hv]
-  exact (IsSmooth.isOpen_stabilizer v).preimage continuous_subtypeVal
+  exact isSmoothCharacter_of_forall_apply_eq_smul
+    (comp_subtype_apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h)
 
 variable [IsAlgClosed k] [Uncountable k] [ρ.IsIrreducible]
 
@@ -114,16 +111,5 @@ theorem IsIrreducible.existsUnique_centralCharacter_of_isSmooth
   simpa only [ContinuousMonoidHom.subgroupSubtype_apply] using
     existsUnique_character_of_forall_mem_center_of_isSmooth (ρ := ρ) hG
       (ContinuousMonoidHom.subgroupSubtype (Subgroup.center G)) fun z ↦ z.property
-
-/-- **The irreducible smooth representations of a commutative group are lines**, if every open
-subgroup has countable index and the coefficients are an uncountable algebraically closed
-field. -/
-theorem IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth (ρ : Representation k G V)
-    [ρ.IsIrreducible] [ρ.IsSmooth] [IsMulCommutative G]
-    (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) :
-    Module.finrank k V = 1 :=
-  finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_bijective
-    (algebraMap_intertwiningMap_bijective_of_isSmooth hG : Function.Bijective
-      (algebraMap k (IntertwiningMap ρ ρ)))
 
 end Representation

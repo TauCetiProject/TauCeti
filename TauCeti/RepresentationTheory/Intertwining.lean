@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Intertwining
-public import Mathlib.RepresentationTheory.Stabilizer
 public import Mathlib.LinearAlgebra.Basis.Defs
 import TauCeti.Algebra.Module.Equiv.Basic
 
@@ -88,11 +87,12 @@ taking invariants under it.
   conjugation representation by `lcomp u` is `compl₂` with `u` on the underlying bilinear maps.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_apply`: the attached module map acts
   by the original intertwining map on the underlying types.
-* `Representation.IntertwiningMap.stabilizer_apply_eq_of_injective`: an injective intertwining
-  map preserves stabilizers exactly, not only up to the inclusion `IntertwiningMap.stabilizer_le`.
 * `Representation.IntertwiningMap.apply_asAlgebraHom`, `Representation.Equiv.apply_asAlgebraHom`:
   an intertwining map or equivalence commutes with the action of the monoid algebra, not only
   with that of the group elements.
+* `Representation.IntertwiningMap.algebraMap_end_asModule_surjective_iff`: the intertwining
+  endomorphisms of a representation are all scalars exactly when the endomorphisms of its module
+  over the monoid algebra are.
 * `Representation.IntertwiningMap.comp_centralAlgebraMul`: an intertwining map commutes with the
   action of a central monoid-algebra element, as intertwining maps.
 * `Representation.IntertwiningMap.centralMul_apply`: the intertwining map `centralMul ρ g hg`
@@ -122,6 +122,18 @@ taking invariants under it.
 
 public section
 
+namespace Representation.IntertwiningMap
+
+/-- An intertwining map `f` from `ρ` to `σ` carries the operator `ρ g - 1` to `σ g - 1`. -/
+theorem toLinearMap_comp_sub_one {k G V W : Type*} [Semiring k] [Monoid G]
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (f : IntertwiningMap ρ σ) (g : G) :
+    f.toLinearMap ∘ₗ (ρ g - 1) = (σ g - 1) ∘ₗ f.toLinearMap := by
+  ext v
+  simp [f.isIntertwining]
+
+end Representation.IntertwiningMap
+
 namespace Representation.Equiv
 
 section Generator
@@ -132,10 +144,8 @@ variable {R G V W : Type*} [Monoid G] [AddCommGroup V] [AddCommGroup W]
 theorem map_range_sub_one [Semiring R] [Module R V] [Module R W]
     {ρ : Representation R G V} {σ : Representation R G W} (e : ρ.Equiv σ) (g : G) :
     (LinearMap.range (ρ g - 1)).map e.toLinearEquiv.toLinearMap = LinearMap.range (σ g - 1) := by
-  apply LinearEquiv.map_range_of_intertwine e.toLinearEquiv e.toLinearEquiv (ρ g - 1) (σ g - 1)
-  intro v
-  simp only [LinearMap.sub_apply, one_apply_eq_self, map_sub, toLinearEquiv_apply,
-    IntertwiningMap.isIntertwining]
+  exact LinearEquiv.map_range_of_intertwine e.toLinearEquiv e.toLinearEquiv (ρ g - 1) (σ g - 1)
+    fun v ↦ (LinearMap.congr_fun (e.toIntertwiningMap.toLinearMap_comp_sub_one g) v).symm
 
 end Generator
 
@@ -321,6 +331,16 @@ theorem apply_asAlgebraHom (f : IntertwiningMap ρ σ) (r : MonoidAlgebra A G) (
     f (ρ.asAlgebraHom r v) = σ.asAlgebraHom r (f v) :=
   (equivLinearMapAsModule ρ σ f).map_smul r (ρ.asModuleEquiv.symm v)
 
+/-- **The intertwining endomorphisms of `ρ` are all scalars exactly when the endomorphisms of its
+module over the monoid algebra are.** The algebra isomorphism
+`Representation.IntertwiningMap.equivAlgEnd` between the two endomorphism algebras carries scalars
+to scalars. -/
+theorem algebraMap_end_asModule_surjective_iff {ρ : Representation A G V} :
+    Function.Surjective (algebraMap A (Module.End (MonoidAlgebra A G) ρ.asModule)) ↔
+      Function.Surjective (algebraMap A (IntertwiningMap ρ ρ)) := by
+  rw [← (equivAlgEnd ρ).toAlgHom.comp_algebraMap, RingHom.coe_comp]
+  exact EquivLike.comp_surjective _ (equivAlgEnd ρ)
+
 /-- An intertwining map commutes with the action of a central monoid-algebra element. -/
 theorem comp_centralAlgebraMul (f : IntertwiningMap ρ σ) {z : MonoidAlgebra A G}
     (hz : z ∈ Submonoid.center (MonoidAlgebra A G)) :
@@ -472,21 +492,6 @@ theorem coe_resLinearEquivOfSurjective_symm_apply (f : H →* G) (hf : Function.
   (rfl)
 
 end RestrictionSurjective
-
-section Stabilizer
-
-variable {A G V W : Type*} [Semiring A] [Group G] [AddCommMonoid V] [AddCommMonoid W]
-  [Module A V] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
-
-/-- **An injective intertwining map preserves stabilizers.** Mathlib's
-`Representation.IntertwiningMap.stabilizer_le` gives one inclusion for any intertwining map;
-injectivity gives the other, since `σ g (f v) = f v` reads `f (ρ g v) = f v`. -/
-theorem stabilizer_apply_eq_of_injective (f : IntertwiningMap ρ σ) (hf : Function.Injective f)
-    (v : V) : stabilizer σ (f v) = stabilizer ρ v := by
-  ext g
-  rw [mem_stabilizer, mem_stabilizer, ← isIntertwining _ _ f g v, hf.eq_iff]
-
-end Stabilizer
 
 section Kernel
 

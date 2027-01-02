@@ -18,7 +18,7 @@ with group homology.
 
 The map sends the class of `a ⊗ c` to the class of `a ⊗ f_* c`. It respects identities and
 composition, and is defined for arbitrary continuous actions, without freeness or
-contractibility assumptions. The descent uses Mathlib's `Representation.Coinvariants.lift`.
+contractibility assumptions.
 
 Before passing to coinvariants, pushing chains forward along `f` is a chain map
 `TauCeti.singularChainsRepResMap` from the equivariant singular chains of `E` to the restriction
@@ -32,7 +32,9 @@ chains.
 For a map equivariant for a single monoid `G`, the pushforward is a chain map
 `TauCeti.singularChainsRepMap` between the equivariant singular chains themselves. It respects
 identities and composition, and forgetting the action it is the singular chain map
-(`TauCeti.map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom`).
+(`TauCeti.map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom`). So it is a
+quasi-isomorphism exactly when the singular chain map is
+(`TauCeti.quasiIso_singularChainsRepMap_iff`).
 
 ## Main definitions
 
@@ -166,6 +168,15 @@ theorem map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom :
     Functor.mapHomologicalComplex_map_f]
   exact singularChainsRepMap_f_hom_apply k f hf n c
 
+/-- The equivariant chain map of `f` is a quasi-isomorphism of complexes of representations exactly
+when the singular chain map of `f` is a quasi-isomorphism. -/
+theorem quasiIso_singularChainsRepMap_iff :
+    QuasiIso (singularChainsRepMap k G f hf) ↔ QuasiIso ((singularChains k).map f) := by
+  rw [← HomologicalComplex.quasiIso_map_iff_of_preservesHomology _ (forget₂ _ (ModuleCat k))]
+  exact quasiIso_iff_of_arrow_mk_iso _ _ (Arrow.isoMk (singularChainsRepForget₂Iso k E G)
+    (singularChainsRepForget₂Iso k F G)
+    (map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom ..).symm)
+
 /-- The equivariant chain map of the identity is the identity. -/
 @[simp]
 theorem singularChainsRepMap_id :
@@ -193,66 +204,15 @@ variable {G H K : Type u} [Group G] [Group H] [Group K]
   [ContinuousConstSMul G E] [ContinuousConstSMul H F] [ContinuousConstSMul K D]
   {φ : G →* H} (f : E ⟶ F) (hf : ∀ g x, f (g • x) = φ g • f x)
 
-private def singularChainsCoinvariantsMapApp (n : ℕ) :
-    ((Rep.coinvariantsTensor k G).obj (Rep.trivial k G k)).obj
-        (Rep.of (singularChainsRepresentation k E G n)) ⟶
-      ((Rep.coinvariantsTensor k H).obj (Rep.trivial k H k)).obj
-        (Rep.of (singularChainsRepresentation k F H n)) :=
-  ModuleCat.ofHom <| Coinvariants.lift _
-    ((Coinvariants.mk _).comp
-      (TensorProduct.map LinearMap.id (((singularChains k).map f).f n).hom)) fun g ↦ by
-        refine TensorProduct.ext (LinearMap.ext₂ fun (a : k)
-          (c : ((singularChains k).obj E).X n) ↦ ?_)
-        -- The tensor representation acts trivially on the scalar factor. Unfold its action
-        -- before applying equivariance, since the coinvariant carrier contains that factor.
-        change Coinvariants.mk ((Representation.trivial k H k).tprod
-            (singularChainsRepresentation k F H n)) (a ⊗ₜ[k]
-            (((singularChains k).map f).f n (singularChainsRepresentation k E G n g c))) =
-          Coinvariants.mk ((Representation.trivial k H k).tprod
-            (singularChainsRepresentation k F H n))
-            (a ⊗ₜ[k] (((singularChains k).map f).f n c))
-        rw [singularChains_map_f_representation k f hf]
-        exact Coinvariants.mk_self_apply _ (φ g) (a ⊗ₜ[k] _)
-
-private lemma singularChainsCoinvariantsMapApp_mk (n : ℕ) (a : k)
-    (c : ((singularChains k).obj E).X n) :
-    singularChainsCoinvariantsMapApp k f hf n (Rep.coinvariantsTensorMk _ _ a c) =
-      Rep.coinvariantsTensorMk _ _ a (((singularChains k).map f).f n c) :=
-  (rfl)
-
 /-- The chain map on coinvariants induced by a continuous map equivariant along `φ`.
-The coefficient representation is the trivial representation on `k`. -/
+The coefficient representation is the trivial representation on `k`. It is the change-of-groups map
+`MonoidHom.coinvariantsTensorChainMap` of the equivariant pushforward of chains, with the identity
+on the coefficients. -/
 def singularChainsCoinvariantsMap :
     (singularChainsRep k E G).coinvariantsTensorObj (Rep.trivial k G k) ⟶
-      (singularChainsRep k F H).coinvariantsTensorObj (Rep.trivial k H k) where
-  f := singularChainsCoinvariantsMapApp k f hf
-  comm' i j hij := by
-    subst i
-    rw [Functor.mapHomologicalComplex_obj_d, singularChainsRep_d,
-      Functor.mapHomologicalComplex_obj_d, singularChainsRep_d]
-    refine Rep.coinvariantsTensor_hom_ext (LinearMap.ext₂ fun (a : k)
-      (c : ((singularChains k).obj E).X (j + 1)) ↦ ?_)
-    -- Both differentials are induced on the tensor coinvariants by the singular boundary.
-    -- Expose these induced maps so that evaluation on a pure tensor is available.
-    change (((Rep.coinvariantsTensor k H).obj (Rep.trivial k H k)).map
-        (singularChainsRepDifferential k F H j)).hom
-        (singularChainsCoinvariantsMapApp k f hf (j + 1)
-          (Rep.coinvariantsTensorMk (Rep.trivial k G k)
-            (Rep.of (singularChainsRepresentation k E G (j + 1))) a c)) =
-      singularChainsCoinvariantsMapApp k f hf j
-        (Rep.coinvariantsTensorMk (Rep.trivial k G k)
-          (Rep.of (singularChainsRepresentation k E G j)) a
-          ((singularChainsRepDifferential k E G j).hom c))
-    rw [singularChainsCoinvariantsMapApp_mk, singularChainsCoinvariantsMapApp_mk]
-    -- Functoriality on tensor coinvariants evaluates on representatives by definition.
-    change Rep.coinvariantsTensorMk (Rep.trivial k H k)
-        (Rep.of (singularChainsRepresentation k F H j)) a
-        ((singularChainsRepDifferential k F H j).hom
-          (((singularChains k).map f).f (j + 1) c)) = _
-    rw [singularChainsRepDifferential_hom_apply, singularChainsRepDifferential_hom_apply]
-    apply congrArg (Rep.coinvariantsTensorMk (Rep.trivial k H k)
-      (Rep.of (singularChainsRepresentation k F H j)) a)
-    exact ConcreteCategory.congr_hom (((singularChains k).map f).comm (j + 1) j) c
+      (singularChainsRep k F H).coinvariantsTensorObj (Rep.trivial k H k) :=
+  φ.coinvariantsTensorChainMap (B := Rep.trivial k H k) (𝟙 (Rep.trivial k G k))
+    (singularChainsRepResMap k f hf)
 
 /-- The map on coinvariants pushes forward the chain in a pure tensor. -/
 -- Match before simplification changes the presentation of the dependent tensor carrier.
@@ -265,7 +225,8 @@ theorem singularChainsCoinvariantsMap_f_mk (n : ℕ) (a : k)
       Rep.coinvariantsTensorMk (Rep.trivial k H k)
         (Rep.of (singularChainsRepresentation k F H n)) a
         (((singularChains k).map f).f n c) :=
-  singularChainsCoinvariantsMapApp_mk k f hf n a c
+  φ.coinvariantsTensorChainMap_f_mk (B := Rep.trivial k H k) (𝟙 (Rep.trivial k G k))
+    (singularChainsRepResMap k f hf) n a c
 
 /-- The identity of a space induces the identity on coinvariant singular chains. -/
 @[simp]
@@ -322,11 +283,6 @@ theorem singularChainsCoinvariantsMap_eq_coinvariantsTensorChainMap :
     singularChainsCoinvariantsMap k f hf =
       φ.coinvariantsTensorChainMap (B := Rep.trivial k H k) (𝟙 (Rep.trivial k G k))
         (singularChainsRepResMap k f hf) :=
-  -- Both sides evaluate on a tensor class `⟦a ⊗ c⟧` to `⟦a ⊗ f_* c⟧`.
-  HomologicalComplex.hom_ext _ _ fun n ↦
-    Rep.coinvariantsTensor_hom_ext (LinearMap.ext₂ fun a c ↦
-      (singularChainsCoinvariantsMap_f_mk k f hf n a c).trans
-        (φ.coinvariantsTensorChainMap_f_mk (B := Rep.trivial k H k) (𝟙 (Rep.trivial k G k))
-          (singularChainsRepResMap k f hf) n a c).symm)
+  (rfl)
 
 end TauCeti

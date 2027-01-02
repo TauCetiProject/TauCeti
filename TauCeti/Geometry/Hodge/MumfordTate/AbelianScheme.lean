@@ -40,9 +40,10 @@ product of two abelian schemes of positive dimension is not Hodge generic. An ab
 uniformised by `ℂ` with periods `ω₁, ω₂`, an elliptic curve, is Hodge generic exactly when
 `ω₂ / ω₁` satisfies no rational quadratic equation, that is, when it has no complex multiplication.
 
-A polarization here is a polarization of the Hodge structure, equivalently a Riemann form. That the
-Hodge structure of every abelian scheme over `Spec ℂ` has one, as follows from the projectivity of
-`A`, is not proved here in relative dimension greater than one; the definition asks for one.
+A polarization here is a polarization of the Hodge structure, equivalently a Riemann form. The Hodge
+structure of every abelian scheme over `Spec ℂ` has one, defined by an ample line bundle; this is
+`TauCeti.AlgebraicGeometry.AbelianScheme.isPolarizable_cohomologicalHodgeStructure`, in
+`TauCeti.Geometry.Hodge.WeightOne.AbelianScheme.Polarization`.
 
 ## Main definitions
 
@@ -235,7 +236,7 @@ theorem isHodgeGeneric_iff_of_isIsogeny {f : A ⟶ B} (hf : IsIsogeny f) :
     A.IsHodgeGeneric ↔ B.IsHodgeGeneric :=
   let ⟨g, hgf, hfg⟩ := hf.exists_periodLatticeMap_comp_eq_deg_zsmul
   have hm := Int.natCast_ne_zero.2
-    (AbelianVariety.deg_pos ((isIsogeny_toAbelianVarietyFunctor_map_iff f).2 hf)).ne'
+    (AbelianVariety.deg_pos ((isIsogeny_toAbelianVarietyHom_iff f).2 hf)).ne'
   ⟨fun h ↦ h.of_comp_eq_zsmul f g hm hgf hfg, fun h ↦ h.of_comp_eq_zsmul g f hm hfg hgf⟩
 
 /-- **Hodge genericity is invariant under isomorphisms** of complex abelian schemes. -/

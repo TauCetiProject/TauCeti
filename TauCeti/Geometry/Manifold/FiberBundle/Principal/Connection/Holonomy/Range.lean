@@ -43,6 +43,8 @@ The declarations are in the namespace `MonoidHom`, for dot notation on `ρ`.
 
 ## Main results
 
+* `MonoidHom.exists_flatHolonomy_flatBundleCore_eq`: the flat bundle of `ρ` carries a flat
+  connection with holonomy `ρ`.
 * `MonoidHom.mem_range_framedFlatModuliHolonomy`: if `Ψ` sends `y₀` to `[e₀, 1]`, then `ρ` lies in
   the image of the holonomy map of the framed moduli space of flat connections on `P` at `y₀`.
 * `MonoidHom.conjugacyClass_mem_range_flatModuliHolonomy`: if `P` maps to the flat bundle of `ρ`,
@@ -105,6 +107,20 @@ theorem flatHolonomy_mpullback_flatConnection (hβ : ∀ a b : GroupLieAlgebra I
     (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2)]
   exact ρ.holonomy_mpullback_flatConnection hβ hΨ hΨg hΨp hy₀ hΨy₀ _
 
+variable (IB) in
+/-- **Every representation is the holonomy of a flat connection on its flat bundle.** The flat
+bundle of `ρ : π₁(X, x₀) →* G` has a point over `x₀` and a flat connection whose holonomy at that
+point is `ρ`. -/
+theorem exists_flatHolonomy_flatBundleCore_eq
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) :
+    ∃ (y₀ : ManifoldTotalSpace G (ρ.flatBundleCore isQuotientCoveringMap).Fiber)
+      (hy₀ : ManifoldTotalSpace.proj G _ y₀ = x₀)
+      (A : flatConnectionForms G (ρ.flatBundleCore isQuotientCoveringMap).Fiber IB IG hβ),
+      flatHolonomy hβ y₀ hy₀ A = ρ :=
+  have hy₀ := (ρ.proj_flatBundleLift _ _).trans (proj_basepointLift x₀)
+  ⟨_, hy₀, _, ρ.flatHolonomy_mpullback_flatConnection hβ (Ψ := _root_.id) contMDiff_id
+    (fun _ _ ↦ rfl) (fun _ ↦ rfl) hy₀ rfl⟩
+
 /-- **`ρ` is the holonomy of a flat connection on `P`, framed version.** Let `Ψ` be a smooth map
 from the total space of a principal `G`-bundle `P` over `X` to the flat bundle of `ρ`, equivariant
 for the right actions and preserving the fibres, which sends a point `y₀` to the point `[e₀, 1]`
@@ -137,7 +153,7 @@ theorem conjugacyClass_mem_range_flatModuliHolonomy
     ρ.conjugacyClass ∈ Set.range (flatModuliHolonomy IB IG hβ y₀ hy₀) := by
   -- Move `y₀` within its fibre to the point `y₁` that `Ψ` sends to `[e₀, 1]`; the holonomy map of
   -- the moduli space does not depend on the point of the fibre.
-  obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (x := Ψ y₀)
+  obtain ⟨g, hg⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G (x := Ψ y₀)
     (y := ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
     (by rw [hΨp, hy₀, proj_flatBundleLift, proj_basepointLift])
   set y₁ := MulOpposite.op g • y₀

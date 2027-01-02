@@ -16,8 +16,9 @@ import TauCeti.GroupTheory.Perm.PermCongr
 # Criteria for multiple transitivity
 
 This file collects criteria for an action to be multiply transitive, the elementwise form of
-triple transitivity, a consequence of double transitivity for the translates of a set, and one for
-the point stabilizers of a normal subgroup.
+triple transitivity, and consequences of double transitivity for the translates of a set, for the
+number of elements of a point stabilizer that carry a point into a set, and for the point
+stabilizers of a normal subgroup.
 
 The full permutation group of a type is `n`-pretransitive for every `n`
 (`Equiv.Perm.isMultiplyPretransitive`). Hence so is every action whose permutation representation
@@ -56,12 +57,18 @@ coprime, the orbits are points, and the stabilizer of `a` in `N` fixes every poi
   any three distinct points to any three distinct points.
 * `MulAction.exists_mem_smul_set_and_mem_smul_set`: in a `2`-pretransitive action, any two points
   lie in a common translate of any set with at least two points.
+* `MulAction.card_filter_stabilizer_smul_mem_mul_natCard_sub_one`: in a `2`-pretransitive action,
+  the elements fixing `a` that carry another point `x` into `t` form the fraction
+  `#(t \ {a}) / (Nat.card α - 1)` of the stabilizer of `a`.
 * `Subgroup.smul_eq_self_of_normal_of_coprime_natCard_stabilizer`: in a `2`-pretransitive action,
   if the order of the stabilizer of a point `a` in a normal subgroup is coprime to
   `Nat.card Ω - 1`, then an element of that subgroup fixing `a` fixes every point.
 * `MulAction.isMultiplyPretransitive_iff_forall_isPretransitive_ofFixingSubgroup`: for `k` at
   most the cardinality of `α`, an action is `k`-pretransitive if and only if, for each `j < k`,
   the fixator of any `j` distinct points is transitive on the remaining points.
+* `MulAction.isMultiplyPretransitive_succ_iff_of_stabilizer`: if `G` acts on `α` as the stabilizer
+  of a point in a transitive action acts on the other points, then the larger action is
+  `(k + 1)`-pretransitive if and only if the action of `G` is `k`-pretransitive.
 * `MulAction.alternatingGroup_le_range_toPermHom_iff`: on a finite type `α`, an action induces all
   even permutations if and only if it is `(Nat.card α - 2)`-pretransitive.
 * `TauCeti.is_two_pretransitive_of_card_eq_succ_of_smul_ne`: a transitive action on `p + 1`
@@ -131,6 +138,25 @@ theorem exists_mem_smul_set_and_mem_smul_set [IsMultiplyPretransitive G α 2] {s
   · obtain ⟨g, rfl, rfl⟩ := is_two_pretransitive_iff.mp ‹_› hbc hxy
     exact ⟨g, Set.smul_mem_smul_set hb, Set.smul_mem_smul_set hc⟩
 
+open Finset in
+/-- **Counting lemma for doubly transitive actions.** In a doubly transitive action of `G` on a
+finite type `α`, let `x` be a point other than `a`. The elements fixing `a` spread `x` evenly over
+the points other than `a`, so for a finite set `t` those carrying `x` into `t` form the fraction
+`#(t \ {a}) / (|α| - 1)` of the stabilizer of `a`. -/
+theorem card_filter_stabilizer_smul_mem_mul_natCard_sub_one [IsMultiplyPretransitive G α 2]
+    [Finite α] [DecidableEq α] {a x : α} [Fintype (stabilizer G a)] (hx : x ≠ a) (t : Finset α) :
+    #{g : stabilizer G a | g • x ∈ t} * (Nat.card α - 1) =
+      #(t.erase a) * Fintype.card (stabilizer G a) := by
+  classical
+  have : IsPretransitive G α := isPretransitive_of_is_two_pretransitive
+  have : IsPretransitive (stabilizer G a) (SubMulAction.ofStabilizer G a) :=
+    is_one_pretransitive_iff.mp (SubMulAction.ofStabilizer.isMultiplyPretransitive.mp ‹_›)
+  have hcount := TauCeti.card_filter_smul_mem_mul_natCard (G := stabilizer G a)
+    (⟨x, (SubMulAction.mem_ofStabilizer_iff G a).mpr hx⟩ : SubMulAction.ofStabilizer G a)
+    (t.subtype (· ∈ SubMulAction.ofStabilizer G a))
+  rw [SubMulAction.nat_card_ofStabilizer_eq, card_subtype] at hcount
+  simpa [SubMulAction.mem_ofStabilizer_iff, filter_ne'] using hcount
+
 /-- **Multiple transitivity through tuple fixators.** For `k` at most the cardinality of `α`, an
 action is `k`-pretransitive exactly when, for every `j < k` and every tuple `x` of `j` distinct
 points, the elements fixing the points of `x` act transitively on the remaining points.
@@ -192,6 +218,18 @@ theorem alternatingGroup_le_range_toPermHom_iff [Fintype α] [DecidableEq α] :
   have := alternatingGroup.isMultiplyPretransitive α
   exact IsPretransitive.of_embedding
     (f := (⟨id, fun _ _ ↦ rfl⟩ : α →ₑ[Subgroup.inclusion h] α)) Function.surjective_id
+
+/-- Let `H` act transitively on `β`, and let `f` be an equivariant bijection from an action of `G`
+to the action of the stabilizer of a point `x` on the points other than `x`, along a surjection
+from `G` to the stabilizer. Then `H` is `(k + 1)`-pretransitive on `β` if and only if `G` is
+`k`-pretransitive on `α`. -/
+theorem isMultiplyPretransitive_succ_iff_of_stabilizer {H β : Type*} [Group H] [MulAction H β]
+    [IsPretransitive H β] {x : β} {σ : G → stabilizer H x}
+    {f : α →ₑ[σ] SubMulAction.ofStabilizer H x} (hσ : Function.Surjective σ)
+    (hf : Function.Bijective f) {k : ℕ} :
+    IsMultiplyPretransitive H β (k + 1) ↔ IsMultiplyPretransitive G α k :=
+  SubMulAction.ofStabilizer.isMultiplyPretransitive.trans
+    (IsPretransitive.of_embedding_congr hσ hf).symm
 
 end MulAction
 

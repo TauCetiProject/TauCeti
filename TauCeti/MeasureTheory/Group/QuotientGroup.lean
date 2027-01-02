@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.Topology.Covering.Quotient
 
 /-!
@@ -37,6 +38,8 @@ strongly measurable when the function is.
 * `QuotientGroup.aestronglyMeasurable_of_comp_mk`: for a countable discrete subgroup `s` of a
   Lindelöf Borel topological group `G`, a.e.-strong measurability descends from
   `g ∘ QuotientGroup.mk` to `g` for any pushforward measure `σ.map QuotientGroup.mk`.
+* `QuotientGroup.relIndex_mul_measure_image_mk`: the volumes of the images of two subgroups
+  `U ≤ V` in `G ⧸ N` are in the ratio given by the index of `U N ∩ V` in `V`.
 -/
 
 public section
@@ -163,5 +166,30 @@ right invariant. -/]
 theorem isMulRightInvariant_map_mk [MeasurableMul G] [μ.IsMulRightInvariant] :
     (μ.map (mk : G → G ⧸ N)).IsMulRightInvariant :=
   isMulRightInvariant_map (mk' N).toMulHom measurable_coe mk_surjective
+
+omit [MeasurableSpace G] in
+/-- **Volumes of images in a quotient group.** For subgroups `U ≤ V` of `G` and a normal subgroup
+`N` with `U N ∩ V` of finite index in `V`, the volumes of the images of `U` and `V` in `G ⧸ N`
+satisfy `[V : U N ∩ V] · μ(U N / N) = μ(V N / N)`. -/
+@[to_additive relIndex_mul_measure_image_mk
+/-- For additive subgroups `U ≤ V` of `G` and a normal additive subgroup `N` with `(U + N) ∩ V` of
+finite index in `V`, the volumes of the images of `U` and `V` in `G ⧸ N` satisfy
+`[V : (U + N) ∩ V] · μ((U + N) / N) = μ((V + N) / N)`. -/]
+theorem relIndex_mul_measure_image_mk {N U V : Subgroup G} [N.Normal] [MeasurableSpace (G ⧸ N)]
+    [MeasurableMul (G ⧸ N)] [(U ⊔ N).IsFiniteRelIndex V] (hUV : U ≤ V)
+    (hU : MeasurableSet ((↑) '' (U : Set G) : Set (G ⧸ N)))
+    (μ : Measure (G ⧸ N)) [μ.IsMulLeftInvariant] :
+    (U ⊔ N).relIndex V * μ ((↑) '' (U : Set G)) = μ ((↑) '' (V : Set G)) := by
+  have h : (U.map (mk' N)).relIndex (V.map (mk' N)) = (U ⊔ N).relIndex V := by
+    rw [← Subgroup.relIndex_comap, Subgroup.comap_map_eq, ker_mk']
+  have : (U.map (mk' N)).IsFiniteRelIndex (V.map (mk' N)) :=
+    ⟨h.symm ▸ Subgroup.relIndex_ne_zero⟩
+  have e (W : Subgroup G) : (↑) '' (W : Set G) = (W.map (mk' N) : Set (G ⧸ N)) := by
+    rw [Subgroup.coe_map, coe_mk']
+  rw [e] at hU ⊢
+  rw [e, ← h]
+  have : ((U.map (mk' N)).subgroupOf (V.map (mk' N))).FiniteIndex := ⟨Subgroup.relIndex_ne_zero⟩
+  have hV := Subgroup.measurableSet_of_countable_quotient (Subgroup.map_mono hUV) hU
+  exact Subgroup.relIndex_mul_measure_of_le (Subgroup.map_mono hUV) hV hU μ
 
 end QuotientGroup

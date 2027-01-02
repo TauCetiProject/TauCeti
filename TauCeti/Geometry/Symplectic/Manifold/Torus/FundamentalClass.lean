@@ -17,14 +17,14 @@ class `u_*[ℂ ⧸ Λ]`, the image of the fundamental class of the complex orien
 surface `ℂ ⧸ Λ`, `Λ = pℤ + qiℤ`. The classes of parametrized orbit tori of symplectic suspensions
 are instead expressed through the ordered cross product `[ℝ / pℤ] × [ℝ / qℤ]` of the circuit
 classes of the two circles (`TauCeti.addCircleProdFundamentalClass`). Since `[ℂ ⧸ Λ]` corresponds
-to `-([ℝ / pℤ] × [ℝ / qℤ])`
+to `[ℝ / pℤ] × [ℝ / qℤ]`
 (`TauCeti.singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamentalClass`), the
-class of the curve, read with coefficients `ℤ`, is `-u_*([ℝ / pℤ] × [ℝ / qℤ])`.
+class of the curve, read with coefficients `ℤ`, is `u_*([ℝ / pℤ] × [ℝ / qℤ])`.
 
 ## Main results
 
 * `TauCeti.EmbeddedPseudoholomorphicCurve.uliftIntHomologyIso_homologyClass_ofAddCircleProd`: the
-  class of an embedded pseudoholomorphic torus parametrized by `u` is `-u_*([ℝ / pℤ] × [ℝ / qℤ])`.
+  class of an embedded pseudoholomorphic torus parametrized by `u` is `u_*([ℝ / pℤ] × [ℝ / qℤ])`.
 
 ## References
 
@@ -51,13 +51,13 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 /-- **The class of an embedded pseudoholomorphic torus.** Let `u` be an injective `C¹` immersion
 of the torus `ℝ / pℤ × ℝ / qℤ` which is pseudoholomorphic for its standard almost complex structure.
 Read with coefficients `ℤ`, the class `[C] ∈ H₂(X; ℤ)` of the embedded pseudoholomorphic curve `C`
-that `u` parametrizes is `-u_*([ℝ / pℤ] × [ℝ / qℤ])`, minus the image of the ordered cross product
+that `u` parametrizes is `u_*([ℝ / pℤ] × [ℝ / qℤ])`, the image of the ordered cross product
 of the circuit classes of the two circles. -/
 theorem uliftIntHomologyIso_homologyClass_ofAddCircleProd
     (hu : Manifold.IsImmersion (𝓘(ℝ).prod 𝓘(ℝ)) I 1 u) (hinj : Injective u)
     (hhol : IsPseudoholomorphic (SmoothAlmostComplexStructure.addCircleProd p q) J u) :
     (uliftIntHomologyIso (TopCat.of X) 2).hom.hom (ofAddCircleProd hu hinj hhol).homologyClass =
-      -ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.contMDiff.continuous⟩
+      ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.contMDiff.continuous⟩
         (addCircleProdFundamentalClass p q) := by
   -- The parametrization of the curve is `u` after the identification `ℂ ⧸ Λ ≃ ℝ / pℤ × ℝ / qℤ`.
   have hcomp : (ofAddCircleProd hu hinj hhol).toContinuousMap =
@@ -69,11 +69,8 @@ theorem uliftIntHomologyIso_homologyClass_ofAddCircleProd
   rw [homologyClass_def, uliftIntHomologyIso_hom]
   refine (HomologicalOrientation.map_uliftIntIso_mapFundamentalClass _ _ _).trans ?_
   rw [← ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map, hcomp]
-  have h := congrArg (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.contMDiff.continuous⟩)
-    (singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamentalClass p q 1)
-  rw [map_neg] at h
   -- The parametrizing surface of the curve is `ℂ ⧸ Λ` by definition, which `rw` does not see.
-  exact (ContinuousMap.singularHomologyMap_comp _ _ _).trans h
+  exact singularHomologyMap_comp_rectangularLatticeQuotientDiffeomorph_intFundamentalClass p q _ 1
 
 end EmbeddedPseudoholomorphicCurve
 

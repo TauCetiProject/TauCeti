@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Functor
--- The proofs on `Functor.precomposeLaxMonoidal` use that it acts on underlying functors and natural
--- transformations by whiskering. Its file states this only as heterogeneous equalities.
-import all TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Retract.Whiskering
 
@@ -29,8 +26,18 @@ objects, and the embedding into the idempotent completion. No additivity is need
 
 ## Main declarations
 
+* `CategoryTheory.Functor.LaxMonoidal.ext_of_retractClosure_eq_top`: a lax monoidal structure on a
+  functor is determined by its tensor comparisons at the objects `P.obj X`. Here `P` need not be
+  monoidal.
 * `CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top`: monoidality can be
   checked after restriction along `P`.
+* `CategoryTheory.NatTrans.isMonoidal_of_retractClosure_eq_top_of_app_comp_eq`: a transformation
+  between functors extended along such functors is monoidal when it is induced by a monoidal
+  transformation of the original functors, as for the comparisons of derived functors.
+* `CategoryTheory.NatTrans.exists_isMonoidal_map_app_eq`: if functors `F` and `F'` are restrictions
+  of `L` and `L'` along functors `Q₁` of the sources and `Q₂` of the targets, and `Q₂` is fully
+  faithful with epimorphic tensorators, then a monoidal transformation `L ⟶ L'` restricts to a
+  monoidal transformation `F ⟶ F'`.
 * `CategoryTheory.Functor.faithful_precomposeLaxMonoidal_of_retractClosure_eq_top` and
   `CategoryTheory.Functor.full_precomposeLaxMonoidal_of_retractClosure_eq_top`: restriction of lax
   monoidal functors along `P` is faithful, and it is full when `P` is full and its tensorators are
@@ -46,6 +53,26 @@ open CategoryTheory MonoidalCategory CategoryTheory.Functor CategoryTheory.Funct
 
 variable {C D E : Type*} [Category* C] [Category* D] [Category* E] [MonoidalCategory C]
   [MonoidalCategory D] [MonoidalCategory E]
+
+/-- Two lax monoidal structures on `F` coincide when they have the same tensor comparisons at all
+pairs of objects in the image of a functor `P` such that every object of `C` is a retract of an
+object `P.obj X`, for instance an essentially surjective functor
+(`CategoryTheory.Functor.retractClosure_essImage_eq_top`). The unit comparisons then agree as well,
+just as the unit of a monoid is determined by its multiplication. -/
+theorem CategoryTheory.Functor.LaxMonoidal.ext_of_retractClosure_eq_top {B : Type*} [Category* B]
+    {P : B ⥤ C} (hP : P.essImage.retractClosure = ⊤) {F : C ⥤ D} {L₁ L₂ : F.LaxMonoidal}
+    (hμ : ∀ X Y : B, @μ _ _ _ _ _ _ F L₁ (P.obj X) (P.obj Y) =
+      @μ _ _ _ _ _ _ F L₂ (P.obj X) (P.obj Y)) :
+    L₁ = L₂ := by
+  have hμ' (M N : C) : @μ _ _ _ _ _ _ F L₁ M N = @μ _ _ _ _ _ _ F L₂ M N := by
+    obtain ⟨X, ⟨r⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge M trivial)
+    obtain ⟨Y, ⟨s⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge N trivial)
+    have : IsSplitEpi (F.map r.r ⊗ₘ F.map s.r) :=
+      .mk' ⟨F.map r.i ⊗ₘ F.map s.i, by simp [← F.map_comp]⟩
+    rw [← cancel_epi (F.map r.r ⊗ₘ F.map s.r)]
+    exact (@μ_natural _ _ _ _ _ _ F L₁ _ _ _ _ r.r s.r).trans
+      ((congrArg (· ≫ _) (hμ X Y)).trans (@μ_natural _ _ _ _ _ _ F L₂ _ _ _ _ r.r s.r).symm)
+  exact LaxMonoidal.ext (ε_eq_of_μ_eq (hμ' (𝟙_ C) (𝟙_ C))) (funext₂ hμ')
 
 /-- Let `P` be a lax monoidal functor such that every object of `D` is a retract of an object
 `P.obj X`, and let `F` and `G` be lax monoidal functors on `D`. If `G` sends the tensorators of `P`
@@ -79,6 +106,61 @@ theorem CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_
       _ = ((τ.app (P.obj A) ⊗ₘ τ.app (P.obj B)) ≫ μ G _ _) ≫ G.map (r.r ⊗ₘ s.r) := by rw [h]
       _ = _ := by
         simp only [Category.assoc, ← μ_natural, tensorHom_comp_tensorHom_assoc, τ.naturality]
+
+/-- Let `Q₁` be a lax monoidal functor such that every object of `D₁` is a retract of an object
+`Q₁.obj X`. Suppose that the lax monoidal functors `L` and `L'` on `D₁` extend `F` and `F'` along
+`Q₁` and `Q₂`, by monoidal natural transformations `h` and `h'`, where the components of `h'` are
+monomorphisms, and that `L'` sends the tensorators of `Q₁` to monomorphisms, for instance because
+`Q₁` is strong monoidal. If `τ : L ⟶ L'` restricts to the transformation induced by a monoidal
+`c : F ⟶ F'`, then `τ` is monoidal. -/
+theorem CategoryTheory.NatTrans.isMonoidal_of_retractClosure_eq_top_of_app_comp_eq
+    {A₁ A₂ D₁ D₂ : Type*} [Category* A₁] [Category* A₂] [Category* D₁] [Category* D₂]
+    [MonoidalCategory A₁] [MonoidalCategory A₂] [MonoidalCategory D₁] [MonoidalCategory D₂]
+    {Q₁ : A₁ ⥤ D₁} {Q₂ : A₂ ⥤ D₂} [Q₁.LaxMonoidal] [Q₂.LaxMonoidal]
+    (hQ₁ : Q₁.essImage.retractClosure = ⊤) {L L' : D₁ ⥤ D₂} [L.LaxMonoidal] [L'.LaxMonoidal]
+    [∀ A B, Mono (L'.map (μ Q₁ A B))] {F F' : A₁ ⥤ A₂} [F.LaxMonoidal] [F'.LaxMonoidal]
+    (h : Q₁ ⋙ L ⟶ F ⋙ Q₂) [NatTrans.IsMonoidal h]
+    (h' : Q₁ ⋙ L' ⟶ F' ⋙ Q₂) [NatTrans.IsMonoidal h'] [∀ X, Mono (h'.app X)]
+    (c : F ⟶ F') [NatTrans.IsMonoidal c] (τ : L ⟶ L')
+    (hτ : ∀ X, τ.app (Q₁.obj X) ≫ h'.app X = h.app X ≫ Q₂.map (c.app X)) :
+    NatTrans.IsMonoidal τ := by
+  refine (NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top hQ₁ τ).1 ?_
+  have e : whiskerLeft Q₁ τ ≫ h' = h ≫ whiskerRight c Q₂ := by
+    ext X
+    simpa using hτ X
+  have : NatTrans.IsMonoidal (whiskerLeft Q₁ τ ≫ h') := e ▸ inferInstance
+  refine ⟨?_, fun X Y ↦ ?_⟩
+  · rw [← cancel_mono (h'.app _), Category.assoc, ← NatTrans.comp_app, NatTrans.IsMonoidal.unit,
+      NatTrans.IsMonoidal.unit]
+  · rw [← cancel_mono (h'.app _), Category.assoc, ← NatTrans.comp_app, NatTrans.IsMonoidal.tensor,
+      Category.assoc, NatTrans.IsMonoidal.tensor, NatTrans.comp_app, NatTrans.comp_app,
+      tensorHom_comp_tensorHom_assoc]
+
+/-- Let `Q₂` be a fully faithful lax monoidal functor, and suppose that the lax monoidal functors
+`F` and `F'` are restrictions of `L` and `L'` along `Q₁` and `Q₂`, by monoidal natural
+transformations `h` and `h'`. If the tensorators of `Q₂` at the values of `F` are epimorphisms, for
+instance because `Q₂` is strong monoidal, then a monoidal `τ : L ⟶ L'` restricts to a monoidal
+`c : F ⟶ F'`. -/
+theorem CategoryTheory.NatTrans.exists_isMonoidal_map_app_eq
+    {A₁ A₂ D₁ D₂ : Type*} [Category* A₁] [Category* A₂] [Category* D₁] [Category* D₂]
+    [MonoidalCategory A₁] [MonoidalCategory A₂] [MonoidalCategory D₁] [MonoidalCategory D₂]
+    {Q₁ : A₁ ⥤ D₁} {Q₂ : A₂ ⥤ D₂} [Q₁.LaxMonoidal] [Q₂.LaxMonoidal]
+    [Q₂.Full] [Q₂.Faithful]
+    {L L' : D₁ ⥤ D₂} [L.LaxMonoidal] [L'.LaxMonoidal]
+    {F F' : A₁ ⥤ A₂} [F.LaxMonoidal] [F'.LaxMonoidal]
+    [∀ X Y, Epi (μ Q₂ (F.obj X) (F.obj Y))]
+    (h : F ⋙ Q₂ ⟶ Q₁ ⋙ L) [NatTrans.IsMonoidal h] (h' : Q₁ ⋙ L' ⟶ F' ⋙ Q₂)
+    [NatTrans.IsMonoidal h'] (τ : L ⟶ L') [NatTrans.IsMonoidal τ] :
+    ∃ c : F ⟶ F', NatTrans.IsMonoidal c ∧
+      ∀ X, Q₂.map (c.app X) = h.app X ≫ τ.app (Q₁.obj X) ≫ h'.app X := by
+  obtain ⟨c, hc⟩ :=
+    ((FullyFaithful.ofFullyFaithful Q₂).whiskeringRight A₁).map_surjective
+      (h ≫ whiskerLeft Q₁ τ ≫ h')
+  rw [whiskeringRight_obj_map] at hc
+  have : NatTrans.IsMonoidal (whiskerRight c Q₂) := by
+    rw [hc]
+    infer_instance
+  exact ⟨c, .of_whiskerRight c Q₂, fun X ↦ by simpa using NatTrans.congr_app hc X⟩
 
 namespace CategoryTheory.Functor
 

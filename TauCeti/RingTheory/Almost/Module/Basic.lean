@@ -56,6 +56,8 @@ All almost vanishing statements about almost modules, such as the almost acyclic
 * `TauCeti.Almost.Module.isIso_toAlmost_map_iff`: `f^a` is an isomorphism iff `f` is an almost
   isomorphism; `mono_toAlmost_map_iff` and `epi_toAlmost_map_iff` treat monomorphisms and
   epimorphisms, and `toAlmost_map_eq_zero_iff` zero morphisms.
+  * `TauCeti.Almost.Module.epi_toAlmost_map_iff_isAlmostZero_cokernel` expresses the
+    epimorphism criterion using the categorical cokernel.
 * `TauCeti.Almost.Module.exact_map_toAlmost_iff`,
   `TauCeti.Almost.Module.exactAt_mapHomologicalComplex_toAlmost_iff`, and
   `TauCeti.Almost.Module.acyclic_mapHomologicalComplex_toAlmost_iff`: a short complex or
@@ -154,12 +156,17 @@ theorem mono_toAlmost_map_iff {M N : ModuleCat.{u} V} (f : M ⟶ N) :
     ObjectProperty.monoModSerre_iff, S.almostZero.prop_iff_of_iso (ModuleCat.kernelIsoKer f),
     S.almostZero_iff]
 
+/-- Almostification sends a map to an epimorphism iff its categorical cokernel is almost zero. -/
+theorem epi_toAlmost_map_iff_isAlmostZero_cokernel {X Y : ModuleCat.{u} V} (f : X ⟶ Y) :
+    Epi ((toAlmost S).map f) ↔ S.IsAlmostZero (cokernel (C := ModuleCat.{u} V) f) := by
+  rw [ObjectProperty.SerreClassLocalization.epi_map_iff (toAlmost S) S.almostZero,
+    ObjectProperty.epiModSerre_iff, S.almostZero_iff]
+
 /-- `f^a` is an epimorphism iff the cokernel of `f` is almost zero. -/
 @[simp]
 theorem epi_toAlmost_map_iff {M N : ModuleCat.{u} V} (f : M ⟶ N) :
     Epi ((toAlmost S).map f) ↔ S.IsAlmostZero (N ⧸ LinearMap.range f.hom) := by
-  rw [ObjectProperty.SerreClassLocalization.epi_map_iff (toAlmost S) S.almostZero,
-    ObjectProperty.epiModSerre_iff,
+  rw [epi_toAlmost_map_iff_isAlmostZero_cokernel S f, ← S.almostZero_iff,
     S.almostZero.prop_iff_of_iso (ModuleCat.cokernelIsoRangeQuotient f), S.almostZero_iff]
 
 /-- `f^a` is zero iff the range of `f` is almost zero. -/

@@ -23,6 +23,8 @@ the natural evaluation map `V → V^∨∨` (`Representation.smoothDualEval`).
 ## Main definitions
 
 * `TauCeti.SmoothRep.smoothDualFunctor`: the contravariant functor `V ↦ V^∨`.
+* `TauCeti.SmoothRep.compSmoothDualFunctorIso`: natural isomorphisms `F(V)^∨ ≅ K(V^∨)` as an
+  isomorphism of functors.
 * `TauCeti.SmoothRep.smoothDualAdjunction`: `smoothDualFunctor ⊣ smoothDualFunctor.leftOp`, the
   natural bijection `Hom_G(V, W^∨) ≃ Hom_G(W, V^∨)`.
 
@@ -62,6 +64,26 @@ abbrev smoothDualObjMap {V W : SmoothRep.{max u w} A G} (f : V ⟶ W) :
     smoothDualObj W ⟶ smoothDualObj V :=
   ObjectProperty.homMk (Rep.ofHom f.hom.hom.smoothDualMap)
 
+/-- The transpose of `f` sends a smooth linear form `l` to `v ↦ l (f v)`. -/
+theorem smoothDualObjMap_hom_hom_apply_val_apply {V W : SmoothRep.{max u w} A G} (f : V ⟶ W)
+    (l : (smoothDualObj W).obj) (v : V.obj) :
+    ((smoothDualObjMap f).hom.hom l).val v = l.val (f.hom.hom v) :=
+  LinearMap.congr_fun (f.hom.hom.coe_smoothDualMap_apply l) v
+
+/-- The transpose of the identity is the identity. -/
+@[simp]
+theorem smoothDualObjMap_id (V : SmoothRep.{max u w} A G) :
+    smoothDualObjMap (𝟙 V) = 𝟙 (smoothDualObj V) := by
+  ext
+  simp
+
+/-- The transpose of a composition is the composition of the transposes in the opposite order. -/
+@[simp, reassoc]
+theorem smoothDualObjMap_comp {V W X : SmoothRep.{max u w} A G} (f : V ⟶ W) (g : W ⟶ X) :
+    smoothDualObjMap (f ≫ g) = smoothDualObjMap g ≫ smoothDualObjMap f := by
+  ext
+  simp
+
 variable (A G) in
 /-- **The smooth dual functor** `SmoothRep A G ⥤ (SmoothRep A G)ᵒᵖ`: it sends `V` to its smooth dual
 `V^∨` and an intertwining map `f : V → W` to its transpose `W^∨ → V^∨`. -/
@@ -69,18 +91,43 @@ variable (A G) in
 abbrev smoothDualFunctor : SmoothRep.{max u w} A G ⥤ (SmoothRep.{max u w} A G)ᵒᵖ where
   obj V := op (smoothDualObj V)
   map f := (smoothDualObjMap f).op
-  map_id V := by
-    apply Quiver.Hom.unop_inj
-    ext
-    simp
-  map_comp f g := by
-    apply Quiver.Hom.unop_inj
-    ext
-    simp
+  map_id V := Quiver.Hom.unop_inj (smoothDualObjMap_id V)
+  map_comp f g := Quiver.Hom.unop_inj (smoothDualObjMap_comp f g)
 
 /-- The underlying intertwiner of an unopped mapped morphism is its smooth transpose. -/
 theorem smoothDualFunctor_map_unop_hom_hom {V W : SmoothRep.{max u w} A G} (f : V ⟶ W) :
     ((smoothDualFunctor A G).map f).unop.hom.hom = f.hom.hom.smoothDualMap := (rfl)
+
+section CompIso
+
+variable {H : Type*} [Group H] [TopologicalSpace H] [SeparatelyContinuousMul H]
+  {F K : SmoothRep.{max u w} A H ⥤ SmoothRep.{max u w} A G}
+  (e : ∀ V, smoothDualObj.{w} (F.obj V) ≅ K.obj (smoothDualObj.{w} V))
+  (he : ∀ {V W : SmoothRep.{max u w} A H} (t : V ⟶ W),
+    smoothDualObjMap.{w} (F.map t) ≫ (e V).hom = (e W).hom ≫ K.map (smoothDualObjMap.{w} t))
+
+/-- Isomorphisms `F(V)^∨ ≅ K(V^∨)` that are natural in `V`, as an isomorphism of contravariant
+functors. -/
+def compSmoothDualFunctorIso :
+    F ⋙ smoothDualFunctor.{w} A G ≅ smoothDualFunctor.{w} A H ⋙ K.op :=
+  NatIso.ofComponents (fun V ↦ (e V).symm.op) fun {V W} t ↦ Quiver.Hom.unop_inj <| by
+    simp only [Functor.comp_map, Functor.op_map, Iso.op_hom, Iso.symm_hom, unop_comp,
+      Quiver.Hom.unop_op]
+    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, he]
+
+/-- The components of `compSmoothDualFunctorIso` are the inverses of the given isomorphisms. -/
+@[simp]
+theorem compSmoothDualFunctorIso_hom_app (V : SmoothRep.{max u w} A H) :
+    (compSmoothDualFunctorIso.{w} e he).hom.app V = (e V).inv.op := by
+  rw [compSmoothDualFunctorIso, NatIso.ofComponents_hom_app _ _ V, Iso.op_hom, Iso.symm_hom]
+
+/-- The components of the inverse of `compSmoothDualFunctorIso` are the given isomorphisms. -/
+@[simp]
+theorem compSmoothDualFunctorIso_inv_app (V : SmoothRep.{max u w} A H) :
+    (compSmoothDualFunctorIso.{w} e he).inv.app V = (e V).hom.op := by
+  rw [compSmoothDualFunctorIso, NatIso.ofComponents_inv_app _ _ V, Iso.op_inv, Iso.symm_inv]
+
+end CompIso
 
 /-- The smooth transpose preserves addition of intertwining maps. -/
 instance additive_smoothDualFunctor : (smoothDualFunctor.{w} A G).Additive where
