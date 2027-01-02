@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.DeltaRing.QDividedPower.DenominatorSeries
 public import TauCeti.RingTheory.DeltaRing.QDividedPower.FreeEnvelope
 public import TauCeti.RingTheory.QHodge.NaiveFiltration
-import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Module.Rat
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.DeltaRing.Localization
@@ -188,11 +187,11 @@ variable {B : Type u} [CommRing B] [DeltaRing p B] [DeltaRing p B⟦X⟧]
 /-- The map from the free `δ`-algebra over `B⟦X⟧` to the power series over the reduction. -/
 private theorem exists_isDeltaMap_powerSeries (hC : IsDeltaMap p (C (R := B)))
     (hq : delta p (1 + PowerSeries.X : B⟦X⟧) = 0) {D : Type*} [CommRing D] [DeltaRing p D]
-    [DeltaRing p D⟦X⟧] (hD : IsRegular (p : D)) (hCD : IsDeltaMap p (C (R := D)))
+    [DeltaRing p D⟦X⟧] (hCD : IsDeltaMap p (C (R := D)))
     (hqD : delta p (1 + PowerSeries.X : D⟦X⟧) = 0) {b : B →+* D} (hb : IsDeltaMap p b) (y : S → D) :
     ∃ l : FreeDeltaAlgebra p B⟦X⟧ S →+* D⟦X⟧, IsDeltaMap p l ∧
       l.comp (algebraMap _ _) = PowerSeries.map b ∧ ∀ s, l (.X s 0) = C (y s) := by
-  have hA := isDeltaMap_map_powerSeries hC hCD hq hqD hD hb
+  have hA := isDeltaMap_map_powerSeries hC hCD hq hqD hb
   algebraize [PowerSeries.map b]
   let l := FreeDeltaAlgebra.lift p B⟦X⟧ S hA fun s ↦ C (y s)
   exact ⟨l.val, l.property, l.val.comp_algebraMap, fun s ↦ by simp [l]⟩
@@ -241,7 +240,7 @@ private theorem exists_isDeltaMap_comparison [DeltaRing p D⟦X⟧] [DeltaRing p
     (hqX : q = 1 + PowerSeries.X) (hC : IsDeltaMap p (C (R := B))) (hq : delta p q = 0)
     (hr : IsDeltaMap p r) (hrq : r (algebraMap _ _ q) = 1)
     (hDK : IsDeltaMap p (algebraMap D K)) (hinj : Function.Injective (algebraMap D K))
-    (hD : IsRegular (p : D)) (hDc : IsDerivedComplete (Ideal.span {(p : D)}) D)
+    (hDc : IsDerivedComplete (Ideal.span {(p : D)}) D)
     (hCD : IsDeltaMap p (C (R := D))) (hqD : delta p (1 + PowerSeries.X : D⟦X⟧) = 0)
     (hD₀ : IsDeltaMap p (constantCoeff (R := D)))
     (hCK : IsDeltaMap p (C (R := K))) (hqK : delta p (1 + PowerSeries.X : K⟦X⟧) = 0) :
@@ -250,12 +249,11 @@ private theorem exists_isDeltaMap_comparison [DeltaRing p D⟦X⟧] [DeltaRing p
         ((algebraMap D K).comp (r.comp ((algebraMap B⟦X⟧ _).comp C))) f) ∧
       (∀ s, c (X p q s) = C (algebraMap D K (r (X p q s)))) ∧
       ∀ z, c z ∈ denominatorSeriesSubalgebra p D K := by
-  have hpK : IsUnit (p : K) := isUnit_natCast_of_ne_zero ℚ hp.out.ne_zero
-  obtain ⟨l, hl, hlB, hlX⟩ := exists_isDeltaMap_powerSeries (S := S) hC (hqX ▸ hq) hD hCD hqD
+  obtain ⟨l, hl, hlB, hlX⟩ := exists_isDeltaMap_powerSeries (S := S) hC (hqX ▸ hq) hCD hqD
     (hr.comp (isDeltaMap_algebraMap.comp hC)) fun s ↦ r (X p q s)
   let lK : FreeDeltaAlgebra p B⟦X⟧ S →+* K⟦X⟧ := (PowerSeries.map (algebraMap D K)).comp l
   have hlK : IsDeltaMap p lK :=
-    (isDeltaMap_map_powerSeries hCD hCK hqD hqK hpK.isRegular hDK).comp hl
+    (isDeltaMap_map_powerSeries hCD hCK hqD hqK hDK).comp hl
   have hlKB (f : B⟦X⟧) : lK (algebraMap _ _ f) = PowerSeries.map
       ((algebraMap D K).comp (r.comp ((algebraMap B⟦X⟧ _).comp C))) f := by
     rw [RingHom.comp_apply, ← RingHom.comp_apply l, hlB]
@@ -362,7 +360,7 @@ theorem exists_isRationalComparison (hB : IsRegular (p : B)) (hC : IsDeltaMap p 
   obtain ⟨_⟩ := nonempty_algebra_rat_of_mem_jacobson (K := K)
     (hDc.le_jacobson (Ideal.mem_span_singleton_self _)) hpK
   have hrq : reduction p q S (algebraMap _ _ q) = 1 := by simp
-  obtain ⟨c, hc, hcB, hcX, hcD⟩ := exists_isDeltaMap_comparison hqX hC hq hr hrq hDK hinj hDp hDc
+  obtain ⟨c, hc, hcB, hcX, hcD⟩ := exists_isDeltaMap_comparison hqX hC hq hr hrq hDK hinj hDc
     (isDeltaMap_C_powerSeriesOneAddX hDp) (delta_one_add_X_powerSeriesOneAddX hDp)
     (isDeltaMap_constantCoeff_powerSeriesOneAddX hDp)
     (isDeltaMap_C_powerSeriesOneAddX hpK.isRegular)
