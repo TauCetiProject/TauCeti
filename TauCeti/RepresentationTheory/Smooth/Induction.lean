@@ -186,6 +186,12 @@ theorem indEval_apply (X : SmoothRep.{max v w} A H) (g : G) (f : ((indFunctor A 
     indEval H X g f = f.val.val g :=
   (rfl)
 
+/-- Evaluation at `x` on the translate of `f` by `g` is evaluation of `f` at `x * g`. -/
+theorem indEval_ρ_apply (X : SmoothRep.{max v w} A H) (x g : G)
+    (f : ((indFunctor A H).obj X).obj) :
+    indEval H X x (((indFunctor A H).obj X).obj.ρ g f) = indEval H X (x * g) f := by
+  rw [indEval_apply, indEval_apply, indFunctor_obj_ρ_apply_val_val]
+
 variable (A H)
 
 /-- Smooth induction preserves addition of morphisms. -/

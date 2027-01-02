@@ -28,6 +28,9 @@ integrals vanish if `F = 0`.
 A function `f` is **strongly cuspidal** along `N` if `∫_N f(x n y) dn = 0` for all `x, y ∈ G`. This
 implies `F = 0`.
 
+The integral over `N × K` which defines `F(a)` converges absolutely if `f` is continuous with
+compact support, `N` is closed and `K` is compact, also with a continuous weight on `N`.
+
 ## Main definitions
 
 * `MeasureTheory.Measure.averagedConstantTerm`: the averaged constant term.
@@ -37,6 +40,9 @@ implies `F = 0`.
 
 * `MeasureTheory.Measure.averagedConstantTerm_smul_of_forall`: the averaged constant term of the
   product with a function which is constant on the elements `k⁻¹ a n k`.
+* `MeasureTheory.Measure.integrable_comp_conj_mul`: the integrand `(n, k) ↦ f(k⁻¹ a n k)` is
+  integrable for continuous `f` with compact support; with a continuous weight `θ(n)`, this is
+  `MeasureTheory.Measure.integrable_smul_comp_conj_mul`.
 * `MeasureTheory.Measure.smul_orbitalMeasure_eq_smul_map`: the measure on the conjugacy class of `γ`
   in Iwasawa coordinates.
 * `MeasureTheory.Measure.integral_orbitalMeasure_eq_smul_averagedConstantTerm`: the orbital integral
@@ -137,6 +143,44 @@ theorem integral_map_eq_averagedConstantTerm [MeasurableMul₂ G] [MeasurableInv
     ∫ g, f g ∂(lam.prod κ).map (fun p ↦ (p.2 : G)⁻¹ * (a * p.1) * p.2) =
       lam.averagedConstantTerm κ f a := by
   rw [integral_map (by fun_prop) hf, integral_prod_symm _ hi, averagedConstantTerm_def]
+
+section Integrable
+
+variable [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace K]
+  [OpensMeasurableSpace (N × K)] [IsFiniteMeasureOnCompacts lam] [IsFiniteMeasureOnCompacts κ]
+  {f : G → E}
+
+omit [NormedSpace ℝ E] in
+/-- For a closed subgroup `N`, a compact subgroup `K`, a continuous function `f` with compact
+support and a continuous weight `θ` on `N`, the function `(n, k) ↦ θ(n) f(k⁻¹ a n k)` is integrable
+on `N × K`. -/
+theorem integrable_smul_comp_conj_mul {R : Type*} [TopologicalSpace R] [SMulZeroClass R E]
+    [ContinuousSMul R E] (hN : IsClosed (N : Set G)) {θ : N → R} (hθ : Continuous θ)
+    (hf : Continuous f) (hfc : HasCompactSupport f) (a : G) :
+    Integrable (fun p : N × K ↦ θ p.1 • f ((p.2 : G)⁻¹ * (a * p.1) * p.2)) (lam.prod κ) := by
+  -- If `g = k⁻¹ a n k` is in the support of `f`, then `n = a⁻¹ k g k⁻¹` is in a compact set.
+  have hS : IsCompact ((fun p : G × G ↦ a⁻¹ * (p.1 * p.2 * p.1⁻¹)) ''
+      ((K : Set G) ×ˢ tsupport f)) :=
+    ((isCompact_iff_compactSpace.2 ‹_›).prod hfc).image (by fun_prop)
+  have hc : HasCompactSupport fun p : N × K ↦ f ((p.2 : G)⁻¹ * (a * p.1) * p.2) := by
+    refine .intro ((hN.isClosedEmbedding_subtypeVal.isCompact_preimage hS).prod isCompact_univ) ?_
+    rintro ⟨n, k⟩ hnk
+    by_contra hne
+    exact hnk ⟨⟨(k, (k : G)⁻¹ * (a * n) * k), ⟨k.property, subset_tsupport f hne⟩, by
+      simp [mul_assoc]⟩, mem_univ k⟩
+  exact Continuous.integrable_of_hasCompactSupport (by fun_prop) hc.smul_left
+
+omit [NormedSpace ℝ E] in
+/-- For a closed subgroup `N`, a compact subgroup `K` and a continuous function `f` with compact
+support, the integrand `(n, k) ↦ f(k⁻¹ a n k)` of the averaged constant term is integrable on
+`N × K`. -/
+theorem integrable_comp_conj_mul (hN : IsClosed (N : Set G)) (hf : Continuous f)
+    (hfc : HasCompactSupport f) (a : G) :
+    Integrable (fun p : N × K ↦ f ((p.2 : G)⁻¹ * (a * p.1) * p.2)) (lam.prod κ) := by
+  simpa only [one_smul] using
+    integrable_smul_comp_conj_mul hN (θ := fun _ ↦ (1 : ℤ)) continuous_const hf hfc a
+
+end Integrable
 
 end AveragedConstantTerm
 

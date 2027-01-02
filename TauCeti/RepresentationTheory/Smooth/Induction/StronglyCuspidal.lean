@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 public import TauCeti.RepresentationTheory.Smooth.Induction
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import TauCeti.RepresentationTheory.Smooth.Induction.IntegratedAction
 
 /-!
 # Strongly cuspidal test functions act by zero on induced representations
@@ -21,10 +22,10 @@ for `φ` in the induced representation,
 
 `(f · φ)(x) = ∫_G f(g) φ(x g) dg = ∫_G f(x⁻¹ g) φ(g) dg`,
 
-and `φ` is left `N`-invariant, so the last integral factors through the integrals of
-`n ↦ f(x⁻¹ n g)` over `N`. This does not need `N` or `G` to be unimodular. Hence `f` also acts by
-zero on every subquotient of `Ind_P^G σ`. For the principal series of `GL₂` over a local field this
-includes the one-dimensional constituents.
+(`TauCeti.SmoothRep.map_integratedAction_indFunctor_obj_apply`), and `φ` is left `N`-invariant, so
+the last integral factors through the integrals of `n ↦ f(x⁻¹ n g)` over `N`. This does not need `N`
+or `G` to be unimodular. Hence `f` also acts by zero on every subquotient of `Ind_P^G σ`. For the
+principal series of `GL₂` over a local field this includes the one-dimensional constituents.
 
 ## Main results
 
@@ -65,18 +66,7 @@ theorem integratedAction_indFunctor_eq_zero
   -- It suffices to evaluate `f · φ` at `x` and to apply a linear functional `ℓ`.
   ext φ x
   refine (Module.forall_dual_apply_eq_zero_iff 𝕜 _).1 fun ℓ ↦ ?_
-  let e : ((SmoothRep.indFunctor 𝕜 P).obj X).obj →ₗ[𝕜] 𝕜 :=
-    ℓ ∘ₗ (LinearMap.proj x) ∘ₗ (Submodule.subtype _) ∘ₗ (Submodule.subtype _)
-  have he_apply (ψ : ((SmoothRep.indFunctor 𝕜 P).obj X).obj) : e ψ = ℓ (ψ.val.val x) := by
-    simp only [e, LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply]
-  have he (g : G) :
-      e (((SmoothRep.indFunctor 𝕜 P).obj X).obj.ρ g φ) = ℓ (φ.val.val (x * g)) := by
-    rw [he_apply, SmoothRep.indFunctor_obj_ρ_apply_val_val]
-  rw [← he_apply, map_integratedAction_ofMeasureRCLike]
-  -- Substitute `g ↦ x⁻¹ g`, so that the second factor is left `N`-invariant.
-  simp only [he]
-  rw [← integral_mul_left_eq_self _ x⁻¹]
-  simp only [mul_inv_cancel_left]
+  rw [SmoothRep.map_integratedAction_indFunctor_obj_apply]
   -- The inverse of the left Haar measure of `N` is a right Haar measure, which has a cutoff.
   have : LocallyCompactSpace N := IsClosed.locallyCompactSpace (s := (N : Set G)) inferInstance
   have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed (G := G) lam.inv
