@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Probability.Process.EmpiricalMeasure
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Risk and empirical risk of a loss indexed by hypotheses
@@ -16,14 +18,17 @@ A loss `ℓ : Θ → Z → ℝ` assigns to each hypothesis `θ` and data point `
 *risk* at `θ` is the mean loss `∫ ℓ θ z dP(z)` under a data law `P`, and its *empirical risk*
 on a sample `S : Fin n → Z` is the sample mean `(∑ i, ℓ θ (S i)) / n`. PAC-Bayesian bounds
 compare the two, averaged over a distribution on hypotheses, so this file also records that
-they lie in `[0, 1]` for a loss with values there, that the empirical risk is an unbiased
-estimator of the risk under the product law `Measure.pi fun _ ↦ P`, that it is the risk under
-the empirical measure `TauCeti.Probability.empiricalFiniteMeasure` of the sample, and that both are
-measurable in the hypothesis (jointly with the sample, for the empirical risk) when the loss is
-jointly measurable, and that both are integrable against a finite measure on hypotheses when the
-loss is bounded, so that their averages over a posterior are meaningful and the average of their
-difference is the difference of their averages. Averaged over a distribution on hypotheses fixed
-before the sample, the empirical risk is still an unbiased estimator of the risk.
+they lie in `[0, 1]` for a loss with values there, that for an integrable loss and a nonempty sample
+the empirical risk is an unbiased estimator of the risk under the product law
+`Measure.pi fun _ ↦ P`, that for a measurable loss it is the risk under the empirical measure
+`TauCeti.Probability.empiricalFiniteMeasure` of the sample, that both are measurable in the
+hypothesis (jointly with the sample, for the empirical risk) when the loss is jointly measurable,
+and that both are integrable against a finite measure on hypotheses when the loss is moreover
+bounded, so that their averages over a posterior are meaningful and the average of their difference
+is the difference of their averages. For such a loss and a nonempty sample, averaged over a
+distribution on hypotheses fixed before the sample, the empirical risk is still an unbiased
+estimator of the risk. For a measurable loss with values in `[0, 1]`, a risk of `0` or `1` is
+attained by the empirical risk on almost every nonempty sample.
 
 The definitions live in the namespace `TauCeti.PACBayes`. They are the plain mean and sample mean
 of a loss; the risk of a randomized decision rule, which integrates against the law of an action
@@ -158,6 +163,21 @@ theorem integral_empiricalRisk [IsProbabilityMeasure P] {n : ℕ} (hn : n ≠ 0)
   rw [integral_div, integral_finsetSum _ fun i _ ↦ integrable_comp_eval (i := i) hℓ]
   simp_rw [integral_comp_eval (μ := fun _ : Fin n ↦ P) hℓ.aestronglyMeasurable]
   simp [risk_def, hn]
+
+/-- Under a probability law (or the zero measure), a loss that is almost everywhere strongly
+measurable at `θ`, with values almost surely in `[0, 1]`, and whose risk at `θ` is `0` or `1` is
+almost surely constant, so on almost every nonempty sample its empirical risk at `θ` equals its
+risk. -/
+theorem ae_empiricalRisk_eq_risk_of_risk_eq_zero_or_one [IsZeroOrProbabilityMeasure P] {n : ℕ}
+    (hn : n ≠ 0) (hℓ : AEStronglyMeasurable (ℓ θ) P) (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Set.Icc 0 1)
+    (hR : risk P ℓ θ = 0 ∨ risk P ℓ θ = 1) :
+    ∀ᵐ S ∂(Measure.pi fun _ : Fin n ↦ P), empiricalRisk ℓ S θ = risk P ℓ θ := by
+  rw [risk_def] at hR ⊢
+  have hint : Integrable (ℓ θ) P := .of_mem_Icc 0 1 hℓ.aemeasurable hb
+  filter_upwards [Measure.ae_pi_of_ae fun _ : Fin n ↦
+    hint.ae_eq_integral_of_integral_eq_zero_or_one hb hR] with S hS
+  rw [empiricalRisk_def, sum_congr rfl fun i _ ↦ hS i]
+  simp [hn]
 
 /-- The risk of a jointly measurable loss is measurable in the hypothesis. -/
 theorem measurable_risk [MeasurableSpace Θ] [SFinite P] (hℓ : Measurable (uncurry ℓ)) :
