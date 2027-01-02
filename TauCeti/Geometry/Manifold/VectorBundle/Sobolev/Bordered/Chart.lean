@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Local.Wkp
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.FirstOrder
 
 /-!
 # Local Sobolev regularity of bordered chart data

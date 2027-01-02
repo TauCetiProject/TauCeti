@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
+public import TauCeti.Analysis.Sobolev.Wkp.Restriction
+public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
-import TauCeti.Analysis.Sobolev.Leibniz
-import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 
 /-!
 # First-order operators on chart data of Sobolev sections
@@ -35,10 +34,8 @@ Sobolev sections obey the chain and Leibniz rules, and
 * `L (g ∘ X ∘ dτ) = g ∘ L X ∘ dτ` for every `X`, and
 * `L (d (g v)) + Zᵢ' (g v) = g ∘ Zᵢ v ∘ dτ` for every `v`.
 
-The chain and Leibniz rules hold on the overlap of charts `i` and `i'` of `C` when the transitions
-of `C` preserve almost-everywhere statements, `τ` and `g` are `C¹` on the overlap, the derivative of
-`τ` is invertible there, and `τ` maps the overlap into the image of chart `i`
-(`TauCeti.SectionChartData.chartDerivL_ae_overlap`). These are the arguments shared by the
+The chain and Leibniz rules are supplied, for instance, by
+`TauCeti.SectionChartData.chartDerivL_ae_overlap`. These are the arguments shared by the
 realizations over bases without boundary,
 `TauCeti.FiniteBundleAtlas.firstOrderSobolevL`, and with boundary,
 `TauCeti.FiniteBundleAtlas.borderedFirstOrderSobolevL`.
@@ -49,8 +46,6 @@ realizations over bases without boundary,
 
 ## Main results
 
-* `TauCeti.SectionChartData.chartDerivL_ae_overlap`: the chain and Leibniz rules for the weak
-  derivatives of the chart data of an order-one Sobolev section on overlaps.
 * `TauCeti.SectionChartData.chartValueL_firstOrderDataL_ae`: the chart formula of the realization.
 * `TauCeti.SectionChartData.firstOrderDataL_mem`: the realization of a Sobolev section is a Sobolev
   section of one-forms.
@@ -74,44 +69,6 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   [FiniteDimensional ℝ F] {S S' : Type*} [AddCommGroup S] [Module ℝ S] [AddCommGroup S']
   [Module ℝ S']
 
-/-! ### Weak derivatives of chart data on overlaps -/
-
-section Overlap
-
-variable {C : SectionChartData E F S} {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞}
-  [Fact (1 ≤ p)]
-
-/-- **The chain and Leibniz rules for chart data on overlaps.** Suppose that on the overlap of
-charts `i` and `i'` the chart transition is a `C¹` map `τ` with invertible derivative, mapping the
-overlap into the image of chart `i`, and the coordinate change is a `C¹` map `g`. Then at almost
-every point of the overlap, the weak derivative of the chart data in chart `i'` of an order-one
-Sobolev section is that of `y ↦ g y (uᵢ (τ y))`. -/
-theorem chartDerivL_ae_overlap (hC : C.AETransition μ) (w : C.sobolevSections μ p 1)
-    {i i' : Fin C.n} {τ : E → E} {g : E → F →L[ℝ] F} (hτ : ContDiffOn ℝ 1 τ (C.overlap i i'))
-    (hτC : EqOn (C.transition i i') τ (C.overlap i i'))
-    (hdet : ∀ y ∈ C.overlap i i', (fderiv ℝ τ y).det ≠ 0)
-    (hmaps : MapsTo τ (C.overlap i i') (C.image i)) (hg : ContDiffOn ℝ 1 g (C.overlap i i'))
-    (hgC : EqOn (C.coordChange i i') g (C.overlap i i')) :
-    ∀ᵐ y ∂μ.restrict (C.overlap i i'),
-      C.chartDerivL μ p i' w y =
-        (g y).comp ((C.chartDerivL μ p i w (τ y)).comp (fderiv ℝ τ y)) +
-          (fderiv ℝ g y).flip (C.chartValueL μ p 1 i w (τ y)) := by
-  let O : TopologicalSpace.Opens E := ⟨C.overlap i i', C.isOpen_overlap i i'⟩
-  have hprod := ((C.hasWeakFDerivOn_chartValueL μ p i w).comp_contDiffOn_diffeo (U := O) hτ hdet
-    hmaps).contDiffOn_clm_apply_of_ne_zero hg one_ne_zero
-  have hcompat : ∀ᵐ y ∂μ.restrict (O : Set E),
-      g y (C.chartValueL μ p 1 i w (τ y)) = C.chartValueL μ p 1 i' w y := by
-    filter_upwards [(C.compatible_iff μ p 1).1 (compatible_of_mem hC w.property i i'),
-      ae_restrict_mem (C.isOpen_overlap i i').measurableSet] with y h hy
-    rw [hgC hy, hτC hy] at h
-    exact h.symm
-  -- `O` is the overlap as an open set; the ascription states its inclusion in the image of chart
-  -- `i'` as one of `Opens E`.
-  have hO : O ≤ C.image i' := C.overlap_subset_image i i'
-  exact ((C.hasWeakFDerivOn_chartValueL μ p i' w).mono hO).ae_eq (hprod.congr_ae hcompat)
-
-end Overlap
-
 /-! ### The realization -/
 
 section Realization
@@ -126,9 +83,8 @@ the chart data, plus the essentially bounded coefficient `Zᵢ` applied to the c
 private def firstOrderChartL (i : Fin C.n) :
     C.SobolevData μ p 1 →L[ℝ] Lp (E →L[ℝ] F) p (μ.restrict (C.image i)) :=
   (L.compLpL p _).comp (C.chartDerivL μ p i) +
-    ((ContinuousLinearMap.id ℝ (F →L[ℝ] E →L[ℝ] F)).holderL (𝕜 := ℝ)
-      (μ.restrict (C.image i)) ∞ p p
-      (MemLp.toLp (E := F →L[ℝ] E →L[ℝ] F) (Z i) (hZ i))).comp (C.chartValueL μ p 1 i)
+    (Lp.operatorMultiplication p (MemLp.toLp (E := F →L[ℝ] E →L[ℝ] F) (Z i) (hZ i))).comp
+      (C.chartValueL μ p 1 i)
 
 /-- Almost everywhere on the image of chart `i`, the realization in chart `i` is
 `L (Duᵢ) + Zᵢ uᵢ`. -/
@@ -136,17 +92,14 @@ private theorem firstOrderChartL_ae (i : Fin C.n) (w : C.SobolevData μ p 1) :
     firstOrderChartL C μ p L hZ i w =ᵐ[μ.restrict (C.image i)] fun y ↦
       L (C.chartDerivL μ p i w y) + Z i y (C.chartValueL μ p 1 i w y) := by
   filter_upwards [Lp.coeFn_add ((L.compLpL p _) (C.chartDerivL μ p i w))
-      ((ContinuousLinearMap.id ℝ (F →L[ℝ] E →L[ℝ] F)).holderL (𝕜 := ℝ)
-        (μ.restrict (C.image i)) ∞ p p (MemLp.toLp (E := F →L[ℝ] E →L[ℝ] F) (Z i) (hZ i))
+      (Lp.operatorMultiplication p (MemLp.toLp (E := F →L[ℝ] E →L[ℝ] F) (Z i) (hZ i))
         (C.chartValueL μ p 1 i w)),
     L.coeFn_compLpL (p := p) (C.chartDerivL μ p i w),
-    ContinuousLinearMap.coeFn_holder (𝕜 := ℝ) (E := F →L[ℝ] E →L[ℝ] F) (F := F)
-      (G := E →L[ℝ] F) (ContinuousLinearMap.id ℝ (F →L[ℝ] E →L[ℝ] F)) (r := p)
-      (MemLp.toLp (E := F →L[ℝ] E →L[ℝ] F) (Z i) (hZ i)) (C.chartValueL μ p 1 i w),
+    Lp.operatorMultiplication_ae (MemLp.toLp (E := F →L[ℝ] E →L[ℝ] F) (Z i) (hZ i))
+      (C.chartValueL μ p 1 i w),
     MemLp.coeFn_toLp (E := F →L[ℝ] E →L[ℝ] F) (hZ i)] with y h₁ h₂ h₃ h₄
   simp only [firstOrderChartL, add_apply, ContinuousLinearMap.comp_apply]
-  rw [h₁, Pi.add_apply, h₂, ContinuousLinearMap.holderL_apply_apply, h₃, h₄,
-    ContinuousLinearMap.id_apply]
+  rw [h₁, Pi.add_apply, h₂, h₃, h₄]
 
 /-- **The realization of a first-order operator on chart data**, with leading part `L` and
 essentially bounded zeroth-order terms `Zᵢ`: the continuous linear map from order-one Sobolev

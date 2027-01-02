@@ -79,9 +79,8 @@ read as the function `A.halfCoord i s` on `ℂ`; for a `Cᵏ` section of a `Cᵏ
 * `TauCeti.FiniteBundleAtlas.contDiffOn_halfCoord`: the chart coordinates of a `Cᵏ` section are
   `Cᵏ` up to the boundary.
 * `TauCeti.FiniteBundleAtlas.isCompact_closure_halfImage`,
-  `TauCeti.FiniteBundleAtlas.closure_halfImage_subset_extChartAt_target`,
-  `TauCeti.FiniteBundleAtlas.closure_halfImage_subset_halfChartSet`: the interior of a chart
-  image has compact closure inside the target of the extended chart, over the bundle chart.
+  `TauCeti.FiniteBundleAtlas.closure_halfImage_subset_extChartAt_target`: the interior of a chart
+  image has compact closure inside the target of the extended chart.
 * `TauCeti.FiniteBundleAtlas.continuousOn_halfCoord_closure_halfImage`: the chart expression of a
   continuous section is continuous on that closure.
 * `TauCeti.FiniteBundleAtlas.contDiffOn_comp_chart_symm_closedUpperHalfPlaneModel_symm`: the
@@ -403,13 +402,6 @@ private theorem closure_halfImage_subset_extChartAt_image_closure_dom (i : Fin A
 theorem isCompact_closure_halfImage (i : Fin A.n) : IsCompact (closure (A.halfImage i : Set ℂ)) :=
   (A.isCompact_extChartAt_image_closure_dom i).of_isClosed_subset isClosed_closure
     (A.closure_halfImage_subset_extChartAt_image_closure_dom i)
-
-/-- The closure of the interior of the image of chart `i` in `ℂ`, including its points on the real
-axis, lies in the set `A.halfChartSet i` on which chart readings of smooth objects are smooth. -/
-theorem closure_halfImage_subset_halfChartSet (i : Fin A.n) :
-    closure (A.halfImage i : Set ℂ) ⊆ A.halfChartSet i :=
-  (A.closure_halfImage_subset_extChartAt_image_closure_dom i).trans
-    (A.extChartAt_image_closure_dom_subset_halfChartSet i)
 
 /-- The closure of the interior of the image of chart `i` in `ℂ`, including its points on the real
 axis, lies in the target of the extended chart `i`, a relatively open subset of the closed upper

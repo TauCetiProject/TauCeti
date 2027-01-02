@@ -162,6 +162,15 @@ the point. -/
       (A.triv (idx x)).apply_mk_symm (A.dom_subset_baseSet _ (hidx x))]
     rfl
 
+@[simp]
+theorem halfSectionChartData_image (i : Fin A.n) : A.halfSectionChartData.image i = A.halfImage i :=
+  rfl
+
+@[simp]
+theorem halfSectionChartData_overlap (i i' : Fin A.n) :
+    A.halfSectionChartData.overlap i i' = A.halfOverlap i i' :=
+  rfl
+
 theorem halfSectionChartData_transition_of_mem {i i' : Fin A.n} {z : ℂ}
     (hz : z ∈ A.halfOverlap i i') :
     A.halfSectionChartData.transition i i' z = A.halfTransition i i' z := by
@@ -233,13 +242,14 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ClosedUpperHalfPlane M]
 images of `A`. -/
 theorem halfSectionChartData_image_halfTangentHom (i : Fin A.n) :
     (A.halfTangentHom.halfSectionChartData.image i : Set ℂ) = A.halfImage i :=
-  congrArg SetLike.coe (A.halfImage_halfTangentHom i)
+  congrArg SetLike.coe
+    ((A.halfTangentHom.halfSectionChartData_image i).trans (A.halfImage_halfTangentHom i))
 
 /-- The chart overlaps of the chart data of `V`-valued one-forms are the interiors of the chart
 overlaps of `A`. -/
 theorem halfSectionChartData_overlap_halfTangentHom (i i' : Fin A.n) :
     A.halfTangentHom.halfSectionChartData.overlap i i' = A.halfOverlap i i' :=
-  A.halfOverlap_halfTangentHom i i'
+  (A.halfTangentHom.halfSectionChartData_overlap i i').trans (A.halfOverlap_halfTangentHom i i')
 
 /-- On the interior of an overlap, the chart transitions of the chart data of `V`-valued one-forms
 are those of `A`. -/
@@ -255,13 +265,6 @@ theorem ae_halfImage_halfTangentHom_iff (i : Fin A.n) {P : ℂ → Prop} :
     (∀ᵐ z ∂volume.restrict (A.halfTangentHom.halfSectionChartData.image i : Set ℂ), P z) ↔
       ∀ᵐ z ∂volume.restrict (A.halfImage i : Set ℂ), P z := by
   rw [halfSectionChartData_image_halfTangentHom]
-
-/-- Almost everywhere on an overlap of the chart data of one-forms is almost everywhere on the
-interior of the corresponding overlap of `A`. -/
-theorem ae_halfOverlap_halfTangentHom_iff (i i' : Fin A.n) {P : ℂ → Prop} :
-    (∀ᵐ z ∂volume.restrict (A.halfTangentHom.halfSectionChartData.overlap i i'), P z) ↔
-      ∀ᵐ z ∂volume.restrict (A.halfOverlap i i'), P z := by
-  rw [halfSectionChartData_overlap_halfTangentHom]
 
 /-- At an interior point of the overlap of charts `i` and `i'`, the coordinate change of the chart
 data of `V`-valued one-forms is `η ↦ g ∘ η ∘ dτ`, for the coordinate change `g` of `V` and the
