@@ -12,7 +12,7 @@ public import TauCeti.Probability.Process.Array.Block
 -- finite-dimensional marginals, are used only inside proofs.
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.Data.Finset.Basic
-import Mathlib.Probability.Process.FiniteDimensionalLaws
+import TauCeti.Probability.Process.FiniteDimensionalLaws
 
 /-!
 # Rectangular blocks of an exchangeable array
@@ -108,22 +108,17 @@ theorem SeparatelyExchangeable.map_arrayBlock_eq [IsFiniteMeasure μ]
     (h : SeparatelyExchangeable μ X) (hX : ∀ p, AEMeasurable (X p) μ)
     (he : Function.Injective e) (hf : Function.Injective f) :
     (μ.map fun ω p ↦ X (e p.1, f p.2) ω) = μ.map fun ω p ↦ X p ω := by
-  refine (ProbabilityTheory.map_eq_iff_forall_finset_map_restrict_eq
-    (AEMeasurable.of_eval fun p ↦ hX _)
-    (AEMeasurable.of_eval hX)).mpr fun I ↦ ?_
+  refine (ProbabilityTheory.identDistrib_of_forall_finset_exists
+    (AEMeasurable.of_eval fun p ↦ hX _) fun I ↦ ?_).map_eq
   obtain ⟨n, hbound⟩ := I.exists_nat_prod_lt
   obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair (fun i : Fin n ↦ (i : ℕ))
     (fun i : Fin n ↦ e i) Fin.val_injective (he.comp Fin.val_injective)
   obtain ⟨τ, hτ⟩ := Equiv.Perm.exists_extending_pair (fun j : Fin n ↦ (j : ℕ))
     (fun j : Fin n ↦ f j) Fin.val_injective (hf.comp Fin.val_injective)
-  have hrew : (fun ω ↦ I.restrict fun p ↦ X (σ p.1, τ p.2) ω) =
-      fun ω ↦ I.restrict fun p ↦ X (e p.1, f p.2) ω := by
-    funext ω p
-    obtain ⟨hp₁, hp₂⟩ := hbound p.val p.property
-    simp only [Finset.restrict]
-    rw [hσ ⟨_, hp₁⟩, hτ ⟨_, hp₂⟩]
-  rw [← hrew]
-  exact h.map_comp hX σ τ (Finset.measurable_restrict I)
+  exact ⟨fun p ↦ X (σ p.1, τ p.2), fun p hp ↦ .of_forall fun ω ↦
+      congrArg₂ (fun i j ↦ X (i, j) ω) (hσ ⟨_, (hbound p hp).1⟩) (hτ ⟨_, (hbound p hp).2⟩),
+    ⟨AEMeasurable.of_eval fun p ↦ hX _, AEMeasurable.of_eval hX,
+      separatelyExchangeable_iff.1 h σ τ⟩⟩
 
 /-- **Joint exchangeability passes to diagonal blocks along an injection.** -/
 theorem JointlyExchangeable.arrayBlock_diag (h : JointlyExchangeable μ X)
@@ -142,20 +137,14 @@ of the indices. -/
 theorem JointlyExchangeable.map_arrayBlock_diag_eq [IsFiniteMeasure μ]
     (h : JointlyExchangeable μ X) (hX : ∀ p, AEMeasurable (X p) μ) (he : Function.Injective e) :
     (μ.map fun ω p ↦ X (e p.1, e p.2) ω) = μ.map fun ω p ↦ X p ω := by
-  refine (ProbabilityTheory.map_eq_iff_forall_finset_map_restrict_eq
-    (AEMeasurable.of_eval fun p ↦ hX _)
-    (AEMeasurable.of_eval hX)).mpr fun I ↦ ?_
+  refine (ProbabilityTheory.identDistrib_of_forall_finset_exists
+    (AEMeasurable.of_eval fun p ↦ hX _) fun I ↦ ?_).map_eq
   obtain ⟨n, hbound⟩ := I.exists_nat_prod_lt
   obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair (fun i : Fin n ↦ (i : ℕ))
     (fun i : Fin n ↦ e i) Fin.val_injective (he.comp Fin.val_injective)
-  have hrew : (fun ω ↦ I.restrict fun p ↦ X (σ p.1, σ p.2) ω) =
-      fun ω ↦ I.restrict fun p ↦ X (e p.1, e p.2) ω := by
-    funext ω p
-    obtain ⟨hp₁, hp₂⟩ := hbound p.val p.property
-    simp only [Finset.restrict]
-    rw [hσ ⟨_, hp₁⟩, hσ ⟨_, hp₂⟩]
-  rw [← hrew]
-  exact h.map_comp hX σ (Finset.measurable_restrict I)
+  exact ⟨fun p ↦ X (σ p.1, σ p.2), fun p hp ↦ .of_forall fun ω ↦
+      congrArg₂ (fun i j ↦ X (i, j) ω) (hσ ⟨_, (hbound p hp).1⟩) (hσ ⟨_, (hbound p hp).2⟩),
+    ⟨AEMeasurable.of_eval fun p ↦ hX _, AEMeasurable.of_eval hX, jointlyExchangeable_iff.1 h σ⟩⟩
 
 /-- **A block of a jointly exchangeable array along injections with disjoint ranges is separately
 exchangeable.**
@@ -274,22 +263,17 @@ private theorem map_blockReadOff_eq {β : Type*} [MeasurableSpace β] [IsFiniteM
     (μ.map fun ω ↦ B e f fun q ↦ X q ω) = μ.map fun ω ↦ B e' f' fun q ↦ X q ω := by
   have hmeas : ∀ u v : ℕ → ℕ, AEMeasurable (fun ω ↦ B u v fun q ↦ X q ω) μ :=
     fun u v ↦ (hBmeas u v).comp_aemeasurable (AEMeasurable.of_eval hX)
-  refine (ProbabilityTheory.map_eq_iff_forall_finset_map_restrict_eq
-    (hmeas e f) (hmeas e' f')).mpr fun I ↦ ?_
-  -- Every index occurring in `I` is below `n`, so a permutation matching the two pairs of index
-  -- maps below `n` already matches the marginal.
+  refine (ProbabilityTheory.identDistrib_of_forall_finset_exists (hmeas e' f')
+    fun I ↦ ?_).map_eq.symm
+  -- Every index occurring in `I` is below `n`, so the array permuted by `σ`, which matches the two
+  -- pairs of index maps below `n`, has the required read-off at every index in `I`.
   obtain ⟨n, hbound⟩ := I.exists_nat_prod_lt
   obtain ⟨σ, hσe, hσf⟩ := exists_perm_apply_eq_of_lt n he hf hd he' hf' hd'
-  have key := h.map_comp hX σ (F := fun x : ℕ × ℕ → α ↦ I.restrict (B e f x))
-    ((Finset.measurable_restrict I).comp (hBmeas e f))
-  have hrew : ∀ ω : Ω, (I.restrict (B e f fun q ↦ X (σ q.1, σ q.2) ω))
-      = I.restrict (B e' f' fun q ↦ X q ω) := by
-    intro ω
-    funext p
-    obtain ⟨hp₁, hp₂⟩ := hbound p.val p.property
-    exact (congrFun (hBperm σ e f fun q ↦ X q ω) _).trans
-      (hBapply _ _ _ _ _ _ (hσe _ hp₁) (hσf _ hp₂))
-  exact key.symm.trans (congrArg (fun g ↦ Measure.map g μ) (funext hrew))
+  exact ⟨fun p ω ↦ B e f (fun q ↦ X (σ q.1, σ q.2) ω) p,
+    fun p hp ↦ .of_forall fun ω ↦ (congrFun (hBperm σ e f fun q ↦ X q ω) p).trans
+      (hBapply _ _ _ _ _ _ (hσe _ (hbound p hp).1) (hσf _ (hbound p hp).2)),
+    (hBmeas e f).comp_aemeasurable (AEMeasurable.of_eval fun _ ↦ hX _), hmeas e f,
+    h.map_comp hX σ (hBmeas e f)⟩
 
 /-- **The law of a block does not depend on the chosen pair of index maps.** Any two pairs of
 injections with disjoint ranges give the same law; in particular, the canonical even-odd block
