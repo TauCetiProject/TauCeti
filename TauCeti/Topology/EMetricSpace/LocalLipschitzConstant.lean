@@ -11,6 +11,7 @@ public import Mathlib.Order.Filter.ENNReal
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # The local Lipschitz constant
@@ -43,6 +44,14 @@ Lipschitz constant of a continuous map a Borel function, so that it can be integ
   local Lipschitz constant of a `K`-Lipschitz map is at most `K`.
 * `TauCeti.localLipschitzConstant_add_le` and `TauCeti.localLipschitzConstant_const_smul`:
   subadditivity and homogeneity for maps into a normed space.
+* `TauCeti.continuousAt_of_localLipschitzConstant_ne_top`: a map is continuous at the points where
+  its local Lipschitz constant is finite.
+* `TauCeti.eventually_edist_le_mul_of_localLipschitzConstant_lt`: if `|Df|(x) < C`, then
+  `d(f y, f x) ≤ C d(y, x)` for `y` near `x`.
+* `LipschitzWith.localLipschitzConstant_comp_le` and `ContinuousAt.localLipschitzConstant_mul_le`:
+  composition with a Lipschitz map, and the Leibniz rule for products.
+* `TauCeti.localLipschitzConstant_min_max_zero_mul_self_le`: the bound `|D(w²)| ≤ 2 w |Df|` for the
+  truncation `w = min (max f 0) N` of a real function `f` to `[0, N]`, where `|Df|` is finite.
 * `TauCeti.localLipschitzConstant_eq_iInf_iSup` and
   `Continuous.lowerSemicontinuous_iSup_edist_div`: the local Lipschitz constant of a continuous map
   is a countable infimum of lower semicontinuous functions.
@@ -105,6 +114,40 @@ theorem _root_.LipschitzWith.localLipschitzConstant_le {K : ℝ≥0} (hf : Lipsc
 theorem localLipschitzConstant_const (c : Y) (x : X) :
     localLipschitzConstant (fun _ : X ↦ c) x = 0 :=
   nonpos_iff_eq_zero.1 <| localLipschitzConstant_le_of_eventually_le <| by simp
+
+/-- If the local Lipschitz constant of `f` at `x` is less than `C`, then `f` moves at most like
+`C * d(y, x)` near `x`. -/
+theorem eventually_edist_le_mul_of_localLipschitzConstant_lt {C : ℝ≥0}
+    (h : localLipschitzConstant f x < C) : ∀ᶠ y in 𝓝 x, edist (f y) (f x) ≤ C * edist y x := by
+  rw [localLipschitzConstant_def] at h
+  filter_upwards [eventually_nhdsWithin_iff.1 (eventually_lt_of_limsup_lt h),
+    Metric.eball_mem_nhds x one_pos] with y hy hyx1
+  rcases eq_or_ne y x with rfl | hyx
+  · simp
+  exact (ENNReal.div_le_iff_le_mul (.inr ENNReal.coe_ne_top)
+    (.inl (Metric.mem_eball.1 hyx1).ne_top)).1 (hy hyx).le
+
+/-- A map is continuous at every point where its local Lipschitz constant is finite. -/
+theorem continuousAt_of_localLipschitzConstant_ne_top (hf : localLipschitzConstant f x ≠ ∞) :
+    ContinuousAt f x := by
+  obtain ⟨C, hC, -⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (lt_top_iff_ne_top.2 hf)
+  have hlim : Tendsto (fun y ↦ C * edist y x) (𝓝 x) (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul (a := (C : ℝ≥0∞))
+      ((continuous_id.edist continuous_const).tendsto' x 0 (edist_self x))
+      (.inr ENNReal.coe_ne_top)
+  exact tendsto_iff_edist_tendsto_0.2
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+      (.of_forall fun _ ↦ zero_le) (eventually_edist_le_mul_of_localLipschitzConstant_lt hC))
+
+/-- Composing with a `K`-Lipschitz map multiplies the local Lipschitz constant by at most `K`. -/
+theorem _root_.LipschitzWith.localLipschitzConstant_comp_le {Z : Type*} [PseudoEMetricSpace Z]
+    {K : ℝ≥0} {g : Y → Z} (hg : LipschitzWith K g) (f : X → Y) (x : X) :
+    localLipschitzConstant (g ∘ f) x ≤ K * localLipschitzConstant f x := by
+  rw [localLipschitzConstant_def, localLipschitzConstant_def,
+    ← ENNReal.limsup_const_mul_of_ne_top ENNReal.coe_ne_top]
+  refine limsup_le_limsup (Eventually.of_forall fun y ↦ ?_)
+  rw [← mul_div_assoc]
+  exact ENNReal.div_le_div_right (hg (f y) (f x)) _
 
 /-- If `f` does not separate from `x` the points at distance `0` from `x` (for instance, if `f`
 is continuous), the local Lipschitz constant of `f` at `x` is the infimum over `n` of the suprema of
@@ -179,6 +222,56 @@ theorem localLipschitzConstant_const_smul {𝕜 : Type*} [SeminormedRing 𝕜] [
   simp only [localLipschitzConstant_def, Pi.smul_apply, edist_smul₀, ENNReal.smul_def, smul_eq_mul,
     mul_div_assoc]
   rw [eNorm_eq_nnNorm, ENNReal.limsup_const_mul_of_ne_top ENNReal.coe_ne_top]
+
+/-- The Leibniz rule for local Lipschitz constants: `|D(f g)| ≤ |f| |Dg| + |Df| |g|` at a point
+where `f` is continuous and `g` has finite local Lipschitz constant. -/
+theorem _root_.ContinuousAt.localLipschitzConstant_mul_le {R : Type*}
+    [NonUnitalSeminormedRing R]
+    {f g : X → R} (hf : ContinuousAt f x) (hg : localLipschitzConstant g x ≠ ∞) :
+    localLipschitzConstant (f * g) x ≤
+      ‖f x‖ₑ * localLipschitzConstant g x + localLipschitzConstant f x * ‖g x‖ₑ := by
+  have hfx : limsup (fun y ↦ ‖f y‖ₑ) (𝓝[≠] x) ≤ ‖f x‖ₑ := by
+    rcases eq_or_neBot (𝓝[≠] x) with h | h
+    · simp [h]
+    · exact (hf.eNorm.tendsto.mono_left nhdsWithin_le_nhds).limsup_eq.le
+  calc localLipschitzConstant (f * g) x
+      ≤ limsup ((fun y ↦ ‖f y‖ₑ) * (fun y ↦ edist (g y) (g x) / edist y x) +
+          fun y ↦ ‖g x‖ₑ * (edist (f y) (f x) / edist y x)) (𝓝[≠] x) := by
+        rw [localLipschitzConstant_def]
+        refine limsup_le_limsup (Eventually.of_forall fun y ↦ ?_)
+        simp only [Pi.add_apply, Pi.mul_apply, ← mul_div_assoc, ← ENNReal.add_div]
+        refine ENNReal.div_le_div_right ?_ _
+        simp only [eDist_eq_eNorm_sub]
+        rw [show f y * g y - f x * g x = f y * (g y - g x) + (f y - f x) * g x by
+            simp [mul_sub, sub_mul],
+          mul_comm ‖g x‖ₑ]
+        exact (eNorm_add_le _ _).trans (add_le_add (eNorm_mul_le _ _) (eNorm_mul_le _ _))
+    _ ≤ limsup (fun y ↦ ‖f y‖ₑ) (𝓝[≠] x) * localLipschitzConstant g x +
+          ‖g x‖ₑ * localLipschitzConstant f x := by
+        refine (ENNReal.limsup_add_le _ _).trans (add_le_add ?_ ?_)
+        · rw [localLipschitzConstant_def] at hg ⊢
+          exact ENNReal.limsup_mul_le' (.inr hg) (.inl (hfx.trans_lt eNorm_lt_top).ne)
+        · rw [localLipschitzConstant_def, ENNReal.limsup_const_mul_of_ne_top eNorm_ne_top]
+    _ ≤ _ := by
+        rw [mul_comm ‖g x‖ₑ]
+        gcongr
+
+/-- With `w = min (max f 0) N` the truncation of a real function `f` to `[0, N]`,
+`|D(w²)| ≤ 2 w |Df|` at a point where the local Lipschitz constant of `f` is finite. -/
+theorem localLipschitzConstant_min_max_zero_mul_self_le {f : X → ℝ}
+    (hf : localLipschitzConstant f x ≠ ∞) (N : ℝ≥0) :
+    localLipschitzConstant (fun y ↦ min (max (f y) 0) N * min (max (f y) 0) N) x ≤
+      2 * ENNReal.ofReal (min (max (f x) 0) N) * localLipschitzConstant f x := by
+  set w : X → ℝ := fun y ↦ min (max (f y) 0) N
+  have hw0 : 0 ≤ w x := by positivity
+  have hD : localLipschitzConstant w x ≤ localLipschitzConstant f x := by
+    simpa [Function.comp_def] using
+      ((LipschitzWith.id.max_const 0).min_const (N : ℝ)).localLipschitzConstant_comp_le f x
+  have hwtop : localLipschitzConstant w x ≠ ∞ := ne_top_of_le_ne_top hf hD
+  refine ((continuousAt_of_localLipschitzConstant_ne_top hwtop).localLipschitzConstant_mul_le
+    hwtop).trans ?_
+  rw [Real.eNorm_of_nonneg hw0, mul_comm (localLipschitzConstant w x), ← two_mul, mul_assoc]
+  gcongr
 
 end Normed
 
