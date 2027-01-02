@@ -62,17 +62,19 @@ The units of the boundary algebra over a holomorphy ring are described in
 ## Main results
 
 * `TauCeti.piCompletionTensorHom_bijective`: the map `K_T ⊗[R] R' → ∏_{P' ∣ T} F'_{P'}` is
-  bijective.
+  bijective for finite `T`, when the local integral closures are finite over the valuation rings at
+  the places of `T`.
 * `TauCeti.continuous_piCompletionTensorPiEquiv_symm` and
   `TauCeti.continuous_piCompletionTensorPiUnitsEquiv_symm`, with their function-field forms
   `TauCeti.continuous_piCompletionTensorPiEquivOfIsFunctionField_symm` and
   `TauCeti.continuous_piCompletionTensorPiUnitsEquivOfIsFunctionField_symm`: the inverse
-  isomorphisms are continuous.
+  isomorphisms are continuous, for any topology on the boundary algebra `K_T ⊗[R] R_Z` making
+  addition and scalar multiplication by `K_T` continuous.
 
 ## References
 
 * L. Moret-Bailly, *Groupes de Picard et problèmes de Skolem II*, Ann. Sci. ÉNS 22 (1989),
-  proof of Lemme 3.10.4.
+  proof of Lemme 3.10.3.
 * [J.-P. Serre, *Local Fields*][serre1968], Chapter II, §3, Theorem 1.
 -/
 
@@ -211,7 +213,8 @@ in `F'`, the ring isomorphism
 
 `(∏_{P ∈ T} F_P) ⊗[R] R' ≃+* ∏_{P' ∣ T} F'_{P'}`
 
-sending `a ⊗ b` to the family of the products of the images of `a_P` and `b` in `F'_{P'}`. -/
+sending `a ⊗ b` to the family of the products of the images of `a_P` and `b` in `F'_{P'}`. The local
+integral closures are assumed finite over the valuation rings at the places of `T`. -/
 noncomputable def piCompletionTensorEquiv (hT : T.Finite) :
     (∀ P : T, P.val.Completion) ⊗[R] integralClosure R F' ≃+*
       ∀ P' : {P' : Place k' F' | P'.restrict k F ∈ T}, P'.val.Completion :=
@@ -250,7 +253,8 @@ set `T` of places of `F`, the ring isomorphism
 `(∏_{P ∈ T} F_P) ⊗[R] ∏ᵢ R'ᵢ ≃+* ∏ᵢ ∏_{P' ∣ T} F'_{i, P'}`.
 
 Up to the commutativity of the tensor product, the source is the boundary algebra
-`R_Z ⊗_R K_T` of the product `R_Z = ∏ᵢ R'ᵢ`. -/
+`R_Z ⊗_R K_T` of the product `R_Z = ∏ᵢ R'ᵢ`. The local integral closures are assumed finite over the
+valuation rings at the places of `T`. -/
 noncomputable def piCompletionTensorPiEquiv (hT : T.Finite) :
     (∀ P : T, P.val.Completion) ⊗[R] (∀ i, integralClosure R (F' i)) ≃+*
       ∀ i, ∀ P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T}, P'.val.Completion :=

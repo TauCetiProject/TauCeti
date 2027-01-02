@@ -45,12 +45,13 @@ integral points on curves over global function fields.
   `∏_{P ∈ T} F_Pˣ`.
 * `TauCeti.compactSpace_quotient_range_includeRight_sup_range_includeLeft`: **the quotient
   `(K_T ⊗[𝒪_S] R_Z)ˣ / (R_Zˣ · K_Tˣ)` is compact** for the module topology of the boundary
-  algebra over `K_T`.
+  algebra over `K_T`, when `k` is finite, each `F'ᵢ` is an algebraic function field, `S` and `T` are
+  disjoint and some place lies in neither.
 
 ## References
 
 * L. Moret-Bailly, *Groupes de Picard et problèmes de Skolem II*, Ann. Sci. ÉNS 22 (1989),
-  proof of Lemme 3.10.4.
+  Lemmes 3.10.3 and 3.10.4 and their proofs.
 -/
 
 public section
