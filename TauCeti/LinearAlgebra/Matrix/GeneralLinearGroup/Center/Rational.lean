@@ -295,9 +295,11 @@ theorem centerMulRangeCharacter_eq_one_of_mem_unitriangularSubgroup [FaithfulSMu
     (h : centerMulRange n R A) (hb : (h : GL n A) ∈ TauCeti.unitriangularSubgroup b A) :
     centerMulRangeCharacter ω hω h = 1 := by
   obtain ⟨g, hg⟩ := h
-  obtain ⟨γ, rfl⟩ : (⟨g, hb⟩ : TauCeti.unitriangularSubgroup b A) ∈
-      (map (n := n) (algebraMap R A)).range.subgroupOf _ :=
-    centerMulRange_subgroupOf_unitriangularSubgroup R A b ▸ hg
+  have hmem : (⟨g, hb⟩ : TauCeti.unitriangularSubgroup b A) ∈
+      (centerMulRange n R A).subgroupOf _ := Subgroup.mem_subgroupOf.2 hg
+  rw [centerMulRange_subgroupOf_unitriangularSubgroup, Subgroup.mem_subgroupOf,
+    MonoidHom.mem_range] at hmem
+  obtain ⟨γ, rfl⟩ := hmem
   exact centerMulRangeCharacter_map ω hω γ hg
 
 end Unitriangular

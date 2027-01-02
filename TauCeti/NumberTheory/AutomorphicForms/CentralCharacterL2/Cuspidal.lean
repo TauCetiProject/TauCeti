@@ -107,8 +107,8 @@ theorem toEquivariantL2_mem_cuspidalCentralCharacterL2_iff_hasVanishingConstantT
   · refine forall_congr' fun k ↦ ?_
     rw [Subgroup.constantTerm_congr_subgroupOf _ _
       (centerMulRange_subgroupOf_unitriangularSubgroup K 𝔸[K] _)]
-  · rw [UpperUnitriangularGroup.coe_map]
-    exact ((isEquivariantL2_centerMulRangeCharacter_iff hω).1 hf).2.2.1 γ g
+  · obtain ⟨-, -, hf_rational, -⟩ := (isEquivariantL2_centerMulRangeCharacter_iff hω).1 hf
+    rw [UpperUnitriangularGroup.coe_map, hf_rational]
 
 /-! ### Twists by idele class characters -/
 
