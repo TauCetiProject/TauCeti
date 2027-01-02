@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Equalizer
 public import TauCeti.RingTheory.PowerSeries.WeightIdeal
+import TauCeti.Algebra.Divisibility.PowCancel
 import TauCeti.Data.Nat.Factorization.Cofactor
 import TauCeti.RingTheory.AdicCompletion.AdjoinRoot
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Approximation
@@ -246,8 +247,8 @@ private theorem exists_forall_natCast_dvd_sub_taylorLocalCoeff (m : ℕ+) {n : �
       P.TwistCompletion p (d p))) (fun p ↦ (map_cyclotomic (m : ℕ) _).symm) hn
     fun p ↦ z ⟨p, d p, hd p⟩
   refine ⟨a, fun ⟨p, d', hd'⟩ _ w h ↦ ?_⟩
-  obtain ⟨rfl, h'⟩ := (Nat.pow_mul_eq_pow_mul_iff_of_not_dvd p.property.ne_zero (hd p) hd').1
-    ((hm p).symm.trans h)
+  obtain ⟨rfl, h'⟩ := (IsLeftCancelMulZero.mul_left_cancel_of_ne_zero
+    p.property.ne_zero).eq_and_eq_of_pow_mul_eq_pow_mul (hd p) hd' ((hm p).symm.trans h)
   obtain rfl := PNat.eq h'
   exact ha p
 

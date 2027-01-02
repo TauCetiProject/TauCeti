@@ -8,12 +8,12 @@ module
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.DedekindDomain.Factorization
-import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.UniqueFactorizationDomain.FactorSet
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.PowerStabilization
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
+import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 
 /-!
 # Complements on ideals of a Dedekind domain
@@ -576,10 +576,10 @@ theorem isPrimeTo_asIdeal_iff {𝔭 : HeightOneSpectrum R} [h𝔭 : 𝔭.asIdeal
 (`Ring.DimensionLEOne`) lies in only finitely many nonzero prime ideals. -/
 theorem finite_heightOneSpectrum_le [IsNoetherianRing R] [Ring.DimensionLEOne R] (hI : I ≠ ⊥) :
     Finite {v : HeightOneSpectrum R // I ≤ v.asIdeal} :=
-  (((Ideal.finite_minimalPrimes_of_isNoetherianRing R I).preimage
+  (((finite_setOfPred_isMaximal_and_le_of_ne_bot hI).preimage
     HeightOneSpectrum.asIdeal_injective.injOn).subset
       (t := {v : HeightOneSpectrum R | I ≤ v.asIdeal})
-      fun _ hv ↦ mem_minimalPrimes_of_ne_bot hI hv).to_subtype
+      fun v hv ↦ ⟨v.isPrime.isMaximal v.ne_bot, hv⟩).to_subtype
 
 variable [IsDedekindDomain R]
 
