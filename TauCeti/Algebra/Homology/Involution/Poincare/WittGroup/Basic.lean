@@ -111,27 +111,29 @@ theorem exists_boundary_eq_ofForm {N : Submodule R P} (hN : IsLagrangian b.toLin
   let π : P ⟶ Q := ModuleCat.ofHom N.mkQ
   have : Module.Projective R (P ⧸ N) := .quotient_of_isCompl hU
   let S := single (ModuleCat.{v} R) (down ℤ) 0
-  obtain ⟨η, hη⟩ := (J.exists_homologyδ_eq_iff (J.formDualComplexMap (S.map π)) (m := 0 + 1) rfl
-    (ofForm P b hb).form).2 <| by
-      refine (homologyMap_ofForm_form hb π).trans ?_
-      simp only [π, ModuleCat.hom_ofHom, hN.inverseForm_comp_formDualMap_mkQ]
-      rw [singleFormClass_zero, map_zero]
-  refine ⟨⟨ofForm P b hb, S.obj Q, fun i hi ↦ isZero_single_obj_X _ _ _ _ (by omega),
-    fun _ ↦ inferInstance, fun _ ↦ inferInstance, S.map π, η, hη, ?_⟩, rfl,
-    fun i hi ↦ isZero_single_obj_X _ _ _ _ hi⟩
-  -- The dual of `N → P → P ⧸ N`, in degree `0`, is split by the dual of `r`.
-  let σ₀ : (ShortComplex.mk (ModuleCat.ofHom N.subtype) π
+  -- The complex `S.obj P` is the biproduct of `S.obj (P ⧸ N)` and `S.obj N`, by `π` and `r`.
+  let σ : (ShortComplex.mk (ModuleCat.ofHom N.subtype) π
       (ModuleCat.hom_ext (LinearMap.exact_subtype_mkQ N).linearMap_comp_eq_zero)).Splitting :=
     .ofExactOfRetraction _ ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2
       (LinearMap.exact_subtype_mkQ N)) (ModuleCat.ofHom r) (ModuleCat.hom_ext hr)
       ((ModuleCat.epi_iff_surjective _).2 N.mkQ_surjective)
-  let σ : (ShortComplex.mk (J.formDualComplexMap (S.map π))
-      (J.formDualComplexMap (S.map (ModuleCat.ofHom N.subtype))) _).Splitting :=
-    (σ₀.map S).op.map J.formDualComplexFunctor
-  -- By definition a functor maps the section of a splitting to that of the image, and the section
-  -- of the opposite of a splitting is its retraction, here `r`.
-  have hσ : σ.s = J.formDualComplexMap (S.map (ModuleCat.ofHom r)) := rfl
-  refine (isRelativePoincare_iff_of_splitting σ rfl η).2 ?_
+  let e : HomotopyEquiv (ofForm P b hb).complex (S.obj Q ⊞ S.obj (.of R N)) :=
+    .ofIso ((σ.map S).isoBinaryBiproduct ≪≫ biprod.braiding _ _)
+  obtain ⟨he₁, he₂⟩ : e.hom ≫ biprod.fst = S.map π ∧
+      e.hom ≫ biprod.snd = S.map (ModuleCat.ofHom r) := by
+    simp [e, HomotopyEquiv.ofIso, ShortComplex.Splitting.isoBinaryBiproduct, σ,
+      ShortComplex.Splitting.ofExactOfRetraction]
+  refine (SymmetricPoincarePair.exists_boundary_eq_of_homotopyEquiv_biprod (ofForm P b hb)
+    (fun i hi ↦ isZero_single_obj_X _ _ _ _ (by omega)) e ?_ ?_).imp
+      fun X ⟨hX, hX'⟩ ↦ ⟨hX, fun i hi ↦ hX' ▸ isZero_single_obj_X _ _ _ _ hi⟩
+  · rw [he₁]
+    refine (homologyMap_ofForm_form hb π).trans ?_
+    simp only [π, ModuleCat.hom_ofHom, hN.inverseForm_comp_formDualMap_mkQ, singleFormClass_zero,
+      map_zero]
+  rw [he₁, he₂, ofForm_form]
+  -- The degree is the cast of the natural number `0`, which is the integer `0` by definition.
+  change IsNonsingularPairing ((homologyMap (J.pairingComplexMap _ _) 0).hom
+    (J.symmetricPairingHomologyForget _ 0 _))
   -- Pulling back along the duals of `r` and `π` commutes with the identification of the dual of a
   -- module in degree `0` with its coefficient dual in degree `0`.
   have hcomp : J.pairingComplexMap (J.formDualComplexSingleIso P).hom
@@ -145,12 +147,12 @@ theorem exists_boundary_eq_ofForm {N : Submodule R P} (hN : IsLagrangian b.toLin
     rw [← pairingComplexMap_comp, ← pairingComplexMap_comp]
     exact congrArg₂ _ (J.formDualComplexMap_single_map_comp_formDualComplexSingleIso_hom _)
       (J.formDualComplexMap_single_map_comp_formDualComplexSingleIso_hom _)
-  rw [hη, hσ, ofForm_form, symmetricPairingHomologyForget_homologyMap, ← AddCommGrpCat.comp_apply,
+  rw [symmetricPairingHomologyForget_homologyMap, ← AddCommGrpCat.comp_apply,
     ← homologyMap_comp, hcomp, homologyMap_comp, AddCommGrpCat.comp_apply]
   exact (isNonsingularPairing_homologyMap_iff (.ofIso (J.formDualComplexSingleIso _))
-    (.ofIso (J.formDualComplexSingleIso _)) _).2
-      ((isNonsingularPairing_homologyMap_singleFormClass_iff _ _ _ _).2
-        (hN.inverseForm_comp_bijective hb hr))
+    (.ofIso (J.formDualComplexSingleIso _)) _).2 <|
+      (isNonsingularPairing_homologyMap_singleFormClass_iff _ _ _ _).2 <|
+        hN.inverseForm_comp_bijective hb hr
 
 end Lagrangian
 

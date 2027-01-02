@@ -10,13 +10,14 @@ public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Stably
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
-import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import Mathlib.Algebra.Homology.HomotopyCategory.KProjective
+import TauCeti.Algebra.Homology.Contractible
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.Embedding.Regrade
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
 import TauCeti.Algebra.Homology.Embedding.TruncLE
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
 import TauCeti.Algebra.Homology.Split
 
@@ -43,12 +44,20 @@ needed: the kernel of the projection is an acyclic complex of projectives which 
 In both cases the terms of the truncation are retracts of those of `K`
 (`CochainComplex.nonempty_retract_truncLEX`, `CochainComplex.nonempty_retract_truncGEX`).
 
+**Splitting off a truncation.** Exactness is only needed for the homotopy equivalence. If the
+projection of `Kⁿ` onto the opcycles in degree `n` splits, then so does the chain map
+`K ⟶ K.truncGE n` (`CochainComplex.isSplitEpi_πTruncGE`), so `K` is the biproduct of `K.truncGE n`
+and a complex which vanishes above `n` and is exact in degree `n`
+(`CochainComplex.exists_iso_biprod_truncGE`).
+
 Regraded as chain complexes, these results remove an exact lower or upper end of a chain complex
 up to homotopy equivalence (`ChainComplex.exists_homotopyEquiv_of_exactAt_lt` and
 `ChainComplex.exists_homotopyEquiv_of_exactAt_gt`). The new complex keeps the terms on the other
 side of the cut, has the cycles, respectively the opcycles, in the degree of the cut, and all of its
 terms are retracts of those of `K`. For complexes of modules this preserves finite generation and
-projectivity of the terms.
+projectivity of the terms. Similarly, a chain complex with projective terms and opcycles in two
+degrees is homotopy equivalent to the biproduct of a part below, a part between and a part above
+these degrees (`ChainComplex.exists_homotopyEquiv_biprod_biprod`).
 
 **Classes closed under cancellation.** Let `P` be a class of objects which is closed under
 isomorphisms and contains `X` whenever it contains `X ⊞ Y` and `Y`, for instance the finitely
@@ -69,8 +78,13 @@ and its opcycles `F / e(F)` there are projective but not stably free.
 * `CochainComplex.homotopyEquivalences_ιTruncLE_of_projective` and
   `CochainComplex.homotopyEquivalences_πTruncGE_of_projective`: the truncation maps are homotopy
   equivalences when the removed end is split exact.
+* `CochainComplex.isSplitEpi_πTruncGE` and `CochainComplex.exists_iso_biprod_truncGE`: the
+  canonical truncation splits off if the opcycles do.
 * `ChainComplex.exists_homotopyEquiv_of_exactAt_lt` and
   `ChainComplex.exists_homotopyEquiv_of_exactAt_gt`: the chain complex versions.
+* `ChainComplex.exists_iso_biprod_of_isSplitEpi_pOpcycles` and
+  `ChainComplex.exists_homotopyEquiv_biprod_biprod`: splitting a chain complex at one degree, and at
+  two degrees.
 * `ChainComplex.exists_homotopyEquiv_prop_of_exactAt_lt`,
   `ChainComplex.exists_homotopyEquiv_prop_of_exactAt_gt` and
   `ChainComplex.exists_homotopyEquiv_prop_of_exactAt`: cutting off a split exact lower end, upper
@@ -134,6 +148,64 @@ theorem nonempty_retract_truncGEX (n i : ℤ) [IsSplitEpi (K.pOpcycles n)] :
       ⟨section_ (K.pOpcycles i), K.pOpcycles i, IsSplitEpi.id _⟩⟩
   · exact ⟨.ofIso (K.truncGEXIso n i hi)⟩
 
+/-- If the projection of `Kⁿ` onto the opcycles in degree `n` splits, then so does the projection
+`K ⟶ K.truncGE n` onto the canonical truncation, as a morphism of complexes. -/
+theorem isSplitEpi_πTruncGE (n : ℤ) [IsSplitEpi (K.pOpcycles n)] :
+    IsSplitEpi (K.πTruncGE n) := by
+  have hπ (i : ℤ) (hi : n < i) : IsIso ((K.πTruncGE n).f i) :=
+    isIso_πTruncGE_f K _ (i := (i - n).toNat) (by simp; lia)
+      (by rw [ComplexShape.boundaryGE_embeddingUpIntGE_iff]; lia)
+  have hs (i : ℤ) : IsSplitEpi ((K.πTruncGE n).f i) := by
+    obtain hi | rfl | hi := lt_trichotomy i n
+    · exact .mk' ⟨0, ((K.truncGE n).isZero_of_isStrictlyGE n i hi).eq_of_src _ _⟩
+    · -- In degree `i` the projection is the projection onto the opcycles, up to isomorphism.
+      have hi : (ComplexShape.embeddingUpIntGE i).f 0 = i := by simp
+      dsimp only [CochainComplex.πTruncGE, HomologicalComplex.πTruncGE]
+      rw [ComplexShape.Embedding.liftExtend_f _ _ _ hi,
+        K.restrictionToTruncGE'_f_eq_iso_hom_pOpcycles_iso_inv _ hi
+          (by rw [ComplexShape.boundaryGE_embeddingUpIntGE_iff])]
+      infer_instance
+    · have := hπ i hi
+      infer_instance
+  -- The sections in the single degrees commute with the differentials, since the projection is an
+  -- isomorphism above `n` and its target vanishes below `n`.
+  refine .mk' ⟨{ f i := section_ ((K.πTruncGE n).f i), comm' := fun i j hij ↦ ?_ }, ?_⟩
+  · obtain rfl : i + 1 = j := hij
+    obtain hi | hi := lt_or_ge i n
+    · exact ((K.truncGE n).isZero_of_isStrictlyGE n i hi).eq_of_src _ _
+    · have := hπ (i + 1) (by lia)
+      rw [← cancel_mono ((K.πTruncGE n).f (i + 1)), Category.assoc, Category.assoc,
+        IsSplitEpi.id, ← Hom.comm, IsSplitEpi.id_assoc, Category.comp_id]
+  · ext i : 1
+    exact IsSplitEpi.id _
+
+/-- If the projection of `Kⁿ` onto the opcycles in degree `n` splits, then `K` is the biproduct of a
+complex `L` which vanishes above `n` and is exact in degree `n`, and of its canonical truncation
+`K.truncGE n`, with the projection `K ⟶ K.truncGE n` as second projection. -/
+theorem exists_iso_biprod_truncGE (n : ℤ) [IsSplitEpi (K.pOpcycles n)] :
+    ∃ L : CochainComplex C ℤ, L.IsStrictlyLE n ∧ L.ExactAt n ∧
+      ∃ e : K ≅ L ⊞ K.truncGE n, e.hom ≫ biprod.snd = K.πTruncGE n := by
+  have := K.isSplitEpi_πTruncGE n
+  let S := ShortComplex.mk (kernel.ι (K.πTruncGE n)) (K.πTruncGE n) (kernel.condition _)
+  have hS : S.ShortExact :=
+    .mk' (S.exact_of_f_is_kernel (kernelIsKernel _)) inferInstance inferInstance
+  let σ : S.Splitting := .ofExactOfSection _ hS.exact (section_ (K.πTruncGE n))
+    (IsSplitEpi.id _) hS.mono_f
+  refine ⟨S.X₁, (S.X₁.isStrictlyLE_iff n).2 fun i hi ↦ ?_, ?_, σ.isoBinaryBiproduct,
+    by simp [ShortComplex.Splitting.isoBinaryBiproduct, S]⟩
+  · exact ((shortExact_iff_degreewise_shortExact S).1 hS i).isIso_g_iff.1
+      (isIso_πTruncGE_f K _ (i := (i - n).toNat) (by simp; lia)
+        (by rw [ComplexShape.boundaryGE_embeddingUpIntGE_iff]; lia))
+  · -- The projection is an isomorphism on homology in degree `n`, so the split monomorphism
+    -- `S.f` is zero there.
+    have : IsIso (homologyMap S.g n) :=
+      (quasiIsoAt_iff_isIso_homologyMap _ _).1 (K.quasiIsoAt_πTruncGE n n le_rfl)
+    have h : homologyMap S.f n = 0 := by
+      rw [← cancel_mono (homologyMap S.g n), ← homologyMap_comp, S.zero, homologyMap_zero,
+        zero_comp]
+    rw [exactAt_iff_isZero_homology, IsZero.iff_id_eq_zero, ← homologyMap_id, ← σ.f_r,
+      homologyMap_comp, h, zero_comp]
+
 /-- The cokernel of the inclusion `K.truncLE n ⟶ K` has projective terms when `K` is strictly
 bounded above, exact in degrees `> n` and projective in degrees `> n`. -/
 private lemma projective_shortComplexTruncLE_X₃_X (n b : ℤ) [K.IsStrictlyLE b] [K.IsLE n]
@@ -187,37 +259,27 @@ its canonical truncation is a homotopy equivalence. -/
 theorem homotopyEquivalences_πTruncGE_of_projective (n : ℤ) [K.IsGE n]
     [Projective (K.opcycles n)] (hP : ∀ i ≤ n, Projective (K.X i)) :
     homotopyEquivalences C (.up ℤ) (K.πTruncGE n) := by
-  let S := ShortComplex.mk (kernel.ι (K.πTruncGE n)) (K.πTruncGE n) (kernel.condition _)
-  have hS₀ : S.ShortExact :=
-    .mk' (S.exact_of_f_is_kernel (kernelIsKernel _)) inferInstance inferInstance
-  have hS (i : ℤ) := (shortExact_iff_degreewise_shortExact S).1 hS₀ i
-  have hπ (i : ℤ) (hi : n < i) : IsIso ((K.πTruncGE n).f i) :=
-    isIso_πTruncGE_f K _ (i := (i - n).toNat) (by simp; lia)
-      (by rw [ComplexShape.boundaryGE_embeddingUpIntGE_iff]; lia)
-  -- In each degree the projection splits: it is an isomorphism above `n`, and its target is
-  -- projective in degrees `≤ n`.
-  have hsplit (i : ℤ) : IsSplitEpi ((K.πTruncGE n).f i) := by
+  have : IsSplitEpi (K.pOpcycles n) :=
+    .mk' ⟨Projective.factorThru (𝟙 _) _, Projective.factorThru_comp _ _⟩
+  obtain ⟨L, hL, hLn, e, he⟩ := K.exists_iso_biprod_truncGE n
+  -- The complement `L` is an acyclic complex of projectives which vanishes above `n`, so it is
+  -- contractible.
+  have (i : ℤ) : Projective (L.X i) := by
     by_cases hi : n < i
-    · have := hπ i hi
-      infer_instance
-    have : Projective ((K.truncGE n).X i) := by
-      obtain hi | rfl := (not_lt.1 hi).lt_or_eq
-      · exact ((K.truncGE n).isZero_of_isStrictlyGE n i hi).projective
-      · exact Projective.of_iso (K.truncGEXIsoOpcycles i).symm inferInstance
-    exact .mk' ⟨Projective.factorThru (𝟙 _) _, Projective.factorThru_comp _ _⟩
-  let σ (i : ℤ) : (S.map (eval C (.up ℤ) i)).Splitting := .ofExactOfSection _ (hS i).exact
-    (section_ ((K.πTruncGE n).f i)) (IsSplitEpi.id _) (hS i).mono_f
-  -- The kernel vanishes above `n`, and below it its terms are retracts of those of `K`.
-  have : S.X₁.IsStrictlyLE n := (S.X₁.isStrictlyLE_iff n).2 fun i hi ↦
-    (hS i).isIso_g_iff.1 (hπ i hi)
-  have (i : ℤ) : Projective (S.X₁.X i) := by
-    by_cases hi : n < i
-    · exact (S.X₁.isZero_of_isStrictlyLE n i hi).projective
-    · have : Projective (S.map (eval C (.up ℤ) i)).X₂ := hP i (not_lt.1 hi)
-      exact (Retract.mk _ _ (σ i).f_r).projective
-  have := isKProjective_of_projective S.X₁ n
-  rw [homotopyEquivalences_shortComplexG_iff_of_splitting S σ]
-  exact IsKProjective.nonempty_homotopy_zero _ (hS₀.acyclic_X₁ inferInstance)
+    · exact (L.isZero_of_isStrictlyLE n i hi).projective
+    · have := hP i (not_lt.1 hi)
+      exact (Retract.mk ((biprod.inl ≫ e.inv).f i) ((e.hom ≫ biprod.fst).f i)
+        (by simp [← comp_f])).projective
+  have := isKProjective_of_projective L n
+  have hL₀ : L.Acyclic := fun i ↦ by
+    obtain hi | rfl | hi := lt_trichotomy i n
+    · exact ((exactAt_biprod_iff L (K.truncGE n) i).1
+        ((K.exactAt_of_isGE n i hi).of_iso e)).1
+    · exact hLn
+    · exact .of_isZero (L.isZero_of_isStrictlyLE n i hi)
+  obtain ⟨h⟩ := IsKProjective.nonempty_homotopy_zero (𝟙 L) hL₀
+  exact ⟨(HomotopyEquiv.ofIso (e ≪≫ biprod.braiding _ _)).trans h.biprodInl.symm, by
+    simp [HomotopyEquiv.ofIso, he]⟩
 
 end CochainComplex
 
@@ -287,6 +349,78 @@ theorem exists_homotopyEquiv_of_exactAt_gt (l : ℤ) [Projective (K.opcycles l)]
     fun i hi ↦ ⟨M.truncGEXIso 0 (l - i) ≪≫ (eval C _ i).mapIso (E.unitIso.app K).symm⟩,
     ⟨(M.truncGE 0).XIsoOfEq (sub_self l) ≪≫ M.truncGEXIsoOpcycles 0 ≪≫ eQ⟩,
     ⟨(e.restriction (embeddingDownUpSub ℤ l)).symm.trans (.ofIso (E.unitIso.app K).symm)⟩⟩
+
+/-- **Splitting a chain complex at a degree.** If the projection of `K_l` onto the opcycles in
+degree `l` splits, then `K` is the biproduct of a complex `A` which vanishes above `l` and a complex
+`B` which vanishes below `l` and is exact in degree `l`. -/
+theorem exists_iso_biprod_of_isSplitEpi_pOpcycles (l : ℤ) [IsSplitEpi (K.pOpcycles l)] :
+    ∃ A B : ChainComplex C ℤ, (∀ i, l < i → IsZero (A.X i)) ∧ (∀ i < l, IsZero (B.X i)) ∧
+      B.ExactAt l ∧ Nonempty (K ≅ A ⊞ B) := by
+  let E := regradeEquivalence C l
+  -- This is `E.functor.obj K`, by definition.
+  let M : CochainComplex C ℤ := K.restriction (embeddingUpIntDownIntSub l)
+  have hp : IsSplitEpi (M.pOpcycles 0) := by
+    have h := K.pOpcycles_restrictionOpcyclesIso_hom (embeddingUpIntDownIntSub l) (-1) 0 (by simp)
+      (i' := l + 1) (by simp) (j' := l) (by simp) (by simp)
+    rw [← Iso.eq_comp_inv, Category.assoc] at h
+    rw [h]
+    infer_instance
+  obtain ⟨L, hL, hL₀, e, -⟩ := M.exists_iso_biprod_truncGE 0
+  have : E.inverse.Additive := by
+    rw [regradeEquivalence_inverse]
+    infer_instance
+  have := preservesBinaryBiproducts_of_preservesBiproducts E.inverse
+  refine ⟨E.inverse.obj (M.truncGE 0), E.inverse.obj L,
+    fun i hi ↦ (M.truncGE 0).isZero_of_isStrictlyGE 0 (l - i) (by lia),
+    fun i hi ↦ L.isZero_of_isStrictlyLE 0 (l - i) (by lia), ?_,
+    ⟨E.unitIso.app K ≪≫ E.inverse.mapIso (e ≪≫ biprod.braiding _ _) ≪≫ E.inverse.mapBiprod _ _⟩⟩
+  rw [exactAt_iff_isZero_homology] at hL₀ ⊢
+  exact hL₀.of_iso (L.restrictionHomologyIso (embeddingDownUpSub ℤ l) (l + 1) l (l - 1)
+    (by simp) (by simp) (i' := -1) (by simp) (j' := 0) (by simp) (k' := 1) (by simp) (by simp)
+    (by simp))
+
+/-- **Splitting a chain complex at two degrees.** Suppose that the terms and the opcycles of `K` in
+the degrees `l` and `l'` are projective. Then `K` is homotopy equivalent to a biproduct of three
+complexes `A`, `B` and `H`, where `A` is concentrated in degrees `≤ l`, `H` in the degrees `i` with
+`l < i ≤ l'`, and `B` in degrees `> l'`. The terms of `A`, `B` and `H` are retracts of those of
+`K`. -/
+theorem exists_homotopyEquiv_biprod_biprod (l l' : ℤ) [Projective (K.opcycles l)]
+    [Projective (K.opcycles l')] [Projective (K.X l)] [Projective (K.X l')] :
+    ∃ A B H : ChainComplex C ℤ, (∀ i, l < i → IsZero (A.X i)) ∧ (∀ i ≤ l', IsZero (B.X i)) ∧
+      (∀ i, i ≤ l ∨ l' < i → IsZero (H.X i)) ∧ (∀ i, Nonempty (Retract (A.X i) (K.X i))) ∧
+      (∀ i, Nonempty (Retract (B.X i) (K.X i))) ∧ (∀ i, Nonempty (Retract (H.X i) (K.X i))) ∧
+        Nonempty (HomotopyEquiv K ((A ⊞ B) ⊞ H)) := by
+  -- A complex which vanishes below `j` and is exact and projective in degree `j` is homotopy
+  -- equivalent to one which also vanishes in degree `j`.
+  have cut (L : ChainComplex C ℤ) (j : ℤ) (h₀ : ∀ i < j, IsZero (L.X i)) (hj : L.ExactAt j)
+      (hLj : Projective (L.X j)) : ∃ L' : ChainComplex C ℤ, (∀ i ≤ j, IsZero (L'.X i)) ∧
+        (∀ i, Nonempty (Retract (L'.X i) (L.X i))) ∧ Nonempty (HomotopyEquiv L L') := by
+    obtain ⟨L', h, h', -, -, ⟨e⟩⟩ := L.exists_homotopyEquiv_of_exactAt_lt (j + 1) h₀
+      (fun i hi ↦ (Int.lt_add_one_iff.1 hi).lt_or_eq.elim (fun h ↦ .of_isZero (h₀ i h)) (· ▸ hj))
+      (fun i hi ↦ (Int.lt_add_one_iff.1 hi).lt_or_eq.elim (fun h ↦ (h₀ i h).projective) (· ▸ hLj))
+    exact ⟨L', fun i hi ↦ h i (Int.lt_add_one_iff.2 hi), h', ⟨e.symm⟩⟩
+  have hs {L : ChainComplex C ℤ} {j : ℤ} (h : Projective (L.opcycles j)) :
+      IsSplitEpi (L.pOpcycles j) :=
+    .mk' ⟨Projective.factorThru (𝟙 _) _, Projective.factorThru_comp _ _⟩
+  have hr {X Y : C} (r : Retract X Y) (h : Projective Y) : Projective X := r.projective
+  have := hs ‹Projective (K.opcycles l)›
+  obtain ⟨A, K₁, hA, hK₁, hK₁l, ⟨e⟩⟩ := K.exists_iso_biprod_of_isSplitEpi_pOpcycles l
+  let rA : Retract A K := ⟨biprod.inl ≫ e.inv, e.hom ≫ biprod.fst, by simp⟩
+  let rK₁ : Retract K₁ K := ⟨biprod.inr ≫ e.inv, e.hom ≫ biprod.snd, by simp⟩
+  have := hs (hr (rK₁.map (opcyclesFunctor C _ l')) ‹_›)
+  obtain ⟨H₁, B₁, hH₁, hB₁, hB₁l, ⟨e₁⟩⟩ := K₁.exists_iso_biprod_of_isSplitEpi_pOpcycles l'
+  let rH₁ : Retract H₁ K₁ := ⟨biprod.inl ≫ e₁.inv, e₁.hom ≫ biprod.fst, by simp⟩
+  let rB₁ : Retract B₁ K₁ := ⟨biprod.inr ≫ e₁.inv, e₁.hom ≫ biprod.snd, by simp⟩
+  obtain ⟨H, hH, hH', ⟨eH⟩⟩ := cut H₁ l (fun i hi ↦ (hK₁ i hi).of_mono (rH₁.map (eval C _ i)).i)
+    ((exactAt_biprod_iff H₁ B₁ l).1 (hK₁l.of_iso e₁)).1
+    (hr ((rH₁.trans rK₁).map (eval C _ l)) ‹_›)
+  obtain ⟨B, hB, hB', ⟨eB⟩⟩ := cut B₁ l' hB₁ hB₁l (hr ((rB₁.trans rK₁).map (eval C _ l')) ‹_›)
+  refine ⟨A, B, H, hA, hB, fun i hi ↦ hi.elim (hH i) fun h ↦ (hH₁ i h).of_mono (hH' i).some.i,
+    fun i ↦ ⟨rA.map (eval C _ i)⟩,
+    fun i ↦ (hB' i).map fun r ↦ r.trans ((rB₁.trans rK₁).map (eval C _ i)),
+    fun i ↦ (hH' i).map fun r ↦ r.trans ((rH₁.trans rK₁).map (eval C _ i)), ⟨?_⟩⟩
+  exact (HomotopyEquiv.ofIso (e ≪≫ biprod.mapIso (.refl A) (e₁ ≪≫ biprod.braiding _ _) ≪≫
+    (biprod.associator A B₁ H₁).symm)).trans (((HomotopyEquiv.refl A).biprodMap eB).biprodMap eH)
 
 /-! ### Terms in a class closed under cancellation -/
 

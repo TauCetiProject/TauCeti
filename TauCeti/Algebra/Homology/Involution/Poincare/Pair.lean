@@ -11,7 +11,6 @@ import Mathlib.Algebra.Category.ModuleCat.Projective
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import TauCeti.Algebra.Homology.ModuleCat.Biprod
-import TauCeti.Algebra.Homology.ShortComplex.Splitting
 import TauCeti.CategoryTheory.Preadditive.Comma
 
 /-!
@@ -60,6 +59,9 @@ nonsingular pairing of `Q` with `DC'`
   relative Poincaré condition.
 * `TauCeti.ModuleWithInvolution.isRelativePoincare_relativeOrthogonalSum_iff`: an orthogonal sum
   satisfies the relative Poincaré condition if and only if both summands do.
+* `TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_of_homotopyEquiv_biprod`:
+  a Poincaré complex is a boundary if its underlying complex splits off a complex on which the
+  induced symmetric structure vanishes and which pairs nonsingularly with its complement.
 * `TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg`:
   symmetric Poincaré complexes related by a quasi-isomorphism that carries one symmetric structure
   to the other are cobordant.
@@ -412,47 +414,77 @@ theorem exists_boundary_eq_of_quasiIso (P : J.SymmetricPoincarePair n)
     (fun i hi ↦ P.isZero_X i (.inl hi)) φ hφ (φ ≫ P.hom) (𝟙 _) (Category.comp_id _)
   exact ⟨⟨Y, P.complex, P.isZero_X, P.finite, P.projective, φ ≫ P.hom, η, hη, hη'⟩, rfl, rfl⟩
 
+/-- **Null-cobordisms from split Lagrangians.** Let `X` be a Poincaré complex `(C, q)` and let
+`e : C ⟶ L ⊞ L'` be a homotopy equivalence such that the symmetric structure which `q` induces on
+`L` is zero. If the pairing underlying `q` induces a nonsingular pairing of `DL'` with `DL`, then
+`X` is the boundary of a Poincaré pair `C ⟶ L`. -/
+theorem exists_boundary_eq_of_homotopyEquiv_biprod (X : J.SymmetricPoincareComplex n)
+    {L L' : ChainComplex (ModuleCat.{v} R) ℤ}
+    (hL : ∀ i : ℤ, i < 0 ∨ (n : ℤ) + 1 < i → IsZero (L.X i))
+    [∀ i, Module.Finite R (L.X i)] [∀ i, Module.Projective R (L.X i)]
+    (e : HomotopyEquiv X.complex (L ⊞ L'))
+    (h₀ : (homologyMap (J.symmetricPairingComplexMap
+      (J.formDualComplexMap (e.hom ≫ biprod.fst))) n).hom X.form = 0)
+    (h : IsNonsingularPairing ((homologyMap (J.pairingComplexMap
+      (J.formDualComplexMap (e.hom ≫ biprod.snd)) (J.formDualComplexMap (e.hom ≫ biprod.fst)))
+        n).hom (J.symmetricPairingHomologyForget _ n X.form))) :
+    ∃ P : J.SymmetricPoincarePair n, P.boundary = X ∧ P.complex = L := by
+  obtain ⟨η, hη⟩ := (J.exists_homologyδ_eq_iff (J.formDualComplexMap (e.hom ≫ biprod.fst))
+    (m := n + 1) rfl X.form).2 h₀
+  refine ⟨⟨X, L, hL, inferInstance, inferInstance, e.hom ≫ biprod.fst, η, hη, ?_⟩, rfl, rfl⟩
+  -- By homotopy invariance, `e.hom ≫ fst` may be replaced by the projection of `L ⊞ L'` to `L`.
+  let α : Arrow.mk (e.hom ≫ (biprod.fst : L ⊞ L' ⟶ L)) ⟶ Arrow.mk (biprod.fst : L ⊞ L' ⟶ L) :=
+    Arrow.homMk e.hom (𝟙 L) (by simp)
+  rw [← isRelativePoincare_homologyMap_iff α ⟨e, rfl⟩ (MorphismProperty.id_mem _ _)]
+  -- The dual of that projection is the inclusion of a direct summand, with complement `DL'`.
+  let b := J.formDualComplexBicone (BinaryBiproduct.bicone L L')
+  let σ : (ShortComplex.mk b.inl b.snd b.inl_snd).Splitting :=
+    { r := b.fst
+      s := b.inr
+      f_r := b.inl_fst
+      s_g := b.inr_snd
+      id := IsBilimit.binary_total
+        (J.isBilimitFormDualComplexBicone (BinaryBiproduct.isBilimit _ _)) }
+  refine (isRelativePoincare_iff_of_splitting σ rfl _).2 ?_
+  have hδ := congr(($(J.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ α
+    (m := (n : ℤ) + 1) (l := n) rfl)).hom η)
+  rw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply] at hδ
+  rw [formDualComplexMap_comp, formDualComplexMap_comp, pairingComplexMap_comp, homologyMap_comp,
+    AddCommGrpCat.comp_apply, ← symmetricPairingHomologyForget_homologyMap, ← hη] at h
+  exact hδ ▸ h
+
 /-- If a homotopy equivalence `e : C ⟶ C'` carries the symmetric structure of `(C, q)` to the
 negative of that of `(C', q')`, then `(C, q) ⊕ (C', q')` is the boundary of a Poincaré pair with
-target `C'`. The proof uses the chain map `(e, 𝟙) : C ⊞ C' ⟶ C'`. -/
+target `C'`. The proof uses the chain map `(e, 𝟙) : C ⊞ C' ⟶ C'`, whose dual is the inclusion of a
+direct summand with complement `DC`. -/
 private lemma exists_boundary_eq_orthogonalSum {X Y : J.SymmetricPoincareComplex n}
     (e : HomotopyEquiv X.complex Y.complex)
     (he : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =
       -Y.form) :
     ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum Y ∧ P.complex = Y.complex := by
-  let f : X.complex ⊞ Y.complex ⟶ Y.complex := biprod.desc e.hom (𝟙 _)
-  let b := J.formDualComplexBicone (BinaryBiproduct.bicone X.complex Y.complex)
-  have hf₁ : J.formDualComplexMap f ≫ J.formDualComplexMap biprod.inl =
-      J.formDualComplexMap e.hom := by simp [f, ← formDualComplexMap_comp]
-  have hf₂ : J.formDualComplexMap f ≫ J.formDualComplexMap biprod.inr = 𝟙 _ := by
-    simp [f, ← formDualComplexMap_comp]
-  obtain ⟨η, hη⟩ := (J.exists_homologyδ_eq_iff (J.formDualComplexMap f) (m := n + 1) rfl
-    (X.orthogonalSum Y).form).2 <| by
-      refine (X.homologyMap_orthogonalSum_form Y _).trans ?_
-      rw [hf₁, hf₂, he, symmetricPairingComplexMap_id, homologyMap_id]
-      exact neg_add_cancel Y.form
-  refine ⟨⟨X.orthogonalSum Y, Y.complex, fun i hi ↦ Y.isZero_X i (by omega), Y.finite,
-    Y.projective, f, η, hη, ?_⟩, rfl, rfl⟩
-  -- The dual of `f` is the inclusion of a direct summand, with complement `DC`.
-  have hs₁ : J.formDualComplexMap (biprod.fst : X.complex ⊞ Y.complex ⟶ _) ≫
-      J.formDualComplexMap biprod.inl = 𝟙 _ := by simp [← formDualComplexMap_comp]
-  have hs₂ : J.formDualComplexMap (biprod.fst : X.complex ⊞ Y.complex ⟶ _) ≫
-      J.formDualComplexMap biprod.inr = 0 := by simp [← formDualComplexMap_comp]
-  have : IsIso (J.formDualComplexMap f ≫ b.snd) := by
-    rw [show J.formDualComplexMap f ≫ b.snd = 𝟙 _ by simpa [b] using hf₂]
-    infer_instance
-  refine (isRelativePoincare_iff_of_splitting (ShortComplex.Splitting.ofIsIsoCompSnd b
-    (IsBilimit.binary_total (J.isBilimitFormDualComplexBicone (BinaryBiproduct.isBilimit _ _)))
-      (J.formDualComplexMap f)) rfl η).2 ?_
-  have h := X.homologyMap_symmetricPairingHomologyForget_orthogonalSum_form Y
-    (J.formDualComplexMap biprod.fst) (J.formDualComplexMap f)
-  rw [hs₁, hs₂, hf₁, pairingComplexMap_zero_left, homologyMap_zero, AddCommGrpCat.hom_zero,
-    _root_.zero_apply, add_zero] at h
-  simp only [ShortComplex.Splitting.ofIsIsoCompSnd_s, hη, b, formDualComplexBicone_inl,
-    formDualComplexBicone_pt, BinaryBiproduct.bicone_fst]
-  rw [h]
-  simpa using (isNonsingularPairing_homologyMap_iff (.refl _) (e.formDualComplex J) _).2
-    ((isPoincare_iff _).1 X.isPoincare)
+  let ε : X.complex ⊞ Y.complex ≅ Y.complex ⊞ X.complex :=
+    { hom := biprod.lift (biprod.desc e.hom (𝟙 _)) biprod.fst
+      inv := biprod.lift biprod.snd (biprod.fst - biprod.snd ≫ e.hom)
+      hom_inv_id := by apply biprod.hom_ext <;> apply biprod.hom_ext' <;> simp
+      inv_hom_id := by apply biprod.hom_ext <;> apply biprod.hom_ext' <;> simp }
+  have h₁ : (HomotopyEquiv.ofIso ε).hom ≫ biprod.fst = biprod.desc e.hom (𝟙 _) :=
+    biprod.lift_fst _ _
+  have h₂ : (HomotopyEquiv.ofIso ε).hom ≫ biprod.snd = biprod.fst := biprod.lift_snd _ _
+  refine exists_boundary_eq_of_homotopyEquiv_biprod (X.orthogonalSum Y)
+    (fun i hi ↦ Y.isZero_X i (by omega)) (.ofIso ε) ?_ ?_
+  · refine (X.homologyMap_formDualComplexMap_orthogonalSum_form Y _).trans ?_
+    rw [h₁, biprod.inl_desc, biprod.inr_desc, he]
+    simp
+  · have h := X.homologyMap_symmetricPairingHomologyForget_orthogonalSum_form Y
+      (J.formDualComplexMap ((HomotopyEquiv.ofIso ε).hom ≫ biprod.snd))
+      (J.formDualComplexMap ((HomotopyEquiv.ofIso ε).hom ≫ biprod.fst))
+    simp only [← formDualComplexMap_comp, h₁, h₂, biprod.inl_fst, biprod.inr_fst, biprod.inl_desc,
+      formDualComplexMap_zero, formDualComplexMap_id, pairingComplexMap_zero_left, homologyMap_zero,
+      AddCommGrpCat.hom_zero, _root_.zero_apply, add_zero] at h
+    rw [h₁, h₂]
+    refine Eq.mpr (congrArg IsNonsingularPairing h) ?_
+    simpa using (isNonsingularPairing_homologyMap_iff (.refl _) (e.formDualComplex J) _).2
+      ((isPoincare_iff _).1 X.isPoincare)
 
 /-- **Quasi-isomorphisms preserving the symmetric structures give cobordisms.** If a
 quasi-isomorphism `φ : C ⟶ C'` carries the symmetric structure of `(C, q)` to that of `(C', q')`,

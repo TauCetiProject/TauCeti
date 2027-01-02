@@ -49,16 +49,10 @@ variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
 lemma isZero_pairingComplex_single_X {n : ℤ} (hn : n ≠ 0) :
     IsZero ((J.pairingComplex ((single (ModuleCat.{v} R) (down ℤ) 0).obj P)
       ((single (ModuleCat.{v} R) (down ℤ) 0).obj Q)).X n) := by
-  have : Subsingleton ((J.pairingComplex ((single (ModuleCat.{v} R) (down ℤ) 0).obj P)
-      ((single (ModuleCat.{v} R) (down ℤ) 0).obj Q)).X n) := by
-    refine ⟨fun f g ↦ pairingComplex_X_ext fun p q h x y ↦ ?_⟩
-    by_cases hp : p = 0
-    · have := ModuleCat.subsingleton_of_isZero
-        (isZero_single_obj_X (down ℤ) 0 Q q (by omega))
-      rw [Subsingleton.elim y 0, map_zero, map_zero]
-    · have := ModuleCat.subsingleton_of_isZero (isZero_single_obj_X (down ℤ) 0 P p hp)
-      rw [Subsingleton.elim x 0, map_zero, map_zero]
-  exact AddCommGrpCat.isZero_of_subsingleton _
+  refine isZero_pairingComplex_X fun p q h ↦ ?_
+  obtain rfl | hp := eq_or_ne p 0
+  · exact .inr (isZero_single_obj_X (down ℤ) 0 Q q (by omega))
+  · exact .inl (isZero_single_obj_X (down ℤ) 0 P p hp)
 
 /-- The complex of pairings of the complexes with `P` and `Q` in degree `0` has no nonzero
 differential. -/

@@ -58,6 +58,9 @@ structures on `C` are the case `K = DC`.
 * `TauCeti.ModuleWithInvolution.isNonsingularPairing_homologyπ_iff_bijective_of_isZero_X`: for
   complexes concentrated in degree zero, a class of pairings of degree zero is nonsingular if and
   only if its component `K₀ → D(L₀)` is bijective.
+* `TauCeti.ModuleWithInvolution.isNonsingularPairing_iff_of_isBilimit`: a class of pairings of
+  biproducts whose off-diagonal components vanish is nonsingular if and only if its diagonal
+  components are.
 * `TauCeti.ModuleWithInvolution.isNonsingularPairing_of_splitting`: for compatible pairings
   of degreewise split sequences, if those of the first terms and of the middle terms are
   nonsingular, then so is that of the third terms.
@@ -228,6 +231,28 @@ theorem isNonsingularPairing_orthogonalSum_iff {b : BinaryBicone K₁ K₂} (hb 
       Preadditive.isIso_add_iff_of_isBilimit (isBinaryBilimitOfPreserves F hb)
         (isBinaryBilimitOfPreserves F' (J.isBilimitFormDualComplexBicone hb'))
         (J.pairingHomologyEquiv K₁ L₁ n c₁) (J.pairingHomologyEquiv K₂ L₂ n c₂)
+
+/-- **Block diagonal pairings.** Let `K` be the biproduct of `K₁` and `K₂`, and `L` that of `L₁` and
+`L₂`. If a class of pairings of `K` with `L` restricts to zero on `K₁` and `L₂` and on `K₂` and
+`L₁`, then it is nonsingular if and only if its restrictions to `K₁` and `L₁` and to `K₂` and `L₂`
+are. -/
+theorem isNonsingularPairing_iff_of_isBilimit {b : BinaryBicone K₁ K₂} (hb : b.IsBilimit)
+    {b' : BinaryBicone L₁ L₂} (hb' : b'.IsBilimit) (c : (J.pairingComplex b.pt b'.pt).homology n)
+    (h₁₂ : (homologyMap (J.pairingComplexMap b.inl b'.inr) n).hom c = 0)
+    (h₂₁ : (homologyMap (J.pairingComplexMap b.inr b'.inl) n).hom c = 0) :
+    IsNonsingularPairing c ↔
+      IsNonsingularPairing ((homologyMap (J.pairingComplexMap b.inl b'.inl) n).hom c) ∧
+        IsNonsingularPairing ((homologyMap (J.pairingComplexMap b.inr b'.inr) n).hom c) := by
+  rw [← isNonsingularPairing_orthogonalSum_iff hb hb']
+  -- Expand the pullback of `c` along the identities, which are `fst ≫ inl + snd ≫ inr`.
+  have h : (homologyMap (J.pairingComplexMap (b.fst ≫ b.inl + b.snd ≫ b.inr)
+      (b'.fst ≫ b'.inl + b'.snd ≫ b'.inr)) n).hom c = c := by
+    rw [IsBilimit.binary_total hb, IsBilimit.binary_total hb', pairingComplexMap_id]
+    simp
+  simp only [pairingComplexMap_add_left, pairingComplexMap_add_right, pairingComplexMap_comp,
+    homologyMap_add, homologyMap_comp, AddCommGrpCat.hom_add, _root_.add_apply,
+    AddCommGrpCat.comp_apply, h₁₂, h₂₁, map_zero, add_zero, zero_add] at h
+  rw [h]
 
 /-- **Nonsingular pairings of degreewise split sequences.** Let `X₁ ⟶ X₂ ⟶ X₃` and `Y₁ ⟶ Y₂ ⟶ Y₃` be
 degreewise split sequences of chain complexes. Let `z₁`, `z₂` and `z₃` be cycles of pairings of `X₁`

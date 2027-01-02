@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.AB
 public import TauCeti.Algebra.Homology.Involution.DualComplex
 public import TauCeti.Algebra.Homology.Involution.HomotopyFixedPoints
+import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.ModuleCat.Basic
@@ -93,6 +94,8 @@ the homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C
   by the transposition `T`, and closed if `b` is.
 * `TauCeti.ModuleWithInvolution.pairingComplexMap_comp_pairingTranspose`: transposition commutes
   with pullbacks.
+* `TauCeti.ModuleWithInvolution.isZero_pairingComplex_X`: there are no nonzero pairings in degrees
+  where one of the two terms always vanishes.
 * `TauCeti.ModuleWithInvolution.pairingComplexMap_formPairing`: the pullback of the pairing given by
   a form is given by the pullback of the form.
 * `TauCeti.ModuleWithInvolution.symmetricPairingComplex_d_coeff_zero_apply`,
@@ -259,6 +262,20 @@ theorem pairingComplex_X_ext {n : ℤ} {f g : (J.pairingComplex K L).X n}
   funext fun p ↦ funext fun q ↦ funext fun ⟨h'⟩ ↦
     LinearMap.ext fun x ↦ FormDual.ext fun y ↦ h p q h' x y
 
+/-- There are no nonzero pairings of degree `n` of `K` with `L` if, for all degrees `p` and `q` with
+`p + q + n = 0`, one of `K_p` and `L_q` vanishes. -/
+theorem isZero_pairingComplex_X {n : ℤ}
+    (h : ∀ p q : ℤ, p + q + n = 0 → IsZero (K.X p) ∨ IsZero (L.X q)) :
+    IsZero ((J.pairingComplex K L).X n) := by
+  have : Subsingleton ((J.pairingComplex K L).X n) := ⟨fun f g ↦ pairingComplex_X_ext
+    fun p q hpq x y ↦ by
+      obtain h | h := h p q hpq
+      · have := ModuleCat.subsingleton_of_isZero h
+        simp [Subsingleton.elim x 0]
+      · have := ModuleCat.subsingleton_of_isZero h
+        simp [Subsingleton.elim y 0]⟩
+  exact AddCommGrpCat.isZero_of_subsingleton _
+
 /-- Pairings of the same degree are added valuewise. -/
 @[simp]
 theorem pairingComplex_X_add_apply {n : ℤ} (f g : (J.pairingComplex K L).X n) (p q : ℤ)
@@ -384,6 +401,22 @@ theorem pairingComplexMap_zero_right (φ : K' ⟶ K) :
   exact AddCommGrpCat.hom_ext (AddMonoidHom.ext fun f ↦ pairingComplex_X_ext
     fun p q h x y ↦ by simp)
 
+/-- Pulling back pairings is additive in the first variable. -/
+@[simp]
+theorem pairingComplexMap_add_left (φ φ' : K' ⟶ K) (ψ : L' ⟶ L) :
+    J.pairingComplexMap (φ + φ') ψ = J.pairingComplexMap φ ψ + J.pairingComplexMap φ' ψ := by
+  ext n : 1
+  exact AddCommGrpCat.hom_ext (AddMonoidHom.ext fun f ↦ pairingComplex_X_ext
+    fun p q h x y ↦ by simp)
+
+/-- Pulling back pairings is additive in the second variable. -/
+@[simp]
+theorem pairingComplexMap_add_right (φ : K' ⟶ K) (ψ ψ' : L' ⟶ L) :
+    J.pairingComplexMap φ (ψ + ψ') = J.pairingComplexMap φ ψ + J.pairingComplexMap φ ψ' := by
+  ext n : 1
+  exact AddCommGrpCat.hom_ext (AddMonoidHom.ext fun f ↦ pairingComplex_X_ext
+    fun p q h x y ↦ by simp)
+
 /-- Pulling back along composites is the composite of the pullbacks, in the opposite order. -/
 @[simp, reassoc]
 theorem pairingComplexMap_comp (φ : K'' ⟶ K') (φ' : K' ⟶ K) (ψ : L'' ⟶ L') (ψ' : L' ⟶ L) :
@@ -392,6 +425,14 @@ theorem pairingComplexMap_comp (φ : K'' ⟶ K') (φ' : K' ⟶ K) (ψ : L'' ⟶ 
   ext n : 1
   exact AddCommGrpCat.hom_ext (AddMonoidHom.ext fun f ↦ pairingComplex_X_ext
     fun p q h x y ↦ by simp)
+
+/-- Pulling back a class of pairings twice is pulling it back along the composites. -/
+theorem homologyMap_pairingComplexMap_comp_apply (φ : K'' ⟶ K') (φ' : K' ⟶ K) (ψ : L'' ⟶ L')
+    (ψ' : L' ⟶ L) {n : ℤ} (c : (J.pairingComplex K L).homology n) :
+    (homologyMap (J.pairingComplexMap φ ψ) n).hom
+        ((homologyMap (J.pairingComplexMap φ' ψ') n).hom c) =
+      (homologyMap (J.pairingComplexMap (φ ≫ φ') (ψ ≫ ψ')) n).hom c := by
+  rw [pairingComplexMap_comp, homologyMap_comp, AddCommGrpCat.comp_apply]
 
 /-! ### Transposition -/
 
@@ -976,6 +1017,15 @@ theorem symmetricPairingComplexMap_f_coeff_apply (f : K' ⟶ K) {n : ℤ} (s : �
       (J.symmetricPairingCoeff K n s).hom φ p q ⟨h⟩ ((f.f p).hom x) ((f.f q).hom y) := by
   rw [← AddCommGrpCat.comp_apply, symmetricPairingComplexMap_f_coeff, AddCommGrpCat.comp_apply,
     pairingComplexMap_f_apply]
+
+variable {J} in
+/-- The pullbacks of elements of `Hom_R(K, DK)^{hC₂}` of degree `n` along two chain maps agree if
+the pullbacks of pairings of all degrees `m ≥ n` do. -/
+theorem symmetricPairingComplexMap_f_eq_of_le {φ ψ : K' ⟶ K} {n : ℤ}
+    (h : ∀ m, n ≤ m → (J.pairingComplexMap φ φ).f m = (J.pairingComplexMap ψ ψ).f m) :
+    (J.symmetricPairingComplexMap φ).f n = (J.symmetricPairingComplexMap ψ).f n := by
+  refine ChainComplex.homotopyFixedPoints_hom_ext fun s ↦ ?_
+  rw [symmetricPairingComplexMap_f_coeff, symmetricPairingComplexMap_f_coeff, h _ (by lia)]
 
 end TauCeti.ModuleWithInvolution
 

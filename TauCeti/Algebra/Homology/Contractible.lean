@@ -14,7 +14,7 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 A complex `K` is *contractible* when its identity is null-homotopic, that is, when there is a
 homotopy `h : Homotopy (𝟙 K) 0`. Adding a contractible summand to a complex, of any shape, does not
 change its homotopy type: the inclusion `K ⟶ K ⊞ L` is a homotopy equivalence when `L` is
-contractible.
+contractible. More generally, biproducts of homotopy equivalences are homotopy equivalences.
 
 If `K` is a contractible cochain complex whose terms vanish outside a finite set `s` of degrees,
 then the biproduct of the terms of `K` in the even degrees of `s` is isomorphic to the biproduct of
@@ -39,6 +39,8 @@ distinct terms, which is where the finite support of `K` enters.
 
 * `Homotopy.biprodInl`: the inclusion `K ⟶ K ⊞ L` as a homotopy equivalence, for a null-homotopy of
   the identity of `L`.
+* `Homotopy.biprodMap`, `HomotopyEquiv.biprodMap`: biproducts of homotopies and of homotopy
+  equivalences.
 * `Homotopy.normalize`: a null-homotopy of the identity whose components compose to zero,
   `Homotopy.normalize_hom_comp_hom`.
 * `Homotopy.biproductEvenIsoBiproductOdd`: the isomorphism between the even and the odd parts of
@@ -84,6 +86,48 @@ lemma biprodInl_hom (h : Homotopy (𝟙 L) 0) : (h.biprodInl (K := K)).hom = bip
 
 @[simp]
 lemma biprodInl_inv (h : Homotopy (𝟙 L) 0) : (h.biprodInl (K := K)).inv = biprod.fst :=
+  (rfl)
+
+variable {K' L' : HomologicalComplex C c} [HasBinaryBiproduct K' L']
+  {f₁ f₂ : K ⟶ K'} {g₁ g₂ : L ⟶ L'}
+
+/-- The **biproduct of two homotopies**, a homotopy between biproducts of chain maps. -/
+noncomputable def biprodMap (h : Homotopy f₁ f₂) (h' : Homotopy g₁ g₂) :
+    Homotopy (biprod.map f₁ g₁) (biprod.map f₂ g₂) :=
+  ((Homotopy.ofEq (by apply biprod.hom_ext <;> apply biprod.hom_ext' <;> simp)).trans
+    (((h.compLeft biprod.fst).compRight biprod.inl).add
+      ((h'.compLeft biprod.snd).compRight biprod.inr))).trans
+        (Homotopy.ofEq (by apply biprod.hom_ext <;> apply biprod.hom_ext' <;> simp))
+
+@[simp]
+lemma biprodMap_hom (h : Homotopy f₁ f₂) (h' : Homotopy g₁ g₂) (i j : ι) :
+    (h.biprodMap h').hom i j =
+      (biprod.fst : K ⊞ L ⟶ K).f i ≫ h.hom i j ≫ (biprod.inl : K' ⟶ K' ⊞ L').f j +
+        (biprod.snd : K ⊞ L ⟶ L).f i ≫ h'.hom i j ≫ (biprod.inr : L' ⟶ K' ⊞ L').f j := by
+  simp [biprodMap]
+
+/-- The **biproduct of two homotopy equivalences**. -/
+noncomputable def _root_.HomotopyEquiv.biprodMap (e : HomotopyEquiv K K')
+    (e' : HomotopyEquiv L L') : HomotopyEquiv (K ⊞ L) (K' ⊞ L') where
+  hom := biprod.map e.hom e'.hom
+  inv := biprod.map e.inv e'.inv
+  homotopyHomInvId :=
+    (Homotopy.ofEq (by apply biprod.hom_ext <;> apply biprod.hom_ext' <;> simp)).trans
+      ((e.homotopyHomInvId.biprodMap e'.homotopyHomInvId).trans
+        (Homotopy.ofEq (by apply biprod.hom_ext <;> apply biprod.hom_ext' <;> simp)))
+  homotopyInvHomId :=
+    (Homotopy.ofEq (by apply biprod.hom_ext <;> apply biprod.hom_ext' <;> simp)).trans
+      ((e.homotopyInvHomId.biprodMap e'.homotopyInvHomId).trans
+        (Homotopy.ofEq (by apply biprod.hom_ext <;> apply biprod.hom_ext' <;> simp)))
+
+@[simp]
+lemma _root_.HomotopyEquiv.biprodMap_hom (e : HomotopyEquiv K K') (e' : HomotopyEquiv L L') :
+    (e.biprodMap e').hom = biprod.map e.hom e'.hom :=
+  (rfl)
+
+@[simp]
+lemma _root_.HomotopyEquiv.biprodMap_inv (e : HomotopyEquiv K K') (e' : HomotopyEquiv L L') :
+    (e.biprodMap e').inv = biprod.map e.inv e'.inv :=
   (rfl)
 
 end Biprod
