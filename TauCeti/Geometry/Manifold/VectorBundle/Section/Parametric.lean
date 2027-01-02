@@ -16,16 +16,17 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 Let `M` be a Banach manifold, `Λ` a Banach space of parameters, and `s` a section along a map
 `b : M × Λ → B` to the base of a vector bundle. A parameter `l` is *regular* when the section
 `s (·, l)` of the restricted bundle is regular: its intrinsic linearization is surjective at every
-one of its zeros. If the linearization of `s` in the `M` direction is Fredholm and the total
-linearization is surjective at every zero, the regular parameters form a residual set, hence a
-dense set for Banach `Λ`. For such a parameter the zeros of `s (·, l)` then form a `C^n` manifold
-whose dimension is the Fredholm index. This is the abstract transversality package used to show
-that moduli spaces cut out by a generic perturbation are manifolds.
+one of its zeros. Suppose that the linearization of `s` in the `M` direction is Fredholm and the
+total linearization is surjective at every zero, and that the universal zero set `{z | s z = 0}` is
+second countable. Then the regular parameters form a residual set, hence a dense set for Banach `Λ`.
+If the Fredholm index is a fixed number `d ≥ 0` at all zeros, then for such a parameter the zeros of
+`s (·, l)` form a `C^n` manifold of dimension `d`. This is the abstract transversality package used
+to show that moduli spaces cut out by a generic perturbation are manifolds.
 
 If the slice linearizations have negative index at all zeros, regularity is equivalent to
-absence of zeros. Thus zero-free parameters form a residual, dense set: a negative expected
-dimension means an empty moduli space. The index need not be constant, and its sign is required
-only at actual zeros.
+absence of zeros. Thus, under the same assumptions, zero-free parameters form a residual, dense set:
+a negative expected dimension means an empty moduli space. The index need not be constant, and its
+sign is required only at actual zeros.
 
 Smoothness of the section is required only at zeros, and all hypotheses are stated for the
 intrinsic linearizations. The manifold structure on the zeros also uses a smooth bundle. The
@@ -36,16 +37,16 @@ The proof reads the section in a source chart and a bundle trivialization at eac
 the local parametric theorem for Banach-space equations to that coordinate expression, and takes
 a countable cover of the actual section zero set. Zeros of a coordinate expression outside its
 chart or trivialization are never treated as section zeros. Away from the centre of the chart, the
-coordinate derivative in the `M` direction is the intrinsic one followed by the derivative of the
-inverse chart, so non-regular section zeros give non-regular coordinate zeros.
+coordinate derivative in the `M` direction is the derivative of the inverse chart followed by the
+intrinsic one, so non-regular section zeros give non-regular coordinate zeros.
 
 ## Main results
 
 * `TauCeti.isMeagre_setOf_not_isRegularSectionParameter`: the non-regular parameters are meagre.
 * `TauCeti.dense_setOf_isRegularSectionParameter`: regular parameters are dense.
-* `TauCeti.eventually_residual_exists_isManifold_sectionZero`: for a residual set of parameters,
-  the zeros form a `C^n` manifold of dimension the index, with a `C^n` immersion whose tangent
-  spaces are the kernels.
+* `TauCeti.eventually_residual_exists_isManifold_sectionZero`: if the index is a fixed `d ≥ 0` at
+  all zeros, then for a residual set of parameters the zeros form a `C^n` manifold of dimension `d`,
+  with a `C^n` immersion whose tangent spaces are the kernels.
 * `TauCeti.isRegularSectionParameter_iff_forall_ne_zero_of_index_neg`: with negative slice
   indices at zeros, regularity is equivalent to absence of zeros.
 * `TauCeti.mem_residual_setOf_forall_section_ne_zero_of_index_neg` and
@@ -335,22 +336,25 @@ theorem isMeagre_setOf_not_isRegularSectionParameter :
     exact mem_iUnion₂.mpr ⟨z, hzt, hQA z w hwQ hbad⟩
   · exact isMeagre_biUnion htcount fun z _ ↦ (hA z).isMeagre
 
-/-- Regular parameters of a universal Fredholm bundle section form a residual set. -/
+/-- Regular parameters of a universal Fredholm bundle section form a residual set, under the
+hypotheses of `TauCeti.isMeagre_setOf_not_isRegularSectionParameter`. -/
 theorem mem_residual_setOf_isRegularSectionParameter :
     {l | IsRegularSectionParameter (F := F) X b s l} ∈ residual Λ := by
   simpa only [IsMeagre, Set.compl_ofPred, Classical.not_not] using
     isMeagre_setOf_not_isRegularSectionParameter hcont hFred htotal hn
 
 /-- Regular parameters of a universal Fredholm bundle section are dense in the Banach
-parameter space. -/
+parameter space, under the hypotheses of `TauCeti.isMeagre_setOf_not_isRegularSectionParameter`. -/
 theorem dense_setOf_isRegularSectionParameter :
     Dense {l | IsRegularSectionParameter (F := F) X b s l} :=
   dense_of_mem_residual
     (mem_residual_setOf_isRegularSectionParameter hcont hFred htotal hn)
 
 omit [IsManifold 𝓘(ℝ, X) 1 M] in
-/-- **Generic regular zeros.** For a residual set of parameters `l`, the zeros of `s (·, l)`
-form a `C^n` manifold of dimension the index `d`, with a `C^n` immersion into `M` whose tangent
+/-- **Generic regular zeros.** Suppose, in addition to the hypotheses of
+`TauCeti.isMeagre_setOf_not_isRegularSectionParameter`, that the linearization in the `M` direction
+has the same index `d ≥ 0` at all zeros. Then for a residual set of parameters `l`, the zeros of
+`s (·, l)` form a `C^n` manifold of dimension `d`, with a `C^n` immersion into `M` whose tangent
 spaces are the kernels of the linearizations in the `M` direction. -/
 theorem eventually_residual_exists_isManifold_sectionZero {d : ℕ}
     [IsManifold 𝓘(ℝ, X) n M] [ContMDiffVectorBundle n F E I] (hn0 : n ≠ 0)
@@ -403,9 +407,10 @@ theorem mem_residual_setOf_forall_section_ne_zero_of_index_neg :
   exact (isRegularSectionParameter_iff_forall_ne_zero_of_index_neg
     (fun x hx ↦ hindex (x, l) hx)).mp hl
 
-/-- Zero-free parameters of a transverse universal section with negative slice indices are
-dense in the Banach parameter space. In particular they occur arbitrarily near any prescribed
-parameter, without a constant-index assumption. The section only needs to be `C¹`. -/
+/-- Zero-free parameters of a transverse universal Fredholm section with negative slice indices are
+dense in the Banach parameter space, if the universal zero set is second countable. In particular
+they occur arbitrarily near any prescribed parameter, without a constant-index assumption. The
+section only needs to be `C¹`. -/
 theorem dense_setOf_forall_section_ne_zero_of_index_neg :
     Dense {l | ∀ x, s (x, l) ≠ 0} :=
   dense_of_mem_residual
