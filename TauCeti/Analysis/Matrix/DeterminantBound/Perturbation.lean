@@ -38,8 +38,15 @@ here. Any other exponent is covered by `Matrix.norm_det_add_smul_le` once the ma
 He also states the hypotheses and the conclusion with `log |Δ_I|` and `log |Δ|`; the bounds here
 are on norms, so that a vanishing `Δ_I` or `Δ` needs no separate treatment.
 
+For entrywise exponential perturbations `G r c = A r c * exp (u r c * Λ)`, the lemma
+`Matrix.exists_eq_add_smul_of_eq_mul_exp` supplies the remainder matrix in `G = A + Λ • R`.
+If `‖u r c‖ ≤ B`, `B * ‖Λ‖ ≤ 1` and `‖A r c‖ ≤ M r c`, its entries satisfy
+`‖R r c‖ ≤ 2 * B * M r c`, including when `Λ = 0` and for arbitrary rectangular index types.
+
 ## Main results
 
+* `Matrix.exists_eq_add_smul_of_eq_mul_exp`: a bounded remainder for entrywise exponential
+  perturbations.
 * `Matrix.norm_det_add_smul_le`: if `‖c‖ ≤ exp (-V)` and `‖Δ_I‖ ≤ exp (M - V #I)` for every set
   `I` of rows, then `‖det (A + c • B)‖ ≤ 2 ^ L exp (M - L V)`.
 * `Matrix.norm_det_add_smul_le_of_sq`: Waldschmidt's Lemma 7.4 for `r = 1`.
@@ -57,6 +64,44 @@ public section
 open Finset Real
 
 namespace Matrix
+
+/-- An entrywise exponential perturbation `G r c = A r c * exp (u r c * Λ)`, with
+`‖u r c‖ ≤ B`, `B * ‖Λ‖ ≤ 1` and `‖A r c‖ ≤ M r c`, admits a bounded remainder:
+`G = A + Λ • R` with `‖R r c‖ ≤ 2 * B * M r c`. The entry bounds may depend on both indices;
+neither finiteness of the indices nor nonvanishing of `Λ` is required. -/
+theorem exists_eq_add_smul_of_eq_mul_exp {ι κ : Type*} {A G : Matrix ι κ ℂ} {Λ : ℂ}
+    {u : ι → κ → ℂ} {B : ℝ} {M : ι → κ → ℝ}
+    (hG : ∀ r c, G r c = A r c * Complex.exp (u r c * Λ))
+    (hu : ∀ r c, ‖u r c‖ ≤ B) (hB : B * ‖Λ‖ ≤ 1)
+    (hM : ∀ r c, ‖A r c‖ ≤ M r c) :
+    ∃ R : Matrix ι κ ℂ, G = A + Λ • R ∧ ∀ r c, ‖R r c‖ ≤ 2 * B * M r c := by
+  by_cases hΛ : Λ = 0
+  · refine ⟨0, ?_, fun r c ↦ ?_⟩
+    · ext r c
+      simpa only [hΛ, mul_zero, Complex.exp_zero, mul_one,
+        Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply, add_zero] using hG r c
+    · simp only [Matrix.zero_apply, norm_zero]
+      exact mul_nonneg (mul_nonneg (by norm_num) ((norm_nonneg _).trans (hu r c)))
+        ((norm_nonneg _).trans (hM r c))
+  refine ⟨Matrix.of (fun r c ↦ (G r c - A r c) / Λ), ?_, ?_⟩
+  · ext r c
+    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
+    rw [mul_div_cancel₀ _ hΛ]
+    ring
+  · intro r c
+    have hz : ‖u r c * Λ‖ ≤ B * ‖Λ‖ := by
+      rw [norm_mul]
+      exact mul_le_mul_of_nonneg_right (hu r c) (norm_nonneg _)
+    have hdiff : ‖G r c - A r c‖ ≤ (2 * B * M r c) * ‖Λ‖ := by
+      rw [hG, ← mul_sub_one, norm_mul]
+      calc
+        _ ≤ M r c * (2 * (B * ‖Λ‖)) :=
+          mul_le_mul (hM r c)
+            ((Complex.norm_exp_sub_one_le (hz.trans hB)).trans
+              (mul_le_mul_of_nonneg_left hz (by norm_num)))
+            (norm_nonneg _) ((norm_nonneg _).trans (hM r c))
+        _ = _ := by ring
+    simpa only [Matrix.of_apply, norm_div] using (div_le_iff₀ (norm_pos_iff.mpr hΛ)).2 hdiff
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [SeminormedCommRing R]
 

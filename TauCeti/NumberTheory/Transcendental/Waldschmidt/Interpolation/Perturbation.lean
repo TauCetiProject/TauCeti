@@ -6,18 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Matrix
+import TauCeti.Analysis.Matrix.DeterminantBound.Perturbation
 
 /-!
 # The perturbation of Waldschmidt's analytic interpolation matrix
 
 The analytic interpolation matrix has entries obtained by applying the column's differential
 operator to the row's auxiliary function at the column's grid point. Its algebraic counterpart
-is `TauCeti.waldschmidtInterpolationMatrix`. The entry identity says that the analytic entry is
-the algebraic entry times `exp(t sₘ Λ)`, where `Λ` is the normalized linear form.
+is `TauCeti.waldschmidtInterpolationMatrix`. Assume the complex embedding `φ` satisfies
+`φ (α j) = exp (l j)` for every `j`. The entry identity then says that the analytic entry is
+the embedded algebraic entry times `exp(t sₘ Λ)`, where `Λ` is the normalized linear form.
 
 This file reverses that identity and proves the bounded perturbation decomposition
-`G = A + Λ • R`. Here `G` is the algebraic matrix after a complex embedding and `A` is the
-analytic matrix. If `|t| ≤ T`, `|sₘ| ≤ S`, `T S |Λ| ≤ 1`, and entry `(r, c)` of `A` is bounded by
+`G = A + Λ • R` under the same compatibility hypothesis. Here `G` is the algebraic matrix
+after the complex embedding `φ` and `A` is the analytic matrix. If `|t| ≤ T`, `|sₘ| ≤ S`,
+`T S |Λ| ≤ 1`, and entry `(r, c)` of `A` is bounded by
 `M r c`, then that entry of `R` is bounded by `2 T S M r c`. The bound uses the analytic entries,
 so estimates for the auxiliary functions and their derivatives apply directly. The decomposition
 also holds when `Λ = 0`, with zero remainder.
@@ -67,7 +70,8 @@ theorem waldschmidtAnalyticInterpolationMatrix_apply (l b : Fin (n + 1) → ℂ)
 
 variable {K : Type*} [Field K]
 
-/-- The analytic matrix entry is the embedded algebraic entry times `exp(t sₘ Λ)`.
+/-- If `φ (α j) = exp (l j)` for every `j`, the analytic matrix entry is the embedded
+algebraic entry times `exp(t sₘ Λ)`.
 This applies to arbitrary polynomial rows and polynomial differential operators. -/
 theorem waldschmidtAnalyticInterpolationMatrix_apply_eq_mul_exp (φ : K →+* ℂ)
     {l : Fin (n + 1) → ℂ} {α : Fin (n + 1) → K} (hα : ∀ j, φ (α j) = Complex.exp (l j))
@@ -82,7 +86,8 @@ theorem waldschmidtAnalyticInterpolationMatrix_apply_eq_mul_exp (φ : K →+* �
     Polynomial.coeff_map] using
     sum_mul_iteratedDeriv_waldschmidtFunction φ hα b (F r) (t r) (P c) (s c)
 
-/-- The embedded algebraic entry is the analytic entry times `exp(-t sₘ Λ)`.
+/-- If `φ (α j) = exp (l j)` for every `j`, the embedded algebraic entry is the analytic
+entry times `exp(-t sₘ Λ)`.
 In this direction, the perturbation can be bounded using the analytic entry alone. -/
 theorem waldschmidtInterpolationMatrix_map_apply_eq_mul_exp_neg (φ : K →+* ℂ)
     {l : Fin (n + 1) → ℂ} {α : Fin (n + 1) → K} (hα : ∀ j, φ (α j) = Complex.exp (l j))
@@ -95,7 +100,8 @@ theorem waldschmidtInterpolationMatrix_map_apply_eq_mul_exp_neg (φ : K →+* �
   rw [waldschmidtAnalyticInterpolationMatrix_apply_eq_mul_exp φ hα, mul_assoc,
     ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, mul_one]
 
-/-- **The bounded perturbation of Waldschmidt's interpolation matrix.** Suppose the row
+/-- **The bounded perturbation of Waldschmidt's interpolation matrix.** Suppose the complex
+embedding `φ` satisfies `φ (α j) = exp (l j)` for every `j`. Suppose the row
 exponents satisfy `|t r| ≤ T`, the last coordinates of the grid indices satisfy `|s c m| ≤ S`,
 and `T S |Λ| ≤ 1`. If each entry `(r, c)` of the analytic matrix `A` is bounded by `M r c`, then the
 embedded algebraic matrix is `A + Λ • R` for a matrix with `‖R r c‖ ≤ 2 T S M r c`.
@@ -115,44 +121,13 @@ theorem exists_waldschmidtInterpolationMatrix_map_eq_add_smul (φ : K →+* ℂ)
           (fun r ↦ (F r).map φ) t (fun c ↦ (P c).map φ) s +
           waldschmidtLinearForm l (fun j ↦ φ (b j)) • R ∧
       ∀ r c, ‖R r c‖ ≤ 2 * T * S * M r c := by
-  let Λ := waldschmidtLinearForm l (fun j ↦ φ (b j))
-  let A := waldschmidtAnalyticInterpolationMatrix l (fun j ↦ φ (b j))
-    (fun r ↦ (F r).map φ) t (fun c ↦ (P c).map φ) s
-  let G := (waldschmidtInterpolationMatrix α b F t P s).map φ
-  have hentry (r : ι) (c : κ) : G r c = A r c * Complex.exp (-(t r * s c (Fin.last n) * Λ)) :=
+  have hentry (r : ι) (c : κ) :=
     waldschmidtInterpolationMatrix_map_apply_eq_mul_exp_neg φ hα b F t P s r c
-  by_cases hΛ : Λ = 0
-  · refine ⟨0, ?_, fun r c ↦ ?_⟩
-    · ext r c
-      simpa only [hΛ, mul_zero, neg_zero, Complex.exp_zero, mul_one,
-        Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply, add_zero] using
-        hentry r c
-    · simp only [Matrix.zero_apply, norm_zero]
-      exact mul_nonneg (mul_nonneg (mul_nonneg (by norm_num)
-        ((abs_nonneg _).trans (ht r))) ((abs_nonneg _).trans (hs c)))
-        ((norm_nonneg _).trans (hM r c))
-  refine ⟨Matrix.of (fun r c ↦ (G r c - A r c) / Λ), ?_, ?_⟩
-  · ext r c
-    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
-    rw [mul_div_cancel₀ _ hΛ]
-    ring
-  · intro r c
-    have hT : 0 ≤ T := (abs_nonneg _).trans (ht r)
-    have htS : ‖(t r : ℂ) * s c (Fin.last n)‖ ≤ T * S := by
-      rw [norm_mul, Complex.norm_intCast, Complex.norm_intCast]
-      exact mul_le_mul (ht r) (hs c) (abs_nonneg _) hT
-    have hz : ‖-((t r : ℂ) * s c (Fin.last n) * Λ)‖ ≤ T * S * ‖Λ‖ := by
-      rw [norm_neg, norm_mul]
-      exact mul_le_mul_of_nonneg_right htS (norm_nonneg _)
-    have hdiff : ‖G r c - A r c‖ ≤ (2 * T * S * M r c) * ‖Λ‖ := by
-      rw [hentry, ← mul_sub_one, norm_mul]
-      calc
-        _ ≤ M r c * (2 * (T * S * ‖Λ‖)) :=
-          mul_le_mul (hM r c)
-            ((Complex.norm_exp_sub_one_le (hz.trans hsmall)).trans
-              (mul_le_mul_of_nonneg_left hz (by norm_num)))
-            (norm_nonneg _) ((norm_nonneg _).trans (hM r c))
-        _ = _ := by ring
-    simpa only [Matrix.of_apply, norm_div] using (div_le_iff₀ (norm_pos_iff.mpr hΛ)).2 hdiff
+  have hu (r : ι) (c : κ) : ‖-((t r : ℂ) * s c (Fin.last n))‖ ≤ T * S := by
+    rw [norm_neg, norm_mul, Complex.norm_intCast, Complex.norm_intCast]
+    exact mul_le_mul (ht r) (hs c) (abs_nonneg _) ((abs_nonneg _).trans (ht r))
+  simpa only [mul_assoc] using Matrix.exists_eq_add_smul_of_eq_mul_exp
+    (u := fun r c ↦ -((t r : ℂ) * s c (Fin.last n)))
+    (by simpa only [Matrix.map_apply, neg_mul] using hentry) hu hsmall hM
 
 end TauCeti
