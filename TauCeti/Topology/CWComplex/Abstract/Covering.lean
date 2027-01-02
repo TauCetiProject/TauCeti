@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Homotopy.Lifting
+public import Mathlib.Topology.Covering.Basic
 public import TauCeti.Topology.CWComplex.Abstract.OpenCell
 import TauCeti.Topology.CWComplex.Abstract.CellAttachment
 import TauCeti.Topology.CWComplex.Abstract.AttachCells
@@ -19,8 +19,9 @@ import TauCeti.Topology.Covering.Convex
 
 Let `Y` be obtained from `X` by attaching `n`-cells, and let `p : E ⟶ Y` be a covering map with
 restriction `X' ⟶ X` to `X`. Disks are simply connected, so a cell of `Y` has a unique lift to `E`
-through every point over a given point of the cell. This file shows that `E` is obtained from `X'`
-by attaching the lifts of the cells (`HomotopicalAlgebra.AttachCells.ofIsCoveringMap`).
+through every point over a given point of the cell (`IsCoveringMap.existsUnique_disk_lift`). This
+file shows that `E` is obtained from `X'` by attaching the lifts of the cells
+(`HomotopicalAlgebra.AttachCells.ofIsCoveringMap`).
 
 The lifts are given as a family in which every lift occurs once, and not taken to be all lifts. In
 this way the user chooses the characteristic maps and their index type, for instance the points of
@@ -36,7 +37,6 @@ centres of the cells. Here one stage of attaching cells to an arbitrary space is
 
 ## Main declarations
 
-* `IsCoveringMap.existsUnique_disk_lift`: disks lift uniquely through covering maps.
 * `HomotopicalAlgebra.AttachCells.ofIsCoveringMap`: a covering of a space with cells attached is
   obtained by attaching the lifted cells.
 * `HomotopicalAlgebra.AttachCells.ofIsCoveringMap_cell`: its cells are the given lifts.
@@ -54,20 +54,6 @@ noncomputable section
 open CategoryTheory Limits Topology TopCat Set
 
 universe u
-
-/-- **A disk lifts uniquely through a covering map** once the lift of one of its points is
-prescribed. -/
-theorem IsCoveringMap.existsUnique_disk_lift {E Y : TopCat.{u}} {p : E ⟶ Y} (hp : IsCoveringMap p)
-    {n : ℕ} (φ : 𝔻 n ⟶ Y) (z : 𝔻 n) (e : E) (he : p e = φ z) :
-    ∃! ℓ : 𝔻 n ⟶ E, ℓ z = e ∧ ℓ ≫ p = φ := by
-  -- The disk is the lift to `Type u` of the closed unit ball, which is convex.
-  obtain ⟨F, ⟨hF, hpF⟩, huniq⟩ := hp.existsUnique_continuousMap_lifts_of_convex
-    (convex_closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)
-    (φ.hom.comp ⟨ULift.up, continuous_uliftUp⟩) z.down e he
-  refine ⟨ofHom (F.comp ⟨ULift.down, continuous_uliftDown⟩),
-    ⟨hF, TopCat.ext fun w ↦ congrFun hpF w.down⟩, fun ℓ ⟨hℓ, hℓp⟩ ↦ TopCat.ext fun w ↦ ?_⟩
-  exact ContinuousMap.congr_fun (huniq (ℓ.hom.comp ⟨ULift.up, continuous_uliftUp⟩)
-    ⟨hℓ, funext fun v ↦ ConcreteCategory.congr_hom hℓp (ULift.up v)⟩) w.down
 
 namespace HomotopicalAlgebra.AttachCells
 

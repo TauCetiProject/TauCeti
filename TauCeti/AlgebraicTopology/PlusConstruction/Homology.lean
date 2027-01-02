@@ -30,8 +30,9 @@ commutators in `π₂(Y, X, x)`, which the relative Hurewicz homomorphism kills,
 class of the `i`-th 2-cell. Hence the connecting morphism is an isomorphism, `H_*(X⁺, X)` vanishes,
 and the long exact sequence of the pair gives the result.
 
-These are constant coefficients. The same argument applies to the coverings of `X⁺`, and gives the
-stronger statement that `X → X⁺` is acyclic; see `TauCeti.PlusConstruction.isAcyclicMap_incl` in
+These are constant coefficients. The same argument applies to the coverings of `X⁺` and, for `X` of
+CW type, gives the stronger statement that `X → X⁺` is acyclic; see
+`TauCeti.PlusConstruction.isAcyclicMap_incl` in
 `TauCeti.AlgebraicTopology.PlusConstruction.Acyclic`. The cancellation of cells is stated for
 arbitrary triples of spaces in `TauCeti.AlgebraicTopology.Homotopy.Hurewicz.AttachCells`.
 

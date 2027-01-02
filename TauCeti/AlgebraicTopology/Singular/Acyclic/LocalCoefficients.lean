@@ -9,12 +9,12 @@ public import TauCeti.AlgebraicTopology.Singular.Acyclic.Map
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
 public import TauCeti.Topology.CWComplex.Classical.CWType
 import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
+import TauCeti.AlgebraicTopology.Homotopy.CWType.Covering
 import TauCeti.AlgebraicTopology.LocalCoefficient.UniversalCover
 import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.CWComplex
 import TauCeti.AlgebraicTopology.Singular.Fibration.SimplyConnectedBase
 import TauCeti.AlgebraicTopology.Singular.Twisted.MapCoefficients
 import TauCeti.AlgebraicTopology.Singular.Twisted.QuotientCovering.QuasiIso
-import TauCeti.AlgebraicTopology.UniversalCover.PathComponent
 import TauCeti.Topology.Covering.Quotient.Pullback
 import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
 
@@ -28,7 +28,7 @@ A map `f : X → Y` is acyclic if its homotopy fibres are acyclic spaces
   homology (`ContinuousMap.isAcyclicMap_iff_isIso_singularHomologyMap`).
 * If `Y` has CW type, `f` is acyclic exactly when its base change to every simply connected covering
   `E → Y` induces isomorphisms on integral homology
-  (`ContinuousMap.isAcyclicMap_iff_forall_isCoveringMap`).
+  (`ContinuousMap.isAcyclicMap_iff_forall_isIso_singularHomologyMap_pullbackSnd`).
 * If `Y` is path-connected, `f` is acyclic exactly when it induces isomorphisms
   `Hₙ(X; f⁎L) ≅ Hₙ(Y; L)` for every ring `R`, every local coefficient system `L` of `R`-modules on
   `Y` and every `n` (`ContinuousMap.isAcyclicMap_iff_isIso_twistedHomologyMap`). It is enough to
@@ -112,7 +112,7 @@ theorem isAcyclicMap_iff_isIso_singularHomologyMap [SimplyConnectedSpace Y] (f :
 /-- **Acyclicity is detected on simply connected coverings.** A map `f : X → Y` to a space of CW
 type is acyclic exactly when, for every covering `q : E → Y` with `E` simply connected, the
 projection `X ×_Y E → E` is an integral homology isomorphism. -/
-theorem isAcyclicMap_iff_forall_isCoveringMap [CWType Y] (f : C(X, Y)) :
+theorem isAcyclicMap_iff_forall_isIso_singularHomologyMap_pullbackSnd [CWType Y] (f : C(X, Y)) :
     f.IsAcyclicMap ↔ ∀ (E : TopCat.{u}) (q : E ⟶ TopCat.of Y) [SimplyConnectedSpace E],
       IsCoveringMap q → ∀ n,
         IsIso (((singularHomologyFunctor (ModuleCat.{u} (ULift.{u} ℤ)) n).obj

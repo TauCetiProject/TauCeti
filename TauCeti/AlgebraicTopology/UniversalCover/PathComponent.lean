@@ -7,12 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.PathComponent
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.FundamentalGroup.UniversalCover
-public import TauCeti.Topology.CWComplex.Classical.CWType
 public import TauCeti.Topology.Covering.Clopen
-import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.CWComplex
-import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
-import TauCeti.Topology.CWComplex.Comparison
-import TauCeti.Topology.Covering.Pullback
 
 /-!
 # The universal cover of a non-path-connected base
@@ -44,8 +39,6 @@ path-component cover is `(π₁(X, x₀))ᵐᵒᵖ`, with the same opposite-grou
   lifting property, stated for maps into `X`.
 * `TauCeti.UniversalCover.deckPathComponentFundamentalGroupEquiv`: its deck group is
   `(π₁(X, x₀))ᵐᵒᵖ`.
-* `TauCeti.CWType.exists_isCoveringMap_simplyConnectedSpace`: every point of a space of CW type is
-  in the image of a simply connected covering space.
 
 ## References
 
@@ -56,10 +49,6 @@ group `deck`, from Kim Morrison's
 -/
 
 public section
-
-universe u
-
-open Topology CategoryTheory
 
 namespace TauCeti.UniversalCover
 
@@ -135,21 +124,3 @@ theorem deckPathComponentFundamentalGroupEquiv_symm_op (g : FundamentalGroup X x
     UniversalCover.deckFundamentalGroupEquiv_symm_op]
 
 end TauCeti.UniversalCover
-
-/-- **Spaces of CW type have simply connected coverings**: every point of a space `X` of CW type is
-in the image of a covering map from a simply connected space. It is the base change to `X` of the
-universal cover of a path component of a CW complex homotopy equivalent to `X`. -/
-theorem TauCeti.CWType.exists_isCoveringMap_simplyConnectedSpace {X : Type u} [TopologicalSpace X]
-    [CWType X] (x : X) :
-    ∃ (E : TopCat.{u}) (q : E ⟶ TopCat.of X), SimplyConnectedSpace E ∧ IsCoveringMap q ∧
-      x ∈ Set.range q := by
-  obtain ⟨Z, _, _, C, _, ⟨e⟩⟩ := CWType.exists_homotopyEquiv (X := X)
-  let := cwComplexUniv C
-  have hp := UniversalCover.isCoveringMap_pathComponentCoverProj (e x)
-  obtain ⟨z, hz⟩ : e x ∈ Set.range (UniversalCover.pathComponentCoverProj (e x)) := by
-    rw [UniversalCover.range_pathComponentCoverProj]
-    exact mem_pathComponent_self _
-  have hq := hp.pullback_fst e.continuous
-  exact ⟨TopCat.of (Function.Pullback e (UniversalCover.pathComponentCoverProj (e x))),
-    TopCat.ofHom ⟨_, hq.continuous⟩, (hp.pullbackHomotopyEquiv e).simplyConnectedSpace, hq,
-    ⟨⟨(x, z), hz.symm⟩, rfl⟩⟩
