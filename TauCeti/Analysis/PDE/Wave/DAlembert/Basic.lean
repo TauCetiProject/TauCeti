@@ -59,11 +59,15 @@ All declarations are in the `TauCeti.PDE` namespace.
 * `contDiff_dAlembert`, `deriv_deriv_dAlembert`, `dAlembert_time_zero`, `deriv_dAlembert_zero`:
   d'Alembert's formula gives a classical solution with the prescribed Cauchy data.
 * `eq_dAlembert_of_deriv_deriv_eq`: every classical solution is given by d'Alembert's formula.
+* `deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq`: the time and space derivatives of a
+  classical solution as sums of a left-moving and a right-moving wave.
 * `eq_of_deriv_deriv_eq_of_eqOn_initial`, `eq_of_deriv_deriv_eq_of_eq_initial`: the domain of
   dependence and uniqueness for the Cauchy problem.
 * `norm_dAlembert_le`: the bound `‖u(t, x)‖ ≤ M + |t| N`.
 * `lintegral_enorm_sub_sq_add_enorm_add_sq`: the energy of two travelling waves is independent of
   time.
+* `lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq_two_mul`: the energy of a classical solution in
+  terms of the profiles of its left-moving and right-moving parts.
 * `lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq`: conservation of energy.
 * `dAlembert_zero_right_apply_add_of_abs_lt`: the absence of dispersive decay.
 
@@ -388,6 +392,27 @@ theorem eq_dAlembert_of_deriv_deriv_eq (hu : ContDiff ℝ 2 (uncurry u))
   rw [sub_eq_iff_eq_add.1 hFTC.symm, hcomp, dAlembert_def]
   module
 
+/-- **The derivatives of a classical solution.** A `C²` solution `u` of the wave equation on the
+space-time plane has `∂ₜu(t, x) = α(x + t) - β(x - t)` and `∂ₓu(t, x) = α(x + t) + β(x - t)`,
+where `α = (u₀' + u₁) / 2` and `β = (u₀' - u₁) / 2` are given by the initial displacement
+`u₀ = u(0, ·)` and the initial velocity `u₁ = ∂ₜu(0, ·)`. -/
+theorem deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq (hu : ContDiff ℝ 2 (uncurry u))
+    (hwave : ∀ t x, deriv (fun s ↦ deriv (fun r ↦ u r x) s) t = deriv (deriv (u t)) x)
+    (t x : ℝ) :
+    deriv (fun s ↦ u s x) t =
+        (2 : ℝ)⁻¹ • (deriv (u 0) (x + t) + deriv (fun s ↦ u s (x + t)) 0) -
+          (2 : ℝ)⁻¹ • (deriv (u 0) (x - t) - deriv (fun s ↦ u s (x - t)) 0) ∧
+      deriv (u t) x =
+        (2 : ℝ)⁻¹ • (deriv (u 0) (x + t) + deriv (fun s ↦ u s (x + t)) 0) +
+          (2 : ℝ)⁻¹ • (deriv (u 0) (x - t) - deriv (fun s ↦ u s (x - t)) 0) := by
+  have hf : Differentiable ℝ (u 0) :=
+    (hu.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero
+  have hg : Continuous fun y ↦ deriv (fun s ↦ u s y) 0 :=
+    (contDiff_deriv_slice_left (n := 1) hu 0).continuous
+  rw [funext fun s ↦ eq_dAlembert_of_deriv_deriv_eq hu hwave s x,
+    funext (eq_dAlembert_of_deriv_deriv_eq hu hwave t)]
+  exact ⟨(hasDerivAt_dAlembert_time hf hg t x).deriv, (hasDerivAt_dAlembert_space hf hg t x).deriv⟩
+
 /-- **The domain of dependence.** Two `C²` solutions of the wave equation whose initial
 displacements and initial velocities agree on the interval between `x - t` and `x + t` agree at
 `(t, x)`. In other words, waves propagate with speed at most one. -/
@@ -433,6 +458,30 @@ theorem lintegral_enorm_sub_sq_add_enorm_add_sq {A' B' : ℝ → H} (hA : AEStro
     lintegral_add_right_eq_self (fun z ↦ ‖A' z‖ₑ ^ 2),
     lintegral_sub_right_eq_self (fun z ↦ ‖B' z‖ₑ ^ 2)]
 
+/-- **The energy of a classical solution.** For a `C²` solution `u` of the wave equation with
+values in a real Hilbert space, the energy `∫ ‖∂ₜu(t, x)‖² + ‖∂ₓu(t, x)‖² dx` equals
+`2 ∫ ‖α‖² + 2 ∫ ‖β‖²`, where `α = (u₀' + u₁) / 2` and `β = (u₀' - u₁) / 2` are given by the initial
+displacement `u₀ = u(0, ·)` and the initial velocity `u₁ = ∂ₜu(0, ·)`. The identity holds in
+`ℝ≥0∞`, so solutions of infinite energy are included. -/
+theorem lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq_two_mul [CompleteSpace H] {u : ℝ → ℝ → H}
+    (hu : ContDiff ℝ 2 (uncurry u))
+    (hwave : ∀ t x, deriv (fun s ↦ deriv (fun r ↦ u r x) s) t = deriv (deriv (u t)) x)
+    (t : ℝ) :
+    ∫⁻ x, (‖deriv (fun s ↦ u s x) t‖ₑ ^ 2 + ‖deriv (u t) x‖ₑ ^ 2) =
+      2 * (∫⁻ z, ‖(2 : ℝ)⁻¹ • (deriv (u 0) z + deriv (fun s ↦ u s z) 0)‖ₑ ^ 2) +
+        2 * ∫⁻ z, ‖(2 : ℝ)⁻¹ • (deriv (u 0) z - deriv (fun s ↦ u s z) 0)‖ₑ ^ 2 := by
+  have hf' : Continuous (deriv (u 0)) :=
+    (hu.comp (contDiff_const.prodMk contDiff_id)).continuous_deriv one_le_two
+  have hg : Continuous fun y ↦ deriv (fun s ↦ u s y) 0 :=
+    (contDiff_deriv_slice_left (n := 1) hu 0).continuous
+  rw [← lintegral_enorm_sub_sq_add_enorm_add_sq
+    (A' := fun z ↦ (2 : ℝ)⁻¹ • (deriv (u 0) z + deriv (fun s ↦ u s z) 0))
+    (B' := fun z ↦ (2 : ℝ)⁻¹ • (deriv (u 0) z - deriv (fun s ↦ u s z) 0))
+    ((hf'.add hg).const_smul _).aestronglyMeasurable t]
+  refine lintegral_congr fun x ↦ ?_
+  obtain ⟨h₁, h₂⟩ := deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hu hwave t x
+  rw [h₁, h₂]
+
 /-- **Conservation of energy.** For a `C²` solution `u` of the wave equation with values in a
 real Hilbert space, the energy `∫ ‖∂ₜu(t, x)‖² + ‖∂ₓu(t, x)‖² dx` is independent of `t`. The
 identity holds in `ℝ≥0∞`, so solutions of infinite energy are included. -/
@@ -442,23 +491,8 @@ theorem lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq [CompleteSpace H] {u : �
     (t : ℝ) :
     ∫⁻ x, (‖deriv (fun s ↦ u s x) t‖ₑ ^ 2 + ‖deriv (u t) x‖ₑ ^ 2) =
       ∫⁻ x, (‖deriv (fun s ↦ u s x) 0‖ₑ ^ 2 + ‖deriv (u 0) x‖ₑ ^ 2) := by
-  set f := u 0
-  set g : ℝ → H := fun y ↦ deriv (fun s ↦ u s y) 0
-  have hrep : u = dAlembert f g :=
-    funext fun t ↦ funext (eq_dAlembert_of_deriv_deriv_eq hu hwave t)
-  have hf : ContDiff ℝ 1 f := (hu.comp (contDiff_const.prodMk contDiff_id)).of_le (by norm_num)
-  have hg : Continuous g := (contDiff_deriv_slice_left (n := 1) hu 0).continuous
-  have hf' : Continuous (deriv f) := hf.continuous_deriv_one
-  have hfd : Differentiable ℝ f := hf.differentiable (by norm_num)
-  have key : ∀ t, ∫⁻ x, (‖deriv (fun s ↦ u s x) t‖ₑ ^ 2 + ‖deriv (u t) x‖ₑ ^ 2) =
-      2 * (∫⁻ z, ‖(2 : ℝ)⁻¹ • (deriv f z + g z)‖ₑ ^ 2) +
-        2 * ∫⁻ z, ‖(2 : ℝ)⁻¹ • (deriv f z - g z)‖ₑ ^ 2 := fun t ↦ by
-    rw [hrep]
-    simp_rw [(hasDerivAt_dAlembert_time hfd hg t _).deriv,
-      (hasDerivAt_dAlembert_space hfd hg t _).deriv]
-    exact lintegral_enorm_sub_sq_add_enorm_add_sq (B' := fun z ↦ (2 : ℝ)⁻¹ • (deriv f z - g z))
-      ((hf'.add hg).const_smul _).aestronglyMeasurable t
-  rw [key, key]
+  rw [lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq_two_mul hu hwave t,
+    lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq_two_mul hu hwave 0]
 
 end Energy
 
