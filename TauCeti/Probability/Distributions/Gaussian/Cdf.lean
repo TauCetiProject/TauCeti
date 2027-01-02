@@ -65,6 +65,9 @@ over `Set.Iic x` is then the limit of those interval integrals, using
 * `TauCeti.Probability.hasDerivAt_cdf_gaussianReal` — the cdf has the Gaussian density as its
   derivative.
 * `TauCeti.Probability.lipschitzWith_cdf_gaussianReal` — the cdf is `(√(2 π v))⁻¹`-Lipschitz.
+* `IsCompact.exists_two_sub_two_mul_cdf_lt_cdf_sub` — for `δ > 0`, uniformly over a compact
+  set of levels `c`, the standard Gaussian mass outside a large interval `[-M, M]` is smaller than
+  the increments of `Φ` over `[c, c + δ]` and `[c - δ, c]`.
 * `TauCeti.Probability.hasDerivAt_measureReal_gaussianReal_preimage_Iic`,
   `TauCeti.Probability.hasDerivAt_measureReal_gaussianReal` — as a function of the mean, the mass
   up to an extended bound, and the mass of an interval with extended bounds, have the Gaussian
@@ -336,6 +339,30 @@ theorem lipschitzWith_cdf_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
   rw [(hasDerivAt_cdf_gaussianReal m hv x).deriv, ← NNReal.coe_le_coe, coe_nnNorm,
     Real.norm_of_nonneg (gaussianPDFReal_nonneg m v x), Real.coe_toNNReal _ (by positivity)]
   exact gaussianPDFReal_le m v x
+
+/-- For `δ > 0` and a compact set `K`, a single `M ≥ 0` makes the standard Gaussian mass
+`2 - 2 * Φ M` outside `[-M, M]` smaller than every increment `Φ (c + δ) - Φ c` and
+`Φ c - Φ (c - δ)` with `c ∈ K`, where `Φ = cdf (gaussianReal 0 1)`. -/
+theorem _root_.IsCompact.exists_two_sub_two_mul_cdf_lt_cdf_sub {K : Set ℝ} (hK : IsCompact K)
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ M, 0 ≤ M ∧ ∀ c ∈ K,
+      2 - 2 * cdf (gaussianReal 0 1) M <
+        cdf (gaussianReal 0 1) (c + δ) - cdf (gaussianReal 0 1) c ∧
+      2 - 2 * cdf (gaussianReal 0 1) M <
+        cdf (gaussianReal 0 1) c - cdf (gaussianReal 0 1) (c - δ) := by
+  set Φ := cdf (gaussianReal 0 1)
+  have hΦm : StrictMono Φ := strictMono_cdf_gaussianReal 0 one_ne_zero
+  have hΦc : Continuous Φ := (lipschitzWith_cdf_gaussianReal 0 one_ne_zero).continuous
+  obtain ⟨a, ha, hga⟩ := hK.exists_forall_le' (a := 0)
+    (f := fun c ↦ min (Φ (c + δ) - Φ c) (Φ c - Φ (c - δ))) (by fun_prop)
+    fun c _ ↦ lt_min (sub_pos.2 (hΦm (by linarith))) (sub_pos.2 (hΦm (by linarith)))
+  obtain ⟨M, hM, hM0⟩ : ∃ M, 1 - a / 2 < Φ M ∧ 0 ≤ M :=
+    (((tendsto_cdf_atTop (gaussianReal 0 1)).eventually (lt_mem_nhds (by linarith))).and
+      (eventually_ge_atTop 0)).exists
+  refine ⟨M, hM0, fun c hc ↦ ?_⟩
+  have hgc := hga c hc
+  exact ⟨by linarith [min_le_left (Φ (c + δ) - Φ c) (Φ c - Φ (c - δ))],
+    by linarith [min_le_right (Φ (c + δ) - Φ c) (Φ c - Φ (c - δ))]⟩
 
 /-- At positive variance, every set containing the open interval with extended bounds `l < r` has
 positive Gaussian mass. -/

@@ -24,7 +24,10 @@ whenever `c + r * ‖ν‖ < ⟪w, ν⟫` (`TauCeti.closedBall_subset_setOf_lt_i
 open ball `ball w r` lies in `{y | c < ⟪y, ν⟫}` already when `c + r * ‖ν‖ ≤ ⟪w, ν⟫`
 (`TauCeti.ball_subset_setOf_lt_inner`). For `ν ≠ 0` and `x` in the closed half-space
 `{z | c ≤ ⟪z, ν⟫}`, the open ball of radius `ρ` about `x + (ρ / ‖ν‖) ν` lies in the open
-half-space `{z | c < ⟪z, ν⟫}` (`TauCeti.ball_add_smul_subset_setOf_lt_inner`). For `ν ≠ 0`, the
+half-space `{z | c < ⟪z, ν⟫}` (`TauCeti.ball_add_smul_subset_setOf_lt_inner`). Inside a closed
+ball of radius `R`, for `d ≥ 0` a point at height `⟪·, ν⟫ ≥ a - d` lies within distance
+`2 * R * d` of a point of the ball at height at least `a`, provided the ball reaches height `a + 1`
+(`TauCeti.exists_mem_closedBall_le_inner`). For `ν ≠ 0`, the
 foot `x - ((⟪x, ν⟫ - c) / ‖ν‖²) ν` of the perpendicular from `x` lies on the hyperplane
 `{y | ⟪y, ν⟫ = c}`, at distance `|⟪x, ν⟫ - c| / ‖ν‖` from `x`
 (`TauCeti.exists_inner_eq_and_dist_eq`), and every point of that hyperplane lies at distance at
@@ -88,6 +91,30 @@ theorem one_sub_norm_sub_le_inner {E : Type*} [SeminormedAddCommGroup E] [InnerP
   have h := real_inner_le_norm x (x - z)
   rw [inner_sub_right, real_inner_self_eq_norm_sq, hx, norm_sub_rev] at h
   linarith
+
+/-- Let `p` be a point of the closed ball `Metric.closedBall w R` with `a - d ≤ ⟪p, ν⟫`, where
+`d ≥ 0`. If the ball contains a point `q` with `a + 1 ≤ ⟪q, ν⟫`, then some point `p'` of the ball
+satisfies `a ≤ ⟪p', ν⟫` and `dist p p' ≤ 2 * R * d`. -/
+theorem exists_mem_closedBall_le_inner {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {ν w p q : E} {R a d : ℝ} (hd : 0 ≤ d)
+    (hp : p ∈ Metric.closedBall w R) (hq : q ∈ Metric.closedBall w R) (hpa : a - d ≤ ⟪p, ν⟫_ℝ)
+    (hqa : a + 1 ≤ ⟪q, ν⟫_ℝ) :
+    ∃ p' ∈ Metric.closedBall w R, a ≤ ⟪p', ν⟫_ℝ ∧ dist p p' ≤ 2 * R * d := by
+  set l := d / (1 + d)
+  have hl0 : 0 ≤ l := by positivity
+  have hl : l * (1 + d) = d := div_mul_cancel₀ _ (by positivity)
+  have hld : l ≤ d := by nlinarith
+  refine ⟨p + l • (q - p), (convex_closedBall w R).add_smul_sub_mem hp hq ⟨hl0, by nlinarith⟩,
+    ?_, ?_⟩
+  · rw [inner_add_left, real_inner_smul_left, inner_sub_left]
+    nlinarith
+  · rw [Metric.mem_closedBall] at hp hq
+    rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg hl0]
+    have hqp : ‖q - p‖ ≤ 2 * R := by
+      rw [← dist_eq_norm]
+      linarith [dist_triangle_right q p w]
+    have hR : 0 ≤ R := dist_nonneg.trans hp
+    nlinarith [norm_nonneg (q - p)]
 
 /-- A closed ball `Metric.closedBall w r` lies in the open half-space `{y | ⟪y, ν⟫ < c}` whenever
 `⟪w, ν⟫ + r * ‖ν‖ < c`. -/
