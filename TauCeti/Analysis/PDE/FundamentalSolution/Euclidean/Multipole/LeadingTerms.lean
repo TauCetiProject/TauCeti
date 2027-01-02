@@ -32,9 +32,10 @@ potential of a point mass at the origin, and the term `l = 1` is the **dipole**
 so `u(x) = M / (4π‖x‖) + ⟪x, p⟫ / (4π‖x‖³) + O(‖x‖⁻³)` at infinity.
 
 For a radial density with respect to Lebesgue measure every term with `l ≥ 1` vanishes, and the
-expansion reduces to the monopole. This is Newton's theorem that a radial density which vanishes for
-`‖y‖ > ‖x‖` acts at `x` as a point mass at the origin, proved in every dimension in
-`TauCeti.integral_newtonianKernel_mul_radial_of_forall_lt_eq_zero`.
+expansion reduces to the monopole: beyond the outer radius of its support, a radial density acts as
+a point mass at the origin. This agrees with Newton's theorem for radial densities,
+`TauCeti.integral_newtonianKernel_mul_radial`, whose truncated kernel `(4π max(‖x‖, ‖y‖))⁻¹` is
+`(4π‖x‖)⁻¹` wherever the density is nonzero.
 
 ## Main statements
 
