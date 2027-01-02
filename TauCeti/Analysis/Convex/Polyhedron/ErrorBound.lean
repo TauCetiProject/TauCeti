@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Convex.Cone.Caratheodory
 import TauCeti.Analysis.Convex.NearestPoint
-import TauCeti.Analysis.Convex.Polyhedron.NormalCone
+import TauCeti.Analysis.Convex.Polyhedron.Extreme
 
 /-!
 # Hoffman's error bound
@@ -76,48 +76,21 @@ private theorem exists_forall_exists_nonneg_sum_smul_eq_neg_and_le (a : ι → S
     ∃ M : ℝ, 0 ≤ M ∧ ∀ (b : ι → ℝ) (u : E), (∀ i, a i u ≤ b i) → ∀ f : StrongDual ℝ E,
       IsMinOn f {x | ∀ i, a i x ≤ b i} u → ∃ μ : ι → ℝ, 0 ≤ μ ∧ (∀ j, a j u ≠ b j → μ j = 0) ∧
         (∀ j, μ j ≤ M * ‖f‖) ∧ ∑ j, μ j • a j = -f := by
-  classical
-  -- Carathéodory: for each set `s` of constraints, nonnegative combinations of the functionals
-  -- in `s` have coefficients bounded by `M s` times their norm.
-  choose M hM0 hM using fun s : Set ι ↦
-    exists_forall_exists_nonneg_sum_smul_eq_and_le (s.indicator a)
-  refine ⟨∑ s : Set ι, M s, Finset.sum_nonneg fun s _ ↦ hM0 s, fun b u hu f hf ↦ ?_⟩
+  obtain ⟨M, hM0, hM⟩ := exists_forall_exists_nonneg_sum_smul_eq_and_le a
+  refine ⟨M, hM0, fun b u hu f hf ↦ ?_⟩
   have hPeq : {x | ∀ i, a i x ≤ b i} = polyhedron (fun j ↦ -(a j : E →ₗ[ℝ] ℝ)) (-b) := by
     ext y
     simp
   -- `f` is a nonnegative combination of the functionals `-a j` active at `u`.
   obtain ⟨μ, hμ, hμs, hμf⟩ := exists_nonneg_sum_smul_eq_of_isMinOn (g := (f : E →ₗ[ℝ] ℝ))
     (hPeq ▸ hu) (hPeq ▸ hf)
-  set s := activeSet (fun j ↦ -(a j : E →ₗ[ℝ] ℝ)) (-b) u
-  have hs (j : ι) : j ∈ s ↔ a j u = b j := by simp [s]
-  have hneg : ∑ j, μ j • s.indicator a j = -f := ContinuousLinearMap.ext fun w ↦ by
-    have h := LinearMap.congr_fun hμf w
-    simp only [smul_neg, Finset.sum_neg_distrib, LinearMap.neg_apply, LinearMap.coe_sum,
-      LinearMap.coe_smul, ContinuousLinearMap.coe_coe, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul] at h
-    simp only [sum_apply, smul_apply, smul_eq_mul, neg_apply, ← h, neg_neg]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : j ∈ s
-    · rw [indicator_of_mem hj]
-    · simp [hμs j hj]
-  -- Reduce the coefficients by Carathéodory, and drop those of the inactive constraints.
-  obtain ⟨μ', hμ', hsum, hμ'M⟩ := hM s μ hμ
-  rw [hneg, norm_neg] at hμ'M
-  refine ⟨s.indicator μ', fun j ↦ ?_, fun j hj ↦ indicator_of_notMem (mt (hs j).1 hj) μ',
-    fun j ↦ ?_, ?_⟩
-  · by_cases hj : j ∈ s
-    · simpa [indicator_of_mem hj] using hμ' j
-    · simp [indicator_of_notMem hj]
-  · refine le_trans ?_ ((hμ'M j).trans (mul_le_mul_of_nonneg_right
-      (Finset.single_le_sum (fun s _ ↦ hM0 s) (Finset.mem_univ s)) (norm_nonneg f)))
-    by_cases hj : j ∈ s
-    · rw [indicator_of_mem hj]
-    · simpa [indicator_of_notMem hj] using hμ' j
-  · rw [← hneg, ← hsum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : j ∈ s
-    · simp [indicator_of_mem hj]
-    · simp [indicator_of_notMem hj]
+  have hneg : ∑ j, μ j • a j = -f := ContinuousLinearMap.ext fun w ↦ by
+    simpa [neg_eq_iff_eq_neg] using LinearMap.congr_fun hμf w
+  -- Bound the coefficients by Carathéodory's theorem, which keeps the vanishing ones zero.
+  obtain ⟨μ', hμ', hzero, hsum, hμ'M⟩ := hM μ hμ
+  rw [hneg] at hsum hμ'M
+  rw [norm_neg] at hμ'M
+  exact ⟨μ', hμ', fun j hj ↦ hzero j (hμs j (by simpa using hj)), hμ'M, hsum⟩
 
 /-- **Hoffman's error bound at a nearest point.** There is a constant `L ≥ 0`, depending only on
 the functionals `a i`, such that the distance from `x` to a nearest point `u` of the polyhedron
@@ -178,21 +151,21 @@ theorem exists_forall_exists_forall_apply_le_and_norm_sub_le (a : ι → StrongD
   obtain ⟨L, hL0, hL⟩ := exists_forall_norm_sub_le_of_infDist_eq_dist a'
   refine ⟨‖G‖ * L, by positivity, fun b ⟨y, hy⟩ x ↦ ?_⟩
   have hTmem (x : E) : T x ∈ R := LinearMap.mem_range_self _ x
+  have ha' (i : ι) (w : E) : a' i ⟨T w, hTmem w⟩ = a i w := by simp [a', T]
   have hP : IsClosed {z : R | ∀ i, a' i z ≤ b i} := by
     simp only [ofPred_forall]
     exact isClosed_iInter fun i ↦ isClosed_le (a' i).continuous continuous_const
-  obtain ⟨z', hz', hd⟩ := hP.exists_infDist_eq_dist ⟨⟨T y, hTmem y⟩, hy⟩ ⟨T x, hTmem x⟩
+  obtain ⟨z', hz', hd⟩ := hP.exists_infDist_eq_dist
+    ⟨⟨T y, hTmem y⟩, fun i ↦ (ha' i y).trans_le (hy i)⟩ ⟨T x, hTmem x⟩
   refine ⟨x - G (⟨T x, hTmem x⟩ - z'), fun i ↦ ?_, ?_⟩
-  · have h := congrFun (hTG (⟨T x, hTmem x⟩ - z')) i
-    have hz'i := hz' i
-    simp only [map_sub, Pi.sub_apply, Submodule.coe_sub, T, ContinuousLinearMap.pi_apply] at h
-    simp only [a', ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
-      Submodule.subtypeL_apply] at hz'i
-    simp only [map_sub]
-    linarith
+  · have h : a i (G (⟨T x, hTmem x⟩ - z')) = a i x - a' i z' := by
+      rw [← ha' i (G _), ← ha' i x, ← map_sub]
+      exact congrArg (a' i) (Subtype.ext (hTG _))
+    rw [map_sub, h, sub_sub_cancel]
+    exact hz' i
   · rw [sub_sub_cancel, mul_assoc]
     refine (G.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-    simpa [a', T] using hL b _ z' hz' hd
+    simpa only [ha'] using hL b _ z' hz' hd
 
 /-- **Hoffman's error bound**, for the distance to the polyhedron. For finitely many continuous
 linear functionals `a i` on a real normed space there is a constant `L ≥ 0` such that, for every

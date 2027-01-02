@@ -11,8 +11,7 @@ public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
 public import TauCeti.Geometry.Toric.Algebraic.Regular
 public import TauCeti.Geometry.Toric.Delzant.Face.Basic
 
-import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Geometry.Convex.Cone.FiniteDuality
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
 
 /-!
 # The normal fan of a Delzant polytope
@@ -30,11 +29,11 @@ comparison.
 * **Normal cones are minimizing directions.** If `w` lies in the normal cone at `x`, the pairing
   `z ↦ ⟨z, w⟩` attains its minimum over `Δ` at `x`
   (`TauCeti.Toric.apply_le_apply_of_mem_normalCone`). For finitely many facets the converse holds
-  at every point `x` of `Δ` (`TauCeti.Toric.mem_normalCone_iff`): a direction outside the normal
-  cone is separated from it by a functional `e` that is nonnegative on the normals of the facets
-  through `x`, and moving from `x` a little along `e` stays in `Δ` and lowers the pairing. In
-  particular a direction minimized at `x` is a linear combination of the normals of the facets
-  through `x` (`TauCeti.Toric.mem_span_image_activeSet_of_forall_le`).
+  at every point `x` of `Δ` (`TauCeti.Toric.mem_normalCone_iff`): the pairing with a direction
+  minimized at `x` is a nonnegative combination of the pairings with the normals of the facets
+  through `x` (`TauCeti.exists_nonneg_sum_smul_eq_of_isMinOn`), and `V*` separates the points of
+  `V`. In particular a direction minimized at `x` is a linear combination of the normals of the
+  facets through `x` (`TauCeti.Toric.mem_span_image_activeSet_of_forall_le`).
 * **Intersections.** For two points `x` and `y` of `Δ`, the pairing with `y - x` is nonnegative
   on the normal cone at `x` and nonpositive on the one at `y`. So the two normal cones meet in the
   face of the first one cut out by `y - x`, which is spanned by the normals of the facets through
@@ -158,27 +157,21 @@ in the normal cone at a point `x` of the polyhedron exactly when the pairing `z 
 its minimum over the polyhedron at `x`. This is Farkas' lemma for the facets through `x`. -/
 theorem mem_normalCone_iff [Finite ι] (hx : x ∈ facetPolyhedron i u c) :
     w ∈ normalCone i u c x ↔ ∀ z ∈ facetPolyhedron i u c, x w ≤ z w := by
-  refine ⟨fun hw z hz ↦ apply_le_apply_of_mem_normalCone hz hw, fun h ↦ not_not.1 fun hw ↦ ?_⟩
-  -- A functional `f` separates `w` from the normal cone. It is continuous on the finite-dimensional
-  -- span `F` of `w` and the normals of the facets through `x`, and extends to a point `e` of `V*`.
-  have hfin := (Set.toFinite (activeSet (facetPairing i u) c x)).image fun j ↦ i (u j)
-  obtain ⟨f, hf, hfw⟩ := (Submodule.fg_span hfin).exists_cone_dual_nonneg_and_lt_zero hw
-  set F := Submodule.span ℝ (insert w ((fun j ↦ i (u j)) '' activeSet (facetPairing i u) c x))
-  have := FiniteDimensional.span_of_finite ℝ (hfin.insert w)
-  obtain ⟨e, he, -⟩ := exists_extension_norm_eq F (f ∘ₗ F.subtype).toContinuousLinearMap
-  have hef {v : V} (hv : v ∈ F) : e v = f v := by simpa using he ⟨v, hv⟩
-  -- Moving from `x` along `e` stays in the polyhedron, since `e` is nonnegative on the normals of
-  -- the facets through `x`, and lowers the pairing with `w`.
-  obtain ⟨t, ht, hmove⟩ := exists_pos_forall_add_smul_mem_polyhedron
-    (facetPolyhedron_eq_polyhedron (i := i) (u := u) (c := c) ▸ hx) e
-  have hmem : x + t • e ∈ facetPolyhedron i u c := by
-    rw [facetPolyhedron_eq_polyhedron]
-    refine hmove t (abs_of_pos ht).le fun j hj ↦ mul_nonneg ht.le ?_
-    rw [facetPairing_apply, hef (Submodule.subset_span (mem_insert_of_mem _ ⟨j, hj, rfl⟩))]
-    exact hf _ (apply_mem_normalCone hj)
-  have hle := h _ hmem
-  rw [add_apply, smul_apply, smul_eq_mul, hef (Submodule.subset_span (mem_insert _ _))] at hle
-  nlinarith
+  refine ⟨fun hw z hz ↦ apply_le_apply_of_mem_normalCone hz hw, fun h ↦ ?_⟩
+  have := Fintype.ofFinite ι
+  rw [facetPolyhedron_eq_polyhedron] at hx h
+  -- Evaluation at `w` is a nonnegative combination of the evaluations at the normals of the facets
+  -- through `x`, and `V*` separates the points of `V`.
+  obtain ⟨μ, hμ, hμx, hμw⟩ := exists_nonneg_sum_smul_eq_of_isMinOn hx
+    (g := (ContinuousLinearMap.apply ℝ ℝ w : StrongDual ℝ V →ₗ[ℝ] ℝ)) fun z hz ↦ h z hz
+  have hw : w = ∑ j, μ j • i (u j) := by
+    refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun e ↦ ?_
+    simpa using (LinearMap.congr_fun hμw e).symm
+  rw [hw]
+  refine Submodule.sum_mem _ fun j _ ↦ ?_
+  by_cases hj : j ∈ activeSet (facetPairing i u) c x
+  · exact PointedCone.smul_mem _ (hμ j) (apply_mem_normalCone hj)
+  · simp [hμx j hj]
 
 /-- **Minimized directions are spanned by the active normals.** If the pairing `z ↦ ⟨z, w⟩` attains
 its minimum over the polyhedron at a point `x` of it, then `w` is a real linear combination of the

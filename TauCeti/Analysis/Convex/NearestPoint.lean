@@ -10,7 +10,7 @@ public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Module.RCLike.Real
-import Mathlib.Analysis.Normed.Operator.NNNorm
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 
 /-!
 # Supporting functionals at nearest points of convex sets
@@ -47,37 +47,19 @@ theorem Convex.exists_norm_eq_one_isMinOn_and_apply_sub_eq_dist {E : Type*}
     rw [mem_ball, dist_comm] at hy
     linarith
   obtain ⟨g, σ, hball, hsg⟩ := geometric_hahn_banach_open (convex_ball x d) isOpen_ball hs hdisj
-  have hgu : g u ≤ σ := by
-    have hcl : closure (ball x d) ⊆ {y | g y ≤ σ} :=
-      closure_minimal (fun y hy ↦ (hball y hy).le) (isClosed_le g.continuous continuous_const)
-    rw [closure_ball x hd.ne'] at hcl
-    exact hcl (by rw [mem_closedBall, dist_comm])
-  -- Moving from `x` by `d • v` with `‖v‖ < 1` stays in the ball, so `d * g v < g (u - x)`.
-  have hlt (v : E) (hv : ‖v‖ < 1) : d * g v < g (u - x) := by
-    have hmem : x + d • v ∈ ball x d := by
-      rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hd.le]
-      exact mul_lt_of_lt_one_right hd hv
-    have h := (hball _ hmem).trans_le (hsg u hu)
-    rw [map_add, map_smul, smul_eq_mul] at h
-    rw [map_sub]
-    linarith
-  -- Hence `g (u - x) = d * ‖g‖`, and `g ≠ 0`.
-  have hnorm : g (u - x) = d * ‖g‖ := by
-    refine le_antisymm ?_ (le_of_not_gt fun hlt' ↦ ?_)
-    · calc g (u - x) ≤ ‖g‖ * ‖u - x‖ := (le_abs_self _).trans (g.le_opNorm _)
-        _ = d * ‖g‖ := by rw [← dist_eq_norm, dist_comm, mul_comm]
-    · obtain ⟨v, hv, hgv⟩ := g.exists_lt_apply_of_lt_opNorm
-        ((div_lt_iff₀' hd).2 hlt')
-      rcases le_or_gt 0 (g v) with h | h
-      · rw [Real.norm_of_nonneg h, div_lt_iff₀' hd] at hgv
-        exact (hlt v hv).not_gt hgv
-      · rw [Real.norm_of_nonpos h.le, div_lt_iff₀' hd] at hgv
-        exact (hlt (-v) (by rwa [norm_neg])).not_gt (by simpa using hgv)
+  -- The bound on the ball says `g x + d * ‖g‖ ≤ σ`, so `g (u - x) = d * ‖g‖`.
+  obtain ⟨hgx, hgn⟩ := (StrongDual.re_apply_lt_and_add_mul_norm_le_iff (f := g) hd).2 hball
+  simp only [RCLike.re_to_real] at hgx hgn
+  have hσ := hsg u hu
+  have hle : g (u - x) ≤ d * ‖g‖ := by
+    calc g (u - x) ≤ ‖g‖ * ‖u - x‖ := (le_abs_self _).trans (g.le_opNorm _)
+      _ = d * ‖g‖ := by rw [← dist_eq_norm, dist_comm, mul_comm]
+  have hnorm : g (u - x) = d * ‖g‖ := le_antisymm hle (by rw [map_sub]; linarith)
+  have hgu : g u ≤ σ := by rw [map_sub] at hle; linarith
   have hg0 : 0 < ‖g‖ := by
-    refine (norm_nonneg g).lt_of_ne fun h ↦ ?_
-    have := hlt 0 (by simp)
-    rw [hnorm, ← h] at this
-    simp at this
+    refine pos_of_mul_pos_right (a := d) ?_ hd.le
+    rw [← hnorm, map_sub]
+    linarith
   refine ⟨‖g‖⁻¹ • g, by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hg0.ne'],
     fun y hy ↦ ?_, ?_⟩
   · simp only [smul_apply, smul_eq_mul]

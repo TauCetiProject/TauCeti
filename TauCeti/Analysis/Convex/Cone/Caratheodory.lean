@@ -148,11 +148,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Bounded coefficients in a finitely generated cone.** For finitely many vectors `g k` in a
 normed space there is a constant `M ≥ 0` such that every nonnegative combination
-`w = ∑ k, c k • g k` is also a nonnegative combination `∑ k, c' k • g k` with every `c' k ≤ M ‖w‖`.
--/
+`w = ∑ k, c k • g k` is also a nonnegative combination `∑ k, c' k • g k` with every `c' k ≤ M ‖w‖`,
+and with `c' k = 0` wherever `c k = 0`. -/
 theorem exists_forall_exists_nonneg_sum_smul_eq_and_le (g : κ → E) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ c : κ → ℝ, 0 ≤ c → ∃ c' : κ → ℝ, 0 ≤ c' ∧
-      ∑ k, c' k • g k = ∑ k, c k • g k ∧ ∀ k, c' k ≤ M * ‖∑ k, c k • g k‖ := by
+      (∀ k, c k = 0 → c' k = 0) ∧ ∑ k, c' k • g k = ∑ k, c k • g k ∧
+      ∀ k, c' k ≤ M * ‖∑ k, c k • g k‖ := by
   classical
   -- A bound for each linearly independent subfamily, and the junk value `0` for the others.
   have hbound (s : Set κ) : ∃ K : ℝ, 0 ≤ K ∧ (LinearIndepOn ℝ g s → ∀ a : κ → ℝ,
@@ -163,8 +164,8 @@ theorem exists_forall_exists_nonneg_sum_smul_eq_and_le (g : κ → E) :
     · exact ⟨0, le_rfl, fun h ↦ absurd h hs⟩
   choose K hK0 hK using hbound
   refine ⟨∑ s : Set κ, K s, Finset.sum_nonneg fun s _ ↦ hK0 s, fun c hc ↦ ?_⟩
-  obtain ⟨c', hc', -, hsum, hli⟩ := exists_nonneg_sum_smul_eq_and_linearIndepOn g hc
-  refine ⟨c', hc', hsum, fun k ↦ ?_⟩
+  obtain ⟨c', hc', hzero, hsum, hli⟩ := exists_nonneg_sum_smul_eq_and_linearIndepOn g hc
+  refine ⟨c', hc', hzero, hsum, fun k ↦ ?_⟩
   calc c' k ≤ ‖c'‖ := (Real.le_norm_self _).trans (norm_le_pi_norm c' k)
     _ ≤ K (support c') * ‖∑ k, c' k • g k‖ :=
       hK _ hli c' fun k hk ↦ by simpa using hk
@@ -213,7 +214,7 @@ theorem exists_forall_exists_map_eq_sub_and_norm_le [Fintype κ] (L : (κ → �
       simp [c, g, hk, max_eq_left hu']
     · simp only [c, g, Sum.elim_inl, Sum.elim_inr, hk, ite_false, smul_neg, Pi.sub_apply]
       rw [← sub_eq_add_neg, ← sub_smul, ← neg_sub (u k) (s k), max_zero_sub_max_neg_zero_eq_self]
-  obtain ⟨c', hc', hsum, hle⟩ := hM c hc
+  obtain ⟨c', hc', -, hsum, hle⟩ := hM c hc
   rw [hcsum] at hsum hle
   -- The bounded coefficients give the vector `d`.
   refine ⟨fun k ↦ c' (Sum.inl k) - if s k = 0 then 0 else c' (Sum.inr k), ?_, ?_, fun k hk ↦ ?_⟩
