@@ -36,7 +36,9 @@ described by the same results. Limits of solutions as the height of the cut tend
 
 In the namespace `TauCeti.SymplecticForm.IsFloerPairOfPantsBelow`:
 
-* `contDiffOn`: for smooth data the solutions are smooth.
+* `congr`: being a solution only depends on the values on the part of `S` below the height.
+* `contDiffOn`: the solutions are of class `C^ℓ` for structures of class `C^ℓ` and a perturbation of
+  class `C^{ℓ + 1}`.
 * `isFloerNeck_comp_positiveEndChart` and `isFloerHalfCylinder_comp_positiveEndChart`: the ends are
   Floer necks and half-cylinders.
 * `tendsto_comp_positiveEndChart_and_tendsto_hamiltonianAction`: under locally uniform `C¹`
@@ -57,7 +59,8 @@ namespace TauCeti.SymplecticForm
 /-- `ω.IsFloerPairOfPantsBelow K J B E p a u` says that on the part of the pair of pants
 `S = ℂ ∖ {0, 1}` below the height `a` of the end `p`, the map `u` is a `C¹` solution of the Floer
 equation `(du - X_K)^{0,1} = 0` for the almost complex structures `J(z, u)`, with values in `B` and
-energy at most `E`. Nothing is asked of `u` elsewhere, and no convergence is asked along the two
+energy at most `E`. Nothing is asked of `u` elsewhere
+(`TauCeti.SymplecticForm.IsFloerPairOfPantsBelow.congr`), and no convergence is asked along the two
 other ends, which lie entirely in this part of `S` if `a > 0`. -/
 structure IsFloerPairOfPantsBelow {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     [FiniteDimensional ℝ V] (ω : SymplecticForm V) (K : ℂ → V → ℂ →L[ℝ] ℝ)
@@ -99,6 +102,43 @@ theorem mono (h : ω.IsFloerPairOfPantsBelow K J B E p a u) {B' : Set V} {E' a' 
   exact ⟨h.contDiffOn_one.mono hU, (h.mapsTo.mono_left hU).mono_right hB,
     fun z hz ↦ h.isComplexLinearMap z (hU hz), (lintegral_mono_set hU).trans
       (h.setLIntegral_floerEnergyDensity_le.trans (ENNReal.ofReal_le_ofReal hE))⟩
+
+/-- **A solution below a height is a map on the part of `S` below it.** A map which agrees there
+with a solution is a solution. -/
+theorem congr (h : ω.IsFloerPairOfPantsBelow K J B E p a u) {v : ℝ × ℝ → V}
+    (huv : EqOn u v
+      (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord p z).1) ⁻¹' Iio a)) :
+    ω.IsFloerPairOfPantsBelow K J B E p a v := by
+  have hO := isOpen_fst_positiveEndCoord_lt p a
+  have hgerm {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal ∩
+      (fun z ↦ (positiveEndCoord p z).1) ⁻¹' Iio a) : u =ᶠ[𝓝 z] v :=
+    eventuallyEq_of_mem (hO.mem_nhds hz) huv
+  refine ⟨h.contDiffOn_one.congr huv.symm, h.mapsTo.congr huv, fun z hz ↦ ?_, ?_⟩
+  · rw [← huv hz, ← ω.perturbedFDeriv_congr_of_eventuallyEq _ _ (hgerm hz)]
+    exact h.isComplexLinearMap z hz
+  · refine (setLIntegral_congr_fun hO.measurableSet fun z hz ↦ ?_).trans_le
+      h.setLIntegral_floerEnergyDensity_le
+    rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hgerm hz)]
+
+/-- **Elliptic regularity.** If `J(z, x)` is of class `C^ℓ` and the perturbation of class
+`C^{ℓ + 1}` on `S × V`, `ℓ ≤ ∞`, then a solution below a height is of class `C^ℓ` there. -/
+theorem contDiffOn {ℓ : ℕ∞}
+    (hKs : ContDiffOn ℝ (ℓ + 1) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (ℓ + 1)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ ℓ
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (h : ω.IsFloerPairOfPantsBelow K J B E p a u) :
+    ContDiffOn ℝ ℓ u
+      (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord p z).1) ⁻¹' Iio a) := by
+  have hU : (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord p z).1) ⁻¹' Iio a) ×ˢ
+      (univ : Set V) ⊆ thricePuncturedSphereReal ×ˢ univ := prod_mono inter_subset_left subset_rfl
+  have hO := isOpen_fst_positiveEndCoord_lt p a
+  exact ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv hO (hO.prod isOpen_univ) (hJ.mono hU)
+    (hKs.mono hU) (hKt.mono hU) (fun _ hz ↦ ⟨hz, mem_univ _⟩) h.contDiffOn_one h.isComplexLinearMap
 
 /-- The part of the end `r` over a set `I` of positive heights lies below the height `a > 0` of the
 end `p`, if `r ≠ p` or the heights in `I` are less than `a`. -/
@@ -153,16 +193,6 @@ variable
     (thricePuncturedSphereReal ×ˢ univ))
 include hKs hKt hJ
 
-/-- **Elliptic regularity.** For smooth data a solution below a height is smooth there. -/
-theorem contDiffOn (h : ω.IsFloerPairOfPantsBelow K J B E p a u) :
-    ContDiffOn ℝ (⊤ : ℕ∞) u
-      (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord p z).1) ⁻¹' Iio a) := by
-  have hU : (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord p z).1) ⁻¹' Iio a) ×ˢ
-      (univ : Set V) ⊆ thricePuncturedSphereReal ×ˢ univ := prod_mono inter_subset_left subset_rfl
-  have hO := isOpen_fst_positiveEndCoord_lt p a
-  exact ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv hO (hO.prod isOpen_univ) (hJ.mono hU)
-    (hKs.mono hU) (hKt.mono hU) (fun _ hz ↦ ⟨hz, mem_univ _⟩) h.contDiffOn_one h.isComplexLinearMap
-
 /-- **The ends of a solution are Floer necks.** Let `K` and `J` be smooth on `S × V`, for
 `S = ℂ ∖ {0, 1}`. Let `K` be `H_r(t) dt` beyond the height `T₀` of the end `r`, for `H_r` of period
 one, and let `J` be `J_r(t, x)` there, in the positive end chart `φ'_r`. Let `u` be a solution below
@@ -187,8 +217,9 @@ theorem isFloerNeck_comp_positiveEndChart (h : ω.IsFloerPairOfPantsBelow K J B 
   have hd {ζ : ℝ × ℝ} (hζ : ζ.1 ∈ I) : DifferentiableAt ℝ u (positiveEndChart r ζ) :=
     (h.contDiffOn_one.differentiableOn one_ne_zero).differentiableAt
       ((isOpen_fst_positiveEndCoord_lt p a).mem_nhds (hmem hζ))
-  refine ⟨(h.contDiffOn hKs hKt hJ).comp (contDiff_positiveEndChart r _).contDiffOn
-      fun ζ hζ ↦ hmem hζ.1, fun s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one],
+  refine ⟨(contDiffOn (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ h).comp
+      (contDiff_positiveEndChart r _).contDiffOn fun ζ hζ ↦ hmem hζ.1,
+    fun s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one],
     fun s hs t ↦ h.mapsTo (hmem (ζ := (s, t)) hs), fun ζ hζ ↦ ?_, ?_⟩
   · rw [← hJeq ζ (hT hζ.1)]
     exact isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart hKH hH hHd (hT hζ.1) (hd hζ.1)

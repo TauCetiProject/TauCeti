@@ -292,7 +292,8 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_mem_floerPlumbedSpheresWithEn
       hHas₁ hHbs₁ hab hB x x'
   have huE (n : ℕ) := hE (L n) (hL₄ n) (J n)
     (tames_of_plumbed hq (hL₄ n) hJat hJbt (hJa n) (hJb n)) (u n) (hu n)
-    ((contDiffOn_of_mem_floerPlumbedSpheresWithEnds hq hHa hHb hHas hHbs hab (hL₄ n)
+    ((contDiffOn_of_mem_floerPlumbedSpheresWithEnds hq hHa hHb (fun r ↦ (hHas r).of_le (by simp))
+      (fun r ↦ (hHbs r).of_le (by simp)) hab (hL₄ n)
       (contDiffOn_toContinuousLinearMap_of_plumbed hq (hL₄ n) hJas hJbs (hJa n) (hJb n))
       (hu n)).of_le (by simp))
   have hub (n : ℕ) := isFloerPairOfPantsBelow_of_mem_floerPlumbedSpheresWithEnds hq hab (hJb n)

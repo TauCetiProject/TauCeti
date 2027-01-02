@@ -47,7 +47,10 @@ composing pair-of-pants products. Here the neck length is fixed, but the energy 
 * `TauCeti.SymplecticForm.isFloerPairOfPantsBelow_of_mem_floerPlumbedSpheresWithEnds` and
   `TauCeti.SymplecticForm.isFloerPairOfPantsBelow_comp_of_mem_floerPlumbedSpheresWithEnds`: the
   receiving and the inserted piece of a solution.
-* `TauCeti.SymplecticForm.contDiffOn_of_mem_floerPlumbedSpheresWithEnds`: solutions are smooth.
+* `TauCeti.SymplecticForm.contDiffOn_of_mem_floerPlumbedSpheresWithEnds`: solutions are of class
+  `C^ℓ` for structures of class `C^ℓ` and Hamiltonians of class `C^{ℓ + 1}`.
+* `TauCeti.SymplecticForm.mem_floerPlumbedSpheresWithEnds_congr`: being a solution only depends on
+  the values on the plumbed sphere.
 
 In the same namespace:
 
@@ -88,10 +91,10 @@ uniformly and in action, to the one-periodic orbit `x_r` along every end `r ≠ 
 pair of pants, and to `x'_r` along the end `r ≠ ∞` of the inserted one. The ends are read in the
 positive end charts, the second ones after the plumbing map `ψ`. The energy is not mentioned: for
 `C¹` one-periodic Hamiltonians, tamed structures and compact `B`, the energy of the `C²` elements
-(all of them, for smooth data, by `contDiffOn_of_mem_floerPlumbedSpheresWithEnds`) is bounded in
-terms of the ends, uniformly in `L > 4`, by
-`exists_forall_setLIntegral_floerEnergyDensity_le_of_mem_floerPlumbedSpheresWithEnds`, both in this
-namespace. -/
+(all of them, for `C³` Hamiltonians and `C²` structures, if `L > 4`, by
+`contDiffOn_of_mem_floerPlumbedSpheresWithEnds`) is bounded in terms of the ends, uniformly in
+`L > 4`, by `exists_forall_setLIntegral_floerEnergyDensity_le_of_mem_floerPlumbedSpheresWithEnds`,
+both in this namespace. -/
 def floerPlumbedSpheresWithEnds (x : ∀ r, r ≠ q → ω.periodicOrbitsIn (Hb r) B)
     (x' : ∀ r, r ≠ inf → ω.periodicOrbitsIn (Ha r) B) : Set (ℝ × ℝ → V) :=
   {u | ContDiffOn ℝ 1 u {z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
@@ -142,6 +145,46 @@ theorem mem_floerPlumbedSpheresWithEnds :
             (fun s t ↦ ((u ∘ realChart (q.plumbingMap L)) ∘ positiveEndChart r) (s, t))
             (fun t ↦ (x' r hr).val (r.endSign * t)) atTop :=
   Iff.rfl
+
+/-- **Solutions on the plumbed sphere are maps on the plumbed sphere.** For a positive neck length,
+membership in the set of Floer solutions with prescribed ends only depends on the values on the
+plumbed sphere `ℂ ∖ {0, 1, ψ(1)}`. -/
+theorem mem_floerPlumbedSpheresWithEnds_congr (hq : q ≠ inf) (hL : 0 < L) {v : ℝ × ℝ → V}
+    (h : EqOn u v {z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧
+      Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}) :
+    u ∈ ω.floerPlumbedSpheresWithEnds q L J x x' ↔
+      v ∈ ω.floerPlumbedSpheresWithEnds q L J x x' := by
+  have hgerm (z : ℝ × ℝ) (hz : z ∈ {z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+        Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}) : u =ᶠ[𝓝 z] v :=
+    eventuallyEq_of_mem ((isOpen_plumbedSphere q L).mem_nhds hz) h
+  -- At positive heights the loops along the four ends lie in the plumbed sphere.
+  have hb (r : Puncture) (hr : r ≠ q) {s : ℝ} (hs : 0 < s) (t : ℝ) :
+      u (positiveEndChart r (s, t)) = v (positiveEndChart r (s, t)) := by
+    obtain ⟨h₁, h₂⟩ := positiveEndChart_mem_and_fst_positiveEndCoord_nonpos hr (ζ := (s, t)) hs
+    rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h₂
+    exact h ⟨mem_thricePuncturedSphereReal_iff.1 h₁,
+      q.ne_plumbingMap_one_of_re_endCoord_le (h₂.trans hL.le)⟩
+  have ha (r : Puncture) (hr : r ≠ inf) {s : ℝ} (hs : 0 < s) (t : ℝ) :
+      u (realChart (q.plumbingMap L) (positiveEndChart r (s, t))) =
+        v (realChart (q.plumbingMap L) (positiveEndChart r (s, t))) := by
+    obtain ⟨h₁, h₂⟩ := positiveEndChart_mem_and_fst_positiveEndCoord_nonpos hr (ζ := (s, t)) hs
+    rw [fst_positiveEndCoord, endSign_inf] at h₂
+    refine h ?_
+    rw [mem_ofPred_eq, equivRealProdCLM_symm_realChart]
+    exact mapsTo_plumbingMap hq ⟨mem_thricePuncturedSphereReal_iff.1 h₁, by linarith⟩
+  rw [mem_floerPlumbedSpheresWithEnds, mem_floerPlumbedSpheresWithEnds]
+  refine and_congr (contDiffOn_congr fun z hz ↦ h hz) (and_congr (forall₂_congr fun z hz ↦ by
+    rw [h hz, ω.perturbedFDeriv_congr_of_eventuallyEq _ _ (hgerm z hz)]) (and_congr
+      (forall₂_congr fun r hr ↦ and_congr (tendsto_congr' ?_) (tendstoUniformly_congr ?_))
+      (forall₂_congr fun r hr ↦ and_congr (tendsto_congr' ?_) (tendstoUniformly_congr ?_))))
+  · exact (eventually_gt_atTop 0).mono fun s hs ↦
+      congrArg (ω.hamiltonianAction (positiveEndHamiltonian Hb r)) (funext (hb r hr hs))
+  · exact (eventually_gt_atTop 0).mono fun s hs ↦ funext (hb r hr hs)
+  · exact (eventually_gt_atTop 0).mono fun s hs ↦
+      congrArg (ω.hamiltonianAction (positiveEndHamiltonian Ha r)) (funext (ha r hr hs))
+  · exact (eventually_gt_atTop 0).mono fun s hs ↦ funext (ha r hr hs)
 
 /-! ### The two pieces -/
 
@@ -269,26 +312,26 @@ theorem isFloerPairOfPantsBelow_comp_of_mem_floerPlumbedSpheresWithEnds (hq : q 
           (mem_thricePuncturedSphereReal_iff.1 hw.1) (by rw [endSign_inf]; linarith)
           (hd hw).mdifferentiableAt
 
-/-- **Elliptic regularity on the plumbed sphere.** For smooth one-periodic Hamiltonians `Ha` and
-`Hb` with `Hb q = Ha ∞` and smooth almost complex structures, the Floer solutions on the plumbed
-sphere of neck length `L > 4` are smooth. -/
-theorem contDiffOn_of_mem_floerPlumbedSpheresWithEnds (hq : q ≠ inf)
+/-- **Elliptic regularity on the plumbed sphere.** For one-periodic Hamiltonians `Ha` and `Hb`
+of class `C^{ℓ + 1}` with `Hb q = Ha ∞`, and almost complex structures of class `C^ℓ`, `ℓ ≤ ∞`, the
+Floer solutions on the plumbed sphere of neck length `L > 4` are of class `C^ℓ`. -/
+theorem contDiffOn_of_mem_floerPlumbedSpheresWithEnds {ℓ : ℕ∞} (hq : q ≠ inf)
     (hHa : ∀ r, Periodic (Ha r) 1) (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHas : ∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Ha r)))
-    (hHbs : ∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Hb r))) (hab : Hb q = Ha inf) (hL : 4 < L)
-    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+    (hHas : ∀ r, ContDiff ℝ (ℓ + 1) (uncurry (Ha r)))
+    (hHbs : ∀ r, ContDiff ℝ (ℓ + 1) (uncurry (Hb r))) (hab : Hb q = Ha inf) (hL : 4 < L)
+    (hJ : ContDiffOn ℝ ℓ
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
       ({z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} ×ˢ univ))
     (hu : u ∈ ω.floerPlumbedSpheresWithEnds q L J x x') :
-    ContDiffOn ℝ (⊤ : ℕ∞) u {z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+    ContDiffOn ℝ ℓ u {z | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧
       Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} := by
   obtain ⟨hu₁, hu₂, -⟩ := mem_floerPlumbedSpheresWithEnds.1 hu
   have hO := isOpen_plumbedSphere q L
   exact ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv hO (hO.prod isOpen_univ) hJ
-    (contDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab hL 1)
-    (contDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab hL Complex.I)
+    (contDiffOn_uncurry_plumbedPerturbation (n := ℓ + 1) hq hHa hHb hHas hHbs hab hL 1)
+    (contDiffOn_uncurry_plumbedPerturbation (n := ℓ + 1) hq hHa hHb hHas hHbs hab hL Complex.I)
     (fun _ hz ↦ ⟨hz, mem_univ _⟩) hu₁ fun z hz ↦ (hu₂ z hz).2
 
 end Pieces
