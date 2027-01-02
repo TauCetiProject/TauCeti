@@ -15,7 +15,6 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
-import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
 
 /-!
 # Taylor polynomials and remainder estimates
@@ -91,6 +90,13 @@ function divided by its parameter is completely monotone.
 * `TauCeti.isBigO_sub_pow_smul_iteratedDeriv`: a `C^(m+1)` function that is `O(hᵐ)` is
   `hᵐ Φ^(m)(0) / m! + O(h^(m+1))`.
 * `TauCeti.iteratedDeriv_div_id`: the formula for the `n`-th derivative of `t ↦ f t / t`.
+* `TauCeti.iteratedDerivWithin_taylorWithinEval_add`: the `k`-th derivative of the Taylor
+  polynomial of degree `m + k` of `f` is the Taylor polynomial of degree `m` of the `k`-th
+  derivative of `f`.
+* `TauCeti.iteratedDerivWithin_sub_taylorWithinEval_self`,
+  `TauCeti.iteratedDerivWithin_sub_taylorWithinEval`: `f` minus its Taylor polynomial of
+  degree `n` has vanishing derivatives of order at most `n` at the base point, and the same
+  derivatives of all orders above `n` as `f`.
 
 ## References
 
@@ -124,23 +130,28 @@ theorem contDiff_taylorWithinEval (f : ℝ → E) (n : ℕ) (s : Set ℝ) (x₀ 
   simp only [funext (taylor_within_apply f n s x₀)]
   exact ContDiff.sum fun j _ ↦ by fun_prop
 
+/-- The `k`-th derivative of the Taylor polynomial of degree `m + k` of `f` is the Taylor polynomial
+of degree `m` of the `k`-th derivative of `f`. The derivatives of `f` are taken within `s`, those of
+the polynomial within any set `t` of unique differentiability, and `f` need not be
+differentiable. -/
+theorem iteratedDerivWithin_taylorWithinEval_add (f : ℝ → E) (m k : ℕ) (s : Set ℝ) {t : Set ℝ}
+    (ht : UniqueDiffOn ℝ t) (x₀ : ℝ) {x : ℝ} (hx : x ∈ t) :
+    iteratedDerivWithin k (taylorWithinEval f (m + k) s x₀) t x =
+      taylorWithinEval (iteratedDerivWithin k f s) m s x₀ x := by
+  induction k generalizing f with
+  | zero => simp
+  | succ k ih =>
+    rw [iteratedDerivWithin_succ', ← add_assoc, iteratedDerivWithin_succ', ← ih]
+    exact iteratedDerivWithin_congr (fun y hy ↦
+      (hasDerivAt_taylorWithinEval_succ f (m + k)).hasDerivWithinAt.derivWithin (ht y hy)) hx
+
 /-- The Taylor polynomial of order `n` of `f` at `x₀` has the same derivatives of order at most `n`
-at `x₀` as `f`, all derivatives being taken within `s`. -/
-theorem iteratedDerivWithin_taylorWithinEval_self (hs : UniqueDiffOn ℝ s) (hx₀s : x₀ ∈ s) {k : ℕ}
+at `x₀` as `f`, with derivatives of the polynomial taken within `t` and those of `f` within `s`. -/
+theorem iteratedDerivWithin_taylorWithinEval_self (ht : UniqueDiffOn ℝ t) (hx₀ : x₀ ∈ t) {k : ℕ}
     (hk : k ≤ n) :
-    iteratedDerivWithin k (taylorWithinEval f n s x₀) s x₀ = iteratedDerivWithin k f s x₀ := by
-  have hT : taylorWithinEval f n s x₀ = fun x ↦ ∑ j ∈ Finset.range (n + 1),
-      (x - x₀) ^ j • ((j ! : ℝ)⁻¹ • iteratedDerivWithin j f s x₀) := by
-    ext x
-    simp only [taylor_within_apply, smul_smul, mul_comm]
-  rw [iteratedDerivWithin_eq_iteratedDeriv hs
-    (contDiff_taylorWithinEval f n s x₀).contDiffAt hx₀s, hT,
-    iteratedDeriv_sum_range_pow_sub_smul,
-    Finset.sum_eq_single k (fun j _ hj ↦ ?_) fun hk' ↦ absurd (by simpa using hk) hk']
-  · simp [Nat.descFactorial_self, smul_smul, Nat.cast_ne_zero.2 (Nat.factorial_ne_zero k)]
-  · rcases hj.lt_or_gt with hj | hj
-    · simp [Nat.descFactorial_of_lt hj]
-    · simp [zero_pow (Nat.sub_ne_zero_of_lt hj)]
+    iteratedDerivWithin k (taylorWithinEval f n s x₀) t x₀ = iteratedDerivWithin k f s x₀ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  rw [iteratedDerivWithin_taylorWithinEval_add f m k s ht x₀ hx₀, taylorWithinEval_self]
 
 end TaylorPolynomial
 
@@ -453,5 +464,46 @@ theorem isBigO_sub_pow_smul_iteratedDeriv {Φ : ℝ → E} {m : ℕ}
   abel
 
 end LeadingCoefficient
+
+section IteratedDeriv
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The difference of `f` and its Taylor polynomial of degree `n` at `x₀` has vanishing derivatives
+of order `k ≤ n` at `x₀`, all taken within `s`. -/
+theorem iteratedDerivWithin_sub_taylorWithinEval_self {f : ℝ → E} {n k : ℕ} {s : Set ℝ}
+    (hs : UniqueDiffOn ℝ s) {x₀ : ℝ} (hx₀ : x₀ ∈ s) (hk : k ≤ n)
+    (hf : ContDiffWithinAt ℝ k f s x₀) :
+    iteratedDerivWithin k (f - taylorWithinEval f n s x₀) s x₀ = 0 := by
+  rw [iteratedDerivWithin_sub hx₀ hs hf (contDiff_taylorWithinEval f n s x₀).contDiffWithinAt,
+    iteratedDerivWithin_taylorWithinEval_self hs hx₀ hk, sub_self]
+
+/-- Above degree `n`, subtracting the Taylor polynomial leaves every derivative unchanged.
+The coefficients are taken within `s`, the outer derivatives within `t`. -/
+theorem iteratedDerivWithin_sub_taylorWithinEval {f : ℝ → E} {n k : ℕ} {s t : Set ℝ}
+    (ht : UniqueDiffOn ℝ t) (x₀ : ℝ) {x : ℝ} (hx : x ∈ t) (hk : n < k)
+    (hf : ContDiffWithinAt ℝ n f t x) :
+    iteratedDerivWithin k (f - taylorWithinEval f n s x₀) t x =
+      iteratedDerivWithin k f t x := by
+  rw [← Nat.add_one_le_iff] at hk
+  induction k, hk using Nat.le_induction generalizing x <;>
+    have he := hf.eventually (by simp) <;>
+    rw [insert_eq_of_mem hx] at he
+  case base =>
+    have h : iteratedDerivWithin n (f - taylorWithinEval f n s x₀) t =ᶠ[𝓝[t] x]
+        fun y ↦ iteratedDerivWithin n f t y - iteratedDerivWithin n f s x₀ := by
+      filter_upwards [self_mem_nhdsWithin, he] with y hy hfy
+      rw [iteratedDerivWithin_sub hy ht hfy (contDiff_taylorWithinEval f n s x₀).contDiffWithinAt]
+      congr 1
+      simpa using iteratedDerivWithin_taylorWithinEval_add f 0 n s ht x₀ hy
+    rw [iteratedDerivWithin_succ, h.derivWithin_eq_of_mem hx, derivWithin_sub_const,
+      ← iteratedDerivWithin_succ]
+  case succ k _ ih =>
+    rw [iteratedDerivWithin_succ, iteratedDerivWithin_succ]
+    apply Filter.EventuallyEq.derivWithin_eq_of_mem _ hx
+    filter_upwards [self_mem_nhdsWithin, he] with y hy hfy
+    exact ih hy hfy
+
+end IteratedDeriv
 
 end TauCeti

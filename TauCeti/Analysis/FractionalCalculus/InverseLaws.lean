@@ -10,7 +10,7 @@ public import TauCeti.Analysis.FractionalCalculus.Semigroup
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import TauCeti.Analysis.FractionalCalculus.RiemannLiouville.Continuity
-import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.FractionalCalculus.Deriv
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.AbsolutelyContinuousCurve
 
@@ -248,34 +248,11 @@ theorem fractionalIntegral_eq_of_absolutelyContinuousOnInterval (hE : HasRNP E) 
     (hα₀ : 0 < α) (hx : 0 ≤ x) {g : ℝ → E} (hg : AbsolutelyContinuousOnInterval g 0 x) :
     fractionalIntegral α g x = (x ^ α / Real.Gamma (α + 1)) • g 0 +
       fractionalIntegral (α + 1) (deriv g) x := by
-  rcases hx.eq_or_lt with rfl | hx
-  · simp [fractionalIntegral_def, Real.zero_rpow hα₀.ne']
   have := hE.completeSpace
-  have hh : IntegrableOn (deriv g) (Ioc 0 x) :=
-    hg.boundedVariationOn.intervalIntegrable_deriv_of_completeSpace.left
-  have hsub {t : ℝ} (ht : t ∈ Ioc 0 x) : uIcc 0 t ⊆ uIcc 0 x :=
-    uIcc_subset_uIcc_left (mem_uIcc_of_le ht.1.le ht.2)
-  -- `g - g(0) = I^1 g'` on `(0, x]`
-  have hgI : EqOn (fun t ↦ g t - g 0) (fractionalIntegral 1 (deriv g)) (Ioc 0 x) := fun t ht ↦ by
-    rw [fractionalIntegral_one, (hg.mono (hsub ht)).integral_deriv_eq_sub_of_hasRNP hE]
-  -- the integrals defining `I^α g(x)` and the integral of the constant function converge
-  have hk := intervalIntegrable_sub_rpow (by linarith : -1 < α - 1) 0 x
-  have h₁ : IntervalIntegrable (fun t ↦ (x - t) ^ (α - 1) • g t) volume 0 x :=
-    hk.smul_continuousOn hg.continuousOn
-  have h₂ : IntervalIntegrable (fun t ↦ (x - t) ^ (α - 1) • g 0) volume 0 x :=
-    hk.smul_continuousOn continuousOn_const
-  -- `I^α` of the constant `g(0)` is `x^α / Γ(α + 1) • g(0)`
-  have hconst : fractionalIntegral α (fun _ ↦ g 0) x = (x ^ α / Real.Gamma (α + 1)) • g 0 := by
-    have h := fractionalIntegral_smul_const α (fun t ↦ t ^ (0 : ℝ)) (g 0) x
-    rw [fractionalIntegral_rpow hα₀ (by norm_num) hx] at h
-    simpa [div_eq_inv_mul] using h
-  calc fractionalIntegral α g x
-      = fractionalIntegral α (fun _ ↦ g 0) x + fractionalIntegral α (fun t ↦ g t - g 0) x := by
-        rw [fractionalIntegral_sub (g₂ := fun _ ↦ g 0) h₁ h₂, add_sub_cancel]
-    _ = _ := by
-        rw [hconst, fractionalIntegral_congr hx.le hgI,
-          fractionalIntegral_fractionalIntegral hα₀ one_pos hh (Or.inl (by linarith))
-            (right_mem_Ioc.2 hx)]
+  refine fractionalIntegral_eq_of_integral_eq_sub hα₀ hx
+    hg.boundedVariationOn.intervalIntegrable_deriv_of_completeSpace.left fun t ht ↦ ?_
+  have hsub := uIcc_subset_uIcc_left (mem_uIcc_of_le ht.1.le ht.2)
+  exact (hg.mono hsub).integral_deriv_eq_sub_of_hasRNP hE
 
 /-- **The correction term in `I^α D^α f`**: for `0 < α < 1` and `f` integrable on `(0, T]` with
 values in a space with the Radon–Nikodým property, such that `I^(1 - α) f` agrees on `(0, T)` with
