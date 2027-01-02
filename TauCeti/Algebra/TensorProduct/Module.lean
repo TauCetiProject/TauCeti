@@ -38,15 +38,16 @@ given actions of `A` and `B` (`LinearMap.map_smul_left_of_tensorProductAlgebraMo
 If an `R`-algebra `C`, not necessarily commutative, is an algebra over two commutative `R`-algebras
 `A` and `B`, then it is an algebra over `A ⊗[R] B` (`algebraOfIsScalarTower`).
 
-`BialgebraModule.tensorPairAction` assembles the actions of `A` on `M` and of `B` on `N` into
-an action of `A ⊗[R] B` on `M ⊗[R] N`, using Mathlib's `Algebra.lsmul`,
-`Algebra.TensorProduct.map`, and `Module.endTensorEndAlgHom`. This construction requires only
-algebras, without a coproduct. A pure tensor acts as the tensor product of the two actions
+`BialgebraModule.tensorPairAction` assembles the actions of `A` on `M` and of `B` on `N` into an
+action of `A ⊗[R] B` on `M ⊗[R] N`, using Mathlib's `Algebra.lsmul`, `Algebra.TensorProduct.map`,
+and `Module.endTensorEndAlgHom`. This construction requires only algebras, without a coproduct. A
+pure tensor acts as the tensor product of the two actions
 (`TauCeti.BialgebraModule.tensorPairAction_tmul_eq_map`), the action is compatible with the flips
-(`TauCeti.BialgebraModule.comm_tensorPairAction`) and with maps of modules along maps of the acting
-algebras (`TauCeti.BialgebraModule.map_tensorPairAction`), and it can be computed after a change of
-algebras (`TauCeti.BialgebraModule.tensorPairAction_map`). On the regular modules `A` and `B` it
-is left multiplication in `A ⊗[R] B` (`TauCeti.BialgebraModule.tensorPairAction_eq_mulLeft`).
+(`TauCeti.BialgebraModule.comm_tensorPairAction`) and with semilinear maps of modules along
+semilinear maps of the acting algebras (`TauCeti.BialgebraModule.map_tensorPairAction`), and it can
+be computed after a change of algebras (`TauCeti.BialgebraModule.tensorPairAction_map`). On the
+regular modules `A` and `B` it is left multiplication in `A ⊗[R] B`
+(`TauCeti.BialgebraModule.tensorPairAction_eq_mulLeft`).
 
 When `A` and `B` act through all `R`-linear endomorphisms of finite projective modules `M` and `N`,
 so does `A ⊗[R] B` on `M ⊗[R] N` (`TauCeti.BialgebraModule.tensorPairAction_surjective`). Over a
@@ -382,17 +383,19 @@ theorem comm_tensorPairAction_one_tmul (b : B) (x : M ⊗[R] N) :
     TensorProduct.AlgebraTensorModule.smul_eq_lsmul_rTensor]
 
 variable {M N} in
-/-- Let `f : M → M'` and `g : N → N'` be `R`-linear maps that intertwine the actions of `A` and `B`
-with those of `A'` and `B'` along `φ : A → A'` and `ψ : B → B'`. Then `f ⊗ g` intertwines the action
-of `t : A ⊗ B` with that of `(φ ⊗ ψ) t`. The maps `φ` and `ψ` need only be `R`-linear. -/
-theorem map_tensorPairAction {A' B' M' N' : Type*} [Semiring A'] [Algebra R A'] [Semiring B']
-    [Algebra R B'] [AddCommMonoid M'] [Module R M'] [Module A' M'] [IsScalarTower R A' M']
-    [AddCommMonoid N'] [Module R N'] [Module B' N'] [IsScalarTower R B' N']
-    {φ : A →ₗ[R] A'} {ψ : B →ₗ[R] B'} {f : M →ₗ[R] M'} {g : N →ₗ[R] N'}
+/-- Let `σ : R → R'` be a ring homomorphism, and let `f : M → M'` and `g : N → N'` be `σ`-semilinear
+maps that intertwine the actions of `A` and `B` with those of `A'` and `B'` along `φ : A → A'` and
+`ψ : B → B'`. Then `f ⊗ g` intertwines the action of `t : A ⊗ B` with that of `(φ ⊗ ψ) t`. The maps
+`φ` and `ψ` need only be `σ`-semilinear. -/
+theorem map_tensorPairAction {R' A' B' M' N' : Type*} [CommSemiring R'] {σ : R →+* R'}
+    [Semiring A'] [Algebra R' A'] [Semiring B'] [Algebra R' B']
+    [AddCommMonoid M'] [Module R' M'] [Module A' M'] [IsScalarTower R' A' M']
+    [AddCommMonoid N'] [Module R' N'] [Module B' N'] [IsScalarTower R' B' N']
+    {φ : A →ₛₗ[σ] A'} {ψ : B →ₛₗ[σ] B'} {f : M →ₛₗ[σ] M'} {g : N →ₛₗ[σ] N'}
     (hf : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
     (hg : ∀ (b : B) (n : N), g (b • n) = ψ b • g n) (t : A ⊗[R] B) (x : M ⊗[R] N) :
     TensorProduct.map f g (tensorPairAction R M N t x) =
-      tensorPairAction R M' N' (TensorProduct.map φ ψ t) (TensorProduct.map f g x) := by
+      tensorPairAction R' M' N' (TensorProduct.map φ ψ t) (TensorProduct.map f g x) := by
   induction t using TensorProduct.inductionOn with
   | add t u ht hu => simp only [map_add, LinearMap.add_apply, ht, hu]
   | tmul a b =>
