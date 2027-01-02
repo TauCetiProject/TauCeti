@@ -12,6 +12,7 @@ import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.Group.Conj.Prod
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.GeneralLinearGroup
 
 /-!
@@ -291,13 +292,11 @@ theorem IsWeakLift.exists_forall_pow_eq_one [IsTopologicalGroup W] [CompactSpace
     (h : (ofContinuousMonoidHom n r).IsWeakLift Φ π P)
     (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
     ∃ N ≠ 0, ∀ᶠ v in cofinite, ∀ t, P.HasSatakeParameterAt v t → t ^ N = 1 := by
-  have hr := r.isOpen_ker_of_hasNoSmallSubgroups (hasNoSmallSubgroups_generalLinearGroup _ ℂ)
-  have := r.ker.quotient_finite_of_isOpen hr
-  have : r.ker.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  refine ⟨r.ker.index, Subgroup.FiniteIndex.index_ne_zero, h.eventually_forall_pow_eq_one <|
-    hΦ.mono fun v ⟨w, hw⟩ ↦ ⟨w, hw, ?_⟩⟩
-  rw [← map_pow]
-  exact r.ker.pow_index_mem w
+  have : Finite (r : W →* GL (Fin m) ℂ).range := (MonoidHom.finite_range_of_isOpen_ker _ <|
+    r.isOpen_ker_of_hasNoSmallSubgroups (hasNoSmallSubgroups_generalLinearGroup _ ℂ)).to_subtype
+  refine ⟨Nat.card (r : W →* GL (Fin m) ℂ).range, Nat.card_pos.ne',
+    h.eventually_forall_pow_eq_one <| hΦ.mono fun _ ⟨w, hw⟩ ↦ ⟨w, hw, ?_⟩⟩
+  simpa [Subtype.ext_iff] using pow_card_eq_one' (x := (r : W →* GL (Fin m) ℂ).rangeRestrict w)
 
 /-! ### Powers of the determinant -/
 

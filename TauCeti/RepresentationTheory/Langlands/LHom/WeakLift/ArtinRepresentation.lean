@@ -246,8 +246,11 @@ theorem isWeakLift_normalizedBorelInduction_iff :
     let d : Field.absoluteGaloisGroup K →ₜ* GL (Fin 2) ℂ :=
       ⟨GeneralLinearGroup.diagonal.comp (MonoidHom.pi fun i ↦ (η i).toMonoidHom),
         continuous_diagGL.comp (continuous_pi fun i ↦ map_continuous (η i))⟩
-    exact (IsWeakLift.isWeakLift_iff_exists_conj (r := d)
-      (isWeakLift_normalizedBorelInduction_ideleClassCharacter hπ fun σ ↦ .refl _)).1 h
+    -- This is the definition of the composition and of the product of homomorphisms.
+    have hd (σ) : d σ = GeneralLinearGroup.diagonal fun i ↦ η i σ := rfl
+    simp only [← hd]
+    exact (isWeakLift_normalizedBorelInduction_ideleClassCharacter hπ fun σ ↦
+      hd σ ▸ .refl _).isWeakLift_iff_exists_conj.1 h
   · rintro ⟨hπ, η, hη, g, hg⟩
     obtain rfl : χ = fun i ↦ (η i).ideleClassCharacter := funext hη
     exact isWeakLift_normalizedBorelInduction_ideleClassCharacter hπ fun σ ↦
