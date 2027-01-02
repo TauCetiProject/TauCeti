@@ -22,7 +22,7 @@ an integral module using the canonical lattice-induced conjugation. Finiteness a
 lattice are imposed by the arithmetic results that use them, rather than being redundant parameters
 of this abbreviation.
 
-The opposed-filtration convention follows Deligne, *Théorie de Hodge II*, §1.2.1. It is the
+The opposed-filtration convention follows Deligne, *Théorie de Hodge II*, 1.2.3 and 1.2.5. It is the
 convention fixed by the `#mathlib4` discussion *Complexifications with a view towards Hodge theory*
 involving Johan Commelin, Andrew Yang, Kevin Buzzard, and Joël Riou.
 

@@ -44,7 +44,7 @@ therefore conjugation-stable.
 ## References
 
 The graded-piece comparison and the bidegree bookkeeping follow Peters–Steenbrink, *Mixed Hodge
-Structures*, Ch. 3, and Deligne, *Théorie de Hodge II*, §1.2.1 and 1.2.10.
+Structures*, Ch. 3, and Deligne, *Théorie de Hodge II*, 1.2.7 and 1.2.10.
 -/
 
 public section

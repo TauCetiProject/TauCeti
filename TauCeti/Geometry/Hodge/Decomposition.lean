@@ -35,7 +35,7 @@ turns the one-step identity `F p = H^{p,n-p} ⊔ F (p + 1)` into filtration reco
 induction.
 
 This is the opposed-filtration description of the Hodge decomposition in Deligne, *Théorie de
-Hodge II*, §1.2.1, and Voisin, *Hodge Theory and Complex Algebraic Geometry I*, §6.
+Hodge II*, 1.2.5 and 1.2.6, and Voisin, *Hodge Theory and Complex Algebraic Geometry I*, §6.
 
 ## Main declarations
 
