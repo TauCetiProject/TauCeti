@@ -69,27 +69,21 @@ private theorem IsGaussianProcess.equivalent_or_mutuallySingular_of_countable [C
   have : BorelSpace ℓ²(D, ℝ) := ⟨rfl⟩
   have := lp.separableSpace (E := fun _ : D ↦ ℝ) (p := 2) ENNReal.ofNat_ne_top
   have := UniformSpace.secondCountable_of_separable ℓ²(D, ℝ)
-  obtain ⟨c, hc, hsum⟩ := exists_pos_ae_memℓp (μ := μ + ν) (f := fun t x ↦ x t) fun t ↦
+  obtain ⟨c, hc, hsum⟩ := exists_pos_ae_memℓp (μ := μ + ν) (f := fun t x ↦ x t) two_ne_zero fun t ↦
     memLp_add_measure.2
       ⟨(hμ.hasGaussianLaw_eval t).memLp_two, (hν.hasGaussianLaw_eval t).memLp_two⟩
   obtain ⟨hcμ, hcν⟩ := ae_add_measure_iff.1 hsum
   -- The weighted embedding `T` of almost every path, and a measurable left inverse `G`.
-  let T (x : D → ℝ) : ℓ²(D, ℝ) := lp.ofCoeffs 2 fun t ↦ c t * x t
-  let G (y : ℓ²(D, ℝ)) (t : D) : ℝ := (c t)⁻¹ * y t
+  let T (x : D → ℝ) : ℓ²(D, ℝ) := lp.ofCoeffs 2 fun t ↦ c t • x t
+  let G (y : ℓ²(D, ℝ)) (t : D) : ℝ := (c t)⁻¹ • y t
   have hG : Measurable G := .of_eval fun t ↦
-    ((lp.lipschitzWith_one_eval 2 t).continuous.measurable).const_mul _
-  have key {ρ : Measure (D → ℝ)} (hρ : IsGaussianProcess (fun t (x : D → ℝ) ↦ x t) ρ)
-      (hcρ : ∀ᵐ x ∂ρ, Memℓp (fun t ↦ c t * x t) 2) :
-      HasGaussianLaw T ρ ∧ (ρ.map T).map G = ρ := by
-    have hTρ : HasGaussianLaw T ρ := IsGaussianProcess.hasGaussianLaw_lp ENNReal.ofNat_ne_top <|
-      (hρ.smul c).congr fun t ↦ hcρ.mono fun x hx ↦ (lp.ofCoeffs_apply hx t).symm
-    refine ⟨hTρ, ?_⟩
-    rw [AEMeasurable.map_map_of_aemeasurable hG.aemeasurable hTρ.aemeasurable]
-    refine (Measure.map_congr (hcρ.mono fun x hx ↦ ?_)).trans Measure.map_id
-    ext t
-    simp [G, T, hx, (hc t).ne']
-  obtain ⟨hTμ, hGμ⟩ := key hμ hcμ
-  obtain ⟨hTν, hGν⟩ := key hν hcν
+    ((lp.lipschitzWith_one_eval 2 t).continuous.measurable).const_smul (c t)⁻¹
+  obtain ⟨hTμ, hGμ⟩ : HasGaussianLaw T μ ∧ (μ.map T).map G = μ := by
+    simpa only [Measure.map_id'] using hμ.hasGaussianLaw_ofCoeffs_smul_and_map_map_eq
+      ENNReal.ofNat_ne_top (fun t ↦ (hc t).ne') hcμ
+  obtain ⟨hTν, hGν⟩ : HasGaussianLaw T ν ∧ (ν.map T).map G = ν := by
+    simpa only [Measure.map_id'] using hν.hasGaussianLaw_ofCoeffs_smul_and_map_map_eq
+      ENNReal.ofNat_ne_top (fun t ↦ (hc t).ne') hcν
   have := hTμ.isGaussian_map
   have := hTν.isGaussian_map
   obtain ⟨h₁, h₂⟩ | h := IsGaussian.equivalent_or_mutuallySingular (μ.map T) (ν.map T)
