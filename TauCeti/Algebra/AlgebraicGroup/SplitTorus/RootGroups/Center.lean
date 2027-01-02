@@ -116,16 +116,11 @@ theorem rootKernelMap_def : T.rootKernelMap P =
       T.coordinateMap.hom :=
   (rfl)
 
-private theorem toMultiplicative_mkQ_surjective :
-    Function.Surjective (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative := by
-  rw [AddMonoidHom.coe_toMultiplicative, Equiv.comp_surjective, Equiv.surjective_comp]
-  exact Submodule.mkQ_surjective _
-
 /-- The intersection of the kernels of the roots is a closed subgroup of `G`. -/
 theorem rootKernelMap_surjective : Function.Surjective (T.rootKernelMap P) := by
   rw [rootKernelMap, BialgHom.coe_comp]
   exact (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R
-    (toMultiplicative_mkQ_surjective P)).comp T.surjective
+    (P.rootSpan ℤ).mkQ_surjective).comp T.surjective
 
 /-- The intersection of the kernels of the roots commutes with base change. -/
 theorem rootKernelMap_baseChange (S : Type u) [CommRing S] [Algebra R S] :
@@ -240,7 +235,7 @@ theorem range_mapDomain_rootKernelMap (A : Type*) [CommRing A] [Algebra R A] :
       t ∈ (DiagonalizableGroup.pointsMap (A := A)
           (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative).range ↔
         HopfAlgebra.IsCentralPoint (T.coordinateMap.hom.mapDomain t) := by
-    rw [DiagonalizableGroup.mem_range_pointsMap_iff (toMultiplicative_mkQ_surjective P),
+    rw [DiagonalizableGroup.mem_range_pointsMap_iff (P.rootSpan ℤ).mkQ_surjective,
       ker_toMultiplicative_mkQ_le_ker_iff, D.isCentralPoint_mapDomain_iff hconn]
   have hcomp : (T.rootKernelMap P).mapDomain (A := A) = T.coordinateMap.hom.mapDomain.comp
       (DiagonalizableGroup.pointsMap (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) := by

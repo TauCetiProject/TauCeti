@@ -12,8 +12,10 @@ import TauCeti.Algebra.AlgebraicGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+import TauCeti.GroupTheory.Finiteness
 
 /-!
 # Central homomorphisms from diagonalizable groups and the adjoint representation
@@ -89,14 +91,8 @@ theorem isCentralPoint_iff_forall_residueField {R : Type u} {H : Type v} {X : Ty
     HopfAlgebra.IsCentralPoint (toConv π.toAlgHom) ↔ ∀ p : PrimeSpectrum R,
       HopfAlgebra.IsCentralPoint
         (toConv (π.monoidAlgebraBaseChange p.asIdeal.ResidueField).toAlgHom) := by
-  have key (p : PrimeSpectrum R) : HopfAlgebra.IsCentralPoint
-        (toConv (π.monoidAlgebraBaseChange p.asIdeal.ResidueField).toAlgHom) ↔
-      CommHopfAlgCat.baseChangeHopfIdeal (K := p.asIdeal.ResidueField) (H := .of R H)
-        (centralizerHopfIdeal (H := H) π) = ⊥ := by
-    rw [baseChangeHopfIdeal_centralizerHopfIdeal, centralizerHopfIdeal_eq_bot_iff_isCentralPoint,
-      monoidAlgebraBaseChange_def]
-    exact HopfAlgebra.isCentralPoint_bialgEquiv_comp_iff _ _
-  simp only [key, ← centralizerHopfIdeal_eq_bot_iff_isCentralPoint]
+  simp only [← centralizerHopfIdeal_eq_bot_iff_isCentralPoint,
+    centralizerHopfIdeal_monoidAlgebraBaseChange]
   refine ⟨fun h p ↦ h ▸ CommHopfAlgCat.baseChangeHopfIdeal_bot, fun h ↦ ?_⟩
   -- The centralizer is the fixed locus of the conjugation action on `G`.
   let _ := conjugationComoduleAlgebra π
@@ -144,7 +140,7 @@ end CommRing
 section Fiberwise
 
 variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [Algebra.FiniteType R H]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] {X : Type w} [CommGroup X] [Small.{u} X]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] {X : Type w} [CommGroup X]
   (hconn : ∀ p : PrimeSpectrum R, ConnectedSpace (PrimeSpectrum (p.asIdeal.ResidueField ⊗[R] H)))
   (π : H →ₐc[R] MonoidAlgebra R X)
 
@@ -157,20 +153,28 @@ when `D(X)` acts trivially on the Lie algebra of `G`. -/
 theorem isCentralPoint_iff_nontrivialAdjointWeights_eq_empty_of_forall_residueField :
     HopfAlgebra.IsCentralPoint (toConv π.toAlgHom) ↔
       Derivation.nontrivialAdjointWeights π = ∅ := by
-  refine ⟨nontrivialAdjointWeights_eq_empty_of_isCentralPoint π, fun h ↦
+  -- The coordinate map factors through the group algebra of a finitely generated subgroup `M` of
+  -- `X`, which is countable, so it has a model in the universe of `R`.
+  obtain ⟨M, hM, π, rfl⟩ := π.exists_fg_mapDomainBialgHom_comp_eq
+  have : Group.FG M := (Group.fg_iff_subgroup_fg M).mpr hM
+  have : Countable M := IsMulFG.countable M
+  rw [isCentralPoint_mapDomainBialgHom_comp_iff _ M.subtype_injective,
+    Derivation.nontrivialAdjointWeights_mapDomainBialgHom_comp_eq_empty_iff, M.ker_subtype]
+  refine ⟨fun h ↦ by simp [nontrivialAdjointWeights_eq_empty_of_isCentralPoint π h], fun h ↦
     (isCentralPoint_iff_forall_residueField π).mpr fun p ↦ ?_⟩
+  have h : Derivation.nontrivialAdjointWeights π = ∅ := Set.eq_empty_of_forall_notMem fun x hx ↦
+    (Derivation.mem_nontrivialAdjointWeights.mp hx).1 (Subgroup.mem_bot.mp (h hx))
   have := hconn p
   rw [← centralizerHopfIdeal_eq_bot_iff_isCentralPoint,
     centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty, ← Set.subset_empty_iff, ← h]
   exact Derivation.nontrivialAdjointWeights_baseChange_subset π _ fun a ↦ by simp
 
-omit [Small.{u} X] in
 /-- **The central subgroups of a diagonalizable subgroup, over a commutative ring.** Let `G` be an
 affine group of finite type over `R` with projective cotangent space and connected fibres. For a
 homomorphism `q : X →* Y` of character groups, the composite `D(Y) → D(X) → G` is central exactly
 when `q` kills every nontrivial adjoint weight of `D(X)`. -/
-theorem isCentralPoint_mapDomainBialgHom_comp_iff_subset_ker {Y : Type*} [CommGroup Y]
-    [Small.{u} Y] (q : X →* Y) :
+theorem isCentralPoint_mapDomainBialgHom_comp_iff_subset_ker {Y : Type*}
+    [CommGroup Y] (q : X →* Y) :
     HopfAlgebra.IsCentralPoint
         (toConv ((MonoidAlgebra.mapDomainBialgHom R q).comp π).toAlgHom) ↔
       Derivation.nontrivialAdjointWeights π ⊆ q.ker := by
@@ -188,7 +192,6 @@ theorem isCentralPoint_mapDomain_of_forall_charOfPoint_eq_one {A : Type*} [CommR
       DiagonalizableGroup.charOfPoint t.ofConv x = 1) :
     HopfAlgebra.IsCentralPoint (BialgHom.mapDomain π t) := by
   let Q := Subgroup.closure (Derivation.nontrivialAdjointWeights π)
-  have : Small.{u} (X ⧸ Q) := small_of_surjective (QuotientGroup.mk'_surjective Q)
   refine isCentralPoint_mapDomain_of_ker_le_ker_charOfPoint (q := QuotientGroup.mk' Q)
     ((isCentralPoint_mapDomainBialgHom_comp_iff_subset_ker hconn π _).mpr ?_) ?_
   · rw [QuotientGroup.ker_mk']
