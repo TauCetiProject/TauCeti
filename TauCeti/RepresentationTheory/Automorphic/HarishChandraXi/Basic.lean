@@ -8,9 +8,14 @@ module
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Group.Convolution.SphericalFunction
 public import TauCeti.RepresentationTheory.Compact.Haar
+import Mathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.Convex.SpecificFunctions.Pow
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Subgroup
+import TauCeti.RepresentationTheory.EquivariantExtension
+import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import TauCeti.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
@@ -86,22 +91,22 @@ section Rho
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
-open Classical in
+/-- The modular character `δ_P`, as a one-dimensional real representation of `P`. -/
+private def modularRepresentation (P : Subgroup G) [LocallyCompactSpace ↥P] :
+    Representation ℝ ↥P ℝ :=
+  .ofLinearCharacter (NNReal.toRealHom.toMonoidHom.comp modularCharacter).toHomUnits
+
+private theorem modularRepresentation_apply (P : Subgroup G) [LocallyCompactSpace ↥P] (p : ↥P)
+    (x : ℝ) : modularRepresentation P p x = (modularCharacter p : ℝ) * x := by
+  simp [modularRepresentation]
+
 /-- The function `p k ↦ δ_P(p)` on `P K`, extended by `0` to `G`, where `δ_P` is the modular
 character of `P`. For compact `K` the value does not depend on the factorization
 (`Subgroup.harishChandraRho_mul`). -/
-def harishChandraRho (P K : Subgroup G) [LocallyCompactSpace ↥P] (g : G) : ℝ :=
-  if h : ∃ p : ↥P, ∃ k : ↥K, (p : G) * k = g then (modularCharacter h.choose : ℝ) else 0
+def harishChandraRho (P K : Subgroup G) [LocallyCompactSpace ↥P] : G → ℝ :=
+  (modularRepresentation P).cosetExtension P.subtype (fun _ : Unit ↦ 1) K fun _ ↦ 1
 
-variable (P K : Subgroup G)
-
-omit [TopologicalSpace G] [IsTopologicalGroup G] in
-private theorem exists_coe_mul_coe_eq (hPK : (P : Set G) * (K : Set G) = univ) (g : G) :
-    ∃ p : ↥P, ∃ k : ↥K, (p : G) * k = g := by
-  obtain ⟨p, hp, k, hk, h⟩ := Set.mem_mul.mp (hPK ▸ mem_univ g)
-  exact ⟨⟨p, hp⟩, ⟨k, hk⟩, h⟩
-
-variable [LocallyCompactSpace ↥P]
+variable (P K : Subgroup G) [LocallyCompactSpace ↥P]
 
 /-- The modular character of `P` agrees on elements that differ by an element of the closure of the
 compact subgroup `K`. -/
@@ -113,38 +118,64 @@ private theorem modularCharacter_eq_of_inv_mul_mem [CompactSpace ↥K] {p q : �
   have h1 := TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (k := q⁻¹ * p) hPK h
   rw [← mul_inv_cancel_left q p, map_mul, h1, mul_one]
 
+omit [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace ↥P] in
+private theorem mk_mul_one_eq_mk_iff {p : ↥P} {g : G} :
+    ((P.subtype p * 1 : G) : G ⧸ K) = g ↔ (p : G)⁻¹ * g ∈ K := by
+  rw [mul_one, QuotientGroup.eq, coe_subtype]
+
 /-- `ρ(g) = 0` outside `P K`. -/
 theorem harishChandraRho_of_notMem {g : G} (hg : g ∉ (P : Set G) * (K : Set G)) :
-    P.harishChandraRho K g = 0 := by
-  rw [harishChandraRho, dite_eq_right]
-  rintro ⟨p, k, rfl⟩
-  exact hg (Set.mul_mem_mul p.property k.property)
+    P.harishChandraRho K g = 0 :=
+  Representation.cosetExtension_eq_zero_of_not_exists _ _ _ _ _ fun ⟨p, _, h⟩ ↦
+    hg ⟨p, p.property, _, (P.mk_mul_one_eq_mk_iff K).mp h, mul_inv_cancel_left _ _⟩
 
-/-- `ρ` is nonnegative. -/
-theorem harishChandraRho_nonneg (g : G) : 0 ≤ P.harishChandraRho K g := by
-  unfold harishChandraRho
-  split_ifs
-  · exact NNReal.coe_nonneg _
-  · exact le_rfl
+/-- `ρ` is right `K`-invariant. -/
+theorem harishChandraRho_mul_right (g : G) {k : G} (hk : k ∈ K) :
+    P.harishChandraRho K (g * k) = P.harishChandraRho K g :=
+  Representation.cosetExtension_mul_right _ _ _ _ _ _ hk
 
 /-- `ρ(g) > 0` for `g ∈ P K`. -/
 theorem harishChandraRho_pos {g : G} (hg : g ∈ (P : Set G) * (K : Set G)) :
     0 < P.harishChandraRho K g := by
-  obtain ⟨p, hp, k, hk, h⟩ := Set.mem_mul.mp hg
-  rw [harishChandraRho, dite_eq_left ⟨⟨p, hp⟩, ⟨k, hk⟩, h⟩]
+  classical
+  obtain ⟨p, hp, k, hk, rfl⟩ := Set.mem_mul.mp hg
+  have hex : ∃ x : ↥P × Unit, ((P.subtype x.1 * 1 : G) : G ⧸ K) = (p * k : G) :=
+    ⟨(⟨p, hp⟩, ()), (P.mk_mul_one_eq_mk_iff K).mpr (by simpa using hk)⟩
+  rw [harishChandraRho, Representation.cosetExtension_def, Function.extend_def, dite_eq_left hex,
+    modularRepresentation_apply, mul_one]
   exact_mod_cast modularCharacterFun_pos _
 
+/-- `ρ` is nonnegative. -/
+theorem harishChandraRho_nonneg (g : G) : 0 ≤ P.harishChandraRho K g := by
+  by_cases hg : g ∈ (P : Set G) * (K : Set G)
+  · exact (P.harishChandraRho_pos K hg).le
+  · exact (P.harishChandraRho_of_notMem K hg).ge
+
 variable [CompactSpace ↥K]
+
+private theorem cosetCompatible_modularRepresentation :
+    (modularRepresentation P).CosetCompatible P.subtype (fun _ : Unit ↦ 1) K fun _ ↦ 1 :=
+  (Representation.cosetCompatible_iff _ _ _ _ _).mpr fun p _ _ hp ↦ by
+    have h := P.modularCharacter_eq_of_inv_mul_mem K (p := p) (q := 1)
+      (K.le_topologicalClosure (by simpa using hp))
+    rw [modularRepresentation_apply, h, map_one, NNReal.coe_one, one_mul]
+
+/-- `ρ(p g) = δ_P(p) ρ(g)` for `p ∈ P`. -/
+theorem harishChandraRho_mul_left (p : ↥P) (g : G) :
+    P.harishChandraRho K ((p : G) * g) = (modularCharacter p : ℝ) * P.harishChandraRho K g :=
+  (Representation.cosetExtension_mul_left _ _ _ _ _ (P.cosetCompatible_modularRepresentation K)
+    p g).trans (modularRepresentation_apply P p _)
+
+/-- `ρ(1) = 1`. -/
+@[simp]
+theorem harishChandraRho_one : P.harishChandraRho K 1 = 1 :=
+  Representation.cosetExtension_apply_map _ _ _ _ _ (P.cosetCompatible_modularRepresentation K) ()
 
 /-- `ρ(p k) = δ_P(p)` for `p ∈ P` and `k ∈ K`. -/
 theorem harishChandraRho_mul (p : ↥P) {k : G} (hk : k ∈ K) :
     P.harishChandraRho K ((p : G) * k) = (modularCharacter p : ℝ) := by
-  have hex : ∃ q : ↥P, ∃ l : ↥K, (q : G) * l = (p : G) * k := ⟨p, ⟨k, hk⟩, rfl⟩
-  rw [harishChandraRho, dite_eq_left hex]
-  obtain ⟨l, hl⟩ := hex.choose_spec
-  refine congrArg _ (P.modularCharacter_eq_of_inv_mul_mem K (K.le_topologicalClosure ?_))
-  rw [inv_mul_eq_iff_eq_mul.mpr ((eq_mul_inv_of_mul_eq hl).trans (mul_assoc _ _ _))]
-  exact K.mul_mem hk (K.inv_mem l.property)
+  rw [P.harishChandraRho_mul_right K _ hk, ← mul_one (p : G), P.harishChandraRho_mul_left K,
+    P.harishChandraRho_one K, mul_one]
 
 /-- `ρ(p) = δ_P(p)` for `p ∈ P`. -/
 theorem harishChandraRho_coe (p : ↥P) : P.harishChandraRho K p = (modularCharacter p : ℝ) := by
@@ -153,36 +184,6 @@ theorem harishChandraRho_coe (p : ↥P) : P.harishChandraRho K p = (modularChara
 /-- `ρ(k) = 1` for `k ∈ K`. -/
 theorem harishChandraRho_eq_one_of_mem {k : G} (hk : k ∈ K) : P.harishChandraRho K k = 1 := by
   simpa using P.harishChandraRho_mul K 1 hk
-
-/-- `ρ(1) = 1`. -/
-@[simp]
-theorem harishChandraRho_one : P.harishChandraRho K 1 = 1 :=
-  P.harishChandraRho_eq_one_of_mem K K.one_mem
-
-/-- `ρ` is right `K`-invariant. -/
-theorem harishChandraRho_mul_right (g : G) {k : G} (hk : k ∈ K) :
-    P.harishChandraRho K (g * k) = P.harishChandraRho K g := by
-  by_cases hg : g ∈ (P : Set G) * (K : Set G)
-  · obtain ⟨p, hp, l, hl, rfl⟩ := Set.mem_mul.mp hg
-    rw [mul_assoc, P.harishChandraRho_mul K ⟨p, hp⟩ (K.mul_mem hl hk),
-      P.harishChandraRho_mul K ⟨p, hp⟩ hl]
-  · rw [P.harishChandraRho_of_notMem K hg, P.harishChandraRho_of_notMem K]
-    rintro ⟨p, hp, l, hl, h⟩
-    exact hg ⟨p, hp, l * k⁻¹, K.mul_mem hl (K.inv_mem hk), by
-      simp only [← mul_assoc, h, mul_inv_cancel_right]⟩
-
-/-- `ρ(p g) = δ_P(p) ρ(g)` for `p ∈ P`. -/
-theorem harishChandraRho_mul_left (p : ↥P) (g : G) :
-    P.harishChandraRho K ((p : G) * g) = (modularCharacter p : ℝ) * P.harishChandraRho K g := by
-  by_cases hg : g ∈ (P : Set G) * (K : Set G)
-  · obtain ⟨q, hq, l, hl, rfl⟩ := Set.mem_mul.mp hg
-    have h := P.harishChandraRho_mul K (p * ⟨q, hq⟩) hl
-    rw [Subgroup.coe_mul, mul_assoc, map_mul, NNReal.coe_mul] at h
-    rw [h, P.harishChandraRho_mul K ⟨q, hq⟩ hl]
-  · rw [P.harishChandraRho_of_notMem K hg, mul_zero, P.harishChandraRho_of_notMem K]
-    rintro ⟨q, hq, l, hl, h⟩
-    exact hg ⟨(p : G)⁻¹ * q, P.mul_mem (P.inv_mem p.property) hq, l, hl, by
-      simp only [mul_assoc, h, inv_mul_cancel_left]⟩
 
 /-- The **cocycle relation**: if `x = p k` with `p ∈ P` and `k ∈ K`, then
 `ρ(x y) = ρ(x) ρ(k y)`. -/
@@ -194,7 +195,7 @@ theorem harishChandraRho_mul_eq_mul {x : G} {p : ↥P} {k : ↥K} (hx : (p : G) 
 @[fun_prop]
 theorem continuous_harishChandraRho (hPK : (P : Set G) * (K : Set G) = univ) :
     Continuous (P.harishChandraRho K) := by
-  choose p k hpk using P.exists_coe_mul_coe_eq K hPK
+  choose p k hpk using exists_mul_eq_of_mul_eq_univ hPK
   have hρ (g : G) : P.harishChandraRho K g = (modularCharacter (p g) : ℝ) := by
     conv_lhs => rw [← hpk g, P.harishChandraRho_mul K (p g) (k g).property]
   refine continuous_iff_ultrafilter.mpr fun g u hu ↦ ?_
@@ -313,7 +314,7 @@ private theorem integral_sqrt_harishChandraRho_mul_mul (hPK : (P : Set G) * (K :
     (x y : G) :
     ∫ k : ↥K, √(P.harishChandraRho K (x * ((k : G) * y))) ∂TauCeti.haarProb ↥K =
       √(P.harishChandraRho K x) * P.harishChandraXi K y := by
-  obtain ⟨p, l, hx⟩ := P.exists_coe_mul_coe_eq K hPK x
+  obtain ⟨p, l, hx⟩ := exists_mul_eq_of_mul_eq_univ hPK x
   simp only [P.harishChandraRho_mul_eq_mul K hx, Real.sqrt_mul (P.harishChandraRho_nonneg K x),
     integral_const_mul, harishChandraXi_def]
   rw [← integral_mul_left_eq_self (fun k : ↥K ↦ √(P.harishChandraRho K ((k : G) * y))) l]
@@ -354,7 +355,7 @@ theorem harishChandraXi_eq_one_of_modularCharacter_eq_one
     (hPK : (P : Set G) * (K : Set G) = univ) (hP : (modularCharacter : ↥P →* ℝ≥0) = 1) (g : G) :
     P.harishChandraXi K g = 1 := by
   have hρ (x : G) : P.harishChandraRho K x = 1 := by
-    obtain ⟨p, k, rfl⟩ := P.exists_coe_mul_coe_eq K hPK x
+    obtain ⟨p, k, rfl⟩ := exists_mul_eq_of_mul_eq_univ hPK x
     rw [P.harishChandraRho_mul K p k.property, hP, one_apply, NNReal.coe_one]
   simp [harishChandraXi_def, hρ]
 
@@ -364,7 +365,7 @@ theorem harishChandraXi_top_eq_one [LocallyCompactSpace G] [LocallyCompactSpace 
     (hG : (modularCharacter : G →* ℝ≥0) = 1) (g : G) :
     (⊤ : Subgroup G).harishChandraXi K g = 1 := by
   refine harishChandraXi_eq_one_of_modularCharacter_eq_one ⊤ K
-    (eq_univ_of_forall fun x ↦ ⟨x, trivial, 1, K.one_mem, mul_one x⟩) (MonoidHom.ext fun p ↦ ?_) g
+    (by rw [coe_top, univ_mul_of_one_mem K.one_mem]) (MonoidHom.ext fun p ↦ ?_) g
   rw [← (topContinuousMulEquiv (G := G)).modularCharacter_apply p, hG, one_apply, one_apply]
 
 /-- If `G = P K` and `P` is commutative, then `Ξ = 1`. -/
@@ -388,7 +389,7 @@ theorem exists_harishChandraXi_mul_le (hPK : (P : Set G) * (K : Set G) = univ) {
   refine integral_mono (P.continuous_sqrt_harishChandraRho_mul K hPK _).integrable_of_compactSpace
     ((P.continuous_sqrt_harishChandraRho_mul K hPK _).integrable_of_compactSpace.const_mul _)
     fun k ↦ ?_
-  obtain ⟨p, l, hkg⟩ := P.exists_coe_mul_coe_eq K hPK ((k : G) * g)
+  obtain ⟨p, l, hkg⟩ := exists_mul_eq_of_mul_eq_univ hPK ((k : G) * g)
   rw [← mul_assoc, P.harishChandraRho_mul_eq_mul K hkg,
     Real.sqrt_mul (P.harishChandraRho_nonneg K _), mul_comm]
   exact mul_le_mul_of_nonneg_right
@@ -443,18 +444,11 @@ theorem harishChandraXi_le_one [LocallyCompactSpace G] (hG : (modularCharacter :
   have hint : Integrable (fun k : ↥K ↦ P.harishChandraRho K ((k : G) * g))
       (TauCeti.haarProb ↥K) :=
     Continuous.integrable_of_compactSpace (by fun_prop (disch := exact hPK))
-  -- Integrate the inequality `ρ^{1/2} ≤ (ρ + 1) / 2`.
-  calc P.harishChandraXi K g
-      ≤ ∫ k : ↥K, (P.harishChandraRho K ((k : G) * g) + 1) / 2 ∂TauCeti.haarProb ↥K := by
-        rw [harishChandraXi_def]
-        refine integral_mono
-          (P.continuous_sqrt_harishChandraRho_mul K hPK g).integrable_of_compactSpace
-          ((hint.add (integrable_const 1)).div_const 2) fun k ↦ ?_
-        have h := Real.sq_sqrt (P.harishChandraRho_nonneg K ((k : G) * g))
-        linarith [two_mul_le_add_sq (√(P.harishChandraRho K ((k : G) * g))) 1]
-    _ = 1 := by
-        rw [integral_div, integral_add hint (integrable_const 1), hρ]
-        simp
+  have h := Real.strictConcaveOn_sqrt.concaveOn.le_map_integral
+    Real.continuous_sqrt.continuousOn isClosed_Ici
+    (.of_forall fun k : ↥K ↦ P.harishChandraRho_nonneg K ((k : G) * g)) hint
+    (P.continuous_sqrt_harishChandraRho_mul K hPK g).integrable_of_compactSpace
+  rwa [← harishChandraXi_def, hρ, Real.sqrt_one] at h
 
 /-- **Two-sided translates of `Ξ` by compact sets**: if `G = P K` and `S₁, S₂ ⊆ G` are compact,
 there is `C > 0` such that `Ξ(s₁ g s₂) ≤ C Ξ(g)` for all `g ∈ G`, `s₁ ∈ S₁` and `s₂ ∈ S₂`. -/

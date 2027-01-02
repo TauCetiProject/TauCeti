@@ -9,13 +9,18 @@ public import TauCeti.RepresentationTheory.Automorphic.HarishChandraXi.Basic
 public import TauCeti.RepresentationTheory.Compact.RegularRepresentation
 public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Subgroup
-import TauCeti.RepresentationTheory.Compact.Averaging
+import TauCeti.RepresentationTheory.Coinduced.Supplement
+import TauCeti.RepresentationTheory.Continuous.Average
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
+import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -33,9 +38,9 @@ function `Ξ` (`Subgroup.harishChandraXi`) is its matrix coefficient at the `K`-
 The representation is realized in the compact picture, on the space `L²(K)^{P ∩ K}` of left
 `(P ∩ K)`-invariant functions in `L²(K)`, for the Haar probability measure on `K`. A continuous
 `(P ∩ K)`-invariant function `f` on `K` extends to `F(p k) = δ_P(p)^{1/2} f(k)` on `G`, where `δ_P`
-is the modular character of `P`, and `π(g) f` is the restriction to `K` of `x ↦ F(x g)`. This
-preserves the `L²` norm because `|F|²` transforms under `P` by `δ_P`
-(`Subgroup.integral_mul_right_eq_of_modularCharacter_smul`), and such `f` are dense.
+is the modular character of `P` (`Representation.coindResEquivOfMulEqUniv`), and `π(g) f` is the
+restriction to `K` of `x ↦ F(x g)`. This preserves the `L²` norm because `|F|²` transforms under `P`
+by `δ_P` (`Subgroup.integral_mul_right_eq_of_modularCharacter_smul`), and such `f` are dense.
 
 ## Main definitions
 
@@ -97,12 +102,11 @@ section InvariantFunctions
 variable (P K : Subgroup G)
 
 omit [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] in
-/-- The space `C(K)^{P ∩ K}` of continuous left `(P ∩ K)`-invariant functions on `K`. -/
-private def invContinuousSubmodule : Submodule ℂ C(↥K, ℂ) where
-  carrier := {f | ∀ (m : P.subgroupOf K) (k : ↥K), f ((m : ↥K) * k) = f k}
-  add_mem' hf hg m k := by simp [hf m k, hg m k]
-  zero_mem' _ _ := rfl
-  smul_mem' c f hf m k := by simp [hf m k]
+/-- The space `C(K)^{P ∩ K}` of continuous left `(P ∩ K)`-invariant functions on `K`, as the
+continuous coinduction of the trivial representation of `P ∩ K`. -/
+private abbrev invContinuousSubmodule : Submodule ℂ C(↥K, ℂ) :=
+  (ContRepresentation.trivial ℂ ↥(P.subgroupOf K) ℂ).coindV
+    (TauCeti.ContinuousMonoidHom.subgroupSubtype (P.subgroupOf K))
 
 variable [CompactSpace ↥K]
 
@@ -122,59 +126,30 @@ private theorem inner_invContinuousToLp (f₁ f₂ : invContinuousSubmodule P K)
       ∫ k : ↥K, f₂.val k * starRingEnd ℂ (f₁.val k) ∂TauCeti.haarProb ↥K := by
   rw [Submodule.coe_inner, coe_invContinuousToLp, coe_invContinuousToLp, ContinuousMap.inner_toLp]
 
-omit [MeasurableSpace G] [BorelSpace G] [CompactSpace ↥K] in
-/-- The left translates of a function on `K` by elements of `P ∩ K`. -/
-private def leftTranslates (f : C(↥K, ℂ)) : C(↥(P.subgroupOf K), C(↥K, ℂ)) :=
-  ContinuousMap.curry ⟨fun x ↦ f ((x.1 : ↥K)⁻¹ * x.2), by fun_prop⟩
-
-omit [MeasurableSpace G] [BorelSpace G] [CompactSpace ↥K] in
-private theorem leftTranslates_apply (f : C(↥K, ℂ)) (m : ↥(P.subgroupOf K)) :
-    leftTranslates P K f m = f.comp (.mulLeft (m : ↥K)⁻¹) :=
-  rfl
-
-private theorem haarAverage_leftTranslates_mem [IsClosed (P : Set G)] (f : C(↥K, ℂ)) :
-    TauCeti.haarAverage ↥(P.subgroupOf K) (𝕜 := ℂ) (leftTranslates P K f) ∈
-      invContinuousSubmodule P K := by
-  intro m₀ k
-  have heval (x : ↥K) := (ContinuousMap.evalCLM (M := ℂ) ℂ x).haarAverage_comp_comm
-    (G := ↥(P.subgroupOf K)) (leftTranslates P K f)
-  simp only [ContinuousMap.evalCLM_apply] at heval
-  rw [← heval, ← heval, ← TauCeti.haarAverage_comp_mulLeft ↥(P.subgroupOf K) _ m₀]
-  congr 1
-  ext m
-  simp [leftTranslates_apply, mul_assoc]
-
 private theorem denseRange_invContinuousToLp [IsClosed (P : Set G)] :
     DenseRange (invContinuousToLp P K) := by
   refine Metric.denseRange_iff.mpr fun v ε hε ↦ ?_
   obtain ⟨f, hf⟩ := Metric.denseRange_iff.mp
     (ContinuousMap.toLp_denseRange (E := ℂ) (TauCeti.haarProb ↥K) ℂ (by norm_num)) v.val ε hε
-  -- The average of `f` over `P ∩ K` is as close to the invariant vector `v` as `f` is.
-  refine ⟨⟨_, haarAverage_leftTranslates_mem P K f⟩, hf.trans_le' ?_⟩
-  set F := ContinuousMap.toLp 2 (TauCeti.haarProb ↥K) ℂ f
-  have hint : Integrable (fun m : ↥(P.subgroupOf K) ↦ TauCeti.leftRegularLp ℂ ↥K (m : ↥K) F)
-      (TauCeti.haarProb ↥(P.subgroupOf K)) :=
-    ((TauCeti.continuous_leftRegularLp_apply F).comp
-      continuous_subtypeVal).integrable_of_compactSpace
-  have havg : ContinuousMap.toLp 2 (TauCeti.haarProb ↥K) ℂ
-      (TauCeti.haarAverage ↥(P.subgroupOf K) (𝕜 := ℂ) (leftTranslates P K f)) =
-      ∫ m : ↥(P.subgroupOf K), TauCeti.leftRegularLp ℂ ↥K (m : ↥K) F
-        ∂TauCeti.haarProb ↥(P.subgroupOf K) := by
-    rw [← ContinuousLinearMap.haarAverage_comp_comm, TauCeti.haarAverage_apply]
-    exact integral_congr_ae (.of_forall fun m ↦ (TauCeti.leftRegularLp_toLp f (m : ↥K)).symm)
-  have hle (m : ↥(P.subgroupOf K)) :
-      ‖TauCeti.leftRegularLp ℂ ↥K (m : ↥K) F - v.val‖ ≤ ‖F - v.val‖ := by
+  -- `σ` is the representation of `P ∩ K` on `C(K)` by left translation.
+  let σ := (ContRepresentation.trivial ℂ ↥K ℂ).coind₁.restrict (P.subgroupOf K).subtype
+  let T := ContinuousMap.toLp (E := ℂ) 2 (TauCeti.haarProb ↥K) ℂ
+  have hσ : Continuous fun m ↦ σ m f :=
+    (ContinuousMap.curry ⟨fun x : ↥(P.subgroupOf K) × ↥K ↦ f ((x.1 : ↥K)⁻¹ * x.2),
+      by fun_prop⟩).continuous
+  let F := ∫ m, σ m f ∂TauCeti.haarProb ↥(P.subgroupOf K)
+  have hF (m : ↥(P.subgroupOf K)) (k : ↥K) : F ((m : ↥K) * k) = F k := by
+    simpa [σ, F] using congr($(σ.integral_apply_mem_invariants (TauCeti.haarProb _) f m⁻¹) k)
+  -- The average `F` of `f` over `P ∩ K` is as close to the invariant vector `v` as `f` is.
+  have hball : T F ∈ Metric.closedBall v.val (dist (T f) v.val) := by
+    rw [← T.integral_comp_comm hσ.integrable_of_compactSpace]
+    refine (convex_closedBall _ _).integral_mem Metric.isClosed_closedBall (.of_forall fun m ↦ ?_)
+      (T.continuous.comp hσ).integrable_of_compactSpace
+    have h := ((TauCeti.isUnitary_leftRegularLp ℂ ↥K).isometry (m : ↥K)).dist_eq (T f) v.val
     have hv : TauCeti.leftRegularLp ℂ ↥K (m : ↥K) v.val = v.val := v.property m
-    rw [← (TauCeti.isUnitary_leftRegularLp ℂ ↥K).norm_map (m : ↥K) (F - v.val), map_sub, hv]
-  rw [dist_comm, dist_comm v.val, Subtype.dist_eq, coe_invContinuousToLp, havg, dist_eq_norm,
-    dist_eq_norm]
-  calc _ = ‖∫ m : ↥(P.subgroupOf K), (TauCeti.leftRegularLp ℂ ↥K (m : ↥K) F - v.val)
-        ∂TauCeti.haarProb ↥(P.subgroupOf K)‖ := by
-        rw [integral_sub hint (integrable_const _)]
-        simp
-    _ ≤ ‖F - v.val‖ := by
-        simpa using norm_integral_le_of_norm_le_const
-          (μ := TauCeti.haarProb ↥(P.subgroupOf K)) (.of_forall hle)
+    rw [TauCeti.leftRegularLp_toLp, hv] at h
+    exact h.le
+  exact ⟨⟨F, hF⟩, (dist_comm _ _).trans_lt (hball.trans_lt (dist_comm v.val _ ▸ hf))⟩
 
 end InvariantFunctions
 
@@ -186,98 +161,93 @@ omit [MeasurableSpace G] [BorelSpace G]
 
 variable (P K : Subgroup G) [LocallyCompactSpace ↥P]
 
-open Classical in
-/-- The extension `F(p k) = δ_P(p)^{1/2} f(k)` of `f ∈ C(K)^{P ∩ K}` to `P K`, and by `0` to `G`. -/
-private def extend (f : invContinuousSubmodule P K) (g : G) : ℂ :=
-  if h : ∃ p : ↥P, ∃ k : ↥K, (p : G) * k = g then
-    (√(modularCharacter h.choose : ℝ) : ℂ) * f.val h.choose_spec.choose
-  else 0
+/-- The character `δ_P^{1/2}`, as a one-dimensional complex representation of `P`. -/
+private def sqrtModularRepresentation : Representation ℂ ↥P ℂ :=
+  .ofLinearCharacter (((Complex.ofRealHom.comp NNReal.toRealHom).toMonoidHom.comp
+    NNReal.sqrtHom.toMonoidHom).comp modularCharacter).toHomUnits
 
-variable [CompactSpace ↥K]
+private theorem sqrtModularRepresentation_apply (p : ↥P) (z : ℂ) :
+    sqrtModularRepresentation P p z = (√(modularCharacter p : ℝ) : ℂ) * z := by
+  simp [sqrtModularRepresentation, NNReal.sqrtHom]
+
+variable [CompactSpace ↥K] (hPK : (P : Set G) * (K : Set G) = univ)
+
+private theorem trivial_eq_sqrtModularRepresentation (x : ↥(P ⊓ K)) :
+    Representation.trivial ℂ ↥(P ⊓ K) ℂ x =
+      sqrtModularRepresentation P (inclusion inf_le_left x) := by
+  have h := (P.harishChandraRho_coe K (inclusion inf_le_left x)).symm.trans
+    (P.harishChandraRho_eq_one_of_mem K x.property.2)
+  ext
+  simp [sqrtModularRepresentation_apply, h]
+
+/-- The extension `F(p k) = δ_P(p)^{1/2} f(k)` of `f ∈ C(K)^{P ∩ K}` to `G = P K`, an element of the
+coinduction of `δ_P^{1/2}`. -/
+private def extend :
+    invContinuousSubmodule P K →ₗ[ℂ] (sqrtModularRepresentation P).coindV P.subtype :=
+  (Representation.coindResEquivOfMulEqUniv _ _ (trivial_eq_sqrtModularRepresentation P K)
+    hPK).symm.toLinearMap ∘ₗ
+    { toFun f := ⟨f.val, fun m k ↦ f.property ⟨inclusion inf_le_right m, m.property.1⟩ k⟩
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl }
 
 private theorem extend_mul (f : invContinuousSubmodule P K) (p : ↥P) (k : ↥K) :
-    extend P K f ((p : G) * k) = (√(modularCharacter p : ℝ) : ℂ) * f.val k := by
-  have hex : ∃ q : ↥P, ∃ l : ↥K, (q : G) * l = (p : G) * k := ⟨p, k, rfl⟩
-  rw [extend, dite_eq_left hex]
-  set q := hex.choose
-  set l := hex.choose_spec.choose
-  have hql : (q : G) * l = (p : G) * k := hex.choose_spec.choose_spec
-  have hδ : (modularCharacter q : ℝ) = modularCharacter p := by
-    rw [← P.harishChandraRho_mul K q l.property, hql, P.harishChandraRho_mul K p k.property]
-  have hm : ((l * k⁻¹ : ↥K) : G) ∈ P := by
-    have h : (l : G) * (k : G)⁻¹ = (q : G)⁻¹ * p := by
-      rw [mul_inv_eq_iff_eq_mul, mul_assoc, ← hql, inv_mul_cancel_left]
-    simpa [h] using P.mul_mem (P.inv_mem q.property) p.property
-  rw [hδ, ← f.property ⟨l * k⁻¹, hm⟩ k, inv_mul_cancel_right]
+    (extend P K hPK f).val ((p : G) * k) = (√(modularCharacter p : ℝ) : ℂ) * f.val k :=
+  (Representation.coindResEquivOfMulEqUniv_symm_apply_mul _ hPK _ p k).trans
+    (sqrtModularRepresentation_apply P p _)
 
 private theorem extend_coe (f : invContinuousSubmodule P K) (k : ↥K) :
-    extend P K f k = f.val k := by
-  simpa using extend_mul P K f 1 k
+    (extend P K hPK f).val k = f.val k :=
+  Representation.coindResEquivOfMulEqUniv_symm_apply _ hPK _ k
 
-private theorem extend_mul_left (hPK : (P : Set G) * (K : Set G) = univ)
-    (f : invContinuousSubmodule P K) (p : ↥P) (x : G) :
-    extend P K f ((p : G) * x) = (√(modularCharacter p : ℝ) : ℂ) * extend P K f x := by
-  obtain ⟨q, hq, k, hk, rfl⟩ := Set.mem_mul.mp (hPK ▸ mem_univ x)
-  have h := extend_mul P K f (p * ⟨q, hq⟩) ⟨k, hk⟩
-  rw [Subgroup.coe_mul, mul_assoc, map_mul, NNReal.coe_mul, Real.sqrt_mul (NNReal.coe_nonneg _),
-    Complex.ofReal_mul, mul_assoc] at h
-  rw [h, extend_mul P K f ⟨q, hq⟩ ⟨k, hk⟩]
-
-private theorem extend_add (hPK : (P : Set G) * (K : Set G) = univ)
-    (f₁ f₂ : invContinuousSubmodule P K) (x : G) :
-    extend P K (f₁ + f₂) x = extend P K f₁ x + extend P K f₂ x := by
-  obtain ⟨p, hp, k, hk, rfl⟩ := Set.mem_mul.mp (hPK ▸ mem_univ x)
-  simp [fun f ↦ extend_mul P K f ⟨p, hp⟩ ⟨k, hk⟩, mul_add]
-
-private theorem extend_smul (hPK : (P : Set G) * (K : Set G) = univ) (c : ℂ)
-    (f : invContinuousSubmodule P K) (x : G) :
-    extend P K (c • f) x = c * extend P K f x := by
-  obtain ⟨p, hp, k, hk, rfl⟩ := Set.mem_mul.mp (hPK ▸ mem_univ x)
-  simp [fun f ↦ extend_mul P K f ⟨p, hp⟩ ⟨k, hk⟩, mul_left_comm]
+private theorem extend_mul_left (f : invContinuousSubmodule P K) (p : ↥P) (x : G) :
+    (extend P K hPK f).val ((p : G) * x) =
+      (√(modularCharacter p : ℝ) : ℂ) * (extend P K hPK f).val x :=
+  ((extend P K hPK f).property p x).trans (sqrtModularRepresentation_apply P p _)
 
 variable [T2Space G]
 
-private theorem continuous_extend (hPK : (P : Set G) * (K : Set G) = univ)
-    (f : invContinuousSubmodule P K) : Continuous (extend P K f) := by
+private theorem continuous_extend (f : invContinuousSubmodule P K) :
+    Continuous (extend P K hPK f).val := by
   have hm : IsProperMap fun x : ↥P × ↥K ↦ (x.1 : G) * x.2 :=
     P.isClosed_of_weaklyLocallyCompactSpace.isProperMap_mul_of_isCompact
       (isCompact_iff_compactSpace.mpr inferInstance)
-  have hsurj : Function.Surjective fun x : ↥P × ↥K ↦ (x.1 : G) * x.2 := fun g ↦ by
-    obtain ⟨p, hp, k, hk, h⟩ := Set.mem_mul.mp (hPK ▸ mem_univ g)
-    exact ⟨(⟨p, hp⟩, ⟨k, hk⟩), h⟩
+  have hsurj : Function.Surjective fun x : ↥P × ↥K ↦ (x.1 : G) * x.2 := fun g ↦
+    Prod.exists.mpr (exists_mul_eq_of_mul_eq_univ hPK g)
   refine (hm.isClosedMap.isQuotientMap hm.continuous hsurj).continuous_iff.mpr ?_
   have := TauCeti.continuous_modularCharacter (G := ↥P)
   exact Continuous.congr (f := fun x : ↥P × ↥K ↦ (√(modularCharacter x.1 : ℝ) : ℂ) * f.val x.2)
-    (by fun_prop) fun x ↦ (extend_mul P K f x.1 x.2).symm
+    (by fun_prop) fun x ↦ (extend_mul P K hPK f x.1 x.2).symm
 
 /-- The action of `g` on `C(K)^{P ∩ K}`: extend to `G`, translate on the right, restrict to `K`. -/
-private def act (hPK : (P : Set G) * (K : Set G) = univ) (g : G) :
-    invContinuousSubmodule P K →ₗ[ℂ] invContinuousSubmodule P K where
-  toFun f := ⟨⟨fun k ↦ extend P K f ((k : G) * g),
+private def act (g : G) : invContinuousSubmodule P K →ₗ[ℂ] invContinuousSubmodule P K where
+  toFun f := ⟨⟨fun k ↦ (extend P K hPK f).val ((k : G) * g),
     (continuous_extend P K hPK f).comp (by fun_prop)⟩, fun m k ↦ by
       have h := extend_mul_left P K hPK f ⟨(m : ↥K), m.property⟩ ((k : G) * g)
       rw [← P.harishChandraRho_coe K, P.harishChandraRho_eq_one_of_mem K (m : ↥K).property] at h
       simpa [mul_assoc] using h⟩
-  map_add' f₁ f₂ := Subtype.ext <| ContinuousMap.ext fun _ ↦ extend_add P K hPK f₁ f₂ _
-  map_smul' c f := Subtype.ext <| ContinuousMap.ext fun _ ↦ extend_smul P K hPK c f _
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
 
-private theorem act_apply (hPK : (P : Set G) * (K : Set G) = univ) (g : G)
-    (f : invContinuousSubmodule P K) (k : ↥K) :
-    (act P K hPK g f).val k = extend P K f ((k : G) * g) :=
+private theorem act_apply (g : G) (f : invContinuousSubmodule P K) (k : ↥K) :
+    (act P K hPK g f).val k = (extend P K hPK f).val ((k : G) * g) :=
   rfl
 
-private theorem act_one (hPK : (P : Set G) * (K : Set G) = univ) (f : invContinuousSubmodule P K) :
-    act P K hPK 1 f = f := by
+private theorem extend_act (g : G) (f : invContinuousSubmodule P K) :
+    extend P K hPK (act P K hPK g f) =
+      (sqrtModularRepresentation P).coind P.subtype g (extend P K hPK f) :=
+  Representation.coindRes_injective (trivial_eq_sqrtModularRepresentation P K) hPK <|
+    Subtype.ext <| funext fun k ↦ by
+      rw [Representation.coindRes_apply, Representation.coindRes_apply, extend_coe, act_apply,
+        Representation.coe_coind_apply]
+
+private theorem act_one (f : invContinuousSubmodule P K) : act P K hPK 1 f = f := by
   ext k
   rw [act_apply, mul_one, extend_coe]
 
-private theorem act_mul (hPK : (P : Set G) * (K : Set G) = univ) (g₁ g₂ : G)
-    (f : invContinuousSubmodule P K) :
+private theorem act_mul (g₁ g₂ : G) (f : invContinuousSubmodule P K) :
     act P K hPK (g₁ * g₂) f = act P K hPK g₁ (act P K hPK g₂ f) := by
   ext k
-  obtain ⟨p, hp, l, hl, h⟩ := Set.mem_mul.mp (hPK ▸ mem_univ ((k : G) * g₁))
-  rw [act_apply, act_apply, ← mul_assoc, ← h, extend_mul P K _ ⟨p, hp⟩ ⟨l, hl⟩, mul_assoc,
-    extend_mul_left P K hPK f ⟨p, hp⟩, act_apply]
+  rw [act_apply, act_apply, extend_act, Representation.coe_coind_apply, mul_assoc]
 
 end Action
 
@@ -289,7 +259,7 @@ private theorem norm_invContinuousToLp_act [LocallyCompactSpace G] [T2Space G]
   have hc := continuous_extend P K hPK f
   -- The function `|F|²` on `G` transforms under `P` by `δ_P`.
   have h := P.integral_mul_right_eq_of_modularCharacter_smul K hG hPK (TauCeti.haarProb ↥K)
-    (φ := fun x ↦ extend P K f x * starRingEnd ℂ (extend P K f x))
+    (φ := fun x ↦ (extend P K hPK f).val x * starRingEnd ℂ ((extend P K hPK f).val x))
     (hc.mul (Complex.continuous_conj.comp hc)) (fun p x ↦ by
       have hp : (√(modularCharacter p : ℝ) : ℂ) * √(modularCharacter p : ℝ) =
           (modularCharacter p : ℝ) := by
@@ -413,7 +383,8 @@ theorem continuous_trivialNormalizedInduction_apply (hG : (modularCharacter : G 
     (denseRange_invContinuousToLp P K) (forall_mem_range.mpr fun f ↦ ?_) v
   simp only [trivialNormalizedInduction_invContinuousToLp]
   let F : C(G × ↥K, ℂ) :=
-    ⟨fun x ↦ extend P K f ((x.2 : G) * x.1), (continuous_extend P K hPK f).comp (by fun_prop)⟩
+    ⟨fun x ↦ (extend P K hPK f).val ((x.2 : G) * x.1),
+      (continuous_extend P K hPK f).comp (by fun_prop)⟩
   exact continuous_induced_rng.mpr ((ContinuousMap.toLp 2 (TauCeti.haarProb ↥K) ℂ).continuous.comp
     (ContinuousMap.curry F).continuous)
 
@@ -426,7 +397,7 @@ theorem trivialNormalizedInduction_apply_sphericalVector_of_mem
   rw [trivialNormalizedInductionSphericalVector, trivialNormalizedInduction_invContinuousToLp]
   congr 1
   ext l
-  exact extend_coe P K _ (l * ⟨k, hk⟩)
+  exact extend_coe P K hPK _ (l * ⟨k, hk⟩)
 
 /-- **Harish-Chandra's `Ξ` function is a matrix coefficient** ([BP15], §1.5, pp. 29–30):
 `⟪e_K, π(g) e_K⟫_ℂ = Ξ(g)` for all `g ∈ G`. -/
@@ -438,9 +409,9 @@ theorem inner_trivialNormalizedInductionSphericalVector (hG : (modularCharacter 
   rw [trivialNormalizedInductionSphericalVector, trivialNormalizedInduction_invContinuousToLp,
     inner_invContinuousToLp, harishChandraXi_def, ← integral_complex_ofReal]
   refine integral_congr_ae (.of_forall fun k ↦ ?_)
-  obtain ⟨p, hp, l, hl, h⟩ := Set.mem_mul.mp (hPK ▸ mem_univ ((k : G) * g))
+  obtain ⟨p, l, h⟩ := exists_mul_eq_of_mul_eq_univ hPK ((k : G) * g)
   simp only [act_apply, ← h]
-  rw [extend_mul P K _ ⟨p, hp⟩ ⟨l, hl⟩, P.harishChandraRho_mul K ⟨p, hp⟩ hl]
+  rw [extend_mul P K hPK _ p l, P.harishChandraRho_mul K p l.property]
   simp [invOne]
 
 end Representation
