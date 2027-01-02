@@ -103,20 +103,24 @@ theorem mem_smoothSquareIntegrable_of_mem_cuspForms
   have hχu := representation_mem_leftEquivariant hχ u
   have hΓu := mem_leftInvariant_iff.1
     (representation_mem_leftInvariant (mem_cuspForms.1 hf).1.left u)
-  obtain ⟨c, hc⟩ := hasRapidDecay_iff.1
-    (hasRapidDecay_representation_of_mem_cuspForms C hf (1 / 2) (t := (√2)⁻¹) (by positivity) u) 0
-  generalize UniversalEnvelopingAlgebra.representation ℂ _ _ u f = F at hχu hΓu hc ⊢
+  have hdecay := hasRapidDecay_representation_of_mem_cuspForms C hf (1 / 2) (t := (√2)⁻¹)
+    (by positivity) u
+  generalize UniversalEnvelopingAlgebra.representation ℂ _ _ u f = F at hχu hΓu hdecay ⊢
   -- The elements that preserve `‖F‖` form a subgroup, so every orbit of it meets the Siegel domain.
   let S : Subgroup (GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ]) :=
-    { carrier := {δ | ∀ x, ‖F.val (δ * x)‖ = ‖F.val x‖}
-      mul_mem' := fun ha hb x ↦ by rw [mul_assoc, ha, hb]
-      one_mem' := fun x ↦ by rw [one_mul]
-      inv_mem' := fun {a} ha x ↦ by rw [← ha, mul_inv_cancel_left] }
-  refine ⟨c, fun x ↦ ?_⟩
-  obtain ⟨δ, hδ⟩ := RealSiegel.exists_smul_mem_standardDomain_and_abs_det_eq_one (Δ := S) le_rfl
-    le_rfl (fun γ hγ y ↦ by rw [hΓu γ hγ]) (fun z hz ↦ norm_apply_smul hχu ⟨z, hΔ' hz⟩) x
-  rw [← δ.property x]
-  simpa [Subgroup.smul_def] using hc ⟨_, hδ⟩
+    { carrier := {δ | ∀ x, ‖F.val (δ • x)‖ = ‖F.val x‖}
+      mul_mem' := fun ha hb x ↦ by rw [mul_smul, ha, hb]
+      one_mem' := fun x ↦ by rw [one_smul]
+      inv_mem' := fun {a} ha x ↦ by rw [← ha, smul_inv_smul] }
+  have hS δ : δ ∈ S ↔ ∀ x, ‖F.val (δ • x)‖ = ‖F.val x‖ := Iff.rfl
+  have hQ : rationalSubgroup (Fin n) ≤ S := fun γ hγ ↦ (hS γ).2 fun x ↦ by
+    rw [smul_eq_mul, hΓu γ hγ]
+  have hA : (Units.posRealSubgroup (Matrix (Fin n) (Fin n) ℝ)).prod ⊥ ≤ S := fun z hz ↦
+    (hS z).2 fun x ↦ by rw [← norm_apply_smul hχu ⟨z, hΔ' hz⟩ x, Subgroup.smul_def]
+  have h := hdecay.iInf_smul (Δ := S) H.nonneg
+    (fun δ x ↦ by rw [Subgroup.smul_def, (hS δ).1 δ.property])
+    (RealSiegel.exists_smul_mem_standardDomain_and_abs_det_eq_one le_rfl le_rfl hQ hA)
+  simpa using hasRapidDecay_iff.1 h 0
 
 /-- **A cuspidal function on `GLₙ` with a unitary character is a cusp form if and only if it is
 bounded, if and only if it is rapidly decreasing on the quotient.** Let `f` be a left
