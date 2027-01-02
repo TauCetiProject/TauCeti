@@ -67,6 +67,8 @@ is unique, with no hypothesis on `f`.
   equal to `f t y`, and the increment is `(∑ i, b i) • f t y`.
 * `TauCeti.ButcherTableau.forall_increment_zero_right_eq_iff`: the method is consistent with `f`
   exactly when `∑ i, b i = 1` or `f = 0`.
+* `TauCeti.ButcherTableau.increment_of_forall_eq`: for a field that does not depend on the state the
+  method is the quadrature rule with weights `b` and nodes `c`.
 * `TauCeti.ButcherTableau.continuous_increment_of_isExplicit`: for an explicit tableau and a
   jointly continuous field the increment function is jointly continuous.
 
@@ -352,6 +354,33 @@ theorem forall_increment_zero_right_eq_iff :
   · rintro (hb | rfl) t y
     · rw [hb, one_smul]
     · simp
+
+/-! ### Fields that do not depend on the state -/
+
+/-- If the field does not depend on the state, the only stage vector consists of its values at the
+stage times. -/
+theorem isStage_iff_of_forall_eq (hf : ∀ r u v, f r u = f r v) :
+    T.IsStage f t y h k ↔ k = fun i ↦ f (t + T.c i * h) y := by
+  rw [isStage_iff, funext_iff]
+  exact forall_congr' fun i ↦ by rw [hf _ _ y]
+
+/-- If the field does not depend on the state, the stages are its values at the stage times, for
+every tableau and every step. -/
+theorem stages_of_forall_eq (hf : ∀ r u v, f r u = f r v) :
+    T.stages f t y h = fun i ↦ f (t + T.c i * h) y :=
+  stages_eq_of_isStage ((isStage_iff_of_forall_eq hf).2 rfl) fun _ ↦ (isStage_iff_of_forall_eq hf).1
+
+/-- **Runge–Kutta methods as quadrature rules.** If the field does not depend on the state, the
+increment is the quadrature sum `∑ i, b i • f (t + c i h)` for the integral of the field over the
+step; the matrix of the tableau plays no role. -/
+theorem increment_of_forall_eq (hf : ∀ r u v, f r u = f r v) :
+    T.increment f t y h = ∑ i, T.b i • f (t + T.c i * h) y := by
+  rw [increment_def, stages_of_forall_eq hf]
+
+/-- If the field does not depend on the state, neither does the increment. -/
+theorem increment_eq_increment_of_forall_eq (hf : ∀ r u v, f r u = f r v) (t : ℝ) (y y' : E)
+    (h : ℝ) : T.increment f t y h = T.increment f t y' h := by
+  simp only [increment_of_forall_eq hf, hf _ y y']
 
 /-! ### Continuity -/
 

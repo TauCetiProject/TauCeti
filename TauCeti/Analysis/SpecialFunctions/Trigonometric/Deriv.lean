@@ -76,7 +76,8 @@ Mathlib's `HasDerivAt.arctan`.
 
 Differentiating Mathlib's `Real.deriv_arctan` twice more gives the second and third derivatives
 `-2x / (1 + x²)²` and `(6x² - 2) / (1 + x²)³` of `Real.arctan` (`Real.iteratedDeriv_two_arctan`,
-`Real.iteratedDeriv_three_arctan`).
+`Real.iteratedDeriv_three_arctan`). The first derivative is at most `1`, so `arctan` is
+`1`-Lipschitz (`Real.lipschitzWith_arctan`).
 -/
 
 public section
@@ -129,6 +130,13 @@ theorem hasDerivAt_cot {x : ℝ} (hx : sin x ≠ 0) : HasDerivAt cot (-(sin x ^ 
 @[simp]
 theorem deriv_cot (x : ℝ) : deriv cot x = -(sin x ^ 2)⁻¹ := by
   rw [cot_eq_reflected_tan, deriv_comp_const_sub, deriv_tan, cos_pi_div_two_sub, one_div]
+
+/-- The real arctangent is `1`-Lipschitz. -/
+theorem lipschitzWith_arctan : LipschitzWith 1 arctan :=
+  lipschitzWith_of_nnNorm_deriv_le differentiable_arctan fun x ↦ by
+    rw [deriv_arctan, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one,
+      norm_of_nonneg (by positivity)]
+    exact div_le_one_of_le₀ (le_add_of_nonneg_right (sq_nonneg x)) (by positivity)
 
 /-- The second derivative of `arctan` is `x ↦ -2x / (1 + x²)²`. -/
 theorem iteratedDeriv_two_arctan :

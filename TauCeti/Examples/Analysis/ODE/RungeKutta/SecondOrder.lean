@@ -14,16 +14,15 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 These examples test `TauCeti.ButcherTableau.heun_defect_le` and
 `TauCeti.ButcherTableau.explicitMidpoint_defect_le` on the equation `y' = t²` on `ℝ`, whose
 solution through `y 0 = 0` is `y = t³ / 3`. The field does not depend on the state, so `L = 0`;
-the derivative `y' r = r²` is `2`-Lipschitz on `[0, 1]`, and its derivative `y₂ r = 2 r` is
-`2`-Lipschitz, so `M₂ = M₃ = 2`.
+the derivative `y' r = r²` is `2 b`-Lipschitz on `[0, b]`, and its derivative `y₂ r = 2 r` is
+`2`-Lipschitz, so `M₂ = 2 b` and `M₃ = 2`.
 
-* The defect of Heun's method at `t = 0` is `h³ / 3 - h³ / 2 = -h³ / 6`, of absolute value
-  `M₃ h³ / 12`.
-* The defect of the explicit midpoint method at `t = 0` is `h³ / 3 - h³ / 4 = h³ / 12`, which is
-  `M₃ h³ / 24`.
+* The defect of Heun's method is `-h³ / 6`, of absolute value `M₃ h³ / 12`.
+* The defect of the explicit midpoint method is `h³ / 12`, which is `M₃ h³ / 24`.
 
 Both defect bounds are therefore attained, and exchanging the constants `1/12` and `1/24` would
-make the bound for Heun's method false.
+make the bound for Heun's method false. The global errors of both methods for this equation are in
+`TauCeti.Examples.Analysis.ODE.RungeKutta.ErrorBounds`.
 -/
 
 public section
@@ -31,9 +30,16 @@ public section
 namespace TauCeti.Examples.SecondOrder
 
 open TauCeti TauCeti.ButcherTableau Set
+open scoped NNReal
 
 /-- The field `f r u = r²` on `ℝ`, independent of the state. -/
 def sqField (r _ : ℝ) : ℝ := r ^ 2
+
+/-- The value of `sqField` is the square of the time. -/
+theorem sqField_apply (r u : ℝ) : sqField r u = r ^ 2 := (rfl)
+
+/-- The field `sqField` does not depend on the state. -/
+theorem sqField_eq_sqField (r u v : ℝ) : sqField r u = sqField r v := (rfl)
 
 /-- The curve `t ↦ t³ / 3` solves `y' = t²` on every set. -/
 theorem isIntegralCurveOn_cube (s : Set ℝ) : IsIntegralCurveOn (fun r ↦ r ^ 3 / 3) sqField s :=
@@ -44,10 +50,11 @@ theorem isIntegralCurveOn_cube (s : Set ℝ) : IsIntegralCurveOn (fun r ↦ r ^ 
 theorem lipschitzWith_sqField (r : ℝ) : LipschitzWith 0 (sqField r) :=
   LipschitzWith.const' _
 
-/-- Along `t ↦ t³ / 3` the velocity `r ↦ r²` is `2`-Lipschitz on `[0, 1]`. -/
-theorem lipschitzOnWith_sq : LipschitzOnWith 2 (fun r ↦ sqField r (r ^ 3 / 3)) (Icc 0 1) := by
+/-- Along `t ↦ t³ / 3` the velocity `r ↦ r²` is `2 b`-Lipschitz on `[0, b]`. -/
+theorem lipschitzOnWith_sq (b : ℝ≥0) :
+    LipschitzOnWith (2 * b) (fun r ↦ sqField r (r ^ 3 / 3)) (Icc 0 b) := by
   refine LipschitzOnWith.of_dist_le_mul fun x hx z hz ↦ ?_
-  simp only [sqField, Real.dist_eq, NNReal.coe_ofNat]
+  simp only [sqField, Real.dist_eq, NNReal.coe_mul, NNReal.coe_ofNat]
   rw [show x ^ 2 - z ^ 2 = (x + z) * (x - z) by ring, abs_mul,
     abs_of_nonneg (by linarith [hx.1, hz.1])]
   gcongr
@@ -63,40 +70,42 @@ theorem lipschitzOnWith_two_mul (s : Set ℝ) : LipschitzOnWith 2 (fun r : ℝ �
   refine (LipschitzWith.of_dist_le_mul fun x z ↦ ?_).lipschitzOnWith
   simp [Real.dist_eq]
 
-/-- The defect of Heun's method for `y' = t²` along `t ↦ t³ / 3` at `t = 0` is `-h³ / 6`. -/
-theorem heun_defect_sqField (h : ℝ) :
-    oneStepDefect (heun.increment sqField) (fun r ↦ r ^ 3 / 3) 0 h = -(h ^ 3 / 6) := by
+/-- The defect of Heun's method for `y' = t²` along `t ↦ t³ / 3` is `-h³ / 6` at every time. -/
+theorem heun_defect_sqField (t h : ℝ) :
+    oneStepDefect (heun.increment sqField) (fun r ↦ r ^ 3 / 3) t h = -(h ^ 3 / 6) := by
   simp [oneStepDefect_def, sqField]
   ring
 
-/-- The defect of the explicit midpoint method for `y' = t²` along `t ↦ t³ / 3` at `t = 0` is
-`h³ / 12`. -/
-theorem explicitMidpoint_defect_sqField (h : ℝ) :
-    oneStepDefect (explicitMidpoint.increment sqField) (fun r ↦ r ^ 3 / 3) 0 h = h ^ 3 / 12 := by
+/-- The defect of the explicit midpoint method for `y' = t²` along `t ↦ t³ / 3` is `h³ / 12` at
+every time. -/
+theorem explicitMidpoint_defect_sqField (t h : ℝ) :
+    oneStepDefect (explicitMidpoint.increment sqField) (fun r ↦ r ^ 3 / 3) t h = h ^ 3 / 12 := by
   simp [oneStepDefect_def, sqField]
   ring
 
-/-- The bound of `TauCeti.ButcherTableau.heun_defect_le` on `[0, 1]`, with `L = 0` and
-`M₂ = M₃ = 2`, is `h³ / 6`, and it is attained at `t = 0`. -/
-example {h : ℝ} (hh : 0 ≤ h) (h1 : h ≤ 1) :
-    ‖oneStepDefect (heun.increment sqField) (fun r ↦ r ^ 3 / 3) 0 h‖ = h ^ 3 / 6 ∧
-      ‖oneStepDefect (heun.increment sqField) (fun r ↦ r ^ 3 / 3) 0 h‖ ≤
-        ((2 : NNReal) / 12 + (0 : NNReal) * (2 : NNReal) / 4) * h ^ 3 := by
-  refine ⟨?_, heun_defect_le (isIntegralCurveOn_cube _) (fun r _ ↦ lipschitzWith_sqField r)
-    lipschitzOnWith_sq (fun r _ ↦ hasDerivWithinAt_sq _ r) (lipschitzOnWith_two_mul _) le_rfl hh
-    (by simpa using h1)⟩
+/-- The bound of `TauCeti.ButcherTableau.heun_defect_le` on `[0, b]`, with `L = 0`, `M₂ = 2 b` and
+`M₃ = 2`, is `h³ / 6`, and it is attained at every time. -/
+example {b : ℝ≥0} {t h : ℝ} (ht : 0 ≤ t) (hh : 0 ≤ h) (hth : t + h ≤ b) :
+    ‖oneStepDefect (heun.increment sqField) (fun r ↦ r ^ 3 / 3) t h‖ =
+      ((2 : ℝ≥0) / 12 + (0 : ℝ≥0) * (2 * b : ℝ≥0) / 4) * h ^ 3 := by
+  refine (heun_defect_le (isIntegralCurveOn_cube _) (fun r _ ↦ lipschitzWith_sqField r)
+    (lipschitzOnWith_sq b) (fun r _ ↦ hasDerivWithinAt_sq _ r) (lipschitzOnWith_two_mul _) ht hh
+    hth).antisymm ?_
   rw [heun_defect_sqField, norm_neg, Real.norm_of_nonneg (by positivity)]
+  norm_num
+  linarith
 
-/-- The bound of `TauCeti.ButcherTableau.explicitMidpoint_defect_le` on `[0, 1]`, with `L = 0`
-and `M₂ = M₃ = 2`, is `h³ / 12`, and it is attained at `t = 0`. -/
-example {h : ℝ} (hh : 0 ≤ h) (h1 : h ≤ 1) :
-    ‖oneStepDefect (explicitMidpoint.increment sqField) (fun r ↦ r ^ 3 / 3) 0 h‖ = h ^ 3 / 12 ∧
-      ‖oneStepDefect (explicitMidpoint.increment sqField) (fun r ↦ r ^ 3 / 3) 0 h‖ ≤
-        ((2 : NNReal) / 24 + (0 : NNReal) * (2 : NNReal) / 8) * h ^ 3 := by
-  refine ⟨?_, explicitMidpoint_defect_le (isIntegralCurveOn_cube _)
-    (fun r _ ↦ lipschitzWith_sqField r) lipschitzOnWith_sq (fun r _ ↦ hasDerivWithinAt_sq _ r)
-    (lipschitzOnWith_two_mul _) le_rfl hh (by simpa using h1)⟩
+/-- The bound of `TauCeti.ButcherTableau.explicitMidpoint_defect_le` on `[0, b]`, with `L = 0`,
+`M₂ = 2 b` and `M₃ = 2`, is `h³ / 12`, and it is attained at every time. -/
+example {b : ℝ≥0} {t h : ℝ} (ht : 0 ≤ t) (hh : 0 ≤ h) (hth : t + h ≤ b) :
+    ‖oneStepDefect (explicitMidpoint.increment sqField) (fun r ↦ r ^ 3 / 3) t h‖ =
+      ((2 : ℝ≥0) / 24 + (0 : ℝ≥0) * (2 * b : ℝ≥0) / 8) * h ^ 3 := by
+  refine (explicitMidpoint_defect_le (isIntegralCurveOn_cube _)
+    (fun r _ ↦ lipschitzWith_sqField r) (lipschitzOnWith_sq b)
+    (fun r _ ↦ hasDerivWithinAt_sq _ r) (lipschitzOnWith_two_mul _) ht hh hth).antisymm ?_
   rw [explicitMidpoint_defect_sqField, Real.norm_of_nonneg (by positivity)]
+  norm_num
+  linarith
 
 /-- The explicit midpoint method has the Lipschitz constant `L + (h / 2) L²` of Mirzaei 2024,
 Example 2.3, and the same constant as Heun's method. -/
