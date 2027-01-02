@@ -48,6 +48,8 @@ section over `U` is determined by its restriction to `U ∩ D(a)`.
 * `TauCeti.AlgebraicGeometry.StructureSheaf.toOpenₗ_bijective_of_two_le_depth`: for a finite
   module over a Noetherian ring, `M → M~(U)` is bijective when `depth M_p ≥ 2` at every prime
   `p ∉ U`.
+* `TauCeti.AlgebraicGeometry.tilde_toOpen_bijective_of_isWeaklyRegular`: the same for the sheaf `M~`
+  on the scheme `Spec R`.
 * `TauCeti.AlgebraicGeometry.tilde_toOpen_bijective_of_two_le_depth`: the same statement for the
   sheaf of modules `M~` on the scheme `Spec R`.
 * `TauCeti.AlgebraicGeometry.Spec.presheaf_map_leTop_bijective_iff`: restriction of sections of
@@ -230,6 +232,17 @@ theorem Spec.presheaf_map_leTop_bijective_iff {R : Type u} [CommRing R]
 
 variable {R : CommRingCat.{u}}
 
+/-- **Algebraic Hartogs principle for `M~` on `Spec R`.** Let `a, b` be a weakly `M`-regular
+sequence. If `D(a)` and `D(b)` lie in the open subset `U` of `Spec R`, then `M → M~(U)` is
+bijective. -/
+theorem tilde_toOpen_bijective_of_isWeaklyRegular (M : ModuleCat.{u} R) {U : (Spec R).Opens}
+    {a b : R} (h : IsWeaklyRegular M [a, b]) (haU : PrimeSpectrum.basicOpen a ≤ U)
+    (hbU : PrimeSpectrum.basicOpen b ≤ U) : Function.Bijective (tilde.toOpen M U).hom :=
+  -- By definition, `tilde.toOpen M U` is `toOpenₗ R M U` followed by an isomorphism of modules of
+  -- sections; the composite is unfolded by `exact`, as Mathlib states no lemma for it.
+  ((tilde.modulesSpecToSheafIso M).app _).symm.toLinearEquiv.bijective.comp
+    (StructureSheaf.toOpenₗ_bijective_of_isWeaklyRegular h haU hbU)
+
 /-- **Hartogs principle for `M~` on `Spec R`.** Let `M` be a finite module over a Noetherian ring
 `R` and `U` an open subset of `Spec R` such that `depth M_p ≥ 2` for every prime `p ∉ U`. Then
 `M → M~(U)` is bijective: every section of `M~` over `U` comes from a unique element of `M`.
@@ -241,10 +254,9 @@ theorem tilde_toOpen_bijective_of_two_le_depth [IsNoetherianRing R] (M : ModuleC
     (h : ∀ p : PrimeSpectrum R, p ∉ U → 2 ≤ depth (ModuleCat.of (Localization.AtPrime p.asIdeal)
       (LocalizedModule p.asIdeal.primeCompl M))) :
     Function.Bijective (tilde.toOpen M U).hom :=
-  -- By definition, `tilde.toOpen M U` is `toOpenₗ R M U` followed by an isomorphism of modules of
-  -- sections; the composite is unfolded by `exact`, as Mathlib states no lemma for it.
-  ((tilde.modulesSpecToSheafIso M).app _).symm.toLinearEquiv.bijective.comp
-    (StructureSheaf.toOpenₗ_bijective_of_two_le_depth U h)
+  have ⟨_, _, hreg, ha, hb⟩ :=
+    StructureSheaf.exists_isWeaklyRegular_basicOpen_le_of_two_le_depth U h
+  tilde_toOpen_bijective_of_isWeaklyRegular M hreg ha hb
 
 /-- Let `C` be a flat `R`-algebra and `W` an open subset of `Spec R` containing `D(a)` and `D(b)`
 for a weakly regular sequence `a, b` on `R`. Then restriction of global sections
