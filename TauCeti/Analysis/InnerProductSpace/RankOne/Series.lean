@@ -162,7 +162,7 @@ theorem apply_eq_smul
   exact ho.2 (i := ⟨i, h⟩) (j := ⟨k, hk⟩) fun e ↦ hi (congrArg Subtype.val e)
 
 /-- Each nonzero weight belongs to the real spectrum for an orthonormal family on the support. -/
-theorem mem_spectrum [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
+theorem mem_spectrum [NormedSpace ℝ E]
     (ho : Orthonormal 𝕜 fun i : {i // lam i ≠ 0} ↦ φ i)
     {k : ι} (hk : lam k ≠ 0) :
     lam k ∈ spectrum ℝ T :=
@@ -189,7 +189,7 @@ theorem le_one
 /-- For nonnegative weights and vectors orthonormal on the support, the real spectrum lies
 in `[0, 1]` exactly when each weight is at most one. -/
 theorem spectrum_subset_Icc_iff [CompleteSpace E]
-    [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
+    [NormedSpace ℝ E]
     (h₀ : ∀ i, 0 ≤ lam i)
     (ho : Orthonormal 𝕜 fun i : {i // lam i ≠ 0} ↦ φ i) :
     spectrum ℝ T ⊆ Set.Icc 0 1 ↔ ∀ k, lam k ≤ 1 := by
