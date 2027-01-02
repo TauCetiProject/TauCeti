@@ -174,7 +174,6 @@ private abbrev isometryToCLM (u : H₂.form.isometryGroup) : V₂ →L[K] V₂ :
 omit [LocallyCompactSpace F] [IsUltrametricDist K] [NormedSpace F V₁] [IsScalarTower F K V₁]
   [NormedSpace F V₂] [IsScalarTower F K V₂] [NormedAddCommGroup E] [NormedSpace ℝ E] in
 private theorem liftSet_eq_preimage
-    [TopologicalSpace H₂.form.isometryGroup]
     {C : Set (V₁ →L[K] V₁)} {s : (V₁ →L[K] V₁) → (V₂ →L[K] V₁)}
     {J : Subgroup H₂.form.isometryGroup} {U' : Set (V₂ →L[K] V₂)}
     (hU'eq : isometryToCLM H₂ ⁻¹' U' = J)
