@@ -15,10 +15,14 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 
 public import Mathlib.LinearAlgebra.Unimodular
+public import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.Algebra.Module.LinearMap.End
+import TauCeti.LinearAlgebra.End.GeomSum
 import TauCeti.LinearAlgebra.Matrix.Transvection.Invariant
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.LocalRing.Module
+import TauCeti.RingTheory.Nilpotent.GeomSum
 
 /-!
 # Rank-one coinvariants of unipotent endomorphisms
@@ -26,6 +30,8 @@ import TauCeti.RingTheory.LocalRing.Module
 `HasRankOneCoinvariants` means that the quotient by the image of the endomorphism minus
 the identity is linearly equivalent to the coefficient ring. `hasRankOneCoinvariants_congr_iff`
 shows that this property is invariant under an intertwining linear equivalence.
+`hasRankOneCoinvariants_pow_iff` gives invariance under powers when `u - 1` is nilpotent
+and the exponent is a unit in the scalar ring.
 On a free rank-two module,
 `hasRankOneCoinvariants_of_sq_eq_zero_of_isUnimodular` gives rank-one coinvariants when
 `u - 1` is square-zero and its image contains a unimodular vector. Over a local ring,
@@ -141,6 +147,15 @@ theorem HasRankOneCoinvariants.finrank_eq_one [StrongRankCondition O]
     (h : HasRankOneCoinvariants u) : finrank O (T ⧸ LinearMap.range (u - 1)) = 1 :=
   let ⟨e⟩ := h
   e.finrank_eq.trans (finrank_self O)
+
+/-- For an endomorphism of a module over a ring `O`, free rank-one coinvariants are invariant
+under taking the `n`th power if the endomorphism minus the identity is nilpotent and `n` is a
+unit in `O`. -/
+theorem hasRankOneCoinvariants_pow_iff (u : End O T) (hu : IsNilpotent (u - 1)) {n : ℕ}
+    (hn : IsUnit (n : O)) : HasRankOneCoinvariants (u ^ n) ↔ HasRankOneCoinvariants u := by
+  have hn' : IsUnit (n : End O T) := isUnit_natCast_of_isUnit hn
+  rw [hasRankOneCoinvariants_iff, hasRankOneCoinvariants_iff,
+    u.range_pow_sub_one_of_isUnit_geom_sum (hu.isUnit_geom_sum hn')]
 
 end Ring
 

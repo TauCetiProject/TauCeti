@@ -7,16 +7,15 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import TauCeti.Algebra.Module.LinearMap.EndQuotient
-import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.LinearAlgebra.End.GeomSum
 
 /-!
 # Geometric sums of endomorphisms congruent to the identity
 
 The reduction of endomorphisms over the residue ring, `Ideal.endMapQuot`, agrees with Mathlib's
-reduction of linear maps, `LinearMap.reduceModIdeal`. The image of `f ^ n - 1` is the image of
-the geometric sum `∑ i < n, f ^ i` under `f - 1`. An endomorphism congruent to the identity modulo
-`IM` has geometric sum congruent to scalar multiplication, and taking a power whose exponent lies
-in `I` improves the congruence to `I²M`.
+reduction of linear maps, `LinearMap.reduceModIdeal`. An endomorphism congruent to the identity
+modulo `IM` has geometric sum congruent to scalar multiplication, and taking a power whose
+exponent lies in `I` improves the congruence to `I²M`.
 -/
 
 public section
@@ -33,13 +32,6 @@ theorem Ideal.endMapQuot_eq_reduceModIdeal (I : Ideal R) (f : Module.End R M) :
   simp [Ideal.endMapQuot_eq_mapQSMulTop]
 
 namespace Module.End
-
-/-- The image of `f ^ n - 1` is the image of the length-`n` geometric sum of `f` under
-`f - 1`. -/
-theorem range_pow_sub_one_eq_map_range_geom_sum (f : End R M) (n : ℕ) :
-    LinearMap.range (f ^ n - 1) =
-      (LinearMap.range (∑ i ∈ Finset.range n, f ^ i)).map (f - 1) := by
-  rw [← mul_geom_sum, mul_eq_comp, LinearMap.range_comp]
 
 /-- If `f` is the identity modulo `IM`, its geometric sum of length `n` acts as `n`
 modulo `IM`. -/
