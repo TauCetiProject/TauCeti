@@ -8,22 +8,26 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Diagonal.Basic
+import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
-# Four-term Stirling expansion of the real Gamma function
+# Four-term Stirling expansion of the Gamma function
 
-Adding the normalized lower and upper diagonal incomplete Gamma expansions from
-`TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Diagonal.Basic`
-(`TauCeti.isBigO_mul_lowerIncompleteGamma_diag_sub` and
-`TauCeti.isBigO_mul_Gamma_sub_lowerIncompleteGamma_diag_sub`) cancels every odd-order term and
-recovers the four-term Poincaré-type Stirling expansion of `a^{1/2 - a} e^a Γ(a)` as `a → +∞` with
-remainder `O(a^{-4})` (DLMF 5.11.3–5.11.4). Inverting the truncated asymptotic series yields the
-companion four-term expansion of `(a^{1/2 - a} e^a Γ(a))⁻¹` with remainder `O(a^{-4})`.
+The four-term Poincaré-type expansion of `z^{1/2 - z} e^z Γ(z)` as `z → ∞` in a sector
+`|arg z| ≤ π - δ`, with remainder `O(z^{-4})` (DLMF 5.11.3–5.11.4), comes from Stirling's series for
+`log Γ` by applying the exponential series. Its restriction to the positive axis is the expansion of
+the real function `a^{1/2 - a} e^a Γ(a)` as `a → +∞`. Inverting the truncated asymptotic series
+yields the companion four-term expansion of `(a^{1/2 - a} e^a Γ(a))⁻¹` with remainder `O(a^{-4})`.
 
 ## Main results
 
+* `Complex.isBigO_mul_Gamma_sub_stirling`: four-term Stirling expansion
+  `z^{1/2 - z} e^z Γ(z) = √(2π) (1 + 1/(12 z) + 1/(288 z²) - 139/(51840 z³)) + O(z^{-4})`
+  as `z → ∞` in `|arg z| ≤ π - δ` (DLMF 5.11.3–5.11.4).
 * `TauCeti.isBigO_mul_Gamma_sub_stirling`: four-term Stirling expansion
   `a^{1/2 - a} e^a Γ(a) = √(2π) (1 + 1/(12 a) + 1/(288 a²) - 139/(51840 a³)) + O(a^{-4})`
   as `a → +∞` (DLMF 5.11.3–5.11.4).
@@ -49,43 +53,92 @@ open scoped Topology
 
 namespace TauCeti
 
+/-- The exponential series applied to the first two terms of Stirling's series for `log Γ`, in the
+variable `u = z⁻¹`. -/
+private theorem isBigO_cexp_sub_stirling_poly {l : Filter ℂ} {u r : ℂ → ℂ}
+    (hu : Tendsto u l (𝓝 0))
+    (hr : (fun z => r z - (u z / 12 - u z ^ 3 / 360)) =O[l] fun z => u z ^ 5) :
+    (fun z => Complex.exp (r z) - (1 + u z / 12 + u z ^ 2 / 288 - 139 * u z ^ 3 / 51840))
+      =O[l] fun z => u z ^ 4 := by
+  set g : PowerSeries ℂ := .C (1 / 12) * .X - .C (1 / 360) * .X ^ 3
+  have hg : PowerSeries.constantCoeff g = 0 := by simp [g]
+  have hcoeff (k : ℕ) : PowerSeries.coeff k g =
+      (if k = 1 then 1 / 12 else 0) - if k = 3 then 1 / 360 else 0 := by
+    simp [g, PowerSeries.coeff_X, PowerSeries.coeff_X_pow]
+  obtain ⟨C, -, hC⟩ := PowerSeries.exists_norm_cexp_sub_eval_trunc_subst_exp_le 4 1 1
+  have hr4 := hr.trans_isLittleO
+    ((isLittleO_pow_pow (𝕜 := ℂ) (by decide : 4 < 5)).comp_tendsto hu)
+  refine .of_bound C ?_
+  filter_upwards [hr4.bound one_pos, hu.norm.eventually_le_const (by simp : ‖(0 : ℂ)‖ < 1)]
+    with z hz hz1
+  have h := hC g hg (fun p hp => by rw [hcoeff]; interval_cases p <;> norm_num) (u z) (r z) hz1 (by
+    rw [PowerSeries.eval_trunc]
+    refine le_of_eq_of_le (congrArg norm ?_) (hz.trans_eq (by simp))
+    norm_num [Finset.sum_range_succ, hcoeff]
+    ring)
+  rw [norm_pow]
+  refine le_of_eq_of_le (congrArg norm ?_) h
+  rw [PowerSeries.eval_trunc]
+  norm_num [Finset.sum_range_succ, PowerSeries.coeff_subst_eq_sum_range _ hg,
+    PowerSeries.coeff_exp, pow_succ, PowerSeries.coeff_mul, Finset.Nat.antidiagonal_succ, hcoeff,
+    PowerSeries.coeff_one, Nat.factorial]
+  ring
+
+/-- **Stirling's expansion in a sector** (DLMF 5.11.3–5.11.4): as `z → ∞` in `|arg z| ≤ π - δ`,
+`z^{1/2 - z} e^z Γ(z) = √(2π) (1 + 1/(12 z) + 1/(288 z²) - 139/(51840 z³)) + O(z^{-4})`, with the
+principal power. -/
+theorem _root_.Complex.isBigO_mul_Gamma_sub_stirling {δ : ℝ} (hδ : 0 < δ) :
+    (fun z : ℂ => z ^ (1 / 2 - z) * Complex.exp z * Complex.Gamma z -
+      Real.sqrt (2 * Real.pi) *
+        (1 + 1 / (12 * z) + 1 / (288 * z ^ 2) - 139 / (51840 * z ^ 3)))
+      =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | |z.arg| ≤ Real.pi - δ}] fun z => (z ^ 4)⁻¹ := by
+  set l := Bornology.cobounded ℂ ⊓ 𝓟 {z : ℂ | |z.arg| ≤ Real.pi - δ}
+  have hu : Tendsto (fun z : ℂ => z⁻¹) l (𝓝 0) := tendsto_inv₀_cobounded.mono_left inf_le_left
+  have hne : ∀ᶠ z : ℂ in l, z ≠ 0 := mem_inf_of_left (Bornology.eventually_ne_cobounded 0)
+  have hsec : ∀ᶠ z : ℂ in l, |z.arg| ≤ Real.pi - δ := mem_inf_of_right (mem_principal_self _)
+  have hr : (fun z => stirlingRemainder z - (z⁻¹ / 12 - z⁻¹ ^ 3 / 360)) =O[l]
+      fun z => z⁻¹ ^ 5 := by
+    refine .of_bound (1 / 1260 / Real.sin (δ / 2) ^ 6) ?_
+    filter_upwards [hne, hsec] with z hz hzδ
+    have h := (norm_stirlingSeriesRemainder_lt_of_abs_arg_le (n := 3) (by norm_num) hδ hzδ hz).le
+    have hs : stirlingSeriesRemainder 3 z = stirlingRemainder z - (z⁻¹ / 12 - z⁻¹ ^ 3 / 360) := by
+      rw [stirlingSeriesRemainder_succ, stirlingSeriesRemainder_succ, stirlingSeriesRemainder_one,
+        stirlingTerm_one, stirlingTerm_two]
+      field_simp
+      ring
+    rw [hs, stirlingTerm_three] at h
+    refine h.trans_eq ?_
+    rw [norm_div, norm_mul, norm_pow, norm_pow, norm_inv, norm_one, Complex.norm_ofNat]
+    field_simp
+  refine ((isBigO_cexp_sub_stirling_poly hu hr).const_mul_left
+    (Real.sqrt (2 * Real.pi) : ℂ)).congr' ?_ (.of_forall fun z => inv_pow z 4)
+  filter_upwards [hne, hsec] with z hz hzδ
+  have hΓ := Gamma_eq_sqrt_two_pi_mul_exp (Complex.mem_slitPlane_of_abs_arg_le hδ hzδ hz)
+  have hcancel : z ^ (1 / 2 - z) * Complex.exp z * Complex.exp ((z - 1 / 2) * Complex.log z - z +
+      stirlingRemainder z) = Complex.exp (stirlingRemainder z) := by
+    rw [Complex.cpow_def_of_ne_zero hz, ← Complex.exp_add, ← Complex.exp_add]
+    ring_nf
+  rw [hΓ, ← hcancel]
+  field_simp
+
 /-- **DLMF 5.11.3–5.11.4**: four-term Stirling asymptotic expansion of `a^{1/2 - a} e^a Γ(a)` as
 `a → +∞`, with remainder `O(a^{-4})`. -/
 theorem isBigO_mul_Gamma_sub_stirling :
     (fun a : ℝ => a ^ (1 / 2 - a) * Real.exp a * Real.Gamma a -
       Real.sqrt (2 * Real.pi) * (1 + 1 / (12 * a) + 1 / (288 * a ^ 2) - 139 / (51840 * a ^ 3)))
       =O[atTop] fun a : ℝ => a ^ (-4 : ℝ) := by
-  have htot := isBigO_mul_lowerIncompleteGamma_diag_sub.add
-    isBigO_mul_Gamma_sub_lowerIncompleteGamma_diag_sub
-  refine ((isBigO_refl (fun a : ℝ => a ^ (-1 / 2 : ℝ)) atTop).mul htot).congr' ?_ ?_
-  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with a ha
-    have hp (p : ℝ) : a ^ (-1 / 2 : ℝ) * a ^ p = a ^ (p - 1 / 2) := by
-      rw [← Real.rpow_add ha]; congr 1; ring
-    have hn (k : ℕ) : a ^ (-(k : ℝ)) = 1 / a ^ k := by
-      rw [Real.rpow_neg ha.le, Real.rpow_natCast, one_div]
-    have hp0 : a ^ (-1 / 2 : ℝ) * a ^ (1 - a) = a ^ (1 / 2 - a) := by
-      rw [hp]; congr 1; ring
-    have hp1 : a ^ (-1 / 2 : ℝ) * a ^ (1 / 2 : ℝ) = 1 := by rw [hp]; norm_num
-    have hp2 : a ^ (-1 / 2 : ℝ) * a ^ (-1 / 2 : ℝ) = 1 / a := by
-      have heq : (-1 / 2 : ℝ) - 1 / 2 = -((1 : ℕ) : ℝ) := by norm_num
-      rw [hp, heq, hn 1, pow_one]
-    have hp3 : a ^ (-1 / 2 : ℝ) * a ^ (-3 / 2 : ℝ) = 1 / a ^ 2 := by
-      have heq : (-3 / 2 : ℝ) - 1 / 2 = -((2 : ℕ) : ℝ) := by norm_num
-      rw [hp, heq, hn 2]
-    have hp4 : a ^ (-1 / 2 : ℝ) * a ^ (-5 / 2 : ℝ) = 1 / a ^ 3 := by
-      have heq : (-5 / 2 : ℝ) - 1 / 2 = -((3 : ℕ) : ℝ) := by norm_num
-      rw [hp, heq, hn 3]
-    have hpi : 2 * Real.sqrt (Real.pi / 2) = Real.sqrt (2 * Real.pi) := by
-      rw [Real.sqrt_div Real.pi_pos.le, Real.sqrt_mul zero_le_two]
-      have : (2 : ℝ) / Real.sqrt 2 = Real.sqrt 2 := by
-        rw [div_eq_iff (Real.sqrt_pos.mpr two_pos).ne', Real.mul_self_sqrt zero_le_two]
-      linear_combination Real.sqrt Real.pi * this
-    linear_combination
-      Real.exp a * Real.Gamma a * hp0 - Real.sqrt (2 * Real.pi) * hp1 - hpi * (a ^ (-1 / 2 : ℝ) *
-        a ^ (1 / 2 : ℝ)) - (Real.sqrt (2 * Real.pi) / 12) * hp2 -
-        (Real.sqrt (2 * Real.pi) / 288) * hp3 + (139 * Real.sqrt (2 * Real.pi) / 51840) * hp4
-  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with a ha
-    rw [← Real.rpow_add ha]; congr 1; ring
+  -- the positive axis lies in the sector `|arg z| ≤ π / 2`
+  have ht := Complex.tendsto_ofReal_atTop_cobounded_sector (half_le_self Real.pi_nonneg)
+  refine Asymptotics.IsBigO.of_norm_norm ((((Complex.isBigO_mul_Gamma_sub_stirling
+    Real.pi_div_two_pos).comp_tendsto ht).norm_norm).congr' ?_ ?_)
+  · filter_upwards [eventually_gt_atTop 0] with a ha
+    rw [← Complex.norm_real]
+    push_cast [Complex.ofReal_cpow ha.le]
+    rw [Function.comp_apply, Complex.Gamma_ofReal]
+  · filter_upwards [eventually_gt_atTop 0] with a ha
+    rw [Function.comp_apply, ← Complex.ofReal_pow, ← Complex.ofReal_inv, Complex.norm_real,
+      Real.rpow_neg ha.le]
+    norm_cast
 
 private theorem eventually_one_le_stirling :
     ∀ᶠ a : ℝ in atTop, 1 ≤ a ^ (1 / 2 - a) * Real.exp a * Real.Gamma a := by
