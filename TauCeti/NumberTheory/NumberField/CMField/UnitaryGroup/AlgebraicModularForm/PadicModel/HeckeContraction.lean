@@ -18,21 +18,17 @@ Let `w` be a split finite place of a CM field `E` and `k : ℕ`. Read a coinduce
 weight `(μ', e')` `p`-adically through `j : ℂ →+* F`, and form its model
 `F(g) = M ρ_{μ',e'}(g)⁻¹ j(f(g))` for a coordinate matrix `M`, where `ρ_{μ',e'}` is the `p`-adic
 weight (`TauCeti.CMType.padicWeightRep`). The coset representatives `x` of the Hecke operator
-`T_{w,n-k}` act on such models through the matrices `ρ_{μ,e}(x)`, whose entries are bounded;
-dividing by an entry of largest norm gives an operator that does not increase sup norms and
-multiplies the model of every `f` with Hecke polynomial `P` at `w` by `a · j(P.coeff k)`, whenever
-`M` intertwines the two weights on `ι_w(GL_n(E_w))`. If `w` does not lie above `p`, the matrices
-are `1` and `a = -1`. The model is written out from `padicWeightRep` and `padicValues` because
+`T_{w,n-k}` act on such models through the matrices `ρ_{μ,e}(x)`, whose entries are bounded.
+Rescaling this translation sum by a nonzero scalar `a` (equal to `-1` when `w` does not lie above
+`p`, where the matrices are `1`) yields a contractive operator; multiplying it by the signed
+residue-cardinality factor `(-1)^(n - k) · |𝓞_E / w|^(n - k).choose 2` for `k ≤ n`, and taking the
+zero operator for `k > n`, preserves the sup-norm contraction and multiplies the model of every `f`
+with Hecke polynomial `P` at `w` by `a · j(P.coeff k)`, whenever `M` intertwines the two weights on
+`ι_w(GL_n(E_w))`. The model is written out from `padicWeightRep` and `padicValues` because
 `MonoidHom.twistedModel` requires a Kronecker-split weight.
 
 ## Main results
 
-* `TauCeti.finiteAdelicUnitaryGroup.padicComponents_ofSplitPlace_of_ne`: the component of `ι_w(g)`
-  at an embedding is `1` unless the prime that the embedding induces is `w` or `conj w`.
-* `TauCeti.finiteAdelicUnitaryGroup.padicComponents_ofSplitPlace_of_notMem`: all components of
-  `ι_w(g)` are `1` if `w` does not lie above `p`.
-* `TauCeti.CMType.padicWeightRep_ofSplitPlace_of_notMem`: the `p`-adic weight is trivial on
-  `ι_w(GL_n(E_w))` if `w` does not lie above `p`.
 * `TauCeti.CMType.finsum_padicValues_mul_ofSplitPlace`: the coset representatives of `T_{w,k}`
   multiply the `p`-adic values of a spherical eigenvector by its eigenvalue.
 * `TauCeti.CMType.exists_heckeContraction_of_hasSplitHeckePolynomialAt`: the Hecke contraction
@@ -42,8 +38,7 @@ are `1` and `a = -1`. The model is written out from `padicWeightRep` and `padicV
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-`New.padicComponents_ofSplitPlace` and `New.GaloisRep.exists_padicModel_hecke_contraction` in
-`src/Lib/GaloisRep/WeightCongruence.lean`.
+`New.GaloisRep.exists_padicModel_hecke_contraction` in `src/Lib/GaloisRep/WeightCongruence.lean`.
 -/
 
 public section
@@ -54,36 +49,6 @@ open IsDedekindDomain Matrix NumberField Representation TauCeti.DualWeylModule
   HeckeRing.GLn
 open scoped Pointwise
 
-namespace TauCeti.finiteAdelicUnitaryGroup
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
-  [DecidableEq ι] {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
-  {T : Type*} (σ : T → E →+* F) {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
-
-/-- The component of `ι_w(g)` at `τ` is `1` if the prime that `σ τ` induces is neither `w` nor
-`conj w`. -/
-theorem padicComponents_ofSplitPlace_of_ne (g : GL ι (w.adicCompletion E)) {τ : T}
-    (h₁ : (σ τ).padicPrime p ≠ w) (h₂ : (σ τ).padicPrime p ≠ w.conjPlace) :
-    padicComponents p σ (ofSplitPlace E ι w hw g) τ = 1 := by
-  ext a b
-  have h := congrArg (fun x : GL ι (((σ τ).padicPrime p).adicCompletion E) ↦ x.val a b)
-    (proj_ofSplitPlace_of_ne hw h₁ h₂ g)
-  simp only [proj_apply] at h
-  rw [padicComponents_apply, GeneralLinearGroup.map_apply, RingHom.finiteAdeleRingExtension_apply,
-    h, Units.val_one, Units.val_one, Matrix.one_apply, Matrix.one_apply]
-  split_ifs <;> simp
-
-/-- If `w` does not lie above `p`, every component of `ι_w(g)` is `1`. -/
-theorem padicComponents_ofSplitPlace_of_notMem (hp : (p : 𝓞 E) ∉ w.asIdeal)
-    (g : GL ι (w.adicCompletion E)) : padicComponents p σ (ofSplitPlace E ι w hw g) = 1 :=
-  funext fun τ ↦ by
-    -- the right side `(1 : T → GL ι F) τ` is `1` by definition
-    have hmem := RingHom.natCast_p_mem_padicPrime (σ τ) p
-    refine padicComponents_ofSplitPlace_of_ne p σ hw g (fun h ↦ hp (h ▸ hmem)) fun h ↦ hp ?_
-    exact (HeightOneSpectrum.natCast_mem_asIdeal_conjPlace_iff w p).mp (h ▸ hmem)
-
-end TauCeti.finiteAdelicUnitaryGroup
-
 namespace TauCeti.CMType
 
 open TauCeti.finiteAdelicUnitaryGroup
@@ -91,17 +56,14 @@ open TauCeti.finiteAdelicUnitaryGroup
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
   (Φ : CMType E) {n : ℕ} (μ : InfinitePlace E → YoungDiagram) (e : InfinitePlace E → ℤ)
   [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
-  {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
   {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
 
 local notation "X" => FramedHermitianSpace.standard E (Fin n)
 local notation "K₀" => integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)
 
-/-- If `w` does not lie above `p`, the `p`-adic weight is trivial on `ι_w(GL_n(E_w))`. -/
-theorem padicWeightRep_ofSplitPlace_of_notMem (hp : (p : 𝓞 E) ∉ w.asIdeal)
-    (g : GL (Fin n) (w.adicCompletion E)) :
-    Φ.padicWeightRep μ e p j (ofSplitPlace E (Fin n) w hw g) = 1 := by
-  rw [padicWeightRep_apply, padicComponents_ofSplitPlace_of_notMem p _ hw hp, map_one]
+section
+
+variable {F : Type*} [CommRing F] (j : ℂ →+* F)
 
 /-- If `f` is spherical at `w` and `T_{w,k} f = t • f`, then the sum of the `p`-adic values of `f`
 at `g ι_w(q η_k)`, over the coset representatives `q η_k` of `T_{w,k}`, is `j t` times the
@@ -130,6 +92,12 @@ theorem finsum_padicValues_mul_ofSplitPlace {ϖ : w.adicCompletionIntegers E}
       j (WeylCoord.toCoords _ _ (v.val g) i)) hkey
   simpa [map_sum, Submodule.coe_sum, Finset.sum_apply, coe_coind_apply, mul_assoc,
     WeylCoord.toCoords_apply] using h
+
+end
+
+section
+
+variable {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
 
 /-- **Hecke contraction on `p`-adic models.** For a split place `w` and `k : ℕ` there are a scalar
 `a ≠ 0`, equal to `-1` if `w` does not lie above `p`, and a linear operator `T` that does not
@@ -183,7 +151,7 @@ theorem exists_heckeContraction_of_hasSplitHeckePolynomialAt (k : ℕ) :
       j (t ⟨n - k, by omega⟩) • Φ.padicValues μ' e' j f g := by
     rw [← finsum_eq_sum_of_fintype]
     -- `((⟨n - k, _⟩ : Fin (n + 1)) : ℕ)` is `n - k` by definition
-    exact finsum_padicValues_mul_ofSplitPlace Φ μ' e' j hw hϖ hπ hsph (ht ⟨n - k, by omega⟩) g
+    exact finsum_padicValues_mul_ofSplitPlace Φ μ' e' hw j hϖ hπ hsph (ht ⟨n - k, by omega⟩) g
   have hcoeff := coeff_glnHeckePolynomial (Nat.card (𝓞 E ⧸ w.asIdeal) : ℂ) t ⟨n - k, by omega⟩
   rw [Nat.sub_sub_self hk] at hcoeff
   rw [LinearMap.smul_apply, LinearMap.smul_apply, matrixTranslateOp_eq_smul_of_intertwine _
@@ -191,5 +159,7 @@ theorem exists_heckeContraction_of_hasSplitHeckePolynomialAt (k : ℕ) :
       rw [_root_.mul_inv_rev, map_mul, Units.val_mul, ← Matrix.mul_assoc, hM]) hf, hcoeff]
   ext z
   simp [c, hk, mul_left_comm, mul_assoc]
+
+end
 
 end TauCeti.CMType
