@@ -17,6 +17,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Determinant
 public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.SetTheory.Cardinal.Finite
+import TauCeti.LinearAlgebra.Basis.Diagonal
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.SymmetricPower
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Combinatorics
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Tensor
@@ -66,36 +67,27 @@ theorem mem_borelSubgroup_iff {T : Subgroup (Fˣ × Fˣ)} {g : GL (Fin 2) F} :
   · rintro ⟨hg, hT⟩
     exact Subgroup.mem_map.2 ⟨⟨g, hg⟩, by simpa using hT, rfl⟩
 
-/-- The diagonal torus maps into the Borel subgroup attached to `T`. -/
-def torusToBorel {T : Subgroup (Fˣ × Fˣ)} (t : T) : borelSubgroup T :=
-  ⟨(GL2Borel.torusHom t.val : GL (Fin 2) F), by
+/-- The diagonal torus maps homomorphically into the Borel subgroup attached to `T`. -/
+def torusToBorel (T : Subgroup (Fˣ × Fˣ)) : T →* borelSubgroup T where
+  toFun t := ⟨(GL2Borel.torusHom t.val : GL (Fin 2) F), by
     refine (mem_borelSubgroup_iff).2 ⟨(GL2Borel.torusHom t.val).property, ?_⟩
     rw [GL2Borel.diag_torusHom]
     exact t.property⟩
+  map_one' := by apply Subtype.ext; simp
+  map_mul' t s := by
+    apply Subtype.ext
+    simp only [Subgroup.coe_mul, map_mul]
 
 /-- The underlying matrix of `torusToBorel` is `GL2Borel.torusHom`. -/
 @[simp]
-theorem coe_torusToBorel {T : Subgroup (Fˣ × Fˣ)} (t : T) :
-    ((torusToBorel t : borelSubgroup T) : GL (Fin 2) F) = GL2Borel.torusHom t.val :=
+theorem coe_torusToBorel (T : Subgroup (Fˣ × Fˣ)) (t : T) :
+    ((torusToBorel T t : borelSubgroup T) : GL (Fin 2) F) = GL2Borel.torusHom t.val :=
   (rfl)
 
-/-- The diagonal torus maps homomorphically into the Borel subgroup attached to `T`. -/
-def torusToBorelHom (T : Subgroup (Fˣ × Fˣ)) : T →* borelSubgroup T where
-  toFun := torusToBorel
-  map_one' := by apply Subtype.ext; simp [coe_torusToBorel]
-  map_mul' t s := by
-    apply Subtype.ext
-    simp only [Subgroup.coe_mul, coe_torusToBorel, map_mul]
-
-/-- `torusToBorelHom` agrees with `torusToBorel` on elements. -/
-@[simp]
-theorem torusToBorelHom_apply {T : Subgroup (Fˣ × Fˣ)} (t : T) :
-    torusToBorelHom T t = torusToBorel t :=
-  (rfl)
-
-/-- The upper unipotent matrix `!![1, x; 0, 1]` lies in every Borel subgroup attached to `T`. -/
-def unipotentToBorel (T : Subgroup (Fˣ × Fˣ)) (x : F) : borelSubgroup T :=
-  ⟨Matrix.GeneralLinearGroup.upperRightHom x, by
+/-- The upper unipotent matrix `!![1, x; 0, 1]` lies in every Borel subgroup attached to `T`,
+as an additive character valued in that subgroup. -/
+def unipotentToBorel (T : Subgroup (Fˣ × Fˣ)) : AddChar F (borelSubgroup T) where
+  toFun x := ⟨Matrix.GeneralLinearGroup.upperRightHom x, by
     refine (mem_borelSubgroup_iff).2
       ⟨GL2Borel.upperRightHom_mem (R := F) x, ?_⟩
     have h : (⟨Matrix.GeneralLinearGroup.upperRightHom x,
@@ -103,32 +95,21 @@ def unipotentToBorel (T : Subgroup (Fˣ × Fˣ)) (x : F) : borelSubgroup T :=
       Subtype.ext (GL2Borel.coe_unipotentHom x).symm
     rw [h, GL2Borel.diag_unipotentHom]
     exact T.one_mem⟩
+  map_zero_eq_one' := Subtype.ext Matrix.GeneralLinearGroup.upperRightHom.map_zero_eq_one
+  map_add_eq_mul' x y :=
+    Subtype.ext (Matrix.GeneralLinearGroup.upperRightHom.map_add_eq_mul x y)
 
 /-- The underlying matrix of `unipotentToBorel` is the upper-right elementary matrix. -/
 @[simp]
-theorem coe_unipotentToBorel {T : Subgroup (Fˣ × Fˣ)} (x : F) :
+theorem coe_unipotentToBorel (T : Subgroup (Fˣ × Fˣ)) (x : F) :
     ((unipotentToBorel T x : borelSubgroup T) : GL (Fin 2) F) =
       Matrix.GeneralLinearGroup.upperRightHom x :=
   (rfl)
 
-/-- The unipotent element attached to `0` is the identity. -/
-@[simp]
-theorem unipotentToBorel_zero (T : Subgroup (Fˣ × Fˣ)) :
-    unipotentToBorel T 0 = 1 := by
-  apply Subtype.ext
-  simp [coe_unipotentToBorel]
-
-/-- The unipotent embedding is additive in its parameter. -/
-theorem unipotentToBorel_add (T : Subgroup (Fˣ × Fˣ)) (x y : F) :
-    unipotentToBorel T (x + y) = unipotentToBorel T x * unipotentToBorel T y := by
-  apply Subtype.ext
-  simp only [coe_unipotentToBorel, Subgroup.coe_mul]
-  exact Matrix.GeneralLinearGroup.upperRightHom.map_add_eq_mul x y
-
 /-- Every element of the Borel subgroup attached to `T` is a diagonal element from `T` times an
 upper unipotent element. -/
 theorem exists_torus_mul_unipotent {T : Subgroup (Fˣ × Fˣ)} (g : borelSubgroup T) :
-    ∃ (t : T) (x : F), g = torusToBorel t * unipotentToBorel T x := by
+    ∃ (t : T) (x : F), g = torusToBorel T t * unipotentToBorel T x := by
   obtain ⟨hg, hT⟩ := (mem_borelSubgroup_iff).1 g.property
   let b : GL2Borel F := ⟨g.val, hg⟩
   let x : F := (((GL2Borel.diag b).1⁻¹ : Fˣ) : F) *
@@ -144,7 +125,7 @@ theorem exists_torus_mul_unipotent {T : Subgroup (Fˣ × Fˣ)} (g : borelSubgrou
 /-- Conjugation by a diagonal element scales the parameter of an upper unipotent element by the
 ratio of the diagonal entries. -/
 theorem torus_conj_unipotent {T : Subgroup (Fˣ × Fˣ)} (t : T) (x : F) :
-    torusToBorel t * unipotentToBorel T x * (torusToBorel t)⁻¹ =
+    torusToBorel T t * unipotentToBorel T x * (torusToBorel T t)⁻¹ =
       unipotentToBorel T ((((t.val.1 / t.val.2 : Fˣ) : F)) * x) := by
   apply Subtype.ext
   have h := congrArg (fun y : GL2Borel F => (y : GL (Fin 2) F))
@@ -160,13 +141,13 @@ open Polynomial
 
 variable {E : Type*} [Field E]
 
-/-- The polynomial model of `Symᵏ(E²)`: a linear equivalence with the polynomials of degree at
-most `k`, built from the monomial basis of the symmetric power and coefficient extraction. -/
+/-- The polynomial model of `Symᵏ(E²)`: the linear equivalence mapping the `m`-th monomial
+basis vector `e₀^{k-m} e₁^m` to `X^m`, of degree at most `k`. -/
 noncomputable def symPolyEquiv (k : ℕ) :
     Sym[E]^k(Fin 2 → E) ≃ₗ[E] Polynomial.degreeLE E k :=
-  (symFinTwoBasis E k).equivFun.trans
-    ((Polynomial.degreeLTEquiv E (k + 1)).symm.trans
-      (LinearEquiv.ofEq _ _ Polynomial.degreeLT_succ_eq_degreeLE))
+  ((symFinTwoBasis E k).equiv (Polynomial.degreeLT.basis E (k + 1))
+      (Equiv.refl (Fin (k + 1)))).trans
+    (LinearEquiv.ofEq _ _ Polynomial.degreeLT_succ_eq_degreeLE)
 
 /-- The linear map `Symᵏ(E²) → E[X]` sending the `m`-th monomial `e₀^{k-m} e₁^m` to `X^m`. -/
 noncomputable def symToPoly (k : ℕ) : Sym[E]^k(Fin 2 → E) →ₗ[E] E[X] :=
@@ -176,35 +157,6 @@ noncomputable def symToPoly (k : ℕ) : Sym[E]^k(Fin 2 → E) →ₗ[E] E[X] :=
 by reading off the first `k + 1` coefficients. -/
 noncomputable def polyToSym (k : ℕ) (P : E[X]) : Sym[E]^k(Fin 2 → E) :=
   (symFinTwoBasis E k).equivFun.symm fun j => P.coeff (j : ℕ)
-
-/-- Coefficient extraction on `degreeLT E (k + 1)` in terms of `degreeLTEquiv`. -/
-private theorem coeff_degreeLTEquiv_symm (k : ℕ) (c : Fin (k + 1) → E) (m : ℕ) :
-    (((Polynomial.degreeLTEquiv E (k + 1)).symm c : Polynomial.degreeLT E (k + 1)) : E[X]).coeff m =
-      if h : m < k + 1 then c ⟨m, h⟩ else 0 := by
-  have hsymm : (Polynomial.degreeLTEquiv E (k + 1)).symm c =
-      ⟨∑ i : Fin (k + 1), Polynomial.monomial (i : ℕ) (c i),
-        Polynomial.degreeLT E (k + 1) |>.sum_mem fun i _ ↦
-          Polynomial.monomial_coe_mem_degreeLT i (c i)⟩ := rfl
-  rw [hsymm]
-  simp only [Polynomial.finsetSum_coeff]
-  by_cases hm : m < k + 1
-  · simp only [hm, ↓reduceDIte]
-    rw [Finset.sum_eq_single ⟨m, hm⟩]
-    · simp [Polynomial.coeff_monomial]
-    · intro j _ hj
-      have hne : m ≠ (j : ℕ) := by
-        intro h
-        apply hj
-        exact Fin.ext h.symm
-      simp [Polynomial.coeff_monomial, hne]
-    · intro hmem
-      exact (hmem (Finset.mem_univ _)).elim
-  · simp only [hm, ↓reduceDIte]
-    refine Finset.sum_eq_zero fun j _ => ?_
-    have hne : m ≠ (j : ℕ) := by
-      have := j.isLt
-      omega
-    simp [Polynomial.coeff_monomial, hne]
 
 /-- `symToPoly` is the coercion of `symPolyEquiv` to polynomials. -/
 theorem symToPoly_apply (k : ℕ) (v : Sym[E]^k(Fin 2 → E)) :
@@ -216,38 +168,44 @@ theorem symToPoly_coeff (k : ℕ) (v : Sym[E]^k(Fin 2 → E)) (m : ℕ) :
     (symToPoly (E := E) k v).coeff m =
       if h : m ≤ k then ((symFinTwoBasis E k).repr v ⟨m, Nat.lt_succ_of_le h⟩) else 0 := by
   rw [symToPoly_apply]
-  simp only [symPolyEquiv, LinearEquiv.trans_apply]
-  rw [LinearEquiv.coe_ofEq_apply, coeff_degreeLTEquiv_symm]
+  have hval : ((symPolyEquiv k v : Polynomial.degreeLE E k) : E[X]) =
+      (((symFinTwoBasis E k).equiv (Polynomial.degreeLT.basis E (k + 1))
+        (Equiv.refl (Fin (k + 1))) v : Polynomial.degreeLT E (k + 1)) : E[X]) := rfl
+  rw [hval]
+  have hrepr : ∀ w : Sym[E]^k(Fin 2 → E),
+      (Polynomial.degreeLT.basis E (k + 1)).repr
+        ((symFinTwoBasis E k).equiv (Polynomial.degreeLT.basis E (k + 1))
+          (Equiv.refl (Fin (k + 1))) w) = (symFinTwoBasis E k).repr w := by
+    intro w
+    conv_lhs => rw [← (symFinTwoBasis E k).sum_repr w]
+    ext i
+    simp only [map_sum, map_smul, Module.Basis.equiv_apply, Equiv.refl_apply,
+      Module.Basis.repr_self, Finsupp.smul_single', Finsupp.single_apply,
+      Finset.sum_ite_eq, Finset.mem_univ, ite_true, mul_one, sum_apply]
   by_cases hm : m ≤ k
-  · have hm' : m < k + 1 := Nat.lt_succ_of_le hm
-    simp only [hm, hm', ↓reduceDIte, Module.Basis.equivFun_apply]
-  · have hm' : ¬ m < k + 1 := by omega
-    simp only [hm, hm', ↓reduceDIte]
+  · have hlt : m < k + 1 := Nat.lt_succ_of_le hm
+    simp only [hm, ↓reduceDIte]
+    rw [← Polynomial.degreeLT.basis_repr (R := E) (n := k + 1) (i := ⟨m, hlt⟩)]
+    rw [hrepr]
+  · have hge : k + 1 ≤ m := by omega
+    simp only [hm, ↓reduceDIte]
+    have hdeg : (((symFinTwoBasis E k).equiv (Polynomial.degreeLT.basis E (k + 1))
+        (Equiv.refl (Fin (k + 1))) v : Polynomial.degreeLT E (k + 1)) : E[X]).degree < k + 1 := by
+      have hp := ((symFinTwoBasis E k).equiv (Polynomial.degreeLT.basis E (k + 1))
+        (Equiv.refl (Fin (k + 1))) v : Polynomial.degreeLT E (k + 1)).property
+      simpa using (Polynomial.mem_degreeLT.1 hp)
+    exact Polynomial.coeff_eq_zero_of_degree_lt (hdeg.trans_le (by exact_mod_cast hge))
 
 /-- The value of `symToPoly` on a monomial basis vector. -/
 @[simp]
 theorem symToPoly_symFinTwoMonomial (k : ℕ) (j : Fin (k + 1)) :
     symToPoly (E := E) k (symFinTwoMonomial E k j) = X ^ (j : ℕ) := by
   rw [← symFinTwoBasis_apply]
-  ext m
-  rw [symToPoly_coeff]
-  by_cases hm : m ≤ k
-  · simp only [hm, ↓reduceDIte, Module.Basis.repr_self_apply, Polynomial.coeff_X_pow]
-    by_cases hfin : (⟨m, Nat.lt_succ_of_le hm⟩ : Fin (k + 1)) = j
-    · have hval : (j : ℕ) = m := (congrArg Fin.val hfin).symm
-      rw [ite_eq_left hfin.symm, ite_eq_left hval.symm]
-    · have hval : ¬ (j : ℕ) = m := by
-        intro h
-        exact hfin (Fin.ext h.symm)
-      have hval' : ¬ m = (j : ℕ) := fun h => hval h.symm
-      have hne : ¬ j = (⟨m, Nat.lt_succ_of_le hm⟩ : Fin (k + 1)) :=
-        fun h => hfin h.symm
-      rw [ite_eq_right hne, ite_eq_right hval']
-  · simp only [hm, ↓reduceDIte, Polynomial.coeff_X_pow]
-    have hne : m ≠ (j : ℕ) := by
-      have := j.isLt
-      omega
-    simp [hne]
+  rw [symToPoly_apply]
+  change (((symFinTwoBasis E k).equiv (Polynomial.degreeLT.basis E (k + 1))
+    (Equiv.refl (Fin (k + 1))) (symFinTwoBasis E k j) : Polynomial.degreeLT E (k + 1)) : E[X]) = _
+  rw [Module.Basis.equiv_apply, Polynomial.degreeLT.basis_val]
+  simp
 
 /-- `symToPoly` maps the symmetric power into polynomials of degree at most `k`. -/
 theorem natDegree_symToPoly_le (k : ℕ) (v : Sym[E]^k(Fin 2 → E)) :
@@ -307,24 +265,28 @@ theorem borelMap_apply (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ))
     borelMap φ T g = Matrix.GeneralLinearGroup.map φ g.val :=
   (rfl)
 
-/-- The symmetric-power representation of the Borel subgroup on `Symᵏ(E²)`. -/
-noncomputable def borelSymRep (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) :
-    Representation E (borelSubgroup T) (Sym[E]^k(Fin 2 → E)) :=
-  (symPowerRep E 2 k).comp (borelMap φ T)
+/-- The representation `Symᵏ(E²) ⊗ detʲ` of `GL₂(F)` through `φ`. -/
+noncomputable def gl2CoeffMapRep (φ : F →+* E) (k : ℕ) (j : ℤ) :
+    Representation E (GL (Fin 2) F) (Sym[E]^k(Fin 2 → E)) :=
+  (Representation.charTwist
+    ((Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)) ^ j)
+    (symPowerRep E 2 k)).comp (Matrix.GeneralLinearGroup.map φ)
 
-/-- The determinant character of the Borel subgroup, valued in `Eˣ`. -/
-noncomputable def borelDetChar (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) :
-    borelSubgroup T →* Eˣ :=
-  (Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)).comp (borelMap φ T)
-
-/-- The representation `Symᵏ(E²) ⊗ detʲ` of the Borel subgroup. -/
+/-- The representation `Symᵏ(E²) ⊗ detʲ` of the Borel subgroup, as the restriction of
+`gl2CoeffMapRep`. -/
 noncomputable def borelCoeffRep (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) :
     Representation E (borelSubgroup T) (Sym[E]^k(Fin 2 → E)) :=
-  Representation.charTwist ((borelDetChar φ T) ^ j) (borelSymRep φ T k)
+  (gl2CoeffMapRep φ k j).comp (borelSubgroup T).subtype
+
+/-- `borelCoeffRep` acts on a Borel element through `gl2CoeffMapRep`. -/
+theorem borelCoeffRep_apply (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ)
+    (g : borelSubgroup T) :
+    borelCoeffRep φ T k j g = gl2CoeffMapRep φ k j g :=
+  (rfl)
 
 /-- The image of the diagonal torus under `borelMap`. -/
 theorem borelMap_torus (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (t : T) :
-    borelMap φ T (torusToBorel t) =
+    borelMap φ T (torusToBorel T t) =
       GeneralLinearGroup.diagonal
         (fun i : Fin 2 => Units.map (φ : F →* E) (![t.val.1, t.val.2] i)) := by
   rw [borelMap_apply, coe_torusToBorel, GL2Borel.coe_torusHom_eq_diagonal, map_diagGL]
@@ -334,15 +296,6 @@ theorem borelMap_unipotent (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (x : F) 
     borelMap φ T (unipotentToBorel T x) =
       Matrix.GeneralLinearGroup.upperRightHom (φ x) := by
   rw [borelMap_apply, coe_unipotentToBorel, Matrix.GeneralLinearGroup.map_upperRightHom]
-
-/-- The determinant character of the diagonal torus. -/
-theorem borelDetChar_torus (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (t : T) :
-    borelDetChar φ T (torusToBorel t) =
-      Units.map (φ : F →* E) (t.val.1 * t.val.2) := by
-  rw [borelDetChar, MonoidHom.comp_apply, borelMap_torus, TauCeti.det_diagGL]
-  simp [Fin.prod_univ_two]
-
-
 
 /-- Dehomogenize a binary form of degree `k` by setting the first variable to `1`, giving a
 polynomial of degree at most `k`. -/
@@ -440,73 +393,6 @@ private theorem symFinTwoBasis_mem_weightSpace (k : ℕ) (m : Fin (k + 1)) :
   have hsub : k - (k - (m : ℕ)) = (m : ℕ) := Nat.sub_sub_self (Nat.lt_succ_iff.mp m.isLt)
   simpa [symFinTwoBasis_apply, symFinTwoMonomial_eq_symmetricPower, hsub] using h
 
-/-- On a monomial basis vector, the diagonal action scales by the corresponding monomial weight. -/
-theorem symPowerRep_diagGL_symFinTwoBasis (k : ℕ) (u : Fin 2 → Eˣ) (m : Fin (k + 1)) :
-    symPowerRep E 2 k (GeneralLinearGroup.diagonal u) (symFinTwoBasis E k m) =
-      (((u 0 ^ (k - (m : ℕ)) * u 1 ^ (m : ℕ) : Eˣ) : E)) • symFinTwoBasis E k m := by
-  rw [apply_of_mem_weightSpace (symFinTwoBasis_mem_weightSpace (E := E) k m)]
-  congr 1
-  have hchar : weightChar E ![((k - (m : ℕ) : ℕ) : ℤ), (m : ℤ)] u =
-      u 0 ^ (k - (m : ℕ)) * u 1 ^ (m : ℕ) := by
-    apply Units.ext
-    simp [weightChar_apply, torusCharacter_def, Fin.prod_univ_two]
-  rw [hchar]
-
-/-- The symmetric-power action of a diagonal matrix on a monomial basis vector. -/
-theorem symToPoly_symPowerRep_diagonal_basis (k : ℕ) (u : Fin 2 → Eˣ) (m : Fin (k + 1)) :
-    symToPoly (E := E) k (symPowerRep E 2 k
-        (GeneralLinearGroup.diagonal u) (symFinTwoBasis E k m)) =
-      (((u 0 ^ (k - (m : ℕ)) * u 1 ^ (m : ℕ) : Eˣ) : E)) • X ^ (m : ℕ) := by
-  rw [symPowerRep_diagGL_symFinTwoBasis, map_smul, symFinTwoBasis_apply,
-    symToPoly_symFinTwoMonomial]
-
-/-- On a basis coordinate, a linear endomorphism acting diagonally on the monomial basis
-multiplies that coordinate by the corresponding scalar. -/
-private theorem basis_repr_of_smul_basis (k : ℕ)
-    (L : Sym[E]^k(Fin 2 → E) →ₗ[E] Sym[E]^k(Fin 2 → E))
-    (s : Fin (k + 1) → E)
-    (hL : ∀ i, L (symFinTwoBasis E k i) = s i • symFinTwoBasis E k i)
-    (v : Sym[E]^k(Fin 2 → E)) (j : Fin (k + 1)) :
-    (symFinTwoBasis E k).repr (L v) j = s j * (symFinTwoBasis E k).repr v j := by
-  let L' := (symFinTwoBasis E k).coord j
-  have hlin : L'.comp L = s j • L' := by
-    refine (symFinTwoBasis E k).ext fun i => ?_
-    change (symFinTwoBasis E k).coord j (L (symFinTwoBasis E k i)) =
-      s j * (symFinTwoBasis E k).coord j (symFinTwoBasis E k i)
-    rw [hL i, map_smul]
-    simp only [Module.Basis.coord_apply, Module.Basis.repr_self_apply]
-    by_cases hij : i = j
-    · subst hij
-      simp
-    · simp [hij]
-  have h := congrArg (fun f : Sym[E]^k(Fin 2 → E) →ₗ[E] E => f v) hlin
-  simpa [L', Module.Basis.coord_apply, LinearMap.comp_apply, LinearMap.smul_apply] using h
-
-/-- On a basis coordinate, the diagonal action multiplies by the weight of that coordinate. -/
-private theorem symFinTwoBasis_repr_diagonal (k : ℕ) (u : Fin 2 → Eˣ)
-    (v : Sym[E]^k(Fin 2 → E)) (j : Fin (k + 1)) :
-    (symFinTwoBasis E k).repr (symPowerRep E 2 k (GeneralLinearGroup.diagonal u) v) j =
-      (((u 0 ^ (k - (j : ℕ)) * u 1 ^ (j : ℕ) : Eˣ) : E)) *
-        (symFinTwoBasis E k).repr v j :=
-  basis_repr_of_smul_basis k (symPowerRep E 2 k (GeneralLinearGroup.diagonal u))
-    (fun i => (((u 0 ^ (k - (i : ℕ)) * u 1 ^ (i : ℕ) : Eˣ) : E)))
-    (fun i => symPowerRep_diagGL_symFinTwoBasis k u i) v j
-
-/-- Coefficient formula for the diagonal action on a symmetric power. -/
-theorem symToPoly_symPowerRep_diagonal_coeff (k : ℕ) (u : Fin 2 → Eˣ)
-    (v : Sym[E]^k(Fin 2 → E)) (m : ℕ) :
-    (symToPoly (E := E) k (symPowerRep E 2 k
-        (GeneralLinearGroup.diagonal u) v)).coeff m =
-      if m ≤ k then
-        (((u 0 ^ (k - m) * u 1 ^ m : Eˣ) : E)) * (symToPoly (E := E) k v).coeff m
-      else 0 := by
-  by_cases hm : m ≤ k
-  · simp only [symToPoly_coeff, hm, ↓reduceDIte]
-    exact symFinTwoBasis_repr_diagonal (E := E) k u v ⟨m, Nat.lt_succ_of_le hm⟩
-  · rw [symToPoly_coeff, symToPoly_coeff]
-    simp [hm]
-
-
 /-- The polynomial model intertwines the upper unipotent action on every vector with translation. -/
 theorem symToPoly_symPowerRep_upperRightHom (k : ℕ) (t : E)
     (v : Sym[E]^k(Fin 2 → E)) :
@@ -525,60 +411,30 @@ end ActionOnPolynomials
 
 
 
-/-- The determinant character `det^j` of `GL₂(F)` with values in `Eˣ` along `φ`. -/
-noncomputable def gl2MapDetChar (φ : F →+* E) : GL (Fin 2) F →* Eˣ :=
-  (Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)).comp
-    (Matrix.GeneralLinearGroup.map φ)
-
-/-- The representation `Symᵏ(E²) ⊗ detʲ` of `GL₂(F)` through `φ`. -/
-noncomputable def gl2CoeffMapRep (φ : F →+* E) (k : ℕ) (j : ℤ) :
-    Representation E (GL (Fin 2) F) (Sym[E]^k(Fin 2 → E)) :=
-  Representation.charTwist ((gl2MapDetChar φ) ^ j)
-    ((symPowerRep E 2 k).comp (Matrix.GeneralLinearGroup.map φ))
-
-/-- The Borel coefficient representation is the restriction of `gl2CoeffMapRep`. -/
-theorem borelCoeffRep_eq_comp (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ) :
-    borelCoeffRep φ T k j =
-      (gl2CoeffMapRep φ k j).comp (borelSubgroup T).subtype := by
-  rw [borelCoeffRep, gl2CoeffMapRep, Representation.charTwist_comp]
-  congr 1
-
 section BorelCoeffAction
 
 variable {F E : Type*} [Field F] [Field E]
-
-/-- The determinant character is trivial on the unipotent radical. -/
-theorem borelDetChar_unipotent (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (x : F) :
-    borelDetChar φ T (unipotentToBorel T x) = 1 := by
-  rw [borelDetChar, MonoidHom.comp_apply, borelMap_unipotent,
-    upperRightHom_eq_transvectionUnit (R := E) (φ x), det_transvectionUnit]
-
-/-- The symmetric-power action on a unipotent element is the upper-right transvection. -/
-theorem borelSymRep_unipotent (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (x : F) :
-    borelSymRep φ T k (unipotentToBorel T x) =
-      symPowerRep E 2 k (Matrix.GeneralLinearGroup.upperRightHom (φ x)) := by
-  rw [borelSymRep, MonoidHom.comp_apply, borelMap_unipotent]
 
 /-- On polynomials, the unipotent action is translation by `φ x`. -/
 theorem symToPoly_borelCoeffRep_unipotent (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ))
     (k : ℕ) (j : ℤ) (x : F) (v : Sym[E]^k(Fin 2 → E)) :
     symToPoly (E := E) k (borelCoeffRep φ T k j (unipotentToBorel T x) v) =
       Polynomial.taylor (φ x) (symToPoly (E := E) k v) := by
-  have hdet : borelDetChar φ T (unipotentToBorel T x) = 1 :=
-    borelDetChar_unipotent φ T x
-  rw [borelCoeffRep, Representation.charTwist_apply_apply]
-  have hchar : (((borelDetChar φ T) ^ j) (unipotentToBorel T x) : E) = 1 := by
+  have hmap : Matrix.GeneralLinearGroup.map φ
+      ((unipotentToBorel T x : borelSubgroup T) : GL (Fin 2) F) =
+      Matrix.GeneralLinearGroup.upperRightHom (φ x) := by
+    rw [← borelMap_apply φ T (unipotentToBorel T x), borelMap_unipotent]
+  rw [borelCoeffRep, gl2CoeffMapRep, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    Subgroup.subtype_apply, hmap, Representation.charTwist_apply_apply]
+  have hdet : Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)
+      (Matrix.GeneralLinearGroup.upperRightHom (φ x)) = 1 := by
+    rw [upperRightHom_eq_transvectionUnit (R := E) (φ x), det_transvectionUnit]
+  have hchar : (((Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)) ^ j)
+      (Matrix.GeneralLinearGroup.upperRightHom (φ x)) : E) = 1 := by
     rw [pow_apply, hdet]
     simp
-  rw [hchar, one_smul, borelSymRep_unipotent]
+  rw [hchar, one_smul]
   exact symToPoly_symPowerRep_upperRightHom k (φ x) v
-
-/-- On a diagonal torus element, the symmetric-power action is the diagonal action. -/
-theorem borelSymRep_torus (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (t : T) :
-    borelSymRep φ T k (torusToBorel t) =
-      symPowerRep E 2 k (GeneralLinearGroup.diagonal
-        (fun i : Fin 2 => Units.map (φ : F →* E) (![t.val.1, t.val.2] i))) := by
-  rw [borelSymRep, MonoidHom.comp_apply, borelMap_torus]
 
 /-- The `m`-th monomial basis vector of `Symᵏ(E²)` has weight `(k - m, m)` after twisting by
 `det^j`. -/
@@ -606,14 +462,6 @@ private theorem charTwist_diagGL_symFinTwoBasis (k : ℕ) (j : ℤ) (u : Fin 2 �
         symFinTwoBasis E k m :=
   apply_of_mem_weightSpace (symFinTwoBasis_mem_weightSpace_charTwist (E := E) k j m) u
 
-private theorem gl2CoeffMapRep_eq_charTwist_comp (φ : F →+* E) (k : ℕ) (j : ℤ) :
-    gl2CoeffMapRep φ k j =
-      (Representation.charTwist
-        ((Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)) ^ j)
-        (symPowerRep E 2 k)).comp (Matrix.GeneralLinearGroup.map φ) := by
-  rw [gl2CoeffMapRep, Representation.charTwist_comp]
-  congr 1
-
 private theorem torus_weightChar_eq (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ))
     (k : ℕ) (j : ℤ) (t : T) (m : Fin (k + 1)) :
     ((weightChar E
@@ -638,22 +486,16 @@ private theorem torus_weightChar_eq (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ))
 /-- The `m`-th monomial basis vector is an eigenvector for every diagonal Borel element. -/
 theorem borelCoeffRep_torus_symFinTwoBasis (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ))
     (k : ℕ) (j : ℤ) (t : T) (m : Fin (k + 1)) :
-    borelCoeffRep φ T k j (torusToBorel t) (symFinTwoBasis E k m) =
+    borelCoeffRep φ T k j (torusToBorel T t) (symFinTwoBasis E k m) =
       φ (((t.val.1 ^ ((k : ℤ) - (m : ℕ) + j) *
         t.val.2 ^ ((m : ℤ) + j) : Fˣ) : F)) • symFinTwoBasis E k m := by
-  rw [borelCoeffRep_eq_comp]
-  change gl2CoeffMapRep φ k j (torusToBorel t) (symFinTwoBasis E k m) = _
-  rw [gl2CoeffMapRep_eq_charTwist_comp]
-  change (Representation.charTwist
-      ((Matrix.GeneralLinearGroup.det (n := Fin 2) (R := E)) ^ j)
-      (symPowerRep E 2 k))
-        (Matrix.GeneralLinearGroup.map φ
-          ((torusToBorel t : borelSubgroup T) : GL (Fin 2) F)) (symFinTwoBasis E k m) = _
+  rw [borelCoeffRep, gl2CoeffMapRep, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    Subgroup.subtype_apply]
   have hmap : Matrix.GeneralLinearGroup.map φ
-      ((torusToBorel t : borelSubgroup T) : GL (Fin 2) F) =
+      ((torusToBorel T t : borelSubgroup T) : GL (Fin 2) F) =
       GeneralLinearGroup.diagonal
         (fun i : Fin 2 => Units.map (φ : F →* E) (![t.val.1, t.val.2] i)) := by
-    rw [← borelMap_apply φ T (torusToBorel t), borelMap_torus]
+    rw [← borelMap_apply φ T (torusToBorel T t), borelMap_torus]
   rw [hmap, charTwist_diagGL_symFinTwoBasis]
   congr 1
   exact torus_weightChar_eq φ T k j t m
@@ -661,18 +503,16 @@ theorem borelCoeffRep_torus_symFinTwoBasis (φ : F →+* E) (T : Subgroup (Fˣ �
 /-- On a basis coordinate, a diagonal Borel element multiplies by the weight of that coordinate. -/
 private theorem borelCoeffRep_torus_repr (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ))
     (k : ℕ) (j : ℤ) (t : T) (v : Sym[E]^k(Fin 2 → E)) (r : Fin (k + 1)) :
-    (symFinTwoBasis E k).repr (borelCoeffRep φ T k j (torusToBorel t) v) r =
+    (symFinTwoBasis E k).repr (borelCoeffRep φ T k j (torusToBorel T t) v) r =
       φ (((t.val.1 ^ ((k : ℤ) - (r : ℕ) + j) *
         t.val.2 ^ (((r : ℕ) : ℤ) + j) : Fˣ) : F)) * (symFinTwoBasis E k).repr v r :=
-  basis_repr_of_smul_basis k (borelCoeffRep φ T k j (torusToBorel t))
-    (fun i => φ (((t.val.1 ^ ((k : ℤ) - (i : ℕ) + j) *
-      t.val.2 ^ (((i : ℕ) : ℤ) + j) : Fˣ) : F)))
+  (symFinTwoBasis E k).repr_apply_eq_mul_of_apply_eq_smul (symFinTwoBasis E k)
     (fun i => borelCoeffRep_torus_symFinTwoBasis φ T k j t i) v r
 
 /-- Coefficient formula for a diagonal Borel element acting on a polynomial. -/
 theorem symToPoly_borelCoeffRep_torus_coeff (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ))
     (k : ℕ) (j : ℤ) (t : T) (v : Sym[E]^k(Fin 2 → E)) (m : ℕ) :
-    (symToPoly (E := E) k (borelCoeffRep φ T k j (torusToBorel t) v)).coeff m =
+    (symToPoly (E := E) k (borelCoeffRep φ T k j (torusToBorel T t) v)).coeff m =
       if m ≤ k then
         φ (((t.val.1 ^ ((k : ℤ) - m + j) * t.val.2 ^ ((m : ℤ) + j) : Fˣ) : F)) *
           (symToPoly (E := E) k v).coeff m
@@ -718,19 +558,12 @@ section UnipotentInvariants
 
 variable {F E : Type*} [Field F] [Field E]
 
-/-- The unipotent radical as a homomorphism from the additive group of `F`. -/
-def unipotentToBorelHom (T : Subgroup (Fˣ × Fˣ)) : Multiplicative F →* borelSubgroup T where
-  toFun x := unipotentToBorel T (Multiplicative.toAdd x)
-  map_one' := by simp
-  map_mul' x y := by
-    rw [toAdd_mul, unipotentToBorel_add]
-
 /-- The subspace of vectors of `Symᵏ(E²) ⊗ detʲ` fixed by the upper unipotent radical. -/
 noncomputable def unipotentInvariantSubmodule (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ))
     (k : ℕ) (j : ℤ) :
     Submodule E (Sym[E]^k(Fin 2 → E)) :=
   (Representation.invariants
-    ((borelCoeffRep φ T k j).comp (unipotentToBorelHom T) :
+    ((borelCoeffRep φ T k j).comp (unipotentToBorel T).toMonoidHom :
       Representation E (Multiplicative F) (Sym[E]^k(Fin 2 → E))))
 
 /-- Membership in the unipotent-invariant submodule is invariance under every unipotent element. -/
@@ -742,9 +575,9 @@ theorem mem_unipotentInvariantSubmodule_iff {φ : F →+* E} {T : Subgroup (Fˣ 
   simp only [unipotentInvariantSubmodule, Representation.mem_invariants]
   constructor
   · intro hw x
-    simpa [unipotentToBorelHom] using hw (Multiplicative.ofAdd x)
+    simpa using hw (Multiplicative.ofAdd x)
   · intro hw g
-    simpa [unipotentToBorelHom] using hw (Multiplicative.toAdd g)
+    simpa using hw (Multiplicative.toAdd g)
 
 end UnipotentInvariants
 

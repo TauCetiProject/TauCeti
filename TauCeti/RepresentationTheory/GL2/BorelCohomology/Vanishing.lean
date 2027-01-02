@@ -13,7 +13,9 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.Algebra.Group.Prod
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.GroupTheory.Index.Map
 import TauCeti.SetTheory.Cardinal.Finite
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Averaging
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Evaluation
 
 /-!
@@ -53,24 +55,12 @@ section BorelH1
 universe u
 
 variable {F E : Type u} [Field F] [Field E] {p r : ℕ} [Fact p.Prime]
-/-- `torusToBorel` is multiplicative. -/
-theorem torusToBorel_mul {T : Subgroup (Fˣ × Fˣ)} (t s : T) :
-    torusToBorel (t * s) = torusToBorel t * torusToBorel s := by
-  rw [← torusToBorelHom_apply (T := T) (t * s), map_mul, torusToBorelHom_apply,
-    torusToBorelHom_apply]
-
-/-- `torusToBorel` preserves inverses. -/
-theorem torusToBorel_inv {T : Subgroup (Fˣ × Fˣ)} (t : T) :
-    torusToBorel t⁻¹ = (torusToBorel t)⁻¹ := by
-  have h := map_inv (torusToBorelHom T) t
-  simpa only [torusToBorelHom_apply] using h
-
 /-- Conjugation by the inverse diagonal element scales the unipotent parameter by `t₂ / t₁`. -/
 theorem torus_conj_inv_unipotent {T : Subgroup (Fˣ × Fˣ)} (t : T) (x : F) :
-    (torusToBorel t)⁻¹ * unipotentToBorel T x * torusToBorel t =
+    (torusToBorel T t)⁻¹ * unipotentToBorel T x * torusToBorel T t =
       unipotentToBorel T ((((t.val.2 / t.val.1 : Fˣ) : F)) * x) := by
   have h := torus_conj_unipotent (T := T) t⁻¹ x
-  rw [torusToBorel_inv, inv_inv] at h
+  simp only [map_inv, inv_inv] at h
   have hparam : ((((t⁻¹).val.1 / (t⁻¹).val.2 : Fˣ) : F)) =
       (((t.val.2 / t.val.1 : Fˣ) : F)) := by
     simp [div_eq_mul_inv, mul_comm]
@@ -81,25 +71,25 @@ theorem torus_conj_inv_unipotent {T : Subgroup (Fˣ × Fˣ)} (t : T) (x : F) :
 radical. -/
 theorem cocycle_torus_conj (φ : F →+* E) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ)
     (c : cocycles₁ (Rep.of (borelCoeffRep φ T k j)))
-    (hc_t : ∀ t : T, c (torusToBorel t) = 0) (t : T) (x : F) :
+    (hc_t : ∀ t : T, c (torusToBorel T t) = 0) (t : T) (x : F) :
     c (unipotentToBorel T (((t.val.1 / t.val.2 : Fˣ) : F) * x)) =
-      borelCoeffRep φ T k j (torusToBorel t) (c (unipotentToBorel T x)) := by
-  have h := cocycles₁_map_inv_mul_mul c (torusToBorel t)⁻¹ (unipotentToBorel T x)
-  have h_inv : (torusToBorel t)⁻¹ = torusToBorel t⁻¹ := by
-    simpa only [torusToBorelHom_apply] using (map_inv (torusToBorelHom T) t).symm
-  have hck : c (torusToBorel t)⁻¹ = 0 := by rw [h_inv, hc_t t⁻¹]
-  have hconj : (torusToBorel t)⁻¹⁻¹ * unipotentToBorel T x * (torusToBorel t)⁻¹ =
+      borelCoeffRep φ T k j (torusToBorel T t) (c (unipotentToBorel T x)) := by
+  have h := cocycles₁_map_inv_mul_mul c (torusToBorel T t)⁻¹ (unipotentToBorel T x)
+  have hck : c (torusToBorel T t)⁻¹ = 0 := by
+    rw [← map_inv]
+    exact hc_t t⁻¹
+  have hconj : (torusToBorel T t)⁻¹⁻¹ * unipotentToBorel T x * (torusToBorel T t)⁻¹ =
       unipotentToBorel T (((t.val.1 / t.val.2 : Fˣ) : F) * x) := by
     rw [inv_inv]
     exact torus_conj_unipotent t x
-  have h' : (borelCoeffRep φ T k j (torusToBorel t)⁻¹)
+  have h' : (borelCoeffRep φ T k j (torusToBorel T t)⁻¹)
       (c (unipotentToBorel T (((t.val.1 / t.val.2 : Fˣ) : F) * x))) =
       c (unipotentToBorel T x) := by
     simpa only [Rep.of_ρ, hconj, hck, map_zero, neg_zero, zero_sub, zero_add] using h
-  have hmul : (borelCoeffRep φ T k j (torusToBorel t)) *
-      (borelCoeffRep φ T k j (torusToBorel t)⁻¹) = 1 := by
+  have hmul : (borelCoeffRep φ T k j (torusToBorel T t)) *
+      (borelCoeffRep φ T k j (torusToBorel T t)⁻¹) = 1 := by
     rw [← map_mul, mul_inv_cancel, map_one]
-  have h2 := congrArg (borelCoeffRep φ T k j (torusToBorel t)) h'
+  have h2 := congrArg (borelCoeffRep φ T k j (torusToBorel T t)) h'
   rw [← mul_apply_eq_comp, hmul, one_apply_eq_self] at h2
   exact h2
 
@@ -111,7 +101,7 @@ theorem exists_unipotent_coboundary (φ : F →+* E) (hF : Nat.card F = p ^ r)
       IsResonance (fun t : T => t.val.1) (fun t : T => t.val.2)
         p k j i s → s.val = 0 ∧ i.val < k)
     (c : cocycles₁ (Rep.of (borelCoeffRep φ T k j)))
-    (hc_t : ∀ t : T, c (torusToBorel t) = 0) :
+    (hc_t : ∀ t : T, c (torusToBorel T t) = 0) :
     ∃ v : Sym[E]^k(Fin 2 → E), ∀ x : F,
       c (unipotentToBorel T x) =
         borelCoeffRep φ T k j (unipotentToBorel T x) v - v := by
@@ -120,7 +110,7 @@ theorem exists_unipotent_coboundary (φ : F →+* E) (hF : Nat.card F = p ^ r)
   have hf : ∀ x y, f (x + y) = f x + Polynomial.taylor (φ x) (f y) := by
     intro x y
     dsimp only [f]
-    rw [unipotentToBorel_add, cocycles₁_map_mul c]
+    rw [AddChar.map_add_eq_mul, cocycles₁_map_mul c]
     rw [map_add, symToPoly_borelCoeffRep_unipotent]
     rw [add_comm]
   have ht : ∀ (t : T) (x : F) (m : ℕ),
@@ -167,7 +157,7 @@ private theorem cocycle_diff_torus_mem_invariant (φ : F →+* E)
     (hcU : ∀ x : F, c (unipotentToBorel T x) =
       borelCoeffRep φ T k j (unipotentToBorel T x) v - v) :
     ∀ t : T, (d₀₁ToCocycles₁ (Rep.of (borelCoeffRep φ T k j)) v - c)
-      (torusToBorel t) ∈ unipotentInvariantSubmodule φ T k j := by
+      (torusToBorel T t) ∈ unipotentInvariantSubmodule φ T k j := by
   classical
   let B := borelSubgroup T
   let A : Rep E B := Rep.of (borelCoeffRep φ T k j)
@@ -181,17 +171,17 @@ private theorem cocycle_diff_torus_mem_invariant (φ : F →+* E)
       simp [d]
     exact neg_eq_zero.mp (hdg.trans h)
   intro t
-  change d (torusToBorel t) ∈ unipotentInvariantSubmodule φ T k j
+  change d (torusToBorel T t) ∈ unipotentInvariantSubmodule φ T k j
   rw [mem_unipotentInvariantSubmodule_iff]
   intro x
-  have h := cocycles₁_map_inv_mul_mul d (torusToBorel t) (unipotentToBorel T x)
-  have hconj : (torusToBorel t)⁻¹ * unipotentToBorel T x * torusToBorel t =
+  have h := cocycles₁_map_inv_mul_mul d (torusToBorel T t) (unipotentToBorel T x)
+  have hconj : (torusToBorel T t)⁻¹ * unipotentToBorel T x * torusToBorel T t =
       unipotentToBorel T (((t.val.2 / t.val.1 : Fˣ) : F) * x) :=
     torus_conj_inv_unipotent t x
-  have hh : (borelCoeffRep φ T k j (torusToBorel t))
+  have hh : (borelCoeffRep φ T k j (torusToBorel T t))
       (d (unipotentToBorel T (((t.val.2 / t.val.1 : Fˣ) : F) * x))) =
-      (borelCoeffRep φ T k j (unipotentToBorel T x)) (d (torusToBorel t)) -
-        d (torusToBorel t) + d (unipotentToBorel T x) := by
+      (borelCoeffRep φ T k j (unipotentToBorel T x)) (d (torusToBorel T t)) -
+        d (torusToBorel T t) + d (unipotentToBorel T x) := by
     simpa only [Rep.of_ρ, hconj] using h
   have hhz := hd_u (((t.val.2 / t.val.1 : Fˣ) : F) * x)
   have hhu := hd_u x
@@ -204,12 +194,12 @@ its coboundary on the unipotent radical. -/
 theorem exists_unipotent_coboundary_torus_fixed (φ : F →+* E)
     (hF : Nat.card F = p ^ r) (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ)
     (c : cocycles₁ (Rep.of (borelCoeffRep φ T k j)))
-    (hc_t : ∀ t : T, c (torusToBorel t) = 0)
+    (hc_t : ∀ t : T, c (torusToBorel T t) = 0)
     (v : Sym[E]^k(Fin 2 → E))
     (hcU : ∀ x : F, c (unipotentToBorel T x) =
       borelCoeffRep φ T k j (unipotentToBorel T x) v - v) :
     ∃ v1 : Sym[E]^k(Fin 2 → E),
-      (∀ t : T, borelCoeffRep φ T k j (torusToBorel t) v1 - v1 = 0) ∧
+      (∀ t : T, borelCoeffRep φ T k j (torusToBorel T t) v1 - v1 = 0) ∧
       (∀ x : F, borelCoeffRep φ T k j (unipotentToBorel T x) v1 - v1 =
         c (unipotentToBorel T x)) := by
   classical
@@ -219,12 +209,12 @@ theorem exists_unipotent_coboundary_torus_fixed (φ : F →+* E)
   let B := borelSubgroup T
   let A : Rep E B := Rep.of (borelCoeffRep φ T k j)
   let d : cocycles₁ A := d₀₁ToCocycles₁ A v - c
-  let AT : Rep E T := Rep.res (torusToBorelHom T) A
-  let dT : cocycles₁ AT := mapCocycles₁ (torusToBorelHom T) (𝟙 AT) d
-  have hdT_apply (t : T) : dT t = d (torusToBorel t) := by
+  let AT : Rep E T := Rep.res (torusToBorel T) A
+  let dT : cocycles₁ AT := mapCocycles₁ (torusToBorel T) (𝟙 AT) d
+  have hdT_apply (t : T) : dT t = d (torusToBorel T t) := by
     dsimp only [dT]
     rw [TauCeti.groupCohomology.mapCocycles₁_apply]
-    simp [AT, torusToBorelHom_apply]
+    simp [AT]
   have hcardT : IsUnit (Nat.card T : E) := isUnit_natCard_borelTorus φ hF T
   have hd_torus := cocycle_diff_torus_mem_invariant φ T k j c v hcU
   have hdT_mem : ∀ t : T, dT t ∈ unipotentInvariantSubmodule φ T k j := by
@@ -233,23 +223,23 @@ theorem exists_unipotent_coboundary_torus_fixed (φ : F →+* E)
     exact hd_torus t
   obtain ⟨z, hzW, hz⟩ := exists_sub_eq_of_isCocycle₁_of_mem AT.ρ hcardT
     (unipotentInvariantSubmodule φ T k j) (cocycles₁_map_mul dT) hdT_mem
-  have hzT : ∀ t : T, (borelCoeffRep φ T k j (torusToBorel t)) z - z =
-      (borelCoeffRep φ T k j (torusToBorel t)) v - v := by
+  have hzT : ∀ t : T, (borelCoeffRep φ T k j (torusToBorel T t)) z - z =
+      (borelCoeffRep φ T k j (torusToBorel T t)) v - v := by
     intro t
     have h := hz t
-    have hdval : dT t = (borelCoeffRep φ T k j (torusToBorel t)) v - v := by
+    have hdval : dT t = (borelCoeffRep φ T k j (torusToBorel T t)) v - v := by
       rw [hdT_apply]
       simpa [d, A, Rep.of_ρ, hc_t t] using
-        (d₀₁ToCocycles₁_sub_apply (A := A) c v (torusToBorel t))
+        (d₀₁ToCocycles₁_sub_apply (A := A) c v (torusToBorel T t))
     rw [hdval] at h
-    simpa [AT, Rep.of_ρ, torusToBorelHom_apply] using h
+    simpa [AT, Rep.of_ρ] using h
   refine ⟨v - z, fun t => ?_, fun x => ?_⟩
   · have hz' := hzT t
     rw [map_sub]
-    rw [show (borelCoeffRep φ T k j (torusToBorel t)) v -
-          (borelCoeffRep φ T k j (torusToBorel t)) z - (v - z) =
-        ((borelCoeffRep φ T k j (torusToBorel t)) v - v) -
-          ((borelCoeffRep φ T k j (torusToBorel t)) z - z) by abel]
+    rw [show (borelCoeffRep φ T k j (torusToBorel T t)) v -
+          (borelCoeffRep φ T k j (torusToBorel T t)) z - (v - z) =
+        ((borelCoeffRep φ T k j (torusToBorel T t)) v - v) -
+          ((borelCoeffRep φ T k j (torusToBorel T t)) z - z) by abel]
     rw [hz', sub_self]
   · have hzfix : (borelCoeffRep φ T k j (unipotentToBorel T x)) z = z :=
       (mem_unipotentInvariantSubmodule_iff.1 hzW) x
@@ -264,7 +254,7 @@ theorem exists_coboundary_of_torus_normalized (φ : F →+* E)
       IsResonance (fun t : T => t.val.1) (fun t : T => t.val.2)
         p k j i s → s.val = 0 ∧ i.val < k)
     (c : cocycles₁ (Rep.of (borelCoeffRep φ T k j)))
-    (hc_t : ∀ t : T, c (torusToBorel t) = 0) :
+    (hc_t : ∀ t : T, c (torusToBorel T t) = 0) :
     ∃ w : Sym[E]^k(Fin 2 → E), ∀ g : borelSubgroup T,
       borelCoeffRep φ T k j g w - w = c g := by
   obtain ⟨v, hcU⟩ := exists_unipotent_coboundary φ hF T k j hk hres c hc_t
@@ -272,15 +262,15 @@ theorem exists_coboundary_of_torus_normalized (φ : F →+* E)
     exists_unipotent_coboundary_torus_fixed φ hF T k j c hc_t v hcU
   refine ⟨v1, fun g => ?_⟩
   obtain ⟨t, x, hg⟩ := exists_torus_mul_unipotent g
-  rw [hg, cocycles₁_map_mul c (torusToBorel t) (unipotentToBorel T x), hc_t t, add_zero,
+  rw [hg, cocycles₁_map_mul c (torusToBorel T t) (unipotentToBorel T x), hc_t t, add_zero,
     ← hv1U x]
-  have htu : borelCoeffRep φ T k j (torusToBorel t * unipotentToBorel T x) =
-      (borelCoeffRep φ T k j (torusToBorel t)).comp
+  have htu : borelCoeffRep φ T k j (torusToBorel T t * unipotentToBorel T x) =
+      (borelCoeffRep φ T k j (torusToBorel T t)).comp
         (borelCoeffRep φ T k j (unipotentToBorel T x)) := by
     rw [map_mul]
     rfl
   rw [htu, LinearMap.comp_apply, map_sub]
-  have hfix : (borelCoeffRep φ T k j (torusToBorel t)) v1 = v1 :=
+  have hfix : (borelCoeffRep φ T k j (torusToBorel T t)) v1 = v1 :=
     sub_eq_zero.mp (hv1T t)
   rw [hfix]
 
@@ -290,7 +280,7 @@ private theorem torus_normalized_cocycle (φ : F →+* E) (hF : Nat.card F = p ^
     (T : Subgroup (Fˣ × Fˣ)) (k : ℕ) (j : ℤ)
     (c : cocycles₁ (Rep.of (borelCoeffRep φ T k j))) :
     ∃ c' : cocycles₁ (Rep.of (borelCoeffRep φ T k j)),
-      (∀ t : T, c' (torusToBorel t) = 0) ∧
+      (∀ t : T, c' (torusToBorel T t) = 0) ∧
         H1π (Rep.of (borelCoeffRep φ T k j)) c' =
           H1π (Rep.of (borelCoeffRep φ T k j)) c := by
   classical
@@ -300,31 +290,32 @@ private theorem torus_normalized_cocycle (φ : F →+* E) (hF : Nat.card F = p ^
   let B := borelSubgroup T
   let M := Sym[E]^k(Fin 2 → E)
   let A : Rep E B := Rep.of (borelCoeffRep φ T k j)
-  let AT : Rep E T := Rep.res (torusToBorelHom T) A
-  let cT : cocycles₁ AT := mapCocycles₁ (torusToBorelHom T) (𝟙 AT) c
+  let AT : Rep E T := Rep.res (torusToBorel T) A
+  let cT : cocycles₁ AT := mapCocycles₁ (torusToBorel T) (𝟙 AT) c
   have hcardT : IsUnit (Nat.card T : E) := isUnit_natCard_borelTorus φ hF T
-  obtain ⟨v0, -, hv0⟩ := exists_sub_eq_of_isCocycle₁_of_mem AT.ρ hcardT ⊤
-    (cocycles₁_map_mul cT) (fun _ => Submodule.mem_top)
+  have hsub : Subsingleton (H1 AT) := subsingleton_of_isUnit_natCard AT hcardT 0
+  obtain ⟨v0, hv0⟩ :=
+    (H1π_eq_zero_iff_exists_forall cT).1 (hsub.elim (H1π AT cT) 0)
   refine ⟨c - d₀₁ToCocycles₁ A v0, ?_, H1π_sub_d₀₁ToCocycles₁ c v0⟩
   intro t
   have hT : AT.ρ t v0 - v0 = cT t := hv0 t
-  have hCT : (cT : T → M) t = c (torusToBorel t) := by
+  have hCT : (cT : T → M) t = c (torusToBorel T t) := by
     dsimp only [cT]
     rw [TauCeti.groupCohomology.mapCocycles₁_apply]
-    simp [AT, torusToBorelHom_apply]
-  have hT' : borelCoeffRep φ T k j (torusToBorel t) v0 - v0 =
-      c (torusToBorel t) := by
-    simpa [A, AT, hCT, Rep.of_ρ, torusToBorelHom_apply] using hT
-  change (c - d₀₁ToCocycles₁ A v0) (torusToBorel t) = 0
-  have hcoord : (c - d₀₁ToCocycles₁ A v0) (torusToBorel t) =
-      c (torusToBorel t) - (borelCoeffRep φ T k j (torusToBorel t) v0 - v0) := by
-    have hg : (c - d₀₁ToCocycles₁ A v0) (torusToBorel t) =
-        c (torusToBorel t) - (d₀₁ToCocycles₁ A v0) (torusToBorel t) := by
+    simp [AT]
+  have hT' : borelCoeffRep φ T k j (torusToBorel T t) v0 - v0 =
+      c (torusToBorel T t) := by
+    simpa [A, AT, hCT, Rep.of_ρ] using hT
+  change (c - d₀₁ToCocycles₁ A v0) (torusToBorel T t) = 0
+  have hcoord : (c - d₀₁ToCocycles₁ A v0) (torusToBorel T t) =
+      c (torusToBorel T t) - (borelCoeffRep φ T k j (torusToBorel T t) v0 - v0) := by
+    have hg : (c - d₀₁ToCocycles₁ A v0) (torusToBorel T t) =
+        c (torusToBorel T t) - (d₀₁ToCocycles₁ A v0) (torusToBorel T t) := by
       simp
-    have hd0 : (d₀₁ToCocycles₁ A v0) (torusToBorel t) =
-        borelCoeffRep φ T k j (torusToBorel t) v0 - v0 := by
+    have hd0 : (d₀₁ToCocycles₁ A v0) (torusToBorel T t) =
+        borelCoeffRep φ T k j (torusToBorel T t) v0 - v0 := by
       simpa [A, Rep.of_ρ] using
-        (d₀₁ToCocycles₁_apply (A := A) v0 (torusToBorel t))
+        (d₀₁ToCocycles₁_apply (A := A) v0 (torusToBorel T t))
     rw [hg, hd0]
   rw [hcoord]
   rw [hT', sub_self]
@@ -376,9 +367,12 @@ theorem subsingleton_H1_of_borel_le (φ : F →+* E) (hF : Nat.card F = p ^ r)
       (ρ := borelCoeffRep φ T k j)
       (σ := (Rep.res S.subtype A).ρ)
     · intro b
-      rw [borelCoeffRep_eq_comp]
-      simp only [MonoidHom.comp_apply]
-      congr 1
+      rw [borelCoeffRep_apply]
+      change gl2CoeffMapRep φ k j (b : GL (Fin 2) F) =
+        gl2CoeffMapRep φ k j
+          (G.subtype (S.subtype ((Subgroup.subgroupOfEquivOfLe hB).symm b)) :
+            GL (Fin 2) F)
+      rfl
     · exact subsingleton_H1_borelCoeffRep φ hF T k j hk hres
   constructor
   intro x y
@@ -496,15 +490,12 @@ theorem relIndex_diagTorusSL2_toGL_range (hF : Nat.card F = p ^ r) :
       let b : GL2Borel F := ⟨g, hg⟩
       rw [GL2Borel.det_diag b] at hdet
       simpa [diagTorusSL2] using hdet
-  have hsup : GL2Borel F ⊔ det.ker = ⊤ := by
-    have h := Subgroup.comap_map_eq (f := det) (GL2Borel F)
-    rw [GL2Borel.map_det, Subgroup.comap_top] at h
-    exact h.symm
-  have hnorm : GL2Borel F ≤ Subgroup.normalizer det.ker :=
-    Subgroup.le_normalizer_of_normal
-  rw [hB, SpecialLinearGroup.range_toGL_eq_ker_det, Subgroup.inf_relIndex_right,
-    ← Subgroup.relIndex_sup_of_le_normalizer hnorm, hsup, Subgroup.relIndex_top_right,
-    GL2Borel.index_eq, Nat.card_eq_fintype_card]
+  rw [hB, SpecialLinearGroup.range_toGL_eq_ker_det, Subgroup.inf_relIndex_right]
+  have h := (GL2Borel F).index_map_mul_relIndex_ker det
+    Matrix.GeneralLinearGroup.det_surjective
+  rw [GL2Borel.map_det, Subgroup.index_top, one_mul, GL2Borel.index_eq] at h
+  rw [Nat.card_eq_fintype_card]
+  exact h
 
 omit [Fact p.Prime] in
 /-- For `r ≠ 0`, the number `p ^ r + 1` is prime to `p`. -/

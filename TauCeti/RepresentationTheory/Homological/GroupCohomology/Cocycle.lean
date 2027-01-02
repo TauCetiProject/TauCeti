@@ -537,62 +537,6 @@ theorem exists_forall_apply_smul_eq_iff {X : Type*} [MulAction G X] (f : cocycle
 
 end Rep
 
-private theorem sum_apply_sub_eq {E G M : Type u} [CommRing E] [Group G] [Fintype G]
-    [AddCommGroup M] [Module E M] (ρ : Representation E G M) {f : G → M}
-    (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) (g : G) :
-    ρ g (∑ x : G, f x) - ∑ x : G, f x = -(Nat.card G : E) • f g := by
-  have h1 : ρ g (∑ x : G, f x) =
-      ∑ x : G, f (g * x) - (Fintype.card G : E) • f g := by
-    have hmap : ρ g (∑ x : G, f x) = ∑ x : G, ρ g (f x) := by
-      rw [map_sum]
-    have hsplit : (∑ x : G, f (g * x)) =
-        (∑ x : G, ρ g (f x)) + (Fintype.card G : E) • f g := by
-      calc
-        ∑ x : G, f (g * x) = ∑ x : G, (ρ g (f x) + f g) := by
-          refine Finset.sum_congr rfl fun x _ => ?_
-          rw [hf]
-        _ = (∑ x : G, ρ g (f x)) + ∑ _ : G, f g := Finset.sum_add_distrib
-        _ = (∑ x : G, ρ g (f x)) + (Fintype.card G : E) • f g := by
-          congr 1
-          rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card]
-          exact (Nat.cast_smul_eq_nsmul E (Nat.card G) (f g)).symm
-    rw [hmap, hsplit]
-    abel
-  have hsum_bijective : (∑ x : G, f (g * x)) = ∑ x : G, f x :=
-    Fintype.sum_bijective _ (Group.mulLeft_bijective g) _ _ (fun _ => rfl)
-  rw [h1, hsum_bijective, Nat.card_eq_fintype_card, neg_smul]
-  abel
-
-/-- A one-cocycle of a finite group whose order is invertible in the field of coefficients is a
-coboundary; moreover the primitive can be chosen in any submodule containing the values of the
-cocycle. -/
-theorem exists_sub_eq_of_isCocycle₁_of_mem {E G M : Type u} [CommRing E] [Group G] [Finite G]
-    [AddCommGroup M] [Module E M] (ρ : Representation E G M)
-    (hcard : IsUnit (Nat.card G : E)) (W : Submodule E M) {f : G → M}
-    (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) (hfW : ∀ g, f g ∈ W) :
-    ∃ v ∈ W, ∀ g : G, ρ g v - v = f g := by
-  have : Fintype G := Fintype.ofFinite G
-  let u : Eˣ := hcard.unit
-  have hu : (u : E) = (Nat.card G : E) := hcard.unit_spec
-  let v : M := -(((u⁻¹ : Eˣ) : E)) • ∑ x : G, f x
-  have hvW : v ∈ W := by
-    dsimp only [v]
-    exact Submodule.smul_mem W (-(((u⁻¹ : Eˣ) : E)))
-      (Submodule.sum_mem W fun x _ => hfW x)
-  refine ⟨v, hvW, fun g => ?_⟩
-  calc
-    ρ g v - v = (-(((u⁻¹ : Eˣ) : E))) • (ρ g (∑ x : G, f x) - ∑ x : G, f x) := by
-      simp only [v, map_smul, smul_sub]
-    _ = (-(((u⁻¹ : Eˣ) : E))) • (-(Nat.card G : E) • f g) := by rw [sum_apply_sub_eq ρ hf]
-    _ = ((((u⁻¹ : Eˣ) : E)) * (Nat.card G : E)) • f g := by
-      rw [smul_smul]
-      congr 1
-      ring
-    _ = f g := by
-      rw [show (((u⁻¹ : Eˣ) : E) * (Nat.card G : E)) = 1 by
-        rw [← hu, ← Units.val_mul, inv_mul_cancel, Units.val_one]]
-      simp
-
 end groupCohomology
 
 namespace TauCeti
