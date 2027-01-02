@@ -55,8 +55,8 @@ the same sign. -/
 example :
     wassersteinEDist 1 rademacherMeasure (gaussianReal 0 1) =
       ENNReal.ofReal (4 * cdf (gaussianReal 0 1) 1 + 4 * gaussianPDFReal 0 1 1 -
-        2 * gaussianPDFReal 0 1 0 - 3) :=
-  wassersteinEDist_rademacherMeasure_gaussianReal_zero_one
+        2 * gaussianPDFReal 0 1 0 - 3) := by
+  simpa using wassersteinEDist_rademacherMeasure_gaussianReal_eq_cdf 1
 
 /-- **A Cauchy law of positive scale.** It has no finite first moment, so its `W₁` distance from
 `γ` and the supremum of the Stein operator over the Stein class are both infinite. -/

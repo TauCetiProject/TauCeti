@@ -160,8 +160,8 @@ theorem abs_toReal_wassersteinEDist_rademacherMeasure_sub_lt :
   obtain ⟨h1, h1'⟩ := cdf_gaussianReal_zero_one_one_mem_Ioo
   obtain ⟨h2, h2'⟩ := gaussianPDFReal_zero_one_one_mem_Ioo
   obtain ⟨h3, h3'⟩ := gaussianPDFReal_zero_one_zero_mem_Ioo
-  rw [wassersteinEDist_rademacherMeasure_gaussianReal_zero_one, ENNReal.toReal_ofReal (by linarith),
-    abs_sub_lt_iff]
+  rw [wassersteinEDist_rademacherMeasure_gaussianReal_eq_cdf, NNReal.coe_one,
+    ENNReal.toReal_ofReal (by linarith), abs_sub_lt_iff]
   constructor <;> linarith
 
 /-- The centred number of heads in four fair coin tosses. -/
@@ -248,9 +248,9 @@ private theorem wassersteinEDist_coinLaw {q r : ℝ} (hq : cdf (gaussianReal 0 1
     at s1
   rw [setIntegral_Ico_abs_sub_cdf_gaussianReal (by linarith) (by linarith) (.of_forall h1), hq, v0]
     at s2
-  rw [wassersteinEDist_one_eq_two_mul_setLIntegral_Iic, ← restrict_Iio_eq_restrict_Iic,
-    ← ofReal_integral_norm_eq_lintegral_eNorm hi, ← ENNReal.ofReal_ofNat 2,
-    ← ENNReal.ofReal_mul (by norm_num)]
+  rw [wassersteinEDist_one_eq_two_mul_setLIntegral_Iic_enorm_cdf_sub_of_isNegInvariant,
+    ← restrict_Iio_eq_restrict_Iic, ← ofReal_integral_norm_eq_lintegral_eNorm hi,
+    ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num)]
   simp only [Real.norm_eq_abs]
   congr 1
   simp only [cdf_gaussianReal_zero_one_neg, gaussianPDFReal_zero_neg, NNReal.coe_one] at s1 s2 ⊢

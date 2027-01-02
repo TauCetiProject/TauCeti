@@ -218,8 +218,8 @@ private theorem integral_max_sub_mul_eq (a : ℝ) :
       (1 - a * millsRatio a) *
         (a * gaussianPDFReal 0 1 a + (1 + a ^ 2) * cdf (gaussianReal 0 1) a) := by
   have hφ := (gaussianPDFReal_pos 0 1 a one_ne_zero).ne'
-  rw [integral_max_sub_gaussianReal, Measure.measureReal_Ioi_eq_one_sub_cdf,
-    ← millsRatio_mul_gaussianPDFReal]
+  rw [integral_max_sub_gaussianReal, NNReal.coe_one, one_mul, sub_zero,
+    Measure.measureReal_Ioi_eq_one_sub_cdf, ← millsRatio_mul_gaussianPDFReal]
   field_simp
 
 /-- The derivative of the Stein solution of `x ↦ K |x - a|` is `2K` times that of

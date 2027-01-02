@@ -44,8 +44,8 @@ exponent `1 ≤ p ≤ ∞`; the cumulative-distribution form is special to the e
   the two quantile functions is the area between the two cumulative distribution functions;
 * `TauCeti.wassersteinEDist_one_eq_lintegral_enorm_cdf_sub` — the Wasserstein distance at
   exponent one is that area;
-* `TauCeti.wassersteinEDist_one_eq_two_mul_setLIntegral_Iic` — for two laws that are symmetric
-  about `0`, it is twice the part of the area over `(-∞, 0]`.
+* `TauCeti.wassersteinEDist_one_eq_two_mul_setLIntegral_Iic_enorm_cdf_sub_of_isNegInvariant` — for
+  two laws that are symmetric about `0`, it is twice the part of the area over `(-∞, 0]`.
 
 ## References
 
@@ -140,8 +140,9 @@ theorem wassersteinEDist_one_eq_lintegral_enorm_cdf_sub (μ ν : Measure ℝ)
 /-- **The one-dimensional Kantorovich formula for symmetric laws.** The Wasserstein distance at
 exponent one of two probability laws on `ℝ` that are invariant under negation is twice the area
 between their cumulative distribution functions over `(-∞, 0]`. -/
-theorem wassersteinEDist_one_eq_two_mul_setLIntegral_Iic (μ ν : Measure ℝ)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] [μ.IsNegInvariant] [ν.IsNegInvariant] :
+theorem wassersteinEDist_one_eq_two_mul_setLIntegral_Iic_enorm_cdf_sub_of_isNegInvariant
+    (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] [μ.IsNegInvariant]
+    [ν.IsNegInvariant] :
     wassersteinEDist 1 μ ν = 2 * ∫⁻ s in Iic 0, ‖cdf μ s - cdf ν s‖ₑ := by
   have hsymm : ∫⁻ s in Ioi 0, ‖cdf μ s - cdf ν s‖ₑ = ∫⁻ s in Iic 0, ‖cdf μ s - cdf ν s‖ₑ := by
     rw [← (Measure.measurePreserving_neg volume).setLIntegral_comp_preimage_emb

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 import TauCeti.Probability.Distributions.Gaussian.DecimalBounds
 
 /-!
@@ -22,11 +21,10 @@ Gaussian measure `Φ(b) − Φ(a)` and Gaussian perimeter `φ(a) + φ(b)`.
   both larger than `0.640913`.
 
 The value `v` is checked as `|x − v| < 5 · 10⁻⁷`, or `< 10⁻⁶` where the endpoints are rounded.
-The tails come from partial sums of the alternating Maclaurin series of the error function
-(`TauCeti.Probability.mul_sum_range_two_mul_le_cdf_gaussianReal_sub_half`,
-`TauCeti.Probability.cdf_gaussianReal_sub_half_le_mul_sum_range_two_mul_add_one`) and the bounds
-`Real.inv_sqrt_two_mul_pi_gt_d8`, `Real.inv_sqrt_two_mul_pi_lt_d8` on `(2π)^{−1/2}`, the density
-from `TauCeti.Probability.gaussianPDFReal_zero_one_bounds`.
+The values of `Φ` come from partial sums of the alternating Maclaurin series of the error function
+(`TauCeti.Probability.le_cdf_gaussianReal_of_le_sum_range`,
+`TauCeti.Probability.cdf_gaussianReal_le_of_sum_range_le`), those of the density from
+`TauCeti.Probability.gaussianPDFReal_zero_one_bounds`.
 -/
 
 open Finset ProbabilityTheory Real TauCeti.Probability
@@ -34,18 +32,6 @@ open Finset ProbabilityTheory Real TauCeti.Probability
 public noncomputable section
 
 namespace TauCeti.Examples.GaussianIntervalShift
-
-/-- Two-sided bounds on `Φ(r) − 1/2` from the first ten and eleven terms of the error function
-series. -/
-private theorem cdf_bounds {r : ℝ} (hr : 0 ≤ r) (hr6 : r ^ 2 ≤ 6) :
-    r / √(2 * π) * ∑ i ∈ range (2 * 5),
-        (-1) ^ i * (r ^ 2 / 2) ^ i / (i.factorial * (2 * i + 1)) ≤
-      cdf (gaussianReal 0 1) r - 1 / 2 ∧
-    cdf (gaussianReal 0 1) r - 1 / 2 ≤
-      r / √(2 * π) * ∑ i ∈ range (2 * 5 + 1),
-        (-1) ^ i * (r ^ 2 / 2) ^ i / (i.factorial * (2 * i + 1)) :=
-  ⟨mul_sum_range_two_mul_le_cdf_gaussianReal_sub_half hr hr6 5,
-    cdf_gaussianReal_sub_half_le_mul_sum_range_two_mul_add_one hr hr6 5⟩
 
 /-- `φ(0) + φ(1) = 0.640913`: the Gaussian perimeter of `(0, 1)`. -/
 theorem abs_gaussianPDFReal_zero_add_gaussianPDFReal_one_sub_lt :
@@ -63,14 +49,12 @@ example : |(cdf (gaussianReal 0 1) 1 - cdf (gaussianReal 0 1) 0) - 0.341345| < 5
 
 /-- `γ¹((0.408796, ∞)) = 1 − Φ(0.408796) = 0.341345`, up to `10⁻⁶`. -/
 example : |(1 - cdf (gaussianReal 0 1) 0.408796) - 0.341345| < 1e-6 := by
-  obtain ⟨hlo, hhi⟩ := cdf_bounds (r := 0.408796) (by norm_num) (by norm_num)
-  have h1 := inv_sqrt_two_mul_pi_gt_d8
-  have h2 := inv_sqrt_two_mul_pi_lt_d8
+  have hlo := le_cdf_gaussianReal_of_le_sum_range (r := 0.408796) (c := 0.6586552) 5
+    (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
+  have hhi := cdf_gaussianReal_le_of_sum_range_le (r := 0.408796) (c := 0.6586554) 5
+    (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
   rw [abs_sub_lt_iff]
-  rw [div_eq_mul_inv _ √(2 * π)] at hlo hhi
-  generalize (√(2 * π))⁻¹ = s at hlo hhi h1 h2
-  norm_num [sum_range_succ, Nat.factorial] at hlo hhi h1 h2 ⊢
-  constructor <;> nlinarith
+  constructor <;> linarith
 
 /-- `φ(0.408796) = 0.366963`, up to `10⁻⁶`. -/
 example : |gaussianPDFReal 0 1 0.408796 - 0.366963| < 1e-6 := by
@@ -90,28 +74,30 @@ example : gaussianPDFReal 0 1 0.408796 < gaussianPDFReal 0 1 0 + gaussianPDFReal
 /-- `γ¹((−0.9, 0.063724)) = Φ(0.063724) − Φ(−0.9) = 0.341345`, up to `10⁻⁶`. -/
 example :
     |(cdf (gaussianReal 0 1) 0.063724 - cdf (gaussianReal 0 1) (-0.9)) - 0.341345| < 1e-6 := by
-  obtain ⟨hlo, hhi⟩ := cdf_bounds (r := 0.063724) (by norm_num) (by norm_num)
-  obtain ⟨hlo', hhi'⟩ := cdf_bounds (r := 0.9) (by norm_num) (by norm_num)
-  have h1 := inv_sqrt_two_mul_pi_gt_d8
-  have h2 := inv_sqrt_two_mul_pi_lt_d8
+  have hlo := le_cdf_gaussianReal_of_le_sum_range (r := 0.063724) (c := 0.5254049) 5
+    (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
+  have hhi := cdf_gaussianReal_le_of_sum_range_le (r := 0.063724) (c := 0.5254051) 5
+    (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
+  have hlo' := le_cdf_gaussianReal_of_le_sum_range (r := 0.9) (c := 0.8159398) 5
+    (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
+  have hhi' := cdf_gaussianReal_le_of_sum_range_le (r := 0.9) (c := 0.8159400) 5
+    (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
   rw [cdf_gaussianReal_zero_one_neg, abs_sub_lt_iff]
-  rw [div_eq_mul_inv _ √(2 * π)] at hlo hhi hlo' hhi'
-  generalize (√(2 * π))⁻¹ = s at hlo hhi hlo' hhi' h1 h2
-  norm_num [sum_range_succ, Nat.factorial] at hlo hhi hlo' hhi' h1 h2 ⊢
-  constructor <;> nlinarith
+  constructor <;> linarith
 
 /-- `γ¹((−0.5, 0.385003)) = Φ(0.385003) − Φ(−0.5) = 0.341345`, up to `10⁻⁶`. -/
 example :
     |(cdf (gaussianReal 0 1) 0.385003 - cdf (gaussianReal 0 1) (-0.5)) - 0.341345| < 1e-6 := by
-  obtain ⟨hlo, hhi⟩ := cdf_bounds (r := 0.385003) (by norm_num) (by norm_num)
-  obtain ⟨hlo', hhi'⟩ := cdf_bounds (r := 0.5) (by norm_num) (by norm_num)
-  have h1 := inv_sqrt_two_mul_pi_gt_d8
-  have h2 := inv_sqrt_two_mul_pi_lt_d8
+  have hlo := le_cdf_gaussianReal_of_le_sum_range (r := 0.385003) (c := 0.6498823) 5
+    (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
+  have hhi := cdf_gaussianReal_le_of_sum_range_le (r := 0.385003) (c := 0.6498825) 5
+    (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
+  have hlo' := le_cdf_gaussianReal_of_le_sum_range (r := 0.5) (c := 0.6914624) 5
+    (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
+  have hhi' := cdf_gaussianReal_le_of_sum_range_le (r := 0.5) (c := 0.6914626) 5
+    (by norm_num) (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
   rw [cdf_gaussianReal_zero_one_neg, abs_sub_lt_iff]
-  rw [div_eq_mul_inv _ √(2 * π)] at hlo hhi hlo' hhi'
-  generalize (√(2 * π))⁻¹ = s at hlo hhi hlo' hhi' h1 h2
-  norm_num [sum_range_succ, Nat.factorial] at hlo hhi hlo' hhi' h1 h2 ⊢
-  constructor <;> nlinarith
+  constructor <;> linarith
 
 /-- `φ(−0.9) = 0.2660852`, up to `10⁻⁷`. -/
 example : |gaussianPDFReal 0 1 (-0.9) - 0.2660852| < 1e-7 := by
