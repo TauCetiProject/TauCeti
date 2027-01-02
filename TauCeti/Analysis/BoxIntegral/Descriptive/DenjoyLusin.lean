@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation
+import TauCeti.Analysis.BoxIntegral.Descriptive.LusinN
 import TauCeti.Analysis.Calculus.FDeriv.InfDist
 import TauCeti.Analysis.Real.DiniDeriv.DenjoyYoungSaks
 import TauCeti.MeasureTheory.Covering.OneDim
+import TauCeti.MeasureTheory.Function.Jacobian.ImageBound
 
 /-!
 # The Denjoy–Lusin theorem
@@ -25,6 +27,8 @@ everywhere on the sets on which they are ACG*.
 * `TauCeti.IsVBGStarOn.ae_differentiableAt`: **the Denjoy–Lusin theorem**, a function VBG* on `E`
   is differentiable at almost every point of `E`.
 * `TauCeti.IsACGStarOn.ae_differentiableAt`: the same for ACG* functions.
+* `TauCeti.IsACGStarOn.monotoneOn_of_ae_deriv_nonneg`: a function `ACG*` on an order-connected set,
+  with nonnegative derivative almost everywhere there, is monotone.
 
 ## Implementation notes
 
@@ -177,5 +181,14 @@ theorem IsVBGStarOn.ae_differentiableAt (h : IsVBGStarOn F E) :
 theorem IsACGStarOn.ae_differentiableAt (h : IsACGStarOn F E) :
     ∀ᵐ x, x ∈ E → DifferentiableAt ℝ F x :=
   h.isVBGStarOn.ae_differentiableAt
+
+/-- **Monotonicity of `ACG*` functions.** A function which is `ACG*` on an order-connected set `E`,
+with `deriv F x ≥ 0` for almost every `x ∈ E`, is monotone on `E`. Differentiability is not
+assumed: it holds almost everywhere by `TauCeti.IsACGStarOn.ae_differentiableAt`. -/
+theorem IsACGStarOn.monotoneOn_of_ae_deriv_nonneg [hE : E.OrdConnected] (h : IsACGStarOn F E)
+    (h0 : ∀ᵐ x, x ∈ E → 0 ≤ deriv F x) : MonotoneOn F E :=
+  h.hasLusinN.monotoneOn_of_ae_deriv_nonneg hE h.1
+    (h.ae_differentiableAt.mono fun _ hx hxE ↦ hx (interior_subset hxE))
+    (h0.mono fun _ hx hxE ↦ hx (interior_subset hxE))
 
 end TauCeti
