@@ -26,11 +26,12 @@ assumed to be smooth and of period one. The curves `t ↦ v (s, t)` are called l
 the condition does not ask them to be differentiable or periodic; where such a curve is not
 differentiable, its velocity is zero by convention.
 
-The condition refers to no chart. It holds for an end which converges with its derivative to a loop
-in the source of a chart (`TauCeti.Floer.HasLoopLimit.of_partialDiffeomorph`), as a Floer solution
-does at a nondegenerate orbit lying in a chart, and for an end which is constant in the height
-beyond some height (`TauCeti.Floer.HasLoopLimit.of_forall_lt`), whatever the loop is. Ends of the
-second kind arise by cutting a map of a surface along a circle.
+The condition refers to no chart. It holds for an end which is `C¹` at large heights and converges
+with its derivative to a smooth loop of period one in the source of a chart
+(`TauCeti.Floer.HasLoopLimit.of_partialDiffeomorph`), as a Floer solution does at a nondegenerate
+orbit lying in a chart. It also holds for an end which equals one smooth loop of period one at all
+large heights (`TauCeti.Floer.HasLoopLimit.of_forall_lt`); this loop need not lie in a chart. Ends
+of the second kind arise by cutting a map of a surface along a circle.
 
 It suffices for the area law of caps
 (`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`):
