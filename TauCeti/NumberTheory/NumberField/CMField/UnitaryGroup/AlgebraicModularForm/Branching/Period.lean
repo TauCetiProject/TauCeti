@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.BlockPeriod
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.BlockPeriod.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight.Branching
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
 
