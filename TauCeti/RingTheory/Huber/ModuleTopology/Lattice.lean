@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Huber.ModuleTopology.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.FiniteModule
 public import TauCeti.RingTheory.AdicCompletion.ModuleComparison
-public import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 
 /-!
 # The induced topology on a defining lattice
