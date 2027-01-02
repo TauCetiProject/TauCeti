@@ -214,15 +214,14 @@ whose self-dual part `η⁺` lies in an open subset of `H^t`. -/
 theorem exists_isOpen_preimage_eq_regularPerturbations
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (ht : 2 < t) :
     ∃ U : Set (P₃.sobolevSpace t), IsOpen U ∧
-      (fun η : SmoothForm I₀ X ℝ 2 ↦ P₃.ofContMDiffSection t
-        (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η))) ⁻¹' U =
+      (P₃.ofContMDiffSection t ∘ₗ s.selfDualPartSmoothForm o hQ b hs) ⁻¹' U =
         s.regularPerturbations o hQ b ρ hρ hs := by
-  let f (η : SmoothForm I₀ X ℝ 2) : P₃.sobolevSpace t := P₃.ofContMDiffSection t
-    (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η))
+  let f := P₃.ofContMDiffSection t ∘ₗ s.selfDualPartSmoothForm o hQ b hs
   -- The topology of `H^t` on the self-dual parts, in which the identity is a continuous family.
   let _ : TopologicalSpace (SmoothForm I₀ X ℝ 2) := .induced f inferInstance
   have hf : Continuous f := continuous_induced_dom
-  exact isOpen_induced_iff.1 (isOpen_setOf_mem_regularPerturbations (η := id) hom P₃ h₂ ht hf)
+  exact isOpen_induced_iff.1 (isOpen_setOf_mem_regularPerturbations (η := id) hom P₃ h₂ ht
+    (by simpa [f, Function.comp_def] using hf))
 
 include hom in
 /-- **Nondegeneracy of all solutions is an open condition**: in the situation of

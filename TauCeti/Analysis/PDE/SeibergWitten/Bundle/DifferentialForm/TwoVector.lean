@@ -263,15 +263,32 @@ local notation "o[" s ", " x "]" => OrthonormalFrameLift.fiberOrientation
   (s : SpinCStructure _ _ 4) (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
 
 variable (o hQ b) in
+/-- The self-dual part in `Λ⁺_s` of a smooth two-form of `M`, as a linear map to the smooth sections
+of `Λ⁺_s`. -/
+def selfDualPartSmoothForm :
+    SmoothForm I M ℝ 2 →ₗ[ℝ] Cₛ^∞⟮I; selfDual o hQ b, s.selfDualTwoFormBundle o hQ b⟯ :=
+  s.selfDualPartSection o hQ b hs ∘ₗ
+    (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 2).toLinearMap
+
+omit [ContMDiffFiberBundle ∞ SpinC s.P I IC] in
+/-- The self-dual part of a smooth two-form is the self-dual part of its section. -/
+@[simp]
+theorem selfDualPartSmoothForm_apply (η : SmoothForm I M ℝ 2) :
+    s.selfDualPartSmoothForm o hQ b hs η =
+      s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η) := by
+  rw [selfDualPartSmoothForm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  refine congrArg _ (ContMDiffSection.ext fun x ↦ ?_)
+  rw [SmoothForm.toContMDiffSectionEquiv_apply, SmoothForm.toContMDiffSection_apply,
+    SmoothBundleForm.toContMDiffSection_apply]
+
+variable (o hQ b) in
 /-- The self-dual part in `Λ⁺_s` of the smooth self-dual two-forms of `M`, as a linear map to the
 smooth sections of `Λ⁺_s`; the underlying map of
 `TauCeti.SpinCStructure.selfDualFormsEquivSection`. -/
 private def selfDualFormsToSection :
     SmoothForm.selfDualForms (I := I) (M := M) om →ₗ[ℝ]
       Cₛ^∞⟮I; selfDual o hQ b, s.selfDualTwoFormBundle o hQ b⟯ :=
-  s.selfDualPartSection o hQ b hs ∘ₗ
-    (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 2).toLinearMap ∘ₗ
-      (SmoothForm.selfDualForms om).subtype
+  s.selfDualPartSmoothForm o hQ b hs ∘ₗ (SmoothForm.selfDualForms om).subtype
 
 omit [ContMDiffFiberBundle ∞ SpinC s.P I IC] in
 private theorem selfDualFormsToSection_apply
@@ -357,24 +374,6 @@ theorem selfDualFormsEquivSection_symm_apply_coe [T2Space M]
         (s.selfDualTwoFormBundleInclusion o hQ b (w x)) := by
   conv_rhs => rw [← (s.selfDualFormsEquivSection o hQ b hs hso).apply_symm_apply w]
   exact (twoFormBundleEquivAlternatingForm_selfDualFormsEquivSection_apply hs hso _ x).symm
-
-variable (o hQ b) in
-/-- The self-dual part in `Λ⁺_s` of a smooth two-form of `M`, as a linear map to the smooth sections
-of `Λ⁺_s`. -/
-def selfDualPartSmoothForm :
-    SmoothForm I M ℝ 2 →ₗ[ℝ] Cₛ^∞⟮I; selfDual o hQ b, s.selfDualTwoFormBundle o hQ b⟯ :=
-  s.selfDualPartSection o hQ b hs ∘ₗ
-    (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 2).toLinearMap
-
-omit [ContMDiffFiberBundle ∞ SpinC s.P I IC] in
-/-- The self-dual part of a smooth two-form is the self-dual part of its section. -/
-theorem selfDualPartSmoothForm_apply (η : SmoothForm I M ℝ 2) :
-    s.selfDualPartSmoothForm o hQ b hs η =
-      s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η) := by
-  rw [selfDualPartSmoothForm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  refine congrArg _ (ContMDiffSection.ext fun x ↦ ?_)
-  rw [SmoothForm.toContMDiffSectionEquiv_apply, SmoothForm.toContMDiffSection_apply,
-    SmoothBundleForm.toContMDiffSection_apply]
 
 /-- **Every smooth section of `Λ⁺_s` is the self-dual part of a smooth two-form**: of the two-form
 whose value at `x` is the two-form of the vector of `Λ⁺_s x` given by the section. -/
