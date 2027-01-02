@@ -13,7 +13,6 @@ public import TauCeti.Topology.CategoryTheory.Cutoff
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 import TauCeti.CategoryTheory.ComposableArrows.FiberSum
 import TauCeti.CategoryTheory.Category.QuiverTotal
-import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Diffeomorph
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
 
 /-!
@@ -97,9 +96,11 @@ theorem faceSum_zero_mpullback_zeroDiffeomorph (η : SmoothForm I C F q) :
             (ComposableArrows.totalArrow_right σ 0 1 (Fin.zero_le _)).symm) η
   · exact SmoothForm.mpullback_mpullback_of_comp_eq ((etaleNerve I C hs ht).δ 1).hom.contMDiff
       (zeroDiffeomorph hs ht).contMDiff ha hs.contMDiff
-      (funext fun σ ↦ (zeroDiffeomorph_apply hs ht _).trans
-        -- Deleting the last vertex of a string of one arrow leaves its first vertex.
-        (ComposableArrows.totalArrow_left σ 0 1 (Fin.zero_le _)).symm) η
+      (funext fun σ ↦ (zeroDiffeomorph_apply hs ht _).trans <|
+        (congrArg ComposableArrows.left (δ_apply I hs ht 1 σ)).trans <|
+          -- Deleting the last vertex of a string of one arrow leaves its first vertex.
+          (nerve.δ_obj 1 σ 0).trans
+            (ComposableArrows.totalArrow_left σ 0 1 (Fin.zero_le _)).symm) η
 
 /-- **Invariant forms are the cocycles of simplicial degree zero.** The alternating face sum of a
 form on strings of no arrows vanishes exactly when the form is the pullback of an invariant form on
@@ -115,7 +116,7 @@ theorem faceSum_zero_eq_zero_iff {φ : SmoothForm I ((etaleNerve I C hs ht) _⦋
   -- Every arrow is a string of one arrow, so pullback to strings of one arrow is injective.
   have hsurj : Function.Surjective fun σ : ComposableArrows C 1 ↦
       σ.totalArrow 0 1 (Fin.zero_le _) := fun a ↦
-    ⟨.mk₁ a.hom, (ComposableArrows.totalArrow_def _ 0 1 (Fin.zero_le _)).trans rfl⟩
+    ⟨.mk₁ a.hom, ComposableArrows.totalArrow_mk₁ a.hom⟩
   have hinj : Function.Injective (SmoothForm.mpullback (F := F) (k := q) _ ha.contMDiff) :=
     fun α β h ↦ Subtype.ext (ha.mpullback_injective (by simp) hsurj
       (by simpa only [SmoothForm.coe_mpullback] using congrArg Subtype.val h))
@@ -134,11 +135,21 @@ private def weight (c : C^∞⟮I, C; ℝ⟯) (p : ℕ) : C^∞⟮I, (etaleNerve
   ⟨fun σ ↦ c (σ : ComposableArrows C p).left,
     c.contMDiff.comp (isLocalDiffeomorph_obj I hs ht (op ⦋p⦌) 0).contMDiff⟩
 
+/-- The value of the weight at a string is the value of the cutoff function at its first vertex. -/
+private theorem weight_apply (p : ℕ) (σ : (etaleNerve I C hs ht) _⦋p⦌) :
+    weight hs ht c p σ = c (σ : ComposableArrows C p).left :=
+  rfl
+
+/-- The weight, as a function, is the cutoff function at the first vertex. -/
+private theorem coe_weight (p : ℕ) :
+    ⇑(weight hs ht c p) = fun σ : ComposableArrows C p ↦ c σ.left :=
+  funext (weight_apply hs ht p)
+
 include hc in
 /-- The weight sums to one over the fibres of the face deleting the first vertex. -/
 private theorem finsum_weight (p : ℕ) (σ : (etaleNerve I C hs ht) _⦋p⦌) :
     ∑ᶠ τ ∈ (etaleNerve I C hs ht).δ (0 : Fin (p + 2)) ⁻¹' {σ}, weight hs ht c (p + 1) τ = 1 := by
-  rw [coe_δ_zero]
+  rw [coe_δ_zero, coe_weight]
   refine (ComposableArrows.finsum_mem_preimage_δ₀_singleton
     (fun τ : ComposableArrows C (p + 1) ↦ c τ.left) σ).trans ?_
   refine Eq.trans ?_ (hc.finsum_eq_one (ComposableArrows.left σ))
@@ -155,7 +166,7 @@ private theorem isCompact_preimage_inter_tsupport_weight (p : ℕ)
   have : T2Space C := (IsTopologicalGroupoid.isEmbedding_unit C).t2Space
   have hcomp := IsTopologicalGroupoid.continuous_comp (C := C)
   simp only [Quiver.Total.comp_def] at hcomp
-  rw [coe_δ_zero]
+  rw [coe_δ_zero, coe_weight]
   exact ComposableArrows.isCompact_preimage_δ₀_inter_tsupport_comp_left hs.contMDiff.continuous
     IsTopologicalGroupoid.continuous_unit hcomp ht.contMDiff.continuous
     (fun _ hK ↦ IsTopologicalGroupoid.isCompact_preimage_right_inter_preimage_left_iff.2
@@ -183,10 +194,11 @@ theorem cutoffPrepend_apply (p : ℕ) (φ : SmoothForm I ((etaleNerve I C hs ht)
     (cutoffPrepend hs ht hc p φ).val σ v =
       ∑ᶠ τ ∈ (etaleNerve I C hs ht).δ (0 : Fin (p + 2)) ⁻¹' {σ}, c (ComposableArrows.left τ) •
         φ.val τ fun i ↦
-          (mfderiv I I ((etaleNerve I C hs ht).δ (0 : Fin (p + 2))) τ).inverse (v i) :=
-  haveI : LocallyCompactSpace ((etaleNerve I C hs ht) _⦋p⦌) :=
+          (mfderiv I I ((etaleNerve I C hs ht).δ (0 : Fin (p + 2))) τ).inverse (v i) := by
+  have : LocallyCompactSpace ((etaleNerve I C hs ht) _⦋p⦌) :=
     Manifold.locallyCompact_of_finiteDimensional I
-  SmoothForm.fiberSum_apply φ σ v
+  simp only [← weight_apply hs ht]
+  exact SmoothForm.fiberSum_apply φ σ v
 
 /-- Prepending arrows is a left inverse of pulling back along the face deleting the first vertex. -/
 theorem cutoffPrepend_mpullback_δ_zero (p : ℕ)
@@ -216,8 +228,10 @@ theorem cutoffPrepend_mpullback_δ_succ (p : ℕ) (j : Fin (p + 2))
     rw [coe_δ_zero, coe_δ_zero, coe_δ, coe_δ]
     exact nerve.bijOn_δ_succ j σ
   · -- Deleting a vertex other than the first one does not change the first vertex.
-    exact fun τ ↦ congrArg (fun i ↦ c ((τ : ComposableArrows C (p + 2)).obj i))
-      (Fin.succ_succAbove_zero j).symm
+    intro τ
+    rw [weight_apply, weight_apply, coe_δ]
+    refine congrArg c (Eq.symm ?_)
+    exact (nerve.δ_obj j.succ τ 0).trans (congrArg _ (Fin.succ_succAbove_zero j))
 
 /-- **The contraction in positive simplicial degree.** For a form `φ` on strings of at least one
 arrow, prepending to the alternating face sum of `φ` plus the alternating face sum of the prepended

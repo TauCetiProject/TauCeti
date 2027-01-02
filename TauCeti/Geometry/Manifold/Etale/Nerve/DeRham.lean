@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Homology.TotalComplex.UpNat
 public import TauCeti.Geometry.Manifold.DeRham.Subcomplex
 public import TauCeti.Geometry.Manifold.Etale.Nerve.Contraction
 import TauCeti.Algebra.Homology.Single.Kernel
-import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Diffeomorph
 import TauCeti.Geometry.Manifold.Groupoid.Cutoff
 
 /-!
@@ -97,11 +96,11 @@ theorem invariantCoaugmentation_f_inv_apply (q : ℕ)
     (η : (Quiver.invariantSubcomplex I J hs.contMDiff ht.contMDiff).forms q) :
     (invariantCoaugmentation hs ht).f q
         (((Quiver.invariantSubcomplex I J hs.contMDiff ht.contMDiff).complexXIso q).inv η) =
-      (simplicialDeRhamComplexXIso (etaleNerve I C hs ht) 0 q).inv
+      (simplicialDeRhamComplexXXIso (etaleNerve I C hs ht) 0 q).inv
         (SmoothForm.mpullback (zeroDiffeomorph hs ht) (zeroDiffeomorph hs ht).contMDiff η.val) := by
   rw [invariantCoaugmentation, HomologicalComplex.comp_f, HomologicalComplex.comp_f,
     ModuleCat.comp_apply, ModuleCat.comp_apply, DeRhamSubcomplex.ι_f_inv_apply,
-    deRhamComplex.map_f_inv_apply, simplicialDeRhamComplexXIso_inv, ModuleCat.comp_apply]
+    deRhamComplex.map_f_inv_apply, simplicialDeRhamComplexXXIso_inv, ModuleCat.comp_apply]
 
 /-- Invariant forms are killed by the horizontal differential of the de Rham bicomplex of the
 nerve. -/
@@ -128,13 +127,13 @@ theorem exactAt_row_succ (hc : Quiver.IsCutoff c) (q p : ℕ) :
   rw [HomologicalComplex.exactAt_iff' _ p (p + 1) (p + 2) (by simp) (by simp),
     ShortComplex.moduleCat_exact_iff]
   intro x hx
-  obtain ⟨φ, rfl⟩ : ∃ φ, (simplicialDeRhamComplexXIso X (p + 1) q).inv φ = x :=
+  obtain ⟨φ, rfl⟩ : ∃ φ, (simplicialDeRhamComplexXXIso X (p + 1) q).inv φ = x :=
     ⟨_, Iso.hom_inv_id_apply _ _⟩
   simp only [HomologicalComplex.shortComplexFunctor'_obj_g,
     HomologicalComplex.shortComplexFunctor'_obj_f, Functor.mapHomologicalComplex_obj_d,
     HomologicalComplex.eval_map] at hx ⊢
   have hφ := (simplicialDeRhamComplex_d_f_inv_apply_eq_zero_iff X (p + 1) q φ).1 hx
-  refine ⟨(simplicialDeRhamComplexXIso X p q).inv (cutoffPrepend hs ht hc p φ), ?_⟩
+  refine ⟨(simplicialDeRhamComplexXXIso X p q).inv (cutoffPrepend hs ht hc p φ), ?_⟩
   rw [simplicialDeRhamComplex_d_f_inv_apply, faceSum_cutoffPrepend_of_faceSum_eq_zero hs ht hc hφ]
 
 /-- **The coaugmented rows are exact.** For an étale groupoid with a smooth cutoff function, the
@@ -151,7 +150,7 @@ theorem quasiIso_rowCoaugmentation (hc : Quiver.IsCutoff c) (q : ℕ) :
     simp only [HomologicalComplex₂.rowCoaugmentation_f_zero]
     constructor
     · intro x hx
-      obtain ⟨φ, rfl⟩ : ∃ φ, (simplicialDeRhamComplexXIso X 0 q).inv φ = x :=
+      obtain ⟨φ, rfl⟩ : ∃ φ, (simplicialDeRhamComplexXXIso X 0 q).inv φ = x :=
         ⟨_, Iso.hom_inv_id_apply _ _⟩
       simp only [Functor.mapHomologicalComplex_obj_d, HomologicalComplex.eval_map] at hx ⊢
       obtain ⟨η, hη, rfl⟩ := (faceSum_zero_eq_zero_iff hs ht).1
@@ -163,7 +162,7 @@ theorem quasiIso_rowCoaugmentation (hc : Quiver.IsCutoff c) (q : ℕ) :
       obtain ⟨ζ, rfl⟩ : ∃ ζ, (S.complexXIso q).inv ζ = y := ⟨_, Iso.hom_inv_id_apply _ _⟩
       have h := (invariantCoaugmentation_f_inv_apply hs ht q η).symm.trans
         (hxy.trans (invariantCoaugmentation_f_inv_apply hs ht q ζ))
-      have h' := congrArg (simplicialDeRhamComplexXIso X 0 q).hom h
+      have h' := congrArg (simplicialDeRhamComplexXXIso X 0 q).hom h
       rw [Iso.inv_hom_id_apply, Iso.inv_hom_id_apply] at h'
       exact congrArg _ (Subtype.ext (Function.LeftInverse.injective
         (SmoothForm.mpullback_symm_mpullback (zeroDiffeomorph hs ht)) h'))

@@ -25,8 +25,8 @@ nerve of an étale groupoid.
 ## Main definitions and results
 
 * `TauCeti.simplicialDeRhamComplex`: the de Rham bicomplex of a simplicial manifold.
-* `TauCeti.simplicialDeRhamComplex.XIso`, `TauCeti.simplicialDeRhamComplexXIso`: its columns are the
-  de Rham complexes of the levels, and its terms are spaces of smooth forms.
+* `TauCeti.simplicialDeRhamComplex.XIso`, `TauCeti.simplicialDeRhamComplexXXIso`: its columns are
+  the de Rham complexes of the levels, and its terms are spaces of smooth forms.
 * `TauCeti.SmoothForm.faceSum`: the alternating sum of the face pullbacks, on forms with values in
   any normed space.
 * `TauCeti.simplicialDeRhamComplex_X_d`, `TauCeti.simplicialDeRhamComplex_d_f_inv_apply`: the
@@ -70,32 +70,32 @@ def simplicialDeRhamComplex.XIso (p : ℕ) :
 
 /-- The term of bidegree `(p, q)` of the de Rham bicomplex is the space of smooth `q`-forms on the
 manifold of `p`-simplices. -/
-def simplicialDeRhamComplexXIso (p q : ℕ) :
+def simplicialDeRhamComplexXXIso (p q : ℕ) :
     ((simplicialDeRhamComplex X).X p).X q ≅ ModuleCat.of ℝ (SmoothForm I (X _⦋p⦌) ℝ q) :=
   (HomologicalComplex.eval _ _ q).mapIso (simplicialDeRhamComplex.XIso X p) ≪≫ deRhamComplexXIso I q
 
 /-- The identification of the terms of the de Rham bicomplex with spaces of forms goes through the
 identification of its columns with de Rham complexes. -/
 @[reassoc]
-theorem simplicialDeRhamComplexXIso_hom (p q : ℕ) :
-    (simplicialDeRhamComplexXIso X p q).hom =
+theorem simplicialDeRhamComplexXXIso_hom (p q : ℕ) :
+    (simplicialDeRhamComplexXXIso X p q).hom =
       (simplicialDeRhamComplex.XIso X p).hom.f q ≫ (deRhamComplexXIso I q).hom :=
   (rfl)
 
 /-- The inverse identification of spaces of forms with the terms of the de Rham bicomplex goes
 through the identification of de Rham complexes with its columns. -/
 @[reassoc]
-theorem simplicialDeRhamComplexXIso_inv (p q : ℕ) :
-    (simplicialDeRhamComplexXIso X p q).inv =
+theorem simplicialDeRhamComplexXXIso_inv (p q : ℕ) :
+    (simplicialDeRhamComplexXXIso X p q).inv =
       (deRhamComplexXIso I q).inv ≫ (simplicialDeRhamComplex.XIso X p).inv.f q :=
   (rfl)
 
 /-- The vertical differential of the de Rham bicomplex is the exterior derivative. -/
 @[reassoc]
 theorem simplicialDeRhamComplex_X_d (p q : ℕ) :
-    ((simplicialDeRhamComplex X).X p).d q (q + 1) ≫ (simplicialDeRhamComplexXIso X p (q + 1)).hom =
-      (simplicialDeRhamComplexXIso X p q).hom ≫ ModuleCat.ofHom (mextDerivₗ I (F := ℝ) q) := by
-  rw [simplicialDeRhamComplexXIso_hom, simplicialDeRhamComplexXIso_hom,
+    ((simplicialDeRhamComplex X).X p).d q (q + 1) ≫ (simplicialDeRhamComplexXXIso X p (q + 1)).hom =
+      (simplicialDeRhamComplexXXIso X p q).hom ≫ ModuleCat.ofHom (mextDerivₗ I (F := ℝ) q) := by
+  rw [simplicialDeRhamComplexXXIso_hom, simplicialDeRhamComplexXXIso_hom,
     ← HomologicalComplex.Hom.comm_assoc, deRhamComplex_d, Category.assoc]
 
 namespace SmoothForm
@@ -118,12 +118,12 @@ end SmoothForm
 /-- The horizontal differential of the de Rham bicomplex is the alternating sum of the pullbacks
 along the faces. -/
 theorem simplicialDeRhamComplex_d_f_inv_apply (p q : ℕ) (φ : SmoothForm I (X _⦋p⦌) ℝ q) :
-    ((simplicialDeRhamComplex X).d p (p + 1)).f q ((simplicialDeRhamComplexXIso X p q).inv φ) =
-      (simplicialDeRhamComplexXIso X (p + 1) q).inv (SmoothForm.faceSum X p φ) := by
+    ((simplicialDeRhamComplex X).d p (p + 1)).f q ((simplicialDeRhamComplexXXIso X p q).inv φ) =
+      (simplicialDeRhamComplexXXIso X (p + 1) q).inv (SmoothForm.faceSum X p φ) := by
   have h (i : Fin (p + 2)) :
       ((deRhamComplex.map (X.δ i) (X.δ i).hom.contMDiff).f q).hom
-          ((simplicialDeRhamComplexXIso X p q).inv φ) =
-        (simplicialDeRhamComplexXIso X (p + 1) q).inv
+          ((simplicialDeRhamComplexXXIso X p q).inv φ) =
+        (simplicialDeRhamComplexXXIso X (p + 1) q).inv
           (SmoothForm.mpullback (X.δ i) (X.δ i).hom.contMDiff φ) :=
     deRhamComplex.map_f_inv_apply (X.δ i) (X.δ i).hom.contMDiff q φ
   have hd : ((simplicialDeRhamComplex X).d p (p + 1)).f q = ∑ i : Fin (p + 2),
@@ -140,16 +140,16 @@ theorem simplicialDeRhamComplex_d_f_inv_apply (p q : ℕ) (φ : SmoothForm I (X 
       (∑ i : Fin (p + 2), (-1 : ℤ) ^ (i : ℕ) • f i).hom x =
         ∑ i : Fin (p + 2), (-1 : ℤ) ^ (i : ℕ) • (f i).hom x := by
     simp [ModuleCat.hom_sum]
-  exact (congrArg (fun f ↦ f.hom ((simplicialDeRhamComplexXIso X p q).inv φ)) hd).trans (hsum _ _)
+  exact (congrArg (fun f ↦ f.hom ((simplicialDeRhamComplexXXIso X p q).inv φ)) hd).trans (hsum _ _)
 
 /-- A form lies in the kernel of the horizontal differential of the de Rham bicomplex exactly when
 the alternating sum of its face pullbacks vanishes. -/
 theorem simplicialDeRhamComplex_d_f_inv_apply_eq_zero_iff (p q : ℕ)
     (φ : SmoothForm I (X _⦋p⦌) ℝ q) :
-    ((simplicialDeRhamComplex X).d p (p + 1)).f q ((simplicialDeRhamComplexXIso X p q).inv φ) = 0 ↔
+    ((simplicialDeRhamComplex X).d p (p + 1)).f q ((simplicialDeRhamComplexXXIso X p q).inv φ) = 0 ↔
       SmoothForm.faceSum X p φ = 0 := by
   rw [simplicialDeRhamComplex_d_f_inv_apply]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
-  simpa using congrArg (simplicialDeRhamComplexXIso X (p + 1) q).hom h
+  simpa using congrArg (simplicialDeRhamComplexXXIso X (p + 1) q).hom h
 
 end TauCeti
