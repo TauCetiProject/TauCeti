@@ -32,6 +32,8 @@ For a commutative Hopf algebra `H`, this is the contravariant functoriality of
   convolution monoids.
 * `BialgHom.mapDomain_injective_of_surjective`: a surjective bialgebra morphism induces an
   injective map on points.
+* `BialgHom.eq_of_mapDomain_id_eq`: a bialgebra morphism is determined by the image of the universal
+  point.
 * `BialgHom.finite_ker_mapDomain`: a finite homomorphism has finite kernel on points with values in
   a domain.
 * `BialgHom.mapDomain_id` and `BialgHom.mapDomain_comp`: identity and composition laws.
@@ -122,6 +124,14 @@ section BialgebraId
 
 variable [Semiring H₁] [_root_.Bialgebra R H₁]
 variable [CommSemiring A] [Algebra R A]
+
+/-- **Yoneda lemma**: a bialgebra morphism is determined by the image of the universal point, which
+is the identity map. -/
+lemma _root_.BialgHom.eq_of_mapDomain_id_eq {H₂ : Type*} [CommSemiring H₂]
+    [_root_.Bialgebra R H₂] {φ ψ : H₁ →ₐc[R] H₂}
+    (h : mapDomain φ (toConv (AlgHom.id R H₂)) = mapDomain ψ (toConv (AlgHom.id R H₂))) :
+    φ = ψ :=
+  BialgHom.ext fun x ↦ by simpa using DFunLike.congr_fun (congrArg ofConv h) x
 
 /-- Pre-composition by the identity bialgebra morphism is the identity map on the
 convolution monoid. -/
