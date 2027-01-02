@@ -15,16 +15,18 @@ import TauCeti.FieldTheory.Galois.Trace
 
 Let `L/F` be a finite Galois extension with group `Δ = Gal(L/F)`, let `O` be a commutative ring
 and `χ : Δ →* Oˣ` a linear character. The group `Δ` acts on `Lˣ`, hence `O`-linearly on
-`O ⊗ Lˣ`, the multiplicative group written additively with coefficients extended to `O`. For an
-element `z` of an extension `M` of `L`, put
+`O ⊗ Lˣ`, the multiplicative group written additively with coefficients extended to `O`. For a
+nonzero element `z` of a finite extension `M` of `L`, put
 
 `ξ_χ(z) = S_χ(1 ⊗ N_{M/L}(z)) = ∑_{δ ∈ Δ} χ(δ)⁻¹ ⊗ δ(N_{M/L} z) ∈ O ⊗ Lˣ`,
 
 here `TauCeti.charSumNorm χ z`, where `S_χ` is the character sum
 `Representation.charSum`. Multiplicatively it is the twisted product `∏_δ δ(N_{M/L} z)^{χ(δ)⁻¹}`.
+The definition does not ask for `M/L` to be finite. If it is infinite, Mathlib's norm is constantly
+`1`, so `ξ_χ(z) = 0` for every `z`.
 
 With `F = ℚ`, `M = ℚ(μ_f)`, `L` the field cut out by an even Dirichlet character `χ` of conductor
-`f` and `z = 1 - ζ_f`, this is Rubin's generator `ξ_{L,χ}` of the `χ`-part of the cyclotomic
+`f > 1` and `z = 1 - ζ_f`, this is Rubin's generator `ξ_{L,χ}` of the `χ`-part of the cyclotomic
 units; over the layers `F = ℚ_n` of the cyclotomic `ℤ_p`-extension, with `L = L_n` and
 `M = ℚ_n(μ_{f p^{n+1}})`, it is `ξ_{n,χ}`. Taking the relative norm to `L` first keeps the element
 in `O ⊗ Lˣ`, with no descent from `O ⊗ Mˣ`.
@@ -52,8 +54,8 @@ The basic properties are:
 
 * `TauCeti.charSumNorm_eq_sum`: `ξ_χ(z) = ∑_δ χ(δ)⁻¹ ⊗ δ(N_{M/L} z)`.
 * `TauCeti.charSumNorm_mem_charEigenspace`,
-  `TauCeti.baseChange_ofMulDistribMulAction_apply_charSumNorm`: `ξ_χ(z)` is a `χ`-eigenvector of
-  the Galois action.
+  `TauCeti.baseChange_ofMulDistribMulAction_apply_charSumNorm`: `ξ_χ(z)`, which may be zero, lies in
+  the `χ`-eigensubmodule of the Galois action, so `δ ξ_χ(z) = χ(δ) ξ_χ(z)`.
 * `TauCeti.charSumNorm_mul`, `TauCeti.charSumNorm_one`, `TauCeti.charSumNorm_inv`,
   `TauCeti.charSumNorm_div`: `ξ_χ(z w) = ξ_χ(z) + ξ_χ(w)`, `ξ_χ(1) = 0`, `ξ_χ(z⁻¹) = -ξ_χ(z)` and
   `ξ_χ(z / w) = ξ_χ(z) - ξ_χ(w)`.
@@ -86,8 +88,10 @@ variable {O F L M : Type*} [CommRing O] [Field F] [Field L] [Field M] [Algebra F
 /-- **The character sum of a relative norm** `ξ_χ(z) = S_χ(1 ⊗ N_{M/L} z)` in `O ⊗ Lˣ`, for a
 linear character `χ : Gal(L/F) →* Oˣ` and a unit `z` of an extension `M` of `L`: the sum
 `∑_δ χ(δ)⁻¹ ⊗ δ(N_{M/L} z)` (`TauCeti.charSumNorm_eq_sum`), multiplicatively the twisted product
-`∏_δ δ(N_{M/L} z)^{χ(δ)⁻¹}`. For `F = ℚ`, `M = ℚ(μ_f)` and `z = 1 - ζ_f` it is Rubin's
-cyclotomic generator `ξ_{L,χ}`. -/
+`∏_δ δ(N_{M/L} z)^{χ(δ)⁻¹}`. For `F = ℚ`, `χ` an even Dirichlet character of conductor `f > 1`,
+`L` the field it cuts out, `M = ℚ(μ_f)` and `z = 1 - ζ_f`, it is Rubin's cyclotomic generator
+`ξ_{L,χ}`. The case of interest is `M / L` finite: if `M / L` is infinite, then `Algebra.norm L` is
+constantly `1` and `ξ_χ(z) = 0`. -/
 noncomputable def charSumNorm (χ : (L ≃ₐ[F] L) →* Oˣ) (z : Mˣ) : O ⊗[ℤ] Additive Lˣ :=
   ((ofMulDistribMulAction (L ≃ₐ[F] L) Lˣ).baseChange O).charSum χ
     ((1 : O) ⊗ₜ Additive.ofMul (Units.map (Algebra.norm L) z))
