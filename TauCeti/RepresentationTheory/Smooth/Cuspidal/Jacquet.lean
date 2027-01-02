@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.LeviQuotient
-public import TauCeti.NumberTheory.LocalField.Haar.UnipotentRadicalModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Unipotent.RadicalModulus
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.Basic
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized

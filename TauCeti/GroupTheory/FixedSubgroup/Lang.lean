@@ -99,6 +99,23 @@ section Group
 
 variable {T G : Type*} [Group T] [Group G]
 
+/-- The commutator map turns left translation by `x` into left translation by `x` followed by right
+translation by `(φ x)⁻¹`. -/
+theorem commutatorMap_mul (φ : G →* G) (x y : G) :
+    commutatorMap φ (x * y) = x * commutatorMap φ y * (φ x)⁻¹ := by
+  simp [div_eq_mul_inv, mul_assoc]
+
+/-- A homomorphism of groups that intertwines `φ` and `ψ` intertwines their commutator maps. -/
+theorem semiconj_commutatorMap {G' F : Type*} [Group G'] [FunLike F G G'] [MonoidHomClass F G G']
+    {φ : G → G} {ψ : G' → G'} (e : F) (h : Function.Semiconj e φ ψ) :
+    Function.Semiconj e (commutatorMap φ) (commutatorMap ψ) := fun g ↦ by
+  simp only [commutatorMap_apply, map_div, h.eq]
+
+/-- The commutator map of `φ` commutes with the endomorphisms that commute with `φ`. -/
+theorem commute_commutatorMap {F : Type*} [FunLike F G G] [MonoidHomClass F G G] {φ : G → G} {D : F}
+    (hφD : Function.Commute φ D) : Function.Commute (commutatorMap φ) D :=
+  Function.Commute.symm (semiconj_commutatorMap D hφD.symm)
+
 /-- The right Lang map is surjective exactly when Mathlib's Lang map is surjective. -/
 theorem surjective_map_mul_inv_iff_surjective_commutatorMap (F : G →* G) :
     Function.Surjective (fun x : G ↦ F x * x⁻¹) ↔ Function.Surjective (commutatorMap F) := by

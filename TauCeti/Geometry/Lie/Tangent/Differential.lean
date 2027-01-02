@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import Mathlib.GroupTheory.FixedPointFree
 import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 
 /-!
@@ -29,12 +30,15 @@ identify the tangent Lie algebra of `G × K` with the product of those of `G` an
 
 ## Main results
 
+* `MonoidHom.hasMFDerivAt_one`: the differential is the derivative at the identity as
+  a map of manifolds, for a homomorphism differentiable there.
 * `MonoidHom.groupLieAlgebraMap_id`: the differential of the identity is the identity.
 * `MonoidHom.groupLieAlgebraMap_comp`: the chain rule at the identity.
 * `MonoidHom.mvfderiv_comp_one_apply`: the chain rule at the identity for a homomorphism followed by
   a map to a normed space, for instance a representation.
 * `MonoidHom.groupLieAlgebraMap_invMonoidHom`: inversion of a commutative Lie group has differential
   `-1`.
+* `MonoidHom.hasMFDerivAt_commutatorMap_one`: the map `g ↦ g / φ g` has differential `1 - dφ`.
 * `MonoidHom.groupLieAlgebraMap_comp_groupLieAlgebraMap_eq_zero`: if `ψ ∘ φ = 1`, then
   `dψ ∘ dφ = 0`.
 * `MonoidHom.groupLieAlgebraMap_fst`, `MonoidHom.groupLieAlgebraMap_snd`,
@@ -77,6 +81,14 @@ def groupLieAlgebraMap (φ : K →* G) (J : ModelWithCorners 𝕜 F HK)
 theorem groupLieAlgebraMap_apply (φ : K →* G) (J : ModelWithCorners 𝕜 F HK)
     (ξ : GroupLieAlgebra J K) : φ.groupLieAlgebraMap J I ξ = mfderiv J I φ 1 ξ :=
   (rfl)
+
+/-- A homomorphism that is differentiable at the identity has derivative `φ.groupLieAlgebraMap J I`
+there, as a map of manifolds. -/
+theorem hasMFDerivAt_one {J : ModelWithCorners 𝕜 F HK} {φ : K →* G}
+    (hφ : MDifferentiableAt J I φ 1) : HasMFDerivAt J I φ 1 (φ.groupLieAlgebraMap J I) :=
+  -- The tangent space of `G` at `φ 1` is the model space of `G` by definition, as is
+  -- `GroupLieAlgebra I G`.
+  hφ.hasMFDerivAt
 
 /-- The differential of the identity homomorphism is the identity. -/
 @[simp]
@@ -133,6 +145,36 @@ theorem groupLieAlgebraMap_invMonoidHom {G : Type*} [CommGroup G] [TopologicalSp
   ext ξ
   rw [groupLieAlgebraMap_apply, coe_invMonoidHom, GroupLieAlgebra.mfderiv_inv_one_apply,
     _root_.neg_apply, ContinuousLinearMap.id_apply]
+
+/-- **The differential of the commutator map.** If the endomorphism `φ` of a Lie group is
+differentiable at `1`, then `g ↦ g / φ g` has differential `1 - dφ` at `1`. -/
+theorem hasMFDerivAt_commutatorMap_one [LieGroup I 1 G] {φ : G →* G}
+    (hφ : MDifferentiableAt I I φ 1) :
+    HasMFDerivAt I I (commutatorMap φ) 1
+      (ContinuousLinearMap.id 𝕜 (GroupLieAlgebra I G) - φ.groupLieAlgebraMap I I) := by
+  -- The tangent spaces of `G` at `1`, `φ 1` and `(φ 1)⁻¹` are the model space `E` by definition.
+  -- The derivatives of inversion and multiplication are needed at `φ 1` and at `(id 1, (φ 1)⁻¹)`.
+  -- These points equal `1` and `(1, 1)` only by `map_one`, so the derivatives are stated as linear
+  -- maps between model spaces, for which the base point can be substituted.
+  have hinv (g : G) (hg : g = 1) : HasMFDerivAt I I (fun g : G ↦ g⁻¹) g
+      (mfderiv I I (fun g : G ↦ g⁻¹) 1 : E →L[𝕜] E) := by
+    subst hg
+    exact ((contMDiff_inv I 1).mdifferentiableAt one_ne_zero).hasMFDerivAt
+  have hmul (p : G × G) (hp : p = (1, 1)) : HasMFDerivAt (I.prod I) I
+      (fun p : G × G ↦ p.1 * p.2) p
+      (mfderiv (I.prod I) I (fun p : G × G ↦ p.1 * p.2) (1, 1) : E × E →L[𝕜] E) := by
+    subst hp
+    exact ((contMDiff_mul I 1).mdifferentiableAt one_ne_zero).hasMFDerivAt
+  have hφinv := (hinv (φ 1) (map_one φ)).comp 1 (hasMFDerivAt_one hφ)
+  have h := (hmul (_root_.id 1, (φ 1)⁻¹) (by simp)).comp (f := fun g : G ↦ (_root_.id g, (φ g)⁻¹)) 1
+    ((hasMFDerivAt_id (I := I) (1 : G)).prodMk hφinv)
+  refine (h.congr_of_eventuallyEq (.of_forall fun g ↦ by simp [div_eq_mul_inv])).congr_mfderiv
+    (ContinuousLinearMap.ext fun v ↦ ?_)
+  -- `exact` rather than `rw`: the terms live in tangent spaces at different points,
+  -- which agree with `GroupLieAlgebra I G` only by definition.
+  have hneg := GroupLieAlgebra.mfderiv_inv_one_apply (φ.groupLieAlgebraMap I I v)
+  exact (mfderiv_mul_apply_one v _).trans
+    ((congrArg (v + ·) hneg).trans (sub_eq_add_neg v _).symm)
 
 /-- If `ψ ∘ φ = 1`, then `dψ ∘ dφ = 0`. -/
 theorem groupLieAlgebraMap_comp_groupLieAlgebraMap_eq_zero {F' HK' : Type*}

@@ -18,8 +18,9 @@ of `μ`. In the next paragraph, a pushforward is one along an almost everywhere 
 
 A pushforward keeps the total mass of a measure, the image under `Subtype.val` of a measure finite
 on compact sets is finite on the compact sets inside the subtype, and an injective map does not
-change the largest mass of a value of a function. The image in `ℂ` of a measure on `ℝ` is invariant
-under conjugation.
+change the largest mass of a value of a function. If a map multiplies a measure by a constant, then
+its conjugate by a measurable equivalence does the same to the image of the measure. The image in
+`ℂ` of a measure on `ℝ` is invariant under conjugation.
 -/
 
 public section
@@ -32,6 +33,17 @@ namespace MeasureTheory.Measure
 theorem map_apply_univ {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) : μ.map f univ = μ univ := by
   rw [map_apply_of_aemeasurable hf MeasurableSet.univ, preimage_univ]
+
+/-- If `c` multiplies a measure by `k`, then the conjugate `e ∘ c ∘ e.symm` by a measurable
+equivalence `e` multiplies the image of this measure under `e` by `k`. Here `μ` is the image, and
+the measure is `μ.map e.symm`. -/
+theorem map_conj_eq_smul_of_map_eq_smul {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure β} (e : α ≃ᵐ β) {c : α → α} (hc : AEMeasurable c (μ.map e.symm)) {k : ENNReal}
+    (h : (μ.map e.symm).map c = k • μ.map e.symm) : μ.map (e ∘ c ∘ e.symm) = k • μ := by
+  rw [← AEMeasurable.map_map_of_aemeasurable e.measurable.aemeasurable
+      (hc.comp_measurable e.symm.measurable),
+    ← AEMeasurable.map_map_of_aemeasurable hc e.symm.measurable.aemeasurable, h,
+    Measure.map_smul _ e.measurable.aemeasurable, e.map_map_symm]
 
 /-- `Measure.map` takes the same value on two maps into the same space, on two measure spaces, if
 neither map is almost everywhere measurable: the same default Dirac mass for both. -/

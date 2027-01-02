@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
+public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Topology.Algebra.Polynomial.Basic
 
@@ -43,10 +46,14 @@ integral model of `G` is needed.
 * `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact if the points of the
   coordinate ring of `U(λ)` are.
 * `BialgHom.locallyCompactSpace_parabolic`: the same for the dynamic parabolic `P(λ)`.
+* `BialgHom.secondCountableTopology_unipotent`: `U(λ)(A)` is second countable if the points of the
+  coordinate ring of `U(λ)` are.
 * `BialgHom.continuous_aeval_comp_extend`: the family `λ(s) g λ(s)⁻¹` for `g` in `P(λ)(A)`, extended
   to all `s` in `A`, is continuous in `s` and `g`.
 * `TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one`: `λ(t) u λ(t)⁻¹ → 1` for `u` in
   `U(λ)(A)`, as `t → 0`.
+* `TauCeti.Cocharacter.tendsto_iterate_normalizerConj_pointsHom`: for a topologically nilpotent
+  unit `t`, the iterates of the automorphism `u ↦ λ(t) u λ(t)⁻¹` of `U(λ)(A)` contract it to `1`.
 * `BialgHom.eventually_forall_pointsHom_conj_mem`: the conjugates by `λ(t)`, for `t` in a
   compact set, of a point of `P(λ)(A)` close to `1` are uniformly close to `1`.
 
@@ -123,6 +130,17 @@ instance locallyCompactSpace_unipotent {R H A : Type*} [CommRing R] [CommRing H]
   rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
   exact locallyCompactSpace_quotientPointsSubgroup A (.of R H) l.unipotentDefiningHopfIdeal
 
+/-- The points of a dynamic unipotent subgroup are a second countable space if the points of its
+coordinate ring are. This holds, for example, over a second countable topological ring if the
+dynamic unipotent subgroup is of finite type. The ambient group need not be of finite type. -/
+instance secondCountableTopology_unipotent {R H A : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [CommRing A] [Algebra R A] [TopologicalSpace A]
+    (l : H →ₐc[R] LaurentPolynomial R)
+    [SecondCountableTopology (WithConv ((H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) →ₐ[R] A))] :
+    SecondCountableTopology (unipotent A l) := by
+  rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
+  exact secondCountableTopology_quotientPointsSubgroup A (.of R H) l.unipotentDefiningHopfIdeal
+
 /-- The points of a dynamic parabolic subgroup are a locally compact subgroup of the ambient points
 if the points of its coordinate ring are a locally compact space. -/
 instance locallyCompactSpace_parabolic {R H A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
@@ -172,6 +190,22 @@ theorem _root_.TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one {ι : Type*} 
     (0 : A) |>.comp ht
   simpa only [Function.comp_def, toConv_aeval_zero_comp_extend, hlim,
     toConv_aeval_unit_comp_extend] using h
+
+/-- **The iterates of conjugation by `λ(t)` contract `U(λ)(A)` to the identity**, for a
+topologically nilpotent unit `t` of a topological semiring `A`. This is
+`TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one` for the powers of `t`, in terms of the
+automorphism of `U(λ)(A)` given by `λ(t)`. -/
+theorem _root_.TauCeti.Cocharacter.tendsto_iterate_normalizerConj_pointsHom {t : Aˣ}
+    (ht : IsTopologicallyNilpotent (t : A)) (u : unipotent A l) :
+    Tendsto (fun k : ℕ ↦ ((unipotent A l).normalizerConj
+      (Subgroup.inclusion parabolic_le_normalizer_unipotent
+        ⟨pointsHom A l t, levi_le_parabolic (pointsHom_mem_levi t)⟩))^[k] u) atTop (𝓝 1) := by
+  have ht' : Tendsto (fun k : ℕ ↦ ((t ^ k : Aˣ) : A)) atTop (𝓝 0) := by
+    simpa only [Units.val_pow_eq_pow_val, IsTopologicallyNilpotent] using ht
+  refine tendsto_subtype_rng.2
+    ((tendsto_pointsHom_conj_nhds_one ht' u.property).congr fun k ↦ ?_)
+  rw [map_pow, Subgroup.coe_iterate_normalizerConj_apply, ContinuousAut.iterate_conj,
+    Subgroup.coe_inclusion]
 
 variable (l) in
 /-- **Conjugation by `λ(t)` is equicontinuous at the identity of `P(λ)(A)` for `t` in a compact
