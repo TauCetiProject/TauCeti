@@ -93,6 +93,13 @@ The `quality-pass` review angle checks it.
   `{cite "key"}[text]`, and tables go in a `table` code block. Read
   [docs/verso-docstrings.md](docs/verso-docstrings.md) before converting a module: it lists the
   remaining rules and the mistakes that compile but render wrongly.
+- Import privately by default: write `import X`, and `public import X` only when the file's
+  public part uses `X`, that is, a statement or signature (structure fields included) or the
+  body of an `@[expose]` definition, an `abbrev` or an `instance`. Proofs, other `def` bodies and
+  `private` declarations can use a plain import, and Lean reports an error at the statement
+  when one is not enough. A plain import is not passed on, so when `X` changes only its direct
+  importers are rebuilt; for the same reason a file imports each module it uses itself, even
+  when another of its imports imports it privately.
 - One topic per PR. Ship a prerequisite refactor as its own PR.
 - Stacked PRs are prohibited, including drafts and PRs labelled keep/hold/human.
   Wait for each prerequisite to land on main before opening its dependent PR;
