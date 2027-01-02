@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import TauCeti.RingTheory.Jacobson.Basic
+import Mathlib.CategoryTheory.Functor.OfSequence
+import TauCeti.CategoryTheory.Limits.Replete
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -52,6 +54,7 @@ the non-nilpotent `1`, and `t` maps to a unit of `A₀` without being a unit of 
 ## Main results
 
 * `TauCeti.isRingTowerLimit_ringTowerLimit`: the compatible sequences form a limit.
+* `TauCeti.IsRingTowerLimit.π_surjective`: surjective transitions give surjective projections.
 * `TauCeti.IsRingTowerLimit.isUnit_iff_forall_isUnit_π`: an element of a limit is a unit exactly
   when its image in every `Aₙ` is.
 * `TauCeti.IsRingTowerLimit.isUnit_iff_isUnit_π`: in a tower whose transitions reflect units, an
@@ -147,6 +150,23 @@ theorem π_lift (x : ∀ n, A n) (hx : ∀ n, τ n (x (n + 1)) = x n) (n : ℕ) 
 theorem eq_lift {x : ∀ n, A n} (hx : ∀ n, τ n (x (n + 1)) = x n) {r : R}
     (hr : ∀ n, π n r = x n) : r = h.lift x hx :=
   h.ext fun n => by rw [hr, π_lift]
+
+open CategoryTheory Limits in
+/-- If all transitions of the tower are surjective, then so are the projections of its limit. -/
+theorem π_surjective (hτ : ∀ n, Function.Surjective (τ n)) (n : ℕ) :
+    Function.Surjective (π n) := fun a => by
+  let F := Functor.ofOpSequence (X := A) fun m => TypeCat.ofHom (τ m)
+  have hF (m : ℕ) : F.map (homOfLE m.le_succ).op = TypeCat.ofHom (τ m) :=
+    Functor.ofOpSequence_map_homOfLE_succ _ m
+  have hepi := IsReplete.epi_π_app (fun m => hF m ▸ (epi_iff_surjective _).2 (hτ m))
+    (Types.limitConeIsLimit F) n
+  obtain ⟨x, hx⟩ := (epi_iff_surjective _).1 hepi a
+  let s := Types.isLimitEquivSections (Types.limitConeIsLimit F) x
+  have hs (m : ℕ) : τ m (s.val ⟨m + 1⟩) = s.val ⟨m⟩ :=
+    (ConcreteCategory.congr_hom (hF m) _).symm.trans
+      (Functor.sections_property s (homOfLE m.le_succ).op)
+  exact ⟨h.lift (fun m => s.val ⟨m⟩) hs, (h.π_lift _ hs n).trans <|
+    (Types.isLimitEquivSections_apply _ _ x).trans hx⟩
 
 section liftRingHom
 

@@ -90,6 +90,7 @@ contraction of an extended ideal `I` is `I ⊔ RingHom.ker f`
 (`Ideal.comap_map_eq_sup_ker_of_surjective`) and the extension of a prime ideal containing the
 kernel is prime (`Ideal.isPrime_map_of_surjective`). The structure map of an algebra and that of a
 subalgebra have the same kernel (`Subalgebra.ker_algebraMap`).
+A surjective `f` carries the kernel of `g ∘ f` onto the kernel of `g` (`RingHom.map_ker_comp`).
 -/
 
 public section
@@ -103,6 +104,12 @@ theorem RingHom.sub_mem_ker_iff_eq {R S : Type*} [Ring R] [Semiring S] (f : R �
   -- Addition by `f y` is cancellable even when addition in `S` need not be.
   rw [RingHom.mem_ker, ← ((AddGroup.isAddUnit y).map f).add_left_inj]
   simp only [← map_add, sub_add_cancel, zero_add]
+
+/-- A surjective `f` carries the kernel of a composite `g ∘ f` onto the kernel of `g`. -/
+theorem RingHom.map_ker_comp {R S T : Type*} [Semiring R] [Semiring S] [Semiring T] (g : S →+* T)
+    {f : R →+* S} (hf : Function.Surjective f) :
+    (RingHom.ker (g.comp f)).map f = RingHom.ker g := by
+  rw [← RingHom.comap_ker, Ideal.map_comap_of_surjective f hf]
 
 /-- A scalar vanishes in a subalgebra exactly when it vanishes in the ambient algebra. -/
 @[simp]
