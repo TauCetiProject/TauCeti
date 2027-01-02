@@ -38,9 +38,10 @@ mention a derived category at all.
   finite free modules (Stacks, Lemma 20.49.3, Tag 0BCJ).
 * `exists_isAffineOpen_of_isPerfect`: the neighbourhoods carrying the strictly perfect complexes
   may be taken affine, and any models of their derived categories may be used.
-* `isPerfect_derivedRestrict`, `isPerfect_iff_of_isOpenCover`: perfectness is preserved by
-  restriction along open immersions and is local on `X`; likewise `isPerfectComplex_restrict`
-  and `isPerfectComplex_iff_of_isOpenCover` for complexes.
+* `isPerfect_derivedRestrict`, `isPerfect_of_forall_exists_isPerfect_derivedRestrict`,
+  `isPerfect_iff_of_isOpenCover`: perfectness is preserved by restriction along open immersions and
+  is local on `X`; likewise `isPerfectComplex_restrict` and `isPerfectComplex_iff_of_isOpenCover`
+  for complexes.
 * `isPerfect_isTriangulated`: the perfect objects form a triangulated subcategory of `D(𝒪_X)`,
   closed under isomorphisms; it contains zero, is closed under shifts, and two vertices of a
   distinguished triangle being perfect forces the third to be (Stacks, Lemma 20.49.7, Tag 08CR).
@@ -209,6 +210,19 @@ theorem isPerfect_derivedRestrict [HasDerivedCategory.{w'} Y.Modules] (f : Y ⟶
     ⟨Scheme.Hom.restrictIsoDerivedRestrict U.ι (f ∣_ U) _ (morphismRestrict_ι f U) e ≪≫
       ((Scheme.Hom.derivedRestrictComp (f ⁻¹ᵁ U).ι f _ rfl).app E).symm⟩⟩
 
+/-- An object of `D(𝒪_X)` is perfect if every point of `X` lies in the image of an open immersion
+along which the object restricts to a perfect object, in some model of the derived category. -/
+theorem isPerfect_of_forall_exists_isPerfect_derivedRestrict {E : DerivedCategory X.Modules}
+    (h : ∀ x : X, ∃ (V : Scheme.{u}) (j : V ⟶ X) (_ : IsOpenImmersion j)
+      (_ : HasDerivedCategory.{w'} V.Modules),
+      x ∈ j.opensRange ∧ isPerfect V (j.derivedRestrict.obj E)) : isPerfect X E := by
+  refine (isPerfect_iff_exists_isOpenImmersion E).2 fun x ↦ ?_
+  obtain ⟨V, j, _, _, ⟨v, hv⟩, hV⟩ := h x
+  obtain ⟨W, hW, P, hP, ⟨e⟩⟩ := hV v
+  let := HasDerivedCategory.standard W.toScheme.Modules
+  exact ⟨W, W.ι ≫ j, inferInstance, ⟨⟨v, hW⟩, hv⟩, P, hP,
+    ⟨e ≪≫ (Scheme.Hom.derivedRestrictComp W.ι j _ rfl).app E⟩⟩
+
 /-- Perfectness is local: for an open cover `U` of `X`, an object of `D(𝒪_X)` is perfect exactly
 when its derived restriction to every `U i` is. -/
 theorem isPerfect_iff_of_isOpenCover {ι : Type*} {U : ι → X.Opens}
@@ -216,12 +230,9 @@ theorem isPerfect_iff_of_isOpenCover {ι : Type*} {U : ι → X.Opens}
     (E : DerivedCategory X.Modules) :
     isPerfect X E ↔ ∀ i, isPerfect (U i) ((U i).ι.derivedRestrict.obj E) := by
   refine ⟨fun h i ↦ isPerfect_derivedRestrict _ h,
-    fun h ↦ (isPerfect_iff_exists_isOpenImmersion E).2 fun x ↦ ?_⟩
+    fun h ↦ isPerfect_of_forall_exists_isPerfect_derivedRestrict fun x ↦ ?_⟩
   obtain ⟨i, hi⟩ := hU.exists_mem x
-  obtain ⟨V, hV, P, hP, ⟨e⟩⟩ := h i ⟨x, hi⟩
-  let := HasDerivedCategory.standard V.toScheme.Modules
-  exact ⟨V, V.ι ≫ (U i).ι, inferInstance, ⟨⟨⟨x, hi⟩, hV⟩, rfl⟩, P, hP,
-    ⟨e ≪≫ (Scheme.Hom.derivedRestrictComp V.ι (U i).ι _ rfl).app E⟩⟩
+  exact ⟨U i, (U i).ι, inferInstance, inferInstance, by rwa [Scheme.Opens.opensRange_ι], h i⟩
 
 -- Change the model on a cover member before applying the single-universe open-cover criterion.
 private theorem isPerfect_derivedRestrict_changeModel (S : X.Opens)

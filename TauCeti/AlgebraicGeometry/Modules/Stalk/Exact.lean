@@ -39,6 +39,8 @@ consequences of this used to compute supports `{x | M_x ≠ 0}` along morphisms 
   (`AlgebraicGeometry.Scheme.Modules.bicartesianSq_of_isPullback_of_forall_isIso_stalkFunctor_map`);
 * `Hom.cokernelStalkLinearEquiv` identifies a cokernel stalk with the quotient by the image
   of the map on stalks, over the original local ring;
+* the support of a module lies in `Z` exactly when its stalks vanish outside `Z`
+  (`AlgebraicGeometry.Scheme.Modules.setOf_nontrivial_stalk_subset_iff`);
 * a module vanishes exactly when all its stalks do
   (`AlgebraicGeometry.Scheme.Modules.isZero_iff_forall_subsingleton_stalk`), and a biproduct has
   zero stalk where both summands do (`AlgebraicGeometry.Scheme.Modules.subsingleton_stalk_biprod`);
@@ -81,6 +83,13 @@ of its source. -/
 theorem Hom.setOf_nontrivial_stalk_subset_of_epi (φ : M ⟶ N) [Epi φ] :
     {x : X | Nontrivial (N.presheaf.stalk x)} ⊆ {x : X | Nontrivial (M.presheaf.stalk x)} := by
   exact fun x (_ : Nontrivial _) ↦ (φ.stalkₗ_surjective_of_epi x).nontrivial
+
+/-- The support of an `𝒪_X`-module is contained in `Z` if and only if its stalks vanish
+outside `Z`. -/
+theorem setOf_nontrivial_stalk_subset_iff (M : X.Modules) {Z : Set X} :
+    {x : X | Nontrivial (M.presheaf.stalk x)} ⊆ Z ↔
+      ∀ x ∉ Z, Subsingleton (M.presheaf.stalk x) := by
+  simp only [Set.subset_def, Set.mem_ofPred_eq, ← not_subsingleton_iff_nontrivial, not_imp_comm]
 
 /-- An `𝒪_X`-module is zero exactly when all its stalks are zero. -/
 theorem isZero_iff_forall_subsingleton_stalk (M : X.Modules) :

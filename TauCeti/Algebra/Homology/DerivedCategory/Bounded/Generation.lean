@@ -17,8 +17,9 @@ A cohomologically bounded complex is an iterated extension of its cohomology obj
 placed in the corresponding degrees. In particular, degree-zero stalks generate the
 bounded part of the unbounded derived category under shifts and extensions.
 
-A bounded complex is also an iterated extension of its terms, so a triangulated subcategory of the
-derived category that contains the terms, placed in degree zero, contains the complex
+A bounded complex is also an iterated extension of its terms, so a class of objects of the derived
+category that is closed under isomorphisms, shifts and extensions, and contains the terms placed in
+degree zero, contains the complex
 (`CategoryTheory.ObjectProperty.prop_Q_obj_of_bounded`).
 -/
 
@@ -49,20 +50,30 @@ lemma _root_.TauCeti.DerivedCategory.bounded_le_triangEnvelope_singleFunctor :
   rw [essImage_singleFunctor_zero]
   exact TStructure.t.bounded_le_triangEnvelope_heart
 
-/-- **Bounded complexes are built from their terms.** A triangulated subcategory of the derived
-category that is closed under isomorphisms and contains every term of a bounded complex, placed in
-degree zero, contains the complex. -/
+/-- **Bounded complexes are built from their terms.** A class of objects of the derived category
+that is closed under isomorphisms, shifts and extensions, and contains every term of a bounded
+complex, placed in degree zero, contains the complex.
+
+This transports `TauCeti.HomotopyCategory.Bounded.prop_quotient_obj`, the same statement for the
+bounded homotopy category, to the derived category. The argument is the one first used for
+`TauCeti.DerivedDeRham.IsPerfect.isCompactForCoproducts`, for the class of compact objects. -/
 lemma _root_.CategoryTheory.ObjectProperty.prop_Q_obj_of_bounded
-    (P : ObjectProperty (DerivedCategory C)) [P.IsClosedUnderIsomorphisms] [P.IsTriangulated]
+    (P : ObjectProperty (DerivedCategory C)) [P.IsClosedUnderIsomorphisms]
+    [P.IsStableUnderShift ℤ] [P.IsTriangulatedClosed₂]
     {K : CochainComplex C ℤ} (hK : CochainComplex.bounded C K)
     (h : ∀ n, P ((singleFunctor C 0).obj (K.X n))) : P (Q.obj K) := by
+  -- The terms above an upper bound of `K` are zero, so `P` contains a zero object.
+  obtain ⟨-, b, -, _⟩ := (CochainComplex.bounded_iff C K).1 hK
+  have : P.ContainsZero := ⟨_, (singleFunctor C 0).map_isZero
+    (K.isZero_of_isStrictlyLE b (b + 1) (by lia)), h (b + 1)⟩
+  have : P.IsTriangulated := {}
   let F : TauCeti.HomotopyCategory.Bounded C ⥤ DerivedCategory C :=
     TauCeti.HomotopyCategory.Bounded.ι C ⋙ Qh
   have hF := TauCeti.HomotopyCategory.Bounded.prop_quotient_obj (P.inverseImage F) ⟨K, hK⟩
     fun n ↦ P.prop_of_iso ((singleFunctorIsoCompQh C 0).app _ ≪≫ Qh.mapIso
       ((TauCeti.HomotopyCategory.Bounded.singleFunctorCompιIso C 0).symm.app (K.X n))) (h n)
-  exact P.prop_of_iso (Qh.mapIso (eqToIso
-    (TauCeti.HomotopyCategory.Bounded.quotient_obj_obj C ⟨K, hK⟩)) ≪≫
+  exact P.prop_of_iso (Qh.mapIso
+    ((TauCeti.HomotopyCategory.Bounded.quotientCompιIso C).app ⟨K, hK⟩) ≪≫
       (quotientCompQhIso C).app K) hF
 
 end DerivedCategory

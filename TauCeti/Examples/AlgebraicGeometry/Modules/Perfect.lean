@@ -12,7 +12,7 @@ import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 public import TauCeti.Examples.AlgebraicGeometry.Modules.StrictlyPerfect
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Compact
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Compact
-public import TauCeti.AlgebraicGeometry.Modules.Perfect.Support
+import TauCeti.AlgebraicGeometry.Modules.Perfect.Support
 import TauCeti.AlgebraicGeometry.Modules.Unit
 
 /-!
@@ -175,7 +175,7 @@ example [HasDerivedCategory.{w} (Spec (.of ℤ)).Modules] (p : ℤ) (hp : p ≠ 
   obtain ⟨C, g, h, hT⟩ := Pretriangulated.distinguished_cocone_triangle
     ((singleFunctor X.Modules 0).map (globalSectionsSmul (𝟙_ X.Modules) s))
   refine ⟨⟨C, g, h, hT, isPerfectSupportedOn_cone_globalSectionsSmul
-    (isFiniteLocallyFree X).prop_unit s 0 hT⟩, fun hO ↦ ?_⟩
+    (isPerfect_singleFunctor_obj (isFiniteLocallyFree X).prop_unit 0) s hT⟩, fun hO ↦ ?_⟩
   -- Otherwise `V(p)` is all of `Spec ℤ`, so `p` is nilpotent.
   have hbot : X.basicOpen s = ⊥ := by
     rw [← TopologicalSpace.Opens.compl_compl (X.basicOpen s),
