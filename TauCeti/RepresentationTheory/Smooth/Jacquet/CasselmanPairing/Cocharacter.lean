@@ -12,7 +12,6 @@ public import TauCeti.Topology.Algebra.PointTopology.Dynamic.Contraction
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.RepresentationTheory.Intertwining.Restriction
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Length
 
 /-!
@@ -114,7 +113,7 @@ theorem exists_forall_casselmanPairing_pointsHom_apply_eq [IsArtinianRing k]
   -- A high enough power of the maximal ideal is contained in `ϖ ^ c 𝓂[E]`.
   have hϖ₀ : ϖ ≠ 0 := by
     rintro rfl
-    exact t₀.ne_zero (ht₀.symm.trans (map_zero (algebraMap 𝒪[E] E)))
+    exact t₀.ne_zero (by simp [← ht₀])
   have := isArtinianRing_quotient_span_singleton 𝒪[E] (pow_ne_zero c hϖ₀)
   obtain ⟨n, hn⟩ :=
     IsLocalRing.exists_maximalIdeal_pow_le_of_isArtinianRing_quotient (Ideal.span {ϖ ^ c})
@@ -152,10 +151,8 @@ theorem exists_nondegenerate_pairing_of_cocharacter [IsArtinianRing k]
         ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, (x : E) = t →
           B (J ⟨pointsHom E l t, pointsHom_mem_levi t⟩ (pr v)) (pr' f) =
             (f : Dual k V) (ρ (pointsHom E l t) v) := by
-  obtain ⟨ϖ, t₀, hϖ, (ht₀ : (ϖ : E) = t₀)⟩ :=
-    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit 𝒪[E] E
+  obtain ⟨ϖ, t₀, hϖm, ht₀⟩ := exists_mem_maximalIdeal_coe_eq_unit E
   have hφ : IsClosedEmbedding (levi E l).subtype := l.isClosed_levi.isClosedEmbedding_subtypeVal
-  have hϖm : ϖ ∈ 𝓂[E] := (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit
   have hl := hasCofinalContractingLevels_unipotent (A := k) (l := l) hA hϖm ht₀
   have ha := l.pointsHom_mem_center_levi t₀
   have hN' : ∀ n ∈ unipotent E l.oppositeCocharacter, _ := fun _ ↦
@@ -179,9 +176,7 @@ theorem pairing_ext_of_cocharacter [IsNoetherianRing k]
       ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, (x : E) = t →
         B (J ⟨pointsHom E l t, pointsHom_mem_levi t⟩ (pr v)) w' =
           B' (J ⟨pointsHom E l t, pointsHom_mem_levi t⟩ (pr v)) w') : B = B' := by
-  obtain ⟨ϖ, t₀, hϖ, (ht₀ : (ϖ : E) = t₀)⟩ :=
-    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit 𝒪[E] E
-  have hϖm : ϖ ∈ 𝓂[E] := (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit
+  obtain ⟨ϖ, t₀, hϖm, ht₀⟩ := exists_mem_maximalIdeal_coe_eq_unit E
   have hl := hasCofinalContractingLevels_unipotent (A := k) (l := l) hA hϖm ht₀
   refine LinearMap.flip_inj (LinearMap.ext fun w' ↦ ?_)
   refine pr.dual_ext_of_eventually_apply_eq hsurj hN (l.pointsHom_mem_center_levi t₀) hl

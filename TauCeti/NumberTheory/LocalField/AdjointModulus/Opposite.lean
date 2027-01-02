@@ -31,8 +31,9 @@ of `P(λ)(F)` and `P(-λ)(F)` are therefore inverse to each other on `Z(λ)(F)`.
 
 * `BialgHom.conjModulus_unipotent_mul_conjModulus_unipotent_oppositeCocharacter`: the product of the
   two conjugation moduli is `|det (Ad m | Lie G)|`.
-* `BialgHom.parabolicModulusChar_oppositeCocharacter_comp_inclusion`: the modulus characters of
-  `P(λ)(F)` and `P(-λ)(F)`, and their chosen square roots, are inverse to each other on `Z(λ)(F)`.
+* `BialgHom.parabolicModulusChar_oppositeCocharacter_comp_inclusion_eq_inv`: the modulus characters
+  of `P(λ)(F)` and `P(-λ)(F)`, and their chosen square roots, are inverse to each other on
+  `Z(λ)(F)`.
 
 ## References
 
@@ -97,7 +98,7 @@ reductive. Then the restrictions to `Z(λ)(F)` of the modulus characters of `P(�
 are inverse to each other, with coefficients in any commutative monoid and for any unit `u`. For a
 square root `u` of the order of the residue field this says `δ_{P(-λ)}^{1/2} = δ_{P(λ)}^{-1/2}` on
 `Z(λ)(F)`. -/
-theorem parabolicModulusChar_oppositeCocharacter_comp_inclusion
+theorem parabolicModulusChar_oppositeCocharacter_comp_inclusion_eq_inv
     (hG : reductiveCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.identityComponent G))
     (hZ : reductiveCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.identityComponent
       (FiniteTypeCommHopfAlgCat.quotient G (leviDefiningHopfIdeal l))))

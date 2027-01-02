@@ -77,14 +77,6 @@ variable {A : Type u} [CommRing A] [IsArtinianRing A] {G : Type v} [Group G] [To
   {P P' N N' : Subgroup G} [(N.subgroupOf P).Normal] [(N'.subgroupOf P').Normal] {M : Type v'}
   [Group M] [TopologicalSpace M] [SeparatelyContinuousMul M] {ι : M →ₜ* P} {ι' : M →ₜ* P'}
 
-omit [IsArtinianRing A] in
-/-- The inverse of an isomorphism undoes it on vectors. The objects are variables here because `rw`
-does not see through the objects to which this is applied. -/
-private theorem inv_hom_hom_apply_hom_hom_hom_apply {K : Type*} [Group K] [TopologicalSpace K]
-    {X Y : SmoothRep.{w} A K} (e : X ≅ Y) (x : X.obj) :
-    e.inv.hom.hom (e.hom.hom.hom x) = x := by
-  rw [← comp_hom_hom_apply, Iso.hom_inv_id, id_hom_hom_apply]
-
 section Projection
 
 variable {W : Type*} [AddCommGroup W] [Module A W] (σ : Representation A G W)
@@ -222,7 +214,7 @@ theorem jacquetSmoothDualIso_inv_hom_hom_apply (f : (smoothDualObj.{w} V).obj)
         (smoothDualObj.{w} V)).obj.ρ.comp (N'.subgroupOf P').subtype) f := by
   have h := Subtype.ext ((jacquetSmoothDualIso_hom_hom_hom_apply_mk_val.{w} hNP hNP' hι hιι' ha hl
     hN' V f).trans hμ.symm)
-  exact (congrArg _ h.symm).trans (inv_hom_hom_apply_hom_hom_hom_apply _ _)
+  exact (congrArg _ h.symm).trans (Iso.hom_inv_id_apply _ _)
 
 /-- The isomorphism `(V^∨)_{N'} ≅ (V_N)^∨` does not depend on the contracting element. -/
 theorem jacquetSmoothDualIso_eq_jacquetSmoothDualIso {a' : M} (ha' : a' ∈ Subgroup.center M)
@@ -378,11 +370,11 @@ theorem normalizedJacquetSmoothDualIso_inv_hom_hom_apply
         V).inv.hom.hom μ =
       (jacquetSmoothDualIso.{w} hNP hNP' hι hιι' ha hl hN' V).inv.hom.hom μ' := by
   let e := jacquetSmoothDualIso.{w} hNP hNP' hι hιι' ha hl hN' V
-  have hx : e.hom.hom.hom (e.inv.hom.hom μ') = μ' := inv_hom_hom_apply_hom_hom_hom_apply e.symm μ'
-  have h := Subtype.ext ((normalizedJacquetSmoothDualIso_hom_hom_hom_apply_val.{w} hNP hNP' hι hιι'
-    ha hl hN' hP hP' hq h h' hδ V (e.inv.hom.hom μ')).trans
-      ((congrArg Subtype.val hx).trans hμ.symm))
-  exact (congrArg _ h.symm).trans (inv_hom_hom_apply_hom_hom_hom_apply _ _)
+  let e' := normalizedJacquetSmoothDualIso.{w} hNP hNP' hι hιι' ha hl hN' hP hP' hq h h' hδ V
+  have he : e'.hom.hom.hom (e.inv.hom.hom μ') = μ := Subtype.ext <|
+    (normalizedJacquetSmoothDualIso_hom_hom_hom_apply_val.{w} hNP hNP' hι hιι' ha hl hN' hP hP' hq h
+      h' hδ V _).trans ((congrArg Subtype.val (Iso.inv_hom_id_apply e μ')).trans hμ.symm)
+  exact (congrArg _ he.symm).trans (Iso.hom_inv_id_apply e' (e.inv.hom.hom μ'))
 
 /-- **Casselman's formula for the smooth dual of a normalized Jacquet module.** Let `f` be a smooth
 linear form on `V` and `v ∈ V`. The linear form that `r_{P'}(V^∨) ≅ (r_P V)^∨` assigns to the class

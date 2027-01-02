@@ -51,8 +51,8 @@ conjugation scales Haar measure on the points of `N`; see
 * `TauCeti.HopfIdeal.projectiveDet_dualCotangentMap_quotientConjugationEquiv`: the determinant of
   the differential of conjugation on `N` is the determinant of the adjoint action on `Lie N`.
 * `TauCeti.HopfIdeal.projectiveDet_adjointRepresentation_eq_mul_of_isCompl`: the determinant of
-  `Ad(g)` is the product of those on `Lie N` and `Lie N'`, if the Lie algebra of the ambient group is
-  their direct sum and `g` normalizes both subgroups.
+  `Ad(g)` is the product of those on `Lie N` and `Lie N'`, if the Lie algebra of the ambient group
+  is their direct sum and `g` normalizes both subgroups.
 * `TauCeti.HopfIdeal.val_stabilizerAdjointDet_of_eq_comapOfSurjective`: for a normal subgroup `N` of
   a closed subgroup `P`, the determinant at a point of `P` is that of the adjoint action of `P`.
 * `TauCeti.HopfIdeal.stabilizerAdjointDet_eq_one_of_isUnipotentPoint`: over a reduced
@@ -142,8 +142,7 @@ theorem projectiveDet_adjointRepresentation_eq_mul_of_isCompl {J : HopfIdeal R H
   have hres {I : HopfIdeal R H} (hg : g ∈ MulAction.stabilizer (WithConv (H →ₐ[R] R)) I)
       (d : I.lieSubalgebra (B := R)) : Derivation.adjointRepresentation R H R g d =
         (I.stabilizerAdjointRepresentation ⟨g, hg⟩ d : Derivation R H _) := by
-    rw [I.coe_stabilizerAdjointRepresentation_apply ⟨g, hg⟩ d, Algebra.ofId_self,
-      AlgHom.mapValue_id, MonoidHom.id_apply]
+    simp
   rw [val_stabilizerAdjointDet_apply, val_stabilizerAdjointDet_apply]
   refine LinearMap.projectiveDet_eq_mul_of_exact
     (i := (I.lieSubalgebra (B := R)).toSubmodule.subtype)
@@ -151,11 +150,14 @@ theorem projectiveDet_adjointRepresentation_eq_mul_of_isCompl {J : HopfIdeal R H
     (fun d ↦ by simp) (Submodule.projectionOnto_surjective h.symm)
     (LinearMap.ext (hres hI)) (LinearMap.ext fun d ↦ ?_)
   obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.1 (h.sup_eq_top.ge (Submodule.mem_top (x := d)))
+  have hgx := hres hI ⟨x, hx⟩
+  have hgy := hres hJ ⟨y, hy⟩
   have hx' := (I.stabilizerAdjointRepresentation ⟨g, hI⟩ ⟨x, hx⟩).property
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, map_add, map_add, map_add, hres hI ⟨x, hx⟩,
-    hres hJ ⟨y, hy⟩, Submodule.projectionOnto_apply_of_mem_right h.symm hx',
-    Submodule.projectionOnto_apply_of_mem_right h.symm hx, zero_add, zero_add,
-    Submodule.projectionOnto_apply_left, Submodule.projectionOnto_apply_of_mem_left h.symm hy]
+  simp only [LinearMap.comp_apply, map_add, map_zero, zero_add, hgx, hgy,
+    Submodule.projectionOnto_apply_left,
+    Submodule.projectionOnto_apply_of_mem_right h.symm hx',
+    Submodule.projectionOnto_apply_of_mem_right h.symm hx,
+    Submodule.projectionOnto_apply_of_mem_left h.symm hy]
 
 /-- **The differential of conjugation between closed subgroups is the adjoint action.** Let `N` be
 the closed subgroup cut out by `I`, and let `J` cut out `gNg⁻¹` for a rational point `g`. The

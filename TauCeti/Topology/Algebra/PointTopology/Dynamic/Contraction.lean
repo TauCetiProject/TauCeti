@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 public import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.PointTopology.Dynamic
 
 /-!
@@ -22,6 +23,7 @@ Conjugation by powers of `λ(ϖ)` contracts `U(λ)(E)` to the identity, and conj
 
 ## Main results
 
+* `TauCeti.Cocharacter.exists_mem_maximalIdeal_coe_eq_unit`: there are such elements `ϖ`.
 * `TauCeti.Cocharacter.tendsto_pow_conj_nhds_one`: powers of `λ(ϖ)` contract `U(λ)(E)`.
 * `TauCeti.Cocharacter.tendsto_inv_pow_conj_nhds_one`: powers of `λ(ϖ)⁻¹` contract `U(-λ)(E)`.
 
@@ -41,6 +43,18 @@ namespace TauCeti.Cocharacter
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsValuativeTopology E]
   [IsDiscreteValuationRing 𝒪[E]] {R H : Type*} [CommRing R] [Algebra R E] [CommRing H]
   [HopfAlgebra R H] {l : H →ₐc[R] LaurentPolynomial R} {ϖ : 𝒪[E]} {t : Eˣ}
+
+omit [TopologicalSpace E] [IsValuativeTopology E] in
+variable (E) in
+/-- There are elements `ϖ ≠ 0` of the maximal ideal of `𝒪[E]`, as they are needed in
+`TauCeti.Cocharacter.tendsto_pow_conj_nhds_one`: a uniformizer is one. The unit `t` of `E` is the
+element `ϖ`. -/
+theorem exists_mem_maximalIdeal_coe_eq_unit :
+    ∃ (ϖ : 𝒪[E]) (t : Eˣ), ϖ ∈ 𝓂[E] ∧ (ϖ : E) = t := by
+  obtain ⟨ϖ, t, hϖ, ht⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit 𝒪[E] E
+  exact ⟨ϖ, t, (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit,
+    (Algebra.algebraMap_ofSubsemiring_apply _ ϖ).symm.trans ht⟩
 
 /-- **Powers of `λ(ϖ)` contract `U(λ)(E)` to the identity**, for an element `ϖ ≠ 0` of the maximal
 ideal of the valuation ring of a discretely valued field `E` and a cocharacter `λ` of an affine
