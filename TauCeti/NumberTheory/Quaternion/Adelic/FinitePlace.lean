@@ -29,6 +29,8 @@ terms over `𝔸ᶠ`, whose definition `simp` and `rw` do not unfold.
 
 * `TauCeti.QuaternionAlgebra.ofAdicCompletion`, `TauCeti.QuaternionAlgebra.unitsOfAdicCompletion`:
   a quaternion, or a unit, placed at a finite place.
+* `TauCeti.QuaternionAlgebra.finiteAdelicUnitEmbedding`: the diagonal map
+  `ℍ[K,a,b]ˣ → ℍ[𝔸ᶠ,a,b]ˣ`.
 
 ## Main results
 
@@ -37,6 +39,8 @@ terms over `𝔸ᶠ`, whose definition `simp` and `rw` do not unfold.
   at `v`.
 * `TauCeti.QuaternionAlgebra.units_map_normFormMonoidHom_unitsOfAdicCompletion`: the reduced norm of
   a unit placed at `v`.
+* `TauCeti.QuaternionAlgebra.finiteAdelicUnitEmbedding_injective`: the diagonal map is injective if
+  `R` is not a field.
 -/
 
 public section
@@ -51,6 +55,8 @@ namespace TauCeti.QuaternionAlgebra
 
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] (a b : K) (v : HeightOneSpectrum R)
+
+/-! ### Local points in the finite adelic points -/
 
 /-- The quaternion over the finite adeles with **component `x` at the place `v`** and `1` at every
 other place, as a multiplicative map. -/
@@ -146,5 +152,37 @@ theorem units_map_normFormMonoidHom_unitsOfAdicCompletion
     Units.map (normFormMonoidHom _ 0 _) (unitsOfAdicCompletion a b v u) =
       FiniteAdeleRing.unitsOfAdicCompletion K v (Units.map (normFormMonoidHom _ 0 _) u) :=
   Units.ext <| by simp
+
+variable (R)
+
+/-! ### The finite adelic diagonal -/
+
+/-- The diagonal map `Dˣ → ℍ[𝔸ᶠ,a,b]ˣ` for `D = ℍ[K,a,b]`, where `𝔸ᶠ` is the ring of finite adeles
+of `K` with respect to `R`. -/
+def finiteAdelicUnitEmbedding :
+    ℍ[K,a,b]ˣ →* ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]ˣ :=
+  Units.map (map a 0 b (algebraMap K (FiniteAdeleRing R K)) rfl (map_zero _) rfl).toMonoidHom
+
+/-- The diagonal map applies `K → 𝔸ᶠ` to the coordinates. -/
+@[simp]
+theorem coe_finiteAdelicUnitEmbedding (γ : ℍ[K,a,b]ˣ) :
+    (finiteAdelicUnitEmbedding R a b γ :
+        ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]) =
+      map a 0 b (algebraMap K (FiniteAdeleRing R K)) rfl (map_zero _) rfl γ :=
+  (rfl)
+
+/-- When `R` is not a field, the diagonal map `ℍ[K,a,b]ˣ → ℍ[𝔸ᶠ,a,b]ˣ` is injective. -/
+theorem finiteAdelicUnitEmbedding_injective (hR : ¬IsField R) :
+    Function.Injective (finiteAdelicUnitEmbedding R a b) :=
+  Units.map_injective <| (map_injective_iff ..).mpr (FiniteAdeleRing.algebraMap_injective K hR)
+
+/-- The diagonal image of a scalar `c ∈ Kˣ` is the principal finite idele of `c`, as a scalar. -/
+@[simp]
+theorem finiteAdelicUnitEmbedding_unitsMap_algebraMap (c : Kˣ) :
+    finiteAdelicUnitEmbedding R a b (Units.map (algebraMap K ℍ[K,a,b] : K →* _) c) =
+      Units.map (algebraMap (FiniteAdeleRing R K)
+        ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b] : FiniteAdeleRing R K →* _)
+          (FiniteAdeleRing.unitEmbedding R K c) := by
+  ext <;> simp [algebraMap_eq]
 
 end TauCeti.QuaternionAlgebra

@@ -8,9 +8,9 @@ module
 public import Mathlib.GroupTheory.Commensurable
 public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
-import Mathlib.Tactic.Group
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.GroupAction.DiagonalOrbits
+import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.PointTopology.Group
@@ -92,54 +92,48 @@ variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
 
 /-- The arithmetic subgroup `Γ_{x,U} = G(K) ∩ x U x⁻¹` attached to a level `U ≤ G(𝔸_{K,f})` and a
 finite adelic point `x`: the rational points whose diagonal image in `G(𝔸_{K,f})` lies in the
-conjugate `x U x⁻¹`. -/
+conjugate `x U x⁻¹`. It is `MonoidHom.mackeyComap` for the rational diagonal
+`TauCeti.AdelicPoints.finiteDiagonal`. -/
 noncomputable def levelArithmetic (x : FiniteAdelicPoints R K H)
     (U : Subgroup (FiniteAdelicPoints R K H)) : Subgroup (WithConv (H →ₐ[K] K)) :=
-  (U.map (MulAut.conj x : FiniteAdelicPoints R K H →* FiniteAdelicPoints R K H)).comap
-    (finiteDiagonal R K H)
+  (finiteDiagonal R K H).mackeyComap x U
 
 /-- A rational point `γ` lies in `Γ_{x,U}` exactly when `x⁻¹ γ x ∈ U`. -/
 @[simp]
 theorem mem_levelArithmetic_iff {x : FiniteAdelicPoints R K H}
     {U : Subgroup (FiniteAdelicPoints R K H)} {γ : WithConv (H →ₐ[K] K)} :
-    γ ∈ levelArithmetic x U ↔ x⁻¹ * finiteDiagonal R K H γ * x ∈ U := by
-  simp [levelArithmetic, Subgroup.map_equiv_eq_comap_symm]
+    γ ∈ levelArithmetic x U ↔ x⁻¹ * finiteDiagonal R K H γ * x ∈ U :=
+  MonoidHom.mem_mackeyComap_iff
 
 /-- At `x = 1`, `Γ_{1,U}` is the preimage of `U` under the rational diagonal. -/
+@[simp]
 theorem levelArithmetic_one (U : Subgroup (FiniteAdelicPoints R K H)) :
-    levelArithmetic 1 U = U.comap (finiteDiagonal R K H) := by
-  ext γ
-  simp
+    levelArithmetic 1 U = U.comap (finiteDiagonal R K H) :=
+  MonoidHom.mackeyComap_one ..
 
 /-- The whole group as level gives all rational points. -/
 @[simp]
-theorem levelArithmetic_top (x : FiniteAdelicPoints R K H) : levelArithmetic x ⊤ = ⊤ := by
-  ext γ
-  simp
+theorem levelArithmetic_top (x : FiniteAdelicPoints R K H) : levelArithmetic x ⊤ = ⊤ :=
+  MonoidHom.mackeyComap_top ..
 
 /-- When `R` is not a field, the trivial level gives only the identity: `G(K)` embeds in
 `G(𝔸_{K,f})`. -/
 theorem levelArithmetic_bot (hR : ¬IsField R) (x : FiniteAdelicPoints R K H) :
-    levelArithmetic x ⊥ = ⊥ := by
-  ext γ
-  simp [mul_assoc, inv_mul_eq_one, map_eq_one_iff _ (finiteDiagonal_injective hR)]
+    levelArithmetic x ⊥ = ⊥ :=
+  MonoidHom.mackeyComap_bot x (finiteDiagonal_injective hR)
 
 /-- `Γ_{x,U}` is monotone in the level `U`. -/
 @[gcongr]
 theorem levelArithmetic_mono (x : FiniteAdelicPoints R K H)
     {U U' : Subgroup (FiniteAdelicPoints R K H)} (h : U' ≤ U) :
     levelArithmetic x U' ≤ levelArithmetic x U :=
-  Subgroup.comap_mono (Subgroup.map_mono h)
+  MonoidHom.mackeyComap_mono _ x h
 
 /-- **Right translation by the level.** `Γ_{xu,U} = Γ_{x,U}` for `u ∈ U`. -/
 theorem levelArithmetic_mul_of_mem (x : FiniteAdelicPoints R K H)
     {U : Subgroup (FiniteAdelicPoints R K H)} {u : FiniteAdelicPoints R K H} (hu : u ∈ U) :
-    levelArithmetic (x * u) U = levelArithmetic x U := by
-  ext γ
-  rw [mem_levelArithmetic_iff, mem_levelArithmetic_iff, mul_inv_rev,
-    show u⁻¹ * x⁻¹ * finiteDiagonal R K H γ * (x * u) =
-      u⁻¹ * (x⁻¹ * finiteDiagonal R K H γ * x) * u by group,
-    Subgroup.mul_mem_cancel_right U hu, Subgroup.mul_mem_cancel_left U (inv_mem hu)]
+    levelArithmetic (x * u) U = levelArithmetic x U :=
+  MonoidHom.mackeyComap_mul_of_mem _ x hu
 
 /-- **Left translation by a rational point.** `Γ_{γx,U} = γ Γ_{x,U} γ⁻¹` for `γ ∈ G(K)`, acting
 through its diagonal image. Together with `TauCeti.AdelicPoints.levelArithmetic_mul_of_mem`,
@@ -148,9 +142,8 @@ theorem levelArithmetic_finiteDiagonal_mul (γ : WithConv (H →ₐ[K] K))
     (x : FiniteAdelicPoints R K H) (U : Subgroup (FiniteAdelicPoints R K H)) :
     levelArithmetic (finiteDiagonal R K H γ * x) U =
       (levelArithmetic x U).map
-        (MulAut.conj γ : WithConv (H →ₐ[K] K) →* WithConv (H →ₐ[K] K)) := by
-  ext δ
-  simp [Subgroup.map_equiv_eq_comap_symm, mul_assoc]
+        (MulAut.conj γ : WithConv (H →ₐ[K] K) →* WithConv (H →ₐ[K] K)) :=
+  MonoidHom.mackeyComap_apply_mul ..
 
 /-- **Conjugating the level.** `Γ_{x, yUy⁻¹} = Γ_{xy,U}`. -/
 @[simp]
@@ -159,8 +152,7 @@ theorem levelArithmetic_map_conj (x y : FiniteAdelicPoints R K H)
     levelArithmetic x
         (U.map (MulAut.conj y : FiniteAdelicPoints R K H →* FiniteAdelicPoints R K H)) =
       levelArithmetic (x * y) U := by
-  ext γ
-  simp [Subgroup.map_equiv_eq_comap_symm, mul_assoc]
+  rw [map_conj_eq_conj_smul, levelArithmetic, levelArithmetic, MonoidHom.mackeyComap_conj_smul]
 
 /-- **Functoriality in the group.** The homomorphism of affine groups `G' → G` with comorphism
 `φ : H → H'` carries the arithmetic group `Γ_{x,U}` of `G'` into the arithmetic group of the images
@@ -181,10 +173,10 @@ theorem relIndex_levelArithmetic_ne_zero (x : FiniteAdelicPoints R K H)
     (hU' : IsOpen (U' : Set (FiniteAdelicPoints R K H)))
     (hU : IsCompact (U : Set (FiniteAdelicPoints R K H))) :
     (levelArithmetic x U').relIndex (levelArithmetic x U) ≠ 0 := by
-  -- The conjugate `x U x⁻¹` is compact, as the pointwise conjugate `MulAut.conj x • U`.
+  rw [levelArithmetic, levelArithmetic, MonoidHom.mackeyComap_def, MonoidHom.mackeyComap_def]
   exact Subgroup.relIndex_comap_ne_zero _ <| Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact
-    ((Subgroup.isOpen_map_conj_iff x).mpr hU')
-    (TauCeti.map_conj_eq_conj_smul x U ▸ Subgroup.isCompact_conj_smul x hU)
+    (TauCeti.map_conj_eq_conj_smul x U' ▸ (Subgroup.isOpen_map_conj_iff x).mpr hU')
+    (Subgroup.isCompact_conj_smul x hU)
 
 /-- **Commensurability of arithmetic groups of levels.** For compact open levels `U, U'` and any
 finite adelic points `x, x'`, the groups `Γ_{x,U}` and `Γ_{x',U'}` are commensurable. -/
@@ -195,13 +187,13 @@ theorem commensurable_levelArithmetic (x x' : FiniteAdelicPoints R K H)
     (hU'c : IsCompact (U' : Set (FiniteAdelicPoints R K H)))
     (hU'o : IsOpen (U' : Set (FiniteAdelicPoints R K H))) :
     (levelArithmetic x U).Commensurable (levelArithmetic x' U') := by
-  -- The conjugates `x U x⁻¹` and `x' U' x'⁻¹` are compact open, hence commensurable. They are
-  -- compact as the pointwise conjugates `MulAut.conj y • V`.
+  rw [levelArithmetic, levelArithmetic, MonoidHom.mackeyComap_def, MonoidHom.mackeyComap_def]
+  -- The conjugates `x U x⁻¹` and `x' U' x'⁻¹` are compact open, hence commensurable.
   exact (Subgroup.Commensurable.of_isCompact_of_isOpen
-    (TauCeti.map_conj_eq_conj_smul x U ▸ Subgroup.isCompact_conj_smul x hUc)
-    ((Subgroup.isOpen_map_conj_iff x).mpr hUo)
-    (TauCeti.map_conj_eq_conj_smul x' U' ▸ Subgroup.isCompact_conj_smul x' hU'c)
-    ((Subgroup.isOpen_map_conj_iff x').mpr hU'o)).comap _
+    (Subgroup.isCompact_conj_smul x hUc)
+    (TauCeti.map_conj_eq_conj_smul x U ▸ (Subgroup.isOpen_map_conj_iff x).mpr hUo)
+    (Subgroup.isCompact_conj_smul x' hU'c)
+    (TauCeti.map_conj_eq_conj_smul x' U' ▸ (Subgroup.isOpen_map_conj_iff x').mpr hU'o)).comap _
 
 /-! ### The rational action on the finite adelic points -/
 
@@ -241,7 +233,7 @@ theorem stabilizer_mk (x : FiniteAdelicPoints R K H) (U : Subgroup (FiniteAdelic
     MulAction.stabilizer (WithConv (H →ₐ[K] K)) (x : FiniteAdelicPoints R K H ⧸ U) =
       levelArithmetic x U := by
   rw [stabilizer_quotientGroup_mk_eq_comap (finiteDiagonal R K H) (rational_smul_mk U),
-    levelArithmetic, map_conj_eq_conj_smul]
+    levelArithmetic, MonoidHom.mackeyComap_def]
 
 section Stabilizer
 

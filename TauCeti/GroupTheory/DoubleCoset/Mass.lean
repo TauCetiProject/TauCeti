@@ -10,7 +10,10 @@ public import Mathlib.Algebra.Module.Torsion.Field
 public import Mathlib.Algebra.Order.Field.Rat
 public import TauCeti.GroupTheory.DoubleCoset.WeightedPairing
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+import Mathlib.Tactic.Ring
+import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.GroupAction.CardCommute
+import TauCeti.GroupTheory.Index.Extension
 
 /-!
 # The mass of an orbit space and of a class set
@@ -67,6 +70,8 @@ finite, and for `J' ≤ J` of finite index the index formula reads `mass J' = [J
 * `TauCeti.orbitMass_eq_finsum_doubleCoset`: the mass of the class set as `∑_i 1 / |Γ_i|`, for
   any representatives; `TauCeti.orbitMass_eq_finsum_doubleCoset_stabilizer` is the same sum with
   the stabilisers `J ∩ t_i⁻¹ Γ t_i` of the cosets read inside `J`.
+* `TauCeti.relIndex_mul_finsum_doubleCoset_inv_relIndex`: the index formula when the stabilisers
+  are counted modulo a normal subgroup `N` of `G` contained in `Γ`.
 
 ## References
 
@@ -323,5 +328,63 @@ theorem orbitMass_eq_natCard_of_mackeySubgroup_eq_bot (h : ∀ g : G, mackeySubg
     Nat.card_congr (doubleCosetQuotientEquivOrbitRelQuotient Γ J)]
 
 end ClassSet
+
+section ModNormal
+
+/-! ### The mass modulo a normal subgroup
+
+When `Γ` contains an infinite normal subgroup `N` of `G` all stabilisers `Γ ∩ g J g⁻¹` may be
+infinite. Passing to `G ⧸ N` replaces their orders by the indices of `N`. -/
+
+variable {G G' : Type*} [Group G] [Group G'] {Γ J : Subgroup G}
+
+/-- **The mass of the class set of a quotient group.** Let `φ : G → G'` be surjective with kernel
+in `Γ`, and choose representatives `t` of the double cosets `Γ \ G / J`. The mass of the class set
+of `φ(Γ)` and `φ(J)` in `G'` is the sum of the inverses of the indices
+`[Γ ∩ t J t⁻¹ : ker φ ∩ t J t⁻¹]`. An infinite index contributes `0`. -/
+theorem orbitMass_map_eq_finsum_doubleCoset {φ : G →* G'} (hφ : Function.Surjective φ)
+    (hker : φ.ker ≤ Γ) (c : DoubleCoset.Quotient (Γ : Set G) J → G)
+    (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q) :
+    orbitMass (J.map φ) (G' ⧸ Γ.map φ) =
+      ∑ᶠ q, (φ.ker.relIndex (mackeySubgroup (c q) J Γ) : ℚ)⁻¹ := by
+  have hinj := DoubleCoset.quotientMap_injective (K := J) (Subgroup.comap_map_eq_self hker) rfl
+  have hsurj : Function.Surjective (DoubleCoset.quotientMap φ
+      (Subgroup.le_comap_map φ Γ) (Subgroup.le_comap_map φ J)) :=
+    (DoubleCoset.quotientMap_surjective_iff _ _).2 (by simp [hφ.range_eq])
+  let e := Equiv.ofBijective _ ⟨hinj, hsurj⟩
+  have he (q) : DoubleCoset.mk (Γ.map φ) (J.map φ) (φ (c q)) = e q := by
+    conv_rhs => rw [← hc q]
+    exact (DoubleCoset.quotientMap_apply_mk _ _ _).symm
+  rw [orbitMass_eq_finsum_doubleCoset (fun q ↦ φ (c (e.symm q)))
+      fun q ↦ (he _).trans (e.apply_symm_apply q), ← finsum_comp_equiv e]
+  simp only [e.symm_apply_apply, ← map_mackeySubgroup hker, Subgroup.relIndex_ker]
+
+/-- **The index formula for the mass modulo a normal subgroup.** Let `N ≤ Γ` be normal in `G`, and
+let `V ≤ U` be of finite index. The sums over the class sets of `V` and `U` of the inverses of the
+indices `[Γ ∩ t V t⁻¹ : N ∩ t V t⁻¹]` and `[Γ ∩ t U t⁻¹ : N ∩ t U t⁻¹]` satisfy
+`[N ∩ U : N ∩ V] · ∑_V = [U : V] · ∑_U`. An infinite index contributes `0`, and a sum with infinite
+support is `0`. For `N = 1` this is `TauCeti.orbitMass_eq_relIndex_mul_of_le` for class sets. -/
+theorem relIndex_mul_finsum_doubleCoset_inv_relIndex {N V U : Subgroup G} [N.Normal] (hN : N ≤ Γ)
+    (hle : V ≤ U) [V.IsFiniteRelIndex U]
+    (c : DoubleCoset.Quotient (Γ : Set G) U → G) (hc : ∀ q, DoubleCoset.mk Γ U (c q) = q)
+    (c' : DoubleCoset.Quotient (Γ : Set G) V → G) (hc' : ∀ q, DoubleCoset.mk Γ V (c' q) = q) :
+    (V.relIndex (N ⊓ U) : ℚ) * ∑ᶠ q, (N.relIndex (mackeySubgroup (c' q) V Γ) : ℚ)⁻¹ =
+      V.relIndex U * ∑ᶠ q, (N.relIndex (mackeySubgroup (c q) U Γ) : ℚ)⁻¹ := by
+  have hφ := QuotientGroup.mk'_surjective N
+  have hker : (QuotientGroup.mk' N).ker = N := QuotientGroup.ker_mk' N
+  have : (V.map (QuotientGroup.mk' N)).IsFiniteRelIndex (U.map (QuotientGroup.mk' N)) :=
+    .map _ ‹_›
+  have hmass := orbitMass_eq_relIndex_mul_of_le (α := (G ⧸ N) ⧸ Γ.map (QuotientGroup.mk' N))
+    (Subgroup.map_mono (f := QuotientGroup.mk' N) hle)
+  rw [orbitMass_map_eq_finsum_doubleCoset hφ (hker.trans_le hN) c hc,
+    orbitMass_map_eq_finsum_doubleCoset hφ (hker.trans_le hN) c' hc', hker] at hmass
+  have hidx := Subgroup.relIndex_eq_relIndex_map_mul_relIndex_comap (i := N.subtype)
+    (N.range_subtype.trans hker.symm) hle
+  rw [Subgroup.relIndex_comap, Subgroup.map_comap_eq, N.range_subtype] at hidx
+  rw [hmass, hidx]
+  push_cast
+  ring
+
+end ModNormal
 
 end TauCeti

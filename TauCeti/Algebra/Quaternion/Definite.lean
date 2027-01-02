@@ -36,6 +36,8 @@ definite at every real embedding (`IsHamiltonAtAllRealEmbeddings.posDef_normForm
 ring homomorphism `σ` making `a` and `b` negative, every nonzero quaternion has reduced norm
 positive under `σ` (`map_normForm_pos_of_neg`). If instead `a` or `b` is positive under `σ`, some
 quaternion has negative reduced norm under `σ` (`RingHom.exists_map_normForm_neg_of_pos_or_pos`).
+Over an ordered field, the quaternions of bounded reduced norm have bounded coordinates if `a` and
+`b` are negative (`exists_forall_abs_equivTuple_le`).
 
 These two cases determine the reduced norms of units over an ordered real closed field `K`. Every
 nonzero element of `K` is one when `a` or `b` is positive
@@ -184,6 +186,30 @@ theorem IsHamiltonAtAllRealEmbeddings.normForm_pos {a b : K}
     0 < σ (_root_.QuaternionAlgebra.normForm a 0 b x) :=
   map_normForm_pos_of_neg σ (isHamiltonAtAllRealEmbeddings_iff_forall_neg.mp h σ).1
     (isHamiltonAtAllRealEmbeddings_iff_forall_neg.mp h σ).2 hx
+
+/-- If `a` and `b` are negative in an ordered field, then the elements of `ℍ[K,a,b]` of reduced norm
+at most `c` have bounded coordinates. -/
+theorem exists_forall_abs_equivTuple_le [LinearOrder K] [IsStrictOrderedRing K] {a b : K}
+    (ha : a < 0) (hb : b < 0) (c : K) :
+    ∃ r : K, ∀ x : ℍ[K,a,b], _root_.QuaternionAlgebra.normForm a 0 b x ≤ c →
+      ∀ k, |_root_.QuaternionAlgebra.equivTuple a 0 b x k| ≤ r := by
+  have hab := mul_pos_of_neg_of_neg ha hb
+  refine ⟨1 + (c + c / -a + c / -b + c / (a * b)), fun x hx k ↦ ?_⟩
+  rw [_root_.QuaternionAlgebra.normForm_apply_coordinates] at hx
+  have h₀ := sq_nonneg x.re
+  have h₁ := mul_nonneg (neg_nonneg.2 ha.le) (sq_nonneg x.imI)
+  have h₂ := mul_nonneg (neg_nonneg.2 hb.le) (sq_nonneg x.imJ)
+  have h₃ := mul_nonneg hab.le (sq_nonneg x.imK)
+  have hI : x.imI ^ 2 ≤ c / -a := (le_div_iff₀ (neg_pos.2 ha)).2 (by linarith)
+  have hJ : x.imJ ^ 2 ≤ c / -b := (le_div_iff₀ (neg_pos.2 hb)).2 (by linarith)
+  have hK : x.imK ^ 2 ≤ c / (a * b) := (le_div_iff₀ hab).2 (by linarith)
+  have hsq (t : K) : |t| ≤ 1 + t ^ 2 := by nlinarith [sq_nonneg (|t| - 1), sq_abs t, abs_nonneg t]
+  refine (hsq _).trans (add_le_add_right ?_ 1)
+  have := sq_nonneg x.imI
+  have := sq_nonneg x.imJ
+  have := sq_nonneg x.imK
+  rw [_root_.QuaternionAlgebra.equivTuple_apply]
+  fin_cases k <;> simp only [Fin.reduceFinMk, Matrix.cons_val] <;> linarith
 
 /-- If `a` or `b` becomes positive under a ring homomorphism `σ` from a commutative ring to a
 nonassociative ring with an order preserved by addition on the left, then some element of

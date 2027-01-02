@@ -1,0 +1,60 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Central.Defs
+public import Mathlib.Algebra.Group.Subgroup.Map
+public import Mathlib.GroupTheory.Index
+public import Mathlib.RingTheory.FiniteType
+import Mathlib.Algebra.Central.Basic
+import Mathlib.GroupTheory.GroupAction.ConjAct
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
+
+/-!
+# Groups of units with finite conjugation orbits
+
+Let `D` be a finitely generated algebra whose centre is the commutative semiring `K`, for example a
+finite-dimensional central algebra over a field. A subgroup `Γ` of `Dˣ` acts on `D` by conjugation,
+and the elements acting trivially are the scalars in `Γ`. If every orbit is finite, then `Γ` is
+finite modulo scalars (`Subgroup.isFiniteRelIndex_range_unitsMap_algebraMap_of_finite_conj`): the
+fixators of finitely many generators have finite index in `Γ`, and so does their intersection.
+-/
+
+public section
+
+open MulAction
+
+/-- **Finite conjugation orbits give a group finite modulo scalars.** Let `D` be a finitely
+generated faithful central algebra over a commutative semiring `K`, and let `Γ` be a subgroup of
+`Dˣ` such that every `d : D` has finitely many conjugates `γ d γ⁻¹` with `γ ∈ Γ`. Then the scalars
+in `Γ` have finite index in `Γ`. -/
+theorem Subgroup.isFiniteRelIndex_range_unitsMap_algebraMap_of_finite_conj {K D : Type*}
+    [CommSemiring K] [Semiring D] [Algebra K D] [FaithfulSMul K D] [Algebra.IsCentral K D]
+    [Algebra.FiniteType K D] {Γ : Subgroup Dˣ}
+    (h : ∀ d : D, {x | ∃ γ ∈ Γ, (γ : D) * d * (γ⁻¹ : Dˣ) = x}.Finite) :
+    (Units.map (algebraMap K D : K →* D)).range.IsFiniteRelIndex Γ := by
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := K) (A := D)
+  let S (d : D) : Subgroup Dˣ := (stabilizer (ConjAct Dˣ) d).comap ConjAct.toConjAct.toMonoidHom
+  have hS (d : D) : (S d).IsFiniteRelIndex Γ := by
+    let T : Subgroup (ConjAct Dˣ) := Γ.map ConjAct.toConjAct.toMonoidHom
+    have hfin : (orbit T d).Finite := (h d).subset <| by
+      rintro _ ⟨⟨_, γ, hγ, rfl⟩, rfl⟩
+      exact ⟨γ, hγ, (ConjAct.units_smul_def _ _).symm⟩
+    rwa [Subgroup.isFiniteRelIndex_comap_iff, Subgroup.isFiniteRelIndex_iff_finiteIndex,
+      stabilizer_subgroupOf, ← finite_orbit_iff_finiteIndex_stabilizer]
+  have hinf : (⨅ d : s, S d).IsFiniteRelIndex Γ :=
+    ⟨Subgroup.relIndex_iInf_ne_zero fun d ↦ (hS d).relIndex_ne_zero⟩
+  refine Subgroup.isFiniteRelIndex_of_le_left (H := ⨅ d : s, S d) Γ fun u hu ↦ ?_
+  have hcomm (d : D) : Commute (u : D) d :=
+    Algebra.commute_of_mem_adjoin_of_forall_mem_commute (hs ▸ Algebra.mem_top) fun d hd ↦ by
+      have := Subgroup.mem_iInf.1 hu ⟨d, hd⟩
+      simpa [S, commute_iff_eq, ConjAct.units_smul_def, Units.mul_inv_eq_iff_eq_mul] using this
+  have hrange {v : D} (hv : ∀ d, Commute v d) : v ∈ Set.range (algebraMap K D) :=
+    ((Algebra.IsCentral.mem_center_iff K).1
+      (Subalgebra.mem_center_iff.2 fun d ↦ (hv d).symm.eq)).imp fun _ ↦ Eq.symm
+  exact TauCeti.exists_units_map_eq_of_mem_range (FaithfulSMul.algebraMap_injective K D)
+    (hrange hcomm) (hrange fun d ↦ (hcomm d).units_inv_left)
