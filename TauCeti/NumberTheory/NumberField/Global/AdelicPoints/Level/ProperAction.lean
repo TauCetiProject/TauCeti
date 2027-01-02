@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Arithmetic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Quotient
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
@@ -149,8 +150,7 @@ variable (Kinf) in
 theorem levelSubgroup_bot_inf_normOne :
     levelSubgroup ⊥ Kinf ⊓ normOne K H =
       (Kinf ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H)).map (infiniteEmbed (𝓞 K) K H) := by
-  rw [levelSubgroup_bot_eq_map]
-  exact SetLike.coe_injective (Set.image_inter_preimage _ _ _).symm
+  rw [levelSubgroup_bot_eq_map, Subgroup.map_inf_comap]
 
 /-- The subgroup `K_∞ ∩ G(𝔸_K)^1` of `G(𝔸_K)` is compact exactly when the corresponding subgroup of
 `G(K_∞)` is. -/

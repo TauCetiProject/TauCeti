@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SplitCenter
 import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.ExpHom
 import TauCeti.Algebra.AlgebraicGroup.Reductive.SplitCenter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
+import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 
@@ -45,6 +46,7 @@ topological groups `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ G(𝔸_K)`.
   `TauCeti.AdelicPoints.finiteProjection_eq_one_of_mem_splitComponent`: it is central, and supported
   at the infinite places.
 * `TauCeti.AdelicPoints.isConnected_splitComponent`: it is connected.
+* `TauCeti.AdelicPoints.isClosed_splitComponent`: it is closed.
 * `TauCeti.AdelicPoints.splitComponent_inf_normOne`: it meets `G(𝔸_K)^1` trivially.
 * `TauCeti.AdelicPoints.mem_splitComponent_iff_of_splitTorus`: the split component of a split torus.
 * `TauCeti.AdelicPoints.mem_splitComponent_laurentPolynomial_iff`: the split component of `𝔾ₘ` is
@@ -363,6 +365,26 @@ include hH in
 /-- **The Harish-Chandra map of a connected reductive group is surjective.** -/
 theorem harishChandra_surjective : Function.Surjective (harishChandra K H) :=
   fun a ↦ ⟨_, harishChandra_splitComponentSection hH a⟩
+
+variable (H) in
+/-- **The split component is closed in `G(𝔸_K)`.** The split centre `S` of `G` is reductive, so that
+`A_S(ℝ)^0` is closed in `S(𝔸_K)` as the image of the section of the Harish-Chandra map of `S`. The
+split component of `G` is its image under the closed embedding `S(𝔸_K) → G(𝔸_K)`. -/
+theorem isClosed_splitComponent :
+    IsClosed (splitComponent H : Set (AdelicPoints (𝓞 K) K H)) := by
+  have hS := (FiniteTypeCommHopfAlgCat.isCentralSplitTorus_splitCenterDefiningIdeal H).splitTorus
+  have hc := Function.LeftInverse.isClosed_range
+    (harishChandra_splitComponentSection hS.reductive) (continuous_harishChandra K _)
+    (splitComponentSection hS.reductive).continuous
+  have h := (BialgHom.isClosedEmbedding_mapDomain_of_surjective (R := AdeleRing (𝓞 K) K)
+    (φ := Bialgebra.Quotient.mkBialgHom (R := K)
+      (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal)
+    (Bialgebra.Quotient.mkBialgHom_surjective _)).isClosedMap _ hc
+  convert h using 1
+  ext x
+  rw [← MonoidHom.coe_ofClass (splitComponentSection _), ← MonoidHom.coe_range,
+    range_splitComponentSection, SetLike.mem_coe, mem_splitComponent_iff]
+  simp only [Set.mem_image, SetLike.mem_coe, mem_splitComponent_iff_of_splitTorus hS]
 
 /-- **The Harish-Chandra map on the split component.** For a connected reductive group `G`, the
 restriction of `H_G` is an isomorphism of topological groups from `A_G(ℝ)^0` to `a_G`. -/

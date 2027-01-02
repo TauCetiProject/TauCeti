@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.SplitComponent
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.MultiplicativeGroup
 
 /-!
@@ -36,26 +37,28 @@ namespace TauCeti.AdelicPoints
 
 open GlobalNumberFields MultiplicativeGroup
 
+/-- The idele norm of an infinite idele of `ℚ` is the absolute value of the corresponding real
+number. -/
+private theorem coe_ideleNorm_ofInfiniteIdele_rat (a : (InfiniteAdeleRing ℚ)ˣ) :
+    ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 ℚ) ℚ a) : ℝ≥0) : ℝ) =
+      |InfiniteAdeleRing.ratContinuousAlgEquiv (a : InfiniteAdeleRing ℚ)| := by
+  rw [coe_ideleNorm_ofInfiniteIdele, Fintype.prod_subsingleton _ Rat.infinitePlace,
+    completionNormalizedAbsValue_apply, Rat.isReal_infinitePlace.mult_eq_one, pow_one,
+    InfiniteAdeleRing.ratContinuousAlgEquiv_apply, ← Real.norm_eq_abs]
+  exact .symm <|
+    (Completion.isometry_extensionEmbeddingOfIsReal _).norm_map_of_map_zero (map_zero _) _
+
 /-- **The infinite points of `𝔾ₘ` over `ℚ` of norm one are `±1`.** -/
 theorem infiniteEmbed_mem_normOne_laurentPolynomial_rat_iff {y : InfinitePoints ℚ ℚ[T;T⁻¹]} :
     infiniteEmbed (𝓞 ℚ) ℚ ℚ[T;T⁻¹] y ∈ normOne ℚ ℚ[T;T⁻¹] ↔
       pointsMulEquiv y = 1 ∨ pointsMulEquiv y = -1 := by
-  have hw : (default : InfinitePlace ℚ).IsReal := IsTotallyReal.isReal _
-  let f := Completion.extensionEmbeddingOfIsReal hw
-  have hf : Function.Injective f := f.injective
-  have hnorm (x : (default : InfinitePlace ℚ).Completion) : ‖f x‖ = ‖x‖ :=
-    (Completion.isometry_extensionEmbeddingOfIsReal hw).norm_map_of_map_zero (map_zero _) x
-  have hext {a b : (InfiniteAdeleRing ℚ)ˣ} :
-      a = b ↔ f ((a : InfiniteAdeleRing ℚ) default) = f ((b : InfiniteAdeleRing ℚ) default) := by
-    rw [hf.eq_iff, Units.ext_iff, funext_iff, Unique.forall_iff]
-  have hneg : f ((-1 : InfiniteAdeleRing ℚ) default) = -1 :=
-    (congrArg f (Pi.neg_apply _ _)).trans (by simp)
-  rw [normOne_laurentPolynomial, Subgroup.mem_comap, MonoidHom.mem_ker, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, pointsMulEquiv_infiniteEmbed, Units.ext_iff, ← NNReal.coe_inj,
-    coe_ideleNorm_ofInfiniteIdele, Fintype.prod_unique, completionNormalizedAbsValue_apply,
-    hw.mult_eq_one, pow_one, ← hnorm, Units.val_one, NNReal.coe_one, Real.norm_eq_abs,
-    abs_eq zero_le_one, hext, hext]
-  simp [hneg]
+  have h (a b : (InfiniteAdeleRing ℚ)ˣ) : a = b ↔
+      InfiniteAdeleRing.ratContinuousAlgEquiv (a : InfiniteAdeleRing ℚ) =
+        InfiniteAdeleRing.ratContinuousAlgEquiv (b : InfiniteAdeleRing ℚ) := by
+    rw [EmbeddingLike.apply_eq_iff_eq, Units.ext_iff]
+  rw [mem_normOne_laurentPolynomial_iff, pointsMulEquiv_infiniteEmbed, Units.ext_iff,
+    ← NNReal.coe_inj, coe_ideleNorm_ofInfiniteIdele_rat, h, h]
+  simp only [Units.val_neg, Units.val_one, map_neg, map_one, NNReal.coe_one, abs_eq zero_le_one]
 
 variable {K : Type u} [Field K] [NumberField K]
 
@@ -78,10 +81,8 @@ example : levelSubgroup ⊥ ((normOne ℚ ℚ[T;T⁻¹]).comap (infiniteEmbed (�
   intro h
   have h2 : (pointsMulEquiv (R := ℚ)).symm (positiveRealIdele ℚ (Units.mk0 2 two_ne_zero)) ∈
       normOne ℚ ℚ[T;T⁻¹] := h ▸ Subgroup.mem_top _
-  rw [normOne_laurentPolynomial, Subgroup.mem_comap, MonoidHom.mem_ker, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, MulEquiv.apply_symm_apply, Units.ext_iff, ← NNReal.coe_inj,
-    coe_ideleNorm_positiveRealIdele] at h2
-  simp at h2
+  rw [mem_normOne_laurentPolynomial_iff, MulEquiv.apply_symm_apply] at h2
+  simpa [h2] using coe_ideleNorm_positiveRealIdele (K := ℚ) (Units.mk0 2 two_ne_zero)
 
 /-- **Groups without rational characters.** The split component is trivial, so that the condition on
 an archimedean level is that it is compact. -/
@@ -101,6 +102,6 @@ example {H : FiniteTypeCommHopfAlgCat.{u, u} K} (hH : reductiveCommHopfAlgProper
     T2Space (LevelQuotient U (C ⊔ infiniteSplitComponent H)) := by
   obtain ⟨hA, _⟩ := (exists_isCompact_sup_infiniteSplitComponent_eq_iff hH).1 ⟨C, hC, rfl⟩
   exact LevelQuotient.t2Space_of_compactSpace_quotient_infiniteSplitComponent hH hU
-    (isClosed_of_infiniteSplitComponent_le hH hA)
+    (isClosed_of_infiniteSplitComponent_le hA)
 
 end TauCeti.AdelicPoints

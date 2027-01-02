@@ -22,9 +22,9 @@ the form of `A_G(ℝ)^0` which can be compared with an archimedean level `K_∞ 
 * `TauCeti.AdelicPoints.infiniteSplitComponent`: the subgroup `A_G(ℝ)^0` of `G(K_∞)`.
 * `TauCeti.AdelicPoints.map_infiniteEmbed_infiniteSplitComponent`: its image in `G(𝔸_K)` is the
   split component.
-* `TauCeti.AdelicPoints.infiniteSplitComponent_le_center` and
-  `TauCeti.AdelicPoints.isConnected_infiniteSplitComponent`: it is central and connected.
-* `TauCeti.AdelicPoints.isClosed_infiniteSplitComponent`: it is closed for `G` connected reductive.
+* `TauCeti.AdelicPoints.infiniteSplitComponent_le_center`,
+  `TauCeti.AdelicPoints.isConnected_infiniteSplitComponent` and
+  `TauCeti.AdelicPoints.isClosed_infiniteSplitComponent`: it is central, connected and closed.
 * `TauCeti.AdelicPoints.infiniteSplitComponentProj`: for `G` connected reductive, the continuous
   projection `G(K_∞) → A_G(ℝ)^0` with kernel `G(K_∞) ∩ G(𝔸_K)^1`.
 
@@ -49,6 +49,11 @@ variable {K : Type u} [Field K] [NumberField K] (H : FiniteTypeCommHopfAlgCat.{u
 the adelic point `(y, 1)` lies in `TauCeti.AdelicPoints.splitComponent`. -/
 def infiniteSplitComponent : Subgroup (InfinitePoints K H) :=
   (splitComponent H).comap (infiniteEmbed (𝓞 K) K H)
+
+/-- The split component of `G(K_∞)` is the preimage of the split component of `G(𝔸_K)`. -/
+theorem infiniteSplitComponent_def :
+    infiniteSplitComponent H = (splitComponent H).comap (infiniteEmbed (𝓞 K) K H) :=
+  (rfl)
 
 variable {H}
 
@@ -93,9 +98,9 @@ theorem map_infiniteProjection_splitComponent :
 variable (H) in
 /-- **The split component is central in `G(K_∞)`.** -/
 theorem infiniteSplitComponent_le_center :
-    infiniteSplitComponent H ≤ Subgroup.center (InfinitePoints K H) := fun y hy ↦
-  Subgroup.mem_center_iff.2 fun z ↦ infiniteEmbed_injective (R := 𝓞 K) <| by
-    simpa using Subgroup.mem_center_iff.1 (splitComponent_le_center H hy) (infiniteEmbed _ K H z)
+    infiniteSplitComponent H ≤ Subgroup.center (InfinitePoints K H) :=
+  (Subgroup.comap_mono (splitComponent_le_center H)).trans
+    (Subgroup.comap_center_le_center infiniteEmbed_injective)
 
 variable (H) in
 /-- The split component of `G(K_∞)` is normal, as it is central. -/
@@ -110,10 +115,17 @@ theorem isConnected_infiniteSplitComponent :
   exact (isConnected_splitComponent H).image _ continuous_infiniteProjection.continuousOn
 
 variable (H) in
+/-- **The split component is closed in `G(K_∞)`.** -/
+theorem isClosed_infiniteSplitComponent :
+    IsClosed (infiniteSplitComponent H : Set (InfinitePoints K H)) := by
+  rw [infiniteSplitComponent_def, Subgroup.coe_comap]
+  exact (isClosed_splitComponent H).preimage continuous_infiniteEmbed
+
+variable (H) in
 /-- The split component of `G(K_∞)` meets `G(𝔸_K)^1` trivially. -/
 theorem infiniteSplitComponent_inf_comap_normOne :
     infiniteSplitComponent H ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H) = ⊥ := by
-  rw [infiniteSplitComponent, ← Subgroup.comap_inf, splitComponent_inf_normOne,
+  rw [infiniteSplitComponent_def, ← Subgroup.comap_inf, splitComponent_inf_normOne,
     MonoidHom.comap_bot,
     (MonoidHom.ker_eq_bot_iff _).2 infiniteEmbed_injective]
 
@@ -162,18 +174,5 @@ theorem infiniteSplitComponentProj_eq_one_iff {y : InfinitePoints K H} :
   rw [← ker_harishChandra, MonoidHom.mem_ker, ← map_eq_one_iff _ hs,
     ← infiniteEmbed_infiniteSplitComponentProj, map_eq_one_iff _ infiniteEmbed_injective,
     OneMemClass.coe_eq_one]
-
-include hH in
-/-- **The split component of a connected reductive group is closed in `G(K_∞)`**: it is the set of
-fixed points of the projection to it. -/
-theorem isClosed_infiniteSplitComponent :
-    IsClosed (infiniteSplitComponent H : Set (InfinitePoints K H)) := by
-  have h : (infiniteSplitComponent H : Set (InfinitePoints K H)) =
-      {y | (infiniteSplitComponentProj hH y : InfinitePoints K H) = y} :=
-    Set.ext fun y ↦ ⟨fun hy ↦ congrArg Subtype.val (infiniteSplitComponentProj_coe hH ⟨y, hy⟩),
-      fun hy ↦ hy ▸ (infiniteSplitComponentProj hH y).property⟩
-  rw [h]
-  exact isClosed_eq (continuous_subtypeVal.comp (infiniteSplitComponentProj hH).continuous)
-    continuous_id
 
 end TauCeti.AdelicPoints
