@@ -58,15 +58,16 @@ of `L` lies in `K`.
   separated from them by an element.
 * `ValuationSubring.finite_setOf_comap_eq`, `ValuationSubring.ncard_setOf_comap_eq_le_finrank`:
   for `L / K` finite, `O` has finitely many, indeed at most `[L : K]`, extensions to `L`.
-* `Valuation.comap_algEquiv_eq_of_isEquiv`: an automorphism of an algebraic algebra over a field
-  that preserves a valuation up to equivalence preserves it.
+* `Valuation.IsEquiv.eq_of_forall_map_algebraMap_eq`: equivalent valuations of an algebraic algebra
+  over a field `K`, with values in the same group, are equal if they agree on `K`.
 
 ## References
 
 * A. J. Engler and A. Prestel, *Valued Fields*, Springer Monographs in Mathematics, 2005, §3.2,
   for the extensions of a valuation to an algebraic extension, their incomparability and the
   bound on their number by the degree.
-* `Valuation.comap_algEquiv_eq_of_isEquiv` is adapted from Tau Ceti pull request #75534 by roy7.
+* The proof of `Valuation.IsEquiv.eq_of_forall_map_algebraMap_eq` is adapted from Tau Ceti pull
+  request #75534 by roy7.
 -/
 
 public section
@@ -300,17 +301,17 @@ end ValuationSubring
 
 namespace Valuation
 
-/-- If an automorphism `σ` of an algebraic algebra `L` over a field `K` preserves a valuation `w` of
-`L` up to equivalence, then `w ∘ σ = w`. -/
-theorem comap_algEquiv_eq_of_isEquiv {K L Δ : Type*} [Field K] [Ring L] [Algebra K L]
-    [Algebra.IsAlgebraic K L] [LinearOrderedCommGroupWithZero Δ] {w : Valuation L Δ}
-    {σ : L ≃ₐ[K] L} (hσ : (w.comap (σ : L →+* L)).IsEquiv w) : w.comap (σ : L →+* L) = w := by
-  -- Some positive power of `w x` is the value of an element of `K`, which `σ` fixes.
+/-- Let `L` be an algebraic algebra over a field `K`. Two equivalent valuations of `L` with values
+in the same group are equal if they agree on `K`. -/
+theorem IsEquiv.eq_of_forall_map_algebraMap_eq {K L Δ : Type*} [Field K] [Ring L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] [LinearOrderedCommGroupWithZero Δ] {v w : Valuation L Δ}
+    (h : v.IsEquiv w) (hK : ∀ a : K, v (algebraMap K L a) = w (algebraMap K L a)) : v = w := by
+  -- Some positive power of `w x` is the value of an element of `K`.
   ext x
   obtain ⟨n, r, hn, -, hr⟩ := w.exists_map_pow_eq_map_algebraMap_of_isAlgebraic
     (Algebra.IsAlgebraic.isAlgebraic (R := K) x)
-  have hx : w (σ (x ^ n)) = w (σ (algebraMap K L r)) := hσ.eq_iff.2 (by rw [map_pow, hr])
-  rw [σ.commutes, ← hr, map_pow, map_pow] at hx
+  have hx : v (x ^ n) = v (algebraMap K L r) := h.eq_iff.2 (by rw [map_pow, hr])
+  rw [hK, ← hr, map_pow] at hx
   exact (pow_left_inj₀ zero_le zero_le hn.ne').1 hx
 
 /-- **Separating a valuation from finitely many others.** Let `L / K` be algebraic and let `u j` be

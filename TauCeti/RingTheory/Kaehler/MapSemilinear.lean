@@ -37,8 +37,6 @@ outside the `letI` scope.
 * `KaehlerDifferential.mapSemilinear_D`: `mapSemilinear f (D x) = D (f x)`. This
   characterises the map: `Ω[A⁄R]` is spanned by the range of `D` (`span_range_derivation`), so
   two semilinear maps agreeing there are equal by `LinearMap.ext_on`.
-* `KaehlerDifferential.mapSemilinear_apply_of_D_eq`: it carries a family of exact
-  differentials `d(a i)`, such as a basis, to the family of the `d(f (a i))`.
 * `KaehlerDifferential.mapSemilinear_toAlgHom_apply`: on a tower it agrees with Mathlib's
   `KaehlerDifferential.map`.
 * `KaehlerDifferential.mapSemilinear_smul`: the semilinearity law, with `f` applied rather than
@@ -95,14 +93,6 @@ theorem mapSemilinear_D (f : A →ₐ[R] B) (x : A) : mapSemilinear f (D R A x) 
   letI : Algebra A B := f.toRingHom.toAlgebra
   letI : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
   KaehlerDifferential.map_D R R A B x
-
-/-- Let `f : A → B` be a homomorphism of `R`-algebras. If `ω i = d(a i)` and `ω' i = d(f (a i))` are
-two families of exact differentials with the same index type, for instance bases of `Ω[A⁄R]` and
-`Ω[B⁄R]`, then `mapSemilinear f` carries `ω` to `ω'`. -/
-theorem mapSemilinear_apply_of_D_eq {ι : Type*} {f : A →ₐ[R] B} {a : ι → A} {ω : ι → Ω[A⁄R]}
-    {ω' : ι → Ω[B⁄R]} (h : ∀ i, D R A (a i) = ω i) (h' : ∀ i, D R B (f (a i)) = ω' i) (i : ι) :
-    mapSemilinear f (ω i) = ω' i := by
-  rw [← h, ← h', mapSemilinear_D]
 
 /-- The semilinearity law of `mapSemilinear`, stated with `f` applied rather than
 `f.toRingHom`.

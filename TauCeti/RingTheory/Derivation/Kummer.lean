@@ -13,7 +13,7 @@ import TauCeti.FieldTheory.Kummer.LagrangeResolvent
 import TauCeti.RingTheory.Derivation.ValuationIntegers
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.Ramification.Prolongations
+import TauCeti.RingTheory.Valuation.Integral.Prufer
 
 /-!
 # Logarithmic derivations along tame Kummer extensions
@@ -101,7 +101,7 @@ theorem valuation_apply_le_of_isPrimitiveRoot (δ : Derivation R E E)
     (u := fun v : S ↦ v.val) (i := i) (by rintro ⟨_, σ, rfl⟩ a; simp [i])
     (by
       rintro ⟨_, σ, rfl⟩ hne H
-      exact hne (Subtype.ext (Valuation.comap_algEquiv_eq_of_isEquiv H))) {1, x}
+      exact hne (Subtype.ext (H.eq_of_forall_map_algebraMap_eq (K := F) (by simp [i])))) {1, x}
   have hzσ {y : E} (hy : y ∈ ({1, x} : Set E)) (hy0 : y ≠ 0) (σ : E ≃ₐ[F] E) :
       w (σ (z * y)) ≤ w (z * y) := by
     by_cases hσ : w.comap (σ : E →+* E) = w

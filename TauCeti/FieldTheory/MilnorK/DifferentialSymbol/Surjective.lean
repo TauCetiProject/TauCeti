@@ -24,7 +24,7 @@ Bloch, Kato and Gabber, which says that `dlog : K_nᴹ(k)/p → ν(n)` is an iso
 of `A` lies in `k ^ p`.
 
 One subtracts differential symbols from a logarithmic form to lower its leading term in a basis of
-exact differentials. This is `TauCeti.MilnorK.exists_dlog_eq_and_mem_span_principalUnitGroup`, for
+exact differentials. This is `TauCeti.MilnorK.exists_dlog_eq_and_mem_milnorPrincipalUnitIdeal`, for
 the empty set of valuation rings.
 
 ## Main results
@@ -59,7 +59,7 @@ private theorem exists_dlog_eq_of_mem_logarithmicForms {n : ℕ} {ω : ExteriorA
     (hω : ω ∈ KaehlerDeRham.logarithmicForms p A F n) : ∃ x ∈ degree F n, dlog A x = ω := by
   obtain ⟨ι, B, b, hB⟩ := KaehlerDifferential.exists_basis_D A F
   let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
-  obtain ⟨x, hx, h, -⟩ := exists_dlog_eq_and_mem_span_principalUnitGroup p hB (V := ∅)
+  obtain ⟨x, hx, h, -⟩ := exists_dlog_eq_and_mem_milnorPrincipalUnitIdeal p hB (V := ∅)
     (by simp) (by simp) hω (by simp)
   exact ⟨x, hx, h⟩
 

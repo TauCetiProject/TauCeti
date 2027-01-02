@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.Localization.Integral
+import Mathlib.RingTheory.Valuation.Algebraic
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
@@ -42,6 +43,13 @@ is, since `B` is integral over `O`, exactly when the centre is a maximal ideal.
 The bound on the number of maximal ideals is the bound `[L : K]` on the number of extensions of
 `O` to `L` (`ValuationSubring.ncard_setOf_comap_eq_le_finrank`).
 
+As the extensions of `O` are localizations of `B`, they can be separated by elements of `B`, also
+relative to a given `x ≠ 0` in `L`. Let `W` be an extension. Some power `x ^ m` has the value at `W`
+of an element `a` of `K`, so `x ^ m / a` is a unit of `W`, and `x ^ m / a = d / s` with `d, s ∈ B`
+and `s` a unit of `W`. At any other extension `d` and `s` have value at most `1`, so the value of
+`(s x) ^ m = s ^ (m - 1) d a` is at most that of `a`. An additional factor that is a unit of `W` and
+a nonunit of the other extensions makes the inequality strict.
+
 ## Main results
 
 * `ValuationSubring.preValuationRing_atPrime`: the localizations at primes of an integrally closed
@@ -51,6 +59,8 @@ The bound on the number of maximal ideals is the bound `[L : K]` on the number o
 * `ValuationSubring.finite_maximalSpectrum_integralClosure`,
   `ValuationSubring.card_maximalSpectrum_integralClosure_le_finrank`: for `L / K` finite, the
   integral closure has finitely many, indeed at most `[L : K]`, maximal ideals.
+* `Valuation.exists_map_eq_one_and_forall_map_mul_lt`: separation of finitely many extensions of a
+  valuation relative to a finite set of elements.
 
 ## References
 
@@ -224,3 +234,90 @@ theorem card_maximalSpectrum_integralClosure_le_finrank :
 end Finite
 
 end ValuationSubring
+
+/-! ### Separating extensions relative to a finite set -/
+
+namespace Valuation
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+  [Algebra.IsAlgebraic K L] {Γ ι : Type*} [LinearOrderedCommGroupWithZero Γ] [Finite ι]
+  {u : ι → Valuation L Γ} {i : ι}
+
+/-- The case of one element of `Valuation.exists_map_eq_one_and_forall_map_mul_lt`, with an element
+`z` of value at most `1` for all the valuations. -/
+private theorem exists_map_eq_one_and_forall_map_mul_lt_of_ne_zero
+    (hu : ∀ j (a : K), u j (algebraMap K L a) = u i (algebraMap K L a))
+    (hne : ∀ j ≠ i, ¬ (u j).IsEquiv (u i)) {x : L}
+    (hx : x ≠ 0) :
+    ∃ z : L, u i z = 1 ∧ (∀ j, u j z ≤ 1) ∧ ∀ j ≠ i, u j (z * x) < u i x := by
+  let W : ValuationSubring L := (u i).valuationSubring
+  let O : ValuationSubring K := W.comap (algebraMap K L)
+  -- Some power of `x` has the value of some `a ∈ K`; then `x ^ n / a` is a unit of `W`.
+  obtain ⟨n, a, hn, -, ha⟩ := (u i).exists_map_pow_eq_map_algebraMap_of_isAlgebraic
+    (Algebra.IsAlgebraic.isAlgebraic (R := K) x)
+  have ha0 : u i (algebraMap K L a) ≠ 0 := ha ▸ pow_ne_zero n ((u i).ne_zero_iff.2 hx)
+  have haL : algebraMap K L a ≠ 0 := (u i).ne_zero_iff.1 ha0
+  have hy : x ^ n / algebraMap K L a ∈ W := by simp [W, ha, div_self ha0]
+  -- As `W` is a localization of the integral closure `D` of `O`, `x ^ n / a = d / s` with
+  -- `d, s ∈ D` and `s` a unit of `W`.
+  have hD (j : ι) (d : integralClosure O L) : u j (algebraMap _ L d) ≤ 1 :=
+    ValuationSubring.algebraMap_integralClosure_mem (A := (u j).valuationSubring)
+      (fun b hb ↦ by simpa [O, W, hu j] using hb) d
+  have hc := W.isCenteredAt_centerIdeal fun d : integralClosure O L ↦
+    (W.valuation_le_one_iff _).2 (hD i d)
+  have := hc.isPrime
+  obtain ⟨d, s, hs, hds⟩ := hc.exists_eq_mul_inv hy
+  have hs1 : u i (algebraMap _ L s) = 1 := hc.apply_algebraMap_eq_one_iff.2 hs
+  have hs0 : algebraMap _ L s ≠ 0 := (u i).ne_zero_iff.1 (hs1 ▸ one_ne_zero)
+  have hxs : x ^ n * algebraMap _ L s = algebraMap _ L d * algebraMap K L a := by
+    field_simp at hds
+    linear_combination hds
+  -- Multiply `s` by an element separating `W` from the other prolongations.
+  obtain ⟨t, ht1, ht⟩ := exists_map_eq_one_and_forall_map_lt_one (K := K)
+    (fun j a b ↦ by simp only [comap_apply, hu j]) hne
+  refine ⟨algebraMap _ L s * t, by rw [map_mul, hs1, ht1, one_mul], fun j ↦ ?_, fun j hj ↦ ?_⟩
+  · rw [map_mul]
+    refine mul_le_one (hD j s) ?_
+    rcases eq_or_ne j i with rfl | hj
+    exacts [ht1.le, (ht j hj).le]
+  · -- `(s t x) ^ n = s ^ (n - 1) d t ^ n a` has value less than that of `a` for `u j`.
+    refine lt_of_pow_lt_pow_left₀ n zero_le ?_
+    have hstx : (algebraMap _ L s * t * x) ^ n =
+        algebraMap _ L s ^ (n - 1) * algebraMap _ L d * (t ^ n * algebraMap K L a) := by
+      rw [mul_pow, mul_pow, ← pow_sub_one_mul hn.ne' (algebraMap _ L s)]
+      linear_combination algebraMap _ L s ^ (n - 1) * t ^ n * hxs
+    rw [ha, ← hu j, ← map_pow, hstx]
+    simp only [map_mul, map_pow]
+    refine (mul_le_of_le_one_left' (mul_le_one (pow_le_one (hD j s) _) (hD j d))).trans_lt ?_
+    exact mul_lt_of_lt_one_left (pos_iff_ne_zero.2 ((hu j a).symm ▸ ha0))
+      (pow_lt_one₀ zero_le (ht j hj) hn.ne')
+
+/-- **Separating prolongations relative to a finite set.** Let `L / K` be algebraic and let `u j` be
+finitely many valuations on `L`, with values in one group, that agree on `K`. Suppose that `u i` is
+not equivalent to any other `u j`. For each finite set `s` of elements of `L` there is `z` with
+`u i z = 1` such that every nonzero `x ∈ s` satisfies `u j (z * x) < u i x` for all `j ≠ i`.
+The valuations may have any height, and may have common coarsenings. -/
+theorem exists_map_eq_one_and_forall_map_mul_lt
+    (hu : ∀ j (a : K), u j (algebraMap K L a) = u i (algebraMap K L a))
+    (hne : ∀ j ≠ i, ¬ (u j).IsEquiv (u i)) (s : Finset L) :
+    ∃ z : L, u i z = 1 ∧ ∀ j ≠ i, ∀ x ∈ s, x ≠ 0 → u j (z * x) < u i x := by
+  classical
+  suffices h : ∃ z : L, u i z = 1 ∧ (∀ j, u j z ≤ 1) ∧ ∀ j ≠ i, ∀ x ∈ s, x ≠ 0 →
+      u j (z * x) < u i x from h.imp fun z hz ↦ ⟨hz.1, hz.2.2⟩
+  induction s using Finset.induction_on with
+  | empty => exact ⟨1, by simp⟩
+  | insert x s hxs ih =>
+    obtain ⟨z, hz1, hz, hzs⟩ := ih
+    rcases eq_or_ne x 0 with rfl | hx
+    · exact ⟨z, hz1, hz, fun j hj y hy hy0 ↦
+        hzs j hj y ((Finset.mem_insert.1 hy).resolve_left hy0) hy0⟩
+    obtain ⟨z', hz1', hz', hzx⟩ := exists_map_eq_one_and_forall_map_mul_lt_of_ne_zero hu hne hx
+    refine ⟨z * z', by rw [map_mul, hz1, hz1', one_mul],
+      fun j ↦ (map_mul (u j) z z').trans_le (mul_le_one (hz j) (hz' j)), fun j hj y hy hy0 ↦ ?_⟩
+    rcases Finset.mem_insert.1 hy with rfl | hy
+    · rw [mul_assoc, map_mul]
+      exact (mul_le_of_le_one_left' (hz j)).trans_lt (hzx j hj)
+    · rw [mul_right_comm, map_mul]
+      exact (mul_le_of_le_one_right' (hz' j)).trans_lt (hzs j hj y hy hy0)
+
+end Valuation

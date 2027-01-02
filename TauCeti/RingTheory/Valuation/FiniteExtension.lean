@@ -55,7 +55,7 @@ theorem comap_algEquiv_eq (σ : L ≃ₐ[K] L) : w.comap (σ : L →+* L) = w :=
   have hw (x : L) : w x ≤ 1 ↔ IsIntegral v.valuationSubring x := by
     rw [IsIntegralClosure.isIntegral_iff (A := w.valuationSubring)]
     exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩
-  refine comap_algEquiv_eq_of_isEquiv (isEquiv_iff_val_le_one.2 fun {x} ↦ ?_)
+  refine (isEquiv_iff_val_le_one.2 fun {x} ↦ ?_).eq_of_forall_map_algebraMap_eq (K := K) (by simp)
   rw [comap_apply, hw, hw]
   exact isIntegral_algEquiv (σ.restrictScalars v.valuationSubring)
 
