@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Height.NumberField
 
 import all Mathlib.NumberTheory.Height.Basic
+import Mathlib.Algebra.FiniteSupport.Basic
 
 /-!
 # The affine height of a tuple
@@ -42,8 +43,9 @@ scalar heights of the coordinates.
 ## Main results
 
 * `Height.mulHeightAff_eq`: for finite `ι`, the affine height as a product of the local factors
-  `max (⨆ i, v (x i)) 1`; `Height.prod_mulHeightAff_eq` splits a finite product of affine heights
-  into the products of these local factors place by place.
+  `max (⨆ i, v (x i)) 1`; `Height.prod_mulHeightAff_eq` and `Height.prod_mulHeightAff_pow_eq`
+  split a finite product of (powers of) affine heights into the products of these local factors
+  place by place.
 * `Height.iSup_option_elim_eq_max`, `Height.iSup_option_elim_smul_le`: the local factor
   `max (⨆ i, v (x i)) 1` for any multiplicative `v`, and, for nonnegative `v`, its bound for a
   scalar multiple; `Height.mul_log_iSup_option_elim_smul_le` turns a logarithmic bound for `v c`
@@ -55,6 +57,9 @@ scalar heights of the coordinates.
   The second fails for `Height.mulHeight`.
 * `Height.mulHeightAff_le_prod_mulHeight₁`: for finite `ι`, the affine height is at most
   `∏ i, mulHeight₁ (x i)`; `Height.logHeightAff_le_sum_logHeight₁` is its logarithmic form.
+* `Height.exists_mulHeightAff_le_mulHeight₁_pow_card`: the affine height is at most the power
+  `card ι` of the height of some coordinate;
+  `Height.exists_logHeightAff_le_card_mul_logHeight₁` is its logarithmic form.
 * `Height.mulHeight_le_prod_mulHeight₁` and `Height.logHeight_le_sum_logHeight₁` give the
   corresponding projective bounds by comparing projective and affine heights.
 * `Height.mulHeightAff_comp_le`, `Height.mulHeightAff_comp_equiv`: monotonicity under
@@ -64,7 +69,8 @@ scalar heights of the coordinates.
 * `Height.mulHeightAff_zero`, `Height.mulHeightAff_one`: the zero tuple and the
   tuple of ones have affine height `1`.
 * `Height.mulHeightAff_unique`, `Height.mulHeightAff_fin_one`: on a one-element tuple the
-  affine height is `Height.mulHeight₁`.
+  affine height is `Height.mulHeight₁`; `Height.mulHeightAff_const`: so it is on a constant
+  tuple over any nonempty index type.
 * `Height.exists_mulHeightAff_smul_ne`: the affine height is not invariant under scaling.
 
 ## Implementation notes
@@ -159,15 +165,32 @@ lemma logHeight_cons_one {n : ℕ} (x : Fin n → K) :
     logHeight (Fin.cons 1 x : Fin (n + 1) → K) = logHeightAff x := by
   rw [logHeight_eq_log_mulHeight, mulHeight_cons_one, logHeightAff_eq_log_mulHeightAff]
 
+/-- The affine height of a constant tuple on a nonempty index type is the height of its value.
+No finiteness is needed: the coordinates take only the values `1` and `x`. -/
+@[simp]
+lemma mulHeightAff_const [Nonempty ι] (x : K) :
+    mulHeightAff (fun _ : ι ↦ x) = mulHeight₁ x := by
+  have key (v : AbsoluteValue K ℝ) : ⨆ o : Option ι, v (o.elim 1 fun _ ↦ x) = max (v x) 1 := by
+    refine ciSup_eq_of_forall_le_of_forall_lt_exists_gt (fun o ↦ ?_) fun c hc ↦ ?_
+    · cases o <;> simp
+    rcases le_total 1 (v x) with h | h
+    · exact ⟨some (Classical.arbitrary ι), by simpa [max_eq_left h] using hc⟩
+    · exact ⟨none, by simpa [max_eq_right h] using hc⟩
+  have hx : (fun o : Option ι ↦ o.elim 1 fun _ ↦ x) ≠ 0 := fun h ↦ one_ne_zero (congrFun h none)
+  simp only [mulHeightAff_def, mulHeight_eq hx, key, mulHeight₁_eq]
+
+/-- The logarithmic form of `Height.mulHeightAff_const`. -/
+@[simp]
+lemma logHeightAff_const [Nonempty ι] (x : K) :
+    logHeightAff (fun _ : ι ↦ x) = logHeight₁ x := by
+  rw [logHeightAff_eq_log_mulHeightAff, mulHeightAff_const, logHeight₁_eq_log_mulHeight₁]
+
 /-- The zero tuple has affine height `1`, with no finiteness assumption on its index type. -/
 @[simp]
 lemma mulHeightAff_zero : mulHeightAff (0 : ι → K) = 1 := by
-  have key (v : AbsoluteValue K ℝ) : ⨆ o : Option ι, v (o.elim 1 (0 : ι → K)) = 1 := by
-    refine ciSup_eq_of_forall_le_of_forall_lt_exists_gt (fun o ↦ ?_) fun b hb ↦ ⟨none, by simpa⟩
-    cases o <;> simp
-  have hx : (fun o : Option ι ↦ o.elim 1 (0 : ι → K)) ≠ 0 :=
-    fun h ↦ one_ne_zero (congrFun h none)
-  simp [mulHeightAff_def, mulHeight_eq hx, key]
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [Subsingleton.elim (0 : ι → K) 1, mulHeightAff_one]
+  · exact (mulHeightAff_const (0 : K)).trans mulHeight₁_zero
 
 /-- The zero tuple has affine logarithmic height `0`. -/
 @[simp]
@@ -304,14 +327,27 @@ lemma one_le_pow_mul_mulHeightAff_pow {z : K} (hz : z ≠ 0) (x : ι → K) {C :
       simp only [mulHeightAff_eq, mul_pow, mul_assoc,
         finprod_pow (hasFiniteMulSupport_max_iSup_nonarchAbsVal x)]
 
+/-- A finite product of powers of affine heights, split place by place: the local factor at `v`
+is the product `∏ k, max (⨆ i, v (y k i)) 1 ^ d k` of the powers of the local factors of the
+tuples `y k`. -/
+lemma prod_mulHeightAff_pow_eq {κ : Type*} [Fintype κ] {ι : κ → Type*} [∀ k, Finite (ι k)]
+    (y : ∀ k, ι k → K) (d : κ → ℕ) :
+    ∏ k, mulHeightAff (y k) ^ d k =
+      (archAbsVal.map fun v ↦ ∏ k, max (⨆ i, v (y k i)) 1 ^ d k).prod *
+        ∏ᶠ v : nonarchAbsVal, ∏ k, max (⨆ i, v.val (y k i)) 1 ^ d k := by
+  simp only [mulHeightAff_eq, mul_pow, ← Multiset.prod_map_pow]
+  rw [Finset.prod_mul_distrib, Multiset.prod_map_prod, finprod_prod_comm _ _ fun k _ ↦
+    Function.HasFiniteMulSupport.fun_pow (hasFiniteMulSupport_max_iSup_nonarchAbsVal (y k)) (d k)]
+  exact congrArg _ (Finset.prod_congr rfl fun k _ ↦
+    finprod_pow (hasFiniteMulSupport_max_iSup_nonarchAbsVal (y k)) (d k))
+
 /-- A finite product of affine heights, split place by place: the local factor at `v` is the
 product `∏ k, max (⨆ i, v (y k i)) 1` of the local factors of the tuples `y k`. -/
-lemma prod_mulHeightAff_eq {κ : Type*} [Fintype κ] (y : κ → ι → K) :
+lemma prod_mulHeightAff_eq {κ : Type*} [Fintype κ] {ι : κ → Type*} [∀ k, Finite (ι k)]
+    (y : ∀ k, ι k → K) :
     ∏ k, mulHeightAff (y k) = (archAbsVal.map fun v ↦ ∏ k, max (⨆ i, v (y k i)) 1).prod *
       ∏ᶠ v : nonarchAbsVal, ∏ k, max (⨆ i, v.val (y k i)) 1 := by
-  simp only [mulHeightAff_eq]
-  rw [Finset.prod_mul_distrib, Multiset.prod_map_prod,
-    finprod_prod_comm _ _ fun k _ ↦ hasFiniteMulSupport_max_iSup_nonarchAbsVal (y k)]
+  simpa only [Pi.one_apply, pow_one] using prod_mulHeightAff_pow_eq y 1
 
 /-- The affine height of a tuple is at least `1`. -/
 lemma one_le_mulHeightAff (x : ι → K) : 1 ≤ mulHeightAff x :=
@@ -402,12 +438,26 @@ lemma mulHeightAff_le_prod_mulHeight₁ [Fintype ι] (x : ι → K) :
       rw [mulHeight_fun_prod_eq (by simp)]
       simp only [mulHeight₁_eq_mulHeight]
 
+/-- Some coordinate `x j` satisfies `mulHeightAff x ≤ mulHeight₁ (x j) ^ card ι`. -/
+lemma exists_mulHeightAff_le_mulHeight₁_pow_card [Fintype ι] [Nonempty ι] (x : ι → K) :
+    ∃ j, mulHeightAff x ≤ mulHeight₁ (x j) ^ Fintype.card ι := by
+  obtain ⟨j, hj⟩ := Finite.exists_max fun j ↦ mulHeight₁ (x j)
+  exact ⟨j, (mulHeightAff_le_prod_mulHeight₁ x).trans <|
+    (Finset.prod_le_prod₀ (fun i _ ↦ mulHeight₁_nonneg (x i)) fun i _ ↦ hj i).trans_eq (by simp)⟩
+
 /-- The affine logarithmic height is at most the sum of the scalar logarithmic heights. -/
 lemma logHeightAff_le_sum_logHeight₁ [Fintype ι] (x : ι → K) :
     logHeightAff x ≤ ∑ i, logHeight₁ (x i) := by
   simpa [logHeightAff_eq_log_mulHeightAff, logHeight₁_eq_log_mulHeight₁,
     Real.log_prod (fun i _ ↦ mulHeight₁_ne_zero (x i))] using
     Real.log_le_log (mulHeightAff_pos x) (mulHeightAff_le_prod_mulHeight₁ x)
+
+/-- Some coordinate `x j` satisfies `logHeightAff x ≤ card ι * logHeight₁ (x j)`. -/
+lemma exists_logHeightAff_le_card_mul_logHeight₁ [Fintype ι] [Nonempty ι] (x : ι → K) :
+    ∃ j, logHeightAff x ≤ Fintype.card ι * logHeight₁ (x j) := by
+  obtain ⟨j, hj⟩ := exists_mulHeightAff_le_mulHeight₁_pow_card x
+  exact ⟨j, by simpa [logHeightAff_eq_log_mulHeightAff, logHeight₁_eq_log_mulHeight₁] using
+    Real.log_le_log (mulHeightAff_pos x) hj⟩
 
 /-- The projective height `mulHeight x` is at most the product of the scalar heights of the
 coordinates of `x`. -/

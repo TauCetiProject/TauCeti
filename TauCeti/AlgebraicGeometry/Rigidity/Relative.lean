@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.Descent.GeometricFibers
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.Topology.Irreducible
 
 /-!
 # The relative rigidity lemma over an arbitrary base scheme
@@ -68,9 +69,10 @@ section-free specialization `TauCeti.AlgebraicGeometry.existsUnique_snd_comp_eq`
 
 ## References
 
-* [The Stacks Project, Tag 0BF6](https://stacks.math.columbia.edu/tag/0BF6).
 * D. Mumford, J. Fogarty, F. Kirwan, *Geometric Invariant Theory*, Proposition 6.1.
-* S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Section 8.1, Lemma 2.
+* J. S. Milne, *Abelian Varieties* (course notes), Theorem 1.1, the rigidity theorem for varieties
+  over a field, and Proposition 16.1, a related result for proper flat families of varieties over a
+  connected base variety.
 -/
 
 public section
@@ -111,9 +113,6 @@ theorem factorsThrough_snd_left_of_isProper {X Y Z : Over S}
   have : GeometricallyIntegral (F.obj Y).hom := by dsimp [F]; infer_instance
   have : IsIntegral (F.obj Y).left :=
     GeometricallyIntegral.isIntegral_of_subsingleton (F.obj Y).hom
-  have : Finite (irreducibleComponents (F.obj Y).left) := by
-    rw [irreducibleComponents_eq_singleton]
-    infer_instance
   -- The single irreducible component of the base lets us test reducedness on the generic fibre.
   have : IsIntegral (F.obj X ⊗ F.obj Y).left := by
     let p := pullback.snd (F.obj X).hom (F.obj Y).hom

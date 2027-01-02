@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.Topology.Algebra.ConstMulAction
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Rescaling
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Linear actions on the projective spectrum of a symmetric algebra
@@ -194,6 +195,13 @@ noncomputable def symmetricAlgebraAut :
 @[simp]
 theorem symmetricAlgebraAut_apply (e : M ≃ₗ[R] M) :
     (symmetricAlgebraAut R e).asIso = symmetricAlgebraMapIso R e.symm := (rfl)
+
+/-- For a linear representation, the scheme automorphism of `g` is projective pullback by
+the representation of `g⁻¹`. -/
+theorem symmetricAlgebraAut_apply_representation {G : Type v} [Group G]
+    (ρ : G →* (M ≃ₗ[R] M)) (g : G) :
+    (symmetricAlgebraAut R (ρ g)).asIso = symmetricAlgebraMapIso R (ρ g⁻¹) := by
+  rw [symmetricAlgebraAut_apply, LinearEquiv.symm_eq_inv, map_inv]
 
 /-- The automorphism attached to a linear automorphism lies over the coefficient ring: it commutes
 with the structure morphism `TauCeti.SymmetricAlgebra.projToSpec`. -/

@@ -175,29 +175,6 @@ private theorem universalPoint_coordinate_mul_inv (i j : Fin n) :
   apply Multiplicative.toAdd.injective
   simp [matrixUnitWeight, sub_eq_add_neg]
 
-private theorem universalPoint_diagonalTorusCoordinateMap :
-    toConv ((diagonalTorusCoordinateMap (R := k) (N := n)).hom :
-      coordinateHopfAlgebra k n →ₐ[k]
-        MonoidAlgebra k (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))) =
-      diagonalTorusPoints
-        (toConv (AlgHom.id k
-          (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin n) →₀ ℤ)))) :
-            WithConv
-              (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) →ₐ[k]
-                MonoidAlgebra k (Multiplicative (ULift.{u} (Fin n) →₀ ℤ)))) := by
-  apply WithConv.ofConv_injective
-  apply AlgHom.ext
-  intro h
-  have hvalue := congrArg (fun q ↦ q.ofConv h)
-    (mapPointsFunctor_diagonalTorusCoordinateMap_app
-      (R := k) (N := n)
-      (CommAlgCat.of k (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))))
-      (toConv (AlgHom.id k
-        (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))))))
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply] at hvalue
-  rw [AlgHom.id_apply] at hvalue
-  exact hvalue
-
 private theorem pointInCounitAlgebra_universalPoint_diagonalTorus :
     Derivation.pointInCounitAlgebra
         (CommAlgCat.of k (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin n) →₀ ℤ))))
@@ -209,7 +186,8 @@ private theorem pointInCounitAlgebra_universalPoint_diagonalTorus :
           (diagonalTorusPoints
             (toConv (AlgHom.id k
               (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin n) →₀ ℤ)))))) := by
-  rw [← universalPoint_diagonalTorusCoordinateMap]
+  rw [← mapDomain_diagonalTorusCoordinateMap, BialgHom.mapDomain_apply, ofConv_toConv,
+    AlgHom.id_comp]
   apply WithConv.ofConv_injective
   apply AlgHom.ext
   intro h

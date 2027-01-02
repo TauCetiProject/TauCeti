@@ -21,16 +21,16 @@ radius is an extended-norm bound, and `‖x‖ₑ < ENNReal.ofReal r` exactly wh
 product of extended norms is at most a finite bound exactly when the product of the norms is.
 Through the point `b`, a bound `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by
 `2 / c * r + 2 ‖b‖²`. The reciprocal transform `(1 + ‖x - a‖²)⁻¹` of the squared norm expression
-`‖x - a‖²` is at most `1`. Bounds `‖b‖² ≤ r² T` and `‖a - b‖² ≤ s² T` give `‖a‖² ≤ (r + s)² T`
-(`TauCeti.norm_sq_le_of_norm_sq_le_of_norm_sub_sq_le`).
+`‖x - a‖²` is at most `1`. For `r, s ≥ 0`, bounds `‖b‖² ≤ r² T` and `‖a - b‖² ≤ s² T` give
+`‖a‖² ≤ (r + s)² T` (`TauCeti.norm_sq_le_of_norm_sq_le_of_norm_sub_sq_le`).
 
 A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives a bound on `‖u - u_h‖`
 by the triangle inequality (`TauCeti.norm_sub_le_of_mul_norm_sub_le`).
-An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`
+For `x` in a normed group, an inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`
 (`TauCeti.eq_zero_of_mul_norm_le_norm`).
 
-A bound on the norms of a set with two distinct points is positive, since one of the points is
-nonzero. A set whose norms have a positive lower bound misses a neighbourhood of `0`.
+In a normed group, a bound on the norms of a set with two distinct points is positive, since one of
+the points is nonzero. A set whose norms have a positive lower bound misses a neighbourhood of `0`.
 
 A map bounded by `M` on a set sends it into the closed ball of radius `2 * M` around any of its
 values there.
@@ -38,21 +38,24 @@ values there.
 Near `0`, the product `‖x‖ * R` is eventually less than any positive bound. Eventual bounds
 `‖g i‖ < r` for every `r > s` pass to `f` along a filter on which `‖f i - g i‖ → 0`.
 If `‖f a b - ξ b‖ + ‖g a b‖ → 0` uniformly in `b`, then `f a b → ξ b` for every `b`.
+A continuous map with approximate left inverses on a dense set is bounded below when the
+approximate inverses have a common norm bound
+(`Continuous.norm_le_mul_norm_of_tendsto_leftInverse`).
 
 A sum `z + a` with `‖a‖ < ‖z‖` is nonzero. A point `x = n • y` has `‖x‖ / n ≤ ‖y‖`.
 
-The sum of the squared norms of a nonzero finite family is positive.
+The sum of the squared norms of a nonzero finite family in a normed group is positive.
 
 The terms of a sequence whose norms decrease strictly are nonzero.
 
-A constant bound on `‖f x‖` over a ball of positive radius is nonnegative, since the ball
+A constant bound on `‖f x‖` over a ball of positive radius about `0` is nonnegative, since the ball
 contains `0`.
 
 The points at which a map comes within `ε` of a set form the preimage of the union of the closed
 `ε`-balls about its points.
 
-For a point `z` off a finite set `S`, every norm difference `‖z - s‖` with `s ∈ S` exceeds `ε` for
-all `ε` in a neighbourhood of `0`.
+For a point `z` off a finite set `S` in a normed group, every norm difference `‖z - s‖` with
+`s ∈ S` exceeds `ε` for all `ε` in a neighbourhood of `0`.
 
 A fixed point `v` of a map `T` with `‖T v‖ ≤ R + γ ‖v‖` and `γ < 1` has norm at most
 `R / (1 - γ)`.
@@ -80,7 +83,8 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
   `2 / c * r + 2 ‖b‖²`.
 * `TauCeti.inv_one_add_norm_sub_sq_le_one` -- the reciprocal transform `(1 + ‖x - a‖²)⁻¹` is at
   most `1`.
-* `Set.Nontrivial.pos_of_forall_norm_le` -- a bound on the norms of a nontrivial set is positive.
+* `Set.Nontrivial.pos_of_forall_norm_le` -- in a normed group, a bound on the norms of a nontrivial
+  set is positive.
 * `TauCeti.eventually_notMem_of_forall_le_norm` -- a set at positive distance from `0` misses a
   neighbourhood of `0`.
 * `TauCeti.exists_eNorm_sub_le_mul_of_reflTransGen` -- constants joined by a chain of related
@@ -94,21 +98,22 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
   when `‖f a b - ξ b‖ + ‖g a b‖ → 0` uniformly in `b`.
 * `TauCeti.add_ne_zero_of_norm_lt` -- `z + a ≠ 0` when `‖a‖ < ‖z‖`.
 * `TauCeti.norm_div_le_of_nsmul_eq` -- `‖x‖ / n ≤ ‖y‖` when `n • y = x`.
-* `TauCeti.sum_norm_sq_pos` -- `0 < ∑ i, ‖v i‖ ^ 2` for a nonzero finite family `v`.
+* `TauCeti.sum_norm_sq_pos` -- `0 < ∑ i, ‖v i‖ ^ 2` for a nonzero finite family `v` in a normed
+  group.
 * `TauCeti.ne_zero_of_strictAnti_norm_of_not_isMax` -- in a family with strictly decreasing norms,
   only a term at a maximal index can vanish.
 * `TauCeti.ne_zero_of_strictAnti_norm` -- the terms of a family with strictly decreasing norms,
   indexed without a maximum, are nonzero.
 * `TauCeti.nonneg_of_forall_norm_lt` -- a constant bound on `‖f x‖` over a ball of positive radius
-  is nonnegative.
-* `TauCeti.subsingleton_or_nonneg_of_norm_le` -- a bound `‖g v‖ ≤ ε * ‖v‖` for every `v` has
-  `0 ≤ ε`, unless the domain is a subsingleton.
+  about `0` is nonnegative.
+* `TauCeti.subsingleton_or_nonneg_of_norm_le` -- a bound `‖g v‖ ≤ ε * ‖v‖` for every `v` in a
+  normed group has `0 ≤ ε`, unless the domain is a subsingleton.
 * `TauCeti.preimage_norm_sq_Icc` -- the squared norm lies in `[a², b²]` exactly when the norm
   lies in `[a, b]`, for nonnegative endpoints.
 * `TauCeti.setOf_exists_norm_sub_le_eq_preimage` -- `{t | ∃ s ∈ S, ‖f t - s‖ ≤ ε}` is the
   preimage under `f` of the union of the closed `ε`-balls about the points of `S`.
-* `Set.Finite.eventually_not_exists_norm_sub_le` -- a point `z` off a finite set `S` satisfies
-  `ε < ‖z - s‖` for every `s ∈ S` when `ε` is sufficiently close to `0`.
+* `Set.Finite.eventually_not_exists_norm_sub_le` -- a point `z` of a normed group off a finite set
+  `S` satisfies `ε < ‖z - s‖` for every `s ∈ S` when `ε` is sufficiently close to `0`.
 * `TauCeti.norm_le_div_of_isFixedPt` -- a fixed point `v` of `T` with `‖T v‖ ≤ R + γ ‖v‖` and
   `γ < 1` satisfies `‖v‖ ≤ R / (1 - γ)`.
 * `TauCeti.IsPeak`, `TauCeti.isPeak_iff`, `TauCeti.IsPeak.norm_le`, `TauCeti.IsPeak.ne_zero`,
@@ -133,6 +138,19 @@ public section
 open Metric Filter
 open scoped ENNReal NNReal Topology
 
+/-- **A lower bound from approximate left inverses.** Let `T` be continuous and let `R t` be a
+family of maps in the other direction with `R t (T x) → x` along a filter, for every `x` in the
+dense range of `f`. If the bound `‖R t y‖ ≤ K ‖y‖` for every `y` holds frequently along the filter,
+then `‖x‖ ≤ K ‖T x‖` for every `x`. -/
+theorem Continuous.norm_le_mul_norm_of_tendsto_leftInverse {E F α β : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {T : E → F} (hT : Continuous T)
+    {f : α → E} (hf : DenseRange f) {l : Filter β} {R : β → F → E}
+    (hR : ∀ a, Tendsto (fun t ↦ R t (T (f a))) l (𝓝 (f a)))
+    {K : ℝ} (hK : ∃ᶠ t in l, ∀ y, ‖R t y‖ ≤ K * ‖y‖) (x : E) :
+    ‖x‖ ≤ K * ‖T x‖ :=
+  hf.induction_on x (isClosed_le continuous_norm (hT.norm.const_mul K)) fun a ↦
+    le_of_tendsto_of_frequently (hR a).norm (hK.mono fun _ ht ↦ ht (T (f a)))
+
 namespace TauCeti
 
 /-- A real norm bound `‖f x‖ ≤ L * ‖x‖` yields a nonnegative real bound `C = max L 0`. -/
@@ -156,7 +174,8 @@ theorem norm_sub_le_of_mul_norm_sub_le {V : Type*} [SeminormedAddGroup V]
     _ ≤ ‖u - v‖ + (K / α * ‖u - v‖ + c / α) := by gcongr
     _ = (1 + K / α) * ‖u - v‖ + c / α := by ring
 
-/-- An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`. -/
+/-- For `x` in a normed group, an inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when
+`y = 0`. -/
 theorem eq_zero_of_mul_norm_le_norm {E F : Type*} [NormedAddGroup E] [SeminormedAddGroup F]
     {c : ℝ} (hc : 0 < c) {x : E} {y : F} (h : c * ‖x‖ ≤ ‖y‖) (hy : y = 0) : x = 0 :=
   norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hy] using h) hc)
@@ -319,7 +338,8 @@ theorem norm_div_le_of_nsmul_eq {E : Type*} [SeminormedAddGroup E] {n : ℕ} {x 
   rw [div_le_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)), mul_comm, ← h]
   exact norm_nsmul_le
 
-/-- The sum `∑ i, ‖v i‖ ^ 2` of the squared norms of a nonzero finite family `v` is positive. -/
+/-- The sum `∑ i, ‖v i‖ ^ 2` of the squared norms of a nonzero finite family `v` in a normed group
+is positive. -/
 theorem sum_norm_sq_pos {ι E : Type*} [Fintype ι] [NormedAddGroup E] {v : ι → E} (hv : v ≠ 0) :
     0 < ∑ i, ‖v i‖ ^ 2 := by
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hv
@@ -358,14 +378,15 @@ theorem exists_eNorm_sub_le_mul_of_reflTransGen {κ F ι : Type*} [SeminormedAdd
       _ ≤ D₂ * G k + D₁ * G k := add_le_add (hD₂ k) (hD₁ k)
       _ = ↑(D₂ + D₁) * G k := by push_cast; ring
 
-/-- A constant bound on `‖f x‖` over a ball of positive radius is nonnegative, since the ball
-contains `0`. -/
+/-- A constant bound on `‖f x‖` over a ball of positive radius about `0` is nonnegative, since the
+ball contains `0`. -/
 theorem nonneg_of_forall_norm_lt {E F : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F]
     {f : E → F} {δ B : ℝ} (hδ : 0 < δ) (hf : ∀ x : E, ‖x‖ < δ → ‖f x‖ ≤ B) :
     0 ≤ B :=
   (norm_nonneg _).trans <| hf 0 (by simpa using hδ)
 
-/-- A bound `‖g v‖ ≤ ε * ‖v‖` for every `v` has `0 ≤ ε`, unless the domain is a subsingleton. -/
+/-- A bound `‖g v‖ ≤ ε * ‖v‖` for every `v` in a normed group has `0 ≤ ε`, unless the domain is a
+subsingleton. -/
 theorem subsingleton_or_nonneg_of_norm_le {E F : Type*} [NormedAddGroup E] [SeminormedAddGroup F]
     {g : E → F} {ε : ℝ} (hε : ∀ v, ‖g v‖ ≤ ε * ‖v‖) : Subsingleton E ∨ 0 ≤ ε := by
   rcases subsingleton_or_nontrivial E with h | h
@@ -390,9 +411,10 @@ theorem setOf_exists_norm_sub_le_eq_preimage {α E : Type*} [SeminormedAddCommGr
     {t | ∃ s ∈ S, ‖f t - s‖ ≤ ε} = f ⁻¹' ⋃ s ∈ S, closedBall s ε := by
   ext; simp [dist_eq_norm]
 
-/-- **A point off a finite set keeps positive norm differences from it.** If `z` is not in the
-finite set `S`, then for every `ε` sufficiently close to `0` the norm difference `‖z - s‖` exceeds
-`ε` for every `s ∈ S` (in a commutative normed group, `z` stays farther than `ε` from `S`). -/
+/-- **A point off a finite set keeps positive norm differences from it.** In a normed group, if `z`
+is not in the finite set `S`, then for every `ε` sufficiently close to `0` the norm difference
+`‖z - s‖` exceeds `ε` for every `s ∈ S` (in a commutative normed group, `z` stays farther than `ε`
+from `S`). -/
 theorem _root_.Set.Finite.eventually_not_exists_norm_sub_le {E : Type*} [NormedAddGroup E] {z : E}
     {S : Set E} (hS : S.Finite) (hz : z ∉ S) : ∀ᶠ ε in 𝓝 (0 : ℝ), ¬ ∃ s ∈ S, ‖z - s‖ ≤ ε := by
   -- Each of the finitely many norm differences `‖z - s‖` is positive.

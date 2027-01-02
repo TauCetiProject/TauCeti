@@ -255,8 +255,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_movingEndsOutputGluing_
           (ConformalSobolev.W1p V {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
             (movingEndsWeight c) p).subtypeL).comp Q = ContinuousLinearMap.id ℝ _ ∧
           ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ :=
-    exists_forall_norm_transferCoeff_movingEndsOutputBandChart_endCutoff_le (V := V) hc
   have ha := (movingEndsOutputBandChart c).isLpScale_areaScale (isWeight_movingEndsWeight c)
     (zero_lt_one.trans_le Fact.out).ne' hpt
   simpa only [movingEndsOutputBandChart_chart, movingEndsOutputBandChart_bandCoord,
@@ -266,8 +264,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_movingEndsOutputGluing_
     (fun x ↦ by rw [coe_movingEndsOutputFarEndTransferW1p, ConformalBandChart.areaTransfer_apply,
       ConformalBandChart.areaLpEquiv_def])
     (memLp_areaTransferCoeff_movingEndsOutputBandChart_endCutoff hp hc le_rfl)
-    (fun ζ ↦ (norm_areaTransferCoeff_movingEndsOutputBandChart_endCutoff_le hp (by norm_num)
-      ζ).trans (hτ 3 le_rfl ζ))
     (fun _ hζ ↦ areaTransferCoeff_movingEndsOutputBandChart_endCutoff_of_add_one_le _ hζ) hM hN
     (by simpa only [movingEndsOutputBandChart_chart] using hMG) hNG hQ₁ hQ₂ B
 
@@ -427,7 +423,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_movingEndGluing_w1p (ha
           (ConformalSobolev.W1p V {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
             (movingEndsWeight c) p).subtypeL).comp Q = ContinuousLinearMap.id ℝ _ ∧
           ‖Q‖ ≤ C := by
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_movingEndFarCutoff_le (V := V) ha hsep hout e
   set Φ := movingEndBandChart c a e fun i _ ↦ ha i
   have hc : Φ.chart = movingEndChart c a e := movingEndBandChart_chart e _
   have hb (z : ℝ × ℝ) : (Φ.bandCoord z).1 = movingEndCoord c a e z :=
@@ -439,7 +434,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_movingEndGluing_w1p (ha
     (fun x ↦ by rw [coe_movingEndFarTransferW1p, ConformalBandChart.areaTransfer_apply,
       ConformalBandChart.areaLpEquiv_def])
     (memLp_areaTransferCoeff_movingEndFarCutoff ha hsep hout e hp)
-    (fun ζ ↦ (norm_areaTransferCoeff_movingEndFarCutoff_le _ hp ζ).trans (hτ ζ))
     (fun _ hζ ↦ areaTransferCoeff_movingEndFarCutoff_of_four_le _ _ hζ) hM hN
     (by rwa [hc]) hNG hQ₁ hQ₂ B
   simpa only [hc, hb] using h

@@ -35,7 +35,8 @@ A morphism `i : N ⟶ X` over `B` gives the restriction
 along `T ×_B N ⟶ T ×_B X`. Restrictions are functorial up to the isomorphisms
 `CategoryTheory.Pseudofunctor.mappingRestrictId` and
 `CategoryTheory.Pseudofunctor.mappingRestrictComp`, which are the unit and composition comparisons
-of `F`.
+of `F`, and compatible with commutative squares by
+`CategoryTheory.Pseudofunctor.mappingRestrictIsoOfCommSq`.
 
 ## References
 
@@ -189,6 +190,34 @@ lemma mappingRestrictComp_inv_as_app (j : N' ⟶ N) (i : N ⟶ X) (k : N' ⟶ X)
           rw [← Quiver.Hom.comp_toLoc, ← op_comp, ← NatTrans.comp_app, ← Functor.map_comp,
             h])).inv :=
   F.mapNatTransComp'_inv_as_app _ _ _ _ T
+
+/-- For a commutative square `t ≫ r = l ≫ b` over `B`, restriction along `r` and then along `t` is
+isomorphic to restriction along `b` and then along `l`, by the comparison isomorphisms of `F`. -/
+noncomputable def mappingRestrictIsoOfCommSq {W Y Z : Over B} {t : W ⟶ X} {l : W ⟶ Y} {r : X ⟶ Z}
+    {b : Y ⟶ Z} (sq : CommSq t l r b) :
+    mappingRestrict F r ≫ mappingRestrict F t ≅ mappingRestrict F b ≫ mappingRestrict F l :=
+  F.mapNatTransIsoOfCommSq
+    ⟨congrArg NatTrans.op (sq.map (Over.fiberProduct B)).w⟩
+
+/-- The components of `mappingRestrictIsoOfCommSq` are the comparisons of `F` for the commutative
+squares of fibre products with `T`. -/
+@[simp]
+lemma mappingRestrictIsoOfCommSq_hom_as_app {W Y Z : Over B} {t : W ⟶ X} {l : W ⟶ Y} {r : X ⟶ Z}
+    {b : Y ⟶ Z} (sq : CommSq t l r b) (T : LocallyDiscrete (Over B)ᵒᵖ) :
+    (mappingRestrictIsoOfCommSq F sq).hom.as.app T =
+      (F.isoMapOfCommSq ((sq.map (Over.fiberProduct B)).map
+        ((evaluation _ _).obj T.as.unop)).op.flip.toLoc).hom :=
+  F.mapNatTransIsoOfCommSq_hom_as_app _ T
+
+/-- The components of the inverse of `mappingRestrictIsoOfCommSq`, as in
+`mappingRestrictIsoOfCommSq_hom_as_app`. -/
+@[simp]
+lemma mappingRestrictIsoOfCommSq_inv_as_app {W Y Z : Over B} {t : W ⟶ X} {l : W ⟶ Y} {r : X ⟶ Z}
+    {b : Y ⟶ Z} (sq : CommSq t l r b) (T : LocallyDiscrete (Over B)ᵒᵖ) :
+    (mappingRestrictIsoOfCommSq F sq).inv.as.app T =
+      (F.isoMapOfCommSq ((sq.map (Over.fiberProduct B)).map
+        ((evaluation _ _).obj T.as.unop)).op.flip.toLoc).inv :=
+  F.mapNatTransIsoOfCommSq_inv_as_app _ T
 
 end Restrict
 

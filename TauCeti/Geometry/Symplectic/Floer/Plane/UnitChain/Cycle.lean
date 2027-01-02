@@ -8,12 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Index
 public import TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Reflection
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
@@ -39,14 +36,11 @@ when the linearized operators of these planes, and of the nonstationary connecti
   value of `M c` at an orbit `z` of degree `n - 1` is the number of once-broken planes with end `z`
   (`TauCeti.SymplecticForm.floerMatrix_mulVec_pssUnitChain_apply`).
 * **The cycle condition.** Hence the unit chain is a cycle exactly when all these numbers are even
-  (`TauCeti.SymplecticForm.floerMatrix_mulVec_pssUnitChain_eq_zero_iff`). That they are even when
-  `B` satisfies an a priori bound is a statement about the ends of the one-dimensional spaces of
-  planes with end `z`, and is not proved here. For an arbitrary compact set `B` planes may leave
-  `B`, and the numbers need not be even.
-
-The regularity of trajectories is assumed for the reversed data `(-H(-t), J_e(-t))`, as in
-`TauCeti.SymplecticForm.finite_floerPlanes_perturbation_negative_of_orbitConleyZehnderIndex_eq`: the
-end of the negative plane is read there as a positive end.
+  (`TauCeti.SymplecticForm.floerMatrix_mulVec_pssUnitChain_eq_zero_iff`). For an arbitrary compact
+  set `B` planes may leave `B`, and the numbers need not be even. When the planes and trajectories
+  involved satisfy an a priori bound, the unit chain is a cycle
+  (`TauCeti.SymplecticForm.floerMatrix_mulVec_pssUnitChain_eq_zero`, in
+  `TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Gluing`).
 
 ## Main results
 
@@ -189,21 +183,19 @@ variable (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : Periodic H 1)
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u))
-  (hregEnd : ∀ y₀ y₁ v,
-    ω.IsConnectingTrajectory (fun t x ↦ -H (-t) x) (fun t ↦ Je (-t)) B y₀ y₁ v →
+  (hregEnd : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H Je B y₀ y₁ v →
     (∃ s t, v (s, t) ≠ v (0, t)) →
     Surjective (ω.floerSobolevOperator 2
-      (fun w y ↦ (Je (-w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun w x ↦ -H (-w.2) x) v))
+      (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun w ↦ H w.2) v))
   {hH₂ : ContDiff ℝ 2 (uncurry H)}
 
 include hω hH hHs hB hJeq hnd hJ hJc hreg hregEnd in
 /-- **The unit chain counts finite sets.** Suppose that the linearized operators of the negative PSS
 planes in `B` are surjective (`hreg`), and so are those of the nonstationary connecting trajectories
-in `B` for the reversed data `(-H(-t, x), J_e(-t, x))` (`hregEnd`), which are the maps
-`(s, t) ↦ v(-s, -t)` for the connecting trajectories `v` of `(H, J_e)`. Then there are finitely many
-negative PSS planes in `B` ending at an orbit of degree equal to the complex dimension of `F`. No
-energy bound is needed, since `H` is bounded on the compact set `[0, 1] × B`. -/
+in `B` for `(H, J_e)` (`hregEnd`). Then there are finitely many negative PSS planes in `B` ending at
+an orbit of degree equal to the complex dimension of `F`. No energy bound is needed, since `H` is
+bounded on the compact set `[0, 1] × B`. -/
 theorem finite_negativePSSPlanes_of_floerDegree_eq {x : ω.periodicOrbitsIn H B}
     (hx : floerDegree hH₂ x = Module.finrank ℂ F) :
     (ω.negativePSSPlanes J H B x).Finite := by
@@ -231,49 +223,6 @@ theorem finite_negativePSSPlanes_of_floerDegree_eq {x : ω.periodicOrbitsIn H B}
         (hJ.of_le (hle (n := 2))) (fun z y _ ↦ (hJc z y).tames) intervalIntegrable_const
         (fun t ht y hy ↦ (le_abs_self _).trans (hC (t, y) ⟨ht, hy⟩)) hu,
       tendsto_hamiltonianAction_of_mem_floerPlanes hE⟩
-
-include hω hH hB hJeq hnd hJ hJc hregEnd hHs in
-/-- The degree increases by at least one along the connecting trajectories of `(H, J_e)` between
-different orbits, when the trajectories of the reversed data are regular. This is
-`TauCeti.SymplecticForm.IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le` for the reflected
-trajectory. -/
-private theorem floerDegree_add_one_le_of_reversed {x y : ω.periodicOrbitsIn H B} (hxy : x ≠ y)
-    [Nonempty (ω.ConnectingModuliSpace H Je B x y)] :
-    floerDegree hH₂ x + 1 ≤ floerDegree hH₂ y := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  obtain ⟨⟨u⟩⟩ := ‹Nonempty (ω.ConnectingModuliSpace H Je B x y)›
-  have hu := (isConnectingTrajectory_val u).comp_neg hH
-  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
-  have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
-  have hnd' := ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hH₂ hH
-    hnd
-  have hneg (w : ω.periodicOrbitsIn H B) (t : ℝ) :=
-    ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
-      (H := fun t y ↦ -H (-t) y) (by simpa using periodicOrbitsIn.hasDerivAt w) t
-  have hndw (w : ω.periodicOrbitsIn H B) := hnd' _
-    (Periodic.comp_neg (periodicOrbitsIn.periodic w)) (hneg w)
-    fun t ↦ periodicOrbitsIn.apply_mem w (-t)
-  have hns := hu.exists_apply_ne_apply_zero fun h ↦ hxy <| Subtype.ext <| funext fun t ↦ by
-    simpa using (congrFun h (-t)).symm
-  -- The reversed structures `J_e(-t)` are those on the end of the plane read as a positive end.
-  have hJeq' (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :
-      J (realChart positive.cylindricalEndLift ζ) = Je (-ζ.2) :=
-    apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
-  have h := hu.orbitConleyZehnderIndex_add_one_le hns hω
-    (hHs.of_le (hle (n := 3))).uncurry_neg_comp_neg hH'
-    (contDiff_uncurry_endStructure_of_eq (Je := fun t ↦ Je (-t)) (fun ζ hζ ↦ hJeq' ζ hζ.le)
-      (hJ.of_le (hle (n := 2)))) (periodic_endStructure_of_eq hJeq') hB
-    (fun t y ↦ compatible_endStructure_of_eq (Je := fun t ↦ Je (-t)) (hJc · y) hJeq' t) hL'
-    (hneg y) (hndw y) (hneg x) (hndw x) (hregEnd _ _ _ hu hns)
-  have hrev (w : ω.periodicOrbitsIn H B) := (ω.orbitConleyZehnderIndex_comp_neg hH₂ hH
-    (periodicOrbitsIn.continuous w) (periodicOrbitsIn.periodic w)).trans <| congrArg Neg.neg
-      (intCast_floerDegree hH₂ hL w (hnd _ (periodicOrbitsIn.periodic w)
-        (periodicOrbitsIn.hasDerivAt w) (periodicOrbitsIn.apply_mem w))).symm
-  have h' : -(floerDegree hH₂ y : ℝ) + 1 ≤ -(floerDegree hH₂ x : ℝ) := by
-    rw [← hrev x, ← hrev y]
-    exact h
-  have h'' : -floerDegree hH₂ y + 1 ≤ -floerDegree hH₂ x := mod_cast h'
-  omega
 
 variable {z : ω.periodicOrbitsIn H B}
 
@@ -308,8 +257,17 @@ theorem floerMatrix_mulVec_pssUnitChain_apply [Fintype (ω.periodicOrbitsIn H B)
     rcases (ω.negativePSSPlanes J H B y).eq_empty_or_nonempty with h | ⟨u, hu⟩
     · simp [h]
     have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-    have h₁ := floerDegree_add_one_le_of_reversed (hH₂ := hH₂) hω hH hHs hB hJeq hL hnd hJ hJc
-      hregEnd (Ne.symm hyz)
+    -- The end data are as regular as the data of the plane, so the degree increases along the
+    -- trajectories.
+    obtain ⟨-, hJe, hJeper, hJec⟩ := contDiff_and_periodic_and_compatible_endData_negative
+      (T₀ := max T₀ 2) (K := negative.perturbation H)
+      (fun w x _ hw ↦ negative.perturbation_eq_smul_endAngularForm
+        (by rw [endSign_negative]; linarith [le_max_right T₀ 2]) x) hH
+      (fun ζ hζ ↦ hJeq ζ (hζ.trans (neg_le_neg (le_max_left _ _))))
+      (contDiff_uncurry_perturbation (p := negative) hH hHs 1)
+      (contDiff_uncurry_perturbation (p := negative) hH hHs Complex.I) hJ hJc
+    have h₁ := floerDegree_add_one_le (hH₂ := hH₂) hω hH hJeper hJec hL hnd hregEnd
+      (hHs.of_le (hle (n := 3))) (hJe.of_le (hle (n := 2))) (Ne.symm hyz)
     have h₂ := floerDegree_le_finrank_of_mem_negativePSSPlanes (hH₂ := hH₂) hω hH
       (hHs.of_le (hle (n := 4))) hB hJeq hL hnd (hJ.of_le (hle (n := 3))) hJc hu (hreg y u hu)
     omega

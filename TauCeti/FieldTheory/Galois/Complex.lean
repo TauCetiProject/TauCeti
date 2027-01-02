@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import TauCeti.FieldTheory.Galois.Basic
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Congr
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -22,7 +22,10 @@ conjugation is a nontrivial automorphism (`conjAe_ne_one`) and is its own invers
 available to that API.
 
 Since `ℂ` is an algebraic closure of `ℝ` of degree `2`, `AbsoluteGaloisGroup ℝ` is finite of
-order `2` (`natCard_absoluteGaloisGroup_real`, `finite_absoluteGaloisGroup_real`).
+order `2` (`natCard_absoluteGaloisGroup_real`, `finite_absoluteGaloisGroup_real`). Fields
+isomorphic to `ℝ` also have absolute Galois group of order `2`
+(`RingEquiv.natCard_absoluteGaloisGroup_of_ringEquiv_real`), while fields isomorphic to `ℂ` have
+trivial absolute Galois group (`RingEquiv.subsingleton_absoluteGaloisGroup_of_ringEquiv_complex`).
 -/
 
 public section
@@ -62,3 +65,18 @@ instance finite_absoluteGaloisGroup_real : Finite (AbsoluteGaloisGroup ℝ) :=
   Nat.finite_of_card_ne_zero (by rw [natCard_absoluteGaloisGroup_real]; decide)
 
 end TauCeti
+
+namespace RingEquiv
+
+/-- The absolute Galois group of a field isomorphic to `ℝ` has order two. -/
+theorem natCard_absoluteGaloisGroup_of_ringEquiv_real {K : Type*} [Field K] (e : K ≃+* ℝ) :
+    Nat.card (TauCeti.AbsoluteGaloisGroup K) = 2 := by
+  rw [Nat.card_congr e.absoluteGaloisGroupCongr.symm.toEquiv,
+    TauCeti.natCard_absoluteGaloisGroup_real]
+
+/-- The absolute Galois group of a field isomorphic to `ℂ` is trivial. -/
+theorem subsingleton_absoluteGaloisGroup_of_ringEquiv_complex {K : Type*} [Field K]
+    (e : K ≃+* ℂ) : Subsingleton (TauCeti.AbsoluteGaloisGroup K) :=
+  e.absoluteGaloisGroupCongr.symm.toEquiv.subsingleton
+
+end RingEquiv

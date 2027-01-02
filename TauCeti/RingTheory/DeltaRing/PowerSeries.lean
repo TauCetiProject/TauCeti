@@ -11,8 +11,11 @@ public import TauCeti.NumberTheory.Padics.CyclotomicPowerSeries
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.DeltaRing.Distinguished
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
+import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.RingTheory.DeltaRing.QDividedPower
 import TauCeti.RingTheory.PowerSeries.Dvd
+import TauCeti.RingTheory.PowerSeries.Evaluation
+import TauCeti.RingTheory.PowerSeries.Expand
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -90,9 +93,14 @@ distinguished exactly when its constant coefficient is.
   `TauCeti.DeltaRing.isDeltaMap_constantCoeff_powerSeriesOneAddX`,
   `TauCeti.DeltaRing.constantCoeff_delta_powerSeriesOneAddX`: the same for
   `TauCeti.DeltaRing.powerSeriesOneAddX`, with `δ (1 + X) = 0`.
+* `TauCeti.DeltaRing.isDeltaMap_map_powerSeries`: applying a `δ`-map to the coefficients is a
+  `δ`-map, if `δ (1 + X) = 0` and `p` is a nonzerodivisor of the target coefficient ring.
 * `TauCeti.DeltaRing.isDistinguished_powerSeries_iff`,
   `TauCeti.DeltaRing.isDistinguished_powerSeriesOneAddX_iff`,
   `TauCeti.DeltaRing.isDistinguished_of_constantCoeff_eq_mul`: distinguished power series.
+* `TauCeti.DeltaRing.not_isPerfect_powerSeries`,
+  `TauCeti.DeltaRing.not_isPerfect_powerSeriesOneAddX`: neither `δ`-structure is perfect, since
+  `X` is not in the image of the Frobenius; for the second, `p` must not be a unit.
 
 ## References
 
@@ -262,6 +270,17 @@ theorem isDistinguished_of_constantCoeff_eq_mul (hpJ : (p : A) ∈ Ring.jacobson
   rw [isDistinguished_powerSeries_iff, hf]
   exact (isDistinguished_natCast_self hpJ).unit_mul hu hpJ
 
+/-- **`TauCeti.DeltaRing.powerSeries` is not perfect**: `X` is not in the image of its Frobenius.
+-/
+theorem not_isPerfect_powerSeries [Nontrivial A] :
+    letI := powerSeries p A hA
+    ¬ IsPerfect p A⟦X⟧ := by
+  let := powerSeries p A hA
+  intro h
+  refine PowerSeries.X_notMem_range_map_comp_expand (frobenius p A) hp.out.ne_zero hp.out.ne_one ?_
+  rw [← frobenius_powerSeries hA]
+  exact h.bijective.surjective _
+
 variable (p A) in
 /-- **The `q`-deformed `δ`-structure on power series** over a `δ`-ring `A` on which `p` is a
 nonzerodivisor. With `q = 1 + X`, so that `A⟦X⟧ = A⟦q - 1⟧`, its Frobenius applies the Frobenius
@@ -340,5 +359,40 @@ theorem isDistinguished_powerSeriesOneAddX_iff (f : A⟦X⟧) :
     IsDistinguished p f ↔ IsDistinguished p (PowerSeries.constantCoeff f) := by
   let := powerSeriesOneAddX p A hA
   exact (isDistinguished_map_iff (isDeltaMap_constantCoeff_powerSeriesOneAddX hA)).symm
+
+/-- **`TauCeti.DeltaRing.powerSeriesOneAddX` is not perfect** when `p` is not a unit of `A`: the
+linear coefficient of a Frobenius image is divisible by `p`, so `X` is not in the image. -/
+theorem not_isPerfect_powerSeriesOneAddX (hpA : ¬ IsUnit (p : A)) :
+    letI := powerSeriesOneAddX p A hA
+    ¬ IsPerfect p A⟦X⟧ := by
+  let := powerSeriesOneAddX p A hA
+  intro h
+  obtain ⟨f, hf⟩ := h.bijective.surjective PowerSeries.X
+  rw [frobenius_powerSeriesOneAddX hA, RingHom.comp_apply, RingHom.coe_coe] at hf
+  -- Modulo `p` the Frobenius image is a series in `X ^ p`, which has no linear term.
+  have hdvd := PowerSeries.natCast_dvd_frobeniusSubst_sub_expand p
+    (PowerSeries.map (frobenius p A) f)
+  rw [hf, ← map_natCast PowerSeries.C, PowerSeries.C_dvd_iff_dvd_coeff] at hdvd
+  refine hpA (isUnit_of_dvd_one ?_)
+  simpa [PowerSeries.coeff_expand_of_not_dvd _ _ _ (Nat.dvd_one.not.mpr hp.out.ne_one)] using hdvd 1
+
+/-- **Coefficientwise application of a `δ`-map `A → B` is a `δ`-map**, if `p` is a nonzerodivisor of
+`B`, for any `δ`-structures on `A⟦X⟧` and `B⟦X⟧` which extend those of `A` and `B` by `δ q = 0`,
+where `q = 1 + X`, for instance `TauCeti.DeltaRing.powerSeriesOneAddX`. No continuity of these
+structures is assumed. -/
+theorem isDeltaMap_map_powerSeries {B : Type*} [CommRing B] [DeltaRing p B] [DeltaRing p A⟦X⟧]
+    [DeltaRing p B⟦X⟧] (hCA : IsDeltaMap p (PowerSeries.C (R := A)))
+    (hCB : IsDeltaMap p (PowerSeries.C (R := B)))
+    (hXA : delta p (1 + PowerSeries.X : A⟦X⟧) = 0) (hXB : delta p (1 + PowerSeries.X : B⟦X⟧) = 0)
+    (hB : IsRegular (p : B)) {f : A →+* B} (hf : IsDeltaMap p f) :
+    IsDeltaMap p (PowerSeries.map f) := by
+  rw [isDeltaMap_iff_comp_frobenius (PowerSeries.isRegular_natCast_iff.mpr hB)]
+  refine PowerSeries.ringHom_ext_of_mem (I := Ideal.span {(PowerSeries.X : B⟦X⟧)})
+    (RingHom.ext fun a ↦ ?_) ?_ ?_
+  · simp [← hCA.map_frobenius, ← hCB.map_frobenius, hf.map_frobenius]
+  · simp [frobenius_X_of_delta_one_add_X_eq_zero hXA, frobenius_X_of_delta_one_add_X_eq_zero hXB,
+      QCrys.map_qInteger]
+  · rw [RingHom.comp_apply, frobenius_X_of_delta_one_add_X_eq_zero hXA, map_mul, PowerSeries.map_X]
+    exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
 
 end TauCeti.DeltaRing

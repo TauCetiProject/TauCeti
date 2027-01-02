@@ -83,13 +83,18 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   (`TauCeti.TateModule.eq_zero_of_forall_exists_eq_pow_nsmul`). As a subgroup statement this is
   `TauCeti.TateModule.ker_proj`; when the transition maps are surjective, the projection induces
   `T_p A / p^n ≅ A[p^n]` (`TauCeti.TateModule.quotientEquivLevel`).
+* `TauCeti.TateModule.mem_maximalIdeal_pow_smul_top_iff`: the same kernel as the `ℤ_p`-submodule
+  `𝔪^n T_p A`, for `𝔪` the maximal ideal of `ℤ_p`. So, when the projection to `A[p^n]` is
+  surjective, the endomorphism of `T_p A` induced by `f` is the identity modulo `𝔪^n` exactly when
+  `f` fixes `A[p^n]`
+  (`TauCeti.TateModule.range_mapLinearMap_sub_one_le_maximalIdeal_pow_smul_top_iff`).
 * `TauCeti.TateModule.eq_one_of_isOfFinOrder_of_forall_proj_eq`: **Serre's lemma**. An
-  endomorphism of finite order of `T_p A` inducing the identity on `A[p^k]`, with `p^k ≥ 3`, is the
-  identity.
+  endomorphism of finite order of `T_p A` that is the identity after projection to `A[p^k]`, that
+  is modulo `p^k T_p A`, with `p^k ≥ 3`, is the identity.
 * `TauCeti.TateModule.instIsTorsionFreePadicInt`: `T_p A` is torsion-free over `ℤ_p`.
 * `TauCeti.TateModule.subsingleton_of_pow_nsmul_eq_zero`: if `p ^ N` kills the `p`-power torsion
   of `A`, then `T_p A = 0`. In particular the Tate module of a torsion-free group, such as `ℤ`,
-  is zero.
+  is zero, and so is the Tate module of any group at `p = 0`.
 
 ## References
 
@@ -360,7 +365,9 @@ instance levelZModModule (n : ℕ) :
     Module (ZMod (p ^ n)) (TateModuleLevel p A n) :=
   AddSubgroup.torsionBy.zmodModule
 
-private theorem transition_smul (n : ℕ) (a : ℤ_[p])
+/-- The transition map `A[p^(n+1)] → A[p^n]` is semilinear for the reductions
+`ℤ_p → ZMod (p ^ (n + 1))` and `ℤ_p → ZMod (p ^ n)`. -/
+theorem tateModuleTransition_smul (n : ℕ) (a : ℤ_[p])
     (x : TateModuleLevel p A (n + 1)) :
     tateModuleTransition p A n (PadicInt.toZModPow (n + 1) a • x) =
       PadicInt.toZModPow n a • tateModuleTransition p A n x := by
@@ -376,7 +383,7 @@ private theorem transition_smul (n : ℕ) (a : ℤ_[p])
 torsion level. -/
 instance : SMul ℤ_[p] (TateModule p A) where
   smul a x := mk (fun n ↦ PadicInt.toZModPow n a • proj n x) fun n ↦ by
-    rw [transition_smul, proj_succ]
+    rw [tateModuleTransition_smul, proj_succ]
 
 /-- Scalar multiplication on the `n`-th projection is reduction modulo `p^n`. -/
 @[simp]
@@ -920,6 +927,47 @@ theorem ker_proj (n : ℕ) :
   rw [AddMonoidHom.mem_ker, proj_eq_zero_iff, AddMonoidHom.mem_range]
   simp [eq_comm]
 
+section MaximalIdeal
+
+variable [Fact p.Prime]
+
+/-- **The kernel of the projection to `A[p ^ n]` is `𝔪 ^ n T_p A`**, for `𝔪` the maximal ideal of
+`ℤ_p`. -/
+theorem mem_maximalIdeal_pow_smul_top_iff {x : TateModule p A} {n : ℕ} :
+    x ∈ IsLocalRing.maximalIdeal ℤ_[p] ^ n • (⊤ : Submodule ℤ_[p] (TateModule p A)) ↔
+      proj n x = 0 := by
+  rw [PadicInt.maximalIdeal_eq_span_p, Ideal.span_singleton_pow,
+    Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists, proj_eq_zero_iff]
+  simp [← Nat.cast_pow, Nat.cast_smul_eq_nsmul, eq_comm]
+
+/-- The Tate module is separated for the adic topology of the maximal ideal of `ℤ_p`. -/
+instance isHausdorff_maximalIdeal :
+    IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) (TateModule p A) where
+  haus' x hx := ext fun n ↦ by
+    rw [map_zero, ← mem_maximalIdeal_pow_smul_top_iff, ← SModEq.zero]
+    exact hx n
+
+/-- **Triviality modulo `𝔪 ^ n` is triviality on `A[p ^ n]`.** If every point of `A[p ^ n]` is a
+component of a point of `T_p A`, then the endomorphism of `T_p A` induced by `f` is the identity
+modulo `𝔪 ^ n T_p A` exactly when `f` fixes every point of `A` killed by `p ^ n`. -/
+theorem range_mapLinearMap_sub_one_le_maximalIdeal_pow_smul_top_iff {f : A →+ A} {n : ℕ}
+    (h : Function.Surjective (proj (p := p) (A := A) n)) :
+    LinearMap.range (mapLinearMap (p := p) f - 1) ≤ IsLocalRing.maximalIdeal ℤ_[p] ^ n • ⊤ ↔
+      ∀ a : A, p ^ n • a = 0 → f a = a := by
+  have hproj (x : TateModule p A) :
+      (mapLinearMap f - 1) x ∈
+          IsLocalRing.maximalIdeal ℤ_[p] ^ n • (⊤ : Submodule ℤ_[p] (TateModule p A)) ↔
+        f (proj n x) = proj n x := by
+    rw [mem_maximalIdeal_pow_smul_top_iff, LinearMap.sub_apply, one_apply_eq_self, map_sub,
+      sub_eq_zero, mapLinearMap_apply, proj_map, Subtype.ext_iff, levelMap_apply]
+  refine ⟨fun hle a ha ↦ ?_, ?_⟩
+  · obtain ⟨x, hx⟩ := h ⟨a, AddSubgroup.torsionBy.nsmul_iff.2 ha⟩
+    simpa [hx] using (hproj x).1 (hle ⟨x, rfl⟩)
+  · rintro hf _ ⟨x, rfl⟩
+    exact (hproj x).2 (hf _ (AddSubgroup.torsionBy.nsmul_iff.mp (proj n x).property))
+
+end MaximalIdeal
+
 /-- **`T_p A / p ^ n ≅ A[p ^ n]`**: if every transition map is surjective, the projection to
 `A[p ^ n]` induces an isomorphism from the quotient by `p ^ n T_p A`, which is its kernel
 (`ker_proj`). -/
@@ -978,8 +1026,15 @@ instance [IsAddTorsionFree A] : Subsingleton (TateModule p A) :=
     simp only [nsmul_eq_zero_iff, Nat.pow_eq_zero, ne_eq, pow_one] at ha ⊢
     tauto
 
-/-- **Serre's lemma on the Tate module.** An endomorphism of finite order of `T_p A` that induces
-the identity on `A[p ^ k]`, with `p ^ k ≥ 3`, is the identity. -/
+/-- The Tate module at `p = 0` is zero, because its transition maps are zero. -/
+instance : Subsingleton (TateModule 0 A) :=
+  subsingleton_of_pow_nsmul_eq_zero (N := 1) fun _ a _ ↦ by rw [pow_one, zero_nsmul]
+
+/-- **Serre's lemma on the Tate module.** An endomorphism `φ` of finite order of `T_p A` such that
+`φ t` and `t` have the same projection to `A[p ^ k]` for every `t`, with `p ^ k ≥ 3`, is the
+identity. The hypothesis says that `φ` is the identity modulo `p ^ k T_p A`
+(`TauCeti.TateModule.proj_eq_zero_iff`). It concerns the image of the projection, which is all of
+`A[p ^ k]` when the transition maps are surjective (`TauCeti.TateModule.proj_surjective`). -/
 theorem eq_one_of_isOfFinOrder_of_forall_proj_eq [hp : Fact p.Prime]
     {φ : Module.End ℤ_[p] (TateModule p A)} (hφ : IsOfFinOrder φ) {k : ℕ} (hk : 3 ≤ p ^ k)
     (hfix : ∀ t, proj k (φ t) = proj k t) : φ = 1 := by

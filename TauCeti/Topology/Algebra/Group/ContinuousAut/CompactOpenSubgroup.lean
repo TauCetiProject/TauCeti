@@ -42,6 +42,11 @@ tower over level `K₀`.
   subgroup is Mathlib's pointwise conjugation `ConjAct.toConjAct g • U` of the underlying subgroup.
 * `TauCeti.ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer`: conjugation
   by `g` fixes a compact open subgroup exactly when `g` normalizes it.
+* `TauCeti.ContinuousAut.compactOpens_map_eq_smul`: the action on compact open sets is by images.
+* `TauCeti.CompactOpenSubgroup.infTrace_normalizerConj_smul`: conjugation commutes with taking the
+  trace on `H ⊓ N` of a compact open subgroup of `N`.
+* `TauCeti.CompactOpenSubgroup.eventually_normalizerConj_smul_eq`: the elements close to `1` in the
+  normalizer of `N` normalize a given compact open subgroup of `N`.
 * `TauCeti.CompactOpenSubgroup.rightConjEquivalence_functor_one`,
   `TauCeti.CompactOpenSubgroup.rightConjEquivalence_functor_comp`: conjugation by `1` is the
   identity functor, and conjugation by `g` followed by conjugation by `h` is conjugation by `g * h`.
@@ -73,6 +78,14 @@ namespace TauCeti
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
 namespace ContinuousAut
+
+/-- As a compact open set, the image of `K` under a continuous automorphism `φ` is `φ • K`. -/
+theorem compactOpens_map_eq_smul (φ : ContinuousAut G) (K : TopologicalSpace.CompactOpens G) :
+    K.map φ φ.continuous φ.toHomeomorph.isOpenMap = φ • K :=
+  TopologicalSpace.CompactOpens.ext <| by
+    rw [TopologicalSpace.CompactOpens.coe_map, TopologicalSpace.CompactOpens.coe_smul,
+      ← Set.image_smul]
+    simp only [smul_def]
 
 /-- A continuous automorphism acts on compact open subgroups by taking images. -/
 instance : MulAction (ContinuousAut G) (CompactOpenSubgroup G) where
@@ -178,6 +191,32 @@ end Conj
 end ContinuousAut
 
 namespace CompactOpenSubgroup
+
+/-- Let `g` normalize `N` and `H ⊓ N`, for `H ⊓ N` closed in `N`. The trace on `H ⊓ N` of the
+conjugate `g U g⁻¹` of a compact open subgroup `U` of `N` is the conjugate of the trace of `U`. The
+element `g` is given as an element `x` of one normalizer and `y` of the other. -/
+theorem infTrace_normalizerConj_smul [SeparatelyContinuousMul G] {N H : Subgroup G}
+    (hH : IsClosed (H.subgroupOf N : Set N)) {x : Subgroup.normalizer (N : Set G)}
+    {y : Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G)} (hxy : (x : G) = y)
+    (U : CompactOpenSubgroup N) :
+    (N.normalizerConj x • U).infTrace hH = (H ⊓ N).normalizerConj y • U.infTrace hH := by
+  ext z
+  rw [mem_infTrace, ContinuousAut.mem_smul_compactOpenSubgroup_iff,
+    ContinuousAut.mem_smul_compactOpenSubgroup_iff, mem_infTrace]
+  refine iff_of_eq (congrArg (· ∈ U) (Subtype.ext ?_))
+  rw [Subgroup.coe_normalizerConj_symm_apply, Subgroup.coe_inclusion, Subgroup.coe_inclusion,
+    Subgroup.coe_normalizerConj_symm_apply, Subgroup.coe_inv, Subgroup.coe_inv, hxy]
+
+/-- The elements close to `1` in the normalizer of `N` normalize a given compact open subgroup
+of `N`. -/
+theorem eventually_normalizerConj_smul_eq [IsTopologicalGroup G] {N : Subgroup G}
+    (U : CompactOpenSubgroup N) :
+    ∀ᶠ m in 𝓝 (1 : Subgroup.normalizer (N : Set G)), N.normalizerConj m • U = U := by
+  -- the stabilizer of the compact open set `U` under conjugation is open
+  filter_upwards [(U.isCompact.isOpen_stabilizer U.isOpen).mem_nhds (one_mem _)] with m hm
+  refine SetLike.coe_injective ((ContinuousAut.coe_smul_compactOpenSubgroup _ U).trans ?_)
+  simpa only [← Set.image_smul, Subgroup.smul_eq_normalizerConj] using
+    MulAction.mem_stabilizer_iff.1 hm
 
 /-! ### Conjugation as an automorphism of the index category -/
 

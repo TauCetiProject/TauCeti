@@ -63,6 +63,8 @@ are studied in `TauCeti.LinearAlgebra.BilinearForm.Tate.Symm`.
   `TauCeti.ModuleWithInvolution.symmetricFormClass_inj`: on a complex which vanishes in negative
   degrees, the symmetric classes of degree `0` are those of the symmetric forms on `K_0` which
   vanish on boundaries, each given by a unique form.
+* `TauCeti.ModuleWithInvolution.exists_symmetricFormClass_eq_homologyπ`: the form giving the class
+  of a cycle `φ` is its component `φ₀`.
 
 ## References
 
@@ -516,14 +518,18 @@ theorem symmetricFormClass_inj (hK : ∀ i < 0, IsZero (K.X i))
   have h₀ := congr($hy 0 0 ⟨by simp⟩ x y)
   rwa [formPairing_apply, formPairing_apply] at h₀
 
-/-- **Zero-dimensional symmetric classes are symmetric forms.** On a complex `K` which vanishes
-in negative degrees, every symmetric class of degree `0` is the class of a symmetric form on `K_0`
-which vanishes on boundaries. The form is unique by `symmetricFormClass_inj`. -/
-theorem exists_symmetricFormClass_eq (hK : ∀ i < 0, IsZero (K.X i))
-    (q : (J.symmetricPairingComplex K).homology 0) :
-    ∃ (b : K.X 0 →ₗ[R] J.FormDual (K.X 0)) (hb : J.formTranspose b = b)
-      (hd : ∀ x y, b ((K.d 1 0).hom x) y = 0), symmetricFormClass b hb hd = q := by
-  obtain ⟨z, rfl⟩ := addCommGrpCat_homologyπ_surjective _ _ q
+/-- **The class of a cycle of dimension zero.** On a complex `K` which vanishes in negative degrees,
+the class of a cycle `φ = (φ₀, φ₁, …)` of degree `0` of `Hom_R(K, DK)^{hC₂}` is the class of the
+form `φ₀` on `K_0`, which is symmetric and vanishes on boundaries. -/
+theorem exists_symmetricFormClass_eq_homologyπ (hK : ∀ i < 0, IsZero (K.X i))
+    (z : (J.symmetricPairingComplex K).cycles 0) :
+    ∃ (hb : J.formTranspose ((J.symmetricPairingCoeff K 0 0).hom
+          (((J.symmetricPairingComplex K).iCycles 0).hom z) 0 0 ⟨by simp⟩) =
+        (J.symmetricPairingCoeff K 0 0).hom
+          (((J.symmetricPairingComplex K).iCycles 0).hom z) 0 0 ⟨by simp⟩)
+      (hd : ∀ x y, (J.symmetricPairingCoeff K 0 0).hom
+        (((J.symmetricPairingComplex K).iCycles 0).hom z) 0 0 ⟨by simp⟩ ((K.d 1 0).hom x) y = 0),
+      symmetricFormClass _ hb hd = ((J.symmetricPairingComplex K).homologyπ 0).hom z := by
   set φ := ((J.symmetricPairingComplex K).iCycles 0).hom z with hφ
   have hφd : ((J.symmetricPairingComplex K).d 0 (0 - 1)).hom φ = 0 :=
     addCommGrpCat_d_iCycles_apply _ _ _ z
@@ -541,7 +547,7 @@ theorem exists_symmetricFormClass_eq (hK : ∀ i < 0, IsZero (K.X i))
     rw [coeff_d_apply_eq_zero hφd, hd₀, map_zero, smul_zero, zero_add, eq_comm,
       smul_eq_zero_iff_eq] at h
     exact h
-  refine ⟨b, hb, hd, ?_⟩
+  refine ⟨hb, hd, ?_⟩
   rw [symmetricFormClass, strictSymmetricClass]
   congr 1
   apply addCommGrpCat_iCycles_injective
@@ -563,6 +569,16 @@ theorem exists_symmetricFormClass_eq (hK : ∀ i < 0, IsZero (K.X i))
   · rw [ChainComplex.homotopyFixedPointsι_coeff_succ, AddCommGrpCat.zero_apply,
       pairingComplex_X_zero_apply, LinearMap.zero_apply, zero_apply,
       pairing_apply_eq_zero_of_ne hK (by omega) _ _ (by omega)]
+
+/-- **Zero-dimensional symmetric classes are symmetric forms.** On a complex `K` which vanishes
+in negative degrees, every symmetric class of degree `0` is the class of a symmetric form on `K_0`
+which vanishes on boundaries. The form is unique by `symmetricFormClass_inj`. -/
+theorem exists_symmetricFormClass_eq (hK : ∀ i < 0, IsZero (K.X i))
+    (q : (J.symmetricPairingComplex K).homology 0) :
+    ∃ (b : K.X 0 →ₗ[R] J.FormDual (K.X 0)) (hb : J.formTranspose b = b)
+      (hd : ∀ x y, b ((K.d 1 0).hom x) y = 0), symmetricFormClass b hb hd = q := by
+  obtain ⟨z, rfl⟩ := addCommGrpCat_homologyπ_surjective _ _ q
+  exact ⟨_, exists_symmetricFormClass_eq_homologyπ hK z⟩
 
 /-- **The Wu class of a symmetric form** is its diagonal `[y] ↦ [b(y, y)]`. -/
 theorem wuClass_symmetricFormClass_homologyπ (y : K.cycles 0)
@@ -688,6 +704,11 @@ theorem singleFormClassEquiv_apply (b : J.symmetricPairings P) :
     J.singleFormClassEquiv P b = singleFormClass b.val (mem_symmetricPairings.1 b.property) :=
   (rfl)
 
+/-- The class of the zero form on a module is zero. -/
+@[simp]
+theorem singleFormClass_zero : singleFormClass (0 : P →ₗ[R] J.FormDual P) (map_zero _) = 0 :=
+  map_zero (J.singleFormClassEquiv P)
+
 /-- The class of the negative of a symmetric form on a module is the negative of its class. -/
 theorem singleFormClass_neg :
     singleFormClass (-b) (by rw [map_neg, hb]) = -singleFormClass b hb :=
@@ -739,7 +760,7 @@ zero. -/
 theorem wuClass_singleFormClass_mul_ne_zero {S : Type u} [CommRing S] (h : ¬Even (1 : S)) :
     (trivial S S).wuClass _ 0 Nat.cast_zero (add_zero 0)
       (singleFormClass (P := .of S S)
-        ((formDualTrivialEquiv (S := S) S).symm.toLinearMap ∘ₗ LinearMap.mul S S)
+        ((formDualEquivDual S (secondAction_trivial S S)).symm.toLinearMap ∘ₗ LinearMap.mul S S)
         (by ext; simp)) ≠ 0 := by
   rw [Ne, wuClass_singleFormClass_eq_zero_iff]
   intro h'

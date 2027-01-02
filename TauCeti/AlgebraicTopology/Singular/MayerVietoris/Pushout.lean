@@ -16,7 +16,8 @@ becomes a pushout on `H₀`. On `Hₘ₊₁` it becomes a pushout exactly when t
 `(i_U, -i_V)` from `Hₘ(U ∩ V)` is mono. In particular either component being mono suffices.
 
 This lets one compute the homology of the union by a universal property. For example, if
-`U ∩ V ⟶ U` induces isomorphisms in all degrees, then so does `V ⟶ X`.
+`U ∩ V ⟶ V` induces isomorphisms in all degrees, then so does `U ⟶ X`
+(`TauCeti.isIso_singularHomologyFunctor_map_subtypeVal`).
 
 This argument adapts a private Lean proof written by Codex for Ben Mares during his attempts
 to formalize the
@@ -94,5 +95,26 @@ theorem isPushout_singularHomologyFunctor_map_succ_iff (m : ℕ) :
   -- Both conditions are equivalent to vanishing of the same connecting morphism.
   exact (mayerVietoris_exact₃ R hU hV hUV (m + 1) m).epi_f_iff.trans
     (mayerVietoris_exact₁ R hU hV hUV (m + 1) m).mono_g_iff.symm
+
+/-- **Homology isomorphisms are stable under cobase change along an open cover.** If `U` and `V` are
+an open cover of `X` and `U ∩ V ⟶ V` induces isomorphisms on singular homology in all degrees, then
+so does `U ⟶ X`. -/
+theorem isIso_singularHomologyFunctor_map_subtypeVal
+    (h : ∀ n, IsIso ((H n).map
+      (ofHom (ContinuousMap.inclusion (Set.inter_subset_right (s := U) (t := V)))))) (n : ℕ) :
+    IsIso ((H n).map (ofHom (ContinuousMap.subtypeVal U))) := by
+  have sq : IsPushout
+      ((H n).map (ofHom (ContinuousMap.inclusion (Set.inter_subset_left (s := U) (t := V)))))
+      ((H n).map (ofHom (ContinuousMap.inclusion (Set.inter_subset_right (s := U) (t := V)))))
+      ((H n).map (ofHom (ContinuousMap.subtypeVal U)))
+      ((H n).map (ofHom (ContinuousMap.subtypeVal V))) := by
+    cases n with
+    | zero => exact isPushout_singularHomologyFunctor_map_zero R hU hV hUV
+    | succ m =>
+      have := h m
+      exact (isPushout_singularHomologyFunctor_map_succ_iff R hU hV hUV m).2
+        (mono_of_mono_fac (biprod.lift_snd _ _))
+  have := h n
+  exact sq.isIso_inl_of_isIso
 
 end TauCeti

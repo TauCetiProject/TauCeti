@@ -32,6 +32,7 @@ kernel of a map into `β` exactly when it has at most `Nat.card β` classes.
   classes.
 * `Setoid.card_quotient_bot`: the relation `⊥` has `Nat.card α` classes.
 * `Setoid.card_quotient_correspondence`: `Setoid.correspondence` preserves the number of classes.
+* `Setoid.card_quotientMk_eq_card_rel`: the size of a quotient fibre is the size of its class.
 * `Setoid.finite_iff`: `Setoid α` is finite exactly when `α` is.
 * `Setoid.finite_of_locallyFiniteOrder`: a locally finite `Setoid α` forces `α` to be finite.
 * `Setoid.exists_ker_eq_iff_card_quotient_le`: an equivalence relation with finitely many
@@ -83,6 +84,12 @@ theorem card_quotient_correspondence (r : Setoid α) (s : {s // r ≤ s}) :
       rw [correspondence_apply_mk, ker_def, TauCeti.Setoid.map_of_le_mk,
         TauCeti.Setoid.map_of_le_mk, Quotient.eq]
   rw [h, Nat.card_congr (quotientKerEquivOfSurjective _ (map_of_le_surjective s.property))]
+
+/-- The fibre of the quotient map at the class of `a` has the same cardinality as the set of
+elements related to `a`. -/
+theorem card_quotientMk_eq_card_rel (p : Setoid α) (a : α) :
+    Nat.card {b // Quotient.mk p b = Quotient.mk p a} = Nat.card {b // p a b} :=
+  Nat.card_congr (Equiv.subtypeEquivRight fun b => by rw [Quotient.eq, Setoid.comm'])
 
 /-- There are finitely many equivalence relations on `α` exactly when `α` is finite. -/
 @[simp]

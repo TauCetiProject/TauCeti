@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
+import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate.Points
 
 /-!
 # Comodule structures and coordinate representation maps
@@ -18,6 +19,13 @@ identities hold over arbitrary commutative base rings, including in rank zero.
 
 This uses `TauCeti.Comodule.coordinateBialgHom`, `TauCeti.GeneralLinear.standardComodule`
 and transport of comodules along linear equivalences.
+
+In particular every representation on a finite free module is, in the coordinates given by a basis,
+the standard representation corestricted along its coordinate map
+(`Module.Basis.transport_equivFun`).
+
+A base-valued point `g` acts on the comodule recovered from `f` by the matrix of the point
+`g ∘ f` of `GLₙ` (`Module.Basis.basePointsRepresentation_comoduleOfCoordinateBialgHom`).
 
 ## References
 
@@ -110,6 +118,19 @@ theorem comoduleOfCoordinateBialgHom_coordinateBialgHom (b : Basis (Fin n) R M)
   funext i
   rw [GeneralLinear.genericMatrix_apply, Comodule.coordinateBialgHom_X]
 
+/-- **A representation in coordinates.** Transported to `Rⁿ` along the basis `b`, a representation
+is the standard representation of `GLₙ` corestricted along its coordinate map. So
+`b.equivFun` is an isomorphism of representations between the two. -/
+theorem transport_equivFun (b : Basis (Fin n) R M) [Comodule R H M] :
+    Comodule.Transport (R := R) (C := H) b.equivFun =
+      GeneralLinear.corestrictStandardComodule R n (Comodule.coordinateBialgHom (H := H) b) := by
+  let _ := GeneralLinear.corestrictStandardComodule R n (Comodule.coordinateBialgHom (H := H) b)
+  -- The inverse of `b.equivFun` transports the second representation to the first.
+  have h := Comodule.transport_symm (R := R) (C := H) b.equivFun.symm
+  rw [← comoduleOfCoordinateBialgHom, comoduleOfCoordinateBialgHom_coordinateBialgHom,
+    LinearEquiv.symm_symm] at h
+  exact h
+
 /-- Comodule structures on a finite free module correspond to coordinate representation maps.
 The chosen basis specifies the identification of its linear group with `GLₙ`. -/
 noncomputable def comoduleEquivCoordinateBialgHom (b : Basis (Fin n) R M) :
@@ -133,5 +154,22 @@ transports it through the chosen basis. -/
 theorem comoduleEquivCoordinateBialgHom_symm_apply (b : Basis (Fin n) R M)
     (f : GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] H) :
     b.comoduleEquivCoordinateBialgHom.symm f = b.comoduleOfCoordinateBialgHom f := (rfl)
+
+/-- **A base-valued point acts on the recovered comodule by its matrix.** A point `g` of `H` acts
+on the comodule of a coordinate map `f` by the endomorphism whose matrix in the basis `b` is the
+invertible matrix of the point `g ∘ f` of `GLₙ`. -/
+@[simp]
+theorem basePointsRepresentation_comoduleOfCoordinateBialgHom (b : Basis (Fin n) R M)
+    (f : GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] H) (g : WithConv (H →ₐ[R] R)) :
+    letI := b.comoduleOfCoordinateBialgHom f
+    Comodule.basePointsRepresentation (H := H) M g =
+      Matrix.toLin b b (GeneralLinear.pointToGeneralLinear n (BialgHom.mapDomain f g) :
+        Matrix (Fin n) (Fin n) R) := by
+  let := b.comoduleOfCoordinateBialgHom f
+  -- `f` is the coordinate map of its comodule, which sends `g` to the matrix of its action
+  have hg := Comodule.mapDomain_coordinateBialgHom (H := H) b g
+  rw [coordinateBialgHom_comoduleOfCoordinateBialgHom] at hg
+  rw [hg, GeneralLinear.pointToGeneralLinear_generalLinearToPoint,
+    Representation.coe_matrixHom, Matrix.toLin_toMatrix]
 
 end Module.Basis

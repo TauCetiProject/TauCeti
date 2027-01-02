@@ -159,16 +159,21 @@ lemma homEquiv_eq_mk (f : X ⟶ Y) :
   congrArg HomotopyCategory.mk
     ((Equiv.eq_symm_apply _).2 (ihomObj₀Equiv_unitHomEquiv (eHomEquiv SSet f)))
 
-/-- An invertible `2`-morphism `f ≅ g` of the bicategory of quasicategories is the class of an
-equivalence of `Fun(X, Y)` between the vertices corresponding to `f` and `g`. -/
+/-- An invertible `2`-morphism `e : f ≅ g` of the bicategory of quasicategories is the class of an
+equivalence `α` of `Fun(X, Y)` between the vertices corresponding to `f` and `g`: the class of `α`
+in the homotopy category of `Fun(X, Y)` is the morphism underlying `e`, up to the identifications
+`homEquiv_eq_mk` of its source and target. -/
 lemma exists_isEquivalence_of_iso {f g : X ⟶ Y} (e : f ≅ g) :
     ∃ α : Edge ((ihomObj₀Equiv X.obj Y.obj).symm f.hom) ((ihomObj₀Equiv X.obj Y.obj).symm g.hom),
-      α.IsEquivalence := by
+      α.IsEquivalence ∧ HomotopyCategory.homMk α =
+        eqToHom (homEquiv_eq_mk f).symm ≫ e.hom.base ≫ eqToHom (homEquiv_eq_mk g) := by
   let φ : HomotopyCategory.mk ((ihomObj₀Equiv X.obj Y.obj).symm f.hom) ≅
       HomotopyCategory.mk ((ihomObj₀Equiv X.obj Y.obj).symm g.hom) :=
     eqToIso (homEquiv_eq_mk f).symm ≪≫ CatEnrichedOrdinary.isoEquiv e ≪≫
       eqToIso (homEquiv_eq_mk g)
-  exact HomotopyCategory.nonempty_iso_mk_iff.1 ⟨φ⟩
+  obtain ⟨α, hα, h⟩ := φ.exists_isEquivalence_homMk_eq_hom
+  exact ⟨α, hα,
+    h.trans (congrArg (eqToHom _ ≫ · ≫ eqToHom _) (CatEnrichedOrdinary.isoEquiv_apply_hom e))⟩
 
 /-- An equivalence of `Fun(X, Y)` between the vertices corresponding to `f` and `g` gives an
 invertible `2`-morphism `f ≅ g` of the bicategory of quasicategories. -/
@@ -185,7 +190,7 @@ equivalences of right mapping spaces together. -/
 private lemma isWeakHomotopyEquivalence_map_of_iso {f g : X ⟶ Y} (e : f ≅ g) (x y : X.obj _⦋0⦌)
     (hf : IsWeakHomotopyEquivalence (rightMappingSpace.map x y f.hom)) :
     IsWeakHomotopyEquivalence (rightMappingSpace.map x y g.hom) := by
-  obtain ⟨α, hα⟩ := exists_isEquivalence_of_iso e
+  obtain ⟨α, hα, -⟩ := exists_isEquivalence_of_iso e
   have h := rightMappingSpace.isWeakHomotopyEquivalence_map_iff_of_isEquivalence hα x y
   rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h
   exact h.1 hf
@@ -195,7 +200,7 @@ isomorphic in the hom-category `X ⟶ Y` of the bicategory of quasicategories, t
 faithful exactly when `g` is. -/
 lemma isFullyFaithful_iff_of_iso {f g : X ⟶ Y} (e : f ≅ g) :
     IsFullyFaithful f.hom ↔ IsFullyFaithful g.hom := by
-  obtain ⟨α, hα⟩ := exists_isEquivalence_of_iso e
+  obtain ⟨α, hα, -⟩ := exists_isEquivalence_of_iso e
   simpa only [Equiv.apply_symm_apply] using isFullyFaithful_iff_of_isEquivalence hα
 
 /-- An invertible `2`-morphism `h ≅ h'` between maps `X ⟶ Y` of quasicategories gives an
@@ -306,8 +311,7 @@ equivalences, so is `g`. -/
 lemma of_comp_left {f : X ⟶ Y} {g : Y ⟶ Z} (hf : IsCategoricalEquivalence f)
     (hfg : IsCategoricalEquivalence (f ≫ g)) : IsCategoricalEquivalence g := by
   obtain ⟨e, rfl⟩ := (isCategoricalEquivalence_iff_exists_equivalence f).1 hf
-  exact of_iso ((Bicategory.associator _ _ _).symm ≪≫ Bicategory.whiskerRightIso e.counit g ≪≫
-    Bicategory.leftUnitor g)
+  exact of_iso (e.invCompCompIso g)
     (((isCategoricalEquivalence_iff_exists_equivalence _).2 ⟨e.symm, rfl⟩).comp hfg)
 
 /-- **Two out of three** for categorical equivalences: if `g` and `f ≫ g` are categorical
@@ -315,8 +319,7 @@ equivalences, so is `f`. -/
 lemma of_comp_right {f : X ⟶ Y} {g : Y ⟶ Z} (hg : IsCategoricalEquivalence g)
     (hfg : IsCategoricalEquivalence (f ≫ g)) : IsCategoricalEquivalence f := by
   obtain ⟨e, rfl⟩ := (isCategoricalEquivalence_iff_exists_equivalence _).1 hg
-  exact of_iso (Bicategory.associator _ _ _ ≪≫ Bicategory.whiskerLeftIso f e.unit.symm ≪≫
-    Bicategory.rightUnitor f)
+  exact of_iso (e.compCompInvIso f)
     (hfg.comp ((isCategoricalEquivalence_iff_exists_equivalence _).2 ⟨e.symm, rfl⟩))
 
 /-- Categorical equivalences are invariant under isomorphisms of maps: in a commuting square of

@@ -10,7 +10,9 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 
+import Mathlib.Algebra.Ring.Subring.Units
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
+import TauCeti.Algebra.Category.Ring.Presheaf.Coefficients
 
 /-!
 # Eigensheaves of an endomorphism of a sheaf of rings
@@ -36,7 +38,8 @@ invariant sections with the eigensections for `a`, so the eigensheaf is an inver
 `A`-modules.
 
 Products of eigensheaves are the subject of
-`TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.TensorProduct`.
+`TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.TensorProduct`, and the eigensheaves for the integer
+powers of a unit that of `TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Zpow`.
 
 ## Main definitions
 
@@ -56,6 +59,10 @@ Products of eigensheaves are the subject of
   eigensection for `a * b`, with quotient an eigensection for `b`.
 * `TauCeti.SheafOfModules.HasLocalEigenunits.zpow`: the units `a` with local eigenunits are closed
   under integer powers.
+* `TauCeti.SheafOfModules.isEigensection_zpow_iff`, with versions for `n` and `-n` where `n` is a
+  natural number: the eigensections for an integer power of a unit.
+* `TauCeti.SheafOfModules.IsFixedSubsheaf.isUnit_hom_app_iff`: a section of the fixed subsheaf is
+  invertible exactly when it is invertible in `B`.
 * `TauCeti.SheafOfModules.isInvertible_eigensheaf`: the eigensheaf is invertible when `A` is the
   fixed subsheaf of `φ` and there are local eigenunits.
 -/
@@ -133,6 +140,12 @@ protected theorem mul (hs : IsEigensection ι φ hT a s) (ht : IsEigensection ι
   rw [isEigensection_iff] at hs ht ⊢
   rw [map_mul, hs, ht, map_mul, map_mul, mul_mul_mul_comm]
 
+/-- Powers of eigensections are eigensections, for the powers of the eigenvalue. -/
+protected theorem pow (hs : IsEigensection ι φ hT a s) (n : ℕ) :
+    IsEigensection ι φ hT (a ^ n) (s ^ n) := by
+  rw [isEigensection_iff] at hs ⊢
+  simp only [map_pow, hs, mul_pow]
+
 /-- The product of an eigensection with a section of `A` is an eigensection. -/
 theorem app_mul (hφ : ι ≫ φ = ι) (r : A.obj.obj U) (hs : IsEigensection ι φ hT a s) :
     IsEigensection ι φ hT a (ι.hom.app U r * s) :=
@@ -142,8 +155,8 @@ theorem app_mul (hφ : ι ≫ φ = ι) (r : A.obj.obj U) (hs : IsEigensection ι
 theorem map (hs : IsEigensection ι φ hT a s) {V : Cᵒᵖ} (f : U ⟶ V) :
     IsEigensection ι φ hT a (B.obj.map f s) := by
   have ha : A.obj.map f (A.obj.map (hT.from U.unop).op a) = A.obj.map (hT.from V.unop).op a := by
-    rw [← CommRingCat.comp_apply, ← Functor.map_comp,
-      show (hT.from U.unop).op ≫ f = (hT.from V.unop).op from Quiver.Hom.unop_inj (hT.hom_ext _ _)]
+    simpa only [Functor.coefficientHom_apply, RingHom.id_apply] using
+      Functor.map_coefficientHom hT (RingHom.id _) f a
   rw [isEigensection_iff] at hs ⊢
   rw [NatTrans.naturality_apply, hs, map_mul, ← NatTrans.naturality_apply, ha]
 
@@ -159,7 +172,8 @@ theorem of_locally [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] {S : 
     (unit (ringCatSheaf B)).isSheaf.isSeparated _ _ hS x y hxy
   refine hsep fun V f hf ↦ ?_
   have ha : A.obj.map f.op (A.obj.map (hT.from U.unop).op a) = A.obj.map (hT.from V).op a := by
-    rw [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, hT.hom_ext (f ≫ _) (hT.from V)]
+    simpa only [Functor.coefficientHom_apply, RingHom.id_apply] using
+      Functor.map_coefficientHom hT (RingHom.id _) f.op a
   have h := isEigensection_iff.mp (h f hf)
   rwa [NatTrans.naturality_apply, ← ha, NatTrans.naturality_apply, ← map_mul] at h
 
@@ -176,6 +190,33 @@ theorem exists_mul_eq (hu : IsEigensection ι φ hT a t) (hunit : IsUnit t)
   exact hs.trans ((mul_mul_mul_comm _ _ _ _).trans (congrArg (· * _) hu.symm))
 
 end IsEigensection
+
+/-- Eigensections for an integer power of a unit `a`, in terms of the unit `v` that `a` induces on
+the sections of `B` over `U`: they are the sections `s` with `φ s = vⁿ * s`. -/
+theorem isEigensection_zpow_iff {a : (A.obj.obj (op T))ˣ} {v : (B.obj.obj U)ˣ}
+    (hv : (v : B.obj.obj U) = ι.hom.app U (A.obj.map (hT.from U.unop).op a)) {n : ℤ} :
+    IsEigensection ι φ hT ↑(a ^ n) s ↔ φ.hom.app U s = ↑(v ^ n) * s := by
+  let ψ : A.obj.obj (op T) →+* B.obj.obj U :=
+    (ι.hom.app U).hom.comp (A.obj.map (hT.from U.unop).op).hom
+  have hψ : Units.map ψ.toMonoidHom a = v := Units.ext hv.symm
+  rw [isEigensection_iff, ← hψ, ← map_zpow]
+  -- the two sides involve `ψ (aⁿ)`, as a composite and through `Units.map ψ`
+  rfl
+
+/-- Eigensections for a natural power of a unit. -/
+theorem isEigensection_zpow_natCast_iff {a : (A.obj.obj (op T))ˣ} {n : ℕ} :
+    IsEigensection ι φ hT ↑(a ^ (n : ℤ)) s ↔
+      φ.hom.app U s = ι.hom.app U (A.obj.map (hT.from U.unop).op a) ^ n * s := by
+  rw [isEigensection_iff, zpow_natCast, Units.val_pow_eq_pow_val, map_pow, map_pow]
+
+/-- Eigensections for the inverse of a natural power of a unit. -/
+theorem isEigensection_zpow_neg_natCast_iff {a : (A.obj.obj (op T))ˣ} {n : ℕ} :
+    IsEigensection ι φ hT ↑(a ^ (-n : ℤ)) s ↔
+      ι.hom.app U (A.obj.map (hT.from U.unop).op a) ^ n * φ.hom.app U s = s := by
+  have ha : IsUnit (ι.hom.app U (A.obj.map (hT.from U.unop).op a)) :=
+    (a.isUnit.map (A.obj.map _).hom).map (ι.hom.app U).hom
+  rw [isEigensection_zpow_iff ha.unit_spec, zpow_neg, zpow_natCast, Units.eq_inv_mul_iff_mul_eq,
+    Units.val_pow_eq_pow_val, ha.unit_spec]
 
 end Eigensections
 
@@ -206,6 +247,19 @@ theorem IsFixedSubsheaf.comp_eq (h : IsFixedSubsheaf ι φ) : ι ≫ φ = ι := 
   ext U r
   -- the composite is evaluated on sections one morphism at a time, by definition
   exact (h.range_eq U).le ⟨r, rfl⟩
+
+/-- An invariant section of `B` is invertible in `B` exactly when it is invertible as a section of
+`A`, since its inverse is also invariant. -/
+theorem IsFixedSubsheaf.isUnit_hom_app_iff (h : IsFixedSubsheaf ι φ) {U : Cᵒᵖ} {r : A.obj.obj U} :
+    IsUnit (ι.hom.app U r) ↔ IsUnit r := by
+  refine ⟨fun hr ↦ ?_, fun hr ↦ hr.map (ι.hom.app U).hom⟩
+  -- the inverse lies in the equalizer of `φ` and the identity, which is the image of `ι`
+  obtain ⟨⟨s, hφ⟩, hs⟩ := ((RingHom.isUnit_eqLocus_mk_iff (φ.hom.app U).hom (RingHom.id _)
+    ((h.range_eq U).le ⟨r, rfl⟩)).mpr hr).exists_right_inv
+  obtain ⟨t, rfl⟩ := (h.range_eq U).ge hφ
+  exact .of_mul_eq_one t (h.injective U <| by
+    rw [map_mul, map_one]
+    exact congrArg Subtype.val hs)
 
 /-- Eigenunits over the members of a cover are local eigenunits. -/
 theorem HasLocalEigenunits.of_coversTop {I : Type*} {X : I → C} (hX : J.CoversTop X)

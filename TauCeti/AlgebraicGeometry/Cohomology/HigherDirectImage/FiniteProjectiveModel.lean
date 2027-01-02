@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.ComplexPullback
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
-import TauCeti.Algebra.Homology.Embedding.HomotopyEquiv
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Resolution.HigherDirectImage
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
@@ -121,18 +120,11 @@ theorem exists_finite_projective_complex_higherDirectImage [IsNoetherianRing R]
   obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
   obtain ⟨P, ψ, hP₀, hP₁, hP, _, hψ, _⟩ :=
     exists_finite_projective_complex_cohomology_pullback U M hU hcover hflat hfinite
-  let θ := orderedCechComplexToExtend R U M
-  let χ := ψ ≫ θ
+  let χ := ψ ≫ orderedCechComplexToExtend R U M
   have hχ (B : CommRingCat.{u}) (r : CommRingCat.of R ⟶ B) :
-      QuasiIso (((ModuleCat.extendScalars r.hom).mapHomologicalComplex (.up ℤ)).map χ) := by
-    let F := ModuleCat.extendScalars r.hom
+      QuasiIso (((ModuleCat.extendScalars r.hom).mapHomologicalComplex (.up ℤ)).map χ) :=
     have := hψ B r.hom
-    have : QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map θ) :=
-      homotopyEquivalences_le_quasiIso _ _ _
-        (F.homotopyEquivalences_mapHomologicalComplex_map θ
-          (homotopyEquivalences_orderedCechComplexToExtend R U M))
-    rw [Functor.map_comp]
-    exact quasiIso_comp _ _
+    quasiIso_extendScalars_map_comp_orderedCechComplexToExtend r.hom ψ
   refine ⟨P, Nat.card ι - 1, hP₀, hP₁, hP, ?_⟩
   apply CochainComplex.ComputesHigherDirectImages.of_nonempty_iso
   intro X' S' g' f' g H n

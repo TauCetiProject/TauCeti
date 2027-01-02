@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveKernel
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Finite
 
 /-!
 # Gauge covariance of the holonomy of flat connections and the holonomy of the flat moduli
@@ -89,10 +91,16 @@ an element commuting with the `C²` holonomies is the value at `x₀` of a gauge
 `A` in the gauge group with the centralizer of the image of its holonomy representation
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`), the
 stabilizer of that representation under conjugation. The holonomy maps thus match the stabilizers
-of the two sides, including those of the reducible connections. If the flat bundle of a
-representation receives a smooth equivariant fibre-preserving map from the given bundle, then the
-representation lies in the image of the framed holonomy map at every point that the map sends to
-the class `[e₀, 1]` of the identity over the constant path `e₀` of the universal cover
+of the two sides, including those of the reducible connections. For a connected structure group
+and a σ-compact base of positive dimension, the gauge transformations acting trivially on all
+connections form the group `I_P` of the constant central ones, so this identification descends to
+an isomorphism of `Stab(A) / I_P` with `C(ρ) / Z(G)`, where `C(ρ)` is the centralizer of the image
+of the holonomy `ρ`
+(`TauCeti.PrincipalBundle.residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy`). If the flat
+bundle of a representation receives a smooth equivariant fibre-preserving map from the given
+bundle, then the representation lies in the image of the framed holonomy map at every point that
+the map sends to the class `[e₀, 1]` of the identity over the constant path `e₀` of the universal
+cover
 (`MonoidHom.mem_range_framedFlatModuliHolonomy`), and its conjugacy class lies in the
 image of the unbased holonomy map (`MonoidHom.conjugacyClass_mem_range_flatModuliHolonomy`; both in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range`). The continuity of the
@@ -109,6 +117,12 @@ holonomy maps is proved in
   conjugacy classes of representations.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`: the
   stabilizer identification under the completeness and base hypotheses above.
+* `TauCeti.PrincipalBundle.gaugeStabilizerEquivCentralizerRangeFlatHolonomy`: the same
+  identification for a flat connection form over a connected finite-dimensional base.
+* `TauCeti.PrincipalBundle.residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy`: for a
+  connected structure group and a σ-compact base of positive dimension, the induced isomorphism
+  of the stabilizer modulo the ineffective kernel of the gauge action with the centralizer of the
+  holonomy modulo the centre of `G`.
 
 ## Main results
 
@@ -124,6 +138,8 @@ holonomy maps is proved in
 * `IsConnectionForm.range_evalGaugeStabilizer_eq_centralizer_range_holonomy`, in the namespace
   `TauCeti.PrincipalBundle`: under the stabilizer hypotheses above, evaluation maps the stabilizer
   onto the centralizer of the holonomy representation.
+* `TauCeti.PrincipalBundle.range_evalGaugeStabilizer_eq_centralizer_range_flatHolonomy`: the same
+  for a flat connection over a connected base and its holonomy representation `flatHolonomy`.
 
 ## References
 
@@ -600,5 +616,93 @@ theorem gaugeStabilizerEquivCentralizerRangeHolonomy_symm_apply_apply (hA : IsCo
   rw [← gaugeStabilizerEquivCentralizerRangeHolonomy_apply hA hp hx₀, MulEquiv.apply_symm_apply]
 
 end IsConnectionForm
+
+section Flat
+
+variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+  [PreconnectedSpace B] {β : EG →L[ℝ] EG →L[ℝ] EG}
+
+/-- **The values at `x₀` of the stabilizer of a flat connection form the centralizer of its holonomy
+representation** based at `x₀`, over a connected base. -/
+theorem range_evalGaugeStabilizer_eq_centralizer_range_flatHolonomy
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B} {x₀ : ManifoldTotalSpace G P}
+    (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) (A : flatConnectionForms G P IB IG hβ) :
+    (evalGaugeStabilizer A.val x₀).range =
+      Subgroup.centralizer (range (flatHolonomy hβ x₀ hx₀ A)) := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
+  have : CompleteSpace EB := FiniteDimensional.completeSpace ℝ EB
+  obtain ⟨hA, hF⟩ := (mem_flatConnectionForms_iff hβ).1 A.property
+  rw [flatHolonomy_eq_holonomy hβ hx₀ A
+    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF)]
+  exact hA.range_evalGaugeStabilizer_eq_centralizer_range_holonomy _ hx₀
+
+variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B} {x₀ : ManifoldTotalSpace G P}
+  (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) (A : flatConnectionForms G P IB IG hβ)
+
+/-- Evaluation at `x₀` identifies the stabilizer of a flat connection `A` in the gauge group with
+the centralizer of the image of the holonomy representation of `A` at `x₀`. -/
+def gaugeStabilizerEquivCentralizerRangeFlatHolonomy :
+    gaugeStabilizer (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) ≃*
+      Subgroup.centralizer (range (flatHolonomy hβ x₀ hx₀ A)) :=
+  have hA := (mem_flatConnectionForms_iff hβ).1 A.property
+  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2
+  (hA.1.gaugeStabilizerEquivCentralizerRangeHolonomy hp hx₀).trans
+    (MulEquiv.subgroupCongr (by rw [flatHolonomy_eq_holonomy hβ hx₀ A hp]))
+
+/-- The identification of the stabilizer with the centralizer is evaluation at `x₀`. -/
+@[simp]
+theorem coe_gaugeStabilizerEquivCentralizerRangeFlatHolonomy_apply
+    (u : gaugeStabilizer (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)) :
+    (gaugeStabilizerEquivCentralizerRangeFlatHolonomy hβ hx₀ A u : G) =
+      ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀ := by
+  rw [gaugeStabilizerEquivCentralizerRangeFlatHolonomy, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply,
+    IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy_apply]
+
+/-- The gauge transformation fixing the flat connection `A` attached to an element `g` of the
+centralizer of the holonomy representation takes the value `g` at `x₀`. -/
+@[simp]
+theorem gaugeStabilizerEquivCentralizerRangeFlatHolonomy_symm_apply_apply
+    (g : Subgroup.centralizer (range (flatHolonomy hβ x₀ hx₀ A))) :
+    ((((gaugeStabilizerEquivCentralizerRangeFlatHolonomy hβ hx₀ A).symm g :
+      gaugeStabilizer (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)) :
+        gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀ = g := by
+  rw [← coe_gaugeStabilizerEquivCentralizerRangeFlatHolonomy_apply hβ hx₀ A,
+    MulEquiv.apply_symm_apply]
+
+variable [Nontrivial EB] [PreconnectedSpace G] [T2Space B] [SigmaCompactSpace B]
+
+/-- **The residual stabilizer of a flat connection is that of its holonomy**: for a connected
+structure group and a σ-compact base of positive dimension, evaluation at `x₀` identifies
+`Stab(A) / I_P`, where `I_P` is the ineffective kernel of the gauge action, with `C(ρ) / Z(G)`,
+where `C(ρ)` is the centralizer of the image of the holonomy `ρ` of `A` at `x₀`. -/
+def residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy :
+    gaugeStabilizer (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) ⧸
+        (gaugeIneffectiveKernel G P IB IG).subgroupOf (gaugeStabilizer _) ≃*
+      Subgroup.centralizer (range (flatHolonomy hβ x₀ hx₀ A)) ⧸
+        (Subgroup.center G).subgroupOf (Subgroup.centralizer (range (flatHolonomy hβ x₀ hx₀ A))) :=
+  QuotientGroup.congr _ _ (gaugeStabilizerEquivCentralizerRangeFlatHolonomy hβ hx₀ A) (by
+    ext g
+    obtain ⟨u, rfl⟩ := (gaugeStabilizerEquivCentralizerRangeFlatHolonomy hβ hx₀ A).surjective g
+    rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, MulEquiv.symm_apply_apply,
+      Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
+      coe_gaugeStabilizerEquivCentralizerRangeFlatHolonomy_apply]
+    have hA := ((mem_flatConnectionForms_iff hβ).1 A.property).1
+    have : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
+    refine ⟨fun h ↦ ?_, fun h ↦
+      (hA.mem_gaugeIneffectiveKernel_iff_apply_mem_centralizer u.property x₀).2
+        (Subgroup.center_le_centralizer _ h)⟩
+    obtain ⟨c, hc, hu⟩ := mem_gaugeIneffectiveKernel_iff_exists_mem_center.1 h
+    rwa [hu])
+
+/-- The class of `u` in the residual stabilizer corresponds to the class of `u(x₀)`. -/
+@[simp]
+theorem residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy_mk
+    (u : gaugeStabilizer (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)) :
+    residualGaugeStabilizerEquivCentralizerRangeFlatHolonomy hβ hx₀ A (QuotientGroup.mk u) =
+      QuotientGroup.mk (gaugeStabilizerEquivCentralizerRangeFlatHolonomy hβ hx₀ A u) :=
+  QuotientGroup.congr_mk _ _ _ _ _
+
+end Flat
 
 end TauCeti.PrincipalBundle

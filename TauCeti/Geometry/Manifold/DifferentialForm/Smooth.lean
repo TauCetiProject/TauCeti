@@ -695,6 +695,13 @@ namespace SmoothForm
 
 variable {I : ModelWithCorners ℝ E H} [IsManifold I 1 M]
 
+/-- The additive group of smooth `k`-forms. This is the instance of a submodule, restated because
+with that one instance resolution does not find the classes of the ring of smooth forms of all
+degrees, such as `LeftDistribClass (⨁ k, SmoothForm I M ℝ k)`. It has low priority, so that the
+instance of the submodule is used wherever it suffices. -/
+instance (priority := low) instAddCommGroup (k : ℕ) : AddCommGroup (SmoothForm I M F k) :=
+  (smoothBundleForms I F (Bundle.Trivial M F) k).addCommGroup
+
 /-- The underlying rough form of a smooth form is a smooth bundle section. -/
 theorem isSmoothBundleForm (φ : SmoothForm I M F k) :
     IsSmoothBundleForm (I := I) (F := F) (V := Bundle.Trivial M F) (n := ∞) φ.val :=
@@ -1016,6 +1023,31 @@ def bilinFormAt (φ : SmoothForm I M ℝ 2) (x : M) :
 theorem bilinFormAt_apply (φ : SmoothForm I M ℝ 2) (x : M) (v w : TangentSpace I x) :
     φ.bilinFormAt x v w = φ.eval₂ x v w :=
   by simp [bilinFormAt, SmoothBundleForm.eval₂]
+
+/-- The bilinear form represented by a sum of degree-two forms is the sum of the bilinear forms. -/
+@[simp]
+theorem bilinFormAt_add (φ ψ : SmoothForm I M ℝ 2) (x : M) :
+    (φ + ψ).bilinFormAt x = φ.bilinFormAt x + ψ.bilinFormAt x := by
+  ext v w
+  simp only [bilinFormAt_apply, SmoothBundleForm.eval₂_add, LinearMap.add_apply]
+
+/-- The bilinear form represented by a difference of degree-two forms is the difference of the
+bilinear forms. -/
+@[simp]
+theorem bilinFormAt_sub (φ ψ : SmoothForm I M ℝ 2) (x : M) :
+    (φ - ψ).bilinFormAt x = φ.bilinFormAt x - ψ.bilinFormAt x := by
+  ext v w
+  simp only [bilinFormAt_apply, SmoothBundleForm.eval₂_sub, LinearMap.sub_apply]
+
+/-- The bilinear form represented by a real multiple of a degree-two form is the multiple of the
+bilinear form. -/
+@[simp]
+theorem bilinFormAt_smul (c : ℝ) (φ : SmoothForm I M ℝ 2) (x : M) :
+    (c • φ).bilinFormAt x = c • φ.bilinFormAt x := by
+  ext v w
+  simp only [bilinFormAt_apply, LinearMap.smul_apply]
+  -- Real multiples of forms are evaluated pointwise, as in `SmoothBundleForm.eval₂_add`.
+  rfl
 
 /-- The bilinear form represented by a degree-two smooth form is alternating. -/
 theorem isAlt_bilinFormAt (φ : SmoothForm I M ℝ 2) (x : M) :

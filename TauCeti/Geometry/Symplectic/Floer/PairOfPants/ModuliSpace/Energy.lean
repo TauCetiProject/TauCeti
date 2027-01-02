@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Class
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.LoopLimit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass.LoopLimit
 
 /-!
@@ -43,6 +43,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `IsFloerPairOfPants.hasLoopLimit`: the loops along the ends converge in `C¹`.
 * `IsFloerPairOfPants.setIntegral_floerEnergyDensity_eq_action_add_action_sub_action`: the energy
   identity.
+* `IsFloerPairOfPants.hamiltonianAction_le_add_add_area_productClass_add`: the lower bound for the
+  area of the class of a Floer pair of pants, as a bound for the action of its output.
 
 ## References
 
@@ -94,22 +96,12 @@ theorem IsFloerPairOfPants.hasLoopLimit (hu : IsFloerPairOfPants ω K J x u)
     (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) (q : Puncture) :
     HasLoopLimit I (fun z ↦ u (endChart q (q.endSign * z.1, z.2)))
       fun t ↦ x q (q.endSign * t) := by
-  have hx := mem_periodicSolutions_comp_endSign_mul
+  have h := hω.hasLoopLimit_endSign_mul (hHs q)
     (hu.mem_periodicSolutions hω hK hKH hH hHs hJ hJt hJe q)
-  -- In the end chart the end is `u ∘ φ'_q` with the time `±t` of the end.
-  have he : (fun z : ℝ × ℝ ↦ u (endChart q (q.endSign * z.1, z.2))) =
-      fun z ↦ (u ∘ positiveEndChart q) (z.1, q.endSign * z.2) :=
-    funext fun z ↦ by simp only [comp_apply, endChart_eq_positiveEndChart]
-  rw [he]
-  refine .comp_mul_of_mem_periodicSolutions (a := 0)
-    (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)) hx
     (hu.contMDiffOn_one.comp (contDiff_positiveEndChart q 1).contMDiff.contMDiffOn
-      fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz) fun t ↦ ?_
-  have h := hu.tendsto_tangentBundle_mfderiv hω hK hKH hH hHs hJ hJt hJe q (q.endSign * t)
-    (0, q.endSign)
-  simp only [hamiltonianVectorField_positiveEndHamiltonian_endSign_mul, smul_smul, endSign_mul_self,
-    one_smul] at h
-  exact h
+      fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz.1)
+    fun t ↦ hu.tendsto_tangentBundle_mfderiv hω hK hKH hH hHs hJ hJt hJe q t (0, q.endSign)
+  simpa only [endChart_eq_positiveEndChart, comp_apply] using h
 
 end LoopLimit
 
@@ -176,6 +168,43 @@ theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity_eq_action_add_action_s
     (hu.contMDiffOn hσ hK hJ) hu.integrableOn (hu.tendsto_input (by decide))
     (hu.tendsto_input (by decide)) hu.tendsto_output (by simpa [comp_def] using hL .zero)
     (by simpa [comp_def] using hL .one) (by simpa using hL .inf) (ha _) (ha _) (ha _) _ _ _ _ _ _
+
+/-- **The class of a Floer pair of pants bounds the action of its output.** Let `u` be a Floer pair
+of pants with contractible orbits `x_q`, whose curvature integral is at least `-C`. For all cap
+classes `κ_q` of the orbits,
+`A(x_∞, κ_∞) ≤ A(x_0, κ_0) + A(x_1, κ_1) + σ(A_u) + C`, where `A_u` is the class of `u` relative to
+the `κ_q`. Read the other way, the area of the class of `u` is bounded below by the actions of the
+orbits and `C`. -/
+theorem IsFloerPairOfPants.hamiltonianAction_le_add_add_area_productClass_add
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+    (hσ : σ.IsSymplectic) {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
+    (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x,
+      (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
+    (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) {C : ℝ}
+    (hC : -C ≤ ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z))
+    (κ : ∀ q, OrbitCapClass a c (x q)) :
+    CappedOrbit.hamiltonianAction hσ ha (hHs .inf) ⟨x .inf, κ .inf⟩ ≤
+      CappedOrbit.hamiltonianAction hσ ha (hHs .zero) ⟨x .zero, κ .zero⟩ +
+        CappedOrbit.hamiltonianAction hσ ha (hHs .one) ⟨x .one, κ .one⟩ +
+        PeriodGroup.area _ _ (hu.productClass κ) + C := by
+  have h := hu.setIntegral_floerEnergyDensity_eq_action_add_action_sub_action hσ.isNondegenerate ha
+    hK hKH hH hHs hJ hJt hJe κ
+  have h₀ := hu.setIntegral_floerEnergyDensity_nonneg hσ.isNondegenerate hJt
+  dsimp only at h
+  rw [h] at h₀
+  linarith
 
 end Capped
 

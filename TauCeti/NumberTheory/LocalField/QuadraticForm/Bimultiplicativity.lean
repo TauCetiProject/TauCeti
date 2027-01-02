@@ -56,7 +56,9 @@ field in `TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup`, as
   `TauCeti.quadraticNormSubgroup_index_eq_two_iff`: the norm subgroup has index `1` (that is,
   equals `⊤`) when `a` is a square and index `2` when `a` is not a square.
 * `TauCeti.hilbertSymbol_mul_right` and `TauCeti.hilbertSymbol_mul_left`: the Hilbert symbol is
-  bilinear in both arguments.
+  bilinear in both arguments. `TauCeti.hilbertSymbol_mul_mul` expands the symbol of two products.
+* `TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_of_mul_eq_mul_sq`: the product `(b, c)_K (b', c')_K`
+  for pairs with products `b b' = d z²` and `c c' = e w²` such that `(d, e)_K = 1`.
 * `TauCeti.exists_hilbertSymbol_eq_neg_one`: for every nonsquare `a` there is a `b` with
   `(a, b)_K = -1`.
 * `TauCeti.exists_hilbertSymbol_eq_and_hilbertSymbol_eq`: for nonsquares `a`, `b` with `ab` a
@@ -131,6 +133,40 @@ theorem hilbertSymbol_mul_left (h2 : (2 : K) ≠ 0) (a b c : Kˣ) :
   have : Invertible (2 : K) := invertibleOfNonzero h2
   -- the first-argument law is the second-argument law read through the symmetry of the symbol
   simp only [hilbertSymbol_comm _ a, hilbertSymbol_mul_right h2]
+
+/-- If `2 ≠ 0` in `K`, the Hilbert symbol of two products expands as
+`(aa', bb')_K = ((a, b)_K (a', b')_K) ((a, b')_K (a', b)_K)`. -/
+theorem hilbertSymbol_mul_mul (h2 : (2 : K) ≠ 0) (a a' b b' : Kˣ) :
+    hilbertSymbol (a * a') (b * b') = hilbertSymbol a b * hilbertSymbol a' b' *
+      (hilbertSymbol a b' * hilbertSymbol a' b) := by
+  rw [hilbertSymbol_mul_left h2, hilbertSymbol_mul_right h2, hilbertSymbol_mul_right h2]
+  ac_rfl
+
+/-- If `2 ≠ 0` in `K` and `b b' = d z²`, then `(b', t)_K = (b, t)_K (d, t)_K` for every `t`. For
+instance `b` and `b'` can be conjugates over a subfield, with norm `d z²`. -/
+theorem hilbertSymbol_eq_mul_of_mul_eq_mul_sq (h2 : (2 : K) ≠ 0) {b b' d z : Kˣ}
+    (h : b * b' = d * z ^ 2) (t : Kˣ) :
+    hilbertSymbol b' t = hilbertSymbol b t * hilbertSymbol d t := by
+  rw [← hilbertSymbol_mul_sq_left d t z, ← h, hilbertSymbol_mul_left h2, ← mul_assoc,
+    Int.units_mul_self, one_mul]
+
+/-- If `2 ≠ 0` in `K`, `b b' = d z²`, `c c' = e w²` and `(d, e)_K = 1`, then
+`(b, c)_K (b', c')_K = (b, e)_K (c, d)_K`. -/
+theorem hilbertSymbol_mul_hilbertSymbol_eq_of_mul_eq_mul_sq (h2 : (2 : K) ≠ 0)
+    {b b' c c' d e z w : Kˣ} (hb : b * b' = d * z ^ 2) (hc : c * c' = e * w ^ 2)
+    (hde : hilbertSymbol d e = 1) :
+    hilbertSymbol b c * hilbertSymbol b' c' = hilbertSymbol b e * hilbertSymbol c d := by
+  have : Invertible (2 : K) := invertibleOfNonzero h2
+  have h₁ : hilbertSymbol b' c' = hilbertSymbol b c' * hilbertSymbol d c' :=
+    hilbertSymbol_eq_mul_of_mul_eq_mul_sq h2 hb c'
+  have h₂ : hilbertSymbol b c' = hilbertSymbol b c * hilbertSymbol b e := by
+    rw [hilbertSymbol_comm b c', hilbertSymbol_comm b c, hilbertSymbol_comm b e]
+    exact hilbertSymbol_eq_mul_of_mul_eq_mul_sq h2 hc b
+  have h₃ : hilbertSymbol d c' = hilbertSymbol c d := by
+    rw [hilbertSymbol_comm d c', hilbertSymbol_eq_mul_of_mul_eq_mul_sq h2 hc d,
+      hilbertSymbol_comm e d, hde, mul_one]
+  -- The two factors `(b, c)` cancel.
+  rw [h₁, h₂, h₃, ← mul_assoc, ← mul_assoc, Int.units_mul_self, one_mul]
 
 /-- The Hilbert symbol is multiplicative on integer powers of its second argument. -/
 @[simp]

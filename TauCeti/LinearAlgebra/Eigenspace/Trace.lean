@@ -13,8 +13,10 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Pi
 import Mathlib.RingTheory.Finiteness.Nilpotent
+import TauCeti.Algebra.CharP.Two
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Involution
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.Trace.Basic
@@ -243,20 +245,11 @@ dimensions of its `1`- and `-1`-eigenspaces: these are complementary
 theorem trace_eq_finrank_eigenspace_one_sub_finrank_eigenspace_neg_one (h2 : (2 : K) ≠ 0)
     {f : End K V} (hf : Function.Involutive f) [FiniteDimensional K V] :
     trace K V f = finrank K (f.eigenspace 1) - finrank K (f.eigenspace (-1)) := by
-  set e := Submodule.prodEquivOfIsCompl _ _ (TauCeti.isCompl_eigenspace_one_neg_one h2.isUnit hf)
-  -- In the splitting `V = V₊ × V₋`, `f` is the block sum of `1` and `-1`.
-  have hfe : f ∘ₗ e.toLinearMap =
-      e.toLinearMap ∘ₗ prodMap (LinearMap.id : f.eigenspace 1 →ₗ[K] f.eigenspace 1)
-        (-LinearMap.id : f.eigenspace (-1) →ₗ[K] f.eigenspace (-1)) := by
-    refine LinearMap.prod_ext (LinearMap.ext fun x ↦ ?_) (LinearMap.ext fun y ↦ ?_)
-    · simp [e, mem_eigenspace_iff.1 x.property]
-    · simp [e, mem_eigenspace_iff.1 y.property]
-  have hconj : f = e.conj (prodMap LinearMap.id (-LinearMap.id)) := by
-    rw [LinearEquiv.conj_apply, ← hfe]
-    ext v
-    simp
-  rw [congrArg (trace K V) hconj, trace_conj', trace_prodMap', trace_id, map_neg, trace_id,
-    sub_eq_add_neg]
+  have hquad : (f - (1 : K) • 1) * (f - (-1 : K) • 1) = 0 := by
+    ext x
+    simp [hf x, add_comm]
+  have hne : (1 : K) ≠ -1 := TauCeti.one_ne_neg_one_of_two_ne_zero h2
+  simpa [sub_eq_add_neg] using trace_eq_of_sub_smul_one_mul_eq_zero hquad hne
 
 /-- The eigenspaces of the restriction of `f` to an invariant subspace `p` have the dimensions of
 those of `f` intersected with `p`. -/

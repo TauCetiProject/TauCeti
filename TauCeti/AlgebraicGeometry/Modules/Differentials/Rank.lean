@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Restriction
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
@@ -38,8 +39,12 @@ When `X` is smooth of relative dimension one over `Spec R`, as a smooth curve ov
   dimension `n` over an arbitrary base `S`, and
   `AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_relativeDifferentials`: `Ω_{X/S}` is then a
   vector bundle of rank `n`;
+* `CategoryTheory.IsPullback.rank_relativeDifferentialsBundle`: the rank of `Ω_{X/S}` is preserved
+  by base change;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials`: the
-  sheaf `Ω_{X/R}` over `Spec R` as a finite locally free sheaf of constant rank `n`;
+  sheaf `Ω_{X/R}` over `Spec R` as a finite locally free sheaf of constant rank `n`, and
+  `AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_pullback_relativeDifferentials`: the rank of
+  its pullback along any morphism;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_relativeDifferentials_of_isOpenImmersion`:
   the rank of `Ω_{X/R}` is unchanged by restriction along an open immersion over `Spec R`;
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_of_forall_rank_relativeDifferentials_eq`:
@@ -116,6 +121,19 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.rank_relativeDifferentialsBundle_app
         ((Scheme.Modules.restrictFunctorIsoPullback hV.fromSpec).app
           f.relativeDifferentials).symm ≪≫ f.relativeDifferentialsRestrictFromSpecIso hU hV e ≪≫ i),
     FiniteLocallyFreeSheaf.rank_free_apply, hι]
+
+/-- The rank of the relative differentials of a smooth morphism is preserved by base change: for a
+cartesian square with sides `g' : X' ⟶ X` and `f' : X' ⟶ S'`, the rank of `Ω_{X'/S'}` at `x'` is the
+rank of `Ω_{X/S}` at `g' x'`. -/
+theorem _root_.CategoryTheory.IsPullback.rank_relativeDifferentialsBundle
+    {X S X' S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'} {g' : X' ⟶ X} {g : S' ⟶ S}
+    (H : IsPullback g' f' f g) [Smooth f] [Smooth f'] (x' : X') :
+    f'.relativeDifferentialsBundle.rank x' = f.relativeDifferentialsBundle.rank (g' x') := by
+  rw [← FiniteLocallyFreeSheaf.rank_pullback_apply]
+  refine DFunLike.congr_fun (FiniteLocallyFreeSheaf.rank_eq_of_iso ?_) x'
+  exact eqToIso f'.relativeDifferentialsBundle_obj ≪≫ H.relativeDifferentialsBaseChangeIso.symm ≪≫
+    eqToIso ((FiniteLocallyFreeSheaf.pullback_obj_obj _ _).trans
+      (congrArg _ f.relativeDifferentialsBundle_obj)).symm
 
 /-- For a morphism `f : X ⟶ S` smooth of relative dimension `n`, over an arbitrary base `S`, the
 module `Ω_{X/S}` is a vector bundle of rank `n`. -/
@@ -227,6 +245,15 @@ def FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials : FiniteLocallyFreeSh
     (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).mpr
       (FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply R n)⟩
 
+/-- The finite locally free sheaf underlying
+`FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R X n` is
+`FiniteLocallyFreeSheaf.relativeDifferentials R X`. -/
+lemma FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials_obj :
+    haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
+    (FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R X n).obj =
+      FiniteLocallyFreeSheaf.relativeDifferentials R X :=
+  (rfl)
+
 /-- The underlying sheaf of `FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R X n` is
 `Ω_{X/R}`. -/
 @[simp]
@@ -235,6 +262,17 @@ lemma FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials_obj_obj :
       X.relativeDifferentials R :=
   haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
   FiniteLocallyFreeSheaf.relativeDifferentials_obj R X
+
+/-- The pullback of `Ω_{P/R}` to `X`, for `P` smooth over `Spec R` of relative dimension `n`, is a
+vector bundle of rank `n`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_pullback_relativeDifferentials
+    {X P : Scheme.{u}} [P.Over (Spec (.of R))] (i : X ⟶ P) (n : ℕ)
+    [SmoothOfRelativeDimension n (P ↘ Spec (.of R))] :
+    Scheme.Modules.isVectorBundleOfRank X n
+      ((Scheme.Modules.pullback i).obj (P.relativeDifferentials R)) := by
+  rw [← FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials_obj_obj R P n]
+  exact Scheme.Modules.isVectorBundleOfRank_pullback i
+    (FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R P n).isVectorBundleOfRank_obj_obj
 
 /-- On a scheme smooth of relative dimension `n` over `Spec R`, the Kähler differentials
 `Ω[𝒪_{X,x}⁄R]` of each local ring have rank `n` over `𝒪_{X,x}`. -/

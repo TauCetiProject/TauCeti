@@ -323,7 +323,7 @@ theorem exists_isCompactOperator_lpEquiv_symm_jetOperator_transfer_ae_eq
     ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun h ↦ ?_, fun h ↦ ?_⟩
   · calc ‖jetOperator 2 stripMeasure E' (Q h)‖
         ≤ B * ε * ‖(Q h : Lp (V × V × V) 2 stripMeasure)‖ :=
-          norm_jetOperator_apply_le hE'm hE'b _
+          norm_jetOperator_apply_le hE'b _
       _ ≤ B * ε * (‖Q‖ * ‖h‖) := by
         rw [Submodule.norm_coe]
         gcongr

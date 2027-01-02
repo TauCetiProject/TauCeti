@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Independence.Process.Basic
 import TauCeti.Data.Set.Pi
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.Sup
 
 /-!
@@ -51,6 +52,8 @@ next coordinate, and the two halves of a family indexed by a sum type.
   family generate mutually independent σ-algebras;
 * `TauCeti.Probability.indepFun_of_measurable_blockSigma` — two random elements measurable for the
   σ-algebras of disjoint blocks of an independent family are independent;
+* `ProbabilityTheory.iIndepFun.finsetSum_of_pairwise_disjoint` — sums of an independent family over
+  pairwise disjoint finite blocks are independent;
 * `ProbabilityTheory.iIndepFun.indepFun_compl_singleton` — the remaining coordinates are
   independent of a selected coordinate;
 * `ProbabilityTheory.iIndepFun.indepFun_none_some` — for a family indexed by `Option ι`, the
@@ -225,6 +228,25 @@ theorem indepFun_of_measurable_blockSigma {μ : Measure Ω} {Z : ∀ i, Ω → �
 end TauCeti.Probability
 
 namespace ProbabilityTheory
+
+/-- Sums of an independent family over pairwise disjoint finite sets `B j` of indices are
+independent. There may be infinitely many blocks. -/
+theorem iIndepFun.finsetSum_of_pairwise_disjoint {Ω ι κ α : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [AddCommMonoid α] [MeasurableAdd₂ α] {P : Measure Ω} {X : ι → Ω → α}
+    (hX : iIndepFun X P) (hm : ∀ i, AEMeasurable (X i) P) {B : κ → Finset ι}
+    (hB : Pairwise (Function.onFun Disjoint B)) :
+    iIndepFun (fun j ω ↦ ∑ i ∈ B j, X i ω) P := by
+  obtain ⟨Y, hYm, hXY, -, hY⟩ := hX.exists_measurable_ae_eq (s := Set.univ) (fun i _ ↦ hm i) 0
+  have hYB : iIndepFun (fun j ω ↦ ∑ i ∈ B j, Y i ω) P := by
+    rw [iIndepFun_iff_iIndep]
+    refine iIndep_of_iIndep_of_le (hY.iIndep_blockSigma (B := fun j ↦ (B j : Set ι))
+      (fun _ i _ ↦ hYm i) fun i j hij ↦ Finset.disjoint_coe.2 (hB hij))
+      fun j ↦ Measurable.comap_le ?_
+    exact Finset.measurable_sum _ fun i hi ↦
+      TauCeti.Probability.measurable_blockSigma_of_mem (Finset.mem_coe.2 hi)
+  refine hYB.congr fun j ↦ ?_
+  simpa only [← Finset.sum_apply] using
+    (eventuallyEq_sum (s := B j) fun i _ ↦ (hXY i trivial).symm)
 
 /-- A coordinate of an independent family is independent of the tuple of remaining coordinates,
 even when the coordinates are only almost everywhere measurable. -/

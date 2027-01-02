@@ -53,7 +53,7 @@ theorem exists_pos_mul_sqrt_log_le_betaRandom_pi {p : ℝ} (hp : 1 ≤ p) :
   let K := max (2 * Real.sqrt 2) (2 ^ (1 / p) * kahaneConst 2 p + 1)
   have hK : 0 < K := by unfold K; positivity
   refine ⟨K⁻¹, by positivity, fun E _ _ _ _ ι _ _ ↦ le_betaRandom_iff.mpr fun _ hC ↦ ?_⟩
-  obtain ⟨T⟩ := nonempty_linearIsometry_pi_scalar (𝕜 := ℝ) (ι := ι) (E := E)
+  obtain ⟨T⟩ := nonempty_linearIsometry_pi_scalar (𝕜 := ℝ) (ι := ι) (E := fun _ ↦ E)
   apply ENNReal.ofReal_le_coe.mpr
   rw [inv_mul_le_iff₀ hK]
   simpa only [one_mul, mul_one] using hC.cubeRandomBound.sqrt_log_le_mul_of_pi
@@ -68,7 +68,7 @@ variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpac
     (hp : 1 ≤ p) (hptop : upper = false → p ≠ ∞) : betaRandom C₀(ι, E) upper p = ∞ := by
   refine top_unique (le_trans ?_ (betaCubeRandom_le_betaRandom upper p))
   refine (betaCubeRandom_eq_top_of_linfty_blocks hp hptop 1 fun n ↦ ?_).ge
-  obtain ⟨J⟩ := nonempty_linearIsometry_pi_scalar (𝕜 := ℝ) (ι := Fin n) (E := E)
+  obtain ⟨J⟩ := nonempty_linearIsometry_pi_scalar (𝕜 := ℝ) (ι := Fin n) (E := fun _ ↦ E)
   obtain ⟨T⟩ := ZeroAtInftyContinuousMap.nonempty_linearIsometry_pi
     (R := ℝ) (E := E) (I := ι) (α := Fin n)
   exact ⟨n, le_rfl, (T.comp J).toAddMonoidHom, 1, 1, by simp, by simp, by simp⟩

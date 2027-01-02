@@ -7,8 +7,14 @@ module
 
 public import TauCeti.Probability.Percolation.BallUnion.Cluster
 public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
+public import TauCeti.Probability.RandomClosedSet.BooleanModel.Ball
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.SpecialFunctions.Exp.Negative
+import TauCeti.Probability.Percolation.BallUnion.Covering
+import TauCeti.Probability.Percolation.BallUnion.Subcritical
+import TauCeti.Probability.PointProcess.Poisson.Laplace
 
 /-!
 # Worked examples: unions of balls and percolation
@@ -26,12 +32,22 @@ negative control for the superposition of Boolean models.
   configuration is even, while at intensity `2 * γ > 0` the cylinder over the unit ball carries
   exactly one point with positive probability. Superposition (`TauCeti.booleanLaw_add`) needs
   independent summands.
+* `TauCeti.booleanCriticalIntensity_twoPowRadiusLaw`: on the line, when the radius is `2 ^ n` with
+  probability `2 ^ (-n - 1)`, its mean is infinite and there is no subcritical phase; balls of
+  constant radius `1` have one.
+* With that radius law on the line there is no Boolean model with compact grains of finite mean
+  parallel volumes.
+* In the plane, unit discs at intensity `γ` cover a given point with probability `1 - exp (-π γ)`.
+* A negative control for the covering dichotomy in dimension `0`: the one-point space is covered
+  with probability `1 - exp (-1)`, neither `0` nor `1`, at intensity `1` with radius `1`.
 -/
 
 public section
 
-open MeasureTheory Measure ProbabilityTheory Set Metric TauCeti.Probability
+open MeasureTheory Measure ProbabilityTheory Set Metric TauCeti.Probability TopologicalSpace
 open scoped ENNReal NNReal
+
+attribute [local instance] TauCeti.compactsMeasurableSpace
 
 namespace TauCeti
 
@@ -116,5 +132,76 @@ theorem map_add_self_booleanLaw_ne {d : ℕ} {γ : ℝ≥0} (hγ : γ ≠ 0) (ν
     rw [show (Nat.cast : ℕ → ℝ≥0∞) ⁻¹' {1} = {1} by ext n; simp]
     exact (poissonMeasure_singleton_ne_zero_iff _ 1).2 (Or.inl hrate)
   exact fun h ↦ h2 (h ▸ h1)
+
+/-- With balls of radius `1` the Boolean model has a subcritical phase in every dimension. -/
+example (d : ℕ) : 0 < booleanCriticalIntensity d (dirac 1) := by
+  simp [booleanCriticalIntensity_pos_iff]
+
+/-- The law of a radius which is `2 ^ n` with probability `2 ^ (-n - 1)`, for `n = 0, 1, …`. -/
+noncomputable def twoPowRadiusLaw : Measure ℝ :=
+  sum fun n : ℕ ↦ (2⁻¹ : ℝ≥0∞) ^ (n + 1) • dirac ((2 : ℝ) ^ n)
+
+instance : IsProbabilityMeasure twoPowRadiusLaw :=
+  ⟨by simp [twoPowRadiusLaw, ENNReal.tsum_geometric_add_one,
+    ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]⟩
+
+/-- The radius law `TauCeti.twoPowRadiusLaw` has infinite mean. -/
+theorem lintegral_ofReal_twoPowRadiusLaw : ∫⁻ ρ, ENNReal.ofReal ρ ∂twoPowRadiusLaw = ∞ := by
+  -- Every radius contributes `1 / 2` to the mean.
+  have hterm (n : ℕ) : (2⁻¹ : ℝ≥0∞) ^ (n + 1) * 2 ^ n = 2⁻¹ := by
+    rw [pow_succ', mul_assoc, ← mul_pow, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top,
+      one_pow, mul_one]
+  simp [twoPowRadiusLaw, lintegral_sum_measure, ENNReal.ofReal_pow, hterm]
+
+/-- On the line, the radius law `TauCeti.twoPowRadiusLaw` has infinite mean, and its critical
+intensity is `0`. -/
+theorem booleanCriticalIntensity_twoPowRadiusLaw :
+    booleanCriticalIntensity 1 twoPowRadiusLaw = 0 := by
+  refine nonpos_iff_eq_zero.1 (not_lt.1 fun h ↦ ((booleanCriticalIntensity_pos_iff _ _).1 h).ne ?_)
+  simpa using lintegral_ofReal_twoPowRadiusLaw
+
+/-- On the line, a Boolean model with compact grains of finite mean parallel volumes whose grains
+are the intervals `[-R, R]` cannot have the radius law `TauCeti.twoPowRadiusLaw`. -/
+example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {κ : Ω → ℕ∞}
+    {X : Ω → ℕ → EuclideanSpace ℝ (Fin 1)}
+    {G : Ω → ℕ → NonemptyCompacts (EuclideanSpace ℝ (Fin 1))} {γ : ℝ}
+    {Q : Measure (NonemptyCompacts (EuclideanSpace ℝ (Fin 1)))}
+    {R : NonemptyCompacts (EuclideanSpace ℝ (Fin 1)) → ℝ} (h : IsBooleanModel P κ X G γ Q)
+    (hR : ∀ᵐ K : NonemptyCompacts (EuclideanSpace ℝ (Fin 1)) ∂Q,
+      (K : Set (EuclideanSpace ℝ (Fin 1))) = closedBall 0 (R K)) :
+    Q.map R ≠ twoPowRadiusLaw := by
+  intro hQ
+  refine (h.lintegral_ofReal_radius_pow_lt_top hR).ne ?_
+  rw [← lintegral_ofReal_twoPowRadiusLaw, ← hQ,
+    lintegral_map' (by fun_prop) (aemeasurable_of_ae_coe_eq_closedBall hR)]
+  simp
+
+/-- In the plane, unit discs at intensity `γ` cover a given point with probability
+`1 - exp (-π γ)`. -/
+example (γ : ℝ≥0) (x : EuclideanSpace ℝ (Fin 2)) :
+    booleanLaw 2 γ (dirac 1) {μ | x ∈ μ.ballUnion} =
+      1 - ENNReal.expNeg (γ * ENNReal.ofReal Real.pi) := by
+  have h := (isPoissonRandomMeasure_booleanLaw 2 γ
+    (dirac 1)).measure_mem_ballUnion_eq_one_sub_expNeg x
+  simpa [EuclideanSpace.volume_ball_fin_two, ENNReal.ofNNReal_toNNReal] using h
+
+/-- Negative control for the covering dichotomy: in dimension `0`, with radius `1` and intensity
+`1`, the balls cover the one-point space with probability `1 - exp (-1)`. -/
+example :
+    booleanLaw 0 1 (dirac 1) {μ | μ.ballUnion = univ} = 1 - ENNReal.expNeg 1 := by
+  have hA : MeasurableSet {p : EuclideanSpace ℝ (Fin 0) × ℝ | dist 0 p.1 < p.2} :=
+    measurableSet_lt (measurable_const.dist measurable_fst) measurable_snd
+  have h := (isPoissonRandomMeasure_booleanLaw 0 1
+    (dirac 1)).measure_apply_ne_zero_eq_one_sub_expNeg hA
+  have hΛ : ((1 : ℝ≥0) • (volume : Measure (EuclideanSpace ℝ (Fin 0))).prod (dirac 1))
+      {p | dist 0 p.1 < p.2} = 1 := by
+    rw [one_smul, prod_apply hA]
+    simp [Subsingleton.elim _ (0 : EuclideanSpace ℝ (Fin 0)), volume_euclideanSpace_eq_dirac]
+  rw [hΛ] at h
+  rw [← h]
+  congr 1
+  ext μ
+  simp only [mem_ofPred_eq, id, ← mem_ballUnion_iff, eq_univ_iff_forall]
+  exact ⟨fun h ↦ h 0, fun h x ↦ Subsingleton.elim 0 x ▸ h⟩
 
 end TauCeti

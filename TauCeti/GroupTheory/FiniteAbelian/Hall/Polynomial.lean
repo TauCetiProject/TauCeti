@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Defs
-public import TauCeti.GroupTheory.FiniteAbelian.Hall.Number
+public import TauCeti.GroupTheory.FiniteAbelian.Hall.Column
 import TauCeti.Algebra.Polynomial.Eval.Prime
 import TauCeti.GroupTheory.FiniteAbelian.Hall.Algebra
-import TauCeti.GroupTheory.FiniteAbelian.Hall.Column
 
 /-!
 # Hall polynomials
@@ -32,6 +30,10 @@ are specialisations of one family of polynomials.
 * `TauCeti.hallPolynomial_comm`, `TauCeti.hallPolynomial_assoc`,
   `TauCeti.hallPolynomial_zero_left`, `TauCeti.hallPolynomial_zero_right`: the Hall polynomials
   are the structure constants of a commutative and associative product with unit `u_∅`.
+* `TauCeti.hallPolynomial_columnClass_eq_prod`, `TauCeti.hallPolynomial_columnClass_ne_zero_iff`:
+  `g^λ_{μ(1^n)}` is an explicit product of powers of `X` and Gaussian binomial coefficients if
+  `λ / μ` is a vertical strip of `n` cells, and `0` otherwise.
+* `TauCeti.hallPolynomial_columnClass_add`: `g^{(1^{s+r})}_{(1^s)(1^r)} = [s + r, r]_X`.
 
 ## Proof
 
@@ -72,25 +74,32 @@ private theorem mem_primeValues {a : Nat.Primes → ℤ} :
     a ∈ primeValues ↔ ∃ g : ℤ[X], ∀ p : Nat.Primes, g.eval ((p : ℕ) : ℤ) = a p := by
   simp [primeValues, funext_iff]
 
+/-- If `λ / μ` is a vertical strip of `n` cells, then `G^λ_{μ(1^n)}(p)` is the value at `p` of a
+product of powers of `X` and Gaussian binomial coefficients at `X`. -/
+private theorem hallCoeff_columnClass_eq_eval {p : ℕ} (hp : p.Prime) {L mu : FinAbPGroupClass}
+    {n N : ℕ} (h : (ofPartition L.2).IsVerticalStrip (ofPartition mu.2)) (hn : L.1 = mu.1 + n)
+    (hN : (ofPartition L.2).rowLen 0 ≤ N) :
+    (hallCoeff p L mu (columnClass n) : ℤ) = eval (p : ℤ)
+      (∏ j ∈ Finset.range N, X ^ (((ofPartition L.2).colLen (j + 1) -
+            ∑ i ∈ Finset.Ico (j + 1) N,
+              ((ofPartition L.2).colLen i - (ofPartition mu.2).colLen i)) *
+          ((ofPartition L.2).colLen j - (ofPartition mu.2).colLen j)) *
+        gaussianBinomial X ((ofPartition L.2).colLen j - (ofPartition L.2).colLen (j + 1))
+          ((ofPartition L.2).colLen j - (ofPartition mu.2).colLen j)) := by
+  rw [hallCoeff_columnClass_eq_prod hp h hn hN, ← Nat.coe_castRingHom, ← coe_evalRingHom]
+  simp only [map_prod, map_mul, map_pow, map_gaussianBinomial]
+  simp only [coe_evalRingHom, eval_X, Nat.coe_castRingHom]
+
 /-- The Hall coefficient `G^λ_{μ(1^n)}(p)` is an integer polynomial in the prime `p`. -/
 private theorem hallCoeff_columnClass_mem_primeValues (L mu : FinAbPGroupClass) (n : ℕ) :
     (fun p : Nat.Primes ↦ (hallCoeff p L mu (columnClass n) : ℤ)) ∈ primeValues := by
   by_cases h : (ofPartition L.2).IsVerticalStrip (ofPartition mu.2) ∧ L.1 = mu.1 + n
-  swap
+  · exact mem_primeValues.2
+      ⟨_, fun p ↦ (hallCoeff_columnClass_eq_eval p.property h.1 h.2 le_rfl).symm⟩
   · have h0 (p : Nat.Primes) : hallCoeff p L mu (columnClass n) = 0 :=
       Nat.eq_zero_of_not_pos ((hallCoeff_columnClass_pos_iff p.property L mu n).not.2 h)
     simp only [h0, Nat.cast_zero]
     exact zero_mem _
-  simp only [fun p : Nat.Primes ↦ hallCoeff_columnClass_eq_prod p.property h.1 h.2 le_rfl,
-    ← Nat.coe_castRingHom, map_prod, map_mul, map_pow, map_gaussianBinomial]
-  refine mem_primeValues.2 ⟨∏ j ∈ Finset.range ((ofPartition L.2).rowLen 0),
-    X ^ (((ofPartition L.2).colLen (j + 1) - ∑ i ∈ Finset.Ico (j + 1) ((ofPartition L.2).rowLen 0),
-        ((ofPartition L.2).colLen i - (ofPartition mu.2).colLen i)) *
-      ((ofPartition L.2).colLen j - (ofPartition mu.2).colLen j)) *
-    gaussianBinomial X ((ofPartition L.2).colLen j - (ofPartition L.2).colLen (j + 1))
-      ((ofPartition L.2).colLen j - (ofPartition mu.2).colLen j), fun p ↦ ?_⟩
-  simp only [← coe_evalRingHom, map_prod, map_mul, map_pow, map_gaussianBinomial]
-  simp only [coe_evalRingHom, eval_X, Nat.coe_castRingHom]
 
 /-! ### Multiplication by a family of elements of the Hall algebras -/
 
@@ -288,5 +297,46 @@ theorem hallPolynomial_assoc (lam mu nu rho : FinAbPGroupClass) :
   refine eq_of_forall_prime_eval_eq fun p hp ↦ ?_
   simp only [eval_finsetSum, eval_mul, eval_hallPolynomial hp]
   exact_mod_cast hallCoeff_assoc hp lam mu nu rho
+
+/-! ### Elementary abelian subgroup type -/
+
+/-- The Hall polynomial `g^λ_{μ(1^n)}` is nonzero exactly when `λ / μ` is a vertical strip of `n`
+cells. -/
+theorem hallPolynomial_columnClass_ne_zero_iff {lam mu : FinAbPGroupClass} {n : ℕ} :
+    hallPolynomial lam mu (columnClass n) ≠ 0 ↔
+      (ofPartition lam.2).IsVerticalStrip (ofPartition mu.2) ∧ lam.1 = mu.1 + n := by
+  rw [Ne, hallPolynomial_eq_iff]
+  simp only [eval_zero, Nat.cast_eq_zero]
+  refine ⟨fun h ↦ ?_, fun h h0 ↦
+    ((hallCoeff_columnClass_pos_iff Nat.prime_two lam mu n).2 h).ne' (h0 2 Nat.prime_two)⟩
+  push Not at h
+  obtain ⟨p, hp, h⟩ := h
+  exact (hallCoeff_columnClass_pos_iff hp lam mu n).1 (Nat.pos_of_ne_zero h)
+
+/-- **Hall polynomials with elementary abelian subgroup type.** If `λ / μ` is a vertical strip of
+`n` cells, then
+`g^λ_{μ(1^n)} = ∏ⱼ X ^ ((λ'ⱼ₊₁ - ∑_{i > j} dᵢ) dⱼ) [λ'ⱼ - λ'ⱼ₊₁, dⱼ]_X`, where `λ'ⱼ` and `μ'ⱼ` are
+the lengths of the columns `j ≥ 0` and `dⱼ = λ'ⱼ - μ'ⱼ` is the number of cells of the strip in
+column `j`. Any bound `N` on the largest part of `λ` suffices, and no subtraction is truncated. -/
+theorem hallPolynomial_columnClass_eq_prod {lam mu : FinAbPGroupClass} {n N : ℕ}
+    (h : (ofPartition lam.2).IsVerticalStrip (ofPartition mu.2)) (hn : lam.1 = mu.1 + n)
+    (hN : (ofPartition lam.2).rowLen 0 ≤ N) :
+    hallPolynomial lam mu (columnClass n) =
+      ∏ j ∈ Finset.range N, X ^ (((ofPartition lam.2).colLen (j + 1) -
+            ∑ i ∈ Finset.Ico (j + 1) N,
+              ((ofPartition lam.2).colLen i - (ofPartition mu.2).colLen i)) *
+          ((ofPartition lam.2).colLen j - (ofPartition mu.2).colLen j)) *
+        gaussianBinomial X ((ofPartition lam.2).colLen j - (ofPartition lam.2).colLen (j + 1))
+          ((ofPartition lam.2).colLen j - (ofPartition mu.2).colLen j) :=
+  hallPolynomial_eq_iff.2 fun _ hp ↦ hallCoeff_columnClass_eq_eval hp h hn hN
+
+/-- `g^{(1^{s+r})}_{(1^s)(1^r)} = [s + r, r]_X`: the Gaussian polynomial that counts the
+`r`-dimensional subspaces of a space of dimension `s + r`. -/
+theorem hallPolynomial_columnClass_add (s r : ℕ) :
+    hallPolynomial (columnClass (s + r)) (columnClass s) (columnClass r) =
+      gaussianBinomial X (s + r) r :=
+  hallPolynomial_eq_iff.2 fun p hp ↦ by
+    rw [hallCoeff_columnClass_add hp, ← coe_evalRingHom, map_gaussianBinomial, coe_evalRingHom,
+      eval_X, ← Nat.coe_castRingHom, map_gaussianBinomial, Nat.coe_castRingHom]
 
 end TauCeti

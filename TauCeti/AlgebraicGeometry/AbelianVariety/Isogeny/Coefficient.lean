@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Image
+import TauCeti.CategoryTheory.Linear.Basic
 
 /-!
 # Inverting isogenies of abelian varieties with coefficients
@@ -20,7 +21,18 @@ An isogeny of abelian varieties becomes an isomorphism with coefficients in any 
 ring in which its rank at the target identity is a unit. In particular, every isogeny becomes
 an isomorphism with rational coefficients. Conversely, a homomorphism that becomes an isomorphism
 with rational coefficients is an isogeny
-(`AbelianVariety.isIso_rat_coefficientFunctor_map_iff_isIsogeny`).
+(`AbelianVariety.isIso_rat_coefficientFunctor_map_iff_isIsogeny`). More generally, a homomorphism
+with rational coefficients is an isomorphism exactly when the integral homomorphism obtained by
+clearing its denominators is an isogeny
+(`AbelianVariety.WithCoefficients.isIso_iff_isIsogeny_of_zsmul_eq_ofHom`). Therefore two abelian
+varieties are isomorphic with rational coefficients exactly when there is an isogeny between them
+(`AbelianVariety.WithCoefficients.nonempty_iso_iff_exists_isIsogeny`).
+
+An isogeny `f : A ⟶ B` therefore identifies the rational endomorphism algebras
+(`AbelianVariety.IsIsogeny.end0AlgEquiv`, the rational case of
+`AbelianVariety.coefficientEndAlgEquiv`): the image of `α` is the rational endomorphism `β` of `B`
+with `α ≫ f = f ≫ β` (`AbelianVariety.IsIsogeny.intertwines_iff_end0AlgEquiv_eq` in
+`TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Equivariant`).
 
 Multiplication by a nonzero integer on a positive-dimensional abelian variety is an isogeny, hence
 nonzero, so the rational endomorphism algebra `End0 A` of such an abelian variety is nontrivial
@@ -83,6 +95,44 @@ theorem isIso_rat_coefficientFunctor_map_iff_isIsogeny (f : A ⟶ B) :
   rcases le_total B.dim A.dim with hdim | hdim
   · exact ((isIsogeny_comp_iff f g hdim).mp (by rw [hA]; exact isIsogeny_mulBy A hn)).1
   · exact ((isIsogeny_comp_iff g f hdim).mp (by rw [hB]; exact isIsogeny_mulBy B hn)).2
+
+/-- A homomorphism `φ` with rational coefficients is an isomorphism exactly when the integral
+homomorphism `f = n • φ`, for a nonzero integer `n`, is an isogeny. -/
+theorem WithCoefficients.isIso_iff_isIsogeny_of_zsmul_eq_ofHom {X Y : WithCoefficients ℚ K}
+    {φ : X ⟶ Y} {n : ℤ} (hn : n ≠ 0) {f : X.toAbelianVariety ⟶ Y.toAbelianVariety}
+    (h : n • homLinearEquiv X Y φ = CoefficientHom.ofHom ℚ f) : IsIso φ ↔ IsIsogeny f := by
+  -- With rational coefficients, `f` is the unit multiple `n • φ` of `φ`.
+  have hφ : (homLinearEquiv X Y).symm (CoefficientHom.ofHom ℚ f) =
+      Units.mk0 (n : ℚ) (Int.cast_ne_zero.mpr hn) • φ := by
+    rw [LinearEquiv.symm_apply_eq, ← h, Units.smul_mk0, map_smul, Int.cast_smul_eq_zsmul]
+  rw [← isIso_rat_coefficientFunctor_map_iff_isIsogeny, coefficientFunctor_map, hφ]
+  simp only [isIso_comp_left_iff, isIso_comp_right_iff, Units.isIso_smul_iff]
+
+/-- Two abelian varieties are isomorphic with rational coefficients exactly when there is an
+isogeny from one to the other. -/
+theorem WithCoefficients.nonempty_iso_iff_exists_isIsogeny {X Y : WithCoefficients ℚ K} :
+    Nonempty (X ≅ Y) ↔ ∃ f : X.toAbelianVariety ⟶ Y.toAbelianVariety, IsIsogeny f := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨f, hf⟩ ↦ ?_⟩
+  · obtain ⟨n, f, hn, hf⟩ := CoefficientHom.exists_zsmul_eq_ofHom (homLinearEquiv X Y e.hom)
+    exact ⟨f, (isIso_iff_isIsogeny_of_zsmul_eq_ofHom hn hf).mp inferInstance⟩
+  · have := hf.isIso_coefficientFunctor_map ℚ
+    exact ⟨coefficientIso ℚ f⟩
+
+/-- **An isogeny identifies the rational endomorphism algebras**: it becomes an isomorphism with
+rational coefficients, and conjugation by that isomorphism is an algebra equivalence
+(`AbelianVariety.coefficientEndAlgEquiv`). -/
+noncomputable def IsIsogeny.end0AlgEquiv {f : A ⟶ B} (hf : IsIsogeny f) :
+    End0 A ≃ₐ[ℚ] End0 B :=
+  have := hf.isIso_coefficientFunctor_map ℚ
+  coefficientEndAlgEquiv (coefficientIso ℚ f)
+
+/-- The algebra equivalence induced by an isogeny `f` is conjugation by the rational isomorphism
+`AbelianVariety.coefficientIso ℚ f`. -/
+theorem IsIsogeny.end0AlgEquiv_def {f : A ⟶ B} (hf : IsIsogeny f) :
+    hf.end0AlgEquiv =
+      letI := hf.isIso_coefficientFunctor_map ℚ
+      coefficientEndAlgEquiv (coefficientIso ℚ f) :=
+  (rfl)
 
 /-- An endomorphism that is an isogeny maps to a unit of the scalar-extended endomorphism
 algebra if its rank is a unit in the coefficient ring. -/
