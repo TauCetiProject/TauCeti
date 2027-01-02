@@ -12,6 +12,7 @@ public import Mathlib.Topology.IsLocalHomeomorph
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.ProperAction.Covering
 import TauCeti.Topology.Homotopy.Covering
 
 /-!
@@ -42,12 +43,13 @@ of a compact connected Lie group `G` is open in its centralizer `C`, as both hav
   `G ⧸ H → G ⧸ K` is a local homeomorphism.
 * `Subgroup.isCoveringMap_quotientMapOfLE`: if moreover `K` is closed and `G ⧸ H` is compact, it is
   a covering map.
-* `Subgroup.isCoveringMap_quotientMapOfLE_of_isOpen_normalCore`: it is also a covering map if the
-  normal core of `H` in `K` is open in `K`, for instance if `H` is open of finite index in `K`.
-  The proof uses `Subgroup.exists_isOpen_inv_mul_mem` and
-  `Subgroup.mk_mul_eq_mk_mul_iff_of_mem_normalCore`.
 * `Subgroup.eq_of_isOpen_subgroupOf_of_simplyConnectedSpace`: if moreover `G ⧸ H` is
   path-connected and `G ⧸ K` is simply connected, then `H = K`.
+* `Subgroup.isCoveringMap_quotientMapOfLE_of_isOpen_normalCore`: for `H ≤ K`, the projection
+  `G ⧸ H → G ⧸ K` is also a covering map if the normal core of `H` in `K` is open in `K`, for
+  instance if `H` is open and of finite index in `K`.
+* `Subgroup.exists_isOpen_inv_mul_mem`: for a subgroup `N` open in `K` there is an open `V ∋ 1` in
+  `G` with `V⁻¹ V ∩ K ⊆ N`.
 
 ## References
 
@@ -57,7 +59,7 @@ of a compact connected Lie group `G` is open in its centralizer `C`, as both hav
 
 public section
 
-open Topology
+open Topology TauCeti
 
 namespace Subgroup
 
@@ -119,66 +121,43 @@ theorem isCoveringMap_quotientMapOfLE [CompactSpace (G ⧸ H)] (h : H ≤ K)
   have : IsClosed (H : Set G) := isClosed_of_isOpen_subgroupOf h hK hH
   exact isLocalHomeomorph_iff_isCoveringMap.mp (isLocalHomeomorph_quotientMapOfLE h hH)
 
-omit [TopologicalSpace G] [IsTopologicalGroup G] in
-/-- If `v⁻¹ w` lies in the normal core of `H` in `K`, then for `k, l ∈ K` the cosets `g v k H` and
-`g w l H` are equal exactly when `k H = l H`. -/
-@[to_additive /-- If `-v + w` lies in the normal core of `H` in `K`, then for `k, l ∈ K` the cosets
-`g + v + k + H` and `g + w + l + H` are equal exactly when `k + H = l + H`. -/]
-theorem mk_mul_eq_mk_mul_iff_of_mem_normalCore (g : G) {v w : G} {hk : v⁻¹ * w ∈ K}
-    (hvw : (⟨_, hk⟩ : K) ∈ (H.subgroupOf K).normalCore) {k l : K} :
-    ((g * v * k : G) : G ⧸ H) = (g * w * l : G) ↔ (k : K ⧸ H.subgroupOf K) = l := by
-  have hn := normalCore_le _ ((H.subgroupOf K).normalCore_normal.conj_mem _ hvw k⁻¹)
-  rw [QuotientGroup.eq, QuotientGroup.eq, ← (H.subgroupOf K).mul_mem_cancel_left hn, mem_subgroupOf]
-  simp [mul_assoc]
-
 /-- **The projection to the coset space of a larger subgroup is a covering map** when the normal
 core of the smaller subgroup in the larger one is open in it: for `H ≤ K`, the projection
 `G ⧸ H → G ⧸ K` is a covering map if `H` is open and normal in `K`, or if `H` is open and of finite
 index in `K`. Neither subgroup needs to be closed. -/
-@[to_additive /-- **The projection to the coset space of a larger additive subgroup is a covering
-map** when the normal core of the smaller subgroup in the larger one is open in it, for instance
-when the smaller subgroup is open and of finite index. Neither subgroup needs to be closed. -/]
 theorem isCoveringMap_quotientMapOfLE_of_isOpen_normalCore (h : H ≤ K)
     (hH : IsOpen ((H.subgroupOf K).normalCore : Set K)) : IsCoveringMap (quotientMapOfLE h) := by
-  have hl := isLocalHomeomorph_quotientMapOfLE h (isOpen_mono (normalCore_le _) hH)
   obtain ⟨V, hVo, hV1, hVN⟩ := exists_isOpen_inv_mul_mem hH
-  let _ : TopologicalSpace (K ⧸ H.subgroupOf K) := ⊥
-  have : DiscreteTopology (K ⧸ H.subgroupOf K) := ⟨rfl⟩
-  refine IsFiberBundle.isCoveringMap (F := K ⧸ H.subgroupOf K) <|
-    QuotientGroup.mk_surjective.forall.2 fun g ↦ ?_
-  have : Nonempty ((G ⧸ K) → G ⧸ H) := ⟨fun _ ↦ (g : G ⧸ H)⟩
-  -- The sheets over `g V K / K` are the sets `g V k H / H`, for `k H` in `K / H`.
-  have key {v w : G} (hv : v ∈ V) (hw : w ∈ V) (k l : K)
-      (he : ((g * v : G) : G ⧸ K) = (g * w : G)) :
-      ((g * v * k : G) : G ⧸ H) = (g * w * l : G) ↔ (k : K ⧸ H.subgroupOf K) = l := by
-    rw [QuotientGroup.eq, mul_inv_rev, mul_assoc, inv_mul_cancel_left] at he
-    exact mk_mul_eq_mk_mul_iff_of_mem_normalCore g (hVN v hv w hw he)
-  let p (v : G) : G ⧸ K := (g * v : G)
-  let s (k : K ⧸ H.subgroupOf K) (v : G) : G ⧸ H := (g * v * (k.out : G) : G)
-  have hps (k v) : quotientMapOfLE h (s k v) = p v := by simp [s, p]
-  have hS (k) : IsOpen (s k '' V) :=
-    (QuotientGroup.isOpenMap_coe.comp ((isOpenMap_mul_right _).comp (isOpenMap_mul_left g))) _ hVo
-  have hW : IsOpen (p '' V) := (QuotientGroup.isOpenMap_coe.comp (isOpenMap_mul_left g)) _ hVo
-  have hsurj (k) : Set.SurjOn (quotientMapOfLE h) (s k '' V) (p '' V) := by
-    rintro _ ⟨v, hv, rfl⟩
-    exact ⟨_, ⟨v, hv, rfl⟩, hps k v⟩
-  refine ⟨hW.trivializationDiscrete (fun k ↦ s k '' V) _ (fun k T hT ↦ ⟨fun ho ↦
-    (ho.preimage hl.continuous).inter (hS k), fun ho ↦ ?_⟩) (fun k ↦ ?_) hsurj
-      (fun k l hkl ↦ Set.disjoint_left.2 ?_) ?_, ⟨1, hV1, by simp [p]⟩⟩
-  · rw [← Set.inter_eq_left.2 (hT.trans (hsurj k)), ← Set.image_preimage_inter]
-    exact hl.isOpenMap _ ho
-  · rintro _ ⟨v, hv, rfl⟩ _ ⟨w, hw, rfl⟩ he
-    rw [hps, hps] at he
-    exact (key hv hw _ _ he).2 rfl
-  · rintro _ ⟨v, hv, rfl⟩ ⟨w, hw, he⟩
-    have he' := congrArg (quotientMapOfLE h) he
-    rw [hps, hps] at he'
-    exact hkl (by simpa using ((key hw hv _ _ he').1 he).symm)
-  · refine QuotientGroup.mk_surjective.forall.2 ?_
-    rintro x ⟨v, hv, he⟩
-    refine Set.mem_iUnion.2 ⟨((⟨_, QuotientGroup.eq.1 he⟩ : K) : K ⧸ _), v, hv, ?_⟩
-    exact ((key hv hv _ ⟨_, QuotientGroup.eq.1 he⟩ rfl).2 (QuotientGroup.out_eq' _)).trans
-      (congrArg QuotientGroup.mk (mul_inv_cancel_left (g * v) x))
+  have hop : H.op ≤ K.op := op_le_op_iff.2 h
+  -- `K` acts on `G` by right translations, and `k` moves `g V` to meet itself only if
+  -- `k ∈ V⁻¹ V ∩ K`.
+  have hcov : IsCoveringMap (Setoid.map_of_le
+      (MulAction.orbitRel_subgroup_le (α := G) (H.op.subgroupOf K.op))) := by
+    refine isCoveringMap_map_of_le_orbitRel_subgroup_le_of_exists_mem_nhds G fun g ↦
+      ⟨(g * ·) '' V, (isOpenMap_mul_left g _ hVo).mem_nhds ⟨1, hV1, mul_one g⟩, ?_⟩
+    rintro ⟨k, hk⟩ ⟨_, ⟨_, ⟨v, hv, rfl⟩, rfl⟩, w, hw, hvw⟩
+    obtain rfl : k = MulOpposite.op (v⁻¹ * w) := by
+      rw [eq_comm, ← MulOpposite.unop_inj, MulOpposite.unop_op, inv_mul_eq_iff_eq_mul]
+      simpa [Subgroup.smul_def, mul_assoc] using hvw
+    intro b
+    have := hVN v hv w hw hk (⟨_, b.property⟩ : K)⁻¹
+    simpa [mem_subgroupOf, mul_assoc] using this
+  have hcomp := hcov.comp_homeomorph (MulAction.orbitRelQuotientSubgroupOfHomeomorph hop).symm
+  rw [MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm,
+    MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hop] at hcomp
+  -- By definition `G ⧸ H` is the orbit space `MulAction.orbitRel.Quotient H.op G`, and both
+  -- projections send the class of `g` to the class of `g`.
+  exact hcomp
+
+/-- **The projection to the coset space of a larger additive subgroup is a covering map** when the
+normal core of the smaller subgroup in the larger one is open in it, for instance when the smaller
+subgroup is open and of finite index. Neither subgroup needs to be closed. -/
+theorem _root_.AddSubgroup.isCoveringMap_quotientMapOfLE_of_isOpen_normalCore {G : Type*}
+    [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G] {H K : AddSubgroup G} (h : H ≤ K)
+    (hH : IsOpen ((H.addSubgroupOf K).normalCore : Set K)) :
+    IsCoveringMap (AddSubgroup.quotientMapOfLE h) :=
+  Subgroup.isCoveringMap_quotientMapOfLE_of_isOpen_normalCore (G := Multiplicative G)
+    (H := AddSubgroup.toSubgroup H) (K := AddSubgroup.toSubgroup K) h hH
 
 /-- **A subgroup open in a larger subgroup with simply connected coset space is equal to it**,
 when its own coset space is compact and path-connected: if `H ≤ K` with `H` open in the closed

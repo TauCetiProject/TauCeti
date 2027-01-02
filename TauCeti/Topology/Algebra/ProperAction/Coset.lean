@@ -26,6 +26,11 @@ A subgroup `N` of `G` may act properly on `G ⧸ K` even if `K` is not compact. 
 `N → G ⧸ K` (`QuotientGroup.properSMul_of_mul_eq_univ_of_isCompact_inf`): then `G ⧸ K` is the
 quotient of `N` by `N ∩ K`. An example is `G = ℝ × ℝ` with `K = 0 × ℝ` and `N` a line other than
 `K`.
+
+The condition `G = N K` is not needed if `N` is the kernel of a continuous homomorphism `f : G → A`
+which is a proper map on `K` (`QuotientGroup.properSMul_ker_of_isProperMap`). If `n y k` and `y`
+stay in compact sets, for `n ∈ N`, `y ∈ G` and `k ∈ K`, then so does `f k = f (y⁻¹ (n y k))`, and
+hence also `k` and `n`. Here `G` can be any topological group.
 -/
 
 public section
@@ -82,3 +87,57 @@ theorem QuotientGroup.properSMul_of_mul_eq_univ_of_isCompact_inf {G : Type*} [Gr
   convert hNK
   ext n
   simp [Subgroup.smul_def, and_comm]
+
+open Filter Topology in
+/-- **The kernel of a homomorphism that is proper on a subgroup acts properly on the cosets.** Let
+`f : G → A` be a continuous homomorphism from a topological group and let `L` be a subgroup of `G`
+such that `f` is a proper map on `L`. Then the kernel of `f` acts properly on `G ⧸ L`. Here `L` need
+not be compact or closed, `f` need not be surjective on `L`, and `G` need not be locally compact. No
+compatibility of the topology of `A` with its multiplication is used. -/
+theorem QuotientGroup.properSMul_ker_of_isProperMap {G A : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [Group A] [TopologicalSpace A] {f : G →* A} {L : Subgroup G}
+    (hf : Continuous f) (hL : IsProperMap fun l : L ↦ f l) :
+    ProperSMul f.ker (G ⧸ L) := by
+  refine properSMul_iff_continuousSMul_ultrafilter_tendsto.2 ⟨inferInstance, fun 𝒰 p q h𝒰 ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective p
+  obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective q
+  rw [nhds_prod_eq, tendsto_prod_iff'] at h𝒰
+  -- An ultrafilter on the triples `(n, y, l)` which lies over `𝒰` along `(n, y, l) ↦ (n, y L)`,
+  -- such that `n y l` tends to `a` and `y` tends to `b`.
+  let ℱ : Filter (f.ker × G × L) := comap (fun t ↦ (t.1, (t.2.1 : G ⧸ L))) 𝒰 ⊓
+    comap (fun t ↦ ((t.1 : G) * t.2.1 * t.2.2, t.2.1)) (𝓝 a ×ˢ 𝓝 b)
+  have hℱ : ℱ.NeBot := by
+    refine ((basis_sets _).comap _ |>.inf
+      (((basis_sets _).prod (basis_sets _)).comap _)).neBot_iff.2 ?_
+    rintro ⟨U, V, W⟩ ⟨hU, hV, hW⟩
+    obtain ⟨⟨n, _⟩, ⟨hn, x, hx, hxn⟩, y, hy, rfl⟩ := 𝒰.nonempty_of_mem (inter_mem (inter_mem hU
+      (h𝒰.1 (QuotientGroup.isOpenMap_coe.image_mem_nhds hV)))
+        (h𝒰.2 (QuotientGroup.isOpenMap_coe.image_mem_nhds hW)))
+    have hl : ((n : G) * y)⁻¹ * x ∈ L := QuotientGroup.eq.1 hxn.symm
+    exact ⟨(n, y, ⟨_, hl⟩), hn, by simpa [mul_assoc] using hx, hy⟩
+  let 𝒱 := Ultrafilter.of ℱ
+  have h1 : Tendsto (fun t : f.ker × G × L ↦ (t.1, (t.2.1 : G ⧸ L))) 𝒱 𝒰 :=
+    tendsto_comap.mono_left ((Ultrafilter.of_le ℱ).trans inf_le_left)
+  have h2 : Tendsto (fun t : f.ker × G × L ↦ ((t.1 : G) * t.2.1 * t.2.2, t.2.1)) 𝒱
+      (𝓝 a ×ˢ 𝓝 b) :=
+    tendsto_comap.mono_left ((Ultrafilter.of_le ℱ).trans inf_le_right)
+  rw [tendsto_prod_iff'] at h2
+  obtain ⟨h2, h3⟩ := h2
+  -- So `f l = f (y⁻¹ (n y l))` tends to `f (b⁻¹ a)`, and `l` converges.
+  have h4 : Tendsto (fun l : L ↦ f l) (𝒱.map fun t ↦ t.2.2) (𝓝 (f (b⁻¹ * a))) := by
+    rw [Ultrafilter.coe_map, tendsto_map'_iff]
+    refine ((hf.tendsto _).comp (h3.inv.mul h2)).congr fun t ↦ ?_
+    simp [f.mem_ker.1 t.1.property]
+  obtain ⟨l, hl, hl'⟩ := (isProperMap_iff_ultrafilter.1 hL).2 h4
+  rw [Ultrafilter.coe_map] at hl'
+  have hker : a * (l : G)⁻¹ * b⁻¹ ∈ f.ker := by simp [MonoidHom.mem_ker, hl]
+  refine ⟨⟨_, hker⟩, ?_, ?_⟩
+  · simp [Subgroup.smul_def]
+  · -- The limit of `n = (n y l) l⁻¹ y⁻¹` along `𝒱` is its limit along `𝒰`.
+    have h5 : Tendsto (fun t : f.ker × G × L ↦ t.1) 𝒱 (𝓝 ⟨_, hker⟩) := by
+      refine tendsto_subtype_rng.2 ((h2.mul ((continuous_subtypeVal.tendsto l).comp
+        (tendsto_map.mono_right hl')).inv).mul h3.inv |>.congr fun t ↦ ?_)
+      simp
+    have h6 : 𝒱.map (fun t ↦ (t.1, (t.2.1 : G ⧸ L))) = 𝒰 := Ultrafilter.eq_of_le h1
+    rw [← h6, Ultrafilter.coe_map, tendsto_map'_iff]
+    exact h5
