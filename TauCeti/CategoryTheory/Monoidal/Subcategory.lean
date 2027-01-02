@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Mon
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
+import TauCeti.CategoryTheory.Equivalence.FullSubcategory
+import TauCeti.CategoryTheory.Monoidal.Functor
 import TauCeti.CategoryTheory.Monoidal.Subcategory.Top
 
 /-!
@@ -360,6 +362,8 @@ namespace CategoryTheory.Equivalence
 
 section congrFullSubcategory
 
+open MonoidalCategory
+
 variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
   {P : ObjectProperty C} {Q : ObjectProperty D} [P.IsMonoidal] [Q.IsMonoidal]
   [Q.IsClosedUnderIsomorphisms] (e : C ≌ D) [e.functor.Monoidal]
@@ -410,14 +414,28 @@ lemma congrFullSubcategory_inverse_μ_hom [e.inverse.Monoidal] (X Y : Q.FullSubc
 /-- The restriction of a monoidal equivalence to monoidal full subcategories is a monoidal
 equivalence. -/
 instance isMonoidal_congrFullSubcategory [e.inverse.Monoidal] [e.IsMonoidal] :
-    (e.congrFullSubcategory h).IsMonoidal where
-  leftAdjoint_ε := by
-    ext
-    simpa [congrFullSubcategory] using e.unitIso_hom_app_comp_inverse_map_η_functor.symm
-  leftAdjoint_μ X Y := by
-    ext
-    simpa [congrFullSubcategory] using
-      Adjunction.IsMonoidal.leftAdjoint_μ (adj := e.toAdjunction) X.obj Y.obj
+    (e.congrFullSubcategory h).IsMonoidal :=
+  -- The unit is that of `e` on underlying morphisms, so it is monoidal. In both conditions, the
+  -- inverse of the restriction acts on underlying morphisms as `e.inverse`, by definition.
+  have : NatTrans.IsMonoidal (e.congrFullSubcategory h).unit :=
+    { unit := by
+        ext
+        have hu := NatTrans.IsMonoidal.unit (τ := e.unit)
+        rw [Functor.LaxMonoidal.id_ε, Category.id_comp, Functor.LaxMonoidal.comp_ε] at hu ⊢
+        rw [ObjectProperty.FullSubcategory.comp_hom, congrFullSubcategory_inverse_ε_hom]
+        exact (e.congrFullSubcategory_unitIso_hom_app_hom h (𝟙_ _)).trans <| hu.trans <|
+          congrArg (_ ≫ e.inverse.map ·) (e.congrFullSubcategory_ε_hom h).symm
+      tensor X Y := by
+        ext
+        have hu := NatTrans.IsMonoidal.tensor (τ := e.unit) X.obj Y.obj
+        have hX := e.congrFullSubcategory_unitIso_hom_app_hom h
+        rw [Functor.LaxMonoidal.id_μ, Category.id_comp, Functor.LaxMonoidal.comp_μ] at hu ⊢
+        rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+          congrFullSubcategory_inverse_μ_hom]
+        exact (hX (X ⊗ Y)).trans <| hu.trans <|
+          congrArg₂ (· ≫ ·) (congrArg₂ (· ⊗ₘ ·) (hX X).symm (hX Y).symm)
+            (congrArg (_ ≫ e.inverse.map ·) (e.congrFullSubcategory_μ_hom h X Y).symm) }
+  isMonoidal_of_isMonoidal_unit _
 
 end congrFullSubcategory
 

@@ -407,6 +407,16 @@ theorem puncturedDiscFrobeniusInv_puncturedDiscFrobenius (hr : 0 < r) (x : D (q 
         (le_mul_of_one_le_left hr.le (Nat.one_le_cast.2 Nat.card_pos)) x := by
   rw [puncturedDiscFrobeniusInv_apply, puncturedDiscFrobeniusEquiv_symm_puncturedDiscFrobenius]
 
+/-- The Frobenius `B_(0,q r] → B_(0,r]` undoes the inverse Frobenius of `B_(0,q r]`, up to
+restriction. -/
+@[simp]
+theorem puncturedDiscFrobenius_puncturedDiscFrobeniusInv (hr : 0 < q * r) (x : D (q * r)) :
+    puncturedDiscFrobenius hpow hπ hc r (puncturedDiscFrobeniusInv hpow hπ hc hr x) =
+      puncturedDiscRestrict hpow hπ hc (le_mul_of_one_le_left
+        (pos_of_mul_pos_right hr (Nat.cast_nonneg _)).le (Nat.one_le_cast.2 Nat.card_pos)) x := by
+  rw [puncturedDiscFrobeniusInv_apply, ← puncturedDiscRestrict_puncturedDiscFrobenius,
+    puncturedDiscFrobenius_puncturedDiscFrobeniusEquiv_symm]
+
 /-- The inverse Frobenius is injective. -/
 theorem puncturedDiscFrobeniusInv_injective (hr : 0 < r) :
     Function.Injective (puncturedDiscFrobeniusInv hpow hπ hc hr) :=

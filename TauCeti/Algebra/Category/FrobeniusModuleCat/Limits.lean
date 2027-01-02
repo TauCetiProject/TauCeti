@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Limits.Creates
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
-import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Equalizers
+import TauCeti.CategoryTheory.Idempotents.Split
 
 /-!
 # Limits and colimits of linearized Frobenius modules
@@ -162,11 +162,9 @@ instance [HasColimitsOfSize.{v, w} (ModuleCat.{u} S)] :
     HasColimitsOfSize.{v, w} (FrobeniusModuleCat σ) :=
   hasColimits_of_hasColimits_createsColimits (forget σ)
 
-/-- Idempotent endomorphisms of linearized Frobenius modules split, for every scalar endomorphism:
-the image of `p` is the coequalizer of `p` and the identity. -/
+/-- Idempotent endomorphisms of linearized Frobenius modules split, for every scalar
+endomorphism. -/
 instance : IsIdempotentComplete (FrobeniusModuleCat σ) :=
-  Idempotents.isIdempotentComplete_iff_opposite.mp <|
-    (Idempotents.isIdempotentComplete_iff_hasEqualizer_of_id_and_idempotent _).mpr
-      fun _ _ _ ↦ inferInstance
+  isIdempotentComplete_of_hasCoequalizers _
 
 end TauCeti.FrobeniusModuleCat
