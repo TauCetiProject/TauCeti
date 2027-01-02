@@ -7,6 +7,9 @@ module
 
 public import TauCeti.FieldTheory.GaloisGroups.Orbits
 public import TauCeti.GroupTheory.Perm.Partition
+import TauCeti.Dynamics.PeriodicPts.Basic
+import TauCeti.Dynamics.PeriodicPts.Finite
+import TauCeti.FieldTheory.Separable.OfRootCount
 
 /-!
 # Intrinsic cycle types of a polynomial Galois group
@@ -20,6 +23,11 @@ Every member has sum equal to the number of distinct roots and least common mult
 the order of `p.Gal`. For separable polynomials the sum is `p.natDegree`. No separability or
 irreducibility is required to define the invariant: for an inseparable polynomial it describes
 the action on its distinct roots.
+
+The cycle types can also be read off from the intrinsic action on the roots in the splitting field
+(`Polynomial.Gal.mem_cycleTypes_iff_exists_toPermHom`). If an automorphism of some extension moves
+a root of `p ≠ 0` through `p.natDegree` distinct values before returning to it, then
+`{p.natDegree}` is a cycle type (`Polynomial.Gal.singleton_natDegree_mem_cycleTypes`).
 
 The construction uses `Polynomial.Gal.galActionHom`, its equivariant comparison
 `Polynomial.Gal.galActionHom_eq_permCongr`, and `Equiv.Perm.fullCycleType_permCongr`.
@@ -128,5 +136,56 @@ theorem lcm_dvd_natCard_of_mem_cycleTypes {t : Multiset ℕ}
   rw [Equiv.Perm.fullCycleType_def, Equiv.Perm.lcm_parts_partition,
     orderOf_injective _ (Gal.galActionHom_injective p p.SplittingField)]
   exact orderOf_dvd_natCard g
+
+omit E [Field E] [Algebra F E] [Fact ((p.map (algebraMap F E)).Splits)] in
+open scoped Classical in
+/-- The Galois cycle types are the full cycle types of the intrinsic action
+`Polynomial.Gal.galActionAux` on the roots in the splitting field. -/
+theorem mem_cycleTypes_iff_exists_toPermHom {t : Multiset ℕ} :
+    t ∈ Gal.cycleTypes p ↔
+      ∃ g : p.Gal,
+        (MulAction.toPermHom p.Gal (p.rootSet p.SplittingField) g).fullCycleType = t := by
+  let : Fact ((p.map (algebraMap F p.SplittingField)).Splits) :=
+    ⟨IsSplittingField.splits p.SplittingField p⟩
+  rw [Gal.mem_cycleTypes_iff p p.SplittingField]
+  refine exists_congr fun g ↦ ?_
+  have h : (rootsEquivRootsAux p p.SplittingField).permCongr
+      (MulAction.toPermHom p.Gal (p.rootSet p.SplittingField) g) =
+        galActionHom p p.SplittingField g :=
+    Equiv.ext fun x ↦ by
+      simp only [Equiv.permCongr_apply, galActionHom, MulAction.toPermHom_apply,
+        MulAction.toPerm_apply, smul_def]
+  rw [← h, Equiv.Perm.fullCycleType_permCongr]
+
+omit [Fact ((p.map (algebraMap F E)).Splits)] in
+variable {p E} in
+/-- **A cycle through all the roots.** If an automorphism `σ` of an extension of `F` moves some root
+of a nonzero polynomial `p` through `p.natDegree` distinct values before returning to it, then the
+Galois group of `p` contains a permutation of the roots with the single cycle length `p.natDegree`.
+That `p` splits in the extension follows from the hypotheses and need not be assumed. -/
+theorem singleton_natDegree_mem_cycleTypes (hp : p ≠ 0) {σ : E ≃ₐ[F] E} {x : E}
+    (hx : aeval x p = 0) (hσ : Function.minimalPeriod σ x = p.natDegree) :
+    {p.natDegree} ∈ Gal.cycleTypes p := by
+  classical
+  have hmem : x ∈ p.rootSet E := (mem_rootSet_of_ne hp).2 hx
+  -- The orbit of `x` fills the root set, so `p` splits in `E`.
+  have hcard : Fintype.card (p.rootSet E) = p.natDegree := by
+    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
+    exact (ncard_rootSet_le p E).antisymm <| hσ ▸
+      (rootSet_mapsTo (p := p) (σ : E →ₐ[F] E)).minimalPeriod_le_ncard (rootSet_finite p E) hmem
+  have : Fact (p.map (algebraMap F E)).Splits := ⟨splits_map_of_natDegree_le_card_rootSet hcard.ge⟩
+  refine (Gal.mem_cycleTypes_iff p E).2 ⟨Gal.restrict p E σ, ?_⟩
+  set π := Gal.galActionHom p E (Gal.restrict p E σ)
+  have hπ : Function.minimalPeriod π ⟨x, hmem⟩ = p.natDegree := by
+    rw [← hσ]
+    exact (Function.Semiconj.minimalPeriod_eq_of_injective
+      (fun y ↦ Gal.galActionHom_restrict p E σ y) Subtype.val_injective ⟨x, hmem⟩).symm
+  -- The cycle lengths are positive with sum `p.natDegree`, and `p.natDegree` is one of them.
+  obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem (hπ ▸ π.minimalPeriod_mem_fullCycleType ⟨x, hmem⟩)
+  have hsum := π.sum_fullCycleType
+  rw [ht, Multiset.sum_cons, hcard, Nat.add_eq_left, Multiset.sum_eq_zero_iff] at hsum
+  have ht0 : t = 0 := Multiset.eq_zero_of_forall_notMem fun k hk ↦
+    (Equiv.Perm.pos_of_mem_fullCycleType (ht ▸ Multiset.mem_cons_of_mem hk)).ne' (hsum k hk)
+  rw [ht, ht0, Multiset.cons_zero]
 
 end Polynomial.Gal

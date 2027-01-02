@@ -33,6 +33,8 @@ at most one with nonzero determinant.
 
 * `TauCeti.RatFunc.algHom_ext` and `TauCeti.RatFunc.algEquiv_ext`: a `k`-algebra homomorphism, or
   isomorphism, out of `k(X)` is determined by the image of `X`.
+* `AlgHom.apply_algebraMap_eq_of_apply_X`: a `k`-algebra homomorphism between algebras over
+  `k(X)` that respects the images of `X` respects the images of all of `k(X)`.
 * `TauCeti.RatFunc.adjoin_apply_X_eq_top`: the image of `X` under an isomorphism generates the
   target.
 * `TauCeti.RatFunc.transcendental_apply_X`: the image of `X` under an injective homomorphism is
@@ -79,6 +81,17 @@ theorem algHom_ext {σ τ : RatFunc K →ₐ[K] L} (h : σ X = τ X) : σ = τ :
 @[ext]
 theorem algEquiv_ext {σ τ : RatFunc K ≃ₐ[K] L} (h : σ X = τ X) : σ = τ :=
   AlgEquiv.coe_toAlgHom_injective (algHom_ext h)
+
+/-- **Linearity over `k(X)`**: let `L` and `M` be `k(X)`-algebras, with the `k`-algebra structures
+that `k(X)` induces. A `k`-algebra homomorphism `L → M` that respects the images of `X` respects the
+images of every rational function. -/
+theorem _root_.AlgHom.apply_algebraMap_eq_of_apply_X {M : Type*} [Semiring M] [Algebra K M]
+    [Algebra (RatFunc K) L] [IsScalarTower K (RatFunc K) L] [Algebra (RatFunc K) M]
+    [IsScalarTower K (RatFunc K) M] (φ : L →ₐ[K] M)
+    (h : φ (algebraMap (RatFunc K) L X) = algebraMap (RatFunc K) M X) (r : RatFunc K) :
+    φ (algebraMap (RatFunc K) L r) = algebraMap (RatFunc K) M r :=
+  DFunLike.congr_fun (algHom_ext (σ := φ.comp (IsScalarTower.toAlgHom K (RatFunc K) L))
+    (τ := IsScalarTower.toAlgHom K (RatFunc K) M) (by simpa using h)) r
 
 section Ring
 
