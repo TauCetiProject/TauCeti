@@ -52,7 +52,8 @@ repeated generator vanishes (`Module.Basis.exists_prod_map_ι_eq_smul_exteriorAl
 
 An element annihilated by the contractions with all the coordinates of a basis is the scalar given
 by its coefficient at the empty index set
-(`Module.Basis.eq_algebraMap_of_contractLeft_coord_eq_zero`).
+(`Module.Basis.eq_algebraMap_of_contractLeft_coord_eq_zero`). Such an element of positive degree is
+zero (`Module.Basis.eq_zero_of_contractLeft_coord_eq_zero`).
 
 Independently of a basis, `ExteriorAlgebra.contractLeft_map` states naturality under a linear
 map: pull back the contracting functional and then map the contracted element. This follows
@@ -439,6 +440,17 @@ theorem _root_.Module.Basis.eq_algebraMap_of_contractLeft_coord_eq_zero
     rw [hproject, map_zero, zero_apply] at hcoord
     rw [← hcoord]
     simp [hs]
+
+/-- **An element of positive degree killed by every coordinate contraction is zero.** This holds
+over any commutative ring, with no torsion hypothesis, and for a basis indexed by any type. -/
+theorem _root_.Module.Basis.eq_zero_of_contractLeft_coord_eq_zero {I : Type w}
+    (b : Module.Basis I R M) {n : ℕ} {x : ExteriorAlgebra R M} (hx : x ∈ ⋀[R]^(n + 1) M)
+    (h : ∀ i, contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i) x = 0) : x = 0 := by
+  classical
+  let : LinearOrder I := linearOrderOfSTO WellOrderingRel
+  -- Such an element is a scalar, and its coefficient at the empty index set is zero.
+  rw [b.eq_algebraMap_of_contractLeft_coord_eq_zero x h,
+    b.exteriorAlgebra_repr_coe_of_card_ne ⟨x, hx⟩ (by simp), map_zero]
 
 /-- Creation of two distinct basis coordinates after contracting them in the reverse order is the
 projection onto exterior basis vectors containing both coordinates. -/

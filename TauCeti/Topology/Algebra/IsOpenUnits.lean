@@ -44,6 +44,8 @@ governs the limit of a stationary iteration `x ↦ G x + c`.
 
 * `IsOpenUnits.continuousAt_ringInverse`: `Ring.inverse` is continuous at every unit of a ring
   with open units.
+* `ContinuousAt.ringInverse`: the ring inverse of a family continuous at a point where it takes a
+  unit value is continuous there.
 * `IsOpenUnits.continuous_ringInverse_of_isOpen_nonunits`: `Ring.inverse` is continuous when
   moreover the nonunits form an open set.
 * `IsOpenUnits.of_nhds_one`: a monoid with separately continuous multiplication has open units if,
@@ -263,6 +265,13 @@ theorem IsOpenUnits.continuousAt_ringInverse (u : Rˣ) : ContinuousAt Ring.inver
     exact Ring.inverse_unit v
   rw [this]
   exact Units.continuous_coe_inv.continuousAt
+
+/-- In a monoid with zero with open units, the ring inverse of a family continuous at a point where
+it takes a unit value is continuous there. -/
+theorem ContinuousAt.ringInverse {Y : Type*} [TopologicalSpace Y] {f : Y → R} {y : Y}
+    (hf : ContinuousAt f y) (hfy : IsUnit (f y)) :
+    ContinuousAt (fun y' ↦ Ring.inverse (f y')) y :=
+  (IsOpenUnits.continuousAt_ringInverse hfy.unit).comp_of_eq hf hfy.unit_spec.symm
 
 /-- If the nonunits of a monoid with zero with open units form an open set, then `Ring.inverse` is
 continuous: it is continuous at every unit, and locally zero at every nonunit. -/

@@ -1,0 +1,183 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Bastiaan Braams, Claude
+-/
+module
+
+public import Mathlib.FieldTheory.PolynomialGaloisGroup
+public import Mathlib.GroupTheory.GroupAction.Primitive
+public import TauCeti.Algebra.Polynomial.Indecomposable
+public import TauCeti.FieldTheory.RatFunc.Polynomial.Monodromy.Poly
+import TauCeti.FieldTheory.GaloisGroups.Blocks
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.ScalarTower
+import TauCeti.FieldTheory.RatFunc.Basic
+import TauCeti.FieldTheory.RatFunc.Map
+import TauCeti.FieldTheory.RatFunc.Polynomial.Luroth
+import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
+import TauCeti.FieldTheory.RatFunc.Transcendental
+
+/-!
+# The monodromy group of a polynomial
+
+Let `f` be a polynomial over a field `L`. The Galois group of `f(Y) - t` over the field `L(t)` of
+rational functions, acting on the roots, is the monodromy group of `f`. The polynomial `f(Y) - t` is
+irreducible for nonconstant `f`, and separable if moreover `f' ≠ 0`. If `x` is a root of it, then
+`f(x) = t`, and the fields between `L(t)` and `L(t, x)` correspond to the fields between `L(f)` and
+`L(X)`. These correspond to the decompositions `f = g ∘ h` by Lüroth's theorem. Hence for
+`deg f ≥ 2` and `f' ≠ 0` the monodromy group is primitive exactly when `f` is indecomposable.
+
+For `f = X`, the group acts on one point and is primitive, but `X` is not indecomposable. If
+`f' = 0`, the action does not determine whether `f` is indecomposable: in characteristic `2`, the
+polynomials `Y ^ 2 - t` and `Y ^ 4 - t` both have a single root.
+
+## Main results
+
+* `Polynomial.irreducible_monodromyPoly_iff`: `f(Y) - t` is irreducible exactly when `f` is not
+  constant.
+* `Polynomial.separable_monodromyPoly_iff`: `f(Y) - t` is separable exactly when `f` is constant or
+  `f' ≠ 0`.
+* `Polynomial.isAtom_adjoin_simple_iff_indecomposable`: if `f(x) = t`, then `L(t, x)` is a minimal
+  extension of `L(t)` exactly when `f` is indecomposable.
+* `Polynomial.isPreprimitive_gal_monodromyPoly_iff`: for `deg f ≥ 2` and `f' ≠ 0`, the monodromy
+  group is primitive exactly when `f` is indecomposable.
+
+## References
+
+* A. Schinzel, *Polynomials with Special Regard to Reducibility*, Encyclopedia of Mathematics and
+  its Applications 77, Cambridge University Press, 2000, §1.5, Lemma 4, p. 55.
+
+The proof that the group is primitive for indecomposable `f` is adapted from B. Braams, `lean-POLY`
+(<https://github.com/bjbraams/lean-POLY>), file `POLY/Composition/Monodromy.lean`.
+-/
+
+public section
+
+open scoped IntermediateField
+
+namespace Polynomial
+
+private theorem irreducible_monodromyPoly_of_field {K : Type*} [Field K] {f : K[X]}
+    (hf : 0 < f.natDegree) : Irreducible (monodromyPoly f) := by
+  -- it is irreducible over `K[t]`, and Gauss's lemma applies
+  have hirr : Irreducible (f.map C - C X) :=
+    irreducible_map_C_sub_C (by rw [natDegree_X]; exact Nat.coprime_one_right _)
+  have hprim : (f.map C - C X).IsPrimitive :=
+    hirr.isPrimitive (by rwa [natDegree_sub_C, natDegree_map, ← Nat.pos_iff_ne_zero])
+  have hmap : (f.map C - C X).map (algebraMap K[X] (RatFunc K)) = monodromyPoly f := by
+    rw [monodromyPoly_def, Polynomial.map_sub, Polynomial.map_map, map_C, RatFunc.algebraMap_X,
+      ← algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+  exact hmap ▸ hprim.irreducible_iff_irreducible_map_fraction_map.1 hirr
+
+section Domain
+
+variable {L : Type*} [CommRing L] [IsDomain L]
+
+/-- The polynomial `f(Y) - t` is irreducible over `L(t)` exactly when `f` is not constant. -/
+theorem irreducible_monodromyPoly_iff {f : L[X]} :
+    Irreducible (monodromyPoly f) ↔ 0 < f.natDegree := by
+  refine ⟨fun h ↦ natDegree_monodromyPoly f ▸ h.natDegree_pos, fun hf ↦ ?_⟩
+  let K := FractionRing L
+  have hC : (TauCeti.ratFuncMapRingHom L K).comp (algebraMap L (RatFunc L)) =
+      (algebraMap K (RatFunc K)).comp (algebraMap L K) := by
+    ext c
+    simp only [RingHom.comp_apply, RatFunc.algebraMap_eq_C, TauCeti.ratFuncMapRingHom_C]
+  have hprim := (isPrimitive_iff_ne_zero _).2 (monodromyPoly_ne_zero f)
+  apply hprim.irreducible_of_irreducible_map_of_injective (TauCeti.ratFuncMapRingHom L K).injective
+  rw [monodromyPoly_def, Polynomial.map_sub, Polynomial.map_map, hC, map_C,
+    TauCeti.ratFuncMapRingHom_X, ← Polynomial.map_map, ← monodromyPoly_def]
+  apply irreducible_monodromyPoly_of_field
+  rwa [natDegree_map_eq_of_injective (IsFractionRing.injective L K)]
+
+/-- The polynomial `f(Y) - t` is separable over `L(t)` exactly when `f` is constant or `f' ≠ 0`. -/
+theorem separable_monodromyPoly_iff {f : L[X]} :
+    (monodromyPoly f).Separable ↔ f.natDegree = 0 ∨ derivative f ≠ 0 := by
+  rcases Nat.eq_zero_or_pos f.natDegree with hf | hf
+  · obtain ⟨c, rfl⟩ := natDegree_eq_zero.1 hf
+    have hc : (RatFunc.C c - RatFunc.X : RatFunc L) ≠ 0 := by
+      rw [← neg_ne_zero, neg_sub]
+      exact TauCeti.RatFunc.X_sub_C_ne_zero c
+    rw [monodromyPoly_def, map_C, ← C_sub, RatFunc.algebraMap_eq_C, separable_C, isUnit_iff_ne_zero]
+    exact iff_of_true hc (.inl (natDegree_C c))
+  · rw [separable_iff_derivative_ne_zero (irreducible_monodromyPoly_iff.2 hf),
+      derivative_monodromyPoly, Ne, RatFunc.algebraMap_eq_C,
+      Polynomial.map_eq_zero_iff RatFunc.C_injective]
+    simp [hf.ne']
+
+end Domain
+
+variable {L : Type*} [Field L]
+
+section Atom
+
+variable {E : Type*} [Field E] [Algebra L E] [Algebra (RatFunc L) E] [IsScalarTower L (RatFunc L) E]
+
+/-- Let `x` be an element of an extension of `L(t)` with `f(x) = t`. Then `L(t, x)` is a minimal
+extension of `L(t)` exactly when `f` is indecomposable. -/
+theorem isAtom_adjoin_simple_iff_indecomposable {f : L[X]} {x : E}
+    (hx : aeval x f = algebraMap (RatFunc L) E RatFunc.X) :
+    IsAtom (RatFunc L)⟮x⟯ ↔ Indecomposable f := by
+  have hf := TauCeti.natDegree_pos_of_aeval_eq hx.symm
+  have hbot : (RatFunc L)⟮x⟯ = ⊥ ↔ f.natDegree = 1 := by
+    rw [TauCeti.IntermediateField.adjoin_simple_eq_bot_iff_natDegree_eq_one
+      (irreducible_monodromyPoly_iff.2 hf) (by rw [aeval_monodromyPoly, hx, sub_self]),
+      natDegree_monodromyPoly]
+  rcases Nat.eq_or_lt_of_le hf with hf₁ | hf₂
+  · exact iff_of_false (fun h ↦ h.ne_bot (hbot.2 hf₁.symm))
+      fun h ↦ absurd h.two_le_natDegree (by omega)
+  -- the fields between `L(f)` and `L(X)` correspond to those between `L(t)` and `L(t, x)`
+  obtain ⟨ψ, hψbot, hψtop⟩ :=
+    TauCeti.exists_algHom_map_adjoin_and_top_of_aeval_eq hx.symm
+  rw [indecomposable_iff_forall_le hf₂]
+  constructor
+  · intro h K hK
+    have hKbot : (⊥ : IntermediateField (RatFunc L) E).restrictScalars L ≤ K.map ψ :=
+      hψbot ▸ IntermediateField.map_mono ψ hK
+    let M : IntermediateField (RatFunc L) E := (IntermediateField.restrictScalarsOrderIso L).symm
+      ⟨K.map ψ, fun r ↦ hKbot ((IntermediateField.mem_restrictScalars L).2
+        (IntermediateField.algebraMap_mem ⊥ r))⟩
+    have hM : M.restrictScalars L = K.map ψ :=
+      IntermediateField.restrictScalars_restrictScalarsOrderIso_symm L _
+    have hMx : M ≤ (RatFunc L)⟮x⟯ := by
+      rw [← IntermediateField.restrictScalars_le_iff L, hM, ← hψtop]
+      exact IntermediateField.map_mono ψ le_top
+    refine (h.le_iff.1 hMx).imp (fun h' ↦ ?_) fun h' ↦ ?_ <;>
+      apply IntermediateField.map_injective ψ
+    · rw [← hM, h', hψbot]
+    · rw [← hM, h', hψtop]
+  · intro h
+    refine ⟨fun h' ↦ by have := hbot.1 h'; omega, fun M hM ↦ ?_⟩
+    have hmap : ((M.restrictScalars L).comap ψ).map ψ = M.restrictScalars L := by
+      apply IntermediateField.map_comap_eq_self
+      rw [AlgHom.fieldRange_eq_map, hψtop]
+      exact (IntermediateField.restrictScalars_le_iff L).2 hM.le
+    have hle : L⟮algebraMap L[X] (RatFunc L) f⟯ ≤ (M.restrictScalars L).comap ψ := by
+      rw [← IntermediateField.map_le_iff_le_comap, hψbot]
+      exact (IntermediateField.restrictScalars_le_iff L).2 bot_le
+    apply IntermediateField.restrictScalars_injective L
+    rcases h _ hle with h' | h'
+    · rw [← hmap, h', hψbot]
+    · refine absurd (IntermediateField.restrictScalars_injective L ?_) hM.ne
+      rw [← hmap, h', hψtop]
+
+end Atom
+
+/-- **The monodromy group of a polynomial is primitive exactly when the polynomial is
+indecomposable**, for `deg f ≥ 2` and `f' ≠ 0`. -/
+theorem isPreprimitive_gal_monodromyPoly_iff {f : L[X]} (hf : 2 ≤ f.natDegree)
+    (hsep : derivative f ≠ 0) :
+    MulAction.IsPreprimitive (monodromyPoly f).Gal
+        ((monodromyPoly f).rootSet (monodromyPoly f).SplittingField) ↔
+      Indecomposable f := by
+  have hirr : Irreducible (monodromyPoly f) := irreducible_monodromyPoly_iff.2 (by omega)
+  have hdeg : 1 < (monodromyPoly f).natDegree := by rwa [natDegree_monodromyPoly]
+  obtain ⟨x, hx⟩ := (SplittingField.splits (monodromyPoly f)).exists_eval_eq_zero
+    (by rw [degree_map]; exact (natDegree_pos_iff_degree_pos.1 (by omega)).ne')
+  rw [eval_map_algebraMap] at hx
+  rw [TauCeti.isPreprimitive_iff_isAtom_adjoin_simple hirr
+    (separable_monodromyPoly_iff.2 (.inr hsep)) hdeg ⟨x, mem_rootSet.2 ⟨hirr.ne_zero, hx⟩⟩]
+  rw [aeval_monodromyPoly, sub_eq_zero] at hx
+  exact isAtom_adjoin_simple_iff_indecomposable hx
+
+end Polynomial
