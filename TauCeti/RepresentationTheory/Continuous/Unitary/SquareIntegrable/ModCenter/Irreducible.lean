@@ -129,9 +129,7 @@ theorem exists_lintegral_normCoeffMod_sq_eq [μ.IsOpenPosMeasure]
     refine hC.lt_of_ne' fun hC0 ↦ hv₀ ?_
     have h0 : ∫⁻ x, ‖h.normCoeffMod v₀ v₀ x‖ₑ ^ 2 ∂μ = 0 := by simp [hall, hC0]
     have hcont := h.continuous_normCoeffMod hπ v₀ v₀
-    have hmeas : Measurable fun x ↦ ‖h.normCoeffMod v₀ v₀ x‖ₑ ^ 2 :=
-      ((ENNReal.continuous_pow 2).comp hcont.eNorm).measurable
-    rw [lintegral_eq_zero_iff hmeas] at h0
+    rw [lintegral_eq_zero_iff (h.continuous_enorm_normCoeffMod_sq hπ v₀ v₀).measurable] at h0
     have h1 : h.normCoeffMod v₀ v₀ = 0 := by
       refine (hcont.ae_eq_iff_eq μ continuous_zero).1 (h0.mono fun x hx ↦ ?_)
       simpa using hx

@@ -15,7 +15,6 @@ import TauCeti.RepresentationTheory.Continuous.Unitary.CompactModCenter
 import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.FiniteDimensional
 import TauCeti.RepresentationTheory.HamiltonUnits.Classification
 import TauCeti.Topology.Algebra.Algebra.Units
-import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # The irreducible unitary representations of the nonzero Hamilton quaternions
@@ -56,11 +55,8 @@ instance compactSpace_hamiltonUnits_quotient_center :
     CompactSpace (ℍ[ℝ]ˣ ⧸ Subgroup.center ℍ[ℝ]ˣ) := by
   have : IsModuleTopology ℝ ℍ[ℝ] := isModuleTopologyOfFiniteDimensional
   let t : ℝˣ := Units.mk0 2⁻¹ (by norm_num)
-  have := IsModuleTopology.compactSpace_units_quotient_zpowers ℝ ℍ[ℝ] (t := t)
+  exact IsModuleTopology.compactSpace_units_quotient_center ℝ ℍ[ℝ] (t := t)
     (tendsto_pow_atTop_nhds_zero_of_lt_one (by simp [t]) (by norm_num [t]))
-  have ht : Units.map (algebraMap ℝ ℍ[ℝ]).toMonoidHom t ∈ Subgroup.center ℍ[ℝ]ˣ :=
-    (Units.mem_center_iff_mem_range_algebraMap ℝ).2 ⟨t, rfl⟩
-  exact Subgroup.compactSpace_quotient_of_le (Subgroup.zpowers_le.2 ht)
 
 /-- **The centre of `ℍˣ` acts on `Symⁿ ⊗ Nrdˢ` by scalars of absolute value one if and only if
 `Re (n + 2s) = 0`.** -/

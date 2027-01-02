@@ -17,6 +17,7 @@ import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.RepresentationTheory.CharacterTable.Values
 import TauCeti.RepresentationTheory.Continuous.Hom
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
 # Artin representations of a field

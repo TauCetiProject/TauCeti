@@ -59,8 +59,9 @@ together generate a compact group of operators, and the theorem for this group a
   continuous matrix coefficients, of a group that is compact modulo a subgroup acting by scalars of
   absolute value one, is equivalent to a continuous unitary representation on
   `EuclideanSpace 𝕜 (Fin n)`.
-* `ContRepresentation.exists_isUnitary_matrixCoeff_eq`: its matrix coefficients are matrix
-  coefficients of a unitary representation.
+* `ContRepresentation.exists_isUnitary_matrixCoeff_eq`: the matrix coefficients of a
+  finite-dimensional continuous representation of a compact group are matrix coefficients of a
+  unitary one.
 * `TauCeti.isRepresentative_iff_exists_isUnitary`: a representative function is a matrix
   coefficient of a unitary representation on a standard model.
 

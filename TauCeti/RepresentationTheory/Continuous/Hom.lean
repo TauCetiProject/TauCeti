@@ -9,12 +9,14 @@ public import Mathlib.Analysis.Normed.Algebra.Basic
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 import TauCeti.Topology.Algebra.Group.Units
 
 /-!
@@ -30,9 +32,10 @@ When `V` is a normed space over a nontrivially normed field `𝕜` that is a nor
 integer homogeneity of the operator norm implies that any group admitting an injective
 representation continuous at `1` has no small subgroups
 (`ContRepresentation.hasNoSmallSubgroups_of_injective`), without assuming continuity of group
-multiplication or inversion. For the same reason a representation of a profinite group on such a
-space is continuous exactly when its kernel is open
-(`ContRepresentation.continuous_iff_isOpen_ker`); in particular, a continuous complex
+multiplication or inversion. For the same reason a representation of a nonarchimedean group on such
+a space is continuous exactly when its kernel is open
+(`ContRepresentation.continuous_iff_isOpen_ker`). This applies to the points of a reductive group
+over a nonarchimedean local field, and to profinite groups; in particular, a continuous complex
 representation of a profinite group, such as an absolute Galois group, factors through a finite
 quotient.
 
@@ -48,8 +51,8 @@ For the corresponding homomorphisms from unitary representations into `unitary (
 * `ContRepresentation.hasNoSmallSubgroups_of_injective`: a group with an injective representation
   on a normed space over a nontrivially normed field that is a normed `ℝ`-algebra, continuous at
   `1`, has no small subgroups.
-* `ContRepresentation.continuous_iff_isOpen_ker`: a representation of a profinite group on a
-  normed space over such a field is continuous if and only if its kernel is open.
+* `ContRepresentation.continuous_iff_isOpen_ker`: a representation of a nonarchimedean group on
+  a normed space over such a field is continuous if and only if its kernel is open.
 
 ## References
 
@@ -115,19 +118,20 @@ theorem hasNoSmallSubgroups_of_injective [TopologicalSpace G]
     rw [map_pow] at hn
     exact hn.le
 
-/-- **A representation of a profinite group on a normed space is continuous if and only if its
+/-- **A representation of a nonarchimedean group on a normed space is continuous if and only if its
 kernel is open**, for the operator-norm topology on `V →L[𝕜] V` and a nontrivially normed field
 `𝕜` that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`. A continuous representation kills every
 subgroup in a small enough neighbourhood of `1`, since `(V →L[𝕜] V)ˣ` has no small subgroups, and a
-profinite group has an open subgroup in every neighbourhood of `1`. Conversely, a homomorphism with
-open kernel is locally constant. Over a nonarchimedean field such as `ℚ_p` the forward direction
+nonarchimedean group, for instance a profinite one, has an open subgroup in every neighbourhood of
+`1`. Conversely, a homomorphism with open kernel is locally constant. Over a nonarchimedean field such as `ℚ_p` the forward direction
 fails: `ℤ_p` acts continuously on `ℚ_p` by `a ↦ (1 + p) ^ a`, with trivial kernel. -/
-theorem continuous_iff_isOpen_ker [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-    [TotallyDisconnectedSpace G] (π : ContRepresentation 𝕜 G V) :
+theorem continuous_iff_isOpen_ker [TopologicalSpace G] [NonarchimedeanGroup G]
+    (π : ContRepresentation 𝕜 G V) :
     Continuous π ↔ IsOpen (π.toMonoidHom.ker : Set G) := by
   refine ⟨fun hπ ↦ ?_, π.toMonoidHom.continuous_of_isOpen_ker⟩
   rw [← MonoidHom.ker_toHomUnits]
-  exact (π.toUnitsContinuousMonoidHom hπ).isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
+  exact (π.toUnitsContinuousMonoidHom hπ).isOpen_ker_of_nonarchimedean
+    (TauCeti.hasNoSmallSubgroups_units _)
 
 end NormedSpace
 

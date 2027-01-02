@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.CentralCharacter
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable
@@ -44,6 +45,8 @@ that are not unitary in `ModCenter/Essential.lean`.
 
 ## Main statements
 
+* `ContRepresentation.HasUnitaryCentralCharacter.tsum_enorm_normCoeffMod_sq`: Parseval's identity
+  for the functions `normCoeffMod`.
 * `ContRepresentation.IsSquareIntegrableMod.of_surjective`,
   `ContRepresentation.Equiv.isSquareIntegrableMod_iff`: invariance under surjective intertwining
   maps and under equivalence.
@@ -99,6 +102,21 @@ on `G ⧸ Z`. -/
 theorem continuous_normCoeffMod [TopologicalSpace G] (hπ : ∀ v, Continuous fun g ↦ π g v)
     (v w : V) : Continuous (h.normCoeffMod v w) :=
   QuotientGroup.continuous_liftPeriodic ((hπ v).inner continuous_const).norm _
+
+/-- The squares of the absolute values of the coefficients of a strongly continuous representation,
+as functions to `ℝ≥0∞`, are continuous on `G ⧸ Z`. -/
+theorem continuous_enorm_normCoeffMod_sq [TopologicalSpace G]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (v w : V) :
+    Continuous fun x ↦ ‖h.normCoeffMod v w x‖ₑ ^ 2 :=
+  (ENNReal.continuous_pow 2).comp (h.continuous_normCoeffMod hπ v w).eNorm
+
+/-- **Parseval's identity** for the coefficients of a unitary representation: the sum of
+`|⟪π(g) v, bᵢ⟫|²` over a Hilbert basis `b` is `‖v‖²`. -/
+theorem tsum_enorm_normCoeffMod_sq {ι : Type*} (hπ : π.IsUnitary) (b : HilbertBasis ι 𝕜 V) (v : V)
+    (x : G ⧸ Z) : ∑' i, ‖h.normCoeffMod v (b i) x‖ₑ ^ 2 = ‖v‖ₑ ^ 2 := by
+  induction x using QuotientGroup.induction_on with
+  | H g =>
+    simpa [← ofReal_norm, hπ.norm_map, norm_inner_symm] using b.tsum_eNorm_inner_sq (π g v)
 
 /-- Exchanging the two vectors inverts the variable. -/
 theorem normCoeffMod_inv [Z.Normal] (hπ : π.IsUnitary) (v w : V) (x : G ⧸ Z) :

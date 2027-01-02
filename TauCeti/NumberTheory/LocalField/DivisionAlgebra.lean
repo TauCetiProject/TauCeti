@@ -10,17 +10,12 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 public import TauCeti.RepresentationTheory.Smooth.Basic
-import Mathlib.Topology.Separation.Connected
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Continuous.Unitary.CompactModCenter
 import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.FiniteDimensional
 import TauCeti.RepresentationTheory.Smooth.FiniteDimensional
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.Topology.Algebra.Algebra.Units
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import TauCeti.Topology.Algebra.Group.Quotient.Basic
-import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The unit group of a division algebra over a local field
@@ -44,8 +39,6 @@ is `IsModuleTopology.compactSpace_units_quotient_zpowers`.
 * `TauCeti.compactSpace_units_quotient_center`: `Dˣ` is compact modulo its centre.
 * `Representation.finiteDimensional_of_isIrreducible_of_isSmooth_units`: irreducible smooth
   representations of `Dˣ` are finite-dimensional.
-* `TauCeti.nonarchimedeanGroup_units`: the units of a finite-dimensional algebra over a
-  nonarchimedean local field form a nonarchimedean group.
 * `ContRepresentation.IsTopologicallyIrreducible.finiteDimensional_units`,
   `ContRepresentation.IsTopologicallyIrreducible.isIrreducible_toRepresentation_units`,
   `ContRepresentation.IsTopologicallyIrreducible.isSmooth_toRepresentation_units`: irreducible
@@ -86,20 +79,10 @@ theorem exists_mem_center_compactSpace_units_quotient_zpowers :
 
 /-- The unit group of a finite-dimensional division algebra over a nonarchimedean local field is
 compact modulo its centre. -/
-theorem compactSpace_units_quotient_center : CompactSpace (Dˣ ⧸ Subgroup.center Dˣ) :=
-  have ⟨_, hz, _⟩ := exists_mem_center_compactSpace_units_quotient_zpowers K D
-  Subgroup.compactSpace_quotient_of_le (Subgroup.zpowers_le.2 hz)
-
-omit [IsDomain D] in
-/-- The units of a finite-dimensional algebra over a nonarchimedean local field form a
-nonarchimedean group: they are locally compact and totally disconnected. -/
-theorem nonarchimedeanGroup_units : NonarchimedeanGroup Dˣ := by
-  have := IsModuleTopology.isTopologicalRing K D
-  have := IsModuleTopology.isOpenUnits K D
-  have := ModuleTopology.locallyCompactSpace (Module.finBasis K D)
-  have : TotallyDisconnectedSpace D :=
-    (ModuleTopology.equivFunHomeomorph (Module.finBasis K D)).symm.totallyDisconnectedSpace
-  exact IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace
+theorem compactSpace_units_quotient_center : CompactSpace (Dˣ ⧸ Subgroup.center Dˣ) := by
+  obtain ⟨y, hy0, hy1⟩ := Valuation.IsNontrivial.exists_lt_one (v := ValuativeRel.valuation K)
+  exact IsModuleTopology.compactSpace_units_quotient_center K D
+    (t := Units.mk0 y (by simpa using hy0)) (isTopologicallyNilpotent_of_valuation_lt_one hy1)
 
 end TauCeti
 
@@ -152,7 +135,7 @@ include K in
 nonarchimedean local field **are smooth**. -/
 theorem isSmooth_toRepresentation_units (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
     (hπ : ∀ v, Continuous fun g ↦ π g v) : π.toRepresentation.IsSmooth := by
-  have := TauCeti.nonarchimedeanGroup_units K D
+  have := IsModuleTopology.nonarchimedeanGroup_units K D
   have := TauCeti.compactSpace_units_quotient_center K D
   exact hirr.isSmooth_toRepresentation hu hπ
 

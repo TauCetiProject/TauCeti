@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.Irreducible
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
+import TauCeti.MeasureTheory.Group.QuotientGroup
 import TauCeti.RepresentationTheory.Compact.Haar
 
 /-!
@@ -72,8 +73,7 @@ theorem finiteDimensional_of_isFiniteMeasure [CompleteSpace V] (μ : Measure (G 
     FiniteDimensional ℂ V := by
   have := hirr.nontrivial
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have hcont (w : V) : Continuous fun x ↦ ‖h.normCoeffMod v w x‖ₑ ^ 2 :=
-    (ENNReal.continuous_pow 2).comp (h.continuous_normCoeffMod hπ v w).eNorm
+  have hcont (w : V) := h.continuous_enorm_normCoeffMod_sq hπ v w
   obtain ⟨C, -, hint⟩ := hirr.exists_lintegral_normCoeffMod_sq_eq_right hu hπ h hv
     ((h.memLp_normCoeffMod_iff hπ v v).1 ((hu.isSquareIntegrableMod (μ := μ) hπ h).memLp v v))
   -- The constant is not zero, since the coefficient of `v` with itself is not zero at `1`.
@@ -93,11 +93,8 @@ theorem finiteDimensional_of_isFiniteMeasure [CompleteSpace V] (μ : Measure (G 
   · rw [← lintegral_tsum fun n ↦ (hcont _).measurable.aemeasurable]
     refine (lintegral_mono (g := fun _ ↦ ‖v‖ₑ ^ 2) fun x ↦ ?_).trans_lt
       (by simpa using ENNReal.mul_lt_top (by simp) (measure_lt_top μ _))
-    induction x using QuotientGroup.induction_on with
-    | H g =>
-      simpa [← ofReal_norm, hu.norm_map, norm_inner_symm] using
-        (tsum_comp_le_tsum_of_injective e.injective
-          fun i ↦ ‖⟪b i, π g v⟫_ℂ‖ₑ ^ 2).trans_eq (b.tsum_eNorm_inner_sq (π g v))
+    exact (tsum_comp_le_tsum_of_injective e.injective
+      fun i ↦ ‖h.normCoeffMod v (b i) x‖ₑ ^ 2).trans_eq (h.tsum_enorm_normCoeffMod_sq hu b v x)
   · simpa [hint, b.orthonormal.norm_eq_one] using ENNReal.top_mul hC
 
 /-- **The formal degree of a finite-dimensional representation modulo `Z`.** Let `π` be a strongly
@@ -114,17 +111,12 @@ theorem lintegral_normCoeffMod_sq_eq_div_finrank [FiniteDimensional ℂ V] (μ :
   have := hirr.nontrivial
   have hn : (Module.finrank ℂ V : ℝ≥0∞) ≠ 0 := by simpa using Module.finrank_pos.ne'
   let b := stdOrthonormalBasis ℂ V
-  have hmeas (i) : Measurable fun x ↦ ‖h.normCoeffMod v (b i) x‖ₑ ^ 2 :=
-    ((ENNReal.continuous_pow 2).comp (h.continuous_normCoeffMod hπ v _).eNorm).measurable
   -- Parseval's identity for the vectors `π(g) v`.
   have hsum : ∑ i, ∫⁻ x, ‖h.normCoeffMod v (b i) x‖ₑ ^ 2 ∂μ = μ Set.univ * ‖v‖ₑ ^ 2 := by
-    rw [← lintegral_finsetSum _ fun i _ ↦ hmeas i, mul_comm, ← lintegral_const]
+    rw [← lintegral_finsetSum _ fun i _ ↦
+      (h.continuous_enorm_normCoeffMod_sq hπ v (b i)).measurable, mul_comm, ← lintegral_const]
     refine lintegral_congr fun x ↦ ?_
-    induction x using QuotientGroup.induction_on with
-    | H g =>
-      have hp := b.toHilbertBasis.tsum_eNorm_inner_sq (π g v)
-      rw [tsum_fintype] at hp
-      simpa [← ofReal_norm, hu.norm_map, norm_inner_symm] using hp
+    simpa [tsum_fintype] using h.tsum_enorm_normCoeffMod_sq hu b.toHilbertBasis v x
   rcases eq_or_ne w 0 with rfl | hw
   · have h0 (x) : h.normCoeffMod v 0 x = 0 := by
       induction x using QuotientGroup.induction_on with
@@ -157,20 +149,7 @@ theorem finiteDimensional_of_compactSpace_quotient [IsTopologicalGroup G] [Compl
     (hZ : Z ≤ Subgroup.center G) [CompactSpace (G ⧸ Z)] (hirr : π.IsTopologicallyIrreducible)
     (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) : FiniteDimensional ℂ V := by
   have := Subgroup.normal_of_le_center hZ
-  -- Pull the Borel structure of `G ⧸ Z` back to `G`; its quotient structure is again Borel.
-  let _ : MeasurableSpace G := (borel (G ⧸ Z)).comap QuotientGroup.mk
-  have hmk : @Measurable G (G ⧸ Z) _ (borel (G ⧸ Z)) QuotientGroup.mk := comap_measurable _
-  have : BorelSpace (G ⧸ Z) := ⟨MeasurableSpace.ext fun s ↦ by
-    refine ⟨fun hs ↦ ?_, fun hs ↦ hmk hs⟩
-    obtain ⟨t, ht, hts⟩ := measurableSet_quotient.1 hs
-    rwa [← QuotientGroup.mk_surjective.preimage_injective hts]⟩
-  have hmk' : Measurable (QuotientGroup.mk : G → G ⧸ Z) := measurable_quotient_mk''
-  have hG {f : G → G} (hf : Measurable fun g ↦ (f g : G ⧸ Z)) : Measurable f := by
-    rintro _ ⟨t, ht, rfl⟩
-    exact hf (by rwa [BorelSpace.measurable_eq (X := G ⧸ Z)])
-  have : MeasurableMul G :=
-    ⟨fun g ↦ hG ((measurable_const_mul (g : G ⧸ Z)).comp hmk'),
-      fun g ↦ hG ((measurable_mul_const (g : G ⧸ Z)).comp hmk')⟩
+  obtain ⟨_, _, _⟩ := QuotientGroup.exists_measurableSpace_borelSpace_measurableMul Z
   exact hirr.finiteDimensional_of_isFiniteMeasure (TauCeti.haarProb (G ⧸ Z)) hu hπ
     (hirr.hasUnitaryCentralCharacter hu hZ)
 
