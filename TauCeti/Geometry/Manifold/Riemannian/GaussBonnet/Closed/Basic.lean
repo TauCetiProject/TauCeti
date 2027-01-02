@@ -19,9 +19,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.EulerClass
 
 On a closed oriented Riemannian surface the integral of the Gaussian curvature is `2π χ(M)`.
 The tangent bundle, with its positive right-angle rotation and any metric connection, is a
-Hermitian line. Its curvature form is `-K dA`. The rank-one Chern–Weil formula identifies the
-integral of that form with the Euler number of the tangent bundle, which is the Euler
-characteristic of the surface.
+Hermitian line. Its curvature form is `-K dA`, where `K` is half the scalar curvature of the
+connection, the Gaussian curvature for the Levi-Civita connection. By the rank-one Chern–Weil
+formula the integral of that form is `-2π` times the Euler number of the tangent bundle, which is
+the Euler characteristic of the surface.
 
 ## References
 
