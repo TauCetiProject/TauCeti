@@ -348,17 +348,6 @@ theorem aeval_charpoly_lanczosMatrix_mat3_mulVec :
     ← mulVec_mulVec, ofNat_mulVec, one_mulVec, mat3_pow_two_mulVec, mat3_pow_three_mulVec]
   refine ⟨?_, ?_, ?_⟩ <;> · ext i; fin_cases i <;> norm_num [mat3_mulVec]
 
-/-- The least residual `‖p(A) b‖` over monic `p` of degree `m` is attained by the characteristic
-polynomial of `H_m`, for every `m`. -/
-private theorem isLeast_energyNorm_aeval_mulVec {n : Type*} [Fintype n] [DecidableEq n]
-    {A : Matrix n n 𝕜} {b : n → 𝕜} {m : ℕ} {r : ℝ}
-    (hr : energyNorm 1 (aeval A (lanczosMatrix A b m).charpoly *ᵥ b) = r) :
-    IsLeast {s | ∃ p : 𝕜[X], p.Monic ∧ p.natDegree = m ∧ s = energyNorm 1 (aeval A p *ᵥ b)} r := by
-  refine ⟨⟨_, charpoly_monic _, (charpoly_natDegree_eq_dim _).trans (Fintype.card_fin m),
-    hr.symm⟩, ?_⟩
-  rintro _ ⟨p, hp, hpm, rfl⟩
-  exact hr ▸ energyNorm_aeval_charpoly_lanczosMatrix_mulVec_le hp hpm
-
 /-- For `[[1, 2, 3], [0, 1, 4], [5, 6, 0]]` and `e₀`, the least values of `‖p(A) e₀‖` over monic
 polynomials `p` of degree `1`, `2` and `3` are `5`, `20` and `0`. -/
 theorem isLeast_energyNorm_aeval_mat3_mulVec :
@@ -369,12 +358,17 @@ theorem isLeast_energyNorm_aeval_mat3_mulVec :
       IsLeast {s | ∃ p : 𝕜[X], p.Monic ∧ p.natDegree = 3 ∧
         s = energyNorm 1 (aeval (mat3 (𝕜 := 𝕜)) p *ᵥ ![1, 0, 0])} 0 := by
   obtain ⟨h1, h2, h3⟩ := aeval_charpoly_lanczosMatrix_mat3_mulVec (𝕜 := 𝕜)
-  refine ⟨isLeast_energyNorm_aeval_mulVec ?_, isLeast_energyNorm_aeval_mulVec ?_,
-    isLeast_energyNorm_aeval_mulVec (by rw [h3, energyNorm_zero])⟩
-  · rw [h1, energyNorm_one, EuclideanSpace.norm_eq]
+  have hmin := isLeast_energyNorm_aeval_charpoly_lanczosMatrix_mulVec (mat3 (𝕜 := 𝕜)) ![1, 0, 0]
+  have hr1 : energyNorm 1 ![(0 : 𝕜), 0, 5] = 5 := by
+    rw [energyNorm_one, EuclideanSpace.norm_eq]
     simp [Fin.sum_univ_three]
-  · rw [h2, energyNorm_one, EuclideanSpace.norm_eq]
+  have hr2 : energyNorm 1 ![(0 : 𝕜), 20, 0] = 20 := by
+    rw [energyNorm_one, EuclideanSpace.norm_eq]
     simp [Fin.sum_univ_three]
+  refine ⟨?_, ?_, ?_⟩
+  · simpa only [h1, hr1] using hmin 1
+  · simpa only [h2, hr2] using hmin 2
+  · simpa only [h3, energyNorm_zero] using hmin 3
 
 /-- `[[1, 2, 3], [0, 1, 4], [5, 6, 0]]` has full grade at `e₀`, so its Arnoldi basis `Q` is
 unitary and reduces it to the unreduced Hessenberg matrix `Qᴴ A Q = H_3`, with subdiagonal

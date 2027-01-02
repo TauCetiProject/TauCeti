@@ -41,6 +41,8 @@ Norms are Euclidean, written `energyNorm 1`.
   condition `χ(A) b ⊥ K_m(A, b)`.
 * `Matrix.energyNorm_aeval_charpoly_lanczosMatrix_mulVec_le`: `‖χ(A) b‖ ≤ ‖p(A) b‖` for every
   monic `p` of degree `m`.
+* `Matrix.isLeast_energyNorm_aeval_charpoly_lanczosMatrix_mulVec`: `‖χ(A) b‖` is the least value of
+  `‖p(A) b‖` over monic `p` of degree `m`.
 * `Matrix.eq_charpoly_lanczosMatrix_of_energyNorm_aeval_mulVec_eq`: if `dim K_m(A, b) = m`, `χ` is
   the only monic polynomial of degree `m` attaining the least value.
 * `Matrix.charpoly_lanczosMatrix_spec`: the three statements together.
@@ -93,6 +95,17 @@ theorem energyNorm_aeval_charpoly_lanczosMatrix_mulVec_le (hp : p.Monic) (hpm : 
   refine (pow_le_pow_iff_left₀ (energyNorm_nonneg _ _) (energyNorm_nonneg _ _) two_ne_zero).1 ?_
   rw [energyNorm_aeval_mulVec_sq hp hpm]
   exact le_add_of_nonneg_right (sq_nonneg _)
+
+/-- **Least residual, as a least element.** The least value of `‖p(A) b‖` over the monic
+polynomials `p` of degree `m` is `‖χ(A) b‖`, with `χ` the characteristic polynomial of `H_m`, for
+every `m`. -/
+theorem isLeast_energyNorm_aeval_charpoly_lanczosMatrix_mulVec (A : Matrix ι ι 𝕜) (b : ι → 𝕜)
+    (m : ℕ) :
+    IsLeast {s | ∃ p : 𝕜[X], p.Monic ∧ p.natDegree = m ∧ s = energyNorm 1 (aeval A p *ᵥ b)}
+      (energyNorm 1 (aeval A (lanczosMatrix A b m).charpoly *ᵥ b)) := by
+  refine ⟨⟨_, charpoly_monic _, by simp, rfl⟩, ?_⟩
+  rintro _ ⟨p, hp, hpm, rfl⟩
+  exact energyNorm_aeval_charpoly_lanczosMatrix_mulVec_le hp hpm
 
 /-- **Uniqueness of the least residual.** If `dim K_m(A, b) = m`, the characteristic polynomial
 of `H_m` is the only monic polynomial `p` of degree `m` with `‖p(A) b‖ = ‖χ(A) b‖`. -/
