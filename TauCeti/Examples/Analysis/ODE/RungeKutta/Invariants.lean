@@ -13,6 +13,7 @@ public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Midpoint
 public import TauCeti.Analysis.ODE.RungeKutta.Invariants
 public import TauCeti.Examples.Analysis.ODE.RungeKutta.AlgebraicStability
+import TauCeti.Analysis.ODE.RungeKutta.StageBranch
 
 /-!
 # Checks for linear and quadratic invariants of Runge–Kutta steps
@@ -37,8 +38,11 @@ and its norm form `TauCeti.ButcherTableau.norm_add_smul_sum_eq_of_isStage` on th
 Two further systems have other invariants.
 
 * The free rigid body `u' = u × (w u)` on `ℝ³`, with `w` the vector of inverse principal moments of
-  inertia, conserves `|u|²` and `∑ w i * u i ^ 2`. So does every step of the implicit midpoint
-  method.
+  inertia, conserves `|u|²` and `∑ w i * u i ^ 2`. So does every step of a method with vanishing
+  algebraic-stability matrix, such as the implicit midpoint method and the two-stage Gauss method:
+  this condition on the tableau guarantees conservation, for steps of any size. For every tableau
+  and every initial time `t` and state `y` there is a `δ > 0`, depending on `t` and `y`, such that
+  the stage equations from `y` at time `t` have a solution for every step `h` with `|h| < δ`.
 * For `f t u = M u` with all column sums of `M` equal to `0`, every step of every tableau conserves
   the sum of the coordinates.
 -/
@@ -99,15 +103,32 @@ theorem normSq_explicitEuler_rotation (t h : ℝ) (y : ℂ) :
   simp [Complex.normSq_apply]
   ring
 
-/-- The implicit midpoint method conserves both quadratic invariants of the free rigid body
-`u' = u × (w u)`. No condition on `w` or on the step size is needed. -/
-theorem sum_sq_and_sum_mul_sq_implicitMidpoint_rigidBody (w : Fin 3 → ℝ) {t h : ℝ} {y : Fin 3 → ℝ}
-    {k : Fin 1 → Fin 3 → ℝ} (hk : implicitMidpoint.IsStage (fun _ u ↦ u ⨯₃ (w * u)) t y h k) :
-    (∑ i, (y + h • ∑ j, implicitMidpoint.b j • k j) i ^ 2 = ∑ i, y i ^ 2) ∧
-      ∑ i, w i * (y + h • ∑ j, implicitMidpoint.b j • k j) i ^ 2 = ∑ i, w i * y i ^ 2 := by
+/-- For every tableau, every `w` and every initial time `t` and state `y` there is a `δ > 0`,
+depending on all of them, such that the stage equations for the free rigid body `u' = u × (w u)`
+from `y` at time `t` have a solution for every step `h` with `|h| < δ`. -/
+theorem exists_isStage_rigidBody {s : ℕ} (T : ButcherTableau s) (w : Fin 3 → ℝ) (t : ℝ)
+    (y : Fin 3 → ℝ) :
+    ∃ δ > 0, ∀ h : ℝ, |h| < δ → ∃ k, T.IsStage (fun _ u ↦ u ⨯₃ (w * u)) t y h k := by
+  have hf : ContDiff ℝ (1 : ℕ) (Function.uncurry fun (_ : ℝ) (u : Fin 3 → ℝ) ↦ u ⨯₃ (w * u)) := by
+    simp only [Function.uncurry_def, cross_apply]
+    refine contDiff_pi.2 fun i ↦ ?_
+    fin_cases i <;> dsimp <;> fun_prop
+  obtain ⟨δ, hδ, k, -, hk, -⟩ := T.exists_stageBranch le_rfl hf t y
+  exact ⟨δ, hδ, fun h hh ↦ ⟨k h, hk h (by simpa using hh)⟩⟩
+
+/-- **Conservation laws of the rigid body.** If the algebraic-stability matrix of the tableau
+vanishes, every step for the free rigid body `u' = u × (w u)` conserves both of its quadratic
+invariants `∑ i, u i ^ 2` and `∑ i, w i * u i ^ 2`. No condition on `w` or on the step size is
+needed. This applies to the implicit midpoint method (`implicitMidpoint_algStabMatrix`) and to the
+two-stage Gauss method (`gaussLegendre_algStabMatrix`). -/
+theorem sum_sq_and_sum_mul_sq_rigidBody {s : ℕ} {T : ButcherTableau s} (hT : T.algStabMatrix = 0)
+    (w : Fin 3 → ℝ) {t h : ℝ} {y : Fin 3 → ℝ} {k : Fin s → Fin 3 → ℝ}
+    (hk : T.IsStage (fun _ u ↦ u ⨯₃ (w * u)) t y h k) :
+    (∑ i, (y + h • ∑ j, T.b j • k j) i ^ 2 = ∑ i, y i ^ 2) ∧
+      ∑ i, w i * (y + h • ∑ j, T.b j • k j) i ^ 2 = ∑ i, w i * y i ^ 2 := by
   -- Both invariants are quadratic forms `∑ i, d i * u i ^ 2`, with `d = 1` and `d = w`.
   have key (d : Fin 3 → ℝ) (hd : ∀ u : Fin 3 → ℝ, (d * u) ⬝ᵥ u ⨯₃ (w * u) = 0) :
-      ∑ i, d i * (y + h • ∑ j, implicitMidpoint.b j • k j) i ^ 2 = ∑ i, d i * y i ^ 2 := by
+      ∑ i, d i * (y + h • ∑ j, T.b j • k j) i ^ 2 = ∑ i, d i * y i ^ 2 := by
     have hform (u v : Fin 3 → ℝ) : Matrix.toBilin' (Matrix.diagonal d) u v = (d * u) ⬝ᵥ v := by
       simp [Matrix.toBilin'_apply', dotProduct, Matrix.mulVec_diagonal, mul_left_comm, mul_assoc]
     have hB (_ : ℝ) (u : Fin 3 → ℝ) :
@@ -116,7 +137,7 @@ theorem sum_sq_and_sum_mul_sq_implicitMidpoint_rigidBody (w : Fin 3 → ℝ) {t 
       rw [hform, hform, hd, add_zero, ← hd u]
       simp only [dotProduct, Pi.mul_apply]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
-    have := bilin_add_smul_sum_eq_of_isStage implicitMidpoint_algStabMatrix _ hB hk
+    have := bilin_add_smul_sum_eq_of_isStage hT _ hB hk
     rw [hform, hform] at this
     simp only [dotProduct, Pi.mul_apply] at this
     convert this using 2 <;> ring

@@ -54,6 +54,12 @@ is unique, with no hypothesis on `f`.
   `TauCeti.ButcherTableau.increment_neg_comp_neg`: time reversal; the stage vectors and the
   increment of the reversed field `(r, v) ↦ -f (-r) v` with step `h` are the negatives of those of
   `f` with step `-h`.
+* `TauCeti.ButcherTableau.isStage_map_iff`: an injective linear map that takes one field to another
+  identifies the stage vectors of the first with those stage vectors of the second that lie in its
+  range.
+* `TauCeti.ButcherTableau.increment_map`: Runge–Kutta methods commute with linear changes of
+  variables; a linear equivalence that takes one field to another takes the increments of the first
+  to those of the second.
 * `TauCeti.ButcherTableau.isStage_iff_of_isExplicit`: for an explicit tableau the stage equations
   only involve earlier stages.
 * `TauCeti.ButcherTableau.IsExplicit.stages_eq_stageMap_iterate`: for an explicit tableau with
@@ -167,6 +173,18 @@ theorem stages_eq_of_isStage (hk : T.IsStage f t y h k)
 theorem stages_of_not_existsUnique (hk : ¬∃! k, T.IsStage f t y h k) : T.stages f t y h = 0 := by
   rw [stages, dite_eq_right hk]
 
+/-- An equivalence `e` of stage vectors with `e 0 = 0` that identifies the solutions of two systems
+of stage equations takes the stage vector of the first to that of the second, junk values
+included. -/
+private theorem stages_eq_of_equiv {F : Type*} [AddCommGroup F] [Module ℝ F] {g : ℝ → F → F}
+    {t' : ℝ} {y' : F} {h' : ℝ} (e : (Fin s → E) ≃ (Fin s → F)) (h0 : e 0 = 0)
+    (he : ∀ k, T.IsStage f t y h k ↔ T.IsStage g t' y' h' (e k)) :
+    T.stages g t' y' h' = e (T.stages f t y h) := by
+  have hiff := e.existsUnique_congr he
+  by_cases hk : ∃! k, T.IsStage f t y h k
+  · exact (hiff.1 hk).unique (isStage_stages (hiff.1 hk)) ((he _).1 (isStage_stages hk))
+  · rw [stages_of_not_existsUnique hk, h0, stages_of_not_existsUnique (mt hiff.2 hk)]
+
 variable (T f t y h) in
 /-- The **increment function** `∑ i, b i • k i` of the Runge–Kutta method of the tableau, where
 `k` is the stage vector `stages`. One step of the method from `(t, y)` with step `h` leads to
@@ -192,17 +210,9 @@ theorem isStage_neg_comp_neg_iff :
 `(r, v) ↦ -f (-r) v` from `(t, y)` with step `h` is the negative of the stage vector of `f` from
 `(-t, y)` with step `-h`, junk values included. -/
 theorem stages_neg_comp_neg :
-    T.stages (fun r v ↦ -f (-r) v) t y h = -T.stages f (-t) y (-h) := by
-  by_cases hk : ∃! k, T.IsStage f (-t) y (-h) k
-  · have hk' : T.IsStage f (-t) y (-h) (-(-T.stages f (-t) y (-h))) := by
-      rw [neg_neg]
-      exact isStage_stages hk
-    refine stages_eq_of_isStage (isStage_neg_comp_neg_iff.2 hk') fun k' hk' ↦ ?_
-    rw [← neg_neg k', hk.unique (isStage_neg_comp_neg_iff.1 hk') (isStage_stages hk)]
-  · rw [stages_of_not_existsUnique hk, neg_zero, stages_of_not_existsUnique]
-    rintro ⟨k, hk', huniq⟩
-    refine hk ⟨-k, isStage_neg_comp_neg_iff.1 hk', fun k'' hk'' ↦ ?_⟩
-    rw [← neg_neg k'', huniq (-k'') (isStage_neg_comp_neg_iff.2 (by rwa [neg_neg]))]
+    T.stages (fun r v ↦ -f (-r) v) t y h = -T.stages f (-t) y (-h) :=
+  stages_eq_of_equiv (.neg _) neg_zero fun k ↦ by
+    rw [Equiv.neg_apply, isStage_neg_comp_neg_iff, neg_neg]
 
 /-- **Time reversal of the increment function.** The increment of the reversed field
 `(r, v) ↦ -f (-r) v` at `(t, y)` with step `h` is the negative of the increment of `f` at `(-t, y)`
@@ -210,6 +220,47 @@ with step `-h`: one step of size `h` for the reversed field is one step of size 
 theorem increment_neg_comp_neg :
     T.increment (fun r v ↦ -f (-r) v) t y h = -T.increment f (-t) y (-h) := by
   simp only [increment_def, stages_neg_comp_neg, Pi.neg_apply, smul_neg, Finset.sum_neg_distrib]
+
+/-! ### Linear changes of variables -/
+
+section LinearMap
+
+variable {F : Type*} [AddCommGroup F] [Module ℝ F] {g : ℝ → F → F}
+
+/-- **Stage vectors under a linear map.** If the linear map `L` takes the field `f` to the field
+`g`, that is `L (f r x) = g r (L x)`, then it takes the stage vectors of `f` from `y` to stage
+vectors of `g` from `L y`. -/
+theorem IsStage.map (hk : T.IsStage f t y h k) (L : E →ₗ[ℝ] F)
+    (hL : ∀ r x, L (f r x) = g r (L x)) : T.IsStage g t (L y) h fun i ↦ L (k i) := by
+  refine isStage_iff.2 fun i ↦ ?_
+  conv_lhs => rw [isStage_iff.1 hk i, hL]
+  simp only [map_add, map_smul, map_sum]
+
+/-- **The stage equations under an injective linear map.** If the injective linear map `L` takes the
+field `f` to the field `g`, then `k` is a stage vector of `f` from `y` exactly when `i ↦ L (k i)` is
+one of `g` from `L y`. -/
+theorem isStage_map_iff (L : E →ₗ[ℝ] F) (hinj : Function.Injective L)
+    (hL : ∀ r x, L (f r x) = g r (L x)) :
+    T.IsStage g t (L y) h (fun i ↦ L (k i)) ↔ T.IsStage f t y h k := by
+  refine ⟨fun hk ↦ isStage_iff.2 fun i ↦ hinj ?_, fun hk ↦ hk.map L hL⟩
+  rw [hL]
+  simpa using isStage_iff.1 hk i
+
+/-- The stage vector in new coordinates, junk values included: if the linear equivalence `e` takes
+the field `f` to the field `g`, it takes the stages of `f` from `y` to those of `g` from `e y`. -/
+theorem stages_map (e : E ≃ₗ[ℝ] F) (he : ∀ r x, e (f r x) = g r (e x)) (i : Fin s) :
+    T.stages g t (e y) h i = e (T.stages f t y h i) :=
+  congrFun (stages_eq_of_equiv (.piCongrRight fun _ ↦ e.toEquiv) (funext fun _ ↦ map_zero e)
+    fun _ ↦ (isStage_map_iff e.toLinearMap e.injective he).symm) i
+
+/-- **Runge–Kutta methods commute with linear changes of variables.** If the linear equivalence
+`e` takes the field `f` to the field `g`, that is `e (f r x) = g r (e x)`, then it takes the
+increment of `f` at `y` to that of `g` at `e y`. -/
+theorem increment_map (e : E ≃ₗ[ℝ] F) (he : ∀ r x, e (f r x) = g r (e x)) :
+    T.increment g t (e y) h = e (T.increment f t y h) := by
+  simp only [increment_def, stages_map e he, map_sum, map_smul]
+
+end LinearMap
 
 /-! ### Explicit tableaux -/
 
