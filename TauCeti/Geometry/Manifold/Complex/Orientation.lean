@@ -112,6 +112,8 @@ standard orientation of `EuclideanSpace ℝ (Fin (2 * n))`.
   through any holomorphic chart.
 * `TauCeti.orientationAt_reindex_complexManifoldOrientation_complex`: on a Riemann surface, the
   canonical orientation reindexed to `Fin 2` is `Complex.orientation` at every point.
+* `TauCeti.complexSurfaceOrientation`: on a complex surface, the canonical orientation reindexed
+  to `Fin 4`; `TauCeti.orientationAt_complexSurfaceOrientation` computes it at every point.
 * `TauCeti.complexOrientationLift`, `ModelWithCorners.complexOrientationLift`: the canonical
   orientation as a lift indexed by `Fin (finrank ℝ E)`, with all chart signs `1`
   (`TauCeti.complexOrientationLift_sign`).
@@ -347,6 +349,27 @@ theorem orientationAt_reindex_complexManifoldOrientation_complex {N : Type*} [To
   rw [Manifold.Orientation.orientationAt_reindex,
     orientationAt_complexManifoldOrientation_eq_complexOrientation]
   exact reindex_complexOrientation_complex
+
+variable (M) in
+/-- The canonical orientation of a complex surface `M`, with `finrank ℂ E = 2`, reindexed from
+`Fin (2 * finrank ℂ E)` to its four real dimensions `Fin 4`. Degree-two de Rham classes of a
+compact complex surface pair by integrating top forms in this orientation. -/
+def complexSurfaceOrientation (hE : finrank ℂ E = 2) : Manifold.Orientation 𝓘(ℝ, E) M (Fin 4) :=
+  (complexManifoldOrientation E M).reindex (finCongr (by rw [hE]))
+
+theorem complexSurfaceOrientation_def (hE : finrank ℂ E = 2) :
+    complexSurfaceOrientation M hE =
+      (complexManifoldOrientation E M).reindex (finCongr (by rw [hE])) :=
+  (rfl)
+
+/-- At every point `x` of a complex surface, the canonical orientation of the tangent space,
+indexed by `Fin 4`, is the canonical real orientation of the model, reindexed to `Fin 4`. -/
+@[simp]
+theorem orientationAt_complexSurfaceOrientation (hE : finrank ℂ E = 2) (x : M) :
+    (complexSurfaceOrientation M hE).orientationAt x =
+      (complexOrientation E).reindex ℝ (TangentSpace 𝓘(ℝ, E) x) (finCongr (by rw [hE])) := by
+  rw [complexSurfaceOrientation_def, Manifold.Orientation.orientationAt_reindex,
+    orientationAt_complexManifoldOrientation_eq_complexOrientation]
 
 /-! ### The orientation lift indexed by the real dimension -/
 
