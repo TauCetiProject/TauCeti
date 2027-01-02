@@ -89,17 +89,18 @@ section cocycleTwist
 /-- The homomorphism underlying the twist, built from the crossed cocycle of `z`. -/
 private def cocycleTwistHom (hact : T'.InducesAction) (hr : ∀ x, T'.rightHom (e x) = T.rightHom x)
     (z : Cocycle G N) : E →* E' :=
-  ((z.toCrossedCocycle (α := MulDistribMulAction.toMulAut G N) fun _ _ ↦ rfl).comap
-    T.rightHom).toMonoidHom T'.inl e.toMonoidHom fun x n ↦ by
-      change e x * T'.inl n = T'.inl (T.rightHom x • n) * e x
-      rw [← hr, hact.inl_smul, inv_mul_cancel_right]
+  ((z.toCrossedCocycle (α := MulDistribMulAction.toMulAut G N) fun g a ↦ by
+    rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]).comap
+      T.rightHom).toMonoidHom T'.inl e.toMonoidHom fun x n ↦ by
+        rw [MonoidHom.comp_apply, MulDistribMulAction.toMulAut_apply,
+          MulDistribMulAction.toMulEquiv_apply, ContinuousMonoidHom.coe_toMonoidHom,
+          MonoidHom.coe_ofClass, ← hr, hact.inl_smul, inv_mul_cancel_right]
 
 private theorem cocycleTwistHom_apply (hact : T'.InducesAction)
     (hr : ∀ x, T'.rightHom (e x) = T.rightHom x) (z : Cocycle G N) (x : E) :
     cocycleTwistHom hact hr z x = T'.inl (z (T.rightHom x)) * e x := by
-  rw [cocycleTwistHom, CrossedCocycle.toMonoidHom_apply, CrossedCocycle.comap_apply]
-  exact congrArg (fun n ↦ T'.inl n * e x)
-    (congrFun (Cocycle.coe_toCrossedCocycle _ z) (T.rightHom x))
+  rw [cocycleTwistHom, CrossedCocycle.toMonoidHom_apply, CrossedCocycle.comap_apply,
+    Cocycle.coe_toCrossedCocycle, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
 
 variable [ContinuousMul E']
 
