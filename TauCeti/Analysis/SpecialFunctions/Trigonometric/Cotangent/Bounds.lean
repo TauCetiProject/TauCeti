@@ -33,7 +33,10 @@ powers of cosecant, such as those in the weighted Hilbert inequality.
 
 For `|x| ≤ π/2` the non-strict bound holds in absolute value, `|cot x| ≤ |x|⁻¹`
 (`Real.abs_cot_le_inv_abs`), since both sides are even and `cot` is nonnegative on `[0, π/2]`.
-This bound sharpens a lemma of the closed Tau Ceti PR #62527 by bjbraams
+On the same interval the two-sided bounds give `|cot x - x⁻¹| ≤ |x|/2`
+(`Real.abs_cot_sub_inv_le`): the cotangent differs from `x⁻¹` by a bounded function.
+The bound `Real.abs_cot_le_inv_abs` sharpens a lemma of the closed Tau Ceti PR #62527 by
+bjbraams
 (<https://github.com/TauCetiProject/TauCeti/pull/62527>).
 -/
 
@@ -94,6 +97,19 @@ theorem abs_cot_le_inv_abs {x : ℝ} (hx : |x| ≤ π / 2) : |cot x| ≤ |x|⁻�
       (sin_nonneg_of_nonneg_of_le_pi hx₀ hxπ)
   rw [abs_of_nonneg hcot]
   exact cot_le_inv hx₀ hxπ
+
+/-- For `|x| ≤ π/2`, the cotangent differs from `x⁻¹` by at most `|x|/2`. At `x = 0` both sides
+are `0`. -/
+theorem abs_cot_sub_inv_le {x : ℝ} (hx : |x| ≤ π / 2) : |cot x - x⁻¹| ≤ |x| / 2 := by
+  -- Both sides are even in `x`.
+  wlog hx₀ : 0 ≤ x generalizing x
+  · have h := this (x := -x) (by rwa [abs_neg]) (by linarith)
+    rwa [cot_neg, inv_neg, neg_sub_neg, abs_sub_comm, abs_neg] at h
+  rw [abs_of_nonneg hx₀] at hx ⊢
+  rcases hx₀.eq_or_lt with rfl | hx₀
+  · simp [cot_eq_cos_div_sin]
+  exact abs_le.2 ⟨by linarith [inv_sub_div_two_le_cot hx₀ hx],
+    by linarith [cot_le_inv hx₀.le (by linarith [pi_pos])]⟩
 
 /-- At a cut radius `π δ / 2` with `0 < δ ≤ 2`, the cotangent bound `cot y ≤ 1 / y` gives
 `(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)`. -/
