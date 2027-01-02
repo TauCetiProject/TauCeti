@@ -190,10 +190,7 @@ theorem dualCotangentMap_surjective_of_forall_mem_nontrivialAdjointWeights
   obtain ⟨y, hy, hy₀⟩ := (Submodule.ne_bot_iff _).mp hne
   have hy' := φ.hom.dualCotangentMap_mem_adjointWeightSpace _ _ hy
   -- As `p` is injective, the weight space of `p α` is that of `α`.
-  let := adjointComodule (R := k) (H := H)
-  rw [h, adjointWeightSpace_eq_weightSpace, BialgHom.comp_toCoalgHom,
-    DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ _ hp,
-    ← adjointWeightSpace_eq_weightSpace] at hy'
+  rw [h, adjointWeightSpace_mapDomainBialgHom_comp_of_injective _ hp] at hy'
   obtain ⟨c, rfl⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH (α := α.toAdd)
     (fun h0 ↦ hα₁ (Multiplicative.toAdd.injective h0)) hy'
     (fun h0 ↦ hy₀ (eq_zero_of_mem_adjointWeightSpace_of_dualCotangentMap_eq_zero h hp hH' hα₁ hy
