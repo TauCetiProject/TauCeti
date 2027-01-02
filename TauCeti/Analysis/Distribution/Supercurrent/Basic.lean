@@ -48,7 +48,7 @@ supercurrents whose degrees are equal only propositionally can be added and comp
 * `TauCeti.supercurrentBidegree`: the submodule of the supercurrents of bidegree `(p, q)`.
 * `TauCeti.supercurrentBidegreeEquiv`: for `p + a = r`, `q + b = r` and `a + b = m`, the
   supercurrents of bidegree `(p, q)` on test superforms of degree `m` are the continuous linear
-  functionals on the test superforms of bidegree `(a, b)`.
+  functionals on the test superforms of bidegree `(a, b)`, as topological vector spaces.
 
 ## Main results
 
@@ -103,11 +103,18 @@ def supercurrentDerivAlong (P : E × E →L[ℝ] E) :
       𝓓(Ω, (E × E) [⋀^Fin l]→L[ℝ] F) →L[ℝ] G :=
   (-1 : ℝ) ^ l • (TestFunction.extDerivAlongCLM P).precomp G
 
+/-- The derivative of a supercurrent along `P` is, up to sign, the composite with the derivative of
+test superforms along `P`. -/
+theorem supercurrentDerivAlong_def (P : E × E →L[ℝ] E)
+    (T : 𝓓(Ω, (E × E) [⋀^Fin (l + 1)]→L[ℝ] F) →L[ℝ] G) :
+    P.supercurrentDerivAlong T = (-1 : ℝ) ^ l • (T ∘L TestFunction.extDerivAlongCLM P) :=
+  (rfl)
+
 @[simp]
 theorem supercurrentDerivAlong_apply (P : E × E →L[ℝ] E)
     (T : 𝓓(Ω, (E × E) [⋀^Fin (l + 1)]→L[ℝ] F) →L[ℝ] G) (η : 𝓓(Ω, (E × E) [⋀^Fin l]→L[ℝ] F)) :
     P.supercurrentDerivAlong T η = (-1 : ℝ) ^ l • T (TestFunction.extDerivAlongCLM P η) := by
-  simp [supercurrentDerivAlong]
+  simp [supercurrentDerivAlong_def]
 
 /-- **The sign of the derivative of a supercurrent.** If `T` acts on test superforms of degree
 `l + 1` on a space of dimension `r`, then its degree is the number `k` with `k + (l + 1) = 2r`, and
@@ -200,12 +207,19 @@ def supercurrentWedge (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m) 
       𝓓(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G :=
   (-1 : ℝ) ^ (k * m) • (pairedWedgeLeftCLM μ h hα).precomp G
 
+/-- The product `α ∧ T` is, up to sign, the composite of `T` with the product `α ∧ ·` of test
+superforms. -/
+theorem supercurrentWedge_def (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+    (hα : ContDiffOn ℝ ∞ α Ω) (T : 𝓓(Ω, (E × E) [⋀^Fin m]→L[ℝ] F₃) →L[ℝ] G) :
+    supercurrentWedge μ h hα T = (-1 : ℝ) ^ (k * m) • (T ∘L pairedWedgeLeftCLM μ h hα) :=
+  (rfl)
+
 @[simp]
 theorem supercurrentWedge_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
     (hα : ContDiffOn ℝ ∞ α Ω) (T : 𝓓(Ω, (E × E) [⋀^Fin m]→L[ℝ] F₃) →L[ℝ] G)
     (η : 𝓓(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂)) :
     supercurrentWedge μ h hα T η = (-1 : ℝ) ^ (k * m) • T (pairedWedgeLeftCLM μ h hα η) := by
-  simp [supercurrentWedge]
+  simp [supercurrentWedge_def]
 
 /-- The product `α ∧ T` depends only on the values of `α` on `Ω`. -/
 theorem supercurrentWedge_congr (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
@@ -376,13 +390,14 @@ theorem supercurrentBidegree_eq_bot
 
 variable (F G Ω) in
 /-- **The supercurrents of bidegree `(p, q)` are the continuous linear functionals on the test
-superforms of bidegree `(a, b)`**, for `p + a = r`, `q + b = r` and `a + b = m`, where `r` is the
-dimension of `E` and `m` the degree of the test superforms on which the supercurrents act. The
-functional attached to a supercurrent is its restriction, and the supercurrent attached to a
-functional is its composite with the projection to the component of bidegree `(a, b)`. -/
+superforms of bidegree `(a, b)`**, as topological vector spaces, for `p + a = r`, `q + b = r` and
+`a + b = m`, where `r` is the dimension of `E` and `m` the degree of the test superforms on which
+the supercurrents act. The functional attached to a supercurrent is its restriction, and the
+supercurrent attached to a functional is its composite with the projection to the component of
+bidegree `(a, b)`. -/
 def supercurrentBidegreeEquiv {a b : ℕ} (hp : p + a = finrank ℝ E) (hq : q + b = finrank ℝ E)
     (hm : a + b = m) :
-    supercurrentBidegree F G Ω m p q ≃ₗ[ℝ] (𝓓(Ω, bidegree ℝ E E F (Fin m) a b) →L[ℝ] G) where
+    supercurrentBidegree F G Ω m p q ≃L[ℝ] (𝓓(Ω, bidegree ℝ E E F (Fin m) a b) →L[ℝ] G) where
   toFun T := T.val ∘L bidegreeInclusionCLM
   invFun S := ⟨S ∘L bidegreeProjectionCLM hm,
     (mem_supercurrentBidegree_iff_forall_apply_eq hp hq hm).2 fun η ↦ by
@@ -396,20 +411,23 @@ def supercurrentBidegreeEquiv {a b : ℕ} (hp : p + a = finrank ℝ E) (hq : q +
   right_inv S := by
     ext η
     simp
+  -- The implicit arguments are given because their unification is too slow.
+  continuous_toFun := (ContinuousLinearMap.precomp G (bidegreeInclusionCLM (Ω := Ω) (n := ⊤)
+    (E₁ := E) (E₂ := E) (F := F) (m := m) (a := a) (b := b))).continuous.comp continuous_subtypeVal
+  continuous_invFun := (ContinuousLinearMap.precomp G
+    (bidegreeProjectionCLM (Ω := Ω) (n := ⊤) (F := F) hm)).continuous.subtype_mk _
 
 @[simp]
 theorem supercurrentBidegreeEquiv_apply {a b : ℕ} (hp : p + a = finrank ℝ E)
-    (hq : q + b = finrank ℝ E) (hm : a + b = m) (T : supercurrentBidegree F G Ω m p q)
-    (η : 𝓓(Ω, bidegree ℝ E E F (Fin m) a b)) :
-    supercurrentBidegreeEquiv F G Ω hp hq hm T η = T.val (bidegreeInclusionCLM η) :=
+    (hq : q + b = finrank ℝ E) (hm : a + b = m) (T : supercurrentBidegree F G Ω m p q) :
+    supercurrentBidegreeEquiv F G Ω hp hq hm T = T.val ∘L bidegreeInclusionCLM :=
   (rfl)
 
 @[simp]
 theorem coe_supercurrentBidegreeEquiv_symm_apply {a b : ℕ} (hp : p + a = finrank ℝ E)
     (hq : q + b = finrank ℝ E) (hm : a + b = m)
-    (S : 𝓓(Ω, bidegree ℝ E E F (Fin m) a b) →L[ℝ] G) (η : 𝓓(Ω, (E × E) [⋀^Fin m]→L[ℝ] F)) :
-    ((supercurrentBidegreeEquiv F G Ω hp hq hm).symm S).val η =
-      S (bidegreeProjectionCLM hm η) :=
+    (S : 𝓓(Ω, bidegree ℝ E E F (Fin m) a b) →L[ℝ] G) :
+    ((supercurrentBidegreeEquiv F G Ω hp hq hm).symm S).val = S ∘L bidegreeProjectionCLM hm :=
   (rfl)
 
 end Bidegree
@@ -430,11 +448,7 @@ private theorem supercurrentDerivAlong_mem_supercurrentBidegree {P : E × E →L
     {T : 𝓓(Ω, (E × E) [⋀^Fin (l + 1)]→L[ℝ] F) →L[ℝ] G}
     (hT : T ∈ supercurrentBidegree F G Ω (l + 1) p q) :
     P.supercurrentDerivAlong T ∈ supercurrentBidegree F G Ω l (p + u) (q + v) := by
-  have h : P.supercurrentDerivAlong T =
-      (-1 : ℝ) ^ l • (T ∘L TestFunction.extDerivAlongCLM P) := by
-    ext η
-    simp
-  rw [h]
+  rw [supercurrentDerivAlong_def]
   refine Submodule.smul_mem _ _ (comp_mem_supercurrentBidegree (fun a b η hη x ↦ ?_) hT)
   simpa using (hP a b η ⟨η.contDiff.contDiffOn, fun x _ ↦ hη x⟩).mem_bidegree x (Set.mem_univ x)
 
@@ -463,11 +477,7 @@ theorem supercurrentWedge_mem_supercurrentBidegree {F₁ F₂ F₃ : Type*} [Nor
     supercurrentWedge μ h hα.contDiffOn T ∈
       supercurrentBidegree F₂ G Ω l (p' + p) (q' + q) := by
   subst h
-  have h : supercurrentWedge μ rfl hα.contDiffOn T =
-      (-1 : ℝ) ^ (k * (k + l)) • (T ∘L pairedWedgeLeftCLM μ rfl hα.contDiffOn) := by
-    ext η
-    simp
-  rw [h, add_comm p', add_comm q']
+  rw [supercurrentWedge_def, add_comm p', add_comm q']
   refine Submodule.smul_mem _ _ (comp_mem_supercurrentBidegree (fun a b η hη x ↦ ?_) hT)
   rw [add_comm a, add_comm b]
   by_cases hx : x ∈ (Ω : Set E)
