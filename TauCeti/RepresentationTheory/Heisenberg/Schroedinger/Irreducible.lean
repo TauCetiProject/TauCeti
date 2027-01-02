@@ -7,9 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Basic
-import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.Topology.Connected.Separation
-import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Topology.LocallyConstant.SeparatesPoints
@@ -94,11 +92,10 @@ private abbrev modulationAlgebra : Subalgebra k (LocallyConstant X k) :=
 
 /-- The modulation algebra separates points when the modulation characters do. -/
 private theorem separatesPoints_modulationAlgebra (hsep : ∀ u, (∀ y, ψ (B u y) = 1) → u = 0) :
-    ((⇑) '' (modulationAlgebra hψ hB : Set (LocallyConstant X k))).SeparatesPoints := by
-  intro u v huv
-  obtain ⟨y, hy⟩ := AddChar.exists_ne_of_separates
-    (χ := fun y ↦ ψ.compAddMonoidHom (B.flip y).toAddMonoidHom) (fun u hu ↦ hsep u hu) huv
-  exact ⟨_, ⟨_, Algebra.subset_adjoin ⟨y, rfl⟩, rfl⟩, by simpa [modulationChar_apply] using hy⟩
+    ((⇑) '' (modulationAlgebra hψ hB : Set (LocallyConstant X k))).SeparatesPoints :=
+  AddChar.separatesPoints_adjoin_range_of_separates
+    (χ := fun y ↦ ψ.compAddMonoidHom (B.flip y).toAddMonoidHom)
+    (by simp [modulationChar_apply]) (by simpa using hsep)
 
 variable [Invertible (2 : R)] [ContinuousAdd X]
 

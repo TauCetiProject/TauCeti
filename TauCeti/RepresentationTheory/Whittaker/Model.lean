@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Stable
 public import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 public import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
@@ -59,7 +60,9 @@ character `ψ`.
 
 * `Representation.whittakerMap_apply_mul_left`, `Representation.whittakerMap_apply_mul_right`: the
   two transformation laws of Whittaker functions;
-  `Representation.whittakerMap_apply_diagonal_mul_mul`: the first one behind a diagonal matrix.
+  `Representation.whittakerMap_apply_diagonal_mul_mul`: the first one behind a diagonal matrix;
+  `Representation.whittakerMap_apply_stabilizeGL_mul_left`: the first one for the restriction to a
+  smaller general linear group.
 * `Representation.whittakerMap_apply_diagonal_eq_zero`: `W_v` vanishes at a diagonal matrix `t` if
   `v` is fixed by a transvection with entry `x` at `(i, i + 1)` and `ψ (tᵢ x tᵢ₊₁⁻¹) ≠ 1`.
 * `Representation.norm_whittakerMap_apply_mul_left`: for a unitary character, the absolute value of
@@ -282,6 +285,19 @@ theorem whittakerMap_apply_mul_right (ℓ : ρ.whittakerFunctionals ψ) (v : V)
     (g h : GL (Fin (n + 1)) R) :
     (whittakerMap ℓ v).val (g * h) = (whittakerMap ℓ (ρ h v)).val g := by
   simp
+
+/-- The restriction of a Whittaker function of `GLₙ₊₁(R)` to `GLₘ₊₁(R)`, embedded by
+`g ↦ diag(g, 1)`, transforms on the left under the unitriangular matrices of `GLₘ₊₁(R)` by the
+character attached to `ψ`. -/
+theorem whittakerMap_apply_stabilizeGL_mul_left (h : m + 1 ≤ n + 1)
+    (ℓ : ρ.whittakerFunctionals ψ) (v : V) (u : upperUnitriangularGroup (Fin (m + 1)) R)
+    (g : GL (Fin (m + 1)) R) :
+    (whittakerMap ℓ v).val (stabilizeGL R h (u * g)) =
+      adjacentChar ψ 1 u * (whittakerMap ℓ v).val (stabilizeGL R h g) := by
+  have hW := mem_coindV.1 (whittakerMap ℓ v).property
+    ⟨_, stabilizeGL_mem_upperUnitriangularGroup h u.property⟩ (stabilizeGL R h g)
+  rw [ofLinearCharacter_apply, adjacentChar_stabilizeGL, Pi.one_comp, Subgroup.subtype_apply] at hW
+  rwa [map_mul]
 
 section Unitary
 

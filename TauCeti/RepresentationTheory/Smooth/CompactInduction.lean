@@ -25,6 +25,8 @@ For a topological group `G`, a covariant function with compact support modulo `H
 induction as soon as it is locally constant
 (`Representation.mem_compactInduction_iff_isLocallyConstant`), because such a function is uniformly
 locally constant (`Representation.exists_mem_nhds_one_forall_eq_of_isCompact`).
+So a locally constant covariant function, cut off to `H K` for a compact open set `K`, is compactly
+induced (`Representation.exists_mem_compactInduction_eq_indicator`).
 Up to the action of `H`, a compactly induced vector has only finitely many values
 (`Representation.exists_finite_forall_apply_eq_of_mem_compactInduction`).
 `Representation.compactInduction_eq_smoothVectors` gives equality with smooth coinduction when
@@ -286,6 +288,27 @@ theorem mem_compactInduction_iff_isLocallyConstant {f : σ.coindV H.subtype} :
     ⟨isLocallyConstant_coindV_of_mem_smoothVectors, fun hf ↦
       mem_smoothVectors_of_isLocallyConstant hf hc⟩
 
+/-- Let `f` be a locally constant covariant function. The function that is `f` on the preimage of a
+clopen subset `U` of the coset space and zero elsewhere is covariant and locally constant, and its
+support is the part of the support of `f` in `U`. -/
+private theorem indicator_mem_coindV {f : σ.coindV H.subtype} (hf : IsLocallyConstant f.val)
+    {U : Set (G ⧸ H)} (hU : IsClopen U) :
+    ∃ h : (H.invCosetPreimage U).indicator f.val ∈ σ.coindV H.subtype,
+      IsLocallyConstant ((H.invCosetPreimage U).indicator f.val) ∧
+        coindSupport (⟨_, h⟩ : σ.coindV H.subtype) = coindSupport f ∩ U := by
+  have hU' : IsClopen (H.invCosetPreimage U) :=
+    H.invCosetPreimage_def U ▸ hU.preimage QuotientGroup.isOpenQuotientMap_mk_inv.continuous
+  refine ⟨mem_coindV.2 fun h x ↦ ?_,
+    ((⟨f.val, hf⟩ : LocallyConstant G V).indicator hU').isLocallyConstant, ?_⟩
+  · by_cases hx : x ∈ H.invCosetPreimage U
+    · have hhx := (H.mul_mem_invCosetPreimage_left_iff h).2 hx
+      rw [Subgroup.subtype_apply, indicator_of_mem hhx, indicator_of_mem hx]
+      exact f.property h x
+    · have hhx := mt (H.mul_mem_invCosetPreimage_left_iff h).1 hx
+      rw [Subgroup.subtype_apply, indicator_of_notMem hhx, indicator_of_notMem hx, map_zero]
+  · rw [coindSupport_def, support_indicator, H.invCosetPreimage_def, image_preimage_inter,
+      inter_comm, coindSupport_def]
+
 /-- Let `f` be a vector of compact induction. The function that is `f` on the preimage of a clopen
 subset `U` of the coset space and zero elsewhere is a vector of compact induction, and its support
 is the part of the support of `f` in `U`. -/
@@ -294,22 +317,40 @@ private theorem indicator_mem_compactInduction {f : σ.coindV H.subtype}
     ∃ h : (H.invCosetPreimage U).indicator f.val ∈ σ.coindV H.subtype,
       ⟨_, h⟩ ∈ σ.compactInduction ∧
         coindSupport (⟨_, h⟩ : σ.coindV H.subtype) = coindSupport f ∩ U := by
-  have hU' : IsClopen (H.invCosetPreimage U) :=
-    H.invCosetPreimage_def U ▸ hU.preimage QuotientGroup.isOpenQuotientMap_mk_inv.continuous
-  refine ⟨mem_coindV.2 fun h x ↦ ?_, ?_⟩
-  · by_cases hx : x ∈ H.invCosetPreimage U
-    · have hhx := (H.mul_mem_invCosetPreimage_left_iff h).2 hx
-      rw [Subgroup.subtype_apply, indicator_of_mem hhx, indicator_of_mem hx]
-      exact f.property h x
-    · have hhx := mt (H.mul_mem_invCosetPreimage_left_iff h).1 hx
-      rw [Subgroup.subtype_apply, indicator_of_notMem hhx, indicator_of_notMem hx, map_zero]
-  · obtain ⟨hfl, hfc⟩ := mem_compactInduction_iff_isLocallyConstant.1 hf
-    -- the description of the support also shows that it is compact
-    refine (and_iff_right_of_imp fun hs ↦ mem_compactInduction_iff_isLocallyConstant.2
-      ⟨((⟨f.val, hfl⟩ : LocallyConstant G V).indicator hU').isLocallyConstant,
-        hs ▸ hfc.inter_right hU.isClosed⟩).2 ?_
-    rw [coindSupport_def, support_indicator, H.invCosetPreimage_def, image_preimage_inter,
-      inter_comm, coindSupport_def]
+  obtain ⟨hfl, hfc⟩ := mem_compactInduction_iff_isLocallyConstant.1 hf
+  obtain ⟨h, hl, hs⟩ := indicator_mem_coindV hfl hU
+  exact ⟨h, mem_compactInduction_iff_isLocallyConstant.2
+    ⟨hl, hs ▸ hfc.inter_right hU.isClosed⟩, hs⟩
+
+/-- **Cutting off a covariant function.** For a locally constant covariant function `f` and a
+compact open set `K`, the function that is `f` on `H K` and zero elsewhere is a vector of compact
+induction. -/
+theorem exists_mem_compactInduction_eq_indicator {f : σ.coindV H.subtype}
+    (hf : IsLocallyConstant f.val) {K : Set G} (hKc : IsCompact K) (hKo : IsOpen K) :
+    ∃ f' ∈ σ.compactInduction, f'.val = ((H : Set G) * K).indicator f.val := by
+  let q (g : G) : G ⧸ H := (g⁻¹ : G)
+  have hq : IsOpenQuotientMap q := QuotientGroup.isOpenQuotientMap_mk_inv
+  have hHK : H.invCosetPreimage (q '' K) = (H : Set G) * K := by
+    ext g
+    rw [Subgroup.mem_invCosetPreimage, mem_mul]
+    refine ⟨fun ⟨k, hk, h⟩ ↦ ⟨g * k⁻¹, QuotientGroup.mk_inv_eq_mk_inv_iff.1 h.symm, k, hk, by simp⟩,
+      ?_⟩
+    rintro ⟨x, hx, k, hk, rfl⟩
+    exact ⟨k, hk, QuotientGroup.mk_inv_eq_mk_inv_iff.2 (by simpa using hx)⟩
+  have hU : IsClopen (q '' K) := by
+    refine hq.isQuotientMap.isClopen_preimage.1 ?_
+    rw [← H.invCosetPreimage_def, hHK]
+    exact ⟨hKo.closure_mul (H : Set G) ▸ isClosed_closure.mul_right_of_isCompact hKc, hKo.mul_left⟩
+  have hfc : IsClosed (coindSupport f) := by
+    refine (hq.isQuotientMap.isClopen_preimage.1 ?_).isClosed
+    have hs : q ⁻¹' coindSupport f = support f.val := ext fun g ↦ coindSupport_mk_inv_mem_iff
+    rw [hs]
+    exact LocallyConstant.isClopen_support ⟨_, hf⟩
+  obtain ⟨h, hl, hs⟩ := indicator_mem_coindV hf hU
+  refine ⟨⟨_, h⟩, mem_compactInduction_iff_isLocallyConstant.2 ⟨hl, ?_⟩,
+    congrArg (fun S : Set G ↦ S.indicator f.val) hHK⟩
+  rw [hs]
+  exact (hKc.image hq.continuous).inter_left hfc
 
 variable (σ) in
 /-- **Cutting off** the vectors of compact induction along a clopen subset `U` of the coset space,

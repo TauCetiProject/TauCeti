@@ -120,10 +120,8 @@ noncomputable def lastRowEquiv (s : {ξ : Fin (n + 1) → K // ξ ≠ 0} → GL 
       induction q using Quotient.inductionOn with | h x => ?_
       have hx : x.val.row (Fin.last n) ≠ 0 :=
         (linearIndependent_rows_of_isUnit x.isUnit).ne_zero (Fin.last n)
-      obtain ⟨⟨a, y⟩, h⟩ := (mem_range_uncurry_leftCornerGL_iff
-        (g := x * (s ⟨_, hx⟩)⁻¹)).2 fun j ↦ by
-          rw [Units.val_mul, ← (s ⟨_, hx⟩).mul_inv]
-          exact congrArg (· ⬝ᵥ _) (hs ⟨_, hx⟩).symm
+      obtain ⟨⟨a, y⟩, h⟩ :=
+        mul_inv_mem_range_uncurry_leftCornerGL_iff.2 (congrFun (hs ⟨_, hx⟩))
       refine ⟨(Quotient.mk _ a, ⟨_, hx⟩), mk_eq_mk_iff.2 ⟨leftCornerGL 1 (-y),
         leftCornerGL_mem_upperUnitriangularGroup_iff.2 (one_mem _), ?_⟩⟩
       rw [eq_mul_inv_iff_mul_eq, Function.uncurry_apply_pair] at h
