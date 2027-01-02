@@ -41,6 +41,8 @@ continuous representations.
   strongly continuous.
 * `ContRepresentation.continuousAt_apply_prod_zero_of_withSeminorms`: if the operators are
   equicontinuous near `g₀` for the seminorms of the space, the action is continuous at `(g₀, 0)`.
+* `ContRepresentation.continuous_apply_of_continuousAt`: an orbit map of a representation of a group
+  is continuous if it is continuous at `1`.
 * `ContRepresentation.continuous_apply_prod_of_continuousAt`: a representation of a group acts
   jointly continuously if the action is continuous at `(1, 0)` and the orbit maps are continuous
   at `1`.
@@ -152,6 +154,16 @@ section JointContinuityAtOne
 variable {R G V : Type*} [Ring R] [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
   [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
   {π : ContRepresentation R G V}
+
+/-- **Continuity of an orbit map from continuity at the identity**: an orbit map of a representation
+of a group is continuous if it is continuous at `1`. -/
+theorem continuous_apply_of_continuousAt {v : V} (h : ContinuousAt (fun g ↦ π g v) 1) :
+    Continuous fun g ↦ π g v := by
+  refine continuous_iff_continuousAt.2 fun g ↦ ?_
+  have hg : ContinuousAt (fun x ↦ g⁻¹ • x) g := (continuous_id.const_smul g⁻¹).continuousAt
+  refine ((π g).continuous.continuousAt.comp
+    (ContinuousAt.comp (g := fun x ↦ π x v) (by simpa using h) hg)).congr (.of_forall fun x ↦ ?_)
+  simp [← mul_apply_eq_comp, ← map_mul]
 
 open Filter Topology in
 /-- **Joint continuity from continuity at the identity.** A representation of a group acts jointly

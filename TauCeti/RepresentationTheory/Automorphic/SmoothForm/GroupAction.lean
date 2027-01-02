@@ -39,6 +39,8 @@ connected group every ideal is stable, by `TauCeti.Lie.centerAd_eq_one`.
 
 * `TauCeti.UniformGrowthStage.smoothAutomorphicStageContRepresentation`: the action of `G` on the
   stage by right translation.
+* `TauCeti.UniformGrowthStage.smoothAutomorphicStageContRepresentationOfHom`: the action of a group
+  `S` through a homomorphism `S → G`, if the ideal is only stable under the image of `S`.
 
 ## Main results
 
@@ -102,13 +104,33 @@ theorem contRepresentation_mem_smoothAutomorphicStage {g : G}
     (rightTranslate_mem_smoothAutomorphicStage (g, 1) hf)
 
 variable (H Γ J N) in
+/-- The action of a group `S` on the smooth automorphic forms of level `J` and exponent `N`
+annihilated by `𝔞`, for a homomorphism `θ : S → G` such that the ideal `𝔞` of the centre is stable
+under `Ad(θ s)` for all `s`: an element `s` acts by right translation by `(θ s, 1)`. -/
+def smoothAutomorphicStageContRepresentationOfHom {S : Type*} [Group S] (θ : S →* G)
+    (h𝔞 : ∀ s, 𝔞.map (Lie.centerAd I G (θ s)) ≤ 𝔞) :
+    ContRepresentation ℂ S (smoothAutomorphicStage I H Γ J N 𝔞) :=
+  ((contRepresentation I H Γ J N).restrict θ).subrepresentation _ fun s f hf ↦ by
+    rw [ContRepresentation.restrict_apply_apply]
+    exact contRepresentation_mem_smoothAutomorphicStage (map_inv θ s ▸ h𝔞 s⁻¹) hf
+
+@[simp]
+theorem coe_smoothAutomorphicStageContRepresentationOfHom {S : Type*} [Group S] (θ : S →* G)
+    (h𝔞 : ∀ s, 𝔞.map (Lie.centerAd I G (θ s)) ≤ 𝔞) (s : S)
+    (f : smoothAutomorphicStage I H Γ J N 𝔞) :
+    (smoothAutomorphicStageContRepresentationOfHom H Γ J N θ h𝔞 s f :
+        UniformGrowthStage I H Γ J N) =
+      contRepresentation I H Γ J N (θ s) f := by
+  rw [smoothAutomorphicStageContRepresentationOfHom,
+    ContRepresentation.coe_subrepresentation_apply, ContRepresentation.restrict_apply_apply]
+
+variable (H Γ J N) in
 /-- **The action of the archimedean group on the smooth automorphic forms** of level `J` and
 exponent `N` annihilated by `𝔞`, for an ideal `𝔞` of the centre which is stable under the adjoint
 action: `g` acts by right translation by `(g, 1)`. -/
 def smoothAutomorphicStageContRepresentation (h𝔞 : ∀ g, 𝔞.map (Lie.centerAd I G g) ≤ 𝔞) :
     ContRepresentation ℂ G (smoothAutomorphicStage I H Γ J N 𝔞) :=
-  (contRepresentation I H Γ J N).subrepresentation _
-    fun g _ ↦ contRepresentation_mem_smoothAutomorphicStage (h𝔞 g⁻¹)
+  smoothAutomorphicStageContRepresentationOfHom H Γ J N (.id G) h𝔞
 
 variable (h𝔞 : ∀ g, 𝔞.map (Lie.centerAd I G g) ≤ 𝔞)
 
@@ -117,7 +139,7 @@ theorem coe_smoothAutomorphicStageContRepresentation (g : G)
     (f : smoothAutomorphicStage I H Γ J N 𝔞) :
     (smoothAutomorphicStageContRepresentation H Γ J N h𝔞 g f : UniformGrowthStage I H Γ J N) =
       contRepresentation I H Γ J N g f :=
-  ContRepresentation.coe_subrepresentation_apply g f
+  coe_smoothAutomorphicStageContRepresentationOfHom (.id G) h𝔞 g f
 
 /-- The inclusions of the stages commute with the action. -/
 theorem smoothAutomorphicStageInclusion_contRepresentation

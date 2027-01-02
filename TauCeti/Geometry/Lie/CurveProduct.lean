@@ -36,7 +36,8 @@ span the Lie algebra.
   axis.
 * `TauCeti.curveProd_of_isEmpty` and `TauCeti.curveProd_succ`: the empty product, and the first
   factor of an ordered product indexed by `Fin (n + 1)`.
-* `TauCeti.contMDiff_curveProd` and `TauCeti.mdifferentiableAt_curveProd`: regularity.
+* `TauCeti.continuous_curveProd`, `TauCeti.contMDiff_curveProd` and
+  `TauCeti.mdifferentiableAt_curveProd`: regularity.
 * `TauCeti.mfderiv_curveProd_zero_apply`: the differential at zero.
 * `TauCeti.isLocalDiffeomorphAt_curveProd_zero`: when the initial velocities of `C^n` curves,
   `1 ≤ n`, form a basis of the Lie algebra, the product is a `C^n` local diffeomorphism at zero.
@@ -110,6 +111,12 @@ theorem curveProd_single [Monoid G] [Zero R] {c : ι → R → G} (h₀ : ∀ i,
   · simp
   · intro j hj _
     simp [hj, h₀]
+
+/-- The ordered product of continuous curves is continuous in the time coordinates. -/
+theorem continuous_curveProd [Monoid G] [TopologicalSpace G] [ContinuousMul G] [TopologicalSpace R]
+    {c : ι → R → G} (hc : ∀ i, Continuous (c i)) : Continuous (curveProd c) := by
+  rw [funext (curveProd_def c)]
+  exact continuous_list_prod _ fun i _ ↦ (hc i).comp (continuous_apply i)
 
 end Product
 

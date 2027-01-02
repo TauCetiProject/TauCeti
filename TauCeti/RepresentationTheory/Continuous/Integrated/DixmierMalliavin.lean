@@ -15,6 +15,7 @@ import TauCeti.Analysis.LocallyConvex.Polynormable
 import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.Exponential.Product.Coordinates
 import TauCeti.Geometry.Lie.TestFunction.LocalDiffeomorph
+import TauCeti.LinearAlgebra.Basis.Span.Extend
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Complete
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Slope
@@ -25,12 +26,13 @@ import TauCeti.Topology.Algebra.Group.Baire
 /-!
 # The Dixmier–Malliavin theorem
 
-Let `π` be a representation of a σ-compact real Lie group `G` by continuous linear operators on a
-complex Fréchet space `V` such that every vector is differentiable: the difference quotients
-`t⁻¹ (π(exp (t X)) v - v)` converge for all `v` in `V` and `X` in the Lie algebra. Strong continuity
-follows (`ContRepresentation.continuous_apply_of_forall_continuous_mulInvariantExp_smul`). For
-instance, `V` may be the space of smooth vectors of a representation on a Banach space. Then every
-vector is a finite sum
+Let `π` be a representation of a real Lie group `G` by continuous linear operators on a complex
+Fréchet space `V` such that every vector is differentiable: the difference quotients
+`t⁻¹ (π(exp (t X)) v - v)` converge for all `v` in `V` and all `X` in a set spanning the Lie
+algebra. Strong continuity follows
+(`ContRepresentation.continuous_apply_of_forall_continuous_mulInvariantExp_smul`). For instance, `V`
+may be the space of smooth vectors of a representation on a Banach space. Then every vector is a
+finite sum
 
 `v = ∑ i, π(aᵢ) wᵢ`, where `π(a) w = ∫ a(g) π(g) w dμ(g)`,
 
@@ -38,9 +40,10 @@ with test functions `aᵢ` on `G` supported in a given neighbourhood of `1` and 
 is a left Haar measure, and the integrals are those of compactly supported continuous functions with
 values in `V` (`ContinuousMap.compactSupportIntegral`).
 
-The proof factors `v` along the one-parameter subgroups of a basis `X₁, …, Xₙ` of the Lie algebra,
-one after the other (`exists_forall_apply_eq_integral_mulInvariantExp_smul_sub`). This gives
-`v` as a sum of integrals `∫ φ(t) π(exp (t₁ X₁) ⋯ exp (tₙ Xₙ)) w dt` with smooth `φ` supported in a
+The proof factors `v` along the one-parameter subgroups of a basis `X₁, …, Xₙ` of the Lie algebra
+in the spanning set, one after the other
+(`ContRepresentation.exists_forall_apply_eq_integral_mulInvariantExp_smul_sub`). This gives `v` as a
+sum of integrals `∫ φ(t) π(exp (t₁ X₁) ⋯ exp (tₙ Xₙ)) w dt` with smooth `φ` supported in a
 small cube of `ℝⁿ`. The product of the exponentials is a local diffeomorphism at `0`, so the measure
 `φ(t) dt` is carried to `a μ` for a test function `a` on `G`
 (`TauCeti.LieTestFunction.exists_forall_integral_smul_eq_of_isLocalDiffeomorphAt`).
@@ -76,15 +79,12 @@ namespace ContRepresentation
 
 universe u
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+section Curves
+
+variable {G : Type*} [TopologicalSpace G] [Group G] [ContinuousMul G]
   {V : Type*} [AddCommGroup V] [Module ℂ V] [Module ℝ V] [IsScalarTower ℝ ℂ V]
   [UniformSpace V] [IsUniformAddGroup V] [ContinuousSMul ℂ V] [LocallyConvexSpace ℝ V]
-  [CompleteSpace V] [T2Space V] {π : ContRepresentation ℂ G V}
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-  ContMDiffMul.boundarylessManifold
+  [CompleteSpace V] {π : ContRepresentation ℂ G V}
 
 /-- The vectors `∫ φ(t) π(c₁(t₁) ⋯ cₙ(tₙ)) w dt` for smooth functions `φ` on `ℝⁿ` supported in
 `[0, ε]ⁿ` and vectors `w`. -/
@@ -93,16 +93,14 @@ private def curveVectors {n : ℕ} (π : ContRepresentation ℂ G V) (c : Fin n 
   {v | ∃ (φ : (Fin n → ℝ) → ℂ) (w : V), ContDiff ℝ ∞ φ ∧ tsupport φ ⊆ Icc 0 (fun _ ↦ ε) ∧
     ∀ T : V →L[ℂ] ℂ, T v = ∫ t, φ t * T (π (curveProd c t) w)}
 
-omit [FiniteDimensional ℝ E] [T2Space V] in
 /-- Smearing along the first curve maps the vectors `curveVectors` of the remaining curves to such
 vectors for all the curves. -/
 private theorem exists_mem_curveVectors_forall_apply_eq (hπ : ∀ v, Continuous fun g ↦ π g v)
-    {n : ℕ} {c : Fin (n + 1) → ℝ → G} (hc : ∀ i, ContMDiff 𝓘(ℝ, ℝ) I ∞ (c i)) {ε : ℝ} {g : ℝ → ℂ}
+    {n : ℕ} {c : Fin (n + 1) → ℝ → G} (hc : ∀ i, Continuous (c i)) {ε : ℝ} {g : ℝ → ℂ}
     (hg : ContDiff ℝ ∞ g) (hgs : tsupport g ⊆ Icc 0 ε) {x : V}
     (hx : x ∈ curveVectors π (fun i : Fin n ↦ c i.succ) ε) :
     ∃ y ∈ curveVectors π c ε, ∀ T : V →L[ℂ] ℂ, T y = ∫ t, g t * T (π (c 0 t) x) := by
   have : ContinuousSMul ℝ V := IsScalarTower.continuousSMul ℂ
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   obtain ⟨φ, w, hφ, hφs, hx⟩ := hx
   let Φ : (Fin (n + 1) → ℝ) → ℂ := fun t ↦ g (t 0) * φ fun i ↦ t i.succ
   have hΦ : ContDiff ℝ ∞ Φ := (hg.comp (contDiff_apply ..)).mul
@@ -113,7 +111,7 @@ private theorem exists_mem_curveVectors_forall_apply_eq (hπ : ∀ v, Continuous
     have h₁ := hφs (subset_tsupport _ (right_ne_zero_of_mul ht))
     exact ⟨fun i ↦ i.cases h₀.1 h₁.1, fun i ↦ i.cases h₀.2 h₁.2⟩
   have hcw : Continuous fun t ↦ π (curveProd c t) w :=
-    (hπ w).comp (contMDiff_curveProd hc).continuous
+    (hπ w).comp (continuous_curveProd hc)
   let F : C(Fin (n + 1) → ℝ, V) := ⟨fun t ↦ Φ t • π (curveProd c t) w, hΦ.continuous.smul hcw⟩
   have hΦc : HasCompactSupport Φ := isCompact_Icc.of_isClosed_subset (isClosed_tsupport _) hΦs
   have hF : HasCompactSupport F := hΦc.smul_right
@@ -130,18 +128,17 @@ private theorem exists_mem_curveVectors_forall_apply_eq (hπ : ∀ v, Continuous
   rw [hy, volume_pi, ← integral_integral_finCons _ hint]
   simp [hx', Φ, curveProd_succ, ← integral_const_mul, mul_assoc, volume_pi]
 
-omit [FiniteDimensional ℝ E] [T2Space V] in
 /-- Smearing along the first curve maps combinations of the vectors `curveVectors` of the remaining
 curves to such combinations for all the curves. -/
 private theorem exists_mem_span_curveVectors_forall_apply_eq (hπ : ∀ v, Continuous fun g ↦ π g v)
-    {n : ℕ} {c : Fin (n + 1) → ℝ → G} (hc : ∀ i, ContMDiff 𝓘(ℝ, ℝ) I ∞ (c i)) {ε : ℝ} {g : ℝ → ℂ}
+    {n : ℕ} {c : Fin (n + 1) → ℝ → G} (hc : ∀ i, Continuous (c i)) {ε : ℝ} {g : ℝ → ℂ}
     (hg : ContDiff ℝ ∞ g) (hgs : tsupport g ⊆ Icc 0 ε) {x : V}
     (hx : x ∈ Submodule.span ℂ (curveVectors π (fun i : Fin n ↦ c i.succ) ε)) :
     ∃ y ∈ Submodule.span ℂ (curveVectors π c ε),
       ∀ T : V →L[ℂ] ℂ, T y = ∫ t, g t * T (π (c 0 t) x) := by
   have hgc : HasCompactSupport g := isCompact_Icc.of_isClosed_subset (isClosed_tsupport _) hgs
   have hint (T : V →L[ℂ] ℂ) (x : V) : Integrable fun t ↦ g t * T (π (c 0 t) x) :=
-    (hg.continuous.mul (T.continuous.comp ((hπ x).comp (hc 0).continuous)))
+    (hg.continuous.mul (T.continuous.comp ((hπ x).comp (hc 0))))
       |>.integrable_of_hasCompactSupport hgc.mul_right
   induction hx using Submodule.span_induction with
   | mem x hx =>
@@ -157,6 +154,18 @@ private theorem exists_mem_span_curveVectors_forall_apply_eq (hπ : ∀ v, Conti
     exact ⟨z • y, Submodule.smul_mem _ z hy, fun T ↦ by
       simp only [map_smul, hxy, smul_eq_mul, mul_left_comm _ z, integral_const_mul]⟩
 
+end Curves
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {V : Type*} [AddCommGroup V] [Module ℂ V] [Module ℝ V] [IsScalarTower ℝ ℂ V]
+  [UniformSpace V] [IsUniformAddGroup V] [ContinuousSMul ℂ V] [LocallyConvexSpace ℝ V]
+  [CompleteSpace V] [T2Space V] {π : ContRepresentation ℂ G V}
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+  ContMDiffMul.boundarylessManifold
+
 /-- If all vectors are differentiable along the elements `X i` of the Lie algebra, every vector is a
 combination of integrals over a small cube of the orbit along the product of the one-parameter
 subgroups of the `X i`. -/
@@ -166,6 +175,7 @@ private theorem span_curveVectors_eq_top [T2Space G] [FirstCountableTopology V]
       (𝓝[≠] 0) (𝓝 w)) {ε : ℝ} (hε : 0 < ε) :
     Submodule.span ℂ (curveVectors π (fun i t ↦ mulInvariantExp (I := I) (t • X i)) ε) = ⊤ := by
   have : ContinuousSMul ℝ V := IsScalarTower.continuousSMul ℂ
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : SeparatingDual ℂ V := inferInstance
   refine Submodule.eq_top_iff'.2 fun v ↦ ?_
   induction n generalizing v with
@@ -174,9 +184,8 @@ private theorem span_curveVectors_eq_top [T2Space G] [FirstCountableTopology V]
       ⟨fun i ↦ i.elim0, fun i ↦ i.elim0⟩, fun T ↦ by
         simp [integral_unique, measureReal_def, volume_pi]⟩
   | succ n ih =>
-    have hc (i : Fin (n + 1)) :
-        ContMDiff 𝓘(ℝ, ℝ) I ∞ fun t : ℝ ↦ mulInvariantExp (I := I) (t • X i) :=
-      contMDiff_mulInvariantExp_smul (X i)
+    have hc (i : Fin (n + 1)) : Continuous fun t : ℝ ↦ mulInvariantExp (I := I) (t • X i) :=
+      (contMDiff_mulInvariantExp_smul (X i)).continuous
     obtain ⟨g, h, η, hg, hh, hgs, hhs, key⟩ :=
       exists_forall_apply_eq_integral_mulInvariantExp_smul_sub (hX 0) v hε
     have hcs {g : ℝ → ℝ} (hgs : tsupport g ⊆ Icc 0 ε) : tsupport (fun t ↦ (g t : ℂ)) ⊆ Icc 0 ε :=
@@ -189,34 +198,37 @@ private theorem span_curveVectors_eq_top [T2Space G] [FirstCountableTopology V]
       simpa [hTy, hTz] using key (T.restrictScalars ℝ)
     exact hv ▸ sub_mem hy hz
 
-variable [FirstCountableTopology V] [SigmaCompactSpace G] [T2Space G] [MeasurableSpace G]
-  [BorelSpace G]
+variable [FirstCountableTopology V] [MeasurableSpace G] [BorelSpace G]
 
-/-- **The Dixmier–Malliavin theorem.** Let `π` be a representation of a σ-compact real Lie group `G`
-by continuous linear operators on a complex Fréchet space `V`, such that the difference quotients
-`t⁻¹ (π(exp (t X)) v - v)` converge for all `v` in `V` and `X` in the Lie algebra. Let `μ` be a left
-Haar measure and `U` a neighbourhood of `1`. Then every `v` in `V` is a finite sum
-`∑ i, ∫ aᵢ(g) π(g) wᵢ dμ(g)` with test functions `aᵢ` supported in `U` and vectors `wᵢ`. -/
+/-- **The Dixmier–Malliavin theorem.** Let `π` be a representation of a real Lie group `G` by
+continuous linear operators on a complex Fréchet space `V`, such that the difference quotients
+`t⁻¹ (π(exp (t X)) v - v)` converge for all `v` in `V` and all `X` in a set spanning the Lie
+algebra. Let `μ` be a left Haar measure and `U` a neighbourhood of `1`. Then every `v` in `V` is a
+finite sum `∑ i, ∫ aᵢ(g) π(g) wᵢ dμ(g)` with test functions `aᵢ` supported in `U` and vectors
+`wᵢ`. -/
 theorem exists_eq_sum_compactSupportIntegral_smul (μ : Measure G) [μ.IsHaarMeasure]
-    (hX : ∀ (v : V) (X : GroupLieAlgebra I G), ∃ w,
-      Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v)) (𝓝[≠] 0) (𝓝 w))
+    {S : Set (GroupLieAlgebra I G)} (hS : Submodule.span ℝ S = ⊤)
+    (hX : let _ : T2Space G := I.t2Space_of_lieGroup ∞
+      ∀ (v : V), ∀ X ∈ S, ∃ w,
+        Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v)) (𝓝[≠] 0) (𝓝 w))
     {U : Set G} (hU : U ∈ 𝓝 1) (v : V) :
     ∃ (n : ℕ) (a : Fin n → LieTestFunction I G) (w : Fin n → V) (f : Fin n → C(G, V))
       (hf : ∀ i, HasCompactSupport (f i)), (∀ i, tsupport (a i) ⊆ U) ∧
       (∀ i g, f i g = a i g • π g (w i)) ∧ v = ∑ i, (f i).compactSupportIntegral μ (hf i) := by
   have : ContinuousSMul ℝ V := IsScalarTower.continuousSMul ℂ
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : T2Space G := I.t2Space_of_lieGroup ∞
   have : SeparatingDual ℂ V := inferInstance
   have : BaireSpace V := baireSpace_of_complete_isUniformAddGroup
-  have hπ := continuous_apply_of_forall_continuous_mulInvariantExp_smul fun v X ↦
-    continuous_apply_mulInvariantExp_smul (hX v X).choose_spec
-  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  let b := Module.finBasis ℝ (GroupLieAlgebra I G)
+  have hπ := continuous_apply_of_forall_continuous_mulInvariantExp_smul hS fun v X hXS ↦
+    continuous_apply_mulInvariantExp_smul (hX v X hXS).choose_spec
+  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := instFiniteDimensionalTangentSpace
+  obtain ⟨b, hb⟩ := (Module.finBasis ℝ (GroupLieAlgebra I G)).exists_forall_mem_of_span_eq_top hS
   let c i (t : ℝ) : G := mulInvariantExp (I := I) (t • b i)
   have hΘ : IsLocalDiffeomorphAt _ I ∞ (curveProd c) 0 :=
     b.isLocalDiffeomorphAt_curveProd_mulInvariantExp_zero
   obtain ⟨W, hW, hpush⟩ :=
-    LieTestFunction.exists_forall_integral_smul_eq_of_isLocalDiffeomorphAt (V := ℂ) μ hΘ
+    LieTestFunction.exists_forall_integral_smul_eq_of_isLocalDiffeomorphAt μ volume hΘ
   -- A small cube is mapped into `U` and lies in the domain of the coordinates.
   have hUΘ : curveProd c ⁻¹' U ∈ 𝓝 0 :=
     hΘ.contMDiffAt.continuousAt.preimage_mem_nhds <| by
@@ -224,16 +236,19 @@ theorem exists_eq_sum_compactSupportIntegral_smul (μ : Measure G) [μ.IsHaarMea
   obtain ⟨ε, hε, hball⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (inter_mem hW hUΘ)
   have hcube : Icc 0 (fun _ ↦ ε) ⊆ W ∩ curveProd c ⁻¹' U := fun t ht ↦ hball <| by
     rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg hε.le]
-    exact fun i ↦ abs_le.2 ⟨by linarith [ht.1 i, show (0 : ℝ) ≤ t i from ht.1 i], ht.2 i⟩
+    intro i
+    have hti := ht.1 i
+    rw [Pi.zero_apply] at hti
+    rw [Real.norm_eq_abs, abs_of_nonneg hti]
+    exact ht.2 i
   have hv : v ∈ Submodule.span ℂ (curveVectors π c ε) :=
-    span_curveVectors_eq_top hπ b (fun i v ↦ hX v (b i)) hε ▸ Submodule.mem_top
+    span_curveVectors_eq_top hπ b (fun i v ↦ hX v (b i) (hb i)) hε ▸ Submodule.mem_top
   obtain ⟨n, z, x, rfl⟩ := (Submodule.mem_span_set').1 hv
   -- Push each integral over the cube forward to `G`.
   have hx (i : Fin n) : ∃ (a : LieTestFunction I G) (w : V), tsupport a ⊆ U ∧
       ∀ T : V →L[ℂ] ℂ, T (x i) = ∫ g, a g * T (π g w) ∂μ := by
     obtain ⟨φ, w, hφ, hφs, hw⟩ := (x i).property
-    obtain ⟨a, has, ha⟩ := hpush φ hφ (isCompact_Icc.of_isClosed_subset (isClosed_tsupport _) hφs)
-      (hφs.trans (hcube.trans inter_subset_left))
+    obtain ⟨a, has, ha⟩ := hpush φ hφ (hφs.trans (hcube.trans inter_subset_left))
     refine ⟨a, w, has.trans (image_subset_iff.2 (hφs.trans (hcube.trans inter_subset_right))),
       fun T ↦ ?_⟩
     simpa only [smul_eq_mul, hw] using (ha fun g ↦ T (π g w)).symm
@@ -252,15 +267,18 @@ theorem exists_eq_sum_compactSupportIntegral_smul (μ : Measure G) [μ.IsHaarMea
 `wᵢ` satisfy `T v = ∑ i, ∫ aᵢ(g) T (π(g) wᵢ) dμ(g)`, a sum of Bochner integrals, for every
 continuous linear map `T` from `V` to a Banach space. -/
 theorem exists_forall_apply_eq_sum_integral_smul (μ : Measure G) [μ.IsHaarMeasure]
-    (hX : ∀ (v : V) (X : GroupLieAlgebra I G), ∃ w,
-      Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v)) (𝓝[≠] 0) (𝓝 w))
+    {S : Set (GroupLieAlgebra I G)} (hS : Submodule.span ℝ S = ⊤)
+    (hX : let _ : T2Space G := I.t2Space_of_lieGroup ∞
+      ∀ (v : V), ∀ X ∈ S, ∃ w,
+        Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v)) (𝓝[≠] 0) (𝓝 w))
     {U : Set G} (hU : U ∈ 𝓝 1) (v : V) :
     ∃ (n : ℕ) (a : Fin n → LieTestFunction I G) (w : Fin n → V), (∀ i, tsupport (a i) ⊆ U) ∧
       ∀ {F : Type u} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] (T : V →L[ℂ] F),
         T v = ∑ i, ∫ g, a i g • T (π g (w i)) ∂μ := by
   have : ContinuousSMul ℝ V := IsScalarTower.continuousSMul ℂ
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  obtain ⟨n, a, w, f, hf, ha, hfa, hv⟩ := exists_eq_sum_compactSupportIntegral_smul μ hX hU v
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  obtain ⟨n, a, w, f, hf, ha, hfa, hv⟩ := exists_eq_sum_compactSupportIntegral_smul μ hS hX hU v
   refine ⟨n, a, w, ha, fun T ↦ ?_⟩
   rw [hv, map_sum]
   simp [T.apply_compactSupportIntegral μ, hfa]
@@ -270,9 +288,8 @@ section Banach
 variable [I.Boundaryless] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
   {π : ContRepresentation ℂ G V} (hπ : ∀ v, Continuous fun g ↦ π g v)
 
-omit [T2Space G] in
 /-- **The Dixmier–Malliavin theorem for smooth vectors.** Let `π` be a strongly continuous
-representation of a σ-compact real Lie group on a complex Banach space. Every smooth vector `v` is a
+representation of a real Lie group on a complex Banach space. Every smooth vector `v` is a
 finite sum `∑ i, π(aᵢ) wᵢ` with test functions `aᵢ` supported in a given neighbourhood of `1` and
 smooth vectors `wᵢ`. -/
 theorem exists_eq_sum_lieIntegratedOperator (μ : Measure G) [μ.IsHaarMeasure] {U : Set G}
@@ -287,16 +304,15 @@ theorem exists_eq_sum_lieIntegratedOperator (μ : Measure G) [μ.IsHaarMeasure] 
   let e := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   obtain ⟨n, a, w, ha, h⟩ := exists_forall_apply_eq_sum_integral_smul
-    (π := LieSmoothSpace.contRepresentation I π b b.span_eq) μ
-    (fun v X ↦ ⟨_, by
+    (π := LieSmoothSpace.contRepresentation I π b b.span_eq) μ Submodule.span_univ
+    (fun v X _ ↦ ⟨_, by
       simpa only [lieExp_smul_eq_mulInvariantExp, e, LinearEquiv.apply_symm_apply] using
-        LieSmoothSpace.tendsto_slope_contRepresentation hπ b.span_eq (e.symm X) v⟩) hU (.ofSmooth v)
+        LieSmoothSpace.tendsto_slope_contRepresentation b.span_eq (e.symm X) v⟩) hU (.ofSmooth v)
   refine ⟨n, a, fun i ↦ (w i).toSmooth, ha, ?_⟩
   simpa [lieIntegratedOperator_apply] using h (LieSmoothSpace.inclusion I π b)
 
-omit [T2Space G] in
 /-- **The Gårding space is the space of smooth vectors.** Let `π` be a strongly continuous
-representation of a σ-compact real Lie group on a complex Banach space. The vectors `π(a) w`, for
+representation of a real Lie group on a complex Banach space. The vectors `π(a) w`, for
 test functions `a` and arbitrary vectors `w`, span the space of smooth vectors. -/
 theorem span_lieIntegratedOperator_eq_lieSmoothVectors (μ : Measure G) [μ.IsHaarMeasure] :
     Submodule.span ℂ (range fun p : LieTestFunction I G × V ↦

@@ -40,6 +40,8 @@ public section
 open Bundle MeasureTheory Set TauCeti
 open scoped ContDiff Manifold Topology
 
+universe v
+
 namespace PartialDiffeomorph
 
 variable {F E : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -99,23 +101,22 @@ private theorem exists_lieTestFunction_eq_smul_riemannianJacobian [DecidableEq �
 variable [MeasurableSpace F] [BorelSpace F] [FiniteDimensional ℝ E]
   [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- A smooth coordinate function `a` with compact support inside `Φ.source` gives a Lie test
 function `f` with `tsupport f ⊆ Φ '' tsupport a`. For every vector-valued function `w`, the
 Riemannian volume integral of `f • w` equals the integral of `a • (w ∘ Φ)` against `b.addHaar`.
-The identity allows arbitrary `w`. -/
+The identity allows arbitrary `w`, and `f` does not depend on `w` or the space `V` of its values. -/
 theorem exists_lieTestFunction_integral_eq
     (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M ∞) (b : Module.Basis ι ℝ F)
     {a : F → ℂ} (ha : ContDiffOn ℝ ∞ a Φ.source) (hc : HasCompactSupport a)
     (hs : tsupport a ⊆ Φ.source) :
     ∃ f : LieTestFunction I M, tsupport f ⊆ Φ '' tsupport a ∧
-      ∀ w : M → V,
+      ∀ {V : Type v} [NormedAddCommGroup V] [NormedSpace ℂ V] (w : M → V),
         ∫ y, f y • w y ∂riemannianVolume I M =
           ∫ x, a x • w (Φ x) ∂b.addHaar := by
   classical
   obtain ⟨f, hf, hpoint⟩ := exists_lieTestFunction_eq_smul_riemannianJacobian Φ b ha hc hs
-  refine ⟨f, hf, fun w ↦ ?_⟩
+  refine ⟨f, hf, fun {V} _ _ w ↦ ?_⟩
   let J := riemannianJacobian (I := I) b Φ
   have hftarget : tsupport f ⊆ Φ.target :=
     hf.trans (image_subset_iff.2 fun _ hx ↦ Φ.map_source (hs hx))

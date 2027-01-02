@@ -71,14 +71,18 @@ theorem isMulRightInvariant_riemannianVolume_of_inner_mfderiv_mul_right
 
 end Invariant
 
+omit [IsManifold I 1 G] in
 /-- A finite-dimensional Lindelöf `C^n` Lie group has a `C^m` Riemannian metric whose volume is a
-left Haar measure when `m + 1 ≤ n`. -/
+left Haar measure when `m + 1 ≤ n`. In particular `1 ≤ n`, so `G` is a `C^1` manifold; the volume is
+stated with this structure. -/
 theorem exists_riemannianBundle_isHaarMeasure_riemannianVolume {m n : ℕ∞ω} [LieGroup I n G]
     (hmn : m + 1 ≤ n) :
-    ∃ (_ : RiemannianBundle fun x : G ↦ TangentSpace I x)
+    ∃ (_ : IsManifold I 1 G) (_ : RiemannianBundle fun x : G ↦ TangentSpace I x)
       (_ : IsContMDiffRiemannianBundle I m E fun x : G ↦ TangentSpace I x)
       (_ : IsContinuousRiemannianBundle E fun x : G ↦ TangentSpace I x),
       (riemannianVolume I G).IsHaarMeasure := by
+  have hG : IsManifold I 1 G := .of_le (le_add_self.trans hmn)
+  refine ⟨hG, ?_⟩
   obtain ⟨g, hg⟩ := exists_leftInvariantMetric (I := I) (G := G) hmn
   let : RiemannianBundle (fun x : G ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
   have : IsContMDiffRiemannianBundle I m E (fun x : G ↦ TangentSpace I x) :=

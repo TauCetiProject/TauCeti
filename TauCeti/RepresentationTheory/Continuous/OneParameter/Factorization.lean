@@ -63,7 +63,7 @@ universe u
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {R : Type*} [Ring R] {V : Type*} [AddCommGroup V] [Module ℝ V] [Module R V]
   [UniformSpace V] [IsUniformAddGroup V] [ContinuousSMul ℝ V] [LocallyConvexSpace ℝ V]
   [FirstCountableTopology V] [CompleteSpace V] [T2Space V] {π : ContRepresentation R G V}
@@ -79,13 +79,16 @@ that `v = ∫ g(t) π(exp (t X)) η dt - ∫ h(t) π(exp (t X)) v dt`. The ident
 applying a continuous linear map `T` to a Banach space; `g`, `h` and `η` do not depend on `T`. -/
 theorem exists_forall_apply_eq_integral_mulInvariantExp_smul_sub
     {X : GroupLieAlgebra I G}
-    (hX : ∀ v, ∃ w, Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v))
-      (𝓝[≠] 0) (𝓝 w)) (v : V) {ε : ℝ} (hε : 0 < ε) :
+    (hX : let _ : T2Space G := I.t2Space_of_lieGroup ∞
+      ∀ v, ∃ w, Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v))
+        (𝓝[≠] 0) (𝓝 w)) (v : V) {ε : ℝ} (hε : 0 < ε) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
     ∃ (g h : ℝ → ℝ) (η : V), ContDiff ℝ ∞ g ∧ ContDiff ℝ ∞ h ∧
       tsupport g ⊆ Icc 0 ε ∧ tsupport h ⊆ Icc 0 ε ∧
       ∀ {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] (T : V →L[ℝ] F),
         T v = (∫ t, g t • T (π (mulInvariantExp (I := I) (t • X)) η)) -
           ∫ t, h t • T (π (mulInvariantExp (I := I) (t • X)) v) := by
+  intro _
   have : BaireSpace V := baireSpace_of_complete_isUniformAddGroup
   obtain ⟨p, hp⟩ := PolynormableSpace.exists_withSeminorms_nat ℝ V
   -- The operators `π(exp (t X))` are real linear, and the limits define a linear map `A`.
@@ -114,7 +117,7 @@ end Frechet
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V] [SMulCommClass ℝ 𝕜 V]
   [NormedAlgebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 V] {π : ContRepresentation 𝕜 G V}
@@ -127,16 +130,18 @@ the Lie algebra and `ε > 0`. There are smooth functions `g`, `h` supported in `
 vector `η` such that `v = ∫ g(t) π(exp (t X)) η dt - ∫ h(t) π(exp (t X)) v dt`. -/
 theorem exists_eq_integral_lieExp_smul_sub [CompleteSpace V] (hπ : ∀ v, Continuous fun g ↦ π g v)
     (X : LeftInvariantDerivation I G) (v : lieSmoothVectors I π) {ε : ℝ} (hε : 0 < ε) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
     ∃ (g h : ℝ → ℝ) (η : lieSmoothVectors I π), ContDiff ℝ ∞ g ∧ ContDiff ℝ ∞ h ∧
       tsupport g ⊆ Icc 0 ε ∧ tsupport h ⊆ Icc 0 ε ∧
       (v : V) = (∫ t, g t • π (lieExp (t • X)) (η : V)) -
         ∫ t, h t • π (lieExp (t • X)) (v : V) := by
+  intro _
   have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
     finiteDimensional_leftInvariantDerivation (BoundarylessManifold.isInteriorPoint (I := I))
   let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
   have : CompleteSpace (LieSmoothSpace I π b) := LieSmoothSpace.completeSpace_basis hπ b
   -- Apply the theorem for Fréchet spaces to the space of smooth vectors.
-  have hX := LieSmoothSpace.tendsto_slope_contRepresentation hπ b.span_eq X
+  have hX := LieSmoothSpace.tendsto_slope_contRepresentation (π := π) b.span_eq X
   simp only [lieExp_smul_eq_mulInvariantExp] at hX ⊢
   obtain ⟨g, h, η, hg, hh, hgs, hhs, key⟩ :=
     exists_forall_apply_eq_integral_mulInvariantExp_smul_sub (fun w ↦ ⟨_, hX w⟩) (.ofSmooth v) hε

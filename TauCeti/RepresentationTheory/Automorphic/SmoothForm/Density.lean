@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.KFinite
 public import TauCeti.RepresentationTheory.Continuous.KFinite
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.RepresentationTheory.Compact.LocallyConvex.GFiniteDensity
+import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
 
 /-!
 # Automorphic forms are dense in the smooth automorphic forms
@@ -140,10 +141,6 @@ theorem dense_automorphicForms_smoothAutomorphicStage (hK : IsCompact (K : Set G
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := isCompact_iff_compactSpace.1 hK
   have := completeSpace_smoothAutomorphicStage (H := H) (Γ := Γ) (N := N) (𝔞 := 𝔞) hJ
-  have : IsUniformAddGroup (smoothAutomorphicStage I H Γ J N 𝔞) :=
-    (smoothAutomorphicStage I H Γ J N 𝔞).toAddSubgroup.isUniformAddGroup
-  have : LocallyConvexSpace ℝ (smoothAutomorphicStage I H Γ J N 𝔞) :=
-    .induced ((smoothAutomorphicStage I H Γ J N 𝔞).subtype.restrictScalars ℝ)
   -- The elements of `K` in the identity component of `G` form a compact group `S` of finite index
   -- in `K`. It acts trivially on the centre, so it acts on the stage, and `S`-finite vectors are
   -- `K`-finite.
@@ -155,17 +152,11 @@ theorem dense_automorphicForms_smoothAutomorphicStage (hK : IsCompact (K : Set G
   have : Finite (K ⧸ S) := S.quotient_finite_of_isOpen hS
   have : S.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   let θ : S →* G := K.subtype.comp S.subtype
-  have hstable (s : S) (f) (hf : f ∈ smoothAutomorphicStage I H Γ J N 𝔞) :
-      (contRepresentation I H Γ J N).restrict θ s f ∈ smoothAutomorphicStage I H Γ J N 𝔞 := by
-    have h : Lie.centerAd I G (θ s)⁻¹ = 1 := MonoidHom.mem_ker.1 <| inv_mem <|
-      Lie.connectedComponentOfOne_le_ker_centerAd I G s.property
-    rw [ContRepresentation.restrict_apply_apply]
-    exact contRepresentation_mem_smoothAutomorphicStage (by
-      rw [h, AlgEquiv.aut_one, AlgEquiv.refl_toRingHom, Ideal.map_id]) hf
-  let π := ((contRepresentation I H Γ J N).restrict θ).subrepresentation _ hstable
-  have hπ s f : (π s f : UniformGrowthStage I H Γ J N) = contRepresentation I H Γ J N (θ s) f := by
-    simp only [π, ContRepresentation.coe_subrepresentation_apply,
-      ContRepresentation.restrict_apply_apply]
+  have hstable (s : S) : 𝔞.map (Lie.centerAd I G (θ s)) ≤ 𝔞 :=
+    (Lie.map_centerAd_eq_of_mem_connectedComponentOfOne s.property 𝔞).le
+  let π := smoothAutomorphicStageContRepresentationOfHom H Γ J N θ hstable
+  have hπ s f : (π s f : UniformGrowthStage I H Γ J N) = contRepresentation I H Γ J N (θ s) f :=
+    coe_smoothAutomorphicStageContRepresentationOfHom θ hstable s f
   refine (ContRepresentation.dense_gFiniteSubmodule_of_locallyConvexSpace π fun f ↦ ?_).mono
     fun f hf ↦ ?_
   · simp only [IsInducing.subtypeVal.continuous_iff, comp_def, hπ]
