@@ -23,8 +23,6 @@ import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.Data.ENNReal.Finrank
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
-import TauCeti.Topology.Algebra.InfiniteSum.Basic
-import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 /-!
@@ -76,8 +74,9 @@ nontrivial space. The truncation `Sₐ f` of `f ∈ Lᵖ` has spectrum in the ba
 `2^a φ.rOut` and `Lᵖ` norm at most `‖𝓕⁻ φ‖₁ ‖f‖_p`, so Bernstein's inequality bounds it in `L^∞`
 by a constant times `2^{a n / p} ‖f‖_p`, where `n ≥ 1` is the dimension
 (`TemperedDistribution.exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le_mul_rpow`). This tends
-to `0` as `a → -∞`, so `Sₐ f → 0` and `f = ∑_{j ∈ ℤ} Pⱼ f`
-(`TemperedDistribution.tendsto_sum_homogeneousLittlewoodPaleyBlock_of_ne_top`). At `p = ∞` this
+to `0` as `a → -∞`, so `Sₐ f → 0` and `f = ∑_{j ∈ ℤ} Pⱼ f`. The same holds for the blocks of any
+smooth homogeneous dyadic partition
+(`TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM_of_ne_top`). At `p = ∞` this
 fails: a nonzero constant function lies in `L^∞` but has no homogeneous blocks
 (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_zero`).
 
@@ -169,13 +168,8 @@ carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
   `TemperedDistribution.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_add`: every tempered
   distribution is the sum of its homogeneous blocks modulo distributions with spectrum at the
   origin.
-* `TemperedDistribution.tendsto_sum_homogeneousLittlewoodPaleyBlock_of_ne_top`: every `Lᵖ`
-  function, `p < ∞`, is the sum of its homogeneous blocks.
 * `TemperedDistribution.tendsto_atBot_zero_of_fourierMultiplierCLM_two_zpow_eq`: for `1 < p < ∞`
   the low-pass truncations of an `Lᵖ` function also tend to `0` in `Lᵖ`.
-* `TemperedDistribution.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable`: if the
-  blocks of nonpositive index are bounded functions with summable `L^∞` norms, the decomposition
-  converges, to `u` modulo a distribution with spectrum at the origin.
 
 ## References
 
@@ -984,47 +978,6 @@ theorem tendsto_atBot_zero_of_fourierMultiplierCLM_two_zpow_eq [Nontrivial E] {p
       simp only [hT, ← hS, ← hG]
       simp
   exact hTG ▸ hGn
-
-/-- **Every `Lᵖ` function, `p < ∞`, is the sum of its homogeneous blocks.** On a nontrivial space,
-for `1 ≤ p < ∞` and `f ∈ Lᵖ`, the two-sided partial sums `∑_{a < j ≤ b} Pⱼ f` converge to `f` in
-the tempered distributions as `a → -∞` and `b → ∞`. -/
-theorem tendsto_sum_homogeneousLittlewoodPaleyBlock_of_ne_top [Nontrivial E] {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] (hp : p ≠ ∞) (f : Lp F p (volume : Measure E)) :
-    Tendsto (fun ab : ℤ × ℤ ↦
-      ∑ j ∈ Finset.Ioc ab.1 ab.2, homogeneousLittlewoodPaleyBlock F φ j (f : 𝓢'(E, F)))
-        (atBot ×ˢ atTop) (𝓝 (f : 𝓢'(E, F))) :=
-  (tendsto_sum_homogeneousLittlewoodPaleyBlock_iff φ _).2
-    (tendsto_fourierMultiplierCLM_two_zpow_atBot φ hp f)
-
-/-- **Reconstruction modulo spectrum at the origin from summable low frequencies.** If the blocks
-`P₋ₖ u`, `k ∈ ℕ`, of nonpositive index are bounded functions `gₖ` with `∑ₖ ‖gₖ‖_∞ < ∞`, then the
-two-sided partial sums `∑_{a < j ≤ b} Pⱼ u` converge in the tempered distributions, as `a → -∞`
-and `b → ∞`, to a distribution `v` such that the Fourier transform of `u - v` vanishes on
-`E \ {0}`. The high-frequency partial sums converge for every tempered distribution; the
-hypothesis makes the low-frequency ones converge in `L^∞`. -/
-theorem exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable {u : 𝓢'(E, F)}
-    {g : ℕ → Lp F ∞ (volume : Measure E)}
-    (hg : ∀ k : ℕ, homogeneousLittlewoodPaleyBlock F φ (-k) u = g k)
-    (hsum : Summable fun k ↦ ‖g k‖) :
-    ∃ v : 𝓢'(E, F), Tendsto (fun ab : ℤ × ℤ ↦
-        ∑ j ∈ Finset.Ioc ab.1 ab.2, homogeneousLittlewoodPaleyBlock F φ j u)
-          (atBot ×ˢ atTop) (𝓝 v) ∧ IsVanishingOn (𝓕 (u - v) : 𝓢'(E, F)) {0}ᶜ := by
-  obtain ⟨w, hw⟩ := hsum.of_norm
-  -- The high-frequency partial sums `∑_{0 < j ≤ b} Pⱼ u` telescope to `S_b u - S_0 u → u - S_0 u`.
-  have hhigh : Tendsto (fun b : ℤ ↦ ∑ j ∈ Finset.Ioc 0 b, homogeneousLittlewoodPaleyBlock F φ j u)
-      atTop (𝓝 (u - fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ (0 : ℤ))⁻¹ • ξ) : ℂ)) u)) := by
-    refine ((tendsto_fourierMultiplierCLM_two_zpow_atTop φ u).sub_const _).congr' ?_
-    filter_upwards [eventually_ge_atTop (0 : ℤ)] with b hb
-    rw [← _root_.sum_apply, sum_homogeneousLittlewoodPaleyBlock_Ioc φ hb, _root_.sub_apply]
-  -- The low-frequency blocks `P₋ₖ u` sum to `w`, so the partial sums `∑_{a < j ≤ 0} Pⱼ u`
-  -- converge to `w` as `a → -∞`.
-  have hlow : HasSum (fun k : ℕ ↦ homogeneousLittlewoodPaleyBlock F φ (0 - k) u)
-      (w : 𝓢'(E, F)) := by
-    simpa only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, zero_sub, hg] using
-      hw.map (Lp.toTemperedDistributionCLM F volume ∞)
-        (Lp.toTemperedDistributionCLM F volume ∞).continuous
-  have hlim := hlow.tendsto_sum_Ioc_atBot.sum_Ioc_prod_atBot_atTop hhigh
-  exact ⟨_, hlim, isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock φ hlim⟩
 
 variable {φ} in
 /-- If the `j`-th homogeneous Littlewood–Paley block of `u` is the `Lᵖ` function `f`, then the

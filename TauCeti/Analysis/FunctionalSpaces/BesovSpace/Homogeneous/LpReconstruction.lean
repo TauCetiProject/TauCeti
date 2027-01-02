@@ -17,7 +17,7 @@ finite-dimensional real inner product space `E ≠ 0`, and let `1 < p < ∞`. Th
 partial sums `∑_{-M < j ≤ M} Pⱼ f` of the blocks of a function `f ∈ Lᵖ` converge to `f` in `Lᵖ`
 (`TemperedDistribution.tendsto_sum_Ioc_of_homogeneousLittlewoodPaleyBlock_eq`). Convergence in the
 tempered distributions holds also for `p = 1`
-(`TemperedDistribution.tendsto_sum_homogeneousLittlewoodPaleyBlock_of_ne_top`), but the partial sums
+(`TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM_of_ne_top`), but the partial sums
 have integral `0`, so for `p = 1` they do not converge in norm unless `∫ f = 0`.
 
 The partial sums are the differences `L_M f - L_{-M} f` of the low-pass truncations

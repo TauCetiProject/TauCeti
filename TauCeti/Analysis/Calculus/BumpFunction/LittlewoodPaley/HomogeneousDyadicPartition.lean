@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicPartition
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.Ball
@@ -23,7 +24,9 @@ different scales is assumed, nor any sign or symmetry.
 
 This is the counterpart over `ℤ` of the inhomogeneous notions `TauCeti.IsDyadicFamily` and
 `TauCeti.IsDyadicPartition`, in which a single piece collects all the low frequencies. Here every
-piece vanishes near the origin, so the pieces cannot sum to `1` there.
+piece vanishes near the origin, so the pieces cannot sum to `1` there. The pieces `ψⱼ` with `j ≥ 1`
+of a homogeneous partition are completed to an inhomogeneous one by the single piece
+`1 - ∑_{j ≥ 1} ψⱼ`, which is smooth and compactly supported.
 
 The basic examples are the dilates `ψⱼ = ψ (2^{-j} ·)` of one smooth function `ψ` supported in an
 annulus. If `χ` is smooth and compactly supported, and equal to `1` near the origin, then the
@@ -37,8 +40,11 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
 * `TauCeti.IsHomogeneousDyadicPartition`: the predicate that `ψ` is a smooth homogeneous dyadic
   partition.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
-* `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
-  products with the nearby pieces of a partition.
+* `TauCeti.IsHomogeneousDyadicFamily.hasSum_mul` and
+  `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
+  products with the pieces of a partition, of which only the nearby ones contribute.
+* `TauCeti.IsHomogeneousDyadicPartition.exists_isDyadicPartition`: the pieces of index `j ≥ 1`
+  belong to an inhomogeneous dyadic partition.
 * `TauCeti.isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: the family of dilates of a function
   supported in an annulus.
 * `TauCeti.isHomogeneousDyadicPartition_telescope`: the partition of a cutoff function.
@@ -126,6 +132,14 @@ theorem exists_mul_eq_zero (hψ : IsHomogeneousDyadicFamily ψ)
   have := h₂ k j ξ (right_ne_zero_of_mul h) (left_ne_zero_of_mul h)
   omega
 
+/-- Each piece `ψⱼ` of a homogeneous dyadic family is the sum of its products `ψⱼ ψ'ₖ` with the
+pieces of a homogeneous dyadic partition. This holds at the origin too, where both sides vanish. -/
+theorem hasSum_mul (hψ : IsHomogeneousDyadicFamily ψ) (hψ' : IsHomogeneousDyadicPartition ψ')
+    (j : ℤ) (ξ : E) : HasSum (fun k ↦ ψ j ξ * ψ' k ξ) (ψ j ξ) := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp [hψ.apply_zero]
+  · simpa using (hψ'.hasSum hξ).mul_left (ψ j ξ)
+
 /-- **A homogeneous dyadic partition localizes a homogeneous dyadic family to nearby indices.** Each
 piece `ψⱼ` of a homogeneous dyadic family is the sum of its products `ψⱼ ψ'ₖ` with the pieces of a
 homogeneous dyadic partition of index `j - L ≤ k < j + L`. This holds at the origin too, where both
@@ -134,16 +148,97 @@ theorem exists_eq_sum_Ico_mul (hψ : IsHomogeneousDyadicFamily ψ)
     (hψ' : IsHomogeneousDyadicPartition ψ') :
     ∃ L : ℕ, ∀ (j : ℤ) (ξ : E), ψ j ξ = ∑ k ∈ Finset.Ico (j - L) (j + L), ψ j ξ * ψ' k ξ := by
   obtain ⟨L, hL⟩ := hψ.exists_mul_eq_zero hψ'.toIsHomogeneousDyadicFamily
-  refine ⟨L, fun j ξ ↦ ?_⟩
-  rcases eq_or_ne ξ 0 with rfl | hξ
-  · simp [hψ.apply_zero]
-  have h := (hψ'.hasSum hξ).mul_left (ψ j ξ)
-  rw [mul_one] at h
-  refine h.unique (hasSum_sum_of_ne_finset_zero fun k hk ↦ hL j k ?_ ξ)
+  refine ⟨L, fun j ξ ↦ (hψ.hasSum_mul hψ' j ξ).unique
+    (hasSum_sum_of_ne_finset_zero fun k hk ↦ hL j k ?_ ξ)⟩
   rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hk
   omega
 
 end IsHomogeneousDyadicFamily
+
+/-! ### Completion to an inhomogeneous partition -/
+
+/-- The pieces `ψ₁, ψ₂, …` of a homogeneous dyadic partition sum to `1 - χ` for some smooth
+compactly supported function `χ`. -/
+private theorem IsHomogeneousDyadicPartition.exists_hasSum_one_sub [FiniteDimensional ℝ E]
+    {ψ : ℤ → E → ℝ} (hψ : IsHomogeneousDyadicPartition ψ) :
+    ∃ χ : E → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧
+      ∀ ξ, HasSum (fun j : ℕ ↦ ψ (j + 1) ξ) (1 - χ ξ) := by
+  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  -- Outside the ball of radius `θ.rIn` only the pieces of index `j ≥ 1` are active, and on the
+  -- ball of radius `θ.rOut` only those of index `j ≤ N`.
+  let θ : ContDiffBump (0 : E) := ⟨max b 1, max b 1 + 1, by positivity, by linarith⟩
+  have hlow {j : ℤ} (hj : j < 1) {ξ : E} (hξ : θ.rIn < ‖ξ‖) : ψ j ξ = 0 := by
+    by_contra h
+    refine hξ.not_ge ((hab j ξ h).1.trans ?_)
+    calc (2 : ℝ) ^ j * b ≤ 2 ^ j * max b 1 := by gcongr; exact le_max_left _ _
+      _ ≤ 1 * max b 1 := by
+        gcongr
+        exact zpow_le_one_of_nonpos₀ one_le_two (by omega)
+      _ = θ.rIn := one_mul _
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (θ.rOut / a) (one_lt_two (α := ℝ))
+  rw [div_lt_iff₀ ha] at hN
+  have hhigh {j : ℕ} (hj : j ∉ Finset.range N) {ξ : E} (hξ : ‖ξ‖ ≤ θ.rOut) :
+      ψ (j + 1) ξ = 0 := by
+    by_contra h
+    refine ((hab _ ξ h).2.trans hξ).not_gt (hN.trans_le ?_)
+    rw [← zpow_natCast]
+    gcongr
+    · exact one_le_two
+    · rw [Finset.mem_range] at hj
+      omega
+  refine ⟨fun ξ ↦ θ ξ * (1 - ∑ j ∈ Finset.range N, ψ (j + 1) ξ),
+    θ.contDiff.mul (contDiff_const.sub (ContDiff.sum fun j _ ↦ hψ.contDiff _)),
+    θ.hasCompactSupport.mul_right, fun ξ ↦ ?_⟩
+  dsimp only
+  rcases le_or_gt ‖ξ‖ θ.rIn with hξ | hξ
+  · rw [θ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 hξ), one_mul, sub_sub_cancel]
+    exact hasSum_sum_of_ne_finset_zero fun j hj ↦ hhigh hj (hξ.trans θ.rIn_lt_rOut.le)
+  · have hsum : HasSum (fun j : ℕ ↦ ψ (j + 1) ξ) 1 := by
+      simpa only [sub_neg_eq_add] using
+        (hasSum_int_iff_natCast_sub (k := -1) fun j hj ↦ hlow (by omega) hξ).1
+          (hψ.hasSum (norm_pos_iff.1 (θ.rIn_pos.trans hξ)))
+    convert hsum
+    rw [sub_eq_self, mul_eq_zero, sub_eq_zero]
+    rcases le_or_gt θ.rOut ‖ξ‖ with hξ' | hξ'
+    · exact .inl (θ.zero_of_le_dist (by rwa [dist_zero_right]))
+    · exact .inr (hsum.unique (hasSum_sum_of_ne_finset_zero fun j hj ↦ hhigh hj hξ'.le))
+
+/-- **A homogeneous dyadic partition extends to an inhomogeneous one.** For every smooth homogeneous
+dyadic partition `ψ` there is a smooth inhomogeneous dyadic partition `Ψ` with `Ψⱼ = ψⱼ` for
+`j ≥ 1`. Its first piece `Ψ₀ = 1 - ∑_{j ≥ 1} ψⱼ` collects the low frequencies. -/
+theorem IsHomogeneousDyadicPartition.exists_isDyadicPartition [FiniteDimensional ℝ E]
+    {ψ : ℤ → E → ℝ} (hψ : IsHomogeneousDyadicPartition ψ) :
+    ∃ Ψ : ℕ → E → ℝ, IsDyadicPartition Ψ ∧ ∀ j : ℕ, Ψ (j + 1) = ψ (j + 1) := by
+  obtain ⟨χ, hχ, hcs, hsum⟩ := hψ.exists_hasSum_one_sub
+  let Ψ : ℕ → E → ℝ := fun j ↦ Nat.casesOn j χ fun k ↦ ψ (k + 1)
+  refine ⟨Ψ, ⟨⟨?_, ?_, fun k ↦ ?_⟩, fun ξ ↦ ?_⟩, fun j ↦ rfl⟩
+  · rintro (_ | j)
+    exacts [hχ, hψ.contDiff _]
+  · obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+    obtain ⟨R, hR⟩ := hcs.isCompact.isBounded.subset_closedBall 0
+    refine ⟨min a 1, max b R, by positivity, ?_⟩
+    rintro (_ | j) ξ hξ
+    · rw [pow_zero, one_mul, one_mul]
+      exact ⟨(mem_closedBall_zero_iff.1 (hR (subset_tsupport _ hξ))).trans (le_max_right _ _),
+        (min_le_right _ _).trans (by linarith [norm_nonneg ξ])⟩
+    · obtain ⟨h₁, h₂⟩ := hab _ ξ hξ
+      rw [← Nat.cast_add_one, zpow_natCast] at h₁ h₂
+      constructor
+      · exact h₁.trans (by gcongr; exact le_max_left _ _)
+      · calc (2 : ℝ) ^ (j + 1) * min a 1 ≤ 2 ^ (j + 1) * a := by gcongr; exact min_le_left _ _
+          _ ≤ 1 + ‖ξ‖ := by linarith
+  · obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
+    obtain ⟨M, -, hM⟩ :=
+      hcs.exists_bound_iteratedFDeriv_of_contDiff (hχ.of_le (mod_cast le_top) : ContDiff ℝ k χ)
+    refine ⟨max B M, ?_⟩
+    rintro (_ | j) ξ
+    · rw [pow_zero, one_pow, div_one]
+      exact (hM k le_rfl ξ).trans (le_max_right _ _)
+    · refine (hB _ ξ).trans ?_
+      rw [← Nat.cast_add_one, zpow_natCast]
+      gcongr
+      exact le_max_left _ _
+  · simpa [Ψ] using (hasSum_nat_add_iff' (f := fun j ↦ Ψ j ξ) 1).1 (by simpa [Ψ] using hsum ξ)
 
 /-! ### Dilates of one function and the partition of a cutoff function -/
 

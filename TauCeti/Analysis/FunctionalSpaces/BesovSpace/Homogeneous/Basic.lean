@@ -48,21 +48,10 @@ dyadic partition in place of the second bump function, in
 spaces for two bump functions are isomorphic seminormed spaces.
 
 The decomposition of `u ∈ \dot B^s_{p,q}` into its blocks converges up to the critical regularity
-`n / p`. If `s < n / p`, or `s = n / p` and `q ≤ 1`, the two-sided partial sums
-`∑_{a < j ≤ b} Pⱼ u` converge in the tempered distributions as `a → -∞` and `b → ∞`, to a
-distribution `v` whose difference with `u` has spectrum at the origin
-(`TemperedDistribution.MemHomogeneousBesov.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock`).
-This is the reconstruction `u = ∑_{j ∈ ℤ} Pⱼ u` modulo distributions with spectrum at the origin.
-The high-frequency partial sums `∑_{0 < j ≤ b} Pⱼ u` always converge, to `u` minus a low-pass
-truncation of `u`. For the low frequencies Bernstein's inequality
-(`TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le`) gives
-
-`‖Pⱼ u‖_∞ ≤ C 2^{jn/p} ‖Pⱼ u‖_p = C 2^{j(n/p - s)} (2^{js} ‖Pⱼ u‖_p)`,
-
-which is summable over `j ≤ 0`: geometrically when `s < n / p`, since the weighted block norms are
-bounded, and by the summability of the weighted block norms when `s = n / p` and `q ≤ 1`. So the
-low-frequency blocks sum in `L^∞`
-(`TemperedDistribution.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable`).
+`n / p`: if `s < n / p`, or `s = n / p` and `q ≤ 1`, the series `∑_{j ∈ ℤ} Pⱼ u` converges in the
+tempered distributions, to a distribution whose difference with `u` has spectrum at the origin. This
+is proved, for the blocks of any smooth homogeneous dyadic partition, in
+`TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Realization`.
 
 ## Main declarations
 
@@ -82,11 +71,6 @@ low-frequency blocks sum in `L^∞`
   `\dot B^s_{p,q} ⊆ \dot B^{s - n (1/p - 1/r)}_{r,q}` for `p ≤ r`.
 * `TemperedDistribution.MemBesov.memHomogeneousBesov`: the inclusion
   `B^s_{p,q} ⊆ \dot B^s_{p,q}` for `s > 0` and `q ≠ 0`.
-* `TemperedDistribution.MemHomogeneousBesov.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_eq`:
-  the blocks are bounded functions, with norms `2^{j (n/p - s)}` times an `ℓ^q` sequence.
-* `TemperedDistribution.MemHomogeneousBesov.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock`:
-  the reconstruction modulo distributions with spectrum at the origin, for `s < n / p`, or
-  `s = n / p` and `q ≤ 1`.
 * `TauCeti.HomogeneousBesovSpace F φ s p q`: the bundled space, a complex seminormed space whose
   elements carry their tempered distribution `toDistr` (as a linear map,
   `TauCeti.HomogeneousBesovSpace.toDistrₗ`) and weighted blocks `weightedBlocks`. The
@@ -375,37 +359,6 @@ theorem MemBesov.memHomogeneousBesov {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q
     gcongr
     exact (hG j hj').2
   · omega
-
-/-- **The blocks of a homogeneous Besov distribution are bounded functions.** By the Bernstein
-embedding the homogeneous blocks `Pⱼ u` of `u ∈ \dot B^s_{p,q}` are bounded functions `g j` with
-`‖g j‖_∞ = 2^{j (n/p - s)} b j`, where `b ∈ ℓ^q(ℤ)` depends on `u`, `n` is the dimension of `E` and
-`1/∞ = 0`. -/
-theorem MemHomogeneousBesov.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_eq {u : 𝓢'(E, F)}
-    (hu : u.MemHomogeneousBesov φ s p q) :
-    ∃ b : ℤ → ℝ, Memℓp b q ∧ ∃ g : ℤ → Lp F ∞ (volume : Measure E),
-      (∀ j, homogeneousLittlewoodPaleyBlock F φ j u = g j) ∧
-        ∀ j : ℤ, ‖g j‖ = 2 ^ ((Module.finrank ℝ E * p.toReal⁻¹ - s) * j) * b j := by
-  obtain ⟨g, hg, hmem⟩ := memHomogeneousBesov_iff.1 (hu.mono_exponent (le_top : p ≤ ∞))
-  refine ⟨_, hmem, g, hg, fun j ↦ ?_⟩
-  rw [ENNReal.toReal_top, inv_zero, sub_zero, ← mul_assoc, ← Real.rpow_add two_pos,
-    ← add_mul, sub_add_sub_cancel, sub_self, zero_mul, Real.rpow_zero, one_mul]
-
-/-- **Reconstruction modulo spectrum at the origin, below the critical regularity.** Let
-`u ∈ \dot B^s_{p,q}` with `s < n / p`, or `s = n / p` and `q ≤ 1`, where `n` is the dimension of `E`
-and `1/∞ = 0`. Then the two-sided partial sums `∑_{a < j ≤ b} Pⱼ u` of the homogeneous blocks
-converge in the tempered distributions, as `a → -∞` and `b → ∞`, to a distribution `v` such that
-the Fourier transform of `u - v` vanishes on `E \ {0}`: `u` is the sum of its blocks modulo a
-distribution with spectrum at the origin. -/
-theorem MemHomogeneousBesov.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock {u : 𝓢'(E, F)}
-    (hu : u.MemHomogeneousBesov φ s p q)
-    (hs : s < Module.finrank ℝ E * p.toReal⁻¹ ∨ (s = Module.finrank ℝ E * p.toReal⁻¹ ∧ q ≤ 1)) :
-    ∃ v : 𝓢'(E, F), Tendsto (fun ab : ℤ × ℤ ↦
-        ∑ j ∈ Finset.Ioc ab.1 ab.2, homogeneousLittlewoodPaleyBlock F φ j u)
-          (atBot ×ˢ atTop) (𝓝 v) ∧ IsVanishingOn (𝓕 (u - v) : 𝓢'(E, F)) {0}ᶜ := by
-  obtain ⟨b, hb, g, hg, hgb⟩ := hu.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_eq
-  -- The bounded blocks of nonpositive index are summable in `L^∞`.
-  exact exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable φ (fun k ↦ hg (-k))
-    ((hb.summable_two_rpow_mul_neg hs).congr fun k ↦ (hgb (-k)).symm)
 
 end MemHomogeneousBesov
 

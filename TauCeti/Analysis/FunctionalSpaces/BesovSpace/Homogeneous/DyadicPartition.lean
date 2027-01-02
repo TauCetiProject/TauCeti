@@ -40,6 +40,9 @@ over `ℤ` such window sums are bounded on `ℓ^q`.
   homogeneous dyadic partition; applied both ways, two partitions give comparable norms.
 * `TemperedDistribution.memHomogeneousBesov_iff_of_isHomogeneousDyadicPartition`: membership in
   `\dot B^s_{p,q}` is read off from the blocks of any homogeneous dyadic partition.
+* `TemperedDistribution.MemHomogeneousBesov.exists_fourierMultiplierCLM_eq_and_norm_eq`: the blocks
+  for any homogeneous dyadic partition are bounded functions, with norms `2^{j (n/p - s)}` times an
+  `ℓ^q` sequence.
 * `TauCeti.HomogeneousBesovSpace.weightedDyadicBlocks`: the weighted blocks `(2^{js} ψⱼ(D) u)ⱼ` of a
   homogeneous dyadic family as a continuous linear map `\dot B^s_{p,q} → ℓ^q(ℤ, Lᵖ)`.
 * `TauCeti.HomogeneousBesovSpace.exists_norm_weightedDyadicBlocks_le_and_norm_le`: the equivalence
@@ -233,5 +236,20 @@ theorem memHomogeneousBesov_iff_of_isHomogeneousDyadicPartition
   rw [memHomogeneousBesov_iff]
   simp_rw [homogeneousLittlewoodPaleyBlock_apply]
   exact ⟨key hφ hψ, key hψ hφ⟩
+
+/-- **The blocks of a homogeneous Besov distribution are bounded functions.** By the Bernstein
+embedding the blocks `ψⱼ(D) u` of `u ∈ \dot B^s_{p,q}` for a smooth homogeneous dyadic partition `ψ`
+are bounded functions `g j` with `‖g j‖_∞ = 2^{j (n/p - s)} b j`, where `b ∈ ℓ^q(ℤ)` depends on `u`
+and `ψ`, `n` is the dimension of `E` and `1/∞ = 0`. -/
+theorem MemHomogeneousBesov.exists_fourierMultiplierCLM_eq_and_norm_eq {u : 𝓢'(E, F)}
+    (hu : u.MemHomogeneousBesov φ s p q) (hψ : TauCeti.IsHomogeneousDyadicPartition ψ) :
+    ∃ b : ℤ → ℝ, Memℓp b q ∧ ∃ g : ℤ → Lp F ∞ (volume : Measure E),
+      (∀ j, fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u = g j) ∧
+        ∀ j : ℤ, ‖g j‖ = 2 ^ ((Module.finrank ℝ E * p.toReal⁻¹ - s) * j) * b j := by
+  obtain ⟨g, hg, hmem⟩ := (memHomogeneousBesov_iff_of_isHomogeneousDyadicPartition hψ).1
+    (hu.mono_exponent (le_top : p ≤ ∞))
+  refine ⟨_, hmem, g, hg, fun j ↦ ?_⟩
+  rw [ENNReal.toReal_top, inv_zero, sub_zero, ← mul_assoc, ← Real.rpow_add two_pos,
+    ← add_mul, sub_add_sub_cancel, sub_self, zero_mul, Real.rpow_zero, one_mul]
 
 end TemperedDistribution

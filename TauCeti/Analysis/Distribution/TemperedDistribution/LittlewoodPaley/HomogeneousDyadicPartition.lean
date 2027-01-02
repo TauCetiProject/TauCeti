@@ -47,8 +47,10 @@ The homogeneous Littlewood–Paley blocks of a bump function
 * `TauCeti.IsHomogeneousDyadicFamily.hasTemperateGrowth_ofReal`: the pieces are Fourier multipliers.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_integral_norm_fourierInv_le`: the `L¹` kernel bound.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_fourierMultiplierCLM_eq_and_norm_le`: the `Lᵖ` bound.
-* `TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`: the blocks of a
-  homogeneous dyadic family as finite sums over the blocks of a homogeneous dyadic partition.
+* `TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM_fourierMultiplierCLM` and
+  `TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`: the blocks of a
+  homogeneous dyadic family as sums over the blocks of a homogeneous dyadic partition, of which
+  finitely many contribute.
 * `TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_and_two_rpow_mul_norm_le`:
   the weighted comparison of the blocks of a homogeneous dyadic family with those of a homogeneous
   dyadic partition.
@@ -147,6 +149,29 @@ theorem IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico
   obtain ⟨L, hL⟩ := hψ'.exists_eq_sum_Ico_mul hψ
   exact ⟨L, fun j u ↦ fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul
     (fun k _ ↦ hψ.hasTemperateGrowth_ofReal k) (fun ξ ↦ by exact_mod_cast hL j ξ) u⟩
+
+/-- **The blocks of a homogeneous dyadic family, decomposed by a homogeneous dyadic partition:**
+`ψ'ⱼ(D) u = ∑ₖ ψ'ⱼ(D) ψₖ(D) u` for every tempered distribution `u`, a sum with finitely many nonzero
+terms. -/
+theorem IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM_fourierMultiplierCLM
+    (hψ : IsHomogeneousDyadicPartition ψ) (hψ' : IsHomogeneousDyadicFamily ψ') (j : ℤ)
+    (u : 𝓢'(E, F)) :
+    HasSum (fun k ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ' j ξ : ℂ))
+      (fourierMultiplierCLM F (fun ξ ↦ (ψ k ξ : ℂ)) u))
+        (fourierMultiplierCLM F (fun ξ ↦ (ψ' j ξ : ℂ)) u) := by
+  obtain ⟨L, hL⟩ := hψ'.exists_mul_eq_zero hψ.toIsHomogeneousDyadicFamily
+  -- Only the indices `j - L < k < j + L` contribute.
+  have hfar {k : ℤ} (hk : k ∉ Finset.Ioo (j - L) (j + L)) (ξ : E) : ψ' j ξ * ψ k ξ = 0 :=
+    hL j k (by rw [Finset.mem_Ioo] at hk; omega) ξ
+  have hnear (ξ : E) : ψ' j ξ = ∑ k ∈ Finset.Ioo (j - L) (j + L), ψ' j ξ * ψ k ξ :=
+    (hψ'.hasSum_mul hψ j ξ).unique (hasSum_sum_of_ne_finset_zero fun k hk ↦ hfar hk ξ)
+  rw [fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul
+    (fun k _ ↦ hψ.hasTemperateGrowth_ofReal k) (fun ξ ↦ by exact_mod_cast hnear ξ) u]
+  refine hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_
+  have h0 : (fun ξ ↦ (ψ k ξ : ℂ)) * (fun ξ ↦ (ψ' j ξ : ℂ)) = fun _ ↦ 0 := funext fun ξ ↦ by
+    rw [Pi.mul_apply, ← Complex.ofReal_mul, mul_comm, hfar hk ξ, Complex.ofReal_zero]
+  rw [fourierMultiplierCLM_fourierMultiplierCLM_apply (hψ.hasTemperateGrowth_ofReal k)
+    (hψ'.hasTemperateGrowth_ofReal j), h0, fourierMultiplierCLM_const, zero_smul, zero_apply]
 
 /-- **The blocks of a homogeneous dyadic partition control those of a homogeneous dyadic family.**
 If the blocks `ψₖ(D) u` of a tempered distribution for a homogeneous dyadic partition are `Lᵖ`
