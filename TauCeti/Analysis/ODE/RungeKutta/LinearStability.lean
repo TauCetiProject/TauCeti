@@ -231,20 +231,17 @@ the `n`-th value of the numerical solution of `y' = λ y` is at most the initial
 theorem norm_oneStepSeq_increment_smul_le {h : ℕ → ℝ} {n : ℕ}
     (hz : ∀ m < n, (h m : ℂ) * lam ∈ T.stabilityRegion) :
     ‖oneStepSeq (T.increment fun _ u ↦ lam • u) t₀ h y₀ n‖ ≤ ‖y₀‖ := by
-  rw [oneStepSeq_increment_smul_eq_prod_smul fun m hm ↦ (hz m hm).1, norm_smul, norm_prod]
+  rw [oneStepSeq_increment_smul_eq_prod_smul, norm_smul, norm_prod]
   exact mul_le_of_le_one_left (norm_nonneg _)
     (prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun m hm ↦ (hz m (mem_range.mp hm)).2)
 
 /-- **Unbounded numerical solutions.** With a constant step `h` and `‖R (h λ)‖ > 1`, the
-numerical solution of `y' = λ y` from a nonzero initial value tends to infinity in norm. The
-stage equations are then nonsingular, `det (1 - h λ A) ≠ 0`, since otherwise `R (h λ) = 1`. -/
+numerical solution of `y' = λ y` from a nonzero initial value tends to infinity in norm. -/
 theorem tendsto_norm_oneStepSeq_increment_smul_atTop {h : ℝ}
     (hR : 1 < ‖T.stabilityFunction (h * lam)‖) (hy₀ : y₀ ≠ 0) :
     Tendsto (fun n ↦ ‖oneStepSeq (T.increment fun _ u ↦ lam • u) t₀ (fun _ ↦ h) y₀ n‖)
       atTop atTop := by
-  have hdet : (1 - ((h : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0 := fun hdet ↦ by
-    simp [stabilityFunction_of_det_eq_zero _ hdet] at hR
-  simp_rw [oneStepSeq_increment_smul_const_eq_pow_smul hdet, norm_smul, norm_pow]
+  simp_rw [oneStepSeq_increment_smul_const_eq_pow_smul, norm_smul, norm_pow]
   exact (tendsto_pow_atTop_atTop_of_one_lt hR).atTop_mul_const (norm_pos_iff.mpr hy₀)
 
 end TestEquation
