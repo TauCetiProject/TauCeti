@@ -21,9 +21,9 @@ Multiplication by `f` maps step `Fⁱ C` of the Hodge-adic filtration
 `F⁰ C ⟶ F¹ C ⟶ F² C ⟶ ⋯`,
 
 with all maps multiplication by `f`: it is the complex `C.smulDifferential f` with the terms of `C`
-and the differential `f d` (`HomologicalComplex.smulDifferential`). In degree `n` the map from `Fⁱ C`
-to the colimit is division by `f ^ (i - n)`, so it is an isomorphism for `i ≥ n`, and the sequence is
-constant in degree `n` from step `n` on.
+and the differential `f d` (`HomologicalComplex.smulDifferential`). In degree `n` the map from
+`Fⁱ C` to the colimit is division by `f ^ (i - n)`, so it is an isomorphism for `i ≥ n`, and the
+sequence is constant in degree `n` from step `n` on.
 
 If `C` is the `q`-de Rham complex of a framed algebra and `f = q - 1`, the colimit is the coordinate
 `q`-Hodge complex before completion.
@@ -71,26 +71,25 @@ private noncomputable def smulEquiv (i n : ℤ) : C.X n ≃ₗ[R] C.hodgeAdicSub
 private noncomputable def rescale (i n : ℤ) : C.hodgeAdicSubmodule f i n →ₗ[R] C.X n :=
   f ^ (n - i).toNat • (smulEquiv hC i n).symm.toLinearMap
 
-private lemma rescale_eq {i n : ℤ} {x : C.hodgeAdicSubmodule f i n} {y : C.X n}
-    (h : f ^ (i - n).toNat • y = x.val) : rescale hC i n x = f ^ (n - i).toNat • y := by
-  have hx : (smulEquiv hC i n).symm x = y :=
-    (LinearEquiv.symm_apply_eq _).2 (Subtype.ext (by simp [smulEquiv, h]))
-  simp [rescale, hx]
+/-- `f ^ a • y ↦ f ^ b • y` whenever `a - b = i - n`. -/
+private lemma rescale_eq {i n : ℤ} {a b : ℕ} (hab : (a : ℤ) - b = i - n)
+    {x : C.hodgeAdicSubmodule f i n} {y : C.X n} (h : f ^ a • y = x.val) :
+    rescale hC i n x = f ^ b • y := by
+  obtain ⟨k, rfl, rfl⟩ : ∃ k, a = (i - n).toNat + k ∧ b = (n - i).toNat + k :=
+    ⟨a - (i - n).toNat, by lia, by lia⟩
+  have hx : (smulEquiv hC i n).symm x = f ^ k • y :=
+    (LinearEquiv.symm_apply_eq _).2 (Subtype.ext (by
+      simp [smulEquiv, ← h, smul_smul, pow_add, mul_comm]))
+  simp [rescale, hx, pow_add, mul_smul]
 
-/-- The components `rescale` turn the differential `d` into `f d`: both sides are a power of `f`
-times `d y`, where `x = f ^ max (i - n) 0 • y`. -/
+/-- The components `rescale` turn the differential `d` into `f d`. -/
 private lemma smul_d_rescale {i n : ℤ} {x : C.hodgeAdicSubmodule f i n}
     {x' : C.hodgeAdicSubmodule f i (n + 1)} (hx' : x'.val = C.d n (n + 1) x.val) :
     f • C.d n (n + 1) (rescale hC i n x) = rescale hC i (n + 1) x' := by
   obtain ⟨y, hy⟩ := mem_hodgeAdicSubmodule_iff.1 x.property
   rw [← hy, map_smul] at hx'
-  rw [rescale_eq hC hy, map_smul, smul_smul, ← pow_succ']
-  rcases le_or_gt i n with h | h
-  · rw [(by lia : (i - n).toNat = (i - (n + 1)).toNat)] at hx'
-    rw [rescale_eq hC hx'.symm, (by lia : (n + 1 - i).toNat = (n - i).toNat + 1)]
-  · rw [(by lia : (i - n).toNat = (i - (n + 1)).toNat + 1), pow_succ, mul_smul] at hx'
-    rw [rescale_eq hC hx'.symm, smul_smul, ← pow_succ,
-      (by lia : (n + 1 - i).toNat = (n - i).toNat)]
+  rw [rescale_eq hC (b := (n - i).toNat) (by lia) hy, map_smul, smul_smul, ← pow_succ',
+    rescale_eq hC (b := (n - i).toNat + 1) (by lia) hx'.symm]
 
 /-- **The map from step `i` of the filtration to the colimit**: the cochain map from `Fⁱ C` to `C`
 with the differential `f d` that sends `f ^ max (i - n) 0 • y` to `f ^ max (n - i) 0 • y` in
@@ -101,64 +100,59 @@ noncomputable def hodgeAdicFiltrationRescale (i : ℤ) :
   comm' := by
     rintro n _ rfl
     ext x
+    -- The composites in `ModuleCat` are evaluated by definition: `rw` cannot do it, since the terms
+    -- of the two complexes are the source and target of `rescale` only after unfolding them.
     exact (smulDifferential_d_apply f _).trans
       (smul_d_rescale hC (hodgeAdicFiltration_d_apply_val x))
 
-/-- The map to the colimit sends `f ^ max (i - n) 0 • y` to `f ^ max (n - i) 0 • y`. -/
-lemma hodgeAdicFiltrationRescale_f_apply_eq {i n : ℤ} {x : C.hodgeAdicSubmodule f i n} {y : C.X n}
-    (h : f ^ (i - n).toNat • y = x.val) :
-    (hodgeAdicFiltrationRescale hC i).f n x = f ^ (n - i).toNat • y :=
-  rescale_eq hC h
+private lemma hodgeAdicFiltrationRescale_f (i n : ℤ) :
+    (hodgeAdicFiltrationRescale hC i).f n = ModuleCat.ofHom (rescale hC i n) :=
+  rfl
+
+/-- The map to the colimit sends `f ^ a • y` to `f ^ b • y` whenever `a - b = i - n`, for instance
+`f ^ max (i - n) 0 • y` to `f ^ max (n - i) 0 • y`. -/
+lemma hodgeAdicFiltrationRescale_f_apply_eq {i n : ℤ} {a b : ℕ} (hab : (a : ℤ) - b = i - n)
+    {x : C.hodgeAdicSubmodule f i n} {y : C.X n} (h : f ^ a • y = x.val) :
+    (hodgeAdicFiltrationRescale hC i).f n x = f ^ b • y :=
+  rescale_eq hC hab h
 
 /-- The maps to the colimit are compatible with multiplication by `f`. -/
 @[reassoc (attr := simp)]
-lemma hodgeAdicFiltrationSMul_comp_rescale {i j : ℤ} (h : j = i + 1) :
+lemma hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationRescale {i j : ℤ} (h : j = i + 1) :
     C.hodgeAdicFiltrationSMul f h.le ≫ hodgeAdicFiltrationRescale hC j =
       hodgeAdicFiltrationRescale hC i := by
-  subst h
   ext n x
   obtain ⟨y, hy⟩ := mem_hodgeAdicSubmodule_iff.1 x.property
-  refine Eq.trans ?_ (hodgeAdicFiltrationRescale_f_apply_eq hC hy).symm
-  rcases lt_or_ge i n with h | h
-  · refine (hodgeAdicFiltrationRescale_f_apply_eq hC (y := f • y) ?_).trans ?_
-    · refine Eq.trans ?_ (hodgeAdicFiltrationSMul_f_apply_val _ x).symm
-      rw [← hy, smul_comm,
-        (by lia : (i + 1 - n).toNat = (i - n).toNat)]
-    · rw [smul_smul, ← pow_succ, (by lia : (n - (i + 1)).toNat + 1 = (n - i).toNat)]
-  · refine (hodgeAdicFiltrationRescale_f_apply_eq hC (y := y) ?_).trans ?_
-    · refine Eq.trans ?_ (hodgeAdicFiltrationSMul_f_apply_val _ x).symm
-      rw [← hy, smul_smul, ← pow_succ',
-        (by lia : (i + 1 - n).toNat = (i - n).toNat + 1)]
-    · rw [(by lia : (n - (i + 1)).toNat = (n - i).toNat)]
+  have hy' : f ^ ((i - n).toNat + 1) • y =
+      Subtype.val ((C.hodgeAdicFiltrationSMul f h.le).f n x) := by
+    refine Eq.trans ?_ (hodgeAdicFiltrationSMul_f_apply_val h.le x).symm
+    rw [pow_succ', mul_smul, hy]
+  exact (hodgeAdicFiltrationRescale_f_apply_eq hC (b := (n - i).toNat) (by lia) hy').trans
+    (hodgeAdicFiltrationRescale_f_apply_eq hC (by lia) hy).symm
 
 /-- The maps to the colimit are natural in `C`. -/
 @[reassoc]
-lemma hodgeAdicFiltrationMap_comp_rescale {D : CochainComplex (ModuleCat.{v} R) ℤ}
-    (hD : ∀ n, IsSMulRegular (D.X n) f) (φ : C ⟶ D) (i : ℤ) :
+lemma hodgeAdicFiltrationMap_comp_hodgeAdicFiltrationRescale
+    {D : CochainComplex (ModuleCat.{v} R) ℤ} (hD : ∀ n, IsSMulRegular (D.X n) f) (φ : C ⟶ D)
+    (i : ℤ) :
     hodgeAdicFiltrationMap f φ i ≫ hodgeAdicFiltrationRescale hD i =
       hodgeAdicFiltrationRescale hC i ≫ smulDifferentialMap f φ := by
   ext n x
   obtain ⟨y, hy⟩ := mem_hodgeAdicSubmodule_iff.1 x.property
-  refine (hodgeAdicFiltrationRescale_f_apply_eq hD (y := φ.f n y) ?_).trans ?_
-  · refine Eq.trans ?_ (hodgeAdicFiltrationMap_f_apply_val φ x).symm
+  have hy' : f ^ (i - n).toNat • φ.f n y =
+      Subtype.val ((hodgeAdicFiltrationMap f φ i).f n x) := by
+    refine Eq.trans ?_ (hodgeAdicFiltrationMap_f_apply_val φ x).symm
     rw [← hy, map_smul]
-  · rw [← map_smul, ← hodgeAdicFiltrationRescale_f_apply_eq hC hy]
-    exact (ConcreteCategory.congr_hom (smulDifferentialMap_f f φ n) _).symm
+  refine (hodgeAdicFiltrationRescale_f_apply_eq hD (b := (n - i).toNat) (by lia) hy').trans ?_
+  rw [← map_smul, ← hodgeAdicFiltrationRescale_f_apply_eq hC (by lia) hy]
+  exact (ConcreteCategory.congr_hom (smulDifferentialMap_f f φ n) _).symm
 
 /-- In the degrees `n ≤ i`, the map from `Fⁱ C` to the colimit is an isomorphism. -/
 lemma isIso_hodgeAdicFiltrationRescale_f {i n : ℤ} (h : n ≤ i) :
     IsIso ((hodgeAdicFiltrationRescale hC i).f n) := by
-  have hpow (y : C.X n) : f ^ (n - i).toNat • y = y := by
-    rw [Int.toNat_of_nonpos (by lia), pow_zero, one_smul]
-  refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨fun x x' hx ↦ ?_, fun y ↦
-    ⟨⟨_, mem_hodgeAdicSubmodule_iff.2 ⟨y, rfl⟩⟩,
-      (hodgeAdicFiltrationRescale_f_apply_eq hC rfl).trans (hpow y)⟩⟩
-  obtain ⟨y, hy⟩ := mem_hodgeAdicSubmodule_iff.1 x.property
-  obtain ⟨y', hy'⟩ := mem_hodgeAdicSubmodule_iff.1 x'.property
-  have h' := (hodgeAdicFiltrationRescale_f_apply_eq hC hy).symm.trans
-    (hx.trans (hodgeAdicFiltrationRescale_f_apply_eq hC hy'))
-  rw [hpow, hpow] at h'
-  exact Subtype.ext (by rw [← hy, ← hy', h'])
+  rw [hodgeAdicFiltrationRescale_f, rescale, Int.toNat_of_nonpos (by lia : n - i ≤ 0), pow_zero,
+    one_smul]
+  exact (smulEquiv hC i n).symm.toModuleIso.isIso_hom
 
 end Rescale
 
@@ -186,13 +180,19 @@ lemma hodgeAdicFiltrationSequence_map_homOfLE_succ (i : ℕ) :
   Functor.ofSequence_map_homOfLE_succ _ i
 
 /-- The cocone of the maps `Fⁱ C ⟶ C.smulDifferential f`. -/
-@[expose, simps] noncomputable def hodgeAdicFiltrationCocone :
+@[expose, simps pt] noncomputable def hodgeAdicFiltrationCocone :
     Cocone (C.hodgeAdicFiltrationSequence f) where
   pt := C.smulDifferential f
   ι := NatTrans.ofSequence (fun i ↦ hodgeAdicFiltrationRescale hC i) fun i ↦ by
     rw [hodgeAdicFiltrationSequence_map_homOfLE_succ]
-    exact (hodgeAdicFiltrationSMul_comp_rescale hC (Nat.cast_succ i)).trans
+    -- The maps of the constant functor are identities by definition.
+    exact (hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationRescale hC (Nat.cast_succ i)).trans
       (Category.comp_id _).symm
+
+@[simp]
+lemma hodgeAdicFiltrationCocone_ι_app (i : ℕ) :
+    (hodgeAdicFiltrationCocone hC).ι.app i = hodgeAdicFiltrationRescale hC i :=
+  (rfl)
 
 /-- **The colimit of the Hodge-adic filtration along multiplication by `f`** is `C` with its
 differential multiplied by `f`. -/
@@ -200,8 +200,9 @@ noncomputable def isColimitHodgeAdicFiltrationCocone :
     IsColimit (hodgeAdicFiltrationCocone hC) :=
   HomologicalComplex.isColimitOfEval _ _ fun n ↦ by
     have hiso (i : ℕ) (hi : n.toNat ≤ i) : IsIso (((HomologicalComplex.eval _ _ n).mapCocone
-        (hodgeAdicFiltrationCocone hC)).ι.app i) :=
-      isIso_hodgeAdicFiltrationRescale_f hC (by lia)
+        (hodgeAdicFiltrationCocone hC)).ι.app i) := by
+      rw [Functor.mapCocone_ι_app, hodgeAdicFiltrationCocone_ι_app]
+      exact isIso_hodgeAdicFiltrationRescale_f hC (by lia)
     have hconst := Cocone.isEventuallyConstantFrom ((HomologicalComplex.eval _ _ n).mapCocone
       (hodgeAdicFiltrationCocone hC)) fun j φ ↦ hiso j (leOfHom φ)
     have := hiso _ le_rfl

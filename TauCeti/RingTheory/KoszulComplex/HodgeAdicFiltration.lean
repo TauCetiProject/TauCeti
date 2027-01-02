@@ -81,6 +81,7 @@ noncomputable def koszulCochainComplexSMulDifferentialIso (hDD' : ∀ i, D' i = 
     rintro n _ rfl
     obtain rfl : D' = h • D := funext hDD'
     ext ω : 2
+    -- The components are identities, so the two composites are the differentials by definition.
     refine Subtype.ext ((koszulCochainComplex_d_apply _ hD' rfl ω).trans ?_)
     rw [koszulCochainDifferential_smul, LinearMap.smul_apply]
     exact (congrArg (h • ·) (koszulCochainComplex_d_apply D hD rfl ω)).symm)
@@ -115,6 +116,7 @@ exposed so that its point reduces to this Koszul complex, whose elements are coc
 
 /-- The maps of the cocone are those to `K_M(D)` with the differential `h d`, followed by the
 isomorphism of that complex with `K_M(h D)`. -/
+@[reassoc (attr := simp)]
 theorem koszulHodgeAdicCocone_ι_app (i : ℕ) :
     (koszulHodgeAdicCocone hD hD' hM hDD').ι.app i =
       hodgeAdicFiltrationRescale (isSMulRegular_koszulCochainComplex_X D hD hM) i ≫
@@ -134,7 +136,7 @@ theorem koszulHodgeAdicCocone_ι_app_f_val {i : ℕ} {n : ℤ}
         (koszulCochainComplexSMulDifferentialIso hD hD' hDD').hom).f n ω) =
       h ^ (n - i).toNat • Subtype.val ν :=
     (koszulCochainComplexSMulDifferentialIso_hom_f_apply_val hD hD' hDD' _).trans
-      (congrArg Subtype.val (hodgeAdicFiltrationRescale_f_apply_eq _ hν))
+      (congrArg Subtype.val (hodgeAdicFiltrationRescale_f_apply_eq _ (by lia) hν))
   have hνJ : h ^ (i - n).toNat • Subtype.val ν J = Subtype.val ω.val J :=
     congrFun (congrArg Subtype.val hν) J
   rw [koszulHodgeAdicCocone_ι_app]
@@ -151,6 +153,7 @@ theorem koszulHodgeAdicCocone_ι_app_f_val {i : ℕ} {n : ℤ}
 Koszul complex of the family `h D`. -/
 noncomputable def isColimitKoszulHodgeAdicCocone :
     IsColimit (koszulHodgeAdicCocone hD hD' hM hDD') :=
+  -- The source of the isomorphism is the point of the cocone by definition.
   letI e : (hodgeAdicFiltrationCocone (isSMulRegular_koszulCochainComplex_X D hD hM)).pt ≅
       koszulCochainComplex D' hD' := koszulCochainComplexSMulDifferentialIso hD hD' hDD'
   (isColimitHodgeAdicFiltrationCocone _).extendIso e.hom

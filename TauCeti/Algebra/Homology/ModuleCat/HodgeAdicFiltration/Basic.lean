@@ -314,14 +314,14 @@ lemma hodgeAdicFiltrationMap_comp (φ : C ⟶ D) (ψ : D ⟶ E) (i : ℤ) :
 
 /-- The maps induced by a cochain map are compatible with the inclusions of the steps. -/
 @[reassoc]
-lemma hodgeAdicFiltrationLE_comp_map (φ : C ⟶ D) {i j : ℤ} (h : j ≤ i) :
+lemma hodgeAdicFiltrationLE_comp_hodgeAdicFiltrationMap (φ : C ⟶ D) {i j : ℤ} (h : j ≤ i) :
     C.hodgeAdicFiltrationLE f h ≫ hodgeAdicFiltrationMap f φ j =
       hodgeAdicFiltrationMap f φ i ≫ D.hodgeAdicFiltrationLE f h :=
   (rfl)
 
 /-- The maps induced by a cochain map are compatible with multiplication by `f`. -/
 @[reassoc]
-lemma hodgeAdicFiltrationSMul_comp_map (φ : C ⟶ D) {i j : ℤ} (h : j ≤ i + 1) :
+lemma hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap (φ : C ⟶ D) {i j : ℤ} (h : j ≤ i + 1) :
     C.hodgeAdicFiltrationSMul f h ≫ hodgeAdicFiltrationMap f φ j =
       hodgeAdicFiltrationMap f φ i ≫ D.hodgeAdicFiltrationSMul f h := by
   simp [← cancel_mono (D.hodgeAdicFiltrationι f j)]
@@ -362,7 +362,7 @@ variable {C D : CochainComplex (ModuleCat.{v} R) ℤ} {f : R} (φ : C ⟶ D)
 /-- Multiplication by `f`, followed by the map induced by a cochain map that kills `f C`, is
 zero. -/
 @[reassoc]
-lemma hodgeAdicFiltrationSMul_comp_map_eq_zero (hφ : ∀ n (x : C.X n), φ.f n (f • x) = 0) {i j : ℤ}
+lemma hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero (hφ : ∀ n (x : C.X n), φ.f n (f • x) = 0) {i j : ℤ}
     (h : j ≤ i + 1) : C.hodgeAdicFiltrationSMul f h ≫ hodgeAdicFiltrationMap f φ j = 0 := by
   have hφ' : f • φ = 0 := by
     ext n x
@@ -377,7 +377,7 @@ multiplication by `f` and `φ` form a short exact sequence `0 ⟶ Fⁱ C ⟶ F�
 theorem shortExact_hodgeAdicFiltration (hC : ∀ n, IsSMulRegular (C.X n) f)
     (hsurj : ∀ n, Function.Surjective (φ.f n))
     (hker : ∀ n (x : C.X n), φ.f n x = 0 ↔ ∃ y, f • y = x) (i : ℤ) :
-    (ShortComplex.mk _ _ (hodgeAdicFiltrationSMul_comp_map_eq_zero φ
+    (ShortComplex.mk _ _ (hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero φ
       (fun n x ↦ (hker n _).2 ⟨x, rfl⟩) (le_refl (i + 1)))).ShortExact := by
   refine HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦
     ModuleCat.shortComplex_shortExact _
@@ -395,7 +395,7 @@ theorem shortExact_hodgeAdicFiltration (hC : ∀ n, IsSMulRegular (C.X n) f)
     exact ⟨(⟨y, hmem⟩ : C.hodgeAdicSubmodule f i n), Subtype.ext (by simp [hy])⟩
   · rintro ⟨y, rfl⟩
     exact ConcreteCategory.congr_hom (HomologicalComplex.congr_hom
-      (hodgeAdicFiltrationSMul_comp_map_eq_zero φ (fun n x ↦ (hker n _).2 ⟨x, rfl⟩) le_rfl) n) y
+      (hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero φ (fun n x ↦ (hker n _).2 ⟨x, rfl⟩) le_rfl) n) y
   · simpa using congrArg Subtype.val h
   · obtain ⟨y, hy⟩ := mem_hodgeAdicSubmodule_iff.1 x.property
     obtain ⟨y, rfl⟩ := hsurj n y
@@ -404,7 +404,7 @@ theorem shortExact_hodgeAdicFiltration (hC : ∀ n, IsSMulRegular (C.X n) f)
 
 /-- The short exact sequence `0 ⟶ Fⁱ C ⟶ Fⁱ⁺¹ C ⟶ Fⁱ⁺¹ (C / f) ⟶ 0` for the reduction `C / f`. -/
 theorem shortExact_hodgeAdicFiltration_quotSMulTop (hC : ∀ n, IsSMulRegular (C.X n) f) (i : ℤ) :
-    (ShortComplex.mk _ _ (hodgeAdicFiltrationSMul_comp_map_eq_zero (C.moduleCatToQuotSMulTop f)
+    (ShortComplex.mk _ _ (hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero (C.moduleCatToQuotSMulTop f)
       (fun _ x ↦ HomologicalComplex.moduleCatToQuotSMulTop_f_apply_eq_zero_iff.2 ⟨x, rfl⟩)
       (le_refl (i + 1)))).ShortExact :=
   shortExact_hodgeAdicFiltration _ hC (C.moduleCatToQuotSMulTop_f_surjective f)

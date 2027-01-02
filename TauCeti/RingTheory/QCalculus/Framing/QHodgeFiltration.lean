@@ -89,7 +89,7 @@ theorem shortExact_qHodgeFiltration (hE : IsSMulRegular E (q - 1)) (i : ℤ) :
     (ShortComplex.mk (F.koszulComplex.hodgeAdicFiltrationSMul (q - 1) (le_refl (i + 1)))
       (hodgeAdicFiltrationMap (q - 1)
         (F.toReducedKoszulComplex _ (Ideal.mem_span_singleton_self (q - 1))) (i + 1))
-      (hodgeAdicFiltrationSMul_comp_map_eq_zero _
+      (hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero _
         (fun _ ω ↦ F.toReducedKoszulComplex_span_f_apply_eq_zero_iff.2 ⟨ω, rfl⟩) _)).ShortExact :=
   shortExact_hodgeAdicFiltration _ (isSMulRegular_koszulCochainComplex_X _ _ hE)
     (F.toReducedKoszulComplex_f_surjective _)
@@ -165,6 +165,17 @@ theorem hodgeAdicFiltrationLE_comp_ofDerivationsQHodgeFiltrationIso_hom {i j : �
     hodgeAdicFiltrationLE _ X h ≫ (ofDerivationsQHodgeFiltrationIso t d hd hself hne ht j).hom =
       (ofDerivationsQHodgeFiltrationIso t d hd hself hne ht i).hom ≫
         hodgeAdicFiltrationLE _ (1 + X - 1) h := by
+  simp [← cancel_mono
+    ((ofDerivations t d hd hself hne ht).koszulComplex.hodgeAdicFiltrationι (1 + X - 1) j)]
+
+/-- The comparison of the filtrations is compatible with multiplication by `X = q - 1` from step to
+step. -/
+@[reassoc]
+theorem hodgeAdicFiltrationSMul_comp_ofDerivationsQHodgeFiltrationIso_hom {i j : ℤ}
+    (h : j ≤ i + 1) :
+    hodgeAdicFiltrationSMul _ X h ≫ (ofDerivationsQHodgeFiltrationIso t d hd hself hne ht j).hom =
+      (ofDerivationsQHodgeFiltrationIso t d hd hself hne ht i).hom ≫
+        hodgeAdicFiltrationSMul _ (1 + X - 1) h := by
   simp [← cancel_mono
     ((ofDerivations t d hd hself hne ht).koszulComplex.hodgeAdicFiltrationι (1 + X - 1) j)]
 
