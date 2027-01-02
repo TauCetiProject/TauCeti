@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LevyConcentration
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Fejer
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
@@ -23,6 +24,12 @@ centre, so it bounds the Lévy concentration function `sup_v μ (closedBall v ε
 that average modulus is small; then every interval of length `2 ε` has small mass. This is the
 analytic input of small-ball estimates for sums of independent random variables, whose
 characteristic function is a product.
+
+For a real probability measure `ν` and every radius `δ : ℝ`, using the frequency window
+`[-π / δ, π / δ]` and Jordan's inequality `2 / π ≤ sinc` on `[-π / 2, π / 2]` bounds the Lévy
+concentration function `ν.concentration δ` by
+`(π * δ / 4) * ∫ t in (-π / δ)..(π / δ), ‖charFun (ν : Measure ℝ) t‖`
+(`MeasureTheory.ProbabilityMeasure.concentration_le_integral_norm_charFun`).
 
 Applied to the ball of radius `(y - x) / 2 + ε` about the midpoint of `[x, y]`, for `x ≤ y`, it
 bounds the mass of `[x, y]` by `(24 / 23) ^ 2 * ((y - x) / 2 + ε) * ∫ t in -ε⁻¹..ε⁻¹, ‖charFun μ t‖`
@@ -105,13 +112,18 @@ private theorem integral_one_sub_div_mul_re_le {T : ℝ} (hT : 0 < T) (v : ℝ) 
           (by rw [norm_mul, norm_exp_ofReal_mul_I, one_mul])) h₁
     _ ≤ ‖charFun μ t‖ := mul_le_of_le_one_left (norm_nonneg _) h₂
 
-/-- **Esseen's concentration inequality.** For a finite measure `μ` on `ℝ`, every closed ball of
-radius `ε > 0` has mass at most `(24 / 23) ^ 2 * ε * ∫ t in -ε⁻¹..ε⁻¹, ‖charFun μ t‖`. -/
-theorem measureReal_closedBall_le_integral_norm_charFun (v : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    μ.real (closedBall v ε) ≤ (24 / 23) ^ 2 * ε * ∫ t in -ε⁻¹..ε⁻¹, ‖charFun μ t‖ := by
-  set T := ε⁻¹ with hT
-  have hT₀ : 0 < T := inv_pos.2 hε
-  -- The kernel is the cosine transform of the triangular weight on `[0, T]`, centred at `v`.
+/-- For `T ≠ 0`, `b > 0`, and a set `S` on which `b ≤ sinc (T * (x - v) / 2)`,
+`μ.real S ≤ (T * b ^ 2)⁻¹ * ∫ t in -T..T, ‖charFun μ t‖`. -/
+private theorem measureReal_le_integral_norm_charFun_of_le_sinc {v T b : ℝ} (hT : T ≠ 0)
+    (hb : 0 < b) {S : Set ℝ} (h : ∀ x ∈ S, b ≤ sinc (T * (x - v) / 2)) :
+    μ.real S ≤ (T * b ^ 2)⁻¹ * ∫ t in -T..T, ‖charFun μ t‖ := by
+  wlog hT₀ : 0 < T generalizing T
+  · have hT' : 0 < -T := neg_pos.2 (hT.lt_or_gt.resolve_right hT₀)
+    have h' : ∀ x ∈ S, b ≤ sinc (-T * (x - v) / 2) := fun x hx ↦ by
+      simpa [neg_mul, neg_div, sinc_neg] using h x hx
+    simpa [intervalIntegral.integral_symm T (-T), neg_mul, mul_neg] using this hT'.ne' h' hT'
+  set E : Set ℝ := {x | b ≤ sinc (T * (x - v) / 2)}
+  have hE : MeasurableSet E := (isClosed_le continuous_const (by fun_prop)).measurableSet
   set K : ℝ → ℝ := fun x ↦ T / 2 * sinc (T * (x - v) / 2) ^ 2
   have hK_int : Integrable K μ :=
     Integrable.of_bound (by fun_prop) (T / 2) (ae_of_all _ fun x ↦ by
@@ -121,33 +133,40 @@ theorem measureReal_closedBall_le_integral_norm_charFun (v : ℝ) {ε : ℝ} (h�
   have hsymm : ∫ t in -T..T, ‖charFun μ t‖ = 2 * ∫ t in 0..T, ‖charFun μ t‖ := by
     rw [intervalIntegral.integral_eq_two_smul_of_even (.of_forall fun t ↦ by
       rw [charFun_neg, Complex.norm_conj]), smul_eq_mul]
-  set c : ℝ := 2 * (24 / 23) ^ 2 / T with hc
+  set c : ℝ := 2 / (T * b ^ 2) with hc
   have hc₀ : 0 ≤ c := by positivity
-  calc μ.real (closedBall v ε) = c * ∫ x in closedBall v ε, T / 2 * (23 / 24) ^ 2 ∂μ := by
+  calc μ.real S ≤ μ.real E := measureReal_mono h
+    _ = c * ∫ x in E, T / 2 * b ^ 2 ∂μ := by
         rw [setIntegral_const, smul_eq_mul, hc]
         field_simp
-    _ ≤ c * ∫ x in closedBall v ε, K x ∂μ := by
+    _ ≤ c * ∫ x in E, K x ∂μ := by
         refine mul_le_mul_of_nonneg_left ?_ hc₀
-        refine setIntegral_mono_on integrableOn_const hK_int.integrableOn
-          measurableSet_closedBall fun x hx ↦ ?_
-        -- On the ball, `|T * (x - v) / 2| ≤ 1 / 2`, where the kernel's `sinc` is near one.
-        have hx' : |x - v| ≤ T⁻¹ := by
-          simpa [hT, Real.dist_eq] using Metric.mem_closedBall.mp hx
-        have hTx : |T * (x - v) / 2| ≤ 1 / 2 := by
-          rw [abs_div, abs_mul, abs_of_pos hT₀, abs_two, div_le_div_iff_of_pos_right two_pos]
-          simpa [hT₀.ne'] using mul_le_mul_of_nonneg_left hx' hT₀.le
-        exact mul_le_mul_of_nonneg_left
-          (pow_le_pow_left₀ (by norm_num) (TauCeti.le_sinc_of_abs_le_half hTx) 2) (by positivity)
+        exact setIntegral_mono_on integrableOn_const hK_int.integrableOn hE fun x hx ↦
+          mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hb.le hx 2) (by positivity)
     _ ≤ c * ∫ x, K x ∂μ := by
         refine mul_le_mul_of_nonneg_left ?_ hc₀
-        exact setIntegral_le_integral hK_int (ae_of_all _ fun x ↦ by positivity)
+        exact setIntegral_le_integral hK_int (ae_of_all _ fun _ ↦ by positivity)
     _ ≤ c * ∫ t in 0..T, ‖charFun μ t‖ := by
         rw [integral_mul_sinc_sq_eq_integral_re_charFun v T]
         gcongr
         exact integral_one_sub_div_mul_re_le hT₀ v
-    _ = (24 / 23) ^ 2 * ε * ∫ t in -T..T, ‖charFun μ t‖ := by
-        rw [hsymm, hc, hT]
+    _ = (T * b ^ 2)⁻¹ * ∫ t in -T..T, ‖charFun μ t‖ := by
+        rw [hsymm, hc]
         field_simp
+
+/-- **Esseen's concentration inequality.** For a finite measure `μ` on `ℝ`, every closed ball of
+radius `ε > 0` has mass at most `(24 / 23) ^ 2 * ε * ∫ t in -ε⁻¹..ε⁻¹, ‖charFun μ t‖`. -/
+theorem measureReal_closedBall_le_integral_norm_charFun (v : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    μ.real (closedBall v ε) ≤ (24 / 23) ^ 2 * ε * ∫ t in -ε⁻¹..ε⁻¹, ‖charFun μ t‖ := by
+  have hT₀ : 0 < ε⁻¹ := inv_pos.2 hε
+  refine (measureReal_le_integral_norm_charFun_of_le_sinc (v := v) hT₀.ne' (b := 23 / 24)
+    (by norm_num) fun x hx ↦ ?_).trans_eq (by field_simp)
+  -- On the ball, `|ε⁻¹ * (x - v) / 2| ≤ 1 / 2`, where the kernel's `sinc` is near one.
+  have hx' : |x - v| ≤ ε := by simpa [Real.dist_eq] using Metric.mem_closedBall.mp hx
+  have hTx : |ε⁻¹ * (x - v) / 2| ≤ 1 / 2 := by
+    rw [abs_div, abs_mul, abs_of_pos hT₀, abs_two, div_le_div_iff_of_pos_right two_pos]
+    simpa [hε.ne'] using mul_le_mul_of_nonneg_left hx' hT₀.le
+  exact TauCeti.le_sinc_of_abs_le_half hTx
 
 variable (μ) in
 /-- **Esseen's concentration inequality for intervals.** For a finite measure `μ` on `ℝ`, `x ≤ y`
@@ -208,3 +227,37 @@ theorem _root_.Filter.Tendsto.exists_eventually_mul_measureReal_Icc_le {ι : Typ
     _ = (24 / 23) ^ 2 * (|H| / 2 + T⁻¹) * (1 + ∫ t, ‖ψ t‖) := by field_simp
 
 end MeasureTheory
+
+namespace MeasureTheory.ProbabilityMeasure
+
+/-- **Esseen's concentration inequality** (Fejér kernel form): for every real probability measure
+`ν` and every radius `δ : ℝ`,
+`ν.concentration δ ≤ (π * δ / 4) * ∫ t in (-π / δ)..(π / δ), ‖charFun (ν : Measure ℝ) t‖`. -/
+theorem concentration_le_integral_norm_charFun (ν : ProbabilityMeasure ℝ) (δ : ℝ) :
+    ν.concentration δ ≤
+      (Real.pi * δ / 4) * ∫ t in (-Real.pi / δ)..(Real.pi / δ), ‖charFun (ν : Measure ℝ) t‖ := by
+  rcases le_or_gt δ 0 with hδ | hδ
+  · rw [ν.concentration_of_nonpos hδ]
+    rcases hδ.eq_or_lt with rfl | hlt
+    · simp
+    · rw [intervalIntegral.integral_symm, mul_neg]
+      have hle : Real.pi / δ ≤ -Real.pi / δ := by
+        rw [neg_div]
+        linarith [div_neg_of_pos_of_neg Real.pi_pos hlt]
+      have hint : 0 ≤ ∫ t in (Real.pi / δ)..(-Real.pi / δ), ‖charFun (ν : Measure ℝ) t‖ :=
+        intervalIntegral.integral_nonneg hle fun _ _ ↦ norm_nonneg _
+      exact neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg (by nlinarith [Real.pi_pos]) hint)
+  have hT₀ : 0 < Real.pi / δ := div_pos Real.pi_pos hδ
+  refine ProbabilityMeasure.concentration_le_of_forall fun u ↦ ?_
+  refine (measureReal_le_integral_norm_charFun_of_le_sinc (μ := (ν : Measure ℝ)) (v := u)
+    hT₀.ne' (b := 2 / Real.pi) (by positivity) fun x hx ↦ ?_).trans_eq ?_
+  · refine Real.two_div_pi_le_sinc ?_
+    have hxu : |x - u| ≤ δ := (abs_lt.2 ⟨by linarith [hx.left], by linarith [hx.right]⟩).le
+    rw [abs_div, abs_mul, abs_of_pos hT₀, abs_two, div_le_div_iff_of_pos_right two_pos]
+    simpa [div_mul_cancel₀ _ hδ.ne'] using mul_le_mul_of_nonneg_left hxu hT₀.le
+  · rw [neg_div]
+    congr 1
+    field_simp [Real.pi_pos.ne', hδ.ne']
+    ring
+
+end MeasureTheory.ProbabilityMeasure
