@@ -34,6 +34,9 @@ When the ambient space is compact, so is the quotient
 exactly the subspace, is injective off it and reaches every point except possibly the image of the
 subspace induces a homeomorphism from the quotient (`TopPair.ordinaryPairQuotientHomeomorph`).
 This is how concrete quotients, such as spheres obtained by collapsing cubes, are recognized.
+A map of pairs `f : (X, A) ⟶ (Y, B)` whose map `X ⟶ Y` is closed and injective off `A`, with `B`
+closed in `Y`, `f(X) ∪ B = Y` and `f⁻¹(B) = A`, induces a homeomorphism `X/A ≅ Y/B`
+(`TopPair.isHomeomorph_ordinaryPairQuotientMap`).
 The quotient of a regular Hausdorff space by a closed subspace is Hausdorff
 (`TopPair.t2Space_ordinaryPairQuotient`, `IsClosed.t2Space_ordinaryPairQuotient`).
 
@@ -175,6 +178,13 @@ lemma isQuotientMap_ordinaryPairQuotient (P : TopPair.{u}) :
       (fun _ : PUnit.{u + 1} ↦ P.ordinaryPairQuotientBasepoint)) :=
   TauCeti.TopCat.isQuotientMap_sumElim_of_isPushout P.isPushout_ordinaryPairQuotient
 
+/-- A subset of the pointed quotient is closed if and only if its preimage in the ambient space is.
+The other summand is a point. -/
+lemma isClosed_ordinaryPairQuotient_iff (P : TopPair.{u}) {S : Set P.ordinaryPairQuotient} :
+    IsClosed S ↔ IsClosed (P.ordinaryPairQuotientπ ⁻¹' S) :=
+  (TauCeti.TopCat.isClosed_iff_of_isPushout P.isPushout_ordinaryPairQuotient S).trans
+    (and_iff_left (isClosed_discrete _))
+
 /-- When the subspace is nonempty, the collapse map alone is a quotient map: the added point is
 then the image of any point of the subspace. -/
 lemma isQuotientMap_ordinaryPairQuotientπ (P : TopPair.{u}) [Nonempty P.snd] :
@@ -185,10 +195,7 @@ lemma isQuotientMap_ordinaryPairQuotientπ (P : TopPair.{u}) [Nonempty P.snd] :
     · exact h
     · exact ⟨P.map b, P.ordinaryPairQuotientπ_map b⟩
   · exact hs.preimage P.ordinaryPairQuotientπ.hom.continuous
-  · refine (P.isQuotientMap_ordinaryPairQuotient.isClosed_preimage).1 ?_
-    refine isClosed_sum_iff.2 ⟨hs, ?_⟩
-    -- The other summand is a point.
-    exact isClosed_discrete _
+  · exact P.isClosed_ordinaryPairQuotient_iff.2 hs
 
 /-- Maps out of the quotient are determined by the ambient space and the basepoint. -/
 @[ext]
@@ -438,6 +445,55 @@ lemma ordinaryPairQuotientHomeomorph_basepoint (hy : ∀ x, f x = y ↔ x ∈ Se
   ordinaryPairQuotientDesc_basepoint _ _ _ _
 
 end Homeomorph
+
+/-- **Excision for quotients.** Let `f : (X, A) ⟶ (Y, B)` be a map of pairs whose map `X ⟶ Y` is
+closed and injective off `A`, with `B` closed, such that `f⁻¹(B) = A` and `Y` is the union of `B`
+and the image of `X`. Then the induced map `X/A ⟶ Y/B` is a homeomorphism. This includes closed
+embeddings `X ⟶ Y` and relative homeomorphisms such as the characteristic map of a cell. The
+subspaces may be empty. -/
+theorem isHomeomorph_ordinaryPairQuotientMap {P Q : TopPair.{u}} (f : P ⟶ Q)
+    (hf : IsClosedMap (Hom.fst f)) (hinj : Set.InjOn (Hom.fst f) (Set.range P.map)ᶜ)
+    (hQ : IsClosed (Set.range Q.map))
+    (hr : ∀ x, Hom.fst f x ∈ Set.range Q.map → x ∈ Set.range P.map)
+    (hs : Set.range (Hom.fst f) ∪ Set.range Q.map = Set.univ) :
+    IsHomeomorph (ordinaryPairQuotientMap f) := by
+  have hπ (x) : ordinaryPairQuotientMap f (P.ordinaryPairQuotientπ x) =
+      Q.ordinaryPairQuotientπ (Hom.fst f x) := ordinaryPairQuotientπ_naturality_apply f x
+  have hb := ordinaryPairQuotientMap_basepoint f
+  have hbQ (y) := Q.ordinaryPairQuotientπ_eq_basepoint_iff y
+  have hbij : Function.Bijective (ordinaryPairQuotientMap f) := by
+    refine P.ordinaryPairQuotientDesc_bijective (Hom.fst f ≫ Q.ordinaryPairQuotientπ)
+      Q.ordinaryPairQuotientBasepoint (fun x ↦ ?_) (fun x x' hx h ↦ ?_) fun z hz ↦ ?_
+    · rw [ConcreteCategory.comp_apply, hbQ]
+      exact ⟨hr x, fun hx ↦ mapsTo_range_map f hx⟩
+    · rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at h
+      obtain h | h := (Q.ordinaryPairQuotientπ_eq_iff _ _).1 h
+      · refine hinj hx (fun hx' ↦ hx (hr x ?_)) h
+        rw [h]
+        exact mapsTo_range_map f hx'
+      · exact (hx (hr x h.1)).elim
+    · obtain ⟨y, rfl⟩ := (Q.exists_ordinaryPairQuotientπ_or_eq_basepoint z).resolve_right hz
+      obtain ⟨x, rfl⟩ := (hs.superset (Set.mem_univ y)).resolve_right fun hy ↦ hz ((hbQ y).2 hy)
+      exact ⟨x, ConcreteCategory.comp_apply _ _ x⟩
+  refine isHomeomorph_iff_continuous_isClosedMap_bijective.2
+    ⟨(ordinaryPairQuotientMap f).hom.continuous, fun S hS ↦ ?_, hbij⟩
+  -- In `Y` the image of `S` is the image of a closed subset of `X`, together with `B` if `S`
+  -- contains the basepoint.
+  have h : Q.ordinaryPairQuotientπ ⁻¹' (ordinaryPairQuotientMap f '' S) =
+      Hom.fst f '' (P.ordinaryPairQuotientπ ⁻¹' S) ∪
+        {y | y ∈ Set.range Q.map ∧ P.ordinaryPairQuotientBasepoint ∈ S} := by
+    ext y
+    constructor
+    · rintro ⟨z, hz, hzy⟩
+      obtain ⟨x, rfl⟩ | rfl := P.exists_ordinaryPairQuotientπ_or_eq_basepoint z
+      · obtain rfl | h := (Q.ordinaryPairQuotientπ_eq_iff _ _).1 ((hπ x).symm.trans hzy)
+        · exact .inl ⟨x, hz, rfl⟩
+        · exact .inr ⟨h.2, (P.ordinaryPairQuotientπ_eq_basepoint_iff x).2 (hr x h.1) ▸ hz⟩
+      · exact .inr ⟨(hbQ y).1 (hzy.symm.trans hb), hz⟩
+    · rintro (⟨x, hx, rfl⟩ | ⟨hy, hS⟩)
+      exacts [⟨_, hx, hπ x⟩, ⟨_, hS, hb.trans ((hbQ y).2 hy).symm⟩]
+  rw [isClosed_ordinaryPairQuotient_iff, h]
+  exact (hf _ (hS.preimage P.ordinaryPairQuotientπ.hom.continuous)).union (hQ.inter isClosed_const)
 
 /-- The pointed quotient of a pair of a regular Hausdorff space and a closed subspace is
 Hausdorff. -/
