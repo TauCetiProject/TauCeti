@@ -260,14 +260,6 @@ instance projective_cotangentSpace_quotient_unipotentDefiningHopfIdeal
   HopfIdeal.projective_cotangentSpace_quotient_of_forall_mem_iff _ _ fun _ _ _ _ ↦
     l.tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff
 
-omit [Module.Projective R (Bialgebra.CotangentSpace R H)] in
-/-- The cotangent space of the dynamic unipotent subgroup is a finite module if that of the ambient
-group is, as a quotient of it. -/
-instance finite_cotangentSpace_quotient_unipotentDefiningHopfIdeal
-    (l : H →ₐc[R] LaurentPolynomial R) :
-    Module.Finite R (Bialgebra.CotangentSpace R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)) :=
-  .of_surjective _ (HopfIdeal.quotientCotangentMap_surjective l.unipotentDefiningHopfIdeal)
-
 /-- A homomorphism with injective differential detects the vanishing of a weight component of a
 tangent vector. -/
 private theorem forall_derivationComp_coeff_conjugationAlgHom_eq_zero_iff {H' : Type*}

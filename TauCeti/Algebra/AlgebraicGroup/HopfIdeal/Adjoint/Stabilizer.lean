@@ -41,6 +41,8 @@ conjugation scales Haar measure on the points of `N`; see
 
 ## Main results
 
+* `TauCeti.HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra_conjugate_iff`: `Ad(g)` carries
+  `Lie N` to `Lie gNg⁻¹`.
 * `TauCeti.HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra`: `Ad(g)` maps `Lie N`
   into the Lie algebra of any closed subgroup containing `gNg⁻¹`.
 * `TauCeti.HopfIdeal.coe_quotientLieEquiv_derivationComp_quotientConjugationEquiv`: the differential
@@ -70,6 +72,16 @@ variable {R H B : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] [Com
   [Algebra R B] (I : HopfIdeal R H)
 
 variable {I} in
+/-- `Ad(g)` maps a tangent vector into the Lie algebra of the conjugate `gNg⁻¹` of a closed subgroup
+`N` exactly when the vector lies in the Lie algebra of `N`, with values in any algebra. -/
+theorem adjointRepresentation_apply_mem_lieSubalgebra_conjugate_iff {g : WithConv (H →ₐ[R] R)}
+    {d : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    Derivation.adjointRepresentation R H B (AlgHom.mapValue (Algebra.ofId R B) g) d ∈
+      (I.conjugate g).lieSubalgebra (B := B) ↔ d ∈ I.lieSubalgebra (B := B) := by
+  rw [d.adjointRepresentation_mapValue_ofId_apply, conjugate_eq_comapOfSurjective,
+    derivationComp_mem_lieSubalgebra_comapOfSurjective_iff]
+
+variable {I} in
 /-- If a rational point `g` conjugates the closed subgroup cut out by `I` into the one cut out by
 `J`, then `Ad(g)` maps the Lie algebra of the first into that of the second, with values in any
 algebra.
@@ -79,10 +91,8 @@ theorem adjointRepresentation_apply_mem_lieSubalgebra {J : HopfIdeal R H} {g : W
     (hg : J ≤ I.conjugate g) {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
     (hd : d ∈ I.lieSubalgebra (B := B)) :
     Derivation.adjointRepresentation R H B (AlgHom.mapValue (Algebra.ofId R B) g) d ∈
-      J.lieSubalgebra (B := B) := by
-  rw [d.adjointRepresentation_mapValue_ofId_apply]
-  refine lieSubalgebra_antitone hg ?_
-  rwa [conjugate_eq_comapOfSurjective, derivationComp_mem_lieSubalgebra_comapOfSurjective_iff]
+      J.lieSubalgebra (B := B) :=
+  lieSubalgebra_antitone hg (adjointRepresentation_apply_mem_lieSubalgebra_conjugate_iff.mpr hd)
 
 /-- The adjoint action of the rational points normalizing a closed subgroup on its Lie algebra, with
 values in any algebra `B`. -/

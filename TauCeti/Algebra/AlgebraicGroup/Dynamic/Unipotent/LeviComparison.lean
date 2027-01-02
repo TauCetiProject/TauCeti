@@ -186,27 +186,19 @@ private theorem map_cocharacterWeightSpace_zero {g : WithConv (H →ₐ[k] k)}
     (l.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0).map
       (Comodule.basePointsRepresentation (Dual k (Bialgebra.CotangentSpace k H)) g) =
         l'.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0 := by
-  have hAd {l l' : H →ₐc[k] LaurentPolynomial k} {g : WithConv (H →ₐ[k] k)}
-      (hg : (leviDefiningHopfIdeal l).conjugate g = leviDefiningHopfIdeal l') :
-      ∀ x ∈ l.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0,
-        Comodule.basePointsRepresentation (Dual k (Bialgebra.CotangentSpace k H)) g x ∈
-          l'.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0 := fun x hx ↦ by
-    rw [← cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff] at hx ⊢
-    have h := HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra (B := k) hg.ge hx
-    rw [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at h
-    exact (Derivation.cotangentLinearEquiv_basePointsRepresentation g x).symm ▸ h
-  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr (hAd hg)) fun x hx ↦
-    ⟨_, hAd (g := g⁻¹) ?_ x hx, Representation.self_inv_apply _ g x⟩
-  rw [← hg, HopfIdeal.conjugate_inv_conjugate]
-
-omit [Module.Finite k (Bialgebra.CotangentSpace k H)] in
-/-- If `Z(λ')` is the `g`-conjugate of `Z(λ)`, conjugation by `g` carries the rational points of
-`Z(λ)` to points of `Z(λ')`. -/
-private theorem conj_mem_levi {g x : WithConv (H →ₐ[k] k)}
-    (hg : (leviDefiningHopfIdeal l).conjugate g = leviDefiningHopfIdeal l') (hx : x ∈ levi k l) :
-    g * x * g⁻¹ ∈ levi k l' := by
-  simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] using
-    (conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq hg).mpr hx
+  have hAd (x) : Comodule.basePointsRepresentation (Dual k (Bialgebra.CotangentSpace k H)) g x ∈
+      l'.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0 ↔
+        x ∈ l.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0 := by
+    rw [← cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff,
+      ← cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff, ← hg,
+      Derivation.cotangentLinearEquiv_basePointsRepresentation]
+    simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] using
+      HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra_conjugate_iff (B := k)
+        (I := leviDefiningHopfIdeal l) (g := g) (d := Derivation.cotangentLinearEquiv (B := k) x)
+  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun x hx ↦ (hAd x).mpr hx) fun x hx ↦ ?_
+  obtain ⟨x, rfl⟩ := (Representation.apply_bijective
+    (Comodule.basePointsRepresentation (Dual k (Bialgebra.CotangentSpace k H))) g).surjective x
+  exact Submodule.mem_map_of_mem ((hAd x).mp hx)
 
 /-- **Comparison of parabolic subgroups with conjugate Levi subgroups.** Suppose that `k` has
 infinitely many units, and let the Lie algebra of `G` carry a bilinear form that is invariant under
@@ -231,7 +223,7 @@ theorem unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet [Infinite kˣ]
       simpa [e, Derivation.cotangentLinearEquiv_basePointsRepresentation] using
         hB.apply g (e x) (e y)
   have hm' : (m' : WithConv (H →ₐ[k] k)) ∈ levi k l' :=
-    hgm ▸ conj_mem_levi hg hm
+    hgm ▸ (rationalPoint_conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq hg).mpr hm
   have h := det_restrict_mul_det_one_sub_restrict_sq (m := ((m⁻¹ : parabolic k l) : _))
     (m' := ((m'⁻¹ : parabolic k l') : _)) hB'
     (fun x hx ↦ l.cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff.mp <| hker <|
@@ -296,7 +288,8 @@ theorem isSquare_unipotentAdjointDet_div [Infinite kˣ]
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, one_mul] at hs
   let z : parabolic k l := ⟨pointsHom k l s, levi_le_parabolic (pointsHom_mem_levi s)⟩
   have hz : (z : WithConv (H →ₐ[k] k)) ∈ levi k l := pointsHom_mem_levi s
-  let z' : parabolic k l' := ⟨g * z * g⁻¹, levi_le_parabolic (conj_mem_levi hg hz)⟩
+  let z' : parabolic k l' := ⟨g * z * g⁻¹, levi_le_parabolic <|
+    (rationalPoint_conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq hg).mpr hz⟩
   have h := (key (mul_mem hm hz) (m' := m' * z') (by simp [z', z, hgm, mul_assoc]) hs.left).div
     (key hz (m' := z') rfl hs.right)
   rwa [map_mul, map_mul, mul_div_mul_comm, mul_div_cancel_right] at h

@@ -573,6 +573,15 @@ theorem conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq {A : Type*} [Com
   rwa [hg, quotientPointsSubgroup_leviDefiningHopfIdeal,
     quotientPointsSubgroup_leviDefiningHopfIdeal] at h
 
+/-- If the closed subgroup `Z(l')` is the `g`-conjugate of `Z(l)`, conjugation by `g` carries the
+rational points of `Z(l)` to those of `Z(l')`. -/
+theorem rationalPoint_conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq
+    {l l' : H →ₐc[R] LaurentPolynomial R} {g x : WithConv (H →ₐ[R] R)}
+    (hg : (leviDefiningHopfIdeal l).conjugate g = leviDefiningHopfIdeal l') :
+    g * x * g⁻¹ ∈ levi R l' ↔ x ∈ levi R l := by
+  simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] using
+    conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq hg (x := x)
+
 /-- The defining Hopf ideal of `U(gλg⁻¹)` is the `g`-conjugate of that of `U(λ)`. -/
 theorem unipotentDefiningHopfIdeal_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
     (g : WithConv (H →ₐ[R] R)) :
@@ -637,11 +646,8 @@ theorem conjugate_leviDefiningHopfIdeal_eq_self_iff (l : H →ₐc[R] LaurentPol
   constructor
   · intro h
     -- Test the conjugate of the generic point `λ(T)`, a point of `Z(λ)` over `R[T;T⁻¹]`.
-    have hmem := (CommHopfAlgCat.pointConjugation_mem_conjugate_iff (leviDefiningHopfIdeal l) p
-      (CommAlgCat.of R (LaurentPolynomial R)) (genericPoint R l)).mpr (by
-        rw [quotientPointsSubgroup_leviDefiningHopfIdeal]
-        exact genericPoint_mem_levi l)
-    rw [h, quotientPointsSubgroup_leviDefiningHopfIdeal] at hmem
+    have hmem := (conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq
+      (A := LaurentPolynomial R) h).mpr (genericPoint_mem_levi l)
     rw [← constPoint_mapValue_ofId, Algebra.ofId_self, AlgHom.mapValue_id,
       MonoidHom.id_apply] at hmem
     exact (conj_genericPoint_mem_levi_iff l hp).mp hmem

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.RepresentationTheory.InvariantForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Detection
+import TauCeti.LinearAlgebra.Eigenspace.Pairing
 
 /-!
 # Invariant forms and the weights of a cocharacter
@@ -53,13 +54,13 @@ theorem apply_eq_zero_of_mem_cocharacterWeightSpace_of_add_ne_zero
     {a b : ℤ} (hab : a + b ≠ 0) {x y : V} (hx : x ∈ l.cocharacterWeightSpace V a)
     (hy : y ∈ l.cocharacterWeightSpace V b) : B x y = 0 := by
   obtain ⟨s, hs⟩ := Function.ne_iff.mp ((Units.val_zpow_injective_of_infinite R).ne hab)
-  have h := hB.apply (pointsHom R l s) x y
-  rw [l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace s hx,
-    l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace s hy] at h
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, ← mul_assoc, ← Units.val_mul,
-    ← zpow_add] at h
-  by_contra hxy
-  exact hs (by simpa [hxy, add_comm] using h)
+  have hmem {n : ℤ} {v : V} (hv : v ∈ l.cocharacterWeightSpace V n) :=
+    Module.End.eigenspace_le_maxGenEigenspace <| Module.End.mem_eigenspace_iff.mpr <|
+      l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace s hv
+  refine B.apply_eq_zero_of_mem_maxGenEigenspace_of_compl₁₂_eq_smul (c := 1)
+    (LinearMap.ext₂ fun x y ↦ by simpa using hB.apply (pointsHom R l s) x y) ?_ (hmem hx) (hmem hy)
+  rw [← Units.val_mul, ← zpow_add]
+  exact fun h ↦ hs (by simpa using h)
 
 /-- Let `B` be an invariant form whose left radical has weight zero. A vector of the positive part
 that is orthogonal to the negative part is zero. -/
