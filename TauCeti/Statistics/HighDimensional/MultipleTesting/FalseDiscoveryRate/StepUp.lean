@@ -66,8 +66,9 @@ theorem integral_falseDiscoveryProportion_stepUpRejections_eq_sum [IsFiniteMeasu
   calc _ = ∫ ω, ∑ i ∈ I₀, ∑ k ∈ range m, {ω | p ω i ≤ α * β (k + 1) / m ∧
         stepUpCount β α (p ω) = k + 1}.indicator
           (fun _ ↦ ((k + 1 : ℕ) : ℝ)⁻¹) ω ∂μ :=
-      integral_congr_ae (.of_forall fun ω ↦
-        falseDiscoveryProportion_stepUpRejections_eq_sum hβ hα I₀ (p ω))
+      integral_congr_ae (.of_forall fun ω ↦ by
+        simpa only [← Set.indicator_comp_right, Set.preimage_ofPred_eq, Function.comp_def] using
+          falseDiscoveryProportion_stepUpRejections_eq_sum hβ hα I₀ (p ω))
     _ = _ := by
       rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun k _ ↦ hint i k]
       refine sum_congr rfl fun i _ ↦ ?_
