@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Integral projective matrices over the finite adeles
@@ -14,6 +15,8 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 The projective image of the integral adelic general linear group is characterized by its
 local components. An adelic representative of an integral projective class at every place
 needs scalar corrections only at the finitely many places where it is not already integral.
+When the class group is trivial, a principal factor of the resulting finite idele gives a
+single scalar correction for a projective matrix over the fraction field.
 -/
 
 public section
@@ -44,7 +47,7 @@ theorem mem_projectiveImage_integralGL_iff {g : PGL(ι, FiniteAdeleRing R L)} :
     let bad : Set (HeightOneSpectrum R) :=
       {v | GeneralLinearGroup.map (proj L v : _ →+* v.adicCompletion L) G ∉
         (GeneralLinearGroup.map (v.adicCompletionIntegers L).subtype).range}
-    have hbad : bad.Finite := eventually_map_proj_mem_range G
+    have hbad : bad.Finite := Filter.eventually_cofinite.mp (eventually_map_proj_mem_range G)
     have hu (v : bad) : ∃ t : (v.val.adicCompletion L)ˣ,
         GeneralLinearGroup.map (proj L v.val : _ →+* v.val.adicCompletion L) G *
           GeneralLinearGroup.scalar ι t ∈
@@ -76,3 +79,54 @@ theorem mem_projectiveImage_integralGL_iff {g : PGL(ι, FiniteAdeleRing R L)} :
     exact ⟨B, mk_eq_mk_iff.mpr ⟨a⁻¹, by simp [hB, mul_assoc]⟩⟩
 
 end IsDedekindDomain.FiniteAdeleRing
+
+namespace Matrix.ProjGenLinGroup
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing
+
+variable {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [Fintype ι] [DecidableEq ι] [Subsingleton (ClassGroup R)]
+
+local notation "A" => FiniteAdeleRing R K
+local notation "Γ[" ind "]" => MonoidHom.projectiveImage
+  (GeneralLinearGroup.map (n := ind) (algebraMap R K))
+local notation "U[" ind "," v "]" => MonoidHom.projectiveImage (GeneralLinearGroup.map (n := ind)
+  (ValuationSubring.subtype (HeightOneSpectrum.adicCompletionIntegers K v)))
+
+/-- Over a Dedekind domain with trivial class group, a projective matrix over its fraction field
+comes from an integral invertible matrix exactly when it does so at each finite place. -/
+theorem mem_projectiveImage_algebraMap_iff {g : PGL(ι, K)} :
+    g ∈ Γ[ι] ↔ ∀ v : HeightOneSpectrum R, map (algebraMap K (v.adicCompletion K)) g ∈ U[ι, v] := by
+  obtain ⟨G, rfl⟩ := mk_surjective g
+  have hlocal :
+      (∀ v : HeightOneSpectrum R, map (algebraMap K (v.adicCompletion K)) (mk G) ∈ U[ι, v]) ↔
+        map (algebraMap K A) (mk G) ∈ (integralGL K ι).projectiveImage := by
+    rw [mem_projectiveImage_integralGL_iff]
+    simp only [map_mk, map_proj_map_algebraMap]
+  rw [hlocal, map_mk, MonoidHom.mem_projectiveImage, MonoidHom.mem_projectiveImage]
+  constructor
+  · rintro ⟨B, hB⟩
+    rw [← map_mk, ← hB, map_mk]
+    obtain ⟨C, hC⟩ := (map_algebraMap_mem_range_integralGL_iff (R := R) (K := K)).mpr ⟨B, rfl⟩
+    exact ⟨C, congrArg mk hC⟩
+  · rintro ⟨B, hB⟩
+    obtain ⟨a, ha⟩ := mk_eq_mk_iff.mp hB
+    have ha' : a ∈ integralUnits R K ⊔ (unitEmbedding R K).range := by
+      rw [← ker_toClassGroup, MonoidHom.mem_ker]
+      exact Subsingleton.elim _ _
+    obtain ⟨b, hb, _, ⟨u, rfl⟩, rfl⟩ := Subgroup.mem_sup.mp ha'
+    rw [← range_units_map_val_eq_integralUnits] at hb
+    obtain ⟨ε, rfl⟩ := hb
+    have hG : GeneralLinearGroup.map (algebraMap K A) (G * GeneralLinearGroup.scalar ι u⁻¹) ∈
+        (integralGL K ι).range := by
+      refine ⟨B * GeneralLinearGroup.scalar ι ε, ?_⟩
+      have hscalar : integralGL K ι (GeneralLinearGroup.scalar ι ε) =
+          GeneralLinearGroup.scalar ι (Units.map (integralAdeles R K).val.toRingHom ε) := by
+        rw [integralGL_def, GeneralLinearGroup.map_scalar]
+      rw [map_mul, ← mul_assoc, ← hscalar, ← map_mul] at ha
+      simp only [map_mul, GeneralLinearGroup.map_scalar, map_inv, unitEmbedding, ← ha,
+        mul_inv_cancel_right]
+    obtain ⟨C, hC⟩ := map_algebraMap_mem_range_integralGL_iff.mp hG
+    exact ⟨C, by rw [hC, map_mul]; simp⟩
+
+end Matrix.ProjGenLinGroup
