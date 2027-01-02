@@ -31,8 +31,8 @@ Cycles on the products of a cube and a simplex over a scheme are an example, see
 * `TauCeti.CubicalModule.simplicialBicomplexFunctor_obj_d_f` and
   `TauCeti.CubicalModule.simplicialBicomplexFunctor_obj_X_d`: the two differentials of the
   bicomplex;
-* `TauCeti.CubicalModule.normalizedComplexFunctor_map_app_comp_rowZeroι`: naturality of the
-  inclusion of the normalized complex in simplicial degree `0` as the row `0`.
+* `TauCeti.CubicalModule.total_map_simplicialBicomplexFunctor_map_f_ιTotal_apply`: the map of total
+  complexes induced by a morphism, on a summand.
 -/
 
 public section
@@ -88,14 +88,31 @@ lemma simplicialBicomplexFunctor_map_f_f (φ : A ⟶ B) (n m : ℕ) :
       (normalizedComplexFunctor.map (φ.app (.op ⦋m⦌))).f n :=
   (rfl)
 
-/-- The inclusion of the cubical axis, that is, of the normalized complex in simplicial degree `0`
-as the row `0` of the bicomplex, is natural in the simplicial cubical module. -/
-@[reassoc]
-lemma normalizedComplexFunctor_map_app_comp_rowZeroι (φ : A ⟶ B) :
-    normalizedComplexFunctor.map (φ.app (.op ⦋0⦌)) ≫ (simplicialBicomplexFunctor.obj B).rowZeroι =
-      (simplicialBicomplexFunctor.obj A).rowZeroι ≫
-        total.map (simplicialBicomplexFunctor.map φ) (ComplexShape.down ℕ) :=
-  -- The row `0` of the bicomplex is the normalized complex in simplicial degree `0`, by definition.
-  rowZeroι_naturality (simplicialBicomplexFunctor.map φ)
+/-- In bidegree `(n, m)`, a morphism `φ` of simplicial cubical modules sends a normalized `n`-cube in
+simplicial degree `m` to its image under `φ`. -/
+lemma simplicialBicomplexFunctor_map_f_f_apply (φ : A ⟶ B) (n m : ℕ)
+    (x : (A _⦋m⦌).normalized n) :
+    ((simplicialBicomplexFunctor.map φ).f n).f m x =
+      (⟨(φ.app (.op ⦋m⦌)).f n x, (φ.app (.op ⦋m⦌)).f_mem_normalized x.property⟩ :
+        (B _⦋m⦌).normalized n) :=
+  -- The terms of the bicomplex are the modules of normalized cubes by definition
+  -- (`simplicialBicomplexFunctor_obj_X_X`), which `rw` does not see in the type of `x`.
+  congr($(simplicialBicomplexFunctor_map_f_f φ n m) x).trans
+    (normalizedComplexFunctor_map_f_apply _ n x)
+
+/-- The map of total complexes induced by a morphism `φ` of simplicial cubical modules sends a
+normalized `n`-cube `x` in simplicial degree `m` to its image under `φ`, in the same summand. -/
+lemma total_map_simplicialBicomplexFunctor_map_f_ιTotal_apply (φ : A ⟶ B) (n m N : ℕ)
+    (h : n + m = N) (x : (A _⦋m⦌).normalized n) :
+    (total.map (simplicialBicomplexFunctor.map φ) (ComplexShape.down ℕ)).f N
+        ((simplicialBicomplexFunctor.obj A).ιTotal (ComplexShape.down ℕ) n m N h x) =
+      (simplicialBicomplexFunctor.obj B).ιTotal (ComplexShape.down ℕ) n m N h
+        (⟨(φ.app (.op ⦋m⦌)).f n x, (φ.app (.op ⦋m⦌)).f_mem_normalized x.property⟩ :
+          (B _⦋m⦌).normalized n) :=
+  -- As in `simplicialBicomplexFunctor_map_f_f_apply`, the evaluations are composed as terms.
+  congr($(ιTotal_map _ _ (simplicialBicomplexFunctor.map φ) (ComplexShape.down ℕ) n m N h) x).trans
+    (congrArg (fun y : (B _⦋m⦌).normalized n ↦
+      (simplicialBicomplexFunctor.obj B).ιTotal (ComplexShape.down ℕ) n m N h y)
+        (simplicialBicomplexFunctor_map_f_f_apply φ n m x))
 
 end TauCeti.CubicalModule
