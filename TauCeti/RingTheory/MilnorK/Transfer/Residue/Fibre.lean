@@ -9,9 +9,13 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.RingTheory.MilnorK.Transfer.Residue.PrimeDegree
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.FieldTheory.Galois.PrimeDegree
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.RingTheory.MilnorK.Ramification
+import TauCeti.RingTheory.Valuation.AlgebraicExtension
+import TauCeti.RingTheory.Valuation.Discrete.Basic
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Galois
 import TauCeti.RingTheory.Valuation.Ramification.Immediate
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -51,6 +55,8 @@ There are two cases.
   the formula for a finite Galois extension in which `v` splits completely.
 * `Valuation.degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime`: the formula for a normal
   extension of prime degree.
+* `Valuation.milnorResidue_towerTransfer_eq_zero`: if the residues of a class vanish at all
+  extensions of `v`, so does the residue of its transfer at `v`.
 
 ## References
 
@@ -58,6 +64,8 @@ There are two cases.
   Mathematics 145 (2013), Corollary III.7.6.3 (for complete fields) and Exercise III.7.9
   (for constant extensions of rational function fields).
 * P. Gille, T. Szamuely, *Central Simple Algebras and Galois Cohomology*, §7.3.
+* `Valuation.milnorResidue_towerTransfer_eq_zero` is adapted from the proof of a statement on
+  principal units in Tau Ceti pull request #75534 by roy7.
 -/
 
 public section
@@ -223,5 +231,47 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime [Normal F E]
     rw [← hσ, (ValuationSubring.mem_decompositionGroup_iff ..).1 (htop ▸ Subgroup.mem_top σ)]
 
 end Fibre
+
+/-- **Transfers of classes without residues.** Let `v` be a normalized discrete valuation of `F`,
+and let `E / F` be normal of prime degree such that the integral closure of the valuation ring of
+`v` in `E` is a finite module over it. If the residues of `x ∈ K_nᴹ(E)` vanish at all normalized
+extensions of `v` to `E`, then the residue of `N_{E/F}(x)` at `v` vanishes, for the transfer along
+any generating list. -/
+theorem milnorResidue_towerTransfer_eq_zero {F E : Type u} [Field F] [Field E] [Algebra F E]
+    [FiniteDimensional F E] [Normal F E] {v : Valuation F ℤᵐ⁰}
+    [Module.Finite v.valuationSubring (integralClosure v.valuationSubring E)]
+    (hp : (finrank F E).Prime) {l : List E} (h : IntermediateField.adjoin F {b | b ∈ l} = ⊤)
+    (t : Fˣ) (ht : v.ord (t : F) = 1) {n : ℕ} (x : degree E n)
+    (hx : ∀ (w : Valuation E ℤᵐ⁰) (s : Eˣ) (hs : w.ord (s : E) = 1),
+      w.valuationSubring.comap (algebraMap F E) = v.valuationSubring →
+        w.milnorResidue s hs (x : MilnorK E) = 0) :
+    v.milnorResidue t ht (towerTransfer h n x : MilnorK F) = 0 := by
+  have hv := v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩
+  cases n with
+  | zero => exact v.milnorResidue_of_mem_degree_zero t ht (towerTransfer h 0 x).property
+  | succ n =>
+  have := valuationSubring_isDiscreteValuationRing_of_surjective v hv
+  let ι := {A : ValuationSubring E // A.comap (algebraMap F E) = v.valuationSubring}
+  have : Finite ι := (ValuationSubring.finite_setOf_comap_eq v.valuationSubring).to_subtype
+  let := Fintype.ofFinite ι
+  have := IsRankOneDiscrete.of_surjective hv
+  have (A : ι) : IsDiscreteValuationRing A.val := by
+    have : IsDiscreteValuationRing (A.val.comap (algebraMap F E)) := by rwa [A.property]
+    exact A.val.isDiscreteValuationRing_of_isDiscreteValuationRing_comap F
+  choose w hw hwA using fun A : ι ↦ A.val.exists_surjective_valuationSubring_eq
+  have hext (A : ι) : v.HasExtension (w A) := ⟨(isEquiv_iff_valuationSubring _ _).2 <| by
+    rw [valuationSubring_comap, hwA, A.property]⟩
+  choose s hs using fun A : ι ↦ (w A).surjective_iff_exists_ord_eq_one.1 (hw A)
+  have (A : ι) : FiniteDimensional (ResidueField v.valuationSubring)
+      (ResidueField (w A).valuationSubring) := inferInstance
+  choose l' h' using fun A : ι ↦ IntermediateField.exists_adjoin_list_eq_top
+    (ResidueField v.valuationSubring) (ResidueField (w A).valuationSubring)
+  rw [← coe_degreeMilnorResidue_apply,
+    degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime v w
+    (fun A hA ↦ ⟨⟨A, hA⟩, hwA _, fun B hB ↦ Subtype.ext ((hwA B).symm.trans hB)⟩) t ht s hs h h' hp]
+  have h0 (A : ι) : (w A).degreeMilnorResidue (s A) (hs A) n x = 0 := Subtype.ext <| by
+    rw [coe_degreeMilnorResidue_apply, hx _ _ _ ((hwA A).symm ▸ A.property),
+      ZeroMemClass.coe_zero]
+  simp [h0]
 
 end Valuation

@@ -37,6 +37,10 @@ For a discrete valuation and a uniformizer `t` these are all nonzero `x`.
   `v (D^[n] x) < v x` for `n ≠ 0`.
 * `Derivation.valuation_apply_le_of_pow`: if `v (D (x ^ n)) ≤ v (x ^ n)` and `v n = 1`, then
   `v (D x) ≤ v x`.
+
+## References
+
+* `Derivation.valuation_apply_le_of_pow` is adapted from Tau Ceti pull request #75534 by roy7.
 -/
 
 public section
@@ -112,7 +116,7 @@ theorem valuation_apply_le_of_eq_zpow {R K Γ₀ : Type*} [CommRing R] [Field K]
 
 /-- Let `v` be a valuation of a field and `n` a natural number with `v n = 1`. If
 `v (D (x ^ n)) ≤ v (x ^ n)`, then `v (D x) ≤ v x`. -/
-theorem valuation_apply_le_of_pow {R K Γ₀ : Type*} [CommRing R] [Field K]
+theorem valuation_apply_le_of_pow {R K Γ₀ : Type*} [CommSemiring R] [Field K]
     [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} [Algebra R K] (D : Derivation R K K)
     {x : K} {n : ℕ} (hn : v (n : K) = 1) (hx : v (D (x ^ n)) ≤ v (x ^ n)) : v (D x) ≤ v x := by
   rcases eq_or_ne x 0 with rfl | h0

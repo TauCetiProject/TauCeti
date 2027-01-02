@@ -58,14 +58,15 @@ of `L` lies in `K`.
   separated from them by an element.
 * `ValuationSubring.finite_setOf_comap_eq`, `ValuationSubring.ncard_setOf_comap_eq_le_finrank`:
   for `L / K` finite, `O` has finitely many, indeed at most `[L : K]`, extensions to `L`.
-* `Valuation.comap_algEquiv_eq_of_isEquiv`: an automorphism of an algebraic extension that preserves
-  a valuation up to equivalence preserves it.
+* `Valuation.comap_algEquiv_eq_of_isEquiv`: an automorphism of an algebraic algebra over a field
+  that preserves a valuation up to equivalence preserves it.
 
 ## References
 
 * A. J. Engler and A. Prestel, *Valued Fields*, Springer Monographs in Mathematics, 2005, §3.2,
   for the extensions of a valuation to an algebraic extension, their incomparability and the
   bound on their number by the degree.
+* `Valuation.comap_algEquiv_eq_of_isEquiv` is adapted from Tau Ceti pull request #75534 by roy7.
 -/
 
 public section
@@ -299,9 +300,9 @@ end ValuationSubring
 
 namespace Valuation
 
-/-- If an automorphism `σ` of an algebraic extension `L / K` preserves a valuation `w` of `L` up to
-equivalence, then `w ∘ σ = w`. -/
-theorem comap_algEquiv_eq_of_isEquiv {K L Δ : Type*} [Field K] [Field L] [Algebra K L]
+/-- If an automorphism `σ` of an algebraic algebra `L` over a field `K` preserves a valuation `w` of
+`L` up to equivalence, then `w ∘ σ = w`. -/
+theorem comap_algEquiv_eq_of_isEquiv {K L Δ : Type*} [Field K] [Ring L] [Algebra K L]
     [Algebra.IsAlgebraic K L] [LinearOrderedCommGroupWithZero Δ] {w : Valuation L Δ}
     {σ : L ≃ₐ[K] L} (hσ : (w.comap (σ : L →+* L)).IsEquiv w) : w.comap (σ : L →+* L) = w := by
   -- Some positive power of `w x` is the value of an element of `K`, which `σ` fixes.

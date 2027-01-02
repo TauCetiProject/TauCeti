@@ -7,11 +7,8 @@ module
 
 public import TauCeti.RingTheory.MilnorK.PrincipalUnits
 public import TauCeti.RingTheory.MilnorK.Transfer.Finite
-import TauCeti.RingTheory.MilnorK.Transfer.Residue.Fibre
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
-import TauCeti.RingTheory.Valuation.AlgebraicExtension
-import TauCeti.RingTheory.Valuation.Discrete.Basic
-import TauCeti.RingTheory.Valuation.Discrete.HasExtension
+import TauCeti.RingTheory.MilnorK.Transfer.Residue.Fibre
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
@@ -42,7 +39,7 @@ This follows from the residue formula. The specialization of `N(x)` at `O` is th
 
 public section
 
-open IsLocalRing Module Valuation
+open Module Valuation
 
 open scoped WithZero
 
@@ -50,52 +47,7 @@ universe u
 
 namespace TauCeti.MilnorK
 
-/-- Every discrete valuation ring of a field is the valuation ring of a valuation onto `ℤᵐ⁰`. -/
-private theorem exists_surjective_valuationSubring_eq {K : Type*} [Field K] (A : ValuationSubring K)
-    [IsDiscreteValuationRing A] :
-    ∃ w : Valuation K ℤᵐ⁰, Function.Surjective w ∧ w.valuationSubring = A :=
-  ⟨A.valuation.discreteNormalization, A.valuation.discreteNormalization_surjective, by
-    rw [valuationSubring_discreteNormalization, A.valuationSubring_valuation]⟩
-
 variable {F E : Type u} [Field F] [Field E] [Algebra F E] [Normal F E]
-
-/-- Along a normal extension of prime degree, if the residues of `x` vanish at the extensions of
-`v`, so does that of `N(x)` at `v`. -/
-private theorem milnorResidue_transfer_eq_zero {v : Valuation F ℤᵐ⁰} (hv : Function.Surjective v)
-    [Module.Finite v.valuationSubring (integralClosure v.valuationSubring E)]
-    (hp : (finrank F E).Prime) (t : Fˣ) (ht : v.ord (t : F) = 1) {n : ℕ} (x : degree E n)
-    (hx : ∀ (w : Valuation E ℤᵐ⁰) (s : Eˣ) (hs : w.ord (s : E) = 1),
-      w.valuationSubring.comap (algebraMap F E) = v.valuationSubring →
-        w.milnorResidue s hs (x : MilnorK E) = 0) :
-    v.milnorResidue t ht (transfer F E n x : MilnorK F) = 0 := by
-  cases n with
-  | zero => exact v.milnorResidue_of_mem_degree_zero t ht (transfer F E 0 x).property
-  | succ n =>
-  have : FiniteDimensional F E := .of_finrank_pos hp.pos
-  have := valuationSubring_isDiscreteValuationRing_of_surjective v hv
-  let ι := {A : ValuationSubring E // A.comap (algebraMap F E) = v.valuationSubring}
-  have : Finite ι := (ValuationSubring.finite_setOf_comap_eq v.valuationSubring).to_subtype
-  let := Fintype.ofFinite ι
-  have := IsRankOneDiscrete.of_surjective hv
-  have (A : ι) : IsDiscreteValuationRing A.val := by
-    have : IsDiscreteValuationRing (A.val.comap (algebraMap F E)) := by rwa [A.property]
-    exact A.val.isDiscreteValuationRing_of_isDiscreteValuationRing_comap F
-  choose w hw hwA using fun A : ι ↦ exists_surjective_valuationSubring_eq A.val
-  have hext (A : ι) : v.HasExtension (w A) := ⟨(isEquiv_iff_valuationSubring _ _).2 <| by
-    rw [valuationSubring_comap, hwA, A.property]⟩
-  choose s hs using fun A : ι ↦ (w A).surjective_iff_exists_ord_eq_one.1 (hw A)
-  have (A : ι) : FiniteDimensional (ResidueField v.valuationSubring)
-      (ResidueField (w A).valuationSubring) := inferInstance
-  choose l' h' using fun A : ι ↦ IntermediateField.exists_adjoin_list_eq_top
-    (ResidueField v.valuationSubring) (ResidueField (w A).valuationSubring)
-  obtain ⟨l, h⟩ := IntermediateField.exists_adjoin_list_eq_top F E
-  rw [transfer_eq_towerTransfer h, ← coe_degreeMilnorResidue_apply,
-    degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime v w
-    (fun A hA ↦ ⟨⟨A, hA⟩, hwA _, fun B hB ↦ Subtype.ext ((hwA B).symm.trans hB)⟩) t ht s hs h h' hp]
-  have h0 (A : ι) : (w A).degreeMilnorResidue (s A) (hs A) n x = 0 := Subtype.ext <| by
-    rw [coe_degreeMilnorResidue_apply, hx _ _ _ ((hwA A).symm ▸ A.property),
-      ZeroMemClass.coe_zero]
-  simp [h0]
 
 /-- **Transfers respect principal units.** Let `E / F` be a normal extension of prime degree, and
 let `O` be a discrete valuation ring of `F` whose integral closure in `E` is a finite module, which
@@ -109,24 +61,27 @@ theorem transfer_mem_span_principalUnitGroup {O : ValuationSubring F} [IsDiscret
     (transfer F E n x : MilnorK F) ∈
       TwoSidedIdeal.span (ofUnit '' (O.principalUnitGroup : Set Fˣ)) := by
   have : FiniteDimensional F E := .of_finrank_pos hp.pos
-  obtain ⟨v, hv, rfl⟩ := exists_surjective_valuationSubring_eq O
+  obtain ⟨v, hv, rfl⟩ := O.exists_surjective_valuationSubring_eq
+  obtain ⟨l, h⟩ := IntermediateField.exists_adjoin_list_eq_top F E
   obtain ⟨t, ht⟩ := v.surjective_iff_exists_ord_eq_one.1 hv
   have hker (w : Valuation E ℤᵐ⁰) (s : Eˣ) (hs : w.ord (s : E) = 1)
       (hw : w.valuationSubring.comap (algebraMap F E) = v.valuationSubring) :
       w.serreMap s hs x = 0 := by
     rw [← TwoSidedIdeal.mem_ker, w.ker_serreMap]
     exact hx _ hw
-  have h0 : v.milnorResidue t ht (transfer F E n x : MilnorK F) = 0 :=
-    milnorResidue_transfer_eq_zero hv hp t ht x fun w s hs hw ↦ by
-      rw [milnorResidue_apply, hker w s hs hw, SerreAlgebra.snd_zero]
+  have h0 : v.milnorResidue t ht (transfer F E n x : MilnorK F) = 0 := by
+    rw [transfer_eq_towerTransfer h]
+    refine milnorResidue_towerTransfer_eq_zero hp h t ht x fun w s hs hw ↦ ?_
+    rw [milnorResidue_apply, hker w s hs hw, SerreAlgebra.snd_zero]
   -- `N(x) {t}` is the transfer of `x {t}`.
   let z : degree E (n + 1) := ⟨x * MilnorK.map (algebraMap F E) (ofUnit t),
     SetLike.mul_mem_graded x.property (map_mem_degree _ (ofUnit_mem_degree_one t))⟩
   have hz : (transfer F E (n + 1) z : MilnorK F) = transfer F E n x * ofUnit t :=
     coe_transfer_mul_map_algebraMap x ⟨ofUnit t, ofUnit_mem_degree_one t⟩ z rfl
-  have h1 : v.milnorResidue t ht (transfer F E (n + 1) z : MilnorK F) = 0 :=
-    milnorResidue_transfer_eq_zero hv hp t ht z fun w s hs hw ↦ by
-      rw [milnorResidue_apply, map_mul, hker w s hs hw, zero_mul, SerreAlgebra.snd_zero]
+  have h1 : v.milnorResidue t ht (transfer F E (n + 1) z : MilnorK F) = 0 := by
+    rw [transfer_eq_towerTransfer h]
+    refine milnorResidue_towerTransfer_eq_zero hp h t ht z fun w s hs hw ↦ ?_
+    rw [milnorResidue_apply, map_mul, hker w s hs hw, zero_mul, SerreAlgebra.snd_zero]
   rw [hz, milnorResidue_mul_ofUnit, h0, zero_mul, sub_zero, ht, one_smul] at h1
   rw [← v.ker_serreMap t ht, TwoSidedIdeal.mem_ker,
     ← v.C_milnorSpecialization_add_C_milnorResidue_mul_X t ht, h0, h1]

@@ -13,8 +13,6 @@ public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
-import TauCeti.RingTheory.Valuation.Integers
-import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.RingTheory.Valuation.Surjective
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -50,11 +48,6 @@ depend only on `O = A ∩ K = B ∩ K`, a contradiction.
   are conjugate** under a finite group whose fixed field is purely inseparable over `K`.
 * `ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq`: the case of a normal extension with
   finite automorphism group.
-* `ValuationSubring.valuation_algEquiv_of_smul_eq`: an automorphism of an algebraic extension that
-  preserves a valuation ring preserves its valuation.
-* `ValuationSubring.exists_forall_valuation_algEquiv_le`: if `L / K` has finitely many
-  automorphisms and the value group is archimedean, there is a unit `e` of `A` such that every
-  `x ∈ L` has a multiple `e ^ N x` whose value is the largest among its conjugates.
 * `Valuation.exists_bijective_comap_eq_of_decompositionGroup_eq_bot`: in that case, if an extension
   `w` of a valuation has trivial decomposition group, the extensions are the `w ∘ σ`, each once.
 
@@ -64,8 +57,6 @@ depend only on `O = A ∩ K = B ∩ K`, a contradiction.
   Theorem 3.1, Step 1.
 * A. J. Engler and A. Prestel, *Valued Fields*, Springer Monographs in Mathematics, 2005, §3.2,
   for the conjugacy of the extensions of a valuation to a normal extension.
-* `ValuationSubring.exists_forall_valuation_algEquiv_le` and its proof are adapted from Tau Ceti
-  pull request #75534 by roy7.
 -/
 
 public section
@@ -163,74 +154,6 @@ theorem exists_algEquiv_smul_eq_of_comap_eq [Normal K L] [Finite Gal(L/K)]
     ∃ σ : Gal(L/K), σ • A = B :=
   exists_smul_eq_of_comap_eq (G := Gal(L/K))
     (fun _ hx ↦ TauCeti.mem_perfectClosure_iff_fixed.mpr fun σ ↦ hx σ) h
-
-section Algebraic
-
-variable {E L : Type*} [Field E] [Field L] [Algebra E L]
-
-/-- An automorphism of an algebraic extension that preserves a valuation ring preserves its
-valuation. -/
-theorem valuation_algEquiv_of_smul_eq [Algebra.IsAlgebraic E L] {A : ValuationSubring L}
-    {σ : L ≃ₐ[E] L} (hσ : σ • A = A) (x : L) : A.valuation (σ x) = A.valuation x :=
-  DFunLike.congr_fun (Valuation.comap_algEquiv_eq_of_isEquiv (w := A.valuation) (σ := σ)
-    fun x y ↦ A.valuation_apply_le_apply_iff_of_mem_decompositionSubgroup
-      (MulAction.mem_stabilizer_iff.2 hσ) x y) x
-
-/-- The case of `ValuationSubring.exists_forall_valuation_algEquiv_le` where `L / E` is finite. -/
-private theorem exists_forall_valuation_algEquiv_le_of_finiteDimensional [FiniteDimensional E L]
-    (A : ValuationSubring L) [MulArchimedean A.ValueGroup] :
-    ∃ e : L, A.valuation e = 1 ∧ (∀ σ : L ≃ₐ[E] L, A.valuation (σ e) ≤ 1) ∧
-      ∀ x : L, ∃ N : ℕ, ∀ σ : L ≃ₐ[E] L,
-        A.valuation (σ (e ^ N * x)) ≤ A.valuation (e ^ N * x) := by
-  classical
-  obtain ⟨e, he⟩ := exists_valuation_eq_one_and_lt_one (A.comap (algebraMap E L))
-    (Finset.univ.image fun σ : L ≃ₐ[E] L ↦ σ • A) (by simp)
-  have hmem (σ : L ≃ₐ[E] L) : σ • A ∈ Finset.univ.image fun σ : L ≃ₐ[E] L ↦ σ • A :=
-    Finset.mem_image_of_mem _ (Finset.mem_univ σ)
-  have hA : A ∈ Finset.univ.image fun σ : L ≃ₐ[E] L ↦ σ • A :=
-    Finset.mem_image.2 ⟨1, Finset.mem_univ _, one_smul (L ≃ₐ[E] L) A⟩
-  obtain ⟨he1, he2⟩ := he A hA
-  have hinv (σ : L ≃ₐ[E] L) : σ • σ⁻¹ • A = A := smul_inv_smul σ A
-  have hlt (σ : L ≃ₐ[E] L) (hσ : σ • A ≠ A) : A.valuation (σ (e A)) < 1 := by
-    have h := he2 _ (hmem σ⁻¹) fun h : σ⁻¹ • A = A ↦ hσ ((congrArg (σ • ·) h).symm.trans (hinv σ))
-    rw [← mem_nonunits_iff] at h ⊢
-    rw [← smul_mem_nonunits_pointwise_smul_iff (g := σ), hinv] at h
-    exact h
-  refine ⟨e A, he1, fun σ ↦ ?_, fun x ↦ ?_⟩
-  · by_cases hσ : σ • A = A
-    · rw [valuation_algEquiv_of_smul_eq hσ, he1]
-    · exact (hlt σ hσ).le
-  rcases eq_or_ne x 0 with rfl | hx
-  · exact ⟨0, by simp⟩
-  have hx0 : A.valuation x ≠ 0 := (A.valuation).ne_zero_iff.2 hx
-  have h (σ : L ≃ₐ[E] L) : ∀ᶠ N : ℕ in Filter.atTop,
-      A.valuation (σ (e A ^ N * x)) ≤ A.valuation (e A ^ N * x) := by
-    by_cases hσ : σ • A = A
-    · exact .of_forall fun N ↦ (valuation_algEquiv_of_smul_eq hσ _).le
-    · filter_upwards [A.valuation.eventually_pow_mul_mem_integer (hlt σ hσ) (σ x / x)] with N hN
-      rw [Valuation.mem_integer_iff, ← mul_div_assoc, map_div₀, div_le_one₀ (pos_iff_ne_zero.2 hx0)]
-        at hN
-      rw [map_mul A.valuation, map_pow A.valuation, he1, one_pow, one_mul, map_mul σ, map_pow σ]
-      exact hN
-  exact (Filter.eventually_all.2 h).exists
-
-/-- **Elements that are largest at a given place.** Let `L / E` be a field extension with finitely
-many automorphisms, and let `A` be a valuation ring of `L` with archimedean value group. There is a
-unit `e` of `A`, with `σ e ∈ A` for all automorphisms `σ` of `L / E`, such that every `x ∈ L` has a
-multiple `y = e ^ N x` with `w (σ y) ≤ w y` for all `σ`. -/
-theorem exists_forall_valuation_algEquiv_le [Finite Gal(L/E)] (A : ValuationSubring L)
-    [MulArchimedean A.ValueGroup] :
-    ∃ e : L, A.valuation e = 1 ∧ (∀ σ : L ≃ₐ[E] L, A.valuation (σ e) ≤ 1) ∧
-      ∀ x : L, ∃ N : ℕ, ∀ σ : L ≃ₐ[E] L,
-        A.valuation (σ (e ^ N * x)) ≤ A.valuation (e ^ N * x) := by
-  -- The field `L` is finite over the fixed field `K` of its automorphisms over `E`.
-  let K := FixedPoints.subfield Gal(L/E) L
-  obtain ⟨e, he, h1, h2⟩ := A.exists_forall_valuation_algEquiv_le_of_finiteDimensional (E := K)
-  let τ (σ : L ≃ₐ[E] L) : L ≃ₐ[K] L :=
-    AlgEquiv.ofCommutes (σ : L ≃+* L) fun x ↦ x.property σ
-  exact ⟨e, he, fun σ ↦ h1 (τ σ), fun x ↦ (h2 x).imp fun N hN σ ↦ hN (τ σ)⟩
-
-end Algebraic
 
 end ValuationSubring
 
