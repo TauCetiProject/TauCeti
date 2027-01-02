@@ -300,13 +300,13 @@ theorem apply_eq_self_and_apply_sub_mem_of_le_sup_coinvariantsKer
   · intro v hv
     have hle : S.toSubmodule ≤ (⊥ : Subrepresentation ρ).toSubmodule ⊔ LinearMap.ker π :=
       (Submodule.map_le_iff_le_comap.1 hS.le).trans le_sup_right
-    exact sub_eq_zero.1 <| (Submodule.mem_bot ℂ).1 <|
+    exact sub_eq_zero.1 <| Subrepresentation.mem_bot.1 <|
       apply_sub_mem_of_le_sup_ker_mk bot_le hφ h1 hle hg hv
   · intro v
     have hle : (⊤ : Subrepresentation ρ).toSubmodule ≤ T.toSubmodule ⊔ LinearMap.ker π := by
       rw [← Submodule.comap_map_eq, hT, Submodule.comap_top]
       exact le_top
-    exact apply_sub_mem_of_le_sup_ker_mk le_top hφ h1 hle hg (Submodule.mem_top (R := ℂ))
+    exact apply_sub_mem_of_le_sup_ker_mk le_top hφ h1 hle hg Subrepresentation.mem_top
 
 end Subquotient
 

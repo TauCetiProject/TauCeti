@@ -597,7 +597,10 @@ theorem bijective_whittakerCoinvariantsMk_cellSection [CompactSpace (G ⧸ P)]
   -- The class of `f` is a multiple of the one of `n f - f`, and this function vanishes at `1`.
   refine fun y ↦ ?_
   obtain ⟨f, rfl⟩ := Coinvariants.mk_surjective _ y
-  have hf : (ρ n f - f).val.val 1 = 0 := sub_eq_zero.2 (ρ_apply_val_val_one h hX n f)
+  have hf : (ρ n f - f).val.val 1 = 0 := by
+    rw [← indEval_apply]
+    refine (map_sub (indEval P X 1) (ρ n f) f).trans ?_
+    rw [indEval_apply, indEval_apply, ρ_apply_val_val_one h hX, sub_self]
   obtain ⟨x, hx⟩ := exists_whittakerCoinvariantsMk_cellSection_eq h hK hN hKo hKc hKA hψ hUN ho hc
     hUψ (isClosed_coindSupport_of_mem_smoothVectors (ρ n f - f).property).isCompact hf
   refine ⟨Ring.inverse ((ψ n : A) - 1) • x, ?_⟩

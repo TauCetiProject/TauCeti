@@ -172,19 +172,18 @@ private theorem exists_apply_sub_apply_sub_notMem_coinvariantsKer {r : ℂˣ}
   have hp (z : J.obj) : p' (D z) = ((c : ℂ) • W.obj.ρ t) (p' z) :=
     (map_smul p' (c : ℂ) (J.obj.ρ t z)).trans
       (congrArg ((c : ℂ) • ·) (Rep.hom_comm_apply p.hom t z))
+  -- If `(T - 1)²` is zero on an eigenvector of `T`, then the eigenvalue is `1`.
+  have key {E : Type (max v w)} [AddCommGroup E] [Module ℂ E] {T : End ℂ E} {a : ℂ} {z : E}
+      (hz : z ≠ 0) (ha : T z = a • z) (h1 : z ∈ T.genEigenspace 1 (2 : ℕ)) : a = 1 :=
+    by_contra fun hne ↦ hz <| Submodule.disjoint_def.1 (T.disjoint_genEigenspace hne 1 (2 : ℕ)) z
+      (End.mem_eigenspace_iff.2 ha) h1
   -- So `t` has the eigenvalues `c β⁻¹` and `c β`, which are both `1`.
-  have h₁ : (c : ℂ) * β⁻¹ = 1 := by
-    by_contra hne
-    refine hx ((mono_iff_injective _).1 hex.mono_f (Eq.trans ?_ (map_zero i').symm))
-    exact Submodule.disjoint_def.1 (D.disjoint_genEigenspace hne 1 (2 : ℕ)) (i' x)
-      (End.mem_eigenspace_iff.2 (by rw [hi, (eq_inv_smul_iff₀ hβ0).2 hβ', map_smul, smul_smul]))
-        (hD _)
+  have h₁ : (c : ℂ) * β⁻¹ = 1 := key (z := i' x)
+    (fun h0 ↦ hx ((mono_iff_injective _).1 hex.mono_f (h0.trans (map_zero i').symm)))
+    (by rw [hi, (eq_inv_smul_iff₀ hβ0).2 hβ', map_smul, smul_smul]) (hD (i' x))
   obtain ⟨y, hy⟩ : ∃ y, p' y = x := (epi_iff_surjective _).1 hex.epi_g x
   have h₂ : (c : ℂ) * β = 1 := by
-    by_contra hne
-    refine hx (Submodule.disjoint_def.1
-      (End.disjoint_genEigenspace ((c : ℂ) • W.obj.ρ t) hne 1 (2 : ℕ)) x
-        (End.mem_eigenspace_iff.2 (by rw [LinearMap.smul_apply, ← hβ, smul_smul])) ?_)
+    refine key (T := (c : ℂ) • W.obj.ρ t) hx (by rw [LinearMap.smul_apply, ← hβ, smul_smul]) ?_
     have h2 := congrArg p' (LinearMap.mem_ker.1 (End.mem_genEigenspace_nat.1 (hD y)))
     simpa only [End.mem_genEigenspace_nat, LinearMap.mem_ker, pow_two, one_smul, mul_apply_eq_comp,
       LinearMap.sub_apply, one_apply_eq_self, map_sub, hp, map_zero, hy] using h2
@@ -303,6 +302,7 @@ theorem nontrivial_normalizedJacquetFunctorGL_fin_two_of_mono_of_epi
           (Submodule.mem_map_of_mem hn)
 
 omit hr hW in
+-- A temporary stand-in for the exactness of the functor for every standard parabolic subgroup.
 /-- The normalized Jacquet functor of the Borel subgroup of `GL₂(F)` preserves monomorphisms of
 smooth complex representations. -/
 private theorem mono_normalizedJacquetFunctorGL_fin_two_map (r : ℂˣ)
@@ -383,6 +383,7 @@ theorem exists_injective_hom_normalizedParabolicIndGL_fin_two_of_mono_of_epi
   have hQ := ObjectProperty.prop_of_epi _ (rB.map e) (ObjectProperty.prop_of_mono _ (rB.map j) h₂)
   obtain ⟨b, -, hb, f, _, -⟩ := hQ.exists_epi fun h0 ↦ by
     obtain ⟨y, hy⟩ := exists_ne (0 : (rB.obj π).obj)
+    -- The identity and the zero morphism have the values `y` and `0` at `y`, by definition.
     exact hy (congrArg (fun f : rB.obj π ⟶ rB.obj π ↦ f.hom.hom y)
       ((IsZero.iff_id_eq_zero _).1 h0))
   have hf : f ≠ 0 := fun h ↦ hb (.of_epi_eq_zero f h)
