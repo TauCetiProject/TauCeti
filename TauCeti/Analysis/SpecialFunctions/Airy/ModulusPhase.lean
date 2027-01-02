@@ -321,6 +321,7 @@ namespace Real
 open TauCeti
 
 /-- `θ(x) ≤ π/6` exactly for `x ≥ 0`. -/
+@[simp]
 theorem airyPhase_le_pi_div_six_iff {x : ℝ} : airyPhase x ≤ π / 6 ↔ 0 ≤ x := by
   rw [← airyPhase_zero, strictAnti_airyPhase.le_iff_ge]
 
