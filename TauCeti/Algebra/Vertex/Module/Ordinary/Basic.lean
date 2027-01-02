@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.Vertex.VertexOperatorAlgebra
 public import TauCeti.Algebra.Vertex.Module.Quotient
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
@@ -50,6 +52,8 @@ algebra, fusion) rest on.
 ## Main results
 
 * `TauCeti.FormalVertexAxioms.WeakModule.Hom.mapsTo_weightSpace`: morphisms preserve weights.
+* `TauCeti.FormalVertexAxioms.WeakModule.Hom.comp_homogeneousComponent_genEigenspace_L_zero`:
+  morphisms commute with the projections onto the generalized `L(0)`-eigenspaces.
 * `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.iSup_inf_weightSpace_eq`: stable
   submodules of an ordinary module are homogeneous.
 * `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.map_weightSpace`: weight images.
@@ -147,6 +151,20 @@ theorem mapsTo_genEigenspace_L_zero (f : Hom B C) (α : K) (k : ℕ∞) :
     Set.MapsTo f ((B.L 0).genEigenspace α k) ((C.L 0).genEigenspace α k) :=
   Module.End.mapsTo_genEigenspace_of_comp f.toLinearMap
     (LinearMap.ext fun x ↦ (f.map_L_apply 0 x).symm) α k
+
+/-- An all-mode morphism commutes with the projections onto the generalized `L(0)`-eigenspaces
+of exponent `k`, for any chosen internal decompositions of source and target into those
+eigenspaces. No grading-compatibility axiom on the map is needed. -/
+theorem comp_homogeneousComponent_genEigenspace_L_zero (f : Hom B C) (k : ℕ∞) [DecidableEq K]
+    [DirectSum.Decomposition (fun α ↦ (B.L 0).genEigenspace α k)]
+    [DirectSum.Decomposition (fun α ↦ (C.L 0).genEigenspace α k)] (α : K) :
+    f.toLinearMap ∘ₗ homogeneousComponent (fun β ↦ (B.L 0).genEigenspace β k) α =
+      homogeneousComponent (fun β ↦ (C.L 0).genEigenspace β k) α ∘ₗ f.toLinearMap := by
+  ext x
+  simp only [LinearMap.comp_apply, homogeneousComponent_apply]
+  exact DirectSum.map_decompose_shift (fun β ↦ (B.L 0).genEigenspace β k)
+    (fun β ↦ (C.L 0).genEigenspace β k) f.toLinearMap.toAddMonoidHom
+    id Function.injective_id (fun β _ hx ↦ f.mapsTo_genEigenspace_L_zero β k hx) α x
 
 /-- An all-mode morphism maps each weight space into the weight space of the same weight. -/
 theorem mapsTo_weightSpace (f : Hom B C) (α : K) :
