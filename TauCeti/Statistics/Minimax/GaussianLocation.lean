@@ -37,6 +37,9 @@ respectively a cube of points of the set.
   indexed by the cube `κ → Bool` with `c * hammingDist ω ω' ≤ ‖θ ω - θ ω'‖²` and
   `‖θ ω - θ ω'‖² / (2 σ²) ≤ α` for neighbours, the minimax risk is at least
   `(c / 8) |κ| max (exp (-α) / 2) (1 - √(α / 2))`.
+* `TauCeti.minimaxRisk_gaussianLocationKernel_le_iSup_lintegral_pi`: the minimax risk is at most the
+  worst risk of any randomized estimator on `ι → ℝ` from independent observations `N(θ i, σ²)`, for
+  the loss `∑ i, (y i - θ i)²`. This transfers the lower bounds to coordinates.
 
 ## References
 
@@ -148,5 +151,35 @@ theorem minimaxRisk_gaussianLocationKernel_ge_of_assouad (hσ : σ ≠ 0) {κ : 
       rw [Kernel.comap_apply, Kernel.comap_apply, klDiv_gaussianLocationKernel hσ]
       exact ENNReal.ofReal_le_ofReal (hα ω ω' h))
   simpa only [dist_eq_norm] using h
+
+/-- **The Gaussian location model in coordinates.** The minimax risk of the experiment
+`Y = f + σ ξ`, `p f`, under the squared distance loss is at most the worst risk of any randomized
+estimator `κ` on `ι → ℝ`, for the loss `∑ i, (y i - θ i)²` and independent observations with the
+laws `N(θ i, σ²)`, over the means `θ` satisfying `p`. -/
+theorem minimaxRisk_gaussianLocationKernel_le_iSup_lintegral_pi (σ : ℝ)
+    (κ : Kernel (ι → ℝ) (ι → ℝ)) [IsMarkovKernel κ] :
+    minimaxRisk
+        (fun (f : {f // p f}) (a : EuclideanSpace ℝ ι) ↦ ENNReal.ofReal (‖a - f.val‖ ^ 2))
+        ((gaussianLocationKernel (EuclideanSpace ℝ ι) σ).comap Subtype.val
+          measurable_subtypeVal) ≤
+      ⨆ θ : {θ : ι → ℝ // p (WithLp.toLp 2 θ)},
+        ∫⁻ y, ENNReal.ofReal (∑ i, (y i - θ.val i) ^ 2)
+          ∂(κ ∘ₘ Measure.pi fun i ↦ gaussianReal (θ.val i) (σ ^ 2).toNNReal) := by
+  have ho : Measurable (WithLp.ofLp : EuclideanSpace ℝ ι → ι → ℝ) := by fun_prop
+  have ht : Measurable (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι) := by fun_prop
+  -- The estimator `κ`, read on Euclidean space.
+  have := Kernel.IsMarkovKernel.map (κ.comap _ ho) ht
+  refine iInf₂_le_of_le ((κ.comap _ ho).map (WithLp.toLp 2)) this (iSup_le fun f ↦ ?_)
+  refine le_iSup_of_le ⟨WithLp.ofLp f.val, f.property⟩ (le_of_eq ?_)
+  have hlaw : (((κ.comap _ ho).map (WithLp.toLp 2)) ∘ₖ
+      ((gaussianLocationKernel (EuclideanSpace ℝ ι) σ).comap Subtype.val
+        measurable_subtypeVal)) f =
+      (κ ∘ₘ Measure.pi fun i ↦ gaussianReal (f.val i) (σ ^ 2).toNNReal).map (WithLp.toLp 2) := by
+    rw [Kernel.comp_apply, Kernel.comap_apply, gaussianLocationKernel_eq_map_pi,
+      ← Measure.map_comp _ _ ht, ← Kernel.comp_deterministic_eq_comap, ← Measure.comp_assoc,
+      Measure.deterministic_comp_eq_map, Measure.map_map ho ht]
+    simp only [Function.comp_def, Measure.map_id']
+  rw [hlaw, lintegral_map (by fun_prop) ht]
+  simp only [EuclideanSpace.real_norm_sq_eq, PiLp.sub_apply]
 
 end TauCeti
