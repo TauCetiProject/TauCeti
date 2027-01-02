@@ -15,7 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.InfiniteResidueField
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Normalizer
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm
+import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm.InvariantKernel
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing

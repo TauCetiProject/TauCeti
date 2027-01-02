@@ -153,9 +153,8 @@ of `R` with image `π` in `Kˣ`. -/
 theorem apply_eq_apply_diagGL_zpow_cartanExponents (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {X : Type*} {f : GL (Fin n) K → X}
     (hf : (map (n := Fin n) (algebraMap R K)).range.BiInvariant f) (g : GL (Fin n) K) :
-    f g = f (GeneralLinearGroup.diagonal fun i ↦ π ^ g.cartanExponents R i) := by
-  obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
-  conv_lhs => rw [hg, hf.mul_right _ ⟨y, rfl⟩, hf.mul_left _ ⟨x, rfl⟩]
+    f g = f (GeneralLinearGroup.diagonal fun i ↦ π ^ g.cartanExponents R i) :=
+  hf.eq_of_mem_doubleCoset (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
 
 /-- A function on `GLₙ(K)` which is bi-invariant under the image of `GLₙ(R)` is determined by its
 values at the diagonal matrices `diag(π^a)` with `a` monotone, for any uniformizer `ϖ` of `R` with

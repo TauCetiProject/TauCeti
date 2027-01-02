@@ -109,6 +109,15 @@ theorem rootDatum_coroot_apply (γ : Fin t.numRoots) (μ : D.weightLattice) :
     D.rootDatum.coroot γ μ = (t.simplyConnectedRootDatum ht).coroot' γ μ := by
   rw [rootDatum, RootPairing.comapWeight_coroot, LinearMap.comp_apply, Submodule.subtype_apply]
 
+/-- The `i`-th simple coroot of the root datum of `D` takes a weight in `Λ(D)` to its `i`-th
+fundamental-weight coordinate.
+
+Not a `simp` lemma: `RootPairing.coroot'` is an abbreviation for a `LinearMap.flip`, so `simp`
+rewrites the left-hand side with `LinearMap.flip_apply` before this could fire. -/
+theorem rootDatum_coroot'_simpleIndex_apply (i : Fin t.rank) (μ : D.weightLattice) :
+    D.rootDatum.coroot' (t.simpleIndex ht i) μ = (μ : Fin t.rank → ℤ) i := by
+  simp [t.coroot'_simpleIndex_apply ht]
+
 /-- The reflections of the root datum of `D` permute the roots as those of `t`. -/
 @[simp]
 theorem rootDatum_reflectionPerm :

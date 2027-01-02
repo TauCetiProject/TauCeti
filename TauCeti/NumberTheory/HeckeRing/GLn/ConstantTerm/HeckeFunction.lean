@@ -14,7 +14,7 @@ import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.WeylInvariance
 import TauCeti.NumberTheory.HeckeRing.GLn.InfiniteResidueField
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
-import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm
+import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm.InvariantKernel
 import TauCeti.RingTheory.Valuation.Integers
 
 /-!

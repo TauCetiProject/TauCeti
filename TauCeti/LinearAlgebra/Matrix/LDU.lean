@@ -56,9 +56,10 @@ how membership in the big cell is read off a Bruhat normal form.
 
 ## Main results
 
-* `Matrix.BlockUnitriangular.det_eq_one`, `Matrix.BlockUnitriangular.mul` and
-  `Matrix.BlockUnitriangular.inv`: block unitriangular matrices have determinant one and are
-  closed under products and inverses.
+* `Matrix.BlockUnitriangular.det_eq_one`, `Matrix.BlockUnitriangular.principalMinor_eq_one`,
+  `Matrix.BlockUnitriangular.mul` and `Matrix.BlockUnitriangular.inv`: block unitriangular matrices
+  have determinant one, all their principal minors are one, and they are closed under products and
+  inverses.
 * `TauCeti.blockUnitriangular_unitDiagonalMatrixOfEntries`: the unit diagonal matrix with
   prescribed entries above the diagonal blocks is block unitriangular.
 * `Matrix.submatrix_mul_of_apply_eq_one_apply`: if the columns `f b` of `A` agree with the
@@ -357,6 +358,13 @@ variable [Fintype m] [CommRing R] [LinearOrder α] {M : Matrix m m R} {b : m →
 theorem BlockUnitriangular.det_eq_one (h : M.BlockUnitriangular b) : M.det = 1 := by
   rw [h.1.det]
   exact Finset.prod_eq_one fun a _ ↦ by rw [h.toSquareBlock_eq_one a, det_one]
+
+omit [Fintype m] in
+/-- Every principal minor of a block unitriangular matrix is `1`. -/
+theorem BlockUnitriangular.principalMinor_eq_one (h : M.BlockUnitriangular b) (s : Finset m) :
+    M.principalMinor s = 1 := by
+  rw [principalMinor_def, ← (h.toSquareBlockProp (· ∈ s)).det_eq_one,
+    toSquareBlockProp_eq_submatrix]
 
 theorem BlockUnitriangular.isUnit_det (h : M.BlockUnitriangular b) : IsUnit M.det :=
   h.det_eq_one ▸ isUnit_one
