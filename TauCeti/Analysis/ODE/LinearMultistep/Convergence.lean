@@ -29,6 +29,13 @@ mesh. The residuals of `Z` are the defects of `y`, of size `O(h ^ (p + 1))` by t
 constant, in terms of a zero-stability constant `K` and a bound `M` on the `(p+1)`st derivative
 of `y`; the root condition supplies `K`.
 
+A method *converges with order `p`* (`LinearMultistepMethod.IsConvergentOfOrder`) when this error
+bound holds along every smooth solution, for every field that is Lipschitz in the state and all
+small enough steps `h`. Convergence with order `0` needs no order condition: the solution and its
+derivative are bounded on `[a, b]`, hence so is the field at the state `0`. The residuals of the
+zero sequence are therefore `O(h)`, and by discrete stability the generated sequences are bounded
+in terms of their starting values.
+
 ## Main statements
 
 * `LinearMultistepMethod.norm_sub_le_of_orderConditions`: with `c = ∑ j, (|α_j| j^(p+1) / (p+1)! +
@@ -37,6 +44,10 @@ of `y`; the root condition supplies `K`.
     exp (2 K L B (b - a) / |α_k|)`.
 * `LinearMultistepMethod.exists_norm_sub_le_of_orderConditions`: the rate of convergence
   `‖Y n - y (a + n h)‖ ≤ C (∑ s < k, ‖Y s - y (a + s h)‖ + h ^ p)` for `0 < h ≤ h₀`.
+* `LinearMultistepMethod.OrderConditions.isConvergentOfOrder`: a method with `α_k ≠ 0` that
+  satisfies the root condition and the order conditions up to `p` converges with order `p`.
+* `LinearMultistepMethod.RootCondition.isConvergentOfOrder_zero`: a method with `α_k ≠ 0` that
+  satisfies the root condition converges with order `0`.
 
 ## References
 
@@ -49,7 +60,7 @@ of `y`; the root condition supplies `K`.
 public section
 
 open Finset Set NNReal
-open scoped Nat
+open scoped ContDiff Nat
 
 namespace TauCeti.LinearMultistepMethod
 
@@ -192,5 +203,189 @@ theorem exists_norm_sub_le_of_orderConditions {f : ℝ → E → E} {L : ℝ≥0
         · exact mul_le_mul_of_nonneg_right (by nlinarith) hS
         · exact mul_le_mul_of_nonneg_right (by nlinarith) hp
     _ = _ := by ring
+
+/-! ### Convergence of a given order -/
+
+variable (m) in
+/-- Convergence of order `p`: along every smooth solution of `y' = f(t, y)` on `[a, b]`, with `f`
+Lipschitz in the state, the error of every sequence `Y` generated on the mesh `a + n h` is at most
+`C (∑ s < k, ‖Y s - y (a + s h)‖ + h ^ p)` at all nodes in `[a, b]`, for all small enough steps
+`h`. Only the recurrence through node `N` is required. -/
+def IsConvergentOfOrder (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] (p : ℕ) : Prop :=
+  ∀ (f : ℝ → E → E) (L : ℝ≥0), (∀ t, LipschitzWith L (f t)) →
+    ∀ (y : ℝ → E) (a b : ℝ), IsIntegralCurveOn y f (Icc a b) → ContDiffOn ℝ ∞ y (Icc a b) →
+      ∃ h₀ > 0, ∃ C : ℝ, ∀ h : ℝ, 0 < h → h ≤ h₀ → ∀ N : ℕ, a + N * h ≤ b →
+        ∀ Y : ℕ → E, (∀ n, n + k ≤ N → m.residual f a h Y n = 0) →
+          ∀ n ≤ N, ‖Y n - y (a + n * h)‖ ≤
+            C * (∑ s ∈ range k, ‖Y s - y (a + s * h)‖ + h ^ p)
+
+variable (m) in
+/-- Unfolding convergence of order `p`. -/
+theorem isConvergentOfOrder_def {p : ℕ} :
+    m.IsConvergentOfOrder E p ↔
+      ∀ (f : ℝ → E → E) (L : ℝ≥0), (∀ t, LipschitzWith L (f t)) →
+        ∀ (y : ℝ → E) (a b : ℝ), IsIntegralCurveOn y f (Icc a b) → ContDiffOn ℝ ∞ y (Icc a b) →
+          ∃ h₀ > 0, ∃ C : ℝ, ∀ h : ℝ, 0 < h → h ≤ h₀ → ∀ N : ℕ, a + N * h ≤ b →
+            ∀ Y : ℕ → E, (∀ n, n + k ≤ N → m.residual f a h Y n = 0) →
+              ∀ n ≤ N, ‖Y n - y (a + n * h)‖ ≤
+                C * (∑ s ∈ range k, ‖Y s - y (a + s * h)‖ + h ^ p) :=
+  Iff.rfl
+
+/-- Convergence of order `p` implies convergence of every order `q ≤ p`. -/
+theorem IsConvergentOfOrder.mono {p q : ℕ} (hc : m.IsConvergentOfOrder E p) (hqp : q ≤ p) :
+    m.IsConvergentOfOrder E q := by
+  intro f L hf y a b hy hC
+  obtain ⟨h₀, hh₀, C, h⟩ := hc f L hf y a b hy hC
+  refine ⟨min h₀ 1, lt_min hh₀ one_pos, |C|, fun s hs hs₀ N hN Y hY n hn ↦ ?_⟩
+  refine (h s hs (hs₀.trans (min_le_left _ _)) N hN Y hY n hn).trans ?_
+  gcongr ?_ * (_ + ?_)
+  · exact le_abs_self C
+  · exact pow_le_pow_of_le_one hs.le (hs₀.trans (min_le_right _ _)) hqp
+
+/-- A method with nonzero last state coefficient that satisfies the root condition and the order
+conditions up to `p` converges with order `p`. -/
+theorem OrderConditions.isConvergentOfOrder {p : ℕ} (hord : m.OrderConditions p)
+    (hroot : m.RootCondition) (hα : m.α (Fin.last k) ≠ 0) : m.IsConvergentOfOrder E p :=
+  fun _ _ hf _ _ _ hy hC ↦ exists_norm_sub_le_of_orderConditions hα hroot hord hf hy
+    (hC.of_le (by exact_mod_cast le_top))
+
+/-- For a generated sequence, the residuals differ from those of the zero sequence by at most
+`h ∑ j, |β_j| F`, where `F` bounds the field at the state `0`. -/
+private theorem norm_residual_sub_residual_zero_le {f : ℝ → E → E} {a b F h : ℝ} {N : ℕ} {Y : ℕ → E}
+    (hF : ∀ t ∈ Icc a b, ‖f t 0‖ ≤ F) (hh : 0 ≤ h) (hN : a + N * h ≤ b)
+    (hY : ∀ n, n + k ≤ N → m.residual f a h Y n = 0) (i : ℕ) (hi : i + k ≤ N) :
+    ‖m.residual f a h Y i - m.residual f a h 0 i‖ ≤ (∑ j : Fin (k + 1), |m.β j|) * F * h := by
+  simp only [hY i hi, residual_apply, Pi.zero_apply, smul_zero, sum_const_zero, zero_sub, neg_neg,
+    norm_smul, Real.norm_of_nonneg hh]
+  rw [mul_comm, sum_mul]
+  refine mul_le_mul_of_nonneg_right ((norm_sum_le _ _).trans (sum_le_sum fun j _ ↦ ?_)) hh
+  rw [norm_smul, Real.norm_eq_abs]
+  refine mul_le_mul_of_nonneg_left (hF _ ⟨le_add_of_nonneg_right (by positivity), ?_⟩)
+    (abs_nonneg _)
+  refine le_trans ?_ hN
+  gcongr
+  omega
+
+/-- A method without steps determines each value separately, and for small `h` the values are
+bounded in terms of a bound `F` for the field at the state `0`. -/
+private theorem norm_le_of_zero_steps {m : LinearMultistepMethod 0} {f : ℝ → E → E} {L : ℝ≥0}
+    {a b F h : ℝ} {N n : ℕ} {Y : ℕ → E} (hα : m.α (Fin.last 0) ≠ 0)
+    (hf : ∀ t, LipschitzWith L (f t)) (hF : ∀ t ∈ Icc a b, ‖f t 0‖ ≤ F) (hh : 0 ≤ h) (hh₁ : h ≤ 1)
+    (hsmall : 2 * h * L * |m.β (Fin.last 0)| ≤ |m.α (Fin.last 0)|) (hN : a + N * h ≤ b)
+    (hY : ∀ n, n + 0 ≤ N → m.residual f a h Y n = 0) (hn : n ≤ N) :
+    ‖Y n‖ ≤ 2 * ((∑ j : Fin 1, |m.β j|) * F) / |m.α (Fin.last 0)| := by
+  have hF₀ : 0 ≤ F := (norm_nonneg _).trans
+    (hF a (left_mem_Icc.2 ((le_add_of_nonneg_right (by positivity)).trans hN)))
+  have hle : |m.α (Fin.last 0)| * ‖Y n‖ ≤
+      (∑ j : Fin 1, |m.β j|) * F * h + h * L * (|m.β (Fin.last 0)| * ‖Y n‖) := by
+    simpa [norm_smul] using (norm_sum_smul_sub_le hf hh a Y 0 n).trans
+      (add_le_add (norm_residual_sub_residual_zero_le hF hh hN hY n hn) le_rfl)
+  have hBF : (∑ j : Fin 1, |m.β j|) * F * h ≤ (∑ j : Fin 1, |m.β j|) * F :=
+    mul_le_of_le_one_right (by positivity) hh₁
+  rw [le_div_iff₀ (abs_pos.2 hα)]
+  linarith [mul_le_mul_of_nonneg_right hsmall (norm_nonneg (Y n))]
+
+/-- Generated sequences are bounded. Let `α_k ≠ 0`, let `m` satisfy the root condition, let `f`
+be `L`-Lipschitz in the state, and let `‖f t 0‖ ≤ F` on `[a, b]`. Then there are `h₀ > 0` and `C`
+such that for `0 < h ≤ h₀` and `a + N h ≤ b`, every sequence `Y` generated by `m` up to `N` on the
+mesh `a + n h` satisfies `‖Y n‖ ≤ C (∑ s < k, ‖Y s‖ + 1)` for every `n ≤ N`. -/
+private theorem exists_norm_le {f : ℝ → E → E} {L : ℝ≥0} {a b F : ℝ}
+    (hα : m.α (Fin.last k) ≠ 0) (hroot : m.RootCondition) (hf : ∀ t, LipschitzWith L (f t))
+    (hF : ∀ t ∈ Icc a b, ‖f t 0‖ ≤ F) :
+    ∃ h₀ > 0, ∃ C : ℝ, ∀ h : ℝ, 0 < h → h ≤ h₀ → ∀ N : ℕ, a + N * h ≤ b →
+      ∀ Y : ℕ → E, (∀ n, n + k ≤ N → m.residual f a h Y n = 0) →
+        ∀ n ≤ N, ‖Y n‖ ≤ C * (∑ s ∈ range k, ‖Y s‖ + 1) := by
+  obtain ⟨K', hK'⟩ := m.isZeroStable_iff.1 hroot.isZeroStable
+  have hK := hK'.mono (le_max_left K' 1)
+  have hK1 := le_max_right K' 1
+  set K := max K' 1
+  set α' := |m.α (Fin.last k)| with hα'_def
+  have hα' : 0 < α' := abs_pos.2 hα
+  set B := ∑ j : Fin (k + 1), |m.β j| with hB_def
+  -- the step size condition `2 h L |β_k| K ≤ |α_k|` holds for `h ≤ h₁`
+  obtain ⟨h₁, hh₁, hlt⟩ := exists_pos_mul_lt hα' (2 * L * |m.β (Fin.last k)| * K)
+  have hsmall {h : ℝ} (hh₀ : h ≤ min 1 h₁) : 2 * h * L * |m.β (Fin.last k)| * K ≤ α' :=
+    calc 2 * h * L * |m.β (Fin.last k)| * K = 2 * L * |m.β (Fin.last k)| * K * h := by ring
+      _ ≤ 2 * L * |m.β (Fin.last k)| * K * h₁ := by gcongr; exact hh₀.trans (min_le_right _ _)
+      _ ≤ α' := hlt.le
+  refine ⟨min 1 h₁, lt_min one_pos hh₁, ?_⟩
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · refine ⟨2 * (B * F) / α', fun h hh hh₀ N hN Y hY n hn ↦ ?_⟩
+    simpa [hα'_def, hB_def] using norm_le_of_zero_steps hα hf hF hh.le (hh₀.trans (min_le_left _ _))
+      ((le_mul_of_one_le_right (by positivity) hK1).trans (hsmall hh₀)) hN hY hn
+  set D := (b - a) * (B * F) / α' with hD_def
+  set G := Real.exp (2 * K * L * B * (b - a) / α')
+  refine ⟨2 * K * (1 + D) * G, fun h hh hh₀ N hN Y hY n hn ↦ ?_⟩
+  have hab : a ≤ b := (le_add_of_nonneg_right (by positivity)).trans hN
+  have hF₀ : 0 ≤ F := (norm_nonneg _).trans (hF a (left_mem_Icc.2 hab))
+  have : 0 ≤ b - a := sub_nonneg.2 hab
+  have hS : 0 ≤ ∑ s ∈ range k, ‖Y s‖ := sum_nonneg fun _ _ ↦ norm_nonneg _
+  have hD₀ : 0 ≤ D := by positivity
+  -- the defects of the zero curve are the residuals of the zero sequence
+  have hdef (i : ℕ) (hi : i + k ≤ N) : ‖m.defect f (fun _ ↦ 0) (a + i * h) h‖ ≤ B * F * h := by
+    have := norm_residual_sub_residual_zero_le hF hh.le hN hY i hi
+    rwa [hY i hi, zero_sub, norm_neg, Pi.zero_def, residual_eq_defect (y := fun _ ↦ 0)] at this
+  have hle := norm_sub_le_of_norm_defect_le hk hα hK hf hh.le (hsmall hh₀)
+    (le_sub_iff_add_le'.2 hN) (by positivity) hY hdef hn
+  simp only [sub_zero] at hle
+  calc ‖Y n‖ ≤ (2 * K * ∑ s ∈ range k, ‖Y s‖ + 2 * K * (b - a) * (B * F) / α') * G := hle
+    _ = (2 * K * ∑ s ∈ range k, ‖Y s‖ + 2 * K * D) * G := by rw [hD_def]; ring
+    _ ≤ (2 * K * (1 + D) * (∑ s ∈ range k, ‖Y s‖ + 1)) * G := by
+      gcongr
+      nlinarith [mul_nonneg hD₀ hS]
+    _ = _ := by ring
+
+/-- A method with nonzero last state coefficient that satisfies the root condition converges with
+order `0`: along every smooth solution its error is bounded in terms of the starting errors. No
+order condition is needed. -/
+theorem RootCondition.isConvergentOfOrder_zero (hroot : m.RootCondition)
+    (hα : m.α (Fin.last k) ≠ 0) : m.IsConvergentOfOrder E 0 := by
+  intro f L hf y a b hy hC
+  -- the field is bounded along the solution, where it is the derivative
+  have hcont : ContinuousOn (fun t ↦ f t (y t)) (Icc a b) := by
+    rcases lt_or_ge a b with hab | hab
+    · exact (hC.continuousOn_derivWithin (uniqueDiffOn_Icc hab) (by simp)).congr fun t ht ↦
+        ((hy t ht).derivWithin (uniqueDiffOn_Icc hab t ht)).symm
+    · exact (subsingleton_Icc_of_ge hab).continuousOn _
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hC.continuousOn
+  obtain ⟨M', hM'⟩ := isCompact_Icc.exists_bound_of_continuousOn hcont
+  obtain ⟨h₀, hh₀, C, h⟩ := exists_norm_le (F := L * M + M') hα hroot hf fun t ht ↦ by
+    refine (norm_le_norm_sub_add _ (f t (y t))).trans (add_le_add ?_ (hM' t ht))
+    refine ((hf t).norm_sub_le _ _).trans ?_
+    rw [zero_sub, norm_neg]
+    gcongr
+    exact hM t ht
+  refine ⟨h₀, hh₀, |C| * (1 + k * M) + M + 1, fun s hs hs₀ N hN Y hY n hn ↦ ?_⟩
+  have hnode (i : ℕ) (hi : i ≤ N) : ‖y (a + i * s)‖ ≤ M :=
+    hM _ ⟨le_add_of_nonneg_right (by positivity), le_trans (by gcongr) hN⟩
+  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hnode n hn)
+  set S := ∑ i ∈ range k, ‖Y i - y (a + i * s)‖
+  have hS : 0 ≤ S := sum_nonneg fun _ _ ↦ norm_nonneg _
+  have hCM : 0 ≤ |C| * (k * M) := by positivity
+  rw [pow_zero]
+  rcases lt_or_ge n k with hnk | hnk
+  · -- `n` is one of the starting indices
+    have hle : ‖Y n - y (a + n * s)‖ ≤ S :=
+      single_le_sum (f := fun i : ℕ ↦ ‖Y i - y (a + i * s)‖) (fun _ _ ↦ norm_nonneg _)
+        (mem_range.2 hnk)
+    nlinarith [mul_nonneg hCM hS, mul_nonneg hM₀ hS, mul_nonneg (abs_nonneg C) hS, abs_nonneg C]
+  have hsum : ∑ i ∈ range k, ‖Y i‖ ≤ S + k * M := by
+    have hle : ∑ i ∈ range k, ‖Y i‖ ≤ ∑ i ∈ range k, (‖Y i - y (a + i * s)‖ + M) :=
+      sum_le_sum fun i hi ↦ (norm_le_norm_sub_add _ _).trans
+        (add_le_add le_rfl (hnode i (((mem_range.1 hi).le.trans hnk).trans hn)))
+    simpa [sum_add_distrib] using hle
+  calc ‖Y n - y (a + n * s)‖ ≤ ‖Y n‖ + ‖y (a + n * s)‖ := norm_sub_le _ _
+    _ ≤ |C| * (S + k * M + 1) + M := by
+      refine add_le_add ((h s hs hs₀ N hN Y hY n hn).trans ?_) (hnode n hn)
+      gcongr
+      exact le_abs_self C
+    _ ≤ (|C| * (1 + k * M) + M + 1) * (S + 1) := by
+      nlinarith [mul_nonneg hCM hS, mul_nonneg hM₀ hS]
+
+/-- Every method converges with every order on the zero space. -/
+theorem isConvergentOfOrder_of_subsingleton [Subsingleton E] (p : ℕ) :
+    m.IsConvergentOfOrder E p :=
+  fun _ _ _ _ _ _ _ _ ↦ ⟨1, one_pos, 0, fun _ _ _ _ _ _ _ _ _ ↦ by
+    simp [Subsingleton.elim _ (0 : E)]⟩
 
 end TauCeti.LinearMultistepMethod

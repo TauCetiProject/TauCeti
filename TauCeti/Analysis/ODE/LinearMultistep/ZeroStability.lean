@@ -36,9 +36,10 @@ zero-stability constant also bounds the solutions with values in any real normed
 the first solution is unbounded, and for a multiple root with `|z| = 1` the second one is.
 
 Further API: the root condition fails when `ρ = 0`
-(`LinearMultistepMethod.RootCondition.rho_ne_zero`), and a root `z` of `ρ` is simple
-exactly when `ρ'(z) ≠ 0` (`LinearMultistepMethod.rootMultiplicity_rho_map_eq_one_iff`), so under the
-root condition `ρ'(z) ≠ 0` for every root on the unit circle
+(`LinearMultistepMethod.RootCondition.rho_ne_zero`) and holds when `ρ = X - r`
+with `|r| ≤ 1` (`LinearMultistepMethod.rootCondition_of_rho_eq_X_sub_C`), and a root `z` of `ρ` is
+simple exactly when `ρ'(z) ≠ 0` (`LinearMultistepMethod.rootMultiplicity_rho_map_eq_one_iff`), so
+under the root condition `ρ'(z) ≠ 0` for every root on the unit circle
 (`LinearMultistepMethod.RootCondition.aeval_derivative_rho_ne_zero`). Together with consistency
 the root condition makes `1` a simple root of `ρ`, so that `σ(1) = ρ'(1) ≠ 0`
 (`LinearMultistepMethod.RootCondition.sigma_eval_one_ne_zero`). When `α k ≠ 0` the homogeneous
@@ -149,6 +150,13 @@ theorem rootMultiplicity_rho_map_eq_one_iff {z : ℂ} (hz : aeval z m.rho = 0) :
     rootMultiplicity z (m.rho.map (algebraMap ℝ ℂ)) = 1 ↔ aeval z (derivative m.rho) ≠ 0 := by
   rw [rootMultiplicity_eq_one_iff]
   simp [IsRoot.def, derivative_map, eval_map_algebraMap, hz]
+
+/-- A method with `ρ = X - r`, where `|r| ≤ 1`, satisfies the root condition. -/
+theorem rootCondition_of_rho_eq_X_sub_C {r : ℝ} (h : m.rho = X - C r) (hr : |r| ≤ 1) :
+    m.RootCondition := by
+  refine m.rootCondition_iff.2 fun z hz ↦ ?_
+  have hz₁ : z = r := by simpa [h, sub_eq_zero] using hz
+  exact ⟨by simpa [hz₁] using hr, fun _ ↦ (rootMultiplicity_rho_map_eq_one_iff hz).2 (by simp [h])⟩
 
 /-- Under the root condition, a complex root `z` of `ρ` on the unit circle is simple:
 `ρ'(z) ≠ 0`. -/
