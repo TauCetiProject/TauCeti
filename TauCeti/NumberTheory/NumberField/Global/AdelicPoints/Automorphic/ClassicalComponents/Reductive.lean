@@ -28,8 +28,10 @@ point has a translate by `G(ℚ)` over one of the representatives whose height i
 of the height of the point. Embed `G` in `GLₙ`. By the reduction theory of Borel and Harish-Chandra,
 every point of `G(𝔸)` has a translate by `G(ℚ)` in finitely many translates of a Siegel domain of
 `GLₙ`. Such a point has the least height in its orbit under `GLₙ(ℚ)`, up to a bounded factor
-(`TauCeti.AdelicPoints.exists_isCompact_forall_exists_height_diagonal_mul_le`), so polynomial
-reduction holds, with exponent `1` for the height given by the embedding.
+(`TauCeti.RealSiegel.exists_forall_dualAugmentedHeight_le_map_mul`). So every point of `G(𝔸)` has a
+translate by `G(ℚ)` with finite component in a fixed compact set and height at most a constant times
+its own (`TauCeti.AdelicPoints.exists_isCompact_forall_exists_height_diagonal_mul_le`). This gives
+polynomial reduction, with exponent `1` for the height given by the embedding.
 
 The results are stated for linearly reductive groups, that is, those whose representations are
 completely reducible. Over `ℚ` these are the groups whose geometric identity component is reductive

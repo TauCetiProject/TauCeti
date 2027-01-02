@@ -169,7 +169,7 @@ theorem exists_isCompact_forall_exists_height_diagonal_mul_le
   rw [mem_smul_set_iff_inv_smul_mem, smul_eq_mul, ← map_inv,
     map_algebraMap_mul_mem_adelicDomain_iff, ← hreal, map_inv] at hz
   have h := hC (e.onPoints _ (diagonal (𝓞 ℚ) ℚ H δ⁻¹ * x))
-    ⟨c, hc, mem_smul_set_iff_inv_smul_mem.2 hz.1⟩
+    ⟨c, hc, by rw [mem_smul_set_iff_inv_smul_mem, smul_eq_mul]; exact hz.1⟩
     (by rw [map_snd_onPoints]; exact mem_image_of_mem _ hfin) (e.onPoints ℚ δ)
   have hx : GeneralLinearGroup.map (algebraMap ℚ (AdeleRing (𝓞 ℚ) ℚ)) (e.onPoints ℚ δ) *
       e.onPoints _ (diagonal (𝓞 ℚ) ℚ H δ⁻¹ * x) = e.onPoints _ x := by

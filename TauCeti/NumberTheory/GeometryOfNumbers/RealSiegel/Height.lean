@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Height.Adelic.GeneralLinear
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Height
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Rat
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Powers
 
@@ -113,14 +114,13 @@ private theorem exists_forall_eq_map_mul_diagonal_twoInf_zpow_mul (u : ℝ) (ht 
   rw [← hfm]
   refine hB (mem_image_of_mem _ (mk_mem_prod ?_ ?_))
   · refine ⟨w, hw, ?_⟩
-    have hy : GeneralLinearGroup.map AdeleRing.ratRealComponent x =
-        GeneralLinearGroup.map (Rat.castHom ℝ) c *
-          (GeneralLinearGroup.diagonal (fun i ↦ Units.mk0 (2 : ℝ) two_ne_zero ^ k i) * w * a) :=
-      hyx.symm
-    rw [hm, map_mul, map_mul, map_inv, map_ratRealComponent_diagonal_twoInf_zpow, hy, map_inv,
-      map_inv, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+    have hD : GeneralLinearGroup.map AdeleRing.ratRealComponent (D k) =
+        GeneralLinearGroup.diagonal fun i ↦ Units.mk0 (2 : ℝ) two_ne_zero ^ k i := by
+      simp [D]
+    rw [hm, map_mul, map_mul, map_inv, hD, ← hyx, map_inv, map_inv,
+      ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
       Subsingleton.elim (RingHom.comp _ _) (Rat.castHom ℝ)]
-    simp only [MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
+    simp only [smul_eq_mul, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
     group
   · refine mem_iUnion₂.2 ⟨c, hc, _, hxT, ?_⟩
     rw [hm, map_mul, map_mul, map_inv _ (D k), map_snd_diagonal_twoInf_zpow, inv_one, one_mul,
