@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Triple
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
+public import TauCeti.CategoryTheory.Adjunction.Full
 import TauCeti.CategoryTheory.Adjunction.IsZero
 import TauCeti.CategoryTheory.EssentialImage
 
@@ -38,6 +39,10 @@ that are already defined, such as `i^*` and `i^!`.
 * `TauCeti.CategoryTheory.Recollement`: a recollement with given functors `i` and `j`.
 * `TauCeti.CategoryTheory.Recollement.op`: the opposite recollement, which exchanges `iL` with
   `iR` and `jL` with `jR`.
+* `TauCeti.CategoryTheory.Recollement.reflectionIso`,
+  `TauCeti.CategoryTheory.Recollement.coreflectionIso`: canonical isomorphisms
+  `r₁.iL ⋙ i₁ ≅ r₂.iL ⋙ i₂` and `r₁.iR ⋙ i₁ ≅ r₂.iR ⋙ i₂` for two recollements sharing the same
+  restriction functor `j`.
 
 ## Main results
 
@@ -151,6 +156,69 @@ protected def op : Recollement i.op j.op where
     ext X
     rw [Functor.essImage_op, ObjectProperty.op_iff, ← r.isZero_j_obj_iff]
     exact (ObjectProperty.prop_inverseImage_iff IsZero j.op X).trans ⟨IsZero.unop, IsZero.op⟩
+
+section Comparison
+
+variable {Z₁ Z₂ : Type*} [Category* Z₁] [Category* Z₂]
+  {i₁ : Z₁ ⥤ D} {i₂ : Z₂ ⥤ D} {j : D ⥤ U}
+  (r₁ : Recollement i₁ j) (r₂ : Recollement i₂ j)
+
+/-- Canonical isomorphism `r₁.iL ⋙ i₁ ≅ r₂.iL ⋙ i₂` under `𝟭` between the reflection functors of
+two recollements sharing the same restriction functor `j`. -/
+noncomputable def reflectionIso : r₁.iL ⋙ i₁ ≅ r₂.iL ⋙ i₂ :=
+  have := r₁.full_i
+  have := r₂.full_i
+  Adjunction.reflectionIsoOfEssImageEq r₁.adjI.adj₁ r₂.adjI.adj₁
+    (r₁.kernel_eq.symm.trans r₂.kernel_eq)
+
+/-- The reflection comparison of two recollements with the same `j` is compatible with the units. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_reflectionIso_hom_app (X : D) :
+    r₁.adjI.adj₁.unit.app X ≫ (r₁.reflectionIso r₂).hom.app X = r₂.adjI.adj₁.unit.app X :=
+  have := r₁.full_i
+  have := r₂.full_i
+  Adjunction.unit_app_comp_reflectionIsoOfEssImageEq_hom_app r₁.adjI.adj₁ r₂.adjI.adj₁
+    (r₁.kernel_eq.symm.trans r₂.kernel_eq) X
+
+/-- The inverse reflection comparison of two recollements with the same `j` is compatible with the
+units. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_reflectionIso_inv_app (X : D) :
+    r₂.adjI.adj₁.unit.app X ≫ (r₁.reflectionIso r₂).inv.app X = r₁.adjI.adj₁.unit.app X :=
+  have := r₁.full_i
+  have := r₂.full_i
+  Adjunction.unit_app_comp_reflectionIsoOfEssImageEq_inv_app r₁.adjI.adj₁ r₂.adjI.adj₁
+    (r₁.kernel_eq.symm.trans r₂.kernel_eq) X
+
+/-- Canonical isomorphism `r₁.iR ⋙ i₁ ≅ r₂.iR ⋙ i₂` over `𝟭` between the coreflection functors of
+two recollements sharing the same restriction functor `j`. -/
+noncomputable def coreflectionIso : r₁.iR ⋙ i₁ ≅ r₂.iR ⋙ i₂ :=
+  have := r₁.full_i
+  have := r₂.full_i
+  Adjunction.coreflectionIsoOfEssImageEq r₁.adjI.adj₂ r₂.adjI.adj₂
+    (r₁.kernel_eq.symm.trans r₂.kernel_eq)
+
+/-- The coreflection comparison of two recollements with the same `j` is compatible with the
+counits. -/
+@[reassoc (attr := simp)]
+theorem coreflectionIso_hom_app_comp_counit_app (X : D) :
+    (r₁.coreflectionIso r₂).hom.app X ≫ r₂.adjI.adj₂.counit.app X = r₁.adjI.adj₂.counit.app X :=
+  have := r₁.full_i
+  have := r₂.full_i
+  Adjunction.coreflectionIsoOfEssImageEq_hom_app_comp_counit_app r₁.adjI.adj₂ r₂.adjI.adj₂
+    (r₁.kernel_eq.symm.trans r₂.kernel_eq) X
+
+/-- The inverse coreflection comparison of two recollements with the same `j` is compatible with
+the counits. -/
+@[reassoc (attr := simp)]
+theorem coreflectionIso_inv_app_comp_counit_app (X : D) :
+    (r₁.coreflectionIso r₂).inv.app X ≫ r₁.adjI.adj₂.counit.app X = r₂.adjI.adj₂.counit.app X :=
+  have := r₁.full_i
+  have := r₂.full_i
+  Adjunction.coreflectionIsoOfEssImageEq_inv_app_comp_counit_app r₁.adjI.adj₂ r₂.adjI.adj₂
+    (r₁.kernel_eq.symm.trans r₂.kernel_eq) X
+
+end Comparison
 
 end Recollement
 

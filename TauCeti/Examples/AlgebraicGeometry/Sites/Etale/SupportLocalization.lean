@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Recollement
 public import TauCeti.Examples.AlgebraicGeometry.Sites.Etale.OpenClosed
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Spectrum.Prime.RingHom
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Examples of derived étale localization with supports
@@ -70,7 +71,7 @@ def affineLineDerivedExtensionByZeroSingleHomologyZeroIso
     (homologyFunctor _ 0).obj
         (((j k).smallEtaleDerivedExtensionByZero Λ).obj ((singleFunctor _ 0).obj F)) ≅
       ((j k).smallEtaleExtensionByZero (ModuleCat.{u} Λ)).obj F :=
-  (j k).smallEtaleDerivedExtensionByZeroSingleHomologyZeroIso Λ F
+  ((j k).smallEtaleDerivedExtensionByZeroSingleHomologyIso Λ 0).app F
 
 /-- For a sheaf `F` on `𝔾_m` placed in degree `0`, `Hⁿ(j_!(F[0])) = 0` for all `n ≠ 0`. -/
 theorem affineLine_isZero_homologyFunctor_derivedExtensionByZero_single_of_ne
@@ -78,7 +79,8 @@ theorem affineLine_isZero_homologyFunctor_derivedExtensionByZero_single_of_ne
       (ModuleCat.{u} Λ)) {n : ℤ} (hn : n ≠ 0) :
     IsZero ((homologyFunctor _ n).obj
       (((j k).smallEtaleDerivedExtensionByZero Λ).obj ((singleFunctor _ 0).obj F))) :=
-  (j k).isZero_homologyFunctor_smallEtaleDerivedExtensionByZero_single_of_ne Λ F hn
+  (j k).isZero_homologyFunctor_obj_smallEtaleDerivedExtensionByZero_obj_singleFunctor_obj_of_ne Λ
+    F hn
 
 /-- For a sheaf `F` on `𝔾_m` placed in degree `0`, the derived stalk of `j_!(F[0])` at any
 geometric point over the origin of `𝔸¹` vanishes. -/
@@ -117,29 +119,19 @@ instance : IsClosedImmersion (closedPrincipal R p) :=
 instance : IsClosedImmersion (closedPrincipalSq R p) :=
   .spec_of_surjective _ Ideal.Quotient.mk_surjective
 
-private lemma range_specQuotient (I : Ideal R) :
-    Set.range (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) =
-      PrimeSpectrum.zeroLocus (I : Set R) :=
-  (range_comap_of_surjective _ (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective).trans
-    (by rw [Ideal.mk_ker])
-
 lemma range_closedPrincipal_eq_range_closedPrincipalSq :
-    Set.range (closedPrincipal R p) = Set.range (closedPrincipalSq R p) := by
-  rw [closedPrincipal, closedPrincipalSq, range_specQuotient, range_specQuotient]
-  ext q
-  simp only [PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe,
-    Ideal.span_singleton_le_iff_mem]
-  exact (q.isPrime.pow_mem_iff_mem 2 (by decide)).symm
+    Set.range (closedPrincipal R p) = Set.range (closedPrincipalSq R p) :=
+  (PrimeSpectrum.range_comap_quotientMk_eq_zeroLocus (Ideal.span {p})).trans <|
+    ((PrimeSpectrum.range_comap_quotientMk_eq_zeroLocus (Ideal.span {p ^ 2})).trans <| by
+      rw [PrimeSpectrum.zeroLocus_span, PrimeSpectrum.zeroLocus_singleton_pow p 2 two_pos,
+        ← PrimeSpectrum.zeroLocus_span]).symm
 
 lemma isCompl_range_closedPrincipal_openAway :
     IsCompl (Set.range (closedPrincipal R p)) (Set.range (openAway R p)) := by
   have h1 : Set.range (closedPrincipal R p) =
-      (PrimeSpectrum.basicOpen p : Set (PrimeSpectrum R))ᶜ := by
-    rw [closedPrincipal, range_specQuotient]
-    ext q
-    simp only [PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe,
-      Ideal.span_singleton_le_iff_mem, Set.mem_compl_iff, SetLike.mem_coe,
-      PrimeSpectrum.mem_basicOpen, not_not]
+      (PrimeSpectrum.basicOpen p : Set (PrimeSpectrum R))ᶜ :=
+    (PrimeSpectrum.range_comap_quotientMk_eq_zeroLocus (Ideal.span {p})).trans <| by
+      rw [PrimeSpectrum.zeroLocus_span, PrimeSpectrum.basicOpen_eq_zeroLocus_compl, compl_compl]
   have h2 : Set.range (openAway R p) = (PrimeSpectrum.basicOpen p : Set (PrimeSpectrum R)) :=
     PrimeSpectrum.localization_away_comap_range _ _
   rw [h1, h2]

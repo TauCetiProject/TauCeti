@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
@@ -35,6 +36,8 @@ For two adjunctions, the same holds for the composites. In a recollement with `j
   composite `L F` is zero.
 * `CategoryTheory.Adjunction.isZero_comp_right_obj`: for `G ⊣ H` and `R ⊣ S` with `G R = 0`, the
   composite `S H` is zero.
+* `CategoryTheory.Adjunction.comp_unit_app_eq_zero_iff`: for `L ⊣ R` with `L` preserving zero
+  morphisms, `f ≫ adj.unit.app Y = 0` iff `L.map f = 0`.
 -/
 
 public section
@@ -44,6 +47,13 @@ open CategoryTheory.Limits
 namespace CategoryTheory.Adjunction
 
 variable {B C : Type*} [Category* B] [Category* C] {L : B ⥤ C} {R : C ⥤ B}
+
+/-- For an adjunction `L ⊣ R` whose left adjoint preserves zero morphisms, postcomposing `f` with
+the unit vanishes if and only if `L` sends `f` to zero. -/
+theorem comp_unit_app_eq_zero_iff [HasZeroMorphisms B] [HasZeroMorphisms C]
+    [L.PreservesZeroMorphisms] (adj : L ⊣ R) {X Y : B} (f : X ⟶ Y) :
+    f ≫ adj.unit.app Y = 0 ↔ L.map f = 0 := by
+  rw [← adj.unit_naturality f, adj.unit_comp_map_eq_iff, L.map_zero, zero_comp]
 
 /-- Every morphism from `L b` to an object killed by `R` is zero. -/
 theorem eq_zero_of_isZero_right_obj [HasZeroMorphisms C] (adj : L ⊣ R) {b : B} {c : C}

@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 public import Mathlib.CategoryTheory.Limits.MorphismProperty
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pseudofunctor
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
@@ -16,7 +18,13 @@ public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Point.Comap
 public import TauCeti.CategoryTheory.Sites.Pullback
 
+import Mathlib.AlgebraicGeometry.OpenImmersion
+import Mathlib.CategoryTheory.Adjunction.Restrict
 import Mathlib.CategoryTheory.Sites.LocalProperties
+import TauCeti.AlgebraicGeometry.Sites.Etale.Localization
+import TauCeti.CategoryTheory.Adjunction.IsZero
+import TauCeti.CategoryTheory.Sites.Continuous
+import TauCeti.CategoryTheory.Sites.CoversTop
 import TauCeti.CategoryTheory.Sites.Pullback.OneHypercoverDense
 
 /-!
@@ -40,9 +48,19 @@ weak sheafification) inverse image `f.smallEtalePullback A`:
   (`conjugateEquiv_smallEtalePullbackSquareIso_hom`).
 * **Étale morphism case**: for étale `j : X ⟶ Y`, `j.smallEtaleMap ⊣ j.smallEtaleBaseChange`
   yields `isRightAdjoint_smallEtalePushforward_of_etale`, `smallEtalePullbackIsoMapPushforward`,
+  `preservesLimitsOfShape_smallEtalePullback_of_etale`,
+  `preservesZeroMorphisms_smallEtalePullback_of_etale`,
   `smallEtalePullbackCompSectionsIso`, `yonedaCompSmallEtaleMapPushforwardIso`, and
   `AlgebraicGeometry.Scheme.Etale.smallEtalePullbackIsoOver`; restriction to `Over U` is
   therefore a left adjoint (`AlgebraicGeometry.Scheme.Etale.isLeftAdjoint_overPullback`).
+  When `j` is moreover a monomorphism (for instance an open immersion), direct image `j_*` is
+  fully faithful (`isIso_smallEtaleAdjunction_counit_of_etale_mono`,
+  `fullyFaithfulSmallEtalePushforwardOfEtaleMono`,
+  `smallEtalePushforwardCompSmallEtalePullbackIso`). When `j` is surjective, `j^*` is faithful
+  (`faithful_smallEtalePullback_of_surjective`). Vanishing of a sheaf after restriction to an open
+  subscheme `V` kills all morphisms into `j_* F` and kills `j^*` for any `j` landing in `V`
+  (`hom_smallEtalePushforward_eq_zero_of_isZero_smallEtalePullback_opens`,
+  `isZero_smallEtalePullback_of_isZero_smallEtalePullback_opens`).
 * **Geometric stalks and exactness**: `smallEtalePullbackCompSheafFiberIso` identifies stalks at
   `s : Spec Ω ⟶ X` with stalks at `s ≫ f`, and `preservesFiniteLimits_smallEtalePullback` deduces
   left exactness from the conservative family of geometric points. For an étale monomorphism
@@ -564,6 +582,119 @@ noncomputable abbrev smallEtalePullbackIsoMapPushforward (j : X ⟶ Y) [Etale j]
       j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X) (smallEtaleTopology Y) :=
   j.smallEtaleMapBaseChangeAdj.sheafPullbackIso A (smallEtaleTopology X) (smallEtaleTopology Y)
 
+/-- Inverse image along an étale morphism preserves all limits that exist in `A`. -/
+instance preservesLimitsOfShape_smallEtalePullback_of_etale (j : X ⟶ Y) [Etale j]
+    (A : Type*) [Category* A] (J : Type*) [Category* J] [HasLimitsOfShape J A] :
+    PreservesLimitsOfShape J (j.smallEtalePullback A) :=
+  preservesLimitsOfShape_of_natIso (j.smallEtalePullbackIsoMapPushforward A).symm
+
+/-- Inverse image along an étale morphism preserves zero morphisms. -/
+instance preservesZeroMorphisms_smallEtalePullback_of_etale (j : X ⟶ Y) [Etale j]
+    (A : Type*) [Category* A] [HasZeroMorphisms A] :
+    (j.smallEtalePullback A).PreservesZeroMorphisms :=
+  Functor.preservesZeroMorphisms_of_iso (j.smallEtalePullbackIsoMapPushforward A).symm
+
+section EtaleMonoPushforward
+
+variable (j : X ⟶ Y) [Etale j] [Mono j]
+
+/-- **The counit `j^* j_* ⟶ 𝟭` is an isomorphism** for an étale monomorphism `j` (for instance an
+open immersion) and any coefficient category `A`. -/
+instance isIso_smallEtaleAdjunction_counit_of_etale_mono (A : Type*) [Category* A] :
+    IsIso (j.smallEtaleAdjunction A).counit := by
+  let adj := j.smallEtaleMapBaseChangeAdj.sheafPushforwardContinuous (E := A)
+    (smallEtaleTopology X) (smallEtaleTopology Y)
+  have : IsIso j.smallEtaleMapBaseChangeAdj.op.counit :=
+    inferInstanceAs (IsIso (NatTrans.op j.smallEtaleMapBaseChangeAdj.unit))
+  have : IsIso (j.smallEtaleMapBaseChangeAdj.op.whiskerLeft A).counit :=
+    (NatTrans.isIso_iff_isIso_app _).2 fun P ↦ by
+      dsimp [Adjunction.whiskerLeft]
+      infer_instance
+  have : IsIso adj.counit := (NatTrans.isIso_iff_isIso_app _).2 fun F ↦ by
+    have : IsIso ((sheafToPresheaf (smallEtaleTopology X) A).map (adj.counit.app F)) :=
+      inferInstanceAs (IsIso ((j.smallEtaleMapBaseChangeAdj.op.whiskerLeft A).counit.app F.obj))
+    exact isIso_of_reflects_iso _ (sheafToPresheaf (smallEtaleTopology X) A)
+  rw [← Adjunction.leftAdjointUniq_hom_counit (j.smallEtaleAdjunction A) adj]
+  infer_instance
+
+/-- **Direct image along an étale monomorphism is fully faithful** on small étale sheaves, with
+values in any category `A`. -/
+noncomputable def fullyFaithfulSmallEtalePushforwardOfEtaleMono (A : Type*) [Category* A] :
+    (j.smallEtalePushforward A).FullyFaithful :=
+  (j.smallEtaleAdjunction A).fullyFaithfulROfIsIsoCounit
+
+instance full_smallEtalePushforward_of_etale_mono (A : Type*) [Category* A] :
+    (j.smallEtalePushforward A).Full :=
+  (j.fullyFaithfulSmallEtalePushforwardOfEtaleMono A).full
+
+instance faithful_smallEtalePushforward_of_etale_mono (A : Type*) [Category* A] :
+    (j.smallEtalePushforward A).Faithful :=
+  (j.fullyFaithfulSmallEtalePushforwardOfEtaleMono A).faithful
+
+/-- For an étale monomorphism `j`, restricting a direct image back to `X` recovers the sheaf:
+`j^* j_* ≅ 𝟭`. -/
+noncomputable def smallEtalePushforwardCompSmallEtalePullbackIso (A : Type*) [Category* A] :
+    j.smallEtalePushforward A ⋙ j.smallEtalePullback A ≅ 𝟭 _ :=
+  asIso (j.smallEtaleAdjunction A).counit
+
+/-- The forward map of `j.smallEtalePushforwardCompSmallEtalePullbackIso A` is the counit of
+`j^* ⊣ j_*`. -/
+@[simp]
+lemma smallEtalePushforwardCompSmallEtalePullbackIso_hom (A : Type*) [Category* A] :
+    (j.smallEtalePushforwardCompSmallEtalePullbackIso A).hom = (j.smallEtaleAdjunction A).counit :=
+  by rfl
+
+/-- If `f ≫ j = g` where `j` is an étale monomorphism and `g_*` is a right adjoint, then `f_*`
+is also a right adjoint. -/
+lemma isRightAdjoint_smallEtalePushforward_of_comp_etale_mono {W : Scheme.{u}} (f : W ⟶ X)
+    (g : W ⟶ Y) (h : f ≫ j = g) (A : Type*) [Category* A]
+    [(g.smallEtalePushforward A).IsRightAdjoint] :
+    (f.smallEtalePushforward A).IsRightAdjoint :=
+  ((g.smallEtaleAdjunction A).restrictFullyFaithful
+    (j.fullyFaithfulSmallEtalePushforwardOfEtaleMono A) (.id _)
+    (Functor.rightUnitor _).symm
+    (Functor.leftUnitor _ ≪≫ smallEtalePushforwardCongr h.symm A ≪≫
+      f.smallEtalePushforwardComp j A)).isRightAdjoint
+
+end EtaleMonoPushforward
+
+section OpenVanishing
+
+variable {A : Type*} [Category* A] [HasZeroMorphisms A]
+
+/-- If a sheaf `G` on `Y` vanishes after restriction to an open subscheme `V` containing the image
+of `j : X ⟶ Y`, then every morphism `G ⟶ j_* F` is zero. -/
+theorem hom_smallEtalePushforward_eq_zero_of_isZero_smallEtalePullback_opens
+    (V : Y.Opens) (j : X ⟶ Y) (hj : Set.range j ⊆ (V : Set Y))
+    {G : Sheaf (smallEtaleTopology Y) A} (hG : IsZero ((V.ι.smallEtalePullback A).obj G))
+    {F : Sheaf (smallEtaleTopology X) A} (φ : G ⟶ (j.smallEtalePushforward A).obj F) :
+    φ = 0 := by
+  have hsub : Set.range j ⊆ Set.range V.ι := by
+    rw [Scheme.Opens.range_ι]
+    exact hj
+  let j' : X ⟶ V.toScheme := IsOpenImmersion.lift V.ι j hsub
+  have hj' : j' ≫ V.ι = j := IsOpenImmersion.lift_fac V.ι j hsub
+  let e : (j.smallEtalePushforward A).obj F ≅
+      (V.ι.smallEtalePushforward A).obj ((j'.smallEtalePushforward A).obj F) :=
+    (smallEtalePushforwardCongr hj'.symm A ≪≫ j'.smallEtalePushforwardComp V.ι A).app F
+  apply (cancel_mono e.hom).1
+  rw [zero_comp]
+  exact (V.ι.smallEtaleAdjunction A).eq_zero_of_isZero_left_obj hG (φ ≫ e.hom)
+
+/-- If a sheaf `G` on `Y` vanishes after restriction to an open subscheme `V` containing the image
+of `j : X ⟶ Y`, then `j^* G = 0`. -/
+theorem isZero_smallEtalePullback_of_isZero_smallEtalePullback_opens
+    (V : Y.Opens) (j : X ⟶ Y) [(j.smallEtalePushforward A).IsRightAdjoint]
+    (hj : Set.range j ⊆ (V : Set Y)) {G : Sheaf (smallEtaleTopology Y) A}
+    (hG : IsZero ((V.ι.smallEtalePullback A).obj G)) :
+    IsZero ((j.smallEtalePullback A).obj G) := by
+  rw [IsZero.iff_id_eq_zero]
+  apply ((j.smallEtaleAdjunction A).homEquiv G _).injective
+  exact (hom_smallEtalePushforward_eq_zero_of_isZero_smallEtalePullback_opens V j hj hG _).trans
+    (hom_smallEtalePushforward_eq_zero_of_isZero_smallEtalePullback_opens V j hj hG _).symm
+
+end OpenVanishing
+
 /-- Sections at the terminal object after inverse image along an étale morphism are
 sections on the corresponding object of the original small étale site. -/
 noncomputable def smallEtalePullbackCompSectionsIso (j : X ⟶ Y) [Etale j]
@@ -731,6 +862,25 @@ theorem jointlyReflectIsomorphisms_smallEtalePullback {S : Scheme.{u}} {ι : Typ
         ((U i).overSheafEquiv A).functor).map f) :=
       (NatIso.isIso_map_iff e f).1 (hf i)
     exact (isIso_iff_of_reflects_iso _ ((U i).overSheafEquiv A).functor).1 this
+
+/-- Inverse image along a surjective étale morphism is faithful for any coefficient category `A`. -/
+instance Hom.faithful_smallEtalePullback_of_surjective {U X : Scheme.{u}} (j : U ⟶ X)
+    [Etale j] [Surjective j] (A : Type*) [Category* A] :
+    (j.smallEtalePullback A).Faithful where
+  map_injective {F G φ ψ} h := by
+    let cov : Unit → X.Etale := fun _ ↦ Etale.mk j
+    have hcov : (smallEtaleTopology X).CoversTop cov :=
+      (coversTop_smallEtaleTopology_iff cov).2 fun x ↦
+        let ⟨u, hu⟩ := j.surjective x
+        ⟨(), u, hu⟩
+    refine (hcov.jointlyFaithful_overPullback A).map_injective fun _ ↦ ?_
+    have he := (Etale.mk j).smallEtalePullbackIsoOver A
+    apply ((Etale.mk j).overSheafEquiv A).functor.map_injective
+    have hφ := he.hom.naturality φ
+    have hψ := he.hom.naturality ψ
+    dsimp only [Functor.comp_map] at hφ hψ
+    exact (cancel_epi (he.hom.app F)).1
+      ((hφ.symm.trans (congrArg (· ≫ he.hom.app G) h)).trans hψ)
 
 namespace Hom
 

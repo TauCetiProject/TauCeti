@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Triangulated.Adjunction
+public import TauCeti.CategoryTheory.Adjunction.Full
 public import TauCeti.CategoryTheory.Recollement.Basic
 public import TauCeti.CategoryTheory.Triangulated.Recollement.Basic
 public import TauCeti.CategoryTheory.Triangulated.UnitTriangle
-import TauCeti.CategoryTheory.Adjunction.Full
 import TauCeti.CategoryTheory.EssentialImage
 import TauCeti.CategoryTheory.Minimal
 import TauCeti.CategoryTheory.ObjectProperty.Shift
@@ -51,6 +52,10 @@ are compatible with the adjunctions by `Adjunction.commShift_of_rightAdjoint` an
 * `TauCeti.CategoryTheory.Recollement.leftTriangle`,
   `TauCeti.CategoryTheory.Recollement.rightTriangle`: the two functorial triangles, on the left
   adjoints `jL`, `iL` and on the right adjoints `iR`, `jR`.
+* `TauCeti.CategoryTheory.Recollement.leftTriangleIso`,
+  `TauCeti.CategoryTheory.Recollement.rightTriangleIso`: canonical natural isomorphisms between the
+  functorial triangles of two recollements sharing the same restriction functor `j`, fixing the
+  middle vertex.
 
 ## Main results
 
@@ -239,6 +244,145 @@ theorem eq_rightδ_app {X : D} {δ : r.jR.obj (j.obj X) ⟶ (i.obj (r.iR.obj X))
 end Right
 
 end Triangles
+
+section Comparison
+
+variable {Z₁ Z₂ : Type*} [Category* Z₁] [Category* Z₂]
+  {i₁ : Z₁ ⥤ D} {i₂ : Z₂ ⥤ D} {j : D ⥤ U}
+  (r₁ : Recollement i₁ j) (r₂ : Recollement i₂ j)
+
+section LeftComparison
+
+variable [r₁.jL.essImage.IsStableUnderShiftBy (-1 : ℤ)]
+  [r₂.jL.essImage.IsStableUnderShiftBy (-1 : ℤ)]
+
+/-- **Comparison of left triangles of recollements**: two recollements sharing the same restriction
+functor `j` have canonically isomorphic functorial left triangles, fixing the middle object. -/
+noncomputable def leftTriangleIso : r₁.leftTriangle ≅ r₂.leftTriangle := by
+  have := r₁.full_i
+  let eL : r₁.jL ≅ r₂.jL := r₁.adjJ.adj₁.leftAdjointUniq r₂.adjJ.adj₁
+  let eR : r₁.iL ⋙ i₁ ≅ r₂.iL ⋙ i₂ := r₁.reflectionIso r₂
+  refine NatIso.ofComponents (fun X ↦
+    Triangle.isoMk _ _ (eL.app (j.obj X)) (Iso.refl X) (eR.app X)
+      (by
+        simp only [leftTriangle_obj_mor₁, Iso.refl_hom, Iso.app_hom, eL]
+        exact (Category.comp_id (r₁.adjJ.adj₁.counit.app X)).trans
+          (Adjunction.leftAdjointUniq_hom_app_counit r₁.adjJ.adj₁ r₂.adjJ.adj₁ X).symm)
+      (by
+        simp only [leftTriangle_obj_mor₂, Iso.refl_hom, Iso.app_hom, eR]
+        exact (r₁.unit_app_comp_reflectionIso_hom_app r₂ X).trans
+          (Category.id_comp (r₂.adjI.adj₁.unit.app X)).symm)
+      (by
+        have h₂ : Triangle.mk (r₂.adjJ.adj₁.counit.app X) (r₁.adjI.adj₁.unit.app X)
+            (eR.hom.app X ≫ r₂.leftδ.app X) ∈ distTriang D := by
+          simpa [eR] using distinguished_mk_of_iso
+            (T := Triangle.mk (r₂.adjJ.adj₁.counit.app X) (r₂.adjI.adj₁.unit.app X)
+              (r₂.leftδ.app X))
+            (r₂.leftTriangle_distinguished X) (Iso.refl _) (Iso.refl X) (eR.app X).symm
+        have hcomm := r₁.adjI.adj₁.mor₃_comm_of_distinguished_unit
+          (a := eL.hom.app (j.obj X)) (f := 𝟙 X) (by simp [eL])
+          (r₁.leftTriangle_distinguished X) h₂
+        rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.id_comp] at hcomm
+        exact hcomm.symm)) fun {X Y} f ↦ by
+    ext
+    · simp only [Triangle.isoMk, Triangle.homMk, Iso.app_hom]; exact eL.hom.naturality (j.map f)
+    · simp only [Triangle.isoMk, Triangle.homMk, Iso.refl_hom]
+      exact (Category.comp_id f).trans (Category.id_comp f).symm
+    · simp only [Triangle.isoMk, Triangle.homMk, Iso.app_hom]; exact eR.hom.naturality f
+
+@[simp]
+lemma leftTriangleIso_hom_app_hom₁ (X : D) : ((r₁.leftTriangleIso r₂).hom.app X).hom₁ =
+    (r₁.adjJ.adj₁.leftAdjointUniq r₂.adjJ.adj₁).hom.app (j.obj X) := by rfl
+
+@[simp]
+lemma leftTriangleIso_hom_app_hom₂ (X : D) : ((r₁.leftTriangleIso r₂).hom.app X).hom₂ = 𝟙 X := by
+  rfl
+
+@[simp]
+lemma leftTriangleIso_hom_app_hom₃ (X : D) :
+    ((r₁.leftTriangleIso r₂).hom.app X).hom₃ = (r₁.reflectionIso r₂).hom.app X := by rfl
+
+@[simp]
+lemma leftTriangleIso_inv_app_hom₁ (X : D) : ((r₁.leftTriangleIso r₂).inv.app X).hom₁ =
+    (r₁.adjJ.adj₁.leftAdjointUniq r₂.adjJ.adj₁).inv.app (j.obj X) := by rfl
+
+@[simp]
+lemma leftTriangleIso_inv_app_hom₂ (X : D) : ((r₁.leftTriangleIso r₂).inv.app X).hom₂ = 𝟙 X := by
+  rfl
+
+@[simp]
+lemma leftTriangleIso_inv_app_hom₃ (X : D) :
+    ((r₁.leftTriangleIso r₂).inv.app X).hom₃ = (r₁.reflectionIso r₂).inv.app X := by rfl
+
+end LeftComparison
+
+section RightComparison
+
+variable [r₁.jR.essImage.IsStableUnderShiftBy (1 : ℤ)]
+  [r₂.jR.essImage.IsStableUnderShiftBy (1 : ℤ)]
+
+/-- **Comparison of right triangles of recollements**: two recollements sharing the same restriction
+functor `j` have canonically isomorphic functorial right triangles, fixing the middle object. -/
+noncomputable def rightTriangleIso : r₁.rightTriangle ≅ r₂.rightTriangle := by
+  let eL : r₁.iR ⋙ i₁ ≅ r₂.iR ⋙ i₂ := r₁.coreflectionIso r₂
+  let eR : r₁.jR ≅ r₂.jR := r₁.adjJ.adj₂.rightAdjointUniq r₂.adjJ.adj₂
+  refine NatIso.ofComponents (fun X ↦
+    Triangle.isoMk _ _ (eL.app X) (Iso.refl X) (eR.app (j.obj X))
+      (by
+        simp only [rightTriangle_obj_mor₁, Iso.refl_hom, Iso.app_hom, eL]
+        exact (Category.comp_id (r₁.adjI.adj₂.counit.app X)).trans
+          (r₁.coreflectionIso_hom_app_comp_counit_app r₂ X).symm)
+      (by
+        simp only [rightTriangle_obj_mor₂, Iso.refl_hom, Iso.app_hom, eR]
+        exact (Adjunction.unit_rightAdjointUniq_hom_app r₁.adjJ.adj₂ r₂.adjJ.adj₂ X).trans
+          (Category.id_comp (r₂.adjJ.adj₂.unit.app X)).symm)
+      (by
+        have h₂ : Triangle.mk (r₂.adjI.adj₂.counit.app X) (r₁.adjJ.adj₂.unit.app X)
+            (eR.hom.app (j.obj X) ≫ r₂.rightδ.app X) ∈ distTriang D := by
+          have hu : r₂.adjJ.adj₂.unit.app X ≫ eR.inv.app (j.obj X) = r₁.adjJ.adj₂.unit.app X := by
+            rw [← Iso.app_inv, Iso.comp_inv_eq]
+            exact (Adjunction.unit_rightAdjointUniq_hom_app r₁.adjJ.adj₂ r₂.adjJ.adj₂ X).symm
+          simpa [hu] using distinguished_mk_of_iso
+            (T := Triangle.mk (r₂.adjI.adj₂.counit.app X) (r₂.adjJ.adj₂.unit.app X)
+              (r₂.rightδ.app X))
+            (r₂.rightTriangle_distinguished X) (Iso.refl _) (Iso.refl X) (eR.app (j.obj X)).symm
+        have hcomm := r₁.adjJ.adj₂.mor₃_comm_of_distinguished_unit
+          (a := eL.hom.app X) (f := 𝟙 X) (by simp [eL]) (r₁.rightTriangle_distinguished X) h₂
+        rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.id_comp] at hcomm
+        exact hcomm.symm)) fun {X Y} f ↦ by
+    ext
+    · simp only [Triangle.isoMk, Triangle.homMk, Iso.app_hom]; exact eL.hom.naturality f
+    · simp only [Triangle.isoMk, Triangle.homMk, Iso.refl_hom]
+      exact (Category.comp_id f).trans (Category.id_comp f).symm
+    · simp only [Triangle.isoMk, Triangle.homMk, Iso.app_hom]; exact eR.hom.naturality (j.map f)
+
+@[simp]
+lemma rightTriangleIso_hom_app_hom₁ (X : D) :
+    ((r₁.rightTriangleIso r₂).hom.app X).hom₁ = (r₁.coreflectionIso r₂).hom.app X := by rfl
+
+@[simp]
+lemma rightTriangleIso_hom_app_hom₂ (X : D) : ((r₁.rightTriangleIso r₂).hom.app X).hom₂ = 𝟙 X := by
+  rfl
+
+@[simp]
+lemma rightTriangleIso_hom_app_hom₃ (X : D) : ((r₁.rightTriangleIso r₂).hom.app X).hom₃ =
+    (r₁.adjJ.adj₂.rightAdjointUniq r₂.adjJ.adj₂).hom.app (j.obj X) := by rfl
+
+@[simp]
+lemma rightTriangleIso_inv_app_hom₁ (X : D) :
+    ((r₁.rightTriangleIso r₂).inv.app X).hom₁ = (r₁.coreflectionIso r₂).inv.app X := by rfl
+
+@[simp]
+lemma rightTriangleIso_inv_app_hom₂ (X : D) : ((r₁.rightTriangleIso r₂).inv.app X).hom₂ = 𝟙 X := by
+  rfl
+
+@[simp]
+lemma rightTriangleIso_inv_app_hom₃ (X : D) : ((r₁.rightTriangleIso r₂).inv.app X).hom₃ =
+    (r₁.adjJ.adj₂.rightAdjointUniq r₂.adjJ.adj₂).inv.app (j.obj X) := by rfl
+
+end RightComparison
+
+end Comparison
 
 /-! ### The adjoints are triangulated functors -/
 

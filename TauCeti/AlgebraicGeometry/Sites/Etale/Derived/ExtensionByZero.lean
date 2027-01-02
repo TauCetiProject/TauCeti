@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import TauCeti.Algebra.Homology.DerivedCategory.Adjunction
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Exchange
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Stalk
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Support
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 
@@ -21,11 +21,10 @@ termwise on the unbounded derived category `D(U, Λ) ⥤ D(X, Λ)`
 
 It is left adjoint to the exact derived inverse image `j^*`
 (`AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedExtensionByZeroAdjunction`) and is fully faithful
-(`AlgebraicGeometry.Scheme.Hom.fullyFaithfulSmallEtaleDerivedExtensionByZero`). Forming the
-adjoint triple `j_! ⊣ j^* ⊣ Rj_*` (`smallEtaleDerivedAdjointTripleOfEtaleMono`), it follows
-from `CategoryTheory.Adjunction.Triple.fullyFaithfulEquiv` that the total direct image `Rj_*` is
-also fully faithful on `D(U, Λ)`
-(`AlgebraicGeometry.Scheme.Hom.fullyFaithfulSmallEtaleTotalDirectImage`).
+(`AlgebraicGeometry.Scheme.Hom.fullyFaithfulSmallEtaleDerivedExtensionByZero`). Together with
+`j^* ⊣ Rj_*`, this forms the adjoint triple `j_! ⊣ j^* ⊣ Rj_*`
+(`smallEtaleDerivedAdjointTripleOfEtaleMono`), and the total direct image `Rj_*` is also fully
+faithful on `D(U, Λ)` (`AlgebraicGeometry.Scheme.Hom.fullyFaithfulSmallEtaleTotalDirectImage`).
 
 Because `j_!` is exact, its cohomology sheaves are `Hⁿ(j_! K) ≅ j_! Hⁿ(K)`
 (`smallEtaleDerivedExtensionByZeroCompHomologyIso`), it agrees with abelian `j_!` on single
@@ -89,10 +88,11 @@ def smallEtaleDerivedAdjointTripleOfEtaleMono :
   adj₁ := j.smallEtaleDerivedExtensionByZeroAdjunction Λ
   adj₂ := j.smallEtaleDerivedAdjunction Λ
 
-/-- **Total direct image `Rj_*` is fully faithful** on `D(U, Λ)` for an étale monomorphism `j`,
-by `CategoryTheory.Adjunction.Triple.fullyFaithfulEquiv` applied to `j_! ⊣ j^* ⊣ Rj_*`. -/
+/-- **Total direct image `Rj_*` is fully faithful** on `D(U, Λ)` for an étale monomorphism `j`; in
+particular, the counit `j^* Rj_* ⟶ 𝟭` is an isomorphism. -/
 def fullyFaithfulSmallEtaleTotalDirectImage :
     (j.smallEtaleTotalDirectImage Λ).FullyFaithful :=
+  -- Follows from full faithfulness of `j_!` via `Adjunction.Triple.fullyFaithfulEquiv`.
   (j.smallEtaleDerivedAdjointTripleOfEtaleMono Λ).fullyFaithfulEquiv
     (j.fullyFaithfulSmallEtaleDerivedExtensionByZero Λ)
 
@@ -104,11 +104,6 @@ instance faithful_smallEtaleTotalDirectImage :
     (j.smallEtaleTotalDirectImage Λ).Faithful :=
   (j.fullyFaithfulSmallEtaleTotalDirectImage Λ).faithful
 
-/-- The counit `j^* Rj_* ⟶ 𝟭` of `j^* ⊣ Rj_*` is an isomorphism for an étale monomorphism `j`. -/
-instance isIso_smallEtaleDerivedAdjunction_counit :
-    IsIso (j.smallEtaleDerivedAdjunction Λ).counit :=
-  inferInstance
-
 /-- **Cohomology sheaves of `j_! K`**: `Hⁿ(j_! K) ≅ j_! Hⁿ(K)`. -/
 def smallEtaleDerivedExtensionByZeroCompHomologyIso (n : ℤ) :
     j.smallEtaleDerivedExtensionByZero Λ ⋙
@@ -117,7 +112,20 @@ def smallEtaleDerivedExtensionByZeroCompHomologyIso (n : ℤ) :
         j.smallEtaleExtensionByZero (ModuleCat.{u} Λ) :=
   (j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).mapDerivedCategoryCompHomologyFunctorIso n
 
-/-- **Degree-`n` restriction of derived `j_!`**: `j_!(F[n]) ≅ (j_! F)[n]`. -/
+@[simp]
+lemma smallEtaleDerivedExtensionByZeroCompHomologyIso_hom (n : ℤ) :
+    (j.smallEtaleDerivedExtensionByZeroCompHomologyIso Λ n).hom =
+      ((j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).mapDerivedCategoryCompHomologyFunctorIso
+        n).hom := by rfl
+
+@[simp]
+lemma smallEtaleDerivedExtensionByZeroCompHomologyIso_inv (n : ℤ) :
+    (j.smallEtaleDerivedExtensionByZeroCompHomologyIso Λ n).inv =
+      ((j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).mapDerivedCategoryCompHomologyFunctorIso
+        n).inv := by rfl
+
+/-- Derived `j_!` of a sheaf `F` placed in cohomological degree `n` is `j_! F` placed in
+degree `n`. -/
 def smallEtaleDerivedExtensionByZeroSingleIso (n : ℤ) :
     singleFunctor (Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)) n ⋙
         j.smallEtaleDerivedExtensionByZero Λ ≅
@@ -125,23 +133,58 @@ def smallEtaleDerivedExtensionByZeroSingleIso (n : ℤ) :
         singleFunctor (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) n :=
   (j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).mapDerivedCategorySingleFunctor n
 
-/-- For a sheaf `F` placed in degree `0`, the degree-`0` cohomology of `j_!(F[0])` is `j_! F`. -/
-def smallEtaleDerivedExtensionByZeroSingleHomologyZeroIso
-    (F : Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)) :
-    (homologyFunctor _ 0).obj
-        ((j.smallEtaleDerivedExtensionByZero Λ).obj ((singleFunctor _ 0).obj F)) ≅
-      (j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).obj F :=
-  ((j.smallEtaleDerivedExtensionByZeroCompHomologyIso Λ 0).app ((singleFunctor _ 0).obj F)) ≪≫
-    (j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).mapIso
-      ((singleFunctorCompHomologyFunctorIso _ 0).app F)
+@[simp]
+lemma smallEtaleDerivedExtensionByZeroSingleIso_hom (n : ℤ) :
+    (j.smallEtaleDerivedExtensionByZeroSingleIso Λ n).hom =
+      ((j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).mapDerivedCategorySingleFunctor n).hom :=
+  by rfl
 
-/-- For a sheaf `F` placed in degree `0`, all nonzero cohomology sheaves of `j_!(F[0])` vanish. -/
-theorem isZero_homologyFunctor_smallEtaleDerivedExtensionByZero_single_of_ne
-    (F : Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)) {n : ℤ} (hn : n ≠ 0) :
-    IsZero ((homologyFunctor _ n).obj
-      ((j.smallEtaleDerivedExtensionByZero Λ).obj ((singleFunctor _ 0).obj F))) :=
+@[simp]
+lemma smallEtaleDerivedExtensionByZeroSingleIso_inv (n : ℤ) :
+    (j.smallEtaleDerivedExtensionByZeroSingleIso Λ n).inv =
+      ((j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).mapDerivedCategorySingleFunctor n).inv :=
+  by rfl
+
+/-- For any integer `n`, the degree-`n` cohomology of derived `j_!` applied to a sheaf placed in
+cohomological degree `n` is naturally isomorphic to abelian `j_!`. -/
+def smallEtaleDerivedExtensionByZeroSingleHomologyIso (n : ℤ) :
+    singleFunctor (Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)) n ⋙
+        j.smallEtaleDerivedExtensionByZero Λ ⋙
+          homologyFunctor (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) n ≅
+      j.smallEtaleExtensionByZero (ModuleCat.{u} Λ) :=
+  Functor.isoWhiskerLeft _ (j.smallEtaleDerivedExtensionByZeroCompHomologyIso Λ n) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (singleFunctorCompHomologyFunctorIso _ n) _ ≪≫
+    Functor.leftUnitor _
+
+@[simp]
+lemma smallEtaleDerivedExtensionByZeroSingleHomologyIso_hom_app (n : ℤ)
+    (F : Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)) :
+    (j.smallEtaleDerivedExtensionByZeroSingleHomologyIso Λ n).hom.app F =
+      (j.smallEtaleDerivedExtensionByZeroCompHomologyIso Λ n).hom.app
+          ((singleFunctor _ n).obj F) ≫
+        (j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).map
+          ((singleFunctorCompHomologyFunctorIso _ n).hom.app F) := by
+  simp [smallEtaleDerivedExtensionByZeroSingleHomologyIso]
+
+@[simp]
+lemma smallEtaleDerivedExtensionByZeroSingleHomologyIso_inv_app (n : ℤ)
+    (F : Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)) :
+    (j.smallEtaleDerivedExtensionByZeroSingleHomologyIso Λ n).inv.app F =
+      (j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).map
+          ((singleFunctorCompHomologyFunctorIso _ n).inv.app F) ≫
+        (j.smallEtaleDerivedExtensionByZeroCompHomologyIso Λ n).inv.app
+          ((singleFunctor _ n).obj F) := by
+  simp [smallEtaleDerivedExtensionByZeroSingleHomologyIso]
+
+/-- For a sheaf `F` placed in cohomological degree `n`, the degree-`m` cohomology of derived `j_!`
+vanishes whenever `m ≠ n`. -/
+theorem isZero_homologyFunctor_obj_smallEtaleDerivedExtensionByZero_obj_singleFunctor_obj_of_ne
+    (F : Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)) {n m : ℤ} (h : m ≠ n) :
+    IsZero ((homologyFunctor _ m).obj
+      ((j.smallEtaleDerivedExtensionByZero Λ).obj ((singleFunctor _ n).obj F))) :=
   (j.smallEtaleExtensionByZero (ModuleCat.{u} Λ)).isZero_homologyFunctor_obj_mapDerivedCategory_obj
-    (isZero_homologyFunctor_obj_singleFunctor_obj F hn)
+    (isZero_homologyFunctor_obj_singleFunctor_obj F h)
 
 end ExtensionByZero
 
@@ -161,6 +204,22 @@ def smallEtaleDerivedExtensionByZeroCompEtaleStalkIso (s : Spec (.of Ω) ⟶ U) 
       (etaleStalk Λ s).mapDerivedCategory :=
   Functor.mapDerivedCategoryCompIso _ _ ≪≫
     NatIso.mapDerivedCategory (j.smallEtaleExtensionByZeroCompSheafFiberIso (ModuleCat.{u} Λ) s)
+
+theorem smallEtaleDerivedExtensionByZeroCompEtaleStalkIso_hom (s : Spec (.of Ω) ⟶ U) :
+    (j.smallEtaleDerivedExtensionByZeroCompEtaleStalkIso Λ s).hom =
+      (Functor.mapDerivedCategoryCompIso (j.smallEtaleExtensionByZero (ModuleCat.{u} Λ))
+          (etaleStalk Λ (s ≫ j))).hom ≫
+        NatTrans.mapDerivedCategory
+          (j.smallEtaleExtensionByZeroCompSheafFiberIso (ModuleCat.{u} Λ) s).hom := by
+  simp [smallEtaleDerivedExtensionByZeroCompEtaleStalkIso]
+
+theorem smallEtaleDerivedExtensionByZeroCompEtaleStalkIso_inv (s : Spec (.of Ω) ⟶ U) :
+    (j.smallEtaleDerivedExtensionByZeroCompEtaleStalkIso Λ s).inv =
+      NatTrans.mapDerivedCategory
+          (j.smallEtaleExtensionByZeroCompSheafFiberIso (ModuleCat.{u} Λ) s).inv ≫
+        (Functor.mapDerivedCategoryCompIso (j.smallEtaleExtensionByZero (ModuleCat.{u} Λ))
+          (etaleStalk Λ (s ≫ j))).inv := by
+  simp [smallEtaleDerivedExtensionByZeroCompEtaleStalkIso]
 
 /-- **Derived stalks of `j_! K` off the image of `j`**: at a geometric point `s : Spec Ω ⟶ X`
 whose image lies outside `Set.range j`, `(j_! K)_s = 0`. -/
@@ -193,6 +252,23 @@ def smallEtaleDerivedExtensionByZeroComp (j₁ : U ⟶ V) (j₂ : V ⟶ X)
       j₁.smallEtaleDerivedExtensionByZero Λ ⋙ j₂.smallEtaleDerivedExtensionByZero Λ :=
   NatIso.mapDerivedCategory (j₁.smallEtaleExtensionByZeroComp j₂ (ModuleCat.{u} Λ)) ≪≫
     (Functor.mapDerivedCategoryCompIso _ _).symm
+
+theorem smallEtaleDerivedExtensionByZeroComp_hom (j₁ : U ⟶ V) (j₂ : V ⟶ X)
+    [Etale j₁] [Mono j₁] [Etale j₂] [Mono j₂] :
+    (j₁.smallEtaleDerivedExtensionByZeroComp Λ j₂).hom =
+      NatTrans.mapDerivedCategory (j₁.smallEtaleExtensionByZeroComp j₂ (ModuleCat.{u} Λ)).hom ≫
+        (Functor.mapDerivedCategoryCompIso (j₁.smallEtaleExtensionByZero (ModuleCat.{u} Λ))
+          (j₂.smallEtaleExtensionByZero (ModuleCat.{u} Λ))).inv := by
+  simp [smallEtaleDerivedExtensionByZeroComp]
+
+theorem smallEtaleDerivedExtensionByZeroComp_inv (j₁ : U ⟶ V) (j₂ : V ⟶ X)
+    [Etale j₁] [Mono j₁] [Etale j₂] [Mono j₂] :
+    (j₁.smallEtaleDerivedExtensionByZeroComp Λ j₂).inv =
+      (Functor.mapDerivedCategoryCompIso (j₁.smallEtaleExtensionByZero (ModuleCat.{u} Λ))
+          (j₂.smallEtaleExtensionByZero (ModuleCat.{u} Λ))).hom ≫
+        NatTrans.mapDerivedCategory
+          (j₁.smallEtaleExtensionByZeroComp j₂ (ModuleCat.{u} Λ)).inv := by
+  simp [smallEtaleDerivedExtensionByZeroComp]
 
 /-- **Derived extension by zero vanishes off the image**: if the images of `i : Z ⟶ X` and of the
 étale monomorphism `j : U ⟶ X` are disjoint, then `i^* j_! K = 0`. -/
