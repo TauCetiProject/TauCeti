@@ -1,0 +1,109 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.IteratedFrobenius
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scale
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.LinearAlgebra.RootSystem.Reduced
+
+/-!
+# Homomorphisms from the additive group to a group with root groups
+
+Let `G` be an affine group of finite type over a domain `R` of exponential characteristic `p`, with
+projective cotangent space at the identity, a split maximal torus `T` and root groups
+`x_i : 𝔾ₐ → G` for a reduced root datum (`TauCeti.SplitMaximalTorus.RootGroups`). Let a
+diagonalizable group `D(X')` act on `G` through a homomorphism `D(X') → T` which is surjective, that
+is, injective on characters. Then every nontrivial homomorphism `y : 𝔾ₐ → G` which `D(X')`
+normalizes through a character `χ` of infinite order has the form `y(a) = x_i(c a ^ p ^ n)` for a
+root `i`, a constant `c ≠ 0` and some `n`, and the pullback of the root `i` to `D(X')` is
+`χ ^ p ^ n`.
+
+For the proof let `p ^ n` be the lowest positive degree of `y`
+(`BialgHom.exists_coeff_expChar_pow_ne_zero_and_forall_lt`). The coefficient of `y` in this degree
+is a tangent vector of weight `χ ^ p ^ n`, so it is a multiple of a root vector, and this gives `i`
+and `c`. Both sides of the equation have the weight `χ` and the same coefficients up to degree
+`p ^ n`. They are equal because no higher power of `χ` is a weight of `Lie G`, as the root datum is
+reduced.
+
+## Main results
+
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_eq_frobeniusBialgHom_pow_comp`: **a homomorphism
+  `𝔾ₐ → G` normalized by the torus is a root group composed with a scaling and a power of the
+  Frobenius endomorphism**.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), Chapters 21 (root groups) and 23 (isogenies of
+  root data).
+* T. A. Springer, *Linear Algebraic Groups*, 2nd ed. (1998), §9.6.
+-/
+
+public section
+
+open TauCeti.AdditiveGroup WithConv
+
+universe u v w
+
+namespace TauCeti.SplitMaximalTorus.RootGroups
+
+variable {R : Type u} [CommRing R] [IsDomain R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ}
+  {ι : Type v} {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus R H r}
+  {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
+  {X' : Type*} [CommGroup X'] {u : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* X'}
+
+/-- **Homomorphisms `𝔾ₐ → G` normalized by the torus.** Let the domain `R` have exponential
+characteristic `p`, and let `D(X') → T` be given by an injective map `u` of characters. A nontrivial
+homomorphism `y : 𝔾ₐ → G` on which `D(X')` acts through a character `χ` of infinite order is
+`a ↦ x_i(c a ^ p ^ n)` for a root `i` with `u(i) = χ ^ p ^ n` and a constant `c ≠ 0`. -/
+theorem exists_eq_frobeniusBialgHom_pow_comp [P.IsReduced] (p : ℕ) [ExpChar R p]
+    (hu : Function.Injective u) {χ : X'} (hχ : ¬IsOfFinOrder χ) {y : H →ₐc[R] SymmetricAlgebra R R}
+    (hy : y.HasConjugationWeight ((MonoidAlgebra.mapDomainBialgHom R u).comp T.coordinateMap.hom) χ)
+    (hne : y ≠ (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H)) :
+    ∃ (i : ι) (n : ℕ) (c : R), c ≠ 0 ∧ u (.ofAdd (P.root i)) = χ ^ p ^ n ∧
+      y = (frobeniusBialgHom R p ^ n).comp ((scaleBialgHom c).comp (D.rootHom i).hom) := by
+  obtain ⟨n, ⟨a, ha⟩, hlt⟩ := BialgHom.exists_coeff_expChar_pow_ne_zero_and_forall_lt p hne
+  have hp : 0 < p ^ n := pow_pos (expChar_pos R p) n
+  have hχ' {m : ℕ} (hm : 0 < m) : χ ^ m ≠ 1 := fun h ↦
+    hχ (isOfFinOrder_iff_pow_eq_one.mpr ⟨m, hm, h⟩)
+  -- The lowest coefficient is a tangent vector of weight `χ ^ p ^ n`.
+  obtain ⟨v, hv⟩ := y.exists_dual_cotangentSpace_eq_coeff hp.ne' hlt
+  have hvmem := hy.mem_adjointWeightSpace_pow hv
+  have hv0 : v ≠ 0 := by rintro rfl; exact ha (by rw [← hv, LinearMap.zero_apply])
+  obtain ⟨i, hi⟩ := D.exists_map_root_eq_of_adjointWeightSpace_ne_bot (hχ' hp)
+    (Submodule.ne_bot_iff _ |>.mpr ⟨v, hvmem, hv0⟩)
+  rw [← hi, Derivation.adjointWeightSpace_mapDomainBialgHom_comp_of_injective _ hu] at hvmem
+  obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨v, hvmem⟩
+  have hc' (b : H) : coeff R (p ^ n) (y b) = c * coeff R 1 ((D.rootHom i).hom b) := by
+    rw [← hv, ← show (D.rootSpaceEquiv i c : Module.Dual R _) = v from congrArg Subtype.val hc,
+      rootSpaceEquiv_apply_cotangentMap, smul_eq_mul, mul_comm]
+  refine ⟨i, n, c, ?_, hi,
+    hy.eq_of_forall_le_coeff_eq (N := p ^ n) ?_ (fun m hm ↦ ?_) fun m hm b ↦ ?_⟩
+  · rintro rfl
+    exact ha (by rw [hc', zero_mul])
+  · refine .frobeniusBialgHom_pow_comp p (.scale ?_ c)
+    rw [← hi]
+    exact (D.hasConjugationWeight i).mapDomainBialgHom_comp u
+  · -- A root `j` with `u(j) = m χ` would be proportional to `i` with the factor `m / p ^ n > 1`.
+    by_contra h
+    obtain ⟨j, hj⟩ := D.exists_map_root_eq_of_adjointWeightSpace_ne_bot (hχ' (hp.trans hm)) h
+    have hij : m • P.root i = p ^ n • P.root j := Multiplicative.ofAdd.injective <| hu <| by
+      simp only [ofAdd_nsmul, map_pow, hi, hj, ← pow_mul, mul_comm]
+    have := (P.eq_and_two_mul_eq_of_smul_root_eq_smul_root (a := (m : ℤ))
+      (b := ((p ^ n : ℕ) : ℤ)) (by lia) (by simpa only [natCast_zsmul] using hij)).2
+    lia
+  · rw [BialgHom.comp_apply, BialgHom.comp_apply, coeff_frobeniusBialgHom_pow,
+      coeff_scaleBialgHom]
+    obtain rfl | hm0 := eq_or_ne m 0
+    · simp [coeff_zero_eq_counit]
+    · obtain rfl | hlt' := hm.eq_or_lt
+      · rw [hc', ite_eq_left dvd_rfl, Nat.div_self hp, pow_one]
+      · rw [hlt m hm0 hlt', ite_eq_right (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hm0) hlt')]
+
+end TauCeti.SplitMaximalTorus.RootGroups

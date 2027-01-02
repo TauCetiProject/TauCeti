@@ -49,6 +49,8 @@ need neither smoothness nor connectedness.
   base change.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootProd_mul_mapDomain_mul_rootProd_inj`: the factors of a
   point of the open cell are unique.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mul_mapDomain_mul_rootPoints_inj`: the case of
+  the three factors in `U₋ᵢ T Uᵢ` for one root.
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_comp_openCellCoordinateMap_eq_iff`: the points of the
   open cell are the products of points of `U(-ψ)`, `T` and `U(ψ)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.isOpenImmersion_specMap_openCellCoordinateMap`: the
@@ -219,6 +221,23 @@ theorem rootProd_mul_mapDomain_mul_rootProd_inj (hf : Function.Injective f)
     (D.rootProd_mem_unipotent hpos b) (D.rootProd_mem_unipotent hpos b') h
   exact ⟨D.rootProd_injective hf hneg' h₁,
     BialgHom.mapDomain_injective_of_surjective _ T.surjective h₂, D.rootProd_injective he hpos h₃⟩
+
+/-- **The factors of a product in `U₋ᵢ T Uᵢ` are unique**: the point `x_{-i}(b) t x_i(a)` determines
+`a`, `b` and the point `t` of the torus. This is the uniqueness of the factorization for the coroot
+of `i`, with one root on each side. -/
+theorem rootPoints_mul_mapDomain_mul_rootPoints_inj (i : ι) {a a' b b' : A}
+    {t t' : WithConv ((DiagonalizableGroup.coordinateRing R
+      (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj →ₐ[R] A)} :
+    D.rootPoints (P.reflectionPerm i i) (.ofAdd b) * T.coordinateMap.hom.mapDomain t *
+        D.rootPoints i (.ofAdd a) =
+      D.rootPoints (P.reflectionPerm i i) (.ofAdd b') * T.coordinateMap.hom.mapDomain t' *
+        D.rootPoints i (.ofAdd a') ↔ b = b' ∧ t = t' ∧ a = a' := by
+  have h := D.rootProd_mul_mapDomain_mul_rootProd_inj (f := ![P.reflectionPerm i i]) (e := ![i])
+    (ψ := P.toLinearMap.coweightCocharacter (P.coroot i)) (Function.injective_of_subsingleton _)
+    (by simp [P.toLinearMap.pairing_coweightCocharacter]) (Function.injective_of_subsingleton _)
+    (by simp [P.toLinearMap.pairing_coweightCocharacter]) (a := ![b]) (a' := ![b'])
+    (b := ![a]) (b' := ![a']) (t := t) (t' := t')
+  simpa [rootProd_def] using h
 
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)] in
 /-- **The points of the open cell**, with values in any `R`-algebra, are the products of a point of

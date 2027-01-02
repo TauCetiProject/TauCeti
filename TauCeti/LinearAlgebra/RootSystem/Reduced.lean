@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.RootSystem.Basic
 
@@ -29,6 +30,8 @@ symmetric form of a simply-laced Cartan matrix.
 * `RootPairing.isReduced_of_pairing_comm`: a root pairing with symmetric pairings is reduced.
 * `RootPairing.root_eq_zero_of_root_eq_zero`: if a root of a reduced root pairing is zero, every
   root is zero.
+* `RootPairing.eq_and_two_mul_eq_of_smul_root_eq_smul_root`: if `a α = b β` for two roots of a
+  reduced root pairing and `2 (a + b) ≠ 0`, then `α = β` and `2 a = 2 b`.
 * `RootPairing.flip_isReduced`: in characteristic zero, a reduced root pairing on a finite index
   type has reduced coroots.
 * `RootPairing.ne_neg_of_root_eq_add_nsmul`: in a reduced root pairing in characteristic zero,
@@ -78,6 +81,21 @@ lemma root_eq_zero_of_root_eq_zero [P.IsReduced] {i : ι} (hi : P.root i = 0) (j
   · exact (Module.subsingleton R M).elim _ _
   simpa only [hi, neg_zero, or_self] using
     IsReduced.eq_or_eq_neg (P := P) j i fun hl ↦ hl.ne_zero 1 hi
+
+omit [IsDomain R] [NeZero (2 : R)] in
+/-- **Proportional roots of a reduced root pairing.** If the multiples of two roots by `a` and `b`
+agree, and `2 (a + b) ≠ 0`, then the roots agree and `2 a = 2 b`. The coefficient ring is arbitrary;
+if `2` is not a zero divisor, then the condition is `a ≠ -b` and the conclusion is `a = b`. Without
+reducedness a root can be twice another root, and `a = -b` is possible for opposite roots. -/
+theorem eq_and_two_mul_eq_of_smul_root_eq_smul_root [P.IsReduced] {i j : ι} {a b : R}
+    (hab : 2 * (a + b) ≠ 0) (h : a • P.root i = b • P.root j) : i = j ∧ 2 * a = 2 * b := by
+  have hli : ¬LinearIndependent R ![P.root i, P.root j] := fun hli ↦ hab <| by
+    rw [(hli.eq_zero_of_pair' h).1, (hli.eq_zero_of_pair' h).2, add_zero, mul_zero]
+  have h' := congrArg (P.coroot' j) h
+  obtain hij | hij := IsReduced.eq_or_eq_neg i j hli
+  · exact ⟨P.root.injective hij, by simpa [hij, mul_comm] using h'⟩
+  · simp only [hij, map_smul, map_neg, root_coroot'_eq_pairing, pairing_same, smul_eq_mul] at h'
+    exact (hab (by linear_combination -h')).elim
 
 omit [IsDomain R] [NeZero (2 : R)] in
 /-- In a reduced root pairing in characteristic zero, a root `k = j + n • s` with `n` a natural

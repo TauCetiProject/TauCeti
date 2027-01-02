@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.Group.OneParameterGauss
 import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
@@ -53,6 +54,8 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
   groups, for algebras in any universe.
 * `TauCeti.SplitMaximalTorus.RootGroups.opposite_mul_rootPoints`: the same relation in the other
   order.
+* `TauCeti.SplitMaximalTorus.RootGroups.map_corootPoints_eq_one`: a homomorphism from the points of
+  `G` that is trivial on `x_i` is trivial on the coroot `α_i^∨`.
 * `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mem_of_range_rootPoints_le`: a group of points
   which contains two opposite root groups contains the values of the coroot.
 * `TauCeti.SplitMaximalTorus.RootGroups.map_rootHom_reflectionPerm_comp_eq`: homomorphisms from `G`
@@ -240,6 +243,15 @@ theorem rootPoints_mul_opposite (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 +
         D.rootPoints i (.ofAdd (↑c⁻¹ * a)) := by
   simpa only [rootPoints_ofAdd, corootPoints_def] using
     BialgHom.hasOppositeRootRelation_one_iff.mp (D.hasOppositeRootRelation i A) a b c hc
+
+/-- A homomorphism on the `A`-points of `G` that is trivial on the root group of `i` is trivial on
+the coroot `α_i^∨`. -/
+theorem map_corootPoints_eq_one {M : Type*} [Monoid M] {i : ι} {q : WithConv (H →ₐ[R] A) →* M}
+    (hq : q.comp (D.rootPoints i) = 1) (c : Aˣ) : q (T.corootPoints P i c) = 1 :=
+  apply_eq_one_of_map_ofAdd_mul_map_ofAdd_eq (y := q.comp (D.rootPoints (P.reflectionPerm i i)))
+    (t := fun c ↦ q (T.corootPoints P i c)) (fun a b c hc ↦ by
+      simpa only [map_mul, MonoidHom.comp_apply] using
+        congrArg q (D.rootPoints_mul_opposite i a b c hc)) hq c
 
 /-- **Opposite root groups, in the other order.** If `1 + ab` is a unit `c`, then
 `x_{-i}(b) x_i(a) = x_i(a / c) α_i^∨(c)⁻¹ x_{-i}(b / c)`. -/

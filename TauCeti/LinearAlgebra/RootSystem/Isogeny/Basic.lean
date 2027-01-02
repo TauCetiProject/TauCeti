@@ -9,13 +9,17 @@ public import Mathlib.Data.PNat.Basic
 public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.RootSystem.Hom
+public import Mathlib.LinearAlgebra.RootSystem.Reduced
 
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.Dual.DoubleDual
+import TauCeti.LinearAlgebra.Dual.FiniteIndex
 import TauCeti.LinearAlgebra.FreeModule.Int
+import TauCeti.LinearAlgebra.PerfectPairing.Finite
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # Isogenies of root pairings
@@ -72,6 +76,8 @@ isogeny, which is what makes `f.comp f = smulId P p` the root-datum form of the 
   morphism.
 * `TauCeti.RootPairingIsogeny.ofHom`: a morphism of root data that is injective on both lattices as
   an isogeny with all exponents `1`.
+* `TauCeti.RootPairingIsogeny.ofWeightMap`: a map of weight lattices that matches roots and coroots
+  up to positive factors, as an isogeny of root data.
 * `TauCeti.RootPairingIsogeny.ofEquiv`: an equivalence of root pairings is an isogeny with all
   exponents `1`.
 
@@ -81,6 +87,8 @@ isogeny, which is what makes `f.comp f = smulId P p` the root-datum form of the 
   coweights has finite cokernel on weights.
 * `TauCeti.RootPairingIsogeny.exponent_mul_pairing`: the exponents intertwine the two Cartan
   matrices.
+* `TauCeti.RootPairingIsogeny.ext_weightMap`: in characteristic zero, in particular for root data
+  over `ℤ`, an isogeny onto a reduced root pairing is determined by its map of weight spaces.
 * `TauCeti.RootPairingIsogeny.comp_smulId`: every isogeny intertwines scaling on its source with
   scaling on its target, so scaling is central among the endo-isogenies of one pairing.
 * `TauCeti.RootPairingIsogeny.comp_ofEquiv_smulId_eq_iff`: an automorphism composed with a scaling
@@ -194,16 +202,6 @@ of coweights of a root datum have the same rank. -/
 def ofHom [Module.Finite ℤ M₂] (f : P.Hom Q)
     (hf : Function.Injective f.weightMap) (hf' : Function.Injective f.coweightMap) :
     RootPairingIsogeny P Q :=
-  have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
-  have : Module.IsReflexive ℤ M₂ := .of_isPerfPair Q.toLinearMap
-  have : Module.Finite ℤ M := .of_injective f.weightMap hf
-  have : Module.Finite ℤ N := .equiv P.flip.toPerfPair.symm
-  have hP : Module.finrank ℤ M = Module.finrank ℤ N := Module.finrank_of_isPerfPair P.toLinearMap
-  have hQ : Module.finrank ℤ M₂ = Module.finrank ℤ N₂ := Module.finrank_of_isPerfPair Q.toLinearMap
-  have hrank : Module.finrank ℤ M = Module.finrank ℤ M₂ :=
-    (LinearMap.finrank_le_finrank_of_injective hf).antisymm <| by
-      rw [hP, hQ]
-      exact LinearMap.finrank_le_finrank_of_injective hf'
   { weightMap := f.weightMap
     coweightMap := f.coweightMap
     indexEquiv := f.indexEquiv
@@ -211,9 +209,10 @@ def ofHom [Module.Finite ℤ M₂] (f : P.Hom Q)
     exponent_pos := by simp
     weightMap_injective := hf
     coweightMap_injective := hf'
-    weightMap_finiteIndex := LinearMap.finiteIndex_range_of_injective hf hrank
+    weightMap_finiteIndex :=
+      LinearMap.finiteIndex_range_left_of_isPerfPair P.toLinearMap Q.toLinearMap hf hf'
     coweightMap_finiteIndex :=
-      LinearMap.finiteIndex_range_of_injective hf' (by rw [← hP, ← hQ, hrank])
+      LinearMap.finiteIndex_range_right_of_isPerfPair P.toLinearMap Q.toLinearMap hf hf'
     weight_coweight_transpose := fun x y ↦ by
       simpa using LinearMap.congr_fun (f.weight_coweight_transpose_apply P Q y) x
     root_weightMap := by simp [RootPairing.Hom.root_weightMap_apply]
@@ -245,6 +244,89 @@ variable [Module.Finite ℤ M₂] (f : P.Hom Q)
   ext <;> simp [h]
 
 end OfHom
+
+section OfWeightMap
+
+variable {ι ι₂ M N M₂ N₂ : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup M₂]
+  [AddCommGroup N₂] {P : RootPairing ι ℤ M N} {Q : RootPairing ι₂ ℤ M₂ N₂}
+
+/-- **An isogeny of root data from its map of weight lattices.** Let `u` be an injective map of the
+weight lattices whose image has finite index. If `u` sends every root of `P` to a positive multiple
+of a root of `Q`, for a bijection of the roots, and matches the corresponding coroots up to the same
+factors, then `u` and its transpose form an isogeny. -/
+noncomputable def ofWeightMap [Module.Finite ℤ M₂] (u : M →ₗ[ℤ] M₂) (hu : Function.Injective u)
+    (hfin : u.range.toAddSubgroup.FiniteIndex) (e : ι ≃ ι₂) (c : ι → ℤ) (hc : ∀ i, 0 < c i)
+    (hroot : ∀ i, u (P.root i) = c i • Q.root (e i))
+    (hcoroot : ∀ i x, Q.coroot' (e i) (u x) = c i * P.coroot' i x) : RootPairingIsogeny P Q :=
+  let v : N₂ →ₗ[ℤ] N := P.toLinearMap.flip.toPerfPair.symm.toLinearMap ∘ₗ u.dualMap ∘ₗ
+    Q.toLinearMap.flip
+  have hv (x : M) (y : N₂) : Q.toLinearMap (u x) y = P.toLinearMap x (v y) := by simp [v]
+  have hinj : Function.Injective v := P.toLinearMap.flip.toPerfPair.symm.injective.comp <|
+    u.dualMap_injective_of_finiteIndex.comp
+      (LinearMap.IsPerfPair.bijective_right Q.toLinearMap).injective
+  { weightMap := u
+    coweightMap := v
+    indexEquiv := e
+    exponent := c
+    exponent_pos := hc
+    weightMap_injective := hu
+    coweightMap_injective := hinj
+    weightMap_finiteIndex := hfin
+    coweightMap_finiteIndex :=
+      LinearMap.finiteIndex_range_right_of_isPerfPair P.toLinearMap Q.toLinearMap hu hinj
+    weight_coweight_transpose := hv
+    root_weightMap := fun i ↦ by simpa only [Int.cast_id] using hroot i
+    coroot_coweightMap := fun i ↦ by
+      refine (LinearMap.IsPerfPair.bijective_right P.toLinearMap).injective
+        (LinearMap.ext fun x ↦ ?_)
+      rw [LinearMap.flip_apply, ← hv, map_zsmul, LinearMap.smul_apply, LinearMap.flip_apply]
+      simpa only [RootPairing.coroot', LinearMap.flip_apply, Int.cast_id, smul_eq_mul] using
+        hcoroot i x }
+
+section
+
+variable [Module.Finite ℤ M₂] {u : M →ₗ[ℤ] M₂} {hu : Function.Injective u}
+  {hfin : u.range.toAddSubgroup.FiniteIndex} {e : ι ≃ ι₂} {c : ι → ℤ} {hc : ∀ i, 0 < c i}
+  {hroot : ∀ i, u (P.root i) = c i • Q.root (e i)}
+  {hcoroot : ∀ i x, Q.coroot' (e i) (u x) = c i * P.coroot' i x}
+
+@[simp] theorem ofWeightMap_weightMap :
+    (ofWeightMap u hu hfin e c hc hroot hcoroot).weightMap = u :=
+  (rfl)
+
+/-- The map of coweight lattices of `ofWeightMap` is the transpose of the map of weight lattices. -/
+@[simp] theorem ofWeightMap_coweightMap :
+    (ofWeightMap u hu hfin e c hc hroot hcoroot).coweightMap =
+      P.toLinearMap.flip.toPerfPair.symm.toLinearMap ∘ₗ u.dualMap ∘ₗ Q.toLinearMap.flip :=
+  (rfl)
+
+@[simp] theorem ofWeightMap_indexEquiv :
+    (ofWeightMap u hu hfin e c hc hroot hcoroot).indexEquiv = e :=
+  (rfl)
+
+@[simp] theorem ofWeightMap_exponent :
+    (ofWeightMap u hu hfin e c hc hroot hcoroot).exponent = c :=
+  (rfl)
+
+end
+
+end OfWeightMap
+
+/-- **In characteristic zero, an isogeny onto a reduced root pairing is determined by its map of
+weight spaces.** The coefficient ring need not be a domain. -/
+theorem ext_weightMap [CharZero R] [Q.IsReduced]
+    {f g : RootPairingIsogeny P Q} (h : f.weightMap = g.weightMap) : f = g := by
+  have hi (i : ι) : f.indexEquiv i = g.indexEquiv i ∧ 2 * (f.exponent i : R) = 2 * g.exponent i :=
+    Q.eq_and_two_mul_eq_of_smul_root_eq_smul_root
+      (by exact_mod_cast (mul_pos two_pos (add_pos (f.exponent_pos i) (g.exponent_pos i))).ne')
+      (by rw [← f.root_weightMap, ← g.root_weightMap, h])
+  have hexp (i : ι) : 2 * f.exponent i = 2 * g.exponent i := by exact_mod_cast (hi i).2
+  refine RootPairingIsogeny.ext h ?_ (Equiv.ext fun i ↦ (hi i).1)
+    (funext fun i ↦ mul_left_cancel₀ two_ne_zero (hexp i))
+  refine LinearMap.ext fun y ↦ (LinearMap.IsPerfPair.bijective_right P.toLinearMap).injective ?_
+  ext x
+  rw [LinearMap.flip_apply, LinearMap.flip_apply, ← f.weight_coweight_transpose, h,
+    g.weight_coweight_transpose]
 
 /-- The exponents of an isogeny intertwine the Cartan matrices of its source and target. -/
 theorem exponent_mul_pairing (f : RootPairingIsogeny P Q) (i j : ι) :

@@ -36,6 +36,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
 * `BialgHom.cocharacter_id_comp`: composition with a diagonalizable-group cocharacter.
 * `BialgHom.cocharacter_injective`: distinct cocharacters of a closed subgroup `D(X)` give distinct
   cocharacters of `G`.
+* `BialgHom.eq_of_pointsHom_cocharacter_eq`: they are determined by their value at one unit of
+  infinite order.
 * `BialgHom.exists_cocharacter_eq_iff`: the cocharacters of `G` which factor through a closed
   subgroup `D(X)` are those of the form `π.cocharacter ψ`, over a base with connected spectrum.
 * `BialgHom.eq_of_forall_cocharacter_id_apply_eq`: the cocharacters of `D(X)` together separate the
@@ -308,6 +310,24 @@ theorem cocharacter_injective [Nontrivial R] {π : H →ₐc[R] MonoidAlgebra R 
     rw [← cocharacter_id_comp, comp_apply, hx, cocharacter_id_single]
   exact Multiplicative.toAdd.injective (AddMonoidAlgebra.single_left_injective one_ne_zero
     ((hsingle ψ).symm.trans ((DFunLike.congr_fun h x).trans (hsingle ψ'))))
+
+/-- **A cocharacter of a closed diagonalizable subgroup `D(X)` is determined by its value at one
+unit of infinite order**, in an arbitrary `R`-algebra `A`. For cocharacters of `G` that need not
+factor through a common `D(X)` this is `BialgHom.eq_of_pointsHom_eq`, where `A` is a domain that
+contains `R`. -/
+theorem eq_of_pointsHom_cocharacter_eq {A : Type*} [CommRing A] [Algebra R A]
+    {π : H →ₐc[R] MonoidAlgebra R X} (hπ : Function.Surjective π) {ψ ψ' : X →* Multiplicative ℤ}
+    {u : Aˣ} (hu : ¬IsOfFinOrder u) (h : Cocharacter.pointsHom A (π.cocharacter ψ) u =
+      Cocharacter.pointsHom A (π.cocharacter ψ') u) : ψ = ψ' := by
+  rw [pointsHom_cocharacter, pointsHom_cocharacter] at h
+  refine MonoidHom.ext fun χ ↦ ?_
+  -- Compare the values of the two points of `D(X)` at the character `χ`.
+  have h1 := DFunLike.congr_fun (congrArg (DiagonalizableGroup.pointsMulEquiv (R := R))
+    (mapDomain_injective_of_surjective π hπ h)) χ
+  rw [DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom,
+    DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom] at h1
+  simpa only [DiagonalizableGroup.pairing_def, Multiplicative.toAdd.injective.eq_iff] using
+    injective_zpow_iff_not_isOfFinOrder.mpr hu h1
 
 /-- **The cocharacters of `G` which factor through a closed diagonalizable subgroup** `D(X)`: over a
 base with connected spectrum, a cocharacter `l` of `G` comes from a cocharacter of `D(X)` exactly

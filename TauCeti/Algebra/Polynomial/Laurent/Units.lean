@@ -37,6 +37,7 @@ homomorphism `μ_n(R[T;T⁻¹]) → μ_n(R)` on roots of unity, split by the con
 * `LaurentPolynomial.isUnit_C`: `C r` is a unit if and only if `r` is.
 * `LaurentPolynomial.isUnit_natCast`: a natural number is a unit in `R[T;T⁻¹]` if and only if it is
   a unit in `R`.
+* `LaurentPolynomial.not_isOfFinOrder_genericUnit`: the generic unit `T` has infinite order.
 * `LaurentPolynomial.isUnit_natCast_of_coprime`: over a division semiring of exponential
   characteristic `p`, a nonzero natural number coprime to `p` is a unit in `K[T;T⁻¹]`.
 * `LaurentPolynomial.isUnit_iff`: over a commutative ring without zero divisors, the units of
@@ -74,6 +75,13 @@ theorem isUnit_C {r : R} : IsUnit (C r : R[T;T⁻¹]) ↔ IsUnit r :=
 @[simp]
 theorem isUnit_natCast {n : ℕ} : IsUnit (n : R[T;T⁻¹]) ↔ IsUnit (n : R) := by
   rw [← map_natCast (C : R →+* R[T;T⁻¹]), isUnit_C]
+
+/-- Over a nonzero semiring, the generic unit `T` has infinite order. -/
+theorem not_isOfFinOrder_genericUnit [Nontrivial R] : ¬IsOfFinOrder (genericUnit R) :=
+  injective_zpow_iff_not_isOfFinOrder.mp fun m n h ↦
+    AddMonoidAlgebra.single_left_injective one_ne_zero <| by
+      simpa only [single_eq_C_mul_T, genericUnit_zpow_val] using
+        congrArg (fun u : R[T;T⁻¹]ˣ ↦ C 1 * (u : R[T;T⁻¹])) h
 
 end Semiring
 
