@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -39,6 +41,10 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
   products with the nearby pieces of a partition.
+* `TauCeti.IsHomogeneousDyadicFamily.exists_norm_pow_mul_sum_norm_iteratedFDeriv_le`: the sums
+  `‖ξ‖ ^ k ∑ⱼ ‖D^k ψⱼ(ξ)‖` are bounded uniformly in `ξ`.
+* `TauCeti.IsHomogeneousDyadicPartition.eventually_sum_eq_one`: large finite partial sums of a
+  partition equal `1` on a given annulus.
 * `TauCeti.isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: the family of dilates of a function
   supported in an annulus.
 * `TauCeti.isHomogeneousDyadicPartition_telescope`: the partition of a cutoff function.
@@ -143,7 +149,79 @@ theorem exists_eq_sum_Ico_mul (hψ : IsHomogeneousDyadicFamily ψ)
   rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hk
   omega
 
+/-- **Scale-invariant bounds on sums of derivatives.** At each point only boundedly many pieces of a
+homogeneous dyadic family are active, and the derivatives of order `k` of the active pieces are
+`O(‖ξ‖ ^ (-k))`. So the sums `‖ξ‖ ^ k ∑ⱼ ‖D^k ψⱼ(ξ)‖` over finite sets of indices are bounded
+uniformly in `ξ`. -/
+theorem exists_norm_pow_mul_sum_norm_iteratedFDeriv_le (hψ : IsHomogeneousDyadicFamily ψ)
+    (k : ℕ) : ∃ C : ℝ, ∀ (t : Finset ℤ) (ξ : E),
+      ‖ξ‖ ^ k * ∑ j ∈ t, ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≤ C := by
+  classical
+  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
+  have hB0 : 0 ≤ B := by simpa using (norm_nonneg _).trans (hB 0 0)
+  -- The bounds on the support are closed conditions, so they hold where a derivative is nonzero.
+  have hsupp (j : ℤ) (ξ : E) (h : ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≠ 0) :
+      ‖ξ‖ ≤ 2 ^ j * b ∧ 2 ^ j * a ≤ ‖ξ‖ :=
+    closure_minimal (t := {ξ : E | ‖ξ‖ ≤ 2 ^ j * b ∧ 2 ^ j * a ≤ ‖ξ‖}) (fun ξ hξ ↦ hab j ξ hξ)
+      ((isClosed_le continuous_norm continuous_const).inter
+        (isClosed_le continuous_const continuous_norm))
+      (support_iteratedFDeriv_subset k (norm_ne_zero_iff.1 h))
+  obtain ⟨L, hL⟩ := pow_unbounded_of_one_lt (b / a) (one_lt_two (α := ℝ))
+  rw [div_lt_iff₀ ha] at hL
+  refine ⟨L * (|b| ^ k * B), fun t ξ ↦ ?_⟩
+  have hcard := card_filter_ne_zero_le_of_mul_eq_zero
+    (f := fun j ↦ ‖iteratedFDeriv ℝ k (ψ j) ξ‖) (e := id) Function.injective_id (L := L)
+    (fun i j hij ↦ by
+      by_contra h
+      have hi := (hsupp i ξ (left_ne_zero_of_mul h)).1
+      have hj := (hsupp j ξ (right_ne_zero_of_mul h)).2
+      refine (hj.trans hi).not_gt ?_
+      calc (2 : ℝ) ^ i * b < 2 ^ i * (2 ^ L * a) := by gcongr
+        _ = 2 ^ (i + L) * a := by rw [zpow_add₀ two_ne_zero, zpow_natCast, mul_assoc]
+        _ ≤ 2 ^ j * a := by gcongr; exacts [one_le_two, hij]) t
+  rw [← Finset.sum_filter_ne_zero, Finset.mul_sum]
+  calc ∑ j ∈ t with ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≠ 0, ‖ξ‖ ^ k * ‖iteratedFDeriv ℝ k (ψ j) ξ‖
+      ≤ (t.filter fun j ↦ ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≠ 0).card • (|b| ^ k * B) := by
+        refine Finset.sum_le_card_nsmul _ _ _ fun j hj ↦ ?_
+        have hξ : ‖ξ‖ ≤ 2 ^ j * |b| := (hsupp j ξ (Finset.mem_filter.1 hj).2).1.trans <| by
+          gcongr; exact le_abs_self b
+        calc ‖ξ‖ ^ k * ‖iteratedFDeriv ℝ k (ψ j) ξ‖ ≤ (2 ^ j * |b|) ^ k * (B / (2 ^ j) ^ k) := by
+              gcongr; exact hB j ξ
+          _ = |b| ^ k * B := by rw [mul_pow]; field_simp
+    _ ≤ L * (|b| ^ k * B) := by rw [nsmul_eq_mul]; gcongr
+
 end IsHomogeneousDyadicFamily
+
+/-- **The partial sums of a homogeneous dyadic partition are eventually `1` on annuli.** For
+`0 < r` and every `R`, all sufficiently large finite partial sums of a homogeneous dyadic partition
+equal `1` on the closed annulus `r ≤ ‖ξ‖ ≤ R`. -/
+theorem IsHomogeneousDyadicPartition.eventually_sum_eq_one {ψ : ℤ → E → ℝ}
+    (hψ : IsHomogeneousDyadicPartition ψ) {r : ℝ} (hr : 0 < r) (R : ℝ) :
+    ∀ᶠ t : Finset ℤ in atTop, ∀ ξ : E, r ≤ ‖ξ‖ → ‖ξ‖ ≤ R → ∑ j ∈ t, ψ j ξ = 1 := by
+  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  have hb : 0 < max b 1 := lt_max_of_lt_right one_pos
+  -- Only the pieces with `r / b ≤ 2^j ≤ R / a` meet the annulus.
+  obtain ⟨m, hm⟩ := ((tendsto_zpow_atBot_nhds_zero_of_one_lt (one_lt_two (α := ℝ))).eventually
+    (gt_mem_nhds (div_pos hr hb))).exists
+  obtain ⟨n, hn⟩ := ((tendsto_zpow_atTop_atTop_of_one_lt
+    (one_lt_two (α := ℝ))).eventually_gt_atTop (R / a)).exists
+  rw [lt_div_iff₀ hb] at hm
+  rw [div_lt_iff₀ ha] at hn
+  filter_upwards [eventually_ge_atTop (Finset.Icc m n)] with t ht ξ hrξ hξR
+  refine (hasSum_sum_of_ne_finset_zero fun j hj ↦ ?_).unique
+    (hψ.hasSum (norm_pos_iff.1 (hr.trans_le hrξ)))
+  by_contra h
+  obtain ⟨hle, hge⟩ := hab j ξ h
+  have hj' : ¬ (m ≤ j ∧ j ≤ n) := fun h' ↦ hj (ht (Finset.mem_Icc.2 h'))
+  rw [not_and_or, not_le, not_le] at hj'
+  rcases hj' with hj' | hj'
+  · have : (2 : ℝ) ^ j * b ≤ 2 ^ m * max b 1 :=
+      calc (2 : ℝ) ^ j * b ≤ 2 ^ j * max b 1 := by gcongr; exact le_max_left _ _
+        _ ≤ 2 ^ m * max b 1 := by gcongr; exact one_le_two
+    linarith
+  · have : (2 : ℝ) ^ n * a ≤ 2 ^ j * a := by gcongr; exact one_le_two
+    linarith
 
 /-! ### Dilates of one function and the partition of a cutoff function -/
 

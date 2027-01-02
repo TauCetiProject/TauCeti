@@ -25,7 +25,7 @@ decomposition `u = ∑_{j ∈ ℤ} Pⱼ u` holds modulo polynomials, and in whic
 spaces `\dot B^s_{p,q}` are spaces of distributions modulo polynomials: the homogeneous blocks
 `Pⱼ` see `u` only modulo distributions whose Fourier transform vanishes on `E \ {0}`
 (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_of_isVanishingOn_fourier_sub`), and the
-reconstruction `TemperedDistribution.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_add`
+reconstruction `TauCeti.IsHomogeneousDyadicPartition.exists_hasSum_fourierMultiplierCLM_add`
 recovers `u` modulo the same class. Both hold for distributions with values in any normed space
 `F`, and so does the characterization here.
 
@@ -65,6 +65,8 @@ equivalence, which gives the characterization
   `postcomp_toSpanSingleton_smulLeftCLM_prod_inner_mem_polynomialFunctions`, the constants
   `postcomp_toSpanSingleton_toTemperedDistribution_volume_mem_polynomialFunctions`, and the
   closure under multiplication by linear forms `smulLeftCLM_inner_mem_polynomialFunctions`.
+* `TemperedDistribution.isClosed_polynomialFunctions`: the polynomial functions are closed in
+  `𝓢'(E, F)`.
 * `TemperedDistribution.polynomialFunctions_complex_eq_span`: the scalar polynomial functions are
   spanned by the products of linear forms, with the scalar monomials
   `smulLeftCLM_prod_inner_mem_polynomialFunctions` and the constant
@@ -255,6 +257,18 @@ theorem dsupport_fourier_subset_singleton_zero_iff_mem_polynomialFunctions {u : 
   rw [← isVanishingOn_fourier_compl_zero_iff_mem_polynomialFunctions,
     Distribution.TemperedDistribution.isVanishingOn_iff_disjoint_dsupport _ isOpen_compl_singleton,
     disjoint_compl_left_iff_subset]
+
+/-- The polynomial functions form a closed subspace of `𝓢'(E, F)`, being the distributions whose
+Fourier transform vanishes on `E \ {0}`. So the quotient `𝓢'(E, F) ⧸ polynomialFunctions E F`, in
+which homogeneous function spaces live, is Hausdorff. -/
+instance isClosed_polynomialFunctions : IsClosed (polynomialFunctions E F : Set 𝓢'(E, F)) := by
+  have h : (polynomialFunctions E F : Set 𝓢'(E, F)) =
+      ⋂ (f : 𝓢(E, ℂ)) (_ : tsupport f ⊆ {0}ᶜ), {u : 𝓢'(E, F) | (𝓕 u : 𝓢'(E, F)) f = 0} := by
+    ext u
+    simp [← isVanishingOn_fourier_compl_zero_iff_mem_polynomialFunctions, IsVanishingOn]
+  rw [h]
+  exact isClosed_iInter fun f ↦ isClosed_iInter fun _ ↦ isClosed_eq
+    (continuous_eval_const (F := 𝓢'(E, F)) (𝓕 f : 𝓢(E, ℂ))) continuous_const
 
 section Coordinates
 

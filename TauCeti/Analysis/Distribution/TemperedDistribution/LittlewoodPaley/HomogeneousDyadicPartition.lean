@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.HomogeneousDyadicPartition
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.HomogeneousPartition
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.Symbol
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
@@ -44,7 +45,6 @@ The homogeneous Littlewood–Paley blocks of a bump function
 
 ## Main declarations
 
-* `TauCeti.IsHomogeneousDyadicFamily.hasTemperateGrowth_ofReal`: the pieces are Fourier multipliers.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_integral_norm_fourierInv_le`: the `L¹` kernel bound.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_fourierMultiplierCLM_eq_and_norm_le`: the `Lᵖ` bound.
 * `TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`: the blocks of a
@@ -70,14 +70,6 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E]
 
 namespace IsHomogeneousDyadicFamily
-
-/-- The pieces of a homogeneous dyadic family, as complex-valued functions, have temperate growth,
-so they are Fourier multipliers. -/
-theorem hasTemperateGrowth_ofReal [NormedSpace ℝ E] {ψ : ℤ → E → ℝ}
-    (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) : (fun ξ ↦ (ψ j ξ : ℂ)).HasTemperateGrowth :=
-  Complex.hasTemperateGrowth_ofReal.comp <| .of_norm_iteratedFDeriv_le (hψ.contDiff j) fun k ↦
-    have ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
-    ⟨B / (2 ^ j) ^ k, hB j⟩
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {ψ : ℤ → E → ℝ}
