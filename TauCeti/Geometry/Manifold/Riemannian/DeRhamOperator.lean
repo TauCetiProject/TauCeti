@@ -608,7 +608,7 @@ theorem coe_lie_deRhamOperator_piMap_funSMulₗ_mul_add_mul_apply (f g : C^∞�
   set b := LinearMap.piMap fun j : Fin (m + 1) ↦ funSMulₗ (F := ℝ) (k := j) f
   set c := LinearMap.piMap fun j : Fin (m + 1) ↦ funSMulₗ (F := ℝ) (k := j) g
   -- Since `[[a, b], c] = 0`, `[[a², b], c] = [a, c] [a, b] + [a, b] [a, c]`.
-  have key := lie_lie_mul_self a b c
+  have key := mul_lie_lie a a b c
   rw [lie_lie_deRhamOperator_piMap_funSMulₗ_eq_zero, mul_zero, zero_mul, add_zero, zero_add] at key
   rw [add_comm (⁅a, b⁆ * ⁅a, c⁆), ← key, Module.End.mul_eq_comp, deRhamOperator_comp_deRhamOperator]
   have h := coe_lie_lie_hodgeLaplacian_funSMulₗ o (k := j) (l := m - j) (by omega) f g (α j)

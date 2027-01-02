@@ -148,7 +148,7 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair
       (.nat_of_hasUniqueDiv two_ne_zero) (.nat_of_hasUniqueDiv three_ne_zero)
       (.nat_of_hasUniqueDiv (Nat.factorial_ne_zero _))
       (.nat_of_hasUniqueDiv (Nat.factorial_ne_zero _))
-  let kz := ky * (kx + 1)
+  let kz := ky * (kx + 1) - 1
   let N := kx + ky + kz + 2 * kx + 2 * ky
   rw [baseChangeExp_of_pow_eq_zero x M hMx (k := N) (pow_eq_zero_of_le (by omega) hkx),
     baseChangeExp_of_pow_eq_zero y M hMy (k := N) (pow_eq_zero_of_le (by omega) hky),

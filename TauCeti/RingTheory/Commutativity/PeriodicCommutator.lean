@@ -151,7 +151,8 @@ private theorem mul_comm_of_commutator_pow_eq_self_of_isDomain {D : Type*} [Ring
   have := Fact.mk (ringChar_prime h hab)
   obtain ⟨u, ⟨n, hn, hun⟩, z, hz⟩ : ∃ u : D, (∃ n ≥ 2, u ^ n = u) ∧ ∃ z, u * z ≠ z * u := by
     by_contra! hc
-    exact hab (mul_comm_of_forall_commutator_commute (fun x y z => hc _ (h x y) z) a b)
+    exact hab (mul_comm_of_forall_commutator_commute (fun _ => mul_self_eq_zero.mp)
+      (fun x y => hc _ (h x y) y) a b)
   obtain ⟨K, hKfin, huK, hKu, hKconj⟩ := exists_finite_subring (ringChar D) hn hun
   let : Field K := (Finite.isDomain_to_isField K).toField
   have hq : u ^ Nat.card K = u := by

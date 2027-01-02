@@ -36,6 +36,7 @@ are `(1 + x) ^ n = 1 + n • x`. For scalars `s` and `t` of square zero, the fac
 * `TauCeti.one_sub_mul_one_add_of_mul_self_eq_zero`,
   `TauCeti.one_add_mul_one_sub_of_mul_self_eq_zero`: `(1 ∓ x) (1 ± x) = 1` when `x * x = 0`, so
   `1 + x` is a unit with inverse `1 - x`.
+* `Units.val_inv_eq_one_sub`: a unit `1 + x` with `x * x = 0` has inverse `1 - x`.
 * `TauCeti.oneAddSmulUnit`: for a square-zero scalar `e`, the units `1 + e • b` multiply
   by adding their parameters (`TauCeti.oneAddSmulUnit_mul_oneAddSmulUnit`), and homomorphisms
   compatible with the scalars act on the parameters (`TauCeti.map_val_oneAddSmulUnit`).
@@ -109,6 +110,11 @@ theorem one_add_mul_one_sub_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0
     (1 + x) * (1 - x) = 1 := by
   rw [← (Commute.one_left x).mul_self_sub_mul_self_eq, one_mul, hx, sub_zero]
 
+/-- A unit of the form `1 + x` with `x * x = 0` has inverse `1 - x`. -/
+theorem _root_.Units.val_inv_eq_one_sub [Ring A] (u : Aˣ) (x : A) (hu : (u : A) = 1 + x)
+    (hx : x * x = 0) : (↑u⁻¹ : A) = 1 - x :=
+  Units.inv_eq_of_mul_eq_one_right (hu ▸ one_add_mul_one_sub_of_mul_self_eq_zero hx)
+
 /-- **Exchanging two first-order factors.** If the scalars `s` and `t` satisfy `s * s = 0` and
 `t * t = 0`, then exchanging `1 + s • X` and `1 + t • Y` costs the factor
 `1 + (s * t) • (X * Y - Y * X)`. -/
@@ -129,9 +135,9 @@ theorem one_add_smul_mul_one_add_smul_of_mul_self_eq_zero {C : Type*} [CommSemir
 /-- If a unit `u` is `1 + x` with `x ^ 2 = 0`, then `u ^ n = 1 + n • x` for every integer `n`. -/
 theorem val_zpow_of_val_eq_one_add_of_sq_eq_zero [Ring A] {u : Aˣ} {x : A}
     (hu : (u : A) = 1 + x) (hx : x ^ 2 = 0) (n : ℤ) : ((u ^ n : Aˣ) : A) = 1 + n • x := by
-  have hinv : ((u⁻¹ : Aˣ) : A) = 1 + -x :=
-    Units.inv_eq_of_mul_eq_one_right <| by
-      rw [hu, ← sub_eq_add_neg, one_add_mul_one_sub_of_mul_self_eq_zero (by rw [← sq, hx])]
+  have hinv : ((u⁻¹ : Aˣ) : A) = 1 + -x := by
+    rw [← sub_eq_add_neg]
+    exact Units.val_inv_eq_one_sub u x hu (by rw [← sq, hx])
   cases n with
   | ofNat m =>
     rw [Int.ofNat_eq_natCast, zpow_natCast, Units.val_pow_eq_pow_val, hu,
