@@ -29,13 +29,15 @@ hypothesis for a pair of observations is the set of the products `μ.prod ν` fo
 the products need not be a product. The same holds for finite families of observations.
 
 The conditions on e-variables and numeraires are written out in the statements, except in
-`TauCeti.IsEVar.mul_prod`.
+`TauCeti.IsEVar.mul_prod` and `TauCeti.IsEVar.lintegral_prod_left`.
 
 ## Main results
 
 * `TauCeti.lintegral_prod_mul_le_one`, `TauCeti.lintegral_pi_prod_le_one`: products of e-variables
   are e-variables.
 * `TauCeti.IsEVar.mul_prod`: the case of two observations, for the predicate `TauCeti.IsEVar`.
+* `TauCeti.IsEVar.lintegral_prod_left`: integrating an e-variable for the products over the first
+  observation, against a measure of `S`, gives an e-variable for `T`.
 * `TauCeti.lintegral_div_mul_le_measure_prod`, `TauCeti.lintegral_div_prod_le_measure_pi`: products
   of numeraires are numeraires.
 * `TauCeti.lintegral_div_mul_le_mul`, `TauCeti.lintegral_div_prod_le_prod`: the same for arbitrary
@@ -110,6 +112,17 @@ variable {𝓧 𝓨 : Type*} {m𝓧 : MeasurableSpace 𝓧} {m𝓨 : MeasurableS
   {S : Set (Measure 𝓧)} {T : Set (Measure 𝓨)} {P : Measure 𝓧} {Q : Measure 𝓨}
   {X : 𝓧 → ℝ≥0∞} {Y : 𝓨 → ℝ≥0∞} {a b : ℝ≥0∞}
 
+/-- Let `Z` be an e-variable for the products `μ.prod ν` with `μ ∈ S` and `ν ∈ T`. For `μ ∈ S`,
+the integral `y ↦ ∫⁻ x, Z (x, y) ∂μ` over the first observation is an e-variable for `T`. The
+measure `μ` and those of `T` are s-finite. -/
+theorem IsEVar.lintegral_prod_left {Z : 𝓧 × 𝓨 → ℝ≥0∞} (hZ : IsEVar Z (image2 Measure.prod S T))
+    {μ : Measure 𝓧} [SFinite μ] (hμ : μ ∈ S) (hT : ∀ ν ∈ T, SFinite ν) :
+    IsEVar (fun y ↦ ∫⁻ x, Z (x, y) ∂μ) T := by
+  refine ⟨hZ.measurable.lintegral_prod_left', fun ν hν ↦ ?_⟩
+  have := hT ν hν
+  rw [← lintegral_prod_symm' _ hZ.measurable]
+  exact hZ.lintegral_le_one (mem_image2_of_mem hμ hν)
+
 /-- Let `a` and `b` be finite. Suppose that the e-variables for `S` have integral at most `a` for
 `P`, and that the e-variables for `T` have integral at most `b` for `Q`. Then the e-variables for
 the products `μ.prod ν`, `μ ∈ S` and `ν ∈ T`, have integral at most `a * b` for `P.prod Q`. The
@@ -125,10 +138,9 @@ theorem lintegral_prod_le_mul_of_forall_lintegral_le [SFinite Q]
   refine lintegral_le_mul_of_forall_lintegral_le ha hb hP hZ.lintegral_prod_right' fun μ hμ ↦ ?_
   have := hS μ hμ
   rw [lintegral_lintegral_swap (f := fun x y ↦ Z (x, y)) hZ.aemeasurable]
-  refine hQ _ hZ.lintegral_prod_left' fun ν hν ↦ ?_
-  have := hT ν hν
-  rw [← lintegral_prod_symm' _ hZ]
-  exact hZST μ hμ ν hν
+  have hZS : IsEVar Z (image2 Measure.prod S T) := ⟨hZ, forall_mem_image2.2 hZST⟩
+  have hZμ := hZS.lintegral_prod_left hμ hT
+  exact hQ _ hZμ.measurable hZμ.lintegral_le_one
 
 /-- **Products of e-variables.** If `X` is an e-variable for `S` and `Y` one for `T`, then
 `(x, y) ↦ X x * Y y` is an e-variable for the products `μ.prod ν` with `μ ∈ S` and `ν ∈ T`. The
