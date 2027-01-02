@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Algebra.Group.Subgroup.SplitKernel
 
 /-!
@@ -27,6 +27,9 @@ its own name can be used directly.
 * `ContinuousMulEquiv.kerProdOfRightInverseOfCommute` and
   `ContinuousAddEquiv.kerProdOfRightInverseOfCommute`: the splitting `G ≃ₜ* N × H` determined by a
   section `s` which commutes with the kernel.
+* `ContinuousMulEquiv.quotientRangeHomeomorphOfRightInverseOfCommute` and
+  `ContinuousAddEquiv.quotientRangeHomeomorphOfRightInverseOfCommute`: the homeomorphism
+  `G ⧸ A ≃ₜ N`, where `A` is the image of `s`.
 * `ContinuousMulEquiv.kerProdOfRightInverse` and `ContinuousAddEquiv.kerProdOfRightInverse`: the
   splitting for a commutative group `G`.
 
@@ -98,6 +101,49 @@ theorem kerProdOfRightInverseOfCommute_symm_apply (p : N × H) :
     (kerProdOfRightInverseOfCommute f s hs hc hN).symm p = p.1 * s p.2 :=
   (f : G →* H).mulEquivKerProdOfRightInverse_symm_apply (s : H →* G) hs _
     (⟨p.1, (hN p.1).1 p.1.property⟩, p.2)
+
+/-- **The quotient by the image of the section is the kernel.** For a continuous homomorphism
+`f : G →ₜ* H` of topological groups with a continuous homomorphic right inverse `s` whose values
+commute with the kernel `N` of `f`, the map `x A ↦ x · s(f x)⁻¹` is a homeomorphism from the coset
+space of the image `A` of `s` to `N`. Its inverse is induced by the inclusion of `N`. -/
+@[to_additive quotientRangeHomeomorphOfRightInverseOfCommute /-- **The quotient by the image of the
+section is the kernel.** For a continuous homomorphism `f : G →ₜ+ H` of topological additive groups
+with a continuous homomorphic right inverse `s` whose values commute with the kernel `N` of `f`, the
+map `x + A ↦ x - s(f x)` is a homeomorphism from the coset space of the image `A` of `s` to `N`. Its
+inverse is induced by the inclusion of `N`. -/]
+def quotientRangeHomeomorphOfRightInverseOfCommute {A : Subgroup G}
+    (hA : (s : H →* G).range = A) : G ⧸ A ≃ₜ N where
+  toFun := Quotient.lift (fun x ↦ (kerProdOfRightInverseOfCommute f s hs hc hN x).1) fun x y h ↦ by
+    obtain ⟨t, ht⟩ := hA.ge (QuotientGroup.leftRel_apply.1 h)
+    obtain rfl : y = x * s t := by rw [← MonoidHom.coe_ofClass s, ht, mul_inv_cancel_left]
+    ext
+    simp [hs t]
+  invFun n := (n : G)
+  left_inv := QuotientGroup.mk_surjective.forall.2 fun x ↦ QuotientGroup.eq.2 <| hA.le
+    ⟨f x, by simp⟩
+  right_inv n := by
+    ext
+    simp [(hN n).1 n.property]
+  continuous_toFun := Continuous.quotient_lift
+    (continuous_fst.comp (kerProdOfRightInverseOfCommute f s hs hc hN).continuous) _
+  continuous_invFun := QuotientGroup.continuous_mk.comp continuous_subtypeVal
+
+/-- The homeomorphism `G ⧸ A ≃ₜ N` sends the coset of `x` to `x · s(f x)⁻¹`. -/
+@[to_additive (attr := simp) coe_quotientRangeHomeomorphOfRightInverseOfCommute_mk /-- The
+homeomorphism `G ⧸ A ≃ₜ N` sends the coset of `x` to `x - s(f x)`. -/]
+theorem coe_quotientRangeHomeomorphOfRightInverseOfCommute_mk {A : Subgroup G}
+    (hA : (s : H →* G).range = A) (x : G) :
+    (quotientRangeHomeomorphOfRightInverseOfCommute f s hs hc hN hA (x : G ⧸ A) : G) =
+      x * (s (f x))⁻¹ :=
+  coe_kerProdOfRightInverseOfCommute_apply_fst f s hs hc hN x
+
+/-- The inverse of the homeomorphism `G ⧸ A ≃ₜ N` sends an element of the kernel to its coset. -/
+@[to_additive (attr := simp) quotientRangeHomeomorphOfRightInverseOfCommute_symm_apply /-- The
+inverse of the homeomorphism `G ⧸ A ≃ₜ N` sends an element of the kernel to its coset. -/]
+theorem quotientRangeHomeomorphOfRightInverseOfCommute_symm_apply {A : Subgroup G}
+    (hA : (s : H →* G).range = A) (n : N) :
+    (quotientRangeHomeomorphOfRightInverseOfCommute f s hs hc hN hA).symm n = ((n : G) : G ⧸ A) :=
+  (rfl)
 
 end Commute
 

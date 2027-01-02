@@ -143,6 +143,24 @@ theorem isCompact_levelSubgroup_bot_inf_normOne
   have h := isCompact_levelSubgroup (R := 𝓞 K) (U := ⊥) (by simp) hK
   rwa [inf_of_le_left (le_normOne_of_isCompact h)]
 
+variable (Kinf) in
+/-- The subgroup `K_∞ ∩ G(𝔸_K)^1` of `G(𝔸_K)` is the image of the corresponding subgroup of
+`G(K_∞)`. -/
+theorem levelSubgroup_bot_inf_normOne :
+    levelSubgroup ⊥ Kinf ⊓ normOne K H =
+      (Kinf ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H)).map (infiniteEmbed (𝓞 K) K H) := by
+  rw [levelSubgroup_bot_eq_map]
+  exact SetLike.coe_injective (Set.image_inter_preimage _ _ _).symm
+
+/-- The subgroup `K_∞ ∩ G(𝔸_K)^1` of `G(𝔸_K)` is compact exactly when the corresponding subgroup of
+`G(K_∞)` is. -/
+theorem isCompact_levelSubgroup_bot_inf_normOne_iff :
+    IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
+      Set (AdelicPoints (𝓞 K) K H)) ↔
+    IsCompact ((Kinf ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H) :
+      Subgroup (InfinitePoints K H)) : Set (InfinitePoints K H)) := by
+  rw [levelSubgroup_bot_inf_normOne, Subgroup.coe_map, ← isEmbedding_infiniteEmbed.isCompact_iff]
+
 /-- `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)` exactly when `H_G(K_∞) = H_G(G(𝔸_K))`, that is, when
 the Harish-Chandra map takes all of its values on `K_∞`. -/
 theorem levelSubgroup_bot_sup_normOne_eq_top_iff :
@@ -228,6 +246,20 @@ theorem properlyDiscontinuousSMul_quotient_levelSubgroup
 
 /-! ### Topology of the level quotient -/
 
+/-- If `U` and `K_∞` are closed and `G(K)` acts properly discontinuously on `G(𝔸_K)/K_∞U`, then the
+level quotient `X_U = G(K)\G(𝔸_K)/K_∞U` is Hausdorff. -/
+theorem LevelQuotient.t2Space_of_properlyDiscontinuousSMul
+    (hU : IsClosed (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
+    (hKc : IsClosed (Kinf : Set (InfinitePoints K H)))
+    [ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
+      (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf)] : T2Space (LevelQuotient U Kinf) := by
+  have : IsClosed (levelSubgroup U Kinf : Set (AdelicPoints (𝓞 K) K H)) :=
+    isClosed_levelSubgroup hU hKc
+  have : T2Space (orbitRel.Quotient (WithConv (H →ₐ[K] K))
+      (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf)) :=
+    t2Space_of_properlyDiscontinuousSMul_of_t2Space
+  exact (orbitRelQuotientHomeomorph U Kinf).symm.t2Space
+
 /-- **Level quotients are Hausdorff.** Let `U` be compact and let `K_∞` be closed, with
 `K_∞ ∩ G(𝔸_K)^1` compact, and such that `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)`. Then
 `X_U = G(K)\G(𝔸_K)/K_∞U` is Hausdorff. -/
@@ -237,11 +269,6 @@ theorem LevelQuotient.t2Space (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞
       Set (AdelicPoints (𝓞 K) K H)))
     (hKH : levelSubgroup ⊥ Kinf ⊔ normOne K H = ⊤) : T2Space (LevelQuotient U Kinf) := by
   have := properlyDiscontinuousSMul_quotient_levelSubgroup hU hKc hK hKH
-  have : IsClosed (levelSubgroup U Kinf : Set (AdelicPoints (𝓞 K) K H)) :=
-    isClosed_levelSubgroup hU.isClosed hKc
-  have : T2Space (orbitRel.Quotient (WithConv (H →ₐ[K] K))
-      (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf)) :=
-    t2Space_of_properlyDiscontinuousSMul_of_t2Space
-  exact (orbitRelQuotientHomeomorph U Kinf).symm.t2Space
+  exact t2Space_of_properlyDiscontinuousSMul hU.isClosed hKc
 
 end TauCeti.AdelicPoints
