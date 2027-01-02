@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.UniformTilt.Lift
+public import TauCeti.RingTheory.Perfectoid.UniformTilt.Theta
 public import TauCeti.RingTheory.WittVector.Ramified.AdicLift
+public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 import TauCeti.FieldTheory.Finite.Card
+import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
-import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Algebra
+import TauCeti.RingTheory.Perfectoid.UniformTilt.Quotient
 import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
 
 /-!
@@ -51,10 +53,16 @@ For `π = p` and `q = p`, the map `θ_{B,O}` is the map `θ_B` of
 
 ## Main results
 
-* `TauCeti.Perfectoid.uniformTilt.eq_algebraMap_plusSubring`: uniqueness of the `O`-algebra
-  structure of `B♭⁺`.
+* `TauCeti.Perfectoid.uniformTilt.eq_algebraMap_plusSubring`: the structure map of
+  `plusAlgebra` is the only ring homomorphism `c : O → B♭⁺` with `c π = 0` and `(c a)♯ ≡ a` modulo
+  `π` for all `a`.
+* `TauCeti.Perfectoid.uniformTilt.bijective_plusResidue_comp`: for an `O`-algebra `k` as above,
+  reduction of the sharp is a bijection from `O`-algebra homomorphisms `k → B♭⁺` to `O`-algebra
+  homomorphisms `k → B⁺ ⧸ π`.
 * `TauCeti.Perfectoid.uniformTilt.ramifiedTheta_teichmuller`,
   `TauCeti.Perfectoid.uniformTilt.eq_ramifiedTheta`: `θ_{B,O}` is characterised by `[x] ↦ x♯`.
+* `TauCeti.Perfectoid.uniformTilt.mk_ramifiedTheta`: modulo `π`, the map `θ_{B,O}` is the sharp of
+  the zeroth Witt coordinate.
 * `TauCeti.Perfectoid.uniformTilt.ramifiedTheta_comp_map`: naturality of `θ_{B,O}` in `B`.
 * `TauCeti.Perfectoid.uniformTilt.ramifiedWittVectorHomEquiv_comp_map`,
   `TauCeti.Perfectoid.uniformTilt.ramifiedWittVectorHomEquiv_map_comp`: naturality in `k` and
@@ -70,6 +78,7 @@ For `π = p` and `q = p`, the map `θ_{B,O}` is the map `θ_B` of
 public section
 
 open IsLocalRing Polynomial TauCeti.Huber
+open scoped TauCeti.TwistedPreTilt
 open TauCeti.RamifiedWittVector (teichmuller)
 
 namespace TauCeti.Perfectoid.uniformTilt
@@ -89,32 +98,13 @@ local notation3 "𝔭" => Ideal.span {algebraMap O Bplus π}
 
 section Residue
 
-omit [Finite (ResidueField O)] [IsUniformAddGroup B] [CompleteSpace B] [IsUniform B]
-  [Fact p.Prime] hpn in
-include h hπ in
-/-- The ring `B⁺ ⧸ π` has the characteristic of the residue field of `O`. -/
-private theorem charP_quotient : CharP (Bplus ⧸ 𝔭) p := by
-  have : Nontrivial (Bplus ⧸ 𝔭) := Ideal.Quotient.nontrivial_iff.2 fun hu ↦
-    h.not_isUnit_of_isTopologicallyNilpotent hπ (Ideal.span_singleton_eq_top.1 hu)
-  exact charP_of_maximalIdeal_le_ker (f := algebraMap O (Bplus ⧸ 𝔭)) (by
-    simp [hO.out, ← Ideal.Quotient.mk_algebraMap]) p
+/-! The twisted pretilt of `B⁺` for `X ^ q` needs `q` as a power of `p` with nonzero exponent. -/
 
-/-! The twisted pretilt of `B⁺` for `X ^ q` needs `q` as a power of `p`. -/
-
-variable (O p) in
-omit [Fact p.Prime] in
-private theorem natCard_eq : q = p ^ Nat.log p q := by
-  simpa only [ringChar.eq (ResidueField O) p] using
-    FiniteField.natCard_eq_ringChar_pow_log (ResidueField O)
-
-private instance : Fact (q = p ^ Nat.log p q) := ⟨natCard_eq O p⟩
+private instance : Fact (q = p ^ Nat.log p q) :=
+  ⟨FiniteField.natCard_eq_pow_log (ResidueField O) p⟩
 
 private instance : Fact (Nat.log p q ≠ 0) :=
-  ⟨fun h0 ↦ (Finite.one_lt_card (α := ResidueField O)).ne' <| by
-    rw [natCard_eq O p, h0, pow_zero]⟩
-
-private instance {R : Type*} [CommRing R] (I : Ideal R) (n : ℕ) :
-    Fact ((X ^ n : R[X]).map (Ideal.Quotient.mk I) = X ^ n) := ⟨by simp⟩
+  ⟨FiniteField.log_natCard_ne_zero (ResidueField O) p⟩
 
 local notation "T" => TwistedPreTilt 𝔭 p (Nat.log p q) (X ^ p ^ Nat.log p q)
 
@@ -131,11 +121,10 @@ private noncomputable def plusTwist : plusSubring p h ≃+* T :=
 
 omit hO [Nontrivial B] in
 private theorem mk_coeff_plusTwist (x : plusSubring p h) :
-    Ideal.Quotient.mk 𝔭 ((plusTwist π h x).coeff 0) = Ideal.Quotient.mk 𝔭 (plusSharp p h x) := by
-  refine (TwistedPreTilt.mk_coeff_equivPerfection_symm _ 0).trans ?_
-  rw [zero_mul]
-  exact (coeff_plusEquiv h 𝔭 x 0).trans <|
-    congrArg (Ideal.Quotient.mk 𝔭) (Subtype.ext (coe_plusSharp h x).symm)
+    Ideal.Quotient.mk 𝔭 ((plusTwist π h x).coeff 0) =
+      sharpQuot h 𝔭 (Ideal.natCast_mem_of_charP_quotient p 𝔭) x := by
+  rw [plusTwist, RingEquiv.trans_apply, TwistedPreTilt.mk_coeff_equivPerfection_symm, zero_mul,
+    coeff_zero_plusEquiv]
 
 end Twist
 
@@ -147,7 +136,7 @@ homomorphism with `c π = 0` and `(c a)♯ ≡ a` modulo `π` for all `a` (`eq_a
 -/
 @[instance_reducible]
 noncomputable def plusAlgebra : Algebra O (plusSubring p h) :=
-  have := charP_quotient (p := p) h hπ
+  have := h.charP_quotient_span_singleton hO.out.le hπ p
   have := h.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπ
   ((plusTwist π h).symm.toRingHom.comp (algebraMap O T)).toAlgebra
 
@@ -158,42 +147,60 @@ private noncomputable def plusTwistₐ [CharP (Bplus ⧸ 𝔭) p] [IsAdicComplet
   letI := plusAlgebra p h hπ
   .ofCommutes (plusTwist π h) fun _ ↦ (plusTwist π h).apply_symm_apply _
 
+private theorem plusTwistₐ_apply [CharP (Bplus ⧸ 𝔭) p] [IsAdicComplete 𝔭 Bplus]
+    (x : plusSubring p h) : plusTwistₐ h hπ x = plusTwist π h x :=
+  rfl
+
 /-- The uniformiser `π` vanishes in the integral tilt. -/
 @[simp]
 theorem algebraMap_plusSubring_uniformizer :
     letI := plusAlgebra p h hπ
     algebraMap O (plusSubring p h) π = 0 := by
   let := plusAlgebra p h hπ
-  have := charP_quotient (p := p) h hπ
+  have := h.charP_quotient_span_singleton hO.out.le hπ p
   have := h.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπ
   refine (plusTwistₐ h hπ).injective ?_
   rw [AlgEquiv.commutes, map_zero, TwistedPreTilt.algebraMap_uniformizer_eq_zero]
 
 variable (p) in
-/-- The reduction `B♭⁺ → B⁺ ⧸ π`, `x ↦ x♯ mod π`, as an `O`-algebra homomorphism. -/
+/-- The reduction `B♭⁺ → B⁺ ⧸ π`, `x ↦ x♯ mod π`, as an `O`-algebra homomorphism. The
+underlying ring homomorphism is `sharpQuot`. -/
 noncomputable def plusResidue :
     letI := plusAlgebra p h hπ
     plusSubring p h →ₐ[O] Bplus ⧸ 𝔭 :=
   letI := plusAlgebra p h hπ
-  have := charP_quotient (p := p) h hπ
+  have := h.charP_quotient_span_singleton hO.out.le hπ p
   have := h.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπ
-  (TwistedPreTilt.coeffResidue 0).comp (plusTwistₐ h hπ).toAlgHom
+  { sharpQuot h 𝔭 (Ideal.natCast_mem_of_charP_quotient p 𝔭) with
+    commutes' a := (mk_coeff_plusTwist (π := π) h _).symm.trans <| by
+      rw [← plusTwistₐ_apply h hπ, AlgEquiv.commutes,
+        TwistedPreTilt.mk_coeff_algebraMap_of_residueField] }
 
 @[simp]
 theorem plusResidue_apply (x : plusSubring p h) :
     plusResidue p h hπ x = Ideal.Quotient.mk 𝔭 (plusSharp p h x) :=
-  have := charP_quotient (p := p) h hπ
+  have := h.charP_quotient_span_singleton hO.out.le hπ p
   have := h.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπ
-  (TwistedPreTilt.coeffResidue_apply 0 _).trans (mk_coeff_plusTwist (π := π) h x)
+  sharpQuot_apply h 𝔭 (Ideal.natCast_mem_of_charP_quotient p 𝔭) x
+
+/-- `plusResidue` is the reduction of the zeroth coordinate of the twisted pretilt. -/
+private theorem coeffResidue_comp_plusTwistₐ [CharP (Bplus ⧸ 𝔭) p] [IsAdicComplete 𝔭 Bplus] :
+    letI := plusAlgebra p h hπ
+    (TwistedPreTilt.coeffResidue 0).comp (plusTwistₐ h hπ).toAlgHom = plusResidue p h hπ := by
+  let := plusAlgebra p h hπ
+  ext x
+  rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, TwistedPreTilt.coeffResidue_apply,
+    plusTwistₐ_apply, mk_coeff_plusTwist, sharpQuot_apply, plusResidue_apply]
 
 /-- The sharp of the image of `a ∈ O` in `B♭⁺` is congruent to the image of `a` in `B⁺`
 modulo `π`. -/
+@[simp]
 theorem mk_plusSharp_algebraMap (a : O) :
     letI := plusAlgebra p h hπ
     Ideal.Quotient.mk 𝔭 (plusSharp p h (algebraMap O (plusSubring p h) a)) =
-      Ideal.Quotient.mk 𝔭 (algebraMap O Bplus a) :=
-  letI := plusAlgebra p h hπ
-  (plusResidue_apply h hπ _).symm.trans ((plusResidue p h hπ).commutes a)
+      Ideal.Quotient.mk 𝔭 (algebraMap O Bplus a) := by
+  let := plusAlgebra p h hπ
+  rw [← plusResidue_apply h hπ, AlgHom.commutes, Ideal.Quotient.mk_algebraMap]
 
 /-- **Uniqueness of the `O`-algebra structure of the integral tilt**: the structure map of
 `plusAlgebra` is the only ring homomorphism `c : O → B♭⁺` with `c π = 0` such that the sharp of `c
@@ -204,15 +211,15 @@ theorem eq_algebraMap_plusSubring {c : O →+* plusSubring p h} (hcπ : c π = 0
     letI := plusAlgebra p h hπ
     c = algebraMap O (plusSubring p h) := by
   let := plusAlgebra p h hπ
-  have := charP_quotient (p := p) h hπ
+  have := h.charP_quotient_span_singleton hO.out.le hπ p
   have := h.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπ
   have hker := Ideal.le_ker_of_le_span_singleton hO.out.le hcπ
   have hker' := Ideal.le_ker_of_le_span_singleton hO.out.le
     (algebraMap_plusSubring_uniformizer (p := p) h hπ)
   have hcoeff (x : plusSubring p h) : Perfection.coeff (Bplus ⧸ 𝔭) p 0 (plusEquiv h 𝔭 x) =
       Ideal.Quotient.mk 𝔭 (plusSharp p h x) :=
-    (coeff_plusEquiv h 𝔭 x 0).trans <|
-      congrArg (Ideal.Quotient.mk 𝔭) (Subtype.ext (coe_plusSharp h x).symm)
+    (coeff_zero_plusEquiv h 𝔭 (Ideal.natCast_mem_of_charP_quotient p 𝔭) x).trans
+      (sharpQuot_apply h 𝔭 _ x)
   -- Both maps factor through the perfect ring `𝔽_q`, and maps from a perfect ring to the perfection
   -- of `B⁺ ⧸ π` are determined by their zeroth coordinate.
   have key : (plusEquiv h 𝔭).toRingHom.comp (residueFieldLift c hker) =
@@ -232,7 +239,6 @@ variable {C : Type*} [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopo
   [IsTateRing C] [CompleteSpace C] [T2Space C] [IsUniform C]
   [Fact (IsTopologicallyNilpotent (p : C))] [Nontrivial C]
   {Cplus : Subring C} [Algebra O Cplus] (hC : IsRingOfIntegralElements Cplus)
-  (hπC : IsTopologicallyNilpotent (algebraMap O Cplus π : C))
   (g : B →+* C) (hg : Continuous g) (gplus : Bplus →ₐ[O] Cplus) (hgplus : ∀ x, gplus x = g x)
 
 /-- **The tilt of an `O`-algebra homomorphism.** If a continuous ring homomorphism `g : B → C`
@@ -240,14 +246,15 @@ restricts to an `O`-algebra homomorphism `g⁺ : B⁺ → C⁺`, then its tilt `
 `O`-algebra homomorphism `B♭⁺ → C♭⁺`. -/
 noncomputable def plusMapₐ :
     letI := plusAlgebra p h hπ
-    letI := plusAlgebra p hC hπC
+    letI := plusAlgebra p hC (hπ.algebraMap_of_algHom hg hgplus)
     plusSubring p h →ₐ[O] plusSubring p hC :=
   letI := plusAlgebra p h hπ
-  letI := plusAlgebra p hC hπC
+  letI := plusAlgebra p hC (hπ.algebraMap_of_algHom hg hgplus)
   let φ : plusSubring p h →+* plusSubring p hC := (map (p := p) g hg).restrict _ _
     fun _ ↦ map_mem_plusSubring g hg fun x hx ↦ hgplus ⟨x, hx⟩ ▸ (gplus ⟨x, hx⟩).property
   { φ with
-    commutes' := RingHom.congr_fun <| eq_algebraMap_plusSubring hC hπC
+    commutes' := RingHom.congr_fun <| eq_algebraMap_plusSubring hC
+      (hπ.algebraMap_of_algHom hg hgplus)
       (c := φ.comp (algebraMap O (plusSubring p h)))
       (by rw [RingHom.comp_apply, algebraMap_plusSubring_uniformizer, map_zero]) fun a ↦ by
         have hφ (x : plusSubring p h) : plusSharp p hC (φ x) = gplus (plusSharp p h x) :=
@@ -259,25 +266,19 @@ noncomputable def plusMapₐ :
 /-- `plusMapₐ` is the restriction of the tilt `g♭`. -/
 @[simp]
 theorem coe_plusMapₐ_apply (x : plusSubring p h) :
-    (plusMapₐ h hπ hC hπC g hg gplus hgplus x : uniformTilt p C) = map g hg x :=
+    (plusMapₐ h hπ hC g hg gplus hgplus x : uniformTilt p C) = map g hg x :=
   (rfl)
 
 /-- The sharp map is natural: `(g♭ x)♯ = g⁺ (x♯)`. -/
+@[simp]
 theorem plusSharp_plusMapₐ (x : plusSubring p h) :
-    plusSharp p hC (plusMapₐ h hπ hC hπC g hg gplus hgplus x) = gplus (plusSharp p h x) :=
+    plusSharp p hC (plusMapₐ h hπ hC g hg gplus hgplus x) = gplus (plusSharp p h x) :=
   Subtype.ext <| by simp [hgplus, coeff_map]
 
 end Map
 
 variable [Fact (π ∈ nonZeroDivisors O)] {k : Type*} [CommRing k] [Algebra O k]
   [PerfectRing k (Nat.card (ResidueField O))]
-
-omit [Fact p.Prime] in
-variable (O p) in
-/-- A ring that is perfect for `p` is perfect for the order `q` of the residue field. -/
-private theorem perfectRing_natCard (S : Type*) [CommRing S] [PerfectRing S p] :
-    PerfectRing S q :=
-  natCard_eq O p ▸ inferInstance
 
 section Theta
 
@@ -290,7 +291,8 @@ noncomputable def ramifiedTheta :
     W (plusSubring p h) →ₐ[O] Bplus :=
   letI := plusAlgebra p h hπ
   have := h.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπ
-  have := perfectRing_natCard O p (plusSubring p h)
+  have := (FiniteField.perfectRing_natCard_iff (ResidueField O) p (M := plusSubring p h)).2
+    inferInstance
   RamifiedWittVector.adicLift (algebraMap_plusSubring_uniformizer h hπ) (plusResidue p h hπ)
 
 /-- **`θ_{B,O} [x] = x♯`.** -/
@@ -300,9 +302,22 @@ theorem ramifiedTheta_teichmuller (x : plusSubring p h) :
     ramifiedTheta p h hπ (teichmuller x) = plusSharp p h x :=
   letI := plusAlgebra p h hπ
   have := h.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπ
-  have := perfectRing_natCard O p (plusSubring p h)
+  have := (FiniteField.perfectRing_natCard_iff (ResidueField O) p (M := plusSubring p h)).2
+    inferInstance
   RamifiedWittVector.adicLift_teichmuller _ _ (plusSharp p h : plusSubring p h →* Bplus)
     (fun a ↦ (plusResidue_apply h hπ a).symm) x
+
+/-- Modulo `π`, the map `θ_{B,O}` sends a Witt vector to the sharp of its zeroth coordinate. -/
+@[simp]
+theorem mk_ramifiedTheta :
+    letI := plusAlgebra p h hπ
+    ∀ x : W (plusSubring p h),
+      Ideal.Quotient.mk 𝔭 (ramifiedTheta p h hπ x) = plusResidue p h hπ (x.coeff 0) :=
+  letI := plusAlgebra p h hπ
+  have := h.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπ
+  have := (FiniteField.perfectRing_natCard_iff (ResidueField O) p (M := plusSubring p h)).2
+    inferInstance
+  RamifiedWittVector.mk_adicLift _ _
 
 /-- `θ_{B,O}` is the only `O`-algebra homomorphism `W_O(B♭⁺) → B⁺` with `[x] ↦ x♯`. -/
 theorem eq_ramifiedTheta :
@@ -311,7 +326,8 @@ theorem eq_ramifiedTheta :
       (∀ x, g (teichmuller x) = plusSharp p h x) → g = ramifiedTheta p h hπ := by
   let := plusAlgebra p h hπ
   have := h.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπ
-  have := perfectRing_natCard O p (plusSubring p h)
+  have := (FiniteField.perfectRing_natCard_iff (ResidueField O) p (M := plusSubring p h)).2
+    inferInstance
   exact fun g hg ↦ RamifiedWittVector.algHom_ext_teichmuller
     (algebraMap_plusSubring_uniformizer h hπ) PerfectRing.bijective_frobenius.surjective
     fun x ↦ by rw [hg, ramifiedTheta_teichmuller]
@@ -320,10 +336,11 @@ theorem eq_ramifiedTheta :
 `θ_{B,O}` is the map `θ_B` under the identification of `W_O(B♭⁺)` with `W(B♭⁺)`. -/
 theorem ramifiedTheta_eq_theta [Fact (maximalIdeal O = Ideal.span {(p : O)})]
     [Fact ((p : O) ∈ nonZeroDivisors O)] (hq : q = p)
-    (hp : IsTopologicallyNilpotent (algebraMap O Bplus (p : O) : B))
     (x : RamifiedWittVector (p : O) (plusSubring p h)) :
+    have hp : IsTopologicallyNilpotent (algebraMap O Bplus (p : O) : B) := by simpa using hpn.out
     letI := plusAlgebra p h hp
     ramifiedTheta p h hp x = theta p h (RamifiedWittVector.ringEquivWittVector hq x) := by
+  have hp : IsTopologicallyNilpotent (algebraMap O Bplus (p : O) : B) := by simpa using hpn.out
   let := plusAlgebra p h hp
   have key := theta_unique h ((ramifiedTheta p h hp).toRingHom.comp
     (RamifiedWittVector.ringEquivWittVector hq).symm.toRingHom) fun y ↦
@@ -332,39 +349,19 @@ theorem ramifiedTheta_eq_theta [Fact (maximalIdeal O = Ideal.span {(p : O)})]
         (ramifiedTheta_teichmuller h hp y)
   simp [← key]
 
-/-- **Naturality of `θ_{B,O}`**: if a continuous ring homomorphism `g : B → C` restricts to an
-`O`-algebra homomorphism `g⁺ : B⁺ → C⁺`, then `θ_{C,O} ∘ W_O(g♭) = g⁺ ∘ θ_{B,O}`. -/
-theorem ramifiedTheta_comp_map {C : Type*} [CommRing C] [UniformSpace C]
-    [IsUniformAddGroup C] [IsTopologicalRing C] [IsTateRing C] [CompleteSpace C] [T2Space C]
-    [IsUniform C] [Fact (IsTopologicallyNilpotent (p : C))] [Nontrivial C]
-    {Cplus : Subring C} [Algebra O Cplus] (hC : IsRingOfIntegralElements Cplus)
-    (hπC : IsTopologicallyNilpotent (algebraMap O Cplus π : C))
-    (g : B →+* C) (hg : Continuous g) (gplus : Bplus →ₐ[O] Cplus) (hgplus : ∀ x, gplus x = g x) :
-    letI := plusAlgebra p h hπ
-    letI := plusAlgebra p hC hπC
-    (ramifiedTheta p hC hπC).comp
-        (RamifiedWittVector.map (plusMapₐ h hπ hC hπC g hg gplus hgplus)) =
-      gplus.comp (ramifiedTheta p h hπ) := by
-  let := plusAlgebra p h hπ
-  let := plusAlgebra p hC hπC
-  have := hC.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπC
-  have := perfectRing_natCard O p (plusSubring p h)
-  refine RamifiedWittVector.algHom_ext_teichmuller (algebraMap_plusSubring_uniformizer h hπ)
-    PerfectRing.bijective_frobenius.surjective fun x ↦ ?_
-  rw [AlgHom.comp_apply, RamifiedWittVector.map_teichmuller, ramifiedTheta_teichmuller,
-    AlgHom.comp_apply, ramifiedTheta_teichmuller, plusSharp_plusMapₐ]
-
 end Theta
 
 section HomEquiv
 
 omit [Fact (π ∈ nonZeroDivisors O)] in
-/-- `O`-algebra homomorphisms `k → B♭⁺` are those `k → B⁺ ⧸ π`, by reduction of the sharp. -/
-private theorem bijective_plusResidue_comp (hk : algebraMap O k π = 0) :
+/-- **The universal property of the reduction `B♭⁺ → B⁺ ⧸ π`.** For an `O`-algebra `k` in which `π`
+vanishes and whose `q`-th power map is bijective, composition with `plusResidue` is a bijection from
+`O`-algebra homomorphisms `k → B♭⁺` to `O`-algebra homomorphisms `k → B⁺ ⧸ π`. -/
+theorem bijective_plusResidue_comp (hk : algebraMap O k π = 0) :
     letI := plusAlgebra p h hπ
     Function.Bijective fun f : k →ₐ[O] plusSubring p h ↦ (plusResidue p h hπ).comp f := by
   let := plusAlgebra p h hπ
-  have := charP_quotient (p := p) h hπ
+  have := h.charP_quotient_span_singleton hO.out.le hπ p
   have := h.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπ
   cases subsingleton_or_nontrivial k with
   | inl hk0 =>
@@ -376,11 +373,15 @@ private theorem bijective_plusResidue_comp (hk : algebraMap O k π = 0) :
   | inr hk1 =>
     have : CharP k p := charP_of_maximalIdeal_le_ker (f := algebraMap O k)
       (Ideal.le_ker_of_le_span_singleton hO.out.le hk) p
-    have : PerfectRing k p := .of_dvd (n := q) <|
-      (natCard_eq O p).symm ▸ dvd_pow_self p (Fact.out : Nat.log p q ≠ 0)
+    have := (FiniteField.perfectRing_natCard_iff (ResidueField O) p (M := k)).1 inferInstance
     let E := (AlgEquiv.refl (A₁ := k)).arrowCongr (plusTwistₐ (p := p) h hπ)
-    convert (TwistedPreTilt.liftOfResidueFieldEquiv hk).symm.bijective.comp E.bijective using 1
-    exact funext fun f ↦ (TwistedPreTilt.liftOfResidueFieldEquiv_symm_apply hk (E f)).symm
+    have hE (f : k →ₐ[O] plusSubring p h) : (plusResidue p h hπ).comp f =
+        (E.trans (TwistedPreTilt.liftOfResidueFieldEquiv hk).symm) f := by
+      rw [Equiv.trans_apply, TwistedPreTilt.liftOfResidueFieldEquiv_symm_apply,
+        AlgEquiv.arrowCongr_apply, AlgEquiv.refl_symm, AlgEquiv.refl_toAlgHom, AlgHom.comp_id,
+        ← AlgHom.comp_assoc, coeffResidue_comp_plusTwistₐ]
+    rw [funext hE]
+    exact Equiv.bijective _
 
 variable (hk : algebraMap O k π = 0)
 
@@ -406,7 +407,8 @@ theorem ramifiedWittVectorHomEquiv_apply :
       (ramifiedTheta p h hπ).comp (RamifiedWittVector.map f) := by
   let := plusAlgebra p h hπ
   have := h.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπ
-  have := perfectRing_natCard O p (plusSubring p h)
+  have := (FiniteField.perfectRing_natCard_iff (ResidueField O) p (M := plusSubring p h)).2
+    inferInstance
   exact fun f ↦ (IsStrictLift.liftEquiv_apply _ _).trans <|
     (RamifiedWittVector.isStrictLift_ghostComponent_zero_lift hk _).trans
       (RamifiedWittVector.adicLift_comp_map hk _ _ f).symm
@@ -451,22 +453,43 @@ theorem ramifiedWittVectorHomEquiv_map_comp {C : Type*} [CommRing C] [UniformSpa
     [IsUniformAddGroup C] [IsTopologicalRing C] [IsTateRing C] [CompleteSpace C] [T2Space C]
     [IsUniform C] [Fact (IsTopologicallyNilpotent (p : C))] [Nontrivial C]
     {Cplus : Subring C} [Algebra O Cplus] (hC : IsRingOfIntegralElements Cplus)
-    (hπC : IsTopologicallyNilpotent (algebraMap O Cplus π : C))
-    (g : B →+* C) (hg : Continuous g) (gplus : Bplus →ₐ[O] Cplus) (hgplus : ∀ x, gplus x = g x) :
+      (g : B →+* C) (hg : Continuous g) (gplus : Bplus →ₐ[O] Cplus) (hgplus : ∀ x, gplus x = g x) :
     letI := plusAlgebra p h hπ
-    letI := plusAlgebra p hC hπC
+    letI := plusAlgebra p hC (hπ.algebraMap_of_algHom hg hgplus)
     ∀ f : k →ₐ[O] plusSubring p h,
-      ramifiedWittVectorHomEquiv p hC hπC k hk
-          ((plusMapₐ h hπ hC hπC g hg gplus hgplus).comp f) =
+      ramifiedWittVectorHomEquiv p hC (hπ.algebraMap_of_algHom hg hgplus) k hk
+          ((plusMapₐ h hπ hC g hg gplus hgplus).comp f) =
         gplus.comp (ramifiedWittVectorHomEquiv p h hπ k hk f) := by
   let := plusAlgebra p h hπ
-  let := plusAlgebra p hC hπC
+  let := plusAlgebra p hC (hπ.algebraMap_of_algHom hg hgplus)
   intro f
-  have := hC.isAdicComplete_span_singleton_of_isTopologicallyNilpotent hπC
+  have := hC.isAdicComplete_span_singleton_of_isTopologicallyNilpotent
+    (hπ.algebraMap_of_algHom hg hgplus)
   refine RamifiedWittVector.algHom_ext_teichmuller hk
     PerfectRing.bijective_frobenius.surjective fun x ↦ ?_
   rw [AlgHom.comp_apply, ramifiedWittVectorHomEquiv_apply_teichmuller,
     ramifiedWittVectorHomEquiv_apply_teichmuller, AlgHom.comp_apply, plusSharp_plusMapₐ]
+
+/-- **Naturality of `θ_{B,O}`**: if a continuous ring homomorphism `g : B → C` restricts to an
+`O`-algebra homomorphism `g⁺ : B⁺ → C⁺`, then `θ_{C,O} ∘ W_O(g♭) = g⁺ ∘ θ_{B,O}`. This is
+`ramifiedWittVectorHomEquiv_map_comp` at the identity of `B♭⁺`. -/
+theorem ramifiedTheta_comp_map {C : Type*} [CommRing C] [UniformSpace C]
+    [IsUniformAddGroup C] [IsTopologicalRing C] [IsTateRing C] [CompleteSpace C] [T2Space C]
+    [IsUniform C] [Fact (IsTopologicallyNilpotent (p : C))] [Nontrivial C]
+    {Cplus : Subring C} [Algebra O Cplus] (hC : IsRingOfIntegralElements Cplus)
+    (g : B →+* C) (hg : Continuous g) (gplus : Bplus →ₐ[O] Cplus) (hgplus : ∀ x, gplus x = g x) :
+    letI := plusAlgebra p h hπ
+    letI := plusAlgebra p hC (hπ.algebraMap_of_algHom hg hgplus)
+    (ramifiedTheta p hC (hπ.algebraMap_of_algHom hg hgplus)).comp
+        (RamifiedWittVector.map (plusMapₐ h hπ hC g hg gplus hgplus)) =
+      gplus.comp (ramifiedTheta p h hπ) := by
+  let := plusAlgebra p h hπ
+  let := plusAlgebra p hC (hπ.algebraMap_of_algHom hg hgplus)
+  have := (FiniteField.perfectRing_natCard_iff (ResidueField O) p (M := plusSubring p h)).2
+    inferInstance
+  simpa only [ramifiedWittVectorHomEquiv_apply, AlgHom.comp_id, RamifiedWittVector.map_id] using
+    ramifiedWittVectorHomEquiv_map_comp h hπ (algebraMap_plusSubring_uniformizer h hπ) hC g hg gplus
+      hgplus (AlgHom.id O (plusSubring p h))
 
 end HomEquiv
 

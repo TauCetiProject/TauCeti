@@ -29,8 +29,10 @@ characteristic: multiplication by `q` is injective on such torsion.
   nonzero ring whose characteristic is prime to that of the field.
 * `TauCeti.FiniteField.natCast_natCard_eq_zero`: the order of a finite field `K` is zero in
   every `K`-algebra. More generally so is `Nat.card K` for every commutative ring `K`.
-* `TauCeti.FiniteField.natCard_eq_ringChar_pow_log`: the order of a finite field is the
-  indicated power of its characteristic.
+* `TauCeti.FiniteField.natCard_eq_pow_log`, `TauCeti.FiniteField.natCard_eq_ringChar_pow_log`: the
+  order of a finite field is the indicated power of its characteristic `p`, given by `CharP K p` or
+  as `ringChar K`.
+* `TauCeti.FiniteField.log_natCard_ne_zero`: the exponent of this power is nonzero.
 * `TauCeti.FiniteField.isUnit_natCast_natCard_iff`: the order of a finite field is invertible in a
   semiring exactly when its characteristic is.
 * `TauCeti.FiniteField.charP_of_natCard_eq_prime_pow`: a domain with `p ^ f` elements, `p` prime,
@@ -71,20 +73,29 @@ public section
 
 namespace TauCeti.FiniteField
 
+/-- The order of a finite field `K` of characteristic `p` is the power of `p` with exponent given by
+the integer logarithm of `Nat.card K`. -/
+theorem natCard_eq_pow_log (K : Type*) [Field K] [Finite K] (p : ℕ) [CharP K p] :
+    Nat.card K = p ^ Nat.log p (Nat.card K) := by
+  let := Fintype.ofFinite K
+  obtain ⟨a, hp, ha⟩ := FiniteField.card K p
+  rw [Nat.card_eq_fintype_card, ha, Nat.log_pow hp.one_lt]
+
 /-- The order of a finite field `K` is the power of `ringChar K` with exponent given by
 the integer logarithm of `Nat.card K`. -/
 theorem natCard_eq_ringChar_pow_log (K : Type*) [Field K] [Finite K] :
-    Nat.card K = ringChar K ^ Nat.log (ringChar K) (Nat.card K) := by
-  let := Fintype.ofFinite K
-  obtain ⟨a, hp, ha⟩ := FiniteField.card K (ringChar K)
-  rw [Nat.card_eq_fintype_card, ha, Nat.log_pow hp.one_lt]
+    Nat.card K = ringChar K ^ Nat.log (ringChar K) (Nat.card K) :=
+  natCard_eq_pow_log K (ringChar K)
+
+/-- The order of a finite field of characteristic `p` is a power of `p` with nonzero exponent. -/
+theorem log_natCard_ne_zero (K : Type*) [Field K] [Finite K] (p : ℕ) [CharP K p] :
+    Nat.log p (Nat.card K) ≠ 0 := fun h ↦ by
+  simpa [h, Finite.one_lt_card.ne'] using natCard_eq_pow_log K p
 
 /-- The order of a finite field is invertible in a semiring exactly when its characteristic is. -/
 theorem isUnit_natCast_natCard_iff {K R : Type*} [Field K] [Finite K] [Semiring R] :
     IsUnit (Nat.card K : R) ↔ IsUnit (ringChar K : R) := by
-  have h : Nat.log (ringChar K) (Nat.card K) ≠ 0 := fun h ↦ by
-    simpa [h, Finite.one_lt_card.ne'] using natCard_eq_ringChar_pow_log K
-  rw [natCard_eq_ringChar_pow_log, Nat.cast_pow, isUnit_pow_iff h]
+  rw [natCard_eq_ringChar_pow_log, Nat.cast_pow, isUnit_pow_iff (log_natCard_ne_zero K _)]
 
 /-- **The order of a finite field is prime to every integer nonzero in it.** If `(n : K) ≠ 0` in a
 finite field `K`, then `Nat.card K = p ^ k` and `n` are coprime, `p` being the characteristic. -/

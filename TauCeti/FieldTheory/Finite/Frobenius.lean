@@ -15,6 +15,7 @@ import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.PowAddSelf
 import TauCeti.FieldTheory.Finite.PowNeOne
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -51,6 +52,8 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 * `TauCeti.FiniteField.frobeniusAlgHom_pow_apply`: the `n`-th iterate is the `q ^ n`-power map.
 * `TauCeti.FiniteField.exists_ringHom_forall_apply_eq_pow_natCard`: the `q`-power map is a ring
   homomorphism.
+* `TauCeti.FiniteField.perfectRing_natCard_iff`: for `K` of characteristic `p`, the `q`-power map
+  of a commutative monoid is bijective exactly when its `p`-power map is.
 * `TauCeti.FiniteField.sub_pow_natCard`: the `q`-power map is additive,
   `(x - y) ^ q = x ^ q - y ^ q`.
 * `TauCeti.FiniteField.neg_pow_natCard`: the `q`-power map commutes with negation, in every
@@ -114,6 +117,16 @@ B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/Zassenhaus.lean`
 public section
 
 namespace TauCeti.FiniteField
+
+/-- For a finite field `K` of characteristic `p`, a commutative monoid is perfect for the order
+of `K` exactly when it is perfect for `p`. -/
+theorem perfectRing_natCard_iff (K : Type*) [Field K] [Finite K] (p : ℕ) [CharP K p] {M : Type*}
+    [CommMonoid M] : PerfectRing M (Nat.card K) ↔ PerfectRing M p := by
+  refine ⟨fun _ ↦ .of_dvd (n := Nat.card K) ?_, fun _ ↦ ?_⟩
+  · rw [natCard_eq_pow_log K p]
+    exact dvd_pow_self p (log_natCard_ne_zero K p)
+  · rw [natCard_eq_pow_log K p]
+    infer_instance
 
 /-- **Raising to the order of a finite base field is a ring homomorphism** on every commutative
 `K`-algebra. This is `FiniteField.frobeniusAlgHom`, stated for `Nat.card K` and without a
