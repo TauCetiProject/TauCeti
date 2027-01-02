@@ -154,7 +154,8 @@ example : (∀ x, AddMonoidHom.id (ZMod 2) ((0 : unitF ⟶ unitV).hom x) = 2 •
 
 -- So the zero morphism is an isogeny between these two Cartier modules.
 example : Preadditive.isogenies (CartierModule 2) (0 : unitF ⟶ unitV) :=
-  (isogenies_iff _).2 ⟨2, two_ne_zero, by decide, fun y ↦ ⟨0, by revert y; decide⟩⟩
+  (isogenies_iff _).2 ⟨2, two_ne_zero, by simp only [zero_hom]; decide,
+    fun y ↦ ⟨0, by simp only [zero_hom]; revert y; decide⟩⟩
 
 end ApproxInverse
 

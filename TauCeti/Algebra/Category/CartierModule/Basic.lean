@@ -35,6 +35,11 @@ is shown in `TauCeti.Algebra.Category.CartierModule.Abelian`.
   commuting with `F` and `V`.
 * `TauCeti.CartierModule.forget p`: the underlying abelian group, as a faithful additive functor.
 
+## Implementation notes
+
+The structure, its morphisms and `TauCeti.CartierModule.isoMk` are set up as for
+`TauCeti.DieudonneModule` in `TauCeti.RingTheory.WittVector.Dieudonne.Module`.
+
 ## References
 
 * B. Antieau and T. Nikolaus, *Cartier modules and cyclotomic spectra*, J. Amer. Math. Soc. 34
@@ -115,7 +120,6 @@ theorem Hom.map_V (f : M ⟶ N) (x : M) : f.hom (M.V x) = N.V (f.hom x) :=
   f.map_V' x
 
 /-- An isomorphism of Cartier modules from an additive equivalence commuting with `F` and `V`. -/
-@[expose, simps]
 def isoMk (e : M ≃+ N) (hF : ∀ x, e (M.F x) = N.F (e x)) (hV : ∀ x, e (M.V x) = N.V (e x)) :
     M ≅ N where
   hom := ⟨e.toAddMonoidHom, hF, hV⟩
@@ -123,6 +127,16 @@ def isoMk (e : M ≃+ N) (hF : ∀ x, e (M.F x) = N.F (e x)) (hV : ∀ x, e (M.V
     fun y ↦ e.injective (by simp [hF]), fun y ↦ e.injective (by simp [hV])⟩
   hom_inv_id := by ext; simp
   inv_hom_id := by ext; simp
+
+@[simp]
+theorem isoMk_hom_hom (e : M ≃+ N) (hF : ∀ x, e (M.F x) = N.F (e x))
+    (hV : ∀ x, e (M.V x) = N.V (e x)) : (isoMk e hF hV).hom.hom = e.toAddMonoidHom :=
+  (rfl)
+
+@[simp]
+theorem isoMk_inv_hom (e : M ≃+ N) (hF : ∀ x, e (M.F x) = N.F (e x))
+    (hV : ∀ x, e (M.V x) = N.V (e x)) : (isoMk e hF hV).inv.hom = e.symm.toAddMonoidHom :=
+  (rfl)
 
 /-! ### The preadditive structure -/
 

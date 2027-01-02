@@ -33,6 +33,12 @@ sequence of Cartier modules is exact exactly when the sequence of abelian groups
   `TauCeti.CartierModule.isIso_iff_bijective` and `TauCeti.CartierModule.exact_iff`: categorical
   properties in terms of elements.
 
+## Implementation notes
+
+The group `(forget p).obj M` is `M`, and `(forget p).map f` is `f.hom`, by the definition of
+`TauCeti.CartierModule.forget`. The statements in terms of elements are those for abelian groups,
+read through this identification.
+
 ## References
 
 * B. Antieau and T. Nikolaus, *Cartier modules and cyclotomic spectra*, J. Amer. Math. Soc. 34
@@ -113,7 +119,7 @@ theorem isIso_iff_bijective : IsIso f ↔ Function.Bijective f.hom := by
 /-- A Cartier module is a zero object exactly when its underlying group is trivial. -/
 theorem isZero_iff_subsingleton : IsZero M ↔ Subsingleton M := by
   rw [IsZero.iff_id_eq_zero]
-  exact ⟨fun h ↦ ⟨fun x y ↦ by simpa using congr(Hom.hom $h (x - y)) |> sub_eq_zero.1⟩,
+  exact ⟨fun h ↦ ⟨fun x y ↦ by simpa [sub_eq_zero] using congr(Hom.hom $h (x - y))⟩,
     fun _ ↦ hom_ext (Subsingleton.elim _ _)⟩
 
 /-- The kernel of a morphism of Cartier modules is the kernel of the underlying additive map. Its
@@ -133,6 +139,11 @@ theorem coe_kernelAddEquiv_apply (x : ↥(kernel f)) :
       (PreservesKernel.iso_hom (forget p) f =≫ _).trans (kernelComparison_comp_ι f (forget p))
   exact ConcreteCategory.congr_hom h x
 
+@[simp]
+theorem kernel_ι_kernelAddEquiv_symm (y : f.hom.ker) :
+    (kernel.ι f).hom ((kernelAddEquiv f).symm y) = y := by
+  rw [← coe_kernelAddEquiv_apply, AddEquiv.apply_symm_apply]
+
 /-- The cokernel of a morphism of Cartier modules is the cokernel of the underlying additive map.
 Its operators are induced by those of `N`, because `cokernel.π f` is a morphism of Cartier
 modules. -/
@@ -148,6 +159,11 @@ theorem cokernelAddEquiv_π (y : N) :
         AddCommGrpCat.ofHom (QuotientAddGroup.mk' ((forget p).map f).hom.range) := by
     simp [AddCommGrpCat.cokernelIsoQuotient]
   exact ConcreteCategory.congr_hom h y
+
+@[simp]
+theorem cokernelAddEquiv_symm_mk (y : N) :
+    (cokernelAddEquiv f).symm (y : N ⧸ f.hom.range) = (cokernel.π f).hom y := by
+  rw [← cokernelAddEquiv_π, AddEquiv.symm_apply_apply]
 
 end Maps
 

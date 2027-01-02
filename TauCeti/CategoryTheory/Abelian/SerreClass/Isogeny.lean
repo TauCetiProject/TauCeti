@@ -53,10 +53,10 @@ private lemma isogenies_of_nsmul_eq_zero {X Y : C} (f : X ⟶ Y) {a b : ℕ} (ha
   have hepi : kernel.ι (Abelian.factorThruImage f) ≫ (a • 𝟙 X) = 0 := by
     have h : kernel.ι (Abelian.factorThruImage f) ≫ f = 0 :=
       (_ ≫= hfac.symm).trans (kernel.condition_assoc _ _ |>.trans zero_comp)
-    rw [comp_nsmul, Category.comp_id, ← kernel.lift_ι f _ h, ← comp_nsmul, hι, comp_zero]
+    simpa using kernel.lift f _ h ≫= hι
   have hmono : (b • 𝟙 Y) ≫ cokernel.π (Abelian.image.ι f) = 0 := by
     have h : f ≫ cokernel.π (Abelian.image.ι f) = 0 := (hfac.symm =≫ _).trans (by simp)
-    rw [nsmul_comp, Category.id_comp, ← cokernel.π_desc f _ h, ← nsmul_comp, hπ, zero_comp]
+    simpa using hπ =≫ cokernel.desc f _ h
   rw [← hfac]
   refine (isogenies C).comp_mem _ _ ((isogenies_iff _).2 ⟨a, ha, Abelian.epiDesc _ _ hepi, ?_, ?_⟩)
     ((isogenies_iff _).2 ⟨b, hb, Abelian.monoLift _ _ hmono, ?_, ?_⟩)
@@ -74,15 +74,13 @@ theorem isogenies_iff_isBoundedTorsion {X Y : C} (f : X ⟶ Y) :
   · intro hf
     obtain ⟨N, hN, g, hfg, hgf⟩ := (isogenies_iff f).1 hf
     refine ⟨⟨N, hN, ?_⟩, ⟨N, hN, ?_⟩⟩ <;> rw [prop_isKilledBy_iff]
-    · rw [← cancel_mono (kernel.ι f), nsmul_comp, Category.id_comp, zero_comp,
-        ← Category.comp_id (kernel.ι f), ← comp_nsmul, ← hfg, kernel.condition_assoc, zero_comp]
-    · rw [← cancel_epi (cokernel.π f), comp_nsmul, Category.comp_id, comp_zero,
-        ← Category.id_comp (cokernel.π f), ← nsmul_comp, ← hgf, Category.assoc,
-        cokernel.condition, comp_zero]
+    · simpa [← cancel_mono (kernel.ι f)] using
+        nsmul_eq_zero_of_comp_right_eq_zero (kernel.condition f) hfg
+    · simpa [← cancel_epi (cokernel.π f)] using
+        nsmul_eq_zero_of_comp_left_eq_zero (cokernel.condition f) hgf
   · rintro ⟨⟨a, ha, hker⟩, ⟨b, hb, hcoker⟩⟩
     refine isogenies_of_nsmul_eq_zero f ha hb (nsmul_eq_zero_of_isKilledBy hker _) ?_
-    rw [← Category.comp_id (cokernel.π f), ← comp_nsmul, (prop_isKilledBy_iff _ _).1 hcoker,
-      comp_zero]
+    simpa using cokernel.π f ≫= (prop_isKilledBy_iff _ _).1 hcoker
 
 variable (C) in
 /-- In an abelian category, the isogenies are the isomorphisms modulo the Serre class of objects of
@@ -98,10 +96,10 @@ theorem inverseImage_isogenies {D : Type*} [Category* D] [Preadditive D] (F : C 
   obtain ⟨N, hN, g, hfg, hgf⟩ := (isogenies_iff _).1 hf
   -- `N` annihilates the images under `F` of the kernel inclusion and of the cokernel projection.
   refine isogenies_of_nsmul_eq_zero f hN hN (F.map_injective ?_) (F.map_injective ?_)
-  · rw [F.map_nsmul, F.map_zero, ← Category.comp_id (F.map _), ← comp_nsmul, ← hfg,
-      ← F.map_comp_assoc, kernel.condition, F.map_zero, zero_comp]
-  · rw [F.map_nsmul, F.map_zero, ← Category.id_comp (F.map _), ← nsmul_comp, ← hgf,
-      Category.assoc, ← F.map_comp, cokernel.condition, F.map_zero, comp_zero]
+  · rw [F.map_nsmul, F.map_zero]
+    exact nsmul_eq_zero_of_comp_right_eq_zero (by simp [← F.map_comp]) hfg
+  · rw [F.map_nsmul, F.map_zero]
+    exact nsmul_eq_zero_of_comp_left_eq_zero (by simp [← F.map_comp]) hgf
 
 end CategoryTheory.Preadditive
 

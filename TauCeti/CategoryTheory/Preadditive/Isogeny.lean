@@ -27,6 +27,9 @@ to a nonzero integer is a theorem.
 
 * `CategoryTheory.Preadditive.isogenies C`: the isogenies, as a `MorphismProperty C`, with
   instances for composition and for the two-out-of-three property.
+* `CategoryTheory.Preadditive.nsmul_eq_zero_of_comp_right_eq_zero` and
+  `CategoryTheory.Preadditive.nsmul_eq_zero_of_comp_left_eq_zero`: if `f` is invertible up to `N`,
+  then `N` annihilates the morphisms whose composite with `f` is zero.
 * `CategoryTheory.Preadditive.isomorphisms_le_isogenies`: isomorphisms are isogenies.
 * `CategoryTheory.Preadditive.isogenies_le_inverseImage`: additive functors preserve isogenies.
 
@@ -54,6 +57,18 @@ lemma isogenies_iff {X Y : C} (f : X ⟶ Y) :
     isogenies C f ↔ ∃ N : ℕ, N ≠ 0 ∧ ∃ g : Y ⟶ X, f ≫ g = N • 𝟙 X ∧ g ≫ f = N • 𝟙 Y :=
   Iff.rfl
 
+/-- If `f` has a right inverse up to `N`, then `N` annihilates every morphism `i` with `i ≫ f = 0`,
+for instance the inclusion of the kernel of `f`. -/
+lemma nsmul_eq_zero_of_comp_right_eq_zero {W X Y : C} {i : W ⟶ X} {f : X ⟶ Y} {g : Y ⟶ X} {N : ℕ}
+    (h : i ≫ f = 0) (hfg : f ≫ g = N • 𝟙 X) : N • i = 0 := by
+  simpa [comp_nsmul, reassoc_of% h] using (i ≫= hfg).symm
+
+/-- If `f` has a left inverse up to `N`, then `N` annihilates every morphism `q` with `f ≫ q = 0`,
+for instance the projection to the cokernel of `f`. -/
+lemma nsmul_eq_zero_of_comp_left_eq_zero {X Y Z : C} {f : X ⟶ Y} {q : Y ⟶ Z} {g : Y ⟶ X} {N : ℕ}
+    (h : f ≫ q = 0) (hgf : g ≫ f = N • 𝟙 Y) : N • q = 0 := by
+  simpa [nsmul_comp, h] using (hgf =≫ q).symm
+
 variable (C) in
 /-- Isomorphisms are isogenies. -/
 lemma isomorphisms_le_isogenies : MorphismProperty.isomorphisms C ≤ isogenies C :=
@@ -64,10 +79,8 @@ instance : (isogenies C).IsMultiplicative where
   comp_mem f f' := by
     rintro ⟨N, hN, g, hfg, hgf⟩ ⟨N', hN', g', hfg', hgf'⟩
     refine ⟨N * N', mul_ne_zero hN hN', g' ≫ g, ?_, ?_⟩
-    · rw [Category.assoc, reassoc_of% hfg', nsmul_comp, comp_nsmul, Category.id_comp, hfg,
-        mul_nsmul]
-    · rw [Category.assoc, reassoc_of% hgf, nsmul_comp, comp_nsmul, Category.id_comp, hgf',
-        mul_nsmul']
+    · simp [reassoc_of% hfg', hfg, nsmul_comp, comp_nsmul, mul_nsmul]
+    · simp [reassoc_of% hgf, hgf', nsmul_comp, comp_nsmul, mul_nsmul']
 
 instance : (isogenies C).RespectsIso :=
   MorphismProperty.respectsIso_of_isStableUnderComposition (isomorphisms_le_isogenies C)
@@ -79,9 +92,7 @@ instance : (isogenies C).HasTwoOutOfThreeProperty where
     -- The inverse of `f` up to `N * N'` is `N' • (f' ≫ h)`; the second composite is computed by
     -- inserting `f' ≫ g' = N' • 𝟙`.
     have key : N' • ((f' ≫ h) ≫ f) = (N * N') • 𝟙 _ := by
-      rw [← Category.comp_id ((f' ≫ h) ≫ f), ← comp_nsmul, ← hfg']
-      simp only [Category.assoc] at hhf ⊢
-      rw [reassoc_of% hhf, nsmul_comp, comp_nsmul, Category.id_comp, hfg', mul_nsmul']
+      simpa [hfg', nsmul_comp, comp_nsmul, mul_nsmul'] using f' ≫= hhf =≫ g'
     refine ⟨N * N', mul_ne_zero hN hN', N' • (f' ≫ h), ?_, ?_⟩
     · rw [comp_nsmul, ← Category.assoc, hfh, mul_nsmul]
     · rw [nsmul_comp, key]
@@ -89,9 +100,7 @@ instance : (isogenies C).HasTwoOutOfThreeProperty where
     rintro ⟨N', hN', g', _, hgf'⟩ ⟨N, hN, h, hfh, hhf⟩
     -- The inverse of `f'` up to `N * N'` is `N' • (h ≫ f)`.
     have key : N' • (f' ≫ h ≫ f) = (N * N') • 𝟙 _ := by
-      rw [← Category.id_comp (f' ≫ h ≫ f), ← nsmul_comp, ← hgf']
-      simp only [Category.assoc] at hfh ⊢
-      rw [reassoc_of% hfh, nsmul_comp, comp_nsmul, Category.id_comp, hgf', mul_nsmul']
+      simpa [hgf', reassoc_of% hgf', nsmul_comp, comp_nsmul, mul_nsmul'] using g' ≫= hfh =≫ f
     refine ⟨N * N', mul_ne_zero hN hN', N' • (h ≫ f), ?_, ?_⟩
     · rw [comp_nsmul, key]
     · rw [nsmul_comp, Category.assoc, hhf, mul_nsmul]

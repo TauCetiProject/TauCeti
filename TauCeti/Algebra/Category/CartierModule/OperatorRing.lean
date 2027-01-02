@@ -31,6 +31,16 @@ which contains the Witt vectors of `k` and is complete for the `V`-filtration.
   ring, and `TauCeti.CartierModule.ofModule`, the Cartier module defined by such a module.
 * `TauCeti.CartierModule.equivModuleCat`: the equivalence of categories between Cartier modules and
   modules over this ring.
+
+## Implementation notes
+
+The construction follows the one for Dieudonné modules in this library: the universal property of
+the ring is stated as in `TauCeti.RingTheory.WittVector.Dieudonne.Ring`, and the equivalence with
+modules over the ring is built as `TauCeti.DieudonneModule.equivModuleCat` in
+`TauCeti.RingTheory.WittVector.Dieudonne.Module`.
+
+The carrier of `ofModule p N` is `N` by definition, and the lemmas on `ofModule`, `fromModuleCat`,
+`unitIso` and `counitIso` identify the two.
 -/
 
 public section
@@ -199,8 +209,18 @@ Frobenius and the Verschiebung is the given action on `N`. -/
 theorem toEnd_ofModule :
     (ofModule p N).toEnd = Module.toModuleEnd ℤ (S := OperatorRing p) N := by
   ext x
-  · exact (F_smul _ x).trans (ofModule_F p (N := N) x)
-  · exact (V_smul _ x).trans (ofModule_V p (N := N) x)
+  -- The type of `x` is `N` by the definition of `ofModule`, and the right-hand sides are the
+  -- actions of `F` and `V` on `x` by the definition of `Module.toModuleEnd`.
+  · rw [toEnd_apply, F_smul]
+    exact ofModule_F p (N := N) x
+  · rw [toEnd_apply, V_smul]
+    exact ofModule_V p (N := N) x
+
+/-- The elementwise form of `TauCeti.CartierModule.toEnd_ofModule`. -/
+theorem toEnd_ofModule_apply (a : OperatorRing p) (x : N) : (ofModule p N).toEnd a x = a • x :=
+  (LinearMap.congr_fun (RingHom.congr_fun (toEnd_ofModule p) a) x).trans <|
+    (LinearMap.congr_fun (Module.toModuleEnd_apply ℤ N a) x).trans <|
+      DistribSMul.toLinearMap_apply ℤ N a x
 
 end OfModule
 
@@ -222,6 +242,9 @@ theorem toModuleCat_map_hom_apply (f : M ⟶ N) (x : M) :
     ((toModuleCat p).map f).hom x = f.hom x :=
   rfl
 
+-- The body is exposed because the statements of `fromModuleCat_map_hom_apply`,
+-- `unitIso_hom_hom_apply` and `counitIso_hom_hom_apply` typecheck only if the carrier of
+-- `(fromModuleCat p).obj N` unfolds to `N`.
 /-- A module over the ring of operators as a Cartier module. -/
 @[expose, simps obj]
 def fromModuleCat : ModuleCat.{v} (OperatorRing p) ⥤ CartierModule.{v} p where
@@ -238,38 +261,66 @@ theorem fromModuleCat_map_hom_apply {N N' : ModuleCat.{v} (OperatorRing p)} (f :
 
 variable {p} in
 /-- A Cartier module is the Cartier module of its module over the ring of operators. -/
-@[expose, simps! hom_hom_apply]
 def unitIso (M : CartierModule.{v} p) : M ≅ (fromModuleCat p).obj ((toModuleCat p).obj M) :=
   isoMk (AddEquiv.refl M) (fun x ↦ (F_smul M x).symm) (fun x ↦ (V_smul M x).symm)
 
 variable {p} in
 @[simp]
+theorem unitIso_hom_hom_apply (M : CartierModule.{v} p) (x : M) : (unitIso M).hom.hom x = x :=
+  DFunLike.congr_fun
+    (isoMk_hom_hom (N := (fromModuleCat p).obj ((toModuleCat p).obj M)) (AddEquiv.refl M) _ _) x
+
+variable {p} in
+@[simp]
 theorem unitIso_inv_hom_apply (M : CartierModule.{v} p) (x : M) : (unitIso M).inv.hom x = x :=
-  rfl
+  DFunLike.congr_fun
+    (isoMk_inv_hom (N := (fromModuleCat p).obj ((toModuleCat p).obj M)) (AddEquiv.refl M) _ _) x
 
 variable {p} in
 /-- A module over the ring of operators is the module of its Cartier module. -/
-@[expose, simps! hom_hom_apply]
 def counitIso (N : ModuleCat.{v} (OperatorRing p)) :
     (toModuleCat p).obj ((fromModuleCat p).obj N) ≅ N :=
   LinearEquiv.toModuleIso
     { AddEquiv.refl N with
-      map_smul' a x := DFunLike.congr_fun (DFunLike.congr_fun (toEnd_ofModule p (N := ↑N)) a) x }
+      map_smul' a x := (toEnd_apply _ a x).symm.trans (toEnd_ofModule_apply p (N := N) a x) }
+
+variable {p} in
+@[simp]
+theorem counitIso_hom_hom_apply (N : ModuleCat.{v} (OperatorRing p)) (x : N) :
+    (counitIso N).hom.hom x = x :=
+  (rfl)
 
 variable {p} in
 @[simp]
 theorem counitIso_inv_hom_apply (N : ModuleCat.{v} (OperatorRing p)) (x : N) :
     (counitIso N).inv.hom x = x :=
-  rfl
+  (rfl)
 
 /-- **Cartier modules are modules over the ring of operators** `ℤ⟨F, V⟩ / (F V = p)`. -/
-@[expose, simps functor inverse]
 def equivModuleCat : CartierModule.{v} p ≌ ModuleCat.{v} (OperatorRing p) where
   functor := toModuleCat p
   inverse := fromModuleCat p
-  unitIso := NatIso.ofComponents unitIso fun _ ↦ rfl
-  counitIso := NatIso.ofComponents counitIso fun _ ↦ rfl
-  functor_unitIso_comp _ := rfl
+  unitIso := NatIso.ofComponents unitIso fun f ↦ by
+    ext x
+    exact (unitIso_hom_hom_apply _ _).trans <| .symm <|
+      (fromModuleCat_map_hom_apply p _ _).trans <| (toModuleCat_map_hom_apply p f _).trans <|
+        congrArg f.hom (unitIso_hom_hom_apply _ x)
+  counitIso := NatIso.ofComponents counitIso fun f ↦ by
+    ext x
+    exact (counitIso_hom_hom_apply _ _).trans <| (toModuleCat_map_hom_apply p _ x).trans <|
+      (fromModuleCat_map_hom_apply p f x).trans (congrArg f.hom (counitIso_hom_hom_apply _ x)).symm
+  functor_unitIso_comp M := by
+    ext x
+    exact (counitIso_hom_hom_apply _ _).trans <| (toModuleCat_map_hom_apply p _ x).trans
+      (unitIso_hom_hom_apply M x)
+
+@[simp]
+theorem equivModuleCat_functor : (equivModuleCat.{v} p).functor = toModuleCat p :=
+  (rfl)
+
+@[simp]
+theorem equivModuleCat_inverse : (equivModuleCat.{v} p).inverse = fromModuleCat p :=
+  (rfl)
 
 instance : (toModuleCat.{v} p).IsEquivalence :=
   (equivModuleCat p).isEquivalence_functor
