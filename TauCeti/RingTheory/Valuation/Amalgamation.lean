@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.TensorProduct.LocalRing
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -31,12 +32,22 @@ minimal prime `P₀ ⊆ Q` consists of zerodivisors. Hence `V₁` and `V₂`, an
 in the fraction field `L` of `(V₁ ⊗[V₀] V₂) ⧸ P₀`. A valuation subring of `L` whose nonunits contain
 the image of `Q` dominates the images of `V₁` and `V₂`, so it restricts to them.
 
+There is a consequence for homomorphisms `φ : R →+* V` and `ψ : R →+* W` from a ring to valuation
+domains which define the same divisibility relation on `R`: they become equal after injective local
+homomorphisms from `V` and `W` to a third valuation domain
+(`RingHom.exists_comp_eq_comp_of_forall_dvd_iff`). Indeed `φ` and `ψ` have the same kernel `p`, the
+domain `R ⧸ p` is the image of `R` in `V × W`, and `V` and `W` cut out the same valuation subring of
+its fraction field.
+
 ## Main results
 
 * `ValuationSubring.exists_residueField_of_ringHom`: two embeddings into a field `L` agreeing on
   `K₀` factor through a residue field of `K₁ ⊗[K₀] K₂`, which carries the pullback of any
   valuation subring of `L`.
 * `ValuationSubring.exists_comap_eq_of_comap_eq`: the amalgamation of valuation subrings.
+* `RingHom.exists_comp_eq_comp_of_forall_dvd_iff`: two homomorphisms from a ring to valuation
+  domains which define the same divisibility relation on it become equal after injective local
+  homomorphisms to a third valuation domain.
 
 ## References
 
@@ -50,6 +61,8 @@ the image of `Q` dominates the images of `V₁` and `V₂`, so it restricts to t
 -/
 
 public section
+
+universe u v
 
 open scoped TensorProduct nonZeroDivisors
 
@@ -147,3 +160,84 @@ theorem exists_comap_eq_of_comap_eq (V₁ : ValuationSubring K₁) (V₂ : Valua
 end Amalgamation
 
 end ValuationSubring
+
+namespace ValuationRing
+
+variable {V K : Type*} [CommRing V] [IsDomain V] [ValuationRing V] [Field K] [Algebra V K]
+  [IsFractionRing V K]
+
+/-- If a valuation subring `U` of a field `L` cuts out the valuation domain `V` on its fraction
+field `K`, then `K →+* L` restricts to an injective local homomorphism `V →+* U`. -/
+private theorem exists_injective_isLocalHom_of_comap_eq {L : Type*} [Field L]
+    {U : ValuationSubring L} {ρ : K →+* L}
+    (h : U.comap ρ = (ValuationRing.valuation V K).valuationSubring) :
+    ∃ i : V →+* U, Function.Injective i ∧ IsLocalHom i ∧
+      ∀ x, (i x : L) = ρ (algebraMap V K x) := by
+  let r : (ValuationRing.valuation V K).valuationSubring →+* U :=
+    ρ.restrict _ U fun x hx ↦ ValuationSubring.mem_comap.1 (h ▸ hx)
+  have hr : IsLocalHom r := U.isLocalHom_restrict ρ h.symm
+  let ε : V ≃+* (ValuationRing.valuation V K).valuationSubring := ValuationRing.equivInteger V K
+  exact ⟨r.comp ε, .of_comp (f := U.subtype) (ρ.injective.comp (IsFractionRing.injective V K)),
+    inferInstance, fun x ↦ congrArg ρ (ValuationRing.coe_equivInteger_apply V K x)⟩
+
+end ValuationRing
+
+/-- **Amalgamation of homomorphisms to valuation domains.** Let `φ : R →+* V` and `ψ : R →+* W` be
+homomorphisms to valuation domains such that `φ x ∣ φ y` exactly when `ψ x ∣ ψ y`. Then there are
+injective local homomorphisms `i : V →+* U` and `j : W →+* U` to a valuation domain `U` with
+`i ∘ φ = j ∘ ψ`. The hypothesis says that `V` and `W` induce equivalent valuations on `R`; it is
+necessary, because injective local homomorphisms of valuation domains reflect divisibility. -/
+theorem RingHom.exists_comp_eq_comp_of_forall_dvd_iff {R : Type*} {V : Type u} {W : Type v}
+    [Ring R] [CommRing V] [IsDomain V] [ValuationRing V] [CommRing W] [IsDomain W]
+    [ValuationRing W] {φ : R →+* V} {ψ : R →+* W} (h : ∀ x y, φ x ∣ φ y ↔ ψ x ∣ ψ y) :
+    ∃ (U : Type max u v) (_ : CommRing U) (_ : IsDomain U) (_ : ValuationRing U) (i : V →+* U)
+      (j : W →+* U), Function.Injective i ∧ IsLocalHom i ∧ Function.Injective j ∧ IsLocalHom j ∧
+        i.comp φ = j.comp ψ := by
+  -- the image `S` of `R` in `V × W` is a domain which embeds in `V` and in `W`; let `K₀ = Frac S`
+  have hker (x : R) : φ x = 0 ↔ ψ x = 0 := by simpa using h 0 x
+  let S : Subring (V × W) := (φ.prod ψ).range
+  have h₁ : Function.Injective ((RingHom.fst V W).comp S.subtype) := by
+    refine (injective_iff_map_eq_zero _).2 ?_
+    rintro ⟨_, x, rfl⟩ hx
+    exact Subtype.ext (Prod.ext hx ((hker x).1 hx))
+  have h₂ : Function.Injective ((RingHom.snd V W).comp S.subtype) := by
+    refine (injective_iff_map_eq_zero _).2 ?_
+    rintro ⟨_, x, rfl⟩ hx
+    exact Subtype.ext (Prod.ext ((hker x).2 hx) hx)
+  have : IsDomain S := h₁.isDomain
+  have h₁' : Function.Injective ((algebraMap V (FractionRing V)).comp
+      ((RingHom.fst V W).comp S.subtype)) := (IsFractionRing.injective V _).comp h₁
+  have h₂' : Function.Injective ((algebraMap W (FractionRing W)).comp
+      ((RingHom.snd V W).comp S.subtype)) := (IsFractionRing.injective W _).comp h₂
+  let K₀ := FractionRing S
+  let : Algebra K₀ (FractionRing V) := (IsFractionRing.lift h₁').toAlgebra
+  let : Algebra K₀ (FractionRing W) := (IsFractionRing.lift h₂').toAlgebra
+  let π : R →+* K₀ := (algebraMap S K₀).comp (φ.prod ψ).rangeRestrict
+  have hπ₁ (x : R) : algebraMap K₀ (FractionRing V) (π x) = algebraMap V _ (φ x) :=
+    IsFractionRing.lift_algebraMap h₁' _
+  have hπ₂ (x : R) : algebraMap K₀ (FractionRing W) (π x) = algebraMap W _ (ψ x) :=
+    IsFractionRing.lift_algebraMap h₂' _
+  -- `V` and `W` cut out the same valuation subring of `K₀`
+  have hcomap : (ValuationRing.valuation V (FractionRing V)).valuationSubring.comap
+      (algebraMap K₀ _) =
+        (ValuationRing.valuation W (FractionRing W)).valuationSubring.comap (algebraMap K₀ _) := by
+    ext z
+    obtain ⟨a, b, hb, rfl⟩ : ∃ a b : R, φ b ≠ 0 ∧ π a / π b = z := by
+      obtain ⟨⟨_, a, rfl⟩, ⟨_, b, rfl⟩, hb, hz⟩ := IsFractionRing.div_surjective S z
+      exact ⟨a, b, fun h0 ↦ nonZeroDivisors.ne_zero hb
+        (Subtype.ext (Prod.ext h0 ((hker b).1 h0))), hz⟩
+    have hV := ValuationRing.valuation_div_le_valuation_div_iff_dvd (K := FractionRing V)
+      (x := φ a) (x' := 1) hb one_ne_zero
+    have hW := ValuationRing.valuation_div_le_valuation_div_iff_dvd (K := FractionRing W)
+      (x := ψ a) (x' := 1) ((hker b).not.1 hb) one_ne_zero
+    simp only [map_one, div_one, one_mul, mul_one] at hV hW
+    simp only [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff,
+      map_div₀ (algebraMap K₀ _), hπ₁, hπ₂, hV, hW, h]
+  -- amalgamate `Frac V` and `Frac W` over `K₀`
+  obtain ⟨P, _, U, hU₁, hU₂⟩ := ValuationSubring.exists_comap_eq_of_comap_eq _ _ hcomap
+  obtain ⟨i, hi, hi', hi''⟩ := ValuationRing.exists_injective_isLocalHom_of_comap_eq hU₁
+  obtain ⟨j, hj, hj', hj''⟩ := ValuationRing.exists_injective_isLocalHom_of_comap_eq hU₂
+  refine ⟨U, inferInstance, inferInstance, inferInstance, i, j, hi, hi', hj, hj',
+    RingHom.ext fun x ↦ Subtype.ext ?_⟩
+  simp only [RingHom.comp_apply, hi'', hj'', ← hπ₁, ← hπ₂]
+  simp
