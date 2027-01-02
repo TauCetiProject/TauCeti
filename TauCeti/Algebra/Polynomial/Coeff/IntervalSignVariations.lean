@@ -35,10 +35,16 @@ Bernstein coefficients of `f` on `[a, b]` is
 * `Polynomial.countP_roots_Ioo_le_intervalSignVariations`: **Descartes' rule of signs on an
   interval**, the number of roots of `f` in `(a, b)`, counted with multiplicity, is at most
   `V_{a,b}(f)`.
+* `Polynomial.two_le_intervalSignVariations_of_dvd`: a factor `(X - c)(X - d)` with `c, d ∈ (a, b)`
+  forces `V_{a,b}(f) ≥ 2`; `Polynomial.intervalSignVariations_X_sub_C_mul_X_sub_C`: such a
+  quadratic has `V_{a,b} = 2`.
 * `Polynomial.intervalSignVariations_map`: a strictly monotone ring homomorphism keeps
   `V_{a,b}(f)`.
 * `Polynomial.intervalSignVariations_comm`: `V_{a,b}(f) = V_{b,a}(f)`, so the order of the
   endpoints does not matter; `Polynomial.intervalSignVariations_self`: `V_{a,a}(f) = 0`.
+* `Polynomial.intervalSignVariations_le_natDegree`: `V_{a,b}(f) ≤ natDegree f`.
+* `Polynomial.intervalSignVariations_C`, `Polynomial.intervalSignVariations_zero`,
+  `Polynomial.intervalSignVariations_one`: a constant polynomial has `V_{a,b} = 0`.
 * `Polynomial.intervalSignVariations_X_sub_C_mul_left`,
   `Polynomial.intervalSignVariations_X_sub_C_mul_right`: a root at an endpoint is not seen by
   `V_{a,b}`, so removing the factor `X - a` or `X - b` keeps it.
@@ -98,6 +104,29 @@ theorem intervalSignVariations_comm (f : R[X]) (a b : R) :
     intervalSignVariations f a b = intervalSignVariations f b a := by
   rw [intervalSignVariations_def, intervalSignVariations_def, ← reflect_homogSubst f _ a b 1 1,
     signVariations_reflect (natDegree_homogSubst_le _ _ _)]
+
+/-- The Descartes bound is at most the degree: the transform has degree at most `natDegree f`,
+so it has at most `natDegree f + 1` coefficients to compare. -/
+theorem intervalSignVariations_le_natDegree (f : R[X]) (a b : R) :
+    intervalSignVariations f a b ≤ f.natDegree := by
+  rw [intervalSignVariations_def,
+    signVariations_eq_signVariations_map_coeff_range (natDegree_homogSubst_le _ _ _)]
+  exact (List.signVariations_le_length_sub_one _).trans (by simp)
+
+/-- A constant polynomial has Descartes bound `0`: its transform is a constant. -/
+@[simp]
+theorem intervalSignVariations_C (r a b : R) : intervalSignVariations (C r) a b = 0 :=
+  Nat.le_zero.mp (natDegree_C r ▸ intervalSignVariations_le_natDegree (C r) a b)
+
+/-- The polynomial `0` has Descartes bound `0`. -/
+@[simp]
+theorem intervalSignVariations_zero (a b : R) : intervalSignVariations (0 : R[X]) a b = 0 := by
+  simpa using intervalSignVariations_C 0 a b
+
+/-- The polynomial `1` has Descartes bound `0`. -/
+@[simp]
+theorem intervalSignVariations_one (a b : R) : intervalSignVariations (1 : R[X]) a b = 0 := by
+  simpa using intervalSignVariations_C 1 a b
 
 end CommSemiring
 
@@ -276,6 +305,25 @@ theorem countP_roots_Ioo_le_intervalSignVariations (f : K[X]) (a b : K) :
     exact roots_countP_pos_le_signVariations _
   · rw [Multiset.countP_eq_zero.mpr fun x _ h => lt_asymm (h.1.trans h.2) hba]
     exact Nat.zero_le _
+
+/-- If `(X - c)(X - d)` divides a nonzero `f` and `c, d ∈ (a, b)`, then `V_{a,b}(f) ≥ 2`, by
+Descartes' rule of signs on an interval. -/
+theorem two_le_intervalSignVariations_of_dvd {f : K[X]} (hf : f ≠ 0) {a b c d : K}
+    (hdvd : (X - C c) * (X - C d) ∣ f) (hc : c ∈ Set.Ioo a b) (hd : d ∈ Set.Ioo a b) :
+    2 ≤ intervalSignVariations f a b := by
+  refine le_trans ?_ ((Multiset.countP_le_of_le _ (roots.le_of_dvd hf hdvd)).trans
+    (countP_roots_Ioo_le_intervalSignVariations f a b))
+  simp [roots_mul (mul_ne_zero (X_sub_C_ne_zero c) (X_sub_C_ne_zero d)), ← Multiset.cons_zero,
+    hc.1, hc.2, hd.1, hd.2]
+
+/-- The Descartes bound of `(X - c)(X - d)` is `2` on every interval whose interior contains `c`
+and `d`, however short, and for `c = d` as well. -/
+theorem intervalSignVariations_X_sub_C_mul_X_sub_C {a b c d : K} (hc : c ∈ Set.Ioo a b)
+    (hd : d ∈ Set.Ioo a b) : intervalSignVariations ((X - C c) * (X - C d)) a b = 2 := by
+  have hdeg : ((X - C c) * (X - C d)).natDegree = 2 := by compute_degree!
+  exact le_antisymm ((intervalSignVariations_le_natDegree _ _ _).trans hdeg.le)
+    (two_le_intervalSignVariations_of_dvd
+      (mul_ne_zero (X_sub_C_ne_zero c) (X_sub_C_ne_zero d)) dvd_rfl hc hd)
 
 end OrderedField
 
