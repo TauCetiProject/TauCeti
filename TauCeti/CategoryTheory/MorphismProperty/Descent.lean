@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Descent of a property holding over a locus
@@ -18,7 +19,10 @@ itself can be checked after a base change. This file shows that the same holds f
 locus: if `P` is stable under base change and descends along a property `Q` stable under base
 change, and `h : Y' ⟶ Y` has `Q`, then `f` has `P` over `u` exactly when the base change of `f`
 along `h` has `P` over the base change of `u`
-(`CategoryTheory.MorphismProperty.pullback_snd_iff_of_isPullback`).
+(`CategoryTheory.MorphismProperty.pullback_snd_iff_of_isPullback`). Similarly, for a morphism `f`
+over `S` and `q : T' ⟶ T` with `Q`, the base change of `f` along `q ≫ g` has `P` exactly when the
+base change along `g : T ⟶ S` does
+(`CategoryTheory.MorphismProperty.overPullbackMap_comp_iff_of_descendsAlong`).
 
 For schemes this applies to a finite morphism which is étale over the complement of its branch
 locus, and to the base change of such a morphism along a field extension.
@@ -45,5 +49,17 @@ theorem pullback_snd_iff_of_isPullback [P.IsStableUnderBaseChange] [Q.IsStableUn
   -- `X' ×_{Y'} U' ⟶ U'` is the base change of `X ×_Y U ⟶ U` along `U' ⟶ U`, which has `Q`.
   iff_of_isPullback (IsPullback.pullback_map_snd hf.flip hu.w.symm).flip
     (Q.of_isPullback hu.flip hh)
+
+/-- **A property of a base change descends.** Suppose that `P` is stable under base change and
+descends along a property `Q` stable under base change, and that `q : T' ⟶ T` has `Q`. Then `P`
+holds for the base change of `f` along `g : T ⟶ S` exactly when it holds for the base change along
+`q ≫ g`. -/
+theorem overPullbackMap_comp_iff_of_descendsAlong [P.IsStableUnderBaseChange]
+    [Q.IsStableUnderBaseChange] [P.DescendsAlong Q] {S T T' : C} {X Y : Over S} (f : X ⟶ Y)
+    {q : T' ⟶ T} (hq : Q q) (g : T ⟶ S) [HasPullbacksAlong q] [HasPullbacksAlong g] :
+    P ((Over.pullback (q ≫ g)).map f).left ↔ P ((Over.pullback g).map f).left := by
+  have : P.RespectsIso := IsStableUnderBaseChange.respectsIso
+  rw [← P.overPullbackMap_comp_iff]
+  exact iff_of_isPullback (Over.isPullback_pullback_map_left _ _) (Q.pullback_fst _ _ hq)
 
 end CategoryTheory.MorphismProperty
