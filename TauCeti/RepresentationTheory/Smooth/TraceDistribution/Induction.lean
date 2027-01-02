@@ -131,8 +131,9 @@ private theorem evalInvariants_apply (X : SmoothRep.{max v w} A H) (K : OpenSubg
 private theorem evalInvariants_mul_of_mem (X : SmoothRep.{max v w} A H) (K : OpenSubgroup G) (y : G)
     {k : G} (hk : k ∈ K) : evalInvariants X K (y * k) = evalInvariants X K y :=
   LinearMap.ext fun w ↦ by
-    rw [evalInvariants_apply, evalInvariants_apply, ← indFunctor_obj_ρ_apply_val_val X k w.val y]
-    exact congr(($(w.property ⟨k, hk⟩)).val.val y)
+    have h : ((indFunctor A H).obj X).obj.ρ k w.val = w.val := w.property ⟨k, hk⟩
+    rw [evalInvariants_apply, evalInvariants_apply, ← indEval_apply, ← indEval_ρ_apply, h,
+      indEval_apply]
 
 variable [T2Space G] (X : SmoothRep.{max v w} A H) (ν : HaarMeasureWithValues A H)
 

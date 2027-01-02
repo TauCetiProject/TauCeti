@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.QuasiCharacter
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Induction.GeneralLinear
+import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus.AbsCpow
 
 /-!
@@ -55,7 +56,7 @@ namespace SmoothRep
 variable [MeasurableSpace (GL (Fin 2) F)] [BorelSpace (GL (Fin 2) F)]
 
 /-- **The trace on the principal series of `GL₂(F)`.** Let `μ`, `ν` be characters of `Fˣ`, let
-`s : ℂ`, and let `W` be a smooth representation of the diagonal subgroup with character
+`s : ℂ`, and let `W` be an admissible representation of the diagonal subgroup with character
 `diag(α, β) ↦ μ(α)|α|^{s/2} ν(β)|β|^{-s/2}`, that is, a line on which the diagonal subgroup acts by
 this character. The trace of a test function `f` on the normalized induction of `W` from the upper
 triangular subgroup is, up to a constant depending only on the Haar measures, the integral over the
@@ -64,7 +65,7 @@ diagonal subgroup of the averaged constant term `∫_K ∫_N f(k⁻¹ a n k) dn 
 square root of the order of the residue field, by which the induction is normalized. -/
 theorem traceDistribution_normalizedParabolicIndGL_fin_two {r : ℂˣ}
     (hr : (r : ℂ) = (Nat.card 𝓀[F] : ℂ) ^ (1 / 2 : ℂ)) (μ ν : Fˣ →* ℂˣ) (s : ℂ)
-    (W : SmoothRep.{max v w} ℂ (leviSubgroup (id : Fin 2 → Fin 2) F)) [FiniteDimensional ℂ W.obj]
+    (W : SmoothRep.{max v w} ℂ (leviSubgroup (id : Fin 2 → Fin 2) F)) [W.obj.ρ.IsAdmissible]
     (hW : ∀ t : Fin 2 → Fˣ, W.obj.ρ.character (piUnitsEquivLeviSubgroup Function.injective_id t) =
       μ (t 0) * normalizedAbsCpowCharacter F (s / 2) (t 0) *
         (ν (t 1) * normalizedAbsCpowCharacter F (-(s / 2)) (t 1)))
@@ -87,6 +88,10 @@ theorem traceDistribution_normalizedParabolicIndGL_fin_two {r : ℂˣ}
               ((piUnitsEquivLeviSubgroup Function.injective_id).symm a 0 /
                 (piUnitsEquivLeviSubgroup Function.injective_id).symm a 1)) *
           μN.averagedConstantTerm κ (f : LocallyConstant (GL (Fin 2) F) ℂ) a ∂μA := by
+  -- The character of `W` is `1` at `1`, so `W` is finite-dimensional.
+  have : FiniteDimensional ℂ W.obj := by
+    by_contra hfin
+    simpa [character, TauCeti.LinearMap.trace_eq_zero_of_not_finite hfin] using hW 1
   refine (traceDistribution_normalizedParabolicIndGL_obj.{0, v, 0, w} r W hG μG μA μN κ f).trans
     (congrArg (_ * ·) (integral_congr_ae (.of_forall fun a ↦ congrArg (· * _) ?_)))
   have h := hW ((piUnitsEquivLeviSubgroup Function.injective_id).symm a)

@@ -49,12 +49,6 @@ variable {𝕜 : Type u} [RCLike 𝕜] {G : Type v} [Group G] [TopologicalSpace 
   [IsFiniteMeasureOnCompacts μ] (L : X.obj →ₗ[𝕜] E) (f : compactlySupported 𝕜 G 𝕜)
   (φ : ((indFunctor 𝕜 H).obj X).obj) (x : G)
 
-omit [MeasurableSpace G] [BorelSpace G] in
-/-- The linear map `φ ↦ L (φ x)` on the translate of `φ` by `g`. -/
-private theorem comp_indEval_ρ_apply (g : G) :
-    (L ∘ₗ indEval H X x) (((indFunctor 𝕜 H).obj X).obj.ρ g φ) = L (φ.val.val (x * g)) := by
-  rw [LinearMap.comp_apply, indEval_apply, indFunctor_obj_ρ_apply_val_val]
-
 /-- For a test function `f`, a vector `φ` of `Ind_H^G σ` and a linear map `L` from the space of `σ`
 to a normed space, the function `g ↦ f(x⁻¹ g) L(φ(g))` is integrable. -/
 theorem integrable_smul_indFunctor_obj_apply :
@@ -63,8 +57,8 @@ theorem integrable_smul_indFunctor_obj_apply :
     (((indFunctor 𝕜 H).obj X).obj.ρ.orbitIntegrand f φ))).comp_mul_left x⁻¹).congr
       (.of_forall fun g ↦ ?_)
   beta_reduce
-  rw [compactlySupported.map_apply, orbitIntegrand_apply, map_smul, comp_indEval_ρ_apply,
-    mul_inv_cancel_left]
+  rw [compactlySupported.map_apply, orbitIntegrand_apply, map_smul, LinearMap.comp_apply,
+    indEval_ρ_apply, mul_inv_cancel_left, indEval_apply]
 
 /-- **The action of a test function on an induced representation**: for a vector `φ` of `Ind_H^G σ`
 and a linear map `L` from the space of `σ` to a Banach space,
@@ -76,6 +70,6 @@ theorem map_integratedAction_indFunctor_obj_apply [T2Space G] [NormedSpace ℝ E
     ← integral_mul_left_eq_self (fun g ↦ (f : LocallyConstant G 𝕜) (x⁻¹ * g) • L (φ.val.val g)) x]
   refine integral_congr_ae (.of_forall fun g ↦ ?_)
   beta_reduce
-  rw [comp_indEval_ρ_apply, inv_mul_cancel_left]
+  rw [LinearMap.comp_apply, indEval_ρ_apply, indEval_apply, inv_mul_cancel_left]
 
 end TauCeti.SmoothRep

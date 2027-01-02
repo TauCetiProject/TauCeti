@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 public import TauCeti.RepresentationTheory.Stabilizer
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.Topology.Algebra.Group.Subgroup
@@ -497,16 +498,20 @@ theorem traceDistribution_trivial_self (f : compactlySupported A G A)
 end FiniteProjective
 
 open MeasureTheory in
-/-- **The trace of the integrated action is the integral against the character.** On a
-finite-dimensional smooth real or complex representation, for a left invariant measure `m` which is
-finite on compact sets, `tr (∫ f(g) ρ(g) dm(g))` is `∫ f(g) tr ρ(g) dm(g)`. -/
+/-- **The trace of the integrated action is the integral against the character.** On a smooth real
+or complex representation, for a left invariant measure `m` which is finite on compact sets,
+`tr (∫ f(g) ρ(g) dm(g))` is `∫ f(g) tr ρ(g) dm(g)`. In infinite dimension `LinearMap.trace` is zero,
+and so are both sides. -/
 theorem trace_integratedAction_ofMeasureRCLike {𝕜 G V : Type*} [RCLike 𝕜] [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
-    [AddCommGroup V] [Module 𝕜 V] [FiniteDimensional 𝕜 V] (m : Measure G) [m.IsMulLeftInvariant]
+    [AddCommGroup V] [Module 𝕜 V] (m : Measure G) [m.IsMulLeftInvariant]
     [IsFiniteMeasureOnCompacts m] (ρ : Representation 𝕜 G V) [ρ.IsSmooth]
     (f : compactlySupported 𝕜 G 𝕜) :
     LinearMap.trace 𝕜 V ((ofMeasureRCLike 𝕜 m).integratedAction ρ f) =
       ∫ g, (f : LocallyConstant G 𝕜) g * ρ.character g ∂m := by
+  by_cases hV : Module.Finite 𝕜 V
+  swap
+  · simp [character, TauCeti.LinearMap.trace_eq_zero_of_not_finite hV]
   rw [← LinearMap.projectiveTrace_eq_trace, projectiveTrace_integratedAction,
     integral_ofMeasureRCLike]
   simp [character, LinearMap.projectiveTrace_eq_trace]
