@@ -121,6 +121,9 @@ theorem neg_carrier : (-X).carrier = X.carrier :=
 theorem neg_form : (-X).form = -X.form :=
   rfl
 
+instance : InvolutiveNeg Λ.NonsingularHermitianForm where
+  neg_neg X := NonsingularHermitianForm.ext rfl <| heq_of_eq <| neg_neg X.form
+
 /-- The **orthogonal sum** of two forms. -/
 -- The body is exposed because the type of `form` depends on `carrier`. It is implicitly reducible
 -- so that linear maps between products are recognised as maps between the underlying modules.
@@ -165,7 +168,17 @@ theorem map_form (f : Λ.Hom Λ') : (X.map f).form = HermitianForm.map f X.form 
 @[simp]
 theorem map_orthogonalSum (f : Λ.Hom Λ') :
     (X.orthogonalSum Y).map f = (X.map f).orthogonalSum (Y.map f) :=
-  NonsingularHermitianForm.ext rfl <| heq_of_eq <| by ext <;> simp
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <| HermitianForm.map_prod f X.form Y.form
+
+/-- The change of form parameter of the zero form. -/
+@[simp]
+protected theorem map_zero (f : Λ.Hom Λ') : (0 : Λ.NonsingularHermitianForm).map f = 0 :=
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <| map_zero (HermitianForm.map f)
+
+/-- The change of form parameter of the negative of a form. -/
+@[simp]
+protected theorem map_neg (f : Λ.Hom Λ') : (-X).map f = -X.map f :=
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <| map_neg (HermitianForm.map f) X.form
 
 /-- The change of form parameter along the identity. -/
 @[simp]
@@ -207,6 +220,20 @@ theorem toNonsingularSymmetricForm_orthogonalSum :
       X.toNonsingularSymmetricForm.orthogonalSum Y.toNonsingularSymmetricForm :=
   NonsingularSymmetricForm.ext rfl <| heq_of_eq <| by ext; simp
 
+/-- The symmetric form underlying the zero form is the zero form. -/
+@[simp]
+theorem toNonsingularSymmetricForm_zero :
+    (0 : Λ.NonsingularHermitianForm).toNonsingularSymmetricForm = 0 :=
+  NonsingularSymmetricForm.ext rfl <| heq_of_eq <| LinearEquiv.ext fun _ ↦
+    (0 : J.NonsingularSymmetricForm).form.symm.injective <| Subsingleton.elim _ _
+
+/-- The symmetric form underlying the negative of a form is the negative of the underlying symmetric
+form. -/
+@[simp]
+theorem toNonsingularSymmetricForm_neg :
+    (-X).toNonsingularSymmetricForm = -X.toNonsingularSymmetricForm :=
+  NonsingularSymmetricForm.ext rfl <| heq_of_eq <| by ext; simp
+
 /-- A change of form parameter does not change the underlying symmetric form. -/
 @[simp]
 theorem toNonsingularSymmetricForm_map (f : Λ.Hom Λ') :
@@ -243,6 +270,12 @@ theorem IsIsometric.trans (h : IsIsometric X Y) (h' : IsIsometric Y Z) : IsIsome
   obtain ⟨g, hg⟩ := h
   obtain ⟨g', hg'⟩ := h'
   exact ⟨g.trans g', by rw [LinearEquiv.coe_trans, ← HermitianForm.comap_comap, hg', hg]⟩
+
+/-- Two forms are isometric if and only if their negatives are. -/
+@[simp]
+theorem isIsometric_neg_iff : IsIsometric (-X) (-Y) ↔ IsIsometric X Y :=
+  exists_congr fun g ↦ by
+    rw [neg_form, neg_form, map_neg (HermitianForm.comap g.toLinearMap) Y.form, neg_inj]
 
 /-- Orthogonal sums preserve isometry. -/
 theorem IsIsometric.orthogonalSum (h : IsIsometric X X') (h' : IsIsometric Y Y') :
@@ -385,6 +418,30 @@ theorem ofNonsingularSymmetricForm_toNonsingularSymmetricForm
     ofNonsingularSymmetricForm X.toNonsingularSymmetricForm = X :=
   NonsingularHermitianForm.ext rfl <| heq_of_eq <| HermitianForm.pairing_injective (by simp) <|
     pairing_ofNonsingularSymmetricForm _
+
+/-- The hermitian form of an orthogonal sum of symmetric forms is the orthogonal sum of their
+hermitian forms. -/
+@[simp]
+theorem ofNonsingularSymmetricForm_orthogonalSum (X Y : J.NonsingularSymmetricForm) :
+    ofNonsingularSymmetricForm (X.orthogonalSum Y) =
+      (ofNonsingularSymmetricForm X).orthogonalSum (ofNonsingularSymmetricForm Y) := by
+  rw [← ofNonsingularSymmetricForm_toNonsingularSymmetricForm (orthogonalSum _ _)]
+  simp only [toNonsingularSymmetricForm_orthogonalSum,
+    toNonsingularSymmetricForm_ofNonsingularSymmetricForm]
+
+/-- The hermitian form of the zero symmetric form is the zero form. -/
+@[simp]
+theorem ofNonsingularSymmetricForm_zero :
+    ofNonsingularSymmetricForm (0 : J.NonsingularSymmetricForm) = 0 := by
+  rw [← toNonsingularSymmetricForm_zero (Λ := symmetric J),
+    ofNonsingularSymmetricForm_toNonsingularSymmetricForm]
+
+/-- The hermitian form of the negative of a symmetric form is the negative of its hermitian form. -/
+@[simp]
+theorem ofNonsingularSymmetricForm_neg (X : J.NonsingularSymmetricForm) :
+    ofNonsingularSymmetricForm (-X) = -ofNonsingularSymmetricForm X := by
+  rw [← ofNonsingularSymmetricForm_toNonsingularSymmetricForm (-ofNonsingularSymmetricForm X),
+    toNonsingularSymmetricForm_neg, toNonsingularSymmetricForm_ofNonsingularSymmetricForm]
 
 /-! ### Isometry classes -/
 
@@ -600,6 +657,12 @@ theorem map_comp (g : Λ'.Hom Λ'') (f : Λ.Hom Λ') : map (g.comp f) = (map g).
   ext X
   simp
 
+/-- The homomorphism induced by a composite, on elements. -/
+@[simp]
+theorem map_map (g : Λ'.Hom Λ'') (f : Λ.Hom Λ') (x : Λ.WittGroup) :
+    map g (map f x) = map (g.comp f) x := by
+  rw [map_comp, AddMonoidHom.comp_apply]
+
 /-! ### Comparison with the symmetric Witt group -/
 
 variable (Λ) in
@@ -623,20 +686,30 @@ theorem toSymmetricWittGroup_comp_map (f : Λ.Hom Λ') :
   ext X
   simp
 
+/-- Forgetting the refinement is compatible with changes of form parameter, on elements. -/
+@[simp]
+theorem toSymmetricWittGroup_map (f : Λ.Hom Λ') (x : Λ.WittGroup) :
+    toSymmetricWittGroup Λ' (map f x) = toSymmetricWittGroup Λ x :=
+  DFunLike.congr_fun (toSymmetricWittGroup_comp_map f) x
+
 variable (J) in
 /-- The **Witt group of the symmetric form parameter** is the symmetric Witt group. -/
 def symmetricEquiv : (symmetric J).WittGroup ≃+ J.SymmetricWittGroup :=
   have hJ : Function.Injective (symmetric J).restriction := by simp
   (toSymmetricWittGroup (symmetric J)).toAddEquiv
     (SymmetricWittGroup.lift (fun X ↦ mk (ofNonsingularSymmetricForm X))
-      (fun X Y ↦ by
-        rw [← mk_orthogonalSum]
-        exact mk_eq_mk_of_isIsometric <|
-          (isIsometric_toNonsingularSymmetricForm_iff hJ).1 <| by simpa using .refl _)
+      (fun X Y ↦ by rw [ofNonsingularSymmetricForm_orthogonalSum, mk_orthogonalSum])
       fun X h ↦ mk_eq_zero_of_isMetabolic <|
         (isMetabolic_toNonsingularSymmetricForm_iff hJ).1 <| by simpa using h)
     (by ext; simp)
     (by ext; simp)
+
+/-- The homomorphism underlying the comparison is the one which forgets the refinement. -/
+@[simp]
+theorem coe_symmetricEquiv :
+    (symmetricEquiv J : (symmetric J).WittGroup →+ J.SymmetricWittGroup) =
+      toSymmetricWittGroup (symmetric J) :=
+  (rfl)
 
 /-- The comparison with the symmetric Witt group forgets the refinement. -/
 @[simp]

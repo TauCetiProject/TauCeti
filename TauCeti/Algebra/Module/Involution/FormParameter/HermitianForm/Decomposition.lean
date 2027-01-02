@@ -273,6 +273,13 @@ theorem pairing_prod_apply (h : Λ.HermitianForm P) (h' : Λ.HermitianForm P') (
     (h.prod h').pairing v w = h.pairing v.1 w.1 + h'.pairing v.2 w.2 := by
   simp [prod]
 
+/-- The change of form parameter of an orthogonal sum is the orthogonal sum of the changes. -/
+@[simp]
+protected theorem map_prod {Q' : Type*} [AddCommMonoid Q'] {Λ' : J.FormParameter Q'}
+    (f : Λ.Hom Λ') (h : Λ.HermitianForm P) (h' : Λ.HermitianForm P') :
+    map f (h.prod h') = (map f h).prod (map f h') := by
+  ext <;> simp
+
 /-- The orthogonal sum of two forms with bijective pairings has a bijective pairing. -/
 theorem bijective_pairing_prod {h : Λ.HermitianForm P} {h' : Λ.HermitianForm P'}
     (hh : Function.Bijective h.pairing) (hh' : Function.Bijective h'.pairing) :

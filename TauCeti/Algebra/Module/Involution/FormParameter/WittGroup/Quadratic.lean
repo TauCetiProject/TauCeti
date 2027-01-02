@@ -81,9 +81,14 @@ theorem nondegenerate_polarBilin_toQuadraticMap : X.toQuadraticMap.polarBilin.No
 /-- The quadratic map of an orthogonal sum is the orthogonal sum of the quadratic maps. -/
 @[simp]
 theorem toQuadraticMap_orthogonalSum :
-    (X.orthogonalSum Y).toQuadraticMap = X.toQuadraticMap.prod Y.toQuadraticMap := by
-  ext v
-  simp [toQuadraticMap_def, HermitianForm.quadraticMapEquiv_apply]
+    (X.orthogonalSum Y).toQuadraticMap = X.toQuadraticMap.prod Y.toQuadraticMap :=
+  HermitianForm.quadraticMapEquiv_prod X.form Y.form
+
+/-- The quadratic map of the zero form is zero. -/
+@[simp]
+theorem toQuadraticMap_zero :
+    (0 : (quadratic (trivial S N)).NonsingularHermitianForm).toQuadraticMap = 0 :=
+  map_zero HermitianForm.quadraticMapEquiv
 
 /-- The quadratic map of the negative of a form is the negative of its quadratic map. -/
 @[simp]
@@ -208,5 +213,12 @@ end OfQuadraticForm
 theorem ofQuadraticMap_toQuadraticMap (X : (quadratic (trivial S N)).NonsingularHermitianForm) :
     ofQuadraticMap X.toQuadraticMap X.bijective_polarBilin_toQuadraticMap = X :=
   NonsingularHermitianForm.ext rfl <| heq_of_eq <| by simp [toQuadraticMap_def]
+
+/-- Over a field, every form is the form of its quadratic form. -/
+@[simp]
+theorem ofQuadraticForm_toQuadraticMap {k : Type u} [Field k]
+    (X : (quadratic (trivial k k)).NonsingularHermitianForm) :
+    ofQuadraticForm X.toQuadraticMap X.nondegenerate_polarBilin_toQuadraticMap = X :=
+  ofQuadraticMap_toQuadraticMap X
 
 end TauCeti.ModuleWithInvolution.FormParameter.NonsingularHermitianForm

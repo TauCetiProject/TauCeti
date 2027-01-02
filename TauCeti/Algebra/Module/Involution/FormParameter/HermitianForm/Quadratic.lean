@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.QuadraticForm.Basic
-public import TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Basic
+public import Mathlib.LinearAlgebra.QuadraticForm.Prod
+public import TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Decomposition
 
 /-!
 # Quadratic maps as hermitian forms
@@ -103,6 +103,13 @@ theorem pairing_quadraticMapEquiv_symm_apply (q : QuadraticMap S P N) (v w : P) 
 theorem quadraticMapEquiv_comap (u : P →ₗ[S] P')
     (h : (quadratic (trivial S N)).HermitianForm P') :
     quadraticMapEquiv (comap u h) = (quadraticMapEquiv h).comp u := by
+  ext; simp [quadraticMapEquiv_apply]
+
+/-- The quadratic map of an orthogonal sum is the orthogonal sum of the quadratic maps. -/
+@[simp]
+theorem quadraticMapEquiv_prod (h : (quadratic (trivial S N)).HermitianForm P)
+    (h' : (quadratic (trivial S N)).HermitianForm P') :
+    quadraticMapEquiv (h.prod h') = (quadraticMapEquiv h).prod (quadraticMapEquiv h') := by
   ext; simp [quadraticMapEquiv_apply]
 
 /-- The pairing of a hermitian form is bijective if and only if the polar form of its quadratic map

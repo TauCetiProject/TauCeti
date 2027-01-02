@@ -133,6 +133,13 @@ theorem arfEquiv_mk (X : (quadratic (trivial (ZMod 2) (ZMod 2))).NonsingularHerm
     arfEquiv (mk X) = X.toQuadraticMap.arf :=
   (traceArfEquiv_mk _ X).trans X.toQuadraticMap.traceArf_eq_arf
 
+/-- The isomorphism takes the class of the form of a quadratic form `q` over `𝔽₂` to the Arf
+invariant of `q`. -/
+theorem arfEquiv_mk_ofQuadraticForm {V : Type} [AddCommGroup V] [Module (ZMod 2) V]
+    [FiniteDimensional (ZMod 2) V] (q : QuadraticForm (ZMod 2) V)
+    (hq : q.polarBilin.Nondegenerate) : arfEquiv (mk (ofQuadraticForm q hq)) = q.arf := by
+  rw [arfEquiv_mk, (equivalent_toQuadraticMap_ofQuadraticForm q hq).arf_eq]
+
 /-- The nonzero class of the quadratic Witt group of `𝔽₂` is that of the anisotropic plane
 `x² + x y + y²`. -/
 theorem arfEquiv_symm_one :
