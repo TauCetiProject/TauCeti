@@ -149,7 +149,8 @@ lemma tensorPowMulFibers_tensorPowLift_id [IsCommMonObj M] (L : Fin m → List (
 
 /-! ### Order-preserving fibers and the cyclic rotation -/
 
-/-- If the first fiber has one element, and the other fibers have the lengths of the fibers `L₀`,
+/-- Let the fibers `L` and the fibers `L₀` each concatenate to `0, 1, 2, …` in increasing order. If
+the first fiber of `L` has one element, and its other fibers have the lengths of the fibers `L₀`,
 multiplying along `L` leaves the first factor unchanged and multiplies the others along `L₀`. -/
 lemma tensorPowMulFibers_succ {L : Fin (m + 1) → List (Fin (n + 1))} {L₀ : Fin m → List (Fin n)}
     (h : List.finRange (n + 1) = (List.finRange (m + 1)).flatMap L)
@@ -167,8 +168,8 @@ lemma tensorPowMulFibers_succ {L : Fin (m + 1) → List (Fin (n + 1))} {L₀ : F
   · simp only [← List.finRange_succ]
   · exact List.forall₂_map_left_iff.2 (List.forall₂_same.2 fun j _ ↦ hL₀ j)
 
-/-- If the first fiber has two elements and the others have one, multiplying along the fibers
-multiplies the first two factors. -/
+/-- If the fibers concatenate to `0, …, n + 1` in increasing order, the first one has two elements
+and the others have one, multiplying along the fibers multiplies the first two factors. -/
 lemma tensorPowMulFibers_of_length_eq_two {L : Fin (n + 1) → List (Fin (n + 2))}
     (h : List.finRange (n + 2) = (List.finRange (n + 1)).flatMap L) (hL : (L 0).length = 2)
     (hL' : ∀ j : Fin n, (L j.succ).length = 1) :
@@ -181,8 +182,9 @@ lemma tensorPowMulFibers_of_length_eq_two {L : Fin (n + 1) → List (Fin (n + 2)
     ← tensorPowMulBlocks_cons_of_length_eq_two M L (j := 0) _ hL]
   simp only [← List.finRange_succ]
 
-/-- If the first fiber is empty and the others have one element, multiplying along the fibers
-inserts the unit of `M` as the first factor. -/
+/-- If the fibers concatenate to `0, …, n - 1` in increasing order, the first one is empty and the
+others have one element, multiplying along the fibers inserts the unit of `M` as the first
+factor. -/
 lemma tensorPowMulFibers_of_length_eq_zero {L : Fin (n + 1) → List (Fin n)}
     (h : List.finRange n = (List.finRange (n + 1)).flatMap L) (hL : (L 0).length = 0)
     (hL' : ∀ j : Fin n, (L j.succ).length = 1) :

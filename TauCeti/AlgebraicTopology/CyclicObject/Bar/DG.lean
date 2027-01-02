@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.MonObj
 public import TauCeti.AlgebraicTopology.CyclicObject.Total
+public import TauCeti.Algebra.Homology.Embedding.Regrade
 public import TauCeti.Algebra.Homology.Monoidal.Braiding
-public import Mathlib.Algebra.Homology.CochainComplexOpposite
 
 /-!
 # The cyclic bar construction of a differential graded algebra
@@ -39,10 +39,11 @@ Mixed complexes in Tau Ceti have a homological underlying complex. We therefore 
 of the cyclic DG bar construction as chain complexes, with `A^{⊗ (n + 1)}` in homological degree
 `q` being its part of cohomological degree `-q`. The direct-sum totalization
 `TauCeti.CyclicObject.totalMixedComplex` is then a mixed complex `TauCeti.dgHochschildMixedComplex`.
-Its underlying complex is the *Hochschild complex* of the DG algebra, with differential the sum of
-the Hochschild boundary and the internal differential, and its second differential is Connes'
-operator. No flatness is assumed. Derived Hochschild chains are computed by this complex only if the
-tensor powers of `A` compute the derived ones, for example if `A` is K-flat.
+Its underlying complex is the *Hochschild complex* of the DG algebra, with differential
+`b + (-1) ^ n d` on `A^{⊗ (n + 1)}`, where `b` is the Hochschild boundary and `d` the internal
+differential, and its second differential is Connes' operator. No flatness is assumed. Derived
+Hochschild chains are computed by this complex if the tensor powers of `A` compute the derived ones,
+for example if `A` is K-flat.
 
 ## Main definitions
 
@@ -55,7 +56,10 @@ tensor powers of `A` compute the derived ones, for example if `A` is K-flat.
 
 * `TauCeti.ιTensorObj_tensorPowSuccIso_hom_tensorPowShiftIso_inv`: the Koszul sign of the cyclic
   operator.
-* `TauCeti.dgCyclicBar_δ`, `TauCeti.dgCyclicBar_σ`, `TauCeti.dgCyclicBar_t`: the structure maps.
+* `TauCeti.dgCyclicBar_obj_X`, `TauCeti.dgCyclicBar_obj_d`: the terms and the internal differential.
+* `TauCeti.dgCyclicBar_δ`, `TauCeti.dgCyclicBar_σ`, `TauCeti.dgCyclicBar_t`: the structure maps. In
+  homological degree `q` they are the components in degree `-q` of those of
+  `TauCeti.monObjCyclicBar A`, by `ChainComplex.cochainComplexEquivalence_inverse_map_f`.
 
 ## References
 
@@ -113,9 +117,18 @@ section StructureMaps
 variable (A : CochainComplex C ℤ) [MonObj A]
 
 /-- The terms of the cyclic DG bar construction. -/
-lemma dgCyclicBar_obj_X (n : ℕ) (q : ℤ) :
-    ((dgCyclicBar A).toPrecyclic.obj n).X q = (tensorPow A (n + 1)).X (-q) :=
+@[simp]
+lemma dgCyclicBar_obj_X (n : SimplexCategoryᵒᵖ) (q : ℤ) :
+    ((dgCyclicBar A).toSimplicial.obj n).X q = (tensorPow A (n.unop.len + 1)).X (-q) :=
   rfl
+
+/-- The internal differential of the cyclic DG bar construction is that of the tensor powers
+of `A`. -/
+@[simp]
+lemma dgCyclicBar_obj_d (n : SimplexCategoryᵒᵖ) (i j : ℤ) :
+    ((dgCyclicBar A).toSimplicial.obj n).d i j = (tensorPow A (n.unop.len + 1)).d (-i) (-j) :=
+  -- The simplices of `X.map F` are the images under `F` of those of `X` by definition.
+  ChainComplex.cochainComplexEquivalence_inverse_obj_d (tensorPow A (n.unop.len + 1)) i j
 
 /-- The faces of the cyclic DG bar construction are those of `monObjCyclicBar A`, for which see
 `monObjCyclicBar.map_δ_zero`, `monObjCyclicBar.map_δ_succ` and `monObjCyclicBar.map_δ_last`. -/

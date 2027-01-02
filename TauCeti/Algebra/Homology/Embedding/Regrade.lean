@@ -65,6 +65,10 @@ of `K` in degree `n - k`.
 * `ChainComplex.regradeIsoShift`: the regrading is isomorphic to the composite of Mathlib's
   `cochainComplexEquivalence` with the shift by `-n`, through the signs `(-1)^(n k)`
   (`regradeIsoShift_hom_app_f`, `regradeIsoShift_inv_app_f`).
+* `ChainComplex.cochainComplexEquivalence_inverse_obj_X`,
+  `ChainComplex.cochainComplexEquivalence_inverse_obj_d`,
+  `ChainComplex.cochainComplexEquivalence_inverse_map_f`: the chain complex `K⁻` with `K⁻ᵢ = K⁻ⁱ`
+  of Mathlib's `ChainComplex.cochainComplexEquivalence`, in each degree.
 * `CochainComplex.restrictionDownIntUpIntCyclesIso`,
   `CochainComplex.restrictionDownIntUpIntHomologyIso`: the cycles and homology in degree `i` of
   the chain complex `K⁻` with `K⁻ᵢ = K⁻ⁱ` of Mathlib's `ChainComplex.cochainComplexEquivalence`
@@ -211,6 +215,24 @@ theorem regradeEquivalence_functor_map {K L : ChainComplex C ℤ} (φ : K ⟶ L)
   (rfl)
 
 variable {C}
+
+/-- The terms of the chain complex `K⁻` with `K⁻ᵢ = K⁻ⁱ` which Mathlib's `cochainComplexEquivalence`
+assigns to a cochain complex `K`. This holds by `rfl`, so `dsimp` can rewrite with it inside the
+types of morphisms. -/
+@[simp] theorem cochainComplexEquivalence_inverse_obj_X (K : CochainComplex C ℤ) (i : ℤ) :
+    ((cochainComplexEquivalence C).inverse.obj K).X i = K.X (-i) :=
+  rfl
+
+/-- The differential of the chain complex `K⁻` with `K⁻ᵢ = K⁻ⁱ` is that of `K`. -/
+@[simp] theorem cochainComplexEquivalence_inverse_obj_d (K : CochainComplex C ℤ) (i j : ℤ) :
+    ((cochainComplexEquivalence C).inverse.obj K).d i j = K.d (-i) (-j) :=
+  (rfl)
+
+/-- In degree `i`, the morphism of chain complexes `K⁻ ⟶ L⁻` given by a morphism of cochain
+complexes `φ : K ⟶ L` is the component of `φ` in degree `-i`. -/
+@[simp] theorem cochainComplexEquivalence_inverse_map_f {K L : CochainComplex C ℤ} (φ : K ⟶ L)
+    (i : ℤ) : ((cochainComplexEquivalence C).inverse.map φ).f i = φ.f (-i) :=
+  (rfl)
 
 /-- For `n = n'`, the regradings of `K` by `n` and by `n'` are isomorphic, through the
 identifications `K_(n-k) = K_(n'-k)`. The two regradings are not definitionally equal when `n` and
