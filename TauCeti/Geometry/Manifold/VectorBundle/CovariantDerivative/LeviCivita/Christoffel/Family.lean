@@ -18,7 +18,9 @@ range over an arbitrary smooth manifold. Only the base direction is differentiat
 the Christoffel symbols. For symmetric forms these are the coefficients of the individual
 Levi-Civita connections.
 
-The results apply on open subsets of the parameter/base product, as required for families of
+Within-set continuity requires only continuity of the family and its spatial derivative on the
+given set, with no openness or manifold assumption on the parameter. The differentiability
+results apply on open subsets of the parameter/base product, as required for families of
 metrics read in local charts. A `C^m` family has `C^n` Christoffel symbols when `n + 1 ≤ m`.
 Invertibility is needed at the point in the local theorem and throughout the domain in the
 setwise theorem; finite-dimensional nondegeneracy supplies it in the companion forms.
@@ -57,6 +59,27 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 section Complete
 
 variable [CompleteSpace E]
+
+section Within
+
+attribute [local instance] bilinearFormNormedAddCommGroup bilinearFormNormedSpace
+
+/-- The Christoffel symbols are continuous within an arbitrary set at an invertible point
+where the family and its spatial derivative are continuous within that set. -/
+theorem _root_.ContinuousWithinAt.christoffelSecondKind_family {A : Type*} [TopologicalSpace A]
+    {B : A → E → E →L[ℝ] E →L[ℝ] ℝ} {S : Set (A × E)} {p : A × E}
+    (hB : ContinuousWithinAt (Function.uncurry B) S p)
+    (hD : ContinuousWithinAt (fun q : A × E ↦ fderiv ℝ (B q.1) q.2) S p)
+    (hinv : (B p.1 p.2).IsInvertible) :
+    ContinuousWithinAt (fun q : A × E ↦ christoffelSecondKind (B q.1) q.2) S p := by
+  let j (q : A × E) := (B q.1 q.2, fderiv ℝ (B q.1) q.2)
+  have hj : ContinuousWithinAt j S p := hB.prodMk hD
+  have hjet : ContinuousAt christoffelSecondKindOfJet (j p) :=
+    (hinv.contDiffAt_christoffelSecondKindOfJet (n := 0) (j := j p)).continuousAt
+  simpa only [christoffelSecondKind_def, Function.comp_def, j] using
+    hjet.comp_continuousWithinAt hj
+
+end Within
 
 /-- The Christoffel symbols of a `C^m` family of invertible bilinear forms are jointly `C^n`
 in parameter and base point at every invertible point, for `n + 1 ≤ m`. -/

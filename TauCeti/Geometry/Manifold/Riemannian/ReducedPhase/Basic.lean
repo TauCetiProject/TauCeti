@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase.SquareTime
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.LocalFlow
-import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -307,10 +306,7 @@ theorem exists_contMDiffOn_reducedEulerFamily
   obtain ⟨β, W, hW, hWo, a, b, hab, hβ, hβ0, hβode⟩ :=
     exists_contDiffOn_localReducedPhase (squareTimeChartMetric g T x)
       (squareTimeChartScalar g T x) U hU hG hR
-      (fun z hz ↦ by
-        rw [squareTimeChartMetric_apply]
-        exact ContinuousLinearMap.isInvertible_of_separatingLeft
-          ((g (T - z.1 ^ 2)).toNondegenerateMetric.nondegenerate_chartMetric (hchart z hz)).1)
+      (fun z hz ↦ isInvertible_squareTimeChartMetric g T x z (hchart z hz))
       (extChartAt I x x) Z₀ h0
   let Γ : E → ℝ → M := fun Z s ↦ (extChartAt I x).symm (β Z s).1
   have hΓ0 (Z : E) : Γ Z 0 = x := by simp [Γ, hβ0]

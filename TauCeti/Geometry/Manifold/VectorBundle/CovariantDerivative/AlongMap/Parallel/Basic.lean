@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
-import TauCeti.Analysis.ODE.DysonSeries
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongCurve.LinearODE
 
 /-!
 # Parallel sections along curves
@@ -249,30 +250,14 @@ theorem exists_isParallelAlong [ContMDiffCovariantDerivative cov 0]
       hγ.continuous fun t ↦ ⟨hp t, hpT t⟩
   have hA : Continuous A := (((ContinuousLinearMap.flipₗᵢ ℝ F E F).continuous.comp hΓ).clm_apply
     (hφ.continuous_deriv le_rfl)).neg
-  -- Its solution through the coordinates of `v`.
-  let w : ℝ → F := fun t ↦ TauCeti.dysonSeriesLeft (fun s ↦ A (s + t₀)) (t - t₀)
-    (e.continuousLinearMapAt ℝ (γ t₀) v)
-  have hw (t : ℝ) : HasDerivAt w (A t (w t)) t := by
-    have h := (TauCeti.hasDerivAt_dysonSeriesLeft_apply (hA.comp (continuous_id.add
-      (continuous_const (y := t₀)))) (e.continuousLinearMapAt ℝ (γ t₀) v) (t - t₀)).scomp t
-        ((hasDerivAt_id t).sub_const t₀)
-    simpa [w, Function.comp_def] using h
-  have hwC : ContDiff ℝ 1 w := contDiff_one_iff_deriv.2 ⟨fun t ↦ (hw t).differentiableAt, by
-    rw [show deriv w = fun t ↦ A t (w t) from funext fun t ↦ (hw t).deriv]
-    exact hA.clm_apply (continuous_iff_continuousAt.2 fun t ↦ (hw t).continuousAt)⟩
-  let W : ∀ t, V (γ t) := fun t ↦ e.symmL ℝ (γ t) (w t)
-  have hWw : sectionCoord ℝ (F := F) γ W p = w := funext fun t ↦ by
-    rw [sectionCoord_apply]
-    exact e.continuousLinearMapAt_symmL (hp t) (w t)
-  have hWC : ContMDiff 𝓘(ℝ, ℝ) (I.prod 𝓘(ℝ, F)) 1 (fun t ↦ TotalSpace.mk' F (γ t) (W t)) :=
-    fun t ↦ contMDiffWithinAt_univ.1 <| (contMDiffWithinAt_sectionCoord_iff γ W
-      (hγ t).contMDiffWithinAt (hp t)).1 (hWw ▸ hwC.contMDiff t).contMDiffWithinAt
-  refine ⟨W, ?_, fun _ _ ↦ ⟨hWC.contMDiffOn, fun t _ ↦ ?_⟩⟩
-  · simp only [W, w, sub_self, TauCeti.dysonSeriesLeft_zero, one_apply_eq_self]
-    exact e.symmL_continuousLinearMapAt (hp t₀) v
-  · rw [alongMap_eq_zero_iff_deriv_sectionCoord ((hWC t).mdifferentiableAt one_ne_zero) (hp t)
-      (hpT t), hWw, (hw t).deriv]
-    simp [A, Γ, e]
+  let : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
+  obtain ⟨W, hw, hW⟩ := exists_hasDerivAt_sectionCoord (mem_univ t₀)
+    (fun t _ ↦ hγ t) (fun t _ ↦ hp t) hA v
+  refine ⟨W, hw, fun _ _ ↦ ⟨fun t _ ↦ (hW t (mem_univ t)).1.contMDiffWithinAt, fun t _ ↦ ?_⟩⟩
+  have h := hW t (mem_univ t)
+  rw [alongMap_eq_zero_iff_deriv_sectionCoord (h.1.mdifferentiableAt one_ne_zero) (hp t)
+      (hpT t), h.2.deriv]
+  simp [A, Γ, e]
 
 end Existence
 

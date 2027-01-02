@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 public import TauCeti.Analysis.Calculus.ParametricFDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # First variation of an intrinsic action for a moving metric
@@ -172,10 +173,9 @@ private theorem contDiffAt_moving_boundary {t : ℝ}
       (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (F 0 z.2) (variationField I F z.2)) (t, t) :=
     (hF.contMDiffAt_variationField (m := 1) (by norm_num)).comp (t, t)
       contDiff_snd.contMDiff.contMDiffAt
-  have hα' : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F 0 z.2) (t, t) :=
-    hα.comp (t, t) contDiff_snd.contMDiff.contMDiffAt
-  have hv := hα'.contMDiffAt_curveVelocity_snd (f := fun _ r ↦ F 0 r) (m := 1)
-    (by norm_num)
+  have hv := (hα.contMDiffAt_curveVelocityLift (m := 1) (by norm_num)).comp (t, t)
+    contDiff_snd.contMDiff.contMDiffAt
+  rw [funext (curveVelocityLift_apply (I := I) (F 0))] at hv
   have h := (hg.comp (t, t) hbase).clm_bundle_apply₂
     (F₃ := ℝ) (E₃ := fun _ : M ↦ ℝ) hV hv
   exact (contMDiffAt_totalSpace_iff.mp h).2.contDiffAt
@@ -197,7 +197,7 @@ theorem differentiableAt_movingMetric_timePairing {t : ℝ}
 /-- The derivative of `g_t(V(t), γ'(t))` contains the metric time derivative and the two
 native covariant product-rule terms, for the Levi-Civita connection of `g_t`. -/
 theorem hasDerivAt_movingMetric_boundaryPairing {t h : ℝ}
-    (hg : ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
+    (hg : MDifferentiableAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ))
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
         p.2 ((g p.1).inner p.2)) (t, F 0 t))
@@ -211,12 +211,14 @@ theorem hasDerivAt_movingMetric_boundaryPairing {t h : ℝ}
         (curveVelocity I (F 0) t) + inner ℝ (variationField I F t)
         (acceleration (leviCivitaConnection I M) (F 0) t)) t := by
   let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨(g t).toRiemannianMetric⟩
-  let K : ℝ × ℝ → ℝ := fun z ↦ (g z.1).inner (F 0 z.2)
-    (variationField I F z.2) (curveVelocity I (F 0) z.2)
-  have hK : DifferentiableAt ℝ K (t, t) :=
-    (contDiffAt_moving_boundary hg hF).differentiableAt one_ne_zero
-  have hfixed := hasDerivAt_inner_variationField_curveVelocity hF
-  simpa only [add_assoc] using hK.hasDerivAt_comp_diag ht hfixed
+  have hV := (hF.contMDiffAt_variationField (m := 1) (by norm_num)).mdifferentiableAt one_ne_zero
+  have hα : ContMDiffAt 𝓘(ℝ, ℝ) I 2 (F 0) t :=
+    hF.comp t (contDiff_prodMk_right (0 : ℝ)).contMDiff.contMDiffAt
+  have hv := (hα.contMDiffAt_curveVelocityLift (m := 1) (by norm_num)).mdifferentiableAt one_ne_zero
+  rw [funext (curveVelocityLift_apply (I := I) (F 0))] at hv
+  have h := hasDerivAt_movingMetric_inner le_rfl hg hV hv ht
+  simpa only [(g t).leviCivitaConnection_def le_rfl, ← acceleration_def,
+    ← (g t).inner_riemannianBundle, add_assoc] using h
 
 /-- The transverse density derivative combines the frozen kinetic and potential terms. -/
 private theorem action_density_derivative {t : ℝ} {U : ℝ → M → ℝ}
@@ -287,7 +289,8 @@ private theorem movingMetricAction_pointwise {a b : ℝ} {U : ℝ → M → ℝ}
     have hraw := (hasDerivAt_parameterCurve ((hG t ht').differentiableAt one_ne_zero)).unique
       (action_density_derivative (hF t ht') hsp)
     have hboundary :=
-      (hasDerivAt_movingMetric_boundaryPairing (hg t ht') (hF t ht') (ht t ht')).deriv
+      (hasDerivAt_movingMetric_boundaryPairing ((hg t ht').mdifferentiableAt one_ne_zero)
+        (hF t ht') (ht t ht')).deriv
     -- Only the local abbreviation hides the moving boundary pairing from the derivative.
     change deriv K t = _ at hboundary
     simp only [timeFDeriv_apply] at hraw

@@ -66,6 +66,8 @@ construction of the Levi-Civita connection for an indefinite metric.
   Riemannian bundle instance on the tangent bundle, as a smooth nondegenerate metric.
 * `Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric`: the positive-definite specialization,
   at every regularity, compatible with lowering the regularity.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.chartMetric_extChartAt_apply_symmL`:
+  the chart metric pairs the inverse trivialization lifts of the two coordinate vectors.
 * `Bundle.ContMDiffRiemannianMetric.chartMetric_opens_model_space`: on an open subset of a normed
   space, the chart metric of a Riemannian metric is the metric itself.
 
@@ -455,6 +457,16 @@ theorem chartMetric_extChartAt_apply (hy : y ∈ (extChartAt I x₀).source) (u 
         ((trivializationAt E (TangentSpace I) x₀).symm y w) := by
   rw [chartMetric, (extChartAt I x₀).left_inv hy]
   exact g.inCoordinates_apply x₀ (by simpa using hy) u w
+
+/-- At the chart image of `y`, the chart metric pairs the inverse linear trivialization lifts
+of the two model-space vectors. -/
+theorem chartMetric_extChartAt_apply_symmL (hy : y ∈ (extChartAt I x₀).source) (u w : E) :
+    let e := trivializationAt E (TangentSpace I) x₀
+    g.chartMetric x₀ (extChartAt I x₀ y) u w = g y (e.symmL ℝ y u) (e.symmL ℝ y w) := by
+  dsimp only
+  have hb : y ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by simpa using hy
+  rw [g.chartMetric_extChartAt_apply hy, Trivialization.symmL_apply _ hb,
+    Trivialization.symmL_apply _ hb]
 
 /-- At a point `y` of the chart domain, the metric is the chart metric at `x₀` on the coordinates
 of the vectors in the trivialization of the tangent bundle at `x₀`. This is the inverse form of
