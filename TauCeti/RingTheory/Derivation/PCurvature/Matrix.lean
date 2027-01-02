@@ -43,6 +43,9 @@ In rank one, the connection on `A` acts along `D` as `D + ω(D)` with `ω(D) = �
   Katz 1972, (7.1.2.3)).
 * `TauCeti.ModuleConnection.pCurvature_rankOneConnection_apply`: the specialization to
   `Derivation.rankOneConnection`.
+* `KaehlerDifferential.pCurvature_rankOneConnection_eq_zero_iff`,
+  `KaehlerDifferential.pCurvature_rankOneConnection_add`: its vanishing criterion and its
+  additivity in the form `ω`.
 
 ## References
 
@@ -187,6 +190,34 @@ theorem pCurvature_rankOneConnection_apply (p : ℕ) [Fact p.Prime] [CharP A p]
   rw [pCurvature_eq_mulLeft]
   simp only [evalDerivation_rankOneConnection, LinearMap.mulLeft_apply, LinearMap.add_apply,
     Derivation.coeFn_coe, Derivation.map_one_eq_zero, zero_add, mul_one]
+
+/-- The `p`-curvature of `(KaehlerDifferential.D R A).rankOneConnection ω` along `D` vanishes if and
+only if `ω(D) ^ p + D^[p - 1] (ω(D)) = ω(D^[p])`. -/
+theorem _root_.KaehlerDifferential.pCurvature_rankOneConnection_eq_zero_iff (ω : Ω[A⁄R]) (p : ℕ)
+    [Fact p.Prime] [CharP A p] (D : Derivation R A A) :
+    ((KaehlerDifferential.D R A).rankOneConnection ω).pCurvature p D = 0 ↔
+      D.liftKaehlerDifferential ω ^ p + D^[p - 1] (D.liftKaehlerDifferential ω) =
+        (D.pPow p).liftKaehlerDifferential ω := by
+  refine ⟨fun h ↦ ?_, fun h ↦ LinearMap.ext fun a ↦ ?_⟩
+  · simpa only [pCurvature_rankOneConnection_apply, mul_one, LinearMap.zero_apply, sub_eq_zero]
+      using LinearMap.congr_fun h 1
+  · rw [pCurvature_rankOneConnection_apply, h, sub_self, zero_mul, LinearMap.zero_apply]
+
+/-- The `p`-curvature of a rank-one connection is additive in the form `ω`. -/
+@[simp]
+theorem _root_.KaehlerDifferential.pCurvature_rankOneConnection_add (ω₁ ω₂ : Ω[A⁄R]) (p : ℕ)
+    [ExpChar A p] (D : Derivation R A A) :
+    ((KaehlerDifferential.D R A).rankOneConnection (ω₁ + ω₂)).pCurvature p D =
+      ((KaehlerDifferential.D R A).rankOneConnection ω₁).pCurvature p D +
+        ((KaehlerDifferential.D R A).rankOneConnection ω₂).pCurvature p D := by
+  rcases expChar_is_prime_or_one A p with hp | rfl
+  · have := Fact.mk hp
+    have : CharP A p := (expChar_prime_iff A hp).mp ‹_›
+    refine LinearMap.ext fun a ↦ ?_
+    simp only [LinearMap.add_apply, pCurvature_rankOneConnection_apply, map_add, add_pow_char,
+      iterate_map_add]
+    ring
+  · simp only [pCurvature_one, add_zero]
 
 end RankOne
 
