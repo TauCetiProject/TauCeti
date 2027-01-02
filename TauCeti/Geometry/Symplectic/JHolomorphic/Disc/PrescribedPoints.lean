@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import TauCeti.Analysis.Calculus.ContDiff.LocalBound
 import TauCeti.Analysis.Complex.CauchyRiemann.StandardFrame.Basic
@@ -53,6 +55,9 @@ converges locally uniformly to that of `V` as `c → 0`.
 
 * `ContDiffAt.exists_pos_forall_exists_forall_eq_of_eval_eq_zero`: the family `u_c`, with
   `u_c - u_{c'} = P (c - c')` up to an error `κ |P| ‖c - c'‖`, for any prescribed `κ > 0`.
+* `ContDiffAt.exists_pos_forall_exists_forall_eq_of_norm_eval_le`: the same for polynomials which
+  are small on the disc, with the range of `c` and an `L³` bound of the derivatives independent of
+  `V` and `P`.
 
 ## References
 
@@ -754,6 +759,7 @@ private theorem exists_family [CompleteSpace F]
       (∀ c c', ‖c‖ ≤ 2⁻¹ → ‖c'‖ ≤ 2⁻¹ → ∀ z ∈ ball (0 : ℂ) 1,
         ‖u c z - u c' z - P.eval z • (c - c')‖ ≤ (a + 2 * δ) * ‖P.eval z‖ * ‖c - c'‖) ∧
       EqOn (u 0) V (ball 0 1) ∧
+      (∀ c, eLpNorm (fderiv ℝ (u c)) 3 (volume.restrict (ball 0 1)) ≤ derivBound F b ℓ ρ) ∧
       TendstoLocallyUniformlyOn (fun c ↦ fderiv ℝ (u c)) (fderiv ℝ V) (𝓝 0) (ball 0 1) := by
   classical
   -- Read the parameter in the ball where the discs are constructed.
@@ -773,7 +779,8 @@ private theorem exists_family [CompleteSpace F]
     exact hV.norm_solution_sub_sub_le hz (hHδ c c' hc hc' z hz)
   have hu0 : EqOn (u 0) V (ball 0 1) := fun z hz ↦ by
     simp [u, hπc (c := 0) (by simp), solution, hH0 z hz]
-  refine ⟨u, fun c ↦ (hsol c).1, fun c ↦ (hsol c).2.1, fun c z hz ↦ ?_, hdiff, hu0, ?_⟩
+  refine ⟨u, fun c ↦ (hsol c).1, fun c ↦ (hsol c).2.1, fun c z hz ↦ ?_, hdiff, hu0,
+    fun c ↦ (hsol c).2.2, ?_⟩
   · simp [u, solution, twist_apply, hz]
   · refine hV.tendstoLocallyUniformlyOn_fderiv (r := 3 / 4 * R) (A := (a + 2 * δ + 1) * ρ)
       (by positivity) (by linarith) derivBound_ne_top (fun c ↦ (hsol c).1)
@@ -807,10 +814,19 @@ private theorem exists_ball_bounds (hJ : ContDiffAt ℝ 1 J 0)
     fun x hx ↦ mem_closedBall_iff_norm.1 (hmem hx).2.2, C + 1, by positivity,
     fun x hx ↦ (hmem hx).2.1.trans (by simp)⟩
 
-/-- The family of discs for a polynomial `P` which is small on the disc. -/
-private theorem exists_family_of_small (hJ : ContDiffAt ℝ 1 J 0) (hJ0 : ∀ v, J 0 v = I • v)
+/-- **Pseudoholomorphic discs through prescribed points of a disc, with uniform constants.** Let `J`
+be a `C¹` almost complex structure near `0` in a finite-dimensional complex inner product space `F`,
+with `J(0) = i`, and let `κ > 0`. There are constants `r`, `ρ` and `B` such that the following holds
+for every `J`-holomorphic disc `V` in `F` whose values and derivative are smaller than `r`, and
+every polynomial `P ≠ 0` with `|P| ≤ ρ` and `|P'| ≤ ρ` on the unit disc. There are `J`-holomorphic
+discs `u c`, for `c ∈ F`, with derivatives bounded by `B` in `L³`, which agree with `V` at the zeros
+of `P`, such that `u 0 = V` and `u c - u c'` is `P (c - c')` up to an error `κ |P| ‖c - c'‖` for
+`c`, `c'` of norm at most `1/2`. The derivative of `u c` converges to that of `V` locally uniformly
+on the disc as `c → 0`. -/
+theorem _root_.ContDiffAt.exists_pos_forall_exists_forall_eq_of_norm_eval_le
+    (hJ : ContDiffAt ℝ 1 J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hJsq : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J x (J x v) = -v) {κ : ℝ} (hκ : 0 < κ) :
-    ∃ r > 0, ∃ ρ > 0, ∀ V : ℂ → F, ContDiffOn ℝ 1 V (ball 0 1) →
+    ∃ r > 0, ∃ ρ > 0, ∃ B : ℝ≥0, ∀ V : ℂ → F, ContDiffOn ℝ 1 V (ball 0 1) →
       (∀ z ∈ ball (0 : ℂ) 1, ‖V z‖ < r) → (∀ z ∈ ball (0 : ℂ) 1, ‖fderiv ℝ V z‖ ≤ r) →
       (∀ z ∈ ball (0 : ℂ) 1, fderiv ℝ V z 1 + J (V z) (fderiv ℝ V z I) = 0) →
       ∀ P : ℂ[X], P ≠ 0 → (∀ z ∈ ball (0 : ℂ) 1, ‖P.eval z‖ ≤ ρ ∧ ‖P.derivative.eval z‖ ≤ ρ) →
@@ -820,6 +836,7 @@ private theorem exists_family_of_small (hJ : ContDiffAt ℝ 1 J 0) (hJ0 : ∀ v,
         (∀ c c', ‖c‖ ≤ 2⁻¹ → ‖c'‖ ≤ 2⁻¹ → ∀ z ∈ ball (0 : ℂ) 1,
           ‖u c z - u c' z - P.eval z • (c - c')‖ ≤ κ * ‖P.eval z‖ * ‖c - c'‖) ∧
         EqOn (u 0) V (ball 0 1) ∧
+        (∀ c, eLpNorm (fderiv ℝ (u c)) 3 (volume.restrict (ball 0 1)) ≤ B) ∧
         TendstoLocallyUniformlyOn (fun c ↦ fderiv ℝ (u c)) (fderiv ℝ V) (𝓝 0) (ball 0 1) := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   obtain ⟨ε₀, hε₀, C, hC, hS⟩ :=
@@ -848,7 +865,9 @@ private theorem exists_family_of_small (hJ : ContDiffAt ℝ 1 J 0) (hJ0 : ∀ v,
       linarith
     have h2 : ℓ ^ 2 * s * s ≤ ℓ ^ 2 * s := mul_le_of_le_one_right (by positivity) hs1
     linarith [(min_le_left _ _ : a ≤ ε / 2)]
-  refine ⟨s, hs, s, hs, fun V hV hVs hDV hcr P hP0 hP ↦ ?_⟩
+  refine ⟨s, hs, s, hs, (IsSmallDisc.derivBound F s ℓ s).toNNReal,
+    fun V hV hVs hDV hcr P hP0 hP ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal IsSmallDisc.derivBound_ne_top]
   have hsmall : IsSmallDisc J V R a ℓ s := ⟨hJR, hJ0, hsqR, haR, hℓR,
     (min_le_right _ _).trans (min_le_left _ _), hV, fun z hz ↦ (hVs z hz).trans_le (by linarith),
     hDV, hcr⟩
@@ -886,12 +905,13 @@ theorem _root_.ContDiffAt.exists_pos_forall_exists_forall_eq_of_eval_eq_zero
           ‖u c z - u c' z - P.eval z • (c - c')‖ ≤ κ * ‖P.eval z‖ * ‖c - c'‖) ∧
         EqOn (u 0) V (ball 0 1) ∧
         TendstoLocallyUniformlyOn (fun c ↦ fderiv ℝ (u c)) (fderiv ℝ V) (𝓝 0) (ball 0 1) := by
-  obtain ⟨r, hr, ρ, hρ, H⟩ := exists_family_of_small hJ hJ0 hJsq hκ
+  obtain ⟨r, hr, ρ, hρ, _, H⟩ :=
+    hJ.exists_pos_forall_exists_forall_eq_of_norm_eval_le hJ0 hJsq hκ
   refine ⟨r, hr, fun V hV hVr hDV hcr P hP0 ↦ ?_⟩
   obtain ⟨t, ht0, htP⟩ :=
     P.exists_ne_zero_forall_norm_eval_C_mul_le (isCompact_closedBall (0 : ℂ) 1) hρ
   have ht : 0 < ‖t‖ := norm_pos_iff.2 ht0
-  obtain ⟨u, h1, h2, h3, h4, h5, h6⟩ := H V hV hVr hDV hcr (Polynomial.C t * P)
+  obtain ⟨u, h1, h2, h3, h4, h5, -, h6⟩ := H V hV hVr hDV hcr (Polynomial.C t * P)
     (mul_ne_zero (Polynomial.C_ne_zero.2 ht0) hP0) fun z hz ↦ htP z (ball_subset_closedBall hz)
   have hnorm (c : F) : ‖t⁻¹ • c‖ = ‖t‖⁻¹ * ‖c‖ := by rw [norm_smul, norm_inv]
   have hle {c : F} (hc : ‖c‖ ≤ ‖t‖ / 2) : ‖t⁻¹ • c‖ ≤ 2⁻¹ := by
