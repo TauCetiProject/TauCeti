@@ -24,6 +24,8 @@ algebra input, for comparison with the bimodules of mapping classes of the torus
 
 ## Main results
 
+* `TauCeti.StrandsAlgebra.torusIdentityTypeDA_def`: it is the identity bimodule
+  `TauCeti.TypeDAStructure.identity` of the differential algebra.
 * `TauCeti.StrandsAlgebra.torusIdentityTypeDA_coeff`: its operations.
 
 ## References
@@ -54,6 +56,16 @@ def torusIdentityTypeDA : TypeDAStructure (matchedSummandDifferential R genusOne
   .identity (oneStrandIdem R genusOne.pair) (isUngradedDGAlgebra_matchedSummandDifferential 1)
     (fun _ ↦ matchedSummandDifferential_apply_of_le_one le_rfl _)
     (fun p ↦ (isIdempotentElem_oneStrandIdem genusOne.pair p).eq) (sum_oneStrandIdem genusOne.pair)
+
+/-- The identity bimodule over the torus algebra is the identity bimodule
+`TauCeti.TypeDAStructure.identity` of the differential algebra, so the results on the latter apply
+to it. -/
+theorem torusIdentityTypeDA_def : torusIdentityTypeDA R =
+    .identity (oneStrandIdem R genusOne.pair) (isUngradedDGAlgebra_matchedSummandDifferential 1)
+      (fun _ ↦ matchedSummandDifferential_apply_of_le_one le_rfl _)
+      (fun p ↦ (isIdempotentElem_oneStrandIdem genusOne.pair p).eq)
+      (sum_oneStrandIdem genusOne.pair) :=
+  (rfl)
 
 @[simp]
 theorem torusIdentityTypeDA_idem (s : Set.range genusOne.pair) :
