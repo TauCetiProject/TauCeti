@@ -102,9 +102,11 @@ theorem exists_finset_forall_exists_isReductive_surjective [CharZero K] {H' : Ty
   have : IsScalarTower _ (T.integer K) K :=
     Subalgebra.inclusion.isScalarTower_right (Set.integer_mono K hT.1) K
   obtain ⟨C', i', hi', _, hC'⟩ := h₄ T hT.2
-  exact ⟨_, _, hM.enlarge T, hN.enlarge T, _,
+  refine ⟨_, _, hM.enlarge T, hN.enlarge T, _,
     enlarge_genericFiberEquiv_one_tmul_baseChangeMap _ T _ hF, hi'.faithfullyFlat,
-    hi'.smooth_iff_algebraSmooth.mpr inferInstance,
-    fun v hv _ ↦ hi'.mapDomain_surjective_adicCompletionIntegersSubalgebra v hv (@hC' _ _ (_))⟩
+    hi'.smooth_iff_algebraSmooth.mpr inferInstance, fun v hv _ ↦ ?_⟩
+  let := v.algebraIntegerAdicCompletionIntegers K hv
+  have := v.isScalarTower_algebraIntegerAdicCompletionIntegers K hv
+  exact hi'.mapDomain_surjective_adicCompletionIntegersSubalgebra v hv (hC' _)
 
 end TauCeti.IntegralModel.SIntegerModel

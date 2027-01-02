@@ -182,12 +182,8 @@ variable {S : Set (HeightOneSpectrum R)} {M : SIntegerModel R K H S}
 /-- **The integral points of a reductive model are hyperspecial** at every place outside `S`. -/
 theorem IsReductive.isHyperspecial_localPoints (hM : M.IsReductive) {v : HeightOneSpectrum R}
     (hv : v ∉ S) : IsHyperspecial (M.localPoints v hv) := by
-  let : Algebra (S.integer K) (v.adicCompletionIntegers K) :=
-    ((algebraMap (S.integer K) (v.adicCompletion K)).codRestrict (v.adicCompletionIntegers K)
-      fun x ↦ (v.mem_adicCompletionIntegersSubalgebra K hv).1
-        ((v.adicCompletionIntegersSubalgebra K hv).algebraMap_mem x)).toAlgebra
-  have : IsScalarTower (S.integer K) (v.adicCompletionIntegers K) (v.adicCompletion K) :=
-    .of_algebraMap_eq fun _ ↦ rfl
+  let := v.algebraIntegerAdicCompletionIntegers K hv
+  have := v.isScalarTower_algebraIntegerAdicCompletionIntegers K hv
   have hrange : (IsScalarTower.toAlgHom (S.integer K) (v.adicCompletionIntegers K)
       (v.adicCompletion K)).range = v.adicCompletionIntegersSubalgebra K hv := by
     ext x

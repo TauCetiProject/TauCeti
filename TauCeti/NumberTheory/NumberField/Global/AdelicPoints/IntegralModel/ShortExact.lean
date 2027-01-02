@@ -63,26 +63,28 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [A
 /-- **Lifting integral points at a place of good reduction.** Let `1 → N → G → Q → 1` be a short
 exact sequence of affine group schemes over the `S`-integers, with `N` smooth, and let `v ∉ S` be a
 place with finite residue field. If the fibre of `N` over the residue field is connected, then
-`G(𝒪_v) → Q(𝒪_v)` is surjective. -/
+`G(𝒪_v) → Q(𝒪_v)` is surjective. The algebra structure of `𝒪_v` over the `S`-integers is determined
+by its compatibility with `K_v`, and exists by
+`IsDedekindDomain.HeightOneSpectrum.isScalarTower_algebraIntegerAdicCompletionIntegers`. -/
 theorem CommHopfAlgCat.IsShortExact.mapDomain_surjective_adicCompletionIntegersSubalgebra
     {S : Set (HeightOneSpectrum R)} {Q G N : CommHopfAlgCat.{u} (S.integer K)} {p : Q ⟶ G}
     {i : G ⟶ N} (h : CommHopfAlgCat.IsShortExact p i) [Algebra.Smooth (S.integer K) N]
     (v : HeightOneSpectrum R) (hv : v ∉ S) [Finite (ResidueField (v.adicCompletionIntegers K))]
-    (hN : letI : Algebra (S.integer K) (v.adicCompletionIntegers K) :=
-        ((v.adicCompletionIntegersSubalgebraEquiv K hv).toRingHom.comp (algebraMap _ _)).toAlgebra
-      geometricallyConnectedCommHopfAlgProperty (ResidueField (v.adicCompletionIntegers K))
-        (CommHopfAlgCat.baseChange (K := ResidueField (v.adicCompletionIntegers K)) N)) :
+    [Algebra (S.integer K) (v.adicCompletionIntegers K)]
+    [IsScalarTower (S.integer K) (v.adicCompletionIntegers K) (v.adicCompletion K)]
+    (hN : geometricallyConnectedCommHopfAlgProperty (ResidueField (v.adicCompletionIntegers K))
+      (CommHopfAlgCat.baseChange (K := ResidueField (v.adicCompletionIntegers K)) N)) :
     Function.Surjective
       (BialgHom.mapDomain (A := v.adicCompletionIntegersSubalgebra K hv) p.hom) := by
   intro x
-  let e := v.adicCompletionIntegersSubalgebraEquiv K hv
-  let : Algebra (S.integer K) (v.adicCompletionIntegers K) :=
-    (e.toRingHom.comp (algebraMap _ _)).toAlgebra
-  let e' : v.adicCompletionIntegersSubalgebra K hv ≃ₐ[S.integer K] v.adicCompletionIntegers K :=
-    .ofCommutes e fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]
+  let e : v.adicCompletionIntegersSubalgebra K hv ≃ₐ[S.integer K] v.adicCompletionIntegers K :=
+    .ofCommutes (v.adicCompletionIntegersSubalgebraEquiv K hv) fun x ↦
+      FaithfulSMul.algebraMap_injective (v.adicCompletionIntegers K) (v.adicCompletion K) <| by
+        rw [← IsScalarTower.algebraMap_apply]
+        simp
   obtain ⟨y, hy⟩ := h.mapDomain_surjective_of_finite_residueField (v.adicCompletionIntegers K) hN
-    (e'.mapValueMulEquiv x)
-  refine ⟨e'.mapValueMulEquiv.symm y, ?_⟩
+    (e.mapValueMulEquiv x)
+  refine ⟨e.mapValueMulEquiv.symm y, ?_⟩
   rw [AlgEquiv.mapValueMulEquiv_symm_apply, BialgHom.mapDomain_mapValue_apply, hy,
     ← AlgEquiv.mapValueMulEquiv_symm_apply, MulEquiv.symm_apply_apply]
 
@@ -161,18 +163,9 @@ theorem exists_finset_forall_map_localPoints_eq
       [Finite (ResidueField (v.adicCompletionIntegers K))],
       (M.localPoints v hv).map (BialgHom.mapDomain φ) = N.localPoints v hv' := by
   classical
-  obtain ⟨S₁, h₁⟩ := M.exists_finset_existsUnique_bialgHom_enlarge N φ
+  obtain ⟨S₁, M', N', F, hF, hM, hN⟩ := M.exists_finset_exists_bialgHom_forall_localPoints_eq N φ
   let T₁ : Set (HeightOneSpectrum R) := S₁ ∪ (S ∪ S')
-  have hS : S ⊆ T₁ := Set.subset_union_left.trans Set.subset_union_right
-  have hS' : S' ⊆ T₁ := Set.subset_union_right.trans Set.subset_union_right
-  let := (Subalgebra.inclusion (Set.integer_mono K hS)).toAlgebra
-  let := (Subalgebra.inclusion (Set.integer_mono K hS')).toAlgebra
-  have : IsScalarTower (S.integer K) (T₁.integer K) K :=
-    Subalgebra.inclusion.isScalarTower_right (Set.integer_mono K hS) K
-  have : IsScalarTower (S'.integer K) (T₁.integer K) K :=
-    Subalgebra.inclusion.isScalarTower_right (Set.integer_mono K hS') K
-  obtain ⟨F, hF, -⟩ := h₁ T₁ Set.subset_union_left
-  obtain ⟨S₂, h₂⟩ := (M.enlarge T₁).exists_finset_forall_isShortExact_enlarge (N.enlarge T₁)
+  obtain ⟨S₂, h₂⟩ := M'.exists_finset_forall_isShortExact_enlarge N'
     (F := CommHopfAlgCat.ofHom F) hF h hC
   refine ⟨S₁ ∪ S₂, fun v hv₀ hv hv' _ ↦ ?_⟩
   rw [Finset.notMem_union] at hv₀
@@ -184,11 +177,13 @@ theorem exists_finset_forall_map_localPoints_eq
   have : IsScalarTower (T₁.integer K) (T.integer K) K :=
     Subalgebra.inclusion.isScalarTower_right (Set.integer_mono K hT) K
   obtain ⟨C', i', hi', _, hC'⟩ := h₂ T Set.subset_union_left
-  rw [← M.localPoints_enlarge T₁ v hv₁ hv, ← N.localPoints_enlarge T₁ v hv₁ hv',
-    ← (M.enlarge T₁).localPoints_enlarge T v hvT, ← (N.enlarge T₁).localPoints_enlarge T v hvT]
+  let := v.algebraIntegerAdicCompletionIntegers K hvT
+  have := v.isScalarTower_algebraIntegerAdicCompletionIntegers K hvT
+  rw [← hM v hv₁ hv, ← hN v hv₁ hv', ← M'.localPoints_enlarge T v hvT hv₁,
+    ← N'.localPoints_enlarge T v hvT hv₁]
   exact map_localPoints_eq_of_surjective _ _
-    ((M.enlarge T₁).enlarge_genericFiberEquiv_one_tmul_baseChangeMap T (N.enlarge T₁) hF) v hvT
-    (hi'.mapDomain_surjective_adicCompletionIntegersSubalgebra v hvT (@hC' _ _ (_)))
+    (M'.enlarge_genericFiberEquiv_one_tmul_baseChangeMap T N' hF) v hvT
+    (hi'.mapDomain_surjective_adicCompletionIntegersSubalgebra v hvT (hC' _))
 
 end IntegralModel.SIntegerModel
 
