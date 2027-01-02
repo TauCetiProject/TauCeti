@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Algebra.Lie.Subalgebra.Complement
-import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Algebra.Lie.Derivation.Nonsingular
 import TauCeti.Algebra.Lie.Solvable.NilpotentAction
@@ -105,13 +104,14 @@ theorem isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero
     [LieRingModule L V] [LieModule K L V] [FiniteDimensional K V] {x : L} (hx : x ∈ 𝔫) :
     _root_.IsNilpotent (LieModule.toEnd K L V x) := by
   -- `𝔫` is contained in the derived algebra of the solvable algebra `𝔞 + 𝔫`
-  obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
-  obtain ⟨y, hy, hyx⟩ :=
-    Submodule.exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero hspan h h0 hH hx
+  obtain ⟨H, hH, f, hfinj, hf⟩ := exists_mem_injective_restrict_ad hspan h h0
+  -- `ad H` is injective on `𝔫`, hence surjective
+  obtain ⟨⟨y, hy⟩, hyx⟩ := LinearMap.surjective_of_injective hfinj ⟨x, hx⟩
+  have hyx : ⁅H, y⁆ = x := (hf ⟨y, hy⟩).symm.trans (congrArg Subtype.val hyx)
   set 𝔰 := supOfLieMem 𝔞 𝔫 hab h
   have : IsSolvable 𝔰 :=
     isSolvable_supOfLieMem_of_disjoint_restrictedRootSpace_zero hspan h h0 hab
-  let H' : 𝔰 := ⟨H, le_supOfLieMem_left hab h H.property⟩
+  let H' : 𝔰 := ⟨H, le_supOfLieMem_left hab h hH⟩
   let y' : 𝔰 := ⟨y, le_supOfLieMem_right hab h hy⟩
   have hmem : ⁅H', y'⁆ ∈ ⁅(⊤ : LieIdeal K 𝔰), (⊤ : LieIdeal K 𝔰)⁆ :=
     LieSubmodule.lie_mem_lie (LieSubmodule.mem_top _) (LieSubmodule.mem_top _)
