@@ -19,7 +19,7 @@ Let `X : ι → C` be a family of objects of a symmetric monoidal category. For 
 `listTensor X l ≅ listTensor X l'` between the ordered tensor products over the two lists. It
 depends only on the two lists, it is functorial in the permutation (`listTensorPermIso_self`,
 `listTensorPermIso_trans`, `listTensorPermIso_symm`), it acts on the tail of a list by whiskering
-(`listTensorPermIso_cons`), and on two distinct neighbouring factors it is their braiding
+(`listTensorPermIso_cons`), and on neighbouring factors with distinct labels it is their braiding
 (`listTensorPermIso_swap`). These properties characterize it: any assignment of maps to the
 permutations of lists with them agrees with it (`eq_listTensorPermIso_hom`). This is uniqueness of
 the canonical reordering. Since a `List.Perm` records only the two lists, not which occurrences of
@@ -32,13 +32,12 @@ product over `l` is identified with the tensor product over the sorted list
 `l.insertionSort (· ≤ ·)` by inserting the factors one at a time into the sorted tail, braiding
 each past the smaller ones. Two lists
 which are permutations of each other have the same sorted list. Sorting is invariant under
-exchanging two neighbouring distinct factors; this uses the hexagon identities, through the
+exchanging neighbouring factors with distinct labels; this uses the hexagon identities, through the
 Yang–Baxter equation, and the symmetry `β_ Y X ≫ β_ X Y = 𝟙`.
 
 The reorderings are compatible with the splitting and grouping isomorphisms of
 `TauCeti.CategoryTheory.Monoidal.ListTensor`: with concatenation (`listTensorPermIso_append_hom`),
-moving a factor or a block of factors past a block of factors distinct from it, which is the
-braiding with that block (`listTensorPermIso_perm_middle_hom`,
+moving a factor or a block past another block by the braiding (`listTensorPermIso_perm_middle_hom`,
 `listTensorPermIso_perm_append_comm_assoc_hom`), and reordering the groups or the factors inside
 each group of a `flatMap` (`listTensorPermIso_flatMap_right_hom`,
 `listTensorPermIso_flatMap_left_hom`). These are the identities needed to compose maps in the
@@ -48,12 +47,12 @@ sets are maps out of the ordered tensor products over its fibers.
 For a commutative monoid object `M`, the iterated multiplication `TauCeti.listTensorMul M` does not
 depend on the order of the factors (`listTensorPermIso_hom_listTensorMul`).
 
-The distinctness hypotheses of `listTensorPermIso_swap` and of the lemmas identifying reorderings
-with braidings of factors or blocks (`listTensorPermIso_perm_middle_hom`,
-`listTensorPermIso_perm_append_comm_assoc_hom`, `listTensorPermIso_flatMap_right_hom`) cannot be
-dropped: two equal neighbouring labels `a :: a :: l` are a permutation of the list onto itself,
-whose reordering is the identity, while the braiding `β_ (X a) (X a)` of their factors need not
-be.
+Exchanging two copies of a label `a` leaves the list unchanged, so the canonical reordering is
+the identity. Symmetry only says that the self-braiding of `X a` squares to the identity: on a
+two-dimensional vector space it exchanges the basis tensors `e₁ ⊗ e₂` and `e₂ ⊗ e₁`. For the
+block exchanges it suffices that each label shared by the two blocks carries an object with
+identity self-braiding, for example the tensor unit. Repetitions within a block alone impose no
+condition, nor do distinct labels carrying the same object.
 
 ## References
 
@@ -356,7 +355,7 @@ lemma listTensorPermIso_cons (a : ι) {l l' : List ι} (h : l.Perm l') :
   letI := auxLinearOrder ι
   sortPermIso_cons X a h
 
-/-- On two distinct neighbouring factors, reordering is their braiding. -/
+/-- On neighbouring factors with distinct labels, reordering is their braiding. -/
 lemma listTensorPermIso_swap {a b : ι} (hab : a ≠ b) (l : List ι) :
     listTensorPermIso X (List.Perm.swap b a l) = listTensorSwapIso X a b l :=
   letI := auxLinearOrder ι
@@ -441,9 +440,11 @@ lemma listTensorPermIso_append_hom {l₁ l₁' l₂ l₂' : List ι} (h₁ : l�
     Category.assoc, listTensorPermIso_append_left_hom,
     listTensorPermIso_append_right_hom_assoc X h₁ l₂, tensorHom_def]
 
-/-- Moving a factor past a block of factors distinct from it is the braiding with that block. -/
+/-- Moving `X a` past a block is the braiding with that block if `X a` has identity self-braiding
+whenever `a` occurs in the block. -/
 @[reassoc]
-lemma listTensorPermIso_perm_middle_hom {a : ι} {l₁ : List ι} (ha : a ∉ l₁) (l₂ : List ι) :
+lemma listTensorPermIso_perm_middle_hom {a : ι} {l₁ : List ι}
+    (ha : a ∈ l₁ → (β_ (X a) (X a)).hom = 𝟙 _) (l₂ : List ι) :
     (listTensorPermIso X (List.perm_middle.symm : (a :: (l₁ ++ l₂)).Perm (l₁ ++ a :: l₂))).hom ≫
         (listTensorAppendIso X l₁ (a :: l₂)).hom =
       X a ◁ (listTensorAppendIso X l₁ l₂).hom ≫ (α_ _ _ _).inv ≫
@@ -459,11 +460,17 @@ lemma listTensorPermIso_perm_middle_hom {a : ι} {l₁ : List ι} (ha : a ∉ l�
           rw [rightUnitor_inv_braiding]; monoidal
       _ = _ := by monoidal
   | cons c l₁ ih =>
-    have hac : a ≠ c := fun h ↦ ha (h ▸ List.mem_cons_self)
+    have hswap (l : List ι) :
+        listTensorPermIso X (List.Perm.swap c a l) = listTensorSwapIso X a c l := by
+      by_cases hac : a = c
+      · subst c
+        ext
+        simp [listTensorSwapIso_hom, ha List.mem_cons_self]
+      · exact listTensorPermIso_swap X hac l
     dsimp only [List.cons_append]
     rw [← listTensorPermIso_hom_listTensorPermIso_hom X (List.Perm.swap c a (l₁ ++ l₂))
       ((List.perm_middle.symm : (a :: (l₁ ++ l₂)).Perm (l₁ ++ a :: l₂)).cons c),
-      listTensorPermIso_swap X hac, listTensorPermIso_cons X c
+      hswap, listTensorPermIso_cons X c
         (List.perm_middle.symm : (a :: (l₁ ++ l₂)).Perm (l₁ ++ a :: l₂))]
     simp only [whiskerLeftIso_hom, listTensorAppendIso_cons, Iso.trans_hom, Iso.symm_hom,
       Category.assoc]
@@ -475,10 +482,11 @@ lemma listTensorPermIso_perm_middle_hom {a : ι} {l₁ : List ι} (ha : a ∉ l�
     rw [← whiskerLeft_whiskerLeft_comp_associator_inv_braiding_associator_hom_assoc]
     monoidal
 
-/-- Exchanging two disjoint blocks of factors at the front is the braiding of the blocks. -/
+/-- Exchanging two initial blocks is their braiding if `X a` has identity self-braiding for
+every `a` in both blocks. -/
 @[reassoc]
-lemma listTensorPermIso_perm_append_comm_assoc_hom {l₁ l₂ : List ι} (h : l₁.Disjoint l₂)
-    (l₃ : List ι) :
+lemma listTensorPermIso_perm_append_comm_assoc_hom {l₁ l₂ : List ι}
+    (h : ∀ a ∈ l₁, a ∈ l₂ → (β_ (X a) (X a)).hom = 𝟙 _) (l₃ : List ι) :
     (listTensorPermIso X (List.perm_append_comm_assoc l₁ l₂ l₃)).hom ≫
         (listTensorAppendIso X l₂ (l₁ ++ l₃)).hom ≫ _ ◁ (listTensorAppendIso X l₁ l₃).hom =
       (listTensorAppendIso X l₁ (l₂ ++ l₃)).hom ≫ _ ◁ (listTensorAppendIso X l₂ l₃).hom ≫
@@ -497,7 +505,7 @@ lemma listTensorPermIso_perm_append_comm_assoc_hom {l₁ l₂ : List ι} (h : l�
           rw [leftUnitor_inv_braiding]; monoidal
       _ = _ := by monoidal
   | cons a l₁ ih =>
-    obtain ⟨ha, h⟩ := List.disjoint_cons_left.1 h
+    obtain ⟨ha, h⟩ := List.forall_mem_cons.1 h
     have ih' := congrArg (X a ◁ ·) (ih h)
     simp only [MonoidalCategory.whiskerLeft_comp] at ih'
     dsimp only [List.cons_append]
@@ -515,11 +523,13 @@ lemma listTensorPermIso_perm_append_comm_assoc_hom {l₁ l₂ : List ι} (h : l�
     rw [BraidedCategory.braiding_tensor_left_hom]
     monoidal
 
-/-- Reordering the groups of a grouped ordered tensor product, when the groups with distinct
-labels share no factor. -/
+/-- Reordering groups commutes with grouping if `X a` has identity self-braiding whenever `a`
+belongs to both `L j` and `L k` for distinct `j` and `k` in `M`. Repetitions of a single group
+label impose no further condition. -/
 @[reassoc]
 lemma listTensorPermIso_flatMap_right_hom (L : κ → List ι) {M M' : List κ}
-    (h : M.Perm M') (hL : ∀ j ∈ M, ∀ k ∈ M, j ≠ k → (L j).Disjoint (L k)) :
+    (h : M.Perm M') (hL : ∀ j ∈ M, ∀ k ∈ M, j ≠ k →
+      ∀ a ∈ L j, a ∈ L k → (β_ (X a) (X a)).hom = 𝟙 _) :
     (listTensorPermIso X (h.flatMap_right L)).hom ≫ (listTensorFlatMapIso X L M').hom =
       (listTensorFlatMapIso X L M).hom ≫
         (listTensorPermIso (fun j ↦ listTensor X (L j)) h).hom := by
@@ -541,8 +551,8 @@ lemma listTensorPermIso_flatMap_right_hom (L : κ → List ι) {M M' : List κ}
     by_cases hxy : x = y
     · subst hxy
       simp
-    · have hdisj : (L y).Disjoint (L x) :=
-        hL y List.mem_cons_self x (List.mem_cons_of_mem _ List.mem_cons_self) (Ne.symm hxy)
+    · have hβ := hL y List.mem_cons_self x (List.mem_cons_of_mem _ List.mem_cons_self)
+        (Ne.symm hxy)
       dsimp only [List.flatMap_def, List.map, List.flatten_cons]
       dsimp only [← List.flatMap_def]
       rw [listTensorPermIso_swap _ (Ne.symm hxy), listTensorFlatMapIso_cons,
@@ -551,7 +561,7 @@ lemma listTensorPermIso_flatMap_right_hom (L : κ → List ι) {M M' : List κ}
       dsimp only [← List.flatMap_def]
       simp only [Iso.trans_hom, whiskerLeftIso_hom, MonoidalCategory.whiskerLeft_comp,
         Category.assoc]
-      rw [listTensorPermIso_perm_append_comm_assoc_hom_assoc X hdisj, listTensorSwapIso_hom,
+      rw [listTensorPermIso_perm_append_comm_assoc_hom_assoc X hβ, listTensorSwapIso_hom,
         whiskerLeft_whiskerLeft_comp_associator_inv_braiding_associator_hom]
   | trans h₁ h₂ ih₁ ih₂ =>
     rw [← listTensorPermIso_hom_listTensorPermIso_hom X (h₁.flatMap_right L)

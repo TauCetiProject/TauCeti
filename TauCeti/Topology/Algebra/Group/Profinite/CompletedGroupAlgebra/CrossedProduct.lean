@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.Noncommutative.Basic
+import TauCeti.Algebra.CrossedProduct.Noncommutative.GroupExtension
 public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
 public import TauCeti.GroupTheory.GroupExtension.Quotient.Basic
-public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.BaseChange
+public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Conjugation
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.CosetBasis
 
 /-!
@@ -40,34 +41,32 @@ variable (R : Type*) [CommRing R] {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
 
 /-- The crossed system of a normalized section of the quotient by a normal subgroup.
 The construction itself does not require openness or finite index. -/
-def crossedSystem : CrossedSystem R (completedGroupAlgebra R H) (Γ ⧸ H) where
-  action q := domCongr R (ContinuousAut.conjNormal (s q))
-  factor q r := (of R H).toHomUnits (factorSetFun s (q, r))
-  factor_one_one := by rw [s.factorSetFun_one_left hs, map_one]
-  action_mul q r x := by
-    simp only [MonoidHom.coe_toHomUnits, coe_domCongr, ← AlgHom.comp_apply, ← map_comp]
-    symm
-    refine of_mul_map_eq_map_mul_of R _ _ _ _ _ (fun a ↦ ?_) x
-    apply Subtype.ext
-    simp only [Subgroup.coe_mul, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
-      ContinuousAut.conjNormal_apply]
-    have hf := inl_factorSetFun s q r
-    rw [H.quotientExtension_inl, Subgroup.subtype_apply] at hf
-    rw [hf]
-    group
-  factor_assoc q r t := by
-    simp only [MonoidHom.coe_toHomUnits, domCongr_of, ← map_mul]
-    rw [s.factorSetFun_mul, H.quotientExtension_conjAct,
-      ← ContinuousAut.toMulAut_conjNormal,
-      ContinuousAut.coe_toMulAut]
+def crossedSystem : CrossedSystem R (completedGroupAlgebra R H) (Γ ⧸ H) :=
+  s.crossedSystem hs (conjNormalAlgEquiv R) (of R H).toHomUnits
+    (fun g a ↦ by
+      rw [MonoidHom.coe_toHomUnits, MonoidHom.coe_toHomUnits, H.quotientExtension_conjAct,
+        ← ContinuousAut.toMulAut_conjNormal, ContinuousAut.coe_toMulAut,
+        conjNormalAlgEquiv_apply, domCongr_of])
+    (fun a x ↦ by
+      have h := of_mul_map_eq_map_mul_of R (MonoidHom.id H) continuous_id
+        ((ContinuousAut.conjNormal (a : Γ) : ContinuousAut H) : H →* H)
+        (map_continuous (ContinuousAut.conjNormal (a : Γ) : ContinuousAut H)) a
+        (fun b ↦ Subtype.ext (by simp)) x
+      rw [map_id, AlgHom.id_apply] at h
+      rw [MonoidHom.coe_toHomUnits, H.quotientExtension_inl, Subgroup.subtype_apply,
+        conjNormalAlgEquiv_apply, coe_domCongr]
+      exact h.symm)
 
 @[simp]
 theorem crossedSystem_action (q : Γ ⧸ H) :
-    (crossedSystem R s hs).action q = domCongr R (ContinuousAut.conjNormal (s q)) := (rfl)
+    (crossedSystem R s hs).action q = domCongr R (ContinuousAut.conjNormal (s q)) :=
+  (s.crossedSystem_action hs (conjNormalAlgEquiv R) (of R H).toHomUnits _ _ q).trans
+    (conjNormalAlgEquiv_apply R (s q))
 
 @[simp]
 theorem crossedSystem_factor (q r : Γ ⧸ H) :
-    (crossedSystem R s hs).factor q r = (of R H).toHomUnits (factorSetFun s (q, r)) := (rfl)
+    (crossedSystem R s hs).factor q r = (of R H).toHomUnits (factorSetFun s (q, r)) :=
+  s.crossedSystem_factor hs (conjNormalAlgEquiv R) (of R H).toHomUnits _ _ q r
 
 private def crossedProductHom :
     CrossedSystem.Algebra (crossedSystem R s hs) →ₐ[R] completedGroupAlgebra R Γ :=

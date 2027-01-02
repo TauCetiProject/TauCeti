@@ -940,6 +940,13 @@ theorem mem_maximalIdeal_pow_smul_top_iff {x : TateModule p A} {n : ℕ} :
     Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists, proj_eq_zero_iff]
   simp [← Nat.cast_pow, Nat.cast_smul_eq_nsmul, eq_comm]
 
+/-- The Tate module is separated for the adic topology of the maximal ideal of `ℤ_p`. -/
+instance isHausdorff_maximalIdeal :
+    IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) (TateModule p A) where
+  haus' x hx := ext fun n ↦ by
+    rw [map_zero, ← mem_maximalIdeal_pow_smul_top_iff, ← SModEq.zero]
+    exact hx n
+
 /-- **Triviality modulo `𝔪 ^ n` is triviality on `A[p ^ n]`.** If every point of `A[p ^ n]` is a
 component of a point of `T_p A`, then the endomorphism of `T_p A` induced by `f` is the identity
 modulo `𝔪 ^ n T_p A` exactly when `f` fixes every point of `A` killed by `p ^ n`. -/

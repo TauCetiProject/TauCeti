@@ -12,6 +12,7 @@ import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Block.Sum
 import TauCeti.Probability.Process.PathLaw.Filtration
 import TauCeti.Probability.ProductMeasure
+import TauCeti.Probability.ProductMeasure.AlmostEverywhere
 
 /-!
 # Watching a random path on two nested sets
@@ -68,11 +69,9 @@ no `ρ j` has an atom at `0`, then almost surely every disjoint hit of `B` exist
 theorem HasLaw.ae_forall_disjointHits_ne_top
     (hQ : HasLaw (fun y ↦ (skeleton B y, durations B y)) (η.prod (Measure.infinitePi ρ)) Q)
     (hρ : ∀ j, ρ j {0} = 0) : ∀ᵐ y ∂Q, ∀ k, disjointHits B y k ≠ ⊤ := by
-  have hpos : ∀ᵐ d ∂Measure.infinitePi ρ, ∀ j, d j ≠ 0 := by
-    by_cases h : ∀ j, IsProbabilityMeasure (ρ j)
-    · exact ae_all_iff.2 fun j ↦ (measurePreserving_eval_infinitePi ρ j).quasiMeasurePreserving.ae
-        (measure_eq_zero_iff_ae_notMem.1 (hρ j))
-    · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure h]
+  have hpos : ∀ᵐ d ∂Measure.infinitePi ρ, ∀ j, d j ≠ 0 :=
+    TauCeti.MeasureTheory.Measure.ae_forall_eval_infinitePi fun j ↦
+      measure_eq_zero_iff_ae_notMem.1 (hρ j)
   have hpair : ∀ᵐ y ∂Q, ∀ j, durations B y j ≠ 0 :=
     hQ.ae (p := fun z ↦ ∀ j, z.2 j ≠ 0) (Measure.quasiMeasurePreserving_snd.ae hpos)
   filter_upwards [hpair] with y hy k

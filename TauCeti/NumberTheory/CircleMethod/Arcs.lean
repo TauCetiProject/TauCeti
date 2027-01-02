@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.NumberTheory.DiophantineApproximation.Dirichlet
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -230,7 +231,7 @@ theorem pairwiseDisjoint_majorArc (hN : 2 * Q ^ 3 < N) :
     have hne' : (p.2 : ℝ) / ((p.1 : ℤ) : ℝ) ≠ p'.2 / ((p'.1 : ℤ) : ℝ) := by
       simpa only [Int.cast_natCast] using fun h => hne (eq_of_div_eq_div hp hp' h)
     simpa only [Int.cast_natCast] using
-      one_div_mul_le_abs_div_sub_div (by omega) (by omega) hne'
+      one_div_mul_le_abs_div_sub_div hne'
   have hclose : |(p.2 : ℝ) / p.1 - p'.2 / p'.1| ≤ 2 * (Q / N) := by
     have h₁' := (mem_majorArc.1 h₁).2
     rw [abs_sub_comm] at h₁'

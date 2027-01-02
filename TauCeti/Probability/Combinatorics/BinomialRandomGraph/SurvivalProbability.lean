@@ -147,7 +147,7 @@ private theorem exists_binomialRandom_real_le_componentSize_sub_le {c : ℝ≥0}
   have hIc : 0 < (c : ℝ) - 1 - log c := by
     have := log_le_sub_one_of_pos (NNReal.coe_pos.2 hc)
     exact (sub_nonneg.2 this).lt_of_ne fun h ↦ by simp [← h] at hK; linarith
-  refine ⟨4 * (c + 1) ^ 2 + exp (c - log c), ?_⟩
+  refine ⟨2 * (c + 1) ^ 2 + exp (c - log c), ?_⟩
   filter_upwards [(tendsto_zero_of_tendsto_mul_atTop hp).eventually_le_const one_half_pos,
     eventually_gt_atTop 0,
     hp.eventually_le_const (lt_add_one (c : ℝ)), (hI.const_mul K).eventually_const_lt hK,
@@ -161,7 +161,7 @@ private theorem exists_binomialRandom_real_le_componentSize_sub_le {c : ℝ≥0}
     (m := n) (by simp) t
   -- The change of the mean from `c` to `n r_n`.
   have hlip : (poissonMeasure c).extinctionProb - (poissonMeasure (n * r n)).extinctionProb ≤
-      2 * (|n * (p n : ℝ) - c| + 2 * ((c + 1) ^ 2 / n)) := by
+      2 * (|n * (p n : ℝ) - c| + (c + 1) ^ 2 / n) := by
     refine (le_abs_self _).trans ((abs_extinctionProb_poissonMeasure_sub_le c (n * r n)).trans ?_)
     rw [abs_sub_comm, NNReal.coe_mul, NNReal.coe_natCast, coe_toNNReal_neg_log_one_sub]
     gcongr
@@ -176,12 +176,12 @@ private theorem exists_binomialRandom_real_le_componentSize_sub_le {c : ℝ≥0}
   have hq1 := extinctionProb_le_one (ν := poissonMeasure (n * r n))
   have hmul := mul_le_of_le_one_left (exp_pos (-(t * (n * r n - 1 - log (n * r n))))).le hq1
   have hk1 : 1 / (n : ℝ) ≤ (t + 1 : ℕ) / n := by gcongr; exact_mod_cast hk
-  have hC : (4 * (c + 1) ^ 2 + exp (c - log c)) * (1 / n) ≤
-      (4 * (c + 1) ^ 2 + exp (c - log c)) * ((t + 1 : ℕ) / n) := by gcongr
-  calc _ ≤ 2 * (|n * (p n : ℝ) - c| + 2 * ((c + 1) ^ 2 / n)) + exp (c - log c) / n := by
+  have hC : (2 * (c + 1) ^ 2 + exp (c - log c)) * (1 / n) ≤
+      (2 * (c + 1) ^ 2 + exp (c - log c)) * ((t + 1 : ℕ) / n) := by gcongr
+  calc _ ≤ 2 * (|n * (p n : ℝ) - c| + (c + 1) ^ 2 / n) + exp (c - log c) / n := by
         simp only [Nat.succ_le_iff]
         linarith
-    _ = 2 * |n * (p n : ℝ) - c| + (4 * (c + 1) ^ 2 + exp (c - log c)) * (1 / n) := by ring
+    _ = 2 * |n * (p n : ℝ) - c| + (2 * (c + 1) ^ 2 + exp (c - log c)) * (1 / n) := by ring
     _ ≤ _ := by gcongr
 
 /-- **Large components are as likely as survival.** Let `n p_n → c > 0` and let

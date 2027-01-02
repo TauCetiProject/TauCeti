@@ -17,6 +17,7 @@ import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Kernels
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
+import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
@@ -25,7 +26,9 @@ import TauCeti.AlgebraicGeometry.Modules.Restriction.Pushforward
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.FreeLocus
+import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 
 /-!
@@ -66,8 +69,10 @@ modifications `M₁ ⟶ M₂` and `M₁ ⟶ M₃` with the same source.
   modifications along `γ` are isomorphisms over the opens that `γ` misses.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification`: morphisms of
   vector bundles over an open that extend to an elementary modification. The lemmas
-  `restrictOpenHom` and `pullbackOpenHom` in its namespace give stability under restriction to
-  smaller opens and under base change.
+  `restrictOpenHom`, `pullbackOpenHom` and `tensorOpenHom` in its namespace give stability under
+  restriction to smaller opens, base change and tensor products with line bundles.
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.whiskerLeft`: stability under
+  tensor products with line bundles.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback`: stability under base
   change.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback_baseChangeMap`: the case
@@ -256,6 +261,22 @@ theorem Hom.IsElementaryModification.isIso_pullback_map (hf : f.IsElementaryModi
   have := Preadditive.epi_of_isZero_cokernel _ hc
   exact isIso_of_mono_of_epi _
 
+open MonoidalCategory in
+/-- Tensoring an elementary modification `M ⟶ N` along `γ` with a line bundle `L` gives one along
+`γ`: if the cokernel is `γ_* K`, the new cokernel is `γ_* (γ^* L ⊗ K)`, by the projection
+formula. -/
+theorem Hom.IsElementaryModification.whiskerLeft (hf : f.IsElementaryModification γ)
+    (L : InvertibleSheaf Z) : (L.obj ◁ f).IsElementaryModification γ := by
+  obtain ⟨hm, K, hK, ⟨e⟩⟩ := hf
+  -- The module underlying the finite locally free sheaf `E` is `L.obj`, by definition.
+  let E := (InvertibleSheaf.toFiniteLocallyFree Z).obj L
+  refine ⟨?_, (Scheme.Modules.pullback γ).obj L.obj ⊗ K, inferInstance,
+    ⟨(PreservesCokernel.iso (tensorLeft L.obj) f).symm ≪≫ whiskerLeftIso L.obj e ≪≫
+      asIso (γ.tensorPushforwardHom E.obj K)⟩⟩
+  have hS : (ShortComplex.mk f (cokernel.π f) (cokernel.condition f)).ShortExact :=
+    { exact := ShortComplex.exact_cokernel f }
+  exact (shortExact_map_tensorLeft E.obj hS).mono_f
+
 /-- **Base change of elementary modifications.** Let `γ : Y ⟶ Z` be an affine morphism and
 `π : Z ⟶ S` a morphism such that `Y` is flat over `S`, for instance a section of a separated `π`.
 Let `Z' = Z ×[S] S'`, and let `γ' : Y' ⟶ Z'` be the base change of `γ`. If `f : M ⟶ N` is an
@@ -394,5 +415,18 @@ theorem pullbackOpenHom {S S' Y Y' Z Z' : Scheme.{u}} {γ : Y ⟶ Z} [IsAffineHo
   obtain ⟨j, hj, rfl⟩ := he
   exact ⟨_, (Scheme.Modules.Hom.isElementaryModification_pullback_map_hom_iff g j).mpr
     (hj.pullback H Hγ), (Scheme.Hom.pullbackOpenHom_map g hV j).symm⟩
+
+open MonoidalCategory in
+/-- If a morphism over an open extends to an elementary modification, so does its tensor product
+with a line bundle. -/
+protected theorem tensorOpenHom {S Z : Scheme.{u}} {γ : S ⟶ Z} {E F : FiniteLocallyFreeSheaf Z}
+    {U : Z.Opens} {e : (pullback U.ι).obj E ⟶ (pullback U.ι).obj F}
+    (he : ExtendsToElementaryModification γ e) (L : InvertibleSheaf Z) :
+    ExtendsToElementaryModification γ
+      (tensorOpenHom ((InvertibleSheaf.toFiniteLocallyFree Z).obj L) e) := by
+  obtain ⟨g, hg, rfl⟩ := he
+  -- The morphism of modules underlying `_ ◁ g` is `L.obj ◁ g.hom`, by definition: the tensor
+  -- product of finite locally free sheaves is that of the underlying modules.
+  exact ⟨_ ◁ g, hg.whiskerLeft L, (tensorOpenHom_map _ g).symm⟩
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification
