@@ -15,14 +15,15 @@ Rewriting Kummer's carry condition (`Nat.factorization_choose`) at digit `i` as
 
 ## Main results
 
-* `Nat.factorization_choose_eq_card_lt_mod`: `(n.choose k).factorization p` counts `i ∈ Ico 1 b`
-  with `n % p ^ i < k % p ^ i`.
+* `Nat.factorization_choose_eq_card_lt_mod`: for `p` prime, `k ≤ n` and `log p n < b`,
+  `(n.choose k).factorization p` counts `i ∈ Ico 1 b` with `n % p ^ i < k % p ^ i`.
 * `Nat.factorization_choose_pow_le_choose_pow_mul`: for `¬ p ∣ u` and `p ^ r * u ≤ n`,
   `(n.choose (p ^ r)).factorization p ≤ (n.choose (p ^ r * u)).factorization p`.
-* `Nat.log_add_sub_log_le_factorization_choose`: for `k ≤ m`, `(m + k).choose k` has `p`-adic
-  valuation at least `log p (m + k) - log p m`.
-* `Nat.not_dvd_choose_pow_factorization` and `Nat.dvd_choose_of_lt_pow_factorization`: divisibility
-  of `n.choose i` by `p` at and below `p ^ (n.factorization p)`.
+* `Nat.log_add_sub_log_le_factorization_choose`: for `p` prime and `k ≤ m`, `(m + k).choose k` has
+  `p`-adic valuation at least `log p (m + k) - log p m`.
+* `Nat.dvd_choose_of_lt_pow_factorization`: `p ∣ n.choose i` for `1 ≤ i < p ^ (n.factorization p)`.
+* `Nat.not_dvd_choose_pow_factorization`: for `p` prime and `n ≠ 0`, `p` does not divide
+  `n.choose (p ^ (n.factorization p))`.
 * `Nat.factorization_choose_pow_of_le_factorization`: for `j ≤ n.factorization p`,
   `(n.choose (p ^ j)).factorization p = n.factorization p - j`.
 
@@ -71,8 +72,14 @@ theorem pow_mod_pow_le_pow_mul_mod_pow {p r u i : ℕ} (hpu : ¬ p ∣ u) :
       exact Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero fun h0 ↦
         hpu ((dvd_pow_self p hd0.ne').trans (dvd_of_mod_eq_zero h0)))
 
-/-- **Greve–Pauli, Lemma 4.1.** For `¬ p ∣ u` and `p ^ r * u ≤ n`,
-`(n.choose (p ^ r)).factorization p ≤ (n.choose (p ^ r * u)).factorization p`. -/
+/-- For `¬ p ∣ u` and `p ^ r * u ≤ n`,
+`(n.choose (p ^ r)).factorization p ≤ (n.choose (p ^ r * u)).factorization p`. This comparison of
+binomial coefficients is used in `TauCeti.normalizedRealAddVal_valuation_coeff_pow_le_coeff_pow_mul`
+to show `v_L(ρ_{p^r}) ≤ v_L(ρ_{p^r u})`, where `p` is the residue characteristic and `ρ` is the
+ramification polynomial of an Eisenstein polynomial. Compare Greve–Pauli, Lemma 4.1 (c), which has
+this inequality of valuations with `p ^ s` in place of `p ^ r` and, in place of `p ^ r * u`, every
+index `i` with `p ^ s ≤ i < p ^ (s + 1)`, also those which `p ^ s` does not divide; there `p ^ s`
+runs over the powers of `p` below the `p`-part of the degree. -/
 theorem factorization_choose_pow_le_choose_pow_mul {p r u n : ℕ} (hpu : ¬ p ∣ u)
     (hle : p ^ r * u ≤ n) :
     (n.choose (p ^ r)).factorization p ≤ (n.choose (p ^ r * u)).factorization p := by
