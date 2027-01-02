@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Existence
 public import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Transport
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Scheme
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Checks for existence with `A⁰ = 1`
@@ -131,14 +132,11 @@ theorem tendstoUniformlyOn_timeInterp_transport {K : ℝ≥0} (hu₀ : Lipschitz
       timeInterp (h l) (h l) ⌈T / h l⌉₊ (fun m ↦ ⇑(friedrichsIter (h l) (h l)
         (fun _ _ _ ↦ (1 : ℝ) • 1) 0 0
         (Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint (hh l) hf)) m)) p.1 p.2)
-      (uncurry (transportSolution 1 u₀)) atTop (Icc 0 T ×ˢ univ) := by
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  filter_upwards [(tendsto_order.1 hh0).2 (ε / (4 * K + 1)) (by positivity)] with l hl p hp
-  rw [dist_eq_norm, norm_sub_rev]
-  have := (lt_div_iff₀ (by positivity)).1 hl
-  calc _ ≤ 4 * K * h l := norm_timeInterp_transport_sub_le hf hu₀ (hh l) hp.1 p.2
-    _ < ε := by nlinarith [hh l]
+      (uncurry (transportSolution 1 u₀)) atTop (Icc 0 T ×ˢ univ) :=
+  tendstoUniformlyOn_of_dist_le (u := fun l ↦ 4 * (K : ℝ) * h l)
+    (by simpa using hh0.const_mul (4 * (K : ℝ))) (Eventually.of_forall fun l p hp ↦ by
+      rw [dist_eq_norm]
+      exact norm_timeInterp_transport_sub_le hf hu₀ (hh l) hp.1 p.2)
 
 /-- **The limit is the translate.** For Lipschitz `u₀` vanishing outside `[−R, R]`, every uniform
 limit along a subsequence `φ → ∞` of the space-time interpolants (as the compactness theorem
