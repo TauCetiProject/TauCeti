@@ -66,10 +66,8 @@ theorem mk_mem_projUpperTriangularCongruenceSubgroup_iff {g : GL m R} :
       g ∈ upperTriangularCongruenceSubgroup m I := by
   rw [← Subgroup.mem_comap, projUpperTriangularCongruenceSubgroup_def,
     Subgroup.comap_map_eq_self]
-  rw [ProjGenLinGroup.ker_mk, GeneralLinearGroup.center_eq_range_scalar]
-  intro g hg
-  obtain ⟨u, rfl⟩ := MonoidHom.mem_range.mp hg
-  exact scalar_mem_upperTriangularCongruenceSubgroup u
+  rw [ProjGenLinGroup.ker_mk]
+  exact center_le_upperTriangularCongruenceSubgroup m I
 
 /-- A projective triangular class belongs to the unitriangular level iff the diagonal of
 its representative reduces to a constant tuple coming from a single unit of `R`. -/

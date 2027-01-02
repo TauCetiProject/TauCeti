@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.Algebra.DualNumber.Map
-import Mathlib.RingTheory.DualNumber
 import TauCeti.Algebra.DualNumber.Basic
 
 /-!
@@ -423,9 +422,8 @@ lemma dualNumberFst_eq_zero_iff {z : dualNumber A} :
 /-- A dual number is killed by `ε` exactly when it is a multiple of `ε`. -/
 lemma dualNumberEps_mul_eq_zero_iff {z : dualNumber A} :
     dualNumberEps A * z = 0 ↔ dualNumberEps A ∣ z := by
-  rw [← map_dvd_iff (dualNumberEquiv A), dualNumberEquiv_dualNumberEps,
-    ← DualNumber.eps_mul_eq_zero_iff_eps_dvd, ← (dualNumberEquiv A).injective.eq_iff]
-  simp
+  rw [← map_dvd_iff (dualNumberEquiv A), ← map_eq_zero_iff _ (dualNumberEquiv A).injective, map_mul,
+    dualNumberEquiv_dualNumberEps, DualNumber.eps_mul_eq_zero_iff]
 
 end DualNumber
 

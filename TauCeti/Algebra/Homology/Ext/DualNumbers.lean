@@ -199,8 +199,8 @@ private theorem mem_range_dualNumberEpsSmul_iff {x : DualNumber k} :
 term. -/
 private theorem mem_ker_dualNumberEpsSmul_iff {x : DualNumber k} :
     x ∈ LinearMap.ker (dualNumberEpsSmul k).hom ↔ fst x = 0 := by
-  rw [LinearMap.mem_ker, dualNumberEpsSmul_hom, LinearMap.mulLeft_apply,
-    eps_mul_eq_zero_iff_eps_dvd, fst_eq_zero_iff_eps_dvd]
+  rw [LinearMap.mem_ker, dualNumberEpsSmul_hom, LinearMap.mulLeft_apply, eps_mul_eq_zero_iff,
+    fst_eq_zero_iff_eps_dvd]
 
 /-- Exactness of the periodic complex away from degree zero. -/
 private theorem range_dualNumberEpsSmul_eq_ker :

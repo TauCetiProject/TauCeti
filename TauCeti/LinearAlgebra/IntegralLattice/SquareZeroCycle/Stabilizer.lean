@@ -139,6 +139,13 @@ def mkRotation (g : Isometry L L) (k : ZMod n)
     C.rotationHom (C.mkRotation g k hk) = .ofAdd k :=
   (C.rotationHom_eq_ofAdd_iff _ k).mpr hk
 
+/-- An isometry rotating the components fixes the null class. -/
+@[simp]
+theorem carrierEquiv_nullClass_of_mem_rotationStabilizer (g : C.rotationStabilizer) :
+    g.val.carrierEquiv C.nullClass = C.nullClass :=
+  C.carrierEquiv_nullClass_of_perm g.val (Equiv.addRight _)
+    (C.carrierEquiv_comp_eq_comp_add_rotationHom g)
+
 /-- A rotation preserves the component span and hence its orthogonal complement. -/
 theorem rotationStabilizer_le_latticeIsometryStabilizer :
     C.rotationStabilizer ≤ Submodule.latticeIsometryStabilizer C.cycleOrthogonal := by

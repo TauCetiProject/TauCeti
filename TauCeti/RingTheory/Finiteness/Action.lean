@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.KrullDimension.Module
 public import Mathlib.RingTheory.Noetherian.Basic
+import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.KrullDimension.Integral
@@ -26,6 +27,11 @@ same dimension. If `M` is finite over `S`, its support over `S` is homeomorphic 
 the quotient of `S` by the annihilator (`Module.quotientAnnihilatorHomeomorphSupport`), compatibly
 with the maps to the spectra of `S` and of `R`.
 
+Let `M` be finitely generated over a commutative ring `S`, let `J` be an ideal of `S` with `S ⧸ J`
+finitely generated over `R`, and let `H` be an `S`-algebra that acts on `M`. Then the quotient of
+`M` by the `H`-submodule `J M` is finitely generated over `R`
+(`Module.finite_quotient_map_algebraMap_smul_top`).
+
 For a finite base module, if `S` is a domain of finite Krull dimension and the base support
 has dimension at least `dim S`, the action is faithful. If the base module is Noetherian,
 then `S` itself is finite over `R`.
@@ -42,15 +48,20 @@ section Action
 variable (R S M : Type*) [CommSemiring R] [Ring S] [Algebra R S]
   [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
 
+/-- The annihilator of a module is the kernel of the action homomorphism `Algebra.lsmul`. -/
+theorem annihilator_eq_ker_lsmul :
+    annihilator S M =
+      RingHom.ker ((Algebra.lsmul R R M : S →ₐ[R] Module.End R M) : S →+* Module.End R M) := by
+  ext s
+  simp [mem_annihilator, LinearMap.ext_iff]
+
 /-- The action identifies the quotient by the annihilator with its image in the algebra
 of base-linear endomorphisms. -/
 noncomputable def quotientAnnihilatorEquivRangeLsmul :
     (S ⧸ annihilator S M) ≃ₐ[R] (Algebra.lsmul R R M (A := S)).range := by
   let f := Algebra.lsmul R R M (A := S)
-  have h : annihilator S M = RingHom.ker (f : S →+* Module.End R M) := by
-    ext s
-    exact mem_annihilator.trans (LinearMap.ext_iff (f := f s) (g := 0)).symm
-  exact (Ideal.quotientEquivAlgOfEq R h).trans (Ideal.quotientKerEquivRange f)
+  exact (Ideal.quotientEquivAlgOfEq R (annihilator_eq_ker_lsmul R S M)).trans
+    (Ideal.quotientKerEquivRange f)
 
 /-- The class of a scalar acts by multiplication by that scalar. -/
 @[simp]
@@ -91,6 +102,26 @@ theorem isNoetherian_quotient_annihilator [IsNoetherian R M] :
   let e := quotientAnnihilatorEquivRangeLsmul R S M
   exact isNoetherian_of_injective ((Algebra.lsmul R R M (A := S)).range.val.toLinearMap ∘ₗ
     e.toLinearMap) (Subtype.val_injective.comp e.injective)
+
+/-- Let `M` be a module over an algebra `H` over a commutative ring `S`, and let `M` be finitely
+generated over `S`. If `J` is an ideal of `S` with `S ⧸ J` finitely generated over `R`, then the
+quotient of `M` by the `H`-submodule `J M` is finitely generated over `R`. -/
+theorem finite_quotient_map_algebraMap_smul_top {R S H M : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Ring H] [Algebra R H] [Algebra S H] [AddCommGroup M] [Module R M] [Module S M]
+    [Module H M] [IsScalarTower R S M] [IsScalarTower R H M] [IsScalarTower S H M]
+    [Module.Finite S M] (J : Ideal S) [Module.Finite R (S ⧸ J)] :
+    Module.Finite R (M ⧸ J.map (algebraMap S H) • (⊤ : Submodule H M)) := by
+  let P := J.map (algebraMap S H) • (⊤ : Submodule H M)
+  have hle : J • (⊤ : Submodule S M) ≤ P.restrictScalars S :=
+    Submodule.smul_le.mpr fun s hs v _ ↦ by
+      rw [Submodule.restrictScalars_mem, ← algebraMap_smul H s v]
+      exact Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ hs) Submodule.mem_top
+  have : Module.Finite R (M ⧸ J • (⊤ : Submodule S M)) := .trans (S ⧸ J) _
+  let f : (M ⧸ J • (⊤ : Submodule S M)) →ₗ[S] M ⧸ P :=
+    (Submodule.Quotient.restrictScalarsEquiv S P).toLinearMap ∘ₗ Submodule.factor hle
+  have hf : Function.Surjective f :=
+    (Submodule.Quotient.restrictScalarsEquiv S P).surjective.comp (Submodule.factor_surjective hle)
+  exact .of_surjective (f.restrictScalars R) hf
 
 end Finiteness
 

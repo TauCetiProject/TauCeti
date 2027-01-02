@@ -56,9 +56,13 @@ transvection membership properties:
   (in particular each entry `t i` of `GeneralLinearGroup.diagonal t ∈ I₁`) has valuation `1`.
 * `TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne`: every diagonal matrix in `I₁`
   lies in `A.valuation.dominantDiagSubmonoid m`.
-* `TauCeti.mem_map_iwahori_iff`: membership in the Iwahori subgroup via entrywise valuation bounds.
+* `Valuation.Integers.mem_map_iwahori_iff` and `TauCeti.mem_map_iwahori_iff`: membership in the
+  Iwahori subgroup via entrywise valuation bounds, for the ring of integers of any valuation and for
+  a valuation subring.
 * `TauCeti.transvectionUnit_mem_map_iwahori_iff`: membership of a transvection in the Iwahori
   subgroup.
+* `Valuation.map_iwahori_integer_eq` and `Valuation.mem_map_iwahori_integer_iff`: the Iwahori
+  subgroup over the ring of integers `v.integer` of a valuation `v`.
 * `Valuation.mem_map_iwahori_iff_le_exp` and
   `Valuation.transvectionUnit_mem_map_iwahori_iff_le_exp`: for a `ℤᵐ⁰`-valued
   valuation, membership in the Iwahori subgroup via the bounds `exp 0` and `exp (-1)`.
@@ -177,6 +181,19 @@ theorem _root_.Valuation.monomial_pivot_le {K Γ : Type*} [Field K]
     exact mul_lt_of_lt_one_right (w.pos_iff.mpr (e i).ne_zero)
       (w.mem_maximalIdeal_iff.mp (mem_upperTriangularCongruenceSubgroup_iff.mp hb hlt))
 
+/-- **Valuation criterion for the Iwahori subgroup.** Let the local ring `O` be the ring of integers
+of a valuation `v` of a field `K`. An invertible matrix over `K` comes from the Iwahori subgroup of
+`GL_m(O)` exactly when its entries have valuation at most `1`, its entries below the diagonal have
+valuation less than `1`, and its determinant has valuation `1`. -/
+theorem _root_.Valuation.Integers.mem_map_iwahori_iff {K Γ₀ O m : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} [CommRing O] [IsLocalRing O]
+    [Algebra O K] [Fintype m] [LinearOrder m] (hv : v.Integers O) {g : GL m K} :
+    g ∈ (iwahori m O).map (GeneralLinearGroup.map (algebraMap O K)) ↔
+      (∀ i j, v (g i j) ≤ 1) ∧ (∀ ⦃i j⦄, j < i → v (g i j) < 1) ∧ v g.val.det = 1 := by
+  rw [iwahori, ← parahoricSubgroup_toDual_eq_upperTriangularCongruenceSubgroup,
+    hv.mem_map_parahoricSubgroup_iff]
+  simp only [OrderDual.toDual_lt_toDual]
+
 variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [LinearOrder m]
 
 /-- **Membership in the Iwahori subgroup of `GL_m(K)`.** An invertible matrix over `K` comes from
@@ -186,10 +203,8 @@ diagonal lie in the maximal ideal, and its determinant is a unit, all measured b
 theorem mem_map_iwahori_iff {g : GL m K} :
     g ∈ (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K)) ↔
       (∀ i j, A.valuation (g i j) ≤ 1) ∧ (∀ ⦃i j⦄, j < i → A.valuation (g i j) < 1) ∧
-        A.valuation g.val.det = 1 := by
-  rw [iwahori, ← parahoricSubgroup_toDual_eq_upperTriangularCongruenceSubgroup,
-    mem_map_parahoricSubgroup_iff]
-  simp only [OrderDual.toDual_lt_toDual]
+        A.valuation g.val.det = 1 :=
+  (ValuationRing.integers A K).mem_map_iwahori_iff
 
 /-- **Membership in the pro-`p` Iwahori subgroup of `GL_m(K)`.** An invertible matrix over `K`
 comes from the pro-`p` Iwahori subgroup of `GL_m(𝒪)` exactly when all its entries are integral,
@@ -514,6 +529,30 @@ theorem diagGL_mem_normalizer_map_iwahoriOne_iff {t : m → Kˣ} :
     simp only [mem_map_iwahoriOne_iff, hval, diagGL_mul_mul_inv_apply_self]
 
 end
+
+section Integer
+
+variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
+
+/-- The Iwahori subgroup of `GL_m(K)` over the ring of integers `v.integer` of a valuation is the
+one over its valuation subring, which has the same elements. -/
+theorem _root_.Valuation.map_iwahori_integer_eq :
+    (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) =
+      (iwahori m v.valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) :=
+  (rfl)
+
+/-- **Membership in the Iwahori subgroup over the ring of integers of a valuation.** An invertible
+matrix lies in the Iwahori subgroup if and only if its entries have valuation at most `1`, and less
+than `1` below the diagonal, and its determinant has valuation `1`. -/
+theorem _root_.Valuation.mem_map_iwahori_integer_iff {g : GL m K} :
+    g ∈ (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) ↔
+      (∀ i j, v (g i j) ≤ 1) ∧ (∀ ⦃i j⦄, j < i → v (g i j) < 1) ∧ v g.val.det = 1 := by
+  have h := v.isEquiv_valuation_valuationSubring
+  rw [v.map_iwahori_integer_eq, mem_map_iwahori_iff]
+  simp only [← h.le_one_iff_le_one, ← h.lt_one_iff_lt_one, ← h.eq_one_iff_eq_one]
+
+end Integer
 
 section WithZeroInt
 

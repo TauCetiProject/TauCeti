@@ -45,6 +45,8 @@ positive derivative at the second.
   interlace.
 * `ConvexOn.add_rightDeriv_mul_sub_le`: the tangent line with the right derivative as slope lies
   below a convex function.
+* `ConvexOn.continuousWithinAt_rightDeriv`: the right derivative of a function convex on a set
+  is right-continuous at the interior points of the set.
 * `ConcaveOn.le_add_rightDeriv_mul_sub`: the tangent line with the right derivative as slope lies
   above a concave function.
 * `ConvexOn.exists_mul_sub_le_max_zero`: a supporting line with nonnegative slope and
@@ -143,6 +145,30 @@ theorem add_rightDeriv_mul_sub_le (hφ : ConvexOn ℝ I φ) {x y : ℝ} (hx : x 
     have hderiv := mul_le_mul_of_nonneg_right (hφ.leftDeriv_le_rightDeriv_of_mem_interior hx)
       (sub_pos.2 hyx).le
     linarith
+
+/-- The right derivative of a function convex on `I` is right-continuous at the interior points
+of `I`. -/
+theorem continuousWithinAt_rightDeriv (hφ : ConvexOn ℝ I φ) {x : ℝ} (hx : x ∈ interior I) :
+    ContinuousWithinAt (fun y ↦ derivWithin φ (Ioi y) y) (Ici x) x := by
+  have hI : ∀ᶠ z in 𝓝[>] x, z ∈ interior I :=
+    mem_nhdsWithin_of_mem_nhds (isOpen_interior.mem_nhds hx)
+  refine continuousWithinAt_Ioi_iff_Ici.1 (tendsto_order.2 ⟨fun l hl ↦ ?_, fun u hu ↦ ?_⟩)
+  · filter_upwards [hI, self_mem_nhdsWithin] with z hz (hxz : x < z)
+    exact hl.trans_le (hφ.monotoneOn_rightDeriv hx hz hxz.le)
+  -- Some slope `slope φ x y` with `x < y` is less than `u`, and so is `slope φ z y` for `z` close
+  -- to `x`. It bounds the right derivative at `z`.
+  have hd := hφ.hasDerivWithinAt_rightDeriv_of_mem_interior hx
+  rw [hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi] at hd
+  obtain ⟨y, hyu, hyI, hxy⟩ :=
+    ((hd.eventually_lt_const hu).and (hI.and self_mem_nhdsWithin)).exists
+  have hcont : ContinuousAt (fun z ↦ slope φ z y) x := by
+    simp only [slope_def_field]
+    exact (continuousAt_const.sub (hφ.continuousOn_interior.continuousAt
+      (isOpen_interior.mem_nhds hx))).div (continuousAt_const.sub continuousAt_id)
+      (sub_ne_zero.2 (ne_of_gt hxy))
+  filter_upwards [hI, (hcont.eventually_lt_const hyu).filter_mono nhdsWithin_le_nhds,
+    Ioo_mem_nhdsGT hxy] with z hz hzu hzy
+  exact (hφ.rightDeriv_le_slope_of_mem_interior hz (interior_subset hyI) hzy.2).trans_lt hzu
 
 /-- **A supporting line to the positive part.** If `Φ` is convex on `[0, ∞)` with `Φ 0 ≤ 0`, then
 at every `c > 0` the positive part `max (Φ ·) 0` has a supporting line `s ↦ k * s - d` with slope

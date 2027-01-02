@@ -82,7 +82,7 @@ private theorem algebraMap_eps : algebraMap k[ε] (FrobeniusTarget p k[ε]) ε =
 -- The map `F^* H⁰(K) → H⁰(F^* K)` is zero.
 example : homologyBaseChange (FrobeniusTarget p k[ε]) (0 : k[ε] →ₗ[k[ε]] k[ε])
     (lsmul k[ε] k[ε] ε) = 0 :=
-  homologyBaseChange_eq_zero _ (algebraMap_eps p k) fun _ ↦ eps_mul_eq_zero_iff_eps_dvd.mp
+  homologyBaseChange_eq_zero _ (algebraMap_eps p k) fun _ ↦ eps_mul_eq_zero_iff.mp
 
 -- It is not surjective, since `H⁰(F^* K) = A` is nonzero.
 example : ¬ Function.Surjective (homologyBaseChange (FrobeniusTarget p k[ε])
@@ -90,6 +90,6 @@ example : ¬ Function.Surjective (homologyBaseChange (FrobeniusTarget p k[ε])
   have := CharP.nontrivial_of_char_ne_one (R := k) (Fact.out : p.Prime).ne_one
   have : Nontrivial (FrobeniusTarget p k[ε]) := inferInstanceAs (Nontrivial k[ε])
   exact not_surjective_homologyBaseChange _ (algebraMap_eps p k)
-    fun _ ↦ eps_mul_eq_zero_iff_eps_dvd.mp
+    fun _ ↦ eps_mul_eq_zero_iff.mp
 
 end TauCeti.Examples.HomologyFrobenius

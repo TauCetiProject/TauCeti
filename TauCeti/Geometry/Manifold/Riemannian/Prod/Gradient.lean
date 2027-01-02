@@ -53,8 +53,6 @@ theorem continuous_norm_sq_mgradient_slice
     ContMDiff.continuous (n := 0) (fun p ↦ (hu p).deriv_uncurry (f := fun r x ↦ u (r, x))
       (n := 0) (by simp : (0 : ℕ∞ω) + 1 ≤ 1))
   let A : ℝ × M → ℝ := fun p ↦ ‖mgradient I (fun x ↦ u (p.1, x)) p.2‖ ^ 2
-  let : IsContinuousRiemannianBundle ℝ (fun r : ℝ ↦ TangentSpace 𝓘(ℝ) r) :=
-    instIsContinuousRiemannianBundle (riemannianMetricVectorSpace ℝ).toContinuousRiemannianMetric
   let : IsContinuousRiemannianBundle (ℝ × E)
       (fun p : ℝ × M ↦ TangentSpace (𝓘(ℝ).prod I) p) :=
     instIsContinuousRiemannianBundleProd

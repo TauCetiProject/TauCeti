@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Equation
-public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.XSubT
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Cubic
 
 import Mathlib.Algebra.Ring.Fin
 import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
@@ -44,25 +43,7 @@ namespace TauCeti
 
 open Polynomial WeierstrassCurve WeierstrassCurve.Affine
 
-section Cubic
-
-variable {R : Type*} [CommRing R]
-
-/-- The cubic of a scaled Legendre equation factors over the coefficient ring. -/
-theorem f_scaledLegendre (d l : R) :
-    (scaledLegendre d l).toAffine.f = X * (X - C d) * (X - C (d * l)) := by
-  simp only [Affine.f, scaledLegendre_a₂, scaledLegendre_a₄, scaledLegendre_a₆, map_neg,
-    map_mul, map_add, map_one, map_pow, map_zero, add_zero]
-  ring
-
-end Cubic
-
 variable {K : Type*} [Field K] {d l : K}
-
-private theorem scaledLegendre_roots_injective (hd : d ≠ 0) (hl₀ : l ≠ 0) (hl₁ : l ≠ 1) :
-    Function.Injective (![0, d, d * l] : Fin 3 → K) := by
-  intro i j hij
-  fin_cases i <;> fin_cases j <;> simp_all [mul_ne_zero hd hl₀]
 
 variable (hd : d ≠ 0) (hl₀ : l ≠ 0) (hl₁ : l ≠ 1)
 
@@ -70,7 +51,7 @@ private noncomputable def scaledLegendreRootEvalPi :
     (scaledLegendre d l).toAffine.A ≃ₐ[K] (Fin 3 → K) := by
   refine AdjoinRoot.equivPiOfPairwiseIsUnitSub (r := ![0, d, d * l]) (fun _ _ hij ↦
     (sub_ne_zero.2 ((scaledLegendre_roots_injective hd hl₀ hl₁).ne hij)).isUnit) ?_
-  simp [Fin.prod_univ_three, f_scaledLegendre]
+  exact Associated.of_eq (f_scaledLegendre_eq_prod d l)
 
 private theorem scaledLegendreRootEvalPi_mk (p : K[X]) (i : Fin 3) :
     scaledLegendreRootEvalPi hd hl₀ hl₁ (AdjoinRoot.mk _ p) i =

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.Algebra.Algebra.Prod
 
@@ -44,10 +45,15 @@ the product of its base changes to `A` and to `B`.
   transported to the scalar extensions of the coefficient products.
 * `TensorProduct.prodRight_rTensor`: `TensorProduct.prodRight` commutes with `f.rTensor` for a
   linear map `f` of the left factor.
+* `TensorProduct.lTensor_coprod_prodRight_symm`: `(f.coprod g).lTensor N` adds `f.lTensor N` and
+  `g.lTensor N`, under `TensorProduct.prodRight`.
 * `TensorProduct.prod_lTensor_injective_iff`: `f.lTensor N` and `g.lTensor N` are jointly injective
   exactly when `(f.prod g).lTensor N` is injective.
 * `TensorProduct.rTensor_inl_fst_add_inr_snd`: an element of `(M₂ × M₃) ⊗[R] M₁` is the sum of its
   two components.
+* `Submodule.baseChange_prodEquivOfIsCompl_comp_prodRight_symm`: for complementary submodules
+  `P` and `Q` of `M`, the scalar extension of `P × Q ≃ M` is the sum of the scalar extensions of
+  the inclusions of `P` and `Q`.
 -/
 
 public section
@@ -244,6 +250,21 @@ theorem prodRight_lTensor_prod (S : Type*) [Semiring S] [Algebra R S] [Module S 
   | tmul n m => simp
   | add x y hx hy => simp [hx, hy]
 
+/-- Tensoring a map out of a product, on a pair of tensors, adds the tensors of its two
+components. -/
+@[simp]
+theorem lTensor_coprod_prodRight_symm (S : Type*) [Semiring S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] (f : M₂ →ₗ[R] M₁) (g : M₃ →ₗ[R] M₁) (y : N ⊗[R] M₂) (z : N ⊗[R] M₃) :
+    (f.coprod g).lTensor N ((prodRight R S N M₂ M₃).symm (y, z)) =
+      f.lTensor N y + g.lTensor N z := by
+  obtain ⟨t, ht⟩ := (prodRight R S N M₂ M₃).surjective (y, z)
+  obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp ht
+  rw [Prod.mk.eta, LinearEquiv.symm_apply_apply]
+  clear ht
+  induction t with
+  | tmul n m => simp [tmul_add]
+  | add t t' h h' => simp [h, h', add_add_add_comm]
+
 /-- `f.lTensor N` and `g.lTensor N` are jointly injective if and only if `(f.prod g).lTensor N` is
 injective. The version for finite families is `TensorProduct.pi_lTensor_injective_iff`. -/
 theorem prod_lTensor_injective_iff (f : M₁ →ₗ[R] M₂) (g : M₁ →ₗ[R] M₃) :
@@ -298,3 +319,30 @@ theorem baseChange_prodCongr (e : M ≃ₗ[R] N) (f : M' ≃ₗ[R] N') :
   | add x y hx hy => simp [hx, hy]
 
 end LinearEquiv
+
+namespace Submodule
+
+variable {R S M : Type*} [CommRing R] [Ring S] [Algebra R S] [AddCommGroup M] [Module R M]
+
+/-- For complementary submodules `P` and `Q` of `M`, the scalar extension of the splitting
+`P × Q ≃ M`, precomposed with `S ⊗ P × S ⊗ Q ≃ S ⊗ (P × Q)`, is the sum of the scalar extensions
+of the inclusions of `P` and `Q`. -/
+theorem baseChange_prodEquivOfIsCompl_comp_prodRight_symm {P Q : Submodule R M}
+    (h : IsCompl P Q) :
+    ((prodEquivOfIsCompl P Q h).baseChange R S _ _).toLinearMap ∘ₗ
+        (TensorProduct.prodRight R S S P Q).symm.toLinearMap =
+      (P.subtype.baseChange S).coprod (Q.subtype.baseChange S) := by
+  refine LinearMap.prod_ext (TensorProduct.AlgebraTensorModule.ext fun r x => ?_)
+    (TensorProduct.AlgebraTensorModule.ext fun r x => ?_)
+  · simp only [LinearMap.comp_apply, LinearMap.inl_apply, LinearMap.coprod_apply,
+      LinearEquiv.coe_toLinearMap, map_zero, add_zero]
+    rw [show (TensorProduct.prodRight R S S P Q).symm (r ⊗ₜ x, 0) = r ⊗ₜ (x, 0) by
+      rw [LinearEquiv.symm_apply_eq, TensorProduct.prodRight_tmul, TensorProduct.tmul_zero]]
+    simp
+  · simp only [LinearMap.comp_apply, LinearMap.inr_apply, LinearMap.coprod_apply,
+      LinearEquiv.coe_toLinearMap, map_zero, zero_add]
+    rw [show (TensorProduct.prodRight R S S P Q).symm (0, r ⊗ₜ x) = r ⊗ₜ (0, x) by
+      rw [LinearEquiv.symm_apply_eq, TensorProduct.prodRight_tmul, TensorProduct.tmul_zero]]
+    simp
+
+end Submodule

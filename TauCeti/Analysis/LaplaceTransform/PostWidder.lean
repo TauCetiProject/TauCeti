@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.Gamma.Lipschitz
+import TauCeti.Probability.Distributions.Gamma.PDF
 
 /-!
 # Approximation by normalized Laplace coefficients
@@ -39,14 +40,7 @@ theorem integral_gammaMeasure_eq_smul_iteratedDeriv {E : Type*} [NormedAddCommGr
     (∫ x, f x ∂gammaMeasure (k + 1 : ℕ) a) =
       (((a : ℂ) ^ (k + 1) * (-1) ^ k / k !) • iteratedDeriv k F a) := by
   rcases ha.eq_or_lt with rfl | ha
-  · have hz : gammaPDF (k + 1 : ℕ) 0 = 0 := by
-      ext x
-      by_cases hx : 0 ≤ x
-      · rw [Pi.zero_apply, gammaPDF_of_nonneg hx, Real.rpow_natCast]
-        simp
-      · simp [gammaPDF_of_neg (not_le.mp hx)]
-    rw [gammaMeasure, hz]
-    simp
+  · simp
   have hk : (0 : ℝ) < (k + 1 : ℕ) := by positivity
   have hcoeff := (hasLaplace_pow_div_factorial_smul_iteratedDeriv hF k).const_smul
     ((a : ℂ) ^ (k + 1))
@@ -62,6 +56,21 @@ theorem integral_gammaMeasure_eq_smul_iteratedDeriv {E : Type*} [NormedAddCommGr
   push_cast [Complex.ofReal_exp]
   congr 1
   rw [neg_mul]
+  ring
+
+/-- For `t > 0`, if `F` is the Laplace transform of `Φ` near `t⁻¹`, the average of `y ↦ Φ (t * y)`
+against the Gamma law of shape `k + 1` and rate `1` is the normalized coefficient of degree `k`
+of `F` at `t⁻¹`. -/
+theorem integral_gammaMeasure_comp_mul_eq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {Φ : ℝ → E} {F : ℂ → E}
+    {t : ℝ} (ht : 0 < t) (hF : ∀ᶠ z in 𝓝 ((t⁻¹ : ℝ) : ℂ), HasLaplace Φ z (F z)) (k : ℕ) :
+    ∫ y, Φ (t * y) ∂gammaMeasure (k + 1 : ℕ) 1 =
+      ((-1) ^ k / k ! : ℂ) • ((t⁻¹ : ℝ) : ℂ) ^ (k + 1) • iteratedDeriv k F (t⁻¹ : ℝ) := by
+  have hx : 0 < t⁻¹ := inv_pos.2 ht
+  rw [← (measurableEmbedding_mulLeft₀ ht.ne').integral_map,
+    Probability.gammaMeasure_map_const_mul ht, one_div,
+    integral_gammaMeasure_eq_smul_iteratedDeriv hx.le hF, smul_smul]
+  congr 1
   ring
 
 /-- The Post–Widder coefficient of degree `k` at a positive rate `a` approximates the original
