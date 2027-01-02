@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.Exponential.OneParameter
+import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
 # Compatibility between abstract and Banach-algebra exponentials
@@ -23,6 +24,7 @@ derivation--tangent-space equivalence used to define the abstract exponential.
 
 * `mulInvariantOneParameterSubgroup_eq_expUnitHom`: the tangent-space constructions coincide.
 * `mulInvariantExp_eq_expUnit`: the tangent-space exponential is the Banach-algebra exponential.
+* `coe_mulInvariantExp_smul_one`: the identity generates the positive real scalars.
 * `oneParameterSubgroup_eq_expUnitHom`: the derivation-based subgroups coincide.
 * `lieExp_eq_expUnit`: the abstract and Banach-algebra exponentials coincide.
 -/
@@ -97,6 +99,12 @@ theorem mulInvariantExp_eq_expUnit (x : R) :
     _ = TauCeti.expUnitHom x (Multiplicative.ofAdd 1) :=
         DFunLike.congr_fun (mulInvariantOneParameterSubgroup_eq_expUnitHom x) _
     _ = TauCeti.expUnit x := by rw [TauCeti.expUnitHom_apply, one_smul]
+
+/-- The identity of `R` generates the one-parameter subgroup of the positive real scalars. -/
+theorem coe_mulInvariantExp_smul_one (r : ℝ) :
+    (mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ) (r • (1 : R) : GroupLieAlgebra 𝓘(ℝ, R) Rˣ) : R) =
+      Real.exp r • 1 := by
+  rw [mulInvariantExp_eq_expUnit, TauCeti.expUnit_coe, NormedSpace.exp_real_smul_one]
 
 end Complete
 

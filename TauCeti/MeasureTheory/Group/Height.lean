@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Group.Defs
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Topology.Algebra.Group.Height
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
@@ -63,6 +64,8 @@ The file also defines the space of measurable functions of moderate growth with 
 * `TauCeti.GroupHeight.integrableOn_univ_prod_rpow_neg`,
   `TauCeti.GroupHeight.HasIntegrableInvPow.exists_integrableOn_univ_prod`: for a height on a product
   `G × G'`, a negative power is integrable on `G × S` with `S` compact, if this holds on `G`.
+* `TauCeti.GroupHeight.exists_forall_norm_integral_mul_le`: an integral of right translates of a
+  function that is `O(H ^ N)` is again `O(H ^ N)`, with uniform constants.
 * `TauCeti.GroupHeight.moderateGrowthSubmodule_le_of_hasModerateGrowth`: a measurable function
   of moderate growth relative to `H'` is one relative to `H` if `H'` is polynomially dominated by
   `H`.
@@ -138,6 +141,36 @@ theorem moderateGrowthSubmodule_le_of_hasModerateGrowth (h : HasModerateGrowth �
   mem_moderateGrowthSubmodule.2 ⟨hm, hg.comp (φ := id) h H.nonneg⟩
 
 end ModerateGrowth
+
+/-! ### Integrals of translates -/
+
+omit [MeasurableSpace G] in
+variable (H) in
+/-- **Integrals of translates do not raise the growth exponent**, with uniform constants. Let `β` be
+a function on a measure space `Y` and `a : Y → G` a map such that `H (a y) ^ k * ‖β y‖` is
+integrable for every `k`. For every real exponent `N` there is a constant `C` such that
+`‖f‖ ≤ A * H ^ N` implies `‖∫ β y * f (x * a y)‖ ≤ C * A * H x ^ N`. The constant does not depend on
+`f`. -/
+theorem exists_forall_norm_integral_mul_le {Y 𝕜 : Type*} [MeasurableSpace Y] {ν : Measure Y}
+    [RCLike 𝕜] {β : Y → 𝕜} {a : Y → G}
+    (hβ : ∀ k : ℕ, Integrable (fun y ↦ H (a y) ^ k * ‖β y‖) ν) (N : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (f : G → 𝕜) (A : ℝ), (∀ x, ‖f x‖ ≤ A * H x ^ N) →
+      ∀ x, ‖∫ y, β y * f (x * a y) ∂ν‖ ≤ C * A * H x ^ N := by
+  obtain ⟨C, k, hC, hmul⟩ := H.exists_mul_rpow_le N
+  have hint : 0 ≤ ∫ y, H (a y) ^ k * ‖β y‖ ∂ν :=
+    integral_nonneg fun y ↦ mul_nonneg (pow_nonneg (H.nonneg _) k) (norm_nonneg _)
+  refine ⟨C * ∫ y, H (a y) ^ k * ‖β y‖ ∂ν, by positivity, fun f A hA x ↦ ?_⟩
+  have hA₀ : 0 ≤ A := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hA 1))
+    (Real.rpow_pos_of_pos (H.pos 1) N)
+  refine (norm_integral_le_of_norm_le ((hβ k).const_mul (C * A * H x ^ N))
+    (.of_forall fun y ↦ ?_)).trans_eq ?_
+  · calc ‖β y * f (x * a y)‖ ≤ ‖β y‖ * (A * (C * (H x ^ N * H (a y) ^ k))) := by
+          rw [norm_mul]
+          gcongr
+          exact (hA _).trans (by gcongr; exact hmul x (a y))
+      _ = C * A * H x ^ N * (H (a y) ^ k * ‖β y‖) := by ring
+  · rw [integral_const_mul]
+    ring
 
 /-! ### Integrability of the negative powers -/
 

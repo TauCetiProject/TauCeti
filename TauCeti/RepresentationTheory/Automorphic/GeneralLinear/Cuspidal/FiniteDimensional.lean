@@ -46,8 +46,8 @@ bound all cusp forms `f` killed by `𝔞` by one power of a height with compact 
 
 ## Main results
 
-* `TauCeti.AdelicGL.exists_forall_mem_cuspForms_norm_le`: cusp forms are bounded by a power of the
-  absolute value of the determinant.
+* `TauCeti.AdelicGL.exists_forall_mem_cuspForms_norm_le`: the cusp forms killed by `𝔞` are
+  bounded by multiples of `max |det| |det|⁻¹ ^ B`, with one exponent `B` that depends only on `𝔞`.
 * `TauCeti.AdelicGL.finiteDimensional_of_le_cuspForms`: finiteness for a uniformly `K`-finite space
   of cusp forms of one level and ideal.
 * `TauCeti.AdelicGL.finiteDimensional_automorphicFormsOfType_inf_cuspForms`: finiteness for the cusp
@@ -96,21 +96,25 @@ private theorem exists_mul_mulInvariantExp_eq {u t : ℝ} {y : GL (Fin n) ℝ}
       · rw [← Real.exp_natCast_mul, mul_div_cancel₀ _ (by positivity), Real.exp_log hd0]
       · rw [abs_div, Nat.abs_cast]
         exact div_le_self (abs_nonneg _) (by exact_mod_cast hn)
+  have hexp (s : ℝ) : (mulInvariantExp (I := 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ)) (G := GL (Fin n) ℝ)
+      (s • Lie.groupLieAlgebraUnitsLieEquiv.symm (1 : Matrix (Fin n) (Fin n) ℝ)) :
+        Matrix (Fin n) (Fin n) ℝ) = Real.exp s • 1 := by
+    rw [← map_smul, Lie.groupLieAlgebraUnitsLieEquiv_symm_apply, coe_mulInvariantExp_smul_one]
   have hy' : ((y * mulInvariantExp (I := 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ))
       (-r • Lie.groupLieAlgebraUnitsLieEquiv.symm (1 : Matrix (Fin n) (Fin n) ℝ)) :
         GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) =
         Real.exp (-r) • (y : Matrix (Fin n) (Fin n) ℝ) := by
-    rw [Units.val_mul, Lie.coe_mulInvariantExp_smul_one, Matrix.mul_smul, Matrix.mul_one]
+    rw [Units.val_mul, hexp, Matrix.mul_smul, Matrix.mul_one]
   refine ⟨_, (RealSiegel.mem_standardDomain_iff_of_eq_smul hy').2 hy, ?_, r, hrd,
     Units.ext ?_⟩
-  · rw [hy', det_smul, Fintype.card_fin, abs_mul, ← hd, abs_of_pos (by positivity), ← hr,
-      ← mul_pow, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_pow]
-  · rw [Units.val_mul, Lie.coe_mulInvariantExp_smul_one, hy', Matrix.mul_smul,
-      Matrix.mul_one, smul_smul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_smul]
+  · rw [hy']
+    simp [abs_mul, ← hd, ← hr, ← mul_pow, ← Real.exp_add]
+  · rw [Units.val_mul, hexp, hy']
+    simp [smul_smul, ← Real.exp_add]
 
-/-- **Cusp forms on `GLₙ` are bounded by a power of the determinant.** Let `𝔞` be an ideal of finite
-codimension in the centre of the enveloping algebra of `GLₙ(ℝ)`. There is an exponent `B` such that
-every cusp form killed by `𝔞`, for any height, is bounded by a multiple of
+/-- **Cusp forms on `GLₙ` grow at most like a power of `max (|det x|) (|det x|⁻¹)`.** Let `𝔞` be an
+ideal of finite codimension in the centre of the enveloping algebra of `GLₙ(ℝ)`. There is an
+exponent `B` such that every cusp form killed by `𝔞`, for any height, is bounded by a multiple of
 `max (|det x|) (|det x|⁻¹) ^ B`, where `|det x|` is the adelic absolute value. In particular it is
 bounded on the set where `|det x| = 1`. -/
 theorem exists_forall_mem_cuspForms_norm_le

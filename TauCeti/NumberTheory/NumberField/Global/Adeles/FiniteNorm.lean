@@ -206,34 +206,39 @@ theorem norm_eq_one_of_mem_integralUnits {t : 𝔸ᶠ[R, K]ˣ} (ht : t ∈ integ
     MonoidHom.mem_ker.1 (ker_toFractionalIdeal (R := R) (K := K) ▸ ht)]
   simp
 
+/-- **The product formula.** Let `R` be a Dedekind domain of characteristic zero that is finitely
+generated over `ℤ` as a module, for instance the ring of integers of a number field. The norm of the
+image of `x ∈ K` in the finite adeles is `|N_{K/ℚ} x|⁻¹`. Unlike
+`NumberField.FiniteAdeleRing.coe_norm_eq_inv_abs_norm`, this includes `x = 0`, where both sides are
+`0`. -/
+theorem norm_algebraMap_eq_inv_abs_norm [Module.Finite ℤ R] [Algebra ℚ K] (x : K) :
+    ‖algebraMap K 𝔸ᶠ[R, K] x‖ = |Algebra.norm ℚ x|⁻¹ := by
+  have : CharZero K := algebraRat.charZero K
+  have : CharZero R := (algebraMap R K).charZero
+  have : Module.Free ℤ R := inferInstance
+  rcases eq_or_ne x 0 with rfl | hx
+  · have hR : ¬ IsField R := fun h ↦ Int.not_isField <|
+      isField_of_isIntegral_of_isField (S := R) (FaithfulSMul.algebraMap_injective ℤ R) h
+    have : Nontrivial 𝔸ᶠ[R, K] := (algebraMap_injective (R := R) K hR).nontrivial
+    have h0 : |Algebra.norm ℚ (0 : K)| = 0 := by
+      rw [← FractionalIdeal.absNorm_span_singleton R, map_zero, map_zero]
+    rw [map_zero, FiniteAdeleRing.norm_zero, h0, inv_zero, Rat.cast_zero]
+  · have h := absNorm_toFractionalIdeal_eq_inv_norm (unitEmbedding R K (Units.mk0 x hx))
+    rw [toFractionalIdeal_unitEmbedding, unitEmbedding_apply, Units.val_mk0] at h
+    rw [← inv_inj, ← h]
+    simp
+
 end Dedekind
 
-/-- **The product formula for `ℚ`**, over the finite adeles for the Dedekind domain `ℤ`: the norm of
-a rational number `q` is `|q|⁻¹`. The version for the ring of integers of a number field is
+/-- The product formula for `ℚ`, over the finite adeles for the Dedekind domain `ℤ`: the norm of a
+rational number `q` is `|q|⁻¹`. The version for the ring of integers of a number field is
 `NumberField.FiniteAdeleRing.norm_algebraMap_ratCast`. -/
+@[simp]
 theorem norm_algebraMap_int_rat (q : ℚ) : ‖algebraMap ℚ 𝔸ᶠ[ℤ, ℚ] q‖ = |(q : ℝ)|⁻¹ := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · have : Nontrivial 𝔸ᶠ[ℤ, ℚ] := (algebraMap_injective (R := ℤ) ℚ Int.not_isField).nontrivial
-    simp
-  · have h := absNorm_toFractionalIdeal_eq_inv_norm (unitEmbedding ℤ ℚ (Units.mk0 q hq))
-    rw [toFractionalIdeal_unitEmbedding] at h
-    rw [← inv_inj, inv_inv]
-    refine h.symm.trans ?_
-    simp [FractionalIdeal.absNorm_span_singleton (R := ℤ) q]
+  rw [norm_algebraMap_eq_inv_abs_norm, Algebra.norm_self]
+  simp
 
 variable {K : Type*} [Field K] [NumberField K]
-
-/-- The norm of the image of `x ∈ K` in the finite adeles is `|N_{K/ℚ} x|⁻¹`. Unlike
-`NumberField.FiniteAdeleRing.coe_norm_eq_inv_abs_norm`, this includes `x = 0`, where both sides
-are `0`. -/
-theorem norm_algebraMap_eq_inv_abs_norm (x : K) :
-    ‖algebraMap K 𝔸ᶠ[K] x‖ = |Algebra.norm ℚ x|⁻¹ := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · have : Nontrivial 𝔸ᶠ[K] :=
-      (algebraMap_injective (R := 𝓞 K) K (RingOfIntegers.not_isField K)).nontrivial
-    rw [map_zero, FiniteAdeleRing.norm_zero, Algebra.norm_zero, abs_zero, inv_zero,
-      Rat.cast_zero]
-  · exact coe_norm_eq_inv_abs_norm hx
 
 /-- The norm of a rational number `q` in the finite adeles of `K` is `|q|^{-[K : ℚ]}`. -/
 @[simp]

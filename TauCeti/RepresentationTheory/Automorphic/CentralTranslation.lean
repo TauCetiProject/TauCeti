@@ -36,6 +36,8 @@ eigenfunctions, as the function `log |x|` on `ℝˣ` shows.
 
 ## Main results
 
+* `TauCeti.adelicSmoothFunctions.exists_forall_derivedAction_centralAction_eq`: differentiation
+  along a central `X` is the action of an element of `Z`.
 * `TauCeti.adelicSmoothFunctions.exists_center_forall_rightTranslate_lieExp_eq`: translation by
   `exp X`.
 * `TauCeti.adelicSmoothFunctions.exists_center_forall_rightTranslate_eq`: translation by an element
@@ -79,7 +81,7 @@ variable (D) in
 omit [ContinuousConstSMul (ConjAct D) D] [T2Space G] in
 /-- Right differentiation along a central element `X` of the Lie algebra is the action of an element
 `u` of the centre of the enveloping algebra, the image of `X`. -/
-private theorem exists_forall_derivedAction_centralAction_eq {X : GroupLieAlgebra I G}
+theorem exists_forall_derivedAction_centralAction_eq {X : GroupLieAlgebra I G}
     (hX : X ∈ LieAlgebra.center ℝ (GroupLieAlgebra I G)) :
     ∃ u : Z, ∀ (w : Z) (f : adelicSmoothFunctions I G D),
       derivedAction I G D (1 ⊗ₜ[ℝ] X) (centralAction ℂ L _ w f) =

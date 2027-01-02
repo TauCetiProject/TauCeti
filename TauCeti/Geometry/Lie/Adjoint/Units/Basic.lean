@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.Basic
-import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.SpecialFunctions.Exponential
 import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 public import TauCeti.Geometry.Lie.Adjoint.OperatorExponential
@@ -33,8 +33,6 @@ exponential.
   commutator.
 * `groupLieAlgebraUnitsLieEquiv`: the canonical identification of the tangent Lie algebra with the
   ambient algebra, as a Lie equivalence.
-* `coe_mulInvariantExp_smul_one`: the identity of the algebra
-  generates the one-parameter subgroup of the positive real scalars.
 * `groupLieAlgebraUnitsLieEquiv_mem_center_iff`: the centre of the tangent Lie algebra is the centre
   of the algebra.
 * `unitsLieAlgebraLieEquiv`: the canonical units identification as a Lie equivalence.
@@ -205,21 +203,13 @@ theorem groupLieAlgebraUnitsLieEquiv_toLinearEquiv :
       groupLieAlgebraEquivModelVectorSpace (I := 𝓘(ℝ, R)) (G := Rˣ) :=
   (rfl)
 
-/-- The identity of `R` generates the one-parameter subgroup of the positive real scalars. -/
-theorem coe_mulInvariantExp_smul_one (r : ℝ) :
-    (mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ) (r • groupLieAlgebraUnitsLieEquiv.symm (1 : R)) : R) =
-      Real.exp r • 1 := by
-  rw [← map_smul, groupLieAlgebraUnitsLieEquiv_symm_apply, mulInvariantExp_eq_expUnit,
-    TauCeti.expUnit_coe, NormedSpace.exp_real_smul_one]
-
 /-- An element of the tangent Lie algebra of `Rˣ` is central if and only if it is central as an
 element of the algebra `R`. -/
 theorem groupLieAlgebraUnitsLieEquiv_mem_center_iff {X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ} :
     groupLieAlgebraUnitsLieEquiv X ∈ Subalgebra.center ℝ R ↔
       X ∈ LieAlgebra.center ℝ (GroupLieAlgebra 𝓘(ℝ, R) Rˣ) := by
-  rw [← LieEquiv.apply_mem_center_iff groupLieAlgebraUnitsLieEquiv, Subalgebra.mem_center_iff,
-    LieModule.mem_maxTrivSubmodule]
-  simp only [LieRing.of_associative_ring_bracket, sub_eq_zero]
+  rw [← LieAlgebra.ad_eq_zero_iff_mem_center, LieAlgebra.ad_eq_zero_iff,
+    LieEquiv.apply_mem_center_iff]
 
 /-- Under the canonical identification with `R`, the tangent adjoint action of `Rˣ` is
 conjugation. -/

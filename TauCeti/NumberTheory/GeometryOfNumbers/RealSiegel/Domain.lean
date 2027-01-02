@@ -132,11 +132,10 @@ theorem mem_standardDomain_iff_of_eq_smul {g' : GL (Fin n) ℝ} {c : ℝ}
     have hsq : c / |c| * (c / |c|) = 1 := by
       rw [div_mul_div_comm, abs_mul_abs_self, div_self (mul_ne_zero hc hc)]
     rw [mem_orthogonalGroup_iff] at hk ⊢
-    rw [transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hsq, one_smul, hk]
+    simp [smul_smul, hsq, hk]
   rw [mem_standardDomain_iff_of_eq hv ha hk hg, mem_standardDomain_iff_of_eq (a := |c| • a) hv
     (fun i ↦ mul_pos (abs_pos.2 hc) (ha i)) hk'
-    (by rw [h, hg, diagonal_smul, Matrix.mul_smul, Matrix.mul_smul, Matrix.smul_mul, smul_smul,
-      div_mul_cancel₀ _ (abs_ne_zero.2 hc)])]
+    (by simp [h, hg, diagonal_smul, smul_smul, hc])]
   simp [mul_div_mul_left _ _ (abs_ne_zero.2 hc)]
 
 /-- For `n ≤ 1` every standard Siegel domain is the whole group, whatever the bounds. In rank one

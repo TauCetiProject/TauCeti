@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
+public import TauCeti.Geometry.Lie.TestFunction.Basic
 public import TauCeti.RepresentationTheory.Automorphic.CuspForm
 public import TauCeti.RepresentationTheory.Automorphic.KFinite
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.Basic
+import TauCeti.MeasureTheory.Group.Height
 import TauCeti.RepresentationTheory.Automorphic.ConvolutionIdentity
 
 /-!
@@ -34,6 +36,8 @@ translation.
 
 ## Main results
 
+* `TauCeti.adelicSmoothFunctions.exists_forall_norm_integral_lieTestFunction_mul_le`: convolution
+  with a test function does not raise the growth exponent, with uniform constants.
 * `TauCeti.adelicSmoothFunctions.mem_uniformGrowth_of_isBigO`: a function which is finite under `K`
   and the centre of the enveloping algebra and is `O(H ^ N)` has all derivatives `O(H ^ N)`.
 * `TauCeti.adelicSmoothFunctions.isAutomorphicForm_iff_isGFinite`: a smooth automorphic form is an
@@ -105,6 +109,21 @@ theorem gFiniteSubmodule_smoothAutomorphicFormsSubrepresentation [CompleteSpace 
   rw [Representation.mem_gFiniteSubmodule, hK, Submodule.mem_comap, mem_automorphicForms,
     Submodule.subtype_apply, isAutomorphicForm_iff_isGFinite hf]
 
+variable (H) in
+omit [LieGroup I ∞ G] [ContinuousConstSMul (ConjAct D) D] in
+/-- For a test function `β` on the archimedean component, the function
+`g (x, t) = ∫ β(y) f(x y, t) dμ(y)` grows with the same exponent as `f`: `‖f‖ ≤ A * H ^ N` implies
+`‖g‖ ≤ c * A * H ^ N`, with a constant `c` that does not depend on `f`. -/
+theorem exists_forall_norm_integral_lieTestFunction_mul_le [MeasurableSpace G]
+    [OpensMeasurableSpace G] (μ : Measure G) [IsFiniteMeasureOnCompacts μ] (β : LieTestFunction I G)
+    (N : ℝ) : ∃ c : ℝ, 0 ≤ c ∧ ∀ (f : adelicSmoothFunctions I G D) (A : ℝ),
+      (∀ x, ‖f.val x‖ ≤ A * H x ^ N) →
+        ∀ x t, ‖∫ y, β y * f.val (x * y, t) ∂μ‖ ≤ c * A * H (x, t) ^ N := by
+  obtain ⟨c, hc, h⟩ := H.exists_forall_norm_integral_mul_le (ν := μ) (β := β) (a := fun y ↦ (y, 1))
+    (fun k ↦ (by fun_prop : Continuous fun y ↦ H (y, 1) ^ k * ‖β y‖).integrable_of_hasCompactSupport
+      β.hasCompactSupport.norm.mul_left) N
+  exact ⟨c, hc, fun f A hA x t ↦ by simpa using h f.val A hA (x, t)⟩
+
 variable [FiniteDimensional ℝ E] (C : Lie.ReductiveCartanDatum I G)
 
 section Growth
@@ -127,22 +146,11 @@ theorem mem_uniformGrowth_of_isBigO {N : ℝ}
   refine (mem_uniformGrowth_iff_exists_norm_le H.nonneg).2 fun u ↦ ?_
   obtain ⟨β, hβ⟩ := exists_lieTestFunction_forall_representation_eq_integral_of_isCenterFinite C
     Measure.haar hfK hfZ u
-  obtain ⟨A, hA, hfA⟩ := hf.exists_nonneg
+  obtain ⟨A, hfA⟩ := isBigO_top.1 hf
   replace hfA x : ‖f.val x‖ ≤ A * H x ^ N := by
-    simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) N)] using
-      isBigOWith_top.1 hfA x
-  obtain ⟨B, m, -, hmul⟩ := H.exists_mul_rpow_le N
-  have hint : Integrable (fun y ↦ ‖β y‖ * H (y, 1) ^ m) (Measure.haar (G := G)) :=
-    (by fun_prop : Continuous fun y ↦ ‖β y‖ * H (y, 1) ^ m).integrable_of_hasCompactSupport
-      β.hasCompactSupport.norm.mul_right
-  refine ⟨A * B * ∫ y, ‖β y‖ * H (y, 1) ^ m ∂Measure.haar, fun ⟨x, t⟩ ↦ ?_⟩
-  rw [hβ, mul_right_comm, ← integral_const_mul]
-  refine norm_integral_le_of_norm_le (hint.const_mul _) (.of_forall fun y ↦ ?_)
-  calc ‖β y * f.val (x * y, t)‖ ≤ ‖β y‖ * (A * (B * (H (x, t) ^ N * H (y, 1) ^ m))) := by
-        rw [norm_mul]
-        gcongr
-        exact (hfA _).trans (mul_le_mul_of_nonneg_left (by simpa using hmul (x, t) (y, 1)) hA)
-    _ = A * B * H (x, t) ^ N * (‖β y‖ * H (y, 1) ^ m) := by ring
+    simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) N)] using hfA x
+  obtain ⟨c, -, hc⟩ := exists_forall_norm_integral_lieTestFunction_mul_le H Measure.haar β N
+  exact ⟨c * A, fun ⟨x, t⟩ ↦ by simpa only [hβ] using hc f A hfA x t⟩
 
 /-- **The automorphic forms are the `K`-finite smooth automorphic forms.** In particular all
 derivatives of an automorphic form are bounded by multiples of one power of the height. -/

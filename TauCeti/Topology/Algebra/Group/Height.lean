@@ -239,6 +239,12 @@ instance instCommMonoid : CommMonoid (GroupHeight G) where
   mul_one _ := ext fun _ ↦ by simp
   mul_comm _ _ := ext fun _ ↦ by simp [mul_comm]
 
+@[simp]
+theorem pow_apply (H : GroupHeight G) (n : ℕ) (x : G) : (H ^ n) x = H x ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero, one_apply]
+  | succ n ih => rw [pow_succ, pow_succ, mul_apply, ih]
+
 /-- A height is at most its product with another height on the left. -/
 theorem le_mul_left (H H' : GroupHeight G) (x : G) : H x ≤ (H' * H) x :=
   le_mul_of_one_le_left (H.nonneg x) (H'.one_le x)
@@ -433,11 +439,12 @@ section Exhaustion
 variable [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] [SigmaCompactSpace G]
 
 variable (G) in
-/-- **A locally compact σ-compact group has a height with compact sublevel sets.** It is the
-exponential of a continuous function that is subadditive up to a constant and is obtained from a
-compact exhaustion `K` with `K n * K n ⊆ K (n + 1)`. -/
+/-- **A locally compact σ-compact group has a height with compact sublevel sets**: a height `H` such
+that the set `{x | H x ≤ R}` is compact for every real number `R`. -/
 theorem exists_forall_isCompact_setOf_le :
     ∃ H : GroupHeight G, ∀ R : ℝ, IsCompact {x | H x ≤ R} := by
+  -- The height is the exponential of a continuous function that is subadditive up to a constant. It
+  -- is obtained from a compact exhaustion `K` with `K n * K n ⊆ K (n + 1)`.
   obtain ⟨K, hK⟩ := exists_compactExhaustion_mul_subset G
   obtain ⟨l, hl⟩ := K.exists_continuousMap_find_le
   have hmul (x y : G) : K.find (x * y) ≤ max (K.find x) (K.find y) + 1 :=

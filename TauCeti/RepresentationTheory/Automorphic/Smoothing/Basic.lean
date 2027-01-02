@@ -293,23 +293,9 @@ theorem exists_forall_norm_smoothing_le (N : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)) (A : ℝ),
       (∀ p, ‖φ.val p‖ ≤ A * K p ^ N) →
         ∀ x, ‖(smoothing hK Φ φ).val x‖ ≤ C * A * K x ^ N := by
-  obtain ⟨C, k, hC, hmul⟩ := K.exists_mul_rpow_le N
-  have hi := integrable_pow_mul_norm hK Φ k (m := m)
-  have hint : 0 ≤ ∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m :=
-    integral_nonneg fun p ↦ mul_nonneg (pow_nonneg (K.nonneg p) k) (norm_nonneg _)
-  refine ⟨C * ∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m, by positivity, fun φ A hA x ↦ ?_⟩
-  have hA₀ : 0 ≤ A := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hA 1))
-    (Real.rpow_pos_of_pos (K.pos 1) N)
-  rw [smoothing_apply]
-  refine (norm_integral_le_of_norm_le (hi.const_mul (C * A * K x ^ N))
-    (.of_forall fun p ↦ ?_)).trans_eq ?_
-  · calc ‖Φ p * φ.val (x * p)‖ ≤ ‖Φ p‖ * (A * (C * (K x ^ N * K p ^ k))) := by
-          rw [norm_mul]
-          gcongr
-          exact (hA _).trans (by gcongr; exact hmul x p)
-      _ = C * A * K x ^ N * (K p ^ k * ‖Φ p‖) := by ring
-  · rw [integral_const_mul]
-    ring
+  obtain ⟨C, hC, h⟩ := K.exists_forall_norm_integral_mul_le (a := id)
+    (fun k ↦ integrable_pow_mul_norm hK Φ k (m := m)) N
+  exact ⟨C, hC, fun φ A hA x ↦ by simpa only [smoothing_apply, id] using h φ.val A hA x⟩
 
 /-- **`R(Φ)` does not raise the growth exponent.** If `φ = O(K ^ N)`, then `R(Φ) φ = O(K ^ N)`. -/
 theorem isBigO_smoothing {N : ℝ} (hφ : φ.val =O[⊤] fun p ↦ K p ^ N) :

@@ -25,6 +25,10 @@ on `φ`. No topology on `M` is needed.
 
 ## Main statements
 
+* `Submodule.CoFG.exists_forall_apply_eq_sum_of_hasDerivWithinAt`: linear functionals `φ s` with
+  `φ' = φ ∘ u` that vanish on a subspace of finite codimension satisfy
+  `φ t m = ∑ k, a t k * φ 0 (c k)`, with finitely many vectors `c k` and coefficients `a t k` of
+  exponential growth that do not depend on `φ`.
 * `Submodule.CoFG.exists_forall_apply_eq_of_hasDerivWithinAt`: linear functionals `φ s` with
   `φ' = φ ∘ u` that vanish on a subspace of finite codimension satisfy `φ t m = φ 0 z`, for a vector
   `z` that does not depend on `φ`.
@@ -43,7 +47,7 @@ open scoped Matrix.Norms.Operator
 /-- Linear functionals `φ s` with `φ' = φ ∘ u` that vanish on `N` satisfy
 `φ t m = ∑ k, a t k * φ 0 (c k)` for finitely many vectors `c k`, with coefficients `a t k` of at
 most exponential growth in `t`. The vectors and the coefficients do not depend on `φ`. -/
-private theorem Submodule.CoFG.exists_forall_apply_eq_sum_of_hasDerivWithinAt {𝕜 M : Type*}
+theorem Submodule.CoFG.exists_forall_apply_eq_sum_of_hasDerivWithinAt {𝕜 M : Type*}
     [RCLike 𝕜] [AddCommGroup M] [Module 𝕜 M] {N : Submodule 𝕜 M} (hN : N.CoFG)
     (u : Module.End 𝕜 M) (m : M) :
     ∃ (n : ℕ) (c : Fin n → M) (a : ℝ → Fin n → 𝕜) (A B : ℝ), 0 ≤ A ∧ 0 ≤ B ∧

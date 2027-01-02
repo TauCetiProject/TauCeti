@@ -52,6 +52,8 @@ given conditions. It is closed in a Fréchet space. Let `p(f) = sup_x ‖f x‖ 
 
 * `TauCeti.UniformGrowthStage.finiteDimensional_of_isClosed`: the criterion for a closed subspace of
   the functions of uniform growth.
+* `TauCeti.adelicSmoothFunctions.toSmooth_mem_cuspForms`: the cuspidal `K`-finite functions in a
+  stage that are killed by an ideal of finite codimension are cusp forms.
 * `TauCeti.adelicSmoothFunctions.finiteDimensional_of_le_cuspForms`: the criterion for a uniformly
   `K`-finite space of cusp forms.
 * `TauCeti.adelicSmoothFunctions.finiteDimensional_automorphicFormsOfType_inf_cuspForms`: the
@@ -88,6 +90,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 local notation "L" => (ℂ ⊗[ℝ] GroupLieAlgebra I G)
 local notation "Z" => Subalgebra.center ℂ (_root_.UniversalEnvelopingAlgebra ℂ L)
 
+variable (I H Γ J N) in
+/-- The value at the point `x`, as a linear functional on a stage. -/
+private def evalₗ (x : G × D) : UniformGrowthStage I H Γ J.toSubgroup N →ₗ[ℂ] ℂ :=
+  LinearMap.proj x ∘ₗ (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ toSmooth I H Γ J.toSubgroup N
+
+private theorem evalₗ_apply (x : G × D) (f : UniformGrowthStage I H Γ J.toSubgroup N) :
+    evalₗ I H Γ J N x f = (toSmooth I H Γ J.toSubgroup N f).val x := by
+  simp [evalₗ]
+
+private theorem continuous_evalₗ (x : G × D) : Continuous (evalₗ I H Γ J N x) :=
+  (continuous_toSmooth_apply x).congr fun f ↦ (evalₗ_apply x f).symm
+
 /-- On the functions `f` with `f = f * α`, for a fixed test function `α`, the seminorm
 `sup_x ‖f x‖ / H x ^ N` dominates the seminorms of all derivatives. -/
 private theorem exists_seminorm_le_mul_seminorm_one [MeasurableSpace G] [BorelSpace G]
@@ -96,30 +110,13 @@ private theorem exists_seminorm_le_mul_seminorm_one [MeasurableSpace G] [BorelSp
     ∃ c : ℝ, 0 ≤ c ∧ ∀ f : UniformGrowthStage I H Γ J.toSubgroup N,
       (∀ x t, ∫ y, α y * (toSmooth I H Γ J.toSubgroup N f).val (x * y, t) ∂μ =
         (toSmooth I H Γ J.toSubgroup N f).val (x, t)) → seminorm u f ≤ c * seminorm 1 f := by
-  have := I.t2Space_of_lieGroup (G := G) ∞
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
   obtain ⟨β, hβ⟩ := exists_lieTestFunction_forall_representation_eq_integral (D := D) μ u α
-  obtain ⟨B, m, hB, hmul⟩ := H.exists_mul_rpow_le N
-  have hint : Integrable (fun y ↦ ‖β y‖ * H (y, 1) ^ m) μ :=
-    (by fun_prop : Continuous fun y ↦ ‖β y‖ * H (y, 1) ^ m).integrable_of_hasCompactSupport
-      β.hasCompactSupport.norm.mul_right
-  have hH (y : G) : 0 ≤ H (y, 1) ^ m := pow_nonneg (H.nonneg _) m
-  refine ⟨B * ∫ y, ‖β y‖ * H (y, 1) ^ m ∂μ,
-    mul_nonneg hB.le (integral_nonneg fun y ↦ mul_nonneg (norm_nonneg _) (hH y)), fun f hf ↦
-      (seminorm_le_iff u f).2 fun ⟨x, t⟩ ↦ ?_⟩
-  rw [hβ _ _ fun x t ↦ (hf x t).symm,
-    show ∀ a b c d : ℝ, a * b * c * d = a * c * d * b by intros; ring, ← integral_const_mul]
-  refine norm_integral_le_of_norm_le (hint.const_mul _) (.of_forall fun y ↦ ?_)
-  have h := norm_representation_le 1 f (x * y, t)
-  rw [map_one, one_apply_eq_self] at h
-  calc ‖β y * (toSmooth I H Γ J.toSubgroup N f).val (x * y, t)‖
-      ≤ ‖β y‖ * (seminorm 1 f * (B * (H (x, t) ^ N * H (y, 1) ^ m))) := by
-        rw [norm_mul]
-        gcongr
-        exact h.trans (mul_le_mul_of_nonneg_left (by simpa using hmul (x, t) (y, 1))
-          (apply_nonneg _ _))
-    _ = B * seminorm 1 f * H (x, t) ^ N * (‖β y‖ * H (y, 1) ^ m) := by ring
+  obtain ⟨c, hc, h⟩ := exists_forall_norm_integral_lieTestFunction_mul_le H μ β N
+  refine ⟨c, hc, fun f hf ↦ (seminorm_le_iff u f).2 fun ⟨x, t⟩ ↦ ?_⟩
+  rw [hβ _ _ fun x t ↦ (hf x t).symm]
+  exact h _ _ (fun x ↦ by simpa using norm_representation_le 1 f x) x t
 
 /-- **Growth estimates with a smaller exponent are uniform.** Let `S` be a closed subspace of the
 functions of exponent `N'` on which the seminorm of `1` dominates all the others. If every function
@@ -138,18 +135,20 @@ private theorem exists_forall_norm_le_mul_seminorm [I.Boundaryless]
   have : IsUniformAddGroup S := inferInstanceAs (IsUniformAddGroup S.toAddSubgroup)
   have : FirstCountableTopology S := Topology.IsInducing.subtypeVal.firstCountableTopology
   have := IsUniformAddGroup.uniformity_countably_generated (α := S)
-  let ev (x : G × D) : S →ₗ[ℂ] ℂ := LinearMap.proj x ∘ₗ
-    (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ toSmooth I H Γ J.toSubgroup N' ∘ₗ S.subtype
-  have hN' (f : S) : ∃ c, ∀ x, ‖ev x f‖ ≤ c * H x ^ N := hN f f.property
+  let ev (x : G × D) : S →ₗ[ℂ] ℂ := evalₗ I H Γ J N' x ∘ₗ S.subtype
+  have hev (x) (f : S) : ev x f = (toSmooth I H Γ J.toSubgroup N' f).val x := by
+    simp [ev, evalₗ_apply]
+  have hN' (f : S) : ∃ c, ∀ x, ‖ev x f‖ ≤ c * H x ^ N := by simpa only [hev] using hN f f.property
   have hq := Seminorm.continuous_weightedSup ev (fun x ↦ H x ^ N)
     (fun x ↦ Real.rpow_pos_of_pos (H.pos x) N) fun x ↦
-      (continuous_toSmooth_apply x).comp continuous_subtypeVal
+      (continuous_evalₗ x).comp continuous_subtypeVal
   obtain ⟨s, C, -, hsC⟩ := Seminorm.bound_of_continuous
     (Topology.IsInducing.subtypeVal.withSeminorms (f := S.subtype)
       (withSeminorms I H Γ J.toSubgroup N')) _ hq
   choose c hc0 hc using hu
   refine ⟨C * ∑ u ∈ s, c u, mul_nonneg C.coe_nonneg (Finset.sum_nonneg fun u _ ↦ hc0 u),
     fun f hf x ↦ ?_⟩
+  rw [← hev x ⟨f, hf⟩]
   refine (Seminorm.norm_le_weightedSup _ _ (fun x ↦ Real.rpow_pos_of_pos (H.pos x) N) hN' ⟨f, hf⟩
     x).trans (mul_le_mul_of_nonneg_right ((hsC ⟨f, hf⟩).trans ?_) (Real.rpow_nonneg (H.nonneg x) N))
   rw [_root_.smul_apply, NNReal.smul_def, smul_eq_mul, mul_assoc, Finset.sum_mul]
@@ -232,24 +231,25 @@ theorem finiteDimensional_of_isClosed (hH : ∀ R : ℝ, IsCompact {x | H x ≤ 
         simpa only [Asymptotics.isBigO_top, Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg _) N)]
           using hSN f hf
   obtain ⟨Ω, A, hΩ, hA, h⟩ := exists_isCompact_seminorm_le (I := I) (Γ := Γ) (J := J) hH hN c
-  let T : S →ₗ[ℂ] G × D → ℂ := (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ
-    toSmooth I H Γ J.toSubgroup N' ∘ₗ S.subtype
-  have hT (f : S) : T f = (toSmooth I H Γ J.toSubgroup N' f).val := by simp [T]
+  let T : S →ₗ[ℂ] G × D → ℂ := LinearMap.pi (evalₗ I H Γ J N') ∘ₗ S.subtype
+  have hT (f : S) : T f = (toSmooth I H Γ J.toSubgroup N' f).val :=
+    funext fun x ↦ by simp [T, evalₗ_apply]
   refine finiteDimensional_of_equicontinuousOn hΩ T
-    (fun f ↦ (adelicSmoothFunctions.continuous _).continuousOn) (fun f hf ↦ ?_) ?_
+    (fun f ↦ hT f ▸ (adelicSmoothFunctions.continuous _).continuousOn) (fun f hf ↦ ?_) ?_
   · have h0 := h f (hcS f f.property) 0 le_rfl fun x hx ↦ by simpa [hT] using hf x hx
     refine Subtype.ext (ext (Subtype.ext (funext fun x ↦ ?_)))
     have hx := hcS f f.property x
     rw [le_antisymm (h0.trans_eq (mul_zero A)) (apply_nonneg _ _), mul_zero, zero_mul] at hx
     simpa using hx
-  · refine (equicontinuous_of_integral_mul_eq (J := J) (μ := μ) (α := α)
+  · simp only [hT]
+    refine (equicontinuous_of_integral_mul_eq (J := J) (μ := μ) (α := α)
       (F := fun f : {f // ∀ x ∈ Ω, ‖T f x‖ ≤ 1} ↦ toSmooth I H Γ J.toSubgroup N' f.val)
       (fun f ↦ (mem_uniformGrowthStage.1 (toSmooth_mem _)).1) (fun f ↦ hα _ f.val.property)
       fun K hK ↦ ?_).equicontinuousOn Ω
     obtain ⟨b, hb⟩ := hK.bddAbove_image (f := fun x ↦ H x ^ N')
       (H.continuous.rpow_const fun x ↦ .inl (H.pos x).ne').continuousOn
     refine ⟨A * b, fun f x hx ↦ ?_⟩
-    have h1 := h f.val (hcS _ f.val.property) 1 zero_le_one f.property
+    have h1 := h f.val (hcS _ f.val.property) 1 zero_le_one <| by simpa only [hT] using f.property
     have h2 := norm_representation_le 1 f.val.val x
     rw [map_one, one_apply_eq_self] at h2
     refine h2.trans (mul_le_mul (h1.trans_eq (mul_one A)) (hb (mem_image_of_mem _ hx))
@@ -278,7 +278,7 @@ variable [IsTopologicalGroup G] {ι : Type*} {U : ι → Subgroup (G × D)}
 omit [I.Boundaryless] in
 /-- A function in a stage that is killed by an ideal of finite codimension, cuspidal and `K`-finite
 is a cusp form. -/
-private theorem toSmooth_mem_cuspForms {K : Subgroup G} {𝔞 : Ideal Z}
+theorem toSmooth_mem_cuspForms {K : Subgroup G} {𝔞 : Ideal Z}
     [Module.Finite ℂ (Z ⧸ 𝔞)] {f : UniformGrowthStage I H Γ J.toSubgroup N}
     (hf : f ∈ smoothAutomorphicStage I H Γ J.toSubgroup N 𝔞)
     (hfU : f ∈ cuspidal I H Γ J.toSubgroup N U)
@@ -307,9 +307,7 @@ theorem finiteDimensional_of_le_cuspForms (hH : ∀ R : ℝ, IsCompact {x | H x 
     (hP𝔞 : ∀ f ∈ P, ∀ z ∈ 𝔞, centralAction ℂ L _ z f = 0) : FiniteDimensional ℂ P := by
   obtain ⟨n, s, hs⟩ := Representation.isUniformlyGFiniteOn_iff_exists_fin.1 hPK
   choose c hc using hs
-  let ev (x : G × D) : UniformGrowthStage I H Γ J.toSubgroup (N + 1) →ₗ[ℂ] ℂ :=
-    LinearMap.proj x ∘ₗ (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ toSmooth _ _ _ _ _
-  have hev x f : ev x f = (toSmooth I H Γ J.toSubgroup (N + 1) f).val x := by simp [ev]
+  let ev := evalₗ I H Γ J (N + 1)
   -- The closed space `S` of the functions in the stage of exponent `N + 1` that satisfy the same
   -- conditions as the functions in `P`, with the same coefficients for the translations by `K`.
   let S : Submodule ℂ (UniformGrowthStage I H Γ J.toSubgroup (N + 1)) :=
@@ -320,7 +318,7 @@ theorem finiteDimensional_of_le_cuspForms (hH : ∀ R : ℝ, IsCompact {x | H x 
         ∑ i, c k i • rightTranslate I G D (s i, 1) (toSmooth _ _ _ _ _ f) := by
     have h := (Submodule.mem_iInf _).1 ((Submodule.mem_iInf _).1 hf.2 k)
     refine Subtype.ext (funext fun x ↦ ?_)
-    simpa [hev, sub_eq_zero, Prod.mul_def] using h x
+    simpa [ev, evalₗ_apply, sub_eq_zero, Prod.mul_def] using h x
   have hSU : Representation.IsUniformlyGFiniteOn ((rightTranslate I G D).comp
       ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype))
         (S.map (toSmooth I H Γ J.toSubgroup (N + 1))) := by
@@ -334,9 +332,8 @@ theorem finiteDimensional_of_le_cuspForms (hH : ∀ R : ℝ, IsCompact {x | H x 
     simp only [S, Submodule.coe_inf, Submodule.coe_iInf]
     refine (isClosed_smoothAutomorphicStage.inter (isClosed_cuspidal ..)).inter <|
       isClosed_iInter fun k ↦ isClosed_iInter fun x ↦ isClosed_singleton.preimage ?_
-    have hcont x : Continuous (ev x) := continuous_toSmooth_apply x
-    exact ((hcont (x.1 * k, x.2)).sub (continuous_finsetSum Finset.univ fun i _ ↦
-      (hcont (x.1 * s i, x.2)).const_smul (c k i))).congr fun f ↦ by simp
+    exact ((continuous_evalₗ (x.1 * k, x.2)).sub (continuous_finsetSum Finset.univ fun i _ ↦
+      (continuous_evalₗ (x.1 * s i, x.2)).const_smul (c k i))).congr fun f ↦ by simp [ev]
   have : FiniteDimensional ℂ S := finiteDimensional_of_isClosed C hH (lt_add_one N) hSc hSU h𝔞
     (inf_le_left.trans inf_le_left) fun f hf ↦ hN _ (hSmem hf)
       (mem_uniformGrowthStage.1 (toSmooth_mem f)).1
@@ -354,7 +351,7 @@ theorem finiteDimensional_of_le_cuspForms (hH : ∀ R : ℝ, IsCompact {x | H x 
     rw [← toSmooth_mk f hfg, ← coe_toLeftInvariant, coe_mem_cuspForms_iff] at hfP
     exact toLeftInvariant_mem_cuspidalFunctions_iff.1 hfP.2
   · refine (Submodule.mem_iInf _).2 fun k ↦ (Submodule.mem_iInf _).2 fun x ↦ ?_
-    simpa [hev, sub_eq_zero, Prod.mul_def] using congr($(hc k f hf).val x)
+    simpa [ev, evalₗ_apply, sub_eq_zero, Prod.mul_def] using congr($(hc k f hf).val x)
 
 include C in
 /-- **Finiteness of the space of cusp forms of a fixed type**, if the cusp forms of the given level
