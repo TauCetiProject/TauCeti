@@ -28,7 +28,8 @@ two-point space. The two averaged coordinates come first and are conditioned on 
 σ-algebra, the two unchanged ones come last and are not conditioned. At the second sample point
 the two rows are interchanged, which does not change any mixed norm. Consequently `c(p, q)` is at
 most the upper randomized UMD constant of `ℓ^p_2(ℓ^q_2)`. Since `c(p, q) > 1` when `p ≠ q`,
-that constant then exceeds one.
+including at endpoint exponents, the Stein constant of the coordinates then exceeds one, and so
+does that UMD constant.
 
 ## References
 
@@ -189,12 +190,20 @@ theorem ofReal_norm_qiuProjection_le_betaRandom {r : ℝ≥0∞} (hr : 1 ≤ r) 
     (steinConstant_basis_le_betaRandom p q 1 hr hr_top)
 
 variable (𝕜) in
+/-- Off the diagonal `p ≠ q`, including endpoint exponents, the Stein constant of the coordinates
+of `ℓ^p_2(ℓ^q_2)` is strictly greater than one. -/
+theorem one_lt_steinConstant_basis_of_ne (hpq : p ≠ q) :
+    1 < steinConstant 𝕜 (basis (p := p) (q := q) 𝕜 1) :=
+  (ENNReal.one_lt_ofReal.mpr (one_lt_norm_qiuProjection hpq)).trans_le
+    ofReal_norm_qiuProjection_le_steinConstant_basis
+
+variable (𝕜) in
 /-- Off the diagonal `p ≠ q`, the optimal upper randomized UMD constant of `ℓ^p_2(ℓ^q_2)` is
 strictly greater than one, at every finite exponent `r ≥ 1`. -/
 theorem one_lt_betaRandom_of_ne (hpq : p ≠ q) {r : ℝ≥0∞} (hr : 1 ≤ r) (hr_top : r ≠ ∞) :
     1 < UMD.betaRandom (QiuIterate p q 𝕜 1) true r :=
-  (ENNReal.one_lt_ofReal.mpr (one_lt_norm_qiuProjection hpq)).trans_le
-    (ofReal_norm_qiuProjection_le_betaRandom p q hr hr_top)
+  (one_lt_steinConstant_basis_of_ne 𝕜 hpq).trans_le
+    (steinConstant_basis_le_betaRandom p q 1 hr hr_top)
 
 end FirstBlock
 
