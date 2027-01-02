@@ -31,7 +31,8 @@ when `z ↦ β z.1 • ξ z` lies in `S` for every `ξ ∈ S` and every `C²` fu
   operator `TauCeti.StripSobolev.cutoffL` of multiplication by `β(s)` on `jetClosure p S`, of norm
   at most `2 B` when `|β| ≤ B` and `|β'| ≤ B` (`TauCeti.StripSobolev.norm_cutoffL_apply_le`);
 * two cutoffs with `γ₁ + γ₂ = 1` add up to the identity
-  (`TauCeti.StripSobolev.cutoffL_add_cutoffL`), and a cutoff locally equal to a constant `b` on a
+  (`TauCeti.StripSobolev.cutoffL_add_cutoffL`), two cutoffs with `β γ = γ` compose to the second
+  (`TauCeti.StripSobolev.cutoffL_cutoffL`), and a cutoff locally equal to a constant `b` on a
   set acts there as multiplication by `b`
   (`TauCeti.StripSobolev.indicatorMultiplication_cutoffL`).
 
@@ -165,6 +166,23 @@ theorem cutoffL_add_cutoffL {γ₁ γ₂ : ℝ → ℝ} {B₁ B₂ : ℝ} (hγ�
   rw [h₁, Pi.add_apply, h₂, h₃, ← add_apply, cutoffCoeff_add_cutoffCoeff
     (hγ₁.differentiable (by norm_num) _) (hγ₂.differentiable (by norm_num) _), h, cutoffCoeff_one,
     ContinuousLinearMap.id_apply]
+
+/-- **Composition of cutoffs.** Composing two cutoff operators on `jetClosure p S` with `β γ = γ`,
+for instance with `β = 1` on the support of `γ`, gives the second one. -/
+theorem cutoffL_cutoffL {β γ : ℝ → ℝ} {B₁ B₂ : ℝ} (hβ : ContDiff ℝ 2 β)
+    (hβB : ∀ s, |β s| ≤ B₁) (hβ'B : ∀ s, |deriv β s| ≤ B₁) (hγ : ContDiff ℝ 2 γ)
+    (hγB : ∀ s, |γ s| ≤ B₂) (hγ'B : ∀ s, |deriv γ s| ≤ B₂) (h : β * γ = γ)
+    (x : jetClosure p S) :
+    cutoffL p hβ hβB hβ'B (cutoffL p hγ hγB hγ'B x) = cutoffL p hγ hγB hγ'B x := by
+  refine Subtype.ext (Lp.ext ?_)
+  rw [coe_cutoffL, coe_cutoffL]
+  filter_upwards [coeFn_jetOperator (memLp_cutoffCoeff (hβ.of_le one_le_two) hβB hβ'B)
+      (jetOperator p stripMeasure (cutoffCoeff V γ) (x : Lp (V × V × V) p stripMeasure)),
+    coeFn_jetOperator (memLp_cutoffCoeff (hγ.of_le one_le_two) hγB hγ'B)
+      (x : Lp (V × V × V) p stripMeasure)]
+    with z h₁ h₂
+  rw [h₁, h₂, ← ContinuousLinearMap.comp_apply, cutoffCoeff_comp_cutoffCoeff
+    (hβ.differentiable (by norm_num) _) (hγ.differentiable (by norm_num) _), h]
 
 /-- Multiplying by a cutoff `β(s)` that is locally constant, equal to `b`, on the first
 coordinates of a measurable set `A` is multiplication by `b` on `A`. -/
