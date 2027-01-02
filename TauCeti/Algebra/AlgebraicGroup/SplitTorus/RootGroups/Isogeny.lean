@@ -12,8 +12,8 @@ import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Isogeny
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BigCell
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.HasRootDatum
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.OpenCell.Basic
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.LinearAlgebra.Dual.FiniteIndex

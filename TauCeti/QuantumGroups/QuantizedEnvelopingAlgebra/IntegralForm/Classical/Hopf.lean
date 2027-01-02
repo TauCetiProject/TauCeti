@@ -61,7 +61,7 @@ local notation "U" => _root_.UniversalEnvelopingAlgebra ℚ (KacMoody.PresentedL
 noncomputable def classicalEnvelopingBialgHom : U →ₐc[ℚ] IntegralFormAtOne D ℚ := by
   classical
   letI := Fintype.ofFinite κ
-  refine .ofAlgHom (classicalEnvelopingHom D b) ?_ ?_ <;>
+  refine .ofAlgHom (classicalEnvelopingHom D b (R := ℚ) (by simp)) ?_ ?_ <;>
     apply _root_.UniversalEnvelopingAlgebra.hom_ext <;>
     apply KacMoody.hom_ext <;> intro x <;>
     simp only [LieHom.comp_apply, AlgHom.coe_toLieHom, AlgHom.comp_apply,
@@ -82,29 +82,30 @@ noncomputable def classicalEnvelopingBialgHom : U →ₐc[ℚ] IntegralFormAtOne
   · exact (add_comm _ _).trans (isPrimitiveElem_dividedF_one D ℚ x).comul_eq_tmul_add_tmul.symm
 
 @[simp] theorem classicalEnvelopingBialgHom_toAlgHom :
-    (classicalEnvelopingBialgHom D b).toAlgHom = classicalEnvelopingHom D b := (rfl)
+    (classicalEnvelopingBialgHom D b).toAlgHom =
+      classicalEnvelopingHom D b (R := ℚ) (by simp) := (rfl)
 
 -- Expose the algebra map before simplification expands the enveloping algebra inclusion.
 @[simp↓] theorem classicalEnvelopingBialgHom_apply (x : U) :
-    classicalEnvelopingBialgHom D b x = classicalEnvelopingHom D b x := (rfl)
+    classicalEnvelopingBialgHom D b x = classicalEnvelopingHom D b (R := ℚ) (by simp) x := (rfl)
 
 @[simp] theorem comul_classicalEnvelopingHom (x : U) :
-    Coalgebra.comul (R := ℚ) (classicalEnvelopingHom D b x) =
-      TensorProduct.map (classicalEnvelopingHom D b).toLinearMap
-        (classicalEnvelopingHom D b).toLinearMap (Coalgebra.comul x) := by
+    Coalgebra.comul (R := ℚ) (classicalEnvelopingHom D b (R := ℚ) (by simp) x) =
+      TensorProduct.map (classicalEnvelopingHom D b (R := ℚ) (by simp)).toLinearMap
+        (classicalEnvelopingHom D b (R := ℚ) (by simp)).toLinearMap (Coalgebra.comul x) := by
   simpa only [classicalEnvelopingBialgHom_apply, ← BialgHom.toAlgHom_toLinearMap,
     classicalEnvelopingBialgHom_toAlgHom, AlgHom.toLinearMap_eq_coe] using
     (CoalgHomClass.map_comp_comul_apply (classicalEnvelopingBialgHom D b) x).symm
 
 @[simp] theorem counit_classicalEnvelopingHom (x : U) :
-    Coalgebra.counit (R := ℚ) (classicalEnvelopingHom D b x) =
+    Coalgebra.counit (R := ℚ) (classicalEnvelopingHom D b (R := ℚ) (by simp) x) =
       Coalgebra.counit (R := ℚ) x := by
   simpa only [classicalEnvelopingBialgHom_apply] using
     CoalgHomClass.counit_comp_apply (classicalEnvelopingBialgHom D b) x
 
 @[simp↓] theorem classicalEnvelopingHom_antipode (x : U) :
-    classicalEnvelopingHom D b (HopfAlgebra.antipode ℚ x) =
-      HopfAlgebra.antipode ℚ (classicalEnvelopingHom D b x) := by
+    classicalEnvelopingHom D b (R := ℚ) (by simp) (HopfAlgebra.antipode ℚ x) =
+      HopfAlgebra.antipode ℚ (classicalEnvelopingHom D b (R := ℚ) (by simp) x) := by
   simpa only [classicalEnvelopingBialgHom_apply] using
     BialgHomClass.map_antipode (classicalEnvelopingBialgHom D b) x
 
