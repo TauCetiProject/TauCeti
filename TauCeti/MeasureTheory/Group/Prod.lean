@@ -80,6 +80,9 @@ product measures without `MeasurableMul₂ G`.
   transverse factor of a measure invariant under translations in the first coordinate; their
   additive forms are `MeasureTheory.Measure.exists_eq_prod_of_map_add_fst_eq` and
   `MeasureTheory.Measure.existsUnique_eq_prod_of_map_add_fst_eq`.
+* `MeasureTheory.Measure.exists_isHaarMeasure_eq_prod`: a Haar measure on a product of second
+  countable locally compact groups is a product of Haar measures; its additive form is
+  `MeasureTheory.Measure.exists_isAddHaarMeasure_eq_prod`.
 * `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_swap_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_mul_prod`, and
@@ -314,6 +317,24 @@ theorem existsUnique_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasur
   · obtain ⟨C, hC, hC0⟩ := η.exists_isCompact_measure_ne_zero (NeZero.ne η)
     exact ⟨C, hC0, hC.measure_ne_top⟩
   · exact hν'.2.symm.trans hμν
+
+/-- **A Haar measure on a product is a product of Haar measures.** On a product of second countable
+locally compact groups, the Haar measure on one factor can be prescribed. -/
+@[to_additive exists_isAddHaarMeasure_eq_prod
+/-- **An additive Haar measure on a product is a product of additive Haar measures.** On a product
+of second countable locally compact additive groups, the Haar measure on one factor can be
+prescribed. -/]
+theorem exists_isHaarMeasure_eq_prod {G H : Type*} [TopologicalSpace G] [Group G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [MeasurableSpace G]
+    [BorelSpace G] [TopologicalSpace H] [Group H] [IsTopologicalGroup H] [LocallyCompactSpace H]
+    [SecondCountableTopology H] [MeasurableSpace H] [BorelSpace H]
+    (ν : Measure H) [ν.IsHaarMeasure] (ρ : Measure (G × H)) [ρ.IsHaarMeasure] :
+    ∃ μ : Measure G, μ.IsHaarMeasure ∧ ρ = μ.prod ν := by
+  let c := haarScalarFactor ρ ((haar : Measure G).prod ν)
+  have hc : c ≠ 0 := (haarScalarFactor_pos_of_isHaarMeasure _ _).ne'
+  refine ⟨c • haar, IsHaarMeasure.nnreal_smul _ hc, ?_⟩
+  rw [prod_smul_left]
+  exact isMulLeftInvariant_eq_smul _ _
 
 end MeasureTheory.Measure
 
