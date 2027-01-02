@@ -149,10 +149,8 @@ theorem compactSupportCechCohomology_map_pushforwardAction_map_comp_pullback
               (TopCat.Presheaf.pushforwardEq (hπ (inv g)) _).hom) hπp :=
         (TopCat.Hom.compactSupportCechCohomology_map_comp_compactSupportCechCohomologyPullback
           π n _ hπp _).trans <|
-          congrArg (fun c ↦ TopCat.Hom.compactSupportCechCohomologyPullback π n c hπp) <| by
-            rw [pushforwardAction_map]
-            -- the trailing `𝟙` is at the folded object, so it is cancelled by a term
-            exact (Category.comp_id _).trans (by rw [Category.id_comp, Category.assoc])
+          congrArg (fun c ↦ TopCat.Hom.compactSupportCechCohomologyPullback π n c hπp) <|
+            pushforwardAction_map_comp_id E π hπ g
       -- pulling back along `π` is pulling back along `g⁻¹ ≫ π = π`
       _ = TopCat.Hom.compactSupportCechCohomologyPullback ((E.map (inv g)).base ≫ π) n
           (𝟙 _ ≫ (TopCat.Presheaf.pushforward A π).map (E.map (inv g)).c ≫

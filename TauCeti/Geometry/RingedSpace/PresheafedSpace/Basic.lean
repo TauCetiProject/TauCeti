@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.Geometry.RingedSpace.PresheafedSpace
+public import TauCeti.Topology.Category.TopCat.Opens
 import Mathlib.Topology.Category.TopCat.EpiMono
 import TauCeti.CategoryTheory.Thin
 
@@ -43,6 +44,7 @@ Mathlib's `AlgebraicGeometry.SheafedSpace.epi_of_base_surjective_of_stalk_mono`,
 * `AlgebraicGeometry.PresheafedSpace.epi_of_base_surjective_of_c_app_mono`: a morphism which is
   surjective on points and a monomorphism on sections over every open is an epimorphism.
 * `AlgebraicGeometry.PresheafedSpace.id_c_comp_pushforwardEq_hom`,
+  `AlgebraicGeometry.PresheafedSpace.id_c_eq_pushforwardId_inv`,
   `AlgebraicGeometry.PresheafedSpace.comp_c_eq_comp_pushforwardComp_inv`: the coefficient
   morphisms of `𝟙 X` and of `α ≫ β` through Mathlib's identifications of direct images.
 * `AlgebraicGeometry.PresheafedSpace.comp_id_base`: composition with a first map over the
@@ -100,6 +102,16 @@ theorem id_c_comp_pushforwardEq_hom (X : PresheafedSpace.{_, _, w} C) :
     TopCat.Presheaf.Pushforward.id_inv_app]
   -- morphisms of opens are unique, so the two restrictions compose to the identity
   exact (Functor.map_comp_map_eq _ _ _ (𝟙 U)).trans (CategoryTheory.Functor.map_id _ _)
+
+/-- The coefficient morphism of the identity of `X` is the identification of `X.presheaf` with its
+direct image along the identity. -/
+-- The two sides have the same type because `(𝟙 X).base = 𝟙 X` holds by definition. See
+-- `id_c_comp_pushforwardEq_hom` for the statement with a transport along this equation.
+theorem id_c_eq_pushforwardId_inv (X : PresheafedSpace.{_, _, w} C) :
+    (𝟙 X : X ⟶ X).c = (TopCat.Presheaf.Pushforward.id X.presheaf).inv := by
+  ext U
+  exact (id_c_app X U).trans ((X.presheaf.map_id U).trans
+    (TopCat.Presheaf.Pushforward.id_inv_app _ _).symm)
 
 /-- The coefficient morphism of a composite `α ≫ β` is that of `β`, followed by the direct image
 along `β` of that of `α` and the identification `β_* α_* = (α ≫ β)_*`. -/
@@ -235,17 +247,12 @@ section
 
 variable {f g : X ⟶ Y} {q : Y ⟶ Z}
 
-/-- If `f ≫ q = g ≫ q`, the preimage of an open under `f ≫ q` is contained in its preimage under
-`g ≫ q`. -/
-theorem map_base_obj_le_map_base_obj_of_comp_eq (h : f ≫ q = g ≫ q) (U : Opens Z) :
-    (Opens.map f.base).obj ((Opens.map q.base).obj U) ≤
-      (Opens.map g.base).obj ((Opens.map q.base).obj U) :=
-  fun x hx ↦ (congr($(congrArg Hom.base h) x) ▸ hx : q.base (g.base x) ∈ U)
-
 /-- If `f ≫ q = g ≫ q`, then `f` and `g` agree on the sections pulled back along `q`. -/
 theorem c_app_comp_appLE_eq_of_comp_eq (h : f ≫ q = g ≫ q) (U : Opens Z) :
     q.c.app (op U) ≫ f.appLE _ _ le_rfl =
-      q.c.app (op U) ≫ g.appLE _ _ (map_base_obj_le_map_base_obj_of_comp_eq h U) := by
+      q.c.app (op U) ≫
+        -- the map of spaces of a composite is the composite of the maps of spaces, by definition
+        g.appLE _ _ (Opens.map_obj_map_obj_eq_of_comp_eq (congrArg Hom.base h) U).le := by
   rw [Hom.app_eq_appLE]
   exact appLE_comp_appLE_eq_of_comp_eq h ..
 
@@ -253,17 +260,12 @@ end
 
 variable {φ : X ⟶ X} {q : X ⟶ Z}
 
-/-- The preimage in `X` of an open under a `φ`-invariant morphism `X ⟶ Z` is stable under `φ`. -/
-theorem map_base_obj_le_of_comp_eq (h : 𝟙 X ≫ q = φ ≫ q) (U : Opens Z) :
-    (Opens.map q.base).obj U ≤ (Opens.map φ.base).obj ((Opens.map q.base).obj U) :=
-  -- the preimage under the identity is the open itself by definition
-  map_base_obj_le_map_base_obj_of_comp_eq h U
-
 /-- The sections of a presheafed space `Z` pulled back along a `φ`-invariant morphism `X ⟶ Z` are
 `φ`-invariant. -/
 @[reassoc]
 theorem c_app_comp_appLE_of_comp_eq (h : 𝟙 X ≫ q = φ ≫ q) (U : Opens Z) :
-    q.c.app (op U) ≫ φ.appLE _ _ (map_base_obj_le_of_comp_eq h U) = q.c.app (op U) := by
+    q.c.app (op U) ≫ φ.appLE _ _ (Opens.map_obj_le_of_comp_eq (congrArg Hom.base h) U) =
+      q.c.app (op U) := by
   refine (c_app_comp_appLE_eq_of_comp_eq h U).symm.trans ?_
   rw [Hom.id_appLE]
   exact (congrArg (_ ≫ ·) (X.presheaf.map_id _)).trans (Category.comp_id _)

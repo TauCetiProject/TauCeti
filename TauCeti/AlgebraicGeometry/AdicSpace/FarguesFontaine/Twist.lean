@@ -104,8 +104,8 @@ theorem pushforwardFrobenius_hom_app_apply {U : (Opens (spaXRingSheafedSpace P h
   refine (congr($(pushforwardSheafEnd_hom_app
     (PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_condition
       (isColimitQuotientPresheafedCofork P hI) h _) U) s)).trans ?_
-  have hU := PresheafedSpace.map_base_obj_le_of_comp_eq
-    ((Category.id_comp _).trans (spaYFrobenius_toHom_comp_quotientPresheafedHom P hI).symm) U.unop
+  have hU := Opens.map_obj_le_of_comp_eq (congrArg PresheafedSpace.Hom.base
+    ((Category.id_comp _).trans (spaYFrobenius_toHom_comp_quotientPresheafedHom P hI).symm)) U.unop
   refine Eq.trans ?_ congr(($((pushforwardSpaYPresheafFrobenius_app_eq_appLE P hI U.unop hU).trans
     (PresheafedSpace.Hom.appLE_def ..))).hom.val s).symm
   rw [PresheafedSpace.Hom.appLE_def]

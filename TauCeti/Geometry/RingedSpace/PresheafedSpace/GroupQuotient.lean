@@ -77,8 +77,8 @@ private theorem injective_and_exists_of_isCategoricalQuotient (h : IsCategorical
   · -- an invariant section is a compatible family on the diagram of sections over `U`
     have hinv (g : G) : L.map (Quiver.Hom.op (X := SingleObj.star G) (Y := SingleObj.star G) g) s =
         s := by
-      have e := map_base_obj_le_of_comp_eq
-        ((Category.id_comp _).trans (h.asIso_hom_comp g).symm) U
+      have e := Opens.map_obj_le_of_comp_eq
+        (congrArg Hom.base ((Category.id_comp _).trans (h.asIso_hom_comp g).symm)) U
       have hL : L.map (Quiver.Hom.op (X := SingleObj.star G) (Y := SingleObj.star G) g) =
           (σ g).asIso.hom.appLE _ _ e := by
         rw [componentwiseDiagram_map, Hom.appLE_def]

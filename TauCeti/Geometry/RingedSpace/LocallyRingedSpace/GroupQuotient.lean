@@ -229,8 +229,8 @@ theorem IsGeometricQuotient.of_isOpenImmersion {ρ : G →* Aut X} {q : X ⟶ Y}
     refine fun g e ↦ (hbi W).injective ?_
     have e' : (Opens.map q'.base).obj W ≤
         (Opens.map (ρ' g).asIso.hom.base).obj ((Opens.map q'.base).obj W) :=
-      PresheafedSpace.map_base_obj_le_of_comp_eq (φ := (ρ' g).asIso.hom.toHom) (q := q'.toHom)
-        ((Category.id_comp _).trans (congrArg Hom.toHom (hinv g)).symm) W
+      Opens.map_obj_le_of_comp_eq (φ := (ρ' g).asIso.hom.base) (q := q'.base)
+        ((Category.id_comp _).trans (congrArg (·.base) (hinv g)).symm) W
     exact congr($(PresheafedSpace.appLE_comp_appLE_eq_of_comp_eq
       (congrArg Hom.toHom (hi g).symm) e (hI W) (hI W) e') s).trans (hs g e')
 

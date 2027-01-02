@@ -412,9 +412,9 @@ theorem ramifiedQuotientPresheafedHom_base_eq_iff {y z : ramifiedSpaY π ϖ} :
 preimage of `U`. -/
 def isLimitRamifiedSpaXSectionsFork (U : Opens (ramifiedSpaXPresheafedSpace P hI hπ hR)) :
     IsLimit (Fork.ofι (f := 𝟙 _) (g := (ramifiedSpaYFrobeniusIso P hI hπ hR).hom.toHom.appLE _ _
-        (PresheafedSpace.map_base_obj_le_of_comp_eq ((Category.id_comp _).trans
+        (Opens.map_obj_le_of_comp_eq (congrArg PresheafedSpace.Hom.base ((Category.id_comp _).trans
           (ramifiedSpaYFrobeniusIso_hom_toHom_comp_ramifiedQuotientPresheafedHom
-            P hI hπ hR).symm) U))
+            P hI hπ hR).symm)) U))
       ((ramifiedQuotientPresheafedHom P hI hπ hR).c.app (op U))
       ((Category.comp_id _).trans
         (PresheafedSpace.c_app_comp_appLE_of_comp_eq ((Category.id_comp _).trans

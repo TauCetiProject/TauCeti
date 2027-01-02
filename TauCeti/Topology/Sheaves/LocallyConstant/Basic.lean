@@ -12,6 +12,7 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 public import Mathlib.Topology.Sheaves.LocalPredicate
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import Mathlib.Topology.Sheaves.Stalks
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.GlobalScalars
 public import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
@@ -41,7 +42,7 @@ through the constant functions. These constructions are inverse to each other.
   sections over `U` of a sheaf of `R`-modules.
 * `TopCat.Sheaf.toLocallyConstantModule F`: a sheaf of `R`-modules as a sheaf of `R_X`-modules.
 * `SheafOfModules.restrictToConstants M`: a sheaf of `R_X`-modules as a sheaf of `R`-modules, via
-  `SheafOfModules.forgetToSheafModuleCat` and restriction of scalars along the constant functions.
+  `TauCeti.SheafOfModules.restrictToGlobalScalars` for the constant functions.
 * `TopCat.sheafModuleCatEquivLocallyConstant X R`: the equivalence between sheaves of `R`-modules
   on `X` and sheaves of `R_X`-modules.
 * `TopCat.isLocallyConstantLocalPredicate v`: the local predicate on dependent functions `f`,
@@ -426,15 +427,11 @@ open TopCat
 variable (X : TopCat.{u}) (R : Type u) [Ring R]
 
 /-- Sheaves of modules over the sheaf `R_X` of locally constant `R`-valued functions as sheaves of
-`R`-modules: the forgetful functor to sheaves of modules over the ring `R_X(X)` of global sections,
-followed by restriction of scalars along the constant functions. -/
+`R`-modules: `R` acts through the constant functions, which are global sections of `R_X`. -/
 @[expose] def restrictToConstantsFunctor :
     SheafOfModules.{u} (locallyConstantRingCatSheaf X R) ⥤ X.Sheaf (ModuleCat.{u} R) :=
-  forgetToSheafModuleCat _ (op ⊤) (initialOpOfTerminal isTerminalTop) ⋙
-    -- Elaborated without an expected type: unifying with the codomain of the first factor would
-    -- replace the ring structure carried by the ring hom, and `HasSheafCompose` is then not found.
-    (sheafCompose (Opens.grothendieckTopology X) (ModuleCat.restrictScalars.{u}
-      (LocallyConstant.constRingHom : R →+* (locallyConstantRingCatSheaf X R).obj.obj (op ⊤))) : _)
+  TauCeti.SheafOfModules.restrictToGlobalScalars isTerminalTop
+    (LocallyConstant.constRingHom : R →+* (locallyConstantRingCatSheaf X R).obj.obj (op ⊤))
 
 variable {X R} (M : SheafOfModules.{u} (locallyConstantRingCatSheaf X R))
 

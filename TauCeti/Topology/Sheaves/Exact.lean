@@ -46,8 +46,9 @@ of the target over an open `Y` lifts near every point, on a member of any set of
 contains a basis of the topology of `Y` (`TopCat.Sheaf.exists_mem_lift_of_epi`). This holds for
 sheaves valued in any concrete category satisfying the hypotheses of Mathlib's
 `CategoryTheory.Sheaf.isLocallySurjective_iff_epi'`, such as sets, abelian groups or modules.
-Conversely, a map of such sheaves which is surjective on the sections over the members of a basis
-is an epimorphism (`TopCat.Sheaf.epi_of_isBasis`).
+Conversely, a map of sheaves valued in any category is an epimorphism if its components over the
+members of a basis are (`TopCat.Sheaf.epi_of_isBasis_of_epi_app`), for instance if they are
+surjective (`TopCat.Sheaf.epi_of_isBasis`).
 
 For sheaves valued in a preadditive category with colimits, the stalk at `x` of the cokernel of a
 map is zero exactly when the map is an epimorphism on the stalks at `x`
@@ -216,19 +217,34 @@ theorem exists_mem_lift_of_epi {Y : Opens X}
     ← ConcreteCategory.comp_apply, ← G.obj.map_comp]
   rfl
 
-/-- Conversely to `TopCat.Sheaf.exists_mem_lift_of_epi`, a map `π : F ⟶ G` of sheaves valued in a
-concrete category `A` as above (for instance sets, abelian groups or modules) is an epimorphism as
-soon as it is surjective on the sections over the members of a basis `B` of the topology. -/
-theorem epi_of_isBasis (hB : Opens.IsBasis B)
-    {F G : CategoryTheory.Sheaf (Opens.grothendieckTopology X) A} (π : F ⟶ G)
-    (h : ∀ V ∈ B, Function.Surjective (π.hom.app (op V))) : Epi π := by
-  have : CategoryTheory.Sheaf.IsLocallySurjective π := ⟨fun {U} s x hx ↦ by
-    obtain ⟨V, hV, hxV, hVU⟩ := (Opens.isBasis_iff_nbhd.1 hB) hx
-    obtain ⟨t, ht⟩ := h V hV (G.obj.map (homOfLE hVU).op s)
-    exact ⟨V, homOfLE hVU, ⟨t, ht⟩, hxV⟩⟩
-  exact (CategoryTheory.Sheaf.isLocallySurjective_iff_epi' _ π).1 this
-
 end ConcreteCategory
+
+section EpiOfIsBasis
+
+variable {X : TopCat.{u}} {B : Set (Opens X)} {A : Type u'} [Category.{v'} A]
+  {F G : CategoryTheory.Sheaf (Opens.grothendieckTopology X) A}
+
+/-- A map of sheaves valued in any category is an epimorphism as soon as its components over the
+members of a basis `B` of the topology are epimorphisms: morphisms of sheaves are determined by
+their components over `B`. -/
+theorem epi_of_isBasis_of_epi_app (hB : Opens.IsBasis B) (π : F ⟶ G)
+    (h : ∀ V ∈ B, Epi (π.hom.app (op V))) : Epi π where
+  left_cancellation {H} a b hab := ObjectProperty.hom_ext _ <|
+    hom_ext (B := ((↑) : B → Opens X)) _ H (by rwa [Subtype.range_coe]) fun V ↦ by
+      have := h V V.property
+      -- composites of morphisms of sheaves are evaluated over `V` one at a time, by definition
+      exact (cancel_epi (π.hom.app (op V.val))).mp congr(($hab).hom.app (op V.val))
+
+/-- Conversely to `TopCat.Sheaf.exists_mem_lift_of_epi`, a map `π : F ⟶ G` of sheaves valued in a
+concrete category is an epimorphism as soon as it is surjective on the sections over the members of
+a basis `B` of the topology. This needs neither sheafification nor that the forgetful functor
+preserves sheaves. -/
+theorem epi_of_isBasis {FA : A → A → Type*} {CA : A → Type w}
+    [∀ a b, FunLike (FA a b) (CA a) (CA b)] [ConcreteCategory.{w} A FA] (hB : Opens.IsBasis B)
+    (π : F ⟶ G) (h : ∀ V ∈ B, Function.Surjective (π.hom.app (op V))) : Epi π :=
+  epi_of_isBasis_of_epi_app hB π fun V hV ↦ ConcreteCategory.epi_of_surjective _ (h V hV)
+
+end EpiOfIsBasis
 
 section Modules
 

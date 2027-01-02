@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
+public import Mathlib.Topology.Category.TopCat.Opens
 public import TauCeti.Dynamics.WanderingSet
+public import TauCeti.Topology.Sets.Opens.Translate
 
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.Perm.Basic
@@ -33,6 +35,8 @@ injective on wandering opens, and the preimage of the image of a set is the unio
 
 ## Main results
 
+* `TopCat.opensMap_obj_opensTranslate`: the preimage of a translate `φ⁻ᵏ V` under `φ` is the next
+  one, and `TopCat.opensMap_obj_eq_of_eq_iUnion`: the union of the translates is stable under `φ`.
 * `TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient`: the fibres of `q` are the orbits of `φ`.
   `TopCat.apply_eq_apply_iff_perm_zpow_of_isColimit_cyclicQuotient` is the version for a continuous
   bijection `φ`.
@@ -54,6 +58,23 @@ namespace TopCat
 universe u
 
 variable {X Z : TopCat.{u}} {φ : X ⟶ X} {q : X ⟶ Z} {w : 𝟙 X ≫ q = φ ≫ q}
+
+/-- The preimage of `e⁻ᵏ V` under `e` is `e⁻⁽ᵏ⁺¹⁾ V`. -/
+theorem opensMap_obj_opensTranslate {e : X ≃ₜ X} {V : TopologicalSpace.Opens X} (he : ⇑φ = e)
+    (k : ℤ) : (TopologicalSpace.Opens.map φ).obj (e.opensTranslate V k) =
+      e.opensTranslate V (k + 1) := by
+  ext x
+  simp [he, zpow_add_one]
+
+/-- The union `W` of the translates of an open by the powers of `φ` is stable under `φ`: its
+preimage is `W`. -/
+theorem opensMap_obj_eq_of_eq_iUnion {e : X ≃ₜ X} {V W : TopologicalSpace.Opens X}
+    (he : ⇑φ = e) (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) :
+    (TopologicalSpace.Opens.map φ).obj W = W := by
+  obtain rfl := Homeomorph.iSup_opensTranslate_eq hW
+  rw [TopologicalSpace.Opens.map_iSup]
+  simp only [Function.comp_def, opensMap_obj_opensTranslate he]
+  exact (Equiv.addRight (1 : ℤ)).iSup_comp (g := e.opensTranslate V)
 
 section OfIsColimit
 

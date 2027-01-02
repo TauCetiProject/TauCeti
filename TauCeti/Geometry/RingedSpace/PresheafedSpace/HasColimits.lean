@@ -98,7 +98,7 @@ private noncomputable def descOfIsLimitSectionsFork {T : PresheafedSpace.{v, u, 
     fun y hy ↦ (congr($hd y) ▸ hy : k.base y ∈ U)
   have hcond (U : Opens T) := (Hom.appLE_comp_appLE f k U _ _ (hle U) le_rfl).trans <|
     (Hom.congr_appLE hk _ _).trans (Hom.appLE_comp_appLE g k U _ _ (hle U)
-      (map_base_obj_le_map_base_obj_of_comp_eq w _)).symm
+      (Opens.map_obj_map_obj_eq_of_comp_eq (congrArg Hom.base w) _).le).symm
   { base := d
     c :=
       { app U := Fork.IsLimit.lift (hsections ((Opens.map d).obj U.unop))
@@ -198,7 +198,7 @@ private theorem nonempty_isLimit_sectionsFork (U : Opens Z) :
       (Opens.map (coequalizer.π f g).base).obj ((Opens.map i.hom.base).obj U) := by
     rw [comp_base, Opens.map_comp_obj]
   exact ⟨(isLimitCoequalizerSectionsFork _ hU rfl
-    (map_base_obj_le_map_base_obj_of_comp_eq w U)).ofIsoLimit
+    (Opens.map_obj_map_obj_eq_of_comp_eq (congrArg Hom.base w) U).le).ofIsoLimit
       (Fork.ext (asIso (i.hom.c.app (op U)))
         ((Hom.comp_appLE _ _ _ _ _).symm.trans (Hom.appLE_eq_app _ _))).symm⟩
 

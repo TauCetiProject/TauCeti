@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
+public import TauCeti.CategoryTheory.Sites.CommRingCat
 
 import Mathlib.Algebra.Ring.Subring.Units
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
@@ -191,17 +192,25 @@ theorem exists_mul_eq (hu : IsEigensection ι φ hT a t) (hunit : IsUnit t)
 
 end IsEigensection
 
+/-- If a unit `a` of the global sections of `A` induces the unit `v` of the sections of `B` over
+`U`, then `aⁿ` induces `vⁿ`, for every integer `n`. -/
+theorem hom_app_map_from_zpow (ι : A ⟶ B) (hT : IsTerminal T) {a : (A.obj.obj (op T))ˣ}
+    {v : (B.obj.obj U)ˣ}
+    (hv : (v : B.obj.obj U) = ι.hom.app U (A.obj.map (hT.from U.unop).op a)) (n : ℤ) :
+    ι.hom.app U (A.obj.map (hT.from U.unop).op ↑(a ^ n)) = ↑(v ^ n) := by
+  let ψ : A.obj.obj (op T) →+* B.obj.obj U :=
+    (ι.hom.app U).hom.comp (A.obj.map (hT.from U.unop).op).hom
+  have hψ : Units.map ψ.toMonoidHom a = v := Units.ext hv.symm
+  rw [← hψ, ← map_zpow]
+  -- the two sides are `ψ (aⁿ)`, as a composite and through `Units.map ψ`
+  rfl
+
 /-- Eigensections for an integer power of a unit `a`, in terms of the unit `v` that `a` induces on
 the sections of `B` over `U`: they are the sections `s` with `φ s = vⁿ * s`. -/
 theorem isEigensection_zpow_iff {a : (A.obj.obj (op T))ˣ} {v : (B.obj.obj U)ˣ}
     (hv : (v : B.obj.obj U) = ι.hom.app U (A.obj.map (hT.from U.unop).op a)) {n : ℤ} :
     IsEigensection ι φ hT ↑(a ^ n) s ↔ φ.hom.app U s = ↑(v ^ n) * s := by
-  let ψ : A.obj.obj (op T) →+* B.obj.obj U :=
-    (ι.hom.app U).hom.comp (A.obj.map (hT.from U.unop).op).hom
-  have hψ : Units.map ψ.toMonoidHom a = v := Units.ext hv.symm
-  rw [isEigensection_iff, ← hψ, ← map_zpow]
-  -- the two sides involve `ψ (aⁿ)`, as a composite and through `Units.map ψ`
-  rfl
+  rw [isEigensection_iff, hom_app_map_from_zpow ι hT hv]
 
 /-- Eigensections for a natural power of a unit. -/
 theorem isEigensection_zpow_natCast_iff {a : (A.obj.obj (op T))ˣ} {n : ℕ} :
@@ -514,6 +523,25 @@ theorem isInvertible_eigensheaf [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGr
         (V.property.choose_spec.right.map f.op)
 
 end Eigensheaf
+
+/-! ### The inclusion of the eigensheaf -/
+
+section Inclusion
+
+-- Sheaves of commutative rings are sheaves of rings on any site. Without the priority, Mathlib's
+-- instances for limit-preserving functors are tried first and leave a universe constraint.
+attribute [local instance high]
+  CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingCat
+
+/-- On sections, the inclusion of the eigensheaf into `B` is `eigensheaf.coe`. -/
+-- Not `@[simp]`, for the reason given at `eigensheaf.coe_map`.
+theorem eigenSubmodule_ι_val_app {ι : A ⟶ B} {φ : B ⟶ B} {hφ : ι ≫ φ = ι} {T : C}
+    {hT : IsTerminal T} {a : A.obj.obj (op T)} {U : Cᵒᵖ}
+    (s : (eigensheaf ι φ hφ hT a).val.obj U) :
+    (eigenSubmodule ι φ hφ hT a).ι.val.app U s = eigensheaf.coe s :=
+  (rfl)
+
+end Inclusion
 
 end SheafOfModules
 

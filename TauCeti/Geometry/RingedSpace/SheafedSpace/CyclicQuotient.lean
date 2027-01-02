@@ -61,7 +61,7 @@ theorem existsUnique_pushforwardSheafEnd_eq_apply_and_restrict_eq_of_isWandering
   -- the forgetful functor to types sends a ring homomorphism to its underlying function
   exact PresheafedSpace.existsUnique_appLE_eq_apply_and_map_eq_of_isWanderingOpen
     (CategoryTheory.forget CommRingCat.{v})
-    ((TopCat.Presheaf.isSheaf_iff_isSheaf_comp' _ _).mp X.IsSheaf) he hV hU hVU _ G g
+    ((TopCat.Presheaf.isSheaf_iff_isSheaf_comp' _ _).mp X.IsSheaf) he hV hU hVU G g
 
 variable (w) in
 /-- **Invariant functions on the translates of a wandering open.** If `φ` is an automorphism of `X`,
@@ -77,7 +77,7 @@ theorem existsUnique_pushforwardSheafEnd_eq_and_restrict_eq_of_isWanderingOpen [
   -- the forgetful functor to types sends a ring homomorphism to its underlying function
   exact PresheafedSpace.existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen
     (CategoryTheory.forget CommRingCat.{v})
-    ((TopCat.Presheaf.isSheaf_iff_isSheaf_comp' _ _).mp X.IsSheaf) he hV hU hVU _ r
+    ((TopCat.Presheaf.isSheaf_iff_isSheaf_comp' _ _).mp X.IsSheaf) he hV hU hVU r
 
 /-- **Gluing functions along the translates of a wandering open.** Let `f k` be a function on the
 union `q⁻¹ U` of the translates of a wandering open `V`, for every integer `k`. Then there is a
@@ -114,6 +114,6 @@ theorem pushforwardSheafEnd_eq_of_forall_restrict_eq (he : ⇑φ.hom.base = e)
   simp only [pushforwardSheafEnd_hom_app] at hfg ⊢
   -- the forgetful functor to types sends a ring homomorphism to its underlying function
   exact PresheafedSpace.appLE_eq_of_forall_map_eq (CategoryTheory.forget CommRingCat.{v})
-    ((TopCat.Presheaf.isSheaf_iff_isSheaf_comp' _ _).mp X.IsSheaf) he hU _ hs ht hfg
+    ((TopCat.Presheaf.isSheaf_iff_isSheaf_comp' _ _).mp X.IsSheaf) he hU hs ht hfg
 
 end AlgebraicGeometry.SheafedSpace
