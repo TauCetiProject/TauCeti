@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Connection.DeRham
 public import TauCeti.RingTheory.Connection.Quotient
 public import TauCeti.RingTheory.Connection.Submodule
 import Mathlib.LinearAlgebra.ExteriorAlgebra.Grading
+import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Integrability along horizontal maps
@@ -71,27 +73,12 @@ theorem IsHorizontal.isIntegrable_of_rTensor_injective {f : M →ₗ[A] N} (hf :
   rw [isIntegrable_iff] at hc' ⊢
   intro m
   obtain ⟨y, hy⟩ := c.curvature_mem_range_lTensor_exteriorPower hD m
-  have hfzero : f.rTensor (ExteriorAlgebra A Ω) (((⋀[A]^2 Ω).subtype.lTensor M) y) = 0 := by
-    rw [hy, hf.rTensor_curvature, hc']
-  have hn : (ExteriorAlgebra.toExteriorPower A Ω 2).lTensor N ∘ₗ
-      f.rTensor (ExteriorAlgebra A Ω) ∘ₗ ((⋀[A]^2 Ω).subtype.lTensor M) =
-        f.rTensor (⋀[A]^2 Ω) := by
-    rw [LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
-      ← LinearMap.comp_assoc, ← LinearMap.lTensor_comp]
-    have hp : ExteriorAlgebra.toExteriorPower A Ω 2 ∘ₗ (⋀[A]^2 Ω).subtype = LinearMap.id := by
-      apply LinearMap.ext
-      intro x
-      simpa only [LinearMap.comp_apply, LinearMap.id_coe, id_eq, Submodule.subtype_apply] using
-        (ExteriorAlgebra.toExteriorPower_coe A Ω 2 x)
-    simp [hp, LinearMap.rTensor_def]
-  have hfy : f.rTensor (⋀[A]^2 Ω) y = 0 := by
-    have hproj := congrArg ((ExteriorAlgebra.toExteriorPower A Ω 2).lTensor N) hfzero
-    calc
-      _ = ((ExteriorAlgebra.toExteriorPower A Ω 2).lTensor N ∘ₗ
-          f.rTensor (ExteriorAlgebra A Ω) ∘ₗ ((⋀[A]^2 Ω).subtype.lTensor M)) y := by rw [hn]
-      _ = 0 := by simpa only [LinearMap.comp_apply, map_zero] using hproj
-  have hyzero : y = 0 := hi (by simpa only [map_zero] using hfy)
-  rw [← hy, hyzero, map_zero]
+  have hinj : Function.Injective ((⋀[A]^2 Ω).subtype.lTensor N) :=
+    (LinearMap.lTensor_inj_iff_rTensor_inj ..).2
+      (DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[A]^i Ω) N 2)
+  have hy0 : y = 0 := hi <| hinj <| by
+    rw [LinearMap.lTensor_rTensor_comm, hy, hf.rTensor_curvature, hc', map_zero, map_zero]
+  rw [← hy, hy0, map_zero]
 
 /-- The source of an injective horizontal map to an integrable connection is integrable if the
 second exterior power of `Ω` is flat. -/
