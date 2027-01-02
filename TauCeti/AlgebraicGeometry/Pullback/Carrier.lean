@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.RingHom.Integral
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
@@ -24,6 +26,10 @@ second projection is injective on points, the fibre of the first projection over
 the same cardinality as the fibre of the opposite map over the image of `x`
 (`AlgebraicGeometry.Scheme.natCard_preimage_fst_singleton_of_isPullback`), as for the inverse
 image of a closed subscheme.
+
+In a cartesian square `IsPullback g p q ι` over a preimmersion `ι`, such as
+`Spec 𝒪_{S,s} ⟶ S`, a point `y` with `ι (p y)` closed is closed exactly when its image `g y` is
+(`CategoryTheory.IsPullback.isClosed_singleton_apply_iff`).
 
 Let `t` be a point of `X ×_S Y` lying over `x ∈ X`, `y ∈ Y` and `s ∈ S`. Mathlib's
 `AlgebraicGeometry.Scheme.Pullback.ofPointTensor` is the canonical map
@@ -47,9 +53,14 @@ Lemma 58.31.1 (0EYD).
 * `AlgebraicGeometry.Scheme.Pullback.fst_diagonal_apply` and
   `AlgebraicGeometry.Scheme.Pullback.snd_diagonal_apply`: both projections send the image of a
   point under the diagonal back to that point.
+* `AlgebraicGeometry.Scheme.Pullback.mem_range_diagonal_of_mono_pullback_snd`: if the base change
+  of `f : V ⟶ T` along `z` is a monomorphism, the points of `V ×_T V` over the image of `z` lie on
+  the diagonal.
 * `AlgebraicGeometry.Scheme.natCard_preimage_fst_singleton_of_isPullback`: if the second
   projection of a pullback square is injective, the fibres of the first projection have the same
   cardinality as the corresponding fibres of the opposite map.
+* `CategoryTheory.IsPullback.isClosed_singleton_apply_iff`: in a cartesian square over a
+  preimmersion, a point over a closed point of the base is closed exactly when its image is.
 * `AlgebraicGeometry.Scheme.isEmpty_pullback_SpecMap_localizationAway_iff`: the base change of a
   basic open `Spec R[1/r] ⟶ Spec R` along `t` is empty exactly when `r` vanishes at every point
   of the source of `t`.
@@ -60,6 +71,8 @@ Lemma 58.31.1 (0EYD).
 * `AlgebraicGeometry.Scheme.Pullback.surjective_liftEquiv_residueFieldMap`: consequently, for
   rings `K ⟶ K'` such that `κ(t)` is a `K'`-algebra containing the image of `κ(y)`, the induced
   map `K' ⊗[K] κ(x) ⟶ κ(t)` is surjective.
+* `AlgebraicGeometry.Surjective.of_isLimit_fan`: finite products of surjective `S`-schemes are
+  surjective over `S`.
 -/
 
 public section
@@ -201,6 +214,16 @@ theorem surjective_liftEquiv_residueFieldMap (t : ↑(pullback f g))
   rw [closure_range_residueFieldMap_eq_top t h] at hle
   exact fun z ↦ (AlgHom.mem_range _).mp (hle (Subring.mem_top z))
 
+/-- Let `f : V ⟶ T` be a morphism whose base change along `z : Z ⟶ T` is a monomorphism. Then every
+point of `V ×_T V` lying over the image of `z` lies on the diagonal. -/
+theorem mem_range_diagonal_of_mono_pullback_snd {V T Z : Scheme.{u}} (f : V ⟶ T) (z : Z ⟶ T)
+    [Mono (pullback.snd f z)] {x : ↥(pullback f f)}
+    (hx : (pullback.fst f f ≫ f) x ∈ Set.range z) : x ∈ Set.range (pullback.diagonal f) := by
+  obtain ⟨y, hy⟩ := hx
+  obtain ⟨w, rfl, -⟩ := exists_preimage_pullback x y hy.symm
+  rw [pullback.fst_eq_comp_diagonal_of_mono_snd f z, Scheme.Hom.comp_apply]
+  exact ⟨_, rfl⟩
+
 /-- For two `T`-points `a` and `b` over the same map to `X'`, the pair lies at `t` in the
 range of the diagonal of `pullback.snd f g` iff its projection lies in the range of the
 diagonal of `f`. -/
@@ -254,3 +277,50 @@ theorem isEmpty_pullback_SpecMap_localizationAway_iff {R : Type u} [CommRing R] 
   exact forall_congr' fun x => (not_congr (PrimeSpectrum.mem_basicOpen r (t x))).trans not_not
 
 end AlgebraicGeometry.Scheme
+
+/-- Finite products of surjective schemes over `S` are surjective over `S`. In particular, a finite
+product of nonempty schemes over a field is nonempty. -/
+theorem AlgebraicGeometry.Surjective.of_isLimit_fan {S : Scheme.{u}} {ι : Type*} [Finite ι]
+    {X : ι → Over S} {c : Limits.Fan X} (hc : Limits.IsLimit c) [∀ i, Surjective (X i).hom] :
+    Surjective c.pt.hom :=
+  have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := S)
+  have : MorphismProperty.ContainsIdentities @Surjective.{u} :=
+    MorphismProperty.IsMultiplicative.toContainsIdentities
+  MorphismProperty.pt_hom_mem_of_isLimit_fan @Surjective.{u} (fun _ _ _ _ ↦ inferInstance) hc
+    fun _ ↦ inferInstance
+
+namespace CategoryTheory.IsPullback
+
+open AlgebraicGeometry
+
+universe u
+
+variable {S S' Y Y' : Scheme.{u}} {g : Y ⟶ Y'} {p : Y ⟶ S'} {q : Y' ⟶ S} {ι : S' ⟶ S}
+
+/-- In a cartesian square over a preimmersion `ι`, a point `y` whose image `ι (p y)` in the base
+is closed is closed exactly when its image `g y` is. For instance, `ι` may be `Spec 𝒪_{S,s} ⟶ S`
+for a closed point `s`, and `y` a point over the closed point of `Spec 𝒪_{S,s}`. -/
+theorem isClosed_singleton_apply_iff [IsPreimmersion ι] (h : IsPullback g p q ι) {y : Y}
+    (hs : IsClosed ({ι (p y)} : Set S)) :
+    IsClosed ({g y} : Set Y') ↔ IsClosed ({y} : Set Y) := by
+  have : IsPreimmersion g := MorphismProperty.of_isPullback h.flip inferInstance
+  refine ⟨fun hgy ↦ ?_, fun hyc ↦ isClosed_of_closure_subset fun z hz ↦ ?_⟩
+  · -- `g` is a preimmersion, being the base change of one, so it is injective.
+    have := hgy.preimage g.continuous
+    rwa [← Set.image_singleton, g.isEmbedding.injective.preimage_image] at this
+  -- A specialization `z` of `g y` lies over a specialization of the closed point `ι (p y)`, so
+  -- over `ι (p y)` itself.
+  have hgz : g y ⤳ z := specializes_iff_mem_closure.mpr hz
+  have hqz : q z = ι (p y) := by
+    have : ι (p y) ⤳ q z := by
+      rw [← Scheme.Hom.comp_apply, ← h.w, Scheme.Hom.comp_apply]
+      exact hgz.map q.continuous
+    simpa [hs.closure_eq] using specializes_iff_mem_closure.mp this
+  -- So `z = g w`, and `y ⤳ w` since `g` is an embedding; as `y` is closed, `w = y`.
+  obtain ⟨w, rfl, -⟩ := Scheme.exists_preimage_of_isPullback h z (p y) hqz
+  have hyw : y ⤳ w := g.isEmbedding.isInducing.specializes_iff.mp hgz
+  have : w ∈ closure ({y} : Set Y) := specializes_iff_mem_closure.mp hyw
+  rw [hyc.closure_eq, Set.mem_singleton_iff] at this
+  rw [this, Set.mem_singleton_iff]
+
+end CategoryTheory.IsPullback

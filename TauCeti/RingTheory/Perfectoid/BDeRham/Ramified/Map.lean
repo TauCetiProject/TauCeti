@@ -72,31 +72,31 @@ local notation "L[" A ", " P "]" => Localization.Away (algebraMap O W[A, P] π)
 
 /-- The map `W_π(R^(♭,Q))[1/π] → W_π(S^(♭,Q'))[1/π]` induced by an `O`-algebra map `g : R → S`. -/
 noncomputable def mapAway (g : R →ₐ[O] S) : L[R, Q] →ₐ[O] L[S, Q'] :=
-  let φ : W[R, Q] →ₐ[O] W[S, Q'] := map (mapOfResidueField g)
-  have : IsLocalization.Away (φ (algebraMap O W[R, Q] π)) L[S, Q'] := by
-    rw [AlgHom.commutes]
-    infer_instance
-  IsLocalization.Away.mapₐ L[R, Q] L[S, Q'] φ (algebraMap O W[R, Q] π)
+  awayMap π (mapOfResidueField g)
+
+/-- The defining formula of `mapAway`. -/
+theorem mapAway_def (g : R →ₐ[O] S) :
+    mapAway π p f Q Q' g =
+      awayMap π (mapOfResidueField g : T[R, Q] →ₐ[O] T[S, Q']) :=
+  (rfl)
 
 /-- `mapAway` extends the map `W_π(R^(♭,Q)) → W_π(S^(♭,Q'))`. -/
 @[simp]
 theorem mapAway_algebraMap (g : R →ₐ[O] S) (x : W[R, Q]) :
     mapAway π p f Q Q' g (algebraMap W[R, Q] L[R, Q] x) =
       algebraMap W[S, Q'] L[S, Q'] (map (mapOfResidueField g : T[R, Q] →ₐ[O] T[S, Q']) x) := by
-  simp [mapAway, IsLocalization.Away.map]
+  rw [mapAway_def, awayMap_algebraMap]
 
 /-- The identity induces the identity. -/
 @[simp]
-theorem mapAway_id : mapAway π p f Q Q (AlgHom.id O R) = AlgHom.id O L[R, Q] :=
-  IsLocalization.algHom_ext (.powers (algebraMap O W[R, Q] π)) <| AlgHom.ext fun x ↦ by
-    simp [Algebra.algHom]
+theorem mapAway_id : mapAway π p f Q Q (AlgHom.id O R) = AlgHom.id O L[R, Q] := by
+  rw [mapAway_def, mapOfResidueField_id, awayMap_id]
 
 /-- `mapAway` respects composition. -/
 theorem mapAway_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S) :
     mapAway π p f Q Q'' (h.comp g) =
-      (mapAway π p f Q' Q'' h).comp (mapAway π p f Q Q' g) :=
-  IsLocalization.algHom_ext (.powers (algebraMap O W[R, Q] π)) <| AlgHom.ext fun x ↦ by
-    simp [Algebra.algHom, mapOfResidueField_comp (P' := Q'.map (algebraMap O S)) h g]
+      (mapAway π p f Q' Q'' h).comp (mapAway π p f Q Q' g) := by
+  simp only [mapAway_def, mapOfResidueField_comp (P' := Q'.map (algebraMap O S)) h g, awayMap_comp]
 
 /-- The ideal of the untilt `R` is carried into the ideal of the untilt `S`. -/
 theorem untiltIdeal_le_comap_mapAway (g : R →ₐ[O] S) :
@@ -114,6 +114,12 @@ polynomials `Q, Q' ≡ X ^ q` modulo `π`. -/
 noncomputable def bDeRhamPlusMap (g : R →ₐ[O] S) :
     BDeRhamPlus π R p f Q →ₐ[O] BDeRhamPlus π S p f Q' :=
   AdicCompletion.mapₐ (mapAway π p f Q Q' g) (untiltIdeal_le_comap_mapAway π p f Q Q' g)
+
+/-- The defining formula of `bDeRhamPlusMap`. -/
+theorem bDeRhamPlusMap_def (g : R →ₐ[O] S) :
+    bDeRhamPlusMap π p f Q Q' g =
+      AdicCompletion.mapₐ (mapAway π p f Q Q' g) (untiltIdeal_le_comap_mapAway π p f Q Q' g) :=
+  (rfl)
 
 /-- Modulo the `n`-th powers of the ideals of the untilts, `bDeRhamPlusMap` is the map induced by
 `mapAway`. -/
@@ -184,6 +190,30 @@ theorem fontaineThetaAway_mapAway (g : R →ₐ[O] S) (h : C →+* D)
     IsLocalization.ringHom_ext (.powers (algebraMap O W[R, Q] π)) <| RingHom.ext fun y ↦ by
       simp [hgh]
   exact congr($key x)
+
+omit [CharP (S ⧸ Ideal.span {algebraMap O S π}) p]
+  [IsAdicComplete (Ideal.span {algebraMap O S π}) S] in
+variable (R C) in
+/-- The canonical isomorphism between two localizations `C` and `C'` of `R` away from `π` commutes
+with Fontaine's maps to them. As a `simp` lemma it has high priority, to apply before
+`IsLocalization.algEquiv_apply`, which unfolds the isomorphism. -/
+@[simp high]
+theorem algEquiv_fontaineThetaAway (C' : Type*) [CommRing C'] [Algebra O C'] [Algebra R C']
+    [IsScalarTower O R C'] [IsLocalization.Away (algebraMap O R π) C'] (x : L[R, Q]) :
+    IsLocalization.algEquiv (.powers (algebraMap O R π)) C C' (fontaineThetaAway π R p f Q C x) =
+      fontaineThetaAway π R p f Q C' x := by
+  simpa using (fontaineThetaAway_mapAway π p f Q Q (AlgHom.id O R)
+    (IsLocalization.algEquiv (.powers (algebraMap O R π)) C C' : C →+* C') (by simp) x).symm
+
+variable (R C) in
+/-- Surjectivity of Fontaine's map after inverting `π` does not depend on the localization of `R`
+away from `π`. -/
+theorem surjective_fontaineThetaAway_iff (C' : Type*) [CommRing C'] [Algebra O C'] [Algebra R C']
+    [IsScalarTower O R C'] [IsLocalization.Away (algebraMap O R π) C'] :
+    Function.Surjective (fontaineThetaAway π R p f Q C) ↔
+      Function.Surjective (fontaineThetaAway π R p f Q C') := by
+  rw [← EquivLike.comp_surjective _ (IsLocalization.algEquiv (.powers (algebraMap O R π)) C C')]
+  exact iff_of_eq (congrArg _ (funext (algEquiv_fontaineThetaAway π R p f Q C C')))
 
 /-- **Naturality of Fontaine's map on `B_dR⁺`**: over a map `h : R[1/π] → S[1/π]` extending `g`,
 the map induced by `g` intertwines Fontaine's maps. -/

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.Adelization.Hecke.Cosets
 public import TauCeti.NumberTheory.ModularForms.Adelization.Nebentypus
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators
 public import TauCeti.NumberTheory.ModularForms.Newforms.Eigenform
+public import TauCeti.NumberTheory.ModularForms.UnitaryEigenvalue
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Prime
@@ -46,10 +47,11 @@ finite places, where it lies in `K₁(N)`.
 
 ## Main definitions
 
+* `TauCeti.AdelicGL2.finiteRightTranslation`: the representation of `GL₂(𝔸ᶠ)` on functions on
+  `GL₂(𝔸)` by right translation.
 * `TauCeti.AdelicGL2.rightTranslationAt v`: the representation of `GL₂(ℚ_v)` on functions on
   `GL₂(𝔸)` by right translation.
 * `TauCeti.AdelicGL2.heckeOperator hp`: the operator `R_p`.
-* `TauCeti.AdelicGL2.unitaryEigenvalue k p a`: the number `a / p^{(k-1)/2}`.
 
 ## Main results
 
@@ -65,7 +67,7 @@ finite places, where it lies in `K₁(N)`.
 * `TauCeti.AdelicGL2.hecke_adelize_Gamma1`, `TauCeti.AdelicGL2.hecke_adelize_cuspForm_Gamma1`: the
   case of the level `K₁(N)`, with no condition on the diamond operators.
 * `TauCeti.AdelicGL2.IsAdelicLift.smul_heckeOperator_eq_unitaryEigenvalue_smul`: the eigenvalue of
-  `p^{-1/2} R_p` is `a_p / p^{(k-1)/2}`.
+  `p^{-1/2} R_p` is `TauCeti.unitaryEigenvalue k p a_p`, which is `a_p / p^{(k-1)/2}`.
 
 ## References
 
@@ -84,14 +86,32 @@ namespace TauCeti
 
 namespace AdelicGL2
 
-/-! ### Right translation at one place -/
+/-! ### Right translation by finite adelic matrices -/
+
+/-- The representation of `GL₂(𝔸ᶠ)` on the functions on `GL₂(𝔸)` by right translation: `g` acts by
+`φ ↦ (x ↦ φ(x g))`. -/
+def finiteRightTranslation :
+    Representation ℂ (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) (GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ) :=
+  (TannakaDuality.FiniteGroup.rightRegular (k := ℂ) (G := GL (Fin 2) (AdeleRing ℤ ℚ))).comp ofFinite
+
+/-- The value of a right translate. -/
+@[simp]
+theorem finiteRightTranslation_apply (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
+    (φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ) (x : GL (Fin 2) (AdeleRing ℤ ℚ)) :
+    finiteRightTranslation g φ x = φ (x * ofFinite g) :=
+  (rfl)
 
 /-- The representation of `GL₂(ℚ_v)` on the functions on `GL₂(𝔸)` by right translation: `g` acts by
 `φ ↦ (x ↦ φ(x g_v))`, with `g_v` the matrix `g` placed at `v`. -/
 def rightTranslationAt (v : HeightOneSpectrum ℤ) :
     Representation ℂ (GL (Fin 2) (v.adicCompletion ℚ)) (GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ) :=
-  (TannakaDuality.FiniteGroup.rightRegular (k := ℂ) (G := GL (Fin 2) (AdeleRing ℤ ℚ))).comp
-    (ofFinite.comp (ofAdicCompletionGL ℚ v))
+  finiteRightTranslation.comp (ofAdicCompletionGL ℚ v)
+
+/-- The restriction of `finiteRightTranslation` to `GL₂(ℚ_v)` is `rightTranslationAt v`. -/
+@[simp]
+theorem finiteRightTranslation_comp_ofAdicCompletionGL (v : HeightOneSpectrum ℤ) :
+    MonoidHom.comp finiteRightTranslation (ofAdicCompletionGL ℚ v) = rightTranslationAt v :=
+  (rfl)
 
 /-- The value of a right translate. -/
 @[simp]
@@ -487,16 +507,6 @@ theorem hecke_adelize_cuspForm_Gamma1 (f : CuspForm ((Gamma1 N).map (mapGL ℝ))
   exact heckeOperator_adelize_level1 hp hpN f
 
 /-! ### Eigenvalues -/
-
-/-- The **unitary normalization** `a / p^{(k-1)/2}` of the eigenvalue `a` of the classical operator
-`T_p` in weight `k`. -/
-def unitaryEigenvalue (k : ℤ) (p : ℕ) (a : ℂ) : ℂ :=
-  a / (((p : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ) : ℂ)
-
-/-- The defining equation of `unitaryEigenvalue`. -/
-theorem unitaryEigenvalue_def (k : ℤ) (p : ℕ) (a : ℂ) :
-    unitaryEigenvalue k p a = a / (((p : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ) : ℂ) :=
-  (rfl)
 
 include hpN in
 /-- **The eigenvalue of `R_p`**: if `T_p f = a f`, then `R_p φ = p^{1-k/2} a φ` for an adelic lift

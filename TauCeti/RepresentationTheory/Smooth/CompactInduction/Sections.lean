@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
-public import TauCeti.RepresentationTheory.Smooth.CompactInduction
+public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
+public import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import Mathlib.Topology.LocalAtTarget
-import TauCeti.RepresentationTheory.Coinduced.Spherical
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
@@ -53,10 +53,21 @@ complement `Z`, this gives the short exact sequence of representations of `Q`
 
 ## Main results
 
+* `Representation.image_val_sectionSupport_restrict`: the support of the restriction of a covariant
+  function to the preimage of `Z`.
+* `Representation.exists_isCompact_le_compactInductionIn`: the vectors in a finitely generated
+  submodule of `c-Ind_H^G σ` are supported in one compact subset of `G ⧸ H`.
 * `Representation.exists_mem_compactInduction_forall_eq_of_mem_compactCoindSections`: a compactly
   supported section over any subset extends to a vector of compact induction.
 * `Representation.ker_compactInductionRestrict`,
   `Representation.compactInductionRestrict_surjective`: restriction to the stratum `W \ U`.
+* `Representation.isCompl_compactInductionIn_compl`: for `U` open and closed, `c-Ind_H^G σ` is the
+  direct sum of the vectors supported in `U` and of those supported in its complement.
+* `Representation.map_compactInductionIn`: translation by `g` maps the vectors supported in `W` onto
+  those supported in `g W`.
+* `Representation.compactInductionIn_image_mk_eq_span`: for `H` open and `σ` smooth, the vectors
+  supported in the cosets of the elements of `Y ⊆ G` are spanned by the translates `[y, w]`,
+  `y ∈ Y`, of the identity-coset vectors.
 * `Representation.compactInductionStratumEquiv`: the vectors supported in `W` modulo those
   supported in `U` are the compactly supported sections over `W \ U`.
 * `Representation.compactInductionStratumRepEquiv`: this equivalence is one of representations of
@@ -79,6 +90,7 @@ public section
 noncomputable section
 
 open Function Set Topology
+open scoped Pointwise
 open Subgroup (mem_invCosetPreimage)
 
 section Support
@@ -117,6 +129,20 @@ section Sections
 
 variable {A G V : Type*} [Semiring A] [Group G] [AddCommMonoid V] [Module A V]
   {H : Subgroup G}
+
+/-- The support in `G ⧸ H` of the restriction of a covariant function `f` to the preimage of `Z` is
+the part of the support of `f` in `Z`. -/
+theorem image_val_sectionSupport_restrict {σ : Representation A H V} (f : σ.coindV H.subtype)
+    (Z : Set (G ⧸ H)) :
+    Subtype.val '' sectionSupport (fun x : H.invCosetPreimage Z ↦ f.val x) =
+      coindSupport f ∩ Z := by
+  rw [sectionSupport_def, coindSupport_def, image_image]
+  ext t
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨⟨x, hx, rfl⟩, mem_invCosetPreimage.1 x.property⟩
+  · rintro ⟨⟨x, hx, rfl⟩, hxZ⟩
+    exact ⟨⟨x, mem_invCosetPreimage.2 hxZ⟩, hx, rfl⟩
 
 variable [TopologicalSpace G]
 
@@ -295,14 +321,9 @@ private theorem exists_mem_compactInduction_forall_mul_eq (g : G) {v : V}
   refine ⟨K, fun k hk ↦ (hK hk).1.1, ?_, ?_⟩
   · rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
     exact (hK hk).1.2
-  · obtain ⟨f, hfK, hfg, hfU⟩ := σ.exists_coindV_le_stabilizer_val_eq (K := (K : Subgroup G)) g
+  · obtain ⟨f, hf, hfK, hfg, hfU⟩ := exists_mem_compactInduction_le_stabilizer_val_eq (σ := σ) hKc g
       fun h hh ↦ hOv h (hK hh).2
-    have hfs : f ∈ (σ.coind H.subtype).smoothVectors :=
-      mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, hfK⟩
-    refine ⟨f, mem_compactInduction_iff.2 ⟨hfs, ?_⟩, hfU, fun k hk ↦ ?_⟩
-    · exact ((hKc.image (continuous_const_mul g)).image hπ.continuous).of_isClosed_subset
-        (isClosed_coindSupport_of_mem_smoothVectors hfs) hfU
-    · rw [← coe_coind_apply, mem_stabilizer.1 (hfK hk), hfg]
+    exact ⟨f, hf, hfU, fun k hk ↦ by rw [← coe_coind_apply, mem_stabilizer.1 (hfK hk), hfg]⟩
 
 /-- A function `s` on the preimage of `Z` extends over a clopen subset `U` of `W`: there is a vector
 of compact induction supported in `U` which agrees with `s` wherever both `s` and `U` live. -/
@@ -318,13 +339,15 @@ private theorem ExtendsOver.union {Z W U₁ U₂ : Set (G ⧸ H)} {s : H.invCose
     (h₁ : ExtendsOver σ s W U₁) (h₂ : ExtendsOver σ s W U₂) : ExtendsOver σ s W (U₁ ∪ U₂) := by
   obtain ⟨hU₁, hU₁W, f₁, hf₁, hfU₁, hfs₁⟩ := h₁
   obtain ⟨hU₂, hU₂W, f₂, hf₂, hfU₂, hfs₂⟩ := h₂
-  obtain ⟨f₃, hf₃, hf₃'⟩ := exists_mem_compactInduction_indicator hf₂ hU₁.compl
+  let f₃ := σ.compactInductionIndicator hU₁.compl ⟨f₂, hf₂⟩
+  have hf₃' (x : G) : f₃.val.val x = (H.invCosetPreimage U₁ᶜ).indicator f₂.val x :=
+    compactInductionIndicator_apply _ _ x
   have h₁ {x : G} (hx : x ∉ H.invCosetPreimage U₁) : f₁.val x = 0 :=
     coindV_apply_eq_zero_of_coindSupport_subset hfU₁ (mt mem_invCosetPreimage.2 hx)
   have h₂ {x : G} (hx : x ∉ H.invCosetPreimage U₂) : f₂.val x = 0 :=
     coindV_apply_eq_zero_of_coindSupport_subset hfU₂ (mt mem_invCosetPreimage.2 hx)
-  refine ⟨hU₁.union hU₂, union_subset hU₁W hU₂W, f₁ + f₃,
-    σ.compactInduction.toSubmodule.add_mem hf₁ hf₃, ?_, fun x hx ↦ ?_⟩
+  refine ⟨hU₁.union hU₂, union_subset hU₁W hU₂W, f₁ + f₃.val,
+    σ.compactInduction.toSubmodule.add_mem hf₁ f₃.property, ?_, fun x hx ↦ ?_⟩
   · rw [coindSupport_def]
     rintro _ ⟨x, hx, rfl⟩
     by_contra hxU
@@ -425,6 +448,17 @@ theorem mem_compactInductionIn_iff_coindSupport_subset {f : σ.compactInduction.
   rw [mem_compactInductionIn_iff, coindSupport_def, image_subset_iff]
   simp only [subset_def, mem_support, mem_preimage, mem_invCosetPreimage, not_imp_comm]
 
+/-- **A uniform bound for the supports.** The vectors in a finitely generated submodule of
+`c-Ind_H^G σ` are supported in one compact subset of `G ⧸ H`. -/
+theorem exists_isCompact_le_compactInductionIn
+    {N : Submodule A σ.compactInduction.toSubmodule} (hN : N.FG) :
+    ∃ S : Set (G ⧸ H), IsCompact S ∧ N ≤ σ.compactInductionIn S := by
+  obtain ⟨s, rfl⟩ := hN
+  exact ⟨⋃ w ∈ s, coindSupport w.val,
+    s.isCompact_biUnion fun w _ ↦ (mem_compactInduction_iff.1 w.property).2,
+    Submodule.span_le.2 fun w hw ↦ mem_compactInductionIn_iff_coindSupport_subset.2 fun _ hx ↦
+      mem_iUnion₂.2 ⟨w, hw, hx⟩⟩
+
 variable (σ)
 
 theorem compactInductionIn_mono (h : U ⊆ W) : σ.compactInductionIn U ≤ σ.compactInductionIn W :=
@@ -438,6 +472,36 @@ theorem compactInductionIn_univ : σ.compactInductionIn (univ : Set (G ⧸ H)) =
 @[simp]
 theorem compactInductionIn_empty : σ.compactInductionIn (∅ : Set (G ⧸ H)) = ⊥ :=
   eq_bot_iff.2 fun _ hf ↦ Subtype.ext (Subtype.ext (funext fun x ↦ hf x (by simp)))
+
+/-- Only the zero vector is supported both in `W` and in its complement. -/
+theorem disjoint_compactInductionIn_compl :
+    Disjoint (σ.compactInductionIn W) (σ.compactInductionIn Wᶜ) :=
+  Submodule.disjoint_def.2 fun f hf hf' ↦ Subtype.ext <| Subtype.ext <| funext fun x ↦ by
+    by_cases hx : x ∈ H.invCosetPreimage W
+    · exact hf' x fun h ↦ mem_invCosetPreimage.1 h (mem_invCosetPreimage.1 hx)
+    · exact hf x hx
+
+/-- Translation by `g` maps the vectors supported in `W` onto the vectors supported in `g W`. -/
+theorem map_compactInductionIn (g : G) :
+    (σ.compactInductionIn W).map (σ.compactInduction.toRepresentation g) =
+      σ.compactInductionIn (g • W) := by
+  have hmem (g : G) {W : Set (G ⧸ H)} {f : σ.compactInduction.toSubmodule}
+      (hf : f ∈ σ.compactInductionIn W) :
+      σ.compactInduction.toRepresentation g f ∈ σ.compactInductionIn (g • W) := by
+    rw [mem_compactInductionIn_iff_coindSupport_subset] at hf ⊢
+    rw [Subrepresentation.coe_toRepresentation_apply, coindSupport_coind_apply]
+    exact image_mono hf
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun f hf ↦ hmem g hf) fun f hf ↦
+    Submodule.mem_map.2 ⟨σ.compactInduction.toRepresentation g⁻¹ f, ?_, self_inv_apply _ g f⟩
+  simpa only [inv_smul_smul] using hmem g⁻¹ hf
+
+variable {σ} in
+/-- An intertwining map of inducing representations does not enlarge supports. -/
+theorem compactInductionMap_mem_compactInductionIn {V' : Type*} [AddCommMonoid V'] [Module A V']
+    {τ : Representation A H V'} (φ : σ.IntertwiningMap τ) {f : σ.compactInduction.toSubmodule}
+    (hf : f ∈ σ.compactInductionIn W) : compactInductionMap φ f ∈ τ.compactInductionIn W :=
+  mem_compactInductionIn_iff.2 fun x hx ↦ by
+    rw [compactInductionMap_apply_apply, mem_compactInductionIn_iff.1 hf x hx, map_zero]
 
 variable {Q : Subgroup G}
 
@@ -453,10 +517,8 @@ abbrev compactInductionInSubrep (W : SubMulAction Q (G ⧸ H)) :
 /-- For `Q`-stable subsets `U` and `W` of `G ⧸ H`, the vectors supported in `W` and in `U` form a
 subrepresentation of those supported in `W`. -/
 abbrev compactInductionInSubrepOf (U W : SubMulAction Q (G ⧸ H)) :
-    Subrepresentation (σ.compactInductionInSubrep W).toRepresentation where
-  toSubmodule := (σ.compactInductionIn (U : Set (G ⧸ H))).comap (σ.compactInductionIn W).subtype
-  apply_mem_toSubmodule q f hf :=
-    (σ.compactInductionInSubrep U).apply_mem_toSubmodule q (v := f.val) hf
+    Subrepresentation (σ.compactInductionInSubrep W).toRepresentation :=
+  (σ.compactInductionInSubrep U).comap (σ.compactInductionInSubrep W).subtype
 
 end Defs
 
@@ -472,18 +534,8 @@ private theorem restrict_mem_compactCoindSections (hU : IsOpen U) (hZ : Z = W \ 
     continuous_subtypeVal, fun h x y hxy ↦ ?_⟩, ?_⟩
   · exact (congrArg f.val.val hxy).trans (f.val.property h x)
   · -- The support is the intersection of the compact support of `f` with the closed set `Uᶜ`.
-    have h : Subtype.val '' sectionSupport (fun x : H.invCosetPreimage Z ↦ f.val.val x) =
-        coindSupport f.val ∩ Uᶜ := by
-      subst hZ
-      rw [sectionSupport_def, coindSupport_def, image_image]
-      ext q
-      constructor
-      · rintro ⟨x, hx, rfl⟩
-        exact ⟨⟨x, hx, rfl⟩, (mem_invCosetPreimage.1 x.property).2⟩
-      · rintro ⟨⟨x, hx, rfl⟩, hxU⟩
-        have hxW := mem_invCosetPreimage.1 (not_not.1 (mt (hf x) hx))
-        exact ⟨⟨x, mem_invCosetPreimage.2 ⟨hxW, hxU⟩⟩, hx, rfl⟩
-    rw [Subtype.isCompact_iff, h]
+    rw [Subtype.isCompact_iff, image_val_sectionSupport_restrict, hZ, Set.sdiff_eq, ← inter_assoc,
+      inter_eq_left.2 (mem_compactInductionIn_iff_coindSupport_subset.1 hf)]
     exact hfc.inter_right hU.isClosed_compl
 
 /-- **Restriction to a stratum.** For `U ⊆ G ⧸ H` open and `Z = W \ U`, a vector of compact
@@ -515,6 +567,61 @@ theorem ker_compactInductionRestrict (hU : IsOpen U) (hZ : Z = W \ U) :
   · exact f.property x hxW
 
 end Restrict
+
+section Span
+
+variable {A G W : Type*} [Semiring A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  [AddCommMonoid W] [Module A W] {H : Subgroup G} {τ : Representation A H W}
+
+/-- **The vectors supported in a set of cosets are spanned by standard functions.** For an open
+subgroup `H` and a smooth representation `τ` of `H`, the vectors of `c-Ind_H^G τ` supported in the
+cosets `y H` of the elements `y` of `Y ⊆ G` are spanned by the translates `[y, w]` by `y ∈ Y` of the
+identity-coset vectors. -/
+theorem compactInductionIn_image_mk_eq_span [IsSmooth τ] (hH : IsOpen (H : Set G)) (Y : Set G) :
+    τ.compactInductionIn ((QuotientGroup.mk : G → G ⧸ H) '' Y) =
+      Submodule.span A {f | ∃ y ∈ Y, ∃ w : W,
+        τ.compactInduction.toRepresentation y (compactInductionUnit hH w) = f} := by
+  classical
+  refine le_antisymm (fun f hf ↦ ?_) (Submodule.span_le.2 ?_)
+  · rw [compactInduction_eq_sum_translate_compactInductionOfSmooth hH f]
+    refine Submodule.sum_mem _ fun q hq ↦ Submodule.subset_span ?_
+    obtain ⟨y, hy, rfl⟩ := mem_compactInductionIn_iff_coindSupport_subset.1 hf
+      ((finite_coindSupport_of_isOpen hH f).mem_toFinset.1 hq)
+    -- The chosen representative of `y H` is `y h` with `h ∈ H`, and `[y h, w] = [y, τ h w]`.
+    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H y
+    refine ⟨y, hy, τ h (f.val.val (y : G ⧸ H).out⁻¹), ?_⟩
+    rw [← compactInductionUnit_apply, IntertwiningMap.isIntertwining, MonoidHom.comp_apply,
+      Subgroup.subtype_apply, ← mul_apply_eq_comp, ← map_mul, hh]
+  · rintro _ ⟨y, hy, w, rfl⟩
+    refine mem_compactInductionIn_iff.2 fun x hx ↦ ?_
+    rw [compactInduction_apply_apply, compactInductionUnit_apply_val_val, dite_eq_right]
+    refine fun hxy ↦ hx (Subgroup.mem_invCosetPreimage.2 ⟨y, hy, QuotientGroup.eq.2 ?_⟩)
+    simpa using inv_mem hxy
+
+end Span
+
+section Compl
+
+variable {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [AddCommMonoid V] [Module A V] {H : Subgroup G} {U : Set (G ⧸ H)}
+
+/-- **Compact induction is the direct sum of the vectors supported in a clopen subset** of `G ⧸ H`
+and of those supported in its complement. If `H` is open, every subset of `G ⧸ H` is clopen. -/
+theorem isCompl_compactInductionIn_compl (σ : Representation A H V) (hU : IsClopen U) :
+    IsCompl (σ.compactInductionIn U) (σ.compactInductionIn Uᶜ) := by
+  refine ⟨σ.disjoint_compactInductionIn_compl, codisjoint_iff_le_sup.2 fun f _ ↦ ?_⟩
+  have h₁ := compactInductionIndicator_apply hU f
+  have h₂ := compactInductionIndicator_apply hU.compl f
+  refine Submodule.mem_sup.2 ⟨σ.compactInductionIndicator hU f,
+    fun x hx ↦ (h₁ x).trans (indicator_of_notMem hx _), σ.compactInductionIndicator hU.compl f,
+    fun x hx ↦ (h₂ x).trans (indicator_of_notMem hx _),
+    Subtype.ext (Subtype.ext (funext fun x ↦ ?_))⟩
+  have hc : H.invCosetPreimage Uᶜ = (H.invCosetPreimage U)ᶜ := by
+    simp only [Subgroup.invCosetPreimage_def, preimage_compl]
+  simp only [Submodule.coe_add, Pi.add_apply, h₁, h₂, hc]
+  exact congrFun (indicator_self_add_compl _ _) x
+
+end Compl
 
 section RestrictSurjective
 
@@ -703,10 +810,13 @@ private theorem exists_mk_mem_compactInduction {σ : Representation A H V} {Z : 
   obtain ⟨⟨hl, hσ⟩, hc⟩ := hs
   refine ⟨mem_coindV.2 fun h x ↦ hσ h ⟨x, hZ x⟩ ⟨h * x, hZ _⟩ rfl,
     mem_compactInduction_iff_isLocallyConstant.2 ⟨hl.comp_continuous (by fun_prop), ?_⟩⟩
+  have hZ' : Z = univ := eq_univ_of_forall fun t ↦ by
+    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective t
+    simpa using hZ x⁻¹
   convert Subtype.isCompact_iff.1 hc using 1
-  rw [coindSupport_def, sectionSupport_def, image_image]
-  ext q
-  exact ⟨fun ⟨x, hx, hq⟩ ↦ ⟨⟨x, hZ x⟩, hx, hq⟩, fun ⟨x, hx, hq⟩ ↦ ⟨x, hx, hq⟩⟩
+  rw [← inter_univ (coindSupport _), ← hZ']
+  -- The restriction of `x ↦ s ⟨x, hZ x⟩` to the preimage of `Z` is `s`, by eta for subtypes.
+  exact (image_val_sectionSupport_restrict _ Z).symm
 
 variable (Q) in
 /-- **Compact induction is the space of compactly supported sections over `G ⧸ H`**, for any
@@ -758,7 +868,9 @@ def compactInductionStratumRepEquiv (σ : Representation A H V) {U W Z : SubMulA
     (hU : IsOpen (U : Set (G ⧸ H))) (hW : IsOpen (W : Set (G ⧸ H)))
     (hZ : (Z : Set (G ⧸ H)) = (W : Set (G ⧸ H)) \ U) :
     (σ.compactInductionInSubrepOf U W).quotient.Equiv (σ.compactCoindSectionsRep Z) :=
-  .mk (σ.compactInductionStratumEquiv hU hW hZ) fun q ↦ LinearMap.ext fun f ↦ by
+  .mk ((Submodule.quotEquivOfEq _ _ (by
+      rw [Subrepresentation.toSubmodule_comap, Subrepresentation.toLinearMap_subtype])).trans
+      (σ.compactInductionStratumEquiv hU hW hZ)) fun q ↦ LinearMap.ext fun f ↦ by
     induction f using Submodule.Quotient.induction_on with | H f =>
     refine Subtype.ext (funext fun x ↦ ?_)
     -- `Subrepresentation.quotient_apply_mk` is stated with `⟦f⟧`, so restate it with
@@ -766,9 +878,9 @@ def compactInductionStratumRepEquiv (σ : Representation A H V) {U W Z : SubMulA
     have hq : (σ.compactInductionInSubrepOf U W).quotient q (Submodule.Quotient.mk f) =
         Submodule.Quotient.mk ((σ.compactInductionInSubrep W).toRepresentation q f) :=
       Subrepresentation.quotient_apply_mk _ q f
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, hq, LinearEquiv.coe_toLinearMap,
-      compactInductionStratumEquiv_mk, compactInductionStratumEquiv_mk,
-      compactInductionRestrict_apply, compactCoindSectionsRep_apply, compactInductionRestrict_apply]
+    simp only [LinearMap.comp_apply, hq, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+      Submodule.quotEquivOfEq_mk, compactInductionStratumEquiv_mk, compactInductionRestrict_apply,
+      compactCoindSectionsRep_apply]
     exact compactInduction_apply_apply f.val q x
 
 @[simp]

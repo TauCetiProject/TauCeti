@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.DeRham.Pullback
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.MixedComplex.Cyclic.QuasiIso
 import TauCeti.Algebra.Homology.ModuleCat.Basic
-import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Polynomial
 
 /-!
 # Formality of the Hochschild mixed complex in characteristic zero
@@ -34,7 +33,8 @@ is, the Hochschild mixed complex of `A` is formal, that is, quasi-isomorphic to 
 
 Under this decomposition Connes' map `S : HC_n(A/R) ⟶ HC_{n - 2}(A/R)` vanishes on `Ωⁿ / dΩⁿ⁻¹`, is
 the inclusion of `H^{n - 2}_dR` into `Ωⁿ⁻² / dΩⁿ⁻³`, and is the identity on the other summands. The
-polynomial algebra `R[X]` satisfies the hypothesis.
+hypothesis holds for smooth algebras
+(`TauCeti.normalizedHochschildChains.hkrAntisymmetrization_bijective`).
 
 ## Main definitions
 
@@ -52,8 +52,6 @@ polynomial algebra `R[X]` satisfies the hypothesis.
 * `cyclicHomologyDeRhamIso_inv_cyclicHomologyS_homologyMap_cyclicMap`, in the namespace
   `TauCeti.normalizedHochschildChains`: the map `S` under the decomposition of `HC_n(A/R)`.
 * `TauCeti.normalizedHochschildChains.mixedComplexMap_hkrMixedMap`: `μ` is natural in `A`.
-* `TauCeti.normalizedHochschildChains.quasiIso_hkrMixedMap_polynomial`: `μ` is a quasi-isomorphism
-  for `R[X]`.
 
 ## References
 
@@ -63,7 +61,7 @@ polynomial algebra `R[X]` satisfies the hypothesis.
 
 public section
 
-open CategoryTheory Function Polynomial
+open CategoryTheory Function
 open ComplexShape (embeddingDownNatDownInt embeddingUpNat)
 open scoped KaehlerDifferential
 
@@ -276,10 +274,5 @@ theorem cyclicHomologyDeRhamIso_inv_cyclicHomologyS_homologyMap_cyclicMap
   rw [MixedComplex.cyclicHomologyS_naturality, ← cyclicHomologyDeRhamIso_hom_cyclicHomologyIso_hom
     R A h, Category.assoc, Iso.inv_hom_id_assoc]
   exact MixedComplex.OfCochainComplex.cyclicHomologyIso_hom_cyclicHomologyS _ n
-
-/-- **Formality for the polynomial algebra**: over a `ℚ`-algebra `R`, the morphism
-`μ : (C(R[X]/R), b, B) ⟶ (Ω^•_{R[X]/R}, 0, d)` is a quasi-isomorphism. -/
-theorem quasiIso_hkrMixedMap_polynomial : MixedComplex.quasiIso _ (hkrMixedMap R R[X]) :=
-  (quasiIso_hkrMixedMap_iff R R[X]).2 (hkrAntisymmetrization_polynomial_bijective R)
 
 end TauCeti.normalizedHochschildChains

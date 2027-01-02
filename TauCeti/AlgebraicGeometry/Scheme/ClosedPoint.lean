@@ -9,9 +9,11 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Stalk
+public import Mathlib.GroupTheory.Torsion
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Residue fields at closed points are finite over global functions
@@ -40,6 +42,12 @@ points of height zero.
   finite;
 * `AlgebraicGeometry.Scheme.Hom.residueDegree_ne_zero_of_isClosed`: hence the residue degree
   `[κ(x) : κ(f x)]` at a closed point is finite and nonzero;
+* `AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_isIntegral_residueFieldMap`: for any `f`, a
+  point over a closed point is closed if its residue field extension is algebraic;
+* `AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_residueDegree_ne_zero`: in particular, a point
+  of finite residue degree over a closed point is closed;
+* `AlgebraicGeometry.Scheme.Hom.isMulTorsion_units_residueField_of_isClosed`: at a closed point,
+  if the unit group of `κ(f x)` is torsion, then so is that of `κ(x)`;
 * `AlgebraicGeometry.Scheme.Hom.eval₂_residueField_map_eq_zero_imp_eq_zero_of_isClosed`: for a
   morphism `s : Spec V ⟶ Y` from a local ring whose centre is closed and `π : Y ⟶ X` locally of
   finite type, an element of `κ(V)` transcendental over the residue field of the centre of
@@ -107,6 +115,59 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.residueDegree_ne_zero_of_isClosed
     {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFiniteType f] {x : X} (hx : IsClosed {x}) :
     f.residueDegree x ≠ 0 :=
   (f.residueDegree_ne_zero_iff x).mpr (f.finite_residueFieldMap_of_isClosed hx)
+
+/-- If `f x` is a closed point and the residue field extension `κ(f x) ⟶ κ(x)` is algebraic, then
+`x` is a closed point. No finiteness of `f` is needed. For a scheme over a field `k` this says that
+points whose residue field is algebraic over `k` are closed. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_isIntegral_residueFieldMap
+    {X Y : Scheme.{u}} (f : X ⟶ Y) {x : X} (hfx : IsClosed {f x})
+    (hx : (f.residueFieldMap x).hom.IsIntegral) : IsClosed {x} := by
+  have := isClosed_singleton_iff_isClosedImmersion.mp hfx
+  have : IsIntegralHom (Spec.map (f.residueFieldMap x)) := IsIntegralHom.SpecMap_iff.mpr hx
+  refine isClosed_of_closure_subset fun z hz ↦ ?_
+  -- In an affine open neighbourhood `U` of a specialization `z` of `x`, the point `x` is closed,
+  -- because `Spec κ(x) ⟶ U` is integral: its composite with the separated `U ⟶ Y` is.
+  obtain ⟨_, ⟨(U : X.Opens), hU, rfl⟩, hzU, -⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ z) isOpen_univ
+  have hxU : x ∈ U := (specializes_iff_mem_closure.mpr hz).mem_open U.isOpen hzU
+  have : IsAffine U := hU
+  let j : Spec (X.residueField x) ⟶ U := IsOpenImmersion.lift U.ι (X.fromSpecResidueField x)
+    (by simpa [X.range_fromSpecResidueField] using hxU)
+  have hj : j ≫ U.ι = X.fromSpecResidueField x := IsOpenImmersion.lift_fac _ _ _
+  have : IsIntegralHom (j ≫ U.ι ≫ f) := by
+    rw [reassoc_of% hj, ← f.SpecMap_residueFieldMap_fromSpecResidueField x]
+    infer_instance
+  have : IsIntegralHom j := IsIntegralHom.of_comp j (U.ι ≫ f)
+  have hr : Set.range j = {⟨x, hxU⟩} := by
+    refine Set.eq_singleton_iff_nonempty_unique_mem.mpr ⟨Set.range_nonempty _, ?_⟩
+    rintro _ ⟨s, rfl⟩
+    refine Subtype.ext ((U.ι_apply (j s)).symm.trans ?_)
+    rw [← Scheme.Hom.comp_apply, hj, X.fromSpecResidueField_apply]
+  have hc : IsClosed {(⟨x, hxU⟩ : U)} := hr ▸ j.isClosedMap.isClosed_range
+  have hs : (⟨x, hxU⟩ : U) ⤳ ⟨z, hzU⟩ :=
+    Topology.IsInducing.subtypeVal.specializes_iff.mp (specializes_iff_mem_closure.mpr hz)
+  exact congrArg Subtype.val (hs.mem_closed hc rfl)
+
+/-- If `f x` is a closed point and the residue field extension `κ(f x) ⟶ κ(x)` is finite, then `x`
+is a closed point. No finiteness of `f` is needed. For a scheme over a field `k` this says that
+points of finite degree over `k` are closed. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_residueDegree_ne_zero
+    {X Y : Scheme.{u}} (f : X ⟶ Y) {x : X} (hfx : IsClosed {f x}) (hx : f.residueDegree x ≠ 0) :
+    IsClosed {x} :=
+  f.isClosed_singleton_of_isIntegral_residueFieldMap hfx
+    ((f.residueDegree_ne_zero_iff x).mp hx).to_isIntegral
+
+/-- At a closed point `x` of a scheme locally of finite type over `Y`, if every unit of `κ(f x)`
+has finite order, then so has every unit of `κ(x)`, which is finite over `κ(f x)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isMulTorsion_units_residueField_of_isClosed
+    {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFiniteType f] {x : X} (hx : IsClosed {x})
+    (h : IsMulTorsion (Y.residueField (f x))ˣ) : IsMulTorsion (X.residueField x)ˣ := fun u ↦ by
+  let := (f.residueFieldMap x).hom.toAlgebra
+  have : Module.Finite (Y.residueField (f x)) (X.residueField x) :=
+    f.finite_residueFieldMap_of_isClosed hx
+  exact Units.isOfFinOrder_val.1
+    ((Algebra.IsAlgebraic.isAlgebraic (u : X.residueField x)).isOfFinOrder_of_isMulTorsion_units h
+      u.ne_zero)
 
 open IsLocalRing in
 /-- Let `π : Y ⟶ X` be locally of finite type and let the centre `z` of `s' : Spec V ⟶ Y` be a

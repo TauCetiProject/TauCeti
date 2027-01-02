@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 
 import Mathlib.Analysis.Analytic.Within
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Field.AtInfinity
 
 /-!
@@ -17,10 +19,12 @@ import TauCeti.Analysis.Normed.Field.AtInfinity
 This file supplements `TauCeti.Analysis.Asymptotics.Expansion.Basic` with Poincaré asymptotic
 scales and expansions at infinity and at finite points (NIST DLMF §2.1): uniqueness on unbounded
 sets and accumulation points, DLMF 2.1.15 ratio-limit characterization, convergent series in
-inverse powers, and convergent power series.
+inverse powers, independent even and odd truncations, and convergent power series.
 
 ## Main results
 
+* `Asymptotics.HasAsymptoticExpansion.isBigO_sub_even_add_odd`: keeping `N` even and `M` odd
+  terms of an inverse-power expansion gives error `O(‖w‖^{-2N} + ‖w‖^{-(2M+1)})`.
 * `Asymptotics.isAsymptoticScale_inv_pow_cobounded`,
   `Asymptotics.isAsymptoticScale_inv_pow_atTop`,
   `Asymptotics.isAsymptoticScale_sub_pow_nhdsWithin`: inverse-power and shifted-power scales.
@@ -89,6 +93,20 @@ end Scale
 section Poincare
 
 variable {𝕜 E : Type*}
+
+/-- The absolute form of an expansion of `Q g` in the powers of `w⁻¹`: if `C P Q = 1`, then
+`g = C P (∑_{k < N} c k w^{-k} + O(|w|^{-N}))`. -/
+theorem HasAsymptoticExpansion.isBigO_sub_mul_sum {α : Type*} [NormedField 𝕜]
+    {l : Filter α} {c : ℕ → 𝕜} {w g P Q : α → 𝕜} {C : 𝕜}
+    (h : HasAsymptoticExpansion l (fun k z ↦ (w z ^ k)⁻¹) c (fun z ↦ Q z * g z))
+    (hPQ : ∀ᶠ z in l, C * P z * Q z = 1) (N : ℕ) :
+    (fun z ↦ g z - C * P z * ∑ k ∈ Finset.range N, c k / w z ^ k) =O[l]
+      fun z ↦ ‖P z‖ / ‖w z‖ ^ N := by
+  refine ((((isBigO_refl P l).const_mul_left C).mul (h.isBigO N)).norm_right).congr' ?_
+    (.of_forall fun z ↦ by simp only [norm_mul, norm_inv, norm_pow, div_eq_mul_inv])
+  filter_upwards [hPQ] with z hz
+  simp only [smul_eq_mul, mul_comm _ (c _), ← div_eq_mul_inv]
+  linear_combination g z * hz
 
 /-- Uniqueness of Poincaré expansions at infinity on an unbounded subset `X`
 (`(Bornology.cobounded 𝕜 ⊓ 𝓟 X).NeBot`). -/
@@ -358,5 +376,43 @@ example {𝕜 : Type*} [NormedField 𝕜] :
   simp [smul_eq_mul, pow_succ', inv_pow, mul_comm]
 
 end Poincare
+
+/-- If `G ∼ ∑ a_k w^{-k}` along `l`, subtracting the first `N` even-index terms and the first
+`M` odd-index terms from `G` leaves an error of order `O(‖w‖^{-2N} + ‖w‖^{-(2M+1)})`. -/
+theorem HasAsymptoticExpansion.isBigO_sub_even_add_odd {α 𝕜 : Type*} [NormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {l : Filter α} {w : α → 𝕜} {G : α → E} {a : ℕ → E}
+    (hG : HasAsymptoticExpansion l (fun k z ↦ (w z ^ k)⁻¹) a G) (N M : ℕ) :
+    (fun z ↦ G z - (∑ k ∈ range N, (w z ^ (2 * k))⁻¹ • a (2 * k) +
+        ∑ k ∈ range M, (w z ^ (2 * k + 1))⁻¹ • a (2 * k + 1))) =O[l]
+      fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) := by
+  -- the powers between the two that bound the error are bounded by their sum
+  have hbd (n : ℕ) (h₁ : min (2 * N) (2 * M + 1) ≤ n) (h₂ : n ≤ max (2 * N) (2 * M + 1)) :
+      (fun z ↦ (w z ^ n)⁻¹) =O[l]
+        fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) := by
+    refine IsBigO.of_bound 1 (.of_forall fun z ↦ ?_)
+    have e₁ : ‖w z‖ ^ (-(2 * N : ℤ)) = ‖w z‖⁻¹ ^ (2 * N) := by
+      rw [zpow_neg, inv_pow, ← zpow_natCast, Nat.cast_mul, Nat.cast_ofNat]
+    have e₂ : ‖w z‖ ^ (-(2 * M + 1 : ℤ)) = ‖w z‖⁻¹ ^ (2 * M + 1) := by
+      rw [zpow_neg, inv_pow, ← zpow_natCast, Nat.cast_succ, Nat.cast_mul, Nat.cast_ofNat]
+    rw [one_mul, e₁, e₂, Real.norm_of_nonneg (by positivity), norm_inv, norm_pow, ← inv_pow]
+    refine (TauCeti.pow_le_max_pow_pow (by positivity) h₁ h₂).trans ?_
+    exact max_le_add_of_nonneg (by positivity) (by positivity)
+  let K := max N M
+  have htail (m : ℕ) (f : ℕ → ℕ)
+      (hf : ∀ k ∈ Finset.Ico m K, min (2 * N) (2 * M + 1) ≤ f k ∧
+        f k ≤ max (2 * N) (2 * M + 1)) :
+      (fun z ↦ ∑ k ∈ Finset.Ico m K, (w z ^ f k)⁻¹ • a (f k)) =O[l]
+        fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) := by
+    refine IsBigO.fun_sum fun k hk ↦ ?_
+    exact (isBigO_smul_const_self _ (a (f k)) (norm_smul_le · _)).trans
+      (hbd _ (hf k hk).1 (hf k hk).2)
+  have he := htail N (2 * ·) (by intro k hk; rw [Finset.mem_Ico] at hk; unfold K at hk; omega)
+  have ho := htail M (2 * · + 1) (by intro k hk; rw [Finset.mem_Ico] at hk; unfold K at hk; omega)
+  have hr := (hG.isBigO (2 * K)).trans (hbd _ (by unfold K; omega) (by unfold K; omega))
+  refine ((hr.add he).add ho).congr_left fun z ↦ ?_
+  rw [sum_range_two_mul, ← sum_range_add_sum_Ico _ (le_max_left N M),
+    ← sum_range_add_sum_Ico (fun k ↦ (w z ^ (2 * k + 1))⁻¹ • a (2 * k + 1)) (le_max_right N M)]
+  abel
 
 end Asymptotics

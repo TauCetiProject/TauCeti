@@ -9,6 +9,11 @@ public import TauCeti.Analysis.Fourier.MihlinHormander
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
+import TauCeti.Analysis.Fourier.Postcomposition
+import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 
 /-!
 # The Beurling operator on Lp
@@ -20,9 +25,13 @@ for `1 < p < ∞`, and extension from the dense Schwartz functions gives the con
 complex-linear operator `TauCeti.beurlingLp` on all of Lp.
 
 The extension is characterized by its action on Schwartz functions. The coefficient space may
-be any complex Hilbert space. `TauCeti.Analysis.Complex.Wirtinger.Beurling.Cauchy` shows that on
-smooth compactly supported functions the operator agrees almost everywhere with the Wirtinger
-derivative of the Cauchy transform.
+be any complex Hilbert space. The symbol has modulus one away from the origin, so the operator on
+L² is an isometry (`TauCeti.norm_beurlingL2_apply`). The operators on L² and Lp agree on functions
+in both spaces (`TauCeti.beurlingLp_ae_eq_beurlingL2`), and they commute with continuous
+complex-linear maps of the coefficients (`TauCeti.beurlingL2_compLp`, `TauCeti.beurlingLp_compLp`).
+`TauCeti.Analysis.Complex.Wirtinger.Beurling.Cauchy` shows that on smooth compactly supported
+functions the operator agrees almost everywhere with the Wirtinger derivative of the Cauchy
+transform.
 
 ## References
 
@@ -118,6 +127,24 @@ theorem fourier_beurlingL2 (u : Lp F 2 (volume : Measure ℂ)) :
 /-- The Beurling operator on L² has norm at most one. -/
 theorem norm_beurlingL2_le : ‖beurlingL2 F‖ ≤ 1 :=
   (Lp.norm_fourierMultiplierCLM_le _).trans norm_beurlingSymbolLinf_le
+
+/-- **The Beurling operator is an isometry of `L²`**: its symbol has modulus one almost
+everywhere. -/
+@[simp]
+theorem norm_beurlingL2_apply (u : Lp F 2 (volume : Measure ℂ)) : ‖beurlingL2 F u‖ = ‖u‖ := by
+  rw [beurlingL2_def, ← Lp.norm_fourier_eq, Lp.fourier_fourierMultiplierCLM,
+    ← Lp.multiplicationOperator_apply, ← Lp.norm_fourier_eq u]
+  refine Lp.norm_multiplicationOperator_apply_of_ae_norm_eq_one ?_ _
+  filter_upwards [coeFn_beurlingSymbolLinf, Measure.ae_ne volume (0 : ℂ)] with ξ h₁ h₂
+  rw [h₁, norm_beurlingSymbol h₂]
+
+/-- The Beurling operator on `L²` commutes with continuous complex-linear maps of the
+coefficients. -/
+@[simp]
+theorem beurlingL2_compLp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+    [CompleteSpace G] (L : F →L[ℂ] G) (u : Lp F 2 (volume : Measure ℂ)) :
+    beurlingL2 G (L.compLp u) = L.compLp (beurlingL2 F u) := by
+  rw [beurlingL2_def, beurlingL2_def, Lp.fourierMultiplierCLM_compLp]
 
 /-- The Mihlin–Hörmander bound for the Beurling multiplier, measured in any finite Lp norm with
 `1 < p`. The input may be any L² function. -/
@@ -254,5 +281,52 @@ theorem beurlingLp_two : beurlingLp (F := F) 2 (by norm_num) (by norm_num) = beu
   apply (eq_beurlingLp_iff (p := 2) (by norm_num) (by norm_num) (beurlingL2 F)).2
   intro u
   exact Filter.EventuallyEq.rfl
+
+/-- **Consistency of the Beurling operators.** For `1 < p < ∞`, the operators on `L²` and on `Lᵖ`
+agree almost everywhere on functions belonging to both spaces. -/
+theorem beurlingLp_ae_eq_beurlingL2 (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    {u : Lp F p (volume : Measure ℂ)} {v : Lp F 2 (volume : Measure ℂ)} (huv : u =ᵐ[volume] v) :
+    beurlingLp p hp hp_top u =ᵐ[volume] beurlingL2 F v := by
+  obtain ⟨C, hC⟩ := exists_eLpNorm_beurlingL2_le (F := F) hp hp_top
+  -- The extension of the `L²` operator from `L² ∩ Lᵖ` agrees with it on Schwartz functions.
+  let S : Lp F p (volume : Measure ℂ) →L[ℂ] Lp F p (volume : Measure ℂ) :=
+    LinearMap.strongTypeExtension (beurlingL2 F : Lp F 2 volume →ₗ[ℂ] Lp F 2 volume) C
+      fun f _ ↦ hC f
+  have hS (f : Lp F 2 (volume : Measure ℂ)) (hf : MemLp f p volume) :
+      S (hf.toLp f) =ᵐ[volume] beurlingL2 F f :=
+    LinearMap.strongTypeExtension_apply_of_memLp _ C _ hp_top f hf
+  have hSB : S = beurlingLp p hp hp_top := (eq_beurlingLp_iff hp hp_top S).2 fun g ↦ by
+    have hg : MemLp (g.toLp 2 (volume : Measure ℂ)) p volume :=
+      (g.memLp p (zero_lt_one.trans hp).ne').ae_eq (g.coeFn_toLp two_ne_zero volume).symm
+    have : g.toLp p (volume : Measure ℂ) = hg.toLp _ := Lp.ext <|
+      (g.coeFn_toLp (zero_lt_one.trans hp).ne' volume).trans
+        ((g.coeFn_toLp two_ne_zero volume).symm.trans hg.coeFn_toLp.symm)
+    rw [this]
+    exact hS _ hg
+  have hv : MemLp v p volume := (Lp.memLp u).ae_eq huv
+  have : u = hv.toLp v := Lp.ext (huv.trans hv.coeFn_toLp.symm)
+  rw [← hSB, this]
+  exact hS v hv
+
+/-- The Beurling operator on `Lᵖ` commutes with continuous complex-linear maps of the
+coefficients. -/
+@[simp]
+theorem beurlingLp_compLp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+    [CompleteSpace G] (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (L : F →L[ℂ] G)
+    (u : Lp F p (volume : Measure ℂ)) :
+    beurlingLp p hp hp_top (L.compLp u) = L.compLp (beurlingLp p hp hp_top u) := by
+  have h : (beurlingLp p hp hp_top).comp (L.compLpL p volume) =
+      (L.compLpL p volume).comp (beurlingLp p hp hp_top) := by
+    -- On Schwartz functions both sides come from the `L²` operator.
+    refine ContinuousLinearMap.ext_schwartzMap_toLp hp_top fun g ↦ Lp.ext ?_
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.compLpL_apply,
+      ← SchwartzMap.toLp_postcompCLM]
+    refine (beurlingLp_toLp hp hp_top _).trans ?_
+    rw [SchwartzMap.toLp_postcompCLM, beurlingL2_compLp]
+    filter_upwards [L.coeFn_compLp (beurlingL2 F (g.toLp 2 (volume : Measure ℂ))),
+      L.coeFn_compLp (beurlingLp p hp hp_top (g.toLp p (volume : Measure ℂ))),
+      beurlingLp_toLp hp hp_top g] with z h₁ h₂ h₃
+    rw [h₁, h₂, h₃]
+  exact DFunLike.congr_fun h u
 
 end TauCeti

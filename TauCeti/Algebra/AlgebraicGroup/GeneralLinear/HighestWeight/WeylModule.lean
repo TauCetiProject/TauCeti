@@ -292,6 +292,45 @@ theorem matrixCoefficient_eval_equivDual (x : WeylModule R d) (F : lowerInduced 
     LinearEquiv.symm_symm] at h
   rw [← h, matrixCoefficient_contravariantDual_eval]
 
+private theorem exists_evaluation :
+    letI := contravariantDual (R := R) (n := n) (WeylModule R d)
+    ∃ e : Comodule.Hom R (coordinateHopfAlgebra R n) (lowerInduced R d)
+      (Module.Dual R (WeylModule R d)), ∀ F x, e F x = equivDual R d x F := by
+  -- Transpose the defining pairing Δ × ∇ → R using the involution on coordinates.
+  have h : letI := contravariantDual (R := R) (n := n) (lowerInduced R d)
+    ∃ f : Comodule.Hom R (coordinateHopfAlgebra R n) (WeylModule R d)
+      (Module.Dual R (lowerInduced R d)), ∀ x, f x = equivDual R d x := by
+    let _ := contravariantDual (R := R) (n := n) (lowerInduced R d)
+    refine ⟨Comodule.transportInvHom (equivDual R d).symm, fun x ↦ ?_⟩
+    rw [Comodule.transportInvHom_apply, LinearEquiv.symm_symm]
+  revert h
+  rw [contravariantDual_def, contravariantDual_def]
+  rintro ⟨f, hf⟩
+  refine ⟨f.contravariantDualFlip inverseTransposeCoordinateIso_hom_antipode_apply_apply,
+    fun F x ↦ ?_⟩
+  rw [Comodule.Hom.contravariantDualFlip_apply, hf]
+
+/-- Evaluation from the induced module to the contravariant dual of the Weyl module. -/
+noncomputable def evaluation :
+    letI := contravariantDual (R := R) (n := n) (WeylModule R d)
+    Comodule.Hom R (coordinateHopfAlgebra R n) (lowerInduced R d)
+      (Module.Dual R (WeylModule R d)) :=
+  (exists_evaluation R d).choose
+
+@[simp]
+theorem evaluation_apply (F : lowerInduced R d) (x : WeylModule R d) :
+    evaluation R d F x = equivDual R d x F :=
+  (exists_evaluation R d).choose_spec F x
+
+/-- The evaluation pairing between the induced and Weyl modules is perfect. -/
+theorem evaluation_bijective : Function.Bijective (evaluation R d) := by
+  let e := (equivDual R d).flip
+  have h : ⇑(evaluation R d) = ⇑e := by
+    funext F
+    exact LinearMap.ext fun x ↦ by rw [evaluation_apply, LinearEquiv.flip_apply]
+  rw [h]
+  exact e.bijective
+
 /-- The **canonical generator** of the Weyl module `Δ(d)`: the evaluation `F ↦ F(1)` of functions
 at the identity matrix. It is a highest weight vector of weight `d`. -/
 noncomputable def generator : WeylModule R d :=

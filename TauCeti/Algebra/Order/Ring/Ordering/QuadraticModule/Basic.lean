@@ -291,6 +291,21 @@ theorem coe_boundedSubalgebra : (hQ.boundedSubalgebra : Set A) = boundedElements
 theorem mem_boundedSubalgebra {a : A} : a ∈ hQ.boundedSubalgebra ↔ a ∈ boundedElements Q :=
   Iff.rfl
 
+/-- Completing the square: if `(1 + q) * (c - q) ∈ Q`, then `c + (c / 2) ^ 2 - q ∈ Q`. -/
+theorem algebraMap_add_div_two_sq_sub_mem {q : A} {c : ℝ}
+    (h : (1 + q) * (algebraMap ℝ A c - q) ∈ Q) :
+    algebraMap ℝ A (c + (c / 2) ^ 2) - q ∈ Q := by
+  have hc : algebraMap ℝ A c = algebraMap ℝ A (c / 2) + algebraMap ℝ A (c / 2) := by
+    rw [← map_add, add_halves]
+  -- `c + (c / 2)² - q = (1 + q) * (c - q) + (q - c / 2)²`.
+  have e : algebraMap ℝ A (c + (c / 2) ^ 2) - q =
+      (1 + q) * (algebraMap ℝ A c - q) +
+        (q - algebraMap ℝ A (c / 2)) * (q - algebraMap ℝ A (c / 2)) * 1 := by
+    rw [map_add, map_pow, hc]
+    ring
+  rw [e]
+  exact hQ.add_mem h (hQ.mul_self_mul_mem (q - algebraMap ℝ A (c / 2)) hQ.one_mem)
+
 end IsQuadraticModule
 
 namespace IsPreprime

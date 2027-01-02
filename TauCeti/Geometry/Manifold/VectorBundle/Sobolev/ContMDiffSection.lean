@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
 public import TauCeti.Analysis.Sobolev.Local.Norm
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Sobolev.Local.Norm.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # `Cᵏ` sections are Sobolev sections
@@ -33,10 +34,12 @@ the open set of points whose preimage lies in the base set of the bundle chart
 (`TauCeti.Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact`). The resulting tuple consists of
 the components of `s` (`TauCeti.SectionChartData.ofComponents`).
 
-Conversely, when `M` and `V` are smooth, a Sobolev section whose chart data agree almost everywhere
-with smooth functions is the Sobolev class of a smooth section
-(`TauCeti.SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL`). This is the gluing step
-of the regularity theorems for Cauchy–Riemann operators.
+Conversely, when `M` and `V` are `Cⁿ`, `k ≤ n`, a Sobolev section whose chart data agree almost
+everywhere with `Cⁿ` functions is the Sobolev class of a `Cⁿ` section
+(`TauCeti.SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL`). For `n = ∞` this is the
+gluing step of the regularity theorems for Cauchy–Riemann operators, and for `n = k` it describes
+the range of `TauCeti.SobolevSection.ofContMDiffSection`
+(`TauCeti.SobolevSection.mem_range_ofContMDiffSection_iff`).
 
 ## Main definitions
 
@@ -49,13 +52,17 @@ of the regularity theorems for Cauchy–Riemann operators.
   the underlying smooth section.
 * `TauCeti.SobolevSection.chartValueL_ofContMDiffSection_ae`: the chart data are the chart
   coordinates of the section.
+* `TauCeti.SobolevSection.represents_ofContMDiffSection_ofLE`: a `Cⁿ` section, `k ≤ n`, represents
+  the element of `W^{k,p}(V)` which it defines.
 * `TauCeti.SobolevSection.norm_ofContMDiffSection_le`: the Sobolev norm is bounded by the `Lᵖ`
   norms of the classical derivatives of the chart components.
 * `TauCeti.SobolevSection.ofContMDiffSection_injective`: distinct `Cᵏ` sections give distinct
   Sobolev sections.
-* `TauCeti.SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL`: for smooth `M` and `V`,
-  a Sobolev section whose chart data agree almost everywhere with smooth functions is the Sobolev
-  class of a smooth section.
+* `TauCeti.SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL`: for `M` and `V` of class
+  `Cⁿ`, `k ≤ n`, a Sobolev section whose chart data agree almost everywhere with `Cⁿ` functions is
+  the Sobolev class of a `Cⁿ` section.
+* `TauCeti.SobolevSection.mem_range_ofContMDiffSection_iff`: the Sobolev classes of `Cᵏ` sections
+  are the elements whose components have `Cᵏ` representatives on the chart images.
 * `TauCeti.SectionChartData.exists_eLpNormWkp_le_of_chartValueL_ae_eq`,
   `TauCeti.SectionChartData.exists_ofReal_norm_le_eLpNormWkp_of_chartValueL_ae_eq`: for planar
   charts, the norm of the chart-`i` components of a tuple whose chart data agree with a `Cᵏ`
@@ -127,6 +134,13 @@ theorem chartValueL_ofContMDiffSection_ae (s : Cₛ^k⟮𝓘(ℝ, E); F, V⟯) (
       =ᵐ[μ.restrict (A.image i)] A.coord i s :=
   (A.sectionChartData.chartValueL_ofComponents_ae μ p k _ _ s i).trans
     (A.sectionChartData_coord_ae_eq μ i s)
+
+variable {k} in
+/-- A `Cⁿ` section `s`, `k ≤ n`, represents the element of `W^{k,p}(V)` which it defines. -/
+theorem represents_ofContMDiffSection_ofLE {n : ℕ∞ω} (hn : k ≤ n) (s : Cₛ^n⟮𝓘(ℝ, E); F, V⟯) :
+    (ofContMDiffSection A μ p k (ContMDiffSection.ofLE hn s)).Represents s := fun i ↦ by
+  simpa only [ContMDiffSection.coe_ofLE] using
+    chartValueL_ofContMDiffSection_ae A μ p k (ContMDiffSection.ofLE hn s) i
 
 /-- **Norm bound.** The norm of the Sobolev section of a `Cᵏ` section `s` is at most the sum, over
 all charts `i` and basis vectors `j`, of the `Lᵖ` norms on `A.image i` of the classical derivatives
@@ -215,19 +229,23 @@ theorem exists_forall_norm_ofContMDiffSection_zero_le [IsManifold 𝓘(ℝ, E) (
   · rw [lpNorm_of_not_aestronglyMeasurable hfm]
     exact mul_nonneg (mul_nonneg (norm_nonneg _) lpNorm_nonneg) hδ
 
-variable [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+section Gluing
 
-/-- Smooth representatives of the Sobolev chart expressions glue to a smooth section with the
-original Sobolev class. -/
-theorem exists_contMDiffSection_of_ae_eq_chartValueL {w : SobolevSection A μ p k}
-    {g : Fin A.n → E → F} (hg : ∀ i, ContDiffOn ℝ ∞ (g i) (A.image i))
+variable [IsManifold 𝓘(ℝ, E) 1 M] [IsManifold 𝓘(ℝ, E) k M] [ContMDiffVectorBundle k F V 𝓘(ℝ, E)]
+
+variable {k} in
+/-- `Cⁿ` representatives, `k ≤ n`, of the Sobolev chart expressions glue to a `Cⁿ` section with
+the original Sobolev class. -/
+theorem exists_contMDiffSection_of_ae_eq_chartValueL {n : ℕ∞ω} [IsManifold 𝓘(ℝ, E) n M]
+    [ContMDiffVectorBundle n F V 𝓘(ℝ, E)] (hkn : k ≤ n) {w : SobolevSection A μ p k}
+    {g : Fin A.n → E → F} (hg : ∀ i, ContDiffOn ℝ n (g i) (A.image i))
     (hw : ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] g i) :
-    ∃ s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯,
-      w = ofContMDiffSection A μ p k ⟨s, s.contMDiff.of_le ENat.LEInfty.out⟩ := by
+    ∃ s : Cₛ^n⟮𝓘(ℝ, E); F, V⟯,
+      w = ofContMDiffSection A μ p k ⟨s, s.contMDiff.of_le hkn⟩ := by
   obtain ⟨s₀, hs₀⟩ := exists_ae_eq_coord w
   obtain ⟨s, -, hsg⟩ := A.exists_continuous_coord_eqOn_of_ae_eq (μ := μ)
     (fun i ↦ (hg i).continuousOn) fun i ↦ (hs₀ i).symm.trans (hw i)
-  have hs : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∞ (T% s) :=
+  have hs : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n (T% s) :=
     A.contMDiff_of_forall_contDiffOn_coord fun i ↦ (hg i).congr (hsg i)
   refine ⟨⟨s, hs⟩, eq_of_ae_eq_coord (s := s) ?_ ?_⟩
   · intro i
@@ -235,7 +253,32 @@ theorem exists_contMDiffSection_of_ae_eq_chartValueL {w : SobolevSection A μ p 
       fun z hz ↦ (hsg i hz).symm)
   · intro i
     simpa only [ContMDiffSection.coeFn_mk] using
-      chartValueL_ofContMDiffSection_ae A μ p k ⟨s, hs.of_le ENat.LEInfty.out⟩ i
+      chartValueL_ofContMDiffSection_ae A μ p k ⟨s, hs.of_le hkn⟩ i
+
+variable {A μ p k} in
+/-- An element of `W^{k,p}(V)` is the Sobolev class of a `Cᵏ` section if and only if each of its
+components has a representative that is `Cᵏ` on the chart image. -/
+theorem mem_range_ofContMDiffSection_iff {w : SobolevSection A μ p k} :
+    w ∈ range (ofContMDiffSection A μ p k) ↔ ∀ i j, ∃ f : E → ℝ, ContDiffOn ℝ k f (A.image i) ∧
+      (Wkp.value k ((w : A.sectionChartData.SobolevData μ p k) i j) : E → ℝ)
+        =ᵐ[μ.restrict (A.image i)] f := by
+  constructor
+  · rintro ⟨s, rfl⟩ i j
+    exact ⟨_, (LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j)).contDiff.comp_contDiffOn
+      (A.contDiffOn_coord_image s.contMDiff i), SectionChartData.value_ae_eq_repr_coord
+        (chartValueL_ofContMDiffSection_ae A μ p k s i) j⟩
+  · intro h
+    choose f hf hwf using h
+    obtain ⟨s, rfl⟩ := exists_contMDiffSection_of_ae_eq_chartValueL A μ p le_rfl
+      (g := fun i y ↦ ∑ j, f i j y • finBasis ℝ F j)
+      (fun i ↦ ContDiffOn.sum fun j _ ↦ (hf i j).smul contDiffOn_const) fun i ↦ by
+        filter_upwards [A.sectionChartData.chartValueL_apply_ae μ p k i w,
+          ae_all_iff.2 (hwf i)] with y h₁ h₂
+        rw [h₁]
+        exact Finset.sum_congr rfl fun j _ ↦ congrArg (· • finBasis ℝ F j) (h₂ j)
+    exact ⟨_, rfl⟩
+
+end Gluing
 
 end SobolevSection
 

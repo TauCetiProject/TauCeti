@@ -45,6 +45,15 @@ theorem posSemidef_matrix_inner (g : ContMDiffRiemannianMetric IB n F E) (x : B)
   rw [← g.gram_eq_matrix_inner x v]
   exact Matrix.posSemidef_gram ℝ v
 
+/-- The matrix of metric pairings of a finite linearly independent family is positive definite. -/
+theorem posDef_matrix_inner [Finite ι]
+    (g : ContMDiffRiemannianMetric IB n F E) (x : B) {v : ι → E x}
+    (hv : LinearIndependent ℝ v) : (Matrix.of fun i j ↦ g.inner x (v i) (v j)).PosDef := by
+  let _ : Fintype ι := Fintype.ofFinite ι
+  let _ : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
+  rw [← g.gram_eq_matrix_inner x v]
+  exact Matrix.posDef_gram_of_linearIndependent hv
+
 /-- Evaluating the matrix of metric pairings gives the pairing of the corresponding
 linear combinations. -/
 theorem star_dotProduct_matrix_inner_mulVec [Fintype ι]

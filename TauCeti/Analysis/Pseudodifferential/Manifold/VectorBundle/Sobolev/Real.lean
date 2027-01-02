@@ -277,6 +277,26 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimension
   {K' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯}
   {m s q : ℝ}
 
+/-- **The real realization agrees with `D` on smooth sections**, for every target order
+`q ≤ s - m`. It is not a simp lemma, since `hq` occurs on the left only in a proof, so simp could
+not instantiate it; the case `q = s - m` is
+`TauCeti.sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace`. -/
+theorem sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace_of_le
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ) (hq : q ≤ s - m)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯) :
+    (sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+        (complexifyLinearMap_conjEquiv D)
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ hq))
+      (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u) =
+      toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' q (D u) := by
+  apply Subtype.ext
+  rw [coe_sectionChartRealSobolevExtension_apply, coe_toSectionChartRealSobolevSpace_apply,
+    coe_toSectionChartRealSobolevSpace_apply,
+    sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ hq,
+    complexifyLinearMap_oneTmulLinearMap]
+
 /-- **The real realization agrees with `D` on smooth sections.** -/
 @[simp]
 theorem sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace
@@ -289,12 +309,9 @@ theorem sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace
         (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ
           (le_refl (s - m))))
       (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u) =
-      toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m) (D u) := by
-  apply Subtype.ext
-  rw [coe_sectionChartRealSobolevExtension_apply, coe_toSectionChartRealSobolevSpace_apply,
-    coe_toSectionChartRealSobolevSpace_apply,
-    sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ (le_refl (s - m)),
-    complexifyLinearMap_oneTmulLinearMap]
+      toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m) (D u) :=
+  sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace_of_le he ψ t ρ hρ b hb he' φ t' χ
+    hχ b' hb' hD hψ hρψ s le_rfl u
 
 /-- Extensions of operators `D ∘ K = K' ∘ D` compose to the same operator. -/
 private theorem sectionChartSobolevExtension_comp_eq_comp

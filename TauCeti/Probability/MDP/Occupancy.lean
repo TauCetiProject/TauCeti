@@ -25,7 +25,10 @@ and integrating a bounded function against it averages the discounted laws of th
 the state at time `n` of the trajectory of `π` lies in `t`
 (`MDP.occupancy_apply_eq_tsum_trajLaw`), and on a finite state space its masses at the points are
 the entries of the row vector `(1 - γ) e_s (1 - γ P^π)⁻¹`, the visitation vector `MDP.visitation`
-of the weight table of `π` (`MDP.occupancy_real_singleton`).
+of the weight table of `π` (`MDP.occupancy_real_singleton`). If `π` moves deterministically along
+`f`, the visit to `f^[n] s` at time `n` contributes the weight `(1 - γ) γ ^ n`, and the mass at a
+state is the sum of the contributions of all visits to it
+(`MDP.occupancy_eq_sum_smul_dirac_iterate`).
 
 The occupancy measure turns the comparison of a bounded function `v` with the value `V^π` into
 an average of the one-step defect `T^π v - v` of `v` (`MDP.value_sub_eq_integral_occupancy`):
@@ -38,7 +41,8 @@ it is the **performance difference lemma** (`MDP.value_sub_value_eq_integral_occ
 difference of the values of `π` and `σ` is `(1 - γ)⁻¹` times the occupancy average under `π` of
 the `π`-mean of the advantage `Q^σ(t, a) - V^σ t` of `σ`, where
 `Q^σ(t, a) = reward t a + γ ∫ V^σ d(trans t a)`. This is the countable-state, measure-theoretic
-counterpart of the matrix identity `MDP.objective_sub_objective` for finite weight tables.
+counterpart of the matrix identity `MDP.objective_sub_objective` for finite weight tables. The
+`π`-mean of the advantage of `π` itself is `0` (`MDP.sum_toReal_mul_sub_value_eq_zero`).
 
 ## References
 
@@ -99,6 +103,16 @@ theorem occupancy_zero (π : S → PMF A) (s : S) : M.occupancy 0 π s = Measure
   ext t
   rw [occupancy_apply, tsum_eq_single 0 fun n hn ↦ by simp [zero_pow hn]]
   simp
+
+/-- If from every state `s` each action that `π` may play leads to the state `f s`, then the
+occupancy measure of `π` from `s` is the sum over `n` of the point masses at `f^[n] s` with the
+weights `(1 - γ) γ ^ n`. -/
+theorem occupancy_eq_sum_smul_dirac_iterate {π : S → PMF A} {f : S → S}
+    (h : ∀ s, ∀ a ∈ (π s).support, M.trans s a = PMF.pure (f s)) (γ : ℝ≥0) (s : S) :
+    M.occupancy γ π s = (1 - (γ : ℝ≥0∞)) • Measure.sum fun n ↦
+      (γ : ℝ≥0∞) ^ n • Measure.dirac (f^[n] s) := by
+  simp only [occupancy_def, M.stationaryKernel_eq_deterministic h, Kernel.deterministic_pow,
+    Kernel.deterministic_apply]
 
 /-- The sum of the laws `(κ^π) ^ n s` weighted by `γ ^ n` has total mass `(1 - γ)⁻¹`. -/
 private theorem sum_pow_smul_stationaryKernel_univ (γ : ℝ≥0) (π : S → PMF A) (s : S) :

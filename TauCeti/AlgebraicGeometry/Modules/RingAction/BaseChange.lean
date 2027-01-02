@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Modules.RingAction
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.RingTheory.TensorProduct.BaseChange.OfId
+
+/-!
+# Sections over `𝒪_S ⊗ R` under restriction and base change
+
+Let `M` be a sheaf of modules on a scheme `S` with an action `act : R →+* End M` of a ring `R`. The
+sections of `M` over an open `U` form a module over `Γ(S, U) ⊗[ℤ] R`. This file compares these
+modules along the restriction to an open `V ≤ U` and along a morphism `f : T ⟶ S`: for opens
+`V ≤ f⁻¹ U`, pulling back sections of `M` over `U` to sections of `f^* M` over `V` is semilinear
+along the ring map `Γ(S, U) ⊗ R → Γ(T, V) ⊗ R`, `s ⊗ r ↦ f^* s ⊗ r`. This ring map is a base change
+along `Γ(S, U) → Γ(T, V)` (`Algebra.TensorProduct.isBaseChange_map_ofId`).
+
+If `M` is quasi-coherent and `U`, `V` are affine, then the sections of `f^* M` over `V` are also the
+base change of the sections of `M` over `U`
+(`AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSectionsLE_appLE`). In that case, properties of
+modules over `𝒪_S ⊗ R` that are stable under base change, such as being free or projective, pass
+from `M` to `f^* M`.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Modules.pullbackSectionsLE_sectionsTensorModule_smul`: pulling back
+  sections is semilinear along `Γ(S, U) ⊗ R → Γ(T, V) ⊗ R`.
+* `AlgebraicGeometry.Scheme.Modules.map_sectionsTensorModule_smul`: restricting sections to
+  `V ≤ U` is semilinear along `Γ(S, U) ⊗ R → Γ(S, V) ⊗ R`.
+-/
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+
+universe u
+
+noncomputable section
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {S : Scheme.{u}} {M : S.Modules} {R : Type*} [Ring R]
+
+/-- **Pullback of sections over `𝒪_S ⊗ R`**: let `U` be an open of `S` and `V ≤ f⁻¹ U` an open
+of `T`. Pulling back sections of `M` over `U` to sections of `f^* M` over `V` is semilinear along
+the ring map `Γ(S, U) ⊗ R → Γ(T, V) ⊗ R` induced by `f`. The algebra structure of `Γ(T, V)` over
+`Γ(S, U)`, which must be given by `f.appLE U V hVU`, is a caller parameter. -/
+theorem pullbackSectionsLE_sectionsTensorModule_smul (act : R →+* End M) {T : Scheme.{u}}
+    (f : T ⟶ S) {U : S.Opens} {V : T.Opens} (hVU : V ≤ f ⁻¹ᵁ U) [Algebra Γ(S, U) Γ(T, V)]
+    (hA : ∀ s, algebraMap Γ(S, U) Γ(T, V) s = f.appLE U V hVU s) (t : Γ(S, U) ⊗[ℤ] R)
+    (m : Γ(M, U)) :
+    letI := sectionsTensorModule act U
+    letI := sectionsTensorModule (pullbackAction act f) V
+    f.pullbackSectionsLE M U V hVU (t • m) =
+      Algebra.TensorProduct.map (Algebra.ofId Γ(S, U) Γ(T, V)) (.id ℤ R) t •
+        f.pullbackSectionsLE M U V hVU m := by
+  rw [sectionsTensorModule_smul, sectionsTensorModule_smul,
+    Algebra.TensorProduct.map_ofId_apply_eq_map_apply (f.appLE U V hVU).hom.toIntAlgHom hA]
+  exact pullbackSectionsLE_sectionsTensorAction act f hVU t m
+
+/-- **Restriction of sections over `𝒪_S ⊗ R`**: for opens `V ≤ U` of `S`, restricting sections of
+`M` from `U` to `V` is semilinear along the ring map `Γ(S, U) ⊗ R → Γ(S, V) ⊗ R` induced by
+restriction. The algebra structure of `Γ(S, V)` over `Γ(S, U)`, which must be given by restriction,
+is a caller parameter. -/
+theorem map_sectionsTensorModule_smul (act : R →+* End M) {U V : S.Opens} (hVU : V ≤ U)
+    [Algebra Γ(S, U) Γ(S, V)]
+    (hA : ∀ s, algebraMap Γ(S, U) Γ(S, V) s = S.presheaf.map (homOfLE hVU).op s)
+    (t : Γ(S, U) ⊗[ℤ] R) (m : Γ(M, U)) :
+    letI := sectionsTensorModule act U
+    letI := sectionsTensorModule act V
+    M.presheaf.map (homOfLE hVU).op (t • m) =
+      Algebra.TensorProduct.map (Algebra.ofId Γ(S, U) Γ(S, V)) (.id ℤ R) t •
+        M.presheaf.map (homOfLE hVU).op m := by
+  rw [sectionsTensorModule_smul, sectionsTensorModule_smul]
+  induction t using TensorProduct.inductionOn with
+  | tmul s r =>
+    rw [sectionsTensorAction_tmul_apply, Algebra.TensorProduct.map_tmul,
+      sectionsTensorAction_tmul_apply, Scheme.Modules.map_smul, Algebra.ofId_apply, hA,
+      AlgHom.id_apply, Hom.naturality_apply]
+  | add s t hs ht =>
+    rw [map_add, map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, map_add, hs, ht]
+
+end AlgebraicGeometry.Scheme.Modules

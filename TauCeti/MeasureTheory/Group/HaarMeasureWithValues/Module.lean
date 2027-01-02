@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 
 /-!
@@ -55,8 +57,16 @@ action of `G`.
 * `TauCeti.HaarMeasureWithValues.apply_op_smul`: `μ(K g) = χ_G(g) μ(K)` for every compact open `K`.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_of_mem`: `χ_G` is trivial on every
   compact open subgroup, also when its pro-order is not invertible.
+* `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_of_mem_commutator`,
+  `TauCeti.HaarMeasureWithValues.rightTranslation_apply_of_mem_commutator`: `χ_G` is trivial on the
+  commutator subgroup, whose elements therefore preserve every Haar measure.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_rightTranslationCharacter`: `χ_G` is smooth.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq`: `χ_G` does not depend on `U₀`.
+* `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_eq_zpow`: if conjugation by `g`
+  has modulus `q ^ k`, for a natural number `q` whose image in `A` is a unit `u`, then
+  `χ_G(g) = u ^ (-k)`.
+* `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq_one`: if all conjugations have modulus
+  `1`, then `χ_G` is trivial.
 * `TauCeti.HaarMeasureWithValues.coe_rightTranslationCharacter_apply_eq_relIndex`: the index
   formula for `χ_G(g)`.
 
@@ -295,6 +305,81 @@ theorem coe_rightTranslationCharacter_apply_eq_relIndex (g : G) :
   rw [coe_rightTranslationCharacter_apply, hcoset, apply_smul,
     normalized_apply_toCompactOpens]
 
+/-- The character of right translation is trivial on the commutator subgroup, also when `A` is not
+commutative. -/
+theorem rightTranslationCharacter_apply_of_mem_commutator {g : G} (hg : g ∈ commutator G) :
+    rightTranslationCharacter A hU₀ h g = 1 := by
+  refine MonoidHom.mem_ker.1 (Subgroup.commutator_le.2 (fun x _ y _ ↦ ?_) hg)
+  rw [MonoidHom.mem_ker, map_commutatorElement, commutatorElement_eq_one_iff_commute,
+    ← Commute.units_val_iff]
+  -- By the index formula the values are quotients of natural numbers, hence central.
+  rw [coe_rightTranslationCharacter_apply_eq_relIndex]
+  exact (Nat.cast_commute _ _).mul_left (Nat.commute_cast _ _).ringInverse_right.symm
+
+include hU₀ h in
+/-- **Products of commutators preserve the Haar measures** under right translation: `μ(K g) = μ(K)`
+for `g` in the commutator subgroup. -/
+theorem rightTranslation_apply_of_mem_commutator {g : G} (hg : g ∈ commutator G)
+    (μ : HaarMeasureWithValues A G) : rightTranslation A A G g μ = μ := by
+  rw [rightTranslation_apply_eq_smul hU₀ h,
+    rightTranslationCharacter_apply_of_mem_commutator hU₀ h hg, Units.val_one, one_smul]
+
 end Character
+
+section Modulus
+
+variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [Semiring A]
+  {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (h : HasUnitProOrder A U₀)
+
+/-- **The character of right translation in terms of the modulus of conjugation.** If conjugation by
+`g` has modulus `q ^ k` and `u` is a unit of `A` with `u = q`, then `χ_G(g) = u ^ (-k)`. -/
+theorem rightTranslationCharacter_apply_eq_zpow {q : ℕ} {u : Aˣ} (hu : (u : A) = q) {g : G}
+    {k : ℤ} (hk : ContinuousAut.modulus G (ContinuousAut.conj g) = (q : ℚ≥0) ^ k) :
+    rightTranslationCharacter A hU₀ h g = u ^ (-k) := by
+  -- If `q = 0`, the unit `u` is `0`, so `A` is trivial.
+  obtain rfl | hq := eq_or_ne q 0
+  · have : Subsingleton A := subsingleton_of_zero_eq_one <| (isUnit_zero_iff.1 <| by
+      simpa [hu] using u.isUnit)
+    exact Subsingleton.elim _ _
+  let U : CompactOpenSubgroup G := ⟨U₀, hU₀⟩
+  let V : OpenSubgroup G := (ContinuousAut.conj g⁻¹ • U).toOpenSubgroup
+  have hV : (V : Subgroup G) = ConjAct.toConjAct g⁻¹ • (U₀ : Subgroup G) :=
+    ContinuousAut.conj_smul_compactOpenSubgroup_toSubgroup g⁻¹ U
+  have hmap : (U₀ : Subgroup G).map (ContinuousAut.conj g⁻¹).toMulEquiv.toMonoidHom = V :=
+    (ContinuousAut.smul_compactOpenSubgroup_toSubgroup (ContinuousAut.conj g⁻¹) U).symm
+  -- The numerator and the denominator of the index formula have the ratio `q ^ (-k)`.
+  have hab : ((U₀ : Subgroup G).relIndex V : ℚ≥0) =
+      (q : ℚ≥0) ^ (-k) * (V : Subgroup G).relIndex U₀ := by
+    have hne : ((V : Subgroup G).relIndex U₀ : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.2
+      (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact V.isOpen hU₀)
+    have hratio := ContinuousAut.modulus_apply_eq_indexRatio (ContinuousAut.conj g⁻¹) U₀.isOpen hU₀
+    rw [hmap, map_inv, map_inv, hk, ← zpow_neg, Subgroup.indexRatio_def] at hratio
+    exact ((eq_div_iff hne).1 hratio).symm
+  refine Units.ext ?_
+  rw [coe_rightTranslationCharacter_apply_eq_relIndex, ← hV]
+  suffices ((U₀ : Subgroup G).relIndex V : A) =
+      (u ^ (-k) : Aˣ) * ((V : Subgroup G).relIndex U₀ : A) by
+    rw [this, Ring.mul_inverse_cancel_right _ _ (h.isUnit_relIndex_openSubgroup hU₀ V)]
+  obtain ⟨n, hn | hn⟩ := (-k).eq_nat_or_neg
+  · rw [hn, zpow_natCast] at hab
+    have key : (U₀ : Subgroup G).relIndex V = q ^ n * (V : Subgroup G).relIndex U₀ :=
+      mod_cast hab
+    simp [hn, key, hu]
+  · rw [hn, zpow_neg, zpow_natCast, eq_inv_mul_iff_mul_eq₀ (by positivity)] at hab
+    have key : q ^ n * (U₀ : Subgroup G).relIndex V = (V : Subgroup G).relIndex U₀ :=
+      mod_cast hab
+    rw [hn, zpow_neg, Units.eq_inv_mul_iff_mul_eq]
+    simp [← key, hu]
+
+/-- If every conjugation of `G` has modulus `1`, the character of right translation is trivial:
+right translations preserve the Haar measures with values in `A`. -/
+theorem rightTranslationCharacter_eq_one
+    (hG : ∀ g : G, ContinuousAut.modulus G (ContinuousAut.conj g) = 1) :
+    rightTranslationCharacter A hU₀ h = 1 :=
+  MonoidHom.ext fun g ↦ by
+    rw [rightTranslationCharacter_apply_eq_zpow hU₀ h (q := 1) (u := 1) (k := 0)
+      (by simp) (by simp [hG]), neg_zero, zpow_zero, one_apply]
+
+end Modulus
 
 end TauCeti.HaarMeasureWithValues

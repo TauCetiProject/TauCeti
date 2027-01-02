@@ -70,6 +70,8 @@ singularity of `log (1 - t z)` along a real ray into `|log |t - Re(z⁻¹)||`.
   for a single `z`, with its `n`-th partial sum `∑ j ∈ Icc 1 n, z ^ j / j`.
 * `Complex.norm_log_one_sub_div_inv_sub_sum_Icc_le`: the same truncation error at `z = w / p`,
   for `‖w‖ ≤ 1` and a natural number `p ≥ 2`, bounded by `2 / p ^ (n + 1)`.
+* `Complex.norm_sub_log_one_add_sub_sq_add_cube_le`: for `‖t‖ ≤ 1 / 2`, `t - log (1 + t)` differs
+  from `t ^ 2 / 2 - t ^ 3 / 3` by at most `‖t‖ ^ 4 / 2`.
 * `Complex.one_sub_div_natCast_ne_zero`: for `‖w‖ ≤ 1` and a natural number `p > 1`, the factor
   `1 - w / p` is nonzero.
 * `Complex.hasSum_taylorSeries_log'`: `log (1 + z) = ∑ₙ (-1) ^ n z ^ (n + 1) / (n + 1)` for
@@ -90,6 +92,8 @@ singularity of `log (1 - t z)` along a real ray into `|log |t - Re(z⁻¹)||`.
   `z (log (z + c) - log z) → c` as `z → ∞`.
 * `Complex.tendsto_log_add_sub_log`: the unscaled logarithm difference tends to zero
   on those sectors.
+* `Complex.isBigO_log_of_isBigO_sub_one`, `Complex.isBigO_log_sub_sub_one_sq`: if `v → 1` and
+  `v - 1 = O(r)`, then `log v = O(r)` and `log v = v - 1 + O(r ^ 2)`.
 -/
 
 public section
@@ -213,6 +217,24 @@ theorem norm_log_one_sub_inv_sub_sum_Icc_le (n : ℕ) {z : ℂ} (hz : ‖z‖ < 
     simp only [Nat.add_sub_cancel, Nat.add_comm 1, Nat.cast_add, Nat.cast_one]
   rw [hsum, ← neg_logTaylor_succ_neg_eq_sum]
   simpa only [sub_neg_eq_add] using norm_log_one_sub_inv_add_logTaylor_neg_le n hz
+
+/-- The third-order Taylor remainder of `t - log (1 + t)`: for `‖t‖ ≤ 1 / 2`, this function is
+`t ^ 2 / 2 - t ^ 3 / 3` up to an error of at most `‖t‖ ^ 4 / 2`. -/
+theorem norm_sub_log_one_add_sub_sq_add_cube_le {t : ℂ} (ht : ‖t‖ ≤ 1 / 2) :
+    ‖t - log (1 + t) - t ^ 2 / 2 + t ^ 3 / 3‖ ≤ ‖t‖ ^ 4 / 2 := by
+  have h := norm_log_sub_logTaylor_le 3 (z := t) (by linarith)
+  have hT : logTaylor (3 + 1) t = t - t ^ 2 / 2 + t ^ 3 / 3 := by
+    simp [logTaylor, Finset.sum_range_succ]
+    ring
+  have hinv : (1 - ‖t‖)⁻¹ ≤ 2 := by
+    rw [inv_le_comm₀ (by linarith) two_pos]
+    linarith
+  rw [hT, norm_sub_rev] at h
+  calc ‖t - log (1 + t) - t ^ 2 / 2 + t ^ 3 / 3‖
+      = ‖t - t ^ 2 / 2 + t ^ 3 / 3 - log (1 + t)‖ := by ring_nf
+    _ ≤ ‖t‖ ^ (3 + 1) * (1 - ‖t‖)⁻¹ / ((3 : ℕ) + 1) := h
+    _ ≤ ‖t‖ ^ (3 + 1) * 2 / ((3 : ℕ) + 1) := by gcongr
+    _ = ‖t‖ ^ 4 / 2 := by push_cast; ring
 
 /-- For `2 ≤ p` and `‖w‖ ≤ 1`, the partial sum of the Taylor series of `log (1 - w / p)⁻¹` up to
 degree `K` is within `2 / p ^ (K + 1)` of it. This is the local comparison at a single prime in an
@@ -418,5 +440,25 @@ theorem tendsto_log_add_sub_log (c : ℂ) {δ : ℝ} (hδ : 0 < δ) :
     (f := fun z : ℂ => z)
   · simpa only [smul_eq_mul] using (tendsto_mul_log_add_sub_log c hδ).norm.isBoundedUnder_le
   · exact tendsto_id.mono_left inf_le_left
+
+open Filter Topology Asymptotics in
+/-- If `v → 1`, then a bound for `v - 1` is a bound for `log v`. -/
+theorem isBigO_log_of_isBigO_sub_one {α F : Type*} [Norm F] {l : Filter α} {v : α → ℂ}
+    {r : α → F} (hv1 : Tendsto v l (𝓝 1)) (hv : (fun x ↦ v x - 1) =O[l] r) :
+    (fun x ↦ log (v x)) =O[l] r := by
+  have h := (hasDerivAt_log one_mem_slitPlane).isBigO_sub.comp_tendsto hv1
+  simp only [Function.comp_def, log_one, sub_zero] at h
+  exact h.trans hv
+
+open Filter Topology Asymptotics in
+/-- If `v → 1` and `v - 1 = O(r)`, then `log v = v - 1 + O(r ^ 2)`. -/
+theorem isBigO_log_sub_sub_one_sq {α R : Type*} [NormedRing R] [NormMulClass R]
+    {l : Filter α} {v : α → ℂ} {r : α → R} (hv1 : Tendsto v l (𝓝 1))
+    (hv : (fun x ↦ v x - 1) =O[l] r) :
+    (fun x ↦ log (v x) - (v x - 1)) =O[l] fun x ↦ r x ^ 2 := by
+  have h0 : Tendsto (fun x ↦ v x - 1) l (𝓝 0) := by simpa using hv1.sub_const 1
+  have hsq : (fun x ↦ (v x - 1) ^ 2) =O[l] fun x ↦ r x ^ 2 := by
+    simpa only [sq] using hv.mul hv
+  exact ((log_sub_self_isBigO.comp_tendsto h0).trans hsq).congr_left fun x ↦ by simp
 
 end Complex

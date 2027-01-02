@@ -8,7 +8,10 @@ module
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.PolynomialGaloisGroup
 public import TauCeti.RingTheory.Polynomial.Factors
-import TauCeti.GroupTheory.Perm.PermCongr
+public import TauCeti.RingTheory.PowerBasis
+public import TauCeti.Algebra.GroupAction.AlgHom
+import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Algebra.GroupAction.PermutationRepresentation
 import TauCeti.GroupTheory.Perm.Recognition
 
 /-!
@@ -148,6 +151,36 @@ theorem _root_.Polynomial.Gal.map_range_galActionHom (E' : Type w) [Field E'] [A
   ext g x
   rw [MonoidHom.comp_apply, Gal.galActionHom_eq_permCongr p E E' g]
   simp only [MulEquiv.coe_toMonoidHom, Equiv.permCongrHom_coe]
+
+/-- Evaluating an algebra map on a power basis generator intertwines postcomposition by
+an automorphism of a splitting extension with the action of its restriction on the roots. -/
+@[simp]
+theorem _root_.PowerBasis.liftEquivRootSet_smul {K : Type*} [Ring K] [Algebra F K]
+    (pb : PowerBasis F K) (E : Type*) [Field E] [Algebra F E]
+    [Fact (((minpoly F pb.gen).map (algebraMap F E)).Splits)] (σ : Gal(E/F)) (φ : K →ₐ[F] E) :
+    pb.liftEquivRootSet E (σ • φ) =
+      Gal.restrict (minpoly F pb.gen) E σ • pb.liftEquivRootSet E φ := by
+  apply Subtype.ext
+  simp
+
+open Equiv MulAction in
+/-- Evaluating algebra maps on a power basis generator identifies the permutation image
+of the automorphisms of a normal splitting extension with the Galois image on the roots
+of the generator's minimal polynomial. -/
+theorem _root_.PowerBasis.map_range_toPermHom_liftEquivRootSet {K : Type*} [Ring K] [Algebra F K]
+    (pb : PowerBasis F K) (E : Type*) [Field E] [Algebra F E] [Normal F E]
+    [Fact (((minpoly F pb.gen).map (algebraMap F E)).Splits)] :
+    (toPermHom Gal(E/F) (K →ₐ[F] E)).range.map (pb.liftEquivRootSet E).permCongrHom.toMonoidHom =
+      (Gal.galActionHom (minpoly F pb.gen) E).range := by
+  let q := minpoly F pb.gen
+  have hcomp : permutationRepresentation (G := Gal(E/F)) (pb.liftEquivRootSet E) =
+      (Gal.galActionHom q E).comp (Gal.restrict q E) := by
+    apply permutationRepresentation_eq_of_map_smul
+    intro σ φ
+    rw [MonoidHom.comp_apply, Gal.galActionHom, toPermHom_apply, toPerm_apply,
+      pb.liftEquivRootSet_smul]
+  rw [← range_permutationRepresentation, hcomp, MonoidHom.range_comp_of_surjective _ _
+    (Gal.restrict_surjective q E)]
 
 /-- Two roots of `p` lie in the same Galois orbit exactly when their minimal polynomials over the
 base field agree. -/

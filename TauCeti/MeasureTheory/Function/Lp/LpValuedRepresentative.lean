@@ -14,8 +14,9 @@ import TauCeti.MeasureTheory.Function.Lp.Indicator
 An element `Φ` of the Bochner space `L^p(ρ; L^r(μ))` is a class of functions `α → L^r(μ)`. A family
 `G : α → L^s(μ)` for a second exponent `s` represents `Φ` when `Φ(b) = G(b)` almost everywhere for
 almost every `b`. Such representatives are unique almost everywhere
-(`MeasureTheory.Lp.ae_eq_of_ae_ae_eq`) and are compatible with addition and scalar multiplication
-(`MeasureTheory.Lp.ae_ae_eq_add`, `MeasureTheory.Lp.ae_ae_eq_smul`).
+(`MeasureTheory.Lp.ae_eq_of_ae_ae_eq`) and are compatible with zero, addition, subtraction and
+scalar multiplication (`MeasureTheory.Lp.ae_ae_eq_zero`, `MeasureTheory.Lp.ae_ae_eq_add`,
+`MeasureTheory.Lp.ae_ae_eq_sub`, `MeasureTheory.Lp.ae_ae_eq_smul`).
 
 The elements with a representative integrable for `ρ` form the submodule
 `MeasureTheory.Lp.integrableRepSubmodule 𝕜 F r μ p ρ s`. For finite `p` and `r` and Lebesgue-type
@@ -49,6 +50,14 @@ theorem ae_eq_of_ae_ae_eq {Φ : Lp (Lp F r μ) p ρ} {G H : α → Lp F s μ}
   filter_upwards [hG, hH] with b h₁ h₂
   exact Lp.ext (h₁.symm.trans h₂)
 
+variable (F r μ p ρ s) in
+/-- The zero family represents `0 ∈ L^p(ρ; L^r(μ))`. -/
+theorem ae_ae_eq_zero :
+    ∀ᵐ b ∂ρ, ((0 : Lp (Lp F r μ) p ρ) b : X → F) =ᵐ[μ] (0 : α → Lp F s μ) b := by
+  filter_upwards [Lp.coeFn_zero (Lp F r μ) p ρ] with b hb
+  rw [hb]
+  exact (Lp.coeFn_zero F r μ).trans (Lp.coeFn_zero F s μ).symm
+
 /-- If `G` and `H` represent `Φ, Ψ ∈ L^p(ρ; L^r(μ))`, then `G + H` represents `Φ + Ψ`. -/
 theorem ae_ae_eq_add {Φ Ψ : Lp (Lp F r μ) p ρ} {G H : α → Lp F s μ}
     (hG : ∀ᵐ b ∂ρ, (Φ b : X → F) =ᵐ[μ] G b) (hH : ∀ᵐ b ∂ρ, (Ψ b : X → F) =ᵐ[μ] H b) :
@@ -56,6 +65,14 @@ theorem ae_ae_eq_add {Φ Ψ : Lp (Lp F r μ) p ρ} {G H : α → Lp F s μ}
   filter_upwards [Lp.coeFn_add Φ Ψ, hG, hH] with b hb h₁ h₂
   rw [hb]
   exact (Lp.coeFn_add_ae_eq_of_ae_eq h₁ h₂).trans (Lp.coeFn_add (G b) (H b)).symm
+
+/-- If `G` and `H` represent `Φ, Ψ ∈ L^p(ρ; L^r(μ))`, then `G - H` represents `Φ - Ψ`. -/
+theorem ae_ae_eq_sub {Φ Ψ : Lp (Lp F r μ) p ρ} {G H : α → Lp F s μ}
+    (hG : ∀ᵐ b ∂ρ, (Φ b : X → F) =ᵐ[μ] G b) (hH : ∀ᵐ b ∂ρ, (Ψ b : X → F) =ᵐ[μ] H b) :
+    ∀ᵐ b ∂ρ, ((Φ - Ψ) b : X → F) =ᵐ[μ] (G - H) b := by
+  filter_upwards [Lp.coeFn_sub Φ Ψ, hG, hH] with b hb h₁ h₂
+  rw [hb]
+  exact (Lp.coeFn_sub_ae_eq_of_ae_eq h₁ h₂).trans (Lp.coeFn_sub (G b) (H b)).symm
 
 /-- If `G` represents `Φ ∈ L^p(ρ; L^r(μ))`, then `c • G` represents `c • Φ`. -/
 theorem ae_ae_eq_smul {Φ : Lp (Lp F r μ) p ρ} {G : α → Lp F s μ}
@@ -75,12 +92,7 @@ def integrableRepSubmodule : Submodule 𝕜 (Lp (Lp F r μ) p ρ) where
   add_mem' := by
     rintro Φ Ψ ⟨G, hG, hΦ⟩ ⟨H, hH, hΨ⟩
     exact ⟨G + H, hG.add hH, ae_ae_eq_add hΦ hΨ⟩
-  zero_mem' := ⟨0, integrable_zero _ _ _, by
-    filter_upwards [Lp.coeFn_zero (Lp F r μ) p ρ] with b hb
-    rw [hb]
-    filter_upwards [Lp.coeFn_zero F r μ, Lp.coeFn_zero F s μ] with x h₁ h₂
-    simp only [Pi.zero_apply] at h₁ h₂ ⊢
-    rw [h₁, h₂]⟩
+  zero_mem' := ⟨0, integrable_zero _ _ _, ae_ae_eq_zero F r μ p ρ s⟩
   smul_mem' := by
     rintro c Φ ⟨G, hG, hΦ⟩
     exact ⟨c • G, hG.smul c, ae_ae_eq_smul hΦ c⟩

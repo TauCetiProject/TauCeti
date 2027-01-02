@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
+public import TauCeti.NumberTheory.LocalField.ProP.SqrtNegTwo
+public import TauCeti.NumberTheory.LocalField.WorkedExamples.DyadicSqrt.Two
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Exceptional
 public import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
-import TauCeti.NumberTheory.Cyclotomic.RootsOfUnity
-import TauCeti.RingTheory.RootsOfUnity.Eighth
 
 /-!
 # Checks for exceptional fields
@@ -24,6 +27,9 @@ import TauCeti.RingTheory.RootsOfUnity.Eighth
   not the absence of `i`.
 * A field of positive characteristic is not exceptional, and neither is `ℝ`, although complex
   conjugation inverts all its roots of unity: the real-place criterion needs a number field.
+* `ℚ_2` and `ℚ_2(√2)` are exceptional, but `ℚ_2(√-2)` is not. Both quadratic extensions are totally
+  ramified of discriminant `8` up to a unit, so exceptionality is not determined by the
+  ramification.
 
 Weibel's *K-book* (Chapter VI, the remarks following Proposition 2.3) counts `ℝ` among the
 exceptional fields; under the definition, which asks for noncyclic Galois groups
@@ -75,13 +81,10 @@ theorem isSquare_neg_two : IsSquare (-2 : QuadraticAlgebra ℚ (-2) 0) :=
 
 /-- The field `ℚ(√-2)` contains no square root of `-1`: it would give a primitive eighth root of
 unity, of degree `4` over `ℚ`. -/
-theorem not_isSquare_neg_one_sqrtNegTwo : ¬ IsSquare (-1 : QuadraticAlgebra ℚ (-2) 0) := fun h ↦ by
-  obtain ⟨x, hx⟩ := h.exists_sq
-  obtain ⟨s, hs⟩ := isSquare_neg_two.exists_sq
-  have hζ := isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs.symm
-  have h := hζ.lcm_totient_le_finrank_rat hζ
-  rw [QuadraticAlgebra.finrank_eq_two] at h
-  exact absurd h (by decide)
+theorem not_isSquare_neg_one_sqrtNegTwo : ¬ IsSquare (-1 : QuadraticAlgebra ℚ (-2) 0) :=
+  not_isSquare_neg_one_of_irreducible_cyclotomic_eight_of_isSquare_two_or_neg_two (K := ℚ)
+    (Polynomial.cyclotomic.irreducible_rat (by norm_num))
+    (by rw [QuadraticAlgebra.finrank_eq_two]; norm_num) (.inr isSquare_neg_two)
 
 example : ¬ IsExceptional (QuadraticAlgebra ℚ (-2) 0) :=
   IsExceptional.not_of_sqrt_neg_two_mem isSquare_neg_two
@@ -102,5 +105,80 @@ example : ¬ IsExceptional ℝ := by
   exact (LinearMap.finrank_le_finrank_of_injective (f := (IsAlgClosed.lift :
     CyclotomicField (2 ^ ν) ℝ →ₐ[ℝ] ℂ).toLinearMap) (RingHom.injective _)).trans
     Complex.finrank_real_complex.le
+
+section PadicTwo
+
+example : IsExceptional ℚ_[2] := .ratPadic_two
+
+section SqrtTwoPadic
+
+open DyadicSqrtTwo
+
+/-- Some automorphism of `ℚ_2(√2, μ₁₆) / ℚ_2(√2)` inverts the sixteenth roots of unity: an
+automorphism over `ℚ_2` inverting them fixes `√2 = ζ₈ + ζ₈⁻¹`. -/
+private theorem exists_apply_eq_inv_dyadicSqrtTwo (L : Type*) [Field L]
+    [Algebra DyadicSqrtTwo L] [IsCyclotomicExtension {2 ^ 4} DyadicSqrtTwo L] :
+    ∃ σ : Gal(L/DyadicSqrtTwo), ∀ x : L, x ^ 2 ^ 4 = 1 → σ x = x⁻¹ := by
+  let F := DyadicSqrtTwo
+  let Ω := AlgebraicClosure F
+  have : Algebra.IsAlgebraic ℚ_[2] Ω := .trans ℚ_[2] F Ω
+  have : Normal ℚ_[2] Ω := (inferInstance : IsAlgClosure ℚ_[2] Ω).normal
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω (2 ^ 4)
+  obtain ⟨σ, hσ⟩ := (hζ.exists_apply_eq_inv_iff_aeval_inv_of_normal (F := ℚ_[2])).2
+    ((hζ.exists_apply_eq_inv_iff_aeval_inv _).1
+      (IsExceptional.ratPadic_two.exists_apply_eq_inv 4 (CyclotomicField (2 ^ 4) ℚ_[2])))
+  -- The square of `ζ ^ 2 + ζ⁻¹ ^ 2` is `2`, so this element is `√2` or `-√2`, and `σ` fixes it.
+  set t := algebraMap F Ω sqrtTwo with ht
+  have h8 : ζ ^ 8 = -1 :=
+    (hζ.pow (by norm_num) (by norm_num : 2 ^ 4 = 8 * 2)).eq_neg_one_of_two_right
+  have hζ0 : ζ ≠ 0 := hζ.ne_zero (by norm_num)
+  have hsq : t ^ 2 = (ζ ^ 2 + ζ⁻¹ ^ 2) ^ 2 := by
+    rw [ht, ← map_pow, sqrtTwo_sq, map_ofNat]
+    field_simp
+    linear_combination -h8
+  have hσt : σ t = t := by
+    rcases sq_eq_sq_iff_eq_or_eq_neg.1 hsq with h | h <;>
+      simp only [h, map_neg, map_add, map_pow, map_inv₀, hσ ζ hζ.pow_eq_one, inv_inv, add_comm]
+  have hσF : (σ : Ω →ₐ[ℚ_[2]] Ω).comp (IsScalarTower.toAlgHom ℚ_[2] F Ω) =
+      IsScalarTower.toAlgHom ℚ_[2] F Ω :=
+    IntermediateField.algHom_ext_of_adjoin_eq_top adjoin_sqrtTwo_eq_top (by
+      rintro _ rfl
+      rw [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, AlgEquiv.coe_toAlgHom]
+      exact hσt)
+  let τ : Gal(Ω/F) := .ofCommutes σ.toRingEquiv fun x ↦ DFunLike.congr_fun hσF x
+  exact (hζ.exists_apply_eq_inv_iff_aeval_inv L).2
+    (hζ.exists_apply_eq_inv_iff_aeval_inv_of_normal.1 ⟨τ, hσ⟩)
+
+/-- **`ℚ_2(√2)` is exceptional.** The Galois group of `ℚ_2(√2, μ₁₆) / ℚ_2(√2)` has order `4` and
+contains an automorphism inverting the sixteenth roots of unity. -/
+theorem isExceptional_dyadicSqrtTwo : IsExceptional DyadicSqrtTwo := by
+  let F := DyadicSqrtTwo
+  have h2 : IsSquare (2 : F) ∨ IsSquare (-2 : F) := .inl isSquare_two
+  let E := CyclotomicField 4 F
+  have : IsCyclotomicExtension {4} F E := CyclotomicField.isCyclotomicExtension 4 F
+  have : IsCyclotomicExtension {2 ^ 2} F E := CyclotomicField.isCyclotomicExtension 4 F
+  let L := CyclotomicField (2 ^ 4) F
+  have : IsGalois F L := IsCyclotomicExtension.isGalois {2 ^ 4} F L
+  have : FiniteDimensional F L := IsCyclotomicExtension.finiteDimensional {2 ^ 4} F L
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : E, IsPrimitiveRoot ζ (2 ^ 3) :=
+    IsCyclotomicExtension.exists_isPrimitiveRoot_eight E h2
+  refine .of_not_isCyclic 4 L <| (IsCyclotomicExtension.not_isCyclic_aut_two_pow_iff F L).2
+    ⟨exists_apply_eq_inv_dyadicSqrtTwo L, ?_⟩
+  rw [IsGalois.card_aut_eq_finrank,
+    IsCyclotomicExtension.finrank_prime_pow_eq_finrank_mul_pow_sub (ν := 4) Nat.prime_two
+      two_ne_zero (by norm_num) (by norm_num) hζ
+      (IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (m := 4)
+        (irreducible_cyclotomic_prime_pow_ratPadic 2 4) (by rw [finrank_eq_two]; decide) E) L,
+    IsCyclotomicExtension.finrank_four_eq_two
+      (not_isSquare_neg_one_of_irreducible_cyclotomic_eight_of_isSquare_two_or_neg_two
+        (irreducible_cyclotomic_prime_pow_ratPadic 2 3) (by rw [finrank_eq_two]; norm_num) h2) E]
+  norm_num
+
+end SqrtTwoPadic
+
+example : ¬ IsExceptional RatPadicSqrtNegTwo :=
+  IsExceptional.not_of_sqrt_neg_two_mem RatPadicSqrtNegTwo.isSquare_neg_two
+
+end PadicTwo
 
 end TauCeti.Examples.CyclotomicExceptional

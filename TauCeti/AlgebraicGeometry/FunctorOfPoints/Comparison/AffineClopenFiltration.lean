@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.ClopenColimit
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.CategoryTheory.Yoneda
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import TauCeti.CategoryTheory.Subfunctor.Basic
 
 /-!
@@ -50,12 +51,15 @@ of a pro-`p` subgroup on which a cocycle is required to be trivial
   `TauCeti.AffineClopenFiltration.ker_transition_eq`: the transition maps of the coordinate rings
   are the quotient maps by the idempotents.
 * `TauCeti.AffineClopenFiltration.exists_ι_apply_eq`: the pieces cover the union.
+* `TauCeti.AffineClopenFiltration.exists_comp_ι_eq_unionPointsIso_hom_app_iff`: the points of the
+  union that factor through the piece `j` are the elements of the piece `j`.
 * `TauCeti.AffineClopenFiltration.property_union_hom`: a property of morphisms that is local at the
   source passes from the pieces to the union.
 * `TauCeti.AffineClopenFiltration.locallyOfFiniteType_union_hom` and
   `TauCeti.AffineClopenFiltration.locallyOfFinitePresentation_union_hom`: the union is locally of
   finite type if the pieces are of finite type, and locally of finite presentation if the pieces are
   finitely presented.
+* `TauCeti.AffineClopenFiltration.ι_mem_smoothLocus_iff`: the smooth locus of the union.
 * `TauCeti.AffineClopenFiltration.property_stratum_hom`: a property of morphisms that is local at
   the source passes from the piece `j` to the stratum of `j`.
 * `TauCeti.AffineClopenFiltration.compactSpace_union_iff`: the union is quasi-compact exactly when
@@ -325,6 +329,20 @@ instance locallyOfFinitePresentation_union_hom
     rw [algSpec_obj_hom]
     exact locallyOfFinitePresentation_SpecMap_algebraMap R (E.coordinateRing j)
 
+/-- **The smooth locus of the union.** The structure morphism of the union is smooth at a point of
+the piece `j` exactly when the coordinate ring of `j` is smooth over `R` at the corresponding
+prime. -/
+theorem ι_mem_smoothLocus_iff [LocallyOfFinitePresentation E.union.hom] {j : J}
+    (x : PrimeSpectrum (E.coordinateRing j)) :
+    (E.ι j).left x ∈ E.union.hom.smoothLocus ↔ Algebra.IsSmoothAt R x.asIdeal := by
+  -- By definition, the piece is the spectrum of its coordinate ring over `Spec R`.
+  have h : (E.ι j).left ≫ E.union.hom = Spec.algebraMap R (E.coordinateRing j) := Over.w (E.ι j)
+  have hf : LocallyOfFinitePresentation ((E.ι j).left ≫ E.union.hom) := inferInstance
+  have : LocallyOfFinitePresentation (Spec.algebraMap R (E.coordinateRing j)) := h ▸ hf
+  have hx := SetLike.ext_iff.1 ((E.ι j).left.preimage_smoothLocus_eq E.union.hom) x
+  simp only [h] at hx
+  exact hx.trans (Scheme.Hom.mem_smoothLocus_specMap_algebraMap_iff R _ x)
+
 /-- The point of the union with values in `B` given by an element of the piece `j`. -/
 private noncomputable def point (j : J) {B : CommAlgCat.{u} R} (x : (E.piece j).toFunctor.obj B) :
     (algSpec (.of R)).obj (op B) ⟶ E.union :=
@@ -426,6 +444,16 @@ theorem unionPointsIso_hom_app_apply [Nonempty J] {B : CommAlgCat.{u} R}
       (algSpec (.of R)).map ((E.corepresentableBy j).homEquiv.symm ⟨x.val, hj⟩).op ≫ E.ι j :=
   -- By definition, the components of `E.unionPointsIso` are the maps `E.unionPoint`.
   E.unionPoint_eq x hj
+
+/-- The point of the union given by an element `x` factors through the piece `j` exactly when `x`
+lies in the piece `j`. -/
+theorem exists_comp_ι_eq_unionPointsIso_hom_app_iff [Nonempty J] {B : CommAlgCat.{u} R}
+    (x : (⨆ j, E.piece j).toFunctor.obj B) (j : J) :
+    (∃ g, g ≫ E.ι j = E.unionPointsIso.hom.app B x) ↔ x.val ∈ (E.piece j).obj B := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun hj ↦ ⟨_, (E.unionPointsIso_hom_app_apply x hj).symm⟩⟩
+  obtain ⟨y, hy⟩ := E.exists_point_eq_comp_ι j g
+  -- By definition, the components of `E.unionPointsIso` are the maps `E.unionPoint`.
+  exact (E.point_eq_point_iff _ _).1 (hy.trans hg) ▸ y.property
 
 omit [IsDirectedOrder J] in
 /-- A point of the piece `j` lies in a smaller piece `i` of the union when the element of `G` over

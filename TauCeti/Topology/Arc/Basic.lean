@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import Mathlib.Topology.Path
 public import TauCeti.Topology.CWComplex.Regular.OfCells
 public import TauCeti.Topology.JordanCurve.Basic
 import Mathlib.Topology.Separation.Connected
-import Mathlib.Topology.Subpath
+import TauCeti.Topology.Connected.Arcwise
+import TauCeti.Topology.Frontier
 import TauCeti.Topology.JordanCurve.Path
 import TauCeti.Topology.Path.Arc
 import TauCeti.Topology.Path.Basic
+import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Arcs as sets with two endpoints
@@ -34,10 +35,22 @@ arcs to a Jordan curve. The proofs translate the corresponding facts about injec
   there.
 * `TauCeti.IsArcBetween.exists_subset_union`: the union of an arc from `x` to `y` and an arc from
   `y` to `z ≠ x` contains an arc from `x` to `z`.
+* `TauCeti.IsArcBetween.inter_inter_nonempty`: in a Hausdorff space, if there is only one arc from
+  `x` to `z`, it has a common point with any two arcs from `x` to `y` and from `y` to `z`.
 * `TauCeti.IsArcBetween.isJordanCurve_union`: two arcs with the same endpoints and no other common
   point form a Jordan curve.
+* `TauCeti.IsArcBetween.minimal_isPreconnected`: in a Hausdorff space, an arc is minimal among the
+  preconnected sets that contain both its endpoints.
+* `TauCeti.IsArcBetween.locallyPathConnectedSpace`: an arc that is Hausdorff as a subspace is
+  locally path-connected.
 * `TauCeti.IsArcBetween.isClosedCell`: an arc is a closed cell of dimension one.
 * `TauCeti.IsJordanCurve.exists_isArcBetween`: two points of a Jordan curve cut it into two arcs.
+* `TauCeti.IsJordanCurve.nontrivial_inter_frontier`: a Jordan curve that has points in the interior
+  of a closed set and points outside it meets its frontier in at least two points.
+* `TauCeti.existsUnique_isArcBetween_iff`: in a Hausdorff space without Jordan curves, two points
+  are the endpoints of exactly one arc if and only if they are distinct and joined by a path.
+* `TauCeti.IsJordanCurve.exists_ne_minimal_isClosed_isPreconnected`: in a Hausdorff space, these are
+  two different minimal closed preconnected sets that contain both points.
 -/
 
 public section
@@ -115,6 +128,27 @@ theorem isConnected (h : IsArcBetween x y σ) : IsConnected σ := by
 /-- An arc in a T1 space has infinitely many points. -/
 theorem infinite [T1Space X] (h : IsArcBetween x y σ) : σ.Infinite :=
   h.isConnected.isPreconnected.infinite_of_nontrivial ⟨x, h.left_mem, y, h.right_mem, h.ne⟩
+
+/-- An arc that is Hausdorff as a subspace, for example any arc in a Hausdorff space, is locally
+path-connected, and so locally connected. -/
+theorem locallyPathConnectedSpace [T2Space σ] (h : IsArcBetween x y σ) :
+    LocallyPathConnectedSpace σ := by
+  obtain ⟨e, -⟩ := Path.exists_injective_path_range_eq_iff_exists_homeomorph.1
+    (isArcBetween_iff.1 h)
+  exact e.isOpenEmbedding.locallyPathConnectedSpace
+
+/-- **An arc is irreducible between its endpoints**: in a Hausdorff space it is minimal among the
+preconnected sets that contain both. By `Minimal.and_left` and `TauCeti.IsArcBetween.isClosed` it is
+also minimal among the closed ones. -/
+theorem minimal_isPreconnected [T2Space X] (h : IsArcBetween x y σ) :
+    Minimal (fun k : Set X ↦ IsPreconnected k ∧ {x, y} ⊆ k) σ := by
+  refine ⟨⟨h.isConnected.isPreconnected, h.pair_subset⟩, fun k ⟨hk, hxy⟩ hkσ ↦ ?_⟩
+  obtain ⟨γ, hγ, rfl⟩ := h
+  obtain ⟨hx, hy⟩ := Set.pair_subset_iff.1 hxy
+  have hpre := hk.preimage_of_isClosedMap hγ γ.continuous.isClosedMap hkσ
+  rintro _ ⟨t, rfl⟩
+  exact hpre.Icc_subset (a := 0) (b := 1) (by simpa using hx) (by simpa using hy)
+    ⟨unitInterval.nonneg', unitInterval.le_one'⟩
 
 /-- An arc is a closed cell with boundary its two endpoints, modelled on any one-dimensional real
 normed space. -/
@@ -208,6 +242,16 @@ theorem exists_subset_union [T2Space X] (hσ : IsArcBetween x y σ) (hτ : IsArc
   exact Subset.antisymm (hmeet ▸ inter_subset_inter_right _ hρ)
     (singleton_subset_iff.2 ⟨δ.target_mem_range, h.left_mem⟩)
 
+/-- In a Hausdorff space let `ρ` be the only arc from `x` to `z`. Then `ρ`, an arc from `x` to `y`
+and an arc from `y` to `z` have a common point. -/
+theorem inter_inter_nonempty [T2Space X] {ρ : Set X} (hσ : IsArcBetween x y σ)
+    (hτ : IsArcBetween y z τ) (hρ : IsArcBetween x z ρ) (h : ∃! ρ', IsArcBetween x z ρ') :
+    (ρ ∩ (σ ∩ τ)).Nonempty := by
+  obtain ⟨ρ', hsub, hρ'⟩ := hσ.exists_subset_union hτ hρ.ne
+  obtain rfl := h.unique hρ' hρ
+  exact isPreconnected_closed_iff.1 hρ.isConnected.isPreconnected σ τ hσ.isClosed hτ.isClosed hsub
+    ⟨x, hρ.left_mem, hσ.left_mem⟩ ⟨z, hρ.right_mem, hτ.right_mem⟩
+
 end IsArcBetween
 
 /-- Two distinct points of a Jordan curve cut it into two arcs, which meet only at these points. -/
@@ -217,5 +261,53 @@ theorem IsJordanCurve.exists_isArcBetween {C : Set X} (hC : IsJordanCurve C) (hx
   obtain ⟨α, β, hα, hβ, hu, hi⟩ :=
     hC.exists_injective_path_range_union_eq_and_inter_eq_pair hx hy hxy
   exact ⟨_, _, isArcBetween_range hα, isArcBetween_range hβ, hu, hi⟩
+
+/-- A Jordan curve that has points in the interior of a closed set `D` and points outside `D` meets
+the frontier of `D` in at least two points. -/
+theorem IsJordanCurve.nontrivial_inter_frontier {J D : Set X} (hJ : IsJordanCurve J)
+    (hD : IsClosed D) (h : (J ∩ interior D).Nonempty) (h' : ¬ J ⊆ D) :
+    (J ∩ frontier D).Nontrivial := by
+  obtain ⟨x, hx, hxD⟩ := h
+  obtain ⟨y, hy, hyD⟩ := not_subset.1 h'
+  obtain ⟨σ, τ, hσ, hτ, rfl, hi⟩ :=
+    hJ.exists_isArcBetween hx hy fun h ↦ hyD (h ▸ interior_subset hxD)
+  -- Each of the two arcs between `x` and `y` meets the frontier.
+  obtain ⟨p, hp, hpD⟩ := hσ.isConnected.isPreconnected.inter_frontier_nonempty
+    ⟨x, hσ.left_mem, interior_subset hxD⟩ ⟨y, hσ.right_mem, hyD⟩
+  obtain ⟨q, hq, hqD⟩ := hτ.isConnected.isPreconnected.inter_frontier_nonempty
+    ⟨x, hτ.left_mem, interior_subset hxD⟩ ⟨y, hτ.right_mem, hyD⟩
+  refine ⟨p, ⟨Or.inl hp, hpD⟩, q, ⟨Or.inr hq, hqD⟩, ?_⟩
+  rintro rfl
+  rcases hi.subset ⟨hp, hq⟩ with rfl | rfl
+  exacts [disjoint_left.1 disjoint_interior_frontier hxD hpD, hyD (hD.frontier_subset hpD)]
+
+/-- **Arcs are unique where there is no Jordan curve.** In a Hausdorff space that contains no Jordan
+curve, two points are the endpoints of exactly one arc if and only if they are distinct and joined
+by a path. -/
+theorem existsUnique_isArcBetween_iff [T2Space X] (h : ∀ C : Set X, ¬ IsJordanCurve C) :
+    (∃! σ, IsArcBetween x y σ) ↔ Joined x y ∧ x ≠ y := by
+  refine ⟨fun ⟨_, hσ, _⟩ ↦ ⟨?_, hσ.ne⟩, fun ⟨hj, hxy⟩ ↦ ?_⟩
+  · obtain ⟨γ, -⟩ := hσ
+    exact ⟨γ⟩
+  · obtain ⟨γ, hγ⟩ := hj.exists_injective_path hxy
+    refine ⟨range γ, isArcBetween_range hγ, ?_⟩
+    rintro _ ⟨δ, hδ, rfl⟩
+    exact range_eq_of_forall_not_isJordanCurve (fun C _ ↦ h C) hδ hγ
+
+/-- **Irreducible subcontinua are not unique.** In a Hausdorff space, a Jordan curve is the union of
+two different sets, each of which is minimal among the closed preconnected sets that contain two
+given distinct points of the curve. They are the two arcs of
+`TauCeti.IsJordanCurve.exists_isArcBetween`. -/
+theorem IsJordanCurve.exists_ne_minimal_isClosed_isPreconnected [T2Space X] {C : Set X}
+    (hC : IsJordanCurve C) (hx : x ∈ C) (hy : y ∈ C) (hxy : x ≠ y) :
+    ∃ σ τ, σ ≠ τ ∧ σ ∪ τ = C ∧
+      Minimal (fun k : Set X ↦ IsClosed k ∧ IsPreconnected k ∧ {x, y} ⊆ k) σ ∧
+      Minimal (fun k : Set X ↦ IsClosed k ∧ IsPreconnected k ∧ {x, y} ⊆ k) τ := by
+  obtain ⟨σ, τ, hσ, hτ, hu, hi⟩ := hC.exists_isArcBetween hx hy hxy
+  refine ⟨σ, τ, ?_, hu, hσ.minimal_isPreconnected.and_left hσ.isClosed,
+    hτ.minimal_isPreconnected.and_left hτ.isClosed⟩
+  rintro rfl
+  rw [inter_self] at hi
+  exact hσ.infinite (hi ▸ toFinite {x, y})
 
 end TauCeti

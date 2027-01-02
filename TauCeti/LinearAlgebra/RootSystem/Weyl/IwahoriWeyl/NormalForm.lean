@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
+import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 import TauCeti.LinearAlgebra.RootSystem.Weyl.MinimalCosetRep
 
 /-!
@@ -61,10 +62,16 @@ according to the sign of `u α`, so the length is minimal exactly for `u = v`, b
   `RootPairing.Base.isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff`
   give the minimality of `w t_x` and of `t_λ y` in terms of inversions. In particular the minimality
   of `t_λ y` implies that `λ` is dominant.
+* `RootPairing.Base.IsMinimalInFiniteCoset.of_mul_ofIdx`: if `t_λ y s` is minimal for a simple
+  reflection `s` that lengthens `y`, then `t_λ y` is minimal.
 * `RootPairing.Base.iwahoriWeylLength_add_ncard_inversions_normalFormRight`: the length formula
   `ℓ(f) + ℓ(y) = ℓ(x) + ℓ(t_λ)`.
 * `iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_of_mem_dominantChamber`
   gives `ℓ(x t_λ) = ℓ(x) + ℓ(t_λ)` for dominant `λ`.
+* `RootPairing.Base.IsMinimalInFiniteCoset.iwahoriWeylLength_weylGroupToExtendedAffine_mul`:
+  `ℓ(x f) = ℓ(x) + ℓ(f)` for `f` of minimal length in `W f`.
+* `RootPairing.Base.IsMinimalInFiniteCoset.iwahoriWeylLength_mul_eq_add_of_mem_dominantChamber`: a
+  condition for the lengths to add up in `x t_(m + r) y = (x t_m z) (z⁻¹ t_r y)`.
 * `RootPairing.Base.normalFormCocharacter_eq_dominantRepresentative`: the cocharacter of the normal
   form is the dominant representative of the translation part.
 * `RootPairing.Base.normalFormCocharacter_eq_normalFormCocharacter_iff`: **the dominant
@@ -99,6 +106,7 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι 
 
 /-! ### The normal form -/
 
+omit [Finite ι] in
 variable {b} in
 /-- A factorization `w t_z = x t_λ y` with `λ` dominant and not orthogonal to an inversion of `y⁻¹`
 is determined by `y`, and the inversions of `y` are the positive roots that are negative on `z`. -/
@@ -433,6 +441,30 @@ theorem isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAff
     inversions_eq_setOf_isPos_and_root'_neg_iff,
     forall_mem_inversions_inv_root'_coweightEquiv_symm_ne_zero_iff]
 
+variable {b} in
+/-- **Shortening the right factor**: if `t_λ y s` has minimal length in `W t_λ y s` for a simple
+reflection `s` with `ℓ(y s) > ℓ(y)`, then `t_λ y` has minimal length in `W t_λ y`. The condition on
+the lengths says that the simple root of `s` is not an inversion of `y`. -/
+theorem IsMinimalInFiniteCoset.of_mul_ofIdx {lam : N} {y : P.weylGroup} {i : ι}
+    (hi : i ∈ b.support) (hiy : i ∉ inversions P b y)
+    (h : b.IsMinimalInFiniteCoset (P.cocharacterTranslation (.ofAdd lam) *
+      P.weylGroupToExtendedAffine (y * weylGroup.ofIdx P i))) :
+    b.IsMinimalInFiniteCoset
+      (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y) := by
+  let cs := weylCoxeterSystem P b
+  rw [isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff] at h ⊢
+  obtain ⟨hlam, h⟩ := h
+  refine ⟨hlam, ?_⟩
+  rw [← isMinimalCosetRep_iff_forall_mem_inversions_root'_ne_zero hlam] at h ⊢
+  -- The simple reflection is a left descent of `(y s)⁻¹ = s y⁻¹`.
+  have hsy : cs.simple ⟨i, hi⟩ * (y * weylGroup.ofIdx P i)⁻¹ = y⁻¹ := by
+    rw [weylCoxeterSystem_simple, mul_inv_rev, mul_inv_cancel_left]
+  have hs : cs.IsLeftDescent (y * weylGroup.ofIdx P i)⁻¹ ⟨i, hi⟩ := by
+    rw [CoxeterSystem.IsLeftDescent, hsy, length_weylCoxeterSystem_eq, length_weylCoxeterSystem_eq,
+      ncard_inversions_inv, ncard_inversions_inv, ncard_inversions_mul_ofIdx_of_notMem P y b hi hiy]
+    exact Nat.lt_succ_self _
+  exact hsy ▸ h.simple_mul_of_isLeftDescent cs hs
+
 /-- The translation by a dominant cocharacter has minimal length in its coset. -/
 theorem isMinimalInFiniteCoset_cocharacterTranslation {lam : N}
     (hlam : lam ∈ dominantChamber P.flip b.flip) :
@@ -551,5 +583,73 @@ theorem
   rw [← mul_one (P.cocharacterTranslation _), ← map_one P.weylGroupToExtendedAffine] at h
   simpa only [map_one, mul_one, inversions_one, ncard_empty, add_zero] using
     h.iwahoriWeylLength_mul_add_ncard_inversions x
+
+variable {b} in
+/-- **Lengths add up in `x f`** for an element `x` of the finite Weyl group, if `f` has minimal
+length in its coset: `ℓ(x f) = ℓ(x) + ℓ(f)`. -/
+theorem IsMinimalInFiniteCoset.iwahoriWeylLength_weylGroupToExtendedAffine_mul
+    {f : P.extendedAffineWeylGroup} (h : b.IsMinimalInFiniteCoset f) (x : P.weylGroup) :
+    b.iwahoriWeylLength (P.weylGroupToExtendedAffine x * f) =
+      (inversions P b x).ncard + b.iwahoriWeylLength f := by
+  obtain ⟨y, z, rfl⟩ := exists_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq f
+  rw [weylGroupToExtendedAffine_mul_cocharacterTranslation] at h ⊢
+  have hx := h.iwahoriWeylLength_mul_add_ncard_inversions x
+  have h1 := h.iwahoriWeylLength_mul_add_ncard_inversions 1
+  rw [map_one, one_mul, inversions_one, ncard_empty] at h1
+  omega
+
+variable {b} in
+/-- **Splitting a dominant translation between two factors of additive length.** Let `m` be
+dominant, let `x` make every positive root orthogonal to `m` negative, and let `t_r y` have minimal
+length in its coset. Then for every `z` in the finite Weyl group the lengths add up in the
+factorization `x t_(m + r) y = (x t_m z) (z⁻¹ t_r y)`. For irreducible root systems over an ordered
+field and the length on the extended affine Weyl group this is
+`RootPairing.Base.extendedAffineLength_mul_of_eq_mul`. -/
+theorem IsMinimalInFiniteCoset.iwahoriWeylLength_mul_eq_add_of_mem_dominantChamber {r : N}
+    {y : P.weylGroup} (h : b.IsMinimalInFiniteCoset
+      (P.cocharacterTranslation (.ofAdd r) * P.weylGroupToExtendedAffine y))
+    {m : N} {x : P.weylGroup} (hm : m ∈ dominantChamber P.flip b.flip)
+    (hx : ∀ i, b.IsPos i → P.root' i m = 0 → ¬ b.IsPos (P.weylGroupToPerm x i))
+    (z : P.weylGroup) :
+    b.iwahoriWeylLength (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd m) *
+        P.weylGroupToExtendedAffine z * (P.weylGroupToExtendedAffine z⁻¹ *
+          (P.cocharacterTranslation (.ofAdd r) * P.weylGroupToExtendedAffine y))) =
+      b.iwahoriWeylLength (P.weylGroupToExtendedAffine x *
+          P.cocharacterTranslation (.ofAdd m) * P.weylGroupToExtendedAffine z) +
+        b.iwahoriWeylLength (P.weylGroupToExtendedAffine z⁻¹ *
+          (P.cocharacterTranslation (.ofAdd r) * P.weylGroupToExtendedAffine y)) := by
+  classical
+  obtain ⟨hr, hy⟩ :=
+    b.isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff.1 h
+  have := b.flip.isReduced
+  have := b.flip.flip.isReduced
+  let := P.indexNeg
+  have hW (w : P.weylGroup) (j) : b.alcoveShift (P.weylGroupToExtendedAffine w) j =
+      (if b.IsPos (P.weylGroupToPerm w⁻¹ j) then 0 else -1) - if b.IsPos j then 0 else -1 := by
+    simp [alcoveShift_def]
+  have hdom {v : N} (hv : v ∈ dominantChamber P.flip b.flip) {i} (hi : b.IsPos i) :
+      0 ≤ P.root' i v := by
+    simpa only [flip_coroot'] using coroot'_nonneg_of_mem_posRoots P.flip b.flip hv (i := i)
+      (by simpa [mem_posRoots, isPos_flip_iff] using hi)
+  rw [iwahoriWeylLength_mul_eq_add_iff]
+  intro j
+  simp only [mul_inv_rev, ← map_inv, alcoveShift_mul, hW, alcoveShift_cocharacterTranslation]
+  simp only [inv_inv, extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine, toAdd_inv,
+    toAdd_ofAdd, map_neg, extendedAffineWeylGroupToWeylGroup_cocharacterTranslation, map_one,
+    ← Equiv.Perm.inv_def, ← map_inv, inv_one, Equiv.Perm.one_apply]
+  generalize P.weylGroupToPerm z j = k
+  by_cases hk : b.IsPos k
+  · have := hdom hr hk
+    have hyk : ¬ b.IsPos (P.weylGroupToPerm y⁻¹ k) → P.root' k r ≠ 0 := fun h ↦
+      hy k ((mem_inversions P b _ k).2 ⟨hk, h⟩)
+    refine .inr ?_
+    split_ifs <;> grind
+  · have hk' := (IsPos.neg_iff_not b k).2 hk
+    have := hdom hm hk'
+    have hxk := hx _ hk'
+    rw [P.weylGroupToPerm_neg, IsPos.neg_iff_not, not_not] at hxk
+    rw [P.indexNeg_neg, P.root'_reflectionPerm_self, LinearMap.neg_apply] at this hxk
+    refine .inl ?_
+    split_ifs <;> grind
 
 end RootPairing.Base

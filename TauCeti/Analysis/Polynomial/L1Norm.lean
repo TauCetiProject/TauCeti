@@ -282,6 +282,15 @@ theorem norm_eval_le_l1Norm_mul (P : R[X]) (z : R) :
         (pow_le_pow_left₀ (norm_nonneg z) (le_max_right 1 ‖z‖) i).trans
           (pow_le_pow_right₀ (le_max_left 1 ‖z‖) (le_natDegree_of_mem_supp i hi))
 
+/-- Polynomial evaluation is uniformly bounded on every ball about zero. -/
+theorem exists_pos_forall_norm_eval_le (p : R[X]) (r : ℝ) :
+    ∃ M > 0, ∀ z ∈ Metric.ball (0 : R) r, ‖p.eval z‖ ≤ M := by
+  have hp := p.l1Norm_nonneg
+  refine ⟨p.l1Norm * max 1 r ^ p.natDegree + 1, by positivity, fun z hz ↦ ?_⟩
+  refine (p.norm_eval_le_l1Norm_mul z).trans (le_add_of_le_of_nonneg ?_ zero_le_one)
+  have := (mem_ball_zero_iff.1 hz).le
+  gcongr
+
 /-- If `X ^ N` divides `P`, then the value of `P` at `z` has at least the order `‖z‖ ^ N`:
 `‖P(z)‖ ≤ ‖P‖₁ ‖z‖ ^ N max(1, ‖z‖) ^ deg P`. -/
 theorem norm_eval_le_l1Norm_mul_pow_of_X_pow_dvd {P : R[X]} {N : ℕ} (hP : X ^ N ∣ P) (z : R) :
@@ -431,6 +440,11 @@ theorem l1Norm_mul_X_add_C_le (Q : R[X]) (a : R) :
       · simpa only [pow_one] using (Q.l1Norm_mul_X_pow 1).le
       · simpa only [l1Norm_C] using l1Norm_mul_le Q (C a)
     _ = Q.l1Norm * (1 + ‖a‖) := by ring
+
+/-- Multiplying by `X - C a` multiplies the coefficient l¹-norm by at most `1 + ‖a‖`. -/
+theorem l1Norm_mul_X_sub_C_le (Q : R[X]) (a : R) :
+    (Q * (X - C a)).l1Norm ≤ Q.l1Norm * (1 + ‖a‖) := by
+  simpa [sub_eq_add_neg] using l1Norm_mul_X_add_C_le Q (-a)
 
 /-- The coefficient l¹-norm of the translate `P.comp (X + C a)` is at most
 `(1 + ‖a‖) ^ natDegree` times that of `P`. -/

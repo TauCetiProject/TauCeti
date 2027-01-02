@@ -63,6 +63,14 @@ theorem WeaklyIntegrable.integrable_apply (hf : WeaklyIntegrable 𝕜 f μ) (x' 
     Integrable (fun s ↦ x' (f s)) μ :=
   hf x'
 
+/-- On a finite measure space, an essentially bounded function is weakly integrable
+if every scalar test is almost everywhere strongly measurable. -/
+theorem WeaklyIntegrable.of_bound [IsFiniteMeasure μ]
+    (hf : ∀ x' : StrongDual 𝕜 X, AEStronglyMeasurable (fun s ↦ x' (f s)) μ)
+    (C : ℝ) (hC : ∀ᵐ s ∂μ, ‖f s‖ ≤ C) : WeaklyIntegrable 𝕜 f μ :=
+  fun x' ↦ (integrable_const (‖x'‖ * C)).mono' (hf x') <|
+    hC.mono fun s hs ↦ (x'.le_opNorm (f s)).trans (mul_le_mul_of_nonneg_left hs (norm_nonneg _))
+
 /-- A Bochner-integrable function is weakly integrable. -/
 theorem _root_.MeasureTheory.Integrable.weaklyIntegrable (hf : Integrable f μ) :
     WeaklyIntegrable 𝕜 f μ :=

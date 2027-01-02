@@ -9,9 +9,10 @@ public import TauCeti.Analysis.CStarAlgebra.Multiplier.Strict.Topology
 public import TauCeti.Analysis.CStarAlgebra.Module.Complemented.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Full
 public import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Standard
-import TauCeti.Analysis.CStarAlgebra.InfiniteSum
+import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 import TauCeti.Analysis.CStarAlgebra.Module.Complemented.Range
 import TauCeti.Analysis.CStarAlgebra.Module.Full.StrictSum
+import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Column
 import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Map
 import TauCeti.Analysis.CStarAlgebra.Module.Stabilization
 import TauCeti.Analysis.CStarAlgebra.Multiplier.Strict.Sum
@@ -63,16 +64,6 @@ section StrictSum
 
 variable {ι : Type*} {x : ι → E}
 
-/-- If `∑ i, ⟨x i, x i⟩_A * a = a`, then for every `b` the inner products `⟨x i b, x i a⟩_A` sum to
-`⟨b, a⟩_A = star b * a`. -/
-private theorem hasSum_inner_smul_smul {a : A} (b : A)
-    (hx : HasSum (fun i ↦ unop (inner Aᵐᵒᵖ (x i) (x i)) * a) a) :
-    HasSum (fun i ↦ inner Aᵐᵒᵖ (op b • x i) (op a • x i)) (inner Aᵐᵒᵖ b a) := by
-  rw [inner_mulOpposite]
-  refine (hx.mul_left (star b)).op.congr_fun fun i ↦ ?_
-  rw [inner_smul_left, inner_smul_right]
-  exact unop_injective (by simp [mul_assoc])
-
 /-- **The isometry defined by vectors whose inner products sum strictly to one.** Let `x` be a
 family in a right Hilbert `A`-module `E` with `∑ i, ⟨x i, x i⟩_A = 1` strictly in the multiplier
 algebra of `A`. Then `a ↦ (x i a)_i` is an adjointable isometry from the right self-module `A` to
@@ -85,43 +76,16 @@ theorem exists_adjointableMap_hilbertSum_of_hasSum_unop_inner_eq_one
   have hnonneg (i : ι) : 0 ≤ unop (inner Aᵐᵒᵖ (x i) (x i)) := unop_nonneg.mpr inner_self_nonneg
   rw [DoubleCentralizerStrict.hasSum_coe_one_iff_of_isSelfAdjoint
     fun i ↦ .of_nonneg (hnonneg i)] at hx
-  have hx₁ (s : Finset ι) : ‖∑ i ∈ s, inner Aᵐᵒᵖ (x i) (x i)‖ ≤ 1 := by
-    rw [← norm_unop, Finset.unop_sum]
-    exact CStarAlgebra.norm_sum_le_one_of_forall_hasSum_mul hnonneg hx s
-  have hmem (a : A) : ((fun i ↦ op a • x i : ι → E) : HilbertSumCarrier fun _ : ι ↦ E) ∈
-      hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E :=
-    mem_hilbertSum_iff.mpr (hasSum_inner_smul_smul a (hx a)).summable
-  have hsum (z : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) :
-      Summable fun i ↦ inner Aᵐᵒᵖ (x i) (z i) :=
-    summable_inner_of_forall_norm_sum_le hx₁ (hilbertSum.summable_inner_self z)
-  let T (a : A) : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E := ⟨_, hmem a⟩
-  let S (z : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) : A := unop (∑' i, inner Aᵐᵒᵖ (x i) (z i))
-  have hTS (a : A) (z : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) :
-      inner Aᵐᵒᵖ (T a) z = inner Aᵐᵒᵖ a (S z) := by
-    simp only [S, inner_mulOpposite, op_mul, op_unop]
-    rw [← (hsum z).tsum_mul_right]
-    simp only [T, hilbertSum.inner_def, hilbertSum.mk_apply, inner_smul_left, op_star]
-  have hT (a b : A) : inner Aᵐᵒᵖ (T a) (T b) = inner Aᵐᵒᵖ a b := by
-    simp only [T, hilbertSum.inner_def, hilbertSum.mk_apply]
-    exact (hasSum_inner_smul_smul a (hx b)).tsum_eq
-  -- `T` is isometric, so it is bounded, and then its adjoint `S` is
-  let L : A →L[ℂ] hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E :=
-    (isAdjointPair_inner_iff.mpr hTS).toLinearMapCStarModule.mkContinuous 1 fun a ↦ by
-      rw [one_mul, LinearMap.IsAdjointPair.toLinearMapCStarModule_apply]
-      exact (norm_eq_of_inner_self_eq (A := Aᵐᵒᵖ) (hT a a)).le
-  have hL (a : A) : L a = T a := LinearMap.IsAdjointPair.toLinearMapCStarModule_apply _ a
-  obtain ⟨V, hV⟩ : L ∈ Set.range (AdjointableMap.toContinuousLinearMap (A := Aᵐᵒᵖ)) :=
-    AdjointableMap.mem_range_toContinuousLinearMap_iff.mpr
-      ⟨S, fun a z ↦ by rw [hL, hTS]⟩
-  have hVT (a : A) : V a = T a := (DFunLike.congr_fun hV a).trans (hL a)
-  refine ⟨V, V.adjoint_comp_self_eq_id_iff_inner_map_map.mpr fun a b ↦ ?_, fun a i ↦ ?_,
-    fun z ↦ ?_⟩
-  · rw [hVT, hVT, hT]
-  · rw [hVT, hilbertSum.mk_apply]
-  · have h : V.adjoint z = S z := ext_inner_left (A := Aᵐᵒᵖ) fun a ↦ by
-      rw [V.adjoint_inner_right, hVT, hTS]
-    rw [h]
-    exact (hsum z).hasSum.unop
+  let T : ∀ _ : ι, AdjointableMap Aᵐᵒᵖ E A :=
+    fun i ↦ (AdjointableMap.toSpanSingleton A (x i)).adjoint
+  have hT (a : A) : HasSum (fun i ↦ T i ((T i).adjoint a)) a := by
+    simpa [T, inner_smul_right] using hx a
+  refine ⟨hilbertSum.column T hT, hilbertSum.adjoint_column_comp_column T hT, ?_, ?_⟩
+  · intro a i
+    simp [T]
+  · intro z
+    simpa only [T, AdjointableMap.adjoint_toSpanSingleton_apply] using
+      hilbertSum.hasSum_adjoint_column T hT z
 
 end StrictSum
 
@@ -145,7 +109,7 @@ theorem IsFull.exists_isOrthogonallyComplemented_unitary_self (hE : IsFull Aᵐ�
   obtain ⟨V, hV⟩ := hE.exists_adjoint_comp_self_eq_id_hilbertSum hA
   exact ⟨V.rangeSubmodule,
     AdjointableMap.isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id hV,
-    ⟨AdjointableMap.rangeUnitary hV⟩⟩
+    ⟨AdjointableMap.rangeUnitary hV rfl⟩⟩
 
 /-- For a full right Hilbert module `E` over a σ-unital C⋆-algebra `A`, the standard module `H_A`
 embeds in the Hilbert direct sum of countably many copies of `E` by an adjointable isometry. -/

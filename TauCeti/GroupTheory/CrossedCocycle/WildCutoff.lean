@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.LocallyConstant
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+import TauCeti.GroupTheory.CrossedCocycle.Continuous
 
 /-!
 # The wild cutoff of a crossed cocycle
@@ -74,9 +75,6 @@ homomorphisms from compact groups to `T₁` spaces is `MonoidHom.isOpen_ker_iff_
 * `TauCeti.CrossedCocycle.isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups`: for nonarchimedean
   `P`, continuity of the cocycle, coefficients with no small subgroups and openness of the kernel
   of the action quotient in `P` imply that the cutoff is open.
-* `TauCeti.CrossedCocycle.finite_image_of_hasNoSmallSubgroups`: for compact nonarchimedean `P`,
-  for example profinite `P`, a continuous cocycle with coefficients with no small subgroups has
-  finite image on `P` as soon as the action itself has open kernel in `P`.
 
 ## References
 
@@ -168,19 +166,22 @@ theorem comap_wildCutoff {Δ : Type*} [Group Δ] (f : Δ →* Γ)
   ext
   simp [hc']
 
+section RestrictKer
+
+variable {Γ H Q : Type*} [Group Γ] [Group H] [MulOneClass Q] {β : Q →* MulAut H} {η : Γ →* Q}
+
 /-- The restriction of a crossed cocycle `c` for `β ∘ η` to `P ⊓ ker η`, as a homomorphism: the
 action is trivial there. The group `P ⊓ ker η` is written as the subgroup `η.ker.subgroupOf P` of
 `P`. -/
-def restrictKer (c : CrossedCocycle (β.comp η)) (P : Subgroup Γ) : η.ker.subgroupOf P →* H where
-  toFun x := c (x : P)
-  map_one' := by simp
-  map_mul' x y := by
-    have hx := MonoidHom.mem_ker.mp (Subgroup.mem_subgroupOf.mp x.property)
-    simp [c.apply_mul, hx]
+def restrictKer (c : CrossedCocycle (β.comp η)) (P : Subgroup Γ) : η.ker.subgroupOf P →* H :=
+  c.kerHom.comp (P.subtype.subgroupComap η.ker)
 
 @[simp]
-theorem restrictKer_apply (x : η.ker.subgroupOf P) : c.restrictKer P x = c (x : P) :=
-  (rfl)
+theorem restrictKer_apply {c : CrossedCocycle (β.comp η)} {P : Subgroup Γ}
+    (x : η.ker.subgroupOf P) : c.restrictKer P x = c (x : P) :=
+  c.kerHom_apply _
+
+end RestrictKer
 
 /-- The wild cutoff, as a subgroup of `P`, is the kernel of the homomorphism that `c` induces on
 `P ⊓ ker η`. -/
@@ -253,35 +254,14 @@ theorem isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups [NonarchimedeanGroup
     [TopologicalSpace H] (hc : ContinuousOn c P) (hη : IsOpen (η.ker.subgroupOf P : Set P))
     (hH : HasNoSmallSubgroups H) :
     IsOpen ((c.wildCutoff P).subgroupOf P : Set P) := by
-  -- On `K` the action is trivial, so `c` restricts to a continuous homomorphism.
-  let K := η.ker.subgroupOf P
-  let f : K →ₜ* H := ⟨c.restrictKer P, hc.domRestrict.comp continuous_subtypeVal⟩
-  -- It kills every subgroup of `K` inside some neighbourhood `N` of `1`, and `N` contains the trace
-  -- on `K` of an open subgroup `V` of `P`.
-  obtain ⟨N, hN, hker⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hH
-  obtain ⟨V, hV⟩ := NonarchimedeanGroup.is_nonarchimedean _
-    (hη.isOpenMap_subtypeVal.image_mem_nhds hN)
-  have hVN : ((V : Subgroup P).subgroupOf K : Set K) ⊆ N :=
-    Set.preimage_subset_of_surjOn Subtype.val_injective hV
-  exact (isOpen_wildCutoff_subgroupOf_iff_isOpen_ker hη).2
-    (Subgroup.isOpen_mono (hker _ hVN) (by
-      simpa [Subgroup.coe_subgroupOf] using V.isOpen.preimage continuous_subtypeVal))
-
-/-- A continuous cocycle on a compact nonarchimedean subgroup, for example a profinite subgroup, has
-finite image when its coefficients have no small subgroups and the action has open kernel there. In
-particular the action may factor through a discrete group via a homomorphism continuous on the
-subgroup. -/
-theorem finite_image_of_hasNoSmallSubgroups {α : Γ →* MulAut H} {d : CrossedCocycle α}
-    [NonarchimedeanGroup P] [TopologicalSpace H] (hP : IsCompact (P : Set Γ))
-    (hd : ContinuousOn d P) (hα : IsOpen (α.ker.subgroupOf P : Set P))
-    (hH : HasNoSmallSubgroups H) :
-    (d '' P).Finite := by
-  -- The wild cutoff is defined for actions of the form `β.comp η`; take `β := MonoidHom.id _` and
-  -- `η := α`. By structure eta `(MonoidHom.id _).comp α` is definitionally `α`, so `d` is a cocycle
-  -- for it, and `hd`, `hα` and the conclusion are the statements about `d'` and `η`.
-  let d' : CrossedCocycle ((MonoidHom.id (MulAut H)).comp α) := d
-  exact finite_image_of_isOpen_wildCutoff_subgroupOf (c := d') hP
-    (isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups hd hα hH)
+  have hker : IsOpen ((β.comp η).ker.subgroupOf P : Set P) :=
+    Subgroup.isOpen_mono (fun p hp ↦ by
+      simp [Subgroup.mem_subgroupOf, MonoidHom.mem_ker.mp (Subgroup.mem_subgroupOf.mp hp)]) hη
+  have hc₁ : IsOpen {p : P | c p = 1} :=
+    (isLocallyConstant_domRestrict_of_hasNoSmallSubgroups hc hker hH).isOpen_fiber 1
+  convert hc₁.inter hη using 1
+  ext p
+  simp [Subgroup.mem_subgroupOf]
 
 end Topology
 

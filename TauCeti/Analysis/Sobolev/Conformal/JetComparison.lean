@@ -39,6 +39,8 @@ field on them.
   conformal jet is the `L²(U, ρ ds dt)` norm of the orthonormal jet.
 * `TauCeti.ConformalSobolev.toLp_jet_mem_H1_of_toLp_orthonormalJet_mem_W1p`: a map whose orthonormal
   jet lies in `W1p` for `p = 2` has its conformal jet in `H1`.
+* `TauCeti.ConformalSobolev.eqOn_zero_of_ae_jet_eq_zero`: a continuous map whose conformal jet
+  vanishes almost everywhere is zero.
 * `TauCeti.ConformalSobolev.map_W1p_two_eq_H1`: multiplication by `√ρ` carries `W1p` for `p = 2`
   onto `H1`.
 * `TauCeti.ConformalSobolev.isFredholm_jetOperator_W1p_two_iff_H1`,
@@ -47,6 +49,8 @@ field on them.
 * `TauCeti.ConformalSobolev.finrank_ker_jetOperator_W1p_two_eq_H1`,
   `TauCeti.ConformalSobolev.finrank_coker_jetOperator_W1p_two_eq_H1`: its kernels on the two
   realizations have the same dimension, and so do its cokernels.
+* `TauCeti.ConformalSobolev.surjective_coprod_jetOperator_W1p_two_iff_H1`: with a space of
+  parameters added to the domain, it is onto on one realization if and only if it is on the other.
 
 ## References
 
@@ -109,6 +113,14 @@ theorem toLp_jet_mem_H1_of_toLp_orthonormalJet_mem_W1p (hρ : IsWeight U ρ)
     (hξ.sub hηm).aestronglyMeasurable fun z hz ↦ ?_]
   rw [Pi.sub_apply, Pi.sub_apply, jet_eq_sqrt_smul_orthonormalJet (hρ.pos z hz),
     jet_eq_sqrt_smul_orthonormalJet (hρ.pos z hz), smul_sub]
+
+/-- A map that is continuous on `U`, and whose conformal jet vanishes almost everywhere on `U`,
+vanishes on `U`. -/
+theorem eqOn_zero_of_ae_jet_eq_zero (hρ : IsWeight U ρ) (hξ : ContinuousOn ξ U)
+    (h : jet ρ ξ =ᵐ[volume.restrict U] 0) : EqOn ξ 0 U := by
+  refine eqOn_zero_of_ae_orthonormalJet_eq_zero hρ hξ (areaMeasure_absolutelyContinuous.ae_le ?_)
+  filter_upwards [h, ae_restrict_mem hρ.isOpen.measurableSet] with z hz hzU
+  rw [orthonormalJet_eq_inv_sqrt_smul_jet (hρ.pos z hzU), hz, Pi.zero_apply, smul_zero]
 
 /-! ### The isometry between the two realizations -/
 
@@ -249,6 +261,31 @@ theorem finrank_coker_jetOperator_W1p_two_eq_H1 (hρ : IsWeight U ρ) :
       Module.finrank ℝ (Lp V 2 (volume.restrict U) ⧸
         ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).range) :=
   (LinearMap.cokerEquivOfComp _ _ (sqrtWeightL2Equiv_comp_jetOperator_toLinearMap hρ)).finrank_eq
+
+/-- **Extended first-order operators on the two realizations of `W^{1,2}`.** Let `D` be the
+first-order operator of a coefficient field, and let `S₁ : P → L²(U, ρ ds dt)` and
+`S₂ : P → L²(U)` satisfy `S₂ μ = √ρ S₁ μ`. Then `(ξ, μ) ↦ D ξ + S₁ μ` is onto from the closure
+`TauCeti.ConformalSobolev.W1p` of the orthonormal jets and `P` if and only if
+`(ξ, μ) ↦ D ξ + S₂ μ` is onto from the closure `TauCeti.ConformalSobolev.H1` of the conformal jets
+and `P`. -/
+theorem surjective_coprod_jetOperator_W1p_two_iff_H1 {P : Type*} [TopologicalSpace P]
+    [AddCommGroup P] [Module ℝ P] (hρ : IsWeight U ρ) {S₁ : P →L[ℝ] Lp V 2 (areaMeasure U ρ)}
+    {S₂ : P →L[ℝ] Lp V 2 (volume.restrict U)}
+    (hS : ∀ μ, S₂ μ =ᵐ[volume.restrict U] fun z ↦ √(ρ z) • S₁ μ z) :
+    Function.Surjective
+        (((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).coprod S₁) ↔
+      Function.Surjective
+        (((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).coprod S₂) := by
+  have h : sqrtWeightL2Equiv V hρ ∘
+      ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).coprod S₁ =
+      ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).coprod S₂ ∘
+        (W1p.equivH1 V hρ).toEquiv.prodCongr (Equiv.refl P) := by
+    funext x
+    have h₁ := congr($(sqrtWeightL2Equiv_comp_jetOperator (M := M) hρ) x.1)
+    have h₂ : sqrtWeightL2Equiv V hρ (S₁ x.2) = S₂ x.2 :=
+      Lp.ext ((coeFn_sqrtWeightL2Equiv hρ _).trans (hS x.2).symm)
+    simpa [h₂] using h₁
+  rw [← EquivLike.comp_surjective _ (sqrtWeightL2Equiv V hρ), h, EquivLike.surjective_comp]
 
 end Fredholm
 

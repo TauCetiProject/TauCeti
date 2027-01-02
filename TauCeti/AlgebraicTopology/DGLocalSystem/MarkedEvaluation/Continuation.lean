@@ -203,11 +203,10 @@ def mark (T : ContinuationChainSystem κ κ' S S') (η : S.MarkedHomotopy he)
     have h₆ (z : Q) (w : P) := cubicalChainSumPairing_assoc (R := R)
       (markedTarget_markedRight hp' hp hκκ' x w z y) (η.chain x w) (T.chain w z) (S'.chain z y)
     have hσ (w : P) : (ind x - ind w - 1).negOnePow = -(ind w - ind x).negOnePow :=
-      Int.negOnePow_eq_neg_of_odd_sub ⟨ind x - ind w - 1, by ring⟩
+      Int.negOnePow_sub_sub_one _ _
     have hτ (z : P) (w : Q) : (ind z - ind x).negOnePow * (ind z - indQ w - 1).negOnePow =
-        (ind x - indQ w - 1).negOnePow := by
-      rw [← Int.negOnePow_add]
-      exact Int.negOnePow_eq_iff _ _ |>.2 ⟨ind z - ind x, by ring⟩
+        (ind x - indQ w - 1).negOnePow :=
+      (Int.negOnePow_mul_negOnePow_eq_iff ..).2 ⟨ind z - ind x, by ring⟩
     simp only [map_add, map_sum, cubicalChainDifferential_cubicalChainSumMap, T.continuation,
       cubicalChainDifferential_cubicalChainSumPairing _ (η.mem_graded x _), η.homotopy,
       continuationChainSum_def, map_sub, LinearMap.add_apply, LinearMap.sub_apply,
@@ -359,16 +358,12 @@ private def markedContinuationEvaluationHomotopy {H₀ H₁ : θ₀.Homotopy θ�
   toFun w := markedContinuationEvaluation hθ₀ (F.homotopyAt w.1) hp₀ hpb hb x y w.2
   continuous_toFun := by
     refine MooreLoopSpace.isEmbedding_toMoorePath.continuous_iff.2 ?_
-    have hF : Continuous fun w : I × B ↦ (F.homotopyAt w.1).mooreTrack w.2 := by
-      refine MoorePath.continuous_iff.2 ⟨by simpa using continuous_const, ?_⟩
-      simp only [ContinuousMap.Homotopy.mooreTrack_apply,
-        ContinuousMap.HomotopyRel.homotopyAt_apply]
-      exact F.continuous.comp (by fun_prop)
     simp only [Function.comp_def, toMoorePath_markedContinuationEvaluation, MoorePath.mapSplit_def]
-    refine Continuous.moorePath_trans (Continuous.moorePath_trans (by fun_prop)
-      (Continuous.moorePath_trans ?_ (by fun_prop) _) _) (by fun_prop) _
-    exact hF.comp (by fun_prop :
-      Continuous fun w : I × markedSpace p x y ↦ (w.1, p x y w.2.val.1 w.2.val.2))
+    refine Continuous.moorePath_trans (Continuous.moorePath_mapTrack (φ := fun _ ↦ .id B)
+      (H := fun t : I ↦ (F.homotopyAt t).cast rfl (ContinuousMap.comp_id θ₁).symm) ?_
+      continuous_fst (by fun_prop) (by fun_prop) _) (by fun_prop) _
+    simp only [ContinuousMap.Homotopy.cast_apply, ContinuousMap.HomotopyRel.homotopyAt_apply]
+    exact F.continuous
   map_zero_left w := by
     congr 2
     exact F.homotopyAt_zero

@@ -51,6 +51,8 @@ when endomorphisms are identified with tensors, without adding an instance on th
   `‖(f ⊗ 1) z‖ ≤ ‖f‖ ‖z‖` and `‖(1 ⊗ g) z‖ ≤ ‖g‖ ‖z‖` on the algebraic tensor product.
 * `TensorProduct.inner_mapL_left`: if `f'` and `g'` are formal adjoints of `f` and `g`, then
   `mapL f' g'` is a formal adjoint of `mapL f g`.
+* `TensorProduct.inner_lift_lift`: if a bilinear map multiplies inner products, then the linear map
+  that it induces on the tensor product preserves them.
 * `ContinuousLinearMap.rTensor_lTensor_apply_comm`: `f ⊗ 1` and `1 ⊗ g` commute.
 * `ContinuousLinearMap.rTensor_adjoint_inner_left` and
   `ContinuousLinearMap.lTensor_adjoint_inner_left`, with their `_right` forms: `f† ⊗ 1` and
@@ -226,6 +228,18 @@ theorem inner_mapL_left {f : E →L[𝕜] E'} {f' : E' →L[𝕜] E} {g : F →L
     induction v using TensorProduct.inductionOn with
     | add v₁ v₂ h₁ h₂ => simp only [map_add, inner_add_right, h₁, h₂]
     | tmul x' y' => simp [hf, hg]
+
+/-- If a bilinear map `B` satisfies `⟪B x y, B x' y'⟫ = ⟪x, x'⟫ ⟪y, y'⟫`, then the linear map on
+`E ⊗ F` that it induces preserves inner products. -/
+theorem inner_lift_lift {K : Type*} [SeminormedAddCommGroup K] [InnerProductSpace 𝕜 K]
+    {B : E →ₗ[𝕜] F →ₗ[𝕜] K} (hB : ∀ x y x' y', ⟪B x y, B x' y'⟫_𝕜 = ⟪x, x'⟫_𝕜 * ⟪y, y'⟫_𝕜)
+    (u v : E ⊗[𝕜] F) : ⟪lift B u, lift B v⟫_𝕜 = ⟪u, v⟫_𝕜 := by
+  induction u using TensorProduct.inductionOn with
+  | add u₁ u₂ h₁ h₂ => simp only [map_add, inner_add_left, h₁, h₂]
+  | tmul x y =>
+    induction v using TensorProduct.inductionOn with
+    | add v₁ v₂ h₁ h₂ => simp only [map_add, inner_add_right, h₁, h₂]
+    | tmul x' y' => simp [hB]
 
 /-- The tensor product of two bounded linear maps with dense range has dense range. -/
 theorem denseRange_mapL {f : E →L[𝕜] E'} {g : F →L[𝕜] F'} (hf : DenseRange f) (hg : DenseRange g) :

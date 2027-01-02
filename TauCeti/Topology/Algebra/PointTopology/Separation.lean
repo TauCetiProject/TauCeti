@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.FiniteStability
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.Topology.Algebra.Group.Separation
 import TauCeti.Topology.Algebra.PointTopology.Group
 
@@ -20,12 +24,17 @@ Let `A` be a `k`-algebra and `R` a topological `k`-algebra. The point topology o
 points:
 
 * if `R` is Hausdorff, so are the points;
+* if `R` is an R₁ space, so are the points;
 * if `R` is totally disconnected, so are the points;
 * if `R` is second countable and `A` is of finite type, so are the points;
 * if `R` is locally compact and T1 and `A` is of finite type, so are the points (this is
-  `TauCeti.PointTopology.locallyCompactSpace_of_finiteType`, made an instance here).
+  `TauCeti.PointTopology.locallyCompactSpace_of_finiteType`);
+* if `R` is `σ`-compact and T1 and `A` is of finite type, then the points are `σ`-compact.
 
-All four are instances, both on `A →ₐ[k] R` and on the convolution type `WithConv (A →ₐ[k] R)`
+For the last three it is enough that the base change `R ⊗[k] A` is of finite type over `R`, because
+it has the same `R`-points as `A`.
+
+All of these are instances, both on `A →ₐ[k] R` and on the convolution type `WithConv (A →ₐ[k] R)`
 carrying the group of points of an affine group scheme. Over a nonarchimedean local field `E`, which
 is Hausdorff, totally disconnected, locally compact and second countable
 (`TauCeti/NumberTheory/LocalField/Topology.lean`), they make the group `G(E)` of points of an affine
@@ -35,20 +44,36 @@ and second countable when `H` is of finite type.
 The group of `k`-points of an affine group scheme over `k` is an R₀ space for every topology on `k`,
 since translations and inversion are continuous.
 
+If `R` is Hausdorff, locally compact and `σ`-compact, then a homomorphism of affine groups of finite
+type that is surjective on `R`-points is an open quotient map on them, by the open mapping theorem
+for `σ`-compact groups.
+
 ## Main declarations
 
 * `TauCeti.PointTopology.instT2Space`, `TauCeti.PointTopology.instT2SpaceWithConv`.
+* `TauCeti.PointTopology.instR1Space`, `TauCeti.PointTopology.instR1SpaceWithConv`.
 * `TauCeti.PointTopology.instTotallyDisconnectedSpace`,
   `TauCeti.PointTopology.instTotallyDisconnectedSpaceWithConv`.
 * `TauCeti.PointTopology.instSecondCountableTopology`,
   `TauCeti.PointTopology.instSecondCountableTopologyWithConv`.
-* `TauCeti.PointTopology.instLocallyCompactSpaceWithConv`, with
-  `TauCeti.PointTopology.locallyCompactSpace_of_finiteType` made an instance.
+* `TauCeti.PointTopology.instSecondCountableTopologyOfFiniteTypeBaseChange`,
+  `TauCeti.PointTopology.instSecondCountableTopologyWithConvOfFiniteTypeBaseChange`: the same when
+  only `R ⊗[k] A` is of finite type over `R`.
+* `TauCeti.PointTopology.instLocallyCompactSpaceOfFiniteTypeBaseChange`,
+  `TauCeti.PointTopology.instLocallyCompactSpaceWithConvOfFiniteTypeBaseChange`: local compactness
+  when `R ⊗[k] A` is of finite type over `R`. They apply when `A` is of finite type over `k`, since
+  finite type is stable under base change.
+* `TauCeti.PointTopology.instSigmaCompactSpaceOfFiniteTypeBaseChange`,
+  `TauCeti.PointTopology.instSigmaCompactSpaceWithConvOfFiniteTypeBaseChange`: `σ`-compactness under
+  the same hypothesis.
 * `TauCeti.PointTopology.instR0SpaceWithConv`: the group of `k`-points is an R₀ space.
 * `TauCeti.PointTopology.isClosed_setOf_commute_mapValue`: the centralizer of a point in the group
   of `k`-points of an affine group scheme is closed.
+* `BialgHom.isOpenQuotientMap_mapDomain`: surjective homomorphisms on points are open quotient maps.
 * `CommHopfAlgCat.Hom.isClosed_stabilizer`: the centralizer of a homomorphism of affine group
   schemes in the group of `k`-points of its target is closed.
+* `CommHopfAlgCat.Hom.isClosed_setOf_smul_eq`: the set of `k`-points that conjugate one homomorphism
+  of affine group schemes into another is closed.
 
 ## References
 
@@ -59,6 +84,7 @@ since translations and inversion are continuous.
 public section
 
 open Topology
+open scoped TensorProduct
 
 namespace TauCeti.PointTopology
 
@@ -75,6 +101,15 @@ instance instT2Space [T2Space R] : T2Space (A →ₐ[k] R) :=
 Hausdorff space. -/
 instance instT2SpaceWithConv [T2Space R] : T2Space (WithConv (A →ₐ[k] R)) :=
   isHomeomorph_ofConv.isEmbedding.t2Space
+
+/-- Points with values in a ring whose topology is R₁ form an R₁ space. -/
+instance instR1Space [R1Space R] : R1Space (A →ₐ[k] R) :=
+  isEmbedding_coeFn.isInducing.r1Space
+
+/-- The convolution type `WithConv (A →ₐ[k] R)` of points with values in a ring whose topology is R₁
+is an R₁ space. -/
+instance instR1SpaceWithConv [R1Space R] : R1Space (WithConv (A →ₐ[k] R)) :=
+  isHomeomorph_ofConv.isInducing.r1Space
 
 /-- Points with values in a totally disconnected ring form a totally disconnected space. -/
 instance instTotallyDisconnectedSpace [TotallyDisconnectedSpace R] :
@@ -110,20 +145,60 @@ instance instSecondCountableTopologyWithConv [SecondCountableTopology R]
     [Algebra.FiniteType k A] : SecondCountableTopology (WithConv (A →ₐ[k] R)) :=
   isHomeomorph_ofConv.isEmbedding.secondCountableTopology
 
+/-- Points with values in a second countable ring `R` form a second countable space when the base
+change of the algebra to `R` is of finite type. -/
+instance instSecondCountableTopologyOfFiniteTypeBaseChange [SecondCountableTopology R]
+    [Algebra.FiniteType R (R ⊗[k] A)] : SecondCountableTopology (A →ₐ[k] R) :=
+  (baseChangeHomeomorph k R A R).symm.secondCountableTopology
+
+/-- The convolution type `WithConv (A →ₐ[k] R)` of points with values in a second countable ring `R`
+is a second countable space when the base change of the algebra to `R` is of finite type. -/
+instance instSecondCountableTopologyWithConvOfFiniteTypeBaseChange [SecondCountableTopology R]
+    [Algebra.FiniteType R (R ⊗[k] A)] : SecondCountableTopology (WithConv (A →ₐ[k] R)) :=
+  isHomeomorph_ofConv.isEmbedding.secondCountableTopology
+
 end CommSemiring
 
 section CommRing
 
 variable {k A R : Type*} [CommRing k] [CommRing A] [Algebra k A] [CommRing R] [Algebra k R]
-  [TopologicalSpace R] [IsTopologicalSemiring R] [T1Space R] [LocallyCompactSpace R]
-  [Algebra.FiniteType k A]
+  [TopologicalSpace R] [IsTopologicalSemiring R] [T1Space R]
 
-attribute [instance] locallyCompactSpace_of_finiteType
+section LocallyCompact
 
-/-- The convolution type `WithConv (A →ₐ[k] R)` of points of a finite type algebra with values in a
-locally compact T1 ring is a locally compact space. -/
-instance instLocallyCompactSpaceWithConv : LocallyCompactSpace (WithConv (A →ₐ[k] R)) :=
+variable [LocallyCompactSpace R]
+
+/-- Points with values in a locally compact T1 ring `R` form a locally compact space when the base
+change of the algebra to `R` is of finite type, in particular when the algebra is. -/
+instance instLocallyCompactSpaceOfFiniteTypeBaseChange [Algebra.FiniteType R (R ⊗[k] A)] :
+    LocallyCompactSpace (A →ₐ[k] R) :=
+  have := locallyCompactSpace_of_finiteType (k := R) (A := R ⊗[k] A) (R := R)
+  (baseChangeHomeomorph k R A R).symm.isClosedEmbedding.locallyCompactSpace
+
+/-- The convolution type `WithConv (A →ₐ[k] R)` of points with values in a locally compact T1 ring
+`R` is a locally compact space when the base change of the algebra to `R` is of finite type, in
+particular when the algebra is. -/
+instance instLocallyCompactSpaceWithConvOfFiniteTypeBaseChange
+    [Algebra.FiniteType R (R ⊗[k] A)] : LocallyCompactSpace (WithConv (A →ₐ[k] R)) :=
   isHomeomorph_ofConv.isClosedEmbedding.locallyCompactSpace
+
+end LocallyCompact
+
+/-- Points with values in a `σ`-compact T1 ring `R` form a `σ`-compact space when the base change of
+the algebra to `R` is of finite type, in particular when the algebra is: finitely many generators
+embed them as a closed subset of a finite power of `R`. -/
+instance instSigmaCompactSpaceOfFiniteTypeBaseChange [SigmaCompactSpace R]
+    [Algebra.FiniteType R (R ⊗[k] A)] : SigmaCompactSpace (A →ₐ[k] R) := by
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R) (A := R ⊗[k] A)
+  exact ((isClosedEmbedding_eval_generators (a := ((↑) : s → R ⊗[k] A)) (by simpa using hs)).comp
+    (baseChangeHomeomorph k R A R).symm.isClosedEmbedding).sigmaCompactSpace
+
+/-- The convolution type `WithConv (A →ₐ[k] R)` of points with values in a `σ`-compact T1 ring `R`
+is a `σ`-compact space when the base change of the algebra to `R` is of finite type, in particular
+when the algebra is. -/
+instance instSigmaCompactSpaceWithConvOfFiniteTypeBaseChange [SigmaCompactSpace R]
+    [Algebra.FiniteType R (R ⊗[k] A)] : SigmaCompactSpace (WithConv (A →ₐ[k] R)) :=
+  isHomeomorph_ofConv.isClosedEmbedding.sigmaCompactSpace
 
 end CommRing
 
@@ -150,16 +225,14 @@ theorem isClosed_setOf_commute_mapValue (u : WithConv (H →ₐ[k] L)) :
   have hleft (h : H) (φ : Module.Dual k L) : Continuous fun g : WithConv (H →ₐ[k] k) ↦
       φ ((AlgHom.mapValue (Algebra.ofId k L) g * u) h) := by
     refine (hsum (ℛ k h).index (ℛ k h).left (fun j ↦ u ((ℛ k h).right j)) φ).congr fun g ↦ ?_
-    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
-    simp only [map_sum, Algebra.TensorProduct.lift_tmul, AlgHom.mapValue_apply, AlgHom.coe_comp,
-      Function.comp_apply, Algebra.ofId_apply]
+    rw [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)]
+    simp only [AlgHom.mapValue_apply, AlgHom.coe_comp, Function.comp_apply, Algebra.ofId_apply]
   have hright (h : H) (φ : Module.Dual k L) : Continuous fun g : WithConv (H →ₐ[k] k) ↦
       φ ((u * AlgHom.mapValue (Algebra.ofId k L) g) h) := by
     refine (hsum (ℛ k h).index (ℛ k h).right (fun j ↦ u ((ℛ k h).left j)) φ).congr fun g ↦ ?_
-    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    rw [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)]
     simp_rw [mul_comm (algebraMap k L _)]
-    simp only [map_sum, Algebra.TensorProduct.lift_tmul, AlgHom.mapValue_apply, AlgHom.coe_comp,
-      Function.comp_apply, Algebra.ofId_apply]
+    simp only [AlgHom.mapValue_apply, AlgHom.coe_comp, Function.comp_apply, Algebra.ofId_apply]
   -- Linear functionals separate the points of `L`, because `L` is projective.
   have hset : {g : WithConv (H →ₐ[k] k) | Commute (AlgHom.mapValue (Algebra.ofId k L) g) u} =
       ⋂ (h : H) (φ : Module.Dual k L), {g | φ ((AlgHom.mapValue (Algebra.ofId k L) g * u) h) =
@@ -183,6 +256,19 @@ instance instR0SpaceWithConv {k H : Type*} [CommSemiring k] [Semiring H] [HopfAl
 
 end TauCeti.PointTopology
 
+open scoped TauCeti.PointTopology in
+/-- **Surjective homomorphisms on points are open quotient maps**, for points in a `σ`-compact
+locally compact Hausdorff topological ring `R`, for instance a second countable one, of affine
+groups whose base changes to `R` are of finite type, in particular if the groups are. This is the
+open mapping theorem for `σ`-compact groups. -/
+theorem BialgHom.isOpenQuotientMap_mapDomain {k H K R : Type*} [CommRing k] [CommRing H]
+    [HopfAlgebra k H] [CommRing K] [HopfAlgebra k K] [CommRing R] [Algebra k R]
+    [TopologicalSpace R] [IsTopologicalRing R] [T2Space R] [LocallyCompactSpace R]
+    [SigmaCompactSpace R] [Algebra.FiniteType R (R ⊗[k] H)] [Algebra.FiniteType R (R ⊗[k] K)]
+    (φ : K →ₐc[k] H) (hφ : Function.Surjective (mapDomain (A := R) φ)) :
+    IsOpenQuotientMap (mapDomain (A := R) φ) :=
+  ⟨hφ, continuous_mapDomain φ, MonoidHom.isOpenMap_of_sigmaCompact _ hφ (continuous_mapDomain φ)⟩
+
 open CategoryTheory in
 open scoped TauCeti.PointTopology in
 /-- **Centralizers of homomorphisms are closed.** Let `h` be a homomorphism of affine group schemes
@@ -198,3 +284,20 @@ theorem CommHopfAlgCat.Hom.isClosed_stabilizer {k : Type*} [CommRing k] [Topolog
   rw [SetLike.mem_coe, Set.mem_ofPred_eq, AlgHom.mapValue_apply]
   exact (h.mem_stabilizer_iff_commute_universal g).trans <| by
     rw [TauCeti.HopfAlgebra.extendPoint_apply]
+
+open CategoryTheory in
+open scoped TauCeti.PointTopology in
+/-- **Transporters of homomorphisms are closed.** The `k`-points of `Spec H` that conjugate a
+homomorphism `h` from `Spec L` to `Spec H` into another homomorphism `h'` form a closed set. Here
+`k` is Hausdorff and `L` is projective as a `k`-module, as in
+`CommHopfAlgCat.Hom.isClosed_stabilizer`. -/
+theorem CommHopfAlgCat.Hom.isClosed_setOf_smul_eq {k : Type*} [CommRing k] [TopologicalSpace k]
+    [T2Space k] {H L : CommHopfAlgCat k} [Module.Projective k L] (h h' : H ⟶ L) :
+    IsClosed {g : WithConv (H →ₐ[k] k) | g • h = h'} := by
+  obtain h0 | ⟨g₀, rfl⟩ := Set.eq_empty_or_nonempty {g : WithConv (H →ₐ[k] k) | g • h = h'}
+  · exact h0 ▸ isClosed_empty
+  -- The set is a left coset of the stabilizer.
+  have hset : {g : WithConv (H →ₐ[k] k) | g • h = g₀ • h} =
+      (g₀⁻¹ * ·) ⁻¹' (MulAction.stabilizer (WithConv (H →ₐ[k] k)) h : Set _) :=
+    Set.ext fun g ↦ by simp [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
+  exact hset ▸ h.isClosed_stabilizer.preimage (continuous_const_mul g₀⁻¹)

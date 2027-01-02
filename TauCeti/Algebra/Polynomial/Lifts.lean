@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Lifts
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Monic
@@ -46,6 +48,8 @@ subring of a field of characteristic zero.
 * `Polynomial.divByMonic_mem_lifts`, `Polynomial.modByMonic_mem_lifts`: division of a lifted
   polynomial by a lifted monic polynomial has lifted quotient and remainder.
 * `Polynomial.taylor_mem_lifts`: the Taylor shift of a lifted polynomial by a lifted scalar lifts.
+* `Polynomial.coeff_prod_X_sub_C_mem`: the coefficients of `∏ (X - C (r i))` lie in any subring
+  containing the roots `r i`.
 * `Polynomial.mem_lifts_of_forall_map_eq`: a polynomial over `B` fixed by `Polynomial.map σ` for
   every `σ ∈ S` lifts along `f`.
 * `Polynomial.Monic.exists_monic_map_sub_mem_map_C`: monic lifts of the same degree modulo an
@@ -230,6 +234,36 @@ theorem pow_mul_eval_hasseDeriv_mem_range_intCast_of_comp_mem_lifts {P : ℚ[X]}
   obtain ⟨z, hz⟩ := hP m
   rw [comp_C_mul_X_coeff, taylor_coeff, eq_intCast] at hz
   exact ⟨z, hz.trans (mul_comm _ _)⟩
+
+/-- If every root `r i` lies in a subring `W`, so does every coefficient of `∏ (X - C (r i))`. -/
+theorem coeff_prod_X_sub_C_mem {ι A : Type*} [CommRing A] (W : Subring A) {s : Finset ι}
+    {r : ι → A} (h : ∀ i ∈ s, r i ∈ W) (k : ℕ) : (∏ i ∈ s, (X - C (r i))).coeff k ∈ W := by
+  have hlift : (∏ i ∈ s, (X - C (r i))) ∈ liftsRing W.subtype := prod_mem fun i hi ↦
+    sub_mem ((lifts_iff_liftsRing _ _).mp (X_mem_lifts _))
+      ((lifts_iff_liftsRing _ _).mp (C_mem_lifts W.subtype ⟨_, h i hi⟩))
+  obtain ⟨a, ha⟩ := (lifts_iff_coeff_lifts _).mp ((lifts_iff_liftsRing _ _).mpr hlift) k
+  rw [← ha]
+  exact a.property
+
+/-- The monic factor cut out by a nonempty proper selection of roots of an irreducible
+polynomial does not descend to the base field. -/
+theorem prod_X_sub_C_notMem_lifts_of_irreducible {K Ω : Type*} [Field K] [CommRing Ω] [IsDomain Ω]
+    [Algebra K Ω] {G : K[X]} (hirr : Irreducible G) {S : Multiset Ω} (hS : S ≤ G.aroots Ω)
+    (h0 : 0 < S.card) (hlt : S.card < G.natDegree) :
+    (S.map fun a ↦ X - C a).prod ∉ lifts (algebraMap K Ω) := by
+  rintro ⟨q, hq⟩
+  rw [coe_mapRingHom] at hq
+  have hdeg : q.natDegree = S.card := by
+    rw [← natDegree_map (algebraMap K Ω), hq, natDegree_multiset_prod_X_sub_C_eq_card]
+  have hdvd : q ∣ G := by
+    have hinj := (algebraMap K Ω).injective
+    have hqm : q.Monic := monic_of_injective hinj (hq ▸ monic_multisetProd_X_sub_C S)
+    rw [← map_dvd_map _ hinj hqm, hq,
+      Multiset.prod_X_sub_C_dvd_iff_le_roots (map_ne_zero hirr.ne_zero)]
+    exact hS
+  rcases hirr.dvd_iff.1 hdvd with hu | ha
+  · exact h0.ne' (hdeg ▸ natDegree_eq_zero_of_isUnit hu)
+  · exact hlt.ne (hdeg ▸ (natDegree_eq_of_degree_eq (degree_eq_degree_of_associated ha)).symm)
 
 end Polynomial
 

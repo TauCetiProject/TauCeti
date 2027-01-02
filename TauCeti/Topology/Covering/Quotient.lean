@@ -81,6 +81,10 @@ Neither normality nor a separation axiom is needed.
   set passes to its translates.
 * `IsQuotientCoveringMap.mapsTo_smul_preimage`: the preimage of a set under the quotient covering
   map is invariant under the action.
+* `IsQuotientCoveringMap.preimage_eq_iUnion_smul`,
+  `IsQuotientCoveringMap.pairwise_disjoint_smul`: the preimage of a subset of `q '' U` is the
+  union of the translates of its part in `U`, and the translates of a set on which the quotient
+  covering map is injective are pairwise disjoint.
 * `IsQuotientCoveringMap.properlyDiscontinuousSMul`: a covering action with Hausdorff quotient is
   properly discontinuous.
 * `IsQuotientCoveringMap.of_smul_eq`: a quotient covering map for `G` is one for any group
@@ -245,6 +249,32 @@ theorem _root_.IsQuotientCoveringMap.mapsTo_smul_preimage (hq : IsQuotientCoveri
     (s : Set X) (g : G) : Set.MapsTo (g • ·) (q ⁻¹' s) (q ⁻¹' s) :=
   fun e he ↦ by rwa [Set.mem_preimage, hq.map_smul]
 
+/-- The preimage under a quotient covering map of a subset `W` of the image of `U` is the union of
+the translates of the part of the preimage lying in `U`. -/
+theorem _root_.IsQuotientCoveringMap.preimage_eq_iUnion_smul (hq : IsQuotientCoveringMap q G)
+    {U : Set E} {W : Set X} (hWU : W ⊆ q '' U) : q ⁻¹' W = ⋃ g : G, g • (q ⁻¹' W ∩ U) := by
+  refine Set.Subset.antisymm (fun w hw => ?_) (Set.iUnion_subset fun k w hw => ?_)
+  · obtain ⟨u, hu, hqu⟩ := hWU hw
+    obtain ⟨m, hm⟩ := hq.apply_eq_iff_mem_orbit.mp hqu.symm
+    refine Set.mem_iUnion.mpr ⟨m, Set.mem_smul_set.mpr ⟨u, ⟨?_, hu⟩, hm⟩⟩
+    rw [Set.mem_preimage, hqu]
+    exact hw
+  · obtain ⟨w', ⟨hw', -⟩, rfl⟩ := Set.mem_smul_set.mp hw
+    rw [Set.mem_preimage, hq.map_smul]
+    exact hw'
+
+/-- If a quotient covering map is injective on a set, then the translates of that set by distinct
+elements are disjoint. -/
+theorem _root_.IsQuotientCoveringMap.pairwise_disjoint_smul (hq : IsQuotientCoveringMap q G)
+    {S : Set E} (hS : Set.InjOn q S) : Pairwise (Function.onFun Disjoint fun g : G ↦ g • S) := by
+  have := hq.isCancelSMul
+  intro g h hgh
+  refine Set.disjoint_left.2 ?_
+  rintro _ ⟨a, ha, rfl⟩ ⟨b, hb, hab⟩
+  replace hab : h • b = g • a := hab
+  obtain rfl : b = a := hS hb ha (by rw [← hq.map_smul h, hab, hq.map_smul])
+  exact hgh (IsCancelSMul.right_cancel _ _ _ hab).symm
+
 /-- **A covering action with Hausdorff quotient is properly discontinuous.** -/
 theorem _root_.IsQuotientCoveringMap.properlyDiscontinuousSMul (hq : IsQuotientCoveringMap q G)
     [T2Space X] : ProperlyDiscontinuousSMul G E where
@@ -286,17 +316,7 @@ theorem _root_.IsQuotientCoveringMap.isOpen_of_isOpen_preimage_inter
     (h : IsOpen (q ⁻¹' W ∩ U)) : IsOpen W := by
   have : ContinuousConstSMul G E := hq.toContinuousConstSMul
   rw [← hq.toIsQuotientMap.isOpen_preimage]
-  have hcover : q ⁻¹' W = ⋃ k : G, k • (q ⁻¹' W ∩ U) := by
-    refine Set.Subset.antisymm (fun w hw => ?_) (Set.iUnion_subset fun k w hw => ?_)
-    · obtain ⟨u, hu, hqu⟩ := hWU hw
-      obtain ⟨m, hm⟩ := hq.apply_eq_iff_mem_orbit.mp hqu.symm
-      refine Set.mem_iUnion.mpr ⟨m, Set.mem_smul_set.mpr ⟨u, ⟨?_, hu⟩, hm⟩⟩
-      rw [Set.mem_preimage, hqu]
-      exact hw
-    · obtain ⟨w', ⟨hw', -⟩, rfl⟩ := Set.mem_smul_set.mp hw
-      rw [Set.mem_preimage, hq.map_smul]
-      exact hw'
-  rw [hcover]
+  rw [hq.preimage_eq_iUnion_smul hWU]
   exact isOpen_iUnion fun k => h.smul k
 
 /-- Openness inside the base set `q '' U` is detected on any single sheet `qH '' (g • U)`: a subset

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.EndLie
 public import TauCeti.RepresentationTheory.LieHom
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Algebra
 
 /-!
 # Conjugation action of `GL(V)` on `𝔤𝔩(V)`
@@ -77,8 +78,7 @@ variable [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousConstSMul R V
 
 /-- A continuous endomorphism of `V` as an element of `𝔤𝔩(V)`. -/
 noncomputable def ofContinuousLinearMap : (V →L[R] V) →ₐ[R] EndLie R V :=
-  (equiv R V).symm.toAlgHom.comp
-    { ContinuousLinearMap.toLinearMapRingHom with commutes' := fun _ ↦ rfl }
+  (equiv R V).symm.toAlgHom.comp (ContinuousLinearMap.toLinearMapAlgHom R R V)
 
 variable {R V}
 
@@ -86,8 +86,8 @@ variable {R V}
 map. -/
 @[simp]
 theorem ofContinuousLinearMap_apply (A : V →L[R] V) :
-    ofContinuousLinearMap R V A = (equiv R V).symm (A : Module.End R V) :=
-  (rfl)
+    ofContinuousLinearMap R V A = (equiv R V).symm (A : Module.End R V) := by
+  simp [ofContinuousLinearMap]
 
 end Continuous
 

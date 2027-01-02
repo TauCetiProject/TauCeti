@@ -30,6 +30,9 @@ Equivalently, every simplex boundary whose first vertex is `x` extends to a simp
 projection `X_{x/} ⟶ X` from the coslice under `x` is a trivial fibration
 (`SSet.isInitialVertex_iff_rlp_monomorphisms_π`): it is the opposite of the projection from the
 slice of `Xᵒᵖ` over `x`, which is a trivial fibration exactly when `x` is terminal in `Xᵒᵖ`.
+More generally, for a diagram `p : K ⟶ X` whose vertices are all initial, the projection
+`X_{p/} ⟶ X` is a trivial fibration
+(`SSet.coslice.rlp_monomorphisms_π_of_forall_isInitialVertex`).
 It follows that the inclusion of an initial vertex is left anodyne
 (`SSet.IsInitialVertex.leftAnodyneExtensions_const`), and dually the inclusion of a terminal vertex
 is right anodyne (`SSet.IsTerminalVertex.rightAnodyneExtensions_const`).
@@ -158,6 +161,12 @@ lemma nonempty_invStruct (hx : X.IsInitialVertex x) {x' : X _⦋0⦌}
 lemma map_iso (hx : X.IsInitialVertex x) (e : X ≅ Y) : Y.IsInitialVertex (e.hom.app _ x) :=
   IsTerminalVertex.map_iso hx (opFunctor.mapIso e)
 
+/-- Every edge between two initial vertices of a simplicial set is an equivalence. -/
+lemma isEquivalence {y : X _⦋0⦌} (hx : X.IsInitialVertex x)
+    (hy : X.IsInitialVertex y) (e : X.Edge x y) : e.IsEquivalence := by
+  obtain ⟨i⟩ := hx.nonempty_invStruct hy e
+  exact i.isEquivalence
+
 end IsInitialVertex
 
 /-- Initial vertices correspond under isomorphisms of simplicial sets. -/
@@ -203,6 +212,20 @@ theorem isInitialVertex_iff_rlp_monomorphisms_π (x : X _⦋0⦌) :
     ← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _
       (opFunctorCompOpFunctorIso.hom.app X),
     ← coslice.opSliceIso_inv_comp_π, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
+
+open MorphismProperty in
+/-- If every vertex of the diagram is initial, then the projection `X_{p/} ⟶ X` is a trivial
+fibration. -/
+lemma coslice.rlp_monomorphisms_π_of_forall_isInitialVertex
+    {K : SSet.{u}} {p : K ⟶ X} (hp : ∀ k : K _⦋0⦌, X.IsInitialVertex (p.app _ k)) :
+    (monomorphisms SSet.{u}).rlp (π p) := by
+  rw [← cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp
+      (opSliceIso p).inv, opSliceIso_inv_comp_π,
+    cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp,
+    rlp_monomorphisms_opFunctor_map_iff]
+  refine slice.rlp_monomorphisms_π_of_forall_isTerminalVertex fun k ↦ ?_
+  rw [opFunctor_map]
+  exact (isInitialVertex_iff_isTerminalVertex_op _).1 (hp (opObjEquiv k))
 
 open MorphismProperty in
 /-- The inclusion of an initial vertex is left anodyne. -/

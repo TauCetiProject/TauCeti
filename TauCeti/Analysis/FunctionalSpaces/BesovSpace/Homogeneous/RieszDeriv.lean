@@ -60,11 +60,12 @@ theorem TemperedDistribution.exists_rieszDerivBlock_eq_and_two_rpow_mul_norm_le
           K * ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖f (j + i)‖ := by
   obtain ⟨L, hL⟩ := exists_rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq_zero (F := F) φ
   obtain ⟨C, hC⟩ := exists_rieszDerivBlock_eq_and_norm_le (F := F) φ t
-  exact ⟨max C 0 * 2 ^ (|s| * L), L, by positivity, fun f hf ↦
-    exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico φ s (fun j u ↦
-      (hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock φ t j u).unique
-        (hasSum_sum_of_ne_finset_zero fun k hk ↦
-          hL t j k (fun hk' ↦ hk (Finset.Ioo_subset_Ico_self hk')) u)) (hC ·) f hf⟩
+  refine ⟨max C 0 * 2 ^ (|s| * L), L, by positivity, fun {p _ u} f hf ↦
+    exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico s (hC ·) f fun j ↦ ?_⟩
+  simp only [← hf]
+  exact (hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock φ t j u).unique
+    (hasSum_sum_of_ne_finset_zero fun k hk ↦
+      hL t j k (fun hk' ↦ hk (Finset.Ioo_subset_Ico_self hk')) u)
 
 namespace TauCeti.HomogeneousBesovSpace
 

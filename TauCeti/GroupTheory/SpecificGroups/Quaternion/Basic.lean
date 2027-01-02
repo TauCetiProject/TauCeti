@@ -66,6 +66,8 @@ form used by its explicit Dixon-prime certificate.
   `a (k * i)`.
 * `TauCeti.sq_eq_one_quaternionGroup_iff`, `TauCeti.orderOf_eq_two_quaternionGroup_iff`: for
   nonzero `n`, `QuaternionGroup.a n` is the unique element of order two.
+* `MulEquiv.subsingleton_orderOf_eq_two_of_quaternionGroup`: a group isomorphic to
+  `QuaternionGroup n`, `n ≠ 0`, has at most one element of order two.
 * `TauCeti.center_quaternionGroup_eq_zpowers`,
   `TauCeti.center_quaternionGroup_le_quaternionRotations`,
   `TauCeti.isMulCommutative_quaternionGroup_iff`: for `n ≠ 1` the centre is
@@ -405,6 +407,14 @@ theorem orderOf_eq_two_quaternionGroup_iff [NeZero n] {g : QuaternionGroup n} :
   rcases sq_eq_one_quaternionGroup_iff.mp (h ▸ pow_orderOf_eq_one g) with rfl | rfl
   · simp at h
   · rfl
+
+/-- **A generalized quaternion group has a unique involution.** A group isomorphic to
+`QuaternionGroup n`, `n ≠ 0`, has at most one involution, the image of `QuaternionGroup.a n`. -/
+theorem _root_.MulEquiv.subsingleton_orderOf_eq_two_of_quaternionGroup {H : Type*} [Group H]
+    [NeZero n] (e : H ≃* QuaternionGroup n) : {h : H | orderOf h = 2}.Subsingleton := by
+  intro a ha b hb
+  rw [Set.mem_ofPred_eq, ← e.orderOf_eq, orderOf_eq_two_quaternionGroup_iff] at ha hb
+  exact e.injective (ha.trans hb.symm)
 
 /-- The element `QuaternionGroup.a n` is central in `QuaternionGroup n` for every `n : ℕ`. -/
 theorem quaternionGroup_a_self_mem_center (n : ℕ) :

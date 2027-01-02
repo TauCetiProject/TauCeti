@@ -12,7 +12,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Intertwining.Restriction
 
 /-!
 # The unnormalised Jacquet module and its projection
@@ -41,8 +43,12 @@ unipotent radical `N`, `φ` is the inclusion of a Levi factor.
 
 * `Representation.jacquetRep_apply_mk`:
   `ρ.jacquetRep t (pr_𝒩 v) = pr_𝒩 (ρ (GeneralLinearGroup.diagonal t) v)`.
-* `Representation.ker_jacquetRepMk`, `Representation.ker_jacquetMk`: the kernels of the projections
-  are the spans of the vectors `n v - v`, for `n` in `𝒩` and in `N`.
+* `Representation.ker_jacquetRepMk`, `Representation.ker_jacquetMk`,
+  `Representation.ker_jacquetMk_subgroupOf`: the kernels of the projections are the spans of the
+  vectors `n v - v`, for `n` in `𝒩` and in `N`.
+* `Representation.IntertwiningMap.apply_mul_map_mul_apply`: if an intertwining map `pr` from `V`
+  along `φ : M → G` kills the vectors `n v - v` for `n` in `N`, then `pr` sends `ρ (n φ(m) g) v` to
+  `m (pr (ρ g v))`.
 
 ## References
 
@@ -165,6 +171,29 @@ theorem ker_jacquetMk : LinearMap.ker (ρ.jacquetMk N φ).toLinearMap =
   rw [hmk, ← coinvariantsKer_comp_of_surjective _ _ (P.subtype.subgroupMap_surjective N), ← h]
   exact Submodule.ker_mkQ _
 
+/-- For subgroups `N ≤ P` of `G` with `N` normal in `P`, the kernel of the projection
+`Representation.jacquetMk` along `N` is the span of the vectors `n v - v` with `n` in `N`. -/
+theorem ker_jacquetMk_subgroupOf {N : Subgroup G} [(N.subgroupOf P).Normal] (hNP : N ≤ P) :
+    LinearMap.ker (ρ.jacquetMk (N.subgroupOf P) φ).toLinearMap =
+      Coinvariants.ker (ρ.comp N.subtype) := by
+  have h := ρ.ker_jacquetMk (N.subgroupOf P) φ
+  rwa [Subgroup.map_subgroupOf_eq_of_le hNP] at h
+
 end NormalSubgroup
+
+section Coinvariants
+
+/-- Let `pr` kill the vectors `n v - v` with `n ∈ N`. Then `pr (ρ (n φ(m) g) v) = J m (pr (ρ g v))`
+for `n ∈ N`. -/
+theorem IntertwiningMap.apply_mul_map_mul_apply {A G M V W : Type*} [CommRing A] [Group G]
+    [Monoid M] [AddCommGroup V] [Module A V] [AddCommMonoid W] [Module A W]
+    {ρ : Representation A G V} {φ : M →* G} {J : Representation A M W} {N : Subgroup G}
+    (pr : IntertwiningMap (ρ.comp φ) J)
+    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap) {n : G} (hn : n ∈ N)
+    (m : M) (g : G) (v : V) : pr (ρ (n * φ m * g) v) = J m (pr (ρ g v)) := by
+  rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← pr.apply_map_apply]
+  exact ρ.map_apply_eq_of_coinvariantsKer_comp_le hN ⟨n, hn⟩ _
+
+end Coinvariants
 
 end Representation

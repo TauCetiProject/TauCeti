@@ -262,12 +262,7 @@ example {k : ℕ} {σ : ℝ} (hσ : 0 < σ) (x : E) (A : Fin k) (ω : Fin 100000
         (cpLower (1 / 1000) 100000 (hitCount σ (fun _ => A) x A ω)) := by
   rw [hitCount_const_self, cpLower_self (by norm_num) (by norm_num) (by norm_num)]
   push_cast
-  have hq := quantile_gaussianReal_rpow_mem_Ioo
-  refine ⟨?_, mul_lt_mul_of_pos_left hq.1 hσ⟩
-  -- The bound is `Φ (Φ⁻¹ p) > Φ 0 = 1 / 2`.
-  have hp : (1 / 1000 : ℝ) ^ ((1 : ℝ) / 100000) ∈ Ioo 0 1 :=
-    ⟨by positivity, rpow_lt_one (by norm_num) (by norm_num) (by norm_num)⟩
-  rw [← cdf_quantile_gaussianReal 0 one_ne_zero hp, ← cdf_gaussianReal_self 0 one_ne_zero]
-  exact strictMono_cdf_gaussianReal 0 one_ne_zero (by linarith [hq.1])
+  exact ⟨one_div_thousand_rpow_mem_Ioo.1.trans' (by norm_num),
+    mul_lt_mul_of_pos_left quantile_gaussianReal_rpow_mem_Ioo.1 hσ⟩
 
 end TauCeti.Examples.RandomizedSmoothingMonteCarlo

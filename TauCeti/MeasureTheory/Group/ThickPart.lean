@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Action
-public import TauCeti.MeasureTheory.Group.OrbitImage
+public import TauCeti.MeasureTheory.Group.Orbit.Image
 public import TauCeti.Topology.Algebra.GroupAction.ThickPart.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import Mathlib.Topology.Metrizable.Urysohn

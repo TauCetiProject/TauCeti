@@ -14,7 +14,7 @@ public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Process.OscillationExit
 import TauCeti.Probability.Process.Progressive
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The canonical filtration of the Skorokhod space
@@ -26,13 +26,14 @@ times `s ≤ t`, that is, by the restriction of the path to `[0, t]`
 process. It is the smallest filtration to which the coordinate process is adapted
 (`TauCeti.Cadlag.canonicalFiltration_le_iff`). For a random path adapted to any filtration, the path
 stopped at time `t` is known at time `t` (`MeasureTheory.Adapted.measurable_cadlag_stop`), and so is
-every measurable functional of it. If the coordinate process has independent increments
-and starts at `0` almost surely, then its increment over `[s, t]` is independent of the canonical
-filtration at time `s`
-(`ProbabilityTheory.HasIndepIncrements.indep_comap_sub_canonicalFiltration`). This applies when the
-coordinate process on `Cadlag ℝ` is a Lévy process in law, so the canonical filtration then
+every measurable functional of it. If the coordinate process has independent increments and starts
+at `0` almost surely, then its increment over `[s, t]` is independent of the canonical filtration at
+time `s` (`ProbabilityTheory.HasIndepIncrements.indep_comap_sub_canonicalFiltration`). This applies
+when the coordinate process on `Cadlag ℝ` is a Lévy process in law, so the canonical filtration then
 satisfies the hypotheses on the filtration in the strong Markov property
-`TauCeti.IsLevyProcessInLaw.strongMarkov`.
+`TauCeti.IsLevyProcessInLaw.strongMarkov`. For a random path with independent increments which
+starts at `0` almost surely, the path stopped at a fixed time is independent of the path restarted
+at that time (`ProbabilityTheory.HasIndepIncrements.indepFun_cadlag_stop_restart`).
 
 Strong Markov families of laws on path space are stated for one filtration serving every starting
 law, its right-continuous hull `(canonicalFiltration E).rightCont`. First entrance times of the
@@ -109,6 +110,28 @@ theorem _root_.ProbabilityTheory.HasIndepIncrements.indep_comap_sub_canonicalFil
     {s t : ℝ≥0} (hst : s ≤ t) :
     Indep (.comap (fun x : Cadlag E ↦ x t - x s) inferInstance) (canonicalFiltration E s) Q :=
   hQ.indep_comap_sub_naturalOfMeasurable measurable_eval h0 hst
+
+/-- **The past and the future increments of a random càdlàg path are independent.** If a random
+càdlàg path has independent increments, stationary or not, and almost surely starts at `0`, then
+the path stopped at a fixed time `s` is independent of the path restarted at `s`. -/
+theorem _root_.ProbabilityTheory.HasIndepIncrements.indepFun_cadlag_stop_restart
+    [SecondCountableTopology E] [AddCommGroup E] [ContinuousSub E] {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Y : Ω → Cadlag E}
+    (hY : HasIndepIncrements (fun t ω ↦ Y ω t) P) (hm : ∀ t, Measurable fun ω ↦ Y ω t)
+    (h0 : ∀ᵐ ω ∂P, Y ω 0 = 0) (s : ℝ≥0) :
+    IndepFun (fun ω ↦ stop s (Y ω)) (fun ω ↦ restart s (Y ω)) P := by
+  have h := (IndepFun_iff_Indep _ _ _).1 (hY.indepFun_future_past hm h0 s).symm
+  refine (IndepFun_iff_Indep _ _ _).2 (indep_of_indep_of_le_left
+    (indep_of_indep_of_le_right h (Measurable.comap_le ?_)) (Measurable.comap_le ?_))
+  · -- The restarted path is read off the increments after `s`.
+    let f (ω : Ω) (u : Set.Ici s) : E := Y ω u - Y ω s
+    let _ : MeasurableSpace Ω := .comap f inferInstance
+    refine measurable_iff_eval.2 fun t ↦ ?_
+    simpa only [restart_apply] using
+      measurable_pi_iff.1 (comap_measurable f) ⟨s + t, Set.mem_Ici.2 le_self_add⟩
+  · -- The stopped path is known at time `s` for the natural filtration of the path.
+    rw [← Filtration.naturalOfMeasurable_eq_comap (fun t ω ↦ Y ω t) hm s]
+    exact ((Filtration.naturalOfMeasurable_le_iff _ hm _).1 le_rfl).measurable_cadlag_stop s
 
 end Canonical
 

@@ -51,6 +51,7 @@ put the image in `1 + 8ℤ₂`, of index `4` in `ℤ₂ˣ`, while the image has 
 
 ## Main results
 
+* `TauCeti.RatPadicSqrtNegTwo.isSquare_neg_two`: `-2` is a square.
 * `TauCeti.finrank_ratPadicSqrtNegTwo`: the degree is `2`.
 * `TauCeti.localRootOfUnityOrder_two_ratPadicSqrtNegTwo`: `q(ℚ₂(√-2)) = 2`.
 * `TauCeti.range_localCyclotomicCharacter_ratPadicSqrtNegTwo`: the cyclotomic image is
@@ -129,6 +130,10 @@ def sqrtNegTwo : RatPadicSqrtNegTwo := AdjoinRoot.root (X ^ 2 + C 2 : ℚ_[2][X]
 theorem sqrtNegTwo_sq : sqrtNegTwo ^ 2 = -2 := by
   have h := AdjoinRoot.eval₂_root (X ^ 2 + C 2 : ℚ_[2][X])
   rwa [eval₂_add, eval₂_X_pow, eval₂_C, map_ofNat, ← eq_neg_iff_add_eq_zero] at h
+
+/-- `-2` is a square in `ℚ₂(√-2)`. -/
+theorem isSquare_neg_two : IsSquare (-2 : RatPadicSqrtNegTwo) :=
+  ⟨sqrtNegTwo, by rw [← sq, sqrtNegTwo_sq]⟩
 
 end RatPadicSqrtNegTwo
 

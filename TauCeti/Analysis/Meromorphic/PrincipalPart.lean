@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Meromorphic.Order
 public import Mathlib.Data.Multiset.Fintype
 public import TauCeti.Algebra.Polynomial.BigOperators
 public import TauCeti.Analysis.Analytic.ExtractZeros
+public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Calculus.DSlope.Basic
 public import TauCeti.Analysis.Meromorphic.Germ
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Meromorphic.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
 
@@ -193,16 +195,40 @@ theorem inv_pow_sub_mul_eq_eval_inv_sub_add (h : 𝕜 → 𝕜) (N : ℕ) {z : �
     ((z - a) ^ N)⁻¹ * h z =
       (∑ j ∈ Finset.range N, C ((swap dslope a)^[j] h a) * X ^ (N - j)).eval (z - a)⁻¹ +
         (swap dslope a)^[N] h z := by
-  have hz' : z - a ≠ 0 := sub_ne_zero.2 hz
-  conv_lhs => rw [← sum_add_pow_sub_smul_iterate_dslope h a z N]
-  rw [mul_add, Finset.mul_sum, smul_eq_mul, inv_mul_cancel_left₀ (pow_ne_zero N hz'),
-    eval_finsetSum]
-  congr 1
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  have hjN : (z - a) ^ N = (z - a) ^ j * (z - a) ^ (N - j) := by
-    rw [← pow_add, Nat.add_sub_cancel' (Finset.mem_range.1 hj).le]
-  rw [eval_mul, eval_C, eval_pow, eval_X, smul_eq_mul, hjN, inv_pow]
-  field_simp
+  rw [← smul_eq_mul, inv_pow_sub_smul_eq_iterate_dslope_add_sum h hz N, add_comm, eval_finsetSum,
+    ← Finset.sum_range_reflect]
+  refine congrArg (· + _) (Finset.sum_congr rfl fun j hj ↦ ?_)
+  have hj := Finset.mem_range.1 hj
+  rw [show N - 1 - j + 1 = N - j by omega, show N - 1 - (N - 1 - j) = j by omega, eval_mul, eval_C,
+    eval_pow, eval_X, inv_pow, smul_eq_mul, mul_comm]
+
+open PowerSeries (coeff) in
+/-- The polar part at `a` of the product of `(z - a)⁻ˡ ∑ i < l, (z - a) ^ i * x i` with an analytic
+function `g`, in terms of the `x i` and the Taylor coefficients of `g`. -/
+theorem exists_analyticAt_inv_pow_mul_eq (x : ℕ → 𝕜) (l : ℕ) {g : 𝕜 → 𝕜} {a : 𝕜}
+    (hg : AnalyticAt 𝕜 g a) :
+    ∃ ρ : 𝕜 → 𝕜, AnalyticAt 𝕜 ρ a ∧ ∀ z ≠ a,
+      (∑ i ∈ Finset.range l, (z - a) ^ i * x i) * ((z - a) ^ l)⁻¹ * g z =
+        ∑ k ∈ Finset.Icc 1 l, ((z - a) ^ k)⁻¹ *
+          ∑ i ∈ Finset.range (l - k + 1), x i * coeff (l - k - i) (taylorSeries g a) + ρ z := by
+  let p : 𝕜 → 𝕜 := fun z ↦ ∑ i ∈ Finset.range l, (z - a) ^ i * x i
+  have hp : AnalyticAt 𝕜 p a := by fun_prop
+  have hcoeff {s : ℕ} (hs : s < l) : coeff s (taylorSeries (p * g) a) =
+      ∑ i ∈ Finset.range (s + 1), x i * coeff (s - i) (taylorSeries g a) := by
+    rw [taylorSeries_mul hp hg, PowerSeries.coeff_mul,
+       Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+        fun i j ↦ coeff i (taylorSeries p a) * coeff j (taylorSeries g a)]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [coeff_taylorSeries_sum_range a x (by grind)]
+  refine ⟨_, (hp.mul hg).iterate_dslope a l, fun z hz ↦ ?_⟩
+  refine Eq.trans (b := ((z - a) ^ l)⁻¹ * (p * g) z) ?_ ?_
+  · simp only [p, Pi.mul_apply]
+    ac_rfl
+  rw [← smul_eq_mul, inv_pow_sub_smul_eq_iterate_dslope_add_sum (p * g) hz l,
+    add_comm, Finset.sum_Icc_one_eq_sum_range]
+  refine congrArg (· + _) (Finset.sum_congr rfl fun j hj ↦ ?_)
+  rw [smul_eq_mul, ← coeff_taylorSeries, show l - 1 - j = l - (j + 1) by omega,
+    hcoeff (by grind)]
 
 namespace meromorphicGerms
 

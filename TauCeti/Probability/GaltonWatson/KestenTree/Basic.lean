@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.ProductMeasure
+import TauCeti.Probability.ProductMeasure.AlmostEverywhere
 
 /-!
 # Kesten's tree
@@ -208,13 +209,9 @@ theorem isProbabilityMeasure_kestenLaw_iff [IsProbabilityMeasure ν] :
 /-- A property that holds almost surely for one spine step holds almost surely for all of them. -/
 private theorem ae_spinalLaw_forall_fst {p : ℕ × ℕ → Prop} (hp : ∀ᵐ q ∂spineStepLaw ν, p q) :
     ∀ᵐ x ∂spinalLaw ν, ∀ n, p (x.1 n) := by
-  by_cases hm : offspringMean ν = 0 ∨ offspringMean ν = ∞
-  · simp [spinalLaw_eq_zero hm]
-  · have := (isProbabilityMeasure_spineStepLaw_iff ν).2 (not_or.1 hm)
-    have h : ∀ᵐ s ∂infinitePi fun _ : ℕ ↦ spineStepLaw ν, ∀ n, p (s n) :=
-      ae_all_iff.2 fun n ↦
-        (measurePreserving_eval_infinitePi _ n).quasiMeasurePreserving.ae hp
-    exact quasiMeasurePreserving_fst.ae h
+  rw [spinalLaw_def]
+  exact quasiMeasurePreserving_fst.ae
+    (TauCeti.MeasureTheory.Measure.ae_forall_eval_infinitePi fun _ ↦ hp)
 
 /-- Almost surely, every spine vertex is a vertex of Kesten's tree: the spine is an infinite line
 of descent from the root. -/

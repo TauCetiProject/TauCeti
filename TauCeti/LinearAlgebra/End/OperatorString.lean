@@ -40,6 +40,8 @@ For a crystal lattice `L` over a local ring with maximal ideal `𝔪` this is us
 * `TauCeti.IsOperatorString.pow_left_apply`, `TauCeti.IsOperatorString.pow_left_apply_zero`,
   `TauCeti.IsOperatorString.pow_right_apply_add`, `TauCeti.IsOperatorString.pow_right_apply_self`,
   `TauCeti.IsOperatorString.pow_right_apply_eq_zero`: the powers of `G` and `H` on a string.
+* `TauCeti.IsOperatorString.mem_of_mapsTo`: a set that is stable under `G` and contains the first
+  vector of a string contains all its members.
 * `TauCeti.IsOperatorString.apply_zero_mem_of_sum_mem`: the components of an element of a stable
   subgroup.
 * `TauCeti.IsOperatorString.sum_sub_left_right_eq_apply_zero`: `x - G (H x)` is the component of `x`
@@ -105,6 +107,12 @@ theorem pow_left_apply (h : IsOperatorString G H v N) (k n : ℕ) : (G ^ k) (v n
 /-- `Gⁿ (v 0) = v n`. -/
 theorem pow_left_apply_zero (h : IsOperatorString G H v N) (n : ℕ) : (G ^ n) (v 0) = v n := by
   rw [h.pow_left_apply, zero_add]
+
+/-- If a set is stable under `G` and contains `v 0`, then it contains every `v n`. -/
+theorem mem_of_mapsTo (h : IsOperatorString G H v N) {S : Set V} (hG : Set.MapsTo G S S)
+    (hv : v 0 ∈ S) (n : ℕ) : v n ∈ S := by
+  rw [← h.pow_left_apply_zero, pow_apply_eq_iterate]
+  exact hG.iterate n hv
 
 /-- `Hᵏ (v (k + n)) = v n` for `k + n ≤ N`. -/
 theorem pow_right_apply_add (h : IsOperatorString G H v N) {k n : ℕ} (hn : k + n ≤ N) :
@@ -203,10 +211,7 @@ theorem apply_zero_mem_of_sum_mem {S : AddSubgroup V}
     rcases Nat.lt_succ_iff_lt_or_eq.mp hn with hlt | rfl
     · refine ih (fun i hi => hw i (by omega)) ?_ hlt
       rcases le_or_gt m (N m) with hmN | hmN
-      · have h1 : (G ^ m) (w m 0) ∈ S := by
-          rw [pow_apply_eq_iterate]
-          exact Set.MapsTo.iterate (s := (S : Set V)) (fun x hx => hG x hx) m (htop hmN)
-        rw [hwm.pow_left_apply_zero] at h1
+      · have h1 : w m m ∈ S := hwm.mem_of_mapsTo (S := (S : Set V)) hG (htop hmN) m
         simpa using sub_mem hm h1
       · rwa [hwm.eq_zero m hmN, add_zero] at hm
     · by_cases h0 : w n 0 = 0

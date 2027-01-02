@@ -64,6 +64,7 @@ either `ℝ`, where the realification is block diagonal, or isomorphic to `ℂ` 
   reflects invertibility.
 * `Matrix.realify_star`, `Matrix.isSelfAdjoint_realify_iff`: on square matrices realification
   commutes with the involutions, so it preserves and reflects self-adjointness.
+* `Matrix.GeneralLinearGroup.realify_star`: the same commutation on invertible matrices.
 * `Matrix.realify_map_starRingEnd`: entrywise conjugation becomes congruence by the reflection
   `TauCeti.realifyReflection` that negates the imaginary coordinates.
 * `Matrix.realify_injective` and `Matrix.realifyAlgHom`: realification is injective, and on square
@@ -96,6 +97,11 @@ congruence of realifications. -/
 def realifyReflection (ι : Type*) [DecidableEq ι] : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
   Matrix.fromBlocks 1 0 0 (-1)
 
+/-- Unfolding `TauCeti.realifyReflection` into its blocks. -/
+theorem realifyReflection_def [DecidableEq ι] :
+    realifyReflection ι = Matrix.fromBlocks 1 0 0 (-1) :=
+  (rfl)
+
 @[simp]
 theorem realifyReflection_transpose [DecidableEq ι] :
     (realifyReflection ι)ᵀ = realifyReflection ι := by
@@ -109,6 +115,12 @@ theorem realifyReflection_mul_self [Fintype ι] [DecidableEq ι] :
 theorem isUnit_det_realifyReflection [Fintype ι] [DecidableEq ι] :
     IsUnit (realifyReflection ι).det :=
   Matrix.isUnit_det_of_left_inverse realifyReflection_mul_self
+
+/-- The reflection negating the second summand of `ℝ^ι ⊕ ℝ^ι` has determinant `(-1) ^ |ι|`. -/
+@[simp]
+theorem det_realifyReflection [Fintype ι] [DecidableEq ι] :
+    (realifyReflection ι).det = (-1) ^ Fintype.card ι := by
+  simp [realifyReflection_def, Matrix.det_fromBlocks_zero₂₁, Matrix.det_neg]
 
 end TauCeti
 
@@ -442,6 +454,13 @@ theorem realify_injective : Function.Injective (realify ι 𝕜) := fun _ _ h �
 @[simp]
 theorem realify_inj {A B : GL ι 𝕜} : realify ι 𝕜 A = realify ι 𝕜 B ↔ A = B :=
   realify_injective.eq_iff
+
+/-- Realification of invertible matrices commutes with the star operations of the general linear
+groups: the conjugate transpose becomes the transpose. -/
+@[simp]
+theorem realify_star (A : GL ι 𝕜) : realify ι 𝕜 (star A) = star (realify ι 𝕜 A) :=
+  Units.ext <| by
+    rw [coe_realify, Units.coe_star, Matrix.realify_star, Units.coe_star, coe_realify]
 
 /-- **The realified `GL(n, 𝕜)` lies in `GL⁺(2n, ℝ)`**: the realification of an invertible matrix
 has positive determinant. For `𝕜 = ℂ` the realified group is the subgroup of invertible real

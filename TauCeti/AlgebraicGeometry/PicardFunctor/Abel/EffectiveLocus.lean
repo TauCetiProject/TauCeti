@@ -17,7 +17,7 @@ import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Surjective
 import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
-import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian.Basic
 import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 import TauCeti.AlgebraicGeometry.Pullback.FieldValued
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
@@ -45,7 +45,7 @@ computed in `TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus.Dimensi
 
 For `g > 0`, the closed subscheme `W_{g-1}` is the one underlying the theta divisor. It is an
 effective Cartier divisor by `isEffectiveCartier_ker_effectivePicardLocusι`, in
-`TauCeti.AlgebraicGeometry.PicardFunctor.Abel.ThetaDivisor`.
+`TauCeti.AlgebraicGeometry.PicardFunctor.Abel.ThetaDivisor.Basic`.
 
 The results which use that `Picᵈ_{X/k}` is proper also assume that `Pic⁰_{X/k}` is representable.
 

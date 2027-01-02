@@ -106,6 +106,10 @@ incidence sign (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_one_of_le_
   `finrank_ker_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two`:
   on the tangent bundle of the sphere, `ind D = 6`, the cokernel vanishes and the kernel has
   dimension `6`.
+* `TauCeti.exists_dbarSmoothL_tangentSpace_eq_zero_forall_apply_eq_of_eulerChar_eq_two` and
+  `TauCeti.exists_dbarSmoothL_tangentSpace_eq_zero_apply_eq_of_eulerChar_eq_two`: on the sphere,
+  the smooth vector fields `a` with `∂bar a = 0` take all values at any three points, in particular
+  every value at every point.
 
 ## References
 
@@ -613,6 +617,43 @@ theorem _root_.TauCeti.dbarSmoothL_tangentSpace_surjective_of_eulerChar_pos
     (p := 2) (by norm_num) (by norm_num)]
   exact IsRealCauchyRiemannOperator.sobolevL_tangentSpace_surjective_of_eulerChar_pos A _ _ hχ
     (by norm_num) (by norm_num)
+
+/-- **Holomorphic vector fields on the sphere with prescribed values.** On a compact connected
+Riemann surface `M` with `χ(M) = 2`, tangent vectors `v i` at at most three distinct points `x i`
+are the values at these points of a smooth vector field `a` with `∂bar a = 0`. -/
+theorem _root_.TauCeti.exists_dbarSmoothL_tangentSpace_eq_zero_forall_apply_eq_of_eulerChar_eq_two
+    (hχ : eulerChar M = 2) {ι : Type*} [Finite ι] {x : ι → M} (hx : Function.Injective x)
+    (hι : Nat.card ι ≤ 3) (v : Π i, TangentSpace 𝓘(ℂ, ℂ) (x i)) :
+    ∃ a : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, (TangentSpace 𝓘(ℂ, ℂ) : M → Type)⟯,
+      dbarSmoothL ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) a = 0 ∧ ∀ i, a (x i) = v i := by
+  have : ContMDiffVectorBundle ∞ ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) 𝓘(ℝ, ℂ) :=
+    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ (𝕜' := ℂ) inferInstance
+  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ)
+    (V := (TangentSpace 𝓘(ℂ, ℂ) : M → Type))
+  have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨by norm_num⟩
+  have hd := contMDiffCovariantDerivativeOn_dbarSection (E := ℂ) (F := ℂ) (n := ∞)
+    (V := (TangentSpace 𝓘(ℂ, ℂ) : M → Type)) (by simp) le_rfl
+  have hind := index_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two A
+    isRealCauchyRiemannOperator_dbarSection hd hχ (p := 2) (by norm_num) (by norm_num)
+  obtain ⟨s, hs, hs0, hsx⟩ := exists_contMDiff_forall_apply_eq_of_le_index A
+    isRealCauchyRiemannOperator_dbarSection hd (p := 2)
+    evalFundamentalClass_complexEulerClass_tangentSpace_eq_eulerChar (by norm_num) hx
+    (by rw [hχ]; exact_mod_cast hι) (by rw [hind, hχ]; norm_num) v
+  exact ⟨⟨s, hs⟩, Subtype.ext (ContMDiffSection.ext fun x ↦
+    (ContMDiffSection.dbarSmoothL_apply _ x).trans (hs0 x)), hsx⟩
+
+/-- **Holomorphic vector fields on the sphere with a prescribed value.** On a compact connected
+Riemann surface `M` with `χ(M) = 2`, every tangent vector `v` at a point `y` is the value at `y` of
+a smooth vector field `a` with `∂bar a = 0`. -/
+theorem _root_.TauCeti.exists_dbarSmoothL_tangentSpace_eq_zero_apply_eq_of_eulerChar_eq_two
+    (hχ : eulerChar M = 2) (y : M) (v : TangentSpace 𝓘(ℂ, ℂ) y) :
+    ∃ a : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, (TangentSpace 𝓘(ℂ, ℂ) : M → Type)⟯,
+      dbarSmoothL ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) a = 0 ∧ a y = v := by
+  obtain ⟨a, ha, hav⟩ :=
+    exists_dbarSmoothL_tangentSpace_eq_zero_forall_apply_eq_of_eulerChar_eq_two hχ
+      (x := fun _ : Unit ↦ y) (Function.injective_of_subsingleton _)
+      (by rw [Nat.card_unique]; norm_num) fun _ ↦ v
+  exact ⟨a, ha, hav ()⟩
 
 end Tangent
 

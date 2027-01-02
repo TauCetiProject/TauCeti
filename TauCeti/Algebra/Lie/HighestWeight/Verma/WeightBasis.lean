@@ -120,8 +120,8 @@ private theorem vermaCoord_mem_weightSpace
   have hcomm := (vermaCoord b e j (μ j)).map_lie_of_span_eq_top hM
     (UniversalEnvelopingAlgebra.ι_smul_eq_lie_of_smul_eq_map_smul
       (UniversalEnvelopingAlgebra.cyclicModule_ι_smul _) (LieSubalgebra.smul_cyclicModule _))
-    e.span_eq (fun x hx ↦ (mem_negativeNilradical H b _).mpr <| LieSubmodule.lie_mem _ (x := h)
-      ((mem_negativeNilradical H b _).mp hx)) (s := Set.range e) ?_ m
+    e.span_eq (fun x hx ↦ lie_mem_negativeNilradical_of_mem_cartan H b h.property hx)
+    (s := Set.range e) ?_ m
   · rw [LieSubalgebra.coe_bracket_of_module, ← hcomm, ← LieSubalgebra.coe_bracket_of_module, hm h,
       LinearMap.map_smul_of_tower]
   rintro _ ⟨i, rfl⟩

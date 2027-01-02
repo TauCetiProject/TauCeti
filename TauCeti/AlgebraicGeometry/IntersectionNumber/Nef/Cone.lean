@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.Geometry.Convex.Cone.Dual
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Pushforward
 import Mathlib.Analysis.Convex.Cone.Dual
+import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Specialization
 
 /-!
 # The relative nef cone
@@ -19,8 +21,8 @@ real classes `α` with `(α · z) ≥ 0` for all `z ∈ NE(X/S)`, equivalently w
 curve `C` over `S`, an integral closed curve in a fibre of `f` over a closed point.
 
 The class of a line bundle lies in `Nef(X/S)` exactly when the line bundle is nef on the fibres over
-all closed points of `S`. If every point of `S` is closed, for instance if `S` is the spectrum of a
-field, this is relative nefness `LineBundleClass.IsRelNef`, which tests the fibres over all points.
+all closed points of `S`. If `S` is locally Noetherian, or if every point of `S` is closed, this is
+relative nefness `LineBundleClass.IsRelNef`, which tests the fibres over all points.
 
 For a morphism `g : X' ⟶ X` of proper schemes over `S`, the projection formula shows that `g^*` maps
 `Nef(X/S)` into `Nef(X'/S)`. If `g` is surjective, then `g_* NE(X'/S) = NE(X/S)`, so `α` is nef as
@@ -37,7 +39,8 @@ When `N¹(X/S)` is finite-dimensional, the cone `Nef(X/S)` is closed for its Euc
   `LineBundleClass.mem_relNefCone_iff_forall_degree_nonneg`;
 * `LineBundleClass.one_tmul_mk_mem_relNefCone_iff`: the class of a line bundle lies in the cone iff
   the line bundle is nef on the fibres over closed points, with the variants
-  `LineBundleClass.one_tmul_mk_mem_relNefCone_iff_isRelNef` and
+  `LineBundleClass.one_tmul_mk_mem_relNefCone_iff_isRelNef`,
+  `LineBundleClass.one_tmul_mk_mem_relNefCone_iff_isRelNef_of_t1Space` and
   `LineBundleClass.one_tmul_mk_mem_relNefCone_iff_isNef`;
 * `LineBundleClass.isClosed_relNefCone` and
   `LineBundleClass.mem_relNefCone_iff_forall_mem_closure`: closedness, and duality with the closed
@@ -117,9 +120,19 @@ theorem IsRelNef.one_tmul_mk_mem_relNefCone {a : LineBundleClass X} (ha : IsRelN
       relNefCone f :=
   one_tmul_mk_mem_relNefCone_iff.mpr fun s _ ↦ (isRelNef_iff f a).mp ha s
 
+/-- Over a locally Noetherian base `S`, the class of a line bundle lies in the relative nef cone
+exactly when the line bundle is relatively nef, although the cone only sees the curves in the fibres
+over the closed points of `S`. -/
+@[simp low]
+theorem one_tmul_mk_mem_relNefCone_iff_isRelNef [IsLocallyNoetherian S] {a : LineBundleClass X} :
+    (1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f) ∈
+      relNefCone f ↔ IsRelNef f a :=
+  one_tmul_mk_mem_relNefCone_iff.trans isRelNef_iff_forall_isClosed.symm
+
 /-- If the points of `S` are closed, the class of a line bundle lies in the relative nef cone
 exactly when the line bundle is relatively nef. -/
-theorem one_tmul_mk_mem_relNefCone_iff_isRelNef [T1Space S] {a : LineBundleClass X} :
+@[simp low]
+theorem one_tmul_mk_mem_relNefCone_iff_isRelNef_of_t1Space [T1Space S] {a : LineBundleClass X} :
     (1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f) ∈
       relNefCone f ↔ IsRelNef f a :=
   ⟨fun h ↦ (isRelNef_iff f a).mpr fun s ↦

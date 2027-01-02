@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import TauCeti.Data.Finset.Preimage
 import TauCeti.Data.Fin.Parity
 
 /-!
@@ -84,6 +85,8 @@ them.
   `Fin 1 ⊕ Fin 1`, is the block matrix of its four entries.
 * `Matrix.submatrix_blockDiagonal'_sigmaMap`: restricting a block-diagonal matrix along a common
   injective map of block labels restricts each block separately.
+* `Matrix.submatrix_blockDiagonal'_sigmaPreimageEmbedding`: restricting to a finite set of
+  indices grouped by block restricts each block to its own indices.
 * `Matrix.blockDiagonal'AlgHom_apply`: evaluation of `Matrix.blockDiagonal'AlgHom`.
 * `Matrix.blockDiagonal'_pi_single_single`: a matrix unit in one block is a matrix unit of the
   block-diagonal matrix.
@@ -99,8 +102,16 @@ them.
 * `Matrix.mulVec_comp_inl`, `Matrix.mulVec_comp_inr`: the two blocks of a matrix-vector product.
 * `Matrix.sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec`: the pairing of concatenated vectors
   through `fromBlocks A 0 0 D` is the sum of the pairings through `A` and `D`.
+* `Matrix.fromBlocks_zero₁₂_zero₂₁_mulVec_eq_zero_iff`: the solutions of
+  `fromBlocks A 0 0 D *ᵥ v = 0` are the concatenated solutions for `A` and `D`.
 * `Matrix.dotProduct_blockDiagonal'_mulVec`: the pairing through a block-diagonal matrix is the sum
   of the pairings through its blocks.
+* `Matrix.star_dotProduct_blockDiagonal'_mulVec`: the quadratic form of a block-diagonal
+  matrix is the sum of the quadratic forms of its blocks.
+* `Matrix.blockDiagonal_mulVec_apply`: a block-diagonal matrix with uniform block sizes acts
+  on vectors one block at a time.
+* `Matrix.blockDiagonal'_mulVec_apply`, `Matrix.blockDiagonal'_mulVec_eq_zero_iff`: a
+  block-diagonal matrix acts on each block separately.
 * `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
   on the second summand, a matrix acts on the first summand through its upper-left block.
 * `Matrix.mul_fromBlocks_one_zero_mul_mulVec`: the action of `A diag(1, 0) B` on a vector.
@@ -109,7 +120,8 @@ them.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
   identity matrix and of an entrywise image.
 * `Matrix.sum_fromBlocks`: a sum over all block matrices is the iterated sum over the four blocks.
-* `Matrix.fromBlocks_zero₂₁_pow`: the power formula for an upper two-block matrix.
+* `Matrix.fromBlocks_zero₂₁_pow`: the power formula for an upper two-block matrix, and
+  `Matrix.fromBlocks_zero₂₁_pow_add_eq_zero`: nilpotent diagonal blocks make it nilpotent.
 * `Matrix.isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero`: a walk whose steps all have
   nonzero weight in `fromBlocks 0 B C 0` is in the block of its starting point exactly at even
   times.
@@ -342,6 +354,14 @@ public theorem sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec [Finty
     Sum.elim u v ⬝ᵥ fromBlocks A 0 0 D *ᵥ Sum.elim x y = u ⬝ᵥ A *ᵥ x + v ⬝ᵥ D *ᵥ y := by
   simp [fromBlocks_mulVec]
 
+/-- `fromBlocks A 0 0 D *ᵥ v` vanishes exactly when `A` kills the first part of `v` and `D` kills
+the second. -/
+public theorem fromBlocks_zero₁₂_zero₂₁_mulVec_eq_zero_iff [Fintype l] [Fintype o]
+    (A : Matrix m l α) (D : Matrix n o α) (v : l ⊕ o → α) :
+    fromBlocks A 0 0 D *ᵥ v = 0 ↔ A *ᵥ (v ∘ Sum.inl) = 0 ∧ D *ᵥ (v ∘ Sum.inr) = 0 := by
+  rw [fromBlocks_mulVec, ← Sum.elim_zero_zero, Sum.elim_eq_iff]
+  simp
+
 /-- The product `A diag(1, 0) B` applied to `w` keeps the first block of `B w`, discards the second
 and applies `A`. For `B = A⁻¹` this is the projection onto the image of the first block of columns
 of `A`. -/
@@ -368,6 +388,29 @@ public theorem submatrix_blockDiagonal'_sigmaMap {o p α : Type*} {m n : o → T
   · simp
   · rw [blockDiagonal'_apply_ne _ _ _ (hf.ne hkl), blockDiagonal'_apply_ne _ _ _ hkl]
 
+/-- Restricting to a finite set of indices grouped by block restricts each block separately. -/
+public theorem submatrix_blockDiagonal'_sigmaPreimageEmbedding {o α : Type*} {m : o → Type*}
+    [DecidableEq o] [Zero α] (M : ∀ k, Matrix (m k) (m k) α) (s : Finset (Σ k, m k)) :
+    (blockDiagonal' M).submatrix s.sigmaPreimageEmbedding s.sigmaPreimageEmbedding =
+      blockDiagonal' fun k : s.image Sigma.fst ↦ (M k.val).submatrix
+        (Subtype.val : s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn → m k.val)
+        Subtype.val := by
+  have he : ⇑s.sigmaPreimageEmbedding =
+      Sigma.map Subtype.val (fun _ ↦ Subtype.val) := by
+    funext x
+    exact s.sigmaPreimageEmbedding_apply x
+  rw [he]
+  exact submatrix_blockDiagonal'_sigmaMap M Subtype.val_injective (fun _ ↦ Subtype.val)
+    (fun _ ↦ Subtype.val)
+
+/-- A block-diagonal matrix acts blockwise on vectors. -/
+@[simp]
+public theorem blockDiagonal_mulVec_apply {R m n o : Type*} [DecidableEq o]
+    [NonUnitalNonAssocSemiring R] [Fintype n] [Fintype o]
+    (M : o → Matrix m n R) (v : n × o → R) (i : m) (k : o) :
+    (blockDiagonal M *ᵥ v) (i, k) = (M k *ᵥ fun j ↦ v (j, k)) i := by
+  simp [mulVec, dotProduct, blockDiagonal_apply, Fintype.sum_prod_type, ite_mul]
+
 section BlockDiagonal'MulVec
 
 variable {o α : Type*} {m n : o → Type*} [Fintype o] [DecidableEq o] [∀ k, Fintype (m k)]
@@ -382,6 +425,34 @@ public theorem dotProduct_blockDiagonal'_mulVec (M : ∀ k, Matrix (m k) (n k) �
   refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
   simp
+
+/-- The quadratic form of a block diagonal is the sum of the quadratic forms on the
+restrictions of the vector to the individual blocks. -/
+public theorem star_dotProduct_blockDiagonal'_mulVec [Star α] (M : ∀ k, Matrix (m k) (m k) α)
+    (x : (Σ k, m k) → α) :
+    star x ⬝ᵥ (blockDiagonal' M *ᵥ x) =
+      ∑ k, star (fun i ↦ x ⟨k, i⟩) ⬝ᵥ (M k *ᵥ fun i ↦ x ⟨k, i⟩) := by
+  have hstar (k : o) : (fun i ↦ (star x) ⟨k, i⟩) = star fun i ↦ x ⟨k, i⟩ :=
+    funext fun i ↦ by simp only [Pi.star_apply]
+  simp only [dotProduct_blockDiagonal'_mulVec, hstar]
+
+omit [∀ k, Fintype (m k)] in
+/-- The entry `⟨k, i⟩` of `blockDiagonal' M *ᵥ v` is the entry `i` of `M k` applied to the
+restriction of `v` to block `k`. -/
+@[simp]
+public theorem blockDiagonal'_mulVec_apply (M : ∀ k, Matrix (m k) (n k) α) (v : (Σ k, n k) → α)
+    (k : o) (i : m k) : (blockDiagonal' M *ᵥ v) ⟨k, i⟩ = (M k *ᵥ fun j ↦ v ⟨k, j⟩) i := by
+  simp only [mulVec, dotProduct, Fintype.sum_sigma, blockDiagonal'_apply']
+  rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
+  simp
+
+omit [∀ k, Fintype (m k)] in
+/-- `blockDiagonal' M *ᵥ v` vanishes exactly when each block `M k` kills the restriction of `v` to
+block `k`. -/
+public theorem blockDiagonal'_mulVec_eq_zero_iff (M : ∀ k, Matrix (m k) (n k) α)
+    (v : (Σ k, n k) → α) :
+    blockDiagonal' M *ᵥ v = 0 ↔ ∀ k, (M k *ᵥ fun j ↦ v ⟨k, j⟩) = 0 := by
+  simp only [funext_iff, Sigma.forall, blockDiagonal'_mulVec_apply, Pi.zero_apply]
 
 end BlockDiagonal'MulVec
 
@@ -547,6 +618,15 @@ public theorem fromBlocks_zero₂₁_pow {R m n : Type*} [Semiring R]
       have := Finset.mem_range.mp hi
       omega
     rw [Matrix.mul_assoc, ← pow_succ, hidx]
+
+/-- An upper two-block matrix with nilpotent diagonal blocks is nilpotent: if `A ^ k = 0` and
+`D ^ l = 0`, its power of exponent `k + l` vanishes, whatever its off-diagonal block. -/
+public theorem fromBlocks_zero₂₁_pow_add_eq_zero {R m n : Type*} [Semiring R]
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] {A : Matrix m m R} {D : Matrix n n R}
+    {k l : ℕ} (hA : A ^ k = 0) (hD : D ^ l = 0) (B : Matrix m n R) :
+    fromBlocks A B 0 D ^ (k + l) = 0 := by
+  rw [pow_add, fromBlocks_zero₂₁_pow, fromBlocks_zero₂₁_pow, hA, hD, fromBlocks_multiply]
+  simp
 
 /-- **Walks of nonzero weight in a block matrix with zero diagonal blocks alternate.** If every
 step of `w` has nonzero weight in `fromBlocks 0 B C 0`, then each step switches between the blocks

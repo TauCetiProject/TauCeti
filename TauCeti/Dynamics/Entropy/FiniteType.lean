@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import TauCeti.Dynamics.Entropy.Language
-public import TauCeti.Dynamics.SymbolicDynamics.FiniteType
+public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Shift
+import Mathlib.Dynamics.TopologicalEntropy.Semiconj
 import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Growth
 
@@ -27,8 +28,10 @@ No symbol needs a successor, and symbols without successors need not be pruned f
 compares the language counts `L n` of `sftOneSided A` with the counts `N n` of admissible words of
 length `n + 1`. The path weights `∏ k, M (w k) (w (k + 1))` (`Matrix.pathWeight`) are the
 indicators of admissibility, so `N n = ∑ i, (M ^ n *ᵥ 1) i`. Every word of `sftOneSided A` is
-admissible, so `L (n + 1) ≤ N n`; conversely, the prefix of length `n + 1` of an admissible word of
-length `n + card α + 1` closes a cycle and is a word of `sftOneSided A`, so
+admissible, so `L (n + 1) ≤ N n`. Conversely, in an admissible word of length `n + card α + 1` two
+of the symbols in positions `n, …, n + card α` coincide. Following the word up to the repetition and
+then repeating the cycle between the two positions extends the prefix of length `n + 1` to a point
+of `sftOneSided A`. So this prefix is a word of `sftOneSided A`, and
 `N (n + card α) ≤ card α ^ card α * L (n + 1)`. Since `L` is monotone, `L` and `N` have the same
 exponential growth rate, which is `log ρ` by `Matrix.expGrowthSup_sum_pow_mulVec_eq` (Gelfand's
 formula and the Perron–Frobenius theorem). The subshift, its transition matrix and the word
@@ -41,6 +44,7 @@ comparisons are in `TauCeti.Dynamics.SymbolicDynamics.FiniteType`.
 * `TauCeti.log_spectralRadius_le_coverEntropy_shift_of_card_sftAdmissibleWords_le`: the lower
   bound `log ρ` for any set whose words bound the admissible words up to a shift and a factor.
 * `TauCeti.coverEntropy_shift_sftOneSided`: the entropy formula, for every relation `A`.
+* `TauCeti.coverEntropy_sftShift`: the same formula for the shift as a map of the subshift.
 * `TauCeti.coverEntropyInf_shift_sftOneSided`: the same formula for the `liminf` entropy.
 
 ## References
@@ -118,6 +122,14 @@ theorem coverEntropy_shift_sftOneSided [UniformSpace α] [DiscreteUniformity α]
   rw [coverEntropy_shift_nat_eq_expGrowthSup, ← expGrowthSup_comp_add L 1,
     ← Matrix.expGrowthSup_sum_pow_mulVec_eq (sftTransitionMatrix_nonneg A)]
   exact expGrowthSup_monotone hLN
+
+omit [DecidableEq α] in
+/-- For a finite discrete alphabet and any relation `A`, the shift of the one-sided subshift of
+finite type, as a map of the subshift, has topological entropy `log (spectralRadius ℝ M)` for the
+`0`-`1` transition matrix `M` of `A`. -/
+theorem coverEntropy_sftShift [UniformSpace α] [DiscreteUniformity α] (A : α → α → Bool) :
+    coverEntropy (sftShift A) univ = ENNReal.log (spectralRadius ℝ (sftTransitionMatrix ℝ A)) := by
+  rw [sftShift_eq_restrict, coverEntropy_restrict, coverEntropy_shift_sftOneSided]
 
 omit [DecidableEq α] in
 /-- The `liminf` topological entropy of a subshift of finite type is also

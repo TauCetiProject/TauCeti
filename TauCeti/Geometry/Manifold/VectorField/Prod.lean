@@ -91,6 +91,13 @@ theorem tangentSpaceProdEquiv_prodVectorField (X : Π x : M, TangentSpace I x)
   rw [tangentSpaceProdEquiv_apply]
   rfl
 
+/-- The tangent vector with components the values of two vector fields is the value of their product
+field. -/
+theorem tangentSpaceProdEquiv_symm_eq_prodVectorField (X : Π x : M, TangentSpace I x)
+    (Y : Π y : N, TangentSpace J y) (p : M × N) :
+    (tangentSpaceProdEquiv p).symm (X p.1, Y p.2) = prodVectorField X Y p := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, tangentSpaceProdEquiv_prodVectorField]
+
 /-- Near `p`, the extension of a product tangent vector is the product of the two
 factor extensions. -/
 theorem extend_eventuallyEq_prodVectorField [IsManifold I 1 M] [IsManifold J 1 N]
@@ -160,6 +167,26 @@ theorem contMDiff_prodVectorField {n : ℕ∞ω} (hX : ContMDiff I I.tangent n (
     (hY : ContMDiff J J.tangent n (T% Y)) :
     ContMDiff (I.prod J) (I.prod J).tangent n (T% (prodVectorField X Y)) :=
   fun p ↦ contMDiffAt_prodVectorField (hX p.1) (hY p.2)
+
+/-- A product field is `C^n` at a point exactly when each factor is `C^n` at its coordinate. -/
+theorem contMDiffAt_prodVectorField_iff {n : ℕ∞ω} :
+    ContMDiffAt (I.prod J) (I.prod J).tangent n (T% (prodVectorField X Y)) p ↔
+      ContMDiffAt I I.tangent n (T% X) p.1 ∧ ContMDiffAt J J.tangent n (T% Y) p.2 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hx, hy⟩ ↦ contMDiffAt_prodVectorField hx hy⟩
+  have hs := (contMDiff_equivTangentBundleProd (I := I) (M := M) (I' := J) (M' := N)
+    (n := n) _).comp p h
+  exact ⟨hs.fst.comp p.1 (contMDiffAt_id.prodMk (contMDiffAt_const (c := p.2))),
+    hs.snd.comp p.2 ((contMDiffAt_const (c := p.1)).prodMk contMDiffAt_id)⟩
+
+/-- On a product of nonempty manifolds, a product field is `C^n` iff both factors are. -/
+theorem contMDiff_prodVectorField_iff [Nonempty M] [Nonempty N] {n : ℕ∞ω} :
+    ContMDiff (I.prod J) (I.prod J).tangent n (T% (prodVectorField X Y)) ↔
+      ContMDiff I I.tangent n (T% X) ∧ ContMDiff J J.tangent n (T% Y) := by
+  refine ⟨fun h ↦ ?_, fun ⟨hx, hy⟩ ↦ contMDiff_prodVectorField hx hy⟩
+  obtain ⟨x₀⟩ := ‹Nonempty M›
+  obtain ⟨y₀⟩ := ‹Nonempty N›
+  exact ⟨fun x ↦ (contMDiffAt_prodVectorField_iff.1 (h (x, y₀))).1,
+    fun y ↦ (contMDiffAt_prodVectorField_iff.1 (h (x₀, y))).2⟩
 
 /-- A product of vector fields is differentiable at `p` when the factors are differentiable at
 `p.1` and `p.2`. -/

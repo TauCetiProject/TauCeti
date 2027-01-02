@@ -127,9 +127,10 @@ theorem tendsto_sqrt_sum_integral_centeredTruncation_sq_mul_log_log_div
     Tendsto (fun n : ℕ ↦
       √(2 * (∑ k ∈ Finset.range n, ∫ ω, centeredTruncation (X k) P (r k) ω ^ 2 ∂P) *
         log (log (∑ k ∈ Finset.range n, ∫ ω, centeredTruncation (X k) P (r k) ω ^ 2 ∂P))) /
-      √(2 * n * log (log n))) atTop (𝓝 √Var[Y; Q]) :=
-  TauCeti.tendsto_sqrt_two_mul_log_log_div_sqrt_two_mul_log_log_of_tendsto_div hvar
-    (tendsto_sum_integral_centeredTruncation_sq_div_of_identDistrib hident hY hr)
-    tendsto_natCast_atTop_atTop
+      √(2 * n * log (log n))) atTop (𝓝 √Var[Y; Q]) := by
+  simpa only [TauCeti.iteratedLogScale_def] using
+    TauCeti.tendsto_iteratedLogScale_div_iteratedLogScale_of_tendsto_div hvar
+      (tendsto_sum_integral_centeredTruncation_sq_div_of_identDistrib hident hY hr)
+      tendsto_natCast_atTop_atTop
 
 end TauCeti.Probability

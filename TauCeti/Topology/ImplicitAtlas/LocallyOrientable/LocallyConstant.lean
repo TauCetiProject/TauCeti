@@ -12,14 +12,16 @@ public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.OrientationLine
 
 Let `𝒜` be an implicit atlas. The virtual orientation sheaf `o_X` (Pardon, Definition 4.1.3) is
 glued from the orientation lines `o_x(X_I) ⊗ o(E_I)^∨` of the regular loci of the thickenings along
-two kinds of identifications: the coordinate changes `c ↦ o × c` from `X_I` to `X_J`, for `I ⊆ J`
-(`TauCeti.ImplicitAtlas.localHomologyCoordinateChange`), and the transports between the lifts of a
-point of `X` to one thickening (`TauCeti.ImplicitAtlas.liftTransport`). These are given point by
-point. This file proves that they are locally constant, that is, that they are isomorphisms of
-sheaves and not only of stalks: a family of local homology classes is locally the family of
-restrictions of a single class (`TauCeti.IsLocallyRepresentedAt`) exactly when its image is. In the
-degrees of the orientation lines, such families are the sections of the orientation sheaves of the
-regular loci.
+transitions built from two kinds of ingredients: the coordinate changes `c ↦ o × c` from `X_I` to
+`X_J`, for `I ⊆ J` (`TauCeti.ImplicitAtlas.localHomologyCoordinateChange`), which the transitions
+combine with the dual lines `o(E_I)^∨` so that `o` cancels
+(`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Transition`), and the transports between the
+lifts of a point of `X` to one thickening (`TauCeti.ImplicitAtlas.liftTransport`). These are given
+point by point. This file proves that they are locally constant, that is, that they are
+isomorphisms of sheaves and not only of stalks: a family of local homology classes is locally the
+family of restrictions of a single class (`TauCeti.IsLocallyRepresentedAt`) exactly when its image
+is. In the degrees of the orientation lines, such families are the sections of the orientation
+sheaves of the regular loci.
 
 * **Coordinate changes.** Along the zero set `Z_IJ ⊆ X_J`, over the regular locus of `X_I`, the
   cross product with any class `o` of `H_r(E_(J ∖ I), E_(J ∖ I) ∖ 0; ℤ)` preserves locally
@@ -36,9 +38,13 @@ regular loci.
   reflect locally represented families
   (`TauCeti.ImplicitAtlas.IsLocallyOrientable.isLocallyRepresentedAt_liftTransport_iff`), because an
   element fixing a regular zero `x` fixes the germs at `x` of locally represented families
-  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.eventually_orientationTransport_eq`).
+  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.eventually_orientationTransport_eq`). So `x` has a
+  neighbourhood such that the transport along any `g ∈ Γ_I` preserves the family at every `z` for
+  which both `z` and `g z` lie in the neighbourhood
+  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.eventually_prod_orientationTransport_eq`).
 
-The sheaf `o_X` itself is not constructed here.
+The sheaf `o_X` is constructed from these identifications in
+`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Sheaf.Basic`.
 
 ## References
 
@@ -199,6 +205,26 @@ theorem eventually_orientationTransport_eq (h𝒜 : 𝒜.IsLocallyOrientable) {x
   subst hz'
   exact hz
 
+/-- **Locally represented families are invariant under the isotropy group.** In a locally orientable
+atlas, let `x` be a regular zero in `X_I` and `c` a family of classes in the degree
+`n = d + dim E_I` which is locally represented at `x`. Then for all `z` and `z'` near `x` and all
+`g ∈ Γ_I` with `g z = z'`, the orientation transport along `g` carries `c z` to `c z'`. -/
+theorem eventually_prod_orientationTransport_eq (h𝒜 : 𝒜.IsLocallyOrientable) {x : T I}
+    (hx : x ∈ 𝒜.regLocus I) (hx₀ : x ∈ kuranishiZeroSet 𝒜.kuranishi ∅ I) {n : ℕ}
+    (hn : (n : ℤ) = d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ))
+    {c : ∀ z : T I, (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) {z} n : ModuleCat.{0} ℤ)}
+    (hc : IsLocallyRepresentedAt (ModuleCat.of ℤ (ULift.{0} ℤ)) (fun z ↦ z) n c x) :
+    ∀ᶠ q : T I × T I in 𝓝 (x, x), ∀ (g : (α : I) → Γ α) (hg : act I g q.1 = q.2),
+      orientationTransport ρ g hg n (c q.1) = c q.2 := by
+  refine eventually_all.2 fun g ↦ ?_
+  by_cases hg : act I g x = x
+  · exact (continuous_fst.tendsto (x, x)).eventually
+      (h𝒜.eventually_orientationTransport_eq hx hx₀ hg hn hc) |>.mono fun q hq hgq ↦ hq _ hgq
+  · have h₁ : ContinuousAt (fun q : T I × T I ↦ act I g q.1) (x, x) :=
+      ((act I g).continuous.comp continuous_fst).continuousAt
+    exact ((h₁.ne_iff_eventually_ne continuous_snd.continuousAt).1 hg).mono
+      fun q hq hgq ↦ absurd hgq hq
+
 /-- **The transports between lifts preserve locally represented families.** In a locally orientable
 atlas, let `p y` and `p' y` be lifts to `X_I` of the same point of `X`, varying continuously at
 `y₀`, with `p y₀` regular. If a family of classes at the points `p y`, in the degree
@@ -225,23 +251,16 @@ theorem isLocallyRepresentedAt_liftTransport (h𝒜 : 𝒜.IsLocallyOrientable)
   rw [hg₀] at ha
   have hpg : Tendsto (fun y ↦ act I g₀ (p y).val) (𝓝 y₀) (𝓝 (p' y₀).val) :=
     hg₀ ▸ (act I g₀).continuous.continuousAt.comp hpv
-  -- For `y` near `y₀`, every `g` with `g (p y) = p' y` also satisfies `g (p y₀) = p' y₀`, so
-  -- `g g₀⁻¹` fixes `p' y₀` and hence the germ of `a`.
+  -- For `y` near `y₀`, both `g₀ (p y)` and `p' y` are near `p' y₀`. If `g (p y) = p' y`, then
+  -- `g g₀⁻¹` carries the first to the second, and so preserves the values of `a`.
   have key : ∀ᶠ y in 𝓝 y₀, ∀ (g : (α : I) → Γ α) (hg : act I g (p y).val = (p' y).val),
       orientationTransport ρ g hg n (c y) = a (p' y).val := by
-    refine eventually_all.2 fun g ↦ ?_
-    by_cases hg : act I g (p y₀).val = (p' y₀).val
-    · have hfix : act I (g * g₀⁻¹) (p' y₀).val = (p' y₀).val :=
-        Homeomorph.map_mul_apply_eq (Homeomorph.map_inv_apply_eq hg₀) hg
-      filter_upwards [hac, hpg.eventually
-        (h𝒜.eventually_orientationTransport_eq hreg' (p' y₀).property hfix hn ha)] with y hy hya hgy
-      have hgy' : act I (g * g₀⁻¹) (act I g₀ (p y).val) = (p' y).val :=
-        Homeomorph.map_mul_apply_eq (Homeomorph.map_inv_apply_eq rfl) hgy
-      rw [← hya _ hgy', hy, ← ConcreteCategory.comp_apply, orientationTransport_comp,
-        orientationTransport_congr ρ (inv_mul_cancel_right g g₀)]
-    · have hgp : ContinuousAt (fun y ↦ act I g (p y).val) y₀ :=
-        (act I g).continuous.continuousAt.comp hpv
-      exact ((hgp.ne_iff_eventually_ne hpv').1 hg).mono fun y hy hgy ↦ absurd hgy hy
+    filter_upwards [hac, (hpg.prodMk_nhds hpv').eventually
+      (h𝒜.eventually_prod_orientationTransport_eq hreg' (p' y₀).property hn ha)] with y hy hya g hgy
+    have hgy' : act I (g * g₀⁻¹) (act I g₀ (p y).val) = (p' y).val :=
+      Homeomorph.map_mul_apply_eq (Homeomorph.map_inv_apply_eq rfl) hgy
+    rw [← hya _ hgy', hy, ← ConcreteCategory.comp_apply, orientationTransport_comp,
+      orientationTransport_congr ρ (inv_mul_cancel_right g g₀)]
   refine (ha.comp (q := fun y ↦ (p' y).val) hpv').congr (key.mono fun y hy ↦ ?_)
   obtain ⟨g, hg, hgy⟩ := 𝒜.exists_liftTransport_eq (h y) n
   rw [hgy, hy g hg]

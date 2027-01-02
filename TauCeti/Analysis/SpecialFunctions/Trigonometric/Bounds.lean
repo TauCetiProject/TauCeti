@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.Theta
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -80,6 +82,9 @@ This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.si
 `|Real.sinh z.im| ≤ ‖Complex.sin z‖` (`Complex.abs_sinh_im_le_norm_sin`), and
 `‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
 (`Complex.sq_norm_cos_add_sq_norm_sin`).
+In terms of the exponential, `exp |Im z| / 4 ≤ ‖sin z‖` for `|Im z| ≥ log 2 / 2`
+(`Complex.exp_abs_im_div_four_le_norm_sin`), and `|sin (Re z)| exp |Im z| / 2 ≤ ‖sin z‖` for every
+`z` (`Complex.abs_sin_re_mul_exp_abs_im_div_two_le_norm_sin`).
 Both norms are at most `Real.cosh z.im` (`Complex.norm_cos_le_cosh_im`,
 `Complex.norm_sin_le_cosh_im`).
 For real `b` and positive `a`, the supremum of `‖Complex.cos (b * z)‖` on `|Im z| < a` is
@@ -91,6 +96,16 @@ bounds the norm of `1 / (c - Complex.cos z)` by `1 / (‖c‖ - Real.cosh a)` wh
 `Real.cosh a < ‖c‖`.
 On horizontal lines `sin (π z) / π` is bounded (`Complex.isBigO_sin_pi_mul_add_mul_ofReal_div_pi`)
 and, off the real axis, bounded away from zero (`Complex.isTheta_sin_pi_mul_add_mul_ofReal_div_pi`).
+
+Away from the real axis the complex cosecant decays exponentially: if `0 < a ≤ |Im z|`, then
+`‖(sin z)⁻¹‖ ≤ 2/(1 - e^{-2a}) · e^{-|Im z|}` (`Complex.norm_inv_sin_le_of_le_abs_im`). This follows
+from `|sinh (Im z)| ≤ ‖sin z‖` (`Complex.abs_sinh_im_le_norm_sin`) and
+`sinh y = e^y (1 - e^{-2y})/2`. The constant depends only on the distance `a` from the real axis,
+which gives uniform geometric bounds for series of cosecants over the points of a lattice.
+
+The bound is adapted from B. Braams, `lean-DLMF`,
+`DLMF/JacobiElliptic/EisensteinSinTerms.lean` (`norm_one_div_sin_le`),
+<https://github.com/bjbraams/lean-DLMF>.
 -/
 
 public section
@@ -536,6 +551,22 @@ end TauCeti
 
 namespace Complex
 
+/-- Multiplication by a real cosine contracts the absolute imaginary part. -/
+theorem abs_im_mul_cos_le (z : ℂ) (θ : ℝ) : |(z * Real.cos θ).im| ≤ |z.im| := by
+  rw [im_mul_ofReal, abs_mul]
+  exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one θ)
+
+/-- Translating the argument by an integer preserves the norm of `sin (π s)`. -/
+@[simp] theorem norm_sin_pi_mul_add_intCast (s : ℂ) (k : ℤ) :
+    ‖sin (π * (s + k))‖ = ‖sin (π * s)‖ := by
+  rw [mul_add, mul_comm (π : ℂ) k, sin_antiperiodic.add_int_mul_eq, Int.cast_negOnePow]
+  simp
+
+/-- Translating the argument by a natural number preserves the norm of `sin (π s)`. -/
+@[simp] theorem norm_sin_pi_mul_add_natCast (s : ℂ) (k : ℕ) :
+    ‖sin (π * (s + k))‖ = ‖sin (π * s)‖ := by
+  simpa only [Int.cast_natCast] using norm_sin_pi_mul_add_intCast s k
+
 /-- The real part of the complex sine is `Real.sin z.re * Real.cosh z.im`. -/
 theorem sin_re (z : ℂ) : (sin z).re = Real.sin z.re * Real.cosh z.im := by
   rw [sin_eq]
@@ -551,19 +582,24 @@ theorem abs_sin_re_mul_cosh_im_le_norm_sin (z : ℂ) :
       = |(sin z).re| := by rw [sin_re, abs_mul, abs_of_pos (Real.cosh_pos _)]
     _ ≤ ‖sin z‖ := abs_re_le_norm (sin z)
 
+/-- The norm of the complex sine is at least `|Real.sin z.re| * exp |Im z| / 2`. On the vertical
+lines `Re z ∈ π / 2 + π ℤ` the factor `|Real.sin z.re|` is `1`. -/
+theorem abs_sin_re_mul_exp_abs_im_div_two_le_norm_sin (z : ℂ) :
+    |Real.sin z.re| * Real.exp |z.im| / 2 ≤ ‖sin z‖ := by
+  have hcosh : Real.exp |z.im| / 2 ≤ Real.cosh z.im := by
+    rw [← Real.cosh_abs, div_le_iff₀ two_pos, mul_comm]
+    exact Real.exp_le_two_mul_cosh |z.im|
+  calc |Real.sin z.re| * Real.exp |z.im| / 2
+      = |Real.sin z.re| * (Real.exp |z.im| / 2) := by ring
+    _ ≤ |Real.sin z.re| * Real.cosh z.im := by gcongr
+    _ ≤ ‖sin z‖ := abs_sin_re_mul_cosh_im_le_norm_sin z
+
 /-- Whenever `Real.sin z.re ≠ 0`, the reciprocal of `Complex.sin z` decays exponentially in
 `|z.im|`: `‖(Complex.sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|)`. -/
 theorem norm_inv_sin_le {z : ℂ} (hz : Real.sin z.re ≠ 0) :
     ‖(sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|) := by
   have hsin_pos : 0 < |Real.sin z.re| := abs_pos.mpr hz
-  have hcosh : Real.exp |z.im| / 2 ≤ Real.cosh z.im := by
-    rw [← Real.cosh_abs, div_le_iff₀ two_pos, mul_comm]
-    exact Real.exp_le_two_mul_cosh |z.im|
-  have hge : |Real.sin z.re| * Real.exp |z.im| / 2 ≤ ‖sin z‖ :=
-    calc |Real.sin z.re| * Real.exp |z.im| / 2
-        = |Real.sin z.re| * (Real.exp |z.im| / 2) := by ring
-      _ ≤ |Real.sin z.re| * Real.cosh z.im := by gcongr
-      _ ≤ ‖sin z‖ := abs_sin_re_mul_cosh_im_le_norm_sin z
+  have hge := abs_sin_re_mul_exp_abs_im_div_two_le_norm_sin z
   rw [norm_inv]
   refine ((inv_le_inv₀ (lt_of_lt_of_le (by positivity) hge) (by positivity)).mpr hge).trans_eq ?_
   rw [Real.exp_neg]
@@ -618,6 +654,36 @@ theorem abs_sinh_im_le_norm_sin (z : ℂ) : |Real.sinh z.im| ≤ ‖sin z‖ := 
   have h := abs_sinh_im_le_norm_cos (π / 2 - z)
   rw [cos_pi_div_two_sub] at h
   simpa using h
+
+/-- **Exponential decay of the cosecant.** If `0 < a ≤ |Im z|`, then
+`‖(sin z)⁻¹‖ ≤ 2/(1 - e^{-2a}) · e^{-|Im z|}`. -/
+theorem norm_inv_sin_le_of_le_abs_im {z : ℂ} {a : ℝ} (ha : 0 < a) (h : a ≤ |z.im|) :
+    ‖(sin z)⁻¹‖ ≤ 2 / (1 - Real.exp (-(2 * a))) * Real.exp (-|z.im|) := by
+  have hd := Real.one_sub_exp_neg_pos (mul_pos two_pos ha)
+  -- `e^{-|y|} ≤ e^{|y|} e^{-2a}`, so `sinh |y| ≥ e^{|y|} (1 - e^{-2a})/2`
+  have he : Real.exp (-|z.im|) ≤ Real.exp |z.im| * Real.exp (-(2 * a)) := by
+    rw [← Real.exp_add]
+    exact Real.exp_le_exp.2 (by linarith)
+  have hlow : Real.exp |z.im| * (1 - Real.exp (-(2 * a))) / 2 ≤ ‖sin z‖ := by
+    refine le_trans ?_ (abs_sinh_im_le_norm_sin z)
+    rw [Real.abs_sinh, Real.sinh_eq]
+    linarith
+  calc ‖(sin z)⁻¹‖ = ‖sin z‖⁻¹ := norm_inv _
+    _ ≤ (Real.exp |z.im| * (1 - Real.exp (-(2 * a))) / 2)⁻¹ :=
+      inv_anti₀ (by positivity) hlow
+    _ = 2 / (1 - Real.exp (-(2 * a))) * Real.exp (-|z.im|) := by
+      rw [inv_div, div_mul_eq_div_div_swap, div_eq_mul_inv _ (Real.exp |z.im|), ← Real.exp_neg]
+
+/-- At height `|Im z| ≥ log 2 / 2` the norm of the complex sine is at least `exp |Im z| / 4`. The
+condition on `Im z` says that `exp |Im z| / 4 ≤ |sinh (Im z)|`. -/
+theorem exp_abs_im_div_four_le_norm_sin {z : ℂ} (hz : Real.log 2 / 2 ≤ |z.im|) :
+    Real.exp |z.im| / 4 ≤ ‖sin z‖ := by
+  refine le_trans ?_ (abs_sinh_im_le_norm_sin z)
+  have h : 2 * Real.exp (-|z.im|) ≤ Real.exp |z.im| := by
+    have := Real.exp_le_exp.2 (by linarith : Real.log 2 + -|z.im| ≤ |z.im|)
+    rwa [Real.exp_add, Real.exp_log two_pos] at this
+  rw [Real.abs_sinh, Real.sinh_eq]
+  linarith
 
 /-- The norm of the complex cosine is at most `Real.cosh z.im`. -/
 theorem norm_cos_le_cosh_im (z : ℂ) : ‖cos z‖ ≤ Real.cosh z.im := by

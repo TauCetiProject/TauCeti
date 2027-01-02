@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.TitsSystem.Bruhat.Basic
+public import TauCeti.GroupTheory.TitsSystem.Parabolic.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 
 /-!
 # The standard Tits systems of the general linear groups
@@ -42,9 +44,13 @@ its simple reflections are the adjacent transpositions.
   the class of a monomial matrix.
 * `TauCeti.glTitsSystemSimpleRep` and `TauCeti.glTitsSystem_simple`: its simple reflections are
   represented by the permutation matrices of the adjacent transpositions, and
-  `TauCeti.glTitsSystemSimple` names the `i`-th one.
+  `TauCeti.glTitsSystemSimple` names the `i`-th one. For `GL₂` there is only one
+  (`TauCeti.subsingleton_glTitsSystem_one_simple`).
+* `TauCeti.nonempty_glTitsSystem_simple`: for `n ≠ 0` there is a simple reflection.
 * `TauCeti.glTitsSystem_simple_eq_preimage`: under the Weyl-group identification, the simple
   reflections are the adjacent transpositions.
+* `TauCeti.mem_glTitsSystem_one_standardParabolic_empty_iff`: for `GL₂(k)`, the standard parabolic
+  subgroup of the empty set is the upper triangular subgroup.
 
 ## References
 
@@ -292,6 +298,25 @@ theorem coe_glTitsSystemSimple (i : Fin n) :
       QuotientGroup.mk (glTitsSystemSimpleRep k n i) :=
   (rfl)
 
+/-- The standard Tits system of `GLₙ₊₁(k)` has a simple reflection if `n ≠ 0`. -/
+instance nonempty_glTitsSystem_simple [NeZero n] : Nonempty (glTitsSystem k n).simple :=
+  ⟨glTitsSystemSimple k n 0⟩
+
+/-- The standard Tits system of `GL₂(k)` has only one simple reflection. -/
+instance subsingleton_glTitsSystem_one_simple : Subsingleton (glTitsSystem k 1).simple where
+  allEq := by
+    rintro ⟨v, hv⟩ ⟨w, hw⟩
+    rw [glTitsSystem_simple] at hv hw
+    obtain ⟨i, rfl⟩ := hv
+    obtain ⟨j, rfl⟩ := hw
+    obtain rfl := Subsingleton.elim i j
+    rfl
+
+/-- No simple reflection of `GL₂(k)` is different from `glTitsSystemSimple k 1 0`. -/
+theorem compl_singleton_glTitsSystemSimple_one_zero_eq_empty :
+    ({glTitsSystemSimple k 1 0}ᶜ : Set (glTitsSystem k 1).simple) = ∅ :=
+  Set.compl_empty_iff.2 (Set.eq_univ_of_forall fun _ ↦ Subsingleton.elim _ _)
+
 /-- The Weyl group of the standard `GLₙ₊₁` Tits system is the permutation group of its
 coordinates: a permutation corresponds to the class of its permutation matrix. -/
 noncomputable def glTitsSystemWeylGroupMulEquivPerm :
@@ -371,6 +396,14 @@ theorem glTitsSystem_simple_eq_preimage :
   · rintro ⟨i, hi⟩
     exact ⟨i, (glTitsSystemWeylGroupMulEquivPerm k n).injective
       (by rw [glTitsSystemWeylGroupMulEquivPerm_simpleRep, hi])⟩
+
+variable {k} in
+/-- In the standard Tits system of `GL₂(k)`, the standard parabolic subgroup of the empty set of
+simple reflections is the upper triangular subgroup. -/
+theorem mem_glTitsSystem_one_standardParabolic_empty_iff {g : GL (Fin 2) k} :
+    g ∈ (glTitsSystem k 1).standardParabolic ∅ ↔ g 1 0 = 0 := by
+  rw [TitsSystem.standardParabolic_empty, glTitsSystem_subgroupB]
+  exact GL2Borel.mem_iff
 
 end TitsSystem
 

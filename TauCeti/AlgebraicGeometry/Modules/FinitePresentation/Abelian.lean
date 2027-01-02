@@ -29,7 +29,9 @@ This follows from `Scheme.Modules.isFinitePresentation_kernel_spec` by restricti
 opens and descent of finite presentation. It applies to ambient scheme modules independently
 of the bundled category of finitely presented sheaves. This file proves
 `Scheme.Modules.isFinitePresentation_kernel` and
-`Scheme.Modules.isClosedUnderKernels_isFinitePresentation`. As a consequence, a property of
+`Scheme.Modules.isClosedUnderKernels_isFinitePresentation`. It follows that quasi-coherent quotients
+of finitely presented modules are finitely presented
+(`Scheme.Modules.isFinitePresentation_of_epi`). As a consequence, a property of
 finitely presented modules satisfying two-out-of-three in short exact sequences, and holding for
 the kernel and the cokernel of a morphism, holds for its source exactly when it holds for its
 target (`Scheme.Modules.Hom.iff_of_kernel_of_cokernel`).
@@ -39,7 +41,8 @@ sheaf of commutative rings (`TauCeti.SheafOfModules.isClosedUnderCokernels_isFin
 `TauCeti.SheafOfModules.isClosedUnderExtensions_isFinitePresentation`). On a locally Noetherian
 scheme, coherent sheaves therefore form a weak Serre subcategory of all `𝒪_X`-modules. These closure
 properties are recorded for `Scheme.Modules.isFinitePresentation`, finite presentation as a
-property of objects of `X.Modules`, for use in the derived category of `𝒪_X`-modules.
+property of objects of `X.Modules`, for use in the derived category of `𝒪_X`-modules. It is also a
+monoidal property.
 
 The public import `TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation` supplies cokernel
 and extension closure, and `TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation`,
@@ -138,9 +141,22 @@ instance : (isFinitePresentation X).IsClosedUnderIsomorphisms :=
 instance : (isFinitePresentation X).ContainsZero :=
   inferInstanceAs (SheafOfModules.isFinitePresentation X.ringCatSheaf).ContainsZero
 
+/-- Finite presentation is a monoidal property of `𝒪_X`-modules: the structure sheaf is finitely
+presented, and so are tensor products of finitely presented modules. -/
+instance : (isFinitePresentation X).IsMonoidal :=
+  inferInstanceAs (SheafOfModules.isFinitePresentation X.ringCatSheaf).IsMonoidal
+
 /-- Cokernels of morphisms between finitely presented `𝒪_X`-modules are finitely presented. -/
 instance : (isFinitePresentation X).IsClosedUnderCokernels :=
   inferInstanceAs (SheafOfModules.isFinitePresentation X.ringCatSheaf).IsClosedUnderCokernels
+
+variable {X} in
+/-- On a locally Noetherian scheme a quasi-coherent quotient of a finitely presented module is
+finitely presented. -/
+theorem isFinitePresentation_of_epi [IsLocallyNoetherian X] {M N : X.Modules} (p : M ⟶ N) [Epi p]
+    [M.IsFinitePresentation] [N.IsQuasicoherent] : N.IsFinitePresentation :=
+  (isFinitePresentation X).prop_of_iso (asIso (Abelian.factorThruCoimage p))
+    (isFinitePresentation_cokernel (kernel.ι p))
 
 /-- On a locally Noetherian scheme, kernels of morphisms between coherent `𝒪_X`-modules are
 coherent. -/

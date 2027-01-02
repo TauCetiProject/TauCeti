@@ -19,13 +19,20 @@ including to certify failure. Total oracles are the special case in which every 
 
 This allows a computable approximation of an oracle to be passed to a bounded simulator,
 without assuming that its oracle answers are primitive recursive. In particular it supports
-approximations to computations in a Turing jump relative to the original oracle.
+approximations to computations in a Turing jump relative to the original oracle. It also records
+that the optional answers `setAnswers X` of a set oracle `X` are computable in `{X.oracle}`.
 
 -/
 
 public section
 
 namespace TauCeti.Oracle.Single.Code
+
+/-- The optional oracle answers `setAnswers X` of a set `X` are computable in `{X.oracle}`. -/
+theorem computableIn_setAnswers (X : Set ℕ) :
+    ComputableIn {X.oracle} (setAnswers X) :=
+  (Primrec.option_some.computableIn.comp X.computableIn_indicator).of_eq fun z =>
+    congrArg Part.some (setAnswers_apply X z).symm
 
 variable {α : Type*} [Primcodable α] {G : Set (ℕ →. ℕ)}
 
@@ -46,5 +53,29 @@ theorem computableIn_evaln {σ : α → ℕ → ℕ} (hσ : ComputableIn₂ G σ
       evaln (fun z => some (σ p.1 z)) p.2.1 p.2.2.1 p.2.2.2 :=
   computableIn_evaln_option (σ := fun a z => some (σ a z))
     (Primrec.option_some.computableIn.comp hσ)
+
+/-- Bounded evaluation against `setAnswers C` is computable in any oracle family `G` that
+computes `C.indicator 1`, uniformly in fuel, program and input. -/
+theorem computableIn_evaln_setAnswers {C : Set ℕ}
+    (hC : ComputableIn G (C.indicator (1 : ℕ → ℕ))) :
+    ComputableIn G fun p : ℕ × Code × ℕ => evaln (setAnswers C) p.1 p.2.1 p.2.2 := by
+  have hC₂ : ComputableIn₂ G fun (_ : ℕ) z => C.indicator (1 : ℕ → ℕ) z :=
+    hC.comp ComputableIn.snd
+  have hargs : Primrec fun p : ℕ × Code × ℕ => (0, p.1, p.2.1, p.2.2) :=
+    (Primrec.const 0).pair Primrec.id
+  refine ((computableIn_evaln hC₂).comp hargs.computableIn).of_eq fun p => ?_
+  rw [← funext (setAnswers_apply C)]
+
+/-- Decoding `h.output` into a primcodable type `β` and binding to an oracle-computable
+continuation `k` is binary oracle-computable. -/
+theorem computableIn₂_decode_output_bind {β γ : Type*} [Primcodable β] [Primcodable γ]
+    {k : α → β → Option γ} (hk : ComputableIn₂ G k) :
+    ComputableIn₂ G fun (a : α) (h : Halt) =>
+      (Encodable.decode (α := β) h.output).bind (k a) := by
+  have hdec : ComputableIn G fun q : α × Halt => Encodable.decode (α := β) q.2.output :=
+    ((Primrec.decode (α := β)).comp (Halt.primrec_output.comp Primrec.snd)).computableIn
+  have hk' : ComputableIn₂ G fun (q : α × Halt) (b : β) => k q.1 b :=
+    hk.comp ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd)
+  exact hdec.option_bind hk'
 
 end TauCeti.Oracle.Single.Code

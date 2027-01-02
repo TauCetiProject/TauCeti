@@ -56,6 +56,9 @@ convention.
 * `TauCeti.amenable_iff_exists_complexMean`: a topological group is amenable exactly when it
   carries a left-invariant complex mean.
 * `TauCeti.ComplexMean.norm_toContinuousLinearMap`: a complex mean has operator norm one.
+* `TauCeti.ComplexMean.apply_nonneg`, `TauCeti.ComplexMean.map_star`: a complex mean is
+  nonnegative at nonnegative functions and commutes with complex conjugation.
+* `TauCeti.ComplexMean.norm_apply_sq_le`: the Cauchy–Schwarz inequality `‖M f‖² ≤ M (|f|²)`.
 
 ## References
 
@@ -148,6 +151,14 @@ theorem apply_eq_toMean_re_add_toMean_im_mul_I (f : ComplexUCB G) :
   conv_lhs => rw [← ComplexUCB.ofReal_re_add_I_smul_ofReal_im f]
   rw [map_add, map_smul, apply_ofReal, apply_ofReal, smul_eq_mul, mul_comm]
 
+/-- A complex mean is nonnegative, for the order `ComplexOrder` on `ℂ`, at every function with
+nonnegative values. -/
+theorem apply_nonneg {f : ComplexUCB G} (hf : ∀ x, 0 ≤ (f : G →ᵇ ℂ) x) : 0 ≤ M f := by
+  have h : ComplexUCB.ofReal (ComplexUCB.re f) = f :=
+    ComplexUCB.ext fun x => by simpa using (eq_re_of_ofReal_le (hf x)).symm
+  rw [← h]
+  exact M.map_nonneg (UCB.le_def.2 fun x => by simpa using (nonneg_iff.1 (hf x)).1)
+
 /-- A complex mean is bounded by the supremum norm: `‖M f‖ ≤ ‖f‖`. -/
 theorem norm_apply_le (f : ComplexUCB G) : ‖M f‖ ≤ ‖f‖ := by
   -- Rotate `f` by a unit scalar `c` so that `M (c • f) = ‖M f‖` is real and nonnegative.
@@ -159,6 +170,28 @@ theorem norm_apply_le (f : ComplexUCB G) : ‖M f‖ ≤ ‖f‖ := by
     _ ≤ ‖ComplexUCB.re (c • f)‖ := M.toMean.abs_apply_le_norm _
     _ ≤ ‖c • f‖ := ComplexUCB.norm_re_le _
     _ = ‖f‖ := by rw [norm_smul, hc, one_mul]
+
+/-- A complex mean commutes with complex conjugation. -/
+@[simp]
+theorem map_star (f : ComplexUCB G) : M (star f) = star (M f) := by
+  have hre : ComplexUCB.re (star f) = ComplexUCB.re f := UCB.ext fun x => by simp
+  have him : ComplexUCB.im (star f) = -ComplexUCB.im f := UCB.ext fun x => by simp
+  rw [M.apply_eq_toMean_re_add_toMean_im_mul_I, M.apply_eq_toMean_re_add_toMean_im_mul_I f,
+    hre, him]
+  apply Complex.ext <;> simp
+
+/-- The Cauchy–Schwarz inequality for a complex mean and the constant function `1`:
+`‖M f‖² ≤ M (|f|²)`. -/
+theorem norm_apply_sq_le (f : ComplexUCB G) : ((‖M f‖ ^ 2 : ℝ) : ℂ) ≤ M (f * star f) := by
+  -- The variance `M (|f - M f|²)` is nonnegative.
+  have h : 0 ≤ M ((f - M f • 1) * star (f - M f • 1)) :=
+    M.apply_nonneg fun x => by simpa using mul_star_self_nonneg ((f : G →ᵇ ℂ) x - M f)
+  have hexp : M ((f - M f • 1) * star (f - M f • 1)) = M (f * star f) - M f * star (M f) := by
+    simp only [star_sub, star_smul, star_one, sub_mul, mul_sub, smul_mul_assoc, one_mul,
+      mul_smul_comm, mul_one, map_sub, map_smul, map_star, map_one, smul_eq_mul]
+    ring
+  rw [hexp, sub_nonneg, star_def, mul_conj, normSq_eq_norm_sq] at h
+  exact h
 
 /-- The continuous linear functional underlying a complex mean. -/
 def toContinuousLinearMap : ComplexUCB G →L[ℂ] ℂ :=

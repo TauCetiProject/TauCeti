@@ -9,13 +9,13 @@ public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Pullback
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.OverField
 public import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
-public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Finite
 import TauCeti.AlgebraicGeometry.Fibers.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.RingTheory.Length
@@ -23,21 +23,24 @@ import TauCeti.RingTheory.Length
 /-!
 # Base change for pushforward and pullback of algebraic cycles
 
-Consider a cartesian square of schemes locally of finite type over a field `k`, with
-`g' : X' ⟶ X` and `f' : X' ⟶ Y'` over `f : X ⟶ Y` and `g : Y' ⟶ Y`. If `g` is quasi-compact and `f`
-has pure relative dimension, then `g'_* (f'^* β) = f^* (g_* β)` for every algebraic cycle `β` on
-`Y'` (`AlgebraicGeometry.AlgebraicCycle.map_height_pullback_of_isPullback`). For `f` flat and `g`
-proper this is [Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG). The pullback of
-cycles is defined by the multiplicities of the fibres, so on cycles neither the flatness of `f` nor
-the properness of `g` is needed.
+Consider a cartesian square of schemes, with `g' : X' ⟶ X` and `f' : X' ⟶ Y'` over `f : X ⟶ Y` and
+`g : Y' ⟶ Y`, where `Y` is locally of finite type over a field and `f` and `g` are locally of finite
+type. If `g` is quasi-compact, then `g'_* (f'^* β) = f^* (g_* β)` for every algebraic cycle `β` on
+`Y'` (`AlgebraicGeometry.AlgebraicCycle.map_height_pullback_of_isPullback`). For `f` flat of
+constant relative dimension and `g` proper this is
+[Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG). The pullback of cycles is
+defined by the multiplicities of the fibres, so on cycles no condition on the fibres of `f` is
+needed, and neither are the flatness of `f` and the properness of `g`.
 
 The coefficients at a point `x` of `X` are compared one point `y'` of `Y'` over `f x` at a time.
 Multiplicities are computed in the fibres, where the base change `f'⁻¹(y') ⟶ f⁻¹(g y')` is flat, so
 `m_{f'}` is the product of `m_f` and the multiplicity of this map. If `κ(y')` is finite over
 `κ(g y')`, the map is finite flat of rank `[κ(y') : κ(g y')]`, and the rank is the sum over the
 points of a fibre of the multiplicities times the residue degrees. If not, no point over `x` and
-`y'` that is generic in its fibre has a finite residue field extension over `x`, by the dimension
-formula.
+`y'` that is generic in its fibre has a finite residue field extension over `x`: such a point would
+be closed in `g'⁻¹(x)`, and then `y'` would be closed in `g⁻¹(f x)`, because `g'⁻¹(x) ⟶ g⁻¹(f x)` is
+a base change along a field extension and preserves the dimensions of the closures of points that
+are generic in its fibres. This needs no base field, only that `g` is locally of finite type.
 
 ## Main results
 
@@ -50,11 +53,14 @@ formula.
 * `AlgebraicCycle.finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback`:
   if `κ(y')` is finite over `κ(g y')`, the sum over the points `x'` over `x` and `y'` of
   `m_{f'}(x') [κ(x') : κ(x)]` is `m_f(x) [κ(y') : κ(g y')]`.
-* `AlgebraicCycle.finsum_mem_pullbackMultiplicity_mul_residueDegree_of_pureRelativeDimension`:
-  the same identity without the finiteness condition, for schemes locally of finite type over a
-  field and `f` of pure relative dimension.
+* `finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback_of_locallyOfFiniteType`, in the
+  same namespace: the same identity without the finiteness condition, for `g` locally of finite
+  type.
 * `AlgebraicCycle.map_height_pullback_of_isPullback`: pushforward commutes with
   pullback in cartesian squares.
+* `AlgebraicCycle.map_height_pullback_apply_of_isFinite` and
+  `AlgebraicCycle.map_height_pullback_of_finrank_eq`: pullback followed by pushforward along a
+  finite flat morphism multiplies the coefficients by the rank. This needs no base field.
 -/
 
 public section
@@ -117,8 +123,7 @@ theorem finsum_mem_pullbackMultiplicity_mul_residueDegree (f : X ⟶ Y) [IsFinit
     (y : Y) :
     ∑ᶠ x ∈ f ⁻¹' {y}, pullbackMultiplicity f x * f.residueDegree x = f.finrank y := by
   let p : f.fiber y ⟶ Spec (.of (Y.residueField y)) := f.fiberToSpecResidueField y
-  have h := f.finrank_pullback_snd (Y.fromSpecResidueField y) (closedPoint (Y.residueField y))
-  replace h := h.trans (congrArg f.finrank (Y.fromSpecResidueField_apply y _))
+  have h := f.finrank_fiberToSpecResidueField y (closedPoint (Y.residueField y))
   rw [← h, ← f.range_fiberι, finsum_mem_range (f.fiberι y).isEmbedding.injective]
   refine Eq.trans ?_ (Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length
     (K := Y.residueField y) p _).symm
@@ -170,61 +175,50 @@ theorem finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback {X' Y' :
   rw [finsum_mem_congr rfl hterm, ← mul_finsum_mem,
     finsum_mem_pullbackMultiplicity_mul_residueDegree, hrank]
 
-/-- If `x'` has nonzero multiplicity under `f'`, so that it is generic in its fibre, and the
-residue field of `x'` is finite over that of `g' x'`, then the residue field of `f' x'` is finite
-over that of its image in `Y`, for a base change `f'` along `g` of a morphism `f` of pure relative
-dimension over a field `k`. -/
-theorem residueDegree_ne_zero_of_isPullback (k : Type u) [Field k] {X' Y' : Scheme.{u}}
-    [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))] [X'.Over (Spec (.of k))]
-    [Y'.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
-    [LocallyOfFiniteType (Y ↘ Spec (.of k))] [LocallyOfFiniteType (X' ↘ Spec (.of k))]
-    [LocallyOfFiniteType (Y' ↘ Spec (.of k))]
-    {g' : X' ⟶ X} {f' : X' ⟶ Y'} {f : X ⟶ Y} {g : Y' ⟶ Y} [f.IsOver (Spec (.of k))]
-    [g.IsOver (Spec (.of k))] [f'.IsOver (Spec (.of k))] [g'.IsOver (Spec (.of k))]
-    (H : IsPullback g' f' f g) (n : ℕ) [PureRelativeDimension n f] {x' : X'}
-    (hm : pullbackMultiplicity f' x' ≠ 0) (hd : g'.residueDegree x' ≠ 0) :
+/-- In a cartesian square with `f' : X' ⟶ Y'` the base change of `f : X ⟶ Y` along `g : Y' ⟶ Y`
+locally of finite type, and `g' : X' ⟶ X`, let `x'` be a point that is generic in its fibre
+under `f'`. If the residue field of `x'` is finite over that of `g' x'`, then the residue field of
+`f' x'` is finite over that of its image in `Y`. -/
+theorem residueDegree_ne_zero_of_isPullback {X' Y' : Scheme.{u}} {g' : X' ⟶ X} {f' : X' ⟶ Y'}
+    {f : X ⟶ Y} {g : Y' ⟶ Y} [LocallyOfFiniteType g] (H : IsPullback g' f' f g) {x' : X'}
+    (hx : f'.IsFiberGenericPoint x') (hd : g'.residueDegree x' ≠ 0) :
     g.residueDegree (f' x') ≠ 0 := by
-  have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
-  have := g.locallyOfFiniteType_of_isOver (Spec (.of k))
-  have : PureRelativeDimension n f' := .of_isPullback H
-  have hx' := isFiberGenericPoint_of_pullbackMultiplicity_ne_zero f' hm
-  have hx : f.IsFiberGenericPoint (g' x') := by
-    refine isFiberGenericPoint_of_pullbackMultiplicity_ne_zero f fun h0 ↦ hm ?_
-    have h := pullbackMultiplicity_fiberι_of_isPullback H (f' x') (f'.asFiber x')
-    rwa [H.toCommSq.fiberι_fiberBaseChangeMap_apply, f'.fiberι_asFiber, h0, zero_mul] at h
-  have h1 := height_eq_height_add_of_isFiberGenericPoint k f n hx
-  rw [height_apply_eq_height_of_residueDegree_ne_zero k g' hd,
-    height_eq_height_add_of_isFiberGenericPoint k f' n hx',
-    ← Scheme.Hom.comp_apply, H.w, Scheme.Hom.comp_apply] at h1
-  have h2 := (WithTop.add_right_inj (ENat.natCast_ne_top n)).mp h1
-  rw [height_eq_height_add_height_asFiber k g] at h2
-  have h3 : Order.height (g.asFiber (f' x')) = 0 :=
-    (WithTop.add_left_inj (height_ne_top k _)).mp (h2.trans (add_zero _).symm)
-  have := (g.fiberToSpecResidueField (g (f' x'))).residueDegree_ne_zero_of_isClosed
-    (Scheme.height_eq_zero_iff_isClosed_singleton.mp h3)
-  rwa [Scheme.Hom.residueDegree_eq_of_comp_eq (g.fiber_fac (g (f' x'))).symm, g.fiberι_asFiber]
-    at this
+  let x := g' x'
+  let p : g.fiber (f x) ⟶ Spec (.of (Y.residueField (f x))) := g.fiberToSpecResidueField (f x)
+  have : LocallyOfFiniteType p := g.locallyOfFiniteType_fiberToSpecResidueField (f x)
+  -- The fibre of `g'` over `x` is the base change of the fibre of `g` to the residue field of `x`.
+  let h : g'.fiber x ⟶ g.fiber (f x) := H.flip.toCommSq.fiberBaseChangeMap x
+  let w : g'.fiber x := g'.asFiber x'
+  have hι (z : g'.fiber x) : g.fiberι (f x) (h z) = f' (g'.fiberι x z) :=
+    H.flip.toCommSq.fiberι_fiberBaseChangeMap_apply x z
+  have hx' : g'.fiberι x w = x' := g'.fiberι_asFiber x'
+  -- The point `x'` is generic in its fibre under `f'`, hence in the smaller fibre under `h`.
+  have hgen : h.IsFiberGenericPoint w := by
+    have := Scheme.Hom.IsFiberGenericPoint.comp (f := g'.fiberι x) (g := f') (x := w)
+      (hx'.symm ▸ hx)
+      ((g'.fiberι x).isFiberGenericPoint_of_isPreimmersion w)
+    rw [← H.flip.toCommSq.fiberBaseChangeMap_comp_fiberι x] at this
+    exact this.of_comp
+  -- The point `w` is closed in the fibre of `g'`, so `h w` is closed in the fibre of `g`.
+  have hw : IsClosed {w} :=
+    (g'.fiberToSpecResidueField x).isClosed_singleton_of_residueDegree_ne_zero
+      (isClosed_discrete _) (by
+        rwa [Scheme.Hom.residueDegree_eq_of_comp_eq (g'.fiber_fac x).symm, hx'])
+  have hhw : Order.height (h w) = 0 :=
+    (height_eq_height_of_isPullback_of_field (p := p)
+      (H.flip.isPullback_fiberBaseChangeMap x) hgen).symm.trans (Scheme.height_of_isClosed hw)
+  have := p.residueDegree_ne_zero_of_isClosed
+    (Scheme.height_eq_zero_iff_isClosed_singleton.mp hhw)
+  rwa [Scheme.Hom.residueDegree_eq_of_comp_eq (g.fiber_fac (f x)).symm, hι, hx'] at this
 
-section map
-
-variable (k : Type u) [Field k] {X' Y' : Scheme.{u}}
-  [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))] [X'.Over (Spec (.of k))]
-  [Y'.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
-  [LocallyOfFiniteType (Y ↘ Spec (.of k))] [LocallyOfFiniteType (X' ↘ Spec (.of k))]
-  [LocallyOfFiniteType (Y' ↘ Spec (.of k))]
-  {g' : X' ⟶ X} {f' : X' ⟶ Y'} {f : X ⟶ Y} {g : Y' ⟶ Y} [f.IsOver (Spec (.of k))]
-  [g.IsOver (Spec (.of k))] [f'.IsOver (Spec (.of k))] [g'.IsOver (Spec (.of k))]
-
-include k
-
-/-- **Multiplicities and residue degrees under base change, over a field.** In a cartesian square
-of schemes locally of finite type over a field `k`, with `f' : X' ⟶ Y'` the base change of
-`f : X ⟶ Y` along `g : Y' ⟶ Y` and `f` of pure relative dimension, let `f x = g y'`. The sum over
+/-- **Multiplicities and residue degrees under base change along morphisms locally of finite
+type.** In a cartesian square with `f' : X' ⟶ Y'` the base change of `f : X ⟶ Y` along
+`g : Y' ⟶ Y` locally of finite type, and `g' : X' ⟶ X`, let `f x = g y'`. The sum over
 the points `x'` over `x` and `y'` of the multiplicities `m_{f'}(x')` weighted by `[κ(x') : κ(x)]` is
 `m_f(x) [κ(y') : κ(g y')]`. If `κ(y')` is infinite over `κ(g y')`, both sides vanish. -/
-theorem finsum_mem_pullbackMultiplicity_mul_residueDegree_of_pureRelativeDimension
-    (H : IsPullback g' f' f g) (n : ℕ) [PureRelativeDimension n f] {x : X} {y' : Y'}
-    (hxy : f x = g y') :
+theorem finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback_of_locallyOfFiniteType
+    {X' Y' : Scheme.{u}} {g' : X' ⟶ X} {f' : X' ⟶ Y'} {f : X ⟶ Y} {g : Y' ⟶ Y}
+    [LocallyOfFiniteType g] (H : IsPullback g' f' f g) {x : X} {y' : Y'} (hxy : f x = g y') :
     ∑ᶠ x' ∈ g' ⁻¹' {x} ∩ f' ⁻¹' {y'}, pullbackMultiplicity f' x' * g'.residueDegree x' =
       pullbackMultiplicity f x * g.residueDegree y' := by
   by_cases hy' : g.residueDegree y' = 0
@@ -232,20 +226,24 @@ theorem finsum_mem_pullbackMultiplicity_mul_residueDegree_of_pureRelativeDimensi
     refine finsum_mem_eq_zero_of_forall_eq_zero ?_
     rintro x' ⟨-, rfl⟩
     by_contra h0
-    exact residueDegree_ne_zero_of_isPullback k H n (left_ne_zero_of_mul h0)
+    exact residueDegree_ne_zero_of_isPullback H
+      (isFiberGenericPoint_of_pullbackMultiplicity_ne_zero f' (left_ne_zero_of_mul h0))
       (right_ne_zero_of_mul h0) hy'
   · exact finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback H hxy hy'
 
-/-- **Pushforward of cycles commutes with pullback.** For a cartesian square of schemes locally of
-finite type over a field `k`, with `f' : X' ⟶ Y'` the base change of `f : X ⟶ Y` along a
-quasi-compact `g : Y' ⟶ Y` and `f` of pure relative dimension `n`, `g'_* (f'^* β) = f^* (g_* β)` for
-every cycle `β` on `Y'`. For `f` flat and `g` proper this is
-[Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG). -/
-theorem map_height_pullback_of_isPullback {R : Type*} [Semiring R] [IsLocallyNoetherian X]
-    [IsLocallyNoetherian X'] [QuasiCompact g] [QuasiCompact g'] (H : IsPullback g' f' f g) (n : ℕ)
-    [PureRelativeDimension n f] (β : AlgebraicCycle Y' R) :
+/-- The base change theorem `map_height_pullback_of_isPullback` for a square of schemes and
+morphisms over `k`. -/
+private theorem map_height_pullback_of_isPullback_of_isOver (k : Type u) [Field k]
+    {X' Y' : Scheme.{u}} [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))] [X'.Over (Spec (.of k))]
+    [Y'.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
+    [LocallyOfFiniteType (Y ↘ Spec (.of k))] [LocallyOfFiniteType (X' ↘ Spec (.of k))]
+    [LocallyOfFiniteType (Y' ↘ Spec (.of k))] {g' : X' ⟶ X} {f' : X' ⟶ Y'} {f : X ⟶ Y}
+    {g : Y' ⟶ Y} [g.IsOver (Spec (.of k))] [g'.IsOver (Spec (.of k))] {R : Type*} [Semiring R]
+    [IsLocallyNoetherian X] [IsLocallyNoetherian X'] [QuasiCompact g] [QuasiCompact g']
+    (H : IsPullback g' f' f g) (β : AlgebraicCycle Y' R) :
     map g' Order.height Order.height (pullback f' β) =
       pullback f (map g Order.height Order.height β) := by
+  have := g.locallyOfFiniteType_of_isOver (Spec (.of k))
   ext x
   rw [map_height_apply k, pullback_apply, map_height_apply k]
   set F : X' → R := fun x' ↦ pullback f' β x' * (g'.residueDegree x' : R)
@@ -279,9 +277,60 @@ theorem map_height_pullback_of_isPullback {R : Type*} [Semiring R] [IsLocallyNoe
     rintro x' ⟨-, rfl⟩
     simp [F, mul_assoc]
   rw [finsum_mem_congr rfl h3, ← AddMonoidHom.map_finsum_mem' _ hfin'',
-    finsum_mem_pullbackMultiplicity_mul_residueDegree_of_pureRelativeDimension k H n hy'.symm]
+    finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback_of_locallyOfFiniteType
+      H hy'.symm]
   simp [mul_assoc, Nat.cast_comm (pullbackMultiplicity f x)]
 
-end map
+/-- **Pushforward of cycles commutes with pullback.** For a cartesian square of schemes, with
+`f' : X' ⟶ Y'` the base change of `f : X ⟶ Y` along a quasi-compact `g : Y' ⟶ Y`, let `Y` be locally
+of finite type over a field `k` and let `f` and `g` be locally of finite type. Then
+`g'_* (f'^* β) = f^* (g_* β)` for every cycle `β` on `Y'`. For `f` flat of constant relative
+dimension and `g` proper this is
+[Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG). -/
+theorem map_height_pullback_of_isPullback (k : Type u) [Field k] {X' Y' : Scheme.{u}}
+    [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))] {g' : X' ⟶ X} {f' : X' ⟶ Y'}
+    {f : X ⟶ Y} {g : Y' ⟶ Y} [LocallyOfFiniteType f] [LocallyOfFiniteType g] {R : Type*}
+    [Semiring R] [IsLocallyNoetherian X] [IsLocallyNoetherian X'] [QuasiCompact g]
+    [QuasiCompact g'] (H : IsPullback g' f' f g) (β : AlgebraicCycle Y' R) :
+    map g' Order.height Order.height (pullback f' β) =
+      pullback f (map g Order.height Order.height β) := by
+  have : LocallyOfFiniteType f' := MorphismProperty.of_isPullback H ‹_›
+  -- Use the structures over `k` induced from `Y`, for which the morphisms are over `k`.
+  refine f.induced_over (Spec (.of k)) ?_
+  intro _ _ _
+  refine g.induced_over (Spec (.of k)) ?_
+  intro _ _ _
+  refine f'.induced_over (Spec (.of k)) ?_
+  intro _ _ _
+  have : g'.IsOver (Spec (.of k)) := ⟨by
+    rw [← comp_over f, H.w_assoc, comp_over g, comp_over f']⟩
+  exact map_height_pullback_of_isPullback_of_isOver k H β
+
+/-- **Pullback followed by pushforward along a finite flat morphism** multiplies the coefficient at
+`y` by the rank of `f` at `y`. -/
+theorem map_height_pullback_apply_of_isFinite {R : Type*} [Semiring R] [IsLocallyNoetherian X]
+    (f : X ⟶ Y) [IsFinite f] [Flat f] (α : AlgebraicCycle Y R) (y : Y) :
+    map f Order.height Order.height (pullback f α) y = α y * f.finrank y := by
+  -- Finite morphisms preserve the dimensions of the closures of points.
+  have hh (x : X) : Order.height x = Order.height (f x) :=
+    (Order.height_le_height_apply_of_strictMono _ f.strictMono x).antisymm
+      (f.isClosedMap.specializingMap.height_apply_le_height x)
+  have hfin : (f ⁻¹' {y}).Finite := f.finite_preimage_singleton y
+  rw [← finsum_mem_pullbackMultiplicity_mul_residueDegree f y, Nat.cast_finsum_mem hfin,
+    mul_finsum_mem' _ _ hfin]
+  simp only [map, Function.locallyFinsupp.map_apply]
+  refine finsum_mem_congr rfl fun x hx ↦ ?_
+  rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
+  simp [mapCoeff, (hh x).trans (congrArg _ hx), hx, mul_assoc]
+
+/-- **Pullback followed by pushforward along a finite flat morphism of constant degree `d`** is
+multiplication by `d`. -/
+theorem map_height_pullback_of_finrank_eq {R : Type*} [Semiring R] [IsLocallyNoetherian X]
+    (f : X ⟶ Y) [IsFinite f] [Flat f] {d : ℕ} (hd : ∀ y, f.finrank y = d)
+    (α : AlgebraicCycle Y R) :
+    map f Order.height Order.height (pullback f α) = d • α := by
+  ext y
+  rw [map_height_pullback_apply_of_isFinite, hd, ← nsmul_eq_mul',
+    Function.locallyFinsuppWithin.coe_nsmul, Pi.smul_apply]
 
 end AlgebraicGeometry.AlgebraicCycle

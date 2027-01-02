@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Block
 -- `TauCeti.unitDiagonalMatrixOfEntries` is a source of block unitriangular matrices.
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Data.Matrix.Mul
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Block `LDU` factorization
@@ -46,7 +47,10 @@ how membership in the big cell is read off a Bruhat normal form.
 
 * `Matrix.BlockUnitriangular`: block triangular with identity diagonal blocks, characterized by
   `Matrix.blockUnitriangular_iff`, and for a linear order of the blocks by
-  `Matrix.blockUnitriangular_iff_forall_le`.
+  `Matrix.blockUnitriangular_iff_forall_le`. For a strictly increasing ranking it means upper
+  unitriangular (`Matrix.blockUnitriangular_iff_isUpperUnitriangular`). A transvection is block
+  unitriangular exactly when its off-diagonal entry lies above the diagonal blocks or is zero
+  (`Matrix.blockUnitriangular_transvection_iff`).
 * `Matrix.IsInCornerBlock`: matrices supported on the `(s, t)` block of a labelling `ε`, stable
   under block-diagonal multiplication (`Matrix.IsInCornerBlock.mul_mul`).
 
@@ -71,6 +75,9 @@ how membership in the big cell is read off a Bruhat normal form.
   and `U` block upper unitriangular.
 * `Matrix.det_submatrix_castLE_mul_mul`: for `Fin n`-indexed matrices, the leading principal
   minors of `L * M * U` are those of `M` for lower unitriangular `L` and upper unitriangular `U`.
+  More generally `L` does not affect the minors on the first rows
+  (`Matrix.BlockUnitriangular.det_submatrix_castLE_mul_left`), and `U` does not affect the minors on
+  the first columns (`Matrix.BlockUnitriangular.det_submatrix_castLE_mul_right`).
 * `Matrix.exists_blockUnitriangular_mul_blockTriangular`: block row reduction.
 * `Matrix.exists_blockLDU`: a block `LDU` factorization exists when the leading blocks on the
   strict initial segments have unit determinants.
@@ -160,6 +167,13 @@ theorem blockUnitriangular_of_apply_eq_one_apply_of_not_lt {α : Type*} [Preorde
   rw [h r s (not_lt_of_gt hsr), one_apply_ne]
   exact fun hrs => (ne_of_lt hsr) (congrArg b hrs.symm)
 
+/-- A matrix `1 + t Eₚq` whose off-diagonal entry lies in a block column strictly later than its
+block row is block unitriangular. -/
+theorem blockUnitriangular_one_add_single {S : Type*} [NonAssocSemiring S] {α : Type*} [Preorder α]
+    {b : m → α} {p q : m} (hpq : b p < b q) (t : S) : (1 + single p q t).BlockUnitriangular b :=
+  blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun r s hrs ↦ by
+    rw [Matrix.add_apply, single_apply_of_ne (h := by rintro ⟨rfl, rfl⟩; exact hrs hpq), add_zero]
+
 /-- For a linear order of the blocks, a matrix is block unitriangular exactly when it agrees with
 the identity matrix at every entry whose column block does not come after its row block. -/
 theorem blockUnitriangular_iff_forall_le {α : Type*} [LinearOrder α] {b : m → α} :
@@ -169,6 +183,29 @@ theorem blockUnitriangular_iff_forall_le {α : Type*} [LinearOrder α] {b : m �
   rcases hji.lt_or_eq with hlt | heq
   · rw [h.1 hlt, one_apply_ne fun hij => hlt.ne (congrArg b hij.symm)]
   · exact h.2 heq.symm
+
+/-- For a strictly increasing ranking of linearly ordered indices the blocks have size one, and a
+matrix is block unitriangular exactly when it is upper unitriangular. -/
+theorem blockUnitriangular_iff_isUpperUnitriangular {ι α : Type*} [LinearOrder ι] [Preorder α]
+    {b : ι → α} (hb : StrictMono b) {M : Matrix ι ι R} :
+    M.BlockUnitriangular b ↔ M.IsUpperUnitriangular := by
+  rw [blockUnitriangular_iff, isUpperUnitriangular_iff]
+  refine and_congr ⟨fun hM i j hij ↦ hM (hb hij), fun hM i j hij ↦ hM (hb.lt_iff_lt.mp hij)⟩
+    ⟨fun hM i ↦ (hM rfl).trans (one_apply_eq i), fun hM i j hij ↦ ?_⟩
+  obtain rfl := hb.injective hij
+  rw [hM, one_apply_eq]
+
+/-- For a linear order of the blocks, a transvection is block unitriangular exactly when its
+off-diagonal entry lies in a block column strictly later than its block row or is zero. -/
+@[simp]
+theorem blockUnitriangular_transvection_iff {S : Type*} [CommRing S] {α : Type*} [LinearOrder α]
+    {b : m → α} {p q : m} {t : S} :
+    (transvection p q t).BlockUnitriangular b ↔ b p < b q ∨ t = 0 := by
+  refine ⟨fun ht ↦ or_iff_not_imp_left.2 fun hpq ↦ ?_, ?_⟩
+  · simpa [transvection] using blockUnitriangular_iff_forall_le.1 ht p q (not_lt.1 hpq)
+  · rintro (hpq | rfl)
+    · exact blockUnitriangular_one_add_single hpq t
+    · simp
 
 /-- Restricting a block unitriangular matrix along an injective map of indices keeps it block
 unitriangular for the restricted ranking. -/
@@ -481,16 +518,33 @@ theorem det_submatrix_castLE_eq_det_toSquareBlockProp {n l : ℕ} (M : Matrix (F
   refine congrArg det (ext fun i j => ?_)
   simp
 
+/-- Multiplying on the left by a lower unitriangular matrix does not change the minors on the first
+rows. -/
+theorem BlockUnitriangular.det_submatrix_castLE_mul_left {κ : Type*} {n l : ℕ}
+    {L : Matrix (Fin n) (Fin n) R} (hL : L.BlockUnitriangular toDual) (M : Matrix (Fin n) κ R)
+    (h : l ≤ n) (cols : Fin l → κ) :
+    ((L * M).submatrix (Fin.castLE h) cols).det = (M.submatrix (Fin.castLE h) cols).det := by
+  rw [IsLowerTriangular.submatrix_mul hL.blockTriangular M (Fin.castLE_injective h)
+    (Fin.isLowerSet_range_castLE h), det_mul,
+    BlockUnitriangular.det_eq_one (hL.submatrix (Fin.castLE_injective h)), one_mul]
+
+/-- Multiplying on the right by an upper unitriangular matrix does not change the minors on the
+first columns. -/
+theorem BlockUnitriangular.det_submatrix_castLE_mul_right {κ : Type*} {n l : ℕ}
+    {U : Matrix (Fin n) (Fin n) R} (hU : U.BlockUnitriangular id) (M : Matrix κ (Fin n) R)
+    (h : l ≤ n) (rows : Fin l → κ) :
+    ((M * U).submatrix rows (Fin.castLE h)).det = (M.submatrix rows (Fin.castLE h)).det := by
+  have hU' : Uᵀ.BlockUnitriangular toDual := blockUnitriangular_transpose_iff.2 hU
+  rw [← det_transpose, transpose_submatrix, transpose_mul, hU'.det_submatrix_castLE_mul_left,
+    ← transpose_submatrix, det_transpose]
+
 /-- **Leading principal minors of `L * M * U`.** For a lower unitriangular `L` and an upper
 unitriangular `U`, the leading principal minors of `L * M * U` are those of `M`. -/
 theorem det_submatrix_castLE_mul_mul {n l : ℕ} {L M U : Matrix (Fin n) (Fin n) R}
     (hL : L.BlockUnitriangular toDual) (hU : U.BlockUnitriangular id) (h : l ≤ n) :
     ((L * M * U).submatrix (Fin.castLE h) (Fin.castLE h)).det =
       (M.submatrix (Fin.castLE h) (Fin.castLE h)).det := by
-  rw [det_submatrix_castLE_eq_det_toSquareBlockProp _ h,
-    det_submatrix_castLE_eq_det_toSquareBlockProp _ h]
-  exact det_toSquareBlockProp_blockLDU (b := id) hL hU fun i j hji hi =>
-    (Fin.le_iff_val_le_val.1 hji).trans_lt hi
+  rw [hU.det_submatrix_castLE_mul_right, hL.det_submatrix_castLE_mul_left]
 
 /-- **Block `LDU` factorization and leading block minors.** A square matrix has a block `LDU`
 factorization with invertible middle factor if and only if each of its leading block minors, the

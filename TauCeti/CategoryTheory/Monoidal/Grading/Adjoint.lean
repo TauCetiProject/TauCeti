@@ -175,7 +175,8 @@ variable [RigidCategory C] in
 /-- Right duality preserves constituents. -/
 private theorem Occurs.rightDual {U Y : C} [Simple U] (h : Occurs U Y) : Occurs Uᘁ Yᘁ := by
   obtain ⟨f, hf⟩ := h
-  exact exists_nonzero_rightDual_of_nonzero_from_simple hf
+  exact exists_nonzero_rightDual_of_nonzero_from_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf
 
 end Semisimple
 
@@ -220,7 +221,7 @@ theorem isAdjoint_classOf_unit : (classOf (𝟙_ C)).IsAdjoint := by
 
 section Dual
 
-variable [MonoidalPreadditive C] [RigidCategory C] [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
+variable [RigidCategory C] [IsFiniteSemisimpleCategory C]
 
 /-- Every simple constituent of `Xᘁ ⊗ X`, for `X` simple, is adjoint. Indeed `X ≅ Xᘁᘁ`, so
 `Xᘁ ⊗ X` is `Xᘁ ⊗ Xᘁᘁ`, one of the generators. -/
@@ -277,7 +278,7 @@ section Coset
 
 variable [MonoidalPreadditive C] [RigidCategory C] [IsFiniteSemisimpleCategory C]
 
-variable [Simple (𝟙_ C)] in
+omit [MonoidalPreadditive C] in
 private theorem CosetRel.symm {S T : SimpleClasses C} (h : CosetRel S T) : CosetRel T S := by
   obtain ⟨A, hA, h⟩ := h
   exact ⟨A.dual, hA.dual, h.tensorRightHom.of_iso_right (whiskerLeftIso _ (dualReprIso A).symm)⟩
@@ -301,6 +302,7 @@ private abbrev Coset (C : Type u) [Category.{v} C] [Abelian C] [MonoidalCategory
     [MonoidalPreadditive C] [RigidCategory C] [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)] :=
   Quotient (cosetSetoid (C := C))
 
+omit [Simple (𝟙_ C)] in
 /-- Any two simple constituents of `S ⊗ T`, for `S` and `T` simple, lie in the same coset:
 `Tᘁ ⊗ T` has adjoint constituents. -/
 private theorem cosetRel_of_occurs {S T Z Z' : SimpleClasses C}
@@ -310,6 +312,7 @@ private theorem cosetRel_of_occurs {S T Z Z' : SimpleClasses C}
   obtain ⟨W, hW, f, hf⟩ := this.exists_right
   exact ⟨W, .of_rightDual_tensor T W f hf, hW⟩
 
+omit [Simple (𝟙_ C)] in
 /-- Left multiplication by a simple object respects cosets. -/
 private theorem cosetRel_of_occurs_of_cosetRel {S T T' Z Z' : SimpleClasses C}
     (hT : CosetRel T T') (h : Occurs Z.repr (S.repr ⊗ T.repr))

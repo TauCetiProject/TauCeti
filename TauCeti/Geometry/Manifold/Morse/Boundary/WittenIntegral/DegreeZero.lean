@@ -19,8 +19,9 @@ critical points of index `0`, where `η_q = ±1` is the augmentation sign
 (`TauCeti.MorseOrientation.wittenIntegralZero`). On every manifold, under the Morse–Smale condition,
 it sends the kernel of `d_t` to Morse cocycles
 (`TauCeti.IsAdaptedPseudoGradient.wittenIntegralZero_comp_signedMorseBoundaryAt_eq_zero`), and on a
-connected manifold it is injective on that kernel
-(`TauCeti.MorseOrientation.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero`).
+connected manifold, or on a compact one, it is injective on that kernel
+(`TauCeti.MorseOrientation.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero` and
+`TauCeti.MorseOrientation.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero_of_compactSpace`).
 
 This file proves that on a compact connected manifold it is also onto the Morse cocycles of degree
 zero, for every Morse function `f`, every Morse–Smale adapted pseudo-gradient, all orientation data

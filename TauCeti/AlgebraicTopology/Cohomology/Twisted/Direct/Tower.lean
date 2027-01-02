@@ -20,14 +20,14 @@ singular cochain complexes `C*(F n; L)` with values in `L`
 (`TauCeti.LocalCoefficientSystem.cochainComplexTower`). The restrictions from `X` form a cone over
 it (`TauCeti.LocalCoefficientSystem.cochainComplexCone`).
 
-Suppose that the legs of `c` are embeddings and that every compact subset of `X` lies in the range
-of one of them, as for the skeleta of a CW complex. A singular simplex of `X` has compact image, so
-it comes from some stage, and a cochain on `X` is determined by its restrictions to the stages.
-Conversely a compatible family of cochains on the stages has well-defined values on every simplex
-of `X`. So the cone is a limit (`TauCeti.LocalCoefficientSystem.isLimitCochainComplexCone`): the
-cochains of `X` with values in `L` are the inverse limit of the cochains of the stages. No
-hypothesis on the fibres of `L` is needed, since the cochains in each degree are the product of the
-fibres over the simplices.
+Suppose that the legs of `c` are embeddings and that every compact path-connected subset of `X` lies
+in the range of one of them, as for the skeleta of a CW complex. A singular simplex of `X` has
+compact path-connected image, so it comes from some stage, and a cochain on `X` is determined by its
+restrictions to the stages. Conversely a compatible family of cochains on the stages has
+well-defined values on every simplex of `X`. So the cone is a limit
+(`TauCeti.LocalCoefficientSystem.isLimitCochainComplexCone`): the cochains of `X` with values in `L`
+are the inverse limit of the cochains of the stages. No hypothesis on the fibres of `L` is needed,
+since the cochains in each degree are the product of the fibres over the simplices.
 
 Every cochain on a stage extends to the next stage by zero on the other simplices, so the
 restrictions of the tower are surjective in every degree
@@ -44,9 +44,9 @@ bijective (`TauCeti.LocalCoefficientSystem.cohomologyToLim_zero_bijective`). The
 is induced by the restrictions (`TauCeti.LocalCoefficientSystem.limπ_cohomologyToLim`) and is
 defined for every cocone. Both maps are those of the Milnor sequence of a limit cone over a tower
 of complexes (`TauCeti.ComplexTower.coneHomologyToLim` and
-`TauCeti.ComplexTower.limOneToConeHomology`). If from some stage `N` on the transitions are
-isomorphisms on cohomology in degree `k` and epimorphisms in degree `k - 1`, the restriction
-`Hᵏ(X; L) ⟶ Hᵏ(F j; L)` is an isomorphism for `N ≤ j`
+`TauCeti.ComplexTower.limOneToConeHomology`). If the transitions are isomorphisms on cohomology in
+degree `k` from the stage `j` on, and `lim¹` of the cohomology in degree `k - 1` vanishes, the
+restriction `Hᵏ(X; L) ⟶ Hᵏ(F j; L)` is an isomorphism
 (`TauCeti.LocalCoefficientSystem.isIso_cohomologyPullback_ι_app_of_quasiIsoAt`).
 
 ## Main declarations
@@ -199,7 +199,7 @@ lemma cochainComplexTower_shift_surjective_of_injective (hc : ∀ n, Function.In
     (TopCat.mono_iff_injective _).1 (mono_of_mono_fac (c.w _))) k
 
 variable (hc : ∀ n, IsEmbedding (c.ι.app n))
-  (hK : ∀ K : Set c.pt, IsCompact K → ∃ n, K ⊆ Set.range (c.ι.app n))
+  (hK : ∀ K : Set c.pt, IsCompact K → IsPathConnected K → ∃ n, K ⊆ Set.range (c.ι.app n))
 
 /-- The degree-`k` component of the map from the cochains of `X` to the limit of the tower. -/
 private abbrev toLim (k : ℕ) : (cochainComplex L).X k ⟶ (cochainComplexTower c L).limComplex.X k :=
@@ -224,7 +224,7 @@ private lemma bijective_toLim (k : ℕ) : Function.Bijective (toLim L k).hom := 
   refine ⟨fun x y h ↦ cochainComplex_ext L fun σ ↦ ?_, fun z ↦ ?_⟩
   · -- Two cochains with the same restrictions agree on every simplex, since it comes from a stage.
     obtain ⟨n, τ, rfl⟩ := exists_toSSet_map_app_eq c (fun n ↦ (hc n).isInducing)
-      (fun K hK' _ ↦ hK K hK') σ
+      hK σ
     have h' := congrArg (fun y ↦ cochainComplexEval _ k τ
       (((cochainComplexTower c L).term k).limπ n y)) h
     simp only [limπ_toLim_apply, cochainComplexPullback_eval] at h'
@@ -258,7 +258,7 @@ private lemma bijective_toLim (k : ℕ) : Function.Bijective (toLim L k).hom := 
   -- Glue: on a simplex `σ`, use the lift at a stage through which `σ` factors.
   choose N τ hτ using fun σ : (TopCat.toSSet.obj c.pt) _⦋k⦌ ↦
     exists_toSSet_map_app_eq c (fun n ↦ (hc n).isInducing)
-      (fun K hK' _ ↦ hK K hK') σ
+      hK σ
   let b : (cochainComplex L).X k :=
     (cochainComplexXIso L k).inv fun σ ↦ cochainComplexEval L k σ (a (N σ))
   refine ⟨b, ModuleTower.lim_ext _ fun n ↦ ?_⟩
@@ -273,7 +273,7 @@ private lemma bijective_toLim (k : ℕ) : Function.Bijective (toLim L k).hom := 
 
 include hc hK in
 /-- The map from the cochains of `X` to the limit complex of the tower is an isomorphism. -/
-lemma isIso_isLimitLimComplexCone_lift_cochainComplexCone :
+private lemma isIso_isLimitLimComplexCone_lift_cochainComplexCone :
     IsIso ((cochainComplexTower c L).isLimitLimComplexCone.lift (cochainComplexCone c L)) := by
   have (k : ℕ) : IsIso
       (((cochainComplexTower c L).isLimitLimComplexCone.lift (cochainComplexCone c L)).f k) :=
@@ -282,9 +282,9 @@ lemma isIso_isLimitLimComplexCone_lift_cochainComplexCone :
 
 include hc hK in
 /-- **Cochains with values in a local system form an inverse limit.** If the legs of a cocone `c`
-over a sequence of spaces are embeddings and every compact subset of its point `X` lies in the
-range of a leg, then the cochain complex of `X` with values in `L`, with the restrictions to the
-stages, is the limit of the tower of cochain complexes of the stages. -/
+over a sequence of spaces are embeddings and every compact path-connected subset of its point `X`
+lies in the range of a leg, then the cochain complex of `X` with values in `L`, with the
+restrictions to the stages, is the limit of the tower of cochain complexes of the stages. -/
 def isLimitCochainComplexCone : IsLimit (cochainComplexCone c L) :=
   have := isIso_isLimitLimComplexCone_lift_cochainComplexCone L hc hK
   IsLimit.ofPointIso (cochainComplexTower c L).isLimitLimComplexCone
@@ -315,7 +315,7 @@ lemma limπ_cohomologyToLim (k n : ℕ) (x : cohomology L k) :
       (cohomologyPullback (c.ι.app n) L k).hom x := by
   rw [cohomologyToLim_def, cohomologyPullback_eq]
   -- The leg of the cone at `n` is the restriction to `F n`.
-  exact ComplexTower.limπ_coneHomologyToLim (cochainComplexCone c L) k n x
+  exact ComplexTower.limπ_coneHomologyToLim _ (cochainComplexCone c L) k n x
 
 /-- The `n`-th component of the image of a class under the map from cohomology to the limit of the
 cohomology of the stages is its pullback to the stage `F n`. -/
@@ -325,10 +325,10 @@ lemma coe_cohomologyToLim_apply (k : ℕ) (x : cohomology L k) (n : ℕ) :
       (cohomologyPullback (c.ι.app n) L k).hom x := by
   rw [cohomologyToLim_def, cohomologyPullback_eq]
   -- The leg of the cone at `n` is the restriction to `F n`.
-  exact ComplexTower.coe_coneHomologyToLim_apply (cochainComplexCone c L) k x n
+  exact ComplexTower.coe_coneHomologyToLim_apply _ (cochainComplexCone c L) k x n
 
 variable (hc : ∀ n, IsEmbedding (c.ι.app n))
-  (hK : ∀ K : Set c.pt, IsCompact K → ∃ n, K ⊆ Set.range (c.ι.app n))
+  (hK : ∀ K : Set c.pt, IsCompact K → IsPathConnected K → ∃ n, K ⊆ Set.range (c.ι.app n))
 
 /-- The map from `lim¹` of the cohomology modules `Hᵏ(F n; L)` of the stages to the cohomology
 `Hᵏ⁺¹(X; L)`: the connecting map of the Milnor sequence. -/
@@ -350,19 +350,19 @@ lemma limOneToCohomology_def (k : ℕ) :
 /-- The connecting map of the Milnor sequence of cohomology is injective. -/
 theorem limOneToCohomology_injective (k : ℕ) :
     Function.Injective (limOneToCohomology L hc hK k) :=
-  ComplexTower.limOneToConeHomology_injective _ _ _
+  ComplexTower.limOneToConeHomology_injective _ _ _ _
 
 /-- **The Milnor sequence of cohomology with values in a local system** is exact in the middle: the
 image of `lim¹ₙ Hᵏ(F n; L)` is the kernel of the map `Hᵏ⁺¹(X; L) → limₙ Hᵏ⁺¹(F n; L)`. -/
 theorem exact_limOneToCohomology_cohomologyToLim (k : ℕ) :
     Function.Exact (limOneToCohomology L hc hK k) (cohomologyToLim L (k + 1)) :=
-  ComplexTower.exact_limOneToConeHomology_coneHomologyToLim _ _ _
+  ComplexTower.exact_limOneToConeHomology_coneHomologyToLim _ _ _ _
 
 include hc hK in
 /-- The map from cohomology with values in `L` to the limit of the cohomology of the stages is
 surjective. -/
 theorem cohomologyToLim_surjective (k : ℕ) : Function.Surjective (cohomologyToLim L k) :=
-  ComplexTower.coneHomologyToLim_surjective (isLimitCochainComplexCone L hc hK)
+  ComplexTower.coneHomologyToLim_surjective _ (isLimitCochainComplexCone L hc hK)
     (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) k
 
 include hc hK in
@@ -371,7 +371,7 @@ of the cohomology modules of the stages in degree `k` vanishes. -/
 theorem cohomologyToLim_bijective (k : ℕ)
     [Subsingleton ((cochainComplexTower c L).homology k).limOne] :
     Function.Bijective (cohomologyToLim L (k + 1)) :=
-  ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne
+  ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne _
     (isLimitCochainComplexCone L hc hK)
     (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) (k + 1)
     fun i hi ↦ by
@@ -381,40 +381,25 @@ theorem cohomologyToLim_bijective (k : ℕ)
 include hc hK in
 /-- In degree zero there is no `lim¹` term: `H⁰(X; L)` is the limit of the `H⁰(F n; L)`. -/
 theorem cohomologyToLim_zero_bijective : Function.Bijective (cohomologyToLim L 0) :=
-  ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne
+  ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne _
     (isLimitCochainComplexCone L hc hK)
     (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) 0
     fun i hi ↦ absurd hi (by simp)
 
 include hc hK in
-/-- **Cohomology does not see the stages beyond which the tower is constant**: if from the stage
-`N` on the transitions of the tower are isomorphisms on cohomology in degree `k` and epimorphisms in
-degree `k - 1`, then the restriction `Hᵏ(X; L) ⟶ Hᵏ(F j; L)` is an isomorphism for `N ≤ j`. -/
-theorem isIso_cohomologyPullback_ι_app_of_quasiIsoAt (k N : ℕ)
-    (hj : ∀ i, N ≤ i → QuasiIsoAt ((cochainComplexTower c L).map (homOfLE (Nat.le_succ i)).op) k)
-    (hi : ∀ i, i + 1 = k → ∀ m, N ≤ m → Epi (HomologicalComplex.homologyMap
-      ((cochainComplexTower c L).map (homOfLE (Nat.le_succ m)).op) i))
-    {j : ℕ} (hNj : N ≤ j) :
+/-- **Cohomology does not see the stages beyond which the tower is constant.** Suppose that the legs
+of `c` are embeddings and that every compact path-connected subset of `X` lies in the range of one
+of them. If the transitions of the tower are isomorphisms on cohomology in degree `k` from the stage
+`j` on, and `lim¹` of the cohomology modules of the stages in degree `k - 1` vanishes, then the
+restriction `Hᵏ(X; L) ⟶ Hᵏ(F j; L)` is an isomorphism. -/
+theorem isIso_cohomologyPullback_ι_app_of_quasiIsoAt (k : ℕ) {j : ℕ}
+    (hj : ∀ i, j ≤ i → QuasiIsoAt ((cochainComplexTower c L).map (homOfLE (Nat.le_succ i)).op) k)
+    (hi : ∀ i, i + 1 = k → Subsingleton ((cochainComplexTower c L).homology i).limOne) :
     IsIso (cohomologyPullback (c.ι.app j) L k) := by
-  -- The restriction factors through the limit of the tower, which the cochains of `X` are, and
-  -- the projection from the limit to the stage `F j` is a quasi-isomorphism in degree `k`.
-  have := isIso_isLimitLimComplexCone_lift_cochainComplexCone L hc hK
-  have hπ := (quasiIsoAt_iff_isIso_homologyMap _ _).1
-    ((cochainComplexTower c L).quasiIsoAt_limComplexπ
-      (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) k N hj hi hNj)
-  -- The legs of `cochainComplexCone` and `limComplexCone` at `j` are the restriction to `F j` and
-  -- `limComplexπ j` only up to unfolding, so the factorisation is stated rather than rewritten.
-  have h : cochainComplexPullback (c.ι.app j) L =
-      (cochainComplexTower c L).isLimitLimComplexCone.lift (cochainComplexCone c L) ≫
-        (cochainComplexTower c L).limComplexπ j :=
-    ((cochainComplexTower c L).isLimitLimComplexCone.fac (cochainComplexCone c L) (op j)).symm
-  have hcomp : IsIso (HomologicalComplex.homologyMap
-      ((cochainComplexTower c L).isLimitLimComplexCone.lift (cochainComplexCone c L) ≫
-        (cochainComplexTower c L).limComplexπ j) k) := by
-    rw [HomologicalComplex.homologyMap_comp]
-    exact IsIso.comp_isIso' inferInstance hπ
-  rw [← h] at hcomp
-  rwa [cohomologyPullback_eq]
+  rw [cohomologyPullback_eq, ← cochainComplexCone_π_app]
+  exact (quasiIsoAt_iff_isIso_homologyMap _ _).1 <|
+    (isLimitCochainComplexCone L hc hK).quasiIsoAt_π_app_of_subsingleton_limOne
+      (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) k hj hi
 
 end Milnor
 

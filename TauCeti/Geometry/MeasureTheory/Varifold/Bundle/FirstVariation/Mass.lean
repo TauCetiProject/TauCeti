@@ -48,6 +48,8 @@ be smaller.
 * `TauCeti.grassmannBundle.firstVariationMass_add_le`,
   `TauCeti.grassmannBundle.firstVariationMass_smul`: `‖δ(V + V')‖ ≤ ‖δV‖ + ‖δV'‖` and
   `‖δ(cV)‖ = c ‖δV‖`.
+* `TauCeti.grassmannBundle.HasLocallyBoundedFirstVariation.hasLocallyBoundedFirstVariation_add_iff`:
+  if `V₁` has locally bounded first variation, then `V₁ + V₂` does if and only if `V₂` does.
 * `TauCeti.grassmannBundle.firstVariationMass_restrict`: the part `V⌞W` of `V` over `W` has the
   total first variation of `V` on every `U ⊆ W`.
 * `TauCeti.grassmannBundle.firstVariationMass_le_liminf`: lower semicontinuity of `‖δV‖(U)` under
@@ -323,6 +325,26 @@ theorem HasLocallyBoundedFirstVariation.add (h₁ : HasLocallyBoundedFirstVariat
     ne_top_of_le_ne_top (ENNReal.add_ne_top.2
       ⟨h₁.firstVariationMass_ne_top hK subset_rfl, h₂.firstVariationMass_ne_top hK subset_rfl⟩)
       (firstVariationMass_add_le K)
+
+/-- If `V₁` has locally bounded first variation, then `V₁ + V₂` has locally bounded first variation
+if and only if `V₂` does. -/
+theorem HasLocallyBoundedFirstVariation.hasLocallyBoundedFirstVariation_add_iff
+    [IsFiniteMeasureOnCompacts V₁] (h₁ : HasLocallyBoundedFirstVariation I V₁) :
+    HasLocallyBoundedFirstVariation I (V₁ + V₂) ↔ HasLocallyBoundedFirstVariation I V₂ := by
+  refine ⟨fun h ↦ (hasLocallyBoundedFirstVariation_def I V₂).2 fun K hK ↦ ?_, h₁.add⟩
+  obtain ⟨C, hC⟩ := (hasLocallyBoundedFirstVariation_def I _).1 h K hK
+  obtain ⟨C₁, hC₁⟩ := (hasLocallyBoundedFirstVariation_def I V₁).1 h₁ K hK
+  refine ⟨C + C₁, fun X hX hXK hX1 ↦ ?_⟩
+  have h₀ := hC X hX hXK hX1
+  have h₀₁ := hC₁ X hX hXK hX1
+  by_cases hi : Integrable (tangentialDivergence I X) V₂
+  · have hadd : firstVariation I (V₁ + V₂) X = firstVariation I V₁ X + firstVariation I V₂ X := by
+      simpa only [firstVariation_def] using integral_add_measure (integrable_tangentialDivergence I
+        V₁ hX (hK.of_isClosed_subset (isClosed_tsupport _) hXK)) hi
+    rw [eq_sub_of_add_eq' hadd.symm]
+    exact (abs_sub _ _).trans (add_le_add h₀ h₀₁)
+  · rw [firstVariation_def, integral_undef hi, abs_zero]
+    exact add_nonneg ((abs_nonneg _).trans h₀) ((abs_nonneg _).trans h₀₁)
 
 /-- **Homogeneity in the varifold.** `‖δ(cV)‖(U) = c ‖δV‖(U)` for `c ≥ 0`. -/
 @[simp]

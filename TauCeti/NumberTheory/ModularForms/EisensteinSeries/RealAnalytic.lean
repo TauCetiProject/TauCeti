@@ -15,7 +15,7 @@ import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.NumberTheory.Modular
 import TauCeti.Data.Int.GCD
 import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import TauCeti.NumberTheory.LSeries.Moebius
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 import TauCeti.NumberTheory.Modular.Stabilizer

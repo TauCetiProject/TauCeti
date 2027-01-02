@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Intertwining.Free
+import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.Algebra.Algebra.Epi
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RepresentationTheory.Character.Basic
 
 /-!
@@ -39,6 +43,10 @@ When `ρ` is finitely generated and projective over `K[G]`, the same comparison 
 isomorphism for every commutative `K`-algebra `L`, without freeness; for instance, for the residue
 field of a local ring `K` (`Representation.intertwiningMapBaseChangeEquivOfProjective`).
 
+It is also an isomorphism for every flat `K`-algebra `L` if `V` is finitely presented over `K` and
+the intertwiners `V → W` are cut out by finitely many elements of `G`
+(`Representation.intertwiningMapBaseChangeEquivOfFlat`).
+
 For representations of a finite group on finitely generated free modules over a subring `K` of a
 field `L`, the dimension of the intertwiner space over `L` is computed by the characters over `K`
 (`Representation.sum_character_mul_character_inv_eq_card_mul_finrank_baseChange`).
@@ -49,6 +57,13 @@ field `L`, the dimension of the intertwiner space over `L` is computed by the ch
   intertwiner spaces out of a finitely generated representation, for any monoid, with
   `intertwiningMapBaseChangeEquivOfFree_tmul` and
   `intertwiningMapBaseChangeEquivOfFree_symm_baseChange`.
+* `Representation.IntertwiningMap.contract`: the contraction of an intertwining map between scalar
+  extensions against a functional on `L`, an intertwining map between the original representations.
+* `Representation.IntertwiningMap.comp_baseChange_eq_baseChange_comp`: a commutation relation with
+  all intertwining maps, such as centrality of an endomorphism, survives projective scalar
+  extension.
+* `Representation.IntertwiningMap.comp_baseChange_eq_baseChange_comp_of_field`: such a relation
+  survives every scalar extension, projective or not, if `K` acts on the target through a field.
 * `Representation.finrank_intertwiningMap_baseChange`: over a field, the dimension of the
   intertwiner space from a finitely generated representation is unchanged by scalar extension.
 * `Representation.intertwiningMapBaseChangeEquivOfProjective`: arbitrary scalar extension commutes
@@ -59,6 +74,13 @@ field `L`, the dimension of the intertwiner space over `L` is computed by the ch
 * `Representation.finrank_intertwiningMap_baseChange_eq_of_projective`: over a principal ideal
   domain, intertwiners out of a projective lattice into a lattice have the same rank on every
   fibre.
+* `Representation.intertwiningMapBaseChangeEquivOfFlat`: flat scalar extension commutes with
+  intertwiner spaces out of a representation on a finitely presented module, if finitely many
+  elements of the monoid suffice to test intertwiners. A spanning condition for this is in
+  `Representation.isIntertwiningMap_of_forall_mem_span`.
+* `Representation.toLinearMap_mem_span_image_baseChangeHom`: under the same conditions, the
+  intertwiners between the scalar extensions are linear combinations of scalar extensions of
+  intertwiners.
 * `Representation.sum_character_mul_character_inv_eq_card_mul_finrank_baseChange`: the pairing of
   the characters of two lattices is `|G|` times the dimension of the intertwiner space over a field
   containing the coefficient ring.
@@ -76,6 +98,108 @@ open TensorProduct
 open scoped MonoidAlgebra
 
 namespace Representation
+
+section Contraction
+
+variable {K L G V W : Type*} [CommSemiring K] [Semiring L] [Algebra K L] [Monoid G]
+  [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
+
+/-- **The contraction of an intertwining map between scalar extensions.** For an intertwiner
+`F : L ⊗ V → L ⊗ W` and a `K`-linear functional `φ` on `L`, this is the intertwiner `V → W` sending
+`v` to the image of `F (1 ⊗ v)` under `a ⊗ w ↦ φ a • w`. No basis of `L` is chosen; for the
+coordinate functionals of a basis one gets the coordinates of `F`. -/
+noncomputable def IntertwiningMap.contract {ρ : Representation K G V} {σ : Representation K G W}
+    (F : IntertwiningMap (Representation.baseChange L ρ) (Representation.baseChange L σ))
+    (φ : Module.Dual K L) : IntertwiningMap ρ σ where
+  toLinearMap := LinearMap.tensorComponent φ ∘ₗ (_root_.TensorProduct.comm K L W).toLinearMap ∘ₗ
+    F.toLinearMap.restrictScalars K ∘ₗ TensorProduct.mk K L V 1
+  isIntertwining' g := by
+    ext v
+    have h := IntertwiningMap.isIntertwining _ _ F g (1 ⊗ₜ[K] v)
+    simp only [baseChange_apply, LinearMap.baseChange_tmul, LinearMap.baseChange_eq_lTensor] at h
+    simp [h, ← LinearMap.rTensor_comm]
+
+/-- The contraction of `F` against `φ` sends `v` to the image of `F (1 ⊗ v)` under
+`a ⊗ w ↦ φ a • w`, written as the contraction `LinearMap.tensorComponent φ` of `W ⊗ L` after the
+swap of the factors. -/
+@[simp]
+theorem IntertwiningMap.contract_apply {ρ : Representation K G V} {σ : Representation K G W}
+    (F : IntertwiningMap (Representation.baseChange L ρ) (Representation.baseChange L σ))
+    (φ : Module.Dual K L) (v : V) :
+    F.contract φ v =
+      LinearMap.tensorComponent φ (_root_.TensorProduct.comm K L W (F (1 ⊗ₜ[K] v))) :=
+  (rfl)
+
+/-- **Commutation relations with intertwining maps survive projective scalar extension.** Let `c`
+and `d` be intertwining endomorphisms of `ρ` and `σ` with `f ∘ c = d ∘ f` for every intertwining map
+`f : ρ → σ`. If `L` is projective over `K`, for instance free, then `F ∘ (L ⊗ c) = (L ⊗ d) ∘ F` for
+every intertwining map `F` between the scalar extensions. For `ρ = σ` and `c = d` this says that the
+scalar extension of a central endomorphism is central. No finiteness of `ρ` is needed, since the
+relation can be checked on the contractions of `F` against the functionals on `L`. -/
+theorem IntertwiningMap.comp_baseChange_eq_baseChange_comp [Module.Projective K L]
+    {ρ : Representation K G V} {σ : Representation K G W} {c : IntertwiningMap ρ ρ}
+    {d : IntertwiningMap σ σ} (h : ∀ f : IntertwiningMap ρ σ, f.comp c = d.comp f)
+    (F : IntertwiningMap (Representation.baseChange L ρ) (Representation.baseChange L σ)) :
+    F.comp (c.baseChange L) = (d.baseChange L).comp F := by
+  refine IntertwiningMap.ext <| TensorProduct.AlgebraTensorModule.curry_injective <|
+    LinearMap.ext_ring <| LinearMap.ext fun v ↦ (_root_.TensorProduct.comm K L W).injective <|
+      TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
+  have hv : F.contract φ (c v) = d (F.contract φ v) := congr($(h (F.contract φ)) v)
+  simpa [LinearMap.baseChange_eq_lTensor,
+    ← LinearMap.rTensor_comm] using hv
+
+end Contraction
+
+/-- **Over a field, commutation relations with intertwining maps survive every scalar extension.**
+Let `c` and `d` be intertwining endomorphisms of `ρ` and `σ` with `f ∘ c = d ∘ f` for every
+intertwining map `f : ρ → σ`. If the commutative ring `K` acts on the space of `σ` through a field
+`E`, then `F ∘ (L ⊗ c) = (L ⊗ d) ∘ F` for every intertwining map `F` between the scalar extensions
+to any `K`-algebra `L`. For `ρ = σ` and `c = d` this says that the scalar extension of a central
+endomorphism is central. In `IntertwiningMap.comp_baseChange_eq_baseChange_comp` there is no field
+`E`, but `L` is projective over `K`. The action of `E` need not commute with `σ`. -/
+theorem IntertwiningMap.comp_baseChange_eq_baseChange_comp_of_field {K L G V W : Type*}
+    [CommRing K] [Semiring L] [Algebra K L] [Monoid G] [AddCommMonoid V] [Module K V]
+    [AddCommMonoid W] [Module K W] (E : Type*) [Field E] [Algebra K E] [Module E W]
+    [IsScalarTower K E W] {ρ : Representation K G V} {σ : Representation K G W}
+    {c : IntertwiningMap ρ ρ} {d : IntertwiningMap σ σ}
+    (h : ∀ f : IntertwiningMap ρ σ, f.comp c = d.comp f)
+    (F : IntertwiningMap (Representation.baseChange L ρ) (Representation.baseChange L σ)) :
+    F.comp (c.baseChange L) = (d.baseChange L).comp F := by
+  -- The structure map `K → E` factors through the residue field `A` at its kernel, and `K → A` is
+  -- an epimorphism. So every `K`-linear endomorphism of `W` is `A`-linear.
+  let p := RingHom.ker (algebraMap K E)
+  have : p.IsPrime := RingHom.ker_isPrime _
+  let A := p.ResidueField
+  let ι : A →ₐ[K] E := Ideal.ResidueField.liftₐ p (Algebra.ofId K E) le_rfl fun x hx ↦
+    IsUnit.mk0 _ hx
+  have : Algebra.IsEpi (Localization.AtPrime p) A :=
+    Algebra.isEpi_of_surjective_algebraMap _ _ IsLocalRing.residue_surjective
+  have : Algebra.IsEpi K A := .trans K (Localization.AtPrime p) A
+  let : Module A W := Module.compHom W ι.toRingHom
+  have : IsScalarTower K A W := .of_algebraMap_smul fun r w ↦
+    (congrArg (· • w) (ι.commutes r)).trans (algebraMap_smul E r w)
+  -- As `A ⊗ L` is free over `A`, its functionals `φ` separate the vectors of
+  -- `L ⊗[K] W ≃ W ⊗[A] (A ⊗[K] L)`, by contractions `T φ` to `W`.
+  let e : L ⊗[K] W ≃ₗ[K] W ⊗[A] (A ⊗[K] L) := (_root_.TensorProduct.comm K L W).trans
+    ((AlgebraTensorModule.cancelBaseChange K A A W L).symm.restrictScalars K)
+  let T (φ : Module.Dual A (A ⊗[K] L)) : L ⊗[K] W →ₗ[K] W :=
+    (LinearMap.tensorComponent φ).restrictScalars K ∘ₗ e.toLinearMap
+  have hT (φ) (f : W →ₗ[K] W) (x : L ⊗[K] W) : T φ (f.baseChange L x) = f (T φ x) := by
+    induction x with
+    | tmul a w => simp [T, e, Algebra.IsEpi.linearMap_map_smul]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  refine IntertwiningMap.ext <| TensorProduct.AlgebraTensorModule.curry_injective <|
+    LinearMap.ext_ring <| LinearMap.ext fun v ↦ e.injective <|
+      TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
+  -- The relation holds for the intertwining map `v ↦ T φ (F (1 ⊗ v))`.
+  let f : IntertwiningMap ρ σ :=
+    ⟨T φ ∘ₗ F.toLinearMap.restrictScalars K ∘ₗ TensorProduct.mk K L V 1, fun g ↦
+      LinearMap.ext fun v ↦ by
+        have hF := IntertwiningMap.isIntertwining _ _ F g (1 ⊗ₜ[K] v)
+        rw [baseChange_apply, LinearMap.baseChange_tmul, baseChange_apply] at hF
+        simp [hF, hT]⟩
+  have hf : T φ (F (1 ⊗ₜ c v)) = d (T φ (F (1 ⊗ₜ v))) := congr($(h f) v)
+  simpa [T] using hf.trans (hT φ d.toLinearMap _).symm
 
 section Intertwiner
 
@@ -131,32 +255,26 @@ private theorem equivFinsuppOfBasisLeft_intertwiningMapBaseChangeHom_one_tmul {�
 
 /-- The `i`-th coordinate, in a `K`-basis `b` of `L`, of an intertwiner `F : L ⊗ V → L ⊗ W`
 restricted to `V`: the intertwiner `v ↦ (F (1 ⊗ v))ᵢ`. -/
-private noncomputable def coordIntertwiningMap {ι : Type*} [DecidableEq ι]
-    (b : Module.Basis ι K L) {ρ : Representation K G V} {σ : Representation K G W}
-    (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) (i : ι) : IntertwiningMap ρ σ where
-  toLinearMap := FunLike.evalLinearMap K (ι →₀ W) i ∘ₗ (equivFinsuppOfBasisLeft b).toLinearMap ∘ₗ
-    F.toLinearMap.restrictScalars K ∘ₗ TensorProduct.mk K L V 1
-  isIntertwining' g := by
-    ext v
-    have h := congrArg (fun y ↦ equivFinsuppOfBasisLeft b y i)
-      (IntertwiningMap.isIntertwining _ _ F g (1 ⊗ₜ[K] v))
-    simp only [baseChange_apply, LinearMap.baseChange_tmul, LinearMap.baseChange_eq_lTensor,
-      Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply] at h
-    simpa using h
+private noncomputable def coordIntertwiningMap {ι : Type*} (b : Module.Basis ι K L)
+    {ρ : Representation K G V} {σ : Representation K G W}
+    (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) (i : ι) : IntertwiningMap ρ σ :=
+  F.contract (b.coord i)
 
 private theorem coordIntertwiningMap_apply {ι : Type*} [DecidableEq ι]
     (b : Module.Basis ι K L) {ρ : Representation K G V} {σ : Representation K G W}
     (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) (i : ι) (v : V) :
-    coordIntertwiningMap b F i v = equivFinsuppOfBasisLeft b (F (1 ⊗ₜ[K] v)) i :=
-  rfl
+    coordIntertwiningMap b F i v = equivFinsuppOfBasisLeft b (F (1 ⊗ₜ[K] v)) i := by
+  simp [coordIntertwiningMap, equivFinsuppOfBasisLeft,
+    TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent]
 
 /-- If `ρ` is finitely generated over `K[G]`, only finitely many coordinates of an intertwiner
 `L ⊗ V → L ⊗ W` are nonzero: each coordinate is determined by its values on a finite generating
 family. -/
-private theorem finite_support_coordIntertwiningMap {ι : Type*} [DecidableEq ι]
+private theorem finite_support_coordIntertwiningMap {ι : Type*}
     (b : Module.Basis ι K L) {ρ : Representation K G V} {σ : Representation K G W}
     [Module.Finite K[G] ρ.asModule] (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) :
     (Function.support (coordIntertwiningMap b F)).Finite := by
+  classical
   obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := K[G]) (M := ρ.asModule)
   -- `ρ.asModule` is `V`, so the generators `s j` are read in `V` as in
   -- `IntertwiningMap.equivLinearMapAsModule_apply`.
@@ -218,6 +336,108 @@ theorem intertwiningMapBaseChangeEquivOfFree_symm_baseChange [Module.Free K L]
     (f : IntertwiningMap ρ σ) :
     (intertwiningMapBaseChangeEquivOfFree ρ σ).symm (f.baseChange L) = 1 ⊗ₜ[K] f := by
   rw [LinearEquiv.symm_apply_eq, intertwiningMapBaseChangeEquivOfFree_tmul, one_smul]
+
+/-! ### Flat scalar extension
+
+If `V` is finitely presented over `K`, then `L ⊗ Hom_K(V, W) ≃ Hom_L(L ⊗ V, L ⊗ W)` for flat `L`,
+and the intertwiners are the common kernel of the intertwining defects `f ↦ σ t ∘ f - f ∘ ρ t`,
+which flat scalar extension preserves if there are finitely many of them. For a finite monoid all
+elements can be used. -/
+
+section Flat
+
+variable [Module.Flat K L] [Module.FinitePresentation K V] {ρ : Representation K G V}
+  {σ : Representation K G W}
+
+private theorem intertwiningMapBaseChangeHom_bijective_of_flat {T : Set G} (hT : T.Finite)
+    (h : ∀ f : V →ₗ[K] W, (∀ t ∈ T, f ∘ₗ ρ t = σ t ∘ₗ f) → ρ.IsIntertwiningMap σ f) :
+    Function.Bijective (intertwiningMapBaseChangeHom (L := L) ρ σ) := by
+  have : Finite T := hT.to_subtype
+  let i := IntertwiningMap.toLinearMapl ρ σ
+  have hb := Module.FinitePresentation.isBaseChange_map K V W L
+  let c := hb.equiv
+  have hc (a : L) (f : V →ₗ[K] W) : c (a ⊗ₜ f) = a • f.baseChange L := by
+    simp [c, IsBaseChange.equiv_tmul]
+  have hci (x : L ⊗[K] IntertwiningMap ρ σ) :
+      intertwiningMapBaseChangeLinearMap ρ σ x = c (i.lTensor L x) := by
+    induction x with
+    | tmul a f => rw [intertwiningMapBaseChangeLinearMap_tmul, LinearMap.lTensor_tmul, hc,
+        IntertwiningMap.toLinearMapl_apply]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  refine ⟨fun x y hxy ↦ ?_, fun F ↦ ?_⟩
+  · refine (c.injective.comp (Module.Flat.lTensor_preserves_injective_linearMap (M := L) i
+      (IntertwiningMap.toLinearMap_injective ρ σ))) ?_
+    have h := congrArg IntertwiningMap.toLinearMap hxy
+    rwa [toLinearMap_intertwiningMapBaseChangeHom, toLinearMap_intertwiningMapBaseChangeHom, hci,
+      hci] at h
+  -- The intertwiners are the common kernel of the intertwining defects at the elements of `T`.
+  obtain ⟨y, hy⟩ : c.symm F.toLinearMap ∈ LinearMap.range (i.range.subtype.lTensor L) := by
+    refine TensorProduct.mem_range_lTensor_subtype_of_forall_lTensor_eq_zero
+      (fun t : T ↦ intertwiningDefectAt ρ σ t) (Q := ⊤)
+      (fun f _ hf ↦ ?_)
+      (LinearMap.lTensor_surjective L (LinearMap.range_eq_top.1 (Submodule.range_subtype ⊤)) _)
+      fun t ↦ c.injective ?_
+    · exact ⟨LinearMap.intertwiningMap_of_isIntertwiningMap _ _ f
+        (h f fun t ht ↦ intertwiningDefectAt_eq_zero_iff.1 (hf ⟨t, ht⟩)).isIntertwining,
+          LinearMap.ext fun v ↦ by
+            rw [IntertwiningMap.toLinearMapl_apply, IntertwiningMap.toLinearMap_apply,
+              LinearMap.toIntertwiningMap]⟩
+    · rw [← intertwiningDefectAt_homBaseChangeEquiv hb, map_zero, LinearEquiv.apply_symm_apply]
+      exact intertwiningDefectAt_eq_zero_iff.2 (F.isIntertwining' t)
+  obtain ⟨x, rfl⟩ := LinearMap.lTensor_surjective L i.surjective_rangeRestrict y
+  refine ⟨x, IntertwiningMap.ext ?_⟩
+  rw [toLinearMap_intertwiningMapBaseChangeHom, hci, ← c.apply_symm_apply F.toLinearMap, ← hy,
+    ← LinearMap.lTensor_comp_apply, LinearMap.subtype_comp_codRestrict]
+
+/-- **Flat scalar extension commutes with intertwiner spaces.** Let `ρ` and `σ` be representations
+of a monoid over a commutative ring `K`, with `ρ` on a finitely presented module, and let `T` be a
+finite subset of the monoid such that every `K`-linear map which commutes with the elements of `T`
+is an intertwining map. Then for every flat commutative `K`-algebra `L` the map
+`a ⊗ f ↦ a • (L ⊗ f)` identifies `L ⊗[K] Hom_G(ρ, σ)` with the intertwining maps between the base
+changes. -/
+noncomputable def intertwiningMapBaseChangeEquivOfFlat {T : Set G} (hT : T.Finite)
+    (h : ∀ f : V →ₗ[K] W, (∀ t ∈ T, f ∘ₗ ρ t = σ t ∘ₗ f) → ρ.IsIntertwiningMap σ f) :
+    L ⊗[K] IntertwiningMap ρ σ ≃ₗ[L] IntertwiningMap (baseChange L ρ) (baseChange L σ) :=
+  LinearEquiv.ofBijective _ (intertwiningMapBaseChangeHom_bijective_of_flat hT h)
+
+/-- The flat scalar extension of the intertwiner space sends a pure tensor to the corresponding
+scalar multiple of the base-changed intertwining map. -/
+@[simp]
+theorem intertwiningMapBaseChangeEquivOfFlat_tmul {T : Set G} (hT : T.Finite)
+    (h : ∀ f : V →ₗ[K] W, (∀ t ∈ T, f ∘ₗ ρ t = σ t ∘ₗ f) → ρ.IsIntertwiningMap σ f) (a : L)
+    (f : IntertwiningMap ρ σ) :
+    intertwiningMapBaseChangeEquivOfFlat hT h (a ⊗ₜ[K] f) = a • f.baseChange L :=
+  IntertwiningMap.ext <| by
+    simp [intertwiningMapBaseChangeEquivOfFlat, toLinearMap_intertwiningMapBaseChangeHom,
+      intertwiningMapBaseChangeLinearMap_tmul]
+
+/-- The inverse of the flat scalar extension of the intertwiner space sends a base-changed
+intertwining map to its canonical pure tensor. -/
+@[simp]
+theorem intertwiningMapBaseChangeEquivOfFlat_symm_baseChange {T : Set G} (hT : T.Finite)
+    (h : ∀ f : V →ₗ[K] W, (∀ t ∈ T, f ∘ₗ ρ t = σ t ∘ₗ f) → ρ.IsIntertwiningMap σ f)
+    (f : IntertwiningMap ρ σ) :
+    (intertwiningMapBaseChangeEquivOfFlat hT h).symm (f.baseChange L) = 1 ⊗ₜ[K] f := by
+  rw [LinearEquiv.symm_apply_eq, intertwiningMapBaseChangeEquivOfFlat_tmul, one_smul]
+
+/-- Under the hypotheses of `intertwiningMapBaseChangeEquivOfFlat`, every intertwining map between
+the base changes is a linear combination of base changes of intertwining maps. -/
+theorem toLinearMap_mem_span_image_baseChangeHom {T : Set G} (hT : T.Finite)
+    (h : ∀ f : V →ₗ[K] W, (∀ t ∈ T, f ∘ₗ ρ t = σ t ∘ₗ f) → ρ.IsIntertwiningMap σ f)
+    (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) :
+    F.toLinearMap ∈ Submodule.span L
+      (LinearMap.baseChangeHom K L V W '' LinearMap.range (IntertwiningMap.toLinearMapl ρ σ)) := by
+  obtain ⟨x, rfl⟩ := (intertwiningMapBaseChangeEquivOfFlat hT h).surjective F
+  induction x with
+  | tmul a f =>
+    rw [intertwiningMapBaseChangeEquivOfFlat_tmul, IntertwiningMap.toLinearMap_smul,
+      IntertwiningMap.toLinearMap_baseChange]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ⟨f, rfl⟩, rfl⟩)
+  | add x y hx hy =>
+    rw [map_add, ← IntertwiningMap.toLinearMapl_apply, map_add]
+    exact add_mem hx hy
+
+end Flat
 
 /-! ### Projective source
 

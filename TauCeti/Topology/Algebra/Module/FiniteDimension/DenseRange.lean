@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
-# Closed subspaces that contain finite-codimensional pieces of a dense subspace
+# Closed subspaces of finite codimension and maps with dense range
 
 Let `T : V → X` be a linear map with dense range and `R` a closed subspace of `X`. If the image
 under `T` of the kernel of a linear map `m : V → E` to a finite-dimensional space lies in `R`, then
@@ -19,12 +20,19 @@ Indeed `V → X ⧸ R` factors through `V ⧸ ker m`, which embeds in `E`, so it
 finite-dimensional subspace of the Hausdorff space `X ⧸ R`. It is therefore closed, and it is dense,
 so it is everything.
 
+Conversely, let `S` be a closed subspace of finite codimension which spans the whole space together
+with the values of a continuous linear map `T`. Then the values of `T` on the range of a continuous
+linear map with dense range are enough. In transversality arguments this replaces a space of smooth
+perturbations by a Banach space that is dense in it.
+
 ## Main results
 
 * `Submodule.finiteDimensional_quotient_of_ker_le_comap`: the codimension of `R` is finite.
 * `Submodule.finrank_quotient_le_of_ker_le_comap`: it is at most the dimension of `E`.
 * `Submodule.finrank_quotient_eq_of_ker_eq_comap`: it is the dimension of `E` when `m` is surjective
   and its kernel is all of the preimage of `R`.
+* `Submodule.sup_range_comp_eq_top_of_denseRange`: if `S ⊔ range T` is the whole space, then so is
+  `S ⊔ range (T ∘ f)` for `f` with dense range.
 -/
 
 public section
@@ -87,5 +95,22 @@ theorem finrank_quotient_eq_of_ker_eq_comap (hT : DenseRange T) (hR : IsClosed (
   rw [← (m.quotKerEquivOfSurjective hm).finrank_eq]
   exact LinearMap.finrank_le_finrank_of_injective
     (LinearMap.ker_eq_bot.1 (ker_liftQ_eq_bot _ (R.mkQ ∘ₗ T) hker.ge hker.le))
+
+/-- If a closed subspace `S` of finite codimension and the range of a continuous linear map `T`
+together span the whole space, then so do `S` and the range of `T ∘ f`, for every continuous linear
+map `f` with dense range. -/
+theorem sup_range_comp_eq_top_of_denseRange {Y Z F : Type*} [AddCommMonoid Y] [Module 𝕜 Y]
+    [TopologicalSpace Y] [AddCommMonoid Z] [Module 𝕜 Z] [TopologicalSpace Z] [AddCommGroup F]
+    [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F]
+    {S : Submodule 𝕜 F} (hS : IsClosed (S : Set F)) [FiniteDimensional 𝕜 (F ⧸ S)]
+    {T : Y →L[𝕜] F} {f : Z →L[𝕜] Y} (hf : DenseRange f) (hT : S ⊔ T.range = ⊤) :
+    S ⊔ (T.comp f).range = ⊤ := by
+  -- The closure of the left-hand side contains `S` and, the range of `f` being dense, that of `T`.
+  have hD : Dense ((S ⊔ (T.comp f).range : Submodule 𝕜 F) : Set F) := by
+    rw [dense_iff_topologicalClosure_eq_top, ← top_le_iff, ← hT]
+    refine sup_le (le_sup_left.trans (le_topologicalClosure _)) ?_
+    rintro _ ⟨x, rfl⟩
+    exact map_mem_closure T.continuous (hf x) fun _ ⟨q, hq⟩ ↦ hq ▸ mem_sup_right ⟨q, rfl⟩
+  rw [← sup_eq_top_of_dense hS hD, ← sup_assoc, sup_idem]
 
 end Submodule

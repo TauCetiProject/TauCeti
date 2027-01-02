@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Function
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Basic
 
 import Mathlib.Analysis.MeanInequalities
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
 # Gauss norms on ramified Witt vectors for a compact interval of exponents
@@ -41,9 +42,16 @@ power-multiplicative.
 ## Main results
 
 * `TauCeti.RamifiedWittVector.gaussNorm_le_rpow_mul_rpow_of_add_eq_one`: log-convexity in the
-  exponent.
+  exponent; `TauCeti.RamifiedWittVector.gaussNorm_le_rpow_div_of_exponent_le`: the resulting bound
+  `|x|_s ≤ |x|_r ^ (s / r)` for `0 ≤ s ≤ r`.
 * `TauCeti.RamifiedWittVector.convexOn_gaussNorm`: convexity in the exponent, and hence continuity
   on open sets of exponents.
+* `TauCeti.RamifiedWittVector.HasGaussNorm.of_exponent_le`,
+  `TauCeti.RamifiedWittVector.HasGaussNorm.gaussTerm_le_rpow_mul_rpow_pow`: if the Gauss norm
+  for the exponent `σ` is finite, so are those for the exponents in `[0, σ]`, and their terms have a
+  geometric bound.
+* `TauCeti.RamifiedWittVector.HasGaussNorm.gaussNorm_le_max_of_forall_gaussTerm_le`: a bound for the
+  Gauss norm that uses a bound for finitely many coordinates and a larger exponent for the others.
 * `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussTerm_le`: every vector is the sum of one
   that is controlled at smaller exponents and one that is controlled at larger exponents. The
   threshold `δ` between the coordinates of the two parts can be chosen.
@@ -67,7 +75,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing Set
+open IsLocalRing Set Filter Topology
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
 
@@ -108,6 +116,20 @@ theorem gaussNorm_le_rpow_mul_rpow_of_add_eq_one (hf : ∀ a, 0 ≤ f a) (hc : 0
   gcongr
   exacts [hxr.gaussTerm_le n, hxs.gaussTerm_le n]
 
+/-- **For smaller exponents, a finite Gauss norm with `c ≤ 1` is controlled by the one with exponent
+`r`**: `|x|_s ≤ |x|_r ^ (s / r)` for `0 ≤ s ≤ r`. This is log-convexity between the exponents `0`
+and `r`. -/
+theorem gaussNorm_le_rpow_div_of_exponent_le (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hc1 : c ≤ 1)
+    (hs : 0 ≤ s) (hsr : s ≤ r) (hx : HasGaussNorm f c r x) :
+    gaussNorm f c s x ≤ gaussNorm f c r x ^ (s / r) := by
+  rcases hs.eq_or_lt with rfl | hs
+  · simp [gaussNorm_eq_of_eq_zero hf hc hc1 (.inr rfl)]
+  have hr := hs.trans_le hsr
+  have h := gaussNorm_le_rpow_mul_rpow_of_add_eq_one hf hc hr.le le_rfl (a := s / r)
+    (b := 1 - s / r) (by positivity) (sub_nonneg.2 ((div_le_one hr).2 hsr)) (by ring) hx
+    (hasGaussNorm_of_eq_zero hf hc hc1 (.inr rfl) x)
+  simpa [gaussNorm_eq_of_eq_zero hf hc hc1 (.inr rfl), hr.ne'] using h
+
 private theorem gaussTerm_le_max_of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr : 0 ≤ r)
     (hρ : ρ ∈ Icc r s) (hxr : HasGaussNorm f c r x) (hxs : HasGaussNorm f c s x) (n : ℕ) :
     gaussTerm f c ρ x n ≤ max (gaussNorm f c r x) (gaussNorm f c s x) := by
@@ -138,6 +160,90 @@ theorem gaussNorm_le_max_of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr :
     (hρ : ρ ∈ Icc r s) (hxr : HasGaussNorm f c r x) (hxs : HasGaussNorm f c s x) :
     gaussNorm f c ρ x ≤ max (gaussNorm f c r x) (gaussNorm f c s x) :=
   gaussNorm_le (gaussTerm_le_max_of_mem_Icc hf hc hr hρ hxr hxs)
+
+/-- For `0 ≤ c ≤ 1`, if `|x|_σ` is finite, so is `|x|_ρ` for all exponents `ρ ∈ [0, σ]`. -/
+theorem HasGaussNorm.of_exponent_le {σ : ℝ} (h : HasGaussNorm f c σ x) (hf : ∀ a, 0 ≤ f a)
+    (hc : 0 ≤ c) (hc1 : c ≤ 1) (hρ : 0 ≤ ρ) (hρσ : ρ ≤ σ) : HasGaussNorm f c ρ x :=
+  .of_mem_Icc hf hc le_rfl ⟨hρ, hρσ⟩ (hasGaussNorm_of_eq_zero hf hc hc1 (.inr rfl) x) h
+
+/-- **A geometric bound for the terms below a finite exponent**: if `|x|_σ` is finite, the `n`-th
+term for the exponent `t σ`, with `0 ≤ t ≤ 1`, is at most `|x|_σ ^ t (c ^ (1 - t)) ^ n`. If `c < 1`
+and `t < 1`, the terms therefore decay geometrically. -/
+theorem HasGaussNorm.gaussTerm_le_rpow_mul_rpow_pow {σ : ℝ} (h : HasGaussNorm f c σ x)
+    (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hσ : 0 ≤ σ) {t : ℝ} (ht : t ∈ Icc 0 1) (n : ℕ) :
+    gaussTerm f c (t * σ) x n ≤ gaussNorm f c σ x ^ t * (c ^ (1 - t)) ^ n := by
+  have key := gaussTerm_eq_rpow_mul_rpow_of_add_eq_one hf hc le_rfl hσ (sub_nonneg.2 ht.2) ht.1
+    (sub_add_cancel 1 t) x n
+  rw [mul_zero, zero_add] at key
+  have h0 : gaussTerm f c 0 x n = c ^ n := by simp [gaussTerm_def]
+  rw [key, h0, ← Real.rpow_pow_comm hc, mul_comm]
+  have := gaussTerm_nonneg hf hc x (ρ := σ) n
+  gcongr
+  exacts [ht.1, h.gaussTerm_le n]
+
+/-- **A bound for the Gauss norm from finitely many coordinates.** Let `0 ≤ s ≤ ρ ≤ σ` and
+`0 ≤ c ≤ 1`, and let `|x|_σ` be finite. If `f(xₙ) ^ (1 / qⁿ) ≤ δ` for `n < N`, then `|x|_ρ` is at
+most the maximum of `δ ^ (ρ - s) |x|_s`, which bounds the terms with `n < N`, and
+`|x|_σ ^ (ρ / σ) (c ^ (1 - ρ / σ)) ^ N`, which bounds the others. -/
+theorem HasGaussNorm.gaussNorm_le_max_of_forall_gaussTerm_le {σ δ : ℝ} {N : ℕ}
+    (h : HasGaussNorm f c σ x) (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hc1 : c ≤ 1) (hs : 0 ≤ s)
+    (hsρ : s ≤ ρ) (hρσ : ρ ≤ σ) (hδ : ∀ n < N, gaussTerm f 1 1 x n ≤ δ) :
+    gaussNorm f c ρ x ≤ max (δ ^ (ρ - s) * gaussNorm f c s x)
+      (gaussNorm f c σ x ^ (ρ / σ) * (c ^ (1 - ρ / σ)) ^ N) := by
+  have hρ := hs.trans hsρ
+  refine gaussNorm_le fun n ↦ ?_
+  rcases lt_or_ge n N with hn | hn
+  · have ht := gaussTerm_nonneg (ρ := 1) hf zero_le_one x n
+    have hxs := (h.of_exponent_le hf hc hc1 hs (hsρ.trans hρσ)).gaussTerm_le n
+    refine le_max_of_le_left ?_
+    calc gaussTerm f c ρ x n = gaussTerm f 1 1 x n ^ (ρ - s) * gaussTerm f c s x n := by
+          rw [gaussTerm_eq_rpow_mul_pow hf c ρ, gaussTerm_eq_rpow_mul_pow hf c s, ← mul_assoc,
+            ← Real.rpow_add_of_nonneg ht (sub_nonneg.2 hsρ) hs, sub_add_cancel]
+      _ ≤ _ := mul_le_mul (Real.rpow_le_rpow ht (hδ n hn) (sub_nonneg.2 hsρ)) hxs
+          (gaussTerm_nonneg hf hc x n) (Real.rpow_nonneg (ht.trans (hδ n hn)) _)
+  · rcases (hρ.trans hρσ).eq_or_lt with rfl | hσ
+    · -- All exponents are zero.
+      obtain rfl := hρσ.antisymm hρ
+      obtain rfl := hsρ.antisymm hs
+      exact le_max_of_le_left (by simpa using h.gaussTerm_le n)
+    have ht : ρ / σ ∈ Icc 0 1 := ⟨by positivity, (div_le_one hσ).2 hρσ⟩
+    have hle := h.gaussTerm_le_rpow_mul_rpow_pow hf hc hσ.le ht n
+    rw [div_mul_cancel₀ _ hσ.ne'] at hle
+    refine le_max_of_le_right (hle.trans (mul_le_mul_of_nonneg_left ?_
+      (Real.rpow_nonneg (gaussNorm_nonneg hf x) _)))
+    exact pow_le_pow_of_le_one (Real.rpow_nonneg hc _)
+      (Real.rpow_le_one hc hc1 (sub_nonneg.2 ht.2)) hn
+
+/-- For `0 ≤ c ≤ 1` and `σ > 0`, if `|x|_σ` is finite and `x₀` has size zero, then `|x|_ρ` is at
+most any given `ε > c` for some exponent `ρ ∈ (0, σ]`. -/
+theorem HasGaussNorm.exists_gaussNorm_le_of_apply_coeff_zero_eq_zero {σ : ℝ}
+    (h : HasGaussNorm f c σ x) (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hc1 : c ≤ 1) (hσ : 0 < σ)
+    (hx : f (x.coeff 0) = 0) {ε : ℝ} (hε : c < ε) : ∃ ρ ∈ Ioc 0 σ, gaussNorm f c ρ x ≤ ε := by
+  rcases hc.eq_or_lt with rfl | hc
+  · refine ⟨σ, ⟨hσ, le_rfl⟩, ?_⟩
+    rw [gaussNorm_eq_of_eq_zero hf le_rfl hc1 (.inl rfl), hx, Real.zero_rpow hσ.ne']
+    exact hε.le
+  -- For `ρ = t σ` with `t → 0`, the bound for the terms of index `n ≥ 1` tends to `cⁿ ≤ c`.
+  set M := max (gaussNorm f c σ x) 1
+  have hM : 0 < M := zero_lt_one.trans_le (le_max_right _ _)
+  have hlim : Tendsto (fun t : ℝ ↦ M ^ t * c ^ (1 - t)) (𝓝[>] 0) (𝓝 c) := by
+    have : ContinuousAt (fun t : ℝ ↦ M ^ t * c ^ (1 - t)) 0 :=
+      (Real.continuousAt_const_rpow hM.ne').mul
+        ((Real.continuousAt_const_rpow hc.ne').comp (by fun_prop))
+    simpa using this.tendsto.mono_left nhdsWithin_le_nhds
+  obtain ⟨t, htε, ht⟩ := ((hlim.eventually_le_const hε).and
+    (Ioc_mem_nhdsGT (zero_lt_one' ℝ))).exists
+  refine ⟨t * σ, ⟨mul_pos ht.1 hσ, mul_le_of_le_one_left hσ.le ht.2⟩, gaussNorm_le fun n ↦ ?_⟩
+  rcases n with _ | n
+  · simpa [hx, Real.zero_rpow (mul_pos ht.1 hσ).ne'] using (hc.trans hε).le
+  · refine (h.gaussTerm_le_rpow_mul_rpow_pow hf hc.le hσ.le ⟨ht.1.le, ht.2⟩ _).trans
+      (le_trans ?_ htε)
+    have hc' : c ^ (1 - t) ≤ 1 := Real.rpow_le_one hc.le hc1 (sub_nonneg.2 ht.2)
+    have h0 := gaussNorm_nonneg (c := c) (ρ := σ) hf x
+    gcongr
+    · exact ht.1.le
+    · exact le_max_left _ _
+    · exact pow_le_of_le_one (Real.rpow_nonneg hc.le _) hc' n.succ_ne_zero
 
 /-- **The Gauss norm is convex in the exponent** on every convex set `S` of exponents `ρ ≥ 0` for
 which the Gauss norms of the vector are finite. The sign of `c` does not matter, because the terms
@@ -259,6 +365,25 @@ theorem gaussSubalgebraIcc_le_left : gaussSubalgebraIcc (π := π) (f := f) hf h
 theorem gaussSubalgebraIcc_le_right : gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 hr hs ≤
     gaussSubalgebra hf hO hπ hc hc1 hs :=
   inf_le_right
+
+/-- The subalgebras of vectors with finite Gauss norm decrease with the exponent. -/
+theorem gaussSubalgebra_anti {σ : ℝ} (hrσ : r ≤ σ) :
+    gaussSubalgebra (π := π) (f := f) hf hO hπ hc hc1 (hr.trans_le hrσ) ≤
+      gaussSubalgebra hf hO hπ hc hc1 hr := fun x hx ↦ by
+  rw [mem_gaussSubalgebra] at hx ⊢
+  exact hx.of_exponent_le (apply_nonneg f) hc.le hc1 hr.le hrσ
+
+/-- The subalgebras of vectors with finite Gauss norm, for all exponents `ρ > 0`, are directed. -/
+theorem directed_gaussSubalgebra : Directed (· ≤ ·) fun ρ : Ioi (0 : ℝ) ↦
+    gaussSubalgebra (π := π) (f := f) hf hO hπ hc hc1 ρ.property :=
+  Antitone.directed_le fun ρ _ h ↦ gaussSubalgebra_anti hf hO hπ hc hc1 ρ.property h
+
+/-- If a Gauss norm is finite for the exponent `σ`, it is finite on every interval `[r, s]` with
+endpoints in `(0, σ]`. -/
+theorem gaussSubalgebra_le_gaussSubalgebraIcc {σ : ℝ} (hσ : 0 < σ) (hrσ : r ≤ σ) (hsσ : s ≤ σ) :
+    gaussSubalgebra (π := π) (f := f) hf hO hπ hc hc1 hσ ≤
+      gaussSubalgebraIcc hf hO hπ hc hc1 hr hs :=
+  le_inf (gaussSubalgebra_anti hf hO hπ hc hc1 hr hrσ) (gaussSubalgebra_anti hf hO hπ hc hc1 hs hsσ)
 
 /-- **The seminorm for a compact interval** `[r, s]`: the maximum of the Gauss norms for the two
 endpoints. -/

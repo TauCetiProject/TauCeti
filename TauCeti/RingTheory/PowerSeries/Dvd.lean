@@ -19,6 +19,9 @@ import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.RingTheory.PowerSeries.Inverse
 -- Proof-only: the multivariate statement, specialised to one variable.
 import TauCeti.RingTheory.MvPowerSeries.Dvd
+-- Proof-only: the Frobenius congruence for the expansion of a power series.
+import Mathlib.RingTheory.PowerSeries.Expand
+import TauCeti.RingTheory.MvPowerSeries.Expand
 
 /-!
 # Divisibility of power series by constants and polynomial factors
@@ -36,8 +39,6 @@ Multiplication by `C r` is injective exactly when multiplication by `r` is.
 
 The linear factor `X - C a` divides `X ^ n` exactly when the principal ideals of `a ^ n`
 and `a ^ (n + 1)` coincide. In the Jacobson radical this reduces to `a ^ n = 0`.
-Divisibility by `X - C a` descends along a family of ring homomorphisms out of `R` which detects
-divisibility by `a` and sends `a` to regular elements.
 
 A power series is regular if its constant coefficient is. The difference
 `(X + C c) ^ n - C c ^ n` is regular if `c` and the integer `n` are regular in `R`, since it is `X`
@@ -46,6 +47,10 @@ times a power series with constant coefficient `n c ^ (n - 1)`.
 A power series is `X` times a unit exactly when its constant coefficient vanishes and its
 coefficient of `X` is a unit. A power series is coprime to `X` exactly when its constant coefficient
 is a unit.
+
+If `σ` lifts the Frobenius of `R ⧸ p` and `g` is a series that can be substituted and is congruent
+to `X ^ p` modulo `p`, then applying `σ` to the coefficients of `f` and substituting `g` gives
+`f ^ p` modulo `p`.
 
 This file also records basic unit facts for polynomial factors of formal power series with
 constant term `1`: any polynomial factor `Q` of such a power series has unit constant term, and over
@@ -63,6 +68,7 @@ a field it has unit leading coefficient.
   one of `R`.
 * `PowerSeries.isRegular_C_iff`, `PowerSeries.isRegular_natCast_iff`: over a commutative
   semiring, `C r` and a natural number `n` are regular in `R⟦X⟧` exactly when they are in `R`.
+* `PowerSeries.X_mem_nonZeroDivisors`: `X` is a nonzerodivisor of `R⟦X⟧`.
 * `PowerSeries.X_mul_C_mem_nonZeroDivisors_iff`: `X * C r` is a nonzerodivisor of `R⟦X⟧` if and
   only if `r` is one of `R`.
 * `PowerSeries.associated_X_iff`: `f` is `X` times a unit if and only if `constantCoeff f = 0`
@@ -72,7 +78,6 @@ a field it has unit leading coefficient.
 * `PowerSeries.isRegular_of_isRegular_constantCoeff`: `f` is regular if `constantCoeff f` is.
 * `PowerSeries.isRegular_X_add_C_pow_sub_one`: `(X + C c) ^ n - 1` is regular if `c ^ m = 1` for a
   multiple `m` of `n` which is regular in `R`.
-* `PowerSeries.X_sub_C_dvd_of_forall_X_sub_C_dvd_map`: descent of divisibility by `X - C a`.
 * `PowerSeries.isUnit_coeff_zero_of_eq_coe_mul`: a polynomial factor of a power series with
   constant term `1` has unit constant term.
 * `PowerSeries.isUnit_leadingCoeff_of_eq_coe_mul`: over a field, a polynomial factor of a power
@@ -81,6 +86,8 @@ a field it has unit leading coefficient.
   reproduces itself, up to multiples of `u`, after a factor with nilpotent constant
   coefficient is removed.
 * `PowerSeries.sub_dvd_subst_sub_subst`: `a - b` divides `f (a) - f (b)`.
+* `PowerSeries.natCast_dvd_pow_sub_subst_map`: if `σ` lifts the Frobenius of `R ⧸ p` and `g` can
+  be substituted and is congruent to `X ^ p` modulo `p`, then `p ∣ f ^ p - (σ f)(g)`.
 -/
 
 public section
@@ -138,6 +145,12 @@ theorem isRegular_C_iff {R : Type*} [CommSemiring R] {r : R} :
     IsRegular (C r : R⟦X⟧) ↔ IsRegular r := by
   rw [← isLeftRegular_iff_isRegular, ← isLeftRegular_iff_isRegular, isLeftRegular_iff,
     isLeftRegular_iff, isSMulRegular_C_iff]
+
+variable (R) in
+/-- The variable is a nonzerodivisor of `R⟦X⟧`, for every semiring `R`. -/
+theorem X_mem_nonZeroDivisors : (X : R⟦X⟧) ∈ nonZeroDivisors R⟦X⟧ :=
+  -- `PowerSeries.X` is by definition the variable of the power series in variables from `Unit`.
+  MvPowerSeries.X_mem_nonZeroDivisors
 
 /-- `X * C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is one of `R`. -/
 theorem X_mul_C_mem_nonZeroDivisors_iff {r : R} :
@@ -295,45 +308,6 @@ theorem X_sub_C_dvd_X_pow_iff_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson 
     rw [h]
     exact dvd_zero _
 
-/-- **Descent of a linear factor.** Let `j i : R →+* B i` be ring homomorphisms which send `a` to
-left regular elements and detect divisibility by `a`. If `X - C (j i a)` divides the image of a
-power series `f` in `(B i)⟦X⟧` for every `i`, then `X - C a` divides `f`. -/
-theorem X_sub_C_dvd_of_forall_X_sub_C_dvd_map {R ι : Type*} {B : ι → Type*} [Ring R]
-    [∀ i, Ring (B i)] (j : ∀ i, R →+* B i) {a : R} (ha : ∀ i, IsLeftRegular (j i a))
-    (hdvd : ∀ b, (∀ i, j i a ∣ j i b) → a ∣ b) {f : R⟦X⟧}
-    (h : ∀ i, X - C (j i a) ∣ map (j i) f) : X - C a ∣ f := by
-  choose g hg using h
-  choose! s hs using hdvd
-  have hg0 (i) : j i (coeff 0 f) = j i a * -coeff 0 (g i) := by
-    simpa using congrArg (coeff 0) (hg i)
-  have hgs (i) (k : ℕ) : j i (coeff (k + 1) f) = coeff k (g i) - j i a * coeff (k + 1) (g i) := by
-    simpa [coeff_succ_X_sub_C_mul] using congrArg (coeff (k + 1)) (hg i)
-  -- The coefficients of the quotient, found one after the other.
-  let b : ℕ → R := fun k ↦ Nat.rec (-s (coeff 0 f)) (fun k b ↦ s (b - coeff (k + 1) f)) k
-  have hb0 : coeff 0 f = a * -b 0 := by
-    simpa [b] using hs (coeff 0 f) fun i ↦ ⟨_, hg0 i⟩
-  have hb (k : ℕ) : (∀ i, j i (b k) = coeff k (g i)) ∧ b k - coeff (k + 1) f = a * b (k + 1) := by
-    have hstep (k : ℕ) (h : ∀ i, j i (b k) = coeff k (g i)) :
-        b k - coeff (k + 1) f = a * b (k + 1) :=
-      hs _ fun i ↦ ⟨coeff (k + 1) (g i), by rw [map_sub, h, hgs, sub_sub_cancel]⟩
-    induction k with
-    | zero =>
-      have h0 (i) : j i (b 0) = coeff 0 (g i) := ha i <| by
-        have := hg0 i
-        rw [hb0] at this
-        simpa using this
-      exact ⟨h0, hstep 0 h0⟩
-    | succ k ih =>
-      have h1 (i) : j i (b (k + 1)) = coeff (k + 1) (g i) := ha i <| by
-        have := congrArg (j i) ih.2
-        rw [map_sub, ih.1, hgs, map_mul] at this
-        simpa using this.symm
-      exact ⟨h1, hstep (k + 1) h1⟩
-  refine ⟨mk b, ext fun k ↦ ?_⟩
-  cases k with
-  | zero => simpa using hb0
-  | succ k => rw [coeff_succ_X_sub_C_mul, coeff_mk, coeff_mk, ← (hb k).2, sub_sub_cancel]
-
 end LinearFactor
 
 section Iterate
@@ -401,5 +375,31 @@ theorem sub_dvd_subst_sub_subst {R S : Type*} [CommRing R] [CommRing S] [Algebra
   linear_combination hfa - hfb
 
 end Iterate
+
+/-- **Substitutions congruent to the `p`-th power map.** Let `σ` lift the Frobenius of `R ⧸ p`,
+that is `p ∣ σ r - r ^ p` for every `r`, and let `g` be a series that can be substituted, for
+instance one with constant coefficient zero, congruent to `X ^ p` modulo `p`. Then `f ^ p` is
+congruent modulo `p` to `(σ f)(g)`, the series obtained by applying `σ` to the coefficients of `f`
+and substituting `g`.
+
+The Frobenius substitution is the case `σ = id`, `g = (1 + X) ^ p - 1`
+(`PowerSeries.natCast_dvd_pow_sub_frobeniusSubst`). Another case is `g = (X + C ζ) ^ p - C ζ ^ p`,
+which takes the expansion around `ζ ^ p` of a function of `q` to the expansion around `ζ` of the
+same function at `q ^ p`. -/
+theorem natCast_dvd_pow_sub_subst_map {R : Type*} [CommRing R] (p : ℕ) [hp : Fact p.Prime]
+    {σ : R →+* R} (hσ : ∀ r, (p : R) ∣ σ r - r ^ p) {g : R⟦X⟧}
+    (hgs : HasSubst g) (hg : (p : R⟦X⟧) ∣ g - X ^ p) (f : R⟦X⟧) :
+    (p : R⟦X⟧) ∣ f ^ p - (map σ f).subst g := by
+  -- `f ^ p ≡ (σ f)(X ^ p)`, the Frobenius congruence for the lift `σ`.
+  have h₁ : (p : R⟦X⟧) ∣ f ^ p - expand p hp.out.ne_zero (map σ f) := by
+    have h := MvPowerSeries.natCast_dvd_pow_sub_expand_map (σ := Unit) 1 (φ := σ)
+      (by simpa using hσ) f
+    simp only [pow_one] at h
+    -- `PowerSeries.expand` is by definition `MvPowerSeries.expand` in one variable.
+    exact h
+  -- `(σ f)(g) ≡ (σ f)(X ^ p)`, since `g ≡ X ^ p`.
+  have h₂ := hg.trans (sub_dvd_subst_sub_subst hgs (HasSubst.X_pow hp.out.ne_zero) (map σ f))
+  rw [← expand_apply p hp.out.ne_zero] at h₂
+  simpa using dvd_sub h₁ h₂
 
 end PowerSeries

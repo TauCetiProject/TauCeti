@@ -32,6 +32,8 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
 ## Main results
 
 * `Finset.sum_range_sq_sub_eq`: the telescoping-square identity for successive differences.
+* `Finset.sum_range_sum_range_sub`: the double sum of the mixed second differences of a function
+  on `ℕ × ℕ` over a rectangle is the alternating sum of its values at the four corners.
 * `TauCeti.map_prod_iterate_div`, `TauCeti.map_sum_iterate_sub`: telescope the product or sum
   of the first `n` iterates of an endomorphism.
 * `TauCeti.prod_range_iterate_div_eq_one_of_iterate_eq`,
@@ -109,6 +111,8 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
 * `Finset.prod_range_eq_prod_mul_prod_sub`, `Finset.sum_range_eq_sum_add_sum_sub`: split a
   product or sum over `range n` at `k ≤ n` into a prefix over `range k` and a shifted tail over
   `range (n - k)`.
+* `Finset.prod_range_add_div_ite_eq`, `Finset.sum_range_add_sub_ite_eq`: telescoping with step
+  `d`, `∑_{i < m + d} (y_i - y_{i - d}) = ∑_{m ≤ i < m + d} y_i` with `y_{i - d} = 0` for `i < d`.
 * `Finset.four_dvd_sum_range_two_mul_add_one`: a sum over `range (2 * k + 1)` of even terms,
   symmetric under `i ↦ 2 * k - i` and vanishing at the middle index `k`, is divisible by `4`.
 * `Finset.prod_card_filter_lt_card_filter_gt`, `Finset.sum_card_filter_lt_card_filter_gt`: reindex
@@ -146,6 +150,19 @@ theorem sum_range_sq_sub_eq {R : Type*} [CommRing R] (f : ℕ → R) (n : ℕ) :
       f n ^ 2 - f 0 ^ 2 - 2 * ∑ i ∈ range n, f i * (f (i + 1) - f i) := by
   rw [← sum_range_sub (fun i ↦ f i ^ 2) n, mul_sum, ← sum_sub_distrib]
   exact sum_congr rfl fun i _ ↦ by ring
+
+/-- **Telescoping over a rectangle.** The double sum of the mixed second differences of `φ` over
+`range k × range l` is the alternating sum of the values of `φ` at the four corners. -/
+theorem sum_range_sum_range_sub {M : Type*} [AddCommGroup M] (φ : ℕ → ℕ → M) (k l : ℕ) :
+    ∑ i ∈ range k, ∑ j ∈ range l, (φ i j - φ (i + 1) j - φ i (j + 1) + φ (i + 1) (j + 1)) =
+      φ 0 0 - φ k 0 - φ 0 l + φ k l := by
+  have h (i : ℕ) : ∑ j ∈ range l, (φ i j - φ (i + 1) j - φ i (j + 1) + φ (i + 1) (j + 1)) =
+      (φ i 0 - φ i l) - (φ (i + 1) 0 - φ (i + 1) l) := by
+    rw [← sum_range_sub', ← sum_range_sub', ← sum_sub_distrib]
+    exact sum_congr rfl fun j _ => by abel
+  simp_rw [h]
+  rw [sum_range_sub' fun i => φ i 0 - φ i l]
+  abel
 
 /-- Regroup a sum whose initial term is `g 0` and whose successive terms are
 `g (k + 1) + h k`, retaining the final contribution `g n`. -/
@@ -310,6 +327,20 @@ theorem prod_range_eq_prod_mul_prod_sub {M : Type*} [CommMonoid M] (f : ℕ → 
     ∏ p ∈ range n, f p = (∏ p ∈ range k, f p) * ∏ t ∈ range (n - k), f (k + t) := by
   have h := prod_range_add f k (n - k)
   rwa [Nat.add_sub_of_le hk] at h
+
+/-- **Telescoping with step `d`.** `∏_{i < m + d} y_i / y_{i - d} = ∏_{m ≤ i < m + d} y_i`, with
+`y_{i - d}` read as `1` for `i < d`. -/
+@[to_additive /-- **Telescoping with step `d`.**
+`∑_{i < m + d} (y_i - y_{i - d}) = ∑_{m ≤ i < m + d} y_i`, with `y_{i - d}` read as `0` for
+`i < d`. -/]
+theorem prod_range_add_div_ite_eq {G : Type*} [CommGroup G] (y : ℕ → G) (m d : ℕ) :
+    ∏ i ∈ range (m + d), (y i / if d ≤ i then y (i - d) else 1) =
+      ∏ i ∈ range d, y (m + i) := by
+  have hshift : ∏ i ∈ range (m + d), (if d ≤ i then y (i - d) else 1) = ∏ i ∈ range m, y i := by
+    rw [add_comm m d, prod_range_add,
+      prod_eq_one fun i hi ↦ ite_eq_right (by simpa using hi), one_mul]
+    exact prod_congr rfl fun i _ ↦ by rw [ite_eq_left (by omega), Nat.add_sub_cancel_left]
+  rw [prod_div_distrib, hshift, prod_range_add, mul_div_cancel_left]
 
 /-- A sum over `range (2 * k + 1)` of a family that is symmetric under `i ↦ 2 * k - i`, vanishes
 at the middle index `k` and takes even values on `0, …, 2 * k`, is divisible by `4`: it is twice

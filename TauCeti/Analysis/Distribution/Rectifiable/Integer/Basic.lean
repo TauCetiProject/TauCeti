@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Rectifiable.Basic
-public import TauCeti.Analysis.Distribution.TestFunction.IntegrationCurrent
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Local
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Subspace
@@ -43,21 +42,23 @@ measure in `Ω`). There the two orthonormal frames span the same plane, so they 
 orthogonal change of frame of determinant `±1`, and the sum is the frame current of the first frame
 with multiplicity `θ₁ ± θ₂`.
 
+An integer-rectifiable current has no other multiplicities than integers: if it is the frame current
+of a real multiplicity, this multiplicity is integer-valued almost everywhere on `Ω`
+(`Distribution.IsIntegerRectifiable.ae_exists_eq_intCast`).
+
 The basic examples are carried by affine planes. An integer multiplicity vanishing off an affine
 plane `x₀ + span e` of an orthonormal family `e`, with the constant frame `e`, gives an
 integer-rectifiable current (`Distribution.isIntegerRectifiable_frameCurrent_of_sub_mem_span`): the
-plane is the approximate tangent plane at each point of the support. For example the integration
-current `[[Ω]]` of the open set in top degree is integer-rectifiable
-(`Distribution.isIntegerRectifiable_integrationCurrent`), with multiplicity one on `Ω` and a
-constant orthonormal frame.
+plane is the approximate tangent plane at each point of the support.
 
 ## Main declarations
 
 * `Distribution.IsIntegerRectifiable`: integer-rectifiable currents.
 * `Distribution.integerRectifiableCurrents`: their additive subgroup.
+* `Distribution.IsIntegerRectifiable.ae_exists_eq_intCast`: every multiplicity of an
+  integer-rectifiable current is integer-valued almost everywhere.
 * `Distribution.isIntegerRectifiable_frameCurrent_of_sub_mem_span`: currents carried by an affine
   plane with a constant frame.
-* `Distribution.isIntegerRectifiable_integrationCurrent`: the integration current of an open set.
 
 ## References
 
@@ -111,6 +112,24 @@ theorem IsIntegerRectifiable.hasLocallyFiniteMass {T : 𝓓^{n}(Ω, V [⋀^Fin k
     (hT : IsIntegerRectifiable T) : HasLocallyFiniteMass T := by
   obtain ⟨θ, τ, -, -, -, hθ, hτo, -, rfl⟩ := hT
   exact hasLocallyFiniteMass_frameCurrent hθ fun x hx ↦ hτo x (by exact_mod_cast hx)
+
+/-- If the frame current of a real multiplicity `θ` is integer-rectifiable, then `θ` is
+integer-valued almost everywhere on `Ω`. -/
+theorem IsIntegerRectifiable.ae_exists_eq_intCast {θ : V → ℝ} {τ : V → Fin k → V}
+    (h : IsIntegerRectifiable (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ))
+    (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
+    ∀ᵐ x ∂μHE[k], x ∈ Ω → ∃ m : ℤ, θ x = m := by
+  obtain ⟨ϑ, σ, -, hσ, -, hϑ, hσo, -, hT⟩ := h
+  have hσo' (x : V) (hx : (ϑ x : ℝ) ≠ 0) : Orthonormal ℝ (σ x) := hσo x (by exact_mod_cast hx)
+  -- The two fields of `k`-vectors agree almost everywhere; compare their norms.
+  filter_upwards [ae_frameDensity_eq_of_frameCurrent_eq hθ hτ hτo hϑ hσ hσo' hT] with x hx hxΩ
+  have hn := congrArg norm (hx hxΩ)
+  rw [norm_frameDensity (hτo x), norm_frameDensity (θ := fun x ↦ (ϑ x : ℝ)) (hσo' x),
+    Real.norm_eq_abs, Real.norm_eq_abs] at hn
+  rcases abs_eq_abs.1 hn with h | h
+  · exact ⟨ϑ x, h⟩
+  · exact ⟨-ϑ x, by rw [h, Int.cast_neg]⟩
 
 /-- The zero current is integer-rectifiable. -/
 theorem isIntegerRectifiable_zero :
@@ -290,40 +309,6 @@ theorem isIntegerRectifiable_frameCurrent_of_sub_mem_span {θ : V → ℤ} {e : 
     rw [hP] at h
     exact h.mono fun x hx ↦ ⟨x - x₀, hθe x hx, sub_add_cancel x x₀⟩
   · simpa using P.sub_mem (hθe z hz) (hθe x hx)
-
-/-- **The integration current of an open set is integer-rectifiable.** In top degree `m`, for an
-orthonormal basis `b`, the integration current `[[Ω]]` for the orientation of `b` is the frame
-current of the multiplicity one on `Ω` and the constant frame `b`; the approximate tangent plane is
-the whole space. -/
-theorem isIntegerRectifiable_integrationCurrent {m : ℕ} (b : OrthonormalBasis (Fin m) ℝ V) :
-    IsIntegerRectifiable
-      (b.toBasis.orientation.integrationCurrent Ω : 𝓓^{n}(Ω, V [⋀^Fin m]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
-  classical
-  have hm : finrank ℝ V = m := by simpa using finrank_eq_card_basis b.toBasis
-  have hμ : (μHE[m] : Measure V) = volume := by
-    rw [← hm]
-    exact InnerProductSpace.euclideanHausdorffMeasure_eq_volume
-  set θ : V → ℤ := fun x ↦ if x ∈ (Ω : Set V) then 1 else 0
-  have hθm : Measurable θ := Measurable.ite Ω.isOpen.measurableSet measurable_const measurable_const
-  have hθ : LocallyIntegrableOn (fun x ↦ (θ x : ℝ)) Ω μHE[m] := by
-    rw [hμ]
-    exact ((locallyIntegrable_const (1 : ℝ)).locallyIntegrableOn _).mono
-      (measurable_from_top.comp hθm).aestronglyMeasurable (ae_of_all _ fun y ↦ by
-        by_cases hy : y ∈ Ω <;> simp [θ, hy])
-  have hT : (b.toBasis.orientation.integrationCurrent Ω : 𝓓^{n}(Ω, V [⋀^Fin m]→L[ℝ] ℝ) →L[ℝ] ℝ) =
-      frameCurrent (fun x ↦ (θ x : ℝ)) (fun _ ↦ b) := by
-    ext ω
-    rw [frameCurrent_apply hθ measurable_const (fun _ _ ↦ b.orthonormal),
-      Orientation.integrationCurrent_apply_eq_integral_volume _ b rfl, hμ]
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    by_cases hx : x ∈ Ω
-    · simp [θ, hx]
-    · simp [θ, hx, image_eq_zero_of_notMem_tsupport fun hmem ↦ hx (ω.tsupport_subset hmem)]
-  -- The plane spanned by `b` is the whole space.
-  rw [hT]
-  refine isIntegerRectifiable_frameCurrent_of_sub_mem_span b.orthonormal 0 hθm hθ fun x _ ↦ ?_
-  rw [← b.coe_toBasis, b.toBasis.span_eq]
-  exact Submodule.mem_top
 
 end Distribution
 

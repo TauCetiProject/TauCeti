@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Group.Arithmetic
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
+import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
 # Absolute continuity: domination by point-charging measures, transfer along maps, and `ε`–`δ`
@@ -40,6 +41,9 @@ exhaustion by such sets.
 Each summand of a sum of measures is absolutely continuous with respect to the sum, so `μ + ν`
 is a common dominating measure for `μ` and `ν`.
 
+If `σ ≪ ν` vanishes on `Z`, a function that agrees `ν`-almost everywhere with one defined piecewise
+on `Z` agrees `σ`-almost everywhere with its second branch.
+
 ## Main declarations
 
 * `TauCeti.absolutelyContinuous_of_forall_singleton_ne_zero`: a measure positive on every
@@ -62,6 +66,9 @@ is a common dominating measure for `μ` and `ν`.
   measures of arbitrary families of sets to an absolutely continuous finite measure.
 * `MeasureTheory.Measure.AbsolutelyContinuous.tendsto_measure_zero_of_forall_restrict`: the same
   transfer when the measures vanish only inside each set of finite measure of a σ-finite `μ`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.ae_eq_of_ae_eq_piecewise`: almost everywhere equality
+  with a piecewise function gives equality with its second branch, for an absolutely continuous
+  measure vanishing on the piece.
 
 ## References
 
@@ -158,6 +165,15 @@ end MeasureTheory
 namespace MeasureTheory.Measure.AbsolutelyContinuous
 
 variable {α : Type*} {m : MeasurableSpace α} {μ ν : Measure α}
+
+/-- If `σ ≪ ν` vanishes on `Z` and `η` agrees `ν`-almost everywhere with the function that is `f`
+on `Z` and `g` off `Z`, then `g = η` at `σ`-almost every point. -/
+theorem ae_eq_of_ae_eq_piecewise {σ : Measure α} {β : α → Type*} {Z : Set α}
+    [DecidablePred (· ∈ Z)] {f g η : (x : α) → β x} (hσν : σ ≪ ν) (hσZ : σ Z = 0)
+    (hη : ∀ᵐ x ∂ν, η x = Z.piecewise f g x) : ∀ᵐ x ∂σ, g x = η x := by
+  filter_upwards [hσν hη, TauCeti.ae_piecewise_eq_of_measure_eq_zero (f := f) (g := g) hσZ]
+    with x hη hZ
+  rw [hη, hZ]
 
 /-- **`ε`–`δ` absolute continuity.** If a finite measure `ν` is absolutely continuous with respect
 to `μ`, then for every `ε ≠ 0` there is `δ > 0` such that `μ s < δ` implies `ν s < ε`, for every

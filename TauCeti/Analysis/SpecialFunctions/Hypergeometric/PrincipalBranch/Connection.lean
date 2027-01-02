@@ -6,16 +6,16 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
-import Mathlib.Analysis.Complex.AbsMax
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Field.LinearFractional
-import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.KummerSolutions
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Connection
-import TauCeti.Analysis.SpecialFunctions.Pow.Inversion
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
+import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
 # Connection formulas of the Gauss function on the cut plane
@@ -34,7 +34,8 @@ reciprocals of `Γ` vanish at its poles.
 In `SolutionPairs/Connection.lean`, `Complex.regularizedGaussHGFun_connection_one` proves
 DLMF 15.8.4 for the series on the lens `‖z‖ < 1`, `‖1 - z‖ < 1`. Here the identity theorem in
 `z` extends the formula to the doubly slit plane where both `z` and `1 - z` belong to `slitPlane`.
-The other three connection formulas follow by the Pfaff transformation. The jump is the difference
+DLMF 15.8.3 follows by the Pfaff transformation, and DLMF 15.8.2 and 15.8.5 by the equality of the
+expressions of Kummer's solutions in `KummerSolutions.lean`. The jump is the difference
 of the first connection formula above and below the cut; where `c - a - b` is an integer it
 follows from the neighbouring values of `c` by the maximum principle.
 
@@ -116,16 +117,9 @@ theorem regularizedGaussHypergeometric_connection_one_sub_inv (a b c : ℂ) {z :
           regularizedGaussHypergeometric a (a - c + 1) (a + b - c + 1) (1 - z⁻¹) -
         (1 - z) ^ (c - a - b) * z ^ (a - c) * (Gamma a * Gamma b)⁻¹ *
           regularizedGaussHypergeometric (c - a) (1 - a) (c - a - b + 1) (1 - z⁻¹) := by
-  have hz : z ≠ 0 := slitPlane_ne_zero hz₀
-  have hP (a b c : ℂ) := regularizedGaussHypergeometric_pfaff a b c (z := 1 - z) (by simpa)
-  have harg : (1 - z) / (1 - z - 1) = 1 - z⁻¹ := by
-    rw [sub_sub_cancel_left]
-    field_simp
-    ring
-  rw [regularizedGaussHypergeometric_connection_one a b c hz₀ hz₁, hP a b, hP (c - a) (c - b),
-    harg, sub_sub_cancel, show a + b - c + 1 - b = a - c + 1 by ring,
-    show c - a - b + 1 - (c - b) = 1 - a by ring, neg_sub]
-  ring
+  linear_combination regularizedGaussHypergeometric_connection_one a b c hz₀ hz₁ +
+    (Gamma (c - a) * Gamma (c - b))⁻¹ * (regularizedGaussHypergeometric_kummer_w3 a b c z).2.1 -
+    (Gamma a * Gamma b)⁻¹ * (regularizedGaussHypergeometric_kummer_w4 a b c z).2.1
 
 /-- **DLMF 15.8.3**: for all complex `a`, `b`, `c` and for `-z` in the slit plane, the connection
 of `𝐅(a, b; c; z)` with functions of `(1 - z)⁻¹`. Where `b - a` is an integer both sides are
@@ -171,16 +165,9 @@ theorem regularizedGaussHypergeometric_connection_infty (a b c : ℂ) {z : ℂ}
           regularizedGaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹ -
         (-z) ^ (-b) * (Gamma a * Gamma (c - b))⁻¹ *
           regularizedGaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹ := by
-  have hz₀ : z ≠ 0 := neg_ne_zero.mp (slitPlane_ne_zero hz)
-  have harg : z⁻¹ / (z⁻¹ - 1) = (1 - z)⁻¹ := by
-    rw [← mul_div_mul_left _ _ hz₀, mul_sub, mul_inv_cancel₀ hz₀, mul_one, one_div]
-  have hP (a b : ℂ) : (-z) ^ (-a) * regularizedGaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹ =
-      (1 - z) ^ (-a) * regularizedGaussHypergeometric a (c - b) (a - b + 1) (1 - z)⁻¹ := by
-    rw [regularizedGaussHypergeometric_pfaff _ _ _
-      (one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane hz), harg, ← mul_assoc,
-      neg_cpow_mul_one_sub_inv_cpow hz, show a - b + 1 - (a - c + 1) = c - b by ring]
-  rw [regularizedGaussHypergeometric_connection_inv_one_sub a b c hz]
-  linear_combination -(Gamma b * Gamma (c - a))⁻¹ * hP a b + (Gamma a * Gamma (c - b))⁻¹ * hP b a
+  linear_combination regularizedGaussHypergeometric_connection_inv_one_sub a b c hz -
+    (Gamma b * Gamma (c - a))⁻¹ * (regularizedGaussHypergeometric_kummer_w5 a b c hz).2.1 +
+    (Gamma a * Gamma (c - b))⁻¹ * (regularizedGaussHypergeometric_kummer_w5 b a c hz).2.1
 
 /-! ### The jump across the cut -/
 
@@ -239,10 +226,9 @@ private theorem continuousOn_jump (a b : ℂ) {y : ℝ} (hy : 0 < y) :
       left
       rw [add_re, one_re, hre]
       linarith
-    exact ContinuousAt.comp (f := fun p : ℝ × ℂ => (A p.2, B p.2, C p.2, -w p))
-      (analyticAt_regularizedGaussHypergeometric
-        (x := (A p.2, B p.2, C p.2, -w p)) hmem).continuousAt
-      (by have := hA.continuous; have := hB.continuous; have := hC.continuous; fun_prop)
+    exact (hA.continuous.comp continuous_snd).continuousAt.regularizedGaussHypergeometric
+      (hB.continuous.comp continuous_snd).continuousAt
+      (hC.continuous.comp continuous_snd).continuousAt hw.neg.continuousAt hmem
   have hpow {w : ℝ × ℂ → ℂ} (hw : Continuous w) (hre : ∀ p, (w p).re = y) :
       ContinuousAt (fun p => w p ^ (p.2 - a - b)) p :=
     hw.continuousAt.cpow (by fun_prop) (Or.inl (by rw [hre]; exact hy))
@@ -277,23 +263,11 @@ theorem tendsto_regularizedGaussHypergeometric_jump (a b c : ℂ) {x : ℝ} (hx 
         regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - x))) := by
   have hy : 0 < x - 1 := sub_pos.mpr hx
   have hy₀ : (x : ℂ) - 1 ≠ 0 := by exact_mod_cast hy.ne'
-  obtain ⟨r, hr, hs⟩ := exists_sphere_sin_pi_mul_sub_ne_zero (a + b) c
+  obtain ⟨r, ⟨hr, -⟩, hs⟩ := exists_sphere_sin_pi_mul_sub_ne_zero (a + b) c one_pos
   simp only [sub_add_eq_sub_sub] at hs
-  rw [Metric.tendsto_nhds]
-  intro δ hδ
-  obtain ⟨v, hv, hJ⟩ := (isCompact_sphere c r).mem_uniformity_of_prod (s := univ) (q := (0 : ℝ))
-    (f := fun (ε : ℝ) (c : ℂ) => jump a b c ((x - 1 : ℝ) + ε * I) ((x - 1 : ℝ) - ε * I))
-    ((continuousOn_jump a b hy).mono fun p hp => hs p.2 hp.2) (mem_univ _)
-    (Metric.dist_mem_uniformity (half_pos hδ))
-  rw [nhdsWithin_univ] at hv
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hv] with ε hε hεv
   have hmem {t : ℝ} (ht : t ≠ 0) : 1 - (x + t * I) ∈ slitPlane :=
     (mem_slitPlane_and_one_sub_mem_slitPlane_of_im_ne_zero (by simpa)).2
   have hc := ((isEulerContinuation_iff _).1 isEulerContinuation_regularizedGaussHypergeometric).2.1
-  have hD : Differentiable ℂ fun c => regularizedGaussHypergeometric a b c (x + ε * I) -
-      regularizedGaussHypergeometric a b c (x - ε * I) :=
-    (hc a b _ (hmem (mem_Ioi.mp hε).ne')).sub
-      (hc a b _ (by simpa [sub_eq_add_neg] using hmem (neg_ne_zero.mpr (mem_Ioi.mp hε).ne')))
   have hL : Differentiable ℂ fun c => 2 * π * I * (Gamma a * Gamma b)⁻¹ *
       ((x : ℂ) - 1) ^ (c - a - b) *
         regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - x) := fun c =>
@@ -302,20 +276,30 @@ theorem tendsto_regularizedGaussHypergeometric_jump (a b c : ℂ) {x : ℝ} (hx 
         (by simpa using zero_lt_one.trans hx)).comp
           (f := fun c : ℂ => (c - a, c - b, c - a - b + 1, 1 - (x : ℂ)))
             (by fun_prop)).differentiableAt
-  rw [dist_eq_norm]
-  refine (norm_le_of_forall_mem_frontier_norm_le Metric.isBounded_ball
-    (hD.sub hL).diffContOnCl (C := δ / 2) (fun c' hc' => ?_)
-    (subset_closure (Metric.mem_ball_self hr))).trans_lt (half_lt_self hδ)
-  rw [frontier_ball c hr.ne'] at hc'
-  have h := hJ ε hεv c' hc'
-  have h₀ := jump_self (hs c' hc') ((x - 1 : ℝ) : ℂ)
-  have hε' := sub_eq_jump (hs c' hc') (w := (x - 1 : ℝ) + ε * I) (w' := (x - 1 : ℝ) - ε * I)
-    (by simpa using hε) (by simpa using hε)
-  simp only [mem_ofPred, ofReal_zero, zero_mul, add_zero, sub_zero] at h
-  rw [h₀, ← hε', dist_eq_norm] at h
-  push_cast at h
-  refine le_of_eq_of_le ?_ h.le
-  simp only [Pi.sub_apply]
-  ring_nf
+  -- The extension of the branch difference converges to its value at `ε = 0` uniformly on a
+  -- circle about `c`; the maximum principle in `c` carries the limit to the centre.
+  have hJ := (isCompact_sphere c r).tendstoUniformlyOn_of_continuousOn (s := univ) (q := (0 : ℝ))
+    (f := fun (ε : ℝ) (c : ℂ) => jump a b c ((x - 1 : ℝ) + ε * I) ((x - 1 : ℝ) - ε * I))
+    ((continuousOn_jump a b hy).mono fun p hp => hs p.2 hp.2) (mem_univ _)
+  rw [nhdsWithin_univ] at hJ
+  refine (Complex.tendstoUniformlyOn_closure_of_frontier (U := Metric.ball c r)
+    (G := fun (ε : ℝ) c => regularizedGaussHypergeometric a b c (x + ε * I) -
+      regularizedGaussHypergeometric a b c (x - ε * I)) Metric.isBounded_ball ?_ hL.diffContOnCl
+    ?_).tendsto_at (subset_closure (Metric.mem_ball_self hr))
+  · filter_upwards [self_mem_nhdsWithin] with ε hε
+    exact ((hc a b _ (hmem (mem_Ioi.mp hε).ne')).sub (hc a b _
+      (by simpa [sub_eq_add_neg] using hmem (neg_ne_zero.mpr (mem_Ioi.mp hε).ne')))).diffContOnCl
+  rw [frontier_ball c hr.ne']
+  refine ((hJ.mono' nhdsWithin_le_nhds subset_rfl).congr ?_).congr_right fun c' hc' => ?_
+  · filter_upwards [self_mem_nhdsWithin] with ε hε c' hc'
+    dsimp only
+    rw [← sub_eq_jump (hs c' hc') (w := (x - 1 : ℝ) + ε * I) (w' := (x - 1 : ℝ) - ε * I)
+      (by simpa using hε) (by simpa using hε)]
+    push_cast
+    ring_nf
+  · simp only [ofReal_zero, zero_mul, add_zero, sub_zero]
+    rw [jump_self (hs c' hc')]
+    push_cast
+    ring_nf
 
 end Complex

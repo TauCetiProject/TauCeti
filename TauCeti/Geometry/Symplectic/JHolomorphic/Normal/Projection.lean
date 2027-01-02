@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Beltrami.Linear
-public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient
+public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Rescaling
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Varying
 import TauCeti.Analysis.Calculus.FDeriv.Remainder

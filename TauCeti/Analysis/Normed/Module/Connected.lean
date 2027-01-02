@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Convex.Gauge
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.LinearAlgebra.AffineSpace.Span
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -39,7 +40,16 @@ of the product of two preconnected sets. In any real topological vector space, r
 of codimension at least two from a convex open set leaves it preconnected
 (`Convex.isPreconnected_sdiff_of_one_lt_codim`): a radial map built from the gauge of the convex
 set carries Mathlib's connected complement of the subspace (`isConnected_compl_of_one_lt_codim`)
-onto it.
+onto it. The complement of an affine subspace of codimension at least two in a real topological
+affine space is path-connected (`AffineSubspace.isPathConnected_compl_of_one_lt_codim`), the affine
+form of Mathlib's `isPathConnected_compl_of_one_lt_codim`.
+
+In a real normed space of dimension greater than one the complement of a countable set `F` is
+connected and dense, and it is not contained in a compact set. So a subset of a compact set which is
+open and closed at every point outside a countable set `F` is contained in `F`
+(`Set.Countable.subset_of_forall_mem_nhds_of_forall_mem_closure`). This is an identity principle for
+sets, used to show that a set of bad points which propagates away from finitely many exceptional
+points is contained in the exceptional ones.
 
 ## Main declarations
 
@@ -61,6 +71,11 @@ onto it.
   is preconnected.
 * `Convex.isPreconnected_sdiff_of_one_lt_codim`: removing a subspace of codimension at least two
   from a convex open set of a real topological vector space leaves it preconnected.
+* `AffineSubspace.isPathConnected_compl_of_one_lt_codim`: the complement of an affine subspace of
+  codimension at least two in a real topological affine space is path-connected.
+* `Set.Countable.subset_of_forall_mem_nhds_of_forall_mem_closure`: in a real normed space of
+  dimension greater than one, a subset of a compact set which is open and closed off a countable
+  set `F` is contained in `F`.
 * `TauCeti.instConnectedSpaceNonZero`: the nonzero vectors of a nontrivial complex normed space are
   connected, since as a real vector space it has dimension at least two.
 -/
@@ -230,6 +245,25 @@ theorem _root_.Convex.isPreconnected_sdiff_of_one_lt_codim {W : Set E} (hWc : Co
 
 end ConvexSdiff
 
+section AffineSubspace
+
+/-- The complement of an affine subspace of codimension at least two of a real topological affine
+space is path-connected. The subspace need not be closed. -/
+theorem _root_.AffineSubspace.isPathConnected_compl_of_one_lt_codim {V P : Type*} [AddCommGroup V]
+    [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
+    [TopologicalSpace P] [AddTorsor V P] [IsTopologicalAddTorsor P] (S : AffineSubspace ℝ P)
+    (hcodim : 1 < Module.rank ℝ (V ⧸ S.direction)) : IsPathConnected (S : Set P)ᶜ := by
+  obtain rfl | ⟨p, hp⟩ := S.eq_bot_or_nonempty
+  · have : PathConnectedSpace V := IsTopologicalAddGroup.pathConnectedSpace
+    let e := Homeomorph.vaddConst (Classical.arbitrary P)
+    have : PathConnectedSpace P := e.surjective.pathConnectedSpace e.continuous
+    simpa using isPathConnected_univ
+  · rw [← AffineSubspace.image_vaddConst_compl_direction hp]
+    exact (_root_.isPathConnected_compl_of_one_lt_codim hcodim).image
+      (Homeomorph.vaddConst p).continuous
+
+end AffineSubspace
+
 section Annulus
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -269,6 +303,29 @@ theorem isPreconnected_setOf_le_norm_sub_le (hdim : 1 < Module.rank ℝ E)
     (by fun_prop : Continuous f).continuousOn
 
 end Annulus
+
+/-- In a real normed space of dimension greater than one, let `F` be a countable set and `D` a
+subset of a compact set. If `D` is open and closed off `F`, that is, `D` is a neighbourhood of
+each of its points outside `F` and contains each point of its closure outside `F`, then
+`D ⊆ F`. -/
+theorem _root_.Set.Countable.subset_of_forall_mem_nhds_of_forall_mem_closure {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (hE : 1 < Module.rank ℝ E) {D F K : Set E}
+    (hF : F.Countable) (hK : IsCompact K) (hDK : D ⊆ K)
+    (hopen : ∀ x ∈ D, x ∉ F → D ∈ 𝓝 x) (hclosed : ∀ x ∈ closure D, x ∉ F → x ∈ D) : D ⊆ F := by
+  by_contra h
+  obtain ⟨x₀, h₀, h₀F⟩ := not_subset.1 h
+  have : Nontrivial E := rank_pos_iff_nontrivial.1 (zero_lt_one.trans hE)
+  have : NoncompactSpace E := NormedSpace.noncompactSpace ℝ E
+  -- The complement of `F` is connected, so it lies in the interior of `D`, and hence in `K`.
+  have hsub : Fᶜ ⊆ interior D :=
+    (hF.isConnected_compl_of_one_lt_rank hE).isPreconnected.subset_of_closure_inter_subset
+      isOpen_interior ⟨x₀, h₀F, mem_interior_iff_mem_nhds.2 (hopen x₀ h₀ h₀F)⟩ fun x hx ↦
+      mem_interior_iff_mem_nhds.2
+        (hopen x (hclosed x (closure_mono interior_subset hx.1) hx.2) hx.2)
+  -- As it is dense, `K` is the whole space.
+  refine noncompact_univ E ?_
+  rwa [← ((hF.dense_compl ℝ).mono fun x hx ↦ hDK (interior_subset (hsub hx))).closure_eq,
+    hK.isClosed.closure_eq]
 
 /-- The nonzero vectors of a nontrivial complex normed space are connected: as a real vector space
 it has dimension at least two. -/

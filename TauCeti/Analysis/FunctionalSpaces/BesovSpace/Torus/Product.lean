@@ -86,7 +86,7 @@ variable {φ : ContDiffBump (0 : EuclideanSpace ℝ d)} {α β : ℝ} {p₁ p₂
 
 variable (r) in
 /-- The sum `T_u v + T_v u + R(u, v)` of Bony's decomposition with gap `N`. -/
-private def bonySum {N : ℕ} (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0) (hαβ : 0 < α + β) :
+private def bonySum {N : ℕ} (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0) (hαβ : 0 < α + β) :
     BesovSpace φ α p₁ q₁ →L[ℂ] BesovSpace φ β p₂ q₂ →L[ℂ] BesovSpace φ α r q₁ :=
   haveI : p₂.HolderTriple p₁ r := .symm
   let ι : BesovSpace φ (α + β) r q₁ →L[ℂ] BesovSpace φ α r q₁ :=
@@ -102,7 +102,7 @@ private def bonySum {N : ℕ} (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0) (h�
     (T'.comp (toLpCLM φ p₂ q₂ (by linarith))).flip +
     ((ContinuousLinearMap.compL ℂ _ _ _ ι).comp R).bilinearComp (.id ℂ _) κ
 
-private theorem bonySum_apply [p₂.HolderTriple p₁ r] {N : ℕ} (hN : φ.rOut < 2 ^ N * φ.rIn)
+private theorem bonySum_apply [p₂.HolderTriple p₁ r] {N : ℕ} (hN : φ.rOut ≤ 2 ^ N * φ.rIn)
     (hα : α < 0) (hαβ : 0 < α + β) (u : BesovSpace φ α p₁ q₁) (v : BesovSpace φ β p₂ q₂) :
     bonySum r hN hα hαβ u v =
       inclusion φ r (by linarith) le_rfl
@@ -112,7 +112,7 @@ private theorem bonySum_apply [p₂.HolderTriple p₁ r] {N : ℕ} (hN : φ.rOut
           (resonantCLM r q₁ N hαβ u (inclusion φ p₂ le_rfl le_top v)) :=
   (rfl)
 
-private theorem tendsto_bonySum {N : ℕ} (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0)
+private theorem tendsto_bonySum {N : ℕ} (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0)
     (hαβ : 0 < α + β) (u : BesovSpace φ α p₁ q₁) (v : BesovSpace φ β p₂ q₂) (n : d → ℤ) :
     Tendsto (fun M ↦ mFourierCoeff (lowPassLp φ p₁ M u.coeff • lowPassLp φ p₂ M v.coeff :
       Lp ℂ r (volume : Measure (UnitAddTorus d))) n) atTop
@@ -143,7 +143,7 @@ low-frequency cut-offs
 `𝒞^α(𝕋ᵈ) × 𝒞^β(𝕋ᵈ) → 𝒞^α(𝕋ᵈ)` on the Hölder–Zygmund scale. -/
 def smulL (hα : α < 0) (hαβ : 0 < α + β) :
     BesovSpace φ α p₁ q₁ →L[ℂ] BesovSpace φ β p₂ q₂ →L[ℂ] BesovSpace φ α r q₁ :=
-  bonySum r φ.exists_rOut_lt_two_pow_mul_rIn.choose_spec hα hαβ
+  bonySum r φ.exists_rOut_lt_two_pow_mul_rIn.choose_spec.le hα hαβ
 
 /-- **The product is the limit of the products of the low-frequency cut-offs:** the Fourier
 coefficients of `S_M u · S_M v` converge to those of `u v`. -/
@@ -165,11 +165,11 @@ theorem smulL_eq_iff (hα : α < 0) (hαβ : 0 < α + β) {u : BesovSpace φ α 
     fun h ↦ ext <| funext fun n ↦
       tendsto_nhds_unique (tendsto_mFourierCoeff_lowPassLp_smul_lowPassLp hα hαβ u v n) (h n)⟩
 
-/-- **Bony's decomposition of the product.** For every gap `N` with `φ.rOut < 2^N φ.rIn`, the
+/-- **Bony's decomposition of the product.** For every gap `N` with `φ.rOut ≤ 2^N φ.rIn`, the
 product `u v` is the sum of the paraproducts `T_u v` and `T_v u` and of the resonant part
 `R(u, v)`. -/
 theorem smulL_eq_paraproductNegCLM_add [p₂.HolderTriple p₁ r] {N : ℕ}
-    (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α < 0) (hαβ : 0 < α + β) (u : BesovSpace φ α p₁ q₁)
+    (hN : φ.rOut ≤ 2 ^ N * φ.rIn) (hα : α < 0) (hαβ : 0 < α + β) (u : BesovSpace φ α p₁ q₁)
     (v : BesovSpace φ β p₂ q₂) :
     smulL r hα hαβ u v =
       inclusion φ r (by linarith) le_rfl
@@ -189,6 +189,7 @@ theorem exists_norm_smulL_le (hα : α < 0) (hαβ : 0 < α + β) :
       ‖smulL (φ := φ) (p₁ := p₁) (p₂ := p₂) (q₁ := q₁) (q₂ := q₂) r hα hαβ‖ ≤ C := by
   have hβ : 0 < β := by linarith
   obtain ⟨N, hN⟩ := φ.exists_rOut_lt_two_pow_mul_rIn
+  replace hN := hN.le
   obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_paraproductNegCLM_le hN hα β
   obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_paraproductLpCLM_le hN α
   obtain ⟨C₃, hC₃, h₃⟩ := exists_norm_resonantCLM_le φ N hαβ

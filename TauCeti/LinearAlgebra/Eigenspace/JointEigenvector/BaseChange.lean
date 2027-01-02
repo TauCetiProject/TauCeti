@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Support
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Module.LocalizedModule.Lift
 import TauCeti.RingTheory.Finiteness.Action
 import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
@@ -60,6 +61,13 @@ of `k ⊗[O] L`, and the socle of an Artinian module provides the eigenvector.
 * `AlgHom.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian`: the
   occurrence criterion for an algebra `A` which need not be finite over `O`, when `L` is a
   Noetherian `O`-module, by passing to the faithful quotient `A ⧸ Ann_A L`.
+* `AlgHom.exists_ne_zero_forall_smul_eq_smul_iff_annihilator_le`: without base change, over a
+  field `K` and for a Noetherian `K`-module, a character `A →ₐ[K] K` occurs exactly when it
+  vanishes on the annihilator.
+* `AlgHom.exists_ne_zero_forall_baseChange_apply_eq_smul_iff_ker_le`,
+  `AlgHom.exists_ne_zero_forall_apply_eq_smul_iff_ker_le`: the two preceding criteria for an
+  action given by an algebra homomorphism `σ : A →ₐ[O] Module.End O L`, with the kernel of `σ` in
+  place of the annihilator.
 
 ## References
 
@@ -240,5 +248,59 @@ theorem exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetheri
         rw [← Module.IsTorsionBySet.mk_smul (Module.isTorsionBySet_annihilator A L)]
         exact Module.mem_annihilator.1 hb x
   exact ⟨v, hv0, fun a ↦ by simpa [hmk, hφ] using hv (Ideal.Quotient.mk I a)⟩
+
+/-- **Occurrence of characters on a Noetherian module over a field.** Let a commutative algebra
+`A` over a field `K` act on a Noetherian `K`-module `V`, for instance a finite-dimensional vector
+space. A character `φ : A →ₐ[K] K` has a nonzero joint eigenvector in `V`, with `a • v = φ a • v`
+for every `a`, exactly when it vanishes on the annihilator of `V`. -/
+theorem exists_ne_zero_forall_smul_eq_smul_iff_annihilator_le {K V : Type*} [Field K]
+    [Algebra K A] [AddCommGroup V] [Module A V] [Module K V] [IsScalarTower K A V]
+    [IsNoetherian K V] (φ : A →ₐ[K] K) :
+    (∃ v : V, v ≠ 0 ∧ ∀ a : A, a • v = φ a • v) ↔
+      Module.annihilator A V ≤ RingHom.ker (φ : A →+* K) := by
+  refine ⟨fun ⟨v, hv0, hv⟩ a ha ↦ ?_, fun h ↦ ?_⟩
+  · have := hv a
+    rw [Module.mem_annihilator.1 ha v, eq_comm, smul_eq_zero] at this
+    exact this.resolve_right hv0
+  · -- An eigenvector in `K ⊗[K] V` gives one in `V` under `K ⊗[K] V ≃ V`.
+    obtain ⟨t, ht0, ht⟩ :=
+      φ.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian h
+    have hlid (a : A) (s : K ⊗[K] V) :
+        TensorProduct.lid K V ((Algebra.lsmul K K V a).baseChange K s) =
+          a • TensorProduct.lid K V s := by
+      induction s using TensorProduct.inductionOn with
+      | tmul c x => simp [smul_comm c a x]
+      | add x y hx hy => simp only [map_add, hx, hy, smul_add]
+    exact ⟨TensorProduct.lid K V t, (map_ne_zero_iff _ (TensorProduct.lid K V).injective).2 ht0,
+      fun a ↦ by rw [← hlid, ht a, map_smul]⟩
+
+/-- **Occurrence of characters in a representation after base change.** Let `σ` be an action of a
+commutative `O`-algebra `A` on a Noetherian `O`-module `V`. A character `φ : A →ₐ[O] k` to a field
+has a nonzero joint eigenvector in `k ⊗[O] V` exactly when it vanishes on the kernel of `σ`. -/
+theorem exists_ne_zero_forall_baseChange_apply_eq_smul_iff_ker_le {V : Type*} [AddCommGroup V]
+    [Module O V] [IsNoetherian O V] (σ : A →ₐ[O] Module.End O V) (φ : A →ₐ[O] k) :
+    (∃ v : k ⊗[O] V, v ≠ 0 ∧ ∀ a : A, (σ a).baseChange k v = φ a • v) ↔
+      RingHom.ker (σ : A →+* Module.End O V) ≤ RingHom.ker (φ : A →+* k) := by
+  let : Module A V := Module.compHom V σ.toRingHom
+  have := σ.isScalarTower_compHom (M := V)
+  have hσ : Algebra.lsmul O O V = σ := σ.lsmul_compHom
+  rw [← hσ, ← Module.annihilator_eq_ker_lsmul]
+  exact ⟨fun ⟨_, hv, hφ⟩ ↦ φ.annihilator_le_ker_of_baseChange_eq_smul hv hφ,
+    φ.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian⟩
+
+/-- **Occurrence of characters in a representation over a field.** Let `σ` be an action of a
+commutative `K`-algebra `A` on a Noetherian module `V` over a field `K`. A character
+`φ : A →ₐ[K] K` has a nonzero joint eigenvector in `V` exactly when it vanishes on the kernel
+of `σ`. -/
+theorem exists_ne_zero_forall_apply_eq_smul_iff_ker_le {K V : Type*} [Field K] [Algebra K A]
+    [AddCommGroup V] [Module K V] [IsNoetherian K V] (σ : A →ₐ[K] Module.End K V)
+    (φ : A →ₐ[K] K) :
+    (∃ v : V, v ≠ 0 ∧ ∀ a : A, σ a v = φ a • v) ↔
+      RingHom.ker (σ : A →+* Module.End K V) ≤ RingHom.ker (φ : A →+* K) := by
+  let : Module A V := Module.compHom V σ.toRingHom
+  have := σ.isScalarTower_compHom (M := V)
+  have hσ : Algebra.lsmul K K V = σ := σ.lsmul_compHom
+  rw [← hσ, ← Module.annihilator_eq_ker_lsmul]
+  exact φ.exists_ne_zero_forall_smul_eq_smul_iff_annihilator_le
 
 end AlgHom

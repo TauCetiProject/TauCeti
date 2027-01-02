@@ -27,7 +27,6 @@ plus the images of the `x_j` with `k ≤ j < φ n`, which is independent of the 
 `k ≤ φ n`. No surjectivity or Mittag-Leffler hypothesis is needed. The comparison is natural in
 morphisms of towers and, together with `ModuleTower.limSubsequenceEquiv`, compatible with the
 connecting map of the six-term sequence of a levelwise short exact sequence of towers.
-Consequently, a tower whose transitions are surjective from some index on has vanishing `lim¹`.
 
 ## Main declarations
 
@@ -37,8 +36,6 @@ Consequently, a tower whose transitions are surjective from some index on has va
   `subsequenceSum`.
 * `TauCeti.ModuleTower.limOneSubsequenceEquiv_comp_connecting`: compatibility with the
   connecting map `lim C → lim¹ A`.
-* `TauCeti.ModuleTower.subsingleton_limOne_of_surjective_of_le`: towers with eventually
-  surjective transitions have vanishing `lim¹`.
 
 ## References
 
@@ -347,18 +344,5 @@ theorem limOneSubsequenceEquiv_comp_connecting :
   · rw [← subsequenceSum_natural_apply, ha, subsequenceSum_shift]
 
 end Naturality
-
-/-- **Eventually surjective towers have vanishing `lim¹`.** If the transition maps `Aₙ₊₁ → Aₙ`
-are surjective for all `n ≥ k`, then `lim¹ A` vanishes. -/
-theorem subsingleton_limOne_of_surjective_of_le (F : ModuleTower.{v} R) (k : ℕ)
-    (h : ∀ n, k ≤ n → Function.Surjective (F.transition n)) : Subsingleton F.limOne := by
-  let φ : ℕ →o ℕ := ⟨(k + ·), fun _ _ h ↦ Nat.add_le_add_left h k⟩
-  refine (F.limOneSubsequenceEquiv φ fun n ↦ ⟨n, Nat.le_add_left n k⟩).toEquiv
-    |>.subsingleton_congr.2 <|
-    (F.subsequence φ).subsingleton_limOne_of_surjective fun n ↦ ?_
-  have := h (k + n) (Nat.le_add_right k n)
-  rw [← transitionOfLE_succ] at this
-  rw [subsequence_transition]
-  exact this
 
 end TauCeti.ModuleTower

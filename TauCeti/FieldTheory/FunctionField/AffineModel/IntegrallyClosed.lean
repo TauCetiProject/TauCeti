@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure
+public import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure.Basic
 public import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!

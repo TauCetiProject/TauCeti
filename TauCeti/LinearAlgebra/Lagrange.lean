@@ -68,8 +68,9 @@ squares.
 * `Lagrange.eval_derivative_nodal_univ_eq_prod_succAbove`: for nodes `x : Fin (n + 1) → R`,
   `p'(x i) = ∏ j, (x i - x (i.succAbove j))`.
 * `Lagrange.eval_derivative_nodal_mul`: `(p q)'(x i) = p_i(x i) q(x i)` for a polynomial `q`.
-* `Lagrange.natDegree_nodal_erase` and `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree
-  `#s - 1`, and `p_i(x i) ≠ 0` when `x i` differs from the other nodes.
+* `Lagrange.natDegree_nodal_erase`, `Lagrange.degree_nodal_erase_lt` and
+  `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree `#s - 1 < #s`, and `p_i(x i) ≠ 0` when
+  `x i` differs from the other nodes.
 * `Lagrange.degree_prod_sub_C_prod_coeff_mul_nodal_lt`: a product of `#s` polynomials of degree
   at most one, minus `nodal s v` times the product of their coefficients of `X`, has degree less
   than `#s`.
@@ -111,6 +112,9 @@ squares.
   maps the nodes.
 * `Lagrange.eval_map_nodal` and `Lagrange.eval_map_basis`: with the nodes mapped, the value at
   the image of a point is the image of the value.
+* `Polynomial.exists_map_eq_of_forall_eval_mem_range`: a polynomial over a commutative ring taking
+  values in the image of a field `F` at the images of more elements of `F` than its degree is the
+  image of a polynomial over `F`.
 * `Lagrange.eval_basis_id_self` and `Lagrange.eval_basis_id_of_ne`: `Lagrange.eval_basis_self`
   and `Lagrange.eval_basis_of_ne` for nodes `s : Finset F` taken as themselves, stated at `μ`
   rather than `id μ` so that they rewrite.
@@ -142,6 +146,8 @@ squares.
   for `j < #s`, and its coefficients `Lagrange.sum_coeff_basis_mul_pow`: the coefficients of the
   Lagrange basis invert the Vandermonde matrix of the nodes, on both sides
   (`Lagrange.sum_range_coeff_basis_mul_pow`).
+* `Lagrange.sum_prod_erase_prod_one_sub_div`: Good’s identity for a nonempty family of
+  nonzero nodes.
 * `Lagrange.sum_prod_mul_sub_div_sub_eq_geom_sum`: for distinct nodes, the coefficients
   `∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)` of Macdonald's first difference operator sum to
   `∑_{n < #s} tⁿ`.
@@ -159,6 +165,12 @@ squares.
   of `nodal univ y` are positive.
 
 ## References
+
+* I. J. Good, *Short proof of a conjecture by Dyson*, J. Math. Phys. 11 (1970), 1884, and
+  G. E. Andrews, R. Askey, R. Roy, *Special Functions*, Theorem 8.8.1.
+  `Lagrange.sum_prod_erase_prod_one_sub_div` restates Good's identity without inverses,
+  adapted from B. Braams, [lean-DLMF](https://github.com/bjbraams/lean-DLMF),
+  `DLMF/Gamma/Multidimensional/Dyson.lean`, `sum_recip_dysonRow_one`.
 
 * S. Bossoney and M. Troyanov, *A direct approach to Hermite interpolation*, arXiv:2607.17998,
   eqs. (4.3)–(4.4): the interpolation error of a Cauchy kernel.
@@ -235,6 +247,13 @@ theorem eval_derivative_nodal_univ_eq_prod_succAbove {n : ℕ} (v : Fin (n + 1) 
 theorem natDegree_nodal_erase [Nontrivial R] [DecidableEq ι] {i : ι} (hi : i ∈ s) :
     (nodal (s.erase i) v).natDegree = #s - 1 := by
   rw [natDegree_nodal, card_erase_of_mem hi]
+
+/-- Removing one node gives a nodal polynomial of degree less than the number of nodes. -/
+theorem degree_nodal_erase_lt [DecidableEq ι] {i : ι} (hi : i ∈ s) :
+    (nodal (s.erase i) v).degree < #s := by
+  nontriviality R
+  rw [degree_nodal, card_erase_of_mem hi]
+  exact_mod_cast Nat.sub_lt (card_pos.2 ⟨i, hi⟩) one_pos
 
 /-- A product of `#s` polynomials of degree at most one, minus the multiple of `nodal s v` by the
 product of their coefficients of `X`, has degree less than `#s`. This is the degree hypothesis of
@@ -591,6 +610,30 @@ theorem eval_map_basis {ι : Type*} [DecidableEq ι] (s : Finset ι) (v : ι →
     (Lagrange.basis s (fun i ↦ f (v i)) i).eval (f x) = f ((Lagrange.basis s v i).eval x) := by
   rw [← map_basis, eval_map_apply]
 
+/-- A polynomial over a commutative ring that takes values in the image of a field `F` at the images
+of more elements of `F` than its degree is the image of a polynomial over `F`. -/
+theorem _root_.Polynomial.exists_map_eq_of_forall_eval_mem_range {F R : Type*} [Field F]
+    [CommRing R] (φ : F →+* R) {P : R[X]} {s : Finset F} (hP : P.degree < #s)
+    (h : ∀ x ∈ s, P.eval (φ x) ∈ φ.range) : ∃ q : F[X], q.map φ = P := by
+  classical
+  nontriviality R
+  choose! y hy using h
+  let q := interpolate s id y
+  -- The nodal polynomial of the points divides the difference, which has a smaller degree.
+  have hdvd : (nodal s id).map φ ∣ P - q.map φ := by
+    rw [map_nodal, nodal_eq]
+    refine Finset.prod_dvd_of_coprime (fun x _ z _ hxz ↦ ?_) fun x hx ↦ ?_
+    · refine isCoprime_X_sub_C_of_isUnit_sub ?_
+      rw [id, id, ← map_sub]
+      exact (sub_ne_zero.2 hxz).isUnit.map φ
+    · rw [dvd_iff_isRoot, IsRoot, eval_sub, id, eval_map_apply, ← hy x hx, sub_eq_zero,
+        ← eval_interpolate_at_node y Function.injective_id.injOn hx, id]
+  refine ⟨q, (sub_eq_zero.1 (by_contra fun hne ↦ (nodal_monic.map φ).not_dvd_of_degree_lt hne ?_
+    hdvd)).symm⟩
+  rw [nodal_monic.degree_map, degree_nodal]
+  exact (degree_sub_le _ _).trans_lt (max_lt hP
+    (degree_map_le.trans_lt (degree_interpolate_lt y Function.injective_id.injOn)))
+
 end Map
 
 section Basis
@@ -841,6 +884,40 @@ end Aeval
 section MacdonaldCoefficients
 
 variable {ι κ K : Type*} [Field K] [DecidableEq ι] [DecidableEq κ]
+
+/-- **Good's identity** for a nonempty family of nonzero nodes `z i`.
+The products `R j = ∏_{k ≠ j} (1 - z j / z k)` satisfy
+`∑_j ∏_{i ≠ j} R i = ∏_i R i`. If the `z i` are distinct this is `∑_j (R j)⁻¹ = 1`, the Lagrange
+interpolation of the constant `1`, evaluated at `0`; if two of them are equal, both sides are
+`0`. -/
+theorem sum_prod_erase_prod_one_sub_div {s : Finset ι} (hs : s.Nonempty) {z : ι → K}
+    (hz : ∀ i ∈ s, z i ≠ 0) :
+    ∑ j ∈ s, ∏ i ∈ s.erase j, ∏ k ∈ s.erase i, (1 - z i / z k) =
+      ∏ i ∈ s, ∏ k ∈ s.erase i, (1 - z i / z k) := by
+  by_cases hinj : Set.InjOn z s
+  · have h := congrArg (Polynomial.eval 0) (sum_basis hinj hs)
+    rw [Polynomial.eval_finsetSum, Polynomial.eval_one] at h
+    refine .trans (sum_congr rfl fun j hj ↦ ?_) ((mul_sum _ _ _).symm.trans (by rw [h, mul_one]))
+    rw [← mul_prod_erase _ _ hj, mul_right_comm, eval_basis,
+      ← prod_mul_distrib]
+    convert (one_mul _).symm using 2
+    refine prod_eq_one fun k hk ↦ ?_
+    have hjk : z j - z k ≠ 0 :=
+      sub_ne_zero.2 (hinj.ne hj (mem_of_mem_erase hk) (ne_of_mem_erase hk).symm)
+    have hk0 := hz k (mem_of_mem_erase hk)
+    field_simp
+    ring
+  · unfold Set.InjOn at hinj
+    push Not at hinj
+    obtain ⟨j, hj, l, hl, hjl, hne⟩ := hinj
+    have hR {i k : ι} (hk : k ∈ s) (hik : z i = z k) (h : i ≠ k) :
+        ∏ k ∈ s.erase i, (1 - z i / z k) = 0 :=
+      prod_eq_zero (mem_erase.2 ⟨h.symm, hk⟩) (by rw [hik, div_self (hz k hk), sub_self])
+    rw [prod_eq_zero hj (hR hl hjl hne)]
+    refine sum_eq_zero fun i _ ↦ ?_
+    rcases eq_or_ne j i with rfl | hji
+    · exact prod_eq_zero (mem_erase.2 ⟨hne.symm, hl⟩) (hR hj hjl.symm hne.symm)
+    · exact prod_eq_zero (mem_erase.2 ⟨hji, hj⟩) (hR hl hjl hne)
 
 /-- For distinct nodes `x i`, `i ∈ s`, the coefficients `∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)` of
 Macdonald's first difference operator sum to `1 + t + ⋯ + t^{#s - 1}`. -/

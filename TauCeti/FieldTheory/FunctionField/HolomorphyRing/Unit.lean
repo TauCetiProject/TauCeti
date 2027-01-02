@@ -9,7 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.AffineModel.SInteger
 public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Basic
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.ClassNumber
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
-import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure
+import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure.Basic
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 import TauCeti.GroupTheory.Subgroup.AdditiveRank
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.AffineClassNumber

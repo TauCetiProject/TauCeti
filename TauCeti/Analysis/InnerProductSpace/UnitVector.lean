@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.LinearAlgebra.Ray
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Analysis.InnerProductSpace.StrictCauchySchwarz
 
 /-!
 # Coefficients against a unit vector
@@ -38,14 +40,21 @@ equality, by Pythagoras, when `e` is a unit vector.
   closed unit ball.
 * `TauCeti.norm_sub_le_sqrt_two_mul_norm_sub_inner_smul`: for real unit vectors with
   `⟪ξ, x⟫ ≥ 0`, the chord `‖x - ξ‖` is at most `√2` times the sine `‖x - ⟪ξ, x⟫ ξ‖`.
+* `TauCeti.real_inner_eq_norm_iff_sameRay_of_norm_eq_one`: for a real unit vector `u`,
+  `⟪u, x⟫ = ‖x‖` exactly when `u` and `x` lie on the same ray.
 * `TauCeti.real_inner_inv_norm_smul_self`: `⟪‖x‖⁻¹ • x, x⟫ = ‖x‖`.
 * `TauCeti.abs_real_inner_inv_norm_smul_le`: `|⟪‖x‖⁻¹ • x, y⟫| ≤ ‖y‖`.
 * `TauCeti.norm_eq_iSup_real_inner`: `‖x‖ = ⨆ ‖f‖ ≤ 1, ⟪f, x⟫`, and in `ℝ≥0∞`
   `TauCeti.enorm_eq_iSup_enorm_real_inner`: `‖x‖ₑ = ⨆ ‖f‖ ≤ 1, ‖⟪f, x⟫‖ₑ`.
 * `TauCeti.norm_sub_inner_smul_sq`: `‖x - ⟪e, x⟫ e‖² = ‖x‖² - ‖⟪e, x⟫‖²` for `‖e‖ = 1`, over `ℝ`
   or `ℂ`.
+* `TauCeti.norm_add_sq_eq_norm_one_add_inner_sq_add`:
+  `‖e + w‖² = ‖1 + ⟪e, w⟫‖² + (‖w‖² - ‖⟪e, w⟫‖²)` for `‖e‖ = 1`, over `ℝ` or `ℂ`.
 * `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
 * `TauCeti.inner_sq_add_norm_sub_sq_le`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²` for `‖e‖ ≤ 1`.
+* `TauCeti.abs_real_inner_sub_one_le_sq_div_two_of_norm_sub_le`,
+  `TauCeti.norm_sub_inner_smul_le_of_norm_sub_le`: bounds on the components of a vector
+  close to a unit vector.
 * `TauCeti.norm_sub_inner_smul_le`: in particular `‖d - ⟪d, e⟫ e‖ ≤ ‖d‖` for `‖e‖ ≤ 1`.
 -/
 
@@ -119,6 +128,12 @@ theorem norm_sub_le_sqrt_two_mul_norm_sub_inner_smul {F : Type*} [NormedAddCommG
   rw [mul_pow, Real.sq_sqrt zero_le_two, h₁, h₂]
   nlinarith
 
+/-- The coefficient of `x` against a real unit vector `u` is `‖x‖` exactly when `x` is a nonnegative
+multiple of `u`. -/
+theorem real_inner_eq_norm_iff_sameRay_of_norm_eq_one {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {u x : F} (hu : ‖u‖ = 1) : ⟪u, x⟫_ℝ = ‖x‖ ↔ SameRay ℝ u x := by
+  rw [← real_inner_eq_norm_mul_iff_sameRay, hu, one_mul]
+
 section Real
 
 variable {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -173,6 +188,15 @@ theorem norm_sub_inner_smul_sq {F : Type*} [SeminormedAddCommGroup F] [InnerProd
   rw [norm_sub_sq (𝕜 := 𝕜), h, norm_smul, he, RCLike.ofReal_re]
   ring
 
+/-- **Pythagoras for a translate of a unit vector**, over `ℝ` or `ℂ`: the component of `e + w` along
+the unit vector `e` is `1 + ⟪e, w⟫`, and the squared norm of the remainder is
+`‖w‖² - ‖⟪e, w⟫‖²`. -/
+theorem norm_add_sq_eq_norm_one_add_inner_sq_add {F : Type*} [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] {e : F} (he : ‖e‖ = 1) (w : F) :
+    ‖e + w‖ ^ 2 = ‖1 + ⟪e, w⟫_𝕜‖ ^ 2 + (‖w‖ ^ 2 - ‖⟪e, w⟫_𝕜‖ ^ 2) := by
+  rw [@norm_add_sq 𝕜, @norm_add_sq 𝕜 𝕜, he]
+  simp
+
 /-- **Pythagoras along a unit vector.** For `‖e‖ = 1`, the component `⟪d, e⟫` of `d` along `e`
 and the remainder `d - ⟪d, e⟫ e` satisfy `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²`. -/
 theorem inner_sq_add_norm_sub_sq_eq_norm_sq {F : Type*} [SeminormedAddCommGroup F]
@@ -195,5 +219,33 @@ theorem norm_sub_inner_smul_le {F : Type*} [NormedAddCommGroup F] [InnerProductS
     (d : F) {e : F} (he : ‖e‖ ≤ 1) : ‖d - ⟪d, e⟫_ℝ • e‖ ≤ ‖d‖ :=
   (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
     (by nlinarith [inner_sq_add_norm_sub_sq_le d he, sq_nonneg ⟪d, e⟫_ℝ])
+
+/-- For real unit vectors `e` and `w` with `‖w - e‖ ≤ δ`, the component `⟪e, w⟫` differs from `1`
+by at most `δ² / 2`. -/
+theorem abs_real_inner_sub_one_le_sq_div_two_of_norm_sub_le {F : Type*}
+    [SeminormedAddCommGroup F] [InnerProductSpace ℝ F] {e w : F} (he : ‖e‖ = 1) (hw : ‖w‖ = 1)
+    {δ : ℝ} (h : ‖w - e‖ ≤ δ) : |⟪e, w⟫_ℝ - 1| ≤ δ ^ 2 / 2 := by
+  have hphase : 1 - ⟪e, w⟫_ℝ = ‖w - e‖ ^ 2 / 2 := by
+    rw [norm_sub_sq_real, hw, he, real_inner_comm w e]
+    ring
+  have hsq : ‖w - e‖ ^ 2 ≤ δ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+  rw [abs_sub_comm, hphase, abs_of_nonneg (by positivity)]
+  linarith
+
+/-- If `e` is a unit vector and `‖w - e‖ ≤ δ`, the component of `w` orthogonal to `e`
+has norm at most `δ`. -/
+theorem norm_sub_inner_smul_le_of_norm_sub_le {F : Type*} [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] {e w : F} (he : ‖e‖ = 1) {δ : ℝ} (h : ‖w - e‖ ≤ δ) :
+    ‖w - ⟪e, w⟫_𝕜 • e‖ ≤ δ := by
+  have hee : ⟪e, e⟫_𝕜 = 1 := by rw [inner_self_eq_norm_sq_to_K, he]; norm_num
+  have heq : (w - e) - ⟪e, w - e⟫_𝕜 • e = w - ⟪e, w⟫_𝕜 • e := by
+    rw [inner_sub_right, hee]
+    module
+  have hle : ‖(w - e) - ⟪e, w - e⟫_𝕜 • e‖ ≤ ‖w - e‖ := by
+    apply (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+    rw [norm_sub_inner_smul_sq he]
+    exact sub_le_self _ (sq_nonneg _)
+  rw [← heq]
+  exact hle.trans h
 
 end TauCeti

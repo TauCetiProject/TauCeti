@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 public import TauCeti.Topology.Homotopy.HurewiczFibration.Transport
 public import TauCeti.Topology.Homotopy.MappingPath.Homotopy
@@ -13,6 +14,7 @@ public import TauCeti.Topology.Homotopy.MappingPath.LiftingFunction
 public import TauCeti.Topology.Homotopy.MappingPath.Loop
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.Topology.Homotopy.MappingPath.PathFibration
+import TauCeti.Topology.UnitInterval.Contractible
 
 /-!
 # Transport of homotopy fibres along paths in the base
@@ -69,14 +71,25 @@ the image of `π₁(B, x)`.
 * `TauCeti.MappingPathFiber.map_comp_transport`,
   `ContinuousMap.Homotopy.mappingPathFiberMap_comp_transport_homotopicWith`,
   `ContinuousMap.Homotopy.mappingPathFiberSqMap_comp_transport_homotopicWith`: naturality.
+* `ContinuousMap.Homotopy.transport_comp_mappingPathFiberMap_comp_map_homotopicWith`: homotopic maps
+  of the target induce the same map of homotopy fibres, up to transport along the tracks.
+* `TauCeti.MappingPathFiber.exists_map_comp_homotopic_id`,
+  `TauCeti.MappingPathFiber.exists_comp_map_homotopic_id`: homotopy retractions of the source and of
+  the target induce homotopy retractions of homotopy fibres.
 * `TauCeti.MappingPathFiber.zerothHomotopyLoopSpaceEquivFundamentalGroup_transport`: transport of
   loop spaces takes the class of `γ` to the class of `γ.trans ω`, which is left multiplication on
   `π₁` in Mathlib's convention.
 * `TauCeti.MappingPathFiber.joined_transport_toPath_ofFiber`: every point is joined to the
   transport of a constant path.
+* `TauCeti.MappingPathFiber.joined_mk_iff_mem_range`: when two points of the homotopy fibre with the
+  same source point are in one path component.
 * `TauCeti.MappingPathFiber.joined_transport_mk_iff`,
   `TauCeti.MappingPathFiber.joined_transport_mk_refl_iff`: the loops whose transport fixes a given
   path component, and the component of a constant path.
+* `TauCeti.MappingPathFiber.quotientRangeEquivZerothHomotopy`: for a path-connected source, the path
+  components of the homotopy fibre are the left cosets of the image of `π₁(B, x)` in `π₁(K, k)`.
+* `TauCeti.MappingPathFiber.pathConnectedSpace_iff_surjective_mapOfEq`: for a path-connected source,
+  the homotopy fibre is path-connected exactly when the map is surjective on `π₁`.
 
 ## References
 
@@ -375,7 +388,110 @@ theorem mappingPathFiberSqMap_comp_transport_homotopicWith {E : Type u} {B : Typ
         (Path.Homotopy.trans_assoc_reparam (H.evalAt q.val.1)
           ((toPath p' b₀ q).map h.continuous) (ω.map h.continuous)) t
 
+/-- **Homotopic maps of the target induce the same map of homotopy fibres, up to transport.** Let
+`H` be a homotopy between `a c : K → K'`. The map from the homotopy fibre of `f` over `k` to that of
+`c ∘ f` over `c k` which applies `a` to the paths, prepends the reversed track of `H` at the source
+point and appends the track of `H` at `k` is homotopic, over the source of `f`, to the map which
+applies `c` to the paths. -/
+theorem transport_comp_mappingPathFiberMap_comp_map_homotopicWith {B : Type u} {K : Type v}
+    {K' : Type v'} [TopologicalSpace B] [TopologicalSpace K] [TopologicalSpace K'] {a c : C(K, K')}
+    (H : a.Homotopy c) (f : C(B, K)) (k : K) :
+    (((transport (c.comp f) (H.evalAt k)).comp
+        ((H.compContinuousMap f).mappingPathFiberMap (a k))).comp
+      (map (.id B) a (ContinuousMap.comp_id _).symm rfl)).HomotopicWith
+      (map (.id B) c (ContinuousMap.comp_id _).symm rfl)
+      fun m ↦ (proj (c.comp f) (c k)).comp m = proj f k := by
+  -- The paths on the left are the images of the path along three sides of the unit square, under
+  -- the maps `(s, t) ↦ H (s, γ t)`; those on the right are the images of the fourth side.
+  let e : Path (0 : I) 1 := ⟨.id I, rfl, rfl⟩
+  have he (t : I) : e t = t := rfl -- the definition of `e`
+  let side (s : I) : Path (s, (0 : I)) (s, 1) := (Path.refl s).prod e
+  let base (t : I) : Path ((0 : I), t) (1, t) := e.prod (.refl t)
+  obtain ⟨P⟩ : (((base 0).symm.trans (side 0)).trans (base 1)).Homotopic (side 1) :=
+    SimplyConnectedSpace.paths_homotopic _ _
+  have hL (q : MappingPathFiber f k) (t : I) :
+      ((transport (c.comp f) (H.evalAt k)) ((H.compContinuousMap f).mappingPathFiberMap (a k)
+        (map (.id B) a (ContinuousMap.comp_id _).symm rfl q))).val.2 t =
+      (((H.evalAt (f q.val.1)).symm.trans ((toPath f k q).map a.continuous)).trans
+        (H.evalAt k)) t := by
+    simp only [transport_apply, transPath_val_snd, Path.coe_toContinuousMap, Path.trans_apply,
+      coe_toPath, mappingPathFiberMap_val_snd]
+    split_ifs <;> simp
+  refine ⟨{
+    toFun z := ⟨(z.2.val.1, ⟨fun t ↦ H ((P (z.1, t)).1, z.2.val.2 (P (z.1, t)).2), by fun_prop⟩),
+      by simp [z.2.property.1], by simp [z.2.property.2]⟩
+    continuous_toFun := by
+      refine (continuous_subtypeVal.fst.comp continuous_snd |>.prodMk ?_).subtype_mk _
+      refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
+      simp only [Function.uncurry_def, ContinuousMap.coe_mk]
+      fun_prop
+    map_zero_left q := by
+      refine Subtype.ext (Prod.ext (by simp) (ContinuousMap.ext fun t ↦ ?_))
+      refine Eq.trans ?_ (hL q t).symm
+      simp only [side, base, P.apply_zero, Path.coe_toContinuousMap, ContinuousMap.coe_mk]
+      simp only [Path.trans_apply]
+      split_ifs <;> simp [he, q.property.1, q.property.2]
+    map_one_left q := Subtype.ext <| Prod.ext (by simp) <| ContinuousMap.ext fun t ↦ by
+      simp [side, he]
+    prop' s := by ext q; simp }⟩
+
 end ContinuousMap.Homotopy
+
+namespace TauCeti.MappingPathFiber
+
+variable {B : Type u} {K : Type v} [TopologicalSpace B] [TopologicalSpace K]
+
+/-! ### Homotopy retracts -/
+
+variable {U : Type*} [TopologicalSpace U]
+
+/-- **A homotopy retraction of the source is one of homotopy fibres.** If `s ∘ j ≃ id` for maps
+`j : B → U` and `s : U → B`, then the map from the homotopy fibre of `f ∘ s` to that of `f` induced
+by `s` has a right inverse up to homotopy. -/
+theorem exists_map_comp_homotopic_id {j : C(B, U)} {s : C(U, B)} (h : (s.comp j).Homotopic (.id B))
+    (f : C(B, K)) (k : K) :
+    ∃ u : C(MappingPathFiber f k, MappingPathFiber (f.comp s) k),
+      ((map s (.id K) (ContinuousMap.id_comp _) (ContinuousMap.id_apply k)).comp u).Homotopic
+        (.id _) := by
+  -- Lift the homotopy from `s ∘ j` to the identity along the source projection.
+  obtain ⟨Ψ, hΨ, hΨj⟩ := ((isHurewiczFibration_proj f k).hasHomotopyLiftingProperty
+    _).exists_homotopic_comp_eq (.id _) (g := (s.comp j).comp (proj f k))
+      (h.symm.comp (.refl (proj f k)))
+  let e := compPullbackHomeomorph f k s
+  let u : C(MappingPathFiber f k, MappingPathFiber (f.comp s) k) :=
+    ⟨fun q ↦ e.symm ⟨(Ψ q, j (proj f k q)), DFunLike.congr_fun hΨj q⟩,
+      e.symm.continuous.comp (by fun_prop)⟩
+  have hu : (map s (.id K) (ContinuousMap.id_comp _) (ContinuousMap.id_apply k)).comp u = Ψ := by
+    refine ContinuousMap.ext fun q ↦ Subtype.ext <| Prod.ext ?_ ?_
+    · simpa [u, e] using (DFunLike.congr_fun hΨj q).symm
+    · simp [u, e]
+  exact ⟨u, hu ▸ hΨ.symm⟩
+
+/-- **A homotopy retraction of the target is one of homotopy fibres.** If `r ∘ i ≃ id` for maps
+`i : K → U` and `r : U → K`, then the map from the homotopy fibre of `f` to that of `i ∘ f` induced
+by `i` has a left inverse up to homotopy. -/
+theorem exists_comp_map_homotopic_id {i : C(K, U)} {r : C(U, K)} (h : (r.comp i).Homotopic (.id K))
+    (f : C(B, K)) (k : K) :
+    ∃ v : C(MappingPathFiber (i.comp f) (i k), MappingPathFiber f k),
+      (v.comp (map (.id B) i (ContinuousMap.comp_id _).symm rfl)).Homotopic (.id _) := by
+  obtain ⟨H⟩ := h
+  -- Apply `r`, prepend and append the tracks of the homotopy, and forget the identity of `K`.
+  let ρ : C(MappingPathFiber (i.comp f) (i k), MappingPathFiber ((r.comp i).comp f) (r.comp i k)) :=
+    map (.id B) r (ContinuousMap.comp_id _).symm rfl
+  let ε : C(MappingPathFiber ((ContinuousMap.id K).comp f) (ContinuousMap.id K k),
+      MappingPathFiber f k) := map (.id B) (.id K) (by simp) rfl
+  obtain ⟨G⟩ := H.transport_comp_mappingPathFiberMap_comp_map_homotopicWith f k
+  refine ⟨(ε.comp ((transport _ (H.evalAt k)).comp
+    ((H.compContinuousMap f).mappingPathFiberMap _))).comp ρ, ?_⟩
+  have hρ : ρ.comp (map (.id B) i (ContinuousMap.comp_id _).symm rfl) =
+      map (.id B) (r.comp i) (ContinuousMap.comp_id _).symm rfl :=
+    ContinuousMap.ext fun q ↦ Subtype.ext (by simp [ρ, ContinuousMap.comp_assoc])
+  have hε : ε.comp (map (.id B) (.id K) (ContinuousMap.comp_id _).symm rfl) = .id _ :=
+    (map_comp _ _ _ _ _ _ _ _).trans map_id
+  rw [ContinuousMap.comp_assoc, hρ, ContinuousMap.comp_assoc, ← hε]
+  exact (ContinuousMap.Homotopic.refl ε).comp ⟨G.toHomotopy⟩
+
+end TauCeti.MappingPathFiber
 
 namespace TauCeti
 
@@ -435,21 +551,20 @@ theorem joined_transport_toPath_ofFiber (q : MappingPathFiber f k) :
   rw [h₁, transport_mk, joined_mk_iff]
   exact ⟨Path.refl _, by rw [Path.map_refl]⟩
 
-/-- **The loops whose transport fixes a path component.** Transport along a loop `ω` at `k` keeps
-`(x, γ)` in its path component exactly when the class of the loop `γ · ω · γ⁻¹` at `f x` is in the
-image of `π₁(B, x)`. -/
-theorem joined_transport_mk_iff {x : B} (γ : Path (f x) k) (ω : Path k k) :
-    Joined (transport f ω ⟨(x, γ.toContinuousMap), γ.source, γ.target⟩)
-        ⟨(x, γ.toContinuousMap), γ.source, γ.target⟩ ↔
-      FundamentalGroup.fromPath (.mk ((γ.trans ω).trans γ.symm)) ∈
-        (FundamentalGroup.map f x).range := by
-  have key (ρ : Path x x) : (γ.trans ω).Homotopic ((ρ.map f.continuous).trans γ) ↔
+/-- For paths `γ` and `γ'` from `f x` to `k`, the points `(x, γ)` and `(x, γ')` of the homotopy
+fibre are joined by a path exactly when the class of the loop `γ · γ'⁻¹` at `f x` is in the image of
+`π₁(B, x)`. -/
+theorem joined_mk_iff_mem_range {x : B} (γ γ' : Path (f x) k) :
+    Joined (⟨(x, γ.toContinuousMap), γ.source, γ.target⟩ : MappingPathFiber f k)
+        ⟨(x, γ'.toContinuousMap), γ'.source, γ'.target⟩ ↔
+      FundamentalGroup.fromPath (.mk (γ.trans γ'.symm)) ∈ (FundamentalGroup.map f x).range := by
+  have key (ρ : Path x x) : γ.Homotopic ((ρ.map f.continuous).trans γ') ↔
       (Path.Homotopic.Quotient.mk (ρ.map f.continuous) : Path.Homotopic.Quotient _ _) =
-        .mk ((γ.trans ω).trans γ.symm) := by
+        .mk (γ.trans γ'.symm) := by
     rw [← Path.Homotopic.Quotient.eq, Path.Homotopic.Quotient.mk_trans (ρ.map f.continuous),
-      Path.Homotopic.Quotient.mk_trans (γ.trans ω), Path.Homotopic.Quotient.mk_symm]
+      Path.Homotopic.Quotient.mk_trans γ, Path.Homotopic.Quotient.mk_symm]
     constructor <;> intro h <;> simp [h, Path.Homotopic.Quotient.trans_assoc]
-  rw [transport_mk, joined_mk_iff]
+  rw [joined_mk_iff]
   simp only [key]
   constructor
   · rintro ⟨ρ, hρ⟩
@@ -460,6 +575,16 @@ theorem joined_transport_mk_iff {x : B} (γ : Path (f x) k) (ω : Path k k) :
     rw [FundamentalGroup.map_fromPath] at hg
     exact ⟨ρ, by simpa using congrArg FundamentalGroup.toPath hg⟩
 
+/-- **The loops whose transport fixes a path component.** Transport along a loop `ω` at `k` keeps
+`(x, γ)` in its path component exactly when the class of the loop `γ · ω · γ⁻¹` at `f x` is in the
+image of `π₁(B, x)`. -/
+theorem joined_transport_mk_iff {x : B} (γ : Path (f x) k) (ω : Path k k) :
+    Joined (transport f ω ⟨(x, γ.toContinuousMap), γ.source, γ.target⟩)
+        ⟨(x, γ.toContinuousMap), γ.source, γ.target⟩ ↔
+      FundamentalGroup.fromPath (.mk ((γ.trans ω).trans γ.symm)) ∈
+        (FundamentalGroup.map f x).range := by
+  rw [transport_mk, joined_mk_iff_mem_range]
+
 /-- Transport along a loop `ω` at `f x` keeps the point `x` with the constant path in its path
 component exactly when the class of `ω` is in the image of `π₁(B, x)`. -/
 theorem joined_transport_mk_refl_iff (x : B) (ω : Path (f x) (f x)) :
@@ -467,6 +592,76 @@ theorem joined_transport_mk_refl_iff (x : B) (ω : Path (f x) (f x)) :
       FundamentalGroup.fromPath (.mk ω) ∈ (FundamentalGroup.map f x).range := by
   refine (joined_transport_mk_iff f (Path.refl (f x)) ω).trans ?_
   simp
+
+variable {f} in
+/-- Let `f x = k`. For loops `ω` and `ω'` at `k`, the points `(x, ω)` and `(x, ω')` of the homotopy
+fibre are joined by a path exactly when the classes of `ω` and `ω'` are in the same left coset of
+the image of `π₁(B, x)`. The image acts on the right because of Mathlib's convention, where `p * q`
+is `q` followed by `p` (`FundamentalGroup.mul_def`). -/
+theorem joined_mk_cast_iff {x : B} (h : f x = k) (ω ω' : Path k k) :
+    Joined (⟨(x, (ω.cast h rfl).toContinuousMap), Path.source _, Path.target _⟩ :
+        MappingPathFiber f k)
+      ⟨(x, (ω'.cast h rfl).toContinuousMap), Path.source _, Path.target _⟩ ↔
+      (FundamentalGroup.fromPath (.mk ω) :
+          FundamentalGroup K k ⧸ (FundamentalGroup.mapOfEq f h).range) =
+        FundamentalGroup.fromPath (.mk ω') := by
+  subst h
+  -- By definition, `π₁` multiplies and inverts classes of loops by `Quotient.trans` and
+  -- `Quotient.symm` (`FundamentalGroup.mul_def` and `FundamentalGroup.inv_def`).
+  have hmul : (FundamentalGroup.fromPath (.mk ω'))⁻¹ * FundamentalGroup.fromPath (.mk ω) =
+      FundamentalGroup.fromPath (.mk (ω.trans ω'.symm)) := by
+    rw [Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_symm]
+    exact FundamentalGroup.mul_def
+  refine (joined_mk_iff_mem_range f _ _).trans ?_
+  rw [Path.cast_rfl_rfl, Path.cast_rfl_rfl, eq_comm, QuotientGroup.eq,
+    FundamentalGroup.mapOfEq_rfl, hmul]
+
+/-- **The path components of a homotopy fibre are cosets.** Let `f : B → K` be a map out of a
+path-connected space, and `f x = k`. The path components of the homotopy fibre of `f` over `k` are
+the left cosets of the image of `π₁(B, x)` in `π₁(K, k)`. The coset of the class of a loop `ω`
+corresponds to the component of `(x, ω)`. -/
+def quotientRangeEquivZerothHomotopy [PathConnectedSpace B] {x : B} (h : f x = k) :
+    FundamentalGroup K k ⧸ (FundamentalGroup.mapOfEq f h).range ≃
+      ZerothHomotopy (MappingPathFiber f k) :=
+  .ofBijective (fun c ↦ ⟦⟨(x, (c.out.toPath.out.cast h rfl).toContinuousMap),
+      Path.source _, Path.target _⟩⟧) <| by
+    refine ⟨fun c c' hc ↦ by simpa using (joined_mk_cast_iff h _ _).1 (Quotient.exact hc),
+      Quotient.ind fun q ↦ ?_⟩
+    -- A path `ρ` from `x` to the point under `q` gives the loop `f(ρ)` followed by the path of `q`.
+    let ρ : Path x q.val.1 := PathConnectedSpace.somePath x q.val.1
+    let ω : Path k k := ((ρ.map f.continuous).trans (toPath f k q)).cast h.symm rfl
+    refine ⟨(FundamentalGroup.fromPath (.mk ω) : FundamentalGroup K k), Quotient.sound ?_⟩
+    refine ((joined_mk_cast_iff h _ ω).2 (by simp)).trans ?_
+    have hq : q = ⟨(q.val.1, (toPath f k q).toContinuousMap), Path.source _, Path.target _⟩ :=
+      Subtype.ext (Prod.ext rfl (toContinuousMap_toPath f k q).symm)
+    have hω : ω.cast h rfl = (ρ.map f.continuous).trans (toPath f k q) := by
+      ext
+      simp only [ω, Path.cast_coe]
+    rw [hq, hω]
+    exact (joined_mk_iff f _ _).2 ⟨ρ, .refl _⟩
+
+/-- The coset of the class of a loop `ω` corresponds to the path component of `(x, ω)`. -/
+@[simp]
+theorem quotientRangeEquivZerothHomotopy_mk [PathConnectedSpace B] {x : B} (h : f x = k)
+    (ω : Path k k) :
+    quotientRangeEquivZerothHomotopy f h (FundamentalGroup.fromPath (.mk ω)) =
+      ⟦⟨(x, (ω.cast h rfl).toContinuousMap), Path.source _, Path.target _⟩⟧ := by
+  rw [quotientRangeEquivZerothHomotopy]
+  -- `rw` does not see that `Path.Homotopic.Quotient` is a quotient by definition, so
+  -- `Equiv.ofBijective_apply` is applied as a term.
+  refine (Equiv.ofBijective_apply _ _ _).trans
+    (Quotient.sound ((joined_mk_cast_iff h _ _).2 ?_))
+  simp
+
+variable {f} in
+/-- The homotopy fibre of a map `f` out of a path-connected space, over a point `k = f x`, is
+path-connected exactly when `f` is surjective on fundamental groups. -/
+theorem pathConnectedSpace_iff_surjective_mapOfEq [PathConnectedSpace B] {x : B} (h : f x = k) :
+    PathConnectedSpace (MappingPathFiber f k) ↔
+      Function.Surjective (FundamentalGroup.mapOfEq f h) := by
+  rw [pathConnectedSpace_iff_zerothHomotopy, ← MonoidHom.range_eq_top,
+    ← QuotientGroup.subsingleton_iff, (quotientRangeEquivZerothHomotopy f h).subsingleton_congr]
+  exact ⟨And.right, fun h' ↦ ⟨(quotientRangeEquivZerothHomotopy f h).symm.nonempty, h'⟩⟩
 
 /-- **Transport of a loop space is left multiplication on `π₁`.** For the inclusion of the point
 `k`, whose homotopy fibre is the loop space `Ω K k`, transport along a loop `ω` acts on the path

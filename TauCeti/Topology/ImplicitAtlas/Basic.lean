@@ -12,6 +12,7 @@ public import Mathlib.Topology.Maps.OpenQuotient
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 public import TauCeti.RepresentationTheory.Pi.External
 import Mathlib.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.Topology.Constructions.Basic
 import TauCeti.Topology.Homeomorph.Action
 
 /-!
@@ -359,6 +360,22 @@ abbrev footprintLift {I J : Finset A} (hIJ : I ⊆ J) (x : kuranishiZeroSet 𝒜
   ⟨𝒜.footprintMap hIJ (𝒜.liftToZeroSet I x),
     (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hIJ (𝒜.liftToZeroSet I x)).1 x.property⟩
 
+/-- The lift `ψ_IJ x` lifts the same point of `X` as `x`. -/
+@[simp]
+theorem footprintMap_footprintLift {I J : Finset A} (hIJ : I ⊆ J)
+    (x : kuranishiZeroSet 𝒜.kuranishi ∅ J) :
+    𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x) =
+      𝒜.footprintMap (Finset.empty_subset J) x :=
+  𝒜.footprintMap_footprintMap_mk (Finset.empty_subset I) hIJ (𝒜.liftToZeroSet I x) x.property
+
+/-- If `x ∈ Z_∅I` and `y ∈ Z_∅J` lift the same point of `X`, so do `x` and `ψ_IJ y`. -/
+theorem footprintMap_eq_footprintMap_footprintLift {I J : Finset A} (hIJ : I ⊆ J)
+    {x : kuranishiZeroSet 𝒜.kuranishi ∅ I} {y : kuranishiZeroSet 𝒜.kuranishi ∅ J}
+    (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset J) y) :
+    𝒜.footprintMap (Finset.empty_subset I) x =
+      𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ y) :=
+  h.trans (𝒜.footprintMap_footprintLift hIJ y).symm
+
 /-- If `x` and `x'` lift the same point of `X` to `X_J`, then `ψ_IJ x` and `ψ_IJ x'` lift it to
 `X_I`. -/
 theorem footprintMap_footprintLift_eq {I J : Finset A} (hIJ : I ⊆ J)
@@ -366,9 +383,7 @@ theorem footprintMap_footprintLift_eq {I J : Finset A} (hIJ : I ⊆ J)
     (h : 𝒜.footprintMap (Finset.empty_subset J) x = 𝒜.footprintMap (Finset.empty_subset J) x') :
     𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x) =
       𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x') :=
-  (𝒜.footprintMap_footprintMap_mk (Finset.empty_subset I) hIJ (𝒜.liftToZeroSet I x)
-    x.property).trans (h.trans (𝒜.footprintMap_footprintMap_mk (Finset.empty_subset I) hIJ
-      (𝒜.liftToZeroSet I x') x'.property).symm)
+  𝒜.footprintMap_eq_footprintMap_footprintLift hIJ ((𝒜.footprintMap_footprintLift hIJ x).trans h)
 
 /-- The footprint map `ψ_II` is the identity, so `U_II = X_I`. -/
 @[simp]
@@ -464,6 +479,15 @@ theorem mem_regLocus_of_footprintMap_eq {I J : Finset A} (h : I ⊆ J)
   obtain ⟨g, -, hg⟩ := (𝒜.footprintMap_eq_footprintMap_iff h x y).1 hxy
   exact hg ▸ 𝒜.act_mem_regLocus J g x hx
 
+/-- If `x ∈ Z_∅I` and `y ∈ Z_∅J` lift the same point of `X` and `x` is regular, then so is
+`ψ_IJ y`. -/
+theorem footprintLift_mem_regLocus {I J : Finset A} (hIJ : I ⊆ J)
+    {x : kuranishiZeroSet 𝒜.kuranishi ∅ I} {y : kuranishiZeroSet 𝒜.kuranishi ∅ J}
+    (hx : x.val ∈ 𝒜.regLocus I)
+    (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset J) y) :
+    (𝒜.footprintLift hIJ y).val ∈ 𝒜.regLocus I :=
+  𝒜.mem_regLocus_of_footprintMap_eq _ (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ h) hx
+
 /-- The images `U_IJ` of footprint maps with equal targets `J = J'` agree. -/
 theorem range_footprintMap_eq_of_eq {I J J' : Finset A} (h : I ⊆ J) (h' : I ⊆ J')
     (hJ : J = J') : range (𝒜.footprintMap h) = range (𝒜.footprintMap h') := by
@@ -502,6 +526,28 @@ image `U_IJ`, which is open in `X_I`. -/
 theorem isOpenMap_footprintMap {I J : Finset A} (h : I ⊆ J) : IsOpenMap (𝒜.footprintMap h) :=
   (𝒜.isOpen_range_footprintMap h).isOpenMap_subtypeVal.comp
     (𝒜.isOpenQuotientMap_footprintMap h).isOpenMap
+
+/-- The lift `x ∈ Z_∅J`, as a point of `Z_IJ`, depends continuously on `x`. -/
+theorem continuous_liftToZeroSet (I : Finset A) {J : Finset A} :
+    Continuous fun x : kuranishiZeroSet 𝒜.kuranishi ∅ J ↦ 𝒜.liftToZeroSet I x :=
+  continuous_subtypeVal.subtype_mk _
+
+/-- The map `ψ_IJ : Z_∅J → Z_∅I` on the lifts of the points of `X` is continuous. -/
+theorem continuous_footprintLift {I J : Finset A} (hIJ : I ⊆ J) :
+    Continuous (𝒜.footprintLift hIJ) :=
+  ((𝒜.continuous_footprintMap hIJ).comp (𝒜.continuous_liftToZeroSet I)).subtype_mk _
+
+/-- The map `ψ_IJ : Z_∅J → Z_∅I` on the lifts of the points of `X` is open. -/
+theorem isOpenMap_footprintLift {I J : Finset A} (hIJ : I ⊆ J) :
+    IsOpenMap (𝒜.footprintLift hIJ) := by
+  -- `Z_∅J`, as a subset of `Z_IJ`, is the preimage of `Z_∅I` under `ψ_IJ`, and `footprintLift` is
+  -- the restriction of `ψ_IJ` to it.
+  refine (𝒜.isOpenMap_footprintMap hIJ).of_comp_eq_comp (g := 𝒜.footprintLift hIJ)
+    (i := 𝒜.liftToZeroSet I) (j := Subtype.val)
+    (IsEmbedding.inclusion (kuranishiZeroSet_mono _ (Finset.empty_subset I) J)).isInducing
+    continuous_subtypeVal Subtype.val_injective rfl ?_
+  rintro x ⟨y, hy⟩
+  exact ⟨⟨x, (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hIJ x).2 (hy ▸ y.property)⟩, rfl⟩
 
 /-- **Regularity is open near a regular point.** Let `x ∈ Z_SJ` lie over the regular locus
 `X_S^reg`. Then there is a neighbourhood `W` of `x` in `X_J` such that every point `y ∈ W` of the

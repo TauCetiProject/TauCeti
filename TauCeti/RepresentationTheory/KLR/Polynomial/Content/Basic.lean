@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.CentralScalars
 public import TauCeti.RepresentationTheory.KLR.Sequence
-public import TauCeti.RingTheory.MvPolynomial.PermInvariant.FiberSubgroup
+public import TauCeti.RingTheory.MvPolynomial.PermInvariant.FiberSubgroup.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!

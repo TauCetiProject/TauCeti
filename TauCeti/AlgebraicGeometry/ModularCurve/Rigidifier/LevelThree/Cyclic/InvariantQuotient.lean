@@ -85,14 +85,11 @@ instance [IsAffine B] : IsAffine (cyclicInvariantQuotient B N) :=
 
 /-- The marked family has finite projection even at primes dividing N. -/
 instance isFinite_cyclicInvariantProjection : IsFinite (cyclicInvariantProjection B N) := by
-  have : LocallyOfFiniteType (gammaOneLevelThreeFamily B N).structureMap := by
-    let U := EllObj.universalLevelThree B
-    have : Smooth U.structureMap := SmoothOfRelativeDimension.smooth 1 _
-    rw [gammaOneLevelThreeFamily_structureMap]
-    -- As in isAffineHom_gammaOneLevelThreeFamily_structureMap, the source is the representing
-    -- scheme by gammaOneLevelThreeFamily_base, so the instances for the two factors apply.
-    exact inferInstanceAs
-      (LocallyOfFiniteType (((gammaOneRelRepData B N).rep U).hom ≫ U.structureMap))
+  have : Smooth (EllObj.universalLevelThree B).structureMap := SmoothOfRelativeDimension.smooth 1 _
+  have hD : (gammaOneRelRepData B N).HasProperty @LocallyOfFiniteType :=
+    (hasProperty_isFinite_gammaOneRelRepData B N).mono fun _ _ _ (_ : IsFinite _) ↦ inferInstance
+  have : LocallyOfFiniteType (gammaOneLevelThreeFamily B N).structureMap :=
+    hD.baseChangeFunctor_obj_rep_structureMap _ inferInstance
   exact isFinite_projection_of_locallyOfFiniteType
     (hasInvariantAffineCover_gammaOneLevelThreeBaseAction B N) _
     (gammaOneLevelThreeBaseAction_structureMap B N)

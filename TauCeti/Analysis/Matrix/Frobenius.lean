@@ -14,6 +14,7 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
@@ -75,6 +76,8 @@ and the inner product together.
   subspace stable under the conjugate transpose and orthogonal to it.
 * `Matrix.IsHermitian.frobenius_real_inner_eq_zero_of_conjTranspose_eq_neg` — a Hermitian and a
   skew-Hermitian matrix are orthogonal for the real inner product.
+* `Matrix.IsHermitian.frobenius_norm_mul_mul_sub_sq` — for a Hermitian `P`,
+  `‖P² X - X‖² = ‖P² X‖² + ‖X‖² - 2 ‖P X‖²`.
 * `Matrix.UnitaryGroup.frobenius_inner_mul_left` and
   `Matrix.UnitaryGroup.frobenius_inner_mul_right` — left and right unitary multiplication preserve
   the Frobenius inner product on rectangular matrices. The real versions are
@@ -164,7 +167,8 @@ and the inner product together.
   part `(X, Y) ↦ Re tr(X Yᴴ)` of the trace pairing as a symmetric positive-definite real bilinear
   form, equal to the real Frobenius inner product (`TauCeti.reTraceForm_eq_frobenius_real_inner`)
   and to a sum over the entries (`TauCeti.reTraceForm_eq_sum`). It is positive definite on every
-  real subspace (`TauCeti.posDef_reTraceForm_restrict`).
+  real subspace (`TauCeti.posDef_reTraceForm_restrict`), and unitary conjugation preserves it
+  (`TauCeti.reTraceForm_unitary_conj`).
 * `Matrix.frobenius_norm_mul_le_norm_mul_of_posSemidef_conjTranspose_mul_self_sub` and
   `Matrix.PosSemidef.frobenius_norm_sub_one_le_norm_mul_self_sub_one` — if `Aᴴ * A - Bᴴ * B` is
   positive semidefinite, then `‖B * X‖ ≤ ‖A * X‖` in Frobenius norm for rectangular `A`, `B`, `X`;
@@ -545,6 +549,15 @@ theorem IsHermitian.frobenius_real_inner_eq_zero_of_conjTranspose_eq_neg {A W : 
     (hA : A.IsHermitian) (hW : Wᴴ = -W) : ⟪A, W⟫_ℝ = 0 := by
   rw [frobenius_real_inner_eq_re_inner, frobenius_inner_eq_trace_conjTranspose_mul, hA.eq]
   exact hA.re_trace_mul_eq_zero_of_conjTranspose_eq_neg hW
+
+/-- For a Hermitian matrix `P`, the squared Frobenius distance between `X` and `P² X` is
+`‖P² X‖² + ‖X‖² - 2 ‖P X‖²`. -/
+theorem IsHermitian.frobenius_norm_mul_mul_sub_sq {P : Matrix m m 𝕜} (hP : P.IsHermitian)
+    (X : Matrix m n 𝕜) :
+    ‖P * (P * X) - X‖ ^ 2 = ‖P * (P * X)‖ ^ 2 + ‖X‖ ^ 2 - 2 * ‖P * X‖ ^ 2 := by
+  have hT : (mulLeftLinearMap n 𝕜 P).IsSymmetric := fun A B ↦ by
+    simpa only [hP.eq, mulLeftLinearMap_apply] using frobenius_inner_conjTranspose_mul_left P A B
+  simpa only [mulLeftLinearMap_apply] using hT.norm_apply_apply_sub_sq X
 
 /-- Left multiplication by a unitary matrix preserves the Frobenius inner product. -/
 @[simp↓]
@@ -1127,6 +1140,13 @@ theorem posDef_reTraceForm : (reTraceForm 𝕜 m n).toQuadraticMap.PosDef := by
 theorem posDef_reTraceForm_restrict (t : Submodule ℝ (Matrix m n 𝕜)) :
     ((reTraceForm 𝕜 m n).restrict t).toQuadraticMap.PosDef := fun X hX ↦
   posDef_reTraceForm 𝕜 m n X (Submodule.coe_eq_zero.not.mpr hX)
+
+/-- Unitary conjugation preserves `Re tr(X Yᴴ)`. -/
+@[simp↓]
+theorem reTraceForm_unitary_conj [DecidableEq n] (U : unitaryGroup n 𝕜) (X Y : Matrix n n 𝕜) :
+    reTraceForm 𝕜 n n ((U : Matrix n n 𝕜) * X * (U : Matrix n n 𝕜)ᴴ)
+      ((U : Matrix n n 𝕜) * Y * (U : Matrix n n 𝕜)ᴴ) = reTraceForm 𝕜 n n X Y := by
+  simp only [reTraceForm_eq_frobenius_real_inner, UnitaryGroup.frobenius_real_inner_conj]
 
 /-- For a skew-Hermitian matrix `Y` and any square matrix `N`, the pairing `Re tr(X Yᴴ)` of the
 skew-Hermitian part of `N` with `Y` is `-Re tr(Y N)`. -/

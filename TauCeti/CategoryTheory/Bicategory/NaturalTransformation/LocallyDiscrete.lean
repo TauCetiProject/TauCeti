@@ -48,6 +48,8 @@ systems.
   its compatibility with identities and composites, and
   `CategoryTheory.Pseudofunctor.mapNatTransId'`, `CategoryTheory.Pseudofunctor.mapNatTransComp'`
   for an identity or a composite known up to equality;
+* `CategoryTheory.Pseudofunctor.mapNatTransIsoOfCommSq`: its compatibility with commutative squares
+  of natural transformations;
 * `CategoryTheory.Pseudofunctor.mapNatIso`: the equivalence of pullbacks induced by a natural
   isomorphism;
 * `CategoryTheory.Pseudofunctor.pullbackIdHom`, `CategoryTheory.Pseudofunctor.pullbackIdInv`,
@@ -217,6 +219,32 @@ lemma mapNatTransComp_inv_as_app {f g h : Γ ⥤ Λ} (α : f ⟶ g) (β : g ⟶ 
       (F.mapComp' (α.app x.as).toLoc (β.app x.as).toLoc ((α ≫ β).app x.as).toLoc
         (by simp [← Quiver.Hom.comp_toLoc])).inv :=
   (rfl)
+
+/-- For a commutative square `t ≫ r = l ≫ b` of natural transformations, the isomorphism between the
+composites of the strong transformations induced by its sides, by the composition comparisons
+of `F`. -/
+def mapNatTransIsoOfCommSq {f g g' h : Γ ⥤ Λ} {t : f ⟶ g} {l : f ⟶ g'} {r : g ⟶ h} {b : g' ⟶ h}
+    (sq : CommSq t l r b) :
+    F.mapNatTrans t ≫ F.mapNatTrans r ≅ F.mapNatTrans l ≫ F.mapNatTrans b :=
+  (F.mapNatTransComp' t r (t ≫ r) rfl).symm ≪≫ F.mapNatTransComp' l b (t ≫ r) sq.w.symm
+
+@[simp]
+lemma mapNatTransIsoOfCommSq_hom_as_app {f g g' h : Γ ⥤ Λ} {t : f ⟶ g} {l : f ⟶ g'} {r : g ⟶ h}
+    {b : g' ⟶ h} (sq : CommSq t l r b) (x : LocallyDiscrete Γ) :
+    (F.mapNatTransIsoOfCommSq sq).hom.as.app x =
+      (F.isoMapOfCommSq (CommSq.mk (congr_app sq.w x.as)).toLoc).hom :=
+  -- The components of a composite of modifications are the composites of the components.
+  congrArg Iso.hom (F.isoMapOfCommSq_eq (CommSq.mk (congr_app sq.w x.as)).toLoc
+    ((t ≫ r).app x.as).toLoc rfl).symm
+
+@[simp]
+lemma mapNatTransIsoOfCommSq_inv_as_app {f g g' h : Γ ⥤ Λ} {t : f ⟶ g} {l : f ⟶ g'} {r : g ⟶ h}
+    {b : g' ⟶ h} (sq : CommSq t l r b) (x : LocallyDiscrete Γ) :
+    (F.mapNatTransIsoOfCommSq sq).inv.as.app x =
+      (F.isoMapOfCommSq (CommSq.mk (congr_app sq.w x.as)).toLoc).inv :=
+  -- As for `mapNatTransIsoOfCommSq_hom_as_app`.
+  congrArg Iso.inv (F.isoMapOfCommSq_eq (CommSq.mk (congr_app sq.w x.as)).toLoc
+    ((t ≫ r).app x.as).toLoc rfl).symm
 
 /-- A natural isomorphism `α : f ≅ g` induces an adjoint equivalence between the pullbacks
 `f.toPseudofunctor.comp F` and `g.toPseudofunctor.comp F` in the bicategory of pseudofunctors,
@@ -451,6 +479,21 @@ lemma pullbackCompInv_comp_naturality (θ : (f ⋙ g).toPseudofunctor.comp F ⟶
   exact (congrArg (· ≫ _) ((congrArg (θ.app y).toFunctor.map
     (pullbackCompInv_naturality_hom_app f g F φ Y)).trans ((θ.app y).toFunctor.map_id _))).trans
       (Category.id_comp _)
+
+/-- Composing with the restriction of `pullbackCompInv` along a functor `s` does not change the
+naturality isomorphisms of a strong transformation into `Cat`. -/
+lemma whiskerLeft_pullbackCompInv_comp_naturality_hom_app {Δ : Type*} [Category* Δ] (s : Δ ⥤ Γ)
+    {G : LocallyDiscrete Δ ⥤ᵖ Cat.{v₅, u₅}}
+    (θ : s.toPseudofunctor.comp ((f ⋙ g).toPseudofunctor.comp F) ⟶ G)
+    {x y : LocallyDiscrete Δ} (φ : x ⟶ y) (Y : F.obj ⟨g.obj (f.obj (s.obj x.as))⟩) :
+    ((s.toPseudofunctor.whiskerLeft (pullbackCompInv f g F) ≫ θ).naturality φ).hom.toNatTrans.app
+        Y = (θ.naturality φ).hom.toNatTrans.app Y := by
+  refine (StrongTrans.comp_naturality_hom_app
+    (s.toPseudofunctor.whiskerLeft (pullbackCompInv f g F)) θ φ Y).trans ?_
+  -- As in `pullbackCompInv_comp_naturality`.
+  exact (congrArg (· ≫ _) ((congrArg (θ.app y).toFunctor.map
+    (pullbackCompInv_naturality_hom_app f g F (s.map φ.as).toLoc Y)).trans
+      ((θ.app y).toFunctor.map_id _))).trans (Category.id_comp _)
 
 end Cat
 

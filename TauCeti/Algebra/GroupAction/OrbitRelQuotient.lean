@@ -104,6 +104,8 @@ equivariant maps and invariant subsets live in
   `K` acts on the space of `K`-orbits by translating representatives
   (`MulAction.orbitRel.Quotient.smul_mk`, `MulAction.orbitRel.Quotient.smul_comp_mk`,
   `MulAction.orbitRel.Quotient.smul_comp_prodMap_mk`), and its additive version.
+* `MulAction.orbitRel.Quotient.instIsPretransitiveOfSMulCommClass`: if the commuting action is
+  transitive, then so is the action on the space of `K`-orbits, and its additive version.
 * `TauCeti.AddAction.orbitRelQuotientEquivMultiplicative` and
   `TauCeti.MulAction.orbitRelQuotientEquivAdditive`: the canonical equivalences of orbit spaces
   identifying an action of `G` with the corresponding action of `Multiplicative G` or `Additive G`.
@@ -1030,6 +1032,18 @@ instance instMulActionOfSMulCommClass [Monoid L] [MulAction L Z] [SMulCommClass 
   mul_smul l l' q := by
     induction q using Quotient.inductionOn with
     | h z => rw [smul_mk, smul_mk, smul_mk, mul_smul]
+
+/-- A transitive action on `Z` commuting with the action of `K` descends to a transitive action on
+the space of `K`-orbits. For example, right multiplication of `G` on `H \ G` is transitive. -/
+@[to_additive /-- A transitive additive action on `Z` commuting with the additive action of `K`
+descends to a transitive additive action on the space of `K`-orbits. -/]
+instance instIsPretransitiveOfSMulCommClass [SMul L Z] [SMulCommClass L K Z]
+    [IsPretransitive L Z] : IsPretransitive L (orbitRel.Quotient K Z) where
+  exists_smul_eq p q := by
+    induction p, q using Quotient.inductionOn₂ with
+    | h z z' =>
+      obtain ⟨l, rfl⟩ := MulAction.exists_smul_eq L z z'
+      exact ⟨l, smul_mk l z⟩
 
 end MulAction.orbitRel.Quotient
 

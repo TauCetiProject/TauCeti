@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Groebner.Comprehensive.Parametric
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Comprehensive.System
+public import TauCeti.RingTheory.MvPolynomial.Groebner.Fiber
 import Mathlib.Data.Finsupp.PWO
 import Mathlib.RingTheory.MvPolynomial.Localization
 import TauCeti.RingTheory.Localization.Ideal
@@ -53,8 +55,12 @@ reduced Gröbner basis there.
 * `MonomialOrder.finite_range_standardMonomials_fiberIdeal` and
   `MonomialOrder.isConstructible_standardMonomialsStratum`: over a Noetherian ring, in finitely many
   variables, there are finitely many nonempty strata, and they are constructible.
+* `MonomialOrder.notMem_standardMonomials_fiberIdeal_iff_of_isHomogeneous`: the leading exponents of
+  the fibres of a homogeneous ideal are those of the nonzero specializations of its forms.
 * `MonomialOrder.exists_isChartNumerators_standardMonomialsStratum`: for a homogeneous ideal in
   finitely many variables, the strata carry reduced monic Gröbner bases on basic charts.
+* `MonomialOrder.isParametric_standardMonomialsStratum`: these bases give a parametric family
+  indexed by the minimal nonstandard monomials.
 * `MonomialOrder.isLocallyClosed_standardMonomialsStratum`: for a homogeneous ideal in finitely
   many variables, the strata are locally closed.
 
@@ -147,53 +153,30 @@ end Noetherian
 
 /-! ### Homogeneous ideals -/
 
-/-- Every nonstandard exponent `e` of the fibre ideal at `q` of a homogeneous ideal `I` is a reduced
-leading exponent of `I`: it is the leading exponent of the nonzero specialization of a form in `I`
-of degree `|e|`. -/
-private theorem mem_reducedLeadingExponents_of_notMem_standardMonomials
-    (hI : I.IsHomogeneous (homogeneousSubmodule σ A))
-    {e : σ →₀ ℕ} (he : e ∉ m.standardMonomials (I.fiberIdeal q)) :
-    e ∈ reducedLeadingExponents (algebraMap A q.asIdeal.ResidueField) I m := by
+/-- **Leading exponents of the fibres of a homogeneous ideal.** The leading exponents of the fibre
+ideal at `q` of a homogeneous ideal `I` are those of the nonzero specializations of the forms in
+`I`, and a leading exponent `e` comes from a form of degree `|e|`. -/
+theorem notMem_standardMonomials_fiberIdeal_iff_of_isHomogeneous
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ A)) {e : σ →₀ ℕ} :
+    e ∉ m.standardMonomials (I.fiberIdeal q) ↔
+      ∃ f ∈ I, f.IsHomogeneous e.degree ∧ map (algebraMap A q.asIdeal.ResidueField) f ≠ 0 ∧
+        m.degree (map (algebraMap A q.asIdeal.ResidueField) f) = e := by
   classical
+  rw [notMem_standardMonomials_fiberIdeal_iff]
+  refine ⟨?_, fun ⟨f, hf, _, h⟩ ↦ ⟨f, hf, h⟩⟩
+  rintro ⟨f, hf, hf0, rfl⟩
   set φ := algebraMap A q.asIdeal.ResidueField
-  let L := Localization.AtPrime q.asIdeal
-  let ρ := IsLocalRing.residue L
-  have hφ : ρ.comp (algebraMap A L) = φ := by
-    simp only [ρ, φ, ← IsLocalRing.ResidueField.algebraMap_eq]
-    exact (IsScalarTower.algebraMap_eq A L q.asIdeal.ResidueField).symm
-  rw [← Set.mem_compl_iff, ← m.image_degree_eq_compl_standardMonomials] at he
-  obtain ⟨g, ⟨hg, hg0⟩, rfl⟩ := he
-  -- Lift `g` to the local ring at `q` and clear its denominators.
-  have hJ : I.fiberIdeal q = (I.map (map (algebraMap A L))).map (map ρ) := by
-    rw [Ideal.map_map, Ideal.fiberIdeal_def]
-    exact congrArg (I.map ·) (RingHom.ext fun f ↦ (map_map _ _ f).symm)
-  rw [hJ] at hg
-  obtain ⟨g', hg', rfl⟩ := (Ideal.mem_map_iff_of_surjective _
-    (map_surjective _ IsLocalRing.residue_surjective)).1 hg
-  obtain ⟨r, hr, h⟩ := exists_map_eq_C_mul_of_subset_map (M := q.asIdeal.primeCompl)
-    (Set.finite_singleton g') (Set.singleton_subset_iff.2 hg')
-  obtain ⟨f, hf, hfg⟩ := h g' rfl
-  have hr0 : φ r ≠ 0 := fun h0 ↦ hr (Ideal.algebraMap_residueField_eq_zero.1 h0)
-  have hfφ : map φ f = C (φ r) * map ρ g' := by
-    rw [← hφ, ← map_map, hfg, map_mul, map_C, RingHom.comp_apply]
-  have hf0 : map φ f ≠ 0 := by
-    rw [hfφ]
-    exact mul_ne_zero (C_ne_zero.2 hr0) hg0
-  have hdeg : m.degree (map φ f) = m.degree (map ρ g') := by
-    rw [hfφ, ← smul_eq_C_mul, m.degree_smul_of_isRegular (IsUnit.mk0 _ hr0).isRegular]
-  rw [← hdeg]
   set e := m.degree (map φ f)
   -- Pass to the homogeneous component containing the leading monomial.
   have hcomp : map φ (homogeneousComponent e.degree f) =
       weightedHomogeneousComponent (1 : σ → ℕ) (Finsupp.weight (1 : σ → ℕ) e) (map φ f) := by
     rw [MvPolynomial.map_homogeneousComponent, homogeneousComponent, Finsupp.degree_eq_weight_one,
       Pi.one_def]
-  have hdeg' : m.degree (map φ (homogeneousComponent e.degree f)) = e := by
-    rw [hcomp, degree_weightedHomogeneousComponent_weight_degree]
-  refine mem_reducedLeadingExponents.mpr ⟨homogeneousComponent e.degree f,
-    homogeneousComponent_mem_of_mem hI hf _, hdeg'.symm, homogeneousComponent_isHomogeneous _ _, ?_⟩
-  rw [mem_support_iff, coeff_map, coeff_homogeneousComponent, ite_eq_left rfl, ← coeff_map]
-  exact m.leadingCoeff_ne_zero_iff.2 hf0
+  refine ⟨homogeneousComponent e.degree f, homogeneousComponent_mem_of_mem hI hf _,
+    homogeneousComponent_isHomogeneous _ _, ne_zero_iff.2 ⟨e, ?_⟩, ?_⟩
+  · rw [coeff_map, coeff_homogeneousComponent, ite_eq_left rfl, ← coeff_map]
+    exact m.leadingCoeff_ne_zero_iff.2 hf0
+  · rw [hcomp, degree_weightedHomogeneousComponent_weight_degree]
 
 /-- Let `e` be a nonstandard exponent of the fibre ideal at `q` of a homogeneous ideal `I`. Then `I`
 contains a polynomial whose coefficient at `e` does not vanish at `q` and whose other exponents are
@@ -212,8 +195,10 @@ private theorem exists_mem_coeff_notMem [Finite σ] (hI : I.IsHomogeneous (homog
       ⟨a, fun h ↦ ha.ne_zero (Ideal.algebraMap_residueField_eq_zero.2 h)⟩
   have hdiv := map_homogeneousSubmodule_eq_map_restrictSupport
     (algebraMap A q.asIdeal.ResidueField) I m (W := Eᶜ)
-    (fun _ hc ↦ mem_reducedLeadingExponents.mp
-      (mem_reducedLeadingExponents_of_notMem_standardMonomials hI hc)) (algebraMap A L) hunit
+    (fun _ hc ↦ by
+      obtain ⟨g, hg, hgc, hg0, rfl⟩ :=
+        (notMem_standardMonomials_fiberIdeal_iff_of_isHomogeneous hI).1 hc
+      exact ⟨g, hg, rfl, hgc, m.degree_mem_support hg0⟩) (algebraMap A L) hunit
     (I := I.map (map (algebraMap A L))) (fun f hf ↦ Ideal.mem_map_of_mem _ hf) e.degree
   obtain ⟨r, hr, hre⟩ := hdiv.le ⟨monomial e 1, isHomogeneous_monomial 1 rfl, rfl⟩
   have hre' : monomial e 1 - r ∈ I.map (map (algebraMap A L)) := Ideal.Quotient.eq.1 hre.symm
@@ -362,17 +347,51 @@ theorem exists_isChartNumerators_standardMonomialsStratum [Finite σ]
   rw [Finset.coe_image, Set.image_subset_iff]
   exact fun e he ↦ I.mul_mem_left _ (hfI e he)
 
+/-- On a set with constant fibre standard monomials, local reduced bases on basic charts
+in the reduced closure have the same leading exponents and give a parametric basis. -/
+theorem isParametric_of_isReducedGroebnerBasis {S : Set (PrimeSpectrum A)}
+    (hs : S ⊆ m.standardMonomialsStratum I E)
+    (h : ∀ p ∈ S, ∃ c : BasicCondition A, c.equations = PrimeSpectrum.vanishingIdeal S ∧
+      p ∈ c.carrier ∧ c.carrier ⊆ S ∧
+        ∃ H, m.IsReducedGroebnerBasis H (I.map (map c.coefficientMap))) :
+    m.IsParametric I S {e | Minimal (· ∉ E) e} := by
+  refine isParametric_iff.2 fun p hp ↦ ?_
+  obtain ⟨c, hc, hpc, hsub, H, hH⟩ := h p hp
+  refine ⟨c, hc, hpc, hsub, H, hH, ?_⟩
+  have hE := mem_standardMonomialsStratum.1 (hs hp)
+  rw [BasicCondition.fiberIdeal_eq_map_toResidueField hpc,
+    hH.isGroebnerBasis.standardMonomials_map _ (fun g hg _ ↦ (hH.monic g hg).isUnit_leadingCoeff)]
+    at hE
+  rw [hH.image_degree_eq_minimal, hE]
+
+/-- Chart numerators on a relatively open cover of a set with constant fibre standard
+monomials give a parametric basis indexed by the minimal nonstandard monomials. -/
+theorem isParametric_of_isChartNumerators {S : Set (PrimeSpectrum A)}
+    (hs : S ⊆ m.standardMonomialsStratum I E)
+    (h : ∀ p ∈ S, ∃ c : BasicCondition A, c.equations = PrimeSpectrum.vanishingIdeal S ∧
+      p ∈ c.carrier ∧ c.carrier ⊆ S ∧ ∃ G : Set (MvPolynomial σ A), c.IsChartNumerators m I G) :
+    m.IsParametric I S {e | Minimal (· ∉ E) e} := by
+  refine isParametric_of_isReducedGroebnerBasis hs fun p hp ↦ ?_
+  obtain ⟨c, hc, hpc, hsub, G, hG⟩ := h p hp
+  obtain ⟨H, hH, -⟩ := BasicCondition.isChartNumerators_iff.1 hG
+  exact ⟨c, hc, hpc, hsub, H, hH⟩
+
+/-- For a homogeneous ideal in finitely many variables, each standard monomial stratum is
+parametric, with leading exponents the minimal elements of the complement of the standard
+monomials. -/
+theorem isParametric_standardMonomialsStratum [Finite σ]
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ A)) :
+    m.IsParametric I (m.standardMonomialsStratum I E) {e | Minimal (· ∉ E) e} := by
+  refine isParametric_of_isChartNumerators (Set.Subset.refl _) fun p hp ↦ ?_
+  obtain ⟨c, hc, hpc, hsub, G, -, hG⟩ := exists_isChartNumerators_standardMonomialsStratum hI hp
+  exact ⟨c, hc, hpc, hsub, G, hG⟩
+
 /-- **The strata of a homogeneous ideal are locally closed.** For a homogeneous ideal of `A[σ]`,
 with `σ` finite, the primes at which the fibre ideal has a given set of standard monomials, or
 equivalently of leading exponents, form a locally closed subset of `Spec A`. -/
 theorem isLocallyClosed_standardMonomialsStratum [Finite σ]
     (hI : I.IsHomogeneous (homogeneousSubmodule σ A)) :
-    IsLocallyClosed (m.standardMonomialsStratum I E) := by
-  refine isLocallyClosed_iff_isLocallyClosedAt.2 fun q hq ↦ ?_
-  obtain ⟨c, hc, hqc, hsub, -⟩ := exists_isChartNumerators_standardMonomialsStratum hI hq
-  refine isLocallyClosedAt_iff_exists_inter_closure_subset.2
-    ⟨_, (PrimeSpectrum.basicOpen c.inequation).isOpen.mem_nhds (BasicCondition.mem_carrier.1 hqc).2,
-      fun p ⟨hp, hpS⟩ ↦ hsub (BasicCondition.mem_carrier.2 ⟨?_, hp⟩)⟩
-  rwa [← PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure, ← hc] at hpS
+    IsLocallyClosed (m.standardMonomialsStratum I E) :=
+  (isParametric_standardMonomialsStratum hI).isLocallyClosed
 
 end MonomialOrder

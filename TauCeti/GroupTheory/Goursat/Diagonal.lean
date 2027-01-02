@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Graph
 public import Mathlib.GroupTheory.Goursat
 public import Mathlib.GroupTheory.SemidirectProduct
 
@@ -38,6 +39,8 @@ conjugation. The isomorphism sends `(g, h)` to `(g * h⁻¹, h)`.
   diagonal.
 * `Subgroup.eqLocus_mk_goursatFst`: a subgroup `H` that contains the diagonal consists of the pairs
   with equal images in `G ⧸ H.goursatFst`.
+* `Subgroup.mem_normalizer_graph_id_iff`: a pair `(a, b)` normalizes the diagonal exactly when
+  `a * b⁻¹` is central.
 -/
 
 public section
@@ -57,6 +60,20 @@ subgroup of `G`. -/
 theorem normal_goursatFst_of_diagonal {H : Subgroup (G × G)} (hH : ∀ g : G, (g, g) ∈ H) :
     H.goursatFst.Normal :=
   normal_goursatFst fun g ↦ ⟨⟨(g, g), hH g⟩, rfl⟩
+
+/-- A pair `(a, b)` normalizes the diagonal of `G × G`, which is the graph of the identity, exactly
+when `a * b⁻¹` is central in `G`. -/
+theorem mem_normalizer_graph_id_iff {p : G × G} :
+    p ∈ normalizer ((MonoidHom.id G).graph : Set (G × G)) ↔ p.1 * p.2⁻¹ ∈ center G := by
+  have key (g h : G) : p.1 * g * p.1⁻¹ = p.2 * h * p.2⁻¹ ↔
+      p.2⁻¹ * p.1 * g = h * (p.2⁻¹ * p.1) := by
+    rw [mul_inv_eq_iff_eq_mul, mul_assoc p.2⁻¹, inv_mul_eq_iff_eq_mul]
+    simp only [mul_assoc]
+  rw [(inferInstance : (center G).Normal).mem_comm_iff, mem_normalizer_iff, mem_center_iff]
+  simp only [MonoidHom.mem_graph, MonoidHom.id_apply, Prod.forall, Prod.fst_mul, Prod.snd_mul,
+    Prod.fst_inv, Prod.snd_inv, key]
+  refine ⟨fun h g ↦ ((h g g).1 rfl).symm, fun h a b ↦ ?_⟩
+  rw [← h a, mul_left_inj]
 
 /-- A pair has equal images in `G ⧸ N` exactly when `g * h⁻¹ ∈ N`. Not `@[simp]`:
 `MonoidHom.mem_eqLocus` already rewrites the left-hand side to `(g : G ⧸ N) = h`. -/

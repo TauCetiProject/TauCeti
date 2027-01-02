@@ -11,7 +11,7 @@ import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
-import TauCeti.MeasureTheory.Group.OrbitImage
+import TauCeti.MeasureTheory.Group.Orbit.Image
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!

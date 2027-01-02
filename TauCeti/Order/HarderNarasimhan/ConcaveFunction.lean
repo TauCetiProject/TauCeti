@@ -55,7 +55,8 @@ The results on series hold over an ordered field.
 * `Multiset.concaveOn_hnPolygon`: concavity on `[0, total rank]`.
 * `Multiset.hnPolygon_le_hnPolygon_iff`: for equal total ranks and nonnegative ranks in the
   lower list, the order of polygons is the
-  order of the functions `hnExcess`.
+  order of the functions `hnExcess`. `Multiset.add_hnPolygon_le_add_hnPolygon_iff` is the version
+  for polygons raised by constants.
 * `TauCeti.RankDegree.degree_sub_le_hnPolygon`: for a series `p` with semistable steps and `c`
   between its ends, the point `(rank c - rank p.head, degree c - degree p.head)` lies on or below
   the polygon of the pieces of `p`.
@@ -462,12 +463,13 @@ theorem concaveOn_hnPolygon (M : Multiset (𝕜 × 𝕜)) :
   refine (add_le_add h₁ h₂).trans_eq (Eq.trans ?_ ht)
   linear_combination hnExcess M t * hab
 
-/-- **The order of polygons.** For two lists of pieces of the same total rank, one polygon lies
-below the other if and only if its excess over every slope is at most that of the other. Only the
-ranks of the lower list `M` must be nonnegative. -/
-theorem hnPolygon_le_hnPolygon_iff (hM : ∀ p ∈ M, 0 ≤ p.1)
-    (h : (M.map Prod.fst).sum = (N.map Prod.fst).sum) :
-    hnPolygon M ≤ hnPolygon N ↔ hnExcess M ≤ hnExcess N := by
+/-- **The order of polygons, with vertical shifts.** For two lists of pieces of the same total rank,
+the polygon of `M` raised by `a` lies below that of `N` raised by `b` if and only if the same holds
+for the excesses over every slope. Only the ranks of the lower list `M` must be nonnegative. -/
+theorem add_hnPolygon_le_add_hnPolygon_iff (hM : ∀ p ∈ M, 0 ≤ p.1)
+    (h : (M.map Prod.fst).sum = (N.map Prod.fst).sum) (a b : 𝕜) :
+    (∀ x, a + hnPolygon M x ≤ b + hnPolygon N x) ↔
+      ∀ t, a + hnExcess M t ≤ b + hnExcess N t := by
   constructor
   · intro hle t
     obtain ⟨A, B, rfl, hA, hB⟩ := exists_eq_add_forall_lt_and_forall_le M Prod.snd t
@@ -482,8 +484,7 @@ theorem hnPolygon_le_hnPolygon_iff (hM : ∀ p ∈ M, 0 ≤ p.1)
     dsimp only at h₂
     rw [hnExcess_add, hnExcess_of_forall_le fun a ha ↦ (hA a ha).le,
       hnExcess_eq_zero_of_forall_le hB]
-    rw [add_zero, sub_le_iff_le_add', ← h₁]
-    exact h₃.trans h₂
+    linear_combination h₂ + h₃ - h₁
   · intro hle x
     have hx : 0 ≤ max 0 (min x (M.map Prod.fst).sum) := le_max_left _ _
     have hxM : max 0 (min x (M.map Prod.fst).sum) ≤ (M.map Prod.fst).sum :=
@@ -491,8 +492,17 @@ theorem hnPolygon_le_hnPolygon_iff (hM : ∀ p ∈ M, 0 ≤ p.1)
     rw [← hnPolygon_max_min M, ← hnPolygon_max_min N, ← h]
     obtain ⟨t, ht⟩ := (isLeast_hnPolygon (M := N) hx (hxM.trans_eq h)).1
     dsimp only at ht
-    rw [← ht]
-    exact ((isLeast_hnPolygon hx hxM).2 ⟨t, rfl⟩).trans (add_le_add le_rfl (hle t))
+    have h₁ := (isLeast_hnPolygon hx hxM).2 ⟨t, rfl⟩
+    dsimp only at h₁
+    linear_combination h₁ + hle t + ht
+
+/-- **The order of polygons.** For two lists of pieces of the same total rank, one polygon lies
+below the other if and only if its excess over every slope is at most that of the other. Only the
+ranks of the lower list `M` must be nonnegative. -/
+theorem hnPolygon_le_hnPolygon_iff (hM : ∀ p ∈ M, 0 ≤ p.1)
+    (h : (M.map Prod.fst).sum = (N.map Prod.fst).sum) :
+    hnPolygon M ≤ hnPolygon N ↔ hnExcess M ≤ hnExcess N := by
+  simpa only [zero_add, Pi.le_def] using add_hnPolygon_le_add_hnPolygon_iff hM h 0 0
 
 end Multiset
 

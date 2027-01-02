@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
+import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
 # Essential images of object properties
@@ -22,11 +24,16 @@ finds which values of a fully faithful functor it contains.
 
 * `CategoryTheory.ObjectProperty.prop_map_obj_iff`: for `F` fully faithful and `P` closed under
   isomorphisms, `F.obj X` lies in `P.map F` exactly when `X` lies in `P`.
+* `CategoryTheory.ObjectProperty.prop_retractClosure_map_obj_iff`: for `F` fully faithful and `P`
+  stable under retracts, `F.obj X` is a retract of an object of `P.map F` exactly when `X` lies in
+  `P`.
 * `CategoryTheory.ObjectProperty.map_id`, `CategoryTheory.ObjectProperty.map_comp`: the essential
   images under an identity functor and under a composite.
 * `CategoryTheory.ObjectProperty.map_sup`: the essential image of a union of classes.
 * `CategoryTheory.ObjectProperty.map_congr`: functors with isomorphic values on the objects of `P`
   have the same essential image of `P`.
+* `CategoryTheory.ObjectProperty.prop_map_ι_iff`: the essential image under the inclusion of a full
+  subcategory which is closed under isomorphisms.
 -/
 
 public section
@@ -41,6 +48,15 @@ lies in the essential image of `P` exactly when `X` lies in `P`. -/
 theorem prop_map_obj_iff [P.IsClosedUnderIsomorphisms] (F : C ⥤ D) [F.Full] [F.Faithful] {X : C} :
     P.map F (F.obj X) ↔ P X :=
   ⟨fun ⟨_, hY, ⟨e⟩⟩ ↦ P.prop_of_iso (F.preimageIso e) hY, P.prop_map_obj F⟩
+
+/-- For a fully faithful functor `F` and a property `P` stable under retracts, the object `F.obj X`
+is a retract of an object in the essential image of `P` exactly when `X` lies in `P`. -/
+@[simp]
+theorem prop_retractClosure_map_obj_iff [P.IsStableUnderRetracts] (F : C ⥤ D) [F.Full]
+    [F.Faithful] {X : C} : (P.map F).retractClosure (F.obj X) ↔ P X :=
+  ⟨fun ⟨_, ⟨_, hY, ⟨i⟩⟩, ⟨r⟩⟩ ↦ P.prop_of_retract
+    ((Functor.FullyFaithful.ofFullyFaithful F).preimageRetract (r.trans i.symm.retract)) hY,
+    fun hX ↦ le_retractClosure _ _ (P.prop_map_obj F hX)⟩
 
 /-- The essential image of an isomorphism-invariant property under the identity functor is the
 property itself. -/
@@ -72,5 +88,29 @@ theorem map_congr {F G : C ⥤ D} (h : ∀ X, P X → Nonempty (F.obj X ≅ G.ob
   ext Y
   exact ⟨fun ⟨X, hX, ⟨e⟩⟩ ↦ ⟨X, hX, (h X hX).map fun i ↦ i.symm ≪≫ e⟩,
     fun ⟨X, hX, ⟨e⟩⟩ ↦ ⟨X, hX, (h X hX).map fun i ↦ i ≪≫ e⟩⟩
+
+section FullSubcategory
+
+variable {P} {Q : ObjectProperty P.FullSubcategory}
+
+/-- Let `P.FullSubcategory` be a full subcategory which is closed under isomorphisms, and let `Q` be
+an isomorphism-invariant property of its objects. An object `X` of the ambient category lies in the
+essential image of `Q` under the inclusion exactly when `X` belongs to the full subcategory and
+satisfies `Q` there. -/
+theorem prop_map_ι_iff [P.IsClosedUnderIsomorphisms] [Q.IsClosedUnderIsomorphisms] {X : C} :
+    Q.map P.ι X ↔ ∃ h : P X, Q ⟨X, h⟩ :=
+  ⟨fun ⟨Y, hY, ⟨e⟩⟩ ↦ ⟨P.prop_of_iso e Y.property, Q.prop_of_iso (P.isoMk e) hY⟩,
+    fun ⟨_, hX⟩ ↦ Q.prop_map_obj P.ι hX⟩
+
+/-- If a full subcategory is stable under retracts, and so is a property of its objects, then the
+essential image of the property under the inclusion is stable under retracts. -/
+instance isStableUnderRetracts_map_ι [P.IsStableUnderRetracts] [Q.IsStableUnderRetracts] :
+    (Q.map P.ι).IsStableUnderRetracts where
+  of_retract r hY := by
+    obtain ⟨h, hY⟩ := prop_map_ι_iff.mp hY
+    exact prop_map_ι_iff.mpr ⟨P.prop_of_retract r h, Q.prop_of_retract (Y := ⟨_, h⟩)
+      (P.fullyFaithfulι.preimageRetract r) hY⟩
+
+end FullSubcategory
 
 end CategoryTheory.ObjectProperty

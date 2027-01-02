@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.MeasureTheory.Measure.Prokhorov
-import TauCeti.Topology.ContinuousMap.Bounded.LipschitzApprox
+import TauCeti.Topology.ContinuousMap.Bounded.Lipschitz.Approx
 
 /-!
 # Filter operations for convergence in distribution
@@ -40,7 +40,8 @@ the laws also carries the limit law, and the mapping theorem: convergence in dis
 preserved by maps continuous at almost every point of the limit law, and reflected by closed
 embeddings and by inducing maps. Convergence in distribution of two families that are independent at
 each index, to independent limits, gives convergence of the pairs. A uniform bound on a higher
-moment also gives convergence of the moments of a continuous function of the random variables.
+moment also gives convergence of the moments of a continuous function of the random variables, and
+along a nontrivial filter a uniform bound on a moment makes the same moment of the limit finite.
 
 ## Main statements
 
@@ -50,6 +51,8 @@ moment also gives convergence of the moments of a continuous function of the ran
 * `MeasureTheory.TendstoInDistribution.tendsto_integral_comp_of_bound` — an eventual uniform
   bound on a moment of order `p > 1` of a continuous real function gives convergence of its
   expectations.
+* `MeasureTheory.TendstoInDistribution.memLp_comp_of_bound` — an eventual uniform bound on the
+  `Lᵖ` seminorms of a continuous function puts this function of the limit in `Lᵖ`.
 * `MeasureTheory.TendstoInDistribution.comp_tendsto` — precompose the index along a filter limit.
 * `MeasureTheory.tendstoInDistribution_const_iff` — constant random variables converge in
   distribution exactly when the constants converge.
@@ -505,22 +508,38 @@ theorem TendstoInDistribution.tendsto_integral_comp_of_bound {l : Filter ι} {X 
     {Z : Ω' → E} (h : TendstoInDistribution X l Z μ μ') {G : E → ℝ} (hG : Continuous G)
     {p : ℝ} (hp : 1 < p) {M : ℝ≥0} (hM : ∀ᶠ i in l, eLpNorm (G ∘ X i) (.ofReal p) (μ i) ≤ M) :
     Tendsto (fun i ↦ ∫ ω, G (X i ω) ∂μ i) l (𝓝 (∫ ω, G (Z ω) ∂μ')) := by
-  have hp0 : 0 < p := one_pos.trans hp
-  have hlint (ν : Measure E) : ∫⁻ x, ‖G x‖ₑ ^ p ∂ν = eLpNorm G (.ofReal p) ν ^ p := by
-    simpa only [ENNReal.toReal_ofReal hp0.le] using lintegral_rpow_enorm_eq_eLpNorm_rpow
-      (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top hG.aestronglyMeasurable (μ := ν)
   have hlim := TauCeti.tendsto_integral_of_rpow_bound hG
     ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h.tendsto) hp
     (C := M ^ p) (hM.mono fun i hi ↦ by
-      rw [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-        Measure.coe_toProbabilityMeasure,
-        hlint, eLpNorm_map_measure hG.aestronglyMeasurable (h.forall_aemeasurable i),
-        ENNReal.coe_rpow_of_nonneg _ hp0.le]
-      gcongr)
+      rw [ENNReal.coe_rpow_of_nonneg _ (one_pos.trans hp).le]
+      exact TauCeti.lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le (one_pos.trans hp)
+        (h.forall_aemeasurable i) hi)
   simpa only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     Measure.coe_toProbabilityMeasure, integral_map (h.forall_aemeasurable _)
       hG.aestronglyMeasurable, integral_map h.aemeasurable_limit hG.aestronglyMeasurable]
     using hlim
+
+/-- **Limits in distribution inherit bounded moments.** Along random variables `X i` converging in
+distribution to `Z` along a nontrivial filter, an eventual uniform bound on the `Lᵖ` seminorms of
+`G ∘ X i`, for a continuous function `G`, puts `G ∘ Z` in `Lᵖ`. -/
+theorem TendstoInDistribution.memLp_comp_of_bound
+    {ι Ω Ω' E : Type*} [MeasurableSpace Ω] [TopologicalSpace Ω] [OpensMeasurableSpace Ω]
+    {S : ι → Type*} {mS : ∀ i, MeasurableSpace (S i)} {P : ∀ i, Measure (S i)}
+    [∀ i, IsProbabilityMeasure (P i)] {mΩ' : MeasurableSpace Ω'} {P' : Measure Ω'}
+    [IsProbabilityMeasure P'] {l : Filter ι} [l.NeBot] {X : ∀ i, S i → Ω} {Z : Ω' → Ω}
+    (h : TendstoInDistribution X l Z P P') [SeminormedAddCommGroup E]
+    [SecondCountableTopologyEither Ω E] {G : Ω → E} (hG : Continuous G) {p : ℝ} {M : ℝ≥0}
+    (hM : ∀ᶠ i in l, eLpNorm (G ∘ X i) (.ofReal p) (P i) ≤ M) :
+    MemLp (G ∘ Z) (.ofReal p) P' := by
+  rcases le_or_gt p 0 with hp | hp
+  · rw [ENNReal.ofReal_of_nonpos hp, memLp_zero_iff]
+    exact ⟨hG.aestronglyMeasurable.comp_aemeasurable h.aemeasurable_limit, measure_lt_top _ _⟩
+  refine (memLp_map_measure_iff hG.aestronglyMeasurable h.aemeasurable_limit).1 ?_
+  exact hG.memLp_of_tendsto_of_rpow_bound
+    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h.tendsto)
+    (C := M ^ p) (hM.mono fun i hi ↦ by
+      rw [ENNReal.coe_rpow_of_nonneg _ hp.le]
+      exact TauCeti.lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le hp (h.forall_aemeasurable i) hi)
 
 section BoundedInProbability
 

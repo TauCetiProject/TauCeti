@@ -16,10 +16,11 @@ import TauCeti.RepresentationTheory.Intertwining
 For families of representations `ρ i` and `σ i` of a monoid `G`, Mathlib forms the direct-sum
 representations `Representation.directSum ρ` and `Representation.directSum σ`. This file makes
 the direct sum functorial in intertwining maps, and reindexes a direct sum of representations
-along an equivalence of index types. It also includes each summand into the direct sum, maps out
-of the direct sum by intertwining maps out of the summands, and transports a direct-sum
-decomposition along an equivalence to an internal decomposition into subrepresentations. None of
-these constructions involves the group algebra, so the scalars only need to form a semiring.
+along an equivalence of index types. It also projects the direct sum to each summand, includes each
+summand into the direct sum, maps out of the direct sum by intertwining maps out of the summands,
+and transports a direct-sum decomposition along an equivalence to an internal decomposition into
+subrepresentations. None of these constructions involves the group algebra, so the scalars only need
+to form a semiring.
 
 ## Main definitions
 
@@ -29,14 +30,22 @@ these constructions involves the group algebra, so the scalars only need to form
   equivalence of index types; its underlying linear equivalence is `DirectSum.lequivCongrLeft`.
 * `Representation.IntertwiningMap.lof`: the inclusion of a summand into a direct sum of
   representations; its underlying linear map is `DirectSum.lof`.
+* `Representation.IntertwiningMap.component`: the projection of a direct sum of representations to
+  a summand; its underlying linear map is `DirectSum.component`.
 * `Representation.IntertwiningMap.directSumToModule`: the intertwining map out of a direct sum of
   representations given by intertwining maps out of the summands; its underlying linear map is
   `DirectSum.toModule`.
+* `Representation.IntertwiningMap.directSumComponentLinearEquiv`: over a commutative semiring, if
+  all summands but one receive no nonzero intertwining map from `τ`, then the intertwining maps from
+  `τ` into the direct sum are those into the remaining summand.
 
 ## Main results
 
 * `Representation.Equiv.exists_isInternal`: a representation equivalent to a direct sum of
   representations `σ i` is the internal direct sum of subrepresentations equivalent to the `σ i`.
+* `Representation.IntertwiningMap.finrank_directSum_eq_of_forall_ne`: if only the summand `σ i₀`
+  receives nonzero intertwining maps from `τ`, the intertwining maps from `τ` into the direct sum
+  have the same dimension as those into `σ i₀`.
 -/
 
 public section
@@ -141,6 +150,40 @@ theorem directSumEquivCongrLeft_symm_lof [DecidableEq ι] [DecidableEq κ] (j : 
 
 end Reindex
 
+section Component
+
+variable (ρ : ∀ i, Representation k G (V i))
+
+/-- **The projection to a summand** of a direct sum of representations. The underlying linear map
+is `DirectSum.component`. -/
+def IntertwiningMap.component (i : ι) : IntertwiningMap (directSum ρ) (ρ i) where
+  toLinearMap := DirectSum.component k ι V i
+  isIntertwining' g := by
+    ext x
+    simp [directSum_apply, ← DirectSum.apply_eq_component]
+
+@[simp]
+theorem IntertwiningMap.component_toLinearMap (i : ι) :
+    (IntertwiningMap.component ρ i).toLinearMap = DirectSum.component k ι V i :=
+  (rfl)
+
+@[simp]
+theorem IntertwiningMap.component_apply (i : ι) (x : ⨁ i, V i) :
+    IntertwiningMap.component ρ i x = x i :=
+  (rfl)
+
+/-- Projecting a direct sum of intertwining maps to summand `i` gives the map of index `i` after the
+projection to summand `i`. -/
+@[simp]
+theorem IntertwiningMap.component_comp_directSumMap {ρ : ∀ i, Representation k G (V i)}
+    {σ : ∀ i, Representation k G (W i)} (f : ∀ i, IntertwiningMap (ρ i) (σ i)) (i : ι) :
+    (IntertwiningMap.component σ i).comp (directSumMap f) =
+      (f i).comp (IntertwiningMap.component ρ i) :=
+  ext <| LinearMap.ext fun x ↦ by
+    simp only [toLinearMap_apply, comp_apply, component_apply, directSumMap_apply]
+
+end Component
+
 section Internal
 
 variable [DecidableEq ι]
@@ -165,6 +208,22 @@ variable (ρ : ∀ i, Representation k G (V i)) in
 theorem IntertwiningMap.lof_apply (i : ι) (v : V i) :
     IntertwiningMap.lof ρ i v = DirectSum.lof k ι V i v :=
   (rfl)
+
+variable (ρ : ∀ i, Representation k G (V i)) in
+/-- The projection to a summand is a left inverse of its inclusion. -/
+@[simp]
+theorem IntertwiningMap.component_comp_lof_same (i : ι) :
+    (IntertwiningMap.component ρ i).comp (IntertwiningMap.lof ρ i) = IntertwiningMap.id (ρ i) := by
+  ext v
+  simp
+
+variable (ρ : ∀ i, Representation k G (V i)) in
+/-- The projection to a summand vanishes on the other summands. -/
+@[simp]
+theorem IntertwiningMap.component_comp_lof_of_ne {i j : ι} (h : i ≠ j) :
+    (IntertwiningMap.component ρ i).comp (IntertwiningMap.lof ρ j) = 0 := by
+  ext v
+  simp [← DirectSum.apply_eq_component, DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ h]
 
 variable (ρ : ∀ i, Representation k G (V i)) in
 /-- The inclusion of a summand into a direct sum of representations is injective. -/
@@ -242,3 +301,61 @@ theorem Equiv.exists_isInternal {U : Type*} [AddCommMonoid U] [Module k U]
 end Internal
 
 end Representation
+
+namespace Representation.IntertwiningMap
+
+variable {k G V ι : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+  {W : ι → Type*} [∀ i, AddCommMonoid (W i)] [∀ i, Module k (W i)]
+  {τ : Representation k G V} {σ : ∀ i, Representation k G (W i)}
+
+/-- **Intertwining maps into a direct sum with a single contributing summand.** If every
+intertwining map from `τ` to `σ i` is zero for `i ≠ i₀`, then the intertwining maps from `τ` to the
+direct sum of the `σ i` are those to `σ i₀`, by projection onto that summand. The index type may be
+infinite, and `τ` need not be finitely generated. -/
+noncomputable def directSumComponentLinearEquiv (i₀ : ι)
+    (h : ∀ i ≠ i₀, ∀ f : IntertwiningMap τ (σ i), f = 0) :
+    IntertwiningMap τ (directSum σ) ≃ₗ[k] IntertwiningMap τ (σ i₀) := by
+  classical
+  exact
+    { toFun f := (component σ i₀).comp f
+      map_add' f g := by simp only [comp_add]
+      map_smul' c f := by simp only [comp_smul, RingHom.id_apply]
+      invFun f := (lof σ i₀).comp f
+      left_inv f := by
+        -- The coordinates of `f` other than `i₀` vanish, so `f` lands in the summand `i₀`.
+        refine ext <| LinearMap.ext fun x ↦ DFinsupp.ext fun i ↦ ?_
+        by_cases hi : i = i₀
+        · subst hi
+          simp [DirectSum.lof_apply, ← DirectSum.apply_eq_component]
+        · simpa [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hi] using
+            congr($(h i hi ((component σ i).comp f)) x).symm
+      right_inv f := by
+        ext x
+        simp }
+
+/-- `directSumComponentLinearEquiv` is composition with the projection onto the summand. -/
+@[simp]
+theorem directSumComponentLinearEquiv_apply (i₀ : ι)
+    (h : ∀ i ≠ i₀, ∀ f : IntertwiningMap τ (σ i), f = 0) (f : IntertwiningMap τ (directSum σ)) :
+    directSumComponentLinearEquiv i₀ h f = (component σ i₀).comp f :=
+  (rfl)
+
+/-- The inverse of `directSumComponentLinearEquiv` is composition with the inclusion of the
+summand. -/
+@[simp]
+theorem directSumComponentLinearEquiv_symm_apply [DecidableEq ι] (i₀ : ι)
+    (h : ∀ i ≠ i₀, ∀ f : IntertwiningMap τ (σ i), f = 0) (f : IntertwiningMap τ (σ i₀)) :
+    (directSumComponentLinearEquiv i₀ h).symm f = (lof σ i₀).comp f := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext x
+  simp
+
+/-- If every intertwining map from `τ` to `σ i` is zero for `i ≠ i₀`, then the intertwining maps
+from `τ` to the direct sum of the `σ i` have the same dimension as those to `σ i₀`. -/
+theorem finrank_directSum_eq_of_forall_ne (i₀ : ι)
+    (h : ∀ i ≠ i₀, ∀ f : IntertwiningMap τ (σ i), f = 0) :
+    Module.finrank k (IntertwiningMap τ (directSum σ)) =
+      Module.finrank k (IntertwiningMap τ (σ i₀)) :=
+  (directSumComponentLinearEquiv i₀ h).finrank_eq
+
+end Representation.IntertwiningMap

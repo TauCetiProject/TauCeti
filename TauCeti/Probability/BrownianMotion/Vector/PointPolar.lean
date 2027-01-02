@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.ClosureRange
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.BrownianMotion.Vector.Law
 import TauCeti.Probability.Distributions.Gaussian.NullSets
+import TauCeti.Topology.Order.Interval.Compact
 import TauCeti.Topology.Semicontinuity.CompactInfimum
 import TauCeti.Topology.Separation.Hausdorff
 
@@ -66,7 +67,6 @@ at a dense sequence of times in `[0, T]`. -/
 private theorem closure_range_denseSeq {X : Type*} [TopologicalSpace X] [T2Space X] {x : ℝ≥0 → X}
     (hx : Continuous x) (T : ℝ≥0) :
     closure (range fun n ↦ x (denseSeq (Iic T) n)) = x '' Iic T := by
-  have : CompactSpace (Iic T) := isCompact_iff_compactSpace.mp (Icc_bot (a := T) ▸ isCompact_Icc)
   exact ((denseRange_denseSeq (Iic T)).closure_range_comp (hx.comp continuous_subtypeVal)).trans
     (image_eq_range x (Iic T)).symm
 
@@ -157,8 +157,6 @@ private theorem lintegral_volume_image_lt_top (hW : IsBrownian W P) (T : ℝ≥0
     filter_upwards [hW.ae_continuous, hW.toIsPreBrownian.eval_zero_ae_eq_zero] with ω hc h0
     have hbdd {f : ℝ≥0 → ℝ} (hf : Continuous f) (hf0 : f 0 = 0) {s : ℝ≥0} (hs : s ≤ T) :
         f s ≤ ⨆ r : Iic T, f r ∧ 0 ≤ ⨆ r : Iic T, f r := by
-      have : CompactSpace (Iic T) :=
-        isCompact_iff_compactSpace.mp (Icc_bot (a := T) ▸ isCompact_Icc)
       have hle := (hf.comp (continuous_subtypeVal (p := (· ∈ Iic T)))).le_ciSup_of_compactSpace
       exact ⟨hle ⟨s, hs⟩, hf0 ▸ hle ⟨0, mem_Iic.2 bot_le⟩⟩
     rw [← Measure.addHaar_closedBall volume (0 : E) (norm_nonneg _)]

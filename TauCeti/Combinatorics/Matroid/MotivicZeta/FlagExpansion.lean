@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Inverse
-public import TauCeti.Combinatorics.Matroid.Initial.Flag
+public import TauCeti.Combinatorics.Matroid.Flat.Flag
+public import TauCeti.Combinatorics.Matroid.Initial.Flag.Basic
 public import TauCeti.Combinatorics.Matroid.MotivicZeta.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Tutte
-import TauCeti.Combinatorics.Matroid.Flat.Lattice
 import TauCeti.Combinatorics.Matroid.Initial.CharacteristicPolynomial
 import TauCeti.RingTheory.PowerSeries.ChainExpansion
 
@@ -19,8 +19,8 @@ import TauCeti.RingTheory.PowerSeries.ChainExpansion
 # The flag expansion of the motivic zeta functions of a matroid
 
 Let `M` be a matroid of rank `r` with finite ground set `E`. A flag is a chain `𝓕` of flats of `M`,
-none of which is the minimal flat, the set of loops. Write `M_𝓕` for its initial matroid
-`M.flagInitial 𝓕`, and for a flat `F` put
+none of which is the minimal flat, the set of loops (`Matroid.flatFlags`). Write `M_𝓕` for its
+initial matroid `M.flagInitial 𝓕`, and for a flat `F` put
 
 `A_F = (q - 1) q^{-r(F)} T^{|F|} / (1 - q^{-r(F)} T^{|F|})`,
 
@@ -47,7 +47,6 @@ and its characteristic polynomial is zero.
 
 ## Main definitions
 
-* `Matroid.flatFlags`: the finite set of chains of flats other than the minimal flat.
 * `Matroid.motivicZetaFactor`: the factor `A_F`.
 
 ## Main results
@@ -70,26 +69,6 @@ open Finset
 namespace Matroid
 
 variable {α : Type*} (M : Matroid α) [M.Finite]
-
-/-! ### Flags of flats -/
-
-open Classical in
-/-- The flags of flats of a matroid `M` with finite ground set: the finite set of all chains of
-flats of `M` other than the minimal flat `M.loops`. The empty chain is included, and the ground set
-may be a member. -/
-noncomputable def flatFlags : Finset (Finset (Set α)) :=
-  {𝓕 ∈ M.ground_finite.finite_subsets.toFinset.powerset |
-    IsChain (· ⊆ ·) (𝓕 : Set (Set α)) ∧ ∀ F ∈ 𝓕, M.IsFlat F ∧ F ≠ M.loops}
-
-variable {M} in
-@[simp] theorem mem_flatFlags {𝓕 : Finset (Set α)} :
-    𝓕 ∈ M.flatFlags ↔
-      IsChain (· ⊆ ·) (𝓕 : Set (Set α)) ∧ ∀ F ∈ 𝓕, M.IsFlat F ∧ F ≠ M.loops := by
-  simp only [flatFlags, mem_filter, mem_powerset, and_iff_right_iff_imp]
-  exact fun h F hF ↦ by simpa using (h.2 F hF).1.subset_ground
-
-theorem empty_mem_flatFlags : ∅ ∈ M.flatFlags := by
-  simp
 
 /-! ### The factor of a flat -/
 

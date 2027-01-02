@@ -59,6 +59,7 @@ the centralizer of `E_∞(A)`, and with it the center of `GL_∞(A)`, is trivial
 * `TauCeti.StableGeneralLinearGroup.map`: the homomorphism `GL_∞(A) →* GL_∞(B)` induced by a
   ring homomorphism.
 * `TauCeti.AlgebraicK1.map`: the homomorphism `K₁(A) →* K₁(B)` induced by a ring homomorphism.
+* `TauCeti.AlgebraicK1.mapEquiv`: the isomorphism of algebraic K₁ induced by a ring isomorphism.
 * `TauCeti.AlgebraicK1.directLimitAbelianizationEquiv`: `K₁(A)` is the direct limit of the
   abelianizations of the groups `GL (Fin n) A` along stabilization.
 
@@ -265,6 +266,10 @@ variable (A) in
 def of (n : ℕ) : GL (Fin n) A →* StableGeneralLinearGroup A :=
   DirectLimit.Monoid.of _ (fun _ _ h ↦ stabilizeGL A h) n
 
+variable (A) in
+/-- The canonical homomorphisms are the canonical maps into the direct limit. -/
+theorem of_def (n : ℕ) : of A n = DirectLimit.Monoid.of _ (fun _ _ h ↦ stabilizeGL A h) n := (rfl)
+
 /-- The canonical homomorphism sends `u` to its class in the direct limit. -/
 private theorem of_apply (n : ℕ) (u : GL (Fin n) A) : of A n u = ⟦⟨n, u⟩⟧ :=
   DirectLimit.Monoid.of_apply (G := fun n : ℕ ↦ GL (Fin n) A) (f := fun _ _ h ↦ stabilizeGL A h) n u
@@ -281,9 +286,9 @@ theorem of_comp_stabilizeGL {m n : ℕ} (h : m ≤ n) : (of A n).comp (stabilize
 
 /-- The canonical homomorphisms are injective. -/
 theorem of_injective (n : ℕ) : Function.Injective (of A n) := by
-  intro u v huv
-  rw [of_apply, of_apply] at huv
-  exact DirectLimit.mk_injective _ (fun _ _ h ↦ stabilizeGL_injective h) n huv
+  rw [of_def]
+  exact DirectLimit.Monoid.of_injective (f := fun _ _ h ↦ stabilizeGL A h)
+    (fun _ _ h ↦ stabilizeGL_injective h) n
 
 /-- Every element of the stable general linear group comes from an invertible matrix of some
 size. -/
@@ -995,6 +1000,32 @@ theorem map_map (f : A →+* B) (g : B →+* C) (x : AlgebraicK1 A) :
 theorem map_map_of_comp_eq_id {f : A →+* B} {s : B →+* A} (hs : f.comp s = RingHom.id B)
     (y : AlgebraicK1 B) : map f (map s y) = y := by
   rw [map_map, hs, map_id, MonoidHom.id_apply]
+
+/-- A ring isomorphism induces an isomorphism of algebraic K₁ groups. -/
+def mapEquiv (e : A ≃+* B) : AlgebraicK1 A ≃* AlgebraicK1 B :=
+  MonoidHom.toMulEquiv (map e.toRingHom) (map e.symm.toRingHom)
+    (MonoidHom.ext <| map_map_of_comp_eq_id e.symm_toRingHom_comp_toRingHom)
+    (MonoidHom.ext <| map_map_of_comp_eq_id e.toRingHom_comp_symm_toRingHom)
+
+@[simp]
+theorem mapEquiv_apply (e : A ≃+* B) (x : AlgebraicK1 A) :
+    mapEquiv e x = map (e : A →+* B) x :=
+  (rfl)
+
+@[simp]
+theorem mapEquiv_refl : mapEquiv (RingEquiv.refl A) = MulEquiv.refl (AlgebraicK1 A) := by
+  ext x
+  simp
+
+/-- Algebraic K₁ respects composition of ring isomorphisms. -/
+theorem mapEquiv_trans (e : A ≃+* B) (f : B ≃+* C) :
+    mapEquiv (e.trans f) = (mapEquiv e).trans (mapEquiv f) := by
+  ext x
+  simp
+
+@[simp]
+theorem mapEquiv_symm (e : A ≃+* B) : (mapEquiv e).symm = mapEquiv e.symm :=
+  MulEquiv.ext fun _ ↦ rfl
 
 /-- The homomorphism of algebraic `K₁` induced by a ring homomorphism sends the class of a unit
 `u` to the class of `f u`. -/

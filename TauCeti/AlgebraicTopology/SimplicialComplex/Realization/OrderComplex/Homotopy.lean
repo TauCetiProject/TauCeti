@@ -6,24 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.Basic
-public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
+public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Homeomorph
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplicialApproximation
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.OrderComplex
 import TauCeti.Order.Extension.Refine
+import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
 # Homotopies between realizations of monotone maps
 
 A monotone map `f : P →o Q` induces a simplicial map of order complexes, and hence a continuous map
-of their realizations. If `f ≤ g` pointwise, the maps induced by `f` and `g` are homotopic. In
-general they are not contiguous: for `p < p'` the values `g p` and `f p'` need not be comparable.
-The homotopy is that of the maps of nerves given by the natural transformation `f ⟶ g`
-(`CategoryTheory.Functor.classifyingSpaceMap_homotopic_of_zigzag`), transported along the comparison
-of the realization of the nerve with that of the order complex. This comparison is a homeomorphism
-for partial orders, to which preorders are reduced by breaking ties.
+of their realizations. If `f ≤ g` pointwise, the induced maps are homotopic relative to the full
+subcomplex on the vertices where `f` and `g` agree. In general the simplicial maps are not
+contiguous: for `p < p'` the values `g p` and `f p'` need not be comparable.
+
+The natural transformation `f ⟶ g` induces a homotopy between the maps of classifying spaces
+(`CategoryTheory.NatTrans.classifyingSpaceHomotopy`). On a chain where the maps agree, the
+transformation restricts to the identity, so this homotopy is constant there. We transport it
+along the comparison of the realization of the nerve with that of the order complex. This
+comparison is a homeomorphism for partial orders, to which preorders are reduced by breaking ties.
 
 Up to homotopy, every simplicial map `f` from a complex `K` to an order complex comes from a
 monotone map: on the barycentric subdivision of `K`, its realization is homotopic to that of the
@@ -31,8 +35,8 @@ monotone map `f.topVertex` which sends a face `s` of `K` to a greatest element o
 
 ## Main results
 
-* `TauCeti.AbstractSimplicialComplex.homotopic_realizationMap_orderComplexMap_of_le`: comparable
-  monotone maps have homotopic realizations.
+* `TauCeti.AbstractSimplicialComplex.homotopicRel_realizationMap_orderComplexMap_of_le`: comparable
+  monotone maps have homotopic realizations relative to every face on which they agree.
 * `PreAbstractSimplicialComplex.SimplicialMap.homotopic_realizationMap_topVertex`: on the
   barycentric subdivision, a simplicial map `f` to an order complex is homotopic to `f.topVertex`.
 
@@ -44,7 +48,7 @@ monotone map `f.topVertex` which sends a face `s` of `K` to a greatest element o
 
 public section
 
-open PreAbstractSimplicialComplex
+open CategoryTheory PreAbstractSimplicialComplex
 
 namespace TauCeti.AbstractSimplicialComplex
 
@@ -52,31 +56,48 @@ open _root_.AbstractSimplicialComplex
 
 universe u v
 
-/-- For partial orders `P`, the homotopy is that of the maps of nerves, read on order complexes. -/
-private theorem homotopic_of_le_of_partialOrder {P Q : Type u} [PartialOrder P] [Preorder Q]
-    [DecidableEq Q] {f g : P →o Q} (hfg : f ≤ g) :
-    (orderComplexMap f).realizationMap.Homotopic (orderComplexMap g).realizationMap := by
-  have key (h : P →o Q) : (orderComplexMap h).realizationMap =
-      ((orderComplexRealizationMap Q).hom.comp h.toFunctor.classifyingSpaceMap.hom).comp
-        (orderComplexRealizationHomeomorph P).symm.toContinuousMap := by
-    ext1 x
-    obtain ⟨y, rfl⟩ := (orderComplexRealizationHomeomorph P).surjective x
-    rw [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap, Homeomorph.symm_apply_apply,
-      orderComplexRealizationHomeomorph_apply]
-    exact (orderComplexRealizationMap_naturality_apply h y).symm
-  rw [key f, key g]
-  exact ((ContinuousMap.Homotopic.refl _).comp
-    (CategoryTheory.Functor.classifyingSpaceMap_homotopic_of_zigzag
-      (.of_hom { app p := CategoryTheory.homOfLE (hfg p) }))).comp (.refl _)
+/-- The nerve homotopy is constant at each point where `f` and `g` agree on the support. -/
+private theorem homotopicRel_classifyingSpaceMap_of_le {P Q : Type u} [PartialOrder P] [Preorder Q]
+    {f g : P →o Q} (hfg : f ≤ g) :
+    f.toFunctor.classifyingSpaceMap.hom.HomotopicRel g.toFunctor.classifyingSpaceMap.hom
+      (orderComplexRealizationHomeomorph P ⁻¹' {x | ∀ p ∈ x.val.support, f p = g p}) := by
+  classical
+  let η : f.toFunctor ⟶ g.toFunctor := { app p := homOfLE (hfg p) }
+  refine ⟨⟨η.classifyingSpaceHomotopy, fun t x hx ↦ ?_⟩⟩
+  -- Lift `x` to the nerve of its support via the naturality of the comparison.
+  let y := orderComplexRealizationHomeomorph P x
+  let i : y.val.support →o P := OrderHom.Subtype.val _
+  have hy : y ∈ Set.range (orderComplexMap i).realizationMap := by
+    rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.mem_range_realizationMap_iff,
+      coe_orderComplexMap]
+    exact ⟨y.val.support.attach, mem_orderComplex_iff'.2 ⟨(support_nonempty _ y).attach,
+      fun p _ q _ ↦ le_or_le_of_mem_orderComplex (support_mem _ y) p.property q.property⟩,
+      Finset.attach_image_val⟩
+  obtain ⟨z, hz⟩ := hy
+  obtain ⟨w, rfl⟩ := (orderComplexRealizationHomeomorph _).surjective z
+  have hw : i.toFunctor.classifyingSpaceMap w = x := by
+    apply (orderComplexRealizationHomeomorph P).injective
+    rw [orderComplexRealizationHomeomorph_apply] at hz ⊢
+    exact (orderComplexRealizationMap_naturality_apply i w).trans hz
+  have h : i.toFunctor ⋙ f.toFunctor = i.toFunctor ⋙ g.toFunctor :=
+    CategoryTheory.Functor.ext (fun p : y.val.support ↦ hx p.val p.property)
+      (fun _ _ _ ↦ Subsingleton.elim _ _)
+  have hη : Functor.whiskerLeft i.toFunctor η = eqToHom h :=
+    NatTrans.ext (funext fun _ ↦ Subsingleton.elim _ _)
+  rw [← hw]
+  refine (NatTrans.classifyingSpaceHomotopy_whiskerLeft_apply i.toFunctor η t w).symm.trans ?_
+  rw [hη, NatTrans.classifyingSpaceHomotopy_eqToHom_apply, Functor.classifyingSpaceMap_comp,
+    ConcreteCategory.comp_apply]
 
 variable {P : Type u} {Q : Type v} [Preorder P] [Preorder Q]
 
-/-- **Comparable monotone maps have homotopic realizations.** If `f ≤ g` are monotone maps between
-preorders, then the realizations of the simplicial maps of order complexes which they induce are
-homotopic. -/
-theorem homotopic_realizationMap_orderComplexMap_of_le [DecidableEq Q] {f g : P →o Q}
+/-- **Relative order homotopy.** For monotone maps `f ≤ g` between preorders, there is a homotopy
+between the induced maps of realizations of order complexes that is constant at each point
+supported on vertices where `f` and `g` agree. -/
+theorem homotopicRel_realizationMap_orderComplexMap_of_le [DecidableEq Q] {f g : P →o Q}
     (hfg : f ≤ g) :
-    (orderComplexMap f).realizationMap.Homotopic (orderComplexMap g).realizationMap := by
+    (orderComplexMap f).realizationMap.HomotopicRel (orderComplexMap g).realizationMap
+      {x | ∀ p ∈ x.val.support, f p = g p} := by
   classical
   obtain ⟨P', _, e, he, he'⟩ := exists_partialOrder_equiv.{u, v} P
   let ι : SimplicialMap (orderComplex P).toPreAbstractSimplicialComplex
@@ -86,18 +107,34 @@ theorem homotopic_realizationMap_orderComplexMap_of_le [DecidableEq Q] {f g : P 
       intro p hp q hq
       exact (le_or_le_of_mem_orderComplex hσ hp hq).elim (he' p q) fun h ↦ (he' q p h).symm⟩⟩
   let d : ULift.{u} Q →o Q := ⟨ULift.down, fun _ _ h ↦ h⟩
+  let lift (h : P →o Q) : P' →o ULift.{u} Q := (h.comp ⟨e, he⟩).uliftRightMap
+  have hlift (h : P →o Q) (p : P) : lift h (ι p) = ULift.up (h p) :=
+    congrArg (fun q ↦ ULift.up (h q)) (e.apply_symm_apply p)
   have key (h : P →o Q) : (orderComplexMap h).realizationMap =
       (orderComplexMap d).realizationMap.comp
-        ((orderComplexMap (h.comp ⟨e, he⟩).uliftRightMap).realizationMap.comp
-          ι.realizationMap) := by
+        ((orderComplexMap (lift h)).realizationMap.comp ι.realizationMap) := by
     rw [← SimplicialMap.realizationMap_comp, ← SimplicialMap.realizationMap_comp]
     refine congrArg _ (DFunLike.ext _ _ fun p ↦ ?_)
-    have hι : ι p = e.symm p := rfl
     have hd (q : ULift.{u} Q) : d q = q.down := rfl
-    simp [hι, hd]
+    simp [hlift, hd]
+  have naturality (k : P' →o ULift.{u} Q) :
+      (orderComplexRealizationMap (ULift.{u} Q)).hom.comp k.toFunctor.classifyingSpaceMap.hom =
+        (orderComplexMap k).realizationMap.comp
+          (orderComplexRealizationHomeomorph P').toContinuousMap := by
+    ext1 x
+    rw [ContinuousMap.comp_apply, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
+      orderComplexRealizationHomeomorph_apply]
+    exact orderComplexRealizationMap_naturality_apply k x
+  have hle : lift f ≤ lift g := fun p ↦ hfg (e p)
+  have H := (homotopicRel_classifyingSpaceMap_of_le hle).comp_continuousMap
+    (orderComplexRealizationMap (ULift.{u} Q)).hom
+  rw [naturality (lift f), naturality (lift g), ContinuousMap.homotopicRel_comp_homeomorph_iff] at H
   rw [key f, key g]
-  exact (ContinuousMap.Homotopic.refl _).comp
-    ((homotopic_of_le_of_partialOrder fun p ↦ hfg (e p)).comp (.refl _))
+  refine (H.comp (.refl ι.realizationMap) ?_).comp_continuousMap _
+  intro x hx p hp
+  rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap] at hp
+  obtain ⟨q, hq, rfl⟩ := Finset.mem_image.1 hp
+  rw [hlift, hlift, hx q hq]
 
 end TauCeti.AbstractSimplicialComplex
 

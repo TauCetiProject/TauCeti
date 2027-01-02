@@ -32,7 +32,9 @@ canonical map `F(X) ⟶ R⁰F(X)` is the map induced on `H⁰` by the comparison
 
 For a left exact functor, the degree-zero comparison is invertible. The natural comparisons
 also identify degree-zero cohomology with the ordinary composite when an exact functor is
-applied before or after the total right derived functor.
+applied before or after the total right derived functor. For an exact functor `F` the cohomology
+of `RF(L)` is `F(Hⁿ(L))` in every degree `n`, for every complex `L`
+(`CategoryTheory.Functor.rightDerivedFunctorCompHomologyFunctorIso`).
 
 ## References
 
@@ -165,6 +167,29 @@ lemma extendInjectiveResolutionsHomologyIso_hom_app (n : ℕ) (X : C) :
         (j := n) (j' := n) rfl).hom.app
           ((F.mapHomotopyCategory _).obj ((injectiveResolutions C).obj X)) :=
   (rfl)
+
+/-- The identification of `Hⁿ(F(I))` with `RⁿF(X)` is natural in the functor `F`. -/
+lemma extendInjectiveResolutionsHomologyIso_hom_app_naturality_functor {F G : C ⥤ D} [F.Additive]
+    [G.Additive] (τ : F ⟶ G) (n : ℕ) (X : C) :
+    (homologyFunctor D n).map (Qh.map ((NatTrans.mapHomotopyCategory τ _).app
+        ((ComplexShape.embeddingUpNat.extendHomotopyFunctor C).obj
+          ((injectiveResolutions C).obj X)))) ≫
+        (G.extendInjectiveResolutionsHomologyIso n).hom.app X =
+      (F.extendInjectiveResolutionsHomologyIso n).hom.app X ≫
+        (NatTrans.rightDerived τ n).app X := by
+  let e := ComplexShape.embeddingUpNat
+  let I := (injectiveResolutions C).obj X
+  have h₁ := (homologyFunctorFactorsh D n).hom.naturality
+    ((NatTrans.mapHomotopyCategory τ _).app ((e.extendHomotopyFunctor C).obj I))
+  have h₂ := (HomotopyCategory.homologyFunctor D (.up ℤ) n).congr_map
+    (mapHomotopyCategoryExtendIso_hom_app_naturality_functor e τ I)
+  have h₃ := (e.extendHomotopyFunctorCompHomologyFunctorIso D (j := n) (j' := n) rfl).hom.naturality
+    ((NatTrans.mapHomotopyCategory τ _).app I)
+  rw [Functor.map_comp, Functor.map_comp] at h₂
+  rw [extendInjectiveResolutionsHomologyIso_hom_app, extendInjectiveResolutionsHomologyIso_hom_app]
+  -- paste the naturality squares of the three comparisons; the last vertical map is
+  -- `NatTrans.rightDerived τ n` by definition
+  exact ((CommSq.mk h₁.symm).horiz_comp ((CommSq.mk h₂.symm).horiz_comp (CommSq.mk h₃.symm))).w.symm
 
 end
 
@@ -458,5 +483,24 @@ theorem mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso_hom_app
         (homologyFunctor E 0).map (R.rightDerivedFunctor.map
           ((H.mapDerivedCategorySingleFunctor 0).inv.app X)) := by
   simp [mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso]
+
+/-- For an exact functor `F`, the cohomology of `RF(L)` is `F` applied to the cohomology of `L`,
+naturally in `L`. -/
+def rightDerivedFunctorCompHomologyFunctorIso (F : A ⥤ B) [F.Additive]
+    [TauCeti.HasKInjectiveResolutions A] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+    (n : ℤ) : F.rightDerivedFunctor ⋙ homologyFunctor B n ≅ homologyFunctor A n ⋙ F :=
+  isoWhiskerRight F.rightDerivedFunctorIsoMapDerivedCategory (homologyFunctor B n) ≪≫
+    F.mapDerivedCategoryCompHomologyFunctorIso n
+
+/-- The comparison `Hⁿ(RF(L)) ≅ F(Hⁿ(L))` for an exact functor `F` is induced by the comparison of
+`RF` with the functor that `F` induces on derived categories. -/
+@[reassoc]
+theorem rightDerivedFunctorCompHomologyFunctorIso_hom_app (F : A ⥤ B) [F.Additive]
+    [TauCeti.HasKInjectiveResolutions A] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+    (n : ℤ) (L : DerivedCategory A) :
+    (F.rightDerivedFunctorCompHomologyFunctorIso n).hom.app L =
+      (homologyFunctor B n).map (F.rightDerivedFunctorIsoMapDerivedCategory.hom.app L) ≫
+        (F.mapDerivedCategoryCompHomologyFunctorIso n).hom.app L := by
+  simp [rightDerivedFunctorCompHomologyFunctorIso]
 
 end CategoryTheory.Functor

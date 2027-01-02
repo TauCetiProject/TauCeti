@@ -128,8 +128,8 @@ instance isClosedUnderFiniteProducts_isProjective {R : Type u} [CommRing R] {C :
     let F := forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)
     have (j : J) : Module.Projective R (F.obj (M j)) :=
       (isProjective_iff_projective_forget₂_obj (M j)).mp (hM j)
-    exact (isProjective_iff_projective_forget₂_obj _).mpr <| .of_equiv
-      ((F.mapBiproduct M).toLinearEquiv ≪≫ₗ biproductDirectSumEquiv fun j ↦ F.obj (M j)).symm
+    exact (isProjective_iff_projective_forget₂_obj _).mpr <|
+      .of_equiv (F.mapBiproductDirectSumEquiv M).symm
 
 /-- Over a semisimple commutative ring, for example a field, the underlying module of each finitely
 generated comodule is projective. -/
@@ -166,6 +166,14 @@ section Coalgebra
 
 variable {R : Type u} [CommSemiring R] {C : Type v} {D : Type w} [AddCommMonoid C] [Module R C]
   [Coalgebra R C] [AddCommMonoid D] [Module R D] [Coalgebra R D]
+
+-- This is not a simp lemma: `simp` proves it with `isProjective_iff` and `corestrict_obj_coe`.
+/-- Corestriction does not change whether the underlying module is projective. -/
+theorem isProjective_corestrict_obj_iff (f : C →ₗc[R] D) (M : FGComoduleCat.{u, v, x} R C) :
+    isProjective R D ((corestrict f).obj M) ↔ isProjective R C M :=
+  -- By `corestrict_obj_coe` both comodules have the same carrier, and the module structure is also
+  -- the same by definition.
+  (isProjective_iff _).trans (isProjective_iff M).symm
 
 /-- Corestriction along a homomorphism of coalgebras, as a functor between the categories of
 finitely generated comodules whose underlying module is projective. The underlying module does not

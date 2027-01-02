@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.Complex.Parameter.PowerSeries
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
 
 /-!
@@ -34,6 +37,8 @@ The joint holomorphy is the case `p = q = 1` of
   normed space.
 * `Complex.differentiable_regularizedHGFun_singleton_left` and
   `Complex.differentiable_regularizedHGFun_singleton_right` — `𝐌` is entire in `a` and in `b`.
+* `Complex.hasSum_deriv_regularizedHGFun_singleton_parameters`: the series of `𝐌(f t, g t, z)`
+  may be differentiated term by term in `t`, for analytic `f` and `g`.
 
 The statements and the composition lemmas are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Confluent/Regularized.lean`.
@@ -118,5 +123,38 @@ theorem differentiable_regularizedHGFun_singleton_left (b z : ℂ) :
 theorem differentiable_regularizedHGFun_singleton_right (a z : ℂ) :
     Differentiable ℂ fun b => regularizedHGFun {a} {b} z :=
   (differentiable_const a).regularizedHGFun_singleton differentiable_id (differentiable_const z)
+
+/-- **Term-by-term differentiation of `𝐌` in its parameters**: for `f` and `g` analytic at `x`, the
+derivative of `t ↦ 𝐌(f t, g t, z)` at `x` is the sum of the derivatives of the terms
+`(f t)ₖ zᵏ / (k! Γ(g t + k))`. -/
+theorem hasSum_deriv_regularizedHGFun_singleton_parameters {f g : ℂ → ℂ} {x : ℂ}
+    (hf : AnalyticAt ℂ f x) (hg : AnalyticAt ℂ g x) (z : ℂ) :
+    HasSum (fun k => deriv (fun t => regularizedHGFunCoeff {f t} {g t} k) x * z ^ k)
+      (deriv (fun t => regularizedHGFun {f t} {g t} z) x) := by
+  obtain ⟨U, hUfg, hU, hxU⟩ := eventually_nhds_iff.1
+    (hf.eventually_analyticAt.and hg.eventually_analyticAt)
+  have hfU : DifferentiableOn ℂ f U := fun t ht =>
+    (hUfg t ht).1.differentiableAt.differentiableWithinAt
+  have hgU : DifferentiableOn ℂ g U := fun t ht =>
+    (hUfg t ht).2.differentiableAt.differentiableWithinAt
+  have h := TauCeti.hasSum_pow_smul_deriv_of_continuousOn
+    (c := fun k t => regularizedHGFunCoeff {f t} {g t} k)
+    (F := fun t y => regularizedHGFun {f t} {g t} y) (R := ‖z‖ + 1) (x := z) hU
+    (fun k => ?_) ?_ (fun t _ y _ => ?_) hxU (by simp)
+  · simpa only [smul_eq_mul, mul_comm (z ^ _)] using h
+  · have hΓ : DifferentiableOn ℂ (fun t => (Gamma (g t + k))⁻¹) U :=
+      differentiable_one_div_Gamma.comp_differentiableOn (hgU.add_const _)
+    have hp : DifferentiableOn ℂ (fun t => (ascPochhammer ℂ k).eval (f t)) U :=
+      (ascPochhammer ℂ k).differentiable.comp_differentiableOn hfU
+    simp only [regularizedHGFunCoeff_singleton, div_eq_mul_inv, mul_inv]
+    exact hp.mul (hΓ.const_mul _)
+  · have h₁ : ContinuousOn (fun p : ℂ × ℂ => (f p.1, g p.1, p.2))
+        (U ×ˢ Metric.ball 0 (‖z‖ + 1)) :=
+      (hfU.continuousOn.comp continuousOn_fst Set.mapsTo_fst_prod).prodMk
+        ((hgU.continuousOn.comp continuousOn_fst Set.mapsTo_fst_prod).prodMk continuousOn_snd)
+    simpa only [Function.uncurry_def, Function.comp_def] using
+      continuous_regularizedHGFun_singleton.comp_continuousOn h₁
+  · simpa only [smul_eq_mul, mul_comm (y ^ _)] using
+      hasSum_regularizedHGFun (a := {f t}) (b := {g t}) (by simp) y
 
 end Complex

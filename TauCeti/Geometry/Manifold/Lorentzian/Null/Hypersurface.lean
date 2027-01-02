@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Normal
-import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.Immersion.Interior
 import TauCeti.Geometry.Manifold.RegularValue.Rank
 import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
 
@@ -41,7 +41,8 @@ field `T` representing the time orientation. These vectors form a *global* futur
 normal. As it is unique, it is continuous because null normals exist locally; no paracompactness
 of `S` is needed. Any two future-directed null normals differ by a positive continuous factor.
 
-The manifolds `M` and `S` may have boundary and corners.
+The manifolds `M` and `S` may have boundary and corners. A null hypersurface restricts to one on
+the interior of `S`, which has no boundary.
 
 ## Main definitions
 
@@ -55,6 +56,8 @@ The manifolds `M` and `S` may have boundary and corners.
   the equivalent forms of the definition.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_restrict`:
   the indices `(p - 1, q - 1)` of the induced form.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.comp_subtypeVal_interior`:
+  restriction to the interior.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.isNull` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.mem_range_mfderiv`: a null normal is
   null and tangent.
@@ -107,6 +110,18 @@ structure IsNullHypersurface (F : S → M) : Prop where
     ¬ ((g (F y)).toBilinForm.restrict (mfderiv J I F y).range).Nondegenerate
 
 variable {g} {F : S → M}
+
+/-- **Null hypersurfaces restrict to the interior.** The restriction of a null hypersurface with
+boundary or corners to its interior is a null hypersurface without boundary. -/
+theorem IsNullHypersurface.comp_subtypeVal_interior [FiniteDimensional ℝ E']
+    (hF : g.IsNullHypersurface J F) :
+    g.IsNullHypersurface 𝓘(ℝ, E') (F ∘ (Subtype.val : J.interior S → S)) where
+  isImmersion := hF.isImmersion.comp_subtypeVal_interior
+  finrank_add_one := hF.finrank_add_one
+  not_nondegenerate y := by
+    rw [J.mfderiv_comp_subtypeVal_interior]
+    -- The tangent spaces of the interior and of `S` at `y` are both `E'` by definition.
+    exact hF.not_nondegenerate y
 
 section FiniteDimensional
 

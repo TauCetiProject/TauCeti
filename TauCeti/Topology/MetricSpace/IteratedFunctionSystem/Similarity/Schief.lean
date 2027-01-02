@@ -121,9 +121,7 @@ private theorem IsAttractor.wordRatio_le_dist_of_forall_prefix [Finite ι] (hK :
     F.wordRatio (i :: u) ≤ dist y x := by
   by_contra! hlt
   obtain ⟨z, hz, rfl⟩ := hy
-  have hρ₁ : F.wordRatio (i :: u) < 1 := by
-    rw [wordRatio_cons]
-    exact (mul_le_of_le_one_right' (F.wordRatio_le_one u)).trans_lt (F.ratio_lt_one i)
+  have hρ₁ : F.wordRatio (i :: u) < 1 := F.wordRatio_lt_one (List.cons_ne_nil i u)
   -- A stopping word beginning with `j` whose image of `K` contains the point.
   obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (F.wordRatio_pos (i :: u)) F.maxRatio_lt_one
   obtain ⟨v, rfl, hzv⟩ := hK.exists_mem_wordMap_image hz n
@@ -269,17 +267,16 @@ private theorem exists_forall_ncard_neighbours_le (hK : F.IsAttractor K)
   have hr₀ : r ≠ 0 := (F.wordRatio_pos v).ne'
   have hrs₀ : (r : ℝ≥0∞) ^ s ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, hr₀]
   have hrs : (r : ℝ≥0∞) ^ s ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hs₀ ENNReal.coe_ne_top
-  -- The union of the cylinders covers itself, so its measure is at most `(r * C) ^ s`.
+  -- The union of the cylinders lies in `K`, so its measure is at most `(r * C) ^ s`.
   have hcount : (r : ℝ≥0∞) ^ s * ((F.neighbours K v).ncard * ((θ : ℝ≥0∞) ^ s * μH[s] K)) ≤
       (r : ℝ≥0∞) ^ s * C ^ s :=
     calc _ = (F.neighbours K v).ncard * (((r * θ : ℝ≥0) : ℝ≥0∞) ^ s * μH[s] K) := by
           rw [ENNReal.coe_mul, ENNReal.mul_rpow_of_nonneg _ _ hs₀]
           ring
       _ ≤ ediam (⋃ w ∈ F.neighbours K v, F.wordMap w '' K) ^ s := by
-          refine (hbound v).trans ((hK.hausdorffMeasure_le_tsum hs
-            (iUnion₂_subset fun w _ ↦ hK.wordMap_image_subset w)
-            (subset_iUnion (fun _ : Unit ↦ _) ())).trans ?_)
-          simp
+          have h := hK.hausdorffMeasure_inter_le hs (⋃ w ∈ F.neighbours K v, F.wordMap w '' K)
+          rw [inter_eq_left.2 (iUnion₂_subset fun w _ ↦ hK.wordMap_image_subset w)] at h
+          exact (hbound v).trans h
       _ ≤ _ := by
           rw [← ENNReal.mul_rpow_of_nonneg _ _ hs₀]
           exact ENNReal.rpow_le_rpow (hK.ediam_biUnion_neighbours_le v) hs₀
@@ -309,7 +306,7 @@ theorem tfae_openSetCondition {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     (hK : F.IsAttractor K) (hF : F.IsSimilarity) (hs : ∑ i, F.ratio i ^ s = 1) :
     List.TFAE [F.OpenSetCondition, F.StrongOpenSetCondition K, 0 < μH[s] K] := by
   tfae_have 2 → 1 := StrongOpenSetCondition.openSetCondition
-  tfae_have 1 → 3 := fun h ↦ hK.hausdorffMeasure_pos_of_openSetCondition hF h hs
+  tfae_have 1 → 3 := fun h ↦ hK.hausdorffMeasure_pos_of_openSetCondition hF h hs.ge
   tfae_have 3 → 2 := hK.strongOpenSetCondition_of_hausdorffMeasure_pos hs
   tfae_finish
 

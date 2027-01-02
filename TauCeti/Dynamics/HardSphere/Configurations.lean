@@ -139,6 +139,19 @@ theorem hardCoreSet_eq_univ_of_le_one (hN : N ≤ 1) :
   exact eq_univ_of_forall fun _ ↦ mem_hardCoreSet_iff.2 fun _ _ hij ↦
     (hij (Subsingleton.elim _ _)).elim
 
+/-- Spheres of diameter `ε ≤ 0` do not exclude each other. -/
+theorem hardCoreSet_eq_univ_of_nonpos (hε : ε ≤ 0) (N : ℕ) :
+    (hardCoreSet ε N : Set (Fin N → X × V)) = univ :=
+  eq_univ_of_forall fun _ ↦ mem_hardCoreSet_iff.2 fun _ _ _ ↦ hε.trans dist_nonneg
+
+/-- Two spheres of positive diameter do not fit on one point. -/
+theorem hardCoreSet_eq_empty_of_subsingleton [Subsingleton X] (hε : 0 < ε) (hN : 2 ≤ N) :
+    (hardCoreSet ε N : Set (Fin N → X × V)) = ∅ := by
+  refine eq_empty_of_forall_notMem fun Z hZ ↦ ?_
+  have h := mem_hardCoreSet_iff.1 hZ
+    (show (⟨0, by lia⟩ : Fin N) ≠ ⟨1, by lia⟩ from fun h ↦ zero_ne_one (Fin.val_eq_of_eq h))
+  exact (h.trans_eq ((congrArg (dist _) (Subsingleton.elim _ _)).trans (dist_self _))).not_gt hε
+
 /-- A configuration with at most one particle is also strictly separated. -/
 theorem openHardCoreSet_eq_univ_of_le_one (hN : N ≤ 1) :
     (openHardCoreSet ε N : Set (Fin N → X × V)) = univ := by

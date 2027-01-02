@@ -10,6 +10,8 @@ public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 public import TauCeti.Probability.Ergodic.Decomposition
 public import TauCeti.Probability.Kernel.ProbabilityMeasure
+import Mathlib.Dynamics.Ergodic.Extreme
+import Mathlib.Dynamics.Ergodic.RadonNikodym
 import TauCeti.Data.ENNReal.Weights
 import TauCeti.Dynamics.Ergodic.Factor.KernelProduct
 import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
@@ -34,6 +36,15 @@ equilibrium state is an equilibrium state (`TauCeti.IsEquilibriumState.of_eq_add
 points of the set of equilibrium states are its ergodic members
 (`TauCeti.mem_extremePoints_setOf_isEquilibriumState_iff`).
 
+When an equilibrium state is not absolutely continuous with respect to a σ-finite invariant
+measure `μ`, its normalized singular part is an equilibrium state singular to `μ`
+(`TauCeti.IsEquilibriumState.exists_mutuallySingular_of_not_absolutelyContinuous`). So if every
+invariant probability singular to `μ` has free energy below the pressure, the equilibrium states
+are absolutely continuous with respect to `μ`
+(`TauCeti.IsEquilibriumState.absolutelyContinuous_of_mutuallySingular_lt`). If they are and `μ` is
+ergodic, then `μ` is the only equilibrium state as soon as there is one
+(`TauCeti.isEquilibriumState_iff_eq_of_ergodic`).
+
 An average of invariant probabilities over a probability kernel is an equilibrium state exactly when
 almost every one of them is (`TauCeti.isEquilibriumState_iff_ae_of_comp_eq`). In particular a
 probability is an equilibrium state exactly when almost every ergodic component is
@@ -54,6 +65,22 @@ open Dynamics Function MeasurableSpace MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- **Uniqueness from absolute continuity.** If there is an equilibrium state and every equilibrium
+state is absolutely continuous with respect to the ergodic probability `μ`, then `μ` is the only
+equilibrium state. -/
+theorem isEquilibriumState_iff_eq_of_ergodic {X : Type*} [UniformSpace X] [MeasurableSpace X]
+    {T : X → X} {φ : X → ℝ} {μ : ProbabilityMeasure X} (hμ : Ergodic T (μ : Measure X))
+    (hex : ∃ η, IsEquilibriumState T φ η)
+    (hac : ∀ η : ProbabilityMeasure X, IsEquilibriumState T φ η → (η : Measure X) ≪ μ)
+    {ν : ProbabilityMeasure X} : IsEquilibriumState T φ ν ↔ ν = μ := by
+  have heq {ν : ProbabilityMeasure X} (hν : IsEquilibriumState T φ ν) : ν = μ :=
+    ProbabilityMeasure.toMeasure_injective (hμ.eq_of_absolutelyContinuous
+      (mem_invariantProbabilities.1 hν.mem_invariantProbabilities) (hac ν hν))
+  refine ⟨heq, fun hνμ ↦ ?_⟩
+  obtain ⟨η, hη⟩ := hex
+  rw [hνμ, ← heq hη]
+  exact hη
 
 variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
   {T : X → X}
@@ -194,6 +221,48 @@ theorem IsEquilibriumState.of_eq_add (hT : Continuous T) {φ : C(X, ℝ)}
         (mem_image_of_mem _ hρT) (mem_image_of_mem _ hρ₂T) (mem_image_of_mem _ hν)
         ⟨_, _, pos_iff_ne_zero.2 h₁0, pos_iff_ne_zero.2 h₂0, hcν, hmix⟩
     exact ProbabilityMeasure.toMeasure_injective hρ'ρ ▸ hρ'
+
+/-- **The normalized singular part of an equilibrium state.** When the topological entropy is
+finite, let `μ` be a σ-finite invariant measure. If an equilibrium state `ν` is not absolutely
+continuous with respect to `μ`, then its normalized singular part `ρ = (νₛ univ)⁻¹ • νₛ`, where
+`νₛ = ν.singularPart μ`, is an equilibrium state singular to `μ`. -/
+theorem IsEquilibriumState.exists_mutuallySingular_of_not_absolutelyContinuous (hT : Continuous T)
+    {φ : C(X, ℝ)} (hfin : coverEntropy T univ < ⊤) {μ : Measure X} [SigmaFinite μ]
+    (hμT : MeasurePreserving T μ μ) {ν : ProbabilityMeasure X} (hν : IsEquilibriumState T φ ν)
+    (hνμ : ¬(ν : Measure X) ≪ μ) :
+    ∃ ρ : ProbabilityMeasure X, IsEquilibriumState T φ ρ ∧ (ρ : Measure X) ⟂ₘ μ ∧
+      (ρ : Measure X) =
+        ((ν : Measure X).singularPart μ univ)⁻¹ • (ν : Measure X).singularPart μ := by
+  have hνT := TauCeti.mem_invariantProbabilities.1 hν.mem_invariantProbabilities
+  set νs := (ν : Measure X).singularPart μ
+  have hdec : (ν : Measure X) = νs + μ.withDensity ((ν : Measure X).rnDeriv μ) :=
+    Measure.haveLebesgueDecomposition_add _ _
+  -- The singular part `νs` does not vanish.
+  have : NeZero νs := ⟨fun hs0 ↦ hνμ (by
+    rw [hdec, hs0, zero_add]
+    exact withDensity_absolutelyContinuous _ _)⟩
+  obtain ⟨ρ, hρ⟩ : ∃ ρ : ProbabilityMeasure X, (ρ : Measure X) = (νs univ)⁻¹ • νs :=
+    ⟨⟨_, inferInstance⟩, rfl⟩
+  exact ⟨ρ, hν.of_eq_add hT hfin (hνT.singularPart hμT) hdec hρ,
+    hρ ▸ (Measure.mutuallySingular_singularPart _ _).smul _, hρ⟩
+
+/-- **Absolute continuity of equilibrium states.** When the topological entropy is finite, let `μ`
+be a σ-finite invariant measure such that every invariant probability singular to `μ` has free
+energy below the pressure. Then every equilibrium state is absolutely continuous with respect to
+`μ`, since its normalized singular part would be an equilibrium state. -/
+theorem IsEquilibriumState.absolutelyContinuous_of_mutuallySingular_lt (hT : Continuous T)
+    {φ : C(X, ℝ)} (hfin : coverEntropy T univ < ⊤) {μ : Measure X} [SigmaFinite μ]
+    (hμT : MeasurePreserving T μ μ)
+    (hlt : ∀ ρ : ProbabilityMeasure X, MeasurePreserving T (ρ : Measure X) ρ →
+      (ρ : Measure X) ⟂ₘ μ →
+        (measureEntropy (ρ : Measure X) T : EReal) + ∫ x, φ x ∂(ρ : Measure X) <
+          topologicalPressure T φ)
+    {ν : ProbabilityMeasure X} (hν : IsEquilibriumState T φ ν) : (ν : Measure X) ≪ μ := by
+  by_contra hνμ
+  obtain ⟨ρ, hρe, hsing, -⟩ :=
+    hν.exists_mutuallySingular_of_not_absolutelyContinuous hT hfin hμT hνμ
+  exact (hlt ρ (TauCeti.mem_invariantProbabilities.1 hρe.mem_invariantProbabilities) hsing).ne
+    hρe.pressure_eq.symm
 
 /-- **The extreme equilibrium states are the ergodic ones** when the topological entropy is
 finite. -/

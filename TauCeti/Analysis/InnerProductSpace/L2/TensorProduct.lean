@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import TauCeti.Analysis.InnerProductSpace.L2.Product
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.Basic
 import TauCeti.Analysis.Normed.Operator.Completion
 
 /-!
@@ -96,13 +97,8 @@ tensor inner product `⟪f₁ ⊗ g₁, f₂ ⊗ g₂⟫ = ⟪f₁, f₂⟫ * �
 `L²(μ ⊗ ν)`. -/
 @[simp]
 theorem inner_tensorProdMul (x y : Lp 𝕜 2 μ ⊗[𝕜] Lp 𝕜 2 ν) :
-    inner 𝕜 (tensorProdMul x) (tensorProdMul y) = inner 𝕜 x y := by
-  induction x using TensorProduct.inductionOn with
-  | add x₁ x₂ h₁ h₂ => simp only [map_add, inner_add_left, h₁, h₂]
-  | tmul F₁ G₁ =>
-    induction y using TensorProduct.inductionOn with
-    | add y₁ y₂ h₁ h₂ => simp only [map_add, inner_add_right, h₁, h₂]
-    | tmul F₂ G₂ => simp
+    inner 𝕜 (tensorProdMul x) (tensorProdMul y) = inner 𝕜 x y :=
+  TensorProduct.inner_lift_lift (by simp) x y
 
 /-- `tensorProdMul` as a linear isometry from the algebraic tensor product into `L²(μ ⊗ ν)`. -/
 noncomputable def tensorProdMulₗᵢ : Lp 𝕜 2 μ ⊗[𝕜] Lp 𝕜 2 ν →ₗᵢ[𝕜] Lp 𝕜 2 (μ.prod ν) :=

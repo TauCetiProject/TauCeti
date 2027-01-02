@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Power-law asymptotics
@@ -112,10 +113,17 @@ whenever `β < Re α`. If `u n ∼ ρ ^ n * n ^ α` with `ρ ≠ 0`, then
 A family whose norms are bounded by `r ^ g a`, with `1 < r` and integer exponents `g a → -∞`,
 tends to zero. This is how valuation bounds on coefficients give convergence of series.
 
-## Powers against a growing Gaussian
+## Powers against growing exponentials
 
 For `b > 0` and every real `s`, also negative, `x ^ s * exp (b * x ^ 2)` tends to `+∞` as `x → +∞`
-(`Real.tendsto_rpow_mul_exp_mul_sq_atTop`).
+(`Real.tendsto_rpow_mul_exp_mul_sq_atTop`). For all real `s` and `r`, `x ^ s = o(exp x * x ^ r)`
+(`Real.isLittleO_rpow_exp_mul_rpow`).
+
+## Powers against an exponential
+
+The functions `x ^ s * exp (b * x)` with real `s` and `b` separate powers from exponentials: such a
+function has a nonzero limit as `x → +∞` only if `s = 0` and `b = 0`
+(`Real.eq_zero_and_eq_zero_of_tendsto_rpow_mul_exp`).
 
 ## Rounded logarithmic orders
 
@@ -134,7 +142,8 @@ up `x ^ β⁻¹` does not change its power `β` to first order: `⌈x ^ β⁻¹�
 ## Powers of a fixed base tending to one
 
 For `q > 1` and a nonzero real base `b`, the powers `b ^ (a / q ^ n)` tend to one.
-For `B ≠ 0`, the power `B ^ q⁻¹` tends to `1` as the real number `q` tends to `∞`.
+For `B ≠ 0`, the power `B ^ q⁻¹` tends to `1` as the real number `q` tends to `∞`. Along the natural
+numbers, `B ^ (1 / n)` tends to `1`, and `(c ^ n * B) ^ (1 / n)` tends to `c` for `c ≥ 0`.
 
 ## Comparing exponents
 
@@ -179,6 +188,12 @@ For all reals `a` and `b`, `(1 + a / x) ^ (b * x)` converges to `Real.exp (a * b
 number `x` tends to infinity (`Real.tendsto_one_add_div_rpow_mul_exp`). If `N * t ^ 2 → 0` for
 natural numbers `N`, then `((1 - t) * exp t) ^ N → 1` (`Filter.Tendsto.one_sub_mul_exp_pow`):
 the powers `(1 - t) ^ N` and `exp (-(N * t))` have ratio tending to one.
+
+## Polynomial factors against exponentials
+
+If `b < c`, then `K (1 + t²)ᴺ e^{-c t}` is eventually less than `a e^{-b t}`, for every `a > 0`
+(`Real.eventually_mul_one_add_sq_pow_mul_exp_lt`). This absorbs the polynomial losses of
+semiclassical estimates into the exponential rate.
 
 ## A power saving against two logarithms
 
@@ -1190,6 +1205,34 @@ theorem tendsto_const_rpow_inv_atTop {B : ℝ} (hB : B ≠ 0) :
   simpa only [Function.comp_def, rpow_zero] using
     (continuousAt_const_rpow hB).tendsto.comp tendsto_inv_atTop_zero
 
+/-- For `B ≠ 0`, the powers `B ^ (1 / n)` tend to `1` as the natural number `n` tends to `∞`. -/
+theorem tendsto_const_rpow_one_div_natCast_atTop {B : ℝ} (hB : B ≠ 0) :
+    Tendsto (fun n : ℕ ↦ B ^ (1 / n : ℝ)) atTop (𝓝 1) := by
+  simpa only [Function.comp_def, one_div] using
+    (tendsto_const_rpow_inv_atTop hB).comp tendsto_natCast_atTop_atTop
+
+/-- `(1 + n c)^{1/n}` tends to `1` for every `c ≥ 0`. -/
+theorem tendsto_one_add_natCast_mul_rpow_inv {c : ℝ} (hc : 0 ≤ c) :
+    Tendsto (fun n : ℕ ↦ (1 + n * c) ^ (n : ℝ)⁻¹) atTop (𝓝 1) := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp
+  have hf : Tendsto (fun n : ℕ ↦ 1 + (n : ℝ) * c) atTop atTop := by
+    exact tendsto_atTop_add_const_left _ 1 (tendsto_natCast_atTop_atTop.atTop_mul_const hc)
+  refine ((tendsto_rpow_div_mul_add c 1 (-1) zero_ne_one).comp hf).congr fun n ↦ ?_
+  have hexp : c / (1 * (1 + n * c) + -1) = (n : ℝ)⁻¹ := by
+    rw [show (1 : ℝ) * (1 + n * c) + -1 = n * c by ring, div_mul_cancel_right₀ hc.ne']
+  simp only [Function.comp_apply, hexp]
+
+/-- For `c ≥ 0` and `B ≠ 0`, the powers `(c ^ n * B) ^ (1 / n)` tend to `c` as the natural number
+`n` tends to `∞`. -/
+theorem tendsto_pow_mul_const_rpow_one_div_natCast_atTop {c B : ℝ} (hc : 0 ≤ c) (hB : B ≠ 0) :
+    Tendsto (fun n : ℕ ↦ (c ^ n * B) ^ (1 / n : ℝ)) atTop (𝓝 c) := by
+  have h := (tendsto_const_rpow_one_div_natCast_atTop hB).const_mul c
+  rw [mul_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  rw [mul_rpow_of_nonneg_left (pow_nonneg hc n), one_div, pow_rpow_inv_natCast hc hn]
+
 /-- For any real numbers `a` and `b`, `(1 + a / x) ^ (b * x)` converges to `exp (a * b)` as the
 real number `x` tends to infinity. -/
 theorem tendsto_one_add_div_rpow_mul_exp (a b : ℝ) :
@@ -1225,6 +1268,36 @@ theorem _root_.Filter.Tendsto.one_sub_mul_exp_pow {ι : Type*} {l : Filter ι} {
         mul_le_mul_of_nonneg_right (one_sub_le_exp_neg (t i)) (exp_pos (t i)).le
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' (by simpa using h.const_sub 1)
     tendsto_const_nhds (hbd.mono fun _ h ↦ h.1) (hbd.mono fun _ h ↦ h.2)
+
+/-- For all real `s` and `r`, `x ^ s = o(exp x * x ^ r)` as `x → +∞`. -/
+theorem isLittleO_rpow_exp_mul_rpow (s r : ℝ) :
+    (fun x : ℝ ↦ x ^ s) =o[atTop] fun x ↦ exp x * x ^ r := by
+  refine ((isLittleO_rpow_exp_atTop (s - r)).mul_isBigO
+    (isBigO_refl (fun x : ℝ ↦ x ^ r) _)).congr' ?_ .rfl
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  rw [← rpow_add hx, sub_add_cancel]
+
+/-- A polynomial times a faster exponential is eventually smaller than an exponential: if `b < c`
+and `0 < a`, then `K * (1 + t ^ 2) ^ N * exp (-c * t) < a * exp (-b * t)` for large `t`. -/
+theorem eventually_mul_one_add_sq_pow_mul_exp_lt (K : ℝ) (N : ℕ) {a b c : ℝ} (ha : 0 < a)
+    (hbc : b < c) :
+    ∀ᶠ t in atTop, K * (1 + t ^ 2) ^ N * exp (-c * t) < a * exp (-b * t) := by
+  have h1 : (fun t : ℝ ↦ 1 + t ^ 2) =O[atTop] fun t ↦ t ^ 2 := by
+    refine IsBigO.of_bound 2 ?_
+    filter_upwards [eventually_ge_atTop 1] with t ht
+    rw [norm_of_nonneg (by positivity), norm_of_nonneg (by positivity)]
+    nlinarith
+  have h2 : (fun t : ℝ ↦ K * (1 + t ^ 2) ^ N) =o[atTop] fun t ↦ exp ((c - b) * t) :=
+    ((h1.pow N).const_mul_left K).trans_isLittleO <| by
+      simpa only [← pow_mul] using isLittleO_pow_exp_pos_mul_atTop (k := 2 * N) (sub_pos.2 hbc)
+  filter_upwards [h2.def (half_pos ha)] with t ht
+  rw [norm_of_nonneg (exp_pos _).le] at ht
+  have h3 : exp (-b * t) = exp ((c - b) * t) * exp (-c * t) := by
+    rw [← exp_add]
+    ring_nf
+  rw [h3, ← mul_assoc]
+  refine mul_lt_mul_of_pos_right (((le_norm_self _).trans ht).trans_lt ?_) (exp_pos _)
+  exact mul_lt_mul_of_pos_right (half_lt_self ha) (exp_pos _)
 
 /-- For `0 < b` and every real `s`, `x ^ s * exp (b * x ^ 2) → +∞` as `x → +∞`. -/
 theorem tendsto_rpow_mul_exp_mul_sq_atTop (s : ℝ) {b : ℝ} (hb : 0 < b) :
@@ -1275,5 +1348,24 @@ theorem exists_mem_Ioc_mul_div_rpow_lt (C : ℝ) {b α δ : ℝ} (hb : 0 < b) (h
     ((TauCeti.eventually_mul_rpow_lt_nhdsGT_zero hα C hδ).and (Ioc_mem_nhdsGT one_pos)).exists
   exact ⟨s * b, ⟨mul_pos hs0 hb, mul_le_of_le_one_left hb.le hs1⟩,
     by rwa [mul_div_cancel_right₀ _ hb.ne']⟩
+
+/-- If `t ^ s * exp (b * t)` has a nonzero limit as `t → ∞`, then `s = 0` and `b = 0`. -/
+theorem eq_zero_and_eq_zero_of_tendsto_rpow_mul_exp {s b r : ℝ} (hr : r ≠ 0)
+    (h : Tendsto (fun t : ℝ ↦ t ^ s * exp (b * t)) atTop (𝓝 r)) : s = 0 ∧ b = 0 := by
+  have hb : b = 0 := by
+    rcases lt_trichotomy b 0 with hb | hb | hb
+    · refine absurd (tendsto_nhds_unique h ?_) hr
+      simpa using tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero s (-b) (neg_pos.2 hb)
+    · exact hb
+    · refine absurd h (not_tendsto_nhds_of_tendsto_atTop ?_ r)
+      refine (tendsto_exp_mul_div_rpow_atTop (-s) b hb).congr' ?_
+      filter_upwards [eventually_gt_atTop 0] with t ht
+      rw [Real.rpow_neg ht.le, div_inv_eq_mul, mul_comm]
+  refine ⟨?_, hb⟩
+  simp only [hb, zero_mul, exp_zero, mul_one] at h
+  rcases lt_trichotomy s 0 with hs | hs | hs
+  · exact absurd (tendsto_nhds_unique h (by simpa using tendsto_rpow_neg_atTop (neg_pos.2 hs))) hr
+  · exact hs
+  · exact absurd h (not_tendsto_nhds_of_tendsto_atTop (tendsto_rpow_atTop hs) r)
 
 end Real

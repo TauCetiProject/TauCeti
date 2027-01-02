@@ -5,18 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
+public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.DeterminesStabilizer
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Coaction
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
-import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Stabilizer
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.CategoryTheory.Yoneda.Cofan
 import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
@@ -54,12 +49,12 @@ representing schemes are of finite type: if the restriction of `c'` along `f` ha
 and if each gauge transformation that fixes the restriction also fixes `c'`, then `c'` has a closed
 orbit.
 
-Let `N` be the functor of points of `Spec H`, with `H` of finite type over a Noetherian ring. Then
-for each crossed cocycle `c` of a monoid `Γ` there is a tuple `δ` of elements of `Γ` such that a
-gauge transformation that fixes the values of `c` at `δ` fixes `c`
-(`TauCeti.CrossedCocycle.exists_fin_forall_smul_eq`). The condition remains true if the tuple
-becomes longer. So if each tuple of elements of a group is a part of a tuple with a closed orbit,
-then there is a tuple with a closed orbit that satisfies this condition.
+Let `N` be the functor of points of `Spec H`, with `H` Noetherian. Then for each crossed cocycle `c`
+of a monoid `Γ` there is a tuple `δ` of elements of `Γ` that determines the stabilizer of `c`
+(`TauCeti.crossedCocycleFunctor.exists_finset_determinesStabilizer`): a gauge transformation that
+fixes the values of `c` at `δ` fixes `c`. The condition remains true if the tuple becomes longer. So
+if each tuple of elements of a group is a part of a tuple with a closed orbit, then there is a tuple
+with a closed orbit that satisfies this condition.
 
 ## Main definitions
 
@@ -81,8 +76,9 @@ then there is a tuple with a closed orbit that satisfies this condition.
   the representing scheme.
 * `TauCeti.crossedCocycleFunctor.HasClosedGaugeOrbit.of_forall_smul_eq`: the criterion with the
   stabilizer.
-* `TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_forall_smul_eq`: the existence of a
-  tuple with the same stabilizer as the crossed cocycle and with a closed orbit.
+* `TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_determinesStabilizer`: the
+  existence of a tuple with a closed orbit that determines the stabilizer of the crossed cocycle, if
+  `H` is Noetherian and each tuple is a part of a tuple with a closed orbit.
 * `TauCeti.crossedCocycleFunctor.HasClosedGaugeOrbit.comapOfEq_lift`: the extensions of such a tuple
   have closed orbits.
 
@@ -128,37 +124,6 @@ variable {Δ : Type w} [Monoid Δ] {θ : Δ →* Q} {A : CommAlgCat.{u} k}
   (e : (crossedCocycleFunctor N
     (fun R ↦ (φ R).comp θ) fun _ _ f δ n ↦ hφ f (θ δ) n).CorepresentableBy A)
 
-/-- **The action on rational points is the gauge action.** Let the rational point `x` correspond to
-the crossed cocycle `c`, and let the rational point `g` of `Spec H` correspond to `u : H →ₐ[k] k`.
-Then the translate `g • x` corresponds to the gauge transform of `c` by `ν u`. -/
-theorem toUnit_comp_smul {c : CrossedCocycle ((φ (.of k k)).comp θ)}
-    {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
-    (hx : toUnit 𝐗[k, k] ≫ x =
-      (algSpec (CommRingCat.of k)).map ((e.homEquiv (Y := .of k k)).symm c).op)
-    {g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐆[k, H]} {u : H →ₐ[k] k}
-    (hg : toUnit 𝐗[k, k] ≫ g = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom u).op) :
-    letI := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
-    toUnit 𝐗[k, k] ≫ (g • x) = (algSpec (CommRingCat.of k)).map
-      ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).op := by
-  let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
-  have hi : toConv (u.comp (HopfAlgebra.antipodeAlgHom k H)) = (toConv u)⁻¹ :=
-    WithConv.ext <| AlgHom.ext fun h ↦ (WithConv.algHom_inv_apply (toConv u) h).symm
-  have hν : ((ν.app (.of k k)).hom (toConv u)⁻¹)⁻¹ = (ν.app (.of k k)).hom (toConv u) :=
-    inv_eq_iff_eq_inv.2 (map_inv (ν.app (.of k k)).hom (toConv u))
-  -- The left action evaluates the coaction at the inverse of `u`.
-  have h : ((e.homEquiv (Y := .of k k)).symm c).hom.pointAct
-      (toConv (u.comp (HopfAlgebra.antipodeAlgHom k H))) =
-        ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).hom := by
-    rw [ComoduleAlgebra.NaturalAction.pointAct_toComoduleAlgebra, hi]
-    exact (gaugeAction_act_homEquiv_symm N φ hφ ν θ e c (toConv u)⁻¹).trans
-      (congrArg (fun n : N.obj (.of k k) ↦ ((e.homEquiv (Y := .of k k)).symm (n • c)).hom) hν)
-  rw [AlgHom.pointAct_def] at h
-  refine (ModObj.comp_smul _ _ _).trans ?_
-  rw [hg, hx]
-  exact (ComoduleAlgebra.specModObj_smul_map k H A k u
-    ((e.homEquiv (Y := .of k k)).symm c).hom).trans
-      (congrArg (fun p : A →ₐ[k] k ↦ (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom p).op) h)
-
 /-- Let the rational points `x`, `x'` and `g` correspond to the crossed cocycles `c`, `c'` and to
 `u : H →ₐ[k] k`. Then `g` moves `x` to `x'` if and only if `ν u` moves `c` to `c'`. -/
 theorem smul_eq_iff_smul_eq {c c' : CrossedCocycle ((φ (.of k k)).comp θ)}
@@ -172,13 +137,29 @@ theorem smul_eq_iff_smul_eq {c c' : CrossedCocycle ((φ (.of k k)).comp θ)}
     letI := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
     g • x = x' ↔ (ν.app (.of k k)).hom (toConv u) • c = c' := by
   let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
-  have h := toUnit_comp_smul N φ hφ ν e hx hg
-  constructor
-  · rintro rfl
-    refine (e.homEquiv (Y := .of k k)).symm.injective (Quiver.Hom.op_inj ?_)
-    exact (algSpec.fullyFaithful (R := CommRingCat.of k)).map_injective (h.symm.trans hx')
-  · rintro rfl
-    exact (existsUnique_toUnit_comp_eq_algSpec_map k _).unique h hx'
+  have hν : ((ν.app (.of k k)).hom (toConv u)⁻¹)⁻¹ = (ν.app (.of k k)).hom (toConv u) :=
+    inv_eq_iff_eq_inv.2 (map_inv (ν.app (.of k k)).hom (toConv u))
+  rw [ComoduleAlgebra.smul_eq_iff_pointAct_inv_eq hx hx' hg, ← hν]
+  exact e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq
+
+/-- **The action on rational points is the gauge action.** Let the rational point `x` correspond to
+the crossed cocycle `c`, and let the rational point `g` of `Spec H` correspond to `u : H →ₐ[k] k`.
+Then the translate `g • x` corresponds to the gauge transform of `c` by `ν u`. -/
+theorem toUnit_comp_smul {c : CrossedCocycle ((φ (.of k k)).comp θ)}
+    {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
+    (hx : toUnit 𝐗[k, k] ≫ x =
+      (algSpec (CommRingCat.of k)).map ((e.homEquiv (Y := .of k k)).symm c).op)
+    {g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐆[k, H]} {u : H →ₐ[k] k}
+    (hg : toUnit 𝐗[k, k] ≫ g = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom u).op) :
+    letI := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
+    toUnit 𝐗[k, k] ≫ (g • x) = (algSpec (CommRingCat.of k)).map
+      ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).op := by
+  let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
+  -- The section formula uses `CommAlgCat.ofHom f.hom`, which is the classifying map `f` by
+  -- definition (`CommAlgCat.ofHom_hom`).
+  have hx' := ((e.homEquiv (Y := .of k k)).symm
+    ((ν.app (.of k k)).hom (toConv u) • c)).hom.toUnit_comp_toSection
+  rwa [(smul_eq_iff_smul_eq N φ hφ ν e hx hx' hg).mpr rfl]
 
 end Points
 
@@ -407,12 +388,13 @@ theorem hasClosedGaugeOrbit_smul_iff (u : WithConv (H →ₐ[k] k))
   have key (u : WithConv (H →ₐ[k] k)) {c : CrossedCocycle ((φ (.of k k)).comp θ)}
       (h : HasClosedGaugeOrbit N φ hφ ν c) :
       HasClosedGaugeOrbit N φ hφ ν ((ν.app (.of k k)).hom u • c) := by
-    obtain ⟨(g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐆[k, H]), hg, -⟩ :=
-      existsUnique_toUnit_comp_eq_algSpec_map k (CommAlgCat.ofHom u.ofConv)
+    have hg := u.toUnit_comp_toGroupSection
     obtain ⟨A, e, x, hx, h⟩ := h
     let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
     refine (hasClosedGaugeOrbit_iff N φ hφ ν e (toUnit_comp_smul N φ hφ ν e hx hg)).2 ?_
-    rwa [SchemeAction.orbit_smul]
+    -- The group scheme `hopfSpec` has underlying scheme `Spec H` by definition.
+    -- Its group law and `specModObj` action are the ones used for `u.toGroupSection`.
+    exact (congrArg IsClosed (SchemeAction.orbit_smul 𝐆[k, H] u.toGroupSection x)).mpr h
   refine ⟨fun h ↦ ?_, key u⟩
   have hu : (ν.app (.of k k)).hom u⁻¹ • (ν.app (.of k k)).hom u • c = c :=
     (congrArg (fun n : N.obj (.of k k) ↦ n • (ν.app (.of k k)).hom u • c)
@@ -454,10 +436,16 @@ theorem HasClosedGaugeOrbit.of_forall_smul_eq {Δ : Type w} [Monoid Δ] {Δ' : T
   obtain rfl : θ'.comp f = θ := MonoidHom.ext hf
   let := (gaugeAction _ φ hφ ν (θ'.comp f) e).toComoduleAlgebra
   let := (gaugeAction _ φ hφ ν θ' e').toComoduleAlgebra
-  obtain ⟨x, hx, -⟩ :=
-    existsUnique_toUnit_comp_eq_algSpec_map k ((e.homEquiv (Y := .of k k)).symm c)
-  obtain ⟨x', hx', -⟩ :=
-    existsUnique_toUnit_comp_eq_algSpec_map k ((e'.homEquiv (Y := .of k k)).symm c')
+  -- For both classifying maps `f`, the section formula uses `CommAlgCat.ofHom f.hom`,
+  -- which is `f` by definition (`CommAlgCat.ofHom_hom`).
+  let x := ((e.homEquiv (Y := .of k k)).symm c).hom.toSection
+  let x' := ((e'.homEquiv (Y := .of k k)).symm c').hom.toSection
+  have hx : toUnit 𝐗[k, k] ≫ x =
+      (algSpec (CommRingCat.of k)).map ((e.homEquiv (Y := .of k k)).symm c).op :=
+    ((e.homEquiv (Y := .of k k)).symm c).hom.toUnit_comp_toSection
+  have hx' : toUnit 𝐗[k, k] ≫ x' =
+      (algSpec (CommRingCat.of k)).map ((e'.homEquiv (Y := .of k k)).symm c').op :=
+    ((e'.homEquiv (Y := .of k k)).symm c').hom.toUnit_comp_toSection
   let m : 𝐗[k, A'] ⟶ 𝐗[k, A] :=
     (algSpec (CommRingCat.of k)).map (comapHom e e' f fun _ ↦ rfl).op
   have : IsModHom 𝐆[k, H] m := isModHom_algSpec_map_comapHom N φ hφ ν f e e'
@@ -466,7 +454,10 @@ theorem HasClosedGaugeOrbit.of_forall_smul_eq {Δ : Type w} [Monoid Δ] {Δ' : T
   refine SchemeAction.isClosed_orbit_of_forall_smul_eq 𝐆[k, H] m x' ?_ fun g hg ↦ ?_
   · rw [hm]
     exact (hasClosedGaugeOrbit_iff N φ hφ ν e hx).1 h
-  · obtain ⟨u, hu⟩ := exists_toUnit_comp_eq_algSpec_map k g
+  · -- The underlying scheme of `hopfSpec` is `Spec H` by definition. Thus `g` is a
+    -- section of this spectrum with the same group law and `specModObj` action.
+    obtain ⟨u, rfl⟩ := (WithConv.toGroupSection_bijective (R := k) (H := H)).2 g
+    have hu := u.toUnit_comp_toGroupSection
     rw [hm, smul_eq_iff_smul_eq N φ hφ ν e hx hx hu] at hg
     exact (smul_eq_iff_smul_eq N φ hφ ν e' hx' hx' hu).2 (hstab _ hg)
 
@@ -479,16 +470,17 @@ local notation "𝐏[" k ", " H "]" => HopfAlgebra.pointsFunctor (R := k) (H := 
 
 section Noetherian
 
-variable {k H : Type u} [CommRing k] [IsNoetherianRing k] [CommRing H] [_root_.HopfAlgebra k H]
-  [Algebra.FiniteType k H] {Q : Type v} [Monoid Q]
+variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
+  [IsNoetherianRing H] {Q : Type v} [Monoid Q]
   {φ : ∀ R, Q →* MulAut (𝐏[k, H].obj R)}
   {hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (n : 𝐏[k, H].obj R),
     𝐏[k, H].map f (φ R q n) = φ T q (𝐏[k, H].map f n)}
 
 /-- Let each tuple of elements of `Γ` be a part of a tuple `ε` such that `c ∘ ε` has a closed orbit.
-Then there is a tuple `δ` such that `c ∘ δ` has a closed orbit and each gauge transformation that
-fixes the values of `c` at `δ` fixes `c`. -/
-theorem exists_hasClosedGaugeOrbit_and_forall_smul_eq {Γ : Type w} [Group Γ] {q : Γ →* Q}
+Then there is a tuple `δ` such that `c ∘ δ` has a closed orbit and `δ` determines the stabilizer of
+`c`. By `DeterminesStabilizer.smul_eq`, each rational gauge transformation that fixes the values of
+`c` at `δ` then fixes `c`. -/
+theorem exists_hasClosedGaugeOrbit_and_determinesStabilizer {Γ : Type w} [Group Γ] {q : Γ →* Q}
     (c : CrossedCocycle ((φ (.of k k)).comp q))
     (hc : ∀ (n : ℕ) (δ : Fin n → Γ), ∃ (m : ℕ) (ε : Fin m → Γ) (t : Fin n → Fin m), ε ∘ t = δ ∧
       HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift ε))
@@ -496,10 +488,13 @@ theorem exists_hasClosedGaugeOrbit_and_forall_smul_eq {Γ : Type w} [Group Γ] {
     ∃ (n : ℕ) (δ : Fin n → Γ),
       HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift δ))
         (c.comap (FreeGroup.lift δ)) ∧
-      ∀ g : 𝐏[k, H].obj (.of k k), (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c := by
-  obtain ⟨n, δ, hδ⟩ := c.exists_fin_forall_smul_eq (hφ := hφ)
-  obtain ⟨m, ε, t, rfl, hε⟩ := hc n δ
-  exact ⟨m, ε, hε, fun g hg ↦ hδ g fun i ↦ hg (t i)⟩
+      DeterminesStabilizer 𝐏[k, H] (fun R ↦ (φ R).comp q) (fun _ _ f γ n ↦ hφ f (q γ) n) c
+        (Set.range δ) := by
+  obtain ⟨S, hS⟩ := exists_finset_determinesStabilizer
+    (φ := fun R ↦ (φ R).comp q) (hφ := fun _ _ f γ n ↦ hφ f (q γ) n) c
+  obtain ⟨m, ε, t, ht, hε⟩ := hc S.card fun i ↦ S.equivFin.symm i
+  exact ⟨m, ε, hε, hS.mono fun γ hγ ↦
+    ⟨t (S.equivFin ⟨γ, hγ⟩), by simpa using congrFun ht (S.equivFin ⟨γ, hγ⟩)⟩⟩
 
 end Noetherian
 

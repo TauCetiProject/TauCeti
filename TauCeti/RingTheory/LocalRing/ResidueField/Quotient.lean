@@ -15,6 +15,7 @@ import Mathlib.Algebra.CharP.Quotient
 import Mathlib.Algebra.Ring.Aut
 import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.Perfect
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 
 /-!
@@ -37,6 +38,11 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
 * `TauCeti.finite_residueField`: the residue field of a finite local ring is finite.
 * `TauCeti.residueFieldLift`: `ResidueField R →+* B` induced by a ring homomorphism `R →+* B` which
   vanishes on the maximal ideal.
+* `TauCeti.maximalIdeal_le_ker_algebraMap_of_isScalarTower`: the maximal ideal vanishes in every
+  algebra over the residue field. It also vanishes in an algebra in which a generator does
+  (`Ideal.le_ker_of_le_span_singleton`), in an algebra that receives a map from an algebra in which
+  it vanishes (`AlgHom.ker_algebraMap_le_ker_algebraMap`), and in every subalgebra of such an
+  algebra (`Subalgebra.ker_algebraMap`).
 * `TauCeti.charP_of_maximalIdeal_le_ker`: a nonzero ring receiving such a homomorphism has the
   characteristic of the residue field.
 * `IsLocalRing.add_pow_natCard_residueField_pow`: if the maximal ideal vanishes in an `R`-algebra
@@ -114,6 +120,14 @@ def residueFieldLift {B : Type*} [Semiring B] (f : R →+* B) (hf : maximalIdeal
 theorem residueFieldLift_residue {B : Type*} [Semiring B] (f : R →+* B)
     (hf : maximalIdeal R ≤ RingHom.ker f) (r : R) : residueFieldLift f hf (residue R r) = f r :=
   Ideal.Quotient.lift_mk _ _ _
+
+variable (R) in
+/-- The maximal ideal of a local ring `R` vanishes in every algebra over the residue field. -/
+theorem maximalIdeal_le_ker_algebraMap_of_isScalarTower (A : Type*) [Semiring A] [Algebra R A]
+    [Algebra (ResidueField R) A] [IsScalarTower R (ResidueField R) A] :
+    maximalIdeal R ≤ RingHom.ker (algebraMap R A) :=
+  ker_residue.ge.trans
+    (IsScalarTower.toAlgHom R (ResidueField R) A).ker_algebraMap_le_ker_algebraMap
 
 /-- A nonzero ring which receives a ring homomorphism from a local ring vanishing on the maximal
 ideal has the characteristic of the residue field. -/

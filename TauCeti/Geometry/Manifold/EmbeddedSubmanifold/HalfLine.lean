@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Ray
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Basic
 public import TauCeti.Topology.Algebra.Module.HalfLine
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormedSpace
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Crossing lines and half-lines as singular sets
@@ -22,6 +23,8 @@ other than `0`, and is not one near `0`. The same holds for the union of two dif
 
 * `TauCeti.singularLocus_iUnion_halfLine`: finitely many half-lines from `0` in pairwise different
   directions, two of them linearly independent, are singular exactly at `0`.
+* `TauCeti.isEmbeddedSubmanifoldAt_span_singleton_union_span_singleton`: the union of two lines
+  through `0` is a `C^r` curve near each of its points other than `0`, for every class `r`.
 * `TauCeti.singularLocus_span_singleton_union_span_singleton`: two crossing lines are
   singular exactly at the crossing point.
 -/
@@ -97,6 +100,22 @@ theorem singularLocus_iUnion_halfLine {ι : Type*} [Finite ι] {u : ι → E} (h
     · obtain ⟨s, hs, hst⟩ := mem_halfLine.1 h
       rw [zero_add, smul_neg, ← neg_smul] at hst
       exact ht0.not_ge (smul_left_injective ℝ (hu m) hst ▸ neg_nonpos.2 hs)
+
+/-- The union of two lines `ℝa` and `ℝb` through `0`, which may be equal, is a `C^r` curve near each
+point of `ℝa` other than `0`, for every class `r`. -/
+theorem isEmbeddedSubmanifoldAt_span_singleton_union_span_singleton (hx : x ∈ ℝ ∙ a)
+    (hx0 : x ≠ 0) :
+    IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r 1 ((ℝ ∙ a : Set E) ∪ (ℝ ∙ b)) x := by
+  have ha : a ≠ 0 := by
+    rintro rfl
+    exact hx0 (by simpa using hx)
+  by_cases hxb : x ∈ ℝ ∙ b
+  · -- The two lines share the point `x ≠ 0`, so they are equal.
+    rw [← Submodule.span_singleton_eq_of_mem_of_ne_zero hxb hx0,
+      Submodule.span_singleton_eq_of_mem_of_ne_zero hx hx0, union_self]
+    exact isEmbeddedSubmanifoldAt_span_singleton ha r hx
+  · exact isEmbeddedSubmanifoldAt_of_forall_notMem ha (ℝ ∙ b).isClosed_of_finiteDimensional
+      (fun y hy ↦ ⟨fun h ↦ h.resolve_right hy, .inl⟩) hx hxb
 
 /-- **Two crossing lines** are singular exactly at the crossing point. -/
 theorem singularLocus_span_singleton_union_span_singleton (hr : 1 ≤ r)

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Operator
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Local
+import Mathlib.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
 
 /-!
@@ -79,9 +80,9 @@ private theorem integrableOn_of_isCompact (h : HasStandardKernel T K C δ) {x : 
     (ht : IsCompact t) (hst : s ⊆ t) (hxt : x ∉ t) : IntegrableOn (K x) s :=
   ((h.continuousOn_of_notMem hxt).integrableOn_compact ht).mono_set hst
 
-/-- Away from a ball `B(y₀, r)` carrying the test function `1_{B(y₀, r)} e`, the operator acts by
-integrating the kernel over the ball. -/
-private theorem ae_apply_indicatorConstLp_eq [CompleteSpace F] (h : HasStandardKernel T K C δ)
+/-- **Testing on the indicator function of a ball.** Away from a ball `B(y₀, r)` carrying the test
+function `1_{B(y₀, r)} e`, the operator acts by integrating the kernel over the ball. -/
+theorem ae_apply_indicatorConstLp_eq [CompleteSpace F] (h : HasStandardKernel T K C δ)
     (y₀ : V) (r : ℝ) (e : F) :
     ∀ᵐ x, x ∉ closedBall y₀ r → T (indicatorConstLp 2 (measurableSet_ball (x := y₀) (ε := r))
       (measure_ball_lt_top (μ := volume)).ne e) x = (∫ y in ball y₀ r, K x y) • e := by
@@ -147,20 +148,14 @@ theorem unique [Nontrivial F] [CompleteSpace F] (h : HasStandardKernel T K C δ)
   have hr : 0 < r := lt_min hρ (by positivity)
   obtain ⟨x, hx, hint, hzero⟩ := exists_integral_sub_eq_zero h h' x₀ y₀ hr
     (by linarith [min_le_right ρ (dist x₀ y₀ / 3)])
-  have hvol : 0 < volume.real (ball y₀ r) :=
-    ENNReal.toReal_pos (measure_ball_pos volume y₀ hr).ne' measure_ball_lt_top.ne
-  have key : volume.real (ball y₀ r) * ‖D x₀ y₀‖ ≤ ε * volume.real (ball y₀ r) := by
-    calc volume.real (ball y₀ r) * ‖D x₀ y₀‖ = ‖∫ y in ball y₀ r, (D x₀ y₀ - D x y)‖ := by
-          rw [integral_sub (integrableOn_const measure_ball_lt_top.ne) hint, hzero, sub_zero,
-            setIntegral_const, norm_smul, Real.norm_of_nonneg hvol.le]
-      _ ≤ ε * volume.real (ball y₀ r) := by
-          refine norm_setIntegral_le_of_norm_le_const measure_ball_lt_top fun y hy ↦ ?_
-          rw [norm_sub_rev, ← dist_eq_norm]
-          refine (@hDρ (x, y) ?_).le
-          rw [Prod.dist_eq]
-          exact max_lt (hx.trans_le (min_le_left _ _)) (hy.trans_le (min_le_left _ _))
-  rw [zero_add]
-  exact le_of_mul_le_mul_left (key.trans_eq (mul_comm _ _)) hvol
+  have hball : ∀ y ∈ ball y₀ r, K x y - K' x y ∈ closedBall (D x₀ y₀) ε := fun y hy ↦ by
+    refine (@hDρ (x, y) ?_).le
+    rw [Prod.dist_eq]
+    exact max_lt (hx.trans_le (min_le_left _ _)) (hy.trans_le (min_le_left _ _))
+  have hmem := (convex_closedBall (D x₀ y₀) ε).set_average_mem isClosed_closedBall
+    (measure_ball_pos volume y₀ hr).ne' measure_ball_lt_top.ne
+    (ae_restrict_of_forall_mem measurableSet_ball hball) hint
+  rwa [setAverage_eq, hzero, smul_zero, mem_closedBall, dist_zero_left, ← zero_add ε] at hmem
 
 /-- **Agreement off supports preserves the kernel.** An operator `T'` that agrees with a
 Calderón–Zygmund operator `T` off the compact support of its argument (whenever `f` vanishes almost

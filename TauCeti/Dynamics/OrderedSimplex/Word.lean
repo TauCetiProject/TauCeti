@@ -16,18 +16,19 @@ import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Data.List.TakeWhile
 import Mathlib.Data.Set.Card.Arithmetic
-import Mathlib.Data.Set.Finite.List
 import Mathlib.Data.Set.List
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Algebra.Group.Submonoid.Membership
+import TauCeti.Data.List.Finite
 import TauCeti.Data.List.Infix
 import TauCeti.Data.Set.Card
 import TauCeti.Order.Fin.Basic
 import TauCeti.Order.Northcott.Basic
 import TauCeti.Order.Northcott.Prod
+import TauCeti.Order.Northcott.Topology
 
 /-!
 # Words of accelerated branches, delays, renewal counting, and semigroup freeness
@@ -254,6 +255,22 @@ theorem fst_add_three_le_two_mul_exp_wordDelay {u : List (ℕ × Fin d)} {a : �
   have h := Real.exp_le_exp.2 (log_le_wordDelay_of_mem ha hx)
   rw [Real.exp_log (by positivity)] at h
   linarith
+
+/-- For `0 ≤ σ`, on the ordered simplex, the real weight of a word is at most the product
+of bounds for its letters. -/
+theorem exp_neg_mul_wordDelay_le_prod {σ : ℝ} (hσ : 0 ≤ σ) (u : List (ℕ × Fin d))
+    {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) :
+    Real.exp (-σ * wordDelay u x) ≤
+      (u.map fun a => (((a.1 : ℝ) + 3) / 2) ^ (-σ)).prod := by
+  induction u generalizing x with
+  | nil => simp
+  | cons a u ih =>
+    have hbranch : Real.exp (-σ * branchDelay a x) ≤ (((a.1 : ℝ) + 3) / 2) ^ (-σ) := by
+      have h := norm_branchWeight_le a (s := (σ : ℂ)) (by simpa using hσ) hx
+      rwa [norm_branchWeight, Complex.ofReal_re] at h
+    simp only [wordDelay_cons, mul_add, Real.exp_add, List.map_cons, List.prod_cons]
+    exact mul_le_mul hbranch (ih (branchMap_mem_orderedSimplex a hx)) (Real.exp_pos _).le
+      (by positivity)
 
 /-! ### The homogeneous meaning of the delay -/
 
@@ -555,17 +572,13 @@ most `r / log (3 / 2)`, and each of its letters `(A, j)` has `A + 3 ≤ 2 e^r`. 
 theorem finite_setOf_wordDelay_le {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) (r : ℝ) :
     {u : List (ℕ × Fin d) | wordDelay u x ≤ r}.Finite := by
   set T := {a : ℕ × Fin d | (a.1 : ℝ) + 3 ≤ 2 * Real.exp r}
-  have : Finite T :=
-    (TauCeti.finite_setOf_natCast_add_le (Prod.fst : ℕ × Fin d → ℕ) 3 (2 * Real.exp r)).to_subtype
-  refine ((List.finite_length_le T ⌊r / Real.log (3 / 2)⌋₊).image
-    (List.map Subtype.val)).subset fun u (hu : wordDelay u x ≤ r) => ?_
-  have hT : ∀ a ∈ u, a ∈ T := fun a ha =>
-    (fst_add_three_le_two_mul_exp_wordDelay ha hx).trans (by gcongr)
-  lift u to List T using hT
-  refine ⟨u, mem_ofPred.mpr ?_, rfl⟩
-  have hlen := length_mul_log_le_wordDelay (u.map Subtype.val) hx
-  rw [List.length_map] at hlen
-  exact Nat.le_floor ((le_div_iff₀ (Real.log_pos (by norm_num))).mpr (hlen.trans hu))
+  have hT : T.Finite :=
+    TauCeti.finite_setOf_natCast_add_le (Prod.fst : ℕ × Fin d → ℕ) 3 (2 * Real.exp r)
+  refine (hT.finite_setOf_length_le_and_forall_mem ⌊r / Real.log (3 / 2)⌋₊).subset
+    fun u (hu : wordDelay u x ≤ r) => ⟨?_, fun a ha =>
+      (fst_add_three_le_two_mul_exp_wordDelay ha hx).trans (by gcongr)⟩
+  exact Nat.le_floor ((le_div_iff₀ (Real.log_pos (by norm_num))).mpr
+    ((length_mul_log_le_wordDelay u hx).trans hu))
 
 /-- The renewal count vanishes at negative times. -/
 theorem wordCount_eq_zero_of_neg {x : Fin d → ℝ} (hx : x ∈ orderedSimplex d) {r : ℝ}

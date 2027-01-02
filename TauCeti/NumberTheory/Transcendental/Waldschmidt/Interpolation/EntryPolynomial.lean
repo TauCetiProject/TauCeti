@@ -25,11 +25,12 @@ The entry of the operator `P(∂/∂z₀)` on Waldschmidt's auxiliary function
 `β = (β₀, …, β_{m-1})` of the normalized linear form, so the first factor is the value at `β` of
 a polynomial `E_P` in `m` variables: the polynomial obtained by substituting
 `X₀ ↦ sₘ X₀` and `Xⱼ ↦ sⱼ + sₘ Xⱼ` into `∑ₖ P^{[k]}(t) ∂ᵏF/∂X₀ᵏ`
-(`TauCeti.waldschmidtEntryPolynomial t s P F`). For the arithmetic lower bound on a nonzero minor
-of the interpolation matrix, Liouville's inequality is applied to polynomials in `β` and the
-`αⱼ` (`Height.logHeight₁_aeval_le`); it needs the total degree, a common denominator and the
-length (the sum of the absolute values of the coefficients) of `E_P`. This file supplies the
-three, following Waldschmidt's Lemma 9.11:
+(`TauCeti.waldschmidtEntryPolynomial t s P F`). The arithmetic lower bound on a nonzero minor
+of the interpolation matrix, `TauCeti.neg_le_log_norm_det_waldschmidtInterpolationMatrix` (in
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.DeterminantLowerBound`), applies
+Liouville's inequality to the determinant from local bounds on its entries; these need the total
+degree, a common denominator and the length (the sum of the absolute values of the coefficients)
+of `E_P`. This file supplies the three, following Waldschmidt's Lemma 9.11:
 
 * **degree:** `E_P` has total degree at most that of `F`
   (`TauCeti.totalDegree_waldschmidtEntryPolynomial_le`);

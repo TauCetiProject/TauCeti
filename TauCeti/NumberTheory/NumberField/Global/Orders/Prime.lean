@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Conductor
 public import TauCeti.RingTheory.Ideal.Conductor
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Primes and residue rings away from the conductor of an order

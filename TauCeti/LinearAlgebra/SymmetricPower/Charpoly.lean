@@ -102,14 +102,12 @@ private theorem symIndexSum_lt_of_toMatrix_symmetricPower_map_ne_zero
     (h : LinearMap.toMatrix (b.symmetricPower n) (b.symmetricPower n)
       (SymmetricPower.map (ι := Fin n) f) s t ≠ 0) (hst : s ≠ t) :
     symIndexSum s < symIndexSum t := by
-  rw [b.linearMap_toMatrix_symmetricPower_map_apply] at h
+  obtain ⟨q, rfl⟩ := Sym.ofFn_surjective t
+  rw [b.linearMap_toMatrix_symmetricPower_map_apply_ofFn] at h
   obtain ⟨p, hp, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   obtain rfl := (Finset.mem_filter.1 hp).2
-  set q := Function.surjInv Sym.ofFn_surjective t
-  have ht : Sym.ofFn q = t := Function.surjInv_eq Sym.ofFn_surjective t
   obtain ⟨hle, heq⟩ := symIndexSum_le_of_prod_ne_zero hf hne
-  rw [ht] at hle heq
-  exact hle.lt_of_ne fun h ↦ hst ((congrArg Sym.ofFn (heq h)).trans ht)
+  exact hle.lt_of_ne fun h ↦ hst (congrArg Sym.ofFn (heq h))
 
 /-- If the matrix of `f` in `b` is upper triangular, the diagonal entry at `s` of the matrix of
 `Sym^n f` in the induced basis is the product of the diagonal entries of `f` listed by `s`. -/
@@ -118,17 +116,15 @@ private theorem toMatrix_symmetricPower_map_apply_self
     LinearMap.toMatrix (b.symmetricPower n) (b.symmetricPower n)
         (SymmetricPower.map (ι := Fin n) f) s s =
       ((s : Multiset (Fin d)).map fun i ↦ LinearMap.toMatrix b b f i i).prod := by
-  set q := Function.surjInv Sym.ofFn_surjective s
-  have hq : Sym.ofFn q = s := Function.surjInv_eq Sym.ofFn_surjective s
-  rw [b.linearMap_toMatrix_symmetricPower_map_apply,
-    Finset.sum_eq_single_of_mem q (Finset.mem_filter.2 ⟨Finset.mem_univ _, hq⟩) ?_]
-  · conv_rhs => rw [← hq]
-    simp [q, Sym.coe_ofFn, List.prod_ofFn]
+  obtain ⟨q, rfl⟩ := Sym.ofFn_surjective s
+  rw [b.linearMap_toMatrix_symmetricPower_map_apply_ofFn,
+    Finset.sum_eq_single_of_mem q (by simp) ?_]
+  · simp [Sym.coe_ofFn, List.prod_ofFn]
   · -- every other ordering `p` of `s` has the same potential, so some factor vanishes
     intro p hp hpq
     by_contra hne
     obtain ⟨-, heq⟩ := symIndexSum_le_of_prod_ne_zero hf hne
-    exact hpq (heq (by rw [(Finset.mem_filter.1 hp).2, hq]))
+    exact hpq (heq (by rw [(Finset.mem_filter.1 hp).2]))
 
 /-- **The characteristic polynomial of a symmetric power of a triangular endomorphism.** If each
 `f (b j) - c j • b j` lies in the span `b.flag j.castSucc` of the earlier basis vectors, then the
@@ -176,8 +172,9 @@ theorem LinearMap.map_charpoly_symmetricPower_map_of_eq_prod {R K M ι : Type*} 
   have hbase : (SymmetricPower.map (ι := Fin n) f).charpoly.map (algebraMap R K) =
       (SymmetricPower.map (ι := Fin n) A.mulVecLin).charpoly := by
     rw [← LinearMap.charpoly_toMatrix _ (b.symmetricPower n), ← Matrix.charpoly_map,
-      (algebraMap R K).map_linearMap_toMatrix_symmetricPower_map b
-        (Pi.basisFun K (Fin (Module.finrank R M))) f A.mulVecLin
+      (algebraMap R K).map_linearMap_toMatrix_symmetricPower_map b b
+        (Pi.basisFun K (Fin (Module.finrank R M))) (Pi.basisFun K (Fin (Module.finrank R M)))
+        f A.mulVecLin
         (by simp [A, LinearMap.toMatrix_eq_toMatrix']),
       LinearMap.charpoly_toMatrix]
   -- index the roots `α` by the basis indices, then triangularize `A` with that diagonal
@@ -233,13 +230,9 @@ theorem LinearMap.map_charpoly_symmetricPower_map {R K M : Type*} [CommRing R] [
     (SymmetricPower.map (ι := Fin n) f).charpoly.map (algebraMap R K) =
       ∏ j ∈ Finset.range (n + 1), (X - C (α ^ (n - j) * β ^ j)) := by
   rw [f.map_charpoly_symmetricPower_map_of_eq_prod ![α, β] (by simp [h, Fin.prod_univ_two]) n,
-    ← Fin.prod_univ_eq_prod_range (fun j ↦ X - C (α ^ (n - j) * β ^ j)) (n + 1),
-    ← Equiv.prod_comp Fin.revPerm]
-  -- an unordered `n`-tuple of `Fin 2` is determined by its number `j` of zeros
-  refine Fintype.prod_equiv (TauCeti.symFinTwoEquiv n) _ _ fun s ↦ ?_
-  obtain ⟨j, rfl⟩ := (TauCeti.symFinTwoEquiv n).symm.surjective s
-  have hj : (j : ℕ) ≤ n := Nat.lt_succ_iff.mp j.isLt
-  simp only [Equiv.apply_symm_apply, Fin.revPerm_apply, Fin.val_rev,
-    TauCeti.coe_symFinTwoEquiv_symm_apply, Multiset.map_add, Multiset.map_replicate,
-    Multiset.prod_add, Multiset.prod_replicate, Matrix.cons_val_zero, Matrix.cons_val_one]
-  rw [show n - (n + 1 - (j + 1)) = j by omega, show n + 1 - (j + 1) = n - j by omega]
+    ← Fin.prod_univ_eq_prod_range (fun j ↦ X - C (α ^ (n - j) * β ^ j)) (n + 1)]
+  -- an unordered `n`-tuple of `Fin 2` is determined by its number of entries `1`
+  refine Fintype.prod_equiv ((TauCeti.symFinTwoEquiv n).trans Fin.revPerm) _ _ fun s ↦ ?_
+  obtain ⟨j, rfl⟩ := ((TauCeti.symFinTwoEquiv n).trans Fin.revPerm).symm.surjective s
+  rw [Equiv.apply_symm_apply, TauCeti.prod_map_symFinTwoEquiv_trans_revPerm_symm,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]

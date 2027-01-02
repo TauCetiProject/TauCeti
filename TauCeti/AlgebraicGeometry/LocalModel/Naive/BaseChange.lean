@@ -27,15 +27,24 @@ the generic fibre of the naive local model and its base changes by linear algebr
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.baseChange`: the base change of a datum.
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.pointsBaseChangeEquiv`: the bijection between the
+  points of the base change of a datum and those of the datum.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.baseChangeHom`: the projection from the naive local
   model of the base change.
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.baseChangeBaseChangeIso`: for `R → K → L`, the naive
+  local model of `(D.baseChange K).baseChange L` is that of `D.baseChange L`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.homEquiv_comp_baseChangeBaseChangeIso_inv`: the
+  effect of `baseChangeBaseChangeIso` on points.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.isPoint_baseChange_iff`: a family over a `K`-algebra is
   a point for `D.baseChange K` exactly when it is one for `D`.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.isPullback_baseChangeHom`: the naive local model of the
   base change is the base change of the naive local model.
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.isPullback_fst_comp_baseChangeHom`: for `R → K → L`,
+  the base change to `L` of the naive local model of `D.baseChange K` is the base change to `L` of
+  the naive local model of `D`.
 
 ## References
 
@@ -112,17 +121,20 @@ theorem isPoint_baseChange_iff {A : Type u} [CommRing A] [Algebra R A] [Algebra 
 
 /-- The bijection of `isPoint_baseChange_iff` between the points of `D.baseChange K` and those of
 `D` over a `K`-algebra `A`. -/
-private noncomputable def pointsBaseChangeEquiv (A : Type u) [CommRing A] [Algebra R A]
+noncomputable def pointsBaseChangeEquiv (A : Type u) [CommRing A] [Algebra R A]
     [Algebra K A] [IsScalarTower R K A] :
     {N : Fin n → G(D.rank, A ⊗[K] (K ⊗[R] M); A) // (D.baseChange K).IsPoint N} ≃
       {N : Fin n → G(D.rank, A ⊗[R] M; A) // D.IsPoint N} :=
   (Equiv.piCongrRight fun _ ↦ baseChangeEquiv K).subtypeEquiv (D.isPoint_baseChange_iff K)
 
-private theorem pointsBaseChangeEquiv_apply_val {A : Type u} [CommRing A] [Algebra R A]
+/-- `TauCeti.AlgebraicGeometry.NaiveModelDatum.pointsBaseChangeEquiv` takes the image under
+`A ⊗[K] (K ⊗[R] M) ≃ A ⊗[R] M` of each member of a family. -/
+@[simp]
+theorem pointsBaseChangeEquiv_apply_val {A : Type u} [CommRing A] [Algebra R A]
     [Algebra K A] [IsScalarTower R K A]
     (N : {N : Fin n → G(D.rank, A ⊗[K] (K ⊗[R] M); A) // (D.baseChange K).IsPoint N}) (i : Fin n) :
     (D.pointsBaseChangeEquiv K A N).val i = baseChangeEquiv K (N.val i) :=
-  rfl
+  (rfl)
 
 /-- The affine points of the naive local model of `D.baseChange K` classify the affine points of the
 naive local model of `D` over `Spec K`: for a `K`-algebra `B`, both are families of submodules, of
@@ -180,5 +192,64 @@ theorem isPullback_baseChangeHom :
     IsPullback (D.baseChangeHom K) (D.baseChange K).scheme.hom D.scheme.hom
       (Spec.algebraMap R K) :=
   (D.affineLiftEquiv K).isPullback_lift
+
+/-- **Transitivity of base change.** For `R → K → L`, the fibre product of the naive local model of
+`D.baseChange K` with `Spec L` over `Spec K` is the fibre product of the naive local model of `D`
+with `Spec L` over `Spec R`. -/
+theorem isPullback_fst_comp_baseChangeHom (L : Type u) [CommRing L] [Algebra R L] [Algebra K L]
+    [IsScalarTower R K L] :
+    IsPullback
+      (pullback.fst (D.baseChange K).scheme.hom (Spec.algebraMap K L) ≫ D.baseChangeHom K)
+      (pullback.snd (D.baseChange K).scheme.hom (Spec.algebraMap K L)) D.scheme.hom
+      (Spec.algebraMap R L) := by
+  rw [← Spec.algebraMap_comp_algebraMap R K L]
+  exact (IsPullback.of_hasPullback _ _).paste_horiz (D.isPullback_baseChangeHom K)
+
+/-- **Transitivity of base change, as an isomorphism over `Spec L`.** For `R → K → L`, the naive
+local model of `(D.baseChange K).baseChange L` is that of `D.baseChange L`. -/
+noncomputable def baseChangeBaseChangeIso (L : Type u) [CommRing L] [Algebra R L] [Algebra K L]
+    [IsScalarTower R K L] : ((D.baseChange K).baseChange L).scheme ≅ (D.baseChange L).scheme :=
+  have h : IsPullback ((D.baseChange K).baseChangeHom L ≫ D.baseChangeHom K)
+      ((D.baseChange K).baseChange L).scheme.hom D.scheme.hom (Spec.algebraMap R L) := by
+    rw [← Spec.algebraMap_comp_algebraMap R K L]
+    exact ((D.baseChange K).isPullback_baseChangeHom L).paste_horiz (D.isPullback_baseChangeHom K)
+  Over.isoMk (h.isoIsPullback _ _ (D.isPullback_baseChangeHom L)) (by simp)
+
+/-- The isomorphism `baseChangeBaseChangeIso` is compatible with the projections to the naive local
+model of `D`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeBaseChangeIso_hom_left_baseChangeHom (L : Type u) [CommRing L] [Algebra R L]
+    [Algebra K L] [IsScalarTower R K L] :
+    (D.baseChangeBaseChangeIso K L).hom.left ≫ D.baseChangeHom L =
+      (D.baseChange K).baseChangeHom L ≫ D.baseChangeHom K := by
+  simp [baseChangeBaseChangeIso]
+
+/-- The inverse of `baseChangeBaseChangeIso` is compatible with the projections to the naive local
+model of `D`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeBaseChangeIso_inv_left_baseChangeHom (L : Type u) [CommRing L] [Algebra R L]
+    [Algebra K L] [IsScalarTower R K L] :
+    (D.baseChangeBaseChangeIso K L).inv.left ≫ (D.baseChange K).baseChangeHom L ≫
+      D.baseChangeHom K = D.baseChangeHom L := by
+  rw [← D.baseChangeBaseChangeIso_hom_left_baseChangeHom K L, ← Category.assoc, ← Over.comp_left,
+    Iso.inv_hom_id, Over.id_left, Category.id_comp]
+
+/-- **The isomorphism `baseChangeBaseChangeIso` on points.** For a morphism from `Spec A` to the
+naive local model of `D.baseChange L`, the submodules of `A ⊗[L] (L ⊗[K] (K ⊗[R] M))` which its
+composite with the inverse gives have the same images in `A ⊗[R] M` as those of
+`A ⊗[L] (L ⊗[R] M)` which it gives itself. -/
+theorem homEquiv_comp_baseChangeBaseChangeIso_inv {L A : Type u} [CommRing L]
+    [Algebra R L] [Algebra K L] [IsScalarTower R K L] [CommRing A] [Algebra L A] [Algebra K A]
+    [Algebra R A] [IsScalarTower R K A] [IsScalarTower K L A] [IsScalarTower R L A]
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap L A))) ⟶ (D.baseChange L).scheme)
+    (i : Fin n) :
+    baseChangeEquiv K
+        (baseChangeEquiv L ((homEquiv (g ≫ (D.baseChangeBaseChangeIso K L).inv)).val i)) =
+      baseChangeEquiv L ((homEquiv g).val i) := by
+  refine toSchemeHom_injective ?_
+  simp only [← toSchemeHom_comp_baseChangeHom, toSchemeHom_homEquiv_apply, Over.comp_left,
+    Category.assoc, ← baseChangeHom_schemeπ]
+  rw [← D.baseChangeBaseChangeIso_inv_left_baseChangeHom K L]
+  simp only [Category.assoc]
 
 end TauCeti.AlgebraicGeometry.NaiveModelDatum

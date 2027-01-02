@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Borel.Reduction
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
@@ -46,8 +47,16 @@ closed field the reduction of `G` stays reduced after any extension of scalars.
   closed field stays a Borel subgroup over every algebraically closed extension.
 * `TauCeti.HopfIdeal.isBorelOverAlgClosed_baseChangeHopfIdeal_iff`: a closed subgroup over an
   algebraically closed field is a Borel subgroup exactly when its base change is.
+* `TauCeti.HopfIdeal.isBorel_iff_isBorelOverAlgClosed_baseChange_of_isAlgClosed`: a closed subgroup
+  over a field `k` is a Borel subgroup exactly when it is one over any given algebraically closed
+  extension of `k`.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.mapBaseChangeHopfIdeal`: Borel subgroups are transported
+  along isomorphisms of algebraically closed extensions, in particular along automorphisms. See
+  also `TauCeti.HopfIdeal.isBorelOverAlgClosed_mapBaseChangeHopfIdeal_iff`.
 * `TauCeti.HopfIdeal.IsBorel.isBorelOver` and `TauCeti.HopfIdeal.isBorelOver_iff_isBorel`: over a
   field, the Borel subgroups over the base are the Borel subgroups.
+* `TauCeti.HopfIdeal.IsBorelOver.isBorel_of_baseChange`: a closed subgroup that becomes a Borel
+  subgroup over an extension field is a Borel subgroup.
 * `TauCeti.HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed`: the same comparison over an
   algebraically closed field, where no base change is needed.
 
@@ -130,27 +139,49 @@ theorem IsBorelOverAlgClosed.baseChange {H : FiniteTypeCommHopfAlgCat.{u, u} k}
     FiniteTypeCommHopfAlgCat.baseChangeMap (K := K) (FiniteTypeCommHopfAlgCat.mkQuotient H R)
   have hqK : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom qK) :=
     CommHopfAlgCat.baseChangeMap_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _)
-  have hcomap := CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective (K := K)
-    (I.map (Bialgebra.Quotient.mkBialgHom R.toIdeal)) (CommHopfAlgCat.mkQuotient H.obj R)
-    (CommHopfAlgCat.mkQuotient_surjective _ _)
-  simp only [CommHopfAlgCat.hom_mkQuotient, comapOfSurjective_map_mkBialgHom hRI] at hcomap
   -- `toBialgHom qK` is the base change of the quotient map `H ⟶ H ⧸ R`, so `I_K` is the
   -- pullback along `qK` of the base change of the image of `I` in the reduction.
-  rw [hcomap]
+  rw [← CommHopfAlgCat.comapOfSurjective_baseChangeHopfIdeal_map_mkBialgHom hRI]
   refine (isBorelOverAlgClosed_comapOfSurjective_iff qK hqK (fun J hJ ↦ ?_) _).mpr hred
   -- A Borel candidate is smooth, hence reduced, so it is contained in the base change of `G_red`.
   have : Algebra.Smooth K (FiniteTypeCommHopfAlgCat.quotient _ J) :=
     (smoothCommHopfAlgProperty_iff _).mp hJ.smooth
   have : _root_.IsReduced ((K ⊗[k] H) ⧸ J.toIdeal) := isReduced_of_smooth K _
-  have hker : kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom qK) hqK =
-      CommHopfAlgCat.baseChangeHopfIdeal (K := K) R := by
-    ext x
-    rw [mem_kerOfSurjective, CommHopfAlgCat.mem_baseChangeHopfIdeal_iff]
-    -- Both sides apply the base change of the quotient map `H ⟶ H ⧸ R`, once bundled in
-    -- `FiniteTypeCommHopfAlgCat` and once in `CommHopfAlgCat`.
-    rfl
-  rw [hker]
-  exact CommHopfAlgCat.baseChangeHopfIdeal_reduction_le_of_isReduced_quotient J
+  -- `toBialgHom qK` is the base change of the quotient map, bundled in `FiniteTypeCommHopfAlgCat`.
+  exact (CommHopfAlgCat.kerOfSurjective_baseChangeMap_mkQuotient R hqK).le.trans
+    (CommHopfAlgCat.baseChangeHopfIdeal_reduction_le_of_isReduced_quotient J)
+
+/-- **Transport of Borel subgroups along an isomorphism of algebraically closed fields.** Let
+`e : K ≃ₐ[R] L` be an isomorphism of `R`-algebras, for instance an automorphism of an algebraic
+closure of a field `R`. The transport along `e` of a Borel subgroup of `G_K` is a Borel subgroup of
+`G_L`. -/
+theorem IsBorelOverAlgClosed.mapBaseChangeHopfIdeal {R K L : Type u} [CommRing R] [Field K]
+    [Field L] [Algebra R K] [Algebra R L] (e : K ≃ₐ[R] L) {H : FiniteTypeCommHopfAlgCat.{u, u} R}
+    {I : HopfIdeal K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)}
+    (hI : IsBorelOverAlgClosed K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) I) :
+    IsBorelOverAlgClosed L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)
+      (CommHopfAlgCat.mapBaseChangeHopfIdeal e I) := by
+  have : IsAlgClosed K := ((isBorelOverAlgClosed_iff _ _ _).mp hI).1
+  have : IsAlgClosed L := .of_ringEquiv K L e.toRingEquiv
+  let _ : Algebra K L := e.toRingHom.toAlgebra
+  have : IsScalarTower R K L := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
+  rw [FiniteTypeCommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso e
+    fun _ ↦ rfl]
+  exact (hI.baseChange (K := L)).comapOfIso
+    (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) R L H).symm
+
+/-- Transport along an isomorphism of algebraically closed fields preserves and reflects Borel
+subgroups.
+
+This is not a `simp` lemma: `isBorelOverAlgClosed_iff` unfolds `IsBorelOverAlgClosed` on the
+left-hand side, so the statement is never in `simp`-normal form. -/
+theorem isBorelOverAlgClosed_mapBaseChangeHopfIdeal_iff {R K L : Type u} [CommRing R] [Field K]
+    [Field L] [Algebra R K] [Algebra R L] (e : K ≃ₐ[R] L) {H : FiniteTypeCommHopfAlgCat.{u, u} R}
+    {I : HopfIdeal K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)} :
+    IsBorelOverAlgClosed L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)
+        (CommHopfAlgCat.mapBaseChangeHopfIdeal e I) ↔
+      IsBorelOverAlgClosed K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) I :=
+  ⟨fun h ↦ by simpa using h.mapBaseChangeHopfIdeal e.symm, fun h ↦ h.mapBaseChangeHopfIdeal e⟩
 
 variable [IsAlgClosed k]
 
@@ -176,24 +207,49 @@ section Field
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   {I : HopfIdeal k H}
 
-/-- **A Borel subgroup over a field is a Borel subgroup over the base.** If the base change of `I`
-to an algebraic closure of `k` is a Borel subgroup, then `I` cuts out a smooth closed subgroup
-whose base change to every algebraically closed field over `k` is a Borel subgroup. This is the
-converse of `TauCeti.HopfIdeal.IsBorelOver.isBorel`. -/
-theorem IsBorel.isBorelOver (hI : IsBorel k H I) : IsBorelOver k H I := by
-  refine IsBorelOver.mk ((smoothCommHopfAlgProperty_iff _).mp hI.isBorelCandidate.smooth)
-    fun K _ _ _ ↦ ?_
+/-- **The geometric test for a Borel subgroup does not depend on the algebraically closed
+extension.** For every algebraically closed field `K` over `k`, the Hopf ideal `I` cuts out a Borel
+subgroup exactly when its base change to `K` cuts out a Borel subgroup over `K`. The definition uses
+an algebraic closure of `k`. -/
+theorem isBorel_iff_isBorelOverAlgClosed_baseChange_of_isAlgClosed (K : Type u) [Field K]
+    [Algebra k K] [IsAlgClosed K] :
+    IsBorel k H I ↔
+      IsBorelOverAlgClosed K
+        (FiniteTypeCommHopfAlgCat.baseChange (K := K) (FiniteTypeCommHopfAlgCat.of k H))
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) := by
   -- Embed the algebraic closure into `K` and change the base in two steps.
   let φ : AlgebraicClosure k →ₐ[k] K := IsAlgClosed.lift
   let : Algebra (AlgebraicClosure k) K := φ.toAlgebra
   have : IsScalarTower k (AlgebraicClosure k) K :=
     IsScalarTower.of_algebraMap_eq fun x ↦ (φ.commutes x).symm
-  let H' : FiniteTypeCommHopfAlgCat.{u, u} k :=
-    ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
-  have h := ((isBorel_iff_isBorelOverAlgClosed_baseChange k H I).mp hI).baseChange (K := K)
-  exact FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv
-      (E := AlgebraicClosure k) k K H' I ▸
-    h.comapOfIso (FiniteTypeCommHopfAlgCat.baseChangeTowerIso k K H').symm
+  let H' := FiniteTypeCommHopfAlgCat.of k H
+  let e := FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := AlgebraicClosure k) k K H'
+  refine (isBorel_iff_isBorelOverAlgClosed_baseChange k H I).trans <|
+    (isBorelOverAlgClosed_baseChangeHopfIdeal_iff (K := K) _).symm.trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · exact FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv
+      (E := AlgebraicClosure k) k K H' I ▸ h.comapOfIso e.symm
+  · exact FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal
+      (E := AlgebraicClosure k) k K H' I ▸ h.comapOfIso e
+
+/-- **A Borel subgroup over a field is a Borel subgroup over the base.** If the base change of `I`
+to an algebraic closure of `k` is a Borel subgroup, then `I` cuts out a smooth closed subgroup
+whose base change to every algebraically closed field over `k` is a Borel subgroup. This is the
+converse of `TauCeti.HopfIdeal.IsBorelOver.isBorel`. -/
+theorem IsBorel.isBorelOver (hI : IsBorel k H I) : IsBorelOver k H I :=
+  IsBorelOver.mk ((smoothCommHopfAlgProperty_iff _).mp hI.isBorelCandidate.smooth)
+    fun K _ _ _ ↦ (isBorel_iff_isBorelOverAlgClosed_baseChange_of_isAlgClosed K).mp hI
+
+/-- **Being a Borel subgroup descends along a field extension.** If the base change of `I` to an
+extension `L` of `k` is a Borel subgroup, then `I` cuts out a Borel subgroup. -/
+theorem IsBorelOver.isBorel_of_baseChange {L : Type u} [Field L] [Algebra k L]
+    (hI : IsBorelOver L (CommHopfAlgCat.baseChange (K := L) H)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := L) I)) : IsBorel k H I := by
+  -- Test over an algebraic closure of `L`, which is an algebraically closed extension of `k`.
+  let K := AlgebraicClosure L
+  let H' := FiniteTypeCommHopfAlgCat.of k H
+  exact (isBorel_iff_isBorelOverAlgClosed_baseChange_of_isAlgClosed K).mpr <|
+    FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv (E := L) k K H' I ▸
+      (hI.geometricFiber K).comapOfIso (FiniteTypeCommHopfAlgCat.baseChangeTowerIso k K H').symm
 
 /-- Over a field, a closed subgroup is a Borel subgroup over the base exactly when it is a Borel
 subgroup, that is, exactly when its base change to an algebraic closure is a Borel subgroup. -/

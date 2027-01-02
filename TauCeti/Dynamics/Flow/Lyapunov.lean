@@ -10,6 +10,7 @@ public import Mathlib.Topology.Separation.Hausdorff
 public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.Dynamics.Flow.Stable
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.Frontier
 import TauCeti.Topology.OmegaLimit
 import TauCeti.Topology.Order.OrderClosed
@@ -29,9 +30,11 @@ pseudo-gradient field adapted to a Morse function `f`, the function is `f` and `
 critical points. No continuity of `g` is needed on `C`, provided that `C` is invariant under the
 flow.
 
-Along an orbit converging to `x`, a function antitone along orbits stays above its value at `x`
-in forward time and below it in backward time. Hence a strict maximum of the function is a fixed
-point with trivial stable set, and a strict minimum is a fixed point with trivial unstable set.
+Along an orbit converging to `x` in forward time, a function antitone along orbits and continuous
+at `x` is at least its value at `x`; along an orbit converging to `x` in backward time it is at most
+this value. A strict global maximum or minimum of a function antitone along orbits is a fixed point.
+If the function is continuous there, the stable set of the maximum and the unstable set of the
+minimum are trivial.
 A stable set with an injective parametrization by a locally compact space, such as the one of the
 stable manifold theorem, can return close to its limit `x`. It does not if a continuous function is
 antitone along its orbits, with a strict minimum on it at `x`, and if the orbits also converge in
@@ -42,23 +45,40 @@ the parameter space: the parametrization is then a homeomorphism onto the stable
 * `Flow.antitone_apply_of_lt`: a function strictly decreasing along nonconstant orbits is antitone
   along every orbit.
 * `Flow.apply_lt_of_not_forall_eq`: such a function decreases strictly at every positive time along
-  the orbit of a point which is not a rest point.
-* `Flow.exists_tendsto_atTop_of_antitone` and `Flow.exists_tendsto_atBot_of_antitone`: an orbit
-  trapped in a compact set converges forward, and backward, in time to a point of `C`.
+  the orbit of a point which is not a rest point;
+  `Flow.strictAnti_apply_of_not_forall_eq`: so it decreases strictly along this orbit.
+* `Flow.exists_tendsto_atTop_of_antitone` and `Flow.exists_tendsto_atBot_of_antitone`: under the
+  hypotheses above, an orbit trapped in a compact set converges forward, and backward, in time to a
+  point of `C`.
+* `Flow.exists_tendsto_atTop_of_finite` and `Flow.exists_tendsto_atBot_of_finite`: on a compact
+  Hausdorff space with finitely many rest points, let `g` be a continuous function which is constant
+  only along the orbits of the rest points. An orbit along which `g` is antitone converges forward,
+  and backward, in time to a rest point.
+* `Flow.exists_mem_unstableSet_inter_stableSet_of_finite`: so such a point lies in the unstable set
+  of a rest point and in the stable set of a rest point, which may be the same one.
+* `Flow.apply_le_apply_of_neck`: a continuous function antitone along orbits does not increase from
+  one limit of a family of orbits to a later one, when the times between them tend to infinity.
 * `Flow.isGLB_of_mapClusterPt_of_antitone` and `Flow.apply_flow_eq_of_mapClusterPt_of_antitone`:
-  at a cluster point of the forward orbit, the function takes the infimum of its values along the
-  orbit, and it is constant along the orbit of this cluster point.
-* `Flow.le_of_mem_stableSet_of_antitone` and `Flow.le_of_mem_unstableSet_of_antitone`: the value
-  at the limit bounds the values along the orbit;
+  at a cluster point of the forward orbit at which it is continuous, the function takes the infimum
+  of its values along the orbit; if it is continuous along the orbit of this cluster point, it is
+  constant along that orbit.
+* `Flow.le_of_mem_stableSet_of_antitone` and `Flow.le_of_mem_unstableSet_of_antitone`: for a
+  function continuous at the limit, the value there bounds the values along the orbit;
   `Flow.le_of_mem_closure_stableSet_of_antitone` and
   `Flow.le_of_mem_closure_unstableSet_of_antitone`: the same bounds on the closures, for a
   continuous function.
 * `Flow.lt_of_mem_closure_stableSet` and `Flow.lt_of_mem_closure_unstableSet`: for a continuous
   strict Lyapunov function the closure bounds are strict away from rest points.
-* `Flow.fixed_of_antitone_of_strictMax` and `Flow.fixed_of_antitone_of_strictMin`: a strict
+* `Flow.strictAnti_apply_of_mem_unstableSet_inter_stableSet` and
+  `Flow.apply_mem_Ioo_of_mem_unstableSet_inter_stableSet`: in a T₁ space, a strict Lyapunov function
+  decreases
+  strictly along an orbit between different points, and if it is continuous its values there lie
+  strictly between those at the ends.
+* `Flow.fixed_of_antitone_of_strictMax` and `Flow.fixed_of_antitone_of_strictMin`: a strict global
   maximum or minimum of a function antitone along orbits is a fixed point.
 * `Flow.stableSet_eq_singleton_of_antitone` and `Flow.unstableSet_eq_singleton_of_antitone`:
-  the stable set of a strict maximum, and the unstable set of a strict minimum, is a point.
+  the stable set of a strict global maximum, and the unstable set of a strict global minimum, is a
+  point if the function is continuous there.
 * `Flow.mem_stableSet_of_eventually_mem`, `Flow.mem_unstableSet_of_eventually_mem` and
   `Flow.eq_of_forall_apply_mem`: for a continuous strict Lyapunov function and a compact set `K`
   with at most one rest point `x`, orbits that are finally in `K` converge to `x`, and only `x` has
@@ -117,6 +137,18 @@ theorem apply_lt_of_not_forall_eq (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (
   simp only [hfix] at hle
   exact (hlt x s hs hne).not_ge hle
 
+/-- **A strict Lyapunov function decreases strictly along the orbit of every point that is not a
+rest point.** -/
+theorem strictAnti_apply_of_not_forall_eq (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t x) < g x)
+    (hx : ¬ ∀ t, φ t x = x) : StrictAnti fun t ↦ g (φ t x) := by
+  intro s t hst
+  -- The point `φ s x` is not a rest point either: otherwise `x` would be `φ s x`.
+  have hs : ¬ ∀ t, φ t (φ s x) = φ s x := fun h ↦ hx <| by
+    have hxs := h (-s)
+    rw [← φ.map_add, neg_add_cancel, φ.map_zero_apply] at hxs
+    rwa [← hxs] at h
+  simpa only [← φ.map_add, sub_add_cancel] using apply_lt_of_not_forall_eq hlt hs (sub_pos.2 hst)
+
 /-- If the orbit of `y` converges to `x` in forward time, a function antitone along the orbit and
 continuous at `x` takes at `y` a value at least its value at `x`. -/
 theorem le_of_mem_stableSet_of_antitone (hy : y ∈ φ.stableSet x) (hg : ContinuousAt g x)
@@ -145,7 +177,7 @@ theorem le_of_mem_closure_unstableSet_of_antitone (hg : Continuous g)
   ((isClosed_le hg continuous_const).closure_subset_iff.2 fun z hz ↦
     le_of_mem_unstableSet_of_antitone hz hg.continuousAt (hanti z hz)) hy
 
-/-- A strict Lyapunov function is strictly larger than its limiting level on the closure
+/-- A continuous strict Lyapunov function is strictly larger than its limiting level on the closure
 of the stable set away from rest points. -/
 theorem lt_of_mem_closure_stableSet {f : α → ℝ} (hf : Continuous f)
     (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y)
@@ -159,7 +191,7 @@ theorem lt_of_mem_closure_stableSet {f : α → ℝ} (hf : Continuous f)
   exact (le_of_mem_closure_stableSet_of_antitone hf
     (fun z _ ↦ antitone_apply_of_lt hlt z) hy').trans_lt (hlt y t ht hty)
 
-/-- A strict Lyapunov function is strictly smaller than its limiting level on the closure
+/-- A continuous strict Lyapunov function is strictly smaller than its limiting level on the closure
 of the unstable set away from rest points. -/
 theorem lt_of_mem_closure_unstableSet {f : α → ℝ} (hf : Continuous f)
     (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y)
@@ -169,6 +201,29 @@ theorem lt_of_mem_closure_unstableSet {f : α → ℝ} (hf : Continuous f)
   exact neg_lt_neg_iff.mp (lt_of_mem_closure_stableSet (f := -f) hf.neg
     (lt_reverse_neg hlt) hy fun hfix ↦ hne fun t ↦ by
       simpa only [reverse_apply, neg_neg] using hfix (-t))
+
+section Connecting
+
+variable [T1Space α] {p q : α}
+
+/-- **A strict Lyapunov function decreases strictly along an orbit between different points** of a
+T₁ space. -/
+theorem strictAnti_apply_of_mem_unstableSet_inter_stableSet
+    (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t x) < g x) (hpq : p ≠ q)
+    (hx : x ∈ φ.unstableSet p ∩ φ.stableSet q) : StrictAnti fun t ↦ g (φ t x) :=
+  strictAnti_apply_of_not_forall_eq hlt
+    (not_forall_eq_of_ne_of_mem_unstableSet_inter_stableSet hpq hx)
+
+/-- In a T₁ space, the values of a continuous strict Lyapunov function along an orbit between
+different points lie strictly between its values at these points. -/
+theorem apply_mem_Ioo_of_mem_unstableSet_inter_stableSet
+    (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t x) < g x) (hg : Continuous g) (hpq : p ≠ q)
+    (hx : x ∈ φ.unstableSet p ∩ φ.stableSet q) : g x ∈ Ioo (g q) (g p) :=
+  have hx' := not_forall_eq_of_ne_of_mem_unstableSet_inter_stableSet hpq hx
+  ⟨lt_of_mem_closure_stableSet hg hlt (subset_closure hx.2) hx',
+    lt_of_mem_closure_unstableSet hg hlt (subset_closure hx.1) hx'⟩
+
+end Connecting
 
 /-- **A Lyapunov function attains its infimum along an orbit at the cluster points.** If `g` is
 antitone along the orbit of `y` and continuous at a cluster point `x` of the forward orbit, then
@@ -233,6 +288,21 @@ theorem unstableSet_eq_singleton_of_antitone (hg : ContinuousAt g x)
   exact stableSet_eq_singleton_of_antitone hg.neg (fun y ↦ antitone_reverse_neg (hanti y))
     fun y hy ↦ neg_lt_neg (hmin y hy)
 
+/-- **Values across a neck.** Let `φ (σ n) (z n) → a` and `φ (σ' n) (z n) → b` with
+`σ' n - σ n → ∞`, along any nontrivial filter. A continuous function antitone along the orbits of
+the points `z n` takes at every point of the orbit of `b` a value at most its value at every point
+of the orbit of `a`. -/
+theorem apply_le_apply_of_neck {ι : Type*} {l : Filter ι} [l.NeBot] {z : ι → α} {σ σ' : ι → ℝ}
+    {a b : α} (hg : Continuous g) (hanti : ∀ n, Antitone fun t ↦ g (φ t (z n)))
+    (ha : Tendsto (fun n ↦ φ (σ n) (z n)) l (𝓝 a))
+    (hb : Tendsto (fun n ↦ φ (σ' n) (z n)) l (𝓝 b))
+    (hσ : Tendsto (fun n ↦ σ' n - σ n) l atTop) (s t : ℝ) : g (φ t b) ≤ g (φ s a) := by
+  refine le_of_tendsto_of_tendsto
+    ((hg.tendsto _).comp (φ.tendsto_apply_add_of_tendsto hb t))
+    ((hg.tendsto _).comp (φ.tendsto_apply_add_of_tendsto ha s)) ?_
+  filter_upwards [hσ.eventually_ge_atTop (s - t)] with n hn
+  exact hanti n (by linarith)
+
 end Limit
 
 /-! ### Convergence of trapped orbits -/
@@ -283,6 +353,47 @@ theorem exists_tendsto_atBot_of_antitone (hK : IsCompact K) (hyK : ∀ᶠ t in a
   refine ⟨x, hx, ?_⟩
   simpa only [Function.comp_def, _root_.Flow.reverse_apply, neg_neg] using
     hlim.comp tendsto_neg_atBot_atTop
+
+/-- **Forward orbits converge to a rest point.** On a compact Hausdorff space, let a flow of `ℝ`
+have finitely many rest points, and let `g` be a continuous function constant only along the orbits
+of the rest points. An orbit along which `g` is antitone converges forward in time to a rest
+point. -/
+theorem exists_tendsto_atTop_of_finite [CompactSpace α] (hg : Continuous g)
+    (hanti : Antitone fun t ↦ g (φ t y)) (hrest : ∀ z, (∀ t, g (φ t z) = g z) → ∀ t, φ t z = z)
+    (hfin : {z | ∀ t, φ t z = z}.Finite) :
+    ∃ x, (∀ t, φ t x = x) ∧ Tendsto (fun t ↦ φ t y) atTop (𝓝 x) := by
+  obtain ⟨x, ⟨hx, -⟩, hlim⟩ := exists_tendsto_atTop_of_antitone (C := {z | ∀ t, φ t z = z})
+    isCompact_univ (.of_forall fun _ ↦ mem_univ _) hanti
+    (hfin.inter_of_left univ).isDiscrete.isTotallyDisconnected
+    (fun _ _ _ _ ↦ hg.continuousAt) fun z _ ↦ hrest z
+  exact ⟨x, hx, hlim⟩
+
+/-- **Backward orbits converge to a rest point.** On a compact Hausdorff space, let a flow of `ℝ`
+have finitely many rest points, and let `g` be a continuous function constant only along the orbits
+of the rest points. An orbit along which `g` is antitone converges backward in time to a rest
+point. -/
+theorem exists_tendsto_atBot_of_finite [CompactSpace α] (hg : Continuous g)
+    (hanti : Antitone fun t ↦ g (φ t y)) (hrest : ∀ z, (∀ t, g (φ t z) = g z) → ∀ t, φ t z = z)
+    (hfin : {z | ∀ t, φ t z = z}.Finite) :
+    ∃ x, (∀ t, φ t x = x) ∧ Tendsto (fun t ↦ φ t y) atBot (𝓝 x) := by
+  obtain ⟨x, ⟨hx, -⟩, hlim⟩ := exists_tendsto_atBot_of_antitone (C := {z | ∀ t, φ t z = z})
+    isCompact_univ (.of_forall fun _ ↦ mem_univ _) hanti
+    (hfin.inter_of_left univ).isDiscrete.isTotallyDisconnected
+    (fun _ _ _ _ ↦ hg.continuousAt) fun z _ ↦ hrest z
+  exact ⟨x, hx, hlim⟩
+
+/-- **Orbits run between rest points.** On a compact Hausdorff space, let a flow of `ℝ` have
+finitely many rest points, and let `g` be a continuous function constant only along the orbits of
+the rest points. A point along whose orbit `g` is antitone lies in the unstable set of a rest point
+`x` and in the stable set of a rest point `x'`. The two may agree, as they do when the point is
+itself a rest point. -/
+theorem exists_mem_unstableSet_inter_stableSet_of_finite [CompactSpace α] (hg : Continuous g)
+    (hanti : Antitone fun t ↦ g (φ t y)) (hrest : ∀ z, (∀ t, g (φ t z) = g z) → ∀ t, φ t z = z)
+    (hfin : {z | ∀ t, φ t z = z}.Finite) :
+    ∃ x x', (∀ t, φ t x = x) ∧ (∀ t, φ t x' = x') ∧ y ∈ φ.unstableSet x ∩ φ.stableSet x' := by
+  obtain ⟨x, hx, h₀⟩ := exists_tendsto_atBot_of_finite hg hanti hrest hfin
+  obtain ⟨x', hx', h₁⟩ := exists_tendsto_atTop_of_finite hg hanti hrest hfin
+  exact ⟨x, x', hx, hx', mem_unstableSet.2 h₀, mem_stableSet.2 h₁⟩
 
 /-! ### Compact sets containing one rest point -/
 
@@ -341,8 +452,9 @@ continuous injective map from a locally compact space to a Hausdorff space, whic
 `θ`, all of whose orbits converge to `a` in forward time, with a flow `φ`. If a continuous function
 `g` is antitone along the orbits of the points of the image of `f`, and its values at the points of
 the image other than `f a` are greater than `g (f a)`, then `f` is a homeomorphism onto its image.
-Without such a function an orbit of the image can return to `f a` in backward time, and then `f` is
-not an embedding. -/
+Without such a function an orbit of the image can return to `f a` in backward time. If the
+corresponding orbit of `θ` does not converge to `a` in backward time, `f` is then not an
+embedding. -/
 theorem isEmbedding_of_semiconj_of_antitone {α β : Type*} [TopologicalSpace α] [T2Space α]
     [TopologicalSpace β] [WeaklyLocallyCompactSpace β] {φ : Flow ℝ α} {θ : Flow ℝ β} {f : β → α}
     {g : α → ℝ} {a : β} (hf : Continuous f) (hinj : Function.Injective f)

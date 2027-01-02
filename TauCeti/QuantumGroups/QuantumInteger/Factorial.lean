@@ -495,6 +495,15 @@ theorem quantumDividedPower_mul_of_mul_eq_smul_mul (q : K) {c : K} {u x : A}
   rw [quantumDividedPower_def, smul_mul_assoc, pow_mul_of_mul_eq_smul_mul h, mul_smul_comm,
     smul_comm]
 
+/-- If `x * y = c • (y * x)`, their quantum divided powers commute up to the factor
+`c ^ (m * n)`, even for independent parameters `u` and `v`. -/
+theorem quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul (u v : K)
+    {c : K} {x y : A} (h : x * y = c • (y * x)) (m n : ℕ) :
+    quantumDividedPower u x m * quantumDividedPower v y n =
+      c ^ (m * n) • (quantumDividedPower v y n * quantumDividedPower u x m) := by
+  rw [mul_quantumDividedPower_of_mul_eq_smul_mul v
+    (quantumDividedPower_mul_of_mul_eq_smul_mul u h m), pow_mul]
+
 theorem quantumDividedPower_mul_of_mul_eq_sq_smul_mul (q : K) {r : K} {u x : A}
     (h : x * u = r ^ 2 • (u * x)) (n : ℕ) :
     quantumDividedPower q (u * x) n = r ^ (n * (n - 1)) • (u ^ n * quantumDividedPower q x n) := by

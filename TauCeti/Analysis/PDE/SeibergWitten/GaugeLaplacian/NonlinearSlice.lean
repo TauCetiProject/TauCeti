@@ -44,6 +44,9 @@ cases.
 * `TauCeti.SeibergWitten.exists_contDiffAt_sobolevGaugeTransform_sub_mem_ker`,
   `TauCeti.SeibergWitten.exists_contDiffAt_sobolevGaugeTransform_sub_mem_ker_of_ne_zero`: moving
   configurations into the slice.
+* `TauCeti.SeibergWitten.exists_continuousAt_sobolevGaugeTransform_sub_mem_ker`: moving
+  configurations into the slice by a continuous choice of gauge transformations, whether or not
+  `ψ₀ = 0`.
 
 ## References
 
@@ -171,5 +174,22 @@ theorem exists_contDiffAt_sobolevGaugeTransform_sub_mem_ker_of_ne_zero (hp₀ : 
     (.of_forall fun q ↦ sobolevGaugeTransform_neg_sobolevGaugeTransform A B C hs q.1 q.2)
     (sobolevGaugeDirection_injective hs hp₀)
     (isTopCompl_range_sobolevGaugeDirection_ker_sobolevGaugeAdjoint hs p₀.2)
+
+/-- **Moving configurations into the slice, continuously.** Let `M` be connected, `n < 2 s`, and
+`p₀ = (a₀, ψ₀)` a configuration of class `H^s`, reducible or not. Every configuration `p` close to
+`p₀` is moved into the slice at `p₀` by some `e^{i f(p)}`, `f(p) ∈ H^(s + 1)`:
+`d₀* (e^{i f(p)} · p - p₀) = 0`. Here `f(p)` depends continuously on `p` at `p₀` and vanishes at
+`p₀`. -/
+theorem exists_continuousAt_sobolevGaugeTransform_sub_mem_ker :
+    ∃ f : B.sobolevSpace s × C.sobolevSpace s → A.sobolevSpace (s + 1),
+      f p₀ = 0 ∧ ContinuousAt f p₀ ∧ ∀ᶠ p in 𝓝 p₀, sobolevGaugeAdjoint A B C hs p₀.2
+        (sobolevGaugeTransform A B C hs (f p) p - p₀) = 0 := by
+  by_cases h : p₀.2 = 0
+  · obtain ⟨f, hf₀, hf, hf', -⟩ := exists_contDiffAt_sobolevGaugeTransform_sub_mem_ker A B C hs p₀
+      (h ▸ isTopCompl_ker_sobolevIntegralL_ker_sobolevGaugeDirection_zero hs)
+    exact ⟨fun p ↦ f p, by simp [hf₀], continuous_subtypeVal.continuousAt.comp hf.continuousAt, hf'⟩
+  · obtain ⟨f, hf₀, hf, hf', -⟩ :=
+      exists_contDiffAt_sobolevGaugeTransform_sub_mem_ker_of_ne_zero A B C hs p₀ h
+    exact ⟨f, hf₀, hf.continuousAt, hf'⟩
 
 end TauCeti.SeibergWitten

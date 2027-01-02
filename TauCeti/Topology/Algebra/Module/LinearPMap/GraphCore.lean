@@ -6,6 +6,8 @@ Authors: Jon Crall
 module
 
 public import Mathlib.Topology.Algebra.Module.LinearPMap
+public import Mathlib.Topology.UniformSpace.Cauchy
+public import TauCeti.LinearAlgebra.LinearPMap.Basic
 import Mathlib.Topology.Sequences
 
 /-!
@@ -20,8 +22,11 @@ A closed graph contains the limit of a domain-valued net whenever the vectors
 and their images both converge along a nontrivial filter. On first-countable spaces
 sequences suffice, and this sequential condition characterises closed partial maps,
 `LinearPMap.isClosed_iff_forall_tendsto`. Dually, a closed set
-containing the graph of the restriction of a partial map to a core contains its
-whole graph, `LinearPMap.HasCore.graph_subset_of_isClosed`. In particular a closed submodule of
+containing the graph of a partial map contains the graph of its closure,
+`LinearPMap.closure_graph_subset_of_isClosed` (pointwise,
+`LinearPMap.closure_apply_mem_of_isClosed`), so a closed set containing the graph of the
+restriction of a partial map to a core contains its whole graph,
+`LinearPMap.HasCore.graph_subset_of_isClosed`. In particular a closed submodule of
 the graph that has a pair over every vector of a core is the whole graph,
 `LinearPMap.HasCore.graph_eq_of_isClosed`. On first-countable spaces every
 vector of the domain is approached from the core together with its image,
@@ -30,6 +35,15 @@ this characterises cores: a submodule of its domain is a core exactly when the c
 the graph of the restriction contains the whole graph,
 `LinearPMap.IsClosed.hasCore_iff_graph_subset_closure`. A closed partial map is also
 its own closure, `LinearPMap.IsClosed.closure_eq`.
+
+A point `(x, y)` in the closure of the graph of a partial semilinear map `T` is approached along a
+nontrivial filter on its domain. Let a second map `B` with closed graph and complete target be
+defined on `T.domain`, and suppose its values are Cauchy along every nontrivial filter on
+`T.domain` along which the inputs converge to `x` and the values of `T` converge to `y`. Then `x`
+lies in the domain of `B` and the values of `B` converge to `B x` along such a filter,
+`LinearPMap.exists_tendsto_apply_of_mem_closure_graph`.
+The input-output pairs of a partial map lie in the closure of those of its restriction to a core,
+`LinearPMap.HasCore.range_subset_closure_range_domRestrict`.
 
 For a closed endomorphism `A`, the limit `y` of domain vectors `x i` with `A (x i) - z • x i → 0`
 lies in the domain and satisfies `A y = z • y`, `LinearPMap.IsClosed.apply_eq_smul_of_tendsto`.
@@ -52,6 +66,41 @@ public section
 namespace LinearPMap
 
 open Filter Topology
+
+section GraphLimit
+
+variable {R S U E F G : Type*} [Ring R] [Ring S] [Ring U]
+  {σ : R →+* S} {τ : R →+* U}
+  [AddCommGroup E] [TopologicalSpace E] [Module R E]
+  [AddCommGroup F] [TopologicalSpace F] [Module U F]
+  [AddCommGroup G] [UniformSpace G] [Module S G] [CompleteSpace G]
+
+/-- A point `(x, y)` in the closure of a partial map's graph is approached along a nontrivial
+filter on its domain. Suppose the comparison values are Cauchy along every nontrivial domain filter
+along which the inputs converge to `x` and the images under `T` converge to `y`. Then such a filter
+exists, the closed comparison graph contains `x`, and the comparison values converge to its value
+there. -/
+theorem exists_tendsto_apply_of_mem_closure_graph {B : E →ₛₗ.[σ] G} {T : E →ₛₗ.[τ] F}
+    (hBT : T.domain ≤ B.domain) (hB : _root_.IsClosed (Set.range fun s : B.domain ↦ ((s : E), B s)))
+    {x : E} {y : F} (hxy : (x, y) ∈ _root_.closure (Set.range fun s : T.domain ↦ ((s : E), T s)))
+    (hC : ∀ l : Filter T.domain, l.NeBot →
+      Tendsto (fun s : T.domain ↦ (s : E)) l (𝓝 x) →
+      Tendsto T l (𝓝 y) → Cauchy (l.map fun s : T.domain ↦ B ⟨s, hBT s.property⟩)) :
+    ∃ l : Filter T.domain, l.NeBot ∧ Tendsto (fun s : T.domain ↦ (s : E)) l (𝓝 x) ∧
+      Tendsto T l (𝓝 y) ∧ ∃ hx : x ∈ B.domain,
+        Tendsto (fun s : T.domain ↦ B ⟨s, hBT s.property⟩) l (𝓝 (B ⟨x, hx⟩)) := by
+  let l := comap (fun s : T.domain ↦ ((s : E), T s)) (𝓝 (x, y))
+  have hl : l.NeBot := comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 hxy)
+  have hlim : Tendsto (fun s : T.domain ↦ ((s : E), T s)) l (𝓝 (x, y)) := tendsto_comap
+  obtain ⟨v, hv⟩ := cauchy_map_iff_exists_tendsto.mp (hC l hl hlim.fst_nhds hlim.snd_nhds)
+  have hgraph := hB.mem_of_tendsto (hlim.fst_nhds.prodMk_nhds hv)
+    (.of_forall fun s : T.domain ↦ ⟨⟨s, hBT s.property⟩, rfl⟩)
+  obtain ⟨u, hu⟩ := hgraph
+  dsimp only at hu
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hu
+  exact ⟨l, hl, hlim.fst_nhds, hlim.snd_nhds, u.property, hv⟩
+
+end GraphLimit
 
 variable {R E F : Type*} [CommRing R]
 variable [AddCommGroup E] [AddCommGroup F] [Module R E] [Module R F]
@@ -111,16 +160,33 @@ theorem IsClosed.closure_eq {A : E →ₗ.[R] F} (hA : A.IsClosed) : A.closure =
 theorem IsClosed.hasCore_domain {A : E →ₗ.[R] F} (hA : A.IsClosed) : A.HasCore A.domain :=
   by simpa only [hA.closure_eq] using A.closureHasCore
 
+/-- A closed set containing the graph of `A` contains the graph of its closure, since that graph
+is the closure of the graph of `A` (or the graph of `A` itself when `A` is not closable). -/
+theorem closure_graph_subset_of_isClosed {A : E →ₗ.[R] F} {s : Set (E × F)}
+    (hs : _root_.IsClosed s) (h : (A.graph : Set (E × F)) ⊆ s) :
+    (A.closure.graph : Set (E × F)) ⊆ s := by
+  by_cases hA : A.IsClosable
+  · rw [← hA.graph_closure_eq_closure_graph, Submodule.topologicalClosure_coe]
+    exact closure_minimal h hs
+  · rwa [closure_def' hA]
+
+/-- Pointwise form of `LinearPMap.closure_graph_subset_of_isClosed`: if a closed set contains
+`(x, A x)` for every `x` in the domain of `A`, then it contains `(x, closure A x)` for every `x` in
+the domain of the closure. -/
+theorem closure_apply_mem_of_isClosed {A : E →ₗ.[R] F} {s : Set (E × F)}
+    (hs : _root_.IsClosed s) (h : ∀ x : A.domain, ((x : E), A x) ∈ s) (x : A.closure.domain) :
+    ((x : E), A.closure x) ∈ s := by
+  refine closure_graph_subset_of_isClosed hs (fun ⟨_, _⟩ hp ↦ ?_) (A.closure.mem_graph x)
+  obtain ⟨x', rfl, rfl⟩ := (mem_graph_iff _).1 hp
+  exact h x'
+
 /-- A closed set containing the graph of the restriction of `A` to a core `S` contains the whole
 graph of `A`, since that graph is the closure of the graph of the restriction. -/
 theorem HasCore.graph_subset_of_isClosed {A : E →ₗ.[R] F} {S : Submodule R E}
     (hS : A.HasCore S) {s : Set (E × F)} (hs : _root_.IsClosed s)
     (h : ((A.domRestrict S).graph : Set (E × F)) ⊆ s) : (A.graph : Set (E × F)) ⊆ s := by
   rw [← hS.closure_eq]
-  by_cases hT : (A.domRestrict S).IsClosable
-  · rw [← hT.graph_closure_eq_closure_graph, Submodule.topologicalClosure_coe]
-    exact closure_minimal h hs
-  · rwa [closure_def' hT]
+  exact closure_graph_subset_of_isClosed hs h
 
 /-- A closed submodule `G` of the graph of `A` is the whole graph once it contains, over every
 vector of a core `S`, some pair: the graph of `A` restricted to `S` then lies in `G`. -/
@@ -132,6 +198,16 @@ theorem HasCore.graph_eq_of_isClosed {A : E →ₗ.[R] F} {S : Submodule R E} (h
   convert hq
   exact Prod.ext hqp.symm
     (A.mem_graph_snd_inj' (le_graph_of_le domRestrict_le hp) (hGA hq) hqp.symm)
+
+/-- The input-output pairs of a partial map lie in the closure of those of its restriction
+to a core. -/
+theorem HasCore.range_subset_closure_range_domRestrict
+    {T : E →ₗ.[R] F} {S : Submodule R E} (hT : T.HasCore S) :
+    Set.range (fun x : T.domain ↦ ((x : E), T x)) ⊆
+      _root_.closure
+        (Set.range fun x : (T.domRestrict S).domain ↦ ((x : E), (T.domRestrict S) x)) := by
+  simpa only [coe_graph_eq_range] using
+    hT.graph_subset_of_isClosed isClosed_closure subset_closure
 
 /-- **Approximation from a core.** On first-countable spaces, every vector `x` of the domain of
 `A` is the limit of vectors `z n` of a core `S` with `A (z n) → A x`. -/

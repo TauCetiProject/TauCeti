@@ -60,6 +60,8 @@ empty, and need not be images of one set.
   `TauCeti.IsKuratowskiLimit.outerLimit_eq`, `TauCeti.IsKuratowskiLimit.innerLimit_eq`: a family
   converges to `D` in the sense of Kuratowski exactly when its outer limit lies in `D` and `D` in
   its inner limit, and then, along a nontrivial filter, both limits equal `D`.
+* `TauCeti.isKuratowskiLimit_of_forall_subseq`: in a first-countable space, a sequence converges to
+  `D` as soon as every subsequence has a further subsequence converging to `D`.
 * `Monotone.isKuratowskiLimit_closure_iUnion`, `Antitone.isKuratowskiLimit_iInter_closure`: an
   increasing family of sets indexed by a preorder converges along `atTop` to the closure of its
   union, and a decreasing one to the intersection of the closures.
@@ -372,6 +374,24 @@ theorem isKuratowskiLimit_iff_outerLimit_eq_and_innerLimit_eq [l.NeBot] :
   ⟨fun h => ⟨h.outerLimit_eq, h.innerLimit_eq⟩, fun h =>
     isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit.2
       ⟨h.1.subset, h.2.symm.subset⟩⟩
+
+/-- **The subsequence principle for Kuratowski convergence.** In a first-countable space, a sequence
+of sets converges to `D` as soon as every subsequence has a further subsequence converging to
+`D`. -/
+theorem isKuratowskiLimit_of_forall_subseq [FirstCountableTopology X] {C : ℕ → Set X}
+    (h : ∀ φ : ℕ → ℕ, StrictMono φ →
+      ∃ ψ : ℕ → ℕ, Tendsto ψ atTop atTop ∧ IsKuratowskiLimit atTop (C ∘ φ ∘ ψ) D) :
+    IsKuratowskiLimit atTop C D := by
+  refine isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit.2
+    ⟨fun x hx => ?_, fun x hx U hU => ?_⟩
+  · obtain ⟨φ, hφ, u, hu, hux⟩ := mem_outerLimit_iff_exists_seq.1 hx
+    obtain ⟨ψ, hψ, hD⟩ := h φ hφ
+    exact hD.mem_of_tendsto (.of_forall fun k => hu (ψ k)) (hux.comp hψ)
+  · by_contra hU'
+    obtain ⟨φ, hφ, hφU⟩ := extraction_of_frequently_atTop (not_eventually.1 hU')
+    obtain ⟨ψ, -, hD⟩ := h φ hφ
+    obtain ⟨k, hk⟩ := (hD.eventually_inter_nonempty x hx U hU).exists
+    exact hφU (ψ k) hk
 
 /-- A family of sets converges to its inner limit exactly when its outer limit is contained in its
 inner limit. -/

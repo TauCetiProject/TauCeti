@@ -17,6 +17,7 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
@@ -647,14 +648,20 @@ section Kernel
 variable {Γ A M : Type*} [Group Γ] [TopologicalSpace Γ] [Semiring A] [AddCommMonoid M]
   [Module A M] [TopologicalSpace M] [T2Space M]
 
-/-- **The kernel of a continuous representation on a Hausdorff module is closed**: it is the
-intersection over `x : M` of the closed sets `{g | ρ g x = x}`. -/
-theorem isClosed_ker (ρ : ContinuousRep Γ A M) : IsClosed (ρ.toRepresentation.ker : Set Γ) := by
-  have : (ρ.toRepresentation.ker : Set Γ) = ⋂ x : M, {g | ρ g x = x} := by
+/-- Two continuous representations on a Hausdorff module agree on a closed subgroup. -/
+theorem isClosed_eqLocus (σ ρ : ContinuousRep Γ A M) :
+    IsClosed (σ.toRepresentation.eqLocus ρ.toRepresentation : Set Γ) := by
+  have he : (σ.toRepresentation.eqLocus ρ.toRepresentation : Set Γ) =
+      ⋂ x : M, {g | σ g x = ρ g x} := by
     ext g
-    simp [MonoidHom.mem_ker, LinearMap.ext_iff]
-  rw [this]
-  exact isClosed_iInter fun x ↦ isClosed_eq (ρ.continuous_orbit x) continuous_const
+    simp [LinearMap.ext_iff]
+  rw [he]
+  exact isClosed_iInter fun x ↦ isClosed_eq (σ.continuous_orbit x) (ρ.continuous_orbit x)
+
+/-- The kernel of a continuous representation on a Hausdorff module is closed. -/
+theorem isClosed_ker (ρ : ContinuousRep Γ A M) : IsClosed (ρ.toRepresentation.ker : Set Γ) :=
+  -- Both sets are definitionally {g | ρ g = 1}, since the trivial action is the identity.
+  isClosed_eqLocus ρ (trivial Γ A M)
 
 end Kernel
 

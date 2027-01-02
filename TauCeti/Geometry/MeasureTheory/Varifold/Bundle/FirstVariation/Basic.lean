@@ -6,6 +6,7 @@ Authors: Riccardo Brasca
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support.Tangent
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Basic
 public import TauCeti.Geometry.MeasureTheory.Varifold.Convergence
 import TauCeti.Analysis.InnerProductSpace.Trace.Projection
@@ -19,7 +20,9 @@ import TauCeti.Topology.VectorBundle.GrassmannBundle.Degenerate
 At a tangent plane represented by its orthogonal projector `P`, the tangential divergence
 of a vector field `X` is the trace of `P ∘ ∇X`, where `∇` is the Levi-Civita connection.
 For compactly supported `C¹` fields this gives a compactly supported continuous test on the
-Grassmann bundle. Its integral against a varifold is the weak first variation. It is local: it
+Grassmann bundle. Its integral against a varifold is the weak first variation, a linear functional
+on these fields for a varifold finite on compact sets
+(`TauCeti.grassmannBundle.firstVariationₗ`). It is local: it
 depends only on the part of the varifold over the support of the field
 (`TauCeti.grassmannBundle.firstVariation_restrict`), and vanishes when that support has zero weight
 (`TauCeti.grassmannBundle.firstVariation_eq_zero_of_weight_eq_zero`).
@@ -91,6 +94,19 @@ theorem tangentialDivergence_mgradient_eq_sum_hessian {ι : Type*} [Fintype ι]
       ∑ i, Manifold.hessian I f p.val.proj (b i) (b i) := by
   rw [tangentialDivergence_eq_sum_inner I _ p b]
   simp only [I.hessian_eq_inner_leviCivitaConnection_mgradient, real_inner_comm]
+
+/-- If the Hessian of `f` is at least `c` times the metric on a `k`-plane, then the tangential
+divergence of the gradient of `f` along that plane is at least `k c`. -/
+theorem mul_le_tangentialDivergence_mgradient {f : M → ℝ} {p : G k} {c : ℝ}
+    (h : ∀ v ∈ p.val.snd.range, c * ‖v‖ ^ 2 ≤ Manifold.hessian I f p.val.proj v v) :
+    k * c ≤ tangentialDivergence I (Manifold.mgradient I f) p := by
+  have hrank : Module.finrank ℝ p.val.snd.range = k :=
+    Euclidean.grassmannian.finrank_range (mem_grassmannBundle.mp p.property)
+  let b := stdOrthonormalBasis ℝ p.val.snd.range
+  have hnorm (i) : ‖(b i : TangentSpace I p.val.proj)‖ = 1 := b.orthonormal.1 i
+  rw [tangentialDivergence_mgradient_eq_sum_hessian I f p b]
+  calc k * c = ∑ i, c * ‖(b i : TangentSpace I p.val.proj)‖ ^ 2 := by simp [hnorm, hrank]
+    _ ≤ _ := Finset.sum_le_sum fun i _ ↦ h _ (b i).property
 
 /-- The absolute tangential divergence is bounded by the plane dimension times the operator
 norm of the covariant derivative. -/
@@ -347,6 +363,24 @@ theorem firstVariation_sub (V : Measure (G k)) [IsFiniteMeasureOnCompacts V]
     (hX.mdifferentiable one_ne_zero _) (hY.mdifferentiable one_ne_zero _)]
   exact integral_sub (integrable_tangentialDivergence I V hX hXc)
     (integrable_tangentialDivergence I V hY hYc)
+
+/-- The weak first variation of a varifold finite on compact sets, as a linear functional on the
+compactly supported `C¹` sections of the tangent bundle. -/
+def firstVariationₗ (V : Measure (G k)) [IsFiniteMeasureOnCompacts V] :
+    ContMDiffSection.compactlySupported I E 1 (fun x : M ↦ TangentSpace I x) →ₗ[ℝ] ℝ where
+  toFun X := firstVariation I V X
+  map_add' X Y := firstVariation_add I V X.val.contMDiff Y.val.contMDiff
+    (ContMDiffSection.hasCompactSupport_of_mem_compactlySupported X.property)
+    (ContMDiffSection.hasCompactSupport_of_mem_compactlySupported Y.property)
+  map_smul' c X := firstVariation_const_smul I V c
+    (X.val.contMDiff.mdifferentiable one_ne_zero)
+
+/-- The linear functional `TauCeti.grassmannBundle.firstVariationₗ` is the weak first variation. -/
+@[simp]
+theorem firstVariationₗ_apply (V : Measure (G k)) [IsFiniteMeasureOnCompacts V]
+    (X : ContMDiffSection.compactlySupported I E 1 (fun x : M ↦ TangentSpace I x)) :
+    firstVariationₗ I V X = firstVariation I V X :=
+  (rfl)
 
 /-- First variation against a compactly supported `C¹` vector field is additive in measures
 finite on compact sets. -/

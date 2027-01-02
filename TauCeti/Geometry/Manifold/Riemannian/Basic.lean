@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 public import Mathlib.Analysis.Normed.Module.Normalize
@@ -48,10 +49,11 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   Riemannian bundle as a continuous Riemannian bundle.
 * `IsContMDiffRiemannianBundle.of_discreteTopology`: over a discrete base, inner products on the
   fibres always form a `C^n` Riemannian bundle.
-* `IsContMDiffRiemannianBundle.tangentOneOfInfty`: a smooth metric on the tangent bundle is of
-  class `C¹`.
-* `IsContMDiffRiemannianBundle.vectorSpace`: the standard metric of an inner product space is
-  analytic.
+* `IsContMDiffRiemannianBundle.tangentOneOfInfty`, `IsContMDiffRiemannianBundle.tangentTwoOfInfty`:
+  a smooth metric on the tangent bundle is of class `C¹` and `C²`.
+* `IsContMDiffRiemannianBundle.vectorSpace`,
+  `TauCeti.instIsContinuousRiemannianBundleInnerProductSpace`: the standard metric of an inner
+  product space is analytic, in particular continuous.
 * `TauCeti.injective_mfderiv_of_inner_mfderiv`, `TauCeti.mdifferentiableAt_of_inner_mfderiv`: a
   map whose tangent map preserves the inner products has injective tangent map and is
   differentiable.
@@ -72,7 +74,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
 * `TauCeti.fromTangentSpaceₗᵢ x`: the identification of a tangent space of a real inner product
   space with the space itself, as a linear isometry for the standard Riemannian metric. It
   evaluates as `NormedSpace.fromTangentSpace x` (`TauCeti.fromTangentSpaceₗᵢ_apply`), and its
-  underlying linear equivalence is the identity (`TauCeti.fromTangentSpaceₗᵢ_toLinearEquiv`).
+  underlying linear equivalence is the identity (`TauCeti.fromTangentSpaceₗᵢ_toLinearEquiv`), so
+  conjugation by it is the identity (`TauCeti.conjStarAlgEquiv_fromTangentSpaceₗᵢ`).
 * `TauCeti.inner_tangentSpace_congr` and `TauCeti.norm_tangentSpace_congr`: inner products and
   norms of vectors in the tangent spaces at two equal points agree.
 * `TauCeti.mfderiv_mem_ball_of_apply_eq_self`: if `f` fixes `p` and its differential at `p`
@@ -312,6 +315,13 @@ theorem tangentOneOfInfty [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ Ta
     IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
   of_le (n := ∞) (by exact_mod_cast le_top)
 
+/-- A smooth Riemannian metric on the tangent bundle is of class `C²`. This is an instance of
+`IsContMDiffRiemannianBundle.of_le`, for use as a local instance where instance search does not find
+it, as on homogeneous spaces. -/
+theorem tangentTwoOfInfty [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x) :=
+  of_le (n := ∞) (by simp)
+
 end Tangent
 
 /-- The standard Riemannian metric of a real inner product space, given by its inner product on
@@ -321,6 +331,12 @@ instance vectorSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E
   Bundle.instIsContMDiffRiemannianBundle (riemannianMetricVectorSpace E)
 
 end IsContMDiffRiemannianBundle
+
+/-- The standard metric of a real inner product space is a continuous Riemannian metric. -/
+instance TauCeti.instIsContinuousRiemannianBundleInnerProductSpace {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
+    IsContinuousRiemannianBundle E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ω)
 
 namespace Bundle.ContMDiffRiemannianMetric
 
@@ -454,6 +470,15 @@ rewrites the left side by `LinearIsometryEquiv.toLinearEquiv_symm`. -/
 theorem fromTangentSpaceₗᵢ_symm_toLinearEquiv {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] (x : F) :
     (fromTangentSpaceₗᵢ x).symm.toLinearEquiv = LinearEquiv.refl ℝ F :=
+  (rfl)
+
+/-- Conjugation by `TauCeti.fromTangentSpaceₗᵢ x` does not change an endomorphism of the tangent
+space, since `TangentSpace 𝓘(ℝ, F) x` is a type synonym for `F`. -/
+@[simp]
+theorem conjStarAlgEquiv_fromTangentSpaceₗᵢ {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [CompleteSpace F] (x : F)
+    (A : TangentSpace 𝓘(ℝ, F) x →L[ℝ] TangentSpace 𝓘(ℝ, F) x) :
+    (fromTangentSpaceₗᵢ x).conjStarAlgEquiv A = (A : F →L[ℝ] F) :=
   (rfl)
 
 end TauCeti

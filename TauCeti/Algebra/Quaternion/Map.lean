@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Quaternion
-public import TauCeti.Algebra.Quaternion.NormForm
+public import TauCeti.Algebra.Quaternion.ReducedTrace
 import TauCeti.Logic.Function.Basic
 
 /-!
@@ -25,7 +25,12 @@ A ring homomorphism `f : R →+* S` acts on quaternions coordinatewise.
 * `TauCeti.QuaternionAlgebra.mem_range_map`: a quaternion lies in the range of `map` exactly when
   its four coordinates lie in the range of `f`.
 * `TauCeti.QuaternionAlgebra.normForm_map`: the coefficientwise map carries the reduced norm to
-  the image of the reduced norm.
+  the image of the reduced norm, and `TauCeti.QuaternionAlgebra.normForm_eq_of_map_coordinates`:
+  the same with the coordinates of the image given.
+* `TauCeti.QuaternionAlgebra.reducedTrace_map`: the coefficientwise map carries the reduced trace
+  to the image of the reduced trace.
+* `TauCeti.QuaternionAlgebra.comap_range_units_map_normFormMonoidHom`: an isomorphism of the
+  coefficients identifies the groups of reduced norms.
 -/
 
 public section
@@ -98,6 +103,14 @@ theorem map_eq_comp_piMap :
       (QuaternionAlgebra.equivTuple a' b' c').symm ∘ Pi.map (fun _ : Fin 4 ↦ ⇑f) ∘
         QuaternionAlgebra.equivTuple a b c := (rfl)
 
+/-- The coordinates of the image of `q` are the images of the coordinates of `q`. -/
+@[simp]
+theorem equivTuple_map (q : ℍ[R,a,b,c]) (k : Fin 4) :
+    QuaternionAlgebra.equivTuple a' b' c' (map a b c f ha hb hc q) k =
+      f (QuaternionAlgebra.equivTuple a b c q k) := by
+  rw [map_eq_comp_piMap, Function.comp_apply, Function.comp_apply, Equiv.apply_symm_apply,
+    Pi.map_apply]
+
 /-- Coefficient change reflects and preserves injectivity. -/
 @[simp]
 theorem map_injective_iff : Function.Injective (map a b c f ha hb hc) ↔ Function.Injective f := by
@@ -116,6 +129,14 @@ theorem map_surjective_iff : Function.Surjective (map a b c f ha hb hc) ↔
 theorem map_bijective_iff : Function.Bijective (map a b c f ha hb hc) ↔ Function.Bijective f := by
   simp only [Function.Bijective, map_injective_iff, map_surjective_iff]
 
+/-- Coefficientwise maps carry the reduced trace to the image of the reduced trace. -/
+@[simp]
+theorem reducedTrace_map (q : ℍ[R,a,b,c]) :
+    _root_.QuaternionAlgebra.reducedTrace a' b' c' (map a b c f ha hb hc q) =
+      f (_root_.QuaternionAlgebra.reducedTrace a b c q) := by
+  subst hb
+  simp [_root_.QuaternionAlgebra.reducedTrace_apply, map_ofNat f 2]
+
 /-- Coefficientwise maps carry the reduced norm to the image of the reduced norm. -/
 @[simp]
 theorem normForm_map (q : ℍ[R,a,b,c]) :
@@ -123,6 +144,32 @@ theorem normForm_map (q : ℍ[R,a,b,c]) :
       f (_root_.QuaternionAlgebra.normForm a b c q) := by
   subst ha hb hc
   simp [_root_.QuaternionAlgebra.normForm_apply_coordinates]
+
+variable {a b c} in
+include ha hb hc in
+/-- If the coordinates of `q'` are the images under `f` of the coordinates of `q`, then the reduced
+norm of `q'` is the image of the reduced norm of `q`. -/
+theorem normForm_eq_of_map_coordinates {q : ℍ[R,a,b,c]} {q' : ℍ[S,a',b',c']} (hre : f q.re = q'.re)
+    (hi : f q.imI = q'.imI) (hj : f q.imJ = q'.imJ) (hk : f q.imK = q'.imK) :
+    _root_.QuaternionAlgebra.normForm a' b' c' q' =
+      f (_root_.QuaternionAlgebra.normForm a b c q) := by
+  rw [← normForm_map a b c f ha hb hc]
+  exact congrArg _ (by ext <;> simp [hre, hi, hj, hk])
+
+/-- **Reduced norms along an isomorphism of the coefficients.** For a ring isomorphism `e`, a unit
+`u` of `R` is the reduced norm of a unit of `ℍ[R,a,b,c]` exactly when `e u` is the reduced norm of a
+unit of `ℍ[S,e a,e b,e c]`. -/
+theorem comap_range_units_map_normFormMonoidHom (e : R ≃+* S) (ha : e a = a') (hb : e b = b')
+    (hc : e c = c') :
+    (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom a' b' c')).range.comap
+        (Units.map (e : R →* S)) =
+      (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom a b c)).range := by
+  ext u
+  have hs := (map_surjective_iff a b c (e : R →+* S) (by simpa using ha) (by simpa using hb)
+    (by simpa using hc)).mpr e.surjective
+  rw [Subgroup.mem_comap, mem_range_units_map_normFormMonoidHom_iff,
+    mem_range_units_map_normFormMonoidHom_iff, Set.mem_range, hs.exists]
+  simp
 
 @[simp]
 theorem map_id : map a b c (RingHom.id R) rfl rfl rfl = RingHom.id ℍ[R,a,b,c] := (rfl)

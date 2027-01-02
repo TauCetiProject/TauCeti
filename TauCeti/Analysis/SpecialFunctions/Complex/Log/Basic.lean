@@ -41,6 +41,7 @@ carries horizontal strips to sectors as `Re ζ → +∞`, so a limit in `z` pull
   (`Complex.log_one_add_sq_of_re_pos`).
 * `Complex.log_sq`: `log (z ^ 2) = 2 * log z` for `-π/2 < arg z ≤ π/2`.
 * `Complex.log_div_ofReal`: `log (x / r) = log x - Real.log r` for `x ≠ 0` and `r > 0`.
+* `Complex.log_sq_div_two`: `log (z²/2) = 2 log z − log 2` for `z ≠ 0` with `−π/2 < arg z ≤ π/2`.
 * `Complex.log_ofReal_mul_exp_mul_I`: `log (r e^{iθ}) = Real.log r + θ i` for `r > 0` and
   `-π < θ ≤ π`.
 * `Complex.log_neg_eq_log_sub_pi_mul_I_iff`: `log (-z) = log z - π I` exactly when `z` lies in
@@ -56,6 +57,8 @@ carries horizontal strips to sectors as `Re ζ → +∞`, so a limit in `z` pull
 * `Complex.tendsto_log_nhdsWithin_inter_compl`: continuity within a set gives convergence of
   `log` from punctured neighbourhoods to punctured neighbourhoods.
 * `Complex.tendsto_log_cobounded`: `Re (log z) → +∞` as `z → ∞`.
+* `Complex.tendsto_log_cobounded_strip`: as `z → ∞`, `log z` also stays in every strip
+  `|Im ζ| ≤ β` with `π ≤ β`.
 * `Real.tendsto_ofReal_add_ofReal_mul_log_cobounded_sector`: for `r > 0`, as `z → ∞` in the
   sector `|r arg z + θ| ≤ β`, `c + r log z` stays in the strip `|Im ζ + θ| ≤ β` and its real part
   tends to `+∞`.
@@ -71,6 +74,31 @@ open Bornology Filter Topology
 open scoped Real
 
 namespace Complex
+
+/-- The principal logarithm of `iz` is `log z + πi/2` for `z ≠ 0` with `arg z ≤ π/2`. -/
+theorem log_I_mul {z : ℂ} (hz : z ≠ 0) (harg : arg z ≤ π / 2) :
+    log (I * z) = log z + π / 2 * I := by
+  rw [log_mul I_ne_zero hz ⟨by rw [arg_I]; linarith [neg_pi_lt_arg z], by rw [arg_I]; linarith⟩,
+    log_I, add_comm]
+
+/-- The principal logarithm of `−iz` is `log z − πi/2` for `z ≠ 0` with `−π/2 < arg z`. -/
+theorem log_neg_I_mul {z : ℂ} (hz : z ≠ 0) (harg : -(π / 2) < arg z) :
+    log (-I * z) = log z - π / 2 * I := by
+  rw [log_mul (neg_ne_zero.2 I_ne_zero) hz
+    ⟨by rw [arg_neg_I]; linarith, by rw [arg_neg_I]; linarith [arg_le_pi z, Real.pi_pos]⟩,
+    log_neg_I]
+  ring
+
+/-- `e^{log z + πi/2} = iz` for `z ≠ 0`. -/
+theorem exp_log_add_pi_div_two_mul_I {z : ℂ} (hz : z ≠ 0) :
+    exp (log z + π / 2 * I) = I * z := by
+  rw [exp_add, exp_log hz, exp_pi_div_two_mul_I, mul_comm]
+
+/-- `e^{log z − πi/2} = −iz` for `z ≠ 0`. -/
+theorem exp_log_sub_pi_div_two_mul_I {z : ℂ} (hz : z ≠ 0) :
+    exp (log z - π / 2 * I) = -I * z := by
+  rw [exp_sub, exp_log hz, exp_pi_div_two_mul_I, div_I]
+  ring
 
 /-- The principal logarithm is continuous exactly off the nonpositive real axis. -/
 theorem continuousAt_log_iff {z : ℂ} : ContinuousAt log z ↔ z ∈ slitPlane := by
@@ -160,6 +188,13 @@ theorem log_div_ofReal {r : ℝ} (hr : 0 < r) {x : ℂ} (hx : x ≠ 0) :
   rw [div_eq_mul_inv, ← ofReal_inv, log_mul_ofReal _ (inv_pos.2 hr) _ hx, Real.log_inv, ofReal_neg,
     neg_add_eq_sub]
 
+/-- For `z ≠ 0` with `−π/2 < arg z ≤ π/2`, the principal logarithm of `z²/2` is
+`2 log z − log 2`. -/
+theorem log_sq_div_two {z : ℂ} (hz : z ≠ 0) (h₁ : -(π / 2) < arg z) (h₂ : arg z ≤ π / 2) :
+    log (z ^ 2 / 2) = 2 * log z - log 2 := by
+  have h := log_div_ofReal two_pos (pow_ne_zero 2 hz)
+  rwa [ofReal_log zero_le_two, ofReal_ofNat, log_sq h₁ h₂] at h
+
 /-- Scalar reconstruction of `y : ℂ` relative to a nonzero base point `p₀ : ℂ`:
 `y = p₀ * (1 + (Complex.exp (-Complex.log p₀) * y - 1))`. -/
 theorem eq_mul_one_add_cexp_neg_log_mul_sub_one (p₀ : ℂ) (hp₀ : p₀ ≠ 0) (y : ℂ) :
@@ -217,6 +252,14 @@ theorem tendsto_log_nhdsWithin_inter_compl {z₀ : ℂ} {S : Set ℂ}
 theorem tendsto_log_cobounded : Tendsto log (cobounded ℂ) (comap re atTop) := by
   rw [← comap_exp_cobounded, tendsto_comap_iff]
   exact tendsto_id.congr' ((eventually_ne_cobounded 0).mono fun z hz => (exp_log hz).symm)
+
+/-- As `z → ∞` without restriction, `log z` tends to `∞` in every strip `|Im ζ| ≤ β` with
+`π ≤ β`. -/
+theorem tendsto_log_cobounded_strip {β : ℝ} (hβ : π ≤ β) :
+    Tendsto log (cobounded ℂ) (comap re atTop ⊓ 𝓟 {ζ | |ζ.im| ≤ β}) :=
+  tendsto_inf.2 ⟨tendsto_log_cobounded, tendsto_principal.2 <| .of_forall fun z => by
+    rw [Set.mem_ofPred_eq, log_im]
+    exact (abs_arg_le_pi z).trans hβ⟩
 
 /-- For real `c` and `r > 0`, the map `z ↦ c + r log z`, a logarithm of `e^c z^r`, carries the
 sector `|r arg z + θ| ≤ β` at infinity to the strip `|Im ζ + θ| ≤ β` as `Re ζ → ∞`. -/

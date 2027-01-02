@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Index
-public import Mathlib.RepresentationTheory.Subrepresentation
-public import TauCeti.RepresentationTheory.Induction.Basic
+public import TauCeti.RepresentationTheory.Induction.Finrank
 -- Proof-only: the two cosets of a subgroup of index two.
 import TauCeti.GroupTheory.Index.Two
 -- Proof-only: inversion matches the right cosets of a subgroup with its left cosets.
@@ -26,6 +24,10 @@ translates `ρ g W`. When `V` is the direct sum of the translates over `G ⧸ H`
 isomorphism, so `ρ` is induced from `W`. For `H` of index two it suffices that `W` is complementary
 to one of its translates.
 
+If `k` is nontrivial and `ρ` is induced along an injective homomorphism from a representation
+on a free module, the copy of that module at the identity has spanning translates and satisfies
+the `finrank` formula. This needs no finiteness assumptions.
+
 For finite-dimensional representations over a field,
 `TauCeti.RepresentationTheory.Induction.FiniteDimensional.Imprimitivity` has a criterion for a
 subgroup of finite index by dimension count.
@@ -38,12 +40,17 @@ subgroup of finite index by dimension count.
 
 * `Subrepresentation.range_indLift`: the image of the map is the span of the translates of `W`.
 * `Subrepresentation.indLift_surjective`: the map is onto when the translates of `W` span `V`.
+* `Subrepresentation.lift_rank_le_mk_quotient_mul_rank_of_iSup_map_eq_top`: if `W` is free and its
+  translates span `V`, then `rank V ≤ #(G ⧸ H) · rank W`, for `H` of any index.
 * `Subrepresentation.indLift_injective`: the map is injective when the translates of `W` over
   `G ⧸ H` are independent.
 * `Subrepresentation.nonempty_equiv_ind_of_iSupIndep_map`: `ρ` is induced from `W` as soon as `V` is
   the direct sum of the translates of `W` over `G ⧸ H`.
 * `Subrepresentation.nonempty_equiv_ind_of_isCompl_map`: for `H` of index two, `ρ` is induced
   from `W` as soon as `W` is complementary to one of its translates.
+* `Representation.Equiv.exists_iSup_map_eq_top_of_injective` and its subgroup case
+  `Representation.Equiv.exists_iSup_map_eq_top`: existence of a stable submodule with spanning
+  translates and the index-times-rank equality.
 
 ## References
 
@@ -55,9 +62,11 @@ public section
 
 open Representation
 
+universe v w
+
 namespace Subrepresentation
 
-variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+variable {k : Type*} {G : Type v} {V : Type w} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V} {H : Subgroup G}
 
 /-- **The map `Ind_H^G W → V` adjoint to the inclusion** of an `H`-stable submodule `W` of a
@@ -92,6 +101,23 @@ theorem range_indLift (W : Subrepresentation (ρ.comp H.subtype)) :
 theorem indLift_surjective (W : Subrepresentation (ρ.comp H.subtype))
     (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤) : Function.Surjective (indLift W) :=
   LinearMap.range_eq_top.1 ((range_indLift W).trans hW)
+
+/-- **Spanning translates bound the rank.** If the translates `ρ g W` of a free `H`-stable submodule
+`W` span `V`, then `rank V ≤ #(G ⧸ H) · rank W`. The index of `H` may be infinite. -/
+theorem lift_rank_le_mk_quotient_mul_rank_of_iSup_map_eq_top
+    (W : Subrepresentation (ρ.comp H.subtype)) [Module.Free k W.toSubmodule]
+    (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤) :
+    Cardinal.lift.{v} (Module.rank k V) ≤
+      Cardinal.lift.{w} (Cardinal.mk (G ⧸ H)) *
+        Cardinal.lift.{v} (Module.rank k W.toSubmodule) := by
+  rcases subsingleton_or_nontrivial k with _ | _
+  · simp [rank_subsingleton, Cardinal.one_le_iff_ne_zero]
+  have hcard := Cardinal.mk_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel H)
+  have h := LinearMap.lift_rank_le_of_surjective
+    ((indLift W).toLinearMap ∘ₗ IndV.ofCosetFinsupp H.subtype W.toRepresentation)
+    ((indLift_surjective W hW).comp (IndV.ofCosetFinsupp_surjective _ _))
+  rw [← Cardinal.lift_umax.{w, v}]
+  simpa [hcard] using h
 
 /-- The map `Ind_H^G W → V` is injective as soon as the translates of `W` over `G ⧸ H` are
 independent. -/
@@ -161,3 +187,50 @@ theorem nonempty_equiv_ind_of_isCompl_map (hH : H.index = 2)
   · exact le_iSup (fun g ↦ W.toSubmodule.map (ρ g)) g
 
 end Subrepresentation
+
+namespace Representation
+
+open Module
+
+variable {k G V U : Type*} [CommRing k] [Nontrivial k] [Group G] [AddCommMonoid V] [Module k V]
+  {ρ : Representation k G V} [AddCommGroup U] [Module k U] [Module.Free k U]
+
+/-- If `ρ` is induced along an injective `φ : H →* G` from a free module, its restriction to
+`H` has a submodule `W` whose translates span `V` and whose `finrank` multiplied by the index
+of the image of `φ` equals that of `V`. -/
+theorem Equiv.exists_iSup_map_eq_top_of_injective {H : Type*} [Group H] {φ : H →* G}
+    {σ : Representation k H U} (e : ρ.Equiv (Representation.ind φ σ)) (hφ : Function.Injective φ) :
+    ∃ W : Subrepresentation (ρ.comp φ), ⨆ g, W.toSubmodule.map (ρ g) = ⊤ ∧
+      finrank k V = φ.range.index * finrank k W.toSubmodule := by
+  -- Take the copy of `U` at the identity, transported back to `V`.
+  let f : U →ₗ[k] V := e.symm.toLinearMap ∘ₗ IndV.mk φ σ 1
+  have hf : Function.Injective f := e.symm.injective.comp (IndV.mk_injective hφ σ 1)
+  let W : Subrepresentation (ρ.comp φ) :=
+    ⟨LinearMap.range f, by
+      rintro h _ ⟨u, rfl⟩
+      refine ⟨σ h u, ?_⟩
+      have he := e.symm.toIntertwiningMap.isIntertwining (g := φ h) (v := IndV.mk φ σ 1 u)
+      rw [ind_apply_map_mk_one] at he
+      exact he⟩
+  refine ⟨W, Submodule.eq_top_iff'.2 fun v ↦ ?_, ?_⟩
+  · obtain ⟨x, rfl⟩ := e.symm.toLinearEquiv.surjective v
+    induction x using IndV.induction_on with
+    | mk g u =>
+      -- The generator at `g` is the translate by `g⁻¹` of the one at `1`.
+      refine Submodule.mem_iSup_of_mem g⁻¹ ⟨f u, ⟨u, rfl⟩, ?_⟩
+      have he := e.symm.toIntertwiningMap.isIntertwining (g := g⁻¹) (v := IndV.mk φ σ 1 u)
+      rw [Representation.ind_mk, one_mul, inv_inv] at he
+      exact he.symm
+    | add x y hx hy => rw [map_add]; exact add_mem hx hy
+  · rw [e.toLinearEquiv.finrank_eq, finrank_indV_of_injective hφ, LinearMap.finrank_range_of_inj hf]
+
+/-- If `ρ` is induced from a representation of `H` on a free module, there is an `H`-stable
+submodule `W` whose translates span `V` and with `finrank k V = H.index * finrank k W`.
+At infinite index the equality of `finrank`s does not imply independence of the translates. -/
+theorem Equiv.exists_iSup_map_eq_top {H : Subgroup G} {σ : Representation k H U}
+    (e : ρ.Equiv (Representation.ind H.subtype σ)) :
+    ∃ W : Subrepresentation (ρ.comp H.subtype), ⨆ g, W.toSubmodule.map (ρ g) = ⊤ ∧
+      finrank k V = H.index * finrank k W.toSubmodule := by
+  simpa only [H.range_subtype] using e.exists_iSup_map_eq_top_of_injective H.subtype_injective
+
+end Representation
