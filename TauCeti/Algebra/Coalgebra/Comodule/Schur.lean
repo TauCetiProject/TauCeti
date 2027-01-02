@@ -60,18 +60,16 @@ section Flat
 
 variable {R C M N : Type*} [CommRing R]
   [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
-  [AddCommGroup M] [Module R M] [Comodule R C M]
-  [AddCommGroup N] [Module R N] [Comodule R C N]
+  [AddCommMonoid M] [Module R M] [Comodule R C M]
+  [AddCommMonoid N] [Module R N] [Comodule R C N]
 
-/-- A comodule morphism out of a simple comodule is determined by its value at one nonzero vector:
-the difference of two morphisms agreeing there has a nonzero subcomodule as its kernel. -/
+/-- A nonzero vector of a simple comodule generates it, so the value there determines
+a morphism out of it. -/
 theorem eq_of_apply_eq [IsSimpleOrder (Subcomodule R C M)] {f g : Hom R C M N} {v : M}
-    (hv : v ≠ 0) (h : f v = g v) : f = g := by
-  have hker : ker (f + (-1 : R) • g) = ⊤ := (eq_bot_or_eq_top _).resolve_left fun hbot ↦
-    hv (Subcomodule.mem_bot.mp (hbot ▸ mem_ker.mpr (by simp [h])))
-  refine ext fun m ↦ ?_
-  have hm : (f + (-1 : R) • g) m = 0 := mem_ker.mp (hker ▸ Subcomodule.mem_top m)
-  simpa [add_neg_eq_zero] using hm
+    (hv : v ≠ 0) (h : f v = g v) : f = g :=
+  Subcomodule.injective_apply_of_forall_eq_top (m := v)
+    (fun P hP ↦ (eq_bot_or_eq_top P).resolve_left fun he ↦
+      hv (Subcomodule.mem_bot.mp (he ▸ hP))) h
 
 end Flat
 

@@ -102,25 +102,26 @@ universe u
 
 section Nonzero
 
-variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H]
-  [ConnectedSpace (PrimeSpectrum H)] {X : Type*} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
+section Extension
+
+variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
+  {X : Type*} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
   {ψ : X →* Multiplicative ℤ} {x : X}
   {χ χ' : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
 
-/-- **The induced representation is nonzero when the character extends from the big cell.** Let `G`
-be smooth and connected over a field, and `χ` a character of the opposite dynamic parabolic subgroup
-`P(-l)`, for the cocharacter `l` given by `ψ`. Then `Ind_{P(-l)}^G χ` is nonzero exactly when `G`
+/-- **The induced representation is nonzero when the character extends from the big cell.**
+Suppose restriction to the big cell is injective. Let `χ` be a character of the opposite dynamic
+parabolic `P(-l)` for `l` given by `ψ`. Then `Ind_{P(-l)}^G χ` is nonzero exactly when `G`
 has a function `F` with `F(p u) = χ(p)` for `p` in `P(-l)` and `u` in `U(l)`. -/
-theorem oppositeParabolicInduced_ne_bot_iff_exists_map_comul_eq_tmul_one :
+theorem oppositeParabolicInduced_ne_bot_iff_exists_map_comul_eq_tmul_one
+    (hbig : Function.Injective (TensorProduct.map
+      (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
+      (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
+        Coalgebra.comul)) :
     π.oppositeParabolicInduced ψ χ ≠ ⊥ ↔ ∃ F : H, TensorProduct.map
       (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
       (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap
       (Coalgebra.comul F) = χ.val ⊗ₜ[k] 1 := by
-  let q := (Bialgebra.Quotient.mkBialgHom (R := k)
-    (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom
-  have hfq := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
-  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
-    ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at hfq ⊢
   constructor
   · -- A highest weight vector, divided by its value at the identity, is such a function.
     intro h
@@ -128,22 +129,28 @@ theorem oppositeParabolicInduced_ne_bot_iff_exists_map_comul_eq_tmul_one :
       Submodule.nontrivial_iff_ne_bot.mpr (Subcomodule.toSubmodule_eq_bot.not.mpr h)
     obtain ⟨x, hx⟩ := exists_isHighestWeight π ψ (π.oppositeParabolicInduced ψ χ)
     obtain ⟨v, hv⟩ := isHighestWeight_iff.mp hx
-    have hvq : (q : H →ₗ[k] _).lTensor H (Coalgebra.comul (v : H)) = (v : H) ⊗ₜ[k]
-        (1 : GroupLike k (H ⧸ (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)).val := by
-      rw [Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap, GroupLike.val_one]
-      exact (isHighestWeightVector_coe_iff.mpr hv).lTensor_coact_eq_tmul_one
-    have hε : Coalgebra.counit (R := k) (v : H) ≠ 0 := fun h ↦ hv.ne_zero <| Subtype.ext <|
-      GroupLike.eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero hfq v.property hvq h
+    have hε := counit_ne_zero_oppositeParabolicInduced hv.lTensor_coact_eq_tmul_one hbig hv.ne_zero
     refine ⟨(Coalgebra.counit (R := k) (v : H))⁻¹ • (v : H), ?_⟩
-    rw [map_smul, map_smul, GroupLike.map_comul_eq_counit_smul_tmul_of_mem_leftWeightSubcomodule
-      v.property hvq, inv_smul_smul₀ hε, GroupLike.val_one]
+    rw [map_smul, map_smul, map_comul_oppositeParabolicInduced hv.lTensor_coact_eq_tmul_one,
+      inv_smul_smul₀ hε]
   · -- The function `F` lies in the induced representation, and its value at the identity is `1`.
     rintro ⟨F, hF⟩ h
+    rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
+      ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at hbig hF
     have hF₀ : F ∈ π.oppositeParabolicInduced ψ χ :=
-      GroupLike.mem_leftWeightSubcomodule_of_map_comul_eq_tmul hfq hF
+      GroupLike.mem_leftWeightSubcomodule_of_map_comul_eq_tmul hbig hF
     rw [h, Subcomodule.mem_bot] at hF₀
     simpa [hF₀, χ.isGroupLikeElem_val.counit_eq_one] using congrArg
       (LinearMap.mul' k k ∘ₗ TensorProduct.map Coalgebra.counit Coalgebra.counit) hF
+
+end Extension
+
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+  {X : Type*} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
+  {ψ : X →* Multiplicative ℤ} {x : X}
+  {χ χ' : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
+
+variable [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
 
 /-- If the characters `χ` and `χ'` of `P(-l)` have nonzero induced representations, then so does
 their product, since the coordinate ring of a smooth connected group is a domain. -/
@@ -162,7 +169,8 @@ characteristic. -/
 theorem oppositeParabolicInduced_pow_eq_bot_iff {n : ℕ} (hn : n ≠ 0) :
     π.oppositeParabolicInduced ψ (χ ^ n) = ⊥ ↔ π.oppositeParabolicInduced ψ χ = ⊥ := by
   refine not_iff_not.mp ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← ne_eq, oppositeParabolicInduced_ne_bot_iff_exists_map_comul_eq_tmul_one] at h ⊢
+  · have hbig := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
+    rw [← ne_eq, oppositeParabolicInduced_ne_bot_iff_exists_map_comul_eq_tmul_one hbig] at h ⊢
     -- The quotient by the ideal of `P(-l)` depends on the cocharacter, so substitute a variable.
     have key (m : H →ₐc[k] LaurentPolynomial k) (hm : m = (π.cocharacter ψ).oppositeCocharacter)
         (χ : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal m).toIdeal))

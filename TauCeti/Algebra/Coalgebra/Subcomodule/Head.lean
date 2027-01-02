@@ -68,6 +68,42 @@ section GreatestProper
 
 variable {R C M L L' : Type*} [CommRing R]
 variable [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
+section Kernel
+
+variable [AddCommMonoid M] [Module R M] [Comodule R C M]
+variable [AddCommMonoid L] [Module R L] [Comodule R C L]
+variable {K : Subcomodule R C M}
+
+/-- A morphism with simple image has the greatest proper subcomodule as its kernel
+whenever such a subcomodule exists. -/
+theorem ker_eq_of_isGreatest_of_isAtom_range
+    (hK : IsGreatest {N : Subcomodule R C M | N ≠ ⊤} K)
+    {f : Comodule.Hom R C M L} (hf : IsAtom f.range) : f.ker = K := by
+  have hker : f.ker ≤ K := hK.2 fun h ↦ hf.1 <| bot_unique <|
+    Comodule.Hom.range_le_iff.mpr fun m ↦ mem_bot.mpr <| Comodule.Hom.mem_ker.mp (h ▸ mem_top m)
+  refine le_antisymm hker fun x hx ↦ by_contra fun hfx ↦ hK.1 (top_unique fun m _ ↦ ?_)
+  -- If the image of K is nonzero, it fills the range, so every vector lies in K.
+  have hne : K.map f ≠ ⊥ := fun h ↦ hfx <| Comodule.Hom.mem_ker.mpr <|
+    mem_bot.mp (h ▸ mem_map_of_mem f hx)
+  have hle := (isAtom_iff_le_of_ge.mp hf).2 _ hne
+    (map_le_iff.mpr fun _ _ ↦ f.mem_range_self _)
+  obtain ⟨y, hy, hym⟩ := mem_map.mp (hle (f.mem_range_self m))
+  let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+  let _ : AddCommGroup L := Module.addCommMonoidToAddCommGroup R
+  have hsub : m - y ∈ K := hker (Comodule.Hom.mem_ker.mpr (by rw [map_sub, hym, sub_self]))
+  simpa using add_mem hsub hy
+
+/-- **The head is the only simple quotient.** If `K` is the greatest proper subcomodule of `M`,
+every nonzero morphism from `M` to a simple comodule has kernel `K`. -/
+theorem ker_eq_of_isGreatest (hK : IsGreatest {N : Subcomodule R C M | N ≠ ⊤} K)
+    [IsSimpleOrder (Subcomodule R C L)] {f : Comodule.Hom R C M L} (hf : f ≠ 0) :
+    Comodule.Hom.ker f = K := by
+  apply ker_eq_of_isGreatest_of_isAtom_range hK
+  rw [Comodule.Hom.range_eq_top_of_ne_zero hf]
+  exact isAtom_top
+
+end Kernel
+
 variable [AddCommGroup M] [Module R M] [Comodule R C M]
 variable [AddCommGroup L] [Module R L] [Comodule R C L]
 variable [AddCommGroup L'] [Module R L'] [Comodule R C L']
@@ -79,25 +115,6 @@ theorem isSimpleOrder_quotient_of_isGreatest
     IsSimpleOrder (Subcomodule R C (M ⧸ K.toSubmodule)) :=
   K.isSimpleOrder_quotient_iff_isCoatom.mpr
     ⟨hK.1, fun _ hN ↦ by_contra fun h ↦ hN.not_ge (hK.2 h)⟩
-
-/-- **The head is the only simple quotient.** If `K` is the greatest proper subcomodule of `M`,
-every nonzero morphism from `M` to a simple comodule has kernel `K`. -/
-theorem ker_eq_of_isGreatest (hK : IsGreatest {N : Subcomodule R C M | N ≠ ⊤} K)
-    [IsSimpleOrder (Subcomodule R C L)] {f : Comodule.Hom R C M L} (hf : f ≠ 0) :
-    Comodule.Hom.ker f = K := by
-  have hker : Comodule.Hom.ker f ≤ K := hK.2 fun h ↦ hf <| Comodule.Hom.ext fun m ↦
-    Comodule.Hom.mem_ker.mp (h ▸ mem_top m)
-  refine le_antisymm hker fun x hx ↦ by_contra fun hfx ↦ hK.1 (top_unique fun m _ ↦ ?_)
-  -- The restriction of `f` to `K` is a nonzero morphism to the simple comodule `L`, so it is
-  -- onto, and `M` is the sum of `K` and the kernel of `f`, which lies in `K`.
-  have hfK : f.comp K.subtype ≠ 0 := fun h ↦ hfx <| Comodule.Hom.mem_ker.mpr <| by
-    simpa only [Comodule.Hom.comp_apply, subtype_apply, Comodule.Hom.zero_apply]
-      using congr($h ⟨x, hx⟩)
-  obtain ⟨y, hym⟩ := Comodule.Hom.mem_range.mp
-    (Comodule.Hom.range_eq_top_of_ne_zero hfK ▸ mem_top (f m))
-  have hsub : m - y ∈ K := hker (Comodule.Hom.mem_ker.mpr (by
-    rw [map_sub, ← hym, Comodule.Hom.comp_apply, subtype_apply, sub_self]))
-  simpa using add_mem hsub y.property
 
 /-- If `K` is the greatest proper subcomodule of `M`, every nonzero morphism `f` from `M` to a
 simple comodule induces an isomorphism from the head `M ⧸ K`. -/

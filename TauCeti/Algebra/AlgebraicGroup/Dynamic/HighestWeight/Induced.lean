@@ -74,6 +74,9 @@ scheme-theoretic image of `D(X)` contains `Z(l)` and `χ` restricts to `x` on `D
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Propositions 22.22 and 22.27.
+
+The socle argument adapts `GroupLike.mem_of_le_leftWeightSubcomodule_of_ne_bot` to dynamic
+parabolics, using existence of highest weights to find fixed vectors in subrepresentations.
 -/
 
 public section
@@ -165,8 +168,11 @@ section Parabolic
 
 universe u
 
-variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] {X : Type*} [CommGroup X]
-  {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ} {x : X}
+section Restriction
+
+variable {k H : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H] [Module.Flat k H]
+  {X : Type*} [CommGroup X]
+  {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ}
   {χ : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
 
 variable (π ψ χ) in
@@ -177,6 +183,116 @@ and `χ` restricts to a dominant weight `x`, this is the dual Weyl module `∇(x
 noncomputable abbrev oppositeParabolicInduced : Subcomodule k H H :=
   χ.leftWeightSubcomodule (Bialgebra.Quotient.mkBialgHom (R := k)
     (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toCoalgHom
+
+variable {F : π.oppositeParabolicInduced ψ χ}
+  (hF :
+    (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap.lTensor
+      _ (Comodule.coact F) = F ⊗ₜ[k] 1)
+
+include hF
+
+private theorem lTensor_comul_oppositeParabolicInduced :
+    ((Bialgebra.Quotient.mkBialgHom (R := k)
+      (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom : H →ₗ[k] _).lTensor H
+        (Coalgebra.comul (F : H)) = (F : H) ⊗ₜ[k]
+          (1 : GroupLike k (H ⧸ (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal)).val := by
+  rw [Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap, GroupLike.val_one]
+  simpa only [Subcomodule.subtype_apply, Comodule.instSelf_coact] using
+    (π.oppositeParabolicInduced ψ χ).subtype.lTensor_coact_apply_eq_tmul hF
+
+/-- On the big cell, a function in the induced representation fixed by the dynamic
+unipotent subgroup is `(p, u) ↦ F(1) χ(p)`. -/
+theorem map_comul_oppositeParabolicInduced :
+    TensorProduct.map
+      (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
+      (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap
+      (Coalgebra.comul (F : H)) = Coalgebra.counit (R := k) (F : H) • (χ.val ⊗ₜ[k] 1) := by
+  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
+    ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap]
+  exact GroupLike.map_comul_eq_counit_smul_tmul_of_mem_leftWeightSubcomodule
+    (ψ := 1) F.property (lTensor_comul_oppositeParabolicInduced hF)
+
+variable (hbig : Function.Injective (TensorProduct.map
+      (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
+      (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
+        Coalgebra.comul))
+
+include hbig
+
+/-- If restriction to the big cell is injective, evaluation at the identity is nonzero on
+nonzero functions in the induced representation fixed by the dynamic unipotent subgroup. -/
+theorem counit_ne_zero_oppositeParabolicInduced (hF₀ : F ≠ 0) :
+    Coalgebra.counit (R := k) (F : H) ≠ 0 := by
+  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
+    ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at hbig
+  exact fun he ↦ hF₀ <| Subtype.ext <|
+    GroupLike.eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero hbig F.property
+      (lTensor_comul_oppositeParabolicInduced hF) he
+
+end Restriction
+
+section Fixed
+
+variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H] {X : Type*} [CommGroup X]
+  {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ} {x : X}
+  {χ : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
+
+private theorem exists_mem_ne_zero_unipotent_fixed
+    (W : Subcomodule k H (π.oppositeParabolicInduced ψ χ)) (hW : W ≠ ⊥) :
+    ∃ w ∈ W, w ≠ 0 ∧
+    (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap.lTensor
+      _ (Comodule.coact w) = w ⊗ₜ[k] 1 := by
+  have : Nontrivial W :=
+    Submodule.nontrivial_iff_ne_bot.mpr (Subcomodule.toSubmodule_eq_bot.not.mpr hW)
+  obtain ⟨y, hy⟩ := exists_isHighestWeight π ψ W
+  obtain ⟨w, hw⟩ := isHighestWeight_iff.mp hy
+  have hw' := isHighestWeightVector_coe_iff.mpr hw
+  exact ⟨w, w.property, hw'.ne_zero, hw'.lTensor_coact_eq_tmul_one⟩
+
+variable {F : π.oppositeParabolicInduced ψ χ}
+  (hF :
+    (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap.lTensor
+      _ (Comodule.coact F) = F ⊗ₜ[k] 1)
+
+variable {V : Type*} [AddCommGroup V] [Module k V] [Comodule k H V] {v : V}
+  (hv :
+    (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap.lTensor
+      V (Comodule.coact v) = v ⊗ₜ[k] 1)
+
+variable (hbig : Function.Injective (TensorProduct.map
+      (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
+      (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
+        Coalgebra.comul))
+
+include hF hbig in
+/-- If restriction to the big cell is injective, a nonzero function fixed by the dynamic
+unipotent subgroup generates the simple socle of the induced representation. -/
+theorem isLeast_cyclic_oppositeParabolicInduced (hF₀ : F ≠ 0) :
+    IsLeast {W : Subcomodule k H (π.oppositeParabolicInduced ψ χ) | W ≠ ⊥}
+      (Subcomodule.cyclic k H F) := by
+  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
+    ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at hbig
+  exact GroupLike.isLeast_cyclic_leftWeightSubcomodule (ψ := 1) hbig
+    exists_mem_ne_zero_unipotent_fixed (lTensor_comul_oppositeParabolicInduced hF) hF₀
+
+variable (hgen : Subcomodule.cyclic k H v = ⊤)
+
+include hv hbig hgen in
+/-- Every nonzero morphism out of a module generated by a unipotent-fixed vector into
+the induced representation has image its simple socle. -/
+theorem isLeast_range_oppositeParabolicInduced
+    {f : Comodule.Hom k H V (π.oppositeParabolicInduced ψ χ)} (hf : f ≠ 0) :
+    IsLeast {W : Subcomodule k H (π.oppositeParabolicInduced ψ χ) | W ≠ ⊥} f.range := by
+  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap,
+    ← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at hbig
+  exact GroupLike.isLeast_range_leftWeightSubcomodule (ψ := 1) hbig
+    exists_mem_ne_zero_unipotent_fixed hv hgen hf
+
+end Fixed
+
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] {X : Type*} [CommGroup X]
+  {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ} {x : X}
+  {χ : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
 
 /-- **The highest weight of a representation induced from `P(-l)`.** Let `G` be smooth and connected
 over a field, and let `χ` be a character of `P(-l)` with restriction `x` to `D(X)`, for the
@@ -276,6 +392,26 @@ theorem exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt
   · rw [LinearMap.comp_apply, cocharacterWeightProj_of_mem _
       (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ⁻¹ x hv), he]
 
+/-- A vector of strictly highest pairing admits a morphism to the induced representation
+of matching character, normalized to take value one at the identity on that vector. -/
+theorem exists_hom_oppositeParabolicInduced_of_forall_pairing_lt
+    (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
+    (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
+      χ.val = MonoidAlgebra.single x 1)
+    {V : Type*} [AddCommGroup V] [Module k V] [Comodule k H V] {v : V}
+    (hv : v ∈ weightSpace V π.toCoalgHom x) (hv₀ : v ≠ 0)
+    (hlt : ∀ y, y ≠ x → weightSpace V π.toCoalgHom y ≠ ⊥ → pairing y ψ < pairing x ψ) :
+    ∃ f : Comodule.Hom k H V (π.oppositeParabolicInduced ψ χ),
+      Coalgebra.counit (R := k) (f v : H) = 1 := by
+  obtain ⟨φ, hφ, hφv⟩ := exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt
+    hψ hχ hv hv₀ hlt
+  refine ⟨(Comodule.matrixCoefficientHom φ).codRestrict _ (fun m ↦ ?_), ?_⟩
+  · rw [Comodule.matrixCoefficientHom_apply]
+    refine GroupLike.matrixCoefficient_mem_leftWeightSubcomodule (fun m ↦ ?_) m
+    simpa using LinearMap.mem_semiInvariantFunctionals.mp hφ m
+  · rw [Comodule.Hom.codRestrict_apply, Comodule.matrixCoefficientHom_apply,
+      Comodule.counit_matrixCoefficient, hφv]
+
 /-- **The simple representation of highest weight `x` is the one that embeds into the induced
 representation.** Let `G` be smooth and connected over a field, let the scheme-theoretic image of
 `D(X)` contain the centralizer `Z(l)` of the cocharacter `l` given by `ψ`, and let `χ` be a
@@ -293,17 +429,10 @@ theorem isHighestWeight_iff_exists_injective_hom_oppositeParabolicInduced
   constructor
   · intro hx
     obtain ⟨v, hv⟩ := isHighestWeight_iff.mp hx
-    obtain ⟨φ, hφ, hφv⟩ := exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt
+    obtain ⟨f, hf⟩ := exists_hom_oppositeParabolicInduced_of_forall_pairing_lt
       hψ hχ hv.mem_weightSpace hv.ne_zero fun y hyx hy ↦ hx.pairing_lt hψ hyx hy
-    have hc : Comodule.matrixCoefficientHom (C := H) φ ≠ 0 := fun h ↦ zero_ne_one (α := k) <| by
-      rw [← hφv, ← φ.counit_comp_matrixCoefficientHom (C := H), h]
-      simp
-    refine ⟨(Comodule.matrixCoefficientHom φ).codRestrict _ fun m ↦ ?_, fun m m' h ↦
-      (Comodule.Hom.injective_or_eq_zero _).resolve_right hc ?_⟩
-    · rw [Comodule.matrixCoefficientHom_apply]
-      refine GroupLike.matrixCoefficient_mem_leftWeightSubcomodule (fun m ↦ ?_) m
-      simpa using LinearMap.mem_semiInvariantFunctionals.mp hφ m
-    · simpa using congrArg Subtype.val h
+    refine ⟨f, (Comodule.Hom.injective_or_eq_zero f).resolve_right fun h ↦ ?_⟩
+    simp [h] at hf
   · rintro ⟨φ, hφ⟩
     have := Comodule.nontrivial_of_isSimpleOrder k H L
     obtain ⟨y, hy⟩ := exists_isHighestWeight π ψ L
