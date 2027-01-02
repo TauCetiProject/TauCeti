@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.RestrictScalars
 public import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
 public import TauCeti.Algebra.Matrix.BaseChange
+import TauCeti.Algebra.Lie.BaseChange.Basic
 
 /-!
 # Extension of scalars of the special linear Lie algebra
@@ -19,7 +20,11 @@ gives a homomorphism `sl n A → sl n B` of Lie algebras over `R` (`LieAlgebra.S
 For a commutative `R`-algebra `B`, the extension of scalars `B ⊗[R] sl n R` of the Lie algebra of
 trace-zero matrices over `R` is the Lie algebra `sl n B`, by `b ⊗ x ↦ b x`
 (`LieAlgebra.SpecialLinear.baseChangeEquiv`). This needs no hypothesis on `R` or on the matrix size:
-a matrix unit `Eᵢᵢ` splits the trace, so `sl n R` is a direct summand of the matrices.
+a matrix unit `Eᵢᵢ` splits the trace, so `sl n R` is a direct summand of the matrices. The
+isomorphism is the restriction of `B ⊗[R] Matrix n n R ≃ Matrix n n B`
+(`LieAlgebra.SpecialLinear.coe_baseChangeEquiv`). It is natural in `B`
+(`LieAlgebra.SpecialLinear.coe_baseChangeEquiv_map`), also for linear maps such as the derivations
+of `B` (`LieAlgebra.SpecialLinear.coe_baseChangeEquiv_rTensor`).
 -/
 
 public section
@@ -124,18 +129,49 @@ def baseChangeEquiv : B ⊗[R] sl n R ≃ₗ⁅B⁆ sl n B :=
 
 variable {R B n}
 
+/-- The extension of scalars of `sl n R` is compatible with that of all matrices: the matrix of an
+element of `B ⊗ sl n R` is that of its image in `B ⊗ Matrix n n R`. -/
+-- Not a `simp` lemma: it would preempt the more specific `simp` lemmas on this matrix below.
+theorem coe_baseChangeEquiv (u : B ⊗[R] sl n R) :
+    (baseChangeEquiv R B n u : Matrix n n B) =
+      TauCeti.Algebra.matrixBaseChangeAlgEquiv R B n
+        (((sl n R).incl : sl n R →ₗ[R] Matrix n n R).baseChange B u) :=
+  -- by definition, `baseChangeEquiv` is the extension of the entrywise map
+  coe_liftBaseChange_map u
+
 /-- The matrix of `b ⊗ x` is `b x`. -/
 @[simp]
 theorem coe_baseChangeEquiv_tmul (b : B) (x : sl n R) :
     (baseChangeEquiv R B n (b ⊗ₜ x) : Matrix n n B) =
       b • (x : Matrix n n R).map (algebraMap R B) := by
-  refine (coe_liftBaseChange_map (b ⊗ₜ x)).trans ?_
-  simp
+  simp [coe_baseChangeEquiv]
 
 /-- On `1 ⊗ x` the extension of scalars is the entrywise map along `R → B`. -/
 theorem baseChangeEquiv_one_tmul (x : sl n R) :
     baseChangeEquiv R B n (1 ⊗ₜ x) = map (Algebra.ofId R B) x :=
   Subtype.ext (by rw [coe_baseChangeEquiv_tmul, one_smul, coe_map_ofId])
+
+/-- Let `g : B → B'` be an `R`-linear map between commutative `R`-algebras, for instance a
+derivation of `B`. The matrix over `B'` of the image of `u` under `B ⊗ sl n R → B' ⊗ sl n R` is
+obtained by applying `g` to the entries of the matrix of `u`. -/
+@[simp]
+theorem coe_baseChangeEquiv_rTensor {B' : Type*} [CommRing B'] [Algebra R B'] (g : B →ₗ[R] B')
+    (u : B ⊗[R] sl n R) :
+    (baseChangeEquiv R B' n (g.rTensor (sl n R) u) : Matrix n n B') =
+      (baseChangeEquiv R B n u : Matrix n n B).map g := by
+  have h := LieHom.baseChange_rTensor (sl n R).incl g u
+  simp only [← LieHom.coe_toLinearMap, LieHom.coe_baseChange] at h
+  rw [coe_baseChangeEquiv, h, TauCeti.Algebra.matrixBaseChangeAlgEquiv_rTensor, coe_baseChangeEquiv]
+
+/-- **Naturality in the coefficient algebra**: for a homomorphism `g : B → B'` of `R`-algebras, the
+matrix over `B'` of the image of `u` under `B ⊗ sl n R → B' ⊗ sl n R` is obtained by applying `g` to
+the entries of the matrix of `u`. -/
+@[simp]
+theorem coe_baseChangeEquiv_map {B' : Type*} [CommRing B'] [Algebra R B'] (g : B →ₐ[R] B')
+    (u : B ⊗[R] sl n R) :
+    (baseChangeEquiv R B' n (ExtendScalars.map g LieHom.id u) : Matrix n n B') =
+      (baseChangeEquiv R B n u : Matrix n n B).map g := by
+  rw [ExtendScalars.map_lieHomId_eq_rTensor, coe_baseChangeEquiv_rTensor, AlgHom.coe_toLinearMap]
 
 /-- The `B`-bilinear extension of the trace form of `sl n R` is the trace of the product of matrices
 over `B`. -/

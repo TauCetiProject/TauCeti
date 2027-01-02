@@ -46,12 +46,12 @@ one without reindexing.
 Both directions are characterized on generators by the `simp` lemmas
 `TauCeti.Algebra.matrixBaseChangeAlgEquiv_tmul` and
 `TauCeti.Algebra.matrixBaseChangeAlgEquiv_symm_single`, so the definition need never be unfolded.
-The isomorphism is natural in `S`: an `R`-algebra map `S → S'` acts on the matrices entrywise
-(`TauCeti.Algebra.matrixBaseChangeAlgEquiv_rTensor`). On units, with the tensor factors exchanged,
-it is `TauCeti.Algebra.matrixUnitsMulEquiv`. Base change of the block-diagonal
-representation `AlgHom.fromBlocks ρ₁ ρ₂` is block diagonal with the base changes of `ρ₁` and `ρ₂`
-as blocks (`TauCeti.Algebra.matrixBaseChangeAlgEquiv_map_fromBlocks`), and base change of a
-representation with block-triangular image is block triangular
+The isomorphism is natural in `S`: an `R`-linear map `S → S'`, for instance an `R`-algebra map or a
+derivation, acts on the matrices entrywise (`TauCeti.Algebra.matrixBaseChangeAlgEquiv_rTensor`). On
+units, with the tensor factors exchanged, it is `TauCeti.Algebra.matrixUnitsMulEquiv`. Base change
+of the block-diagonal representation `AlgHom.fromBlocks ρ₁ ρ₂` is block diagonal with the base
+changes of `ρ₁` and `ρ₂` as blocks (`TauCeti.Algebra.matrixBaseChangeAlgEquiv_map_fromBlocks`), and
+base change of a representation with block-triangular image is block triangular
 (`TauCeti.Algebra.blockTriangular_matrixBaseChangeAlgEquiv_map`).
 
 The same statement with an arbitrary, possibly noncommutative, coefficient algebra `A` in place of
@@ -101,16 +101,18 @@ theorem matrixBaseChangeAlgEquiv_symm_single (i j : n) (x : S) :
   simp [matrixBaseChangeAlgEquiv]
 
 variable {R S n} in
-/-- Extending scalars to matrices is natural in the commutative algebra: for an `R`-algebra map
-`φ : S → S'`, applying `φ` to the scalar factor of `S ⊗[R] Matrix n n R` applies it to the
-entries of the corresponding matrix over `S`. -/
+/-- Extending scalars to matrices is natural in the commutative algebra: for an `R`-linear map
+`φ : S → S'`, for instance an `R`-algebra map or a derivation, applying `φ` to the scalar factor of
+`S ⊗[R] Matrix n n R` applies it to the entries of the corresponding matrix over `S`. -/
 @[simp]
 theorem matrixBaseChangeAlgEquiv_rTensor {S' : Type*} [CommSemiring S'] [Algebra R S']
-    (φ : S →ₐ[R] S') (x : S ⊗[R] Matrix n n R) :
-    matrixBaseChangeAlgEquiv R S' n (φ.toLinearMap.rTensor _ x) =
+    (φ : S →ₗ[R] S') (x : S ⊗[R] Matrix n n R) :
+    matrixBaseChangeAlgEquiv R S' n (φ.rTensor _ x) =
       (matrixBaseChangeAlgEquiv R S n x).map φ := by
   induction x using TensorProduct.inductionOn with
-  | tmul s M => ext i j; simp
+  | tmul s M =>
+    ext i j
+    simp [← Algebra.commutes, ← Algebra.smul_def]
   | add x y hx hy => simp [hx, hy, Matrix.map_add]
 
 /-- The units of `Matrix n n R ⊗[R] S` are the invertible matrices over `S`. -/
@@ -148,7 +150,7 @@ theorem matrixUnitsMulEquiv_map {S' : Type*} [CommSemiring S'] [Algebra R S'] (�
   ext1
   simp only [coe_matrixUnitsMulEquiv, Units.coe_map, MonoidHom.coe_ofClass]
   rw [Algebra.TensorProduct.comm_comp_map_apply, ← AlgHom.rTensor_toLinearMap_apply,
-    matrixBaseChangeAlgEquiv_rTensor, AlgHom.mapMatrix_apply]
+    matrixBaseChangeAlgEquiv_rTensor, AlgHom.coe_toLinearMap, AlgHom.mapMatrix_apply]
 
 variable {R} in
 /-- **Scalar extension commutes with block sums**: after extending scalars to `S`, the
