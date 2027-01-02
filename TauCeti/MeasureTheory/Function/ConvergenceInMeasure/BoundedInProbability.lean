@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.MeasureTheory.Function.Lorentz
 import Mathlib.MeasureTheory.Function.AlmostCompactRange
-import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 
 /-!
 # Uniform boundedness in probability
@@ -110,39 +109,6 @@ theorem isBoundedInProbabilityAlong_top_iff_atTop {Ω : ℕ → Type*}
         linarith
       exact (measureReal_mono fun ω hω ↦ hRn.trans_lt hω).trans (hbound n)
 
-/-- An eventual bound on a positive finite moment norm bounds a family in probability.
-Taking the filter to be `⊤` gives uniform boundedness over arbitrary index sets.
-Neither measurability assumptions nor finiteness of the measures are needed. -/
-theorem isBoundedInProbabilityAlong_of_eLpNorm_le {ι : Type*} {Ω : ι → Type*}
-    [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)} {E : Type*}
-    [SeminormedAddCommGroup E] {X : ∀ i, Ω i → E} {l : Filter ι} {p C : ℝ≥0∞}
-    (hp : p ≠ 0) (hp' : p ≠ ∞) (hC : C ≠ ∞)
-    (h : ∀ᶠ i in l, eLpNorm (X i) p (μ i) ≤ C) :
-    IsBoundedInProbabilityAlong μ X l := by
-  apply isBoundedInProbabilityAlong_iff.2
-  intro ε hε
-  have hlim := (ENNReal.tendsto_const_mul_rpow_nhds_zero_of_pos
-    (c := C ^ p.toReal) (by finiteness) (ENNReal.toReal_pos hp hp')).comp
-      ENNReal.tendsto_inv_nat_nhds_zero
-  obtain ⟨n, hn, hsmall⟩ := ((eventually_ge_atTop 1).and
-    (hlim.eventually_le_const (ENNReal.ofReal_pos.2 hε))).exists
-  refine ⟨n, by exact_mod_cast (zero_lt_one.trans_le hn), ?_⟩
-  filter_upwards [h] with i hi
-  apply ENNReal.toReal_le_of_le_ofReal hε.le
-  calc
-    μ i {ω | (n : ℝ) < ‖X i ω‖} ≤ μ i {ω | (n : ℝ≥0∞) ≤ ‖X i ω‖ₑ} := by
-      apply measure_mono
-      intro ω hω
-      simpa only [Set.mem_ofPred_eq, ofReal_norm, ENNReal.ofReal_natCast] using
-        ENNReal.ofReal_le_ofReal hω.le
-    _ ≤ (n : ℝ≥0∞)⁻¹ ^ p.toReal * eLpNorm (X i) p (μ i) ^ p.toReal :=
-      meas_ge_le_mul_pow_eLpNorm_eNorm (μ i) hp hp'
-        (by norm_cast; omega) (by simp)
-    _ ≤ C ^ p.toReal * (n : ℝ≥0∞)⁻¹ ^ p.toReal := by
-      rw [mul_comm]
-      gcongr
-    _ ≤ ENNReal.ofReal ε := hsmall
-
 /-- A family is bounded in probability if, for every `δ > 0`, there is a finite `D` such that
 its tails satisfy `μ {R < ‖X‖} ≤ δ + D / R ^ p` for every `R > 0`, eventually along the filter,
 where `p > 0` is fixed. Neither measurability assumptions nor finiteness of the measures are
@@ -187,6 +153,18 @@ theorem isBoundedInProbabilityAlong_of_eLorentzNorm_top_le {ι : Type*} {Ω : ι
     _ ≤ C ^ p.toReal / ENNReal.ofReal R ^ p.toReal := by
         rw [← ENNReal.div_rpow_of_nonneg _ _ hr.le]
         gcongr
+
+/-- An eventual bound on a positive finite moment norm bounds a family in probability.
+Taking the filter to be `⊤` gives uniform boundedness over arbitrary index sets.
+Neither measurability assumptions nor finiteness of the measures are needed. -/
+theorem isBoundedInProbabilityAlong_of_eLpNorm_le {ι : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)} {E : Type*}
+    [SeminormedAddCommGroup E] {X : ∀ i, Ω i → E} {l : Filter ι} {p C : ℝ≥0∞}
+    (hp : p ≠ 0) (hp' : p ≠ ∞) (hC : C ≠ ∞)
+    (h : ∀ᶠ i in l, eLpNorm (X i) p (μ i) ≤ C) :
+    IsBoundedInProbabilityAlong μ X l :=
+  isBoundedInProbabilityAlong_of_eLorentzNorm_top_le hp hp' hC
+    (h.mono fun _ hi ↦ eLorentzNorm_top_le_eLpNorm.trans hi)
 
 section BoundedInProbability
 
