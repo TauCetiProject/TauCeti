@@ -66,7 +66,7 @@ theorem contract_apply (x x' : E) (y : F) :
 omit [CompleteSpace F] in
 /-- The contraction with `x` is adjoint to `y ↦ x ⊗ y` on algebraic tensors:
 `⟨y, c_x(t)⟩ = ⟨x ⊗ y, t⟩`. -/
-theorem inner_contract (x : E) (y : F) (t : E ⊗[ℂ] F) :
+theorem inner_lift_contract (x : E) (y : F) (t : E ⊗[ℂ] F) :
     inner A y (TensorProduct.lift (contract φ x) t) = inner A (tmul E φ x y) (ofTensor E φ t) := by
   rw [← ofTensor_tmul, inner_ofTensor_ofTensor]
   induction t using TensorProduct.inductionOn with
@@ -82,7 +82,7 @@ theorem norm_lift_contract_le (x : E) (t : E ⊗[ℂ] F) :
   · rw [h]; positivity
   refine le_of_mul_le_mul_left ?_ h
   calc ‖w‖ * ‖w‖ = ‖inner A (tmul E φ x w) (ofTensor E φ t)‖ := by
-        rw [← inner_contract, ← hw, ← CStarModule.norm_sq_eq A (x := w), sq]
+        rw [← inner_lift_contract, ← hw, ← CStarModule.norm_sq_eq A (x := w), sq]
     _ ≤ ‖x‖ * ‖w‖ * ‖ofTensor E φ t‖ :=
         (CStarModule.norm_inner_le (A := A) (InteriorTensorProduct E φ)).trans <|
           mul_le_mul_of_nonneg_right (norm_tmul_le _ _) (norm_nonneg _)
@@ -99,13 +99,14 @@ noncomputable def tmulLeft (x : E) : AdjointableMap A F (InteriorTensorProduct E
   adjoint' := lift (contract φ x) ‖x‖ (norm_lift_contract_le x)
   inner_map_eq' y z := by
     refine induction_on z (isClosed_eq (by fun_prop) (by fun_prop)) fun t ↦ ?_
-    rw [lift_ofTensor, inner_contract, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
+    rw [lift_ofTensor, inner_lift_contract, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
       AddHom.coe_mk]
 
 @[simp]
 theorem tmulLeft_apply (x : E) (y : F) : tmulLeft φ x y = tmul E φ x y := (rfl)
 
 /-- On algebraic tensors the adjoint of `y ↦ x ⊗ y` is the contraction with `x`. -/
+@[simp]
 theorem adjoint_tmulLeft_ofTensor (x : E) (t : E ⊗[ℂ] F) :
     (tmulLeft φ x).adjoint (ofTensor E φ t) = TensorProduct.lift (contract φ x) t := by
   refine (AdjointableMap.adjoint_mk_apply ..).trans ?_

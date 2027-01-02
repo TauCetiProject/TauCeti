@@ -35,6 +35,10 @@ Proposition 4.7), also when `F` is not complete.
   `K_B(E) ≅ K_A(E ⊗_B F)`, `T ↦ T ⊗ 1`, when `φ` is an isomorphism of `B` onto `K_A(F)`, with
   `coe_compactOperatorStarAlgEquiv_apply` and, for its inverse,
   `rTensor_compactOperatorStarAlgEquiv_symm`.
+* `TauCeti.InteriorTensorProduct.rTensor_rankOne_tmul`,
+  `TauCeti.InteriorTensorProduct.rTensor_rankOne_ofTensor`: `θ_{x, x'} ⊗ 1` on elementary and
+  algebraic tensors, `t ↦ x ⊗ c(t)` for the contraction `c` with `x'`, also when `F` is not
+  complete.
 * `TauCeti.InteriorTensorProduct.rTensor_rankOne_op_smul_mem_compactOperator`: `θ_{x b, x'} ⊗ 1`
   is module-compact when `φ b` is, also when `F` is not complete, by approximating `φ b` with
   finite sums of rank-one operators. So `rTensor_mem_compactOperator` needs no completeness of `F`.
@@ -83,11 +87,28 @@ theorem rTensor_rankOne_op_smul (b : B) (x : E') (x' : E) :
     simp [AdjointableMap.rankOne_apply, h]
 
 omit [CompleteSpace F] in
+/-- `θ_{x, x'} ⊗ 1` on an elementary tensor: `u ⊗ v ↦ x ⊗ φ(⟨x', u⟩) v`. -/
+theorem rTensor_rankOne_tmul (x : E') (x' u : E) (v : F) :
+    rTensor φ (AdjointableMap.rankOne Bᵐᵒᵖ x x') (tmul E φ u v) =
+      tmul E' φ x (φ (unop (inner Bᵐᵒᵖ x' u)) v) := by
+  rw [rTensor_tmul, AdjointableMap.rankOne_apply, ← op_smul_tmul, op_unop]
+
+omit [CompleteSpace F] in
+/-- `θ_{x, x'} ⊗ 1` on the image of an algebraic tensor `t`: `x ⊗ c(t)`, for the contraction `c` of
+`t` with `x'`. -/
+theorem rTensor_rankOne_ofTensor (x : E') (x' : E) (t : E ⊗[ℂ] F) :
+    rTensor φ (AdjointableMap.rankOne Bᵐᵒᵖ x x') (ofTensor E φ t) =
+      tmul E' φ x (TensorProduct.lift (contract φ x') t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul u v => rw [ofTensor_tmul, rTensor_rankOne_tmul, TensorProduct.lift.tmul, contract_apply]
+  | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂, tmul_add]
+
+omit [CompleteSpace F] in
 /-- `θ_{x b, x'} ⊗ 1` on an elementary tensor: `u ⊗ v ↦ x ⊗ φ(b) φ(⟨x', u⟩) v`. -/
 theorem rTensor_rankOne_op_smul_tmul (b : B) (x : E') (x' u : E) (v : F) :
     rTensor φ (AdjointableMap.rankOne Bᵐᵒᵖ (op b • x) x') (tmul E φ u v) =
       tmul E' φ x (φ b (φ (unop (inner Bᵐᵒᵖ x' u)) v)) := by
-  rw [rTensor_tmul, AdjointableMap.rankOne_apply, ← op_smul_tmul, ← op_smul_tmul, op_unop]
+  rw [rTensor_rankOne_tmul, op_smul_tmul]
 
 omit [CompleteSpace F] in
 /-- `θ_{x b, x'} ⊗ 1` on the image of an algebraic tensor `t`: `x ⊗ φ(b) c(t)`, for the contraction
@@ -95,10 +116,7 @@ omit [CompleteSpace F] in
 theorem rTensor_rankOne_op_smul_ofTensor (b : B) (x : E') (x' : E) (t : E ⊗[ℂ] F) :
     rTensor φ (AdjointableMap.rankOne Bᵐᵒᵖ (op b • x) x') (ofTensor E φ t) =
       tmul E' φ x (φ b (TensorProduct.lift (contract φ x') t)) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul u v =>
-    rw [ofTensor_tmul, rTensor_rankOne_op_smul_tmul, TensorProduct.lift.tmul, contract_apply]
-  | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂, tmul_add]
+  rw [rTensor_rankOne_ofTensor, op_smul_tmul]
 
 omit [CompleteSpace E] [CompleteSpace E'] [CompleteSpace F] in
 /-- `θ_{x ⊗ y, x' ⊗ y'}` on the image of an algebraic tensor `t`: `x ⊗ θ_{y, y'} c(t)`, for the
@@ -107,7 +125,7 @@ theorem rankOne_tmul_tmul_ofTensor (x : E') (x' : E) (y y' : F) (t : E ⊗[ℂ] 
     AdjointableMap.rankOne A (tmul E' φ x y) (tmul E φ x' y') (ofTensor E φ t) =
       tmul E' φ x (AdjointableMap.rankOne A y y' (TensorProduct.lift (contract φ x') t)) := by
   simp only [AdjointableMap.rankOne_apply]
-  rw [← inner_contract, coeff_smul_tmul]
+  rw [← inner_lift_contract, coeff_smul_tmul]
 
 omit [CompleteSpace F] in
 /-- **Compactness of `θ_{x b, x'} ⊗ 1`.** If `φ b` is module-compact, so is `θ_{x b, x'} ⊗ 1`, also
