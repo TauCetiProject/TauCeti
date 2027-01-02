@@ -23,8 +23,8 @@ characteristic map of an `n`-cell it is a map of pairs `(Dⁿ, Sⁿ⁻¹) → (Y
 homotopes relative to `Sⁿ⁻¹` into `B`. These homotopies are the restrictions of a homotopy of `f`
 relative to `skeletonLT C n` (`TauCeti.exists_homotopicRel_cellMap`), after which `f` sends
 `skeletonLT C (n + 1)` into `B`. Performing these homotopies one after the other
-(`TauCeti.exists_homotopicRel_forall_mapsTo_skeletonLT`) gives a homotopy relative to `D` to a map
-sending every skeleton, hence all of `C`, into `B`.
+(`TauCeti.exists_homotopicRel_forall_mem_of_mem_skeletonLT`) gives a homotopy relative to `D` to a
+map sending every skeleton, hence all of `C`, into `B`.
 
 The balls and spheres are those of the characteristic maps, the closed unit ball and unit sphere
 of `Fin n → ℝ` with the sup norm. For `n = 0` the sphere is empty and the ball is a point, so the
@@ -77,7 +77,7 @@ theorem exists_homotopicRel_range_subset
     obtain ⟨g', hgg', hg'⟩ := exists_homotopicRel_cellMap n g ψ hψ
     exact ⟨g', hgg', mapsTo_skeletonLT_succ_iff.2
       ⟨fun x hx ↦ hgg'.fst_eq_snd hx ▸ hg hx, fun j y ↦ hg' j y ▸ hψB j ⟨y, rfl⟩⟩⟩
-  obtain ⟨g, hg, hfg⟩ := exists_homotopicRel_forall_mapsTo_skeletonLT (fun _ ↦ B) step f hf
+  obtain ⟨g, hg, hfg⟩ := exists_homotopicRel_forall_mem_of_mem_skeletonLT (fun _ _ ↦ B) step f hf
   refine ⟨g, hfg, range_subset_iff.2 fun x ↦ ?_⟩
   obtain ⟨n, hn⟩ := exists_mem_skeletonLT_add 0 x.property
   exact hg (0 + n) hn

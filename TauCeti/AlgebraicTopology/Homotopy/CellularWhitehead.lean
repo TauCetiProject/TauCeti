@@ -69,7 +69,7 @@ theorem exists_homotopyInverse_mapsTo_skeletonLT {g : C(X, Y)} (hg : g.IsWeakHom
   have hr := hg.homotopyEquiv.right_inv
   have hl := hg.homotopyEquiv.left_inv
   rw [homotopyEquiv_toFun] at hr hl
-  obtain ⟨k, hk, hkk⟩ := exists_homotopic_mapsTo_skeletonLT_univ hg.homotopyEquiv.invFun
+  obtain ⟨k, hk, hkk⟩ := hg.homotopyEquiv.invFun.exists_homotopic_mapsTo_skeletonLT_univ
   have hgk : (g.comp k).Homotopic (ContinuousMap.id Y) :=
     ((Homotopic.refl g).comp hkk.symm).trans hr
   have hkg : (k.comp g).Homotopic (ContinuousMap.id X) :=
@@ -88,7 +88,7 @@ theorem exists_comp_homotopic_mapsTo_skeletonLT {B : Type*} [TopologicalSpace B]
     ∃ ψ : C(X, Y), (γ'.comp ψ).Homotopic γ ∧
       ∀ n : ℕ, MapsTo ψ (skeletonLT (univ : Set X) n) (skeletonLT (univ : Set Y) n) := by
   obtain ⟨φ, hφ⟩ := hγ'.exists_comp_homotopic γ
-  obtain ⟨ψ, hψ, hφψ⟩ := exists_homotopic_mapsTo_skeletonLT_univ φ
+  obtain ⟨ψ, hψ, hφψ⟩ := φ.exists_homotopic_mapsTo_skeletonLT_univ
   exact ⟨ψ, ((Homotopic.refl γ').comp hφψ.symm).trans hφ, hψ⟩
 
 end ContinuousMap.IsWeakHomotopyEquivalence
