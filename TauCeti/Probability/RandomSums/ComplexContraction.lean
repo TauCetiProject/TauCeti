@@ -9,6 +9,7 @@ public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Symmetry
 
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Distributions.Steinhaus.Affine
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.FinTwo
@@ -27,6 +28,7 @@ invariant under multiplication by every complex number of modulus one
 for every exponent `p`, including `0 < p < 1`, with constant one. In particular, deleting
 complex-symmetric terms from an independent sum does not increase its `Lᵖ` norm, and a random norm
 with a complex-symmetric coefficient law is monotone in the modulus of each weight.
+The contraction principle also holds for independent series whose partial sums converge in measure.
 
 For `1 ≤ p ≤ ∞` the contraction principle is a convexity statement, and it holds over the real
 numbers as well. For `0 < p < 1` it is special to complex scalars. For independent real signs
@@ -52,6 +54,8 @@ any law if all the others are symmetric
   finite independent sums.
 * `ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_le_of_subset_complex`: deletion of
   complex-symmetric terms from a finite independent sum.
+* `ProbabilityTheory.iIndepFun.eLpNorm_le_of_tendstoInMeasure_smul_complex`: the contraction
+  principle for independent series whose partial sums converge in measure.
 * `ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_le_of_tendstoInMeasure_complex`: if an independent
   series converges in measure, then the `Lᵖ` norm of a finite subsum is at most that of the limit,
   provided that every omitted term is complex-symmetric.
@@ -72,7 +76,8 @@ public section
 
 open MeasureTheory ProbabilityTheory Filter
 open TauCeti (SymmetricLaw symmetricLaw_iff)
-open TauCeti.Probability (partialSum partialSum_apply)
+open TauCeti.Probability (aestronglyMeasurable_partialSum partialSum partialSum_apply
+  partialSum_eq_sum_fin_val)
 open scoped ENNReal Topology
 
 namespace ProbabilityTheory
@@ -181,6 +186,33 @@ theorem eLpNorm_finsetSum_le_of_subset_complex {Z : ι → Ω → E} {s t : Fins
     exact Finset.sum_coe_sort t fun i ↦ Z i ω
   simpa only [hsub, hall] using h
 
+/-- **The complex contraction principle for series.** Let `Z i` be independent random vectors in a
+complex seminormed space, and let `‖a i‖ ≤ ‖b i‖` for all `i`. Suppose that the partial sums of
+`∑ i, a i • Z i` and `∑ i, b i • Z i` converge in measure to `T` and `S`. If `Z i` has a law
+invariant under multiplication by phases whenever `a i ≠ b i`, then `‖T‖ₚ ≤ ‖S‖ₚ` for every `p`,
+including `0 < p < 1`. -/
+theorem eLpNorm_le_of_tendstoInMeasure_smul_complex {Z : ℕ → Ω → E} (hi : iIndepFun Z μ)
+    (hZ : ∀ i, AEStronglyMeasurable (Z i) μ) {a b : ℕ → ℂ}
+    (hs : ∀ i, a i ≠ b i → SymmetricLaw ℂ (Z i) μ) (hab : ∀ i, ‖a i‖ ≤ ‖b i‖) {S T : Ω → E}
+    (hT : TendstoInMeasure μ (partialSum fun i ω ↦ a i • Z i ω) atTop T)
+    (hS : TendstoInMeasure μ (partialSum fun i ω ↦ b i • Z i ω) atTop S) (p : ℝ≥0∞) :
+    eLpNorm T p μ ≤ eLpNorm S p μ := by
+  have hlim : Tendsto (fun n ↦ eLpNorm (partialSum (fun i ω ↦ b i • Z i ω) n) p μ) atTop
+      (𝓝 (eLpNorm S p μ)) := by
+    -- Independence passes to the coarser Borel σ-algebra, which then replaces the given one.
+    have hborel : @Measurable E E _ (borel E) id := measurable_id'' OpensMeasurableSpace.borel_le
+    let _ : MeasurableSpace E := borel E
+    have : BorelSpace E := ⟨rfl⟩
+    have hiE : iIndepFun (fun i ω ↦ b i • Z i ω) μ :=
+      hi.comp (fun i z ↦ b i • z) fun i ↦ (continuous_const_smul (b i)).measurable.comp hborel
+    exact hiE.tendsto_eLpNorm_partialSum_of_tendstoInMeasure (fun i ↦ (hZ i).const_smul (b i)) hS p
+  refine hT.eLpNorm_le_of_tendsto
+    (.of_forall fun n ↦ aestronglyMeasurable_partialSum fun i _ ↦ (hZ i).const_smul (a i))
+    (.of_forall fun n ↦ ?_) hlim
+  simpa only [partialSum_eq_sum_fin_val] using
+    (hi.precomp Fin.val_injective).eLpNorm_sum_smul_mono_complex (fun i : Fin n ↦ hZ i)
+      (fun i ↦ hs i) (fun i ↦ hab i) p
+
 /-- Let the partial sums of an independent series converge in measure. Every finite subsum that
 retains all the terms whose law is not invariant under multiplication by phases has at most the `Lᵖ`
 norm of the limit, for every exponent `p`. -/
@@ -189,18 +221,13 @@ theorem eLpNorm_finsetSum_le_of_tendstoInMeasure_complex {Z : ℕ → Ω → E} 
     (hs : ∀ i ∉ s, SymmetricLaw ℂ (Z i) μ) {S : Ω → E}
     (hc : TendstoInMeasure μ (partialSum Z) atTop S) (p : ℝ≥0∞) :
     eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ≤ eLpNorm S p μ := by
-  have ht : Tendsto (fun n ↦ eLpNorm (partialSum Z n) p μ) atTop (𝓝 (eLpNorm S p μ)) := by
-    -- Independence passes to the coarser Borel σ-algebra, which then replaces the given one.
-    have hborel : @Measurable E E _ (borel E) id := measurable_id'' OpensMeasurableSpace.borel_le
-    let _ : MeasurableSpace E := borel E
-    have : BorelSpace E := ⟨rfl⟩
-    have hiE : iIndepFun Z μ := hi.comp (fun _ ↦ id) fun _ ↦ hborel
-    exact hiE.tendsto_eLpNorm_partialSum_of_tendstoInMeasure hZ hc p
-  refine ge_of_tendsto ht ?_
-  filter_upwards [eventually_ge_atTop (s.sup id).succ] with n hn
-  simpa only [← partialSum_apply Z n] using
-    (hi.restrict (Finset.range n)).eLpNorm_finsetSum_le_of_subset_complex (fun i _ ↦ hZ i)
-      (fun i _ ↦ hs i) (s.subset_range_sup_succ.trans (Finset.range_mono hn)) p
+  refine hi.eLpNorm_le_of_tendstoInMeasure_smul_complex hZ
+    (a := fun i ↦ if i ∈ s then 1 else 0) (b := fun _ ↦ 1)
+    (fun i h ↦ hs i fun his ↦ by simp [his] at h) (fun i ↦ by split_ifs <;> simp)
+    ((tendstoInMeasure_const _).congr' ?_ .rfl) (by simpa only [one_smul] using hc) p
+  filter_upwards [tendsto_finset_range.eventually (eventually_ge_atTop s)] with n hn
+  exact .of_forall fun ω ↦ by
+    simp [partialSum_apply, Finset.sum_ite_mem, Finset.inter_eq_right.2 hn]
 
 end iIndepFun
 
