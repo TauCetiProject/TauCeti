@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Pair.Points
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Hecke
-public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Reductive
 public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.NumberTheory.LocalField.Unramified.Torus.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.Integer
@@ -62,11 +61,8 @@ open scoped PointTopology Pointwise
 variable (D : SatakeData H)
 
 /-- Any two hyperspecial levels in Satake data give a Hecke triple. -/
-instance isHeckeTriple_level (E : SatakeData H) : IsHeckeTriple ⊤ D.level E.level := by
-  obtain ⟨M, -, hM⟩ := (isHyperspecialSubgroup_iff _ _).mp D.hyperspecial
-  obtain ⟨N, -, hN⟩ := (isHyperspecialSubgroup_iff _ _).mp E.hyperspecial
-  rw [← hM, ← hN]
-  infer_instance
+instance isHeckeTriple_level (E : SatakeData H) : IsHeckeTriple ⊤ D.level E.level :=
+  D.hyperspecial.isHeckeTriple E.hyperspecial
 
 /-- The double coset of `g` has a finite system of representatives in the Borel,
 one for each left coset of the hyperspecial level. -/
