@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Biproduct
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Rotation
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
+import TauCeti.CategoryTheory.Monoidal.SplitSimpleFamily
 
 /-!
 # Duals and split simple families
@@ -34,8 +35,6 @@ is assumed.
 
 * `TauCeti.IsSplitSimpleFamily.existsUnique_nonempty_iso_of_exactPairing`: over a nontrivial
   commutative semiring, a right dual of a member is isomorphic to exactly one member.
-* `TauCeti.IsSplitSimpleFamily.injective_algebraMap_end_tensorUnit`: the scalars act faithfully on
-  the tensor unit.
 * `TauCeti.IsSplitSimpleFamily.rightMate_rightMate_eq_smul_rotate_rotate_rotate`: the double
   mate of a morphism `S a ⊗ S b ⟶ S c` is a scalar multiple of its threefold rotation.
 -/
@@ -72,19 +71,6 @@ section DoubleMate
 open ExactPairing
 
 variable [MonoidalLinear R C]
-
-include hS in
-/-- If a split simple family is nonempty, the scalars act faithfully on the tensor unit. The tensor
-unit need not be a member of the family. -/
-theorem injective_algebraMap_end_tensorUnit (i : ι) :
-    Function.Injective (algebraMap R (End (𝟙_ C))) := by
-  -- The scalars act faithfully on `S i ≅ 𝟙_ C ⊗ S i`.
-  intro r s h
-  have h' : r • 𝟙 (𝟙_ C) = s • 𝟙 (𝟙_ C) := by
-    rw [← End.algebraMap_asHom, ← End.algebraMap_asHom, h]
-  refine (hS.bijective_algebraMap i).1 (End.ext ?_)
-  rw [End.algebraMap_asHom, End.algebraMap_asHom]
-  simpa using congrArg (fun f ↦ (λ_ (S i)).inv ≫ f ▷ S i ≫ (λ_ (S i)).hom) h'
 
 omit [HasFiniteBiproducts C] in
 /-- Closing up scalars: if `g ≫ f` is the scalar `r` and the composite of the rotations of `g` and

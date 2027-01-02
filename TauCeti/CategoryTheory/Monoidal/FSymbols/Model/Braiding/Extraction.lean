@@ -21,7 +21,8 @@ basis (`TauCeti.FSymbols.standardFusionBasis`). Extracting R-symbols from it ret
 * `TauCeti.RSymbols.standardFusionBasis_rSymbols_R`: the round trip. It combines the expansion of
   the standard fusion vectors in the braided ones
   (`TauCeti.PreRSymbols.simpleTensorBasis_eq_sum_braiding`) with the uniqueness of extracted
-  R-symbols.
+  R-symbols. `TauCeti.RSymbols.standardFusionBasis_rSymbols_Rinv` is the same for the inverse
+  matrices.
 
 ## References
 
@@ -60,5 +61,17 @@ theorem RSymbols.standardFusionBasis_rSymbols_R (Q : RSymbols P) :
   refine (P.standardFusionBasis.eq_rSymbols_R_of_basis_eq _ fun i ↦ ?_).symm
   simp only [standardFusionBasis_basis, RSymbols.braidedCategory_braiding]
   exact Q.toPreRSymbols.simpleTensorBasis_eq_sum_braiding a b c i
+
+/-- The inverse matrices of the R-symbols extracted from the model of `P`, braided by `Q`, in its
+standard fusion basis are those of `Q`. -/
+@[simp]
+theorem RSymbols.standardFusionBasis_rSymbols_Rinv (Q : RSymbols P) :
+    letI := Q.braidedCategory
+    (P.standardFusionBasis.rSymbols
+      (Model.isSplitSimpleFamily_simple (P := P.toPreFSymbols))).Rinv = Q.Rinv := by
+  let := Q.braidedCategory
+  funext a b c
+  refine PreRSymbols.Rinv_eq_of_mul_eq_one _ ?_
+  rw [Q.standardFusionBasis_rSymbols_R, Q.Rinv_mul_R]
 
 end TauCeti

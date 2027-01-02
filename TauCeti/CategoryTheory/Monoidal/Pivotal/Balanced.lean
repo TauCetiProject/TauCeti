@@ -36,6 +36,10 @@ Drinfeld isomorphisms, the twist is trivial.
 * `TauCeti.coevaluation_comp_braiding_comp_evaluation_eq_twist`: contracting the right strand of the
   self-braiding of `X` gives the twist of `X`. The version inside a right trace is
   `TauCeti.rightTrace_whiskerRight_comp_braiding_hom`;
+* `TauCeti.rightTrace_braiding_hom` and `TauCeti.leftTrace_braiding_hom`: the traces of the
+  self-braiding of `X` are traces of the twists at `X` and at `Xᘁ`;
+* `TauCeti.leftTrace_braiding_inv` and `TauCeti.rightTrace_braiding_inv`: the traces of the inverse
+  self-braiding of `X` are traces of the inverse twists at `X` and at `Xᘁ`;
 * `TauCeti.balancedOfBraidedPivotal_twist_eq_refl`: in a symmetric rigid category with its
   canonical pivotal structure, the twist is the identity.
 
@@ -241,6 +245,27 @@ theorem rightTrace_braiding_hom (X : C) :
     rightTrace (β_ X X).hom = rightTrace ((balancedOfBraidedPivotal C).twist.hom.app X) := by
   simpa only [id_whiskerRight, Category.id_comp] using
     rightTrace_whiskerRight_comp_braiding_hom (𝟙 X)
+
+/-- The left trace of the self-braiding of `X` is the right trace of the twist of `Xᘁ`. -/
+theorem leftTrace_braiding_hom (X : C) :
+    leftTrace (β_ X X).hom =
+      rightTrace ((balancedOfBraidedPivotal C).twist.hom.app (Xᘁ : C)) := by
+  rw [leftTrace_tensorObj, ← rightTrace_rightAdjointMate,
+    rightAdjointMate_leftPartialTrace_braiding_hom]
+
+/-- The left trace of the inverse self-braiding is the left trace of the inverse twist. -/
+theorem leftTrace_braiding_inv (X : C) :
+    leftTrace (β_ X X).inv = leftTrace ((balancedOfBraidedPivotal C).twist.inv.app X) := by
+  rw [leftTrace_tensorObj, leftPartialTrace_braiding_inv]
+
+/-- The right trace of the inverse self-braiding of `X` is the left trace of the inverse twist of
+`Xᘁ`. -/
+theorem rightTrace_braiding_inv (X : C) :
+    rightTrace (β_ X X).inv =
+      leftTrace ((balancedOfBraidedPivotal C).twist.inv.app (Xᘁ : C)) := by
+  have h := rightTrace_whiskerRight_comp_braiding_inv (𝟙 X)
+  rw [id_whiskerRight, Category.id_comp, Category.id_comp] at h
+  exact h.trans ((rightTrace_conj (pivotalIsoApp X).symm _).trans (rightTrace_rightAdjointMate _))
 
 end Braided
 

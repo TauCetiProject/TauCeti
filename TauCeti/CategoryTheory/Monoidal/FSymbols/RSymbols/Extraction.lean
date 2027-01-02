@@ -37,6 +37,9 @@ matrices, so the hexagon axiom becomes the matrix identity of
 ## Main results
 
 * `TauCeti.FusionBasis.basis_eq_rSymbols`: the defining property of the extracted R-symbols.
+* `TauCeti.FusionBasis.braiding_comp_basis_eq_rSymbols` and
+  `TauCeti.FusionBasis.braiding_inv_comp_basis_eq_rSymbols`: the braiding and its inverse act on the
+  fusion bases by the inverse R-matrix and by the R-matrix.
 * `TauCeti.FusionBasis.existsUnique_rSymbols`: the R-symbols with this property are unique.
 * `TauCeti.FusionBasis.congrIso_rSymbols_R`: transporting the fusion basis along isomorphisms of the
   family does not change the extracted R-matrices.
@@ -201,6 +204,13 @@ theorem braiding_comp_basis_eq_rSymbols (a b c : ι) (j : Fin (N.N b a c)) :
   rw [← braidedBasis_apply]
   conv_lhs => rw [← (φ.basis a b c).sum_repr (φ.braidedBasis a b c j)]
   simp only [rSymbols_Rinv, rInvMatrix, Matrix.transpose_apply, Basis.toMatrix_apply]
+
+/-- The inverse braiding acts on the fusion bases by the R-matrix. -/
+theorem braiding_inv_comp_basis_eq_rSymbols (a b c : ι) (i : Fin (N.N a b c)) :
+    (β_ (S a) (S b)).inv ≫ φ.basis a b c i =
+      ∑ j, (φ.rSymbols hS).R a b c i j • φ.basis b a c j := by
+  rw [φ.basis_eq_rSymbols hS a b c i, Preadditive.comp_sum]
+  simp only [Linear.comp_smul, Iso.inv_hom_id_assoc]
 
 /-- A matrix expressing a fusion basis in the braided one is the extracted R-matrix. -/
 theorem eq_rSymbols_R_of_basis_eq {a b c : ι} {M : Matrix (Fin (N.N a b c)) (Fin (N.N b a c)) R}

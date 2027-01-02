@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Dimension
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.SplitSimpleFamily
-import TauCeti.CategoryTheory.Monoidal.Rigid.SplitSimpleFamily
+import TauCeti.CategoryTheory.Monoidal.SplitSimpleFamily
 
 /-!
 # Spherical structures in terms of F-symbols
@@ -54,9 +54,7 @@ theorem sphericalCategory_iff [CommSemiring R] {P : FSymbols R N} (h : P.IsDuali
   rw [hS.sphericalCategory_iff_leftDim_eq_rightDim]
   refine forall_congr' fun a ↦ ?_
   have hsmul (r s : Rˣ) : (r : R) • 𝟙 (𝟙_ C) = (s : R) • 𝟙 (𝟙_ C) ↔ r = s := by
-    refine ⟨fun hrs ↦ Units.ext (hS.injective_algebraMap_end_tensorUnit a (End.ext ?_)),
-      fun hrs ↦ by rw [hrs]⟩
-    rwa [End.algebraMap_asHom, End.algebraMap_asHom]
+    exact ⟨fun hrs ↦ Units.ext (hS.injective_smul_id_tensorUnit a hrs), fun hrs ↦ by rw [hrs]⟩
   rw [h.leftDim_eq_smul φ hS hP, h.rightDim_eq_smul φ hS hP, hsmul]
   rw [eq_mul_inv_iff_mul_eq, inv_mul_eq_iff_eq_mul, eq_div_iff_mul_eq']
   simp only [sq, mul_comm, mul_left_comm, eq_comm]
