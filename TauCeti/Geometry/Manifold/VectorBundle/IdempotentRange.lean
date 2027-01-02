@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.ContMDiff.IdempotentRange
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import Mathlib.Analysis.InnerProductSpace.Subspace
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.LeftInverse
 import TauCeti.LinearAlgebra.End.Idempotent
 
 /-!
@@ -501,40 +502,21 @@ theorem contMDiff_rangeRetraction
   let _ := rangeContMDiffVectorBundle hp hidem hF'
   dsimp only
   intro x
+  obtain ⟨φ⟩ := hF' x
+  have : CompleteSpace (p x).range := (ContinuousLinearMap.IsIdempotentElem.isClosed_range
+    (hidem x)).completeSpace_coe
+  have : CompleteSpace F' := (completeSpace_congr (e := φ.toEquiv) φ.isUniformEmbedding).2 this
+  -- The inclusion composed with the retraction is `p`.
+  refine ContMDiffAt.of_clm_bundle_comp (contMDiff_rangeInclusion hp hidem hF' x) ?_
+    ⟨rangeRetraction 𝕜 p x, rangeRetraction_rangeInclusion 𝕜 (hidem x)⟩
+  simp only [rangeInclusion_comp_rangeRetraction]
   rw [contMDiffAt_hom_bundle]
   refine ⟨contMDiffAt_id, ?_⟩
-  let e := trivializationAt F' (fun y ↦ (p y).range) x
-  have heAtlas : MemTrivializationAtlas e := inferInstance
-  obtain ⟨z, φ, he⟩ :=
-    (mem_trivializationAtlas_rangeFiberBundle_iff hp.continuous hidem hF' e).mp heAtlas.out
-  change rangeTrivialization hp.continuous hidem z φ =
-    trivializationAt F' (fun y ↦ (p y).range) x at he
-  have hx : x ∈ (rangeTrivialization hp.continuous hidem z φ).baseSet := by
-    rw [he]
-    exact mem_baseSet_trivializationAt F' (fun y ↦ (p y).range) x
-  let P : F →L[𝕜'] F' := (φ.symm : (p z).range →L[𝕜'] F') ∘L (p z).rangeRestrict
-  have hi := (contMDiffOn_inverse_intertwiner hp z).contMDiffAt
-    ((isOpen_setOf_isUnit_intertwiner hp.continuous z).mem_nhds
-      ((mem_baseSet_rangeTrivialization_iff hp.continuous hidem z φ).1 hx))
-  have hir : ContMDiffAt I 𝓘(𝕜, F →L[𝕜] F) n
-      (fun y ↦ ((intertwiner (p z) (p y))⁻¹ʳ).restrictScalars 𝕜) x :=
-    (ContinuousLinearMap.restrictScalarsIsometry 𝕜' F F 𝕜 𝕜
-      ).toContinuousLinearMap.contDiff.comp_contMDiffAt hi
-  have hpr : ContMDiffAt I 𝓘(𝕜, F →L[𝕜] F) n
-      (fun y ↦ (p y).restrictScalars 𝕜) x :=
-    (ContinuousLinearMap.restrictScalarsIsometry 𝕜' F F 𝕜 𝕜
-      ).toContinuousLinearMap.contDiff.comp_contMDiffAt (hp x)
-  refine ((contMDiffAt_const (c := P.restrictScalars 𝕜)).clm_comp
-    (hir.clm_comp hpr)).congr_of_eventuallyEq ?_
-  filter_upwards [(rangeTrivialization hp.continuous hidem z φ).open_baseSet.mem_nhds hx] with y hy
+  refine ((ContinuousLinearMap.restrictScalarsIsometry 𝕜' F F 𝕜 𝕜
+    ).toContinuousLinearMap.contDiff.comp_contMDiffAt (hp x)).congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun y ↦ ?_)
   ext v
-  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
-    Trivial.symmL_trivialization, ContinuousLinearMap.comp_id, ContinuousLinearMap.comp_apply]
-  have hy' : y ∈ (trivializationAt F' (fun y ↦ (p y).range) x).baseSet := by
-    rw [← he]
-    exact hy
-  rw [Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hy', ← he, rangeTrivialization_apply]
-  rfl
+  simp [ContinuousLinearMap.inCoordinates]
 
 end
 

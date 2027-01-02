@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Normalize
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Module.Normalize
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.UnitFrame
 
 /-!
 # The north and south sections of the Pauli eigenlines
@@ -216,24 +217,26 @@ private theorem smul_pauliProjection_single_one (ε : ℤˣ) (x : S²) :
     (1 + ((ε : ℤ) : ℝ) * (x : ℝ³) 2) • pauliProjection ε x (EuclideanSpace.single 1 1) =
       (((ε : ℤ) : ℂ) * ((x : ℝ³) 0 - (x : ℝ³) 1 * I)) •
         pauliProjection ε x (EuclideanSpace.single 0 1) := by
-  have hε := Int.cast_units_mul_self (R := ℂ) ε
-  have hx : ((x : ℝ³) 0 : ℂ) * (x : ℝ³) 0 + ((x : ℝ³) 1 : ℂ) * (x : ℝ³) 1 +
-      ((x : ℝ³) 2 : ℂ) * (x : ℝ³) 2 = 1 := by
-    have h := EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property
-    rw [dotProduct, Fin.sum_univ_three] at h
-    exact_mod_cast h
-  refine PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
-  · rw [PiLp.smul_apply, PiLp.smul_apply, pauliProjection_one_zero, pauliProjection_zero_zero,
-      Complex.real_smul, smul_eq_mul]
-    push_cast
-    ring
-  · rw [PiLp.smul_apply, PiLp.smul_apply, pauliProjection_one_one, pauliProjection_zero_one,
-      Complex.real_smul, smul_eq_mul]
-    push_cast
-    linear_combination (-(2⁻¹ : ℂ)) * hx +
-      (-(2⁻¹ : ℂ)) * (((x : ℝ³) 0 : ℂ) * (x : ℝ³) 0 + ((x : ℝ³) 1 : ℂ) * (x : ℝ³) 1 +
-        ((x : ℝ³) 2 : ℂ) * (x : ℝ³) 2) * hε +
-      (2⁻¹ : ℂ) * (((ε : ℤ) : ℂ) * ((ε : ℤ) : ℂ)) * (((x : ℝ³) 1 : ℂ) * (x : ℝ³) 1) * I_mul_I
+  obtain ⟨z, hz⟩ := hopfMap_surjective (ε • x)
+  have hn := normSq_add_normSq_sphere z
+  have hx (i : Fin 3) : (hopfMap z : ℝ³) i = ((ε : ℤ) : ℝ) * (x : ℝ³) i := by
+    rw [hz, Sphere.coe_intUnits_smul, PiLp.smul_apply, smul_eq_mul]
+  have h₀ := hx 0
+  have h₁ := hx 1
+  have h₂ := hx 2
+  simp only [coe_hopfMap, cons_val_zero, cons_val_one, cons_val, mul_re, mul_im, conj_re, conj_im,
+    normSq_apply] at h₀ h₁ h₂ hn
+  rw [pauliProjection_eq_inner_smul hz, pauliProjection_eq_inner_smul hz, ← Complex.coe_smul,
+    smul_smul, smul_smul, EuclideanSpace.inner_single_right, EuclideanSpace.inner_single_right,
+    one_mul, one_mul]
+  congr 1
+  apply Complex.ext
+  · simp
+    linear_combination (-((z : ℂ²) 1).re) * h₂ - ((z : ℂ²) 1).re * hn +
+      ((z : ℂ²) 0).re * h₀ - ((z : ℂ²) 0).im * h₁
+  · simp
+    linear_combination ((z : ℂ²) 1).im * h₂ + ((z : ℂ²) 1).im * hn -
+      ((z : ℂ²) 0).im * h₀ - ((z : ℂ²) 0).re * h₁
 
 /-- **The transition between the two unit sections**: `s₁ = g s₀` for the phase `g` of
 `ε (x₀ - i x₁)`, wherever `s₀` is a unit vector. -/

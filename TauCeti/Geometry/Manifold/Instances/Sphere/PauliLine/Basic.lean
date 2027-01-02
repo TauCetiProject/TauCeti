@@ -317,22 +317,6 @@ theorem contMDiff_pauliLine_section_iff {ε : ℤˣ} {s : Π x, PauliLine ε x} 
       ContMDiff (𝓡 2) 𝓘(ℝ, ℂ²) ∞ fun x ↦ (s x : ℂ²) :=
   forall_congr' fun x ↦ contMDiffAt_pauliLine_section_iff (s := s) (x := x)
 
-/-- The inclusion of `L_ε` in `S² × ℂ²` is smooth. -/
-theorem contMDiff_pauliInclusion (ε : ℤˣ) :
-    ContMDiff (𝓡 2) ((𝓡 2).prod 𝓘(ℝ, ℂ →L[ℝ] ℂ²)) ∞ fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] ℂ²)
-      (E := fun x ↦ PauliLine ε x →L[ℝ] Bundle.Trivial S² ℂ² x) x
-      (rangeInclusion ℝ (pauliProjection ε) x) :=
-  contMDiff_rangeInclusion (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
-    (nonempty_pauliLineEquiv ε)
-
-/-- The projection of `S² × ℂ²` onto `L_ε` is smooth. -/
-theorem contMDiff_pauliRetraction (ε : ℤˣ) :
-    ContMDiff (𝓡 2) ((𝓡 2).prod 𝓘(ℝ, ℂ² →L[ℝ] ℂ)) ∞ fun x ↦ TotalSpace.mk' (ℂ² →L[ℝ] ℂ)
-      (E := fun x ↦ Bundle.Trivial S² ℂ² x →L[ℝ] PauliLine ε x) x
-      (rangeRetraction ℝ (pauliProjection ε) x) :=
-  contMDiff_rangeRetraction (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
-    (nonempty_pauliLineEquiv ε)
-
 /-- The **Pauli connection** `P_ε ∘ d` on the eigenline `L_ε`. -/
 def pauliConnection (ε : ℤˣ) : CovariantDerivative (𝓡 2) ℂ (PauliLine ε) :=
   rangeConnection (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
@@ -342,15 +326,6 @@ def pauliConnection (ε : ℤˣ) : CovariantDerivative (𝓡 2) ℂ (PauliLine �
 theorem pauliConnection_eq_rangeConnection (ε : ℤˣ) :
     pauliConnection ε = rangeConnection (contMDiff_pauliProjection ε)
       (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε) (by simp) := (rfl)
-
-/-- The Pauli connection is the one induced on the summand `L_ε` of `S² × ℂ²`. -/
-theorem pauliConnection_eq_summand (ε : ℤˣ) :
-    pauliConnection ε = (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²).summand
-      (rangeInclusion ℝ (pauliProjection ε)) (rangeRetraction ℝ (pauliProjection ε))
-      ((contMDiff_pauliInclusion ε).mdifferentiable (by simp))
-      (fun x a ↦ rangeRetraction_rangeInclusion ℝ (isIdempotentElem_pauliProjection ε x) a) :=
-  rangeConnection_eq_summand (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
-    (nonempty_pauliLineEquiv ε) (by simp)
 
 /-- The Pauli connection differentiates a section as a function to `ℂ²` and projects. -/
 theorem coe_pauliConnection_apply (ε : ℤˣ) (s : Π x, PauliLine ε x) (x : S²)
