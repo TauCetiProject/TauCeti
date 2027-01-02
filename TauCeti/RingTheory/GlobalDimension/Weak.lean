@@ -68,6 +68,10 @@ results are deduced from the theory over preadditive categories:
   particular every left module over a von Neumann regular ring, in any universe, is flat
   (`TauCeti.IsVonNeumannRegularRing.balancedFlat`), and a nonzero von Neumann regular ring has
   weak global dimension `0` (`TauCeti.weakGlobalDimension_eq_zero_of_isVonNeumannRegularRing`).
+* `TauCeti.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing`: a ring of weak global
+  dimension at most `1` has weak global dimension `1` exactly when it is not von Neumann regular.
+  It specializes the corresponding statement for preadditive categories
+  (`TauCeti.ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory`).
 
 ## References
 
@@ -275,12 +279,9 @@ variable (A : Type u) [Ring A]
 /-- A ring is von Neumann regular exactly when its weak global dimension is at most `0`. -/
 theorem isVonNeumannRegularRing_iff_weakGlobalDimension_le_zero [Small.{v} A] :
     IsVonNeumannRegularRing A ↔ weakGlobalDimension.{v} A ≤ 0 := by
-  let e := equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)
-  have h := (isVonNeumannRegularCategory_tfae (SmallModel.{v} (SingleObj Aᵐᵒᵖ))).out 1 2
-  rw [weakGlobalDimension_eq_smallModel, ← h,
-    ← isVonNeumannRegularCategory_singleObj_mulOpposite_iff]
-  exact ⟨fun _ ↦ e.inverse.isVonNeumannRegularCategory_of_fullyFaithful,
-    fun _ ↦ e.functor.isVonNeumannRegularCategory_of_fullyFaithful⟩
+  rw [weakGlobalDimension_eq_smallModel,
+    ← isVonNeumannRegularCategory_smallModel_singleObj_mulOpposite_iff.{v}]
+  exact (isVonNeumannRegularCategory_tfae (SmallModel.{v} (SingleObj Aᵐᵒᵖ))).out 1 2
 
 /-- A nonzero von Neumann regular ring, for instance a nonzero Boolean ring, has weak global
 dimension zero. -/
@@ -346,6 +347,17 @@ theorem isVonNeumannRegularRing_tfae :
     obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp (hae ▸ Ideal.mem_span_singleton_self a)
     exact ⟨x, by rw [mul_assoc, hx, ← hy, mul_assoc, he.eq]⟩⟩
   tfae_finish
+
+/-- **Rings of weak global dimension at most `1`.** If `A` has weak global dimension at most `1`,
+it is `1` exactly when `A` is not von Neumann regular. This is the case of the small model of the
+one-object category `SingleObj Aᵐᵒᵖ` in
+`TauCeti.ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory`. -/
+theorem weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing [Small.{v} A]
+    (h : weakGlobalDimension.{v} A ≤ 1) :
+    weakGlobalDimension.{v} A = 1 ↔ ¬ IsVonNeumannRegularRing A := by
+  rw [weakGlobalDimension_eq_smallModel] at h ⊢
+  rw [ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory h,
+    isVonNeumannRegularCategory_smallModel_singleObj_mulOpposite_iff]
 
 end VonNeumannRegular
 

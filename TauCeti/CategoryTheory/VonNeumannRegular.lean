@@ -11,7 +11,8 @@ public import Mathlib.CategoryTheory.Opposites
 # Von Neumann regular categories
 
 Every morphism in a von Neumann regular category has an inner inverse.
-This property is preserved by opposition and reflected by fully faithful functors.
+This property is preserved by opposition and equivalences, and reflected by fully faithful
+functors.
 
 See D. Simson, *On pure global dimension of locally finitely presented
 Grothendieck categories*, §1, p. 93, for the inner-inverse condition in the
@@ -49,6 +50,13 @@ theorem _root_.CategoryTheory.Functor.isVonNeumannRegularCategory_of_fullyFaithf
     obtain ⟨g, hg⟩ := exists_comp_comp_eq_self (F.map f)
     exact ⟨F.preimage g, F.map_injective (by
       simpa only [Functor.map_comp, Functor.map_preimage] using hg)⟩
+
+/-- Von Neumann regularity is invariant under equivalence of categories. -/
+theorem _root_.CategoryTheory.Equivalence.isVonNeumannRegularCategory_iff
+    {D : Type u'} [Category.{v'} D] (e : C ≌ D) :
+    IsVonNeumannRegularCategory C ↔ IsVonNeumannRegularCategory D :=
+  ⟨fun _ ↦ e.inverse.isVonNeumannRegularCategory_of_fullyFaithful,
+    fun _ ↦ e.functor.isVonNeumannRegularCategory_of_fullyFaithful⟩
 
 /-- Von Neumann regularity is invariant under passage to the opposite category. -/
 @[simp] theorem op_iff : IsVonNeumannRegularCategory Cᵒᵖ ↔ IsVonNeumannRegularCategory C :=

@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.CategoryTheory.Preadditive.SingleObj
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.CategoryTheory.Preadditive.VonNeumannRegular
+public import TauCeti.CategoryTheory.SingleObj
+public import TauCeti.Logic.Small.Opposite
 
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Jacobson.Radical
@@ -18,7 +20,6 @@ import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
 import TauCeti.CategoryTheory.Preadditive.Radical.SingleObj
-import TauCeti.CategoryTheory.SingleObj
 import TauCeti.RingTheory.Semisimple.Regular
 
 /-!
@@ -27,13 +28,17 @@ import TauCeti.RingTheory.Semisimple.Regular
 A ring is von Neumann regular when each element `a` has an inner inverse `b`
 satisfying `a * b * a = a`. The categorical criterion applies to both
 `SingleObj A` and `SingleObj Aᵐᵒᵖ`, the latter being the source category
-for left modules. In particular, regularity is preserved by reversing
-multiplication, and regular rings have zero Jacobson radical. Regularity is also preserved by
-lifting to a higher universe along `ULift`. Over a regular
+for left modules (and likewise to its small model,
+`TauCeti.isVonNeumannRegularCategory_smallModel_singleObj_mulOpposite_iff`).
+In particular, regularity is preserved by
+reversing multiplication, and regular rings have zero Jacobson radical. Regularity is also preserved
+by lifting to a higher universe along `ULift`. Over a regular
 ring, every finitely generated submodule of a projective module is a direct summand
 (`Submodule.FG.exists_isCompl`), and hence projective (`Submodule.FG.projective`);
 both are deduced from the statement for modules over `SingleObj Aᵐᵒᵖ`, after factoring the
-inclusion through a finite free module in the universe of the ring.
+inclusion through a finite free module in the universe of the ring. A ring without zero divisors
+is regular exactly when its nonzero elements are units
+(`TauCeti.isVonNeumannRegularRing_iff_forall_isUnit`).
 
 See T. Y. Lam, *A First Course in Noncommutative Rings*, §4, (4.23)–(4.24), and
 R. Wisbauer, *Foundations of Module and Ring Theory*, Gordon and Breach, 1991, 37.4, p. 315,
@@ -69,9 +74,17 @@ class IsVonNeumannRegularRing (A : Type*) [Ring A] : Prop where
 theorem isVonNeumannRegularCategory_singleObj_mulOpposite_iff (A : Type*) [Ring A] :
     IsVonNeumannRegularCategory (SingleObj Aᵐᵒᵖ) ↔ IsVonNeumannRegularRing A := by
   rw [← isVonNeumannRegularCategory_singleObj_iff]
-  refine ⟨fun h ↦ IsVonNeumannRegularCategory.op_iff.mp ?_, fun h ↦ ?_⟩
-  · exact (SingleObj.mulOppositeEquiv A).inverse.isVonNeumannRegularCategory_of_fullyFaithful
-  · exact (SingleObj.mulOppositeEquiv A).functor.isVonNeumannRegularCategory_of_fullyFaithful
+  exact (SingleObj.mulOppositeEquiv A).isVonNeumannRegularCategory_iff.trans
+    IsVonNeumannRegularCategory.op_iff
+
+/-- The small model of the one-object category `SingleObj Aᵐᵒᵖ`, whose modules are the left
+`A`-modules, is von Neumann regular exactly when `A` is. -/
+@[simp]
+theorem isVonNeumannRegularCategory_smallModel_singleObj_mulOpposite_iff
+    (A : Type u) [Ring A] [Small.{v} A] :
+    IsVonNeumannRegularCategory (SmallModel.{v} (SingleObj Aᵐᵒᵖ)) ↔ IsVonNeumannRegularRing A :=
+  (equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).isVonNeumannRegularCategory_iff.symm.trans
+    (isVonNeumannRegularCategory_singleObj_mulOpposite_iff A)
 
 /-- A ring is von Neumann regular exactly when every finitely presented left module
 in the ring universe is projective. -/
@@ -221,5 +234,18 @@ instance {A : Type*} [BooleanRing A] : IsVonNeumannRegularRing A := by
 instance (priority := 100) {A : Type*} [Ring A] [IsSemisimpleRing A] :
     IsVonNeumannRegularRing A :=
   ⟨IsSemisimpleRing.exists_mul_mul_eq_self⟩
+
+/-- A ring without zero divisors is von Neumann regular exactly when its nonzero elements are
+units, that is, when it is a division ring or the zero ring. -/
+theorem isVonNeumannRegularRing_iff_forall_isUnit {A : Type*} [Ring A] [NoZeroDivisors A] :
+    IsVonNeumannRegularRing A ↔ ∀ a : A, a ≠ 0 → IsUnit a := by
+  refine ⟨fun h a ha ↦ ?_, fun h ↦ ⟨fun a ↦ ?_⟩⟩
+  · -- Cancelling `a` on the left in `a * (b * a) = a` gives `b * a = 1`.
+    obtain ⟨b, hb⟩ := h.exists_mul_mul_eq_self a
+    exact IsUnit.of_mul_eq_one_right b ((mul_eq_left₀ ha).mp (by rw [← mul_assoc, hb]))
+  · obtain rfl | ha := eq_or_ne a 0
+    · exact ⟨0, by rw [mul_zero]⟩
+    · obtain ⟨u, rfl⟩ := h a ha
+      exact ⟨↑u⁻¹, by rw [Units.mul_inv, one_mul]⟩
 
 end TauCeti
