@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import TauCeti.Algebra.BigOperators.Pi
@@ -39,6 +37,8 @@ matters only for `d = 0`. In a subgraph of `ℤ^d`, every ball of finite radius 
 
 * `TauCeti.latticeGraph_adj_iff_exists` — `y` is a neighbour of `x` iff `y = x ± eᵢ` for some `i`;
 * `TauCeti.mem_edgeSet_latticeGraph_iff` — every edge joins some `x` to `x + eᵢ`;
+* `TauCeti.latticeGraph_edge_eq_of_add_eq_add` — an edge is determined by the sum of its
+  endpoints;
 * `TauCeti.latticeGraph_neighborSet` — the neighbours of `x` are the `2d` points `x ± eᵢ`;
 * `TauCeti.latticeGraph_degree` — every point has exactly `2d` neighbours;
 * `TauCeti.sum_neighborFinset_latticeGraph` — a sum over the neighbours of `x` as a sum over the
@@ -166,6 +166,27 @@ theorem mem_edgeSet_latticeGraph_iff {e : Sym2 (Fin d → ℤ)} :
     rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact ⟨i, .inl rfl⟩
     · exact ⟨i, .inr (add_sub_cancel_right _ _).symm⟩
+
+/-- An edge of `ℤ^d` is determined by the sum of its endpoints, hence by its midpoint. -/
+theorem latticeGraph_edge_eq_of_add_eq_add {x y x' y' : Fin d → ℤ} (h : (latticeGraph d).Adj x y)
+    (h' : (latticeGraph d).Adj x' y') (hadd : x + y = x' + y') : s(x, y) = s(x', y') := by
+  obtain ⟨z, i, he⟩ := mem_edgeSet_latticeGraph_iff.1 ((mem_edgeSet _).2 h)
+  obtain ⟨z', j, he'⟩ := mem_edgeSet_latticeGraph_iff.1 ((mem_edgeSet _).2 h')
+  have key : z + (z + Pi.single i 1) = z' + (z' + Pi.single j 1) := by
+    rcases Sym2.eq_iff.1 he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      rcases Sym2.eq_iff.1 he' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      first | exact hadd | simpa only [add_comm] using hadd
+  -- The coordinate of the edge direction is the only odd one of the sum.
+  obtain rfl : i = j := by
+    by_contra hij
+    have := congrFun key i
+    simp only [Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hij] at this
+    omega
+  have hz : z = z' := funext fun k ↦ by
+    have := congrFun key k
+    simp only [Pi.add_apply] at this
+    omega
+  rw [he, he', hz]
 
 /-- `ℤ^0` is a single point, and its lattice has no edge. -/
 @[simp]
