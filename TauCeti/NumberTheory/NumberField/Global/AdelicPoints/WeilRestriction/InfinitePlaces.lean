@@ -61,8 +61,9 @@ section Points
 variable (F E H : Type*) [Field F] [NumberField F] [Field E] [NumberField E] [Algebra F E]
   [CommRing H] [Bialgebra E H]
 
-/-- **Restriction of scalars at the infinite places**: the isomorphism of topological groups
-`∏_{v ∣ ∞} (Res_{E/F} G)(F_v) ≃ₜ* ∏_{w ∣ ∞} G(E_w)`. -/
+/-- **Restriction of scalars at the infinite places**: the isomorphism of topological monoids
+`∏_{v ∣ ∞} (Res_{E/F} G)(F_v) ≃ₜ* ∏_{w ∣ ∞} G(E_w)`, for a commutative `E`-bialgebra `H` and
+`G = Spec H`. It is an isomorphism of topological groups when `H` is a Hopf algebra. -/
 def infinitePlacesContinuousMulEquiv :
     (∀ v, InfiniteLocalPoints F (WeilRestriction F E H) v) ≃ₜ* ∀ w, InfiniteLocalPoints E H w :=
   (AdelicPoints.infinitePointsContinuousMulEquiv F (WeilRestriction F E H)).symm.trans <|
