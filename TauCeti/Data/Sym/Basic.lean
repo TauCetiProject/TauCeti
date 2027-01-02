@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Basic
@@ -53,6 +54,7 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   a permutation.
 * `Sym.monotoneEquiv`: over a linear order, `ofFn` restricts to an equivalence between the weakly
   increasing words `Fin n → α` and `Sym α n`, inverted by sorting (`Sym.ofFn_monotoneEquiv_symm`).
+  `Sym.monotoneEquiv_symm_ofFn` computes the inverse on a tuple presented by `Sym.ofFn`.
 * `Sym.apply_rev_eq_of_map_ofFn_eq`: if an antitone map carries the letters of a weakly increasing
   word to those of another one, it carries the first word, read backwards, to the second.
 * `Sym.basepointDivisor` is the set of unordered tuples containing a fixed point;
@@ -409,6 +411,13 @@ theorem ofFn_monotoneEquiv_symm (s : Sym α n) : ofFn ((monotoneEquiv α n).symm
 /-- The word listing an unordered tuple through `Sym.monotoneEquiv` is weakly increasing. -/
 theorem monotone_monotoneEquiv_symm (s : Sym α n) : Monotone ((monotoneEquiv α n).symm s).val :=
   ((monotoneEquiv α n).symm s).property
+
+/-- The increasing enumeration of `ofFn z` is obtained by sorting the entries of `z`. -/
+@[simp]
+theorem monotoneEquiv_symm_ofFn (z : Fin n → α) :
+    ((monotoneEquiv α n).symm (ofFn z)).val = z ∘ Tuple.sort z := by
+  refine ofFn_injOn_monotone (monotone_monotoneEquiv_symm _) (Tuple.monotone_sort z) ?_
+  rw [ofFn_comp_perm, ofFn_monotoneEquiv_symm]
 
 /-- If an antitone map `φ` carries the letters of a weakly increasing word `f` to those of a weakly
 increasing word `g`, then it carries `f` read backwards to `g`. For instance, a weakly increasing

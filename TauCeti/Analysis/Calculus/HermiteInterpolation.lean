@@ -40,6 +40,8 @@ multiplicities (`TauCeti.exists_iteratedDerivWithin_eq_zero`) to
 
 ## Main results
 
+* `TauCeti.exists_polynomial_degree_lt_eval_iterate_derivative_eq`: interpolate the iterated
+  derivatives of a scalar function on a nontrivially normed field of characteristic zero.
 * `TauCeti.exists_sub_eval_eq_hermite`: the error formula of Hermite interpolation.
 * `TauCeti.exists_hermite_interpolation_forall_exists_sub_eval_eq`: at possibly repeated nodes
   there is an interpolating polynomial of degree less than `N`, and it has this error.
@@ -56,6 +58,18 @@ public section
 open Finset Polynomial
 
 namespace TauCeti
+
+/-- For a tuple of nodes in a nontrivially normed field of characteristic zero, a
+polynomial of degree less than the tuple length matches the iterated derivatives of `f`
+at each node through order one less than its multiplicity. -/
+theorem exists_polynomial_degree_lt_eval_iterate_derivative_eq
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜] [DecidableEq 𝕜] {n : ℕ}
+    (f : 𝕜 → 𝕜) (x : Fin n → 𝕜) :
+    ∃ p : 𝕜[X], p.degree < (n : WithBot ℕ) ∧
+      ∀ a : 𝕜, ∀ k < #{i | x i = a}, (derivative^[k] p).eval a = iteratedDeriv k f a := by
+  obtain ⟨p, hp, he⟩ := exists_polynomial_degree_lt_eval_iterate_derivative_eq_of_weights
+    univ x (fun _ ↦ 1) (fun k ↦ iteratedDeriv k f)
+  exact ⟨p, by simpa using hp, by simpa using he⟩
 
 /-- If a polynomial `q` agrees with `f` at a point `x ∈ [a, b]` and its derivatives of order
 `k < m i` agree with those of `f` at distinct nodes `v i ∈ [a, b]` other than `x` (or `m i = 0`),
@@ -186,7 +200,9 @@ theorem exists_hermite_interpolation_forall_exists_sub_eval_eq {ι : Type*} (s :
         iteratedDerivWithin (∑ i ∈ s, m i) f (Set.Icc a b) ξ / ((∑ i ∈ s, m i).factorial : ℝ) *
           ∏ i ∈ s, (x - v i) ^ m i := by
   classical
-  -- interpolate at the distinct nodes `y ∈ s.image v`, adding the multiplicities of equal nodes
+  obtain ⟨p, hp, he⟩ := exists_polynomial_degree_lt_eval_iterate_derivative_eq_of_weights
+    s v m (fun k ↦ iteratedDerivWithin k f (Set.Icc a b))
+  -- Group the factors of the error term by their distinct roots.
   set M : ℝ → ℕ := fun y ↦ ∑ i ∈ s with v i = y, m i
   have hv : ∀ i ∈ s, v i ∈ s.image v := fun i hi ↦ mem_image_of_mem v hi
   have hsum : ∑ y : s.image v, M y = ∑ i ∈ s, m i := by
@@ -196,20 +212,12 @@ theorem exists_hermite_interpolation_forall_exists_sub_eval_eq {ι : Type*} (s :
     refine prod_congr rfl fun y _ ↦ ?_
     rw [← prod_pow_eq_pow_sum]
     exact prod_congr rfl fun i hi ↦ by rw [(mem_filter.1 hi).2]
-  obtain ⟨p, hp⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : s.image v → ℝ))
-    Subtype.val_injective (fun y ↦ M y) fun _ k _ ↦
-      (Nat.cast_ne_zero.2 k.factorial_ne_zero).isUnit).2
-    fun y k ↦ iteratedDerivWithin k f (Set.Icc a b) y
-  have hpdeg := mem_degreeLT.1 p.property
-  have hfit (y : s.image v) (k : ℕ) (hk : k < M y) :
-      iteratedDerivWithin k f (Set.Icc a b) y = (derivative^[k] (p : ℝ[X])).eval (y : ℝ) :=
-    (congr_fun (congr_fun hp y) ⟨k, hk⟩).symm.trans (ordinaryHermiteJet_apply _ _ p y ⟨k, hk⟩)
-  refine ⟨p, hpdeg.trans_eq (by rw [hsum]), fun i hi k hk ↦ hfit ⟨v i, hv i hi⟩ k <| hk.trans_le <|
-    single_le_sum (f := m) (fun _ _ ↦ Nat.zero_le _) (mem_filter.2 ⟨hi, rfl⟩), fun x hx ↦ ?_⟩
+  refine ⟨p, hp, fun i hi k hk ↦ (he (v i) k <| hk.trans_le <|
+    single_le_sum (f := m) (fun _ _ ↦ Nat.zero_le _) (mem_filter.2 ⟨hi, rfl⟩)).symm, fun x hx ↦ ?_⟩
   have h := exists_sub_eval_eq_hermite (s := univ) (v := ((↑) : s.image v → ℝ))
     Subtype.val_injective.injOn (fun y ↦ M y) (a := a) (b := b)
     (fun y _ ↦ by obtain ⟨i, hi, hiy⟩ := mem_image.1 y.property; exact hiy ▸ hvab i hi) (f := f)
-    (by rwa [hsum]) hpdeg (fun y _ ↦ hfit y) hx
+    (by rwa [hsum]) (p := p) (by rwa [hsum]) (fun y _ k hk ↦ (he y k hk).symm) hx
   simpa only [hsum, hprod] using h
 
 /-- **The error of cubic Hermite interpolation.** If `f` is four times continuously

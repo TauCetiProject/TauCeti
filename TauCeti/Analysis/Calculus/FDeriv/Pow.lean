@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
+public import TauCeti.Analysis.Normed.Operator.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Normed.Ring.Basic
 
@@ -18,6 +19,11 @@ is `v ↦ ∑_{j < n} xʲ v xⁿ⁻¹⁻ʲ` (`TauCeti.fderiv_pow_ring_apply`), s
 `n ‖x‖ⁿ⁻¹` (`TauCeti.norm_fderiv_pow_le`). The algebra need not be commutative or complete, and
 the bound does not need `‖1‖ = 1`. With `𝕜 = ℝ` and `𝔸 = ℂ` this bounds the real derivative of a
 complex power.
+
+For two points `a, x`, the operator `TauCeti.powSlope 𝕜 a x n` sends `x - a` to `xⁿ - aⁿ`
+(`TauCeti.powSlope_sub`). It varies continuously with both points
+(`TauCeti.continuous_powSlope`). At `x = a`, it equals the derivative as an operator
+(`TauCeti.powSlope_self`).
 -/
 
 public section
@@ -38,6 +44,13 @@ theorem fderiv_pow_ring_apply (n : ℕ) (x v : 𝔸) :
   refine sum_congr rfl fun j hj ↦ ?_
   rw [mem_range] at hj
   rw [Nat.sub_sub_self (by omega : j ≤ n - 1)]
+
+/-- On the diagonal, the two-point power slope is the Fréchet derivative. -/
+@[simp]
+theorem powSlope_self (x : 𝔸) (n : ℕ) :
+    powSlope 𝕜 x x n = fderiv 𝕜 (fun w : 𝔸 ↦ w ^ n) x := by
+  ext v
+  rw [powSlope_apply, fderiv_pow_ring_apply]
 
 /-- The derivative of `w ↦ wⁿ` at `z` in a normed algebra has norm at most `n ‖z‖ⁿ⁻¹`, also
 when `‖1‖ ≠ 1`. -/

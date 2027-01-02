@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Data.Multiset.Fintype
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
@@ -147,6 +148,12 @@ theorem charpoly_roots_filter_ne_zero_mul_eq (A : Matrix m n K) (B : Matrix n m 
     hroots_nonzero
 
 end RectangularProducts
+
+/-- Over a field, the roots of the characteristic polynomial are the spectral values. -/
+theorem mem_roots_charpoly_iff_mem_spectrum {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+    (A : Matrix n n K) {z : K} : z ∈ A.charpoly.roots ↔ z ∈ spectrum K A := by
+  rw [mem_roots A.charpoly_monic.ne_zero, mem_spectrum_iff_isRoot_charpoly]
+
 /-- If `det (p(A)) ≠ 0` for a square matrix `A` over a field, then `p` does not vanish at any
 characteristic root of `A`: by spectral mapping, `p(λ)` is in the spectrum of `p(A)`. -/
 theorem eval_ne_zero_of_det_aeval_ne_zero {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
@@ -154,7 +161,7 @@ theorem eval_ne_zero_of_det_aeval_ne_zero {n K : Type*} [Fintype n] [DecidableEq
     p.eval x ≠ 0 := by
   intro hx0
   have hmem : p.eval x ∈ spectrum K (aeval A p) := spectrum.subset_polynomial_aeval A p
-    ⟨x, mem_spectrum_iff_isRoot_charpoly.2 (isRoot_of_mem_roots hx), rfl⟩
+    ⟨x, A.mem_roots_charpoly_iff_mem_spectrum.mp hx, rfl⟩
   rw [hx0, spectrum.zero_mem_iff, isUnit_iff_isUnit_det] at hmem
   exact hmem (isUnit_iff_ne_zero.2 h)
 

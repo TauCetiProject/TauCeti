@@ -22,6 +22,8 @@ any finite family of blocks, it is block diagonal with its values at the blocks 
 polynomial of a diagonal block divides that of the whole matrix
 (`Matrix.minpoly_dvd_minpoly_fromBlocks_zero₂₁_left`,
 `Matrix.minpoly_dvd_minpoly_fromBlocks_zero₂₁_right`, `Matrix.minpoly_dvd_minpoly_blockDiagonal'`).
+For a block upper triangular matrix with two diagonal blocks, the minimal polynomial
+divides the product of those of the diagonal blocks (`Matrix.minpoly_fromBlocks_zero₂₁_dvd_mul`).
 This lets functions of a matrix that are defined through polynomials, such as the primary matrix
 function, be computed block by block.
 -/
@@ -93,6 +95,18 @@ theorem minpoly_dvd_minpoly_fromBlocks_zero₂₁_right {m n : Type*} [Fintype m
   rw [minpoly.aeval, ← fromBlocks_zero, fromBlocks_inj] at hY
   obtain ⟨-, -, -, hD⟩ := hY
   exact minpoly.dvd K _ hD.symm
+
+/-- The product of the minimal polynomials of the two diagonal blocks annihilates a
+block upper triangular matrix, regardless of the upper right block. -/
+theorem minpoly_fromBlocks_zero₂₁_dvd_mul {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] (A : Matrix m m β) (B : Matrix m n β) (D : Matrix n n β) :
+    minpoly K (fromBlocks A B 0 D) ∣ minpoly K A * minpoly K D := by
+  obtain ⟨Y, hY⟩ := exists_aeval_fromBlocks_zero₂₁ A B D (minpoly K A)
+  obtain ⟨Z, hZ⟩ := exists_aeval_fromBlocks_zero₂₁ A B D (minpoly K D)
+  apply minpoly.dvd
+  rw [map_mul, hY, hZ]
+  simp only [minpoly.aeval, fromBlocks_multiply, Matrix.zero_mul, Matrix.mul_zero, add_zero,
+    fromBlocks_zero]
 
 /-- The minimal polynomial of each block of a block diagonal matrix divides that of the whole
 matrix. -/

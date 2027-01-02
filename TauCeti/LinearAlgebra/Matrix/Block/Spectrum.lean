@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Data.Matrix.Block
 import Mathlib.Algebra.Algebra.Spectrum.Pi
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Spectra of block triangular and block diagonal matrices
@@ -22,6 +23,8 @@ exactly when both diagonal blocks are (`Matrix.isUnit_fromBlocks_zero₂₁`). A
 * `Matrix.spectrum_fromBlocks_zero₂₁`: the spectrum of `fromBlocks A B 0 D` is the union of the
   spectra of `A` and `D`. In particular the spectrum of a block diagonal matrix
   `fromBlocks A 0 0 D` is the union of the spectra of its blocks.
+* `Matrix.spectrum_fromBlocks_zero₂₁_subset`: a set containing the spectra of both diagonal
+  blocks also contains the spectrum of the block upper triangular matrix, over any ring.
 * `Matrix.spectrum_blockDiagonal_subset`: the spectrum of a finite block diagonal matrix is
   contained in the union of the spectra of its blocks, also over a noncommutative ring.
 * `Matrix.spectrum_neg_fromBlocks_zero₁₁_zero₂₂`: a block matrix `fromBlocks 0 B C 0` with zero
@@ -58,6 +61,21 @@ theorem spectrum_blockDiagonal_subset {R S m ι : Type*} [CommSemiring R] [Ring 
   apply hx
   simpa only [blockDiagonalRingHom_apply, Algebra.algebraMap_eq_smul_one, blockDiagonal_sub,
     blockDiagonal_smul, blockDiagonal_one] using hu.map (blockDiagonalRingHom m ι S)
+
+/-- Over any ring, the spectrum of an upper block triangular matrix lies in any set
+containing the spectra of both diagonal blocks. -/
+theorem spectrum_fromBlocks_zero₂₁_subset {R S : Type*} [CommSemiring R] [Ring S]
+    [Algebra R S] {A : Matrix m m S} {D : Matrix n n S} (B : Matrix m n S)
+    {s : Set R} (hA : spectrum R A ⊆ s) (hD : spectrum R D ⊆ s) :
+    spectrum R (fromBlocks A B 0 D) ⊆ s := by
+  intro x hx
+  by_contra hs
+  apply spectrum.mem_iff.mp hx
+  have hu := isUnit_fromBlocks_zero₂₁_of_isUnit (-B)
+    (spectrum.notMem_iff.mp (show x ∉ spectrum R A from fun ha ↦ hs (hA ha)))
+    (spectrum.notMem_iff.mp (show x ∉ spectrum R D from fun hd ↦ hs (hD hd)))
+  simpa only [Algebra.algebraMap_eq_smul_one, ← fromBlocks_one, fromBlocks_smul, smul_zero,
+    sub_eq_add_neg, fromBlocks_neg, fromBlocks_add, neg_zero, zero_add, add_zero] using hu
 
 /-- A block matrix with zero diagonal blocks has the same spectrum as its negative: conjugation by
 `fromBlocks 1 0 0 (-1)`, which is its own inverse, negates it. -/
