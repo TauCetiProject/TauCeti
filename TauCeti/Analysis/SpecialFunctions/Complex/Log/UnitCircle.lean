@@ -35,6 +35,8 @@ The angular sums use `Real.sum_range_exp_mul_I_pow_div` to write the terms over 
 
 * `Complex.tendsto_sum_range_taylorSeries_neg_log`: the partial sums of `∑ zⁿ / n` tend to
   `-log (1 - z)` for `‖z‖ ≤ 1` and `z ≠ 1`.
+* `Complex.log_one_sub_exp_ofReal_mul_I`: the value
+  `log (1 - exp (θ i)) = log (2 sin (θ / 2)) + (θ - π) i / 2` for `0 < θ < 2π`.
 * `Real.tendsto_sum_Icc_sin_mul_div`: the sawtooth series
   `∑_{n=1}^N sin (n θ) / n → (π - θ) / 2` for `0 < θ < 2π`, using the argument
   `Complex.arg_one_sub_exp_mul_I` of `1 - exp (θ i)`.
@@ -198,6 +200,14 @@ theorem norm_neg_log_one_sub_sub_sum_range_le (z : ℂ) (hz : ‖z‖ ≤ 1) (hz
   simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, div_zero, add_zero,
     ← neg_logTaylor_succ_neg_eq_sum, neg_sub_neg]
   simpa [f, c, div_div, neg_sub] using h hbound (Set.right_mem_Icc.mpr zero_le_one)
+
+/-- For `0 < θ < 2π`, the principal logarithm of `1 - exp (θ i) = 2 sin (θ / 2) exp ((θ - π) i / 2)`
+is `log (2 sin (θ / 2)) + (θ - π) i / 2`. -/
+theorem log_one_sub_exp_ofReal_mul_I {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π)) :
+    log (1 - exp (θ * I)) = (Real.log (2 * Real.sin (θ / 2)) : ℂ) + (θ - π) / 2 * I := by
+  refine Complex.ext ?_ ?_
+  · simp [Real.re_log_one_sub_exp_ofReal_mul_I]
+  · simp [log_im, arg_one_sub_exp_mul_I hθ]
 
 end Complex
 
