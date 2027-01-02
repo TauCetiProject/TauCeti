@@ -43,6 +43,7 @@ each exactly once, and tends to infinity.
   `Real.tendsto_positiveZero_atTop`: `n ↦ positiveZero f (n + 1)` is this list.
 * `Real.positiveZero_mem`, `Real.ncard_setOf_lt_positiveZero`,
   `Real.positiveZero_lt_positiveZero_add_one`: the same facts for a single index.
+* `Real.positiveZero_add_one_lt`: an upper bound for the zeros from intervals that contain zeros.
 -/
 
 public section
@@ -196,6 +197,21 @@ theorem positiveZero_lt_positiveZero_add_one {m : ℕ} (hm : 1 ≤ m) :
     positiveZero f m < positiveZero f (m + 1) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hm
   exact strictMono_positiveZero_add_one hfin hinf n.lt_succ_self
+
+omit hinf in
+/-- If every interval `(t n, t (n + 1))` contains a positive zero of `f`, then the zero number
+`n + 1` of `f` is below `t (n + 1)`. -/
+theorem positiveZero_add_one_lt {t : ℕ → ℝ}
+    (ht : ∀ n, ∃ x ∈ Ioo (t n) (t (n + 1)), 0 < x ∧ f x = 0) (n : ℕ) :
+    positiveZero f (n + 1) < t (n + 1) := by
+  choose x hx hx₀ using ht
+  have hxmono : StrictMono x := strictMono_nat_of_lt_succ fun n => (hx n).2.trans (hx (n + 1)).1
+  obtain ⟨e, he, hr⟩ := exists_strictMono_range_eq_setOf_pos_and_eq_zero hfin
+    ((infinite_range_of_injective hxmono.injective).mono (range_subset_iff.2 hx₀))
+  rw [positiveZero_add_one_eq he hr]
+  choose k hk using fun n => (hr ▸ hx₀ n : x n ∈ range e)
+  have hkmono : StrictMono k := fun i j hij => he.lt_iff_lt.1 (by simpa only [hk] using hxmono hij)
+  exact ((he.monotone (hkmono.le_apply (x := n))).trans_eq (hk n)).trans_lt (hx n).2
 
 end Enumeration
 
