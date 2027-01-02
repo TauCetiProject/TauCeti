@@ -11,7 +11,7 @@ public import Mathlib.Data.Nat.Digits.Defs
 public import TauCeti.Data.Nat.Bit.Field
 
 /-!
-# Words in two letters encoded by binary digits
+# The images of numbered points under words
 
 A word in two letters can be stored as a natural number `w`: its binary digits below the leading
 one, read from the most significant one, are the letters, so that `0b1011` encodes the word
@@ -22,17 +22,22 @@ order, whose last letter acts first.
 This file evaluates such a product on a point when the points are numbered and the action of each
 letter is given as a function on the numbers. The evaluation `Nat.binaryWordImage` only computes
 with natural numbers, in a form that costs the kernel few reduction steps, so that a statement
-about many words can be checked by `decide`.
+about many words can be checked by `decide`. `Nat.wordImage` evaluates a word
+given as the list of its letters, which may be of any type. It reads no digits, so it is the faster
+form for a few fixed words applied to many points.
 
 ## Main definitions
 
 * `Nat.binaryWordImage`: the image of a number under a word, for given images under the letters.
+* `Nat.wordImage`: the same for a word given as a list of letters.
 
 ## Main results
 
 * `Nat.binaryWordImage_zero`, `Nat.binaryWordImage_succ`: the equations of the recursion.
 * `Nat.apply_prod_map_digits_smul`: `Nat.binaryWordImage` computes the action of the product of
   the letters.
+* `Nat.wordImage_nil`, `Nat.wordImage_cons`, `Nat.apply_prod_map_smul`: the same for
+  `Nat.wordImage`.
 -/
 
 public section
@@ -98,5 +103,36 @@ theorem apply_prod_map_digits_smul {M α : Type*} [Monoid M] [MulAction M α] {g
       rw [digits_def' one_lt_two (by omega), List.reverse_cons, List.tail_append_of_ne_nil hne,
         List.map_append, List.prod_append, List.map_singleton, List.prod_singleton, mul_smul,
         ih (by omega), h _ (mod_lt _ two_pos)]
+
+/-- The image of the number `n` under the word with the list of letters `w`, whose last letter acts
+first. The number `s t n` is the image of `n` under the letter `t`. This is the form the kernel
+evaluates: through the two uses of `Nat.force` it meets the same term `s t n` whenever the letter
+`t` acts on `n`, and reduces it only once. -/
+@[expose]
+def wordImage {L : Type*} (s : L → ℕ → ℕ) (w : List L) (n : ℕ) : ℕ :=
+  List.rec n (fun t _ m ↦ Nat.force m fun m ↦ Nat.force (s t m) fun k ↦ k) w
+
+/-- The empty word fixes every number. -/
+@[simp]
+theorem wordImage_nil {L : Type*} (s : L → ℕ → ℕ) (n : ℕ) : wordImage s [] n = n := by
+  rw [wordImage]
+
+/-- The first letter of a word acts after the others. -/
+@[simp]
+theorem wordImage_cons {L : Type*} (s : L → ℕ → ℕ) (t : L) (w : List L) (n : ℕ) :
+    wordImage s (t :: w) n = s t (wordImage s w n) := by
+  simp only [wordImage, force_eq]
+
+/-- **Evaluation of a list of letters on numbered points.** Let `φ` number the points of a monoid
+action, and let `s t` be the action of `g t` on the numbers, for each letter `t` of `w`. Then
+`wordImage s w` is the action on the numbers of the product of the `g t` over `w`. -/
+theorem apply_prod_map_smul {L M α : Type*} [Monoid M] [MulAction M α] {g : L → M} {s : L → ℕ → ℕ}
+    {φ : α → ℕ} {w : List L} (h : ∀ t ∈ w, ∀ x, φ (g t • x) = s t (φ x)) (x : α) :
+    φ ((w.map g).prod • x) = wordImage s w (φ x) := by
+  induction w with
+  | nil => rw [List.map_nil, List.prod_nil, one_smul, wordImage_nil]
+  | cons t w ih =>
+    rw [List.forall_mem_cons] at h
+    rw [List.map_cons, List.prod_cons, mul_smul, h.1, ih h.2, wordImage_cons]
 
 end Nat

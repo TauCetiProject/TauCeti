@@ -80,6 +80,12 @@ private theorem letter_mem (t : ℕ) : letter t ∈ J3 := by
   unfold letter
   split <;> simp [mul_mem, a_mem, b_mem]
 
+/-- The product of the letters of a word lies in the model. -/
+private theorem prod_map_letter_mem (w : List ℕ) : (w.map letter).prod ∈ J3 :=
+  Subgroup.list_prod_mem _ fun g hg ↦ by
+    obtain ⟨t, -, rfl⟩ := List.mem_map.mp hg
+    exact letter_mem t
+
 /-- The element of `Equiv.Perm (Fin 6156)` given by a word in `a * b` and `a * b⁻¹`. The word is
 encoded by a natural number whose binary digits after the leading one, read from the most
 significant one, are its letters: `0b1011` encodes `(a * b) * (a * b⁻¹) * (a * b⁻¹)`. The element
@@ -89,9 +95,7 @@ private noncomputable def word (w : ℕ) : Equiv.Perm (Fin 6156) :=
   ((Nat.digits 2 w).reverse.tail.map letter).prod
 
 private theorem word_mem (w : ℕ) : word w ∈ J3 :=
-  Subgroup.list_prod_mem _ fun g hg ↦ by
-    obtain ⟨t, -, rfl⟩ := List.mem_map.mp hg
-    exact letter_mem t
+  prod_map_letter_mem _
 
 /-- The image of the number `n` of a point under the letter `t`, in the form the kernel evaluates:
 a case distinction on `t`. -/
