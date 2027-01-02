@@ -45,7 +45,8 @@ existence of the derived categories are kept as instance arguments.
   flasque resolution.
 * `CategoryTheory.Sheaf.isIso_rightDerivedFunctorPlusUnit_app_Γ_of_isFlasque`: for a bounded below
   complex `K` of flasque sheaves, `Γ(K) ⟶ RΓ(K)` is an isomorphism in `D⁺(R)`.
-
+* `CategoryTheory.ShortComplex.ShortExact.map_Γ_addCommGrpCat_of_isFlasque`: global sections keep
+  a short exact sequence of abelian sheaves with flasque first term short exact.
 * `CategoryTheory.Sheaf.isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque`:
   a bounded below complex of flasque abelian sheaves computes derived global sections.
 * `CategoryTheory.Sheaf.isRightAcyclic_Γ_addCommGrpCat_of_isFlasque`: flasque abelian sheaves are
@@ -58,7 +59,9 @@ existence of the derived categories are kept as instance arguments.
 ## References
 
 * The bounded below flasque quasi-isomorphism result was developed in HodgeConjecture, PR 184,
-  at <https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Lemmas/AlgebraicTopology/Sheaf/FlasqueQuasiIso.lean>.
+  commit `8e2c6e031559b77a70734c30de60f6df95fc7eba`, file
+  `HodgeConjecture/Lemmas/AlgebraicTopology/Sheaf/FlasqueQuasiIso.lean` in
+  <https://github.com/Paul-Lez/HodgeConjecture>.
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Proposition III.1.2A and
   Lemma III.2.4.
 * The Stacks Project, Cohomology of Sheaves, Lemma 20.12.3 (tag 09SY), and Derived Categories,
@@ -196,40 +199,50 @@ variable {X : TopCat.{u}}
   [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
   [HasDerivedCategory AddCommGrpCat.{u}]
 
+omit [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
+  [HasDerivedCategory AddCommGrpCat.{u}] in
+/-- Global sections keep a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of sheaves of abelian groups
+with `F₁` flasque short exact. -/
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.map_Γ_addCommGrpCat_of_isFlasque
+    {S : ShortComplex (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})}
+    (hS : S.ShortExact) [TopCat.Presheaf.IsFlasque S.X₁.obj] :
+    (S.map (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u})).ShortExact :=
+  have : TopCat.Sheaf.IsFlasque S.X₁ := ‹_›
+  have : Epi (((sheafSections _ _).obj (Opposite.op ⊤)).map S.g) :=
+    TopCat.Sheaf.IsFlasque.epi_of_shortExact hS
+  hS.map_Γ_of_epi_sections isTerminalTop
+
+omit [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
+  [HasDerivedCategory AddCommGrpCat.{u}] in
+private lemma shortExact_map_Γ_addCommGrpCat_of_isFlasque
+    (S : ShortComplex (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}))
+    (hS : S.ShortExact)
+    (h₁ : isFlasque X _ S.X₁) (_ : isFlasque X _ S.X₂) :
+    (S.map (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u})).ShortExact :=
+  have : TopCat.Presheaf.IsFlasque S.X₁.obj := isFlasque_iff.mp h₁
+  hS.map_Γ_addCommGrpCat_of_isFlasque
+
 /-- A bounded below complex of flasque sheaves of abelian groups computes the bounded below
 right derived global sections. -/
 theorem isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque
     (K : CochainComplex.Plus (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}))
     (hK : ∀ n, TopCat.Presheaf.IsFlasque (K.obj.X n).obj) :
     IsIso ((Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}).rightDerivedFunctorPlusUnit.app
-      K) := by
-  let F := Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}
-  refine Functor.isIso_rightDerivedFunctorPlusUnit_app F (isFlasque X _)
-    (fun S hS h₁ h₂ ↦ ?_) (fun S hS h₁ _ ↦ ?_) (fun A hA ↦ ?_) K
-    (fun n ↦ isFlasque_iff.mpr (hK n))
-  · have : TopCat.Sheaf.IsFlasque S.X₁ := isFlasque_iff.mp h₁
-    have : TopCat.Sheaf.IsFlasque S.X₂ := isFlasque_iff.mp h₂
-    exact isFlasque_iff.mpr (TopCat.Sheaf.IsFlasque.of_shortExact_of_isFlasque₁₂ hS)
-  · have : TopCat.Sheaf.IsFlasque S.X₁ := isFlasque_iff.mp h₁
-    have : Epi (((sheafSections _ _).obj (Opposite.op ⊤)).map S.g) :=
-      TopCat.Sheaf.IsFlasque.epi_of_shortExact hS
-    exact hS.map_Γ_of_epi_sections isTerminalTop
-  · exact isFlasque_iff.mpr (TauCeti.Topology.isFlasque_of_injective A)
+      K) :=
+  Functor.isIso_rightDerivedFunctorPlusUnit_app _ (isFlasque X _)
+    isFlasque_X₃_of_shortExact_addCommGrpCat shortExact_map_Γ_addCommGrpCat_of_isFlasque
+    (fun A _ ↦ isFlasque_iff.mpr (TauCeti.Topology.isFlasque_of_injective A)) K
+    fun n ↦ isFlasque_iff.mpr (hK n)
 
 /-- A flasque sheaf of abelian groups is right acyclic for global sections. -/
 theorem isRightAcyclic_Γ_addCommGrpCat_of_isFlasque
     (F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})
     [TopCat.Presheaf.IsFlasque F.obj] :
-    (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}).IsRightAcyclic F := by
-  refine (Functor.isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single _ F).2
-    (isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque _ fun n ↦ ?_)
-  -- the terms of `F` placed in degree `0` are `F` and zero sheaves, which are injective
-  by_cases hn : n = 0
-  · subst hn
-    exact isFlasque_iff.1 (ObjectProperty.prop_of_iso _
-      (HomologicalComplex.singleObjXSelf _ 0 F).symm (isFlasque_iff.2 ‹_›))
-  · have := (HomologicalComplex.isZero_single_obj_X (.up ℤ) 0 F n hn).injective
-    exact TauCeti.Topology.isFlasque_of_injective _
+    (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}).IsRightAcyclic F :=
+  Functor.isRightAcyclic_of_prop _ (isFlasque X _)
+    isFlasque_X₃_of_shortExact_addCommGrpCat shortExact_map_Γ_addCommGrpCat_of_isFlasque
+    (fun A _ ↦ isFlasque_iff.mpr (TauCeti.Topology.isFlasque_of_injective A))
+    (isFlasque_iff.mpr inferInstance)
 
 omit [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
   [HasDerivedCategory AddCommGrpCat.{u}] in

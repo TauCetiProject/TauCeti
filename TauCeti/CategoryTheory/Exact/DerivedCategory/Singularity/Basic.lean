@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Exact.HomologicalComplex.Projective.Basic
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.MappingCone
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Mk
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
+import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 
 /-!
 # The singularity category of an exact category
@@ -117,10 +118,8 @@ theorem boundedProjective_Q_obj_singleFunctor_obj (n : ℤ) {P : C} (hP : E.isPr
       ((HomotopyCategory.Bounded.singleFunctorCompιIso C n).app P ≪≫
         eqToIso (HomotopyCategory.quotient_obj_singleFunctors_obj C n P).symm ≪≫
         eqToIso (HomotopyCategory.Bounded.quotient_obj_obj C K).symm))⟩⟩
-  by_cases hk : k = n
-  · subst hk
-    exact E.isProjective.prop_of_iso (HomologicalComplex.singleObjXSelf _ k P).symm hP
-  · exact E.isProjective.prop_of_isZero (HomologicalComplex.isZero_single_obj_X _ n P k hk)
+  exact (HomologicalComplex.termsIn_iff.mp
+    ((HomologicalComplex.termsIn_single_iff (c := ComplexShape.up ℤ) (n := n)).mpr hP)) k
 
 instance : E.boundedProjective.ContainsZero where
   exists_zero := ⟨_, Functor.map_isZero _ (Functor.map_isZero _

@@ -236,4 +236,15 @@ instance {X : TopCat.{u}} {A : Type*} [Category* A] :
     (isFlasque X A).IsClosedUnderIsomorphisms where
   of_iso e h := @TopCat.Presheaf.IsFlasque.of_iso _ _ _ _ _ ((sheafToPresheaf _ _).mapIso e) h
 
+/-- The class of flasque sheaves of abelian groups is closed under cokernels of monomorphisms: in a
+short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` with `F₁` and `F₂` flasque, `F₃` is flasque. This is
+Mathlib's `TopCat.Sheaf.IsFlasque.of_shortExact_of_isFlasque₁₂` in the form required of an adapted
+class by `CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app`. -/
+theorem isFlasque_X₃_of_shortExact_addCommGrpCat {X : TopCat.{u}}
+    (S : ShortComplex (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})) (hS : S.ShortExact)
+    (h₁ : isFlasque X _ S.X₁) (h₂ : isFlasque X _ S.X₂) : isFlasque X _ S.X₃ :=
+  have : TopCat.Sheaf.IsFlasque S.X₁ := isFlasque_iff.mp h₁
+  have : TopCat.Sheaf.IsFlasque S.X₂ := isFlasque_iff.mp h₂
+  isFlasque_iff.mpr (TopCat.Sheaf.IsFlasque.of_shortExact_of_isFlasque₁₂ hS)
+
 end CategoryTheory.Sheaf
