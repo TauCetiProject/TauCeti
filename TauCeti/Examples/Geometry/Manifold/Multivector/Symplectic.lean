@@ -31,7 +31,9 @@ open MultivectorField SmoothTwoForm
 
 /-- The bivector field of the symplectic form `dx ∧ dp` is `∂_x ∧ ∂_p`. -/
 theorem toBivector_constSmooth_stdSymplecticForm :
-    (stdSymplecticForm (V := ℝ)).isNondegenerate_constSmooth.toBivector = planeBivector := by
+    (stdSymplecticForm (V := ℝ)).constSmooth.toBivector
+      (stdSymplecticForm (V := ℝ)).isNondegenerate_constSmooth.isInvertible_flat =
+        planeBivector := by
   ext z α
   -- The tangent space of the plane at `z` is `ℝ × ℝ` only by definition, so covectors are first
   -- regarded as functionals on `ℝ × ℝ`.
@@ -47,7 +49,8 @@ theorem toBivector_constSmooth_stdSymplecticForm :
     refine (hγ 0 w).trans ?_
     ring
   rw [← FinVec.etaExpand_eq α]
-  refine ((stdSymplecticForm (V := ℝ)).isNondegenerate_constSmooth.toBivector_apply_eq_neg
+  refine (toBivector_apply_eq_neg
+    (stdSymplecticForm (V := ℝ)).isNondegenerate_constSmooth.isInvertible_flat
     z (α 0) (α 1)).trans (Eq.trans ?_ (constWedge_apply _ _ z _).symm)
   rw [hinv]
   refine (congrArg Neg.neg (hγ 1 v)).trans ?_
@@ -59,7 +62,8 @@ theorem toBivector_constSmooth_stdSymplecticForm :
 /-- `{x, p} = 1` for the Poisson bracket of the symplectic form `dx ∧ dp`. -/
 example (z : ℝ × ℝ) :
     (stdSymplecticForm (V := ℝ)).constSmooth.poissonBracket planeX planeP z = 1 := by
-  rw [← (stdSymplecticForm (V := ℝ)).isNondegenerate_constSmooth.coe_toBivector_poissonBracket,
+  rw [← coe_toBivector_poissonBracket
+      (stdSymplecticForm (V := ℝ)).isNondegenerate_constSmooth.isInvertible_flat,
     toBivector_constSmooth_stdSymplecticForm, constWedge_poissonBracket_apply]
   simp
 

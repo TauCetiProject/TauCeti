@@ -13,17 +13,17 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Bracket
 /-!
 # Symplectic forms are nondegenerate Poisson bivector fields
 
-Let `σ` be a nondegenerate two-form on a finite-dimensional real manifold `M`, and `π` its bivector
-field, with `π♯ = -(σ♭)⁻¹` (`TauCeti.SmoothTwoForm.IsNondegenerate.toBivector`). With Hamiltonian
-vector fields given by `ι_{X_f} σ = df`, this sign gives `π♯df = -X_f`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.sharp_toBivector_mvfderivDerivation`), and the bracket
-`π(df, dg)` of smooth functions is the Poisson bracket `{f, g} = σ(X_f, X_g)` of `σ`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.coe_toBivector_poissonBracket`).
+Let `σ` be a two-form with invertible flat maps on a real manifold `M`, as for a nondegenerate form
+in finite dimension, and `π` its bivector field (`TauCeti.SmoothTwoForm.toBivector`), with
+`π(α, β) = σ((σ♭)⁻¹ α, (σ♭)⁻¹ β)`. With Hamiltonian vector fields given by `ι_{X_f} σ = df`, the
+bracket `π(df, dg)` of smooth functions is the Poisson bracket `{f, g} = σ(X_f, X_g)` of `σ`
+(`TauCeti.SmoothTwoForm.coe_toBivector_poissonBracket`).
 
-On a Hausdorff manifold, `dσ = 0` exactly when `[π, π] = 0`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.isPoisson_toBivector_iff`), since both say that the bracket
-satisfies the Jacobi identity. So symplectic forms are the same as nondegenerate Poisson bivector
-fields (`TauCeti.SmoothTwoForm.symplecticEquivPoisson`).
+Let `M` be finite-dimensional. Then `π♯ = -(σ♭)⁻¹`, and so `π♯df = -X_f`
+(`TauCeti.SmoothTwoForm.sharp_toBivector_mvfderivDerivation`). If `M` is Hausdorff, then `dσ = 0`
+exactly when `[π, π] = 0` (`TauCeti.SmoothTwoForm.isPoisson_toBivector_iff`), since both say that
+the bracket satisfies the Jacobi identity. So symplectic forms are the same as nondegenerate Poisson
+bivector fields (`TauCeti.SmoothTwoForm.symplecticEquivPoisson`).
 
 ## References
 
@@ -40,7 +40,7 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M]
 
@@ -48,47 +48,51 @@ namespace SmoothTwoForm
 
 variable {σ : SmoothTwoForm I M}
 
+/-- **The bracket of the bivector field of a two-form is its Poisson bracket**:
+`π(df, dg) = σ(X_f, X_g)`, for a two-form with invertible flat maps. -/
+@[simp]
+theorem coe_toBivector_poissonBracket (hσ : ∀ x, (σ.flat x).IsInvertible)
+    (f g : C^∞⟮I, M; ℝ⟯) : ⇑((σ.toBivector hσ).poissonBracket f g) = σ.poissonBracket f g := by
+  funext x
+  rw [MultivectorField.poissonBracket_apply, toBivector_apply, poissonBracket_def,
+    hamiltonianVectorField_def, hamiltonianVectorField_def]
+
+variable [FiniteDimensional ℝ E]
+
 /-- The sharp map of the bivector field of a nondegenerate two-form takes `df` to `-X_f`, where
 `X_f` is the Hamiltonian vector field, `ι_{X_f} σ = df`. -/
-theorem IsNondegenerate.sharp_toBivector_mvfderivDerivation (h : σ.IsNondegenerate)
+theorem sharp_toBivector_mvfderivDerivation (hσ : ∀ x, (σ.flat x).IsInvertible)
     (f : C^∞⟮I, M; ℝ⟯) (x : M) :
-    h.toBivector.sharp (mvfderivDerivation I M f) x = -σ.hamiltonianVectorField f x := by
-  rw [h.sharp_toBivector_apply, mvfderivDerivation_apply, hamiltonianVectorField_def]
-
-/-- **The bracket of the bivector field of a nondegenerate two-form is its Poisson bracket**:
-`π(df, dg) = σ(X_f, X_g)`. -/
-@[simp]
-theorem IsNondegenerate.coe_toBivector_poissonBracket (h : σ.IsNondegenerate)
-    (f g : C^∞⟮I, M; ℝ⟯) : ⇑(h.toBivector.poissonBracket f g) = σ.poissonBracket f g := by
-  funext x
-  rw [MultivectorField.poissonBracket_apply, h.toBivector_apply, poissonBracket_def,
-    hamiltonianVectorField_def, hamiltonianVectorField_def]
+    (σ.toBivector hσ).sharp (mvfderivDerivation I M f) x = -σ.hamiltonianVectorField f x := by
+  rw [sharp_toBivector_apply, mvfderivDerivation_apply, hamiltonianVectorField_def]
 
 variable [T2Space M]
 
 /-- **The bivector field of a nondegenerate two-form is Poisson exactly when the form is closed**:
 `[π, π] = 0` if and only if `dσ = 0`. -/
 @[simp]
-theorem IsNondegenerate.isPoisson_toBivector_iff (h : σ.IsNondegenerate) :
-    h.toBivector.IsPoisson ↔ σ.IsClosed := by
-  rw [MultivectorField.isPoisson_iff_jacobi, h.isClosed_iff_jacobi]
+theorem isPoisson_toBivector_iff (hσ : ∀ x, (σ.flat x).IsInvertible) :
+    (σ.toBivector hσ).IsPoisson ↔ σ.IsClosed := by
+  rw [MultivectorField.isPoisson_iff_jacobi,
+    (isNondegenerate_iff_isInvertible_flat.2 hσ).isClosed_iff_jacobi]
   simp only [ContMDiffMap.ext_iff, ContMDiffMap.coe_add, Pi.add_apply,
-    h.coe_toBivector_poissonBracket, ContMDiffMap.coe_zero, Pi.zero_apply]
+    coe_toBivector_poissonBracket, ContMDiffMap.coe_zero, Pi.zero_apply]
 
 /-- The bivector field of a symplectic form is Poisson. -/
 theorem IsSymplectic.isPoisson_toBivector (h : σ.IsSymplectic) :
-    h.isNondegenerate.toBivector.IsPoisson :=
-  h.isNondegenerate.isPoisson_toBivector_iff.2 h.isClosed
+    (σ.toBivector h.isNondegenerate.isInvertible_flat).IsPoisson :=
+  (isPoisson_toBivector_iff _).2 h.isClosed
 
 end SmoothTwoForm
 
-variable [T2Space M]
+variable [FiniteDimensional ℝ E] [T2Space M]
 
 /-- The two-form of a nondegenerate bivector field `π` is closed exactly when `π` is Poisson. -/
 @[simp]
 theorem MultivectorField.IsNondegenerate.isClosed_toTwoForm_iff {π : MultivectorField I M 2}
     (h : π.IsNondegenerate) : h.toTwoForm.IsClosed ↔ π.IsPoisson := by
-  rw [← h.isNondegenerate_toTwoForm.isPoisson_toBivector_iff, h.toBivector_toTwoForm]
+  rw [← SmoothTwoForm.isPoisson_toBivector_iff h.isNondegenerate_toTwoForm.isInvertible_flat,
+    h.toBivector_toTwoForm]
 
 /-- The two-form of a nondegenerate Poisson bivector field is symplectic. -/
 theorem MultivectorField.IsPoisson.isSymplectic_toTwoForm {π : MultivectorField I M 2}
@@ -101,17 +105,18 @@ variable (I M) in
 def SmoothTwoForm.symplecticEquivPoisson :
     {σ : SmoothTwoForm I M // σ.IsSymplectic} ≃
       {π : MultivectorField I M 2 // π.IsPoisson ∧ π.IsNondegenerate} where
-  toFun σ := ⟨σ.property.isNondegenerate.toBivector, σ.property.isPoisson_toBivector,
-    σ.property.isNondegenerate.isNondegenerate_toBivector⟩
+  toFun σ := ⟨σ.val.toBivector σ.property.isNondegenerate.isInvertible_flat,
+    σ.property.isPoisson_toBivector, isNondegenerate_toBivector _⟩
   invFun π := ⟨π.property.2.toTwoForm, π.property.1.isSymplectic_toTwoForm π.property.2⟩
-  left_inv σ := Subtype.ext σ.property.isNondegenerate.toTwoForm_toBivector
+  left_inv σ := Subtype.ext
+    (toTwoForm_toBivector σ.property.isNondegenerate.isInvertible_flat)
   right_inv π := Subtype.ext π.property.2.toBivector_toTwoForm
 
 @[simp]
 theorem SmoothTwoForm.coe_symplecticEquivPoisson_apply
     (σ : {σ : SmoothTwoForm I M // σ.IsSymplectic}) :
     (symplecticEquivPoisson I M σ : MultivectorField I M 2) =
-      σ.property.isNondegenerate.toBivector :=
+      σ.val.toBivector σ.property.isNondegenerate.isInvertible_flat :=
   (rfl)
 
 @[simp]

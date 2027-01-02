@@ -491,8 +491,8 @@ theorem reducedPoissonBracket_jacobi (hσ : σ.IsSymplectic)
       h.reducedPoissonBracket_mk hnd hσG hf₁ hf₁G hF₁ h₂₃ h₂₃G H₂₃,
       h.reducedPoissonBracket_mk hnd hσG hf₂ hf₂G hF₂ h₃₁ h₃₁G H₃₁,
       h.reducedPoissonBracket_mk hnd hσG hf₃ hf₃G hF₃ h₁₂ h₁₂G H₁₂]
-    exact hnd.poissonBracket_jacobi hσ.isClosed (hf₁.of_le (by simp)) (hf₂.of_le (by simp))
-      (hf₃.of_le (by simp)) x
+    exact poissonBracket_jacobi hσ.isClosed (hf₁.of_le (by simp)).contMDiffAt
+      (hf₂.of_le (by simp)).contMDiffAt (hf₃.of_le (by simp)).contMDiffAt
   -- If one of the functions is not smooth, every term is `0`.
   simp only [not_and_or] at hF
   rcases hF with hF | hF | hF <;>

@@ -38,7 +38,7 @@ bundle of bilinear maps is itself a `C^n` section of the alternating-map bundle
 (`TauCeti.contMDiffAt_continuousAlternatingMap_bundle_of_bilinear`). This lets a two-form be
 built from a smooth bilinear tensor field without repeating a coordinate computation. Conversely,
 the bilinear maps given by a `C^n` family of alternating maps of two vectors are a `C^n` family
-(`TauCeti.contMDiffAt_bilinear_of_continuousAlternatingMap_bundle`). For the tangent bundle these
+(`ContMDiffAt.bilinear_of_continuousAlternatingMap_bundle`). For the tangent bundle these
 are the flat maps of a two-form.
 
 Given a `C^n` fibrewise bilinear pairing of target bundles, the fibrewise paired wedge of two `C^n`
@@ -209,7 +209,7 @@ section Bilinear
 /-- A family of bilinear maps along a map `b : N → B` whose values are given by a `C^n` family of
 alternating maps of two vectors is a `C^n` family of bilinear maps. This is the converse of
 `TauCeti.contMDiffAt_continuousAlternatingMap_bundle_of_bilinear`, along a map. -/
-theorem contMDiffAt_bilinear_of_continuousAlternatingMap_bundle
+theorem _root_.ContMDiffAt.bilinear_of_continuousAlternatingMap_bundle
     [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E₂ x)]
     {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace 𝕜 EN] [TopologicalSpace HN]
     {J : ModelWithCorners 𝕜 EN HN} [TopologicalSpace N] [ChartedSpace HN N] {b : N → B}

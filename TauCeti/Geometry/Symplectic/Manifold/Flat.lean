@@ -178,8 +178,8 @@ theorem contMDiffAt_sectionAlong_flatL {EN HN N : Type*} [NormedAddCommGroup EN]
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (b m)
         (ContinuousAlternatingMap.flatL ℝ E ℝ (σ m))) m₀ :=
   -- The tangent space is the model space `E`, over which `flatL` is typed.
-  contMDiffAt_bilinear_of_continuousAlternatingMap_bundle (E₁ := (TangentSpace I : M → Type _))
-    (E₂ := Trivial M ℝ) hσ fun m ↦ ContinuousAlternatingMap.flatL_apply_apply (E := E) (σ m)
+  hσ.bilinear_of_continuousAlternatingMap_bundle (E₁ := (TangentSpace I : M → Type _))
+    (E₂ := Trivial M ℝ) fun m ↦ ContinuousAlternatingMap.flatL_apply_apply (E := E) (σ m)
 
 /-- **Flat maps of a smooth family of smooth two-forms.** Let `σ m` be smooth two-forms on `M`
 depending on a parameter `m ∈ N`, and let `b : N → M`. If the values `(σ m)_(b m)` depend `C^n` on

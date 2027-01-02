@@ -18,17 +18,17 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 /-!
 # Nondegenerate bivector fields and nondegenerate two-forms
 
-A bivector field `π` on a finite-dimensional real manifold is *nondegenerate*
-(`TauCeti.MultivectorField.IsNondegenerate`) when at every point only the zero covector pairs to
-zero with every covector, that is, when `π♯ : T*M → TM`, `β(π♯α) = π(α, β)`, is invertible.
-Nondegenerate bivector fields are the same as nondegenerate two-forms, through
+On a finite-dimensional real manifold, nondegenerate bivector fields `π`
+(`TauCeti.MultivectorField.IsNondegenerate`) are the same as nondegenerate two-forms `σ`, through
 
-`π♯ = -(σ♭)⁻¹`, where `σ♭ v = σ(v, ·)`:
+`π♯ = -(σ♭)⁻¹`, where `β(π♯α) = π(α, β)` and `σ♭ v = σ(v, ·)`:
 
-* a nondegenerate two-form `σ` has the bivector field
-  `TauCeti.SmoothTwoForm.IsNondegenerate.toBivector`, with `π(α, β) = σ((σ♭)⁻¹ α, (σ♭)⁻¹ β)`, whose
-  sharp map is `-(σ♭)⁻¹` (`TauCeti.SmoothTwoForm.IsNondegenerate.sharp_toBivector_apply`);
-* a nondegenerate bivector field `π` has the two-form
+* a two-form `σ` with invertible flat maps, on a manifold modelled on any normed space, has the
+  nondegenerate bivector field `TauCeti.SmoothTwoForm.toBivector`, with
+  `π(α, β) = σ((σ♭)⁻¹ α, (σ♭)⁻¹ β) = -β((σ♭)⁻¹ α)`. In finite dimension every nondegenerate
+  two-form has invertible flat maps, and the sharp map of its bivector field is `-(σ♭)⁻¹`
+  (`TauCeti.SmoothTwoForm.sharp_toBivector_apply`);
+* a nondegenerate bivector field `π` in finite dimension has the two-form
   `TauCeti.MultivectorField.IsNondegenerate.toTwoForm`, whose flat map takes `π♯α` to `-α`
   (`TauCeti.MultivectorField.IsNondegenerate.flat_toTwoForm_sharp`);
 * the two constructions are inverse to each other
@@ -59,34 +59,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 local notation "Ω¹" => Cₛ^∞⟮I; E →L[ℝ] ℝ, fun x : M ↦ TangentSpace I x →L[ℝ] ℝ⟯
 
-/-! ### Nondegenerate bivector fields -/
-
 namespace MultivectorField
 
-omit [FiniteDimensional ℝ E] in
-/-- A bivector field `π` is *nondegenerate* when at every point `x` the only covector `α` with
-`π x (α, β) = 0` for every covector `β` is zero. -/
-def IsNondegenerate [IsManifold I 1 M] (π : MultivectorField I M 2) : Prop :=
-  ∀ (x : M) (α : TangentSpace I x →L[ℝ] ℝ), (∀ β, π x ![α, β] = 0) → α = 0
-
-omit [FiniteDimensional ℝ E] in
-/-- The defining condition of a nondegenerate bivector field. -/
-theorem isNondegenerate_iff [IsManifold I 1 M] {π : MultivectorField I M 2} :
-    π.IsNondegenerate ↔
-      ∀ (x : M) (α : TangentSpace I x →L[ℝ] ℝ), (∀ β, π x ![α, β] = 0) → α = 0 :=
-  Iff.rfl
-
 variable [IsManifold I ∞ M] {π : MultivectorField I M 2}
-
-/-- For a nondegenerate bivector field `π`, the vector field `π♯α` vanishes exactly where the
-covector field `α` does. -/
-theorem IsNondegenerate.sharp_apply_eq_zero_iff (h : π.IsNondegenerate) {α : Ω¹} {x : M} :
-    π.sharp α x = 0 ↔ α x = 0 := by
-  refine ⟨fun hα ↦ h x _ fun β ↦ by rw [← apply_sharp_apply, hα, map_zero], fun hα ↦ ?_⟩
-  have : SeparatingDual ℝ (TangentSpace I x) := inferInstanceAs (SeparatingDual ℝ E)
-  refine (SeparatingDual.eq_zero_iff_forall_dual_eq_zero (R := ℝ) _).2 fun β ↦ ?_
-  rw [apply_sharp_apply]
-  exact (π x).map_coord_zero 0 hα
 
 /-! ### The two-form of a nondegenerate bivector field -/
 
@@ -101,18 +76,13 @@ private theorem flatAt_apply (π : MultivectorField I M 2) (x : M)
     (α β : TangentSpace I x →L[ℝ] ℝ) : π.flatAt x α β = π x ![α, β] :=
   ContinuousAlternatingMap.flatL_apply_apply (E := E →L[ℝ] ℝ) (π x) α β
 
-/-- At every point, each covector `α` has a vector `π♯α` with `β(π♯α) = π(α, β)`. -/
-private theorem exists_forall_apply_eq (π : MultivectorField I M 2) (x : M)
-    (α : TangentSpace I x →L[ℝ] ℝ) : ∃ v : TangentSpace I x, ∀ β, β v = π x ![α, β] :=
-  ⟨(bundleDoubleDualEquiv (𝕜 := ℝ) (F := E) (TangentSpace I : M → Type _) x).symm
-    (π.flatAt x α), fun β ↦ by rw [apply_bundleDoubleDualEquiv_symm, flatAt_apply]⟩
-
 private theorem IsNondegenerate.isInvertible_flatAt (h : π.IsNondegenerate) (x : M) :
     (π.flatAt x).IsInvertible := by
   have : FiniteDimensional ℝ (TangentSpace I x →L[ℝ] ℝ) :=
     inferInstanceAs (FiniteDimensional ℝ (E →L[ℝ] ℝ))
   refine ContinuousLinearMap.isInvertible_of_injective
-    ((injective_iff_map_eq_zero _).2 fun α hα ↦ h x α fun β ↦ ?_)
+    ((injective_iff_map_eq_zero _).2 fun α hα ↦
+      MultivectorField.isNondegenerate_iff.1 h x α fun β ↦ ?_)
   rw [← flatAt_apply, hα, zero_apply]
 
 /-- The linear map `(π♯)⁻¹ : T_x M → T*_x M` of a nondegenerate bivector field. -/
@@ -132,9 +102,9 @@ private theorem IsNondegenerate.contMDiff_sharpInverseAt (h : π.IsNondegenerate
     (E₁ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
     (E₂ := fun x : M ↦ StrongDual ℝ (StrongDual ℝ (TangentSpace I x)))
     (b := fun x : M ↦ x) (ϕ := π.flatAt) (IM := I) (IB := I) (n := ∞)
-    (fun x ↦ contMDiffAt_bilinear_of_continuousAlternatingMap_bundle (b := fun x ↦ x)
+    (fun x ↦ (π.contMDiff x).bilinear_of_continuousAlternatingMap_bundle (b := fun x ↦ x)
       (E₁ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (E₂ := Trivial M ℝ)
-      (α := fun x ↦ π x) (β := π.flatAt) (π.contMDiff x) π.flatAt_apply)
+      (α := fun x ↦ π x) (β := π.flatAt) π.flatAt_apply)
     h.isInvertible_flatAt
   exact hπ.clm_bundle_comp (contMDiff_bundleDoubleDual (TangentSpace I : M → Type _))
 
@@ -192,6 +162,13 @@ theorem IsNondegenerate.eval₂_toTwoForm_sharp (h : π.IsNondegenerate) (α β 
   rw [← SmoothTwoForm.flat_apply, h.flat_toTwoForm_sharp, neg_apply, apply_sharp_apply]
   exact ((π x).apply_vecCons_swap _ _).symm
 
+/-- The simp normal form of `eval₂_toTwoForm_sharp`, with `eval₂` unfolded:
+`σ(π♯α, π♯β) = π(α, β)`. -/
+@[simp]
+theorem IsNondegenerate.toTwoForm_val_apply_sharp (h : π.IsNondegenerate) (α β : Ω¹) (x : M) :
+    h.toTwoForm.val x ![π.sharp α x, π.sharp β x] = π x ![α x, β x] := by
+  rw [← SmoothBundleForm.eval₂_apply, h.eval₂_toTwoForm_sharp]
+
 /-- The two-form of a nondegenerate bivector field is nondegenerate. -/
 theorem IsNondegenerate.isNondegenerate_toTwoForm (h : π.IsNondegenerate) :
     h.toTwoForm.IsNondegenerate := by
@@ -206,70 +183,79 @@ theorem IsNondegenerate.isNondegenerate_toTwoForm (h : π.IsNondegenerate) :
 
 end MultivectorField
 
-/-! ### The bivector field of a nondegenerate two-form -/
+/-! ### The bivector field of a two-form with invertible flat maps -/
 
 namespace SmoothTwoForm
 
 variable [IsManifold I ∞ M] {σ : SmoothTwoForm I M}
 
-/-- **The bivector field of a nondegenerate two-form** `σ`: the bivector field `π` with
-`π(α, β) = σ((σ♭)⁻¹ α, (σ♭)⁻¹ β)` for covectors `α`, `β`. Its sharp map is `π♯ = -(σ♭)⁻¹`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.sharp_toBivector_apply`). -/
-def IsNondegenerate.toBivector (h : σ.IsNondegenerate) : MultivectorField I M 2 :=
-  ContMDiffSection.compContinuousLinearMap (V₃ := Trivial M ℝ) σ.toContMDiffSection
-    ⟨fun x ↦ (σ.flat x).inverse, contMDiff_inverse_flat h.isInvertible_flat⟩
+section IsInvertible
 
-/-- The bivector field of a nondegenerate two-form `σ` takes covectors `α`, `β` to
+omit [FiniteDimensional ℝ E]
+
+variable (hσ : ∀ x, (σ.flat x).IsInvertible)
+
+variable (σ) in
+/-- **The bivector field of a two-form** `σ` whose flat maps are invertible, as for a nondegenerate
+form in finite dimension (`TauCeti.SmoothTwoForm.IsNondegenerate.isInvertible_flat`) or a strongly
+nondegenerate form on a Banach manifold: the bivector field `π` with
+`π(α, β) = σ((σ♭)⁻¹ α, (σ♭)⁻¹ β)` for covectors `α`, `β`. In finite dimension its sharp map is
+`π♯ = -(σ♭)⁻¹` (`TauCeti.SmoothTwoForm.sharp_toBivector_apply`). -/
+def toBivector : MultivectorField I M 2 :=
+  ContMDiffSection.compContinuousLinearMap (V₃ := Trivial M ℝ) σ.toContMDiffSection
+    ⟨fun x ↦ (σ.flat x).inverse, fun x ↦
+      have := σ.completeSpace_of_isInvertible_flat (hσ x)
+      contMDiffAt_inverse_flat (hσ x)⟩
+
+/-- The bivector field of a two-form `σ` with invertible flat maps takes covectors `α`, `β` to
 `σ((σ♭)⁻¹ α, (σ♭)⁻¹ β)`. -/
-theorem IsNondegenerate.toBivector_apply (h : σ.IsNondegenerate) (x : M)
-    (α β : TangentSpace I x →L[ℝ] ℝ) :
-    h.toBivector x ![α, β] =
+theorem toBivector_apply (x : M) (α β : TangentSpace I x →L[ℝ] ℝ) :
+    σ.toBivector hσ x ![α, β] =
       SmoothBundleForm.eval₂ σ x ((σ.flat x).inverse α) ((σ.flat x).inverse β) := by
-  have hσ : σ.toContMDiffSection x = σ.val x := SmoothForm.toContMDiffSection_apply σ x
-  have hx : h.toBivector x = (σ.val x).compContinuousLinearMap (σ.flat x).inverse := by
-    rw [← hσ]
+  have h : σ.toContMDiffSection x = σ.val x := SmoothForm.toContMDiffSection_apply σ x
+  have hx : σ.toBivector hσ x = (σ.val x).compContinuousLinearMap (σ.flat x).inverse := by
+    rw [← h]
     exact ContMDiffSection.compContinuousLinearMap_apply ..
   rw [hx, ContinuousAlternatingMap.compContinuousLinearMap_apply, Matrix.comp_vec2,
     SmoothBundleForm.eval₂_apply]
 
-/-- The bivector field of a nondegenerate two-form `σ` takes covectors `α`, `β` to
+/-- The bivector field of a two-form `σ` with invertible flat maps takes covectors `α`, `β` to
 `-β((σ♭)⁻¹ α)`. -/
-theorem IsNondegenerate.toBivector_apply_eq_neg (h : σ.IsNondegenerate) (x : M)
-    (α β : TangentSpace I x →L[ℝ] ℝ) :
-    h.toBivector x ![α, β] = -β ((σ.flat x).inverse α) := by
-  rw [h.toBivector_apply, SmoothBundleForm.eval₂_swap, ← flat_apply,
-    (h.isInvertible_flat x).self_apply_inverse]
-
-/-- **The sharp map of the bivector field of a nondegenerate two-form** is `π♯ = -(σ♭)⁻¹`. -/
 @[simp]
-theorem IsNondegenerate.sharp_toBivector_apply (h : σ.IsNondegenerate) (α : Ω¹) (x : M) :
-    h.toBivector.sharp α x = -(σ.flat x).inverse (α x) := by
-  have : SeparatingDual ℝ (TangentSpace I x) := inferInstanceAs (SeparatingDual ℝ E)
-  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun β ↦ ?_
-  rw [MultivectorField.apply_sharp_apply, h.toBivector_apply_eq_neg, map_neg]
+theorem toBivector_apply_eq_neg (x : M) (α β : TangentSpace I x →L[ℝ] ℝ) :
+    σ.toBivector hσ x ![α, β] = -β ((σ.flat x).inverse α) := by
+  rw [toBivector_apply, SmoothBundleForm.eval₂_swap, ← flat_apply, (hσ x).self_apply_inverse]
 
-/-- The bivector field of a nondegenerate two-form is nondegenerate. -/
-theorem IsNondegenerate.isNondegenerate_toBivector (h : σ.IsNondegenerate) :
-    h.toBivector.IsNondegenerate := by
-  intro x α hα
+/-- The bivector field of a two-form with invertible flat maps is nondegenerate. -/
+theorem isNondegenerate_toBivector : (σ.toBivector hσ).IsNondegenerate := by
+  refine MultivectorField.isNondegenerate_iff.2 fun x α hα ↦ ?_
   have : SeparatingDual ℝ (TangentSpace I x) := inferInstanceAs (SeparatingDual ℝ E)
   have h0 : (σ.flat x).inverse α = 0 :=
     (SeparatingDual.eq_zero_iff_forall_dual_eq_zero (R := ℝ) _).2 fun β ↦ by
-      rw [← neg_eq_zero, ← h.toBivector_apply_eq_neg, hα]
-  rw [← (h.isInvertible_flat x).self_apply_inverse α, h0, map_zero]
+      rw [← neg_eq_zero, ← toBivector_apply_eq_neg hσ, hα]
+  rw [← (hσ x).self_apply_inverse α, h0, map_zero]
+
+end IsInvertible
+
+/-- **The sharp map of the bivector field of a nondegenerate two-form** is `π♯ = -(σ♭)⁻¹`. -/
+@[simp]
+theorem sharp_toBivector_apply (hσ : ∀ x, (σ.flat x).IsInvertible) (α : Ω¹) (x : M) :
+    (σ.toBivector hσ).sharp α x = -(σ.flat x).inverse (α x) := by
+  have : SeparatingDual ℝ (TangentSpace I x) := inferInstanceAs (SeparatingDual ℝ E)
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun β ↦ ?_
+  rw [MultivectorField.apply_sharp_apply, toBivector_apply_eq_neg, map_neg]
 
 /-! ### The two constructions are inverse to each other -/
 
 /-- The two-form of the bivector field of a nondegenerate two-form `σ` is `σ`. -/
 @[simp]
-theorem IsNondegenerate.toTwoForm_toBivector (h : σ.IsNondegenerate) :
-    h.isNondegenerate_toBivector.toTwoForm = σ := by
+theorem toTwoForm_toBivector (hσ : ∀ x, (σ.flat x).IsInvertible) :
+    (isNondegenerate_toBivector hσ).toTwoForm = σ := by
   refine SmoothBundleForm.ext fun x v ↦ ?_
   have hv (β : TangentSpace I x →L[ℝ] ℝ) :
-      β (v 0) = h.toBivector x ![-σ.flat x (v 0), β] := by
-    rw [h.toBivector_apply_eq_neg, map_neg, map_neg, neg_neg,
-      (h.isInvertible_flat x).inverse_apply_self]
-  have hflat := h.isNondegenerate_toBivector.flat_toTwoForm_eq_neg hv
+      β (v 0) = σ.toBivector hσ x ![-σ.flat x (v 0), β] := by
+    rw [toBivector_apply_eq_neg, map_neg, map_neg, neg_neg, (hσ x).inverse_apply_self]
+  have hflat := (isNondegenerate_toBivector hσ).flat_toTwoForm_eq_neg hv
   rw [neg_neg] at hflat
   have h2 := congr($hflat (v 1))
   rw [flat_apply, flat_apply, SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply] at h2
@@ -281,14 +267,14 @@ end SmoothTwoForm
 @[simp]
 theorem MultivectorField.IsNondegenerate.toBivector_toTwoForm [IsManifold I ∞ M]
     {π : MultivectorField I M 2} (h : π.IsNondegenerate) :
-    h.isNondegenerate_toTwoForm.toBivector = π := by
+    h.toTwoForm.toBivector h.isNondegenerate_toTwoForm.isInvertible_flat = π := by
   ext x v
   obtain ⟨w, hw⟩ := π.exists_forall_apply_eq x (v 0)
   have hinv : (h.toTwoForm.flat x).inverse (v 0) = -w := by
     rw [(h.isNondegenerate_toTwoForm.isInvertible_flat x).inverse_apply_eq, map_neg,
       h.flat_toTwoForm_eq_neg hw, neg_neg]
   have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-  rw [hv, h.isNondegenerate_toTwoForm.toBivector_apply_eq_neg, hinv, map_neg, neg_neg, hw]
+  rw [hv, SmoothTwoForm.toBivector_apply_eq_neg, hinv, map_neg, neg_neg, hw]
 
 variable (I M) in
 /-- **Nondegenerate two-forms are the same as nondegenerate bivector fields**, through
@@ -296,15 +282,16 @@ variable (I M) in
 def SmoothTwoForm.nondegenerateEquivBivector [IsManifold I ∞ M] :
     {σ : SmoothTwoForm I M // σ.IsNondegenerate} ≃
       {π : MultivectorField I M 2 // π.IsNondegenerate} where
-  toFun σ := ⟨σ.property.toBivector, σ.property.isNondegenerate_toBivector⟩
+  toFun σ := ⟨σ.val.toBivector σ.property.isInvertible_flat, isNondegenerate_toBivector _⟩
   invFun π := ⟨π.property.toTwoForm, π.property.isNondegenerate_toTwoForm⟩
-  left_inv σ := Subtype.ext σ.property.toTwoForm_toBivector
+  left_inv σ := Subtype.ext (toTwoForm_toBivector σ.property.isInvertible_flat)
   right_inv π := Subtype.ext π.property.toBivector_toTwoForm
 
 @[simp]
 theorem SmoothTwoForm.coe_nondegenerateEquivBivector_apply [IsManifold I ∞ M]
     (σ : {σ : SmoothTwoForm I M // σ.IsNondegenerate}) :
-    (nondegenerateEquivBivector I M σ : MultivectorField I M 2) = σ.property.toBivector :=
+    (nondegenerateEquivBivector I M σ : MultivectorField I M 2) =
+      σ.val.toBivector σ.property.isInvertible_flat :=
   (rfl)
 
 @[simp]

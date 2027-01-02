@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.SymplecticVectorField
 import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Symplectic.Manifold.StronglyNondegenerate
+import TauCeti.Topology.VectorBundle.Hom
 
 /-!
 # Lie brackets of Hamiltonian vector fields
@@ -48,29 +50,36 @@ says
 
 (`TauCeti.SmoothTwoForm.hamiltonianVectorField_poissonBracket_of_isInvertible`): the map
 `f ↦ -X_f` takes Poisson brackets to Lie brackets of vector fields. It gives the identity
-`{f, {g, k}} = {{f, g}, k} - {{f, k}, g}` and the **Jacobi identity**
-`{f, {g, k}} + {g, {k, f}} + {k, {f, g}} = 0` for `C²` functions
-(`TauCeti.SmoothTwoForm.poissonBracket_poissonBracket_of_isInvertible` and
-`TauCeti.SmoothTwoForm.poissonBracket_jacobi_of_isInvertible`). The same identity shows that
-the Hamiltonian vector fields of two functions commute at every point near which the functions
+`{f, {g, k}} = {{f, g}, k} - {{f, k}, g}` for `C²` functions
+(`TauCeti.SmoothTwoForm.poissonBracket_poissonBracket_of_isInvertible`). The same identity shows
+that the Hamiltonian vector fields of two functions commute at every point near which the functions
 Poisson-commute
 (`TauCeti.SmoothTwoForm.mlieBracket_hamiltonianVectorField_eq_zero_of_isInvertible`). For a
 nondegenerate form on a finite-dimensional manifold the flat maps are invertible, which gives the
 forms `TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_poissonBracket`,
-`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_poissonBracket`,
-`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_jacobi` and
+`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_poissonBracket` and
 `TauCeti.SmoothTwoForm.IsNondegenerate.mlieBracket_hamiltonianVectorField_eq_zero`.
 
-If `σ` is not assumed closed, the Jacobi identity fails by the exterior derivative of `σ`. For
-Hamiltonian vector fields `X`, `Y`, `Z` of any two-form,
-`dσ(X, Y, Z) = -(X(σ(Y, Z)) + Y(σ(Z, X)) + Z(σ(X, Y)))`
-(`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.mextDeriv_apply`). If every flat map of `σ` is
-invertible, then `dσ(X_f, X_g, X_k) = {f, {g, k}} + {g, {k, f}} + {k, {f, g}}`
-(`TauCeti.SmoothTwoForm.mextDeriv_apply_hamiltonianVectorField_of_isInvertible`, with the
-finite-dimensional form
-`TauCeti.SmoothTwoForm.IsNondegenerate.mextDeriv_apply_hamiltonianVectorField`). So a nondegenerate
-form on a finite-dimensional Hausdorff manifold is closed exactly when its Poisson bracket satisfies
-the Jacobi identity (`TauCeti.SmoothTwoForm.IsNondegenerate.isClosed_iff_jacobi`).
+The Jacobi identity comes from a formula for the exterior derivative of a two-form `σ` which is not
+assumed closed or nondegenerate. Let the model space be complete, and let `X` and `Y` be Hamiltonian
+vector fields of `f` and `g` near `x`, differentiable at `x`, with `f` and `g` of class `C²` at `x`.
+Then `dσ(X, Y, v) = -d(σ(X, Y))(v) - σ([X, Y], v)` for every tangent vector `v` at `x`
+(`TauCeti.SmoothTwoForm.mextDeriv_apply_of_eventually_flat_eq`). If `Z` is a Hamiltonian vector
+field near `x` of a function of class `C²` at `x`, then
+`dσ(X, Y, Z) = -(X(σ(Y, Z)) + Y(σ(Z, X)) + Z(σ(X, Y)))` at `x`
+(`TauCeti.SmoothTwoForm.mextDeriv_apply_eq_neg_add_of_eventually_flat_eq`, and
+`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.mextDeriv_apply` for fields which are Hamiltonian
+everywhere). On any model space, it follows that at every point where `f`, `g`, `k` are of class
+`C²`
+
+`dσ(X_f, X_g, X_k) = {f, {g, k}} + {g, {k, f}} + {k, {f, g}}`
+
+(`TauCeti.SmoothTwoForm.mextDeriv_apply_hamiltonianVectorField`), where both sides vanish if the
+flat map of `σ` is not invertible there. So the Poisson bracket of a closed form satisfies the
+**Jacobi identity** `{f, {g, k}} + {g, {k, f}} + {k, {f, g}} = 0`
+(`TauCeti.SmoothTwoForm.poissonBracket_jacobi`), and a nondegenerate form on a finite-dimensional
+Hausdorff manifold is closed exactly when its Poisson bracket of smooth functions satisfies it
+(`TauCeti.SmoothTwoForm.IsNondegenerate.isClosed_iff_jacobi`).
 
 ## References
 
@@ -97,6 +106,95 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   {σ : SmoothTwoForm I M} {f g : M → ℝ} {X Y : (x : M) → TangentSpace I x} {x : M}
 
+/-! ### The exterior derivative on Hamiltonian vector fields -/
+
+section ExteriorDerivative
+
+variable [CompleteSpace E]
+
+/-- **The exterior derivative of a two-form on two Hamiltonian vector fields.** Let `σ` be a
+two-form, not assumed closed or nondegenerate, and let `X`, `Y` be vector fields with `ι_X σ = df`
+and `ι_Y σ = dg` near `x`, with `f`, `g` of class `C²` at `x` and `X`, `Y` differentiable at `x`.
+Then `dσ(X, Y, v) = -d(σ(X, Y))(v) - σ([X, Y], v)` for every tangent vector `v` at `x`. -/
+theorem mextDeriv_apply_of_eventually_flat_eq
+    (hX : ∀ᶠ y in 𝓝 x, σ.flat y (X y) = mvfderiv I f y)
+    (hY : ∀ᶠ y in 𝓝 x, σ.flat y (Y y) = mvfderiv I g y)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hg : ContMDiffAt I 𝓘(ℝ) 2 g x)
+    (hX' : MDifferentiableAt I I.tangent (fun y ↦ (X y : TangentBundle I M)) x)
+    (hY' : MDifferentiableAt I I.tangent (fun y ↦ (Y y : TangentBundle I M)) x)
+    (v : TangentSpace I x) :
+    mextDeriv σ.val x ![X x, Y x, v] =
+      -mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (Y y)) x v -
+        SmoothBundleForm.eval₂ σ x (mlieBracket I X Y x) v := by
+  have h2 : minSmoothness ℝ 2 ≤ (2 : ℕ∞ω) := by simp
+  have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
+  -- Extend `v` to a vector field `W` and evaluate `dσ(X, Y, W)` by the invariant formula.
+  set W : (y : M) → TangentSpace I y := FiberBundle.extend E v
+  have hW : MDifferentiableAt I I.tangent (fun y ↦ (W y : TangentBundle I M)) x :=
+    FiberBundle.mdifferentiableAt_extend I E v
+  have hWx : W x = v := FiberBundle.extend_apply_self E v
+  -- The terms that differentiate `σ` along the fields.
+  have hXW : (fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (W y)) =ᶠ[𝓝 x]
+      fun y ↦ mvfderiv I f y (W y) := hX.mono fun y hy ↦ by
+    dsimp only; rw [← flat_apply, hy]
+  have hYW : (fun y ↦ SmoothBundleForm.eval₂ σ y (Y y) (W y)) =ᶠ[𝓝 x]
+      fun y ↦ mvfderiv I g y (W y) := hY.mono fun y hy ↦ by
+    dsimp only; rw [← flat_apply, hy]
+  have hfY : (fun y ↦ mvfderiv I f y (Y y)) =ᶠ[𝓝 x]
+      fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (Y y) := hX.mono fun y hy ↦ by
+    dsimp only; rw [← flat_apply, hy]
+  have hgX : (fun y ↦ mvfderiv I g y (X y)) =ᶠ[𝓝 x]
+      fun y ↦ -SmoothBundleForm.eval₂ σ y (X y) (Y y) := hY.mono fun y hy ↦ by
+    dsimp only; rw [← hy, flat_apply, SmoothBundleForm.eval₂_swap]
+  -- The bracket terms.
+  have hXWY : SmoothBundleForm.eval₂ σ x (mlieBracket I X W x) (Y x) =
+      -mvfderiv I g x (mlieBracket I X W x) := by
+    rw [SmoothBundleForm.eval₂_swap, ← flat_apply, hY.self_of_nhds]
+  have hYWX : SmoothBundleForm.eval₂ σ x (mlieBracket I Y W x) (X x) =
+      -mvfderiv I f x (mlieBracket I Y W x) := by
+    rw [SmoothBundleForm.eval₂_swap, ← flat_apply, hX.self_of_nhds]
+  have h := SmoothForm.mextDeriv_apply_two (φ := σ) hX' hY' hW
+  simp only [← SmoothBundleForm.eval₂_apply] at h
+  rw [hYW.mvfderiv_eq, hXW.mvfderiv_eq, hXWY, hYWX, mvfderiv_mlieBracket hg h2 hX' hW,
+    mvfderiv_mlieBracket hf h2 hY' hW, hgX.mvfderiv_eq, hfY.mvfderiv_eq, mvfderiv_fun_neg,
+    neg_apply, hWx] at h
+  rw [h]
+  ring
+
+/-- **The exterior derivative of a two-form on three Hamiltonian vector fields.** Let `σ` be a
+two-form, not assumed closed or nondegenerate, and let `X`, `Y`, `Z` be vector fields with
+`ι_X σ = df`, `ι_Y σ = dg` and `ι_Z σ = dk` near `x`, with `f`, `g`, `k` of class `C²` at `x` and
+`X`, `Y` differentiable at `x`. Then
+`dσ(X, Y, Z) = -(X(σ(Y, Z)) + Y(σ(Z, X)) + Z(σ(X, Y)))` at `x`. -/
+theorem mextDeriv_apply_eq_neg_add_of_eventually_flat_eq {k : M → ℝ}
+    {Z : (x : M) → TangentSpace I x}
+    (hX : ∀ᶠ y in 𝓝 x, σ.flat y (X y) = mvfderiv I f y)
+    (hY : ∀ᶠ y in 𝓝 x, σ.flat y (Y y) = mvfderiv I g y)
+    (hZ : ∀ᶠ y in 𝓝 x, σ.flat y (Z y) = mvfderiv I k y)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hg : ContMDiffAt I 𝓘(ℝ) 2 g x)
+    (hk : ContMDiffAt I 𝓘(ℝ) 2 k x)
+    (hX' : MDifferentiableAt I I.tangent (fun y ↦ (X y : TangentBundle I M)) x)
+    (hY' : MDifferentiableAt I I.tangent (fun y ↦ (Y y : TangentBundle I M)) x) :
+    mextDeriv σ.val x ![X x, Y x, Z x] =
+      -(mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (Y y) (Z y)) x (X x) +
+        mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (Z y) (X y)) x (Y x) +
+        mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (Y y)) x (Z x)) := by
+  have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
+  -- `σ([X, Y], Z) = -dk([X, Y])`, and `dk([X, Y]) = X(dk Y) - Y(dk X)`.
+  have hkY : (fun y ↦ mvfderiv I k y (Y y)) =ᶠ[𝓝 x]
+      fun y ↦ -SmoothBundleForm.eval₂ σ y (Y y) (Z y) := hZ.mono fun y hy ↦ by
+    dsimp only; rw [← hy, flat_apply, SmoothBundleForm.eval₂_swap]
+  have hkX : (fun y ↦ mvfderiv I k y (X y)) =ᶠ[𝓝 x]
+      fun y ↦ SmoothBundleForm.eval₂ σ y (Z y) (X y) := hZ.mono fun y hy ↦ by
+    dsimp only; rw [← hy, flat_apply]
+  rw [mextDeriv_apply_of_eventually_flat_eq hX hY hf hg hX' hY',
+    SmoothBundleForm.eval₂_swap σ x _ (Z x), ← flat_apply, hZ.self_of_nhds,
+    mvfderiv_mlieBracket hk (by simp) hX' hY', hkY.mvfderiv_eq, hkX.mvfderiv_eq, mvfderiv_fun_neg,
+    neg_apply]
+  ring
+
+end ExteriorDerivative
+
 namespace IsHamiltonianVectorField
 
 variable [CompleteSpace E]
@@ -112,35 +210,10 @@ theorem mvfderiv_eval₂ (hσ : σ.IsClosed) (hX : σ.IsHamiltonianVectorField f
     (v : TangentSpace I x) :
     mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (Y y)) x v =
       -SmoothBundleForm.eval₂ σ x (mlieBracket I X Y x) v := by
-  set W : (y : M) → TangentSpace I y := FiberBundle.extend E v
-  have hW : MDifferentiableAt I I.tangent (fun y ↦ (W y : TangentBundle I M)) x :=
-    FiberBundle.mdifferentiableAt_extend I E v
-  have hWx : W x = v := FiberBundle.extend_apply_self E v
-  have h2 : minSmoothness ℝ 2 ≤ (2 : ℕ∞ω) := by simp
-  have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
-  -- Extend `v` to a vector field `W` and evaluate `dσ(X, Y, W) = 0` by the invariant formula.
-  -- The terms of `dσ(X, Y, W) = 0` that differentiate `σ` along the fields.
-  have hYW : (fun y ↦ σ.val y ![Y y, W y]) = fun y ↦ mvfderiv I g y (W y) := by
-    funext y; rw [← SmoothBundleForm.eval₂_apply, isHamiltonianVectorField_iff.1 hY y]
-  have hXW : (fun y ↦ σ.val y ![X y, W y]) = fun y ↦ mvfderiv I f y (W y) := by
-    funext y; rw [← SmoothBundleForm.eval₂_apply, isHamiltonianVectorField_iff.1 hX y]
-  have hgX : (fun y ↦ mvfderiv I g y (X y)) = fun y ↦ -SmoothBundleForm.eval₂ σ y (X y) (Y y) := by
-    funext y; rw [← isHamiltonianVectorField_iff.1 hY y, SmoothBundleForm.eval₂_swap]
-  have hfY : (fun y ↦ mvfderiv I f y (Y y)) = fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (Y y) := by
-    funext y; rw [← isHamiltonianVectorField_iff.1 hX y]
-  -- The bracket terms of `dσ(X, Y, W) = 0`.
-  have hXWY : σ.val x ![mlieBracket I X W x, Y x] = -mvfderiv I g x (mlieBracket I X W x) := by
-    rw [← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
-      isHamiltonianVectorField_iff.1 hY x]
-  have hYWX : σ.val x ![mlieBracket I Y W x, X x] = -mvfderiv I f x (mlieBracket I Y W x) := by
-    rw [← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
-      isHamiltonianVectorField_iff.1 hX x]
-  have h := SmoothForm.mextDeriv_apply_two (φ := σ) hX' hY' hW
-  rw [(SmoothForm.isClosed_def σ).1 hσ, hYW, hXW, hXWY, hYWX,
-    mvfderiv_mlieBracket hg h2 hX' hW, mvfderiv_mlieBracket hf h2 hY' hW, hgX, hfY,
-    mvfderiv_fun_neg, hWx] at h
-  simp only [Pi.zero_apply, FunLike.coe_zero, neg_apply,
-    SmoothBundleForm.eval₂_apply] at h ⊢
+  have h := mextDeriv_apply_of_eventually_flat_eq
+    (.of_forall (isHamiltonianVectorField_iff_flat.1 hX))
+    (.of_forall (isHamiltonianVectorField_iff_flat.1 hY)) hf hg hX' hY' v
+  rw [(SmoothForm.isClosed_def σ).1 hσ, Pi.zero_apply, zero_apply] at h
   linear_combination h
 
 /-- **The Lie bracket of Hamiltonian vector fields is Hamiltonian.** For a closed form `σ` and
@@ -200,48 +273,22 @@ theorem eval₂_mlieBracket_jacobi (hσ : σ.IsClosed) {k : M → ℝ} {Z : (x :
 
 /-- **The exterior derivative of a two-form on Hamiltonian vector fields.** For a two-form `σ`, not
 assumed closed or nondegenerate, and Hamiltonian vector fields `X`, `Y`, `Z` of functions `f`, `g`,
-`k` of class `C²` at `x`, with the three fields differentiable at `x`,
+`k` of class `C²` at `x`, with `X` and `Y` differentiable at `x`,
 `dσ(X, Y, Z) = -(X(σ(Y, Z)) + Y(σ(Z, X)) + Z(σ(X, Y)))` at `x`. -/
 theorem mextDeriv_apply {k : M → ℝ} {Z : (x : M) → TangentSpace I x}
     (hX : σ.IsHamiltonianVectorField f X) (hY : σ.IsHamiltonianVectorField g Y)
     (hZ : σ.IsHamiltonianVectorField k Z) (hf : ContMDiffAt I 𝓘(ℝ) 2 f x)
     (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) (hk : ContMDiffAt I 𝓘(ℝ) 2 k x)
     (hX' : MDifferentiableAt I I.tangent (fun y ↦ (X y : TangentBundle I M)) x)
-    (hY' : MDifferentiableAt I I.tangent (fun y ↦ (Y y : TangentBundle I M)) x)
-    (hZ' : MDifferentiableAt I I.tangent (fun y ↦ (Z y : TangentBundle I M)) x) :
+    (hY' : MDifferentiableAt I I.tangent (fun y ↦ (Y y : TangentBundle I M)) x) :
     mextDeriv σ.val x ![X x, Y x, Z x] =
       -(mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (Y y) (Z y)) x (X x) +
         mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (Z y) (X y)) x (Y x) +
-        mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (Y y)) x (Z x)) := by
-  have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
-  have h2 : minSmoothness ℝ 2 ≤ (2 : ℕ∞ω) := by simp
-  -- Each bracket term `σ([U, V], W)` of the invariant formula is `-dh([U, V])` for the
-  -- Hamiltonian `h` of `W`, and `dh([U, V]) = U(dh V) - V(dh U)` is again a sum of derivatives of
-  -- pairings.
-  have hpair {h : M → ℝ} {U V W : (x : M) → TangentSpace I x}
-      (hW : σ.IsHamiltonianVectorField h W) (hh : ContMDiffAt I 𝓘(ℝ) 2 h x)
-      (hU' : MDifferentiableAt I I.tangent (fun y ↦ (U y : TangentBundle I M)) x)
-      (hV' : MDifferentiableAt I I.tangent (fun y ↦ (V y : TangentBundle I M)) x) :
-      SmoothBundleForm.eval₂ σ x (VectorField.mlieBracket I U V x) (W x) =
-        mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (V y) (W y)) x (U x) -
-          mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (U y) (W y)) x (V x) := by
-    have hdh (T : (x : M) → TangentSpace I x) :
-        (fun y ↦ mvfderiv I h y (T y)) = fun y ↦ -SmoothBundleForm.eval₂ σ y (T y) (W y) := by
-      funext y
-      rw [← isHamiltonianVectorField_iff.1 hW y, SmoothBundleForm.eval₂_swap]
-    rw [SmoothBundleForm.eval₂_swap, isHamiltonianVectorField_iff.1 hW x,
-      mvfderiv_mlieBracket hh h2 hU' hV', hdh, hdh, mvfderiv_fun_neg, mvfderiv_fun_neg, neg_apply,
-      neg_apply]
-    ring
-  have hswap (U V : (x : M) → TangentSpace I x) (v : TangentSpace I x) :
-      mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (U y) (V y)) x v =
-        -mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (V y) (U y)) x v := by
-    rw [funext fun y ↦ SmoothBundleForm.eval₂_swap σ y (U y) (V y), mvfderiv_fun_neg, neg_apply]
-  have h := SmoothForm.mextDeriv_apply_two (φ := σ) hX' hY' hZ'
-  simp only [← SmoothBundleForm.eval₂_apply] at h
-  rw [h, hpair hZ hk hX' hY', hpair hY hg hX' hZ', hpair hX hf hY' hZ', hswap Z X, hswap Z Y,
-    hswap Y X]
-  ring
+        mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (Y y)) x (Z x)) :=
+  mextDeriv_apply_eq_neg_add_of_eventually_flat_eq
+    (.of_forall (isHamiltonianVectorField_iff_flat.1 hX))
+    (.of_forall (isHamiltonianVectorField_iff_flat.1 hY))
+    (.of_forall (isHamiltonianVectorField_iff_flat.1 hZ)) hf hg hk hX' hY'
 
 /-- **Poisson's theorem.** Let `σ` be a closed form and `X`, `Y`, `Z` Hamiltonian vector fields of
 `f`, `g`, `k`, with `f`, `g`, `k` of class `C²` at `x` and `X`, `Y` differentiable at `x`. If `f`
@@ -365,40 +412,45 @@ theorem poissonBracket_poissonBracket_of_isInvertible (hσ : σ.IsClosed) {k : M
     SmoothBundleForm.eval₂_neg_left, SmoothBundleForm.eval₂_swap σ x (σ.hamiltonianVectorField f x)]
   linear_combination hJ
 
-/-- **The exterior derivative of a two-form is the Jacobiator of its Poisson bracket.** On a Banach
-manifold, if every flat map of `σ` is invertible, then
+end IsInvertible
+
+/-- **The exterior derivative of a two-form is the Jacobiator of its Poisson bracket**:
 `dσ(X_f, X_g, X_k) = {f, {g, k}} + {g, {k, f}} + {k, {f, g}}` at every point where `f`, `g`, `k` are
-of class `C²`. The form `σ` need not be closed. -/
-theorem mextDeriv_apply_hamiltonianVectorField_of_isInvertible {k : M → ℝ}
-    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hg : ContMDiffAt I 𝓘(ℝ) 2 g x)
-    (hk : ContMDiffAt I 𝓘(ℝ) 2 k x) :
+of class `C²`. The form `σ` need not be closed, and both sides vanish at the points where the flat
+map of `σ` is not invertible. -/
+theorem mextDeriv_apply_hamiltonianVectorField {k : M → ℝ} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x)
+    (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) (hk : ContMDiffAt I 𝓘(ℝ) 2 k x) :
     mextDeriv σ.val x ![σ.hamiltonianVectorField f x, σ.hamiltonianVectorField g x,
         σ.hamiltonianVectorField k x] =
       σ.poissonBracket f (σ.poissonBracket g k) x + σ.poissonBracket g (σ.poissonBracket k f) x +
         σ.poissonBracket k (σ.poissonBracket f g) x := by
-  rw [(isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible hflat f).mextDeriv_apply
-    (isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible hflat g)
-    (isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible hflat k) hf hg hk
-    (mdifferentiableAt_hamiltonianVectorField_of_isInvertible (hflat x) hf)
-    (mdifferentiableAt_hamiltonianVectorField_of_isInvertible (hflat x) hg)
-    (mdifferentiableAt_hamiltonianVectorField_of_isInvertible (hflat x) hk)]
-  rw [poissonBracket_eq_neg_mvfderiv σ f (σ.poissonBracket g k),
-    poissonBracket_eq_neg_mvfderiv σ g (σ.poissonBracket k f),
-    poissonBracket_eq_neg_mvfderiv σ k (σ.poissonBracket f g)]
-  simp only [← poissonBracket_def]
-  ring
+  by_cases hx : (σ.flat x).IsInvertible
+  · have := σ.completeSpace_of_isInvertible_flat hx
+    have hX (h : M → ℝ) : ∀ᶠ y in 𝓝 x,
+        σ.flat y (σ.hamiltonianVectorField h y) = mvfderiv I h y :=
+      (σ.contMDiff_flat.continuous.continuousAt.eventually_clm_bundle_isInvertible hx).mono
+        fun _ hy ↦ flat_hamiltonianVectorField_of_isInvertible hy h
+    rw [mextDeriv_apply_eq_neg_add_of_eventually_flat_eq (hX f) (hX g) (hX k) hf hg hk
+      (mdifferentiableAt_hamiltonianVectorField_of_isInvertible hx hf)
+      (mdifferentiableAt_hamiltonianVectorField_of_isInvertible hx hg),
+      poissonBracket_eq_neg_mvfderiv σ f (σ.poissonBracket g k),
+      poissonBracket_eq_neg_mvfderiv σ g (σ.poissonBracket k f),
+      poissonBracket_eq_neg_mvfderiv σ k (σ.poissonBracket f g)]
+    simp only [← poissonBracket_def]
+    ring
+  · simp only [poissonBracket_eq_zero_of_not_isInvertible_flat hx, add_zero]
+    exact (mextDeriv σ.val x).map_coord_zero 0
+      (hamiltonianVectorField_eq_zero_of_not_isInvertible_flat hx f)
 
-/-- **The Jacobi identity for the Poisson bracket.** On a Banach manifold, if `σ` is closed and
-every flat map of `σ` is invertible, then `{f, {g, k}} + {g, {k, f}} + {k, {f, g}} = 0` for `C²`
-functions `f`, `g`, `k`. -/
-theorem poissonBracket_jacobi_of_isInvertible (hσ : σ.IsClosed) {k : M → ℝ}
-    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hg : ContMDiff I 𝓘(ℝ) 2 g) (hk : ContMDiff I 𝓘(ℝ) 2 k) (x : M) :
+/-- **The Jacobi identity for the Poisson bracket** of a closed two-form:
+`{f, {g, k}} + {g, {k, f}} + {k, {f, g}} = 0` at every point where `f`, `g`, `k` are of class `C²`.
+No nondegeneracy is needed. -/
+theorem poissonBracket_jacobi (hσ : σ.IsClosed) {k : M → ℝ} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x)
+    (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) (hk : ContMDiffAt I 𝓘(ℝ) 2 k x) :
     σ.poissonBracket f (σ.poissonBracket g k) x + σ.poissonBracket g (σ.poissonBracket k f) x +
       σ.poissonBracket k (σ.poissonBracket f g) x = 0 := by
-  rw [← mextDeriv_apply_hamiltonianVectorField_of_isInvertible hflat (hf x) (hg x) (hk x),
-    (SmoothForm.isClosed_def σ).1 hσ, Pi.zero_apply, zero_apply]
-
-end IsInvertible
+  rw [← mextDeriv_apply_hamiltonianVectorField hf hg hk, (SmoothForm.isClosed_def σ).1 hσ,
+    Pi.zero_apply, zero_apply]
 
 namespace IsNondegenerate
 
@@ -430,27 +482,6 @@ theorem poissonBracket_poissonBracket (hσ : σ.IsClosed) {k : M → ℝ} (hf : 
         σ.poissonBracket (σ.poissonBracket f k) g x :=
   poissonBracket_poissonBracket_of_isInvertible h.isInvertible_flat hσ hf hg hk x
 
-/-- **The Jacobi identity for the Poisson bracket.** For a nondegenerate closed form on a
-finite-dimensional manifold and `C²` functions `f`, `g`, `k`,
-`{f, {g, k}} + {g, {k, f}} + {k, {f, g}} = 0`. -/
-theorem poissonBracket_jacobi (hσ : σ.IsClosed) {k : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hg : ContMDiff I 𝓘(ℝ) 2 g) (hk : ContMDiff I 𝓘(ℝ) 2 k) (x : M) :
-    σ.poissonBracket f (σ.poissonBracket g k) x + σ.poissonBracket g (σ.poissonBracket k f) x +
-      σ.poissonBracket k (σ.poissonBracket f g) x = 0 :=
-  poissonBracket_jacobi_of_isInvertible h.isInvertible_flat hσ hf hg hk x
-
-/-- **The exterior derivative of a two-form is the Jacobiator of its Poisson bracket.** For a
-nondegenerate form on a finite-dimensional manifold, not assumed closed,
-`dσ(X_f, X_g, X_k) = {f, {g, k}} + {g, {k, f}} + {k, {f, g}}` at every point where `f`, `g`, `k` are
-of class `C²`. -/
-theorem mextDeriv_apply_hamiltonianVectorField {k : M → ℝ} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x)
-    (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) (hk : ContMDiffAt I 𝓘(ℝ) 2 k x) :
-    mextDeriv σ.val x ![σ.hamiltonianVectorField f x, σ.hamiltonianVectorField g x,
-        σ.hamiltonianVectorField k x] =
-      σ.poissonBracket f (σ.poissonBracket g k) x + σ.poissonBracket g (σ.poissonBracket k f) x +
-        σ.poissonBracket k (σ.poissonBracket f g) x :=
-  mextDeriv_apply_hamiltonianVectorField_of_isInvertible h.isInvertible_flat hf hg hk
-
 /-- **A nondegenerate two-form is closed exactly when its Poisson bracket satisfies the Jacobi
 identity**, on a finite-dimensional Hausdorff manifold. -/
 theorem isClosed_iff_jacobi [T2Space M] :
@@ -458,7 +489,7 @@ theorem isClosed_iff_jacobi [T2Space M] :
       σ.poissonBracket f (σ.poissonBracket g k) x + σ.poissonBracket g (σ.poissonBracket k f) x +
         σ.poissonBracket k (σ.poissonBracket f g) x = 0 := by
   have h2 (f : C^∞⟮I, M; ℝ⟯) : ContMDiff I 𝓘(ℝ) 2 f := f.contMDiff.of_le (by simp)
-  refine ⟨fun hσ f g k ↦ h.poissonBracket_jacobi hσ (h2 f) (h2 g) (h2 k), fun hJ ↦ ?_⟩
+  refine ⟨fun hσ f g k x ↦ poissonBracket_jacobi hσ (h2 f x) (h2 g x) (h2 k x), fun hJ ↦ ?_⟩
   rw [SmoothForm.isClosed_iff_forall_mextDeriv_apply_eq_zero]
   intro x
   ext v
@@ -470,7 +501,7 @@ theorem isClosed_iff_jacobi [T2Space M] :
       rw [hamiltonianVectorField_def, hF, (h.isInvertible_flat x).inverse_apply_self]
     funext i
     fin_cases i <;> exact hi _
-  rw [hv, h.mextDeriv_apply_hamiltonianVectorField (h2 _ x) (h2 _ x) (h2 _ x), hJ, zero_apply]
+  rw [hv, mextDeriv_apply_hamiltonianVectorField (h2 _ x) (h2 _ x) (h2 _ x), hJ, zero_apply]
 
 end IsNondegenerate
 
