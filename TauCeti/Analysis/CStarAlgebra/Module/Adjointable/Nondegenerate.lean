@@ -84,14 +84,13 @@ theorem isNondegenerateAction_iff_tendsto {A B F : Type*} [NonUnitalCStarAlgebra
     φ.IsNondegenerateAction ↔ ∀ y, Tendsto (fun e ↦ φ e y) l (𝓝 y) := by
   refine ⟨fun hφ y ↦ ?_, fun h y ↦ mem_closure_of_tendsto (h y) (.of_forall fun e ↦
     Submodule.subset_span ⟨(e, y), rfl⟩)⟩
-  let L : B →L[ℂ] F →L[ℂ] F := LinearMap.mkContinuous
-    { toFun b := (φ b).toContinuousLinearMap
-      map_add' _ _ := by ext; simp
-      map_smul' _ _ := by ext; simp } 1
-    fun b ↦ by simpa using NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup φ b
+  let L : B →L[ℂ] F →L[ℂ] F :=
+    AdjointableMap.toContinuousLinearMapₗᵢ.toContinuousLinearMap ∘L φ.toContinuousLinearMap
   have hy : y ∈ L.essentialSubmodule := by
     rw [ContinuousLinearMap.essentialSubmodule_eq_topologicalClosure_span]
-    exact isNondegenerateAction_iff_dense.mp hφ y
+    have h : Dense (Submodule.span ℂ (Set.range fun p : B × F ↦ L p.1 p.2) : Set F) := by
+      simpa [L] using isNondegenerateAction_iff_dense.mp hφ
+    exact h y
   simpa [L] using L.tendsto_apply_of_mem_essentialSubmodule_of_tendsto_mul_right
     (fun b c z ↦ by simp [L, mul_apply_eq_comp]) hl hy
 
@@ -107,13 +106,8 @@ theorem IsNondegenerateAction.tendsto_comp_of_mem_compactOperator {A B E F : Typ
     (hT : T ∈ AdjointableMap.compactOperator A E F) :
     Tendsto (fun e ↦ (φ e).comp T) l (𝓝 T) := by
   -- `B` acts on `AdjointableMap A E F` by composition, and `T` is in the essential submodule.
-  let L : B →L[ℂ] AdjointableMap A E F →L[ℂ] AdjointableMap A E F := LinearMap.mkContinuous
-    { toFun b := AdjointableMap.compL (φ b)
-      map_add' _ _ := by simp
-      map_smul' _ _ := by simp } 1
-    fun b ↦ ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun S ↦ by
-      simpa using (AdjointableMap.opNorm_comp_le (φ b) S).trans
-        (by gcongr; exact NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup φ b)
+  let L : B →L[ℂ] AdjointableMap A E F →L[ℂ] AdjointableMap A E F :=
+    AdjointableMap.compL ∘L φ.toContinuousLinearMap
   have hTL : T ∈ L.essentialSubmodule := by
     refine (AdjointableMap.compactOperator_le_iff L.isClosed_essentialSubmodule).mpr
       (fun x y ↦ AdjointableMap.rankOne_mem_of_dense_span L.isClosed_essentialSubmodule

@@ -10,15 +10,11 @@ public import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
+public import TauCeti.Analysis.CStarAlgebra.Module.KSGNS.Dilation
 public import TauCeti.Analysis.CStarAlgebra.Representation.Nondegenerate
 import Mathlib.Analysis.InnerProductSpace.Positive
-import Mathlib.Analysis.Normed.Operator.Completeness
-import Mathlib.LinearAlgebra.TensorProduct.Finiteness
-import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex.Basic
-import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
-import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
+import TauCeti.LinearAlgebra.TensorProduct.Span
 
 /-!
 # Stinespring's dilation theorem
@@ -33,9 +29,12 @@ Here `φ.PreStinespring` is `A ⊗[ℂ] H` with semi-inner product
 `⟪a ⊗ ξ, b ⊗ η⟫ = ⟪ξ, φ (star a * b) η⟫_ℂ`, which is the interior tensor product form
 `TauCeti.InteriorTensor.innerForm` for the Hilbert C⋆-module `H` over `ℂ`, completed to
 `φ.Stinespring`; `φ.stinespringOp` is the strong limit of `e ↦ [e ⊗ ·]` along
-`CStarAlgebra.approximateUnit A`. The separated-completion construction
-(`PreStinespring`, `Stinespring`, `toStinespring`) follows the formal pattern of Mathlib's
-`PositiveLinearMap.PreGNS` and `PositiveLinearMap.GNS`
+`CStarAlgebra.approximateUnit A`. So `φ.Stinespring` is the KSGNS module of `φ`, as a map into the
+adjointable operators on `H` (`CompletelyPositiveMap.ksgnsStinespringUnitary`), and the theorem is
+the case `C = ℂ` of the Kasparov–Stinespring theorem
+(`CompletelyPositiveMap.IsStrict.ksgns_eq`), where every completely positive map is strict. The
+separated-completion construction (`PreStinespring`, `Stinespring`, `toStinespring`) follows the
+formal pattern of Mathlib's `PositiveLinearMap.PreGNS` and `PositiveLinearMap.GNS`
 (`Mathlib.Analysis.CStarAlgebra.GelfandNaimarkSegal`). As a corollary, `φ` satisfies the
 Kadison–Schwarz inequality `star (φ a) * φ a ≤ ‖φ‖ • φ (star a * a)`.
 
@@ -63,13 +62,20 @@ variable {A : Type u} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRin
   (φ : A →CP (H →L[ℂ] H))
 
 /-- The map `φ` with values in the adjointable operators on `H`, as a Hilbert C⋆-module over `ℂ`.
-Its interior tensor product form is the Stinespring semi-inner product. -/
-private noncomputable def toAdjointable : A →CP AdjointableMap ℂ H H :=
+Its KSGNS module is the Stinespring space (`CompletelyPositiveMap.ksgnsStinespringUnitary`). -/
+noncomputable def toAdjointableMap : A →CP AdjointableMap ℂ H H :=
   (CompletelyPositiveMap.ofClass
     (AdjointableMap.starAlgEquivContinuousLinearMapComplex (H := H)).symm).comp φ
 
-@[simp] private theorem toAdjointable_apply (a : A) (ξ : H) : φ.toAdjointable a ξ = φ a ξ := by
-  simp [toAdjointable]
+@[simp] theorem toAdjointableMap_apply (a : A) (ξ : H) : φ.toAdjointableMap a ξ = φ a ξ := by
+  simp [toAdjointableMap]
+
+@[simp] theorem norm_toContinuousLinearMap_toAdjointableMap :
+    ‖φ.toAdjointableMap.toContinuousLinearMap‖ = ‖φ.toContinuousLinearMap‖ := by
+  have h : φ.toAdjointableMap.toContinuousLinearMap =
+      AdjointableMap.equivContinuousLinearMapComplex.symm.toLinearIsometry.toContinuousLinearMap ∘L
+        φ.toContinuousLinearMap := by ext a ξ; simp
+  rw [h, LinearIsometry.norm_toContinuousLinearMap_comp]
 
 /-- The algebraic tensor product `A ⊗[ℂ] H` equipped with the Stinespring semi-inner product. -/
 def PreStinespring (_φ : A →CP (H →L[ℂ] H)) : Type (max u v) := A ⊗[ℂ] H
@@ -94,11 +100,11 @@ def ofPreStinespring : φ.PreStinespring ≃ₗ[ℂ] (A ⊗[ℂ] H) := φ.toPreS
 `⟪ξ, φ (star a * b) η⟫_ℂ`. -/
 @[instance_reducible]
 noncomputable def preStinespringCore : PreInnerProductSpace.Core ℂ φ.PreStinespring where
-  inner x y := innerForm φ.toAdjointable (φ.ofPreStinespring x) (φ.ofPreStinespring y)
+  inner x y := innerForm φ.toAdjointableMap (φ.ofPreStinespring x) (φ.ofPreStinespring y)
   conj_inner_symm x y :=
-    star_innerForm φ.toAdjointable (φ.ofPreStinespring y) (φ.ofPreStinespring x)
+    star_innerForm φ.toAdjointableMap (φ.ofPreStinespring y) (φ.ofPreStinespring x)
   re_inner_nonneg x :=
-    (RCLike.nonneg_iff.mp (innerForm_self_nonneg φ.toAdjointable (φ.ofPreStinespring x))).1
+    (RCLike.nonneg_iff.mp (innerForm_self_nonneg φ.toAdjointableMap (φ.ofPreStinespring x))).1
   add_left _ _ _ := by simp
   smul_left _ _ _ := by simp
 
@@ -110,7 +116,7 @@ noncomputable instance : InnerProductSpace ℂ φ.PreStinespring :=
 
 /-- The semi-inner product of `φ.PreStinespring` is the interior tensor product form. -/
 private theorem inner_toPreStinespring (t t' : A ⊗[ℂ] H) :
-    ⟪φ.toPreStinespring t, φ.toPreStinespring t'⟫_ℂ = innerForm φ.toAdjointable t t' := (rfl)
+    ⟪φ.toPreStinespring t, φ.toPreStinespring t'⟫_ℂ = innerForm φ.toAdjointableMap t t' := (rfl)
 
 @[simp] theorem inner_toPreStinespring_tmul (a b : A) (ξ η : H) :
     ⟪φ.toPreStinespring (a ⊗ₜ[ℂ] ξ), φ.toPreStinespring (b ⊗ₜ[ℂ] η)⟫_ℂ =
@@ -134,20 +140,16 @@ theorem norm_toPreStinespring_tmul_sq (a : A) (ξ : H) :
   simpa only [RCLike.ofReal_eq_complex_ofReal] using
     (inner_self_eq_norm_sq_to_K (𝕜 := ℂ) _).symm.trans (φ.inner_toPreStinespring_tmul a a ξ ξ)
 
+private theorem norm_toPreStinespring (t : A ⊗[ℂ] H) :
+    ‖φ.toPreStinespring t‖ = ‖φ.toAdjointableMap.toKSGNSLinearMap t‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_toKSGNSLinearMap_sq,
+    ← inner_toPreStinespring, inner_self_eq_norm_sq_to_K]
+  simp
+
 theorem norm_toPreStinespring_tmul_le (a : A) (ξ : H) :
     ‖φ.toPreStinespring (a ⊗ₜ[ℂ] ξ)‖ ≤ Real.sqrt ‖φ.toContinuousLinearMap‖ * ‖a‖ * ‖ξ‖ := by
-  refine le_of_sq_le_sq ?_ (by positivity)
-  have hre : ‖φ.toPreStinespring (a ⊗ₜ[ℂ] ξ)‖ ^ 2 = (⟪ξ, φ (star a * a) ξ⟫_ℂ).re := by
-    simpa [← Complex.ofReal_pow] using congrArg Complex.re (φ.norm_toPreStinespring_tmul_sq a ξ)
-  rw [hre, mul_pow, mul_pow, Real.sq_sqrt (norm_nonneg _)]
-  calc (⟪ξ, φ (star a * a) ξ⟫_ℂ).re
-      ≤ ‖ξ‖ * ‖φ (star a * a) ξ‖ := (Complex.re_le_norm _).trans (norm_inner_le_norm _ _)
-    _ ≤ ‖ξ‖ * (‖φ (star a * a)‖ * ‖ξ‖) := by gcongr; exact (φ (star a * a)).le_opNorm ξ
-    _ ≤ ‖ξ‖ * ((‖φ.toContinuousLinearMap‖ * ‖star a * a‖) * ‖ξ‖) := by
-        gcongr; simpa only [toContinuousLinearMap_apply] using
-          φ.toContinuousLinearMap.le_opNorm (star a * a)
-    _ = ‖φ.toContinuousLinearMap‖ * ‖a‖ ^ 2 * ‖ξ‖ ^ 2 := by
-        rw [CStarRing.norm_star_mul_self, ← sq]; ring
+  rw [norm_toPreStinespring, ← norm_toContinuousLinearMap_toAdjointableMap]
+  exact φ.toAdjointableMap.norm_toKSGNSLinearMap_tmul_le a ξ
 
 end PreStinespring
 
@@ -190,19 +192,12 @@ theorem norm_toStinespring_le (a : A) :
   (φ.toStinespring a).opNorm_le_bound (by positivity) fun ξ => by
     simpa using φ.norm_toPreStinespring_tmul_le a ξ
 
-private theorem norm_toPreStinespring_sq (t : A ⊗[ℂ] H) :
-    ‖φ.toPreStinespring t‖ ^ 2 = ‖innerForm φ.toAdjointable t t‖ := by
-  rw [← inner_toPreStinespring, inner_self_eq_norm_sq_to_K]
-  simp
-
 private theorem norm_toPreStinespring_rTensor_le (c : A) (t : A ⊗[ℂ] H) :
     ‖φ.toPreStinespring (rTensor H (AdjointableMap.mulLeft A c) t)‖ ≤
       ‖c‖ * ‖φ.toPreStinespring t‖ := by
-  refine le_of_sq_le_sq ?_ (by positivity)
-  rw [norm_toPreStinespring_sq, mul_pow, norm_toPreStinespring_sq]
-  refine (CStarAlgebra.norm_le_norm_of_le_of_nonneg
-    (innerForm_rTensor_rTensor_le φ.toAdjointable _ t) (innerForm_self_nonneg _ _)).trans_eq ?_
-  rw [norm_smul, Real.norm_of_nonneg (by positivity), AdjointableMap.norm_mulLeft]
+  rw [norm_toPreStinespring, norm_toPreStinespring, ← ksgnsHom_toKSGNSLinearMap]
+  exact (φ.toAdjointableMap.ksgnsHom c).le_of_opNorm_le
+    (NonUnitalStarAlgHom.norm_apply_le φ.toAdjointableMap.ksgnsHom c) _
 
 /-- Left multiplication by `c : A` on `φ.PreStinespring`, bounded in operator norm by `‖c‖`. -/
 noncomputable def leftMulPreStinespring (c : A) : φ.PreStinespring →L[ℂ] φ.PreStinespring :=
@@ -294,114 +289,123 @@ private noncomputable def diagFunctional (ξ : H) : A →P[ℂ] ℂ where
 @[simp] private theorem diagFunctional_apply (ξ : H) (a : A) :
     diagFunctional φ ξ a = ⟪ξ, φ a ξ⟫_ℂ := (rfl)
 
-private theorem norm_toStinespring_sub_sq_le (ξ : H) {e₀ e : A}
-    (he₀ : 0 ≤ e₀) (hle : e₀ ≤ e) (he : ‖e‖ ≤ 1) :
-    ‖φ.toStinespring e ξ - φ.toStinespring e₀ ξ‖ ^ 2 ≤ (diagFunctional φ ξ (e - e₀)).re := by
-  have hsub : φ.toStinespring e ξ - φ.toStinespring e₀ ξ = φ.toStinespring (e - e₀) ξ := by
-    rw [map_sub, sub_apply]
-  have hre : ‖φ.toStinespring (e - e₀) ξ‖ ^ 2 =
-      (diagFunctional φ ξ (star (e - e₀) * (e - e₀))).re := by
-    rw [toStinespring_apply, UniformSpace.Completion.norm_coe]
-    simpa [← Complex.ofReal_pow] using
-      congrArg Complex.re (φ.norm_toPreStinespring_tmul_sq (e - e₀) ξ)
-  rw [hsub, hre]
-  exact (RCLike.le_iff_re_im.mp ((diagFunctional φ ξ).mono
-    (CStarAlgebra.star_sub_mul_sub_le_sub he₀ hle he))).1
-
-private theorem cauchy_map_toStinespring (ξ : H) :
-    Cauchy (Filter.map (fun e => φ.toStinespring e ξ) (CStarAlgebra.approximateUnit A)) := by
+/-- On a Hilbert space every completely positive map is strict, since the positive functionals
+`a ↦ ⟪ξ, φ a ξ⟫` converge along the approximate unit. -/
+theorem isStrict_toAdjointableMap : φ.toAdjointableMap.IsStrict :=
   have hl := CStarAlgebra.increasingApproximateUnit A
-  have := hl.neBot
-  refine TauCeti.CStarAlgebra.cauchy_map_approximateUnit (g := diagFunctional φ ξ) (K := 1)
-    ((diagFunctional φ ξ).tendsto_nhds_opNorm hl).cauchy_map fun e₀ e he₀ hle he => ?_
-  rw [one_mul, dist_eq_norm, dist_eq_norm, ← map_sub]
-  exact (norm_toStinespring_sub_sq_le φ ξ he₀ hle he).trans (Complex.re_le_norm _)
+  (isStrict_iff_exists_tendsto_inner hl).mpr fun ξ =>
+    ⟨_, by simpa using (diagFunctional φ ξ).tendsto_nhds_opNorm hl⟩
 
-private theorem exists_stinespringOp :
-    ∃ V : H →L[ℂ] φ.Stinespring, ‖V‖ ≤ Real.sqrt ‖φ.toContinuousLinearMap‖ ∧
-      ∀ ξ, Tendsto (fun e => φ.toStinespring e ξ) (CStarAlgebra.approximateUnit A) (𝓝 (V ξ)) := by
-  have hl := CStarAlgebra.increasingApproximateUnit A
-  have := hl.neBot
-  set f : H → φ.Stinespring :=
-    fun ξ => limUnder (CStarAlgebra.approximateUnit A) fun e => φ.toStinespring e ξ
-  have hf (ξ : H) :
-      Tendsto (fun e => φ.toStinespring e ξ) (CStarAlgebra.approximateUnit A) (𝓝 (f ξ)) :=
-    tendsto_nhds_limUnder (cauchy_map_iff_exists_tendsto.mp (cauchy_map_toStinespring φ ξ))
-  have hbdd : ∀ᶠ e in CStarAlgebra.approximateUnit A,
-      ‖φ.toStinespring e‖ ≤ Real.sqrt ‖φ.toContinuousLinearMap‖ :=
-    hl.eventually_norm.mono fun e he => (φ.norm_toStinespring_le e).trans
-      (mul_le_of_le_one_right (Real.sqrt_nonneg _) he)
-  let B := Metric.closedBall (0 : H →L[ℂ] φ.Stinespring) (Real.sqrt ‖φ.toContinuousLinearMap‖)
-  have hmem : f ∈ closure (((↑) : (H →L[ℂ] φ.Stinespring) → H → φ.Stinespring) '' B) :=
-    mem_closure_of_tendsto (tendsto_pi_nhds.mpr hf) <| hbdd.mono fun e he =>
-      ⟨φ.toStinespring e, (mem_closedBall_zero_iff (a := φ.toStinespring e)).mpr he, rfl⟩
-  let V := ContinuousLinearMap.ofMemClosureImageCoeBounded f Metric.isBounded_closedBall hmem
-  have hV : ⇑V = f := ContinuousLinearMap.ofMemClosureImageCoeBounded_apply _ _ _
-  refine ⟨V, V.opNorm_le_bound (Real.sqrt_nonneg _) fun ξ => hV ▸ le_of_tendsto ((hf ξ).norm) ?_,
-    fun ξ => hV ▸ hf ξ⟩
-  exact hbdd.mono fun e he =>
-    ((φ.toStinespring e).le_opNorm ξ).trans (mul_le_mul_of_nonneg_right he (norm_nonneg ξ))
+/-- The Stinespring space of `φ` is the KSGNS module of `φ`, as a map into the adjointable operators
+on the Hilbert C⋆-module `H` over `ℂ`. -/
+noncomputable def ksgnsStinespringUnitary :
+    CStarModuleUnitary ℂ φ.toAdjointableMap.KSGNS φ.Stinespring :=
+  KSGNS.unitaryOfInner φ.toStinespringLinearMap
+    (fun t t' => (UniformSpace.Completion.inner_coe _ _).trans (φ.inner_toPreStinespring t t'))
+    φ.denseRange_toStinespringLinearMap
+
+@[simp] theorem ksgnsStinespringUnitary_toKSGNSLinearMap (t : A ⊗[ℂ] H) :
+    φ.ksgnsStinespringUnitary (φ.toAdjointableMap.toKSGNSLinearMap t) =
+      φ.toStinespringLinearMap t :=
+  KSGNS.unitaryOfInner_toKSGNSLinearMap ..
+
+@[simp] theorem ksgnsStinespringUnitary_toKSGNS (a : A) (ξ : H) :
+    φ.ksgnsStinespringUnitary (φ.toAdjointableMap.toKSGNS a ξ) = φ.toStinespring a ξ := by
+  rw [← toKSGNSLinearMap_tmul, ksgnsStinespringUnitary_toKSGNSLinearMap,
+    toStinespringLinearMap_apply, toStinespring_apply]
+
+@[simp] theorem ksgnsStinespringUnitary_symm_toPreStinespring (t : A ⊗[ℂ] H) :
+    φ.ksgnsStinespringUnitary.symm (φ.toPreStinespring t : φ.Stinespring) =
+      φ.toAdjointableMap.toKSGNSLinearMap t :=
+  φ.ksgnsStinespringUnitary.symm_apply_eq.mpr (by simp)
+
+/-- The unitary onto the Stinespring space intertwines the KSGNS and the Stinespring
+representation. -/
+@[simp] theorem ksgnsStinespringUnitary_intertwines (a : A) (z : φ.toAdjointableMap.KSGNS) :
+    φ.ksgnsStinespringUnitary (φ.toAdjointableMap.ksgnsHom a z) =
+      φ.stinespringHom a (φ.ksgnsStinespringUnitary z) := by
+  let U := φ.ksgnsStinespringUnitary.toAdjointableMap.toContinuousLinearMap
+  have h : U.comp (φ.toAdjointableMap.ksgnsHom a).toContinuousLinearMap =
+      (φ.stinespringHom a).comp U :=
+    KSGNS.ext fun b ξ => by
+      simp only [U, ContinuousLinearMap.comp_apply, AdjointableMap.toContinuousLinearMap_apply,
+        CStarModuleUnitary.toAdjointableMap_apply, ksgnsHom_toKSGNS,
+        ksgnsStinespringUnitary_toKSGNS, stinespringHom_toStinespring]
+  simpa [U] using DFunLike.congr_fun h z
 
 /-- The canonical Stinespring operator `V : H →L[ℂ] φ.Stinespring`: the strong limit of
-`e ↦ [e ⊗ ·]` along `CStarAlgebra.approximateUnit A`. -/
-noncomputable def stinespringOp : H →L[ℂ] φ.Stinespring := (exists_stinespringOp φ).choose
+`e ↦ [e ⊗ ·]` along `CStarAlgebra.approximateUnit A`. It is the Kasparov–Stinespring operator of `φ`
+under the identification of the Stinespring space with the KSGNS module. -/
+noncomputable def stinespringOp : H →L[ℂ] φ.Stinespring :=
+  (φ.ksgnsStinespringUnitary.toAdjointableMap.comp
+    φ.isStrict_toAdjointableMap.ksgnsOp).toContinuousLinearMap
+
+/-- The unitary onto the Stinespring space carries the Kasparov–Stinespring operator to the
+Stinespring operator. -/
+@[simp] theorem ksgnsStinespringUnitary_ksgnsOp (h : φ.toAdjointableMap.IsStrict) (ξ : H) :
+    φ.ksgnsStinespringUnitary (h.ksgnsOp ξ) = φ.stinespringOp ξ := by
+  simp [stinespringOp]
+
+@[simp] theorem ksgnsStinespringUnitary_symm_intertwines (a : A) (x : φ.Stinespring) :
+    φ.ksgnsStinespringUnitary.symm (φ.stinespringHom a x) =
+      φ.toAdjointableMap.ksgnsHom a (φ.ksgnsStinespringUnitary.symm x) :=
+  φ.ksgnsStinespringUnitary.symm_apply_eq.mpr (by simp)
+
+@[simp] theorem ksgnsStinespringUnitary_symm_stinespringOp (ξ : H) :
+    φ.ksgnsStinespringUnitary.symm (φ.stinespringOp ξ) =
+      φ.isStrict_toAdjointableMap.ksgnsOp ξ :=
+  φ.ksgnsStinespringUnitary.symm_apply_eq.mpr (by simp)
+
+/-- The squared operator norm of the Stinespring operator equals the operator norm of `φ`. -/
+@[simp] theorem norm_stinespringOp_sq : ‖φ.stinespringOp‖ ^ 2 = ‖φ.toContinuousLinearMap‖ := by
+  rw [stinespringOp, AdjointableMap.norm_toContinuousLinearMap,
+    AdjointableMap.norm_comp_of_adjoint_comp_self_eq_id _
+      φ.ksgnsStinespringUnitary.adjoint_toAdjointableMap_comp_self,
+    IsStrict.norm_ksgnsOp_sq, norm_toContinuousLinearMap_toAdjointableMap]
 
 theorem norm_stinespringOp_le : ‖φ.stinespringOp‖ ≤ Real.sqrt ‖φ.toContinuousLinearMap‖ :=
-  (exists_stinespringOp φ).choose_spec.1
+  Real.le_sqrt_of_sq_le φ.norm_stinespringOp_sq.le
 
 theorem tendsto_toStinespring_approximateUnit (ξ : H) :
     Tendsto (fun e => φ.toStinespring e ξ) (CStarAlgebra.approximateUnit A)
-      (𝓝 (φ.stinespringOp ξ)) :=
-  (exists_stinespringOp φ).choose_spec.2 ξ
+      (𝓝 (φ.stinespringOp ξ)) := by
+  simpa only [Function.comp_def, ksgnsStinespringUnitary_toKSGNS,
+    ksgnsStinespringUnitary_ksgnsOp] using
+    ((map_continuous φ.ksgnsStinespringUnitary).tendsto _).comp
+      (φ.isStrict_toAdjointableMap.tendsto_toKSGNS
+        (CStarAlgebra.increasingApproximateUnit A).tendsto_mul_right ξ)
 
 @[simp] theorem stinespringHom_apply_stinespringOp (a : A) (ξ : H) :
     φ.stinespringHom a (φ.stinespringOp ξ) = φ.toStinespring a ξ := by
-  have hl := CStarAlgebra.increasingApproximateUnit A
-  have := hl.neBot
-  have h₁ : Tendsto (fun e => φ.stinespringHom a (φ.toStinespring e ξ))
-      (CStarAlgebra.approximateUnit A) (𝓝 (φ.stinespringHom a (φ.stinespringOp ξ))) :=
-    ((φ.stinespringHom a).continuous.tendsto _).comp (φ.tendsto_toStinespring_approximateUnit ξ)
-  have h₂ : Tendsto (fun e => φ.toStinespring (a * e) ξ)
-      (CStarAlgebra.approximateUnit A) (𝓝 (φ.toStinespring a ξ)) :=
-    ((φ.toStinespring.flip ξ).continuous.tendsto a).comp (hl.tendsto_mul_left a)
-  exact tendsto_nhds_unique h₁ (by simpa only [stinespringHom_toStinespring] using h₂)
+  rw [← φ.ksgnsStinespringUnitary_ksgnsOp φ.isStrict_toAdjointableMap,
+    ← ksgnsStinespringUnitary_intertwines, IsStrict.ksgnsHom_ksgnsOp,
+    ksgnsStinespringUnitary_toKSGNS]
 
 /-- The Stinespring dilation identity: `φ a = V† ∘L π a ∘L V`. -/
 @[simp] theorem stinespring_eq (a : A) :
     φ.stinespringOp.adjoint.comp ((φ.stinespringHom a).comp φ.stinespringOp) = φ a := by
-  have hl := CStarAlgebra.increasingApproximateUnit A
-  have := hl.neBot
+  have hs := φ.isStrict_toAdjointableMap
   ext η
   refine ext_inner_left ℂ fun ξ => ?_
-  have hc : Continuous fun b : A => ⟪ξ, φ b η⟫_ℂ := by
-    have h : Continuous fun b : A => φ.toContinuousLinearMap b η := by fun_prop
-    simpa only [toContinuousLinearMap_apply] using continuous_const.inner h
-  have h₂ : Tendsto (fun e => ⟪ξ, φ (e * a) η⟫_ℂ)
-      (CStarAlgebra.approximateUnit A) (𝓝 ⟪ξ, φ a η⟫_ℂ) :=
-    (hc.tendsto a).comp (hl.tendsto_mul_right a)
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_right,
-    stinespringHom_apply_stinespringOp]
-  refine tendsto_nhds_unique (Filter.Tendsto.inner (φ.tendsto_toStinespring_approximateUnit ξ)
-    tendsto_const_nhds) (h₂.congr' ?_)
-  filter_upwards [hl.eventually_star_eq] with e he
-  rw [φ.inner_toStinespring, he]
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.adjoint_inner_right, ← φ.ksgnsStinespringUnitary_ksgnsOp hs,
+    ← φ.ksgnsStinespringUnitary_ksgnsOp hs, ← ksgnsStinespringUnitary_intertwines]
+  refine (φ.ksgnsStinespringUnitary.inner_map_map _ _).trans ?_
+  rw [← toAdjointableMap_apply, ← hs.ksgns_eq a, AdjointableMap.comp_apply,
+    AdjointableMap.comp_apply, AdjointableMap.adjoint_inner_right]
 
 /-- The canonical Stinespring dilation is minimal: `{π a (V ξ)}` spans a dense subspace. -/
 theorem topologicalClosure_span_stinespring :
     (Submodule.span ℂ
       {x : φ.Stinespring | ∃ (a : A) (ξ : H),
         x = φ.stinespringHom a (φ.stinespringOp ξ)}).topologicalClosure = ⊤ := by
-  rw [← Submodule.dense_iff_topologicalClosure_eq_top]
-  refine φ.denseRange_toStinespringLinearMap.mono ?_
+  refine Submodule.dense_iff_topologicalClosure_eq_top.mp
+    (φ.denseRange_toStinespringLinearMap.mono ?_)
   rintro _ ⟨t, rfl⟩
-  have hrange : LinearMap.range φ.toStinespringLinearMap ≤
-      Submodule.span ℂ {x : φ.Stinespring | ∃ (a : A) (ξ : H),
-        x = φ.stinespringHom a (φ.stinespringOp ξ)} := by
-    rw [← Submodule.map_top, ← TensorProduct.span_tmul_eq_top, Submodule.map_span,
-      Submodule.span_le]
-    rintro _ ⟨_, ⟨a, ξ, rfl⟩, rfl⟩
-    exact Submodule.subset_span ⟨a, ξ, (φ.stinespringHom_apply_stinespringOp a ξ).symm⟩
-  exact hrange (LinearMap.mem_range_self _ t)
+  exact TensorProduct.apply_mem_of_forall_tmul φ.toStinespringLinearMap
+    (Q := Submodule.span ℂ {x : φ.Stinespring | ∃ (a : A) (ξ : H),
+      x = φ.stinespringHom a (φ.stinespringOp ξ)}) (fun a ξ => Submodule.subset_span
+        ⟨a, ξ, (φ.stinespringHom_apply_stinespringOp a ξ).symm⟩) t
 
 /-- The canonical Stinespring representation is nondegenerate. -/
 theorem isNondegenerate_stinespringHom : φ.stinespringHom.IsNondegenerate := by
@@ -410,22 +414,6 @@ theorem isNondegenerate_stinespringHom : φ.stinespringHom.IsNondegenerate := by
   refine Submodule.topologicalClosure_mono (Submodule.span_mono ?_)
   rintro _ ⟨a, ξ, rfl⟩
   exact Set.mem_iUnion.mpr ⟨a, φ.stinespringOp ξ, rfl⟩
-
-/-- The squared operator norm of the Stinespring operator equals the operator norm of `φ`. -/
-@[simp] theorem norm_stinespringOp_sq : ‖φ.stinespringOp‖ ^ 2 = ‖φ.toContinuousLinearMap‖ := by
-  refine le_antisymm ?_ (φ.toContinuousLinearMap.opNorm_le_bound (sq_nonneg _) fun a => ?_)
-  · calc ‖φ.stinespringOp‖ ^ 2 ≤ (Real.sqrt ‖φ.toContinuousLinearMap‖) ^ 2 := by
-          gcongr; exact φ.norm_stinespringOp_le
-      _ = ‖φ.toContinuousLinearMap‖ := Real.sq_sqrt (norm_nonneg _)
-  · rw [toContinuousLinearMap_apply, ← φ.stinespring_eq a]
-    calc ‖φ.stinespringOp.adjoint.comp ((φ.stinespringHom a).comp φ.stinespringOp)‖
-        ≤ ‖φ.stinespringOp‖ * (‖φ.stinespringHom a‖ * ‖φ.stinespringOp‖) := by
-          refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-          rw [ContinuousLinearMap.adjoint.norm_map]
-          gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _
-      _ ≤ ‖φ.stinespringOp‖ * (‖a‖ * ‖φ.stinespringOp‖) := by
-          gcongr; exact NonUnitalStarAlgHom.norm_apply_le φ.stinespringHom a
-      _ = ‖φ.stinespringOp‖ ^ 2 * ‖a‖ := by ring
 
 /-- The **Kadison–Schwarz inequality** for a completely positive map into `H →L[ℂ] H`:
 `star (φ a) * φ a ≤ ‖φ‖ • φ (star a * a)`. -/

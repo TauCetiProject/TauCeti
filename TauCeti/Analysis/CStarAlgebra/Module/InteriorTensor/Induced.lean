@@ -33,7 +33,8 @@ makes `⟨t, (1 ⊗ R²) t⟩ = ⟨(1 ⊗ R) t, (1 ⊗ R) t⟩` positive.
 
 * `TauCeti.InteriorTensor.rTensor`, `innerForm_rTensor_left`, `innerForm_rTensor_rTensor_le`:
   `T ⊗ 1` on the algebraic tensor product, its adjoint identity for linear `φ : B → L_A(F)` and the
-  `‖T‖²` bound for completely positive `φ`.
+  `‖T‖²` bound for completely positive `φ`. The bound holds for every bounded `B`-linear `T`
+  (`innerForm_rTensor_rTensor_le_of_map_smul`).
 * `TauCeti.InteriorTensorProduct.mapOfAdjointPair`, `adjoint_mapOfAdjointPair`,
   `norm_mapOfAdjointPair_le`: a bounded linear map of algebraic tensor products with a formal
   adjoint (whose bound follows from the forward bound) is
@@ -125,20 +126,28 @@ theorem innerForm_rTensor_left (T : AdjointableMap Bᵐᵒᵖ E E') (t : E ⊗[�
 
 variable [StarOrderedRing A] [StarOrderedRing B] [AdjointableMap.IsCompletelyPositive φ]
 
-/-- **The `‖T‖²` bound.** For an adjointable `T : E → E'`,
+/-- **The `‖T‖²` bound.** For a bounded `B`-linear `T : E → E'`, adjointable or not,
 `⟨(T ⊗ 1) t, (T ⊗ 1) t⟩ ≤ ‖T‖² ⟨t, t⟩` on the algebraic tensor product. -/
-theorem innerForm_rTensor_rTensor_le (T : AdjointableMap Bᵐᵒᵖ E E') (t : E ⊗[ℂ] F) :
-    innerForm φ (rTensor F T t) (rTensor F T t) ≤ (‖T‖ ^ 2 : ℝ) • innerForm φ t t := by
+theorem innerForm_rTensor_rTensor_le_of_map_smul (T : E →L[ℂ] E')
+    (hT : ∀ (b : Bᵐᵒᵖ) x, T (b • x) = b • T x) (t : E ⊗[ℂ] F) :
+    innerForm φ (T.toLinearMap.rTensor F t) (T.toLinearMap.rTensor F t) ≤
+      (‖T‖ ^ 2 : ℝ) • innerForm φ t t := by
   obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq t
   have hM : 0 ≤ ((‖T‖ ^ 2 : ℝ) : ℂ) • CStarMatrix.gram B x -
       CStarMatrix.gram B (fun i ↦ T (x i)) :=
     sub_nonneg.mpr (by simpa using
-      CStarMatrix.gram_map_le (A := B) T.toContinuousLinearMap T.map_smul_coeff x)
+      CStarMatrix.gram_map_le (A := B) T hT x)
   have h := AdjointableMap.IsCompletelyPositive.sum_inner_nonneg (A := A) (F := F) φ hM y
-  have ht : rTensor F T (∑ i, x i ⊗ₜ y i) = ∑ i, T (x i) ⊗ₜ y i := by simp
+  have ht : T.toLinearMap.rTensor F (∑ i, x i ⊗ₜ y i) = ∑ i, T (x i) ⊗ₜ y i := by simp
   rw [ht, innerForm_sum_tmul_sum_tmul, innerForm_sum_tmul_sum_tmul]
   simpa [Finset.sum_sub_distrib, Finset.smul_sum, CStarModule.inner_sub_right, sub_nonneg,
     CStarModule.inner_smul_right_complex, ← Complex.coe_smul, -Complex.ofReal_pow] using h
+
+/-- The `‖T‖²` bound `⟨(T ⊗ 1) t, (T ⊗ 1) t⟩ ≤ ‖T‖² ⟨t, t⟩` for an adjointable `T : E → E'`. -/
+theorem innerForm_rTensor_rTensor_le (T : AdjointableMap Bᵐᵒᵖ E E') (t : E ⊗[ℂ] F) :
+    innerForm φ (rTensor F T t) (rTensor F T t) ≤ (‖T‖ ^ 2 : ℝ) • innerForm φ t t := by
+  simpa [rTensor] using
+    innerForm_rTensor_rTensor_le_of_map_smul φ T.toContinuousLinearMap T.map_smul_coeff t
 
 end InteriorTensor
 
@@ -246,28 +255,12 @@ variable {A B B' E E' F F' : Type*}
   [NormedAddCommGroup F'] [NormedSpace ℂ F'] [SMul A F'] [CStarModule A F']
   {φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F} {ψ : B' →⋆ₙₐ[ℂ] AdjointableMap A F' F'}
 
-/-- The bound `‖f t‖ ≤ |c| ‖t‖` on the algebraic interior tensor product, for a linear map `f`
-with `⟨f t, f t⟩ ≤ c² ⟨t, t⟩`. -/
-private theorem norm_pre_le {f : E ⊗[ℂ] F →ₗ[ℂ] E' ⊗[ℂ] F'} {c : ℝ}
-    (hf : ∀ t, innerForm ψ (f t) (f t) ≤ c ^ 2 • innerForm φ t t) (t : Pre E φ) :
-    ‖(Pre.ofTensor (f t.toTensor) : Pre E' ψ)‖ ≤ |c| * ‖t‖ := by
-  rw [PosSemidefCStarModule.norm_eq_sqrt_norm_inner_self (A := A),
-    PosSemidefCStarModule.norm_eq_sqrt_norm_inner_self (A := A) t, Pre.inner_def, Pre.inner_def,
-    ← Real.sqrt_sq_eq_abs, ← Real.sqrt_mul (sq_nonneg _)]
-  refine Real.sqrt_le_sqrt ?_
-  calc ‖innerForm ψ (f t.toTensor) (f t.toTensor)‖
-      ≤ ‖c ^ 2 • innerForm φ t.toTensor t.toTensor‖ :=
-        CStarAlgebra.norm_le_norm_of_le_of_nonneg (hf _) (innerForm_self_nonneg ψ _)
-    _ = c ^ 2 * ‖innerForm φ t.toTensor t.toTensor‖ := by
-        rw [norm_smul, Real.norm_of_nonneg (sq_nonneg _)]
-
 private theorem exists_norm_bound_of_innerForm_le {f : E ⊗[ℂ] F →ₗ[ℂ] E' ⊗[ℂ] F'}
     (hf : ∃ c : ℝ, ∀ t, innerForm ψ (f t) (f t) ≤ c ^ 2 • innerForm φ t t) :
-    ∃ c : ℝ, ∀ t, ‖ofTensor E' ψ (f t)‖ ≤ c * ‖ofTensor E φ t‖ := by
-  obtain ⟨c, hc⟩ := hf
-  refine ⟨|c|, fun t => ?_⟩
-  rw [norm_ofTensor, norm_ofTensor]
-  exact norm_pre_le hc (Pre.ofTensor t)
+    ∃ c : ℝ, ∀ t, ‖ofTensor E' ψ (f t)‖ ≤ c * ‖ofTensor E φ t‖ :=
+  let ⟨c, hc⟩ := hf
+  ⟨|c|, fun t => CStarModule.norm_le_mul_of_inner_self_le (A := A) (abs_nonneg c)
+    (by simpa using hc t)⟩
 
 private theorem inner_ofTensor_map_left {f : E ⊗[ℂ] F →ₗ[ℂ] E' ⊗[ℂ] F'}
     {g : E' ⊗[ℂ] F' →ₗ[ℂ] E ⊗[ℂ] F} (hfg : ∀ t t', innerForm ψ (f t) t' = innerForm φ t (g t'))
@@ -324,9 +317,8 @@ variable {f : E ⊗[ℂ] F →ₗ[ℂ] E' ⊗[ℂ] F'} {g : E' ⊗[ℂ] F' →�
 theorem norm_mapOfAdjointPair_le {c : ℝ} (hc : 0 ≤ c)
     (hfc : ∀ t, innerForm ψ (f t) (f t) ≤ c ^ 2 • innerForm φ t t) :
     ‖mapOfAdjointPair f g hfg hf hg‖ ≤ c :=
-  AdjointableMap.norm_extendOfAdjointPair_le hc fun t => by
-    rw [norm_ofTensor, norm_ofTensor, ← abs_of_nonneg hc]
-    exact norm_pre_le hfc (Pre.ofTensor t)
+  AdjointableMap.norm_extendOfAdjointPair_le hc fun t =>
+    CStarModule.norm_le_mul_of_inner_self_le (A := A) hc (by simpa using hfc t)
 
 /-- Mutually inverse adjoint maps on the algebraic tensor products preserve the inner forms,
 so they extend to a unitary even when none of the factors are complete. -/

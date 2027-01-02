@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Prod
 public import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Standard
 public import TauCeti.Analysis.CStarAlgebra.Module.KSGNS.Dilation
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Unitization
+import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated.Complemented
 import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated.KSGNS
 import TauCeti.Analysis.CStarAlgebra.Module.Stabilization
 import TauCeti.Analysis.Normed.Algebra.Unitization.Separable
@@ -67,8 +68,10 @@ theorem exists_dilation_prod_standardModule {A B F : Type*}
   let V := ψ.isStrict.ksgnsOp
   have hV : V.adjoint.comp V = .id Bᵐᵒᵖ F := by
     simp [V, ψ, AdjointableMap.one_def]
-  obtain ⟨S, hS, hSV⟩ :=
-    (ψ.isCountablyGenerated_ksgns hF).exists_adjoint_comp_self_eq_id_comp_eq_inl hV
+  have hVc := (AdjointableMap.isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id
+    hV).orthogonal
+  obtain ⟨S, hS, hSV⟩ := ((ψ.isCountablyGenerated_ksgns
+    hF).of_isOrthogonallyComplemented hVc).exists_adjoint_comp_self_eq_id_comp_eq_inl hV
   refine ⟨(AdjointableMap.corner S hS).comp
     (ψ.ksgnsHom.comp (Unitization.inrNonUnitalStarAlgHom ℂ A)), fun a ↦ ?_⟩
   have hVa : V.adjoint.comp ((ψ.ksgnsHom a).comp V) = φ a :=

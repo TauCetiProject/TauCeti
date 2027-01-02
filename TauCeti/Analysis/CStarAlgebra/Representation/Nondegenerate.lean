@@ -11,8 +11,8 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
 public import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
-import TauCeti.Analysis.CStarAlgebra.CohenFactorization
-import TauCeti.Analysis.CStarAlgebra.Hom
+import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex.Basic
+import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.Normed.Module.Multiplier
@@ -29,7 +29,7 @@ nonzero vector is annihilated by every `π a`, and `π e ξ → ξ` along any le
 A nondegenerate representation extends uniquely to a unital star-algebra homomorphism
 `π' := π.multiplierExtension hπ : 𝓜(ℂ, A) →⋆ₐ[ℂ] (H →L[ℂ] H)` of the multiplier algebra. It is
 characterized by `π' m * π a = π (m * a)`, and it is the strong limit of `π (m * e)` along any
-eventually norm-bounded left approximate unit `e`. Its underlying algebra homomorphism is
+left approximate unit `e`, norm-bounded or not. Its underlying algebra homomorphism is
 `ContinuousLinearMap.multiplierExtension`; the centralizer identities imply preservation of star.
 This extension is how covariant pairs `(π, U)`
 with unitary multipliers `U_s` are obtained from nondegenerate representations of crossed products.
@@ -77,8 +77,8 @@ public section
 
 noncomputable section
 
-open Filter Topology
-open scoped CStarAlgebra ComplexOrder MultiplierAlgebra InnerProductSpace
+open Filter TauCeti Topology
+open scoped CStarAlgebra ComplexOrder MultiplierAlgebra InnerProductSpace WithCStarModule
 
 namespace NonUnitalStarAlgHom
 
@@ -210,16 +210,31 @@ theorem eq_multiplierExtension_of_apply_coe {F : Type*} [FunLike F 𝓜(ℂ, A) 
   refine (eq_multiplierExtension_iff hπ).2 fun a => ?_
   rw [← hψ, ← map_mul, DoubleCentralizer.mul_coe_eq_coe_fst, hψ]
 
-/-- Along any eventually norm-bounded net `e` with `e * a → a` for all `a : A`, the operators
+omit hπ in
+/-- Along any net `e` with `e * a → a` for all `a : A`, norm-bounded or not, a representation is
+nondegenerate exactly when `π e` converges strongly to the identity. This is
+`NonUnitalStarAlgHom.isNondegenerateAction_iff_tendsto` for the Hilbert C⋆-module `H` over `ℂ`. -/
+theorem isNondegenerate_iff_tendsto {l : Filter A} [l.NeBot] (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) :
+    π.IsNondegenerate ↔ ∀ ξ, Tendsto (fun e => π e ξ) l (𝓝 ξ) := by
+  let φ : A →⋆ₙₐ[ℂ] AdjointableMap ℂ H H :=
+    (NonUnitalStarAlgHom.ofClass
+      (AdjointableMap.starAlgEquivContinuousLinearMapComplex (H := H)).symm).comp π
+  have hφ (a : A) (ξ : H) : φ a ξ = π a ξ := by simp [φ]
+  have hrange : (Set.range fun p : A × H => φ p.1 p.2) = ⋃ a, Set.range (π a) :=
+    Set.ext fun _ => by simp [hφ, Prod.exists]
+  rw [isNondegenerate_iff_dense, ← hrange, ← isNondegenerateAction_iff_dense,
+    isNondegenerateAction_iff_tendsto hl]
+  simp only [hφ]
+
+/-- Along any net `e` with `e * a → a` for all `a : A`, norm-bounded or not, the operators
 `π (m * e)` converge strongly to the multiplier extension `π' m`. -/
-theorem tendsto_multiplierExtension_apply {l : Filter A} [l.NeBot] {C : ℝ}
-    (hC : ∀ᶠ e in l, ‖e‖ ≤ C) (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) (m : 𝓜(ℂ, A)) (ξ : H) :
+theorem tendsto_multiplierExtension_apply {l : Filter A} (hl : ∀ a, Tendsto (· * a) l (𝓝 a))
+    (m : 𝓜(ℂ, A)) (ξ : H) :
     Tendsto (fun e => π (m.fst e) ξ) l (𝓝 (π.multiplierExtension hπ m ξ)) := by
-  obtain ⟨T, hT, hlim⟩ := m.exists_clm_tendsto_fst (K := 1) (L := ⇑π) hC hl
-    (fun _ => by fun_prop) (map_mul π)
-    (fun a => by simpa only [one_mul] using norm_apply_le π a) hπ
-  rw [← (eq_multiplierExtension_iff hπ).2 hT]
-  exact hlim ξ
+  obtain rfl | _ := l.eq_or_neBot
+  · exact tendsto_bot
+  simpa [Function.comp_def] using ((π.multiplierExtension hπ m).continuous.tendsto ξ).comp
+    ((isNondegenerate_iff_tendsto hl).1 hπ ξ)
 
 /-- A closed set invariant under every operator of a nondegenerate representation is invariant
 under its multiplier extension. -/
@@ -231,7 +246,7 @@ theorem mapsTo_multiplierExtension {S : Set H} (hS : IsClosed S)
   have hl := CStarAlgebra.increasingApproximateUnit A
   have := hl.neBot
   exact fun ξ hξ => hS.mem_of_tendsto
-    (tendsto_multiplierExtension_apply hπ hl.eventually_norm hl.tendsto_mul_right m ξ)
+    (tendsto_multiplierExtension_apply hπ hl.tendsto_mul_right m ξ)
     (.of_forall fun e => h (m.fst e) hξ)
 
 /-- Strict continuity of a norm-bounded family of multipliers gives strong continuity of its image
@@ -248,20 +263,6 @@ theorem continuous_multiplierExtension_apply {X : Type*} [TopologicalSpace X]
   obtain ⟨a, η, rfl⟩ := Set.mem_iUnion.1 hx
   simp only [multiplierExtension_apply_apply]
   fun_prop
-
-/-- Along any net `e` with `e * a → a` for all `a : A`, norm-bounded or not, a representation is
-nondegenerate exactly when `π e` converges strongly to the identity. -/
-theorem isNondegenerate_iff_tendsto {l : Filter A} [l.NeBot] (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) :
-    π.IsNondegenerate ↔ ∀ ξ, Tendsto (fun e => π e ξ) l (𝓝 ξ) := by
-  refine ⟨fun hπ ξ => ?_, fun h ξ => mem_closure_of_tendsto (h ξ) <| .of_forall fun e =>
-    Submodule.subset_span <| Set.mem_iUnion.2 ⟨e, ξ, rfl⟩⟩
-  have hrange : (Set.range fun p : A × H => π.toContinuousLinearMap p.1 p.2) =
-      ⋃ a, Set.range (π a) := Set.ext fun _ => by simp [Prod.exists]
-  have hξ : ξ ∈ π.toContinuousLinearMap.essentialSubmodule := by
-    rw [ContinuousLinearMap.essentialSubmodule_eq_topologicalClosure_span, hrange]
-    exact hπ ξ
-  simpa using π.toContinuousLinearMap.tendsto_apply_of_mem_essentialSubmodule_of_tendsto_mul_right
-    (fun a b z => by simp) hl hξ
 
 /-- The vector functional of `ξ` for a nondegenerate representation has norm `‖ξ‖ ^ 2`. -/
 theorem IsNondegenerate.norm_vectorPositiveFunctional [PartialOrder A] [StarOrderedRing A]

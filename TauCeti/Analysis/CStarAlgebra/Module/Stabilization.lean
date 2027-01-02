@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Prod
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Range
 public import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Standard
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.DenseRange
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Prod.Map
 import TauCeti.Analysis.CStarAlgebra.Module.Complemented.Range
-import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated.Prod
 import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Desc
 import TauCeti.Topology.Algebra.Module.Span
 
@@ -62,8 +62,8 @@ For `E = A^n` a unitary `A^n ⊕ H_A ≅ H_A` is the explicit shift
 * `CStarModule.IsCountablyGenerated.exists_adjoint_comp_self_eq_id_standardModule`: a countably
   generated module embeds in `H_A` by an adjointable isometry.
 * `CStarModule.IsCountablyGenerated.exists_adjoint_comp_self_eq_id_comp_eq_inl`: the relative form.
-  An adjointable isometry `E → F` into a countably generated module extends the inclusion of `E`
-  in `E ⊕ H_A` to an adjointable isometry `F → E ⊕ H_A`.
+  An adjointable isometry `E → F` whose range has a complete, countably generated orthogonal
+  complement extends the inclusion of `E` in `E ⊕ H_A` to an adjointable isometry `F → E ⊕ H_A`.
 * `CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_id_standardModule`: the
   characterization of countably generated modules over a σ-unital C⋆-algebra.
 
@@ -232,22 +232,23 @@ theorem _root_.CStarModule.IsCountablyGenerated.exists_adjoint_comp_self_eq_id_s
   ext x
   simp
 
-/-- **Relative form of the stabilization theorem.** Given an adjointable isometry `V : E → F` into a
-countably generated right Hilbert `A`-module `F`, there is an adjointable isometry
+/-- **Relative form of the stabilization theorem.** Let `V : E → F` be an adjointable isometry of
+right Hilbert `A`-modules whose range has a complete, countably generated orthogonal complement, for
+instance with `F` complete and countably generated. Then there is an adjointable isometry
 `S : F → E ⊕ H_A` such that `S ∘ V` is the inclusion of the first summand. So `F` embeds in
 `E ⊕ H_A` as a complemented submodule in which `E` keeps its place. -/
 theorem _root_.CStarModule.IsCountablyGenerated.exists_adjoint_comp_self_eq_id_comp_eq_inl
     {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E]
-    [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Aᵐᵒᵖ F] [CStarModule Aᵐᵒᵖ F] [CompleteSpace F]
-    (h : CStarModule.IsCountablyGenerated Aᵐᵒᵖ F) {V : AdjointableMap Aᵐᵒᵖ E F}
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Aᵐᵒᵖ F] [CStarModule Aᵐᵒᵖ F]
+    {V : AdjointableMap Aᵐᵒᵖ E F} [CompleteSpace V.rangeSubmodule.orthogonal]
+    (h : CStarModule.IsCountablyGenerated Aᵐᵒᵖ V.rangeSubmodule.orthogonal)
     (hV : V.adjoint.comp V = .id Aᵐᵒᵖ E) :
     ∃ S : AdjointableMap Aᵐᵒᵖ F C⋆ᵐᵒᵈ(Aᵐᵒᵖ, E × standardModule A),
       S.adjoint.comp S = .id Aᵐᵒᵖ F ∧
         S.comp V = AdjointableMap.inl Aᵐᵒᵖ E (standardModule A) := by
   -- Split `F` as `(V E)ᗮ ⊕ E` and embed the first summand in `H_A`.
   let U := AdjointableMap.orthogonalRangeProdUnitary hV
-  obtain ⟨J, hJ⟩ := (CStarModule.isCountablyGenerated_prod_iff.mp
-    (h.of_unitary U.symm)).1.exists_adjoint_comp_self_eq_id_standardModule
+  obtain ⟨J, hJ⟩ := h.exists_adjoint_comp_self_eq_id_standardModule
   refine ⟨(CStarModuleUnitary.prodComm _ _ _).toAdjointableMap.comp
     ((AdjointableMap.prodMap J (.id Aᵐᵒᵖ E)).comp U.symm.toAdjointableMap), ?_, ?_⟩
   · ext y

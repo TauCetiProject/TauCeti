@@ -36,7 +36,7 @@ balancing identity `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`, so `x b ⊗ y -
 
 * `TauCeti.InteriorTensor.innerForm φ`: the `A`-valued form on `E ⊗[ℂ] F`, bundled as a
   sesquilinear map `E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[ℂ] A`, with `innerForm_tmul_tmul` and
-  `innerForm_sum_tmul_sum_tmul`.
+  `innerForm_sum_tmul_sum_tmul`, and the bound `norm_innerForm_tmul_self_le` on elementary tensors.
 * `TauCeti.InteriorTensor.star_innerForm`: conjugate symmetry.
 * `TauCeti.InteriorTensor.innerForm_self_nonneg`: positivity.
 * `TauCeti.InteriorTensor.innerForm_smul_tmul_left`, `innerForm_smul_tmul_right`,
@@ -110,6 +110,15 @@ noncomputable def innerForm : E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[�
 @[simp] theorem innerForm_tmul_tmul (x x' : E) (y y' : F) :
     innerForm φ (x ⊗ₜ y) (x' ⊗ₜ y') = inner A y (φ (unop (inner Bᵐᵒᵖ x x')) y') := by
   simp [innerForm]
+
+/-- The norm of the form on an elementary tensor: `‖⟨x ⊗ y, x ⊗ y⟩‖ ≤ ‖φ (⟨x, x⟩_B)‖ ‖y‖²`. -/
+theorem norm_innerForm_tmul_self_le [StarOrderedRing A] (x : E) (y : F) :
+    ‖innerForm φ (x ⊗ₜ y) (x ⊗ₜ y)‖ ≤ ‖φ (unop (inner Bᵐᵒᵖ x x))‖ * ‖y‖ ^ 2 := by
+  rw [innerForm_tmul_tmul]
+  calc _ ≤ ‖y‖ * ‖φ (unop (inner Bᵐᵒᵖ x x)) y‖ := CStarModule.norm_inner_le F
+    _ ≤ ‖y‖ * (‖φ (unop (inner Bᵐᵒᵖ x x))‖ * ‖y‖) := by
+        gcongr; exact AdjointableMap.le_opNorm _ y
+    _ = ‖φ (unop (inner Bᵐᵒᵖ x x))‖ * ‖y‖ ^ 2 := by ring
 
 /-- The form on finite sums of elementary tensors:
 `⟨∑ᵢ xᵢ ⊗ yᵢ, ∑ⱼ x'ⱼ ⊗ y'ⱼ⟩ = ∑ᵢ ∑ⱼ ⟨yᵢ, φ (⟨xᵢ, x'ⱼ⟩_B) y'ⱼ⟩_A`. -/

@@ -26,15 +26,17 @@ convergence in the strict topology of `L(E)`
 
 whose adjoint is the evaluation `a ⊗ x ↦ φ a x`, and the vectors `π(a) V x` span a dense submodule.
 Conversely every dilation of `φ` through a nondegenerate representation forces `φ` to be strict. In
-the Hilbert-space case `C = ℂ` every completely positive map is strict, which is why
-`TauCeti.Analysis.CStarAlgebra.Stinespring.Basic` has no such hypothesis.
+the Hilbert-space case `C = ℂ` every completely positive map is strict, and Stinespring's theorem in
+`TauCeti.Analysis.CStarAlgebra.Stinespring.Basic` is deduced from the results here.
 
 ## Main declarations
 
 * `CompletelyPositiveMap.ksgnsEval`: the bounded map `a ⊗ x ↦ φ a x`, for every `φ`, of norm
   `‖φ‖ ^ (1 / 2)` (`CompletelyPositiveMap.norm_ksgnsEval`).
 * `CompletelyPositiveMap.IsStrict`: strictness of `φ`. It can be tested on any increasing
-  approximate unit (`CompletelyPositiveMap.isStrict_iff_exists_tendsto_apply`). It holds for every
+  approximate unit (`CompletelyPositiveMap.isStrict_iff_exists_tendsto_apply`), and on the
+  quadratic forms `⟨x, φ e x⟩` (`CompletelyPositiveMap.isStrict_iff_exists_tendsto_inner`). It holds
+  for every
   `φ` on a unital C⋆-algebra (`CompletelyPositiveMap.isStrict`), and follows from a dilation through
   a nondegenerate representation (`CompletelyPositiveMap.IsStrict.of_isNondegenerateAction`) or from
   a minimal dilation (`CompletelyPositiveMap.IsStrict.of_dense_span`).
@@ -55,8 +57,6 @@ the Hilbert-space case `C = ℂ` every completely positive map is strict, which 
   Theory 4 (1980), 133–150.
 * B. Blackadar, *K-Theory for Operator Algebras*, second edition, Theorem 13.7.2.
 * E. Christopher Lance, *Hilbert C⋆-Modules: A Toolkit for Operator Algebraists*, Theorem 5.6.
-* The estimate for `‖e ⊗ x - e₀ ⊗ x‖` along the approximate unit follows
-  `TauCeti.Analysis.CStarAlgebra.Stinespring.Basic`.
 -/
 
 public section
@@ -312,15 +312,23 @@ theorem ksgnsOp_apply_eq_starProjection (hV : hφ.ksgnsOp.adjoint.comp hφ.ksgns
 
 end IsStrict
 
+/-- Strictness can be tested on quadratic forms: the map `φ` is strict exactly when `⟨x, φ e x⟩`
+converges for every `x` along `l`, for any increasing approximate unit `l` of `A`. -/
+theorem isStrict_iff_exists_tendsto_inner {l : Filter A} (hl : l.IsIncreasingApproximateUnit) :
+    φ.IsStrict ↔ ∀ x : E, ∃ c, Tendsto (fun e ↦ inner C x (φ e x)) l (𝓝 c) := by
+  refine ⟨fun hφ x ↦ ⟨_, ((CStarModule.continuous_inner_right x).tendsto _).comp
+    (hφ.tendsto_apply hl.tendsto_mul_right x)⟩, fun h x ↦ ?_⟩
+  obtain ⟨c, hc⟩ := h x
+  obtain ⟨z, hz⟩ := exists_tendsto_toKSGNS_of_inner hl hc
+  exact ⟨_, by simpa [Function.comp_def] using (φ.ksgnsEval.continuous.tendsto z).comp hz⟩
+
 /-- Strictness can be tested on any increasing approximate unit `l` of `A`: the map `φ` is strict
 exactly when `φ e x` converges along `l` for every `x`. -/
 theorem isStrict_iff_exists_tendsto_apply {l : Filter A} (hl : l.IsIncreasingApproximateUnit) :
-    φ.IsStrict ↔ ∀ x : E, ∃ y, Tendsto (fun e ↦ φ e x) l (𝓝 y) := by
-  refine ⟨fun hφ x ↦ ⟨_, hφ.tendsto_apply hl.tendsto_mul_right x⟩, fun h x ↦ ?_⟩
-  obtain ⟨y, hy⟩ := h x
-  obtain ⟨z, hz⟩ := exists_tendsto_toKSGNS_of_inner hl
-    (((CStarModule.continuous_inner_right x).tendsto y).comp hy)
-  exact ⟨_, by simpa [Function.comp_def] using (φ.ksgnsEval.continuous.tendsto z).comp hz⟩
+    φ.IsStrict ↔ ∀ x : E, ∃ y, Tendsto (fun e ↦ φ e x) l (𝓝 y) :=
+  ⟨fun hφ x ↦ ⟨_, hφ.tendsto_apply hl.tendsto_mul_right x⟩, fun h ↦
+    (isStrict_iff_exists_tendsto_inner hl).mpr fun x ↦ (h x).imp' (inner C x) fun y hy ↦
+      ((CStarModule.continuous_inner_right x).tendsto y).comp hy⟩
 
 /-- A completely positive map `φ` is strict exactly when `φ e` converges in the strict topology of
 `L(E) ≅ M(K(E))` along `l`, for any increasing approximate unit `l` of `A`. -/

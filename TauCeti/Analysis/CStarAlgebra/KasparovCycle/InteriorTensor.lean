@@ -62,9 +62,8 @@ variable {A A' B C : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A]
   [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
   {α : StarGrading A} {α' : StarGrading A'} {β : StarGrading B} {γ : StarGrading C}
   {E E' F : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
   [NormedAddCommGroup E'] [NormedSpace ℂ E'] [SMul Bᵐᵒᵖ E'] [CStarModule Bᵐᵒᵖ E']
-  [CompleteSpace E']
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul C F] [CStarModule C F] [CompleteSpace F]
 
 /-- The Kasparov cycle `(E ⊗_B F, φ ⊗ 1, T ⊗ 1)` of a cycle `(E, φ, T)` over `B` and a countably
@@ -94,7 +93,7 @@ noncomputable def interiorTensor (P : KasparovCycle α β.op E) (S : CStarModule
       StarAlgHom.coe_toNonUnitalStarAlgHom, map_sub, map_mul, map_star] using
       rTensor_mem_compactOperator hK (P.op_sub_star_mul_rep_mem a)
 
-omit [CompleteSpace E] [CompleteSpace F] in
+omit [CompleteSpace F] in
 /-- A module unitary `U` out of an interior tensor product is a unitary equivalence of cycles as
 soon as it intertwines the gradings, the representations and the operators on elementary tensors. -/
 theorem isUnitarilyEquivalent_of_tmul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
@@ -214,9 +213,8 @@ variable {A A' B C D : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A]
   [NonUnitalCStarAlgebra D] [PartialOrder D] [StarOrderedRing D]
   {α : StarGrading A} {α' : StarGrading A'} {β : StarGrading B} {γ : StarGrading C}
   {δ : StarGrading D} {E E' F : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
   [NormedAddCommGroup E'] [NormedSpace ℂ E'] [SMul Bᵐᵒᵖ E'] [CStarModule Bᵐᵒᵖ E']
-  [CompleteSpace E']
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul D F] [CStarModule D F] [CompleteSpace F]
 
 /-- The change of coefficients `ψ_* (E, φ, T) = (E ⊗_B C, φ ⊗ 1, T ⊗ 1)` of a Kasparov cycle along
@@ -291,7 +289,8 @@ variable (P)
 
 /-- The change of coefficients along the identity of a σ-unital `B` is unitarily equivalent to the
 original cycle, through `E ⊗_B B ≅ E`. -/
-theorem isUnitarilyEquivalent_changeCoeff_id (hB : IsCountablyGenerated Bᵐᵒᵖ B) :
+theorem isUnitarilyEquivalent_changeCoeff_id [CompleteSpace E]
+    (hB : IsCountablyGenerated Bᵐᵒᵖ B) :
     (P.changeCoeff (.id ℂ B) (.id β) hB).IsUnitarilyEquivalent P := by
   have hχ (b c : B) : CStarModuleGrading.self β (mulLeftStarHom B b c) =
       mulLeftStarHom B (β b) (CStarModuleGrading.self β c) := by simp

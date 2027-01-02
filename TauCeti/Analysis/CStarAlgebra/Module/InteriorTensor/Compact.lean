@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.TmulLeft
-import TauCeti.Analysis.CStarAlgebra.Module.Factorization
 
 /-!
 # Module-compact operators on interior tensor products
@@ -35,7 +34,7 @@ possible.
 
 public section
 
-open MulOpposite TensorProduct CStarModule
+open Filter MulOpposite TensorProduct Topology CStarModule
 
 namespace TauCeti
 
@@ -64,7 +63,7 @@ theorem rTensor_rankOne_op_smul (b : B) (x : E') (x' : E) :
 
 /-- **Compactness of `T ⊗ 1`.** If `B` acts on `F` by module-compact operators, `T ⊗ 1` is
 module-compact for every module-compact operator `T : E → E'`. -/
-theorem rTensor_mem_compactOperator [CompleteSpace E']
+theorem rTensor_mem_compactOperator
     (hφ : ∀ b, φ b ∈ AdjointableMap.compactOperator A F F)
     {T : AdjointableMap Bᵐᵒᵖ E E'} (hT : T ∈ AdjointableMap.compactOperator Bᵐᵒᵖ E E') :
     rTensor φ T ∈ AdjointableMap.compactOperator A (InteriorTensorProduct E φ)
@@ -73,8 +72,14 @@ theorem rTensor_mem_compactOperator [CompleteSpace E']
     { toFun := rTensor φ
       map_add' := rTensor_add
       map_smul' := rTensor_smul } continuous_rTensor (fun x y ↦ ?_) hT
-  obtain ⟨z, hz, -⟩ := CStarModule.existsUnique_inner_self_smul_eq (A := Bᵐᵒᵖ) x
-  rw [LinearMap.coe_mk, AddHom.coe_mk, ← hz, ← op_unop (inner Bᵐᵒᵖ z z), rTensor_rankOne_op_smul]
+  -- `θ_{x e, y} ⊗ 1` is module-compact, and converges to `θ_{x, y} ⊗ 1` along the approximate unit.
+  have hl := CStarAlgebra.increasingApproximateUnit B
+  have := hl.neBot
+  have hlim := ((continuous_rTensor (φ := φ)).comp (AdjointableMap.continuous_rankOne
+    (A := Bᵐᵒᵖ))).tendsto (x, y) |>.comp
+      ((CStarModule.tendsto_op_smul hl.tendsto_mul_left x).prodMk_nhds tendsto_const_nhds)
+  refine AdjointableMap.isClosed_compactOperator.mem_of_tendsto hlim (.of_forall fun e ↦ ?_)
+  simp only [Function.comp_apply, rTensor_rankOne_op_smul]
   exact AdjointableMap.comp_mem_compactOperator_left _
     (AdjointableMap.comp_mem_compactOperator_right (hφ _) _)
 

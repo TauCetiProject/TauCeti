@@ -108,31 +108,6 @@ theorem tendsto_of_dense_adjoin {ι : Type*} {l : Filter ι} {f : ι → A →�
 
 end NonUnitalStarAlgHom
 
-namespace NonUnitalStarAlgHom
-
-variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
-
-/-- A `⋆`-homomorphism between C⋆-algebras as a continuous linear map. It has norm at most `1`
-because `⋆`-homomorphisms between C⋆-algebras are contractive. -/
-def toContinuousLinearMap (φ : A →⋆ₙₐ[ℂ] B) : A →L[ℂ] B :=
-  LinearMap.mkContinuous (φ : A →ₗ[ℂ] B) 1 fun a => by
-    simpa using NonUnitalStarAlgHom.norm_apply_le φ a
-
-@[simp]
-theorem coe_toContinuousLinearMap (φ : A →⋆ₙₐ[ℂ] B) : ⇑φ.toContinuousLinearMap = φ :=
-  (rfl)
-
-/-- The zero nonunital star algebra homomorphism gives the zero continuous linear map. -/
-@[simp] theorem toContinuousLinearMap_zero : (0 : A →⋆ₙₐ[ℂ] B).toContinuousLinearMap = 0 := by
-  ext a
-  simp only [coe_toContinuousLinearMap, _root_.zero_apply, zero_apply]
-
-/-- A `⋆`-homomorphism between C⋆-algebras has norm at most `1` as a continuous linear map. -/
-theorem norm_toContinuousLinearMap_le (φ : A →⋆ₙₐ[ℂ] B) : ‖φ.toContinuousLinearMap‖ ≤ 1 :=
-  LinearMap.mkContinuous_norm_le _ zero_le_one _
-
-end NonUnitalStarAlgHom
-
 namespace StarAlgEquiv
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
@@ -400,5 +375,32 @@ theorem norm_apply_le_of_normedStarGroup {F A B : Type*}
   calc ‖φ a‖ ^ 2 ≤ ‖star a * a‖ := norm_apply_sq_le_norm_star_mul_self φ a
     _ ≤ ‖star a‖ * ‖a‖ := norm_mul_le _ _
     _ = ‖a‖ ^ 2 := by rw [norm_star, sq]
+
+end NonUnitalStarAlgHom
+
+namespace NonUnitalStarAlgHom
+
+variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalNormedRing B] [StarRing B]
+  [CStarRing B] [NormedSpace ℂ B] [IsScalarTower ℂ B B] [StarModule ℂ B]
+
+/-- A `⋆`-homomorphism from a C⋆-algebra into a possibly incomplete C⋆-normed algebra as a
+continuous linear map. It has norm at most `1` because such homomorphisms are contractive. -/
+def toContinuousLinearMap (φ : A →⋆ₙₐ[ℂ] B) : A →L[ℂ] B :=
+  LinearMap.mkContinuous (φ : A →ₗ[ℂ] B) 1 fun a => by
+    simpa using NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup φ a
+
+@[simp]
+theorem coe_toContinuousLinearMap (φ : A →⋆ₙₐ[ℂ] B) : ⇑φ.toContinuousLinearMap = φ :=
+  (rfl)
+
+/-- The zero nonunital star algebra homomorphism gives the zero continuous linear map. -/
+@[simp] theorem toContinuousLinearMap_zero : (0 : A →⋆ₙₐ[ℂ] B).toContinuousLinearMap = 0 := by
+  ext a
+  simp only [coe_toContinuousLinearMap, _root_.zero_apply, zero_apply]
+
+/-- A `⋆`-homomorphism from a C⋆-algebra into a possibly incomplete C⋆-normed algebra has norm
+at most `1` as a continuous linear map. -/
+theorem norm_toContinuousLinearMap_le (φ : A →⋆ₙₐ[ℂ] B) : ‖φ.toContinuousLinearMap‖ ≤ 1 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
 
 end NonUnitalStarAlgHom

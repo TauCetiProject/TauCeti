@@ -11,6 +11,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
 import TauCeti.Analysis.CStarAlgebra.Module.Factorization
+import TauCeti.LinearAlgebra.TensorProduct.Span
 
 /-!
 # The KSGNS module of a completely positive map into adjointable operators
@@ -183,16 +184,13 @@ theorem toKSGNSLinearMap_eq_iff {t t' : A ⊗[ℂ] E} :
 theorem norm_toKSGNSLinearMap_tmul_le (a : A) (x : E) :
     ‖φ.toKSGNSLinearMap (a ⊗ₜ x)‖ ≤ √‖φ.toContinuousLinearMap‖ * ‖a‖ * ‖x‖ := by
   refine le_of_sq_le_sq ?_ (by positivity)
-  have hform : innerForm φ (a ⊗ₜ x) (a ⊗ₜ x) = inner C x (φ (star a * a) x) := by simp
-  have hbound : (√‖φ.toContinuousLinearMap‖ * ‖a‖ * ‖x‖) ^ 2 =
-      ‖φ.toContinuousLinearMap‖ * ‖star a * a‖ * ‖x‖ ^ 2 := by
-    rw [CStarRing.norm_star_mul_self, mul_pow, mul_pow, Real.sq_sqrt (norm_nonneg _), sq ‖a‖]
-  rw [norm_toKSGNSLinearMap_sq, hform, hbound]
-  calc ‖inner C x (φ (star a * a) x)‖ ≤ ‖x‖ * (‖φ (star a * a)‖ * ‖x‖) :=
-        (CStarModule.norm_inner_le E).trans (by gcongr; exact (φ (star a * a)).le_opNorm x)
-    _ ≤ ‖x‖ * (‖φ.toContinuousLinearMap‖ * ‖star a * a‖ * ‖x‖) := by
+  rw [norm_toKSGNSLinearMap_sq]
+  calc ‖innerForm φ (a ⊗ₜ x) (a ⊗ₜ x)‖ ≤ ‖φ (star a * a)‖ * ‖x‖ ^ 2 := by
+        simpa using norm_innerForm_tmul_self_le φ a x
+    _ ≤ ‖φ.toContinuousLinearMap‖ * ‖star a * a‖ * ‖x‖ ^ 2 := by
         gcongr; simpa using φ.toContinuousLinearMap.le_opNorm (star a * a)
-    _ = ‖φ.toContinuousLinearMap‖ * ‖star a * a‖ * ‖x‖ ^ 2 := by ring
+    _ = (√‖φ.toContinuousLinearMap‖ * ‖a‖ * ‖x‖) ^ 2 := by
+        rw [CStarRing.norm_star_mul_self, mul_pow, mul_pow, Real.sq_sqrt (norm_nonneg _), sq ‖a‖]
 
 /-- The bounded bilinear map `(a, x) ↦ a ⊗ x` into the KSGNS module. -/
 noncomputable def toKSGNS : A →L[ℂ] E →L[ℂ] φ.KSGNS :=
@@ -218,12 +216,11 @@ theorem norm_toKSGNS_le (a : A) : ‖φ.toKSGNS a‖ ≤ √‖φ.toContinuousLi
 /-- The elementary tensors `a ⊗ x` span a dense subspace of the KSGNS module. -/
 theorem dense_span_range_toKSGNS :
     Dense (Submodule.span ℂ (Set.range fun p : A × E ↦ φ.toKSGNS p.1 p.2) : Set φ.KSGNS) := by
-  have h : (Set.range fun p : A × E ↦ φ.toKSGNS p.1 p.2) =
-      φ.toKSGNSLinearMap '' {t | ∃ a x, a ⊗ₜ[ℂ] x = t} := by
-    ext z; simp
-  rw [h, ← Submodule.map_span, TensorProduct.span_tmul_eq_top, Submodule.map_top,
-    LinearMap.coe_range]
-  exact φ.denseRange_toKSGNSLinearMap
+  refine φ.denseRange_toKSGNSLinearMap.mono ?_
+  rintro _ ⟨t, rfl⟩
+  exact TensorProduct.apply_mem_of_forall_tmul φ.toKSGNSLinearMap
+    (Q := Submodule.span ℂ (Set.range fun p : A × E ↦ φ.toKSGNS p.1 p.2))
+    (fun a x ↦ Submodule.subset_span ⟨(a, x), rfl⟩) t
 
 /-- Two continuous (semi)linear maps out of the KSGNS module agree once they agree on the
 elementary tensors. -/
@@ -293,12 +290,9 @@ end UnitaryOfInner
 
 private theorem norm_toKSGNSLinearMap_rTensor_le (c : A) (t : A ⊗[ℂ] E) :
     ‖φ.toKSGNSLinearMap (rTensor E (AdjointableMap.mulLeft A c) t)‖ ≤
-      ‖c‖ * ‖φ.toKSGNSLinearMap t‖ := by
-  refine le_of_sq_le_sq ?_ (by positivity)
-  rw [norm_toKSGNSLinearMap_sq, mul_pow, norm_toKSGNSLinearMap_sq]
-  refine (CStarAlgebra.norm_le_norm_of_le_of_nonneg
-    (innerForm_rTensor_rTensor_le φ _ t) (innerForm_self_nonneg φ _)).trans_eq ?_
-  rw [norm_smul, Real.norm_of_nonneg (by positivity), AdjointableMap.norm_mulLeft]
+      ‖c‖ * ‖φ.toKSGNSLinearMap t‖ :=
+  CStarModule.norm_le_mul_of_inner_self_le (A := C) (norm_nonneg c)
+    (by simpa using innerForm_rTensor_rTensor_le φ (AdjointableMap.mulLeft A c) t)
 
 /-- Left multiplication by `c` on the KSGNS module, as an adjointable map. -/
 private noncomputable def leftMulAdjointable (c : A) : AdjointableMap C φ.KSGNS φ.KSGNS :=

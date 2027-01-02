@@ -24,7 +24,7 @@ whenever `π` is nondegenerate.
 * `NonUnitalStarAlgHom.nonUnitalMultiplierExtension`: the canonical extension
   `𝓜(ℂ, A) →⋆ₙₐ[ℂ] (H →L[ℂ] H)` of a possibly degenerate representation, uniquely characterized
   by `eq_nonUnitalMultiplierExtension_iff`, sending `1` to `π.essentialSubspace.starProjection`,
-  converging strongly along eventually norm-bounded left approximate units
+  converging strongly along left approximate units, norm-bounded or not,
   (`tendsto_nonUnitalMultiplierExtension_apply`), and agreeing with `π.multiplierExtension` when
   `π.IsNondegenerate`.
 
@@ -120,15 +120,15 @@ theorem nonUnitalMultiplierExtension_one :
     π.nonUnitalMultiplierExtension 1 = π.essentialSubspace.starProjection := by
   simp [nonUnitalMultiplierExtension]
 
-/-- Along any eventually norm-bounded net `e` with `e * a → a` for all `a : A`, `π (m.fst e)`
+/-- Along any net `e` with `e * a → a` for all `a : A`, norm-bounded or not, `π (m.fst e)`
 converges strongly on all of `H` to `π.nonUnitalMultiplierExtension m`. -/
-theorem tendsto_nonUnitalMultiplierExtension_apply {l : Filter A} [l.NeBot] {C : ℝ}
-    (hC : ∀ᶠ e in l, ‖e‖ ≤ C) (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) (m : 𝓜(ℂ, A)) (ξ : H) :
+theorem tendsto_nonUnitalMultiplierExtension_apply {l : Filter A}
+    (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) (m : 𝓜(ℂ, A)) (ξ : H) :
     Tendsto (fun e => π (m.fst e) ξ) l (𝓝 (π.nonUnitalMultiplierExtension m ξ)) := by
   rw [π.nonUnitalMultiplierExtension_eq_extendByZero, Submodule.extendByZero_apply]
   have hlim := (π.essentialSubspace.subtypeL.continuous.tendsto _).comp
     (tendsto_multiplierExtension_apply π.isNondegenerate_restrictEssentialSubspace
-      hC hl m (π.essentialSubspace.orthogonalProjectionOnto ξ))
+      hl m (π.essentialSubspace.orthogonalProjectionOnto ξ))
   refine hlim.congr fun e => ?_
   rw [Function.comp_apply, Submodule.subtypeL_apply, π.coe_restrictEssentialSubspace_apply,
     Submodule.coe_orthogonalProjectionOnto_apply, π.apply_starProjection_essentialSubspace]

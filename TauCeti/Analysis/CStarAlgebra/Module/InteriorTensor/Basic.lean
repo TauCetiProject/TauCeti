@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Completion
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Form
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 import TauCeti.Analysis.CStarAlgebra.Hom
+import TauCeti.LinearAlgebra.TensorProduct.Span
 
 /-!
 # The interior tensor product of Hilbert C⋆-modules
@@ -364,15 +365,11 @@ theorem smul_tmul' (c : ℂ) (x : E) (y : F) :
 /-- `‖x ⊗ y‖ ≤ ‖x‖ ‖y‖` in the interior tensor product. -/
 theorem norm_tmul_le (x : E) (y : F) : ‖tmul E φ x y‖ ≤ ‖x‖ * ‖y‖ := by
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
-  rw [mul_pow, CStarModule.norm_sq_eq A, inner_tmul_tmul, CStarModule.norm_sq_eq Bᵐᵒᵖ (x := x),
-    ← norm_unop, sq ‖y‖]
-  set c := unop (inner Bᵐᵒᵖ x x)
-  have h : ‖φ c y‖ ≤ ‖c‖ * ‖y‖ := ((φ c).le_opNorm y).trans
-    (mul_le_mul_of_nonneg_right (NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup φ c)
-      (norm_nonneg y))
-  calc ‖inner A y (φ c y)‖ ≤ ‖y‖ * ‖φ c y‖ := CStarModule.norm_inner_le F
-    _ ≤ ‖y‖ * (‖c‖ * ‖y‖) := mul_le_mul_of_nonneg_left h (norm_nonneg _)
-    _ = ‖c‖ * (‖y‖ * ‖y‖) := by ring
+  rw [mul_pow, CStarModule.norm_sq_eq A, ← ofTensor_tmul, inner_ofTensor_ofTensor,
+    CStarModule.norm_sq_eq Bᵐᵒᵖ (x := x), ← norm_unop]
+  refine (norm_innerForm_tmul_self_le φ x y).trans ?_
+  gcongr
+  exact NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup φ _
 
 /-- The elementary tensor `x ⊗ y` depends continuously on `(x, y)`. -/
 @[fun_prop]
@@ -404,14 +401,11 @@ variable (E φ) in
 /-- The span of the elementary tensors is dense in the interior tensor product. -/
 theorem topologicalClosure_span_range_tmul :
     (Submodule.span ℂ (Set.range fun p : E × F ↦ tmul E φ p.1 p.2)).topologicalClosure = ⊤ := by
-  have hspan : Submodule.span ℂ (Set.range fun p : E × F ↦ tmul E φ p.1 p.2) =
-      LinearMap.range (ofTensor E φ) := by
-    rw [LinearMap.range_eq_map, ← TensorProduct.span_tmul_eq_top, Submodule.map_span]
-    congr 1
-    ext
-    simp
-  rw [hspan, ← Submodule.dense_iff_topologicalClosure_eq_top, LinearMap.coe_range]
-  exact denseRange_ofTensor E φ
+  refine Submodule.dense_iff_topologicalClosure_eq_top.mp ((denseRange_ofTensor E φ).mono ?_)
+  rintro _ ⟨t, rfl⟩
+  exact TensorProduct.apply_mem_of_forall_tmul (ofTensor E φ)
+    (Q := Submodule.span ℂ (Set.range fun p : E × F ↦ tmul E φ p.1 p.2))
+    (fun x y ↦ Submodule.subset_span ⟨(x, y), rfl⟩) t
 
 /-- Induction principle for closed predicates: a closed property holding on the image of the
 algebraic tensor product holds everywhere. -/
