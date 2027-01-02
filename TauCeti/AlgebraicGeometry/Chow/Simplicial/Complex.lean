@@ -56,7 +56,9 @@ one is the fibre at `1` minus the fibre at `0`.
 * `Chow.simplicialCycleModule`: the simplicial abelian group of face-admissible cycles;
 * `Chow.simplicialCycleComplex`: Bloch's cycle complex. Its term in degree zero is
   `Chow.simplicialCycles X j 0`, identified with the group of cycles of dimension `j` on `X` by
-  `Chow.simplicialCyclesZeroEquiv`.
+  `Chow.simplicialCyclesZeroEquiv`;
+* `Chow.simplicialCycleComplex_d_eq_zero_of_add_nonpos`: its differential out of degree `n` vanishes
+  if `j + n ≤ 0`.
 
 ## References
 
@@ -378,5 +380,18 @@ lemma simplicialCycleComplex_d_one_apply [IsLocallyNoetherian X] (α : simplicia
       (simplicialFace k j 0 α - simplicialFace k j 1 α : simplicialCycles X j 0) :=
   (simplicialCycleComplex_d_apply k α).trans
     (by simp [Fin.sum_univ_two, sub_eq_add_neg] : (_ : simplicialCycles X j 0) = _)
+
+/-- The differential of Bloch's cycle complex out of degree `n` vanishes if `j + n ≤ 0`, since its
+target consists of cycles of negative dimension. -/
+lemma simplicialCycleComplex_d_eq_zero_of_add_nonpos (h : j + n ≤ 0) (m : ℕ) :
+    (simplicialCycleComplex k X j).d n m = 0 := by
+  by_cases hm : m + 1 = n
+  · have : Subsingleton (simplicialCycles X j m) := by
+      rw [simplicialCycles_eq_bot_of_neg (by omega)]
+      infer_instance
+    ext α
+    -- the terms of the complex are by definition the groups of simplicial cycles
+    exact this.elim _ _
+  · exact HomologicalComplex.shape _ _ _ hm
 
 end TauCeti.AlgebraicGeometry.Chow

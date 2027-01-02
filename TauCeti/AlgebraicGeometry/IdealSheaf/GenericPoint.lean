@@ -17,7 +17,9 @@ The image in `X` of the generic point of an irreducible closed subscheme `V(I)` 
 of its support. When `V(I)` is integral, the ideal sheaf `I` is the vanishing ideal of the closure
 of this point, and its stalk at the point is the maximal ideal of the local ring of `X` there:
 the local ring of `V(I)` at its generic point is the function field of `V(I)`. An ideal
-is contained in `I` exactly when it vanishes at this generic point.
+is contained in `I` exactly when it vanishes at this generic point. For a closed immersion with
+irreducible source, the range is the closure of the image of the generic point
+(`AlgebraicGeometry.Scheme.Hom.closure_singleton_apply_genericPoint`).
 
 These identify an integral closed subscheme with the point of `X` it determines, as used to
 compare the class of an integral effective Cartier divisor with the class of a prime divisor.
@@ -37,6 +39,14 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X : Scheme} (I : X.IdealSheafData)
 
+/-- The range of a closed immersion with irreducible source is the closure of the image of the
+generic point. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.closure_singleton_apply_genericPoint
+    {W : Scheme} [IrreducibleSpace W] (i : W ⟶ X) [IsClosedImmersion i] :
+    closure {i (genericPoint W)} = Set.range i := by
+  rw [← Set.image_singleton, i.isClosedEmbedding.closure_image_eq, (genericPoint_spec W).def,
+    Set.image_univ]
+
 /-- An integral closed subscheme is isomorphic over the ambient scheme to the reduced
 closure of the image of its generic point. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_isIso_subschemeι_closure_genericPoint
@@ -45,16 +55,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_isIso_subschemeι_closure_gen
       IsIso e ∧
         e ≫ (vanishingIdeal ⟨closure {i (genericPoint W)}, isClosed_closure⟩).subschemeι = i := by
   have hr : Set.range i = (⟨closure {i (genericPoint W)}, isClosed_closure⟩ : Closeds X) := by
-    rw [Closeds.coe_mk, ← Set.image_singleton, i.isClosedEmbedding.closure_image_eq,
-      (genericPoint_spec W).def, Set.image_univ]
+    rw [Closeds.coe_mk, i.closure_singleton_apply_genericPoint]
   exact ⟨_, i.isIso_lift_subschemeι_vanishingIdeal hr, IsClosedImmersion.lift_fac _ _ _⟩
 
 /-- An irreducible closed subscheme has support the closure of the image of its generic point. -/
 theorem support_eq_closure_subschemeι_genericPoint [IrreducibleSpace I.subscheme] :
     (I.support : Set X) = closure {I.subschemeι (genericPoint I.subscheme)} := by
-  have h := (genericPoint_spec I.subscheme).image I.subschemeι.continuous
-  rw [Set.image_univ, I.range_subschemeι, I.support.isClosed.closure_eq] at h
-  exact h.def.symm
+  rw [I.subschemeι.closure_singleton_apply_genericPoint, I.range_subschemeι]
 
 /-- The vanishing ideal of the closure of the generic point of an integral closed subscheme is its
 ideal sheaf. -/

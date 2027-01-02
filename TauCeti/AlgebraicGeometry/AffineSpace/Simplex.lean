@@ -350,6 +350,18 @@ lemma specMap_simplexHomOfAlgebra (f : A →ₐ[R] B) (t : Fin (n + 1) → A) :
       simplexHomOfAlgebra R (f ∘ t) := by
   simp [simplexHomOfAlgebra, Function.comp_def]
 
+/-- The image of an `A`-valued point under the morphism of simplices induced by a map `φ` of
+vertices: its coordinate `i` is the sum of the coordinates of the vertices over `i`. -/
+@[reassoc]
+lemma simplexHomOfAlgebra_comp_simplexMap {t : Fin (m + 1) → A} (ht : ∑ i, t i = 1)
+    (φ : Fin (m + 1) → Fin (n + 1)) :
+    simplexHomOfAlgebra R t ≫ simplexMap _ φ =
+      simplexHomOfAlgebra R fun i ↦ ∑ l with φ l = i, t l := by
+  refine simplex_hom_ext (by simp) fun i ↦ ?_
+  rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, simplexMap_appTop_simplexCoord, map_sum,
+    simplexHomOfAlgebra_appTop_simplexCoord R ((Finset.sum_fiberwise _ _ _).trans ht), map_sum]
+  simp only [simplexHomOfAlgebra_appTop_simplexCoord R ht]
+
 /-- An `A`-valued point with `t_i = 0` lies on the face opposite to the vertex `i`. -/
 lemma simplexHomOfAlgebra_comp_simplexMap_succAbove {t : Fin (n + 2) → A} (ht : ∑ i, t i = 1)
     {i : Fin (n + 2)} (hi : t i = 0) :
@@ -358,11 +370,9 @@ lemma simplexHomOfAlgebra_comp_simplexMap_succAbove {t : Fin (n + 2) → A} (ht 
   have ht' : ∑ l, (t ∘ i.succAbove) l = 1 := by
     rw [← ht, Fin.sum_univ_succAbove _ i, hi, zero_add]
     rfl
-  refine simplex_hom_ext (by simp) fun l ↦ ?_
-  rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, simplexMap_appTop_simplexCoord, map_sum,
-    simplexHomOfAlgebra_appTop_simplexCoord R ht]
-  simp only [simplexHomOfAlgebra_appTop_simplexCoord R ht', ← map_sum]
+  rw [simplexHomOfAlgebra_comp_simplexMap R ht']
   congr 1
+  funext l
   rcases Fin.eq_self_or_eq_succAbove i l with rfl | ⟨l, rfl⟩
   · simp [hi, Fin.succAbove_ne]
   · simp [Finset.sum_filter]

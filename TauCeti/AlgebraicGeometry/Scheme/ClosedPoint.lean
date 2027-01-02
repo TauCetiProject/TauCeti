@@ -35,6 +35,8 @@ points of height zero.
 
 * `AlgebraicGeometry.Scheme.height_eq_zero_iff_isClosed_singleton`: a point has height zero exactly
   when it is closed;
+* `TauCeti.AlgebraicGeometry.isClosed_singleton_of_mem_asIdeal`: on an integral affine scheme of
+  dimension at most one, a nonzero function vanishes only at closed points;
 * `AlgebraicGeometry.Scheme.finite_Γevaluation_of_isClosed`: the evaluation map
   `Γ(X, ⊤) ⟶ κ(x)` at a closed point is finite;
 * `AlgebraicGeometry.Scheme.Hom.finite_residueFieldMap_of_isClosed`: for `f` locally of finite
@@ -75,6 +77,15 @@ theorem _root_.AlgebraicGeometry.Scheme.height_eq_zero_iff_isClosed_singleton {X
   have hwx : w ≤ x := Scheme.le_iff_specializes.mpr (specializes_iff_mem_closure.mpr hw)
   exact (Scheme.le_iff_specializes.mp (Order.height_eq_zero.mp h hwx)).antisymm
     (Scheme.le_iff_specializes.mp hwx) |>.eq
+
+/-- A nonzero function on an integral affine scheme of dimension at most one vanishes only at closed
+points. -/
+theorem isClosed_singleton_of_mem_asIdeal {A : Type u} [CommRing A] [NoZeroDivisors A]
+    [Ring.KrullDimLE 1 A] {x : A} (hx : x ≠ 0) {w : Spec (.of A)} (hw : x ∈ w.asIdeal) :
+    IsClosed {w} := by
+  refine (PrimeSpectrum.isClosed_singleton_iff_isMaximal w).mpr ?_
+  exact Ring.krullDimLE_one_iff_of_noZeroDivisors.mp inferInstance _
+    (fun h ↦ hx (by simpa [h] using hw)) w.isPrime
 
 /-- At a closed point `x` of a scheme locally of finite type over an affine Jacobson scheme, the
 residue field `κ(x)` is a finite algebra over the global functions via evaluation at `x`. -/

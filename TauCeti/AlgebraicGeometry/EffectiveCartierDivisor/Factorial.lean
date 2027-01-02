@@ -18,6 +18,7 @@ import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.RingTheory.Ideal.UFD
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
@@ -230,9 +231,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isEffectiveCartier_ker_of_topologica
     i.ker.IsEffectiveCartier := by
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   set η := i (genericPoint C)
-  have hrange : Set.range i = closure {η} := by
-    rw [← Set.image_singleton, i.isClosedEmbedding.closure_image_eq, (genericPoint_spec C).def,
-      Set.image_univ]
+  have hrange : Set.range i = closure {η} := i.closure_singleton_apply_genericPoint.symm
   -- The closure of `η` is homeomorphic to `C`, so `η` has height `n`; the dimension formula
   -- `coheight η + height η = dim X` then gives `coheight η = 1`.
   have hheight : (height η : WithBot ℕ∞) = n := by

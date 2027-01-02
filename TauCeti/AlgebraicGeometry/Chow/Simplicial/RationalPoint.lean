@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Complex
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PrimeElement
-import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
@@ -33,7 +34,8 @@ these faces is therefore a boundary in Bloch's complex. This is stated for a fac
 
 ## Main declarations
 
-* `Chow.simplexPoint`: the rational point of the simplex with given barycentric coordinates.
+* `Chow.simplexPoint`: the rational point of the simplex with given barycentric coordinates, with
+  its image under the maps of simplices (`Chow.simplexMap_simplexPoint`).
 * `Chow.simplexPointCycle`: the zero-cycle of a rational point, defined to be zero for points on the
   faces.
 * `Chow.exists_simplicialFace_eq_sum_simplexPointCycle`: the faces of a curve whose barycentric
@@ -73,7 +75,7 @@ private lemma mem_asIdeal_iff_notMem_basicOpen {t : Fin (n + 1) → A} (ht : ∑
       𝔸(ULift.{u} (Fin n); Spec (.of k)).basicOpen (simplexCoord _ n i) := by
   rw [← Scheme.Hom.mem_preimage, Scheme.preimage_basicOpen_top,
     simplexHomOfAlgebra_appTop_simplexCoord k ht, basicOpen_eq_of_affine]
-  exact not_not.symm
+  exact (not_congr (PrimeSpectrum.mem_basicOpen _ w)).trans not_not |>.symm
 
 /-- If the image of the prime ideal `w` lies on an iterated face, then `w` contains the coordinates
 of the opposite vertices. -/
@@ -85,8 +87,8 @@ private lemma mem_asIdeal_of_notMem_range {t : Fin (n + 1) → A} (ht : ∑ i, t
     Finset.filter_eq_empty_iff.mpr fun l _ hl ↦ hi ⟨l, hl⟩
   rw [mem_asIdeal_iff_notMem_basicOpen (k := k) ht, ← h, ← Scheme.Hom.mem_preimage,
     Scheme.preimage_basicOpen_top, simplexMap_appTop_simplexCoord, h0, Finset.sum_empty,
-    Scheme.basicOpen_zero]
-  exact id
+    Scheme.basicOpen_zero, TopologicalSpace.Opens.mem_bot, not_false_eq_true]
+  trivial
 
 end Coordinates
 
@@ -97,6 +99,40 @@ variable (k) in
 `t_0, …, t_n`, for elements `t_i` of `k` with sum `1`. -/
 def simplexPoint (t : Fin (n + 1) → k) : 𝔸(ULift.{u} (Fin n); Spec (.of k)) :=
   simplexHomOfAlgebra k t (genericPoint (Spec (.of k)))
+
+/-- The rational point with coordinates `t` is the image of the point of `Spec k` under the
+`k`-valued point `t` of the simplex. -/
+lemma simplexPoint_eq_simplexHomOfAlgebra_genericPoint (t : Fin (n + 1) → k) :
+    simplexPoint k t = simplexHomOfAlgebra k t (genericPoint (Spec (.of k))) := by
+  rw [simplexPoint]
+
+/-- The `A`-valued point `t` of the simplex sends the point of `Spec A` given by a homomorphism `e`
+to `k` to the rational point with coordinates `e (t_i)`. -/
+@[simp]
+lemma simplexHomOfAlgebra_kernelPoint {A : Type u} [CommRing A] [Algebra k A] (e : A →ₐ[k] k)
+    (t : Fin (n + 1) → A) : simplexHomOfAlgebra k t e.kernelPoint = simplexPoint k (e ∘ t) := by
+  have h : e.kernelPoint =
+      Spec.map (CommRingCat.ofHom (e : A →+* k)) (genericPoint (Spec (.of k))) := by
+    refine PrimeSpectrum.ext ?_
+    rw [AlgHom.kernelPoint_asIdeal, Spec.map_apply, genericPoint_eq_bot_of_affine]
+    exact RingHom.ker_eq_comap_bot _
+  rw [h, ← Scheme.Hom.comp_apply, specMap_simplexHomOfAlgebra, simplexPoint]
+
+/-- The morphism of simplices induced by a map `φ` of vertices sends the rational point with
+coordinates `t` to the one whose coordinate `i` is the sum of the `t_l` for the vertices `l`
+over `i`. -/
+lemma simplexMap_simplexPoint {t : Fin (m + 1) → k} (ht : ∑ i, t i = 1)
+    (φ : Fin (m + 1) → Fin (n + 1)) :
+    simplexMap _ φ (simplexPoint k t) = simplexPoint k fun i ↦ ∑ l with φ l = i, t l := by
+  rw [simplexPoint, simplexPoint, ← Scheme.Hom.comp_apply, simplexHomOfAlgebra_comp_simplexMap k ht]
+
+/-- A rational point with `t_i = 0` is the image of the point of the face opposite to the vertex `i`
+with the remaining coordinates. -/
+lemma simplexMap_succAbove_simplexPoint {t : Fin (n + 2) → k} (ht : ∑ i, t i = 1)
+    {i : Fin (n + 2)} (hi : t i = 0) :
+    simplexMap _ i.succAbove (simplexPoint k (t ∘ i.succAbove)) = simplexPoint k t := by
+  rw [simplexPoint, simplexPoint, ← Scheme.Hom.comp_apply,
+    simplexHomOfAlgebra_comp_simplexMap_succAbove k ht hi]
 
 /-- A rational point off the faces of the simplex is a face-admissible zero-cycle. -/
 private lemma simplexPoint_mem_admissibleSimplexPoints {t : Fin (n + 1) → k} (ht : ∑ i, t i = 1)
@@ -153,24 +189,17 @@ lemma simplexPointCycle_eq_zero {t : Fin (n + 1) → k} {i : Fin (n + 1)} (h : t
     simplexPointCycle k t = 0 :=
   dite_eq_right fun h' ↦ h'.2 i h
 
+/-- The cycle is zero if the sum of the coordinates is not `1`. -/
+lemma simplexPointCycle_eq_zero_of_sum_ne_one {t : Fin (n + 1) → k} (h : ∑ i, t i ≠ 1) :
+    simplexPointCycle k t = 0 :=
+  dite_eq_right fun h' ↦ h h'.1
+
 /-! ### Curves whose faces are rational points -/
 
 section Curve
 
 variable {A : Type u} [CommRing A] [IsDomain A] [Algebra k A] {ι : Type*} {e : ι → A →ₐ[k] k}
   {p : ι → A}
-
-omit [IsDomain A] in
-/-- The `A`-valued point `t` of the simplex sends the point of `Spec A` given by a homomorphism `e`
-to `k` to the rational point with coordinates `e (t_i)`. -/
-private lemma simplexHomOfAlgebra_kernelPoint (e : A →ₐ[k] k) (t : Fin (n + 1) → A) :
-    simplexHomOfAlgebra k t e.kernelPoint = simplexPoint k (e ∘ t) := by
-  have h : e.kernelPoint =
-      Spec.map (CommRingCat.ofHom (e : A →+* k)) (genericPoint (Spec (.of k))) := by
-    refine PrimeSpectrum.ext ?_
-    rw [AlgHom.kernelPoint_asIdeal, Spec.map_apply, genericPoint_eq_bot_of_affine]
-    exact RingHom.ker_eq_comap_bot _
-  rw [h, ← Scheme.Hom.comp_apply, specMap_simplexHomOfAlgebra, simplexPoint]
 
 /-- If `A` has dimension one, then a generator of the kernel of a homomorphism to `k` is not
 zero. -/
@@ -233,22 +262,6 @@ private lemma ord_mul_prod [IsNoetherianRing A] [DecidableEq (Spec (.of A))]
       Scheme.ord_mul (hne _ (hp0 a)) (hne _ hs), ih, hdiv, Multiset.map_cons,
       Multiset.sum_cons]
 
-/-- A nonzero function on a one-dimensional affine integral scheme vanishes only at closed
-points. -/
-private lemma height_eq_zero_of_mem_asIdeal (hA : ringKrullDim A = 1) {x : A} (hx : x ≠ 0)
-    {w : Spec (.of A)} (hw : x ∈ w.asIdeal) : height w = 0 := by
-  have : Ring.KrullDimLE 1 A := Ring.krullDimLE_iff.mpr hA.le
-  rw [Scheme.height_eq_zero_iff_isClosed_singleton]
-  refine (PrimeSpectrum.isClosed_singleton_iff_isMaximal w).mpr ?_
-  exact (Ring.krullDimLE_one_iff_of_noZeroDivisors.mp inferInstance) _
-    (fun h ↦ hx (by simpa [h] using hw)) w.isPrime
-
-/-- The closure of the image of the generic point under a closed immersion is the image. -/
-private lemma closure_image_genericPoint {X : Scheme.{u}} (f : Spec (.of A) ⟶ X)
-    [IsClosedImmersion f] : closure {f (genericPoint (Spec (.of A)))} = Set.range f := by
-  rw [← Set.image_singleton, f.isClosedEmbedding.closure_image_eq, (genericPoint_spec _).def,
-    Set.image_univ]
-
 /-- A closed curve in the simplex is face-admissible if its barycentric coordinates are nonzero and
 no two of them have a common zero. -/
 private lemma single_mem_simplicialCycles_of_curve
@@ -267,7 +280,7 @@ private lemma single_mem_simplicialCycles_of_curve
     ⟨mem_pointsOfDimension.mpr ⟨1, ?_, by push_cast; ring⟩, ?_⟩))
   · rw [(simplexHomOfAlgebra k t).height_apply_eq_height, hgenpt, Nat.cast_one]
   refine isAdmissibleSimplexSupport_iff.mpr fun m φ y hy ↦ ?_
-  rw [closure_image_genericPoint] at hy
+  rw [Scheme.Hom.closure_singleton_apply_genericPoint] at hy
   obtain ⟨w, hw⟩ := hy
   have := isClosedImmersion_simplexMap (S := Spec (.of k)) φ.injective
   have hh : height y = height w := by
@@ -285,8 +298,9 @@ private lemma single_mem_simplicialCycles_of_curve
   · obtain ⟨i, hi⟩ := Set.ncard_eq_one.mp h1
     have hi : i ∉ Set.range φ := (Set.ext_iff.mp hi i).mpr rfl
     refine ⟨0, ?_, by push_cast; omega⟩
-    rw [hh, height_eq_zero_of_mem_asIdeal hA (ht0 i) (mem_asIdeal_of_notMem_range ht hw.symm hi),
-      Nat.cast_zero]
+    have : Ring.KrullDimLE 1 A := Ring.krullDimLE_iff.mpr hA.le
+    rw [hh, Nat.cast_zero, Scheme.height_eq_zero_iff_isClosed_singleton.mpr
+      (isClosed_singleton_of_mem_asIdeal (ht0 i) (mem_asIdeal_of_notMem_range ht hw.symm hi))]
   · obtain ⟨i, j, hi, hj, hij⟩ := (Set.one_lt_ncard_iff (Set.toFinite _)).mp h2
     exact absurd (mem_asIdeal_of_notMem_range ht hw.symm hj)
       (hdisj w i j hij (mem_asIdeal_of_notMem_range ht hw.symm hi))
@@ -312,8 +326,8 @@ private lemma sum_simplexPointCycle_apply [DecidableEq 𝔸(ULift.{u} (Fin (n + 
     simpa only [Fin.sum_univ_succAbove _ i, Function.comp_apply, h0 a ha, zero_add] using h1
   have hpt : simplexMap _ i.succAbove (simplexPoint k (e a ∘ t ∘ i.succAbove)) =
       simplexHomOfAlgebra k t (e a).kernelPoint := by
-    rw [simplexHomOfAlgebra_kernelPoint, simplexPoint, simplexPoint, ← Scheme.Hom.comp_apply]
-    exact congr($(simplexHomOfAlgebra_comp_simplexMap_succAbove k h1 (h0 a ha)) _)
+    rw [simplexHomOfAlgebra_kernelPoint]
+    exact simplexMap_succAbove_simplexPoint h1 (h0 a ha)
   have := isClosedImmersion_simplexMap (S := Spec (.of k)) (Fin.succAbove_right_injective (p := i))
   rw [Function.comp_apply, hev, coe_simplexPointCycle h1' fun l ↦ hne a ha _ (Fin.succAbove_ne i l),
     Function.locallyFinsuppWithin.single_apply, ← hpt]
@@ -372,7 +386,7 @@ theorem exists_simplicialFace_eq_sum_simplexPointCycle
     · refine Multiset.sum_eq_zero fun x hx ↦ ?_
       obtain ⟨a, -, rfl⟩ := Multiset.mem_map.mp hx
       exact ite_eq_right fun h ↦ hy ⟨_, h.symm⟩
-    · rwa [specializes_iff_mem_closure, closure_image_genericPoint]
+    · rwa [specializes_iff_mem_closure, Scheme.Hom.closure_singleton_apply_genericPoint]
 
 end Curve
 
