@@ -131,6 +131,18 @@ end TauCeti
 
 namespace MvPolynomial
 
+/-- The sum of the squares of two distinct variables plus a constant has total degree two. -/
+theorem totalDegree_X_sq_add_X_sq_add_C {σ R : Type*} [CommSemiring R] [Nontrivial R]
+    {i j : σ} (hij : i ≠ j) (c : R) :
+    (X i ^ 2 + X j ^ 2 + C c).totalDegree = 2 := by
+  classical
+  apply le_antisymm
+  · grw [totalDegree_add, totalDegree_add, totalDegree_X_pow, totalDegree_X_pow]
+    simp
+  · have h : Finsupp.single i 2 ∈ (X i ^ 2 + X j ^ 2 + C c).support := by
+      simp [mem_support_iff, coeff_X_pow, coeff_C, Finsupp.single_eq_single_iff, hij]
+    simpa [Finsupp.sum_single_index] using le_totalDegree h
+
 /-- Mapping the coefficients of `P` does not raise its degree in `Xᵢ`. -/
 theorem degreeOf_map_le {σ R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S)
     (P : MvPolynomial σ R) (i : σ) : (P.map f).degreeOf i ≤ P.degreeOf i :=
@@ -389,6 +401,13 @@ theorem totalDegree_pow_of_isReduced {σ R : Type*} [CommSemiring R] [IsReduced 
 section NoZeroDivisors
 
 variable {σ R : Type*} [CommSemiring R] [NoZeroDivisors R]
+
+/-- A divisor of a nonzero polynomial has no larger degree in any variable. -/
+theorem degreeOf_le_of_dvd_of_isDomain (i : σ) {f g : MvPolynomial σ R} (h : f ∣ g) (hg : g ≠ 0) :
+    f.degreeOf i ≤ g.degreeOf i := by
+  obtain ⟨q, rfl⟩ := h
+  rw [degreeOf_mul_eq (left_ne_zero_of_mul hg) (right_ne_zero_of_mul hg)]
+  exact Nat.le_add_right _ _
 
 /-- Associated multivariate polynomials over a semiring without zero divisors have the same total
 degree, since they divide each other. -/

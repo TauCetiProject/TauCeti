@@ -425,6 +425,12 @@ theorem coe_taylorEquiv (a : σ → R) : ⇑(taylorEquiv a) = taylor a :=
 theorem taylorEquiv_symm (a : σ → R) : (taylorEquiv a).symm = taylorEquiv (-a) :=
   AlgEquiv.ext fun _ ↦ rfl
 
+/-- Taylor shifts preserve and reflect irreducibility. -/
+@[simp]
+theorem irreducible_taylor_iff {a : σ → R} {p : MvPolynomial σ R} :
+    Irreducible (taylor a p) ↔ Irreducible p :=
+  MulEquiv.irreducible_iff (taylorEquiv a)
+
 /-- The Taylor shift preserves the total degree. -/
 @[simp]
 theorem totalDegree_taylor (a : σ → R) (p : MvPolynomial σ R) :

@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.SpecificDegree
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.RegularLocalRing.Hypersurface
+import TauCeti.Algebra.MvPolynomial.Fin.Two.Irreducible
 
 /-!
 # The coordinate ring of the circle
@@ -47,8 +47,8 @@ criterion for plane curves (`MvPolynomial.isDedekindDomain_quotient_span_singlet
 
 ## Main results
 
-* `TauCeti.irreducible_X_zero_sq_add_X_one_sq_sub_one`: `x² + y² - 1` is irreducible over a
-  domain in which `2 ≠ 0`.
+* `TauCeti.irreducible_X_zero_sq_add_X_one_sq_sub_one`: the circle equation is irreducible over
+  a domain in which `2 ≠ 0`.
 * `TauCeti.CircleRing.isCoprime_one_add_x_one_sub_x`: the two charts cover the circle.
 * `TauCeti.CircleRing.instIsDedekindDomain`: over a field in which `2 ≠ 0`, `CircleRing k` is a
   Dedekind domain.
@@ -79,35 +79,8 @@ abbrev CircleRing : Type _ :=
 /-- **The circle equation is irreducible** over a domain in which `2 ≠ 0`. -/
 theorem irreducible_X_zero_sq_add_X_one_sq_sub_one [IsDomain k] (h2 : (2 : k) ≠ 0) :
     Irreducible (X 0 ^ 2 + X 1 ^ 2 - 1 : MvPolynomial (Fin 2) k) := by
-  -- As a monic quadratic in `y` over `k[x]`, a factorization gives a root `a ∈ k[x]` with
-  -- `a² = (1 - x)(1 + x)`. Then `x - 1` divides `a`, hence `x + 1`, which fails at `x = 1`.
-  set g : k[X][X] := Polynomial.X ^ 2 + Polynomial.C (Polynomial.X ^ 2 - 1)
-  have hmon : g.Monic := Polynomial.monic_X_pow_add_C _ two_ne_zero
-  have hdeg : g.natDegree = 2 := Polynomial.natDegree_X_pow_add_C
-  have hirr : Irreducible g := by
-    rw [hmon.irreducible_iff_roots_eq_zero_of_degree_le_three hdeg.ge (by omega),
-      Polynomial.roots_eq_zero_iff_not_isRoot hmon.ne_zero]
-    intro a ha
-    simp only [g, Polynomial.IsRoot, Polynomial.eval_add, Polynomial.eval_pow,
-      Polynomial.eval_X, Polynomial.eval_C] at ha
-    have hp : Prime (Polynomial.X - 1 : k[X]) := by
-      simpa using Polynomial.prime_X_sub_C (1 : k)
-    obtain ⟨b, rfl⟩ := hp.dvd_of_dvd_pow
-      (show (Polynomial.X - 1 : k[X]) ∣ a ^ 2 from ⟨-(Polynomial.X + 1), by linear_combination ha⟩)
-    have hb : (Polynomial.X - 1 : k[X]) * ((Polynomial.X - 1) * b ^ 2 + (Polynomial.X + 1)) = 0 :=
-      by linear_combination ha
-    have h1 := congrArg (Polynomial.eval 1) ((mul_eq_zero.mp hb).resolve_left hp.ne_zero)
-    simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X,
-      Polynomial.eval_pow, Polynomial.eval_one, Polynomial.eval_zero, sub_self, zero_mul,
-      zero_add] at h1
-    exact h2 (by linear_combination h1)
-  have hf : (X 0 ^ 2 + X 1 ^ 2 - 1 : MvPolynomial (Fin 2) k) =
-      Polynomial.Bivariate.equivMvPolynomial k g := by
-    simp only [g, map_add, map_pow, map_sub, map_one, Polynomial.Bivariate.equivMvPolynomial_X,
-      Polynomial.Bivariate.equivMvPolynomial_C_X]
-    ring
-  rw [hf]
-  exact (MulEquiv.irreducible_iff (Polynomial.Bivariate.equivMvPolynomial k)).mpr hirr
+  simpa [sub_eq_add_neg] using
+    irreducible_X_zero_sq_add_X_one_sq_add_C k h2 (neg_ne_zero.2 one_ne_zero)
 
 namespace CircleRing
 
