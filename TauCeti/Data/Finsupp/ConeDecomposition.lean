@@ -118,7 +118,7 @@ theorem _root_.Set.PairwiseDisjoint.ncard_biUnion_image_add_support_subset_inter
     classical
     refine ((C.1.support ∪ C.2).finsuppAntidiag n).finite_toSet.subset ?_
     rintro _ ⟨⟨d, hd, rfl⟩, hn⟩
-    rw [Finset.mem_coe, mem_finsuppAntidiag']
+    rw [Finset.mem_coe, Finset.mem_finsuppAntidiag_iff_degree]
     exact ⟨hn, support_add.trans (union_subset_union_right (Finset.coe_subset.1 hd))⟩
   have h := Q.finite_toSet.ncard_biUnion (fun C _ ↦ hfin C)
     (hQ.mono fun C ↦ Set.inter_subset_left)

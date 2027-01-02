@@ -134,8 +134,9 @@ the full variable type is infinite.
   vectors of degree `n` form a fintype, enumerated by `Finset.finsuppAntidiag`.
 * `Finsupp.ncard_setOf_degree_eq`: in `d` variables there are `d.multichoose n` exponent vectors
   of degree `n`.
-* `Finsupp.ncard_setOf_support_subset_degree_eq`: there are `T.ncard.multichoose n` exponent
-  vectors of degree `n` supported in a finite set `T`.
+* `Finsupp.ncard_setOf_support_subset_degree_eq`: for any set `T`, the `ncard` of the set of
+  degree-`n` exponent vectors supported in `T` is `T.ncard.multichoose n`. For infinite `T`,
+  this is `1` when `n = 0` and `0` by convention when `n > 0`.
 * `Finsupp.card_degree_le_eq_choose`: there are `(m + d choose d)` exponent vectors of degree at
   most `m` in `d` variables.
 * `Finsupp.weight_vecCons_one`, `Finsupp.injOn_weight_vecCons_one`: the weight `![1, B]` sends
