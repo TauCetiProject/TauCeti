@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -95,6 +96,16 @@ bounds the norm of `1 / (c - Complex.cos z)` by `1 / (‖c‖ - Real.cosh a)` wh
 `Real.cosh a < ‖c‖`.
 On horizontal lines `sin (π z) / π` is bounded (`Complex.isBigO_sin_pi_mul_add_mul_ofReal_div_pi`)
 and, off the real axis, bounded away from zero (`Complex.isTheta_sin_pi_mul_add_mul_ofReal_div_pi`).
+
+Away from the real axis the complex cosecant decays exponentially: if `0 < a ≤ |Im z|`, then
+`‖(sin z)⁻¹‖ ≤ 2/(1 - e^{-2a}) · e^{-|Im z|}` (`Complex.norm_inv_sin_le_of_le_abs_im`). This follows
+from `|sinh (Im z)| ≤ ‖sin z‖` (`Complex.abs_sinh_im_le_norm_sin`) and
+`sinh y = e^y (1 - e^{-2y})/2`. The constant depends only on the distance `a` from the real axis,
+which gives uniform geometric bounds for series of cosecants over the points of a lattice.
+
+The bound is adapted from B. Braams, `lean-DLMF`,
+`DLMF/JacobiElliptic/EisensteinSinTerms.lean` (`norm_one_div_sin_le`),
+<https://github.com/bjbraams/lean-DLMF>.
 -/
 
 public section
@@ -638,6 +649,25 @@ theorem abs_sinh_im_le_norm_sin (z : ℂ) : |Real.sinh z.im| ≤ ‖sin z‖ := 
   have h := abs_sinh_im_le_norm_cos (π / 2 - z)
   rw [cos_pi_div_two_sub] at h
   simpa using h
+
+/-- **Exponential decay of the cosecant.** If `0 < a ≤ |Im z|`, then
+`‖(sin z)⁻¹‖ ≤ 2/(1 - e^{-2a}) · e^{-|Im z|}`. -/
+theorem norm_inv_sin_le_of_le_abs_im {z : ℂ} {a : ℝ} (ha : 0 < a) (h : a ≤ |z.im|) :
+    ‖(sin z)⁻¹‖ ≤ 2 / (1 - Real.exp (-(2 * a))) * Real.exp (-|z.im|) := by
+  have hd := Real.one_sub_exp_neg_pos (mul_pos two_pos ha)
+  -- `e^{-|y|} ≤ e^{|y|} e^{-2a}`, so `sinh |y| ≥ e^{|y|} (1 - e^{-2a})/2`
+  have he : Real.exp (-|z.im|) ≤ Real.exp |z.im| * Real.exp (-(2 * a)) := by
+    rw [← Real.exp_add]
+    exact Real.exp_le_exp.2 (by linarith)
+  have hlow : Real.exp |z.im| * (1 - Real.exp (-(2 * a))) / 2 ≤ ‖sin z‖ := by
+    refine le_trans ?_ (abs_sinh_im_le_norm_sin z)
+    rw [Real.abs_sinh, Real.sinh_eq]
+    linarith
+  calc ‖(sin z)⁻¹‖ = ‖sin z‖⁻¹ := norm_inv _
+    _ ≤ (Real.exp |z.im| * (1 - Real.exp (-(2 * a))) / 2)⁻¹ :=
+      inv_anti₀ (by positivity) hlow
+    _ = 2 / (1 - Real.exp (-(2 * a))) * Real.exp (-|z.im|) := by
+      rw [inv_div, div_mul_eq_div_div_swap, div_eq_mul_inv _ (Real.exp |z.im|), ← Real.exp_neg]
 
 /-- At height `|Im z| ≥ log 2 / 2` the norm of the complex sine is at least `exp |Im z| / 4`. The
 condition on `Im z` says that `exp |Im z| / 4 ≤ |sinh (Im z)|`. -/

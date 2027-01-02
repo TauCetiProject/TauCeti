@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.SerreDuality
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.FieldTheory.FunctionField.PlaneCurve.Projective
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.RingTheory.MvPolynomial.JointlyRelPrime
 
 /-!
 # The genus of a smooth projective plane curve
@@ -77,7 +78,7 @@ private theorem exists_affine_coordinates :
     ∃ (i : Fin 3) (x y : (projectivePlaneCurve hG).functionField),
       (Transcendental k x ∨ Transcendental k y) ∧ k⟮x, y⟯ = ⊤ ∧
         aeval (i.insertNth 1 ![x, y]) G = 0 := by
-  obtain ⟨i, hi⟩ := exists_not_dvd_X (G := G) Fact.out
+  obtain ⟨i, hi⟩ := MvPolynomial.exists_not_dvd_X (Fact.out : Irreducible G).not_isUnit
   have := isDomain_quotient_dehomogenize hG hi
   let A := MvPolynomial (Fin 2) k ⧸ Ideal.span {dehomogenize i G}
   -- The coordinate ring of the chart maps into the function field through its fraction field.

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Composition.Complement
+public import TauCeti.Combinatorics.Young.ReadingOrder
 public import TauCeti.Combinatorics.Young.StandardTableau.Descent
 public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Basic
 
@@ -42,6 +43,8 @@ with the two labels exchanged, has no descent.
 * `TauCeti.SkewStandardYoungTableau.row_lt_iff_col_le`,
   `TauCeti.SkewStandardYoungTableau.mem_descents_iff_col_le`: the dichotomy for consecutive labels,
   and the resulting description of the descents by columns.
+* `TauCeti.SkewStandardYoungTableau.descentSet_bottomUpLabel_comp`: the descents are those of the
+  word of bottom-up labels of the cells, listed by increasing label of the tableau.
 * `TauCeti.SkewStandardYoungTableau.descents_transpose`,
   `TauCeti.SkewStandardYoungTableau.descentComposition_transpose`,
   `TauCeti.SkewStandardYoungTableau.majorIndex_add_majorIndex_transpose`: transposition complements
@@ -54,6 +57,8 @@ with the two labels exchanged, has no descent.
 * `TauCeti.StandardYoungTableau.colLen_zero_le_card_descents_add_one`: a standard Young tableau has
   at least as many descents as its shape has rows below the top one, by transposing the upper bound
   `TauCeti.StandardYoungTableau.card_descents_add_rowLen_zero_le`.
+* `TauCeti.StandardYoungTableau.descents_eq_range_of_rowLen_zero_le_one`: a tableau with a single
+  column of `n` cells has the descents `0, …, n - 2`.
 
 ## References
 
@@ -149,6 +154,19 @@ theorem mem_descents_iff_col_le (T : SkewStandardYoungTableau inner outer)
     {a b : ↥(outer.cells \ inner.cells)} (h : (T b : ℕ) = T a + 1) :
     (T a : ℕ) ∈ T.descents ↔ b.val.2 ≤ a.val.2 :=
   (T.mem_descents_iff_row_lt h).trans (T.row_lt_iff_col_le h)
+
+/-- **The descents of a standard skew tableau are those of its word of labels**: listing the cells
+by increasing label of `T`, the bottom-up label of the cells decreases from the cell of `i` to the
+cell of `i + 1` exactly when `i` is a descent of `T`. -/
+@[simp]
+theorem descentSet_bottomUpLabel_comp (T : SkewStandardYoungTableau inner outer) :
+    descentSet (fun k => (T.labeling.symm k : ℕ × ℕ).bottomUpLabel) = T.descents := by
+  ext i
+  rw [mem_descentSet, mem_descents]
+  refine exists_congr fun h => ?_
+  rw [Prod.bottomUpLabel_lt_bottomUpLabel_iff, or_iff_left_iff_imp]
+  -- If the cell of `i + 1` lies to the left of the cell of `i`, it lies in a row strictly below.
+  exact fun ⟨_, hcol⟩ => (T.row_lt_iff_col_le (by simp only [apply_labeling_symm])).mpr hcol.le
 
 /-- **Transposition complements the descents** of a standard skew tableau with `n` cells, in the set
 `{0, …, n - 2}`. -/
@@ -304,6 +322,16 @@ theorem StandardYoungTableau.descents_transpose {μ : YoungDiagram} (T : Standar
   rw [StandardYoungTableau.mem_descents_iff_exists_cells,
     SkewStandardYoungTableau.mem_descents_iff_exists_cells]
   simp
+
+/-- A standard Young tableau with `n` cells and at most one column has the descents
+`0, …, n - 2`. -/
+theorem StandardYoungTableau.descents_eq_range_of_rowLen_zero_le_one {μ : YoungDiagram}
+    (T : StandardYoungTableau μ) (hμ : μ.rowLen 0 ≤ 1) :
+    T.descents = Finset.range (μ.card - 1) := by
+  have h := T.transpose.descents_eq_empty_of_colLen_zero_le_one
+    (by rwa [YoungDiagram.colLen_transpose])
+  rw [StandardYoungTableau.descents_transpose, Finset.sdiff_eq_empty_iff_subset] at h
+  exact T.descents_subset_range.antisymm h
 
 /-- A standard Young tableau of shape `μ` has at least one descent for each row of `μ` below the
 top one. -/

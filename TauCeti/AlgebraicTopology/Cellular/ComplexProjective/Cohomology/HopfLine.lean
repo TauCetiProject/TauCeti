@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Ri
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Character
 public import TauCeti.Topology.VectorBundle.Thom.IntegralCoefficients
+import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The first Chern class of the Hopf line generates `H²(CPⁿ; ℤ)`
@@ -38,6 +40,12 @@ the way, of chain coefficients, of cochain values and of the presentation of the
 structure of `ModuleCat ℤ`, is an isomorphism, so generators go to generators
 (`TauCeti.ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_eulerClass_eq_top`).
 
+A continuous character `χ` of the circle gives the line `S²ⁿ⁺¹ ×_χ ℂ` over `CPⁿ`, associated with
+the Hopf bundle. Every such character is a power `z ↦ zᵏ`
+(`ContinuousMonoidHom.existsUnique_circle_eq_zpow`), and the first Chern class of its line is `k c`.
+For `1 ≤ n` the class `c` has infinite order, so the first Chern class of the line determines the
+character (`TauCeti.ComplexProjectiveSpace.characterFirstChernClass_hopf_injective`).
+
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_eulerClass_eq_top`: the Euler
@@ -50,6 +58,8 @@ structure of `ModuleCat ℤ`, is an isomorphism, so generators go to generators
   for `1 ≤ n`.
 * `TauCeti.ComplexProjectiveSpace.span_hopfLineClass_eq_top`: with coefficients in any commutative
   ring `k`, the first Chern class of the Hopf line generates `H²(CPⁿ; k)`.
+* `TauCeti.ComplexProjectiveSpace.characterFirstChernClass_hopf_injective`: a character of the
+  circle is determined by the first Chern class of its line over `CPⁿ`, for `1 ≤ n`.
 
 ## References
 
@@ -178,6 +188,22 @@ theorem span_hopfLineClass_eq_top (k : Type) [CommRing k] :
     exact Subsingleton.elim _ _
   · exact span_singularCohomologyRingCoefficientMap_eq_top (Int.castRingHom k) hn
       span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top
+
+/-- **Distinct characters of the circle have distinct classes on the Hopf bundle.** For `1 ≤ n`, a
+continuous character `χ` of the circle is determined by the first Chern class of the line
+`S²ⁿ⁺¹ ×_χ ℂ` over `CPⁿ`. -/
+theorem characterFirstChernClass_hopf_injective (hn : 1 ≤ n) :
+    Function.Injective (PrincipalBundle.characterFirstChernClass (MapFiber (mk n)) :
+      (Circle →ₜ* Circle) → _) := by
+  have hpow (χ : Circle →ₜ* Circle) : ∃ k : ℤ, χ = ContinuousMonoidHom.id Circle ^ k := by
+    obtain ⟨k, hk, -⟩ := χ.existsUnique_circle_eq_zpow
+    exact ⟨k, ContinuousMonoidHom.ext fun z ↦ by simp [hk]⟩
+  intro χ ψ h
+  obtain ⟨a, rfl⟩ := hpow χ
+  obtain ⟨b, rfl⟩ := hpow ψ
+  rw [PrincipalBundle.characterFirstChernClass_zpow, PrincipalBundle.characterFirstChernClass_zpow,
+    characterFirstChernClass_hopf_id] at h
+  rw [zsmul_hopfLineFirstChernClass_injective hn h]
 
 end ComplexProjectiveSpace
 

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.Order.Filter.AtTopBot.Defs
+public import TauCeti.Order.Height
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Dimensions in a monotone family of subspaces
@@ -14,6 +16,8 @@ public import Mathlib.Order.Filter.AtTopBot.Defs
 The members of a monotone family of subspaces indexed by a linear order are pairwise comparable, so
 the finite-dimensional ones are ordered by their dimensions (`Monotone.le_of_finrank_le`). In
 particular two finite-dimensional members of the same dimension are equal.
+In a finite-dimensional space, the ambient dimension bounds the length of a chain of nonzero
+subspaces (`Set.chainHeight_le_finrank_of_bot_notMem`).
 
 For an increasing sequence of finite-dimensional subspaces exhausting a space `V`, the dimensions
 are eventually equal to `r` exactly when `V` is finite-dimensional of dimension `r`
@@ -53,3 +57,14 @@ theorem Monotone.eventually_finrank_eq_iff {K V : Type*} [DivisionRing K] [AddCo
     obtain ⟨n₀, hn₀⟩ := Submodule.FG.stabilizes_of_iSup_eq Module.Finite.fg_top ⟨W, hW⟩ hWtop
     refine eventually_atTop.2 ⟨n₀, fun n hn ↦ ?_⟩
     rw [eq_top_iff.2 (hn₀.trans_le (hW hn)), finrank_top]
+
+/-- A chain of nonzero subspaces has at most as many members as the ambient dimension. -/
+theorem Set.chainHeight_le_finrank_of_bot_notMem {K V : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (S : Set (Submodule K V))
+    (hS : ⊥ ∉ S) : S.chainHeight (· ≤ ·) ≤ finrank K V := by
+  have hmap : Set.MapsTo (fun W : Submodule K V ↦ finrank K W) S
+      (Finset.Icc 1 (finrank K V) : Finset ℕ) :=
+    fun W hW ↦ Finset.mem_Icc.mpr
+      ⟨Submodule.one_le_finrank_iff.mpr (ne_of_mem_of_not_mem hW hS), W.finrank_le⟩
+  simpa only [Nat.card_Icc, Nat.add_sub_cancel] using
+    S.chainHeight_le_card_of_strictMonoOn _ (Submodule.finrank_strictMono.strictMonoOn S) hmap

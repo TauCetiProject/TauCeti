@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Quaternion.ReducedTrace
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 public import TauCeti.NumberTheory.HilbertSymbol.Basic
 import TauCeti.Algebra.Quaternion.AlgEquiv
+import TauCeti.Algebra.Quaternion.Matching.Basic
+import TauCeti.Algebra.Quaternion.MatrixSplitting
 
 /-!
 # Quaternion trace sets and semilocal trace sets
@@ -38,6 +40,8 @@ and `TauCeti.QuaternionAlgebra.IsRamifiedAtReal`.
 
 * `TauCeti.mem_quaternionTraceSet_iff_exists_coords`: explicit coordinate characterization of
   `S_{a,b}`.
+* `TauCeti.mem_add_semilocalTraceSet_iff_exists_coords`: explicit coordinate characterization of
+  `T_{a,b} + T_{c,d}`.
 * `TauCeti.mem_quaternionTraceSet_iff_represents`: over a field with `2` invertible, membership in
   `S_{a,b}` is representation of `(t / 2) ^ 2 - 1` by the ternary form `⟨a, b, -ab⟩`.
 * `TauCeti.quaternionTraceSet_eq_of_algEquiv`, `TauCeti.semilocalTraceSet_eq_of_algEquiv`,
@@ -157,6 +161,28 @@ theorem mem_semilocalTraceSet_iff {a b x : R} :
       ∃ s ∈ quaternionTraceSet a b, ∃ t ∈ quaternionTraceSet a b, s + t = x :=
   Set.mem_add
 
+/-- Explicit coordinate characterization of a sum of two semilocal trace sets:
+`x ∈ T_{a,b} + T_{c,d}` if and only if `x = 2 (s₀ + t₀ + u₀ + v₀)` for coordinate vectors `s, t`
+of reduced norm `1` in `ℍ[R,a,b]` and `u, v` of reduced norm `1` in `ℍ[R,c,d]`. In particular such
+a sum is defined by a finite system of polynomial equations with sixteen existential variables,
+uniformly in `a, b, c, d`. -/
+theorem mem_add_semilocalTraceSet_iff_exists_coords {a b c d x : R} :
+    x ∈ semilocalTraceSet a b + semilocalTraceSet c d ↔
+      ∃ s t u v : Fin 4 → R, x = 2 * (s 0 + t 0 + u 0 + v 0) ∧
+        s 0 ^ 2 - a * s 1 ^ 2 - b * s 2 ^ 2 + a * b * s 3 ^ 2 = 1 ∧
+        t 0 ^ 2 - a * t 1 ^ 2 - b * t 2 ^ 2 + a * b * t 3 ^ 2 = 1 ∧
+        u 0 ^ 2 - c * u 1 ^ 2 - d * u 2 ^ 2 + c * d * u 3 ^ 2 = 1 ∧
+        v 0 ^ 2 - c * v 1 ^ 2 - d * v 2 ^ 2 + c * d * v 3 ^ 2 = 1 := by
+  simp only [Set.mem_add, mem_semilocalTraceSet_iff, mem_quaternionTraceSet_iff_exists_coords]
+  constructor
+  · rintro ⟨_, ⟨_, ⟨s₀, s₁, s₂, s₃, rfl, hs⟩, _, ⟨t₀, t₁, t₂, t₃, rfl, ht⟩, rfl⟩, _,
+      ⟨_, ⟨u₀, u₁, u₂, u₃, rfl, hu⟩, _, ⟨v₀, v₁, v₂, v₃, rfl, hv⟩, rfl⟩, rfl⟩
+    exact ⟨![s₀, s₁, s₂, s₃], ![t₀, t₁, t₂, t₃], ![u₀, u₁, u₂, u₃], ![v₀, v₁, v₂, v₃],
+      by simp only [Matrix.cons_val_zero]; ring, hs, ht, hu, hv⟩
+  · rintro ⟨s, t, u, v, rfl, hs, ht, hu, hv⟩
+    exact ⟨2 * s 0 + 2 * t 0, ⟨_, ⟨_, _, _, _, rfl, hs⟩, _, ⟨_, _, _, _, rfl, ht⟩, rfl⟩,
+      2 * u 0 + 2 * v 0, ⟨_, ⟨_, _, _, _, rfl, hu⟩, _, ⟨_, _, _, _, rfl, hv⟩, rfl⟩, by ring⟩
+
 /-- `semilocalTraceSet` is symmetric in its two parameters. -/
 theorem semilocalTraceSet_comm (a b : R) :
     semilocalTraceSet a b = semilocalTraceSet b a := by
@@ -242,33 +268,28 @@ theorem mem_quaternionTraceSet_iff_represents [Invertible (2 : K)] {a b t : K} :
     t ∈ quaternionTraceSet a b ↔
       QuadraticMap.Represents (QuadraticMap.weightedSumSquares K ![a, b, -(a * b)])
         ((t / 2) ^ 2 - 1) := by
-  have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
-  rw [mem_quaternionTraceSet_iff_exists_coords, QuadraticMap.represents_iff]
-  constructor
-  · rintro ⟨x₁, x₂, x₃, x₄, htr, h⟩
-    have hx₁ : x₁ = t / 2 := by rw [htr]; field_simp
-    refine ⟨![x₂, x₃, x₄], ?_⟩
-    simp only [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val, smul_eq_mul]
-    rw [← hx₁]
-    linear_combination -h
-  · rintro ⟨v, hv⟩
-    refine ⟨t / 2, v 0, v 1, v 2, by field_simp, ?_⟩
-    simp only [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val, smul_eq_mul] at hv
-    linear_combination -hv
+  have : NeZero (2 : K) := ⟨Invertible.ne_zero 2⟩
+  simp_rw [mem_quaternionTraceSet_iff, and_comm (a := QuaternionAlgebra.normForm a 0 b _ = 1)]
+  rw [QuaternionAlgebra.exists_reducedTrace_eq_normForm_eq_iff_represents,
+    QuadraticMap.represents_iff, QuadraticMap.represents_iff]
+  have ht : t ^ 2 / 4 = (t / 2) ^ 2 := by rw [div_pow]; norm_num
+  -- the two diagonal forms and the two values are opposite
+  refine exists_congr fun v ↦ ?_
+  simp only [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val, smul_eq_mul]
+  constructor <;> intro h
+  · linear_combination -h + ht
+  · linear_combination -h + ht
 
 /-- Over a field in which `2` is invertible, if the Hilbert symbol `(a, b)` is `1` (so `ℍ[K,a,b]`
 splits), then `quaternionTraceSet a b = Set.univ`. -/
 theorem quaternionTraceSet_eq_univ_of_hilbertSymbol_eq_one [Invertible (2 : K)] {a b : Kˣ}
     (h : hilbertSymbol a b = 1) :
     quaternionTraceSet (a : K) b = Set.univ := by
-  have h2 : IsRegular (2 : K) := isRegular_iff_ne_zero.mpr (Invertible.ne_zero 2)
-  obtain ⟨e₁⟩ := (hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix a b).mp h
-  obtain ⟨e₂⟩ := (hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix (1 : Kˣ) 1).mp
-    (hilbertSymbol_one_left 1)
-  rw [quaternionTraceSet_eq_of_algEquiv h2 (e₁.trans e₂.symm)]
-  exact quaternionTraceSet_one_one
+  obtain ⟨e⟩ := (hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix a b).mp h
+  exact Set.eq_univ_of_forall fun t ↦ mem_quaternionTraceSet_iff.2 <|
+    (QuaternionAlgebra.exists_reducedTrace_eq_normForm_eq_of_algEquiv_matrix e t 1).imp
+      fun _ h ↦ h.symm
 
 /-- Over a field in which `2` is invertible, if the Hilbert symbol `(a, b)` is `1`, then
 `semilocalTraceSet a b = Set.univ`. -/

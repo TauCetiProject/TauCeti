@@ -80,6 +80,8 @@ cover gives the right translation identity for every Haar measure on this group.
   its square has trivial modular character, so right translation by it preserves Haar measure.
 * `TauCeti.integral_mul_right_eq_modularCharacter_smul`: right translation of compactly
   supported integrands.
+* `TauCeti.integral_mul_mul_inv_eq_self_of_isCompact`: conjugation by an element of a compact
+  subgroup preserves the integrals of compactly supported integrands.
 * `TauCeti.integral_modularCharacter_smul_inv_eq_self` and
   `TauCeti.integral_inv_eq_integral_modularCharacter_smul`: the inversion formula on compactly
   supported integrands.
@@ -276,6 +278,16 @@ theorem integral_mul_right_eq_modularCharacter_smul {f : G → E} (hf : Continuo
     rw [map_smul, ← φ.integral_comp_comm hfi, ← φ.integral_comp_comm hgi]
     exact hreal (φ.continuous.comp hf) (hfc.comp_left φ.map_zero)
   · simp [integral_of_not_completeSpace hE]
+
+/-- **Conjugation by an element of a compact subgroup** preserves the integral of a compactly
+supported integrand against a left-invariant measure finite on compact sets, since the modular
+character is trivial on compact subgroups. The group itself need not be unimodular. -/
+theorem integral_mul_mul_inv_eq_self_of_isCompact {K : Subgroup G} (hK : IsCompact (K : Set G))
+    {k : G} (hk : k ∈ K) {f : G → E} (hf : Continuous f) (hfc : HasCompactSupport f) :
+    ∫ x, f (k * x * k⁻¹) ∂μ = ∫ x, f x ∂μ := by
+  have h := integral_mul_left_eq_self (μ := μ) (fun y ↦ f (y * k⁻¹)) k
+  rw [h, integral_mul_right_eq_modularCharacter_smul hf hfc,
+    modularCharacter_eq_one_of_mem_of_isCompact hK (K.inv_mem hk), NNReal.coe_one, one_smul]
 
 /-- The real-valued case of `integral_modularCharacter_smul_inv_eq_self` for a Haar measure:
 `∫ c(x) * F x⁻¹ dμ = ∫ F dμ` for a continuous compactly supported `F : G → ℝ`. -/

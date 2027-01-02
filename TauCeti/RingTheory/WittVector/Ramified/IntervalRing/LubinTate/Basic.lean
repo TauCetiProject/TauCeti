@@ -11,6 +11,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.PowerRecursion
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Robba.Basic
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -36,7 +37,11 @@ Frobenius for the eigenvalue `π`, and estimates for its norm. They are used in
 perfect and complete, every eigenvector for the eigenvalue `π` is such a series.
 
 The map `Θ` need not be additive for the addition of `A`. It is an isometry on `{f < 1}` in the
-following sense: if `f(a), f(b) < 1`, then `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖`.
+following sense: if `f(a), f(b) < 1`, then `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖`. Under additional
+hypotheses, namely for a formal `O`-module `ρ` such that `[π]` is the Lubin–Tate series with
+logarithm `∑ X ^ qⁿ / πⁿ`, and a subalgebra `A⁺ ⊆ {f ≤ 1}` of `A` which is complete and Hausdorff
+for the topology of `f`, it is additive on the points over `A⁺` for the formal group law of `ρ`, see
+`TauCeti.FormalModule.teichmullerSeriesPointHom`.
 
 ## Main definitions
 
@@ -346,7 +351,7 @@ theorem _root_.IsPowMul.exists_norm_teichmullerSeries_add_sub_sub_le {m : ℝ} (
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
     (le_max_of_le_left (zpow_nonneg hc.1.le J)) fun i ↦ ?_
   rw [IsLocalRing.zpow_powMulEquiv_add (R := O)
-    ((le_of_eq Fact.out).trans ((Ideal.span_singleton_le_iff_mem _).2 hπ))]
+    (Ideal.le_ker_of_le_span_singleton (le_of_eq Fact.out) hπ)]
   refine norm_teichmullerMonomial_add_sub_sub_le_of_forall i _ _ fun k hk ρ hρ ↦ ?_
   have hT := norm_teichmullerMonomial_le_norm_teichmullerSeries (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) (hs := hs) hb1 (i + k)

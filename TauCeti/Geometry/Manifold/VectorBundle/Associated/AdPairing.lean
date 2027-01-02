@@ -16,18 +16,23 @@ Let `P → B` be a principal `G`-bundle and `κ` a bilinear form on the Lie alge
 invariant under the adjoint action. The invariant pairing `κ(a ∧ b)` of two tensorial one-forms on
 the total space (`TauCeti.PrincipalBundle.adPairing`), a real two-form on `B`, is the wedge of the
 corresponding `ad(P)`-valued one-forms for the fibre pairing
-`TauCeti.AssociatedBundle.adPairingSection` of `κ` on the adjoint bundle.
+`TauCeti.AssociatedBundle.adPairingSection` of `κ` on the adjoint bundle. That wedge is a fibrewise
+operation, so it also acts on sections which are not smooth.
 
 ## Main results
 
 * `TauCeti.PrincipalBundle.adPairing_apply_one_one`: the value
   `κ(a ∧ b) (u, v) = κ (α u, β v) - κ (α v, β u)`, where `α` and `β` are the `ad(P)`-valued forms of
   `a` and `b`.
+* `TauCeti.AssociatedBundle.adPairing_val_apply`: `κ(a ∧ b)` is the pointwise wedge of the sections
+  of `a` and `b`.
 
 ## References
 
 * M. F. Atiyah and R. Bott, *The Yang–Mills equations over Riemann surfaces*, Philos. Trans.
   Roy. Soc. London Ser. A 308 (1983), 523–615, §3 (the invariant pairing of `ad P`-valued forms).
+* S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
+  Chapter II, §5 (tensorial forms of type `Ad` as forms with values in the adjoint bundle).
 -/
 
 public section
@@ -77,5 +82,17 @@ theorem adPairing_apply_one_one (x : B) (u v : TangentSpace IB x) :
   simp only [adTensorialOneFormsEquivSection_proj_apply_mfderiv, adPairingSection_mk_mk]
   refine Eq.trans (congrArg _ (funext fun i ↦ ?_)) h
   fin_cases i <;> rfl
+
+/-- The pairing `κ(a ∧ b)` of tensorial one-forms is the pointwise wedge of their sections along
+the fibre pairing of `ad(P)` induced by `κ`. -/
+theorem _root_.TauCeti.AssociatedBundle.adPairing_val_apply [FiniteDimensional ℝ EB] [T2Space B]
+    [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB] (x : B) :
+    (adPairing κ hκ a b).val x =
+      SmoothBundleForm.wedgeOneSection (I := IB) (adPairingSection P IB κ hκ) x
+        (adTensorialOneFormsEquivSection a x) (adTensorialOneFormsEquivSection b x) := by
+  refine ContinuousAlternatingMap.ext fun u ↦ ?_
+  have hu : u = ![u 0, u 1] := by ext i; fin_cases i <;> rfl
+  rw [hu, SmoothBundleForm.wedgeOneSection_apply_apply]
+  exact adPairing_apply_one_one hκ a b x (u 0) (u 1)
 
 end TauCeti.PrincipalBundle

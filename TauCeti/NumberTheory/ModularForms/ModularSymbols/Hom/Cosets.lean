@@ -51,6 +51,8 @@ can be different submodules of `ι → V`. The index of `Γ` need not be finite.
 * `TauCeti.ModularSymbol.cosetRelations`: the families satisfying Manin's relations at the
   representatives.
 * `TauCeti.ModularSymbol.symbEquivCosetRelations`: modular symbols as functions on cosets.
+* `TauCeti.ModularSymbol.cosetEvaluation` and `TauCeti.ModularSymbol.cosetRelationMap`: the
+  exact presentation of modular symbols by the Manin relations.
 * `TauCeti.ModularSymbol.cosetRelationsEquiv`: the change of representatives.
 
 ## References
@@ -131,6 +133,14 @@ theorem cosetExtend_zero (g : SL(2, ℤ)) : cosetExtend ρ hT 0 g = 0 := by
   simp [cosetExtend, cosetMap]
 
 end Extend
+
+/-- Equivariant coefficient maps commute with extending a family from representatives. -/
+theorem map_cosetExtend {A W : Type*} [Semiring A] [AddCommGroup W] [Module R W] [Module A W]
+    (σ : Representation A Γ W) (f : V →ₗ[R] W) (hf : ∀ γ v, f (ρ γ v) = σ γ (f v))
+    (v : ι → V) (g : SL(2, ℤ)) :
+    f (cosetExtend ρ hT v g) = cosetExtend σ hT (f.compLeft ι v) g := by
+  obtain ⟨⟨i, γ⟩, rfl⟩ := hT.surjective g
+  simp [hf]
 
 section Relations
 
@@ -305,6 +315,41 @@ theorem symbEquivCosetRelations_apply_eq_of_eq_mul {ι' : Type*} {T' : ι' → S
     apply_unimodularDivisor_mul φ.property]
 
 end Equiv
+
+/-- Evaluate a modular symbol on the unimodular divisors of the representatives. -/
+def cosetEvaluation : symb ρ →ₗ[R] (ι → V) :=
+  (cosetRelations ρ hT).subtype ∘ₗ (symbEquivCosetRelations ρ hT).toLinearMap
+
+@[simp]
+theorem cosetEvaluation_apply (φ : symb ρ) (i : ι) :
+    cosetEvaluation ρ hT φ i = φ.val (unimodularDivisor ℤ (T i)) :=
+  (rfl)
+
+theorem cosetEvaluation_injective : Function.Injective (cosetEvaluation ρ hT) :=
+  (cosetRelations ρ hT).injective_subtype.comp (symbEquivCosetRelations ρ hT).injective
+
+/-- The two-term and three-term Manin relations at each representative. -/
+def cosetRelationMap : (ι → V) →ₗ[R] (ι → V × V) where
+  toFun v i := (v i + cosetExtend ρ hT v (T i * S),
+    v i + cosetExtend ρ hT v (T i * U) + cosetExtend ρ hT v (T i * U ^ 2))
+  map_add' v w := by
+    ext i <;> simp <;> abel
+  map_smul' r v := by
+    ext i <;> simp [smul_add]
+
+@[simp]
+theorem cosetRelationMap_apply (v : ι → V) (i : ι) :
+    cosetRelationMap ρ hT v i = (v i + cosetExtend ρ hT v (T i * S),
+      v i + cosetExtend ρ hT v (T i * U) + cosetExtend ρ hT v (T i * U ^ 2)) :=
+  (rfl)
+
+/-- The families of values of modular symbols form the kernel of the Manin relations. -/
+theorem exact_cosetEvaluation_cosetRelationMap :
+    Function.Exact (cosetEvaluation ρ hT) (cosetRelationMap ρ hT) := by
+  rw [LinearMap.exact_iff, cosetEvaluation, LinearMap.range_comp,
+    LinearEquiv.range, Submodule.map_top, Submodule.range_subtype]
+  ext v
+  simp [LinearMap.mem_ker, funext_iff, mem_cosetRelations, Prod.ext_iff]
 
 section Transversal
 

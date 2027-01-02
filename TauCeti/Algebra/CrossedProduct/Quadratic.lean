@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 import TauCeti.Algebra.Algebra.Units.Action
+import TauCeti.Algebra.CrossedProduct.Cyclic.Norm
 
 /-!
 # The cocycle of a quadratic extension
@@ -165,6 +166,14 @@ theorem TwoCocycle.exists_cohomologous_quadratic (h : Nat.card (L ≃ₐ[K] L) =
   obtain ⟨σ, hσ⟩ := exists_forall_mem_zpowers h
   simpa only [quadratic_eq_cyclic h hσ] using exists_cohomologous_cyclic hσ z
 
+/-- The quadratic cocycles of `a` and `b` are cohomologous exactly when `a / b` is a norm from
+`L`. -/
+@[simp]
+theorem TwoCocycle.cohomologous_quadratic_iff (h : Nat.card (L ≃ₐ[K] L) = 2) (a b : Kˣ) :
+    (quadratic h a).Cohomologous (quadratic h b) ↔ a / b ∈ normGroup K L := by
+  obtain ⟨σ, hσ⟩ := exists_forall_mem_zpowers h
+  rw [quadratic_eq_cyclic h hσ, quadratic_eq_cyclic h hσ, cohomologous_cyclic_iff]
+
 end Galois
 
 variable {K L : Type} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
@@ -196,12 +205,6 @@ theorem cohomologyClass_quadratic_eq_iff (a b : Kˣ) :
       a / b ∈ normGroup K L := by
   obtain ⟨σ, hσ⟩ := exists_forall_mem_zpowers h
   rw [cohomologyClass_quadratic h hσ, cohomologyClass_quadratic h hσ, cyclicClass_eq_iff]
-
-/-- The quadratic cocycles of `a` and `b` are cohomologous exactly when `a / b` is a norm from
-`L`. -/
-theorem cohomologous_quadratic_iff (a b : Kˣ) :
-    (quadratic h a).Cohomologous (quadratic h b) ↔ a / b ∈ normGroup K L := by
-  simp
 
 end TwoCocycle
 
