@@ -26,6 +26,9 @@ family `v` of elements of an `R`-module satisfies the linear relations `∑ⱼ A
 determinant trick behind the Cayley–Hamilton and Nakayama arguments for finitely generated modules.
 Consequently a vector in the kernel of `A` that is killed by a scalar prime to `det A` is zero
 (`Matrix.eq_zero_of_mulVec_eq_zero_of_smul_eq_zero`).
+For `R = ℤ`, written multiplicatively, elements `u j` of a commutative group with
+`∏ⱼ u j ^ A i j = 1` for all `i` satisfy `u k ^ det A = 1`
+(`Matrix.zpow_det_eq_one_of_forall_prod_zpow_eq_one`).
 
 It also identifies the adjugate of a matrix `A` with a right inverse `B` as `det A • B`
 (`Matrix.adjugate_eq_det_smul_of_mul_eq_one`); for a unitary matrix, `B` is the conjugate
@@ -192,6 +195,17 @@ theorem eq_zero_of_mulVec_eq_zero_of_smul_eq_zero {ι : Type*} [Fintype ι] [Dec
   have hd : B.det • y = 0 := funext (det_smul_eq_zero_of_sum_smul_eq_zero B hsum)
   exact (Submodule.mem_bot R).1 <|
     hdet.mem_of_smul_mem ((Submodule.mem_bot R).2 hd) ((Submodule.mem_bot R).2 hq)
+
+/-- If elements `u j` of a commutative group satisfy the multiplicative relations given by the rows
+of a square integer matrix `A`, then `u j ^ det A = 1` for each `j`. -/
+theorem zpow_det_eq_one_of_forall_prod_zpow_eq_one {ι G : Type*} [Fintype ι] [DecidableEq ι]
+    [CommGroup G] {A : Matrix ι ι ℤ} {u : ι → G} (h : ∀ i, ∏ j, u j ^ A i j = 1) (j : ι) :
+    u j ^ A.det = 1 := by
+  -- In the additive group `Additive G` the relations are linear over `ℤ`.
+  have hv (i : ι) : ∑ j, A i j • Additive.ofMul (u j) = 0 := by
+    simp only [← ofMul_zpow, ← ofMul_prod, h i, ofMul_one]
+  simpa only [toMul_zsmul, toMul_ofMul, toMul_zero] using
+    congrArg Additive.toMul (A.det_smul_eq_zero_of_sum_smul_eq_zero hv j)
 
 /-- If `A * B = c • M` over a commutative ring with `c` and `det M` left-regular, then `det A`
 is left-regular. -/

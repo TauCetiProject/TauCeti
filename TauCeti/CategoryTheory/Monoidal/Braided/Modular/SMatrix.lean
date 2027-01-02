@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.Nondegenerate
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Ribbon.OfSpherical
 public import TauCeti.CategoryTheory.Preadditive.Schur
 public import TauCeti.CategoryTheory.Simple.Rigid
+import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon.Scalar
 
 /-!
 # The S-matrix of a braided pivotal category
@@ -527,10 +528,9 @@ theorem thetaMatrix_dual (i : SimpleClasses C) :
   let := balancedOfBraidedPivotal C
   have := ribbonCategory_of_sphericalCategory (C := C)
   have := (Linear.homCongr k i.dualReprIso i.dualReprIso).finiteDimensional
-  rw [i.dualReprIso.thetaMatrix_eq_of_iso, RibbonCategory.twist_rightDual]
-  simp only [Functor.id_obj, balancedOfBraidedPivotal_twist_hom_app_repr (k := k),
-    rightAdjointMate_smul, rightAdjointMate_id, End.of_smul, map_smul, End.of_id, map_one,
-    smul_eq_mul, mul_one]
+  rw [i.dualReprIso.thetaMatrix_eq_of_iso, RibbonCategory.twist_hom_app_rightDual_eq_smul
+    (balancedOfBraidedPivotal_twist_hom_app_repr (k := k) i)]
+  simp only [End.of_smul, map_smul, End.of_id, map_one, smul_eq_mul, mul_one]
 
 -- Simplify the dual entry before `tMatrix_apply_eq` expands the diagonal.
 /-- In a spherical semisimple category dual simple classes have equal inverse twists:

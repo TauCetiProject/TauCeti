@@ -46,6 +46,8 @@ finitely generated modules over an arbitrary ring is finitely generated
   identify its value on the biproduct with the product of its values on the summands.
 * `CategoryTheory.Functor.mapBiproductDirectSumEquiv`: for a functor preserving a biproduct,
   identify its value on the biproduct with the external direct sum of its values on the summands.
+* `CategoryTheory.Functor.mapBiproductLinearEquiv`: for a functor preserving a finite biproduct,
+  identify its value on the biproduct with the product of its values on the summands.
 * `CategoryTheory.Functor.mapBiprodIsoProd`: for a functor out of `ModuleCat R` preserving the
   biproduct of `M` and `N`, identify the biproduct of its values on `M` and `N` with its value on
   the product module `M × N`.
@@ -236,6 +238,29 @@ theorem component_mapBiproductDirectSumEquiv (v : F.obj (⨁ f)) (i : ι) :
     · rw [DirectSum.component.lof_self, Pi.single_eq_same]
     · rw [DirectSum.component.of, dite_eq_right hji, Pi.single_eq_of_ne hji.symm]
   rw [h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+
+/-- The value of a functor preserving a finite biproduct on this biproduct, as the product of its
+values on the summands. -/
+noncomputable def mapBiproductLinearEquiv [Finite ι] : F.obj (⨁ f) ≃ₗ[R] ∀ i, F.obj (f i) :=
+  letI := Fintype.ofFinite ι
+  (F.mapBiproductDirectSumEquiv f).trans
+    (DirectSum.linearEquivFunOnFintype R ι fun i ↦ F.obj (f i))
+
+/-- The components of `mapBiproductLinearEquiv` are the images of the projections. -/
+@[simp]
+theorem mapBiproductLinearEquiv_apply [Finite ι] (v : F.obj (⨁ f)) (i : ι) :
+    F.mapBiproductLinearEquiv f v i = F.map (biproduct.π f i) v := by
+  rw [mapBiproductLinearEquiv, LinearEquiv.trans_apply, DirectSum.linearEquivFunOnFintype_apply,
+    DirectSum.apply_eq_component R, component_mapBiproductDirectSumEquiv]
+
+/-- The inverse of `mapBiproductLinearEquiv` is the sum of the images of the inclusions. -/
+@[simp]
+theorem mapBiproductLinearEquiv_symm_apply [Fintype ι] (w : ∀ i, F.obj (f i)) :
+    (F.mapBiproductLinearEquiv f).symm w = ∑ i, F.map (biproduct.ι f i) (w i) := by
+  classical
+  rw [LinearEquiv.symm_apply_eq]
+  ext j
+  simp [map_π_map_ι_apply]
 
 variable [DecidableEq ι]
 

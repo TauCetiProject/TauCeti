@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Center.Linear
+public import TauCeti.CategoryTheory.Center.Character
+public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.Simple.Classes
 
@@ -31,7 +33,14 @@ automorphisms of the identity.
   object `S`, the central endomorphism given by `c` is `c [S] • s`;
 * `TauCeti.simpleScalarsToCatCenter_app_of_simple`: on a simple object `X` it is `c [X] • 𝟙 X`;
 * `CategoryTheory.CatCenter.eq_simpleScalarsToCatCenter_iff`: a central endomorphism is the one
-  given by `c` exactly when it acts on every simple object `X` by `c [X]`.
+  given by `c` exactly when it acts on every simple object `X` by `c [X]`;
+* `TauCeti.simpleScalarsToCatCenter_injective`: if the structure maps `R → End S` of the simple
+  objects are injective, a central endomorphism determines its scalars on the simple classes;
+* `TauCeti.simpleScalarsToCatCenter_catCenterCharacter`: if the simple objects have scalar
+  endomorphisms, a central endomorphism is the one given by its values under the characters
+  `AlgEquiv.catCenterCharacter` of the simple objects;
+* `TauCeti.simpleScalarsToCatCenter_surjective`: if every endomorphism of a simple object is a
+  scalar, every central endomorphism has this form.
 -/
 
 public section
@@ -140,5 +149,40 @@ theorem _root_.CategoryTheory.CatCenter.eq_simpleScalarsToCatCenter_iff (z : Cat
     dsimp only [Functor.id_map, Functor.id_obj]
     rw [comp_simpleScalarsToCatCenter_app, CatCenter.naturality, h,
       Linear.smul_comp, Category.id_comp]
+
+/-- If the structure maps `R → End S` of the simple objects are injective, as they are over a field,
+a central endomorphism determines its scalars on the simple classes. -/
+theorem simpleScalarsToCatCenter_injective {R : Type w} [CommSemiring R] [Linear R C]
+    (hR : ∀ S : SimpleClasses C, Function.Injective (algebraMap R (End S.repr))) :
+    Function.Injective (simpleScalarsToCatCenter R C) := fun a b h ↦ funext fun S ↦ by
+  have h' := congrArg (fun z : CatCenter C ↦ z.app S.repr) h
+  simp only [simpleScalarsToCatCenter_app_of_simple, SimpleClasses.classOf_repr] at h'
+  exact hR S (End.ext (by simpa only [End.algebraMap_asHom] using h'))
+
+/-- It is enough to compare a central endomorphism with the one given by scalars `c` on the
+representatives of the simple classes. -/
+private theorem eq_simpleScalarsToCatCenter_of_repr {z : CatCenter C} {c : SimpleClasses C → R}
+    (h : ∀ S : SimpleClasses C, z.app S.repr = c S • 𝟙 S.repr) :
+    z = simpleScalarsToCatCenter R C c :=
+  (CatCenter.eq_simpleScalarsToCatCenter_iff z c).2 fun X _ ↦ by
+    rw [← cancel_epi (SimpleClasses.classOfReprIso X).hom, CatCenter.naturality, h,
+      Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id]
+
+/-- If the endomorphisms of the simple objects are the scalars, a natural endomorphism `z` of the
+identity functor is the one given by its values under the characters of the simple objects, the
+scalars by which it acts on them. Over an algebraically closed field the isomorphisms `e` are given
+by `TauCeti.endAlgEquivOfSimple`. -/
+theorem simpleScalarsToCatCenter_catCenterCharacter {R : Type w} [CommSemiring R] [Linear R C]
+    (e : ∀ S : SimpleClasses C, End S.repr ≃ₐ[R] R) (z : CatCenter C) :
+    simpleScalarsToCatCenter R C (fun S ↦ (e S).catCenterCharacter z) = z :=
+  (eq_simpleScalarsToCatCenter_of_repr fun S ↦ (e S).catCenter_app_eq_smul z).symm
+
+/-- If every endomorphism of a simple object is a scalar, every natural endomorphism of the
+identity functor is given by scalars on the simple classes. -/
+theorem simpleScalarsToCatCenter_surjective {R : Type w} [CommSemiring R] [Linear R C]
+    (hR : ∀ S : SimpleClasses C, Function.Surjective (algebraMap R (End S.repr))) :
+    Function.Surjective (simpleScalarsToCatCenter R C) := fun z ↦ by
+  choose c hc using fun S ↦ End.exists_smul_id_eq_of_surjective (hR S) (z.app S.repr)
+  exact ⟨c, (eq_simpleScalarsToCatCenter_of_repr fun S ↦ (hc S).symm).symm⟩
 
 end TauCeti
