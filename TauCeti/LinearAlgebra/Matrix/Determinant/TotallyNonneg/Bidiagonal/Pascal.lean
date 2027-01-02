@@ -8,8 +8,9 @@ module
 public import Mathlib.Data.Nat.Choose.Basic
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Bidiagonal.Factorization
 
-import Mathlib.Data.Nat.Choose.Vandermonde
 import TauCeti.Data.List.OfFn
+import TauCeti.Data.Nat.Choose.Pascal
+import TauCeti.Data.Nat.Choose.Vandermonde
 
 /-!
 # The bidiagonal factorization of the Pascal matrices
@@ -53,17 +54,6 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-/-- Pascal's rule for the entries `C(a, b) t ^ (a - b)`. -/
-private theorem choose_mul_pow_sub_add (a b : ℕ) (t : R) :
-    (a.choose b : R) * t ^ (a - b) + a.choose (b + 1) * t ^ (a - (b + 1)) * t =
-      (a + 1).choose (b + 1) * t ^ (a + 1 - (b + 1)) := by
-  rcases le_or_gt a b with h | h
-  · simp [Nat.choose_succ_succ, Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_le h)]
-  · rw [mul_assoc, ← pow_succ, Nat.choose_succ_succ, Nat.add_sub_add_right,
-      show a - (b + 1) + 1 = a - b by omega]
-    push_cast
-    ring
-
 /-- The product of the lower elementary bidiagonal matrices along `Matrix.imaxWord n` with all
 parameters equal to `t` is the scaled lower triangular Pascal matrix `(C(i, j) t ^ (i - j))`. -/
 theorem lowerBidiagProd_imaxWord_map_const (n : ℕ) (t : R) :
@@ -98,7 +88,7 @@ theorem lowerBidiagProd_imaxWord_map_const (n : ℕ) (t : R) :
         | zero => simp [pow_succ]
         | succ j =>
           rw [Fin.castSucc_succ, cornerBlockSucc_succ_succ]
-          simpa using choose_mul_pow_sub_add (i : ℕ) j t
+          simpa using (Nat.cast_choose_succ_succ_mul_pow (i : ℕ) j t).symm
 
 /-- The product of the upper elementary bidiagonal matrices along `Matrix.imaxWord n` with all
 parameters equal to `t` is the scaled upper triangular Pascal matrix `(C(j, i) t ^ (j - i))`. -/
@@ -122,7 +112,7 @@ theorem upperBidiagProd_imaxWord_map_const (n : ℕ) (t : R) :
       | zero => simp [pow_succ']
       | succ i =>
         rw [cornerBlockSucc_succ_succ, mul_comm t]
-        simpa using choose_mul_pow_sub_add (j : ℕ) i t
+        simpa using (Nat.cast_choose_succ_succ_mul_pow (j : ℕ) i t).symm
 
 /-- The product `Matrix.imaxProduct` with all parameters equal to `1` is the symmetric Pascal matrix
 `(C(i + j, i))`. -/
@@ -134,19 +124,17 @@ theorem imaxProduct_one (n : ℕ) : imaxProduct (fun _ ↦ 1) (fun _ ↦ 1) (fun
     exact List.ext_getElem (by simp) fun _ _ _ ↦ by simp
   rw [imaxProduct_def, hzip, lowerBidiagProd_imaxWord_map_const, upperBidiagProd_imaxWord_map_const]
   ext i j
-  have hsum : ((i : ℕ) + j).choose i = ∑ k : Fin (n + 1), (i : ℕ).choose k * (j : ℕ).choose k := by
+  have hsum : ∑ k : Fin (n + 1), (i : ℕ).choose k * (j : ℕ).choose k = ((i : ℕ) + j).choose i := by
     rw [Fin.sum_univ_eq_sum_range fun k ↦ (i : ℕ).choose k * (j : ℕ).choose k,
-      Finset.eventually_constant_sum (fun k hk ↦ by simp [Nat.choose_eq_zero_of_lt hk]) i.isLt,
-      add_comm, Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    rw [Nat.choose_symm (Nat.le_of_lt_succ (Finset.mem_range.1 hk)), mul_comm]
-  simp [Matrix.mul_apply, hsum]
+      Finset.eventually_constant_sum (fun k hk ↦ by simp [Nat.choose_eq_zero_of_lt hk]) i.isLt]
+    exact Nat.sum_range_choose_mul_choose_add i j 0
+  simp [Matrix.mul_apply, ← hsum]
 
 end CommRing
 
 section OrderedRing
 
-variable {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R] [Nontrivial R]
+variable {R : Type*} [CommRing R] [PartialOrder R] [AddLeftMono R] [ZeroLEOneClass R] [Nontrivial R]
 
 /-- **The symmetric Pascal matrix is totally positive**: every minor of `(C(i + j, i))`, for
 `i, j ∈ ℕ`, with strictly increasing rows and columns is positive. -/

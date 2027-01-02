@@ -48,6 +48,8 @@ the falling factorials `(K i).descFactorial (k i)` sum to the falling factorial
 * `Finset.sum_filter_antidiagonal_choose`: Vandermonde's identity summed over pairs in
   `antidiagonal m ×ˢ antidiagonal n` with fixed coordinatewise sum `(a, b)`, where
   `a + b = m + n`.
+* `Nat.sum_range_choose_mul_choose_add`: Vandermonde's identity as a sum over the column index,
+  `∑ₖ C(m, k) C(n, k + r) = C(m + n, m + r)`.
 * `Nat.choose_mul_choose_le_add_choose`,
   `Nat.choose_mul_choose_add_choose_mul_choose_le_add_choose`: one term, and two distinct terms,
   of Vandermonde's identity bound `C(m + n, i + j)` from below.
@@ -221,6 +223,19 @@ theorem sum_filter_antidiagonal_choose (m n a b : ℕ) (hab : a + b = m + n) :
 end Finset
 
 namespace Nat
+
+/-- **Vandermonde's identity** for two rows of Pascal's triangle, the second one shifted by `r`:
+`∑_{k ≤ m} C(m, k) C(n, k + r) = C(m + n, m + r)`. For `r = 0` it is the symmetric form
+`∑_{k ≤ m} C(m, k) C(n, k) = C(m + n, m)`, which for `m = n` is `Nat.sum_range_choose_sq`. -/
+theorem sum_range_choose_mul_choose_add (m n r : ℕ) :
+    ∑ k ∈ Finset.range (m + 1), m.choose k * n.choose (k + r) = (m + n).choose (m + r) := by
+  rw [add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    Finset.eventually_constant_sum (u := fun k ↦ m.choose k * n.choose (m + r - k)) (N := m + 1)
+      (fun k hk ↦ by simp [choose_eq_zero_of_lt (succ_le_iff.1 hk)]) (by omega),
+    ← Finset.sum_range_reflect fun k ↦ m.choose k * n.choose (m + r - k)]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hk : k ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+  rw [show m + 1 - 1 - k = m - k by omega, choose_symm hk, show m + r - (m - k) = k + r by omega]
 
 open Polynomial in
 /-- The alternating convolution `∑_{j ≤ n} (-1)ʲ C(n, j) C(k + m - j, k) = C(k + m - n, m)` for
