@@ -93,9 +93,22 @@ theorem exists_compactOpenSubgroup_hasUnitProOrder_superset {κ : Type*}
   obtain ⟨i, hCi⟩ := Subgroup.exists_subset_of_isCompact hK hN hKo (hC.image hi.continuous)
     (image_subset_iff.2 fun x _ ↦ Subgroup.mem_subgroupOf.1 x.property)
   have hKN : K i ≤ N := hN ▸ le_iSup K i
-  refine ⟨⟨⟨((K i).subgroupOf Q).subgroupOf (N.subgroupOf Q), (hKo i).preimage
-    (f := fun x : N.subgroupOf Q ↦ (⟨x, x.property⟩ : N)) (hi.continuous.subtype_mk _)⟩,
-    hi.isCompact_preimage' (hKc i) fun x hx ↦ ⟨⟨⟨x, hNQ (hKN hx)⟩, hKN hx⟩, rfl⟩⟩, ?_,
+  have ho : IsOpen (((K i).subgroupOf Q).subgroupOf (N.subgroupOf Q) : Set (N.subgroupOf Q)) := by
+    have h : (((K i).subgroupOf Q).subgroupOf (N.subgroupOf Q) : Set (N.subgroupOf Q)) =
+        (fun x : N.subgroupOf Q ↦ (⟨x, Subgroup.mem_subgroupOf.1 x.property⟩ : N)) ⁻¹'
+          ((K i).subgroupOf N : Set N) := by
+      ext; simp only [SetLike.mem_coe, mem_preimage, Subgroup.mem_subgroupOf]
+    rw [h]
+    exact (hKo i).preimage (hi.continuous.subtype_mk _)
+  have hc : IsCompact (((K i).subgroupOf Q).subgroupOf (N.subgroupOf Q) :
+      Set (N.subgroupOf Q)) := by
+    have h : (((K i).subgroupOf Q).subgroupOf (N.subgroupOf Q) : Set (N.subgroupOf Q)) =
+        (fun x : N.subgroupOf Q ↦ ((x : Q) : G)) ⁻¹' K i := by
+      ext; simp only [SetLike.mem_coe, mem_preimage, Subgroup.mem_subgroupOf]
+    rw [h]
+    exact hi.isCompact_preimage' (hKc i) fun x hx ↦
+      ⟨⟨⟨x, hNQ (hKN hx)⟩, Subgroup.mem_subgroupOf.2 (hKN hx)⟩, rfl⟩
+  refine ⟨⟨⟨_, ho⟩, hc⟩, ?_,
     fun x hx ↦ Subgroup.mem_subgroupOf.2 (Subgroup.mem_subgroupOf.2 (hCi ⟨x, hx, rfl⟩))⟩
   exact (Subgroup.hasUnitProOrder_subgroupOf_iff (Subgroup.comap_mono hKN)).2
     ((Subgroup.hasUnitProOrder_subgroupOf_iff (hKN.trans hNQ)).2 (hKA i))
@@ -115,8 +128,8 @@ theorem exists_directed_isOpen_isCompact_hasUnitProOrder_eq_iSup {N : Subgroup G
     fun U ↦ U.val.toSubgroup.map N.subtype, fun U V ↦ ?_,
     le_antisymm (fun n hn ↦ ?_) (iSup_le fun U ↦ Subgroup.map_subtype_le _), fun U ↦ ⟨?_, ?_, ?_⟩⟩
   · obtain ⟨W, hW, hUV⟩ := h (U.val ∪ V.val) (U.val.isCompact.union V.val.isCompact)
-    exact ⟨⟨W, hW⟩, Subgroup.map_mono fun _ hx ↦ hUV (.inl hx),
-      Subgroup.map_mono fun _ hx ↦ hUV (.inr hx)⟩
+    exact ⟨⟨W, hW⟩, Subgroup.map_mono (SetLike.coe_subset_coe.1 (subset_union_left.trans hUV)),
+      Subgroup.map_mono (SetLike.coe_subset_coe.1 (subset_union_right.trans hUV))⟩
   · obtain ⟨U, hU, hnU⟩ := h {⟨n, hn⟩} isCompact_singleton
     exact Subgroup.mem_iSup_of_mem ⟨U, hU⟩ ⟨⟨n, hn⟩, hnU rfl, rfl⟩
   · rw [Subgroup.subgroupOf, Subgroup.comap_map_eq_self_of_injective N.subtype_injective]
@@ -134,6 +147,8 @@ theorem CompactOpenSubgroup.hasUnitProOrder_of_forall_isCompact [SeparatelyConti
       ∃ V : CompactOpenSubgroup G, HasUnitProOrder A V.toSubgroup ∧ C ⊆ V) :
     HasUnitProOrder A U.toSubgroup :=
   let ⟨V, hV, hUV⟩ := h U U.isCompact
-  hV.mono_openSubgroup (H := U.toOpenSubgroup) V.isCompact hUV
+  -- `toOpenSubgroup` and `toSubgroup` have the same underlying set and topological group
+  hV.mono_openSubgroup (H := U.toOpenSubgroup) V.isCompact
+    ((CompactOpenSubgroup.toOpenSubgroup_le U V).2 (SetLike.coe_subset_coe.1 hUV))
 
 end TauCeti

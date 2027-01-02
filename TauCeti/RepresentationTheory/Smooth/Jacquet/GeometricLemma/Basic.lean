@@ -155,10 +155,10 @@ variable [SeparatelyContinuousMul G] (N) (ι : L →ₜ* Q) (X : SmoothRep.{max 
 /-! By definition of `cIndFunctor` (`TauCeti.SmoothRep.cIndFunctor_obj`) and `resFunctor`
 (`TauCeti.SmoothRep.resFunctor_obj_obj`), the representation of `Q` underlying
 `(cIndFunctor A H ⋙ resFunctor A (subgroupSubtype Q)).obj X` is the restriction of
-`X.obj.ρ.compactInduction.toRepresentation`, but not syntactically. The statements and proofs of this
-section use this to regard a vector `f` of the compact induction as one of this representation, and
-a step of the Mackey filtration as a subrepresentation of it. Therefore equalities are composed as
-terms, and not rewritten. -/
+`X.obj.ρ.compactInduction.toRepresentation`, but not syntactically. The statements and proofs of
+this section use this to regard a vector `f` of the compact induction as one of this representation,
+and a step of the Mackey filtration as a subrepresentation of it. Therefore equalities are composed
+as terms, and not rewritten. -/
 
 /-- **The filtration of the Jacquet module of an induced representation** by the orbits of `Q` on
 `G ⧸ H`: the `n`-th step consists of the classes of the vectors of `c-Ind_H^G X` that are supported
@@ -397,6 +397,8 @@ def jacquetMackeyGradedEquiv (X : SmoothRep.{max v v' w} A H) :
       (jacquetMackeyFiltration.{u, v, v', max v' w} N ι X s (i + 1)).subtype).quotient.Equiv
       ((orbitJacquetFunctor.{u, v, v', w} (U₀.hasUnitProOrder_of_forall_isCompact hex) hH ι
         (s i)).obj X).obj.ρ :=
+  -- `orbitJacquetFunctor` is by definition the composite that is the target of
+  -- `cIndFunctorJacquetIso`
   (gradedEquivJacquet.{u, v, v', w} N ι hex hH hs hopen i X).trans <|
   equivOfIso <| (SmoothRep.ι A L).mapIso <| (cIndFunctorJacquetIso.{u, v, v', w} hι hN hdec hex
     ((isClosed_mackeySubgroup_subgroupOf Q hH (s i)).preimage continuous_subtypeVal)

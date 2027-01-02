@@ -154,6 +154,8 @@ section Subquotient
 
 variable {W : SmoothRep.{w} A P} (e : (S.comap T.subtype).quotient.Equiv W.obj.ρ)
 
+-- By definition (`resFunctor_obj_obj`) the representation of `(resFunctor A φ).obj W`, the source of
+-- `jacquetMk`, is `W.obj.ρ.comp φ`, the target of `f.res φ`.
 variable (N φ) in
 /-- The map `u ↦ [f u]` to the Jacquet module of `W`, for an intertwining map `f` to `W`. -/
 private noncomputable def jacquetMkComp {U : Type*} [AddCommGroup U] [Module A U]
@@ -226,9 +228,10 @@ private theorem ker_subquotientMap_eq (hK : Directed (· ≤ ·) K) (hN : N = �
     rw [IntertwiningMap.comp_toLinearMap, LinearMap.ker_comp, Subrepresentation.toLinearMap_mkQ,
       Submodule.ker_mkQ, Subrepresentation.toSubmodule_comap]
   let j₀ := (S.comap T.subtype).liftQ p hpS.ge
-  have hj₀ : Function.Injective j₀ := LinearMap.ker_eq_bot.1 <|
-    (congrArg _ (Subrepresentation.toLinearMap_liftQ _ _ _)).trans <|
-      Submodule.ker_liftQ_eq_bot _ _ _ hpS.le
+  have hj₀ : Function.Injective j₀ := by
+    rw [← IntertwiningMap.coe_toLinearMap, ← LinearMap.ker_eq_bot,
+      Subrepresentation.toLinearMap_liftQ]
+    exact Submodule.ker_liftQ_eq_bot _ _ _ hpS.le
   let j : W.obj.ρ.IntertwiningMap S.quotient := j₀.comp e.symm.toIntertwiningMap
   have hj_apply (x : W.obj) : j x = j₀ (e.symm x) := by
     rw [IntertwiningMap.comp_apply, Equiv.coe_toIntertwiningMap]
