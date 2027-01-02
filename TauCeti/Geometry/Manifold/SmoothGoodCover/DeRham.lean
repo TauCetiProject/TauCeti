@@ -101,7 +101,7 @@ theorem finiteDimensional_deRhamCohomology_inf (s : Finset C.Index) (hs : s.None
     FiniteDimensional ℝ (deRhamCohomology I ↥(s.inf C.openSet) k) := by
   rcases ((s.inf C.openSet : Opens M) : Set M).eq_empty_or_nonempty with hW | hW
   · have : IsEmpty ↥(s.inf C.openSet) := isEmpty_coe_sort.mpr hW
-    have := (deRhamCohomology.mk_surjective I (M := ↥(s.inf C.openSet)) k).subsingleton
+    have := I.subsingleton_deRhamCohomology_of_isEmpty ↥(s.inf C.openSet) k
     infer_instance
   cases k with
   | zero =>
@@ -127,7 +127,7 @@ theorem finiteDimensional_deRhamCohomology_finsetSup [T2Space M] [SigmaCompactSp
     exact ⟨s ∪ s', hs.mono Finset.subset_union_left, Finset.inf_union⟩
   have hbot : P ⊥ := fun k ↦
     have : IsEmpty ↥(⊥ : Opens M) := ⟨fun ⟨_, hx⟩ ↦ by simp at hx⟩
-    have := (deRhamCohomology.mk_surjective I (M := ↥(⊥ : Opens M)) k).subsingleton
+    have := I.subsingleton_deRhamCohomology_of_isEmpty ↥(⊥ : Opens M) k
     inferInstance
   have hbase : ∀ U ∈ B, P U := by
     rintro _ ⟨s, hs, rfl⟩ k

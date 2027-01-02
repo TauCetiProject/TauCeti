@@ -79,10 +79,7 @@ theorem injective_poincarePairing_zero [PreconnectedSpace M]
   intro x hx
   obtain ⟨r, rfl⟩ := deRhamCohomology.exists_eq_const x
   rcases isEmpty_or_nonempty M with hM | hM
-  · have : Subsingleton (LocallyConstant M ℝ) :=
-      ⟨fun f g ↦ LocallyConstant.ext fun x ↦ isEmptyElim x⟩
-    have : Subsingleton (deRhamCohomology I M 0) :=
-      (deRhamCohomologyZeroEquiv I M).toEquiv.subsingleton
+  · have := I.subsingleton_deRhamCohomology_of_isEmpty M 0
     exact Subsingleton.elim _ _
   -- A compactly supported top form of integral one, read in degree `l`.
   obtain ⟨z, hz⟩ := compactlySupportedDeRhamCohomology.surjective_integral o 1
