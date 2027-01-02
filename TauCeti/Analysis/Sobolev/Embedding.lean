@@ -59,18 +59,18 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
 ## Main declarations
 
 * `TauCeti.one_sub_two_div_toReal_nonneg` and
-  `TauCeti.W1p.integral_value_sq_le_of_eLpNorm_le`: exponent and support estimates used with a
-  Sobolev inequality.
+  `TauCeti.W1p.integral_value_sq_le_of_eLpNorm_le`: exponent and support estimates, for `q ≥ 2`,
+  used with a Sobolev inequality.
 * `TauCeti.two_le_of_inv_add_inv_eq_inv`, `TauCeti.two_lt_of_inv_add_inv_eq_inv_two`: for finite
   `p⋆`, the exponent relation `1/p⋆ + 1/n = 1/p` of `W^{1,p}` gives `p < n`
   (`ENNReal.lt_of_inv_add_inv_eq_inv`), hence `n ≥ 2` when `p ≥ 1` and `n > 2` when `p = 2`, which
   is also read as `1 < n / 2`
   (`TauCeti.one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two`). The reading of the relation in `ℝ`
   and its other consequences for `p`, `p⋆` and `n` are in `TauCeti.Data.ENNReal.Holder`.
-  Multiplying by `n` gives `n/p⋆ + 1 = n/p`
+  For `p ≠ 0`, multiplying by `n` gives `n/p⋆ + 1 = n/p`
   (`TauCeti.natCast_div_toReal_add_one_of_inv_add_inv_eq_inv`), so that the conditions
-  `(s - 1) p > -n` and `s p⋆ > -n` agree when `p⋆` is finite
-  (`TauCeti.neg_natCast_lt_sub_one_mul_iff_of_inv_add_inv_eq_inv`); a space of dimension `n`
+  `(s - 1) p > -n` and `s p⋆ > -n` agree when `p⋆` is also finite
+  (`TauCeti.neg_natCast_lt_sub_one_mul_iff_of_inv_add_inv_eq_inv`), and a space of dimension `n`
   admitting the relation is nontrivial (`TauCeti.nontrivial_of_inv_add_inv_eq_inv`). With
   `γ = p⋆ (1 - 1/n)` and `p'` the conjugate exponent of `p`, `(γ - 1) p' = p⋆` and
   `1 - 1/n = 1/p⋆ + 1/p'`
@@ -88,8 +88,6 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   inequality on `W^{1,p}_0(Ω)` at the critical exponent `p⋆`.
 * `TauCeti.norm_testFunctionLp_le_mul_norm_gradientTestFunctionLp`: the same inequality between
   the `L^{p⋆}` class of a test function and the `Lᵖ` class of its gradient.
-* `TauCeti.W1p.eLpNorm_value_le_mul_enorm_gradient_of_isBounded`: the inequality on
-  `W^{1,p}_0(Ω)` for every `q ≤ p⋆` when `Ω` is bounded.
 * `TauCeti.W1p.memLp_value_of_mem_w1p0Submodule`: a `W^{1,p}_0(Ω)` function is `L^{p⋆}`.
 * `TauCeti.W1p0.sobolevEmbeddingL`: the embedding `W^{1,p}_0(Ω) →L[ℝ] L^{p⋆}(Ω)`, together
   with `TauCeti.W1p0.coeFn_sobolevEmbeddingL` identifying it with the function itself and
@@ -107,7 +105,8 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
 ## References
 
 L. C. Evans, *Partial Differential Equations*, Section 5.6.1; H. Brezis, *Functional Analysis,
-Sobolev Spaces and Partial Differential Equations*, Corollary 9.9.
+Sobolev Spaces and Partial Differential Equations*, Theorem 9.9 (p. 278), the inequality on the
+whole space, and Remark 20, (30) (p. 290), the inequality on `W^{1,p}_0(Ω)`.
 -/
 
 public section
@@ -137,8 +136,9 @@ theorem one_sub_two_div_toReal_nonneg {q : ℝ≥0∞} (hq : 2 ≤ q) :
     rw [sub_nonneg, div_le_one (by linarith)]
     exact h2q
 
-/-- A Sobolev estimate `‖v‖_q ≤ S ‖∇v‖₂`, combined with Hölder's inequality on a set `A` off
-which `v` vanishes, bounds `∫_Ω v²` by `S² ‖∇v‖₂² μ(Ω ∩ A)^{1 - 2/q}`. -/
+/-- For `q ≥ 2`, a Sobolev estimate `‖v‖_q ≤ S ‖∇v‖₂`, combined with Hölder's inequality on a set
+`A` off which `v` vanishes and with `μ(Ω ∩ A) < ∞`, bounds `∫_Ω v²` by
+`S² ‖∇v‖₂² μ(Ω ∩ A)^{1 - 2/q}`. -/
 theorem W1p.integral_value_sq_le_of_eLpNorm_le {q : ℝ≥0∞} (hq : 2 ≤ q) {S : ℝ≥0}
     {v : W1p mu Omega 2}
     (hS : eLpNorm (W1p.value v) q (mu.restrict Omega) ≤ S * ‖W1p.gradient v‖ₑ)
@@ -351,7 +351,7 @@ theorem two_le_of_inv_add_inv_eq_inv {n : ℕ} (hpstar : pstar ≠ ∞)
   exact_mod_cast h
 
 variable {p pstar : ENNReal} in
-/-- Multiplying the exponent relation `1/p⋆ + 1/n = 1/p` by the dimension `n` gives
+/-- For `p ≠ 0`, multiplying the exponent relation `1/p⋆ + 1/n = 1/p` by the dimension `n` gives
 `n/p⋆ + 1 = n/p`: the Sobolev-conjugate scaling exponent `n/p⋆` is one less than `n/p`. -/
 theorem natCast_div_toReal_add_one_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0)
     (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) :
@@ -362,7 +362,7 @@ theorem natCast_div_toReal_add_one_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0
     ENNReal.toReal_natCast, mul_add, mul_inv_cancel₀ hn]
 
 variable {p pstar : ENNReal} in
-/-- Under the exponent relation `1/p⋆ + 1/n = 1/p` with `p⋆` finite, the conditions
+/-- Under the exponent relation `1/p⋆ + 1/n = 1/p` with `p ≠ 0` and `p⋆` finite, the conditions
 `(s - 1) p > -n` and `s p⋆ > -n` agree. -/
 theorem neg_natCast_lt_sub_one_mul_iff_of_inv_add_inv_eq_inv {n : ℕ} {s : ℝ} (hp : p ≠ 0)
     (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) :
@@ -380,8 +380,8 @@ theorem neg_natCast_lt_sub_one_mul_iff_of_inv_add_inv_eq_inv {n : ℕ} {s : ℝ}
   constructor <;> intro h <;> linarith
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {p pstar : ENNReal} in
-/-- A space admitting a Sobolev exponent `p⋆` with `1/p⋆ + 1/n = 1/p`, `n` its dimension, is
-nontrivial. -/
+/-- A space admitting a Sobolev exponent `p⋆` with `1/p⋆ + 1/n = 1/p`, `n` its dimension and
+`p ≠ 0`, is nontrivial. -/
 theorem nontrivial_of_inv_add_inv_eq_inv (hp : p ≠ 0)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) : Nontrivial E :=
   nontrivial_of_finrank_pos <| Nat.pos_of_ne_zero <|
@@ -412,7 +412,7 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
   {Omega : Opens E} {p : ENNReal} [Fact (1 ≤ p)] {pstar : ENNReal}
 
 /-- **The Gagliardo--Nirenberg--Sobolev inequality on `W^{1,p}_0(Ω)`.** If `1 ≤ p` and the Sobolev
-conjugate `p⋆` satisfies `1/p⋆ + 1/n = 1/p`, where `n = dim E`, then every `u ∈ W^{1,p}_0(Ω)`
+conjugate `p⋆ ≠ ∞` satisfies `1/p⋆ + 1/n = 1/p`, where `n = dim E`, then every `u ∈ W^{1,p}_0(Ω)`
 obeys
 
 `‖u‖_{p⋆} ≤ C ‖∇u‖_p`
@@ -462,42 +462,6 @@ theorem norm_testFunctionLp_le_mul_norm_gradientTestFunctionLp (hpstar : pstar �
     eLpNorm_congr_ae (testFunctionLp_apply_ae p phi)] at h
   rw [Lp.norm_def, eLpNorm_congr_ae (testFunctionLp_apply_ae pstar phi), ← toReal_eNorm]
   simpa using ENNReal.toReal_mono (by finiteness) h
-
-/-! ### Subcritical exponents on a bounded domain -/
-
-/-- **The subcritical Sobolev embedding on a bounded domain.** For `1 ≤ p < n` and any exponent
-`q` with `1/p - 1/n ≤ 1/q`, a bounded `Ω` gives
-
-`‖u‖_q ≤ C ‖∇u‖_p` for every `u ∈ W^{1,p}_0(Ω)`,
-
-with the constant `MeasureTheory.eLpNormLESNormFDerivOfLeConst`, which additionally depends on
-`Ω` through its measure.  Taking `q = p⋆` recovers
-`TauCeti.W1p.eLpNorm_value_le_mul_enorm_gradient` with a worse constant; the point of this form is
-the whole range `q ≤ p⋆`, where the estimate is obtained from the critical one by Hölder on a set
-of finite measure.
-
-Boundedness of `Ω` is genuinely needed here, unlike at the critical exponent: the interpolation
-step needs finite measure, and on the whole space the scaling `u ↦ u(λ ·)` rules the estimate out
-for every `q ≠ p⋆`. -/
-theorem W1p.eLpNorm_value_le_mul_enorm_gradient_of_isBounded {q : ℝ≥0}
-    (hpn : p < (finrank ℝ E : ℝ≥0∞))
-    (hpq : (p.toReal)⁻¹ - (finrank ℝ E : ℝ)⁻¹ ≤ (q : ℝ)⁻¹)
-    (hOmega : Bornology.IsBounded (Omega : Set E))
-    {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
-    eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤
-      eLpNormLESNormFDerivOfLeConst ℝ mu (Omega : Set E) p.toNNReal q * ‖W1p.gradient u‖ₑ := by
-  have hpne : p ≠ ∞ := hpn.ne_top
-  have hp1 : (1 : ℝ≥0) ≤ p.toNNReal := by
-    rw [← ENNReal.coe_le_coe, ENNReal.coe_one, ENNReal.coe_toNNReal hpne]
-    exact Fact.out
-  have h2p : p.toNNReal < (finrank ℝ E : ℝ≥0) := by
-    rw [← ENNReal.coe_lt_coe, ENNReal.coe_toNNReal hpne, ENNReal.coe_natCast]
-    exact hpn
-  refine W1p.eLpNorm_value_le_of_forall_testFunction (fun phi => ?_) hu
-  have hphi := eLpNorm_le_eLpNorm_fderiv_of_le (F := ℝ) (q := q) mu
-    (phi.contDiff.of_le (by simp)) ((subset_tsupport _).trans phi.tsupport_subset) hp1 h2p
-    (by rwa [NNReal.coe_inv, ENNReal.coe_toNNReal_eq_toReal]) hOmega
-  rwa [ENNReal.coe_toNNReal hpne] at hphi
 
 /-! ### The embedding as a continuous linear map -/
 
@@ -608,10 +572,10 @@ private theorem W1p0.norm_sobolevEmbeddingₗ_le (hpstar : pstar ≠ ∞)
     ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)).trans_eq ?_
   rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal, ofReal_norm]
 
-/-- **The Sobolev embedding `W^{1,p}_0(Ω) ↪ L^{p⋆}(Ω)`.** For `1 ≤ p` and `1/p⋆ + 1/n = 1/p`,
-inclusion is a continuous linear map, bounded by Mathlib's Gagliardo--Nirenberg--Sobolev constant
-times the graph norm.  The sharper bound by the gradient alone is
-`TauCeti.W1p0.norm_sobolevEmbeddingL_le`.
+/-- **The Sobolev embedding `W^{1,p}_0(Ω) ↪ L^{p⋆}(Ω)`.** For `1 ≤ p` and `1/p⋆ + 1/n = 1/p` with
+`p⋆ < ∞`, inclusion is a continuous linear map, bounded by Mathlib's
+Gagliardo--Nirenberg--Sobolev constant times the graph norm.  The sharper bound by the gradient
+alone is `TauCeti.W1p0.norm_sobolevEmbeddingL_le`.
 
 This is an embedding in the honest sense: `TauCeti.W1p0.coeFn_sobolevEmbeddingL` says the image of
 `u` is the function `u` itself, so nothing is being reinterpreted. -/
