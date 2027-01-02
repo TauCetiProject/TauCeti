@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Divergence
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ExteriorDerivative
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.FormalAdjoint
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
 import TauCeti.Data.Fin.VecNotation
@@ -72,6 +73,8 @@ term of the Witten Laplacian.
 
 * `TauCeti.SmoothForm.inner_leviCivitaConnection_metricDual`: the Levi-Civita derivative of the
   metric dual of a one-form `σ` is the metric dual of the covariant derivative of `σ`.
+* `TauCeti.SmoothForm.formalAdjoint_trivial_degreeOneEquiv`: the formal adjoint of the covariant
+  derivative of functions is `∇* σ = -div σ♯`.
 * `TauCeti.SmoothForm.mextDerivₗ_one_apply_eq_inner_leviCivitaConnection`: the exterior derivative
   of a one-form is `dσ(u, w) = ⟪∇_u σ♯, w⟫ - ⟪∇_w σ♯, u⟫`.
 * `TauCeti.SmoothForm.codifferential_apply_eq_neg_sum_leviCivitaConnection`: the codifferential
@@ -125,6 +128,15 @@ theorem inner_leviCivitaConnection_metricDual (σ : SmoothForm I M ℝ 1) (x : M
     rw [innerSL_apply_apply, RoughForm.inner_metricDual, degreeOneEquiv_apply_apply_vec]
   rw [hσ, (isMetricCompatible_leviCivitaConnection I).hom_trivial_innerSL hY u,
     innerSL_apply_apply]
+
+/-- **The formal adjoint of `∇` on functions is minus the divergence**: for a smooth one-form `σ`
+with metric dual `σ♯`, read as a section of the bundle of linear maps, `∇* σ = -div σ♯`. -/
+theorem formalAdjoint_trivial_degreeOneEquiv (σ : SmoothForm I M ℝ 1) (x : M) :
+    (trivial (I := I) (M := M) ℝ).formalAdjoint (leviCivitaConnection I M) (degreeOneEquiv σ) x =
+      -Manifold.divergence I (RoughForm.metricDual σ.val) x := by
+  rw [formalAdjoint_eq_sum _ _ _ _ (stdOrthonormalBasis ℝ (TangentSpace I x)),
+    Manifold.divergence_eq_sum_inner I _ x (stdOrthonormalBasis ℝ (TangentSpace I x))]
+  simp only [inner_leviCivitaConnection_metricDual]
 
 /-- **The exterior derivative of a one-form through the Levi-Civita connection**: for a smooth
 one-form `σ` with metric dual `σ♯`, `dσ(u, w) = ⟪∇_u σ♯, w⟫ - ⟪∇_w σ♯, u⟫`. -/

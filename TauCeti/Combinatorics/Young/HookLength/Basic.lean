@@ -53,7 +53,8 @@ for such a junk value carry the hypothesis `c ∈ μ` explicitly.
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I, Section
-  1, Example 1, where the arm, leg and hook lengths of a cell are introduced.
+  1, Example 1, for the hook length of a cell, and Chapter VI, Section 6, (6.14), p. 337 of the
+  second edition, for its arm length and leg length.
 * [B. E. Sagan, *The Symmetric Group*][sagan2001], Section 3.10, for the hook-length formula.
 -/
 

@@ -560,16 +560,14 @@ theorem dsupport_schwartzKernel_subset_prod_univ_iff (a : Symbol n V W m)
 `Op(a)` is supported in `C × ℝⁿ` exactly when `Op(a)` has output support in `C`: `Op(a) u` is
 supported in `C` for every compactly supported Schwartz function `u`. Both say that `a` vanishes at
 the positions outside `C` (`TauCeti.Symbol.dsupport_schwartzKernel_subset_prod_univ_iff`,
-`TauCeti.tsupport_quantizeSchwartzValue_subset_iff`). -/
+`TauCeti.Symbol.tsupport_quantizeSchwartzValue_subset_iff`). -/
 theorem dsupport_schwartzKernel_subset_prod_univ_iff_tsupport_quantizeSchwartzValue_subset
     (a : Symbol n V W m) {C : Set (CoordinateSpace n)} (hC : IsClosed C) :
     dsupport a.schwartzKernel ⊆ C ×ˢ univ ↔
       ∀ u : 𝓢(CoordinateSpace n, V), HasCompactSupport u →
         tsupport (quantizeSchwartzValue a.coefficient u) ⊆ C :=
   (dsupport_schwartzKernel_subset_prod_univ_iff a hC).trans
-    (tsupport_quantizeSchwartzValue_subset_iff hC (fun x _ ↦ a.continuous_coefficient_slice x)
-      fun x _ ↦ (a.exists_norm_coefficient_le {x} isCompact_singleton).imp fun _ hC' ↦
-        ⟨m, hC' x rfl⟩).symm
+    (a.tsupport_quantizeSchwartzValue_subset_iff hC).symm
 
 /-- A symbol has compact spatial support exactly when the Schwartz kernel of its quantization is
 supported in `K × ℝⁿ` for a compact set `K`. -/

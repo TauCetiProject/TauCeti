@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
 import TauCeti.Algebra.Group.Units.Countable
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -55,7 +56,9 @@ infinite and finite ideles with components `x` as the principal idele of `x`, an
 `NumberField.IdeleClassGroup.coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map` says its idele
 class is trivial. For a number field, an idele is determined by its class and its infinite part
 (`NumberField.IdeleGroup.eq_of_mk_eq_of_fst_eq`), so the units of a finite completion embed in the
-idele class group (`NumberField.IdeleClassGroup.ofAdicCompletion_injective`).
+idele class group (`NumberField.IdeleClassGroup.ofAdicCompletion_injective`). If there
+are finite places, an idele is also determined by its class and its finite component
+(`NumberField.IdeleGroup.eq_of_mk_eq_of_toFiniteIdele_eq`).
 
 Finally, `NumberField.IdeleGroup.localUnitsEquiv` identifies the idele group, with its units
 topology, with the product of the unit groups `K_wˣ` at the infinite places and the restricted
@@ -67,7 +70,8 @@ units topology of the adele ring is the restricted-product topology of the local
 
 This topology need not be the subspace topology of the adele ring: when `R` has infinitely many
 height-one primes, `NumberField.IdeleGroup.not_isEmbedding_val` shows that the inclusion of the
-ideles into the adeles is not an embedding.
+ideles into the adeles is not an embedding. There are ideles arbitrarily close to `0` in the adele
+ring (`NumberField.AdeleRing.zero_mem_closure_setOf_isUnit`).
 
 The idele `TauCeti.GlobalNumberFields.twoInf` is `2` at the infinite places and `1` at the finite
 places. Its projection and norm lemmas describe dyadic scaling of arbitrary adeles.
@@ -341,6 +345,19 @@ theorem mk_principal {R : Type*} [CommRing R] [IsDedekindDomain R]
     (QuotientGroup.mk (γ : IdeleGroup R K) : IdeleClassGroup R K) = 1 :=
   (QuotientGroup.eq_one_iff _).mpr γ.property
 
+variable {R K}
+
+/-- If there are finite places, an idele is determined by its class and its finite part, because a
+principal idele that is `1` at the finite places is `1`. -/
+theorem _root_.NumberField.IdeleGroup.eq_of_mk_eq_of_toFiniteIdele_eq (hR : ¬IsField R)
+    {a b : IdeleGroup R K} (h : (a : IdeleClassGroup R K) = b)
+    (h' : IdeleGroup.toFiniteIdele R K a = IdeleGroup.toFiniteIdele R K b) : a = b := by
+  obtain ⟨x, hx⟩ := QuotientGroup.eq_iff_div_mem.1 h
+  have hx' := congrArg Units.val (congrArg (IdeleGroup.toFiniteIdele R K) hx)
+  rw [map_div, h', div_self', IdeleGroup.toFiniteIdele_unitEmbedding] at hx'
+  obtain rfl : x = 1 := Units.ext (FiniteAdeleRing.algebraMap_injective K hR (by simpa using hx'))
+  rwa [map_one, eq_comm, div_eq_one] at hx
+
 end NumberField.IdeleClassGroup
 
 /-! ### Coordinates and assembly of an idele -/
@@ -581,6 +598,24 @@ theorem not_isEmbedding_val [Infinite (HeightOneSpectrum R)] :
     funext fun a ↦ coe_ofFiniteIdele R K a
   exact FiniteAdeleRing.not_isEmbedding_val R K <|
     .of_comp Units.continuous_val (continuous_const.prodMk continuous_id) (hval ▸ h.comp hof)
+
+/-- **There are ideles arbitrarily close to `0`** in the adele ring. -/
+theorem _root_.NumberField.AdeleRing.zero_mem_closure_setOf_isUnit :
+    (0 : AdeleRing R K) ∈ closure {x | IsUnit x} := by
+  -- The infinite part is the limit of the scalars `1 / (n + 1)`.
+  have hinf : (0 : InfiniteAdeleRing K) ∈ closure {x | IsUnit x} :=
+    mem_closure_of_tendsto
+      ((TauCeti.continuous_infiniteAdeleOfReal.tendsto' 0 0 (map_zero _)).comp
+        tendsto_one_div_add_atTop_nhds_zero_nat)
+      (.of_forall fun n ↦
+        (isUnit_iff_ne_zero.2 (by positivity)).map (TauCeti.infiniteAdeleOfReal K))
+  -- The adele ring is by definition the product of the infinite and the finite adele rings, with
+  -- the product topology, so the lemmas on products apply.
+  have h : {x : AdeleRing R K | IsUnit x} =
+      {x : InfiniteAdeleRing K | IsUnit x} ×ˢ {x : FiniteAdeleRing R K | IsUnit x} :=
+    Set.ext fun _ ↦ Prod.isUnit_iff
+  rw [h]
+  exact closure_prod_eq.ge ⟨hinf, FiniteAdeleRing.zero_mem_closure_setOf_isUnit R K⟩
 
 end NumberField.IdeleGroup
 

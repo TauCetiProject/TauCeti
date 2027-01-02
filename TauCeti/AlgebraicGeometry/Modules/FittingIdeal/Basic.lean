@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.RingTheory.FittingIdeal.Matrix
 
 /-!
@@ -38,6 +39,8 @@ a relative curve, the first Fitting ideal defines the relative singular locus.
 * `AlgebraicGeometry.Scheme.Modules.fittingIdeal_ideal`: over an affine open `U`, it is the
   Fitting ideal `Fitt_k(Γ(M, U))`.
 * `AlgebraicGeometry.Scheme.Modules.fittingIdeal_monotone`: `Fitt₀(M) ≤ Fitt₁(M) ≤ ⋯`.
+* `AlgebraicGeometry.Scheme.Modules.fittingIdeal_zero_eq_top_iff`: `Fitt₀(M)` is the unit ideal
+  exactly when `M = 0`.
 * `AlgebraicGeometry.Scheme.Modules.fittingIdeal_ideal_fg`: the Fitting ideal sheaves of a module
   of finite presentation are of finite type: their ideals over affine opens are finitely generated.
 * `AlgebraicGeometry.Scheme.Modules.fittingIdeal_congr`: invariance under module isomorphisms.
@@ -105,6 +108,29 @@ theorem fittingIdeal_monotone :
     Monotone (M.fittingIdeal hM) := fun _ _ hkl U ↦ by
   have := hM U
   exact TauCeti.fittingIdeal_monotone Γ(X, U) Γ(M, U) hkl
+
+/-- The zeroth Fitting ideal sheaf of `M` is the unit ideal exactly when `M = 0`. -/
+@[simp]
+theorem fittingIdeal_zero_eq_top_iff : M.fittingIdeal hM 0 = ⊤ ↔ Limits.IsZero M := by
+  have h (U : X.affineOpens) :
+      (M.fittingIdeal hM 0).ideal U = ⊤ ↔ Subsingleton Γ(M, U) := by
+    have := hM U
+    rw [fittingIdeal_ideal, TauCeti.fittingIdeal_zero_eq_top_iff]
+  constructor
+  · intro hT
+    refine (isZero_iff_of_iSup_eq_top (fun U : X.affineOpens ↦ (U : X.Opens))
+      (iSup_affineOpens_eq_top X) M).mpr fun U ↦ ?_
+    have : IsAffine (U : X.Opens) := U.property
+    have : Subsingleton Γ(M, (U : X.Opens).ι ''ᵁ ⊤) := by
+      rw [Scheme.Opens.ι_image_top]
+      exact (h U).mp (by simp [hT])
+    have : Subsingleton Γ(M.restrict (U : X.Opens).ι, ⊤) :=
+      (M.restrictAppIso (U : X.Opens).ι ⊤).addCommGroupIsoToAddEquiv.injective.subsingleton
+    exact isZero_of_subsingleton_sections_top _
+  · intro hZ
+    ext1
+    funext U
+    exact (h U).mpr ((isZero_iff_subsingleton_sections M).mp hZ U)
 
 /-- **The support of a Fitting ideal sheaf.** A point `x` of an affine open `U` lies in the support
 of `Fitt_k(M)` exactly when the fibre `κ(x) ⊗ Γ(M, U)` of `M` at `x` has dimension greater than

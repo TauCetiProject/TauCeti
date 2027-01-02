@@ -15,6 +15,7 @@ import TauCeti.Probability.Moments.CompactDeterminacy
 For `A = diag(1, 2, 4)` and `b = (1, 1, 1)` the scalar spectral measure `μ` of `A` at `b` is
 `δ₁ + δ₂ + δ₄`, with moments `b* Aʲ b = 1 + 2ʲ + 4ʲ`, that is `3, 7, 21, …`, and grade `3`:
 
+* the Gauss rule with `k ≤ 3` nodes gives the moments of degree less than `2k`;
 * the one-point Gauss rule has the weight `3` at the node `7/3`. It is exact in degrees `0` and
   `1`, and gives `49/3` instead of `21` in degree `2`;
 * the three-point Gauss measure is `μ`.
@@ -22,7 +23,7 @@ For `A = diag(1, 2, 4)` and `b = (1, 1, 1)` the scalar spectral measure `μ` of 
 
 public section
 
-open Matrix MeasureTheory TauCeti.OrthogonalPolynomials
+open Matrix MeasureTheory Polynomial TauCeti.OrthogonalPolynomials
 
 namespace TauCeti.Examples.SpectralGaussQuadrature
 
@@ -39,6 +40,11 @@ theorem specMeasure_def :
 theorem integral_pow (j : ℕ) : ∫ x, x ^ j ∂specMeasure = 1 + 2 ^ j + 4 ^ j := by
   have h := (isHermitian_diagonal ![(1 : ℝ), 2, 4]).integral_pow_vectorSpectralMeasure ![1, 1, 1] j
   simpa [specMeasure, diagonal_pow, mulVec_diagonal, dotProduct, Fin.sum_univ_three] using h
+
+/-- The spectral measure has finite moments. -/
+theorem integrable_pow (n : ℕ) : Integrable (fun x : ℝ ↦ x ^ n) specMeasure := by
+  rw [specMeasure_def]
+  exact IsHermitian.integrable_vectorSpectralMeasure _ _ _
 
 /-- The support of the spectral measure is `{1, 2, 4}`. -/
 theorem support_specMeasure : specMeasure.support = {1, 2, 4} := by
@@ -61,6 +67,19 @@ theorem support_specMeasure : specMeasure.support = {1, 2, 4} := by
 theorem ncard_support_specMeasure : specMeasure.support.ncard = 3 := by
   rw [support_specMeasure, Set.ncard_eq_three]
   exact ⟨1, 2, 4, by norm_num, by norm_num, by norm_num, rfl⟩
+
+/-- The support of the spectral measure has three points. -/
+theorem encard_support : specMeasure.support.encard = (3 : ℕ) := by
+  rw [← ncard_support_specMeasure, specMeasure_def,
+    (IsHermitian.finite_support_vectorSpectralMeasure _ _).cast_ncard_eq]
+
+/-- The Gauss rule with `k ≤ 3` nodes gives the moments of degree less than `2k`. -/
+theorem sum_christoffelNumber_mul_pow {k : ℕ} (hk : k ≤ 3) {j : ℕ} (hj : j < 2 * k) :
+    ∑ i, christoffelNumber specMeasure k i * zeros specMeasure k i ^ j = 1 + 2 ^ j + 4 ^ j := by
+  have h := integral_eq_sum_christoffelNumber_of_le_encard integrable_pow
+    ((Nat.cast_le.2 hk).trans_eq encard_support.symm) (q := X ^ j) (by simpa using hj)
+  simp only [eval_pow, eval_X] at h
+  rw [← h, integral_pow]
 
 /-- The node of the one-point rule is the mean `7/3`. -/
 theorem zeros_one_eq : zeros specMeasure 1 0 = 7 / 3 := by

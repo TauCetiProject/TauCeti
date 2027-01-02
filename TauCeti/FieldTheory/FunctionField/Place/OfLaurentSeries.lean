@@ -20,6 +20,10 @@ onto `ℤ`, and it is the order function of a place of `F / k`: the centre of th
 residue field is `k`, since an integral function agrees to first order with the constant
 coefficient of its Laurent series.
 
+More generally, an algebra map `φ : A → k⸨X⸩` from a commutative `k`-algebra, for instance a formal
+branch of an affine variety, embeds the fraction field of `A ⧸ ker φ` into `k⸨X⸩`, and so gives a
+place of this field when some quotient `φ a / φ b` has order one.
+
 ## Main definitions
 
 * `TauCeti.Place.ofLaurentSeries φ hφ`: the place of `F / k` whose order function is the order of
@@ -31,6 +35,9 @@ coefficient of its Laurent series.
 * `TauCeti.Place.mem_integers_ofLaurentSeries_iff`: `f` is integral exactly when `φ f` has
   nonnegative order.
 * `TauCeti.Place.degree_ofLaurentSeries`: the place has degree one.
+* `AlgHom.exists_ord_algebraMap_eq_order`: for an algebra map `φ : A → k⸨X⸩` such that some
+  quotient `φ a / φ b` has order one, the order of every `φ a` is the order of `a` at a place of the
+  fraction field of `A ⧸ ker φ`.
 -/
 
 public section
@@ -109,5 +116,25 @@ theorem degree_ofLaurentSeries : (ofLaurentSeries φ hφ).degree = 1 :=
   (degree_eq_one_iff_forall_exists_valuation_sub_lt_one _).mpr fun f hf ↦
     ⟨(φ f).coeff 0, valuation_ofLaurentSeries_sub_lt_one φ hφ
       ((mem_integers_ofLaurentSeries_iff φ hφ).mp hf)⟩
+
+/-- **The place of a branch.** Let `φ : A → k⸨X⸩` be an algebra map from a commutative `k`-algebra,
+with kernel `I`, for which some quotient `φ a / φ b` has order one. The order of the Laurent series
+`φ a` is the order of `a` at a place of the fraction field of `A ⧸ I`. -/
+theorem _root_.AlgHom.exists_ord_algebraMap_eq_order {A : Type*} [CommRing A] [Algebra k A]
+    [Algebra A F] [IsScalarTower k A F] (φ : A →ₐ[k] k⸨X⸩) (hφ : ∃ a b, (φ a / φ b).order = 1)
+    {I : Ideal A} [Algebra (A ⧸ I) F] [IsScalarTower A (A ⧸ I) F] [IsFractionRing (A ⧸ I) F]
+    (hI : I = RingHom.ker (φ : A →+* k⸨X⸩)) :
+    ∃ P : Place k F, ∀ a, P.ord (algebraMap A F a) = (φ a).order := by
+  have : IsScalarTower k (A ⧸ I) F := .of_algebraMap_eq fun c ↦ by
+    rw [IsScalarTower.algebraMap_apply k A F, IsScalarTower.algebraMap_apply A (A ⧸ I) F,
+      ← IsScalarTower.algebraMap_apply k A (A ⧸ I)]
+  subst hI
+  let Φ : F →ₐ[k] k⸨X⸩ := IsFractionRing.liftAlgHom (Ideal.kerLiftAlg_injective φ)
+  have hΦ (a : A) : Φ (algebraMap A F a) = φ a := by
+    simp [Φ, IsScalarTower.algebraMap_apply A (A ⧸ RingHom.ker (φ : A →+* k⸨X⸩)) F]
+  obtain ⟨a, b, hab⟩ := hφ
+  exact ⟨ofLaurentSeries Φ ⟨algebraMap A F a / algebraMap A F b, by
+    rw [map_div₀, hΦ, hΦ, hab]⟩, fun a ↦ by
+    rw [ord_ofLaurentSeries, hΦ]⟩
 
 end TauCeti.Place

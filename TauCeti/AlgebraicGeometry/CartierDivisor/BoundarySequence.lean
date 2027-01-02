@@ -59,6 +59,11 @@ Exactness at `Pic(X)` and the quotient form `Pic(X) / ⟨[D₁], …, [D_r]⟩ �
 * `LineBundleClass.primeDivisorClassEquiv`: for one boundary prime divisor, this gives
   `ℤ ≃+ Pic(X)` sending one to its class.
 
+* `LineBundleClass.primeDivisorClassEquiv_symm_eq_weightedDegree`: under the hypotheses
+  of the one-point equivalence, assume the weight kills principal divisors and takes value
+  one at the boundary point. Then
+  the inverse equivalence is the weighted degree on the Picard group.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Proposition 6.5.
@@ -262,6 +267,19 @@ theorem primeDivisorClassEquiv_apply (n : ℤ) :
   rw [Finsupp.uniqueAddEquiv_symm_apply, WeilDivisor.single_eq_zsmul_ofPoint]
   rw [map_zsmul, WeilDivisor.pushforward_ofPoint, map_zsmul, weilToLineBundleClassHom_ofPoint,
     ofMul_zpow]
+
+/-- If the unique missing prime has weight one and principal divisors have weighted degree
+zero, the inverse of the one-point equivalence is the weighted degree on the Picard group.
+The nonempty open must have trivial Picard group and every unit on it must extend globally. -/
+theorem primeDivisorClassEquiv_symm_eq_weightedDegree
+    {w : CodimensionOnePoint X → ℤ}
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w) (hηw : w η = 1) :
+    (primeDivisorClassEquiv hunits η hη).symm.toAddMonoidHom = weightedDegree w hw := by
+  refine AddMonoidHom.ext fun L ↦ ?_
+  obtain ⟨n, rfl⟩ := (primeDivisorClassEquiv hunits η hη).surjective L
+  rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.symm_apply_apply]
+  rw [primeDivisorClassEquiv_apply, ofMul_zpow, map_zsmul, weightedDegree_primeDivisorClass, hηw]
+  simp
 
 end
 

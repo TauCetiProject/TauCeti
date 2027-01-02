@@ -43,11 +43,16 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   for integrable `g` and `w` with values on a vertical line of absolute convergence, the
   hypothesis of Fubini's theorem for a vertical integral of a Mellin transform.
 * `TauCeti.hasMellin_congr_ae`, `TauCeti.hasMellin_congr`: functions agreeing almost everywhere
-  or pointwise on `(0, ∞)` have the same Mellin transform and convergence.
+  or pointwise on `(0, ∞)` have the same Mellin transform and convergence;
+  `TauCeti.mellinConvergent_congr_ae` is the statement for the convergence alone.
 * `TauCeti.mellinConvergent_indicator_Ioi_iff`: convergence of the Mellin transform of an
   upper-tail indicator is integrability of the upper Mellin integrand.
 * `TauCeti.mellin_indicator_Ioi`, `TauCeti.mellin_indicator_Ici`: the Mellin transform of an
   open or closed upper-tail indicator is the upper Mellin integral.
+* `TauCeti.hasMellin_one_Ici`, `TauCeti.mellinConvergent_one_Ici_iff`,
+  `TauCeti.mellinConvergent_iff_integrable_exp_smul_comp_exp`,
+  `TauCeti.mellin_eq_integral_exp_smul_comp_exp`:
+  the Mellin transform of the indicator of `[1, ∞)`, and general functions under `t = e^v`.
 * `Complex.hasMellin_cpow_Ioi`: the Mellin transform of `t ^ a` restricted to `(1, ∞)` is
   `-1 / (s + a)` for `Re s + Re a < 0`.
 * `TauCeti.norm_mellin_indicator_Ioi_le_integral_rpow_mul_norm`: the norm of the upper Mellin
@@ -206,6 +211,12 @@ theorem hasMellin_congr_ae {f g : ℝ → E} (h : f =ᵐ[volume.restrict (Ioi 0)
   simp only [HasMellin, MellinConvergent, IntegrableOn, mellin,
     integrable_congr h', integral_congr_ae h']
 
+/-- Convergence of the Mellin transform only depends on the values almost everywhere on
+`(0, ∞)`. -/
+theorem mellinConvergent_congr_ae {f g : ℝ → E} (h : f =ᵐ[volume.restrict (Ioi 0)] g) {s : ℂ} :
+    MellinConvergent f s ↔ MellinConvergent g s :=
+  ⟨fun hf ↦ ((hasMellin_congr_ae h).1 ⟨hf, rfl⟩).1, fun hg ↦ ((hasMellin_congr_ae h).2 ⟨hg, rfl⟩).1⟩
+
 /-- Functions that agree on `(0, ∞)` have the same Mellin transform, with the same convergence. -/
 theorem hasMellin_congr {f g : ℝ → E} (h : EqOn f g (Ioi 0)) {s : ℂ} {m : E} :
     HasMellin f s m ↔ HasMellin g s m :=
@@ -256,6 +267,36 @@ theorem _root_.Complex.hasMellin_cpow_Ioi (a : ℂ) {s : ℂ} (hs : s.re + a.re 
     integral_Ioi_cpow_of_lt hp one_pos, ofReal_one, one_cpow]
   congr 1
   ring
+
+/-- The Mellin transform of the indicator of `[1, ∞)` converges absolutely at every `s` with
+`s.re < 0`, with value `-1 / s`. -/
+theorem hasMellin_one_Ici {s : ℂ} (hs : s.re < 0) :
+    HasMellin ((Ici (1 : ℝ)).indicator (fun _ ↦ 1 : ℝ → ℂ)) s (-1 / s) := by
+  have hs' : s.re + (0 : ℂ).re < 0 := by
+    rw [zero_re, add_zero]; exact hs
+  have hH := hasMellin_cpow_Ioi (0 : ℂ) hs'
+  have hfun : (Ici (1 : ℝ)).indicator (fun _ ↦ 1 : ℝ → ℂ)
+      =ᵐ[volume.restrict (Ioi 0)] (Ioi (1 : ℝ)).indicator fun t ↦ (t : ℂ) ^ (0 : ℂ) := by
+    simp only [Complex.cpow_zero]
+    exact (indicator_ae_eq_of_ae_eq_set Ioi_ae_eq_Ici.symm).filter_mono ae_restrict_le
+  exact (hasMellin_congr_ae hfun).2 (by simpa only [add_zero] using hH)
+
+/-- The Mellin transform of the indicator of `[1, ∞)` converges absolutely at `s` exactly when
+`s.re < 0`. -/
+theorem mellinConvergent_one_Ici_iff {s : ℂ} :
+    MellinConvergent ((Ici (1 : ℝ)).indicator (fun _ ↦ 1 : ℝ → ℂ)) s ↔ s.re < 0 := by
+  refine ⟨fun h ↦ ?_, fun hs ↦ (hasMellin_one_Ici hs).1⟩
+  by_contra hs
+  rw [mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ici
+    (Ici_subset_Ioi.mpr zero_lt_one)] at h
+  have hR : IntegrableOn (fun t : ℝ ↦ t ^ (s.re - 1)) (Ici 1) := by
+    refine IntegrableOn.congr_fun (Integrable.norm h) (fun t ht ↦ ?_) measurableSet_Ici
+    have ht0 : 0 < t := zero_lt_one.trans_le ht
+    simp only [smul_eq_mul, mul_one, norm_cpow_eq_rpow_re_of_pos ht0, sub_re, one_re]
+  have hIoi : IntegrableOn (fun t : ℝ ↦ t ^ (s.re - 1)) (Ioi 1) :=
+    hR.congr_set_ae Ioi_ae_eq_Ici
+  exact (not_lt.mpr (show -1 ≤ s.re - 1 by linarith [not_lt.mp hs]))
+    ((integrableOn_Ioi_rpow_iff zero_lt_one).mp hIoi)
 
 /-- On a measurable subset of the positive half-line the absolute moment at `Re s`
 bounds the norm of the corresponding Mellin integral. -/
@@ -753,6 +794,21 @@ theorem mellinConvergent_ofReal_iff_integrable_exp_smul (f : ℝ → E) (c : ℝ
   rw [mellinConvergent_iff_integrable_exp_smul]
   simp only [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← ofReal_exp, Complex.coe_smul]
 
+/-- Absolute Mellin convergence gives integrability of the power-weighted function
+in logarithmic coordinates. -/
+theorem _root_.MellinConvergent.integrable_exp_neg_rpow_smul {f : ℝ → E} {c : ℝ}
+    (hf : MellinConvergent f c) :
+    Integrable (fun u ↦ Real.exp (-u) ^ c • f (Real.exp (-u))) := by
+  simpa only [← Real.exp_mul, neg_mul, mul_comm c] using
+    (mellinConvergent_ofReal_iff_integrable_exp_smul f c).1 hf
+
+/-- At a real parameter, absolute Mellin convergence of `f` at `c` is integrability of
+`u ↦ e^{cu} f(e^u)` on the real line. -/
+theorem mellinConvergent_ofReal_iff_integrable_exp_smul_comp_exp (f : ℝ → E) (c : ℝ) :
+    MellinConvergent f c ↔ Integrable (fun u : ℝ ↦ Real.exp (c * u) • f (Real.exp u)) := by
+  rw [mellinConvergent_ofReal_iff_integrable_exp_smul]
+  exact ⟨fun h ↦ by simpa using h.comp_neg, fun h ↦ by simpa using h.comp_neg⟩
+
 /-- The Mellin transform in logarithmic coordinates: `𝓜f(s) = ∫_ℝ e^{-su} f(e^{-u}) du`. -/
 theorem mellin_eq_integral_exp_smul (f : ℝ → E) (s : ℂ) :
     mellin f s = ∫ u : ℝ, cexp (-s * u) • f (Real.exp (-u)) := by
@@ -765,6 +821,30 @@ theorem mellin_eq_integral_exp_smul (f : ℝ → E) (s : ℂ) :
         rw [inv_neg, inv_one, abs_neg, abs_one, one_smul] at h
         exact h.symm
     _ = _ := by simp only [exp_smul_cpow_smul_comp_neg]
+
+/-- Under the substitution `t = e^v`, absolute Mellin convergence of `f` at `s` is
+integrability of `v ↦ e^{sv} f(e^v)` on the real line. -/
+theorem mellinConvergent_iff_integrable_exp_smul_comp_exp (f : ℝ → E) (s : ℂ) :
+    MellinConvergent f s ↔ Integrable (fun v : ℝ ↦ cexp (s * v) • f (Real.exp v)) := by
+  have hfun : (fun v : ℝ ↦ cexp (-s * ((-1 * v : ℝ) : ℂ)) • f (Real.exp (-(-1 * v)))) =
+      fun v : ℝ ↦ cexp (s * v) • f (Real.exp v) := by
+    funext v
+    simp only [neg_neg, ofReal_neg, neg_mul, mul_neg, one_mul]
+  rw [mellinConvergent_iff_integrable_exp_smul, ← hfun]
+  exact (integrable_comp_mul_left_iff
+    (fun u : ℝ ↦ cexp (-s * u) • f (Real.exp (-u))) (R := (-1 : ℝ)) (by norm_num)).symm
+
+/-- The Mellin transform in logarithmic coordinates `t = e^v`:
+`𝓜f(s) = ∫_ℝ e^{sv} f(e^v) dv`. -/
+theorem mellin_eq_integral_exp_smul_comp_exp (f : ℝ → E) (s : ℂ) :
+    mellin f s = ∫ v : ℝ, cexp (s * v) • f (Real.exp v) := by
+  rw [mellin_eq_integral_exp_smul,
+    ← integral_neg_eq_self (fun u : ℝ ↦ cexp (-s * u) • f (Real.exp (-u)))]
+  have hfun : (fun v : ℝ ↦ cexp (-s * ((-v : ℝ) : ℂ)) • f (Real.exp (-(-v)))) =
+      fun v : ℝ ↦ cexp (s * v) • f (Real.exp v) := by
+    funext v
+    simp only [neg_neg, ofReal_neg, neg_mul, mul_neg]
+  rw [hfun]
 
 /-- If the Mellin transform of `f` converges absolutely at `1 - s`, then that of
 `t ↦ t⁻¹ f(t⁻¹)` converges absolutely at `s`. -/

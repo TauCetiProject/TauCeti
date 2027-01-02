@@ -18,9 +18,10 @@ This separates the choices on a prescribed subset from the unconstrained remaini
 as needed when bounding the number of copies affected by a hyperedge edit.
 
 When the source is `Fin r` itself, `Set.powersetCard.card_filter_ofFinEmb_eq` counts the `r!`
-injective `r`-tuples in a finite type with a prescribed unordered image `t`, and
-`Finset.card_filter_ofFinEmb_eq_sum_factorial` decomposes any unordered predicate count on a finite
-set of injective `r`-tuples by fiber multiplicity in `{1, …, r!}`.
+injective `r`-tuples in a finite type with a prescribed unordered image `t`,
+`Set.powersetCard.sum_comp_ofFinEmb` sums a function of the unordered image over all injective
+`r`-tuples, and `Finset.card_filter_ofFinEmb_eq_sum_factorial` decomposes any unordered predicate
+count on a finite set of injective `r`-tuples by fiber multiplicity in `{1, …, r!}`.
 -/
 
 public section
@@ -68,6 +69,18 @@ theorem card_filter_ofFinEmb_eq {β : Type*} [Fintype β] [DecidableEq β] {r : 
   rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, ← natCard_ofFinEmb_eq t]
   exact Nat.card_congr ((Equiv.subtypeInjectiveEquivEmbedding (Fin r) β).subtypeEquiv fun _ ↦
     Iff.rfl)
+
+/-- The sum over all injective `r`-tuples in a finite type of a function of their unordered image
+is `r!` times the sum of that function over the `r`-element subsets. -/
+theorem sum_comp_ofFinEmb {β M : Type*} [Fintype β] [DecidableEq β] [AddCommMonoid M] {r : ℕ}
+    (g : Set.powersetCard β r → M) :
+    ∑ x : {x : Fin r → β // Function.Injective x}, g (ofFinEmb r β ⟨x.val, x.property⟩) =
+      r.factorial • ∑ s, g s := by
+  rw [← Finset.sum_fiberwise _ fun x : {x : Fin r → β // Function.Injective x} ↦
+    ofFinEmb r β ⟨x.val, x.property⟩, ← Finset.sum_nsmul]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [Finset.sum_congr rfl fun x hx ↦ congrArg g (Finset.mem_filter.1 hx).2, Finset.sum_const,
+    card_filter_ofFinEmb_eq]
 
 end Set.powersetCard
 

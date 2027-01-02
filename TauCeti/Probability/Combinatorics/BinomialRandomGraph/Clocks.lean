@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.ProductMeasure.AlmostEverywhere
 import TauCeti.Topology.Order.LeftRight
 
 /-!
@@ -114,10 +115,8 @@ theorem measurable_atTime (t : I) : Measurable fun U : Sym2 V → I => atTime U 
 
 /-- Almost surely, no clock reads a prescribed time. -/
 theorem ae_ne_clocks [Countable V] (t : I) : ∀ᵐ U ∂clocks V, ∀ e, U e ≠ t := by
-  -- Countably many clocks almost surely avoid this fixed time simultaneously.
-  refine ae_all_iff.2 fun e => ?_
-  filter_upwards [(measurePreserving_eval_infinitePi (fun _ => volume) e).quasiMeasurePreserving.ae
-    (Measure.ae_ne (volume : Measure I) t)] with U hU using hU
+  rw [clocks_def]
+  exact TauCeti.MeasureTheory.Measure.ae_forall_eval_infinitePi fun _ => Measure.ae_ne volume t
 
 /-- On a countable vertex type, almost surely no clock rings at time zero or at time one. -/
 theorem ae_forall_mem_Ioo_clocks [Countable V] : ∀ᵐ U ∂clocks V, ∀ e, U e ∈ Set.Ioo 0 1 := by
