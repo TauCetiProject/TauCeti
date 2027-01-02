@@ -92,7 +92,7 @@ theorem exists_embedding_exactPeriodSolutions [DecidableEq ι] [IsDiscreteValuat
     rw [← Matrix.isUnit_map_iff (Ideal.Quotient.mk (v'.periodIdeal p r))]
     convert hL.map (g.comp (Ideal.Quotient.mk (v.periodIdeal p r))).mapMatrix using 1
     ext s t
-    exact hLL' s t
+    simpa only [RingHom.mapMatrix_apply, Matrix.map_apply, RingHom.comp_apply] using hLL' s t
   have key (x : v.exactPeriodSolutions p w L) : ∃ y : v'.exactPeriodSolutions p w L',
       ∀ t, Ideal.Quotient.mk (v'.periodIdeal p r) (y.val t) =
         g (Ideal.Quotient.mk _ (x.val t)) := by
@@ -104,7 +104,8 @@ theorem exists_embedding_exactPeriodSolutions [DecidableEq ι] [IsDiscreteValuat
       rw [← RingHom.comp_apply, RingHom.map_mulVec, RingHom.map_mulVec]
       congr 2
       · ext s t
-        exact (hLL' t s).symm
+        simpa only [Matrix.map_apply, Matrix.transpose_apply, RingHom.comp_apply] using
+          (hLL' t s).symm
       · ext s
         exact (hx' s).symm
     exact ⟨y, fun t => (hy t).trans (hx' t)⟩
@@ -159,17 +160,18 @@ theorem exactPeriodSolutions_mem_fieldRange_of_approximate [FiniteDimensional K 
   have hfw (a : E) : f a ∈ w.integer ↔ a ∈ u.integer :=
     (HasExtension.isEquiv_comap_algHom v u w f).le_one_iff_le_one
   have hLj (s t') : j ((L.map (algebraMap v.integer t.integer) s t' : t.integer) : P) =
-      ((L.map (algebraMap v.integer w.integer) s t' : w.integer) : F) :=
-    algHom_algebraMap_integer v t w j (L s t')
+      ((L.map (algebraMap v.integer w.integer) s t' : w.integer) : F) := by
+    simp only [Matrix.map_apply, algHom_algebraMap_integer v t w j]
   have hLf (s t') : f ((L.map (algebraMap v.integer u.integer) s t' : u.integer) : E) =
-      ((L.map (algebraMap v.integer w.integer) s t' : w.integer) : F) :=
-    algHom_algebraMap_integer v u w f (L s t')
+      ((L.map (algebraMap v.integer w.integer) s t' : w.integer) : F) := by
+    simp only [Matrix.map_apply, algHom_algebraMap_integer v u w f]
   obtain ⟨e, -⟩ := exists_embedding_exactPeriodSolutions (w := wt) hpP htp hpE hup hr
     hw hI η.toRingHom (L := L.map (algebraMap v.integer t.integer))
     (L' := L.map (algebraMap v.integer u.integer))
     (hL.map (algebraMap v.integer t.integer).mapMatrix) fun s t' => by
       have hη : Ideal.Quotient.mk I (algebraMap v.integer u.integer (L s t')) =
-        η.toRingHom (algebraMap v.integer t.integer (L s t')) := (η.commutes (L s t')).symm
+        η.toRingHom (algebraMap v.integer t.integer (L s t')) := by
+        rw [Ideal.Quotient.mk_algebraMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, η.commutes]
       rw [Matrix.map_apply, Matrix.map_apply, PeriodTruncation.approximateMap_mk, ← hη,
         Ideal.Quotient.factor_mk]
   let φ := f.toRingHom.mapExactPeriodSolutions (p := p) (w := wt) (fun a => (hfw a).2) hLf
@@ -238,8 +240,9 @@ theorem exists_fixedField_ker_homRepresentation_eq_adjoin :
     ext s t
     simp [L, ← IsScalarTower.algebraMap_apply Λ v.integer w.integer]
   have hLg (g : F ≃ₐ[K] F) (s t) : g (L.map (algebraMap v.integer w.integer) s t : w.integer) =
-      (L.map (algebraMap v.integer w.integer) s t : w.integer) :=
-    algHom_algebraMap_integer v w w g.toAlgHom (L s t)
+      (L.map (algebraMap v.integer w.integer) s t : w.integer) := by
+    simpa only [Matrix.map_apply, AlgEquiv.coe_toAlgHom] using
+      algHom_algebraMap_integer v w w g.toAlgHom (L s t)
   refine ⟨n, wt, L, hwt, (Matrix.isUnit_map_iff (algebraMap v.integer w.integer) L).1 hL₀, ?_⟩
   rw [ker_homRepresentation_eq hσ hpF hwp hr
     (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)

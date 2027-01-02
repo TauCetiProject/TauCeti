@@ -345,7 +345,11 @@ theorem exists_exactPeriodSolutions_bijective [HenselianLocalRing v.integer]
   let _ : Algebra k (v.PeriodTruncation p r) := Ideal.Quotient.algebraQuotientOfLEComap (by
     rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_natCast]
     exact natCast_mem_periodIdeal hp0 hp1 hr)
-  have : IsScalarTower W k (v.PeriodTruncation p r) := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower W k (v.PeriodTruncation p r) := .of_algebraMap_eq fun c => by
+    -- `algebraQuotientOfLEComap` defines its algebra map as the `Ideal.quotientMap` of
+    -- `algebraMap W v.integer`.
+    change _ = Ideal.quotientMap (v.periodIdeal p r) (algebraMap W v.integer) _ (algebraMap W k c)
+    rw [Ideal.Quotient.algebraMap_eq, Ideal.quotientMap_mk, Ideal.Quotient.mk_algebraMap]
   obtain ⟨b, wt, hwt, hfil⟩ := hsupp.exists_basis_fil_eq_span (k := k) Ideal.Quotient.mk_surjective
   choose L hL using fun s t => Ideal.Quotient.mk_surjective
     (b.repr (M.phi (wt t) ⟨b t, mem_fil_of_fil_eq_span hfil t⟩) s)
@@ -353,8 +357,8 @@ theorem exists_exactPeriodSolutions_bijective [HenselianLocalRing v.integer]
       ((Matrix.of L).map (algebraMap W v.integer) s t) =
       algebraMap k (v.PeriodTruncation p r)
         (b.repr (M.phi (wt t) ⟨b t, mem_fil_of_fil_eq_span hfil t⟩) s) := by
-    rw [← hL]
-    exact IsScalarTower.algebraMap_apply W k (v.PeriodTruncation p r) (L s t)
+    rw [← hL, Matrix.map_apply, Matrix.of_apply, Ideal.Quotient.mk_algebraMap,
+      ← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
   exact ⟨_, wt, Matrix.of L, b, reduceExactSolution hσ hp0 hp1 hr b hwt hfil hL', hwt,
     isUnit_of_mk_eq_repr_phi hp0 hM b hfil hL', span_range_eq_top_of_fil_eq_span hfil,
     reduceExactSolution_bijective hσ hp0 hp1 hr b hwt hfil hL' hM,
