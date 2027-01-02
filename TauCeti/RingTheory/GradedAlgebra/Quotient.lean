@@ -20,7 +20,8 @@ multiplicative families, and spanning families descend to spanning families. The
 to overlapping families such as polynomial degree filtrations, without asserting a direct-sum
 grading of the quotient.
 
-The scalar base is a commutative semiring, and `I` is a two-sided ideal of the ambient ring.
+The scalar base is a commutative semiring except in `finrank_quotientPiece_congr`, which requires
+a commutative ring. The ideal `I` is two-sided.
 When `𝒜` is a grading and `I` is homogeneous, the additional direct-sum construction is in
 `TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient`.
 
@@ -39,7 +40,7 @@ The quotient-piece construction follows Antoine Chambert-Loir's
 * `TauCeti.GradedAlgebra.finrank_quotientPiece_congr`: the dimension of a piece of the quotient
   depends only on the members of the ideal in the original piece.
 * `TauCeti.GradedAlgebra.iSup_quotientPiece_eq_top`: a spanning family spans the quotient.
-* `TauCeti.GradedAlgebra.monotone_quotientPiece_of_sub_one_mem`: in a quotient in which an element
+* `TauCeti.GradedAlgebra.quotientPiece_monotone_of_sub_one_mem`: in a quotient in which an element
   of degree one becomes `1`, the pieces of a multiplicative family increase with the degree.
 -/
 
@@ -160,7 +161,7 @@ variable {I} in
 /-- If `I` contains `u - 1` for an element `u` of degree one, the pieces of the quotient by `I`
 increase with the degree: multiplication by `u` raises degrees by one in the original algebra and
 is the identity on the quotient. -/
-theorem monotone_quotientPiece_of_sub_one_mem {𝒜 : ℕ → Submodule R A} [SetLike.GradedMul 𝒜]
+theorem quotientPiece_monotone_of_sub_one_mem {𝒜 : ℕ → Submodule R A} [SetLike.GradedMul 𝒜]
     {u : A} (hu : u ∈ 𝒜 1) (huI : u - 1 ∈ I) : Monotone (quotientPiece 𝒜 I) := by
   refine monotone_nat_of_le_succ fun d x hx ↦ ?_
   obtain ⟨y, hy, rfl⟩ := (mem_quotientPiece_iff 𝒜 I).1 hx

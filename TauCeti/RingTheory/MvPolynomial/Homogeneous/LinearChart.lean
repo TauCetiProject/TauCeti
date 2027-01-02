@@ -9,16 +9,17 @@ public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Projective.ZeroLocus
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Multiplicity
 import TauCeti.LinearAlgebra.Dimension.Monotone
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # The affine chart of a linear form
 
 Let `I` be an ideal of `k[X_i : i ∈ σ]` and `ℓ` a linear form, that is, a form of degree `1`. The
-quotient `k[X] ⧸ (I + (ℓ - 1))` is the coordinate ring of the zero set of `I` in the affine chart
-`ℓ = 1`. In it `ℓ` becomes `1`, so the images of the forms of degree `s` increase with `s`, and
-they exhaust the quotient. For finitely many variables over a field, this file compares its
-dimension with the Hilbert function `H(I; ·)` of `I`:
+quotient `k[X] ⧸ (I + (ℓ - 1))` defines the affine slice of the scheme cut out by `I` at
+`ℓ = 1`, retaining nilpotents. Since `ℓ` becomes `1`, the images of the forms of degree
+`s` increase with `s` and exhaust the quotient. For finitely many variables over a field, this
+file compares its dimension with the Hilbert function `H(I; ·)` of `I`:
 
 * the dimension is at most every `c` with `H(I; s) ≤ c` for arbitrarily large `s`;
 * for homogeneous `I`, it is the value of `H(I; s)` for all large `s` exactly when `I + (ℓ)`
@@ -32,16 +33,14 @@ form in the place of a coordinate.
 
 ## Main results
 
-* `Ideal.IsHomogeneous.mem_sup_span_sub_one_iff`: over any commutative ring, a form `p` lies in
-  `I + (ℓ - 1)` exactly when `ℓ ^ n * p` lies in the homogeneous ideal `I` for some `n`.
-* `Ideal.monotone_hilbertFunction_of_sub_one_mem`,
+* `Ideal.hilbertFunction_monotone_of_sub_one_mem`,
   `Ideal.eventually_hilbertFunction_eq_iff_of_sub_one_mem`: the Hilbert function of an ideal `J`
   containing `ℓ - 1` is monotone, and it is eventually equal to `r` exactly when `k[X] ⧸ J` is
   finite-dimensional of dimension `r`.
 * `Ideal.finite_quotient_and_finrank_le_of_frequently_hilbertFunction_le`: the bound.
 * `Ideal.IsHomogeneous.eventually_hilbertFunction_eq_finrank_iff`: the criterion for equality.
 * `Ideal.IsHomogeneous.eventually_hilbertFunction_eq_finrank_of_disjoint`,
-  `Ideal.IsHomogeneous.eventually_finsum_pointMultiplicity_eq_hilbertFunction_of_disjoint`: the
+  `Ideal.IsHomogeneous.eventually_finsum_mem_pointMultiplicity_eq_hilbertFunction_of_disjoint`: the
   dimension and the sum of the multiplicities over an algebraically closed field.
 
 ## References
@@ -61,55 +60,16 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace Ideal
 
-/-- **Forms in the ideal of a chart.** Let `I` be a homogeneous ideal and `ℓ` a linear form over a
-commutative ring. A form `p` lies in `I + (ℓ - 1)` exactly when `I` contains the product of `p`
-and some power of `ℓ`. -/
-theorem IsHomogeneous.mem_sup_span_sub_one_iff {σ R : Type*} [CommRing R]
-    {I : Ideal (MvPolynomial σ R)} (hI : I.IsHomogeneous (homogeneousSubmodule σ R))
-    {ℓ : MvPolynomial σ R} (hℓ : ℓ.IsHomogeneous 1) {p : MvPolynomial σ R} {d : ℕ}
-    (hp : p.IsHomogeneous d) : p ∈ I ⊔ span {ℓ - 1} ↔ ∃ n, ℓ ^ n * p ∈ I := by
-  constructor
-  · intro h
-    -- The map `φ : X i ↦ X i / ℓ` into the localization of `R[X] ⧸ I` away from `ℓ` multiplies the
-    -- class of a form of degree `e` by `ℓ⁻ᵉ`, so it kills `I` and `ℓ - 1`.
-    let A := Localization.Away (Quotient.mk I ℓ)
-    let f : MvPolynomial σ R →+* A := (algebraMap _ A).comp (Quotient.mk I)
-    let u : A := IsLocalization.Away.invSelf (Quotient.mk I ℓ)
-    have hu : f ℓ * u = 1 := IsLocalization.Away.mul_invSelf (S := A) (Quotient.mk I ℓ)
-    let φ : MvPolynomial σ R →+* A := eval₂Hom (f.comp C) fun i ↦ u * f (X i)
-    have hφ {q : MvPolynomial σ R} {e : ℕ} (hq : q.IsHomogeneous e) : φ q = u ^ e * f q := by
-      conv_rhs => rw [← eval₂_eta q, eval₂_comp_left]
-      exact hq.eval₂_const_mul _ _ _
-    have hle : I ⊔ span {ℓ - 1} ≤ RingHom.ker φ := by
-      refine sup_le (fun q hq ↦ ?_) ((span_singleton_le_iff_mem _).2 ?_)
-      · rw [RingHom.mem_ker, ← sum_homogeneousComponent q, map_sum]
-        refine Finset.sum_eq_zero fun e _ ↦ ?_
-        rw [hφ (homogeneousComponent_isHomogeneous e q), RingHom.comp_apply,
-          Quotient.eq_zero_iff_mem.2 (homogeneousComponent_mem_of_mem hI hq e), map_zero, mul_zero]
-      · rw [RingHom.mem_ker, map_sub, map_one, hφ hℓ, pow_one, mul_comm, hu, sub_self]
-    have h0 : f p = 0 := by
-      rw [← one_mul (f p), ← one_pow d, ← hu, mul_pow, mul_assoc, ← hφ hp, hle h, mul_zero]
-    obtain ⟨n, hn⟩ := IsLocalization.Away.exists_of_eq (Quotient.mk I ℓ)
-      (h0.trans (map_zero (algebraMap _ A)).symm)
-    exact ⟨n, Quotient.eq_zero_iff_mem.1 (by rw [map_mul, map_pow, hn, mul_zero])⟩
-  · rintro ⟨n, hn⟩
-    -- Modulo `I + (ℓ - 1)` the polynomial `ℓ ^ n * p` is congruent to `p`.
-    have hℓ1 : Quotient.mk (I ⊔ span {ℓ - 1}) ℓ = 1 := by
-      rw [← map_one (Quotient.mk (I ⊔ span {ℓ - 1})), Quotient.eq]
-      exact mem_sup_right (mem_span_singleton_self _)
-    have h := Quotient.eq_zero_iff_mem.2 (mem_sup_left (T := span {ℓ - 1}) hn)
-    rwa [map_mul, map_pow, hℓ1, one_pow, one_mul, Quotient.eq_zero_iff_mem] at h
-
 variable {σ k : Type*} [Field k] [Finite σ] {I J : Ideal (MvPolynomial σ k)}
   {ℓ : MvPolynomial σ k}
 
 /-- The Hilbert function of an ideal that contains `ℓ - 1` for a linear form `ℓ` is monotone. Such
 an ideal is not homogeneous unless it is the unit ideal. -/
-theorem monotone_hilbertFunction_of_sub_one_mem (hℓ : ℓ.IsHomogeneous 1) (hJ : ℓ - 1 ∈ J) :
+theorem hilbertFunction_monotone_of_sub_one_mem (hℓ : ℓ.IsHomogeneous 1) (hJ : ℓ - 1 ∈ J) :
     Monotone J.hilbertFunction := by
   intro s t hst
   rw [hilbertFunction_def, hilbertFunction_def]
-  exact Submodule.finrank_mono (TauCeti.GradedAlgebra.monotone_quotientPiece_of_sub_one_mem
+  exact Submodule.finrank_mono (TauCeti.GradedAlgebra.quotientPiece_monotone_of_sub_one_mem
     ((mem_homogeneousSubmodule _ _).2 hℓ) hJ hst)
 
 /-- Let `J` be an ideal, in finitely many variables, that contains `ℓ - 1` for a linear form `ℓ`.
@@ -121,7 +81,7 @@ theorem eventually_hilbertFunction_eq_iff_of_sub_one_mem (hℓ : ℓ.IsHomogeneo
       Module.Finite k (MvPolynomial σ k ⧸ J) ∧
         Module.finrank k (MvPolynomial σ k ⧸ J) = r := by
   simp only [hilbertFunction_def]
-  exact (TauCeti.GradedAlgebra.monotone_quotientPiece_of_sub_one_mem
+  exact (TauCeti.GradedAlgebra.quotientPiece_monotone_of_sub_one_mem
     ((mem_homogeneousSubmodule _ _).2 hℓ) hJ).eventually_finrank_eq_iff
     (TauCeti.GradedAlgebra.iSup_quotientPiece_eq_top _ J
       (DirectSum.Decomposition.isInternal (homogeneousSubmodule σ k)).submodule_iSup_eq_top)
@@ -135,7 +95,7 @@ theorem finite_quotient_and_finrank_le_of_frequently_hilbertFunction_le
     (hc : ∃ᶠ s in atTop, I.hilbertFunction s ≤ c) :
     Module.Finite k (MvPolynomial σ k ⧸ J) ∧
       Module.finrank k (MvPolynomial σ k ⧸ J) ≤ c := by
-  have hmono := monotone_hilbertFunction_of_sub_one_mem hℓ hJ
+  have hmono := hilbertFunction_monotone_of_sub_one_mem hℓ hJ
   have hle (s : ℕ) : J.hilbertFunction s ≤ c := by
     obtain ⟨t, hst, ht⟩ := frequently_atTop.1 hc s
     exact (hmono hst).trans ((hilbertFunction_antitone t hIJ).trans ht)
@@ -218,7 +178,8 @@ theorem IsHomogeneous.eventually_hilbertFunction_eq_finrank_iff
       rw [hilbertFunction_def, hilbertFunction_def]
       refine TauCeti.GradedAlgebra.finrank_quotientPiece_congr _ fun p hp ↦
         ⟨fun h ↦ ?_, fun h ↦ mem_sup_left h⟩
-      obtain ⟨n, hn⟩ := (hI.mem_sup_span_sub_one_iff hℓ hp).1 h
+      obtain ⟨n, hn⟩ := (hI.mem_sup_span_sub_one_iff zero_lt_one
+        ((mem_homogeneousSubmodule _ _).2 hℓ) hp).1 h
       exact hpow n s hs p hp hn
     obtain ⟨-, hrank⟩ := (eventually_hilbertFunction_eq_iff_of_sub_one_mem hℓ hJ).1
       (eventually_atTop.2 ⟨N, fun s hs ↦ (hIJ s hs).trans (hconst s hs)⟩)
@@ -246,7 +207,7 @@ closed field, let `I` be a homogeneous ideal in finitely many variables and `ℓ
 vanishes at no projective zero of `I`. Then the multiplicities of the points of `I + (ℓ - 1)`, the
 zeros of `I` in the affine hyperplane `ℓ = 1`, add up to the value of the Hilbert function of `I`
 in all large degrees. -/
-theorem IsHomogeneous.eventually_finsum_pointMultiplicity_eq_hilbertFunction_of_disjoint
+theorem IsHomogeneous.eventually_finsum_mem_pointMultiplicity_eq_hilbertFunction_of_disjoint
     [IsAlgClosed k] (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) (hℓ : ℓ.IsHomogeneous 1)
     (hd : Disjoint (TauCeti.projectiveZeroLocus I) (TauCeti.projectiveZeroLocus (span {ℓ}))) :
     ∀ᶠ s in atTop, ∑ᶠ a ∈ zeroLocus k (I ⊔ span {ℓ - 1}),
