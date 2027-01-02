@@ -65,6 +65,8 @@ specialization to the adjoint representation.
   `TauCeti.DiagonalizableGroup.finite_weightSpace`).
 * `TauCeti.DiagonalizableGroup.finite_setOf_weightSpace_ne_bot`: a comodule that is finitely
   generated as a module has finitely many nonzero weight submodules after corestriction.
+* `TauCeti.DiagonalizableGroup.map_finprod_mem_pow_finrank_weightSpace`: a monoid homomorphism out
+  of `X` commutes with products of weights, each to the power of the rank of its weight submodule.
 * `TauCeti.DiagonalizableGroup.finite_setOf_weightSpace_inf_ne_bot`: in any comodule, a finitely
   generated submodule meets only finitely many weight submodules nontrivially.
 * `TauCeti.DiagonalizableGroup.exists_weightSpace_ne_bot`: a nontrivial comodule has a nonzero
@@ -233,6 +235,28 @@ theorem finite_setOf_weightSpace_ne_bot [Module.Finite R V] (π : C →ₗc[R] M
     {x : X | weightSpace V π x ≠ ⊥}.Finite :=
   letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
   Comodule.finite_setOf_weightSpace_ne_bot R X V
+
+/-- In a family of powers whose exponents are the ranks of the weight submodules, only the members
+with a nonzero weight submodule can be nontrivial. -/
+theorem mulSupport_pow_finrank_weightSpace_subset [Nontrivial R] {N : Type*} [Monoid N]
+    (π : C →ₗc[R] MonoidAlgebra R X) (f : X → N) :
+    (Function.mulSupport fun x ↦ f x ^ Module.finrank R (weightSpace V π x)) ⊆
+      {x | weightSpace V π x ≠ ⊥} := by
+  refine Function.mulSupport_subset_iff.mpr fun x ↦ mt fun h ↦ ?_
+  rw [h, finrank_bot, pow_zero]
+
+/-- **Evaluation of a product of weights with multiplicities.** A monoid homomorphism `φ` out of
+`X`, for instance the evaluation of characters at a point of `D(X)`, sends the product of the
+weights `x`, each to the power of the rank of its weight submodule, over any set to the product of
+the corresponding powers of the `φ x`. -/
+theorem map_finprod_mem_pow_finrank_weightSpace [Nontrivial R] [Module.Finite R V]
+    {X N : Type*} [CommMonoid X] [CommMonoid N] (π : C →ₗc[R] MonoidAlgebra R X) (φ : X →* N)
+    (s : Set X) :
+    φ (∏ᶠ x ∈ s, x ^ Module.finrank R (weightSpace V π x)) =
+      ∏ᶠ x ∈ s, φ x ^ Module.finrank R (weightSpace V π x) := by
+  simp only [← map_pow]
+  exact φ.map_finprod_mem' (((finite_setOf_weightSpace_ne_bot V π).subset
+    (mulSupport_pow_finrank_weightSpace_subset V π fun x ↦ x)).inter_of_right s)
 
 variable {V} in
 /-- **A finitely generated submodule meets only finitely many weight submodules nontrivially.** The
