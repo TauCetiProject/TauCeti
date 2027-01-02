@@ -51,6 +51,7 @@ restriction to `K` of a function `g ↦ (δ_g * T) F`, which is smooth on `G`.
   arbitrary Lie group structure on `K`.
 * `TauCeti.archimedeanHeckeAlgebra.heckeAction_gkModule`: the Hecke algebra of `K` acts through
   `H(𝔤, K)`.
+* `TauCeti.archimedeanHeckeAlgebra.ofTensor_tmul_smul`: the action of `u * (a · dk)`.
 * `TauCeti.archimedeanHeckeAlgebra.isSimpleModule_of_isIrreducible_gkModule`: a nondegenerate module
   is simple if its `(𝔤, K)`-module is irreducible.
 
@@ -436,6 +437,20 @@ theorem heckeAction_gkModule [IsTopologicalGroup G] [MeasurableSpace K] [BorelSp
   rw [Unitization.inr_mul, mul_smul, hT, NonUnitalSubalgebra.coe_mul, coe_ofCompact,
     CompactlySupportedDistribution.mul_apply, haarDensity_apply] at hS
   simpa [hF] using hS
+
+variable {hM} in
+/-- The element `u * (a · dk)` acts by first integrating the action of `K` against `a` and then
+applying `u`. -/
+theorem ofTensor_tmul_smul [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K]
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (a : representativeSubmodule ℂ K) (v : GKCarrier hM) :
+    ((ofTensor I K (u ⊗ₜ a) : archimedeanHeckeAlgebra I K) :
+        Unitization ℂ (archimedeanHeckeAlgebra I K)) • v =
+      UniversalEnvelopingAlgebra.representation ℂ _ _ u
+        ((isContinuousGFinite_gkModule hM).heckeAction (.toConv a) v) := by
+  rw [heckeAction_gkModule, representation_smul]
+  congr 2
+  exact Subtype.ext (by simp)
 
 /-! ### Submodules -/
 
