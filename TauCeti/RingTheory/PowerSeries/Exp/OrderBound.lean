@@ -24,7 +24,8 @@ The Wronskian and `divRadical` argument adapts Mathlib's proof of `Polynomial.ab
 * `Polynomial.X_pow_dvd_wronskian_add_mul_of_X_pow_succ_dvd`: the order condition for `P` and `Q`
   as a divisibility of the polynomial `P Q' - P' Q + P Q`.
 * `Polynomial.le_natDegree_radical_add_natDegree_radical_of_X_pow_succ_dvd`: the order bound, with
-  the degree of the radical as the number of distinct zeros.
+  the degree of each radical counting distinct zeros in an algebraic closure of the coefficient
+  field.
 -/
 
 public section
