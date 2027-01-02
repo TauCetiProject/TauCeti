@@ -60,9 +60,11 @@ public section
 
 open unitInterval Set
 
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
 namespace ContinuousMap.Homotopy
 
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f₀ f₁ f₂ f₃ : C(X, Y)}
+variable {f₀ f₁ f₂ f₃ : C(X, Y)}
 
 /-! ### Homotopy relative to the ends -/
 
@@ -215,6 +217,12 @@ theorem symm_trans_trans (F₀ : Homotopy f₀ f₁) (G : Homotopy f₁ f₂) :
     (F₀.symm.trans (F₀.trans G)).Homotopic G :=
   (trans_assoc _ _ _).symm.trans <| (hcomp (symm_trans F₀) (refl G)).trans (refl_trans G)
 
+/-- Appending a homotopy and then its reverse preserves the homotopy class relative
+to the ends. -/
+theorem trans_trans_symm (F : Homotopy f₀ f₁) (G : Homotopy f₁ f₂) :
+    ((F.trans G).trans G.symm).Homotopic F :=
+  (trans_assoc _ _ _).trans <| (hcomp (refl F) (trans_symm G)).trans (trans_refl F)
+
 /-- The cocycle law for differences: the difference from `F` to `G` followed by the difference
 from `G` to `H` is homotopic, relative to the ends, to the difference from `F` to `H`. -/
 theorem symm_trans_trans_symm_trans (F : Homotopy f₀ f₁) (G : Homotopy f₀ f₂)
@@ -261,10 +269,7 @@ theorem homotopic_of_contractibleSpace [ContractibleSpace Y] (F G : Homotopy f�
     -- constant map gives a constant homotopy.
     have h₁ : (F.trans (c f₁)).Homotopic ((c f₀).trans (.refl (const X y))) :=
       Homotopic.comp_trans_compContinuousMap K F
-    have h₂ : ((F.trans (c f₁)).trans (c f₁).symm).Homotopic F :=
-      (Homotopic.trans_assoc _ _ _).trans <|
-        (Homotopic.hcomp (.refl F) (Homotopic.trans_symm _)).trans (Homotopic.trans_refl F)
-    exact h₂.symm.trans (Homotopic.hcomp h₁ (.refl _))
+    exact (Homotopic.trans_trans_symm F (c f₁)).symm.trans (h₁.hcomp (.refl _))
   exact (h F).trans (h G).symm
 
 /-- Homotopies between constant maps are homotopic relative to their ends exactly when their

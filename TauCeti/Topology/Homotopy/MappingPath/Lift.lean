@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Homotopy.Homotopic.Homotopy
 public import TauCeti.Topology.Homotopy.MappingPath.Fiber
+public import TauCeti.Topology.Homotopy.Tracks
 import TauCeti.Topology.Homotopy.Contractible
 
 /-!
@@ -231,6 +232,13 @@ theorem difference_apply (l₀ l₁ : Lift f k c) (x : X) :
     difference l₀ l₁ x = (l₀.path x).symm.trans (l₁.path x) := by
   simp [difference]
 
+/-- Swapping two lifts reverses the difference loop. -/
+@[simp]
+theorem pathSymm_difference (l l' : Lift f k c) :
+    (l.difference l').pathSymm = l'.difference l := by
+  ext x
+  simp [Path.trans_symm]
+
 /-- Appending the difference from `l₀` to `l₁` to `l₀` gives a lift homotopic to `l₁` over `c`.
 So every lift is homotopic over `c` to `l₀` with some family of loops appended. -/
 theorem homotopic_appendLoops_difference (l₀ l₁ : Lift f k c) :
@@ -320,6 +328,19 @@ theorem appendLoops_homotopic_appendLoops_iff (l : Lift f k c) {α β : C(X, Ω 
   exact ((homotopic_difference_appendLoops l α).symm.trans
     ((Homotopic.refl l).difference h)).trans
     (homotopic_difference_appendLoops l β)
+
+/-- The loop family that takes `l` to `l'` by appending its reverse represents the
+difference from `l'` back to `l`. -/
+theorem homotopic_appendLoops_pathSymm_iff (l l' : Lift f k c) (α : C(X, Ω K k)) :
+    l'.Homotopic (l.appendLoops α.pathSymm) ↔ (l'.difference l).Homotopic α := by
+  constructor
+  · intro h
+    have ha := (l.appendLoops_homotopic_appendLoops_iff).mp
+      ((l.homotopic_appendLoops_difference l').trans h)
+    simpa only [pathSymm_difference, pathSymm_pathSymm] using ha.pathSymm
+  · intro h
+    exact (l.homotopic_appendLoops_difference l').symm.trans
+      ((Homotopic.refl l).appendLoops (by simpa only [pathSymm_difference] using h.pathSymm))
 
 /-! ### Naturality -/
 

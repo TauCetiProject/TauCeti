@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.ContinuousMap.Glue.Halves
 public import TauCeti.Topology.Homotopy.HurewiczFibration.Basic
 public import TauCeti.Topology.Homotopy.Lifting.OpenBox
+import TauCeti.Topology.Homotopy.Homotopic.Homotopy
 
 /-!
 # Relative homotopy lifting for the open box
@@ -203,5 +204,44 @@ theorem IsHurewiczFibration.exists_homotopy_endpoints {Y : Type w} [TopologicalS
   -- The homotopy is the lift on the top edge `t = 1`.
   exact ⟨⟨fun z ↦ G (z.1, (z.2, 1)), by fun_prop⟩, fun y ↦ hG₀ y 1, fun y ↦ hG₁ y 1,
     fun y s ↦ hG y s 1⟩
+
+open ContinuousMap in
+/-- Given a lift of a homotopy through a Hurewicz fibration, the possible endpoints
+of lifts with the same start are exactly the maps homotopic to its endpoint through
+maps over the final base map. -/
+theorem IsHurewiczFibration.homotopicWith_iff_exists_homotopy_lift
+    {X : Type w} [TopologicalSpace X] {p : C(E, B)} (hp : IsHurewiczFibration.{w} p)
+    {a b b' : C(X, E)} {c₀ c₁ : C(X, B)} {H : c₀.Homotopy c₁}
+    (L : a.Homotopy b) (hL : ∀ t x, p (L (t, x)) = H (t, x)) :
+    b.HomotopicWith b' (fun g ↦ p.comp g = c₁) ↔
+      ∃ M : a.Homotopy b', ∀ t x, p (M (t, x)) = H (t, x) := by
+  constructor
+  · rintro ⟨V⟩
+    -- Following L by the vertical homotopy V adds a pause to H. Lift the removal
+    -- of this pause relative to both ends, using the other three sides of the box.
+    let M := L.trans V.toHomotopy
+    have hM (t : I) (x : X) : p (M (t, x)) = (H.trans (.refl c₁)) (t, x) := by
+      simp only [M, Homotopy.trans_apply]
+      split
+      · exact hL _ _
+      · simpa using DFunLike.congr_fun (V.prop _) x
+    obtain ⟨A, h₀, h₁⟩ := Homotopy.homotopic_iff_exists.mp (Homotopy.Homotopic.trans_refl H)
+    obtain ⟨G, hG, hJ⟩ := hp.exists_lift_openBox
+      (⟨fun p : X × I × I ↦ M (p.2.1, p.1), by fun_prop⟩)
+      (⟨fun p ↦ A (p.2.1, p.2.2, p.1), by fun_prop⟩) (by
+        rintro x ⟨t, s⟩ (rfl | rfl | rfl) <;> simp only [coe_mk, hM] <;> simp [h₀])
+    refine ⟨{ toFun p := G (p.2, p.1, 1)
+              map_zero_left x := (hJ x (0, 1) (Or.inr (Or.inl rfl))).trans (M.apply_zero x)
+              map_one_left x := (hJ x (1, 1) (Or.inr (Or.inr rfl))).trans (M.apply_one x) },
+      fun t x ↦ (congr_fun hG (x, t, 1)).trans (h₁ t x)⟩
+  · rintro ⟨M, hM⟩
+    obtain ⟨V, h₀, h₁, hV⟩ := hp.exists_homotopy_endpoints
+      (H.toContinuousMap.comp .prodSwap) (L.toContinuousMap.comp .prodSwap)
+      (M.toContinuousMap.comp .prodSwap) (fun x t ↦ hL t x) (fun x t ↦ hM t x) (by simp)
+    exact ⟨{
+      toContinuousMap := V.comp .prodSwap
+      map_zero_left x := by simpa using h₀ x
+      map_one_left x := by simpa using h₁ x
+      prop' s := ContinuousMap.ext fun x ↦ by simpa using hV x s }⟩
 
 end TauCeti
