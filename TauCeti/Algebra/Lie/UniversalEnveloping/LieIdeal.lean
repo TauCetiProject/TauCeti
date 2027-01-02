@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 
 import Mathlib.Algebra.Lie.Engel
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Algebra.Lie.LowerCentralSeries
 import TauCeti.Algebra.Lie.Nilradical
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -254,8 +255,8 @@ theorem _root_.LieIdeal.lieSubmoduleOrderIso_lcs_eq_envelopingIdeal_pow_smul_top
     (n : ℕ) :
     UniversalEnvelopingAlgebra.lieSubmoduleOrderIso hcompat (I.lcs M n) =
       I.envelopingIdeal ^ n • (⊤ : Submodule U M) := by
-  rw [LieIdeal.lcs, I.lieSubmoduleOrderIso_iterate_lie_eq_envelopingIdeal_pow_smul ⊤ hcompat,
-    OrderIso.map_top]
+  rw [I.lcs_eq_iterate_lie,
+    I.lieSubmoduleOrderIso_iterate_lie_eq_envelopingIdeal_pow_smul ⊤ hcompat, OrderIso.map_top]
 
 /-- A Lie ideal acts nilpotently on a module exactly when a power of its enveloping ideal
 annihilates the module. -/

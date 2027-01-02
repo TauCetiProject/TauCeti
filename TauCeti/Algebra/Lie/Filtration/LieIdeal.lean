@@ -68,6 +68,7 @@ def lowerCentralFiltration : LieFiltration ℕ R L where
         obtain ⟨x, hx, rfl⟩ := hx
         obtain ⟨y, hy, rfl⟩ := hy
         rw [SetLike.mem_coe, coe_lcs_eq] at hx hy
+        rw [← Nat.add_assoc]
         refine ⟨⁅x, y⁆, ?_, rfl⟩
         have h := lie_lowerCentralSeries_le (R := R) I i j (LieSubmodule.lie_mem_lie hx hy)
         rw [Nat.add_right_comm] at h
@@ -96,9 +97,9 @@ theorem lowerCentralFiltration_top :
   cases n with
   | zero => simp
   | succ n =>
-    rw [lowerCentralFiltration_layer_succ, lcs_top, LieSubmodule.lowerCentralSeries_map_eq_lcs,
+    rw [lowerCentralFiltration_layer_succ, lcs_top,
+      LieModule.map_lowerCentralSeries_eq n fun x ↦ ⟨⟨x, LieSubmodule.mem_top x⟩, rfl⟩,
       LieFiltration.lowerCentral_layer_eq_toSubmodule, Nat.add_sub_cancel]
-    rfl
 
 /-- The filtration attached to a nilpotent ideal has finite length. -/
 theorem exists_lowerCentralFiltration_layer_eq_bot [LieRing.IsNilpotent I] :

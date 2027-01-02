@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
 public import TauCeti.RingTheory.Ideal.ArtinRees
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The Artin–Rees lemma over a noncommutative ring
@@ -31,8 +32,8 @@ for the degrees of generators. A general `M` is a quotient of some `A^ι`.
 
 * `Ideal.gradedMonoid_pow_restrictScalars`: the powers of a two-sided ideal are a graded family of
   `R`-submodules, so that the Rees algebra is defined.
-* `Ideal.exists_pow_smul_top_inf_eq_of_isNoetherianRing`: the Artin–Rees lemma for an ideal whose
-  Rees algebra is Noetherian.
+* `Ideal.exists_pow_smul_top_inf_eq_of_isNoetherianRing_coeffSubalgebra`: the Artin–Rees lemma for
+  an ideal whose Rees algebra is Noetherian.
 * `Ideal.isArtinRees_of_isNoetherianRing_coeffSubalgebra`: such an ideal has the Artin–Rees
   property.
 
@@ -47,15 +48,16 @@ open Polynomial TauCeti
 
 namespace Ideal
 
-variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (J : Ideal A) [J.IsTwoSided]
-
 /-- The powers of a two-sided ideal form a graded family of submodules over the base ring. -/
-instance gradedMonoid_pow_restrictScalars :
+instance gradedMonoid_pow_restrictScalars {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (J : Ideal A) [J.IsTwoSided] :
     SetLike.GradedMonoid fun n : ℕ ↦ (J ^ n).restrictScalars R where
   one_mem := by simp [Submodule.pow_zero]
   mul_mem m n a b ha hb := by
     rw [Submodule.restrictScalars_mem, IsTwoSided.pow_add]
     exact Ideal.mul_mem_mul ha hb
+
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (J : Ideal A) [J.IsTwoSided]
 
 section ArtinRees
 
@@ -82,19 +84,6 @@ private theorem pow_smul_pow_sub_smul_inf_le (k a b : ℕ) :
     refine smul_mono_right _ ((pow_smul_pow_smul_top_inf_le J N c b).trans_eq ?_)
     congr 3
     lia
-
-/-- For a two-sided ideal `I`, the submodule `I • A^ι` consists of the vectors with entries in
-`I`. -/
-private theorem mem_smul_top_pi_iff {ι : Type*} [Finite ι] (I : Ideal A) [I.IsTwoSided]
-    {x : ι → A} : x ∈ I • (⊤ : Submodule A (ι → A)) ↔ ∀ i, x i ∈ I := by
-  have := Fintype.ofFinite ι
-  classical
-  refine ⟨fun hx i ↦ ?_, fun hx ↦ ?_⟩
-  · have h : I • (⊤ : Submodule A (ι → A)) ≤ Submodule.comap (LinearMap.proj i) I :=
-      Submodule.smul_le.2 fun a ha y _ ↦ I.mul_mem_right _ ha
-    exact h hx
-  · rw [pi_eq_sum_univ x]
-    exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem_smul (hx i) Submodule.mem_top
 
 /-- The coefficient vectors of `s • f`, for `s` in the Rees algebra and a vector `f` of elements of
 the Rees algebra. -/
@@ -151,7 +140,7 @@ private theorem exists_pow_smul_top_inf_le_pi {ι : Type*} [Finite ι]
         (Finset.le_sup (f := fun f : ι → S ↦ Finset.univ.sup fun i ↦ (f i : A[X]).natDegree) hf)) hn
   refine ⟨k, fun n x hx ↦ ?_⟩
   -- It suffices to consider generators of `P`, as the vector of the monomials `xᵢ Xⁿ` lies in `P`.
-  let f (i : ι) : S := coeffSubalgebra.monomial _ n (x i) ((mem_smul_top_pi_iff _).1 hx.1 i)
+  let f (i : ι) : S := coeffSubalgebra.monomial _ n (x i) ((mem_smul_top_pi_self_iff _).1 hx.1 i)
   have hf (m : ℕ) : (fun i ↦ (f i : A[X]).coeff m) = if m = n then x else 0 := by
     ext i
     have hfi : (f i : A[X]) = monomial n (x i) := coeffSubalgebra.coe_monomial ..
@@ -170,14 +159,14 @@ private theorem exists_pow_smul_top_inf_le_pi {ι : Type*} [Finite ι]
   · have hgP : g ∈ P := hT ▸ Submodule.subset_span hg
     rw [Nat.sub_eq_zero_of_le hm, Submodule.pow_zero, one_eq_top, Submodule.top_smul,
       min_eq_left hm]
-    exact ⟨(mem_smul_top_pi_iff _).2 fun i ↦ mem_coeffSubalgebra_iff.1 (g i).property m, hgP m⟩
+    exact ⟨(mem_smul_top_pi_self_iff _).2 fun i ↦ mem_coeffSubalgebra_iff.1 (g i).property m, hgP m⟩
   · rw [hk hg hm]
     exact zero_mem _
 
 /-- **The Artin–Rees lemma over a noncommutative ring.** Let `J` be a two-sided ideal of a ring `A`
 whose Rees algebra `⨁ₙ Jⁿ Xⁿ` is left Noetherian, `M` a finitely generated left `A`-module and `N` a
 submodule. Then there is `k` with `Jⁿ M ∩ N = Jⁿ⁻ᵏ (Jᵏ M ∩ N)` for all `n ≥ k`. -/
-theorem exists_pow_smul_top_inf_eq_of_isNoetherianRing [Module.Finite A M]
+theorem exists_pow_smul_top_inf_eq_of_isNoetherianRing_coeffSubalgebra [Module.Finite A M]
     [IsNoetherianRing (coeffSubalgebra fun n : ℕ ↦ (J ^ n).restrictScalars R)] :
     ∃ k : ℕ, ∀ n ≥ k, J ^ n • ⊤ ⊓ N = J ^ (n - k) • (J ^ k • ⊤ ⊓ N) := by
   obtain ⟨m, π, hπ⟩ := Module.Finite.exists_fin' A M
@@ -203,7 +192,7 @@ theorem isArtinRees_of_isNoetherianRing_coeffSubalgebra
     [IsNoetherianRing (coeffSubalgebra fun n : ℕ ↦ (J ^ n).restrictScalars R)] :
     J.IsArtinRees := by
   refine J.isArtinRees_iff.2 fun M _ _ _ N _ n ↦ ?_
-  obtain ⟨k, hk⟩ := exists_pow_smul_top_inf_eq_of_isNoetherianRing (R := R) J N
+  obtain ⟨k, hk⟩ := exists_pow_smul_top_inf_eq_of_isNoetherianRing_coeffSubalgebra (R := R) J N
   refine ⟨n + k, ?_⟩
   rw [hk (n + k) (Nat.le_add_left k n), Nat.add_sub_cancel]
   exact smul_mono_right _ inf_le_right
