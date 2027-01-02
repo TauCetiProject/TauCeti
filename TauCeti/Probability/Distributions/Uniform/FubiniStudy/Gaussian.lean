@@ -40,6 +40,7 @@ variable {n : ℕ}
 
 /-- **The line of a vector of independent standard complex Gaussian coordinates has law the
 Fubini–Study measure.** -/
+@[simp]
 theorem map_ofVector_properComplexGaussianMeasure :
     ((properComplexGaussianMeasure (0 : Fin (n + 1) → ℂ) 1).map (WithLp.toLp 2)).map (ofVector n) =
       fubiniStudyMeasure n := by

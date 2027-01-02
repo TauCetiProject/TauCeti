@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
@@ -19,8 +18,8 @@ Complex projective space `CPⁿ` carries its Borel σ-algebra. The projection `m
 sphere is measurable, and measurability of a function on `CPⁿ` can be tested on unit vectors.
 
 As the action of the unitary group `U(n + 1)` on `CPⁿ` is continuous and `CPⁿ` is second countable,
-Mathlib's `ContinuousSMul.measurableSMul₂` makes the action jointly measurable, with no further
-instance needed here.
+Mathlib's `ContinuousSMul.measurableSMul₂` makes the action jointly measurable for the Borel
+σ-algebra that `U(n + 1)` inherits from matrices (`Mathlib.Analysis.Matrix.MeasurableSpace`).
 
 ## Main results
 
