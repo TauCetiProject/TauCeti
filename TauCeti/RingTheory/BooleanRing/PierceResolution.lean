@@ -16,6 +16,7 @@ public import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.RingTheory.Finiteness.Nakayama
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.LinearMap.Range
@@ -116,6 +117,14 @@ variable {e : ι → R}
 theorem differential_single (t : Finset ι) (r : R) :
     differential e (single t r) = ∑ i ∈ t, single (t.erase i) (r * e i) := by
   simp [differential, Finset.smul_sum]
+
+/-- The differential of `single t r` has coefficient `r * e i` at each face `t \ {i}` of `t`. -/
+theorem differential_single_apply_erase {t : Finset ι} {r : R} {i : ι} (hi : i ∈ t) :
+    differential e (single t r) (t.erase i) = r * e i := by
+  rw [differential_single, _root_.sum_apply, Finset.sum_eq_single i, single_eq_same]
+  · intro j hj hji
+    exact single_eq_of_ne (Ne.symm ((Finset.erase_inj t hj).not.mpr hji))
+  · exact fun h ↦ absurd hi h
 
 variable (e) in
 /-- The wedge operator of `j : ι`: the basis vector `[s]` goes to `e j [s ∪ {j}]` if `j ∉ s`,
@@ -422,6 +431,23 @@ theorem differential_single_prod (s : Finset ι) :
     differential e (single s (∏ i ∈ s, e i)) =
       ∑ i ∈ s, e i • single (s.erase i) (∏ k ∈ s.erase i, e k) := by
   simp only [differential_single_prod_eq_sum_mul_self_smul, BooleanRing.mul_self]
+
+/-- The boundary `y_s = d(x_s)` has coefficient `N(s)` at each face `s \ {i}` of `s`. -/
+theorem differential_single_prod_apply_erase {s : Finset ι} {i : ι} (hi : i ∈ s) :
+    differential e (single s (∏ k ∈ s, e k)) (s.erase i) = ∏ k ∈ s, e k := by
+  rw [differential_single_apply_erase hi, Finset.prod_mul_of_mem e hi (BooleanRing.mul_self _)]
+
+/-- The boundary `y_s = d(x_s)` is killed by `1 - e j` for every `j ∈ s`. -/
+theorem one_sub_smul_differential_single_prod {s : Finset ι} {j : ι} (hj : j ∈ s) :
+    (1 - e j) • differential e (single s (∏ k ∈ s, e k)) = 0 := by
+  rw [← map_smul, smul_single, smul_eq_mul, mul_comm]
+  simp [mul_sub, Finset.prod_mul_of_mem e hj (BooleanRing.mul_self _)]
+
+/-- Multiplying the boundary `y_s = d(x_s)` by `a` is multiplying it by `a N(s)`. -/
+theorem mul_prod_smul_differential_single_prod (a : R) (s : Finset ι) :
+    (a * ∏ k ∈ s, e k) • differential e (single s (∏ k ∈ s, e k)) =
+      a • differential e (single s (∏ k ∈ s, e k)) := by
+  rw [mul_smul, ← map_smul, smul_single, smul_eq_mul, BooleanRing.mul_self]
 
 /-- **Exactness of Pierce's resolution in positive degrees.** A cycle in `Pₙ₊₁` is the boundary
 of an element of `Pₙ₊₂`. -/
