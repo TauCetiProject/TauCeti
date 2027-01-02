@@ -29,7 +29,8 @@ the condition that the subgroup be decomposable. This part holds over any commut
 ## Main results
 
 * `TauCeti.exists_mem_doubleCoset_blockTriangularGroup_permutationGL`: the decomposition.
-* `TauCeti.exists_doubleCosetMk_permutationGL_eq`: the same for the quotient of double cosets.
+* `TauCeti.exists_doubleCosetMk_blockTriangularGroup_permutationGL_eq`: the same for the quotient
+  of double cosets.
 * `TauCeti.finite_doubleCosetQuotient_blockTriangularGroup`: there are finitely many double cosets.
 * `TauCeti.permutationGL_inv_mul_leviProjection_mul_permutationGL_mem_blockTriangularGroup`: the
   intersection `P_b ∩ w P_c w⁻¹` is stable under the Levi projection of `P_b`.
@@ -84,8 +85,8 @@ theorem exists_mem_doubleCoset_blockTriangularGroup_permutationGL {k : Type*} [F
 
 /-- Every double coset of two standard parabolic subgroups of `GL m k` is that of a permutation
 matrix. -/
-theorem exists_doubleCosetMk_permutationGL_eq {k : Type*} [Field k] (b : m → α) (c : m → β)
-    (D : DoubleCoset.Quotient (blockTriangularGroup k b : Set (GL m k))
+theorem exists_doubleCosetMk_blockTriangularGroup_permutationGL_eq {k : Type*} [Field k]
+    (b : m → α) (c : m → β) (D : DoubleCoset.Quotient (blockTriangularGroup k b : Set (GL m k))
       (blockTriangularGroup k c)) :
     ∃ w : Equiv.Perm m, DoubleCoset.mk (blockTriangularGroup k b) (blockTriangularGroup k c)
       (permutationGL w) = D :=
@@ -97,7 +98,7 @@ theorem exists_doubleCosetMk_permutationGL_eq {k : Type*} [Field k] (b : m → �
 instance finite_doubleCosetQuotient_blockTriangularGroup {k : Type*} [Field k] (b : m → α)
     (c : m → β) : Finite (DoubleCoset.Quotient (blockTriangularGroup k b : Set (GL m k))
       (blockTriangularGroup k c)) :=
-  Finite.of_surjective _ (exists_doubleCosetMk_permutationGL_eq b c)
+  Finite.of_surjective _ (exists_doubleCosetMk_blockTriangularGroup_permutationGL_eq b c)
 
 /-- **The Levi projection preserves the intersection with a conjugate.** If `p` is block triangular
 for `b` and lies in `w P_c w⁻¹`, for a permutation matrix `w` and the group `P_c` of block

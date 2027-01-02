@@ -63,7 +63,7 @@ theorem exists_perm_bijective_isOpen_mackeyOrbitUnion_blockTriangularGroup (F : 
   have h (D : DoubleCoset.Quotient (blockTriangularGroup F b : Set (GL m F))
       (blockTriangularGroup F c)) : ∃ w : Equiv.Perm m,
       DoubleCoset.mk (blockTriangularGroup F b) (blockTriangularGroup F c) (permutationGL w) = D :=
-    exists_doubleCosetMk_permutationGL_eq b c D
+    exists_doubleCosetMk_blockTriangularGroup_permutationGL_eq b c D
   choose r hr using h
   obtain ⟨e, he⟩ := exists_equiv_isOpen_mackeyOrbitUnion
     (fun g ↦ isLocallyClosed_range_mackeyCoset isClosed_blockTriangularGroup g) _ hr

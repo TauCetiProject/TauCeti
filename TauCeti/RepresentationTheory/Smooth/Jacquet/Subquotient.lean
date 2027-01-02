@@ -73,6 +73,7 @@ noncomputable def jacquetImage (S : Subrepresentation V.obj.ρ) :
 variable {N φ} {S T : Subrepresentation V.obj.ρ}
 
 /-- The image of `S` consists of the classes of the vectors of `S`. -/
+@[simp]
 theorem mem_jacquetImage_iff {x : ((jacquetFunctor A N φ).obj V).obj} :
     x ∈ jacquetImage N φ S ↔ ∃ v ∈ S, Coinvariants.mk (V.obj.ρ.comp N.subtype) v = x :=
   Iff.rfl

@@ -100,8 +100,9 @@ variable [NonarchimedeanGroup G] [SeparatelyContinuousMul L] {U₀ : CompactOpen
 The subgroup `U₀` is used only to define `δ`, and the functor does not depend on it
 (`TauCeti.SmoothRep.orbitJacquetFunctor_eq_orbitJacquetFunctor`).
 
-This is exposed, because the value of `TauCeti.SmoothRep.jacquetMackeyGradedEquiv` is stated in
-terms of `TauCeti.SmoothRep.cIndFunctorJacquetIso`, whose target is the composite below. -/
+This is exposed, because the statement of `TauCeti.SmoothRep.jacquetMackeyGradedEquiv_mk` is not
+type correct otherwise: it equates an element of a value of this functor with one in the target of
+`TauCeti.SmoothRep.cIndFunctorJacquetIso`, which is the composite below. -/
 @[expose] def orbitJacquetFunctor (s : G) :
     SmoothRep.{max v v' w} A H ⥤ SmoothRep.{max v v' w} A L :=
   resFunctor A (Subgroup.continuousMackeyToH H Q s) ⋙
@@ -172,6 +173,7 @@ theorem jacquetMackeyFiltration_eq_jacquetImage (n : ℕ) :
 variable {N ι X s} in
 /-- The `n`-th step of the filtration consists of the classes of the vectors supported in the first
 `n` orbits. -/
+@[simp]
 theorem mem_jacquetMackeyFiltration_iff {n : ℕ}
     {x : ((cIndFunctor.{u, v, w} A H ⋙ resFunctor A (subgroupSubtype Q) ⋙
       jacquetFunctor A N ι).obj X).obj} :
