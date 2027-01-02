@@ -132,9 +132,34 @@ categories. -/
 instance homLinear (C D : LinCat.{w, v, u} R) : Linear R (C ⟶ D) :=
   inferInstanceAs (Linear R (InducedCategory (C ⥤ D) Hom.toFunctor))
 
+/-- The inclusion of linear functors and their natural transformations into the functor
+category. The hom-category and its addition are induced along this projection. -/
+def homToFunctor (C D : LinCat.{w, v, u} R) : (C ⟶ D) ⥤ (C ⥤ D) :=
+  inducedFunctor Hom.toFunctor
+
+instance (C D : LinCat.{w, v, u} R) : (homToFunctor C D).Additive :=
+  Functor.inducedFunctor_additive Hom.toFunctor
+
+instance (C D : LinCat.{w, v, u} R) : (homToFunctor C D).Full :=
+  InducedCategory.full Hom.toFunctor
+
+instance (C D : LinCat.{w, v, u} R) : (homToFunctor C D).Faithful :=
+  InducedCategory.faithful Hom.toFunctor
+
+instance (C D : LinCat.{w, v, u} R) : (homToFunctor C D).Linear R :=
+  Functor.inducedFunctorLinear R Hom.toFunctor
+
 section Hom₂
 
 variable {C D : LinCat.{w, v, u} R} {F G H : C ⟶ D}
+
+@[simp]
+theorem homToFunctor_obj (F : C ⟶ D) : (homToFunctor C D).obj F = F.toFunctor :=
+  rfl
+
+@[simp]
+theorem homToFunctor_map (η : F ⟶ G) : (homToFunctor C D).map η = η.hom :=
+  rfl
 
 /-- The `2`-morphism of `LinCat R` given by a natural transformation. -/
 abbrev homMk (η : F.toFunctor ⟶ G.toFunctor) : F ⟶ G :=

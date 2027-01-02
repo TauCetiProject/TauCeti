@@ -535,4 +535,13 @@ theorem adeleAddChar_apply_of_isTotallyComplex [IsTotallyComplex K] (x : 𝔸[K]
   simp [adeleAddChar_apply, infiniteAdeleAddChar_apply, infiniteAdeleTrace_apply,
     IsTotallyComplex.mult_eq]
 
+/-- The restriction of the standard character `ψ` of the adeles to the finite adeles is the standard
+character `ψ_f` of the finite adeles. -/
+@[simp]
+theorem adeleAddChar_compAddMonoidHom_inr :
+    (adeleAddChar K).compAddMonoidHom (AddMonoidHom.inr _ _) = finiteAdeleAddChar K := by
+  refine DFunLike.ext _ _ fun a ↦ ?_
+  rw [AddChar.compAddMonoidHom_apply, AddMonoidHom.inr_apply, adeleAddChar_apply,
+    AddChar.map_zero_eq_one, one_mul]
+
 end TauCeti.GlobalNumberFields

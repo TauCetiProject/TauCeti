@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.Smooth.Category
 public import TauCeti.RepresentationTheory.Smooth.Res
 import TauCeti.RepresentationTheory.Coinduced.Spherical
+import TauCeti.RepresentationTheory.Subrepresentation.Comap
 
 /-!
 # Smooth induction and Frobenius reciprocity
@@ -53,6 +54,10 @@ function supported on `H * K` with value `σ h v` on `h * K`.
   `f ↦ (v ↦ (g ↦ f (π g v)))` and composition with evaluation at `1`.
 * `TauCeti.SmoothRep.hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one`: a morphism to
   `Ind_H^G σ` is determined by its values at `1`.
+* `TauCeti.SmoothRep.resIndHomEquiv_apply_eq_zero_iff`: only the zero map corresponds to the zero
+  map.
+* `TauCeti.SmoothRep.resIndHomEquiv_apply_injective_of_ne_zero`: a nonzero `H`-map from an
+  irreducible representation `π` to `σ` corresponds to an embedding of `π` into `Ind_H^G σ`.
 * `TauCeti.SmoothRep.resIndHomEquiv_symm_comp` and `TauCeti.SmoothRep.resIndHomEquiv_comp`:
   naturality of Frobenius reciprocity in `π` and in `σ`.
 * `TauCeti.SmoothRep.eq_bot_of_forall_mem_indEvalOne_eq_zero`: evaluation at `1` vanishes on no
@@ -273,6 +278,26 @@ theorem resIndHomEquiv_symm_apply_hom_apply {X : SmoothRep.{max v w} A G}
     ((resIndHomEquiv X Y).symm F).hom x = (F.hom.hom x).val.val 1 := by
   rw [resIndHomEquiv, Equiv.symm_trans_apply, Adjunction.homEquiv_counit]
   simp
+
+/-- Frobenius reciprocity sends only the zero map to the zero map. -/
+@[simp]
+theorem resIndHomEquiv_apply_eq_zero_iff {X : SmoothRep.{max v w} A G}
+    {Y : SmoothRep.{max v w} A H} {f : Rep.res H.subtype X.obj ⟶ Y.obj} :
+    resIndHomEquiv X Y f = 0 ↔ f = 0 := by
+  have h : (resIndHomEquiv X Y).symm 0 = 0 := by
+    ext x
+    exact (resIndHomEquiv_symm_apply_hom_apply 0 x).trans (by simp)
+  rw [← Equiv.eq_symm_apply, h]
+
+/-- **Embeddings into induced representations.** If `π` is irreducible and `f : π|_H → σ` is not
+zero, then the `G`-map `π → Ind_H^G σ` corresponding to `f` under Frobenius reciprocity is
+injective. -/
+theorem resIndHomEquiv_apply_injective_of_ne_zero {X : SmoothRep.{max v w} A G}
+    {Y : SmoothRep.{max v w} A H} [IsSimpleOrder (Subrepresentation X.obj.ρ)]
+    {f : Rep.res H.subtype X.obj ⟶ Y.obj} (hf : f ≠ 0) :
+    Function.Injective (resIndHomEquiv X Y f).hom.hom :=
+  Representation.IntertwiningMap.injective_of_ne_zero fun h ↦
+    hf <| resIndHomEquiv_apply_eq_zero_iff.mp <| ObjectProperty.hom_ext _ <| Rep.hom_ext h
 
 /-- Frobenius reciprocity is natural in the representation `π` of `G`. -/
 theorem resIndHomEquiv_symm_comp {X' X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A H}

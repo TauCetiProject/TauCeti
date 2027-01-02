@@ -9,7 +9,9 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import TauCeti.CategoryTheory.EquivalenceRelation
 public import TauCeti.CategoryTheory.Sites.QuotientSheaf.Map
 import Mathlib.CategoryTheory.Sites.PreservesLimits
+import Mathlib.CategoryTheory.Sites.RegularEpi
 import Mathlib.CategoryTheory.Sites.Subcanonical
+import TauCeti.CategoryTheory.Sites.Canonical
 import TauCeti.CategoryTheory.Sites.EpiMono
 
 /-!
@@ -37,6 +39,9 @@ subsheaf of `U/R`.
 * `TauCeti.CategoryTheory.quotientSheaf.mono_map_iff`: the criterion for two equivalence relations.
 * `TauCeti.CategoryTheory.quotientSheaf.mono_map_restrictRel`: the quotient of a restricted relation
   is a subsheaf of the quotient.
+* `TauCeti.CategoryTheory.quotientSheaf.exists_isPullback_map_restrictRel`: the inverse image in `U`
+  of the subsheaf given by any `g : U' ⟶ U` is the image of `U' ×_U R ⟶ U`, when this map is a
+  covering of a subobject of `U`.
 * `TauCeti.CategoryTheory.quotientSheaf.isPullback_map_restrictRel`: the inverse image in `U` of the
   subsheaf given by an `R`-stable subobject `U'` is `U'`.
 
@@ -138,14 +143,15 @@ instance quotientSheaf.mono_map_restrictRel :
   quotientSheaf.mono_map_of_factor ‹_› g _ _ _ fun _ x y ⟨e, hex, hey⟩ ↦
     ⟨restrictRel.lift x y e hex hey, restrictRel.lift_fst .., restrictRel.lift_snd ..⟩
 
-/-- Let `(t, s)` be an equivalence relation on `U` and let `g : U' ⟶ U` be a monomorphism such that
-`U'` is stable under the relation: a morphism into `U` that is related to one that factors through
-`g` factors through `g`. Then the inverse image in `U` of the subsheaf `U'/R'` of `U/R` is `U'`,
-where `R'` is the restriction of the relation along `g`. -/
-theorem quotientSheaf.isPullback_map_restrictRel [Mono g]
-    (hg : ∀ ⦃T : C⦄ (e : T ⟶ R) (x : T ⟶ U'), e ≫ t = x ≫ g → ∃ y : T ⟶ U', y ≫ g = e ≫ s) :
-    IsPullback (J.uliftYoneda.{w}.map g)
-      (quotientSheaf.π J (restrictRel.snd g t s) (restrictRel.fst g t s)) (quotientSheaf.π J s t)
+/-- Let `(t, s)` be an equivalence relation on `U` and let `g : U' ⟶ U` be a morphism. Suppose that
+the map `U' ×_U R ⟶ U`, `(u', r) ↦ s r` with `g u' = t r`, whose image is the set of points related
+to a point of `U'`, factors as a `J`-covering `c : U' ×_U R ⟶ W` followed by a monomorphism
+`i : W ⟶ U`. Then the inverse image in `U` of the subsheaf `U'/R'` of `U/R` is `W`, where `R'` is
+the restriction of the relation along `g`. -/
+theorem quotientSheaf.exists_isPullback_map_restrictRel {W : C} (i : W ⟶ U) [Mono i]
+    (c : pullback g t ⟶ W) (hc : c ≫ i = pullback.snd g t ≫ s)
+    (hcov : Sieve.generate (Presieve.singleton c) ∈ J W) :
+    ∃ p, IsPullback (J.uliftYoneda.{w}.map i) p (quotientSheaf.π J s t)
       (quotientSheaf.map.{w} J g (restrictRel.proj g t s) (restrictRel.proj_p₂ g t s)
         (restrictRel.proj_p₁ g t s)) := by
   set m := quotientSheaf.map.{w} J g (restrictRel.proj g t s) (restrictRel.proj_p₂ g t s)
@@ -154,12 +160,6 @@ theorem quotientSheaf.isPullback_map_restrictRel [Mono g]
   have w : J.uliftYoneda.{w}.map g ≫ quotientSheaf.π J s t = π' ≫ m :=
     (quotientSheaf.π_map ..).symm
   have hP := IsPullback.of_hasPullback (quotientSheaf.π.{w} J s t) m
-  -- The comparison map `l` from `h_{U'}` to the inverse image is a monomorphism, since `g` is one.
-  let l := hP.lift _ _ w
-  have : Mono (l ≫ pullback.fst (quotientSheaf.π.{w} J s t) m) := by
-    rw [hP.lift_fst]
-    infer_instance
-  have : Mono l := mono_of_mono l (pullback.fst _ _)
   -- The orbit `U' ×_U R` of `U'` maps onto the inverse image, by base change of `π'`.
   have hk : IsPullback (J.uliftYoneda.{w}.map (pullback.snd g t) ≫ J.uliftYoneda.{w}.map s)
       (J.uliftYoneda.{w}.map (pullback.fst g t)) (quotientSheaf.π.{w} J s t) (π' ≫ m) :=
@@ -170,14 +170,48 @@ theorem quotientSheaf.isPullback_map_restrictRel [Mono g]
     IsPullback.of_right (by rwa [hP.lift_fst]) (hP.lift_snd _ _ _) hP
   have : Epi q := (MorphismProperty.epimorphisms _).of_isPullback hq.flip
     (MorphismProperty.epimorphisms.infer_property π')
-  -- By stability this map factors through `l`, so that `l` is an epimorphism.
+  -- So does `h_W`, by the lifting property of the epimorphism `h_c` of sheaves, which is strong.
+  have : Epi (J.uliftYoneda.{w}.map c) := (Sheaf.isLocallySurjective_iff_epi _).1
+    (Sheaf.isLocallySurjective_uliftYoneda_map_of_mem hcov)
+  have : StrongEpi (J.uliftYoneda.{w}.map c) := strongEpi_of_epi _
+  have sq : CommSq q (J.uliftYoneda.{w}.map c) (pullback.fst (quotientSheaf.π.{w} J s t) m)
+      (J.uliftYoneda.{w}.map i) :=
+    ⟨by simp only [q, hP.lift_fst, ← Functor.map_comp, hc]⟩
+  -- This map is a monomorphism, since `i` is one.
+  have : Mono (sq.lift ≫ pullback.fst (quotientSheaf.π.{w} J s t) m) := by
+    rw [sq.fac_right]
+    infer_instance
+  have : Mono sq.lift := mono_of_mono _ (pullback.fst _ _)
+  have : Epi sq.lift := epi_of_epi_fac sq.fac_left
+  have : IsIso sq.lift := isIso_of_mono_of_epi _
+  exact ⟨sq.lift ≫ pullback.snd _ _, .of_iso_pullback
+    ⟨by rw [Category.assoc, ← hP.w, sq.fac_right_assoc]⟩ (asIso sq.lift) sq.fac_right rfl⟩
+
+/-- Let `(t, s)` be an equivalence relation on `U` and let `g : U' ⟶ U` be a monomorphism such that
+`U'` is stable under the relation: a morphism into `U` that is related to one that factors through
+`g` factors through `g`. Then the inverse image in `U` of the subsheaf `U'/R'` of `U/R` is `U'`,
+where `R'` is the restriction of the relation along `g`. -/
+theorem quotientSheaf.isPullback_map_restrictRel [Mono g]
+    (hg : ∀ ⦃T : C⦄ (e : T ⟶ R) (x : T ⟶ U'), e ≫ t = x ≫ g → ∃ y : T ⟶ U', y ≫ g = e ≫ s) :
+    IsPullback (J.uliftYoneda.{w}.map g)
+      (quotientSheaf.π J (restrictRel.snd g t s) (restrictRel.fst g t s)) (quotientSheaf.π J s t)
+      (quotientSheaf.map.{w} J g (restrictRel.proj g t s) (restrictRel.proj_p₂ g t s)
+        (restrictRel.proj_p₁ g t s)) := by
+  -- By stability the orbit map factors through `g`, and by reflexivity it is a split epimorphism
+  -- onto `U'`, hence a covering.
   obtain ⟨c, hc⟩ := hg (pullback.snd g t) (pullback.fst g t) pullback.condition.symm
-  have : Epi l := by
-    refine epi_of_epi_fac (f := J.uliftYoneda.{w}.map c) (h := q) ?_
-    rw [← cancel_mono (pullback.fst (quotientSheaf.π.{w} J s t) m)]
-    simp only [l, q, Category.assoc, hP.lift_fst, ← Functor.map_comp, hc]
-  have : IsIso l := isIso_of_mono_of_epi l
-  exact IsPullback.of_iso_pullback ⟨w⟩ (asIso l) (hP.lift_fst _ _ _) (hP.lift_snd _ _ _)
+  have h : IsEquivalenceRelation t s := ‹_›
+  have hec : pullback.lift (𝟙 U') (g ≫ h.refl) (by simp) ≫ c = 𝟙 U' := by
+    simp [← cancel_mono g, hc]
+  have hcov : Sieve.generate (Presieve.singleton c) ∈ J U' := by
+    have : IsSplitEpi c := .mk' ⟨_, hec⟩
+    rw [Sieve.generate_of_singleton_isSplitEpi]
+    exact J.top_mem U'
+  obtain ⟨p, hp⟩ := quotientSheaf.exists_isPullback_map_restrictRel.{w} g g c hc hcov
+  have : p = quotientSheaf.π J (restrictRel.snd g t s) (restrictRel.fst g t s) := by
+    rw [← cancel_mono (quotientSheaf.map.{w} J g (restrictRel.proj g t s)
+      (restrictRel.proj_p₂ g t s) (restrictRel.proj_p₁ g t s)), ← hp.w, quotientSheaf.π_map]
+  rwa [← this]
 
 end Restrict
 

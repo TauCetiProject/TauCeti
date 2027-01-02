@@ -52,7 +52,9 @@ The first term is the real part of `∂⟪τ, σ⟫`, for the Hermitian form wit
 
 * `TauCeti.IsRealCauchyRiemannOperator.isChernConnection_chernConnection`: existence.
 * `TauCeti.IsChernConnection.leibniz_complex`: the Leibniz rule for complex-valued functions.
-* `TauCeti.IsChernConnection.uniqueness`: uniqueness, on sections differentiable at the point.
+* `TauCeti.IsChernConnection.uniqueness`: uniqueness, on sections differentiable at the point. The
+  conditions are only needed at that point, apart from the compatibility with the metric
+  (`CovariantDerivative.IsMetricCompatible.apply_eq_of_zeroOnePart_eq`).
 * `TauCeti.IsRealCauchyRiemannOperator.contMDiffCovariantDerivative_chernConnection`: for a
   `C^n` operator and a `C^(n + 1)` metric, the Chern connection is `C^n`.
 
@@ -83,7 +85,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [∀ x, ContinuousSMul ℂ (V x)] [FiberBundle F V]
   {D : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x}
 
-open SmoothAlmostComplexStructure (isZeroOneForm_iff dbarSMulRight_apply)
+open SmoothAlmostComplexStructure (apply_almostComplex_eq_sub_zeroOnePart isZeroOneForm_iff
+  dbarSMulRight_apply)
 
 /-! ### The pairing determining the connection -/
 
@@ -178,6 +181,45 @@ structure IsChernConnection (cov : CovariantDerivative I F V) : Prop where
   zeroOnePart_apply ⦃σ : Π x : M, V x⦄ ⦃x : M⦄ (hσ : MDiffAt (T% σ) x) :
     j.zeroOnePart (cov σ x) = D σ x
 
+/-- **Uniqueness of the Chern connection at a point.** Two connections which preserve the metric,
+which at `x` commute with multiplication by `i` and which at `x` have the same `(0,1)`-part agree
+at `x` on every section differentiable there. The metric need not be Hermitian. -/
+theorem _root_.CovariantDerivative.IsMetricCompatible.apply_eq_of_zeroOnePart_eq
+    {cov cov' : CovariantDerivative I F V}
+    (hm : cov.IsMetricCompatible) (hm' : cov'.IsMetricCompatible)
+    (hi : ∀ ⦃τ : Π y : M, V y⦄, MDiffAt (T% τ) x → cov (Complex.I • τ) x = Complex.I • cov τ x)
+    (hi' : ∀ ⦃τ : Π y : M, V y⦄, MDiffAt (T% τ) x →
+      cov' (Complex.I • τ) x = Complex.I • cov' τ x)
+    (hD : ∀ ⦃τ : Π y : M, V y⦄, MDiffAt (T% τ) x →
+      j.zeroOnePart (cov τ x) = j.zeroOnePart (cov' τ x))
+    (hσ : MDiffAt (T% σ) x) : cov σ x = cov' σ x := by
+  ext v
+  -- The difference `w` of the two derivatives satisfies `⟪a, i w⟫ = ⟪i a, w⟫` for all `a`.
+  have key {cov : CovariantDerivative I F V} (hm : cov.IsMetricCompatible)
+      (hi : ∀ ⦃τ : Π y : M, V y⦄, MDiffAt (T% τ) x → cov (Complex.I • τ) x = Complex.I • cov τ x)
+      {τ : Π y : M, V y} (hτ : MDiffAt (T% τ) x) :
+      inner ℝ (τ x) (Complex.I • cov σ x v) - inner ℝ (Complex.I • τ x) (cov σ x v) =
+        mvfderiv I (fun y ↦ inner ℝ (τ y) (σ y)) x (j x v) -
+          mvfderiv I (fun y ↦ inner ℝ (Complex.I • τ y) (σ y)) x v +
+          2 * inner ℝ (Complex.I • j.zeroOnePart (cov τ x) v) (σ x) +
+          2 * inner ℝ (τ x) (Complex.I • j.zeroOnePart (cov σ x) v) := by
+    have h₁ := hm.mvfderiv_inner_eq (fun _ ↦ j x v) hτ hσ
+    have h₂ := hm.mvfderiv_inner_eq (fun _ ↦ v) (hτ.const_smul_section Complex.I) hσ
+    beta_reduce at h₁ h₂
+    rw [apply_almostComplex_eq_sub_zeroOnePart, apply_almostComplex_eq_sub_zeroOnePart] at h₁
+    rw [hi hτ] at h₂
+    simp only [Pi.smul_apply, smul_apply] at h₂
+    simp only [inner_sub_right, inner_sub_left, real_inner_smul_left, real_inner_smul_right] at h₁
+    linear_combination h₂ - h₁
+  refine sub_eq_zero.1 (eq_zero_of_forall_real_inner_I_smul fun a ↦ ?_)
+  have hτ := FiberBundle.mdifferentiableAt_extend I F a
+  have hk := key hm hi hτ
+  rw [hD hτ, hD hσ] at hk
+  have hsub := hk.trans (key hm' hi' hτ).symm
+  rw [FiberBundle.extend_apply_self] at hsub
+  rw [smul_sub, inner_sub_right, inner_sub_right]
+  linear_combination hsub
+
 namespace IsChernConnection
 
 variable {cov cov' : CovariantDerivative I F V}
@@ -188,9 +230,8 @@ omit [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V] in
 theorem apply_almostComplex (h : IsChernConnection j D cov) (hσ : MDiffAt (T% σ) x)
     (v : TangentSpace I x) :
     cov σ x (j x v) = Complex.I • cov σ x v - (2 : ℝ) • Complex.I • D σ x v := by
-  rw [← h.zeroOnePart_apply hσ, j.zeroOnePart_apply, smul_comm Complex.I (2⁻¹ : ℝ), smul_smul,
-    mul_inv_cancel₀ two_ne_zero, one_smul, smul_add, Complex.I_smul_I_smul]
-  abel
+  rw [← h.zeroOnePart_apply hσ]
+  exact apply_almostComplex_eq_sub_zeroOnePart _ v
 
 omit [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V] in
 /-- Where `D σ` vanishes, the covariant derivative of a Chern connection is complex linear in the
@@ -228,30 +269,10 @@ theorem inner_apply (h : IsChernConnection j D cov)
 /-- **Uniqueness of the Chern connection.** Two Chern connections of the same operator agree on
 every section at the points where it is differentiable. The metric need not be Hermitian. -/
 theorem uniqueness (h : IsChernConnection j D cov) (h' : IsChernConnection j D cov')
-    (hσ : MDiffAt (T% σ) x) : cov σ x = cov' σ x := by
-  ext v
-  -- The difference `w` of the two derivatives satisfies `⟪a, i w⟫ = ⟪i a, w⟫` for all `a`.
-  have key {cov : CovariantDerivative I F V} (h : IsChernConnection j D cov) {τ : Π y : M, V y}
-      (hτ : MDiffAt (T% τ) x) :
-      inner ℝ (τ x) (Complex.I • cov σ x v) - inner ℝ (Complex.I • τ x) (cov σ x v) =
-        mvfderiv I (fun y ↦ inner ℝ (τ y) (σ y)) x (j x v) -
-          mvfderiv I (fun y ↦ inner ℝ (Complex.I • τ y) (σ y)) x v +
-          2 * inner ℝ (Complex.I • D τ x v) (σ x) + 2 * inner ℝ (τ x) (Complex.I • D σ x v) := by
-    have h₁ := h.isMetricCompatible.mvfderiv_inner_eq (fun _ ↦ j x v) hτ hσ
-    have h₂ := h.isMetricCompatible.mvfderiv_inner_eq (fun _ ↦ v)
-      (hτ.const_smul_section Complex.I) hσ
-    beta_reduce at h₁ h₂
-    rw [h.apply_almostComplex hτ, h.apply_almostComplex hσ] at h₁
-    rw [h.apply_I_smul hτ] at h₂
-    simp only [Pi.smul_apply, smul_apply] at h₂
-    simp only [inner_sub_right, inner_sub_left, real_inner_smul_left, real_inner_smul_right] at h₁
-    linear_combination h₂ - h₁
-  refine sub_eq_zero.1 (eq_zero_of_forall_real_inner_I_smul fun a ↦ ?_)
-  have hτ := FiberBundle.mdifferentiableAt_extend I F a
-  have hsub := (key h hτ).trans (key h' hτ).symm
-  rw [FiberBundle.extend_apply_self] at hsub
-  rw [smul_sub, inner_sub_right, inner_sub_right]
-  linear_combination hsub
+    (hσ : MDiffAt (T% σ) x) : cov σ x = cov' σ x :=
+  h.isMetricCompatible.apply_eq_of_zeroOnePart_eq h'.isMetricCompatible
+    (fun _ hτ ↦ h.apply_I_smul hτ) (fun _ hτ ↦ h'.apply_I_smul hτ)
+    (fun _ hτ ↦ (h.zeroOnePart_apply hτ).trans (h'.zeroOnePart_apply hτ).symm) hσ
 
 end IsChernConnection
 

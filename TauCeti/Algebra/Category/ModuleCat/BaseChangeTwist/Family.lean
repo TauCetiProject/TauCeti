@@ -41,6 +41,11 @@ with the twists, by `CommAlgCat.moduleCatBaseChangeLeftLinear`.
   `s ⊗ m ↦ s ⊗ m`;
 * `TauCeti.twistedBaseChangePseudofunctor`: the pseudofunctor on `RelativeParameters Γ H`.
 
+## Main results
+
+* `TauCeti.twistedBaseChangeId_pre_hom_app`, `TauCeti.twistedBaseChangeComp_pre_hom_app`: the unit
+  and composition isomorphisms are compatible with functors `A' ⥤ A` of coefficient categories.
+
 ## References
 
 * Edward Frenkel and Dennis Gaitsgory, *Local geometric Langlands correspondence and affine
@@ -56,7 +61,7 @@ public section
 open CategoryTheory MonoidalCategory MonoidalLeftAction Bicategory CommAlgCat
 open scoped TensorProduct ModuleCat.Algebra
 
-universe w v u v₀ u₀ v₁ u₁ u₂
+universe w v u v₀ u₀ v₁ u₁ u₂ v₃ u₃
 
 namespace TauCeti
 
@@ -607,5 +612,68 @@ lemma twistedBaseChangePseudofunctor_mapComp'_inv_toNatTrans_app
   rw [Pseudofunctor.mapComp'_eq_mapComp, twistedBaseChangePseudofunctor_mapComp_inv_toNatTrans_app]
 
 end Pseudofunctor
+
+/-! ### Restriction along functors of coefficient categories -/
+
+section Pre
+
+-- Along a functor `K : A' ⥤ A`, an arrow `φ` over `A'` and its image over `A` have the same twisted
+-- base change, by definition: its components are `K.map φ.base` and the component of `φ` in the
+-- monoid. So the statements below compare elements and morphisms of the same modules.
+
+variable {A' : Type u₃} [Category.{v₃} A'] (K : A' ⥤ A)
+
+/-- For a functor `K` of coefficient categories, the tensors `s ⊗ m` of an arrow `φ` are those of
+its image under `TauCeti.relativeParametersPre K`. -/
+lemma twistedBaseChangeTmul_pre {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ : X ⟶ Y)
+    {M : ModuleCat.{u} (F.obj (K.obj X.base) ⊗[k] Λ)} (s : F.obj (K.obj Y.base)) (m : M) :
+    twistedBaseChangeTmul (F := K ⋙ F) (fun R ↦ a (K.obj R)) φ s m =
+      twistedBaseChangeTmul a ((relativeParametersPre K).map φ) s m := by
+  rw [twistedBaseChangeTmul_def]
+  exact (twistedBaseChangeTmul_def a ((relativeParametersPre K).map φ) s m).symm
+
+/-- For a functor `K` of coefficient categories, the unit isomorphism at an arrow is that at its
+image under `TauCeti.relativeParametersPre K`. -/
+lemma twistedBaseChangeId_pre_hom_app {X : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ : X ⟶ X)
+    (hφ : φ = 𝟙 X) (M : ModuleCat.{u} (F.obj (K.obj X.base) ⊗[k] Λ)) :
+    (twistedBaseChangeId (F := K ⋙ F) (fun R ↦ a (K.obj R)) φ hφ).hom.app M =
+      (twistedBaseChangeId a ((relativeParametersPre K).map φ)
+        ((congrArg (relativeParametersPre K).map hφ).trans
+          ((relativeParametersPre K).map_id X))).hom.app M := by
+  refine twistedBaseChange_hom_ext (a := a) (φ := (relativeParametersPre K).map φ) fun s m ↦ ?_
+  have h₁ := twistedBaseChangeId_hom_app_hom_tmul (F := K ⋙ F) (fun R ↦ a (K.obj R)) φ hφ M s m
+  -- Both sides send `s ⊗ m` to `s • m`.
+  refine ((congrArg _ (twistedBaseChangeTmul_pre a K φ s m).symm).trans h₁).trans ?_
+  exact (twistedBaseChangeId_hom_app_hom_tmul a ((relativeParametersPre K).map φ) _ M s m).symm
+
+/-- For a functor `K` of coefficient categories, the composition isomorphism at a factorization is
+that at its image under `TauCeti.relativeParametersPre K`. -/
+lemma twistedBaseChangeComp_pre_hom_app
+    (hR : ∀ R h r, a R h (algebraMap (F.obj R) (F.obj R ⊗[k] Λ) r) =
+      algebraMap (F.obj R) (F.obj R ⊗[k] Λ) r)
+    (ha : ∀ {R S : A} (f : R ⟶ S) (h : H.obj R) (x : F.obj R ⊗[k] Λ),
+      Algebra.TensorProduct.map (F.map f).hom (AlgHom.id k Λ) (a R h x) =
+        a S ((H.map f).hom h) (Algebra.TensorProduct.map (F.map f).hom (AlgHom.id k Λ) x))
+    {X Y Z : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ : X ⟶ Z)
+    (h : φ ≫ ψ = χ) (M : ModuleCat.{u} (F.obj (K.obj X.base) ⊗[k] Λ)) :
+    (twistedBaseChangeComp (F := K ⋙ F) (fun R ↦ a (K.obj R)) (fun R ↦ hR (K.obj R))
+        (fun f ↦ ha (K.map f)) φ ψ χ h).hom.app M =
+      (twistedBaseChangeComp a hR ha ((relativeParametersPre K).map φ)
+        ((relativeParametersPre K).map ψ) ((relativeParametersPre K).map χ)
+        (((relativeParametersPre K).map_comp φ ψ).symm.trans
+          (congrArg (relativeParametersPre K).map h))).hom.app M := by
+  refine twistedBaseChange_hom_ext (a := a) (φ := (relativeParametersPre K).map χ) fun s m ↦ ?_
+  have h₁ := twistedBaseChangeComp_hom_app_hom_tmul (F := K ⋙ F) (fun R ↦ a (K.obj R))
+    (fun R ↦ hR (K.obj R)) (fun f ↦ ha (K.map f)) φ ψ χ h M s m
+  have h₂ := twistedBaseChangeTmul_pre a K ψ s
+    (twistedBaseChangeTmul (F := K ⋙ F) (fun R ↦ a (K.obj R)) φ 1 m)
+  have h₃ := twistedBaseChangeTmul_pre a K φ 1 m
+  -- Both sides send `s ⊗ m` to `s ⊗ (1 ⊗ m)`.
+  refine ((congrArg _ (twistedBaseChangeTmul_pre a K χ s m).symm).trans
+    (h₁.trans (h₂.trans (congrArg _ h₃)))).trans ?_
+  exact (twistedBaseChangeComp_hom_app_hom_tmul a hR ha ((relativeParametersPre K).map φ)
+    ((relativeParametersPre K).map ψ) ((relativeParametersPre K).map χ) _ M s m).symm
+
+end Pre
 
 end TauCeti

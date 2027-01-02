@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Subgraph
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 
 import Mathlib.Data.Fin.VecNotation
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
 import TauCeti.Data.Sym.Sym2
 
@@ -218,6 +219,13 @@ theorem not_adj_iSup_map_sigmaMk_of_fst_ne {ι : Type*} {V : ι → Type*}
   obtain ⟨i, hi⟩ := iSup_adj.1 hpq
   obtain ⟨u, v, _, rfl, rfl⟩ := (map_adj _ _ _ _).1 hi
   exact h rfl
+
+/-- Vertices connected by a walk in an indexed disjoint union lie in the same fiber. -/
+theorem fst_eq_of_reachable_iSup_map_sigmaMk {ι : Type*} {V : ι → Type*}
+    (G : ∀ i, SimpleGraph (V i)) {p q : Σ i, V i}
+    (h : (⨆ i, (G i).map (Function.Embedding.sigmaMk i)).Reachable p q) : p.1 = q.1 :=
+  h.apply_eq_apply (f := Sigma.fst) fun _ _ hpq ↦
+    by_contra fun hne ↦ not_adj_iSup_map_sigmaMk_of_fst_ne G hne hpq
 
 /-- The degree of a vertex of the left summand in a disjoint sum is its degree in the summand. -/
 @[simp]

@@ -26,6 +26,8 @@ Scholze.
 
 * `TauCeti.AffineGrassmannian.isPerfectFpAlgebra_le_isReducedFpAlgebra`: perfect rings with `p = 0`
   are reduced.
+* `TauCeti.AffineGrassmannian.reducedFpAlgebraOfPerfect S`: the ring underlying a perfect
+  `k`-algebra `S`, as a reduced ring with `p = 0`.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor p n`: the functor of `W(A)`-lattices in
   `W(A)[1/p]ⁿ` on perfect rings with `p = 0`.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor_map_apply`: ring maps act by base change.
@@ -63,6 +65,12 @@ theorem isPerfectFpAlgebra_le_isReducedFpAlgebra :
   have h := isPerfectFpAlgebra_iff.mp hA
   have := h.1
   isReducedFpAlgebra_iff.mpr ⟨isReduced_of_perfectRing A p, h.2⟩
+
+/-- The ring underlying a perfect `k`-algebra `S`, as a reduced ring with `p = 0`. -/
+abbrev reducedFpAlgebraOfPerfect {k : Type v} [CommRing k]
+    (S : (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory) :
+    (isReducedFpAlgebra.{u} p).FullSubcategory :=
+  ⟨CommRingCat.of S.obj, isReducedFpAlgebra_iff.mpr ⟨inferInstance, S.property.natCast_eq_zero⟩⟩
 
 /-- Perfect rings with `p = 0` are reduced. -/
 instance (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) : IsReduced A.obj :=

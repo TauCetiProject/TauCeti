@@ -124,10 +124,10 @@ theorem GlobalNumberFields.HeckeCharacter.mem_range_ofArtin_iff {μ : HeckeChara
   · intro h
     let ψ := (ideleClassArtinMap K L).liftOfSurjective (ideleClassArtinMap_surjective K L)
       ⟨(μ : IdeleClassGroup (𝓞 K) K →* ℂˣ), h⟩
-    refine ⟨ψ.restrictToCircle isMulTorsion_of_finite, ContinuousMonoidHom.ext fun c ↦
-      Units.ext ?_⟩
+    refine ⟨ψ.restrictToCircle fun c ↦ ψ.isOfFinOrder (isOfFinOrder_of_finite c),
+      ContinuousMonoidHom.ext fun c ↦ Units.ext ?_⟩
     rw [HeckeCharacter.ofArtin_apply]
-    refine (ψ.coe_restrictToCircle_apply isMulTorsion_of_finite _).trans ?_
+    refine (ψ.coe_restrictToCircle_apply _ _).trans ?_
     have he : ψ (ideleClassArtinMap K L c) = μ c :=
       MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ c
     rw [he]

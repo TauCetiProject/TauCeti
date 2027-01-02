@@ -223,25 +223,6 @@ private theorem fourier_sumSingle_apply {S : Finset ι} {z : ι → V → X}
   simp only [lp.evalCLM_apply, sumSingle_apply, hj, ↓reduceIte] at this
   exact this.symm
 
-omit [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V]
-  [BorelSpace V] [NormedSpace ℂ X] [CompleteSpace X] in
-/-- If its coordinates have norm at most `a`, then `‖sumSingle r S z x‖ ≤ |S| ^ (1 / r) a`. -/
-private theorem norm_sumSingle_le {S : Finset ι} {z : ι → V → X} {x : V} {a : ℝ} (ha : 0 ≤ a)
-    (h : ∀ i ∈ S, ‖z i x‖ ≤ a) : ‖sumSingle r S z x‖ ≤ (#S : ℝ) ^ r.toReal⁻¹ * a := by
-  rcases eq_or_ne r ∞ with rfl | hr
-  · rw [ENNReal.toReal_top, inv_zero, Real.rpow_zero, one_mul]
-    refine lp.norm_le_of_forall_le ha fun j ↦ ?_
-    rw [sumSingle_apply]
-    split_ifs with hj
-    · exact h j hj
-    · simpa using ha
-  have hr' : 0 < r.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hr
-  rw [← Real.rpow_le_rpow_iff (norm_nonneg _) (by positivity) hr', Real.mul_rpow (by positivity) ha,
-    Real.rpow_inv_rpow (Nat.cast_nonneg _) hr'.ne', sumSingle, lp.norm_sum_single hr']
-  calc ∑ i ∈ S, ‖z i x‖ ^ r.toReal ≤ ∑ _ ∈ S, a ^ r.toReal :=
-        Finset.sum_le_sum fun i hi ↦ Real.rpow_le_rpow (norm_nonneg _) (h i hi) hr'.le
-    _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
-
 /-- For finite `r`, if the Fourier transforms of its coordinates have norm at least `a` at `ξ`,
 then `|S| ^ (1 / r) a ≤ ‖𝓕 (sumSingle r S z) ξ‖`. -/
 private theorem card_rpow_mul_le_norm_fourier_sumSingle (hr : r ≠ ∞) {S : Finset ι}
@@ -296,6 +277,7 @@ private theorem eLpNorm_sumSingle_translateTest_le [DecidableEq ι] (g : ℕ ↪
       (N : ℝ≥0∞) ^ p.toReal⁻¹ * volume (Metric.ball (0 : V) 1) ^ p.toReal⁻¹ := by
   set U := ⋃ n ∈ Finset.range N, Metric.ball ((3 * n : ℝ) • w) 1
   have hz (i : ι) : Integrable (translateTest g w v i) := integrable_indicator_ball _ _ v
+  have hr₀ : 0 < r := zero_lt_one.trans_le Fact.out
   have hd : Pairwise (Disjoint on fun n : ℕ ↦ Metric.ball ((3 * n : ℝ) • w) 1) := by
     simpa only [mul_one] using pairwise_disjoint_ball_smul hw one_pos
   have hnorm (x : V) : ‖sumSingle r ((Finset.range N).map g) (translateTest g w v) x‖ ≤
@@ -313,10 +295,11 @@ private theorem eLpNorm_sumSingle_translateTest_le [DecidableEq ι] (g : ℕ ↪
         rw [translateTest_apply, Set.indicator_of_notMem (Set.disjoint_left.1 (hd hmn) hxn),
           lp.single_zero]
       rw [hF, Set.indicator_of_mem hx]
-      simpa using norm_sumSingle_le (r := r) (S := {g n}) zero_le_one fun i hi ↦ by
+      simpa [sumSingle] using lp.norm_sum_single_le_card_rpow_mul (p := r) (s := {g n})
+        (f := fun i ↦ translateTest g w v i x) hr₀ zero_le_one fun i hi ↦ by
         rw [Finset.mem_singleton.1 hi, translateTest_apply, Set.indicator_of_mem hxn, hv]
     · rw [Set.indicator_of_notMem hx]
-      refine (norm_sumSingle_le le_rfl fun i hi ↦ ?_).trans_eq (mul_zero _)
+      refine (lp.norm_sum_single_le_card_rpow_mul hr₀ le_rfl fun i hi ↦ ?_).trans_eq (mul_zero _)
       obtain ⟨m, hm, rfl⟩ := Finset.mem_map.1 hi
       have hxm : x ∉ Metric.ball ((3 * m : ℝ) • w) 1 := fun h ↦ hx <| by
         simp only [U, Set.mem_iUnion]
@@ -468,8 +451,9 @@ private theorem eLpNorm_sumSingle_modulationTest_le [DecidableEq ι] (g : ℕ �
   calc _ ≤ eLpNorm (((N : ℝ) ^ r.toReal⁻¹) • φ) p volume :=
         eLpNorm_mono (integrable_sumSingle _ hz).aestronglyMeasurable fun x ↦ by
           rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg (by positivity)]
-          have := norm_sumSingle_le (r := r) (S := (Finset.range N).map g)
-            (z := modulationTest g δ w φ v) (norm_nonneg (φ x)) fun i _ ↦ by
+          have := lp.norm_sum_single_le_card_rpow_mul (p := r) (s := (Finset.range N).map g)
+            (f := fun i ↦ modulationTest g δ w φ v i x) (zero_lt_one.trans_le Fact.out)
+            (norm_nonneg (φ x)) fun i _ ↦ by
               unfold modulationTest
               rw [Circle.norm_smul, norm_smul, hv, mul_one]
           rwa [Finset.card_map, Finset.card_range] at this

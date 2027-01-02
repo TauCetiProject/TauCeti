@@ -215,17 +215,30 @@ def ofBordismCycleSumDiffeomorph (A : Set X) (s t : BordismCycle.{u} n X) :
         (ofBordismCycleDiffeomorph A t).contMDiff }
   (ofBordismCycleDiffeomorph A (s.sum t)).trans e
 
+/-- The inverse of `ofBordismCycleSumDiffeomorph`, written with the comparisons of the summands. -/
+private theorem ofBordismCycleSumDiffeomorph_symm_apply (A : Set X) (s t : BordismCycle.{u} n X)
+    (z : (ofBordismCycle A s).M ⊕ (ofBordismCycle A t).M) :
+    (ofBordismCycleSumDiffeomorph A s t).symm z =
+      (ofBordismCycleDiffeomorph A (s.sum t)).symm
+        (Sum.map (ofBordismCycleDiffeomorph A s) (ofBordismCycleDiffeomorph A t) z) :=
+  -- This holds by the definition of `ofBordismCycleSumDiffeomorph` as a composite, since the
+  -- inverse of `Equiv.sumCongr` is the map `Sum.map` of the inverses.
+  rfl
+
 @[simp] theorem ofBordismCycleDiffeomorph_sum_symm_inl (A : Set X) (s t : BordismCycle.{u} n X)
     (x : (ofBordismCycle A s).M) :
     ofBordismCycleDiffeomorph A (s.sum t) ((ofBordismCycleSumDiffeomorph A s t).symm (.inl x)) =
-      .inl (ofBordismCycleDiffeomorph A s x) :=
-  (ofBordismCycleDiffeomorph A (s.sum t)).apply_symm_apply _
+      .inl (ofBordismCycleDiffeomorph A s x) := by
+  rw [ofBordismCycleSumDiffeomorph_symm_apply, Sum.map_inl]
+  -- The point `.inl _` of `s.M ⊕ t.M` is one of `(s.sum t).M` by the definition of `s.sum t`.
+  exact (ofBordismCycleDiffeomorph A (s.sum t)).apply_symm_apply _
 
 @[simp] theorem ofBordismCycleDiffeomorph_sum_symm_inr (A : Set X) (s t : BordismCycle.{u} n X)
     (y : (ofBordismCycle A t).M) :
     ofBordismCycleDiffeomorph A (s.sum t) ((ofBordismCycleSumDiffeomorph A s t).symm (.inr y)) =
-      .inr (ofBordismCycleDiffeomorph A t y) :=
-  (ofBordismCycleDiffeomorph A (s.sum t)).apply_symm_apply _
+      .inr (ofBordismCycleDiffeomorph A t y) := by
+  rw [ofBordismCycleSumDiffeomorph_symm_apply, Sum.map_inr]
+  exact (ofBordismCycleDiffeomorph A (s.sum t)).apply_symm_apply _
 
 /-- The comparison of the disjoint unions is compatible with the maps to `X`. -/
 theorem sum_f_ofBordismCycleSumDiffeomorph (A : Set X) (s t : BordismCycle.{u} n X)
@@ -235,10 +248,10 @@ theorem sum_f_ofBordismCycleSumDiffeomorph (A : Set X) (s t : BordismCycle.{u} n
   obtain ⟨z, rfl⟩ := EquivLike.surjective (ofBordismCycleSumDiffeomorph A s t).symm z
   refine (congrArg _ ((ofBordismCycleSumDiffeomorph A s t).apply_symm_apply z)).trans ?_
   obtain x | y := z
-  · rw [ofBordismCycle_f_apply, ofBordismCycleDiffeomorph_sum_symm_inl]
-    exact ofBordismCycle_f_apply A s x
-  · rw [ofBordismCycle_f_apply, ofBordismCycleDiffeomorph_sum_symm_inr]
-    exact ofBordismCycle_f_apply A t y
+  · rw [ofBordismCycle_f_apply, ofBordismCycleDiffeomorph_sum_symm_inl, coe_sum_f,
+      BordismCycle.sum_f, Sum.elim_inl, Sum.elim_inl, ofBordismCycle_f_apply]
+  · rw [ofBordismCycle_f_apply, ofBordismCycleDiffeomorph_sum_symm_inr, coe_sum_f,
+      BordismCycle.sum_f, Sum.elim_inr, Sum.elim_inr, ofBordismCycle_f_apply]
 
 /-- The identity of a closed manifold, read as a relative cycle, is a smooth embedding. -/
 theorem isSmoothEmbedding_ofBordismCycleDiffeomorph (A : Set X) : ∀ {n : ℕ}
@@ -547,6 +560,19 @@ theorem map_comp {Z : Type*} [TopologicalSpace Z] {C : Set Z} (h : C(Y, Z)) (hh 
     (g : C(X, Y)) (hg : MapsTo g A B) (b : RelBordism s t) :
     b.map (h.comp g) (hh.comp hg) = (b.map g hg).map h hh := rfl
 
+omit [TopologicalSpace X] in
+/-- The map `Sum.elim F F'` on the boundary of a disjoint union `W ⊕ W'`, read on `∂W ⊕ ∂W'`. -/
+private theorem sumElim_coe_boundarySumDiffeomorph {W W' : Type*} [TopologicalSpace W]
+    [ChartedSpace (EuclideanHalfSpace (n + 1)) W] [IsManifold (𝓡∂ (n + 1)) ∞ W]
+    [TopologicalSpace W'] [ChartedSpace (EuclideanHalfSpace (n + 1)) W']
+    [IsManifold (𝓡∂ (n + 1)) ∞ W'] (F : W → X) (F' : W' → X)
+    (z : ↥((𝓡∂ (n + 1)).boundary W) ⊕ ↥((𝓡∂ (n + 1)).boundary W')) :
+    Sum.elim F F' (boundarySumDiffeomorph (n := n) (k := ∞) W W' z).val =
+      Sum.elim (fun z ↦ F z.val) (fun z ↦ F' z.val) z := by
+  obtain z | z := z
+  · rw [coe_boundarySumDiffeomorph_inl, Sum.elim_inl, Sum.elim_inl]
+  · rw [coe_boundarySumDiffeomorph_inr, Sum.elim_inr, Sum.elim_inr]
+
 /-- The disjoint union of two relative bordisms. -/
 @[expose] def sum (b : RelBordism s t) (b' : RelBordism s' t') :
     RelBordism (s.sum s') (t.sum t') where
@@ -563,24 +589,28 @@ theorem map_comp {Z : Type*} [TopologicalSpace Z] {C : Set Z} (h : C(Y, Z)) (hh 
       (b.isSmoothEmbedding_incl.sumMap b'.isSmoothEmbedding_incl)
     rw [Diffeomorph.coe_sumSumSumComm] at h
     exact isSmoothEmbedding_diffeomorph_comp h _
+  -- `Equiv.sumSumSumComm` and `Sum.map` reduce on the constructors of a disjoint union: they send
+  -- `.inl (.inl x)` to `.inl (b.incl (.inl x))`, and similarly in the other three cases.
   F_inl := by
     rintro (x | x)
-    · exact (congrArg (Sum.elim b.F b'.F) (coe_boundarySumDiffeomorph_inl _)).trans (b.F_inl x)
-    · exact (congrArg (Sum.elim b.F b'.F) (coe_boundarySumDiffeomorph_inr _)).trans (b'.F_inl x)
+    · exact (sumElim_coe_boundarySumDiffeomorph b.F b'.F (.inl (b.incl (.inl x)))).trans (b.F_inl x)
+    · exact (sumElim_coe_boundarySumDiffeomorph b.F b'.F (.inr (b'.incl (.inl x)))).trans
+        (b'.F_inl x)
   F_inr := by
     rintro (x | x)
-    · exact (congrArg (Sum.elim b.F b'.F) (coe_boundarySumDiffeomorph_inl _)).trans (b.F_inr x)
-    · exact (congrArg (Sum.elim b.F b'.F) (coe_boundarySumDiffeomorph_inr _)).trans (b'.F_inr x)
+    · exact (sumElim_coe_boundarySumDiffeomorph b.F b'.F (.inl (b.incl (.inr x)))).trans (b.F_inr x)
+    · exact (sumElim_coe_boundarySumDiffeomorph b.F b'.F (.inr (b'.incl (.inr x)))).trans
+        (b'.F_inr x)
   F_mem z hz := by
     have hz : z ∉ range (boundarySumDiffeomorph (n := n) (k := ∞) b.W b'.W ∘
         Sum.map b.incl b'.incl) := fun h ↦
       hz ((EquivLike.range_comp _ (Equiv.sumSumSumComm s.M s'.M t.M t'.M)).ge h)
     obtain ⟨z | z, rfl⟩ := (boundarySumDiffeomorph (n := n) (k := ∞) b.W b'.W).surjective z
-    · refine mem_of_eq_of_mem (congrArg (Sum.elim b.F b'.F) (coe_boundarySumDiffeomorph_inl z)) <|
+    · refine mem_of_eq_of_mem (sumElim_coe_boundarySumDiffeomorph b.F b'.F (.inl z)) <|
         b.F_mem z ?_
       rintro ⟨x, rfl⟩
       exact hz ⟨.inl x, rfl⟩
-    · refine mem_of_eq_of_mem (congrArg (Sum.elim b.F b'.F) (coe_boundarySumDiffeomorph_inr z)) <|
+    · refine mem_of_eq_of_mem (sumElim_coe_boundarySumDiffeomorph b.F b'.F (.inr z)) <|
         b'.F_mem z ?_
       rintro ⟨x, rfl⟩
       exact hz ⟨.inr x, rfl⟩
@@ -598,6 +628,8 @@ variable (b : RelBordism s t) (b' : RelBordism s' t')
 theorem sum_incl : (b.sum b').incl = boundarySumDiffeomorph (n := n) (k := ∞) b.W b'.W ∘
     Sum.map b.incl b'.incl ∘ Equiv.sumSumSumComm s.M s'.M t.M t'.M := rfl
 
+-- In the next four lemmas `Equiv.sumSumSumComm` and `Sum.map`, in `RelBordism.sum_incl`, reduce on
+-- the constructors, so that only the value of `boundarySumDiffeomorph` is left.
 @[simp] theorem sum_incl_inl_inl (x : s.M) :
     ((b.sum b').incl (.inl (.inl x))).val = .inl (b.incl (.inl x)).val :=
   coe_boundarySumDiffeomorph_inl _

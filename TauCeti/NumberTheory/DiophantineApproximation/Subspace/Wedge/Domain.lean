@@ -600,7 +600,7 @@ theorem exists_plucker_mem_approxDomain_wedgeExponentAt [LinearOrder ι] :
   obtain ⟨x, hx, hxspan, hxΛ⟩ := exists_balance hLinf hLfin c hQ₀ w₀
   set μ := (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)
   have hμp (l : ℕ) (hl : l < N) : 0 < μ l := successiveMinimum_approx_pos hLinf hLfin c hQ₀ hl
-  have hμm := monotoneOn_successiveMinimum_approx hLinf hLfin c hQ₀
+  have hμm := monotoneOn_successiveMinimum_approx S₀ L c hQ₀
   -- Evertse's lemma with the balanced minima `C₂ · μ l ^ a` at `w₀` and `C₂` elsewhere.
   set a : ℝ := (finrank ℚ K : ℝ) / w₀.mult
   let μ' : AbsoluteValue K ℝ → ℕ → ℝ := fun v l ↦ C₂ * if v = w₀.val then μ l ^ a else 1

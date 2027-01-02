@@ -392,7 +392,7 @@ theorem ncard_ramifiedPrimes_sub_one_le_twoRank
   obtain ⟨Q, hprime, hover⟩ := NumberField.exists_primeIdealFamily (K := K) hfinite.toFinset
     fun p hp => NumberField.prime_of_mem_ramifiedPrimes (hram p hp)
   have hs : d.natAbs.primeFactors ⊆ hfinite.toFinset := fun p hp =>
-    hfinite.mem_toFinset.mpr (mem_ramifiedPrimes_of_mem_primeFactors hmin hgen hsf hp)
+    hfinite.mem_toFinset.mpr (mem_ramifiedPrimes_of_mem_primeFactors hmin hsf hp)
   rw [Set.ncard_eq_toFinset_card _ hfinite]
   exact card_sub_one_le_twoRank Q hmin hgen hsf hd hram hprime hover hs
 

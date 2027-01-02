@@ -27,7 +27,8 @@ isomorphism `ψ : Breve E ≃ₐ[E] Breve E'`, for instance
 `b * σ b * ⋯ * σ ^ (d - 1) b`, under the evaluation
 `TauCeti.Algebra.WeilRestriction.evalPoints H ψ : (Res G₀)(Breve E) → G₀(Breve E')`. The evaluation
 restricts to an isomorphism of the groups `J_b(E)` and `J_c(E')`, for the image `c` of the norm
-of `b`.
+of `b`. The isomorphism `J_b ≅ Res J_c` of affine groups over `E` is in
+`TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer.WeilRestriction`.
 
 ## Main definitions
 
@@ -63,14 +64,6 @@ variable {E E' : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 
 attribute [local instance] IsUnramified.isGalois
 
-omit [Module.Finite E E'] [IsUnramified E E'] in
-include hψ in
-private theorem frobenius_apply_eq_iterate (x : Breve E) :
-    (frobenius E' : Breve E' →ₐ[E'] Breve E') (ψ x) =
-      ψ ((⇑(frobenius E))^[inertiaDegree E E'] x) := by
-  rw [← AlgEquiv.coe_pow]
-  exact (map_frobenius_pow_inertiaDegree (ψ := (ψ : Breve E →ₐ[E] Breve E')) hψ x).symm
-
 /-- **Kottwitz's set of an unramified Weil restriction.** For an unramified extension `E'/E` of
 nonarchimedean local fields and an affine group `G₀` over `E'` with coordinate ring `H`, the
 bijection `B(Res G₀) ≃ B(G₀)` given by the norm along the Frobenius of `Breve E` and a continuous
@@ -80,7 +73,7 @@ noncomputable def kottwitzSetWeilRestrictionEquiv :
   Algebra.WeilRestriction.twistedConjClassesEquiv H
     (γ := frobeniusAlgEquiv (K := E) (L := E')) (d := inertiaDegree E E') (σ := frobenius E)
     (φ := (frobenius E' : Breve E' →ₐ[E'] Breve E')) (mem_zpowers_frobeniusAlgEquiv E E')
-    orderOf_frobeniusAlgEquiv ψ (map_frobenius_symm_algebraMap ψ) (frobenius_apply_eq_iterate hψ)
+    orderOf_frobeniusAlgEquiv ψ (map_frobenius_symm_algebraMap ψ) (frobenius_map_eq_map_iterate hψ)
 
 /-- The bijection sends the class of `b` to the class of the evaluation of the norm
 `b * σ b * ⋯ * σ ^ (d - 1) b`, where `d` is the residue degree of `E'/E`, which is its degree. -/
@@ -134,7 +127,8 @@ noncomputable def twistedCentralizerWeilRestrictionEquiv
   Algebra.WeilRestriction.twistedCentralizerEquiv
     (γ := frobeniusAlgEquiv (K := E) (L := E')) (d := inertiaDegree E E') (σ := frobenius E)
     (φ := (frobenius E' : Breve E' →ₐ[E'] Breve E')) (mem_zpowers_frobeniusAlgEquiv E E')
-    orderOf_frobeniusAlgEquiv ψ (map_frobenius_symm_algebraMap ψ) (frobenius_apply_eq_iterate hψ) b
+    orderOf_frobeniusAlgEquiv ψ (map_frobenius_symm_algebraMap ψ) (frobenius_map_eq_map_iterate hψ)
+    b
 
 /-- The isomorphism `J_b(E) ≃* J_c(E')` is the restriction of the evaluation. -/
 @[simp]

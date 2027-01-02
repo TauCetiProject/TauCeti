@@ -174,6 +174,8 @@ compact.
   has measure at most that of the elements of `U` in `K * K⁻¹`.
 * `Measure.measurePreserving_inv_mul_right`, `Measure.measurePreserving_neg_add_right`: for a
   left- and inversion-invariant measure, `a ↦ a⁻¹ * x` (additively `a ↦ -a + x`) preserves `μ`.
+* `Measure.measurePreserving_pointReflection`: a left- and negation-invariant measure on an additive
+  group, commutative or not, is invariant under every point reflection `x ↦ c - x + c`.
 * `Measure.card_mul_measure_le_measure_mul_of_pairwiseDisjoint`,
   `Measure.card_mul_measure_le_measure_add_of_pairwiseDisjoint`: for a left-invariant measure,
   pairwise disjoint translates `f • B` of a null-measurable set `B` by the elements `f` of a finite
@@ -689,6 +691,17 @@ theorem card_mul_measure_le_measure_mul_of_pairwiseDisjoint {μ : Measure G} [μ
     _ ≤ μ (A * B) := measure_mono <| iUnion₂_subset fun f hf ↦ smul_set_subset_mul (hFA hf)
 
 end LeftInvariant
+
+/-- A left- and negation-invariant measure on an additive group is invariant under the point
+reflection `x ↦ c - x + c` in every point `c`. The group need not be commutative. -/
+theorem measurePreserving_pointReflection {G : Type*} [AddGroup G] [MeasurableSpace G]
+    [MeasurableAdd G] [MeasurableNeg G] (μ : Measure G) [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
+    (c : G) : MeasurePreserving (Equiv.pointReflection c) μ μ := by
+  have h : ⇑(Equiv.pointReflection c) = (c - ·) ∘ (-c + ·) := by
+    ext x
+    simp [Equiv.pointReflection_apply, sub_eq_add_neg, add_assoc]
+  rw [h]
+  exact (μ.measurePreserving_sub_left c).comp (measurePreserving_add_left μ (-c))
 
 section MulLeftInvariant
 

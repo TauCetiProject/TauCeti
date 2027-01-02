@@ -1,0 +1,140 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.CentralSimple.MaximalEtale.Basic
+public import TauCeti.FieldTheory.Galois.GaloisSet.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Pointwise
+import TauCeti.FieldTheory.Galois.GaloisSet.Etale
+import TauCeti.RingTheory.Etale.Splitting
+
+/-!
+# Representatives of the conjugacy classes of maximal étale subalgebras
+
+Let `A` be a central simple algebra of degree `n` over a field `K`. A set `S` of maximal étale
+subalgebras of `A` is a *transversal* (`TauCeti.Algebra.IsMaximalEtaleTransversal`) if each maximal
+étale subalgebra is conjugate, by a unit of `A`, to exactly one member of `S`. In other words, `S`
+represents the conjugacy classes of maximal tori of `Aˣ`. A transversal also sorts the elements of
+`A` with separable reduced characteristic polynomial: each of them is conjugate into exactly one
+member of `S`.
+
+Maximal étale subalgebras are conjugate exactly when they are isomorphic, and isomorphism classes of
+étale algebras of degree `n` are relabelling orbits of Galois sets of size `n`. So if there are
+finitely many labelled Galois sets of size `n` over `K`, then every transversal is finite.
+
+## Main definitions
+
+* `TauCeti.Algebra.IsMaximalEtaleTransversal`: a set of representatives of the conjugacy classes of
+  maximal étale subalgebras.
+
+## Main results
+
+* `TauCeti.Algebra.exists_isMaximalEtaleTransversal`: a transversal exists.
+* `TauCeti.Algebra.IsMaximalEtaleTransversal.finite`: a transversal is finite if
+  `GaloisSet K (deg K A)` is finite.
+* `TauCeti.Algebra.IsMaximalEtaleTransversal.existsUnique_smul_mem`: an element with separable
+  reduced characteristic polynomial is conjugate into exactly one member of a transversal.
+-/
+
+public section
+
+open Module
+
+open scoped IsMulCommutative
+
+namespace TauCeti.Algebra
+
+section Def
+
+variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
+
+/-- A set `S` of subalgebras of a central simple algebra `A` is a **transversal** for the maximal
+étale subalgebras if its members are maximal étale and every maximal étale subalgebra is conjugate,
+by a unit of `A`, to exactly one of them. -/
+structure IsMaximalEtaleTransversal (S : Set (Subalgebra K A)) : Prop where
+  /-- The members of the set are maximal étale. -/
+  isMaximalEtale : ∀ E ∈ S, E.IsMaximalEtale
+  /-- Every maximal étale subalgebra is conjugate to exactly one member of the set. -/
+  existsUnique_map_eq : ∀ E : Subalgebra K A, E.IsMaximalEtale →
+    ∃! F, F ∈ S ∧ ∃ u : ConjAct Aˣ, F.map (MulSemiringAction.toAlgHom K A u) = E
+
+variable (K A) in
+/-- The maximal étale subalgebras have a transversal. -/
+theorem exists_isMaximalEtaleTransversal :
+    ∃ S : Set (Subalgebra K A), IsMaximalEtaleTransversal S := by
+  let r : Setoid {E : Subalgebra K A // E.IsMaximalEtale} :=
+    { r E F := ∃ u : ConjAct Aˣ, E.val.map (MulSemiringAction.toAlgHom K A u) = F.val
+      iseqv := by
+        refine ⟨fun E ↦ ⟨1, ?_⟩, fun {E F} ⟨u, hu⟩ ↦ ⟨u⁻¹, ?_⟩,
+          fun {E F G} ⟨u, hu⟩ ⟨v, hv⟩ ↦ ⟨v * u, ?_⟩⟩
+        · exact Subalgebra.ext fun x ↦ by simp
+        · exact Subalgebra.ext fun x ↦ by simp [← hu]
+        · exact Subalgebra.ext fun x ↦ by simp [← hv, ← hu, mul_smul] }
+  have hconj (ω : Quotient r) (E : {E : Subalgebra K A // E.IsMaximalEtale}) :
+      (∃ u : ConjAct Aˣ, ω.out.val.map (MulSemiringAction.toAlgHom K A u) = E.val) ↔
+        ω = ⟦E⟧ :=
+    (Quotient.eq_mk_iff_out (s := r)).symm
+  refine ⟨Set.range fun ω : Quotient r ↦ ω.out.val, ?_, fun E hE ↦
+    ⟨_, ⟨⟨⟦⟨E, hE⟩⟧, rfl⟩, (hconj _ ⟨E, hE⟩).2 rfl⟩, ?_⟩⟩
+  · rintro _ ⟨ω, rfl⟩
+    exact ω.out.property
+  · rintro _ ⟨⟨ω, rfl⟩, hω⟩
+    rw [(hconj ω ⟨E, hE⟩).1 hω]
+
+end Def
+
+variable {K A : Type*} [Field K] [Ring A] [Algebra K A] [Algebra.IsCentral K A] [IsSimpleRing A]
+  [FiniteDimensional K A]
+
+namespace IsMaximalEtaleTransversal
+
+variable {S : Set (Subalgebra K A)}
+
+/-- Isomorphic members of a transversal are equal. -/
+theorem eq_of_nonempty_algEquiv (hS : IsMaximalEtaleTransversal S) {E F : Subalgebra K A}
+    (hE : E ∈ S) (hF : F ∈ S) (h : Nonempty (E ≃ₐ[K] F)) : E = F :=
+  have hF' := hS.isMaximalEtale F hF
+  (hS.existsUnique_map_eq F hF').unique
+    ⟨hE, (hS.isMaximalEtale E hE).nonempty_algEquiv_iff.1 h⟩
+    ⟨hF, hF'.nonempty_algEquiv_iff.1 ⟨.refl⟩⟩
+
+/-- **Finitely many conjugacy classes of maximal étale subalgebras.** If there are finitely many
+labelled Galois sets of size `deg K A` over `K`, then every transversal for the maximal étale
+subalgebras of `A` is finite. -/
+protected theorem finite [Finite (GaloisSet K (deg K A))] (hS : IsMaximalEtaleTransversal S) :
+    S.Finite := by
+  have hmax (E : S) : E.val.IsMaximalEtale := hS.isMaximalEtale E E.property
+  have (E : S) := (hmax E).isMulCommutative
+  have (E : S) : Algebra.Etale K E.val := (hmax E).etale
+  -- Label the points of each member, and send it to the orbit of the resulting Galois set.
+  let Φ (E : S) :
+      MulAction.orbitRel.Quotient (Equiv.Perm (Fin (deg K A))) (GaloisSet K (deg K A)) :=
+    Quotient.mk'' (.ofAlgebra E.val
+      ((Algebra.Etale.nonempty_equiv_algHom_iff K E.val _).2 (hmax E).finrank_eq).some)
+  exact Finite.of_injective Φ fun E F h ↦
+    Subtype.ext (hS.eq_of_nonempty_algEquiv F.property E.property
+      ((GaloisSet.ofAlgebra_mem_orbit_ofAlgebra_iff _ _).1 (Quotient.exact' h))).symm
+
+/-- An element of a central simple algebra `A` with separable reduced characteristic polynomial is
+conjugate, by a unit of `A`, to an element of exactly one member of a transversal. -/
+theorem existsUnique_smul_mem (hS : IsMaximalEtaleTransversal S) {a : A}
+    (ha : (reducedCharpoly K A a).Separable) : ∃! F, F ∈ S ∧ ∃ u : ConjAct Aˣ, u • a ∈ F := by
+  -- `u • a` lies in `F` exactly when `u⁻¹` conjugates `F` to `K[a]`.
+  refine (existsUnique_congr fun F ↦ and_congr_right fun hF ↦ ?_).1
+    (hS.existsUnique_map_eq _ (isMaximalEtale_adjoin_singleton ha))
+  constructor
+  · rintro ⟨u, hu⟩
+    refine ⟨u⁻¹, Subalgebra.mem_map_toAlgHom_iff.1 ?_⟩
+    rw [hu]
+    exact Algebra.self_mem_adjoin_singleton K a
+  · rintro ⟨u, hu⟩
+    have hmax := (Subalgebra.isMaximalEtale_map_toAlgHom_iff u⁻¹).2 (hS.isMaximalEtale F hF)
+    exact ⟨u⁻¹, hmax.eq_adjoin_singleton (Subalgebra.mem_map_toAlgHom_iff.2 (by rwa [inv_inv]))
+      ha.squarefree⟩
+
+end IsMaximalEtaleTransversal
+
+end TauCeti.Algebra

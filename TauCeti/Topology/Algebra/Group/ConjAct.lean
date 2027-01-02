@@ -7,19 +7,23 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import Mathlib.Topology.Compactness.SigmaCompact
 
 /-!
 # The topology of the conjugation-action copy of a group
 
 The type synonym `ConjAct G`, through which a group `G` acts by conjugation, carries the topology of
-`G`. It is a topological group when `G` is, and compact, locally
-compact or second countable when `G` is.
+`G`. It is a topological group when `G` is, and compact, locally compact, σ-compact, second
+countable or nonarchimedean when `G` is.
 
 ## Main results
 
 * `TauCeti.instTopologicalSpaceConjAct`: the topology of `ConjAct G`.
 * `TauCeti.instIsTopologicalGroupConjAct`: `ConjAct G` is a topological group when `G` is.
 * `TauCeti.instCompactSpaceConjAct`: `ConjAct G` is compact when `G` is.
+* `TauCeti.instSigmaCompactSpaceConjAct`, `TauCeti.instNonarchimedeanGroupConjAct`: the same for
+  σ-compact and for nonarchimedean groups.
 * `TauCeti.instContinuousSMulConjAct`: a topological group acts continuously on itself by
   conjugation.
 -/
@@ -46,6 +50,15 @@ instance instCompactSpaceConjAct [CompactSpace G] : CompactSpace (ConjAct G) :=
 /-- The conjugation-action copy of a locally compact space is locally compact. -/
 instance instLocallyCompactSpaceConjAct [LocallyCompactSpace G] : LocallyCompactSpace (ConjAct G) :=
   inferInstanceAs (LocallyCompactSpace G)
+
+/-- The conjugation-action copy of a σ-compact space is σ-compact. -/
+instance instSigmaCompactSpaceConjAct [SigmaCompactSpace G] : SigmaCompactSpace (ConjAct G) :=
+  inferInstanceAs (SigmaCompactSpace G)
+
+/-- The conjugation-action copy of a nonarchimedean group is a nonarchimedean group. -/
+instance instNonarchimedeanGroupConjAct [Group G] [NonarchimedeanGroup G] :
+    NonarchimedeanGroup (ConjAct G) :=
+  inferInstanceAs (NonarchimedeanGroup G)
 
 /-- The conjugation-action copy of a second countable space is second countable. -/
 instance instSecondCountableTopologyConjAct [SecondCountableTopology G] :

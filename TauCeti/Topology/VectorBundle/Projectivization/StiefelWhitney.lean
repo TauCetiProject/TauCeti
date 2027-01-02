@@ -41,9 +41,7 @@ which `∑_{k ≤ n} π^* dₖ aⁿ⁻ᵏ` vanishes agree with the Stiefel–Whi
 `P(E) → B` is a homeomorphism and the relation reads `a = π^* w₁(E)`: the first Stiefel–Whitney
 class of a line bundle `E` pulls back to the mod `2` Euler class of the tautological line bundle,
 whose fibres are the fibres of `E`
-(`TauCeti.singularCohomologyMap_projHom_stiefelWhitneyClass_one`). So a line bundle with a
-nowhere-vanishing section, such as the trivial line bundle, has `w₁ = 0`
-(`TauCeti.stiefelWhitneyClass_one_eq_zero_of_forall_ne_zero`).
+(`TauCeti.singularCohomologyMap_projHom_stiefelWhitneyClass_one`).
 
 The classes are natural. A bundle isometry `Φ b : E' b ≃ₗᵢ E (g b)` over a continuous map
 `g : B' → B` of compact spaces induces a map of projectivizations over `g` pulling the line class
@@ -90,8 +88,6 @@ definitions are not compared here.
   `∑_{k ≤ n} π^* dₖ aⁿ⁻ᵏ = 0` agree with the Stiefel–Whitney classes in degrees `1 ≤ k ≤ n`.
 * `TauCeti.singularCohomologyMap_projHom_stiefelWhitneyClass_one`: for a line bundle,
   `π^* w₁(E) = a`.
-* `TauCeti.stiefelWhitneyClass_one_eq_zero_of_forall_ne_zero`: a line bundle with a
-  nowhere-vanishing section has `w₁ = 0`.
 * `TauCeti.singularCohomologyMap_stiefelWhitneyClass`: naturality, `g^* wᵢ(E) = wᵢ(E')` for a
   bundle isometry `E' → E` over `g`.
 * `TauCeti.stiefelWhitneyClass_eq_of_linearIsometryEquiv`: isometric bundles have the same classes.
@@ -447,19 +443,6 @@ theorem singularCohomologyMap_projHom_stiefelWhitneyClass_one (h : finrank ℝ F
   rw [this]
   exact ((TopCat.of _).singularCup_singularCohomologyZeroOne_right _ _).symm.trans
     (congrArg _ (TopCat.singularCohomologyPow_zero _).symm)
-
-/-- **A line bundle with a nowhere-vanishing section has `w₁ = 0`.** For a real line bundle `E`
-over a compact base with a continuous section `s` without zeros, such as the trivial line bundle,
-the line class of `P(E)` vanishes
-(`TauCeti.ProjectiveBundle.modTwoLineClass_eq_zero_of_forall_ne_zero`), and the projection
-`P(E) → B` is injective on cohomology. -/
-theorem stiefelWhitneyClass_one_eq_zero_of_forall_ne_zero (h : finrank ℝ F = 1) {s : ∀ b, E b}
-    (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) (hs₀ : ∀ b, s b ≠ 0) :
-    stiefelWhitneyClass F E V 1 = 0 := by
-  refine injective_singularCohomologyMap_projHom (V := V) (N := 0) h (modTwoLineClass F E V)
-    span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top 1 ?_
-  rw [singularCohomologyMap_projHom_stiefelWhitneyClass_one h, map_zero,
-    modTwoLineClass_eq_zero_of_forall_ne_zero h hs hs₀]
 
 /-! ### Naturality -/
 

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 -- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map_quotientMk`.
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.Intertwining
 
@@ -173,6 +174,18 @@ theorem map_injective {f : R →+* S} (hf : Function.Injective f) :
     Function.Injective (Matrix.GeneralLinearGroup.map (n := n) f) :=
   Units.map_injective (Matrix.map_injective hf)
 
+/-- An invertible matrix and its inverse descend through an injective homomorphism of
+possibly noncommutative rings if their entries lie in its image. -/
+theorem mem_range_unitsMap_mapMatrix_of_injective {A B : Type*} [Ring A] [Ring B]
+    {f : A →+* B} (hf : Function.Injective f) {g : GL n B}
+    (hg : ∀ i j, (g : Matrix n n B) i j ∈ f.range)
+    (hg' : ∀ i j, (↑g⁻¹ : Matrix n n B) i j ∈ f.range) :
+    g ∈ (Units.map f.mapMatrix.toMonoidHom).range := by
+  choose M hM using hg
+  choose N hN using hg'
+  exact TauCeti.exists_units_map_eq_of_mem_range (f := f.mapMatrix) (Matrix.map_injective hf)
+    ⟨Matrix.of M, Matrix.ext hM⟩ ⟨Matrix.of N, Matrix.ext hN⟩
+
 /-- **Which invertible matrices come from `R`** along an injective ring hom `f : R →+* S`: those
 whose entries, and whose inverse's entries, all lie in the range of `f`. Invertibility over `R` is
 a condition on the inverse rather than a consequence of the determinant being a unit of `S`, so
@@ -186,17 +199,8 @@ theorem mem_range_map_iff_of_injective {f : R →+* S} (hf : Function.Injective 
     refine ⟨fun i j ↦ ⟨(h : Matrix n n R) i j, ?_⟩, fun i j ↦ ⟨(↑h⁻¹ : Matrix n n R) i j, ?_⟩⟩
     · rw [Matrix.GeneralLinearGroup.map_apply]
     · rw [← map_inv, Matrix.GeneralLinearGroup.map_apply]
-  · choose M hM using hg
-    choose N hN using hg'
-    have hM' : (Matrix.of M).map f = g := Matrix.ext hM
-    have hN' : (Matrix.of N).map f = ↑g⁻¹ := Matrix.ext hN
-    -- The inverse equations over `R` hold after the injective map `f`.
-    refine ⟨⟨Matrix.of M, Matrix.of N, Matrix.map_injective hf ?_, Matrix.map_injective hf ?_⟩,
-      Units.ext hM'⟩
-    · simp only [Matrix.map_mul, hM', hN', Matrix.map_one _ (map_zero f) (map_one f),
-        Units.mul_inv]
-    · simp only [Matrix.map_mul, hM', hN', Matrix.map_one _ (map_zero f) (map_one f),
-        Units.inv_mul]
+  · rw [map_eq_unitsMap, ← RingHom.toMonoidHom_eq_coe]
+    exact mem_range_unitsMap_mapMatrix_of_injective hf hg hg'
 
 /-- Along an injective ring hom `f : R →+* S`, an invertible scalar matrix of nonzero size over `S`
 comes from an invertible matrix over `R` exactly when its scalar comes from a unit of `R`. -/

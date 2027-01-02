@@ -34,7 +34,7 @@ namespace TauCeti.GroupScheme
 universe u
 
 variable {S : Scheme.{u}} {A B : CommGrp (Over S)}
-  (f : A ⟶ B) [LocallyOfFinitePresentation f.hom.hom.hom.left] {n : ℕ}
+  (f : A ⟶ B) {n : ℕ}
   (hf : IsogenyOfDegree f.hom n)
 
 /-- The restriction of an isogeny to torsion at its degree, valued in the dual kernel. -/
@@ -84,14 +84,13 @@ theorem isogenyOfDegree_torsionToFactorisationDualKernel :
 comparisons for torsion and the kernel of the factorisation dual. -/
 @[reassoc]
 theorem torsionBaseChangeIso_hom_comp_torsionToFactorisationDualKernel
-    {T : Scheme.{u}} (s : T ⟶ S)
-    [LocallyOfFinitePresentation ((Over.pullback s).mapCommGrp.map f).hom.hom.hom.left] :
+    {T : Scheme.{u}} (s : T ⟶ S) :
     (torsionBaseChangeIso A s n).hom ≫
         torsionToFactorisationDualKernel ((Over.pullback s).mapCommGrp.map f) (hf.baseChange s) =
       (Over.pullback s).mapGrp.map (torsionToFactorisationDualKernel f hf) ≫
         (kernelBaseChangeIso s (factorisationDual f hf).hom).hom ≫
         (kernelIsoOfEq (congrArg (fun k ↦ k.hom)
-          (pullback_mapCommGrp_map_factorisationDual f s hf (hf.baseChange s)))).hom := by
+          (pullback_mapCommGrp_map_factorisationDual f s hf))).hom := by
   apply (cancel_mono (kernel.ι _)).mp
   rw [Category.assoc, Category.assoc]
   -- Apply the comparison directly since Grp and CommGrp present the same pullback differently.

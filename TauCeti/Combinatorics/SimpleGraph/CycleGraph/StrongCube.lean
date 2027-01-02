@@ -113,8 +113,10 @@ private theorem square_triple {s : Finset Board} (hs : (Sq).IsNIndepSet 5 s) (i 
     ((cliqueFree_compl C₅).mpr TauCeti.indepSetFree_three_cycleGraph_five)
   exact ht _ _ (h _ _ h₃) _ (he ▸ (h _ _ h₅).symm) (h _ _ h₄)
 
--- The five words `(i, 2 i)` form an independent set of maximal size.
-private theorem indepNum_square : (Sq).indepNum = 5 := by
+/-- The strong product of two pentagons has independence number `5`, attained by the five pairs
+`(i, 2 i)`. -/
+public theorem indepNum_strongProd_cycleGraph_five :
+    (cycleGraph 5 ⊠ cycleGraph 5).indepNum = 5 := by
   apply le_antisymm
   · obtain ⟨s, hs⟩ := (Sq).exists_isNIndepSet_indepNum
     exact hs.card_eq ▸ (square_rows hs.isIndepSet).1
@@ -128,7 +130,7 @@ private def squareIso : (C₅).strongPow 2 ≃g Sq :=
 /-- The independence number of the strong square of the pentagon is `5`. -/
 public theorem indepNum_strongPow_cycleGraph_five_two :
     ((cycleGraph 5).strongPow 2).indepNum = 5 :=
-  (indepNum_congr squareIso).trans indepNum_square
+  (indepNum_congr squareIso).trans indepNum_strongProd_cycleGraph_five
 
 private abbrev Near (a b : Fin 5) : Prop := a = b ∨ (C₅).Adj a b
 
@@ -314,7 +316,7 @@ public theorem indepNum_strongPow_cycleGraph_five_three :
   · -- Append either of two nonadjacent letters to each word of the square code.
     let b : Finset (Fin 5) := {0, 2}
     have hi : (C₅).IsIndepSet ↑b := by decide +revert
-    calc 10 = (Sq).indepNum * #b := by rw [indepNum_square]; rfl
+    calc 10 = (Sq).indepNum * #b := by rw [indepNum_strongProd_cycleGraph_five]; rfl
       _ ≤ (Sq).indepNum * (C₅).indepNum := Nat.mul_le_mul_left _ hi.card_le_indepNum
       _ ≤ _ := indepNum_mul_le_indepNum_strongProd
 

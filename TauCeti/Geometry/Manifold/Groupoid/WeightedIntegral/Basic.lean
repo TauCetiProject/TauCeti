@@ -83,6 +83,8 @@ and is additive on continuous forms with coarse-compact support
   the continuous cutoff function `c`.
 * `TauCeti.Quiver.weightedIntegral_eq_of_forall_isCutoff`: if the integrals of `c • ω` agree for
   all continuous cutoff functions `c`, the weighted integral is their common value.
+* `TauCeti.Quiver.exists_isCutoff_forall_weightedIntegral_eq`: if there is a continuous cutoff
+  function, then one such function computes the weighted integrals of all top forms.
 * `TauCeti.Quiver.weightedIntegral_eq`: the weighted integral is the integral of `c • ω` for every
   continuous cutoff function `c`.
 * `TauCeti.Quiver.integralTopForm_smul_eq_inv_natCard_mul_integralTopForm_mpullback`,
@@ -143,6 +145,21 @@ theorem weightedIntegral_eq_of_forall_isCutoff (o : Manifold.Orientation I C (Fi
     weightedIntegral o ω = r := by
   rw [weightedIntegral, dite_eq_left hcut]
   exact h _ hcut.choose_spec.1 hcut.choose_spec.2
+
+omit [IsManifold I 1 C] in
+/-- If the groupoid has a continuous cutoff function, then one continuous cutoff function `c`
+computes the weighted integrals of all top forms, for all orientations, as the integrals of
+`c • ω`. Nothing is assumed of the orientations or the forms. That every continuous cutoff function
+computes the weighted integral of `ω` needs more: it holds when the source and target are local
+diffeomorphisms of Hausdorff manifolds, the arrows preserve `o`, and `ω` is continuous and invariant
+with coarse-compact support (`TauCeti.Quiver.weightedIntegral_eq`). -/
+theorem exists_isCutoff_forall_weightedIntegral_eq
+    (hcut : ∃ c : C → ℝ, IsCutoff c ∧ Continuous c) :
+    ∃ c : C → ℝ, IsCutoff c ∧ Continuous c ∧
+      ∀ (o : Manifold.Orientation I C (Fin k)) (ω : RoughForm I C ℝ k),
+        weightedIntegral o ω = integralTopForm o (fun x ↦ c x • ω x) :=
+  ⟨hcut.choose, hcut.choose_spec.1, hcut.choose_spec.2, fun o ω ↦ by
+    rw [weightedIntegral, dite_eq_left hcut]⟩
 
 variable [T2Space C] [T2Space (Quiver.Total C)] {n : WithTop ℕ∞}
 

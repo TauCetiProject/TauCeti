@@ -110,7 +110,7 @@ theorem smul_dynamicUnipotent_le_iff (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
         0 < μ (G.orthogonalNormalizerRepresentation 𝔞 k H₀) := by
   rw [← dynamicUnipotent_smul (le_normalizer (mem_orthogonalNormalizer.1 k.property).1),
     ← coe_orthogonalNormalizerRepresentation_eq_smul, dynamicUnipotent_le_iff h𝔞.isSymm h𝔞.commute
-      h𝔞.mem_linearLieAlgebra hG,
+      (fun H hH ↦ linearLieAlgebra_mono le_normalizer (h𝔞.mem_linearLieAlgebra H hH)) hG,
     forall_restrictedRoots_pos_orthogonalNormalizerRepresentation_iff]
 
 /-- **The stabilizer of `P` in `N_K(𝔞)`**: for `H₀ ∈ 𝔞` and `k ∈ N_K(𝔞)`, `k * P * k⁻¹ ⊆ P` for
@@ -126,7 +126,8 @@ theorem smul_minimalParabolic_le_iff (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
   rw [← dynamicUnipotent_smul (le_normalizer hkG), ← minimalParabolic_smul (le_normalizer hkG) hkU,
     smul_eq_of_mem_orthogonalNormalizer hk,
     ← coe_orthogonalNormalizerRepresentation_eq_smul ⟨k, hk⟩, h𝔞.minimalParabolic_le_iff hG,
-    dynamicUnipotent_le_iff h𝔞.isSymm h𝔞.commute h𝔞.mem_linearLieAlgebra hG]
+    dynamicUnipotent_le_iff h𝔞.isSymm h𝔞.commute
+      (fun H hH ↦ linearLieAlgebra_mono le_normalizer (h𝔞.mem_linearLieAlgebra H hH)) hG]
 
 end IsMaximalAbelianSymmetric
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.NormalizedTransport.Hom
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Hom.TransportEquivariance
-public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Transport
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Transport.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Bicategory
 
 /-!

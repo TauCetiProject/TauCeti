@@ -20,7 +20,8 @@ factor embeddings. The identities imply that `E` retracts `ι`, hence that `ι` 
 The centered-square identity gives the Schwarz inequality and contractivity. We also establish
 positivity of the `B`-valued quadratic forms of the Gram matrices `E (aᵢ* aⱼ)`, and of their
 centered versions. These are the positivity identities used to construct expectation-GNS
-modules. No faithfulness or trace is assumed.
+modules. No faithfulness or trace is assumed for these results. Finally, a conditional expectation
+is determined by its composition with a faithful functional on `B`.
 
 ## References
 
@@ -99,6 +100,16 @@ theorem map_inclusion (E : CStarConditionalExpectation ι) (b : B) : E (ι b) = 
 /-- Existence of a conditional expectation forces the specified inclusion to be injective. -/
 theorem inclusion_injective (E : CStarConditionalExpectation ι) : Function.Injective ι :=
   Function.LeftInverse.injective E.map_inclusion
+
+/-- A conditional expectation is determined by its composition with an additive map on `B` that is
+faithful, in the sense that it vanishes on `b* b` only for `b = 0`. -/
+theorem eq_of_forall_map_apply_eq {E F : CStarConditionalExpectation ι} {M : Type*}
+    [AddZeroClass M] (τ : B →+ M) (hτ : ∀ b, τ (star b * b) = 0 → b = 0)
+    (h : ∀ a, τ (E a) = τ (F a)) : E = F := by
+  ext a
+  refine sub_eq_zero.1 (hτ _ ?_)
+  rw [mul_sub, sub_eq_add_neg, map_add, ← E.map_mul_left, h, F.map_mul_left, ← map_add,
+    add_neg_cancel, map_zero]
 
 /-- Including the expectation back into the ambient algebra gives an idempotent projection. -/
 theorem isIdempotentElem_inclusion_comp (E : CStarConditionalExpectation ι) :
