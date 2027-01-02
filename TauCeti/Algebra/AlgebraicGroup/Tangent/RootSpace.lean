@@ -390,10 +390,10 @@ theorem mulSupport_pow_finrank_adjointWeightSpace_subset [Nontrivial R] {N : Typ
     (π : H →ₐc[R] MonoidAlgebra R M) (f : M → N) :
     (Function.mulSupport fun α ↦ f α ^ Module.finrank R (adjointWeightSpace π α)) ⊆
       {α | adjointWeightSpace π α ≠ ⊥} := by
-  refine Function.mulSupport_subset_iff.mpr fun α ↦ mt fun h ↦ ?_
-  rw [h, finrank_bot, pow_zero]
+  rw [funext (adjointWeightSpace_eq_weightSpace π)]
+  exact DiagonalizableGroup.mulSupport_pow_finrank_weightSpace_subset _ π.toCoalgHom f
 
-/-- **Evaluation of a product of weights with multiplicities.** A homomorphism `φ` out of the
+/-- **Evaluation of a product of adjoint weights with multiplicities.** A homomorphism `φ` out of the
 character group, for instance the evaluation at a point of `D(M)` followed by an absolute value,
 sends the product of the characters `α ^ rank 𝔤_α` over any set to the product of the
 `φ α ^ rank 𝔤_α`. -/
@@ -401,9 +401,8 @@ theorem map_finprod_mem_pow_finrank_adjointWeightSpace [Nontrivial R] {N : Type*
     (π : H →ₐc[R] MonoidAlgebra R M) (φ : M →* N) (s : Set M) :
     φ (∏ᶠ α ∈ s, α ^ Module.finrank R (adjointWeightSpace π α)) =
       ∏ᶠ α ∈ s, φ α ^ Module.finrank R (adjointWeightSpace π α) := by
-  simp only [← map_pow]
-  exact φ.map_finprod_mem' (((finite_setOf_adjointWeightSpace_ne_bot π).subset
-    (mulSupport_pow_finrank_adjointWeightSpace_subset π fun α ↦ α)).inter_of_right s)
+  rw [funext (adjointWeightSpace_eq_weightSpace π)]
+  exact DiagonalizableGroup.map_finprod_mem_pow_finrank_weightSpace _ π.toCoalgHom φ s
 
 /-- **The set of nontrivial adjoint weights is finite.** The Lie algebra is finitely generated, so
 only finitely many weight submodules are nonzero. -/

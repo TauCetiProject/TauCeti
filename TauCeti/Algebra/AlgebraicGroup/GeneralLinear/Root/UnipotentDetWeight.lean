@@ -73,15 +73,16 @@ theorem unipotentDetWeight_diagonalTorus_fin_two
   have hij : i ≠ j := by
     rintro rfl
     simp at h
-  have hinv : matrixUnitWeight.{u} j i = (matrixUnitWeight i j)⁻¹ :=
-    Multiplicative.toAdd.injective (Finsupp.ext fun a ↦ by simp)
   rw [unipotentDetWeight_diagonalTorus]
   convert Finset.prod_singleton (fun p : Fin 2 × Fin 2 ↦ matrixUnitWeight.{u} p.1 p.2) (i, j)
   ext ⟨a, b⟩
   have hab : (a = i ∧ b = j) ∨ (a = j ∧ b = i) ∨ a = b := by lia
   rcases hab with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | rfl
   · simpa using h
-  · simpa [hinv, hij.symm] using h.le
+  · have hneg : DiagonalizableGroup.pairing (matrixUnitWeight a b) ψ =
+        -DiagonalizableGroup.pairing (matrixUnitWeight b a) ψ := by
+      rw [← matrixUnitWeight_inv b a, DiagonalizableGroup.pairing_inv_left]
+    simpa [hneg, hij.symm] using h.le
   · simpa using fun h₁ h₂ ↦ hij (h₁.symm.trans h₂)
 
 end TauCeti.GeneralLinear

@@ -86,6 +86,12 @@ theorem matrixUnitWeight_self (i : Fin n) : matrixUnitWeight i i = 1 := by
   apply Multiplicative.toAdd.injective
   simp [matrixUnitWeight]
 
+/-- The inverse of the character `e_i - e_j` is `e_j - e_i`. -/
+@[simp]
+theorem matrixUnitWeight_inv (i j : Fin n) :
+    (matrixUnitWeight.{u} i j)⁻¹ = matrixUnitWeight j i :=
+  Multiplicative.toAdd.injective (Finsupp.ext fun a ↦ by simp)
+
 /-- The matrix-unit weight `e_i - e_j` is trivial exactly on the diagonal. -/
 @[simp]
 theorem matrixUnitWeight_eq_one_iff (i j : Fin n) :

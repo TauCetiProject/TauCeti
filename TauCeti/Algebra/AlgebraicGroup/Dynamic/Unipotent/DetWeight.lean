@@ -56,11 +56,13 @@ public section
 
 open TauCeti TauCeti.Cocharacter WithConv
 
-universe u w
+universe u
 
 namespace BialgHom
 
-variable {k H : Type u} {X : Type w} [Field k] [CommRing H] [HopfAlgebra k H]
+section Character
+
+variable {k H X : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
   [Module.Finite k (Bialgebra.CotangentSpace k H)] [CommGroup X]
   (π : H →ₐc[k] MonoidAlgebra k X) (ψ : X →* Multiplicative ℤ)
 
@@ -73,12 +75,19 @@ noncomputable def unipotentDetWeight : X :=
   DiagonalizableGroup.detWeight π.toCoalgHom
     (⨆ χ ∈ {χ | 0 < DiagonalizableGroup.pairing χ ψ}, Derivation.adjointWeightSpace π χ)
 
+/-- The defining formula of `unipotentDetWeight`: it is the determinant weight of the sum of the
+adjoint weight spaces of the characters that pair positively with `ψ`. -/
+theorem unipotentDetWeight_def : π.unipotentDetWeight ψ =
+    DiagonalizableGroup.detWeight π.toCoalgHom
+      (⨆ χ ∈ {χ | 0 < DiagonalizableGroup.pairing χ ψ}, Derivation.adjointWeightSpace π χ) :=
+  (rfl)
+
 /-- `unipotentDetWeight` as a product over the characters that pair positively with `ψ`. -/
 theorem unipotentDetWeight_eq_finprod : π.unipotentDetWeight ψ =
     ∏ᶠ χ ∈ {χ | 0 < DiagonalizableGroup.pairing χ ψ},
       χ ^ Module.finrank k (Derivation.adjointWeightSpace π χ) := by
   have h := funext (Derivation.adjointWeightSpace_eq_weightSpace π)
-  rw [unipotentDetWeight, h]
+  rw [unipotentDetWeight_def, h]
   exact DiagonalizableGroup.detWeight_biSup_weightSpace _ π.toCoalgHom _
 
 /-- `unipotentDetWeight` is the product over any finite set of characters that pair positively with
@@ -167,6 +176,16 @@ theorem unipotentDetWeight_eq_pow_of_subset_pair {a : X}
   rw [π.unipotentDetWeight_eq_prod ψ (s := {a, a ^ 2}) (by simpa using h) (by simp [ha, ha₂]),
     Finset.prod_pair hne, pow_add, pow_mul]
 
+end Character
+
+section AdjointDet
+
+variable {k H : Type u} {X : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
+  [Module.Finite k (Bialgebra.CotangentSpace k H)] [CommGroup X]
+  (π : H →ₐc[k] MonoidAlgebra k X) (ψ : X →* Multiplicative ℤ)
+
+attribute [local instance] Derivation.adjointComodule
+
 /-- **The determinant of a torus point on the Lie algebra of `U(λ)`.** The image in `G` of a
 rational point `t` of `D(X)` lies in `P(λ)` and acts on `Lie U(λ)` with determinant
 `2ρ_P(t) = ∏ χ with ⟨χ, ψ⟩ > 0, χ(t) ^ dim 𝔤_χ`. -/
@@ -192,7 +211,7 @@ theorem unipotentAdjointDet_mapDomain (t : WithConv (MonoidAlgebra k X →ₐ[k]
   have hdet : (Units.coeHom k).comp (DiagonalizableGroup.charOfPoint t.ofConv)
       (DiagonalizableGroup.detWeight π.toCoalgHom D) =
         (DiagonalizableGroup.charOfPoint t.ofConv (π.unipotentDetWeight ψ) : k) := by
-    rw [MonoidHom.comp_apply, Units.coeHom_apply, unipotentDetWeight]
+    rw [MonoidHom.comp_apply, Units.coeHom_apply, unipotentDetWeight_def]
   refine Units.ext ?_
   rw [unipotentAdjointDet_apply, HopfIdeal.val_stabilizerAdjointDet_apply,
     LinearMap.projectiveDet_eq_det, ← LinearMap.det_conj f e.symm, ← hdet]
@@ -216,5 +235,7 @@ theorem unipotentAdjointDet_pointsHom_cocharacter (μ : X →* Multiplicative �
   simp only [hpt, unipotentAdjointDet_mapDomain]
   rw [← DiagonalizableGroup.pointsMulEquiv_apply,
     DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom]
+
+end AdjointDet
 
 end BialgHom
