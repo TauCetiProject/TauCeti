@@ -46,8 +46,12 @@ coordinate maps in the opposite direction.
 
 ## Main results
 
+* `TauCeti.AlgebraicInnerTwist.ext`: the components `G'`, `ψ` and `b` determine a triple.
+* `TauCeti.AlgebraicInnerTwist.isInnerTwist`: the isomorphism `ψ` is an inner twist in the sense of
+  `TauCeti.GaloisPoints.IsInnerTwist`.
 * `TauCeti.AlgebraicInnerTwist.hom_ext`: an isomorphism `(f, g)` is determined by `g`.
 * `TauCeti.AlgebraicInnerTwist.isBasic_mk_cocycle`: the algebraic 1-cocycle `b` is basic.
+* `TauCeti.AlgebraicInnerTwist.smul_newtonPoint`: the Newton point of `b` is fixed by conjugation.
 
 ## Implementation notes
 
@@ -98,6 +102,23 @@ structure AlgebraicInnerTwist (S : GroupExtension Lˣ W (L ≃ₐ[k] L))
 namespace AlgebraicInnerTwist
 
 variable {S : GroupExtension Lˣ W (L ≃ₐ[k] L)} {H : _root_.CommHopfAlgCat.{u} k}
+
+/-- Equality of the three components suffices, even though the isomorphism depends on the form. -/
+@[ext]
+theorem ext {P Q : AlgebraicInnerTwist S H} (h : P.form = Q.form) (hi : HEq P.iso Q.iso)
+    (hc : P.cocycle = Q.cocycle) : P = Q := by
+  cases P
+  cases Q
+  cases h
+  cases eq_of_heq hi
+  cases hc
+  rfl
+
+/-- **The isomorphism `ψ` of a triple `(G', ψ, b)` is an inner twist.** The values of `b` are the
+points in the definition of an inner twist. -/
+theorem isInnerTwist (P : AlgebraicInnerTwist S H) : IsInnerTwist P.iso :=
+  isInnerTwist_iff.mpr <| S.rightHom_surjective.forall.mpr fun w ↦
+    ⟨P.cocycle.toCrossedCocycle w, P.scalarConj_iso w⟩
 
 /-- An isomorphism `(G'₁, ψ₁, b₁) ≅ (G'₂, ψ₂, b₂)`: a pair `(f, g)` of an isomorphism
 `f : G'₁ ≅ G'₂` over `k` and a point `g ∈ G(L)` with `f ∘ ψ₁ = ψ₂ ∘ Ad(g)` and `b₂ = g • b₁`. -/
@@ -229,6 +250,13 @@ theorem isBasic_mk_cocycle [Infinite Lˣ] (P : AlgebraicInnerTwist S H) :
   apply Iso.ext
   rw [← cancel_epi P.iso.hom, Iso.refl_hom, Category.comp_id]
   exact (_root_.CommHopfAlgCat.hom_ext h).symm
+
+/-- The Newton point of `(G', ψ, b)` is fixed by conjugation with the points of `G(L)`, if `L` has
+infinitely many units. The reason is that it is central. -/
+@[simp]
+theorem smul_newtonPoint [Infinite Lˣ] (P : AlgebraicInnerTwist S H) (g : GaloisPoints k H L) :
+    g • P.cocycle.newtonPoint = P.cocycle.newtonPoint :=
+  smul_cocharacter_eq_self_of_isCentralPoint g (AlgebraicH1.isBasic_mk_iff.mp P.isBasic_mk_cocycle)
 
 /-- Isomorphic triples have the same Newton point, if `L` has infinitely many units. -/
 theorem Hom.newtonPoint_eq [Infinite Lˣ] (a : Hom P Q) :

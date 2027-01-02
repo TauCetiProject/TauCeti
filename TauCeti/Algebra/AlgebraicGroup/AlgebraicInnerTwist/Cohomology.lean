@@ -100,6 +100,16 @@ theorem algebraicClass_ofIsCocomm [Coalgebra.IsCocomm k H] (b : AlgebraicCocycle
     (ofIsCocomm b).algebraicClass = .mk b := by
   rw [algebraicClass_def, ofIsCocomm_cocycle]
 
+/-- If `Gal(L/k)` is trivial, the class of `(G, id, ν)` for a central cocharacter `ν` is the class
+of the algebraic 1-cocycle with Newton point `ν`. -/
+@[simp]
+theorem algebraicClass_ofCentralCocharacter [Subsingleton (L ≃ₐ[k] L)]
+    (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L)
+    (hν : HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (WithConv.toConv ν.toAlgHom)) :
+    (ofCentralCocharacter ν hν : AlgebraicInnerTwist S H).algebraicClass =
+      .mk (.ofCocharacter ν) := by
+  rw [algebraicClass_def, ofCentralCocharacter_cocycle]
+
 /-- The class of a pure inner twist in `H¹_alg(W, G(L))` is the image of its class in
 `H¹(Gal(L/k), G(L))`. -/
 @[simp]
@@ -189,7 +199,14 @@ end Commutative
 
 section TrivialGalois
 
-variable [Subsingleton (L ≃ₐ[k] L)] [Infinite Lˣ]
+variable [Subsingleton (L ≃ₐ[k] L)]
+
+/-- Let `Gal(L/k)` be trivial and let `k` be its fixed field, so that `L = k`. Then the group `G'`
+of every triple `(G', ψ, b)` is isomorphic to `G`, because `ψ` is defined over `k`. -/
+theorem nonempty_form_iso (P : AlgebraicInnerTwist S H) : Nonempty (P.form ≅ H) :=
+  ⟨galoisDescendIso P.iso fun σ ↦ by rw [Subsingleton.elim σ 1, BialgHom.scalarConj_one]⟩
+
+variable [Infinite Lˣ]
 
 variable (S H) in
 /-- **Classification for a trivial Galois group.** Let `L` have infinitely many units, let
@@ -207,7 +224,7 @@ noncomputable def isoClassEquivCentralCocharacter :
   left_inv := by
     rintro ⟨P⟩
     refine Quotient.sound (nonempty_iso_iff.mpr ?_)
-    rw [algebraicClass_def, algebraicClass_def]
+    rw [algebraicClass_ofCentralCocharacter, algebraicClass_def]
     exact congrArg AlgebraicH1.mk <| AlgebraicCocycle.newtonPoint_bijective.injective <|
       AlgebraicCocycle.newtonPoint_ofCocharacter _
   right_inv ν := Subtype.ext (by simp)
@@ -226,13 +243,6 @@ theorem isoClassEquivCentralCocharacter_symm_apply
     (isoClassEquivCentralCocharacter S H).symm ν =
       Quotient.mk _ (ofCentralCocharacter ν.val ν.property) :=
   (rfl)
-
-/-- Let `L` have infinitely many units, let `Gal(L/k)` be trivial and let `k` be its fixed field, so
-that `L = k`. Then the group `G'` of every triple `(G', ψ, b)` is isomorphic to `G`. -/
-theorem nonempty_form_iso (P : AlgebraicInnerTwist S H) : Nonempty (P.form ≅ H) := by
-  obtain ⟨e⟩ := Quotient.exact
-    ((isoClassEquivCentralCocharacter S H).symm_apply_apply (Quotient.mk _ P))
-  exact ⟨Hom.iso e.hom⟩
 
 end TrivialGalois
 
@@ -299,12 +309,10 @@ theorem exists_ofPure_eq_iff [DiscreteTopology (L ≃ₐ[k] L)] :
   obtain ⟨c, hc⟩ := AlgebraicCocycle.mem_range_inflate_iff.mpr h
   let z : NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k H L) :=
     CrossedCocycle.nonabelianCocycleEquiv (fun _ _ ↦ by simp) c
-  obtain ⟨form, iso, b, hb⟩ := P
-  obtain rfl : AlgebraicCocycle.inflate S c = b := hc
-  refine ⟨.mk form iso z fun σ ↦ ?_, ?_⟩
+  refine ⟨.mk P.form P.iso z fun σ ↦ ?_, AlgebraicInnerTwist.ext rfl HEq.rfl ?_⟩
   · obtain ⟨w, rfl⟩ := S.rightHom_surjective σ
-    simpa [z] using hb w
+    simpa [z, ← hc] using P.scalarConj_iso w
   · have hz : z.toCrossedCocycle (fun _ _ ↦ by simp) = c := by ext1 σ; simp [z]
-    simp only [ofPure, hz]
+    rw [ofPure_cocycle, hz, hc]
 
 end TauCeti.AlgebraicInnerTwist

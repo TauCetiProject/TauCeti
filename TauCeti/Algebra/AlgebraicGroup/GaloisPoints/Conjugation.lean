@@ -34,8 +34,9 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.conjIso_eq_refl_iff`: `Ad(g)` is trivial exactly when `g` is central.
 * `TauCeti.GaloisPoints.smul_mapOver`: Galois conjugates of the map on points.
 * `TauCeti.GaloisPoints.conjIso_mapOver_hom_comp`: compatibility with homomorphisms over `L`.
-* `TauCeti.GaloisPoints.mapOver_inv_smul`: if `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then
-  `ψ⁻¹` carries the action of `σ` on `G'(L)` to `x ↦ g σ(x) g⁻¹` on `G(L)`.
+* `TauCeti.GaloisPoints.smul_mapOver_hom` and `TauCeti.GaloisPoints.mapOver_inv_smul`: if
+  `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then `ψ` carries `x ↦ g σ(x) g⁻¹` on `G(L)` to the
+  action of `σ` on `G'(L)`, and `ψ⁻¹` carries the action back.
 * `TauCeti.GaloisPoints.scalarConj_hom_eq_iff`: this relation for `ψ` in terms of `ψ⁻¹`.
 * `TauCeti.GaloisPoints.scalarConj_trans_mapIso`: this relation for the composite of `ψ` with an
   isomorphism over `k`.
@@ -283,6 +284,14 @@ theorem conjIso_hom_comp_scalarConj_inv {σ : L ≃ₐ[k] L}
   rw [← cancel_epi e.hom, e.hom_inv_id, ← Category.assoc,
     ← _root_.CommHopfAlgCat.ofHom_hom (e.hom ≫ (conjIso g).hom), ← h,
     ofHom_scalarConj_comp_eq_id e.hom_inv_id]
+
+/-- If an isomorphism `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then `ψ` carries the twisted
+action `x ↦ g σ(x) g⁻¹` on `G(L)` to the action of `σ` on `G'(L)`. -/
+theorem smul_mapOver_hom {σ : L ≃ₐ[k] L}
+    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L}
+    (h : e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom) (x : GaloisPoints k H L) :
+    σ • mapOver e.hom x = mapOver e.hom (g * σ • x * g⁻¹) := by
+  rw [smul_mapOver, h, _root_.CommHopfAlgCat.ofHom_hom, mapOver_comp, mapOver_conjIso_hom]
 
 /-- If an isomorphism `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then `ψ⁻¹` carries the action
 of `σ` on `G'(L)` to the twisted action `x ↦ g σ(x) g⁻¹` on `G(L)`. -/

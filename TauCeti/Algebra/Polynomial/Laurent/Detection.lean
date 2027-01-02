@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.GroupTheory.Exponent
-public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
@@ -15,8 +15,9 @@ import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.Algebra.Polynomial.Laurent.Roots
 import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
-import TauCeti.RingTheory.TensorProduct.Free
+import TauCeti.Algebra.Polynomial.Laurent.TensorProduct
 
 /-!
 # Detecting Laurent polynomials by evaluations
@@ -49,10 +50,10 @@ an exponent, detection says: if the sum takes a constant value `d` at infinitely
 the coefficients with any given exponent `m` sum to `d` when `m = 0` and to `0` otherwise
 (`TauCeti.sum_filter_eq_ite_of_forall_sum_mul_zpow_eq`).
 
-Over a domain, evaluations at an infinite family of units also detect Laurent polynomials with
-coefficients in a free module (`TauCeti.eq_of_forall_rTensor_laurentEval_apply_eq`). If there are
-infinitely many units, all units form such a family
-(`TauCeti.eq_of_forall_rTensor_laurentEval_eq`).
+Evaluations at an infinite family of units of a domain containing `R` also detect Laurent
+polynomials over `R` with coefficients in a torsion-free module
+(`TauCeti.eq_of_forall_rTensor_laurentEval_apply_eq`). If the domain has infinitely many units, all
+units form such a family (`TauCeti.eq_of_forall_rTensor_laurentEval_eq`).
 -/
 
 public section
@@ -215,33 +216,86 @@ theorem sum_filter_eq_ite_of_forall_sum_mul_zpow_eq {K ι : Type*} [Field K] {s 
     congr(($hp).coeff m)
 
 open TensorProduct in
+/-- Let an element `∑ Tⁿ ⊗ mₙ` of `R[T;T⁻¹] ⊗[R] M` be evaluated at an infinite family of units of
+an `R`-algebra `A` contained in a domain `F`. Then the values determine the elements `ψ(mₙ)` of `F`
+for every linear map `ψ : M → F`. -/
+private theorem map_laurentTensorCoeff_eq_of_forall_rTensor_laurentEval_apply_eq
+    {R A F M ι : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing F] [NoZeroDivisors F]
+    [Algebra R F] [Algebra A F] [IsScalarTower R A F] [AddCommMonoid M] [Module R M]
+    (hF : Function.Injective (algebraMap A F)) (ψ : M →ₗ[R] F) (u : ι → Aˣ)
+    (hu : Set.Infinite (Set.range u)) {s t : LaurentPolynomial R ⊗[R] M}
+    (h : ∀ i, (laurentEval (R := R) (u i)).toLinearMap.rTensor M s =
+      (laurentEval (R := R) (u i)).toLinearMap.rTensor M t) (n : ℤ) :
+    ψ (laurentTensorCoeff R M s n) = ψ (laurentTensorCoeff R M t n) := by
+  -- The Laurent polynomial over `F` with the coefficients `ψ(mₙ)`.
+  let P : R[T;T⁻¹] ⊗[R] M →ₗ[R] F[T;T⁻¹] :=
+    (AddMonoidAlgebra.coeffLinearEquiv R).symm.toLinearMap ∘ₗ
+      Finsupp.mapRange.linearMap ψ ∘ₗ (laurentTensorCoeff R M).toLinearMap
+  have hP (x) : (P x).coeff n = ψ (laurentTensorCoeff R M x n) := by simp [P]
+  let v (i : ι) : Fˣ := (u i).map (algebraMap A F)
+  have hv : (Set.range v).Infinite := by
+    have := hu.image (Units.map_injective (f := (algebraMap A F : A →* F)) hF).injOn
+    rwa [← Set.range_comp] at this
+  -- The value of `P x` at the image of `u i` is a function of the value of `x` at `u i`.
+  have hev (i : ι) (x) : eval₂ (RingHom.id F) (v i) (P x) =
+      LinearMap.mul' R F (TensorProduct.map (IsScalarTower.toAlgHom R A F).toLinearMap ψ
+        ((laurentEval (R := R) (u i)).toLinearMap.rTensor M x)) := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul p m =>
+      induction p using LaurentPolynomial.induction_on' with
+      | add p q hp hq => simp only [add_tmul, map_add, hp, hq]
+      | C_mul_T n a =>
+        have hPT : P ((C a * T n) ⊗ₜ m) = C (a • ψ m) * T n := by
+          ext k
+          by_cases hk : k = n <;> simp [P, coeff_C_mul, hk]
+        rw [hPT, eval₂_C_mul_T]
+        simp [v, ← map_zpow, Algebra.smul_def, ← IsScalarTower.algebraMap_apply, mul_right_comm]
+  have hst : P s = P t := RingHom.laurent_eval₂_family_injective (RingHom.id F)
+    Function.injective_id v hv (funext fun i ↦ by simp only [hev, h])
+  rw [← hP, ← hP, hst]
+
+open TensorProduct in
 /-- **Evaluations at an infinite family of units detect Laurent polynomials with coefficients in a
-free module**: over a domain `R`, an element of `R[T;T⁻¹] ⊗[R] M` is determined by its values in
-`R ⊗[R] M` at a family of units of `R` with infinite range. The index type need not be countable,
-and the family need not be injective. -/
-theorem eq_of_forall_rTensor_laurentEval_apply_eq {R M ι : Type*} [CommRing R] [NoZeroDivisors R]
-    [AddCommMonoid M] [Module R M] [Module.Free R M] (u : ι → Rˣ) (hu : Set.Infinite (Set.range u))
+torsion-free module**: if `A` is a domain containing `R`, an element of `R[T;T⁻¹] ⊗[R] M` is
+determined by its values in `A ⊗[R] M` at a family of units of `A` with infinite range. The index
+type need not be countable, and the family need not be injective. -/
+theorem eq_of_forall_rTensor_laurentEval_apply_eq {R A M ι : Type*} [CommRing R] [CommRing A]
+    [NoZeroDivisors A] [Algebra R A] [AddCommMonoid M] [Module R M] [Module.IsTorsionFree R M]
+    (hA : Function.Injective (algebraMap R A)) (u : ι → Aˣ) (hu : Set.Infinite (Set.range u))
     {s t : LaurentPolynomial R ⊗[R] M}
     (h : ∀ i, (laurentEval (R := R) (u i)).toLinearMap.rTensor M s =
       (laurentEval (R := R) (u i)).toLinearMap.rTensor M t) : s = t := by
-  let b := Module.Free.chooseBasis R M
-  refine (Algebra.TensorProduct.basis (LaurentPolynomial R) b).ext_elem fun j ↦ ?_
-  refine RingHom.laurent_eval₂_family_injective (RingHom.id R) Function.injective_id u hu
-    (funext fun i ↦ ?_)
-  have hi := congrArg (fun x ↦ (Algebra.TensorProduct.basis R b).repr x j) (h i)
-  simpa only [Algebra.TensorProduct.basis_repr_rTensor, laurentEval_eq_eval₂,
-    Algebra.algebraMap_self] using hi
+  have : Nontrivial A := by
+    obtain ⟨a, _, b, _, hab⟩ := hu.nontrivial
+    exact ⟨a, b, Units.val_injective.ne hab⟩
+  have : IsDomain A := NoZeroDivisors.to_isDomain A
+  have : IsDomain R := hA.isDomain (algebraMap R A)
+  let K := FractionRing R
+  let F := FractionRing A
+  have hF : Function.Injective (algebraMap A F) := IsFractionRing.injective A F
+  have hRF : Function.Injective (Algebra.ofId R F) := by
+    have h := hF.comp hA
+    rwa [← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq] at h
+  let g : K →ₐ[R] F := IsFractionRing.liftAlgHom hRF
+  let b := Module.Free.chooseBasis K (K ⊗[R] M)
+  refine (laurentTensorCoeff R M).injective (Finsupp.ext fun n ↦ ?_)
+  refine Module.IsTorsionFree.mk_one_injective_of_isFractionRing (R := R) K <|
+    b.ext_elem fun j ↦ g.injective ?_
+  exact map_laurentTensorCoeff_eq_of_forall_rTensor_laurentEval_apply_eq hF
+    (g.toLinearMap ∘ₗ (b.coord j).restrictScalars R ∘ₗ TensorProduct.mk R K M 1) u hu h n
 
 open TensorProduct in
-/-- **Evaluations at units detect Laurent polynomials with coefficients in a free module**: over a
-domain `R` with infinitely many units, an element of `R[T;T⁻¹] ⊗[R] M` is determined by its values
-in `R ⊗[R] M` at the units of `R`. -/
-theorem eq_of_forall_rTensor_laurentEval_eq {R M : Type*} [CommRing R] [NoZeroDivisors R]
-    [Infinite Rˣ] [AddCommMonoid M] [Module R M] [Module.Free R M]
+/-- **Evaluations at units detect Laurent polynomials with coefficients in a torsion-free module**:
+if `A` is a domain containing `R` with infinitely many units, an element of `R[T;T⁻¹] ⊗[R] M` is
+determined by its values in `A ⊗[R] M` at the units of `A`. -/
+theorem eq_of_forall_rTensor_laurentEval_eq {R A M : Type*} [CommRing R] [CommRing A]
+    [NoZeroDivisors A] [Infinite Aˣ] [Algebra R A] [AddCommMonoid M] [Module R M]
+    [Module.IsTorsionFree R M] (hA : Function.Injective (algebraMap R A))
     {s t : LaurentPolynomial R ⊗[R] M}
-    (h : ∀ z : Rˣ, (laurentEval (R := R) z).toLinearMap.rTensor M s =
+    (h : ∀ z : Aˣ, (laurentEval (R := R) z).toLinearMap.rTensor M s =
       (laurentEval (R := R) z).toLinearMap.rTensor M t) : s = t :=
-  eq_of_forall_rTensor_laurentEval_apply_eq id
+  eq_of_forall_rTensor_laurentEval_apply_eq hA id
     (Set.infinite_range_of_injective Function.injective_id) h
 
 end TauCeti

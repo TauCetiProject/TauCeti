@@ -65,21 +65,19 @@ variable {k : Type u} [Field k] {L : Type u} [Field L] [Algebra k L] {W : Type*}
 action on `G'(L)`, where `w` maps to `σ`. -/
 theorem smul_mapOver_iso_hom (w : W) (g : GaloisPoints k H L) :
     S.rightHom w • mapOver P.iso.hom g = mapOver P.iso.hom
-      (P.cocycle.toCrossedCocycle w * S.rightHom w • g * (P.cocycle.toCrossedCocycle w)⁻¹) := by
-  rw [smul_mapOver, P.scalarConj_iso, _root_.CommHopfAlgCat.ofHom_hom, mapOver_comp,
-    mapOver_conjIso_hom]
+      (P.cocycle.toCrossedCocycle w * S.rightHom w • g * (P.cocycle.toCrossedCocycle w)⁻¹) :=
+  smul_mapOver_hom (P.scalarConj_iso w) g
 
 /-- A point `g ∈ G(L)` stabilizes `b` exactly when `ψ(g)` is fixed by the Galois group, if `L` has
 infinitely many units. -/
 theorem mapOver_iso_hom_mem_fixedPoints_iff [Infinite Lˣ] {g : GaloisPoints k H L} :
     mapOver P.iso.hom g ∈ FixedPoints.subgroup (L ≃ₐ[k] L) (GaloisPoints k P.form L) ↔
       g ∈ MulAction.stabilizer (GaloisPoints k H L) P.cocycle := by
-  have hinj : Function.Injective (mapOver P.iso.hom) :=
-    Function.LeftInverse.injective (mapOver_inv_mapOver_hom P.iso)
   rw [FixedPoints.mem_subgroup, S.rightHom_surjective.forall, MulAction.mem_stabilizer_iff,
     ← AlgebraicCocycle.toCrossedCocycle_injective.eq_iff, CrossedCocycle.ext_iff]
   refine forall_congr' fun w ↦ ?_
-  rw [smul_mapOver_iso_hom, hinj.eq_iff, mul_inv_eq_iff_eq_mul, eq_comm,
+  rw [smul_mapOver_iso_hom, ← mapOverEquiv_apply, ← mapOverEquiv_apply,
+    (mapOverEquiv P.iso).injective.eq_iff, mul_inv_eq_iff_eq_mul, eq_comm,
     AlgebraicCocycle.toCrossedCocycle_smul, CrossedCocycle.smul_apply, mul_inv_eq_iff_eq_mul]
   simp
 
@@ -123,23 +121,24 @@ of `Gal(L/k)`, for instance if `L/k` is a Galois extension of infinite fields, `
 isomorphism from the stabilizer of `b` in `G(L)` to `G'(k)`. -/
 noncomputable def stabilizerEquiv :
     MulAction.stabilizer (GaloisPoints k H L) P.cocycle ≃* WithConv (P.form →ₐ[k] k) :=
-  MulEquiv.trans (N := FixedPoints.subgroup (L ≃ₐ[k] L) (GaloisPoints k P.form L))
-    { toFun g := ⟨mapOver P.iso.hom g, P.mapOver_iso_hom_mem_fixedPoints_iff.mpr g.property⟩
-      invFun x := ⟨mapOver P.iso.inv x, P.mapOver_iso_hom_mem_fixedPoints_iff.mp <| by
-        rw [mapOver_hom_mapOver_inv]
-        exact x.property⟩
-      left_inv g := Subtype.ext (mapOver_inv_mapOver_hom P.iso g)
-      right_inv x := Subtype.ext (mapOver_hom_mapOver_inv P.iso x)
-      map_mul' g h := Subtype.ext (map_mul (mapOver P.iso.hom) (g : GaloisPoints k H L) h) }
-    (fixedPointsEquiv k P.form L).symm
+  have h : (MulAction.stabilizer (GaloisPoints k H L) P.cocycle).map
+      (mapOverEquiv P.iso : GaloisPoints k H L →* GaloisPoints k P.form L) =
+        FixedPoints.subgroup (L ≃ₐ[k] L) (GaloisPoints k P.form L) := by
+    ext x
+    rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, mapOverEquiv_symm,
+      mapOverEquiv_apply, Iso.symm_hom, ← mapOver_iso_hom_mem_fixedPoints_iff,
+      mapOver_hom_mapOver_inv]
+  ((mapOverEquiv P.iso).subgroupMap _).trans <|
+    (MulEquiv.subgroupCongr h).trans (fixedPointsEquiv k P.form L).symm
 
 /-- The rational point of `G'` corresponding to `g ∈ J_b(k)` is `ψ(g)`. -/
 @[simp]
 theorem ofRational_stabilizerEquiv
     (g : MulAction.stabilizer (GaloisPoints k H L) P.cocycle) :
     ofRational k P.form L (P.stabilizerEquiv g) = mapOver P.iso.hom g := by
-  rw [stabilizerEquiv, MulEquiv.trans_apply, ofRational_fixedPointsEquiv_symm, MulEquiv.coe_mk,
-    Equiv.coe_fn_mk]
+  rw [stabilizerEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    ofRational_fixedPointsEquiv_symm, MulEquiv.subgroupCongr_apply, MulEquiv.coe_subgroupMap_apply,
+    mapOverEquiv_apply]
 
 /-- The element of `J_b(k)` corresponding to a rational point `x` of `G'` is `ψ⁻¹(x)`. -/
 @[simp]
