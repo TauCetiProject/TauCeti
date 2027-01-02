@@ -43,6 +43,10 @@ def actionChainMap (f : dgCycles R X Y) :
     M.toEnrichedFunctor.obj (op Y) ⟶ M.toEnrichedFunctor.obj (op X) :=
   M.toEnrichedFunctor.cycleChainMap (opDGCycle f)
 
+/-- The right action is the chain map assigned to the opposite cycle. -/
+theorem actionChainMap_def (f : dgCycles R X Y) :
+    actionChainMap R M f = M.toEnrichedFunctor.cycleChainMap (opDGCycle f) := (rfl)
+
 /-- The zero arrow acts by the zero chain map. -/
 @[simp]
 theorem actionChainMap_zero : actionChainMap R M (0 : dgCycles R X Y) = 0 := by

@@ -28,8 +28,6 @@ bilinear pairing `V × W → A` and as an intertwining map `W → V^∨`. Applie
 
 * `Representation.smoothDual ρ`: the smooth dual `V^∨`, the smooth vectors of `ρ.dual`.
 * `Representation.IntertwiningMap.smoothDualMap f`: for `f : V → W`, the transpose `W^∨ → V^∨`.
-* `Representation.intertwiningMapSmoothDualEquiv`: for smooth `V`, intertwining maps `V → W^∨` are
-  the intertwining maps `V → W^*`.
 * `Representation.smoothDualHomEquiv`: for smooth `V` and `W`, `Hom_G(V, W^∨) ≃ Hom_G(W, V^∨)`.
 * `Representation.smoothDualEval ρ`: for smooth `V`, the evaluation map `V → V^∨∨`.
 
@@ -161,35 +159,14 @@ end SmoothDualMap
 
 section Hom
 
-/-- For smooth `V`, an intertwining map `V → W^∨` is the same as an intertwining map `V → W^*`:
-the image of a smooth vector is smooth. -/
-def intertwiningMapSmoothDualEquiv [IsSmooth ρ] :
-    IntertwiningMap ρ σ.smoothDual ≃ₗ[A] IntertwiningMap ρ σ.dual where
-  toFun f := σ.dual.smoothVectors.subtype.comp f
-  invFun f := f.codRestrict σ.dual.smoothVectors fun v ↦
-    f.apply_mem_smoothVectors (IsSmooth.mem_smoothVectors v)
-  map_add' _ _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ by simp
-  map_smul' _ _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ by simp
-  left_inv _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ Subtype.ext (by simp)
-  right_inv _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ by simp
-
-@[simp]
-theorem intertwiningMapSmoothDualEquiv_apply [IsSmooth ρ] (f : IntertwiningMap ρ σ.smoothDual)
-    (v : V) : intertwiningMapSmoothDualEquiv f v = f v := by
-  simp [intertwiningMapSmoothDualEquiv]
-
-@[simp]
-theorem intertwiningMapSmoothDualEquiv_symm_apply_coe [IsSmooth ρ] (f : IntertwiningMap ρ σ.dual)
-    (v : V) : (intertwiningMapSmoothDualEquiv.symm f v : Dual A W) = f v := by
-  simp [intertwiningMapSmoothDualEquiv]
-
 variable (ρ σ) in
 /-- **Duality for intertwining maps into smooth duals.** For smooth representations `V` and `W`,
 `Hom_G(V, W^∨) ≃ Hom_G(W, V^∨)`, both sides being the `G`-invariant bilinear pairings `V × W → A`:
 `f` corresponds to `w ↦ (v ↦ f v w)`. -/
 def smoothDualHomEquiv [IsSmooth ρ] [IsSmooth σ] :
     IntertwiningMap ρ σ.smoothDual ≃ₗ[A] IntertwiningMap σ ρ.smoothDual :=
-  intertwiningMapSmoothDualEquiv ≪≫ₗ dualHomEquiv ρ σ ≪≫ₗ intertwiningMapSmoothDualEquiv.symm
+  (IntertwiningMap.liftSmoothVectorsEquiv ρ σ.dual).symm ≪≫ₗ dualHomEquiv ρ σ ≪≫ₗ
+    IntertwiningMap.liftSmoothVectorsEquiv σ ρ.dual
 
 @[simp]
 theorem smoothDualHomEquiv_apply_coe [IsSmooth ρ] [IsSmooth σ]

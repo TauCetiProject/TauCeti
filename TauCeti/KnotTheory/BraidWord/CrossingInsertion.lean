@@ -9,7 +9,7 @@ public import TauCeti.KnotTheory.BraidWord.ClosingArcs
 public import TauCeti.KnotTheory.PDCode.Jones.Skein
 public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.Equivalence
 import TauCeti.Logic.Equiv.Fin.Rotate
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # A braid letter as a crossing insertion
