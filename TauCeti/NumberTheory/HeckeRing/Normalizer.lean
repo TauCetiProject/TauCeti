@@ -129,8 +129,8 @@ is central in the Hecke ring of `(Δ, Γ)`. -/
 theorem single_mem_center [IsHeckeTriple Δ Γ Γ] (R : Type*) [Semiring R] {z : Δ}
     (hz : z ∈ Submonoid.center Δ) :
     single R (HeckeCoset.mk Γ Γ z) 1 ∈ Submonoid.center (𝕋 Δ Γ R) := by
-  have hzΓ := Subgroup.coe_mem_normalizer_of_mem_center
-    (IsHeckeTriple.left_le (Δ := Δ) (H₁ := Γ) Γ) hz
+  have hzΓ : (z : G) ∈ Subgroup.normalizer (Γ : Set G) :=
+    Subgroup.coe_mem_normalizer_of_mem_center (IsHeckeTriple.left_le (Δ := Δ) (H₁ := Γ) Γ) hz
   refine Submonoid.mem_center_iff.2 fun f ↦ ?_
   induction f using induction_linear with
   | h0 => exact (Commute.zero_left _).eq

@@ -58,8 +58,10 @@ theorem map_units_mul_inv_cancel_left (f : F) (u : Mˣ) (x : N) : f ↑u * (f �
 `f : M → N` with `f a` a unit. -/
 noncomputable def IsUnit.powersHom {f : F} {a : M} (ha : IsUnit (f a)) :
     Submonoid.powers a →* Nˣ :=
-  IsUnit.liftRight ((f : M →* N).comp (Submonoid.powers a).subtype) fun s ↦
-    Submonoid.powers_le (P := (IsUnit.submonoid N).comap f).2 ha s.property
+  IsUnit.liftRight ((f : M →* N).comp (Submonoid.powers a).subtype) <| by
+    rintro ⟨_, n, rfl⟩
+    simpa only [MonoidHom.coe_comp, MonoidHom.coe_ofClass, Function.comp_apply,
+      Submonoid.coe_subtype, map_pow] using ha.pow n
 
 /-- `IsUnit.powersHom` is the restriction of the given homomorphism to the powers of `a`. -/
 @[simp]

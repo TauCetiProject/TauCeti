@@ -377,6 +377,16 @@ theorem coe_oreLocalizationAlgEquiv [IsHeckeTriple (K.toSubmonoid ⊔ Δ.map φ)
       h.oreLocalizationRingEquiv R hN hNM hΔ hz hpow :=
   (rfl)
 
+/-- The inverses of `oreLocalizationAlgEquiv` and `oreLocalizationRingEquiv` are the same map. -/
+@[simp]
+theorem coe_oreLocalizationAlgEquiv_symm [IsHeckeTriple (K.toSubmonoid ⊔ Δ.map φ) K K]
+    [OreSet (Submonoid.powers (HeckeCosetModule.single R (HeckeCoset.mk K K
+      ⟨φ z, Submonoid.mem_sup_right (Submonoid.mem_map_of_mem φ z.property)⟩) 1 :
+        𝕋 (K.toSubmonoid ⊔ Δ.map φ) K R))] (h : K.HasIwahoriFactorization N N' φ) :
+    ⇑(h.oreLocalizationAlgEquiv R hN hNM hΔ hz hpow).symm =
+      (h.oreLocalizationRingEquiv R hN hNM hΔ hz hpow).symm :=
+  (rfl)
+
 variable [IsHeckeTriple Δ' K K]
   (hΔ' : Δ.map φ ≤ Δ') (hu : IsUnit (HeckeCosetModule.single R (HeckeCoset.mk K K
     ⟨φ z, hΔ' (Submonoid.mem_map_of_mem φ z.property)⟩) 1 : 𝕋 Δ' K R))

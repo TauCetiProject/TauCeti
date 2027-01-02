@@ -325,6 +325,14 @@ theorem coe_oreLocalizationAlgEquiv
       oreLocalizationRingEquiv R hΔ hz hzi hpow :=
   (rfl)
 
+/-- The inverses of `oreLocalizationAlgEquiv` and `oreLocalizationRingEquiv` are the same map. -/
+@[simp]
+theorem coe_oreLocalizationAlgEquiv_symm
+    [OreSet (Submonoid.powers (single R (HeckeCoset.mk H H z) 1 : 𝕋 Δ₁ H R))] :
+    ⇑(oreLocalizationAlgEquiv (H := H) R hΔ hz hzi hpow).symm =
+      (oreLocalizationRingEquiv R hΔ hz hzi hpow).symm :=
+  (rfl)
+
 variable {A : Type*} [Semiring A] [Algebra R A] (f : 𝕋 Δ₁ H R →ₐ[R] A)
   (hf : IsUnit (f (single R (HeckeCoset.mk H H z) 1)))
 
