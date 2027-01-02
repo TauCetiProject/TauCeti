@@ -24,8 +24,9 @@ in every characteristic.
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.HasRootDatum.lieEquiv`: the decomposition of `Lie G` into `Lie T` and
-  the root spaces, as a linear equivalence that depends on a trivialization of every root space.
+* `TauCeti.SplitMaximalTorus.HasRootDatum.lieLinearEquiv`: the decomposition of `Lie G` into
+  `Lie T` and the root spaces, as a linear equivalence that depends on a trivialization of every
+  root space.
 
 ## Main results
 
@@ -93,63 +94,59 @@ include h in
 private theorem lieMap_surjective : Function.Surjective (lieMap e) := by
   -- As in `lieMap_injective`.
   let := Classical.decEq (SplitTorus.characterGroup (ULift.{u} (Fin r)))
+  have hsup := Derivation.iSup_adjointWeightSpace_eq_sup_iSup T.coordinateMap.hom
+    h.nontrivialAdjointWeights_subset_range_root fun _ ↦ True
+  simp only [iSup_true] at hsup
   rw [← LinearMap.range_eq_top, eq_top_iff,
-    ← (Derivation.isInternal_adjointWeightSpace T.coordinateMap.hom).submodule_iSup_eq_top]
-  refine iSup_le fun χ ↦ ?_
-  by_cases h1 : χ = 1
-  · rw [h1, h.adjointWeightSpace_one,
-      ← BialgHom.range_tangentVector (X := ULift.{u} (Fin r) →₀ ℤ)]
-    rintro _ ⟨c, rfl⟩
+    ← (Derivation.isInternal_adjointWeightSpace T.coordinateMap.hom).submodule_iSup_eq_top, hsup,
+    h.adjointWeightSpace_one, ← BialgHom.range_tangentVector (X := ULift.{u} (Fin r) →₀ ℤ)]
+  refine sup_le ?_ (iSup_le fun i x hx ↦ ?_)
+  · rintro _ ⟨c, rfl⟩
     exact ⟨(c, 0), by simp [lieMap]⟩
-  by_cases h0 : Derivation.adjointWeightSpace T.coordinateMap.hom χ = ⊥
-  · exact h0.le.trans bot_le
-  obtain ⟨i, rfl⟩ := h.nontrivialAdjointWeights_subset_range_root
-    (Derivation.mem_nontrivialAdjointWeights.mpr ⟨h1, h0⟩)
-  intro x hx
-  exact ⟨(0, Finsupp.single i ((e i).symm ⟨x, hx⟩)), by simp [lieMap]⟩
+  · exact ⟨(0, Finsupp.single i ((e i).symm ⟨x, hx⟩)), by simp [lieMap]⟩
 
 /-- **The decomposition of `Lie G`** for a split maximal torus `T` with a root datum: `Lie G` is the
 direct sum of `Lie T` and the root spaces. Let `e i` be a trivialization of the root space of `α_i`
 for every `i`. A pair `(c, a)` of an additive map `c` on the characters of `T` and a finitely
 supported family `a` of scalars is sent to the sum of the tangent vector of `T` that differentiates
 each character `x` to `c x` and of the vectors `e i (a i)`. -/
-noncomputable def lieEquiv : (((ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) × (ι →₀ R)) ≃ₗ[R]
+noncomputable def lieLinearEquiv : (((ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) × (ι →₀ R)) ≃ₗ[R]
     Dual R (Bialgebra.CotangentSpace R H) :=
   .ofBijective (lieMap e) ⟨lieMap_injective e, h.lieMap_surjective e⟩
 
-theorem lieEquiv_apply (x : ((ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) × (ι →₀ R)) :
-    h.lieEquiv e x =
+theorem lieLinearEquiv_apply (x : ((ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) × (ι →₀ R)) :
+    h.lieLinearEquiv e x =
       BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom x.1 +
         x.2.sum fun i a ↦ (e i a : Dual R (Bialgebra.CotangentSpace R H)) :=
   (rfl)
 
 /-- On the first factor, the decomposition is the inclusion of `Lie T`. -/
 @[simp]
-theorem lieEquiv_apply_mk_zero (c : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) :
-    h.lieEquiv e (c, 0) =
+theorem lieLinearEquiv_apply_mk_zero (c : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) :
+    h.lieLinearEquiv e (c, 0) =
       BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom c := by
-  simp [lieEquiv_apply]
+  simp [lieLinearEquiv_apply]
 
 /-- On the coordinate of index `i`, the decomposition is the trivialization of the root space of
 `α_i`. -/
 @[simp]
-theorem lieEquiv_apply_zero_single (i : ι) (a : R) :
-    h.lieEquiv e (0, Finsupp.single i a) = e i a := by
-  simp [lieEquiv_apply]
+theorem lieLinearEquiv_apply_zero_single (i : ι) (a : R) :
+    h.lieLinearEquiv e (0, Finsupp.single i a) = e i a := by
+  simp [lieLinearEquiv_apply]
 
 /-- The tangent vectors of `T` have no component in the root spaces. -/
 @[simp]
-theorem lieEquiv_symm_tangentVector (c : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) :
-    (h.lieEquiv e).symm
+theorem lieLinearEquiv_symm_tangentVector (c : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) :
+    (h.lieLinearEquiv e).symm
       (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom c) = (c, 0) := by
   simp [LinearEquiv.symm_apply_eq]
 
 /-- A vector of the root space of `α_i` has its coordinate under `e i` at `i`, and zero
 elsewhere. -/
 @[simp]
-theorem lieEquiv_symm_coe (i : ι)
+theorem lieLinearEquiv_symm_coe (i : ι)
     (x : Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i))) :
-    (h.lieEquiv e).symm (x : Dual R (Bialgebra.CotangentSpace R H)) =
+    (h.lieLinearEquiv e).symm (x : Dual R (Bialgebra.CotangentSpace R H)) =
       (0, Finsupp.single i ((e i).symm x)) := by
   simp [LinearEquiv.symm_apply_eq]
 
@@ -162,7 +159,7 @@ theorem free_cotangentSpace : Module.Free R (Bialgebra.CotangentSpace R H) := by
   · exact .of_subsingleton' ..
   have := h.finite_index
   have : Module.Free R (Dual R (Bialgebra.CotangentSpace R H)) :=
-    .of_equiv (h.lieEquiv fun i ↦ (h.nonempty_linearEquiv_adjointWeightSpace_root i).some)
+    .of_equiv (h.lieLinearEquiv fun i ↦ (h.nonempty_linearEquiv_adjointWeightSpace_root i).some)
   exact .of_equiv (evalEquiv R (Bialgebra.CotangentSpace R H)).symm
 
 /-- **The rank of the cotangent space at the identity**, and so of `Lie G`, is the rank of the torus
@@ -173,7 +170,7 @@ theorem finrank_cotangentSpace [Nontrivial R] :
   have := Fintype.ofFinite ι
   have := h.free_cotangentSpace
   rw [← Module.finrank_linearMap_self R R (Bialgebra.CotangentSpace R H),
-    ← (h.lieEquiv fun i ↦ (h.nonempty_linearEquiv_adjointWeightSpace_root i).some).finrank_eq,
+    ← (h.lieLinearEquiv fun i ↦ (h.nonempty_linearEquiv_adjointWeightSpace_root i).some).finrank_eq,
     finrank_prod, ← (Finsupp.llift R ℤ R (ULift.{u} (Fin r))).finrank_eq]
   simp
 

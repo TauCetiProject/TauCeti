@@ -16,8 +16,9 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.HasRootDatum
 Let `T` be a split maximal torus in an affine group `G` of finite type over a commutative ring `R`,
 with a system of root groups, and suppose that the cotangent space of `G` at the identity is
 projective. Then `Lie G` is the direct sum of `Lie T` and the lines spanned by the root vectors
-`X_i`. This is the decomposition `TauCeti.SplitMaximalTorus.HasRootDatum.lieEquiv` of `Lie G` into
-`Lie T` and the root spaces, for the trivializations of the root spaces given by the root groups.
+`X_i`. This is the decomposition `TauCeti.SplitMaximalTorus.HasRootDatum.lieLinearEquiv` of `Lie G`
+into `Lie T` and the root spaces, for the trivializations of the root spaces given by the root
+groups.
 
 The rank of `Lie G` and the relative dimension of `G` need only the root datum of `T`: see
 `TauCeti.SplitMaximalTorus.HasRootDatum.finrank_cotangentSpace` and
@@ -26,8 +27,9 @@ The rank of `Lie G` and the relative dimension of `G` need only the root datum o
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.RootGroups.lieEquiv`: the decomposition `Lie G = Lie T ⊕ ⨁ i, R X_i`,
-  as a linear equivalence that gives the coordinates of a vector of `Lie G`.
+* `TauCeti.SplitMaximalTorus.RootGroups.lieLinearEquiv`: the decomposition
+  `Lie G = Lie T ⊕ ⨁ i, R X_i`, as a linear equivalence that gives the coordinates of a vector of
+  `Lie G`.
 
 ## References
 
@@ -54,44 +56,44 @@ variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →�
 `Lie G = Lie T ⊕ ⨁ i, R X_i`. A pair `(c, a)` of an additive map `c` on the characters of `T` and
 a finitely supported family `a` of scalars is sent to the sum of the tangent vector of `T` that
 differentiates each character `x` to `c x` and of the multiples `a i • X_i` of the root vectors. -/
-noncomputable def lieEquiv : (((ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) × (ι →₀ R)) ≃ₗ[R]
+noncomputable def lieLinearEquiv : (((ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) × (ι →₀ R)) ≃ₗ[R]
     Dual R (Bialgebra.CotangentSpace R H) :=
-  D.hasRootDatum.lieEquiv D.rootSpaceEquiv
+  D.hasRootDatum.lieLinearEquiv D.rootSpaceEquiv
 
-theorem lieEquiv_apply (x : ((ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) × (ι →₀ R)) :
-    D.lieEquiv x =
+theorem lieLinearEquiv_apply (x : ((ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) × (ι →₀ R)) :
+    D.lieLinearEquiv x =
       BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom x.1 +
         Finsupp.linearCombination R
           (fun i ↦ Derivation.cotangentLinearEquiv.symm (D.rootVector i)) x.2 := by
-  rw [lieEquiv, HasRootDatum.lieEquiv_apply, Finsupp.linearCombination_apply]
+  rw [lieLinearEquiv, HasRootDatum.lieLinearEquiv_apply, Finsupp.linearCombination_apply]
   exact congrArg _ (Finsupp.sum_congr fun i _ ↦ D.coe_rootSpaceEquiv_apply i _)
 
 /-- On the first factor, the decomposition is the inclusion of `Lie T`. -/
 @[simp]
-theorem lieEquiv_apply_mk_zero (c : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) :
-    D.lieEquiv (c, 0) =
+theorem lieLinearEquiv_apply_mk_zero (c : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) :
+    D.lieLinearEquiv (c, 0) =
       BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom c := by
-  simp [lieEquiv_apply]
+  simp [lieLinearEquiv_apply]
 
 /-- On the coordinate of index `i`, the decomposition gives the multiples of the root vector
 `X_i`. -/
 @[simp]
-theorem lieEquiv_apply_zero_single (i : ι) (a : R) :
-    D.lieEquiv (0, Finsupp.single i a) =
+theorem lieLinearEquiv_apply_zero_single (i : ι) (a : R) :
+    D.lieLinearEquiv (0, Finsupp.single i a) =
       a • Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
-  simp [lieEquiv_apply]
+  simp [lieLinearEquiv_apply]
 
 /-- The tangent vectors of `T` have no component along the root vectors. -/
 @[simp]
-theorem lieEquiv_symm_tangentVector (c : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) :
-    D.lieEquiv.symm
+theorem lieLinearEquiv_symm_tangentVector (c : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) :
+    D.lieLinearEquiv.symm
       (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom c) = (c, 0) := by
   simp [LinearEquiv.symm_apply_eq]
 
 /-- The root vector `X_i` has the coordinate `1` at `i` and zero elsewhere. -/
 @[simp]
-theorem lieEquiv_symm_rootVector (i : ι) :
-    D.lieEquiv.symm (Derivation.cotangentLinearEquiv.symm (D.rootVector i)) =
+theorem lieLinearEquiv_symm_rootVector (i : ι) :
+    D.lieLinearEquiv.symm (Derivation.cotangentLinearEquiv.symm (D.rootVector i)) =
       (0, Finsupp.single i 1) := by
   simp [LinearEquiv.symm_apply_eq]
 

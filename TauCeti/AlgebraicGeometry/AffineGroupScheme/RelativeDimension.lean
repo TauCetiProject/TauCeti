@@ -48,8 +48,7 @@ theorem smoothOfRelativeDimension_hopfSpec_iff {R : Type u} [CommRing R]
     SmoothOfRelativeDimension n ((hopfSpec (CommRingCat.of R)).obj (op H)).X.hom ↔
       Algebra.Smooth R H ∧
         ∀ p : PrimeSpectrum R, Module.rankAtStalk (Bialgebra.CotangentSpace R H) p = n := by
-  rw [hopfSpec_obj_X_hom, MorphismProperty.cancel_left_of_respectsIso
-      (P := @SmoothOfRelativeDimension n) (eqToHom (hopfSpec_obj_X_left R H)),
+  rw [morphismProperty_hopfSpec_obj_X_hom_iff R (@SmoothOfRelativeDimension n) H,
     HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension n)]
   exact HopfAlgebra.locally_isStandardSmoothOfRelativeDimension_algebraMap_iff
 

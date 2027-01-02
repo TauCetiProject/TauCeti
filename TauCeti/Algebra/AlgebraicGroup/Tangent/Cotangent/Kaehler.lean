@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import TauCeti.RingTheory.Smooth.CotangentRank
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
+import TauCeti.Algebra.Bialgebra.FaithfullyFlat
 
 /-!
 # Kähler differentials of a commutative Hopf algebra
@@ -328,13 +329,10 @@ theorem locally_isStandardSmoothOfRelativeDimension_algebraMap_iff {R H : Type u
         ∀ p : PrimeSpectrum R, Module.rankAtStalk (CotangentSpace R H) p = n := by
   rw [RingHom.locally_isStandardSmoothOfRelativeDimension_algebraMap_iff]
   refine and_congr_right fun _ ↦ ?_
+  have : Module.FaithfullyFlat R H := _root_.Bialgebra.faithfullyFlat_of_flat
   simp_rw [PrimeSpectrum.rankAtStalk_kaehlerDifferential]
-  -- Every prime of `R` is the image of a prime of `H`, by the identity section.
-  refine (Function.Surjective.forall (f := PrimeSpectrum.comap (algebraMap R H))
-    (p := fun p ↦ Module.rankAtStalk (CotangentSpace R H) p = n) fun p ↦ ?_).symm
-  refine ⟨p.comap (_root_.Bialgebra.counitAlgHom R H).toRingHom, ?_⟩
-  rw [← PrimeSpectrum.comap_comp_apply]
-  simp
+  exact (PrimeSpectrum.comap_surjective_of_faithfullyFlat.forall
+    (p := fun p ↦ Module.rankAtStalk (CotangentSpace R H) p = n)).symm
 
 end HopfAlgebra
 
