@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Bundle.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Bundle.Restriction
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Restriction.Complex
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
 
 /-!
 # Restriction of distributional sections of complex bundles in the normal topology
@@ -24,7 +23,11 @@ complex-linear extension `u_ℂ` has wave front set in `Γ`
 `𝓓'_Γ(M; V) →L[ℂ] 𝓓'_Γ'(U; V|_U)`, `u ↦ u|_U`,
 
 for every set `Γ'` of covectors of `U` containing the part of `Γ` over `U`
-(`TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.restrictCLM`).
+(`TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.restrictCLM`). Its construction is modelled
+on that of the pullback of distributional sections of complex bundles,
+`TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.bundlePullbackCLM`: the map is built on the
+underlying distributional sections and its continuity is read off from the corresponding map on
+the spaces of the complex-valued sections `u_ℂ`.
 
 For a closed cone `Γ` of nonzero covectors and an open cover `(U i)` of `M`, the restrictions to the
 `U i` embed `𝓓'_Γ(M; V)` in the product of the spaces for the `U i`
@@ -122,10 +125,11 @@ private theorem restrictCLM_apply_eq (u : ComplexBundleWaveFrontSpace F V Γ) :
     restrictCLM hΓ u = restrictMk hΓ u :=
   congrFun (coe_clmOfToBundleWaveFrontSpaceEq _ _ _) u
 
--- Not `@[simp]`, like the next theorem: simp rewrites the bundled inclusion inside the type of the
--- left-hand side, so the simpNF linter rejects it.
+-- `↓` simp lemmas, like the next theorem: otherwise simp first rewrites the bundled inclusion
+-- inside the type of the left-hand side, and the lemma no longer matches.
 /-- The underlying distributional section of the restriction in `𝓓'_Γ'(U; V|_U)` is the restriction
 `u|_U`. -/
+@[simp↓]
 theorem toBundleDistribution_restrictCLM (u : ComplexBundleWaveFrontSpace F V Γ) :
     (restrictCLM hΓ u).toBundleDistribution =
       BundleDistribution.restrictCLM (I := I) (F := F) (V := V) u.toBundleDistribution := by
@@ -135,6 +139,7 @@ theorem toBundleDistribution_restrictCLM (u : ComplexBundleWaveFrontSpace F V Γ
 /-- Restriction commutes with `u ↦ u_ℂ` on Hörmander's spaces: `(u|_U)_ℂ = (u_ℂ)|_U`, where the
 right-hand side is the restriction of complex-valued distributional sections of the underlying real
 bundle. -/
+@[simp↓]
 theorem toBundleWaveFrontSpace_restrictCLM (u : ComplexBundleWaveFrontSpace F V Γ) :
     (restrictCLM hΓ u).toBundleWaveFrontSpace =
       BundleWaveFrontSpace.restrictCLM hΓ u.toBundleWaveFrontSpace := by

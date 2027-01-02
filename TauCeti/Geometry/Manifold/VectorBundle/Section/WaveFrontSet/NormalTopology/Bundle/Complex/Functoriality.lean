@@ -27,11 +27,16 @@ identities of continuous complex-linear maps, that
   (`TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.bundlePullbackCLM_comp_mapCLM`).
 
 Here the cone `Γ` bounds the wave front sets of the complex-linear extensions `u_ℂ`, and it need not
-be symmetric under `ξ ↦ -ξ`, so these statements do not follow from those for `W` as a real bundle
-(`TauCeti.BundleDistribution.BundleWaveFrontSpace.inclusionCLM_comp_bundlePullbackCLM_comp`). As
-there, the identities contain the smooth isomorphisms `Bundle.Pullback.compEquiv` and
-`Bundle.Pullback.idEquiv` between the bundles `f*(g*W)` and `(g ∘ f)*W`, and `W` and `id*W`, which
-are complex-linear, and the inclusion between the spaces for equal cones.
+be symmetric under `ξ ↦ -ξ`, while the wave front set of the real functional `u` is. So the results
+for `W` as a real bundle
+(`TauCeti.BundleDistribution.BundleWaveFrontSpace.inclusionCLM_comp_bundlePullbackCLM_comp`) do not
+apply directly to `u` at `Γ`. They do apply, with values in `ℂ`, to the complex-valued
+distributional section `u_ℂ` of that real bundle, whose wave front set lies in `Γ`. Here the
+identities are proved directly from those of the underlying distributional sections
+(`TauCeti.BundleDistribution.bundlePullback_comp`). As for real bundles, the identities contain the
+smooth isomorphisms `Bundle.Pullback.compEquiv` and `Bundle.Pullback.idEquiv` between the bundles
+`f*(g*W)` and `(g ∘ f)*W`, and `W` and `id*W`, which are complex-linear, and the inclusion between
+the spaces for equal cones.
 
 ## References
 

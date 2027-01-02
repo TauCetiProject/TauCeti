@@ -28,6 +28,10 @@ density lines agree, the test density `φ |dc_α|` on `U` of a test function `φ
 chart of `U` extends to the test density `φ |dc_α|` on `M`
 (`TauCeti.BundleDistribution.scalarTestExtensionCLM_chartDensityCLM`).
 
+Contracting the restriction `T|_U` of a distributional section of a bundle `V` with the restriction
+to `U` of a smooth section `ε` of `V*` pairs a scalar test on `U` with the contraction `⟨T, ε⟩`
+after extension by zero (`TauCeti.BundleDistribution.mapCLM_restrictCLM_apply`).
+
 ## Main declarations
 
 * `TauCeti.BundleDistribution.scalarTestExtensionCLM`: extension by zero of the tests of the trivial
@@ -187,5 +191,42 @@ theorem scalarTestExtensionCLM_chartDensityCLM [I.Boundaryless] (α : U) {W : Op
     · rw [chartDensityCLM_apply_of_notMem _ hxs]
 
 end Ext
+
+/-! ### Contractions of restrictions -/
+
+section Contraction
+
+variable [I.Boundaryless] [T2Space M] [LindelofSpace M] [LindelofSpace U]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {A : Type} [AddCommGroup A] [Module ℝ A] [TopologicalSpace A] [IsTopologicalAddGroup A]
+  [ContinuousConstSMul ℝ A]
+
+/-- Contracting `T|_U` with the restriction to `U` of a smooth section `ε` of `V*` gives the
+restriction of the contraction `⟨T, ε⟩`, as the transpose of extension by zero. -/
+theorem mapCLM_restrictCLM_apply {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x}
+    (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
+    (T : BundleDistribution I M F V A) (φ : DualDensityTest I U ℝ (Trivial U ℝ)) :
+    mapCLM (V := (ContinuousMap.ofClass (ContMDiffMap.subtypeVal (n := ∞) (I := I) U)) *ᵖ V)
+        (W := Trivial U ℝ) (Pullback.contMDiff_dual_comp (ContMDiffMap.subtypeVal U) hε)
+        (restrictCLM (I := I) (F := F) (V := V) T) φ =
+      mapCLM hε T (scalarTestExtensionCLM I U φ) := by
+  refine (mapCLM_apply _ _ φ).trans (Eq.trans ?_ (mapCLM_apply hε T _).symm)
+  refine (restrictCLM_apply T _).trans (congrArg T (BundleTest.ext fun x ↦ ?_))
+  by_cases hx : x ∈ U
+  · lift x to U using hx
+    refine (testExtensionCLM_apply_of_mem _ x).trans ((DensityBundle.openHomEquiv_apply x _).trans
+      ((BundleTest.precompCLM_apply _ φ x).trans ?_))
+    rw [BundleTest.precompCLM_apply, scalarTestExtensionCLM_apply_of_mem]
+    -- Both sides are `φ x ∘ ε x`, on the fibre `V x` and on that of the pullback of `V`.
+    rfl
+  · refine (testExtensionCLM_apply_of_notMem _ hx).trans ?_
+    rw [BundleTest.precompCLM_apply, scalarTestExtensionCLM_apply_of_notMem _ hx,
+      ContinuousLinearMap.zero_comp]
+
+end Contraction
 
 end TauCeti.BundleDistribution

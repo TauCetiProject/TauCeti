@@ -412,10 +412,11 @@ def restrictCLM : BundleWaveFrontSpace F V 𝕜 Γ →L[𝕜]
       (ScalarWaveFrontSpace.restrictCLM hΓ ∘L contractCLM hε).continuous.congr fun u ↦
         (contractCLM_restrictₗ hΓ hε u).symm⟩
 
--- Not `@[simp]`: simp rewrites the bundled inclusion inside the type of the left-hand side, so the
--- simpNF linter rejects it.
+-- A `↓` simp lemma: otherwise simp first rewrites the bundled inclusion inside the type of the
+-- left-hand side, and the lemma no longer matches.
 /-- The underlying distributional section of the restriction in `𝓓'_Γ'(U; V|_U)` is the restriction
 `T|_U`. -/
+@[simp↓]
 theorem toBundleDistribution_restrictCLM (u : BundleWaveFrontSpace F V 𝕜 Γ) :
     (restrictCLM hΓ u).toBundleDistribution =
       BundleDistribution.restrictCLM (I := I) (F := F) (V := V) u.toBundleDistribution :=
@@ -497,10 +498,12 @@ theorem continuous_clm_of_forall_restrictCLM {X Z : Type*} [AddCommGroup Z] [Mod
 restrictions to the members of an open cover of `M` embed `𝓓'_Γ(M; V)` in the product of the spaces
 of distributional sections on these open sets, for the normal topologies. The image is
 described by `TauCeti.BundleDistribution.BundleWaveFrontSpace.existsUnique_restrictCLM_eq`. -/
-theorem isEmbedding_restrictCLM [∀ x, IsTopologicalAddGroup (V x)]
-    [∀ x, ContinuousSMul ℝ (V x)] :
+theorem isEmbedding_restrictCLM :
     IsEmbedding fun (u : BundleWaveFrontSpace F V 𝕜 Γ) i ↦ restrictCLM (U := U i) subset_rfl u :=
-  (isInducing_restrictCLM hU hΓ hcone hΓ0).isEmbedding
+  ⟨isInducing_restrictCLM hU hΓ hcone hΓ0, fun u v h ↦ ext <|
+    BundleDistribution.eq_of_forall_restrictCLM_eq hU fun i ↦ by
+      rw [← toBundleDistribution_restrictCLM subset_rfl,
+        ← toBundleDistribution_restrictCLM subset_rfl, congrFun h i]⟩
 
 omit hΓ hcone hΓ0 in
 /-- **Gluing in `𝓓'_Γ(M; V)`.** Let the open sets `U i` cover `M`, and let `Γ` be a set of covectors

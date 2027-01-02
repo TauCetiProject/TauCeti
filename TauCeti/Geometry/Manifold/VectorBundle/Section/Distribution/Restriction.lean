@@ -753,22 +753,8 @@ theorem univTestCLE_symm_apply
 def univCLE :
     let c : C((⊤ : Opens M), M) := ⟨Subtype.val, continuous_subtypeVal⟩
     TauCeti.BundleDistribution I M F V A ≃L[ℝ]
-      TauCeti.BundleDistribution I (⊤ : Opens M) F (c *ᵖ V) A := by
-  intro c
-  let e := univTestCLE (I := I) (F := F) (V := V)
-  refine ContinuousLinearEquiv.ofContinuousLinearMap
-    (e.toContinuousLinearMap.precompCompactConvergenceCLM A)
-    (e.symm.toContinuousLinearMap.precompCompactConvergenceCLM A) ?_ ?_
-  · refine ContinuousLinearMap.ext fun T ↦ DFunLike.ext _ _ fun s ↦ ?_
-    rw [ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
-      ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.coe_coe, e.symm_apply_apply, ContinuousLinearMap.id_apply]
-  · refine ContinuousLinearMap.ext fun T ↦ DFunLike.ext _ _ fun s ↦ ?_
-    rw [ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
-      ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.coe_coe, e.apply_symm_apply, ContinuousLinearMap.id_apply]
+      TauCeti.BundleDistribution I (⊤ : Opens M) F (c *ᵖ V) A :=
+  (univTestCLE (I := I) (F := F) (V := V)).symm.compactConvergenceCLMCongr (.refl ℝ A)
 
 /-- Universal-open distribution restriction pairs against the intrinsic test comparison. -/
 @[simp]
@@ -776,8 +762,8 @@ theorem univCLE_apply (T : TauCeti.BundleDistribution I M F V A)
     (s : TauCeti.BundleTest I (F →L[ℝ] ℝ)
       (openHomBundle (I := I) (V := V) (U := ⊤))) :
     univCLE (I := I) (F := F) (V := V) T s =
-      T (univTestCLE (I := I) (F := F) (V := V) s) := by
-  exact ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ _ _
+      T (univTestCLE (I := I) (F := F) (V := V) s) :=
+  ContinuousLinearEquiv.compactConvergenceCLMCongr_apply _ _ T s
 
 /-- The inverse universal-open comparison pairs against the inverse test comparison. -/
 @[simp]
@@ -786,8 +772,8 @@ theorem univCLE_symm_apply
       ((⟨Subtype.val, continuous_subtypeVal⟩ : C((⊤ : Opens M), M)) *ᵖ V) A)
     (s : TauCeti.BundleTest I (F →L[ℝ] ℝ) (ambientHomBundle (I := I) (V := V))) :
     (univCLE (I := I) (F := F) (V := V)).symm T s =
-      T ((univTestCLE (I := I) (F := F) (V := V)).symm s) := by
-  exact ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ _ _
+      T ((univTestCLE (I := I) (F := F) (V := V)).symm s) :=
+  ContinuousLinearEquiv.compactConvergenceCLMCongr_symm_apply _ _ T s
 
 /-- The universal-open equivalence has the actual intrinsic restriction as its forward map. -/
 @[simp]
