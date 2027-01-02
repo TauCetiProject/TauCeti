@@ -32,18 +32,21 @@ is abelian of exponent dividing `n` over `F` is a Kummer field `F(B^{1/n})` for 
 * `TauCeti.span_pow_eq_algebraMap_eq_top`: `M` is the `F`-linear span of the `x` with `xⁿ ∈ F`.
 * `TauCeti.adjoin_pow_eq_algebraMap_eq_top`: `M` is generated over `F` by the `x` with `xⁿ ∈ F`.
 * `IntermediateField.exists_eq_kummerField_iff`: an intermediate field `L` of `E/F` is a Kummer
-  field `F(B^{1/n})`, with `F^{×n} ⊆ B`, exactly when `L/F` is abelian of exponent dividing `n`.
+  field `F(B^{1/n})`, with `F^{×n} ⊆ B`, exactly when `L/F` is abelian of exponent dividing `n`, for
+  `n ≠ 0`.
 
 ## Implementation notes
 
-For finite `M` the elements are produced by a decomposition into eigenvectors. For a character
-`χ : Gal(M/F) →* F^×` the Lagrange resolvent `y_χ = ∑_g χ(g) g⁻¹(y)` satisfies
-`τ(y_χ) = χ(τ) y_χ`, so `y_χⁿ` is fixed by the Galois group (`χ(τ)ⁿ = χ(τⁿ) = 1`) and lies
-in `F`. The characters separate the elements of the Galois group, since `F` has enough roots of
-unity, so by the orthogonality of characters (`CommGroup.eq_inv_card_smul_sum_inv_smul_sum_smul`)
-the sum of the `y_χ` is `[M : F] y`, and `[M : F]` is invertible in `F` because its prime factors
-divide `n`. An infinite `M` is the union of the normal closures of its finitely generated
-subfields, which are finite abelian extensions of exponent dividing `n`.
+Let `n ≠ 0`. For finite `M` the elements are produced by a decomposition into eigenvectors. For a
+character `χ : Gal(M/F) →* F^×` the Lagrange resolvent `y_χ = ∑_g χ(g) g⁻¹(y)` satisfies
+`τ(y_χ) = χ(τ) y_χ`, so `y_χⁿ` is fixed by the Galois group (`χ(τ)ⁿ = χ(τⁿ) = 1`) and lies in `F`.
+The characters separate the elements of the Galois group, since `F` has enough roots of unity, so by
+the orthogonality of characters (`CommGroup.eq_inv_card_smul_sum_inv_smul_sum_smul`) the sum of the
+`y_χ` is `[M : F] y`, and `[M : F]` is invertible in `F` because its prime factors divide `n`. An
+infinite `M` is the union of the normal closures of its finitely generated subfields, which are
+finite abelian extensions of exponent dividing `n`. For `n = 0` there is nothing to produce, since
+`x⁰ = 1 ∈ F` for every `x ∈ M`, and the decomposition can fail: for `M/F = 𝔽₄/𝔽₂` the only character
+is trivial, and the degree `2` is zero in `F`.
 
 Lang's proof decomposes the Galois group into cyclic factors and takes Lagrange resolvents one
 cyclic factor at a time; the proof here sums the character Lagrange resolvents over the whole dual
