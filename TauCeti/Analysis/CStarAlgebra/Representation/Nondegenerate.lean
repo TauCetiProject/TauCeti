@@ -8,11 +8,10 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
-public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex.Basic
-public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
 public import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
+import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.Normed.Module.Multiplier
@@ -211,21 +210,14 @@ theorem eq_multiplierExtension_of_apply_coe {F : Type*} [FunLike F 𝓜(ℂ, A) 
   rw [← hψ, ← map_mul, DoubleCentralizer.mul_coe_eq_coe_fst, hψ]
 
 omit hπ in
-/-- A representation on a Hilbert space `H` is nondegenerate exactly when its action on `H`, as a
-Hilbert C⋆-module over `ℂ`, is. -/
-theorem isNondegenerateAction_compToAdjointableMap_iff :
-    π.compToAdjointableMap.IsNondegenerateAction ↔ π.IsNondegenerate := by
-  have h : (Set.range fun p : A × H => π.compToAdjointableMap p.1 p.2) = ⋃ a, Set.range (π a) :=
-    Set.ext fun _ => by simp [Prod.exists]
-  rw [isNondegenerateAction_iff_dense, h, isNondegenerate_iff_dense]
-
-omit hπ in
 /-- Along any net `e` with `e * a → a` for all `a : A`, norm-bounded or not, a representation is
 nondegenerate exactly when `π e` converges strongly to the identity. This is
 `NonUnitalStarAlgHom.isNondegenerateAction_iff_tendsto` for the Hilbert C⋆-module `H` over `ℂ`. -/
 theorem isNondegenerate_iff_tendsto {l : Filter A} [l.NeBot] (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) :
     π.IsNondegenerate ↔ ∀ ξ, Tendsto (fun e => π e ξ) l (𝓝 ξ) := by
-  simp [← isNondegenerateAction_compToAdjointableMap_iff, isNondegenerateAction_iff_tendsto hl]
+  rw [isNondegenerate_iff_dense, ← isNondegenerateAction_compToAdjointableMap_iff,
+    isNondegenerateAction_iff_tendsto hl]
+  simp
 
 /-- Along any net `e` with `e * a → a` for all `a : A`, norm-bounded or not, the operators
 `π (m * e)` converge strongly to the multiplier extension `π' m`. -/

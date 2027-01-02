@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex.Basic
 import TauCeti.Analysis.CStarAlgebra.CohenFactorization
 import TauCeti.Analysis.CStarAlgebra.Hom
 
@@ -27,6 +28,8 @@ Hilbert space.
   `φ e` converge pointwise to the identity along a left approximate unit, bounded or not.
 * `NonUnitalStarAlgHom.IsNondegenerateAction.tendsto_comp_of_mem_compactOperator`: then `φ e ∘ T`
   converges to `T` in norm for every module-compact operator `T`.
+* `NonUnitalStarAlgHom.isNondegenerateAction_compToAdjointableMap_iff`: for a representation on a
+  Hilbert space, the two notions of nondegeneracy agree.
 
 ## References
 
@@ -73,6 +76,18 @@ theorem IsNondegenerateAction.of_dense_span_range {ι : Type*} {b : ι → B} {y
   isNondegenerateAction_iff_dense.mpr <| h.mono <| Submodule.span_mono <| by
     rintro _ ⟨i, rfl⟩
     exact ⟨(b i, y i), rfl⟩
+
+open scoped ComplexOrder WithCStarModule in
+/-- A representation `π` on a Hilbert space `H`, as an action on the Hilbert C⋆-module `H` over `ℂ`,
+is nondegenerate exactly when the vectors `π b x` span a dense subspace of `H`. This is
+nondegeneracy of `π` (`NonUnitalStarAlgHom.isNondegenerate_iff_dense`). -/
+theorem isNondegenerateAction_compToAdjointableMap_iff {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] {π : B →⋆ₙₐ[ℂ] (H →L[ℂ] H)} :
+    π.compToAdjointableMap.IsNondegenerateAction ↔
+      Dense (Submodule.span ℂ (⋃ b, Set.range (π b)) : Set H) := by
+  have h : (Set.range fun p : B × H => π.compToAdjointableMap p.1 p.2) = ⋃ b, Set.range (π b) :=
+    Set.ext fun _ => by simp [Prod.exists]
+  rw [isNondegenerateAction_iff_dense, h]
 
 /-- Let `e` be a net in `B` with `e * b → b` for all `b : B`. A left action `φ` on a Hilbert
 C⋆-module is nondegenerate exactly when `φ e` converges pointwise to the identity. Neither
