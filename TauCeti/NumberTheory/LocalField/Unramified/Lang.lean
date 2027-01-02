@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.Algebra.AlgebraicGroup.Borel.Descent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.CompleteLocalRing
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation

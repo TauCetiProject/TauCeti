@@ -8,12 +8,14 @@ module
 public import Mathlib.FieldTheory.Normal.Closure
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.IntermediateField
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
 
 /-!

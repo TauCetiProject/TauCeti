@@ -80,6 +80,11 @@ trailing coefficient of `P`.
   nonzero coefficient of such an `f`.
 * `PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero`: `f` has order `0` exactly when its
   constant coefficient is nonzero.
+* `PowerSeries.coeff_sum_prod_of_le_order`: over a commutative semiring, if each `f i` has order at
+  least `n i`, the coefficient of `∏ i ∈ s, f i` in degree `∑ i ∈ s, n i` is the product of the
+  coefficients `coeff (n i) (f i)`.
+* `PowerSeries.order_prod_of_prod_coeff_ne_zero`: if moreover this product of coefficients is
+  nonzero, then `∏ i ∈ s, f i` has order `∑ i ∈ s, n i`. Zero divisors are allowed.
 * `PowerSeries.order_eq_one_iff`: `f` has order `1` exactly when `coeff 1 f ≠ 0` and
   `constantCoeff f = 0`.
 * `PowerSeries.coeff_pow_eq_zero_of_lt`: if `constantCoeff g = 0` and `n < k`, then
@@ -328,6 +333,32 @@ end MulEqCoe
 theorem order_eq_zero_iff_constantCoeff_ne_zero {f : R⟦X⟧} :
     f.order = 0 ↔ constantCoeff f ≠ 0 := by
   simpa only [ne_eq, not_not] using order_ne_zero_iff_constCoeff_eq_zero.not
+
+section Products
+
+variable {R ι : Type*} [CommSemiring R] {s : Finset ι} {f : ι → R⟦X⟧} {n : ι → ℕ}
+
+/-- If each `f i`, `i ∈ s`, has order at least `n i`, the coefficient of `∏ i ∈ s, f i` in degree
+`∑ i ∈ s, n i` is the product of the coefficients `coeff (n i) (f i)`. -/
+theorem coeff_sum_prod_of_le_order (hn : ∀ i ∈ s, n i ≤ (f i).order) :
+    coeff (∑ i ∈ s, n i) (∏ i ∈ s, f i) = ∏ i ∈ s, coeff (n i) (f i) := by
+  choose! g hg using fun i hi ↦ X_pow_dvd_iff_le_order.mpr (hn i hi)
+  rw [Finset.prod_congr rfl hg, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
+  simp only [coeff_X_pow_mul', le_rfl, ↓reduceIte, Nat.sub_self,
+    coeff_zero_eq_constantCoeff_apply, map_prod]
+  exact Finset.prod_congr rfl fun i hi ↦ by simp [hg i hi, coeff_X_pow_mul']
+
+/-- If each `f i`, `i ∈ s`, has order at least `n i`, and the product of the coefficients
+`coeff (n i) (f i)` is nonzero, then `∏ i ∈ s, f i` has order `∑ i ∈ s, n i`. The coefficient
+semiring can have zero divisors, in contrast to `PowerSeries.order_prod`. -/
+theorem order_prod_of_prod_coeff_ne_zero (hn : ∀ i ∈ s, n i ≤ (f i).order)
+    (hf : ∏ i ∈ s, coeff (n i) (f i) ≠ 0) :
+    (∏ i ∈ s, f i).order = ∑ i ∈ s, n i := by
+  refine le_antisymm (order_le _ (by rwa [coeff_sum_prod_of_le_order hn])) ?_
+  rw [Nat.cast_sum]
+  exact (Finset.sum_le_sum hn).trans (le_order_prod f s)
+
+end Products
 
 /-- A power series has order one if and only if its linear coefficient is nonzero and its constant
 coefficient vanishes. -/

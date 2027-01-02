@@ -7,11 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.RingTheory.RingHom.Pure
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
 
 /-!
 # Extension of scalars of Hopf ideals along an algebra homomorphism
@@ -53,8 +50,6 @@ automorphism of `S` or of `S'`.
   `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff` and
   `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_injective`: for pure `f`, for instance faithfully flat
   `f`, base change reflects membership, containment and equality.
-* `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_conjugate`: the base change of the conjugate by
-  `g ∈ G(S)` is the conjugate of the base change by `f(g)`.
 
 ## References
 
@@ -341,23 +336,5 @@ theorem mapScalarsHopfIdeal_injective {f : S →ₐ[k] S'} (hf : f.toRingHom.IsP
     Function.Injective (mapScalarsHopfIdeal (H := H) f) := fun _ _ h ↦
   le_antisymm ((mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff hf).mp h.le)
     ((mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff hf).mp h.ge)
-
-/-- **Base change commutes with conjugation.** The base change along `f : S →ₐ[k] S'` of the
-conjugate of a closed subgroup of `G_S` by `g ∈ G(S)` is the conjugate of its base change by
-`f(g) ∈ G(S')`. -/
-@[simp]
-theorem mapScalarsHopfIdeal_conjugate (f : S →ₐ[k] S') (I : HopfIdeal S (S ⊗[k] H))
-    (g : WithConv (H →ₐ[k] S)) :
-    mapScalarsHopfIdeal f (I.conjugate (AlgHom.baseChangePointsMulEquiv g)) =
-      (mapScalarsHopfIdeal f I).conjugate
-        (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue f g)) := by
-  let _ : Algebra S S' := f.toRingHom.toAlgebra
-  have : IsScalarTower k S S' := .of_algHom f
-  have hs (s : S) : algebraMap S S' s = f s := f.algebraMap_toAlgebra_apply s
-  have hf : IsScalarTower.toAlgHom k S S' = f := AlgHom.ext hs
-  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f hs,
-    mapScalarsHopfIdeal_eq_comapOfSurjective f hs, baseChangeHopfIdeal_conjugate, ← hf,
-    ← BialgHom.mapDomain_baseChangeTowerBialgEquiv_symm_pointsBaseChange,
-    BialgHom.mapDomain_apply, HopfIdeal.conjugate_comapOfSurjective]
 
 end TauCeti.CommHopfAlgCat

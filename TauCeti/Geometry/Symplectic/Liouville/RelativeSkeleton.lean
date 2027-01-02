@@ -142,6 +142,11 @@ variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
   (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
 include h hZ
 
+/-- The relative skeleton of any set in a nonempty Liouville completion is nonempty. -/
+theorem relativeLiouvilleSkeleton_nonempty [Nonempty M] (F : Set M) :
+    (relativeLiouvilleSkeleton Z F).Nonempty :=
+  (h.liouvilleSkeleton_nonempty hZ).mono liouvilleSkeleton_subset_relativeLiouvilleSkeleton
+
 /-- An escaping trajectory belongs to the relative skeleton precisely when its boundary
 representative lies in the stop. -/
 theorem mem_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) (hx : x ∉ liouvilleSkeleton Z) :

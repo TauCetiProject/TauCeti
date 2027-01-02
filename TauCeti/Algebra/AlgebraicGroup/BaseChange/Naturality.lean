@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
-public import TauCeti.Algebra.Bialgebra.BaseChange
 
 /-!
 # Naturality of base-changed points
@@ -37,8 +36,6 @@ same base-change argument.
   base change `f ↦ K ⊗[k] f` of points.
 * `BialgHom.mapDomain_comp_pointsBaseChange_comp`: base change of base-valued points
   preserves a commuting square of monoid homomorphisms into points.
-* `BialgHom.mapDomain_baseChangeTowerBialgEquiv_symm_pointsBaseChange`: base change of points is
-  compatible with a tower of scalar extensions `k → S → S'`.
 
 ## See also
 
@@ -203,26 +200,6 @@ lemma _root_.BialgHom.mapDomain_comp_pointsBaseChange_comp {M N : Type*} [MulOne
   rw [← MonoidHom.comp_apply (BialgHom.mapDomain φ), h, MonoidHom.comp_apply]
 
 end MapDomain
-
-section Tower
-
-variable {k S A : Type*} (S' : Type*) [CommSemiring k] [CommSemiring S] [CommSemiring S']
-variable [Semiring A] [_root_.Bialgebra k A] [Algebra k S] [Algebra k S'] [Algebra S S']
-variable [IsScalarTower k S S']
-
-/-- Base change of points is compatible with a tower `k → S → S'`: under the inverse tower
-comparison, the base change to `S'` of the point of `S ⊗[k] A` given by `g : A →ₐ[k] S` is the point
-of `S' ⊗[k] A` given by the composite of `g` with `S → S'`. -/
-lemma _root_.BialgHom.mapDomain_baseChangeTowerBialgEquiv_symm_pointsBaseChange
-    (g : WithConv (A →ₐ[k] S)) :
-    BialgHom.mapDomain (A := S')
-        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k S A S').symm.toBialgHom
-        (pointsBaseChange S' (baseChangePointsMulEquiv g)) =
-      baseChangePointsMulEquiv (AlgHom.mapValue (IsScalarTower.toAlgHom k S S') g) := by
-  ext a
-  simp
-
-end Tower
 
 end AlgHom
 

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 
 /-!
 # Base change of tori
@@ -24,6 +27,8 @@ extension in `TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic`.
 * `TauCeti.torusCommHopfAlgProperty.baseChange`: field extension preserves tori.
 * `TauCeti.torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal`: field extension preserves
   torus closed subgroups.
+* `TauCeti.torusCommHopfAlgProperty.quotient_mapScalarsHopfIdeal`: so does base change along a
+  homomorphism of extension fields.
 
 ## References
 
@@ -66,5 +71,24 @@ theorem torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal
   (torusCommHopfAlgProperty K).prop_of_iso
     (ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := K) I).symm)
     (hI.baseChange K)
+
+/-- Base change along a homomorphism `f : K →ₐ[R] L` of fields carries a closed subgroup of `G_K`
+that is a torus to a closed subgroup of `G_L` that is a torus. -/
+theorem torusCommHopfAlgProperty.quotient_mapScalarsHopfIdeal {R K L : Type u} [CommRing R]
+    [Field K] [Field L] [Algebra R K] [Algebra R L] (f : K →ₐ[R] L)
+    {H : FiniteTypeCommHopfAlgCat.{u, u} R}
+    {I : HopfIdeal K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H)}
+    (hI : torusCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.quotient _ I)) :
+    torusCommHopfAlgProperty L
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)
+        (CommHopfAlgCat.mapScalarsHopfIdeal f I)) := by
+  let _ : Algebra K L := f.toRingHom.toAlgebra
+  have : IsScalarTower R K L := .of_algHom f
+  rw [FiniteTypeCommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso f
+    f.algebraMap_toAlgebra_apply]
+  exact (torusCommHopfAlgProperty L).prop_of_iso
+    (FiniteTypeCommHopfAlgCat.quotientIsoOfIso
+      (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := K) R L H).symm _).symm
+    (hI.quotient_baseChangeHopfIdeal L)
 
 end TauCeti
