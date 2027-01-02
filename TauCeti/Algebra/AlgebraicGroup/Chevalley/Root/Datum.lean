@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Datum
 public import TauCeti.LinearAlgebra.RootSystem.EquivComp
-public import TauCeti.LinearAlgebra.RootSystem.Sublattice
+public import TauCeti.LinearAlgebra.RootSystem.LiftRoot
 import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Root.Datum
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Points
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Centralizer
+import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
 # The split maximal torus of a toral extension
@@ -63,10 +64,11 @@ torus. -/
 noncomputable def splitMaximalTorus : SplitMaximalTorus ℤ E.coordinateHopfAlgebra r :=
   .ofCentralizerLe E.torusCoordinateMap E.torusCoordinateMap_surjective fun k _ _ _ ↦
     have : Infinite k := IsAlgClosed.instInfinite
-    E.torusCoordinateMap.hom.centralizer_range_mapDomain_le_range
-      ((E.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)).toMonoidHom
-      (MulEquiv.injective _) _ (E.mulEquiv_mapDomain_torusCoordinateMap k)
-      (E.centralizer_range_torusPoints k).le
+    Subgroup.centralizer_range_le_range_of_comp_eq (d' := E.torusPoints k)
+      (s := (SplitTorus.pointsMulEquiv (R := ℤ)).toMonoidHom)
+      (e := ((E.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)).toMonoidHom)
+      (MonoidHom.ext (E.mulEquiv_mapDomain_torusCoordinateMap k)) (MulEquiv.injective _)
+      (MulEquiv.surjective _) (E.centralizer_range_torusPoints k).le
 
 /-- The split maximal torus is the torus of `E`, with lifted coordinate indices. -/
 @[simp]

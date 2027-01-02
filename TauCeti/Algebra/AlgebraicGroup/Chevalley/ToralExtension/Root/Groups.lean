@@ -95,6 +95,20 @@ theorem rootSubgroupCoordinateMap_def (γ : Fin t.numRoots) :
     E.rootSubgroupCoordinateMap γ = E.inclusionCoordinateMap ≫ D.rootSubgroupCoordinateMap γ :=
   (rfl)
 
+/-- Composed with the inclusion of `G_D`, a root subgroup of `G_D` is that of `G`. -/
+@[reassoc (attr := simp)]
+theorem inclusionCoordinateMap_comp_rootSubgroupCoordinateMap (γ : Fin t.numRoots) :
+    E.inclusionCoordinateMap ≫ D.rootSubgroupCoordinateMap γ = E.rootSubgroupCoordinateMap γ :=
+  (E.rootSubgroupCoordinateMap_def γ).symm
+
+/-- Composed with the quotient map from the coordinate algebra of `GLₙ`, a root subgroup of `G` is
+that of `G_D`. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_rootSubgroupCoordinateMap (γ : Fin t.numRoots) :
+    CommHopfAlgCat.mkQuotient _ _ ≫ E.rootSubgroupCoordinateMap γ =
+      CommHopfAlgCat.mkQuotient _ _ ≫ D.rootSubgroupCoordinateMap γ := by
+  rw [rootSubgroupCoordinateMap_def, mkQuotient_comp_inclusionCoordinateMap_assoc]
+
 /-- The root subgroups are closed subgroups. -/
 theorem rootSubgroupCoordinateMap_surjective (γ : Fin t.numRoots) :
     Function.Surjective (E.rootSubgroupCoordinateMap γ).hom := by

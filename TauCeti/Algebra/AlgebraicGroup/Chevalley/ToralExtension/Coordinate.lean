@@ -87,8 +87,10 @@ theorem mkQuotient_comp_inclusionCoordinateMap :
 @[reassoc (attr := simp)]
 theorem inclusionCoordinateMap_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
     eqToHom (E.coordinateHopfAlgebra_map f).symm ≫ (E.map f).inclusionCoordinateMap =
-      E.inclusionCoordinateMap :=
-  CommHopfAlgCat.mkQuotient_hom_ext <| by simp
+      E.inclusionCoordinateMap := by
+  apply CommHopfAlgCat.mkQuotient_hom_ext
+  rw [← Category.assoc, CommHopfAlgCat.mkQuotient_comp_eqToHom (E.definingIdeal_map f),
+    mkQuotient_comp_inclusionCoordinateMap, mkQuotient_comp_inclusionCoordinateMap]
 
 /-- On points over a commutative ring `A`, `inclusionCoordinateMap` is `E.pointsInclusion A`. -/
 -- With plain `simp` this never applies, because `mapDomain_apply` rewrites the left side first.
@@ -152,11 +154,13 @@ theorem torusCoordinateMap_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃�
       E.torusCoordinateMap ≫ (DiagonalizableGroup.coordinateMap ℤ
         (SplitTorus.characterGroupMapOfLinearMap f.toLinearMap)).hom := by
   apply CommHopfAlgCat.mkQuotient_hom_ext
-  rw [mkQuotient_comp_eqToHom_assoc, mkQuotient_comp_torusCoordinateMap,
-    mkQuotient_comp_torusCoordinateMap_assoc, ← GeneralLinear.weightTorusCoordinateMap_linearMap]
+  rw [← Category.assoc, CommHopfAlgCat.mkQuotient_comp_eqToHom (E.definingIdeal_map f),
+    mkQuotient_comp_torusCoordinateMap, mkQuotient_comp_torusCoordinateMap_assoc,
+    ← GeneralLinear.weightTorusCoordinateMap_linearMap]
   exact congrArg _ (funext (E.map_weight f))
 
 /-- **The torus of `D` maps to `G` through the larger torus**, by restriction of characters. -/
+@[reassoc (attr := simp)]
 theorem inclusionCoordinateMap_comp_torusCoordinateMap :
     E.inclusionCoordinateMap ≫ D.torusCoordinateMap =
       E.torusCoordinateMap ≫ (DiagonalizableGroup.coordinateMap ℤ

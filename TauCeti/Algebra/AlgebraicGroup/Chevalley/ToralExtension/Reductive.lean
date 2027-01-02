@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Coordinate
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Cover
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Root.Groups
