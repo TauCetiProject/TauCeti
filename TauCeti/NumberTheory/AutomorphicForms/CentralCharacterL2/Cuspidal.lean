@@ -126,11 +126,6 @@ private theorem centerMulRangeCharacter_mul_pow
     (hωχ := by rwa [Fintype.card_fin]) k
   simpa only [Fintype.card_fin, MonoidHom.comp_apply] using h
 
-/-- The character `χ ∘ det` is trivial on unipotent radicals. -/
-private theorem comp_det_apply_eq_one {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α]
-    {b : m → α} {g : GL m 𝔸[K]} (hg : g ∈ unitriangularSubgroup b 𝔸[K]) : (χ.comp det) g = 1 := by
-  rw [MonoidHom.comp_apply, MonoidHom.mem_ker.1 (unitriangularSubgroup_le_ker_det b hg), map_one]
-
 include hχ hχK in
 /-- **Twisting the cuspidal spectrum of `GLₙ`**: for idele class characters `ω` and `χ`, the twist
 by `χ ∘ det` of the representation on the cusp forms on `GL (n + 1)` with central character `ω` is
@@ -140,8 +135,9 @@ theorem unitarilyEquivalent_charTwist_det_cuspidalCentralCharacterL2
     (ContRepresentation.charTwist (Unitary.toUnits.comp (χ.comp det))
       (cuspidalCentralCharacterL2RightTranslation hω ρ)).UnitarilyEquivalent
       (cuspidalCentralCharacterL2RightTranslation hωχ ρ) :=
-  EquivariantL2.unitarilyEquivalent_charTwist_cuspidalRightTranslation (measurable_coe_comp_det hχ)
-    (centerMulRangeCharacter_mul_pow hχK) fun _ _ ↦ comp_det_apply_eq_one
+  EquivariantL2.unitarilyEquivalent_charTwist_cuspidalRightTranslation
+    (Continuous.measurable (by simp only [MonoidHom.comp_apply]; fun_prop))
+    (centerMulRangeCharacter_mul_pow hχK) fun _ _ hg ↦ by simp [MonoidHom.mem_ker.1 (unitriangularSubgroup_le_ker_det _ hg)]
 
 include hχ hχK in
 /-- **Twisting preserves multiplicities of cuspidal representations**: the twist `σ ⊗ χ` occurs in
@@ -155,8 +151,9 @@ theorem finrank_contIntertwiningMap_charTwist_det_cuspidalCentralCharacterL2 {V 
         cuspidalCentralCharacterL2RightTranslation hωχ ρ) =
       Module.finrank ℂ (σ →ⁱL cuspidalCentralCharacterL2RightTranslation hω ρ) :=
   EquivariantL2.finrank_contIntertwiningMap_charTwist_cuspidalRightTranslation
-    (measurable_coe_comp_det hχ) (centerMulRangeCharacter_mul_pow hχK)
-    (fun _ _ ↦ comp_det_apply_eq_one) σ
+    (Continuous.measurable (by simp only [MonoidHom.comp_apply]; fun_prop))
+    (centerMulRangeCharacter_mul_pow hχK)
+    (fun _ _ hg ↦ by simp [MonoidHom.mem_ker.1 (unitriangularSubgroup_le_ker_det _ hg)]) σ
 
 end Twist
 
@@ -169,6 +166,7 @@ theorem toEquivariantL2_det_mem_orthogonal_cuspidalCentralCharacterL2 [NeZero n]
     h.toEquivariantL2 ∈ (cuspidalCentralCharacterL2 hω ρ)ᗮ := by
   simpa only [MonoidHom.comp_apply] using
     EquivariantL2.toEquivariantL2_character_mem_orthogonal_cuspidalSubspace (χ := χ.comp det)
-      (by simpa only [MonoidHom.comp_apply] using h) (i := 0) fun _ ↦ comp_det_apply_eq_one
+      (by simpa only [MonoidHom.comp_apply] using h) (i := 0) fun _ hg ↦
+        by simp [MonoidHom.mem_ker.1 (unitriangularSubgroup_le_ker_det _ hg)]
 
 end TauCeti

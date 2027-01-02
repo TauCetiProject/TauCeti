@@ -13,7 +13,6 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.Gene
 public import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.Twist
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Center
 
 /-!
@@ -114,13 +113,6 @@ theorem continuous_rightTranslation_apply_centralCharacterL2 [IsFiniteMeasureOnC
       EquivariantL2.rightTranslation (GL ι 𝔸[K]) ℂ (centerMulRangeCharacter ω hω) ρ g v :=
   EquivariantL2.continuous_rightTranslation_apply_of_isClosed v
 
-omit [Nonempty ι] in
-/-- For a continuous unitary character `χ` of the idele group, the function `χ ∘ det` on `GLₙ(𝔸)` is
-measurable. -/
-theorem measurable_coe_comp_det {χ : 𝔸[K]ˣ →* unitary ℂ} (hχ : Continuous χ) :
-    Measurable fun g : GL ι 𝔸[K] ↦ ((χ.comp det) g : ℂ) :=
-  (continuous_subtypeVal.comp (hχ.comp GeneralLinearGroup.continuous_det)).measurable
-
 variable {hω} in
 /-- **Twisting the spectrum of `GLₙ`**: for idele class characters `ω` and `χ`, the twist by
 `χ ∘ det` of the representation of `GLₙ(𝔸)` on `L²(Z(𝔸) GLₙ(K) \ GLₙ(𝔸), ω)` is unitarily
@@ -133,7 +125,8 @@ theorem unitarilyEquivalent_charTwist_det_centralCharacterL2 {χ : 𝔸[K]ˣ →
         (centerMulRangeCharacter ω hω) ρ)).UnitarilyEquivalent
       (EquivariantL2.rightTranslation (GL ι 𝔸[K]) ℂ
         (centerMulRangeCharacter (ω * χ ^ Fintype.card ι) hωχ) ρ) :=
-  EquivariantL2.unitarilyEquivalent_charTwist_rightTranslation (measurable_coe_comp_det hχ)
-    fun k ↦ centerMulRangeCharacter_mul_pow_card hω hχK k
+  EquivariantL2.unitarilyEquivalent_charTwist_rightTranslation
+    (Continuous.measurable (by simp only [MonoidHom.comp_apply]; fun_prop)) fun k ↦
+      centerMulRangeCharacter_mul_pow_card hω hχK k
 
 end TauCeti

@@ -12,7 +12,6 @@ import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.LocallyIntegrable
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.Character
-import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The cuspidal subspace of `L²(H \ 𝒢, ω)`
@@ -135,7 +134,6 @@ private def constantTermCLM (hN : ∀ h : H, (h : 𝒢) ∈ N → ω h = 1) (K :
         (apply_mul_of_mem_inf hN hf) (hf.locallyIntegrable haar) hg.stronglyMeasurable
         (apply_mul_of_mem_inf hN hg) (hg.locallyIntegrable haar)))
     (fun c f hf ↦ by
-      have : SMulCommClass ℝ 𝕜 E := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
       rw [← MemLp.toLp_const_smul, MemLp.toLp_eq_toLp_iff, Subgroup.constantTerm_smul])
     h.choose fun f hf ↦ by
       have hm := memLp_constantTerm hN K hf
@@ -284,7 +282,6 @@ theorem cuspidalSubspace_le_of_conj {κ : Type*} {N' : κ → Subgroup 𝒢}
   have : SecondCountableTopology (N i) := TopologicalSpace.Subtype.secondCountableTopology _
   filter_upwards [(measurePreserving_mul_left haar (γ : 𝒢)⁻¹).quasiMeasurePreserving.ae (hu i)]
     with g hg
-  have : SMulCommClass ℝ 𝕜 E := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   have hfγ : (fun x ↦ f (γ * x)) = (ω γ : 𝕜) • f := funext fun x ↦ by
     simpa [Subgroup.smul_def] using hf.map_smul γ x
   have hfg := H.constantTerm_mul_left_eq_constantTerm_comp_mul_left (N i) γ.property hNγ

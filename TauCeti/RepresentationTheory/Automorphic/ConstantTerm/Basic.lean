@@ -140,12 +140,6 @@ theorem constantTerm_zero : Γ.constantTerm N (0 : 𝒢 → V) = 0 := by
   ext g
   simp [constantTerm]
 
-@[simp]
-theorem constantTerm_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V] [SMulCommClass ℝ 𝕜 V]
-    (c : 𝕜) (f : 𝒢 → V) : Γ.constantTerm N (c • f) = c • Γ.constantTerm N f := by
-  ext g
-  simp only [constantTerm, average_eq', Pi.smul_apply, integral_smul]
-
 /-- The constant term commutes with multiplication by a left `N`-invariant scalar function. -/
 theorem constantTerm_smul_of_mul_left {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V] {a : 𝒢 → 𝕜}
     (ha : ∀ n ∈ N, ∀ x, a (n * x) = a x) (f : 𝒢 → V) :
@@ -153,6 +147,12 @@ theorem constantTerm_smul_of_mul_left {𝕜 : Type*} [NormedField 𝕜] [NormedS
   have : SMulCommClass ℝ 𝕜 V := (ContinuousConstSMul.smulCommClass_real 𝕜 V).symm
   ext g
   simp only [constantTerm, ha _ (Subtype.property _), average_eq', integral_smul]
+
+@[simp]
+theorem constantTerm_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V] (c : 𝕜) (f : 𝒢 → V) :
+    Γ.constantTerm N (c • f) = c • Γ.constantTerm N f := by
+  simpa only [Pi.smul_def] using
+    constantTerm_smul_of_mul_left Γ N (a := fun _ ↦ c) (fun _ _ _ ↦ rfl) f
 
 /-- The constant term along `N` depends on `Γ` only through `Γ ∩ N`. -/
 theorem constantTerm_congr_subgroupOf {Γ' : Subgroup 𝒢} (h : Γ.subgroupOf N = Γ'.subgroupOf N)

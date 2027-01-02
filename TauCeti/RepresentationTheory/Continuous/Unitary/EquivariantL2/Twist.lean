@@ -79,10 +79,9 @@ theorem twist_toEquivariantL2 (hf : IsEquivariantL2 ω ρ f) :
 /-- The inverse of twisting by `χ` is twisting by `χ⁻¹`. -/
 theorem twist_symm (hχ' : Measurable fun g ↦ (χ⁻¹ g : 𝕜)) (h' : ∀ k : H, ω k = χ⁻¹ k * ω' k) :
     (twist (ρ := ρ) (E := E) hχ h).symm = twist hχ' h' := by
-  ext u
-  induction u using induction_on with | h g hg => ?_
-  rw [LinearIsometryEquiv.symm_apply_eq]
-  simp [smul_smul, ← Submonoid.coe_mul]
+  have hinv : ⇑χ⁻¹ = (⇑χ)⁻¹ := funext (_root_.inv_apply χ)
+  simpa only [twist, hinv] using unitarySMul_symm hχ (apply_smul_mul h)
+    (by simpa only [hinv] using hχ') (by simpa only [hinv] using apply_smul_mul h')
 
 section Representation
 

@@ -13,7 +13,6 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.LocallyIntegrable
 import TauCeti.Topology.Algebra.GroupAction.Quotient
-import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The cuspidal subspace of `Lᵖ(Γ \ 𝒢)`
@@ -163,7 +162,6 @@ def cuspidalLp : Submodule 𝕜 (Lp V p ν) where
   add_mem' {u w} hu hw i :=
     (Γ.constantTerm_comp_mk_add_ae haar (N i) u w).trans (by simpa using (hu i).add (hw i))
   smul_mem' c u hu i := by
-    have : SMulCommClass ℝ 𝕜 V := (ContinuousConstSMul.smulCommClass_real 𝕜 V).symm
     refine (Γ.constantTerm_comp_mk_congr_ae haar (N i) (Lp.coeFn_smul c u)).trans ?_
     simp only [Pi.smul_apply, ← Pi.smul_def, constantTerm_smul]
     simpa using (hu i).const_smul c
