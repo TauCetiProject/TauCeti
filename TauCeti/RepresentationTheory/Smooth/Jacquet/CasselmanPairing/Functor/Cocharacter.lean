@@ -91,26 +91,6 @@ section Uniformizer
 
 variable {ϖ : 𝒪[E]} {t : Eˣ} (hϖ : ϖ ∈ 𝓂[E]) (ht : (ϖ : E) = t)
 
-omit [IsArtinianRing A] in
-include hA hϖ ht in
-private theorem hasCofinalContractingLevels_subgroupInclusion :
-    HasCofinalContractingLevels A (unipotent E l) (unipotent E l.oppositeCocharacter)
-      ((parabolic E l).subtype.comp
-        ((subgroupInclusion levi_le_parabolic : levi E l →ₜ* parabolic E l) :
-          levi E l →* parabolic E l))
-      ⟨pointsHom E l t, pointsHom_mem_levi t⟩ :=
-  hasCofinalContractingLevels_unipotent hA hϖ ht
-
-omit [Algebra.FiniteType R H] in
-include hϖ ht in
-private theorem tendsto_subgroupInclusion (n) (hn : n ∈ unipotent E l.oppositeCocharacter) :
-    Tendsto (fun k : ℕ ↦ ((subgroupInclusion levi_le_parabolic
-      (⟨pointsHom E l t, pointsHom_mem_levi t⟩ : levi E l) : WithConv (H →ₐ[R] E)) ^ k)⁻¹ * n *
-      (subgroupInclusion levi_le_parabolic
-        (⟨pointsHom E l t, pointsHom_mem_levi t⟩ : levi E l) : WithConv (H →ₐ[R] E)) ^ k)
-      atTop (𝓝 1) :=
-  tendsto_inv_pow_conj_nhds_one hϖ ht hn
-
 /-- The isomorphism `BialgHom.jacquetSmoothDualIso` constructed from the element `λ(ϖ)`. -/
 private noncomputable def jacquetSmoothDualIsoAux :
     (l.oppositeCocharacter.jacquetFunctor A ((levi_oppositeCocharacter l).ge.trans
@@ -122,8 +102,8 @@ private noncomputable def jacquetSmoothDualIsoAux :
     (a := (⟨pointsHom E l t, pointsHom_mem_levi t⟩ : levi E l))
     unipotent_le_parabolic unipotent_le_parabolic l.isClosed_levi.isClosedEmbedding_subtypeVal
     (fun _ ↦ rfl) (l.pointsHom_mem_center_levi t)
-    (hasCofinalContractingLevels_subgroupInclusion hA l hϖ ht)
-    (tendsto_subgroupInclusion l hϖ ht) V
+    (hasCofinalContractingLevels_unipotent (l := l) hA hϖ ht)
+    (fun _ ↦ tendsto_inv_pow_conj_nhds_one hϖ ht) V
 
 /-- Casselman's formula for `BialgHom.jacquetSmoothDualIsoAux`. -/
 private theorem exists_forall_jacquetSmoothDualIsoAux_apply
@@ -146,44 +126,26 @@ private theorem exists_forall_jacquetSmoothDualIsoAux_apply
   -- The composites of `φ` and `φ'` with the inclusions of the parabolic subgroups are the inclusion
   -- of `Z(λ)(E)` by definition, so the two projections are maps out of restrictions to `Z(λ)(E)`.
   let pr := ρ.jacquetMk ((unipotent E l).subgroupOf (parabolic E l)) φ
-  have hpr (m : levi E l) (v : V.obj) : toCoinvariants (ρ.comp (parabolic E l).subtype) _ (φ m)
-      (pr v) = Coinvariants.mk _ (ρ m v) :=
+  have hpr (m : levi E l) : toCoinvariants (ρ.comp (parabolic E l).subtype) _ (φ m) (pr v) =
+      Coinvariants.mk _ (ρ m v) :=
     (pr.isIntertwining _ _ m v).symm.trans (ρ.jacquetMk_apply _ φ _)
   have hsurj := ρ.jacquetMk_surjective ((unipotent E l).subgroupOf (parabolic E l)) φ
   have hker := ρ.ker_jacquetMk_subgroupOf φ (unipotent_le_parabolic (A := E) (l := l))
-  have hB v := IntertwiningMap.exists_forall_casselmanPairing_pointsHom_apply_eq (ρ := ρ) (l := l)
-    pr hsurj hker
+  obtain ⟨c, hc⟩ := IntertwiningMap.exists_forall_casselmanPairing_pointsHom_apply_eq (ρ := ρ)
+    (l := l) pr hsurj hker
     (jacquetMk (W := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual
       ((unipotent E l.oppositeCocharacter).subgroupOf (parabolic E l.oppositeCocharacter)) φ')
     (jacquetMk_surjective (W := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual _ φ')
     (ker_jacquetMk_subgroupOf (W := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual φ'
       unipotent_le_parabolic) hA hϖ ht v f
-  have hev := SmoothRep.eventually_jacquetSmoothDualIso_hom_hom_hom_apply_mk_val_apply_mk.{w}
-    (N := unipotent E l) (N' := unipotent E l.oppositeCocharacter)
-    (ι := subgroupInclusion levi_le_parabolic)
-    (ι' := subgroupInclusion ((levi_oppositeCocharacter l).ge.trans levi_le_parabolic))
-    (a := (⟨pointsHom E l t, pointsHom_mem_levi t⟩ : levi E l))
-    unipotent_le_parabolic unipotent_le_parabolic l.isClosed_levi.isClosedEmbedding_subtypeVal
-    (fun _ ↦ rfl) (l.pointsHom_mem_center_levi t)
-    (hasCofinalContractingLevels_subgroupInclusion hA l hϖ ht)
-    (tendsto_subgroupInclusion l hϖ ht) V f
-  obtain ⟨c, hc⟩ := hB v
   refine ⟨c, fun x hx s hxs ↦ ?_⟩
-  refine .trans ?_ (hc x hx s hxs)
-  -- The linear form given by the isomorphism and the one given by Casselman's pairing agree at
-  -- `λ(t) ^ k w` for every `w` and all large `k`, so they are equal.
-  refine (congrArg _ (hpr ⟨pointsHom E l s, pointsHom_mem_levi s⟩ v).symm).trans <|
-    LinearMap.congr_fun (pr.dual_ext_of_eventually_apply_eq (φ := (levi E l).subtype)
-      (μ' := (IntertwiningMap.casselmanPairing _ _ _ _ _ _ _ _ _ _).flip _) hsurj hker.ge
-      (l.pointsHom_mem_center_levi t) (hasCofinalContractingLevels_unipotent hA hϖ ht)
-      fun w ↦ ?_) _
-  obtain ⟨c, hc⟩ := hB w
-  filter_upwards [eventually_ge_atTop c, hev w] with k hk hk'
-  have hak : (⟨pointsHom E l t, pointsHom_mem_levi t⟩ : levi E l) ^ k =
-      ⟨pointsHom E l (t ^ k), pointsHom_mem_levi (t ^ k)⟩ := Subtype.ext (by simp)
-  rw [hak] at hk' ⊢
-  exact ((congrArg _ (hpr _ w)).trans hk').trans
-    (hc _ (Ideal.pow_le_pow_right hk (Ideal.pow_mem_pow hϖ k)) _ (by simp [ht])).symm
+  -- The isomorphism and the pairing are both given by Casselman's map.
+  rw [jacquetSmoothDualIsoAux]
+  exact ((LinearMap.congr_fun (SmoothRep.jacquetSmoothDualIso_hom_hom_hom_apply_mk_val.{w}
+    _ _ _ _ _ _ _ V f) _).trans
+    (congrArg _ (hpr ⟨pointsHom E l s, pointsHom_mem_levi s⟩).symm)).trans
+      ((IntertwiningMap.casselmanPairing_apply_apply (φ := (levi E l).subtype) pr hsurj hker _ _ _ _
+        _ _ _ _ f).symm.trans (hc x hx s hxs))
 
 end Uniformizer
 
@@ -284,8 +246,8 @@ noncomputable def normalizedJacquetSmoothDualIso
     (a := (⟨pointsHom F l h.choose_spec.choose, pointsHom_mem_levi _⟩ : levi F l))
     unipotent_le_parabolic unipotent_le_parabolic l.isClosed_levi.isClosedEmbedding_subtypeVal
     (fun _ ↦ rfl) (l.pointsHom_mem_center_levi _)
-    (hasCofinalContractingLevels_subgroupInclusion hA l hϖ ht)
-    (tendsto_subgroupInclusion l hϖ ht) _ _ _ _ _
+    (hasCofinalContractingLevels_unipotent (l := l) hA hϖ ht)
+    (fun _ ↦ tendsto_inv_pow_conj_nhds_one hϖ ht) _ _ _ _ _
     (by
       have hδ := l.parabolicModulusChar_oppositeCocharacter_comp_inclusion hG hZ r
       rwa [parabolicModulusChar_def, parabolicModulusChar_def] at hδ) V

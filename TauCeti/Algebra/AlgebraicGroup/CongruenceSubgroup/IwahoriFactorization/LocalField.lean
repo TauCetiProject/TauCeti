@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.RationalPoints
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.IwahoriFactorization
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.ClosedEmbedding
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.IwahoriFactorization
 import TauCeti.NumberTheory.LocalField.Topology
@@ -142,24 +143,15 @@ theorem exists_hasIwahoriFactorization_forall_isStrictlyPositive {R : Type*} [Co
   refine ⟨K.comap ψ, fun x hx ↦ by simpa [ψ] using hKs hx,
     hψ.isCompact_preimage hKc, hKo.preimage hψ.continuous, ?_,
     fun ϖ t hϖ hϖt ↦ ?_⟩
-  · rw [hU, hU']
-    refine hf.comap ?_ hψ.injective (levi E l).subtype_injective (fun m ↦ ?_) fun c hc ↦ ?_
-    · rintro ⟨u, z, v⟩ ⟨hu, -, hv⟩ ⟨u', z', v'⟩ ⟨hu', -, hv'⟩ h
-      have h₀ {x} (hx : x ∈ unipotent E (l.baseChangeCocharacter E)) :=
-        (oppositeCocharacter_oppositeCocharacter (l.baseChangeCocharacter E)).symm ▸ hx
-      obtain ⟨h₁, h₂, h₃⟩ := eq_of_unipotent_mul_levi_mul_unipotent_eq (h₀ hu) (h₀ hu')
-        ((levi_oppositeCocharacter _).ge z.property) ((levi_oppositeCocharacter _).ge z'.property)
-        hv hv' h
-      exact Prod.ext h₁ (Prod.ext (Subtype.ext h₂) h₃)
-    · rw [Subgroup.range_subtype]
-      simp [he]
-    · obtain ⟨u, hu, z, hz, v, hv, h⟩ := hf.exists_eq_mul _ hc
-      obtain ⟨u, rfl⟩ := e.surjective u
-      obtain ⟨z, hzl⟩ := z
-      obtain ⟨z, rfl⟩ := e.surjective z
-      obtain ⟨v, rfl⟩ := e.surjective v
-      exact ⟨u, hu.2, ⟨z, (baseChangePointsMulEquiv_mem_levi_iff l z).1 (he z ▸ hzl)⟩, v, hv.2,
-        hψ.injective (by simpa [ψ] using h)⟩
+  · refine hasIwahoriFactorization_iff.2 fun c hc ↦ ?_
+    rw [hU, hU']
+    obtain ⟨u, hu, z, hz, v, hv, h⟩ := hf.exists_eq_mul _ hc
+    obtain ⟨u, rfl⟩ := e.surjective u
+    obtain ⟨z, hzl⟩ := z
+    obtain ⟨z, rfl⟩ := e.surjective z
+    obtain ⟨v, rfl⟩ := e.surjective v
+    exact ⟨u, hu, ⟨z, (baseChangePointsMulEquiv_mem_levi_iff l z).1 (he z ▸ hzl)⟩, hz, v, hv,
+      hψ.injective (by simpa [ψ] using h)⟩
   · rw [hU, hU']
     exact (ha ϖ t hϖ hϖt).comap hψ.isInducing
       (by simp [he, baseChangePointsMulEquiv_pointsHom])
