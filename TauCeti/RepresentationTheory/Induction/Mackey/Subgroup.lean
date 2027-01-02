@@ -74,6 +74,8 @@ along which the restriction and induction in each summand of the Mackey decompos
 
 * `TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf`: the stabilizer of `sH` in `K` is the Mackey
   subgroup.
+* `TauCeti.mem_mackeySubgroup_subgroupOf_iff`, `TauCeti.coe_mackeySubgroup_subgroupOf`: read inside
+  `K`, the Mackey subgroup consists of the `x` with `s⁻¹ x s ∈ H`.
 * `TauCeti.mem_mackeySubgroup_subgroupOf_iff_inclusion_mem`,
   `TauCeti.surjective_mk_inclusion_mackeySubgroup`,
   `TauCeti.exists_inv_mul_mem_mackeySubgroup_of_le`: Mackey subgroups of smaller subgroups.
@@ -146,12 +148,25 @@ theorem mem_mackeySubgroup_iff {x : G} :
     x ∈ mackeySubgroup s H K ↔ x ∈ K ∧ s⁻¹ * x * s ∈ H := by
   simp [mackeySubgroup_def]
 
+/-- An element `x` of `K` lies in the Mackey subgroup, read inside `K`, exactly when
+`s⁻¹ x s ∈ H`. -/
+@[simp]
+theorem mem_mackeySubgroup_subgroupOf_iff {x : K} :
+    x ∈ (mackeySubgroup s H K).subgroupOf K ↔ s⁻¹ * (x : G) * s ∈ H := by
+  rw [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff, and_iff_right x.property]
+
+/-- The Mackey subgroup, read inside `K`, is the preimage of `H` under `x ↦ s⁻¹ x s`. -/
+theorem coe_mackeySubgroup_subgroupOf (s : G) (H K : Subgroup G) :
+    (((mackeySubgroup s H K).subgroupOf K : Subgroup K) : Set K) =
+      (fun x : K ↦ s⁻¹ * (x : G) * s) ⁻¹' H :=
+  Set.ext fun _ ↦ mem_mackeySubgroup_subgroupOf_iff
+
 variable (s H K) in
 /-- An element `y` of the Mackey subgroup `K ∩ sHs⁻¹`, read inside `K`, is conjugated into `H`
 by `s⁻¹`: `s⁻¹ y s ∈ H`. -/
 theorem inv_mul_mul_mem_of_mem_mackeySubgroup (y : (mackeySubgroup s H K).subgroupOf K) :
     s⁻¹ * (K.subtype.comp ((mackeySubgroup s H K).subgroupOf K).subtype) y * s ∈ H :=
-  (mem_mackeySubgroup_iff.mp (Subgroup.mem_subgroupOf.mp y.property)).2
+  mem_mackeySubgroup_subgroupOf_iff.1 y.property
 
 section Inclusion
 
