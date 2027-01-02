@@ -47,6 +47,8 @@ geometry `(𝔼³, Isom(𝔼³))`, one of Thurston's eight three-dimensional geo
 
 ## Main results
 
+* `LinearIsometryEquiv.isLocalRiemannianIsometry`: a linear isometric equivalence is a local
+  Riemannian isometry for the flat metrics.
 * `TauCeti.inner_mfderiv_smul_of_isIsometricSMul`: the differentials of a group action by isometries
   on a real inner product space preserve the inner product.
 * `TauCeti.RiemannianIsometry.isPretransitive_innerProductSpace`: the isometry group of a real
@@ -93,6 +95,14 @@ def toRiemannianIsometry (f : F ≃ᵃⁱ[ℝ] G) :
 theorem coe_toRiemannianIsometry (f : F ≃ᵃⁱ[ℝ] G) : ⇑f.toRiemannianIsometry = f := (rfl)
 
 end AffineIsometryEquiv
+
+/-- A linear isometric equivalence between real inner product spaces is a local Riemannian
+isometry for their flat metrics. -/
+theorem LinearIsometryEquiv.isLocalRiemannianIsometry (L : F ≃ₗᵢ[ℝ] G) :
+    TauCeti.IsLocalRiemannianIsometry 𝓘(ℝ, F) 𝓘(ℝ, G) L := by
+  simpa only [AffineIsometryEquiv.coe_toRiemannianIsometry,
+    LinearIsometryEquiv.coe_toAffineIsometryEquiv] using
+    L.toAffineIsometryEquiv.toRiemannianIsometry.isLocalRiemannianIsometry
 
 namespace TauCeti
 

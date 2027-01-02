@@ -309,12 +309,8 @@ theorem LinearIsometryEquiv.isKQuasiregularMap_one_neg_right {V : Type*} [Normed
     (L : V ≃ₗᵢ[ℝ] V) (hL : LinearMap.det (L.toContinuousLinearEquiv : V →ₗ[ℝ] V) < 0)
     (o : TauCeti.Manifold.Orientation 𝓘(ℝ, V) V (Fin n)) :
     IsKQuasiregularMap o (-o) 1 L := by
-  have hiso : IsLocalRiemannianIsometry 𝓘(ℝ, V) 𝓘(ℝ, V) L := by
-    have h := L.toAffineIsometryEquiv.toRiemannianIsometry.isLocalRiemannianIsometry
-    rwa [AffineIsometryEquiv.coe_toRiemannianIsometry,
-      LinearIsometryEquiv.coe_toAffineIsometryEquiv] at h
   have hrev (x : V) : IsOrientationReversingAt o o L x := by
     simpa only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
       isOrientationReversingAt_of_det_neg o L.toContinuousLinearEquiv hL x
-  exact hiso.isKQuasiregularMap_one fun x ↦
+  exact L.isLocalRiemannianIsometry.isKQuasiregularMap_one fun x ↦
     (isOrientationPreservingAt_neg_right o o L x).mpr (hrev x)

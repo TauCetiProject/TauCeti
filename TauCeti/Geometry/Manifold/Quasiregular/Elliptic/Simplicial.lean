@@ -8,17 +8,13 @@ module
 public import TauCeti.Geometry.Manifold.Quasiregular.Elliptic
 public import TauCeti.Geometry.Manifold.Quasiregular.Simplicial
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Lattice
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Manifold
-import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
 import TauCeti.Analysis.InnerProductSpace.Reflection
-import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp.Basic
-import TauCeti.Geometry.Manifold.Measure.Submersion
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Quasiregular.Lipschitz
+import TauCeti.Geometry.Manifold.Quasiregular.Precomposition
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
 import TauCeti.Geometry.Manifold.SmoothTriangulation.Null
-import TauCeti.Geometry.Manifold.SmoothTriangulation.Piecewise
 import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplicialMap.Nonconstant
 
 /-!
@@ -41,7 +37,7 @@ simplexwise bound.
 
 public section
 
-open MeasureTheory Bundle AbstractSimplicialComplex Module Set Filter
+open MeasureTheory Bundle AbstractSimplicialComplex Set
 open TauCeti.Manifold.Orientation
 open _root_.PreAbstractSimplicialComplex (SimplicialMap)
 open scoped ENNReal Manifold
@@ -68,7 +64,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsManifold I 1 M] {oM : Manifold.Orientation I M (Fin n)} {κM : Realization A ≃ₜ M}
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
 
 /-- Precomposing a bounded-distortion, orientation-preserving simplicial map between
@@ -88,35 +83,19 @@ theorem isKQuasiregularMap_comp_isLocalDiffeomorph
         (simplicialManifoldMap κM κN s ∘ q) y := by
   let : MeasurableSpace E := borel E
   let : BorelSpace E := ⟨rfl⟩
+  let : MeasureSpace E := ⟨Measure.addHaar⟩
+  have : (volume : Measure E).IsAddHaarMeasure :=
+    inferInstanceAs (Measure.addHaar).IsAddHaarMeasure
   refine ⟨?_, h.exists_ne_comp_of_nonempty_interior_range
     (hq.isOpen_range.interior_eq.symm ▸ range_nonempty q)⟩
-  let p := simplicialManifoldMap κM κN s
   have hpLip := hM.contMDiffHolder_simplicialManifoldMap (s := s) hN
-  have hLip := hpLip.comp_of_order_zero_of_contMDiff_right hq.contMDiff
-  refine (isKQuasiregularMap_iff_ae_outerDistortion_le hLip.hasWeakMFDerivMap_mfderiv).mpr
-    ⟨one_le_mul_of_one_le_of_one_le hqK.one_le (le_max_left _ _), hLip.isSobolevMap, ?_⟩
-  have hqD := (hq.contMDiff.outerDistortion_le_iff.mp
-    (isKQuasiregularMap_iff_outerDistortion_le_ofReal.mp hqK)).2
-  have hpU : ContMDiffOn I J 1 p
-      {y | (κM.symm y).val.support.card = finrank ℝ E + 1} :=
-    contMDiffOn_setOf_card_support_symm_eq κM fun σ hσ ↦
-      hM.contMDiffOn_simplicialManifoldMap (n := 1) hN σ hσ
-  filter_upwards [(hq.tendsto_ae le_rfl).eventually hM.ae_card_support_eq] with x hx
-  have hp := hpU.contMDiffAt ((isOpen_setOf_card_support_symm_eq I κM).mem_nhds hx)
-  let := (euclideanSpace n).fact_finrank_tangentSpace x
-  let := oM.fact_finrank_tangentSpace (q x)
-  let := oN.fact_finrank_tangentSpace (p (q x))
-  change ((euclideanSpace n).orientationAt x).outerDistortion (oN.orientationAt (p (q x)))
-      (mfderiv 𝓘(ℝ, ℝ^n) J (p ∘ q) x).toLinearMap ≤ _
-  rw [mfderiv_comp x (hp.mdifferentiableAt one_ne_zero)
-      ((hq.contMDiff x).mdifferentiableAt one_ne_zero),
-    ContinuousLinearMap.toLinearMap_comp, ENNReal.ofReal_mul (zero_le_one.trans hqK.one_le),
-    ENNReal.ofReal_max, ENNReal.ofReal_one, ENNReal.ofReal_toReal hK.ne]
-  exact (_root_.Orientation.outerDistortion_comp_le _ (oM.orientationAt (q x)) _
-    (NeZero.pos n) (mfderiv 𝓘(ℝ, ℝ^n) I q x).toLinearMap
-    (mfderiv I J p (q x)).toLinearMap).trans
-      ((mul_le_mul' (le_max_of_le_right (outerDistortion_mfderiv_le_simplicialOuterDistortion
-        (oM := oM) (oN := oN) (κ₂ := κN) (s := s) hx)) (hqD x)).trans_eq (mul_comm _ _))
+  refine IsKQuasiregularMap.comp_isLocalDiffeomorph_of_contMDiffHolder
+    ?_ hpLip hqK hq le_rfl
+  refine (isKQuasiregularMap_iff_ae_outerDistortion_le hpLip.hasWeakMFDerivMap_mfderiv).mpr
+    ⟨le_max_left _ _, hpLip.isSobolevMap, ?_⟩
+  rw [ENNReal.ofReal_max, ENNReal.ofReal_one, ENNReal.ofReal_toReal hK.ne]
+  filter_upwards [hM.ae_card_support_eq] with y hy using
+    le_max_of_le_right (outerDistortion_mfderiv_le_simplicialOuterDistortion hy)
 
 /-- The composition of a bounded-distortion orientation-preserving simplicial map between
 positive-dimensional oriented Riemannian manifolds with C¹ triangulations and a quasiregular C¹
@@ -136,6 +115,7 @@ manifolds with C¹ triangulations and finite simplexwise outer distortion makes 
 quasiregularly elliptic if the source admits a Euclidean local Riemannian isometry. Either
 orientation of the source is allowed. -/
 theorem isKQuasiregularlyElliptic_of_isLocalRiemannianIsometry
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     (h : IsOrientationPreservingSimplicialMap oM oN κM κN s)
     (hM : IsSmoothTriangulation I 1 κM) (hN : IsSmoothTriangulation J 1 κN)
     (hK : oM.simplicialOuterDistortion oN κM κN s < ⊤)
@@ -148,18 +128,15 @@ theorem isKQuasiregularlyElliptic_of_isLocalRiemannianIsometry
       h.isKQuasiregularlyElliptic_of_isLocalDiffeomorph hM hN hK hq
         (hiso.isKQuasiregularMap_one hp)
   · obtain ⟨R, hR⟩ := exists_det_neg (F := ℝ^n)
-    have hRiso : IsLocalRiemannianIsometry 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) R := by
-      simpa only [AffineIsometryEquiv.coe_toRiemannianIsometry,
-        LinearIsometryEquiv.coe_toAffineIsometryEquiv] using
-        R.toAffineIsometryEquiv.toRiemannianIsometry.isLocalRiemannianIsometry
-    have hqR := hiso.comp hRiso
-    have hrev (x : ℝ^n) : IsOrientationReversingAt (euclideanSpace n) (euclideanSpace n) R x := by
-      simpa only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
-        isOrientationReversingAt_of_det_neg (euclideanSpace n) R.toContinuousLinearEquiv hR x
+    have hqR := hiso.comp R.isLocalRiemannianIsometry
     simpa only [one_mul] using
       h.isKQuasiregularlyElliptic_of_isLocalDiffeomorph hM hN hK
         (hqR.isLocalDiffeomorph (n := 1) le_rfl (by simp))
-        (hqR.isKQuasiregularMap_one fun x ↦ (hp (R x)).comp (hrev x))
+        (hqR.isKQuasiregularMap_one fun x ↦ by
+          simpa only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
+            (hp (R.toContinuousLinearEquiv x)).comp
+              (isOrientationReversingAt_of_det_neg (euclideanSpace n)
+                R.toContinuousLinearEquiv hR x))
 
 end Composition
 
