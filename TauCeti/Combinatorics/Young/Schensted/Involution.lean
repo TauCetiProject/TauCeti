@@ -93,40 +93,21 @@ private theorem oddColumnCount_rskGrowth_succ_succ {σ : Equiv.Perm (Fin n)} (h�
 tableau.** -/
 theorem card_fixedPoints_eq_oddColumnCount {σ : Equiv.Perm (Fin n)} (hσ : σ * σ = 1) :
     #{i | σ i = i} = (YoungDiagram.ofPartition (rsk n σ).1).oddColumnCount := by
-  -- The diagonal of the growth diagram, counted up to the corner `(n, n)`.
-  have key : ∀ m ≤ n, (σ.rskGrowth m m).oddColumnCount = #{i : Fin n | (i : ℕ) < m ∧ σ i = i} := by
-    intro m hm
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      have hm' : m < n := hm
-      have hstep := oddColumnCount_rskGrowth_succ_succ hσ ⟨m, hm'⟩
-      have hsplit : #{i : Fin n | (i : ℕ) < m + 1 ∧ σ i = i} =
-          #(({i : Fin n | (i : ℕ) < m ∧ σ i = i} : Finset (Fin n)) ∪
-            ({i : Fin n | (i : ℕ) = m ∧ σ i = i} : Finset (Fin n))) := by
-        congr 1
-        ext i
-        by_cases hi : σ i = i
-        · simpa [hi] using Nat.le_iff_lt_or_eq
-        · simp [hi]
-      have hlast : #{i : Fin n | (i : ℕ) = m ∧ σ i = i} =
-          if σ ⟨m, hm'⟩ = ⟨m, hm'⟩ then 1 else 0 := by
-        split_ifs with hfix
-        · refine card_eq_one.mpr ⟨⟨m, hm'⟩, ?_⟩
-          ext i
-          simp only [mem_filter, mem_univ, true_and, mem_singleton]
-          exact ⟨fun h => Fin.ext h.1, fun hi => by subst hi; exact ⟨rfl, hfix⟩⟩
-        · refine card_eq_zero.mpr (filter_eq_empty_iff.mpr fun i _ ⟨hi, h⟩ => hfix ?_)
-          rwa [show i = ⟨m, hm'⟩ from Fin.ext hi] at h
-      rw [hsplit, card_union_of_disjoint (disjoint_filter.mpr fun _ _ h₁ h₂ => by omega), hlast,
-        ← ih hm'.le]
-      exact_mod_cast hstep
+  -- Telescope along the diagonal of the growth diagram, up to the corner `(n, n)`.
+  have key : ((σ.rskGrowth n n).oddColumnCount : ℤ) = #{i | σ i = i} := by
+    have h0 : ((σ.rskGrowth 0 0).oddColumnCount : ℤ) = 0 := by simp
+    rw [← sub_zero ((σ.rskGrowth n n).oddColumnCount : ℤ), ← h0,
+      ← sum_range_sub (fun m ↦ ((σ.rskGrowth m m).oddColumnCount : ℤ)),
+      ← Fin.sum_univ_eq_sum_range (fun m ↦ ((σ.rskGrowth (m + 1) (m + 1)).oddColumnCount : ℤ) -
+        (σ.rskGrowth m m).oddColumnCount), card_filter, Nat.cast_sum]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [oddColumnCount_rskGrowth_succ_succ hσ i]
+    push_cast
+    ring
   have hdiag : σ.rskGrowth n n = (List.ofFn σ).wordShape := by
     rw [rskGrowth_of_le_right _ _ le_rfl, List.take_of_length_le (by simp)]
-  rw [ofPartition_rsk_apply, ← hdiag, key n le_rfl]
-  congr 1
-  ext i
-  simp
+  rw [ofPartition_rsk_apply, ← hdiag]
+  exact_mod_cast key.symm
 
 end Equiv.Perm
 
