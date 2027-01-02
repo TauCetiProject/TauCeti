@@ -55,8 +55,8 @@ inverted.
 * `TauCeti.DynkinType.ChevalleyDatum.isTriangularFamily_torusPoints_zpow_inv`: the triangularity.
   The general consequences are in the namespace `Subgroup.IsTriangularFamily`.
 * `TauCeti.DynkinType.ChevalleyDatum.finite_support_constantTerm`: finiteness of the support.
-* `TauCeti.DynkinType.ChevalleyDatum.eq_of_constantTerm_eq`: the constant terms at dominant
-  cocharacters determine a spherical function.
+* `TauCeti.DynkinType.ChevalleyDatum.eq_of_constantTerm_eq`: if addition in the coefficients is
+  cancellative, the constant terms at dominant cocharacters determine a spherical function.
 
 ## References
 

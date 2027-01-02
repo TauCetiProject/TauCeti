@@ -16,7 +16,6 @@ import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.RingTheory.Jacobson.Basic
@@ -145,7 +144,7 @@ theorem isUnit_of_map_eq_map {R S : Type*} [Ring R] [IsLocalRing R] [Ring S] [No
 theorem val_inv_notMem_range {R S : Type*} [Ring R] [IsLocalRing R] [Ring S] [Nontrivial S]
     (f : R →+* S) {p : R} (hp : ¬IsUnit p) {π : Sˣ} (hπ : f p = π) :
     (↑π⁻¹ : S) ∉ Set.range f :=
-  val_inv_notMem_range_of_forall_isUnit
+  TauCeti.val_inv_notMem_range_of_forall_isUnit
     (fun _ hx ↦ f.isUnit_of_map_eq_map isUnit_one ((map_one f).trans hx.symm)) hp hπ
 
 variable {R S : Type*} [CommRing R] [CommRing S]

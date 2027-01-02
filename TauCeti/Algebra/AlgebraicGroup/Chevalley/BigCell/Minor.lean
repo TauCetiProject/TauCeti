@@ -91,7 +91,7 @@ theorem leadingBlockMinor_def (g : D.points A) :
         (fun j ↦ orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
         (fun j ↦ orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det := by
   rw [leadingBlockMinor_eq_principalMinor, principalMinor_def, Matrix.principalMinor_def,
-    Matrix.toBlock]
+    Matrix.toSquareBlockProp_eq_submatrix]
   exact (Matrix.det_submatrix_eq_of_range_eq Subtype.val_injective (by ext; simp) _).symm
 
 /-- The product `Matrix.leadingBlockMinorProduct` of the leading block minors, for the numbering of

@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.Algebra.Group.Units.Hom
-import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 
 /-!
@@ -27,11 +26,6 @@ image of a unit of `R` for `k ≠ 0`.
 
 * `HeckeRing.GLn.eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL`: the coset `ϖ ^ a * u * GL_m(R)`
   determines the exponents `a`.
-* `HeckeRing.GLn.finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero`: a right `GL_m(R)`-invariant
-  function supported on finitely many cosets is nonzero somewhere on `ϖ ^ a N(K)` for only finitely
-  many `a`.
-* `HeckeRing.GLn.finite_setOf_apply_diagGL_zpow_ne_zero`: such a function is nonzero at `ϖ ^ a` for
-  only finitely many `a`.
 * `HeckeRing.GLn.exists_diagGL_mul_mul_inv_mem_integralGL`: if `K` is a localization of `R`, every
   upper unitriangular matrix over `K` is conjugate to one over `R` by a diagonal matrix.
 * `HeckeRing.GLn.map_eq_one_of_mem_upperUnitriangularGroup`: so a homomorphism from the upper
@@ -86,32 +80,6 @@ theorem eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL [LinearOrder m] (hϖ : ¬Is
   -- A power of `ϖ` with a nonzero exponent is not the image of a unit of `R`.
   exact (sub_eq_zero.1 (hinj.eq_zero_of_map_eq_val_zpow hπ hϖ
     (UpperTriangularGroup.diag ⟨g, hgtri⟩ i).isUnit (by rw [← hdiag]; simp))).symm
-
-/-- Let `f` be a function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and
-supported on finitely many cosets. For only finitely many exponents `a` is `f` nonzero somewhere on
-`ϖ ^ a N(K)`. Here `R` embeds in `K`, and `ϖ` is a non-unit of `R` which becomes a unit in `K`. -/
-theorem finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero [LinearOrder m] (hϖ : ¬IsUnit ϖ)
-    (hπ : algebraMap R K ϖ = π) {X : Type*} [Zero X] {f : GL m K → X}
-    (hf : ∀ g, ∀ k ∈ integralGL R K m, f (g * k) = f g)
-    (hf_fin : (Function.support fun q : GL m K ⧸ integralGL R K m ↦ f q.out).Finite) :
-    {a : m → ℤ | ∃ u ∈ upperUnitriangularGroup m K,
-      f (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u) ≠ 0}.Finite :=
-  Subgroup.finite_setOf_exists_apply_mul_ne_zero (fun _ _ _ _ hu hu' h ↦
-    eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ hπ hu hu' h) hf hf_fin
-
-/-- A function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and supported on
-finitely many cosets is nonzero at `ϖ ^ a` for only finitely many `a`. Here `R` embeds in `K`, and
-`ϖ` is a non-unit of `R` which becomes a unit in `K`. -/
-theorem finite_setOf_apply_diagGL_zpow_ne_zero [DecidableEq m] (hϖ : ¬IsUnit ϖ)
-    (hπ : algebraMap R K ϖ = π) {X : Type*} [Zero X] {f : GL m K → X}
-    (hf : ∀ g, ∀ k ∈ integralGL R K m, f (g * k) = f g)
-    (hf_fin : (Function.support fun q : GL m K ⧸ integralGL R K m ↦ f q.out).Finite) :
-    {a : m → ℤ | f (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) ≠ 0}.Finite := by
-  -- The statement does not depend on an order of `m`, so choose any.
-  let : LinearOrder m := LinearOrder.lift' (Fintype.equivFin m) (Fintype.equivFin m).injective
-  obtain rfl : ‹DecidableEq m› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
-  exact (finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero hϖ hπ hf hf_fin).subset fun _ ha ↦
-    ⟨1, one_mem _, by simpa using ha⟩
 
 /-- **Clearing denominators by the diagonal torus.** If `K` is a localization of `R`, every upper
 unitriangular matrix over `K` has a conjugate by a diagonal matrix in the image of `GL_m(R)`. -/

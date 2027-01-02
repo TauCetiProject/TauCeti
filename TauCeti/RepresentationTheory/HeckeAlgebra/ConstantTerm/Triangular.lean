@@ -43,8 +43,10 @@ uniformizer, and the relation is majorization of exponents.
 
 * `Subgroup.IsTriangularFamily.exists_mem_of_constantTerm_ne_zero`,
   `Subgroup.IsTriangularFamily.constantTerm_add_apply_eq`: triangularity, and the coefficient `1`.
-* `Subgroup.IsTriangularFamily.finite_support_constantTerm`: finiteness of the support on `S`.
-* `Subgroup.IsTriangularFamily.eq_of_constantTerm_eq`: injectivity.
+* `Subgroup.IsTriangularFamily.finite_support_constantTerm`: finiteness of the support on `S`, if
+  each element of `S` has only finitely many elements of `S` below it.
+* `Subgroup.IsTriangularFamily.eq_of_constantTerm_eq`: injectivity, if addition in the coefficients
+  is cancellative.
 
 ## References
 

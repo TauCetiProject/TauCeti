@@ -134,10 +134,8 @@ theorem principalMinor_mul_of_mem_positivePoints
     D.principalMinor s (g * u) = D.principalMinor s g := by
   have hU := D.blockUnitriangular_of_mem_subsystemPoints_of_degree A degree hdeg
     ((D.positivePoints_def A).le hu)
-  have h1 := (hU.toSquareBlockProp (· ∈ s)).det_eq_one
-  rw [Matrix.toBlock, ← Matrix.principalMinor_def] at h1
   rw [principalMinor_def, principalMinor_def, Subgroup.coe_mul, Units.val_mul,
-    Matrix.principalMinor_mul_of_apply_eq_zero_right, h1, mul_one]
+    Matrix.principalMinor_mul_of_apply_eq_zero_right, hU.principalMinor_eq_one, mul_one]
   exact fun i hi j hj ↦ hU.blockTriangular (lt_of_not_ge fun hij ↦ hi (hs hij hj))
 
 /-- For a degree that is positive on the positive roots, the principal minor on a union of leading
@@ -157,10 +155,8 @@ theorem principalMinor_mul_of_mem_negativePoints
     exact neg_pos.mp h
   have hV := D.blockUnitriangular_toDual_of_mem_subsystemPoints_of_degree A degree hneg
     ((D.negativePoints_def A).le hv)
-  have h1 := (hV.toSquareBlockProp (· ∈ s)).det_eq_one
-  rw [Matrix.toBlock, ← Matrix.principalMinor_def] at h1
   rw [principalMinor_def, principalMinor_def, Subgroup.coe_mul, Units.val_mul,
-    Matrix.principalMinor_mul_of_apply_eq_zero_left, h1, one_mul]
+    Matrix.principalMinor_mul_of_apply_eq_zero_left, hV.principalMinor_eq_one, one_mul]
   exact fun i hi j hj ↦ hV.blockTriangular
     (OrderDual.toDual_lt_toDual.mpr (lt_of_not_ge fun hji ↦ hj (hs hji hi)))
 

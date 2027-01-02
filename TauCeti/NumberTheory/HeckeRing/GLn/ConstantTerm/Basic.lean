@@ -24,9 +24,9 @@ coefficients of the unnormalized Satake transform of `f`, an element of the grou
 any commutative semiring `A`.
 
 If `R` embeds in `K` and `π` is the image of a non-unit of `R`, then `f` is nonzero on
-`π ^ a N(K)` for only finitely many `a`
-(`HeckeRing.GLn.finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero`). In particular only finitely
-many constant terms of `f` are nonzero.
+`π ^ a N(K)` for only finitely many `a`, since the cosets `π ^ a u GL_m(R)` with `u` in `N(K)`
+determine `a` (`HeckeRing.GLn.eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL`). In particular only
+finitely many constant terms of `f` are nonzero.
 
 ## Main definitions
 
