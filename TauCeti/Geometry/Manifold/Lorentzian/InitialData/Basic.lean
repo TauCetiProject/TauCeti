@@ -320,7 +320,7 @@ theorem contMDiff_momentumDensity :
     ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x
         (D.momentumDensity x)) :=
-  (D.metric.toNondegenerateMetric.contMDiff_divergenceBilinearTensor _ le_rfl
+  (D.metric.toNondegenerateMetric.contMDiff_divergenceBilinearTensor _ (n := ∞) le_rfl le_rfl
     D.contMDiff_secondFundamentalForm).sub_section
     (D.contMDiff_meanCurvature.contMDiff_totalSpaceMk_mvfderiv (n := ∞))
 

@@ -188,15 +188,14 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.isLocalIsometry_toNondegenerateM
       IsLocalRiemannianIsometry I J f := by
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
   let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g'.toRiemannianMetric⟩
-  constructor
-  · intro hf
-    exact ⟨hf.contMDiff, hf.isInvertible_mfderiv, fun x v w ↦ by
-      rw [g.inner_riemannianBundle, g'.inner_riemannianBundle, ← g.toNondegenerateMetric_apply,
-        ← g'.toNondegenerateMetric_apply, hf.apply_mfderiv]⟩
-  · intro hf
-    exact ⟨hf.contMDiff, hf.isInvertible_mfderiv, fun x v w ↦ by
-      rw [g.toNondegenerateMetric_apply, g'.toNondegenerateMetric_apply,
-        ← g.inner_riemannianBundle, ← g'.inner_riemannianBundle, hf.inner_mfderiv]⟩
+  have hg : ofRiemannianBundle I M = g.toNondegenerateMetric := by
+    ext x v w
+    rw [ofRiemannianBundle_apply, g.toNondegenerateMetric_apply, g.inner_riemannianBundle]
+  have hg' : ofRiemannianBundle J N = g'.toNondegenerateMetric := by
+    ext y v w
+    rw [ofRiemannianBundle_apply, g'.toNondegenerateMetric_apply, g'.inner_riemannianBundle]
+  rw [← hg, ← hg']
+  exact isLocalIsometry_ofRiemannianBundle_iff
 
 namespace IsLocalIsometry
 
