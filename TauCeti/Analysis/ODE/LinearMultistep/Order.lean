@@ -12,6 +12,7 @@ public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Taylor.Basic
 
@@ -438,13 +439,10 @@ theorem OrderConditions.defect_pow_succ {p : ℕ} (hord : m.OrderConditions p) (
   set P : ℝ[X] := (C t + X * C h) ^ (p + 1) - (X * C h) ^ (p + 1) with hP
   have hdeg : P.natDegree ≤ p := by
     rw [hP, ← (Commute.all (C t + X * C h) (X * C h)).geom_sum₂_mul, add_sub_cancel_right]
-    refine (natDegree_mul_C_le _ _).trans (natDegree_sum_le_of_forall_le _ _ fun i hi ↦ ?_)
+    have hle : (X * C h).natDegree ≤ (C t + X * C h).natDegree := natDegree_C_add.ge
     have hlin : (C t + X * C h).natDegree ≤ 1 := by compute_degree
-    have hlin' : (X * C h).natDegree ≤ 1 := by compute_degree
-    refine (natDegree_mul_le_of_le (natDegree_pow_le_of_le i hlin)
-      (natDegree_pow_le_of_le _ hlin')).trans ?_
-    have := Finset.mem_range.1 hi
-    omega
+    refine (natDegree_mul_C_le _ _).trans ((natDegree_geom_sum₂_le hle _).trans ?_)
+    simpa using Nat.mul_le_mul_left p hlin
   have hval (x : ℝ) : P.eval x = (t + x * h) ^ (p + 1) - (x * h) ^ (p + 1) := by
     simp only [hP, eval_sub, eval_pow, eval_add, eval_mul, eval_C, eval_X]
   have hder (x : ℝ) : (derivative P).eval x =

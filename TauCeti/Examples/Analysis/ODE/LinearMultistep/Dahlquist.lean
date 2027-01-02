@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.LinearMultistep.BDF
-public import TauCeti.Analysis.ODE.LinearMultistep.Dahlquist
 public import TauCeti.Examples.Analysis.ODE.LinearMultistep.FirstBarrier
 
 /-!
@@ -44,13 +42,6 @@ open Finset Polynomial TauCeti TauCeti.LinearMultistepMethod
 
 variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A method with `ρ = X - 1` satisfies the root condition. -/
-private theorem rootCondition_of_rho_eq {k : ℕ} {m : TauCeti.LinearMultistepMethod k}
-    (h : m.rho = X - 1) : m.RootCondition := by
-  refine m.rootCondition_iff.2 fun z hz ↦ ?_
-  have hz₁ : z = 1 := by simpa [h, sub_eq_zero] using hz
-  exact ⟨by simp [hz₁], fun _ ↦ (rootMultiplicity_rho_map_eq_one_iff hz).2 (by simp [h])⟩
-
 /-! ### Orders of convergence -/
 
 -- The explicit Euler method converges with order `1` and not more.
@@ -59,20 +50,23 @@ example [Nontrivial E] {q : ℕ} :
   adamsBashforth_isConvergentOfOrder_iff E
 
 /-- **Check: the implicit Euler method** converges with order `1` and not more. -/
+@[simp]
 theorem isConvergentOfOrder_bdf_one_iff [Nontrivial E] {q : ℕ} :
     (bdf 1).IsConvergentOfOrder E q ↔ q ≤ 1 := by
-  refine isConvergentOfOrder_iff_le (by simp [bdf_one]) (rootCondition_of_rho_eq ?_)
+  refine isConvergentOfOrder_iff_le (by simp [bdf_one]) (rootCondition_of_rho_eq_X_sub_one ?_)
     (bdf_orderConditions 1).1 (bdf_orderConditions 1).2
   simp [bdf_one, rho_eq_sum_monomial, Fin.sum_univ_succ, monomial_zero_left, monomial_one_one_eq_X]
   ring
 
 /-- **Check: the trapezoidal rule** converges with order `2` and not more. -/
+@[simp]
 theorem isConvergentOfOrder_trapezoid_iff [Nontrivial E] {q : ℕ} :
     trapezoid.IsConvergentOfOrder E q ↔ q ≤ 2 :=
   isConvergentOfOrder_iff_le (by simp) rootCondition_trapezoid trapezoid_orderConditions_two
     ((not_orderConditions_of_rootCondition (by simp) rootCondition_trapezoid).2 odd_one)
 
 /-- **Check: Simpson's method** converges with order `4` and not more. -/
+@[simp]
 theorem isConvergentOfOrder_simpson_iff [Nontrivial E] {q : ℕ} :
     simpson.IsConvergentOfOrder E q ↔ q ≤ 4 :=
   isConvergentOfOrder_iff_le (by simp) rootCondition_simpson simpson_orderConditions_four
@@ -94,37 +88,53 @@ example [Nontrivial E] {p : ℕ} (hp : 0 < p) : ¬ threeStep.IsConvergentOfOrder
 /-- The explicit Euler method written with two steps and a vanishing last coefficient. -/
 noncomputable def paddedEuler : TauCeti.LinearMultistepMethod 2 := ⟨![-1, 1, 0], ![1, 0, 0]⟩
 
+/-- The coefficients `α` of `paddedEuler`. -/
+@[simp]
+theorem paddedEuler_α : paddedEuler.α = ![-1, 1, 0] := (rfl)
+
+/-- The coefficients `β` of `paddedEuler`. -/
+@[simp]
+theorem paddedEuler_β : paddedEuler.β = ![1, 0, 0] := (rfl)
+
 /-- The method `paddedEuler` is consistent. -/
 theorem isConsistent_paddedEuler : paddedEuler.IsConsistent := by
-  simp [isConsistent_iff, paddedEuler, Fin.sum_univ_succ]
+  simp [isConsistent_iff, Fin.sum_univ_succ]
 
 /-- The method `paddedEuler` satisfies the root condition. -/
 theorem rootCondition_paddedEuler : paddedEuler.RootCondition := by
-  refine rootCondition_of_rho_eq ?_
-  simp [paddedEuler, rho_eq_sum_monomial, Fin.sum_univ_succ, monomial_zero_left,
+  refine rootCondition_of_rho_eq_X_sub_one ?_
+  simp [rho_eq_sum_monomial, Fin.sum_univ_succ, monomial_zero_left,
     monomial_one_one_eq_X]
   ring
 
 /-- **Check: `α_k ≠ 0` is needed.** The method `paddedEuler`, which is consistent and satisfies the
 root condition, does not converge. -/
 theorem not_isConvergent_paddedEuler [Nontrivial E] : ¬ paddedEuler.IsConvergent E :=
-  fun h ↦ h.α_last_ne_zero (by simp [paddedEuler])
+  fun h ↦ h.α_last_ne_zero (by simp)
 
 /-! ### The space must be nontrivial -/
 
 /-- The explicit Euler method with the field value counted twice. -/
 noncomputable def doubledEuler : TauCeti.LinearMultistepMethod 1 := ⟨![-1, 1], ![2, 0]⟩
 
+/-- The coefficients `α` of `doubledEuler`. -/
+@[simp]
+theorem doubledEuler_α : doubledEuler.α = ![-1, 1] := (rfl)
+
+/-- The coefficients `β` of `doubledEuler`. -/
+@[simp]
+theorem doubledEuler_β : doubledEuler.β = ![2, 0] := (rfl)
+
 /-- The method `doubledEuler` satisfies the root condition. -/
 theorem rootCondition_doubledEuler : doubledEuler.RootCondition := by
-  refine rootCondition_of_rho_eq ?_
-  simp [doubledEuler, rho_eq_sum_monomial, Fin.sum_univ_succ, monomial_zero_left,
+  refine rootCondition_of_rho_eq_X_sub_one ?_
+  simp [rho_eq_sum_monomial, Fin.sum_univ_succ, monomial_zero_left,
     monomial_one_one_eq_X]
   ring
 
 /-- The method `doubledEuler` is not consistent: `ρ'(1) = 1` and `σ(1) = 2`. -/
 theorem not_isConsistent_doubledEuler : ¬ doubledEuler.IsConsistent := by
-  norm_num [isConsistent_iff, doubledEuler, Fin.sum_univ_succ]
+  norm_num [isConsistent_iff, Fin.sum_univ_succ]
 
 /-- **Check: consistency is needed, and the space must be nontrivial.** The method `doubledEuler`,
 which has `α₁ ≠ 0` and satisfies the root condition but is not consistent, converges on a real
@@ -140,10 +150,18 @@ theorem isConvergent_doubledEuler_iff : doubledEuler.IsConvergent E ↔ Subsingl
 /-- The method with the recurrence `Y (n + 1) = -Y n`. -/
 noncomputable def alternating : TauCeti.LinearMultistepMethod 1 := ⟨![1, 1], 0⟩
 
+/-- The coefficients `α` of `alternating`. -/
+@[simp]
+theorem alternating_α : alternating.α = ![1, 1] := (rfl)
+
+/-- The coefficients `β` of `alternating`. -/
+@[simp]
+theorem alternating_β : alternating.β = 0 := (rfl)
+
 /-- The method `alternating` does not satisfy the order conditions up to `0`, since `ρ(1) = 2`. -/
 theorem not_orderConditions_zero_alternating : ¬ alternating.OrderConditions 0 := fun h ↦ by
   have := h.rho_eval_one
-  norm_num [alternating, Fin.sum_univ_succ] at this
+  norm_num [Fin.sum_univ_succ] at this
 
 /-- **Check: a positive order is needed.** The method `alternating`, for which `ρ(1) ≠ 0`,
 converges with order `0`. -/
@@ -159,7 +177,7 @@ theorem isConvergentOfOrder_zero_alternating : alternating.IsConvergentOfOrder E
     | zero => rfl
     | succ i ih =>
       have hi₁ : Y i + Y (i + 1) = 0 := by
-        simpa [alternating, Fin.sum_univ_succ] using hY i hi
+        simpa [Fin.sum_univ_succ] using hY i hi
       rw [← ih (Nat.le_of_succ_le hi), eq_neg_of_add_eq_zero_right hi₁, norm_neg]
   have h₀ : ‖Y 0‖ ≤ ‖Y 0 - y (a + (0 : ℕ) * h)‖ + M :=
     (norm_le_norm_sub_add _ _).trans (by gcongr; exact hnode 0 N.zero_le)

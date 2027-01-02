@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.LinearMultistep.Stability
+public import TauCeti.Analysis.ODE.LinearMultistep.Convergence
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Topology.UniformSpace.HeineCantor
-import TauCeti.Analysis.ODE.LinearMultistep.Convergence
 import TauCeti.Analysis.ODE.LinearMultistep.Generated
 import TauCeti.Analysis.ODE.LinearMultistep.RootCondition
 
@@ -29,9 +28,11 @@ The quantitative form of the theorem concerns the rate. A method *converges with
 a multiple of the sum of the starting errors plus `h ^ p`. For `0 < p` this holds on a nontrivial
 space exactly when the last state coefficient is nonzero and the method satisfies the root
 condition and the order conditions up to `p` (`LinearMultistepMethod.isConvergentOfOrder_iff`). So
-the order of convergence of a stable method is the order of its defect, and the exponent in
-`LinearMultistepMethod.exists_norm_sub_le_of_orderConditions` cannot be improved. Convergence is
-the same as convergence of order `1`
+if, on a nontrivial space, a method with nonzero last state coefficient satisfies the root condition
+and the order conditions up to `p` but not up to `p + 1`, then it converges with order `q` exactly
+when `q ≤ p` (`LinearMultistepMethod.isConvergentOfOrder_iff_le`): for this `p` the exponent in
+`LinearMultistepMethod.exists_norm_sub_le_of_orderConditions` cannot be improved. On every real
+normed space, convergence is the same as convergence of order `1`
 (`LinearMultistepMethod.isConvergent_iff_isConvergentOfOrder_one`).
 
 For necessity, the zero field tests stability directly. Any finite stretch of a homogeneous
@@ -41,11 +42,13 @@ For sufficiency, uniform continuity of the derivative along the solution makes t
 uniformly `o(h)`. Discrete stability then controls the accumulated error without requiring a
 second derivative of the solution or completeness of the space.
 
-For the rate, suppose that the order conditions hold up to `q`, and let `c` be the difference of
-the two sides of the next one. For the solution `t ^ (q + 1)` of `y' = (q + 1) t ^ q` the method
-generates the sequence `(n h) ^ (q + 1) - (c / ρ'(1)) n h ^ (q + 1)`, whose starting errors are
-`O(h ^ (q + 1))` and whose error at `n h = 1` is `(c / ρ'(1)) h ^ q`. So convergence of an order
-greater than `q` forces `c = 0`.
+For the rate, convergence of a positive order gives the root condition and `ρ(1) = 0`, by the
+argument with the zero field, so `1` is a simple root of `ρ` and `ρ'(1) ≠ 0`. Suppose that the order
+conditions hold up to `q`, and let `c` be the difference of the two sides of the next one. For the
+solution `t ^ (q + 1)` of `y' = (q + 1) t ^ q` the method generates the sequence
+`(n h) ^ (q + 1) - (c / ρ'(1)) n h ^ (q + 1)`, whose starting errors are `O(h ^ (q + 1))` and whose
+error at `n h = 1` is `(c / ρ'(1)) h ^ q`. So convergence of an order greater than `q` forces
+`c = 0`.
 
 ## References
 
@@ -291,55 +294,13 @@ theorem isConvergent_iff [Nontrivial E] (hα : m.α (Fin.last k) ≠ 0) :
 
 /-! ### Convergence of a given order -/
 
-variable (m) in
-/-- Convergence of order `p`: along every smooth solution of `y' = f(t, y)` on `[a, b]`, with `f`
-Lipschitz in the state, the error of every sequence `Y` generated on the mesh `a + n h` is at most
-`C (∑ s < k, ‖Y s - y (a + s h)‖ + h ^ p)` at all nodes in `[a, b]`, for all small enough steps
-`h`. Only the recurrence through node `N` is required. -/
-def IsConvergentOfOrder (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] (p : ℕ) : Prop :=
-  ∀ (f : ℝ → E → E) (L : ℝ≥0), (∀ t, LipschitzWith L (f t)) →
-    ∀ (y : ℝ → E) (a b : ℝ), IsIntegralCurveOn y f (Icc a b) → ContDiffOn ℝ ∞ y (Icc a b) →
-      ∃ h₀ > 0, ∃ C : ℝ, ∀ h : ℝ, 0 < h → h ≤ h₀ → ∀ N : ℕ, a + N * h ≤ b →
-        ∀ Y : ℕ → E, (∀ n, n + k ≤ N → m.residual f a h Y n = 0) →
-          ∀ n ≤ N, ‖Y n - y (a + n * h)‖ ≤
-            C * (∑ s ∈ range k, ‖Y s - y (a + s * h)‖ + h ^ p)
-
-variable (m) in
-/-- Unfolding convergence of order `p`. -/
-theorem isConvergentOfOrder_def {p : ℕ} :
-    m.IsConvergentOfOrder E p ↔
-      ∀ (f : ℝ → E → E) (L : ℝ≥0), (∀ t, LipschitzWith L (f t)) →
-        ∀ (y : ℝ → E) (a b : ℝ), IsIntegralCurveOn y f (Icc a b) → ContDiffOn ℝ ∞ y (Icc a b) →
-          ∃ h₀ > 0, ∃ C : ℝ, ∀ h : ℝ, 0 < h → h ≤ h₀ → ∀ N : ℕ, a + N * h ≤ b →
-            ∀ Y : ℕ → E, (∀ n, n + k ≤ N → m.residual f a h Y n = 0) →
-              ∀ n ≤ N, ‖Y n - y (a + n * h)‖ ≤
-                C * (∑ s ∈ range k, ‖Y s - y (a + s * h)‖ + h ^ p) :=
-  Iff.rfl
-
-/-- Convergence of order `p` implies convergence of every order `q ≤ p`. -/
-theorem IsConvergentOfOrder.mono {p q : ℕ} (hc : m.IsConvergentOfOrder E p) (hqp : q ≤ p) :
-    m.IsConvergentOfOrder E q := by
-  intro f L hf y a b hy hC
-  obtain ⟨h₀, hh₀, C, h⟩ := hc f L hf y a b hy hC
-  refine ⟨min h₀ 1, lt_min hh₀ one_pos, |C|, fun s hs hs₀ N hN Y hY n hn ↦ ?_⟩
-  refine (h s hs (hs₀.trans (min_le_left _ _)) N hN Y hY n hn).trans ?_
-  gcongr ?_ * (_ + ?_)
-  · exact le_abs_self C
-  · exact pow_le_pow_of_le_one hs.le (hs₀.trans (min_le_right _ _)) hqp
-
-/-- A method with nonzero last state coefficient that satisfies the root condition and the order
-conditions up to `p` converges with order `p`. -/
-theorem OrderConditions.isConvergentOfOrder {p : ℕ} (hord : m.OrderConditions p)
-    (hroot : m.RootCondition) (hα : m.α (Fin.last k) ≠ 0) : m.IsConvergentOfOrder E p :=
-  fun _ _ hf _ _ _ hy hC ↦ exists_norm_sub_le_of_orderConditions hα hroot hord hf hy
-    (hC.of_le (by exact_mod_cast le_top))
-
 /-- For a positive order `p`, the term `h ^ p` of the error bound for the zero field can be made
 arbitrarily small without changing the sequence. -/
 private theorem IsConvergentOfOrder.isStableAtConstants {p : ℕ} (hp : 0 < p)
     (hc : m.IsConvergentOfOrder E p) : m.IsStableAtConstants E := by
   intro v ε hε
-  obtain ⟨h₀, hh₀, C, h⟩ := hc (fun _ _ ↦ 0) 0 (fun _ ↦ LipschitzWith.const 0) (fun _ ↦ v) 0 1
+  obtain ⟨h₀, hh₀, C, h⟩ := m.isConvergentOfOrder_def.1 hc (fun _ _ ↦ 0) 0
+    (fun _ ↦ LipschitzWith.const 0) (fun _ ↦ v) 0 1
     (fun t _ ↦ (hasDerivAt_const t v).hasDerivWithinAt) contDiffOn_const
   obtain ⟨δ, hδ, hδε⟩ := exists_pos_mul_lt hε (|C| * (k + 1))
   refine ⟨δ, hδ, fun N Y hY hrec ↦ ?_⟩
@@ -362,7 +323,8 @@ private theorem IsConvergentOfOrder.isStableAtConstants {p : ℕ} (hp : 0 < p)
 /-- If the order conditions hold up to `q` and `c` is the difference of the two sides of the next
 one, a method with `d ρ'(1) = c` generates the values of `t ^ (q + 1) • v` minus
 `n d h ^ (q + 1) • v` for the field `(q + 1) t ^ q • v`. -/
-private theorem OrderConditions.residual_pow_sub_eq_zero {q : ℕ} (hord : m.OrderConditions q)
+private theorem OrderConditions.residual_pow_sub_eq_zero {E : Type*} [AddCommGroup E]
+    [Module ℝ E] {q : ℕ} (hord : m.OrderConditions q)
     {d : ℝ} (hd : d * (derivative m.rho).eval 1 =
       ∑ j : Fin (k + 1), m.α j * ((j : ℕ) : ℝ) ^ (q + 1) -
         ((q + 1 : ℕ) : ℝ) * ∑ j : Fin (k + 1), m.β j * ((j : ℕ) : ℝ) ^ q)
@@ -370,15 +332,10 @@ private theorem OrderConditions.residual_pow_sub_eq_zero {q : ℕ} (hord : m.Ord
     m.residual (fun t _ ↦ (((q + 1 : ℕ) : ℝ) * t ^ q) • v) 0 h
       (fun i ↦ ((i * h) ^ (q + 1) - i * (d * h ^ (q + 1))) • v) n = 0 := by
   have hdef := hord.defect_pow_succ (n * h) h
-  have hρ : ∑ j : Fin (k + 1), m.α j = 0 := by simpa using hord.rho_eval_one
   have hlin : ∑ j : Fin (k + 1), m.α j * (((n + j : ℕ) : ℝ) * (d * h ^ (q + 1))) =
       (derivative m.rho).eval 1 * (d * h ^ (q + 1)) := by
-    have hsplit (j : Fin (k + 1)) : m.α j * (((n + j : ℕ) : ℝ) * (d * h ^ (q + 1))) =
-        m.α j * (n * (d * h ^ (q + 1))) + (j : ℕ) * m.α j * (d * h ^ (q + 1)) := by
-      push_cast
-      ring
-    rw [sum_congr rfl fun j _ ↦ hsplit j, sum_add_distrib, ← sum_mul, ← sum_mul, hρ, zero_mul,
-      zero_add, derivative_rho_eval_one]
+    simpa only [hord.rho_eval_one, smul_eq_mul, mul_one, one_mul, zero_mul, zero_add, Nat.cast_add,
+      add_mul] using m.sum_smul_affine ((n : ℝ) * (d * h ^ (q + 1))) (d * h ^ (q + 1)) 1
   simp only [defect_def, smul_eq_mul, ← add_mul, ← Nat.cast_add] at hdef
   simp only [residual_apply, zero_add, smul_smul, ← sum_smul, ← sub_smul, mul_sub,
     sum_sub_distrib, hlin]
@@ -399,16 +356,17 @@ private theorem IsConvergentOfOrder.eq_zero_of_residual_pow_sub_eq_zero {p q : �
     (hgen : ∀ (v : E) (h : ℝ) (n : ℕ), m.residual (fun t _ ↦ (((q + 1 : ℕ) : ℝ) * t ^ q) • v) 0 h
       (fun i ↦ ((i * h) ^ (q + 1) - i * (d * h ^ (q + 1))) • v) n = 0) : d = 0 := by
   obtain ⟨v, hv⟩ := exists_norm_eq E (zero_le_one : (0 : ℝ) ≤ 1)
-  obtain ⟨h₀, hh₀, C, h⟩ := hc (fun t _ ↦ (((q + 1 : ℕ) : ℝ) * t ^ q) • v) 0
-    (fun _ ↦ LipschitzWith.const _) (fun t ↦ t ^ (q + 1) • v) 0 1
+  obtain ⟨h₀, hh₀, C, h⟩ := m.isConvergentOfOrder_def.1 hc
+    (fun t _ ↦ (((q + 1 : ℕ) : ℝ) * t ^ q) • v) 0 (fun _ ↦ LipschitzWith.const _)
+    (fun t ↦ t ^ (q + 1) • v) 0 1
     (fun t _ ↦ ((hasDerivAt_pow (q + 1) t).smul_const v).hasDerivWithinAt)
     ((contDiff_id.pow (q + 1)).smul contDiff_const).contDiffOn
   -- the error of the generated sequence at the node `i s`
   have herr (s : ℝ) (i : ℕ) :
       ‖((i * s) ^ (q + 1) - i * (d * s ^ (q + 1))) • v - (0 + i * s) ^ (q + 1) • v‖ =
         i * (|d| * |s| ^ (q + 1)) := by
-    rw [zero_add, ← sub_smul, sub_sub_cancel_left, norm_smul, hv, mul_one, norm_neg, norm_mul,
-      norm_mul, norm_pow, Real.norm_natCast, Real.norm_eq_abs, Real.norm_eq_abs]
+    rw [zero_add, ← sub_smul, sub_sub_cancel_left]
+    simp [norm_smul, hv]
   set S := ∑ i ∈ range k, (i : ℝ)
   -- with `N` steps of size `1 / N` the error at `t = 1` is `|d| / N ^ q`
   have hbound : ∀ᶠ N : ℕ in Filter.atTop, |d| ≤ |C| * (S * |d| + 1) / N := by
@@ -470,12 +428,6 @@ theorem isConvergentOfOrder_iff_le {p q : ℕ} (hα : m.α (Fin.last k) ≠ 0)
 end Necessity
 
 /-! ### Convergence and convergence of order one -/
-
-/-- Every method converges with every order on the zero space. -/
-theorem isConvergentOfOrder_of_subsingleton [Subsingleton E] (p : ℕ) :
-    m.IsConvergentOfOrder E p :=
-  fun _ _ _ _ _ _ _ _ ↦ ⟨1, one_pos, 0, fun _ _ _ _ _ _ _ _ _ ↦ by
-    simp [Subsingleton.elim _ (0 : E)]⟩
 
 /-- Every method converges on the zero space. -/
 theorem isConvergent_of_subsingleton [Subsingleton E] : m.IsConvergent E :=

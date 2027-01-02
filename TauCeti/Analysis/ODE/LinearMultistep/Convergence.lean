@@ -29,6 +29,9 @@ mesh. The residuals of `Z` are the defects of `y`, of size `O(h ^ (p + 1))` by t
 constant, in terms of a zero-stability constant `K` and a bound `M` on the `(p+1)`st derivative
 of `y`; the root condition supplies `K`.
 
+A method *converges with order `p`* (`LinearMultistepMethod.IsConvergentOfOrder`) when this error
+bound holds along every smooth solution, for every field that is Lipschitz in the state.
+
 ## Main statements
 
 * `LinearMultistepMethod.norm_sub_le_of_orderConditions`: with `c = ∑ j, (|α_j| j^(p+1) / (p+1)! +
@@ -37,6 +40,8 @@ of `y`; the root condition supplies `K`.
     exp (2 K L B (b - a) / |α_k|)`.
 * `LinearMultistepMethod.exists_norm_sub_le_of_orderConditions`: the rate of convergence
   `‖Y n - y (a + n h)‖ ≤ C (∑ s < k, ‖Y s - y (a + s h)‖ + h ^ p)` for `0 < h ≤ h₀`.
+* `LinearMultistepMethod.OrderConditions.isConvergentOfOrder`: a method with `α_k ≠ 0` that
+  satisfies the root condition and the order conditions up to `p` converges with order `p`.
 
 ## References
 
@@ -49,7 +54,7 @@ of `y`; the root condition supplies `K`.
 public section
 
 open Finset Set NNReal
-open scoped Nat
+open scoped ContDiff Nat
 
 namespace TauCeti.LinearMultistepMethod
 
@@ -192,5 +197,56 @@ theorem exists_norm_sub_le_of_orderConditions {f : ℝ → E → E} {L : ℝ≥0
         · exact mul_le_mul_of_nonneg_right (by nlinarith) hS
         · exact mul_le_mul_of_nonneg_right (by nlinarith) hp
     _ = _ := by ring
+
+/-! ### Convergence of a given order -/
+
+variable (m) in
+/-- Convergence of order `p`: along every smooth solution of `y' = f(t, y)` on `[a, b]`, with `f`
+Lipschitz in the state, the error of every sequence `Y` generated on the mesh `a + n h` is at most
+`C (∑ s < k, ‖Y s - y (a + s h)‖ + h ^ p)` at all nodes in `[a, b]`, for all small enough steps
+`h`. Only the recurrence through node `N` is required. -/
+def IsConvergentOfOrder (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] (p : ℕ) : Prop :=
+  ∀ (f : ℝ → E → E) (L : ℝ≥0), (∀ t, LipschitzWith L (f t)) →
+    ∀ (y : ℝ → E) (a b : ℝ), IsIntegralCurveOn y f (Icc a b) → ContDiffOn ℝ ∞ y (Icc a b) →
+      ∃ h₀ > 0, ∃ C : ℝ, ∀ h : ℝ, 0 < h → h ≤ h₀ → ∀ N : ℕ, a + N * h ≤ b →
+        ∀ Y : ℕ → E, (∀ n, n + k ≤ N → m.residual f a h Y n = 0) →
+          ∀ n ≤ N, ‖Y n - y (a + n * h)‖ ≤
+            C * (∑ s ∈ range k, ‖Y s - y (a + s * h)‖ + h ^ p)
+
+variable (m) in
+/-- Unfolding convergence of order `p`. -/
+theorem isConvergentOfOrder_def {p : ℕ} :
+    m.IsConvergentOfOrder E p ↔
+      ∀ (f : ℝ → E → E) (L : ℝ≥0), (∀ t, LipschitzWith L (f t)) →
+        ∀ (y : ℝ → E) (a b : ℝ), IsIntegralCurveOn y f (Icc a b) → ContDiffOn ℝ ∞ y (Icc a b) →
+          ∃ h₀ > 0, ∃ C : ℝ, ∀ h : ℝ, 0 < h → h ≤ h₀ → ∀ N : ℕ, a + N * h ≤ b →
+            ∀ Y : ℕ → E, (∀ n, n + k ≤ N → m.residual f a h Y n = 0) →
+              ∀ n ≤ N, ‖Y n - y (a + n * h)‖ ≤
+                C * (∑ s ∈ range k, ‖Y s - y (a + s * h)‖ + h ^ p) :=
+  Iff.rfl
+
+/-- Convergence of order `p` implies convergence of every order `q ≤ p`. -/
+theorem IsConvergentOfOrder.mono {p q : ℕ} (hc : m.IsConvergentOfOrder E p) (hqp : q ≤ p) :
+    m.IsConvergentOfOrder E q := by
+  intro f L hf y a b hy hC
+  obtain ⟨h₀, hh₀, C, h⟩ := hc f L hf y a b hy hC
+  refine ⟨min h₀ 1, lt_min hh₀ one_pos, |C|, fun s hs hs₀ N hN Y hY n hn ↦ ?_⟩
+  refine (h s hs (hs₀.trans (min_le_left _ _)) N hN Y hY n hn).trans ?_
+  gcongr ?_ * (_ + ?_)
+  · exact le_abs_self C
+  · exact pow_le_pow_of_le_one hs.le (hs₀.trans (min_le_right _ _)) hqp
+
+/-- A method with nonzero last state coefficient that satisfies the root condition and the order
+conditions up to `p` converges with order `p`. -/
+theorem OrderConditions.isConvergentOfOrder {p : ℕ} (hord : m.OrderConditions p)
+    (hroot : m.RootCondition) (hα : m.α (Fin.last k) ≠ 0) : m.IsConvergentOfOrder E p :=
+  fun _ _ hf _ _ _ hy hC ↦ exists_norm_sub_le_of_orderConditions hα hroot hord hf hy
+    (hC.of_le (by exact_mod_cast le_top))
+
+/-- Every method converges with every order on the zero space. -/
+theorem isConvergentOfOrder_of_subsingleton [Subsingleton E] (p : ℕ) :
+    m.IsConvergentOfOrder E p :=
+  fun _ _ _ _ _ _ _ _ ↦ ⟨1, one_pos, 0, fun _ _ _ _ _ _ _ _ _ ↦ by
+    simp [Subsingleton.elim _ (0 : E)]⟩
 
 end TauCeti.LinearMultistepMethod

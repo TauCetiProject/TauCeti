@@ -76,10 +76,6 @@ example (β : Fin 3 → ℝ) : (⟨![-1, 1, 0], β⟩ : LinearMultistepMethod 2)
     simp [rho_eq_sum_monomial, u, Fin.sum_univ_succ, ← C_mul_X_pow_eq_monomial]
     ring
   apply u.rootCondition_iff_isZeroStable.mp
-  refine u.rootCondition_iff.mpr fun z hz ↦ ?_
-  have hz1 : z = 1 := by simpa [hρ, sub_eq_zero] using hz
-  subst z
-  refine ⟨norm_one.le, fun _ ↦ ?_⟩
-  simpa [hρ] using (rootMultiplicity_X_sub_C_self (x := (1 : ℂ)))
+  exact rootCondition_of_rho_eq_X_sub_one hρ
 
 end TauCeti.LinearMultistepMethod

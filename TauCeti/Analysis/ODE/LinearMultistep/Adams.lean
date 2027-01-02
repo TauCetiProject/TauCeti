@@ -47,8 +47,8 @@ interpolates the field values at the `k` nodes before it. The `k`-step Adams-Mou
 * `TauCeti.adamsBashforth_isConvergent`, `TauCeti.adamsMoulton_isConvergent`: for `0 < k`, both
   methods are consistent and therefore, by Dahlquist's equivalence theorem, convergent.
 * `TauCeti.adamsBashforth_isConvergentOfOrder_iff`, `TauCeti.adamsMoulton_isConvergentOfOrder_iff`:
-  the Adams-Bashforth method converges with order `q` if and only if `q ≤ k`, and for `0 < k` the
-  Adams-Moulton method if and only if `q ≤ k + 1`.
+  on a nontrivial real normed space, the Adams-Bashforth method converges with order `q` if and only
+  if `q ≤ k`, and for `0 < k` the Adams-Moulton method if and only if `q ≤ k + 1`.
 
 The orders follow from the exactness of interpolatory quadrature on polynomials of degree less
 than the number of nodes, `Lagrange.sum_eval_derivative_mul_integral_basis`. The next order
@@ -327,7 +327,7 @@ theorem adamsBashforth_isConvergent {k : ℕ} (hk : 0 < k) (E : Type*) [NormedAd
 
 /-- **Order of convergence of the Adams-Bashforth method.** The `k`-step Adams-Bashforth method
 converges with order `q` on a nontrivial real normed space if and only if `q ≤ k`. -/
-theorem adamsBashforth_isConvergentOfOrder_iff {k q : ℕ} (E : Type*)
+@[simp] theorem adamsBashforth_isConvergentOfOrder_iff {k q : ℕ} (E : Type*)
     [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E] :
     (adamsBashforth k).IsConvergentOfOrder E q ↔ q ≤ k := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
@@ -378,7 +378,7 @@ theorem adamsMoulton_isConvergent {k : ℕ} (hk : 0 < k) (E : Type*) [NormedAddC
 
 /-- **Order of convergence of the Adams-Moulton method.** For `0 < k`, the `k`-step Adams-Moulton
 method converges with order `q` on a nontrivial real normed space if and only if `q ≤ k + 1`. -/
-theorem adamsMoulton_isConvergentOfOrder_iff {k q : ℕ} (hk : 0 < k) (E : Type*)
+@[simp] theorem adamsMoulton_isConvergentOfOrder_iff {k q : ℕ} (hk : 0 < k) (E : Type*)
     [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E] :
     (adamsMoulton k).IsConvergentOfOrder E q ↔ q ≤ k + 1 :=
   LinearMultistepMethod.isConvergentOfOrder_iff_le (by simp) (adamsMoulton_rootCondition k)
