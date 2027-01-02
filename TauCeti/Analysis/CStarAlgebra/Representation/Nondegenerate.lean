@@ -11,6 +11,8 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
 public import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
+import TauCeti.Analysis.CStarAlgebra.CohenFactorization
+import TauCeti.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.Normed.Module.Multiplier
@@ -22,8 +24,7 @@ import TauCeti.Topology.Algebra.Module.Span
 
 A representation `π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)` of a possibly nonunital C⋆-algebra on a Hilbert
 space is *nondegenerate* when the vectors `π a ξ` span a dense subspace of `H`. Equivalently, no
-nonzero vector is annihilated by every `π a`, and `π e ξ → ξ` along any eventually norm-bounded left
-approximate unit `e`.
+nonzero vector is annihilated by every `π a`, and `π e ξ → ξ` along any left approximate unit `e`.
 
 A nondegenerate representation extends uniquely to a unital star-algebra homomorphism
 `π' := π.multiplierExtension hπ : 𝓜(ℂ, A) →⋆ₐ[ℂ] (H →L[ℂ] H)` of the multiplier algebra. It is
@@ -46,7 +47,7 @@ with unitary multipliers `U_s` are obtained from nondegenerate representations o
 * `NonUnitalStarAlgHom.IsNondegenerate.dense_range_of_forall_apply_eq_zero`: if no nonzero
   positive continuous linear functional vanishes at `h`, then `π h` has dense range.
 * `NonUnitalStarAlgHom.isNondegenerate_iff_tendsto`: nondegeneracy means that the representation
-  of an eventually norm-bounded left approximate unit converges strongly to the identity.
+  of a left approximate unit, norm-bounded or not, converges strongly to the identity.
 * `NonUnitalStarAlgHom.IsNondegenerate.norm_vectorPositiveFunctional`: the vector functional
   `a ↦ ⟪ξ, π a ξ⟫` of a nondegenerate representation has norm `‖ξ‖ ^ 2`, so a unit vector gives a
   state.
@@ -248,14 +249,19 @@ theorem continuous_multiplierExtension_apply {X : Type*} [TopologicalSpace X]
   simp only [multiplierExtension_apply_apply]
   fun_prop
 
-/-- Along any eventually norm-bounded net `e` with `e * a → a` for all `a : A`, a representation is
+/-- Along any net `e` with `e * a → a` for all `a : A`, norm-bounded or not, a representation is
 nondegenerate exactly when `π e` converges strongly to the identity. -/
-theorem isNondegenerate_iff_tendsto {l : Filter A} [l.NeBot] {C : ℝ}
-    (hC : ∀ᶠ e in l, ‖e‖ ≤ C) (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) :
-    π.IsNondegenerate ↔ ∀ ξ, Tendsto (fun e => π e ξ) l (𝓝 ξ) :=
-  ⟨fun hπ ξ => by simpa using tendsto_multiplierExtension_apply hπ hC hl 1 ξ,
-    fun h ξ => mem_closure_of_tendsto (h ξ) <| .of_forall fun e =>
-      Submodule.subset_span <| Set.mem_iUnion.2 ⟨e, ξ, rfl⟩⟩
+theorem isNondegenerate_iff_tendsto {l : Filter A} [l.NeBot] (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) :
+    π.IsNondegenerate ↔ ∀ ξ, Tendsto (fun e => π e ξ) l (𝓝 ξ) := by
+  refine ⟨fun hπ ξ => ?_, fun h ξ => mem_closure_of_tendsto (h ξ) <| .of_forall fun e =>
+    Submodule.subset_span <| Set.mem_iUnion.2 ⟨e, ξ, rfl⟩⟩
+  have hrange : (Set.range fun p : A × H => π.toContinuousLinearMap p.1 p.2) =
+      ⋃ a, Set.range (π a) := Set.ext fun _ => by simp [Prod.exists]
+  have hξ : ξ ∈ π.toContinuousLinearMap.essentialSubmodule := by
+    rw [ContinuousLinearMap.essentialSubmodule_eq_topologicalClosure_span, hrange]
+    exact hπ ξ
+  simpa using π.toContinuousLinearMap.tendsto_apply_of_mem_essentialSubmodule_of_tendsto_mul_right
+    (fun a b z => by simp) hl hξ
 
 /-- The vector functional of `ξ` for a nondegenerate representation has norm `‖ξ‖ ^ 2`. -/
 theorem IsNondegenerate.norm_vectorPositiveFunctional [PartialOrder A] [StarOrderedRing A]
@@ -266,7 +272,7 @@ theorem IsNondegenerate.norm_vectorPositiveFunctional [PartialOrder A] [StarOrde
   have hlim : Tendsto (π.vectorPositiveFunctional ξ) (CStarAlgebra.approximateUnit A)
       (𝓝 ⟪ξ, ξ⟫_ℂ) :=
     (tendsto_const_nhds.inner
-      ((isNondegenerate_iff_tendsto hl.eventually_norm hl.tendsto_mul_right).1 hπ ξ)).congr
+      ((isNondegenerate_iff_tendsto hl.tendsto_mul_right).1 hπ ξ)).congr
         fun a ↦ (π.vectorPositiveFunctional_apply ξ a).symm
   refine Complex.ofReal_injective <|
     (tendsto_nhds_unique ((π.vectorPositiveFunctional ξ).tendsto_nhds_opNorm hl) hlim).trans ?_
@@ -283,7 +289,7 @@ theorem isNondegenerate_iff_forall_apply_eq_zero :
     have hl := CStarAlgebra.increasingApproximateUnit A
     have := hl.neBot
     exact tendsto_nhds_unique
-      ((isNondegenerate_iff_tendsto hl.eventually_norm hl.tendsto_mul_right).1 hπ ξ) (by simp [h])
+      ((isNondegenerate_iff_tendsto hl.tendsto_mul_right).1 hπ ξ) (by simp [h])
   · rw [IsNondegenerate, Submodule.dense_iff_topologicalClosure_eq_top,
       Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]
     refine fun ξ hξ => h ξ fun a => ext_inner_left ℂ fun v => ?_

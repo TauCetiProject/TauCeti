@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 import TauCeti.Analysis.CStarAlgebra.CohenFactorization
 import TauCeti.Analysis.CStarAlgebra.Hom
-import TauCeti.Analysis.Normed.Operator.Completion
-import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Nondegenerate left actions on Hilbert C⋆-modules
@@ -26,6 +25,8 @@ Hilbert space.
   `isNondegenerateAction_iff_dense` and `isNondegenerateAction_iff` for the closure form.
 * `NonUnitalStarAlgHom.isNondegenerateAction_iff_tendsto`: nondegeneracy means that the operators
   `φ e` converge pointwise to the identity along a left approximate unit, bounded or not.
+* `NonUnitalStarAlgHom.IsNondegenerateAction.tendsto_comp_of_mem_compactOperator`: then `φ e ∘ T`
+  converges to `T` in norm for every module-compact operator `T`.
 
 ## References
 
@@ -35,7 +36,7 @@ Hilbert space.
 
 public section
 
-open Filter TauCeti Topology UniformSpace
+open Filter TauCeti Topology
 open scoped CStarAlgebra
 
 namespace NonUnitalStarAlgHom
@@ -73,31 +74,6 @@ theorem IsNondegenerateAction.of_dense_span_range {ι : Type*} {b : ι → B} {y
     rintro _ ⟨i, rfl⟩
     exact ⟨(b i, y i), rfl⟩
 
-/-- The action of `B` by the operators `φ b` on the completion of `F`, as a bounded bilinear map. -/
-private noncomputable def completionAction {A B F : Type*} [NonUnitalCStarAlgebra A]
-    [PartialOrder A] [StarOrderedRing A] [NonUnitalCStarAlgebra B] [NormedAddCommGroup F]
-    [NormedSpace ℂ F] [SMul A F] [CStarModule A F] (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) :
-    B →L[ℂ] Completion F →L[ℂ] Completion F :=
-  LinearMap.mkContinuous
-    { toFun b := (φ b).toContinuousLinearMap.completion
-      map_add' b c := by
-        ext y
-        induction y using Completion.induction_on with
-        | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-        | ih y => simp [ContinuousLinearMap.completion_apply_coe, Completion.coe_add]
-      map_smul' c b := by
-        ext y
-        induction y using Completion.induction_on with
-        | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-        | ih y => simp [ContinuousLinearMap.completion_apply_coe, Completion.coe_smul] }
-    1 fun b ↦ by simpa using NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup φ b
-
-private theorem completionAction_coe {A B F : Type*} [NonUnitalCStarAlgebra A]
-    [PartialOrder A] [StarOrderedRing A] [NonUnitalCStarAlgebra B] [NormedAddCommGroup F]
-    [NormedSpace ℂ F] [SMul A F] [CStarModule A F] (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) (b : B)
-    (y : F) : completionAction φ b (y : Completion F) = (φ b y : F) := by
-  simp [completionAction, ContinuousLinearMap.completion_apply_coe]
-
 /-- Let `e` be a net in `B` with `e * b → b` for all `b : B`. A left action `φ` on a Hilbert
 C⋆-module is nondegenerate exactly when `φ e` converges pointwise to the identity. Neither
 boundedness of the net nor completeness of the module is assumed. -/
@@ -108,22 +84,43 @@ theorem isNondegenerateAction_iff_tendsto {A B F : Type*} [NonUnitalCStarAlgebra
     φ.IsNondegenerateAction ↔ ∀ y, Tendsto (fun e ↦ φ e y) l (𝓝 y) := by
   refine ⟨fun hφ y ↦ ?_, fun h y ↦ mem_closure_of_tendsto (h y) (.of_forall fun e ↦
     Submodule.subset_span ⟨(e, y), rfl⟩)⟩
-  have hmul (b c : B) (z : Completion F) :
-      completionAction φ (b * c) z = completionAction φ b (completionAction φ c z) := by
-    induction z using Completion.induction_on with
-    | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-    | ih z => simp [completionAction_coe, mul_apply_eq_comp]
-  -- By Cohen–Hewitt factorization, `y = φ b z` with `z` in the completion of `F`.
-  have hy : (y : Completion F) ∈ (completionAction φ).essentialSubmodule := by
-    refine (Completion.toComplₗᵢ (𝕜 := ℂ) (E := F)).continuous.apply_mem_of_dense_span
-      (isNondegenerateAction_iff_dense.mp hφ) (completionAction φ).isClosed_essentialSubmodule ?_ y
-    rintro _ ⟨⟨b, w⟩, rfl⟩
-    simpa [completionAction_coe] using (completionAction φ).apply_mem_essentialSubmodule b w
-  obtain ⟨b, z, -, -, -, hz⟩ :=
-    (completionAction φ).exists_norm_le_one_apply_eq_of_mem_essentialSubmodule hmul hy one_pos
-  rw [(Completion.isUniformInducing_coe F).isInducing.tendsto_nhds_iff]
-  have hlim := (((completionAction φ).continuous.clm_apply (continuous_const (y := z))).tendsto
-    b).comp (hl b)
-  simpa [Function.comp_def, hmul, hz, completionAction_coe] using hlim
+  let L : B →L[ℂ] F →L[ℂ] F := LinearMap.mkContinuous
+    { toFun b := (φ b).toContinuousLinearMap
+      map_add' _ _ := by ext; simp
+      map_smul' _ _ := by ext; simp } 1
+    fun b ↦ by simpa using NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup φ b
+  have hy : y ∈ L.essentialSubmodule := by
+    rw [ContinuousLinearMap.essentialSubmodule_eq_topologicalClosure_span]
+    exact isNondegenerateAction_iff_dense.mp hφ y
+  simpa [L] using L.tendsto_apply_of_mem_essentialSubmodule_of_tendsto_mul_right
+    (fun b c z ↦ by simp [L, mul_apply_eq_comp]) hl hy
+
+/-- Let `φ` be a nondegenerate left action of `B` on `F` and `e` a net in `B` with `e * b → b` for
+all `b : B`. Then `φ e ∘ T → T` in norm for every module-compact `T : E → F`. Neither boundedness of
+the net nor completeness of the modules is assumed. -/
+theorem IsNondegenerateAction.tendsto_comp_of_mem_compactOperator {A B E F : Type*}
+    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] [NonUnitalCStarAlgebra B]
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+    {φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F} (hφ : φ.IsNondegenerateAction) {l : Filter B}
+    (hl : ∀ b, Tendsto (· * b) l (𝓝 b)) {T : AdjointableMap A E F}
+    (hT : T ∈ AdjointableMap.compactOperator A E F) :
+    Tendsto (fun e ↦ (φ e).comp T) l (𝓝 T) := by
+  -- `B` acts on `AdjointableMap A E F` by composition, and `T` is in the essential submodule.
+  let L : B →L[ℂ] AdjointableMap A E F →L[ℂ] AdjointableMap A E F := LinearMap.mkContinuous
+    { toFun b := AdjointableMap.compL (φ b)
+      map_add' _ _ := by simp
+      map_smul' _ _ := by simp } 1
+    fun b ↦ ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun S ↦ by
+      simpa using (AdjointableMap.opNorm_comp_le (φ b) S).trans
+        (by gcongr; exact NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup φ b)
+  have hTL : T ∈ L.essentialSubmodule := by
+    refine (AdjointableMap.compactOperator_le_iff L.isClosed_essentialSubmodule).mpr
+      (fun x y ↦ AdjointableMap.rankOne_mem_of_dense_span L.isClosed_essentialSubmodule
+        (isNondegenerateAction_iff_dense.mp hφ) y ?_ x) hT
+    rintro _ ⟨⟨b, z⟩, rfl⟩
+    simpa [L] using L.apply_mem_essentialSubmodule b (AdjointableMap.rankOne A z y)
+  simpa [L] using L.tendsto_apply_of_mem_essentialSubmodule_of_tendsto_mul_right
+    (fun a b S ↦ by simp [L, AdjointableMap.mul_def, AdjointableMap.comp_assoc]) hl hTL
 
 end NonUnitalStarAlgHom

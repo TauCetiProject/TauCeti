@@ -51,8 +51,6 @@ open InteriorTensor
 
 namespace InteriorTensorProduct
 
-variable [CompleteSpace E] [CompleteSpace E']
-
 /-- The factorization `θ_{x b, x'} ⊗ 1 = (x ⊗ ·) φ(b) (x' ⊗ ·)*`. -/
 theorem rTensor_rankOne_op_smul (b : B) (x : E') (x' : E) :
     rTensor φ (AdjointableMap.rankOne Bᵐᵒᵖ (op b • x) x') =
@@ -66,7 +64,8 @@ theorem rTensor_rankOne_op_smul (b : B) (x : E') (x' : E) :
 
 /-- **Compactness of `T ⊗ 1`.** If `B` acts on `F` by module-compact operators, `T ⊗ 1` is
 module-compact for every module-compact operator `T : E → E'`. -/
-theorem rTensor_mem_compactOperator (hφ : ∀ b, φ b ∈ AdjointableMap.compactOperator A F F)
+theorem rTensor_mem_compactOperator [CompleteSpace E']
+    (hφ : ∀ b, φ b ∈ AdjointableMap.compactOperator A F F)
     {T : AdjointableMap Bᵐᵒᵖ E E'} (hT : T ∈ AdjointableMap.compactOperator Bᵐᵒᵖ E E') :
     rTensor φ T ∈ AdjointableMap.compactOperator A (InteriorTensorProduct E φ)
       (InteriorTensorProduct E' φ) := by

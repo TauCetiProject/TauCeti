@@ -31,7 +31,8 @@ the Hilbert-space case `C = ℂ` every completely positive map is strict, which 
 
 ## Main declarations
 
-* `CompletelyPositiveMap.ksgnsEval`: the bounded map `a ⊗ x ↦ φ a x`, for every `φ`.
+* `CompletelyPositiveMap.ksgnsEval`: the bounded map `a ⊗ x ↦ φ a x`, for every `φ`, of norm
+  `‖φ‖ ^ (1 / 2)` (`CompletelyPositiveMap.norm_ksgnsEval`).
 * `CompletelyPositiveMap.IsStrict`: strictness of `φ`. It can be tested on any increasing
   approximate unit (`CompletelyPositiveMap.isStrict_iff_exists_tendsto_apply`). It holds for every
   `φ` on a unital C⋆-algebra (`CompletelyPositiveMap.isStrict`), and follows from a dilation through
@@ -130,10 +131,21 @@ noncomputable def ksgnsEval : φ.KSGNS →L[ℂ] E :=
     KSGNS.ext fun a x ↦ by simp [AdjointableMap.map_smul_coeff]
   simpa using DFunLike.congr_fun h z
 
-/-- The evaluation map `a ⊗ x ↦ φ a x` has norm at most `‖φ‖ ^ (1 / 2)`. -/
-theorem norm_ksgnsEval_le : ‖φ.ksgnsEval‖ ≤ √‖φ.toContinuousLinearMap‖ :=
-  LinearMap.opNorm_extendOfNorm_le φ.denseRange_toKSGNSLinearMap (Real.sqrt_nonneg _)
-    φ.norm_actionLift_le
+/-- The evaluation map `a ⊗ x ↦ φ a x` has norm `‖φ‖ ^ (1 / 2)`. -/
+@[simp] theorem norm_ksgnsEval : ‖φ.ksgnsEval‖ = √‖φ.toContinuousLinearMap‖ := by
+  refine le_antisymm (LinearMap.opNorm_extendOfNorm_le φ.denseRange_toKSGNSLinearMap
+    (Real.sqrt_nonneg _) φ.norm_actionLift_le) ?_
+  obtain h | h := (Real.sqrt_nonneg ‖φ.toContinuousLinearMap‖).eq_or_lt'
+  · exact h ▸ norm_nonneg _
+  refine le_of_mul_le_mul_right ?_ h
+  rw [Real.mul_self_sqrt (norm_nonneg _)]
+  refine φ.toContinuousLinearMap.opNorm_le_bound (by positivity) fun a ↦
+    AdjointableMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
+  rw [toContinuousLinearMap_apply, ← ksgnsEval_toKSGNS]
+  calc ‖φ.ksgnsEval (φ.toKSGNS a x)‖
+      ≤ ‖φ.ksgnsEval‖ * (√‖φ.toContinuousLinearMap‖ * ‖a‖ * ‖x‖) :=
+        φ.ksgnsEval.le_opNorm_of_le ((φ.toKSGNS a).le_of_opNorm_le (φ.norm_toKSGNS_le a) x)
+    _ = ‖φ.ksgnsEval‖ * √‖φ.toContinuousLinearMap‖ * ‖a‖ * ‖x‖ := by ring
 
 /-! ### Strict completely positive maps -/
 
@@ -247,39 +259,37 @@ theorem tendsto_apply {l : Filter A} (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) (
     (φ.ksgnsEval.continuous.tendsto _).comp (hφ.tendsto_toKSGNS hl x)
 
 /-- The operators `φ e` converge to `V⋆ V` in the strict topology of `L(E) ≅ M(K(E))` along every
-increasing approximate unit of `A`. -/
-theorem tendsto_multiplierStrictStarAlgEquiv {l : Filter A} (hl : l.IsIncreasingApproximateUnit) :
+two-sided approximate unit of `A`, norm-bounded or not. -/
+theorem tendsto_multiplierStrictStarAlgEquiv {l : Filter A} (hl : l.IsApproximateUnit) :
     Tendsto (fun e ↦ AdjointableMap.multiplierStrictStarAlgEquiv C E (φ e)) l
       (𝓝 (AdjointableMap.multiplierStrictStarAlgEquiv C E
         (hφ.ksgnsOp.adjoint.comp hφ.ksgnsOp))) := by
-  have hlim := hφ.tendsto_apply hl.tendsto_mul_right
-  refine (AdjointableMap.tendsto_multiplierStrictStarAlgEquiv_iff_of_eventually_norm_le
-    (C := ‖φ.toContinuousLinearMap‖) ?_).mpr ⟨hlim, fun x ↦ ?_⟩
-  · filter_upwards [hl.eventually_norm] with e he
-    simpa using φ.toContinuousLinearMap.le_of_opNorm_le_of_le le_rfl he
-  · rw [AdjointableMap.adjoint_comp, AdjointableMap.adjoint_adjoint]
-    refine (hlim x).congr' ?_
-    filter_upwards [hl.eventually_star_eq] with e he
-    rw [← AdjointableMap.star_eq_adjoint, ← map_star, he]
+  -- `φ e k = V⋆ π(e) V k`, and `π(e) V k → V k` in norm because `V k` is module-compact.
+  have h {l : Filter A} (hl : ∀ a, Tendsto (· * a) l (𝓝 a)) {k : AdjointableMap C E E}
+      (hk : k ∈ AdjointableMap.compactOperator C E E) :
+      Tendsto (fun e ↦ (φ e).comp k) l
+        (𝓝 ((hφ.ksgnsOp.adjoint.comp hφ.ksgnsOp).comp k)) := by
+    have hlim := ((AdjointableMap.compL hφ.ksgnsOp.adjoint).continuous.tendsto _).comp
+      (φ.isNondegenerateAction_ksgnsHom.tendsto_comp_of_mem_compactOperator hl
+        (AdjointableMap.comp_mem_compactOperator_left hφ.ksgnsOp hk))
+    simp only [← hφ.ksgns_eq]
+    simpa only [Function.comp_def, AdjointableMap.compL_apply, AdjointableMap.comp_assoc] using hlim
+  refine AdjointableMap.tendsto_multiplierStrictStarAlgEquiv_iff_forall_mem_compactOperator.mpr
+    fun k hk ↦ ⟨h hl.tendsto_mul_right hk, ?_⟩
+  -- The adjoint of `k φ e` is `φ (star e) k⋆`, and `star e` is a left approximate unit.
+  have hstar (a : A) : Tendsto (· * a) (l.map star) (𝓝 a) := by
+    simpa [Function.comp_def, tendsto_map'_iff] using (hl.tendsto_mul_left (star a)).star
+  simpa [Function.comp_def, AdjointableMap.adjoint_comp, map_star,
+    AdjointableMap.star_eq_adjoint] using
+    (AdjointableMap.continuous_adjoint.tendsto _).comp
+      ((h hstar (AdjointableMap.adjoint_mem_compactOperator hk)).comp tendsto_map)
 
 /-- The squared norm of `V` is the norm of `φ`. -/
 @[simp] theorem norm_ksgnsOp_sq : ‖hφ.ksgnsOp‖ ^ 2 = ‖φ.toContinuousLinearMap‖ := by
-  refine le_antisymm ?_ (φ.toContinuousLinearMap.opNorm_le_bound (sq_nonneg _) fun a ↦ ?_)
-  · have h : ‖hφ.ksgnsOp‖ ≤ √‖φ.toContinuousLinearMap‖ := by
-      rw [← AdjointableMap.norm_adjoint]
-      exact AdjointableMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun z ↦ by
-        simpa using φ.ksgnsEval.le_of_opNorm_le φ.norm_ksgnsEval_le z
-    exact (Real.le_sqrt (norm_nonneg _) (norm_nonneg _)).mp h
-  · rw [toContinuousLinearMap_apply, ← hφ.ksgns_eq a]
-    calc ‖hφ.ksgnsOp.adjoint.comp ((φ.ksgnsHom a).comp hφ.ksgnsOp)‖
-        ≤ ‖hφ.ksgnsOp.adjoint‖ * (‖φ.ksgnsHom a‖ * ‖hφ.ksgnsOp‖) :=
-          (AdjointableMap.opNorm_comp_le _ _).trans
-            (by gcongr; exact AdjointableMap.opNorm_comp_le _ _)
-      _ ≤ ‖hφ.ksgnsOp‖ * (‖a‖ * ‖hφ.ksgnsOp‖) := by
-          rw [AdjointableMap.norm_adjoint]
-          gcongr
-          exact NonUnitalStarAlgHom.norm_apply_le φ.ksgnsHom a
-      _ = ‖hφ.ksgnsOp‖ ^ 2 * ‖a‖ := by ring
+  have h : hφ.ksgnsOp.adjoint.toContinuousLinearMap = φ.ksgnsEval :=
+    ContinuousLinearMap.ext hφ.adjoint_ksgnsOp_apply
+  rw [← AdjointableMap.norm_adjoint, ← AdjointableMap.norm_toContinuousLinearMap, h,
+    norm_ksgnsEval, Real.sq_sqrt (norm_nonneg _)]
 
 /-- The operator `V` is an isometry exactly when `φ e` converges pointwise to the identity. This can
 be tested on any left approximate unit `l` of `A`. -/
@@ -319,7 +329,7 @@ theorem isStrict_iff_exists_tendsto_multiplierStrictStarAlgEquiv {l : Filter A}
     φ.IsStrict ↔ ∃ T : AdjointableMap C E E,
       Tendsto (fun e ↦ AdjointableMap.multiplierStrictStarAlgEquiv C E (φ e)) l
         (𝓝 (AdjointableMap.multiplierStrictStarAlgEquiv C E T)) :=
-  ⟨fun hφ ↦ ⟨_, hφ.tendsto_multiplierStrictStarAlgEquiv hl⟩, fun ⟨T, hT⟩ ↦
+  ⟨fun hφ ↦ ⟨_, hφ.tendsto_multiplierStrictStarAlgEquiv hl.toIsApproximateUnit⟩, fun ⟨T, hT⟩ ↦
     (isStrict_iff_exists_tendsto_apply hl).mpr fun x ↦
       ⟨T x, AdjointableMap.tendsto_apply_of_tendsto_multiplierStrictStarAlgEquiv hT x⟩⟩
 

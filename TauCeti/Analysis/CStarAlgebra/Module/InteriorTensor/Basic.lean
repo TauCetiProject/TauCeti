@@ -71,14 +71,14 @@ namespace InteriorTensor
 
 section CoeffAction
 
-variable {A B E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+variable {A B E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
   [NormedAddCommGroup E] [NormedSpace ℂ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
 
 variable (E) in
 /-- The coefficient action `x ⊗ y ↦ x ⊗ (a • y)` of `a : A` on `E ⊗[ℂ] F`. -/
 noncomputable def coeffAction (a : A) : E ⊗[ℂ] F →ₗ[ℂ] E ⊗[ℂ] F :=
-  (CStarModule.smulCLM (E := F) a).toLinearMap.lTensor E
+  (CStarModule.coeffLSMul A F a).lTensor E
 
 @[simp] theorem coeffAction_tmul (a : A) (x : E) (y : F) :
     coeffAction E a (x ⊗ₜ y) = x ⊗ₜ (a • y) := by
@@ -181,8 +181,6 @@ variable {E φ}
 @[simp] theorem linearEquivTensor_symm_apply (t : E ⊗[ℂ] F) :
     (linearEquivTensor E φ).symm t = ofTensor t :=
   (rfl)
-
-variable [StarOrderedRing A]
 
 noncomputable instance instSMul : SMul A (Pre E φ) :=
   ⟨fun a t ↦ ofTensor (coeffAction E a t.toTensor)⟩

@@ -172,7 +172,7 @@ theorem stinespringEquiv_toStinespring (a : A) (ξ : H) :
       (𝓝 (U (φ.stinespringOp ξ))) :=
     (U.continuous.tendsto _).comp (φ.tendsto_toStinespring_approximateUnit ξ)
   have h₂ : Tendsto (fun e => π e (V ξ)) (CStarAlgebra.approximateUnit A) (𝓝 (V ξ)) :=
-    (NonUnitalStarAlgHom.isNondegenerate_iff_tendsto hl.eventually_norm hl.tendsto_mul_right).mp
+    (NonUnitalStarAlgHom.isNondegenerate_iff_tendsto hl.tendsto_mul_right).mp
       (π.isNondegenerate_of_minimal V hmin) (V ξ)
   exact tendsto_nhds_unique h₁ (by simpa only [U, stinespringEquiv_toStinespring] using h₂)
 
@@ -376,7 +376,7 @@ noncomputable def prodDiagStarAlgHom :
   map_zero' := by simp
   map_add' _ _ := by simp only [ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add]; abel
   commutes' _ := ContinuousLinearMap.ext fun _ => ext_inner_left ℂ fun _ => by
-    simp [Algebra.algebraMap_eq_smul_one]
+    simp [Algebra.algebraMap_eq_smul_one, mul_add]
   map_star' _ := by
     simp [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.comp_assoc]
 

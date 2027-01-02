@@ -50,9 +50,8 @@ open InteriorTensor
 variable {A B E E' F : Type*}
   [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
   [NormedAddCommGroup E'] [NormedSpace ℂ E'] [SMul Bᵐᵒᵖ E'] [CStarModule Bᵐᵒᵖ E']
-  [CompleteSpace E']
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
 
 /-! ### Unitaries of the first factor -/
@@ -173,8 +172,6 @@ end Prod
 /-! ### Composition of changes of coefficients -/
 
 section Comp
-
-omit [CompleteSpace E] [CompleteSpace E']
 
 variable {C : Type*} [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
   (ψ : B →⋆ₙₐ[ℂ] C) (χ : C →⋆ₙₐ[ℂ] AdjointableMap A F F)
@@ -324,8 +321,7 @@ theorem compUnitary_symm_tmul (x : E) (c : C) (y : F) :
 
 /-- Conjugation by the composition unitary carries `(T ⊗ 1) ⊗ 1` to `T ⊗ 1`. -/
 @[simp]
-theorem conjStarAlgEquiv_compUnitary_rTensor_rTensor [CompleteSpace E]
-    (T : AdjointableMap Bᵐᵒᵖ E E) :
+theorem conjStarAlgEquiv_compUnitary_rTensor_rTensor (T : AdjointableMap Bᵐᵒᵖ E E) :
     (compUnitary E ψ χ).conjStarAlgEquiv
         (rTensor χ (rTensor ((AdjointableMap.mulLeftStarHom C).comp ψ) T)) =
       rTensor (χ.comp ψ) T :=
