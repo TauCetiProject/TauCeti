@@ -97,7 +97,7 @@ theorem rightAugmentationModule_shiftObj_shiftObj_piece_eq_bot (hn : ∀ p < 0, 
   GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated
     (G.rightAugmentationModule_shiftObj_piece_eq_bot hn i) j p hp
 
-/-- Linearity forces graded self-Ext of the right augmentation module to vanish off the diagonal. -/
+/-- Under nonnegativity, a linear resolution forces right self-Ext to vanish off the diagonal. -/
 theorem IsRightKoszul.subsingleton_ext {G : InternalGrading k A ℤ} [GradedAlgebra G.piece]
     (h : G.IsRightKoszul) [HasExt.{w} (GradedModuleCat.{uA} G.opposite.piece)]
     (n : ℕ) (p : ℤ) (hnp : (n : ℤ) ≠ p) :

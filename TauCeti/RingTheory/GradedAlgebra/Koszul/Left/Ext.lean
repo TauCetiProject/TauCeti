@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Left.Head
 public import TauCeti.Algebra.Homology.Ext.Equivalence
-public import TauCeti.Algebra.Homology.Ext.Iso
 
 /-!
 # Extensions of the left augmentation module under the double opposite

@@ -42,9 +42,10 @@ local notation "H₀" => leftAugmentationModule G
 /-- The right head of the ordinary opposite algebra transports to the actual left head.
 The identification is induced on quotients for every integer grading. -/
 def leftDoubleHead : (leftDoubleEquivalence G).functor.obj H₂ ≅ H₀ := by
-  letI := (e₂).isIso_gradedPositiveMulQuotientOneMap (map_mem_of_algEquiv (doubleOp_mem G))
+  letI := (e₂).isIso_gradedPositiveMulQuotientOneMap
+    (map_mem_of_algEquiv (opOp_mem_opposite_opposite_piece_iff G))
   exact (asIso ((e₂).toAlgHom.gradedPositiveMulQuotientOneMap
-    (map_mem_of_algEquiv (doubleOp_mem G)))).symm
+    (map_mem_of_algEquiv (opOp_mem_opposite_opposite_piece_iff G)))).symm
 
 /-- The inverse comparison sends the class of each algebra element to that of
 its double opposite. -/
@@ -52,7 +53,7 @@ its double opposite. -/
     (leftDoubleHead G).inv.hom (gradedPositiveMulQuotientMkOne G.piece a) =
       gradedPositiveMulQuotientMkOne (GG).piece (e₂ a) :=
   (e₂).toAlgHom.gradedPositiveMulQuotientOneMap_apply
-    (map_mem_of_algEquiv (doubleOp_mem G)) a
+    (map_mem_of_algEquiv (opOp_mem_opposite_opposite_piece_iff G)) a
 
 /-- The comparison sends a double-opposite class back to its original class. -/
 @[simp↓] theorem leftDoubleHead_hom_apply (a : A) :
@@ -71,11 +72,25 @@ theorem leftDoubleShiftHead_eq (p : ℤ) :
     leftDoubleShiftHead G p =
       leftDoubleShift G p H₂ ≪≫ (shiftFunctor p).mapIso (leftDoubleHead G) := (rfl)
 
+/-- Shifting the head comparison leaves its forward action unchanged. -/
+@[simp↓] theorem leftDoubleShiftHead_hom_apply (p : ℤ) (x : H₂) :
+    (leftDoubleShiftHead G p).hom.hom x = (leftDoubleHead G).hom.hom x := by
+  simp only [leftDoubleShiftHead_eq, Iso.trans_hom, Functor.mapIso_hom,
+    GradedModuleCat.hom_comp, hom_shiftFunctor_map]
+  exact congrArg (leftDoubleHead G).hom.hom (leftDoubleShift_apply G p H₂ x)
+
+/-- Shifting the head comparison leaves its inverse action unchanged. -/
+@[simp↓] theorem leftDoubleShiftHead_inv_apply (p : ℤ) (x : H₀) :
+    (leftDoubleShiftHead G p).inv.hom x = (leftDoubleHead G).inv.hom x := by
+  simp only [leftDoubleShiftHead_eq, Iso.trans_inv, Functor.mapIso_inv,
+    GradedModuleCat.hom_comp, LinearMap.comp_apply, hom_shiftFunctor_map]
+  exact leftDoubleShift_inv_apply G p H₂ ((leftDoubleHead G).inv.hom x)
+
 /-- Passing to the ordinary opposite interchanges left and right Koszulity. The comparison
 transports linear resolutions, so the degree-zero ring need not be semisimple. -/
 @[simp] theorem opposite_isRightKoszul_iff :
     G.opposite.IsRightKoszul ↔ G.IsLeftKoszul := by
-  have hres := (e₂).exists_isLinear_restrictScalars_iff (doubleOp_mem G)
+  have hres := (e₂).exists_isLinear_restrictScalars_iff (opOp_mem_opposite_opposite_piece_iff G)
     (M := H₂) (N := H₀) G.leftDoubleHead
   constructor
   · intro h

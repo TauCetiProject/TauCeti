@@ -9,16 +9,14 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Resolution
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 
 /-!
-# Transport of linear resolutions along graded algebra isomorphisms
+# Transport of linear resolutions along graded algebra maps
 
-Restriction along a graded algebra isomorphism preserves generation in a prescribed
-degree and projectivity. Hence the existence of a linear resolution is invariant
-without any assumption on degree zero.
+Restriction along a surjection preserves generation in a prescribed degree. If its
+target is projective over its source, projectivity descends as well. This gives invariance
+of linear resolvability under graded algebra isomorphisms without assumptions on degree zero.
 -/
 
 public section
-
-namespace AlgEquiv
 
 open CategoryTheory TauCeti TauCeti.GradedModuleCat
 
@@ -26,35 +24,39 @@ universe uk uA uB v
 variable {k : Type uk} {A : Type uA} {B : Type uB}
     [CommRing k] [Ring A] [Ring B] [Algebra k A] [Algebra k B]
     {𝒜 : ℤ → Submodule k A} {ℬ : ℤ → Submodule k B}
-
-variable (e : A ≃ₐ[k] B) (he : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, e a ∈ ℬ i ↔ a ∈ 𝒜 i)
     {M : GradedModuleCat.{v} ℬ} {N : GradedModuleCat.{v} 𝒜}
 
-/-- A linear projective resolution yields one of any module isomorphic to the
-restriction of its target along a graded algebra isomorphism. -/
-theorem exists_isLinear_of_restrictScalars
-    (i : restrictScalarsObj e.toAlgHom (map_mem_of_algEquiv he) M ≅ N)
+/-- A graded surjection whose target is projective over its source transports linear
+projective resolutions to modules isomorphic to the restricted target. -/
+theorem AlgHom.exists_isLinear_of_restrictScalars (f : A →ₐ[k] B)
+    (hf : ∀ ⦃j : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 j → f a ∈ ℬ j) (hs : Function.Surjective f)
+    (hp : letI := f.toRingHom.toModule; Module.Projective A B)
+    (i : restrictScalarsObj f hf M ≅ N)
     {r : GradedProjectiveResolution.{uk, uB, v, v} ℬ M.grading} (h : r.IsLinear) :
     ∃ s : GradedProjectiveResolution.{uk, uA, v, v} 𝒜 N.grading, s.IsLinear := by
-  let F := GradedModuleCat.restrictScalars e.toAlgHom (map_mem_of_algEquiv he)
+  let F := GradedModuleCat.restrictScalars f hf
   let t (n : ℕ) := F.obj (r.termObj n)
   let d (n : ℕ) : t (n + 1) ⟶ t n := F.map (r.differential n)
   let ε : t 0 ⟶ N := F.map r.augmentation ≫ i.hom
   have hd (n : ℕ) : ⇑(d n).hom = ⇑(r.d n) := by
     funext x
-    refine (restrictScalars_map_hom_apply e.toAlgHom (map_mem_of_algEquiv he)
+    refine (restrictScalars_map_hom_apply f hf
       (r.differential n) x).trans ?_
     rw [GradedProjectiveResolution.differential, hom_ofHom]
   have hε : ⇑ε.hom = i.hom.hom ∘ r.π := by
     funext x
     refine (LinearMap.congr_fun (GradedModuleCat.hom_comp (F.map r.augmentation) i.hom) x).trans ?_
-    refine congrArg i.hom.hom ((restrictScalars_map_hom_apply e.toAlgHom
-      (map_mem_of_algEquiv he) r.augmentation x).trans ?_)
+    refine congrArg i.hom.hom ((restrictScalars_map_hom_apply f hf r.augmentation x).trans ?_)
     rw [GradedProjectiveResolution.augmentation, hom_ofHom]
   let s : GradedProjectiveResolution.{uk, uA, v, v} 𝒜 N.grading := {
     X n := t n
     grading n := (t n).grading
-    projective n := (projective_restrictScalarsObj_iff e he (r.termObj n)).mpr (r.projective n)
+    projective n := by
+      have : Module.Projective B (r.termObj n) := r.projective n
+      have : Module.Projective A ((ModuleCat.restrictScalars (f : A →+* B)).obj
+          (ModuleCat.of B (r.termObj n))) :=
+        f.toRingHom.projective_restrictScalars_of_projective hp (ModuleCat.of B (r.termObj n))
+      exact Module.Projective.of_equiv (restrictScalarsObjLinearEquiv f hf (r.termObj n)).symm
     d n := (d n).hom
     «π» := ε.hom
     isHomogeneous_d n := (d n).isHomogeneous
@@ -70,8 +72,24 @@ theorem exists_isLinear_of_restrictScalars
       rw [hd, hd]
       exact r.exact_d_d n }
   refine ⟨s, GradedProjectiveResolution.isLinear_iff.mpr fun n ↦ ?_⟩
-  exact e.toAlgHom.isGeneratedInDegree_restrictScalarsObj (map_mem_of_algEquiv he)
-    e.surjective (r.termObj n) (GradedProjectiveResolution.isLinear_iff.mp h n)
+  exact f.isGeneratedInDegree_restrictScalarsObj hf hs (r.termObj n)
+    (GradedProjectiveResolution.isLinear_iff.mp h n)
+
+namespace AlgEquiv
+
+variable (e : A ≃ₐ[k] B)
+
+/-- A grading-preserving algebra isomorphism transports a linear resolution forward. -/
+theorem exists_isLinear_of_restrictScalars
+    (he : ∀ ⦃j : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 j → e.toAlgHom a ∈ ℬ j)
+    (i : restrictScalarsObj e.toAlgHom he M ≅ N)
+    {r : GradedProjectiveResolution.{uk, uB, v, v} ℬ M.grading} (h : r.IsLinear) :
+    ∃ s : GradedProjectiveResolution.{uk, uA, v, v} 𝒜 N.grading, s.IsLinear := by
+  have hp := (e.toRingEquiv.projective_restrictScalars_iff (ModuleCat.of B B)).mpr
+    (inferInstanceAs (Module.Projective B B))
+  exact e.toAlgHom.exists_isLinear_of_restrictScalars he e.surjective hp i h
+
+variable (he : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, e a ∈ ℬ i ↔ a ∈ 𝒜 i)
 
 /-- Linear resolvability is invariant under a graded algebra isomorphism. -/
 theorem exists_isLinear_restrictScalars_iff
@@ -80,7 +98,7 @@ theorem exists_isLinear_restrictScalars_iff
       ∃ s : GradedProjectiveResolution.{uk, uA, v, v} 𝒜 N.grading, s.IsLinear := by
   constructor
   · rintro ⟨r, hr⟩
-    exact e.exists_isLinear_of_restrictScalars he i hr
+    exact e.exists_isLinear_of_restrictScalars (map_mem_of_algEquiv he) i hr
   · rintro ⟨s, hs⟩
     have h' : ∀ ⦃j : ℤ⦄ ⦃b : B⦄, e.symm b ∈ 𝒜 j ↔ b ∈ ℬ j := by
       intro j b
@@ -93,6 +111,6 @@ theorem exists_isLinear_restrictScalars_iff
       have j' := E.inverse.mapIso i'.symm ≪≫ E.unitIso.symm.app M
       simp only [E, restrictScalarsEquivalenceOfAlgEquiv_inverse] at j'
       exact j'
-    exact e.symm.exists_isLinear_of_restrictScalars h' j hs
+    exact e.symm.exists_isLinear_of_restrictScalars (map_mem_of_algEquiv h') j hs
 
 end AlgEquiv

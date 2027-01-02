@@ -126,7 +126,7 @@ theorem dualEquivExt_symm_apply (n : ℕ) (e : Ext.{w} H ((H).shiftObj n) n)
 private theorem dualEquivExt_comp_liftGenerators (ψ : D q) (φ : D p) :
     dualEquivExt G h (p + q) (ψ.comp (liftGenerators G h p q φ)) =
       ((dualEquivExt G h p φ).comp ((dualEquivExt G h q ψ).mapExactFunctor F) rfl).comp
-        (Ext.mk₀ (totalShift H p q).hom) (add_zero _) := by
+        (Ext.mk₀ (totalShift H p q (p + q : ℕ) (by omega)).hom) (add_zero _) := by
   simp only [dualEquivExt, LinearEquiv.trans_apply, diagonalEquiv_comp_shift]
   apply congrArg (diagonalEquiv G h (p + q))
   apply (representativeEquiv G h (p + q)).symm.injective
@@ -135,7 +135,8 @@ private theorem dualEquivExt_comp_liftGenerators (ψ : D q) (φ : D p) :
   intro w
   rw [LinearMap.comp_apply, representativeEquiv_symm_apply]
   simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply, hom_shiftFunctor_map]
-  rw [← liftGenerators_val, representativeEquiv_apply_val, totalShift_apply H p q,
+  rw [← liftGenerators_val, representativeEquiv_apply_val,
+    totalShift_apply H p q (p + q : ℕ) (by omega),
     LinearEquiv.symm_apply_apply]
 
 end
@@ -166,7 +167,7 @@ shifts combined into the single shift by the total degree. -/
 theorem functionalProduct_yoneda (ψ : D q) (φ : D p) :
     dualEquivExt G h (p + q) (functionalProduct G h p q ψ φ) =
       ((dualEquivExt G h p φ).comp ((dualEquivExt G h q ψ).mapExactFunctor F) rfl).comp
-        (Ext.mk₀ (totalShift H p q).hom) (add_zero _) := by
+        (Ext.mk₀ (totalShift H p q (p + q : ℕ) (by omega)).hom) (add_zero _) := by
   rw [functionalProduct, LinearMap.mk₂_apply, dualEquivExt_comp_liftGenerators]
 
 end TauCeti.InternalGrading.RightInduced

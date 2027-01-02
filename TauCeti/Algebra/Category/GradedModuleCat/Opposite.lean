@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
-public import TauCeti.Algebra.Module.GradedModule.Opposite.Double
+public import TauCeti.Algebra.Module.GradedModule.Opposite
 
 /-!
 # Graded modules over the ordinary double opposite
@@ -36,22 +36,25 @@ local notation "e₂" => AlgEquiv.opOp k A
 The forward functor is explicitly restriction so that its action on maps computes. -/
 abbrev leftDoubleEquivalence :
     GradedModuleCat.{z} (GG).piece ≌ GradedModuleCat.{z} G.piece :=
-  (restrictScalarsEquivalenceOfAlgEquiv.{z} e₂ (doubleOp_mem G)).changeFunctor
-    (eqToIso (restrictScalarsEquivalenceOfAlgEquiv_functor e₂ (doubleOp_mem G)))
+  (restrictScalarsEquivalenceOfAlgEquiv.{z} e₂
+    (opOp_mem_opposite_opposite_piece_iff G)).changeFunctor
+    (eqToIso (restrictScalarsEquivalenceOfAlgEquiv_functor e₂
+      (opOp_mem_opposite_opposite_piece_iff G)))
 
 instance : (leftDoubleEquivalence.{z} G).functor.Additive :=
   inferInstanceAs (GradedModuleCat.restrictScalars.{z} (AlgEquiv.toAlgHom e₂)
-    (map_mem_of_algEquiv (doubleOp_mem G))).Additive
+    (map_mem_of_algEquiv (opOp_mem_opposite_opposite_piece_iff G))).Additive
 
 instance : (leftDoubleEquivalence.{z} G).functor.Linear k :=
   inferInstanceAs ((GradedModuleCat.restrictScalars.{z} (AlgEquiv.toAlgHom e₂)
-    (map_mem_of_algEquiv (doubleOp_mem G))).Linear k)
+    (map_mem_of_algEquiv (opOp_mem_opposite_opposite_piece_iff G))).Linear k)
 
 /-- The natural shift comparison for the double-opposite functor. -/
 abbrev leftDoubleShiftIso (p : ℤ) :
     shiftFunctor p ⋙ (leftDoubleEquivalence.{z} G).functor ≅
       (leftDoubleEquivalence.{z} G).functor ⋙ shiftFunctor p :=
-  restrictScalarsShiftIso (AlgEquiv.toAlgHom e₂) (map_mem_of_algEquiv (doubleOp_mem G)) p
+  restrictScalarsShiftIso (AlgEquiv.toAlgHom e₂)
+    (map_mem_of_algEquiv (opOp_mem_opposite_opposite_piece_iff G)) p
 
 /-- Double-opposite restriction commutes with the internal shift at every object. -/
 abbrev leftDoubleShift (p : ℤ) (M : GradedModuleCat.{z} (GG).piece) :
@@ -64,6 +67,13 @@ abbrev leftDoubleShift (p : ℤ) (M : GradedModuleCat.{z} (GG).piece) :
     (leftDoubleShift G p M).hom.hom x = x :=
   LinearMap.congr_fun
     (restrictScalarsShiftIso_hom_app_hom (AlgEquiv.toAlgHom e₂)
-      (map_mem_of_algEquiv (doubleOp_mem G)) p M) x
+      (map_mem_of_algEquiv (opOp_mem_opposite_opposite_piece_iff G)) p M) x
+
+/-- The inverse shift comparison also preserves the underlying vector. -/
+@[simp↓] theorem leftDoubleShift_inv_apply (p : ℤ) (M : GradedModuleCat.{z} (GG).piece) (x : M) :
+    (leftDoubleShift G p M).inv.hom x = x :=
+  LinearMap.congr_fun
+    (restrictScalarsShiftIso_inv_app_hom (AlgEquiv.toAlgHom e₂)
+      (map_mem_of_algEquiv (opOp_mem_opposite_opposite_piece_iff G)) p M) x
 
 end TauCeti.InternalGrading

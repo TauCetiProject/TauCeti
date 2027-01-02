@@ -457,6 +457,32 @@ theorem hom_shiftFunctorAddIso_inv_app (a b : ℤ) (M : GradedModuleCat.{v} 𝒜
     ((shiftFunctorAddIso 𝒜 a b).inv.app M).hom = LinearMap.id :=
   (rfl)
 
+section
+
+variable {𝒜}
+
+/-- Identify shifts first by `q` and then by `p` with a prescribed total shift. -/
+noncomputable def totalShift (M : GradedModuleCat.{v} 𝒜) (p q r : ℤ) (h : q + p = r) :
+    (M.shiftObj q).shiftObj p ≅ M.shiftObj r :=
+  ((shiftFunctorAddIso 𝒜 q p).app M) ≪≫
+    eqToIso (congrArg M.shiftObj h)
+
+/-- Combining the two shifts preserves the underlying vectors. -/
+@[simp↓] theorem totalShift_apply (M : GradedModuleCat.{v} 𝒜) (p q r : ℤ) (h : q + p = r) (x : M) :
+    (totalShift M p q r h).hom.hom x = x := by
+  simp only [totalShift, Iso.trans_hom, Iso.app_hom, GradedModuleCat.hom_comp,
+    LinearMap.comp_apply, eqToIso.hom, hom_shiftFunctorAddIso_hom_app, LinearMap.id_apply]
+  exact LinearMap.congr_fun (hom_eqToHom_shiftObj 𝒜 M h) x
+
+/-- The inverse comparison also fixes underlying vectors. -/
+@[simp↓] theorem totalShift_inv_apply (M : GradedModuleCat.{v} 𝒜)
+    (p q r : ℤ) (h : q + p = r) (x : M) :
+    (totalShift M p q r h).inv.hom x = x := by
+  rw [← totalShift_apply M p q r h ((totalShift M p q r h).inv.hom x)]
+  exact LinearMap.congr_fun (congrArg Hom.hom (totalShift M p q r h).inv_hom_id) x
+
+end
+
 /-- Internal shifts by opposite integers are inverse equivalences. -/
 @[expose]
 def shiftFunctorEquivalence (n : ℤ) : GradedModuleCat.{v} 𝒜 ≌ GradedModuleCat.{v} 𝒜 where

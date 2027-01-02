@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.Shift.Nat
 public import TauCeti.Algebra.Homology.Ext.ProjectivePresentation.Map
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Lift
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Tower
@@ -118,9 +117,10 @@ degree zero in either argument and combines the two shifts into a single shift. 
 theorem diagonalEquiv_comp_shift (f : (T p).obj ⟶ (H).shiftObj p)
     (q : ℕ) (g : (T q).obj ⟶ (H).shiftObj q) :
     ((diagonalEquiv G h p f).comp ((diagonalEquiv G h q g).mapExactFunctor F) rfl).comp
-        (Ext.mk₀ (totalShift H p q).hom) (add_zero _) =
+        (Ext.mk₀ (totalShift H p q (p + q : ℕ) (by omega)).hom) (add_zero _) =
       diagonalEquiv G h (p + q)
-        (liftRepresentative G h p f q ≫ (F).map g ≫ (totalShift H p q).hom) := by
+        (liftRepresentative G h p f q ≫ (F).map g ≫
+          (totalShift H p q (p + q : ℕ) (by omega)).hom) := by
   simp only [diagonalEquiv_apply, boundary_comp_shift, boundary_comp_mk₀, Category.assoc]
 
 end TauCeti.InternalGrading.RightInduced
