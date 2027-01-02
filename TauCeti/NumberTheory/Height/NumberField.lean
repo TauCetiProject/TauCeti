@@ -47,6 +47,8 @@ places and the infinite places contribute more than one.
   local factors over the places of `K`.
 * `NumberField.absMulHeight₁_eq_rpow`: for `x` in a number field `K`, the absolute height of `x` is
   `H_K(x) ^ (1 / [K : ℚ])`, and `NumberField.absMulHeight₁_pow_finrank`: `H(x) ^ [K : ℚ] = H_K(x)`.
+* `NumberField.logHeight₁_algebraMap_eq_finrank_mul_absLogHeight₁`: for `x ∈ F` and a number
+  field `L / F`, `h_L(x) = [L : ℚ] h(x)`.
 * `NumberField.one_le_absMulHeight₁`: the absolute height is at least one.
 * `NumberField.absMulHeight₁_eq_of_minpoly_eq`: equal rational minimal polynomials give equal
   absolute heights.
@@ -512,6 +514,15 @@ fields. -/
 @[simp]
 theorem absLogHeight₁_map (f : F →+* F') (x : F) : absLogHeight₁ (f x) = absLogHeight₁ x :=
   absLogHeight₁_eq_of_minpoly_eq (minpoly.algHom_eq f.toRatAlgHom f.injective x)
+
+/-- The logarithmic height over a number field `L` of the image of an element `x` of a
+characteristic-zero field `F` with `F`-algebra structure on `L` is `[L : ℚ]` times the absolute
+logarithmic height of `x`. -/
+theorem logHeight₁_algebraMap_eq_finrank_mul_absLogHeight₁ [Algebra F L] (x : F) :
+    logHeight₁ (algebraMap F L x) = finrank ℚ L * absLogHeight₁ x := by
+  have hL : (finrank ℚ L : ℝ) ≠ 0 := Nat.cast_ne_zero.2 finrank_pos.ne'
+  rw [← absLogHeight₁_map (algebraMap F L) x, absLogHeight₁_eq_div]
+  field_simp
 
 end MinpolyEq
 

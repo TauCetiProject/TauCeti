@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Coset
+import TauCeti.RepresentationTheory.Intertwining.Restriction
 import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -54,11 +55,11 @@ variable {A G V W : Type*} [Semiring A] [Group G] [AddCommMonoid V] [Module A V]
   [Module A W] {H : Subgroup G} {ρ : Representation A G V} {σ : Representation A H W}
 
 /-- An intertwining map `l` out of the restriction of `ρ` to a subgroup `H` satisfies
-`l (ρ(h) v) = σ(h) (l v)` for `h ∈ H`. This is `Representation.IntertwiningMap.isIntertwining` with
-the action of `H` on the source written through `ρ`. -/
+`l (ρ(h) v) = σ(h) (l v)` for `h ∈ H`. This is `Representation.IntertwiningMap.apply_map_apply` for
+the inclusion of `H`, with the coercion of `h` to `G` in the form in which it is rewritten. -/
 theorem isIntertwining_comp_subtype (l : IntertwiningMap (ρ.comp H.subtype) σ) (h : H) (v : V) :
     l (ρ h v) = σ h (l v) :=
-  l.isIntertwining _ _ h v
+  l.apply_map_apply h v
 
 /-- Let `l` be an `H`-map and `v` a `K`-invariant vector. If `h y K = g K` with `h ∈ H`, then
 `l (ρ(g) v) = σ(h) (l (ρ(y) v))`. -/
