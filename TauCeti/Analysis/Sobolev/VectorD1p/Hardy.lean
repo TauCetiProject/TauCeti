@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.VectorD1p.Embedding
 import TauCeti.Analysis.Inequalities.Hardy.Euclidean.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -81,15 +82,6 @@ theorem eLpNorm_norm_inv_smul_le_of_hasCompactSupport [NormedSpace ℝ E] [Finit
     ← ENNReal.ofReal_rpow_of_nonneg (div_nonneg hp0'.le (sub_pos.2 hpn').le) hp0'.le,
     ← ENNReal.rpow_mul, mul_one_div_cancel hp0'.ne', ENNReal.rpow_one]
 
-/-- The relation `1/p⋆ + 1/n = 1/p` with `p⋆ ≠ ∞` and `1 ≤ p` implies `p < n`. -/
-private theorem lt_natCast_of_inv_add_inv_eq {p pstar : ℝ≥0∞} {n : ℕ} (hp : 1 ≤ p)
-    (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : p < n := by
-  have hn : (n : ℝ≥0∞)⁻¹ ≠ ∞ := fun h ↦ by
-    rw [h, add_top] at hexp
-    exact ENNReal.inv_ne_top.2 (zero_lt_one.trans_le hp).ne' hexp.symm
-  rw [← ENNReal.inv_lt_inv, ← hexp, add_comm]
-  exact ENNReal.lt_add_right hn (ENNReal.inv_ne_zero.2 hpstar)
-
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
   [FiniteDimensional ℝ V] {p pstar : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ pstar)]
 
@@ -105,7 +97,8 @@ theorem eLpNorm_norm_inv_smul_le (hpstar : pstar ≠ ∞)
   set C := ENNReal.ofReal (p.toReal / (finrank ℝ E - p.toReal))
   have hp : 1 ≤ p := Fact.out
   have hpstar0 : pstar ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ pstar)).ne'
-  have hpn := lt_natCast_of_inv_add_inv_eq hp hpstar hexp
+  have hpn := ENNReal.lt_of_inv_add_inv_eq_inv (zero_lt_one.trans_le hp).ne' hpstar
+    ((add_comm _ _).trans hexp)
   have hDp := hu.memLp_of_hasWeakFDerivOn hD
   rw [Measure.restrict_coe_opens_top] at hDp
   have hum : AEStronglyMeasurable u μ := (memD1p_top_iff.1 hu).1.aestronglyMeasurable
@@ -166,8 +159,7 @@ theorem bilin_of_norm_fderiv_le {Z W : Type*} [NormedAddCommGroup Z] [NormedSpac
   have hTum := hTu.locallyIntegrableOn.aestronglyMeasurable
   have hmeas := hTu.locallyIntegrableOn_deriv.aestronglyMeasurable
   rw [Measure.restrict_coe_opens_top] at hTum hmeas
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) <| Nat.pos_of_ne_zero fun h ↦ by
-    simpa [h] using lt_natCast_of_inv_add_inv_eq hp.le hpstar hexp
+  have : Nontrivial E := nontrivial_of_inv_add_inv_eq_inv (zero_lt_one.trans hp).ne' hexp
   have hC₀ : 0 ≤ C₀ := (norm_nonneg _).trans (h₀ 0)
   have hL (z : Z) (v : V) {c : ℝ} (hz : ‖z‖ ≤ c) : ‖L z v‖ ≤ ‖L‖ * c * ‖v‖ :=
     (L.le_opNorm₂ z v).trans (by gcongr)

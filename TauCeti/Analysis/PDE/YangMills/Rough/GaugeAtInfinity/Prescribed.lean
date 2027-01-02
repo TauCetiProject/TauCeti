@@ -11,6 +11,8 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.BallExtension
 import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 import TauCeti.Analysis.Sobolev.VectorD1p.Hardy
+import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.ENNReal.NatCastDiv
 
 /-!
 # Prescribing the gauge at infinity in its homotopy class
@@ -203,13 +205,11 @@ private theorem memD1p_conjCLM_comp {V : E → Matrix n n ℂ} (hd : 3 ≤ finra
   obtain ⟨C, hC⟩ := exists_norm_mul_norm_fderiv_conjCLM_le hP hG hV hPV
   have hT : ContDiff ℝ 1 (fun y ↦ S.conjCLM (P y)) :=
     (contDiffOn_univ.1 (contDiffOn_conjCLM hP.contDiffOn fun x _ ↦ hG x)).of_le (by simp)
-  have hp : (1 : ℝ≥0∞) < finrank ℝ E / 2 := by
-    rw [ENNReal.lt_div_iff_mul_lt (by simp) (by simp), one_mul]
-    exact_mod_cast hd
+  have hp : (1 : ℝ≥0∞) < finrank ℝ E / 2 := ENNReal.one_lt_natCast_div_two_iff.2 hd
   have : Fact ((1 : ℝ≥0∞) ≤ finrank ℝ E / 2) := ⟨hp.le⟩
   have : Fact ((1 : ℝ≥0∞) ≤ finrank ℝ E) := ⟨by exact_mod_cast (by omega : 1 ≤ finrank ℝ E)⟩
-  have hexp : (finrank ℝ E : ℝ≥0∞)⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = (finrank ℝ E / 2 : ℝ≥0∞)⁻¹ := by
-    rw [ENNReal.inv_div (by simp) (by simp), ← two_mul, div_eq_mul_inv]
+  have hexp : (finrank ℝ E : ℝ≥0∞)⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = (finrank ℝ E / 2 : ℝ≥0∞)⁻¹ :=
+    (ENNReal.HolderTriple.div_two _).inv_add_inv_eq_inv
   exact hB.clm_comp_of_norm_fderiv_le (ENNReal.natCast_ne_top _) hp hexp hT
     (fun x ↦ norm_conjCLM_le (hG x)) hC
 
