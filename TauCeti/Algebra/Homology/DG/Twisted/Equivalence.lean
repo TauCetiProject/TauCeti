@@ -26,7 +26,9 @@ twisting cocycles `mP` on `(P, ind)` and `mQ` on `(Q, indQ)`.
 * `TauCeti.ContinuationCocycle.continuationHom ν hM`: the continuation map of a continuation
   cocycle `ν : mP → mQ` as a morphism of cochain complexes.
 * `TauCeti.ParametrizedCocycle.homotopy η hM`: the homotopy between the morphisms of two
-  continuation cocycles induced by a parametrized cocycle `η`.
+  continuation cocycles induced by a parametrized cocycle `η`. So continuation maps of cocycles
+  whose composite is homotopic to the Kronecker cocycle cancel on homology
+  (`TauCeti.ParametrizedCocycle.homologyMap_continuationHom_apply_apply`).
 * `TauCeti.Homologous h mP mQ`: continuation cocycles `ν : mP → mQ`, `ν' : mQ → mP` whose two
   composites are joined to the Kronecker cocycles by parametrized cocycles.
 * `TauCeti.Homologous.homotopyEquiv`: the homotopy equivalence of the twisted complexes of any
@@ -222,6 +224,20 @@ theorem homotopy_hom_apply (η : ParametrizedCocycle ν₀ ν₁) (hM : IsDGRigh
 theorem homotopy_hom_eq_zero (η : ParametrizedCocycle ν₀ ν₁) (hM : IsDGRightModule h ℳ dM)
     {i j : ℤ} (hij : j + 1 ≠ i) : (η.homotopy hM).hom i j = 0 := by
   simp only [homotopy, hij, dite_false]
+
+/-- **Continuation maps cancel on homology up to homotopy.** If the composite of `ν` and `ν'` is
+joined to the Kronecker cocycle by a parametrized cocycle, the continuation map of `ν'` undoes that
+of `ν` on every homology class. -/
+theorem homologyMap_continuationHom_apply_apply [DecidableEq P] {ν : ContinuationCocycle mP mQ}
+    {ν' : ContinuationCocycle mQ mP}
+    (η : ParametrizedCocycle (ContinuationCocycle.refl h.map_one_eq_zero mP) (ν.comp h ν'))
+    (hM : IsDGRightModule h ℳ dM) {n : ℤ} (σ : (mP.twistedCochainComplex dM hM).homology n) :
+    HomologicalComplex.homologyMap (ν'.continuationHom hM) n
+      (HomologicalComplex.homologyMap (ν.continuationHom hM) n σ) = σ := by
+  have hη := (η.homotopy hM).homologyMap_eq n
+  rw [ContinuationCocycle.continuationHom_comp, ContinuationCocycle.continuationHom_refl,
+    HomologicalComplex.homologyMap_comp, HomologicalComplex.homologyMap_id] at hη
+  simpa only [ModuleCat.comp_apply, ModuleCat.id_apply] using ConcreteCategory.congr_hom hη σ
 
 end ParametrizedCocycle
 
