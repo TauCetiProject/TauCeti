@@ -31,6 +31,7 @@ An inequality `c x + A ≤ c y + B` between two dimensions `x` and `y`, with nat
 ## Main results
 
 * `ENat.coe_ne_zero_of_add_one_le`: a successor bound gives a nonzero extended order.
+* `ENat.withTop_add_one_le_add_one_iff`: `m + 1 ≤ n + 1 ↔ m ≤ n` in `WithTop ℕ∞`.
 * `ENat.WithBot.add_one_le_iff_of_ne_top`: for `a ≠ ⊤` and `b ≠ ⊥` in `WithBot ℕ∞`,
   `a + 1 ≤ b ↔ a < b`.
 * `ENat.WithBot.lt_natCast_of_add_one_eq`: if `c + 1 = k` with `k : ℕ`, then `c < k`.
@@ -49,6 +50,13 @@ namespace ENat
 theorem coe_ne_zero_of_add_one_le {n r : ℕ∞} (h : n + 1 ≤ r) : (r : WithTop ℕ∞) ≠ 0 := by
   have hr : (0 : ℕ∞) < r := (add_pos_of_right zero_lt_one n).trans_le h
   exact_mod_cast hr.ne'
+
+/-- In `WithTop ℕ∞`, the order of smoothness exponents, one can cancel `+ 1` in an inequality. -/
+@[simp]
+theorem withTop_add_one_le_add_one_iff {m n : WithTop ℕ∞} : m + 1 ≤ n + 1 ↔ m ≤ n := by
+  have h : AddLECancellable (1 : ℕ∞) := fun a b hab ↦
+    (ENat.add_le_add_iff_left ENat.one_ne_top).1 hab
+  simpa only [WithTop.coe_one] using h.withTop.add_le_add_iff_right
 
 end ENat
 

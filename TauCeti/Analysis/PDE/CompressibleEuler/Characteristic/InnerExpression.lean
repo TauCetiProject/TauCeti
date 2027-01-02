@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.Characteristic.NullCovector
 public import TauCeti.Analysis.PDE.CompressibleEuler.Residual
 import TauCeti.Algebra.GroupWithZero.Action.Basic
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SMulRight
 
 /-!
@@ -33,12 +34,18 @@ derivative of the field up to multiples of `r`.
 
 * `TauCeti.CompressibleEuler.EquationOfState.soundCovector`,
   `TauCeti.CompressibleEuler.EquationOfState.soundVector`: `ℓ` and `r`.
+* `TauCeti.CompressibleEuler.EquationOfState.continuousOn_soundCovector`,
+  `TauCeti.CompressibleEuler.EquationOfState.contDiffWithinAt_soundVector`: their regularity along
+  families of states and covectors.
 * `TauCeti.CompressibleEuler.EquationOfState.comp_materialSymbol_eq_zero_iff` and
-  `TauCeti.CompressibleEuler.EquationOfState.ker_materialSymbol`: the two kernels.
+  `TauCeti.CompressibleEuler.EquationOfState.ker_materialSymbol`: the two kernels, and
+  `TauCeti.CompressibleEuler.EquationOfState.materialSymbol_eq_zero_iff` for the second one.
 * `TauCeti.CompressibleEuler.EquationOfState.innerExpression`: the inner expression, with the
   formula `TauCeti.CompressibleEuler.EquationOfState.innerExpression_eq`.
 * `TauCeti.CompressibleEuler.EquationOfState.innerExpression_congr`: it only involves the values of
   the derivative on `ker ζ`.
+* `TauCeti.CompressibleEuler.EquationOfState.innerExpression_smulRight_soundVector`: on the
+  derivative `η ⊗ r` it is twice the value of `η` on the null generator.
 * `TauCeti.CompressibleEuler.EquationOfState.innerExpression_eq_zero_iff` and
   `TauCeti.CompressibleEuler.EquationOfState.exists_sub_eq_smulRight_soundVector`: when the inner
   expression vanishes, the equations can be solved for the transverse derivative, uniquely modulo
@@ -55,7 +62,7 @@ derivative of the field up to multiples of `r`.
 public section
 
 open Set
-open scoped RealInnerProductSpace
+open scoped ContDiff RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
 
@@ -96,6 +103,62 @@ noncomputable def soundVector (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
 /-- The formula `r = (1, -(c / ρ) N, 0)`. -/
 theorem soundVector_def (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) (N : EuclideanSpace ℝ (Fin n)) :
     e.soundVector U N = (1, (-(e.soundSpeed (U.1, U.2.2) / U.1)) • N, 0) := (rfl)
+
+section Regularity
+
+variable {e} {T : Type*} {U : T → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+  {ζ : T → (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ}
+
+/-- Applying `ℓ`, for continuous families of admissible states and of covectors with nonzero spatial
+parts, to a continuous family of states gives a continuous function. -/
+theorem continuousOn_soundCovector [TopologicalSpace T] {t : Set T}
+    {X : T → ℝ × EuclideanSpace ℝ (Fin n) × ℝ} (hU : ContinuousOn U t)
+    (hmU : ∀ q ∈ t, ((U q).1, (U q).2.2) ∈ e.domain) (hζ : ContinuousOn ζ t)
+    (hne : ∀ q ∈ t, (ζ q).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0)
+    (hX : ContinuousOn X t) :
+    ContinuousOn (fun q ↦ e.soundCovector (U q) (waveNormal (ζ q)) (X q)) t := by
+  have hc := hU.soundSpeed hmU
+  have hc₀ (q) (hq : q ∈ t) : e.soundSpeed ((U q).1, (U q).2.2) ≠ 0 :=
+    (e.soundSpeed_pos (hmU q hq)).ne'
+  have hS := e.contDiffOn_entropyDerivative.continuousOn.comp (hU.fst.prodMk hU.snd.snd) hmU
+  simp only [soundCovector_apply]
+  exact (hX.fst.sub ((hU.fst.div hc hc₀).mul ((hζ.waveNormal hne).inner (𝕜 := ℝ) hX.snd.fst))).add
+    ((hS.div (hc.pow 2) fun q hq ↦ pow_ne_zero 2 (hc₀ q hq)).mul hX.snd.snd)
+
+variable [NormedAddCommGroup T] [NormedSpace ℝ T] {D : Set T} {p : T}
+
+/-- The vector `r` of a differentiable family of admissible states, for the wave normals of a
+differentiable family of covectors with nonzero spatial parts, is differentiable. -/
+theorem differentiableWithinAt_soundVector (hU : DifferentiableWithinAt ℝ U D p)
+    (hmU : ((U p).1, (U p).2.2) ∈ e.domain) (hζ : DifferentiableWithinAt ℝ ζ D p)
+    (hne : (ζ p).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0) :
+    DifferentiableWithinAt ℝ (fun q ↦ e.soundVector (U q) (waveNormal (ζ q))) D p := by
+  have hc : DifferentiableWithinAt ℝ (fun q ↦ e.soundSpeed ((U q).1, (U q).2.2)) D p :=
+    (e.differentiableAt_soundSpeed hmU).comp_differentiableWithinAt p (hU.fst.prodMk hU.snd.snd)
+  have hN : DifferentiableWithinAt ℝ (fun q ↦ waveNormal (ζ q)) D p :=
+    ((contDiffAt_waveNormal (n := 1) hne).differentiableAt one_ne_zero).comp_differentiableWithinAt
+      p hζ
+  simp only [soundVector_def, div_eq_mul_inv]
+  exact (differentiableWithinAt_const _).prodMk
+    (((hc.fun_mul (hU.fst.fun_inv (e.domain_subset hmU).1.ne')).fun_neg.fun_smul hN).prodMk
+      (differentiableWithinAt_const _))
+
+/-- The vector `r` is a `C^m` function of a `C^m` family of admissible states and a `C^m` family of
+covectors with nonzero spatial parts. -/
+theorem contDiffWithinAt_soundVector {m : ℕ∞} (hU : ContDiffWithinAt ℝ m U D p)
+    (hmU : ((U p).1, (U p).2.2) ∈ e.domain) (hζ : ContDiffWithinAt ℝ m ζ D p)
+    (hne : (ζ p).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0) :
+    ContDiffWithinAt ℝ m (fun q ↦ e.soundVector (U q) (waveNormal (ζ q))) D p := by
+  have hc : ContDiffWithinAt ℝ m (fun q ↦ e.soundSpeed ((U q).1, (U q).2.2)) D p :=
+    ((e.contDiffOn_soundSpeed.contDiffAt (e.isOpen_domain.mem_nhds hmU)).of_le
+      (by exact_mod_cast le_top)).comp_contDiffWithinAt p (hU.fst.prodMk hU.snd.snd)
+  have hN : ContDiffWithinAt ℝ m (fun q ↦ waveNormal (ζ q)) D p :=
+    (contDiffAt_waveNormal hne).comp_contDiffWithinAt p hζ
+  simp only [soundVector_def]
+  exact contDiffWithinAt_const.prodMk
+    (((hc.div hU.fst (e.domain_subset hmU).1.ne').neg.smul hN).prodMk contDiffWithinAt_const)
+
+end Regularity
 
 variable {e} {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
   {ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ}
@@ -174,6 +237,17 @@ theorem ker_materialSymbol (hU : (U.1, U.2.2) ∈ e.domain)
   · simp only [Prod.smul_snd, Prod.smul_fst, smul_smul]
     exact hy'.symm
   · simp [hs]
+
+/-- At an admissible state and a future null covector, a vector is in the kernel of the symbol
+exactly when it is the multiple of `r` by its density component. -/
+theorem materialSymbol_eq_zero_iff (hU : (U.1, U.2.2) ∈ e.domain)
+    (hζ : IsFutureNullCovector (e.soundSpeed (U.1, U.2.2), U.2.1) ζ)
+    {Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ} :
+    e.materialSymbol U ζ Y = 0 ↔ Y = Y.1 • e.soundVector U (waveNormal ζ) := by
+  rw [← LinearMap.mem_ker, ker_materialSymbol hU hζ, Submodule.mem_span_singleton]
+  refine ⟨?_, fun h ↦ ⟨Y.1, h.symm⟩⟩
+  rintro ⟨a, rfl⟩
+  rw [soundVector_def, Prod.smul_fst, smul_eq_mul, mul_one]
 
 /-- The algebra behind `soundCovector_materialSymbol`, with `m = ⟪N, y⟫`. -/
 private theorem soundCovector_algebra {c ρ : ℝ} (hc : c ≠ 0) (hρ : ρ ≠ 0) (S r m σ : ℝ) :
@@ -370,6 +444,33 @@ theorem innerExpression_smulRight (hU : (U.1, U.2.2) ∈ e.domain)
     (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     e.innerExpression U ζ (ζ.smulRight Y) = 0 := by
   rw [innerExpression_apply, ← materialSymbol_apply, soundCovector_materialSymbol hU hζ]
+
+/-- **The inner expression in the direction of `r`.** Let the state be admissible and let the
+covector `ζ` have nonzero spatial part. On a derivative `η ⊗ r`, where `r = (1, -(c / ρ) N, 0)` is
+the vector of `ζ` and `η` is any covector, the inner expression is `2 η (1, v - c N)`: it
+differentiates along the null generator. -/
+theorem innerExpression_smulRight_soundVector (hU : (U.1, U.2.2) ∈ e.domain)
+    (hζ : ζ.comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0)
+    (η : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+    e.innerExpression U ζ (η.smulRight (e.soundVector U (waveNormal ζ))) =
+      2 * η (1, U.2.1 - e.soundSpeed (U.1, U.2.2) • waveNormal ζ) := by
+  have hρ : U.1 ≠ 0 := (e.domain_subset hU).1.ne'
+  have hc := (e.soundSpeed_pos hU).ne'
+  have hN : ⟪waveNormal ζ, waveNormal ζ⟫ = 1 :=
+    inner_self_eq_one_of_norm_eq_one (norm_waveNormal hζ)
+  have hdiv : ∑ i, η (0, EuclideanSpace.single i 1) *
+      (-(e.soundSpeed (U.1, U.2.2) / U.1) * waveNormal ζ i) =
+        -(e.soundSpeed (U.1, U.2.2) / U.1) * η (0, waveNormal ζ) := by
+    have h : η (0, waveNormal ζ) = ∑ i, waveNormal ζ i • η (0, EuclideanSpace.single i 1) :=
+      (η.comp (.inr ℝ ℝ _)).apply_eq_sum_single (waveNormal ζ)
+    rw [h, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [smul_eq_mul]; ring
+  rw [innerExpression_eq hU, Prod.mk_sub_smul, map_sub, map_smul]
+  simp only [ContinuousLinearMap.smulRight_apply, soundVector_def, Prod.smul_fst, Prod.smul_snd,
+    Prod.fst_sub, Prod.snd_sub, PiLp.smul_apply, real_inner_smul_right, smul_eq_mul, hN, hdiv,
+    map_sub, map_smul]
+  field_simp
+  ring
 
 /-- **The inner expression involves only tangential derivatives.** At a future null covector `ζ`,
 two derivatives which agree on `ker ζ` have the same inner expression. -/

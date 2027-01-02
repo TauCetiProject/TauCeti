@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
+import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 
@@ -31,6 +32,10 @@ solution on a subset `D₀` dense in `D` is a classical solution on `D`.
 
 * `TauCeti.CompressibleEuler.EquationOfState.residual`: the residual, a linear map in the
   derivative.
+* `TauCeti.CompressibleEuler.EquationOfState.residualL`,
+  `TauCeti.CompressibleEuler.EquationOfState.residualVariation`: the residual as a function of
+  the state with values in continuous linear maps, smooth on the admissible states, and its
+  derivative.
 * `TauCeti.CompressibleEuler.EquationOfState.materialSymbol`: the symbol in material form.
 * `TauCeti.CompressibleEuler.EquationOfState.isSolution_iff_residual`: on a set of unique
   differentiability, classical solutions are the `C¹` admissible fields of zero residual.
@@ -46,7 +51,7 @@ solution on a subset `D₀` dense in `D` is a classical solution on `D`.
 public section
 
 open Set
-open scoped RealInnerProductSpace
+open scoped ContDiff RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
 
@@ -125,6 +130,82 @@ the time derivative. -/
 theorem residual_fst_smulRight (U Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     e.residual U ((ContinuousLinearMap.fst ℝ ℝ (EuclideanSpace ℝ (Fin n))).smulRight Y) = Y := by
   simp [residual_apply]
+
+/-! ### Dependence on the state -/
+
+/-- The residual at the state `U` as a continuous linear map on derivatives. -/
+noncomputable def residualL (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    ((ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) →L[ℝ]
+      ℝ × EuclideanSpace ℝ (Fin n) × ℝ :=
+  LinearMap.toContinuousLinearMap (e.residual U)
+
+/-- The continuous linear map `residualL` has the values of the residual. -/
+@[simp]
+theorem residualL_apply (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
+    (A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.residualL U A = e.residual U A := (rfl)
+
+/-- The set of admissible states is open. -/
+theorem isOpen_setOf_mem_domain :
+    IsOpen {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ | (U.1, U.2.2) ∈ e.domain} :=
+  e.isOpen_domain.preimage (by fun_prop)
+
+/-- The residual is a smooth function of the admissible state. -/
+theorem contDiffOn_residualL :
+    ContDiffOn ℝ ∞ (e.residualL (n := n)) {U | (U.1, U.2.2) ∈ e.domain} := by
+  have hz : ContDiffOn ℝ ∞ (fun U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ ↦ (U.1, U.2.2))
+      {U | (U.1, U.2.2) ∈ e.domain} := by fun_prop
+  have hP := e.contDiffOn_densityDerivative.comp hz fun _ h ↦ h
+  have hS := e.contDiffOn_entropyDerivative.comp hz fun _ h ↦ h
+  have hρ : ∀ U ∈ {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ | (U.1, U.2.2) ∈ e.domain}, U.1 ≠ 0 :=
+    fun U hU ↦ (e.domain_subset hU).1.ne'
+  have hfst : ContDiffOn ℝ ∞ (fun U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ ↦ U.1)
+      {U | (U.1, U.2.2) ∈ e.domain} := contDiff_fst.contDiffOn
+  refine contDiffOn_clm_apply.2 fun A ↦ ?_
+  have hA : ContDiffOn ℝ ∞ (fun U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ ↦ A (1, U.2.1))
+      {U | (U.1, U.2.2) ∈ e.domain} := by fun_prop
+  simp only [residualL_apply, residual_apply, pressureVariation_def]
+  refine ContDiffOn.prodMk (hA.fst.add (hfst.mul contDiffOn_const))
+    (ContDiffOn.prodMk (hA.snd.fst.add (ContDiffOn.sum fun i _ ↦ ?_)) hA.snd.snd)
+  exact (((hP.mul contDiffOn_const).add (hS.mul contDiffOn_const)).div hfst hρ).smul
+    contDiffOn_const
+
+/-- The derivative of the residual in the state, defined as the Fréchet derivative of `residualL` at
+`U`. At an admissible state `U`, `e.residualVariation U Y A` is the derivative at `U` in the
+direction `Y` of `V ↦ e.residual V A`, by `hasFDerivAt_residual`. -/
+noncomputable def residualVariation (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    (ℝ × EuclideanSpace ℝ (Fin n) × ℝ) →L[ℝ]
+      ((ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) →L[ℝ]
+        ℝ × EuclideanSpace ℝ (Fin n) × ℝ :=
+  fderiv ℝ e.residualL U
+
+/-- The variation of the residual is the derivative of `residualL`. -/
+theorem residualVariation_def (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.residualVariation U = fderiv ℝ e.residualL U := (rfl)
+
+variable {e} in
+/-- At an admissible state, the residual of a fixed derivative `A` has the derivative
+`Y ↦ e.residualVariation U Y A`. -/
+theorem hasFDerivAt_residual {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ} (hU : (U.1, U.2.2) ∈ e.domain)
+    (A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    HasFDerivAt (fun V ↦ e.residual V A) ((e.residualVariation U).flip A) U := by
+  have h := ((e.contDiffOn_residualL.contDiffAt
+    (e.isOpen_setOf_mem_domain.mem_nhds hU)).differentiableAt (by simp)).hasFDerivAt.clm_apply
+      (hasFDerivAt_const A U)
+  rw [ContinuousLinearMap.comp_zero, zero_add, ← residualVariation_def] at h
+  simpa only [residualL_apply] using h
+
+variable {e} in
+/-- The variation of the residual is jointly continuous in the admissible state, the direction and
+the derivative. -/
+theorem continuousOn_residualVariation {T : Type*} [TopologicalSpace T] {t : Set T}
+    {U Y : T → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    {A : T → (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (hU : ContinuousOn U t) (hmU : ∀ q ∈ t, ((U q).1, (U q).2.2) ∈ e.domain)
+    (hY : ContinuousOn Y t) (hA : ContinuousOn A t) :
+    ContinuousOn (fun q ↦ e.residualVariation (U q) (Y q) (A q)) t :=
+  (((e.contDiffOn_residualL.continuousOn_fderiv_of_isOpen e.isOpen_setOf_mem_domain
+    (by simp)).comp hU hmU).clm_apply hY).clm_apply hA
 
 /-! ### The symbol in material form -/
 
@@ -211,26 +292,9 @@ continuous. -/
 theorem continuousOn_residual (hD : UniqueDiffOn ℝ D) (hU : ContDiffOn ℝ 1 U D)
     (hmem : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain) :
     ContinuousOn (fun q ↦ e.residual (U q) (fderivWithin ℝ U D q)) D := by
-  have hc : ContinuousOn U D := hU.continuousOn
-  have hA : ContinuousOn (fderivWithin ℝ U D) D := hU.continuousOn_fderivWithin hD le_rfl
-  have hz : ContinuousOn (fun q ↦ ((U q).1, (U q).2.2)) D := hc.fst.prodMk hc.snd.snd
-  have hP : ContinuousOn (fun q ↦ e.densityDerivative ((U q).1, (U q).2.2)) D :=
-    e.contDiffOn_densityDerivative.continuousOn.comp hz hmem
-  have hS : ContinuousOn (fun q ↦ e.entropyDerivative ((U q).1, (U q).2.2)) D :=
-    e.contDiffOn_entropyDerivative.continuousOn.comp hz hmem
-  have hρ (q) (hq : q ∈ D) : (U q).1 ≠ 0 := (e.domain_subset (hmem q hq)).1.ne'
-  have hB : ContinuousOn (fun q ↦ fderivWithin ℝ U D q (1, (U q).2.1)) D :=
-    hA.clm_apply (continuousOn_const.prodMk hc.snd.fst)
-  have hi (i : Fin n) :
-      ContinuousOn (fun q ↦ fderivWithin ℝ U D q (0, EuclideanSpace.single i 1)) D :=
-    hA.clm_apply continuousOn_const
-  simp only [residual_apply, pressureVariation_def]
-  refine ContinuousOn.prodMk ?_ (ContinuousOn.prodMk ?_ hB.snd.snd)
-  · exact hB.fst.add (hc.fst.mul (continuousOn_finsetSum _ fun i _ ↦
-      (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).continuous.comp_continuousOn
-        (hi i).snd.fst))
-  · exact hB.snd.fst.add (continuousOn_finsetSum _ fun i _ ↦
-      (((hP.mul (hi i).fst).add (hS.mul (hi i).snd.snd)).div hc.fst hρ).smul continuousOn_const)
+  simpa only [Function.comp_apply, residualL_apply] using
+    (e.contDiffOn_residualL.continuousOn.comp hU.continuousOn hmem).clm_apply
+      (hU.continuousOn_fderivWithin hD le_rfl)
 
 /-- **The Euler equations extend to the boundary.** Let `D` be a set of unique differentiability. A
 field which is `C¹` with admissible states on `D` and a classical solution on a subset `D₀` dense in

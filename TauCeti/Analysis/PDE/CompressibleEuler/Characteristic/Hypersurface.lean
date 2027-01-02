@@ -33,6 +33,8 @@ with an open set on one side of it.
 * `TauCeti.CompressibleEuler.characteristicEdge`,
   `TauCeti.CompressibleEuler.characteristicHypersurface`,
   `TauCeti.CompressibleEuler.characteristicWedge`: the sets `𝓔`, `C` and the wedge.
+* `TauCeti.CompressibleEuler.span_tangentConeAt_characteristicHypersurface`: the tangent space
+  of `C` is `ker dφ` where the spatial part of `dφ` is nonzero, also at points of the edge.
 * `TauCeti.CompressibleEuler.apply_eq_of_hasFDerivWithinAt_characteristicHypersurface`: derivatives
   within `C` are unique on `ker dφ`, also at points of the edge.
 * `TauCeti.CompressibleEuler.EquationOfState.innerExpression_fderivWithin_eq`:
@@ -152,17 +154,42 @@ theorem exists_hasDerivAt_eventually_mem_characteristicHypersurface (hW : IsOpen
   rw [h0] at h₂'
   exact ⟨h₁, hp.2.1.trans h₂'.le, Eq.trans h₃ hp.2.2⟩
 
-/-- Two derivatives of a map within the hypersurface agree on the vectors of `ker dφ(p)` which point
-to the future. -/
-private theorem apply_eq_of_pos (hW : IsOpen W) (hφ : ContDiffOn ℝ 1 φ W)
-    (hp : p ∈ characteristicHypersurface t₀ W φ) (hd : fderiv ℝ φ p ≠ 0) {U : ℝ × E → F}
-    {A A' : (ℝ × E) →L[ℝ] F}
-    (hA : HasFDerivWithinAt U A (characteristicHypersurface t₀ W φ) p)
-    (hA' : HasFDerivWithinAt U A' (characteristicHypersurface t₀ W φ) p) {w : ℝ × E}
-    (hw : fderiv ℝ φ p w = 0) (hw₁ : 0 < w.1) : A w = A' w := by
-  obtain ⟨γ, h0, hγ, hmem⟩ :=
-    exists_hasDerivAt_eventually_mem_characteristicHypersurface hW hφ hp hd hw hw₁
-  exact hA.unique_on hA' (tangentConeAt_mono_field (hγ.mem_posTangentConeAt h0 hmem))
+/-- **The tangent space of the hypersurface.** If the spatial part of `dφ(p)` is nonzero, then the
+tangent vectors of the hypersurface at `p` span `ker dφ(p)`. The point `p` may lie over the edge. -/
+theorem span_tangentConeAt_characteristicHypersurface (hW : IsOpen W)
+    (hφ : ContDiffOn ℝ 1 φ W) (hp : p ∈ characteristicHypersurface t₀ W φ)
+    (hd : (fderiv ℝ φ p).comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0) :
+    Submodule.span ℝ (tangentConeAt ℝ (characteristicHypersurface t₀ W φ) p) =
+      (fderiv ℝ φ p).ker := by
+  -- The function `φ` vanishes on the hypersurface, so `dφ(p)` annihilates the tangent vectors.
+  have hφ' := ((hφ.contDiffAt (hW.mem_nhds hp.1)).differentiableAt
+    one_ne_zero).hasFDerivAt.hasFDerivWithinAt (s := characteristicHypersurface t₀ W φ)
+  have h0 : HasFDerivWithinAt φ (0 : (ℝ × E) →L[ℝ] ℝ) (characteristicHypersurface t₀ W φ) p :=
+    (hasFDerivWithinAt_const (0 : ℝ) p _).congr (fun q hq ↦ hq.2.2) hp.2.2
+  refine le_antisymm (Submodule.span_le.2 fun v hv ↦ LinearMap.mem_ker.2 (hφ'.unique_on h0 hv))
+    fun w hw ↦ ?_
+  replace hw : fderiv ℝ φ p w = 0 := LinearMap.mem_ker.1 hw
+  have hd' : fderiv ℝ φ p ≠ 0 := by
+    intro h
+    exact hd (by rw [h, ContinuousLinearMap.zero_comp])
+  -- Vectors of `ker dφ(p)` which point to the future are tangent.
+  have hpos (v : ℝ × E) (hv : fderiv ℝ φ p v = 0) (hv₁ : 0 < v.1) :
+      v ∈ Submodule.span ℝ (tangentConeAt ℝ (characteristicHypersurface t₀ W φ) p) := by
+    obtain ⟨γ, h0, hγ, hmem⟩ :=
+      exists_hasDerivAt_eventually_mem_characteristicHypersurface hW hφ hp hd' hv hv₁
+    exact Submodule.subset_span (tangentConeAt_mono_field (hγ.mem_posTangentConeAt h0 hmem))
+  -- A tangent vector `L` with time component `1`.
+  obtain ⟨L, hL, hL₁⟩ : ∃ L : ℝ × E, fderiv ℝ φ p L = 0 ∧ L.1 = 1 := by
+    obtain ⟨u, hu⟩ := ContinuousLinearMap.exists_ne_zero hd
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply] at hu
+    refine ⟨(1, 0) - (fderiv ℝ φ p (1, 0) * (fderiv ℝ φ p (0, u))⁻¹) • (0, u), ?_, by simp⟩
+    rw [map_sub, map_smul, smul_eq_mul, inv_mul_cancel_right₀ hu, sub_self]
+  -- Adding a large multiple of `L` to `w` gives a vector pointing to the future.
+  have hwL := hpos (w + (|w.1| + 1) • L) (by rw [map_add, map_smul, hw, hL]; simp) (by
+    simp only [Prod.fst_add, Prod.smul_fst, hL₁, smul_eq_mul, mul_one]
+    linarith [neg_abs_le w.1])
+  simpa only [add_sub_cancel_right] using Submodule.sub_mem _ hwL
+    (Submodule.smul_mem _ (|w.1| + 1) (hpos L hL (by rw [hL₁]; exact one_pos)))
 
 /-- **Derivatives along the hypersurface are unique.** If the spatial part of `dφ(p)` is nonzero,
 two derivatives of a map within the hypersurface at `p` agree on the tangent space `ker dφ(p)`. The
@@ -173,24 +200,9 @@ theorem apply_eq_of_hasFDerivWithinAt_characteristicHypersurface (hW : IsOpen W)
     {A A' : (ℝ × E) →L[ℝ] F}
     (hA : HasFDerivWithinAt U A (characteristicHypersurface t₀ W φ) p)
     (hA' : HasFDerivWithinAt U A' (characteristicHypersurface t₀ W φ) p) {w : ℝ × E}
-    (hw : fderiv ℝ φ p w = 0) : A w = A' w := by
-  have hd' : fderiv ℝ φ p ≠ 0 := by
-    intro h
-    exact hd (by rw [h, ContinuousLinearMap.zero_comp])
-  -- A tangent vector `L` with time component `1`.
-  obtain ⟨L, hL, hL₁⟩ : ∃ L : ℝ × E, fderiv ℝ φ p L = 0 ∧ L.1 = 1 := by
-    obtain ⟨u, hu⟩ := ContinuousLinearMap.exists_ne_zero hd
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply] at hu
-    refine ⟨(1, 0) - (fderiv ℝ φ p (1, 0) * (fderiv ℝ φ p (0, u))⁻¹) • (0, u), ?_, by simp⟩
-    rw [map_sub, map_smul, smul_eq_mul, inv_mul_cancel_right₀ hu, sub_self]
-  have hLA : A L = A' L := apply_eq_of_pos hW hφ hp hd' hA hA' hL (by rw [hL₁]; exact one_pos)
-  -- Adding a large multiple of `L` to `w` gives a vector pointing to the future.
-  have hwA : A (w + (|w.1| + 1) • L) = A' (w + (|w.1| + 1) • L) := by
-    refine apply_eq_of_pos hW hφ hp hd' hA hA' (by rw [map_add, map_smul, hw, hL]; simp) ?_
-    simp only [Prod.fst_add, Prod.smul_fst, hL₁, smul_eq_mul, mul_one]
-    linarith [neg_abs_le w.1]
-  rw [map_add, map_add, map_smul, map_smul, hLA] at hwA
-  exact add_right_cancel hwA
+    (hw : fderiv ℝ φ p w = 0) : A w = A' w :=
+  LinearMap.eqOn_span (f := A.toLinearMap) (g := A'.toLinearMap) (hA.unique_on hA')
+    ((span_tangentConeAt_characteristicHypersurface hW hφ hp hd).ge hw)
 
 end Tangent
 

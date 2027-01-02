@@ -325,6 +325,11 @@ theorem contDiffOn_soundSpeed (e : EquationOfState) :
     ContDiffOn ℝ ∞ e.soundSpeed e.domain :=
   e.contDiffOn_densityDerivative.sqrt fun z hz ↦ (e.deriv_density_pos z hz).ne'
 
+/-- The sound speed is differentiable at the points of the constitutive domain. -/
+theorem differentiableAt_soundSpeed (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈ e.domain) :
+    DifferentiableAt ℝ e.soundSpeed z :=
+  (e.contDiffOn_soundSpeed.contDiffAt (e.isOpen_domain.mem_nhds hz)).differentiableAt (by simp)
+
 /-- Restrict an equation of state to an admissible open density interval at fixed entropy.
 The restricted pressure vanishes outside the interval. -/
 noncomputable def entropySlice (e : EquationOfState) (s : ℝ) (I : Set ℝ)

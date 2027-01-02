@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
+import TauCeti.Analysis.InnerProductSpace.Normalize
 
 /-!
 # The wave normal of a covector
@@ -26,6 +28,9 @@ sets of `u` in the time slices, pointing toward increasing `u`.
 * `TauCeti.CompressibleEuler.norm_mul_inner_waveNormal`: the spatial part of `ζ` is `|ζ'| ⟪N, ·⟫`.
 * `TauCeti.CompressibleEuler.waveNormal_eq_normalize`: if `ζ (0, w) = ⟪g, w⟫`, the wave normal is
   `g / |g|`.
+* `TauCeti.CompressibleEuler.contDiffAt_waveNormal`: the wave normal is a smooth function of
+  covectors with nonzero spatial part, hence continuous along continuous families of such covectors
+  (`ContinuousOn.waveNormal`).
 
 ## References
 
@@ -36,7 +41,7 @@ sets of `u` in the time slices, pointing toward increasing `u`.
 public section
 
 open InnerProductSpace
-open scoped RealInnerProductSpace
+open scoped ContDiff RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
 
@@ -89,5 +94,24 @@ theorem waveNormal_smul_of_pos {a : ℝ} (ha : 0 < a) (ζ : (ℝ × E) →L[ℝ]
     (g := a • (toDual ℝ E).symm (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E))) fun w ↦ ?_,
     NormedSpace.normalize_smul_of_pos ha, waveNormal_def]
   rw [real_inner_smul_left, inner_toDual_symm_comp_inr, smul_apply, smul_eq_mul]
+
+/-- The wave normal is a smooth function of the covector where the spatial part does not
+vanish. -/
+theorem contDiffAt_waveNormal {n : ℕ∞ω} (h : ζ.comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0) :
+    ContDiffAt ℝ n waveNormal ζ := by
+  have hg : ContDiff ℝ n fun ξ : (ℝ × E) →L[ℝ] ℝ ↦
+      (toDual ℝ E).symm (ξ.comp (ContinuousLinearMap.inr ℝ ℝ E)) :=
+    (toDual ℝ E).symm.contDiff.comp (contDiff_id.clm_comp contDiff_const)
+  have h₀ : (toDual ℝ E).symm (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)) ≠ 0 :=
+    (map_ne_zero_iff _ (toDual ℝ E).symm.injective).2 h
+  exact (NormedSpace.contDiffAt_normalize h₀).comp ζ hg.contDiffAt
+
+/-- The wave normals of a continuous family of covectors with nonzero spatial parts are
+continuous. -/
+theorem _root_.ContinuousOn.waveNormal {T : Type*} [TopologicalSpace T] {t : Set T}
+    {ξ : T → (ℝ × E) →L[ℝ] ℝ} (hξ : ContinuousOn ξ t)
+    (hne : ∀ q ∈ t, (ξ q).comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0) :
+    ContinuousOn (fun q ↦ waveNormal (ξ q)) t := fun q hq ↦
+  (contDiffAt_waveNormal (n := 0) (hne q hq)).continuousAt.comp_continuousWithinAt (hξ q hq)
 
 end TauCeti.CompressibleEuler
