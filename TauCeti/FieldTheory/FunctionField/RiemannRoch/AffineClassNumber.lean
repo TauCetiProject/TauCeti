@@ -47,10 +47,10 @@ field and its model `k[X]`, where it gives `Cl⁰(k(x)) = 0` and the class numbe
 ## Main results
 
 * `TauCeti.Divisor.finite_classGroup`: **the ideal class group of an affine model of an algebraic
-  function field with a finite degree-zero class group is finite**; over a finite constant field
-  this is the affine half of Stichtenoth's Proposition 5.1.3.
-* `TauCeti.Divisor.finite_classGroup_of_finite`: that specialization, with the finiteness of
-  `Cl⁰(F)` supplied by `TauCeti.Divisor.finite_ker_degreeClass`.
+  function field with a finite degree-zero class group is finite**.
+* `TauCeti.Divisor.finite_classGroup_of_finite`: the case of a finite constant field. Here the
+  finiteness of `Cl⁰(F)` is Stichtenoth's Proposition 5.1.3
+  (`TauCeti.Divisor.finite_ker_degreeClass`), and the result is a consequence of it.
 * `TauCeti.Divisor.card_classGroup_dvd_classNumber`: when some place infinite on the model is
   rational, the class number of the model divides the class number of `F / k`.
 
@@ -78,10 +78,10 @@ namespace Divisor
 
 variable (R) in
 /-- **The ideal class group of an affine model of an algebraic function field with a finite
-degree-zero divisor class group is finite** — over a finite constant field, where
-`TauCeti.Divisor.finite_ker_degreeClass` supplies `hker`, this is the affine half of Stichtenoth's
-Proposition 5.1.3. The surjection to the ideal class group factors through the quotient by the
-class of any place at infinity; that quotient is finite by
+degree-zero divisor class group is finite.** Over a finite constant field the hypothesis `hker` is
+Stichtenoth's Proposition 5.1.3 (`TauCeti.Divisor.finite_ker_degreeClass`), and this is a
+consequence of it. The surjection to the ideal class group factors through the quotient by the class
+of any place at infinity; that quotient is finite by
 `TauCeti.Divisor.finite_quotient_zmultiples_divisorClass_ofPoint`.
 
 No separability hypothesis and no chosen rational subfield are needed: `R` is an arbitrary
@@ -97,8 +97,8 @@ theorem finite_classGroup (hF : IsFunctionField k F) (hker : Finite (degreeClass
 
 variable (R) in
 /-- **The ideal class group of an affine model of an algebraic function field with a finite
-constant field is finite** — the affine half of Stichtenoth's Proposition 5.1.3.  This is
-`TauCeti.Divisor.finite_classGroup` with its hypothesis discharged by
+constant field is finite.**  This is a consequence of Stichtenoth's Proposition 5.1.3, the
+finiteness of `Cl⁰(F)`: it is `TauCeti.Divisor.finite_classGroup` with its hypothesis discharged by
 `TauCeti.Divisor.finite_ker_degreeClass`. -/
 theorem finite_classGroup_of_finite (hF : IsFunctionField k F) [Finite k] :
     Finite (ClassGroup R) :=
