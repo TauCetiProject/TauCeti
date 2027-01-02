@@ -21,17 +21,18 @@ import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 /-!
 # The degree of a Kummer extension
 
-Let `K` be a field containing the `n`-th roots of unity, that is, with `n` distinct `n`-th roots of
-unity (`HasEnoughRootsOfUnity K n`), and let `Δ` be a subgroup of `Kˣ`. Inside an extension `E` of
-`K`, the **Kummer field** `K(Δ^{1/n})` is the subfield generated over `K` by every `n`-th root of
-every element of `Δ` (`TauCeti.kummerField`). This file proves the main theorem of Kummer theory
-for it:
+Let `n ≠ 0`, let `K` be a field containing the `n`-th roots of unity, that is, with `n` distinct
+`n`-th roots of unity (`HasEnoughRootsOfUnity K n`), and let `Δ` be a subgroup of `Kˣ`. Inside an
+extension `E` of `K`, the **Kummer field** `K(Δ^{1/n})` is the subfield generated over `K` by every
+`n`-th root of every element of `Δ` (`TauCeti.kummerField`). This file proves the main theorem of
+Kummer theory for it:
 
 * `K(Δ^{1/n})/K` is an abelian Galois extension (`TauCeti.isAbelianGalois_kummerField`), and it
   is finite when `Δ` has finite image in the power classes `Kˣ ⧸ (Kˣ)ⁿ`
   (`TauCeti.finiteDimensional_kummerField`);
 * if every element of `Δ` has an `n`-th root in `E`, its degree is the index of `Δ ∩ (Kˣ)ⁿ` in
-  `Δ`, that is, the order of the image of `Δ` in `Kˣ ⧸ (Kˣ)ⁿ` (`TauCeti.finrank_kummerField`).
+  `Δ`, that is, the order of the image of `Δ` in `Kˣ ⧸ (Kˣ)ⁿ`, when this index is finite
+  (`TauCeti.finrank_kummerField`).
 
 For instance, over a number field containing the `n`-th roots of unity, the `n`-th roots of the
 `S`-units, for a finite set `S` of places, generate such an extension; extensions of this kind are
@@ -74,9 +75,9 @@ base field here need not be, so the pairing below is built from the character
   its pairing with the Galois group.
 * `TauCeti.finiteDimensional_kummerField`: it is finite when `Δ ∩ (Kˣ)ⁿ` has finite index in `Δ`.
 * `TauCeti.finrank_kummerField`: `[K(Δ^{1/n}) : K] = [Δ : Δ ∩ (Kˣ)ⁿ]`, when every element of `Δ`
-  has an `n`-th root in `E`.
-* `TauCeti.finrank_kummerField_le_relIndex_mul_finrank`: for a finite subextension `L` of `E`,
-  `[K(Δ^{1/n}) : K] ≤ [Δ : Δ ∩ (Lˣ)ⁿ] · [L : K]`.
+  has an `n`-th root in `E` and this index is finite.
+* `TauCeti.finrank_kummerField_le_relIndex_mul_finrank`: under the same two hypotheses, for a finite
+  subextension `L` of `E`, `[K(Δ^{1/n}) : K] ≤ [Δ : Δ ∩ (Lˣ)ⁿ] · [L : K]`.
 * `TauCeti.kummerField_le_iff_le_comap`: when the elements of `Δ` have `n`-th roots in `E`,
   `K(Δ^{1/n}) ≤ L` exactly when `Δ ≤ (Lˣ)ⁿ ∩ Kˣ`, that is, the elements of `Δ` are `n`-th powers
   in `L`; `IntermediateField.mem_comap_range_powMonoidHom_iff` describes `(Lˣ)ⁿ ∩ Kˣ` by roots.
@@ -101,7 +102,8 @@ base field here need not be, so the pairing below is built from the character
 
 * S. Lang, *Algebra*, Graduate Texts in Mathematics 211, Springer (2002), Chapter VI, §8,
   Theorem 8.1.
-* J. S. Milne, *Class Field Theory*, Chapter VII, §5, where these extensions are used.
+* J. S. Milne, *Class Field Theory*, Chapter VII, §6, before Lemma 6.2, where these extensions are
+  used.
 -/
 
 public section
@@ -614,10 +616,10 @@ theorem finrank_kummerField [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIn
   exact le_antisymm (natCard_algEquiv_kummerField_le hroots)
     (relIndex_le_natCard_algEquiv_kummerField hroots)
 
-/-- **The elements of `Δ` that become `n`-th powers in a subfield `L`.** If every element of `Δ`
-has an `n`-th root in `E` and `L` is a finite subextension of `E`, then
-`[K(Δ^{1/n}) : K] ≤ [Δ : Δ ∩ (Lˣ)ⁿ] · [L : K]`, where `Δ ∩ (Lˣ)ⁿ` consists of the elements of `Δ`
-that are `n`-th powers in `L`. -/
+/-- **The elements of `Δ` that become `n`-th powers in a subfield `L`.** If `K` contains the `n`-th
+roots of unity, every element of `Δ` has an `n`-th root in `E`, `[Δ : Δ ∩ (Kˣ)ⁿ]` is finite and `L`
+is a finite subextension of `E`, then `[K(Δ^{1/n}) : K] ≤ [Δ : Δ ∩ (Lˣ)ⁿ] · [L : K]`, where
+`Δ ∩ (Lˣ)ⁿ` consists of the elements of `Δ` that are `n`-th powers in `L`. -/
 theorem finrank_kummerField_le_relIndex_mul_finrank
     [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ]
     (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a) (L : IntermediateField K E)
