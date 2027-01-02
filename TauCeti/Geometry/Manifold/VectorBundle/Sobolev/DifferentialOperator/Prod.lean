@@ -48,6 +48,8 @@ sections given by finite bundle atlases.
 * `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_ofContMDiffSection` and
   `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_symm_ofContMDiffSection`: the values of the
   isomorphism and of its inverse on smooth sections.
+* `TauCeti.SquareChartPartition.exists_forall_norm_ofContMDiffSection_le_mul_max`: the resulting
+  bound for the Sobolev norm of a smooth section of a direct sum.
 * `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_sobolevSpaceComplexStructure` and
   `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_sobolevSpaceComplexStructure_ofComplexModule`:
   the isomorphism is complex linear.
@@ -156,6 +158,19 @@ theorem sobolevSpaceProdEquiv_symm_ofContMDiffSection (u : Cₛ^∞⟮𝓘(ℝ, 
       C.ofContMDiffSection s ((prodLinearEquiv ℝ 𝓘(ℝ, E) F G ∞ V W).symm (u, v)) := by
   rw [ContinuousLinearEquiv.symm_apply_eq]
   simp
+
+variable (s) in
+/-- **The Sobolev norm of a smooth section of a direct sum** is controlled by those of its two
+components. -/
+theorem exists_forall_norm_ofContMDiffSection_le_mul_max :
+    ∃ K, ∀ u : Cₛ^∞⟮𝓘(ℝ, E); F × G, V ×ᵇ W⟯, ‖C.ofContMDiffSection s u‖ ≤
+      K * max ‖A.ofContMDiffSection s (fstLinearMap ℝ 𝓘(ℝ, E) F G ∞ V W u)‖
+        ‖B.ofContMDiffSection s (sndLinearMap ℝ 𝓘(ℝ, E) F G ∞ V W u)‖ := by
+  let e := A.sobolevSpaceProdEquiv B C s
+  refine ⟨‖e.symm.toContinuousLinearMap‖, fun u ↦ ?_⟩
+  have h := e.symm.toContinuousLinearMap.le_opNorm (e (C.ofContMDiffSection s u))
+  rw [ContinuousLinearEquiv.coe_coe, e.symm_apply_apply] at h
+  rwa [A.sobolevSpaceProdEquiv_ofContMDiffSection B C u] at h
 
 /-! ### Operators between direct sums -/
 

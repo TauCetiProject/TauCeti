@@ -38,12 +38,15 @@ For the evaluation `Hom(V, W) × V → W` it is the composition of bundle maps
   `Hom(Hom(T, U), Hom(V, Hom(T, W)))`.
 * `ContMDiffSection.homExtensionRight`: the extension in the second variable.
 * `ContMDiffSection.compSection`: composition of bundle maps, as a `C^n` bilinear map.
+* `ContMDiffSection.compBilin`: the composite of a `C^n` bilinear map with `C^n` bundle maps in
+  both arguments and in the values.
 
 ## Main results
 
 * `ContMDiffSection.homExtension_apply`: its value `b(a X, v)`.
 * `ContMDiffSection.homExtensionRight_apply`: the value `b(u, a X)`.
 * `ContMDiffSection.compSection_apply`: the value `ψ ∘ φ`.
+* `ContMDiffSection.compBilin_apply`: the value `r (b (p₁ v) (p₂ w))`.
 -/
 
 public section
@@ -180,5 +183,42 @@ theorem compSection_apply (x : M) (ψ : V x →L[𝕜] W x) (φ : T x →L[𝕜]
   ext X
   rw [compSection, homExtensionRight_apply, clmId_apply, ContinuousLinearMap.id_apply,
     ContinuousLinearMap.comp_apply]
+
+/-! ### Composition with bundle maps -/
+
+variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, AddCommGroup (V₁ x)]
+  [∀ x, Module 𝕜 (V₁ x)] [∀ x, TopologicalSpace (V₁ x)] [FiberBundle F₁ V₁]
+  [VectorBundle 𝕜 F₁ V₁]
+  {K₁ : Type*} [NormedAddCommGroup K₁] [NormedSpace 𝕜 K₁]
+  {U₁ : M → Type*} [TopologicalSpace (TotalSpace K₁ U₁)] [∀ x, AddCommGroup (U₁ x)]
+  [∀ x, Module 𝕜 (U₁ x)] [∀ x, TopologicalSpace (U₁ x)] [∀ x, IsTopologicalAddGroup (U₁ x)]
+  [∀ x, ContinuousSMul 𝕜 (U₁ x)] [FiberBundle K₁ U₁] [VectorBundle 𝕜 K₁ U₁]
+  {G₁ : Type*} [NormedAddCommGroup G₁] [NormedSpace 𝕜 G₁]
+  {W₁ : M → Type*} [TopologicalSpace (TotalSpace G₁ W₁)] [∀ x, AddCommGroup (W₁ x)]
+  [∀ x, Module 𝕜 (W₁ x)] [∀ x, TopologicalSpace (W₁ x)] [∀ x, IsTopologicalAddGroup (W₁ x)]
+  [∀ x, ContinuousSMul 𝕜 (W₁ x)] [FiberBundle G₁ W₁] [VectorBundle 𝕜 G₁ W₁]
+  [FiniteDimensional 𝕜 G]
+
+/-- **The composite of a fibrewise bilinear map with bundle maps.** For a `C^n` fibrewise bilinear
+map `b : U₁ × V → W` and `C^n` bundle maps `p₁ : V₁ → U₁`, `p₂ : T → V` and `r : W → W₁`, the `C^n`
+fibrewise bilinear map `V₁ × T → W₁`, `(v, w) ↦ r (b (p₁ v) (p₂ w))`. The bundles `T`, `V` and `W`
+have finite rank. -/
+def compBilin (r : Cₛ^n⟮I; G →L[𝕜] G₁, fun x ↦ W x →L[𝕜] W₁ x⟯)
+    (b : Cₛ^n⟮I; K₁ →L[𝕜] F →L[𝕜] G, fun x ↦ U₁ x →L[𝕜] V x →L[𝕜] W x⟯)
+    (p₁ : Cₛ^n⟮I; F₁ →L[𝕜] K₁, fun x ↦ V₁ x →L[𝕜] U₁ x⟯)
+    (p₂ : Cₛ^n⟮I; N →L[𝕜] F, fun x ↦ T x →L[𝕜] V x⟯) :
+    Cₛ^n⟮I; F₁ →L[𝕜] N →L[𝕜] G₁, fun x ↦ V₁ x →L[𝕜] T x →L[𝕜] W₁ x⟯ :=
+  ((compSection I n G W G₁ W₁ N T).clmApply r).clmComp
+    (((compSection I n F V G W N T).flip.clmApply p₂).clmComp (b.clmComp p₁))
+
+omit [∀ x, IsTopologicalAddGroup (T x)] in
+@[simp]
+theorem compBilin_apply (r : Cₛ^n⟮I; G →L[𝕜] G₁, fun x ↦ W x →L[𝕜] W₁ x⟯)
+    (b : Cₛ^n⟮I; K₁ →L[𝕜] F →L[𝕜] G, fun x ↦ U₁ x →L[𝕜] V x →L[𝕜] W x⟯)
+    (p₁ : Cₛ^n⟮I; F₁ →L[𝕜] K₁, fun x ↦ V₁ x →L[𝕜] U₁ x⟯)
+    (p₂ : Cₛ^n⟮I; N →L[𝕜] F, fun x ↦ T x →L[𝕜] V x⟯) (x : M) (v : V₁ x) (w : T x) :
+    compBilin r b p₁ p₂ x v w = r x (b x (p₁ x v) (p₂ x w)) := by
+  simp [compBilin]
 
 end ContMDiffSection
