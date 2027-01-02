@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.SimpleRoots
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!

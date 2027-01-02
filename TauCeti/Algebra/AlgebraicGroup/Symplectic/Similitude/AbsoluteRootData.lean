@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Split
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Root.Groups
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl.Basic
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Reductive
 
 /-!

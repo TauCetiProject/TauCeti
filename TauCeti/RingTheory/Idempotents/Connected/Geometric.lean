@@ -54,6 +54,9 @@ The scheme-theoretic counterparts, for schemes in a single universe, are
 
 ## Main declarations
 
+* `AlgHom.connectedSpace_primeSpectrum_tensorProduct`: for an algebra `A` over any
+  commutative ring `R` and a homomorphism `E → F` of commutative `R`-algebras with `E` a field,
+  connectedness of the spectrum of `F ⊗[R] A` descends to that of `E ⊗[R] A`.
 * `TauCeti.connectedSpace_primeSpectrum_tensorProduct_of_isAlgClosed_tensorProduct`: connectedness
   over one algebraically closed extension gives connectedness over every field extension.
 * `TauCeti.connectedSpace_primeSpectrum_tensorProduct_of_algHom`: a connected algebra with a
@@ -80,6 +83,22 @@ namespace TauCeti
 universe u v w x
 
 variable {k : Type u} [Field k] {A : Type v} [CommRing A] [Algebra k A]
+
+/-- **Connectedness descends along an extension of a field.** Let `A` be a commutative algebra over
+a commutative ring `R`, let `E` be a field over `R` and let `E → F` be a homomorphism of commutative
+`R`-algebras. If the spectrum of `F ⊗[R] A` is connected, then so is that of `E ⊗[R] A`. -/
+theorem _root_.AlgHom.connectedSpace_primeSpectrum_tensorProduct {R A E F : Type*}
+    [CommRing R] [CommRing A] [Algebra R A] [Field E] [Algebra R E] [CommRing F] [Algebra R F]
+    [ConnectedSpace (PrimeSpectrum (F ⊗[R] A))] (θ : E →ₐ[R] F) :
+    ConnectedSpace (PrimeSpectrum (E ⊗[R] A)) := by
+  have : Nontrivial (F ⊗[R] A) := nontrivial_of_connectedSpace_primeSpectrum
+  have : Nontrivial F := (algebraMap F (F ⊗[R] A)).domain_nontrivial
+  let _ : Algebra E F := θ.toRingHom.toAlgebra
+  have : IsScalarTower R E F := .of_algHom θ
+  let e := Algebra.TensorProduct.cancelBaseChange R E E F A
+  let ι : E ⊗[R] A →ₐ[E] F ⊗[E] (E ⊗[R] A) := Algebra.TensorProduct.includeRight
+  exact (e.toRingEquiv.toRingHom.comp ι.toRingHom).connectedSpace_primeSpectrum_of_injective
+    (e.injective.comp (Algebra.TensorProduct.includeRight_injective (algebraMap E F).injective))
 
 /-- **Geometric connectedness can be tested over one algebraically closed extension.** If the
 spectrum of `L ⊗[k] A` is connected for a single algebraically closed field `L` over `k`, then the

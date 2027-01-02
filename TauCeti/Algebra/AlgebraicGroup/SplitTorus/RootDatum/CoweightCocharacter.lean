@@ -20,6 +20,8 @@ gives the cocharacter `P.coweightCocharacter y`, which pairs with a character `m
 
 * `RootPairing.coweightCocharacter`: the cocharacter of `D(M)` given by a coweight.
 * `RootPairing.pairing_ofAdd_coweightCocharacter`: its pairings with the characters.
+* `RootPairing.pairing_ofAdd_root_reflectionPerm_self`: a cocharacter pairs with the negative of a
+  root to the negative of its pairing with the root.
 * `RootPairing.coweightCocharacter_bijective`: every cocharacter comes from exactly one coweight.
 * `RootPairing.pairing_ofAdd_root_ne_zero_of_forall_mem_support`: a cocharacter which is positive on
   the simple roots is regular.
@@ -54,6 +56,12 @@ theorem pairing_ofAdd_coweightCocharacter (m : M) (y : N) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.coweightCocharacter y) =
       P.toLinearMap m y := by
   simp [coweightCocharacter]
+
+/-- A cocharacter pairs with the negative of a root to the negative of its pairing with the root. -/
+theorem pairing_ofAdd_root_reflectionPerm_self (ψ : Multiplicative M →* Multiplicative ℤ) (i : ι) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd (P.root (P.reflectionPerm i i))) ψ =
+      -DiagonalizableGroup.pairing (Multiplicative.ofAdd (P.root i)) ψ := by
+  simp
 
 /-- **A cocharacter which is positive on the simple roots is regular**: it pairs to a nonzero
 integer with every root. -/

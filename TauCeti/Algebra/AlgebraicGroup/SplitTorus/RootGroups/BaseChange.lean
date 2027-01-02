@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange.Range
 
@@ -35,6 +37,8 @@ root vector of `G_S` for a root is the scalar extension of the root vector of `G
 * `TauCeti.SplitMaximalTorus.RootGroups.baseChange_rootPoints`: its root groups on points.
 * `TauCeti.SplitMaximalTorus.RootGroups.coe_baseChange_rootSpaceEquiv_apply`: its trivializations of
   the root spaces.
+* `TauCeti.SplitMaximalTorus.RootGroups.finite_index`: over a nonzero ring there are finitely many
+  roots.
 
 ## References
 
@@ -57,6 +61,15 @@ variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
 variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   (D : T.RootGroups P) (S : Type u) [CommRing S] [Algebra R S]
 
+omit [Module.Projective R (Bialgebra.CotangentSpace R H)] in
+/-- The base-changed torus acts on the base change of `x_i` through the root `α_i`. -/
+private theorem hasConjugationWeight_baseChange (i : ι) :
+    (CommHopfAlgCat.baseChangeMap (K := S) (D.rootHom i) ≫
+      (coordinateHopfAlgebraBaseChangeIso R S).hom).hom.HasConjugationWeight
+        (T.baseChange S).coordinateMap.hom (.ofAdd (P.root i)) := by
+  rw [hom_baseChange_coordinateMap, hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
+  exact (D.hasConjugationWeight i).baseChange S
+
 /-- **Base change of a system of root groups** along any map `R → S`: the root groups of `G_S` are
 the base changes of those of `G`, for the base-changed torus and the same root datum. -/
 noncomputable def baseChange : (T.baseChange S).RootGroups P where
@@ -64,10 +77,7 @@ noncomputable def baseChange : (T.baseChange S).RootGroups P where
     (coordinateHopfAlgebraBaseChangeIso R S).hom
   rootHom_surjective i := CommHopfAlgCat.comp_iso_hom_surjective
     (CommHopfAlgCat.baseChangeMap_surjective _ (D.rootHom_surjective i)) _
-  hasConjugationWeight i := by
-    rw [hom_baseChange_coordinateMap,
-      hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
-    exact (D.hasConjugationWeight i).baseChange S
+  hasConjugationWeight := D.hasConjugationWeight_baseChange S
   range_sup_iSup_range_eq_top := by
     rw [hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def]
     refine (congrArg₂ (· ⊔ ·) (BialgHom.range_dualCotangentMap_bialgEquiv_comp _ _)
@@ -119,5 +129,25 @@ theorem coe_baseChange_rootSpaceEquiv_apply (i : ι) (c : S) :
     rootSpaceEquiv_apply_cotangentMap, rootSpaceEquiv_apply_cotangentMap,
     baseChange_rootHom]
   simp [mul_comm]
+
+omit [Module.Projective R (Bialgebra.CotangentSpace R H)] in
+include D in
+/-- **A system of root groups over a nonzero ring has finitely many roots**, for a group of finite
+type. Over the zero ring there can be infinitely many. -/
+theorem finite_index [Nontrivial R] : Finite ι := by
+  -- The roots are nontrivial weights on the Lie algebra of the fibre at a maximal ideal.
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
+  let _ : Field (R ⧸ m) := Ideal.Quotient.field m
+  refine BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
+    (M := ULift.{u} (Fin r) →₀ ℤ) (P := P) (π := (T.baseChange (R ⧸ m)).coordinateMap.hom)
+    (Derivation.range_subset_nontrivialAdjointWeights
+      (fun i ↦ (ofAdd_eq_one (x := P.root i)).not.mpr (P.ne_zero i)) fun i ↦ ?_)
+  have := (AdditiveGroup.gaTangentLinearEquiv (R := R ⧸ m) (B := R ⧸ m)).symm.injective.nontrivial
+  have := (Derivation.cotangentLinearEquiv (R := R ⧸ m) (A := SymmetricAlgebra (R ⧸ m) (R ⧸ m))
+    (B := R ⧸ m)).symm.injective.nontrivial
+  exact (D.hasConjugationWeight_baseChange (R ⧸ m) i).nontrivial_adjointWeightSpace <|
+    LinearMap.ne_zero_of_injective <| BialgHom.dualCotangentMap_injective_of_surjective _ <|
+      CommHopfAlgCat.comp_iso_hom_surjective
+        (CommHopfAlgCat.baseChangeMap_surjective _ (D.rootHom_surjective i)) _
 
 end TauCeti.SplitMaximalTorus.RootGroups

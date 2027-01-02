@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Tangent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.HighestWeight
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Representation
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl.Basic
 
 /-!
 # Root tangent vectors in a representation bound

@@ -10,13 +10,12 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.SchematicDensity
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
@@ -185,23 +184,14 @@ theorem exists_conjugatesBy_of_base [Finite ι] (i : ι) :
       ∃ w : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ),
         T.coordinateMap.hom.ConjugatesBy n⁻¹ w ∧ w (.ofAdd (P.root j)) = .ofAdd (P.root i) := by
   have := b.isReduced
-  -- The point `n` is a product of Weyl elements `n_k(1)` for `k ∈ b`.
-  have hs (k l : ι) : (MulDistribMulAction.toMulAut P.Aut
-      (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (RootPairing.Equiv.reflection P k)).toMonoidHom
-        (.ofAdd (P.root l)) = .ofAdd (P.root (P.reflectionPerm k l)) := by
-    rw [P.root_reflectionPerm]
+  obtain ⟨j, hj, w, rfl⟩ := exists_mem_support_weylGroupToPerm_eq b i
+  obtain ⟨n, hn, hnw⟩ := D.exists_mem_closure_conjugatesBy_inv b w
+  refine ⟨n, (Subgroup.closure_le _).mpr ?_ hn, j, hj, _, hnw, ?_⟩
+  · rintro _ ⟨k, rfl⟩
+    exact D.weylElement_mem_simpleRootTorusSubgroup k.property 1
+  · rw [← P.weylGroup_apply_root]
     apply Multiplicative.toAdd.injective
-    simp
-  induction i using b.induction_simple_reflect with
-  | h₁ i hi =>
-    exact ⟨1, one_mem _, i, hi, .id _, by rw [inv_one]; exact BialgHom.conjugatesBy_one, rfl⟩
-  | h₂ i k h hk =>
-    obtain ⟨n, hn, j, hj, w, hw, hwj⟩ := h
-    have hkw := hw.mul (D.conjugatesBy_weylElement k (-1))
-    rw [← weylElement_inv, ← mul_inv_rev] at hkw
-    refine ⟨D.weylElement k 1 * n, mul_mem (D.weylElement_mem_simpleRootTorusSubgroup hk 1) hn, j,
-      hj, _, hkw, ?_⟩
-    rw [MonoidHom.comp_apply, hwj, hs]
+    simp [Subgroup.smul_def]
 
 variable (b) in
 /-- **The torus and the root groups of the simple roots and their negatives generate a Zariski dense

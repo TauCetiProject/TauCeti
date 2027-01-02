@@ -96,6 +96,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
 * `TauCeti.AlgebraicGeometry.exists_algHom_SpecMap_eq`: a morphism `Spec B ⟶ Spec A` over
   `Spec R` is `Spec.map` of an `R`-algebra homomorphism; `SpecMap_quotient_mk_comp_SpecMap_algHom`
   and `SpecMap_algHom_comp_quotient` compute its restriction to `Spec (B ⧸ I)`.
+* `TauCeti.AlgebraicGeometry.exists_comp_SpecMap_algHom_eq_iff`: a homomorphism of `R`-algebras
+  factors through another one exactly when its morphism of spectra does.
 * `TauCeti.AlgebraicGeometry.specOverPointEquivPrimeSpectrum`: for an algebra integral over an
   algebraically closed field `k`, the points of its spectrum over `Spec k` with values in the
   spectrum of a domain are its underlying scheme points.
@@ -538,6 +540,27 @@ theorem exists_algHom_SpecMap_eq (l : Spec (.of B) ⟶ Spec (.of A))
     ∃ f : A →ₐ[R] B, Spec.map (CommRingCat.ofHom f.toRingHom) = l :=
   ⟨Spec.homEquivAlgHom ⟨l, hl⟩, by
     rw [← Spec.homEquivAlgHom_symm_apply_val, Equiv.symm_apply_apply]⟩
+
+/-- **Factorizations of `R`-algebra maps and of morphisms of spectra.** For `R`-algebra maps
+`φ : A →ₐ[R] B` and `x : A →ₐ[R] C`, the morphism `Spec C ⟶ Spec A` of `x` factors through the
+morphism `Spec B ⟶ Spec A` of `φ` exactly when `x` factors through `φ`. -/
+theorem exists_comp_SpecMap_algHom_eq_iff {C : Type u} [CommRing C] [Algebra R C] (φ : A →ₐ[R] B)
+    (x : A →ₐ[R] C) :
+    (∃ q : Spec (.of C) ⟶ Spec (.of B), q ≫ Spec.map (CommRingCat.ofHom φ.toRingHom) =
+      Spec.map (CommRingCat.ofHom x.toRingHom)) ↔ ∃ f : B →ₐ[R] C, f.comp φ = x := by
+  constructor
+  · rintro ⟨q, hq⟩
+    -- The morphism `q` is over `Spec R`, because those of `φ` and `x` are.
+    have hφ := (Spec.homEquivAlgHom.symm φ).property
+    have hx := (Spec.homEquivAlgHom.symm x).property
+    rw [Spec.homEquivAlgHom_symm_apply_val] at hφ hx
+    obtain ⟨f, rfl⟩ := exists_algHom_SpecMap_eq q (by rw [← hφ, ← hx, ← hq, Category.assoc])
+    rw [← Spec.map_comp, Spec.map_inj] at hq
+    exact ⟨f, AlgHom.ext (ConcreteCategory.congr_hom hq)⟩
+  · rintro ⟨f, rfl⟩
+    exact ⟨Spec.map (CommRingCat.ofHom f.toRingHom), by
+      simp only [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.toRingHom_eq_coe,
+        AlgHom.comp_toRingHom]⟩
 
 /-- Restricting `Spec B ⟶ Spec A` along `Spec (B ⧸ I) ⟶ Spec B` composes the `R`-algebra map with
 the quotient map. -/

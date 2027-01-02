@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.HasRootDatum
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl.Basic
 
 /-!
 # The root datum of a system of root groups

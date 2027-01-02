@@ -10,10 +10,10 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Minuscule
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl.Basic
 import TauCeti.Algebra.Module.Lattice.Conjugate
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Base change of diagonalizable-group points
@@ -49,6 +50,8 @@ in `G`.
   `G →* G'`, the base-changed points map is precomposition of characters.
 * `TauCeti.DiagonalizableGroup.baseChangePointsMulEquiv_pointsBaseChange`: the character of the
   base change of a `k`-point is its character followed by `kˣ → Kˣ`.
+* `BialgHom.range_mapDomain_monoidAlgebraBaseChange`: the image on points of the base change of a
+  homomorphism `D(X) → G` is the image on points of the homomorphism.
 
 ## References
 
@@ -268,6 +271,28 @@ theorem baseChangePointsMulEquiv_pointsBaseChange (f : WithConv (MonoidAlgebra k
   simp [pointsMulEquiv_apply]
 
 end PointsBaseChange
+
+/-- **The image of a diagonalizable group on points does not change under base change.** Let
+`π : D(X) → G` be a homomorphism over `k`. For a commutative `K`-algebra `A`, the identification of
+the `A`-points of `G` and of `G_K` carries the image of `D(X)(A)` under `π` to its image under the
+base change of `π`. -/
+theorem _root_.BialgHom.range_mapDomain_monoidAlgebraBaseChange {k K A H X : Type*}
+    [CommSemiring k] [CommSemiring K] [Algebra k K] [CommSemiring A] [Algebra k A] [Algebra K A]
+    [IsScalarTower k K A] [Semiring H] [HopfAlgebra k H] [CommGroup X]
+    (π : H →ₐc[k] MonoidAlgebra k X) :
+    ((π.monoidAlgebraBaseChange K).mapDomain (A := A)).range =
+      (π.mapDomain (A := A)).range.map
+        (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H)).toMonoidHom := by
+  -- `S` identifies the points of `D(X)` over `K` and over `k`.
+  let S := ((MonoidAlgebra.scalarTensorBialgEquiv k K (G := X)).mapDomainMulEquiv (A := A)).trans
+    (AlgHom.baseChangePointsMulEquiv (k := k) (K := K)).symm
+  rw [MonoidHom.map_range, ← MonoidHom.range_comp_of_surjective
+    ((AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H)).toMonoidHom.comp
+      (π.mapDomain (A := A))) S.toMonoidHom S.surjective]
+  refine congrArg _ (MonoidHom.ext fun t ↦ ?_)
+  rw [BialgHom.baseChangePointsMulEquiv_comp_mapDomain, BialgHom.monoidAlgebraBaseChange_def,
+    BialgHom.mapDomain_comp]
+  simp [S, BialgEquiv.mapDomainMulEquiv_apply]
 
 end DiagonalizableGroup
 

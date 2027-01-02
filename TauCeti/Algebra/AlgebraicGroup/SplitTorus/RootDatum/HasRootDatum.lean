@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Reindex
 import TauCeti.LinearAlgebra.RootSystem.WeightAction
-import TauCeti.RingTheory.Spectrum.Prime.Point
+import TauCeti.RingTheory.GeometricPoints
 
 /-!
 # The root datum of a split maximal torus
@@ -171,13 +171,10 @@ theorem exists_conjugatesBy_reflection (h : T.HasRootDatum P) (K : Type t) [Fiel
     ∃ n : WithConv (H →ₐ[R] K), T.coordinateMap.hom.ConjugatesBy n
       (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
         (RootPairing.Equiv.reflection P i)).toMonoidHom := by
-  -- The point is defined over an algebraic closure of the residue field of the image of `Spec K`.
-  let p := RingHom.ker (algebraMap R K)
-  have : p.IsPrime := RingHom.ker_isPrime _
-  obtain ⟨_, _⟩ := Ideal.exists_algebra_residueField_isScalarTower (F := K) p rfl
-  let φ : AlgebraicClosure p.ResidueField →ₐ[p.ResidueField] K := IsAlgClosed.lift
-  obtain ⟨n, hn⟩ := h.exists_conjugatesBy_reflection' (AlgebraicClosure p.ResidueField) i
-  exact ⟨_, hn.mapValue (φ.restrictScalars R)⟩
+  -- The point is defined over an algebraically closed field in the universe of `R`.
+  obtain ⟨E, _, _, _, -, θ, -⟩ := (Algebra.ofId R K).exists_isAlgClosed_comp_eq
+  obtain ⟨n, hn⟩ := h.exists_conjugatesBy_reflection' E i
+  exact ⟨_, hn.mapValue θ⟩
 
 /-- Over an algebraically closed field the Weyl group of a torus with a root datum contains the
 reflections. For another ground ring apply this to `HasRootDatum.baseChange`. -/

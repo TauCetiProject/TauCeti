@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 import Mathlib.Algebra.Group.End
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Scale
 
 /-!
@@ -75,6 +76,8 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
   and so does `Z(l)(A)` (`BialgHom.range_subtype_levi_le_normalizer_unipotent`).
 * `TauCeti.Cocharacter.parabolic_le_comap`, `TauCeti.Cocharacter.levi_le_comap` and
   `TauCeti.Cocharacter.unipotent_le_comap`: the three subgroups are subgroup functors.
+* `TauCeti.Cocharacter.mapValue_mem_levi_iff`: membership in the Levi subgroup can be tested after
+  an injective change of value algebra.
 * `BialgHom.pointsHom_mem_center_levi`: the values of a cocharacter are central in `Z(l)(A)`.
 * `BialgHom.conj_genericPoint_mem_levi_iff`: a point of `P(l)` conjugates the generic point
   `l(T)` into `Z(l)` exactly when it lies in `Z(l)`.
@@ -411,6 +414,15 @@ theorem parabolic_le_comap : parabolic A l ≤ (parabolic B l).comap (AlgHom.map
 theorem levi_le_comap : levi A l ≤ (levi B l).comap (AlgHom.mapValue φ) := fun g hg => by
   rw [Subgroup.mem_comap, mem_levi_iff, ← mapValue_conjugate_mapAlgHom, mem_levi_iff.mp hg,
     mapValue_constPoint]
+
+variable {φ} in
+/-- Along an injective map of value algebras, a point lies in the Levi subgroup exactly when its
+image does. -/
+theorem mapValue_mem_levi_iff (hφ : Function.Injective φ) {g : WithConv (H →ₐ[R] A)} :
+    AlgHom.mapValue φ g ∈ levi B l ↔ g ∈ levi A l := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦ levi_le_comap φ hg⟩
+  rw [mem_levi_iff, ← mapValue_conjugate_mapAlgHom, ← mapValue_constPoint] at hg
+  exact mem_levi_iff.mpr (AlgHom.mapValue_injective (AddMonoidAlgebra.mapAlgHom_injective hφ) hg)
 
 /-- The extension over the origin is natural in the value algebra. -/
 theorem extend_mapValue (g : parabolic A l) :

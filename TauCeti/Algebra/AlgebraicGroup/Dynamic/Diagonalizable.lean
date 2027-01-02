@@ -54,10 +54,15 @@ projective.
   `P_G(λ)`, `U_G(λ)` and `Z_G(λ)` in `D(X)`-weight spaces.
 * `BialgHom.mapDomain_mem_levi_cocharacter`: the points of `D(X)` map into `Z_G(λ)`, whether or
   not `π` is surjective.
-* `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: a point `x(a)` of a subgroup
-  `𝔾ₐ` normalized through the character `α` lies in `Z_G(λ)` if and only if `⟨α, ψ⟩ = 0` or `a = 0`.
-* `BialgHom.HasConjugationWeight.mapDomain_mem_parabolic_cocharacter_iff`: the point `x(a)` lies in
-  `P_G(λ)` if and only if `0 ≤ ⟨α, ψ⟩` or `a = 0`.
+* `BialgHom.HasConjugationWeight.mapDomain_mem_parabolic_cocharacter` and
+  `BialgHom.HasConjugationWeight.mapDomain_mem_unipotent_cocharacter`: a homomorphism `x : 𝔾ₐ → G`
+  on which `D(X)` acts through `α` has its points in `P_G(λ)` if `0 ≤ ⟨α, ψ⟩`, and in `U_G(λ)` if
+  `0 < ⟨α, ψ⟩`.
+* `BialgHom.HasConjugationWeight.mapDomain_mem_parabolic_cocharacter_iff`,
+  `BialgHom.HasConjugationWeight.mapDomain_mem_unipotent_cocharacter_iff` and
+  `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: if `x` is injective on points,
+  then `x(a)` lies in `P_G(λ)`, `U_G(λ)` or `Z_G(λ)` if and only if `a = 0` or `0 ≤ ⟨α, ψ⟩`,
+  `0 < ⟨α, ψ⟩` or `⟨α, ψ⟩ = 0`, respectively.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.
@@ -168,54 +173,118 @@ theorem mem_range_mapDomain_sup_unipotent_cocharacter_iff {A : Type*} [CommRing 
   · rintro ⟨t, u, hu, rfl⟩
     exact Subgroup.mul_mem_sup ⟨t, rfl⟩ hu
 
-open AdditiveGroup Cocharacter LaurentPolynomial in
-/-- **A subgroup `𝔾ₐ` in the centralizer of a cocharacter.** Let `x : 𝔾ₐ → G` be a closed subgroup
-that `D(X)` normalizes through the character `α`, and let `ψ` be a cocharacter of `D(X)`. The point
-`x(a)` lies in the centralizer of the cocharacter of `ψ` exactly when `⟨α, ψ⟩ = 0` or `a = 0`. -/
-theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff {R H X A : Type*} [CommRing R]
-    [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A] [Algebra R A]
-    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
-    (h : x.HasConjugationWeight π α) (hx : Function.Surjective x)
-    (ψ : X →* Multiplicative ℤ) (a : A) :
-    x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ levi A (π.cocharacter ψ) ↔
-      DiagonalizableGroup.pairing α ψ = 0 ∨ a = 0 := by
-  have hT (n : ℤ) : C a * T n = C a ↔ n = 0 ∨ a = 0 := by
-    rw [← single_eq_C_mul_T, ← single_eq_C, AddMonoidAlgebra.single_inj]
-    tauto
-  rw [mem_levi_iff, h.conjugate_mapDomain, constPoint_mapDomain_gaPointsMulEquiv_symm,
-    (mapDomain_injective_of_surjective x hx).eq_iff]
-  simp [hT]
+end Levi
 
-open AdditiveGroup Cocharacter LaurentPolynomial in
+/-! ### Subgroups `𝔾ₐ` in the dynamic subgroups -/
+
+section AdditiveGroup
+
+open AdditiveGroup Cocharacter LaurentPolynomial
+
+variable {R H X A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A]
+  [Algebra R A] {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
+
+/-- If `⟨α, ψ⟩ = n ≥ 0`, then the conjugation family of `x(a)` under the cocharacter of `ψ` extends
+over the origin as `x(a X ^ n)`. -/
+private theorem HasConjugationWeight.ofPolyPoint_mapDomain (h : x.HasConjugationWeight π α)
+    {ψ : X →* Multiplicative ℤ} {n : ℕ} (hn : DiagonalizableGroup.pairing α ψ = n) (a : A) :
+    ofPolyPoint A (x.mapDomain
+        (gaPointsMulEquiv.symm (.ofAdd (Polynomial.C a * Polynomial.X ^ n)))) =
+      conjugate A (π.cocharacter ψ) (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) := by
+  rw [h.conjugate_mapDomain, mul_comm, hn, ofPolyPoint_def,
+    mapValue_mapDomain_gaPointsMulEquiv_symm]
+  simp
+
+/-- **A homomorphism from `𝔾ₐ` into the dynamic parabolic subgroup of a cocharacter.** Let
+`x : 𝔾ₐ → G` be a homomorphism on which `D(X)` acts through the character `α`, and let `ψ` be a
+cocharacter of `D(X)` with `0 ≤ ⟨α, ψ⟩`. Then every point `x(a)` lies in the dynamic parabolic
+subgroup of the cocharacter of `ψ`. -/
+theorem HasConjugationWeight.mapDomain_mem_parabolic_cocharacter
+    (h : x.HasConjugationWeight π α) (ψ : X →* Multiplicative ℤ)
+    (hα : 0 ≤ DiagonalizableGroup.pairing α ψ) (a : A) :
+    x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ parabolic A (π.cocharacter ψ) := by
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hα
+  exact mem_parabolic_of_eq (h.ofPolyPoint_mapDomain hn a)
+
+/-- **A homomorphism from `𝔾ₐ` into the dynamic unipotent subgroup of a cocharacter.** Let
+`x : 𝔾ₐ → G` be a homomorphism on which `D(X)` acts through the character `α`, and let `ψ` be a
+cocharacter of `D(X)` with `0 < ⟨α, ψ⟩`. Then every point `x(a)` lies in the dynamic unipotent
+subgroup of the cocharacter of `ψ`. -/
+theorem HasConjugationWeight.mapDomain_mem_unipotent_cocharacter
+    (h : x.HasConjugationWeight π α) (ψ : X →* Multiplicative ℤ)
+    (hα : 0 < DiagonalizableGroup.pairing α ψ) (a : A) :
+    x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ unipotent A (π.cocharacter ψ) := by
+  -- Conjugation by `ψ(t)` multiplies the parameter of `x` by `t ^ n` with `0 < n`, which tends to
+  -- `0` with `t`.
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hα.le
+  have hn0 : n ≠ 0 := by rintro rfl; simp [hn] at hα
+  have hF := h.ofPolyPoint_mapDomain hn a
+  have hzero : Polynomial.aeval (0 : A) (Polynomial.C a * Polynomial.X ^ n) = 0 := by simp [hn0]
+  refine mem_unipotent_iff.mpr ⟨mem_parabolic_of_eq hF, ?_⟩
+  rw [limit_apply, extend_unique hF, evalZeroPoint_def, mapValue_mapDomain_gaPointsMulEquiv_symm,
+    AlgHom.restrictScalars_apply, hzero, ofAdd_zero, map_one, map_one]
+
 /-- **A subgroup `𝔾ₐ` in the dynamic parabolic subgroup of a cocharacter.** Let `x : 𝔾ₐ → G` be a
-closed subgroup that `D(X)` normalizes through the character `α`, and let `ψ` be a cocharacter of
-`D(X)`. The point `x(a)` lies in the dynamic parabolic subgroup of the cocharacter of `ψ` exactly
-when `0 ≤ ⟨α, ψ⟩` or `a = 0`. -/
-theorem HasConjugationWeight.mapDomain_mem_parabolic_cocharacter_iff {R H X A : Type*} [CommRing R]
-    [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A] [Algebra R A]
-    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
-    (h : x.HasConjugationWeight π α) (hx : Function.Surjective x)
+homomorphism on which `D(X)` acts through the character `α`, and suppose that `x` is injective on
+the points over `A`, for instance that it is a closed immersion. Let `ψ` be a cocharacter of `D(X)`.
+The point `x(a)` lies in the dynamic parabolic subgroup of the cocharacter of `ψ` exactly when
+`0 ≤ ⟨α, ψ⟩` or `a = 0`. -/
+theorem HasConjugationWeight.mapDomain_mem_parabolic_cocharacter_iff
+    (h : x.HasConjugationWeight π α) (hx : Function.Injective (x.mapDomain (A := A)))
     (ψ : X →* Multiplicative ℤ) (a : A) :
     x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ parabolic A (π.cocharacter ψ) ↔
       0 ≤ DiagonalizableGroup.pairing α ψ ∨ a = 0 := by
-  constructor
-  · intro hp
-    obtain ⟨y, hy⟩ := hx (SymmetricAlgebra.ι R R 1)
-    refine (le_or_gt 0 _).imp_right fun hn ↦ ?_
-    have h0 := mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mp hp y _ hn
-    rw [h.conjugate_mapDomain, mul_comm, ← single_eq_C_mul_T] at h0
-    simpa [hy] using h0
-  · rintro (hn | rfl)
-    · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hn
-      refine mem_parabolic_of_eq
-        (F := x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (Polynomial.C a * Polynomial.X ^ n)))) ?_
-      rw [h.conjugate_mapDomain, mul_comm, hn, ofPolyPoint_def,
-        mapValue_mapDomain_gaPointsMulEquiv_symm]
-      simp
+  refine ⟨fun hp ↦ (le_or_gt 0 _).imp_right fun hα ↦ ?_, ?_⟩
+  · -- If `⟨α, ψ⟩ < 0`, then `x(a)` also lies in the opposite unipotent subgroup.
+    have hu := h.mapDomain_mem_unipotent_cocharacter ψ⁻¹
+      (by rwa [DiagonalizableGroup.pairing_inv_right, neg_pos]) a
+    have h₁ := Subgroup.disjoint_def.mp
+      (disjoint_unipotent_parabolic_oppositeCocharacter (π.cocharacter ψ⁻¹)) hu
+      (by rwa [← cocharacter_inv, inv_inv])
+    simpa using hx (h₁.trans (map_one _).symm)
+  · rintro (hα | rfl)
+    · exact h.mapDomain_mem_parabolic_cocharacter ψ hα a
     · rw [ofAdd_zero, map_one, map_one]
       exact one_mem _
 
-end Levi
+/-- **A subgroup `𝔾ₐ` in the dynamic unipotent subgroup of a cocharacter.** Let `x : 𝔾ₐ → G` be a
+homomorphism on which `D(X)` acts through the character `α`, and suppose that `x` is injective on
+the points over `A`, for instance that it is a closed immersion. Let `ψ` be a cocharacter of `D(X)`.
+The point `x(a)` lies in the dynamic unipotent subgroup of the cocharacter of `ψ` exactly when
+`0 < ⟨α, ψ⟩` or `a = 0`. -/
+theorem HasConjugationWeight.mapDomain_mem_unipotent_cocharacter_iff
+    (h : x.HasConjugationWeight π α) (hx : Function.Injective (x.mapDomain (A := A)))
+    (ψ : X →* Multiplicative ℤ) (a : A) :
+    x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ unipotent A (π.cocharacter ψ) ↔
+      0 < DiagonalizableGroup.pairing α ψ ∨ a = 0 := by
+  refine ⟨fun hu ↦ (lt_or_ge 0 _).imp_right fun hα ↦ ?_, ?_⟩
+  · -- If `⟨α, ψ⟩ ≤ 0`, then `x(a)` also lies in the opposite parabolic subgroup.
+    have hp := h.mapDomain_mem_parabolic_cocharacter ψ⁻¹
+      (by rwa [DiagonalizableGroup.pairing_inv_right, neg_nonneg]) a
+    have h₁ := Subgroup.disjoint_def.mp
+      (disjoint_unipotent_parabolic_oppositeCocharacter (π.cocharacter ψ)) hu
+      (by rwa [← cocharacter_inv])
+    simpa using hx (h₁.trans (map_one _).symm)
+  · rintro (hα | rfl)
+    · exact h.mapDomain_mem_unipotent_cocharacter ψ hα a
+    · rw [ofAdd_zero, map_one, map_one]
+      exact one_mem _
+
+/-- **A subgroup `𝔾ₐ` in the centralizer of a cocharacter.** Let `x : 𝔾ₐ → G` be a homomorphism on
+which `D(X)` acts through the character `α`, and suppose that `x` is injective on the points over
+`A`, for instance that it is a closed immersion. Let `ψ` be a cocharacter of `D(X)`. The point
+`x(a)` lies in the centralizer of the cocharacter of `ψ` exactly when `⟨α, ψ⟩ = 0` or `a = 0`. -/
+theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff
+    (h : x.HasConjugationWeight π α) (hx : Function.Injective (x.mapDomain (A := A)))
+    (ψ : X →* Multiplicative ℤ) (a : A) :
+    x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ levi A (π.cocharacter ψ) ↔
+      DiagonalizableGroup.pairing α ψ = 0 ∨ a = 0 := by
+  -- The centralizer is the intersection of the two opposite parabolic subgroups.
+  rw [← parabolic_inf_oppositeCocharacter, ← cocharacter_inv, Subgroup.mem_inf,
+    h.mapDomain_mem_parabolic_cocharacter_iff hx, h.mapDomain_mem_parabolic_cocharacter_iff hx,
+    DiagonalizableGroup.pairing_inv_right, neg_nonneg, ← and_or_right, and_comm, ← le_antisymm_iff]
+
+end AdditiveGroup
 
 section Character
 

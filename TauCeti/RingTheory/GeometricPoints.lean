@@ -10,6 +10,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Spectrum.Maximal.Localization
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
 # Algebra homomorphisms and geometric points
@@ -34,6 +35,8 @@ shows that the homomorphism `y` induces `φ` at that point.
 
 * `AlgHom.ext_of_forall_isAlgClosed`: homomorphisms into a reduced ring that agree on the points
   over all algebraically closed fields are equal.
+* `AlgHom.exists_isAlgClosed_comp_eq`: a point over an algebraically closed field in any universe
+  comes from a point over an algebraically closed field in the universe of the algebra.
 * `TauCeti.existsUnique_algHom_of_forall_isAlgClosed`: a locally liftable family of maps on
   geometric points is induced by a unique homomorphism.
 
@@ -60,6 +63,26 @@ theorem AlgHom.ext_of_forall_isAlgClosed {R : Type v} {S : Type u} {H : Type w} 
   apply (algebraMap P.ResidueField (AlgebraicClosure P.ResidueField)).injective
   exact DFunLike.congr_fun (h _ ((IsScalarTower.toAlgHom R P.ResidueField _).comp
     (IsScalarTower.toAlgHom R S P.ResidueField))) x
+
+/-- A point of an `R`-algebra `H` over an algebraically closed field comes from a point over an
+algebraically closed field in the universe of `H`. -/
+theorem AlgHom.exists_isAlgClosed_comp_eq {R : Type v} {H : Type u} {F : Type w} [CommRing R]
+    [CommRing H] [Algebra R H] [Field F] [IsAlgClosed F] [Algebra R F] (g : H →ₐ[R] F) :
+    ∃ (E : Type u) (_ : Field E) (_ : IsAlgClosed E) (_ : Algebra R E) (x : H →ₐ[R] E)
+      (θ : E →ₐ[R] F), θ.comp x = g := by
+  -- Take an algebraic closure of the residue field of `H` at the kernel of the point.
+  let 𝔭 := RingHom.ker (g : H →+* F)
+  have : 𝔭.IsPrime := RingHom.ker_isPrime _
+  let _ : Algebra 𝔭.ResidueField F := g.residueEmbedding.toRingHom.toAlgebra
+  have : IsScalarTower R 𝔭.ResidueField F := .of_algHom g.residueEmbedding
+  let φ : AlgebraicClosure 𝔭.ResidueField →ₐ[𝔭.ResidueField] F := IsAlgClosed.lift
+  have hφ : (φ.restrictScalars R).comp (IsScalarTower.toAlgHom R 𝔭.ResidueField _) =
+      g.residueEmbedding := AlgHom.ext fun y ↦ by
+    rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, IsScalarTower.toAlgHom_apply, φ.commutes,
+      AlgHom.algebraMap_toAlgebra_apply]
+  exact ⟨_, inferInstance, inferInstance, inferInstance,
+    (IsScalarTower.toAlgHom R 𝔭.ResidueField _).comp (IsScalarTower.toAlgHom R H _),
+    φ.restrictScalars R, by rw [← AlgHom.comp_assoc, hφ, g.residueEmbedding_comp]⟩
 
 namespace TauCeti
 

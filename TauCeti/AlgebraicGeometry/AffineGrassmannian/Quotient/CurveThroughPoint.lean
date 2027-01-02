@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RootCurve
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertBound
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Stembridge
 

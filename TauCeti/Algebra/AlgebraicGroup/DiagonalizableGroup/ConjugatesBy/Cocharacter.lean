@@ -82,4 +82,12 @@ theorem ConjugatesBy.mem_levi [HopfAlgebra R H] {π : H →ₐc[R] MonoidAlgebra
   rw [Cocharacter.mem_levi_iff, Cocharacter.conjugate_apply, mul_inv_eq_iff_eq_mul]
   exact h.symm
 
+/-- If `G` is a group, then two points that act on `D(X)` through the same automorphism differ by a
+point that centralizes every cocharacter of `D(X)`. -/
+theorem ConjugatesBy.mul_inv_mem_levi [HopfAlgebra R H] {π : H →ₐc[R] MonoidAlgebra R X}
+    {n m : WithConv (H →ₐ[R] B)} {w : X ≃* X} (hn : π.ConjugatesBy n w.toMonoidHom)
+    (hm : π.ConjugatesBy m w.toMonoidHom) (ψ : X →* Multiplicative ℤ) :
+    n * m⁻¹ ∈ Cocharacter.levi B (π.cocharacter ψ) :=
+  (hn.mul hm.inv).mem_levi (MonoidHom.ext fun x ↦ by simp)
+
 end BialgHom
