@@ -8,8 +8,11 @@ module
 public import Mathlib.Analysis.Meromorphic.Order
 public import TauCeti.NumberTheory.Height.Adelic.GeneralLinear
 public import TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Continuation
+import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Contour.Residue.Quotient
 import TauCeti.Analysis.Meromorphic.Order
+import TauCeti.MeasureTheory.Integral.ModerateGrowth
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 import TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Growth
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.InverseTranspose
 
@@ -47,6 +50,9 @@ contragredient of `π'`.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.integrable_mul_ideleNorm_det_cpow`,
+  `Matrix.GeneralLinearGroup.differentiable_integral_mul_ideleNorm_det_cpow`: the periods
+  `∫ F |det| ^ s dμ` converge for every `s` and are an entire function of `s`.
 * `TauCeti.GlobalNumberFields.integrable_mul_mirabolicEisensteinContinuation`: absolute convergence
   for every `s`.
 * `TauCeti.GlobalNumberFields.mirabolicEisensteinIntegral_add_left`,
@@ -82,6 +88,43 @@ noncomputable section
 
 open Filter Matrix Matrix.GeneralLinearGroup MeasureTheory NumberField
 open scoped NumberField.AdeleRing NNReal MatrixGroups Topology
+
+/-! ### Integrals against powers of the determinant -/
+
+namespace Matrix.GeneralLinearGroup
+
+open TauCeti TauCeti.GlobalNumberFields
+
+variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+  [MeasurableSpace (GL ι 𝔸[K])] [BorelSpace (GL ι 𝔸[K])] {μ : Measure (GL ι 𝔸[K])}
+  {F : GL ι 𝔸[K] → ℂ}
+
+/-- If `F` times every power of the height is integrable, then `F |det| ^ s` is integrable for
+every `s`. -/
+theorem integrable_mul_ideleNorm_det_cpow
+    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) (s : ℂ) :
+    Integrable (fun g ↦ F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s) μ := by
+  have h : HasModerateGrowth (dualAugmentedHeight : GL ι 𝔸[K] → ℝ)
+      fun g ↦ (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s :=
+    (hasModerateGrowth_ideleNorm_det_rpow s.re).of_norm_le fun g ↦ by
+      rw [Complex.norm_cpow_eq_rpow_re_of_pos (coe_ideleNorm_pos _)]
+      exact Real.le_norm_self _
+  simpa only [smul_eq_mul] using
+    h.integrable_smul (continuous_ideleNorm_det_cpow s).aestronglyMeasurable hF
+
+/-- If `F` times every power of the height is integrable, then `∫ F |det| ^ s dμ` is an entire
+function of `s`. -/
+theorem differentiable_integral_mul_ideleNorm_det_cpow
+    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) :
+    Differentiable ℂ fun s : ℂ ↦ ∫ g, F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s ∂μ := by
+  have h (σ : ℝ) : Integrable
+      (fun g ↦ F g * ((((ideleNorm (det g) : ℝ≥0) : ℝ) ^ σ : ℝ) : ℂ)) μ := by
+    simpa only [Complex.ofReal_cpow (NNReal.coe_nonneg _)] using
+      integrable_mul_ideleNorm_det_cpow hF σ
+  exact (integrable_and_differentiable_integral_mul_cpow (fun g ↦ coe_ideleNorm_pos (det g))
+    (.of_forall h) (.of_forall h)).2
+
+end Matrix.GeneralLinearGroup
 
 namespace TauCeti.GlobalNumberFields
 

@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Asymptotics.ModerateGrowth
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
-public import TauCeti.MeasureTheory.Integral.ModerateGrowth
 public import TauCeti.NumberTheory.Height.Local.GeneralLinear
 public import TauCeti.NumberTheory.Height.Adelic.Tuple
-import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
@@ -57,10 +55,6 @@ norm of the empty matrix is `0`.
   `|det g|` is bounded by a multiple of a power of the height of `g`, and
   `Matrix.GeneralLinearGroup.exists_forall_ideleNorm_det_rpow_le`: this is uniform for exponents in
   a bounded interval.
-* `Matrix.GeneralLinearGroup.integrable_mul_ideleNorm_det_cpow`,
-  `Matrix.GeneralLinearGroup.differentiable_integral_mul_ideleNorm_det_cpow`: if the products of `F`
-  with the powers of the height are integrable, `∫ F |det| ^ s dμ` converges for every `s` and is an
-  entire function of `s`.
 * `Matrix.GeneralLinearGroup.exists_dualAugmentedHeight_transvectionUnit_le`: elementary matrices
   with parameter in a compact set of adeles have bounded height.
 
@@ -269,40 +263,6 @@ theorem exists_forall_ideleNorm_det_rpow_le (a b : ℝ) :
       one_le_dualAugmentedHeight
   exact ⟨C, N, hC, fun r hr g ↦ (Real.rpow_le_rpow_add_rpow_of_mem_Icc
     (coe_ideleNorm_pos _) hr).trans ((Real.le_norm_self _).trans (h g))⟩
-
-section Integral
-
-open MeasureTheory
-
-variable [MeasurableSpace (GL ι 𝔸[K])] [BorelSpace (GL ι 𝔸[K])] {μ : Measure (GL ι 𝔸[K])}
-  {F : GL ι 𝔸[K] → ℂ}
-
-/-- If `F` times every power of the height is integrable, then `F |det| ^ s` is integrable for
-every `s`. -/
-theorem integrable_mul_ideleNorm_det_cpow
-    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) (s : ℂ) :
-    Integrable (fun g ↦ F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s) μ := by
-  have h : HasModerateGrowth (dualAugmentedHeight : GL ι 𝔸[K] → ℝ)
-      fun g ↦ (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s :=
-    (hasModerateGrowth_ideleNorm_det_rpow s.re).of_norm_le fun g ↦ by
-      rw [Complex.norm_cpow_eq_rpow_re_of_pos (coe_ideleNorm_pos _)]
-      exact Real.le_norm_self _
-  simpa only [smul_eq_mul] using
-    h.integrable_smul (continuous_ideleNorm_det_cpow s).aestronglyMeasurable hF
-
-/-- If `F` times every power of the height is integrable, then `∫ F |det| ^ s dμ` is an entire
-function of `s`. -/
-theorem differentiable_integral_mul_ideleNorm_det_cpow
-    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) :
-    Differentiable ℂ fun s : ℂ ↦ ∫ g, F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s ∂μ := by
-  have h (σ : ℝ) : Integrable
-      (fun g ↦ F g * ((((ideleNorm (det g) : ℝ≥0) : ℝ) ^ σ : ℝ) : ℂ)) μ := by
-    simpa only [Complex.ofReal_cpow (NNReal.coe_nonneg _)] using
-      integrable_mul_ideleNorm_det_cpow hF σ
-  exact (integrable_and_differentiable_integral_mul_cpow (fun g ↦ coe_ideleNorm_pos (det g))
-    (.of_forall h) (.of_forall h)).2
-
-end Integral
 
 variable (ι) in
 /-- The elementary matrices with parameter in a compact set of adeles have bounded height. -/
