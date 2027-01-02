@@ -15,7 +15,6 @@ import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient.SMulTop
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RepresentationTheory.Smooth.TensorTorsion
-import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Map
 import TauCeti.RingTheory.AdicCompletion.Reduction
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic

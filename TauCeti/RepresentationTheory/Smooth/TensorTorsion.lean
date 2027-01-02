@@ -13,7 +13,6 @@ public import TauCeti.RepresentationTheory.TorsionBy
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
-import TauCeti.RingTheory.Flat.Hom.Torsion
 
 /-!
 # Tensor products of a representation with a torsion coefficient module
