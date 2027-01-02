@@ -33,6 +33,8 @@ charts of `X(K)` and `Y(K)` in which `g` is a coordinate projection
 
 ## Main results
 
+* `TauCeti.SchemePointTopology.isLocalDiffeomorphAt_sectionValue`: étale coordinates are local
+  coordinates on the manifold of points.
 * `TauCeti.SchemePointTopology.exists_isEtaleChart_map_eq`: étale charts in which a smooth
   morphism is a coordinate projection.
 * `TauCeti.SchemePointTopology.isLocalDiffeomorph_map_of_etale`: étale morphisms are local
@@ -59,6 +61,21 @@ namespace TauCeti.SchemePointTopology
 
 variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K] {X Y : Scheme.{u}}
   {fX : X ⟶ Spec (.of K)} {fY : Y ⟶ Spec (.of K)} {m n r : ℕ}
+
+/-- **Étale coordinates are local coordinates.** Let `X` be smooth of relative dimension `n` over
+`Spec K` and `z` étale coordinates on an open `U` of `X`. The map `X(K) → Kⁿ` given by the values of
+the `z i` is a local diffeomorphism at every `K`-point in `U`. -/
+theorem isLocalDiffeomorphAt_sectionValue [SmoothOfRelativeDimension n fX] {U : X.Opens}
+    {z : Fin n → Γ(X, U)} (hz : fX.IsEtaleCoordinates U fun i : ULift.{u} (Fin n) ↦ z i.down)
+    {x : Points (R := K) fX} (hx : x.val (closedPoint K) ∈ U) :
+    IsLocalDiffeomorphAt 𝓘(K, Fin n → K) 𝓘(K, Fin n → K) ω
+      (fun p : Points (R := K) fX ↦ fun i ↦ p.val.sectionValue (z i)) x := by
+  have : Smooth fX := SmoothOfRelativeDimension.smooth n fX
+  obtain ⟨e, he, hxe, hez, -⟩ := exists_isEtaleChart_of_isEtaleCoordinates hz hx
+  refine (e.isLocalDiffeomorphAt_of_mem_maximalAtlas (IsManifold.subset_maximalAtlas
+    (I := 𝓘(K, Fin n → K)) (n := ω) (mem_atlas_points_iff.2 he)) hxe).congr_of_eventuallyEq ?_
+  filter_upwards [e.open_source.mem_nhds hxe] with p hp
+  exact (funext (hez p hp).2).symm
 
 /-- **A smooth morphism is a coordinate projection in étale charts.** Let `g : X ⟶ Y` be smooth of
 relative dimension `r`, let `Y` be smooth of relative dimension `n` over `Spec K`, and `m = r + n`.

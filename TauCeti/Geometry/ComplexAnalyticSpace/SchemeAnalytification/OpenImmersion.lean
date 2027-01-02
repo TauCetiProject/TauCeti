@@ -43,6 +43,8 @@ subspace of `Y^an` over `U` (`TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.r
   of `j`.
 * `TauCeti.complexSchemeAnalytification.isPullback_comparison`: `X^an` is the fibre product of
   `Y^an` and `X` over `Y`, in locally ringed spaces.
+* `TauCeti.complexSchemeAnalytification.exists_comp_map_eq`: morphisms to `Y^an` lying over the
+  image of `j` factor through `j^an`.
 * `TauCeti.complexSchemeAnalytification.map_comp_isoRestrict_hom`: naturality of `isoRestrict`.
 * `TauCeti.complexSchemeAnalytification.exists_mem_range_map_base`: the analytifications of the
   members of an open cover form an open cover.
@@ -232,6 +234,22 @@ theorem isoRestrict_inv_comp_comparison :
     (isoRestrict j hU).inv.hom ≫ comparison X ≫ forgetToLocallyRingedSpace.map j =
       ((complexSchemeAnalytification.obj Y).ofRestrict (preimageOpens U)).hom ≫ comparison Y :=
   IsAnalytificationOn.uniqueUpToIso_inv_comp _ _
+
+omit U hU in
+/-- **Lifting through the analytification of an open immersion.** A morphism `k : A ⟶ Y^an` of
+complex analytic spaces whose composite with the comparison lands in the image of `j : X ⟶ Y`
+factors through `j^an : X^an ⟶ Y^an`. -/
+theorem exists_comp_map_eq {A : ComplexAnalyticSpace.{u}}
+    (k : A ⟶ complexSchemeAnalytification.obj Y)
+    (hk : ∀ a, (comparison Y).left.base (k.hom.left.base a) ∈ Set.range j.hom.left) :
+    ∃ g : A ⟶ complexSchemeAnalytification.obj X, g ≫ complexSchemeAnalytification.map j = k := by
+  have hr : Set.range k.hom.left.base ⊆ ((preimageOpens j.hom.left.opensRange :
+      Opens (complexSchemeAnalytification.obj Y).obj.left) :
+        Set (complexSchemeAnalytification.obj Y).obj.left) := by
+    rintro _ ⟨a, rfl⟩
+    exact hk a
+  exact ⟨restrictLift k hr ≫ (isoRestrict j rfl).inv, by
+    rw [Category.assoc, isoRestrict_inv_comp_map, restrictLift_comp_ofRestrict]⟩
 
 /-- **Naturality of the identification with an open subspace.** For a commutative square with open
 immersions `j' : X' ⟶ Y'` and `j : X ⟶ Y` with images `U'` and `U`, the identifications of `X'^an`

@@ -347,16 +347,24 @@ theorem uliftStalkRingEquiv_stalkMap (x : X.carrier)
   -- The ring equivalence applies the hom of `uliftStalkIso` and then takes `ULift.down`.
   exact congrArg (fun m ↦ (m.hom s).down) (uliftMap_stalkMap_comp_uliftStalkIso_hom.{v} f x)
 
+/-- The stalk map of the universe lift of `f` at `ULift.up x` is bijective exactly when that of `f`
+at `x` is. -/
+theorem uliftMap_stalkMap_bijective_iff {x : X.carrier} :
+    Function.Bijective ((uliftMap.{v} f).stalkMap (ULift.up x)).hom ↔
+      Function.Bijective (f.stalkMap x).hom := by
+  have key : uliftStalkRingEquiv.{v} X x ∘ ((uliftMap.{v} f).stalkMap (ULift.up x)).hom =
+      (f.stalkMap x).hom ∘ uliftStalkRingEquiv.{v} Y (f.base x) :=
+    funext (uliftStalkRingEquiv_stalkMap f x)
+  rw [← Function.Bijective.of_comp_iff' (uliftStalkRingEquiv.{v} X x).bijective, key]
+  exact Function.Bijective.of_comp_iff _ (uliftStalkRingEquiv.{v} Y (f.base x)).bijective
+
 /-- The universe lift of an open immersion is an open immersion. -/
 instance [H : IsOpenImmersion f] : IsOpenImmersion (uliftMap.{v} f) := by
   refine IsOpenImmersion.of_stalk_iso _ ((Homeomorph.ulift.symm.isOpenEmbedding.comp
     H.base_open).comp Homeomorph.ulift.isOpenEmbedding) (stalk_iso := ?_)
   rintro ⟨x⟩
-  have : IsIso (f.stalkMap x) := IsOpenImmersion.stalk_iso f x
-  have key : IsIso (((uliftStalkIso.{v} Y (f.base x)).hom ≫
-      CommRingCat.uliftFunctor.{v}.map (f.stalkMap x)) ≫ (uliftStalkIso.{v} X x).inv) :=
-    inferInstance
-  exact ((Iso.eq_comp_inv _).mpr (uliftMap_stalkMap_comp_uliftStalkIso_hom.{v} f x)) ▸ key
+  exact (ConcreteCategory.isIso_iff_bijective _).mpr ((uliftMap_stalkMap_bijective_iff f).mpr
+    ((ConcreteCategory.isIso_iff_bijective _).mp (IsOpenImmersion.stalk_iso f x)))
 
 end Hom
 

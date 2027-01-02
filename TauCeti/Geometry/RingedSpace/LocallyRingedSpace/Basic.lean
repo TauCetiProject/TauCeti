@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.RingedSpace.LocallyRingedSpace
+public import Mathlib.RingTheory.Ideal.Maps
 import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 
 /-!
@@ -24,9 +25,12 @@ map of `g` at `f x` is surjective, that of `f ≫ g` at `x` is surjective and ev
 latter is killed by the former, then the stalk map of `f` at `x` is bijective
 (`stalkMap_bijective_of_comp`). In a commutative square `l ≫ f = g ≫ j` in which the stalk maps of
 `l` and `j` are isomorphisms, the stalk maps of `f` and `g` are isomorphic as morphisms
-(`arrowStalkMapIso`). The range on points of a composite is the image of the range of the
-first morphism (`range_comp_base`), so it lies in the range of the second one
-(`range_comp_base_subset`). The points of `X` sent into a subset by a composite are described
+(`arrowStalkMapIso`), and if moreover the stalk map of `g` is bijective, so is that of `f`
+(`stalkMap_bijective_of_comp_eq_comp`). Generating the maximal ideal by the maximal ideal along a
+stalk map passes to composites (`map_maximalIdeal_stalkMap_comp_eq`) and from a composite to its
+first factor (`map_maximalIdeal_stalkMap_eq_of_comp`). The range on points of a composite is the
+image of the range of the first morphism (`range_comp_base`), so it lies in the range of the second
+one (`range_comp_base_subset`). The points of `X` sent into a subset by a composite are described
 through the factors (`range_base_subset_preimage_iff`, `base_mem_iff_of_comp_eq`). Descent along
 quotient maps is in `TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent`.
 -/
@@ -211,6 +215,76 @@ theorem arrowStalkMapIso_inv_right : (arrowStalkMapIso h w).inv.right = inv (l.s
   (rfl)
 
 end arrowStalkMapIso
+
+section Bijective
+
+variable {X Y Z : LocallyRingedSpace.{_}} {f : X ⟶ Y} {g : Y ⟶ Z} {x : X}
+
+/-- If the stalk map of `f` at `x` is bijective, then that of `f ≫ g` at `x` is bijective exactly
+when that of `g` at `f x` is. -/
+theorem stalkMap_comp_bijective_iff (hf : Function.Bijective (f.stalkMap x).hom) :
+    Function.Bijective ((f ≫ g).stalkMap x).hom ↔
+      Function.Bijective (g.stalkMap (f.base x)).hom := by
+  rw [← Function.Bijective.of_comp_iff' hf]
+  exact iff_of_eq (congrArg Function.Bijective (funext (stalkMap_comp_apply f g x)))
+
+/-- In a commutative square `i ≫ h = k ≫ j` of locally ringed spaces, if the stalk maps of `i` and
+`k` at `w` and that of `j` at `k w` are bijective, so is that of `h` at `x = i w`. -/
+theorem stalkMap_bijective_of_comp_eq_comp {W : LocallyRingedSpace.{_}} {i : W ⟶ X} {h : X ⟶ Z}
+    {k : W ⟶ Y} {j : Y ⟶ Z} (e : i ≫ h = k ≫ j) {w : W} (hx : i.base w = x)
+    (hi : Function.Bijective (i.stalkMap w).hom) (hk : Function.Bijective (k.stalkMap w).hom)
+    (hj : Function.Bijective (j.stalkMap (k.base w)).hom) :
+    Function.Bijective (h.stalkMap x).hom := by
+  subst hx
+  rw [← stalkMap_comp_bijective_iff hi, e]
+  exact (stalkMap_comp_bijective_iff hk).mpr hj
+
+end Bijective
+
+section MaximalIdeal
+
+open IsLocalRing
+
+variable {X Y Z : LocallyRingedSpace.{_}} {f : X ⟶ Y} {g : Y ⟶ Z} {x : X}
+
+/-- The extension of an ideal along the stalk map of a composite is computed in two steps. -/
+theorem ideal_map_stalkMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) (x : X)
+    (J : Ideal (Z.presheaf.stalk (g.base (f.base x)))) :
+    Ideal.map ((f ≫ g).stalkMap x).hom J =
+      (J.map (g.stalkMap (f.base x)).hom).map (f.stalkMap x).hom := by
+  rw [Ideal.map_map]
+  exact congrArg (fun φ : Z.presheaf.stalk (g.base (f.base x)) ⟶ X.presheaf.stalk x ↦ J.map φ.hom)
+    (stalkMap_comp f g x)
+
+/-- A stalk map sends the maximal ideal into the maximal ideal. -/
+theorem map_maximalIdeal_stalkMap_le (f : X ⟶ Y) (x : X) :
+    (maximalIdeal (Y.presheaf.stalk (f.base x))).map (f.stalkMap x).hom ≤
+      maximalIdeal (X.presheaf.stalk x) :=
+  ((local_hom_tfae (f.stalkMap x).hom).out 1 3).mp (f.prop x)
+
+/-- If the maximal ideals generate the maximal ideals along the stalk maps of `f` at `x` and of
+`g` at `f x`, they do so along the stalk map of `f ≫ g` at `x`. -/
+theorem map_maximalIdeal_stalkMap_comp_eq
+    (hf : (maximalIdeal (Y.presheaf.stalk (f.base x))).map (f.stalkMap x).hom =
+      maximalIdeal (X.presheaf.stalk x))
+    (hg : (maximalIdeal (Z.presheaf.stalk (g.base (f.base x)))).map (g.stalkMap (f.base x)).hom =
+      maximalIdeal (Y.presheaf.stalk (f.base x))) :
+    (maximalIdeal (Z.presheaf.stalk ((f ≫ g).base x))).map ((f ≫ g).stalkMap x).hom =
+      maximalIdeal (X.presheaf.stalk x) :=
+  (ideal_map_stalkMap_comp f g x _).trans ((congrArg (Ideal.map (f.stalkMap x).hom) hg).trans hf)
+
+/-- If the maximal ideal generates the maximal ideal along the stalk map of `f ≫ g` at `x`, it does
+so along that of `f` at `x`. -/
+theorem map_maximalIdeal_stalkMap_eq_of_comp
+    (h : (maximalIdeal (Z.presheaf.stalk ((f ≫ g).base x))).map ((f ≫ g).stalkMap x).hom =
+      maximalIdeal (X.presheaf.stalk x)) :
+    (maximalIdeal (Y.presheaf.stalk (f.base x))).map (f.stalkMap x).hom =
+      maximalIdeal (X.presheaf.stalk x) :=
+  le_antisymm (map_maximalIdeal_stalkMap_le f x) <| h.symm.trans_le <|
+    (ideal_map_stalkMap_comp f g x _).trans_le <|
+      Ideal.map_mono (map_maximalIdeal_stalkMap_le g (f.base x))
+
+end MaximalIdeal
 
 end LocallyRingedSpace
 
