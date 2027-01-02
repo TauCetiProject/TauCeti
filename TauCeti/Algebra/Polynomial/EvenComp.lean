@@ -48,6 +48,19 @@ theorem X_notMem_adjoin_X_sq {R : Type*} [CommSemiring R] [Nontrivial R] :
   rw [coeff_expand two_pos] at h
   simp at h
 
+/-- A polynomial in the square of the variable is even. -/
+@[simp] theorem comp_sq_comp_neg {R : Type*} [Ring R] (p : R[X]) :
+    (p.comp (X ^ 2)).comp (-X) = p.comp (X ^ 2) := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => rw [add_comp, add_comp, hp, hq]
+  | monomial n a =>
+    rw [monomial_comp, C_mul_comp, ← pow_mul, X_pow_comp, (even_two.mul_right n).neg_pow]
+
+/-- Multiplying a polynomial in the square of the variable by `X` gives an odd polynomial. -/
+theorem X_mul_comp_sq_comp_neg {R : Type*} [Ring R] (p : R[X]) :
+    (X * p.comp (X ^ 2)).comp (-X) = -(X * p.comp (X ^ 2)) := by
+  rw [mul_comp_neg_X, X_comp, comp_sq_comp_neg, neg_mul]
+
 section CommRing
 
 variable {R : Type*} [CommRing R]
@@ -79,7 +92,7 @@ theorem comp_neg_X_eq_self_iff_mem_adjoin_X_sq (h2 : (2 : R) ∈ nonZeroDivisors
     rw [(Nat.not_even_iff_odd.mp (by rwa [even_iff_two_dvd])).neg_one_pow, neg_one_mul] at hc
     exact mem_nonZeroDivisors_iff_right.1 h2 _ (by rw [mul_two, add_eq_zero_iff_neg_eq, hc])
   · rintro ⟨r, rfl⟩
-    rw [comp_assoc, pow_comp, X_comp, neg_sq]
+    exact comp_sq_comp_neg r
 
 /-- **A polynomial invariant under `X ↦ -X - 2` is a polynomial in `X² + 2X`**, over a ring in
 which `2` is not a zero divisor. -/
