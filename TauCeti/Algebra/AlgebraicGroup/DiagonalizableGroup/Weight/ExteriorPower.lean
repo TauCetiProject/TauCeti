@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Corestrict
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.Order.Hom.PowersetCard
 
@@ -40,6 +41,9 @@ are in `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule`.
   `Module.Basis.detWeight_biSup_diagonalizableGroupWeightSpace_eq_prod` in a basis of weight
   vectors, and for the line of a weight vector in
   `TauCeti.DiagonalizableGroup.detWeight_span_singleton`.
+* `TauCeti.DiagonalizableGroup.det_eq_map_detWeight`: an endomorphism of a stable subspace `N` that
+  acts on the vectors of weight `x` by `χ x`, where `χ` is multiplicative, has determinant
+  `χ (detWeight π N)`.
 * `TauCeti.DiagonalizableGroup.detWeight_sup`: the determinant weight of the sum of two independent
   stable subspaces is the product of their determinant weights.
 * `TauCeti.DiagonalizableGroup.range_exteriorPower_map_subtype_le_weightSpace`: the determinant
@@ -142,6 +146,20 @@ theorem detWeight_eq_prod {ι : Type*} [Fintype ι] (b : Basis ι k N) {x : ι �
   · refine Function.mulSupport_subset_iff'.mpr fun y hy ↦ ?_
     rw [Finset.filter_eq_empty_iff.mpr fun i _ hi ↦ hy (by simp [← hi]), Finset.card_empty,
       pow_zero]
+
+/-- **The determinant of the action on a stable subspace.** Let `N` be a finite-dimensional subspace
+which is the sum of its intersections with the weight spaces, and let `χ` be a multiplicative
+function on `X`, for instance the evaluation of characters at a point of `D(X)`. An endomorphism of
+`N` that multiplies the vectors of weight `x` by `χ x` has determinant `χ (detWeight π N)`. -/
+theorem det_eq_map_detWeight [FiniteDimensional k N] (hN : N = ⨆ x, N ⊓ weightSpace V π x)
+    (χ : X →* k) (f : Module.End k N)
+    (hf : ∀ x, ∀ v : N, (v : V) ∈ weightSpace V π x → f v = χ x • v) :
+    LinearMap.det f = χ (detWeight π N) := by
+  obtain ⟨x, b, hb⟩ := exists_basis_mem_weightSpace_of_eq_iSup hN
+  have h := b.det_comp f b
+  rw [b.det_self, mul_one, b.det_eq_prod_of_sub_smul_mem_span_image_apply_lt (fun _ ↦ 0)
+    (c := fun i ↦ χ (x i)) fun i ↦ by simp [hf _ _ (hb i)]] at h
+  rw [← h, detWeight_eq_prod b hb, map_prod]
 
 /-- The determinant weight of the span of linearly independent weight vectors is the product of
 their weights. -/
