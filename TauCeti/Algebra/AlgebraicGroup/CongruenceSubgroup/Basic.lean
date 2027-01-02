@@ -50,6 +50,9 @@ representation theory of `p`-adic groups.
   rings preserve congruence subgroups.
 * `TauCeti.HopfAlgebra.comap_mapValue_congruenceSubgroup`: a map of coefficient rings `ψ` pulls
   the congruence subgroup of level `J` back to that of level `ψ⁻¹(J)`.
+* `TauCeti.HopfAlgebra.mem_map_mapValue_congruenceSubgroup_iff_of_adjoin_eq_top`: for an injective
+  map of coefficient rings `R → R'`, a test on generators of `H` for a point of `G(R')` to be in the
+  image of `G(R)_I`.
 * `TauCeti.HopfAlgebra.ker_mapValue_eq_congruenceSubgroup`: the kernel of the map of points induced
   by a map of coefficient rings `ψ` is the congruence subgroup of level `ker ψ`;
   `mapValue_eq_one_iff` is the criterion for a single point.
@@ -242,6 +245,31 @@ theorem comap_mapValue_congruenceSubgroup {R' : Type*} [CommRing R'] [Algebra k 
   ext x
   simp only [Subgroup.mem_comap, mem_congruenceSubgroup_iff, Ideal.mem_comap, RingHom.coe_coe,
     map_sub, AlgHom.commutes, AlgHom.mapValue_apply, AlgHom.comp_apply]
+
+/-- **Testing on generators whether a point comes from a congruence subgroup.** Let `φ : R → R'` be
+an injective map of coefficient rings. A point `g` of `G(R')` is in the image of the congruence
+subgroup of level `I` of `G(R)` exactly when `g` differs from the identity point by elements of
+`φ(I)` on a set of algebra generators of `H`. -/
+theorem mem_map_mapValue_congruenceSubgroup_iff_of_adjoin_eq_top {R' : Type*} [CommRing R']
+    [Algebra k R'] {φ : R →ₐ[k] R'} (hφ : Function.Injective φ) {s : Set H}
+    (hs : Algebra.adjoin k s = ⊤) {I : Ideal R} {g : WithConv (H →ₐ[k] R')} :
+    g ∈ (congruenceSubgroup k H I).map (AlgHom.mapValue φ) ↔
+      ∀ h ∈ s, ∃ a ∈ I, φ a = g.ofConv h - algebraMap k R' (counit h) := by
+  constructor
+  · rintro ⟨g, hg, rfl⟩ h -
+    exact ⟨_, mem_congruenceSubgroup_iff.1 hg h, by simp⟩
+  · intro hg
+    have hr : (⊤ : Subalgebra k H) ≤ φ.range.comap g.ofConv := by
+      rw [← hs, Algebra.adjoin_le_iff]
+      intro h hh
+      obtain ⟨a, -, ha⟩ := hg h hh
+      exact ⟨a + algebraMap k R (counit h), by simp [ha]⟩
+    obtain ⟨g, rfl⟩ := (AlgHom.mem_mrange_mapValue_iff hφ).2 fun h ↦ hr (Algebra.mem_top (x := h))
+    refine ⟨g, (mem_congruenceSubgroup_iff_of_adjoin_eq_top hs).2 fun h hh ↦ ?_, rfl⟩
+    obtain ⟨a, haI, ha⟩ := hg h hh
+    convert haI
+    apply hφ
+    simp [ha]
 
 /-- The kernel of the map of points induced by a map of coefficient rings `ψ : R →ₐ[k] R'` is the
 congruence subgroup of level `ker ψ`. -/

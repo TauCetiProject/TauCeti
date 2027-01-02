@@ -17,6 +17,8 @@ import Mathlib.Algebra.Order.Sub.Prod
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Cast.SetInterval
 import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.RingTheory.Finiteness.Basic
+import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.LinearAlgebra.Basis.Order
 
 /-!
@@ -52,6 +54,9 @@ This file establishes two forms of Gordan's lemma for finitely generated additiv
 * `AddSubmonoid.fg_iInf_comap` and `AddSubmonoid.fg_iInf_comap_nonneg`: the same for finitely many
   homomorphisms at once, and for the solutions of finitely many integral linear inequalities on a
   finitely generated commutative monoid.
+* `Submonoid.exists_fg_forall_nonneg`: for a homomorphism from a group to a finitely generated
+  abelian group, the elements whose image satisfies finitely many integral linear inequalities have
+  the same image as a finitely generated submonoid of them.
 * `Submonoid.exists_finset_inclusion_mul` and `AddSubmonoid.exists_finset_inclusion_add`:
   restricting an ambient finite translate covering of `T` over `S ≤ T` to the subtype `T`.
 * `Submonoid.FG.exists_finset_subset_forall_exists_mul` and
@@ -114,6 +119,46 @@ theorem AddSubmonoid.fg_iInf_comap_nonneg {ι M : Type*} [Finite ι] [AddCommMon
   convert (AddMonoid.FG.fg_top (M := ℕ)).map (Nat.castAddMonoidHom ℤ)
   rw [← AddMonoidHom.mrange_eq_map]
   exact SetLike.coe_injective Nat.range_cast_int.symm
+
+/-- A finitely generated submonoid of the range of a homomorphism is the image of a finitely
+generated submonoid. -/
+@[to_additive
+/-- A finitely generated additive submonoid of the range of a homomorphism is the image of a
+finitely generated additive submonoid. -/]
+theorem Submonoid.FG.exists_fg_map_eq_of_le_mrange {M N : Type*} [Monoid M] [Monoid N]
+    {P : Submonoid N} (hP : P.FG) {f : M →* N} (hPf : P ≤ MonoidHom.mrange f) :
+    ∃ S : Submonoid M, S.FG ∧ S.map f = P := by
+  obtain ⟨T, rfl, hT⟩ := (Submonoid.fg_iff P).1 hP
+  obtain ⟨U, -, hU, rfl⟩ := (Set.exists_subset_image_finite_and (s := Set.univ) (f := f)
+    (p := (· = T))).1 ⟨T, by simpa using Submonoid.closure_le.1 hPf, hT, rfl⟩
+  exact ⟨.closure U, (Submonoid.fg_iff _).2 ⟨U, rfl, hU⟩, MonoidHom.map_mclosure f U⟩
+
+/-- **Gordan's lemma for a homomorphism to a finitely generated abelian group.** Let
+`v : Z → A` be a homomorphism from a group, not necessarily commutative, to a finitely generated
+abelian group, and let `P` be the submonoid of `Z` cut out by finitely many integral linear
+inequalities on `v z`. There is a finitely generated submonoid of `P` with the same image
+in `A` as `P`. -/
+theorem Submonoid.exists_fg_forall_nonneg {Z A κ : Type*} [Group Z] [AddCommGroup A]
+    [AddGroup.FG A] [Finite κ] (v : Z →* Multiplicative A) (f : κ → A →+ ℤ) :
+    ∃ S : Submonoid Z, S.FG ∧ (∀ s ∈ S, ∀ k, 0 ≤ f k (v s).toAdd) ∧
+      ∀ z, (∀ k, 0 ≤ f k (v z).toAdd) → ∃ s ∈ S, v s = v z := by
+  let B : AddSubgroup A := v.range.toAddSubgroup'
+  have : Module.Finite ℤ A := Module.Finite.iff_addGroup_fg.2 inferInstance
+  have : IsNoetherian ℤ A := isNoetherian_of_isNoetherianRing_of_finite ℤ A
+  have : AddMonoid.FG B := AddGroup.fg_iff_addMonoid_fg.1 <| Module.Finite.iff_addGroup_fg.1
+    (Module.Finite.of_fg (IsNoetherian.noetherian (AddSubgroup.toIntSubmodule B)))
+  have hP := (AddSubmonoid.fg_iInf_comap_nonneg fun k ↦ (f k).comp B.subtype).map B.subtype
+  obtain ⟨S, hS, hSP⟩ := ((AddSubmonoid.fg_iff_mul_fg _).1 hP).exists_fg_map_eq_of_le_mrange
+    (f := v) (by rintro x ⟨⟨_, z, hz⟩, -, rfl⟩; exact ⟨z, hz⟩)
+  have key (z : Z) : (∃ s ∈ S, v s = v z) ↔ ∀ k, 0 ≤ f k (v z).toAdd := by
+    have h := SetLike.ext_iff.1 hSP (v z)
+    rw [Submonoid.mem_map] at h
+    rw [h]
+    constructor
+    · rintro ⟨w, hw, h⟩ k
+      exact (show w.val = (v z).toAdd from h) ▸ AddSubmonoid.mem_iInf.1 hw k
+    · exact fun h ↦ ⟨⟨(v z).toAdd, z, rfl⟩, AddSubmonoid.mem_iInf.2 h, rfl⟩
+  exact ⟨S, hS, fun s hs ↦ (key s).1 ⟨s, hs, rfl⟩, fun z ↦ (key z).2⟩
 
 namespace Submonoid
 
