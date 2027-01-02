@@ -23,6 +23,8 @@ If the second moment of `Y` is infinite, both sides of the trace formula are `0`
 ## Main results
 
 * `MeasureTheory.MemLp.covarianceOperator_map_inner`: the covariance identity.
+* `MeasureTheory.MemLp.covarianceOperator_map_clm_comp`: the image `B Y` under a continuous linear
+  map has covariance operator `B C B†`.
 * `AEMeasurable.covarianceOperator_map_of_not_memLp`: the operator vanishes outside L².
 * `MeasureTheory.AEStronglyMeasurable.hasSum_inner_covarianceOperator_map`: the diagonal of `C`
   in a Hilbert basis sums to `∫ ‖Y‖² dμ`.
@@ -52,6 +54,20 @@ theorem MeasureTheory.MemLp.covarianceOperator_map_inner (hY : MemLp Y 2 μ) (x 
   rw [covarianceOperator_inner
       ((memLp_map_measure_iff hm.aestronglyMeasurable_id_map hm.aemeasurable).2 hY),
     integral_map hm.aemeasurable (by fun_prop)]
+
+/-- The uncentered covariance operator of the law of the image `B Y` of a square integrable random
+element `Y` under a continuous linear map is `B C B†`, where `C` is that of the law of `Y`. -/
+theorem MeasureTheory.MemLp.covarianceOperator_map_clm_comp {H' : Type*} [NormedAddCommGroup H']
+    [InnerProductSpace ℝ H'] [CompleteSpace H'] [MeasurableSpace H'] [BorelSpace H']
+    (hY : MemLp Y 2 μ) (B : H →L[ℝ] H') :
+    covarianceOperator (μ.map fun ω ↦ B (Y ω)) =
+      B ∘L covarianceOperator (μ.map Y) ∘L B.adjoint := by
+  refine ContinuousLinearMap.ext fun x ↦ ext_inner_right ℝ fun y ↦ ?_
+  have hBY : MemLp (fun ω ↦ B (Y ω)) 2 μ := B.comp_memLp' hY
+  rw [hBY.covarianceOperator_map_inner, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.adjoint_inner_right,
+    hY.covarianceOperator_map_inner]
+  simp_rw [ContinuousLinearMap.adjoint_inner_left]
 
 /-- The uncentered covariance operator of the law of an almost everywhere measurable random
 element outside L² is zero. -/

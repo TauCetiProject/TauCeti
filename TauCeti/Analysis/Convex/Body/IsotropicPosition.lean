@@ -124,6 +124,10 @@ theorem isProbabilityMeasure (h : IsInIsotropicPosition K L) :
     IsProbabilityMeasure (volume.restrict K) :=
   ⟨by rw [Measure.restrict_apply_univ, h.volume_eq_one]⟩
 
+/-- The uniform probability measure of a set in isotropic position is Lebesgue measure on it. -/
+theorem cond_eq_restrict (h : IsInIsotropicPosition K L) : volume[|K] = volume.restrict K := by
+  rw [ProbabilityTheory.cond, h.volume_eq_one, inv_one, one_smul]
+
 /-- A set in isotropic position has barycenter `0`. -/
 theorem integral_id (h : IsInIsotropicPosition K L) : ∫ x in K, x = 0 := by
   have := h.isProbabilityMeasure

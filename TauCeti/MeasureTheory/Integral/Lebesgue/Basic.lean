@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import Mathlib.MeasureTheory.Measure.Sub
 
 /-!
 # Additional lemmas for the lower Lebesgue integral
@@ -54,8 +55,12 @@ A decreasing density ratio gives a decreasing ratio of lower integrals on initia
   `∫⁻ x in s, f x ∂μ ≤ (∫⁻ x in t, f x ∂μ) + c * μ (s \ t)`.
 * `TauCeti.setLIntegral_eq_setLIntegral_inter`: if `f` vanishes almost everywhere on `s \ t`, then
   `∫⁻ x in s, f x ∂μ = ∫⁻ x in s ∩ t, f x ∂μ`.
+* `TauCeti.setLIntegral_le_lintegral_of_restrict_le`: the bathtub principle for dominated measures.
+  If `μ ≤ ν` on `I`, the mass of `μ` is at least `ν I < ∞`, and `f ≤ c` on `I` while `c ≤ f` outside
+  `I`, then `∫⁻ x in I, f x ∂ν ≤ ∫⁻ x, f x ∂μ`. For `ν = M • volume` the competitors `μ` include the
+  measures of density at most `M`.
 * `TauCeti.setLIntegral_le_of_measure_le` and `TauCeti.setLIntegral_eq_iff_of_measure_eq`: the
-  bathtub inequality and its equality characterization for lower Lebesgue integrals.
+  bathtub inequality between two sets and its equality characterization.
 
 ## References
 
@@ -232,42 +237,64 @@ theorem setLIntegral_eq_setLIntegral_inter {f : α → ℝ≥0∞} {s t : Set α
     exact (hx (by rwa [sdiff_self_inter] at hxs)).le
   simpa using setLIntegral_le_add_mul_measure_sdiff (s ∩ t) hle
 
+/-- **The bathtub principle for dominated measures.** If `μ ≤ ν` on the set `I`, the total mass of
+`μ` is at least `ν I < ∞`, `f ≤ c` holds `ν`-almost everywhere on `I` and `c ≤ f` holds `μ`-almost
+everywhere outside `I`, then `∫⁻ x in I, f x ∂ν ≤ ∫⁻ x, f x ∂μ`. Neither `f` nor `I` needs to be
+measurable.
+
+This is the minimization in the bathtub principle (Lieb and Loss, *Analysis*, Theorem 1.14). The
+proof compares the mass that `μ` leaves unused on `I` with its mass outside `I`, which avoids any
+σ-finiteness assumption. -/
+theorem setLIntegral_le_lintegral_of_restrict_le {ν : Measure α} {I : Set α} (hfin : ν I ≠ ∞)
+    (hμν : μ.restrict I ≤ ν.restrict I) (hmass : ν I ≤ μ univ) {f : α → ℝ≥0∞} {c : ℝ≥0∞}
+    (hle : ∀ᵐ x ∂ν, x ∈ I → f x ≤ c) (hge : ∀ᵐ x ∂μ, x ∉ I → c ≤ f x) :
+    ∫⁻ x in I, f x ∂ν ≤ ∫⁻ x, f x ∂μ := by
+  have hμI : μ I ≠ ∞ := ne_top_of_le_ne_top hfin (by simpa using hμν univ)
+  have : IsFiniteMeasure (μ.restrict I) := ⟨by simpa using hμI.lt_top⟩
+  -- The measurable hull `T` of `I` carries the same part of `μ`.
+  set T := toMeasurable μ I
+  have hT : MeasurableSet T := measurableSet_toMeasurable μ I
+  have hIT : μ.restrict T = μ.restrict I := Measure.restrict_toMeasurable hμI
+  -- The mass of `ν` on `I` that `μ` leaves unused is at most the mass of `μ` outside `T`.
+  set ρ := ν.restrict I - μ.restrict I
+  have hρ : ρ + μ.restrict I = ν.restrict I := Measure.sub_add_cancel_of_le hμν
+  have hρmass : ρ univ ≤ μ Tᶜ := by
+    rw [Measure.sub_apply MeasurableSet.univ hμν, Measure.restrict_apply_univ,
+      Measure.restrict_apply_univ, tsub_le_iff_left,
+      ← measure_toMeasurable (μ := μ) I, measure_add_measure_compl hT]
+    exact hmass
+  have hρle : ∫⁻ x, f x ∂ρ ≤ c * ρ univ := by
+    -- Bound a measurable minorant of `f` with the same integral.
+    obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq ρ f
+    have hgc : ∀ᵐ x ∂ν.restrict I, g x ≤ c :=
+      (ae_restrict_iff (measurableSet_le hg measurable_const)).2
+        (hle.mono fun x hx hxI ↦ (hgf x).trans (hx hxI))
+    rw [hfg, ← lintegral_const]
+    exact lintegral_mono_ae ((Measure.absolutelyContinuous_of_le Measure.sub_le).ae_le hgc)
+  calc ∫⁻ x in I, f x ∂ν = ∫⁻ x, f x ∂ρ + ∫⁻ x in I, f x ∂μ := by
+        rw [← hρ, lintegral_add_measure]
+    _ ≤ c * μ Tᶜ + ∫⁻ x in T, f x ∂μ := by
+        rw [hIT]
+        gcongr
+        exact hρle.trans (by gcongr)
+    _ ≤ ∫⁻ x in Tᶜ, f x ∂μ + ∫⁻ x in T, f x ∂μ := by
+        gcongr
+        exact mul_measure_le_setLIntegral_ae₀ hT.compl.nullMeasurableSet
+          (hge.mono fun x hx hxT ↦ hx fun hxI ↦ hxT (subset_toMeasurable μ I hxI))
+    _ = ∫⁻ x, f x ∂μ := by rw [add_comm, lintegral_add_compl _ hT]
+
 /-- **Bathtub inequality.** If `I` has finite measure `μ I ≤ μ s` and `f ≤ c` almost everywhere on
 `I` while `c ≤ f` almost everywhere outside `I`, then `∫⁻ x in I, f x ∂μ ≤ ∫⁻ x in s, f x ∂μ`.
 Neither `f`, `I`, nor `s` needs to be measurable, and `μ s` may be infinite.
 
-This set version of the bathtub principle (Lieb and Loss, *Analysis*, Theorem 1.14) compares
-the mass removed from `I` with the mass added outside it. The direct comparison avoids any
-σ-finiteness assumption on `μ`. -/
+This is `setLIntegral_le_lintegral_of_restrict_le` for the competitor `μ.restrict s`. -/
 theorem setLIntegral_le_of_measure_le {I s : Set α} (hfin : μ I ≠ ∞) (hmass : μ I ≤ μ s)
     {f : α → ℝ≥0∞} {c : ℝ≥0∞}
     (hle : ∀ᵐ x ∂μ, x ∈ I → f x ≤ c) (hge : ∀ᵐ x ∂μ, x ∉ I → c ≤ f x) :
-    ∫⁻ x in I, f x ∂μ ≤ ∫⁻ x in s, f x ∂μ := by
-  -- Take the hull of `s` for the finite measure restricted to `I`, even when `μ s = ∞`.
-  -- The two intersections then carry the same measure, leaving only the differences to compare.
-  let T := toMeasurable μ I
-  let U := toMeasurable (μ.restrict I) s
-  have hT : MeasurableSet T := measurableSet_toMeasurable μ I
-  have hU : MeasurableSet U := measurableSet_toMeasurable _ _
-  have hfin' : μ (s ∩ T) ≠ ∞ :=
-    ne_top_of_le_ne_top (by rwa [measure_toMeasurable]) (measure_mono inter_subset_right)
-  have hinter : μ.restrict (I ∩ U) = μ.restrict (s ∩ T) := by
-    have h : μ.restrict I s ≠ ∞ := by
-      rwa [← Measure.restrict_toMeasurable hfin, Measure.restrict_apply' hT]
-    rw [inter_comm, ← Measure.restrict_restrict hU, Measure.restrict_toMeasurable h,
-      ← Measure.restrict_toMeasurable hfin, Measure.restrict_restrict' hT]
-  have hdiff : μ (I \ U) ≤ μ (s \ T) := by
-    have heq : μ (I ∩ U) = μ (s ∩ T) := by
-      rw [← Measure.restrict_apply_univ, hinter, Measure.restrict_apply_univ]
-    rw [← ENNReal.add_le_add_iff_left hfin', measure_inter_add_sdiff s hT, ← heq,
-      measure_inter_add_sdiff I hU]
-    exact hmass
-  have hupper : ∫⁻ x in I \ U, f x ∂μ ≤ c * μ (I \ U) :=
-    (setLIntegral_mono_ae (s := I \ U) aemeasurable_const (hle.mono fun _ h hx ↦ h hx.1)).trans_eq
-      (setLIntegral_const _ _)
-  rw [← lintegral_inter_add_sdiff f I hU, ← lintegral_inter_add_sdiff f s hT, hinter]
-  exact add_le_add le_rfl <| hupper.trans <| (mul_le_mul_right hdiff c).trans
-    (mul_measure_sdiff_toMeasurable_le_setLIntegral hge)
+    ∫⁻ x in I, f x ∂μ ≤ ∫⁻ x in s, f x ∂μ :=
+  setLIntegral_le_lintegral_of_restrict_le hfin
+    (Measure.restrict_mono_measure Measure.restrict_le_self I) (by simpa using hmass) hle
+    (ae_restrict_of_ae hge)
 
 /-- **Equality in the bathtub inequality.** If `I` and `s` are null-measurable sets of the same
 finite measure, `∫⁻ x in I, f x ∂μ ≠ ∞`, `f < c` almost everywhere on `I`, and `c ≤ f` almost

@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Probability.Moments.Covariance.Operator
 
 /-!
 # Isotropic position of a random vector
@@ -52,6 +53,8 @@ the affine map.
 
 * `TauCeti.isCenteredWithCovariance_sub_integral`: a square-integrable random vector minus its
   mean is centred, with covariance operator its centered covariance operator.
+* `TauCeti.IsCenteredWithCovariance.centeredCovariance_eq`: conversely, a centred random vector with
+  covariance operator `S` has centered covariance operator `S`.
 * `TauCeti.exists_affineEquiv_isCenteredWithCovariance_id_iff`: an affine bijection `T` with
   `T ∘ X` isotropic exists exactly when every nonzero coordinate of `X` has positive variance.
 * `TauCeti.IsCenteredWithCovariance.comp_affineEquiv_id_iff`: an affine bijection keeps an
@@ -111,6 +114,21 @@ theorem isCenteredWithCovariance_sub_integral {H : Type*} [NormedAddCommGroup H]
   integral_inner_mul_inner u v := by
     rw [ContinuousLinearMap.coe_coe, real_inner_comm, inner_centeredCovariance_apply P hY]
     simp_rw [real_inner_comm _ u, real_inner_comm _ v, mul_comm]
+
+/-- The centered covariance operator `TauCeti.centeredCovariance P Y` of a centred random element
+`Y` with covariance operator `S` is `S`. -/
+theorem IsCenteredWithCovariance.centeredCovariance_eq {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] [MeasurableSpace H] [BorelSpace H]
+    {Y : Ω → H} {S : H →ₗ[ℝ] H} (h : IsCenteredWithCovariance Y S P) :
+    (centeredCovariance P Y : H →ₗ[ℝ] H) = S := by
+  have h0 : ∫ ω, Y ω ∂P = 0 := by
+    by_cases hY : Integrable Y P
+    · exact integral_eq_zero_of_forall_integral_inner_eq_zero ℝ Y hY h.integral_inner
+    · exact integral_undef hY
+  refine LinearMap.ext fun v ↦ ext_inner_right ℝ fun u ↦ ?_
+  rw [ContinuousLinearMap.coe_coe, centeredCovariance_def]
+  simp only [h0, sub_zero]
+  rw [h.memLp.covarianceOperator_map_inner, h.integral_inner_mul_inner, ← h.isSymmetric]
 
 /-- **Isotropic position.** Under a probability measure, a square-integrable random vector `X` in
 a finite-dimensional space has an affine image `T ∘ X` that is centred with the identity as

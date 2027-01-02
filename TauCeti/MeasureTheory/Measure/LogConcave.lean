@@ -75,6 +75,8 @@ position, centred with the identity as covariance operator, which again has a lo
   with a log-concave Haar density has an exponential moment.
 * `MeasureTheory.Measure.HasLogConcaveDensity.memLp_id`: such a measure has moments of every
   finite order.
+* `MeasureTheory.Measure.HasLogConcaveDensity.essSup_rnDeriv_ne_top`: the density of such a measure
+  is essentially bounded.
 * `MeasureTheory.Measure.HasLogConcaveDensity.covarianceBilin_self_pos`: the covariance of a
   nonzero finite measure with a log-concave Haar density is positive definite.
 * `MeasureTheory.Measure.HasLogConcaveDensity.exists_affineEquiv_isCenteredWithCovariance_id`: a
@@ -421,6 +423,11 @@ theorem HasLogConcaveDensity.of_withDensity {f : E → ℝ≥0∞} (hf : Measura
     (hfc : LogConcave f) : (ρ.withDensity f).HasLogConcaveDensity ρ :=
   ⟨f, hf, hfc, rfl⟩
 
+/-- A measure with a log-concave density is absolutely continuous. -/
+theorem HasLogConcaveDensity.absolutelyContinuous (hμ : μ.HasLogConcaveDensity ρ) : μ ≪ ρ := by
+  obtain ⟨f, -, -, rfl⟩ := hμ
+  exact withDensity_absolutelyContinuous ρ f
+
 /-- Scaling a measure preserves the existence of a log-concave density. -/
 theorem HasLogConcaveDensity.smul (hμ : μ.HasLogConcaveDensity ρ) (c : ℝ≥0∞) :
     (c • μ).HasLogConcaveDensity ρ := by
@@ -603,6 +610,16 @@ theorem HasLogConcaveDensity.memLp_id [IsFiniteMeasure μ] (hμ : μ.HasLogConca
   lift p to NNReal using hp
   exact (memLp_norm_iff aestronglyMeasurable_id).1
     (ProbabilityTheory.memLp_of_mem_interior_integrableExpSet h0 p)
+
+/-- **The density of a finite log-concave measure is essentially bounded.** -/
+theorem HasLogConcaveDensity.essSup_rnDeriv_ne_top [IsFiniteMeasure μ]
+    (hμ : μ.HasLogConcaveDensity ρ) : essSup (μ.rnDeriv ρ) ρ ≠ ∞ := by
+  obtain ⟨f, hf, hfc, rfl⟩ := hμ
+  rw [essSup_congr_ae (rnDeriv_withDensity ρ hf)]
+  rcases eq_or_ne (∫⁻ x, f x ∂ρ) 0 with h0 | h0
+  · simp [ENNReal.essSup_eq_zero_iff.2 ((lintegral_eq_zero_iff hf).1 h0)]
+  · exact ne_top_of_le_ne_top
+      (hfc.iSup_ne_top h0 (isFiniteMeasure_withDensity_iff.1 inferInstance)) essSup_le_iSup
 
 end MeasureTheory.Measure
 

@@ -46,6 +46,10 @@ sum of squares of a linear model are in `TauCeti.Statistics.LinearModel.Residual
   `TauCeti.IsCenteredWithCovariance.covariance_inner_add`,
   `TauCeti.IsCenteredWithCovariance.variance_inner_add`: means, covariances and variances of the
   coordinates of `μ + ε`, and the mean of an affine function of `μ + ε`.
+* `TauCeti.IsCenteredWithCovariance.of_covariance_eq`: a vector of centred coordinates with
+  covariance matrix `C` has covariance operator `Matrix.toEuclideanLin C`;
+  `TauCeti.IsCenteredWithCovariance.of_pairwise_covariance_eq_zero`: a vector of pairwise
+  uncorrelated coordinates of mean `0` and variance `v` has covariance operator `v • id`.
 * `TauCeti.IsCenteredWithCovariance.comp`: a linear image `B ε` is centred with covariance
   operator `B S B†`.
 * `TauCeti.IsCenteredWithCovariance.comp_linearIsometryEquiv`: a surjective linear isometry
@@ -346,6 +350,35 @@ theorem isCenteredWithCovariance_iff_covarianceBilin [IsFiniteMeasure P] :
     refine ⟨hε, fun u ↦ ?_, fun u v ↦ ?_⟩
     · rw [integral_inner (hε.integrable one_le_two), h0, inner_zero_right]
     · rw [← hcov hε h0, hS]
+
+/-- A random vector of `EuclideanSpace ℝ ι` whose coordinates are square integrable with mean `0`
+and covariance matrix `C` is centred with covariance operator the linear map of `C`. -/
+theorem IsCenteredWithCovariance.of_covariance_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [IsFiniteMeasure P] {X : ι → Ω → ℝ} {C : Matrix ι ι ℝ} (hX : ∀ i, MemLp (X i) 2 P)
+    (h0 : ∀ i, ∫ ω, X i ω ∂P = 0) (hcov : ∀ i j, cov[X i, X j; P] = C i j) :
+    IsCenteredWithCovariance (fun ω ↦ WithLp.toLp 2 fun i ↦ X i ω) (Matrix.toEuclideanLin C) P := by
+  refine isCenteredWithCovariance_iff_covarianceBilin.2 ⟨MemLp.of_eval_piLp hX, ?_, fun u w ↦ ?_⟩
+  · ext i
+    rw [eval_integral_piLp fun i ↦ (hX i).integrable one_le_two]
+    exact h0 i
+  · rw [covarianceBilin_apply_pi hX]
+    simp [hcov, PiLp.inner_apply, Matrix.mulVec, dotProduct, Finset.mul_sum, mul_comm,
+      mul_left_comm]
+
+/-- A random vector of `EuclideanSpace ℝ ι` whose coordinates are square integrable and pairwise
+uncorrelated, with mean `0` and the same variance `v`, is centred with covariance operator
+`v • id`. Independent coordinates are the main example. -/
+theorem IsCenteredWithCovariance.of_pairwise_covariance_eq_zero {ι : Type*} [Fintype ι]
+    [IsFiniteMeasure P] {X : ι → Ω → ℝ} {v : ℝ} (hX : ∀ i, MemLp (X i) 2 P)
+    (h0 : ∀ i, ∫ ω, X i ω ∂P = 0) (hv : ∀ i, Var[X i; P] = v)
+    (hcov : Pairwise fun i j ↦ cov[X i, X j; P] = 0) :
+    IsCenteredWithCovariance (fun ω ↦ WithLp.toLp 2 fun i ↦ X i ω) (v • LinearMap.id) P := by
+  classical
+  have h := IsCenteredWithCovariance.of_covariance_eq (C := v • 1) hX h0 fun i j ↦ by
+    rcases eq_or_ne i j with rfl | hij
+    · simp [covariance_self (hX i).aemeasurable, hv]
+    · simp [hcov hij, hij]
+  rwa [map_smul, Matrix.toLpLin_one] at h
 
 omit [CompleteSpace F] in
 /-- Being centred with covariance operator `S` depends only on the law: an almost everywhere

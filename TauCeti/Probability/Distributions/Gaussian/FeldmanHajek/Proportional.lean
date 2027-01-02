@@ -137,7 +137,7 @@ theorem equivalent_map_add_iff (μ : Measure H) [IsGaussian μ] (h : H) :
       (h ∉ (centeredCovariance μ id).sqrtRange → μ.map (· + h) ⟂ₘ μ) := by
   have hmeas : Measurable (· + h : H → H) := measurable_add_const h
   have hC : centeredCovariance (μ.map (· + h)) id = centeredCovariance μ id := by
-    rw [centeredCovariance_map μ aestronglyMeasurable_id hmeas.aemeasurable]
+    rw [centeredCovariance_map μ aemeasurable_id hmeas.aemeasurable]
     exact centeredCovariance_add_const μ id h
   have hmean : ∫ x, x ∂(μ.map (· + h)) - ∫ x, x ∂μ = h := by
     rw [integral_map (f := fun x ↦ x) hmeas.aemeasurable aestronglyMeasurable_id,
@@ -162,7 +162,7 @@ theorem equivalent_map_smul_iff (μ : Measure H) [IsGaussian μ] (hμ : ∫ x, x
   have : IsGaussian (μ.map (c • ·)) := TauCeti.Probability.isGaussian_map_smul c
   have hmeas : Measurable (c • · : H → H) := measurable_const_smul c
   have hC : centeredCovariance (μ.map (c • ·)) id = c ^ 2 • centeredCovariance μ id := by
-    rw [centeredCovariance_map μ aestronglyMeasurable_id hmeas.aemeasurable]
+    rw [centeredCovariance_map μ aemeasurable_id hmeas.aemeasurable]
     exact centeredCovariance_const_smul μ aemeasurable_id c
   have key : (μ.map (c • ·) ≪ μ ∧ μ ≪ μ.map (c • ·)) ↔ c = 1 ∨ c = -1 := by
     rw [and_comm]

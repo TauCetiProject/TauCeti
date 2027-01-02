@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Function.EssSup.RNDeriv
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
@@ -229,14 +230,15 @@ theorem _root_.TauCeti.MeasureTheory.ae_norm_neg_toReal_rnDeriv_smul_le_of_le_sm
 
 /-- **The essential supremum of a density is the least domination constant.** For `ν` σ-finite
 and `μ ≪ ν` admitting a Lebesgue decomposition with respect to `ν`, the `L^∞(ν)` norm of the
-Radon–Nikodym derivative `dμ/dν` is at most `c` exactly when `μ ≤ c • ν`. -/
+Radon–Nikodym derivative `dμ/dν` is at most `c` exactly when `μ ≤ c • ν`. The domination of `μ` by
+the essential supremum itself, `MeasureTheory.Measure.AbsolutelyContinuous.le_essSup_rnDeriv_smul`,
+does not need `ν` to be σ-finite. -/
 theorem eLpNorm_rnDeriv_top_le_iff {μ ν : Measure α} [SigmaFinite ν] [μ.HaveLebesgueDecomposition ν]
     (h : μ ≪ ν) {c : ℝ≥0∞} : eLpNorm (μ.rnDeriv ν) ∞ ν ≤ c ↔ μ ≤ c • ν := by
   rw [eLpNorm_exponent_top (μ.measurable_rnDeriv ν).aestronglyMeasurable]
   simp only [eLpNormEssSup_eq_essSup_eNorm, eNorm_eq_self]
   refine ⟨fun hc ↦ ?_, fun hle ↦ ?_⟩
-  · rw [← withDensity_rnDeriv_eq μ ν h, ← withDensity_const]
-    exact withDensity_mono ((ENNReal.ae_le_essSup _).mono fun x hx ↦ hx.trans hc)
+  · exact h.le_essSup_rnDeriv_smul.trans (by gcongr)
   · exact essSup_le_of_ae_le c (rnDeriv_le_of_le_smul hle)
 
 /-- The Radon-Nikodym derivative is monotone in the measure: if `μ₁ ≤ μ₂` for σ-finite `μ₂`
