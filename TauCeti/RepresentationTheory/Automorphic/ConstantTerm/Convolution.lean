@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
-import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Measure.QuasiMeasurePreserving
 
 /-!
@@ -39,7 +38,7 @@ constant term of `φ`. As `φ_N` is left `N`-invariant, this is zero
 public section
 
 open MeasureTheory Measure Function Set
-open scoped ENNReal Pointwise
+open scoped Pointwise
 
 namespace Subgroup
 
@@ -50,42 +49,6 @@ variable {𝒢 : Type*} [Group 𝒢] [TopologicalSpace 𝒢] [IsTopologicalGroup
   {lam : Measure N} [lam.IsHaarMeasure]
   {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V]
   {f : 𝒢 → 𝕜} {φ : 𝒢 → V}
-
-omit [LocallyCompactSpace 𝒢] [T2Space 𝒢] [LocallyCompactSpace N] [NormedSpace ℝ V] in
-/-- If `ρ` is a probability measure on `N` carried by a compact set `C`, then `(n, y) ↦ f y • φ (n *
-x * y)` is integrable for `f` continuous of compact support and `φ` strongly measurable and locally
-integrable: only the values of `φ` on the compact set `C * x * tsupport f` matter. -/
-private theorem integrable_prod_smul_comp_mul_mul (hf : Continuous f) (hc : HasCompactSupport f)
-    (hφ : StronglyMeasurable φ) (hφi : LocallyIntegrable φ μ) {C : Set N} (hC : IsCompact C)
-    {ρ : Measure N} [IsProbabilityMeasure ρ] (hρC : ∀ᵐ n ∂ρ, n ∈ C) (x : 𝒢) :
-    Integrable (fun p : N × 𝒢 ↦ f p.2 • φ (p.1 * x * p.2)) (ρ.prod μ) := by
-  obtain ⟨M, hM⟩ := hf.bounded_above_of_compact_support hc
-  have hfm : StronglyMeasurable fun p : N × 𝒢 ↦ f p.2 • φ (p.1 * x * p.2) :=
-    (hf.stronglyMeasurable.comp_measurable measurable_snd).smul
-      (hφ.comp_measurable (by fun_prop))
-  refine ⟨hfm.aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_eNorm, lintegral_prod_symm' _ hfm.eNorm]
-  have hCx : IsCompact ((fun n : N ↦ (n : 𝒢) * x) '' C * tsupport f) :=
-    (hC.image (by fun_prop)).mul hc
-  calc ∫⁻ y, ∫⁻ n : N, ‖f y • φ (n * x * y)‖ₑ ∂ρ ∂μ
-      = ∫⁻ y in tsupport f, ∫⁻ n : N, ‖f y • φ (n * x * y)‖ₑ ∂ρ ∂μ :=
-        (setLIntegral_eq_of_support_subset <| support_subset_iff'.2 fun y hy ↦ by
-          simp [image_eq_zero_of_notMem_tsupport hy]).symm
-    _ ≤ ∫⁻ y in tsupport f, ∫⁻ n : N, ENNReal.ofReal M * ‖φ (n * x * y)‖ₑ ∂ρ ∂μ := by
-        gcongr with y n
-        rw [eNorm_smul, ← ofReal_norm]
-        gcongr
-        exact hM y
-    _ = ENNReal.ofReal M * ∫⁻ y in tsupport f, ∫⁻ n : N, ‖φ (n * x * y)‖ₑ ∂ρ ∂μ := by
-        simp_rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    _ ≤ ENNReal.ofReal M *
-        ∫⁻ y in (fun n : N ↦ (n : 𝒢) * x) '' C * tsupport f, ‖φ y‖ₑ ∂μ := by
-        refine mul_le_mul_right ?_ _
-        simpa using setLIntegral_lintegral_mul_left_le (ρ := ρ) μ
-          (φ := fun n : N ↦ (n : 𝒢) * x) (by fun_prop)
-          (hρC.mono fun n hn ↦ mem_image_of_mem _ hn) (tsupport f) hφ.eNorm
-    _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-        (hφi.integrableOn_isCompact hCx).hasFiniteIntegral
 
 /-- `Subgroup.constantTerm_integral_smul_comp_mul_eq_zero` for strongly measurable `φ`. -/
 private theorem constantTerm_integral_smul_comp_mul_eq_zero_of_stronglyMeasurable
@@ -105,8 +68,20 @@ private theorem constantTerm_integral_smul_comp_mul_eq_zero_of_stronglyMeasurabl
         (hφ.comp_measurable (by fun_prop)))
   rw [hρ hm.measurable fun γ hγ x ↦ by simp only [mul_assoc, hinv γ hγ], Pi.zero_apply]
   -- The integrals over `𝒢` and `C` can be exchanged, as `φ` is integrable on `C * x * tsupport f`.
-  have hint : Integrable (fun p : N × 𝒢 ↦ f p.2 • φ (p.1 * x * p.2)) (ρ.prod μ) :=
-    integrable_prod_smul_comp_mul_mul N μ hf hc hφ hφi hC hρC x
+  have hint : Integrable (fun p : N × 𝒢 ↦ f p.2 • φ (p.1 * x * p.2)) (ρ.prod μ) := by
+    obtain ⟨M, hM⟩ := hf.bounded_above_of_compact_support hc
+    have hK : IsCompact ((fun n : N ↦ (n : 𝒢) * x) '' C * tsupport f) :=
+      (hC.image (by fun_prop)).mul hc
+    have hshear : MeasurePreserving (fun p : N × 𝒢 ↦ (p.1, (p.1 : 𝒢) * x * p.2)) (ρ.prod μ)
+        (ρ.prod μ) := (MeasurePreserving.id ρ).skew_product (by fun_prop)
+      (.of_forall fun n ↦ map_mul_left_eq_self μ (n * x))
+    refine ((hshear.integrable_comp_of_integrable (((integrable_indicator_iff hK.measurableSet).2
+      (hφi.integrableOn_isCompact hK)).comp_snd ρ)).bdd_smul M
+        (hf.comp continuous_snd).aestronglyMeasurable (.of_forall fun p ↦ hM p.2)).congr ?_
+    filter_upwards [quasiMeasurePreserving_fst.ae hρC] with p hp
+    by_cases hy : p.2 ∈ tsupport f
+    · simp [indicator_of_mem (mul_mem_mul (mem_image_of_mem (fun n : N ↦ (n : 𝒢) * x) hp) hy)]
+    · simp [image_eq_zero_of_notMem_tsupport hy]
   rw [integral_integral_swap hint]
   have hN (y : 𝒢) : ∫ n, f y • φ (n * x * y) ∂ρ = f y • Γ.constantTerm N φ (x * y) := by
     rw [integral_smul, hρ hφ.measurable hinv]
