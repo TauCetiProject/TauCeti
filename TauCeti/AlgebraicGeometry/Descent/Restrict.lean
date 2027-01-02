@@ -8,7 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 public import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 public import TauCeti.AlgebraicGeometry.Pullback.Carrier
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Fpqc descent over an open of the base, and off a family of sections
@@ -36,6 +39,13 @@ already finite étale off those sections
 statement for geometric integrality, with no open restriction, is the descent instance
 `AlgebraicGeometry.GeometricallyIntegral.descendsAlong_surjective`.
 
+For `q : Y ⟶ S`, an open `U` of `Y` and `t : S' ⟶ S`, the base change `U_{S'} ⟶ Y_{S'}` of the
+inclusion of `U` is an open immersion onto the preimage of `U`. So a property respecting
+isomorphisms holds for the base change of `f : X ⟶ Y_{S'}` to `U_{S'}` exactly when it holds for
+the restriction of `f` over the preimage of `U`
+(`AlgebraicGeometry.pullback_snd_mapSnd_iff_morphismRestrict`). This translates between the two
+ways of saying that a morphism to a base change is, say, étale over an open of the original scheme.
+
 ## Main results
 
 * `CategoryTheory.IsPullback.morphismRestrict_preimage_iff`: `f'` has `P` over `πY⁻¹ U` iff `f`
@@ -44,6 +54,8 @@ statement for geometric integrality, with no open restriction, is the descent in
   sections iff `f` has `P` off the original sections.
 * `CategoryTheory.IsPullback.isFinite_and_etale_morphismRestrict_iff_of_sections`: the case of
   finite étale morphisms.
+* `AlgebraicGeometry.pullback_snd_mapSnd_iff_morphismRestrict`: base change to `U_{S'}` is
+  restriction over the preimage of `U`.
 
 ## References
 
@@ -126,3 +138,25 @@ theorem isFinite_and_etale_morphismRestrict_iff_of_sections
     (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) ⟨⟨‹_›, ‹_›⟩, ‹_›⟩ H hs hs' w hU hU'
 
 end CategoryTheory.IsPullback
+
+namespace AlgebraicGeometry
+
+open CategoryTheory Limits
+
+/-- **Base change to an open is restriction over its preimage.** Let `q : Y ⟶ S`, let `U` be an
+open of `Y` and `t : S' ⟶ S`. For a morphism `f : X ⟶ Y_{S'}` to the base change of `Y`, a property
+`P` respecting isomorphisms holds for the base change of `f` along `U_{S'} ⟶ Y_{S'}` iff it holds
+for the restriction of `f` over the preimage of `U` in `Y_{S'}`. -/
+theorem pullback_snd_mapSnd_iff_morphismRestrict (P : MorphismProperty Scheme.{u}) [P.RespectsIso]
+    {S S' X Y : Scheme.{u}} (t : S' ⟶ S) (q : Y ⟶ S) (U : Y.Opens) (f : X ⟶ pullback t q) :
+    P (pullback.snd f (pullback.mapSnd t q (U.ι ≫ q) U.ι rfl)) ↔
+      P (f ∣_ pullback.snd t q ⁻¹ᵁ U) := by
+  -- `U_{S'} ⟶ Y_{S'}` is the base change of `U ⟶ Y` along `Y_{S'} ⟶ Y`, so its range is the
+  -- preimage of `U`.
+  have hU : pullback.snd t q ⁻¹ᵁ U = (pullback.mapSnd t q (U.ι ≫ q) U.ι rfl).opensRange := by
+    rw [← Scheme.preimage_opensRange_of_isPullback (isPullback_mapSnd_snd U.ι q rfl t).flip,
+      Scheme.Opens.opensRange_ι]
+  rw [hU]
+  exact (P.arrow_mk_iso_iff (morphismRestrictOpensRange f _)).symm
+
+end AlgebraicGeometry
