@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyNonneg
 public import TauCeti.LinearAlgebra.Matrix.LU
 
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.DesnanotJacobi
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
 
@@ -17,9 +19,9 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
 If `A` is a totally nonnegative square matrix over a strictly ordered commutative ring and
 `det A ≠ 0`, then every principal minor of `A` is strictly positive. For the leading principal
 minors this is Cryer's lemma, the basic nonsingularity step for the Gauss / bidiagonal
-factorization of invertible totally nonnegative matrices (Cryer 1973, 1976). It shows that Gaussian
-elimination on such a matrix needs no row exchanges; the result for all principal minors shows that
-the same holds after any simultaneous reordering of the rows and columns.
+factorization of invertible totally nonnegative matrices (Cryer 1973, 1976). Over a field, it shows
+that Gaussian elimination on such a matrix needs no row exchanges, and the result for all principal
+minors shows that the same holds after any simultaneous reordering of the rows and columns.
 
 ## Main results
 
@@ -84,16 +86,10 @@ private theorem det_submatrix_succAbove_last_pos {R : Type*} [CommRing R] [Parti
     hA (Fin.strictMono_succAbove a) (Fin.strictMono_succAbove b)
   refine lt_of_le_of_ne' (hnonneg L L) ?_
   intro hL
-  obtain ⟨i, hi⟩ : ∃ i : Fin (n + 2), (A.submatrix i.succAbove L.succAbove).det ≠ 0 := by
-    by_contra! hzero
-    apply hdet
-    rw [det_succ_column A L]
-    exact Finset.sum_eq_zero fun i _ => by simp [hzero i]
-  obtain ⟨j, hj⟩ : ∃ j : Fin (n + 2), (A.submatrix L.succAbove j.succAbove).det ≠ 0 := by
-    by_contra! hzero
-    apply hdet
-    rw [det_succ_row A L]
-    exact Finset.sum_eq_zero fun j _ => by simp [hzero j]
+  obtain ⟨i, hi⟩ := exists_det_submatrix_succAbove_ne_zero_of_det_ne_zero hdet L
+  obtain ⟨j, hj⟩ := exists_det_submatrix_succAbove_ne_zero_of_det_ne_zero (A := Aᵀ)
+    (by rwa [det_transpose]) L
+  rw [← transpose_submatrix, det_transpose] at hj
   have hle := hA.det_submatrix_succAbove_mul_le (Fin.le_last i) (Fin.le_last j)
   rw [hL, mul_zero] at hle
   exact hle.not_gt (mul_pos (lt_of_le_of_ne' (hnonneg i L) hi) (lt_of_le_of_ne' (hnonneg L j) hj))
@@ -149,15 +145,12 @@ private theorem exists_le_det_submatrix_succAbove_ne_zero {R : Type*} [CommRing 
     rw [hadj i (not_lt.1 fun h ↦ hi ⟨⟨i, h⟩, by simp, rfl⟩), zero_mul]
   let v : Fin k → R := fun i ↦ adjugate A k (i.castLE hk)
   let B := A.leadingBlock k hk
-  have hv : v ᵥ* B = 0 := by
-    ext j
+  have hv (j : Fin k) : ∑ i, Bᵀ j i • v i = 0 := by
     have hj : k ≠ j.castLE hk := fun h ↦ j.is_lt.ne' (congrArg Fin.val h)
-    simpa [v, B, vecMul, dotProduct, adjugate_mul, one_apply_ne hj] using hsum (j.castLE hk)
+    simpa [v, B, mul_comm, adjugate_mul, one_apply_ne hj] using hsum (j.castLE hk)
   -- The leading block has positive determinant by Cryer's lemma, so `v = 0`.
   have hBv (i : Fin k) : B.det * v i = 0 := by
-    have h := congrArg (· ᵥ* adjugate B) hv
-    simp only [vecMul_vecMul, mul_adjugate, vecMul_smul, vecMul_one, zero_vecMul] at h
-    simpa using congrFun h i
+    simpa only [det_transpose, smul_eq_mul] using det_smul_eq_zero_of_sum_smul_eq_zero Bᵀ hv i
   have hv0 (i : Fin k) : adjugate A k (i.castLE hk) = 0 := by
     have hm : 0 ≤ (A.submatrix (i.castLE hk).succAbove k.succAbove).det :=
       hA (Fin.strictMono_succAbove _) (Fin.strictMono_succAbove _)
@@ -214,15 +207,17 @@ theorem IsTotallyNonneg.det_submatrix_self_pos {ι κ R : Type*} [Fintype ι] [D
       · obtain ⟨k, hk⟩ := not_forall.1 hsurj
         choose g' hg' using fun a ↦ Fin.exists_succAbove_eq (fun h ↦ hk ⟨a, h⟩ : g a ≠ k)
         obtain rfl : k.succAbove ∘ g' = g := funext hg'
-        exact ih (hB.submatrix (Fin.strictMono_succAbove k) (Fin.strictMono_succAbove k))
-          (det_submatrix_succAbove_self_pos hB hBdet k).ne' hg.of_comp
+        simpa only [submatrix_submatrix] using
+          ih (hB.submatrix (Fin.strictMono_succAbove k) (Fin.strictMono_succAbove k))
+            (det_submatrix_succAbove_self_pos hB hBdet k).ne' (g := g') hg.of_comp
   let e := Fintype.orderIsoFinOfCardEq ι rfl
   have h := key _ (hA.submatrix e.strictMono e.strictMono)
     (by rwa [← det_submatrix_equiv_self e.toEquiv A] at hdet) (e.symm.injective.comp hf)
   simpa [Function.comp_def] using h
 
-/-- Invertibility is needed in `Matrix.IsTotallyNonneg.det_submatrix_self_pos`: the matrix
-`!![0, 0; 0, 1]` is totally nonnegative, and its leading principal minor of order `1` is `0`. -/
+/-- The hypothesis `det A ≠ 0` cannot be dropped in `Matrix.IsTotallyNonneg.det_submatrix_self_pos`:
+the matrix `!![0, 0; 0, 1]` is totally nonnegative, and its leading principal minor of order `1`
+is `0`. -/
 example : (!![0, 0; 0, 1] : Matrix (Fin 2) (Fin 2) ℤ).IsTotallyNonneg ∧
     ((!![0, 0; 0, 1] : Matrix (Fin 2) (Fin 2) ℤ).leadingBlock 1 (by decide)).det = 0 := by
   refine ⟨?_, by simp⟩
