@@ -27,9 +27,11 @@ public section
 
 open Complex Filter Set
 
-namespace TauCeti.PrimitiveDirichletCharacter
+namespace TauCeti
 
 open LFunctions
+
+namespace PrimitiveDirichletCharacter
 
 /-- The first Riesz remainder of the conductor-one character equals the sum over the
 nontrivial zeros of zeta, the strictly negative trivial-zero correction, and `log (2π)`.
@@ -55,18 +57,9 @@ in the explicit formula. -/
 theorem exists_norm_rieszRemainder_one_le_rpow {σ : ℝ}
     (hσ : ZeroFreeRightOf σ riemannZeta) :
     ∃ C : ℝ, ∀ y ≥ 1, ‖(1 : PrimitiveDirichletCharacter).rieszRemainder y‖ ≤ C * y ^ max σ 0 := by
-  have hz (ρ : ℂ) (hρ : zetaEntireCompletion ρ = 0) : ρ.re ≤ σ := by
-    have hstrip := re_mem_Ioo_of_zetaEntireCompletion_eq_zero hρ
-    have h₀ := Complex.ne_zero_of_re_pos hstrip.1
-    have h₁ : ρ ≠ 1 := by rintro rfl; simpa using hstrip.2
-    have hζ : riemannZeta ρ = 0 := by
-      rw [zetaEntireCompletion_eq_mul h₀ h₁, mul_eq_zero] at hρ
-      have hΛ := hρ.resolve_left (mul_ne_zero h₀ (sub_ne_zero.mpr h₁))
-      rw [riemannZeta_def_of_ne_zero h₀, hΛ, zero_div]
-    exact not_lt.mp fun h ↦ (zeroFreeRightOf_riemannZeta_iff.mp hσ ρ h) hζ
-  obtain ⟨D, hD⟩ := exists_norm_rieszGammaCorrection_le (a := 2) (d := 2)
+  have hz := re_le_of_zetaEntireCompletion_eq_zero hσ
+  obtain ⟨D, hD₀, hD⟩ := exists_norm_rieszGammaCorrection_le (a := 2) (d := 2)
     (by norm_num) (by norm_num)
-  have hD₀ : 0 ≤ D := (norm_nonneg _).trans (by simpa using hD 1 le_rfl)
   let C := ∑' ρ : (MeromorphicOn.divisor zetaEntireCompletion univ).support,
     ‖((MeromorphicOn.divisor zetaEntireCompletion univ ρ).toNat : ℂ) / (ρ * (1 - ρ))‖
   refine ⟨C + D + ‖(Real.log (2 * Real.pi) : ℂ)‖, fun y hy ↦ ?_⟩
@@ -97,4 +90,6 @@ theorem hasWindows_rieszRemainder_one_of_riemannHypothesis (hRH : RiemannHypothe
     simpa only [max_eq_left (by norm_num : (0 : ℝ) ≤ 1 / 2)] using hC y hy
   exact hasWindows_rpow_bound_of_eventually_le h (by linarith) L
 
-end TauCeti.PrimitiveDirichletCharacter
+end PrimitiveDirichletCharacter
+
+end TauCeti

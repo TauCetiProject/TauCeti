@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Meromorphic.Counting.Basic
+public import TauCeti.Analysis.Meromorphic.ZeroFree
 public import TauCeti.NumberTheory.LFunctions.Data.RiemannZeta
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Basic
 
@@ -256,5 +257,11 @@ theorem zeroCount_zetaEntireCompletion_eq_riemannZeta {R : Set ℂ}
     zeroCount zetaEntireCompletion Set.univ R = zeroCount riemannZeta Set.univ R :=
   zeroCount_congr_divisor_toNat fun s hs ↦
     toNat_divisor_zetaEntireCompletion_eq_riemannZeta (hR s hs)
+
+/-- A zero-free half-plane for zeta also excludes zeros of its entire completion. -/
+theorem re_le_of_zetaEntireCompletion_eq_zero {σ : ℝ} (hσ : ZeroFreeRightOf σ riemannZeta)
+    (ρ : ℂ) (hρ : zetaEntireCompletion ρ = 0) : ρ.re ≤ σ := by
+  have hζ := (zetaEntireCompletion_eq_zero_iff.mp hρ).1
+  exact not_lt.mp fun h ↦ (zeroFreeRightOf_riemannZeta_iff.mp hσ ρ h) hζ
 
 end TauCeti.LFunctions

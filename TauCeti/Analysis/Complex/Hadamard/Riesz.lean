@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import TauCeti.Analysis.Complex.Hadamard.OrderOne
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Complex.Riesz.Geometric
 
 /-!
 # The zero contribution for the first Riesz kernel
@@ -221,5 +222,54 @@ theorem OrderLE.mul_integral_rieszZeroSeries_mul_cpow (h : OrderLE f 1)
       logDeriv f 0 + s * (logDeriv f 1 - logDeriv f 0) - logDeriv f s :=
   ((h.hasSum_integral_rieszZeroSeries_mul_cpow hf (by norm_num) hσ hs).mul_left _).unique
     (h.hasSum_riesz_divisor_logDeriv hf h0 h1 fun hfs ↦ hs.not_ge (hσ s hfs))
+
+end TauCeti
+
+/-!
+## A geometric second difference of the first Riesz zero series
+
+At the points `x, xr, xr²` the coefficients `r, -(1 + r), 1` annihilate every
+affine function. On a complex power with `Re ρ ≤ 1` they give the factor
+`(r^ρ - 1) (r^ρ - r)`. Dividing by the two denominators of the Riesz kernel
+leaves two factors bounded by `4 / (T + |Im ρ|)`, up to a factor `r ≤ 2`,
+where `r - 1 ≤ 1 / T`. In particular, there is no singular weight at low zeros.
+
+For the additive second difference method in the study of prime gaps, see
+A. Dudek, *On the Riemann hypothesis and the difference between primes*, §2.
+-/
+
+namespace TauCeti
+
+/-- If the zeros up to any finite cutoff have total inverse square weight at most
+`B` at scale `T`, a geometric second difference at relative step at most `1 / T`
+costs at most `32 x^σ B`. The real parts of the zeros are bounded by both `σ` and one. -/
+theorem OrderLE.norm_rieszZeroSeries_geometricSecondDiff_le {f : ℂ → ℂ} {A σ : ℝ}
+    (ho : OrderLE f A) (hA : A < 2) (hf : Differentiable ℂ f)
+    (h₁ : ∀ z, f z = 0 → z.re ≤ 1) (hσ : ∀ z, f z = 0 → z.re ≤ σ)
+    {x r T B : ℝ} (hx : 1 ≤ x) (hr : 1 ≤ r) (hr₂ : r ≤ 2) (hT : 0 < T)
+    (hstep : T * (r - 1) ≤ 1)
+    (hB : ∀ S : Finset ℂ, (∀ z ∈ S, f z = 0) →
+      ∑ z ∈ S, ((MeromorphicOn.divisor f univ z).toNat : ℝ) / (T + |z.im|) ^ 2 ≤ B) :
+    ‖rieszZeroSeries f (x * r * r) - (1 + r : ℂ) * rieszZeroSeries f (x * r) +
+      (r : ℂ) * rieszZeroSeries f x‖ ≤ 32 * x ^ σ * B := by
+  classical
+  have _hx₀ := zero_lt_one.trans_le hx
+  have hxr := one_le_mul_of_one_le_of_one_le hx hr
+  have hs (y : ℝ) (hy : 1 ≤ y) := (ho.summable_norm_rieszZeroSeries hf hA h₁ hy).of_norm.hasSum
+  have hsum := ((hs (x * r * r) (one_le_mul_of_one_le_of_one_le hxr hr)).sub
+    ((hs (x * r) hxr).mul_left (1 + r : ℂ))).add ((hs x hx).mul_left (r : ℂ))
+  simp only [rieszZeroSeries_def]
+  refine le_of_tendsto hsum.norm (Eventually.of_forall fun s ↦ ?_)
+  have h := hB (s.image Subtype.val) (by
+    intro z hz
+    obtain ⟨ρ, _, rfl⟩ := Finset.mem_image.mp hz
+    exact (hf.analyticAt _).apply_eq_zero_of_divisor_ne_zero ρ.prop)
+  rw [Finset.sum_image (fun _ _ _ _ he ↦ Subtype.ext he)] at h
+  refine (norm_sum_le ..).trans ?_
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ 32 * x ^ σ))
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun z _ ↦ ?_
+  have hz := (hf.analyticAt _).apply_eq_zero_of_divisor_ne_zero z.prop
+  exact norm_riesz_geometric_term_le _ hx hr hr₂ hT hstep (h₁ _ hz) (hσ _ hz)
 
 end TauCeti

@@ -54,11 +54,11 @@ theorem continuousOn_dedekindZetaRieszGammaCorrection :
 /-- The negative gamma contribution is bounded in norm by a constant times `1/y` for `y ≥ 1`. -/
 theorem exists_norm_dedekindZetaRieszGammaCorrection_le :
     ∃ C : ℝ, ∀ y ≥ 1, ‖dedekindZetaRieszGammaCorrection K y‖ ≤ C * y ^ (-1 : ℝ) := by
-  obtain ⟨A, hA⟩ := exists_norm_rieszGammaCorrection_le zero_lt_two zero_lt_two
-  obtain ⟨B, hB⟩ := exists_norm_rieszGammaCorrection_le zero_lt_one zero_lt_one
-  refine ⟨nrRealPlaces K * |A| + nrComplexPlaces K * B, fun y hy ↦ ?_⟩
-  have hR : ‖rieszGammaCorrection 2 2 y‖ ≤ |A| * y ^ (-1 : ℝ) := by
-    refine (hA y hy).trans (mul_le_mul (le_abs_self A) ?_ (by positivity) (abs_nonneg A))
+  obtain ⟨A, hA₀, hA⟩ := exists_norm_rieszGammaCorrection_le zero_lt_two zero_lt_two
+  obtain ⟨B, -, hB⟩ := exists_norm_rieszGammaCorrection_le zero_lt_one zero_lt_one
+  refine ⟨nrRealPlaces K * A + nrComplexPlaces K * B, fun y hy ↦ ?_⟩
+  have hR : ‖rieszGammaCorrection 2 2 y‖ ≤ A * y ^ (-1 : ℝ) := by
+    refine (hA y hy).trans (mul_le_mul_of_nonneg_left ?_ hA₀)
     exact Real.rpow_le_rpow_of_exponent_le hy (by norm_num)
   rw [dedekindZetaRieszGammaCorrection_def, add_mul]
   refine (norm_add_le ..).trans (add_le_add ?_ ?_)

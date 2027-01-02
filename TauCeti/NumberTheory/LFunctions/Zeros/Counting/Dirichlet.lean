@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Dirichlet.Zeros
 import TauCeti.NumberTheory.LFunctions.Zeros.Counting.CappedReciprocal
+import TauCeti.NumberTheory.LFunctions.Zeros.Counting.InverseSquare
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Window
 
 /-!
@@ -166,5 +167,18 @@ theorem exists_finsum_analyticOrderNatAt_LFunction_mul_min_inv_norm_le :
   exact hbound χ hχ T hfinite.toFinset fun z hz ↦
     let hz' := (hfinite.mem_toFinset.mp hz).2
     ⟨Ioo_subset_Icc_self hz'.1, hz'.2⟩
+
+/-- Inverse square weights at scale `T` for the zeros of a primitive Dirichlet L-function.
+The constant is uniform in the character, its conductor and the finite subset of the strip. -/
+theorem exists_sum_analyticOrderNatAt_LFunction_div_add_abs_im_sq_le :
+    ∃ C > (0 : ℝ), ∀ {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N), χ.IsPrimitive →
+      ∀ {T : ℝ}, 2 ≤ T → ∀ (S : Finset ℂ), (∀ ρ ∈ S, ρ.re ∈ Set.Icc 0 1) →
+        ∑ ρ ∈ S, (analyticOrderNatAt χ.LFunction ρ : ℝ) / (T + |ρ.im|) ^ 2 ≤
+          C * ((1 + Real.log (N * T)) / T) := by
+  obtain ⟨A, hA, ha⟩ := exists_sum_analyticOrderNatAt_LFunction_le_mul_log
+  refine ⟨4 * A, by positivity, fun {N} _ χ hχ {T} hT S hS ↦ ?_⟩
+  refine sum_div_add_abs_im_sq_le_of_band_le _ hT (Nat.one_le_cast.mpr NeZero.one_le)
+    (fun _ _ ↦ Nat.cast_nonneg _) fun t V hV h ↦ ?_
+  exact ha χ hχ t V fun ρ hρ ↦ ⟨hS ρ (hV hρ), h ρ hρ⟩
 
 end TauCeti

@@ -69,8 +69,7 @@ theorem exists_norm_rieszRemainder_le_of_zeroFreeRightOf (χ : PrimitiveDirichle
   let m : ℂ := (meromorphicOrderAt χ.character.LFunction 0).untop₀
   have hne := (character_eq_one_iff χ).not.mpr hχ
   have ha : 0 < a := χ.character.gammaPoleOffset_pos
-  obtain ⟨B, hB⟩ := exists_norm_rieszGammaCorrection_le ha (by norm_num : (0 : ℝ) < 2)
-  have hB₀ : 0 ≤ B := by simpa using (norm_nonneg _).trans (hB 1 le_rfl)
+  obtain ⟨B, hB₀, hB⟩ := exists_norm_rieszGammaCorrection_le ha (by norm_num : (0 : ℝ) < 2)
   refine ⟨A + B + (‖c‖ + 3 * ‖m‖), fun {σ} hσ y hy ↦ ?_⟩
   have hzeros : ∀ ρ, F ρ = 0 → ρ.re ≤ max σ (1 / 2) := by
     intro ρ hρ

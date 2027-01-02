@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Normed.Module.FiniteSum
 
 /-!
 # Finite differences of first Riesz sums
@@ -17,6 +18,9 @@ A forward difference recovers the sum of `a(n)/n` up to the original cutoff, wit
 supported only on the integers between the two cutoffs. This separates the removal of Riesz
 smoothing from the analytic estimate for the smoothed sum. If the new coefficients are bounded,
 the forward difference quotient recovers the sharp sum with an error per crossed integer.
+
+At a geometric progression of three points, the second difference vanishes for the old
+terms. The remaining coefficients lie under a tent of height at most the ratio minus one.
 -/
 
 public section
@@ -95,5 +99,74 @@ theorem norm_rieszSum_sub_div_sub_sum_div_le (a : ℕ → ℂ) {z y M : ℝ}
         _ ≤ 1 / z := by
           gcongr
           exact (div_le_one hstep).mpr (by linarith)
+
+/-- A second difference at three ordered cutoffs. The left and right steps
+have ratio `t`, in the sense that `z - y = t * (y - x)`. No condition on the
+coefficients or on the signs of the cutoffs is needed. -/
+theorem rieszSum_triangle (a : ℕ → ℂ) {x y z t : ℝ} (hxy : x ≤ y) (hyz : y ≤ z)
+    (ht : z - y = t * (y - x)) :
+    rieszSum a z - (1 + t : ℂ) * rieszSum a y + (t : ℂ) * rieszSum a x =
+      ∑ n ∈ Ioc ⌊x⌋₊ ⌊y⌋₊, a n * ((t * (n - x) / n : ℝ) : ℂ) +
+      ∑ n ∈ Ioc ⌊y⌋₊ ⌊z⌋₊, a n * (((z - n) / n : ℝ) : ℂ) := by
+  let F (u : ℝ) (n : ℕ) : ℂ := a n * ((u : ℂ) / n - 1)
+  have hzx := rieszSum_sub_eq_mul_sum_div_add_sum_Ioc a (hxy.trans hyz)
+  have hyx := rieszSum_sub_eq_mul_sum_div_add_sum_Ioc a hxy
+  rw [← sum_Ioc_consecutive (F z) (Nat.floor_mono hxy) (Nat.floor_mono hyz)] at hzx
+  have hz : z = y + t * (y - x) := by linarith
+  have h₁ : ∑ n ∈ Ioc ⌊x⌋₊ ⌊y⌋₊, F z n - (1 + t : ℂ) * ∑ n ∈ Ioc ⌊x⌋₊ ⌊y⌋₊, F y n =
+      ∑ n ∈ Ioc ⌊x⌋₊ ⌊y⌋₊, a n * ((t * (n - x) / n : ℝ) : ℂ) := by
+    rw [mul_sum, ← sum_sub_distrib]
+    refine sum_congr rfl fun n hn ↦ ?_
+    have h : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.zero_le _ |>.trans_lt (mem_Ioc.mp hn).1).ne'
+    dsimp only [F]
+    rw [hz]
+    push_cast
+    field_simp
+    ring
+  have h₂ : ∑ n ∈ Ioc ⌊y⌋₊ ⌊z⌋₊, F z n =
+      ∑ n ∈ Ioc ⌊y⌋₊ ⌊z⌋₊, a n * (((z - n) / n : ℝ) : ℂ) := by
+    refine sum_congr rfl fun n hn ↦ ?_
+    have h : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.zero_le _ |>.trans_lt (mem_Ioc.mp hn).1).ne'
+    dsimp only [F]
+    push_cast
+    field_simp
+  rw [← h₁, ← h₂]
+  have he : ((z - x : ℝ) : ℂ) = (1 + t : ℂ) * ↑(y - x) := by
+    rw [hz]
+    push_cast
+    ring
+  rw [he] at hzx
+  linear_combination hzx - (1 + t : ℂ) * hyx
+
+/-- The geometric second difference of the first Riesz sum is bounded by `r - 1`
+times the sum of coefficient norms in the window. The coefficients may be complex. -/
+theorem norm_rieszSum_geometricSecondDiff_le (a : ℕ → ℂ) {x r : ℝ} (hr : 1 ≤ r) :
+    ‖rieszSum a (x * r * r) - (1 + r : ℂ) * rieszSum a (x * r) + (r : ℂ) * rieszSum a x‖ ≤
+      (r - 1) * ∑ n ∈ Ioc ⌊x⌋₊ ⌊x * r * r⌋₊, ‖a n‖ := by
+  rcases le_total x 0 with hx | hx
+  · have hr₀ := zero_le_one.trans hr
+    have h₁ := mul_nonpos_of_nonpos_of_nonneg hx hr₀
+    have h₂ := mul_nonpos_of_nonpos_of_nonneg h₁ hr₀
+    rw [rieszSum_eq_zero_of_le_one _ (h₂.trans zero_le_one),
+      rieszSum_eq_zero_of_le_one _ (h₁.trans zero_le_one),
+      rieszSum_eq_zero_of_le_one _ (hx.trans zero_le_one), mul_zero, mul_zero,
+      sub_zero, add_zero, norm_zero]
+    exact mul_nonneg (sub_nonneg.mpr hr) (sum_nonneg fun _ _ ↦ norm_nonneg _)
+  have h₁ := le_mul_of_one_le_right hx hr
+  have h₂ := le_mul_of_one_le_right (hx.trans h₁) hr
+  rw [rieszSum_triangle a h₁ h₂ (t := r) (by ring),
+    ← sum_Ioc_consecutive _ (Nat.floor_mono h₁) (Nat.floor_mono h₂), mul_add]
+  refine (norm_add_le ..).trans (add_le_add
+    (norm_sum_Ioc_floor_smul_le a (fun p ↦ (↑(r * (p - x) / p) : ℂ)) ?_)
+    (norm_sum_Ioc_floor_smul_le a (fun p ↦ (↑((x * r * r - p) / p) : ℂ)) ?_))
+  · intro p hp hp₀
+    have hp' := div_nonneg (mul_nonneg (zero_le_one.trans hr) (sub_nonneg.mpr hp.1.le)) hp₀.le
+    simp only [Complex.norm_real, Real.norm_of_nonneg hp']
+    exact (div_le_iff₀ hp₀).mpr (by linarith [hp.2])
+  · intro p hp hp₀
+    have hp' := div_nonneg (sub_nonneg.mpr hp.2) hp₀.le
+    simp only [Complex.norm_real, Real.norm_of_nonneg hp']
+    exact (div_le_iff₀ hp₀).mpr
+      (by linarith [mul_le_mul_of_nonneg_right hp.1.le (zero_le_one.trans hr)])
 
 end TauCeti

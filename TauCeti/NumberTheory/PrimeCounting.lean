@@ -349,3 +349,33 @@ theorem tendsto_prod_primesLE_filter_notMem_iff {G₀ : Type*} [CommGroupWithZer
 end FiniteDeletion
 
 end Nat
+
+open Nat in
+/-- If an interval of length `K g(x)` contains more than `f(x)` primes for
+all sufficiently large `x`, a single larger constant works for all `x ≥ 2`,
+provided that `f` is increasing and `g` is bounded below by a positive constant
+there. Use the interval at the threshold to cover smaller starting points. -/
+theorem MonotoneOn.extend_primeCounting_lower {f g : ℝ → ℝ} {K c : ℝ}
+    (hf : MonotoneOn f (Set.Ici 2)) (hc : 0 < c) (hg : ∀ x : ℝ, 2 ≤ x → c ≤ g x)
+    (hK : 0 < K)
+    (h : ∀ᶠ x : ℝ in atTop, f x <
+      (primeCounting ⌊x + K * g x⌋₊ : ℝ) - primeCounting ⌊x⌋₊) :
+    ∃ C > (0 : ℝ), ∀ x : ℝ, 2 ≤ x → f x <
+      (primeCounting ⌊x + C * g x⌋₊ : ℝ) - primeCounting ⌊x⌋₊ := by
+  obtain ⟨X, hX⟩ := eventually_atTop.1 h
+  let B := X + K * g X
+  let C := max K (B / c)
+  have hC : 0 < C := hK.trans_le (le_max_left _ _)
+  refine ⟨C, hC, fun x hx ↦ ?_⟩
+  have hg₀ := hc.trans_le (hg x hx)
+  rcases le_total X x with h₁ | h₁
+  · refine (hX x h₁).trans_le (sub_le_sub_right ?_ _)
+    exact cast_le.mpr (monotone_primeCounting (floor_mono (add_le_add_right
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) hg₀.le) _)))
+  · have hB : B ≤ x + C * g x :=
+      ((div_le_iff₀ hc).mp (le_max_right _ _)).trans
+        ((mul_le_mul_of_nonneg_left (hg x hx) hC.le).trans
+          (le_add_of_nonneg_left (by linarith)))
+    refine (hf hx (hx.trans h₁) h₁).trans_lt ((hX X le_rfl).trans_le ?_)
+    exact sub_le_sub (cast_le.mpr (monotone_primeCounting (floor_mono hB)))
+      (cast_le.mpr (monotone_primeCounting (floor_mono h₁)))
