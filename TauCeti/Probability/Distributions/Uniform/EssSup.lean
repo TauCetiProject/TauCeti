@@ -20,6 +20,8 @@ bound `1/12 ≤ (ess sup g)² Var` for log-concave densities on `ℝ`
 ## Main results
 
 * `TauCeti.Probability.essSup_uniformPDF`: `ess sup (uniformPDF s · μ) = (μ s)⁻¹` when `μ s ≠ 0`.
+* `ProbabilityTheory.essSup_rnDeriv_cond`: the density of the conditional measure `μ[|s]` has
+  essential supremum `(μ s)⁻¹` when `μ s ≠ 0`.
 * `TauCeti.Probability.essSup_uniformPDF_sq_mul_variance`: `(ess sup g)² Var (g(x) dx) = 1 / 12`
   for the uniform density on `(a, b]`.
 -/
@@ -42,6 +44,17 @@ theorem essSup_uniformPDF {α : Type*} [MeasurableSpace α] {s : Set α} {μ : M
   · obtain ⟨x, hxs, hx⟩ := ((frequently_ae_mem_iff.2 hμs).and_eventually
       (ENNReal.ae_le_essSup fun x ↦ pdf.uniformPDF s x μ)).exists
     rwa [pdf.uniformPDF_ite, ite_eq_left hxs] at hx
+
+/-- The density of the conditional measure `μ[|s]` on a set `s` of nonzero measure has essential
+supremum `(μ s)⁻¹`. For `μ s < ∞`, this is the uniform probability measure on `s`; for `μ s = ∞`
+both `μ[|s]` and `(μ s)⁻¹` are zero. The set `s` need not be measurable. -/
+@[simp]
+theorem _root_.ProbabilityTheory.essSup_rnDeriv_cond {α : Type*} [MeasurableSpace α] {s : Set α}
+    {μ : Measure α} (hμs : μ s ≠ 0) : essSup (μ[|s].rnDeriv μ) μ = (μ s)⁻¹ := by
+  have h := pdf.uniformPDF_eq_pdf (measurableSet_toMeasurable μ s)
+    (pdf.IsUniform.cond (s := s) (μ := μ)).toMeasurable
+  rw [pdf_def, Measure.map_id] at h
+  rw [← essSup_congr_ae h, essSup_uniformPDF (by rwa [measure_toMeasurable]), measure_toMeasurable]
 
 /-- **The uniform density attains the lower bound:** for the uniform density on `(a, b]`,
 `(ess sup g)² Var (g(x) dx) = (b - a)⁻² (b - a)² / 12 = 1 / 12`. -/

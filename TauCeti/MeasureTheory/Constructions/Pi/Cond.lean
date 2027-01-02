@@ -51,8 +51,8 @@ that preserve the event, and the masses of points.
 * `ProbabilityTheory.cond_pi_real_singleton`: the real mass of a point under a finite product
   measure conditioned on an event `s` is the product of the masses of the coordinates divided by
   the mass of `s` when the point is in `s`, and `0` otherwise.
-* `ProbabilityTheory.cond_pi_univ_pi`: a finite product measure conditioned on a box is the product
-  of the conditioned factors.
+* `ProbabilityTheory.cond_pi_univ_pi`: a finite product of σ-finite measures conditioned on a box is
+  the product of the conditioned factors.
 * `ProbabilityTheory.cond_pi_preimage_eval_singleton`: conditioning a finite product of probability
   measures on a value `a` of positive mass of one coordinate has the effect of overwriting that
   coordinate by `a`.
@@ -332,17 +332,23 @@ theorem cond_pi_real_singleton {ι : Type*} [Fintype ι] {α : ι → Type*}
   rw [cond_real_singleton]
   simp only [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
 
-/-- Conditioning a finite product of finite measures on a measurable box `univ.pi s` conditions
+/-- Conditioning a finite product of σ-finite measures on a measurable box `univ.pi s` conditions
 each factor on its side: the conditional law is the product of the laws `(μ i)[|s i]`. If some side
-is null, both measures are zero. -/
+has measure zero or infinity, both measures are zero. -/
 theorem cond_pi_univ_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
-    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, IsFiniteMeasure (μ i)]
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
     {s : ∀ i, Set (α i)} (hs : ∀ i, MeasurableSet (s i)) :
     (Measure.pi μ)[|univ.pi s] = Measure.pi fun i ↦ (μ i)[|s i] := by
   refine (Measure.pi_eq fun t _ ↦ ?_).symm
-  rw [cond_apply (.univ_pi hs), ← pi_inter_distrib, Measure.pi_pi, Measure.pi_pi,
-    ENNReal.prod_inv_distrib fun _ _ _ _ _ ↦ .inr (measure_ne_top _ _), ← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun i _ ↦ (cond_apply (hs i) _ _).symm
+  simp_rw [cond_apply (.univ_pi hs), cond_apply (hs _), ← pi_inter_distrib, Measure.pi_pi]
+  by_cases h0 : ∃ i, μ i (s i) = 0
+  · obtain ⟨i, hi⟩ := h0
+    have hit : μ i (s i ∩ t i) = 0 := measure_inter_null_of_null_left _ hi
+    have hprod : ∏ i, μ i (s i ∩ t i) = 0 := Finset.prod_eq_zero (Finset.mem_univ i) hit
+    rw [hprod, mul_zero]
+    exact (Finset.prod_eq_zero (Finset.mem_univ i) (by rw [hit, mul_zero])).symm
+  · rw [ENNReal.prod_inv_distrib fun i _ _ _ _ ↦ .inl (not_exists.1 h0 i),
+      ← Finset.prod_mul_distrib]
 
 /-- Conditioning a finite product of probability measures on the event that the `i`-th coordinate
 is a point `a` of positive mass overwrites the `i`-th coordinate by `a` and keeps the law of the
