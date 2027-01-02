@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.RCLike.Basic
-public import Mathlib.MeasureTheory.Constructions.Pi
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Analysis.RCLike.Lemmas
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.Probability.RandomSums.Norm
+import TauCeti.Probability.RandomSums.Norm.Index
 
 /-!
 # Moment multipliers for random sums
@@ -24,8 +20,12 @@ probability measure, the coordinates `z i` are independent random coefficients w
 
 `TauCeti.MomentBound ν E q p K` says that, for every finite family in `E`, the `q`-th moment norm
 of this sum is at most `K` times its `p`-th moment norm. The definition quantifies over families
-indexed by `Fin n`; for σ-finite `ν`, `TauCeti.MomentBound.eLpNorm_sum_smul_le` applies it to any
-finite index type. Larger multipliers are admissible as well (`TauCeti.MomentBound.mono`).
+indexed by `Fin n`; `TauCeti.MomentBound.lawNorm_le` and `TauCeti.MomentBound.eLpNorm_sum_smul_le`
+apply it to any finite index type. Larger multipliers are admissible as well
+(`TauCeti.MomentBound.mono`). For a probability measure `ν` a multiplier stays admissible if `q`
+decreases and `p` increases (`TauCeti.MomentBound.mono_exponent`). Hence multipliers between all
+positive real exponents give multipliers for all `q ≠ ∞` and `p ≠ 0`
+(`TauCeti.exists_momentBound_of_forall_ofReal`).
 
 On a complex space, a real coefficient law and its image in `ℂ` have the same moment multipliers
 (`TauCeti.momentBound_map_ofReal_iff`), so comparisons for real signs hold for signs viewed as
@@ -36,7 +36,9 @@ multipliers are admissible for scalar-valued sums, in which the fixed vectors ar
 scalars and the coefficient measure stays `ν` (`TauCeti.MomentBound.scalar`). For inner-product
 spaces the converse holds as well, see `TauCeti.Probability.RandomSums.MomentBound.InnerProduct`.
 In particular an admissible multiplier bounds the moment ratio `‖z‖_q / ‖z‖_p` of a single
-coefficient `z` with law `ν` (`TauCeti.MomentBound.eLpNorm_id_le`).
+coefficient `z` with law `ν` (`TauCeti.MomentBound.eLpNorm_id_le`). Hence a finite `p`-th moment of
+the law gives a finite `q`-th moment (`TauCeti.MomentBound.memLp_id`), and the multiplier is nonzero
+if the `q`-th moment is (`TauCeti.MomentBound.ne_zero`).
 
 ## References
 
@@ -76,6 +78,13 @@ theorem momentBound_iff {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜
         K * eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) p (Measure.pi fun _ ↦ ν) :=
   Iff.rfl
 
+/-- A moment multiplier compares the random norms `MeasureTheory.Measure.lawNorm` of all families
+indexed by `Fin n`. -/
+theorem momentBound_iff_forall_lawNorm_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {q p : ℝ≥0∞} {K : ℝ≥0} :
+    MomentBound ν E q p K ↔ ∀ (n : ℕ) (x : Fin n → E), ν.lawNorm q x ≤ K * ν.lawNorm p x := by
+  simp only [momentBound_iff, Measure.lawNorm_def]
+
 /-- Pushing a real coefficient law into `ℂ` does not change its moment multipliers in a complex
 seminormed space. -/
 @[simp]
@@ -93,7 +102,27 @@ theorem MomentBound.mono {E : Type*} [SeminormedAddCommGroup E] [NormedSpace �
     MomentBound ν E q p L :=
   fun n x ↦ (h n x).trans (by gcongr)
 
-variable [BorelSpace 𝕜]
+/-- For a probability law, an admissible multiplier stays admissible if the moment that is estimated
+decreases and the moment that bounds it increases. -/
+theorem MomentBound.mono_exponent [IsProbabilityMeasure ν] {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {q q' p p' : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) (hq : q' ≤ q)
+    (hp : p ≤ p') : MomentBound ν E q' p' K :=
+  fun n x ↦ (eLpNorm_le_eLpNorm_of_exponent_le hq).trans <|
+    (h n x).trans (by gcongr; exact eLpNorm_le_eLpNorm_of_exponent_le hp)
+
+/-- If a probability law has a finite multiplier between the moment norms of any two positive real
+orders, then it has one from the moment norms of any order `p ≠ 0`, possibly infinite, to those of
+any order `q ≠ ∞`, possibly zero. -/
+theorem exists_momentBound_of_forall_ofReal [IsProbabilityMeasure ν] {E : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (h : ∀ {p q : ℝ}, 0 < p → 0 < q → ∃ K : ℝ≥0, MomentBound ν E (.ofReal q) (.ofReal p) K)
+    {p q : ℝ≥0∞} (hp : p ≠ 0) (hq : q ≠ ∞) : ∃ K : ℝ≥0, MomentBound ν E q p K := by
+  obtain ⟨p', -, hp', hpp'⟩ := ENNReal.lt_iff_exists_real_btwn.1 (pos_iff_ne_zero.2 hp)
+  obtain ⟨K, hK⟩ := h (ENNReal.ofReal_pos.1 hp') (by positivity : 0 < q.toReal + 1)
+  exact ⟨K, hK.mono_exponent ((ENNReal.le_ofReal_iff_toReal_le hq (by positivity)).2
+    (le_add_of_nonneg_right zero_le_one)) hpp'.le⟩
+
+variable [OpensMeasurableSpace 𝕜]
 
 /-- A moment multiplier on the separation quotient is admissible on the original seminormed
 space, since the quotient map preserves the seminorm of every finite random sum. -/
@@ -113,31 +142,20 @@ theorem MomentBound.of_separationQuotient {E : Type*} [SeminormedAddCommGroup E]
   rw [heq, heq]
   exact momentBound_iff.1 h n _
 
+/-- An admissible multiplier compares the random norms of any finite family. The measure `ν` is
+arbitrary. -/
+theorem MomentBound.lawNorm_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) {ι : Type*} [Fintype ι] (x : ι → E) :
+    ν.lawNorm q x ≤ K * ν.lawNorm p x :=
+  Measure.lawNorm_le_mul_of_forall_fin (momentBound_iff_forall_lawNorm_le.1 h) x
+
 /-- A moment multiplier applies to families indexed by any finite type. -/
-theorem MomentBound.eLpNorm_sum_smul_le [SigmaFinite ν] {E : Type*} [SeminormedAddCommGroup E]
+theorem MomentBound.eLpNorm_sum_smul_le {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace 𝕜 E] {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) {ι : Type*}
     [Fintype ι] (x : ι → E) :
     eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) q (Measure.pi fun _ ↦ ν) ≤
       K * eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) p (Measure.pi fun _ ↦ ν) := by
-  -- Reindex the coefficients along `ι ≃ Fin (card ι)`; the product measure is preserved.
-  let e := Fintype.equivFin ι
-  let T : (ι → 𝕜) ≃ᵐ (Fin (Fintype.card ι) → 𝕜) :=
-    MeasurableEquiv.arrowCongr' e (MeasurableEquiv.refl 𝕜)
-  have hT : MeasurePreserving T (Measure.pi fun _ ↦ ν) (Measure.pi fun _ ↦ ν) :=
-    measurePreserving_arrowCongr' _ _ e (MeasurableEquiv.refl 𝕜) fun _ ↦ MeasurePreserving.id ν
-  -- `T` moves the coordinates along `e`.
-  have hT_apply (z : ι → 𝕜) (j : Fin (Fintype.card ι)) : T z j = z (e.symm j) := by
-    simp [T, MeasurableEquiv.arrowCongr', Equiv.arrowCongr']
-  have heq (r : ℝ≥0∞) : eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) r (Measure.pi fun _ ↦ ν) =
-      eLpNorm (fun w : Fin (Fintype.card ι) → 𝕜 ↦ ∑ j, w j • x (e.symm j)) r
-        (Measure.pi fun _ ↦ ν) := by
-    rw [← eLpNorm_comp_measurePreserving (by fun_prop : Continuous _).aestronglyMeasurable hT]
-    congr 1
-    ext z
-    simp only [Function.comp_apply, hT_apply]
-    exact (e.symm.sum_comp fun i ↦ z i • x i).symm
-  rw [heq, heq]
-  exact h _ _
+  simpa only [Measure.lawNorm_def] using h.lawNorm_le x
 
 /-- A moment multiplier admissible on a nonzero normed space is admissible for scalar-valued
 sums: replacing the fixed vectors by scalars, with the same coefficient measure `ν`, amounts to
@@ -166,5 +184,22 @@ theorem MomentBound.eLpNorm_id_le {E : Type*} [NormedAddCommGroup E] [NormedSpac
     aestronglyMeasurable_id.lawNorm_of_subsingleton 0,
     aestronglyMeasurable_id.lawNorm_of_subsingleton 0] at h₁
   simpa using h₁
+
+/-- A law with a finite `p`-th moment has a finite `q`-th moment, for `q ≠ 0`, as soon as the `q`-th
+moment norms of its random sums in some nonzero normed space are bounded by a multiple of their
+`p`-th moment norms. -/
+theorem MomentBound.memLp_id {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E]
+    {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) (hp : MemLp id p ν) (hq : q ≠ 0) :
+    MemLp id q ν :=
+  (memLp_iff_eLpNorm_of_ne_zero hq).2
+    (h.eLpNorm_id_le.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hp.eLpNorm_lt_top))
+
+/-- A multiplier between the `q`-th and the `p`-th moment norms of random sums in a nonzero normed
+space is nonzero if the `q`-th moment of the law is nonzero. -/
+theorem MomentBound.ne_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E]
+    {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) (h0 : eLpNorm (id : 𝕜 → 𝕜) q ν ≠ 0) :
+    K ≠ 0 := by
+  rintro rfl
+  exact h0 (by simpa using h.eLpNorm_id_le)
 
 end TauCeti

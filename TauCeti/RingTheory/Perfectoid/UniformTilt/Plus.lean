@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Huber.Bounded.Subring
 public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Basic
 
@@ -43,6 +44,9 @@ one; for `I = (p)` the target is Mathlib's `PreTilt B⁺ p = Perfection (ModP B�
 * `TauCeti.Perfectoid.uniformTilt.coeff_add_sub_mem_span`: `(x + y)⁽ⁿ⁾ - x⁽ⁿ⁾ - y⁽ⁿ⁾ ∈ p B⁺` on
   `B♭⁺`.
 * `TauCeti.Perfectoid.uniformTilt.plusSubring_le_powerBoundedSubring`: `B♭⁺ ⊆ B♭°`.
+* `TauCeti.Perfectoid.uniformTilt.continuous_iff_isTopologicallyNilpotent`: for the `ϖ`-adic
+  topology on `k`, a ring homomorphism `f : k → B♭⁺` is continuous exactly when `f ϖ` is
+  topologically nilpotent.
 * `TauCeti.Perfectoid.uniformTilt.instPerfectRingPlusSubring`: `B♭⁺` is a perfect ring of
   characteristic `p`.
 * `TauCeti.Perfectoid.uniformTilt.map_mem_plusSubring`: `g♭` carries `B♭⁺` into `C♭⁺` when `g`
@@ -153,6 +157,16 @@ theorem isBounded_plusSubring {Bplus : Subring B} (h : IsRingOfIntegralElements 
     rw [map_mul]
     exact hTV n (Set.mul_mem_mul (Set.mem_iInter₂.mp hx n hn)
       (h.le_powerBoundedSubring (mem_plusSubring_iff.mp hy n)))
+
+/-- **Continuity into the integral tilt.** If a commutative ring `k` carries its `ϖ`-adic topology,
+a ring homomorphism `f : k →+* B♭⁺` is continuous exactly when `f ϖ` is topologically nilpotent
+in `B♭`. -/
+theorem continuous_iff_isTopologicallyNilpotent {Bplus : Subring B}
+    (h : IsRingOfIntegralElements Bplus) {k : Type*} [CommRing k] [TopologicalSpace k] {ϖ : k}
+    (hk : IsAdic (Ideal.span {ϖ})) (f : k →+* plusSubring p h) :
+    Continuous f ↔ IsTopologicallyNilpotent (f ϖ : uniformTilt p B) := by
+  simp [(isBounded_plusSubring h).continuous_iff_forall_isTopologicallyNilpotent
+    (Set.finite_singleton ϖ) hk]
 
 /-- The integral tilt is contained in the power-bounded subring of the tilt. -/
 theorem plusSubring_le_powerBoundedSubring [NonarchimedeanAddGroup (uniformTilt p B)]

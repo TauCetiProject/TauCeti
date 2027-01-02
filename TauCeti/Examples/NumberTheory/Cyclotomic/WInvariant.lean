@@ -9,19 +9,19 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.LocalField
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
+public import TauCeti.NumberTheory.LocalField.ProP.SqrtNegTwo
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
+public import TauCeti.NumberTheory.LocalField.WorkedExamples.DyadicSqrt.Two
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.GaussianField
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 import Mathlib.NumberTheory.Cyclotomic.Gal
 import TauCeti.Examples.NumberTheory.Cyclotomic.Exceptional
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
-import TauCeti.NumberTheory.Cyclotomic.RootsOfUnity
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.DyadicPrimary
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Gaussian
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Rat
 import TauCeti.NumberTheory.Padics.PadicVal.Int
-import TauCeti.RingTheory.RootsOfUnity.Eighth
 
 /-!
 # Checks for the numbers `w_i(F)`
@@ -42,7 +42,11 @@ import TauCeti.RingTheory.RootsOfUnity.Eighth
   The `3`-primary part of `W_6(ℚ_3)` has order `9`, and the `p`-primary part of `W_1(ℚ_p)` is
   trivial for `p` odd.
 * For an unramified extension `L` of `ℚ_p`, the `p`-primary part of `W_2(L)` has the same order as
-  for `ℚ_p`, namely `3` if `p = 3` and `1` if `p ≥ 5`.
+  for `ℚ_p`, namely `8` if `p = 2`, `3` if `p = 3` and `1` if `p ≥ 5`.
+* `w_2(ℚ_2) = (2² - 1) · 8 = 24`, and the `2`-primary part of `W_1(ℚ_2)` has order `2`.
+* `W_2(ℚ_2(√2))` and `W_2(ℚ_2(√-2))` have `2`-primary parts of orders `16` and `8`. Only the first
+  field is exceptional, although both are ramified quadratic extensions of `ℚ_2` whose fourth
+  cyclotomic extension is `ℚ_2(μ₈)`.
 -/
 
 public section
@@ -50,6 +54,9 @@ public section
 open TauCeti.WInvariant TauCeti.Examples.CyclotomicExceptional ValuativeRel
 
 namespace TauCeti.Examples.WInvariant
+
+private theorem padicValInt_two_two : padicValInt 2 2 = 1 :=
+  padicValInt_self
 
 /-- The `3`-primary part of `W_1(ℚ)` is trivial, as `3 - 1` does not divide `1`. -/
 theorem natCard_primary_one_three : Nat.card (primary ℚ (AlgebraicClosure ℚ) 1 3) = 1 := by
@@ -170,9 +177,6 @@ local instance factNotIsSquareNegTwo : Fact (¬ IsSquare (-2 : ℚ)) :=
 /-- The field `ℚ(√-2)`. -/
 local notation "ℚ√-2" => QuadraticAlgebra ℚ (-2) 0
 
-private theorem finrank_sqrtNegTwo : Module.finrank ℚ ℚ√-2 = 2 :=
-  QuadraticAlgebra.finrank_eq_two _ _
-
 /-- The `2`-primary part of `W_1(ℚ(√-2))` has order `2`. -/
 theorem natCard_primary_sqrtNegTwo_one_two :
     Nat.card (primary ℚ√-2 (AlgebraicClosure ℚ√-2) 1 2) = 2 :=
@@ -182,22 +186,10 @@ theorem natCard_primary_sqrtNegTwo_one_two :
 two-power order in `ℚ(√-2, i)` is `8`, and `ℚ(√-2)` is not exceptional. -/
 theorem natCard_primary_sqrtNegTwo_two_two :
     Nat.card (primary ℚ√-2 (AlgebraicClosure ℚ√-2) 2 2) = 8 := by
-  let E := CyclotomicField 4 ℚ√-2
-  have : IsCyclotomicExtension {4} ℚ√-2 E := CyclotomicField.isCyclotomicExtension 4 ℚ√-2
-  obtain ⟨x, hx⟩ := (IsCyclotomicExtension.isSquare_neg_one ℚ√-2 E).exists_sq
-  obtain ⟨s, hs⟩ := (isSquare_neg_two.map (algebraMap ℚ√-2 E)).exists_sq
-  rw [map_neg, map_ofNat] at hs
-  have hζ : IsPrimitiveRoot ((1 + x) / s) (2 ^ 3) :=
-    isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs.symm
-  -- `E` has degree `4 < φ(16)`.
-  have hmax (ξ : E) : ¬ IsPrimitiveRoot ξ (2 ^ (3 + 1)) := fun hξ ↦ by
-    have h := hξ.lcm_totient_le_finrank_rat hξ
-    rw [← Module.finrank_mul_finrank ℚ ℚ√-2 E, finrank_sqrtNegTwo,
-      IsCyclotomicExtension.finrank_four_eq_two not_isSquare_neg_one_sqrtNegTwo E] at h
-    exact absurd h (by decide)
-  rw [natCard_primary_two_of_not_isExceptional E
-    (IsExceptional.not_of_sqrt_neg_two_mem isSquare_neg_two) not_isSquare_neg_one_sqrtNegTwo hζ hmax
-    two_ne_zero even_two, padicValInt_eq_of_dvd_of_not_dvd (v := 1) (by norm_num) (by norm_num)]
+  rw [natCard_primary_two_of_irreducible_cyclotomic_of_isSquare_neg_two (k := ℚ)
+    (Polynomial.cyclotomic.irreducible_rat (by norm_num))
+    (by rw [QuadraticAlgebra.finrank_eq_two]; norm_num) isSquare_neg_two
+    two_ne_zero, ite_eq_right (by decide), padicValInt_two_two]
   norm_num
 
 end SqrtNegTwo
@@ -234,24 +226,64 @@ theorem natCard_primary_one_ratPadic {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 
   have := hp.out.two_le
   exact fun h ↦ hp2 (by have := Int.le_of_dvd one_pos h; omega)
 
-/-- For an unramified extension `L` of `ℚ_p`, where `p` is odd, the `p`-primary part of `W_2(L)` has
-order `3` if `p = 3`, and is trivial if `p ≥ 5`. -/
-theorem natCard_primary_two_of_isUnramified {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠ 2) (L : Type*)
+/-- The number `w_2(ℚ_2)` is `(2 ^ 2 - 1) * 8 = 24`. -/
+theorem wInvariant_two_ratPadic_two : wInvariant ℚ_[2] (AlgebraicClosure ℚ_[2]) 2 = 24 := by
+  rw [wInvariant_ratPadic_two, ite_eq_right (by decide), padicValInt_two_two]
+  norm_num
+
+/-- The `2`-primary part of `W_1(ℚ_2)` has order `2`. -/
+theorem natCard_primary_one_ratPadic_two :
+    Nat.card (primary ℚ_[2] (AlgebraicClosure ℚ_[2]) 1 2) = 2 := by
+  rw [natCard_primary_two_ratPadic _ one_ne_zero, ite_eq_left odd_one]
+
+/-- For an unramified extension `L` of `ℚ_p`, the `p`-primary part of `W_2(L)` has order `8` if
+`p = 2`, order `3` if `p = 3`, and is trivial if `p ≥ 5`. -/
+theorem natCard_primary_two_of_isUnramified {p : ℕ} [hp : Fact p.Prime] (L : Type*)
     [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra ℚ_[p] L] [ValuativeExtension ℚ_[p] L] [IsUnramified ℚ_[p] L] (K : Type*) [Field K]
     [Algebra L K] [Normal L K] [∀ n, HasEnoughRootsOfUnity K (p ^ n)] :
-    Nat.card (primary L K 2 p) = if p = 3 then 3 else 1 := by
+    Nat.card (primary L K 2 p) = if p = 2 then 8 else if p = 3 then 3 else 1 := by
   have hL : Irreducible (p : 𝒪[L]) := by
     simpa using IsUnramified.irreducible_algebraMap (L := L) (Padic.irreducible_natCast_self p)
-  rw [natCard_primary_of_irreducible_natCast hp2 hL two_ne_zero]
-  split_ifs with hdvd h3 h3
+  split_ifs with h2 h3
+  · subst h2
+    rw [natCard_primary_two_of_irreducible_two (by exact_mod_cast hL) two_ne_zero,
+      ite_eq_right (by decide), padicValInt_two_two]
+    norm_num
   · subst h3
-    rw [padicValInt.eq_zero_of_not_dvd (by norm_num), add_zero, pow_one]
-  · have := Int.le_of_dvd two_pos hdvd
+    rw [natCard_primary_of_irreducible_natCast h2 hL two_ne_zero, ite_eq_left (by norm_num),
+      padicValInt.eq_zero_of_not_dvd (by norm_num), add_zero, pow_one]
+  · rw [natCard_primary_of_irreducible_natCast h2 hL two_ne_zero, ite_eq_right]
+    intro hdvd
+    have := Int.le_of_dvd two_pos hdvd
     have := hp.out.two_le
     omega
-  · exact absurd (by subst h3; norm_num) hdvd
-  · rfl
+
+/-- The `2`-primary part of `W_2(ℚ_2(√2))` has order `16`. The largest order of a root of unity of
+two-power order in `ℚ_2(√2, i)` is `8`, and `ℚ_2(√2)` is exceptional. -/
+theorem natCard_primary_dyadicSqrtTwo_two_two :
+    Nat.card (primary DyadicSqrtTwo (AlgebraicClosure DyadicSqrtTwo) 2 2) = 16 := by
+  let E := CyclotomicField 4 DyadicSqrtTwo
+  have : IsCyclotomicExtension {4} DyadicSqrtTwo E :=
+    CyclotomicField.isCyclotomicExtension 4 DyadicSqrtTwo
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : E, IsPrimitiveRoot ζ (2 ^ 3) :=
+    IsCyclotomicExtension.exists_isPrimitiveRoot_eight E (.inl DyadicSqrtTwo.isSquare_two)
+  rw [natCard_primary_two_of_isExceptional E isExceptional_dyadicSqrtTwo hζ
+    (IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt (m := 4)
+      (irreducible_cyclotomic_prime_pow_ratPadic 2 4)
+      (by rw [DyadicSqrtTwo.finrank_eq_two]; decide) E)
+    two_ne_zero even_two, padicValInt_two_two]
+  norm_num
+
+/-- The `2`-primary part of `W_2(ℚ_2(√-2))` has order `8`. The largest order of a root of unity of
+two-power order in `ℚ_2(√-2, i)` is `8`, as for `ℚ_2(√2)`, but `ℚ_2(√-2)` is not exceptional. -/
+theorem natCard_primary_ratPadicSqrtNegTwo_two_two :
+    Nat.card (primary RatPadicSqrtNegTwo (AlgebraicClosure RatPadicSqrtNegTwo) 2 2) = 8 := by
+  rw [natCard_primary_two_of_irreducible_cyclotomic_of_isSquare_neg_two (k := ℚ_[2])
+    (irreducible_cyclotomic_prime_pow_ratPadic 2 4)
+    (by rw [finrank_ratPadicSqrtNegTwo]; norm_num) RatPadicSqrtNegTwo.isSquare_neg_two
+    two_ne_zero, ite_eq_right (by decide), padicValInt_two_two]
+  norm_num
 
 end LocalField
 

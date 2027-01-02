@@ -7,10 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.RingTheory.Coprime.Basic
 public import TauCeti.Data.Matrix.Basic
 public import TauCeti.LinearAlgebra.Matrix.Module
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Module.Torsion.Coprime
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
@@ -22,6 +24,8 @@ The adjugate identity `adj A * A = det A • 1` also acts on vectors with entrie
 family `v` of elements of an `R`-module satisfies the linear relations `∑ⱼ A i j • v j = 0`, then
 `det A` kills every `v k` (`Matrix.det_smul_eq_zero_of_sum_smul_eq_zero`). This is the
 determinant trick behind the Cayley–Hamilton and Nakayama arguments for finitely generated modules.
+Consequently a vector in the kernel of `A` that is killed by a scalar prime to `det A` is zero
+(`Matrix.eq_zero_of_mulVec_eq_zero_of_smul_eq_zero`).
 
 It also identifies the adjugate of a matrix `A` with a right inverse `B` as `det A • B`
 (`Matrix.adjugate_eq_det_smul_of_mul_eq_one`); for a unitary matrix, `B` is the conjugate
@@ -176,6 +180,18 @@ theorem det_smul_eq_zero_of_sum_smul_eq_zero {ι M : Type*} [Fintype ι] [Decida
         simp [adjugate_mul, Matrix.smul_apply, Matrix.one_apply, ite_smul]
     _ = ∑ i, A.adjugate k i • ∑ j, A i j • v j := Matrix.sum_mul_apply_smul A.adjugate A v k
     _ = 0 := by simp [hv]
+
+/-- **Cancelling a matrix with determinant prime to `q`.** Over a commutative ring, if `det B` is
+coprime to `q`, then a vector `y` with `q • y = 0` and `B y = 0` is zero. -/
+theorem eq_zero_of_mulVec_eq_zero_of_smul_eq_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {B : Matrix ι ι R} {q : R} (hdet : IsCoprime B.det q) {y : ι → R} (hq : q • y = 0)
+    (h : B *ᵥ y = 0) : y = 0 := by
+  -- Both `det B` and `q` kill `y`, and they are coprime.
+  have hsum (i : ι) : ∑ j, B i j • y j = 0 := by
+    simpa only [mulVec_apply_eq_sum, Pi.zero_apply, smul_eq_mul] using congrFun h i
+  have hd : B.det • y = 0 := funext (det_smul_eq_zero_of_sum_smul_eq_zero B hsum)
+  exact (Submodule.mem_bot R).1 <|
+    hdet.mem_of_smul_mem ((Submodule.mem_bot R).2 hd) ((Submodule.mem_bot R).2 hq)
 
 /-- If `A * B = c • M` over a commutative ring with `c` and `det M` left-regular, then `det A`
 is left-regular. -/

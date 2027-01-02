@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.RingHom.Integral
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
@@ -52,6 +53,9 @@ Lemma 58.31.1 (0EYD).
 * `AlgebraicGeometry.Scheme.Pullback.fst_diagonal_apply` and
   `AlgebraicGeometry.Scheme.Pullback.snd_diagonal_apply`: both projections send the image of a
   point under the diagonal back to that point.
+* `AlgebraicGeometry.Scheme.Pullback.mem_range_diagonal_of_mono_pullback_snd`: if the base change
+  of `f : V ⟶ T` along `z` is a monomorphism, the points of `V ×_T V` over the image of `z` lie on
+  the diagonal.
 * `AlgebraicGeometry.Scheme.natCard_preimage_fst_singleton_of_isPullback`: if the second
   projection of a pullback square is injective, the fibres of the first projection have the same
   cardinality as the corresponding fibres of the opposite map.
@@ -67,6 +71,8 @@ Lemma 58.31.1 (0EYD).
 * `AlgebraicGeometry.Scheme.Pullback.surjective_liftEquiv_residueFieldMap`: consequently, for
   rings `K ⟶ K'` such that `κ(t)` is a `K'`-algebra containing the image of `κ(y)`, the induced
   map `K' ⊗[K] κ(x) ⟶ κ(t)` is surjective.
+* `AlgebraicGeometry.Surjective.of_isLimit_fan`: finite products of surjective `S`-schemes are
+  surjective over `S`.
 -/
 
 public section
@@ -208,6 +214,16 @@ theorem surjective_liftEquiv_residueFieldMap (t : ↑(pullback f g))
   rw [closure_range_residueFieldMap_eq_top t h] at hle
   exact fun z ↦ (AlgHom.mem_range _).mp (hle (Subring.mem_top z))
 
+/-- Let `f : V ⟶ T` be a morphism whose base change along `z : Z ⟶ T` is a monomorphism. Then every
+point of `V ×_T V` lying over the image of `z` lies on the diagonal. -/
+theorem mem_range_diagonal_of_mono_pullback_snd {V T Z : Scheme.{u}} (f : V ⟶ T) (z : Z ⟶ T)
+    [Mono (pullback.snd f z)] {x : ↥(pullback f f)}
+    (hx : (pullback.fst f f ≫ f) x ∈ Set.range z) : x ∈ Set.range (pullback.diagonal f) := by
+  obtain ⟨y, hy⟩ := hx
+  obtain ⟨w, rfl, -⟩ := exists_preimage_pullback x y hy.symm
+  rw [pullback.fst_eq_comp_diagonal_of_mono_snd f z, Scheme.Hom.comp_apply]
+  exact ⟨_, rfl⟩
+
 /-- For two `T`-points `a` and `b` over the same map to `X'`, the pair lies at `t` in the
 range of the diagonal of `pullback.snd f g` iff its projection lies in the range of the
 diagonal of `f`. -/
@@ -261,6 +277,17 @@ theorem isEmpty_pullback_SpecMap_localizationAway_iff {R : Type u} [CommRing R] 
   exact forall_congr' fun x => (not_congr (PrimeSpectrum.mem_basicOpen r (t x))).trans not_not
 
 end AlgebraicGeometry.Scheme
+
+/-- Finite products of surjective schemes over `S` are surjective over `S`. In particular, a finite
+product of nonempty schemes over a field is nonempty. -/
+theorem AlgebraicGeometry.Surjective.of_isLimit_fan {S : Scheme.{u}} {ι : Type*} [Finite ι]
+    {X : ι → Over S} {c : Limits.Fan X} (hc : Limits.IsLimit c) [∀ i, Surjective (X i).hom] :
+    Surjective c.pt.hom :=
+  have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := S)
+  have : MorphismProperty.ContainsIdentities @Surjective.{u} :=
+    MorphismProperty.IsMultiplicative.toContainsIdentities
+  MorphismProperty.pt_hom_mem_of_isLimit_fan @Surjective.{u} (fun _ _ _ _ ↦ inferInstance) hc
+    fun _ ↦ inferInstance
 
 namespace CategoryTheory.IsPullback
 
