@@ -92,7 +92,7 @@ private theorem closure_smallFractions_eq_top (hmin : minpoly ℤ θ = X ^ 2 - X
       linear_combination this
     have hw : w (θ : K) ^ 2 ≤ w (θ : K) + 1 := by
       rw [← map_pow, hθ]
-      exact (w.val.add_le _ _).trans_eq (congrArg _ (map_one w))
+      simpa only [InfinitePlace.coe_apply, map_one] using w.val.add_le (θ : K) 1
     rw [hu]
     nlinarith
   · rw [(mem_torsion K).1 hx w]
