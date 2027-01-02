@@ -47,7 +47,8 @@ The substitution `y = x - t` centres the truncation at `x`
 the principal value commutes with continuous linear maps
 (`TauCeti.HasHilbertTransformAt.continuousLinearMap_comp`). For real or complex scalar functions it
 commutes with complex conjugation everywhere, since the kernel is real
-(`TauCeti.hilbertTransform_conj`). Existence transfers from a function
+(`TauCeti.hilbertTransform_conj`), and the maximal transform is unchanged by it
+(`TauCeti.maximalHilbertTransform_conj`). Existence transfers from a function
 agreeing on a punctured neighbourhood of `x` whose truncations converge absolutely for all
 sufficiently small positive cutoffs (`Filter.EventuallyEq.exists_hasHilbertTransformAt`).
 
@@ -407,6 +408,12 @@ theorem hilbertTransform_conj (φ : ℝ → 𝕜) (x : ℝ) :
       h ⟨conj c, by simpa only [RCLike.conj_conj] using hc.conj⟩
     rw [hilbertTransform_eq_zero_of_not_exists h, hilbertTransform_eq_zero_of_not_exists h',
       map_zero]
+
+/-- The maximal Hilbert transform is invariant under complex conjugation, at every point. -/
+@[simp]
+theorem maximalHilbertTransform_conj (φ : ℝ → 𝕜) (x : ℝ) :
+    maximalHilbertTransform (fun y ↦ conj (φ y)) x = maximalHilbertTransform φ x := by
+  simp only [maximalHilbertTransform_def, hilbertTruncated_conj, RCLike.eNorm_conj]
 
 end Conj
 

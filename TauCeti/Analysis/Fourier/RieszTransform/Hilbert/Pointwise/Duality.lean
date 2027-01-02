@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Cauchy
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Conjugate
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
-import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Affine
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.AlmostEverywhere
-import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.ElementaryPairs
-import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Poisson
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
@@ -47,7 +44,6 @@ identifies the conjugate Poisson integral of `f ∈ Lᵖ` with the Poisson integ
 * `TauCeti.integral_hilbertTransform_mul`: skew-symmetry, `∫ H f · g = -∫ f · H g`.
 * `TauCeti.integral_hilbertTransform_mul_hilbertTransform`: Parseval's formula,
   `∫ H f · H g = ∫ f · g`.
-* `TauCeti.hasHilbertTransformAt_cauchyPDFReal`: `H P_y = Q_y`.
 * `TauCeti.integral_conjugatePoissonKernel_mul_eq`: `Q_y ∗ f = P_y ∗ H f`.
 
 ## References
@@ -63,7 +59,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal NNReal ComplexConjugate Real
+open scoped ENNReal NNReal ComplexConjugate
 
 namespace TauCeti
 
@@ -136,32 +132,6 @@ theorem integral_hilbertTransform_mul_hilbertTransform {p q : ℝ≥0∞} [p.Hol
 
 /-! ### Poisson and conjugate Poisson integrals -/
 
-/-- **The Hilbert transform of the Poisson kernel** of the upper half-plane is the conjugate
-Poisson kernel: for `y > 0`, `H P_y = Q_y` at every point, where `P_y = cauchyPDFReal 0 y`. -/
-theorem hasHilbertTransformAt_cauchyPDFReal {y : ℝ≥0} (hy : 0 < y) (x : ℝ) :
-    HasHilbertTransformAt (fun t ↦ cauchyPDFReal 0 y t) (conjugatePoissonKernel y x) x := by
-  convert (hasHilbertTransformAt_div_sq_add_sq (NNReal.coe_pos.2 hy) x).const_smul π⁻¹ using 1
-  · funext t
-    simp [cauchyPDFReal_def, div_eq_mul_inv, mul_assoc]
-  · simp [conjugatePoissonKernel_def]
-
-/-- The reflected and translated Poisson kernel `t ↦ P_y (x - t)` lies in every `L^q`,
-`1 ≤ q ≤ ∞`. -/
-private theorem memLp_cauchyPDFReal_sub {y : ℝ≥0} (x : ℝ) {q : ℝ≥0∞} (hq : 1 ≤ q) :
-    MemLp (fun t ↦ (cauchyPDFReal 0 y (x - t) : 𝕜)) q := by
-  have heq : (fun t ↦ cauchyPDFReal 0 y (x - t)) = cauchyPDFReal x y := by
-    funext t
-    simp only [cauchyPDFReal_def]
-    ring
-  refine MemLp.ofReal ?_
-  rw [heq]
-  refine (memLp_one_iff_integrable.2 (integrable_cauchyPDFReal x)).of_le_of_le
-    (memLp_top_of_bound (measurable_cauchyPDFReal x y).aestronglyMeasurable (π * y)⁻¹
-      (.of_forall fun t ↦ ?_)) one_ne_zero hq le_top
-  rw [Real.norm_of_nonneg (by rw [cauchyPDFReal_def]; positivity), cauchyPDFReal_def', mul_inv]
-  exact mul_le_of_le_one_right (by positivity)
-    (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _)))
-
 /-- The Hilbert transform of `t ↦ P_y (x - t)` is `s ↦ -Q_y (x - s)`, at every point. -/
 private theorem hasHilbertTransformAt_cauchyPDFReal_sub {y : ℝ≥0} (hy : 0 < y) (x s : ℝ) :
     HasHilbertTransformAt (fun t ↦ (cauchyPDFReal 0 y (x - t) : 𝕜))
@@ -182,7 +152,15 @@ theorem integral_conjugatePoissonKernel_mul_eq {p : ℝ≥0∞} (hp : 1 < p) (hp
       ∫ t, (cauchyPDFReal 0 y (x - t) : 𝕜) * hilbertTransform f t := by
   have : p.HolderConjugate p.conjExponent := .conjExponent hp.le
   have hq : 1 < p.conjExponent := (ENNReal.HolderConjugate.lt_top_iff_one_lt p _).1 hp'.lt_top
-  have h := integral_hilbertTransform_mul hp hq hf (memLp_cauchyPDFReal_sub (y := y) x hq.le)
+  -- `t ↦ P_y (x - t)` is the Cauchy density with location `x`, so it lies in `L^q`
+  have hP : MemLp (fun t ↦ (cauchyPDFReal 0 y (x - t) : 𝕜)) p.conjExponent := by
+    refine MemLp.ofReal ?_
+    convert memLp_cauchyPDFReal x y
+      ((ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top).trans hq) using 1
+    funext t
+    simp only [cauchyPDFReal_def]
+    ring
+  have h := integral_hilbertTransform_mul hp hq hf hP
   rw [funext fun s ↦ (hasHilbertTransformAt_cauchyPDFReal_sub (𝕜 := 𝕜) hy x s).hilbertTransform_eq]
     at h
   simp only [mul_neg, integral_neg, neg_neg] at h
