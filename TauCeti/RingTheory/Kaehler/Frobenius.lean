@@ -10,7 +10,10 @@ public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 import TauCeti.Algebra.Field.Subfield.Basic
 
 /-!
-# Kähler differentials in prime characteristic and the Frobenius subfield
+# Kähler differentials and Frobenius
+
+When `p`-th powers generate an algebra modulo `p` over its base, the module of relative
+differentials is `p`-divisible (`TauCeti.kaehler_eq_smul_of_map_frobeniusImage_eq_top`).
 
 Every derivation out of a field `k` of prime characteristic `p` vanishes on the Frobenius subfield
 `k ^ p = (frobenius k p).fieldRange`, so for any base ring `R` whose image in `k` lies in
@@ -30,6 +33,40 @@ noncomputable section
 namespace TauCeti
 
 open KaehlerDifferential
+
+open Ideal in
+/-- If the `p`-th powers generate the reduction of `S` modulo `p` over `R`, every relative
+Kähler differential is divisible by `p`. -/
+theorem kaehler_eq_smul_of_map_frobeniusImage_eq_top {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {p : ℕ}
+    (hU : (frobeniusImage R S p).map (Ideal.Quotient.mkₐ R (span {(p : S)})) = ⊤) :
+    (⊤ : Submodule S Ω[S⁄R]) = span {(p : S)} • (⊤ : Submodule S Ω[S⁄R]) := by
+  let f := Ideal.Quotient.mkₐ R (span {(p : S)})
+  let U := frobeniusImage R S p
+  let W := span {(p : S)} • (⊤ : Submodule S Ω[S⁄R])
+  have hp (ω : Ω[S⁄R]) : (p : S) • ω ∈ W :=
+    Submodule.smul_mem_smul (Ideal.subset_span rfl) Submodule.mem_top
+  have hD : ∀ y ∈ U, D R S y ∈ W := by
+    intro y hy
+    induction hy using frobeniusImage_induction with
+    | pow s =>
+      rw [Derivation.leibniz_pow, ← Nat.cast_smul_eq_nsmul S]
+      exact hp _
+    | algebraMap => simp
+    | add _ _ _ _ hx hy => rw [map_add]; exact W.add_mem hx hy
+    | mul _ _ _ _ hx hy =>
+      rw [Derivation.leibniz]
+      exact W.add_mem (W.smul_mem _ hy) (W.smul_mem _ hx)
+  refine (top_unique ?_).symm
+  refine (span_range_derivation R S).ge.trans (Submodule.span_le.mpr ?_)
+  rintro _ ⟨x, rfl⟩
+  have hx : f x ∈ U.map f := hU.ge Algebra.mem_top
+  obtain ⟨y, hy, he⟩ := hx
+  rw [Ideal.Quotient.mkₐ_eq_mk] at he
+  obtain ⟨z, hz⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp he.symm)
+  rw [sub_eq_iff_eq_add.mp hz, map_add, Derivation.leibniz, Derivation.map_natCast,
+    smul_zero, add_zero]
+  exact W.add_mem (hp _) (hD y hy)
 
 variable (p : ℕ) [Fact p.Prime] (R k : Type*) [CommRing R] [Field k] [ExpChar k p] [Algebra R k]
 
