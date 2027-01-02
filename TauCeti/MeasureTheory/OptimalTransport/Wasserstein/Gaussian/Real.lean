@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rademacher
+import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.PositivePart
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Moments.Variance
 
@@ -21,15 +24,19 @@ import TauCeti.Probability.Moments.Variance
 A real Gaussian law `N(m, v)` has finite moments of every finite order. So it lies in the
 finite-moment component of the `p`-Wasserstein distance for every finite `p`: by
 `TauCeti.hasFiniteMoment_iff_wassersteinEDist_ne_top_of_hasFiniteMoment`, a probability law on `ℝ`
-is at finite `W_p`-distance from `N(m, v)` exactly when it has a finite `p`-th moment.
+is at finite `W_p`-distance from `N(m, v)` exactly when it has a finite `p`-th moment. For the law
+of a random variable `X` this says that `X` is in `Lᵖ`, by
+`TauCeti.wassersteinEDist_map_ne_top_iff_memLp`, so for `p = 1` that `X` is integrable.
 
 The distance from `N(m, v)` to the unit mass at its mean is the mean absolute deviation, so
 `W₁(δ_m, N(m, v)) = √(2v/π)`. The distance from `N(0, v)` to the Rademacher law, with masses
 `1/2` at `±1`, is `E | |X| - 1 |`, an instance of the formula
-`TauCeti.wassersteinEDist_rademacherMeasure_of_isNegInvariant` for symmetric laws. These values
-are the reference points against which bounds on the distance to the standard normal law, such as
-those of Stein's method, are tested. Conversely, weak duality with the `1`-Lipschitz function `|x|`
-bounds the distance from `N(0, v)` to any measure `μ` from below by
+`TauCeti.wassersteinEDist_rademacherMeasure_of_isNegInvariant` for symmetric laws. It is equal to
+`4 F(1) + 4 v f(1) - 2 v f(0) - 3`, with `F` the distribution function and `f` the density of
+`N(0, v)`, which is `0.5353…` for `v = 1`. These values are the reference points against which
+bounds on the distance to the standard normal law, such as those of Stein's method, are tested.
+Conversely, weak duality with the `1`-Lipschitz function `|x|` bounds the distance from `N(0, v)` to
+any measure `μ` from below by
 `E|X| - ∫ |x| dμ = √(2v/π) - ∫ |x| dμ`.
 
 ## Main results
@@ -39,6 +46,9 @@ bounds the distance from `N(0, v)` to any measure `μ` from below by
 * `TauCeti.wassersteinEDist_dirac_gaussianReal`: `W₁(δ_m, N(m, v)) = √(2v/π)`.
 * `TauCeti.wassersteinEDist_rademacherMeasure_gaussianReal`: the `W₁`-distance from the
   Rademacher law to `N(0, v)` is `E | |X| - 1 |`.
+* `TauCeti.wassersteinEDist_rademacherMeasure_gaussianReal_eq_cdf`: this distance is
+  `4 F(1) + 4 v f(1) - 2 v f(0) - 3`, with `F` the distribution function and `f` the density of
+  `N(0, v)`.
 * `TauCeti.ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal`:
   `√(2v/π) - ∫ |x| dμ ≤ W₁(μ, N(0, v))`.
 * `TauCeti.wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs`:
@@ -79,6 +89,52 @@ theorem wassersteinEDist_rademacherMeasure_gaussianReal (v : ℝ≥0) :
       ENNReal.ofReal (∫ x, |(|x| - 1)| ∂gaussianReal 0 v) :=
   wassersteinEDist_rademacherMeasure_of_isNegInvariant
     (hasFiniteMoment_gaussianReal ENNReal.one_ne_top 0 v)
+
+/-- The `1`-Wasserstein distance from the Rademacher law, with masses `1/2` at `±1`, to the
+Gaussian law `N(0, v)` is `4 F(1) + 4 v f(1) - 2 v f(0) - 3`, where `F` and `f` are the distribution
+function and the density of the latter. At variance `0` the density is `0` by convention, and the
+distance to the unit mass at `0` is `1`. -/
+theorem wassersteinEDist_rademacherMeasure_gaussianReal_eq_cdf (v : ℝ≥0) :
+    wassersteinEDist 1 Probability.rademacherMeasure (gaussianReal 0 v) =
+      ENNReal.ofReal (4 * cdf (gaussianReal 0 v) 1 + 4 * v * gaussianPDFReal 0 v 1 -
+        2 * v * gaussianPDFReal 0 v 0 - 3) := by
+  rw [wassersteinEDist_rademacherMeasure_gaussianReal]
+  congr 1
+  have hx : Integrable (fun x : ℝ ↦ x) (gaussianReal 0 v) :=
+    memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)
+  have hp (k : ℝ) : Integrable (fun x ↦ max (x - k) 0) (gaussianReal 0 v) :=
+    (hx.sub (integrable_const k)).pos_part
+  -- the integrand is piecewise linear, with kinks at `-1`, `0` and `1`
+  have key (x : ℝ) : |(|x| - 1)| =
+      2 * max (x - -1) 0 - 2 * max (x - 0) 0 + 2 * max (x - 1) 0 - (x + 1) := by
+    rcases le_total 0 x with h0 | h0 <;> rcases le_total 1 x with h1 | h1 <;>
+      rcases le_total (-1) x with h2 | h2 <;>
+      grind
+  simp_rw [key]
+  have hq (k : ℝ) : Integrable (fun x ↦ 2 * max (x - k) 0) (gaussianReal 0 v) :=
+    (hp k).const_mul 2
+  have h1 : Integrable (fun x ↦ 2 * max (x - -1) 0 - 2 * max (x - 0) 0) (gaussianReal 0 v) :=
+    (hq _).sub (hq _)
+  have h2 : Integrable (fun x ↦ 2 * max (x - -1) 0 - 2 * max (x - 0) 0 + 2 * max (x - 1) 0)
+      (gaussianReal 0 v) := h1.add (hq 1)
+  have h3 : Integrable (fun x : ℝ ↦ x + 1) (gaussianReal 0 v) := hx.add (integrable_const 1)
+  rw [integral_sub h2 h3, integral_add h1 (hq 1),
+    integral_sub (hq _) (hq _), integral_add hx (integrable_const 1)]
+  -- `N(0, v)` has no atom at `-1`, also for `v = 0`
+  have hatom : gaussianReal 0 v {-1} = 0 := by
+    rcases eq_or_ne v 0 with rfl | hv
+    · simp
+    · have := nullSingletonClass_gaussianReal (μ := 0) hv
+      exact measure_singleton _
+  have hcdf : cdf (gaussianReal 0 v) (-1) = 1 - cdf (gaussianReal 0 v) 1 := by
+    have h := Measure.cdf_neg_of_measure_singleton_eq_zero hatom
+    rw [Measure.neg_eq_self] at h
+    linarith
+  simp only [integral_const_mul, Probability.integral_max_sub_gaussianReal,
+    integral_id_gaussianReal, Measure.measureReal_Ioi_eq_one_sub_cdf,
+    hcdf, Probability.gaussianPDFReal_zero_neg,
+    integral_const, probReal_univ, smul_eq_mul]
+  ring
 
 /-- Every measure `μ` on `ℝ` is at `1`-Wasserstein distance at least
 `E|X| - ∫ |x| dμ = √(2v/π) - ∫ |x| dμ` from a centred Gaussian law `X ∼ N(0, v)`, by

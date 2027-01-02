@@ -15,15 +15,17 @@ import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 For a real Gaussian law the function `x (x - k)⁺` is integrable, and for the standard Gaussian law
 `∫ x (x - k)⁺ dΦ(x) = P(X > k)`, from `x (x - k) φ(x) = (-(x - k) φ(x))' + φ(x)` on `(k, ∞)`.
-The stop-loss transform of the standard Gaussian law is `∫ (x - k)⁺ dΦ(x) = φ(k) - k P(X > k)`,
-from `x φ(x) = (-φ(x))'`.
+The stop-loss transform of the Gaussian law `N(m, v)` with density `f` is
+`E (X - k)⁺ = v f(k) - (k - m) P(X > k)`, from `(x - m) f(x) = (-v f(x))'`. For the standard law it
+is `φ(k) - k P(X > k)`.
 
 ## Main results
 
 * `TauCeti.Probability.integrable_mul_max_sub_gaussianReal`: `x (x - k)⁺` is integrable.
 * `TauCeti.Probability.integral_mul_max_sub_gaussianReal`: `∫ x (x - k)⁺ dΦ(x) = P(X > k)` for
   the standard Gaussian law `Φ`.
-* `TauCeti.Probability.integral_max_sub_gaussianReal`: `∫ (x - k)⁺ dΦ(x) = φ(k) - k P(X > k)`.
+* `TauCeti.Probability.integral_max_sub_gaussianReal`: `E (X - k)⁺ = v f(k) - (k - m) P(X > k)` for
+  `X ∼ N(m, v)` with density `f`.
 
 Adapted from the project `lean-CKSD` (`https://github.com/bjbraams/lean-CKSD`), file
 `CKSD/Asymptotics/Robustness.lean`.
@@ -102,20 +104,19 @@ theorem integral_mul_max_sub_gaussianReal (k : ℝ) :
   · intro x hx
     rw [max_eq_right (sub_nonpos.2 (not_lt.1 hx)), mul_zero, smul_zero]
 
-/-- **The stop-loss transform of the standard Gaussian law.** For a standard normal `X` with
-density `φ`, `E (X - k)⁺ = φ(k) - k P(X > k)`. -/
-theorem integral_max_sub_gaussianReal (k : ℝ) :
-    ∫ x, max (x - k) 0 ∂gaussianReal 0 1 =
-      gaussianPDFReal 0 1 k - k * (gaussianReal 0 1).real (Ioi k) := by
-  have hi : Integrable (fun x : ℝ ↦ x) (gaussianReal 0 1) :=
-    IsGaussian.integrable_fun_id
-  have hI : (∫ x in Ioi k, x ∂gaussianReal 0 1) = gaussianPDFReal 0 1 k := by
-    simpa using setIntegral_Ioi_sub_gaussianReal 0 1 k
+/-- **The stop-loss transform of a Gaussian law.** For `X ∼ N(m, v)` with density `f`,
+`E (X - k)⁺ = v f(k) - (k - m) P(X > k)`. At variance `0` the density is `0` by convention, and both
+sides are `(m - k)⁺`. -/
+theorem integral_max_sub_gaussianReal (m : ℝ) (v : ℝ≥0) (k : ℝ) :
+    ∫ x, max (x - k) 0 ∂gaussianReal m v =
+      v * gaussianPDFReal m v k - (k - m) * (gaussianReal m v).real (Ioi k) := by
+  have hi : Integrable (fun x : ℝ ↦ x - m) (gaussianReal m v) :=
+    IsGaussian.integrable_fun_id.sub (integrable_const m)
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioi k)]
-  · rw [setIntegral_congr_fun measurableSet_Ioi
-      (g := fun x ↦ x - k) (fun x hx ↦ max_eq_left (sub_nonneg.2 (le_of_lt hx))),
-      integral_sub hi.integrableOn (integrable_const k).integrableOn, hI, setIntegral_const,
-      smul_eq_mul, mul_comm _ k]
+  · rw [setIntegral_congr_fun measurableSet_Ioi (g := fun x ↦ (x - m) - (k - m)) fun x hx ↦ ?_,
+      integral_sub hi.integrableOn (integrable_const _).integrableOn,
+      setIntegral_Ioi_sub_gaussianReal, setIntegral_const, smul_eq_mul, mul_comm _ (k - m)]
+    exact (max_eq_left (sub_nonneg.2 (le_of_lt hx))).trans (sub_sub_sub_cancel_right x k m).symm
   · intro x hx
     exact max_eq_right (sub_nonpos.2 (not_lt.1 hx))
 
