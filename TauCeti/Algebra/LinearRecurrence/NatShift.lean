@@ -37,6 +37,8 @@ multiplies a geometric bound `C * b ^ n` by at most `(b + |a|) ^ k`.
   `d` on the natural degree of `p`.
 * `Polynomial.aeval_funLeft_succ_apply_pow`: `(p(E) (z ^ ·)) n = p(z) z ^ n`, for `z` in any
   algebra over the coefficients.
+* `TauCeti.aeval_funLeft_succ_X_pow_sub_one_pow`: `(E ^ N - 1) ^ m f` is the `m`-th forward
+  difference of `f` with step `N`.
 * `TauCeti.eq_sum_coeff_X_pow_mod_smul_of_aeval_funLeft_succ_eq_zero`: if `p ≠ 0` has natural
   degree at most `d` and `p(E) f = 0`, then `f n = ∑ i < d, (X ^ n % p)ᵢ • f i`.
 * `TauCeti.eq_zero_of_aeval_funLeft_succ_eq_zero`: if `p(E) f = 0`, the constant coefficient `p₀`
@@ -62,14 +64,21 @@ theorem funLeft_succ_sub_smul_apply {R M : Type*} [CommSemiring R] [AddCommGroup
     (LinearMap.funLeft R M Nat.succ - a • 1) f n = f (n + 1) - a • f n := by
   simp [LinearMap.funLeft_apply]
 
+/-- The powers of `E ^ N - 1`, for the shift `E` of sequences, are the iterated forward
+differences with step `N`. -/
+theorem funLeft_succ_pow_sub_one_pow_eq_fwdDiff_iter {R M : Type*} [Semiring R] [AddCommGroup M]
+    [Module R M] (N k : ℕ) (f : ℕ → M) :
+    ((LinearMap.funLeft R M Nat.succ ^ N - 1) ^ k) f = Δ_[N]^[k] f := by
+  have h : ⇑(LinearMap.funLeft R M Nat.succ ^ N - 1) = fwdDiff N := by
+    ext g n
+    simp [fwdDiff]
+  rw [pow_apply_eq_iterate, h]
+
 /-- The powers of `E - 1`, for the shift `E` of sequences, are the iterated forward differences. -/
 theorem funLeft_succ_sub_one_pow_eq_fwdDiff_iter {R M : Type*} [Semiring R] [AddCommGroup M]
     [Module R M] (k : ℕ) (f : ℕ → M) :
     ((LinearMap.funLeft R M Nat.succ - 1) ^ k) f = Δ_[1]^[k] f := by
-  have h : ⇑(LinearMap.funLeft R M Nat.succ - 1) = fwdDiff 1 := by
-    ext g n
-    simp [LinearMap.funLeft_apply, fwdDiff]
-  rw [pow_apply_eq_iterate, h]
+  simpa using funLeft_succ_pow_sub_one_pow_eq_fwdDiff_iter (R := R) 1 k f
 
 /-- Each application of `E - a`, for the shift `E` of sequences, multiplies a geometric bound
 `C * b ^ n` by at most `b + |a|`. The bound on `(E - a) ^ k f` at `n` needs the bound on `f` at
@@ -123,6 +132,13 @@ theorem aeval_funLeft_succ_X_sub_C_apply {R M : Type*} [CommRing R] [AddCommGrou
     (a : R) (f : ℕ → M) (n : ℕ) :
     aeval (LinearMap.funLeft R M Nat.succ) (X - C a) f n = f (n + 1) - a • f n := by
   rw [map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one, funLeft_succ_sub_smul_apply]
+
+/-- The polynomial `(X ^ N - 1) ^ m` in the shift of sequences is the `m`-th forward difference with
+step `N`. -/
+theorem aeval_funLeft_succ_X_pow_sub_one_pow {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] (N m : ℕ) (f : ℕ → M) :
+    aeval (LinearMap.funLeft R M Nat.succ) ((X ^ N - 1 : R[X]) ^ m) f = Δ_[N]^[m] f := by
+  rw [map_pow, map_sub, map_pow, aeval_X, map_one, funLeft_succ_pow_sub_one_pow_eq_fwdDiff_iter]
 
 /-- Let `p` be a polynomial over `R` whose constant coefficient `p₀` kills no nonzero element of the
 `R`-module `M`: `p₀ • x = 0` implies `x = 0`. If `p`, evaluated at the shift of sequences in `M`,
