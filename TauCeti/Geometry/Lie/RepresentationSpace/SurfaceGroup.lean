@@ -182,18 +182,6 @@ private theorem isOpen_setOf_le_mfderivRank_relatorMap (r : ℕ) :
   have : IsManifold I 1 G := .of_le (n := ∞) (by simp)
   isOpen_setOf_le_mfderivRank contMDiff_relatorMap (by simp) r
 
-omit [FiniteDimensional ℝ E] in
-/-- The rank of the surface relator does not change under restriction to an open subset. -/
-private theorem mfderivRank_relatorMap_restrict
-    (U : TopologicalSpace.Opens (OrientableGenerator g 0 → G)) (y : U) :
-    mfderivRank 𝓙 I (fun z : U ↦ relatorMap G g z) y = mfderivRank 𝓙 I (relatorMap G g) y :=
-  have : IsManifold I 1 G := .of_le (n := ∞) (by simp)
-  mfderivRank_comp_of_surjective (K := 𝓙) (J := I) (h := (Subtype.val : U → _)) (p := y)
-    (contMDiff_relatorMap.mdifferentiableAt (by simp))
-    (contMDiff_subtypeVal.mdifferentiableAt (n := ∞) (by simp))
-    ((isLocalDiffeomorph_subtype_val (I := 𝓙) (n := ∞) y).isInvertible_mfderiv
-      (by simp)).surjective
-
 end Rank
 
 /-! ### Loci of representations as constant-rank fibres -/
@@ -280,7 +268,8 @@ theorem exists_isManifold_isSmoothEmbedding_eval [I.Boundaryless]
   have hrank (y : U) : mfderivRank 𝓙 I f y = finrank ℝ E - d := by
     have h₁ := mfderivRank_relatorMap_add_finrank_invariants_le hB hB' y.val
     have h₂ := hWd y.val y.property.1
-    exact (mfderivRank_relatorMap_restrict U y).trans (le_antisymm (by omega) y.property.2)
+    exact (mfderivRank_comp_subtypeVal (contMDiff_relatorMap.mdifferentiableAt (by simp))).trans
+      (le_antisymm (by omega) y.property.2)
   have hlevel (y : U) : f y = 1 → y ∈ (univ : Set U) := fun _ ↦ mem_univ y
   let := constantRankFiberChartedSpace hf.contMDiffOn isOpen_univ (by simp) hlevel
     fun y _ ↦ hrank y

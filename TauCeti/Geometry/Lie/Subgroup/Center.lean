@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Commutative
 public import TauCeti.Topology.Algebra.Group.Connected
 import Mathlib.GroupTheory.Commutator.Basic
+import TauCeti.Geometry.Lie.Adjoint.ConjAct
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Exponential.Generation
@@ -65,6 +66,8 @@ nontrivial monodromy.
 * `TauCeti.Lie.invariants_adjointRepresentation_eq_center`: for connected `G` this space is `𝔷(𝔤)`.
 * `TauCeti.Lie.finrank_center_conjAct`: the centre of the Lie algebra of the conjugation copy
   `ConjAct G` has the dimension of `𝔷(𝔤)`.
+* `TauCeti.Lie.finrank_invariants_adjointRepresentation_conjAct`: the vectors fixed by the adjoint
+  action of `ConjAct G` have the dimension of those fixed by that of `G`.
 * `TauCeti.Lie.Ad_apply_eq_self_of_mem_center` and
   `TauCeti.Lie.mem_center_iff_forall_Ad_apply_eq_self`: the adjoint action of a central element
   is trivial, and for connected `G` the centre is the kernel of the adjoint representation.
@@ -638,5 +641,30 @@ theorem finrank_center_conjAct :
   (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := ConjAct G)
     (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : ConjAct G))
     ).centerCongr.toLinearEquiv.finrank_eq
+
+omit [FiniteDimensional ℝ E] [T2Space G] in
+/-- **The vectors fixed by the adjoint action of `ConjAct G` have the dimension of those fixed by
+the adjoint action of `G`.** The identification `TauCeti.Lie.conjActLieAlgebraEquiv` of the two Lie
+algebras intertwines the adjoint actions, so it maps the first space onto the second. -/
+theorem finrank_invariants_adjointRepresentation_conjAct :
+    Module.finrank ℝ (adjointRepresentation ℝ I (ConjAct G)).invariants =
+      Module.finrank ℝ (adjointRepresentation ℝ I G).invariants := by
+  let e := conjActLieAlgebraEquiv I G
+  have he (X : GroupLieAlgebra I (ConjAct G)) :
+      e X = (ConjAct.ofConjAct : ConjAct G ≃* G).toMonoidHom.groupLieAlgebraMap I I X := by
+    rw [conjActLieAlgebraEquiv_apply, MonoidHom.groupLieAlgebraMap_apply, MulEquiv.coe_toMonoidHom]
+  have h : (adjointRepresentation ℝ I (ConjAct G)).invariants =
+      (adjointRepresentation ℝ I G).invariants.comap (e.toLinearEquiv : _ →ₗ[ℝ] _) := by
+    ext X
+    simp only [Representation.mem_invariants, Submodule.mem_comap, adjointRepresentation_apply,
+      LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
+    refine ⟨fun hX g ↦ ?_, fun hX g ↦ e.injective ?_⟩
+    · simpa only [he, MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap,
+        MulEquiv.coe_toMonoidHom, ConjAct.ofConjAct_toConjAct] using
+        congrArg e (hX (ConjAct.toConjAct g))
+    · simpa only [he, MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap,
+        MulEquiv.coe_toMonoidHom] using hX (ConjAct.ofConjAct g)
+  rw [h]
+  exact (e.toLinearEquiv.ofSubmodule' _).finrank_eq
 
 end TauCeti.Lie

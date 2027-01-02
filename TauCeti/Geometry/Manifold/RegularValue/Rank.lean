@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
@@ -37,6 +38,8 @@ derivative (for differentiable `f` and `h`; `TauCeti.mfderivRank_comp_of_injecti
 `TauCeti.mfderivRank_comp_of_surjective`). Composition on either side with a diffeomorphism
 preserves it without any differentiability assumption on `f`
 (`Diffeomorph.mfderivRank_diffeomorph_comp` and `Diffeomorph.mfderivRank_comp_diffeomorph`).
+Restricting a differentiable map to an open subset preserves it too
+(`TauCeti.mfderivRank_comp_subtypeVal`).
 
 For a `C¹` map into a manifold modelled on a finite-dimensional space, the rank is lower
 semicontinuous: it can only go up near a point
@@ -60,6 +63,7 @@ completely integrable system, where the rank of the family of integrals drops.
 * `TauCeti.mfderivRank_comp_of_injective`, `TauCeti.mfderivRank_comp_of_surjective`,
   `Diffeomorph.mfderivRank_diffeomorph_comp`, `Diffeomorph.mfderivRank_comp_diffeomorph`:
   invariance of the rank under changes of coordinates.
+* `TauCeti.mfderivRank_comp_subtypeVal`: restriction to an open subset preserves the rank.
 * `TauCeti.lowerSemicontinuous_mfderivRank`, `TauCeti.isOpen_setOf_le_mfderivRank`: the rank of a
   `C¹` map is lower semicontinuous.
 
@@ -202,6 +206,15 @@ theorem _root_.Diffeomorph.mfderivRank_comp_diffeomorph {n : ℕ∞ω} (h : P �
     Function.comp_apply]
 
 end Comp
+
+/-- **Restriction to an open subset preserves the rank.** If `f` is differentiable at a point `y` of
+an open subset `U`, the restriction of `f` to `U` has the same rank at `y` as `f`. -/
+theorem mfderivRank_comp_subtypeVal {U : TopologicalSpace.Opens M} {y : U}
+    (hf : MDifferentiableAt I J f y) :
+    mfderivRank I J (f ∘ Subtype.val) y = mfderivRank I J f y :=
+  have hval := isLocalDiffeomorph_subtype_val (I := I) (n := 1) (U := U) y
+  mfderivRank_comp_of_surjective hf (hval.mdifferentiableAt one_ne_zero)
+    (hval.isInvertible_mfderiv one_ne_zero).surjective
 
 /-- **The rank read in charts.** If `f` is differentiable at `x`, its rank there is the rank of the
 derivative of its coordinate expression in any charts around `x` and `f x`. -/

@@ -195,10 +195,9 @@ theorem finrank_homGoodModuliModelSpace [Nonempty (homGoodLocus G Γ)] (hg : g �
   have hK : finrank ℝ (lieSubalgebraOfSubgroup (I := I)
       (toPermHom (ConjAct G) (homGoodLocus G Γ)).ker).toSubmodule =
       finrank ℝ (adjointRepresentation ℝ I G).invariants := by
-    rw [ker_toPermHom_conjAct_homGoodLocus_eq_center]
-    -- `ConjAct G` has the group law and the charts of `G`, so its adjoint representation is that
-    -- of `G`.
-    exact finrank_lieSubalgebraOfSubgroup_center (I := I) (G := ConjAct G)
+    rw [ker_toPermHom_conjAct_homGoodLocus_eq_center,
+      finrank_lieSubalgebraOfSubgroup_center (I := I) (G := ConjAct G),
+      finrank_invariants_adjointRepresentation_conjAct]
   have h : finrank ℝ (homGoodModuliModelSpace I G Γ g) + finrank ℝ E = homGoodLocusDim I G g +
       finrank ℝ (adjointRepresentation ℝ I G).invariants :=
     (ProperSMul.finrank_quotientModelSpace_add_finrank_eq_add_of_stabilizer_eq (I := I) 𝓚
