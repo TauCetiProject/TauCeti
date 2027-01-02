@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.SelbergRemainder.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.NumberTheory.AbelSummation.MonotoneWeight
 
@@ -203,31 +202,6 @@ theorem abs_sum_moebius_mul_log_sq_div_le_of_abs_selbergRemainder_le {ρ A X c�
 
 /-! ### The form with square-root bounds below `Y` -/
 
-/-- The weight `t ↦ log (D / t) / √(D / t)` has derivative `(log (D / t) - 2) / (2 t √(D / t))`
-at `t > 0`; it is nondecreasing where `D / t ≥ e²`. -/
-private theorem hasDerivAt_log_div_div_sqrt_div {D t : ℝ} (hD : 0 < D) (ht : 0 < t) :
-    HasDerivAt (fun s ↦ Real.log (D / s) / √(D / s))
-      ((Real.log (D / t) - 2) / (2 * t * √(D / t))) t := by
-  have hy : 0 < D / t := div_pos hD ht
-  have hs : √(D / t) ≠ 0 := (Real.sqrt_pos.2 hy).ne'
-  refine ((Real.hasDerivAt_log_const_div hD.ne' ht.ne').div
-    (Real.hasDerivAt_sqrt_div D ht.ne') hs).congr_deriv ?_
-  field_simp
-  ring
-
-/-- A primitive of `t ↦ c (log (D / t) / √(D / t)) / t` on `t > 0`:
-`t ↦ c · 2 (log (D / t) + 2) / √(D / t)`, from `∫ log y · y^(-3/2) dy = -2 (log y + 2) / √y`. -/
-private theorem hasDerivAt_two_mul_log_div_add_two_div_sqrt_div {c D t : ℝ} (hD : 0 < D)
-    (ht : 0 < t) :
-    HasDerivAt (fun s ↦ c * (2 * (Real.log (D / s) + 2) / √(D / s)))
-      (c * (Real.log (D / t) / √(D / t)) / t) t := by
-  have hy : 0 < D / t := div_pos hD ht
-  have hs : √(D / t) ≠ 0 := (Real.sqrt_pos.2 hy).ne'
-  refine (((((Real.hasDerivAt_log_const_div hD.ne' ht.ne').add_const 2).const_mul 2).div
-    (Real.hasDerivAt_sqrt_div D ht.ne') hs).const_mul c).congr_deriv ?_
-  field_simp
-  ring
-
 /-- The sum of `μ(k)² / k` against the weight `c log (D / k) / √(D / k)` over `p < k ≤ q`, when
 `c ≥ 0`, `0 < p ≤ q` and `e² q ≤ D`, so that the weight is nonnegative and nondecreasing, given
 the upper bound `cᵤ` for `∑_{ℓ ≤ t} μ(ℓ)² / ℓ` at `t = q` and the lower bound `cₗ` on `[p, q]`:
@@ -265,7 +239,8 @@ private theorem sum_Ioc_moebius_sq_div_mul_le {c p q D cₗ cᵤ : ℝ} (hc : 0 
   have habel := sum_Ioc_mul_le_integral_div_add (a := fun k ↦ (μ k : ℝ) ^ 2 / k)
     (w := fun s ↦ c * (Real.log (D / s) / √(D / s)))
     (w' := fun t ↦ c * ((Real.log (D / t) - 2) / (2 * t * √(D / t)))) (κ := 6 / Real.pi ^ 2)
-    hp0 hpq (fun t ht ↦ (hasDerivAt_log_div_div_sqrt_div hD (hpos t ht)).const_mul c)
+    hp0 hpq (fun t ht ↦
+      (Real.hasDerivAt_log_div_div_sqrt_div D (hpos t ht).ne').const_mul c)
     (ContinuousOn.intervalIntegrable (huIcc ▸ fun t ht ↦ (hcont t ht).continuousWithinAt))
     (fun t ht ↦ mul_nonneg hc (div_nonneg (by linarith [hlog t ht]) (by
       have := hpos t ht
@@ -276,7 +251,8 @@ private theorem sum_Ioc_moebius_sq_div_mul_le {c p q D cₗ cᵤ : ℝ} (hc : 0 
       c * (2 * (Real.log (D / q) + 2) / √(D / q)) -
         c * (2 * (Real.log (D / p) + 2) / √(D / p)) :=
     intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun t ht ↦ hasDerivAt_two_mul_log_div_add_two_div_sqrt_div hD (hpos t (huIcc ▸ ht)))
+      (fun t ht ↦ ((Real.hasDerivAt_two_mul_log_div_add_two_div_sqrt_div D
+        (hpos t (huIcc ▸ ht)).ne').const_mul c).congr_deriv (mul_div_assoc _ _ _).symm)
       (ContinuousOn.intervalIntegrable (huIcc ▸ fun t ht ↦ (hcont' t ht).continuousWithinAt))
   rw [hint] at habel
   exact habel
