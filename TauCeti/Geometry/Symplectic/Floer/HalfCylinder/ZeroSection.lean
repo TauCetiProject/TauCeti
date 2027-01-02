@@ -18,7 +18,7 @@ import TauCeti.Geometry.Symplectic.Liouville.Floer.NoEscape
 import TauCeti.Geometry.Symplectic.Liouville.RadialHamiltonian
 import TauCeti.Geometry.Symplectic.Manifold.FloerMaximumPrinciple
 import TauCeti.Geometry.Symplectic.TameMetric
-import TauCeti.MeasureTheory.Integral.Rectangle
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -47,10 +47,13 @@ depend only on `x`, `H` and `J`.
   (`TauCeti.CotangentBundle.neg_integral_boundary_le_of_boundary_snd_eq_zero`), with equality only
   if `u(s, t) = u(b, t)`
   (`TauCeti.CotangentBundle.apply_eq_apply_boundary_of_boundary_snd_eq_zero_of_le_neg_integral`).
-* **Energy near the boundary.** Under the hypotheses for confinement, there are `C` and `μ > 0` such
-  that the energy over the collar `[b - h, b] × [0, 1]` is at most `C h ^ μ (1 + |A_H(x)|)` for
-  `0 < h ≤ 1` (`TauCeti.CotangentBundle.exists_forall_setIntegral_floerEnergyDensity_le_mul_rpow`).
-  So energy does not concentrate along the boundary in families of half-cylinders.
+* **Energy near the boundary.** Suppose in addition to the hypotheses for confinement that `H` is
+  `C¹`, that `J = J_t` does not depend on `s`, is tamed by `ω` on all of `T*M` and is continuous in
+  `(t, y)` for `t ∈ [0, 1]`, and that the loops `u(s, ·)` converge to `x` in `C¹`. Then there are
+  `C` and `μ > 0`, independent of `u`, `x` and `b`, such that the energy over the collar
+  `[b - h, b] × [0, 1]` is at most `C h ^ μ (1 + |A_H(x)|)` for `0 < h ≤ 1`
+  (`TauCeti.CotangentBundle.exists_forall_setIntegral_floerEnergyDensity_le_mul_rpow`). So energy
+  does not concentrate along the boundary in families of half-cylinders.
 
 As in `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.ExactLagrangian`, a half-cylinder is given as
 the restriction to `s ≤ b` of a `C²` map of the plane of period one in `t`.
@@ -320,26 +323,6 @@ end Energy
 
 section Collar
 
-/-- The energy of the unit collar of a half-cylinder is at most the energy of the half-cylinder. -/
-private theorem setIntegral_floerEnergyDensity_collar_le
-    (hH : ContMDiff (𝓘(ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) 1 (uncurry H))
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 1 u)
-    (hρ : ∀ z ∈ Iic b ×ˢ Icc 0 1,
-      0 ≤ (symplecticForm I M).floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)
-    {A : ℝ} (hA : ∫⁻ z in Iic b ×ˢ Icc 0 1, ENNReal.ofReal ((symplecticForm I M).floerEnergyDensity
-      (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤ ENNReal.ofReal A) :
-    ∫ z in Icc (b - 1) b ×ˢ Icc 0 1,
-      (symplecticForm I M).floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ≤ max A 0 := by
-  have hsub : Icc (b - 1) b ×ˢ Icc (0 : ℝ) 1 ⊆ Iic b ×ˢ Icc 0 1 :=
-    prod_mono Icc_subset_Iic_self le_rfl
-  have hρc := isSymplectic_symplecticForm.isNondegenerate.continuous_floerEnergyDensity_zero_left
-    (Floer.contMDiff_uncurry_comp_snd hH) hu
-  rw [← ENNReal.ofReal_le_ofReal_iff (le_max_right _ _),
-    ofReal_integral_eq_lintegral_ofReal hρc.integrableOn_Icc_prod_Icc
-    ((ae_restrict_iff' (measurableSet_Icc.prod measurableSet_Icc)).2
-      (.of_forall fun z hz ↦ hρ z (hsub hz)))]
-  exact ((lintegral_mono_set hsub).trans hA).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _))
-
 omit [FiniteDimensional ℝ E] in
 /-- A time-dependent Hamiltonian on `T*M`, for `M` compact, is bounded on the zero section for
 `t ∈ [0, 1]`. -/
@@ -406,7 +389,7 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_mul_rpow
       (E := fun x : M ↦ TangentSpace I x) (zero_le (a := ((⊤ : ℕ∞) : WithTop ℕ∞)))
     simpa using isCompact_setOf_norm_snd_le_inter_preimage_proj (I := I) (isCompact_univ (X := M)) R
   obtain ⟨μ, hμ, hdecay⟩ := hω.exists_forall_setIntegral_floerEnergyDensity_le_rpow_mul
-    mextDeriv_neg_liouvilleForm hQ hH hJ fun t _ ↦ hJt t
+    mextDeriv_neg_liouvilleForm hQ hH (fun y _ ↦ hJ y) fun t _ y _ ↦ hJt t y
   obtain ⟨C, hC⟩ := exists_forall_abs_apply_zeroSection_le hH
   refine ⟨2 + C, μ, hμ, fun u x b hu hper hfl hb hx hlim h hh ↦ ?_⟩
   have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0 (by simp) (u (b, 0)).proj)
@@ -419,11 +402,16 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_mul_rpow
     exact hfl z hz
   have hE := setLIntegral_floerEnergyDensity_Iic_le_of_boundary_snd_eq_zero hH hu hper
     (fun z ↦ (J z.2).almostComplexStructureAt (u z)) (fun z _ ↦ hJt z.2 (u z))
-    (fun z hz ↦ hfl' z hz.1) hlim hb (C := C)
-    fun t ht q ↦ (le_abs_self _).trans (hC t ht q)
-  have hE1 := setIntegral_floerEnergyDensity_collar_le hH (hu.of_le one_le_two)
-    (fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (Kt := fun w ↦ H w.2) (hJt z.2 (u z))
-      (hfl' z hz.1)) hE
+    (fun z hz ↦ hfl' z hz.1) hlim hb fun t ht q ↦ (le_abs_self _).trans (hC t ht q)
+  -- The energy of the unit collar is at most the energy of the half-cylinder.
+  have hE1 := (integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
+    (Ω := Icc (b - 1) b ×ˢ Icc 0 1)
+    (hω.continuous_floerEnergyDensity_zero_left (Floer.contMDiff_uncurry_comp_snd hH)
+      (hu.of_le one_le_two)).aestronglyMeasurable
+    (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦
+      hω.floerEnergyDensity_zero_left_nonneg (Kt := fun w ↦ H w.2) (hJt z.2 (u z)) (hfl' z hz.1.2))
+    (prod_mono Icc_subset_Iic_self le_rfl) (le_max_right _ 0)
+    (hE.trans (ENNReal.ofReal_le_ofReal (le_max_left _ 0)))).2
   -- The half-cylinder stays in `{‖p‖ ≤ R}`.
   have hconf (z : ℝ × ℝ) (hz : z.1 ≤ b) : ‖(u z).snd‖ ≤ R :=
     norm_snd_le_of_tendsto_halfCylinder_end (J := fun z ↦ J z.2) hR hφ hK
@@ -440,8 +428,7 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_mul_rpow
   · ext v
     simp [hb t ht]
   · set A := pathIntegral (liouvilleForm I M).val x 0 1 - ∫ t in 0..1, H t (x t)
-    have h1 : max (A + C) 0 ≤ |A| + C :=
-      max_le (by linarith [le_abs_self A]) (by positivity)
+    have h1 : max (A + C) 0 ≤ |A| + C := max_le (by linarith [le_abs_self A]) (by positivity)
     rw [mul_comm (2 + C), mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hh.1.le μ)
     nlinarith [abs_nonneg A]

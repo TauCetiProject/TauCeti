@@ -8,7 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
+import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
@@ -30,6 +33,11 @@ a smooth form on the whole manifold
 multiplying it by a smooth function equal to one near the point and supported in `U`. This lets
 statements about forms that are local near a point be transported from an open subset to the
 ambient manifold.
+
+Cutting off the expression of a smooth form `α` in the chart at a point `x₀` gives a smooth
+function `G` on the manifold, vanishing where `α` does, which bounds `α` near `x₀`:
+`‖α_x(v)‖ ≤ ‖G x‖ ∏ᵢ ‖ξᵢ‖` for the coordinates `ξᵢ` of the vectors `vᵢ` in the trivialization of the
+tangent bundle at `x₀` (`TauCeti.SmoothForm.exists_contMDiff_forall_norm_apply_le`).
 
 ## References
 
@@ -126,5 +134,44 @@ theorem exists_eventually_mpullback_subtype_val_eq {U : Opens M} (α : SmoothFor
     (hχ1.filter_mono (nhds_le_nhdsSet (mem_singleton _)))
   filter_upwards [hx1] with y hy
   simp only [SmoothForm.coe_mpullback, hφU, hy, one_smul]
+
+/-- **A form is bounded near a point by its cut-off chart expression.** Near `x₀`, the values of a
+smooth form `α` are bounded by a smooth function `G` on `M` which vanishes where `α` does: the
+expression of `α` in the chart at `x₀`, cut off by a bump function. The bound is
+`‖α_x(v)‖ ≤ ‖G x‖ ∏ᵢ ‖ξᵢ‖`, where `ξᵢ` is the coordinate of `vᵢ` in the trivialization of the
+tangent bundle at `x₀`. -/
+theorem exists_contMDiff_forall_norm_apply_le [I.Boundaryless] (α : SmoothForm I M F k) (x₀ : M) :
+    ∃ G : M → E [⋀^Fin k]→L[ℝ] F, ContMDiff I 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F) ∞ G ∧
+      (∀ x, α.val x = 0 → G x = 0) ∧ ∀ᶠ x in 𝓝 x₀, ∀ v : Fin k → TangentSpace I x,
+        ‖α.val x v‖ ≤
+          ‖G x‖ *
+            ∏ i, ‖(trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ x (v i)‖ := by
+  set φ := extChartAt I x₀
+  obtain ⟨χ⟩ : Nonempty (SmoothBumpFunction I x₀) := inferInstance
+  refine ⟨fun x ↦ χ x • RoughForm.inChartAt α.val x₀ (φ x), ?_, fun x hx ↦ ?_, ?_⟩
+  · have h := α.isSmoothForm.contDiffOn_inChartAt_interior_target x₀
+    rw [(isOpen_extChartAt_target x₀).interior_eq] at h
+    exact χ.contMDiff_smul (h.contMDiffOn.comp contMDiffOn_extChartAt fun y hy ↦
+      φ.map_source (by rwa [extChartAt_source]))
+  · by_cases hxs : x ∈ φ.source
+    · have h : RoughForm.inChartAt α.val x₀ (φ x) = 0 := by
+        ext w
+        rw [RoughForm.inChartAt_apply, φ.left_inv hxs, hx, FunLike.coe_zero,
+          FunLike.coe_zero, Pi.zero_apply, Pi.zero_apply]
+      simp only [h, smul_zero]
+    · have h : χ x = 0 := Function.notMem_support.1 fun h ↦ hxs <| by
+        rw [extChartAt_source]; exact χ.support_subset_source h
+      simp only [h, zero_smul]
+  · filter_upwards [extChartAt_source_mem_nhds (I := I) x₀, χ.eventuallyEq_one] with x hxs hχ v
+    have hv : α.val x v = RoughForm.inChartAt α.val x₀ (φ x)
+        fun i ↦ (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ x (v i) := by
+      rw [RoughForm.apply_eq_inChartAt_mvfderiv α.val hxs,
+        TangentBundle.continuousLinearMapAt_trivializationAt
+          (by rwa [← extChartAt_source (I := I)])]
+      -- The sides differ only in reading the fibre `TangentSpace 𝓘(ℝ, E) (φ x)` as `E`, the
+      -- identification behind `TangentBundle.continuousLinearMapAt_trivializationAt`.
+      rfl
+    rw [hχ, Pi.one_apply, one_smul, hv]
+    exact ContinuousAlternatingMap.le_opNorm _ _
 
 end TauCeti.SmoothForm

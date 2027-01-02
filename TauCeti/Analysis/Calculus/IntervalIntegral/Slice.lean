@@ -37,6 +37,10 @@ period `T` in `t`, together with the splitting of the integral of `‖ξ‖²` o
   slice energy.
 * `TauCeti.setIntegral_norm_add_sq_eq`: over a rectangle `[a₁, b₁] × [a, b]`,
   `∫ ‖m(s) + w‖² = (b - a) ∫ₛ ‖m‖² + ∫ ‖w‖²` when every slice of `w` integrates to zero.
+* `TauCeti.setIntegral_Icc_prod_eq_intervalIntegral_intervalIntegral` and
+  `TauCeti.setIntegral_Icc_prod_eq_intervalIntegral_intervalIntegral_swap`: the integral of an
+  integrable function over a rectangle is the iterated interval integral along its slices, in
+  either order.
 -/
 
 public section
@@ -131,5 +135,28 @@ theorem setIntegral_norm_add_sq_eq {V : Type*} [NormedAddCommGroup V] [InnerProd
     simp only [Pi.zero_apply]
     rw [integral_const_mul, integral_inner hws, hw0 s, inner_zero_right, mul_zero]
   rw [h₁, h₂, add_zero]
+
+/-- **Fubini on a rectangle, with interval integrals.** The integral of an integrable function over
+the rectangle `[a₁, b₁] × [a₂, b₂]` is the integral in `s` over `[a₁, b₁]` of its integrals in `t`
+over `[a₂, b₂]`. -/
+theorem setIntegral_Icc_prod_eq_intervalIntegral_intervalIntegral {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ × ℝ → E} {a₁ b₁ a₂ b₂ : ℝ}
+    (hf : IntegrableOn f (Icc a₁ b₁ ×ˢ Icc a₂ b₂)) (h₁ : a₁ ≤ b₁) (h₂ : a₂ ≤ b₂) :
+    ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, f z = ∫ s in a₁..b₁, ∫ t in a₂..b₂, f (s, t) := by
+  rw [← setIntegral_setIntegral_slice_eq_setIntegral_rect hf, intervalIntegral.integral_of_le h₁,
+    integral_Icc_eq_integral_Ioc]
+  simp only [intervalIntegral.integral_of_le h₂, integral_Icc_eq_integral_Ioc]
+
+/-- **Fubini on a rectangle, with interval integrals in the other order.** The integral of an
+integrable function over the rectangle `[a₁, b₁] × [a₂, b₂]` is the integral in `t` over
+`[a₂, b₂]` of its integrals in `s` over `[a₁, b₁]`. -/
+theorem setIntegral_Icc_prod_eq_intervalIntegral_intervalIntegral_swap {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ × ℝ → E} {a₁ b₁ a₂ b₂ : ℝ}
+    (hf : IntegrableOn f (Icc a₁ b₁ ×ˢ Icc a₂ b₂)) (h₁ : a₁ ≤ b₁) (h₂ : a₂ ≤ b₂) :
+    ∫ z in Icc a₁ b₁ ×ˢ Icc a₂ b₂, f z = ∫ t in a₂..b₂, ∫ s in a₁..b₁, f (s, t) := by
+  rw [setIntegral_Icc_prod_eq_intervalIntegral_intervalIntegral hf h₁ h₂,
+    intervalIntegral_intervalIntegral_swap (F := fun s t ↦ f (s, t))]
+  rw [uIoc_of_le h₁, uIoc_of_le h₂]
+  exact hf.mono_set (prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)
 
 end TauCeti
