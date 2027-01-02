@@ -167,7 +167,8 @@ frame. -/
 theorem frameComplexXZeroIso_hom_hom_single (A : unimodularFrames R n (Fin 0)) (r : k) :
     (frameComplexXZeroIso k R n).hom.hom (single A r) = r := by
   -- the composite of the isomorphisms starts at `(frameComplex k R n).X 0`, which is the
-  -- permutation representation on the `0`-frames by definition, so `Iso.trans_hom` does not rewrite it
+  -- permutation representation on the `0`-frames by definition, so `Iso.trans_hom` does not
+  -- rewrite it
   refine (Representation.IntertwiningMap.comp_apply ..).trans
     ((congrArg _ (ofMulActionIsoCongr_hom_hom_single ..)).trans ?_)
   exact (Representation.IntertwiningMap.comp_apply ..).trans
