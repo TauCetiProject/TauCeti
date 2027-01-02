@@ -14,6 +14,7 @@ import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
+import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
@@ -111,7 +112,7 @@ theorem invariants_adjointRepresentation_comp_eq_of_mem_homGoodLocus {ρ : Γ �
     Representation.invariants ((adjointRepresentation ℝ I G).comp ρ) =
       (adjointRepresentation ℝ I G).invariants := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  refine le_antisymm (fun X hX ↦ ?_) fun X hX γ ↦ hX (ρ γ)
+  refine le_antisymm (fun X hX ↦ ?_) (_root_.Representation.invariants_le_invariants_comp _ ρ)
   -- If `Ad ∘ ρ` fixes `X`, the elements `exp (t X)` commute with the image of `ρ`. So they are
   -- central, and every `Ad g` fixes `X`.
   have h := forall_mem_adjointContinuousLinearMap_apply_eq_self_iff (I := I) (S := range ρ) (μ := X)
@@ -121,7 +122,8 @@ theorem invariants_adjointRepresentation_comp_eq_of_mem_homGoodLocus {ρ : Γ �
   refine mem_invariants_adjointRepresentation_iff.2 fun k ↦ h'.2 (fun t ↦ ?_) k (mem_univ k)
   refine mem_homGoodLocus_iff.1 hρ (h.1 ?_ t)
   rintro _ ⟨γ, rfl⟩
-  exact (adjointRepresentation_apply (ρ γ) X).symm.trans (hX γ)
+  rw [← adjointRepresentation_apply, ← MonoidHom.comp_apply]
+  exact (Representation.mem_invariants _ X).1 hX γ
 
 variable (I G Γ) in
 /-- **The good locus is contained in the regular locus**: if the centralizer of the image of `ρ`
@@ -157,16 +159,18 @@ theorem isOpen_setOf_centralizer_range_le_center (ι : Type*) [Finite ι] :
       ((contMDiff_pi_iff.1 (contMDiff_id (I := J)) i).comp contMDiff_snd)
   have : ContinuousSMul (ConjAct G) (ι → G) := hsmul.continuousSMul (I := I) (I' := J) ∞
   have : ProperSMul (ConjAct G) (ι → G) := properSMul_of_compactSpace _ _
-  have hstab (x : ι → G) (k : ConjAct G) :
-      k ∈ stabilizer (ConjAct G) x ↔ ConjAct.ofConjAct k ∈ Subgroup.centralizer (range x) := by
+  have hstab (x : ι → G) (k : G) :
+      ConjAct.toConjAct k ∈ stabilizer (ConjAct G) x ↔ k ∈ Subgroup.centralizer (range x) := by
     simp only [mem_stabilizer_iff, funext_iff, Pi.smul_apply, ConjAct.smul_def,
-      mul_inv_eq_iff_eq_mul, Subgroup.mem_centralizer_iff, forall_mem_range]
+      ConjAct.ofConjAct_toConjAct, mul_inv_eq_iff_eq_mul, Subgroup.mem_centralizer_iff,
+      forall_mem_range]
     exact forall_congr' fun _ ↦ eq_comm
   refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
   filter_upwards [ProperSMul.eventually_stabilizer_eq_of_le I J (G := ConjAct G) x] with y hy k hk
-  have hle : stabilizer (ConjAct G) x ≤ stabilizer (ConjAct G) y := fun l hl ↦
-    (hstab y l).2 (Subgroup.center_le_centralizer _ (hx ((hstab x l).1 hl)))
-  exact hx ((hstab x _).1 ((hy hle).le ((hstab y (ConjAct.toConjAct k)).2 hk)))
+  have hle : stabilizer (ConjAct G) x ≤ stabilizer (ConjAct G) y :=
+    ConjAct.toConjAct.surjective.forall.2 fun l hl ↦
+      (hstab y l).2 (Subgroup.center_le_centralizer _ (hx ((hstab x l).1 hl)))
+  exact hx ((hstab x k).1 ((hy hle).le ((hstab y k).2 hk)))
 
 variable (I G Γ) in
 include I in
@@ -232,7 +236,8 @@ theorem exists_homGoodLocus_isSmoothEmbedding
   refine exists_isManifold_isSmoothEmbedding_eval e hB hB'
     (isOpen_setOf_centralizer_range_le_center I G _)
     (Submodule.finrank_le (adjointRepresentation ℝ I G).invariants)
-    (fun x _ ↦ Submodule.finrank_mono fun X hX w ↦ hX _)
+    (fun x _ ↦ Submodule.finrank_mono
+      (_root_.Representation.invariants_le_invariants_comp _ (FreeGroup.lift x)))
     (fun ρ ↦ (mem_homGoodLocus_iff_of_closure_eq_top hgen).trans (iff_self_and.2 fun h ↦ ?_))
   rw [invariants_adjointRepresentation_comp_eq_of_mem_homGoodLocus
     ((mem_homGoodLocus_iff_of_closure_eq_top hgen).2 h)]
