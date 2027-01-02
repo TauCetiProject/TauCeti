@@ -68,8 +68,8 @@ The units of the boundary algebra over a holomorphy ring are described in
   `TauCeti.continuous_piCompletionTensorPiUnitsEquiv_symm`, with their function-field forms
   `TauCeti.continuous_piCompletionTensorPiEquivOfIsFunctionField_symm` and
   `TauCeti.continuous_piCompletionTensorPiUnitsEquivOfIsFunctionField_symm`: the inverse
-  isomorphisms are continuous, for any topology on the source making addition and scalar
-  multiplication by `K_T` continuous.
+  isomorphisms are continuous, for any topology on the boundary algebra `K_T ⊗[R] R_Z` making
+  addition and scalar multiplication by `K_T` continuous.
 
 ## References
 
