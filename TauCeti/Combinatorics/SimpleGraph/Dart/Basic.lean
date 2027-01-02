@@ -111,14 +111,6 @@ def dartReversal (G : SimpleGraph V) : Equiv.Perm G.Dart :=
 theorem dartReversal_apply (d : G.Dart) : G.dartReversal d = d.symm :=
   rfl
 
-/-- The reversal of darts is an involution. -/
-theorem dartReversal_involutive : Function.Involutive G.dartReversal :=
-  Dart.symm_involutive
-
-/-- The reversal of darts fixes no dart. -/
-theorem dartReversal_apply_ne (d : G.Dart) : G.dartReversal d ≠ d :=
-  Dart.symm_ne d
-
 @[simp]
 theorem dartReversal_symm : G.dartReversal.symm = G.dartReversal :=
   Function.Involutive.toPerm_symm _

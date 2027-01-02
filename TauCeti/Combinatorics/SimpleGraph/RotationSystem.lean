@@ -115,8 +115,8 @@ is the reversal of darts. -/
 def rotationMap (G : SimpleGraph V) (σ : Perm G.Dart) : CombinatorialMap G.Dart where
   σ := σ
   α := G.dartReversal
-  α_involutive := G.dartReversal_involutive
-  α_free := G.dartReversal_apply_ne
+  α_involutive := Dart.symm_involutive
+  α_free := Dart.symm_ne
 
 @[simp]
 theorem rotationMap_σ : (G.rotationMap σ).σ = σ := (rfl)
