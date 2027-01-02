@@ -124,7 +124,7 @@ theorem reductiveCommHopfAlgPropertyOver.exists_pointsHom_mul_mapValue_eq
   rw [map_mul, baseChangePointsMulEquiv_pointsHom, hνν']
   have hs' : AlgHom.baseChangePointsMulEquiv (K := E) (AlgHom.mapValue (Algebra.ofId 𝒪[E] E) s) =
       (pointsHom E ν' π)⁻¹ * AlgHom.baseChangePointsMulEquiv t := by
-    rw [AlgHom.pointsBaseChange_def] at hs
+    rw [AlgHom.pointsBaseChange_apply] at hs
     -- The generic fibre of `𝒢` is identified with `T` by the identity.
     exact hs.trans (WithConv.ofConv_injective (AlgHom.ext fun x ↦
       BialgHom.mapDomain_apply_apply _ _ _))

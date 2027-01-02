@@ -17,7 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
 import TauCeti.NumberTheory.LocalField.Unramified.Torus.ReductiveModel
-import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.ZariskiDense
 
 /-!
 # The Cartan decomposition with cocharacters over a local field
@@ -70,21 +69,13 @@ over the ring of integers of a nonarchimedean local field. A function that vanis
 lies in the ideal of `U(l)`. -/
 theorem mem_unipotentDefiningHopfIdeal_of_forall_mem_unipotent {x : H}
     (hx : ∀ g ∈ unipotent 𝒪[E] l, g.ofConv x = 0) : x ∈ l.unipotentDefiningHopfIdeal := by
-  -- The integral points are open in the points over `E` of the smooth connected group `U(l)_E`.
-  have hdens := HopfIdeal.vanishingIdeal_eq_bot_iff.mp <|
-    HopfIdeal.vanishingIdeal_eq_bot_of_isOpen_of_isNonarchimedeanLocalField <|
-      IntegralModel.isOpen_integralPoints (O := 𝒪[E]) (K := E)
-        (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) isOpenEmbedding_ofId_integer.isOpen_range
   refine HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp ?_)
-  refine Algebra.TensorProduct.includeRight_injective (R := 𝒪[E]) (A := E)
-    (IsFractionRing.injective 𝒪[E] E) ((hdens _ fun g hg ↦ ?_).trans (map_zero _).symm)
-  obtain ⟨y, rfl⟩ := IntegralModel.mem_integralPoints_iff_exists.mp hg
-  have h0 := hx (toConv (y.ofConv.comp (Ideal.Quotient.mkₐ 𝒪[E] _))) <|
-    (l.mem_unipotent_iff_toIdeal_le_ker _).mpr fun a ha ↦ by
-      have : Ideal.Quotient.mk l.unipotentDefiningHopfIdeal.toIdeal a = 0 :=
-        Ideal.Quotient.eq_zero_iff_mem.mpr ha
-      simp [RingHom.mem_ker, this]
-  simpa using h0
+  refine IntegralModel.eq_zero_of_forall_algHom_apply_eq_zero (E := E) fun y ↦ ?_
+  refine hx (toConv (y.comp (Ideal.Quotient.mkₐ 𝒪[E] _))) <|
+    (l.mem_unipotent_iff_toIdeal_le_ker _).mpr fun a ha ↦ ?_
+  have : Ideal.Quotient.mk l.unipotentDefiningHopfIdeal.toIdeal a = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr ha
+  simp [RingHom.mem_ker, this]
 
 /-- **Cartan decomposition.** Let `G` be a smooth affine group with connected fibres over the ring
 of integers of a nonarchimedean local field `E`, and let `l` be a cocharacter of `G` such that

@@ -85,9 +85,9 @@ theorem IsReductive.splitsOver {𝒢 : SmoothModel O K T}
   have h := (isReductive_baseChange O' L
     ((isReductive_iff_reductiveCommHopfAlgPropertyOver 𝒢).mp h𝒢)).span_groupLike_eq_top
       (hT.baseChange L)
-  let i := CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso (𝒢.baseChange O' L).genericFiberIso)
-  exact Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 <|
-    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv i.toCoalgEquiv).1 <|
-      Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.2 (span_groupLike_baseChange_eq_top h)
+  exact MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.mpr <|
+    (DiagonalizableGroup.groupLikeSpannedProperty L).prop_of_iso (𝒢.baseChange O' L).genericFiberIso
+      (MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.mp
+        (span_groupLike_baseChange_eq_top h))
 
 end TauCeti.IntegralModel.SmoothModel
