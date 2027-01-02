@@ -41,15 +41,6 @@ section Representatives
 
 variable {N : Type*}
 
-private theorem symmAt_none_apply [DecidableEq (Option N)] (γ : Ω^ (Option N) B b)
-    (s : I) (t : I^N) :
-    GenLoop.symmAt none γ ((piOptionEquivProdHomeomorph fun _ ↦ I).symm (s, t)) =
-      γ ((piOptionEquivProdHomeomorph fun _ ↦ I).symm (σ s, t)) := by
-  rw [GenLoop.symmAt_apply]
-  congr 1
-  funext i
-  cases i <;> simp
-
 /-- Read an `(Option N)`-cube as incoming paths over the fixed source point.
 The `none` coordinate is the time of each path, increasing from zero to one. -/
 noncomputable def incomingHomotopyFiberLoop (γ : Ω^ (Option N) B b) :
@@ -77,7 +68,7 @@ theorem incomingHomotopyFiberLoop_apply_snd (γ : Ω^ (Option N) B b) (t : I^N) 
     (GenLoop.map_apply _ _ _ t)).trans ?_
   refine (MappingPathFiber.incomingHomeomorph_apply_snd _ _ _ _).trans
     ((homotopyFiberLoop_apply_val_snd p e N _ t _).trans ?_)
-  rw [symmAt_none_apply, symm_symm]
+  rw [GenLoop.symmAt_none_apply, symm_symm]
 
 /-- The constant cube gives the constant incoming loop at the chosen fibre point. -/
 @[simp]
@@ -130,6 +121,7 @@ theorem incomingHomotopyFiberBoundary_map {E' B' : TopCat.{u}} {p' : E' ⟶ B'} 
 
 /-- The boundary preserves the distinguished class, including when the fibre term has
 degree zero. -/
+@[simp]
 theorem incomingHomotopyFiberBoundary_const :
     incomingHomotopyFiberBoundary p e N ⟦GenLoop.const⟧ = ⟦GenLoop.const⟧ := by
   unfold incomingHomotopyFiberBoundary
@@ -175,7 +167,7 @@ theorem incomingHomotopyFiberBoundary_mk [DecidableEq (Option N)] (γ : Ω^ (Opt
   · intro s
     simp only [IncomingMappingPathFiber.toPath_apply, GenLoop.map_apply, ContinuousMap.coe_mk,
       MappingPathFiber.incomingHomeomorph_apply_snd, homotopyFiberLoop_apply_val_snd,
-      incomingHomotopyFiberLoop_apply_snd, symmAt_none_apply]
+      incomingHomotopyFiberLoop_apply_snd, GenLoop.symmAt_none_apply]
 
 variable {N} in
 /-- Reading increasing-time paths into the incoming fibre gives the boundary of the inverse

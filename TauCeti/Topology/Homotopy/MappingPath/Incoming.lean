@@ -103,8 +103,10 @@ private theorem toPath_incomingHomeomorph_symm (q : IncomingMappingPathFiber f k
 
 /-- Incoming fibre points are determined by their source point and the values of their path. -/
 theorem ext {q q' : IncomingMappingPathFiber f k} (h₁ : proj f k q = proj f k q')
-    (h₂ : ∀ t, toPath f k q t = toPath f k q' t) : q = q' :=
-  Subtype.ext (Prod.ext h₁ (ContinuousMap.ext h₂))
+    (h₂ : ∀ t, toPath f k q t = toPath f k q' t) : q = q' := by
+  simp only [proj_apply] at h₁
+  simp only [toPath_apply] at h₂
+  exact Subtype.ext (Prod.ext h₁ (ContinuousMap.ext h₂))
 
 @[simp]
 theorem proj_comp_incomingHomeomorph :
@@ -353,8 +355,8 @@ theorem proj_comp_lift (H : (ContinuousMap.const X k).Homotopy (f.comp c)) :
 
 @[simp]
 theorem lift_apply_fst (H : (ContinuousMap.const X k).Homotopy (f.comp c)) (x : X) :
-    (lift f k c H x).val.1 = c x :=
-  DFunLike.congr_fun (proj_comp_lift f k c H) x
+    (lift f k c H x).val.1 = c x := by
+  simpa only [comp_apply, proj_apply] using DFunLike.congr_fun (proj_comp_lift f k c H) x
 
 /-- The lift retains the specified homotopy as its incoming path coordinate. -/
 @[simp]
@@ -371,15 +373,25 @@ def liftEquivHomotopy :
     {l : C(X, IncomingMappingPathFiber f k) // (proj f k).comp l = c} ≃
       (ContinuousMap.const X k).Homotopy (f.comp c) where
   toFun l :=
-    ((projHomotopy f k).compContinuousMap l.val).cast rfl (by rw [comp_assoc, l.property])
+    ((projHomotopy f k).compContinuousMap l.val).cast (const_comp k l.val)
+      (by rw [comp_assoc, l.property])
   invFun H := ⟨lift f k c H, proj_comp_lift f k c H⟩
   left_inv l := by
     apply Subtype.ext
     ext x : 1
     apply ext f k
-    · exact (lift_apply_fst f k c _ x).trans (DFunLike.congr_fun l.property x).symm
-    · exact fun t ↦ lift_apply_snd f k c _ x t
-  right_inv H := Homotopy.ext fun ⟨t, x⟩ ↦ lift_apply_snd f k c H x t
+    · change proj f k (lift f k c _ x) = proj f k (l.val x)
+      simpa only [proj_apply, lift_apply_fst, comp_apply] using
+        (DFunLike.congr_fun l.property x).symm
+    · intro t
+      change toPath f k (lift f k c _ x) t = toPath f k (l.val x) t
+      simp only [toPath_apply, lift_apply_snd, Homotopy.cast_apply,
+        Homotopy.compContinuousMap_apply, projHomotopy_apply]
+  right_inv H := by
+    apply Homotopy.ext
+    rintro ⟨t, x⟩
+    simp only [Homotopy.cast_apply, Homotopy.compContinuousMap_apply, projHomotopy_apply,
+      lift_apply_snd]
 
 @[simp]
 theorem liftEquivHomotopy_apply
