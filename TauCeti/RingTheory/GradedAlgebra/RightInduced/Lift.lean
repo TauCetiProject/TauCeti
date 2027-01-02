@@ -42,18 +42,6 @@ local notation "W" => rightPiece G N d
 local notation "V" => rightPiece G M e
 local notation "F" => shiftFunctor (𝒜 := G.opposite.piece) p
 
-/-- Restrict a shifted map to the corresponding homogeneous components. -/
-def rightPieceMap : W →ₗ[S₀ᵐᵒᵖ] V where
-  toFun w := ⟨f.hom w.val, by
-    have hw := GradedModuleCat.map_mem f (p := d) w.prop
-    exact he ▸ (mem_shiftObj_piece_iff M p d _).1 hw⟩
-  map_add' _ _ := Subtype.ext (map_add _ _ _)
-  map_smul' b w := Subtype.ext (f.hom.map_smul (op b.unop.val) w.val)
-
-/-- The restricted map acts by the given map on the underlying module. -/
-@[simp] theorem rightPieceMap_val (w : W) :
-    (rightPieceMap G d e p he f w).val = f.hom w.val := (rfl)
-
 /-- The induced lift acts on generators and leaves the right suffix unchanged. -/
 def liftCover : term G W d ⟶ (term G V e).shiftObj p :=
   extendHom G W d (N := (term G V e).shiftObj p)

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import TauCeti.Algebra.Module.GradedModule.Exact
 public import TauCeti.Algebra.Module.GradedModule.Shift
 import Mathlib.Order.Int.LeastGreatest
 public import TauCeti.RingTheory.GradedAlgebra.Trivial
@@ -208,15 +209,17 @@ theorem hom_apply_eq_of_piece_eq_bot {p : ℤ}
   rw [hN, Submodule.mem_bot] at hf hg
   exact hf.trans hg.symm
 
+/-- A homogeneous vector in the image of a graded morphism has a preimage of the same degree. -/
+theorem mem_range_iff_exists_mem_piece (f : M ⟶ N) (p : ℤ) {y : N} (hy : y ∈ N.grading.piece p) :
+    y ∈ Set.range f.hom ↔ ∃ x ∈ M.grading.piece p, f.hom x = y :=
+  f.isHomogeneous.mem_range_iff_exists_mem_piece p (by rwa [add_zero])
+
 /-- Along a surjective morphism of graded modules, every element of degree `p` has a preimage of
 degree `p`. -/
 theorem exists_mem_piece_of_surjective (f : M ⟶ N) (hf : Function.Surjective f.hom) (p : ℤ)
     {y : N} (hy : y ∈ N.grading.piece p) :
-    ∃ x ∈ M.grading.piece p, f.hom x = y := by
-  obtain ⟨x, rfl⟩ := hf y
-  have h := f.isHomogeneous.map_decompose p x
-  rw [add_zero, _root_.DirectSum.decompose_of_mem_same N.grading.piece hy] at h
-  exact ⟨_, (_root_.DirectSum.decompose M.grading.piece x p).property, h⟩
+    ∃ x ∈ M.grading.piece p, f.hom x = y :=
+  (mem_range_iff_exists_mem_piece f p hy).mp (hf y)
 
 /-- A graded surjection preserves vanishing of a homogeneous piece. In particular, a quotient
 of a module concentrated in one degree is concentrated in that degree. -/
@@ -225,13 +228,8 @@ theorem piece_eq_bot_of_surjective (f : M ⟶ N)
     N.grading.piece p = ⊥ := by
   apply (Submodule.eq_bot_iff _).mpr
   intro y hy
-  obtain ⟨x, rfl⟩ := hf y
-  have hx : (_root_.DirectSum.decompose M.grading.piece x p : M) = 0 := by
-    simpa only [hp, Submodule.mem_bot] using
-      (_root_.DirectSum.decompose M.grading.piece x p).property
-  have h := f.isHomogeneous.map_decompose p x
-  rw [add_zero, _root_.DirectSum.decompose_of_mem_same N.grading.piece hy, hx, map_zero] at h
-  exact h.symm
+  obtain ⟨x, hx, rfl⟩ := exists_mem_piece_of_surjective f hf p hy
+  rw [(Submodule.eq_bot_iff _).1 hp _ hx, map_zero]
 
 /-- Morphisms of graded modules commute with the Koszul twist. -/
 @[simp]
