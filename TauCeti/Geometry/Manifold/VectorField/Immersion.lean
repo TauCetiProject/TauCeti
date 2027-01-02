@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.VectorField.Related
-import TauCeti.Geometry.Manifold.ContMDiff.LeftInverse
-import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 
 /-!
 # Restricting tangent vector fields along immersions
@@ -16,7 +16,8 @@ import TauCeti.Topology.VectorBundle.Coordinates
 An ambient vector field tangent to an immersion has a unique vector field on its domain that
 is related to it. This field is smooth: smoothness can be detected after applying the
 differential of the immersion, since in tangent coordinates that differential is a smoothly
-varying split injection. No continuity of the lifted field needs to be assumed.
+varying split injection (`ContMDiffAt.sectionAlong_of_mfderiv`). No continuity of the lifted field
+needs to be assumed.
 
 The restriction commutes with Lie brackets. In particular, the bracket of two ambient fields
 tangent to the immersion is again tangent to it. These statements apply to immersions with
@@ -29,8 +30,6 @@ indicated regularity at that point.
 
 ## Main results
 
-* `ContMDiffAt.vectorField_of_mfderiv`: regularity of a field can be tested after a
-  split-injective differential.
 * `ContMDiffAt.exists_vectorField_mfderiv_eventuallyEq`: a local related field from local
   tangency and a split differential at the point.
 * `ContMDiff.existsUnique_vectorField_mfderiv_eq`: construction and uniqueness of the
@@ -64,37 +63,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {n m : ℕ∞ω}
   {f : M → N} {X : Π x : M, TangentSpace I x} {x₀ : M}
 
-/-- A vector field is `C^m` if its image under the differential of a `C^n` map is `C^m`,
-provided `m + 1 ≤ n` and the differential at the point has a continuous linear left inverse. -/
-theorem ContMDiffAt.vectorField_of_mfderiv
-    (hf : ContMDiffAt I J n f x₀) (hmn : m + 1 ≤ n)
-    (hinj : (mfderiv I J f x₀).HasLeftInverse)
-    (hX : ContMDiffAt I J.tangent m
-      (fun x ↦ (⟨f x, mfderiv I J f x (X x)⟩ : TangentBundle J N)) x₀) :
-    ContMDiffAt I I.tangent m (T% X) x₀ := by
-  -- In tangent-bundle charts, the differential is a smooth family of split injections.
-  have hA := hf.mfderiv_const hmn
-  have hx := FiberBundle.mem_baseSet_trivializationAt' (F := E) (E := TangentSpace I) x₀
-  have hy := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := TangentSpace J) (f x₀)
-  have hleft : (inTangentCoordinates I J id f (mfderiv I J f) x₀ x₀).HasLeftInverse := by
-    rw [inTangentCoordinates, id_eq, hasLeftInverse_inCoordinates_iff hx hy]
-    exact hinj
-  rw [Bundle.contMDiffAt_section_iff]
-  apply ContMDiffAt.of_clm_apply (A := inTangentCoordinates I J id f (mfderiv I J f) x₀)
-    (hA := hA) (h := hleft)
-  refine (Bundle.contMDiffAt_totalSpace_iff.mp hX).2.congr_of_eventuallyEq ?_
-  have hsrc := (trivializationAt E (TangentSpace I) x₀).open_baseSet.mem_nhds hx
-  have htgt := hf.continuousAt.preimage_mem_nhds
-    ((trivializationAt F (TangentSpace J) (f x₀)).open_baseSet.mem_nhds hy)
-  -- Applying the coordinate differential to the source coordinates gives the target coordinates.
-  filter_upwards [hsrc, htgt] with x hx' hy'
-  rw [inTangentCoordinates, id_eq, id_eq, inCoordinates_eq hx' hy']
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    Trivialization.coe_continuousLinearEquivAt_eq,
-    Trivialization.symm_continuousLinearEquivAt_eq,
-    Trivialization.symmL_apply _ hx', Trivialization.symm_apply_apply_mk _ hx',
-    Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hy']
-
 /-- A field that is `C^m` at the image point and tangent along a map near its source point has
 a local `C^m` related field when the map is `C^n` there, `m + 1 ≤ n`, and its differential has
 a continuous linear left inverse. The relation holds on a neighbourhood of the source point. -/
@@ -114,7 +82,7 @@ theorem ContMDiffAt.exists_vectorField_mfderiv_eventuallyEq
     dsimp only [X]
     rw [dite_eq_left hx]
     exact Classical.choose_spec hx
-  refine ⟨X, hf.vectorField_of_mfderiv hmn hinj ?_, hXV⟩
+  refine ⟨X, hf.sectionAlong_of_mfderiv contMDiffAt_id hmn hinj ?_, hXV⟩
   have hpush :
       (fun x ↦ (⟨f x, mfderiv I J f x (X x)⟩ : TangentBundle J N)) =ᶠ[𝓝 x₀]
         (T% V) ∘ f := hXV.mono fun x hx ↦ congrArg
@@ -163,7 +131,7 @@ theorem Manifold.IsImmersion.contMDiffOn_vectorField_of_mfderiv_eq [CompleteSpac
     isDiffImmersionAt_iff.mp (hf.isDiffImmersionAt hl x)
   -- `E` is complete, as a retract of `F` through the differential and its left inverse.
   have : CompleteSpace E := HasLeftInverse.completeSpace (E := E) (F := F) hinj
-  exact ((hfU.contMDiffAt hUx).vectorField_of_mfderiv hmn hinj
+  exact ((hfU.contMDiffAt hUx).sectionAlong_of_mfderiv contMDiffAt_id hmn hinj
     ((hL.contMDiffAt hUx).congr_of_eventuallyEq (eventually_of_mem hUx fun z hz ↦
       congrArg (TotalSpace.mk' F (f z)) (hX z hz)))).contMDiffWithinAt
 

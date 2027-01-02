@@ -100,6 +100,33 @@ theorem IsCodedFun.pair_mem_graph_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma
   ⟨fun h => (hf.mem_dom_and_eq_of_pair_mem_graph hB hI h).2,
     fun h => hf.mem_graph.mpr ⟨x, hx, h ▸ rfl⟩⟩
 
+/-- A total coded function increasing at each successor grows by at least the increment
+of its argument, even for nonstandard increments. -/
+theorem IsCodedFun.add_le_apply_add (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {U : CodedSet M} {p : N → N} (hp : M.IsCodedFun U p) (hU : ∀ x : N, x ∈ U)
+    (hs : ∀ i, L2.lt (p i) (p (L2.add i L2.one))) (i k : N) :
+    L2.le (L2.add (p i) k) (p (L2.add i k)) := by
+  -- Test the lower bound by excluding smaller values from the graph.
+  let φ : BareFormula L2 3 1 := ∼(L2.exLtN (&1 + &2)
+    (.bdMem (L2.pairTerm (&0 + &2) (&3)) 0))
+  refine induction_of_models_sigma0kInd hI φ (.of_isSigma00 (by simp [φ])) ![i, p i]
+    ![hp.graph] (P := fun j => L2.le (L2.add (p i) j) (p (L2.add i j))) ?_ ?_ ?_ k
+  · intro j
+    simp [φ, -not_exists, hp.pair_mem_graph_iff hB hI (hU _), ← L2.not_lt hB hI]
+  · rw [L2.add_zero hB, L2.add_zero hB]
+    exact L2.le_refl _
+  · intro j hj
+    rw [L2.add_add_one hB, L2.add_add_one hB, L2.add_one_le_iff hB hI]
+    exact L2.lt_of_le_of_lt hB hI hj (hs _)
+
+/-- A total coded function increasing at successors dominates the identity. -/
+theorem IsCodedFun.le_apply_of_lt_succ (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {U : CodedSet M} {p : N → N} (hp : M.IsCodedFun U p) (hU : ∀ x : N, x ∈ U)
+    (hs : ∀ i, L2.lt (p i) (p (L2.add i L2.one))) (x : N) : L2.le x (p x) := by
+  have h := hp.add_le_apply_add hB hI hU hs L2.zero x
+  rw [L2.zero_add hB hI] at h
+  exact L2.le_trans hB hI (L2.le_add_left hB hI _ _) h
+
 /-- The coded graph set of a binary coded function. -/
 def IsCodedFun2.graph {dom₁ dom₂ : CodedSet M} {f : N → N → N}
     (hf : M.IsCodedFun2 dom₁ dom₂ f) : CodedSet M :=
@@ -513,32 +540,25 @@ theorem exists_minimization (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (htot : ∀ n ∈ P, ∃ m : N, f m n = c) :
     ∃ g : N → N, M.IsCodedFun P g ∧
       ∀ n ∈ P, f (g n) n = c ∧ ∀ i : N, L2.lt i (g n) → f i n ≠ c := by
-  have hmin : ∀ n ∈ P, ∃ m : N, f m n = c ∧ ∀ i : N, L2.lt i m → f i n ≠ c := by
-    intro n hn
-    let ψ : BareFormula L2 3 1 := .bdMem (L2.pairTerm (L2.pairTerm (&2) (&1)) (&0)) 0
-    exact exists_least_of_models_sigma0kInd hB hI ψ (.of_isSigma00 (by simp [ψ]))
+  let ψ : BareFormula L2 3 1 :=
+    .bdMem (L2.pairTerm (L2.pairTerm (&(Fin.last 2)) (&(Fin.last 1).castSucc))
+      (&(Fin.last 0).castSucc.castSucc)) 0
+  have hmin : ∀ n ∈ P, ∃ m : N, f m n = c ∧ ∀ i : N, L2.lt i m → f i n ≠ c := fun n hn =>
+    exists_least_of_models_sigma0kInd hB hI ψ (.of_isSigma00 (by simp [ψ]))
       ![c, n] ![hf.graph]
       (fun m => by simpa [ψ, eq_comm] using hf.pair_mem_graph_iff hB hI (hU m) hn) (htot n hn)
   let : Nonempty N := M.nonempty_carrier
   choose! g hg_spec using hmin
-  let φ : BareFormula L2 3 1 :=
-    .bdMem (L2.pairTerm (L2.pairTerm (&(Fin.last 2)) (&(Fin.last 1).castSucc))
-        (&(Fin.last 0).castSucc.castSucc)) 0 ⊓
-      L2.allLtN (&(Fin.last 2))
-        (∼(.bdMem (L2.pairTerm (L2.pairTerm (&(Fin.last 3)) (&(Fin.last 1).castSucc.castSucc))
-            (&(Fin.last 0).castSucc.castSucc.castSucc)) 0))
   have hg : M.IsCodedFun P g :=
-    Model.isCodedFun_of_sigma00_graph hB hI hCA φ (by simp [φ]) ![c] ![hf.graph]
+    Model.isCodedFun_of_sigma00_graph hB hI hCA ψ.leastWitness (by simp [ψ]) ![c] ![hf.graph]
       fun n hn m => by
-        simp only [φ, BareFormula.Realize, BoundedFormula.realize_inf,
-          BoundedFormula.realize_bdMem, L2.realize_pairTerm, L2.realize_allLtN,
-          BoundedFormula.realize_not, FirstOrder.Language.Term.realize_var,
-          Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc,
-          Matrix.cons_val_zero]
         let := L2.linearOrder hB hI
         have hmem_all : ∀ i : N, L2.pair (L2.pair i n) c ∈ hf.graph ↔ f i n = c :=
           fun i => (hf.pair_mem_graph_iff hB hI (hU i) hn).trans eq_comm
-        simp only [Fin.last_zero, Matrix.cons_val_zero, hmem_all]
+        simp only [ψ, BareFormula.Realize, BoundedFormula.realize_leastWitness, Fin.snoc_last,
+          Fin.init_snoc, BoundedFormula.realize_bdMem, L2.realize_pairTerm,
+          FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+          Fin.snoc_castSucc, Fin.last_zero, Matrix.cons_val_zero, hmem_all]
         exact minimal_iff_forall_lt.symm.trans
           (minimal_iff_eq (P := fun i => f i n = c) (hg_spec n hn).1
             fun i hi => le_of_not_gt fun h => (hg_spec n hn).2 i h hi)

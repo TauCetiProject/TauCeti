@@ -81,6 +81,7 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 * `TauCeti.fst_add_neg_floor_mem`: translating `p` by `-⌊p.1⌋` in the first coordinate moves
   that coordinate into `[0, 1]`.
 * `Nat.cast_lt_iff_le_ceil_sub_one`: `(n : R) < a ↔ (n : R) ≤ ⌈a⌉₊ - 1` for natural `n`.
+* `Nat.ceil_add_one_of_neg_one_lt`: `⌈a + 1⌉₊ = ⌈a⌉₊ + 1` for `-1 < a`.
 * `Nat.filter_Ioc_floor_cast_lt`: the `n ∈ (0, ⌊x⌋₊]` with `n < x` are those of
   `(0, ⌈x⌉₊ - 1]`.
 * `TauCeti.abs_card_Ico_ceil_sub_le`: `|#[a, ⌈y⌉) - max (y - a) 0| ≤ 1` for an integer `a`.
@@ -320,6 +321,15 @@ theorem _root_.Nat.cast_lt_iff_le_ceil_sub_one {R : Type*} [Ring R] [LinearOrder
     [IsStrictOrderedRing R] [FloorSemiring R] (n : ℕ) {a : R} :
     (n : R) < a ↔ (n : R) ≤ ⌈a⌉₊ - 1 := by
   rw [← Nat.lt_ceil, le_sub_iff_add_le, ← Nat.cast_add_one, Nat.cast_le, Nat.add_one_le_iff]
+
+/-- In an ordered ring with a natural ceiling, `⌈a + 1⌉₊ = ⌈a⌉₊ + 1` for `-1 < a`. This extends
+`Nat.ceil_add_one`, which assumes `0 ≤ a`. For `a ≤ -1` both ceilings are `0`. -/
+theorem _root_.Nat.ceil_add_one_of_neg_one_lt {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [FloorSemiring R] {a : R} (ha : -1 < a) : ⌈a + 1⌉₊ = ⌈a⌉₊ + 1 := by
+  obtain h0 | h0 := le_or_gt 0 a
+  · exact Nat.ceil_add_one h0
+  · rw [Nat.ceil_eq_zero.2 h0.le, zero_add, Nat.ceil_eq_iff one_ne_zero]
+    exact ⟨by simpa using neg_lt_iff_pos_add.1 ha, by simpa using h0.le⟩
 
 /-- In a linearly ordered semiring with a natural floor and ceiling, the positive integers
 `n ≤ ⌊x⌋₊` with `n < x` are those of `(0, ⌈x⌉₊ - 1]`. -/

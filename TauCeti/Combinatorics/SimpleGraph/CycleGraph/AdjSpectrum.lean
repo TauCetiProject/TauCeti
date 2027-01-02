@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Analysis.Fourier.ZMod.Matrix
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.RootsOfUnity
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Data.ZMod.FinEquiv
 
@@ -34,6 +35,8 @@ eigenvalues are double; the multiset records this.
   matrix with first column `e₁ + e₋₁`.
 * `SimpleGraph.charpoly_adjMatrix_cycleGraph`: `χ_{A(Cₙ)} = ∏_{j < n} (X - 2 cos (2π j / n))`.
 * `SimpleGraph.adjSpectrum_cycleGraph`: `A(Cₙ)` has spectrum `{2 cos (2π j / n) | j < n}`.
+* `SimpleGraph.smallestEigenvalue_cycleGraph_of_odd`: for odd `n ≥ 3`, the smallest eigenvalue of
+  `A(Cₙ)` is `-2 cos (π / n)`.
 
 ## References
 
@@ -106,5 +109,23 @@ theorem adjSpectrum_cycleGraph (hn : 3 ≤ n) :
   rw [adjSpectrum_eq_roots_charpoly, charpoly_adjMatrix_cycleGraph hn, prod_eq_multiset_prod]
   simpa [Multiset.map_map, Function.comp_def] using
     roots_multiset_prod_X_sub_C ((Multiset.range n).map fun j : ℕ ↦ 2 * cos (2 * π * j / n))
+
+/-- The smallest adjacency eigenvalue of an odd cycle `Cₙ`, `n ≥ 3`, is `-2 cos (π / n)`. -/
+theorem smallestEigenvalue_cycleGraph_of_odd [NeZero n] (hodd : Odd n) (hn : 3 ≤ n) :
+    (cycleGraph n).smallestEigenvalue = -(2 * cos (π / n)) := by
+  apply le_antisymm
+  · -- The eigenvalue at `j = m`, where `n = 2m + 1`, is the claimed value.
+    obtain ⟨m, hm⟩ := hodd
+    refine smallestEigenvalue_le_of_mem_adjSpectrum _ ?_
+    rw [adjSpectrum_cycleGraph hn, Multiset.mem_map]
+    refine ⟨m, Multiset.mem_range.2 (by omega), ?_⟩
+    have hnm : (n : ℝ) = 2 * m + 1 := by exact_mod_cast hm
+    rw [show 2 * π * (m : ℝ) / n = π - π / n by rw [hnm]; field_simp; ring, cos_pi_sub, mul_neg]
+  · have h := (cycleGraph n).smallestEigenvalue_mem_adjSpectrum
+    rw [adjSpectrum_cycleGraph hn, Multiset.mem_map] at h
+    obtain ⟨j, -, hj⟩ := h
+    have := neg_cos_pi_div_le_cos_two_pi_mul_div hodd j
+    push_cast at this
+    linarith
 
 end SimpleGraph

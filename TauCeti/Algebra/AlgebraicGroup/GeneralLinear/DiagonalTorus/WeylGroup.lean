@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Relabel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 import TauCeti.LinearAlgebra.Matrix.MonoidAlgebra
 
 /-!
@@ -45,6 +46,9 @@ under every permutation of the coordinates.
   characters by the coordinate relabelling.
 * `TauCeti.GeneralLinear.characterRelabel_mem_weylGroup_diagonalTorusCoordinateMap`: coordinate
   relabellings lie in the Weyl group of the diagonal torus.
+* `TauCeti.GeneralLinear.exists_characterRelabel_eq_and_apply_ne_zero_of_conjugatesBy`: a rational
+  point which acts on the diagonal torus through a single automorphism of its characters acts by a
+  coordinate relabelling, along a permutation carrying nonzero entries of its matrix.
 * `TauCeti.GeneralLinear.mem_weylGroup_diagonalTorusCoordinateMap_iff`: over a connected base, the
   Weyl group of the diagonal torus consists exactly of the coordinate relabellings.
 * `TauCeti.GeneralLinear.permMulEquivDiagonalTorusWeylGroup`: over a connected base, the Weyl group
@@ -277,6 +281,37 @@ theorem permToDiagonalTorusWeylGroup_injective :
     characterRelabel_permCongr_single, characterRelabel_permCongr_single] at hi
   simpa using Finsupp.single_left_injective one_ne_zero (Multiplicative.ofAdd.injective hi)
 
+omit [ConnectedSpace (PrimeSpectrum R)] in
+/-- **A rational point of `GL_N` acting on the diagonal torus through a single automorphism of its
+characters acts by a coordinate relabelling.** Suppose that conjugation by the rational point `g`
+restricts to the diagonal torus as the automorphism `w` of its characters. Then `w` is the
+relabelling along a permutation `σ` of `Fin N`, and the matrix of `g` has a nonzero entry in
+position `(i, σ i)` for every `i`. -/
+theorem exists_characterRelabel_eq_and_apply_ne_zero_of_conjugatesBy [Nontrivial R]
+    {w : MulAut (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))}
+    {g : WithConv (coordinateHopfAlgebra R N →ₐ[R] R)}
+    (hg : (diagonalTorusCoordinateMap (R := R) (N := N)).hom.ConjugatesBy g w.toMonoidHom) :
+    ∃ σ : Equiv.Perm (Fin N),
+      SplitTorus.characterRelabel (Equiv.ulift.{u}.symm.permCongr σ) = w ∧
+        ∀ i, pointsMulEquiv (R := R) (A := R) N g i (σ i) ≠ 0 := by
+  have hpt := map_inv_mul_diagGL_genericDiagonal_mul_of_comp_eq g⁻¹ w <| by
+    rw [inv_inv]
+    exact BialgHom.conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom.mp hg
+  rw [map_inv (pointsMulEquiv N), inv_inv] at hpt
+  set m : GL (Fin N) R := pointsMulEquiv (R := R) (A := R) N g
+  -- The constant matrix `m` carries the generic diagonal matrix to that of its images under `w`.
+  obtain ⟨σ, hσ, hent⟩ := Matrix.exists_perm_of_map_mul_diagonal_monomial_eq m.det_ne_zero
+    (χ := fun i ↦ Multiplicative.ofAdd (Finsupp.single (ULift.up.{u} i) (1 : ℤ)))
+    (ψ := fun i ↦ w (Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1))) <| by
+      have h := congrArg Units.val (mul_inv_eq_iff_eq_mul.mp hpt)
+      simpa only [Matrix.GeneralLinearGroup.coe_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply,
+        coe_genericDiagonal, coe_mapGenericDiagonal,
+        Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply] using h
+  -- The coordinate characters generate the character lattice.
+  refine ⟨σ.symm, MulEquiv.toMonoidHom_injective (MonoidHom.ext_finsupp_mint fun ⟨i⟩ ↦ ?_),
+    fun i ↦ by simpa using hent (σ.symm i)⟩
+  exact (characterRelabel_permCongr_single σ.symm i).trans (by simpa using (hσ (σ.symm i)).symm)
+
 /-- Over a connected base, **every element of the Weyl group of the diagonal torus of `GL_N` is a
 coordinate relabelling**: it is the relabelling of the characters along some permutation of
 `Fin N`. -/
@@ -287,27 +322,9 @@ theorem exists_characterRelabel_eq_of_mem_weylGroup_diagonalTorusCoordinateMap
     ∃ σ : Equiv.Perm (Fin N),
       SplitTorus.characterRelabel (Equiv.ulift.{u}.symm.permCongr σ) = w := by
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff _ _).mp hw
-  have hpt := map_inv_mul_diagGL_genericDiagonal_mul_of_comp_eq g w hg
-  set m : GL (Fin N) R := (pointsMulEquiv (R := R) (A := R) N g)⁻¹
-  -- The constant matrix `m` carries the generic diagonal matrix to that of its images under `w`.
-  obtain ⟨σ, hσ⟩ := Matrix.exists_perm_of_map_mul_diagonal_monomial_eq m.det_ne_zero
-    (χ := fun i ↦ Multiplicative.ofAdd (Finsupp.single (ULift.up.{u} i) (1 : ℤ)))
-    (ψ := fun i ↦ w (Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1))) <| by
-      have h := congrArg Units.val (mul_inv_eq_iff_eq_mul.mp hpt)
-      simpa only [Matrix.GeneralLinearGroup.coe_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply,
-        coe_genericDiagonal, coe_mapGenericDiagonal,
-        Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply] using h
-  -- The coordinate characters generate the character lattice.
-  refine ⟨σ.symm, MulEquiv.ext fun x ↦ ?_⟩
-  obtain ⟨f, rfl⟩ : ∃ f, Multiplicative.ofAdd f = x := ⟨x.toAdd, rfl⟩
-  induction f using Finsupp.induction_linear with
-  | zero => simp
-  | add f₁ f₂ h₁ h₂ => rw [ofAdd_add, map_mul, map_mul, h₁, h₂]
-  | single a n =>
-    obtain ⟨i⟩ := a
-    rw [← Finsupp.smul_single_one, ofAdd_zsmul, map_zpow, map_zpow,
-      characterRelabel_permCongr_single, ← hσ (σ.symm i), Equiv.apply_symm_apply]
+  obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_conjugatesBy _ _).mp hw
+  obtain ⟨σ, hσ, -⟩ := exists_characterRelabel_eq_and_apply_ne_zero_of_conjugatesBy hg
+  exact ⟨σ, hσ⟩
 
 /-- Over a connected base, **the Weyl group of the diagonal torus of `GL_N` consists exactly of the
 coordinate relabellings.** -/

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Addition.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Naturality
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Points
 
 /-!
@@ -78,13 +79,6 @@ theorem toMul_toAbelianVarietyPointsEquiv_left (P : (W⁄L).toAffine.Point) :
         eqToHom W.toAbelianVariety_toScheme.symm := by
   have : IsMonHom (eqToIso W.toAbelianVariety_toOver.symm).hom :=
     W.isMonHom_eqToHom_toAbelianVariety_toOver_symm
-  -- `Hom.mulEquivCongrRight` is defined through the Yoneda embedding; it is postcomposition
-  have h (x) : Hom.mulEquivCongrRight (eqToIso W.toAbelianVariety_toOver.symm)
-      (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L)))) x =
-        x ≫ (eqToIso W.toAbelianVariety_toOver.symm).hom :=
-    (Hom.mulEquivCongrRight_apply (eqToIso W.toAbelianVariety_toOver.symm) _ x).trans <|
-      (DFunLike.congr_fun (MonCat.hom_ofHom _) x).trans
-        (IsMonHom.monoidHom_apply (eqToIso W.toAbelianVariety_toOver.symm).hom _ x)
   -- `W⁄L` is `W.map (algebraMap K L)` by definition of `WeierstrassCurve.baseChange`, and
   -- `toAbelianVarietyPointsEquiv` is a composite of equivalences
   change (W.map (algebraMap K L)).toAffine.Point at P
@@ -95,7 +89,8 @@ theorem toMul_toAbelianVarietyPointsEquiv_left (P : (W⁄L).toAffine.Point) :
         ((W.map (algebraMap K L)).projModelPointsMulEquiv.symm (.ofAdd P)))).left =
     ((W.map (algebraMap K L)).projModelPointsEquiv.symm P).val ≫
       W.projModelBaseChange (algebraMap K L) ≫ eqToHom W.toAbelianVariety_toScheme.symm
-  rw [h, eqToIso.hom, Over.comp_left, Over.sectionsMulEquivOfIsPullback_apply_left,
+  rw [Hom.mulEquivCongrRight_eq_comp, eqToIso.hom, Over.comp_left,
+    Over.sectionsMulEquivOfIsPullback_apply_left,
     projModelPointsMulEquiv_symm_apply_left, Over.eqToHom_left, Category.assoc, toAdd_ofAdd]
 
 variable {M : Type u} [Field M] [Algebra K M] [DecidableEq M]

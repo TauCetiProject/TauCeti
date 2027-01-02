@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.Algebra.GradedMonoid
 import TauCeti.RingTheory.FormalGroup.Basic
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # The Lazard ring, its universal formal group law and its grading
@@ -191,17 +192,11 @@ private theorem relations_le_ker_iff (ψ : MvPolynomial (ℕ+ × ℕ+) ℤ →+*
       lazardSeries (ψ ∘ MvPolynomial.X) =
         (lazardSeries (ψ ∘ MvPolynomial.X)).subst ![X 1, X 0]) := by
   have hG : constantCoeff genericSeries = 0 := constantCoeff_lazardSeries _
-  -- Base change commutes with substituting a pair of series into a two-variable series.
-  have hmap {σ : Type} (f : MvPowerSeries (Fin 2) _) {p q : MvPowerSeries σ _}
-      (h : HasSubst ![p, q]) : map ψ (f.subst ![p, q]) = (map ψ f).subst ![map ψ p, map ψ q] := by
-    rw [map_subst h]
-    congr 1
-    funext i
-    fin_cases i <;> rfl
   simp only [relations, Ideal.span_le, Set.union_subset_iff, Set.range_subset_iff,
     SetLike.mem_coe, RingHom.mem_ker, ← coeff_map, map_sub,
-    hmap _ (HasSubst.cons_subst_zero_left (0 : Fin 3) 1 2 hG),
-    hmap _ (HasSubst.cons_subst_zero_right (0 : Fin 3) 1 2 hG), hmap _ HasSubst.X_X, map_X,
+    map_subst_finTwo ψ (HasSubst.cons_subst_zero_left (0 : Fin 3) 1 2 hG),
+    map_subst_finTwo ψ (HasSubst.cons_subst_zero_right (0 : Fin 3) 1 2 hG),
+    map_subst_finTwo ψ HasSubst.X_X, map_X,
     map_lazardSeries, ← MvPowerSeries.ext_iff, sub_eq_zero]
 
 end LazardRing

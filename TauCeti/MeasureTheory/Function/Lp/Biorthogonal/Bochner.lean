@@ -51,15 +51,9 @@ theorem finiteCoordinateOperator_comp_lpLpComm (hp : p ≠ ∞) :
         (finiteCoordinateOperator a b).compLpL p ν := by
   refine ext_indicatorConstLp hp fun A hA hνA f ↦ ?_
   let J : E →L[𝕜] Lp E p ν := indicatorConstLpL 𝕜 p hA hνA
-  have hJ : finiteCoordinateOperator a b (J.compLp f) =
-      J.compLp (finiteCoordinateOperator a b f) := by
-    refine Lp.ext ?_
-    filter_upwards [ae_map_finiteCoordinateOperator_eq (a := a) (b := b) (fun _ ↦ .rfl)
-      (fun _ ↦ .rfl) (.id 𝕜 _) J (J.coeFn_compLp f),
-      J.coeFn_compLp (finiteCoordinateOperator a b f)] with ω h₁ h₂
-    exact h₁.trans h₂.symm
   simpa only [comp_apply, LinearIsometryEquiv.coe_coe'', compLpL_apply, compLp_indicatorConstLp,
-    lpLpComm_apply, minkowskiContraction_indicatorConstLp_eq_compLp le_rfl hp] using hJ
+    lpLpComm_apply, minkowskiContraction_indicatorConstLp_eq_compLp le_rfl hp] using
+    (compLp_finiteCoordinateOperator a b J f).symm
 
 /-- Passing to Bochner coefficients at the same finite exponent does not increase the norm of
 a finite coordinate operator. -/

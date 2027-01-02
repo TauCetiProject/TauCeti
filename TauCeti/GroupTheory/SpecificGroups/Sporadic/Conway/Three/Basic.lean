@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+public import TauCeti.GroupTheory.Perm.Table
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # The ATLAS degree-276 permutation model of the third Conway group
@@ -17,6 +19,8 @@ literal forward images in the ATLAS files `Co3G1-p276B0.m1` and `Co3G1-p276B0.m2
 The file points `1, …, 276` become `0, …, 275`. Both inverse tables are included,
 so that products and inverses of the generators compute directly. Multiplication
 follows Mathlib's convention, `(σ * τ) x = σ (τ x)`.
+The instances of `Equiv.Perm.HasTable` for the generators and their inverses let the kernel check
+equations between words by comparing tables of images.
 
 The generators have orders `3` and `4`, and their product has order `14`.
 The model acts transitively, so the first basic orbit in an order computation has
@@ -182,41 +186,39 @@ theorem a_mem : a ∈ Co3 := Co3_def ▸ Subgroup.subset_closure (by simp)
 
 theorem b_mem : b ∈ Co3 := Co3_def ▸ Subgroup.subset_closure (by simp)
 
-/- The cube of the first generator, shared by `sign_a` and `orderOf_a`. -/
-private theorem a_pow_three : a ^ 3 = 1 := by decide +kernel
-
-/- The first generator has odd order `3`, so its sign is `sign a ^ 3 = sign (a ^ 3) = 1`; this
-replaces a long kernel evaluation of the sign of a permutation of `276` points. -/
-private theorem sign_a : Equiv.Perm.sign a = 1 := by
-  calc Equiv.Perm.sign a = Equiv.Perm.sign a ^ 3 := by
-        rw [Int.units_pow_eq_pow_mod_two]; norm_num
-    _ = 1 := by rw [← map_pow, a_pow_three, map_one]
-
-private theorem sign_b : Equiv.Perm.sign b = 1 := by decide +kernel
-
-/-- Both ATLAS generators of the model of `Co₃` are even permutations, so every element of
-the model lies in the alternating group of degree `276`. -/
-theorem le_alternatingGroup : Co3 ≤ alternatingGroup (Fin 276) := by
-  rw [Co3_def, Subgroup.closure_le, Set.pair_subset_iff]
-  exact ⟨Equiv.Perm.mem_alternatingGroup.mpr sign_a, Equiv.Perm.mem_alternatingGroup.mpr sign_b⟩
-
 /-! ### Transcription checks -/
 
 private theorem direction_checks : b 0 = 203 ∧ b⁻¹ 0 = 81 ∧
     (a * b) 0 = 151 ∧ (b * a) 0 = 244 := by
   decide +kernel
 
+/-! ### Tables of the generators
+
+With these instances the kernel computes with words in the generators and their inverses through
+their tables, in `23` rows of `12` points. -/
+
+instance : Equiv.Perm.HasTable 9 12 23 a := .ofPerm a (by decide)
+
+instance : Equiv.Perm.HasTable 9 12 23 b := .ofPerm b (by decide)
+
+instance : Equiv.Perm.HasTable 9 12 23 a⁻¹ := .ofPerm a⁻¹ (by decide)
+
+instance : Equiv.Perm.HasTable 9 12 23 b⁻¹ := .ofPerm b⁻¹ (by decide)
+
+/-! ### Generator orders -/
+
 /-- The first file generator has order three. -/
 theorem orderOf_a : orderOf a = 3 :=
-  orderOf_eq_prime a_pow_three (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- The second file generator has order four. -/
 theorem orderOf_b : orderOf b = 4 :=
-  orderOf_eq_prime_pow (p := 2) (n := 1) (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime_pow (p := 2) (n := 1) (by decide +kernel)
+    (Equiv.Perm.eq_one_of_table (by decide +kernel))
 
 /-- The product of the file generators has order fourteen. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 14 := by
-  apply orderOf_eq_of_pow_and_pow_div_prime (by decide +kernel)
+  apply orderOf_eq_of_pow_and_pow_div_prime (Equiv.Perm.eq_one_of_table (by decide +kernel))
   intro p hp hdiv
   have h : p = 2 ∨ p = 7 := by
     have hpd : p ∣ 2 ∨ p ∣ 7 := hp.dvd_mul.mp hdiv
@@ -224,6 +226,24 @@ theorem orderOf_a_mul_b : orderOf (a * b) = 14 := by
     · exact Or.inl ((Nat.prime_dvd_prime_iff_eq hp (by decide)).mp hpd)
     · exact Or.inr ((Nat.prime_dvd_prime_iff_eq hp (by decide)).mp hpd)
   rcases h with rfl | rfl <;> decide +kernel
+
+/-! ### Parity -/
+
+/- The orders `4` of `b` and `14` of `a * b` are even and do not decide the sign of `b`. Its product
+with a square, which is an even permutation, has odd order. -/
+private theorem b_mul_sq_pow_fifteen : (b * (a * b ^ 2) ^ 2) ^ 15 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+/-- Both ATLAS generators of the model of `Co₃` are even permutations, so every element of
+the model lies in the alternating group of degree `276`. -/
+theorem le_alternatingGroup : Co3 ≤ alternatingGroup (Fin 276) := by
+  have ha : a ∈ alternatingGroup (Fin 276) :=
+    Equiv.Perm.mem_alternatingGroup_of_odd_orderOf (by rw [orderOf_a]; decide)
+  have hb : b * (a * b ^ 2) ^ 2 ∈ alternatingGroup (Fin 276) :=
+    Equiv.Perm.mem_alternatingGroup_of_odd_orderOf <|
+      .of_dvd_nat (by decide) (orderOf_dvd_of_pow_eq_one b_mul_sq_pow_fifteen)
+  rw [Co3_def, Subgroup.closure_le, Set.pair_subset_iff]
+  exact ⟨ha, (Subgroup.mul_mem_cancel_right _ (Equiv.Perm.sq_mem_alternatingGroup _)).mp hb⟩
 
 /-! ### Transitivity -/
 
