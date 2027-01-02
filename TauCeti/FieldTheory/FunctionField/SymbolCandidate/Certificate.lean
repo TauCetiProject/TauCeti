@@ -22,7 +22,8 @@ set `S` of places, the fact that every function of `α` has order zero at each p
 and the triviality of the tame value of `α` at each place of `S`.
 
 The condition at a place of `S` is triviality in the units of its residue field, not triviality
-of the norm of the tame value to `k`: at a place of degree larger than one these differ.
+of the norm of the tame value to `k`: at a place of degree larger than one the norm can be one when
+the tame value is not.
 
 ## Main definitions
 

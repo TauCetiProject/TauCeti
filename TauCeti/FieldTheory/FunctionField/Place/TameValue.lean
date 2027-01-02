@@ -21,8 +21,8 @@ residue field `K_P`. It is the tame symbol `Valuation.tameSymbol` of the normali
 On a function field of one variable the tame values at all places are the components of the
 degree-two boundary map of the localisation sequence of the regular projective model, and a sum of
 symbols with tame value one at every place gives a class in `K₂` of the curve. The value lies in
-`K_Pˣ` itself, not in `kˣ` after a norm: at a place of degree larger than one these conditions
-differ.
+`K_Pˣ` itself, not in `kˣ` after a norm: at a place of degree larger than one the norm can be one
+when the tame value is not.
 
 With this convention `tameValue P u t = u(P)` and `tameValue P t u = u(P)⁻¹` for `t` of order one
 and `u` of order zero. This is the convention of Dokchitser, de Jeu and Zagier; the tame symbol of
@@ -47,7 +47,7 @@ Weibel's *K-book*, Lemma III.6.3, is its inverse.
   relation.
 * `TauCeti.Place.tameValue_of_ord_eq_zero`: two units at `P` have tame value one.
 * `TauCeti.Place.tameValue_map_algebraMap_left`, `TauCeti.Place.tameValue_map_algebraMap_right`:
-  the tame value of a function `f` against a constant `c` is `c ^ (± ord_P f)`.
+  the tame value of a function `f` against a nonzero constant `c` is `c ^ (± ord_P f)`.
 * `TauCeti.Place.tameValue_self`: `tameValue P f f = (-1) ^ ord_P f`.
 * `TauCeti.Place.tameValue_map`: the tame value is invariant under isomorphisms of function fields.
 
