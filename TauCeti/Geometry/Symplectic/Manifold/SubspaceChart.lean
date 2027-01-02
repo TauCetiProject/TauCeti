@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.FDeriv.Equiv.SubmodulePreimage
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
@@ -45,8 +46,8 @@ restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not 
   is symplectic near a point where it is nondegenerate.
 * `TauCeti.SymplecticSubspaceChart.exists_forall_source_eq_of_openPartialHomeomorph`: existence of
   charts, with any small open neighbourhood of `0` in the subspace as the domain.
-* `TauCeti.SymplecticSubspaceChart.eval₂_form_map_map`: the linear symmetries of a chart preserve
-  its symplectic form.
+* `TauCeti.SymplecticSubspaceChart.isSymplecticMap_of_apply_eq`: the linear symmetries of a chart
+  preserve its symplectic form.
 * `TauCeti.SymplecticSubspaceChart.apply_hamiltonianVelocity`: Hamilton's equation in `X`.
 * `TauCeti.SymplecticSubspaceChart.hamiltonianVelocity_comp`: Hamiltonian vector fields on a chart.
 
@@ -257,26 +258,24 @@ theorem mfderiv_injective (y : D.source) : Injective (mfderiv 𝓘(ℝ, ℋ) �
 /-- **Linear symmetries of a chart preserve its form.** Let `T` be a continuous linear map of `X`
 that preserves `Ω`, and `L` one of `ℋ` that preserves the domain of the chart. If the chart
 intertwines `L` and `T`, then `L` is a symplectic map of the domain. -/
-theorem eval₂_form_map_map {T : X →L[ℝ] X} (hT : ∀ a b, Ω (T a) (T b) = Ω a b) {L : ℋ →L[ℝ] ℋ}
-    (hL : ∀ y ∈ D.source, L y ∈ D.source) (h : ∀ y : D.source, D ⟨L y, hL y y.property⟩ = T (D y))
-    (y : D.source) (v w : ℋ) :
-    SmoothBundleForm.eval₂ D.form ⟨L y, hL y y.property⟩ (L v) (L w) =
-      SmoothBundleForm.eval₂ D.form y v w := by
+theorem isSymplecticMap_of_apply_eq {T : X →L[ℝ] X} (hT : ∀ a b, Ω (T a) (T b) = Ω a b)
+    {L : ℋ →L[ℝ] ℋ} (hL : ∀ y ∈ D.source, L y ∈ D.source)
+    (h : ∀ y : D.source, D ⟨L y, hL y y.property⟩ = T (D y)) :
+    D.form.IsSymplecticMap D.form fun y : D.source ↦ (⟨L y, hL y y.property⟩ : D.source) := by
   let j : D.source → D.source := fun y ↦ ⟨L y, hL y y.property⟩
   have hj : ContMDiff 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) ∞ j := L.contDiff.contMDiff.restrict_of_val_eq fun _ ↦ rfl
   have hD (y : D.source) := (D.contMDiff_toFun y).mdifferentiableAt (by simp)
-  have hjd (v : ℋ) : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y v = L v :=
-    (Manifold.mfderiv_apply_of_subtype_val_comp_eq (A := L) rfl v).trans
-      (DFunLike.congr_fun (mfderiv_eq_fderiv.trans L.fderiv) v)
   -- The chain rule for the two sides of `D ∘ j = T ∘ D`.
-  have hd (v : ℋ) : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) D (j y) (L v) =
-      T (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) D y v) := by
+  have hd (y : D.source) (v : TangentSpace 𝓘(ℝ, ℋ) y) :
+      mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) D (j y) (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y v) =
+        T (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) D y v) := by
     have h₁ := mfderiv_comp_apply y (hD (j y)) ((hj y).mdifferentiableAt (by simp)) v
     have h₂ := mfderiv_comp_apply y T.differentiableAt.mdifferentiableAt (hD y) v
-    rw [show D.toFun ∘ j = T ∘ D.toFun from funext h, h₂, hjd] at h₁
+    rw [show D.toFun ∘ j = T ∘ D.toFun from funext h, h₂] at h₁
     exact h₁.symm.trans (DFunLike.congr_fun (mfderiv_eq_fderiv.trans T.fderiv) _)
-  exact (D.eval₂_form (j y) (L v) (L w)).trans <|
-    (congrArg₂ (fun a b ↦ Ω a b) (hd v) (hd w)).trans <| (hT _ _).trans (D.eval₂_form y v w).symm
+  exact SmoothTwoForm.isSymplecticMap_iff.2 fun y v w ↦ (D.eval₂_form (j y) _ _).trans <|
+    (congrArg₂ (fun a b ↦ Ω a b) (hd y v) (hd y w)).trans <|
+      (hT _ _).trans (D.eval₂_form y v w).symm
 
 /-- A smooth function on the normed space is smooth in the chart. -/
 theorem contMDiff_comp {m : X → ℝ} (hm : ContDiff ℝ ∞ m) :

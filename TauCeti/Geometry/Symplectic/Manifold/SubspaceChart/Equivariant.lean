@@ -23,14 +23,14 @@ are arbitrarily small equivariant charts of `S`. If moreover `T g` is linear and
 * `TauCeti.SymplecticSubspaceChart.IsEquivariantStraightening`: the local diffeomorphisms of `X`
   that straighten `S` onto `ℋ` and commute with the `T g`.
 * `TauCeti.SymplecticSubspaceChart.IsEquivariant`: the equivariant symplectic charts.
-* `TauCeti.SymplecticSubspaceChart.PreservesForm`: the linear maps of `ℋ` that preserve the
-  symplectic form of a chart.
+* `TauCeti.SymplecticSubspaceChart.IsSymplecticSelfMap`: an abbreviation for the symplectic maps
+  (`TauCeti.SmoothTwoForm.IsSymplecticMap`) of the domain of a chart to itself.
 
 ## Main results
 
 * `TauCeti.SymplecticSubspaceChart.exists_isEquivariant_of_isEquivariantStraightening`: existence of
   small equivariant charts.
-* `TauCeti.SymplecticSubspaceChart.IsEquivariant.preservesForm`: linear symmetries that
+* `TauCeti.SymplecticSubspaceChart.IsEquivariant.isSymplecticSelfMap`: linear symmetries that
   preserve `Ω` preserve the symplectic form of an equivariant chart.
 -/
 
@@ -69,19 +69,13 @@ structure IsEquivariant (D : SymplecticSubspaceChart Ω ℋ S) (L : K → ℋ �
   apply_mem_source (g : K) {y : ℋ} (hy : y ∈ D.source) : L g y ∈ D.source
   map_apply (g : K) (y : D.source) : D ⟨L g y, apply_mem_source g y.property⟩ = T g (D y)
 
-/-- A continuous linear map `L` of `ℋ` **preserves the form** of a symplectic chart `D` if it acts
-on the domain of `D` by symplectic maps: the pullback of the form at `L y` by `L` is the form at
-`y`, for every `y` in the domain such that `L y` is in the domain. -/
-def PreservesForm (D : SymplecticSubspaceChart Ω ℋ S) (L : ℋ →L[ℝ] ℋ) : Prop :=
-  ∀ (y : D.source) (hy : L y ∈ D.source) (v w : ℋ),
-    SmoothBundleForm.eval₂ D.form ⟨L y, hy⟩ (L v) (L w) = SmoothBundleForm.eval₂ D.form y v w
-
-/-- The definition of `PreservesForm`, unfolded. -/
-theorem preservesForm_iff {D : SymplecticSubspaceChart Ω ℋ S} {L : ℋ →L[ℝ] ℋ} :
-    D.PreservesForm L ↔ ∀ (y : D.source) (hy : L y ∈ D.source) (v w : ℋ),
-      SmoothBundleForm.eval₂ D.form ⟨L y, hy⟩ (L v) (L w) =
-        SmoothBundleForm.eval₂ D.form y v w :=
-  Iff.rfl
+/-- A map `f` of the domain of a symplectic chart to itself is **symplectic** if it is a symplectic
+map from the form of the chart to itself, `TauCeti.SmoothTwoForm.IsSymplecticMap D.form D.form f`.
+This abbreviation takes the normed space and manifold structures from the type of `D`. Statements
+about a concrete subspace `ℋ` of a Sobolev space need this, since instance search for the norm of
+such an `ℋ` times out. -/
+abbrev IsSymplecticSelfMap (D : SymplecticSubspaceChart Ω ℋ S) (f : D.source → D.source) : Prop :=
+  D.form.IsSymplecticMap D.form f
 
 /-- **Existence of equivariant symplectic charts.** Let the continuous alternating form `Ω` be
 nondegenerate on the finite-dimensional subspace `ℋ`, and let the maps `T g` of `X` restrict to the
@@ -133,12 +127,12 @@ theorem map_eq_iff (g : K) (y y' : D.source) : T g (D y) = D y' ↔ L g y = y' :
 
 /-- **Linear symmetries preserve the form of an equivariant chart.** If `T g` is a continuous linear
 map that preserves `Ω`, then `L g` is a symplectic map of the domain of the chart. -/
-theorem preservesForm (g : K) (hT : ∃ A : X →L[ℝ] X, ∀ a, A a = T g a)
-    (hΩ : ∀ a b, Ω (T g a) (T g b) = Ω a b) : D.PreservesForm (L g) := by
+theorem isSymplecticSelfMap (g : K) (hT : ∃ A : X →L[ℝ] X, ∀ a, A a = T g a)
+    (hΩ : ∀ a b, Ω (T g a) (T g b) = Ω a b) :
+    D.IsSymplecticSelfMap fun y ↦ ⟨L g y, hD.apply_mem_source g y.property⟩ := by
   obtain ⟨A, hA⟩ := hT
-  exact fun y _ v w ↦ SymplecticSubspaceChart.eval₂_form_map_map D (T := A)
-    (fun a b ↦ by rw [hA, hA, hΩ]) (fun _ hy ↦ hD.apply_mem_source g hy)
-    (fun y ↦ (hD.map_apply g y).trans (hA _).symm) y v w
+  exact D.isSymplecticMap_of_apply_eq (T := A) (fun a b ↦ by rw [hA, hA, hΩ])
+    (fun _ hy ↦ hD.apply_mem_source g hy) fun y ↦ (hD.map_apply g y).trans (hA _).symm
 
 end IsEquivariant
 

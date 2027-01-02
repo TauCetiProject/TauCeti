@@ -35,8 +35,8 @@ chart the residual group `Z_Θ / I_P` acts by symplectic maps. Under the isomorp
 
 * `TauCeti.AssociatedBundle.KuranishiSymplecticChart.exists_isResidualEquivariant`: existence of
   small equivariant symplectic charts.
-* `TauCeti.AssociatedBundle.KuranishiSymplecticChart.IsResidualEquivariant.preservesForm`: the
-  residual group acts on an equivariant chart by symplectic maps.
+* `TauCeti.AssociatedBundle.KuranishiSymplecticChart.IsResidualEquivariant.isSymplecticSelfMap`:
+  the residual group acts on an equivariant chart by symplectic maps.
 * `sobolevAtiyahBottForm_eq_atiyahBottForm_sobolevHarmonicOneFormsEquiv`, in the namespace
   `TauCeti.AssociatedBundle`: the symplectic form at `0` is the pairing on `H¹_Θ`.
 
@@ -163,14 +163,17 @@ theorem IsResidualEquivariant.smul_add_oneForm_eq_iff
     ← add_coe_gaugeTransform hΘ, add_right_inj, Subtype.coe_inj, eq_comm]
 
 /-- **The residual group acts on an equivariant chart by symplectic maps.** -/
-theorem IsResidualEquivariant.preservesForm
+theorem IsResidualEquivariant.isSymplecticSelfMap
     {D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs} (hD : IsResidualEquivariant D)
     (u : gaugeStabilizer Θ) :
-    SymplecticSubspaceChart.PreservesForm D (stabilizerHarmonicOperator hΘ B s u) :=
-  SymplecticSubspaceChart.IsEquivariant.preservesForm hD u
+    SymplecticSubspaceChart.IsSymplecticSelfMap D fun y ↦
+      ⟨stabilizerHarmonicOperator hΘ B s u y, hD.apply_mem_source u y.property⟩ := by
+  -- Elaborate the general statement first: unifying it directly with the goal times out.
+  have h := SymplecticSubspaceChart.IsEquivariant.isSymplecticSelfMap hD u
     ⟨_, fun a ↦ (sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s
       u.property a).symm⟩
     (sobolevAtiyahBottForm_sobolevGaugeTransform hκ o B hs hΘ u.property)
+  exact h
 
 end KuranishiSymplecticChart
 

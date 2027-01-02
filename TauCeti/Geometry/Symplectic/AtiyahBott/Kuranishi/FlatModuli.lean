@@ -320,7 +320,7 @@ gauge action is finite, and there is a symplectic chart `D` of Kuranishi's thick
 
 * `D` is equivariant for `Γ`, which acts linearly on the harmonic one-forms; so `Γ` acts on the
   domain of `D` by symplectic maps
-  (`TauCeti.AssociatedBundle.KuranishiSymplecticChart.IsResidualEquivariant.preservesForm`);
+  (`TauCeti.AssociatedBundle.KuranishiSymplecticChart.IsResidualEquivariant.isSymplecticSelfMap`);
 * a gauge transformation `u` carries the connection of `y` to the connection of `y'` exactly when
   `u` fixes `Θ` and its class in `Γ` carries `y` to `y'`; in particular the stabilizer of the
   connection of `y` is the stabilizer of `y` in the stabilizer of `Θ`;
