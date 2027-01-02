@@ -35,7 +35,9 @@ each level set of their sum (`LowerSemicontinuousAt.eventually_forall_eq_of_sum_
 
 A function lower semicontinuous on a closed set `K` and redefined to be `⊤` off `K` is lower
 semicontinuous everywhere (`LowerSemicontinuousOn.lowerSemicontinuous_piecewise_top`), so results
-about globally lower semicontinuous functions apply to it.
+about globally lower semicontinuous functions apply to it. Likewise a function on `Y` is lower
+semicontinuous if and only if its extension by `⊤` along a closed embedding `Y → X` is
+(`Topology.IsClosedEmbedding.lowerSemicontinuousOn_extend_top_iff`).
 
 If `f` and `g` are lower semicontinuous on a compact set `K`, with `f ≥ 0` on `K` and `g > 0` at
 the zeros of `f` in `K`, then `t f + g` is positive on `K` for every sufficiently large `t`
@@ -112,6 +114,36 @@ theorem LowerSemicontinuousOn.lowerSemicontinuous_piecewise_top {X β : Type*}
   · rw [Set.piecewise_eq_of_notMem _ _ _ hx, Pi.top_apply] at hy
     filter_upwards [hK.isOpen_compl.mem_nhds hx] with z hz
     rwa [Set.piecewise_eq_of_notMem _ _ _ hz, Pi.top_apply]
+
+/-- **Extension by `⊤` along a closed embedding.** Let `i : Y → X` be a closed embedding. The
+extension of `g` along `i`, with the value `⊤` off the range of `i`, is lower semicontinuous on `s`
+if and only if `g` is lower semicontinuous on the preimage of `s`. -/
+theorem Topology.IsClosedEmbedding.lowerSemicontinuousOn_extend_top_iff {X Y β : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] [Preorder β] [OrderTop β] {i : Y → X}
+    (hi : IsClosedEmbedding i) {g : Y → β} {s : Set X} :
+    LowerSemicontinuousOn (Function.extend i g ⊤) s ↔ LowerSemicontinuousOn g (i ⁻¹' s) := by
+  refine ⟨fun h ↦ ?_, fun h x hx t ht ↦ ?_⟩
+  · have := h.comp hi.continuous.continuousOn (Set.mapsTo_preimage i s)
+    simpa only [Function.comp_def, hi.injective.extend_apply] using this
+  beta_reduce at ht ⊢
+  by_cases hxi : x ∈ Set.range i
+  · -- Near a point of the range, the extension is large on the range by hypothesis and `⊤` off it.
+    obtain ⟨y, rfl⟩ := hxi
+    rw [hi.injective.extend_apply] at ht
+    have hev := eventually_nhdsWithin_iff.1 (h y hx t ht)
+    rw [hi.isInducing.nhds_eq_comap, Filter.eventually_comap] at hev
+    filter_upwards [mem_nhdsWithin_of_mem_nhds hev, eventually_mem_nhdsWithin] with z hz hzs
+    by_cases hzi : z ∈ Set.range i
+    · obtain ⟨w, rfl⟩ := hzi
+      rw [hi.injective.extend_apply]
+      exact hz w rfl hzs
+    · rw [Function.extend_apply' _ _ _ hzi, Pi.top_apply]
+      exact ht.trans_le le_top
+  · -- The complement of the range is open, and the extension is `⊤` there.
+    rw [Function.extend_apply' _ _ _ hxi, Pi.top_apply] at ht
+    filter_upwards [mem_nhdsWithin_of_mem_nhds
+      (hi.isClosed_range.isOpen_compl.mem_nhds hxi)] with z hz
+    rwa [Function.extend_apply' _ _ _ hz, Pi.top_apply]
 
 namespace TauCeti
 

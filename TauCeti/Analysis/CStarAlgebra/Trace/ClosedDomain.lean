@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.CStarAlgebra.Trace.Density
-import TauCeti.Analysis.CStarAlgebra.Hereditary.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Trace.Ideal
+import TauCeti.Logic.Function.Extend
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # The closed domain of a trace
@@ -30,6 +31,14 @@ This reduces statements about lower semicontinuous traces to the densely defined
 The closed domain is all of `B` exactly when `τ` is densely defined
 (`TauCeti.IsTrace.closedDomain_eq_top_iff`).
 
+On the positive cone, `τ` is the extension by infinity of its restriction to `I_τ`
+(`TauCeti.IsTrace.eqOn_extend_comp_closedDomain`), and `I_τ` is the only closed two-sided ideal for
+which `τ` is the extension by infinity of a densely defined map
+(`TauCeti.IsTrace.eq_closedDomain_of_eqOn_extend`). Conversely, the extension by infinity of a trace
+on a closed two-sided ideal is a trace (`TauCeti.IsTrace.extend_coe_top`). Under this correspondence
+lower semicontinuous traces belong to lower semicontinuous ones
+(`TauCeti.IsTrace.lowerSemicontinuousOn_comp_closedDomain_iff`).
+
 ## Main definitions
 
 * `TauCeti.IsTrace.closedDomain`: the closed two-sided ideal `I_τ`, the norm closure of `𝔪_τ`.
@@ -47,6 +56,12 @@ The closed domain is all of `B` exactly when `τ` is densely defined
 * `TauCeti.IsTrace.isSemifinite_comp_closedDomain`: for lower semicontinuous `τ`, the restriction
   of `τ` to `I_τ` is semifinite.
 * `TauCeti.IsTrace.closedDomain_eq_top_iff`: `I_τ = B` iff `τ` is densely defined.
+* `TauCeti.IsTrace.eqOn_extend_comp_closedDomain`: on `B₊`, `τ` is the extension by infinity of its
+  restriction to `I_τ`.
+* `TauCeti.IsTrace.lowerSemicontinuousOn_comp_closedDomain_iff`: the restriction of `τ` to `I_τ` is
+  lower semicontinuous iff `τ` is.
+* `TauCeti.IsTrace.eq_closedDomain_of_eqOn_extend`: if `τ` is, on `B₊`, the extension by infinity of
+  a densely defined map on `I`, then `I = I_τ`.
 
 ## References
 
@@ -169,6 +184,49 @@ theorem isSemifinite_comp_closedDomain (hτ : IsTrace τ)
   (hτ.comp hτ.closedDomain.starAlgHom).isSemifinite_of_isDenselyDefined
     (hlsc.comp_nonUnitalStarAlgHom hτ.closedDomain.starAlgHom)
     hτ.isDenselyDefined_comp_closedDomain
+
+/-- A trace is, on the positive cone, the extension by infinity of its restriction to its closed
+domain. -/
+theorem eqOn_extend_comp_closedDomain (hτ : IsTrace τ) :
+    Set.EqOn (Function.extend ((↑) : hτ.closedDomain → B) (τ ∘ hτ.closedDomain.starAlgHom) ⊤) τ
+      {x | 0 ≤ x} := by
+  rw [TwoSidedIdeal.coe_starAlgHom]
+  refine Function.eqOn_extend_comp_of_forall_notMem_range fun x hx hxI ↦ ?_
+  rw [Subtype.range_coe] at hxI
+  exact hτ.map_eq_top_of_notMem_closedDomain hx hxI
+
+/-- The restriction of a trace to its closed domain is lower semicontinuous on the positive cone iff
+the trace is. -/
+theorem lowerSemicontinuousOn_comp_closedDomain_iff (hτ : IsTrace τ) :
+    LowerSemicontinuousOn (τ ∘ hτ.closedDomain.starAlgHom) {x | 0 ≤ x} ↔
+      LowerSemicontinuousOn τ {x | 0 ≤ x} :=
+  have hcl := hτ.isClosed_closedDomain.isClosedEmbedding_subtypeVal
+  ⟨fun h x hx ↦ LowerSemicontinuousWithinAt.congr_of_eventuallyEq
+    (hcl.lowerSemicontinuousOn_extend_top_iff.2 h x hx) hx
+    hτ.eqOn_extend_comp_closedDomain.eventuallyEq_nhdsWithin,
+    fun h ↦ h.comp_nonUnitalStarAlgHom _⟩
+
+/-- **Uniqueness of the closed domain.** If a trace `τ` is, on the positive cone, the extension by
+infinity of a densely defined map `σ` on a closed two-sided ideal `I`, then `I` is the closed domain
+of `τ`. -/
+theorem eq_closedDomain_of_eqOn_extend (hτ : IsTrace τ) {I : TwoSidedIdeal B}
+    [IsClosed (I : Set B)] {σ : I → ℝ≥0∞} (hd : IsDenselyDefined σ)
+    (h : Set.EqOn (Function.extend ((↑) : I → B) σ ⊤) τ {x | 0 ≤ x}) : I = hτ.closedDomain := by
+  have hfin : finitePart τ = (↑) '' finitePart σ := by
+    rw [← finitePart_extend_coe_top]
+    ext y
+    simp only [mem_finitePart]
+    exact and_congr_right fun hy ↦ by rw [h hy]
+  refine le_antisymm (fun x hx ↦ ?_) (hτ.closedDomain_le_iff.2 ?_)
+  · have hdom : (↑) '' (domain σ : Set I) ⊆ (domain τ : Set B) := by
+      rintro _ ⟨z, hz, rfl⟩
+      rw [domain_def, hfin, ← finitePart_extend_coe_top, ← domain_def, domain_extend_coe_top]
+      exact Submodule.mem_map.2 ⟨z, hz, by simp⟩
+    exact hτ.mem_closedDomain.2 <| closure_mono hdom <|
+      (image_closure_subset_closure_image continuous_subtypeVal) ⟨⟨x, hx⟩, hd.dense_domain _, rfl⟩
+  · rw [hfin]
+    rintro _ ⟨y, -, rfl⟩
+    exact y.property
 
 end IsTrace
 
