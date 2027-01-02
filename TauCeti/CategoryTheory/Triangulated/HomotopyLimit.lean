@@ -5,21 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
+public import TauCeti.CategoryTheory.Functor.OfSequence
 public import TauCeti.CategoryTheory.Preadditive.Tower.Difference
 import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!
-# Morphisms into the homotopy limit of a tower
+# Homotopy limits of towers
 
 Let `F₀ ← F₁ ← ⋯` be a tower in a pretriangulated category whose terms have a product. A homotopy
 limit of the tower is an object `L` in a distinguished triangle `L ⟶ ∏ₙ Fₙ ⟶ ∏ₙ Fₙ ⟶ L⟦1⟧` whose
 second map is the product–difference map `CategoryTheory.Functor.towerDifference`.
 
-## Main result
+## Main results
 
 * `CategoryTheory.Functor.hom_eq_zero_of_distTriang_towerDifference`: if `T` has no nonzero morphism
   to the fibres of the transitions from the index `k` on, then it has none to the fibre of `L ⟶ Fₖ`.
+* `CategoryTheory.Functor.isZero_of_distTriang_towerDifference_smul`: let `H` be an additive
+  `S`-linear functor that preserves the countable product of copies of `L`. If the homotopy limit
+  of the tower of multiplications by `x : S` on `L` is zero, so is the one of the tower on `H L`.
 -/
 
 public section
@@ -79,5 +84,36 @@ theorem hom_eq_zero_of_distTriang_towerDifference {T L K : C} {k : ℕ}
     (fun y ↦ (F.exists_comp_towerDifference_eq k hsurj 0 y).imp fun _ hx ↦ hx.2)
     (by simpa using haι)
   exact Triangle.comp_mor₁_injective_of_surjective _ hK hlift (by simpa using hfa)
+
+/-- Let `H` be an additive `S`-linear functor that preserves the product of countably many copies
+of `L`, and let `Z` be identified with `H L`. Suppose the countable product of copies of `Z`
+exists. If the homotopy limit `A` of the tower of multiplications by `x : S` on `L` is zero, so is
+the homotopy limit `B` of the tower of multiplications by `x` on `Z`. -/
+theorem isZero_of_distTriang_towerDifference_smul {D : Type*} [Category* D] [Preadditive D]
+    [HasZeroObject D] [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D]
+    {S : Type*} [Semiring S] [CategoryTheory.Linear S C] [CategoryTheory.Linear S D]
+    (H : C ⥤ D) [H.Additive] [H.Linear S] (x : S) {L : C} {Z : D}
+    [HasProduct fun _ : ℕ ↦ L] [HasProduct fun _ : ℕ ↦ Z]
+    [PreservesLimit (Discrete.functor fun _ : ℕ ↦ L) H] (e : H.obj L ≅ Z)
+    {A : C} {a : A ⟶ ∏ᶜ fun _ : ℕ ↦ L} {b : (∏ᶜ fun _ : ℕ ↦ L) ⟶ A⟦(1 : ℤ)⟧}
+    {B : D} {c : B ⟶ ∏ᶜ fun _ : ℕ ↦ Z} {d : (∏ᶜ fun _ : ℕ ↦ Z) ⟶ B⟦(1 : ℤ)⟧}
+    (hL : Triangle.mk a (ofOpSequence (X := fun _ ↦ L) fun _ ↦ x • 𝟙 L).towerDifference b ∈
+      distTriang C)
+    (hZ : Triangle.mk c (ofOpSequence (X := fun _ ↦ Z) fun _ ↦ x • 𝟙 Z).towerDifference d ∈
+      distTriang D)
+    (hA : IsZero A) : IsZero B := by
+  have he : H.map (x • 𝟙 L) ≫ e.hom = e.hom ≫ (x • 𝟙 Z) := by simp [H.map_smul]
+  -- The terms of both towers are `L` and `Z` by definition of `ofOpSequence`.
+  have : PreservesLimit (Discrete.functor fun n : ℕ ↦
+      (ofOpSequence (X := fun _ ↦ L) fun _ ↦ x • 𝟙 L).obj (op n)) H :=
+    inferInstanceAs (PreservesLimit (Discrete.functor fun _ : ℕ ↦ L) H)
+  let α : ofOpSequence (X := fun _ ↦ L) (fun _ ↦ x • 𝟙 L) ⋙ H ⟶
+      ofOpSequence (X := fun _ ↦ Z) (fun _ ↦ x • 𝟙 Z) :=
+    NatTrans.ofOpSequence (fun _ ↦ e.hom) fun n ↦ by
+      simp only [comp_map, ofOpSequence_map_homOfLE_succ]
+      exact he
+  have : IsIso α := (NatTrans.isIso_iff_isIso_app _).mpr fun _ ↦ e.isIso_hom
+  exact (Triangle.isZero₁_iff_isIso₂ _ hZ).mpr
+    (isIso_towerDifference_of_preservesLimit H α ((Triangle.isZero₁_iff_isIso₂ _ hL).mp hA))
 
 end CategoryTheory.Functor

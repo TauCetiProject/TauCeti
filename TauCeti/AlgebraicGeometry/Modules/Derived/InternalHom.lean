@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Acyclic
 public import TauCeti.Algebra.Homology.DerivedCategory.InternalHom.Adjunction
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Tensor
@@ -59,15 +58,12 @@ variable (X : Scheme.{u})
 
 /-- Tensoring on the right with a member of the family of extensions by zero `j_! 𝒪_U` of the
 structure sheaf of the opens `U` of `X` preserves acyclic complexes, since these sheaves are flat
-(`HomologicalComplex.Acyclic.mapHomologicalComplex_tensorRight`). -/
+(`SheafOfModules.acyclic_tensorRight_of_ofObj_freeYonedaFunctor_obj`). -/
 lemma acyclic_tensorRight_of_ofObj_freeYonedaFunctor_obj (G : X.Modules)
     (hG : ObjectProperty.ofObj (SheafOfModules.freeYonedaFunctor X.ringCatSheaf).obj G)
     (E : CochainComplex X.Modules ℤ) (hE : E.Acyclic) :
-    (((tensorRight G).mapHomologicalComplex _).obj E).Acyclic := by
-  have : PreservesFiniteLimits (tensorLeft G) := by
-    obtain ⟨U⟩ := hG
-    exact SheafOfModules.preservesFiniteLimits_tensorLeft_freeYonedaFunctor_obj (R := X.sheaf) U
-  exact hE.mapHomologicalComplex_tensorRight G
+    (((tensorRight G).mapHomologicalComplex _).obj E).Acyclic :=
+  SheafOfModules.acyclic_tensorRight_of_ofObj_freeYonedaFunctor_obj X.sheaf G hG E hE
 
 variable [HasDerivedCategory.{w} X.Modules]
 
