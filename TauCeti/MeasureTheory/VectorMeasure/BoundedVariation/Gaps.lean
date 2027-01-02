@@ -42,7 +42,9 @@ measure on `(a, b]` is the variation of `f.rightLim` on the closed interval `[a,
 * `BoundedVariationOn.stieltjesMeasure_singleton_of_isBot`,
   `BoundedVariationOn.stieltjesMeasure_singleton_of_covBy`,
   `BoundedVariationOn.stieltjesMeasure_singleton_of_forall_not_covBy`: the mass of a point which is
-  a bottom element, which has a predecessor, or neither.
+  a bottom element, which has a predecessor, or which has none.
+* `BoundedVariationOn.stieltjesMeasure_Icc_of_forall_not_covBy`: the mass of `[a, b]` when `a` has
+  no predecessor.
 * `BoundedVariationOn.eq_stieltjesMeasure_of_apply_Ioc`: the Stieltjes vector measure is the only
   vector measure with these masses on the intervals `(a, b]` and on a bottom element.
 * `BoundedVariationOn.stieltjesMeasure_add`, `BoundedVariationOn.stieltjesMeasure_neg`,
@@ -53,6 +55,9 @@ measure on `(a, b]` is the variation of `f.rightLim` on the closed interval `[a,
 * `BoundedVariationOn.stieltjesMeasure_addMonoidHom_comp`: composing `f` with a continuous additive
   map pushes forward the values of the measure.
 * `BoundedVariationOn.variation_stieltjesMeasure_Ioc`: the variation of the measure on `(a, b]`.
+* `BoundedVariationOn.variation_stieltjesMeasure_singleton_eq_zero`,
+  `BoundedVariationOn.nullSingletonClass_variation_stieltjesMeasure`: conditions under which the
+  variation of the measure has no atom at a point, or no atoms.
 * `BoundedVariationOn.variation_stieltjesMeasure_restrict_compl_botSet`: away from a bottom
   element, the variation of the measure is the Stieltjes measure of the cumulative variation of
   `f.rightLim`.
@@ -218,16 +223,26 @@ theorem stieltjesMeasure_singleton_of_covBy (hf : BoundedVariationOn f univ) (ha
   rw [← hab.Ioc_eq, hf.stieltjesMeasure_Ioc hab.le]
 
 /-- The Stieltjes vector measure of `f` gives mass `f.rightLim a - f.leftLim a` to a point `a` which
-is not a bottom element and has no predecessor. -/
+has no predecessor. At a bottom element, `f.leftLim a` is `f a`. -/
 theorem stieltjesMeasure_singleton_of_forall_not_covBy (hf : BoundedVariationOn f univ)
-    (ha : ¬ IsBot a) (ha' : ∀ b, ¬ b ⋖ a) :
-    hf.stieltjesMeasure {a} = f.rightLim a - f.leftLim a := by
+    (ha' : ∀ b, ¬ b ⋖ a) : hf.stieltjesMeasure {a} = f.rightLim a - f.leftLim a := by
+  by_cases ha : IsBot a
+  · rw [hf.stieltjesMeasure_singleton_of_isBot ha, leftLim_eq_of_isBot ha]
   have : (𝓝[<] a).NeBot := neBot_iff.2 fun h ↦
     (nhdsLT_eq_bot_iff.1 h).elim ha fun ⟨b, hb⟩ ↦ ha' b hb
   refine tendsto_nhds_unique (hf.stieltjesMeasure.tendsto_apply_Ioc_nhdsLT a) ?_
   rw [← leftLim_rightLim (hf.tendsto_leftLim a)]
   refine ((hf.rightLim.tendsto_leftLim a).const_sub (f.rightLim a)).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with x hx using (hf.stieltjesMeasure_Ioc (le_of_lt hx)).symm
+
+/-- The Stieltjes vector measure of `f` gives mass `f.rightLim b - f.leftLim a` to `[a, b]` when `a`
+has no predecessor. -/
+theorem stieltjesMeasure_Icc_of_forall_not_covBy (hf : BoundedVariationOn f univ) (hab : a ≤ b)
+    (ha : ∀ y, ¬ y ⋖ a) : hf.stieltjesMeasure (Icc a b) = f.rightLim b - f.leftLim a := by
+  rw [← Ioc_union_left hab,
+    VectorMeasure.of_union (by simp) measurableSet_Ioc (measurableSet_singleton a),
+    hf.stieltjesMeasure_Ioc hab, hf.stieltjesMeasure_singleton_of_forall_not_covBy ha,
+    sub_add_sub_cancel]
 
 /-- A vector measure which gives mass `f.rightLim b - f.rightLim a` to each interval `(a, b]` and
 mass `f.rightLim a - f a` to a bottom element `a`, if any, is the Stieltjes vector measure of
@@ -318,6 +333,30 @@ theorem variation_stieltjesMeasure_Ioc (hf : BoundedVariationOn f univ) :
   le_antisymm (hf.exists_stieltjesMeasure.choose_spec.2.2.2 a b)
     (VectorMeasure.eVariationOn_Icc_le_variation_Ioc
       fun _ _ _ _ hxy ↦ hf.stieltjesMeasure_Ioc hxy)
+
+/-- The variation of the Stieltjes vector measure of a BV function `f` does not charge `t` if
+`f.leftLim t = f.rightLim t` when `t` has no predecessor, and `f.rightLim s = f.rightLim t` when
+`s ⋖ t`. Away from a bottom element, this says that `f.rightLim` does not jump at `t`. At a bottom
+element `t`, the first condition says that `f t = f.rightLim t`, which does not follow from the
+absence of jumps of `f.rightLim`. -/
+theorem variation_stieltjesMeasure_singleton_eq_zero (hf : BoundedVariationOn f univ) {t : α}
+    (hleft : (∀ s, ¬ s ⋖ t) → f.leftLim t = f.rightLim t)
+    (hcov : ∀ s, s ⋖ t → f.rightLim s = f.rightLim t) :
+    hf.stieltjesMeasure.variation {t} = 0 := by
+  rw [VectorMeasure.variation_apply_singleton, eNorm_eq_zero]
+  by_cases h : ∃ s, s ⋖ t
+  · obtain ⟨s, hs⟩ := h
+    rw [hf.stieltjesMeasure_singleton_of_covBy hs, hcov s hs, sub_self]
+  · push Not at h
+    rw [hf.stieltjesMeasure_singleton_of_forall_not_covBy h, hleft h, sub_self]
+
+/-- The variation of the Stieltjes vector measure of a BV function `f` has no atoms if `f.rightLim`
+has no jumps, including across gaps, and `f` agrees with `f.rightLim` at a bottom element. -/
+theorem nullSingletonClass_variation_stieltjesMeasure (hf : BoundedVariationOn f univ)
+    (hleft : ∀ t, (∀ s, ¬ s ⋖ t) → f.leftLim t = f.rightLim t)
+    (hcov : ∀ s t, s ⋖ t → f.rightLim s = f.rightLim t) :
+    NullSingletonClass hf.stieltjesMeasure.variation :=
+  ⟨fun t ↦ hf.variation_stieltjesMeasure_singleton_eq_zero (hleft t) fun s ↦ hcov s t⟩
 
 /-- Away from a bottom element, the variation of the Stieltjes vector measure of `f` is the
 Stieltjes measure of the cumulative variation of `f.rightLim`, computed from any base point `x₀`. -/

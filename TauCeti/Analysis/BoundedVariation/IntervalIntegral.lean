@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # Bounded variation and interval integrals
@@ -18,7 +19,8 @@ A function of bounded variation on `[a, b]` with values in a normed group is int
 (`BoundedVariationOn.intervalIntegrable`, in `Mathlib.Analysis.BoundedVariation`). Here we bound
 the distance between such a function and its mean on `[a, b]` by its variation there, and record
 that a function of locally bounded variation on an open set is locally integrable there.
-We also prove local integrability along a set of full measure
+On a linear order, a function of bounded variation on `[a, b]` is integrable there for any measure
+giving `[a, b]` finite mass. We also prove local integrability along a set of full measure
 (`LocallyBoundedVariationOn.locallyIntegrable_of_ae_mem`).
 
 ## Main results
@@ -29,6 +31,8 @@ We also prove local integrability along a set of full measure
   and `φ` is antitone from `[a, b]` to `s`, then `f ∘ φ` is integrable on `[a, b]`.
 * `LocallyBoundedVariationOn.locallyIntegrableOn`: a function of locally bounded variation on an
   open set `s` is locally integrable on `s`.
+* `BoundedVariationOn.integrableOn_Icc`: a function of bounded variation on `[a, b]` is integrable
+  on `[a, b]` for a measure giving it finite mass.
 -/
 
 public section
@@ -72,6 +76,29 @@ theorem LocallyBoundedVariationOn.locallyIntegrableOn {E : Type*} [NormedAddComm
       (by simpa only [uIcc_of_le hle] using subset_inter hsub subset_rfl)).1⟩
 
 open MeasureTheory
+open scoped ENNReal
+
+/-- A function of bounded variation on `[a, b]` is integrable on `[a, b]` for every measure which
+gives `[a, b]` finite mass. No regularity of the function outside `[a, b]` is required. -/
+theorem BoundedVariationOn.integrableOn_Icc {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] [NormedAddCommGroup E]
+    [SecondCountableTopologyEither α E] {f : α → E} {a b : α} {μ : Measure α}
+    (hf : BoundedVariationOn f (Icc a b)) (hμ : μ (Icc a b) ≠ ∞) : IntegrableOn f (Icc a b) μ := by
+  rcases le_or_gt a b with hab | hba
+  swap
+  · simp [Icc_eq_empty_of_lt hba]
+  have : IsFiniteMeasure (μ.restrict (Icc a b)) := isFiniteMeasure_restrict.2 hμ
+  have hf' : BoundedVariationOn (IccExtend hab (f ∘ Subtype.val)) univ :=
+    (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf
+  -- Integrate the extension against the trace of the measure on the Borel σ-algebra.
+  have hint : Integrable (IccExtend hab (f ∘ Subtype.val)) (μ.restrict (Icc a b)) := by
+    have hle : borel α ≤ ‹MeasurableSpace α› := OpensMeasurableSpace.borel_le
+    refine integrable_of_integrable_trim hle ?_
+    let : MeasurableSpace α := borel α
+    have : BorelSpace α := ⟨rfl⟩
+    exact hf'.integrable
+  exact hint.congr
+    ((ae_restrict_mem measurableSet_Icc).mono fun x hx ↦ IccExtend_of_mem hab _ hx)
 
 namespace LocallyBoundedVariationOn
 

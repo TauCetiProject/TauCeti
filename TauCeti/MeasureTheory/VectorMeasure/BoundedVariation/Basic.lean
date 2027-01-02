@@ -21,10 +21,13 @@ continuous part, with the measure whose distribution function it is.
 The comparison uses the existing interval formulas for both constructions and uniqueness of
 vector measures from their values on the intervals `(a, b]` and on a bottom element.
 
-On a dense order, the variation measure of a continuous BV integrator is atomless. Consequently,
-indefinite Stieltjes integrals of L¹ integrands against it are continuous, including the endpoints
-of a finite horizon. On an order with gaps the variation measure of a continuous path may have
-atoms, since the path may have a nonzero increment across a gap.
+If `g.leftLim t = g.rightLim t` at every point `t` of `(a, b]` without a predecessor, then
+indefinite Stieltjes integrals of L¹ integrands against a BV integrator `g` are continuous on
+`Iic b`, and in particular on the finite horizon `[a, b]`. A point with a predecessor is isolated
+from the left, so no condition is needed there. The integral may still take different values at `s`
+and `t` when `s ⋖ t`; it does not if `g.rightLim s = g.rightLim t`, by
+`CovBy.setIntegral_Ioc_vectorMeasure_eq` and
+`BoundedVariationOn.variation_stieltjesMeasure_singleton_eq_zero`.
 
 The derivative vector measure of a difference is the difference of the derivative vector measures
 (`BoundedVariationOn.vectorMeasure_sub`). The variation on `(a, b]` of the derivative vector measure
@@ -78,38 +81,30 @@ theorem StieltjesFunction.vectorMeasure_eq_toSignedMeasure
 
 namespace BoundedVariationOn
 
-variable {α F : Type*} [LinearOrder α] [DenselyOrdered α] [TopologicalSpace α]
+variable {α F : Type*} [LinearOrder α] [TopologicalSpace α]
   [OrderTopology α] [SecondCountableTopology α] [CompactIccSpace α]
   [MeasurableSpace α] [BorelSpace α] [NormedAddCommGroup F] [CompleteSpace F]
   {g : α → F}
 
-/-- The variation of a BV function's Stieltjes vector measure has no atom at a point where
-that function is continuous. -/
-theorem variation_vectorMeasure_singleton_eq_zero_of_continuousAt
-    (hg : BoundedVariationOn g univ) {t : α} (hcont : ContinuousAt g t) :
-    hg.vectorMeasure.variation {t} = 0 := by
-  rw [hg.variation_vectorMeasure_singleton,
-    hcont.continuousWithinAt.rightLim_eq, hcont.continuousWithinAt.leftLim_eq]
-  simp
-
-/-- The variation of the Stieltjes vector measure of a continuous BV function has no atoms. -/
-theorem nullSingletonClass_variation_vectorMeasure (hg : BoundedVariationOn g univ)
-    (hcont : Continuous g) : NullSingletonClass hg.vectorMeasure.variation :=
-  ⟨fun _ ↦ hg.variation_vectorMeasure_singleton_eq_zero_of_continuousAt hcont.continuousAt⟩
-
-/-- An L¹ Stieltjes integrand against a BV path continuous at every point of `(a,b]` has a
-continuous accumulated integral on the whole closed horizon. Jumps at `a` or outside the horizon
-are allowed. The integrand need only be integrable on `(a,b]`, and need not be continuous or
-bounded. The pairing can in particular be real scalar multiplication. -/
-theorem continuousOn_Icc_primitive_Ioc_vectorMeasure [NormedSpace ℝ F]
+/-- An L¹ Stieltjes integrand against a BV path `g`, such that `g.leftLim t = g.rightLim t` at the
+points `t` of `(a,b]` without a predecessor, has a continuous accumulated integral on all of
+`Iic b`. Jumps of `g` at `a`, outside the horizon or across gaps are allowed. The integrand need
+only be integrable on `(a,b]`, and need not be continuous or bounded. The pairing can in particular
+be real scalar multiplication. -/
+theorem continuousOn_Iic_primitive_Ioc_stieltjesMeasure [NormedSpace ℝ F]
     {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (hg : BoundedVariationOn g univ) {a b : α} (hcont : ∀ t ∈ Ioc a b, ContinuousAt g t)
-    {f : α → E} (hf : hg.vectorMeasure.IntegrableOn f (Ioc a b))
+    (hg : BoundedVariationOn g univ) {a b : α}
+    (hleft : ∀ t ∈ Ioc a b, (∀ s, ¬ s ⋖ t) → g.leftLim t = g.rightLim t)
+    {f : α → E} (hf : hg.stieltjesMeasure.IntegrableOn f (Ioc a b))
     (B : E →L[ℝ] F →L[ℝ] G) :
-    ContinuousOn (fun t ↦ ∫ᵛ x in Ioc a t, f x ∂[B; hg.vectorMeasure]) (Icc a b) := by
-  exact hf.continuousOn_Icc_primitive_Ioc fun t ht ↦
-    hg.variation_vectorMeasure_singleton_eq_zero_of_continuousAt (hcont t ht)
+    ContinuousOn (fun t ↦ ∫ᵛ x in Ioc a t, f x ∂[B; hg.stieltjesMeasure]) (Iic b) :=
+  hf.continuousOn_Iic_primitive_Ioc fun t ht h ↦
+    have h' (s : α) (hs : s ⋖ t) : False := h.ne hs.nhdsLT
+    hg.variation_stieltjesMeasure_singleton_eq_zero (fun _ ↦ hleft t ht h')
+      fun s hs ↦ (h' s hs).elim
+
+variable [DenselyOrdered α]
 
 /-- The derivative vector measure of a difference of functions of bounded variation is the
 difference of their derivative vector measures. -/
