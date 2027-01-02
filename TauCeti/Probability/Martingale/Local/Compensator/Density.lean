@@ -12,11 +12,15 @@ public import TauCeti.Probability.Process.Stieltjes.Doleans
 public import TauCeti.Probability.Process.Stieltjes.VectorMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.MeasureTheory.Integral.Bochner.Gluing
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Random
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Probability.Martingale.Local.Stability
+import TauCeti.Order.WithBot
 import TauCeti.Probability.Process.LocalProperty
+import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Probability.Process.Stieltjes.Integral
+import TauCeti.Probability.Process.Stieltjes.Stopping
 import TauCeti.Probability.Process.StochasticInterval
 
 /-!
@@ -35,7 +39,8 @@ compensator of `A`; this file does not prove that it is predictable.
 ## Main statements
 
 * `TauCeti.HasFiniteVariation.exists_isStronglyPredictable_density`: one predictable density on a
-  whole sequence of predictable sets of finite Doléans measure, each of them bounded in time.
+  whole countable family of predictable sets of finite Doléans measure, each of them bounded in
+  time.
 * `TauCeti.HasLocallyIntegrableVariation.exists_isLocalMartingale_sub_setIntegral`: a predictable
   `g` with `‖g‖ ≤ 1` such that `A - ∫ g dW` is a local martingale.
 
@@ -68,38 +73,38 @@ variable {ι Ω F : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [LinearOr
 
 /-- **Predictable density with respect to the variation.** Let `A` be a process of finite variation
 with strongly measurable values, and let `ρ` be the Doléans measure of its variation process. Let
-`R n` be predictable sets of finite `ρ`-measure, with `R n` contained in `Iic (T n) × Ω`. Assume
-that the value space has the Radon–Nikodým property. Then there is a single predictable process `g`
-with `‖g‖ ≤ 1` whose integral for `ρ` over a predictable `S ⊆ R n` is the expectation of the mass
-which `dA` up to `T n` gives to the section of `S`. -/
+`R n` be predictable sets of finite `ρ`-measure, for `n` in a countable index type, with `R n`
+contained in `Iic (T n) × Ω`. Assume that the value space has the Radon–Nikodým property. Then there
+is a single predictable process `g` with `‖g‖ ≤ 1` whose integral for `ρ` over a predictable
+`S ⊆ R n` is the expectation of the mass which `dA` up to `T n` gives to the section of `S`. -/
 theorem HasFiniteVariation.exists_isStronglyPredictable_density [SFinite P]
     (hA_var : HasFiniteVariation A) (hA : ∀ t, StronglyMeasurable (A t))
-    (hF : HasRNP F)
-    {R : ℕ → Set (ι × Ω)} (hR : ∀ n, MeasurableSet[𝓕.predictable] (R n)) {T : ℕ → ι}
+    (hF : HasRNP F) {κ : Type*} [Countable κ]
+    {R : κ → Set (ι × Ω)} (hR : ∀ n, MeasurableSet[𝓕.predictable] (R n)) {T : κ → ι}
     (hRT : ∀ n, R n ⊆ Iic (T n) ×ˢ univ)
     (hR_fin : ∀ n, P.doleansMeasureOfMono (TauCeti.variationProcess A ⊥) (R n) ≠ ∞) :
     ∃ g : ι → Ω → F, IsStronglyPredictable 𝓕 g ∧ (∀ t ω, ‖g t ω‖ ≤ 1) ∧
       ∀ n S, MeasurableSet[𝓕.predictable] S → S ⊆ R n →
         ∫ p in S, g p.1 p.2 ∂P.doleansMeasureOfMono (TauCeti.variationProcess A ⊥)
           = ∫ ω, stieltjesMeasureIic (A · ω) (T n) ((fun t ↦ (t, ω)) ⁻¹' S) ∂P := by
+  cases isEmpty_or_nonempty κ
+  · exact ⟨0, .of_stronglyMeasurable_uncurry stronglyMeasurable_const, by simp, isEmptyElim⟩
   have hm := 𝓕.predictable_le_prod
   have hV_meas := hA_var.measurable_stieltjesMeasureOfMono_variationProcess hA
   set ρ := P.doleansMeasureOfMono (TauCeti.variationProcess A ⊥) with hρ
   -- the Stieltjes measures of the paths of the variation process dominate those of `A`
-  have hdom (n : ℕ) (ω : Ω) (s : Set ι) (_ : MeasurableSet s) :
+  have hdom (n : κ) (ω : Ω) (s : Set ι) (_ : MeasurableSet s) :
       ‖stieltjesMeasureIic (A · ω) (T n) s‖ₑ
         ≤ stieltjesKernelOfMono (TauCeti.variationProcess A ⊥) ω s := by
     rw [stieltjesKernelOfMono_apply hV_meas]
-    refine (VectorMeasure.eNorm_measure_le_variation _ _).trans ?_
-    rw [(hA_var.locallyBoundedVariationOn ω).variation_stieltjesMeasureIic_eq_restrict
-      (hA_var.isRightContinuous ω) (T n) ⊥]
-    exact Measure.restrict_le_self _
+    exact (hA_var.locallyBoundedVariationOn ω).eNorm_stieltjesMeasureIic_le
+      (hA_var.isRightContinuous ω) _ _ _
   have hsec (S : Set (ι × Ω)) (hS : MeasurableSet S) : ρ S =
       ∫⁻ ω, stieltjesKernelOfMono (TauCeti.variationProcess A ⊥) ω ((fun t ↦ (t, ω)) ⁻¹' S) ∂P := by
     rw [hρ, Measure.doleansMeasureOfMono_apply hV_meas hS]
     simp only [stieltjesKernelOfMono_apply hV_meas]
   -- a density on each `R n`, by the Radon–Nikodým property
-  have hdensity (n : ℕ) : ∃ g : ι × Ω → F, StronglyMeasurable[𝓕.predictable] g ∧
+  have hdensity (n : κ) : ∃ g : ι × Ω → F, StronglyMeasurable[𝓕.predictable] g ∧
       (∀ p, ‖g p‖ ≤ 1) ∧ ∀ S, MeasurableSet[𝓕.predictable] S → S ⊆ R n →
         ∫ p in S, g p ∂ρ
           = ∫ ω, stieltjesMeasureIic (A · ω) (T n) ((fun t ↦ (t, ω)) ⁻¹' S) ∂P := by
@@ -142,16 +147,6 @@ private lemma subIntegral_bot (g : ι → Ω → F) (W : ι → Ω → ℝ) (ω 
     subIntegral A g W ⊥ ω = 0 := by
   simp [subIntegral]
 
-omit [CompactIccSpace ι] [CompleteSpace F] in
-/-- The paths of `A - A ⊥ - ∫ g dW` stopped at `τ` vanish at `⊥`. -/
-private lemma stopIndicator_subIntegral_bot (g : ι → Ω → F) (W : ι → Ω → ℝ) (τ : Ω → WithTop ι)
-    (ω : Ω) : stopIndicator τ (subIntegral A g W) ⊥ ω = 0 := by
-  rw [stopIndicator_apply]
-  split_ifs with hbot
-  · rw [min_eq_left (show ((⊥ : ι) : WithTop ι) ≤ τ ω from WithTop.coe_bot (α := ι) ▸ bot_le)]
-    exact subIntegral_bot g W ω
-  · rfl
-
 /-- The increments of the stopped process `A - A ⊥ - ∫ g dW` over `(s, t]` are given by the masses
 of the sections of `(s, t] ∩ [[⊥, τ]]`, for the measure `dA` up to `t` and for `g dW`. -/
 private lemma stopIndicator_subIntegral_sub {g : ι → Ω → F} {W : ι → Ω → ℝ} {τ : Ω → WithTop ι}
@@ -164,16 +159,12 @@ private lemma stopIndicator_subIntegral_sub {g : ι → Ω → F} {W : ι → Ω
         - ∫ u in (fun u ↦ (u, ω)) ⁻¹' (Ioc s t ×ˢ univ ∩ {p | (p.1 : WithTop ι) ≤ τ p.2}),
             g u ω ∂stieltjesMeasureOfMono (W · ω) := by
   -- `b r` is the smaller of `r` and `τ ω`
-  have hex (r : ι) : ∃ b : ι, min (r : WithTop ι) (τ ω) = b := by
-    obtain ⟨b, hb⟩ := WithTop.ne_top_iff_exists.1
-      (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left (r : WithTop ι) (τ ω)))
-    exact ⟨b, hb.symm⟩
-  choose b hb using hex
+  let b (r : ι) : ι := (min (r : WithTop ι) (τ ω)).untopA
+  have hb (r : ι) : min (r : WithTop ι) (τ ω) = b r := (WithTop.coe_untopA_min r (τ ω)).symm
   have hN (r : ι) : stopIndicator τ (subIntegral A g W) r ω = subIntegral A g W (b r) ω := by
     rw [stopIndicator_apply]
     split_ifs with hbot
-    · rw [hb r]
-      rfl
+    · rfl
     · have hb_bot : b r = ⊥ := by simpa [le_bot_iff.1 (not_lt.1 hbot), eq_comm] using hb r
       rw [hb_bot, subIntegral_bot]
   have hbst : b s ≤ b t := WithTop.coe_le_coe.1 <| by
@@ -193,10 +184,8 @@ private lemma stopIndicator_subIntegral_sub {g : ι → Ω → F} {W : ι → Ω
       fun h ↦ ⟨⟨h.1.resolve_right h.2.2.not_gt, h.2.1⟩, h.2.2⟩⟩
   have hsplit : ∫ u in Ioc ⊥ (b t), g u ω ∂stieltjesMeasureOfMono (W · ω)
       = (∫ u in Ioc ⊥ (b s), g u ω ∂stieltjesMeasureOfMono (W · ω))
-        + ∫ u in Ioc (b s) (b t), g u ω ∂stieltjesMeasureOfMono (W · ω) := by
-    rw [← setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc (hg _)
-        ((hg (b t)).mono_set (Ioc_subset_Ioc_left bot_le)),
-      Ioc_union_Ioc_eq_Ioc bot_le hbst]
+        + ∫ u in Ioc (b s) (b t), g u ω ∂stieltjesMeasureOfMono (W · ω) :=
+    (setIntegral_Ioc_add_setIntegral_Ioc bot_le hbst (hg (b t))).symm
   rw [hN, hN, hsec, hA.stieltjesMeasureIic_Ioc hA_rc hbst, min_eq_left hbt,
     min_eq_left (hbst.trans hbt)]
   simp only [subIntegral, hsplit]
@@ -218,14 +207,12 @@ private lemma integrable_of_eq_stieltjesMeasureIic_sub (hA_var : HasFiniteVariat
       ≤ stieltjesMeasureOfMono (TauCeti.variationProcess A ⊥ · ω) ((fun u ↦ (u, ω)) ⁻¹' C)
         + stieltjesMeasureOfMono (W · ω) ((fun u ↦ (u, ω)) ⁻¹' C) := by
     rw [hYC]
-    refine eNorm_sub_le.trans (add_le_add ?_ ?_)
-    · refine (VectorMeasure.eNorm_measure_le_variation _ _).trans ?_
-      rw [(hA_var.locallyBoundedVariationOn ω).variation_stieltjesMeasureIic_eq_restrict
-        (hA_var.isRightContinuous ω) t ⊥]
-      exact Measure.restrict_le_self _
-    · refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-      refine (lintegral_mono fun u ↦ ?_).trans (setLIntegral_one _).le
-      simpa [← ofReal_norm] using hg_le u ω
+    refine eNorm_sub_le.trans (add_le_add
+      ((hA_var.locallyBoundedVariationOn ω).eNorm_stieltjesMeasureIic_le
+        (hA_var.isRightContinuous ω) _ _ _) ?_)
+    refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+    refine (lintegral_mono fun u ↦ ?_).trans (setLIntegral_one _).le
+    simpa [← ofReal_norm] using hg_le u ω
   refine ⟨hY, (lintegral_mono hbound).trans_lt ?_⟩
   rw [lintegral_add_left, ← Measure.doleansMeasureOfMono_apply hV_meas hC,
     ← Measure.doleansMeasureOfMono_apply hW_meas hC]
@@ -270,8 +257,9 @@ private lemma integrableOn_Ioc_of_norm_le {g : ι → Ω → F} (hg : IsStrongly
     ((hg.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).comp_measurable
       measurable_prodMk_right).aestronglyMeasurable 1 (ae_of_all _ fun u ↦ hg_le u ω)
 
-/-- The stopped process `A - A ⊥ - ∫ g dW` is integrable, if the variation of `A` up to `τ` has
-finite expectation and `dW` has before `τ` the same Doléans measure as `dV` on predictable sets. -/
+/-- The stopped process `A - A ⊥ - ∫ g dW` at time `t` is integrable, if predictable sets of times
+before `t` and `τ` have finite mass for the Doléans measures of the variation process and of
+`W`. -/
 private lemma integrable_stopIndicator_subIntegral [SigmaFinite P] (hA_var : HasFiniteVariation A)
     (hA : StronglyAdapted 𝓕 A) {W : ι → Ω → ℝ}
     (hW_meas : Measurable fun ω ↦ stieltjesMeasureOfMono (W · ω)) {g : ι → Ω → F}
@@ -291,10 +279,13 @@ private lemma integrable_stopIndicator_subIntegral [SigmaFinite P] (hA_var : Has
     hg_le (𝓕.predictable_le_prod _ hJ) hJ_fin.1 hJ_fin.2 hN (t := t) fun ω ↦ ?_
   rw [← stopIndicator_subIntegral_sub (hA_var.locallyBoundedVariationOn ω)
     (hA_var.isRightContinuous ω) (integrableOn_Ioc_of_norm_le hg hg_le W ω) bot_le,
-    stopIndicator_subIntegral_bot, sub_zero]
+    stopIndicator_bot]
+  simp [indicator_apply, subIntegral_bot]
 
 /-- The stopped process `A - A ⊥ - ∫ g dW` has the same integral at the times `s ≤ t` over every
-event known at time `s`, if `g` is a density of `dA` with respect to `dV` before `τ`. -/
+event known at time `s`, if it is integrable, `g` is a density of `dA` with respect to `dV` before
+`τ`, predictable sets of times before `τ` and any given time have finite Doléans mass, and the
+Doléans measures of `W` and of the variation process agree on predictable sets. -/
 private lemma setIntegral_stopIndicator_subIntegral_eq [SigmaFinite P]
     (hA_var : HasFiniteVariation A) {W : ι → Ω → ℝ}
     (hW_meas : Measurable fun ω ↦ stieltjesMeasureOfMono (W · ω))
@@ -345,8 +336,8 @@ private lemma setIntegral_stopIndicator_subIntegral_eq [SigmaFinite P]
     simp [indicator_of_notMem hω, hsec]
 
 /-- The stopped process `A - A ⊥ - ∫ g dW` is a martingale with càdlàg paths, if the variation of
-`A` up to `τ` has finite expectation and `g` is a density of `dA` with respect to `dV` before
-`τ`. -/
+`A` up to `τ` has finite expectation, `g` is a density of `dA` with respect to `dV` before `τ`,
+and the Doléans measures of `W` and of the variation process agree on predictable sets. -/
 private lemma martingale_stopIndicator_subIntegral [SigmaFinite P]
     [SigmaFiniteFiltration P 𝓕] (hA_var : HasFiniteVariation A) (hA : StronglyAdapted 𝓕 A)
     {W : ι → Ω → ℝ} (hW : Adapted 𝓕 W) (hW_mono : ∀ ω, Monotone (W · ω))
@@ -381,24 +372,16 @@ private lemma martingale_stopIndicator_subIntegral [SigmaFinite P]
     have h : P.doleansMeasureOfMono (TauCeti.variationProcess A ⊥) C ≠ ∞ :=
       ne_top_of_le_ne_top hτA <|
         hA_var.doleansMeasureOfMono_variationProcess_le_lintegral_eVariationOn
-          (fun r ↦ (hA r).mono (𝓕.le r)) (𝓕.predictable_le_prod C hC)
-          (fun p hp ↦ (hCJ hp).1.1.2) fun p hp ↦ (hCJ hp).2
+          (𝓕.predictable_le_prod C hC) fun p hp ↦ (hCJ hp).2
     refine ⟨h, ?_⟩
     rwa [← trim_measurableSet_eq 𝓕.predictable_le_prod hC, hWA,
       trim_measurableSet_eq 𝓕.predictable_le_prod hC]
   have hint (t : ι) : Integrable (stopIndicator τ (subIntegral A g W) t) P :=
     integrable_stopIndicator_subIntegral hA_var hA hW_meas hg hg_le hτ hfin
       ((hN_adapted t).mono (𝓕.le t)).aestronglyMeasurable
-  refine ⟨⟨hN_adapted, @fun s t hst ↦ ?_⟩, fun ω ↦ ?_⟩
-  · exact (ae_eq_condExp_of_forall_setIntegral_eq (𝓕.le s) (hint t)
-      (fun _ _ _ ↦ (hint s).integrableOn) (fun G hG _ ↦
-        setIntegral_stopIndicator_subIntegral_eq hA_var hW_meas hWA hg hg_le hτ hfin hgA hint
-          hst hG) (hN_adapted s).aestronglyMeasurable).symm
-  · rcases stopIndicator_path_cases τ (subIntegral A g W) ω with ⟨-, h⟩ | ⟨-, h⟩ | ⟨a, -, h⟩ <;>
-      rw [h]
-    · exact .const
-    · exact hcadlag ω
-    · exact (hcadlag ω).comp_min_const a
+  exact ⟨(hN_adapted.martingale_iff_setIntegral_eq hint).2 fun s t hst G hG ↦
+      setIntegral_stopIndicator_subIntegral_eq hA_var hW_meas hWA hg hg_le hτ hfin hgA hint hst hG,
+    isStable_iff_stopIndicator.1 𝓕.isStable_isCadlag _ hcadlag τ hτ⟩
 
 omit [CompleteSpace F] in
 /-- **Predictable density with respect to an increasing process.** Let `A` be a strongly adapted
@@ -424,20 +407,20 @@ theorem HasLocallyIntegrableVariation.exists_isLocalMartingale_sub_setIntegral
   have : SigmaFinite P := .of_trim (𝓕.le ⊥)
   have := hF.completeSpace
   have hA' (t : ι) : StronglyMeasurable (A t) := (hA t).mono (𝓕.le t)
-  -- localize: `R n` is the part of `(⊥, T i]` before `τ k`, where `(i, k)` is the pair `n`
+  -- localize: `R (i, k)` is the part of `(⊥, T i]` before `τ k`
   obtain ⟨τ, hτ, hAτ⟩ := hasLocallyIntegrableVariation_iff.1 hA_loc
   obtain ⟨T, hT⟩ := exists_seq_tendsto (atTop : Filter ι)
-  set R : ℕ → Set (ι × Ω) := fun n ↦
-    Ioc ⊥ (T n.unpair.1) ×ˢ univ ∩ {p | (p.1 : WithTop ι) ≤ τ n.unpair.2 p.2} with hR
-  have hR_meas (n : ℕ) : MeasurableSet[𝓕.predictable] (R n) :=
+  set R : ℕ × ℕ → Set (ι × Ω) := fun n ↦
+    Ioc ⊥ (T n.1) ×ˢ univ ∩ {p | (p.1 : WithTop ι) ≤ τ n.2 p.2}
+  have hR_meas (n : ℕ × ℕ) : MeasurableSet[𝓕.predictable] (R n) :=
     (measurableSet_predictable_Ioc_prod _ _ .univ).inter
       (hτ.isStoppingTime _).measurableSet_predictable_ge
-  have hR_fin (n : ℕ) : P.doleansMeasureOfMono (TauCeti.variationProcess A ⊥) (R n) ≠ ∞ :=
-    ne_top_of_le_ne_top (hAτ n.unpair.2).lintegral_eVariationOn_lt_top.ne <|
-      hA_var.doleansMeasureOfMono_variationProcess_le_lintegral_eVariationOn hA'
-        (𝓕.predictable_le_prod _ (hR_meas n)) (fun p hp ↦ hp.1.1.2) fun p hp ↦ hp.2
+  have hR_fin (n : ℕ × ℕ) : P.doleansMeasureOfMono (TauCeti.variationProcess A ⊥) (R n) ≠ ∞ :=
+    ne_top_of_le_ne_top (hAτ n.2).lintegral_eVariationOn_lt_top.ne <|
+      hA_var.doleansMeasureOfMono_variationProcess_le_lintegral_eVariationOn
+        (𝓕.predictable_le_prod _ (hR_meas n)) fun p hp ↦ hp.2
   obtain ⟨g, hg, hg_le, hgρ⟩ := hA_var.exists_isStronglyPredictable_density hA' hF hR_meas
-    (T := fun n ↦ T n.unpair.1)
+    (T := fun n : ℕ × ℕ ↦ T n.1)
     (fun n ↦ inter_subset_left.trans (prod_mono Ioc_subset_Iic_self subset_rfl)) hR_fin
   refine ⟨g, hg, hg_le, ?_⟩
   -- it suffices that `A - A ⊥ - ∫ g dW` is a local martingale
@@ -451,13 +434,11 @@ theorem HasLocallyIntegrableVariation.exists_isLocalMartingale_sub_setIntegral
   refine isLocalMartingale_iff.2 (locally_iff_stopIndicator.2 ⟨τ, hτ, fun k ↦ ?_⟩)
   refine martingale_stopIndicator_subIntegral hA_var hA hW hW_mono hW_rc hWA hg hg_le
     (hτ.isStoppingTime k) (hAτ k).lintegral_eVariationOn_lt_top.ne fun t S hS hSt hSτ ↦ ?_
-  -- `S` is contained in `R n` for a pair `n` with `t ≤ T n.unpair.1`
+  -- `S` is contained in `R (i, k)` if `t ≤ T i`
   obtain ⟨i, hi⟩ := (hT.eventually_ge_atTop t).exists
-  have hSR : S ⊆ R (Nat.pair i k) := fun p hp ↦ by
-    simp only [hR, Nat.unpair_pair]
-    exact ⟨⟨⟨(hSt p hp).1, (hSt p hp).2.trans hi⟩, mem_univ _⟩, hSτ p hp⟩
-  rw [hgρ _ S hS hSR]
-  simp only [Nat.unpair_pair]
+  have hSR : S ⊆ R (i, k) := fun p hp ↦
+    ⟨⟨⟨(hSt p hp).1, (hSt p hp).2.trans hi⟩, mem_univ _⟩, hSτ p hp⟩
+  rw [hgρ (i, k) S hS hSR]
   refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
   exact (hA_var.locallyBoundedVariationOn ω).stieltjesMeasureIic_eq_of_subset
     (hA_var.isRightContinuous ω)

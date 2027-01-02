@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.IntegrableVariation
 public import TauCeti.Probability.Process.Stieltjes.Doleans
 public import TauCeti.Probability.Process.StopIndicator
+import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 import TauCeti.Probability.Process.StochasticInterval
 
 /-!
@@ -24,6 +25,9 @@ localizing sequence, then these stochastic intervals increase to the whole space
 the Doléans measure. So the Doléans measure of a process is determined by those of the stopped
 processes `1_{τ n > ⊥} A^{τ n}`.
 
+For a process `X` of finite variation and a random time `τ`, these restrictions bound the Doléans
+measure of the variation process before `τ` by the expected total variation of `1_{τ > ⊥} X^τ`.
+
 ## Main statements
 
 * `TauCeti.stieltjesMeasureOfMono_stopIndicator`: the Stieltjes measure of a path of
@@ -38,6 +42,9 @@ processes `1_{τ n > ⊥} A^{τ n}`.
 * `TauCeti.HasLocallyIntegrableVariation.of_trim_doleansMeasureOfMono_eq`: if the Doléans measures
   of `A` and `B` agree on the predictable σ-algebra and `A` has locally integrable variation, then
   so does `B`, provided that `P` is s-finite and the closed intervals of `ι` are compact.
+* `TauCeti.HasFiniteVariation.doleansMeasureOfMono_variationProcess_le_lintegral_eVariationOn`:
+  before `τ`, the Doléans measure of the variation process of `X` is at most the expected total
+  variation of `1_{τ > ⊥} X^τ`.
 
 ## Provenance
 
@@ -46,7 +53,11 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 `BrownianMotion/Compensator/Doleans.lean` by Rémy Degenne, declarations
 `stieltjesMeasureOfMono_stopIndicator`, `doleansMeasureOfMono_stopIndicator` and
 `doleansMeasureOfMono_eq_iSup_inter`. Here neither the process nor the stopped process is assumed to
-be adapted, and the random times of the last statement are nondecreasing only almost surely.
+be adapted, and the random times of `doleansMeasureOfMono_eq_iSup_inter` are nondecreasing only
+almost surely.
+`TauCeti.HasFiniteVariation.doleansMeasureOfMono_variationProcess_le_lintegral_eVariationOn` follows
+`stieltjesMeasureOfMono_variationProcess_le` in `BrownianMotion/Compensator/Banach.lean`, by Rémy
+Degenne, at the same commit, stated here for the Doléans measure.
 
 ## References
 
@@ -234,5 +245,49 @@ theorem HasLocallyIntegrableVariation.of_trim_doleansMeasureOfMono_eq
     hB_mono hB_rc).1 h n
   have h_lt := (h_int n).lintegral_eVariationOn_lt_top
   rwa [h_mass hA hA_mono hA_rc, h_trim, ← h_mass hB hB_mono hB_rc] at h_lt
+
+section VariationProcess
+
+variable [OrderBot ι] [CompactIccSpace ι] {F : Type*} [NormedAddCommGroup F] {X : ι → Ω → F}
+
+/-- The Stieltjes measures of the paths of the variation process of a process of finite variation
+with strongly measurable values form a measurable family. -/
+theorem HasFiniteVariation.measurable_stieltjesMeasureOfMono_variationProcess
+    (hX : HasFiniteVariation X) (hXm : ∀ t, StronglyMeasurable (X t)) :
+    Measurable fun ω ↦ stieltjesMeasureOfMono (TauCeti.variationProcess X ⊥ · ω) := by
+  have hV : StronglyAdapted (Filtration.const ι mΩ le_rfl) (TauCeti.variationProcess X ⊥) :=
+    StronglyAdapted.variationProcess (fun t ↦ hXm t) hX.isRightContinuous
+  exact measurable_stieltjesMeasureOfMono (fun t ↦ (hV t).measurable)
+    (fun ω ↦ (hX.locallyBoundedVariationOn ω).monotone_variationProcess ⊥)
+    (hX.variationProcess ⊥).isRightContinuous
+
+/-- The Doléans measure of the variation process of a process `X` of finite variation gives to a set
+of times before `τ` at most the expected total variation of `X` stopped at `τ`. -/
+theorem HasFiniteVariation.doleansMeasureOfMono_variationProcess_le_lintegral_eVariationOn
+    (hX : HasFiniteVariation X)
+    {τ : Ω → WithTop ι} {C : Set (ι × Ω)} (hC : MeasurableSet C)
+    (hCτ : ∀ p ∈ C, (p.1 : WithTop ι) ≤ τ p.2) :
+    P.doleansMeasureOfMono (TauCeti.variationProcess X ⊥) C
+      ≤ ∫⁻ ω, eVariationOn (MeasureTheory.stopIndicator τ X · ω) univ ∂P := by
+  -- otherwise the Doléans measure is `0`
+  by_cases hP : SFinite P
+  swap
+  · simp [hP]
+  by_cases hV : Measurable fun ω ↦ stieltjesMeasureOfMono (TauCeti.variationProcess X ⊥ · ω)
+  swap
+  · simp [Measure.doleansMeasureOfMono_of_not_measurable P hV]
+  rw [Measure.doleansMeasureOfMono_apply hV hC]
+  refine lintegral_mono fun ω ↦ ?_
+  have hv := hX.locallyBoundedVariationOn ω
+  have hV_mono := hv.monotone_variationProcess ⊥
+  have hV_rc := hv.isRightContinuous_variationProcess (hX.isRightContinuous ω) ⊥
+  have hsec : (fun u ↦ (u, ω)) ⁻¹' C ⊆ {u | (u : WithTop ι) ≤ τ ω} := fun u hu ↦ hCτ _ hu
+  rw [← Measure.restrict_eq_self _ hsec, ← stieltjesMeasureOfMono_stopIndicator hV_mono hV_rc]
+  refine (measure_mono (subset_univ _)).trans_eq ?_
+  rw [hV_mono.stopIndicator.stieltjesMeasureOfMono_univ_eq_eVariationOn hV_rc.stopIndicator,
+    ← variationProcess_stopIndicator,
+    LocallyBoundedVariationOn.eVariationOn_variationProcess hv.stopIndicator ⊥]
+
+end VariationProcess
 
 end TauCeti
