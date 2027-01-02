@@ -47,6 +47,8 @@ integral model of `G` is needed.
   to all `s` in `A`, is continuous in `s` and `g`.
 * `TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one`: `λ(t) u λ(t)⁻¹ → 1` for `u` in
   `U(λ)(A)`, as `t → 0`.
+* `TauCeti.Cocharacter.eventually_forall_mem_pointsHom_conj_mem`: this convergence is uniform on
+  compact subsets of `U(λ)(A)`.
 * `BialgHom.eventually_forall_pointsHom_conj_mem`: the conjugates by `λ(t)`, for `t` in a
   compact set, of a point of `P(λ)(A)` close to `1` are uniformly close to `1`.
 
@@ -161,17 +163,35 @@ theorem continuous_aeval_comp_extend :
 
 variable {l}
 
+/-- **Conjugation by `λ(t)` contracts compact subsets of `U(λ)(A)` uniformly to the identity as `t`
+tends to `0`**, for any topological semiring `A`: every neighbourhood of `1` contains the conjugates
+by `λ(t)` of all points of the compact set once `t` is close to `0`. -/
+theorem _root_.TauCeti.Cocharacter.eventually_forall_mem_pointsHom_conj_mem {ι : Type*}
+    {f : Filter ι} {t : ι → Aˣ} (ht : Tendsto (fun i ↦ (t i : A)) f (𝓝 0))
+    {C : Set (WithConv (H →ₐ[R] A))} (hC : IsCompact C) (hCl : C ⊆ unipotent A l)
+    {W : Set (WithConv (H →ₐ[R] A))} (hW : W ∈ 𝓝 1) :
+    ∀ᶠ i in f, ∀ u ∈ C, pointsHom A l (t i) * u * (pointsHom A l (t i))⁻¹ ∈ W := by
+  have hC' : IsCompact (((↑) : parabolic A l → WithConv (H →ₐ[R] A)) ⁻¹' C) :=
+    IsInducing.subtypeVal.isCompact_preimage' hC <| by
+      rw [Subtype.range_coe]
+      exact hCl.trans unipotent_le_parabolic
+  have h : ∀ᶠ s in 𝓝 (0 : A), ∀ u ∈ ((↑) : parabolic A l → WithConv (H →ₐ[R] A)) ⁻¹' C,
+      toConv (((Polynomial.aeval s).restrictScalars R).comp (extend A l u).ofConv) ∈ W := by
+    refine hC'.eventually_forall_of_forall_eventually fun u hu ↦ ?_
+    refine (continuous_aeval_comp_extend l).tendsto (0, u) |>.eventually ?_
+    rwa [toConv_aeval_zero_comp_extend, (mem_unipotent_iff.1 (hCl hu)).2]
+  filter_upwards [ht.eventually h] with i hi u hu
+  rw [← toConv_aeval_unit_comp_extend ⟨u, unipotent_le_parabolic (hCl hu)⟩]
+  exact hi _ hu
+
 /-- **Conjugation by `λ(t)` contracts `U(λ)(A)` to the identity as `t` tends to `0`**, for any
 topological semiring `A`. For example `t i` can be the powers of a topologically nilpotent unit. -/
 theorem _root_.TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one {ι : Type*} {f : Filter ι}
     {t : ι → Aˣ} (ht : Tendsto (fun i ↦ (t i : A)) f (𝓝 0)) {u : WithConv (H →ₐ[R] A)}
     (hu : u ∈ unipotent A l) :
-    Tendsto (fun i ↦ pointsHom A l (t i) * u * (pointsHom A l (t i))⁻¹) f (𝓝 1) := by
-  obtain ⟨hp, hlim⟩ := mem_unipotent_iff.1 hu
-  have h := ((continuous_aeval_comp_extend l).comp (.prodMk_left (⟨u, hp⟩ : parabolic A l))).tendsto
-    (0 : A) |>.comp ht
-  simpa only [Function.comp_def, toConv_aeval_zero_comp_extend, hlim,
-    toConv_aeval_unit_comp_extend] using h
+    Tendsto (fun i ↦ pointsHom A l (t i) * u * (pointsHom A l (t i))⁻¹) f (𝓝 1) :=
+  tendsto_def.2 fun _ hW ↦ (eventually_forall_mem_pointsHom_conj_mem ht isCompact_singleton
+    (Set.singleton_subset_iff.2 hu) hW).mono fun _ h ↦ h u rfl
 
 variable (l) in
 /-- **Conjugation by `λ(t)` is equicontinuous at the identity of `P(λ)(A)` for `t` in a compact
