@@ -36,6 +36,8 @@ on `ℤ` annihilated by `Δ_[N]^[d + 1]` is determined by its values on `ℕ`.
   `d`; `TauCeti.exists_quasipolynomial_natCast_iff_fwdDiff` is the criterion for sequences on `ℕ`.
 * `TauCeti.mem_quasipolynomials_iff_mem_fwdDiffNilpotentSubring`: over a commutative `ℚ`-algebra,
   `f` has quasiperiod `N` if and only if some iterate of `Δ_[N]` annihilates `f`.
+* `TauCeti.IsQuasipolynomial.exists_fwdDiff_iter_eq_zero`: over every commutative ring, a
+  quasipolynomial is annihilated by some iterate of `Δ_[N]` for some `N ≠ 0`.
 
 ## References
 
@@ -217,6 +219,14 @@ theorem mem_quasipolynomials_iff_mem_fwdDiffNilpotentSubring [Algebra ℚ R] {f 
   obtain ⟨c, -, hc⟩ := (exists_quasipolynomial_iff_fwdDiff f N m).2
     (fwdDiff_iter_eq_zero_of_le hm m.le_succ)
   exact mem_quasipolynomials_iff.2 ⟨c, hc⟩
+
+/-- Over every commutative ring, a quasipolynomial is annihilated by some iterate of the difference
+with some step `N ≠ 0`. -/
+theorem IsQuasipolynomial.exists_fwdDiff_iter_eq_zero {q : ℤ → R} (hq : IsQuasipolynomial q) :
+    ∃ N : ℕ, N ≠ 0 ∧ ∃ k, Δ_[(N : ℤ)]^[k] q = 0 := by
+  obtain ⟨N, hN, hqN⟩ := isQuasipolynomial_iff.1 hq
+  exact ⟨N, hN, mem_fwdDiffNilpotentSubring.1
+    (mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials hqN)⟩
 
 end CommRing
 

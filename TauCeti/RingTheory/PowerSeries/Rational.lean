@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.LinearRecurrence
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.RingTheory.Algebraic.Defs
@@ -24,6 +25,7 @@ import TauCeti.RingTheory.PowerSeries.Catalan
 import TauCeti.RingTheory.PowerSeries.Exp.Transcendental
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.RingTheory.PowerSeries.LinearRecurrence
+import TauCeti.RingTheory.PowerSeries.PolynomialSequence
 
 /-!
 # Rational power series
@@ -68,6 +70,8 @@ combination of polynomials and of the series `∑ (m + n).choose m cⁿ Xⁿ = (
   satisfies the recurrence read off from a nonzero polynomial, then `∑ aₙ Xⁿ` is rational.
   `PowerSeries.isRational_mk_natCast_of_sum_coeff_mul_eq_zero`: the case of the restriction to `ℕ`
   of a function on `ℤ`.
+* `PowerSeries.isRational_mk_of_fwdDiff_iter_eq_zero`: if the iterated forward difference of some
+  order with some step `N ≠ 0` of the sequence `(aₙ)` vanishes, then `∑ aₙ Xⁿ` is rational.
 * `PowerSeries.IsRational.map`, `PowerSeries.IsRational.rescale`: rationality is preserved by ring
   homomorphisms of the coefficients and by rescaling the variable.
 * `PowerSeries.IsRational.hadamard`: the Hadamard product of two rational series is rational.
@@ -111,6 +115,7 @@ public section
 noncomputable section
 
 open Polynomial
+open scoped fwdDiff
 
 namespace PowerSeries
 
@@ -222,6 +227,14 @@ protected theorem IsRational.map {S : Type*} [CommRing S] (φ : R →+* S) (hf :
 theorem isRational_mk_pow (a : R) : IsRational (mk (a ^ ·)) :=
   ⟨1, 1 - Polynomial.C a * Polynomial.X, by simp,
     by simpa using TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one a⟩
+
+/-- If the iterated forward difference of order `k` with step `N ≠ 0` of a sequence `f` vanishes,
+then `∑ f(n) Xⁿ` is a rational power series. -/
+theorem isRational_mk_of_fwdDiff_iter_eq_zero {f : ℕ → R} {N k : ℕ} (hN : N ≠ 0)
+    (hf : Δ_[N]^[k] f = 0) : IsRational (mk f) := by
+  obtain ⟨P, -, hP⟩ := (exists_one_sub_X_pow_pow_mul_mk_eq_iff f N k).2 (congrFun hf)
+  exact ⟨P, (1 - Polynomial.X ^ N) ^ k, by simp [Polynomial.coeff_zero_eq_eval_zero, hN],
+    by rw [Polynomial.coe_one_sub_X_pow_pow, mul_comm, hP]⟩
 
 /-- A rational power series over a nontrivial commutative ring is algebraic over the polynomials:
 if `f * Q = P`, then `f` is a root of `Q Y - P`. -/
