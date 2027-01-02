@@ -9,9 +9,11 @@ public import TauCeti.Algebra.GroupWithZero.Fin.Tuple
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.Nullstellensatz
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.MvPolynomial.Quotient.Fiber.Basic
 
 /-!
 # Dehomogenization and the affine gradient criterion
@@ -36,16 +38,23 @@ Combined with the weak Nullstellensatz, the pointwise criterion gives an identit
 if every point of a projective hypersurface over an algebraically closed extension `K` of `k`
 lying in a standard affine chart is nonsingular, then in that chart the equation and its partial
 derivatives generate the unit ideal of the polynomial ring over `k`
-(`TauCeti.span_insert_range_pderiv_dehomogenize_eq_top`). Conversely, the unit ideal on every
-chart gives a nonzero gradient at every nonzero geometric zero of the homogeneous polynomial
+(`TauCeti.span_insert_range_pderiv_dehomogenize_eq_top`). Over a coefficient ring `R` the same holds
+when the points over every algebraically closed field over `R` are nonsingular
+(`MvPolynomial.IsHomogeneous.span_insert_range_pderiv_dehomogenize_eq_top_of_forall_field`).
+Conversely, over a field the unit ideal on every chart gives a nonzero gradient at every nonzero
+geometric zero of the homogeneous polynomial
 (`MvPolynomial.IsHomogeneous.forall_exists_aeval_pderiv_ne_zero_iff`).
 
 ## References
 
 * W. Fulton, *Algebraic Curves*, Chapter 5, Section 1.
+* The gradient criterion over a coefficient ring is adapted from
+  [Tau Ceti PR #56821](https://github.com/TauCetiProject/TauCeti/pull/56821) by Vilin97.
 -/
 
 public section
+
+universe u
 
 namespace TauCeti
 
@@ -258,6 +267,19 @@ theorem exists_eval_pderiv_ne_zero_iff_dehomogenize (i : Fin (n + 1))
   simpa only [not_forall] using not_congr
     (forall_eval_pderiv_eq_zero_iff_dehomogenize i hp a ha)
 
+/-- At a zero of a homogeneous equation with values in an algebra over the coefficients, the
+homogeneous gradient is nonzero exactly when the affine gradient is nonzero. -/
+theorem exists_aeval_pderiv_ne_zero_iff_dehomogenize {S : Type*} [CommSemiring S] [Algebra R S]
+    (i : Fin (n + 1)) {p : MvPolynomial (Fin (n + 1)) R} {d : ℕ} (hp : p.IsHomogeneous d)
+    (a : Fin n → S) (ha : aeval a (dehomogenize i p) = 0) :
+    (∃ l, aeval (i.insertNth 1 a) (pderiv l p) ≠ 0) ↔
+      ∃ j, aeval a (pderiv j (dehomogenize i p)) ≠ 0 := by
+  have hmap {m : ℕ} (b : Fin m → S) (q : MvPolynomial (Fin m) R) :
+      aeval b q = eval b (map (algebraMap R S) q) := by
+    rw [← aeval_eq_eval, aeval_map_algebraMap]
+  simp only [hmap, ← pderiv_map, map_dehomogenize] at ha ⊢
+  exact exists_eval_pderiv_ne_zero_iff_dehomogenize i (hp.map _) a ha
+
 end CommSemiring
 
 section CommRing
@@ -321,11 +343,11 @@ section Field
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K] [IsAlgClosed K]
 
-/-- **Nonsingularity of a projective hypersurface, chart by chart**: let `p` be homogeneous over
-`k`, and suppose that at every zero of `p` in `K^(n + 1)` with `i`-th coordinate `1`, for an
-algebraically closed extension `K` of `k`, some partial derivative of `p` is nonzero. Then in the
-`i`-th standard affine chart the equation and its partial derivatives generate the unit ideal of
-`k[X₁, …, Xₙ]`. -/
+/-- **Nonsingularity of a projective hypersurface over a field, chart by chart**: let `p` be
+homogeneous over `k`, and suppose that at every zero of `p` in `K^(n + 1)` with `i`-th coordinate
+`1`, for an algebraically closed extension `K` of `k`, some partial derivative of `p` is nonzero.
+Then in the `i`-th standard affine chart the equation and its partial derivatives generate the unit
+ideal of `k[X₁, …, Xₙ]`. -/
 theorem span_insert_range_pderiv_dehomogenize_eq_top {p : MvPolynomial (Fin (n + 1)) k} {d : ℕ}
     (hp : p.IsHomogeneous d) (i : Fin (n + 1))
     (hsm : ∀ a : Fin n → K, aeval (i.insertNth 1 a) p = 0 →
@@ -335,12 +357,8 @@ theorem span_insert_range_pderiv_dehomogenize_eq_top {p : MvPolynomial (Fin (n +
   refine (span_eq_top_iff_forall_exists_aeval_ne_zero (K := K)).mpr fun a ↦ ?_
   by_cases ha : aeval a (dehomogenize i p) = 0
   · obtain ⟨l, hl⟩ := hsm a (by rwa [← aeval_dehomogenize])
-    -- Transport the affine gradient criterion to the coefficients `K`.
-    obtain ⟨j, hj⟩ := (exists_eval_pderiv_ne_zero_iff_dehomogenize i (hp.map (algebraMap k K)) a
-      (by rwa [← map_dehomogenize, ← aeval_eq_eval, aeval_map_algebraMap K])).mp
-      ⟨l, by rwa [pderiv_map, ← aeval_eq_eval, aeval_map_algebraMap K]⟩
-    refine ⟨_, Set.mem_insert_of_mem _ ⟨j, rfl⟩, ?_⟩
-    rwa [← map_dehomogenize, pderiv_map, ← aeval_eq_eval, aeval_map_algebraMap K] at hj
+    obtain ⟨j, hj⟩ := (exists_aeval_pderiv_ne_zero_iff_dehomogenize i hp a ha).mp ⟨l, hl⟩
+    exact ⟨_, Set.mem_insert_of_mem _ ⟨j, rfl⟩, hj⟩
   · exact ⟨_, Set.mem_insert _ _, ha⟩
 
 /-- The gradient is nonzero at every nonzero geometric zero of a homogeneous polynomial
@@ -378,3 +396,34 @@ theorem _root_.MvPolynomial.IsHomogeneous.forall_exists_aeval_pderiv_ne_zero_iff
 end Field
 
 end TauCeti
+
+namespace MvPolynomial.IsHomogeneous
+
+open TauCeti
+
+/-- **Nonsingularity of a projective hypersurface over a ring, chart by chart**: let `p` be
+homogeneous over `R`, and suppose that at every zero of `p` in `K^(n + 1)` with `i`-th coordinate
+`1`, for every algebraically closed field `K` over `R`, some partial derivative of `p` is nonzero.
+Then in the `i`-th standard affine chart the equation and its partial derivatives generate the unit
+ideal of `R[X₁, …, Xₙ]`. Fields in the universe of `R` suffice. When `R` is a field it is enough to
+test one algebraically closed extension: see
+`TauCeti.span_insert_range_pderiv_dehomogenize_eq_top`. -/
+theorem span_insert_range_pderiv_dehomogenize_eq_top_of_forall_field
+    {n : ℕ} {R : Type u} [CommRing R] {p : MvPolynomial (Fin (n + 1)) R} {d : ℕ}
+    (hp : p.IsHomogeneous d) (i : Fin (n + 1))
+    (hsm : ∀ (K : Type u) [Field K] [IsAlgClosed K] [Algebra R K] (a : Fin n → K),
+      MvPolynomial.aeval (i.insertNth 1 a) p = 0 →
+        ∃ l, MvPolynomial.aeval (i.insertNth 1 a) (MvPolynomial.pderiv l p) ≠ 0) :
+    Ideal.span (insert (dehomogenize i p)
+      (Set.range fun j ↦ MvPolynomial.pderiv j (dehomogenize i p))) = ⊤ := by
+  -- Test the ideal on the fibre over each prime of `R`, over an algebraic closure of its field.
+  refine (Ideal.eq_top_iff_forall_fiberIdeal_eq_top _).mpr fun 𝔭 ↦ ?_
+  let κ := 𝔭.asIdeal.ResidueField
+  have h := span_insert_range_pderiv_dehomogenize_eq_top (K := AlgebraicClosure κ)
+    (hp.map (algebraMap R κ)) i fun a ha ↦ by
+      simp only [pderiv_map, aeval_map_algebraMap] at ha ⊢
+      exact hsm _ a ha
+  rw [Ideal.fiberIdeal_span, Set.image_insert_eq, ← Set.range_comp]
+  simpa only [Function.comp_def, ← pderiv_map, map_dehomogenize] using h
+
+end MvPolynomial.IsHomogeneous

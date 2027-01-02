@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
-public import Mathlib.Data.Fintype.Card
+public import Mathlib.Data.Fintype.Pi
+import TauCeti.Data.Finset.Card
 
 /-!
 # Flipping one bit of a Boolean configuration
@@ -26,6 +27,8 @@ commute.
 * `TauCeti.commute_bitFlip`: flips of any two bits commute.
 * `TauCeti.card_false_bitFlip_of_true`, `TauCeti.card_false_bitFlip_add_one_of_false`: flipping
   a bit changes the number of `false` bits by one.
+* `TauCeti.two_mul_card_filter_ne_apply`: a Boolean function that does not depend on bit `i` differs
+  from bit `i` on exactly half of the configurations.
 * `TauCeti.reflTransGen_of_forall_bitFlip`: for finitely many bits, the one-bit flips connect
   any two configurations.
 -/
@@ -115,6 +118,20 @@ theorem card_false_bitFlip_add_one_of_false [Fintype ι] (i : ι) {x : ι → Bo
     (hx : x i = false) :
     #{j | bitFlip i x j = false} + 1 = #{j | x j = false} := by
   simpa using (card_false_bitFlip_of_true i (x := bitFlip i x) (by simp [hx])).symm
+
+open Finset in
+/-- A Boolean function `g` of finitely many bits that does not depend on bit `i` differs from bit
+`i` on exactly half of the configurations.
+
+The counting argument follows B. Braams, `lean-CKSD`, `sum_flip_ne` in
+`CKSD/Learning/Generalization/Classification.lean`. -/
+theorem two_mul_card_filter_ne_apply [Fintype ι] {i : ι} {g : (ι → Bool) → Bool}
+    (hg : ∀ x, g (bitFlip i x) = g x) :
+    2 * #{x | g x ≠ x i} = Fintype.card (ι → Bool) := by
+  have h := two_mul_card_filter_eq_true (fun x ↦ decide (g x ≠ x i)) (bitFlip i) fun x ↦ by
+    rw [hg, bitFlip_apply_self]
+    cases g x <;> cases x i <;> decide
+  simpa using h
 
 /-- **The one-bit flips connect the configurations.** For finitely many bits, if a relation `r`
 relates every configuration to each of its one-bit flips, then any two configurations are related

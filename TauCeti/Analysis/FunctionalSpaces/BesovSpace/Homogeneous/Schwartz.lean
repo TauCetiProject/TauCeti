@@ -13,8 +13,12 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.Analysis.Fourier.Bernstein
+import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.SpecificLimits.DyadicSum
+import TauCeti.Analysis.SpecificLimits.ZPow
 
 /-!
 # Schwartz functions and the homogeneous Besov spaces over `L²`
@@ -39,6 +43,10 @@ The bound `s ≥ -n/2` cannot be lowered in general, since `‖Pⱼ f‖₂` is 
 directions, so every Schwartz function lies in `\dot B^s_{2,q}` for every `q ≠ 0`
 (`SchwartzMap.memHomogeneousBesov_two`), in particular in the spaces `\dot B^s_{2,1}` of the data of
 the Strichartz estimates.
+
+If `∫ f ≠ 0`, then `𝓕 f (0) ≠ 0`, and by Plancherel's theorem `‖Pⱼ f‖₂ ≥ c 2^{jn/2}` at low
+frequencies. So `f` lies in `\dot B^s_{2,q}` only for `s > -n/2`, or `s = -n/2` and `q = ∞`
+(`SchwartzMap.memHomogeneousBesov_two_iff_of_integral_ne_zero`).
 
 With `σ = -s ≤ n/2` the bound reads `‖Pⱼ f‖₂ ≤ C 2^{jσ}`. Since the blocks are self-adjoint, it
 bounds the pairing of `f` with every `v ∈ L²` whose spectrum lies at the scale `2^j`, in the sense
@@ -74,7 +82,7 @@ Sobolev data.
 public section
 
 open MeasureTheory TemperedDistribution Filter Topology
-open scoped ENNReal NNReal SchwartzMap ComplexConjugate InnerProductSpace
+open scoped ENNReal FourierTransform NNReal SchwartzMap ComplexConjugate InnerProductSpace
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -169,6 +177,114 @@ theorem memHomogeneousBesov_two (f : 𝓢(E, F)) (φ : ContDiffBump (0 : E)) {s 
     (f : 𝓢'(E, F)).MemHomogeneousBesov φ s 2 q :=
   (f.memHomogeneousBesov_two_top φ le_rfl).of_lt_of_lt
     (f.memHomogeneousBesov_two_top φ (by linarith)) hs (lt_add_one s) hq
+
+/-- By Plancherel's theorem the cutoff `ψⱼ` and its kernel `𝓕⁻ ψⱼ` have the same `L²` norm. -/
+private theorem norm_toLp_two_littlewoodPaleySchwartz (φ : ContDiffBump (0 : E)) (j : ℤ) :
+    ‖(φ.littlewoodPaleySchwartz j).toLp 2 (volume : Measure E)‖ =
+      (eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) 2 volume).toReal := by
+  rw [← φ.coe_littlewoodPaleySchwartz, ← fourierInv_coe, ← norm_toLp]
+  have h := Lp.norm_fourier_eq ((𝓕⁻ (φ.littlewoodPaleySchwartz j)).toLp 2 (volume : Measure E))
+  rwa [toLp_fourier_eq, FourierTransform.fourier_fourierInv_eq] at h
+
+/-- **Low-frequency lower bound.** If `∫ f ≠ 0`, then the `L²` norms of the homogeneous blocks of
+the Schwartz function `f` are at least a multiple of `2^{jn/2}` at low frequencies, where `n` is the
+dimension of `E`. -/
+private theorem exists_forall_le_norm_fourierMultiplierCLM_littlewoodPaley [Nontrivial E]
+    (f : 𝓢(E, F)) (φ : ContDiffBump (0 : E)) (hf : ∫ x, f x ≠ 0) :
+    ∃ c > 0, ∃ N : ℤ, ∀ j ≤ N, ∀ m : Lp ℂ ∞ (volume : Measure E),
+      m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+        c * (2 : ℝ) ^ ((Module.finrank ℝ E : ℝ) / 2 * j) ≤
+          ‖Lp.fourierMultiplierCLM F m (f.toLp 2)‖ := by
+  have hf0 : 0 < ‖𝓕 f 0‖ := by
+    rw [norm_pos_iff, fourier_coe, Real.fourier_apply_zero]
+    exact hf
+  -- Near the origin `‖𝓕 f ξ‖ ≥ ‖𝓕 f 0‖ / 2`, and `ψⱼ` lives there for `j ≤ N`.
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1
+    (((𝓕 f).continuous.norm.tendsto 0).eventually_const_lt (half_lt_self hf0))
+  obtain ⟨N, hN⟩ := ((TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt
+    (one_lt_two (α := ℝ))).eventually_lt_const (div_pos hδ φ.rOut_pos)).exists_forall_of_atBot
+  set K := ‖(φ.littlewoodPaleySchwartz 0).toLp 2 (volume : Measure E)‖
+  have hnorm (j : ℤ) : ‖(φ.littlewoodPaleySchwartz j).toLp 2 (volume : Measure E)‖ =
+      (2 : ℝ) ^ ((Module.finrank ℝ E : ℝ) / 2 * j) * K := by
+    simp only [K, norm_toLp_two_littlewoodPaleySchwartz]
+    rw [φ.eLpNorm_fourierInv_littlewoodPaley j 2, ENNReal.toReal_mul,
+      ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofNat,
+      ← Real.rpow_intCast_mul zero_le_two]
+    ring_nf
+  have hK : 0 < K := by
+    simp only [K, norm_toLp_two_littlewoodPaleySchwartz]
+    exact ENNReal.toReal_pos (φ.eLpNorm_fourierInv_littlewoodPaley_ne_zero 0 two_ne_zero)
+      (φ.memLp_fourierInv_littlewoodPaley 0 2 two_ne_zero).eLpNorm_ne_top
+  refine ⟨‖𝓕 f 0‖ / 2 * K, by positivity, N, fun j hj m hm ↦ ?_⟩
+  have hlow : ‖𝓕 f 0‖ / 2 * K * (2 : ℝ) ^ ((Module.finrank ℝ E : ℝ) / 2 * j) =
+      ‖(‖𝓕 f 0‖ / 2) • (φ.littlewoodPaleySchwartz j).toLp 2 (volume : Measure E)‖ := by
+    rw [norm_smul, hnorm, Real.norm_of_nonneg (by positivity)]
+    ring
+  have hblock : ‖Lp.fourierMultiplierCLM F m (f.toLp 2)‖ = ‖m • (𝓕 f).toLp 2‖ := by
+    rw [← Lp.norm_fourier_eq, Lp.fourier_fourierMultiplierCLM, toLp_fourier_eq]
+  rw [hlow, hblock]
+  refine Lp.norm_le_norm_of_ae_le ?_
+  filter_upwards [Lp.coeFn_smul (‖𝓕 f 0‖ / 2) ((φ.littlewoodPaleySchwartz j).toLp 2),
+    (φ.littlewoodPaleySchwartz j).coeFn_toLp two_ne_zero volume,
+    Lp.coeFn_lpSMul (r := 2) m ((𝓕 f).toLp 2), hm, (𝓕 f).coeFn_toLp two_ne_zero volume]
+    with ξ h₁ h₂ h₃ h₄ h₅
+  have hl : ‖((‖𝓕 f 0‖ / 2) • (φ.littlewoodPaleySchwartz j).toLp 2 (volume : Measure E)) ξ‖ =
+      ‖(φ.littlewoodPaley j ξ : ℂ)‖ * (‖𝓕 f 0‖ / 2) := by
+    rw [h₁, Pi.smul_apply, h₂, φ.littlewoodPaleySchwartz_apply, norm_smul,
+      Real.norm_of_nonneg (by positivity), mul_comm]
+  have hr : ‖(m • (𝓕 f).toLp 2) ξ‖ = ‖(φ.littlewoodPaley j ξ : ℂ)‖ * ‖𝓕 f ξ‖ := by
+    rw [h₃, Pi.smul_apply', h₄, h₅, norm_smul]
+  rw [hl, hr]
+  by_cases hξ : ‖ξ‖ < δ
+  · gcongr
+    exact (hball (by simpa using hξ)).le
+  · rw [φ.littlewoodPaley_eq_zero_of_le_norm ?_]
+    · simp
+    · exact ((le_div_iff₀ φ.rOut_pos).1 (hN j hj).le).trans (not_lt.1 hξ)
+
+/-- **The homogeneous Besov regularity of a Schwartz function with nonzero integral.** On a real
+inner product space of dimension `n ≥ 1`, a Schwartz function `f` with `∫ f ≠ 0` lies in
+`\dot B^s_{2,q}`, `q ≠ 0`, exactly when `s > -n/2`, or `s = -n/2` and `q = ∞`. In particular such a
+function is never in `\dot H^{-n/2} = \dot B^{-n/2}_{2,2}`: its Fourier transform is nonzero at the
+origin. -/
+theorem memHomogeneousBesov_two_iff_of_integral_ne_zero [Nontrivial E] (f : 𝓢(E, F))
+    (φ : ContDiffBump (0 : E)) {s : ℝ} {q : ℝ≥0∞} (hf : ∫ x, f x ≠ 0) (hq : q ≠ 0) :
+    (f : 𝓢'(E, F)).MemHomogeneousBesov φ s 2 q ↔
+      -((Module.finrank ℝ E : ℝ) / 2) < s ∨ s = -((Module.finrank ℝ E : ℝ) / 2) ∧ q = ∞ := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨c, hc, N, hN⟩ := f.exists_forall_le_norm_fourierMultiplierCLM_littlewoodPaley φ hf
+    set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+      (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
+    have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
+      (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
+    have hmem := (memHomogeneousBesov_iff_memℓp
+      (f := fun j ↦ Lp.fourierMultiplierCLM F (m j) (f.toLp 2)) fun j ↦ by
+        rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm j),
+          Lp.toTemperedDistribution_toLp_eq]).1 h
+    -- Along `j = N - i`, `i ∈ ℕ`, the weighted norms dominate a geometric sequence.
+    have hgeom : Memℓp (fun i : ℕ ↦ c * 2 ^ ((s + (Module.finrank ℝ E : ℝ) / 2) * N) *
+        ((2 : ℝ) ^ (-(s + (Module.finrank ℝ E : ℝ) / 2))) ^ i) q := by
+      have hinj : Function.Injective fun i : ℕ ↦ N - i := fun i k hik ↦ by simpa using hik
+      refine (Memℓp.comp_injective hmem hinj).mono fun i ↦ ?_
+      have hexp : (2 : ℝ) ^ (s * (N - i : ℤ)) * 2 ^ ((Module.finrank ℝ E : ℝ) / 2 * (N - i : ℤ)) =
+          2 ^ ((s + (Module.finrank ℝ E : ℝ) / 2) * N) *
+            (2 ^ (-(s + (Module.finrank ℝ E : ℝ) / 2))) ^ i := by
+        rw [← Real.rpow_mul_natCast zero_le_two, ← Real.rpow_add two_pos, ← Real.rpow_add two_pos]
+        push_cast
+        ring_nf
+      rw [Real.norm_of_nonneg (by positivity)]
+      calc _ = (2 : ℝ) ^ (s * (N - i : ℤ)) *
+              (c * 2 ^ ((Module.finrank ℝ E : ℝ) / 2 * (N - i : ℤ))) := by
+            linear_combination (-c) * hexp
+        _ ≤ _ := by
+            gcongr
+            exact hN _ (by omega) _ (hm _)
+    rcases (TauCeti.memℓp_const_mul_two_rpow_pow_iff (by positivity) hq).1 hgeom with h | ⟨h, h'⟩
+    · exact .inl (by linarith)
+    · exact .inr ⟨by linarith, h'⟩
+  · rintro (hs | ⟨rfl, rfl⟩)
+    · exact f.memHomogeneousBesov_two φ hs hq
+    · exact f.memHomogeneousBesov_two_top φ le_rfl
 
 /-- **Pairing a Schwartz function with a function at frequency scale `2^j`.** Let `n` be the
 dimension of `E`, `σ ≤ n/2` and `L : ℕ`. For every Schwartz function `f` there is `K` such that

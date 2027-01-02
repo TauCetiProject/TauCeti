@@ -28,6 +28,9 @@ It also bounds how many natural powers of a base `0 ≤ a < 1` exceed a level `c
 `c = ε²` this bounds the dimensions `d` in which a product of `d` factors at most `a` can exceed
 `ε²`.
 
+For a base bounded below by `δ > 0`, a nonnegative constant is at most a multiple of any power of
+the base, with one factor for all exponents up to a given one.
+
 Two integer powers of `-1` that differ by a positive factor have the same parity,
 and the factor is `1`.
 
@@ -41,6 +44,8 @@ and the factor is `1`.
 * `TauCeti.natCast_mul_mul_one_sub_pow_le_one`: for `p ≤ 1`, `n p (1 - p) ^ (n - 1) ≤ 1`.
 * `TauCeti.natCast_le_inv_one_sub_mul_inv_of_lt_pow`: for `0 ≤ a < 1` and `c > 0`, `c < a ^ d`
   gives `d ≤ (1 - a)⁻¹ c⁻¹`.
+* `TauCeti.le_mul_pow_mul_pow_of_le`: for `0 < δ ≤ h`, `0 ≤ K` and `n ≤ m`,
+  `K ≤ K (1 + δ⁻¹) ^ m h ^ n`.
 * `TauCeti.eq_one_and_eq_add_two_mul_of_neg_one_zpow_eq_mul`: a positive factor between
   integer powers of `-1` is `1`, and the exponents differ by an even integer.
 -/
@@ -120,6 +125,21 @@ theorem natCast_le_inv_one_sub_mul_inv_of_lt_pow {𝕜 : Type*} [Field 𝕜] [Li
       _ ≤ 1 := pow_mul_one_add_mul_one_sub_le_one ha₀ d
   rw [← mul_inv, ← one_div, le_div_iff₀ (mul_pos hb hc)]
   nlinarith
+
+/-- For a base `h` bounded below by `δ > 0`, a nonnegative constant is at most a multiple of
+`h ^ n`, with one factor for all `n ≤ m`. -/
+theorem le_mul_pow_mul_pow_of_le {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {K δ h : 𝕜} (hK : 0 ≤ K) (hδ : 0 < δ) (hh : δ ≤ h) {n m : ℕ}
+    (hn : n ≤ m) : K ≤ K * (1 + δ⁻¹) ^ m * h ^ n := by
+  have h₀ : 0 ≤ h := hδ.le.trans hh
+  have h₁ : 1 ≤ (1 + δ⁻¹) * h := by
+    rw [add_mul, one_mul]
+    exact le_add_of_nonneg_of_le h₀ ((one_le_inv_mul₀ hδ).2 hh)
+  calc K ≤ K * ((1 + δ⁻¹) * h) ^ n := le_mul_of_one_le_right hK (one_le_pow₀ h₁)
+    _ = K * (1 + δ⁻¹) ^ n * h ^ n := by rw [mul_pow, mul_assoc]
+    _ ≤ K * (1 + δ⁻¹) ^ m * h ^ n := by
+        gcongr
+        exact le_add_of_nonneg_right (by positivity)
 
 /-- If two integer powers of `-1` differ by a positive factor, the factor is `1` and the
 exponents differ by an even integer. -/

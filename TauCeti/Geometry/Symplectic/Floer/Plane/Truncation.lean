@@ -137,10 +137,8 @@ private theorem exists_floerConformalZerothOrder_eq_of_exp_lt_norm (ω : Symplec
     abs_le.1 (abs_inv_sqrt_cylindricalWeight_mul_endAngularForm_le hn hv)
   refine ⟨((c * θ 1, c * θ Complex.I), ζ.2), ⟨⟨hθ 1 (by simp), hθ _ (by simp)⟩,
     Ico_subset_Icc_self hζt⟩, hJeq ζ hζ₀, funext fun y ↦ ?_⟩
-  simp only [floerConformalZerothOrder_def, floerZerothOrder_def, hKζ,
-    hamiltonianVectorField_const_mul, z, hJeq ζ hζ₀, smul_sub, smul_neg, map_smul,
-    _root_.smul_apply]
-  module
+  rw [ω.floerConformalZerothOrder_eq_of_eq_const_mul cylindricalWeight _ (hKζ 1) (hKζ Complex.I)]
+  simp only [c, z, hJeq ζ hζ₀, _root_.smul_apply]
 
 /-- The model terms of
 `TauCeti.SymplecticForm.exists_floerConformalZerothOrder_eq_of_exp_lt_norm` are a compact family of
@@ -168,17 +166,6 @@ private theorem exists_forall_bounds_end (ω : SymplecticForm V) (hH : ContDiff 
     ((isCompact_Icc.prod isCompact_Icc).prod isCompact_Icc) hχc.isCompact fun q _ y hy ↦ ?_
   rw [ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport fun h ↦ hy (tsupport_mul_subset_left h),
     smul_zero, smul_zero, map_zero, smul_zero, neg_zero, sub_zero]
-
-/-- The zeroth-order term of the Floer operator, for Hamiltonians multiplied by a function `χ` of
-the target point, vanishes off the support of `χ`. -/
-private theorem floerConformalZerothOrder_mul_eq_zero (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
-    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (z : ℝ × ℝ) {y : V}
-    (hy : y ∉ tsupport χ) :
-    ω.floerConformalZerothOrder ρ J (fun z y ↦ χ y * Ks z y) (fun z y ↦ χ y * Kt z y) z y = 0 := by
-  have hX (k : V → ℝ) : ω.hamiltonianVectorField (fun y ↦ χ y * k y) y = 0 :=
-    ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport fun h ↦ hy (tsupport_mul_subset_left h)
-  simp only [floerConformalZerothOrder_def, floerZerothOrder_def, hX, map_zero, neg_zero, sub_zero,
-    smul_zero]
 
 /-- **Truncated Floer data on a plane with a cylindrical end.** Let `K` be a perturbation of class
 `C³` which is `H(t) dt` beyond the height `T₀` of the end, for a one-periodic Hamiltonian `H`, and

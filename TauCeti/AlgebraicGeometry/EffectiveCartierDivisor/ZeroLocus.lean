@@ -86,6 +86,19 @@ theorem mk_toInvertibleSheaf_imageIdealSheaf [Mono φ] :
   exact ⟨eqToIso (Scheme.IdealSheafData.IsEffectiveCartier.toInvertibleSheaf_obj _) ≪≫
     φ.imageIdealSheafIso.symm⟩
 
+/-- If a map from a line bundle `L` to the structure sheaf has an effective Cartier image ideal
+`I`, then `I` has the class of `L`: the map is then an isomorphism onto `I`. No injectivity of
+the map has to be assumed. -/
+theorem mk_toInvertibleSheaf_of_imageIdealSheaf_eq {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (h : φ.imageIdealSheaf = I) :
+    LineBundleClass.mk hI.toInvertibleSheaf = LineBundleClass.mk L := by
+  subst h
+  have := hI.isInvertible_sheaf
+  -- An epimorphism of line bundles is an isomorphism.
+  have : IsIso φ.toImageIdealSheaf := Scheme.Modules.Hom.isIso_of_epi_of_isInvertible _
+  rw [LineBundleClass.mk_eq_mk_iff]
+  exact ⟨eqToIso hI.toInvertibleSheaf_obj ≪≫ (asIso φ.toImageIdealSheaf).symm⟩
+
 section TwistedToUnit
 
 variable {L₁ L₂ : InvertibleSheaf X} (ψ : L₁.obj ⟶ L₂.obj) {I : X.IdealSheafData}
@@ -180,14 +193,7 @@ theorem mk_toInvertibleSheaf_of_zeroIdealSheaf_eq {I : X.IdealSheafData} (hI : I
     {s : Γ(L.obj, ⊤)} (h : L.zeroIdealSheaf s = I) :
     LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ := by
   rw [← L.imageIdealSheaf_sectionFunctional] at h
-  subst h
-  have := hI.isInvertible_sheaf
-  -- The dual of `L` surjects onto its image ideal, and an epimorphism of line bundles is an
-  -- isomorphism.
-  have : IsIso (L.sectionFunctional s).toImageIdealSheaf :=
-    Scheme.Modules.Hom.isIso_of_epi_of_isInvertible _
-  rw [LineBundleClass.inv_mk, LineBundleClass.mk_eq_mk_iff]
-  exact ⟨eqToIso hI.toInvertibleSheaf_obj ≪≫ (asIso (L.sectionFunctional s).toImageIdealSheaf).symm⟩
+  rw [L.dual.mk_toInvertibleSheaf_of_imageIdealSheaf_eq _ hI h, LineBundleClass.inv_mk]
 
 variable [IsIntegral X]
 
