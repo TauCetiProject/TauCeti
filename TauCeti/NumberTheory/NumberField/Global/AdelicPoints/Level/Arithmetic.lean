@@ -92,7 +92,8 @@ variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
 
 /-- The arithmetic subgroup `Γ_{x,U} = G(K) ∩ x U x⁻¹` attached to a level `U ≤ G(𝔸_{K,f})` and a
 finite adelic point `x`: the rational points whose diagonal image in `G(𝔸_{K,f})` lies in the
-conjugate `x U x⁻¹`. -/
+conjugate `x U x⁻¹`. It is `MonoidHom.mackeyComap` for the rational diagonal
+`TauCeti.AdelicPoints.finiteDiagonal`. -/
 noncomputable def levelArithmetic (x : FiniteAdelicPoints R K H)
     (U : Subgroup (FiniteAdelicPoints R K H)) : Subgroup (WithConv (H →ₐ[K] K)) :=
   (finiteDiagonal R K H).mackeyComap x U
