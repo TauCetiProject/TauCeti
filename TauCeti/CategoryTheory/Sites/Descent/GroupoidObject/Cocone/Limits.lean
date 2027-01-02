@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Inserter.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Limits
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Cocone.Equivalence
 
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
+import TauCeti.CategoryTheory.Inserter.Limits
 import TauCeti.CategoryTheory.Sites.GroupoidObject.Comp
 
 /-!
@@ -24,13 +26,19 @@ the second arrow on the presheaf `R ×_X R` of composable pairs of arrows, then 
 limit, and it is preserved by the functor which forgets the descent data. Precomposition with `t`
 preserves the limit too, since `t` is the composite of the inverse, an isomorphism, and `s`.
 
+Cocones are the objects of the inserter of precomposition with `s` and with `t` whose structure
+morphism is invertible and satisfies the cocycle condition. So the universal property of the limit
+is that of limits in an inserter, in `Mathlib/CategoryTheory/Inserter/Limits.lean`, and what is
+proved here is that the limit in the inserter is a cocone.
+
 For quasi-coherent modules the conditions hold for finite limits when `s` is flat.
 
 ## Main declarations
 
 In the namespace `TauCeti.CategoryTheory.GroupoidObject.Cocone`:
 
-* `limitCone hs ht hpq hq` and `isLimitLimitCone`: the limit of a diagram of cocones.
+* `toInserter G H`: the fully faithful functor from cocones to the inserter of precomposition with
+  the source and with the target.
 * `hasLimit_of_preservesLimit` and `preservesLimit_forget`: limits of cocones exist and are
   preserved by `forget`.
 -/
@@ -50,6 +58,29 @@ variable {C : Type u} [Category.{v} C]
 namespace Cocone
 
 variable {G : GroupoidObject.{w} C} {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}}
+
+section Inserter
+
+variable (G H) in
+/-- The functor from cocones to the inserter of precomposition with the source and with the target
+of the arrows, which forgets that the modification of a cocone is invertible and satisfies the
+cocycle condition. Its composite with `Inserter.proj` is `forget G H`, by definition. -/
+@[expose, simps]
+def toInserter : Cocone.{w'} G H ⥤
+    Inserter (precomp H (ofPresheafMap.{w'} G.s)) (precomp H (ofPresheafMap.{w'} G.t)) where
+  obj c := { obj := c.hom, hom := c.iso.hom }
+  map f :=
+    { hom := f.hom
+      comm := ((comp_precomp_map_eq_iff _ _ _).2 fun _ r ↦ f.comm r).symm }
+
+instance faithful_toInserter : (toInserter.{w'} G H).Faithful where
+  map_injective h := hom_ext (congrArg Inserter.Hom.hom h)
+
+instance full_toInserter : (toInserter.{w'} G H).Full where
+  map_surjective f :=
+    ⟨{ hom := f.hom, comm r := (comp_precomp_map_eq_iff _ _ _).1 f.comm.symm r }, rfl⟩
+
+end Inserter
 
 section Limit
 
@@ -182,61 +213,6 @@ private noncomputable def limitPt : Cocone.{w'} G H where
     rw [arrowApp_limitIso_c hs ht hpq.w hq x, arrowApp_def, arrowApp_rfl, objAppMap_rfl,
       Category.id_comp, Category.assoc]
 
-/-- The cone of cocones on a limit `c` of the strong transformations underlying a diagram `D` of
-cocones, if precomposition with the source and the target of the arrows, and with the target of the
-second arrow of a composable pair, preserves the limit `c`. -/
-noncomputable def limitCone : Cone D where
-  pt := limitPt hs ht hpq hq
-  π :=
-    { app j :=
-        { hom := c.π.app j
-          comm r := (comp_precomp_map_eq_iff _ _ _).1 (limitIso_hom_comp hs ht j) r }
-      naturality _ _ f := hom_ext (c.π.naturality f) }
-
-/-- The underlying strong transformations of `limitCone` are the given limit cone. -/
-@[simp]
-lemma forget_mapCone_limitCone : (forget.{w'} G H).mapCone (limitCone hs ht hpq hq) = c :=
-  (rfl)
-
-section Lift
-
--- As above, the binders are variables to determine their universe levels first.
-variable {e : ofPresheaf.{w'} G.X ⟶ H} {β : ofPresheafMap.{w'} G.s ≫ e ≅ ofPresheafMap.{w'} G.t ≫ e}
-  {l : e ⟶ c.pt} {m : ∀ j, e ⟶ (D.obj j).hom}
-
-/-- The diagram chase behind `comp_precomp_map_eq_of_isLimit`: two morphisms to the source of `π'`
-agree after composition with `π'`. -/
-private lemma comp_comp_eq_of_fac {E : Type*} [Category* E] {A A' A'' B B' B'' : E} {f : A ⟶ B}
-    {f' : A' ⟶ B'} {f'' : A'' ⟶ B''} {l : A ⟶ A'} {l' : B ⟶ B'} {π : A' ⟶ A''} {π' : B' ⟶ B''}
-    {m : A ⟶ A''} {m' : B ⟶ B''} (h : l ≫ π = m) (h' : l' ≫ π' = m')
-    (hm : f ≫ m' = m ≫ f'') (hπ : f' ≫ π' = π ≫ f'') : (f ≫ l') ≫ π' = (l ≫ f') ≫ π' := by
-  rw [Category.assoc, h', hm, ← h, Category.assoc, Category.assoc, hπ]
-
-/-- A morphism of strong transformations to a limit of cocones is compatible with the isomorphisms
-if its composites with the projections are. -/
-private lemma comp_precomp_map_eq_of_isLimit (hm : ∀ j, l ≫ c.π.app j = m j)
-    (comm : ∀ j, β.hom ≫ (precomp H (ofPresheafMap.{w'} G.t)).map (m j) =
-      (precomp H (ofPresheafMap.{w'} G.s)).map (m j) ≫ (D.obj j).iso.hom) :
-    β.hom ≫ (precomp H (ofPresheafMap.{w'} G.t)).map l =
-      (precomp H (ofPresheafMap.{w'} G.s)).map l ≫ (limitIso hs ht).hom :=
-  ht.hom_ext fun j ↦ comp_comp_eq_of_fac
-    (((precomp H (ofPresheafMap.{w'} G.s)).map_comp _ _).symm.trans (congrArg _ (hm j)))
-    (((precomp H (ofPresheafMap.{w'} G.t)).map_comp _ _).symm.trans (congrArg _ (hm j)))
-    (comm j) (limitIso_hom_comp hs ht j)
-
-end Lift
-
-/-- The cone `limitCone` is a limit. -/
-noncomputable def isLimitLimitCone (hc : IsLimit c) : IsLimit (limitCone hs ht hpq hq) where
-  lift s :=
-    { hom := hc.lift ((forget.{w'} G H).mapCone s)
-      comm {_} r := (comp_precomp_map_eq_iff _ _ _).1 (comp_precomp_map_eq_of_isLimit hs ht
-        (β := s.pt.iso) (m := fun j ↦ (s.π.app j).hom) (hc.fac ((forget.{w'} G H).mapCone s))
-          fun j ↦ (comp_precomp_map_eq_iff _ _ _).2 fun _ r ↦ (s.π.app j).comm r) r }
-  fac s j := hom_ext (hc.fac ((forget.{w'} G H).mapCone s) j)
-  uniq s m hm := hom_ext <| hc.uniq ((forget.{w'} G H).mapCone s) m.hom fun j ↦
-    congrArg Hom.hom (hm j)
-
 end Limit
 
 section Instances
@@ -261,22 +237,49 @@ variable {J : Type u₁} [Category.{v₁} J] (D : J ⥤ Cocone.{w'} G H)
 
 include hpq
 
+/-- The functor to the inserter creates the limit of a diagram of cocones, since the limit in the
+inserter is the cocone `limitPt`: their structure morphisms agree after each projection. -/
+@[instance_reducible]
+private noncomputable def createsLimitToInserter : CreatesLimit D (toInserter.{w'} G H) :=
+  have : PreservesLimit (D ⋙ forget.{w'} G H) (precomp H (ofPresheafMap.{w'} G.t)) :=
+    preservesLimit_precomp_t _
+  have : PreservesLimit ((D ⋙ toInserter.{w'} G H) ⋙ Inserter.proj _ _)
+    (precomp H (ofPresheafMap.{w'} G.t)) := this
+  have hc := limit.isLimit (D ⋙ forget.{w'} G H)
+  have hs := isLimitOfPreserves (precomp H (ofPresheafMap.{w'} G.s)) hc
+  have ht := isLimitOfPreserves (precomp H (ofPresheafMap.{w'} G.t)) hc
+  have hq := isLimitOfPreserves (precomp H (ofPresheafMap.{w'} (q ≫ G.t))) hc
+  have h : (limitIso hs ht).hom =
+      (Inserter.coneOfPreserves (K := D ⋙ toInserter.{w'} G H) hc).pt.hom :=
+    ht.hom_ext fun j ↦ (limitIso_hom_comp hs ht j).trans
+      (Inserter.coneOfPreserves_pt_hom_map_π_app (K := D ⋙ toInserter.{w'} G H) hc j).symm
+  createsLimitOfFullyFaithfulOfIso'
+    (Inserter.isLimitConeOfPreserves (K := D ⋙ toInserter.{w'} G H) hc) (limitPt hs ht hpq hq)
+    (Inserter.mkIso (Iso.refl _) <|
+      (congrArg (· ≫ _) ((precomp H (ofPresheafMap.{w'} G.s)).map_id _)).trans <|
+        (Category.id_comp _).trans <| h.symm.trans <| (Category.comp_id _).symm.trans <|
+          congrArg (_ ≫ ·) ((precomp H (ofPresheafMap.{w'} G.t)).map_id _).symm)
+
 /-- **Limits of cocones under a groupoid**: a diagram of cocones has a limit if the underlying
 strong transformations have a limit which is preserved by precomposition with the source of the
 arrows and with the target of the second arrow of a composable pair. -/
 theorem hasLimit_of_preservesLimit : HasLimit D :=
-  have := preservesLimit_precomp_t (D ⋙ forget.{w'} G H)
-  ⟨⟨_, isLimitLimitCone (isLimitOfPreserves _ (limit.isLimit _))
-    (isLimitOfPreserves _ (limit.isLimit _)) hpq (isLimitOfPreserves _ (limit.isLimit _))
-      (limit.isLimit _)⟩⟩
+  have : PreservesLimit ((D ⋙ toInserter.{w'} G H) ⋙ Inserter.proj _ _)
+    (precomp H (ofPresheafMap.{w'} G.t)) := preservesLimit_precomp_t (D ⋙ forget.{w'} G H)
+  have : HasLimit ((D ⋙ toInserter.{w'} G H) ⋙ Inserter.proj _ _) :=
+    inferInstanceAs (HasLimit (D ⋙ forget.{w'} G H))
+  have := createsLimitToInserter D hpq
+  hasLimit_of_created D (toInserter.{w'} G H)
 
 /-- Under the hypotheses of `hasLimit_of_preservesLimit`, the limit of a diagram of cocones is the
 limit of the underlying strong transformations. -/
 theorem preservesLimit_forget : PreservesLimit D (forget.{w'} G H) :=
-  have := preservesLimit_precomp_t (D ⋙ forget.{w'} G H)
-  preservesLimit_of_preserves_limit_cone (isLimitLimitCone (isLimitOfPreserves _ (limit.isLimit _))
-    (isLimitOfPreserves _ (limit.isLimit _)) hpq (isLimitOfPreserves _ (limit.isLimit _))
-      (limit.isLimit _)) (limit.isLimit _)
+  have : PreservesLimit ((D ⋙ toInserter.{w'} G H) ⋙ Inserter.proj _ _)
+    (precomp H (ofPresheafMap.{w'} G.t)) := preservesLimit_precomp_t (D ⋙ forget.{w'} G H)
+  have : HasLimit ((D ⋙ toInserter.{w'} G H) ⋙ Inserter.proj _ _) :=
+    inferInstanceAs (HasLimit (D ⋙ forget.{w'} G H))
+  have := createsLimitToInserter D hpq
+  inferInstanceAs (PreservesLimit D (toInserter.{w'} G H ⋙ Inserter.proj _ _))
 
 end Instances
 

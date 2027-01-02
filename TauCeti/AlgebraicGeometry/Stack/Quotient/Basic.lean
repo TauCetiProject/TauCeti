@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Flat
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.AlgebraicGeometry.Stack.OfSheaf
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
