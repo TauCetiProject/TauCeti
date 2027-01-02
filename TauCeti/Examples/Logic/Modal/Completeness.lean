@@ -82,12 +82,12 @@ example : ¬Consistent ModalSystem.K.axioms {box (var p), (var p).neg.dia} := by
 
 /-! ### The canonical model of K -/
 
-/-- Some canonical world of K contains `□p` and omits `p`. The set `{□p, ¬p}` is true at the
-one-world frame without arrows with `p` false, so it is consistent in K, and Lindenbaum's lemma
-extends it to a maximal consistent set. -/
+/-- Some canonical world of K contains `□p` and omits `p`. -/
 theorem exists_box_mem_and_notMem :
     ∃ Γ : CanonicalWorld (ModalSystem.K.axioms : Set (Formula α)),
       box (var p) ∈ Γ.val ∧ var p ∉ Γ.val := by
+  -- The set `{□p, ¬p}` is true at the one-world frame without arrows with `p` false, so it is
+  -- consistent in K, and Lindenbaum's lemma extends it to a maximal consistent set.
   have hc : Consistent ModalSystem.K.axioms {box (var p), (var p).neg} := by
     refine consistent_iff.mpr fun h => ?_
     simpa using entails_iff.mp (ModalSystem.entails_of_derives _ h) PUnit (fun _ _ => False)

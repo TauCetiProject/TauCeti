@@ -16,7 +16,7 @@ import TauCeti.Logic.Modal.Correspondence
 Every theorem holds on every frame validating the extra axioms. Necessitation
 uses the induction hypothesis at all successors, which is legitimate for
 theorems. The finite list of local premises in a derivation is then discharged
-at the original world, so the premises need only be true there.
+at the original world, so the premises need only be true there (`Derives.sat`).
 
 For the six classical systems, reflexivity, transitivity, symmetry and
 the Euclidean property give validity of T, 4, B and 5 respectively.
@@ -71,28 +71,30 @@ theorem sat_foldr_imp (R : W → W → Prop) (V : α → Set W) (w : W)
     Sat R V w (l.foldr imp φ) ↔ ((∀ ψ ∈ l, Sat R V w ψ) → Sat R V w φ) := by
   simpa only [boolEval_sat] using boolEval_foldr_imp (Sat R V w) l φ
 
+/-- Strong soundness at one world of one model: if the extra axioms are valid on the frame and
+the premises are true at the world, so is every formula they derive. The worlds may lie in any
+universe. -/
+theorem Derives.sat {R : W → W → Prop} (h : Derives Ax Γ φ) (hAx : ∀ ψ ∈ Ax, FrameValid R ψ)
+    (V : α → Set W) (w : W) (hΓ : ∀ ψ ∈ Γ, Sat R V w ψ) : Sat R V w φ := by
+  obtain ⟨l, hl, hp⟩ := derives_iff.mp h
+  have hs := (frameValid_iff R).mp (hp.frameValid hAx) V w
+  exact (sat_foldr_imp R V w l φ).mp hs fun ψ hψ => hΓ ψ (hl ψ hψ)
+
 /-- Strong soundness for local consequence on any class of frames validating the
 extra axioms. The set of premises may be infinite. -/
 theorem entails_of_derives {C : (X : Type u) → (X → X → Prop) → Prop}
     (hAx : ∀ (X : Type u) (R : X → X → Prop), C X R → ∀ ψ ∈ Ax, FrameValid R ψ)
-    (h : Derives Ax Γ φ) : Entails C Γ φ := by
-  obtain ⟨l, hl, hp⟩ := derives_iff.mp h
-  rw [entails_iff]
-  intro X R hC V w hΓ
-  have hs := (frameValid_iff R).mp (hp.frameValid (hAx X R hC)) V w
-  exact (sat_foldr_imp R V w l φ).mp hs fun ψ hψ => hΓ ψ (hl ψ hψ)
+    (h : Derives Ax Γ φ) : Entails C Γ φ :=
+  entails_iff.mpr fun X R hC V w hΓ => h.sat (hAx X R hC) V w hΓ
 
 /-- The formulas true at a world of a model form a maximal consistent set, for any extra axioms
-valid on the frame of the model: by soundness they do not derive `⊥`, and each formula or its
-negation is true there. -/
+valid on the frame of the model. -/
 theorem isMaxConsistent_setOf_sat {R : W → W → Prop} (hAx : ∀ ψ ∈ Ax, FrameValid R ψ)
-    (V : α → Set W) (w : W) : IsMaxConsistent Ax {φ | Sat R V w φ} := by
-  refine isMaxConsistent_iff.mpr
-    ⟨consistent_iff.mpr fun h => ?_, fun φ => (em (Sat R V w φ)).imp id fun h => ?_⟩
-  · obtain ⟨l, hl, hp⟩ := derives_iff.mp h
-    have hv := (frameValid_iff R).mp (hp.frameValid hAx) V w
-    exact not_sat_bot R V w ((sat_foldr_imp R V w l bot).mp hv hl)
-  · exact (sat_neg R V w φ).mpr h
+    (V : α → Set W) (w : W) : IsMaxConsistent Ax {φ | Sat R V w φ} :=
+  -- By soundness the set does not derive `⊥`, and each formula or its negation is true at `w`.
+  isMaxConsistent_iff.mpr
+    ⟨consistent_iff.mpr fun h => not_sat_bot R V w (h.sat hAx V w fun _ hψ => hψ),
+      fun φ => (em (Sat R V w φ)).imp id (sat_neg R V w φ).mpr⟩
 
 variable {R : W → W → Prop}
 

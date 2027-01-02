@@ -18,10 +18,11 @@ parameters behave. Throughout, `p` is a variable.
 
 * **Substitution instances need enough variables.** Over a type with the single variable `p`, the
   formula `□p → (□□p → □p)` is a tautological instance, its atoms being `□p` and `□□p`, but it is
-  not a substitution instance of a modal-free tautology: the source formula would have to send
-  `p` to both `□p` and `□□p`. So the hypothesis `[Infinite α]` of
-  `isTautology_iff_exists_propositionalSubst` cannot simply be dropped: the equivalence fails for
-  a one-element type of variables.
+  not a substitution instance of a modal-free tautology. A source `χ₁ → χ₂` forces `p ↦ □p`. If
+  `χ₂` is `p`, it also forces `p ↦ (□□p → □p)`, and if `χ₂` is an implication, it also forces
+  `p ↦ □□p`; either way `p` has two different images. The source `p` is no tautology. So the
+  hypothesis `[Infinite α]` of `isTautology_iff_exists_propositionalSubst` cannot simply be
+  dropped: the equivalence fails for a one-element type of variables.
 * **Degenerate Geach parameters.** The parameters `(0, 1, 0, 1)` give the schema D, `□φ → ◇φ`.
   The parameters `(0, 0, 0, 0)` give the formulas `φ → φ`, which are tautological instances, so
   adding them as axioms proves nothing new.
@@ -67,8 +68,9 @@ example : IsTautology (imp (box (var p)) (imp (box (box (var p))) (box (var p)))
   isTautology_iff.mpr fun v => by simp only [boolEval_imp, boolEval_box]; exact fun h _ => h
 
 -- If `p` is the only variable, it is not a substitution instance of a modal-free tautology. A
--- boxed formula in the target comes from a variable of the source, so a source `χ₁ → χ₂` would
--- send the only variable to both `□p` and `□□p`, and the remaining source `p` is no tautology.
+-- boxed formula in the target comes from a variable of the source, so a source `χ₁ → χ₂` sends
+-- the only variable to `□p`. If `χ₂` is that variable, it also sends it to `□□p → □p`, and if
+-- `χ₂` is an implication, it also sends it to `□□p`. The remaining source `p` is no tautology.
 example [Subsingleton α] : ¬∃ (χ : Formula α) (σ : α → Formula α), IsTautology χ ∧
     χ.PropositionalSubst σ (imp (box (var p)) (imp (box (box (var p))) (box (var p)))) := by
   rintro ⟨χ, σ, hχ, hs⟩
