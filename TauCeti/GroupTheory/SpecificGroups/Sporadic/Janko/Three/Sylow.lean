@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Basic
-import TauCeti.Data.Nat.Bit.Field
+import TauCeti.Data.List.Force
+import TauCeti.Data.Nat.Bitwise
 import TauCeti.GroupTheory.GroupAction.Closure
+import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 import TauCeti.GroupTheory.GroupAction.PrimePowerOrder
 import TauCeti.GroupTheory.Perm.InvariantRelation
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Transversal
@@ -32,13 +34,13 @@ the order of a group in the simplicity criterion
 
 An element of the model whose order is a power of `19` and that fixes a point is trivial. So a
 subgroup of order `19 ^ 2` would act freely, and `19 ^ 2` would divide the number `6156` of points
-(`MulAction.dvd_natCard_of_forall_eq_one_of_smul_eq`), which it does not.
+(`TauCeti.dvd_natCard_of_forall_eq_one_of_smul_eq`), which it does not.
 
 Let `h` be such an element. The model preserves a graph on the `6156` points in which every point
 has `85` neighbours. The neighbours of a point form `17` cliques of `5` points, and neighbours in
 different cliques are not adjacent. If `h` fixes a point, then it permutes the `17` cliques of
 neighbours of that point. As `17 < 19`, it maps each of them to itself, and as `5 < 19`, it fixes
-their points (`MulAction.smul_eq_of_rel_of_ncard_lt`). So `h` fixes the neighbours of every point
+their points (`Nat.Prime.smul_eq_of_rel_of_ncard_lt`). So `h` fixes the neighbours of every point
 that it fixes. The graph is connected, because the model is transitive and the point `0` is joined
 to its images under `J3.a` and `J3.b`; so `h` fixes all points.
 
@@ -214,22 +216,13 @@ private noncomputable def turn (x : ℕ) : ℕ :=
 private noncomputable def first (x : ℕ) : ℕ :=
   bImage^[3 - turn x] x
 
-/-- The list of the images under `g` of the entries of `l`. Each image is forced, so that the kernel
-keeps lists of numerals. -/
-private noncomputable def image (g : ℕ → ℕ) (l : List ℕ) : List ℕ :=
-  List.rec [] (fun y _ ih ↦ Nat.force (g y) fun z ↦ z :: ih) l
-
-/-- The bit mask of the images under `g` of the entries of `l`. -/
-private noncomputable def mask (g : ℕ → ℕ) (l : List ℕ) : ℕ :=
-  List.rec 0 (fun y _ ih ↦ Nat.lor ih (Nat.shiftLeft 1 (g y))) l
-
 /-- The neighbours of a first point `x` of an orbit under `b`, by recursion on the depth of the
 orbit: the point `p = a x` lies in the orbit before it in the tree, and the neighbours of `x` are
 the images under `a * b ^ turn p` of the neighbours of the first point of that orbit. -/
 private noncomputable def rowRec (n : ℕ) : ℕ → List ℕ :=
   Nat.rec (fun _ ↦ cliques.flatten) (fun _ ih x ↦ Nat.force (aImage x) fun p ↦
     Nat.force (turn p) fun i ↦ Nat.force (first p) fun r ↦
-      image (fun y ↦ aImage (bImage^[i] y)) (ih r)) n
+      List.mapForce (fun y ↦ aImage (bImage^[i] y)) (ih r)) n
 
 /-- The neighbours of the first point of the orbit of the point `x` under `b`. -/
 private noncomputable def row (x : ℕ) : List ℕ :=
@@ -237,7 +230,7 @@ private noncomputable def row (x : ℕ) : List ℕ :=
 
 /-- The bit mask of the images under `g` of the neighbours of the point `x`. -/
 private noncomputable def nbrMask (g : ℕ → ℕ) (x : ℕ) : ℕ :=
-  Nat.force (turn x) fun i ↦ mask (fun y ↦ g (bImage^[i] y)) (row x)
+  Nat.force (turn x) fun i ↦ List.bitMask (fun y ↦ g (bImage^[i] y)) (row x)
 
 /-- Whether the point `y = a x` is the first point of an orbit that follows the orbit of the point
 `x` in the tree. The neighbours of `y` are then the images under `a` of the neighbours of `x` by
@@ -268,56 +261,10 @@ private theorem certificate :
     ((List.range 6156).all fun x ↦ aCheck x && bCheck x) = true ∧
       (cliques.all fun C ↦ C.all fun y ↦ Nat.beq
         (Nat.land (Nat.lor (Nat.shiftLeft 1 y) (nbrMask (fun z ↦ z) y)) (nbrMask (fun z ↦ z) 0))
-        (mask (fun z ↦ z) C)) = true := by
+        (List.bitMask (fun z ↦ z) C)) = true := by
   decide +kernel
 
-/-! ### Images of the numbers of the points -/
-
-/-- The checks call `Nat.mod`, the function behind `%` on `ℕ`. -/
-private theorem natMod_eq (m n : ℕ) : Nat.mod m n = m % n := rfl
-
-private theorem aImage_lt (k : ℕ) : aImage k < 6156 := by
-  rw [aImage, Nat.force_eq, natMod_eq]
-  exact Nat.mod_lt _ (by norm_num)
-
-private theorem bImage_lt (k : ℕ) : bImage k < 6156 := by
-  rw [bImage, Nat.force_eq, natMod_eq]
-  exact Nat.mod_lt _ (by norm_num)
-
-private theorem aImage_aImage {k : ℕ} (hk : k < 6156) : aImage (aImage k) = k := by
-  have h := congrArg (fun σ : Equiv.Perm (Fin 6156) ↦ (σ ⟨k, hk⟩ : ℕ)) (pow_orderOf_eq_one a)
-  simpa only [orderOf_a, pow_two, Equiv.Perm.mul_apply, Equiv.Perm.one_apply, a_apply_val] using h
-
-private theorem iterate_three_bImage {k : ℕ} (hk : k < 6156) : bImage^[3] k = k := by
-  have h := congrArg (fun σ : Equiv.Perm (Fin 6156) ↦ (σ ⟨k, hk⟩ : ℕ)) (pow_orderOf_eq_one b)
-  simpa only [orderOf_b, pow_succ, pow_zero, one_mul, Equiv.Perm.mul_apply, Equiv.Perm.one_apply,
-    b_apply_val, Function.iterate_succ_apply, Function.iterate_zero_apply] using h
-
-/-- An exponent of `b` matters only modulo `3`. -/
-private theorem iterate_mod_three_bImage (i : ℕ) {k : ℕ} (hk : k < 6156) :
-    bImage^[i % 3] k = bImage^[i] k :=
-  Function.IsPeriodicPt.iterate_mod_apply (iterate_three_bImage hk) i
-
 /-! ### The neighbours of a point -/
-
-private theorem image_eq_map (g : ℕ → ℕ) (l : List ℕ) : image g l = l.map g := by
-  induction l with
-  | nil => rw [image, List.map_nil]
-  | cons y l ih =>
-    -- one step of the recursion that defines `image`
-    have h : image g (y :: l) = Nat.force (g y) fun z ↦ z :: image g l := by simp only [image]
-    rw [h, Nat.force_eq, ih, List.map_cons]
-
-private theorem testBit_mask (g : ℕ → ℕ) (l : List ℕ) (m : ℕ) :
-    (mask g l).testBit m = true ↔ ∃ y ∈ l, g y = m := by
-  induction l with
-  | nil => simp [mask]
-  | cons y l ih =>
-    -- one step of the recursion that defines `mask`
-    have h : mask g (y :: l) = mask g l ||| 1 <<< g y := by
-      simp only [mask, Nat.lor_eq, Nat.shiftLeft_eq']
-    rw [h, Nat.testBit_or, Bool.or_eq_true, ih, Nat.one_shiftLeft, Nat.testBit_two_pow,
-      decide_eq_true_eq, List.exists_mem_cons_iff, or_comm]
 
 /-- The numbers of the neighbours of the point `x`. -/
 private noncomputable def nbr (x : ℕ) : List ℕ :=
@@ -328,7 +275,8 @@ private theorem mem_nbr {x m : ℕ} : m ∈ nbr x ↔ ∃ y ∈ row x, bImage^[t
 
 private theorem testBit_nbrMask (g : ℕ → ℕ) (x m : ℕ) :
     (nbrMask g x).testBit m = true ↔ ∃ y ∈ nbr x, g y = m := by
-  simp only [nbrMask, Nat.force_eq, testBit_mask, nbr, List.mem_map, exists_exists_and_eq_and]
+  simp only [nbrMask, Nat.force_eq, List.testBit_bitMask, nbr, List.mem_map,
+    exists_exists_and_eq_and]
 
 private theorem testBit_nbrMask_id (x m : ℕ) :
     (nbrMask (fun z ↦ z) x).testBit m = true ↔ m ∈ nbr x := by
@@ -342,7 +290,7 @@ private theorem rowRec_zero (x : ℕ) : rowRec 0 x = cliques.flatten := by
 
 private theorem rowRec_succ (n x : ℕ) : rowRec (n + 1) x =
     (rowRec n (first (aImage x))).map fun y ↦ aImage (bImage^[turn (aImage x)] y) := by
-  rw [← image_eq_map]
+  rw [← List.mapForce_eq_map]
   simp only [rowRec, Nat.force_eq]
 
 private theorem lt_of_mem_rowRec {n x y : ℕ} (h : y ∈ rowRec n x) : y < 6156 := by
@@ -371,8 +319,7 @@ private theorem nbr_aImage {x : Fin 6156} (h : isStep x (aImage x) = true) :
   rw [isStep, Bool.and_eq_true, Nat.beq_eq, Nat.beq_eq] at h
   have hfirst : first (aImage x) = aImage x := by
     rw [first, h.1, Nat.sub_zero, iterate_three_bImage (aImage_lt x)]
-  rw [nbr, row_eq, h.1, h.2, hfirst, rowRec_succ, aImage_aImage x.isLt, Function.iterate_zero,
-    List.map_id, nbr, row_eq, List.map_map, Function.comp_def]
+  simp [nbr, row_eq, h.1, h.2, hfirst, rowRec_succ, aImage_aImage x.isLt, Function.comp_def]
 
 /-- Since `a` is an involution, it is enough to compare the neighbours of `x` and of `a x` at one of
 the two points. -/
@@ -412,9 +359,9 @@ private theorem bImage_mem_nbr {x y : ℕ} (hx : x < 6156) (hy : y ∈ nbr x) :
   obtain ⟨hturn, hdepth⟩ | h := h
   · obtain ⟨z, hz, rfl⟩ := mem_nbr.mp hy
     have hlt : z < 6156 := lt_of_mem_rowRec (row_eq x ▸ hz)
-    rw [natMod_eq, Nat.succ_eq_add_one] at hturn
+    replace hturn : turn (bImage x) = (turn x + 1) % 3 := hturn
     have h4 : turn x < 4 := by
-      rw [turn, Nat.force_eq, natMod_eq]
+      rw [turn, Nat.force_eq]
       exact Nat.mod_lt _ (by norm_num)
     -- both points lie in one orbit under `b`
     have hfirst : first (bImage x) = first x := by
@@ -466,11 +413,12 @@ private theorem exists_clique {y : Fin 6156} (hy : adj 0 y) :
   refine ⟨C, hC, fun z ↦ ?_⟩
   have h := Nat.eq_of_beq_eq_true
     (List.all_eq_true.mp (List.all_eq_true.mp certificate.2 C hC) y hyC)
-  have hz : (z : ℕ) ∈ C ↔ (mask (fun z ↦ z) C).testBit z = true := by
-    rw [testBit_mask, exists_eq_right]
-  rw [adj, adj, Fin.val_zero, hz, ← h, Nat.land_eq, Nat.lor_eq, Nat.shiftLeft_eq', Nat.testBit_and,
-    Nat.testBit_or, Bool.and_eq_true, Bool.or_eq_true, testBit_nbrMask_id, testBit_nbrMask_id,
-    Nat.one_shiftLeft, Nat.testBit_two_pow, decide_eq_true_eq, and_comm, Fin.ext_iff, eq_comm]
+  have hz : (z : ℕ) ∈ C ↔ (List.bitMask (fun z ↦ z) C).testBit z = true := by simp
+  rw [hz, ← h]
+  simp only [adj, Fin.val_zero, Fin.ext_iff, Nat.land_eq, Nat.lor_eq, Nat.shiftLeft_eq',
+    Nat.one_shiftLeft, Nat.testBit_and, Nat.testBit_or, Nat.testBit_two_pow, Bool.and_eq_true,
+    Bool.or_eq_true, decide_eq_true_eq, testBit_nbrMask_id, eq_comm (a := (z : ℕ))]
+  exact and_comm
 
 /-- The neighbours of the point `0` form fewer than `19` cliques, and each has fewer than `19`
 points. -/
@@ -510,29 +458,21 @@ private theorem exists_apply_zero_eq (x : Fin 6156) : ∃ g ∈ J3, g 0 = x := b
   exact ⟨g, hg, by rwa [Subgroup.mk_smul, Equiv.Perm.smul_def] at h⟩
 
 /-- The graph is connected: paths lead from the point `0` to its images under `a` and `b`, hence to
-its images under all products of them, and the model is transitive. -/
+all points of its orbit, and the model is transitive. -/
 private theorem reflTransGen_adj (x y : Fin 6156) : Relation.ReflTransGen adj x y := by
   have hlift {g : Equiv.Perm (Fin 6156)} (hg : g ∈ J3) {x y : Fin 6156}
       (h : Relation.ReflTransGen adj x y) : Relation.ReflTransGen adj (g x) (g y) :=
     h.lift g fun x y ↦ (adj_apply hg x y).mpr
-  have hJ3 : J3.toSubmonoid = Submonoid.closure {a, b} := by
-    rw [J3_def, Subgroup.closure_toSubmonoid_of_finite]
-  have h0 {g : Equiv.Perm (Fin 6156)} (hg : g ∈ J3) : Relation.ReflTransGen adj 0 (g 0) := by
-    rw [← Subgroup.mem_toSubmonoid, hJ3] at hg
-    induction hg using Submonoid.closure_induction with
-    | mem g hg =>
-      obtain rfl | rfl := hg
-      · exact .tail (.single adj_zero_and_adj.1.1) adj_zero_and_adj.1.2
-      · exact .tail (.single adj_zero_and_adj.2.1) adj_zero_and_adj.2.2
-    | one => rw [Equiv.Perm.one_apply]
-    | mul g g' hg _ ih ih' =>
-      rw [← hJ3, Subgroup.mem_toSubmonoid] at hg
-      rw [Equiv.Perm.mul_apply]
-      exact ih.trans (hlift hg ih')
+  have h0 : MulAction.orbit J3 0 ⊆ {z | Relation.ReflTransGen adj 0 z} := by
+    rw [J3_def]
+    refine MulAction.orbit_closure_subset_of_finite (Set.toFinite _) .refl ?_
+    rintro _ (rfl | rfl) z hz
+    · exact .trans (.tail (.single adj_zero_and_adj.1.1) adj_zero_and_adj.1.2) (hlift a_mem hz)
+    · exact .trans (.tail (.single adj_zero_and_adj.2.1) adj_zero_and_adj.2.2) (hlift b_mem hz)
+  rw [MulAction.orbit_eq_univ] at h0
   obtain ⟨g, hg, rfl⟩ := exists_apply_zero_eq x
-  obtain ⟨g', hg', h⟩ := exists_apply_zero_eq (g⁻¹ y)
-  obtain rfl : g (g' 0) = y := Equiv.Perm.eq_inv_iff_eq.mp h
-  exact hlift hg (h0 hg')
+  have h := hlift hg (h0 (Set.mem_univ (g⁻¹ y)))
+  rwa [← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply] at h
 
 /-- An element of the model of `19`-power order that fixes a point is trivial: it fixes the
 neighbours of every point that it fixes, and the graph is connected. -/
@@ -546,7 +486,7 @@ private theorem eq_one_of_apply_eq {h : Equiv.Perm (Fin 6156)} (hh : h ∈ J3) {
     obtain ⟨g, hg, rfl⟩ := exists_apply_zero_eq y
     obtain ⟨z, rfl⟩ := g.surjective z
     have h1 : (g⁻¹ * h * g⁻¹⁻¹) • z = z :=
-      MulAction.smul_eq_of_rel_of_ncard_lt (n := n) (by decide : Nat.Prime 19)
+      Nat.Prime.smul_eq_of_rel_of_ncard_lt (n := n) (by decide : Nat.Prime 19)
         (by rw [conj_pow, hn, mul_one, mul_inv_cancel])
         (by simpa only [Equiv.Perm.smul_def] using
           adj_apply (mul_mem (mul_mem (inv_mem hg) hh) (inv_mem (inv_mem hg))))
@@ -563,7 +503,7 @@ end J3
 group: otherwise it would divide the number `6156 = 19 * 324` of points. -/
 theorem not_nineteen_sq_dvd_natCard_J3 : ¬ 19 ^ 2 ∣ Nat.card J3 := by
   intro h
-  have h1 := MulAction.dvd_natCard_of_forall_eq_one_of_smul_eq (X := Fin 6156)
+  have h1 := dvd_natCard_of_forall_eq_one_of_smul_eq (X := Fin 6156)
     (fun g x hg hgx ↦ Subtype.ext (J3.eq_one_of_apply_eq g.property (n := 2)
       (by rw [← Subgroup.coe_pow, hg, Subgroup.coe_one])
       (by rwa [Subgroup.smul_def, Equiv.Perm.smul_def] at hgx))) h

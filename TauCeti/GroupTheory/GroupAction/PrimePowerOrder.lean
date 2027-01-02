@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.GroupAction.Defs
-import Mathlib.Algebra.Group.Pointwise.Set.Basic
 import Mathlib.GroupTheory.GroupAction.Period
 import Mathlib.GroupTheory.Sylow
 import TauCeti.Dynamics.PeriodicPts.Finite
@@ -26,28 +25,32 @@ fewer than `p` points, then it fixes the neighbours of that point if it fixes th
 
 ## Main results
 
-* `MulAction.smul_eq_of_ncard_lt`: an element of `p`-power order fixes every point of an invariant
-  finite set with fewer than `p` points.
-* `MulAction.smul_eq_of_rel_of_ncard_lt`: an element of `p`-power order that preserves a relation
+* `Nat.Prime.smul_eq_of_ncard_lt`: if `g ^ p ^ n` fixes a point of a finite set with fewer than `p`
+  points that `g` maps into itself, then `g` fixes that point.
+* `Nat.Prime.smul_eq_of_rel_of_ncard_lt`: an element of `p`-power order that preserves a relation
   and fixes a point `x` with finitely many neighbours fixes a neighbour `y` of `x`, if the closed
   neighbourhoods among the neighbours of `x` are fewer than `p` sets, and that of `y` has fewer
   than `p` points.
-* `MulAction.dvd_natCard_of_forall_eq_one_of_smul_eq`: in a finite group, if every element `g` with
+* `TauCeti.dvd_natCard_of_forall_eq_one_of_smul_eq`: in a finite group, if every element `g` with
   `g ^ n = 1` that fixes a point is trivial, and `n` divides the order of the group, then `n`
   divides the number of points.
 -/
 
 public section
 
-namespace MulAction
+open MulAction
 
-/-- An element `g` with `g ^ p ^ n = 1` for a prime `p` fixes every point of a finite set that it
-maps into itself and that has fewer than `p` points. -/
-theorem smul_eq_of_ncard_lt {M X : Type*} [Monoid M] [MulAction M X] {p n : ℕ} (hp : p.Prime)
-    {g : M} (hg : g ^ p ^ n = 1) {T : Set X} (hT : T.Finite) (hgT : ∀ x ∈ T, g • x ∈ T)
-    (hcard : T.ncard < p) {x : X} (hx : x ∈ T) : g • x = x := by
+namespace Nat.Prime
+
+variable {M X : Type*} [Monoid M] [MulAction M X]
+
+/-- Let `g` map a finite set with fewer than `p` points into itself, for a prime `p`. If `g ^ p ^ n`
+fixes a point of the set, then so does `g`. -/
+theorem smul_eq_of_ncard_lt {p n : ℕ} (hp : p.Prime) {g : M} {x : X} (hg : g ^ p ^ n • x = x)
+    {T : Set X} (hT : T.Finite) (hgT : ∀ x ∈ T, g • x ∈ T) (hcard : T.ncard < p) (hx : x ∈ T) :
+    g • x = x := by
   have hle : period g x ≤ T.ncard := Set.MapsTo.minimalPeriod_le_ncard hgT hT hx
-  have hdvd : period g x ∣ p ^ n := pow_smul_eq_iff_period_dvd.mp (by rw [hg, one_smul])
+  have hdvd : period g x ∣ p ^ n := pow_smul_eq_iff_period_dvd.mp hg
   obtain ⟨k, -, hk⟩ := (Nat.dvd_prime_pow hp).mp hdvd
   obtain rfl : k = 0 := by
     by_contra h0
@@ -61,12 +64,15 @@ neighbourhood of `y` among them consists of `y` and the neighbours `z` of `x` wi
 neighbours of `x` form disjoint cliques, these sets are the cliques. If there are fewer than `p`
 such sets, and that of `y` has fewer than `p` points, then `g` fixes `y`: it permutes the sets, so
 it maps each of them to itself, and then it fixes the points of the set of `y`. -/
-theorem smul_eq_of_rel_of_ncard_lt {G X : Type*} [Group G] [MulAction G X]
-    {R : X → X → Prop} {p n : ℕ} (hp : p.Prime) {g : G} (hg : g ^ p ^ n = 1)
-    (hR : ∀ x y, R (g • x) (g • y) ↔ R x y) {x : X} (hx : g • x = x)
+theorem smul_eq_of_rel_of_ncard_lt {R : X → X → Prop} {p n : ℕ} (hp : p.Prime) {g : M}
+    (hg : g ^ p ^ n = 1) (hR : ∀ x y, R (g • x) (g • y) ↔ R x y) {x : X} (hx : g • x = x)
     (hfin : {y | R x y}.Finite)
     (hcliques : ((fun y ↦ {z | R x z ∧ (z = y ∨ R y z)}) '' {y | R x y}).ncard < p)
     {y : X} (hy : R x y) (hclique : {z | R x z ∧ (z = y ∨ R y z)}.ncard < p) : g • y = y := by
+  -- a power of `g` is `1`, so `g` is a unit, and it acts by a permutation of the points
+  obtain ⟨g, rfl⟩ := IsUnit.of_pow_eq_one hg (pow_ne_zero n hp.ne_zero)
+  simp only [← Units.smul_def] at hR hx ⊢
+  replace hg : g ^ p ^ n = 1 := Units.ext (by rwa [Units.val_pow_eq_pow_val])
   have hRx (z : X) : R x (g • z) ↔ R x z := by simpa only [hx] using hR x z
   let T (y : X) : Set X := {z | R x z ∧ (z = y ∨ R y z)}
   have hT (y : X) : g • T y = T (g • y) := by
@@ -74,11 +80,15 @@ theorem smul_eq_of_rel_of_ncard_lt {G X : Type*} [Group G] [MulAction G X]
     obtain ⟨z, rfl⟩ := MulAction.surjective g z
     simp only [Set.smul_mem_smul_set_iff, T, Set.mem_ofPred_eq, hRx, hR, smul_left_cancel_iff]
   have hfix : g • T y = T y :=
-    smul_eq_of_ncard_lt hp hg (hfin.image T)
+    hp.smul_eq_of_ncard_lt (by rw [hg, one_smul]) (hfin.image T)
       (by rintro _ ⟨y, hy, rfl⟩; exact ⟨g • y, (hRx y).mpr hy, (hT y).symm⟩) hcliques ⟨y, hy, rfl⟩
   have hTy : (T y).Finite := hfin.subset fun _ h ↦ h.1
-  exact smul_eq_of_ncard_lt hp hg hTy
+  exact hp.smul_eq_of_ncard_lt (by rw [hg, one_smul]) hTy
     (fun z hz ↦ hfix ▸ Set.smul_mem_smul_set hz) hclique ⟨hy, .inl rfl⟩
+
+end Nat.Prime
+
+namespace TauCeti
 
 /-- In a finite group, if every element `g` with `g ^ n = 1` that fixes a point is trivial, and `n`
 divides the order of the group, then `n` divides the number of points: a subgroup of prime-power
@@ -97,4 +107,4 @@ theorem dvd_natCard_of_forall_eq_one_of_smul_eq {G X : Type*} [Group G] [Finite 
       (by rwa [Subgroup.smul_def] at hgx))
   exact hK ▸ natCard_dvd_natCard_of_isCancelSMul
 
-end MulAction
+end TauCeti

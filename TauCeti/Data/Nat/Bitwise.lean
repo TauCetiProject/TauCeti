@@ -37,7 +37,8 @@ fewer reduction steps than `Nat.testBit`; `Nat.land_one_shiftRight` and
 `Nat.beq_land_one_shiftRight_zero` turn that spelling back into `Nat.testBit`. In the same way a
 mask can be accumulated over the numbers below `n` by `Nat.rec` with the operations `Nat.lor` and
 `Nat.land` themselves; `Nat.testBit_rec_lor` and `Nat.testBit_rec_land` read the bits of the
-result.
+result. `List.bitMask g l` is the mask of the values of `g` on a list `l`, accumulated by `List.rec`
+in the same form; `List.testBit_bitMask` says that its bits are these values.
 
 A natural number is nonzero exactly when one of its bits is set (`Nat.ne_zero_iff_exists_testBit`),
 which reads a test that a mask is nonzero as the existence of a point of the set it encodes;
@@ -259,3 +260,34 @@ theorem testBit_rec_land (f : ℕ → ℕ) (a n m : ℕ) :
     rw [Nat.land_eq, testBit_and, Bool.and_eq_true, ih, Nat.forall_lt_succ_right, and_assoc]
 
 end Nat
+
+namespace List
+
+variable {α : Type*}
+
+/-- **The mask of the values of `g` on the list `l`**: the natural number whose set bits are the
+numbers `g y` for `y ∈ l` (`List.testBit_bitMask`). It is written with `List.rec` and the operations
+`Nat.lor` and `Nat.shiftLeft` themselves, which costs the kernel few reduction steps. -/
+@[expose]
+def bitMask (g : α → ℕ) (l : List α) : ℕ :=
+  List.rec 0 (fun y _ ih ↦ Nat.lor ih (Nat.shiftLeft 1 (g y))) l
+
+@[simp]
+theorem bitMask_nil (g : α → ℕ) : bitMask g [] = 0 := by
+  rw [bitMask]
+
+@[simp]
+theorem bitMask_cons (g : α → ℕ) (y : α) (l : List α) :
+    bitMask g (y :: l) = bitMask g l ||| 1 <<< g y := by
+  simp only [bitMask, Nat.lor_eq, Nat.shiftLeft_eq']
+
+/-- A bit of the mask of the values of `g` on a list is set exactly when it is one of these
+values. -/
+@[simp]
+theorem testBit_bitMask (g : α → ℕ) (l : List α) (m : ℕ) :
+    (bitMask g l).testBit m = true ↔ ∃ y ∈ l, g y = m := by
+  induction l with
+  | nil => simp
+  | cons y l ih => simp [ih, Nat.one_shiftLeft, Nat.testBit_two_pow, or_comm]
+
+end List
