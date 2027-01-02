@@ -30,6 +30,8 @@ section; its kernel is `I` (`TwoSidedIdeal.ker_ringCon_mk'`).
 
 ## Main definitions
 
+* `TauCeti.idealAlgebraicK1.equivKer`: for a ring homomorphism `f : R →+* S` with a section, the
+  isomorphism of `K₁(R, ker f)` with the kernel of `K₁(R) → K₁(S)`.
 * `TauCeti.AlgebraicK1.equivProdIdealAlgebraicK1`: for a ring homomorphism `f` with a section `s`,
   the splitting `K₁(R) ≃* K₁(S) × K₁(R, ker f)`.
 
@@ -92,6 +94,27 @@ theorem toAlgebraicK1_injective_of_comp_eq_id (hs : f.comp s = RingHom.id S) :
   rw [mk_eq_one_iff, ← elementarySubgroup_inf_congruenceSubgroup_ker hs]
   exact ⟨hx, g.property⟩
 
+/-- For a ring homomorphism `f` with a section `s`, the forgetful map identifies `K₁(R, ker f)` with
+the kernel of `K₁(R) → K₁(S)`. -/
+def equivKer (hs : f.comp s = RingHom.id S) :
+    idealAlgebraicK1 (ker f) ≃* (AlgebraicK1.map f).ker :=
+  (MonoidHom.ofInjective (toAlgebraicK1_injective_of_comp_eq_id hs)).trans
+    (MulEquiv.subgroupCongr (mulExact_toAlgebraicK1_map
+      (Function.LeftInverse.surjective (f := f) (RingHom.congr_fun hs))).monoidHom_ker_eq).symm
+
+/-- The isomorphism from `K₁(R, ker f)` to the kernel of `K₁(R) → K₁(S)` is the forgetful map. -/
+@[simp]
+theorem coe_equivKer_apply (hs : f.comp s = RingHom.id S) (x : idealAlgebraicK1 (ker f)) :
+    (equivKer hs x : AlgebraicK1 R) = toAlgebraicK1 (ker f) x :=
+  (rfl)
+
+/-- The forgetful map recovers an element of the kernel of `K₁(R) → K₁(S)` from the corresponding
+class of `K₁(R, ker f)`. -/
+@[simp]
+theorem toAlgebraicK1_equivKer_symm_apply (hs : f.comp s = RingHom.id S)
+    (x : (AlgebraicK1.map f).ker) : toAlgebraicK1 (ker f) ((equivKer hs).symm x) = x := by
+  rw [← coe_equivKer_apply hs, MulEquiv.apply_symm_apply]
+
 end idealAlgebraicK1
 
 namespace AlgebraicK1
@@ -103,12 +126,10 @@ section `s`, `K₁(R)` is the product of `K₁(S)` and `K₁(R, ker f)`: the inv
 `s(y) · z`. -/
 def equivProdIdealAlgebraicK1 : AlgebraicK1 R ≃* AlgebraicK1 S × idealAlgebraicK1 (ker f) :=
   -- Split along the section `map s` of `map f`, then identify the kernel of `map f` with
-  -- `K₁(R, ker f)`: the forgetful map is injective, and its image is that kernel by exactness.
+  -- `K₁(R, ker f)`.
   ((map f).mulEquivKerProdOfRightInverse (map s) (map_map_of_comp_eq_id hs)
-    fun _ _ ↦ Commute.all _ _).trans <| MulEquiv.prodComm.trans <| .prodCongr (.refl _) <|
-      (MulEquiv.subgroupCongr (idealAlgebraicK1.mulExact_toAlgebraicK1_map
-        (Function.LeftInverse.surjective (f := f) (RingHom.congr_fun hs))).monoidHom_ker_eq).trans
-        (MonoidHom.ofInjective (idealAlgebraicK1.toAlgebraicK1_injective_of_comp_eq_id hs)).symm
+    fun _ _ ↦ Commute.all _ _).trans <| MulEquiv.prodComm.trans <|
+      .prodCongr (.refl _) (idealAlgebraicK1.equivKer hs).symm
 
 /-- The inverse of the splitting sends `(y, z)` to `s(y) · z`. -/
 @[simp]
@@ -116,7 +137,7 @@ theorem equivProdIdealAlgebraicK1_symm_apply (p : AlgebraicK1 S × idealAlgebrai
     (equivProdIdealAlgebraicK1 hs).symm p =
       map s p.1 * idealAlgebraicK1.toAlgebraicK1 (ker f) p.2 := by
   rw [mul_comm]
-  simp [equivProdIdealAlgebraicK1, MulEquiv.prodCongr, MonoidHom.ofInjective_apply]
+  simp [equivProdIdealAlgebraicK1, MulEquiv.prodCongr]
 
 /-- The first component of the splitting is the map `K₁(R) → K₁(S)` induced by `f`. -/
 @[simp]

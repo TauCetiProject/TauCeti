@@ -8,11 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.NK1
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
-import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
+import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!
 # Operators on `NK₁` defined by matrices
@@ -181,7 +181,7 @@ theorem coe_matrixOperator_ofNilpotent (f : Matrix κ κ R) {ν : Matrix ι ι A
 theorem matrixOperator_eq_of_charpolyRev_eq {μ : Type*} [Fintype μ] [DecidableEq μ] [Nonempty μ]
     {f : Matrix κ κ R} {g : Matrix μ μ R} (h : f.charpolyRev = g.charpolyRev) :
     matrixOperator A f = matrixOperator A g := by
-  refine hom_ext fun n ν hν ↦ Subtype.ext ?_
+  ext n ν hν : 2
   obtain ⟨u, hu⟩ := isUnit_aeval_of_isNilpotent (Matrix.isNilpotent_map_monomial_iff.2 hν)
     (f.coeff_charpolyRev_zero ▸ isUnit_one)
   rw [coe_matrixOperator_ofNilpotent f hν hu, coe_matrixOperator_ofNilpotent g hν (h ▸ hu)]
@@ -216,7 +216,7 @@ theorem matrixOperator_one (x : algebraicNK1 A) :
 /-- The zero matrix acts trivially on `NK₁(A)`. -/
 @[simp]
 theorem matrixOperator_zero : matrixOperator A (0 : Matrix κ κ R) = 1 := by
-  refine hom_ext fun n ν hν ↦ Subtype.ext ?_
+  ext n ν hν : 2
   rw [coe_matrixOperator_ofNilpotent 0 hν (u := 1) (by simp), map_one, _root_.one_apply,
     OneMemClass.coe_one]
 
@@ -226,8 +226,8 @@ blocks. -/
 theorem matrixOperator_fromBlocks_zero₂₁ {μ : Type*} [Fintype μ] [DecidableEq μ] [Nonempty μ]
     (f : Matrix κ κ R) (Y : Matrix κ μ R) (g : Matrix μ μ R) :
     matrixOperator A (fromBlocks f Y 0 g) = matrixOperator A f * matrixOperator A g := by
-  refine hom_ext fun n ν hν ↦ Subtype.ext ?_
-  have hN := Matrix.isNilpotent_map_monomial_iff.2 hν
+  ext n ν hν : 2
+  have hN := Matrix.isNilpotent_map_monomial_iff (d := 1).2 hν
   obtain ⟨u, hu⟩ := isUnit_aeval_of_isNilpotent hN (f.coeff_charpolyRev_zero ▸ isUnit_one)
   obtain ⟨v, hv⟩ := isUnit_aeval_of_isNilpotent hN (g.coeff_charpolyRev_zero ▸ isUnit_one)
   rw [_root_.mul_apply, Subgroup.coe_mul, coe_matrixOperator_ofNilpotent f hν hu,

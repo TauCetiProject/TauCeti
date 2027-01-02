@@ -163,10 +163,10 @@ theorem kroneckerMap_smul_mul_mul {R A l m n l' m' n' : Type*} [Semiring R]
     (Q : Matrix m' n' R) :
     kroneckerMap (fun a r ↦ r • a) (M * N) (P * Q) =
       kroneckerMap (fun a r ↦ r • a) M P * kroneckerMap (fun a r ↦ r • a) N Q := by
-  ext ⟨i, i'⟩ ⟨j, j'⟩
-  simp only [Matrix.mul_apply, kroneckerMap_apply, Fintype.sum_prod_type, Finset.sum_smul_sum,
-    smul_mul_smul_comm]
-  exact Finset.sum_comm
+  let f : A →ₗ[ℕ] R →ₗ[ℕ] A := LinearMap.mk₂ ℕ (fun a r ↦ r • a) (fun a b r ↦ smul_add r a b)
+    (fun c a r ↦ smul_comm r c a) (fun a r s ↦ add_smul r s a) (fun c a r ↦ smul_assoc c r a)
+  simpa [f] using
+    kroneckerMapBilinear_mul_mul f (fun a b r s ↦ (smul_mul_smul_comm r a s b).symm) M N P Q
 
 /-- Powers of the Kronecker product of a square matrix over an algebra with a square matrix of
 scalars are computed factorwise. -/

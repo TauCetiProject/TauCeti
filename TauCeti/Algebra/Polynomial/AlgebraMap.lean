@@ -15,7 +15,6 @@ public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Divisibility.Hom
@@ -63,8 +62,7 @@ evaluating `(1 - C a * X) ^ n` at `w` gives `(1 - a • w) ^ n`
 at `B` gives `r(v • (B - 1))` (`Polynomial.aeval_map_comp_C_mul_X_sub_one`).
 
 If `q(x) = 0` and `q` is coprime to `p`, a Bézout relation `a * q + b * p = 1` evaluated at `x`
-shows that `p(x)` is a unit (`Polynomial.isUnit_aeval_of_isCoprime`). If `x` is nilpotent, it
-suffices that `p(0)` is a unit (`Polynomial.isUnit_aeval_of_isNilpotent`). A product evaluation
+shows that `p(x)` is a unit (`Polynomial.isUnit_aeval_of_isCoprime`), and a product evaluation
 `aeval x (p * q)` is a unit if and only if both factor evaluations are units
 (`Polynomial.isUnit_aeval_mul_iff`). If `(A * B)(x) = 0` and
 `u * A + v * B = 1`, then `(v * B)(x)` is idempotent
@@ -315,19 +313,6 @@ theorem isIdempotentElem_aeval_mul_of_add_eq_one {A B u v : R[X]} (huv : u * A +
   refine (IsIdempotentElem.of_mul_add (b := aeval x (u * A)) ?_ ?_).1
   · rw [← map_mul, hvBuA, map_mul, hx, mul_zero]
   · rw [← map_add, add_comm, huv, map_one]
-
-/-- A polynomial with invertible constant coefficient takes invertible values at nilpotent
-elements. -/
-theorem isUnit_aeval_of_isNilpotent {R S : Type*} [CommSemiring R] [Ring S] [Algebra R S] {x : S}
-    (hx : IsNilpotent x) {p : R[X]} (hp : IsUnit (p.coeff 0)) : IsUnit (aeval x p) := by
-  have hcomm : Commute x (aeval x p.divX) := by
-    simpa using (Commute.all (X : R[X]) p.divX).map (aeval x)
-  have h : aeval x p = algebraMap R S (p.coeff 0) + x * aeval x p.divX := by
-    have h := congrArg (aeval x) (X_mul_divX_add p).symm
-    rwa [map_add, map_mul, aeval_X, aeval_C, add_comm] at h
-  rw [h]
-  exact (hcomm.isNilpotent_mul_right hx).isUnit_add_left_of_commute (hp.map _)
-    (Algebra.commutes _ _).symm
 
 end Bezout
 

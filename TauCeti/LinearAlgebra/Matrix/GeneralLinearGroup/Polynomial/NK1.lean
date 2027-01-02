@@ -86,17 +86,14 @@ variable (A) in
 constant coefficient. The isomorphism is the forgetful map `K₁(A[X], I) → K₁(A[X])`. -/
 def idealAlgebraicK1Equiv :
     idealAlgebraicK1 (TwoSidedIdeal.ker (constantCoeff (R := A))) ≃* algebraicNK1 A :=
-  (MonoidHom.ofInjective (idealAlgebraicK1.toAlgebraicK1_injective_of_comp_eq_id
-    (s := Polynomial.C) (RingHom.ext fun _ ↦ by simp))).trans
-      (MulEquiv.subgroupCongr (idealAlgebraicK1.mulExact_toAlgebraicK1_map
-        fun a ↦ ⟨Polynomial.C a, by simp⟩).monoidHom_ker_eq.symm)
+  idealAlgebraicK1.equivKer (s := Polynomial.C) (RingHom.ext fun _ ↦ by simp)
 
 /-- The isomorphism from relative `K₁` to `NK₁(A)` is the forgetful map. -/
 @[simp]
 theorem coe_idealAlgebraicK1Equiv_apply
     (x : idealAlgebraicK1 (TwoSidedIdeal.ker (constantCoeff (R := A)))) :
     (idealAlgebraicK1Equiv A x : AlgebraicK1 A[X]) = idealAlgebraicK1.toAlgebraicK1 _ x :=
-  (rfl)
+  idealAlgebraicK1.coe_equivKer_apply _ x
 
 /-- The forgetful map recovers a class of `NK₁(A)` from the corresponding class of relative
 `K₁`. -/
@@ -263,6 +260,7 @@ theorem exists_ofNilpotent_eq (x : algebraicNK1 A) :
   rw [coe_ofNilpotent _ hν, AlgebraicK1.mkOfFintype_fin, map_mul, map_inv, hc, inv_one, one_mul, h]
 
 /-- Homomorphisms out of `NK₁(A)` are determined by their values on the symbols `[1 - νX]`. -/
+@[ext high]
 theorem hom_ext {G : Type*} [MulOneClass G] {f g : algebraicNK1 A →* G}
     (h : ∀ (n : ℕ) (ν : Matrix (Fin n) (Fin n) A) (hν : IsNilpotent ν),
       f (ofNilpotent ν hν) = g (ofNilpotent ν hν)) : f = g := by

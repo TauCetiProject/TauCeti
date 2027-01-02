@@ -8,10 +8,10 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.MatrixOperator
 public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 public import TauCeti.RingTheory.WittVector.Big.Teichmuller
-import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
+import TauCeti.RingTheory.Polynomial.Nilpotent
 import TauCeti.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.WittVector.Big.PowerSeries
 
@@ -113,7 +113,7 @@ private theorem factor_ofNilpotent_eq_one {ν : Matrix ι ι A} (hν : IsNilpote
     (by simp [pow_eq_zero_of_le (Nat.le_succ_of_le hm) hn]), map_one, OneMemClass.coe_one]
 
 private theorem factor_zero (m : ℕ) : factor A m (0 : R) = 1 := by
-  refine hom_ext fun k ν hν ↦ Subtype.ext ?_
+  ext k ν hν : 2
   rw [coe_factor_ofNilpotent m 0 hν (u := 1) (by simp), map_one, _root_.one_apply,
     OneMemClass.coe_one]
 
@@ -174,7 +174,7 @@ private theorem coe_wittOperator_ofNilpotent (x : BigWittVector ⊤ R) {ν : Mat
 
 private theorem wittOperator_add (x y : BigWittVector ⊤ R) :
     wittOperator A (x + y) = wittOperator A x * wittOperator A y := by
-  refine hom_ext fun k ν hν ↦ Subtype.ext ?_
+  ext k ν hν : 2
   obtain ⟨n, hn⟩ := Matrix.isNilpotent_map_monomial_iff.2 hν
   have hunit (z : BigWittVector ⊤ R) : IsUnit (PowerSeries.aevalOfPowEqZero _ hn
       (PowerSeries.tprodOneSubCMulXPow z.coeff)) :=

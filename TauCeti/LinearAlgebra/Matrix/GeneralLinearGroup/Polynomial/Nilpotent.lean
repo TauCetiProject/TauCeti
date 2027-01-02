@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 import Mathlib.RingTheory.KrullDimension.Basic
-import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal.Determinant
+import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!
 # Polynomial matrices at a nilpotent element, in `K₁`
