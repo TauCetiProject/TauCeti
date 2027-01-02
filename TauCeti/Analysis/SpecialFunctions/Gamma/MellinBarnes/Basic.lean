@@ -62,10 +62,10 @@ sequences (`max (-Re a, -Re b) < σ < min (Re c, Re d)`).
   `s` with `0 < Re s < Re a` and equals `Γ(s) Γ(a - s) / Γ(a)` there.
 * `Complex.integrableOn_cpow_mul_one_add_cpow_neg`, `Complex.integral_cpow_mul_one_add_cpow_neg`:
   the same Beta integral as an integrable function and a set integral on `(0, ∞)`.
-* `integrableOn_norm_cpow_mul_one_add_cpow_mul_rpow`: integrability of the weighted beta norm
-  for a real scale.
-* `integral_cpow_mul_one_add_cpow_mul_mul_one_add_cpow_neg`: the weighted second-kind beta
-  integral for a complex scale.
+* `Complex.integrableOn_norm_cpow_mul_one_add_cpow_mul_rpow`: integrability of the beta
+  amplitude norm times a power of a real scale.
+* `Complex.integral_cpow_mul_one_add_cpow_mul_mul_one_add_cpow_neg`: the weighted
+  second-kind beta integral for a complex scale.
 * `Complex.hasMellin_one_add_mul_cpow_neg`: the dilated form, the Mellin transform of
   `(1 + x t)^{-a}` for `t > 0` is `t^{-s} Γ(s) Γ(a - s) / Γ(a)`.
 * `Complex.integral_norm_cpow_mul_one_add_mul_cpow_neg`: the norm of the Mellin integrand of
@@ -160,30 +160,31 @@ private theorem cpow_mul_one_add_cpow_mul_mul_one_add_cpow_neg {u : ℝ} (hu : -
   rw [hsplit, ← hpower]
   ring
 
-/-- The norm of the weighted beta amplitude times the real power of `b(1 + u)`
-is integrable on the positive half-line for any real scale `b` when
-`-1 < Re p` and `Re p + Re q + 1 < Re w`. -/
-theorem integrableOn_norm_cpow_mul_one_add_cpow_mul_rpow (b : ℝ) {p q w : ℂ}
-    (hp : -1 < p.re) (hpqw : p.re + q.re + 1 < w.re) :
+/-- The beta amplitude norm times the real power `(b (1 + u))⁻ʷ` is integrable
+on the positive half-line for any real scale `b` when `-1 < Re p` and
+`Re p + Re q + 1 < w`. -/
+theorem integrableOn_norm_cpow_mul_one_add_cpow_mul_rpow {b : ℝ} {p q : ℂ} {w : ℝ}
+    (hp : -1 < p.re) (hpqw : p.re + q.re + 1 < w) :
     IntegrableOn (fun u : ℝ ↦ ‖(u : ℂ) ^ p * (1 + (u : ℂ)) ^ q‖ *
-      (b * (1 + u)) ^ (-w.re)) (Ioi 0) := by
+      (b * (1 + u)) ^ (-w)) (Ioi 0) := by
   have hp1 : 0 < (p + 1).re := by simp only [add_re, one_re]; linarith
-  have hpa : (p + 1).re < (w - q).re := by simp only [add_re, one_re, sub_re]; linarith
+  have hpa : (p + 1).re < ((w : ℂ) - q).re := by
+    simp only [add_re, one_re, sub_re, ofReal_re]
+    linarith
   have hB := integrableOn_cpow_mul_one_add_cpow_neg hp1 hpa
   rw [add_sub_cancel_right, neg_sub] at hB
-  refine IntegrableOn.congr_fun (hB.norm.const_mul (b ^ (-w.re))) ?_ measurableSet_Ioi
+  refine IntegrableOn.congr_fun (hB.norm.const_mul (b ^ (-w))) ?_ measurableSet_Ioi
   intro u hu
   have hu' := mem_Ioi.mp hu
   have hu1 : 0 < 1 + u := by linarith
   have hu₀ : -1 < u := by linarith
-  have h := congrArg norm (cpow_mul_one_add_cpow_mul_mul_one_add_cpow_neg hu₀ 1 p q w)
+  have h := congrArg norm (cpow_mul_one_add_cpow_mul_mul_one_add_cpow_neg hu₀ 1 p q (w : ℂ))
   simp only [one_mul, one_cpow] at h
   have hcast : 1 + (u : ℂ) = ((1 + u : ℝ) : ℂ) := by push_cast; rfl
-  rw [norm_mul, hcast, norm_cpow_eq_rpow_re_of_pos hu1, neg_re] at h
+  rw [norm_mul, hcast, norm_cpow_eq_rpow_re_of_pos hu1, neg_re, ofReal_re] at h
   rw [← hcast] at h
   simp only [← h]
-  have hscale : (b * (1 + u)) ^ (-w.re) =
-      b ^ (-w.re) * (1 + u) ^ (-w.re) := by
+  have hscale : (b * (1 + u)) ^ (-w) = b ^ (-w) * (1 + u) ^ (-w) := by
     rw [mul_comm b, Real.mul_rpow_of_nonneg_left hu1.le, mul_comm]
   rw [hscale]
   ring

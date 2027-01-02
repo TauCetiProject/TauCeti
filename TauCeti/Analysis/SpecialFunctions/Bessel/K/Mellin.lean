@@ -21,8 +21,11 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LaplaceIn
 The Mellin transform of the modified Bessel function of the second kind
 multiplied by an exponential is a quotient of Gamma functions.
 `Complex.hasMellin_besselK_mul_exp_neg_mul` gives the value at any nonnegative rate.
-The Gamma quotient is analytic in the order throughout the convergence strip.
-The Mellin identity transfers this analyticity to the integral.
+At every nonnegative rate `a`, the Mellin integral converges absolutely for
+`-Re s - 1 < Re t < Re s`. The denominator of the Gamma quotient includes the
+rate factor `(2 * a) ^ (s + 1 / 2)`. Analyticity of the quotient in the order
+parameter `t` transfers to the integral on this strip, in particular at zero
+when `Re s > 0`.
 
 The proof uses `Complex.besselK_eq_kummerU` and `Complex.kummerU_eq_integral` for the
 Laplace representation and the Gamma rate-family theorems for the Mellin integral.
@@ -33,9 +36,8 @@ proof of Proposition (6.2), p. 299, and DLMF 10.39.6, 13.4.4 and 5.12.3.
 
 public section
 
-open Filter MeasureTheory Set Complex.HadamardThreeLines
+open MeasureTheory Set Complex.HadamardThreeLines
 open TauCeti.Complex.HadamardThreeLines
-open scoped Topology
 
 namespace Complex
 
@@ -73,7 +75,8 @@ private theorem besselK_mul_exp_neg_eq_integral {t : ℂ} {x : ℝ} (ht : -1 < t
   simp only [div_eq_mul_inv]
   ring
 
-/-- With a positive rate, the weighted Bessel kernel is a mixture of Gamma kernels. -/
+/-- For `Re t > -1`, positive rate `a` and positive height `y`, the weighted Bessel
+kernel is a mixture of Gamma kernels. -/
 private theorem cpow_mul_besselK_mul_exp_neg_eq_integral {s t : ℂ} {a y : ℝ}
     (ht : -1 < t.re) (ha : 0 < a) (hy : 0 < y) :
     (y : ℂ) ^ (s - 1 / 2) *
@@ -150,7 +153,7 @@ private theorem hasMellin_besselK_mul_exp_neg_mul_of_neg_one_lt {a : ℝ} (ha : 
     linarith
   have hnorm : Integrable (fun u ↦ ‖A u‖ * (r u).re ^ (-(s + t + 1).re)) μ := by
     simpa only [A, r, μ, IntegrableOn, mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero,
-      add_re, one_re] using integrableOn_norm_cpow_mul_one_add_cpow_mul_rpow b ht htsRate
+      add_re, one_re] using integrableOn_norm_cpow_mul_one_add_cpow_mul_rpow (b := b) ht htsRate
   have hpShift : s + t + 1 - 1 = s + t := by ring
   have hsShift : s + 1 / 2 - 1 = s - 1 / 2 := by ring
   have hkernel (y : ℝ) (hy : y ∈ Ioi (0 : ℝ)) :
@@ -216,20 +219,20 @@ theorem hasMellin_besselK_mul_exp_neg_mul {a : ℝ} (ha : 0 ≤ a) {s t : ℂ}
       (Gamma (s - t)) (Gamma (s + t + 1))] using
       hasMellin_besselK_mul_exp_neg_mul_of_neg_one_lt ha hp' ht' hts'
 
-/-- The Bessel-Laplace Mellin integral converges absolutely for a nonnegative scale
-when `-Re s - 1 < Re t < Re s`. -/
-theorem integrableOn_cpow_mul_besselK_mul_exp_neg_mul_Ioi {m : ℝ} (hm : 0 ≤ m) {s t : ℂ}
+/-- At a nonnegative rate `a`, the Bessel-Laplace Mellin integral converges
+absolutely when `-Re s - 1 < Re t < Re s`. -/
+theorem integrableOn_cpow_mul_besselK_mul_exp_neg_mul_Ioi {a : ℝ} (ha : 0 ≤ a) {s t : ℂ}
     (hp : 0 < (s + t + 1).re) (hts : t.re < s.re) :
     IntegrableOn (fun y : ℝ ↦ (y : ℂ) ^ (s - 1 / 2) *
-      (besselK (t + 1 / 2) ((2 * Real.pi * m * y : ℝ) : ℂ) *
-        exp (-((2 * Real.pi * m * y : ℝ) : ℂ)))) (Ioi 0) := by
+      (besselK (t + 1 / 2) ((a * y : ℝ) : ℂ) * exp (-((a * y : ℝ) : ℂ)))) (Ioi 0) := by
   have hshift : s + 1 / 2 - 1 = s - 1 / 2 := by ring
   simpa only [MellinConvergent, smul_eq_mul, hshift] using
-    (hasMellin_besselK_mul_exp_neg_mul (a := 2 * Real.pi * m) (by positivity) hp hts).1
+    (hasMellin_besselK_mul_exp_neg_mul ha hp hts).1
 
-/-- The Gross-Zagier Bessel-Laplace Mellin identity at nonnegative scale.
-The order lies in `-Re s - 1 < Re t < Re s`, including real `t` with `0 < t < Re s`. -/
-theorem integral_cpow_mul_besselK_mul_exp_neg_mul_Ioi {m : ℝ} (hm : 0 ≤ m) {s t : ℂ}
+/-- The Gross-Zagier Bessel-Laplace Mellin identity at rate `2πm` for `m ≥ 0`.
+The order parameter `t` satisfies `-Re s - 1 < Re t < Re s`. -/
+theorem integral_cpow_mul_besselK_mul_exp_neg_two_pi_mul_Ioi
+    {m : ℝ} (hm : 0 ≤ m) {s t : ℂ}
     (hp : 0 < (s + t + 1).re) (hts : t.re < s.re) :
     (∫ y in Ioi (0 : ℝ), (y : ℂ) ^ (s - 1 / 2) *
       (besselK (t + 1 / 2) ((2 * Real.pi * m * y : ℝ) : ℂ) *
@@ -241,12 +244,11 @@ theorem integral_cpow_mul_besselK_mul_exp_neg_mul_Ioi {m : ℝ} (hm : 0 ≤ m) {
   simpa only [mellin, smul_eq_mul, hshift, hscale] using
     (hasMellin_besselK_mul_exp_neg_mul (a := 2 * Real.pi * m) (by positivity) hp hts).2
 
-/-- The Gamma quotient in the Bessel-Laplace Mellin identity is analytic in the order
-parameter throughout the strip `-Re s - 1 < Re t < Re s`. -/
-theorem analyticOnNhd_mul_Gamma_add_mul_Gamma_sub_div (s : ℂ) (m : ℝ) :
+/-- The product of `√π`, `Γ(s + t + 1)` and `Γ(s - t)`, divided by a constant
+`c`, is analytic in `t` on the strip `-Re s - 1 < Re t < Re s`. -/
+theorem analyticOnNhd_mul_Gamma_add_mul_Gamma_sub_div (s c : ℂ) :
     AnalyticOnNhd ℂ (fun t : ℂ ↦
-      (Real.sqrt Real.pi : ℂ) * Gamma (s + t + 1) * Gamma (s - t) /
-        (Gamma (s + 1) * ((4 * Real.pi * m : ℝ) : ℂ) ^ (s + 1 / 2)))
+      (Real.sqrt Real.pi : ℂ) * Gamma (s + t + 1) * Gamma (s - t) / c)
       (verticalStrip (-s.re - 1) s.re) := by
   intro t ht
   have ⟨hl, hr⟩ := mem_verticalStrip_iff.mp ht
@@ -258,38 +260,38 @@ theorem analyticOnNhd_mul_Gamma_add_mul_Gamma_sub_div (s : ℂ) (m : ℝ) :
   simp only [div_eq_mul_inv]
   fun_prop
 
-/-- At nonnegative scale, the Bessel-Laplace Mellin integral is analytic in the order
-parameter throughout the strip `-Re s - 1 < Re t < Re s`. -/
+/-- At a nonnegative rate `a`, the Bessel-Laplace Mellin integral is analytic in the
+order parameter `t` on the strip `-Re s - 1 < Re t < Re s`. -/
 theorem analyticOnNhd_integral_cpow_mul_besselK_mul_exp_neg_mul_Ioi
-    {m : ℝ} (hm : 0 ≤ m) (s : ℂ) :
+    {a : ℝ} (ha : 0 ≤ a) (s : ℂ) :
     AnalyticOnNhd ℂ (fun t : ℂ ↦ ∫ y in Ioi (0 : ℝ), (y : ℂ) ^ (s - 1 / 2) *
-      (besselK (t + 1 / 2) ((2 * Real.pi * m * y : ℝ) : ℂ) *
-        exp (-((2 * Real.pi * m * y : ℝ) : ℂ))))
+      (besselK (t + 1 / 2) ((a * y : ℝ) : ℂ) * exp (-((a * y : ℝ) : ℂ))))
       (verticalStrip (-s.re - 1) s.re) := by
   refine AnalyticOnNhd.congr (isOpen_verticalStrip (-s.re - 1) s.re)
-    (analyticOnNhd_mul_Gamma_add_mul_Gamma_sub_div s m) ?_
-  intro u hu
-  have ⟨hl, hr⟩ := mem_verticalStrip_iff.mp hu
-  exact (integral_cpow_mul_besselK_mul_exp_neg_mul_Ioi hm
-    (by simp only [add_re, one_re]; linarith) hr).symm
+    (analyticOnNhd_mul_Gamma_add_mul_Gamma_sub_div s
+      (Gamma (s + 1) * ((2 * a : ℝ) : ℂ) ^ (s + 1 / 2))) ?_
+  intro t ht
+  have ⟨hl, hr⟩ := mem_verticalStrip_iff.mp ht
+  have hst : 0 < (s + t + 1).re := by simp only [add_re, one_re]; linarith
+  have hshift : s + 1 / 2 - 1 = s - 1 / 2 := by ring
+  simpa only [mellin, smul_eq_mul, hshift] using
+    (hasMellin_besselK_mul_exp_neg_mul ha hst hr).2.symm
 
-/-- For `Re s > 0`, the Gamma quotient in the Bessel-Laplace Mellin identity
-is analytic in the order parameter at zero. -/
-theorem analyticAt_mul_Gamma_add_mul_Gamma_sub_div (s : ℂ) (m : ℝ) (hs : 0 < s.re) :
+/-- For `Re s > 0`, the product of `√π`, `Γ(s + t + 1)` and `Γ(s - t)`,
+divided by a constant `c`, is analytic in `t` at zero. -/
+theorem analyticAt_mul_Gamma_add_mul_Gamma_sub_div (s c : ℂ) (hs : 0 < s.re) :
     AnalyticAt ℂ (fun t : ℂ ↦
-      (Real.sqrt Real.pi : ℂ) * Gamma (s + t + 1) * Gamma (s - t) /
-        (Gamma (s + 1) * ((4 * Real.pi * m : ℝ) : ℂ) ^ (s + 1 / 2))) 0 :=
-  analyticOnNhd_mul_Gamma_add_mul_Gamma_sub_div s m 0
+      (Real.sqrt Real.pi : ℂ) * Gamma (s + t + 1) * Gamma (s - t) / c) 0 :=
+  analyticOnNhd_mul_Gamma_add_mul_Gamma_sub_div s c 0
     (mem_verticalStrip_iff.mpr ⟨by rw [zero_re]; linarith, by simpa only [zero_re] using hs⟩)
 
-/-- At nonnegative scale and for `Re s > 0`, the Bessel-Laplace Mellin integral is analytic
-in the order parameter at zero. -/
+/-- At a nonnegative rate `a` and for `Re s > 0`, the Bessel-Laplace Mellin integral
+is analytic in the order parameter `t` at zero. -/
 theorem analyticAt_integral_cpow_mul_besselK_mul_exp_neg_mul_Ioi
-    {m : ℝ} (hm : 0 ≤ m) {s : ℂ} (hs : 0 < s.re) :
+    {a : ℝ} (ha : 0 ≤ a) {s : ℂ} (hs : 0 < s.re) :
     AnalyticAt ℂ (fun t : ℂ ↦ ∫ y in Ioi (0 : ℝ), (y : ℂ) ^ (s - 1 / 2) *
-      (besselK (t + 1 / 2) ((2 * Real.pi * m * y : ℝ) : ℂ) *
-        exp (-((2 * Real.pi * m * y : ℝ) : ℂ)))) 0 :=
-  analyticOnNhd_integral_cpow_mul_besselK_mul_exp_neg_mul_Ioi hm s 0
+      (besselK (t + 1 / 2) ((a * y : ℝ) : ℂ) * exp (-((a * y : ℝ) : ℂ)))) 0 :=
+  analyticOnNhd_integral_cpow_mul_besselK_mul_exp_neg_mul_Ioi ha s 0
     (mem_verticalStrip_iff.mpr ⟨by rw [zero_re]; linarith, by simpa only [zero_re] using hs⟩)
 
 end Complex
