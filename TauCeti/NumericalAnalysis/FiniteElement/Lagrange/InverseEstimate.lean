@@ -12,7 +12,7 @@ import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 
 /-!
-# Global inverse estimate for Lagrange finite element functions
+# Inverse estimates for Lagrange finite element functions
 
 On a shape-regular, quasi-uniform family of simplicial meshes, the weak gradient of a Lagrange
 finite element function satisfies the inverse estimate
@@ -20,6 +20,18 @@ finite element function satisfies the inverse estimate
 mesh, and zero for an empty mesh) and the constant is independent of the mesh. This holds also
 for `p = ∞`: the same cellwise bounds combine in the essential supremum rather than in the sum
 of the integrals.
+
+On a union `V` of closed cells `K` whose diameters satisfy `0 < h ≤ h_K`, with inscribed balls of
+diameter `ρ_K ≥ h_K / σ`, the gradient also satisfies the inverse estimate from `Lᵖ` to the maximum
+norm, `‖∇v‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖∇v‖_{Lᵖ(V)}`. This is the case `g = ∇v` of
+`TauCeti.exists_eLpNorm_top_le_of_ae_eq_gradient`.
+
+## Main declarations
+
+* `TauCeti.exists_eLpNorm_gradient_top_le`: the estimate of the gradient in the maximum norm on a
+  union of cells.
+* `TauCeti.exists_global_inverse_estimate`: the estimate of the gradient by the function on the
+  whole mesh.
 
 ## References
 
@@ -29,19 +41,39 @@ of the integrals.
 
 public section
 
-open MeasureTheory
+open MeasureTheory Set
 open scoped ENNReal Gradient
 
 namespace TauCeti
 
-variable {d : ℕ} [NeZero d] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+variable {d : ℕ}
+
+variable [NeZero d]
+
+/-- **Inverse estimate for the gradient in the maximum norm.** For `1 ≤ p ≤ ∞` there is a constant
+`C`, depending only on `d`, `k`, `p` and `σ`, such that
+`‖∇v‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖∇v‖_{Lᵖ(V)}` for every Lagrange function `v` of degree at most `k`
+on a mesh and every union `V` of closed cells with `h_K ≤ σ ρ_K` and `0 < h ≤ h_K`. -/
+theorem exists_eLpNorm_gradient_top_le (k : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p) (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (M : SimplicialMesh d) (s : Set (Fin M.numCells)),
+      (∀ i ∈ s, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
+      ∀ h : ℝ, 0 < h → (∀ i ∈ s, h ≤ (M.cell i).cellDiam) → ∀ v ∈ M.lagrangeSpace k,
+        eLpNorm (∇ v) ∞ (volume.restrict (⋃ i ∈ s, (M.cell i).closedInterior)) ≤
+          ENNReal.ofReal (C * h ^ (-((d : ℝ) / p.toReal))) *
+            eLpNorm (∇ v) p (volume.restrict (⋃ i ∈ s, (M.cell i).closedInterior)) := by
+  obtain ⟨C, hC, hCM⟩ := exists_eLpNorm_top_le_of_ae_eq_gradient (d := d) k hp σ
+  refine ⟨C, hC, fun M s hσ h hh hhs v hv => ?_⟩
+  simp only [biUnion_eq_iUnion]
+  exact hCM (fun i : s => M.cell i) (fun i => hσ i i.property) h hh (fun i => hhs i i.property) _
+    fun i => ⟨_, (M.cellPolynomial k i ⟨v, hv⟩).property,
+      M.gradient_coe_ae_eq_gradient_cellPolynomial ⟨v, hv⟩ i⟩
 
 /-- **Global inverse estimate.** For a positive dimension, `1 ≤ p ≤ ∞`, a polynomial degree bound
 `k`, and real shape-regularity and quasi-uniformity parameters `σ` and `τ`, there is a nonnegative
 constant `C` such that on every mesh of every family satisfying these two bounds,
 `‖∇u‖_{Lᵖ} ≤ C h⁻¹ ‖u‖_{Lᵖ}` for every Sobolev Lagrange function of degree at most `k`,
 where `h` is the mesh size. -/
-theorem exists_global_inverse_estimate (σ τ : ℝ) (k : ℕ) :
+theorem exists_global_inverse_estimate {p : ℝ≥0∞} [Fact (1 ≤ p)] (σ τ : ℝ) (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ T : ℕ → SimplicialMesh d, IsShapeRegular T σ → IsQuasiUniform T τ →
       ∀ n, ∀ u ∈ (T n).lagrangeSubmoduleW1p k (T n).domainOpens p,
         ‖W1p.gradient u‖ ≤ C * (T n).meshSize⁻¹ * ‖W1p.value u‖ := by
@@ -58,11 +90,8 @@ theorem exists_global_inverse_estimate (σ τ : ℝ) (k : ℕ) :
   obtain ⟨q, hq, hv, hg⟩ := (T n).exists_cellPolynomial_ae_eq_value_gradient hu i
   have hlocal' := hlocal hK (by simpa only [Affine.Simplex.cellDiam_def,
     Affine.Simplex.cellInball_def] using isShapeRegular_iff.mp hT n i) q hq
-  have hdiff := contDiff_of_mem_polynomialsDegLE (n := 1) hq
   rw [eLpNorm_congr_ae hg, eLpNorm_congr_ae hv,
-    eLpNorm_congr_norm_ae (hdiff.continuous_gradient one_ne_zero).aestronglyMeasurable
-      (hdiff.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
-      (ae_of_all _ fun x => by simp [norm_gradient_eq_norm_fderiv])]
+    eLpNorm_gradient_eq_eLpNorm_iteratedFDeriv_one]
   refine hlocal'.trans (mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _)
   have hinv : hK.cellDiam⁻¹ ≤ |τ| * (T n).meshSize⁻¹ := by
     simpa only [Affine.Simplex.cellDiam_def] using hτ.inv_diam_le_mul_inv_meshSize n i

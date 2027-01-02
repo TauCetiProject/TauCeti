@@ -18,7 +18,9 @@ import Mathlib.Analysis.Convex.Between
 import Mathlib.Analysis.Normed.Affine.Convex
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
@@ -70,7 +72,9 @@ quantities attached to a single cell in finite element analysis:
   space it contains the inscribed ball (`Affine.Simplex.ball_subset_cellOpen`), so it is
   star-shaped with respect to every point of that ball, and a bound `h_K ≤ σ ρ_K` bounds its
   diameter by `2 σ r_K` (`Affine.Simplex.diam_cellOpen_le_two_mul_inradius`). These are the
-  hypotheses under which Sobolev estimates on star-shaped domains apply to the open cell.
+  hypotheses under which Sobolev estimates on star-shaped domains apply to the open cell. The same
+  bound gives `h_Kⁿ / μ(K) ≤ (2 σ)ⁿ / μ(B(0, 1))` for an additive Haar measure `μ`
+  (`Affine.Simplex.cellDiam_pow_div_measureReal_closedInterior_le`).
 
 A closed `n`-simplex has finite `n`-dimensional Hausdorff measure
 (`Affine.Simplex.hausdorffMeasure_closedInterior_lt_top`); applied to a facet of a `d`-cell, this
@@ -621,6 +625,41 @@ theorem setIntegral_sq_eq_zero_iff {V P : Type*}
     Measure.ae_restrict_euclideanHausdorffMeasure]
   exact ⟨K.eqOn_closedInterior_of_ae_eq_hausdorffMeasure hf continuousOn_const,
     fun h ↦ h.aeEq_restrict K.isClosed_closedInterior.measurableSet⟩
+
+/-- On an `n`-simplex `K` with `h_K ≤ σ ρ_K` the scale-invariant ratio `h_Kⁿ / μ(K)` is at most
+`(2 σ)ⁿ / μ(B(0, 1))`, for every additive Haar measure `μ`. If `K` does not span the space, then
+`μ(K) = 0` and the ratio is `0` by convention. -/
+theorem cellDiam_pow_div_measureReal_closedInterior_le [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    (μ : Measure V) [μ.IsAddHaarMeasure] [NeZero n] (K : Simplex ℝ V n) {σ : ℝ}
+    (hK : K.cellDiam ≤ σ * K.cellInball) :
+    K.cellDiam ^ n / μ.real K.closedInterior ≤ (2 * σ) ^ n / μ.real (ball 0 1) := by
+  have hσ := K.pos_of_cellDiam_le_mul_cellInball hK
+  by_cases hspan : affineSpan ℝ (range K.points) = ⊤
+  · have hr := K.inradius_pos
+    have hn : Module.finrank ℝ V = n := by
+      have h := K.independent.affineSpan_eq_top_iff_card_eq_finrank_add_one.1 hspan
+      simpa using h.symm
+    have hω := measureReal_ball_pos μ (0 : V) one_pos
+    have hvol : K.inradius ^ n * μ.real (ball (0 : V) 1) ≤ μ.real K.closedInterior := by
+      have h := μ.addHaar_real_ball_of_pos K.incenter hr
+      rw [hn] at h
+      rw [← h]
+      exact measureReal_mono (K.ball_subset_and_starConvex hspan).1
+        K.isCompact_closedInterior.measure_lt_top.ne
+    rw [div_le_div_iff₀ (lt_of_lt_of_le (by positivity) hvol) hω]
+    calc K.cellDiam ^ n * μ.real (ball (0 : V) 1)
+        ≤ (σ * K.cellInball) ^ n * μ.real (ball (0 : V) 1) := by
+          gcongr
+          exact K.cellDiam_nonneg
+      _ = (2 * σ) ^ n * (K.inradius ^ n * μ.real (ball (0 : V) 1)) := by
+          rw [K.cellInball_def]
+          ring
+      _ ≤ _ := by gcongr
+  · have h0 : μ K.closedInterior = 0 := measure_mono_null
+      K.closedInterior_subset_affineSpan (addHaar_affineSubspace μ _ hspan)
+    rw [measureReal_def, h0, ENNReal.toReal_zero, div_zero]
+    positivity
 
 end Measure
 

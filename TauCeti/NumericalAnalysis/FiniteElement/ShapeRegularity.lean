@@ -14,8 +14,7 @@ import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 
 /-!
 # Local consequences of shape regularity
@@ -286,23 +285,12 @@ theorem exists_cellDiam_pow_le_mul_volume (σ : ℝ) :
         ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
         (M.cell i).cellDiam ^ d ≤ B * volume.real (M.cell j).closedInterior := by
   obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := d) σ
-  let V := volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1)
-  have hV : 0 < V := measureReal_ball_pos volume _ one_pos
-  have _hk := zero_le_one.trans hκ
-  refine ⟨(κ * |σ| * 2) ^ d / V, by positivity, fun M hσ hM i j h hij ↦ ?_⟩
-  have hdiam : (M.cell i).cellDiam ≤ κ * |σ| * 2 * (M.cell j).inradius := by
-    rw [mul_assoc _ 2, ← Affine.Simplex.cellInball_def, mul_assoc]
-    apply (hcmp M hσ hM h hij).trans
-    gcongr
-    exact (hσ j).trans (mul_le_mul_of_nonneg_right (le_abs_self _) (M.cell j).cellInball_pos.le)
-  have hball := ((M.cell j).ball_incenter_inradius_subset_interior
-    (M.affineSpan_cell_eq_top j)).trans (M.cell j).interior_subset_closedInterior
-  have hvol := measureReal_mono (μ := volume) hball
-    (M.cell j).isCompact_closedInterior.measure_lt_top.ne
-  rw [Measure.addHaar_real_ball_of_pos _ _ (M.cell j).inradius_pos,
-    finrank_euclideanSpace_fin] at hvol
-  apply (pow_le_pow_left₀ (M.cell i).cellDiam_nonneg hdiam d).trans
-  rw [mul_pow, div_mul_eq_mul_div, le_div_iff₀ hV, mul_assoc]
-  exact mul_le_mul_of_nonneg_left hvol (by positivity)
+  obtain ⟨C, hC, hsize⟩ := Simplex.exists_cellSize_le_and_cellDiam_le d σ
+  have _hκ := zero_le_one.trans hκ
+  refine ⟨(κ * C) ^ d, by positivity, fun M hσ hM i j h hij ↦ ?_⟩
+  rw [← (M.cell j).cellSize_pow, ← mul_pow, mul_assoc]
+  refine pow_le_pow_left₀ (M.cell i).cellDiam_nonneg ((hcmp M hσ hM h hij).trans ?_) d
+  gcongr
+  exact (hsize (M.cell j)).2 (hσ j)
 
 end TauCeti.SimplicialMesh

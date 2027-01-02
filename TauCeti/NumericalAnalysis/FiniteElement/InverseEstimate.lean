@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
@@ -54,7 +55,10 @@ controls `‖Dˡ ·‖` (`TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_i
 `P_K` is the same space, polynomials being invariant under affine changes of variables, which
 gives the local inverse estimate for polynomials (`TauCeti.exists_inverse_estimate`). With
 `m = l = 0` and `q = ∞` it bounds the values of a polynomial on the closed cell by its `Lᵖ` norm
-(`TauCeti.exists_abs_apply_le_mul_lpNorm`).
+(`TauCeti.exists_abs_apply_le_mul_lpNorm`). With `m = l = 1` and `q = ∞` it bounds, on a countable
+union `V` of cells `K` with `h_K ≤ σ ρ_K` and `0 < h ≤ h_K`, a field `g` that is on each cell the
+gradient of a polynomial: `‖g‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖g‖_{Lᵖ(V)}`, with no condition between
+different cells (`TauCeti.exists_eLpNorm_top_le_of_ae_eq_gradient`).
 
 At `l = 1`, `m = 0` and `p = q = ∞` this bounds the gradient of a polynomial pointwise by its
 maximum (`TauCeti.exists_norm_gradient_le`).
@@ -256,6 +260,43 @@ theorem exists_abs_apply_le_mul_lpNorm {d : ℕ} [NeZero d] (k : ℕ) {p : ℝ�
   have hr := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) h
   rwa [toReal_eNorm, Real.norm_eq_abs, ENNReal.toReal_mul, ENNReal.toReal_ofReal
     (mul_nonneg hC (Real.rpow_nonneg K.cellDiam_nonneg _)), toReal_eLpNorm] at hr
+
+/-- **Inverse estimate for piecewise polynomial gradients in the maximum norm.** For `1 ≤ p ≤ ∞`
+there is a constant `C`, depending only on `d`, `k`, `p` and `σ`, such that
+`‖g‖_{L^∞(V)} ≤ C h ^ (-d/p) ‖g‖_{Lᵖ(V)}` for every countable union `V` of closed `d`-simplices `K`
+with `h_K ≤ σ ρ_K` and `0 < h ≤ h_K`, and every field `g` that is almost everywhere on each of them
+the gradient of a polynomial of degree at most `k`. The simplices need not form a conforming mesh
+and may overlap, and the polynomials on different simplices are unrelated, so that `g` may be the
+broken gradient of a discontinuous function. -/
+theorem exists_eLpNorm_top_le_of_ae_eq_gradient {d : ℕ} [NeZero d] (k : ℕ) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {ι : Type*} [Countable ι] (K : ι → Simplex ℝ (EuclideanSpace ℝ (Fin d)) d),
+      (∀ i, (K i).cellDiam ≤ σ * (K i).cellInball) →
+      ∀ h : ℝ, 0 < h → (∀ i, h ≤ (K i).cellDiam) →
+      ∀ g : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d),
+        (∀ i, ∃ q ∈ polynomialsDegLE (Fin d) k,
+          g =ᵐ[volume.restrict (K i).closedInterior] ∇ q) →
+        eLpNorm g ∞ (volume.restrict (⋃ i, (K i).closedInterior)) ≤
+          ENNReal.ofReal (C * h ^ (-((d : ℝ) / p.toReal))) *
+            eLpNorm g p (volume.restrict (⋃ i, (K i).closedInterior)) := by
+  obtain ⟨C, hC, hloc⟩ := exists_inverse_estimate (d := d) k (le_refl 1) hp le_top σ
+  refine ⟨C, hC, fun K hσ h hh hhs g hg => ?_⟩
+  rw [eLpNorm_exponent_top_restrict_iUnion]
+  refine iSup_le fun i => ?_
+  obtain ⟨q, hq, hgq⟩ := hg i
+  have hnorm (r : ℝ≥0∞) : eLpNorm g r (volume.restrict (K i).closedInterior) =
+      eLpNorm (iteratedFDeriv ℝ 1 q) r (volume.restrict (K i).closedInterior) := by
+    rw [eLpNorm_congr_ae hgq, eLpNorm_gradient_eq_eLpNorm_iteratedFDeriv_one]
+  have hexp : ((1 : ℕ) : ℝ) - (1 : ℕ) + d * ((∞ : ℝ≥0∞)⁻¹.toReal - p⁻¹.toReal) =
+      -((d : ℝ) / p.toReal) := by
+    simp [div_eq_mul_inv]
+  rw [hnorm]
+  refine (hloc _ (hσ i) q hq).trans ?_
+  rw [← hnorm, hexp]
+  refine mul_le_mul' (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ hC))
+    (eLpNorm_mono_measure _ (Measure.restrict_mono_set _
+      (subset_iUnion (fun i => (K i).closedInterior) i)))
+  exact Real.rpow_le_rpow_of_nonpos hh (hhs i) (neg_nonpos.2 (by positivity))
 
 /-- **Pointwise inverse estimate for the gradient** on shape-regular cells. For every real `σ`
 there is `C ≥ 0` such that for every `d`-simplex `K` of `ℝᵈ` with `h_K ≤ σ ρ_K` and every

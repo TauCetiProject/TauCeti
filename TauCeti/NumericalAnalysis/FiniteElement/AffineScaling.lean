@@ -24,6 +24,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.FullSimplex
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
@@ -569,25 +570,22 @@ theorem exists_cellSize_le_and_cellDiam_le (n : ℕ) [NeZero n] (σ : ℝ) :
   set t := V ^ (n : ℝ)⁻¹
   have _ : 0 < t := Real.rpow_pos_of_pos hV _
   have htn : t ^ n = V := Real.rpow_inv_natCast_pow hV.le hn
-  set c := 4 * diam (fullSimplex n) * |σ|
-  have _ : 0 ≤ c := by positivity [diam_nonneg (s := fullSimplex n)]
-  refine ⟨max (n * t) (c / t), by positivity, fun K ↦ ⟨?_, fun hK ↦ ?_⟩⟩
+  -- The `n`-th root `w` of the volume of the unit ball.
+  set w := volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1) ^ (n : ℝ)⁻¹
+  have hω := measureReal_ball_pos volume (0 : EuclideanSpace ℝ (Fin n)) one_pos
+  have _ : 0 < w := Real.rpow_pos_of_pos hω _
+  have hwn : w ^ n = volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1) :=
+    Real.rpow_inv_natCast_pow hω.le hn
+  refine ⟨max (n * t) (2 * |σ| / w), by positivity, fun K ↦ ⟨?_, fun hK ↦ ?_⟩⟩
   · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left _ _) K.cellDiam_nonneg)
     refine le_of_pow_le_pow_left₀ hn (by positivity [K.cellDiam_nonneg]) ?_
     rw [cellSize_pow, measureReal_closedInterior_eq, mul_right_comm, mul_pow, htn]
     exact mul_le_mul_of_nonneg_right K.abs_det_cellJacobian_le hV.le
   · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) K.cellSize_nonneg)
     refine le_of_pow_le_pow_left₀ hn (by positivity [K.cellSize_nonneg]) ?_
-    have h := K.cellDiam_pow_le_mul_abs_det_cellJacobian hK
-    rw [← abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hK)] at h
-    have hvol : volume.real K.closedInterior = |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ]
-        EuclideanSpace ℝ (Fin n)).det| * V := K.measureReal_closedInterior_eq
-    -- The volume `V` of the reference simplex cancels.
-    calc K.cellDiam ^ n ≤ c ^ n * |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ]
-          EuclideanSpace ℝ (Fin n)).det| := h
-      _ = (c / t * K.cellSize) ^ n := by
-        rw [mul_pow (c / t), div_pow c, htn, cellSize_pow, hvol]
-        field_simp
+    have h := K.cellDiam_pow_div_measureReal_closedInterior_le volume hK
+    rwa [← K.cellSize_pow, div_le_iff₀ (pow_pos K.cellSize_pos n), ← hwn, ← div_pow, ← mul_pow,
+      ← abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hK)] at h
 
 /-- **Change of variables from the reference simplex**, for surface integrals: the integral over a
 closed `n`-simplex in a finite-dimensional inner product space is the Jacobian of the map from the

@@ -37,6 +37,12 @@ equivalence between the Lagrange space and `lagrangeSubmoduleW1p`.
 
 * `TauCeti.SimplicialMesh.exists_W1p_of_mem_lagrangeSpace`: a Lagrange function is the value of
   an element of `W^{1,p}` of the open mesh domain, with its classical gradient as weak gradient.
+* `TauCeti.SimplicialMesh.exists_W1p_of_mem_lagrangeSpace_of_le`: the same on every open subset of
+  the open mesh domain.
+* `TauCeti.SimplicialMesh.memLp_gradient_of_mem_lagrangeSpace`: the gradient of a Lagrange function
+  is in `L^q` of the mesh region for every `q`.
+* `TauCeti.SimplicialMesh.gradient_coe_ae_eq_gradient_cellPolynomial`: on a closed cell this
+  gradient is almost everywhere the gradient of the cell polynomial.
 * `TauCeti.SimplicialMesh.exists_W1p0_of_mem_lagrangeSpace`: for `p < ∞`, a Lagrange function
   vanishing on the frontier of the mesh region is the value of an element of `W^{1,p}_0`.
 * `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p`, `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p0`:
@@ -92,6 +98,25 @@ theorem exists_W1p_of_mem_lagrangeSpace (hf : f ∈ M.lagrangeSpace k) :
       W1p.gradient u =ᵐ[volume.restrict M.domainOpens] ∇ f := by
   obtain ⟨K, hK⟩ := M.exists_lipschitzOnWith_of_mem_lagrangeSpace hf
   exact M.exists_W1p_of_lipschitzOnWith hK
+
+/-- A Lagrange function is the value of an element of `W^{1,p}(Ω)` for every open subset `Ω` of the
+open mesh domain and every `1 ≤ p ≤ ∞`, with its classical gradient as weak gradient. -/
+theorem exists_W1p_of_mem_lagrangeSpace_of_le (hΩ : Ω ≤ M.domainOpens)
+    (hf : f ∈ M.lagrangeSpace k) :
+    ∃ u : W1p volume Ω p, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] f ∧
+      W1p.gradient u =ᵐ[volume.restrict (Ω : Set _)] ∇ f := by
+  obtain ⟨u, huf, hug⟩ := M.exists_W1p_of_mem_lagrangeSpace (p := p) hf
+  exact ⟨W1p.restrictL hΩ u,
+    (W1p.value_restrictL_ae hΩ u).trans (ae_restrict_of_ae_restrict_of_subset hΩ huf),
+    (W1p.gradient_restrictL_ae hΩ u).trans (ae_restrict_of_ae_restrict_of_subset hΩ hug)⟩
+
+/-- The classical gradient of a Lagrange function lies in `L^q` of the mesh region, for every
+exponent `q`. -/
+theorem memLp_gradient_of_mem_lagrangeSpace (hf : f ∈ M.lagrangeSpace k) (q : ℝ≥0∞) :
+    MemLp (∇ f) q (volume.restrict M.domain) := by
+  obtain ⟨u, -, hu⟩ := M.exists_W1p_of_mem_lagrangeSpace (p := ∞) hf
+  rw [← M.restrict_domainOpens]
+  exact ((Lp.memLp (W1p.gradient u)).ae_eq hu).mono_exponent le_top
 
 /-- The product of a directional derivative of an element of `W^{1,p}` of the open mesh domain and a
 Lagrange function is integrable, for every `1 ≤ p ≤ ∞`. -/
@@ -370,6 +395,15 @@ theorem value_restrictL_lagrangeOfPolynomial_ae (q : polynomialsDegLE (Fin d) k)
     M.value_restrictL_ae_cellPolynomial _
       (M.value_lagrangeEquivW1p_ae (p := p) (M.lagrangeOfPolynomial k q)) i
 
+/-- The classical gradient of a Lagrange function is, almost everywhere on each closed cell, the
+gradient of the cell polynomial. -/
+theorem gradient_coe_ae_eq_gradient_cellPolynomial (v : M.lagrangeSpace k) (i : Fin M.numCells) :
+    ∇ (v : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[volume.restrict (M.cell i).closedInterior]
+      ∇ (M.cellPolynomial k i v : EuclideanSpace ℝ (Fin d) → ℝ) := by
+  filter_upwards [(M.cell i).convex_closedInterior.ae_restrict_mem_interior volume] with x hx
+  exact ((M.eqOn_cellPolynomial k v i).eventuallyEq_of_mem
+    (mem_interior_iff_mem_nhds.mp hx)).gradient_eq
+
 /-- The weak gradient of a Sobolev function represented by a Lagrange function is, almost
 everywhere on each closed cell, the classical gradient of the cell polynomial. -/
 theorem gradient_ae_eq_gradient_cellPolynomial (v : M.lagrangeSpace k)
@@ -379,11 +413,8 @@ theorem gradient_ae_eq_gradient_cellPolynomial (v : M.lagrangeSpace k)
       ∇ (M.cellPolynomial k i v : EuclideanSpace ℝ (Fin d) → ℝ) := by
   have hg := M.gradient_lagrangeEquivW1p_ae (p := p) v
   rw [(M.coe_lagrangeEquivW1p_eq_iff v u).2 hu] at hg
-  filter_upwards [M.ae_restrict_domainOpens_iff.1 hg i,
-    (M.cell i).convex_closedInterior.ae_restrict_mem_interior volume] with x hx hxi
-  rw [hx]
-  exact ((M.eqOn_cellPolynomial k v i).eventuallyEq_of_mem
-    (mem_interior_iff_mem_nhds.mp hxi)).gradient_eq
+  exact Filter.EventuallyEq.trans (M.ae_restrict_domainOpens_iff.1 hg i)
+    (M.gradient_coe_ae_eq_gradient_cellPolynomial v i)
 
 /-- The Sobolev version of a Lagrange function restricts to zero on an open cell if and only if
 the function vanishes on the closed cell. -/
