@@ -188,9 +188,7 @@ theorem Divisor.degree_poles_eq_max_natDegree (z : (RatFunc k)ˣ) :
       max (z : RatFunc k).num.natDegree (z : RatFunc k).denom.natDegree := by
   by_cases hz : IsAlgebraic k (z : RatFunc k)
   · obtain ⟨c, hc⟩ := not_not.mp fun h ↦ RatFunc.transcendental_of_ne_C (z : RatFunc k) h hz
-    have hpoles : Divisor.poles (IsFunctionField.ratFunc k) z = 0 :=
-      WeilDivisor.ext fun P ↦ by simp [P.ord_eq_zero_of_isAlgebraic hz]
-    rw [hpoles, hc]
+    rw [Divisor.poles_eq_zero_of_isAlgebraic _ hz, hc]
     simp
   · rw [Divisor.degree_poles _ _ hz, RatFunc.finrank_eq_max_natDegree]
 

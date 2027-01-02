@@ -49,6 +49,8 @@ every proper curve, regular or not, is projective is
 * `TauCeti.AlgebraicGeometry.twoChartModel.toProjSymmetricAlgebra`: the morphism from the
   two-chart model built from `z` to `Proj (Sym_k L((z)_∞))`, when the section ring of `(z)_∞` is
   generated in degree one in every positive degree.
+* `TauCeti.AlgebraicGeometry.twoChartModel.toProjSymmetricAlgebraOver`: the same embedding as a
+  morphism of schemes over `Spec k`.
 
 ## Main results
 
@@ -138,6 +140,35 @@ theorem toProjSymmetricAlgebra_projToSpec :
 
 instance : (toProjSymmetricAlgebra hF z hgen).IsOver (Spec (.of k)) :=
   ⟨toProjSymmetricAlgebra_projToSpec hF z hgen⟩
+
+section
+
+variable {z}
+
+/-- The embedding of the two-chart model built from `z` into `Proj (Sym_k L((z)_∞))`
+(`TauCeti.AlgebraicGeometry.twoChartModel.toProjSymmetricAlgebra`), as a morphism of schemes over
+`Spec k`. The projective space lies over `Spec k` through its coefficient morphism
+`AlgebraicGeometry.Proj.toSpecCoeff`. -/
+noncomputable def toProjSymmetricAlgebraOver :
+    Over.mk (twoChartModel hF z.ne_zero ↘ Spec (.of k)) ⟶
+      Over.mk (Proj.toSpecCoeff
+        (TauCeti.SymmetricAlgebra.homogeneousSubmodule k (riemannRochSpace (poles hF z)))) :=
+  Over.homMk (toProjSymmetricAlgebra hF z hgen) (by
+    simpa only [Over.mk_hom, TauCeti.SymmetricAlgebra.projToSpec_def, ← Proj.toSpecCoeff_def] using
+      toProjSymmetricAlgebra_projToSpec hF z hgen)
+
+/-- The underlying morphism of schemes is the embedding by the sections of `(z)_∞`. -/
+@[simp]
+theorem toProjSymmetricAlgebraOver_left :
+    (toProjSymmetricAlgebraOver hF hgen).left = toProjSymmetricAlgebra hF z hgen :=
+  (rfl)
+
+instance isClosedImmersion_toProjSymmetricAlgebraOver_left :
+    IsClosedImmersion (toProjSymmetricAlgebraOver hF hgen).left := by
+  rw [toProjSymmetricAlgebraOver_left]
+  infer_instance
+
+end
 
 /-- **The two-chart model is projective.** Over any field `k`, the two-chart model built from any
 transcendental `x` is a closed subscheme, over `k`, of the projective space `Proj (Sym_k V)` of a

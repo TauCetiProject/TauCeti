@@ -135,17 +135,9 @@ theorem nonempty_algEquiv_ratFunc_of_genus_eq_zero_of_divisor_degree_eq_one
       (isIntegrallyClosedIn_of_exists_divisor_degree_eq_one hdegree) (n := 1) (by simp [hg])
   have hpoles' : Divisor.poles hF z = WeilDivisor.ofPoint P := by
     simpa using hpoles
-  have hz : Transcendental k (z : F) := by
-    intro hzalg
-    have hpoles0 : Divisor.poles hF z = 0 := by
-      apply WeilDivisor.ext
-      intro Q
-      rw [Divisor.coeff_poles, Q.ord_eq_zero_of_isAlgebraic hzalg,
-        WeilDivisor.coeff_zero]
-      norm_num
-    have hpoint0 : (WeilDivisor.ofPoint P : Divisor k F) = 0 := hpoles'.symm.trans hpoles0
-    have := congrArg (fun D : Divisor k F ↦ D.coeff P) hpoint0
-    simp at this
+  have hz : Transcendental k (z : F) :=
+    Divisor.transcendental_of_degree_poles_pos hF
+      (by rw [hpoles', Divisor.degree_ofPoint, hP]; norm_num)
   let _ : FiniteDimensional k⟮(z : F)⟯ F := hF.finiteDimensional_adjoin hz
   have hfinrank : Module.finrank k⟮(z : F)⟯ F = 1 := by
     have hdeg := Divisor.degree_poles hF z hz

@@ -39,8 +39,9 @@ to `c ∈ Cl⁰(F)` satisfies `[Q - σ_c(Q)] = c`.
 
 Consequently `Aut(F / k)` is infinite as soon as `F` has infinitely many places of degree one, in
 particular over an algebraically closed field. So the hypothesis `g ≥ 2` in the finiteness of the
-automorphism group over an algebraically closed field (`TauCeti.finite_algEquiv_of_two_le_genus`)
-cannot be weakened to `g ≥ 1`. The genus-zero counterpart is `TauCeti.RatFunc.infinite_algEquiv`.
+automorphism group over an algebraically closed field
+(`TauCeti.finite_algEquiv_of_two_le_genus_of_isAlgClosed`) cannot be weakened to `g ≥ 1`. The
+genus-zero counterpart is `TauCeti.RatFunc.infinite_algEquiv`.
 
 Although the full automorphism group can be infinite, the stabilizer of a rational place is
 finite over a perfect constant field. More generally, an elliptic Weierstrass model suffices,
@@ -285,7 +286,7 @@ theorem IsEllipticFunctionField.infinite_algEquiv [PerfectField k] (hF : IsFunct
 
 /-- **Over an algebraically closed field, a function field of genus one has infinitely many
 automorphisms**: the translations by the points of its elliptic curve. So the genus hypothesis
-of `TauCeti.finite_algEquiv_of_two_le_genus` cannot be weakened to genus one. -/
+of `TauCeti.finite_algEquiv_of_two_le_genus_of_isAlgClosed` cannot be weakened to genus one. -/
 theorem infinite_algEquiv_of_genus_eq_one [IsAlgClosed k] (hF : IsFunctionField k F)
     (hg : genus k F = 1) : Infinite (F ≃ₐ[k] F) :=
   (isEllipticFunctionField_of_genus_eq_one hF hg).infinite_algEquiv hF

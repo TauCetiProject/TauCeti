@@ -13,9 +13,8 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.AbelJacobi
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.AlgHom
 import TauCeti.Analysis.Complex.RiemannSurface.Genus
-import TauCeti.FieldTheory.FunctionField.Automorphism.HigherGenus
+import TauCeti.FieldTheory.FunctionField.Automorphism.AlgebraicallyClosed
 import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # Finiteness of automorphism groups of compact Riemann surfaces
@@ -34,8 +33,8 @@ The three cases are treated separately.
   (`TauCeti.RiemannSurface.MeromorphicFunction.comapAlgEquiv_injective`), because meromorphic
   functions separate points. The function field has the genus of `M`
   (`TauCeti.RiemannSurface.MeromorphicFunction.genus_eq`), and the automorphism group of a function
-  field of genus at least two over `ℂ` is finite (`TauCeti.finite_algEquiv_of_two_le_genus`, by
-  Weierstrass points).
+  field of genus at least two over `ℂ` is finite
+  (`TauCeti.finite_algEquiv_of_two_le_genus_of_isAlgClosed`).
 * **Genus zero.** `M` is biholomorphic to the Riemann sphere
   (`TauCeti.RiemannSurface.genus_eq_zero_iff_nonempty_diffeomorph_onePoint`), whose automorphisms
   fixing `s` form a finite group exactly when `s` has at least three points.
@@ -85,8 +84,8 @@ theorem finite_diffeomorph_of_two_le_genus (hn : n ≠ 0) (hg : 2 ≤ genus M) :
   have hg₀ : 2 ≤ genus M₀ := by rwa [genus_def, hχ, ← genus_def]
   -- The automorphisms of `M₀` embed in those of its function field, of genus `genus M₀`.
   have : Finite (MeromorphicFunction M₀ ≃ₐ[ℂ] MeromorphicFunction M₀) :=
-    finite_algEquiv_of_two_le_genus (MeromorphicFunction.isFunctionField (X := M₀))
-      isIntegrallyClosedIn_of_isAlgClosed (fun _ ↦ Nat.cast_injective.injOn)
+    finite_algEquiv_of_two_le_genus_of_isAlgClosed
+      (MeromorphicFunction.isFunctionField (X := M₀))
       (by rw [MeromorphicFunction.genus_eq]; exact hg₀)
   have : Finite (M₀ ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ M₀) :=
     Finite.of_injective _ MeromorphicFunction.comapAlgEquiv_injective
