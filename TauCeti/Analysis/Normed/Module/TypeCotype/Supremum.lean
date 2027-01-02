@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
 public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.Basic
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
-public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Probability.Distributions.Steinhaus.Moment
@@ -21,9 +20,6 @@ cotype `q` multiplier at every finite random moment `s ≥ 2` is `N ^ (1 / q)`
 when `2 ≤ q ≤ ∞`. The coordinate unit vectors attain the bound. The finite-tuple
 characterization describes every admissible multiplier without introducing
 another definition of an optimal constant.
-The coordinate-vector lower bounds for `cotypeAt` and `cot` hold for every coefficient
-probability law supported in the closed unit ball, at every sequence exponent `q ≥ 1` and
-every random moment.
 
 ## References
 
@@ -184,51 +180,3 @@ theorem forall_norm_toLp_pi_le_mul_steinhausMoment_iff {C : ℝ} :
       (mul_le_mul_of_nonneg_right h (steinhausMoment_nonneg _))
 
 end TauCeti
-
-namespace TauCeti.TypeCotype
-
-/-- A nonzero finite scalar supremum-norm space has cotype constant at its dimension at least
-`(card κ) ^ (1 / q)`, at every random moment, for every coefficient probability law supported in
-the closed unit ball, such as real signs or uniform complex phases. -/
-theorem ofReal_rpow_le_cotypeAt_pi {κ 𝕜 𝕜' : Type*} [Fintype κ] [Nonempty κ]
-    [RCLike 𝕜] [NormedField 𝕜'] [MeasurableSpace 𝕜'] [OpensMeasurableSpace 𝕜']
-    [SecondCountableTopology 𝕜'] [NormedSpace 𝕜' 𝕜] {ν : Measure 𝕜'} [IsProbabilityMeasure ν]
-    (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) {q : ℝ≥0∞} [Fact (1 ≤ q)] (s : ℝ≥0∞) :
-    ENNReal.ofReal ((Fintype.card κ : ℝ) ^ (1 / q.toReal)) ≤
-      cotypeAt (κ → 𝕜) ν q s (Fintype.card κ) := by
-  classical
-  let x : Fin (Fintype.card κ) → κ → 𝕜 := fun i ↦ Pi.single ((Fintype.equivFin κ).symm i) 1
-  -- Almost surely every coefficient lies in the unit ball, so the random sum has norm at most one.
-  have hlaw : Measure.lawNorm ν s x ≤ 1 := by
-    rw [Measure.lawNorm_def]
-    calc
-      _ ≤ eLpNorm (fun _ : Fin (Fintype.card κ) → 𝕜' ↦ (1 : ℝ)) s (Measure.pi fun _ ↦ ν) := by
-        refine eLpNorm_mono_ae_real (Continuous.aestronglyMeasurable (by fun_prop)) ?_
-        filter_upwards [Measure.ae_pi_le_pi (Filter.eventually_pi fun _ ↦ hν)] with z hz
-        refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun j ↦ ?_
-        simpa [x, Finset.sum_apply, Pi.single_apply, Equiv.eq_symm_apply, norm_smul] using hz _
-      _ ≤ 1 := by
-        refine (eLpNorm_le_of_ae_bound aestronglyMeasurable_const
-          (.of_forall fun _ ↦ le_of_eq norm_one)).trans ?_
-        simp
-  have hnorm : ‖WithLp.toLp q x‖ = (Fintype.card κ : ℝ) ^ (1 / q.toReal) := by
-    have heq := PiLp.norm_toLp_comp_equiv (p := q) (Fintype.equivFin κ).symm
-      (fun i : κ ↦ (Pi.single i (1 : 𝕜) : κ → 𝕜))
-    simp only [Function.comp_def] at heq
-    rw [heq, PiLp.norm_toLp_pi_single_one]
-  calc
-    _ = ENNReal.ofReal ‖WithLp.toLp q x‖ / 1 := by rw [hnorm, div_one]
-    _ ≤ ENNReal.ofReal ‖WithLp.toLp q x‖ / Measure.lawNorm ν s x := ENNReal.div_le_div_left hlaw _
-    _ ≤ _ := div_le_cotypeAt x
-
-/-- The uniform cotype constant of a nonzero finite scalar supremum-norm space is at least
-`(card κ) ^ (1 / q)`, at every random moment, for every coefficient probability law supported in
-the closed unit ball. -/
-theorem ofReal_rpow_le_cot_pi {κ 𝕜 𝕜' : Type*} [Fintype κ] [Nonempty κ]
-    [RCLike 𝕜] [NormedField 𝕜'] [MeasurableSpace 𝕜'] [OpensMeasurableSpace 𝕜']
-    [SecondCountableTopology 𝕜'] [NormedSpace 𝕜' 𝕜] {ν : Measure 𝕜'} [IsProbabilityMeasure ν]
-    (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) {q : ℝ≥0∞} [Fact (1 ≤ q)] (s : ℝ≥0∞) :
-    ENNReal.ofReal ((Fintype.card κ : ℝ) ^ (1 / q.toReal)) ≤ cot (κ → 𝕜) ν q s :=
-  (ofReal_rpow_le_cotypeAt_pi hν s).trans (cotypeAt_le_cot _)
-
-end TauCeti.TypeCotype

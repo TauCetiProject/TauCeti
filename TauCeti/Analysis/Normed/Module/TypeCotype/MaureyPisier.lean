@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Module.TypeCotype.MissingBlocks
+import TauCeti.Analysis.Normed.Module.TypeCotype.PiLp
 import TauCeti.Analysis.Normed.Module.TypeCotype.Sum
-import TauCeti.Analysis.Normed.Module.TypeCotype.Supremum
 import TauCeti.Analysis.Normed.Module.TypeCotype.Transport
 import TauCeti.Analysis.Normed.Module.TypeCotype.Universality
 
@@ -91,14 +91,35 @@ theorem ofReal_rpow_le_mul_cot_of_continuousLinearMap_pi (hν : ∀ᵐ z ∂ν, 
     {N : ℕ} (hN : 0 < N) {q s : ℝ≥0∞} [Fact (1 ≤ q)] {D b : ℝ} (hb : 0 < b)
     (T : (Fin N → 𝕜) →L[𝕜] E) (hT : ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖) :
     ENNReal.ofReal ((N : ℝ) ^ (1 / q.toReal)) ≤ ENNReal.ofReal D * cot E ν q s := by
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   have hD : 0 ≤ D := zero_le_one.trans <| one_le_of_forall_mul_norm_le hb
     (x := (Pi.single (⟨0, hN⟩ : Fin N) (1 : 𝕜) : Fin N → 𝕜)) (by simp) (hT _)
+  -- The coordinate vectors span `ℓ∞_N` isometrically, and the unit-ball bound on `ν` makes
+  -- its essential supremum at most one.
+  have hc : ENNReal.ofReal ((N : ℝ) ^ (1 / q.toReal)) ≤ cot (Fin N → 𝕜) ν q s := by
+    have hν₁ : eLpNorm id ⊤ ν ≤ 1 :=
+      (eLpNorm_le_of_ae_bound aestronglyMeasurable_id (C := 1) (by simpa using hν)).trans
+        (by simp)
+    calc
+      _ = (N : ℝ≥0∞) ^ (q.toReal⁻¹ - (⊤ : ℝ≥0∞).toReal⁻¹) * 1 := by
+        rw [← ENNReal.ofReal_rpow_of_nonneg N.cast_nonneg
+          (by positivity : (0 : ℝ) ≤ 1 / q.toReal), ENNReal.ofReal_natCast]
+        simp
+      _ ≤ (N : ℝ≥0∞) ^ (q.toReal⁻¹ - (⊤ : ℝ≥0∞).toReal⁻¹) * (eLpNorm id ⊤ ν)⁻¹ := by
+        gcongr
+        exact ENNReal.one_le_inv.mpr hν₁
+      _ ≤ cotypeAt (Fin N → 𝕜) ν q s N :=
+        rpow_mul_inv_eLpNorm_le_cotypeAt_of_norm_sum_smul_eq (r := ⊤)
+          (y := fun i ↦ Pi.single i 1)
+          (fun c ↦ by
+            rw [PiLp.norm_toLp]
+            congr 1
+            ext j
+            simp [Finset.sum_apply, Pi.single_apply]) hN.ne' le_top
+      _ ≤ _ := cotypeAt_le_cot _
   lift b to ℝ≥0 using hb.le
   lift D to ℝ≥0 using hD
-  simpa [Fintype.card_fin] using (ofReal_rpow_le_cot_pi (κ := Fin N) (𝕜 := 𝕜) hν s).trans
-    (T.toLinearMap.cot_le_of_distortion (D := D) hb (fun x ↦ (hT x).1)
-      (fun x ↦ by simpa using (hT x).2))
+  simpa using hc.trans (T.toLinearMap.cot_le_of_distortion (D := D) hb (fun x ↦ (hT x).1)
+    (fun x ↦ by simpa using (hT x).2))
 
 /-- If `N ^ a` with `a > 0` is bounded by one finite constant for every positive `N` satisfying
 `P`, then `P` fails for some `N`. -/
