@@ -261,16 +261,25 @@ theorem exists_norm_apply_sq_eq_of_ne_zero (hirr : π.IsTopologicallyIrreducible
 
 omit [CompleteSpace W] in
 /-- A nonzero bounded intertwining map from a topologically irreducible unitary representation on a
+Hilbert space to a unitary representation multiplies norms by a positive constant. This is
+`exists_norm_apply_sq_eq_of_ne_zero` without the squares. -/
+private theorem exists_norm_apply_eq_of_ne_zero (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ} (hT : T ≠ 0) :
+    ∃ r : ℝ, 0 < r ∧ ∀ v, ‖T v‖ = r * ‖v‖ := by
+  obtain ⟨c, hc, h⟩ := hirr.exists_norm_apply_sq_eq_of_ne_zero hπ hσ hT
+  refine ⟨√c, Real.sqrt_pos.2 hc, fun v ↦ ?_⟩
+  rw [← Real.sqrt_sq (norm_nonneg (T v)), h, Real.sqrt_mul hc.le, Real.sqrt_sq (norm_nonneg v)]
+
+omit [CompleteSpace W] in
+/-- A nonzero bounded intertwining map from a topologically irreducible unitary representation on a
 Hilbert space to a unitary representation is bounded below. -/
 theorem exists_antilipschitzWith_of_ne_zero (hirr : π.IsTopologicallyIrreducible)
     (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ} (hT : T ≠ 0) :
     ∃ K, AntilipschitzWith K T := by
-  obtain ⟨c, hc, h⟩ := hirr.exists_norm_apply_sq_eq_of_ne_zero hπ hσ hT
-  refine ⟨Real.toNNReal (√c)⁻¹, T.toContinuousLinearMap.antilipschitz_of_bound fun v ↦ ?_⟩
-  have hv : ‖T v‖ = √c * ‖v‖ := by
-    rw [← Real.sqrt_sq (norm_nonneg (T v)), h, Real.sqrt_mul hc.le, Real.sqrt_sq (norm_nonneg v)]
-  rw [Real.coe_toNNReal _ (by positivity), ContIntertwiningMap.toContinuousLinearMap_apply, hv,
-    inv_mul_cancel_left₀ (Real.sqrt_pos.2 hc).ne']
+  obtain ⟨r, hr, h⟩ := hirr.exists_norm_apply_eq_of_ne_zero hπ hσ hT
+  refine ⟨Real.toNNReal r⁻¹, T.toContinuousLinearMap.antilipschitz_of_bound fun v ↦ ?_⟩
+  rw [Real.coe_toNNReal _ (by positivity), ContIntertwiningMap.toContinuousLinearMap_apply, h,
+    inv_mul_cancel_left₀ hr.ne']
 
 omit [CompleteSpace W] in
 /-- A topologically irreducible unitary representation on a Hilbert space with a nonzero bounded
@@ -291,23 +300,18 @@ theorem isClosed_range_and_unitarilyEquivalent (hirr : π.IsTopologicallyIrreduc
     IsClosed (T.toIntertwiningMap.range : Set W) ∧
       π.UnitarilyEquivalent (subrepresentation σ T.toIntertwiningMap.range.toSubmodule
         T.toIntertwiningMap.range.contRepresentation_apply_mem_toSubmodule) := by
-  obtain ⟨c, hc, hnorm⟩ := hirr.exists_norm_apply_sq_eq_of_ne_zero hπ hσ hT
-  have hc' : √c ≠ 0 := (Real.sqrt_pos.2 hc).ne'
-  -- `c ^ (-1 / 2) • T` is an isometric intertwining map with the same range as `T`
+  obtain ⟨r, hr, hnorm⟩ := hirr.exists_norm_apply_eq_of_ne_zero hπ hσ hT
+  -- `r⁻¹ • T` is an isometric intertwining map with the same range as `T`
   let J : H →ₗᵢ[ℂ] W :=
-    { toLinearMap := (((√c)⁻¹ : ℝ) : ℂ) • T.toContinuousLinearMap.toLinearMap
-      norm_map' v := by
-        have : ‖T v‖ = √c * ‖v‖ := by
-          rw [← Real.sqrt_sq (norm_nonneg (T v)), hnorm, Real.sqrt_mul hc.le,
-            Real.sqrt_sq (norm_nonneg v)]
-        simp [norm_smul, this, abs_of_nonneg, hc'] }
+    { toLinearMap := ((r⁻¹ : ℝ) : ℂ) • T.toContinuousLinearMap.toLinearMap
+      norm_map' v := by simp [norm_smul, hnorm, abs_of_pos hr, hr.ne'] }
   have hJ (g : G) (v : H) : J (π g v) = σ g (J v) := by
     simp [J, T.isIntertwining g v]
-  have hJT : J.toLinearMap = (((√c)⁻¹ : ℝ) : ℂ) • T.toIntertwiningMap.toLinearMap := by
+  have hJT : J.toLinearMap = ((r⁻¹ : ℝ) : ℂ) • T.toIntertwiningMap.toLinearMap := by
     ext v
     simp [J]
   have hrange : J.toLinearMap.range = T.toIntertwiningMap.range.toSubmodule := by
-    rw [hJT, LinearMap.range_smul _ _ (by simpa using hc'),
+    rw [hJT, LinearMap.range_smul _ _ (by simpa using hr.ne'),
       Representation.IntertwiningMap.range_toSubmodule]
   have hclosed : IsClosed (J.toLinearMap.range : Set W) :=
     J.isometry.isClosedEmbedding.isClosed_range

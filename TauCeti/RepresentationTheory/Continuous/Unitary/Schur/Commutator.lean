@@ -23,8 +23,6 @@ normal, so the vectors fixed by `N` form a closed invariant subspace, and `N` ac
 
 All in the namespace `ContRepresentation.IsTopologicallyIrreducible`:
 
-* `invariants_restrict_eq_top`: a normal subgroup that fixes a nonzero vector of an irreducible
-  representation acts trivially.
 * `finrank_eq_one_of_forall_commute`: an irreducible unitary representation whose operators commute
   is one-dimensional.
 * `finrank_eq_one_of_mem_invariants_restrict`: an irreducible unitary representation with a nonzero
@@ -40,16 +38,6 @@ public section
 open scoped commutatorElement
 
 namespace ContRepresentation.IsTopologicallyIrreducible
-
-/-- A normal subgroup that fixes a nonzero vector of a topologically irreducible representation acts
-trivially. -/
-theorem invariants_restrict_eq_top {R G V : Type*} [Ring R] [Group G] [AddCommGroup V] [Module R V]
-    [TopologicalSpace V] [IsTopologicalAddGroup V] [T2Space V] {π : ContRepresentation R G V}
-    (hirr : π.IsTopologicallyIrreducible) {N : Subgroup G} [N.Normal] {v : V} (hv : v ≠ 0)
-    (hvN : v ∈ (π.restrict N.subtype).invariants) : (π.restrict N.subtype).invariants = ⊤ :=
-  ((π.isTopologicallyIrreducible_iff_forall_closed_invariant.1 hirr).2 _
-    (isClosed_invariants _) (π.apply_mem_invariants_restrict N)).resolve_left
-      fun h ↦ hv ((Submodule.mem_bot R).1 (h ▸ hvN))
 
 variable {G V : Type*} [Group G] [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   {π : ContRepresentation ℂ G V}

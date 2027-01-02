@@ -14,8 +14,10 @@ import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.Quaternion.Commutator
 import TauCeti.Algebra.Quaternion.MatrixSplitting
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.Units.Unipotent
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Continuous representations of a split quaternion algebra over a nonarchimedean field
@@ -24,13 +26,12 @@ Let `K` be a nondiscrete nonarchimedean field and let `D` be a quaternion algebr
 isomorphic to the algebra of `2 × 2` matrices. A continuous homomorphism from `Dˣ` to a topological
 group with no small subgroups is trivial on the units of reduced norm one. In particular this holds
 for a representation of `Dˣ` on a real or complex normed space that is continuous for the operator
-norm, hence for every continuous finite-dimensional representation. So for an infinite-dimensional
-irreducible representation of `GL₂(K)` the action can only be continuous in a weaker sense.
+norm, hence for every continuous finite-dimensional representation.
 
 If `n` is a nonzero element of `D` with `n² = 0`, then `t ↦ 1 + t n` is a homomorphism from the
-additive group of `K` to `Dˣ`. As `K` has arbitrarily small open subgroups, the kernel of the given
-homomorphism contains `1 + t n` for some `t ≠ 0`. A normal subgroup of `Dˣ` with this property
-contains the units of reduced norm one.
+additive group of `K` to `Dˣ`. Its composition with the given homomorphism has open kernel, as `K`
+is nonarchimedean, so the kernel of the given homomorphism contains `1 + t n` for some `t ≠ 0`. A
+normal subgroup of `Dˣ` with this property contains the units of reduced norm one.
 
 ## Main results
 
@@ -63,21 +64,15 @@ theorem ker_units_map_normFormMonoidHom_le_ker_of_hasNoSmallSubgroups
     {f : ℍ[K,c₁,c₂,c₃]ˣ →* G} (hf : Continuous f) (hG : HasNoSmallSubgroups G) :
     (Units.map (normFormMonoidHom c₁ c₂ c₃)).ker ≤ f.ker := by
   obtain ⟨n, hn0, hn, -⟩ := exists_ne_zero_mul_self_eq_zero_of_algEquiv_matrix e
-  have hc := hf.comp (Units.continuous_oneAddSMul (R := K) hn)
-  obtain ⟨N, hN, hker⟩ := (f.comp
-    (Units.oneAddSMul K hn)).exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups
-      hc.continuousAt hG
-  -- Choose a small open subgroup `U` of `K` and a nonzero element `t` of it.
-  obtain ⟨U, hU⟩ := NonarchimedeanAddGroup.is_nonarchimedean (G := K) (Multiplicative.ofAdd ⁻¹' N)
-    (continuous_ofAdd.continuousAt.preimage_mem_nhds hN)
-  obtain ⟨t, htU, ht0⟩ := ((eventually_nhdsWithin_of_eventually_nhds U.mem_nhds_zero).and
-    self_mem_nhdsWithin).exists (f := 𝓝[≠] (0 : K))
+  -- The elements `t` of `K` with `f (1 + t n) = 1` form a neighbourhood of `0`.
+  have ho := ContinuousMonoidHom.isOpen_ker_of_nonarchimedean
+    ⟨f.comp (Units.oneAddSMul K hn), hf.comp (Units.continuous_oneAddSMul (R := K) hn)⟩ hG
+  obtain ⟨t, ht, ht0⟩ := ((eventually_nhdsWithin_of_eventually_nhds
+    ((ho.preimage continuous_ofAdd).mem_nhds (x := 0) (by simp))).and
+      self_mem_nhdsWithin).exists (f := 𝓝[≠] (0 : K))
   have : IsSimpleRing ℍ[K,c₁,c₂,c₃] := .of_ringEquiv e.symm.toRingEquiv inferInstance
-  have hsub : (U.toAddSubgroup.toSubgroup : Set (Multiplicative K)) ⊆ N := fun s hs ↦ by
-    simpa using hU (Multiplicative.mem_toSubgroup _ s |>.1 hs)
-  have ht : Multiplicative.ofAdd t ∈ U.toAddSubgroup.toSubgroup := by simpa using htU
   exact ker_units_map_normFormMonoidHom_le_of_one_add_mem (smul_ne_zero ht0 hn0) (by simp [hn])
-    (hker _ hsub ht) (by rw [Units.val_oneAddSMul, toAdd_ofAdd])
+    (MonoidHom.mem_ker.2 (MonoidHom.mem_ker.1 ht)) (by rw [Units.val_oneAddSMul, toAdd_ofAdd])
 
 /-- **A representation of the units of a split quaternion algebra over a nondiscrete nonarchimedean
 field on a normed space over `ℝ` or `ℂ` that is continuous for the operator norm is trivial on the

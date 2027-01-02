@@ -33,8 +33,9 @@ at this place.
 * `TauCeti.EquivariantL2.isCompactOperator_integratedOperatorCc_of_ne_zero`: the operators of
   functions that are continuous of compact support are compact.
 * `TauCeti.EquivariantL2.exists_unitarilyEquivalent_externalTensorCompletion`: the factorization.
-* `TauCeti.EquivariantL2.unitarilyEquivalent_of_ne_zero_restrict`: uniqueness of the component at a
-  factor of `G`.
+
+The component at a factor of `G` is unique for every irreducible unitary representation of `G`:
+`ContRepresentation.IsTopologicallyIrreducible.unitarilyEquivalent_of_ne_zero_restrict`.
 
 ## References
 
@@ -106,39 +107,5 @@ theorem exists_unitarilyEquivalent_externalTensorCompletion {V : Type*} [NormedA
     continuous_rightTranslation_apply_of_isClosed hT
   exact hirr.exists_unitarilyEquivalent_externalTensorCompletion_restrict hu hπ haar
     (isCompactOperator_integratedOperatorCc_of_ne_zero hirr hu hπ hT haar) e hi hj
-
-/-- **The component of a constituent of `L²(H \ G, ω; ρ)` at a factor of `G` is unique.** Let `G` be
-the product of `G₁` and `G₂`, by an isomorphism `e` of topological groups with restriction `j` to
-the second factor. If `H \ G` is compact and `π` is an irreducible unitary representation of `G`
-that occurs in `L²(H \ G, ω; ρ)`, then any two irreducible unitary representations of `G₂` that
-occur in the restriction of `π` are unitarily equivalent. -/
-theorem unitarilyEquivalent_of_ne_zero_restrict {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℂ V] [CompleteSpace V] {π : ContRepresentation ℂ G V}
-    (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
-    {T : π →ⁱL rightTranslation G ℂ ω ρ} (hT : T ≠ 0) {G₁ G₂ : Type*} [Group G₁]
-    [TopologicalSpace G₁] [Group G₂] [TopologicalSpace G₂] (e : G₁ × G₂ ≃ₜ* G) {j : G₂ →* G}
-    (hj : ∀ h, e (1, h) = j h) {X Y : Type*}
-    [NormedAddCommGroup X] [InnerProductSpace ℂ X] [CompleteSpace X]
-    [NormedAddCommGroup Y] [InnerProductSpace ℂ Y] [CompleteSpace Y]
-    {σ : ContRepresentation ℂ G₂ X} {τ : ContRepresentation ℂ G₂ Y}
-    (hirrσ : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
-    (hirrτ : τ.IsTopologicallyIrreducible) (hτ : τ.IsUnitary)
-    {A : σ →ⁱL π.restrict j} (hA : A ≠ 0) {B : τ →ⁱL π.restrict j} (hB : B ≠ 0) :
-    σ.UnitarilyEquivalent τ := by
-  obtain ⟨N, M, hN, hM, -, hirrM, he⟩ := exists_unitarilyEquivalent_externalTensorCompletion hirr hu
-    hT e (i := (e : G₁ × G₂ →* G).comp (.inl G₁ G₂)) (fun _ ↦ rfl) hj
-  obtain rfl : (e : G₁ × G₂ →* G).comp (.inr G₁ G₂) = j := MonoidHom.ext hj
-  have : CompleteSpace N.toSubmodule := hN.completeSpace_coe
-  have : CompleteSpace M.toSubmodule := hM.completeSpace_coe
-  have huM := (hu.restrict ((e : G₁ × G₂ →* G).comp (.inr G₁ G₂))).subrepresentation
-    M.contRepresentation_apply_mem_toSubmodule
-  -- Both representations occur in the restriction of the external tensor product.
-  obtain ⟨E⟩ := (he.symm.restrict (.inr G₁ G₂)).nonempty_equiv
-  exact (hirrσ.unitarilyEquivalent_of_externalTensorCompletion_inr hσ hirrM huM
-    (T := E.toContIntertwiningMap.comp A) fun h ↦ hA <| DFunLike.ext _ _ fun x ↦
-      E.injective ((DFunLike.congr_fun h x).trans (map_zero E).symm)).trans
-    (hirrτ.unitarilyEquivalent_of_externalTensorCompletion_inr hτ hirrM huM
-      (T := E.toContIntertwiningMap.comp B) fun h ↦ hB <| DFunLike.ext _ _ fun x ↦
-        E.injective ((DFunLike.congr_fun h x).trans (map_zero E).symm)).symm
 
 end TauCeti.EquivariantL2

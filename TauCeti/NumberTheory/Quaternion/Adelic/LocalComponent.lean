@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.Quaternion.Adelic.StrongApproximation
 import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.Factorization
 import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.NormalSubgroup
+import TauCeti.RepresentationTheory.Continuous.Unitary.ExternalTensor.Factorization
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Commutator
 import TauCeti.Topology.Algebra.Quaternion.NoSmallSubgroups
@@ -30,7 +31,11 @@ the right translation representation, through their restrictions to the groups `
 If `D` is a division algebra, then the quotient is compact, so the integrated operators of `π` are
 compact, and `π` splits at every place: as a representation of `D(𝔸)ˣ = D^{(v)ˣ} × D_vˣ` it is an
 external tensor product of two irreducible unitary representations. The second factor is the local
-component of `π` at `v`, and it is unique up to unitary equivalence.
+component of `π` at `v`.
+
+For every quaternion algebra `D`, any two irreducible unitary representations of `D_vˣ` that occur in
+the same irreducible unitary representation of `D(𝔸)ˣ` are unitarily equivalent. So the local
+component is unique.
 
 At a finite place `v` where `D` is split, strong approximation restricts the local component: if it
 is finite-dimensional then `π` itself is one-dimensional, hence of the form `χ ∘ Nrd` for a Hecke
@@ -71,6 +76,56 @@ namespace TauCeti.QuaternionAlgebra
 
 open _root_.QuaternionAlgebra
 
+/-! ### Uniqueness of the local components -/
+
+section Uniqueness
+
+variable {F : Type*} [Field F] [NumberField F] {a b : Fˣ} {V X Y : Type*}
+  [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  [NormedAddCommGroup X] [InnerProductSpace ℂ X] [CompleteSpace X]
+  [NormedAddCommGroup Y] [InnerProductSpace ℂ Y] [CompleteSpace Y]
+  {π : ContRepresentation ℂ ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ V}
+
+/-- **The local component at a finite place is unique.** Let `v` be a finite place of `F`, and let
+`π` be an irreducible unitary representation of `D(𝔸)ˣ`. Any two irreducible unitary representations
+of `D_vˣ` that occur in the restriction of `π` are unitarily equivalent. -/
+theorem unitarilyEquivalent_of_ne_zero_restrict_finitePlaceEmbedding
+    {v : HeightOneSpectrum (𝓞 F)} (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
+    {σ : ContRepresentation ℂ
+      ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ X}
+    {τ : ContRepresentation ℂ
+      ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ Y}
+    (hirrσ : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
+    (hirrτ : τ.IsTopologicallyIrreducible) (hτ : τ.IsUnitary)
+    {A : σ →ⁱL π.restrict (Units.map (finitePlaceEmbedding a b v))} (hA : A ≠ 0)
+    {B : τ →ⁱL π.restrict (Units.map (finitePlaceEmbedding a b v))} (hB : B ≠ 0) :
+    σ.UnitarilyEquivalent τ :=
+  -- Dividing an adelic unit by its component at `v` gives one with trivial component at `v`.
+  hirr.unitarilyEquivalent_of_ne_zero_restrict hπ
+    (fun g ↦ ⟨(Units.map (evalFinitePlace a b v : _ →* _) g)⁻¹, fun d ↦
+      (commute_unitsMap_finitePlaceEmbedding (by simp) d).symm⟩)
+    hirrσ hσ hirrτ hτ hA hB
+
+/-- **The local component at an infinite place is unique.** Let `w` be an infinite place of `F`, and
+let `π` be an irreducible unitary representation of `D(𝔸)ˣ`. Any two irreducible unitary
+representations of `D_wˣ` that occur in the restriction of `π` are unitarily equivalent. -/
+theorem unitarilyEquivalent_of_ne_zero_restrict_infinitePlaceEmbedding
+    {w : InfinitePlace F} (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
+    {σ : ContRepresentation ℂ ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ X}
+    {τ : ContRepresentation ℂ ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ Y}
+    (hirrσ : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
+    (hirrτ : τ.IsTopologicallyIrreducible) (hτ : τ.IsUnitary)
+    {A : σ →ⁱL π.restrict (Units.map (infinitePlaceEmbedding a b w))} (hA : A ≠ 0)
+    {B : τ →ⁱL π.restrict (Units.map (infinitePlaceEmbedding a b w))} (hB : B ≠ 0) :
+    σ.UnitarilyEquivalent τ :=
+  -- Dividing an adelic unit by its component at `w` gives one with trivial component at `w`.
+  hirr.unitarilyEquivalent_of_ne_zero_restrict hπ
+    (fun g ↦ ⟨(Units.map (evalInfinitePlace a b w : _ →* _) g)⁻¹, fun d ↦
+      (commute_unitsMap_infinitePlaceEmbedding (by simp) d).symm⟩)
+    hirrσ hσ hirrτ hτ hA hB
+
+end Uniqueness
+
 variable {F : Type*} [Field F] [NumberField F] {a b : Fˣ} {ω : 𝔸[F]ˣ →* unitary ℂ}
   {hω : ∀ x : Fˣ, ω (Units.map (algebraMap F 𝔸[F] : F →* 𝔸[F]) x) = 1}
   [MeasurableSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ]
@@ -84,10 +139,6 @@ variable {F : Type*} [Field F] [NumberField F] {a b : Fˣ} {ω : 𝔸[F]ˣ →* 
     (orbitRel.Quotient (rationalUnitsMulIdeles a b)
       ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) ρ]
   {v : HeightOneSpectrum (𝓞 F)}
-
--- `QuaternionAlgebra.isTopologicalRing` is a theorem, so instance search needs this case of it.
-private instance : IsTopologicalRing ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] :=
-  _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b)
 
 /-! ### Rigidity at split finite places -/
 
@@ -109,7 +160,8 @@ theorem invariants_rightTranslation_restrict_le_of_not_isRamifiedAt (hv : ¬IsRa
   rw [← topologicalClosure_map_ker_sup_map_ker_eq_ker hv]
   refine Subgroup.topologicalClosure_mono (sup_le_sup_right ?_ _)
   rintro _ ⟨γ, -, rfl⟩
-  refine ⟨⟨_, Subgroup.mem_sup_left ⟨γ, rfl⟩⟩, ?_, by rw [← unitsMap_mapAlgHom]; rfl⟩
+  refine ⟨⟨_, Subgroup.mem_sup_left ⟨γ, rfl⟩⟩, ?_,
+    (Subgroup.subtype_apply _).trans (DFunLike.congr_fun (unitsMap_mapAlgHom a b) γ)⟩
   rw [SetLike.mem_coe, MonoidHom.mem_ker, IsBaseChange.unitsMulScalarsCharacter_map]
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
@@ -232,7 +284,7 @@ theorem existsUnique_heckeCharacter_apply_eq_smul_of_finrank_eq_one [IsFiniteMea
   exact ⟨χ, ⟨hχ, (range_eq_span_heckeCharacter_iff hinj hW hχ).1 hWχ⟩, fun χ' ⟨hχ', h⟩ ↦
     huniq χ' ⟨hχ', (range_eq_span_heckeCharacter_iff hinj hW hχ').2 h⟩⟩
 
-/-! ### Local components -/
+/-! ### Factorization at a place -/
 
 /-- **The local component of a constituent at a finite place.** Let `D` be a quaternion division
 algebra over `F` and let `v` be a finite place of `F`. An irreducible unitary representation `π` of
@@ -264,32 +316,6 @@ theorem exists_unitarilyEquivalent_externalTensorCompletion_finitePlace
   EquivariantL2.exists_unitarilyEquivalent_externalTensorCompletion hirr hπ hT
     (finitePlaceProdEquiv a b v) (by simp) (by simp)
 
-/-- **The local component of a constituent at a finite place is unique.** Let `D` be a quaternion
-division algebra over `F`, let `v` be a finite place of `F`, and let `π` be an irreducible unitary
-representation of `D(𝔸)ˣ` that occurs in `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)`. Any two irreducible unitary
-representations of `D_vˣ` that occur in the restriction of `π` are unitarily equivalent. -/
-theorem unitarilyEquivalent_of_ne_zero_restrict_finitePlaceEmbedding
-    [IsDomain ℍ[F,(a : F),(b : F)]] (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
-    {T : π →ⁱL EquivariantL2.rightTranslation ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ℂ
-      (rationalUnitsMulIdelesCharacter a b hω) ρ} (hT : T ≠ 0) {X Y : Type*}
-    [NormedAddCommGroup X] [InnerProductSpace ℂ X] [CompleteSpace X]
-    [NormedAddCommGroup Y] [InnerProductSpace ℂ Y] [CompleteSpace Y]
-    {σ : ContRepresentation ℂ
-      ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ X}
-    {τ : ContRepresentation ℂ
-      ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ Y}
-    (hirrσ : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
-    (hirrτ : τ.IsTopologicallyIrreducible) (hτ : τ.IsUnitary)
-    {A : σ →ⁱL π.restrict (Units.map (finitePlaceEmbedding a b v))} (hA : A ≠ 0)
-    {B : τ →ⁱL π.restrict (Units.map (finitePlaceEmbedding a b v))} (hB : B ≠ 0) :
-    σ.UnitarilyEquivalent τ := by
-  let : TopologicalSpace ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)] :=
-    moduleTopology (v.adicCompletion F) _
-  have : IsModuleTopology (v.adicCompletion F)
-    ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)] := ⟨rfl⟩
-  exact EquivariantL2.unitarilyEquivalent_of_ne_zero_restrict hirr hπ hT
-    (finitePlaceProdEquiv a b v) (by simp) hirrσ hσ hirrτ hτ hA hB
-
 /-- **The local component of a constituent at an infinite place.** Let `D` be a quaternion division
 algebra over `F` and let `w` be an infinite place of `F`. An irreducible unitary representation `π`
 of `D(𝔸)ˣ` that occurs in `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` is unitarily equivalent to an external tensor
@@ -319,31 +345,5 @@ theorem exists_unitarilyEquivalent_externalTensorCompletion_infinitePlace
           _ →* ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ)) :=
   EquivariantL2.exists_unitarilyEquivalent_externalTensorCompletion hirr hπ hT
     (infinitePlaceProdEquiv a b w) (by simp) (by simp)
-
-/-- **The local component of a constituent at an infinite place is unique.** Let `D` be a quaternion
-division algebra over `F`, let `w` be an infinite place of `F`, and let `π` be an irreducible
-unitary representation of `D(𝔸)ˣ` that occurs in `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)`. Any two irreducible
-unitary representations of `D_wˣ` that occur in the restriction of `π` are unitarily
-equivalent. -/
-theorem unitarilyEquivalent_of_ne_zero_restrict_infinitePlaceEmbedding
-    [IsDomain ℍ[F,(a : F),(b : F)]] {w : InfinitePlace F}
-    (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
-    {T : π →ⁱL EquivariantL2.rightTranslation ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ℂ
-      (rationalUnitsMulIdelesCharacter a b hω) ρ} (hT : T ≠ 0) {X Y : Type*}
-    [NormedAddCommGroup X] [InnerProductSpace ℂ X] [CompleteSpace X]
-    [NormedAddCommGroup Y] [InnerProductSpace ℂ Y] [CompleteSpace Y]
-    {σ : ContRepresentation ℂ ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ X}
-    {τ : ContRepresentation ℂ ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ Y}
-    (hirrσ : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
-    (hirrτ : τ.IsTopologicallyIrreducible) (hτ : τ.IsUnitary)
-    {A : σ →ⁱL π.restrict (Units.map (infinitePlaceEmbedding a b w))} (hA : A ≠ 0)
-    {B : τ →ⁱL π.restrict (Units.map (infinitePlaceEmbedding a b w))} (hB : B ≠ 0) :
-    σ.UnitarilyEquivalent τ := by
-  let : TopologicalSpace ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)] :=
-    moduleTopology w.Completion _
-  have : IsModuleTopology w.Completion
-    ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)] := ⟨rfl⟩
-  exact EquivariantL2.unitarilyEquivalent_of_ne_zero_restrict hirr hπ hT
-    (infinitePlaceProdEquiv a b w) (by simp) hirrσ hσ hirrτ hτ hA hB
 
 end TauCeti.QuaternionAlgebra

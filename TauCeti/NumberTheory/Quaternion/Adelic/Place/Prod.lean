@@ -59,6 +59,12 @@ theorem mem_unitsAwayFinitePlace {v : HeightOneSpectrum (𝓞 F)}
       ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]) x = 1 :=
   .rfl
 
+/-- The adelic units with trivial component at `v` form a normal subgroup. -/
+instance normal_unitsAwayFinitePlace (v : HeightOneSpectrum (𝓞 F)) :
+    (unitsAwayFinitePlace a b v).Normal := by
+  rw [unitsAwayFinitePlace]
+  infer_instance
+
 variable {a b} in
 /-- An adelic unit with trivial component at `v` commutes with the local units at `v`. -/
 theorem commute_unitsMap_finitePlaceEmbedding {v : HeightOneSpectrum (𝓞 F)}
@@ -85,6 +91,12 @@ theorem mem_unitsAwayInfinitePlace {w : InfinitePlace F}
       ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]) x = 1 :=
   .rfl
 
+/-- The adelic units with trivial component at `w` form a normal subgroup. -/
+instance normal_unitsAwayInfinitePlace (w : InfinitePlace F) :
+    (unitsAwayInfinitePlace a b w).Normal := by
+  rw [unitsAwayInfinitePlace]
+  infer_instance
+
 variable {a b} in
 /-- An adelic unit with trivial component at `w` commutes with the local units at `w`. -/
 theorem commute_unitsMap_infinitePlaceEmbedding {w : InfinitePlace F}
@@ -106,6 +118,21 @@ variable (v : HeightOneSpectrum (𝓞 F))
   [IsModuleTopology (v.adicCompletion F)
     ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]]
 
+omit [TopologicalSpace ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]]
+  [IsModuleTopology (v.adicCompletion F)
+    ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]] in
+/-- The adelic units with trivial component at `v` form a closed subgroup. -/
+instance isClosed_unitsAwayFinitePlace : IsClosed (unitsAwayFinitePlace a b v :
+    Set ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) := by
+  let : TopologicalSpace ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)] :=
+    moduleTopology (v.adicCompletion F) _
+  have : IsModuleTopology (v.adicCompletion F)
+    ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)] := ⟨rfl⟩
+  have : T2Space ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)] :=
+    _root_.QuaternionAlgebra.t2Space _ _ _
+  rw [unitsAwayFinitePlace, MonoidHom.coe_ker]
+  exact isClosed_singleton.preimage ((continuous_evalFinitePlace v).units_map _)
+
 /-- **The splitting of the adelic units at a finite place `v`**, for a quaternion algebra `D`:
 the group `D(𝔸)ˣ` is the product of the group of units with trivial component at `v` and of `D_vˣ`.
 The isomorphism sends `(x, d)` to the product of `x` with the unit that is `d` at `v` and `1` at the
@@ -114,12 +141,12 @@ def finitePlaceProdEquiv :
     unitsAwayFinitePlace a b v ×
       ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ ≃ₜ*
       ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ :=
-  have := _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b)
   (ContinuousMulEquiv.kerProdOfRightInverseOfCommute
     ⟨Units.map (evalFinitePlace a b v : _ →*
       ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]),
       (continuous_evalFinitePlace v).units_map _⟩
     ⟨Units.map (finitePlaceEmbedding a b v), (continuous_finitePlaceEmbedding v).units_map _⟩
+    -- The coercions of the bundled maps are `Units.map` by definition.
     (by exact unitsMap_evalFinitePlace_finitePlaceEmbedding v)
     (fun x d ↦ commute_unitsMap_finitePlaceEmbedding x.property d)
     fun _ ↦ mem_unitsAwayFinitePlace).symm
@@ -160,6 +187,21 @@ variable (w : InfinitePlace F)
   [IsModuleTopology w.Completion
     ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]]
 
+omit [TopologicalSpace ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]]
+  [IsModuleTopology w.Completion
+    ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]] in
+/-- The adelic units with trivial component at `w` form a closed subgroup. -/
+instance isClosed_unitsAwayInfinitePlace : IsClosed (unitsAwayInfinitePlace a b w :
+    Set ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) := by
+  let : TopologicalSpace ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)] :=
+    moduleTopology w.Completion _
+  have : IsModuleTopology w.Completion
+    ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)] := ⟨rfl⟩
+  have : T2Space ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)] :=
+    _root_.QuaternionAlgebra.t2Space _ _ _
+  rw [unitsAwayInfinitePlace, MonoidHom.coe_ker]
+  exact isClosed_singleton.preimage ((continuous_evalInfinitePlace w).units_map _)
+
 /-- **The splitting of the adelic units at an infinite place `w`**, for a quaternion algebra `D`:
 the group `D(𝔸)ˣ` is the product of the group of units with trivial component at `w` and of `D_wˣ`.
 The isomorphism sends `(x, d)` to the product of `x` with the unit that is `d` at `w` and `1` at the
@@ -168,12 +210,12 @@ def infinitePlaceProdEquiv :
     unitsAwayInfinitePlace a b w ×
       ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ ≃ₜ*
       ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ :=
-  have := _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b)
   (ContinuousMulEquiv.kerProdOfRightInverseOfCommute
     ⟨Units.map (evalInfinitePlace a b w : _ →*
       ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]),
       (continuous_evalInfinitePlace w).units_map _⟩
     ⟨Units.map (infinitePlaceEmbedding a b w), (continuous_infinitePlaceEmbedding w).units_map _⟩
+    -- The coercions of the bundled maps are `Units.map` by definition.
     (by exact unitsMap_evalInfinitePlace_infinitePlaceEmbedding w)
     (fun x d ↦ commute_unitsMap_infinitePlaceEmbedding x.property d)
     fun _ ↦ mem_unitsAwayInfinitePlace).symm

@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Continuous.Integrated.CompactSupport
 public import TauCeti.RepresentationTheory.Continuous.Unitary.ExternalTensor.Factorization
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
+import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
 # Factoring representations with compact integrated operators
@@ -24,6 +25,8 @@ applies to it.
 
 In the namespace `ContRepresentation.IsTopologicallyIrreducible`:
 
+* `exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_comp`: the
+  factorization from one compact and nonzero operator `π|_G(a) π|_H(b)`.
 * `exists_unitarilyEquivalent_externalTensorCompletion_of_forall_isCompactOperator_prod`: the
   factorization for a product `G × H`.
 * `exists_unitarilyEquivalent_externalTensorCompletion_restrict`: the factorization for a group `G`
@@ -42,6 +45,45 @@ open MeasureTheory Measure
 open scoped CompactlySupported
 
 namespace ContRepresentation.IsTopologicallyIrreducible
+
+/-- **Factorization from one product of integrated operators.** Let `π` be an irreducible unitary
+strongly continuous representation of `G × H`. If for some `a ∈ C_c(G)` and `b ∈ C_c(H)` the
+operator `π|_G(a) π|_H(b)` is compact and not zero, then `π` is unitarily equivalent to the external
+tensor product of an irreducible representation of `G` and one of `H`, realized on closed subspaces
+of the space of `π`. -/
+theorem exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_comp
+    {G H V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+    [Group G] [TopologicalSpace G] [MeasurableSpace G] [OpensMeasurableSpace G]
+    [Group H] [TopologicalSpace H] [MeasurableSpace H] [OpensMeasurableSpace H]
+    {π : ContRepresentation ℂ (G × H) V}
+    (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
+    (hG : ∀ v, Continuous fun g ↦ π.restrict (.inl G H) g v)
+    (hH : ∀ v, Continuous fun h ↦ π.restrict (.inr G H) h v)
+    (μ : Measure G) [IsFiniteMeasureOnCompacts μ] (m : Measure H) [IsFiniteMeasureOnCompacts m]
+    {a : C_c(G, ℂ)} {b : C_c(H, ℂ)}
+    (hc : IsCompactOperator (integratedOperatorCc (π.restrict (.inl G H)) hG μ a ∘L
+      integratedOperatorCc (π.restrict (.inr G H)) hH m b))
+    (h0 : integratedOperatorCc (π.restrict (.inl G H)) hG μ a ∘L
+      integratedOperatorCc (π.restrict (.inr G H)) hH m b ≠ 0) :
+    ∃ (N : Subrepresentation (π.restrict (.inl G H)).toRepresentation)
+      (M : Subrepresentation (π.restrict (.inr G H)).toRepresentation),
+      IsClosed (N : Set V) ∧ IsClosed (M : Set V) ∧
+      ((π.restrict (.inl G H)).subrepresentation N.toSubmodule
+        N.contRepresentation_apply_mem_toSubmodule).IsTopologicallyIrreducible ∧
+      ((π.restrict (.inr G H)).subrepresentation M.toSubmodule
+        M.contRepresentation_apply_mem_toSubmodule).IsTopologicallyIrreducible ∧
+      (((π.restrict (.inl G H)).subrepresentation N.toSubmodule
+        N.contRepresentation_apply_mem_toSubmodule).externalTensorCompletion
+          ((π.restrict (.inr G H)).subrepresentation M.toSubmodule
+            M.contRepresentation_apply_mem_toSubmodule)).UnitarilyEquivalent π := by
+  rw [← ContinuousLinearMap.mul_def] at hc h0
+  refine hirr.exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_mul hu
+    (integratedOperatorCc_mem_adjoin_range _ hG μ a) (fun g ↦ ?_) hc h0
+  -- The operator of `b` lies in the von Neumann algebra of `H`, which commutes with `G`.
+  refine (VonNeumannAlgebra.mem_commutant_iff.1
+    ((hu.restrict (.inr G H)).mem_commutant_adjoin_range_iff.2 fun h ↦ ?_) _
+    (integratedOperatorCc_mem_adjoin_range _ hH m b)).symm
+  simp [restrict_apply, ← map_mul]
 
 /-- **Irreducible unitary representations with compact integrated operators factor.** Let `π` be an
 irreducible unitary strongly continuous representation of `G × H` such that the operators `π(f)` are
@@ -76,21 +118,11 @@ theorem exists_unitarilyEquivalent_externalTensorCompletion_of_forall_isCompactO
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   obtain ⟨b, hb⟩ := exists_integratedOperatorCc_apply_ne_zero (π.restrict (.inr G H)) hH m hv
   obtain ⟨a, ha⟩ := exists_integratedOperatorCc_apply_ne_zero (π.restrict (.inl G H)) hG μ hb
-  let f : C_c(G × H, ℂ) := ⟨⟨fun p ↦ a p.1 * b p.2, by fun_prop⟩, by
-    refine .intro' (a.hasCompactSupport.isCompact.prod b.hasCompactSupport.isCompact)
-      ((isClosed_tsupport _).prod (isClosed_tsupport _)) fun p hp ↦ ?_
-    by_contra h0
-    exact hp ⟨subset_tsupport _ (left_ne_zero_of_mul h0),
-      subset_tsupport _ (right_ne_zero_of_mul h0)⟩⟩
+  let f : C_c(G × H, ℂ) := ⟨⟨fun p ↦ a p.1 * b p.2, by fun_prop⟩,
+    TauCeti.hasCompactSupport_fst_mul_snd a.hasCompactSupport b.hasCompactSupport⟩
   have hf := integratedOperatorCc_eq_comp_of_prod π hπ μ m (a := a) (b := b) (f := f) fun _ _ ↦ rfl
-  rw [← ContinuousLinearMap.mul_def] at hf
-  refine hirr.exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_mul hu
-    (integratedOperatorCc_mem_adjoin_range _ hG μ a) (fun g ↦ ?_) (hf ▸ hc f)
-    fun h ↦ ha (by simpa using DFunLike.congr_fun h v)
-  refine (VonNeumannAlgebra.mem_commutant_iff.1
-    ((hu.restrict (.inr G H)).mem_commutant_adjoin_range_iff.2 fun h ↦ ?_) _
-    (integratedOperatorCc_mem_adjoin_range _ hH m b)).symm
-  simp [restrict_apply, ← map_mul]
+  exact hirr.exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_comp hu hG hH
+    μ m (hf ▸ hc f) fun h ↦ ha (by simpa using DFunLike.congr_fun h v)
 
 /-- **Irreducible unitary representations factor along a product decomposition of the group.** Let
 `π` be an irreducible unitary strongly continuous representation of `G` such that the operators
