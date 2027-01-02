@@ -18,8 +18,9 @@ interact with completions.
 A quasi-measure-preserving map pulls null-measurable sets back to null-measurable sets, so it is
 measurable between the completed σ-algebras, and a measure-preserving map stays measure preserving
 between the completed measures. The completion has the same atoms as the measure, up to null
-sets, so a measure has no atoms exactly when its completion has none. The identity carries the
-completion of a measure to the measure, and conversely when the measure is already complete.
+sets, so a measure has no atoms exactly when its completion has none, and the completion of a
+finite measure is finite. The identity carries the completion of a measure to the measure, and
+conversely when the measure is already complete.
 
 A map is null-measurable exactly when it is measurable on the completed space, so null-measurability
 of a map into a product can be checked on coordinates, over any index set. For almost everywhere
@@ -32,6 +33,7 @@ measurability this needs a countable index set.
 * `MeasureTheory.QuasiMeasurePreserving.measurable_completion`: quasi-measure-preserving
   maps are measurable between completed σ-algebras.
 * `MeasureTheory.MeasurePreserving.completion`: measure preservation passes to completions.
+* `MeasureTheory.Measure.completion.isFiniteMeasure`: the completion of a finite measure is finite.
 * `MeasureTheory.Measure.noAtoms_completion_iff`: a measure has no atoms iff its completion has
   none.
 * `MeasureTheory.Measure.measurePreserving_id_completion`: the identity carries `μ.completion`
@@ -72,6 +74,11 @@ theorem MeasurePreserving.completion (hf : MeasurePreserving f μ ν) :
     exact (μ.completion_apply _).trans ((hf.measure_preimage hs).trans (ν.completion_apply s).symm)
 
 namespace Measure
+
+/-- The completion of a finite measure is finite. -/
+instance completion.isFiniteMeasure (μ : Measure α) [IsFiniteMeasure μ] :
+    IsFiniteMeasure μ.completion :=
+  ⟨(μ.completion_apply univ).trans_lt (measure_lt_top μ univ)⟩
 
 /-- A measure has no atoms if and only if its completion has none. -/
 @[simp]

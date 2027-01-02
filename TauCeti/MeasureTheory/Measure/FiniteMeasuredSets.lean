@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Measure.MeasuredSets
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.UniformSpace.Separation
+public import TauCeti.MeasureTheory.Measure.MeasuredSets.Basic
 public import TauCeti.MeasureTheory.Measure.MeasuredSets.Completion
+public import TauCeti.MeasureTheory.Measure.NullMeasurable
 public import TauCeti.Topology.Algebra.SeparationQuotient.Lattice
 import TauCeti.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -32,9 +34,10 @@ modulo null sets: two sets have the same class exactly when they agree almost ev
 (`TauCeti.FiniteMeasuredSets.mk_eq_mk_iff_ae_eq`), and the distance of two classes is the measure
 of the symmetric difference of any representatives (`TauCeti.FiniteMeasuredSets.dist_mk_mk`,
 `TauCeti.FiniteMeasuredSets.edist_mk_mk`). For a finite measure every measurable set appears and
-this is the measure algebra of `μ` with its usual metric. For an arbitrary measure only the sets of
-finite measure appear; these are closed under union, intersection and difference, but not under
-complement.
+this is the measure algebra of `μ` with its usual metric
+(`TauCeti.FiniteMeasuredSets.measureAlgebraIsometryEquiv`). For an arbitrary measure only the sets
+of finite measure appear; these are closed under union, intersection and difference, but in general
+not under complement.
 
 The set operations make `FiniteMeasuredSets μ` a generalized Boolean algebra. Each of union,
 intersection and difference changes by at most the sum of the changes in its two arguments. On
@@ -52,7 +55,11 @@ and difference is jointly continuous
 (`TauCeti.FiniteMeasuredSets.continuous_sdiff_separationQuotient`). The measure of a set is its
 distance to `⊥`, both for sets and for classes (`TauCeti.FiniteMeasuredSets.edist_bot`,
 `TauCeti.FiniteMeasuredSets.dist_bot`, `TauCeti.FiniteMeasuredSets.edist_mk_bot`,
-`TauCeti.FiniteMeasuredSets.dist_mk_bot`).
+`TauCeti.FiniteMeasuredSets.dist_mk_bot`). For a finite measure the whole space has finite
+measure, so the sets and their classes also have complements and form Boolean algebras
+(`TauCeti.FiniteMeasuredSets.instBooleanAlgebra`,
+`TauCeti.FiniteMeasuredSets.instBooleanAlgebraSeparationQuotient`), and complement preserves the
+distance between classes (`TauCeti.FiniteMeasuredSets.dist_compl_compl`).
 
 Separability of this metric space is separability of the measure
 (`TauCeti.FiniteMeasuredSets.separableSpace_separationQuotient_iff`). This is the condition on
@@ -77,7 +84,9 @@ The quotient is natural in the measure space:
   (`TauCeti.FiniteMeasuredSets.ofRestrict`, `TauCeti.FiniteMeasuredSets.isometry_map_ofRestrict`).
 * Completing the measure does not change the quotient: the inclusion of measurable sets into
   null-measurable sets induces an isometric equivalence
-  `TauCeti.FiniteMeasuredSets.completionIsometryEquiv μ` with the quotient for `μ.completion`.
+  `TauCeti.FiniteMeasuredSets.completionIsometryEquiv μ` with the quotient for `μ.completion`. If
+  `μ` is finite, then so is `μ.completion` (`MeasureTheory.Measure.completion.isFiniteMeasure`), and
+  both quotients are Boolean algebras.
 
 ## Main declarations
 
@@ -86,7 +95,8 @@ The quotient is natural in the measure space:
 * `TauCeti.FiniteMeasuredSets.mk_eq_mk_iff_ae_eq`: two sets have the same class in the separation
   quotient exactly when they agree almost everywhere.
 * `TauCeti.FiniteMeasuredSets.instGeneralizedBooleanAlgebraSeparationQuotient`: the classes form a
-  generalized Boolean algebra.
+  generalized Boolean algebra, and for a finite measure a Boolean algebra
+  (`TauCeti.FiniteMeasuredSets.instBooleanAlgebraSeparationQuotient`).
 * `TauCeti.FiniteMeasuredSets.separableSpace_separationQuotient_iff`: the quotient is separable
   exactly when `μ` is separable.
 * `TauCeti.FiniteMeasuredSets.completionIsometryEquiv`: the isometric equivalence with the quotient
@@ -128,6 +138,11 @@ instance : PartialOrder (FiniteMeasuredSets μ) :=
 theorem ext {s t : FiniteMeasuredSets μ} (h : ∀ x, x ∈ s ↔ x ∈ t) : s = t :=
   SetLike.ext h
 
+/-- The underlying set of `s` is that of `s` regarded as an element of `MeasuredSets μ`. -/
+@[simp]
+theorem coe_val (s : FiniteMeasuredSets μ) : ((s.val : MeasuredSets μ) : Set α) = s :=
+  (rfl)
+
 theorem measurableSet (s : FiniteMeasuredSets μ) : MeasurableSet (s : Set α) :=
   s.val.property
 
@@ -167,8 +182,9 @@ theorem dist_def (s t : FiniteMeasuredSets μ) : dist s t = μ.real ((s : Set α
 everywhere. -/
 @[simp]
 theorem inseparable_iff {s t : FiniteMeasuredSets μ} :
-    Inseparable s t ↔ (s : Set α) =ᵐ[μ] t := by
-  rw [EMetric.inseparable_iff, edist_def, measure_symmDiff_eq_zero_iff]
+    Inseparable s t ↔ (s : Set α) =ᵐ[μ] t :=
+  -- The topology is that of the subtype of `MeasuredSets μ`, by construction of the instance.
+  (subtype_inseparable_iff s t).trans MeasuredSets.inseparable_iff_ae_eq
 
 /-- A measure `μ` is separable exactly when its measurable sets of finite measure, with the
 pseudo-distance `μ (s ∆ t)`, form a separable space. -/
@@ -209,6 +225,11 @@ theorem coe_sdiff (s t : FiniteMeasuredSets μ) :
   (rfl)
 
 @[simp, norm_cast]
+theorem coe_symmDiff (s t : FiniteMeasuredSets μ) :
+    ((s ∆ t : FiniteMeasuredSets μ) : Set α) = (s : Set α) ∆ t := by
+  rw [symmDiff_def s t, coe_sup, coe_sdiff, coe_sdiff, Set.symmDiff_def]
+
+@[simp, norm_cast]
 theorem coe_bot : ((⊥ : FiniteMeasuredSets μ) : Set α) = ∅ :=
   (rfl)
 
@@ -218,34 +239,92 @@ instance : GeneralizedBooleanAlgebra (FiniteMeasuredSets μ) :=
   SetLike.coe_injective.generalizedBooleanAlgebra _ SetLike.coe_subset_coe SetLike.coe_ssubset_coe
     coe_sup coe_inf coe_bot coe_sdiff
 
+instance [IsFiniteMeasure μ] : Top (FiniteMeasuredSets μ) where
+  top := .ofMeasurableSet univ .univ (MeasureTheory.measure_ne_top μ univ)
+
+@[simp, norm_cast]
+theorem coe_top [IsFiniteMeasure μ] : ((⊤ : FiniteMeasuredSets μ) : Set α) = univ :=
+  (rfl)
+
+/-- For a finite measure, the whole space is the greatest set of finite measure. -/
+instance [IsFiniteMeasure μ] : OrderTop (FiniteMeasuredSets μ) where
+  le_top s := SetLike.coe_subset_coe.1 <| by rw [coe_top]; exact subset_univ _
+
+/-- For a finite measure, the measurable sets form a Boolean algebra under union, intersection,
+difference and complement, ordered by inclusion. -/
+instance instBooleanAlgebra [IsFiniteMeasure μ] : BooleanAlgebra (FiniteMeasuredSets μ) :=
+  GeneralizedBooleanAlgebra.toBooleanAlgebra
+
+@[simp, norm_cast]
+theorem coe_compl [IsFiniteMeasure μ] (s : FiniteMeasuredSets μ) :
+    ((sᶜ : FiniteMeasuredSets μ) : Set α) = (s : Set α)ᶜ := by
+  rw [← top_sdiff (x := s), coe_sdiff, coe_top, compl_eq_univ_sdiff]
+
+@[simp, norm_cast]
+theorem coe_himp [IsFiniteMeasure μ] (s t : FiniteMeasuredSets μ) :
+    ((s ⇨ t : FiniteMeasuredSets μ) : Set α) = (s : Set α) ⇨ t := by
+  rw [himp_eq (x := s), coe_sup, coe_compl, himp_eq (x := (s : Set α))]
+
+section Mem
+
+variable {s t : FiniteMeasuredSets μ} {x : α}
+
+@[simp]
+theorem mem_sup : x ∈ s ⊔ t ↔ x ∈ s ∨ x ∈ t := by
+  simp only [← SetLike.mem_coe, coe_sup, mem_union]
+
+@[simp]
+theorem mem_inf : x ∈ s ⊓ t ↔ x ∈ s ∧ x ∈ t := by
+  simp only [← SetLike.mem_coe, coe_inf, mem_inter_iff]
+
+@[simp]
+theorem mem_sdiff : x ∈ s \ t ↔ x ∈ s ∧ x ∉ t := by
+  simp only [← SetLike.mem_coe, coe_sdiff, Set.mem_sdiff]
+
+/-- Membership in a symmetric difference. Like `Set.mem_symmDiff`, this is not a simp lemma. -/
+theorem mem_symmDiff : x ∈ s ∆ t ↔ x ∈ s ∧ x ∉ t ∨ x ∈ t ∧ x ∉ s := by
+  simp only [← SetLike.mem_coe, coe_symmDiff, Set.mem_symmDiff]
+
+@[simp]
+theorem notMem_bot : x ∉ (⊥ : FiniteMeasuredSets μ) := by
+  simp only [← SetLike.mem_coe, coe_bot, mem_empty_iff_false, not_false_eq_true]
+
+@[simp]
+theorem mem_top [IsFiniteMeasure μ] : x ∈ (⊤ : FiniteMeasuredSets μ) := by
+  simp only [← SetLike.mem_coe, coe_top, mem_univ]
+
+@[simp]
+theorem mem_compl_iff [IsFiniteMeasure μ] : x ∈ sᶜ ↔ x ∉ s := by
+  simp only [← SetLike.mem_coe, coe_compl, Set.mem_compl_iff]
+
+@[simp]
+theorem mem_himp_iff [IsFiniteMeasure μ] : x ∈ s ⇨ t ↔ x ∈ s → x ∈ t := by
+  simp only [← SetLike.mem_coe, coe_himp, Set.mem_himp_iff]
+
+end Mem
+
 /-- Union is non-expansive in each variable: the extended distance between `s ∪ t` and `s' ∪ t'`
 is at most the sum of the extended distances between `s` and `s'` and between `t` and `t'`. -/
 theorem edist_sup_sup_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s ⊔ t) (s' ⊔ t') ≤ edist s s' + edist t t' := by
-  simp only [edist_def, coe_sup]
-  exact (measure_mono union_symmDiff_union_subset).trans (measure_union_le _ _)
+  simpa only [edist_def, coe_sup, MeasuredSets.edist_def, MeasuredSets.coe_sup, coe_val] using
+    MeasuredSets.edist_sup_sup_le s.val t.val s'.val t'.val
 
 /-- Intersection is non-expansive in each variable: the extended distance between `s ∩ t` and
 `s' ∩ t'` is at most the sum of the extended distances between `s` and `s'` and between `t` and
 `t'`. -/
 theorem edist_inf_inf_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s ⊓ t) (s' ⊓ t') ≤ edist s s' + edist t t' := by
-  simp only [edist_def, coe_inf]
-  refine (measure_mono ?_).trans (measure_union_le _ _)
-  rw [← compl_symmDiff_compl, compl_inter, compl_inter, ← compl_symmDiff_compl (a := (s : Set α)),
-    ← compl_symmDiff_compl (a := (t : Set α))]
-  exact union_symmDiff_union_subset
+  simpa only [edist_def, coe_inf, MeasuredSets.edist_def, MeasuredSets.coe_inf, coe_val] using
+    MeasuredSets.edist_inf_inf_le s.val t.val s'.val t'.val
 
 /-- Difference is non-expansive in each variable: the extended distance between `s \ t` and
 `s' \ t'` is at most the sum of the extended distances between `s` and `s'` and between `t` and
 `t'`. -/
 theorem edist_sdiff_sdiff_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s \ t) (s' \ t') ≤ edist s s' + edist t t' := by
-  simp only [edist_def, coe_sdiff]
-  refine (measure_mono ?_).trans (measure_union_le _ _)
-  rw [← compl_symmDiff_compl, Set.compl_sdiff, Set.compl_sdiff,
-    ← compl_symmDiff_compl (a := (s : Set α)), union_comm ((s : Set α)ᶜ ∆ (s' : Set α)ᶜ)]
-  exact union_symmDiff_union_subset
+  simpa only [edist_def, coe_sdiff, MeasuredSets.edist_def, MeasuredSets.coe_sdiff, coe_val] using
+    MeasuredSets.edist_sdiff_sdiff_le s.val t.val s'.val t'.val
 
 /-- The measure of a set of finite measure is its extended distance to `⊥`. -/
 @[simp]
@@ -281,6 +360,11 @@ theorem mk_sdiff (s t : FiniteMeasuredSets μ) :
     (mk (s \ t) : SeparationQuotient (FiniteMeasuredSets μ)) = mk s \ mk t :=
   rfl
 
+@[simp]
+theorem mk_symmDiff (s t : FiniteMeasuredSets μ) :
+    (mk (s ∆ t) : SeparationQuotient (FiniteMeasuredSets μ)) = mk s ∆ mk t := by
+  rw [symmDiff_def s t, mk_sup, mk_sdiff, mk_sdiff, symmDiff_def]
+
 /-- The classes of finite-measure sets modulo null sets form a generalized Boolean algebra under
 the operations induced by union, intersection and difference. -/
 noncomputable instance instGeneralizedBooleanAlgebraSeparationQuotient :
@@ -291,6 +375,22 @@ noncomputable instance instGeneralizedBooleanAlgebraSeparationQuotient :
     simp only [← mk_sup, ← mk_inf, ← mk_sdiff, sup_inf_sdiff]
   inf_inf_sdiff := surjective_mk.forall₂.2 fun s t ↦ by
     simp only [← mk_inf, ← mk_sdiff, inf_inf_sdiff, mk_bot]
+
+/-- For a finite measure, the classes of measurable sets modulo null sets form a Boolean algebra
+under the operations induced by union, intersection, difference and complement. -/
+noncomputable instance instBooleanAlgebraSeparationQuotient [IsFiniteMeasure μ] :
+    BooleanAlgebra (SeparationQuotient (FiniteMeasuredSets μ)) :=
+  GeneralizedBooleanAlgebra.toBooleanAlgebra
+
+@[simp]
+theorem mk_compl [IsFiniteMeasure μ] (s : FiniteMeasuredSets μ) :
+    (mk sᶜ : SeparationQuotient (FiniteMeasuredSets μ)) = (mk s)ᶜ := by
+  rw [← top_sdiff (x := s), mk_sdiff, mk_top, top_sdiff]
+
+@[simp]
+theorem mk_himp [IsFiniteMeasure μ] (s t : FiniteMeasuredSets μ) :
+    (mk (s ⇨ t) : SeparationQuotient (FiniteMeasuredSets μ)) = mk s ⇨ mk t := by
+  rw [himp_eq (x := s), mk_sup, mk_compl, himp_eq]
 
 /-- Difference of classes of finite-measure sets is jointly continuous, since it is induced by the
 jointly continuous difference of representatives. -/
@@ -328,6 +428,12 @@ theorem mk_le_mk_iff {s t : FiniteMeasuredSets μ} :
 theorem mk_eq_bot_iff {s : FiniteMeasuredSets μ} :
     (mk s : SeparationQuotient (FiniteMeasuredSets μ)) = ⊥ ↔ μ s = 0 := by
   rw [← mk_bot, mk_eq_mk_iff_ae_eq, coe_bot, ae_eq_empty]
+
+/-- For a finite measure, the class of a set is `⊤` exactly when its complement is null. -/
+@[simp]
+theorem mk_eq_top_iff [IsFiniteMeasure μ] {s : FiniteMeasuredSets μ} :
+    (mk s : SeparationQuotient (FiniteMeasuredSets μ)) = ⊤ ↔ μ (s : Set α)ᶜ = 0 := by
+  rw [← mk_top, mk_eq_mk_iff_ae_eq, coe_top, ae_eq_univ]
 
 /-- The measure of a set of finite measure is the extended distance of its class to `⊥`. -/
 @[simp]
@@ -367,6 +473,15 @@ theorem dist_sdiff_sdiff_le : ∀ a b a' b' : SeparationQuotient (FiniteMeasured
   surjective_mk.forall₂.2 fun s t ↦ surjective_mk.forall₂.2 fun s' t' ↦ by
     simpa only [← mk_sdiff, dist_edist, edist_mk] using
       ENNReal.toReal_le_add (edist_sdiff_sdiff_le s t s' t') (edist_ne_top _ _) (edist_ne_top _ _)
+
+/-- For a finite measure, complement preserves the distance between classes of sets modulo null
+sets. -/
+@[simp]
+theorem dist_compl_compl [IsFiniteMeasure μ] (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
+    dist aᶜ bᶜ = dist a b := by
+  obtain ⟨s, rfl⟩ := surjective_mk a
+  obtain ⟨t, rfl⟩ := surjective_mk b
+  rw [← mk_compl, ← mk_compl, dist_mk_mk, dist_mk_mk, coe_compl, coe_compl, compl_symmDiff_compl]
 
 /-- A measure is separable exactly when the metric space of its finite-measure sets modulo null
 sets is separable. -/

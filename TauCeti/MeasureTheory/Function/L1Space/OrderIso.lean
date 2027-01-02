@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.MeasureAlgebraHom.OrderIso
+public import TauCeti.MeasureTheory.Measure.MeasureAlgebra.Hom.OrderIso
 public import TauCeti.MeasureTheory.Function.L1Space.MeasureAlgebraHom
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.MeasureTheory.Function.Lp.Indicator
