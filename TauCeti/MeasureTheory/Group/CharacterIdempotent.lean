@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # The idempotent attached to a character of a subgroup
@@ -43,6 +45,8 @@ if `Z ≤ H` and `η = ψ` on `Z` (`Subgroup.exists_forall_eq_characterIdempoten
   transforms by `ψ⁻¹` under translation by `H`.
 * `Subgroup.characterIdempotent_mul_character`: twisting `ψ` by the restriction of a character `η`
   of `G` multiplies `e_H^ψ` by `η⁻¹`.
+* `Subgroup.continuous_characterIdempotent`, `Subgroup.isLocallyConstant_characterIdempotent`: for
+  `H` open, `e_H^ψ` is continuous if `ψ` is continuous, and locally constant if `ψ` is smooth.
 * `Subgroup.integral_characterIdempotent_mul_characterIdempotent`: `e_H^ψ` is idempotent for the
   convolution modulo `Z`. The integrand descends to `G ⧸ Z` if `Z ≤ H`
   (`Subgroup.exists_forall_eq_characterIdempotent_mul_characterIdempotent`).
@@ -132,6 +136,16 @@ theorem continuous_characterIdempotent [TopologicalSpace G] [ContinuousMul G]
   · refine continuousAt_const.congr (f := fun _ ↦ (0 : 𝕜)) ?_
     filter_upwards [(H.isClosed_of_isOpen hH).isOpen_compl.mem_nhds hg] with x hx
     exact (characterIdempotent_apply_of_notMem hx).symm
+
+/-- `e_H^ψ` is locally constant if `H` is open and `ψ` is smooth. -/
+theorem isLocallyConstant_characterIdempotent [TopologicalSpace G] [SeparatelyContinuousMul G]
+    (hH : IsOpen (H : Set G)) (hψ : TauCeti.IsSmoothCharacter ψ) :
+    IsLocallyConstant (characterIdempotent H μ ψ) := by
+  refine OpenSubgroup.isLocallyConstant_of_forall_mul_eq
+    ⟨ψ.ker.map H.subtype, hH.isOpenMap_subtypeVal _ (TauCeti.isSmoothCharacter_iff.1 hψ)⟩ ?_
+  rintro _ ⟨u, hu, rfl⟩ g
+  rw [subtype_apply, characterIdempotent_mul_left, MonoidHom.mem_ker.1 hu, inv_one, Units.val_one,
+    one_mul]
 
 variable {F : G ⧸ Z → 𝕜}
 

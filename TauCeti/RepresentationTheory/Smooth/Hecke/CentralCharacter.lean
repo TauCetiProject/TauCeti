@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Character.Twist
-public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.CentralCharacter
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
@@ -42,8 +42,13 @@ with fixed central character.
   by zero on a representation acts by zero on its subquotients.
 * `TauCeti.HaarMeasureWithValues.integratedActionMod_compactlySupportedModRep`:
   `(λ_g f) · v = ρ(g) (f · v)`.
-* `TauCeti.HaarMeasureWithValues.integratedActionMod_mem_invariants`: if `f` is invariant under left
-  translation by `U`, then `f · v` lies in `V^U`.
+* `TauCeti.HaarMeasureWithValues.integratedActionMod_eq_smul_of_forall`: if `g ↦ f(g) ρ(g) v` has
+  the constant value `w` on the preimage of a compact open set `K` of `G ⧸ Z` and vanishes outside
+  it, then `f · v = μ(K) w`.
+* `TauCeti.HaarMeasureWithValues.integratedActionMod_mem_charEigenspace`,
+  `TauCeti.HaarMeasureWithValues.integratedActionMod_mem_invariants`: if left translation by `u ∈ U`
+  multiplies `f` by `ψ(u)`, for a character `ψ` of `U`, then `ρ(u)` multiplies `f · v` by `ψ(u)`. In
+  particular `f · v` lies in `V^U` if `f` is invariant under left translation by `U`.
 * `TauCeti.HaarMeasureWithValues.integratedActionMod_charTwist`: `f` acts on the twist of `ρ` by a
   smooth character `ψ` of `G` as `ψ f` acts on `ρ`.
 * `TauCeti.HaarMeasureWithValues.integratedActionMod_ofLinearCharacter`: `f` acts on a smooth
@@ -216,6 +221,21 @@ theorem integratedActionMod_ofLinearCharacter {η : G →* Aˣ} (hη : IsSmoothC
   induction q using QuotientGroup.induction_on
   simp
 
+variable {ρ hρ} in
+/-- If the function `g ↦ f(g) ρ(g) v` has the constant value `w` on the preimage in `G` of a compact
+open set `K` of `G ⧸ Z`, and vanishes outside it, then `f · v = μ(K) w`. -/
+theorem integratedActionMod_eq_smul_of_forall {f : compactlySupportedMod ω⁻¹} {v w : V}
+    (K : TopologicalSpace.CompactOpens (G ⧸ Z))
+    (h : ∀ g : G, (g : G ⧸ Z) ∈ K → (f : LocallyConstant G A) g • ρ g v = w)
+    (h' : ∀ g : G, (g : G ⧸ Z) ∉ K → (f : LocallyConstant G A) g • ρ g v = 0) :
+    integratedActionMod μ ρ hρ f v = μ K • w := by
+  rw [integratedActionMod_apply, CompactOpensAddContent.integral_eq_sum _ _ (s := {()})
+    (K := fun _ ↦ K) (v := fun _ ↦ w) (by simp) (fun _ _ q hq ↦ ?_) fun q hq ↦ ?_]
+  · simp
+  · induction q using QuotientGroup.induction_on with | H g => simpa using h g hq
+  · induction q using QuotientGroup.induction_on with | H g =>
+    exact ⟨(), by simp, by_contra fun hg ↦ hq (by simpa using h' g hg)⟩
+
 variable [T2Space (G ⧸ Z)]
 
 /-- **Left translation is the action of `G`.** `(λ_g f) · v = ρ(g) (f · v)`, where
@@ -241,14 +261,25 @@ namespace TauCeti.HaarMeasureWithValues
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [AddCommGroup V] [Module A V] {Z : Subgroup G} [Z.Normal] [T2Space (G ⧸ Z)] {ω : Z →* Aˣ}
 
-/-- If a test function `f` with central character `ω⁻¹` is invariant under left translation by a
-subgroup `U`, then `f · v` lies in the `U`-invariants `V^U`. -/
-theorem integratedActionMod_mem_invariants (μ : HaarMeasureWithValues A (G ⧸ Z))
-    (ρ : Representation A G V) [ρ.IsSmooth] (hρ : ∀ (z : Z) v, ρ z v = ω z • v) {U : Subgroup G}
-    {f : compactlySupportedMod ω⁻¹}
-    (hf : f ∈ invariants ((compactlySupportedModRep ω⁻¹).comp U.subtype)) (v : V) :
-    integratedActionMod μ ρ hρ f v ∈ invariants (ρ.comp U.subtype) := fun u ↦ by
+variable (μ : HaarMeasureWithValues A (G ⧸ Z)) (ρ : Representation A G V) [ρ.IsSmooth]
+  (hρ : ∀ (z : Z) v, ρ z v = ω z • v) {U : Subgroup G} {f : compactlySupportedMod ω⁻¹}
+
+/-- If left translation by `u ∈ U` multiplies a test function `f` with central character `ω⁻¹` by
+`ψ(u)`, for a character `ψ` of a subgroup `U`, then `ρ(u)` multiplies `f · v` by `ψ(u)`. -/
+theorem integratedActionMod_mem_charEigenspace {ψ : U →* Aˣ}
+    (hf : f ∈ charEigenspace ((compactlySupportedModRep ω⁻¹).comp U.subtype) ψ) (v : V) :
+    integratedActionMod μ ρ hρ f v ∈ charEigenspace (ρ.comp U.subtype) ψ := by
+  rw [mem_charEigenspace_iff] at hf ⊢
+  intro u
   simpa [integratedActionMod_compactlySupportedModRep] using
     congr(integratedActionMod μ ρ hρ $(hf u) v)
+
+/-- If a test function `f` with central character `ω⁻¹` is invariant under left translation by a
+subgroup `U`, then `f · v` lies in the `U`-invariants `V^U`. -/
+theorem integratedActionMod_mem_invariants
+    (hf : f ∈ invariants ((compactlySupportedModRep ω⁻¹).comp U.subtype)) (v : V) :
+    integratedActionMod μ ρ hρ f v ∈ invariants (ρ.comp U.subtype) := by
+  rw [← charEigenspace_one] at hf ⊢
+  exact integratedActionMod_mem_charEigenspace μ ρ hρ hf v
 
 end TauCeti.HaarMeasureWithValues

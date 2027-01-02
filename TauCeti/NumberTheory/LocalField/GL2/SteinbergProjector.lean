@@ -35,8 +35,9 @@ The name comes from the Steinberg representation `St`. For unitary `χ`, the fun
 unitary representations with the same central character. Jacquet and Langlands use it as a local
 test function when they compare the trace formulas of `GL₂` and of a quaternion algebra. As its
 constant term averaged over `GL₂(𝒪)` vanishes, so do its split orbital integrals, and with them the
-corresponding terms of the trace formula. This is background: the traces on infinite-dimensional
-representations and the orbital integrals are not treated in this file, which proves the following.
+corresponding terms of the trace formula. This is background: the traces are computed in
+`TauCeti.NumberTheory.LocalField.GL2.SteinbergProjector.Trace`, and the orbital integrals are not
+treated in this file, which proves the following.
 
 * Among the characters `η ∘ det` with `η² = χ²`, the function `ζ_χ` acts by `-1` on `χ ∘ det` and
   by `0` on the others. So `-ζ_χ` isolates `χ ∘ det` among the one-dimensional representations.
@@ -295,11 +296,8 @@ theorem integral_steinbergProjectorDifference_mul_eq_neg_one
       fun h ↦ (MonoidHom.domRestrict_apply _ _ h).symm,
     integral_characterIdempotent_mul_eq_zero h₁
       (h := ⟨_, atkinLehnerUnitGL_mem_extendedIwahori hϖ⟩) ?_, zero_sub]
-  -- The unramified quadratic character takes the value `-1` at `det w_ϖ = -ϖ`.
-  have h1 : unramifiedCharacter F (-1 : 𝕜ˣ) (-ϖ) = -1 := by
-    rw [unramifiedCharacter_apply, normalizedValuation_neg, (isUniformizer_def ϖ).1 hϖ,
-      toAdd_ofAdd, zpow_one]
-  simp [h1, -unramifiedCharacter_apply]
+  simp [unramifiedCharacter_det_atkinLehnerUnitGL (-1 : 𝕜ˣ) hϖ, -unramifiedCharacter_apply,
+    -det_atkinLehnerUnitGL]
 
 /-- If `ζ_χ · (η ∘ det)` descends to the quotient by the centre, then `η² = χ²`. -/
 theorem sq_eq_sq_of_forall_eq_steinbergProjectorDifference_mul

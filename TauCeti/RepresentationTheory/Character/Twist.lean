@@ -60,6 +60,12 @@ representation need neither.
 
 * `Representation.charTwist_one` and `Representation.charTwist_charTwist`: twisting is an action of
   the character group `G →* kˣ`.
+* `Representation.charTwist_inv_apply_eq_iff`: the twist by `χ⁻¹` maps `v` to `w` exactly when
+  `ρ g v = χ g • w`.
+* `Representation.isTrivial_charTwist_inv_iff`: the twist by `χ⁻¹` is trivial exactly when every `g`
+  acts by the scalar `χ g`.
+* `Representation.nonempty_equiv_charTwist_iff`: `ρ` is equivalent to the twist of `σ` by `χ`
+  exactly when its twist by `χ⁻¹` is equivalent to `σ`.
 * `Representation.charTwist_trivial`: twisting the trivial representation of the line gives the
   one-dimensional representation of the character.
 * `Representation.lid_ofLinearCharacter_tprod_apply` and
@@ -148,6 +154,18 @@ theorem charTwist_apply (χ : G →* kˣ) (ρ : Representation k G V) (g : G) :
 theorem charTwist_apply_apply (χ : G →* kˣ) (ρ : Representation k G V) (g : G) (v : V) :
     charTwist χ ρ g v = (χ g : k) • ρ g v :=
   (rfl)
+
+/-- The twist of `ρ` by `χ⁻¹` maps `v` to `w` exactly when `ρ g` maps `v` to `χ g • w`. -/
+theorem charTwist_inv_apply_eq_iff {χ : G →* kˣ} {ρ : Representation k G V} {g : G} {v w : V} :
+    charTwist χ⁻¹ ρ g v = w ↔ ρ g v = (χ g : k) • w := by
+  rw [charTwist_apply_apply, inv_apply, ← Units.smul_def, inv_smul_eq_iff,
+    Units.smul_def]
+
+/-- The twist of `ρ` by `χ⁻¹` is trivial exactly when every `g` acts on `ρ` by the scalar `χ g`. -/
+theorem isTrivial_charTwist_inv_iff {χ : G →* kˣ} {ρ : Representation k G V} :
+    (charTwist χ⁻¹ ρ).IsTrivial ↔ ∀ g, ρ g = (χ g : k) • (1 : Module.End k V) :=
+  ⟨fun _ g ↦ LinearMap.ext fun v ↦ charTwist_inv_apply_eq_iff.1 (isTrivial_apply _ g v),
+    fun h ↦ ⟨fun g ↦ LinearMap.ext fun v ↦ charTwist_inv_apply_eq_iff.2 congr($(h g) v)⟩⟩
 
 /-- Twisting by the trivial character changes nothing. -/
 @[simp]
@@ -463,6 +481,17 @@ theorem charTwist_symm_apply (e : ρ.Equiv σ) (χ : G →* kˣ) (w : W) :
   (rfl)
 
 end Equiv
+
+variable {χ} in
+/-- A representation `ρ` is equivalent to the twist of `σ` by `χ` exactly when the twist of `ρ` by
+`χ⁻¹` is equivalent to `σ`. -/
+theorem nonempty_equiv_charTwist_iff :
+    Nonempty (ρ.Equiv (charTwist χ σ)) ↔ Nonempty ((charTwist χ⁻¹ ρ).Equiv σ) := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨e⟩ ↦ ?_⟩
+  · rw [← charTwist_inv_charTwist χ σ]
+    exact ⟨e.charTwist χ⁻¹⟩
+  · rw [← charTwist_charTwist_inv χ ρ]
+    exact ⟨e.charTwist χ⟩
 
 end CommSemiring
 
