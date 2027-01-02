@@ -19,6 +19,11 @@ representative of the class of `b` in Kottwitz's set `B(G)`, and let `l` be a co
 over `K` which is conjugate to a dominant cocharacter `μ` of `D(X)`. This file proves that if
 `(b, l)` is weakly admissible, then `μ - ν` is a nonnegative rational combination of simple coroots.
 
+Conversely, if `ν` is dominant and `μ - ν` is such a combination, then some conjugate of `μ` over
+some field extension of `Breve E` forms a weakly admissible pair with `b`. This is proved in
+`TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.WeaklyAdmissible.Existence`. It does not
+hold for every conjugate.
+
 For a central cocharacter over `E` there is a criterion for weak admissibility, in
 `TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.WeaklyAdmissible.Central`.
 

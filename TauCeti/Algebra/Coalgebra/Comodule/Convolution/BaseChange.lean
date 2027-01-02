@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange.Algebra
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -41,6 +42,8 @@ actions is then stable under the whole convolution algebra of `K ⊗[k] C`.
   stable under these base-changed actions is stable under every functional on `K ⊗[k] C`.
 * `TauCeti.Comodule.endOfPoint_mem_of_forall_convolutionAction_mem`: it is in particular stable
   under the `K`-valued points of `C`, which act through functionals on `K ⊗[k] C`.
+* `TauCeti.Comodule.convolutionAction_mem_of_endOfPoint_one_tmul_mem`: if an injective point `g`
+  moves `1 ⊗ m` into the scalar extension of a subspace `N`, every functional moves `m` into `N`.
 -/
 
 public section
@@ -154,5 +157,23 @@ theorem endOfPoint_mem_of_forall_convolutionAction_mem {C : Type*} [Semiring C] 
   rwa [convolutionAction_apply, baseChange_coact, LinearMap.tensorComponent_def,
     LinearMap.comp_apply, ← LinearMap.comp_apply (LinearMap.lTensor _ _),
     ← LinearMap.comp_apply, ← endOfPoint_eq_comp_baseChangeCoact] at this
+
+/-- **An injective point is generic.** Let `C` be an algebra and a coalgebra over a field `k`, and
+let `g : C → A` be an injective homomorphism to a commutative `k`-algebra. If `g` moves `1 ⊗ m` into
+the scalar extension of a subspace `N` of a comodule, then every functional on `C` moves `m` into
+`N`. -/
+theorem convolutionAction_mem_of_endOfPoint_one_tmul_mem {k C M A : Type*} [Field k] [Ring C]
+    [Algebra k C] [Coalgebra k C] [AddCommGroup M] [Module k M] [Comodule k C M] [CommRing A]
+    [Algebra k A] {g : C →ₐ[k] A} (hg : Function.Injective g) {N : Submodule k M} {m : M}
+    (hm : endOfPoint M g (1 ⊗ₜ m) ∈ N.baseChange A) (f : WithConv (C →ₗ[k] k)) :
+    convolutionAction f m ∈ N := by
+  -- the matrix coefficients of `m` for the functionals that vanish on `N` are zero
+  rw [← Submodule.Quotient.mk_eq_zero, ← Module.forall_dual_apply_eq_zero_iff k]
+  intro ψ
+  have h := N.apply_matrixCoefficient_comp_mkQ_eq_zero_of_endOfPoint_mem_baseChange g hm ψ
+  rw [map_eq_zero_iff g hg] at h
+  have h' := LinearMap.apply_matrixCoefficient (R := k) (C := C) f.ofConv (ψ ∘ₗ N.mkQ) m
+  rw [h, map_zero, coactComponent_apply, ← convolutionAction_apply] at h'
+  exact h'.symm
 
 end TauCeti.Comodule

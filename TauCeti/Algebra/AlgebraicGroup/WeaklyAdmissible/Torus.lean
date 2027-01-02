@@ -142,10 +142,9 @@ private theorem sum_cocharacterOfBialgHom_le (h : IsWeaklyAdmissiblePair v (σ :
   have hmem (i : ℕ) :=
     Comodule.iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace σ b.ofConv hy i
   simp only [← Comodule.coe_semilinearEndOfPoint] at hmem
-  obtain ⟨c, hc⟩ := (l.eventually_towerWeightFiltration_eq_bot L N).exists
   refine ((h.isWeaklyAdmissible hv N).sum_range_le_of_iterate_eq_smul
     (σ := ((σ : L →ₐ[E] L) : L →+* L)) hv
-    (l.towerWeightFiltration_antitone L N) (eq_bot_iff.2 ((iInf_le _ c).trans_eq hc)) hy0
+    (l.towerWeightFiltration_antitone L N) (l.iInf_towerWeightFiltration_eq_bot L N) hy0
     D.ne_zero hΦ
     (w := fun i ↦ cocharacterOfBialgHom L l (.ofMul (σ ^ i • χ))) fun i _ ↦ ?_).trans_eq ?_
   · rw [BialgHom.one_tmul_mem_towerWeightFiltration]

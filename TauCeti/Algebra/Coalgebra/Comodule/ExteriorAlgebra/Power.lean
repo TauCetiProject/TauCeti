@@ -20,9 +20,8 @@ algebra, so no flatness assumption on the bialgebra is needed. Mathlib's finite-
 instance makes these finite comodules whenever the original module is finite.
 
 The inclusion, the exterior multiplication and maps induced by comodule morphisms are
-equivariant. The wedge formula for the point action describes this finite representation inside
-the scalar extension of the exterior algebra. It is the homogeneous representation used to
-replace a subspace stabilizer by the stabilizer of its top exterior line.
+equivariant. The exterior powers are the homogeneous representations used to replace a subspace
+stabilizer by the stabilizer of its top exterior line.
 
 ## References
 
@@ -176,47 +175,5 @@ theorem wedgeLeft_tmul (n : ℕ) (m : M) (x : ⋀[R]^n M) :
 end Wedge
 
 end Hom
-
-section Points
-
-variable {A : Type*} [CommSemiring A] [Algebra R A]
-
-/-- In the scalar-extended exterior algebra, a point acts on a pure wedge by acting on
-each generator and multiplying. This describes the point action on the finite-degree
-comodule, including degree zero and nonreduced value algebras. -/
-theorem baseChange_subtype_endOfPoint_ιMulti (n : ℕ) (g : H →ₐ[R] A)
-    (a : A) (v : Fin n → M) :
-    (⋀[R]^n M).subtype.baseChange A
-        (endOfPoint (⋀[R]^n M) g (a ⊗ₜ[R] _root_.exteriorPower.ιMulti R n v)) =
-      a • (List.ofFn fun i ↦
-        (ExteriorAlgebra.ι R).baseChange A (endOfPoint M g (1 ⊗ₜ[R] v i))).prod := by
-  have hsub := LinearMap.congr_fun
-    (baseChange_comp_endOfPoint (Hom.exteriorPowerSubtype R H M n) g)
-    (a ⊗ₜ[R] _root_.exteriorPower.ιMulti R n v)
-  simp only [LinearMap.comp_apply, Hom.exteriorPowerSubtype_toLinearMap,
-    LinearMap.baseChange_tmul, Submodule.subtype_apply,
-    _root_.exteriorPower.ιMulti_apply_coe] at hsub
-  have ht (x : ExteriorAlgebra R M) : a ⊗ₜ[R] x = a • (1 ⊗ₜ[R] x) := by
-    simp [TensorProduct.smul_tmul', smul_eq_mul]
-  rw [hsub, ← (isRightComoduleAlgebra_exteriorAlgebra R H M).endOfPointAlgHom_apply, ht, map_smul]
-  congr 1
-  have hι (m : M) :
-      (isRightComoduleAlgebra_exteriorAlgebra R H M).endOfPointAlgHom g
-          (1 ⊗ₜ[R] ExteriorAlgebra.ι R m) =
-        (ExteriorAlgebra.ι R).baseChange A (endOfPoint M g (1 ⊗ₜ[R] m)) := by
-    have h := LinearMap.congr_fun
-      (baseChange_comp_endOfPoint (Hom.exteriorAlgebraι R H M) g) (1 ⊗ₜ[R] m)
-    simpa only [LinearMap.comp_apply, Hom.exteriorAlgebraι_toLinearMap,
-      LinearMap.baseChange_tmul, IsRightComoduleAlgebra.endOfPointAlgHom_apply] using h.symm
-  rw [ExteriorAlgebra.ιMulti_apply]
-  -- `includeRight` is the multiplicative map `x ↦ 1 ⊗ x`.
-  have hprod := map_list_prod
-    (((isRightComoduleAlgebra_exteriorAlgebra R H M).endOfPointAlgHom g).restrictScalars R |>.comp
-      (Algebra.TensorProduct.includeRight (R := R) (A := A)))
-    (List.ofFn fun i ↦ ExteriorAlgebra.ι R (v i))
-  simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Algebra.TensorProduct.includeRight_apply, List.map_ofFn, Function.comp_def, hι] using hprod
-
-end Points
 
 end TauCeti.Comodule

@@ -7,12 +7,20 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
+public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 public import TauCeti.Algebra.Module.Filtration.HodgeNumber
+public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Bounds
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.ExteriorPower
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ChangeBasis
+import TauCeti.Algebra.Module.Filtration.Basis
+import TauCeti.LinearAlgebra.Alternating.BaseChange
+import TauCeti.LinearAlgebra.Basis.Filtration
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -33,6 +41,8 @@ describes it.
 
 * `BialgHom.mem_towerWeightFiltration`, `BialgHom.one_tmul_mem_towerWeightFiltration`: membership,
   in general and for the elements `1 ⊗ x`.
+* `BialgHom.iSup_towerWeightFiltration_eq_top`, `BialgHom.iInf_towerWeightFiltration_eq_bot`: the
+  filtration is exhaustive and separated.
 * `BialgHom.towerWeightFiltration_antitone`, `BialgHom.eventually_towerWeightFiltration_eq_top`,
   `BialgHom.eventually_towerWeightFiltration_eq_bot`: the filtration is decreasing, and if `V` is
   finitely generated, it is everything in small degrees and vanishes in large degrees.
@@ -40,8 +50,13 @@ describes it.
   extension to `K` consists of weight vectors.
 * `BialgHom.hasFiltrationType_towerWeightFiltration`: the type of the filtration consists of the
   weights of any basis of `K ⊗[E] V` which consists of weight vectors.
-* `BialgHom.hodgeNumber_towerWeightFiltration`: its Hodge number is the pairing of `l` with the
-  determinant character of `V`.
+* `BialgHom.hasFiltrationType_towerWeightFiltration_groupLike`: the type of the filtration on the
+  representation given by a character.
+* `BialgHom.one_tmul_mem_towerWeightFiltration_exteriorPower`: the wedge of a basis of a subspace
+  `P` of `L ⊗[E] V` lies in the step whose index is the Hodge number of the filtration induced on
+  `P`.
+* `BialgHom.hodgeNumber_towerWeightFiltration`: the Hodge number of the filtration of
+  `K ⊗[L] (L ⊗[E] V)` is the pairing of `l` with the determinant character of `V`.
 * `BialgHom.towerWeightFiltration_le_comap`: morphisms of representations preserve the filtration.
 * `BialgHom.towerWeightFiltration_eq_comap_of_injective`: the filtration on a subrepresentation, for
   `K` flat over `E`.
@@ -95,6 +110,20 @@ variable (L V) in
 /-- The filtration is decreasing. -/
 theorem towerWeightFiltration_antitone : Antitone (l.towerWeightFiltration L V) :=
   fun _ _ h ↦ Submodule.comap_mono (l.weightFiltration_antitone _ h)
+
+variable (L V) in
+/-- The filtration is exhaustive: its steps span `K ⊗[L] (L ⊗[E] V)`. -/
+@[simp]
+theorem iSup_towerWeightFiltration_eq_top : ⨆ i, l.towerWeightFiltration L V i = ⊤ := by
+  simp only [towerWeightFiltration, Submodule.comap_equiv_eq_map_symm, ← Submodule.map_iSup,
+    l.iSup_weightFiltration_eq_top, Submodule.map_top, LinearEquiv.range]
+
+variable (L V) in
+/-- The filtration is separated: only zero lies in every step. -/
+@[simp]
+theorem iInf_towerWeightFiltration_eq_bot : ⨅ i, l.towerWeightFiltration L V i = ⊥ := by
+  simp only [towerWeightFiltration, ← Submodule.comap_iInf, l.iInf_weightFiltration_eq_bot,
+    Submodule.comap_bot, LinearEquiv.ker]
 
 variable (L V) in
 /-- On a finitely generated representation the filtration is everything in small degrees. -/
@@ -175,6 +204,74 @@ theorem hasFiltrationType_towerWeightFiltration {E L K H V ι : Type*} [CommRing
   simpa only [← e.weightFiltration_eq_span l he] using
     (e.hasFiltrationType_span w).comap_linearEquiv
       (TensorProduct.AlgebraTensorModule.cancelBaseChange E L K K V)
+
+/-- **The filtration of a character.** If `l` maps the character `χ` of `G` over `E` to `Tⁿ`, then
+the filtration for the representation of `G` on `E` by `χ` has the type `n`. -/
+theorem hasFiltrationType_towerWeightFiltration_groupLike {E L K H : Type*} [CommRing E]
+    [CommRing L] [Algebra E L] [Field K] [Algebra E K] [Algebra L K] [IsScalarTower E L K]
+    [Semiring H] [Bialgebra E H] (l : K ⊗[E] H →ₐc[K] LaurentPolynomial K) (χ : GroupLike E H)
+    {n : ℤ} (hn : l (1 ⊗ₜ χ.val) = LaurentPolynomial.T n) :
+    letI : Comodule E H E := Comodule.groupLike χ
+    HasFiltrationType (l.towerWeightFiltration L E) fun _ : Unit ↦ n := by
+  let _ : Comodule E H E := Comodule.groupLike χ
+  refine l.hasFiltrationType_towerWeightFiltration
+    ((Basis.singleton Unit E).baseChange K) fun j ↦ ?_
+  rw [Basis.baseChange_apply, l.mem_cocharacterWeightSpace, Comodule.baseChange_coact,
+    Comodule.baseChangeCoact_tmul, Comodule.groupLike_coact_apply]
+  simp [hn]
+
+section ExteriorPower
+
+attribute [local instance] Comodule.exteriorPower
+
+/-- **The determinant line of a subspace in the filtration.** Let `p` be a basis of a subspace `P`
+of `L ⊗[E] V` with `r` members. The wedge of the `p i`, read in `L ⊗[E] ⋀[E]^r V`, lies in the step
+of the filtration for `⋀[E]^r V` whose index is the Hodge number of the filtration induced on
+`K ⊗[L] P`. -/
+theorem one_tmul_mem_towerWeightFiltration_exteriorPower {E L K H V : Type*} [CommRing E] [Field L]
+    [Algebra E L] [Field K] [Algebra E K] [Algebra L K] [IsScalarTower E L K] [CommSemiring H]
+    [Bialgebra E H] [AddCommGroup V] [Module E V] [Comodule E H V]
+    (l : K ⊗[E] H →ₐc[K] LaurentPolynomial K) {P : Submodule L (L ⊗[E] V)} {r : ℕ}
+    (p : Basis (Fin r) L P) :
+    1 ⊗ₜ (exteriorPower.baseChangeEquiv E V L r).symm
+        (exteriorPower.ιMulti L r (P.subtype ∘ p)) ∈
+      l.towerWeightFiltration L (⋀[E]^r V)
+        (hodgeNumber fun i ↦ (l.towerWeightFiltration L V i).comap (P.subtype.baseChange K)) := by
+  let c := TensorProduct.AlgebraTensorModule.cancelBaseChange E L K K V
+  let j := P.subtype.baseChange K
+  have hj : Function.Injective j :=
+    Module.Flat.lTensor_preserves_injective_linearMap _ P.injective_subtype
+  have := Module.Finite.of_basis (p.baseChange K)
+  obtain rfl : finrank K (K ⊗[L] P) = r := by simpa using finrank_eq_card_basis (p.baseChange K)
+  -- choose a basis of `K ⊗ P` adapted to the induced filtration
+  obtain ⟨e, w, he⟩ := exists_basis_jump_of_antitone
+    (fun i ↦ (l.towerWeightFiltration L V i).comap j)
+    (fun _ _ h ↦ Submodule.comap_mono (l.towerWeightFiltration_antitone L V h))
+    (Submodule.eq_top_iff'.2 fun x ↦ by
+      obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed _
+        (l.towerWeightFiltration_antitone L V).directed_le).1
+          ((l.iSup_towerWeightFiltration_eq_top L V).ge (Submodule.mem_top (x := j x)))
+      exact Submodule.mem_iSup_of_mem i (Submodule.mem_comap.2 hi))
+    (by rw [← Submodule.comap_iInf, l.iInf_towerWeightFiltration_eq_bot L V, Submodule.comap_bot,
+      LinearMap.ker_eq_bot.2 hj])
+  have hjump : (fun i ↦ (l.towerWeightFiltration L V i).comap j) = e.jumpFiltration w :=
+    funext fun i ↦ Submodule.ext fun x ↦ by rw [he, Basis.mem_jumpFiltration_iff]
+  have hew (i) : c (j (e i)) ∈ l.weightFiltration (K ⊗[E] V) (w i) :=
+    l.mem_towerWeightFiltration.1 (basis_mem_of_adapted he (k := i) le_rfl)
+  have hp (i) : (IsScalarTower.toAlgHom E L K).toLinearMap.rTensor V (p i : L ⊗[E] V) =
+      (c.toLinearMap ∘ₗ j) (p.baseChange K i) := by
+    simp [c, j, TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor]
+  -- the two wedges differ by the determinant of the change of basis
+  have hdet := congrArg (exteriorPower.map _ (c.toLinearMap ∘ₗ j))
+    (e.exteriorPower_ιMulti_eq_det_smul (p.baseChange K))
+  rw [map_smul, exteriorPower.map_apply_ιMulti, exteriorPower.map_apply_ιMulti] at hdet
+  rw [hjump, Basis.hodgeNumber_jumpFiltration, l.one_tmul_mem_towerWeightFiltration,
+    exteriorPower.rTensor_baseChangeEquiv_symm_ιMulti]
+  simp only [Function.comp_def, P.subtype_apply, hp] at hdet ⊢
+  rw [hdet, map_smul]
+  exact Submodule.smul_mem _ _ (l.baseChangeEquiv_symm_ιMulti_mem_weightFiltration hew)
+
+end ExteriorPower
 
 /-- **The Hodge number is the weight of the determinant.** Let `V` have a finite basis `e`. If `l`
 maps the determinant of the coefficient matrix of `V`, a character of `G`, to `Tⁿ`, then `n` is the
