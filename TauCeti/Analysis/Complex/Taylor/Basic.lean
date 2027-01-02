@@ -24,9 +24,10 @@ throughout that open extended disc. Packaging this with term decay on every smal
 `HasFPowerSeriesOnBall` on the entire open extended disc `Metric.eball z₀ r` for `0 < r`
 (`DifferentiableOn.hasFPowerSeriesOnBall_eball` and the scalar specialization
 `DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball`), without requiring continuity on the
-boundary or a finite radius. Any local expansion at the centre extends to this disc
-(`HasFPowerSeriesAt.hasFPowerSeriesOnBall_of_differentiableOn`). Hence a scalar power series
-that sums to `f` near `0` sums to `f` on every disc about `0` on which `f` is holomorphic
+boundary or a finite radius. The coefficients `TauCeti.Complex.taylorCoeff` have this expansion
+via `TauCeti.Complex.hasFPowerSeriesOnBall_taylorCoeff`. Any local expansion at the centre extends
+to this disc (`HasFPowerSeriesAt.hasFPowerSeriesOnBall_of_differentiableOn`). Hence a scalar power
+series that sums to `f` near `0` sums to `f` on every disc about `0` on which `f` is holomorphic
 (`DifferentiableOn.hasSum_mul_pow_add_of_hasSum`). The termwise `j`-th derivative of the Taylor
 series on an open disc sums to the `j`-th derivative of the function
 (`Complex.hasSum_iteratedDeriv_taylorSeries_on_ball`).
@@ -94,6 +95,46 @@ theorem DifferentiableOn.hasFPowerSeriesOnBall_eball
   convert Complex.hasSum_taylorSeries_on_eball hf hzy using 1
   ext n
   simp [smul_comm ((n ! : ℂ)⁻¹) (y ^ n)]
+
+namespace TauCeti.Complex
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+
+/-- The coefficient of degree `n` of the Taylor series centered at `x`. -/
+noncomputable def taylorCoeff (H : ℂ → V) (x : ℂ) (n : ℕ) : V :=
+  (n.factorial : ℂ)⁻¹ • iteratedDeriv n H x
+
+/-- Taylor coefficients are factorial-normalized iterated derivatives. -/
+theorem taylorCoeff_def (H : ℂ → V) (x : ℂ) (n : ℕ) :
+    taylorCoeff H x n = (n.factorial : ℂ)⁻¹ • iteratedDeriv n H x := (rfl)
+
+/-- The constant coefficient of the Taylor series is the value at its center. -/
+@[simp]
+theorem taylorCoeff_zero (H : ℂ → V) (x : ℂ) : taylorCoeff H x 0 = H x := by
+  simp [taylorCoeff_def]
+
+/-- Taylor coefficients depend only on the germ at their center. -/
+theorem taylorCoeff_congr {H G : ℂ → V} {x : ℂ} (h : H =ᶠ[𝓝 x] G) :
+    taylorCoeff H x = taylorCoeff G x := by
+  funext n
+  rw [taylorCoeff_def, taylorCoeff_def, h.iteratedDeriv_eq n]
+
+/-- The Taylor coefficients give a formal power series expansion on the entire open disc. -/
+theorem hasFPowerSeriesOnBall_taylorCoeff [CompleteSpace V] {H : ℂ → V} {x : ℂ} {r : ℝ≥0∞}
+    (hH : DifferentiableOn ℂ H (Metric.eball x r)) (hr : 0 < r) :
+    HasFPowerSeriesOnBall H (mkPiRingSeries ℂ (taylorCoeff H x)) x r := by
+  simpa only [funext (taylorCoeff_def H x)] using hH.hasFPowerSeriesOnBall_eball hr
+
+/-- The coefficients in a power series expansion agree with the Taylor coefficients. -/
+theorem taylorCoeff_eq_of_hasFPowerSeriesAt [CompleteSpace V] {H : ℂ → V} {x : ℂ} {v : ℕ → V}
+    (h : HasFPowerSeriesAt H (mkPiRingSeries ℂ v) x) :
+    taylorCoeff H x = v := by
+  obtain ⟨r, hr⟩ := h
+  have hTaylor := hasFPowerSeriesOnBall_taylorCoeff hr.differentiableOn hr.r_pos
+  exact (mkPiRingSeries_injective ℂ) (hTaylor.hasFPowerSeriesAt.eq_formalMultilinearSeries
+    hr.hasFPowerSeriesAt)
+
+end TauCeti.Complex
 
 /-- A scalar function `f : ℂ → ℂ` that is complex differentiable on an open extended disc
 `Metric.eball z₀ r` (`0 < r ≤ ∞`) admits its scalar iterated-derivative Taylor series

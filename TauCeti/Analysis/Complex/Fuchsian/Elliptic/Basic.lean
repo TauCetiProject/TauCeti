@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RootsOfUnity.Descent
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Elliptic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Elliptic.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Manifold
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 
@@ -183,7 +183,7 @@ theorem differentiableAt_comp_stabilizerBallQuotientChart_symm_pow
     DifferentiableAt ℂ (fun w ↦ F
       ((stabilizerBallQuotientChart hε hopen).symm (w ^ Nat.card (stabilizer Γ z)))) w₀ := by
   -- The explicit inverse of the disc coordinate at `z`, as a function on `ℂ`.
-  set ψ : ℂ → ℂ := fun w ↦ ((z : ℂ) - conj (z : ℂ) * w) / (1 - w) with hψ
+  let ψ := discCoordinateInv z
   have hψτ : ∀ w (hw : ‖w‖ < Real.tanh (ε / 2)),
       (discCoordinateHomeomorph z).symm (.mk w (hw.trans (Real.tanh_lt_one _))) =
         ofComplex (ψ w) := fun w hw ↦ by
@@ -202,7 +202,7 @@ theorem differentiableAt_comp_stabilizerBallQuotientChart_symm_pow
     rw [← hcoe, coe_im]
     exact im_pos _
   have hψd : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) ψ w₀ :=
-    mdifferentiableAt_iff_differentiableAt.2 ((analyticOnNhd_discCoordinateHomeomorph_symm z w₀
+    mdifferentiableAt_iff_differentiableAt.2 ((analyticOnNhd_discCoordinateInv z w₀
       (mem_ball_zero_iff.2 (hw₀.trans (Real.tanh_lt_one _)))).differentiableAt)
   exact (mdifferentiableAt_iff_differentiableAt.1
     ((hF.comp (ψ w₀)

@@ -216,6 +216,22 @@ theorem eventually_pow_nhds_zero_iff (hd : d ≠ 0) {p : ℂ → Prop} :
   conv_rhs => rw [← map_add_pow_nhds_zero hd 0]
   simp only [zero_add, eventually_map]
 
+/-- Continuous functions that agree after the power substitution away from zero agree near its
+branch point. -/
+theorem eventuallyEq_of_eventuallyEq_comp_add_pow {Y : Type*} [TopologicalSpace Y] [T2Space Y]
+    {f g : ℂ → Y} {x : ℂ} {m : ℕ} (hm : m ≠ 0) (hf : ContinuousAt f x)
+    (hg : ContinuousAt g x)
+    (hfg : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f (x + z ^ m) = g (x + z ^ m)) :
+    f =ᶠ[𝓝 x] g := by
+  have hpow : ContinuousAt (fun z : ℂ ↦ x + z ^ m) 0 :=
+    continuousAt_const.add (continuousAt_id.pow m)
+  have hx : x + (0 : ℂ) ^ m = x := by simp [zero_pow hm]
+  have hfc := hf.comp_of_eq hpow hx
+  have hgc := hg.comp_of_eq hpow hx
+  have h := (hfc.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hgc).mp hfg
+  rw [← map_add_pow_nhds_zero hm x]
+  exact eventually_map.mpr h
+
 /-- **Continuity of a branch at the branch point.** If `V (x + zᵈ) = u z` on a disc `B(0, ρ)` and
 `u` is continuous at `0`, then `V` is continuous at `x`: the substitution `z ↦ x + zᵈ` maps the
 neighbourhoods of `0` onto those of `x` (`TauCeti.map_add_pow_nhds_zero`). -/

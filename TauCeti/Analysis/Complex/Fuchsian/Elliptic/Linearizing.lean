@@ -292,6 +292,16 @@ theorem LinearizingCoordinate.zero_mem_target (ψ : Γ.LinearizingCoordinate z �
     (0 : ℂ) ∈ ψ.toEquiv.target :=
   (ψ.mem_target_iff 0).mpr ⟨ψ.centre, ψ.coordinate_centre.symm⟩
 
+/-- The inverse reparametrization fixes the disc origin. -/
+@[simp]
+theorem LinearizingCoordinate.invFun_zero (ψ : Γ.LinearizingCoordinate z ε) :
+    ψ.toEquiv.invFun 0 = 0 := by
+  have hr : 0 < Real.tanh (ε / 2) := by
+    rw [← Real.tanh_zero]
+    exact Real.tanh_strictMono (half_pos ψ.ε_pos)
+  have h := ψ.toEquiv.left_inv' (by rw [ψ.toEquiv_source]; exact mem_ball_self hr)
+  rwa [ψ.map_zero] at h
+
 /-- **The `target` of a local linearizing coordinate is open**: it is the image of the disc of
 the invariant disc, an open set, under the reparametrization, which is holomorphic and injective
 there (`TauCeti.isOpen_image_of_differentiableOn_of_injOn`). -/

@@ -85,7 +85,7 @@ the hyperbolic disc of radius `ε` about `z` onto the Euclidean disc of radius `
 about `0`, carrying the stabilizer action to the rotation action of the `m`-th roots of unity by
 `Subgroup.stabilizerBallHomeomorph_smul`. Its underlying coordinate and explicit inverse are
 holomorphic by `UpperHalfPlane.mdifferentiable_discCoordinate` and
-`UpperHalfPlane.analyticOnNhd_discCoordinateHomeomorph_symm`.
+`UpperHalfPlane.analyticOnNhd_discCoordinateInv`.
 
 The stabilizer is assumed finite because the codomain needs it: `TauCeti.rootsOfUnityBall m` is
 defined only for `m ≠ 0`, and for `m = 0` the group `rootsOfUnity 0 ℂ` is the whole unit group,

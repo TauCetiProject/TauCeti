@@ -183,12 +183,12 @@ theorem mdifferentiableAt_of_comp_quotientMk {E' : Type*} [NormedAddCommGroup E'
   have hFg := mdifferentiableAt_comp_quotientMk_smul g hF
   rw [hg] at hFg
   -- The inverse of the disc coordinate at `z₀`, as a function on `ℂ`.
-  set ψ : ℂ → ℂ := fun w ↦ ((z₀ : ℂ) - conj (z₀ : ℂ) * w) / (1 - w) with hψ
+  let ψ := discCoordinateInv z₀
   have hψτ : ∀ w (hw : ‖w‖ < 1),
       (discCoordinateHomeomorph z₀).symm (.mk w hw) = ofComplex (ψ w) := fun w hw ↦ by
     rw [← ofComplex_apply ((discCoordinateHomeomorph z₀).symm _),
       coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk]
-  have hψ0 : ψ 0 = z₀ := by simp [hψ]
+  have hψ0 : ψ 0 = z₀ := discCoordinateInv_zero z₀
   have hε := chartRadius_pos Γ q.out
   set hopen := isOpenEmbedding_orbitRelQuotientMap_stabilizerBall_chartRadius Γ q.out
   set e := stabilizerBallQuotientChart hε hopen with he
@@ -215,7 +215,7 @@ theorem mdifferentiableAt_of_comp_quotientMk {E' : Type*} [NormedAddCommGroup E'
     rw [hψ0]
     exact z₀.im_pos
   have hψd : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) ψ 0 :=
-    mdifferentiableAt_iff_differentiableAt.2 ((analyticOnNhd_discCoordinateHomeomorph_symm z₀ 0
+    mdifferentiableAt_iff_differentiableAt.2 ((analyticOnNhd_discCoordinateInv z₀ 0
       (Metric.mem_ball_self one_pos)).differentiableAt)
   have hFg' : MDifferentiableAt 𝓘(ℂ) I' (F ∘ Quotient.mk _) (ofComplex (ψ 0)) := by
     rwa [hψ0, ofComplex_apply]
