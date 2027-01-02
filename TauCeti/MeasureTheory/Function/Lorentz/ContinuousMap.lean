@@ -9,6 +9,8 @@ public import TauCeti.MeasureTheory.Function.Lorentz.Embedding
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.MeasureTheory.Function.Lorentz.Distribution
+import TauCeti.MeasureTheory.Function.Lorentz.MixedDomination
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Continuous functions in `L^{p, 1}` and factorization of dominated operators
@@ -39,6 +41,8 @@ factorization step of Pisier's theorem on operators from `C(K)` into spaces of f
   `L^r` and of `L^{p, 1}` by continuous functions in the gauge `‖·‖_{p, 1}`.
 * `ContinuousMap.toLorentz`: the class map `C(K, E) →L[𝕜] L^{p, 1}(μ; E)`, and
   `ContinuousMap.toLorentz_denseRange`: its range is dense.
+* `ContinuousLinearMap.forall_norm_apply_le_mul_eLorentzNorm_div_iff`: the normalized Lorentz
+  and mixed bounds have the same admissible constants.
 * `ContinuousLinearMap.exists_comp_toLorentz_eq`: factorization of a dominated operator through
   `L^{p, 1}(μ; E)`, unique by `ContinuousLinearMap.comp_toLorentz_injective`.
 * `ContinuousLinearMap.exists_comp_toLp_eq`: its extension to `L^r(μ; E)` for `p < r < ∞`.
@@ -129,14 +133,14 @@ namespace ContinuousMap
 open TauCeti
 
 variable {K E : Type*} [TopologicalSpace K] [CompactSpace K] [MeasurableSpace K]
-  [OpensMeasurableSpace K] [NormedAddCommGroup E] [SecondCountableTopologyEither K E]
+  [OpensMeasurableSpace K] [NormedAddCommGroup E]
   {p : ℝ≥0∞} {μ : Measure K} [IsProbabilityMeasure μ]
 
 /-- On a compact probability space, a continuous function has Lorentz gauge
 `‖f‖_{p, 1} ≤ p ‖f‖_∞` for every finite exponent `p`. -/
 theorem eLorentzNorm_one_le (f : C(K, E)) (hp : p ≠ ∞) :
     eLorentzNorm f p 1 μ ≤ p * ‖f‖ₑ := by
-  have hf : AEStronglyMeasurable f μ := f.continuous.aestronglyMeasurable
+  have hf := (f.integrable μ).aestronglyMeasurable
   rcases eq_or_ne p 0 with rfl | hp0
   · simp [eLorentzNorm_exponent_zero_left hf]
   have hpos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
@@ -205,6 +209,8 @@ theorem toLorentz_denseRange [NormalSpace K] [BorelSpace K] [μ.WeaklyRegular] [
     ((Filter.EventuallyEq.refl _ _).sub (coeFn_toLorentz hp h))]
   exact ENNReal.toReal_lt_of_lt_ofReal hh
 
+variable [SecondCountableTopologyEither K E]
+
 /-- For `1 ≤ p < r < ∞`, the class map `C(K, E) → L^{p, 1}(μ; E)` factors through `L^r(μ; E)`. -/
 theorem toLorentz_comp_toLp [BorelSpace K] {r : ℝ≥0∞} [Fact (1 ≤ r)] (hpr : p < r)
     (hr : r ≠ ∞) :
@@ -223,9 +229,44 @@ namespace ContinuousLinearMap
 
 open TauCeti ContinuousMap
 
+/-- For continuous functions on a compact probability space, domination by the normalized
+Lorentz gauge is equivalent to the mixed estimate with the same constant. This is the
+real-norm form of `ContinuousLinearMap.forall_eNorm_apply_le_mul_setLIntegral_iff`, suitable
+for extending an operator to `L^{p, 1}`. -/
+theorem forall_norm_apply_le_mul_eLorentzNorm_div_iff {K E X 𝕜 : Type*}
+    [TopologicalSpace K] [CompactSpace K] [MeasurableSpace K] [OpensMeasurableSpace K]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+    (T : C(K, E) →L[𝕜] X) (μ : Measure K) [IsProbabilityMeasure μ]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {C : ℝ} (hC : 0 ≤ C) :
+    (∀ f, ‖T f‖ ≤ C * ((eLorentzNorm f p 1 μ).toReal / p.toReal)) ↔
+      ∀ f, ‖T f‖ ≤ C * (∫ t, ‖f t‖ ∂μ) ^ (1 / p.toReal) * ‖f‖ ^ (1 - 1 / p.toReal) := by
+  have hp₁ := p.dichotomy.resolve_left hp
+  have hp₀ := zero_lt_one.trans_le hp₁
+  refine Iff.trans ?_ ((T.forall_eNorm_apply_le_mul_setLIntegral_iff μ hp₁ (.ofReal C)).trans ?_)
+  · refine forall_congr' fun f ↦ ?_
+    have hdist := eLorentzNorm_one_eq_lintegral_distribution
+      (f.integrable μ).aestronglyMeasurable hp₀
+    rw [ENNReal.ofReal_toReal hp] at hdist
+    have hp' : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+    have hfin := ENNReal.div_ne_top (f.memLorentz_one (μ := μ) hp).eLorentzNorm_ne_top hp'
+    rw [(ENNReal.eq_div_iff hp' hp).2 hdist.symm,
+      ← ENNReal.toReal_le_toReal eNorm_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin)]
+    simp only [toReal_eNorm, ENNReal.toReal_mul, ENNReal.toReal_ofReal hC, ENNReal.toReal_div]
+  · refine forall_congr' fun f ↦ ?_
+    have he : 0 ≤ 1 - 1 / p.toReal := sub_nonneg.mpr (div_le_one_of_le₀ hp₁ hp₀.le)
+    have hi := (f.integrable μ).hasFiniteIntegral
+    rw [hasFiniteIntegral_iff_eNorm] at hi
+    have hi' := ENNReal.rpow_ne_top_of_nonneg (by positivity : 0 ≤ 1 / p.toReal) hi.ne
+    rw [← ENNReal.toReal_le_toReal eNorm_ne_top (ENNReal.mul_ne_top
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hi')
+      (ENNReal.rpow_ne_top_of_nonneg he eNorm_ne_top))]
+    simp only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hC, toReal_eNorm,
+      integral_norm_eq_lintegral_eNorm (f.integrable μ).aestronglyMeasurable]
+
 variable {K E X 𝕜 : Type*} [TopologicalSpace K] [CompactSpace K] [NormalSpace K]
   [MeasurableSpace K] [BorelSpace K] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [SecondCountableTopologyEither K E] {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure K}
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure K}
   [IsProbabilityMeasure μ] [μ.WeaklyRegular] [NormedField 𝕜] [NormedSpace 𝕜 E]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X]
 
@@ -256,6 +297,8 @@ theorem exists_comp_toLorentz_eq [CompleteSpace X] (hp : p ≠ ∞) (T : C(K, E)
   · intro v
     exact (LinearMap.norm_extendOfNorm_apply_le (toLorentz_denseRange (𝕜 := 𝕜) hp) _ hJ v).trans_eq
       (by ring)
+
+variable [SecondCountableTopologyEither K E]
 
 /-- **Extension to `L^r`.** Under the hypotheses of
 `ContinuousLinearMap.exists_comp_toLorentz_eq` with `C ≥ 0`, for every `r` with `p < r < ∞` the
