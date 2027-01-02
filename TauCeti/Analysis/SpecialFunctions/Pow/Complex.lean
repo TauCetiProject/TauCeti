@@ -651,6 +651,22 @@ theorem norm_ofReal_add_one_cpow_neg_sub_le {w : ℂ} (hw : -1 ≤ w.re) {y : �
     (le_rfl : y ∈ Set.Ici y) (show y + 1 ∈ Set.Ici y by simp)
   simpa [Complex.ofReal_add, Complex.ofReal_one] using hmvt
 
+/-- For `1 ≤ x` and `z.re ≤ 1`, the norm of `(x + 1) ^ z - x ^ z` is at most
+`3 * x ^ z.re`. The constant is independent of the imaginary part of `z`. -/
+theorem norm_ofReal_add_one_cpow_sub_le_three_mul {x : ℝ} (hx : 1 ≤ x) {z : ℂ}
+    (hz : z.re ≤ 1) :
+    ‖((x : ℂ) + 1) ^ z - (x : ℂ) ^ z‖ ≤ 3 * x ^ z.re := by
+  have hx₀ := zero_lt_one.trans_le hx
+  refine (norm_sub_le ..).trans ?_
+  rw [← Complex.ofReal_one, ← Complex.ofReal_add,
+    Complex.norm_cpow_eq_rpow_re_of_pos (by positivity : 0 < x + 1),
+    Complex.norm_cpow_eq_rpow_re_of_pos hx₀]
+  have he := (Real.add_rpow_le_max_two_rpow_mul z.re zero_le_one hx).trans
+    (mul_le_mul_of_nonneg_right (max_le one_le_two
+      ((Real.rpow_le_rpow_of_exponent_le one_le_two hz).trans_eq (Real.rpow_one 2)))
+      (by positivity))
+  linarith
+
 /-- For any `k : ℕ` and `0 ≤ z.re`, the principal power `(k : ℂ) ^ (-z)` has norm at most `1`. -/
 theorem norm_natCast_cpow_neg_le_one {z : ℂ} (hz : 0 ≤ z.re) (k : ℕ) :
     ‖(k : ℂ) ^ (-z)‖ ≤ 1 := by
@@ -668,15 +684,10 @@ theorem norm_natCast_cpow_neg_le_one {z : ℂ} (hz : 0 ≤ z.re) (k : ℕ) :
 theorem norm_natCast_add_one_cpow_neg_sub_le_norm {z : ℂ} (hz : 0 ≤ z.re) {k : ℕ}
     (hk : 1 ≤ k) : ‖((k + 1 : ℕ) : ℂ) ^ (-z) - (k : ℂ) ^ (-z)‖ ≤ ‖z‖ := by
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hkpos : (0 : ℝ) < k := zero_lt_one.trans_le hk1
-  have h := norm_ofReal_add_one_cpow_neg_sub_le (w := z) (by linarith) hkpos
-  have hrpow : (k : ℝ) ^ (-z.re - 1) ≤ 1 :=
-    Real.rpow_le_one_of_one_le_of_nonpos hk1 (by linarith)
-  calc ‖((k + 1 : ℕ) : ℂ) ^ (-z) - (k : ℂ) ^ (-z)‖
-      = ‖(((k : ℝ) : ℂ) + 1) ^ (-z) - ((k : ℝ) : ℂ) ^ (-z)‖ := by push_cast; rfl
-    _ ≤ ‖z‖ * (k : ℝ) ^ (-z.re - 1) := h
-    _ ≤ ‖z‖ * 1 := mul_le_mul_of_nonneg_left hrpow (norm_nonneg z)
-    _ = ‖z‖ := mul_one _
+  have h := norm_ofReal_add_one_cpow_neg_sub_le (w := z) (by linarith) (zero_lt_one.trans_le hk1)
+  simpa only [Nat.cast_add, Nat.cast_one, Complex.ofReal_natCast] using
+    h.trans (mul_le_of_le_one_right (norm_nonneg z)
+      (Real.rpow_le_one_of_one_le_of_nonpos hk1 (by linarith)))
 
 /-- Mean-value bound on the second forward difference
 `((k + 2) ^ (-z) - (k + 1) ^ (-z)) - ((k + 1) ^ (-z) - k ^ (-z))` for `1 ≤ k` and `0 ≤ z.re`. -/
@@ -725,14 +736,7 @@ theorem norm_natCast_add_two_cpow_neg_sub_sub_le {z : ℂ} (hz : 0 ≤ z.re) {k 
       (norm_nonneg z)
   have hmvt := (convex_Ici (k : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le hderiv hbound
     (le_rfl : (k : ℝ) ∈ Set.Ici (k : ℝ)) (show (k : ℝ) + 1 ∈ Set.Ici (k : ℝ) by simp)
-  have heq : g ((k : ℝ) + 1) - g (k : ℝ) =
-      (((k + 2 : ℕ) : ℂ) ^ (-z) - ((k + 1 : ℕ) : ℂ) ^ (-z)) -
-        (((k + 1 : ℕ) : ℂ) ^ (-z) - (k : ℂ) ^ (-z)) := by
-    simp only [g]
-    push_cast
-    ring_nf
-  rw [← heq]
-  simpa using hmvt
+  simpa [g, add_assoc, one_add_one_eq_two] using hmvt
 
 end TauCeti
 
