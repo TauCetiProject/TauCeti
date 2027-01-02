@@ -50,10 +50,11 @@ the mean modulus of one Gaussian coordinate suffices.
 For the coordinates of the standard Gaussian on `EuclideanSpace ℝ ι`, the file also bounds the
 expected maximum without absolute values: it is at least `1 / √π` for two or more coordinates
 (`TauCeti.Probability.inv_sqrt_pi_le_integral_sup'_stdGaussian`, an equality for two), and at least
-`√(log m) / 110` (`TauCeti.Probability.sqrt_log_card_div_le_integral_sup'_stdGaussian`). The latter
-combines `𝔼 max_j |g_j| ≤ 2 𝔼 max_j g_j + 𝔼 |g_1|`, which holds because `max_j (-g_j)` has the
-same law as `max_j g_j`, with the bound on `𝔼 max_j |g_j|`. It uses that bound only in the weaker
-form `√(log m) / 32 ≤ 𝔼 max_j |g_j|`, from which the constant `110` arises.
+`√(log m) / 4` (`TauCeti.Probability.sqrt_log_card_div_le_integral_sup'_stdGaussian`). For
+`√(log m) ≤ 9 / 4` the latter follows from the former. Otherwise the expected number of coordinates
+exceeding `s = √(log m)` is at least `3 / 5`, so the maximum exceeds `s` with probability at least
+`1 - exp (-3 / 5)`, and its negative part has mean at most `𝔼 g₁⁻ = 1 / √(2π)`. The constant `1 / 4`
+is not optimal; the case `m = 2` shows that it cannot exceed `1 / √(π log 2) < 0.68`.
 
 The location of the maximum is uniform: each coordinate of the standard Gaussian on
 `EuclideanSpace ℝ ι` is the strict maximum with probability `1 / m`
@@ -87,6 +88,10 @@ Markov's inequality at `t = log N / √2` and gives `log N / √2 * (1 - exp (-1
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Lemma 13.3.6.
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
   Springer, 2017, Proposition 7.5.18, pp. 142–144.
+* R. van Handel, *Probability in High Dimension*, Lemma 6.4, for the bound `√(log m) / 4`, whose
+  proof is adapted from LML (https://github.com/anhhuyalex/LML at commit
+  3e9c56282aa894f8ba05cd008cd6d399a2104501, Apache 2.0), file
+  `LeanMachineLearning/ForMathlib/Probability/Distributions/Gaussian/ExpectedMaximum.lean`.
 -/
 
 public section
@@ -100,53 +105,49 @@ namespace TauCeti.Probability
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} [Fintype ι] [Nonempty ι] {P : Measure Ω}
   {g : ι → Ω → ℝ}
 
-/-- A density bound at the level `√(log m)` used for the maximum estimate. -/
-private theorem three_div_four_mul_sqrt_log_le_mul_gaussianPDFReal {m : ℝ} (hm : 0 < m)
-    (hlog : 2 ≤ Real.log m) :
-    3 / 4 * √(Real.log m) ≤ m * gaussianPDFReal 0 1 √(Real.log m) := by
-  let s := √(Real.log m)
-  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-  have hs2 : s ^ 2 = Real.log m := Real.sq_sqrt (by linarith)
-  have hs14 : 1.4 ≤ s := by nlinarith
-  have hexp : (3 / 4 : ℝ) * √(2 * π) * s ≤ Real.exp (s ^ 2 / 2) := by
-    have hπ : √(2 * π) ≤ 2.51 := by
-      rw [Real.sqrt_le_left (by norm_num)]
-      nlinarith [Real.pi_lt_d2]
-    have he : Real.exp 1 * (s ^ 2 / 2) ≤ Real.exp (s ^ 2 / 2) := Real.exp_one_mul_le_exp
-    have hquad : (0.7 : ℝ) * s ≤ s ^ 2 / 2 := by nlinarith
-    have he1 := mul_le_mul_of_nonneg_left hquad (Real.exp_pos 1).le
-    nlinarith [he1, Real.exp_one_gt_d9, mul_le_mul_of_nonneg_right hπ hs0]
-  have hcancel : m * gaussianPDFReal 0 1 s = Real.exp (s ^ 2 / 2) / √(2 * π) := by
-    rw [gaussianPDFReal_zero_one, ← Real.exp_log hm, ← hs2]
-    rw [mul_left_comm, ← Real.exp_add]
-    rw [show s ^ 2 + -(s ^ 2 / 2) = s ^ 2 / 2 by ring]
-    ring
-  rw [hcancel]
-  exact (le_div_iff₀ (by positivity)).2 (by nlinarith [hexp])
+/-- At the level `s = √(log m)`, for `m > 0`, the expected number of standard Gaussian coordinates
+among `m` that exceed `s` is at least `27 / 100 * s`. -/
+private theorem mul_sqrt_log_le_mul_measureReal_Ioi {m : ℝ} (hm : 0 < m) :
+    27 / 100 * √(Real.log m) ≤ m * (gaussianReal 0 1).real (Ioi √(Real.log m)) := by
+  rcases le_or_gt (Real.log m) 0 with hlog | hlog
+  · rw [Real.sqrt_eq_zero_of_nonpos hlog, mul_zero]
+    positivity
+  set s := √(Real.log m) with hs_def
+  have hs2 : Real.exp (s ^ 2) = m := by rw [hs_def, Real.sq_sqrt hlog.le, Real.exp_log hm]
+  have hπ : √(2 * π) ≤ 251 / 100 :=
+    ((lt_inv_comm₀ (by norm_num) (by positivity)).1 Real.inv_sqrt_two_mul_pi_gt_d8).le.trans
+      (by norm_num)
+  rw [Measure.measureReal_Ioi_eq_one_sub_cdf]
+  -- The density at `s` satisfies `m φ(s) = exp (s² / 2) / √(2π)`.
+  have hdensity : 27 / 100 * (1 + s ^ 2) ≤ m * gaussianPDFReal 0 1 s := by
+    have hcancel : m * gaussianPDFReal 0 1 s = Real.exp (s ^ 2 / 2) / √(2 * π) := by
+      have hexp : Real.exp (s ^ 2) * Real.exp (-(s ^ 2 / 2)) = Real.exp (s ^ 2 / 2) := by
+        rw [← Real.exp_add]
+        ring_nf
+      rw [gaussianPDFReal_zero_one, ← hs2, mul_left_comm, hexp, inv_mul_eq_div]
+    rw [hcancel, le_div_iff₀ (by positivity)]
+    calc 27 / 100 * (1 + s ^ 2) * √(2 * π) ≤ 27 / 100 * (1 + s ^ 2) * (251 / 100) := by gcongr
+      _ ≤ 1 + s ^ 2 / 2 + (s ^ 2 / 2) ^ 2 / 2 := by nlinarith [sq_nonneg (s ^ 2 - 71 / 100)]
+      _ ≤ Real.exp (s ^ 2 / 2) := Real.quadratic_le_exp_of_nonneg (by positivity)
+  refine le_of_mul_le_mul_right ?_ (by positivity : 0 < 1 + s ^ 2)
+  linarith [mul_le_mul_of_nonneg_left hdensity (Real.sqrt_nonneg (Real.log m)),
+    mul_le_mul_of_nonneg_left (mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf s) hm.le]
 
 /-- At the level `s = √(log m)` with `log m ≥ 2`, the expected number of absolute
 Gaussian coordinates exceeding `s` is at least `3 / 4`. -/
 private theorem three_div_four_le_mul_measureReal_abs_tail {m : ℝ} (hm : 0 < m)
     (hlog : 2 ≤ Real.log m) :
     3 / 4 ≤ m * ((gaussianReal 0 1).map abs).real (Ioi √(Real.log m)) := by
-  let s := √(Real.log m)
-  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-  have hs2 : s ^ 2 = Real.log m := Real.sq_sqrt (by linarith)
-  have hs14 : 1.4 ≤ s := by nlinarith
-  have htail : ((gaussianReal 0 1).map abs).real (Ioi s) =
-      2 * (1 - cdf (gaussianReal 0 1) s) := by
+  have hs : 7 / 5 ≤ √(Real.log m) := Real.le_sqrt_of_sq_le (by linarith)
+  have htail : ((gaussianReal 0 1).map abs).real (Ioi √(Real.log m)) =
+      2 * (gaussianReal 0 1).real (Ioi √(Real.log m)) := by
     have : IsProbabilityMeasure ((gaussianReal 0 1).map abs) :=
       (Measure.isProbabilityMeasure_map_iff measurable_abs.aemeasurable).2 inferInstance
-    rw [Measure.measureReal_Ioi_eq_one_sub_cdf, Measure.cdf_map_abs_of_isNegInvariant _ hs0]
+    rw [Measure.measureReal_Ioi_eq_one_sub_cdf, Measure.measureReal_Ioi_eq_one_sub_cdf,
+      Measure.cdf_map_abs_of_isNegInvariant _ (Real.sqrt_nonneg _)]
     ring
-  have hlow := gaussianPDFReal_div_two_mul_le_one_sub_cdf (r := s) (by linarith)
-  have hdensity := three_div_four_mul_sqrt_log_le_mul_gaussianPDFReal hm hlog
   rw [htail]
-  have hlow' : gaussianPDFReal 0 1 s ≤ 2 * s * (1 - cdf (gaussianReal 0 1) s) := by
-    have := (div_le_iff₀ (by linarith : 0 < 2 * s)).1 hlow
-    nlinarith
-  have hM := mul_le_mul_of_nonneg_left hlow' hm.le
-  nlinarith [hdensity]
+  linarith [mul_sqrt_log_le_mul_measureReal_Ioi hm]
 
 /-- The expected maximum of the absolute values of `m` independent standard Gaussian random
 variables is at least `√(log m) / 2`. -/
@@ -226,47 +227,6 @@ private theorem integral_sup'_stdGaussian_nonneg [Nonempty ι] :
   exact integral_mono (IsGaussian.integrable_id.eval_piLp i)
     IsGaussian.integrable_id.sup'_eval_piLp fun x ↦ Finset.le_sup' (fun j ↦ x j) (Finset.mem_univ i)
 
-/-- Under the standard Gaussian, the expected maximum of the absolute values of the coordinates is
-at most twice the expected maximum of the coordinates plus `E |g| = √(2 / π)`. -/
-private theorem integral_sup'_abs_le_stdGaussian [Nonempty ι] :
-    ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ |x i|)
-        ∂stdGaussian (EuclideanSpace ℝ ι) ≤
-      2 * ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ x i)
-          ∂stdGaussian (EuclideanSpace ℝ ι) + √(2 / π) := by
-  classical
-  set μ := stdGaussian (EuclideanSpace ℝ ι)
-  obtain ⟨i₀⟩ := ‹Nonempty ι›
-  let M (x : EuclideanSpace ℝ ι) := Finset.univ.sup' Finset.univ_nonempty fun i ↦ x i
-  let N (x : EuclideanSpace ℝ ι) := Finset.univ.sup' Finset.univ_nonempty fun i ↦ -x i
-  have hM : Integrable M μ := IsGaussian.integrable_id.sup'_eval_piLp
-  have hN : Integrable N μ :=
-    integrable_finset_sup' _ fun i _ ↦ (IsGaussian.integrable_id.eval_piLp (f := id) i).neg
-  have hA : Integrable (fun x : EuclideanSpace ℝ ι ↦ |x i₀|) μ :=
-    (IsGaussian.integrable_id.eval_piLp i₀).abs
-  -- The maximum of `-x i` has the law of the maximum of `x i`, since `-x` is standard Gaussian.
-  have hNM : ∫ x, N x ∂μ = ∫ x, M x ∂μ := by
-    simpa [M, N] using (LinearIsometryEquiv.neg ℝ).integral_comp_stdGaussian M
-  -- The coordinate `x i₀` is standard normal, of mean absolute value `√(2 / π)`.
-  have habs : ∫ x, |x i₀| ∂μ = √(2 / π) := by
-    simpa [EuclideanSpace.inner_single_left] using
-      integral_abs_inner_stdGaussian (EuclideanSpace.single i₀ (1 : ℝ))
-  have hsum : ∫ x, M x + N x + |x i₀| ∂μ = 2 * ∫ x, M x ∂μ + √(2 / π) := by
-    rw [integral_add (hM.fun_add hN) hA, integral_add hM hN, hNM, habs]
-    ring
-  -- Pointwise, `|x i| ≤ M x + N x + |x i₀|`, because `M x + |x i₀|` and `N x + |x i₀|` are
-  -- nonnegative.
-  have hpt (x : EuclideanSpace ℝ ι) :
-      Finset.univ.sup' Finset.univ_nonempty (fun i ↦ |x i|) ≤ M x + N x + |x i₀| := by
-    have hM (i : ι) : x i ≤ M x := Finset.le_sup' (fun j ↦ x j) (Finset.mem_univ i)
-    have hN (i : ι) : -x i ≤ N x := Finset.le_sup' (fun j ↦ -x j) (Finset.mem_univ i)
-    refine Finset.sup'_le _ _ fun i _ ↦ abs_le'.2 ⟨?_, ?_⟩
-    · linarith [hM i, hN i₀, le_abs_self (x i₀)]
-    · linarith [hN i, hM i₀, neg_le_abs (x i₀)]
-  rw [← hsum]
-  exact integral_mono
-    (integrable_finset_sup' _ fun i _ ↦ (IsGaussian.integrable_id.eval_piLp i).abs)
-    ((hM.add hN).add hA) hpt
-
 /-- **The expected maximum of two or more independent standard Gaussians** is at least `1 / √π`,
 the expected maximum of two of them. -/
 theorem inv_sqrt_pi_le_integral_sup'_stdGaussian [Nontrivial ι] :
@@ -314,41 +274,49 @@ theorem inv_sqrt_pi_le_integral_sup'_stdGaussian [Nontrivial ι] :
   linarith
 
 /-- **The expected maximum of independent standard Gaussians.** For `n ≥ 1` coordinates, the
-expected maximum under the standard Gaussian is at least `√(log n) / 110`. -/
+expected maximum under the standard Gaussian is at least `√(log n) / 4`. -/
 theorem sqrt_log_card_div_le_integral_sup'_stdGaussian [Nonempty ι] :
-    √(Real.log (Fintype.card ι)) / 110 ≤
+    √(Real.log (Fintype.card ι)) / 4 ≤
       ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ x i)
         ∂stdGaussian (EuclideanSpace ℝ ι) := by
   rcases subsingleton_or_nontrivial ι with hι | hι
   · have hcard : Fintype.card ι = 1 := le_antisymm (Fintype.card_le_one_iff_subsingleton.2 hι)
       Fintype.card_pos
     simpa [hcard] using integral_sup'_stdGaussian_nonneg (ι := ι)
-  -- The coordinates are independent standard Gaussians, so `√(log n) / 32 ≤ E maxᵢ |xᵢ|`.
-  have habs : √(Real.log (Fintype.card ι)) / 32 ≤
-      ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ |x i|)
-        ∂stdGaussian (EuclideanSpace ℝ ι) := by
-    rw [← map_pi_eq_stdGaussian, integral_map (by fun_prop)
-      (Continuous.aestronglyMeasurable (by fun_prop))]
-    apply le_trans (b := √(Real.log (Fintype.card ι)) / 2)
-    · nlinarith [Real.sqrt_nonneg (Real.log (Fintype.card ι))]
-    exact sqrt_log_card_div_le_integral_sup'_abs
-      (iIndepFun_pi (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id)
-      (fun i ↦ (measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) i).hasLaw)
-  have hle := integral_sup'_abs_le_stdGaussian (ι := ι)
-  have hpi := inv_sqrt_pi_le_integral_sup'_stdGaussian (ι := ι)
-  set M := ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ x i)
-    ∂stdGaussian (EuclideanSpace ℝ ι)
-  have hM : 0 ≤ M := (inv_nonneg.2 (sqrt_nonneg π)).trans hpi
-  have hsqrt2 : √2 ≤ 23 / 16 := by
-    rw [sqrt_le_left (by norm_num)]
-    norm_num
-  -- With `M = E maxᵢ xᵢ ≥ 1 / √π`, the summand `√(2 / π) = √2 / √π` is at most `(23 / 16) M`, so
-  -- `√(log n) / 32 ≤ E maxᵢ |xᵢ| ≤ 2 M + √(2 / π) ≤ (55 / 16) M`, and `32 * 55 / 16 = 110`.
-  have h2 : √(2 / π) ≤ 23 / 16 * M := by
-    rw [sqrt_div' _ pi_pos.le, div_eq_mul_inv]
-    calc √2 * (√π)⁻¹ ≤ √2 * M := mul_le_mul_of_nonneg_left hpi (sqrt_nonneg 2)
-      _ ≤ 23 / 16 * M := mul_le_mul_of_nonneg_right hsqrt2 hM
-  linarith
+  set s := √(Real.log (Fintype.card ι))
+  rcases le_total s (9 / 4) with hs | hs
+  · -- Here `s / 4 ≤ 9 / 16 ≤ 1 / √π`, the expected maximum of two coordinates.
+    refine le_trans ?_ inv_sqrt_pi_le_integral_sup'_stdGaussian
+    have hπ : √π ≤ 16 / 9 := by
+      rw [Real.sqrt_le_left (by norm_num)]
+      linarith [Real.pi_lt_d2]
+    calc s / 4 ≤ (16 / 9)⁻¹ := by linarith
+      _ ≤ (√π)⁻¹ := inv_anti₀ (Real.sqrt_pos.2 Real.pi_pos) hπ
+  -- Otherwise the expected number of coordinates exceeding `s` is at least `3 / 5`.
+  have htail : 3 / 5 ≤ Fintype.card ι * (gaussianReal 0 1).real (Ioi s) := by
+    linarith [mul_sqrt_log_le_mul_measureReal_Ioi (m := Fintype.card ι)
+      (by exact_mod_cast Fintype.card_pos)]
+  have hint : Integrable (fun x : ℝ ↦ x) (gaussianReal 0 1) := IsGaussian.integrable_id
+  -- The mean negative part is half the mean modulus `√(2 / π)`.
+  have hneg : ∫ x, x⁻ ∂gaussianReal 0 1 ≤ 2 / 5 := by
+    have h := integral_abs_eq_two_mul_integral_negPart_add_integral hint
+    simp only [integral_abs_gaussianReal, integral_id_gaussianReal, NNReal.coe_one, mul_one,
+      add_zero] at h
+    linarith [Real.sqrt_two_div_pi_lt_d6]
+  have hexp : Real.exp (-(3 / 5)) ≤ 9 / 16 := by
+    rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
+    linarith [Real.quadratic_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 3 / 5)]
+  have h := (iIndepFun_pi (X := fun _ : ι ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id)
+    |>.mul_one_sub_exp_neg_sub_integral_negPart_le_integral_sup'_iid
+      (fun i ↦ (measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) i).hasLaw) hint
+      (Real.sqrt_nonneg _) htail
+  rw [← map_pi_eq_stdGaussian, integral_map (by fun_prop)
+    (Continuous.aestronglyMeasurable (by fun_prop))]
+  -- The coordinates `(WithLp.toLp 2 y) i` in the goal and `id (y i)` in `h` both become `y i`.
+  simp only
+  simp only [id_eq] at h
+  refine le_trans ?_ h
+  nlinarith [mul_le_mul_of_nonneg_left hexp (by linarith : 0 ≤ s)]
 
 /-- **Each coordinate is the strict maximum with equal probability.** For a standard Gaussian
 vector indexed by a finite type `ι`, the coordinate `j` exceeds every other coordinate with

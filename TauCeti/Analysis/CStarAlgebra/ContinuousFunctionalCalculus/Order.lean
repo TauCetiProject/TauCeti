@@ -162,13 +162,14 @@ open Filter in
 theorem Monotone.exists_eventually_norm_le {A ι : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
     [StarOrderedRing A] [Preorder ι] {v : ι → A} (hv : Monotone v)
     (hb : BddAbove (Set.range v)) : ∃ r, ∀ᶠ i in atTop, ‖v i‖ ≤ r := by
-  obtain ⟨b, hb⟩ := hb
   obtain _ | ⟨⟨i₀⟩⟩ := isEmpty_or_nonempty ι
   · exact ⟨0, .of_forall isEmptyElim⟩
-  refine ⟨‖b - v i₀‖ + ‖v i₀‖, (eventually_ge_atTop i₀).mono fun i hi ↦ ?_⟩
-  refine (norm_le_norm_sub_add _ (v i₀)).trans (add_le_add_left ?_ _)
-  exact CStarAlgebra.norm_le_norm_of_le_of_nonneg (sub_le_sub_right (hb ⟨i, rfl⟩) _)
-    (sub_nonneg.2 (hv hi))
+  -- The tail from `i₀` on is bounded above and below.
+  obtain ⟨r, hr⟩ := isBounded_iff_forall_norm_le.1 <|
+    CStarAlgebra.isBounded_of_bddAbove_of_bddBelow
+      (hb.mono (Set.image_subset_range v (Set.Ici i₀)))
+      ⟨v i₀, Set.forall_mem_image.2 fun _ hi ↦ hv hi⟩
+  exact ⟨r, (eventually_ge_atTop i₀).mono fun i hi ↦ hr _ (Set.mem_image_of_mem v hi)⟩
 
 namespace TauCeti.CStarAlgebra
 

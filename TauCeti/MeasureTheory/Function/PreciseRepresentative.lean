@@ -94,6 +94,9 @@ measurable.
   `ball x r` in a closed ball of radius `L`, then the precise representatives at the centre `x` and
   at any `y ∈ ball x r` are at distance at most `2 L`, provided `f` is integrable near both and the
   averages converge at both.
+* `TauCeti.MeasureTheory.continuousOn_preciseRepresentative`: for `f` locally integrable on an open
+  set, the precise representative is continuous there if the essential oscillation of `f` vanishes
+  at every point; no rate and no uniformity in the point are needed.
 * `TauCeti.MeasureTheory.holderOnWith_preciseRepresentative`: if `f` is integrable near every point
   of a set `s` and essentially bounded by `M` on the balls `ball x ρ`, `x ∈ s`, where `ρ > 0`, then
   oscillation decaying like `r^α`, `α > 0`, at the points of `s` makes the precise representative
@@ -397,6 +400,27 @@ theorem dist_preciseRepresentative_le {y : X} {c : E} {r L : ℝ} (hxy : dist x 
         dist_triangle_right _ _ _
     _ ≤ L + L := add_le_add hxc hyc
     _ = 2 * L := by ring
+
+/-- **Vanishing oscillation gives continuity.** Let `f` be locally integrable on the open set `U`.
+If for every `x ∈ U` and every `ε > 0` the function takes values almost everywhere on some ball
+around `x` in a closed ball of radius `ε`, then the precise representative of `f` is continuous on
+`U`. Here `E` is complete and `μ` is positive on open sets. -/
+theorem continuousOn_preciseRepresentative {U : Set X} (hU : IsOpen U)
+    (hf : LocallyIntegrableOn f U μ)
+    (hosc : ∀ x ∈ U, ∀ ε > 0, ∃ r > 0, ∃ c : E,
+      ∀ᵐ y ∂μ.restrict (ball x r), f y ∈ closedBall c ε) :
+    ContinuousOn (preciseRepresentative μ f) U := by
+  have hint : ∀ w ∈ U, IntegrableAtFilter f (𝓝 w) μ := fun w hw => by
+    simpa [hU.nhdsWithin_eq hw] using hf w hw
+  intro x hx
+  refine Metric.continuousWithinAt_iff.2 fun ε hε => ?_
+  obtain ⟨r, hr, c, hc⟩ := hosc x hx (ε / 3) (by positivity)
+  refine ⟨r, hr, fun {w} hw hwr => ?_⟩
+  rw [dist_comm] at hwr ⊢
+  refine (dist_preciseRepresentative_le hwr (hint x hx) (hint w hw) hc
+    (tendsto_setAverage_closedBall_preciseRepresentative (hint x hx) (hosc x hx))
+    (tendsto_setAverage_closedBall_preciseRepresentative (hint w hw) (hosc w hw))).trans_lt ?_
+  linarith
 
 /-- If `f` is essentially bounded by `M` on `ball x r`, `r > 0`, and the averages of `f` over the
 closed balls around `x` converge, then the precise representative of `f` at `x` has norm at most
