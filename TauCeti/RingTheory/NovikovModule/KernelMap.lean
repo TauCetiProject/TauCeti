@@ -56,6 +56,8 @@ the periods is assumed.
   has finite outputs.
 * `TauCeti.NovikovModule.kernelComp_assoc`: composing kernels with finite outputs is associative.
 * `TauCeti.NovikovModule.kernelMap_kernelMap`: composition of maps is composition of kernels.
+* `TauCeti.NovikovModule.kernelMap_comp_eq_kernelMap_comp_iff`: two composites of maps are equal
+  exactly when the composite kernels are.
 * `TauCeti.NovikovModule.kernelMap_add`, `TauCeti.NovikovModule.kernelMap_zero`: the map is
   additive in the kernel.
 * `TauCeti.NovikovModule.kernelMap_sub_kernelMap`: a kernel homotopy between two kernels gives a
@@ -468,6 +470,24 @@ theorem kernelMap_comp {C'' : ℝ}
     (hmmfin' : ∀ p₁, kernelComp m m' p₁ ∈ NovikovModule R F₂) :
     kernelMap hm' hmfin' ∘ₗ kernelMap hm hmfin = kernelMap hmm' hmmfin' :=
   LinearMap.ext (kernelMap_kernelMap hm hmfin hm' hmfin' hmm' hmmfin')
+
+/-- **Two composites of kernel maps are equal exactly when the composite kernels are.** The
+intermediate generators of the two composites may be different. For a map `Φ` between two complexes
+whose differentials `δ₁` and `δ₀` are given by kernels, this turns the equation `Φ ∘ δ₁ = δ₀ ∘ Φ` of
+a chain map into an identity between matrix coefficients. -/
+theorem kernelMap_comp_eq_kernelMap_comp_iff {S₀' : Type*} {F₀' : S₀' → ℝ} {D D' : ℝ}
+    {l : S₁ → S₀' → R} {l' : S₀' → S₂ → R}
+    (hl : ∀ p₁ p₀, l p₁ p₀ ≠ 0 → F₀' p₀ ≤ F₁ p₁ + D) (hlfin : ∀ p₁, l p₁ ∈ NovikovModule R F₀')
+    (hl' : ∀ p₀ p₂, l' p₀ p₂ ≠ 0 → F₂ p₂ ≤ F₀' p₀ + D')
+    (hlfin' : ∀ p₀, l' p₀ ∈ NovikovModule R F₂) :
+    kernelMap hm' hmfin' ∘ₗ kernelMap hm hmfin = kernelMap hl' hlfin' ∘ₗ kernelMap hl hlfin ↔
+      kernelComp m m' = kernelComp l l' := by
+  rw [kernelMap_comp hm hmfin hm' hmfin' (C'' := C + C')
+      (fun p₁ p₂ h ↦ by linarith [potential_le_of_kernelComp_ne_zero (hm p₁) (hm' · p₂) h])
+      fun p₁ ↦ kernelComp_mem hm' hmfin' (hmfin p₁),
+    kernelMap_comp hl hlfin hl' hlfin' (C'' := D + D')
+      (fun p₁ p₂ h ↦ by linarith [potential_le_of_kernelComp_ne_zero (hl p₁) (hl' · p₂) h])
+      fun p₁ ↦ kernelComp_mem hl' hlfin' (hlfin p₁), kernelMap_inj]
 
 end Comp
 
