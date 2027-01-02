@@ -19,6 +19,10 @@ dimension, equal to its decomposition multiplicity.
 The algebraic-closedness and finite-dimensionality assumptions are essential. Over a nonsplit
 field, the endomorphism division algebra of a simple object can have dimension greater than one,
 so the dimension of its Hom space need not equal its decomposition multiplicity.
+
+For semisimple objects `X` and `Y` of a linear category with kernels, over an arbitrary semiring,
+the modules `X ⟶ Y` and `Y ⟶ X` are isomorphic (`TauCeti.nonempty_linearEquiv_hom_comm`), so they
+have the same dimension (`TauCeti.finrank_hom_comm`).
 -/
 
 public section
@@ -69,5 +73,46 @@ theorem finrank_homTo_simple_eq_simpleMultiplicities (X S : C) [Simple S] :
     finrank_hom_biproduct]
   simp_rw [CategoryTheory.finrank_hom_simple_simple]
   simp only [Iso.nonempty_iso_symm]
+
+section HomComm
+
+variable (R : Type*) [Semiring R] {D : Type*} [Category* D] [Preadditive D] [HasKernels D]
+  [Linear R D] {X Y : D}
+
+/-- For semisimple objects `X` and `Y` of an `R`-linear category with kernels, the modules `X ⟶ Y`
+and `Y ⟶ X` are isomorphic. The isomorphism is not canonical: it depends on decompositions of `X`
+and `Y` into simple objects. -/
+theorem nonempty_linearEquiv_hom_comm (hX : IsSemisimpleObject X) (hY : IsSemisimpleObject Y) :
+    Nonempty ((X ⟶ Y) ≃ₗ[R] (Y ⟶ X)) := by
+  -- Schur's lemma: there are no nonzero morphisms between simple objects of different classes.
+  have h₀ {A B : D} [Simple A] [Simple B] (h : SimpleClasses.classOf A ≠ SimpleClasses.classOf B) :
+      Subsingleton (A ⟶ B) := by
+    rwa [← not_nontrivial_iff_subsingleton, nontrivial_iff_exists_ne 0,
+      ← SimpleClasses.classOf_eq_iff_exists_ne_zero]
+  have hs (A B : D) [Simple A] [Simple B] : Nonempty ((A ⟶ B) ≃ₗ[R] (B ⟶ A)) := by
+    by_cases h : SimpleClasses.classOf A = SimpleClasses.classOf B
+    · obtain ⟨e⟩ := (SimpleClasses.classOf_eq_iff_nonempty_iso A B).1 h
+      exact ⟨CategoryTheory.Linear.homCongr R e e.symm⟩
+    · have := h₀ h
+      have := h₀ (Ne.symm h)
+      exact ⟨0⟩
+  obtain ⟨ι, _, f, hf, hbf, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp hX
+  obtain ⟨κ, _, g, hg, hbg, ⟨d⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp hY
+  -- Both spaces are the product over `i` and `j` of the morphisms between `f i` and `g j`.
+  exact ⟨(CategoryTheory.Linear.homCongr R e d).trans <|
+    (homBiproductLinearEquiv R f (⨁ g)).trans <|
+      (LinearEquiv.piCongrRight fun i ↦ (homToBiproductLinearEquiv R g (f i)).trans <|
+        (LinearEquiv.piCongrRight fun j ↦ (hs (f i) (g j)).some).trans
+          (homBiproductLinearEquiv R g (f i)).symm).trans <|
+        (homToBiproductLinearEquiv R f (⨁ g)).symm.trans
+          (CategoryTheory.Linear.homCongr R d e).symm⟩
+
+/-- For semisimple objects `X` and `Y` of an `R`-linear category with kernels, the spaces of
+morphisms `X ⟶ Y` and `Y ⟶ X` have the same dimension. -/
+theorem finrank_hom_comm (hX : IsSemisimpleObject X) (hY : IsSemisimpleObject Y) :
+    Module.finrank R (X ⟶ Y) = Module.finrank R (Y ⟶ X) :=
+  (nonempty_linearEquiv_hom_comm R hX hY).elim fun e ↦ e.finrank_eq
+
+end HomComm
 
 end TauCeti
