@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
-import TauCeti.Algebra.AlgebraicGroup.Borel.IdentityComponent
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
@@ -83,7 +83,8 @@ private theorem exists_isBorelCandidate_centralizerKerHopfIdeal_le
     (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _)
   have hP := ((HopfIdeal.isBorelOverAlgClosed_iff ..).mp
     (T.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter hH hψ)).2.prop
-  refine ⟨J.identityComponent, hP.identityComponent_of_le le_sup_left,
+  refine ⟨J.identityComponent, HopfIdeal.isBorelCandidate_identityComponent_of_le
+    hP.geometricallySolvable le_sup_left,
     le_sup_right.trans J.le_identityComponent, HopfIdeal.identityComponent_le_of_le
       (sup_le ((parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
         (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ))
@@ -112,7 +113,8 @@ theorem exists_mem_centralizerKerWeylGroup_ne_one
       rw [DiagonalizableGroup.pairing_inv_right]
       exact neg_ne_zero.mpr (hψ β hβ)
   obtain ⟨B₁, B₂, h₁, -, -, hBC₁, -, hBC₂, n, hnT, hnZ, hnB⟩ :=
-    T.isMaximalTorus_definingIdeal.exists_isBorelCandidate_le_and_conjugate_eq
+    (T.isMaximalTorus_definingIdeal.map_of_le
+      (hZ₁.trans hT₁)).exists_isBorelCandidate_le_and_conjugate_eq
       (H := FiniteTypeCommHopfAlgCat.of k H) hC₁ hC₂ hZ₁ hZ₂ hT₁ hT₂
   let g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective :=
     ⟨n, (BialgHom.mem_normalizerPoints _ T.surjective n).mpr
@@ -120,13 +122,12 @@ theorem exists_mem_centralizerKerWeylGroup_ne_one
   refine ⟨_, (T.mem_centralizerKerWeylGroup_iff α _).mpr ⟨g, hnZ, rfl⟩, fun hg ↦ ?_⟩
   -- If `n` acts trivially on the characters, it centralizes `ψ`, so it lies in `T`.
   have hn : n ∈ CommHopfAlgCat.quotientPointsSubgroup H B₁ (CommAlgCat.of k k) := by
-    have hψg := BialgHom.conjCocharacter_cocharacter T.coordinateMap.hom T.surjective g ψ
-    rw [map_inv, hg, inv_one, MulAut.one_def, MulEquiv.toMonoidHom_eq_coe,
-      MulEquiv.toMonoidHom_refl, MonoidHom.comp_id] at hψg
     refine CommHopfAlgCat.mem_quotientPointsSubgroup_of_le H (hBC₁.trans hT₁) _ ?_
     rw [← T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ,
-      quotientPointsSubgroup_leviDefiningHopfIdeal, ← BialgHom.conjCocharacter_eq_self_iff]
-    exact hψg
+      quotientPointsSubgroup_leviDefiningHopfIdeal]
+    refine (BialgHom.conjugatesBy_normalizerCharacterHom T.surjective g).mem_levi ?_
+    ext χ
+    simp [map_inv, hg]
   obtain rfl : B₁ = B₂ :=
     (HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup B₁ hn).symm.trans hnB
   -- Then `B₁` has the opposite positive roots `α` and `-α`.

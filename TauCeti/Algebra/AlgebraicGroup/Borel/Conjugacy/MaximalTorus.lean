@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
@@ -73,8 +72,9 @@ has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_conjugate_eq`: the normalizer of a
   maximal torus permutes transitively the Borel subgroups containing it.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_isBorelCandidate_le_and_conjugate_eq`: two
-  smooth connected solvable subgroups containing `T` can be enlarged, inside a closed subgroup
-  containing both, to subgroups conjugate by a point of that subgroup normalizing `T`.
+  smooth connected solvable subgroups containing `T` can be enlarged, inside a closed subgroup `Q`
+  containing both and in which `T` is a maximal torus, to subgroups conjugate by a point of `Q`
+  normalizing `T`.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_smul_mk_eq`: the normalizer of a
   maximal torus `T` permutes transitively the cosets of a closed subgroup fixed by `T`.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_forall_mul_mul_inv_eq`: conjugate sets of
@@ -178,13 +178,18 @@ theorem IsMaximalTorus.exists_mem_stabilizer_conjugate_eq (hI : IsMaximalTorus k
   · rw [conjugate_mul, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hc]
 
 /-- **Smooth connected solvable subgroups around a maximal torus are conjugate up to enlargement.**
-Over an algebraically closed field, let the closed subgroup `Q` contain two smooth connected
-solvable subgroups `C₁` and `C₂`, both containing the maximal torus `T`. They can be enlarged inside
-`Q` to such subgroups `B₁` and `B₂` which are conjugate by a rational point of `Q` normalizing `T`.
-In Hopf ideal order, `Q ≤ B₁ ≤ C₁` says that `B₁` lies between `C₁` and `Q`. -/
+Over an algebraically closed field, let `T` be a maximal torus of the closed subgroup `Q` of `G`,
+and let `C₁` and `C₂` be two smooth connected solvable subgroups of `Q` containing `T`. They can be
+enlarged inside `Q` to such subgroups `B₁` and `B₂` which are conjugate by a rational point of `Q`
+normalizing `T`. The torus `T` need not be maximal in `G`; if it is, then it is maximal in `Q` by
+`IsMaximalTorus.map_of_le`. In Hopf ideal order, `Q ≤ B₁ ≤ C₁` says that `B₁` lies between `C₁` and
+`Q`. -/
 theorem IsMaximalTorus.exists_isBorelCandidate_le_and_conjugate_eq
-    {Q C₁ C₂ : HopfIdeal k H} (hI : IsMaximalTorus k H.obj I) (h₁ : IsBorelCandidate k H C₁)
-    (h₂ : IsBorelCandidate k H C₂) (hQ₁ : Q ≤ C₁) (hQ₂ : Q ≤ C₂) (h₁I : C₁ ≤ I) (h₂I : C₂ ≤ I) :
+    {Q C₁ C₂ : HopfIdeal k H}
+    (hI : IsMaximalTorus k (FiniteTypeCommHopfAlgCat.quotient H Q).obj
+      (I.map (Bialgebra.Quotient.mkBialgHom Q.toIdeal)))
+    (h₁ : IsBorelCandidate k H C₁) (h₂ : IsBorelCandidate k H C₂)
+    (hQ₁ : Q ≤ C₁) (hQ₂ : Q ≤ C₂) (h₁I : C₁ ≤ I) (h₂I : C₂ ≤ I) :
     ∃ B₁ B₂ : HopfIdeal k H, IsBorelCandidate k H B₁ ∧ IsBorelCandidate k H B₂ ∧
       Q ≤ B₁ ∧ B₁ ≤ C₁ ∧ Q ≤ B₂ ∧ B₂ ≤ C₂ ∧ ∃ n ∈ MulAction.stabilizer (WithConv (H →ₐ[k] k)) I,
         n ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj Q (CommAlgCat.of k k) ∧
@@ -207,8 +212,7 @@ theorem IsMaximalTorus.exists_isBorelCandidate_le_and_conjugate_eq
     exact (comapOfSurjective_mono π hq hBC).trans (comapOfSurjective_map_mkBialgHom hQC).le
   obtain ⟨B₁, hB₁, hB₁I, hBC₁, hc₁⟩ := key h₁ hQ₁ h₁I
   obtain ⟨B₂, hB₂, hB₂I, hBC₂, hc₂⟩ := key h₂ hQ₂ h₂I
-  obtain ⟨n, hn, hnB⟩ := (hI.map_of_le (hQ₁.trans h₁I)).exists_mem_stabilizer_conjugate_eq
-    hB₁ hB₂ hB₁I hB₂I
+  obtain ⟨n, hn, hnB⟩ := hI.exists_mem_stabilizer_conjugate_eq hB₁ hB₂ hB₁I hB₂I
   refine ⟨_, _, hc₁, hc₂, CommHopfAlgCat.le_comapOfSurjective_mkQuotient B₁, hBC₁,
     CommHopfAlgCat.le_comapOfSurjective_mkQuotient B₂, hBC₂,
     CommHopfAlgCat.quotientPointsHom H.obj Q (.of k k) n, ?_,

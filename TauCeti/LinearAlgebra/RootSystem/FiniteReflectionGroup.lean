@@ -17,15 +17,16 @@ Let `M` and `N` be perfectly paired modules over a commutative ring without addi
 in a finite group `W` of linear automorphisms of `M`, then the `αᵢ` and `αᵢ^∨` are the roots and
 coroots of a root pairing.
 
-What has to be shown is that the `αᵢ^∨` are distinct and permuted by the dual reflections. If
-`αᵢ^∨ = αⱼ^∨`, then `sᵢ sⱼ` is the shear `x ↦ x + ⟨x, αᵢ^∨⟩ (αᵢ - αⱼ)`, which has finite order only
-if `αᵢ = αⱼ`. For the second statement, the conjugate `sᵢ sⱼ sᵢ` is a reflection in the root
-`sᵢ αⱼ`, and a finite group contains at most one reflection in a given vector
-(`Module.Dual.eq_of_reflection_mem`), so it is the reflection attached to that root. The family of
+What has to be shown is that the `αᵢ^∨` are distinct and permuted by the dual reflections. A finite
+group contains at most one reflection with a given linear form (`Module.eq_of_reflection_mem`), so
+`αᵢ^∨ = αⱼ^∨` only if `αᵢ = αⱼ`. For the second statement, the conjugate `sᵢ sⱼ sᵢ` is a reflection
+in the root `sᵢ αⱼ`, and a finite group contains at most one reflection in a given vector, so it is
+the reflection attached to that root (`Module.Dual.sub_smul_eq_of_reflection_mem`). The family of
 roots is not assumed to be finite, and the roots need not span `M`, so this applies to the character
 lattice of a maximal torus of a reductive group, with `W` the Weyl group. Over a field of
-characteristic zero, if a finite family of roots spans `M`, the group is not needed (Mathlib's
-`RootPairing.mk''`).
+characteristic zero, if a finite family of roots spans `M` and the coroots are already known to be
+distinct, the group is not needed (Mathlib's `RootPairing.mk''`, which takes the coroots as an
+embedding).
 
 ## Main definitions
 
@@ -51,45 +52,21 @@ variable {ι R M N : Type*} [CommRing R] [IsAddTorsionFree R] [AddCommGroup M]
 include hW in
 private theorem injective_coroot_of_reflection_mem : Injective coroot := by
   intro i j hij
-  have : IsReflexive R M := .of_isPerfPair p
-  have hj : p.flip (coroot i) (root j) = 2 := hij ▸ hp j
-  have hjW : Module.reflection hj ∈ W := by
-    convert hW j using 1
-    ext x
-    rw [Module.reflection_apply, Module.reflection_apply, hij]
-  obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.mp <| W.subtype.isOfFinOrder
-    (isOfFinOrder_of_finite (⟨_, W.mul_mem (hW i) hjW⟩ : W))
-  have h := reflection_reflection_iterate (hp i) hj (by rw [hj, hp]; norm_num) n
-  have h1 : ((Module.reflection hj).trans (Module.reflection (hp i)))^[n] (root j) = root j :=
-    (congrFun (FunLike.coe_pow_eq_iterate (Module.reflection (hp i) * Module.reflection hj) n)
-      (root j)).symm.trans (LinearEquiv.congr_fun hpow (root j))
-  rw [h1, left_eq_add, hj, ← smul_sub] at h
-  -- Linear forms take values in the torsion-free ring `R` and separate the points of `M`.
-  refine root.injective ((bijective_dual_eval R M).injective (LinearMap.ext fun φ ↦ ?_))
-  have hφ : (n * 2) • (φ (root i) - φ (root j)) = 0 := by
-    simpa [nsmul_eq_mul, mul_assoc] using congrArg φ h
-  exact sub_eq_zero.mp ((nsmul_eq_zero_iff_right (by positivity)).mp hφ)
+  -- The module `M` embeds into the functions `N → R`.
+  have : IsAddTorsionFree M :=
+    (DFunLike.coe_injective.comp (LinearMap.IsPerfPair.bijective_left p).injective).isAddTorsionFree
+      (LinearMap.ltoFun R N R R ∘ₗ p).toAddMonoidHom
+  exact root.injective <|
+    eq_of_reflection_mem W (hp i) (hp j) (hij ▸ hp i) (hij ▸ hp j) (hW i) (hW j)
 
 include hW in
 private theorem coroot_eq_of_root_eq_reflection {i j l : ι}
     (hl : root l = Module.reflection (hp i) (root j)) :
     coroot j - p (root i) (coroot j) • coroot i = coroot l := by
-  refine (LinearMap.IsPerfPair.bijective_right p).injective (Eq.symm ?_)
-  -- `sᵢ sⱼ sᵢ` is a reflection in `sᵢ αⱼ`, with the linear form `⟨·, sᵢ^∨ αⱼ^∨⟩`.
-  let s := Module.reflection (hp i)
-  have hs (x : M) : p.flip (coroot j - p (root i) (coroot j) • coroot i) x =
-      p.flip (coroot j) (s x) := by
-    simp [s, Module.reflection_apply, mul_comm]
-  have hss (x : M) : s (s x) = x := Module.involutive_reflection (hp i) x
-  have h2 : p.flip (coroot j - p (root i) (coroot j) • coroot i) (root l) = 2 := by
-    rw [hs, hl, hss, hp]
-  refine Dual.eq_of_reflection_mem W (hp l) h2 (hW l) ?_
-  convert W.mul_mem (W.mul_mem (hW i) (hW j)) (hW i) using 1
-  ext x
-  have hj : Module.reflection (hp j) (s x) = s x - p.flip (coroot j) (s x) • root j :=
-    Module.reflection_apply _ _
-  rw [Module.reflection_apply, hs, hl, mul_apply_eq_comp, mul_apply_eq_comp, hj, map_sub, map_smul,
-    hss]
+  refine (LinearMap.IsPerfPair.bijective_right p).injective ?_
+  rw [map_sub, map_smul, ← LinearMap.flip_apply p]
+  exact Dual.sub_smul_eq_of_reflection_mem W (hp i) (hp j) (hl ▸ hp l) (hW i) (hW j)
+    (by simpa only [hl] using hW l)
 
 variable (hroot : ∀ i j, Module.reflection (hp i) (root j) ∈ range root)
 
