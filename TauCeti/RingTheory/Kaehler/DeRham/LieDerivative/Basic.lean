@@ -55,8 +55,7 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 ## Main results
 
 * `Derivation.deRhamLieDeriv_prod_ι_D`: products of eigenforms from a family of coordinates.
-* `Derivation.deRhamLieDeriv_pow_succ_mem_range` and
-  `Derivation.deRhamLieDeriv_pow_sub_one_mem_range`: positive powers send cycles to boundaries.
+* `Derivation.deRhamLieDeriv_pow_mem_range`: positive powers send closed forms to exact forms.
 * `Derivation.deRhamLieDeriv_mul`, `Derivation.deRhamLieDeriv_smul`: even Leibniz rule and
   `S`-scalar Leibniz rule.
 * `Derivation.extDeriv_deRhamLieDeriv`: `extDeriv R S` commutes with `δ.deRhamLieDeriv hδ`.
@@ -806,28 +805,17 @@ theorem deRhamLieDeriv_prod_ι_D {ι : Type*} {E : Derivation R S S} {c : ι →
 
 /-- By the Cartan homotopy formula, any positive power of the de Rham Lie derivative along an
 `R`-derivation sends a closed form to an exact form. -/
-theorem deRhamLieDeriv_pow_succ_mem_range (D : Derivation R S S) (n : ℕ)
+theorem deRhamLieDeriv_pow_mem_range (D : Derivation R S S) {n : ℕ} (hn : n ≠ 0)
     {z : ExteriorAlgebra S Ω[S⁄R]} (hz : extDeriv R S z = 0) :
-    (D.deRhamLieDeriv D.D_apply_algebraMap_eq_zero ^ (n + 1)) z ∈
-      LinearMap.range (extDeriv R S) := by
+    (D.deRhamLieDeriv D.D_apply_algebraMap_eq_zero ^ n) z ∈ LinearMap.range (extDeriv R S) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   refine ⟨(D.deRhamLieDeriv D.D_apply_algebraMap_eq_zero ^ n)
     (contractLeft D.liftKaehlerDifferential z), ?_⟩
   have hc := Function.Commute.iterate_right
     (D.extDeriv_deRhamLieDeriv D.D_apply_algebraMap_eq_zero) n
-  rw [pow_succ, _root_.mul_apply_eq_comp, pow_apply_eq_iterate, hc,
+  rw [Nat.succ_eq_add_one, pow_succ, _root_.mul_apply_eq_comp, pow_apply_eq_iterate, hc,
     pow_apply_eq_iterate,
     Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_add, hz, map_zero, add_zero]
-
-/-- For a prime `p`, the `(p - 1)`-st power of the de Rham Lie derivative along an `R`-derivation
-sends a closed form to an exact form. -/
-theorem deRhamLieDeriv_pow_sub_one_mem_range (D : Derivation R S S) {p : ℕ} [Fact p.Prime]
-    {z : ExteriorAlgebra S Ω[S⁄R]} (hz : extDeriv R S z = 0) :
-    (D.deRhamLieDeriv D.D_apply_algebraMap_eq_zero ^ (p - 1)) z ∈
-      LinearMap.range (extDeriv R S) := by
-  obtain ⟨n, hn⟩ : ∃ n, p - 1 = n + 1 :=
-    ⟨p - 2, by have := (Fact.out : p.Prime).two_le; omega⟩
-  rw [hn]
-  exact deRhamLieDeriv_pow_succ_mem_range D n hz
 
 section Compatible
 

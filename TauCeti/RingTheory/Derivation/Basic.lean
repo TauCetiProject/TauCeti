@@ -206,18 +206,24 @@ theorem apply_prod_pow_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The Euler derivation `tᵢ δ`, for `δ` dual to the `i`-th coordinate, multiplies a monomial
 `∏ⱼ tⱼ ^ βⱼ` in the coordinates by `βᵢ`. -/
-theorem smul_apply_prod_pow_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem smul_apply_prod_pow_of_apply_eq {ι : Type*} [DecidableEq ι]
     (δ : Derivation R A A) {t : ι → A} {i : ι} (ht : ∀ j, δ (t j) = if j = i then 1 else 0)
-    (β : ι → ℕ) : (t i • δ) (∏ j, t j ^ β j) = (β i : A) * ∏ j, t j ^ β j := by
-  rw [smul_apply, smul_eq_mul, δ.apply_prod_pow_of_apply_eq ht, nsmul_eq_mul, mul_left_comm]
-  rcases Nat.eq_zero_or_pos (β i) with h | h
-  · simp [h]
-  · congr 1
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), ← mul_assoc, ← pow_succ',
-      Pi.sub_apply, Pi.single_eq_same, Nat.sub_add_cancel h,
-      ← Finset.mul_prod_erase Finset.univ (fun j ↦ t j ^ β j) (Finset.mem_univ i)]
-    congr 1
-    exact Finset.prod_congr rfl fun j hj ↦ by simp [Finset.ne_of_mem_erase hj]
+    (β : ι →₀ ℕ) : (t i • δ) (β.prod fun j n ↦ t j ^ n) =
+      (β i : A) * β.prod fun j n ↦ t j ^ n := by
+  induction β using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg =>
+    rw [Finsupp.prod_add_index' (by simp) fun _ _ _ ↦ pow_add .., Derivation.leibniz, hf, hg,
+      add_apply, Nat.cast_add, smul_eq_mul, smul_eq_mul]
+    ring
+  | single j n =>
+    rw [Finsupp.prod_single_index (h := fun j n ↦ t j ^ n) (pow_zero _),
+      Derivation.leibniz_pow, smul_apply, ht]
+    rcases eq_or_ne j i with rfl | h
+    · cases n with
+      | zero => simp
+      | succ n => simp [pow_succ]
+    · simp [h]
 
 /-- The `n`-th iterate of a derivation dual to the `i`-th coordinate sends a monomial
 `∏ⱼ tⱼ ^ βⱼ` in the coordinates to `βᵢ (βᵢ - 1) ⋯ (βᵢ - n + 1) ∏ⱼ tⱼ ^ (β - n eᵢ)ⱼ`. In particular

@@ -32,6 +32,8 @@ not all of them are constants.
 
 ## Main results
 
+* `Algebra.IsIntegral.finite_of_essFiniteType`: an integral algebra that is essentially of finite
+  type is a finite module.
 * `Algebra.FormallyUnramified.surjective_algebraMap_of_ideal_le_nilradical`: the finite case
   with nilpotent diagonal ideal.
 * `Algebra.FormallyUnramified.of_range_le`: if `T` is formally unramified over `R'` and the image
@@ -47,6 +49,17 @@ not all of them are constants.
 public section
 
 open scoped TensorProduct
+
+/-- An integral algebra that is essentially of finite type is a finite module. -/
+theorem Algebra.IsIntegral.finite_of_essFiniteType {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [Algebra.IsIntegral R A] [Algebra.EssFiniteType R A] : Module.Finite R A := by
+  -- `A` is a localization of a subalgebra of finite type at elements that are units in `A`. By
+  -- integrality they are units in the subalgebra, so the subalgebra is `A`.
+  have hu : EssFiniteType.submonoid R A ≤ IsUnit.submonoid (EssFiniteType.subalgebra R A) :=
+    fun _ ↦ Subalgebra.isUnit_iff_isUnit_val_of_isIntegral.2
+  have : Algebra.FiniteType R A := .of_surjective (EssFiniteType.subalgebra R A).val
+    (IsLocalization.atUnits _ (EssFiniteType.submonoid R A) (S := A) hu).surjective
+  exact Algebra.IsIntegral.finite
 
 namespace Algebra.FormallyUnramified
 
@@ -97,13 +110,7 @@ theorem surjective_algebraMap_of_forall_exists_isNilpotent_sub
   have : Algebra.IsIntegral R A := ⟨fun a ↦ by
     obtain ⟨r, n, hn⟩ := h a
     exact ⟨(.X - .C r) ^ n, (Polynomial.monic_X_sub_C r).pow n, by simp [hn]⟩⟩
-  -- `A` is a localization of a subalgebra of finite type at elements that are units in `A`. By
-  -- integrality they are units in the subalgebra, so the subalgebra is `A`.
-  have hu : EssFiniteType.submonoid R A ≤ IsUnit.submonoid (EssFiniteType.subalgebra R A) :=
-    fun _ ↦ Subalgebra.isUnit_iff_isUnit_val_of_isIntegral.2
-  have : Algebra.FiniteType R A := .of_surjective (EssFiniteType.subalgebra R A).val
-    (IsLocalization.atUnits _ (EssFiniteType.submonoid R A) (S := A) hu).surjective
-  have : Module.Finite R A := Algebra.IsIntegral.finite
+  have : Module.Finite R A := Algebra.IsIntegral.finite_of_essFiniteType
   apply surjective_algebraMap_of_ideal_le_nilradical
   rw [← KaehlerDifferential.span_range_eq_ideal, Ideal.span_le, Set.range_subset_iff]
   intro a
