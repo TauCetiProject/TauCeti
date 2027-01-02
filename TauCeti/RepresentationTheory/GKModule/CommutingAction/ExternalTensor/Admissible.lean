@@ -38,8 +38,8 @@ variable {k L K D V : Type*} [Field k] [LieRing L] [LieAlgebra k L] [Monoid K]
   [Group D] {σ : Representation k D U}
 
 variable (M σ) in
-/-- A vector fixed by a finite level gives a `K`-intertwiner into the joint
-module at that level by tensoring on the right with that vector. -/
+/-- For any subgroup `J ≤ D`, this linear map sends a `J`-fixed vector `u` of `σ` to
+the `K`-intertwiner `v ↦ v ⊗ u` into the `J`-fixed subspace of the external tensor product. -/
 def invariantsTmulRight (J : Subgroup D) :
     Representation.invariants (σ.comp J.subtype) →ₗ[k]
       M.ρ.IntertwiningMap ((M.tensor (GKModule.trivial Ad U)).submodule

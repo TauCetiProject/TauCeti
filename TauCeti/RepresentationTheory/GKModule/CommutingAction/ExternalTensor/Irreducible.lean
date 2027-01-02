@@ -12,10 +12,11 @@ import TauCeti.RepresentationTheory.GKModule.CommutingAction.Multiplicity
 /-!
 # Irreducibility of the two factors
 
-If the joint representation on a tensor product is irreducible, then
-both factors are irreducible. Tensoring a quotient map with the identity
-exhibits a proper nonzero submodule of either factor as an obstruction to
-joint irreducibility.
+Suppose a joint representation is given as the external tensor product of a
+`(𝔤, K)`-module and a representation of `D`. If the joint representation is irreducible,
+then the first factor is irreducible as a `(𝔤, K)`-module and the second as a
+`D`-representation. This recovers the irreducibility of each factor in a given
+decomposition.
 -/
 
 public section
