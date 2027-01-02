@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.RSK
 public import TauCeti.Combinatorics.Young.Schensted.Descent
 public import TauCeti.Combinatorics.Young.Schensted.GreeneTheorem
 import TauCeti.Data.Fintype.BigOperators
@@ -49,7 +48,8 @@ the same shapes. Here `d_μ(S)` counts standard tableaux of shape `μ` with desc
   (1961), 179–191.
 * C. Greene, *An extension of Schensted's theorem*, Advances in Math. 14 (1974), 254–265.
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press (1999),
-  Corollaries 7.23.12 and 7.23.18 and Proposition 7.23.20.
+  Corollaries 7.23.12 and 7.23.18, and Proposition 7.23.20 for the refinement by descent sets, which
+  is stated there with fundamental quasisymmetric functions.
 * C. Defant, AxiomMath/EnumerativeCombinatorics,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. In
@@ -128,16 +128,8 @@ theorem card_perm_descentSet_pair_maxUnionLength (n p q : ℕ) (S T : Finset ℕ
             (YoungDiagram.ofPartition μ).colLen 0 = q,
         standardDescentCount (YoungDiagram.ofPartition μ) S *
           standardDescentCount (YoungDiagram.ofPartition μ) T := by
-  classical
-  simp only [List.maxUnionLength_le_eq_sum_rowLen, List.maxUnionLength_gt_eq_sum_colLen,
-    sum_range_one, ← Equiv.Perm.ofPartition_rsk_apply, ← card_perm_rsk_fst_eq_descentSet_pair]
-  have h := Finset.sum_card_fiberwise_eq_card_filter
-    ({σ : Equiv.Perm (Fin n) | descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T})
-    ({μ : n.Partition |
-      (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
-        (YoungDiagram.ofPartition μ).colLen 0 = q})
-    (fun σ : Equiv.Perm (Fin n) => (rsk n σ).1)
-  simpa only [Finset.filter_filter, Finset.mem_filter, Finset.mem_univ, true_and,
-    and_assoc, and_left_comm, and_comm] using h.symm
+  simpa only [List.maxUnionLength_le_eq_sum_rowLen, List.maxUnionLength_gt_eq_sum_colLen,
+    sum_range_one, and_assoc, and_left_comm, and_comm] using
+    card_perm_wordShape_descentSet_pair n (fun μ => μ.rowLen 0 = p ∧ μ.colLen 0 = q) S T
 
 end Nat
