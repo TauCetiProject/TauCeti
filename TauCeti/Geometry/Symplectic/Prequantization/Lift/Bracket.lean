@@ -119,6 +119,12 @@ that sends the generator of `t ↦ exp (i t)` to `1`. -/
 local notation "aP" =>
   SmoothForm.mapCoeff (circleGroupLieAlgebraEquiv : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ) A
 
+/-- The real connection form on a tangent vector is the coordinate of the connection value. -/
+private theorem mapCoeff_circleGroupLieAlgebraEquiv_val_apply (p : ManifoldTotalSpace Circle P)
+    (v : TangentSpace (I.prod (𝓡 1)) p) :
+    (aP).val p ![v] = circleGroupLieAlgebraEquiv (A.val p ![v]) := by
+  rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, ContinuousLinearEquiv.coe_coe]
+
 /-- If `da = π^* (σ / ℏ)`, the exterior derivative of the real connection form at `p` is
 `σ / ℏ` on the projections of its two arguments. -/
 private theorem mextDeriv_mapCoeff_apply
@@ -167,7 +173,7 @@ theorem mlieDerivForm_mapCoeff_apply
           mfderiv (I.prod (𝓡 1)) I πP p v] +
         mvfderiv I f (πP p) (mfderiv (I.prod (𝓡 1)) I πP p v)) := by
   have haF : (fun y ↦ (aP).val y ![F y]) =ᶠ[𝓝 p] fun y ↦ f (πP y) / ℏ :=
-    hFa.mono fun y hy ↦ by dsimp only; rw [SmoothForm.mapCoeff_val_apply]; exact hy
+    hFa.mono fun y hy ↦ (mapCoeff_circleGroupLieAlgebraEquiv_val_apply y (F y)).trans hy
   rw [mlieDerivForm_apply_eq_mextDeriv_add (fun _ ↦ rfl) ((aP).mdifferentiable p) hF v,
     haF.mvfderiv_eq, mextDeriv_mapCoeff_apply hcurv, mvfderiv_comp_proj_div hf, mul_add]
 
@@ -309,9 +315,9 @@ theorem circleGroupLieAlgebraEquiv_apply_mlieBracket
   -- The bracket formula `L_F a (G) = F (a(G)) - a([F, G])`, with `L_F a` from Cartan's formula.
   have h := mlieDerivForm_apply_one (V := F) ((aP).mdifferentiable p) hG
   have haG : (fun y ↦ (aP).val y ![G y]) =ᶠ[𝓝 p] fun y ↦ g (πP y) / ℏ :=
-    hGa.mono fun y hy ↦ by dsimp only; rw [SmoothForm.mapCoeff_val_apply]; exact hy
+    hGa.mono fun y hy ↦ (mapCoeff_circleGroupLieAlgebraEquiv_val_apply y (G y)).trans hy
   rw [mlieDerivForm_mapCoeff_apply hcurv hF hf hFa, haG.mvfderiv_eq, mvfderiv_comp_proj_div hg,
-    SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, ContinuousLinearEquiv.coe_coe] at h
+    mapCoeff_circleGroupLieAlgebraEquiv_val_apply] at h
   linear_combination h
 
 /-- The connection value on a bracket of specified lifts of `ε • X_f` and `ε • X_g`:
