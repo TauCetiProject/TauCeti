@@ -16,13 +16,16 @@ import TauCeti.RingTheory.Ideal.GoingUp
 In the character deformation problem of Calegari and Geraghty,
 *Modularity lifting beyond the Taylor–Wiles method*, §§8.5 and 9.5, the diagonal
 characters at a place of trivial residual representation must be distinct, have
-trivial product, and reduce to the trivial character. For ranks less than `p`, adjoining
-just the `p`-th roots of unity to the coefficient field suffices simultaneously at all
-such places. This is a finite extension by `IsCyclotomicExtension.finite_of_singleton`.
+trivial product, and reduce to the trivial character. For ranks less than `p` and a
+coefficient field of characteristic different from `p`, adjoining just the `p`-th roots
+of unity suffices simultaneously at all such places of norm congruent to `1` modulo `p`.
+This is a finite extension by `IsCyclotomicExtension.finite_of_singleton`.
 
 If the coefficient ring already contains a primitive `p`-th root, we can work in it
-directly. Otherwise we can take a cyclotomic extension of any field containing the
-henselian coefficient ring and work in the integral closure. In the main case of a
+directly. Otherwise, given a field of characteristic different from `p` containing the
+henselian coefficient ring, we can work in the integral closure in its `p`-th cyclotomic
+extension. In characteristic `p`, no field extension contains a primitive `p`-th root
+of unity, since `X^p - 1 = (X - 1)^p`. In the main case of a
 complete discrete valuation ring and its fraction field, the integral closure is again
 a complete discrete valuation ring.
 The resulting tuples can be used directly with
