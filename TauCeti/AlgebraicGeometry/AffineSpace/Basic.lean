@@ -43,6 +43,8 @@ sections as polynomial variables, also after evaluation along an algebra map.
   `Spec R` for a variable type lifted into the scheme universe.
 * `AlgebraicGeometry.AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord`:
   the coordinate formula for the lifted spectrum comparison.
+* `AlgebraicGeometry.AffineSpace.isIso_reindex`: reindexing the coordinates along an equivalence is
+  an isomorphism.
 * `AlgebraicGeometry.AffineSpace.comp_toSpecMvPolyIntEquiv_symm`: precomposition of the morphism
   to the integral affine space given by a family of functions.
 * `AlgebraicGeometry.AffineSpace.homOfVector_map`: change of the base of affine space on morphisms
@@ -85,6 +87,10 @@ Noetherian. -/
 instance isLocallyNoetherian (n : Type u) [Finite n] (S : Scheme.{u}) [IsLocallyNoetherian S] :
     IsLocallyNoetherian 𝔸(n; S) :=
   LocallyOfFiniteType.isLocallyNoetherian (𝔸(n; S) ↘ S)
+
+/-- Reindexing the coordinates of affine space along an equivalence is an isomorphism. -/
+instance isIso_reindex {n m : Type u} (e : m ≃ n) (S : Scheme.{u}) : IsIso (reindex e S) :=
+  ((functor.mapIso e.toIso.op).app S).isIso_hom
 
 /-- Affine space in finitely many coordinates over a scheme locally of finite type over `B` is
 locally of finite type over `B`. -/

@@ -24,6 +24,8 @@ source of `ψ` (`AlgebraicGeometry.Scheme.PartialIso.transSourceRestrict`).
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.PartialIso.isOpenImmersion_toPartialMap_hom`: the partial map of `φ` is
+  an open immersion on its domain.
 * `AlgebraicGeometry.Scheme.PartialIso.toPartialMap_comp_symm_equiv`: the partial map of `φ`
   followed by that of `φ.symm` is equivalent to the identity.
 * `AlgebraicGeometry.Scheme.PartialIso.toRationalMap_comp_symm` and
@@ -51,6 +53,12 @@ universe u
 namespace AlgebraicGeometry.Scheme.PartialIso
 
 variable {X Y : Scheme.{u}}
+
+/-- The underlying morphism of the partial map of a partial isomorphism is an open immersion. -/
+instance isOpenImmersion_toPartialMap_hom (φ : X.PartialIso Y) :
+    IsOpenImmersion φ.toPartialMap.hom := by
+  rw [toPartialMap_hom]
+  infer_instance
 
 /-- A partial isomorphism is determined by its underlying partial map. -/
 theorem toPartialMap_injective : Function.Injective (toPartialMap (X := X) (Y := Y)) := by

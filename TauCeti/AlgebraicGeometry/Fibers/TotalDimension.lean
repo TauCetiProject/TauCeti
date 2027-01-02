@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.Data.ENat.Lattice
 import TauCeti.Topology.Sober
 
@@ -26,6 +27,8 @@ bounds the dimension of `Y` by the dimensions of the schemes `X i`.
   as a supremum over the target points.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_eq_add_of_fiber`: the formula for a constant
   fiber dimension.
+* `TauCeti.AlgebraicGeometry.topologicalKrullDim_pullback_of_field`: the dimension of a product over
+  a field is the sum of the dimensions.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_le_of_forall_exists_le_fiber`: the bound on the
   target dimension from a family of morphisms.
 
@@ -77,6 +80,23 @@ theorem topologicalKrullDim_eq_add_of_fiber (d : WithBot ℕ∞)
 end AlgebraicGeometry.Scheme.Hom
 
 namespace TauCeti.AlgebraicGeometry
+
+open Limits in
+/-- **The dimension of a product over a field is the sum of the dimensions**: for schemes `X` and
+`Y` locally of finite type over a field `k`, `dim (X ×_k Y) = dim X + dim Y`. The product with an
+empty scheme is empty, of dimension `⊥`. -/
+theorem topologicalKrullDim_pullback_of_field {k : Type u} [Field k] {X Y : Scheme.{u}}
+    (f : X ⟶ Spec (.of k)) (g : Y ⟶ Spec (.of k)) [LocallyOfFiniteType f]
+    [LocallyOfFiniteType g] :
+    topologicalKrullDim ↥(pullback f g) = topologicalKrullDim X + topologicalKrullDim Y := by
+  let : Y.Over (Spec (.of k)) := ⟨g⟩
+  have : LocallyOfFiniteType (Y ↘ Spec (.of k)) := ‹LocallyOfFiniteType g›
+  rw [add_comm]
+  -- Every fibre of the second projection is a base change of `X` to an extension of `k`.
+  exact (pullback.snd f g).induced_over (Spec (.of k)) <|
+    (pullback.snd f g).topologicalKrullDim_eq_add_of_fiber k _ fun y ↦
+      (topologicalKrullDim_fiber_of_isPullback (.of_hasPullback f g) y).trans
+        (topologicalKrullDim_fiber_of_subsingleton f (g y))
 
 /-- **Dimension bound from a family of parametrizations.** Let `f i : X i ⟶ Y` be morphisms of
 schemes locally of finite type over a field. If the generic point of each irreducible component of
