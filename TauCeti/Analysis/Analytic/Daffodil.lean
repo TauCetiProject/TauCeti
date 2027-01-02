@@ -27,11 +27,12 @@ two terms off a common ray is `TauCeti.norm_tsum_lt_tsum_norm_of_not_sameRay`.
 Aperiodicity cannot be dropped: for `aₙ = 1` at even `n` and `aₙ = 0` at odd `n` the two sides
 agree at every `z = -r` with `0 ≤ r < 1`.
 
-The same argument on the unit circle, for a finite set `S` of indices contained in no `dℕ` with
-`d ≥ 2`, shows that `e^{inθ}`, `n ∈ S`, are all `1` only when `θ` is a multiple of `2π`. In cosine
-form this is `∑_{n ∈ S} (1 - cos nθ) > 0`, the estimate behind the decay of `e^{P(z)}` off the
-positive axis for a polynomial `P` with nonnegative coefficients. By compactness the sum is bounded
-below by a positive constant on every range `δ ≤ |θ| ≤ π` with `δ > 0`.
+Applied on the unit circle to the indicator of `S ∪ {0}`, for a finite set `S` of indices
+contained in no `dℕ` with `d ≥ 2`, the lemma shows that `e^{inθ}`, `n ∈ S`, are all `1` only when
+`θ` is a multiple of `2π`. In cosine form this is `∑_{n ∈ S} (1 - cos nθ) > 0`, the estimate
+behind the decay of `e^{P(z)}` off the positive axis for a polynomial `P` with nonnegative
+coefficients. By compactness the sum is bounded below by a positive constant on every range
+`δ ≤ |θ| ≤ π` with `δ > 0`.
 
 ## Main results
 
@@ -109,33 +110,44 @@ theorem norm_tsum_lt_of_aperiodic {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
 
 /-- **The Daffodil argument on the unit circle.** Let `S` be a finite set of indices contained in
 no `dℕ` with `d ≥ 2`. If `θ` is not a multiple of `2π`, then `e^{inθ} ≠ 1` for some `n ∈ S`; in
-cosine form, `∑_{n ∈ S} (1 - cos nθ) > 0`. -/
+cosine form, `∑_{n ∈ S} (1 - cos nθ) > 0`. This is `TauCeti.norm_tsum_lt_of_aperiodic_of_summable`
+for the indicator of `S ∪ {0}` at `z = e^{iθ}`. -/
 theorem sum_one_sub_cos_pos {S : Finset ℕ} (hS : ∀ d : ℕ, 2 ≤ d → ∃ n ∈ S, ¬d ∣ n) {θ : ℝ}
     (hθ : ∀ k : ℤ, θ ≠ k * (2 * Real.pi)) : 0 < ∑ n ∈ S, (1 - Real.cos (n * θ)) := by
-  have hnonneg (n : ℕ) : 0 ≤ 1 - Real.cos (n * θ) := sub_nonneg.2 (Real.cos_le_one _)
-  refine (Finset.sum_nonneg fun n _ ↦ hnonneg n).lt_of_ne fun h ↦ ?_
-  -- Otherwise `u = e^{iθ}` satisfies `uⁿ = 1` for every `n ∈ S`.
-  have hdvd (n : ℕ) (hn : n ∈ S) : orderOf (Complex.exp (θ * Complex.I)) ∣ n := by
-    have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun n _ ↦ hnonneg n).1 h.symm n hn
-    obtain ⟨k, hk⟩ := (Real.cos_eq_one_iff _).1 (by linarith)
-    refine orderOf_dvd_of_pow_eq_one ?_
-    rw [← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
-    refine ⟨k, ?_⟩
-    rw [← mul_assoc, ← Complex.ofReal_natCast, ← Complex.ofReal_mul, ← hk]
-    push_cast
-    ring
-  rcases Nat.lt_or_ge (orderOf (Complex.exp (θ * Complex.I))) 2 with hu | hu
-  · obtain h0 | h1 : orderOf (Complex.exp (θ * Complex.I)) = 0 ∨
-        orderOf (Complex.exp (θ * Complex.I)) = 1 := by omega
-    · obtain ⟨n, hn, h2⟩ := hS 2 le_rfl
-      have hn0 := hdvd n hn
-      rw [h0, zero_dvd_iff] at hn0
-      exact h2 (hn0 ▸ dvd_zero 2)
-    · obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.1 (orderOf_eq_one_iff.1 h1)
-      refine hθ k ?_
-      simpa using congrArg Complex.im hk
-  · obtain ⟨n, hn, hnd⟩ := hS _ hu
-    exact hnd (hdvd n hn)
+  classical
+  set a : ℕ → ℝ := fun n ↦ if n ∈ insert 0 S then 1 else 0
+  have hper (d : ℕ) (hd : 2 ≤ d) : ∃ m n, a m ≠ 0 ∧ a n ≠ 0 ∧ ¬m ≡ n [MOD d] := by
+    obtain ⟨n, hn, hnd⟩ := hS d hd
+    exact ⟨n, 0, by simp [a, hn], by simp [a], fun h ↦ hnd (Nat.modEq_zero_iff_dvd.1 h)⟩
+  -- `z = e^{iθ}` lies off `[0, ∞)`, since otherwise `cos θ = 1`.
+  have hz : (Complex.exp (θ * Complex.I)).im ≠ 0 ∨ (Complex.exp (θ * Complex.I)).re < 0 := by
+    rw [Complex.exp_ofReal_mul_I_im, Complex.exp_ofReal_mul_I_re]
+    by_contra! h
+    have hcos : Real.cos θ = 1 := by nlinarith [Real.sin_sq_add_cos_sq θ, Real.cos_le_one θ]
+    obtain ⟨k, hk⟩ := (Real.cos_eq_one_iff θ).1 hcos
+    exact hθ k hk.symm
+  -- Both sides of the Daffodil inequality are finite sums over `S ∪ {0}`.
+  have hsum (f : ℕ → ℂ) : ∑' n, (a n : ℂ) * f n = ∑ n ∈ insert 0 S, f n := by
+    rw [tsum_eq_sum (s := insert 0 S) fun n hn ↦ by
+      simp only [a, ite_eq_right hn, Complex.ofReal_zero, zero_mul]]
+    exact Finset.sum_congr rfl fun n hn ↦ by
+      simp only [a, ite_eq_left hn, Complex.ofReal_one, one_mul]
+  have hzero (n : ℕ) (hn : n ∉ insert 0 S) : a n * ‖Complex.exp (θ * Complex.I)‖ ^ n = 0 := by
+    simp only [a, ite_eq_right hn, zero_mul]
+  have hsumR : ∑' n, a n * ‖Complex.exp (θ * Complex.I)‖ ^ n = ∑ _n ∈ insert 0 S, (1 : ℝ) := by
+    rw [tsum_eq_sum hzero]
+    exact Finset.sum_congr rfl fun n hn ↦ by
+      simp only [a, ite_eq_left hn, Complex.norm_exp_ofReal_mul_I, one_pow, mul_one]
+  have hre (n : ℕ) : (Complex.exp (θ * Complex.I) ^ n).re = Real.cos (n * θ) := by
+    rw [← Complex.exp_natCast_mul, ← mul_assoc, ← Complex.ofReal_natCast, ← Complex.ofReal_mul,
+      Complex.exp_ofReal_mul_I_re]
+  have hlt := (Complex.re_le_norm _).trans_lt
+    (norm_tsum_lt_of_aperiodic_of_summable (fun n ↦ by simp only [a]; split_ifs <;> norm_num)
+      hper (summable_of_ne_finset_zero hzero) hz)
+  rw [hsum, hsumR, Complex.re_sum] at hlt
+  simp only [hre] at hlt
+  rw [← Finset.sum_insert_of_eq_zero_if_notMem (a := 0) fun _ ↦ by simp, Finset.sum_sub_distrib]
+  linarith
 
 /-- **The Daffodil argument on the unit circle, uniformly.** Let `S` be a finite set of indices
 contained in no `dℕ` with `d ≥ 2`, and let `δ > 0`. Then `∑_{n ∈ S} (1 - cos nθ)` has a positive
