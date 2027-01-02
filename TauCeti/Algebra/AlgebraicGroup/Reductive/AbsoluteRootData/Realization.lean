@@ -39,11 +39,25 @@ variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 local notation "Ω" => AlgebraicClosure k
 local notation "G" => CommHopfAlgCat.baseChange (K := Ω) H.obj
 
+/-- A basis of the character lattice indexed in the universe of the ground field.
+It fixes the coordinates of the torus in the geometric realization. -/
+def geometricBasis : Module.Basis (ULift.{u} (Fin (Module.finrank ℤ X))) ℤ X :=
+  have := D.module_free
+  have := D.module_finite
+  (Module.finBasis ℤ X).reindex _root_.Equiv.ulift.symm
+
 /-- The chosen coordinates on the characters of the rational torus. -/
-@[expose] def geometricCoordinates :
+def geometricCoordinates :
     CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃*
       Multiplicative (ULift.{u} (Fin r) →₀ ℤ) :=
   MulEquiv.toAdditive.symm (D.characterEquiv.symm.trans e).toAddEquiv
+
+/-- The coordinates first identify a character with its lattice element and then
+express that element in the given basis. -/
+theorem geometricCoordinates_def :
+    D.geometricCoordinates e =
+      MulEquiv.toAdditive.symm (D.characterEquiv.symm.trans e).toAddEquiv :=
+  (rfl)
 
 @[simp]
 theorem geometricCoordinates_apply (x : X) :
@@ -75,6 +89,14 @@ def geometricTorus : SplitMaximalTorus Ω G r where
     apply HopfIdeal.IsMaximalTorus.baseChange
     convert D.isMaximalTorus_baseChange using 1
     exact D.ker_geometricCoordinates e
+
+/-- Restriction to the geometric torus in the chosen coordinates. -/
+@[simp]
+theorem geometricTorus_coordinateMap :
+    (D.geometricTorus e).coordinateMap = _root_.CommHopfAlgCat.ofHom
+      ((MonoidAlgebra.domCongrBialgEquiv Ω Ω (D.geometricCoordinates e)).toBialgHom.comp
+        D.torusRestriction) :=
+  (rfl)
 
 /-- The chosen coordinates leave the underlying maximal torus unchanged. -/
 @[simp]

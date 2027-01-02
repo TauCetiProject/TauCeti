@@ -288,6 +288,7 @@ theorem IsBorelOver.mapBaseChangeHopfIdeal
   exact (hB.baseChange L).comapOfIso (baseChangeTowerIso k L H).symm
 
 /-- Changing the scalar algebra by an equivalence preserves and reflects being a Borel. -/
+@[simp↓]
 theorem isBorelOver_mapBaseChangeHopfIdeal_iff (e : K ≃ₐ[k] L) :
     (mapBaseChangeHopfIdeal e B).IsBorelOver L (baseChange (K := L) H) ↔
       B.IsBorelOver K (baseChange (K := K) H) := by

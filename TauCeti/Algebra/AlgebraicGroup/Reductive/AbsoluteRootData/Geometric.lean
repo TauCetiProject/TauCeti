@@ -7,18 +7,18 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Galois
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.GeometricModel
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.InnerTwist
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PointAction
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Realization
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Pinning.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.ScalarConjugation
 import TauCeti.Algebra.MonoidAlgebra.CharEval.Basic
 
 /-!
@@ -30,9 +30,9 @@ Borel pair over the algebraic closure on which to read off this action. The pair
 need not descend. Its character identification must be induced by conjugation.
 In characteristic zero, `GeometricAbsoluteRootData.ofDatum` uses the original
 torus over the algebraic closure and chooses a Borel realizing the given base.
-For each Galois element, `GeometricAbsoluteRootData.compatible` produces one
-conjugation returning the Borel subgroup and realizing the prescribed action on
-every point of the torus.
+For each Galois element, `GeometricAbsoluteRootData.exists_conjugate_borel_pair_scalarConj`
+compares the Borel ideals and parametrized tori by a single inner conjugation.
+Its consequence `GeometricAbsoluteRootData.compatible` describes the same action on points.
 
 The proof computes the action on the characters in two ways. Transport from the
 rational torus determines it up to the Weyl group. Conjugating the Borel pair
@@ -123,10 +123,7 @@ variable [CharZero k] {ι : Type v} {X : Type w} {Y : Type z} [AddCommGroup X] [
 geometric fiber itself. The maximal torus is the scalar extension of the original one,
 and the chosen Borel has the prescribed simple roots. -/
 @[expose] noncomputable def ofDatum : GeometricAbsoluteRootData.{u, v, w, z} G :=
-  have := D.module_free
-  have := D.module_finite
-  let e : X ≃ₗ[ℤ] (ULift.{u} (Fin (Module.finrank ℤ X)) →₀ ℤ) :=
-    ((Module.finBasis ℤ X).reindex _root_.Equiv.ulift.symm).repr
+  let e := D.geometricBasis.repr
   let h := D.exists_isBorel_geometricTorus e
   { fiber := ⟨F, Iso.refl F⟩
     index := ι
@@ -140,7 +137,7 @@ and the chosen Borel has the prescribed simple roots. -/
     borel_le_torus := h.choose_spec.2.1
     model := h.choose_spec.2.2.choose
     isConjugationEquiv := by
-      rw [h.choose_spec.2.2.choose_spec]
+      rw [h.choose_spec.2.2.choose_spec, ← D.geometricCoordinates_def e]
       change (D.torusRestriction.comp (_root_.CommHopfAlgCat.Hom.hom (𝟙 F))).IsConjugationEquiv
         (D.geometricTorus e).coordinateMap.hom (D.geometricCoordinates e)
       rw [CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.comp_id]
@@ -155,15 +152,22 @@ theorem ofDatum_fiber : (ofDatum D).fiber = ⟨F, Iso.refl F⟩ := rfl
 @[simp]
 theorem ofDatum_rank : (ofDatum D).rank = Module.finrank ℤ X := rfl
 
+/-- The torus of the realization uses the chosen basis of the character lattice. -/
 @[simp]
-theorem definingIdeal_ofDatum :
-    (ofDatum D).torus.definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := C) D.torus := by
-  unfold ofDatum
-  exact D.definingIdeal_geometricTorus _
+theorem ofDatum_torus : (ofDatum D).torus = D.geometricTorus D.geometricBasis.repr :=
+  (rfl)
+
+/-- The root model uses the same coordinates as the torus. -/
+@[simp]
+theorem ofDatum_model_characterEquiv :
+    (ofDatum D).model.characterEquiv = D.geometricBasis.repr :=
+  (D.exists_isBorel_geometricTorus D.geometricBasis.repr).choose_spec.2.2.choose_spec
 
 end OfDatum
 
-private noncomputable abbrev standardTorus : SplitMaximalTorus C F A.rank :=
+/-- The parametrized torus transported from the chosen model to the scalar extension
+of the original group. -/
+noncomputable abbrev standardTorus : SplitMaximalTorus C F A.rank :=
   A.torus.comapOfIso A.fiber.identify.symm
 
 private theorem standardTorus_conjugation :
@@ -224,7 +228,8 @@ private theorem characterAut_eq_of_conj (σ : Field.absoluteGaloisGroup k)
   exact congrArg (φ.toMultiplicative)
     ((A.model.characterAut (A.datum.torusGaloisAction σ)).symm_apply_apply x)
 
-private noncomputable abbrev standardBorel : HopfIdeal C F :=
+/-- The defining ideal of the Borel on the scalar extension of the original group. -/
+noncomputable abbrev standardBorel : HopfIdeal C F :=
   A.borel.comapOfSurjective A.fiber.identify.inv.hom
     (ConcreteCategory.bijective_of_isIso A.fiber.identify.inv).2
 
@@ -270,7 +275,11 @@ private theorem permutation_eq (σ : Field.absoluteGaloisGroup k)
     exact hα
   rw [(A.datum.galoisAction_eq_iff hs).mpr ⟨w, w.property, rfl⟩, ← he]
 
-private theorem exists_inner (σ : Field.absoluteGaloisGroup k) :
+/-- A single inner conjugation identifies the Galois translate of the Borel pair
+with the original pair. The parametrization of the torus changes by the based Galois
+action. Both equalities are on the geometric fiber, so they can be extended to a
+larger field. -/
+theorem exists_conjugate_borel_pair_scalarConj (σ : Field.absoluteGaloisGroup k) :
     ∃ g : WithConv (F →ₐ[C] C),
       A.standardTorus.comapOfIso ((F).innerConjugationIso g) =
         (A.standardTorus.scalarConj (toAlgEquiv σ)).reindex
@@ -430,7 +439,7 @@ theorem compatible (σ : Field.absoluteGaloisGroup k) :
         g * A.fiber.identify.geometricAction σ x * g⁻¹ ∈ U) ∧
       ∀ t, g * A.fiber.identify.geometricAction σ (A.model.torusPoints t) * g⁻¹ =
         A.model.torusPoints (A.datum.galoisAction.torusPointAction σ t) := by
-  obtain ⟨g, hg, hb⟩ := A.exists_inner σ
+  obtain ⟨g, hg, hb⟩ := A.exists_conjugate_borel_pair_scalarConj σ
   refine ⟨(A.onStandard.symm g)⁻¹, ?_, ?_⟩
   · intro x
     rw [A.onStandard_mem_iff, A.onStandard_mem_iff]
