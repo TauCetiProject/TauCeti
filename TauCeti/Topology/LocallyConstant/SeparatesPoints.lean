@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Topology.Connected.TotallyDisconnected
 public import Mathlib.Topology.LocallyConstant.Algebra
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.Group.AddChar.Basic
 
 /-!
 # Exact interpolation by a point-separating algebra of locally constant functions
@@ -33,9 +35,10 @@ on `T` (`LocallyConstant.exists_mem_subalgebra_eqOn_one_eqOn_zero_of_separatesPo
 A space whose points are separated by locally constant functions, with values in any type, is
 totally separated, hence Hausdorff (`LocallyConstant.totallySeparatedSpace_of_separatesPoints`).
 
-For instance, the characters `u ↦ ψ (B u y)` of a separating pairing generate such an algebra;
-this is how the irreducibility of the Schrödinger model on locally constant compactly supported
-functions reduces to translations and modulations.
+Locally constant additive characters with trivial common kernel generate such an algebra
+(`AddChar.separatesPoints_adjoin_range_of_separates`), for instance the characters `u ↦ ψ (B u y)`
+of a separating pairing; this is how the irreducibility of the Schrödinger model on locally
+constant compactly supported functions reduces to translations and modulations.
 -/
 
 public section
@@ -117,3 +120,13 @@ theorem exists_mem_subalgebra_eqOn_indicator_of_separatesPoints
   · simpa [hxC] using h0 ⟨hx, hxC⟩
 
 end LocallyConstant
+
+/-- Locally constant functions `f i` that are additive characters `χ i` with trivial common kernel
+generate a point-separating algebra. -/
+theorem AddChar.separatesPoints_adjoin_range_of_separates {I G k : Type*} [AddGroup G]
+    [TopologicalSpace G] [CommSemiring k] {f : I → LocallyConstant G k} {χ : I → AddChar G k}
+    (hf : ∀ i x, f i x = χ i x) (hsep : ∀ x, (∀ i, χ i x = 1) → x = 0) :
+    ((⇑) '' (Algebra.adjoin k (range f) : Set (LocallyConstant G k))).SeparatesPoints := by
+  intro x y hxy
+  obtain ⟨i, hi⟩ := exists_ne_of_separates hsep hxy
+  exact ⟨f i, ⟨f i, Algebra.subset_adjoin (mem_range_self i), rfl⟩, by rwa [hf, hf]⟩

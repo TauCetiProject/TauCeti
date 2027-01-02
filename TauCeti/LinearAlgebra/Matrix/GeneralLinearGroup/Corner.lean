@@ -49,7 +49,9 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   are the invertible matrices fixing the last standard row, respectively the first standard
   column, and `TauCeti.mem_range_uncurry_leftCornerGL_iff`: the first statement, by entries.
 * `TauCeti.inv_mul_mem_range_uncurry_rightCornerGL_iff`: `M⁻¹ g` is a right corner matrix exactly
-  when `M` and `g` have the same first column.
+  when `M` and `g` have the same first column, and
+  `TauCeti.mul_inv_mem_range_uncurry_leftCornerGL_iff`: `g M⁻¹` is a left corner matrix exactly
+  when `M` and `g` have the same last row.
 * `TauCeti.coe_leftCornerGL_fin_three`, `TauCeti.coe_rightCornerGL_fin_three`: the corner matrices
   of size three, by their entries.
 * `TauCeti.leftCornerGL_zero`: `L(a, 0)` is the stabilization `a ⊕ 1`, and
@@ -439,6 +441,18 @@ theorem coe_leftCornerGL_mul_apply_last (a : GL (Fin n) A) (y : Fin n → A)
     ((leftCornerGL a y : Matrix (Fin (n + 1)) (Fin (n + 1)) A) * M) (Fin.last n) j =
       M (Fin.last n) j := by
   simp [Matrix.mul_apply, Fin.sum_univ_castSucc]
+
+/-- `g M⁻¹` is a left corner matrix exactly when `M` and `g` have the same last row. -/
+theorem mul_inv_mem_range_uncurry_leftCornerGL_iff {M g : GL (Fin (n + 1)) A} :
+    g * M⁻¹ ∈ Set.range (Function.uncurry (leftCornerGL : GL (Fin n) A → (Fin n → A) → _)) ↔
+      ∀ j, (M : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) j =
+        (g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) j := by
+  refine ⟨fun ⟨⟨a, y⟩, h⟩ j ↦ ?_, fun h ↦ mem_range_uncurry_leftCornerGL_iff.2 fun j ↦ ?_⟩
+  · rw [← eq_mul_inv_iff_mul_eq.1 h, Function.uncurry_apply_pair, Units.val_mul,
+      coe_leftCornerGL_mul_apply_last]
+  · rw [Units.val_mul, Matrix.mul_apply]
+    simp_rw [← h]
+    rw [← Matrix.mul_apply, ← Units.val_mul, mul_inv_cancel, Units.val_one]
 
 /-- Multiplying on the right by a right corner matrix does not change the first column. -/
 @[simp]

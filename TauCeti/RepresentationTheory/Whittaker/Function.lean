@@ -31,6 +31,8 @@ smoothness or growth.
   functional `ℓ` of a representation `ρ`, are Whittaker functions.
 * `TauCeti.IsWhittakerFunction.exists_whittakerMap_eq`: conversely, every Whittaker function is of
   this form, for the representation by right translation on the space of all Whittaker functions.
+* `TauCeti.IsWhittakerFunction.comp_stabilizeGL`: the restriction to a smaller general linear group,
+  embedded by `g ↦ diag(g, I)`, is a Whittaker function.
 * `TauCeti.IsWhittakerFunction.mul_apply_mul`: if the characters of `W` and `W'` are opposite, then
   `W(diag(g', I) g) W'(g')` depends only on the coset of `g'` modulo upper-unitriangular matrices.
 * `TauCeti.IsWhittakerFunction.absDet_cpow_mul`: over a locally compact commutative ring, twists of
@@ -126,6 +128,14 @@ theorem IsWhittakerFunction.add {W' : GL (Fin (n + 1)) R → ℂ} (hW : IsWhitta
 theorem IsWhittakerFunction.const_smul (hW : IsWhittakerFunction ψ W) (c : ℂ) :
     IsWhittakerFunction ψ (c • W) := fun u g ↦ by
   rw [Pi.smul_apply, Pi.smul_apply, hW, mul_smul_comm]
+
+/-- The restriction of a Whittaker function of `GLₙ₊₁(R)` to `GLₘ₊₁(R)`, embedded by
+`g ↦ diag(g, I)`, is a Whittaker function for the same additive character. -/
+theorem IsWhittakerFunction.comp_stabilizeGL {m : ℕ} (hW : IsWhittakerFunction ψ W)
+    (h : m + 1 ≤ n + 1) : IsWhittakerFunction ψ fun g ↦ W (stabilizeGL R h g) := fun u g ↦ by
+  dsimp only
+  rw [map_mul, hW ⟨_, stabilizeGL_mem_upperUnitriangularGroup h u.property⟩,
+    UpperUnitriangularGroup.adjacentChar_stabilizeGL, Pi.one_comp]
 
 /-- **Opposite characters cancel**: for `W` on `GLₙ₊₁` with character `ψ` and `W'` on `GLₘ₊₁` with
 character `ψ⁻¹`, the product `W(diag(g', I) g) W'(g')` depends only on the coset `N g'`. -/

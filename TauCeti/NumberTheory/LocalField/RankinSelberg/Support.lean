@@ -11,10 +11,12 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.Basic
 public import TauCeti.RepresentationTheory.Whittaker.Model
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
+import TauCeti.NumberTheory.LocalField.CoordinateBox
+import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Order.Fin.Antitone
 import TauCeti.RepresentationTheory.Whittaker.Growth
+import TauCeti.RepresentationTheory.Whittaker.Kirillov
 import TauCeti.RepresentationTheory.Whittaker.LocalField
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -28,14 +30,21 @@ vanishes unless `x` lies in a compact set that does not depend on `g`, and bound
 `g = diag(t₁, …, t_m) k` with `k ∈ GLₘ(𝒪[F])`.
 
 The entries of `x` are bounded one row after the other, from below. If only the rows of `x` up to
-`r` are nonzero, a transvection by `y`, on the right of the block matrix, multiplies the value by
-`ψ (x r a * y)`. It fixes `v` if `y` is small, so that `x r a` is bounded. The row `r` can then be
-removed: the rows that occur form a compact set, so they move `v` to finitely many vectors.
+`r` are nonzero, the block matrix is `diag(g', I)` for a matrix `g'` whose last row starts with the
+row `r` of `x`, and the last row of `g'` is bounded on the support of `g' ↦ W_v(diag(g', I))`
+(`Representation.exists_isCompact_row_mem_of_whittakerMap_stabilizeGL_ne_zero`). The row `r` can
+then be removed: the rows that occur form a compact set, so they move `v` to finitely many vectors.
+
+The vector can also be changed so that the value is cut off to a compact open neighbourhood of
+`x = 0`, on which it does not depend on `x`.
 
 ## Main results
 
 * `TauCeti.RankinSelberg.exists_forall_valuation_le_of_whittakerMap_blockEmbedding_ne_zero`: compact
   support in `x`, uniformly in `g`.
+* `TauCeti.RankinSelberg.exists_whittakerMap_blockEmbedding_eq_indicator_mul`: for every `v` there
+  are a vector `v'` and a compact open neighbourhood `D` of `0` with
+  `W_{v'}([[g, 0, 0], [x, I_j, 0], [0, 0, I]]) = 1_D(x) W_v(diag(g, I))`.
 * `TauCeti.RankinSelberg.exists_forall_norm_whittakerMap_blockEmbedding_le`: a bound for `W_v` on
   the block matrices, with the conditions on `x` and `t` for a nonzero value.
 
@@ -70,26 +79,20 @@ private theorem exists_forall_valuation_le_of_forall_row_eq_zero (h : m + j < n 
     (v : V) (r : Fin j) : ∃ γ : ValueGroupWithZero F, ∀ (ℓ : ρ.whittakerFunctionals ψ)
       (g : GL (Fin m) F) (x : Matrix (Fin j) (Fin m) F), (∀ i, r < i → x i = 0) →
         (whittakerMap ℓ v).val (blockEmbedding h.le g x) ≠ 0 → ∀ a, valuation F (x r a) ≤ γ := by
-  have hac (a : Fin m) : (⟨a, by omega⟩ : Fin (n + 1)) ≠ (⟨m + r, by omega⟩ : Fin n).succ :=
-    Fin.ne_of_val_ne (by simp only [Fin.val_succ]; omega)
-  have hU (a : Fin m) : ∀ᶠ y in 𝓝 (0 : F), ρ (transvectionUnit (hac a) y) v = v :=
-    ((IsSmooth.isOpen_stabilizer v).preimage
-      (continuous_transvectionUnit (hac a))).mem_nhds (by simp)
-  obtain ⟨δ, hδ⟩ := IsValuativeTopology.mem_nhds_zero_iff _ |>.1 (Filter.eventually_all.2 hU)
-  obtain ⟨z, hz⟩ := AddChar.ne_one_iff.1 hψ
-  refine ⟨valuation F z / δ, fun ℓ g x hx hW a ↦ ?_⟩
-  -- Otherwise `y = z / x r a` is so small that the transvection of `y` fixes `v`, and `ψ z ≠ 1`.
-  by_contra! hlt
-  have hx0 : 0 < valuation F (x r a) := zero_le.trans_lt hlt
-  have hy : z / x r a ∈ {y | valuation F y < δ} := by
-    rw [Set.mem_ofPred_eq, map_div₀, div_lt_iff₀ hx0, mul_comm]
-    exact (div_lt_iff₀ δ.zero_lt).1 hlt
-  obtain ⟨u, hu, hmul, hsum⟩ :=
-    exists_mul_blockEmbedding_eq_mul_transvectionUnit h g hx (a := a) rfl rfl (hac a) (z / x r a)
-  have hconj : blockEmbedding h.le g x * transvectionUnit (hac a) (z / x r a) *
-      (blockEmbedding h.le g x)⁻¹ = u := by rw [← hmul, mul_inv_cancel_right]
-  refine hW (whittakerMap_apply_eq_zero ℓ (hδ hy a) (by rwa [hconj]) ?_)
-  rwa [hconj, hsum, mul_div_cancel₀ _ ((valuation F).ne_zero_iff.1 hx0.ne')]
+  have hr : m + (r + 1) < n + 1 := by omega
+  obtain ⟨S, hS, hSW⟩ :=
+    exists_isCompact_row_mem_of_whittakerMap_stabilizeGL_ne_zero (ρ := ρ) (m := m + r) hr hψ v
+  obtain ⟨c, hc⟩ := hS.exists_subset_valuationBox
+  refine ⟨uniformizer F ^ c, fun ℓ g x hx hW a ↦ ?_⟩
+  -- The block matrix is `diag(g', I)`, and the last row of `g'` starts with the row `r` of `x`.
+  rw [blockEmbedding_of_forall_eq_zero h.le (Nat.succ_le_of_lt r.isLt) g
+    fun i hi ↦ hx i (Fin.lt_def.2 hi), ← stabilizeGL_blockEmbedding le_rfl hr.le] at hW
+  have hrow := mem_valuationBox.1 (hc (hSW ℓ _ hW)) (Fin.castLE (by omega) a)
+  have hent := coe_blockEmbedding_apply_natAdd_castLE le_rfl g
+    (x.submatrix (Fin.castLE (Nat.succ_le_of_lt r.isLt)) id) (Fin.last r) a
+  have hlast : Fin.castLE (Nat.succ_le_of_lt r.isLt) (Fin.last r) = r := Fin.ext (by simp)
+  rw [submatrix_apply, hlast, Fin.natAdd_last, Fin.castLE_rfl, id, id] at hent
+  rwa [row_apply, hent] at hrow
 
 /-- **Compact support in the auxiliary variable.** Let `v` be a vector of a smooth representation
 and `ψ` a nontrivial additive character. On the support of
@@ -134,11 +137,8 @@ theorem exists_forall_valuation_le_of_whittakerMap_blockEmbedding_ne_zero (h : m
     rcases eq_or_ne i ⟨k, hk⟩ with rfl | hi
     · exact (hrow a).trans (le_max_left _ _)
     have hx' : blockEmbedding h.le g x =
-        blockEmbedding h.le g (x.updateRow ⟨k, hk⟩ 0) * E (x ⟨k, hk⟩) := by
-      rw [blockEmbedding_mul_blockEmbedding_one]
-      congr 1
-      ext i' a'
-      rcases eq_or_ne i' ⟨k, hk⟩ with rfl | hi' <;> simp [*]
+        blockEmbedding h.le g (x.updateRow ⟨k, hk⟩ 0) * E (x ⟨k, hk⟩) :=
+      blockEmbedding_eq_updateRow_mul h.le g x _
     rw [hx', whittakerMap_apply_mul_right] at hW
     have := hγ₂ _ ℓ g _ (fun i hi ↦ ?_) hW i a
     · rw [updateRow_ne hi] at this
@@ -149,6 +149,109 @@ theorem exists_forall_valuation_le_of_whittakerMap_blockEmbedding_ne_zero (h : m
       · rw [updateRow_ne (Fin.ne_of_val_ne h.ne'), hx i h]
 
 end Support
+
+/-! ### Truncation in the auxiliary variable -/
+
+section Truncation
+
+open Set
+
+variable {k : Type*} [Field k] [Module k V] {ψ : AddChar F kˣ}
+  {ρ : Representation k (GL (Fin (n + 1)) F) V}
+
+/-- Truncation in the last row of `x`: some `v'` has `W_{v'}(g, x) = 1_d(y) W_u(g, x₀)`, where `y`
+is the last row of `x` and `x₀` consists of the other rows, for a compact open neighbourhood `d` of
+`0`. -/
+private theorem exists_whittakerMap_blockEmbedding_succ_eq [IsSmooth ρ]
+    (h : m + (j + 1) < n + 1) (hψ : ψ ≠ 1) (u : V) :
+    ∃ (v' : V) (d : Set (Fin m → F)), IsCompact d ∧ IsClopen d ∧ 0 ∈ d ∧
+      ∀ (ℓ : ρ.whittakerFunctionals ψ) (g : GL (Fin m) F)
+        (x : Matrix (Fin (j + 1)) (Fin m) F),
+        (whittakerMap ℓ v').val (blockEmbedding h.le g x) = d.indicator 1 (x.row (Fin.last j)) *
+          (whittakerMap ℓ u).val (blockEmbedding (Nat.le_of_succ_le h.le) g
+            (x.submatrix Fin.castSucc id)) := by
+  -- a compact open set `d` of rows `y` whose unipotent matrices fix `u`
+  let E (y : Fin m → F) : Matrix (Fin (j + 1)) (Fin m) F := updateRow 0 (Fin.last j) y
+  have hE : Continuous E := continuous_const.matrix_updateRow _ continuous_id
+  have hU : {y | ρ (blockEmbedding h.le 1 (E y)) u = u} ∈ 𝓝 (0 : Fin m → F) :=
+    ((IsSmooth.isOpen_stabilizer (ρ := ρ) u).preimage ((continuous_blockEmbedding h.le).comp
+      (continuous_const.prodMk hE))).mem_nhds (by simp [E])
+  obtain ⟨K, hK, hK0⟩ := exists_compact_mem_nhds (0 : Fin m → F)
+  obtain ⟨d, hd, hd0, hdU⟩ := isTopologicalBasis_isClopen.mem_nhds_iff.1 (Filter.inter_mem hU hK0)
+  have hr : Continuous fun (z : Fin (m + j + 1) → F) (b : Fin m) ↦
+      z (Fin.castLE (by omega) b) := by fun_prop
+  obtain ⟨v', hv'⟩ := exists_whittakerMap_stabilizeGL_eq_indicator_mul (ρ := ρ) (m := m + j)
+    h hψ u (hd.preimage hr)
+  refine ⟨v', d, hK.of_isClosed_subset hd.isClosed (hdU.trans inter_subset_right), hd, hd0,
+    fun ℓ g x ↦ ?_⟩
+  have hp := hv' ℓ (blockEmbedding (m := m) (j := j + 1) (n := m + j + 1) le_rfl g x)
+  have hmem : (blockEmbedding (m := m) (j := j + 1) (n := m + j + 1) le_rfl g x).val.row
+      (Fin.last (m + j)) ∈ (fun (z : Fin (m + j + 1) → F) (b : Fin m) ↦
+        z (Fin.castLE (by omega) b)) ⁻¹' d ↔ x.row (Fin.last j) ∈ d := by
+    rw [mem_preimage]
+    congr! 1
+    ext b
+    simpa only [Fin.natAdd_last, Fin.castLE_rfl, id, row_apply] using
+      coe_blockEmbedding_apply_natAdd_castLE le_rfl g x (Fin.last j) b
+  rw [stabilizeGL_blockEmbedding] at hp
+  rw [hp]
+  by_cases hx : x.row (Fin.last j) ∈ d
+  swap
+  · rw [indicator_of_notMem (mt hmem.1 hx), indicator_of_notMem hx, zero_mul, zero_mul]
+  have hinit : (x.updateRow (Fin.last j) 0).submatrix (Fin.castLE j.le_succ) id =
+      x.submatrix Fin.castSucc id := by
+    ext a b
+    have ha : Fin.castLE j.le_succ a = a.castSucc := Fin.ext (by simp)
+    simp [ha]
+  have hW : blockEmbedding h.le g x = blockEmbedding (Nat.le_of_succ_le h.le) g
+      (x.submatrix Fin.castSucc id) * blockEmbedding h.le 1 (E (x.row (Fin.last j))) := by
+    rw [← hinit, ← blockEmbedding_of_forall_eq_zero h.le j.le_succ g fun i hi ↦ by
+      rw [Fin.last_le_iff.1 (Fin.le_def.2 hi), updateRow_self]]
+    exact blockEmbedding_eq_updateRow_mul h.le g x _
+  rw [indicator_of_mem (hmem.2 hx), indicator_of_mem hx, hW, whittakerMap_apply_mul_right,
+    (hdU hx).1, Pi.one_apply, Pi.one_apply]
+
+/-- **Truncation in the lower unipotent variable.** For every vector `v` of a smooth representation
+there are a vector `v'` and a compact open neighbourhood `D` of `0` in the `j × m` matrices
+with `W_{v'}([[g, 0, 0], [x, I_j, 0], [0, 0, I]]) = 1_D(x) W_v(diag(g, I))` for all `g` and `x`.
+Neither depends on the Whittaker functional. -/
+theorem exists_whittakerMap_blockEmbedding_eq_indicator_mul [IsSmooth ρ]
+    (h : m + j < n + 1) (hψ : ψ ≠ 1) (v : V) :
+    ∃ (v' : V) (D : Set (Matrix (Fin j) (Fin m) F)), IsCompact D ∧ IsOpen D ∧ 0 ∈ D ∧
+      ∀ (ℓ : ρ.whittakerFunctionals ψ) (g : GL (Fin m) F)
+        (x : Matrix (Fin j) (Fin m) F),
+        (whittakerMap ℓ v').val (blockEmbedding h.le g x) = D.indicator 1 x *
+          (whittakerMap ℓ v).val (stabilizeGL F ((Nat.le_add_right _ j).trans h.le) g) := by
+  induction j with
+  | zero =>
+    refine ⟨v, univ, (Set.toFinite _).isCompact, isOpen_univ, mem_univ _, fun ℓ g x ↦ ?_⟩
+    rw [Subsingleton.elim x 0, blockEmbedding_zero]
+    simp
+  | succ j ih =>
+    obtain ⟨u, D, hDc, hDo, hD0, hu⟩ := ih (Nat.lt_of_succ_lt h)
+    obtain ⟨v', d, hdc, hd, hd0, hv'⟩ := exists_whittakerMap_blockEmbedding_succ_eq (ρ := ρ) h hψ u
+    have hinit : Continuous fun x : Matrix (Fin (j + 1)) (Fin m) F ↦
+        x.submatrix Fin.castSucc id := continuous_id.matrix_submatrix _ _
+    have hlast : Continuous fun x : Matrix (Fin (j + 1)) (Fin m) F ↦ x.row (Fin.last j) :=
+      continuous_apply (Fin.last j)
+    have hsnoc : Continuous fun p : (Fin m → F) × Matrix (Fin j) (Fin m) F ↦
+        (of (Fin.snoc (α := fun _ ↦ Fin m → F) p.2.row p.1) :
+          Matrix (Fin (j + 1)) (Fin m) F) :=
+      Continuous.finSnoc (A := fun _ ↦ Fin m → F) continuous_snd continuous_fst
+    refine ⟨v', (fun x ↦ x.row (Fin.last j)) ⁻¹' d ∩ (fun x ↦ x.submatrix Fin.castSucc id) ⁻¹' D,
+      ((hdc.prod hDc).image hsnoc).of_isClosed_subset
+        ((hd.isClosed.preimage hlast).inter (hDc.isClosed.preimage hinit))
+          fun (x : Matrix (Fin (j + 1)) (Fin m) F) hx ↦
+            ⟨(x.row (Fin.last j), x.submatrix Fin.castSucc id), hx, ?_⟩,
+      (hd.isOpen.preimage hlast).inter (hDo.preimage hinit),
+      ⟨by rwa [mem_preimage, row_zero], by rwa [mem_preimage, submatrix_zero]⟩, fun ℓ g x ↦ ?_⟩
+    · ext i b
+      cases i using Fin.lastCases <;> simp
+    classical
+    rw [hv', hu, ← mul_assoc, inter_indicator_one]
+    simp only [Pi.mul_apply, indicator_apply, mem_preimage, Pi.one_apply]
+
+end Truncation
 
 /-! ### Estimates on the cells of the Iwasawa decomposition -/
 
