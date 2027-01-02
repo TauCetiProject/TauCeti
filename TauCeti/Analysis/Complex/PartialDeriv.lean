@@ -117,6 +117,13 @@ theorem partialDeriv_const_smul {R : Type*} [DivisionSemiring R] [Module R E]
   ext z
   simp [partialDeriv_apply, fderiv_const_smul_field]
 
+/-- `∂ᵢ` commutes with multiplication by a constant. -/
+@[simp]
+theorem partialDeriv_const_mul {R : Type*} [NormedDivisionRing R] [NormedAlgebra ℂ R]
+    {f : (ι → ℂ) → R} (c : R) (i : ι) :
+    partialDeriv i (fun z ↦ c * f z) = fun z ↦ c * partialDeriv i f z := by
+  simpa only [Pi.smul_def, smul_eq_mul] using partialDeriv_const_smul (f := f) c i
+
 /-- `∂ᵢ^k` commutes with scalar multiplication by a constant. -/
 @[simp]
 theorem iterate_partialDeriv_const_smul {R : Type*} [DivisionSemiring R] [Module R E]

@@ -50,12 +50,15 @@ theorem HasFDerivAt.smul_of_tvs {𝕜 E F 𝕜' : Type*} [NontriviallyNormedFiel
     {f' : E →L[𝕜] F} {x : E} (hc : HasFDerivAt c c' x) (hf : HasFDerivAt f f' x) :
     HasFDerivAt (c • f) (c x • f' + c'.smulRight (f x)) x := by
   -- Scalar multiplication `𝕜' × F → F` as a continuous bilinear map over `𝕜`.
-  have h := (ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜' 𝕜' F (.id 𝕜 𝕜')).flip
-    |>.hasFDerivAt_of_bilinear_of_tvs hc hf
+  let B : 𝕜' →L[𝕜] F →L[𝕜] F :=
+    (ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜' 𝕜' F (.id 𝕜 𝕜')).flip
+  have hB (a : 𝕜') (v : F) : B a v = a • v := by simp [B]
+  have h := B.hasFDerivAt_of_bilinear_of_tvs hc hf
+  simp only [hB] at h
   rw [Pi.smul_def']
   refine h.congr_fderiv ?_
   ext v
-  simp
+  simp [hB]
 
 /-- Multiplying by a scalar function with values in a normed division algebra over the base field,
 differentiable and nonzero at `x`, preserves and reflects differentiability at `x`, also on a

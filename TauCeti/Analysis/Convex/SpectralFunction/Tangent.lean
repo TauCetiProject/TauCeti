@@ -97,7 +97,7 @@ theorem sub_le_fderiv_spectralFunction {Γ : Set (Fin (Fintype.card ι) → ℝ)
   have hSH :=
     (isSymmetric_toEuclideanLin_iff.mpr hT).sum_mul_re_inner_apply_self_le_sum_mul_eigenvalues
       finrank_euclideanSpace u (c := -w)
-      (hf.monotone_fderiv_apply_single hΓσ (fun σ ν _ ↦ hfσ σ ν) (fun σ ↦ .of_forall (hfσ σ)) hSΓ
+      (hf.monotone_fderiv_apply_single hΓσ (fun σ ↦ .of_forall (hfσ σ)) hSΓ
         hS.eigenvalues₀_antitone).neg
   -- The tangent inequality for `f` at `λ(S)`, with the derivative written in coordinates.
   have htan := hf.neg.add_le_of_hasFDerivWithinAt hSΓ hTΓ hd.hasFDerivAt.neg.hasFDerivWithinAt
