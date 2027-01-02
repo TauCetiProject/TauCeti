@@ -296,17 +296,30 @@ theorem setLAverage_enorm_add_sub_le {g : X → F} (hf : AEStronglyMeasurable f 
           exact eNorm_add_le _ _
     _ = _ := lintegral_add_left' (hf.sub aestronglyMeasurable_const).eNorm _
 
+omit [CompleteSpace F] in
+/-- The integral of the deviation from the average is at most twice the integral of the
+extended norm, even for a nonintegrable function or a set of infinite measure. -/
+theorem setLIntegral_enorm_sub_setAverage_le_two_mul_setLIntegral (μ : Measure X) (f : X → F)
+    (s : Set X) :
+    ∫⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ∂μ ≤ 2 * ∫⁻ x in s, ‖f x‖ₑ ∂μ := by
+  refine (lintegral_mono fun _ ↦ eNorm_sub_le).trans ?_
+  rw [lintegral_add_right _ measurable_const, setLIntegral_const, mul_comm _ (μ s), two_mul]
+  exact add_le_add le_rfl (measure_mul_enorm_setAverage_le _ _ _)
+
+omit [CompleteSpace F] in
 /-- The mean oscillation of `g` on a set is at most that of `f` plus twice the mean of `‖g - f‖`:
-the mean oscillation on a set is Lipschitz for the `L¹` distance on that set. -/
-theorem setLAverage_enorm_sub_setAverage_le_add_two_mul {g : X → F} (hf : IntegrableOn f s μ)
-    (hg : IntegrableOn g s μ) :
+the mean oscillation on a set is Lipschitz for the `L¹` distance on that set. Only almost
+everywhere strong measurability is needed. -/
+theorem setLAverage_enorm_sub_setAverage_le_add_two_mul {g : X → F}
+    (hf : AEStronglyMeasurable f (μ.restrict s)) (hg : AEStronglyMeasurable g (μ.restrict s)) :
     ⨍⁻ y in s, ‖g y - ⨍ z in s, g z ∂μ‖ₑ ∂μ ≤
       ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ + 2 * ⨍⁻ y in s, ‖g y - f y‖ₑ ∂μ := by
-  have h := setLAverage_enorm_add_sub_le (μ := μ) (s := s) hf.aestronglyMeasurable
-    (hg.sub hf).aestronglyMeasurable
+  have h := setLAverage_enorm_add_sub_le (μ := μ) (s := s) hf (hg.sub hf)
   simp only [Pi.sub_apply, add_sub_cancel] at h
   refine h.trans (add_le_add le_rfl ?_)
-  simpa using setLAverage_enorm_sub_setAverage_le (hg.sub hf) 0
+  simp only [setLAverage_eq, ← mul_div_assoc]
+  gcongr
+  exact setLIntegral_enorm_sub_setAverage_le_two_mul_setLIntegral μ (fun y => g y - f y) s
 
 omit [CompleteSpace F] in
 /-- If `s ⊆ t` with `μ t` finite and `μ t ≤ C * μ s`, the averages of `f` over `t` and `s` differ
@@ -530,16 +543,6 @@ theorem lintegral_enorm_sub_integral_pow_le [IsProbabilityMeasure μ]
       sub_zero] using h
   · simp only [integral_of_not_completeSpace hF, sub_zero]
     exact le_mul_of_one_le_left' (one_le_pow₀ (by norm_num : (1 : ℝ≥0∞) ≤ 2))
-
-omit [CompleteSpace F] in
-/-- The integral of the deviation from the average is at most twice the integral of the
-extended norm, even for a nonintegrable function or a set of infinite measure. -/
-theorem setLIntegral_enorm_sub_setAverage_le_two_mul_setLIntegral (μ : Measure X) (f : X → F)
-    (s : Set X) :
-    ∫⁻ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ₑ ∂μ ≤ 2 * ∫⁻ x in s, ‖f x‖ₑ ∂μ := by
-  refine (lintegral_mono fun _ ↦ eNorm_sub_le).trans ?_
-  rw [lintegral_add_right _ measurable_const, setLIntegral_const, mul_comm _ (μ s), two_mul]
-  exact add_le_add le_rfl (measure_mul_enorm_setAverage_le _ _ _)
 
 /-- **The `L¹` mean oscillation about the average, in lower integrals.** On a set `s` of finite
 measure, `∫⁻_s ‖f - f_s‖ ≤ 2 ∫⁻_s ‖f - c‖` for every constant `c`, where `f_s` is the average of

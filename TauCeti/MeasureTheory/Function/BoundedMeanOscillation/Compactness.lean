@@ -391,8 +391,10 @@ theorem exists_subseq_tendsto_setLIntegral_enorm_sub_of_vmoModulus_le {u : ℕ �
   have hball (j : ℕ) : ⨍⁻ y in ball c s, ‖v y - ⨍ z in ball c s, v z ∂μ‖ₑ ∂μ ≤
       η r + 2 * ((∫⁻ x in closedBall c s, ‖u (φ j) x - v x‖ₑ ∂μ) / μ (ball c s)) := by
     refine (setLAverage_enorm_sub_setAverage_le_add_two_mul
-      ((hint (φ j) _ (isCompact_closedBall c s)).mono_set ball_subset_closedBall)
-      ((hvK _ (isCompact_closedBall c s)).mono_set ball_subset_closedBall)).trans
+      ((hint (φ j) _ (isCompact_closedBall c s)).mono_set
+        ball_subset_closedBall).aestronglyMeasurable
+      ((hvK _ (isCompact_closedBall c s)).mono_set
+        ball_subset_closedBall).aestronglyMeasurable).trans
       (add_le_add ((setLAverage_enorm_sub_setAverage_le_vmoModulus (u (φ j)) μ c hsr).trans
         (huη (φ j) r)) ?_)
     rw [setLAverage_eq]

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Space
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
@@ -19,8 +20,9 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 Let `E` be a finite-dimensional real normed space with an additive Haar measure `μ`. A function
 `f : E → F` has vanishing mean oscillation (`TauCeti.MemVMO`) when it has bounded mean oscillation
 and its VMO modulus `η_f(r)`, the supremum of its mean oscillations over balls of radius at most
-`r`, tends to `0` with `r`. **Sarason's theorem** identifies these functions as the closure, for
-the BMO seminorm, of the uniformly continuous functions of bounded mean oscillation:
+`r`, tends to `0` with `r`. For complete `F`, **Sarason's theorem** identifies these functions as
+the closure, for the BMO seminorm, of the uniformly continuous functions of bounded mean
+oscillation:
 `f` has vanishing mean oscillation if and only if it is locally integrable and there are uniformly
 continuous `gₖ` of bounded mean oscillation with `‖f - gₖ‖_{BMO} → 0`
 (`TauCeti.memVMO_iff_exists_tendsto_bmoSeminorm_sub`). The reverse implication is the closedness
@@ -66,6 +68,8 @@ bounds the double integral by the mean oscillations of `f` on the balls `B(y, t)
   oscillation by a continuous kernel with compact support gives a uniformly continuous function.
 * `TauCeti.MemVMO.exists_tendsto_bmoSeminorm_sub` and
   `TauCeti.memVMO_iff_exists_tendsto_bmoSeminorm_sub`: Sarason's theorem.
+* `TauCeti.VMO.eq_closure_uniformContinuous`: Sarason's theorem for the space `TauCeti.VMO`, the
+  closure in `TauCeti.BMO` of the classes of uniformly continuous functions.
 
 ## References
 
@@ -728,5 +732,21 @@ theorem memVMO_iff_exists_tendsto_bmoSeminorm_sub :
   ⟨fun hf => ⟨hf.memBMO.locallyIntegrable, hf.exists_tendsto_bmoSeminorm_sub⟩,
     fun ⟨hfi, _, hgu, hgb, h⟩ =>
       memVMO_of_tendsto_bmoSeminorm hfi (fun k => (hgu k).memVMO (hgb k)) h⟩
+
+/-- **Sarason's theorem** for the space VMO: on a finite-dimensional space with an additive Haar
+measure, for functions with values in a Banach space, VMO is the closure in BMO of the set of
+classes of uniformly continuous functions. -/
+theorem VMO.eq_closure_uniformContinuous :
+    (VMO F μ : Set (BMO F μ)) =
+      closure {f : BMO F μ | ∃ g : E → F, UniformContinuous g ∧ f =ᵐ[μ] g} := by
+  refine Subset.antisymm (fun f hf => ?_) (closure_minimal ?_ VMO.isClosed)
+  · obtain ⟨g, hg, hgb, hlim⟩ := (VMO.mem_VMO_iff_memVMO.1 hf).exists_tendsto_bmoSeminorm_sub
+    refine mem_closure_of_tendsto (f := fun k => (hgb k).toBMO (g k))
+      (tendsto_iff_edist_tendsto_0.2 (hlim.congr fun k => ?_))
+      (Eventually.of_forall fun k => ⟨g k, hg k, (hgb k).coeFn_toBMO⟩)
+    rw [edist_comm]
+    simpa using (BMO.edist_toBMO_toBMO (BMO.memBMO f) (hgb k)).symm
+  · rintro f ⟨g, hg, hfg⟩
+    exact VMO.mem_VMO_iff_memVMO.2 ((hg.memVMO ((BMO.memBMO f).congr_ae hfg)).congr_ae hfg.symm)
 
 end TauCeti
