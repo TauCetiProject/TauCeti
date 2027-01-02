@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.ChangeOfPinning
 public import TauCeti.RepresentationTheory.Langlands.LHom.ChangeOfPinning
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.Basic
 
@@ -15,19 +16,14 @@ The L-group of a reductive group is formed with a pinned dual group and a lift o
 on the dual based root datum. Two choices give isomorphic L-groups, and the isomorphisms give
 bijections of the L-homomorphisms between two reductive groups
 (`TauCeti.Langlands.LHom.changeOfPinning` and `TauCeti.Langlands.LHom.outerCongr`). They also give
-bijections of the local classes at every place. This file shows that weak transfer and weak
+bijections of the local classes at every place
+(`TauCeti.Langlands.LGroup.LocalClasses.changeOfPinning` and
+`TauCeti.Langlands.LGroup.LocalClasses.outerCongr`). This file shows that weak transfer and weak
 functoriality along an L-homomorphism correspond to each other under these bijections.
 
 As for L-homomorphisms, there are two forms. In the first one the based root data are given, and the
 isomorphisms are pinned isomorphisms over equivalences of the root data. In the second one only the
 outer actions are given, over an algebraically closed field of characteristic zero.
-
-## Main definitions
-
-* `TauCeti.Langlands.LGroup.LocalClasses.changeOfPinning`: the bijection of local classes given by
-  a pinned isomorphism over an equivalence of root data.
-* `TauCeti.Langlands.LGroup.LocalClasses.outerCongr`: the bijection of local classes given by an
-  isomorphism under which the outer actions correspond.
 
 ## Main results
 
@@ -77,15 +73,6 @@ variable {ι₁ X₁ Y₁ ι₁' X₁' Y₁' ι₂ X₂ Y₂ ι₂' X₂' Y₂' 
   (hd : N.IsPinnedIso N' g₂ d) (K : N.PinnedAction a₂) (K' : N'.PinnedAction a₂')
   (ha₂ : ∀ w, (a₂' w : P₂'.Aut) = g₂.autCongr (a₂ w : P₂.Aut))
 
-/-- **Change of pinning for local classes.** Let `G ≅ G'` be a pinned isomorphism over an
-equivalence of root data that intertwines the based actions of `W`. It gives a bijection of the sets
-of local classes for `G` and for `G'`. This is a case of
-`TauCeti.Langlands.LGroup.LocalClasses.congr`, whose lemmas compute it. -/
-abbrev LGroup.LocalClasses.changeOfPinning {W' : Type*} [Group W'] (ι : W' →* W) (I : Subgroup W')
-    [I.Normal] (R : Type*) [CommRing R] [Algebra E R] :
-    LocalClasses L.coordinate ι I R ≃ LocalClasses L'.coordinate ι I R :=
-  LocalClasses.congr e fun w ↦ he.coordinate_hom_comp L L' (ha₁ (ι w))
-
 namespace LHom
 
 variable [TopologicalSpace E] [IsTopologicalSemiring E] [TopologicalSpace W] {P : Type*}
@@ -95,6 +82,7 @@ variable [TopologicalSpace E] [IsTopologicalSemiring E] [TopologicalSpace W] {P 
 /-- **Weak transfer does not depend on the choice of the pinned groups and the root data**: weak
 transfer along `φ` is weak transfer along the L-homomorphism that corresponds to `φ` for the other
 choices, if the classes are transported accordingly. -/
+@[simp]
 theorem isWeakTransfer_changeOfPinning_iff
     {c : ∀ v, LocalClasses L.coordinate (ι v : Wl v →* W) (I v) E}
     {c' : ∀ v, LocalClasses K.coordinate (ι v : Wl v →* W) (I v) E} :
@@ -106,6 +94,7 @@ theorem isWeakTransfer_changeOfPinning_iff
   exact isWeakTransfer_congr_iff ..
 
 /-- **Weak functoriality does not depend on the choice of the pinned groups and the root data.** -/
+@[simp]
 theorem isWeaklyFunctorial_changeOfPinning_iff
     {𝒜 : Set (∀ v, LocalClasses L.coordinate (ι v : Wl v →* W) (I v) E)}
     {ℬ : Set (∀ v, LocalClasses K.coordinate (ι v : Wl v →* W) (I v) E)} :
@@ -135,16 +124,6 @@ variable {E : Type u} [Field E] [IsAlgClosed E] [CharZero E]
   (hτ : ∀ w, τ w ∈ Q.pinnedAut) (hτ' : ∀ w, τ' w ∈ Q'.pinnedAut) (d : B ≅ B')
   (hd : ∀ w, outerAutCongr d (QuotientGroup.mk (τ w)) = QuotientGroup.mk (τ' w))
 
-/-- **Local classes depend only on the outer action.** Let `W` act on `G` and `G'` by pinned
-automorphisms, and let `e` be an isomorphism under which the outer actions correspond. Its pinned
-representative gives this bijection of the sets of local classes. This is a case of
-`TauCeti.Langlands.LGroup.LocalClasses.congr`, whose lemmas compute it. -/
-abbrev LGroup.LocalClasses.outerCongr {W' : Type*} [Group W'] (ι : W' →* W) (I : Subgroup W')
-    [I.Normal] (R : Type*) [CommRing R] [Algebra E R] :
-    LocalClasses σ ι I R ≃ LocalClasses σ' ι I R :=
-  LocalClasses.congr (P.pinnedIso P' e) fun w ↦
-    Pinning.hom_comp_pinnedIso_hom (hσ (ι w)) (hσ' (ι w)) (he (ι w))
-
 namespace LHom
 
 variable [TopologicalSpace E] [IsTopologicalSemiring E] [TopologicalSpace W] {Pl : Type*}
@@ -153,6 +132,7 @@ variable [TopologicalSpace E] [IsTopologicalSemiring E] [TopologicalSpace W] {Pl
 
 /-- **Weak transfer depends only on the outer actions**: it corresponds to weak transfer for two
 other groups under isomorphisms that carry the outer actions of `W` to each other. -/
+@[simp]
 theorem isWeakTransfer_outerCongr_iff {c : ∀ v, LocalClasses σ (ι v : Wl v →* W) (I v) E}
     {c' : ∀ v, LocalClasses τ (ι v : Wl v →* W) (I v) E} :
     (outerCongr hσ hσ' e he hτ hτ' d hd φ).IsWeakTransfer ι I
@@ -163,6 +143,7 @@ theorem isWeakTransfer_outerCongr_iff {c : ∀ v, LocalClasses σ (ι v : Wl v �
   exact isWeakTransfer_congr_iff ..
 
 /-- **Weak functoriality depends only on the outer actions.** -/
+@[simp]
 theorem isWeaklyFunctorial_outerCongr_iff
     {𝒜 : Set (∀ v, LocalClasses σ (ι v : Wl v →* W) (I v) E)}
     {ℬ : Set (∀ v, LocalClasses τ (ι v : Wl v →* W) (I v) E)} :

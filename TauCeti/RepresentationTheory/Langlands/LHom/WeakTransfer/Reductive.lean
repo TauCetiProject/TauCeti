@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Langlands.LGroup.InnerTwist
-public import TauCeti.RepresentationTheory.Langlands.LHom.Unramified.PinnedAction
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.ChangeOfPinning
 
 /-!
@@ -15,17 +14,16 @@ public import TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.ChangeOfP
 Let `G₁` and `G₂` be reductive groups, and let `φ` be an L-homomorphism between their L-groups. Weak
 functoriality along `φ`, as defined in
 `TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.Basic`, is stated for actions of a group
-`W` on two affine groups. This file shows two facts that are needed to read it as a statement about
-`G₁` and `G₂`.
+`W` on two affine groups. To read it as a statement about `G₁` and `G₂`, one needs that it does not
+depend on the choices in the definition of the L-groups: the absolute root data, the pinned dual
+groups and the lifts of the Galois actions. This file proves this. More generally, weak
+functoriality does not change if the two reductive groups are replaced by inner twists, whose
+L-groups are the same. This holds over every base field, and for dual groups over every field of
+characteristic zero.
 
-* It does not depend on the choices in the definition of the L-groups: the absolute root data, the
-  pinned dual groups and the lifts of the Galois actions. More generally, it does not change if the
-  two reductive groups are replaced by inner twists, whose L-groups are the same. This holds over
-  every base field, and for dual groups over every field of characteristic zero.
-* Over a number field, for the Weil form of the L-groups and the local Weil maps, the conditions on
-  ramification in the definition of weak transfer hold at almost all places. So weak transfer is a
-  condition on the classes only, and every system that has classes at almost all places has a weak
-  transfer as a system of classes.
+Over a number field the conditions on ramification in the definition of weak transfer hold at almost
+all places, for example for the complex L-groups of two reductive groups. This is shown in
+`TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.WeilGroup`.
 
 Automorphic representations do not occur, and nothing is claimed about the truth of functoriality.
 
@@ -33,10 +31,6 @@ Automorphic representations do not occur, and nothing is claimed about the truth
 
 * `TauCeti.Langlands.LHom.exists_isPinnedIso_isWeaklyFunctorial_changeOfPinning_iff`: independence
   of the choices and of inner twists.
-* `TauCeti.Langlands.LHom.isWeakTransfer_localWeilMap_iff`: weak transfer over a number field
-  without conditions on ramification.
-* `TauCeti.Langlands.LHom.exists_isWeakTransfer_localWeilMap_iff`: existence of weak transfers as
-  systems of classes.
 
 ## References
 
@@ -48,16 +42,13 @@ public section
 
 noncomputable section
 
-open CategoryTheory Filter IsDedekindDomain NumberField TauCeti.ClassFieldTheory
-  TauCeti.GaloisPoints TauCeti.SplitMaximalTorus.RootModel
+open CategoryTheory TauCeti.GaloisPoints TauCeti.SplitMaximalTorus.RootModel
 
 namespace TauCeti.Langlands.LHom
 
 open LGroup (LocalClasses)
 
 universe u v
-
-/-! ### Independence of the choices -/
 
 section InnerTwist
 
@@ -118,68 +109,5 @@ theorem exists_isPinnedIso_isWeaklyFunctorial_changeOfPinning_iff (hψ₁ : IsIn
   exact ⟨e₁, e₂, h₁, h₂, fun _ _ _ ↦ isWeaklyFunctorial_changeOfPinning_iff ..⟩
 
 end InnerTwist
-
-/-! ### The places of a number field -/
-
-section NumberField
-
-variable {F : Type} [Field F] [NumberField F] {f : GlobalWeilGroup F →* Field.absoluteGaloisGroup F}
-  {G₁ G₂ : FiniteTypeCommHopfAlgCat.{0, 0} F} {ι₁ X₁ Y₁ ι₂ X₂ Y₂ : Type*} [AddCommGroup X₁]
-  [AddCommGroup Y₁] [AddCommGroup X₂] [AddCommGroup Y₂] {D₁ : AbsoluteRootData G₁ ι₁ X₁ Y₁}
-  {D₂ : AbsoluteRootData G₂ ι₂ X₂ Y₂} {E : Type u} [NormedCommRing E] [NormSMulClass ℤ E]
-  [IsDomain E] {H₁ H₂ : _root_.CommHopfAlgCat.{u} E} [Algebra.Smooth E H₁] [Algebra.Smooth E H₂]
-  {r₁ r₂ : ℕ} {p₁ : Pinning E H₁ r₁} {p₂ : Pinning E H₂ r₂}
-  {N₁ : p₁.torus.RootModel p₁.borel D₁.base.flip} {N₂ : p₂.torus.RootModel p₂.borel D₂.base.flip}
-  {L₁ : N₁.PinnedAction (D₁.base.dualGaloisAction (D₁.basedGaloisAction.comp f))}
-  {L₂ : N₂.PinnedAction (D₂.base.dualGaloisAction (D₂.basedGaloisAction.comp f))}
-  {φ : LHom L₁.coordinate L₂.coordinate}
-  {j : ∀ v : HeightOneSpectrum (𝓞 F),
-    SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F)}
-  {c : ∀ v, LocalClasses L₁.coordinate ((j v).localWeilMap : _ →* GlobalWeilGroup F)
-    (weilDegree (v.adicCompletion F)).ker E}
-  {d : ∀ v, LocalClasses L₂.coordinate ((j v).localWeilMap : _ →* GlobalWeilGroup F)
-    (weilDegree (v.adicCompletion F)).ker E}
-
-variable (j φ) in
-/-- At almost all places, inertia, as the kernel of the degree of the local Weil group, acts
-trivially on both dual groups, and `φ` is unramified. -/
-private theorem eventually_ker_weilDegree_le (hf : Continuous f) :
-    ∀ᶠ v : HeightOneSpectrum (𝓞 F) in cofinite,
-      (weilDegree (v.adicCompletion F)).ker ≤
-          (L₁.coordinate.comp ((j v).localWeilMap : _ →* GlobalWeilGroup F)).ker ∧
-        (weilDegree (v.adicCompletion F)).ker ≤
-          (L₂.coordinate.comp ((j v).localWeilMap : _ →* GlobalWeilGroup F)).ker ∧
-        (weilDegree (v.adicCompletion F)).ker ≤ (φ.comap (j v).localWeilMap).cocycle.ker := by
-  filter_upwards [
-    eventually_range_inertiaToWeil_le_ker_coordinate_and_le_ker_cocycle_comap_localWeilMap
-      D₁ D₂ L₁ L₂ φ hf] with v hv
-  simpa only [range_inertiaToWeil, ker_weilDegree] using hv (j v)
-
-/-- **Weak transfer between reductive groups over a number field is a condition on the classes
-only.** Inertia acts trivially on the dual groups and the L-homomorphism is unramified at almost all
-places, so the conditions on ramification in the definition of weak transfer hold automatically. The
-inertia group is given as the kernel of the degree of the local Weil group. -/
-theorem isWeakTransfer_localWeilMap_iff (hf : Continuous f) :
-    φ.IsWeakTransfer (fun v ↦ (j v).localWeilMap) (fun v ↦ (weilDegree (v.adicCompletion F)).ker)
-        c d ↔
-      ∀ᶠ v in cofinite, ∀ h₁ h₂ h, (c v h₁).Nonempty ∧
-        Set.MapsTo (φ.atPlace (ι := (j v).localWeilMap) h₁ h₂ h).mapConjClass (c v h₁) (d v h₂) :=
-  have h := eventually_ker_weilDegree_le φ j hf
-  isWeakTransfer_iff_of_eventually (h.mono fun _ h ↦ h.1) (h.mono fun _ h ↦ h.2.1)
-    (h.mono fun _ h ↦ h.2.2)
-
-/-- **Every system of classes has a weak transfer as a system of classes**: for reductive groups
-over a number field, a system for the source has a weak transfer along `φ` exactly if it has classes
-at almost all places. So ramification is never an obstruction to functoriality. The remaining
-assertion of the principle of functoriality is that the transfer comes from an automorphic
-representation. -/
-theorem exists_isWeakTransfer_localWeilMap_iff (hf : Continuous f) :
-    (∃ d, φ.IsWeakTransfer (fun v ↦ (j v).localWeilMap)
-        (fun v ↦ (weilDegree (v.adicCompletion F)).ker) c d) ↔
-      ∀ᶠ v in cofinite, ∃ h₁, (c v h₁).Nonempty :=
-  have h := eventually_ker_weilDegree_le φ j hf
-  exists_isWeakTransfer_iff (h.mono fun _ h ↦ h.2.1) (h.mono fun _ h ↦ h.2.2)
-
-end NumberField
 
 end TauCeti.Langlands.LHom

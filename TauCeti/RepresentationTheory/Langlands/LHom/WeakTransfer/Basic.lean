@@ -54,9 +54,9 @@ functoriality. It is a definition, and nothing is claimed about its truth.
 * `TauCeti.Langlands.LHom.isWeakTransfer_congr`: weak transfer depends on the classes at almost all
   places only. So it does not change if the maximal compact subgroups with respect to which
   representations are spherical are changed at finitely many places.
+* `TauCeti.Langlands.LHom.IsWeaklyFunctorial.of_eventually_eq`: the same for weak functoriality.
 * `TauCeti.Langlands.LHom.exists_isWeakTransfer_iff`: if almost all places are unramified, then
   every system with classes at almost all places has a weak transfer as a system of classes.
-* `TauCeti.Langlands.LHom.IsWeaklyFunctorial.of_eventually_eq`: the same for weak functoriality.
 * `TauCeti.Langlands.LHom.isWeakTransfer_comap_iff`: compatibility with pull-back, for example from
   the Galois form to the Weil form.
 * `TauCeti.Langlands.LHom.IsWeakTransfer.eventually_exists_nonempty_inter`: two weak transfers of
@@ -231,14 +231,19 @@ theorem isLocalTransfer_conj_iff {u : W} (hι : ∀ w, ι' w = u * ι w * u⁻¹
 /-- **Transfer at a place does not depend on the affine groups up to isomorphism**: equivariant
 isomorphisms of the sources and of the targets carry transfer along `φ` to transfer along the
 transport of `φ`. -/
+@[simp]
 theorem isLocalTransfer_congr_iff {A' B' : _root_.CommHopfAlgCat.{u} E} {σ' : W →* Aut A'}
     {τ' : W →* Aut B'} (e : A ≅ A') (he : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' w).asIso.hom)
     (f : B ≅ B') (hf : ∀ w, (τ w).asIso.hom ≫ f.hom = f.hom ≫ (τ' w).asIso.hom) :
-    (congr e he f hf φ).IsLocalTransfer ι I (.congr e (fun w ↦ he (ι w)) c)
-        (.congr f (fun w ↦ hf (ι w)) d) ↔ φ.IsLocalTransfer ι I c d :=
+    (congr e he f hf φ).IsLocalTransfer ι I
+        (.congr (ι := (ι : W' →* W)) (κ := (ι : W' →* W)) e (fun w ↦ he (ι w)) c)
+        (.congr (ι := (ι : W' →* W)) (κ := (ι : W' →* W)) f (fun w ↦ hf (ι w)) d) ↔
+      φ.IsLocalTransfer ι I c d :=
   isLocalTransfer_iff_of_image
-    (by rw [LGroup.ker_comp_eq_of_iso (ι := (ι : W' →* W)) (κ := (ι : W' →* W)) e fun w ↦ he (ι w)])
-    (by rw [LGroup.ker_comp_eq_of_iso (ι := (ι : W' →* W)) (κ := (ι : W' →* W)) f fun w ↦ hf (ι w)])
+    (by rw [Aut.ker_eq_of_iso (ρ := σ.comp (ι : W' →* W))
+      (ρ' := σ'.comp (ι : W' →* W)) e fun w ↦ he (ι w)])
+    (by rw [Aut.ker_eq_of_iso (ρ := τ.comp (ι : W' →* W))
+      (ρ' := τ'.comp (ι : W' →* W)) f fun w ↦ hf (ι w)])
     (fun _ ↦ φ.le_ker_comap_cocycle_congr_iff e he f hf)
     (fun h h' ↦ unramifiedCongr e (fun w ↦ he (ι w)) h h' E)
     (fun h h' ↦ unramifiedCongr f (fun w ↦ hf (ι w)) h h' E)
@@ -397,8 +402,11 @@ the transport of `φ`. For two choices of pinned dual groups, see
 theorem isWeakTransfer_congr_iff {A' B' : _root_.CommHopfAlgCat.{u} E} {σ' : W →* Aut A'}
     {τ' : W →* Aut B'} (e : A ≅ A') (he : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' w).asIso.hom)
     (f : B ≅ B') (hf : ∀ w, (τ w).asIso.hom ≫ f.hom = f.hom ≫ (τ' w).asIso.hom) :
-    (congr e he f hf φ).IsWeakTransfer ι I (fun v ↦ .congr e (fun w ↦ he (ι v w)) (c v))
-        (fun v ↦ .congr f (fun w ↦ hf (ι v w)) (d v)) ↔ φ.IsWeakTransfer ι I c d := by
+    (congr e he f hf φ).IsWeakTransfer ι I
+        (fun v ↦ .congr (ι := (ι v : Wl v →* W)) (κ := (ι v : Wl v →* W)) e
+          (fun w ↦ he (ι v w)) (c v))
+        (fun v ↦ .congr (ι := (ι v : Wl v →* W)) (κ := (ι v : Wl v →* W)) f
+          (fun w ↦ hf (ι v w)) (d v)) ↔ φ.IsWeakTransfer ι I c d := by
   simp only [isWeakTransfer_iff, isLocalTransfer_congr_iff]
 
 /-- **Weak transfer and pull-back**: weak transfer along the pull-back of `φ` along `κ : W → Q` is
@@ -474,8 +482,10 @@ theorem isWeaklyFunctorial_congr_iff {A' B' : _root_.CommHopfAlgCat.{u} E} {σ' 
     {τ' : W →* Aut B'} (e : A ≅ A') (he : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' w).asIso.hom)
     (f : B ≅ B') (hf : ∀ w, (τ w).asIso.hom ≫ f.hom = f.hom ≫ (τ' w).asIso.hom) :
     (congr e he f hf φ).IsWeaklyFunctorial ι I
-        ((fun c v ↦ .congr e (fun w ↦ he (ι v w)) (c v)) '' 𝒜)
-        ((fun d v ↦ .congr f (fun w ↦ hf (ι v w)) (d v)) '' ℬ) ↔
+        ((fun c v ↦ .congr (ι := (ι v : Wl v →* W)) (κ := (ι v : Wl v →* W)) e
+          (fun w ↦ he (ι v w)) (c v)) '' 𝒜)
+        ((fun d v ↦ .congr (ι := (ι v : Wl v →* W)) (κ := (ι v : Wl v →* W)) f
+          (fun w ↦ hf (ι v w)) (d v)) '' ℬ) ↔
       φ.IsWeaklyFunctorial ι I 𝒜 ℬ := by
   simp only [isWeaklyFunctorial_iff, Set.forall_mem_image, Set.exists_mem_image,
     isWeakTransfer_congr_iff]

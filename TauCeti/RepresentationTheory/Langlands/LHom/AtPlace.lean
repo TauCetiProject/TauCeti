@@ -146,12 +146,9 @@ theorem mapConjClass_atPlace_congr [IsTopologicalSemiring E]
         (unramifiedCongr e (fun w ↦ he (ι w)) hσ hσ' E c) =
       unramifiedCongr d (fun w ↦ hd (ι w)) hτ hτ' E ((φ.atPlace hσ hτ h).mapConjClass c) := by
   induction c using InlConjClasses.ind with | h x =>
-  have key := pointHom_congr_apply e (unramifiedAction_comp_iso e (fun w ↦ he (ι w)) hσ hσ') d
-    (unramifiedAction_comp_iso d (fun w ↦ hd (ι w)) hτ hτ') (φ.atPlace hσ hτ h) x
-  rw [atPlace_congr hσ hτ φ h e he d hd, LGroup.ConjClass.unramifiedCongr_mk, mapConjClass_mk,
-    mapConjClass_mk, LGroup.ConjClass.unramifiedCongr_mk]
-  exact congrArg _ ((congrArg _ (SemidirectProduct.ext (by simp) (by simp))).trans
-    (key.trans (SemidirectProduct.ext (by simp) (by simp))))
+  rw [atPlace_congr hσ hτ φ h e he d hd, LGroup.ConjClass.unramifiedCongr_eq_congr,
+    LGroup.ConjClass.unramifiedCongr_eq_congr, LGroup.ConjClass.congr_mk, mapConjClass_mk,
+    mapConjClass_mk, LGroup.ConjClass.congr_mk, pointHom_congr_apply]
 
 end Congr
 
