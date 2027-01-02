@@ -46,12 +46,11 @@ null sets, so it is only assumed to be s-finite.
   σ-algebra. `MeasureTheory.Measure.exists_isForetellable_section` is the case of a predictable set.
 * `MeasureTheory.IsPredictableTime.isForetellable`: for a right-continuous filtration, predictable
   times are foretellable.
-* `MeasureTheory.IsPredictableTime.exists_forall_announces`: under the usual conditions, a
-  predictable time is announced at every `ω` by a sequence of stopping times.
+* `MeasureTheory.IsPredictableTime.hasAnnouncingSequence`: under the usual conditions, a
+  predictable time has an announcing sequence.
 * `MeasureTheory.isPredictableTime_iff_isForetellable`,
-  `MeasureTheory.Measure.isPredictableTime_iff_exists_forall_announces`,
   `MeasureTheory.Measure.isPredictableTime_iff_hasAnnouncingSequence`: characterizations of
-  predictable times under the usual conditions, the last one on `[0, ∞)`.
+  predictable times under the usual conditions.
 
 ## Implementation notes
 
@@ -83,7 +82,7 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 public section
 
 open Filter Set TauCeti TopologicalSpace
-open scoped ENNReal NNReal
+open scoped ENNReal
 
 namespace MeasureTheory
 
@@ -237,36 +236,24 @@ theorem IsPredictableTime.isForetellable [𝓕.IsRightContinuous] [SFinite P]
     exact hω ⟨fun h ↦ hne 0 ((htop 0).trans h.symm), htop⟩
 
 /-- **Announcing sequences of predictable times**: under the usual conditions, every predictable
-time is announced at every `ω` by a sequence of stopping times. -/
-theorem IsPredictableTime.exists_forall_announces (hτ : IsPredictableTime 𝓕 τ) (P : Measure Ω)
-    [SFinite P] [𝓕.IsRightContinuous] [𝓕.IsComplete P] :
-    ∃ σ : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime 𝓕 (σ n)) ∧ ∀ ω, Announces (σ · ω) (τ ω) :=
-  (hτ.isForetellable (P := P)).exists_forall_announces
+time has an announcing sequence. -/
+theorem IsPredictableTime.hasAnnouncingSequence (hτ : IsPredictableTime 𝓕 τ) (P : Measure Ω)
+    [SFinite P] [𝓕.IsRightContinuous] [𝓕.IsComplete P] : HasAnnouncingSequence 𝓕 τ :=
+  (hτ.isForetellable (P := P)).hasAnnouncingSequence
 
 /-- Under the usual conditions, a random time is predictable if and only if it is foretellable. -/
 theorem isPredictableTime_iff_isForetellable [SFinite P] [𝓕.IsRightContinuous] [𝓕.IsComplete P] :
     IsPredictableTime 𝓕 τ ↔ IsForetellable 𝓕 τ P :=
   ⟨fun h ↦ h.isForetellable, fun h ↦ h.isPredictableTime⟩
 
-/-- Under the usual conditions, a stopping time is predictable if and only if a sequence of stopping
-times announces it at every `ω`. On a time set with gaps, such as `ℕ`, a random time announced by
-stopping times need not be a stopping time. -/
-theorem Measure.isPredictableTime_iff_exists_forall_announces (P : Measure Ω) [SFinite P]
+/-- Under the usual conditions, a stopping time is predictable if and only if it has an announcing
+sequence. On a time set with gaps, such as `ℕ`, a random time announced by stopping times need not
+be a stopping time. -/
+theorem Measure.isPredictableTime_iff_hasAnnouncingSequence (P : Measure Ω) [SFinite P]
     [𝓕.IsRightContinuous] [𝓕.IsComplete P] (hτ : IsStoppingTime 𝓕 τ) :
-    IsPredictableTime 𝓕 τ ↔
-      ∃ σ : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime 𝓕 (σ n)) ∧ ∀ ω, Announces (σ · ω) (τ ω) :=
-  ⟨fun h ↦ h.exists_forall_announces P, fun ⟨_, hσ, h⟩ ↦ hτ.isPredictableTime_of_announces hσ h⟩
+    IsPredictableTime 𝓕 τ ↔ HasAnnouncingSequence 𝓕 τ :=
+  ⟨fun h ↦ h.hasAnnouncingSequence P, fun h ↦ h.isPredictableTime hτ⟩
 
 end Foretellable
-
-/-- On `[0, ∞)` and under the usual conditions, a random time is predictable if and only if it has
-an announcing sequence: stopping times which increase to it, strictly from below where it is
-positive. -/
-theorem Measure.isPredictableTime_iff_hasAnnouncingSequence {𝓕 : Filtration ℝ≥0 mΩ}
-    {τ : Ω → WithTop ℝ≥0} (P : Measure Ω) [SFinite P] [𝓕.IsRightContinuous] [𝓕.IsComplete P] :
-    IsPredictableTime 𝓕 τ ↔ HasAnnouncingSequence 𝓕 τ :=
-  ⟨fun h ↦ hasAnnouncingSequence_iff.2 <|
-    (h.exists_forall_announces P).imp fun _ ↦ isAnnouncingSequence_iff_announces.2,
-    fun h ↦ h.isPredictableTime⟩
 
 end MeasureTheory

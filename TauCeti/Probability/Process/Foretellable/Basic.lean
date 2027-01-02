@@ -51,12 +51,12 @@ foretellable time `τ` is predictable: the stochastic interval `[[τ, ∞[[` is 
   their values have countable neighborhood bases in `WithTop ι`.
 * `TauCeti.IsForetellable.restrict_le`: on a second-countable index, the restriction of a
   foretellable time `σ` to the event `{σ ≤ ρ}`, for a stopping time `ρ`, is foretellable.
-* `TauCeti.IsForetellable.exists_forall_announces`: for a complete filtration, if `WithTop ι` is
-  first-countable, some sequence of stopping times announces `τ` at every `ω`.
+* `TauCeti.IsForetellable.hasAnnouncingSequence`: for a complete filtration, if `WithTop ι` is
+  first-countable, a foretellable time has an announcing sequence.
 * `TauCeti.IsForetellable.isPredictableTime`: for a complete filtration on a second-countable index,
   a foretellable time is predictable.
-* `TauCeti.IsAnnouncingSequence.isForetellable`: a time on `ℝ≥0` with a pointwise announcing
-  sequence is foretellable.
+* `TauCeti.IsAnnouncingSequence.isForetellable`: a stopping time with an announcing sequence is
+  foretellable.
 * `MeasureTheory.IsPredictableTime.isForetellable_nat`: on `ℕ`, every predictable time is
   foretellable.
 
@@ -69,7 +69,6 @@ foretellable time `τ` is predictable: the stochastic interval `[[τ, ∞[[` is 
 public section
 
 open Filter MeasureTheory Set Topology
-open scoped NNReal
 
 namespace TauCeti
 
@@ -259,17 +258,18 @@ theorem IsForetellable.restrict_le [SecondCountableTopology ι] {σ ρ : Ω → 
     rw [piecewise_eq_of_notMem {ω | σ ω ≤ ρ ω} _ _ hle]
     simpa only [Set.piecewise, hmem] using hω.ite_lt_sup hc le_top hlt
 
-/-- For a complete filtration, a foretellable time is announced at every `ω`, and not only almost
-surely, by some sequence of stopping times, if `WithTop ι` is first-countable. -/
-theorem IsForetellable.exists_forall_announces [FirstCountableTopology (WithTop ι)]
+/-- For a complete filtration, a foretellable time has an announcing sequence, so it is announced
+at every `ω` and not only almost surely, if `WithTop ι` is first-countable. -/
+theorem IsForetellable.hasAnnouncingSequence [FirstCountableTopology (WithTop ι)]
     [𝓕.IsComplete P] {τ : Ω → WithTop ι} (hτ : IsForetellable 𝓕 τ P) :
-    ∃ σ : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime 𝓕 (σ n)) ∧ ∀ ω, Announces (σ · ω) (τ ω) := by
+    HasAnnouncingSequence 𝓕 τ := by
   classical
   obtain ⟨σ, hσ, hann⟩ := hτ.exists_announces
   -- On the exceptional null set, use any sequence of times announcing the value of `τ`.
   choose u hu using fun ω ↦ TauCeti.exists_announces (τ ω)
-  refine ⟨fun n ω ↦ if Announces (σ · ω) (τ ω) then σ n ω else u ω n, fun n ↦
-    (hσ n).congr_ae (μ := P) (hann.mono fun ω hω ↦ ite_eq_left hω), fun ω ↦ ?_⟩
+  refine IsAnnouncingSequence.hasAnnouncingSequence
+    (σ := fun n ω ↦ if Announces (σ · ω) (τ ω) then σ n ω else u ω n)
+    ⟨fun n ↦ (hσ n).congr_ae (μ := P) (hann.mono fun ω hω ↦ ite_eq_left hω), fun ω ↦ ?_⟩
   by_cases h : Announces (σ · ω) (τ ω)
   · simpa only [ite_eq_left h] using h
   · simpa only [ite_eq_right h] using hu ω
@@ -277,28 +277,20 @@ theorem IsForetellable.exists_forall_announces [FirstCountableTopology (WithTop 
 /-- For a complete filtration, a foretellable time is predictable. -/
 theorem IsForetellable.isPredictableTime [SecondCountableTopology ι] [𝓕.IsComplete P]
     {τ : Ω → WithTop ι} (hτ : IsForetellable 𝓕 τ P) : IsPredictableTime 𝓕 τ :=
-  let ⟨_, hσ, h⟩ := hτ.exists_forall_announces
-  hτ.isStoppingTime.isPredictableTime_of_announces hσ h
+  hτ.hasAnnouncingSequence.isPredictableTime hτ.isStoppingTime
 
 end Deterministic
 
-section NNReal
-
-variable {𝓕 : Filtration ℝ≥0 mΩ} {τ : Ω → WithTop ℝ≥0} {σ : ℕ → Ω → WithTop ℝ≥0}
-
-/-- A time on `ℝ≥0` with a pointwise announcing sequence is foretellable for every measure. -/
-theorem IsAnnouncingSequence.isForetellable (h : IsAnnouncingSequence 𝓕 σ τ) :
-    IsForetellable 𝓕 τ P :=
-  ⟨h.isStoppingTime_limit, σ, h.isStoppingTime,
-    .of_forall (isAnnouncingSequence_iff_announces.1 h).2⟩
-
-end NNReal
+/-- A stopping time with an announcing sequence is foretellable, for every measure. -/
+theorem IsAnnouncingSequence.isForetellable [Preorder ι] [OrderBot ι] {𝓕 : Filtration ι mΩ}
+    {τ : Ω → WithTop ι} {σ : ℕ → Ω → WithTop ι} (h : IsAnnouncingSequence 𝓕 σ τ)
+    (hτ : IsStoppingTime 𝓕 τ) : IsForetellable 𝓕 τ P :=
+  ⟨hτ, σ, h.isStoppingTime, .of_forall h.announces⟩
 
 /-- **On `ℕ`, every predictable time is foretellable**, for every measure: `τ` is announced by the
 stopping times `min (τ - 1) n`. -/
 theorem _root_.MeasureTheory.IsPredictableTime.isForetellable_nat {𝓕 : Filtration ℕ mΩ}
     {τ : Ω → WithTop ℕ} (hτ : IsPredictableTime 𝓕 τ) : IsForetellable 𝓕 τ P :=
-  ⟨hτ.isStoppingTime, fun n ω ↦ min (τ ω - 1) (WithTop.some n), hτ.isStoppingTime_min_sub_one,
-    .of_forall fun ω ↦ announces_min_sub_one (τ ω)⟩
+  hτ.isAnnouncingSequence_nat.isForetellable hτ.isStoppingTime
 
 end TauCeti
