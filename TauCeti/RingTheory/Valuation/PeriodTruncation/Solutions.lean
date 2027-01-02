@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.FilteredFrobeniusModule.Basis
 public import TauCeti.RingTheory.Valuation.PeriodTruncation.FilteredFrobeniusModule
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import TauCeti.RingTheory.Etale.FrobeniusFixedBasis
+import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Finiteness
 
 /-!
 # Reduction of Fontaine's period solutions
@@ -26,7 +26,7 @@ exact solutions to morphisms. Uniqueness here concerns the morphism with prescri
 not the integral lifts of those values. Neither generation by Frobenius nor invertibility of
 `L` is needed for reduction.
 
-For a matrix with nonzero determinant there are finitely many exact solutions
+For every matrix `L` there are finitely many exact solutions
 (`Valuation.finite_exactPeriodSolutions`). For generating modules, `isUnit_of_mk_eq_repr_phi`
 gives invertibility of every permitted lift over the valuation ring, as needed to solve the
 correction equations.
@@ -68,36 +68,23 @@ theorem mem_exactPeriodSolutions_iff_mulVec {x : ι → v.integer} :
     x ∈ v.exactPeriodSolutions p w L ↔ ∀ t, x t ^ p = (-(p : v.integer)) ^ w t * (Lᵀ *ᵥ x) t :=
   Iff.rfl
 
-/-- Fontaine's exact equations have finitely many solutions when the matrix has nonzero
-determinant. It need not be invertible over the valuation ring. -/
-theorem finite_exactPeriodSolutions [DecidableEq ι] (hp0 : (p : E) ≠ 0) (hp : 2 ≤ p)
-    (hL : L.det ≠ 0) : Finite (v.exactPeriodSolutions p w L) := by
-  -- In the field the equations read `x ^ p = B * x` with `B` invertible, that is `B⁻¹ x ^ p = x`.
-  let B : Matrix ι ι E :=
-    diagonal (fun t => (-(p : E)) ^ w t) * Lᵀ.map (algebraMap v.integer E)
-  have hBdet : IsUnit B.det := by
-    have hLE : (Lᵀ.map (algebraMap v.integer E)).det = algebraMap v.integer E L.det := by
-      rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_transpose]
-    rw [det_mul, det_diagonal, hLE, isUnit_iff_ne_zero]
-    exact mul_ne_zero (Finset.prod_ne_zero_iff.2 fun t _ => pow_ne_zero _ (neg_ne_zero.2 hp0))
-      ((map_ne_zero_iff _ (integer.integers v).hom_inj).2 hL)
-  have := Matrix.FrobeniusFixedTupleAlgebra.finite (κ := Unit) (A := B⁻¹)
-    (isUnit_nonsing_inv_det B hBdet) hp
-  have := (FrobeniusFixedTupleAlgebra.homEquiv B⁻¹ p Unit E).finite_iff.1 inferInstance
-  refine Finite.of_injective (β := {Y : Matrix ι Unit E // B⁻¹.frobeniusMul p Y = Y})
-    (fun x => ⟨replicateCol Unit fun t => (x.val t : E), ?_⟩) fun x y hxy => ?_
-  · have hx : (replicateCol Unit fun t => (x.val t : E)).map (· ^ p) =
-        B * replicateCol Unit fun t => (x.val t : E) := by
-      rw [← replicateCol_mulVec]
-      ext t
-      have h := congrArg (algebraMap v.integer E)
-        (mem_exactPeriodSolutions_iff_mulVec.1 x.property t)
-      rw [map_pow, map_mul, RingHom.map_mulVec] at h
-      simpa [B, ← mulVec_mulVec, mulVec_diagonal, Function.comp_def,
-        Algebra.algebraMap_ofSubsemiring_apply] using h
-    simp [frobeniusMul_def, hx, nonsing_inv_mul_cancel_left B _ hBdet]
+/-- Fontaine's exact equations have finitely many solutions when `2 ≤ p`, for every matrix
+`L`. -/
+theorem finite_exactPeriodSolutions (hp : 2 ≤ p) : Finite (v.exactPeriodSolutions p w L) := by
+  -- In the field each `p`-th power `x t ^ p` is a linear form in `x`.
+  let f (t : ι) : MvPolynomial ι E :=
+    ∑ s, MvPolynomial.C ((-(p : E)) ^ w t * (L s t : E)) * MvPolynomial.X s
+  have hf (t : ι) : (f t).totalDegree < p := by
+    refine lt_of_le_of_lt (MvPolynomial.totalDegree_finsetSum_le fun s _ => ?_) hp
+    exact (MvPolynomial.totalDegree_mul _ _).trans
+      (by rw [MvPolynomial.totalDegree_C, MvPolynomial.totalDegree_X, zero_add])
+  have := (TauCeti.MvPolynomial.finite_setOf_forall_pow_eq_aeval (L := E) hf).to_subtype
+  refine Finite.of_injective (β := {x : ι → E | ∀ t, x t ^ p = MvPolynomial.aeval x (f t)})
+    (fun x => ⟨fun t => (x.val t : E), fun t => ?_⟩) fun x y hxy => ?_
+  · simpa [f, Finset.mul_sum, mul_assoc] using
+      congrArg Subtype.val (mem_exactPeriodSolutions.1 x.property t)
   · ext t
-    exact congrFun (replicateCol_injective (congrArg Subtype.val hxy)) t
+    exact congrFun (congrArg Subtype.val hxy) t
 
 namespace PeriodTruncation
 

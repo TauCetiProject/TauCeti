@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Valuation.PeriodTruncation.FilteredFrobeniusModule
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Approximate integral maps and Fontaine's truncation
@@ -46,10 +47,9 @@ needed.
 * `Valuation.leIdeal_rpow_le_span_natCast_mul_periodIdeal`: the ideal `p𝔟`, which consists of the
   `x` with `v₀ x > 1 + r / (p - 1)` (`Valuation.mem_span_natCast_mul_periodIdeal`), contains
   `{x | v₀ x ≥ m}` for every real `m > 1 + r / (p - 1)`.
-* `Valuation.PeriodTruncation.natCast_ne_zero_of_approximate`,
-  `Valuation.PeriodTruncation.map_natCast_lt_one_of_approximate`: the conditions `p ≠ 0` and
-  `v p < 1` on the source follow from those on the target and the existence of `η`. The second
-  holds for every proper ideal `I`.
+* `Valuation.PeriodTruncation.natCast_ne_zero_of_approximate`: the condition `p ≠ 0` on the source
+  follows from that on the target and the existence of `η`. The condition `v p < 1` transfers in
+  the same way, by `Valuation.map_natCast_lt_one_of_ringHom_integer_quotient`.
 * `Valuation.PeriodTruncation.exists_mk_eq_approximateMap`: the image of a class has a
   representative compatible with division of `p`-th powers by powers of `-p`.
 * `Valuation.PeriodTruncation.approximateMap_injective`,
@@ -130,21 +130,6 @@ theorem natCast_ne_zero_of_approximate : (p : E) ≠ 0 := by
   exact hlt.not_ge (pow_le_pow_right_of_le_one (v'.map_natCast_le_one p) (Nat.le_add_right _ _))
 
 omit hp in
-include hp1' η in
-/-- **The source of an approximate map has residue characteristic `p`.** If `v' p < 1` for a natural
-number `p` and `I` is a proper ideal of `𝒪_{E'}`, a ring homomorphism `𝒪_E → 𝒪_{E'} ⧸ I` exists only
-when `v p < 1`, since it would send a unit `p` to a unit. -/
-theorem map_natCast_lt_one_of_approximate (hI : I ≠ ⊤) : v (p : E) < 1 := by
-  refine (v.map_natCast_le_one p).lt_of_ne fun h => hp1'.ne ?_
-  have hu : IsUnit (p : v.integer) :=
-    (integer.integers v).isUnit_iff_valuation_eq_one.2 (by simpa using h)
-  have := Ideal.Quotient.nontrivial_iff.2 hI
-  have : IsLocalHom (Ideal.Quotient.mk I) := .of_surjective _ Ideal.Quotient.mk_surjective
-  have hu' : IsUnit (p : v'.integer) :=
-    isUnit_of_map_unit (Ideal.Quotient.mk I) _ (by simpa using hu.map η)
-  simpa using (integer.integers v').isUnit_iff_valuation_eq_one.1 hu'
-
-omit hp in
 /-- Each element has a lift along `η` modulo `𝔟` satisfying `y ^ e = -p * b` exactly, whenever the
 source satisfies `x ^ e = -p * a`; the class of `b` is the image of `a`. This is where the modulus
 `p𝔟`, rather than `𝔟`, is used: the error is divisible by `p` with quotient in `𝔟`. -/
@@ -176,7 +161,7 @@ private lemma exists_lift [IsDiscreteValuationRing v.integer] (x : v.integer) :
         ∃ z' : v'.integer, x' ^ p = (-(p : v'.integer)) ^ i * z' ∧
           Ideal.Quotient.mk (v'.periodIdeal p r) z' = reduce hI η z := by
   have hp0 := natCast_ne_zero_of_approximate hp0' hI η
-  have hp1 := map_natCast_lt_one_of_approximate hp1' η
+  have hp1 := map_natCast_lt_one_of_ringHom_integer_quotient hp1' η
     (ne_top_of_le_ne_top (periodIdeal_ne_top hp0') (hI.trans Ideal.mul_le_right))
   have hpO : (-(p : v.integer)) ≠ 0 := by simpa [← ZeroMemClass.coe_eq_zero] using hp0
   rcases eq_or_ne x 0 with rfl | hx0
@@ -289,7 +274,7 @@ theorem approximateMap_periodFrobenius (hr : r + 1 < p) {i : ℕ} (a : v.periodF
     obtain ⟨x', hx', hlift⟩ := exists_mk_eq_approximateMap hp0' hp1' hI η x
     obtain ⟨z', hz', hzz'⟩ := hlift i _ hz.symm
     rw [periodFrobenius_eq_mk (natCast_ne_zero_of_approximate hp0' hI η)
-      (map_natCast_lt_one_of_approximate hp1' η
+      (map_natCast_lt_one_of_ringHom_integer_quotient hp1' η
         (ne_top_of_le_ne_top (periodIdeal_ne_top hp0') (hI.trans Ideal.mul_le_right)))
       hr hi hxi rfl hz, ← hzz']
     exact (periodFrobenius_eq_mk hp0' hp1' hr hi

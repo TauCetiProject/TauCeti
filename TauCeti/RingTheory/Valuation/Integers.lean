@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Valuation.Integers
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.GroupTheory.ArchimedeanDensely
 import Mathlib.Order.Filter.Finite
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Rings of integers of a valuation
@@ -72,6 +73,8 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
   upper-triangular entries `(s i)^k * a i j * (s j)⁻ᵏ` (`i < j`) eventually have valuation `≤ 1`.
 * `Valuation.map_le_one_of_map_pow_sub_le_one`: if `v (c ^ n - a) ≤ 1` and `v a ≤ 1` with
   `n ≠ 0`, then `v c ≤ 1`.
+* `Valuation.map_natCast_lt_one_of_ringHom_integer_quotient`: a ring homomorphism from `v.integer`
+  into a nonzero quotient of `v'.integer` exists only if `v' n < 1` implies `v n < 1`.
 * `Valuation.integer.residue_eq_zero_iff_valuation_lt_one`: for a valuation on a field, an element
   of `v.integer` reduces to `0` in the residue field iff its valuation is `< 1`.
 * `Valuation.integer.prodMap_residue_eq_zero_iff`,
@@ -289,6 +292,22 @@ theorem map_le_one_of_map_pow_sub_le_one {R : Type*} [Ring R] {v : Valuation R �
     (h : v (c ^ n - a) ≤ 1) (ha : v a ≤ 1) : v c ≤ 1 := by
   rw [← pow_le_one_iff hn, ← map_pow, ← sub_add_cancel (c ^ n) a]
   exact (v.map_add _ _).trans (max_le h ha)
+
+/-- **Valuation less than `1` pulls back along maps to quotients of integers.** If `v' n < 1` for a
+natural number `n`, a ring homomorphism from `v.integer` into a nonzero quotient of `v'.integer`
+exists only when `v n < 1`, since it would send a unit `n` to a unit. -/
+theorem map_natCast_lt_one_of_ringHom_integer_quotient {K K' Γ₀ Γ₀' : Type*} [Field K] [Field K']
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₀']
+    {v : Valuation K Γ₀} {v' : Valuation K' Γ₀'} {n : ℕ} (hn : v' (n : K') < 1)
+    {I : Ideal v'.integer} (η : v.integer →+* v'.integer ⧸ I) (hI : I ≠ ⊤) : v (n : K) < 1 := by
+  refine (v.map_natCast_le_one n).lt_of_ne fun h ↦ hn.ne ?_
+  have hu : IsUnit (n : v.integer) :=
+    (integer.integers v).isUnit_iff_valuation_eq_one.2 (by simpa using h)
+  have := Ideal.Quotient.nontrivial_iff.2 hI
+  have : IsLocalHom (Ideal.Quotient.mk I) := .of_surjective _ Ideal.Quotient.mk_surjective
+  have hu' : IsUnit (n : v'.integer) :=
+    isUnit_of_map_unit (Ideal.Quotient.mk I) _ (by simpa using hu.map η)
+  simpa using (integer.integers v').isUnit_iff_valuation_eq_one.1 hu'
 
 /-- An element of `v.integer` vanishes in the residue field iff its valuation is strictly less
 than `1`. -/

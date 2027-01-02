@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Valuation.Henselian
 public import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Approximate integral embeddings recover the kernel field
@@ -112,7 +113,7 @@ theorem exists_embedding_exactPeriodSolutions [DecidableEq ι] [IsDiscreteValuat
   choose y hy using key
   refine ⟨⟨y, fun a b hab => Subtype.ext <|
     eq_of_mem_exactPeriodSolutions (natCast_ne_zero_of_approximate hp0' hI η)
-      (map_natCast_lt_one_of_approximate hp1' η
+      (map_natCast_lt_one_of_ringHom_integer_quotient hp1' η
         (ne_top_of_le_ne_top (periodIdeal_ne_top hp0') (hI.trans Ideal.mul_le_right)))
       hr hw hL a.property b.property fun t => ?_⟩, hy⟩
   rw [← Ideal.Quotient.eq]
@@ -152,7 +153,6 @@ theorem exactPeriodSolutions_mem_fieldRange_of_approximate [FiniteDimensional K 
     (x : w.exactPeriodSolutions p wt (L.map (algebraMap v.integer w.integer))) (s : ι) :
     (x.val s : F) ∈ f.fieldRange := by
   have hpE : (p : E) ≠ 0 := by simpa using (algebraMap K E).injective.ne hp0
-  have hpF : (p : F) ≠ 0 := by simpa using (algebraMap K F).injective.ne hp0
   have hup : u (p : E) < 1 := by simpa using (HasExtension.val_map_lt_one_iff v u (p : K)).2 hp1
   have := HasExtension.isDiscreteValuationRing_integer v t
   have := HasExtension.henselianLocalRing_integer v u
@@ -181,8 +181,7 @@ theorem exactPeriodSolutions_mem_fieldRange_of_approximate [FiniteDimensional K 
     (RingHom.mem_range_mapExactPeriodSolutions j.toRingHom hLj hjw y).2 fun s =>
       AlgHom.mem_fieldRange'.1 (hj y s)
   have := finite_exactPeriodSolutions (v := w) (w := wt)
-    (L := L.map (algebraMap v.integer w.integer)) hpF (Fact.out : p.Prime).two_le
-    ((isUnit_iff_isUnit_det _).1 (hL.map (algebraMap v.integer w.integer).mapMatrix)).ne_zero
+    (L := L.map (algebraMap v.integer w.integer)) (Fact.out : p.Prime).two_le
   -- The composite `exact(F) ≃ exact(P) ↪ exact(E) ↪ exact(F)` is an injection of a finite set.
   have hinj : Function.Injective (φ ∘ e ∘ Function.surjInv hψ) :=
     φ.injective.comp (e.injective.comp (Function.injective_surjInv hψ))
@@ -258,11 +257,10 @@ theorem finiteDimensional_fixedField_ker_homRepresentation :
     FiniteDimensional K (fixedField (homRepresentation hσ hpF hwp hr
       (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
       (fun g => algHom_algebraMap_integer v w w g.toAlgHom) M).ker) := by
-  obtain ⟨n, wt, L, -, hL, hP⟩ :=
+  obtain ⟨n, wt, L, -, -, hP⟩ :=
     exists_fixedField_ker_homRepresentation_eq_adjoin (v := v) w hσ hpF hwp hr hΛp M hM hpM hsupp
-  have := finite_exactPeriodSolutions (w := wt) (L := L.map (algebraMap v.integer w.integer)) hpF
+  have := finite_exactPeriodSolutions (w := wt) (L := L.map (algebraMap v.integer w.integer))
     (Fact.out : p.Prime).two_le
-    ((isUnit_iff_isUnit_det _).1 (hL.map (algebraMap v.integer w.integer).mapMatrix)).ne_zero
   rw [hP]
   exact finiteDimensional_adjoin fun x _ => Algebra.IsIntegral.isIntegral x
 

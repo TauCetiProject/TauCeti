@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.RingTheory.MvPolynomial.MonomialOrder.DegLex
 import TauCeti.RingTheory.IntegralClosure.Pi
 import TauCeti.RingTheory.MvPolynomial.Groebner.ZeroDimensional
 import TauCeti.RingTheory.MvPolynomial.Quotient.Variables
@@ -37,6 +38,11 @@ The Nullstellensatz (`MvPolynomial.vanishingIdeal_zeroLocus_eq_radical`) puts a 
 equation in the ideal. The two directions are combined in
 `Ideal.moduleFinite_quotient_iff_finite_zeroLocus`. For the corresponding statement about algebra
 maps out of an arbitrary algebra of finite type, see `TauCeti.moduleFinite_iff_finite_algHom`.
+
+As an application, a system `x i ^ d i = f i (x)` with `f i` of total degree less than `d i` has
+finitely many solutions over any extension field
+(`TauCeti.MvPolynomial.finite_setOf_forall_pow_eq_aeval`): for a graded monomial order the leading
+monomials of the equations are pure powers of the variables.
 
 Each hypothesis is needed. For `σ = ℕ`, the squares of the variables generate an ideal that has a
 pure power of each variable as a leading monomial
@@ -121,6 +127,33 @@ theorem MonomialOrder.finiteness_tfae [Field k] [Finite σ] (m : MonomialOrder �
   tfae_have 4 → 1 := I.moduleFinite_quotient_of_forall_exists_ne_zero_and_toMvPolynomial_mem
   tfae_have 1 ↔ 5 := I.moduleFinite_quotient_iff_finite_zeroLocus K
   tfae_finish
+
+/-- **Systems with pure power leading terms have finitely many solutions.** If each `f i` has total
+degree less than `d i`, the equations `x i ^ d i = f i (x)`, one for each of finitely many
+variables, have finitely many solutions over every extension field. -/
+theorem TauCeti.MvPolynomial.finite_setOf_forall_pow_eq_aeval [Field k] [Finite σ]
+    {L : Type*} [Field L] [Algebra k L] {d : σ → ℕ} {f : σ → MvPolynomial σ k}
+    (hf : ∀ i, (f i).totalDegree < d i) :
+    {x : σ → L | ∀ i, x i ^ d i = aeval x (f i)}.Finite := by
+  let := (exists_wellFoundedGT σ).choose
+  have := (exists_wellFoundedGT σ).choose_spec
+  set I := Ideal.span (Set.range fun i ↦ X i ^ d i - f i)
+  have hdeg (i : σ) :
+      MonomialOrder.degLex.degree (X i ^ d i - f i) = Finsupp.single i (d i) := by
+    rw [MonomialOrder.degree_sub_of_lt, MonomialOrder.degree_X_pow]
+    refine lt_of_not_ge fun h ↦ (hf i).not_ge ?_
+    simpa using degLex_totalDegree_monotone h
+  have : Module.Finite k (MvPolynomial σ k ⧸ I) :=
+    (MonomialOrder.degLex.finite_quotient_iff_finite_standardMonomials I).2 <|
+      MonomialOrder.degLex.finite_standardMonomials_of_forall_exists_degree_eq_single fun i ↦
+        ⟨d i, X i ^ d i - f i, Ideal.subset_span ⟨i, rfl⟩, fun h ↦ ?_, hdeg i⟩
+  · refine (I.finite_zeroLocus L).subset fun x hx ↦ ?_
+    rw [zeroLocus_span]
+    rintro _ ⟨i, rfl⟩
+    simpa [sub_eq_zero] using hx i
+  · have h0 := hdeg i
+    rw [h, MonomialOrder.degree_zero, eq_comm, Finsupp.single_eq_zero] at h0
+    exact (Nat.zero_le _).not_gt (h0 ▸ hf i)
 
 section Examples
 
