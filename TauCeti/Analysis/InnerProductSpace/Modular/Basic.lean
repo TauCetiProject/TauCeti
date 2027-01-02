@@ -61,4 +61,16 @@ public theorem continuous_regularizedMultiplier :
     unfold regularizedMultiplier
     fun_prop (disch := first | exact a | exact b | exact c)
 
+open scoped ComplexConjugate in
+/-- Reflection about the midpoint followed by conjugation preserves the regularized
+multiplier up to conjugation, including at the endpoints. -/
+public theorem conj_regularizedMultiplier_one_sub (t : ℝ) (z : ℂ) :
+    conj (regularizedMultiplier t (conj (1 - z))) = regularizedMultiplier t z := by
+  have hz : 1 - conj (1 - z) = conj z := by simp
+  have hlog : Real.log ‖(1 - conj (1 - z)) / conj (1 - z)‖ =
+      -Real.log ‖(1 - z) / z‖ := by
+    rw [hz, ← map_div₀, Complex.norm_conj, ← inv_div, norm_inv, Real.log_inv]
+  rw [regularizedMultiplier_apply, hlog, regularizedMultiplier_apply]
+  simp [← Complex.exp_conj, mul_comm (1 - z)]
+
 end TauCeti.Modular
