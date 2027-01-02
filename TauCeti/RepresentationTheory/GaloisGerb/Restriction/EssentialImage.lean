@@ -109,18 +109,6 @@ private noncomputable def descend (hφ : Function.Surjective φ) (hf : Function.
       rw [← hsm, ← hq, ← Representation.IntertwiningMap.isIntertwining] at h
       exact h }
 
-/-- An isomorphism carries each weight of `V` to a weight of `W`. -/
-private theorem mem_weights_of_iso {V W : GerbRep.{_, _, _, _, v} S ρ} (e : V ≅ W) {x : X}
-    (hx : x ∈ V.weights) : x ∈ W.weights := by
-  let := MulSemiringAction.compHom K S.rightHom
-  rw [mem_weights_iff, Submodule.ne_bot_iff] at hx ⊢
-  obtain ⟨v, hv, hne⟩ := hx
-  refine ⟨e.hom.hom.hom v, e.hom.mapsTo x hv, fun h0 ↦ hne ?_⟩
-  have h : (e.hom ≫ e.inv).hom.hom v = v := by
-    rw [e.hom_inv_id, id_hom, EquivariantModuleCat.id_hom, LinearMap.id_apply]
-  rw [comp_hom, EquivariantModuleCat.comp_hom, LinearMap.comp_apply, h0, map_zero] at h
-  exact h.symm
-
 end GroupExtension.GerbRep
 
 namespace Representation.IntertwiningMap
@@ -138,7 +126,7 @@ theorem mem_range_of_gerbRepRestrictFunctor_essImage
     (h : (gerbRepRestrictFunctor f φ hq hb).essImage V) {x : X} (hx : x ∈ V.weights) :
     x ∈ Set.range f := by
   obtain ⟨W, ⟨e⟩⟩ := h
-  have hW : x ∈ (W.restrict f φ hq hb).weights := GerbRep.mem_weights_of_iso e.symm hx
+  have hW : x ∈ (W.restrict f φ hq hb).weights := (GerbRep.weights_eq_of_iso e).symm ▸ hx
   rw [GerbRep.weights_restrict, Multiset.mem_map] at hW
   obtain ⟨y, -, hy⟩ := hW
   exact ⟨y, hy⟩

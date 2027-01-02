@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Basic
+public import TauCeti.RepresentationTheory.GaloisGerb.Category
 public import Mathlib.Data.Finsupp.Multiset
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.Algebra.Algebra.SMulDistribClass
@@ -18,6 +19,7 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Card
 # Weights of a gerb representation
 
 The multiplicity of a weight is the dimension of its homogeneous piece.
+By `weights_eq_of_iso`, isomorphic representations have the same weights.
 A lift of a field automorphism transports the pieces semilinearly.
 For weights in the orbit of `x`, `finrank_eq_ncard_orbit_mul_of_weights_subset` gives the
 dimension as the orbit size times the dimension at `x`.
@@ -29,7 +31,7 @@ dimension as the orbit size times the dimension at `x`.
 
 public section
 
-open Module
+open CategoryTheory Module TauCeti
 
 namespace GroupExtension.GerbRep
 
@@ -52,6 +54,23 @@ theorem count_weights (x : X) :
 theorem mem_weights_iff (x : X) : x ∈ V.weights ↔ V.grading.piece x ≠ ⊥ := by
   apply not_iff_not.mp
   rw [← Multiset.count_eq_zero, count_weights, Submodule.finrank_eq_zero, not_ne_iff]
+
+variable {V} in
+/-- Isomorphic gerb representations have the same weights, with the same multiplicities. -/
+theorem weights_eq_of_iso {W : GerbRep S rho} (e : V ≅ W) : V.weights = W.weights := by
+  let := MulSemiringAction.compHom K S.rightHom
+  refine Multiset.ext.mpr fun x ↦ ?_
+  rw [count_weights, count_weights]
+  refine (LinearEquiv.ofLinearMap (e.hom.hom.hom.restrict (e.hom.mapsTo x))
+    (e.inv.hom.hom.restrict (e.inv.mapsTo x)) ?_ ?_).finrank_eq
+  · ext v
+    have h : (e.inv ≫ e.hom).hom.hom v.val = v.val := by
+      rw [e.inv_hom_id, id_hom, EquivariantModuleCat.id_hom, LinearMap.id_apply]
+    rwa [comp_hom, EquivariantModuleCat.comp_hom, LinearMap.comp_apply] at h
+  · ext v
+    have h : (e.hom ≫ e.inv).hom.hom v.val = v.val := by
+      rw [e.hom_inv_id, id_hom, EquivariantModuleCat.id_hom, LinearMap.id_apply]
+    rwa [comp_hom, EquivariantModuleCat.comp_hom, LinearMap.comp_apply] at h
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
