@@ -10,7 +10,12 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.ExtendedOperator
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
+import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.FloerPlanes
+import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Height
+import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.W1p
 
 /-!
 # The index of the extended operator along a Floer plane
@@ -23,10 +28,17 @@ with nondegenerate end orbit `y`, is Fredholm of index `dim_ℂ F + CZ(y) + dim 
 regular this is the dimension of the kernel, which is the expected dimension of the space of pairs
 `(p, v)`.
 
+The norms of `W^{1,2}` and `L²` may be replaced by those of `W^{1,q}` and `L^q`, for `2 ≤ q < ∞`:
+for a smooth family whose data on the end do not depend on the parameter, the extended operator is
+onto for one of these exponents if and only if it is onto for `q = 2`. The Floer operator is
+differentiable on `W^{1,q}` for `q > 2` only, so this is used to apply transversality theorems.
+
 ## Main results
 
 * In the namespace `TauCeti.SymplecticForm`,
   `isFredholm_floerPlaneExtendedOperator_and_index_eq`: the index of the extended operator.
+* In the same namespace, `surjective_floerConformalExtendedOperator_iff_of_mem_floerPlanes`: the
+  extended operator is onto on `W^{1,q}` if and only if it is onto on `W^{1,2}`.
 
 ## References
 
@@ -42,9 +54,11 @@ public section
 open Filter Set Function Topology
 open TauCeti.Complex (realChart)
 open TauCeti.Floer TauCeti.Floer.PSSPlane
-open scoped NNReal Manifold
+open scoped ENNReal NNReal Manifold
 
 namespace TauCeti.SymplecticForm
+
+section Index
 
 variable {P F : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
@@ -97,5 +111,75 @@ theorem isFredholm_floerPlaneExtendedOperator_and_index_eq
     fun h ↦ ?_
   · exact hfred
   · rw [h, Int.cast_add, hind, Int.cast_natCast]
+
+end Index
+
+section Exponent
+
+variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ}
+  {J : P → ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+  {B : Set V}
+
+/-- **Regularity of a pair of a parameter and a Floer plane does not depend on the exponent.** Let
+the data `(K_p, J_p)` on `ℂ` depend smoothly on a parameter `p` in an open set `O`, and let them be
+`H(t) dt` and `J_e(t, x)` beyond the height `T₀` of the end, for a `1`-periodic Hamiltonian `H` and
+structures `J_e(t, x)`, tamed by `ω` for `x` in the compact set `B`, which do not depend on `p`.
+Suppose that the suspended Hamiltonian vector field of `H` is globally Lipschitz, and that every
+`1`-periodic orbit of `H` in `B` is nondegenerate.
+
+Let `v` be a Floer plane in `B` for the data at `p₀ ∈ O` with `D_{p₀,v}` Fredholm on `W^{1,2}`. Then
+for `2 ≤ q < ∞` the extended operator `(ξ, μ) ↦ D_{p₀,v} ξ + S μ` is onto as an operator
+`W^{1,q}(ℂ, V) × P → L^q(ℂ, V)`, for the norms of the cylindrical metric, if and only if it is onto
+as an operator `W^{1,2}(ℂ, V) × P → L²(ℂ, V)`. -/
+theorem surjective_floerConformalExtendedOperator_iff_of_mem_floerPlanes {O : Set P}
+    (hO : IsOpen O) {p₀ : P} (hp₀ : p₀ ∈ O)
+    (hKH : ∀ p ∈ O, ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K p w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+    (hH : Periodic H 1) (hB : IsCompact B) (hJet : ∀ t, ∀ x ∈ B, ω.Tames (Je t x))
+    (hJeq : ∀ p ∈ O, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+      J p (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1))
+      ((O ×ˢ univ) ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I))
+      ((O ×ˢ univ) ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (P × (ℝ × ℝ)) × V ↦
+      (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap) ((O ×ˢ univ) ×ˢ univ))
+    {E a : ℝ} {v : ℝ × ℝ → V} (hv : v ∈ ω.floerPlanes (K p₀) (J p₀) H B E a)
+    {q : ℝ≥0∞} (hq : 2 ≤ q) (hqt : q ≠ ∞) [Fact (1 ≤ q)]
+    (hF : (ω.floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J p₀ z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K p₀ (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K p₀ (Complex.equivRealProdCLM.symm z) x Complex.I) v).IsFredholm) :
+    Surjective (ω.floerConformalExtendedOperator univ cylindricalWeight q
+        (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
+        (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
+        (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) v p₀) ↔
+      Surjective (ω.floerPlaneExtendedOperator K J p₀ v) := by
+  -- The parameter derivative vanishes off a disc.
+  have hS := ω.memLp_inv_sqrt_smul_floerParameterDeriv isWeight_cylindricalWeight
+    (isCompact_setOf_norm_equivRealProdCLM_symm_le
+      (Real.exp (2 * Real.pi * max T₀ 2)))
+    (subset_univ _)
+    (fun z _ ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) (v z) (by simp))
+    (fun z _ ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) (v z) (by simp))
+    (fun z _ ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) (v z) (by simp))
+    (fun _ _ ↦ (contDiff_one_of_mem_floerPlanes hv).contDiffAt)
+    fun z _ hz ↦ floerParameterDeriv_eq_zero_of_exp_lt_norm hO hKH hJeq hp₀ v (not_le.1 hz)
+  rw [floerPlaneExtendedOperator_def]
+  exact ω.surjective_floerConformalExtendedOperator_iff
+    (isCauchyRiemannField_floerConformalJetCoeff_of_mem_floerPlanes (hKH p₀ hp₀) hH hB hJet
+      (hJeq p₀ hp₀) hL hnd (hKs.contDiff_slice hp₀) (hKt.contDiff_slice hp₀)
+      (hJ.contDiff_slice hp₀) hv) hasBoundedGeometry_cylindricalWeight isHeight_cylindricalHeight hq
+    hqt hF (hS 2) (hS q)
+
+end Exponent
 
 end TauCeti.SymplecticForm
