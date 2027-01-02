@@ -8,9 +8,9 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import TauCeti.CommutativeAlgebra.MatrixFactorization.Basic
 public import TauCeti.Algebra.Homology.Periodic.Duplex.Basic
-public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.CategoryTheory.Linear.FullSubcategory
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
+public import TauCeti.Algebra.Category.FGModuleCat.ExtendScalars
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.Flat.TorsionFree
 
@@ -48,14 +48,7 @@ variable {S T : Type u} [CommRing S] [CommRing T] {w : S}
 `f w`, without requiring the potential to vanish. -/
 @[expose] noncomputable def baseChangeFunctor (f : S →+* T) :
     MatrixFactorization S w ⥤ MatrixFactorization T (f w) := by
-  let F := forget₂ (FGModuleCat.{u} S) (ModuleCat.{u} S) ⋙ ModuleCat.extendScalars f
-  let G : FGModuleCat.{u} S ⥤ FGModuleCat.{u} T :=
-    (ModuleCat.isFG T).lift F (by
-      intro M
-      let _ : Algebra S T := f.toAlgebra
-      -- The lifted module is the tensor product used by the finite-generation instance.
-      change Module.Finite T (TensorProduct S T M)
-      infer_instance)
+  let G : FGModuleCat.{u} S ⥤ FGModuleCat.{u} T := f.finiteModulesExtendScalars
   refine {
     obj X := ?_
     map g := ?_

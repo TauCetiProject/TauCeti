@@ -184,6 +184,7 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
 
 /-- The unit comparison of extension of scalars along `algebraMap R S`, read on `S ⊗[R] R`, sends
 `s` to `s ⊗ 1`. -/
+@[simp↓]
 theorem extendScalarsAlgebraMapIso_ε_apply (s : S) :
     (ε (extendScalars (algebraMap R S)) ≫
       (extendScalarsAlgebraMapIso (𝟙_ (ModuleCat.{u} R))).hom) s = s ⊗ₜ[R] (1 : R) := by
@@ -192,6 +193,7 @@ theorem extendScalarsAlgebraMapIso_ε_apply (s : S) :
 
 /-- The tensor comparison of extension of scalars along `algebraMap R S`, read on the modules
 `S ⊗[R] M`, sends `(s ⊗ m) ⊗ (t ⊗ n)` to `st ⊗ (m ⊗ n)`. -/
+@[simp↓]
 theorem extendScalarsAlgebraMapIso_μ_tmul (M N : ModuleCat.{u} R) (s t : S) (m : M) (n : N) :
     (((extendScalarsAlgebraMapIso M).inv ⊗ₘ (extendScalarsAlgebraMapIso N).inv) ≫
       μ (extendScalars (algebraMap R S)) M N ≫ (extendScalarsAlgebraMapIso (M ⊗ N)).hom)
