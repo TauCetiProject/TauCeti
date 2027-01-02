@@ -65,6 +65,12 @@ theorem projectiveSpaceHeight_eq {x : Points (R := Ω) (ℙ ↘ Spec (.of K))}
   InvertibleSheaf.sectionsHeight_eq K
     (L := ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1, inferInstance⟩) h
 
+variable {K Ω} in
+/-- The height of a point of projective space is nonnegative. -/
+theorem projectiveSpaceHeight_nonneg (x : Points (R := Ω) (ℙ ↘ Spec (.of K))) :
+    0 ≤ projectiveSpaceHeight K Ω x :=
+  InvertibleSheaf.sectionsHeight_nonneg K _ _ x.val
+
 /-- **The height for sections is the height of the image in projective space.** Let the sections
 `s i` of `L` have no common zero. The height of a point `x` of `X` for the `s i` is the height of
 the image `y` of `x` under the morphism from `X` to projective space defined by the `s i`. -/

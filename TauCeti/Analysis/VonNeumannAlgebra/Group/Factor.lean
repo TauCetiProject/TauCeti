@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Group.Conj
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import TauCeti.Analysis.VonNeumannAlgebra.Factor
-public import TauCeti.Analysis.VonNeumannAlgebra.Group.Basic
+public import TauCeti.Analysis.VonNeumannAlgebra.Group.Subgroup.Basic
 import TauCeti.GroupTheory.FreeGroup.Conjugacy.Infinite
 
 /-!
@@ -16,13 +16,15 @@ import TauCeti.GroupTheory.FreeGroup.Conjugacy.Infinite
 
 For a group `Γ` with measurable multiplication and measurable singletons on its counting-measure
 space (in particular any discrete group `[DiscreteMeasurableSpace Γ]`, countable or uncountable),
-an operator `x ∈ groupVonNeumannAlgebra Γ` lies in the center
-`(groupVonNeumannAlgebra Γ).commutant` if and only if its Fourier coefficients are constant on
+an operator `x ∈ groupVonNeumannAlgebra Γ` is central, that is, lies in
+`(groupVonNeumannAlgebra Γ).commutant`, if and only if its Fourier coefficients are constant on
 conjugacy classes (`TauCeti.mem_commutant_groupVonNeumannAlgebra_iff_of_mem`).
 
 Comparing conjugacy-invariance with `ℓ²` square-summability yields **Murray and von Neumann's ICC
 factor theorem** (`TauCeti.isFactor_groupVonNeumannAlgebra_iff`): `groupVonNeumannAlgebra Γ` is a
-factor if and only if every nonidentity conjugacy class of `Γ` is infinite. Consequently,
+factor if and only if every nonidentity conjugacy class of `Γ` is infinite. Both are the case
+`H = ⊤` of the description in `TauCeti.Analysis.VonNeumannAlgebra.Group.Subgroup.Basic` of the
+relative commutant of the von Neumann subalgebra `L(H)` of a subgroup. Consequently,
 nontrivial commutative groups never give factors
 (`TauCeti.not_isFactor_groupVonNeumannAlgebra_of_isMulCommutative`), while nonabelian free groups
 yield factors (`TauCeti.isFactor_groupVonNeumannAlgebra_of_isFreeGroup`,
@@ -50,21 +52,6 @@ section Center
 
 variable {Γ : Type*} [Group Γ] [MeasurableSpace Γ] [MeasurableMul Γ] [MeasurableSingletonClass Γ]
 
-/-- Conjugating `x ∈ groupVonNeumannAlgebra Γ` by `λ_k` shifts its `g`-th Fourier coefficient to
-`k⁻¹ * g * k`. -/
-theorem groupVonNeumannCoeff_leftRegular_conj
-    {x : Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ] Lp ℂ 2 (Measure.count : Measure Γ)}
-    (hx : x ∈ groupVonNeumannAlgebra Γ) (k g : Γ) :
-    groupVonNeumannCoeff
-      ((Measure.count : Measure Γ).leftRegular ℂ ℂ 2 k * x *
-        (Measure.count : Measure Γ).leftRegular ℂ ℂ 2 k⁻¹) g =
-      groupVonNeumannCoeff x (k⁻¹ * g * k) := by
-  rw [groupVonNeumannCoeff_def, mul_apply_eq_comp, mul_apply_eq_comp,
-    Measure.leftRegular_countHilbertBasis, mul_one,
-    (Measure.isUnitary_leftRegular Measure.count).inner_map_right,
-    Measure.leftRegular_countHilbertBasis,
-    inner_countHilbertBasis_apply_eq_groupVonNeumannCoeff hx, inv_inv]
-
 /-- **Center characterization of `groupVonNeumannAlgebra Γ`.** An operator
 `x ∈ groupVonNeumannAlgebra Γ` lies in `(groupVonNeumannAlgebra Γ).commutant` if and only if its
 Fourier coefficients are constant on conjugacy classes of `Γ`. -/
@@ -73,27 +60,19 @@ theorem mem_commutant_groupVonNeumannAlgebra_iff_of_mem
     (hx : x ∈ groupVonNeumannAlgebra Γ) :
     x ∈ (groupVonNeumannAlgebra Γ).commutant ↔
       ∀ g h : Γ, IsConj g h → groupVonNeumannCoeff x g = groupVonNeumannCoeff x h := by
-  refine ⟨fun hx' g h hgh => ?_, fun hconj => ?_⟩
-  · obtain ⟨k, rfl⟩ := isConj_iff.1 hgh
-    have hconj_eq :
-        (Measure.count : Measure Γ).leftRegular ℂ ℂ 2 k⁻¹ * x *
-          (Measure.count : Measure Γ).leftRegular ℂ ℂ 2 k = x := by
-      rw [mem_commutant_groupVonNeumannAlgebra_iff_leftRegular.1 hx' k⁻¹, mul_assoc, ← map_mul,
-        inv_mul_cancel, map_one, mul_one]
-    have hcoeff := groupVonNeumannCoeff_leftRegular_conj hx k⁻¹ g
-    simpa only [inv_inv, hconj_eq] using hcoeff
-  · refine mem_commutant_groupVonNeumannAlgebra_iff_leftRegular.2 fun k => ?_
-    let lk := (Measure.count : Measure Γ).leftRegular ℂ ℂ 2 k
-    let lki := (Measure.count : Measure Γ).leftRegular ℂ ℂ 2 k⁻¹
-    have hconj_eq : lk * x * lki = x := by
-      refine eq_of_groupVonNeumannCoeff_eq
-        (mul_mem (mul_mem (leftRegular_mem_groupVonNeumannAlgebra k) hx)
-          (leftRegular_mem_groupVonNeumannAlgebra k⁻¹)) hx fun g => ?_
-      rw [groupVonNeumannCoeff_leftRegular_conj hx k g]
-      exact hconj (k⁻¹ * g * k) g (isConj_iff.2 ⟨k, by group⟩)
-    calc lk * x = (lk * x * lki) * lk := by
-          simp only [lk, lki, mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one]
-      _ = x * lk := by rw [hconj_eq]
+  rw [← Subgroup.vonNeumannSubalgebra_top,
+    Subgroup.mem_commutant_vonNeumannSubalgebra_iff_of_mem hx]
+  refine ⟨fun hx' g h hgh => ?_, fun hconj k _ g => hconj _ _ (isConj_iff.2 ⟨k⁻¹, by group⟩)⟩
+  obtain ⟨k, rfl⟩ := isConj_iff.1 hgh
+  exact (hx' k (Subgroup.mem_top k) g).symm
+
+/-- The von Neumann subalgebra `L(H)` of a subgroup is a factor if and only if it meets its
+commutant in the scalars. -/
+theorem _root_.Subgroup.isFactor_vonNeumannSubalgebra_iff (H : Subgroup Γ) :
+    H.vonNeumannSubalgebra.IsFactor ↔
+      H.vonNeumannSubalgebra.commutant ⊓ H.vonNeumannSubalgebra = ⊥ := by
+  rw [isFactor_iff_inf_commutant_eq_bot, inf_comm,
+    and_iff_right L2.instNontrivialLpCount]
 
 variable (Γ) in
 /-- **The ICC factor theorem** (Murray–von Neumann). When singletons in `Γ` are measurable,
@@ -101,41 +80,14 @@ variable (Γ) in
 is infinite. No countability of `Γ` is assumed. -/
 theorem isFactor_groupVonNeumannAlgebra_iff :
     (groupVonNeumannAlgebra Γ).IsFactor ↔ ∀ g : Γ, g ≠ 1 → {h : Γ | IsConj g h}.Infinite := by
-  rw [isFactor_def]
-  refine ⟨fun ⟨_, hcenter⟩ g hg => ?_, fun hicc => ⟨?_, fun x hx hx' => ?_⟩⟩
-  · by_contra hfin
-    rw [Set.not_infinite] at hfin
-    classical
-    let z := ∑ h ∈ hfin.toFinset, (Measure.count : Measure Γ).leftRegular ℂ ℂ 2 h
-    have hz : z ∈ groupVonNeumannAlgebra Γ :=
-      sum_mem fun h _ => leftRegular_mem_groupVonNeumannAlgebra h
-    have hz_coeff (x : Γ) : groupVonNeumannCoeff z x = if IsConj g x then 1 else 0 := by
-      simpa only [z, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using
-        groupVonNeumannCoeff_sum_leftRegular hfin.toFinset x
-    have hz' : z ∈ (groupVonNeumannAlgebra Γ).commutant :=
-      (mem_commutant_groupVonNeumannAlgebra_iff_of_mem hz).2 fun x y hxy => by
-        have hiff : IsConj g x ↔ IsConj g y := ⟨(·.trans hxy), (·.trans hxy.symm)⟩
-        simp only [hz_coeff, hiff]
-    obtain ⟨c, hzc⟩ := hcenter z hz hz'
-    have hc0 : c = 0 := by
-      simpa [hz_coeff, hg] using (congr_arg (groupVonNeumannCoeff · 1) hzc).symm
-    have hg_eq := congr_arg (groupVonNeumannCoeff · g) hzc
-    rw [hz_coeff, ite_eq_left (IsConj.refl g), hc0, zero_smul, groupVonNeumannCoeff_zero] at hg_eq
-    exact one_ne_zero hg_eq
-  · intro h10
-    simpa using congr_arg (groupVonNeumannCoeff · 1) h10
-  · refine ⟨groupVonNeumannCoeff x 1, eq_of_groupVonNeumannCoeff_eq hx
-      ((groupVonNeumannAlgebra Γ).toStarSubalgebra.smul_mem
-        (groupVonNeumannAlgebra Γ).one_mem _) fun g => ?_⟩
-    by_cases hg : g = 1
-    · subst hg; simp
-    · rw [groupVonNeumannCoeff_smul, groupVonNeumannCoeff_one_of_ne hg, mul_zero]
-      have : Infinite {h : Γ // IsConj g h} := (hicc g hg).to_subtype
-      have hsum : Summable fun _ : {h : Γ // IsConj g h} => ‖groupVonNeumannCoeff x g‖ ^ 2 :=
-        ((summable_norm_sq_groupVonNeumannCoeff x).comp_injective Subtype.val_injective).congr
-          fun h => congr_arg (‖·‖ ^ 2)
-            ((mem_commutant_groupVonNeumannAlgebra_iff_of_mem hx).1 hx' h.val g h.property.symm)
-      exact norm_eq_zero.1 (sq_eq_zero_iff.1 ((summable_const_iff _).1 hsum))
+  have horbit (g : Γ) : (Set.range fun h : (⊤ : Subgroup Γ) => (h : Γ) * g * (h : Γ)⁻¹) =
+      {h : Γ | IsConj g h} := by
+    ext k
+    simp [isConj_iff]
+  rw [← Subgroup.vonNeumannSubalgebra_top, Subgroup.isFactor_vonNeumannSubalgebra_iff,
+    Subgroup.vonNeumannSubalgebra_top]
+  simpa only [Subgroup.vonNeumannSubalgebra_top, horbit] using
+    (⊤ : Subgroup Γ).commutant_vonNeumannSubalgebra_inf_eq_bot_iff
 
 end Center
 

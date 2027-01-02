@@ -155,15 +155,9 @@ theorem existsUnique_isPinnedIso_comparison (N : p.torus.RootModel p.borel D.bas
     (N' : p'.torus.RootModel p'.borel D'.base.flip)
     (ψ : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G'.obj ≅
       CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj) :
-    ∃! e : H ≅ H', N.IsPinnedIso N' (RootPairing.Equiv.symm _ _ (D.comparison D' ψ).flip) e := by
-  obtain ⟨e, he, -⟩ := N.existsUnique_pinning_comapOfIso_eq_reindex N'
-    (RootPairing.Equiv.symm _ _ (D.comparison D' ψ).flip)
+    ∃! e : H ≅ H', N.IsPinnedIso N' (RootPairing.Equiv.symm _ _ (D.comparison D' ψ).flip) e :=
+  N.existsUnique_isPinnedIso N' _
     (by rw [← RootPairing.Base.flip_map, AbsoluteRootData.map_base_comparison])
-  -- The two ways to identify the characters of the tori agree.
-  have he' : N.IsPinnedIso N' (RootPairing.Equiv.symm _ _ (D.comparison D' ψ).flip) e :=
-    isPinnedIso_iff.mpr <| he.trans <| congrArg p.reindex <|
-      AddEquiv.ext <| N.characterEquiv.surjective.forall.mpr fun x ↦ by simp
-  exact ⟨e, he', fun _ hf ↦ hf.eq he'⟩
 
 /-- **Inner twists have isomorphic L-groups**, if the dual groups are defined over a field `R` of
 characteristic zero. The base field `k` is arbitrary. The isomorphism is one of topological groups,

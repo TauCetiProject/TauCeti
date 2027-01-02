@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Gaussian.Basic
-public import TauCeti.Probability.Moments.CenteredCovariance
+public import TauCeti.Probability.Distributions.Gaussian.FeldmanHajek.Basic
 import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.SqrtRange
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
-import TauCeti.Probability.Distributions.Gaussian.FeldmanHajek.Basic
 
 /-!
 # Equivalence of Gaussian measures with covariances diagonal in a common basis
@@ -62,7 +60,8 @@ theorem equivalent_iff_of_diagonal (μ ν : Measure H) [IsGaussian μ] [IsGaussi
   have := UniformSpace.secondCountable_of_separable H
   have hmean : ∫ x, x ∂μ - ∫ x, x ∂ν ∈ (centeredCovariance μ id).sqrtRange ↔
       Summable (fun i ↦ ⟪(∫ x, x ∂μ) - ∫ x, x ∂ν, b i⟫ ^ 2 / a₁ i) := by
-    simp [b.mem_sqrtRange_iff h₁, (ha₁ _).not_ge, real_inner_comm]
+    rw [mem_sqrtRange_iff_summable_of_apply_self_eq_smul b ha₁ h₁]
+    simp_rw [Real.norm_eq_abs, sq_abs, real_inner_comm]
   have hHS {S : H →L[ℝ] H} (hS : cfc Real.sqrt (centeredCovariance ν id) =
       cfc Real.sqrt (centeredCovariance μ id) ∘L S) :
       (S ∘L adjoint S - (cfc Real.sqrt (centeredCovariance μ id)).kerᗮ.starProjection :

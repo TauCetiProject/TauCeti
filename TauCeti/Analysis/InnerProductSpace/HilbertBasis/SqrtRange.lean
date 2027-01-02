@@ -21,6 +21,11 @@ consists of the vectors `y` with `∑ᵢ |⟪bᵢ, y⟫|² / aᵢ < ∞`. This i
 solvability of `C^{1/2} x = y`; in general `y` must in addition be orthogonal to the `bᵢ` with
 `aᵢ ≤ 0`.
 
+For two covariance operators diagonal in the same basis with positive entries, write
+`C₂^{1/2} = C₁^{1/2} S` when such a bounded factor `S` exists. The Feldman–Hájek criterion
+requires `S S† - P` to be Hilbert–Schmidt, where `P` projects onto `(ker C₁^{1/2})ᗮ`.
+In this basis the condition becomes `∑ᵢ (a₂ᵢ / a₁ᵢ - 1)² < ∞`.
+
 ## Main results
 
 * `HilbertBasis.cfc_sqrt_apply`: `C^{1/2} bᵢ = √aᵢ bᵢ`.
@@ -29,6 +34,8 @@ solvability of `C^{1/2} x = y`; in general `y` must in addition be orthogonal to
 * `HilbertBasis.mem_sqrtRange_iff`: the range of `C^{1/2}`.
 * `HilbertBasis.sqrtRange_le_sqrtRange`: inclusion of two such ranges from a bound between the
   entries.
+* `HilbertBasis.comp_adjoint_sub_starProjection_apply` computes the action of `S S† - P` on
+  each basis vector, allowing the entries of `C₂` to vanish.
 -/
 
 public section
@@ -47,7 +54,7 @@ variable [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)
 with the square roots of the entries. -/
 theorem cfc_sqrt_apply (hC : ∀ i, C (b i) = (a i : 𝕜) • b i) (i : ι) :
     cfc Real.sqrt C (b i) = (√(a i) : 𝕜) • b i :=
-  (b.isSelfAdjoint_of_apply_eq_smul hC).cfc_apply_of_apply_eq_smul Real.sqrt (hC i)
+  (b.isSelfAdjoint_of_apply_self_eq_smul hC).cfc_apply_of_apply_eq_smul Real.sqrt (hC i)
 
 /-- The square root of an operator that is diagonal in a Hilbert basis is injective exactly when
 every entry is positive. -/
@@ -120,7 +127,9 @@ theorem sqrtRange_le_sqrtRange (hC : ∀ i, C (b i) = (a i : 𝕜) • b i) {C' 
 open ContinuousLinearMap in
 /-- If `C₁` and `C₂` are diagonal in `b` with strictly positive entries `a₁ᵢ` and nonnegative
 entries `a₂ᵢ`, and `C₂^{1/2} = C₁^{1/2} S`, then `S S† - P` has diagonal entries `a₂ᵢ / a₁ᵢ - 1`,
-where `P` is the projection onto `(ker C₁^{1/2})ᗮ`. -/
+where `P` is the projection onto `(ker C₁^{1/2})ᗮ`. For diagonal covariances this formula reduces
+the Hilbert–Schmidt condition in the Feldman–Hájek criterion to square summability of
+`a₂ᵢ / a₁ᵢ - 1`. -/
 theorem comp_adjoint_sub_starProjection_apply {H ι : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] (b : HilbertBasis ι ℝ H)
     {C₁ C₂ S : H →L[ℝ] H} {a₁ a₂ : ι → ℝ} (ha₁ : ∀ i, 0 < a₁ i) (ha₂ : ∀ i, 0 ≤ a₂ i)
@@ -136,7 +145,8 @@ theorem comp_adjoint_sub_starProjection_apply {H ι : Type*} [NormedAddCommGroup
     refine h.symm.trans ?_
     simp [b.cfc_sqrt_apply h₁, smul_smul, div_mul_cancel₀ _ (Real.sqrt_pos.2 (ha₁ j)).ne']
   have hadj : adjoint S = S :=
-    isSelfAdjoint_iff'.1 (b.isSelfAdjoint_of_apply_eq_smul (a := fun j ↦ √(a₂ j) / √(a₁ j)) hSb)
+    isSelfAdjoint_iff'.1 (b.isSelfAdjoint_of_apply_self_eq_smul
+      (t := fun j ↦ √(a₂ j) / √(a₁ j)) hSb)
   have hP : (cfc Real.sqrt C₁).kerᗮ.starProjection (b i) = b i :=
     Submodule.starProjection_eq_self_iff.2 <| by
       rw [hker, Submodule.bot_orthogonal_eq_top]
