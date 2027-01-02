@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Pair
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 
 /-!
 # A curvature bound bounds the sectional curvatures
@@ -17,7 +18,8 @@ at a point bounds every sectional curvature there by `Λ`: subtracting from `u` 
 along `v` changes neither the curvature numerator `⟪R(u, v) v, u⟫` nor the Gram determinant, and
 for `u ⊥ v` the numerator is at most `Λ ‖u‖² ‖v‖²`. Together with the curvature bound on compact
 sets (`CovariantDerivative.exists_norm_curvatureTensor_le_of_isCompact`), this gives an upper
-sectional curvature bound on every compact set.
+sectional curvature bound on every compact set
+(`CovariantDerivative.exists_sectionalCurvature_le_of_isCompact`).
 
 Adapted from Giada Franz's formalization in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/b9607e94168ac76bbc492b94319400c8f84fddd1/ForTauCeti/Geometry/Manifold/Riemannian/Curvature/SectionalBound.lean).
@@ -26,6 +28,8 @@ Adapted from Giada Franz's formalization in
 
 * `CovariantDerivative.sectionalCurvature_le_of_norm_curvatureTensor_le`: a curvature bound at a
   point bounds the sectional curvatures there.
+* `CovariantDerivative.exists_sectionalCurvature_le_of_isCompact`: the sectional curvatures are
+  bounded above on every compact set, by a nonnegative constant.
 -/
 
 public section
@@ -72,6 +76,20 @@ theorem sectionalCurvature_le_of_norm_curvatureTensor_le
         real_inner_le_norm _ _
     _ ≤ Λ * ‖u'‖ * ‖v‖ * ‖v‖ * ‖u'‖ := mul_le_mul_of_nonneg_right (hR u' v v) (norm_nonneg _)
     _ = Λ * (‖u'‖ ^ 2 * ‖v‖ ^ 2) := by ring
+
+/-- **The sectional curvatures are bounded above on compact sets.** For a smooth metric-compatible
+connection on the tangent bundle and a compact set `K`, there is a constant `κ ≥ 0` bounding every
+sectional curvature at the points of `K`. -/
+theorem exists_sectionalCurvature_le_of_isCompact
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov)
+    {K : Set M} (hK : IsCompact K) :
+    ∃ κ, 0 ≤ κ ∧ ∀ x ∈ K, ∀ u v : TangentSpace I x, LinearIndependent ℝ ![u, v] →
+      cov.sectionalCurvature hcov x u v ≤ κ := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 2) (F := E)
+    (V := fun x : M ↦ TangentSpace I x)
+  obtain ⟨C, hC, hCK⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
+    (V := fun x : M ↦ TangentSpace I x) cov hK
+  exact ⟨C, hC, fun x hx ↦ sectionalCurvature_le_of_norm_curvatureTensor_le hcov (hCK x hx)⟩
 
 end Sectional
 
