@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.FieldTheory.IsCi.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.Adjoin
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import Mathlib.FieldTheory.PurelyInseparable.Basic
+import TauCeti.FieldTheory.Perfect
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.FieldTheory.IsCi.LangNagata
+import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.MvPolynomial.Box
 
@@ -42,6 +46,9 @@ field in `t` variables, and algebraic extensions of `C_{i+t}` fields are `C_{i+t
 * `TauCeti.IsCi.of_isFractionRing`: the field of fractions of `F[X_σ]` is `C_{i+n}`.
 * `TauCeti.IsCi.of_trdeg_le`: **the Tsen–Lang theorem**, an extension of transcendence degree at
   most `t` of a `C_i` field is `C_{i+t}`.
+* `TauCeti.isCi_of_trdeg_le_of_isSepClosed`: a perfect field of transcendence degree at most `t`
+  over a separably closed subfield is `C_t`. The separably closed field itself need not be `C₀`,
+  but its relative algebraic closure in the perfect field is algebraically closed.
 
 ## References
 
@@ -134,5 +141,15 @@ theorem IsCi.of_trdeg_le (hF : IsCi i F) (E : Type*) [Field E] [Algebra F E] {t 
   have := hs.isAlgebraic_field
   exact (((hF.of_isFractionRing s (FractionRing (MvPolynomial s F))).of_ringEquiv
     hs.1.aevalEquivField.toRingEquiv).of_isAlgebraic E).mono (by omega)
+
+/-- A perfect field `E` of transcendence degree at most `t` over a separably closed field `k` is a
+`C_t` field. The field `k` itself need not be `C₀`, since it need not be perfect. -/
+theorem isCi_of_trdeg_le_of_isSepClosed (k : Type*) [Field k] [IsSepClosed k] (E : Type*)
+    [Field E] [PerfectField E] [Algebra k E] {t : ℕ} (ht : Algebra.trdeg k E ≤ t) : IsCi t E := by
+  -- The relative algebraic closure of `k` in `E` is separably closed, as an algebraic extension
+  -- of `k`, and perfect, as `E` is, hence algebraically closed; apply Tsen–Lang over it.
+  have : IsSepClosed (algebraicClosure k E) := Algebra.IsAlgebraic.isSepClosed (F := k)
+  have h := trdeg_eq_of_isAlgebraic_base (R := k) (S := algebraicClosure k E) (A := E)
+  simpa using (isCi_zero_of_isAlgClosed (F := algebraicClosure k E)).of_trdeg_le E (h ▸ ht)
 
 end TauCeti

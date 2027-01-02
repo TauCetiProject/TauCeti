@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Algebra
+public import Mathlib.Algebra.CharP.IntermediateField
+public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
@@ -14,13 +16,15 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Expand
 import TauCeti.Algebra.Group.PowMonoidHom
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Perfect fraction fields and residue fields, simple roots and imperfect fields
 
 The fraction field of a perfect ring is perfect: `a / b = (a ^ (1 / p) / b ^ (1 / p)) ^ p`.
-The same holds for its residue fields at prime ideals.
+The same holds for its residue fields at prime ideals, and for the relative algebraic closure
+of any subfield in a perfect field, since it is integrally closed there.
 
 Over a perfect field irreducible polynomials are separable, so their roots in any domain over the
 field are simple.
@@ -40,6 +44,8 @@ perfectness of residue fields is deduced from finiteness of power classes.
 
 * `IsFractionRing.perfectRing`: the fraction field of a perfect ring is perfect.
 * `Ideal.perfectRing_residueField`: the residue field of a perfect ring at a prime ideal is perfect.
+* `algebraicClosure.perfectField`: the relative algebraic closure of a subfield in a perfect field
+  is perfect.
 * `Irreducible.nodup_aroots`: an irreducible polynomial over a perfect field has no repeated roots.
 * `Polynomial.derivative_eq_zero_iff_exists_pow_eq`: over a perfect ring of prime characteristic
   `p`, the polynomials with zero derivative are the `p`-th powers.
@@ -76,6 +82,19 @@ instance Ideal.perfectRing_residueField {R : Type*} [CommRing R] (𝔭 : Ideal R
     have : CharP (R ⧸ 𝔭) p := TauCeti.charP_of_ringHom_of_prime (Ideal.Quotient.mk 𝔭) p
     have : PerfectRing (R ⧸ 𝔭) p := (inferInstance : 𝔭.IsPrime).isRadical.perfectRing_quotient p
     exact IsFractionRing.perfectRing (R ⧸ 𝔭) p
+
+/-- The relative algebraic closure `algebraicClosure F E` of `F` in a field `E` that is perfect
+for `p` is perfect for `p`, being integrally closed in `E`. -/
+instance algebraicClosure.perfectRing (F E : Type*) [Field F] [Field E] [Algebra F E] (p : ℕ)
+    [PerfectRing E p] : PerfectRing (algebraicClosure F E) p :=
+  have : IsIntegrallyClosedIn (algebraicClosure F E) E := .of_isIntegralClosure F
+  IsIntegrallyClosedIn.perfectRing (algebraicClosure F E) E p
+
+/-- The relative algebraic closure `algebraicClosure F E` of `F` in a perfect field `E` is
+perfect. -/
+instance algebraicClosure.perfectField (F E : Type*) [Field F] [Field E] [Algebra F E]
+    [PerfectField E] : PerfectField (algebraicClosure F E) :=
+  PerfectRing.toPerfectField _ (ringExpChar E)
 
 /-- An irreducible polynomial over a perfect field has no repeated roots in any domain over that
 field. -/
