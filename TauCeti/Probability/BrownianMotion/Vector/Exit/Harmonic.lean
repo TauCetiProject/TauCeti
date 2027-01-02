@@ -20,11 +20,16 @@ import TauCeti.Topology.Compactness.SigmaCompact
 Let `W` be a Brownian motion in a finite-dimensional real inner product space `E`, let `D` be a
 bounded open set and let `f` be a function with values in a Banach space that is continuous on the
 closure of `D` and harmonic in `D`. Then the mean of `f` at the position where `x + W` leaves `D` is
-`f x`. So a solution of the Dirichlet problem in `D` is determined by its boundary values, and it is
-their mean over the exit law from `x`. No regularity of the boundary is assumed.
+`f x`. No regularity of the boundary is assumed.
 
 The exit time from `D` is `Function.hittingAfter (fun t ↦ x + W t ω) Dᶜ 0`. If `x` is outside `D`,
 it is zero almost surely, and the statement is trivial.
+
+If `E` is nontrivial, the exit time is finite almost surely. So a solution of the Dirichlet problem
+in `D` is determined by its boundary values, and for `x` in `D` its value at `x` is their mean over
+the exit law from `x`. This fails if `E` is a single point and `D` is all of `E`: the boundary is
+empty, and the path never leaves `D`. The theorem still holds in that case, but only because the
+stopped value at an infinite time is a position of the path, and the path is constantly `x`.
 
 In an open set `U` whose closure lies in `D`, the function `f` agrees with a `C²` function of
 compact support on the whole space, and Dynkin's formula shows that the mean of `f` at the time
@@ -99,7 +104,11 @@ private theorem integrable_and_integral_comp_stoppedProcess [CompleteSpace F]
 /-- **Kakutani's theorem.** Let `W` be a Brownian motion in a finite-dimensional real inner product
 space, and `D` a bounded open set. If `f` is continuous on the closure of `D` and harmonic in `D`,
 with values in a Banach space, then for every `x` the mean of `f` at the position of `x + W` at its
-first exit time from `D` is `f x`. -/
+first exit time from `D` is `f x`.
+
+If `E` is nontrivial, this time is finite almost surely, and the position is a boundary point of `D`
+for `x` in `D`. If `E` is a single point and `D` is all of `E`, the time is infinite, the stopped
+value is `x` by convention, and the statement carries no information about boundary values. -/
 theorem IsBrownian.integral_comp_stoppedValue_hittingAfter_compl_of_harmonicOnNhd [CompleteSpace F]
     (hW : IsBrownian W P) (hD : IsOpen D) (hDb : Bornology.IsBounded D)
     (hfc : ContinuousOn f (closure D)) (hf : HarmonicOnNhd f D) (x : E) :
