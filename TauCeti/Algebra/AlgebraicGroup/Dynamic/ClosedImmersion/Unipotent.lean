@@ -19,8 +19,8 @@ so descends to a cocharacter `λ_Z` of `Z` on `H ⧸ I`. The dynamic unipotent s
 `U_G(λ)`. This file records that identification as an isomorphism of coordinate Hopf algebras.
 
 Properties of dynamic unipotent subgroups therefore pass to such intersections. If `Z` is smooth
-then `Z ∩ U_G(λ)` is smooth, whatever `G` is. If `Z` is of finite type over a field then
-`Z ∩ U_G(λ)` is geometrically connected, with no smoothness assumption on `Z` or `G`. A typical
+then `Z ∩ U_G(λ)` is smooth, whatever `G` is. Over a field, `Z ∩ U_G(λ)` is
+geometrically connected, with no finiteness or smoothness assumption on `Z` or `G`. A typical
 `Z` is the centralizer of a subgroup of a torus containing the image of `λ`.
 
 ## Main declarations
@@ -32,7 +32,7 @@ then `Z ∩ U_G(λ)` is smooth, whatever `G` is. If `Z` is of finite type over a
 * `BialgHom.smoothCommHopfAlgProperty_quotient_sup_unipotentDefiningHopfIdeal`: `Z ∩ U_G(λ)` is
   smooth when `Z` is.
 * `BialgHom.geometricallyConnectedCommHopfAlgProperty_quotient_sup_unipotentDefiningHopfIdeal`:
-  if `Z` is of finite type over a field, `Z ∩ U_G(λ)` is geometrically connected.
+  over a field, `Z ∩ U_G(λ)` is geometrically connected.
 
 ## References
 
@@ -126,12 +126,11 @@ theorem smoothCommHopfAlgProperty_quotient_sup_unipotentDefiningHopfIdeal
 end CommRing
 
 /-- **`Z ∩ U_G(λ)` is geometrically connected.** Over a field, the intersection of the dynamic
-unipotent subgroup of an affine group with a closed subgroup of finite type through which the
-cocharacter factors is geometrically connected. No smoothness or reducedness is needed. -/
+unipotent subgroup of an affine group with a closed subgroup through which the cocharacter factors
+is geometrically connected. No finiteness, smoothness or reducedness is needed. -/
 theorem geometricallyConnectedCommHopfAlgProperty_quotient_sup_unipotentDefiningHopfIdeal
     {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} {I : HopfIdeal k H}
-    [Algebra.FiniteType k (H ⧸ I.toIdeal)] {l : H →ₐc[k] LaurentPolynomial k}
-    (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) :
+    {l : H →ₐc[k] LaurentPolynomial k} (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) :
     geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient H (I ⊔ l.unipotentDefiningHopfIdeal)) :=
   (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
