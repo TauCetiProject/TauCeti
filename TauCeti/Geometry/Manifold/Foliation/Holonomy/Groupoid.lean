@@ -133,13 +133,14 @@ section Transversals
 
 variable {G₀ G₁ H₀ H₁ N₀ N₁ : Type*}
   [NormedAddCommGroup G₀] [NormedSpace ℝ G₀] [TopologicalSpace H₀]
-  {J₀ : ModelWithCorners ℝ G₀ H₀} [TopologicalSpace N₀] [ChartedSpace H₀ N₀] [IsManifold J₀ 1 N₀]
+  {J₀ : ModelWithCorners ℝ G₀ H₀} [TopologicalSpace N₀] [ChartedSpace H₀ N₀]
   [NormedAddCommGroup G₁] [NormedSpace ℝ G₁] [TopologicalSpace H₁]
-  {J₁ : ModelWithCorners ℝ G₁ H₁} [TopologicalSpace N₁] [ChartedSpace H₁ N₁] [IsManifold J₁ 1 N₁]
+  {J₁ : ModelWithCorners ℝ G₁ H₁} [TopologicalSpace N₁] [ChartedSpace H₁ N₁]
 
+omit [I.Boundaryless] in
 /-- Holonomy-equivalent paths have the same holonomy germ from any map `ι₀` continuous near `z₀`
 to any `C¹` transversal `ι₁` through their endpoints, based at an interior point `z₁` of `ι₁`. -/
-theorem HolonomyEquiv.holonomyGerm_eq {N : Type*} [TopologicalSpace N]
+theorem HolonomyEquiv.holonomyGerm_eq [BoundarylessManifold I M] {N : Type*} [TopologicalSpace N]
     {ι₀ : N → M} {ι₁ : N₁ → M} {z₀ : N} {z₁ : N₁}
     {γ γ' : ℝ → M} (h : F.HolonomyEquiv γ γ') (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z)
     (hι₁ : F.IsTransversal J₁ 1 ι₁) (hz₁ : J₁.IsInteriorPoint z₁)
@@ -220,7 +221,7 @@ theorem of_isLeafwiseHomotopy {Ψ : ℝ → ℝ → M} {γ γ' : ℝ → M}
     (hΨ : F.IsLeafwiseHomotopy Ψ γ γ') : F.HolonomyEquiv γ γ' :=
   of_forall_holonomyGerm_eq hΨ.isLeafwisePath_left hΨ.isLeafwisePath_right
     hΨ.path_zero_eq.symm hΨ.path_one_eq.symm fun hι₀ hι₁ hz₀ hz₁ ↦
-    holonomyGerm_eq_of_isLeafwiseHomotopy F.one_le hΨ
+    holonomyGerm_eq_of_isLeafwiseHomotopy hΨ
       (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hz₀ hι₁ hz₁
       BoundarylessManifold.isInteriorPoint
 
@@ -266,10 +267,10 @@ theorem curveConcatIcc {γ₁ γ₁' γ₂ γ₂' : ℝ → M} (h₁ : F.Holonom
       have hγ₁₀ := curveConcatIcc_zero.symm.trans hz₀
       have hγ₂₁ := curveConcatIcc_one.symm.trans hz₂
       have hz₁' : γ₂ 0 = ι₁ z₁ := hmid.symm.trans hz₁.symm
-      rw [holonomyGerm_curveConcatIcc F.one_le h₁.isLeafwisePath_left h₂.isLeafwisePath_left
+      rw [holonomyGerm_curveConcatIcc h₁.isLeafwisePath_left h₂.isLeafwisePath_left
           (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hγ₁₀ hι₁ hz₁.symm
           BoundarylessManifold.isInteriorPoint hι₂ hz₁' hγ₂₁ BoundarylessManifold.isInteriorPoint,
-        holonomyGerm_curveConcatIcc F.one_le h₁.isLeafwisePath_right h₂.isLeafwisePath_right
+        holonomyGerm_curveConcatIcc h₁.isLeafwisePath_right h₂.isLeafwisePath_right
           (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) (h₁.zero_eq.symm.trans hγ₁₀)
           hι₁ (h₁.one_eq.symm.trans hz₁.symm) BoundarylessManifold.isInteriorPoint
           hι₂ (h₂.zero_eq.symm.trans hz₁') (h₂.one_eq.symm.trans hγ₂₁)
@@ -287,9 +288,9 @@ theorem reverse {γ γ' : ℝ → M} (h : F.HolonomyEquiv γ γ') :
     (by rw [sub_zero, h.one_eq]) (by rw [sub_self, h.zero_eq]) fun hι₁ hι₀ hz₁ hz₀ ↦ by
       rw [sub_zero] at hz₁
       rw [sub_self] at hz₀
-      have hrev := holonomyGerm_reverse_compTendsto'_holonomyGerm F.one_le h.isLeafwisePath_left
+      have hrev := holonomyGerm_reverse_compTendsto'_holonomyGerm h.isLeafwisePath_left
         hι₀ hz₀ BoundarylessManifold.isInteriorPoint hι₁ hz₁ BoundarylessManifold.isInteriorPoint
-      have hcomp := holonomyGerm_compTendsto'_holonomyGerm_reverse F.one_le h.isLeafwisePath_right
+      have hcomp := holonomyGerm_compTendsto'_holonomyGerm_reverse h.isLeafwisePath_right
         hι₀ (h.zero_eq.symm.trans hz₀) BoundarylessManifold.isInteriorPoint
         hι₁ (h.one_eq.symm.trans hz₁) BoundarylessManifold.isInteriorPoint
       rw [← h.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
@@ -303,7 +304,7 @@ theorem curveConcatIcc_const_left {γ : ℝ → M} (hγ : F.IsLeafwisePath γ) :
     F.HolonomyEquiv (TauCeti.curveConcatIcc (fun _ ↦ γ 0) γ) γ :=
   of_forall_holonomyGerm_eq ((isLeafwisePath_const F (γ 0)).curveConcatIcc hγ rfl) hγ
     curveConcatIcc_zero curveConcatIcc_one fun hι₀ hι₁ hz₀ hz₁ ↦
-    holonomyGerm_curveConcatIcc_const_left F.one_le hγ
+    holonomyGerm_curveConcatIcc_const_left hγ
       (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
       (by simpa only [curveConcatIcc_zero] using hz₀) hι₁
       (by simpa only [curveConcatIcc_one] using hz₁) BoundarylessManifold.isInteriorPoint
@@ -313,7 +314,7 @@ theorem curveConcatIcc_const_right {γ : ℝ → M} (hγ : F.IsLeafwisePath γ) 
     F.HolonomyEquiv (TauCeti.curveConcatIcc γ fun _ ↦ γ 1) γ :=
   of_forall_holonomyGerm_eq (hγ.curveConcatIcc (isLeafwisePath_const F (γ 1)) rfl) hγ
     curveConcatIcc_zero curveConcatIcc_one fun hι₀ hι₁ hz₀ hz₁ ↦
-    holonomyGerm_curveConcatIcc_const_right F.one_le hγ
+    holonomyGerm_curveConcatIcc_const_right hγ
       (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
       (by simpa only [curveConcatIcc_zero] using hz₀) hι₁
       (by simpa only [curveConcatIcc_one] using hz₁) BoundarylessManifold.isInteriorPoint
@@ -334,21 +335,21 @@ theorem curveConcatIcc_assoc {γ₁ γ₂ γ₃ : ℝ → M}
       obtain ⟨U₂, ι₂, z₂, hι₂, hz₂⟩ := F.exists_isTransversal_fin (γ₂ 1)
       have hγ₁₀ := curveConcatIcc_zero.symm.trans (curveConcatIcc_zero.symm.trans hz₀)
       have hγ₃₁ := curveConcatIcc_one.symm.trans hz₃
-      have hc1 := holonomyGerm_curveConcatIcc F.one_le (hγ₁.curveConcatIcc hγ₂ h₁₂) hγ₃
+      have hc1 := holonomyGerm_curveConcatIcc (hγ₁.curveConcatIcc hγ₂ h₁₂) hγ₃
         (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
         (curveConcatIcc_zero.trans hγ₁₀) hι₂ (curveConcatIcc_one.trans hz₂.symm)
         BoundarylessManifold.isInteriorPoint hι₃ (h₂₃.symm.trans hz₂.symm) hγ₃₁
         BoundarylessManifold.isInteriorPoint
-      have hc2 := holonomyGerm_curveConcatIcc F.one_le hγ₁ hγ₂
+      have hc2 := holonomyGerm_curveConcatIcc hγ₁ hγ₂
         (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hγ₁₀
         hι₁ hz₁.symm BoundarylessManifold.isInteriorPoint hι₂ (h₁₂.symm.trans hz₁.symm) hz₂.symm
         BoundarylessManifold.isInteriorPoint
-      have hc3 := holonomyGerm_curveConcatIcc F.one_le hγ₁ (hγ₂.curveConcatIcc hγ₃ h₂₃)
+      have hc3 := holonomyGerm_curveConcatIcc hγ₁ (hγ₂.curveConcatIcc hγ₃ h₂₃)
         (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hγ₁₀
         hι₁ hz₁.symm BoundarylessManifold.isInteriorPoint hι₃
         (curveConcatIcc_zero.trans (h₁₂.symm.trans hz₁.symm))
         (curveConcatIcc_one.trans hγ₃₁) BoundarylessManifold.isInteriorPoint
-      have hc4 := holonomyGerm_curveConcatIcc F.one_le hγ₂ hγ₃
+      have hc4 := holonomyGerm_curveConcatIcc hγ₂ hγ₃
         (Eventually.of_forall fun _ ↦ hι₁.continuous.continuousAt) (h₁₂.symm.trans hz₁.symm)
         hι₂ hz₂.symm BoundarylessManifold.isInteriorPoint hι₃ (h₂₃.symm.trans hz₂.symm) hγ₃₁
         BoundarylessManifold.isInteriorPoint
@@ -368,7 +369,7 @@ theorem curveConcatIcc_reverse {γ : ℝ → M} (hγ : F.IsLeafwisePath γ) :
     (hγ.curveConcatIcc hγ.reverse (by rw [sub_zero])) (isLeafwisePath_const F (γ 0))
     (curveConcatIcc_zero.trans hz₀) hz₀
     (curveConcatIcc_one.trans (by rw [sub_self, hz₀])) hz₀).2 ?_
-  rw [hloop, hz₀, holonomyGerm_const F.one_le hι₀ one_ne_zero z₀]
+  rw [hloop, hz₀, holonomyGerm_const hι₀ one_ne_zero z₀]
 
 /-- Traversing a reversed leafwise path followed by the path is holonomy equivalent to the
 constant path at its endpoint. -/
@@ -557,11 +558,11 @@ section Germ
 
 variable {G₀ G₁ G₂ H₀ H₁ H₂ N₀ N₁ N₂ : Type*}
   [NormedAddCommGroup G₀] [NormedSpace ℝ G₀] [TopologicalSpace H₀]
-  {J₀ : ModelWithCorners ℝ G₀ H₀} [TopologicalSpace N₀] [ChartedSpace H₀ N₀] [IsManifold J₀ 1 N₀]
+  {J₀ : ModelWithCorners ℝ G₀ H₀} [TopologicalSpace N₀] [ChartedSpace H₀ N₀]
   [NormedAddCommGroup G₁] [NormedSpace ℝ G₁] [TopologicalSpace H₁]
-  {J₁ : ModelWithCorners ℝ G₁ H₁} [TopologicalSpace N₁] [ChartedSpace H₁ N₁] [IsManifold J₁ 1 N₁]
+  {J₁ : ModelWithCorners ℝ G₁ H₁} [TopologicalSpace N₁] [ChartedSpace H₁ N₁]
   [NormedAddCommGroup G₂] [NormedSpace ℝ G₂] [TopologicalSpace H₂]
-  {J₂ : ModelWithCorners ℝ G₂ H₂} [TopologicalSpace N₂] [ChartedSpace H₂ N₂] [IsManifold J₂ 1 N₂]
+  {J₂ : ModelWithCorners ℝ G₂ H₂} [TopologicalSpace N₂] [ChartedSpace H₂ N₂]
   {ι₀ : N₀ → M} {ι₁ : N₁ → M} {ι₂ : N₂ → M} {z₀ : N₀} {z₁ : N₁} {z₂ : N₂}
 
 /-- The holonomy germ of a morphism `f : x ⟶ y` of `F.HolonomyGroupoid`, from a map `ι₀` continuous
@@ -601,7 +602,7 @@ theorem holonomyGerm_id {x : F.HolonomyGroupoid}
     holonomyGerm (𝟙 x) (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hx hι₀ hx hz₀ =
       (id : N₀ → N₀) := by
   rw [← homMk_const x, holonomyGerm_homMk, hx]
-  exact holonomyGerm_const F.one_le hι₀ one_ne_zero z₀
+  exact holonomyGerm_const hι₀ one_ne_zero z₀
 
 /-- The holonomy germ of a morphism ending at `z₁` tends to `𝓝 z₁`. -/
 theorem tendsto_holonomyGerm {x y : F.HolonomyGroupoid} (f : x ⟶ y)
@@ -623,7 +624,7 @@ theorem holonomyGerm_comp {x y z : F.HolonomyGroupoid} (f : x ⟶ y) (g : y ⟶ 
         (tendsto_holonomyGerm f h₀ hx hι₁ hy hz₁) :=
   hom_induction_on f fun γ₁ hγ₁ h₁₀ h₁₁ ↦ hom_induction_on g fun γ₂ hγ₂ h₂₀ h₂₁ ↦ by
     simp only [homMk_comp_homMk, holonomyGerm_homMk]
-    exact holonomyGerm_curveConcatIcc F.one_le hγ₁ hγ₂ h₀ (h₁₀.trans hx)
+    exact holonomyGerm_curveConcatIcc hγ₁ hγ₂ h₀ (h₁₀.trans hx)
       hι₁ (h₁₁.trans hy) hz₁ hι₂ (h₂₀.trans hy) (h₂₁.trans hz) hz₂
 
 /-- Holonomy germs separate morphisms of `F.HolonomyGroupoid` when they start on a `C¹`
@@ -670,7 +671,7 @@ most one morphism from `x` to any object `y`. -/
 theorem subsingleton_hom_of_holonomyGerm_loop_eq_id
     {G₀ H₀ N₀ : Type*}
     [NormedAddCommGroup G₀] [NormedSpace ℝ G₀] [TopologicalSpace H₀]
-    {J₀ : ModelWithCorners ℝ G₀ H₀} [TopologicalSpace N₀] [ChartedSpace H₀ N₀] [IsManifold J₀ 1 N₀]
+    {J₀ : ModelWithCorners ℝ G₀ H₀} [TopologicalSpace N₀] [ChartedSpace H₀ N₀]
     {ι₀ : N₀ → M} {z₀ : N₀} {x : F.HolonomyGroupoid}
     (hι₀ : F.IsTransversal J₀ 1 ι₀) (hx : x.as = ι₀ z₀) (hz₀ : J₀.IsInteriorPoint z₀)
     (hloop : ∀ γ : ℝ → M, F.IsLeafwisePath γ → γ 0 = x.as → γ 1 = x.as →

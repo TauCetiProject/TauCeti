@@ -27,6 +27,9 @@ compatibility of `toLax` with identity and composition (`Pseudofunctor.id_toLax`
 (`Pseudofunctor.id_comp`, `Pseudofunctor.comp_id`), together with
 pulling back bicategorical operations through a locally fully faithful pseudofunctor.
 
+The action on 2-morphisms and the comparison isomorphisms of a pseudofunctor can be replaced by
+equal ones (`Pseudofunctor.copy`), to improve definitional equalities.
+
 For a locally fully faithful pseudofunctor, local preimages preserve whiskering and coherence
 after inserting the pseudofunctor's comparison maps. These formulas supply the coherence laws
 for inverse constructions, including when the comparisons reduce to identities for a strict
@@ -50,6 +53,52 @@ lemma mapComp'_eq_of_mapComp {A B : Type*} [Bicategory A] [Bicategory B] (F : A 
     F.mapComp' g h k hk = c k hk := by
   subst hk
   exact (F.mapComp'_eq_mapComp g h).trans hc
+
+section Copy
+
+variable {A B : Type*} [Bicategory A] [Bicategory B] (F : A ⥤ᵖ B)
+  (map₂ : ∀ {a b : A} {f g : a ⟶ b}, (f ⟶ g) → (F.map f ⟶ F.map g))
+  (mapId : ∀ a, F.map (𝟙 a) ≅ 𝟙 (F.obj a))
+  (mapComp : ∀ {a b c : A} (f : a ⟶ b) (g : b ⟶ c), F.map (f ≫ g) ≅ F.map f ≫ F.map g)
+  (h₂ : ∀ {a b : A} {f g : a ⟶ b} (η : f ⟶ g), map₂ η = F.map₂ η)
+  (hId : ∀ a, mapId a = F.mapId a)
+  (hComp : ∀ {a b c : A} (f : a ⟶ b) (g : b ⟶ c), mapComp f g = F.mapComp f g)
+
+/-- A copy of a pseudofunctor in which the action on 2-morphisms and the comparison isomorphisms for
+identities and composition are replaced by given ones, equal to them. It is useful to fix
+definitional equalities. -/
+-- The body is exposed so that the two pseudofunctors have the same values by definition.
+@[expose, simps! map₂ mapId mapComp]
+def copy : A ⥤ᵖ B where
+  toPrefunctor := F.toPrefunctor
+  map₂ := map₂
+  mapId := mapId
+  mapComp := mapComp
+  map₂_id f := (h₂ _).trans (F.map₂_id f)
+  map₂_comp η θ := by simp only [h₂]; exact F.map₂_comp η θ
+  map₂_whisker_left f _ _ η := by simp only [h₂, hComp]; exact F.map₂_whisker_left f η
+  map₂_whisker_right η h := by simp only [h₂, hComp]; exact F.map₂_whisker_right η h
+  map₂_associator f g h := by simp only [h₂, hComp]; exact F.map₂_associator f g h
+  map₂_left_unitor f := by simp only [h₂, hComp, hId]; exact F.map₂_left_unitor f
+  map₂_right_unitor f := by simp only [h₂, hComp, hId]; exact F.map₂_right_unitor f
+
+@[simp]
+theorem copy_obj (a : A) : (F.copy map₂ mapId mapComp h₂ hId hComp).obj a = F.obj a :=
+  rfl
+
+@[simp]
+theorem copy_map {a b : A} (f : a ⟶ b) :
+    (F.copy map₂ mapId mapComp h₂ hId hComp).map f = F.map f :=
+  rfl
+
+/-- A copy of a pseudofunctor is equal to it. -/
+theorem copy_eq : F.copy map₂ mapId mapComp h₂ hId hComp = F := by
+  obtain rfl : @map₂ = @F.map₂ := by funext a b f g η; exact h₂ η
+  obtain rfl : mapId = F.mapId := funext hId
+  obtain rfl : @mapComp = @F.mapComp := by funext a b c f g; exact hComp f g
+  rfl
+
+end Copy
 
 /-- Composition of pseudofunctors is associative, including the comparison isomorphisms. -/
 theorem comp_assoc

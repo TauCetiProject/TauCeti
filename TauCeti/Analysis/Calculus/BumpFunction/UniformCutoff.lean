@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
@@ -23,11 +24,16 @@ The cutoff is a sum of integer translates of one bump function, in coordinates r
 of order `ε⁻¹`: those translates that do not vanish near `A`. Boundedly many of them are nonzero
 near a given point, whatever `A` is, and all the translates together sum to `1`.
 
+`Set.exists_contDiff_cutoff_thickening` bounds only the first derivative, but by the explicit
+constant `4 / δ`, which does not depend on the space. This cutoff is the mollification of a
+Lipschitz function of the distance to `A`.
+
 ## Main statements
 
 * `TauCeti.exists_forall_contDiff_cutoff_scale`: the cutoffs at scale `ε`.
 * `Bornology.IsBounded.exists_forall_contDiff_cutoff_thickening`: the uniform cutoff at a fixed
   scale.
+* `Set.exists_contDiff_cutoff_thickening`: a cutoff with first derivative at most `4 / δ`.
 
 ## References
 
@@ -186,3 +192,65 @@ theorem Bornology.IsBounded.exists_forall_contDiff_cutoff_thickening {E : Type*}
       ((hK.subset hAK).thickening.subset hχs)
   · exact Finset.single_le_sum (f := fun k ↦ δ⁻¹ ^ k * D) (fun k _ ↦ by positivity)
       (Finset.mem_range.2 (Nat.lt_succ_of_le hj))
+
+open MeasureTheory
+open scoped Convolution NNReal
+
+/-- **Cutoffs at distance `δ`.** For every set `A` in a finite-dimensional real normed space and
+every `δ > 0` there is a smooth function with values in `[0, 1]` which is equal to `1` on `A`, has
+topological support in the open `δ`-neighbourhood of `A`, and has derivative of norm at most
+`4 / δ`. -/
+theorem Set.exists_contDiff_cutoff_thickening {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] (A : Set E) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ χ : E → ℝ, ContDiff ℝ ∞ χ ∧ (∀ x, χ x ∈ Icc 0 1) ∧ EqOn χ 1 A ∧
+      tsupport χ ⊆ thickening δ A ∧ ∀ x, ‖fderiv ℝ χ x‖ ≤ 4 / δ := by
+  rcases A.eq_empty_or_nonempty with rfl | hA
+  · exact ⟨0, contDiff_const, by simp, by simp, by simp, fun x => by
+      simpa using (by positivity : 0 ≤ 4 / δ)⟩
+  let _ : MeasurableSpace E := borel E
+  have _ : BorelSpace E := ⟨rfl⟩
+  let μ : Measure E := Measure.addHaar
+  let φ : ContDiffBump (0 : E) := ⟨δ / 8, δ / 4, by positivity, by linarith⟩
+  have hφ : φ.rOut = δ / 4 := rfl
+  -- `h` is `1` at distance at most `δ / 4` from `A` and `0` at distance at least `δ / 2`.
+  let h : E → ℝ := fun x => max 0 (min 1 (2 - 4 / δ * infDist x A))
+  have hL : LipschitzWith (4 / δ).toNNReal h := by
+    refine ((LipschitzWith.of_dist_le_mul fun x y => ?_).const_min 1).const_max 0
+    rw [Real.coe_toNNReal _ (by positivity), Real.dist_eq, sub_sub_sub_cancel_left, ← mul_sub,
+      abs_mul, abs_of_pos (by positivity), ← Real.dist_eq, dist_comm]
+    gcongr
+    simpa using (lipschitz_infDist_pt A).dist_le_mul x y
+  have hh (x : E) : h x ∈ Icc (0 : ℝ) 1 :=
+    ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
+  have hnear {x : E} (hx : infDist x A ≤ δ / 4) : h x = 1 := by
+    have : 4 / δ * infDist x A ≤ 1 := by
+      calc 4 / δ * infDist x A ≤ 4 / δ * (δ / 4) := by gcongr
+        _ = 1 := by field_simp
+    simp only [h]
+    rw [min_eq_left (by linarith), max_eq_right zero_le_one]
+  have hfar {x : E} (hx : δ / 2 ≤ infDist x A) : h x = 0 := by
+    have : 2 ≤ 4 / δ * infDist x A := by
+      calc (2 : ℝ) = 4 / δ * (δ / 2) := by field_simp; norm_num
+        _ ≤ 4 / δ * infDist x A := by gcongr
+    exact max_eq_left ((min_le_right _ _).trans (by linarith))
+  refine ⟨φ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] h,
+    φ.contDiff_normed_convolution hL.continuous.locallyIntegrable,
+    fun x => φ.normed_convolution_mem_Icc hL.continuous.locallyIntegrable
+      (ae_of_all _ hh) x, fun x hx => ?_, fun x hx => ?_, fun x => ?_⟩
+  · rw [φ.normed_convolution_eq_right (g := h) (x₀ := x) fun y hy => ?_]
+    · exact hnear (by rw [infDist_zero_of_mem hx]; positivity)
+    · rw [hφ] at hy
+      have hy' : infDist y A ≤ δ / 4 := (infDist_le_dist_of_mem hx).trans (mem_ball.1 hy).le
+      rw [hnear hy', hnear (by rw [infDist_zero_of_mem hx]; positivity)]
+  · have hs : tsupport h ⊆ {y | infDist y A ≤ δ / 2} :=
+      closure_minimal (fun y hy => by_contra fun hn => hy (hfar (not_le.1 hn).le))
+        (isClosed_le (continuous_infDist_pt A) continuous_const)
+    have hx' := φ.tsupport_normed_convolution_subset_cthickening hx
+    rw [hφ] at hx'
+    obtain ⟨y, hy, hxy⟩ := mem_thickening_iff.1
+      (cthickening_subset_thickening' (by positivity) (by linarith : δ / 4 < 3 * δ / 8) _ hx')
+    refine (mem_thickening_iff_infDist_lt hA).2 ?_
+    have hyA : infDist y A ≤ δ / 2 := hs hy
+    linarith [infDist_le_infDist_add_dist (s := A) (x := x) (y := y)]
+  · simpa [Real.coe_toNNReal _ (by positivity : 0 ≤ 4 / δ)] using
+      norm_fderiv_le_of_lipschitz ℝ (hL.normed_convolution φ (μ := μ)) (x₀ := x)

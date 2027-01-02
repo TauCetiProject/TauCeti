@@ -39,6 +39,8 @@ The block upper triangular endomorphism `Module.End.blockTriangular a b x` of `V
 
 * `Module.End.invtRestrict g hW`, `Module.End.invtQuot g hW`: the endomorphisms that `g` induces on
   a `g`-invariant submodule `W` and on `M ⧸ W`.
+* `AlgHom.invtQuot ρ hW`: the action of an algebra on `M ⧸ W` induced by an action `ρ` on `M` which
+  leaves `W` invariant.
 * `Module.End.invtSubmoduleEquiv e he`: bijection between `g₁.invtSubmodule` and
   `g₂.invtSubmodule` induced by an intertwining semilinear equivalence `e`.
 
@@ -160,6 +162,32 @@ theorem Module.End.invtQuot_def {W : Submodule R M} (hW : W ∈ g.invtSubmodule)
 @[simp]
 theorem Module.End.invtQuot_mk {W : Submodule R M} (hW : W ∈ g.invtSubmodule) (x : M) :
     g.invtQuot hW (Submodule.Quotient.mk x) = Submodule.Quotient.mk (g x) :=
+  (rfl)
+
+/-- The endomorphism of `M ⧸ W` induced by `g` is zero if and only if `g` maps into `W`. -/
+theorem Module.End.invtQuot_eq_zero_iff {W : Submodule R M} (hW : W ∈ g.invtSubmodule) :
+    g.invtQuot hW = 0 ↔ LinearMap.range g ≤ W := by
+  rw [LinearMap.range_le_iff_comap, LinearMap.ext_iff, Submodule.eq_top_iff',
+    (Submodule.Quotient.mk_surjective W).forall]
+  simp
+
+/-- The action on `M ⧸ W` induced by an action `ρ` of an algebra `D` on `M`, for a submodule `W`
+which is invariant under `ρ`. -/
+def AlgHom.invtQuot {S D : Type*} [CommSemiring S] [Semiring D] [Algebra S D] [SMul S R]
+    [Module S M] [SMulCommClass R S M] [IsScalarTower S R M] (ρ : D →ₐ[S] Module.End R M)
+    {W : Submodule R M} (hW : ∀ d, W ∈ (ρ d).invtSubmodule) : D →ₐ[S] Module.End R (M ⧸ W) :=
+  .ofLinearMap
+    { toFun d := (ρ d).invtQuot (hW d)
+      map_add' x y := by ext; simp
+      map_smul' r x := by ext; simp }
+    (by ext; simp) (fun x y ↦ by ext; simp)
+
+/-- An element `d` acts on `M ⧸ W` through the endomorphism induced by `ρ d`. -/
+@[simp]
+theorem AlgHom.invtQuot_apply {S D : Type*} [CommSemiring S] [Semiring D] [Algebra S D] [SMul S R]
+    [Module S M] [SMulCommClass R S M] [IsScalarTower S R M] (ρ : D →ₐ[S] Module.End R M)
+    {W : Submodule R M} (hW : ∀ d, W ∈ (ρ d).invtSubmodule) (d : D) :
+    ρ.invtQuot hW d = (ρ d).invtQuot (hW d) :=
   (rfl)
 
 /-- An Artinian submodule invariant under `f`, such as a finite-dimensional subspace, is invariant

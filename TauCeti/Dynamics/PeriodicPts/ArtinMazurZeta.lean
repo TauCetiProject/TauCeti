@@ -24,8 +24,12 @@ into `PowerSeries.exp ℚ`. Thus `ζ_f` has constant coefficient one
 (`Function.constantCoeff_artinMazurZeta`), and it is characterized by its formal logarithm
 `∑ₙ Nₙ tⁿ / n` (`Function.logOf_artinMazurZeta`, together with `PowerSeries.logOf_inj`): the
 numbers `Nₙ` are recovered from `ζ_f`, and identities of zeta functions are proved by comparing
-logarithms. Over `ℂ`, when the `Nₙ` grow at most exponentially, this series is the Taylor expansion
-of the analytic zeta function of Artin and Mazur.
+logarithms.
+
+In equation (9) of Baake, Roberts and Weiss only the isolated fixed points of the iterates are
+counted. That series is equal to `ζ_f` if, for every `n ≥ 1`, the set of fixed points of `fⁿ` is
+finite and all its points are isolated in it. If the `Nₙ` grow at most exponentially, `ζ_f` has over
+`ℂ` a positive radius of convergence.
 
 ## Main definitions
 

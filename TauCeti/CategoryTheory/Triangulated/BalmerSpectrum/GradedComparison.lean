@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.Comparison
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.GradedCentralRing
 public import TauCeti.RingTheory.Spectrum.Homogeneous.DegreeZero
+import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Commutativity
 import TauCeti.CategoryTheory.Triangulated.ThickTensor.InvertibleCone
 
 /-!
@@ -25,7 +26,8 @@ shifts of the unit its target is the homogeneous spectrum of the graded endomorp
 unit. Families with more parameters, such as shifts together with twists by several invertible
 objects, give the multi-graded comparison maps of Balmer and Gallauer. The degree-zero part of the
 graded comparison map is the comparison map `TauCeti.Spc.comparisonMap` to the prime spectrum of the
-central ring `End (𝟙_ C)`.
+central ring `End (𝟙_ C)`. For an integer grading with a homogeneous unit of nonzero degree,
+periodicity makes the graded map a homeomorphism exactly when the ordinary map is.
 
 The preimage of the zero locus of a homogeneous element `f` is the support of the cone of `f`, so
 the graded comparison map is continuous and spectral. It is natural for monoidal triangle functors.
@@ -46,6 +48,12 @@ points in the image are two-sided ideals.
 * `TauCeti.Spc.continuous_gradedComparisonMap` and `TauCeti.Spc.isSpectralMap_gradedComparisonMap`;
 * `TauCeti.Spc.gradedComparisonMap_comap`: naturality;
 * `TauCeti.Spc.comap_comapZero_gradedComparisonMap`: the part of degree zero;
+* `TauCeti.Spc.isHomeomorph_gradedComparisonMap_iff`: comparison when restriction to degree zero
+  is a homeomorphism;
+* `TauCeti.Spc.isHomeomorph_gradedComparisonMap_iff_of_periodic`: the criterion for an abelian
+  group grading with periods in every supported direction;
+* `TauCeti.Spc.isHomeomorph_gradedComparisonMap_iff_of_unit`: for integer gradings a single
+  homogeneous unit of nonzero degree suffices;
 * `TauCeti.Spc.isIso_iff_forall_notMem_gradedComparisonMap`: detection of isomorphisms.
 
 ## References
@@ -222,6 +230,45 @@ theorem comap_comapZero_gradedComparisonMap (P : Spc C) :
       (gradedComparisonMap φ P).comapZero = comparisonMap P := by
   ext r
   simp [scalarRingHom_apply, MorphismProperty.cancel_right_of_respectsIso]
+
+/-- If restriction to degree zero is a homeomorphism on the homogeneous spectrum, the graded
+comparison map is a homeomorphism exactly when the ordinary comparison map is. -/
+theorem isHomeomorph_gradedComparisonMap_iff
+    (h₀ : IsHomeomorph (HomogeneousSpectrum.comapZero (𝒜 := grading φ))) :
+    IsHomeomorph (gradedComparisonMap φ) ↔ IsHomeomorph (comparisonMap (C := C)) := by
+  have h := (PrimeSpectrum.isHomeomorph_comap_of_bijective
+    (f := (gradeZeroRingEquiv φ : End (𝟙_ C) →+* grading φ 0))
+    (gradeZeroRingEquiv φ).bijective).comp h₀
+  let e := h.homeomorph
+  have he : e ∘ gradedComparisonMap φ = comparisonMap :=
+    funext (comap_comapZero_gradedComparisonMap φ)
+  rw [← he]
+  refine ⟨fun hg ↦ e.isHomeomorph.comp hg, fun hc ↦ ?_⟩
+  simpa only [← Function.comp_assoc, Homeomorph.symm_comp_self, Function.id_comp] using
+    e.symm.isHomeomorph.comp hc
+
+/-- For an abelian group grading, suppose every degree with a nonzero component has a
+positive multiple supporting a unit. Then the graded comparison map is a homeomorphism
+exactly when the ordinary comparison map is. -/
+theorem isHomeomorph_gradedComparisonMap_iff_of_periodic
+    {G : Type*} [AddCommGroup G] [DecidableEq G] (ψ : Discrete G ⥤ C) [ψ.Monoidal]
+    (h : ∀ i, (∀ x ∈ grading ψ i, x = 0) ∨
+      ∃ n : ℕ, n ≠ 0 ∧ n • i ∈ homogeneousUnitDegrees (grading ψ)) :
+    IsHomeomorph (gradedComparisonMap ψ) ↔ IsHomeomorph (comparisonMap (C := C)) :=
+  isHomeomorph_gradedComparisonMap_iff ψ (HomogeneousSpectrum.isHomeomorph_comapZero h)
+
+/-- For an integer-graded central ring with a homogeneous unit of nonzero degree, the
+graded comparison map is a homeomorphism exactly when the ordinary comparison map is.
+For shifts of the tensor unit, the forward implication generalizes the two-periodic case of
+Barthel–Castellana–Heard–Naumann–Pol, *Quillen stratification in equivariant homotopy theory*,
+Remark 2.6 (arXiv:2301.02212). Here the odd components need not vanish. -/
+theorem isHomeomorph_gradedComparisonMap_iff_of_unit
+    {ψ : Discrete ℤ ⥤ C} [ψ.Monoidal]
+    {d : ℤ} (hd : d ≠ 0) (β : (GradedCentralRing ψ)ˣ)
+    (hβ : (β : GradedCentralRing ψ) ∈ grading ψ d) :
+    IsHomeomorph (gradedComparisonMap ψ) ↔ IsHomeomorph (comparisonMap (C := C)) :=
+  isHomeomorph_gradedComparisonMap_iff ψ
+    (HomogeneousSpectrum.isHomeomorph_comapZero_of_unit hd β hβ)
 
 /-! ### Detection of isomorphisms -/
 

@@ -74,7 +74,7 @@ theorem lie_integralCharacter {n n' : Γ} (hn : n ∈ d.monoid) (hn₀ : n ≠ 0
   rw [lie_single_single]
   congr 1
   apply Subtype.ext
-  exact bracketCharacter_intCast R ρ n n' m m'
+  exact bracketCharacter_ringHom_comp (Int.castRingHom R) ρ n n' m m'
 
 private theorem lie_mem_wallLine {n n' : Γ} {m m' : Λ →+ ℤ} {x y : tropicalVertexLieAlgebra R d ρ}
     (hx : x ∈ wallLine d ρ n m) (hy : y ∈ wallLine d ρ n' m') :

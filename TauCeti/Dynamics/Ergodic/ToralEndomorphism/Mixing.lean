@@ -41,7 +41,8 @@ sets give strong mixing (`TauCeti.mixingAlong_iterateMulAct_toralEndomorphism`,
 ## Main results
 
 * `TauCeti.tendsto_inner_compMeasurePreserving_iterate_toralEndomorphism`: correlations of `L²`
-  functions under an ergodic toral endomorphism converge to the product of the means.
+  functions under an ergodic toral endomorphism converge to the product of the conjugate of the
+  first mean and the second mean (the inner product is conjugate linear in the first argument).
 * `TauCeti.mixingAlong_iterateMulAct_toralEndomorphism`,
   `TauCeti.isMixingOfOrder_one_toralEndomorphism`: an ergodic toral endomorphism is strongly
   mixing.
@@ -50,8 +51,9 @@ sets give strong mixing (`TauCeti.mixingAlong_iterateMulAct_toralEndomorphism`,
 
 * P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
   1982, Chapter 1, §1.7 (mixing: an ergodic endomorphism of a compact abelian group is strongly
-  mixing). We follow its argument: the Fourier coefficients along an infinite frequency orbit
-  leave every finite set, and the convergence passes from the characters to all of `L²`.
+  mixing). We follow its argument: the frequencies along an infinite orbit leave every finite set,
+  so the Fourier coefficients at them tend to `0`, and the convergence passes from the characters to
+  all of `L²`.
 * M. Einsiedler and T. Ward, *Ergodic Theory with a view towards Number Theory*, Graduate Texts in
   Mathematics 259, Springer, 2011, Chapter 2, §2.7 (strong mixing, and its verification on a
   dense set of functions).
@@ -94,8 +96,8 @@ theorem compMeasurePreserving_iterate_toralEndomorphism_mFourierLp
 /-- **Correlations with a monomial.** If the toral endomorphism `T` of `A` preserves the product
 of the Haar probabilities on the circle factors and every nonzero frequency has an infinite orbit
 under `n ↦ Aᵀ *ᵥ n`, then `⟪f, mFourier m ∘ T^[k]⟫ → ⟪f, 1⟫ ⟪1, mFourier m⟫` for `f ∈ L²`: for
-`m ≠ 0` the left side is the coefficient of `f` along the monomials at the frequencies
-`(Aᵀ *ᵥ ·)^[k] m`, which leave every finite set. -/
+`m ≠ 0` the left side is the conjugate of the Fourier coefficient of `f` at the frequency
+`(Aᵀ *ᵥ ·)^[k] m`, and these frequencies leave every finite set. -/
 theorem tendsto_inner_compMeasurePreserving_iterate_toralEndomorphism_mFourierLp
     (hT : MeasurePreserving (toralEndomorphism A) (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle)
       (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle))

@@ -62,8 +62,7 @@ private theorem isDevelopment_bot (hO : IsHalfSpaceDomain t₀ O) (hU : e.IsSolu
     futureDomainOfDependence_futureDomainOfDependence hS₀⟩
   refine Subset.antisymm (fun p hp ↦ causalPast_inter_singleton_prod_subset hO.subset hS₀ hp.1
     ⟨self_mem_causalPast.2 (futureDomainOfDependence_subset hp.1), hp.2⟩) fun p hp ↦
-      ⟨mem_futureDomainOfDependence.2 ⟨hSO hp, fun J x hx _ ↦ ⟨p.1, hx.isGreatest.1, ?_⟩⟩, hS₀ hp⟩
-  rwa [hx.apply_fst]
+      ⟨inter_subset_futureDomainOfDependence ⟨hSO hp, hp⟩, hS₀ hp⟩
 
 /-- Let the data on `S` be periodic. Then the domain of dependence of `{t₀} × S` in the domain `O`
 of a solution `U` with these data is invariant under the periods, and `U` is periodic on it: the

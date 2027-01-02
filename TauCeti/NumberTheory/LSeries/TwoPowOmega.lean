@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
 public import TauCeti.NumberTheory.LSeries.Moebius
 import Mathlib.NumberTheory.LSeries.Convolution
 import Mathlib.NumberTheory.LSeries.Dirichlet
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.EulerProduct
 

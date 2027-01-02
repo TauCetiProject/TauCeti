@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.SimpleModules
-public import TauCeti.RingTheory.CompositionSeries.Multiplicity
+public import TauCeti.RingTheory.CompositionSeries.Multiplicity.Basic
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.RepresentationTheory.AsAlgebraHom

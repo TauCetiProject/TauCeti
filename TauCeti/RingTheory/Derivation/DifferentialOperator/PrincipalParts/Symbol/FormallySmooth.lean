@@ -236,6 +236,15 @@ theorem ofSymmetricPower_kerTransitionEquiv_symm [Algebra.FormallySmooth R A] {m
     ofSymmetricPower R A M (m + 1) ((kerTransitionEquiv R A M m).symm z) = z := by
   simp [kerTransitionEquiv]
 
+@[simp]
+theorem kerTransitionEquiv_symm_ofSymmetricPower [Algebra.FormallySmooth R A] {m : ℕ}
+    (t : M ⊗[A] Sym[A]^(m + 1)(Ω[A⁄R])) :
+    (kerTransitionEquiv R A M m).symm
+      ⟨ofSymmetricPower R A M (m + 1) t, by simp⟩ = t := by
+  apply (kerTransitionEquiv R A M m).injective
+  ext
+  simp
+
 /-- Principal parts of a projective module over a formally smooth algebra are projective. -/
 instance instProjective [Algebra.FormallySmooth R A] [Module.Projective A M] (m : ℕ) :
     Module.Projective A (PrincipalParts R A M m) := by

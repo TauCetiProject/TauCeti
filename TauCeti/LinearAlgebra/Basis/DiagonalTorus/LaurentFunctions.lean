@@ -27,7 +27,7 @@ identity between two Laurent expansions into an identity between their coefficie
 mechanism by which a weight is read off an expansion, and it is why the weight spaces of a
 rational representation of `GL n k` are what they are; the restriction of a rational function to
 the diagonal torus, which is where that argument starts, is in
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LaurentFunctions`.
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Laurent.Functions`.
 
 The value ring is a commutative ring throughout, except where separating characters forces an
 infinite field: over `𝔽₂` the torus has a single point and all characters coincide.
@@ -42,6 +42,8 @@ infinite field: over `𝔽₂` the torus has a single point and all characters c
 
 * `TauCeti.linearIndependent_weightCharHom`: over an infinite field the characters of the split
   torus are linearly independent, so a Laurent expansion determines its coefficients.
+* `MvPolynomial.linearCombination_weightCharHom_mapDomain`: the Laurent expansion of a polynomial in
+  the coordinates has the coefficients of the polynomial.
 
 ## References
 
@@ -165,6 +167,19 @@ variable {κ}
 theorem weightCharHom_mem_laurentFunctions (μ : κ → ℤ) :
     ⇑(weightCharHom R μ) ∈ laurentFunctions R κ :=
   coe_weightCharHom_mem_charSpan R μ
+
+/-- The value of a polynomial `P` at the coordinates of `t` is the combination of the characters
+`t ↦ t ^ d`, for the monomials `d` of `P`, with the coefficients of `P`. -/
+theorem _root_.MvPolynomial.linearCombination_weightCharHom_mapDomain {R : Type*} [CommRing R]
+    {κ : Type*} [Fintype κ] (P : MvPolynomial κ R) :
+    Finsupp.linearCombination R (fun l ↦ ⇑(weightCharHom R l))
+        (Finsupp.mapDomain (fun (d : κ →₀ ℕ) i ↦ (d i : ℤ)) P.coeff) =
+      fun t ↦ MvPolynomial.eval (fun i ↦ (t i : R)) P := by
+  ext t
+  rw [Finsupp.linearCombination_mapDomain, Finsupp.linearCombination_apply, Finsupp.sum,
+    Finset.sum_apply, MvPolynomial.eval_eq']
+  refine Finset.sum_congr rfl fun d _ ↦ ?_
+  simp [weightCharHom_apply, weightChar_apply, torusCharacter_def]
 
 end WeightCharHom
 

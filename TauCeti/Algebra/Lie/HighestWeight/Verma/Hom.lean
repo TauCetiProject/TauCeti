@@ -140,8 +140,8 @@ theorem _root_.LieModuleHom.lie_ι_map_symm_universalEnvelopingEquivVermaModule
     rw [← universalEnvelopingEquivVermaModule_apply, LinearEquiv.apply_symm_apply]
   -- `n⁻` is stable under `ad x`, so `⁅ι x, a⁆` is the image of some `a'` in `U(n⁻)`.
   obtain ⟨a', ha'⟩ := (mem_envelopingSubalgebra_iff K).mp (lie_ι_mem_envelopingSubalgebra K
-    (fun y hy ↦ (mem_negativeNilradical H b _).mpr (LieSubmodule.lie_mem _ (x := x)
-      ((mem_negativeNilradical H b _).mp hy))) ((mem_envelopingSubalgebra_iff K).mpr ⟨a, rfl⟩))
+    (fun _ ↦ lie_mem_negativeNilradical_of_mem_cartan H b x.property)
+    ((mem_envelopingSubalgebra_iff K).mpr ⟨a, rfl⟩))
   -- Both sides act on `v_lam` by `(mu - lam)(x)` times `φ(v_mu)`, and `U(n⁻)` acts freely on it.
   suffices h : a' = (mu - lam) x • a by rw [← ha', h, map_smul]
   apply (universalEnvelopingEquivVermaModule b lam).injective

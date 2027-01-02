@@ -26,8 +26,17 @@ origin in this way gives a measure carried by a disc, which is how the compact m
 
 Additional mass at `a`, even infinite, does not change the integrals of functions vanishing at `a`.
 
+The integral of `f` against `δₐ` is `f(a)` as soon as `f` is almost everywhere strongly measurable
+for `δₐ`; Mathlib's `MeasureTheory.integral_dirac` needs measurable singletons in the domain and
+`MeasureTheory.integral_dirac'` a strongly measurable `f`. An integral against the image of `μ`
+under `g` with an additional unit mass at `a` is therefore `∫ f(g x) dμ + f(a)`.
+
 ## Main results
 
+* `MeasureTheory.AEStronglyMeasurable.integral_dirac`: `∫ f dδₐ = f(a)`.
+* `MeasureTheory.Integrable.integral_map_add_dirac`: `∫ f d(g_* μ + δₐ) = ∫ f(g x) dμ + f(a)`, and
+  `MeasurableEmbedding.integrable_map_add_dirac_iff`: `f` is integrable for `g_* μ + δₐ` if and only
+  if `f ∘ g` is integrable for `μ`.
 * `MeasureTheory.StronglyMeasurable.integral_finsetSum_smul_dirac`:
   `∫ f d(∑ i ∈ s, cᵢ δ_{xᵢ}) = ∑ i ∈ s, cᵢ f(xᵢ)` for a strongly measurable `f`.
 * `TauCeti.integral_add_smul_dirac_of_eq_zero` and
@@ -51,6 +60,38 @@ public section
 
 open MeasureTheory Set
 open scoped ENNReal NNReal
+
+namespace MeasureTheory
+
+variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure α} {g : α → β} {a : β} {f : β → E}
+
+/-- The integral of `f` against the unit mass at `a` is `f a`, for `f` almost everywhere strongly
+measurable. Singletons need not be measurable. -/
+theorem AEStronglyMeasurable.integral_dirac (hf : AEStronglyMeasurable f (Measure.dirac a)) :
+    ∫ y, f y ∂Measure.dirac a = f a := by
+  borelize E
+  exact integral_eq_const (ae_eq_dirac₀ hf.aemeasurable (measurableSet_singleton _))
+
+/-- Integrals against the image of `μ` under `g` with an additional unit mass at `a`:
+`∫ f d(g_* μ + δₐ) = ∫ f(g x) dμ + f(a)`. -/
+theorem Integrable.integral_map_add_dirac (hf : Integrable f (μ.map g + Measure.dirac a))
+    (hg : AEMeasurable g μ) :
+    ∫ y, f y ∂(μ.map g + Measure.dirac a) = ∫ x, f (g x) ∂μ + f a := by
+  rw [integral_add_measure hf.left_of_add_measure hf.right_of_add_measure,
+    hf.right_of_add_measure.aestronglyMeasurable.integral_dirac,
+    integral_map hg hf.left_of_add_measure.aestronglyMeasurable]
+
+end MeasureTheory
+
+/-- A function is integrable for the image of `μ` under a measurable embedding `g` with an
+additional unit mass at `a` if and only if its composition with `g` is integrable for `μ`. -/
+theorem MeasurableEmbedding.integrable_map_add_dirac_iff {α β E : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSingletonClass β] [NormedAddCommGroup E] {μ : Measure α}
+    {g : α → β} (hg : MeasurableEmbedding g) {a : β} {f : β → E} :
+    Integrable f (μ.map g + Measure.dirac a) ↔ Integrable (fun x ↦ f (g x)) μ := by
+  rw [integrable_add_measure, hg.integrable_map_iff, Function.comp_def]
+  exact and_iff_left (integrable_dirac (by simp))
 
 namespace TauCeti
 

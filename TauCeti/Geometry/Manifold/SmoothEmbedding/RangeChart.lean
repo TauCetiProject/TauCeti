@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.Boundary.HalfSpaceChart
-import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 
@@ -17,9 +16,11 @@ import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 Let `s` be a subset of a manifold `M` without boundary. Suppose that `s` is a charted space for a
 model with corners `J`, and that each of its charts is the restriction
 `OpenPartialHomeomorph.rangeChart` of an ambient chart `e` which reads `s` in the range of `J`,
-where `e` and its inverse are `C^m`. The inclusion `s → M` is then a `C^m` embedding
+where `e` and its inverse are `C^m`. Suppose also that the model vector spaces of `J` and of `M` are
+linearly homeomorphic. The inclusion `s → M` is then a `C^m` embedding
 (`TauCeti.isSmoothEmbedding_subtypeVal_of_forall_mem_atlas_rangeChart`), also at the points of the
-boundary and the corners of `s`: in the charts `e.rangeChart` and `e` it is the identity.
+boundary and the corners of `s`: in the charts `e.rangeChart` and `e` it is the identity, up to this
+linear homeomorphism.
 
 For the half-space model this is the statement for regular domains
 (`TauCeti.isSmoothEmbedding_subtypeVal_of_forall_mem_atlas_halfSpaceChart`), such as regular
@@ -28,7 +29,8 @@ sublevels and regular bands.
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
-  Springer, 2013, Proposition 5.46 (regular domains are embedded with codimension zero).
+  Springer, 2013, Chapter 5, section "Submanifolds with Boundary" (regular domains, defined there as
+  properly embedded submanifolds with boundary of codimension zero).
 -/
 
 public section

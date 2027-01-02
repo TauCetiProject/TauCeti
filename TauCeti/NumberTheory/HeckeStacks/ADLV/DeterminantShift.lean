@@ -60,7 +60,7 @@ public section
 
 namespace TauCeti.ADLV
 
-open Matrix
+open _root_.Matrix
 open scoped MatrixGroups Pointwise
 
 variable {K : Type*} [Field K] {h : ℕ} [NeZero h]

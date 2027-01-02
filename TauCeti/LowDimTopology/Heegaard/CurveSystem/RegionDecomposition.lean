@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.CurveSystem.Regions
-public import TauCeti.Topology.Connected.ComponentFamily
+public import TauCeti.Topology.Connected.Component.Family
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.ArcNeighborhood
 import TauCeti.Geometry.Manifold.LocallyContractible
 import TauCeti.LowDimTopology.Heegaard.Periodic.Lattice

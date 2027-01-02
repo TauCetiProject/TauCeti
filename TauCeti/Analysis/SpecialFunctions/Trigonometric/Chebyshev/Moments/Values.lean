@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogonality
-public import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CosPow
+public import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Cos.Pow
 
 /-!
 # The moments of the Chebyshev weight

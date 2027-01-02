@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.HasLaw
-public import TauCeti.Analysis.Fourier.ExpCos
+public import TauCeti.Analysis.Fourier.Exp.Cos
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 

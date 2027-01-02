@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
-import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.BasepointChange
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
 /-!
@@ -25,10 +24,9 @@ of Whitehead's theorem.
 The proof rests on the invariance of the homotopy-group condition under homotopy. Let
 `H : X ⊗ Δ[1] ⟶ Y` be a homotopy from `g₀` to `g₁`, with `Y` a Kan complex. Then `g₀` induces
 a bijection on the homotopy classes of pointed simplices at a vertex `x` exactly when `g₁` does
-(`SSet.KanComplex.π.bijective_map_iff_of_homotopy`). Indeed `H` is adjoint to a map
-`X ⟶ Fun(Δ[1], Y)` whose composites with the restrictions to the two vertices of `Δ[1]` are `g₀`
-and `g₁`, and these restrictions are trivial fibrations, which induce bijections on homotopy
-classes (`SSet.KanComplex.π.bijective_map_of_rlp_monomorphisms`).
+(`SSet.KanComplex.π.bijective_map_iff_of_homotopy`). Indeed the map induced by `g₁` at `x` is
+the one induced by `g₀` followed by the change-of-basepoint bijection along the edge traced by
+`H` at `x` (`SSet.KanComplex.π.basepointChange_map_of_homotopy`).
 
 * If `f` is a weak homotopy equivalence it has a homotopy inverse `g`, and by homotopy invariance
   `f ≫ g` and `g ≫ f` induce bijections like the identities, so `f` does.
@@ -60,8 +58,7 @@ public section
 
 universe u
 
-open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonoidalClosed BraidedCategory
-  HomotopicalAlgebra Simplicial
+open CategoryTheory HomotopicalAlgebra Simplicial
 
 namespace SSet
 
@@ -71,21 +68,6 @@ namespace KanComplex.π
 
 variable {X Y : SSet.{u}} {n : ℕ}
 
-/-- Let `h ≫ r = g ≫ s.hom` for a trivial fibration `r` into a Kan complex and an isomorphism `s`.
-Then `g` induces a bijection on homotopy classes at a vertex exactly when `h` does. -/
-private lemma bijective_map_iff_of_comp_eq {A B C D : SSet.{u}} [KanComplex D] (g : A ⟶ B)
-    (h : A ⟶ C) (r : C ⟶ D) (s : B ≅ D)
-    (hr : (MorphismProperty.monomorphisms SSet.{u}).rlp r) (w : h ≫ r = g ≫ s.hom) (a : A _⦋0⦌) :
-    Function.Bijective (π.map (n := n) g (y := g.app _ a) rfl) ↔
-      Function.Bijective (π.map (n := n) h (y := h.app _ a) rfl) := by
-  have hs : Function.Bijective (π.map (n := n) s.hom (y := s.hom.app _ (g.app _ a)) rfl) := by
-    simpa only [← funext (equivOfIso_apply s rfl)] using
-      (equivOfIso (n := n) s (x := g.app _ a) rfl).bijective
-  have hr' := bijective_map_of_rlp_monomorphisms (n := n) hr (h.app _ a) rfl
-  rw [← Function.Bijective.of_comp_iff' hs, ← Function.Bijective.of_comp_iff' hr',
-    ← map_comp g rfl s.hom rfl rfl, ← map_comp h rfl r rfl rfl]
-  exact bijective_map_congr w.symm _ _
-
 /-- **Homotopy invariance**: if `g₀` and `g₁` are homotopic maps into a Kan complex, then `g₀`
 induces a bijection on the homotopy classes of pointed simplices at a vertex `x` exactly when `g₁`
 does. -/
@@ -93,18 +75,11 @@ theorem bijective_map_iff_of_homotopy [KanComplex Y] {g₀ g₁ : X ⟶ Y} (H : 
     (x : X _⦋0⦌) {y₀ y₁ : Y _⦋0⦌} (h₀ : g₀.app _ x = y₀) (h₁ : g₁.app _ x = y₁) :
     Function.Bijective (π.map (n := n) g₀ h₀) ↔ Function.Bijective (π.map (n := n) g₁ h₁) := by
   subst h₀ h₁
-  -- The homotopy is adjoint to a map into the path space `Fun(Δ[1], Y)`; its restrictions to the
-  -- two vertices of `Δ[1]` are trivial fibrations, and they recover `g₀` and `g₁`.
-  let H' : X ⟶ (ihom Δ[1]).obj Y := curry ((β_ Δ[1] X).hom ≫ H.h)
-  have key (k : Fin 2) (g : X ⟶ Y) (hg : X ◁ stdSimplex.δ k ≫ H.h = fst X Δ[0] ≫ g) :
-      Function.Bijective (π.map (n := n) g (y := g.app _ x) rfl) ↔
-        Function.Bijective (π.map (n := n) H' (y := H'.app _ x) rfl) :=
-    bijective_map_iff_of_comp_eq g H' ((pre (stdSimplex.δ k)).app Y) (sHomObj₀Iso Y).symm
-      (rlp_monomorphisms_pre_app (anodyneExtensions_δ k) Y)
-      (by rw [curry_pre_app, Iso.symm_hom, sHomObj₀Iso_inv, ← curry_natural_left, whiskerLeft_snd,
-        braiding_naturality_left_assoc, hg, braiding_hom_fst_assoc]) x
-  exact (key 1 g₀ (by rw [whiskerLeft_stdSimplex_δ_one, Category.assoc, H.h₀])).trans
-    (key 0 g₁ (by rw [whiskerLeft_stdSimplex_δ_zero, Category.assoc, H.h₁])).symm
+  -- `g₁` induces change of basepoint along the edge traced by `H` after `g₀`.
+  have h : π.map (n := n) g₁ rfl = basepointChange (H.component x) ∘ π.map g₀ rfl :=
+    funext fun w ↦ (basepointChange_map_of_homotopy H x _ rfl rfl rfl w).symm
+  rw [h]
+  exact (Function.Bijective.of_comp_iff' (basepointChange _).bijective _).symm
 
 /-- A weak homotopy equivalence between Kan complexes induces bijections on the homotopy classes of
 pointed simplices, at every vertex and in every degree. -/

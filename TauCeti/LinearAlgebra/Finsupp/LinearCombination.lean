@@ -99,6 +99,7 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
   preserves the bijectivity of the linear combination map, and induces an equivalence on kernels.
   `Fintype.ker_linearCombination_eq_map_comp_equiv` states the last one as an equality of
   submodules.
+* `LinearMap.map_fintypeLinearCombination`: a linear map commutes with a finite linear combination.
 * `Finsupp.mapRange_linearCombination`: applying a ring homomorphism `f` coefficientwise sends
   `∑ᵢ gᵢ • vᵢ` to `∑ᵢ f gᵢ • (f ∘ vᵢ)`, for finitely supported vectors `vᵢ`.
 * `Finsupp.apply_linearCombinationₛₗ`: a `σ`-semilinear map `f` sends `∑ᵢ lᵢ • vᵢ` to
@@ -634,6 +635,13 @@ theorem LinearMap.map_sum_smul_eq_sum_sum_mul_smul {ι κ R S M N : Type*} [Semi
   by_cases hc : c i = 0
   · simp [hc]
   · simp only [mul_smul, ← Finset.smul_sum, h i hi hc, map_smulₛₗ]
+
+/-- A linear map commutes with a finite linear combination. -/
+theorem LinearMap.map_fintypeLinearCombination {R M N κ : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Fintype κ]
+    (f : M →ₗ[R] N) (v : κ → M) (u : κ → R) :
+    f (Fintype.linearCombination R v u) = Fintype.linearCombination R (f ∘ v) u :=
+  LinearMap.congr_fun (f.comp_fintypeLinearCombination v) u
 
 /-- A linear combination with coefficients in `R` is the linear combination over an `R`-algebra
 `A` with the coefficients moved along `algebraMap R A`. -/

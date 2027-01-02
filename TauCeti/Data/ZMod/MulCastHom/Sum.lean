@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import TauCeti.Data.ZMod.MulCastHom
 import Mathlib.Algebra.BigOperators.Pi
 import TauCeti.Data.ZMod.Cast
+import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
@@ -21,7 +22,8 @@ over `ι → ZMod n` counts every value `m ^ #ι` times. Dually, the vectors of 
 (`ZMod.mulCastHom`), each attained once, so a sum restricted to them is a sum over `ι → ZMod m`.
 
 These are the two reindexings by which a character sum modulo `p ^ 2 * M` is reduced to one
-modulo `M`.
+modulo `M`. For coprime `m` and `n`, a sum over `ι → ZMod (m * n)` is a double sum over the
+reductions modulo `m` and modulo `n`.
 
 ## Main results
 
@@ -32,6 +34,8 @@ In the first two results and the last one, `n = m * k ≠ 0`.
   lifts modulo `n`.
 * `ZMod.card_filter_forall_natCast_pow_dvd_sub`: the vectors modulo `p ^ M` congruent to a given
   one modulo `p ^ j` number `p ^ ((M - j) #ι)`, for `p ≠ 0`, with truncated subtraction `M - j`.
+* `ZMod.sum_comp_castHom_castHom`: for coprime `m` and `n`, a sum over `ι → ZMod (m * n)` as a
+  double sum over the two reductions.
 * `ZMod.sum_ite_natCast_smul_eq_zero`: summing over the vectors of `ι → ZMod n` killed by `m`.
 -/
 
@@ -61,6 +65,18 @@ theorem sum_comp_castHom [NeZero k] [NeZero n] (F : (ι → ZMod k) → R) :
     (Nat.eq_of_mul_eq_mul_right (pow_pos (Nat.pos_of_neZero k) _) hcard).symm
   rw [← hK]
   exact hsum
+
+/-- **Summing over the reductions to coprime moduli.** For coprime `m` and `n`, summing a function
+of the coordinatewise reductions modulo `m` and modulo `n` over `ι → ZMod (m * n)` is summing it
+over all pairs of vectors. -/
+theorem sum_comp_castHom_castHom [NeZero m] [NeZero n] (hmn : m.Coprime n)
+    (F : (ι → ZMod m) → (ι → ZMod n) → R) :
+    ∑ x : ι → ZMod (m * n), F (fun i ↦ castHom (Nat.dvd_mul_right m n) (ZMod m) (x i))
+        (fun i ↦ castHom (Nat.dvd_mul_left n m) (ZMod n) (x i)) = ∑ y, ∑ z, F y z := by
+  rw [← Fintype.sum_prod_type']
+  refine Fintype.sum_equiv ((Equiv.piCongrRight fun _ ↦ (chineseRemainder hmn).toEquiv).trans
+    (Equiv.arrowProdEquivProdArrow ι _ _)) _ _ fun x ↦ ?_
+  simp [Equiv.arrowProdEquivProdArrow, chineseRemainder_apply_eq_castHom]
 
 /-- **Counting lifts.** For `n = m * k ≠ 0`, every set `X` of vectors modulo `k` has `m ^ #ι` times
 as many lifts to vectors modulo `n`. -/
