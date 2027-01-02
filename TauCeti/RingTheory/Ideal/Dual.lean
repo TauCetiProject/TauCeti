@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.RingTheory.Ideal.IsAugmentation
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -222,3 +223,13 @@ theorem pow_mul_mem_pow_of_forall_mul_mem [Module.Projective R I] {a c : R}
     (by simpa using hx)
 
 end Ideal
+
+/-- On the dual of an augmentation ideal, a scalar acts by its augmentation plus
+multiplication by the value of the form on its projection to the kernel. -/
+theorem AlgHom.smul_dual_ker {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+    (ε : A →ₐ[R] R) (z : A) (h : Module.Dual A (RingHom.ker (ε : A →+* R))) :
+    z • h = (RingHom.ker (ε : A →+* R)).dualMul (h (ε.augmentationProjection z)) + ε z • h := by
+  rw [← Ideal.smul_eq_dualMul _ h (ε.augmentationProjection z).property,
+    AlgHom.coe_augmentationProjection]
+  ext j
+  simp [Algebra.smul_def, sub_mul]

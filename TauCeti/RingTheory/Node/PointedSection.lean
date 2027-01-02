@@ -324,8 +324,7 @@ theorem sectionIdealProjection_mul (r z : PointedNodeRing γ δ s t) :
       r • sectionIdealProjection γ δ s t z +
         sectionEval γ δ s t z • sectionIdealProjection γ δ s t r := by
   simp only [sectionIdealProjection, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
-  rw [AlgHom.augmentationProjection_mul, add_right_comm, AlgHom.coe_augmentationProjection,
-    sub_smul, IsScalarTower.algebraMap_smul, add_sub_cancel, map_add, map_smul,
+  rw [AlgHom.augmentationProjection_mul_eq_smul_add_smul, map_add, map_smul,
     LinearMap.map_smul_of_tower]
 
 /-- The section ideal is a projective, hence flat, `A`-module: it is the kernel of the `A`-algebra

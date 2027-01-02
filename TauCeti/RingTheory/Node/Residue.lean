@@ -106,10 +106,14 @@ theorem sectionDualCorrection_mul (r z : R) :
 determined by the part of the scalar in the section ideal. -/
 theorem smul_sectionDual (z : R) (h : D) :
     z • h = (J).dualMul (h (sectionIdealProjection γ δ s t z)) + ev z • h := by
-  rw [← (J).smul_eq_dualMul h (sectionIdealProjection γ δ s t z).property,
-    coe_sectionIdealProjection]
+  let e := LinearEquiv.ofEq _ _ (ker_sectionEval γ δ s t)
+  have hπ : e ((ev).augmentationProjection z) = sectionIdealProjection γ δ s t z := by
+    ext
+    simp [e]
+  rw [← hπ]
   ext j
-  simp [Algebra.smul_def, sub_mul]
+  obtain ⟨i, rfl⟩ := e.surjective j
+  simpa [e] using LinearMap.congr_fun ((ev).smul_dual_ker z (h.comp e.toLinearMap)) i
 
 /-- Multiplying the dual generator by a node-ring element contributes a multiplication
 map and scales the remaining generator by the value on the section. -/

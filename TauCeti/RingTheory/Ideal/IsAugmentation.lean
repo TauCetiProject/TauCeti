@@ -184,6 +184,15 @@ theorem augmentationProjection_mul {R A : Type*} [CommSemiring R] [Ring A] [Alge
     mul_comm (ε b) (ε a)]
   abel
 
+/-- The two-term product rule for the augmentation projection, with the first factor
+acting on the kernel by multiplication. -/
+theorem augmentationProjection_mul_eq_smul_add_smul {R A : Type*} [CommSemiring R] [Ring A]
+    [Algebra R A] (ε : A →ₐ[R] R) (a b : A) :
+    ε.augmentationProjection (a * b) =
+      a • ε.augmentationProjection b + ε b • ε.augmentationProjection a := by
+  rw [augmentationProjection_mul, add_right_comm, coe_augmentationProjection, sub_smul,
+    IsScalarTower.algebraMap_smul, add_sub_cancel]
+
 /-- A linear map that kills the scalars and the products of two elements of `ker ε` satisfies the
 `ε`-Leibniz rule `f (a * b) = ε a • f b + ε b • f a`. -/
 theorem _root_.LinearMap.map_mul_eq_smul_add_smul {R A N : Type*} [CommSemiring R] [Ring A]
