@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
+public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Auxiliary
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Generalized.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecificLimits.RCLike
@@ -49,8 +50,9 @@ expansion for large argument in the sector `|ph| ≤ 3π/2 − δ` gives the exp
   `TauCeti.generalizedSinIntegralAuxG_sub_I_mul_auxF`: the relation with `Γ(a, ·)` above.
 * `TauCeti.generalizedSinIntegralAuxF_one_left`, `TauCeti.generalizedSinIntegralAuxG_one_left` and
   `TauCeti.generalizedSinIntegralAuxF_zero_left`, `TauCeti.generalizedSinIntegralAuxG_zero_left`:
-  for `z ≠ 0`, the values at `a = 1`, which are `1` and `0`, and at `a = 0`, in terms of `Ci(z)`
-  and `si(z)`. At `z = 0` the tails inherit the convention `log 0 = 0`.
+  for `z ≠ 0`, the values at `a = 1` are `1` and `0`, and those at `a = 0` are
+  `TauCeti.sinIntegralAuxF z` and `TauCeti.sinIntegralAuxG z`.
+  At `z = 0` the tails inherit the convention `log 0 = 0`.
 * `TauCeti.tendsto_integral_sin_mul_add_cpow_generalizedSinIntegralAuxF`,
   `TauCeti.tendsto_integral_cos_mul_add_cpow_generalizedSinIntegralAuxG`: DLMF 8.21.22–8.21.23,
   `f(a, z) = ∫₀^∞ sin t (t + z)^{a−1} dt` and `g(a, z) = ∫₀^∞ cos t (t + z)^{a−1} dt` as improper
@@ -162,24 +164,22 @@ theorem generalizedSinIntegralAuxG_one_left {z : ℂ} (hz : z ≠ 0) :
     generalizedCosIntegralTail_one_left hz]
   ring
 
-/-- `f(0, z) = Ci(z) sin z − si(z) cos z` for `z ≠ 0`: at `a = 0`, `f(a, z)` is the auxiliary
-function `f(z)` of the sine and cosine integrals (DLMF 6.2.17). -/
+/-- For `z ≠ 0`, `f(0, z)` equals the classical auxiliary function `sinIntegralAuxF z`
+(DLMF 6.2.17). -/
 @[simp]
 theorem generalizedSinIntegralAuxF_zero_left {z : ℂ} (hz : z ≠ 0) :
-    generalizedSinIntegralAuxF 0 z =
-      cosIntegral z * Complex.sin z - sinIntegralTail z * Complex.cos z := by
+    generalizedSinIntegralAuxF 0 z = sinIntegralAuxF z := by
   rw [generalizedSinIntegralAuxF_def, generalizedSinIntegralTail_zero_left hz,
-    generalizedCosIntegralTail_zero_left hz]
+    generalizedCosIntegralTail_zero_left hz, sinIntegralAuxF_def]
   ring
 
-/-- `g(0, z) = −Ci(z) cos z − si(z) sin z` for `z ≠ 0`: at `a = 0`, `g(a, z)` is the auxiliary
-function `g(z)` of the sine and cosine integrals (DLMF 6.2.18). -/
+/-- For `z ≠ 0`, `g(0, z)` equals the classical auxiliary function `sinIntegralAuxG z`
+(DLMF 6.2.18). -/
 @[simp]
 theorem generalizedSinIntegralAuxG_zero_left {z : ℂ} (hz : z ≠ 0) :
-    generalizedSinIntegralAuxG 0 z =
-      -(cosIntegral z * Complex.cos z) - sinIntegralTail z * Complex.sin z := by
+    generalizedSinIntegralAuxG 0 z = sinIntegralAuxG z := by
   rw [generalizedSinIntegralAuxG_def, generalizedSinIntegralTail_zero_left hz,
-    generalizedCosIntegralTail_zero_left hz]
+    generalizedCosIntegralTail_zero_left hz, sinIntegralAuxG_def]
   ring
 
 /-! ### The combinations `g ± i f`
@@ -192,10 +192,6 @@ private def rotatedLog (s : ℝ) (z : ℂ) : ℂ :=
 
 private theorem abs_sign {s : ℝ} (hs : s = 1 ∨ s = -1) : |s| = 1 := by
   rcases hs with rfl | rfl <;> simp
-
-private theorem abs_sign_mul_pi_div_two_lt {s : ℝ} (hs : s = 1 ∨ s = -1) : |s * (π / 2)| < π := by
-  rw [abs_mul, abs_sign hs, one_mul, abs_of_pos Real.pi_div_two_pos]
-  linarith [Real.pi_pos]
 
 private theorem sign_mul_self {s : ℝ} (hs : s = 1 ∨ s = -1) : (s : ℂ) * s = 1 := by
   rcases hs with rfl | rfl <;> simp
@@ -271,7 +267,7 @@ private theorem hasAsymptoticExpansion_rotatedLog {s : ℝ} (hs : s = 1 ∨ s = 
     · rw [mem_ofPred_eq] at hv ⊢
       rw [him]
       have h := abs_sub v.im (s * (π / 2))
-      rw [abs_mul, abs_sign hs, one_mul, abs_of_pos Real.pi_div_two_pos] at h
+      rw [show |s * (π / 2)| = π / 2 by rw [← mul_div_assoc, abs_sign_mul_pi_div_two hs]] at h
       linarith
   have h := ((Complex.hasAsymptoticExpansion_upperIncompleteGammaLog a hδ).comp_tendsto
     hshift).smul_scale (ψ := fun k v ↦ cexp (-(k * v))) (κ := fun k ↦ (s * I) ^ k) fun k ↦
@@ -404,7 +400,9 @@ private theorem auxG_add_sign_mul_auxF_eq_integral {s : ℝ} (hs : s = 1 ∨ s =
     generalizedSinIntegralAuxG a z + s * I * generalizedSinIntegralAuxF a z =
       s * I * z ^ a * ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) * (1 + s * I * t) ^ (a - 1) := by
   have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
-  have hθ := abs_sign_mul_pi_div_two_lt hs
+  have hθ : |s * (π / 2)| < π := by
+    rw [← mul_div_assoc, abs_sign_mul_pi_div_two hs]
+    exact half_lt_self Real.pi_pos
   have hrot : cexp ((s * (π / 2) : ℝ) * I) = s * I := by
     push_cast
     exact exp_sign_mul_pi_div_two_mul_I hs
