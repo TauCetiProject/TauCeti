@@ -71,8 +71,9 @@ namespace TauCeti
 
 variable {f g : ℝ[X]}
 
-/-- Along a connected set of parameters `t ∈ [0, 1]` at which `c` is a root of no
-`t • f + (1 - t) • g`, the number of roots greater than `c` is constant. -/
+/-- Let `f` and `g` have the same degree and leading coefficients of the same sign, and let every
+convex combination of them split. Along a preconnected set of parameters `t ∈ [0, 1]` at which `c`
+is a root of no `t • f + (1 - t) • g`, the number of roots greater than `c` is constant. -/
 private theorem countP_lt_roots_smul_add_smul_eq (hdeg : f.natDegree = g.natDegree)
     (hlc : 0 < f.leadingCoeff * g.leadingCoeff)
     (h : ∀ t ∈ Icc (0 : ℝ) 1, (t • f + (1 - t) • g).Splits) {S : Set ℝ} (hS : IsPreconnected S)
@@ -97,9 +98,10 @@ private theorem countP_lt_roots_smul_add_smul_eq (hdeg : f.natDegree = g.natDegr
     ht ht'
   simpa only [mem_Ioi] using key
 
-/-- **The count at a crossing.** Suppose `x₀` is a root of `t • f + (1 - t) • g` for `t = t₀` in
-`(0, 1)` and for no other `t ∈ [0, 1]`. Then `f` has at most as many roots greater than `x₀` as
-`g`, plus the multiplicity of `x₀` as a root at `t₀`. -/
+/-- **The count at a crossing.** Let `f` and `g` have the same degree and leading coefficients of
+the same sign, and let every convex combination of them split. Let `t₀ ∈ (0, 1)`, and suppose that
+`x₀` is a root of `t • f + (1 - t) • g` for no `t ∈ [0, 1]` other than possibly `t₀`. Then `f` has
+at most as many roots greater than `x₀` as `g`, plus the multiplicity of `x₀` as a root at `t₀`. -/
 private theorem countP_lt_roots_le_add_rootMultiplicity (hdeg : f.natDegree = g.natDegree)
     (hlc : 0 < f.leadingCoeff * g.leadingCoeff)
     (h : ∀ t ∈ Icc (0 : ℝ) 1, (t • f + (1 - t) • g).Splits) {x₀ t₀ : ℝ} (ht₀ : t₀ ∈ Ioo 0 1)
@@ -112,7 +114,7 @@ private theorem countP_lt_roots_le_add_rootMultiplicity (hdeg : f.natDegree = g.
       (H t).roots.countP (c < ·) = (H t').roots.countP (c < ·) :=
     countP_lt_roots_smul_add_smul_eq hdeg hlc h hS hS01 hc ht ht'
   have hH0 : H t₀ ≠ 0 := fun h0 => by
-    simpa [H, h0] using degree_smul_add_smul hdeg
+    simpa [H, h0] using degree_smul_add_smul (S := ℝ) hdeg
       (mul_add_mul_ne_zero_of_mul_pos hlc ht₀.1.le (sub_nonneg.2 ht₀.2.le) (by simp))
   -- an interval `[c₁, c₂]` around `x₀` in which `x₀` is the only root of `H t₀`
   obtain ⟨c₁, c₂, h₁, h₂, hc₁, hc₂, hroots⟩ := exists_Icc_forall_mem_roots_eq hH0 x₀
@@ -149,8 +151,10 @@ private theorem countP_lt_roots_le_add_rootMultiplicity (hdeg : f.natDegree = g.
     _ ≤ g.roots.countP (x₀ < ·) + (H t₀).rootMultiplicity x₀ :=
         Nat.add_le_add_right (hg ▸ Multiset.countP_mono_left fun _ _ h => h₂.trans h) _
 
-/-- **Counts on the two sides.** At a point `x₀` that is a root of none of `f`, `g` and `W(f, g)`,
-the polynomial `f` has at most one more root greater than `x₀` than `g`. -/
+/-- **Counts on the two sides.** Let `f` and `g` have the same degree and leading coefficients of
+the same sign, and let every convex combination of them split. At a point `x₀` that is a root of
+none of `f`, `g` and `W(f, g)`, the polynomial `f` has at most one more root greater than `x₀` than
+`g`. -/
 private theorem countP_lt_roots_le_add_one (hdeg : f.natDegree = g.natDegree)
     (hlc : 0 < f.leadingCoeff * g.leadingCoeff)
     (h : ∀ t ∈ Icc (0 : ℝ) 1, (t • f + (1 - t) • g).Splits) {x₀ : ℝ} (hfx : f.eval x₀ ≠ 0)
@@ -179,7 +183,8 @@ private theorem countP_lt_roots_le_add_one (hdeg : f.natDegree = g.natDegree)
     simp only [zero_smul, sub_zero, one_smul, zero_add, sub_self, add_zero] at this
     omega
 
-/-- The core inequality: if every convex combination of `f` and `g` splits, the `(j + 2)`-nd
+/-- The core inequality: if `f` and `g` have the same degree `n` and leading coefficients of the
+same sign, and every convex combination of them splits, then for `j + 1 < n` the `(j + 2)`-nd
 largest root of `f` is at most the `(j + 1)`-st largest root of `g`. -/
 private theorem sortedRoots_getD_succ_le_of_forall_splits (hdeg : f.natDegree = g.natDegree)
     (hlc : 0 < f.leadingCoeff * g.leadingCoeff)

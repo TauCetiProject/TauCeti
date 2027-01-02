@@ -22,15 +22,15 @@ remainder of `p` modulo `X - C c` is `p.eval c`. The proof passes to the central
 `c` is central.
 
 The *reversed* factor `C x - X` — the shape that arises as `x - θ` in `AdjoinRoot f` — has degree
-`1`, like `X - C x` itself, which is the form Mathlib states.
+`1` over a nontrivial ring, like `X - C x` itself, which is the form Mathlib states.
 
 A polynomial of degree at most one has root `x` exactly when it is `C γ * (X - C x)` for a
 single scalar `γ`. Writing it as `C a * X + C b`, the root condition gives `a * x + b = 0`,
 which identifies the constant term and factors the polynomial. This works over noncommutative
 rings, with the scalar factor on the left.
 
-Factoring out the full multiplicity of a root of a nonzero polynomial leaves a cofactor
-that does not vanish at the root.
+Over a commutative ring, factoring out the full multiplicity of a root of a nonzero polynomial
+leaves a cofactor that does not vanish at the root.
 
 Over any semiring, the Hasse derivative of order `k + 1` of `a * g`, for a polynomial `a` of degree
 at most one, is `a` times that of `g` plus `derivative a` times the Hasse derivative of `g` of order
@@ -45,11 +45,15 @@ polynomial by at most `k`, provided `q` commutes with its own Hasse derivatives 
 
 * `Polynomial.modByMonic_X_sub_C_eq_C_eval_of_commute`: the remainder theorem over any ring, at
   a point commuting with the coefficients.
-* `Polynomial.natDegree_C_sub_X`: the reversed linear factor `C x - X` has degree `1`.
+* `Polynomial.natDegree_C_sub_X`: the reversed linear factor `C x - X` has degree `1` over a
+  nontrivial ring.
 * `Polynomial.trailingCoeff_X_sub_C`: the lowest nonzero coefficient of `X - C a` is `-a` for
   `a ≠ 0`.
 * `Polynomial.one_sub_C_mul_X_ne_zero`: the linear factor `1 - C c * X`, with constant
-  coefficient `1`, is nonzero.
+  coefficient `1`, is nonzero over a nontrivial ring.
+* `Polynomial.coeff_zero_prod_one_sub_C_mul_X`, `Polynomial.prod_one_sub_C_mul_X_ne_zero`: a finite
+  product of such factors over a commutative ring has constant coefficient `1`, and so is nonzero
+  if the ring is nontrivial.
 * `Polynomial.X_sub_C_mul_X_sub_C_eq_iff`: two products of monic linear factors over a
   noncommutative ring agree if and only if their sums and products of constant terms agree.
 * `Polynomial.aeval_X_sq_sub_C_mul_X_add_C_eq_zero_iff`: if `s` and `p` map to `x + z` and `x * z`
@@ -57,10 +61,11 @@ polynomial by at most `k`, provided `q` commutes with its own Hasse derivatives 
   are exactly `x` and `z`.
 * `Polynomial.isRoot_iff_exists_eq_C_mul_X_sub_C_of_natDegree_le_one`: a polynomial of
   `natDegree ≤ 1` has root `x` if and only if it is `C γ * (X - C x)` for some `γ`.
-* `Polynomial.eval_mul_pos_iff_of_natDegree_le_one`: a polynomial of degree at most one has
-  values of the same strict sign at two points if and only if it has no root in the closed
-  interval `Set.uIcc` between them.
-* `Polynomial.derivative_root_factors`: factor the derivative of a polynomial with two root powers.
+* `Polynomial.eval_mul_pos_iff_of_natDegree_le_one`: over a linearly ordered division ring, a
+  polynomial of degree at most one has values of the same strict sign at two points if and only if
+  it has no root in the closed interval `Set.uIcc` between them.
+* `Polynomial.derivative_root_factors`: over a commutative ring, factor the derivative of a
+  polynomial with two root powers.
 * `Polynomial.hasseDeriv_succ_mul_of_natDegree_le_one`, `Polynomial.hasseDeriv_succ_X_sub_C_mul`:
   the Leibniz rule for Hasse derivatives of a polynomial with a left factor of degree at most one,
   over any semiring, and of a polynomial with left factor `X - C r`, over any ring.
@@ -76,10 +81,10 @@ polynomial by at most `k`, provided `q` commutes with its own Hasse derivatives 
   `ℓ * f.natDegree + B.natDegree`.
 * `Polynomial.pow_mul_pow_mul_hasseDeriv_div_pow`: the exactness of that division, as a simp
   lemma.
-* `Polynomial.IsRoot.exists_eq_pow_succ_mul`: factor out a positive power of `X - C x`, leaving a
-  cofactor nonzero at `x`.
-* `Polynomial.rootMultiplicity_add_eq_left_of_dvd`: adding a multiple of a higher power of
-  `X - C x` leaves the root multiplicity at `x` unchanged.
+* `Polynomial.IsRoot.exists_eq_pow_succ_mul`: if `x` is a root of a nonzero polynomial over a
+  commutative ring, factor out a positive power of `X - C x`, leaving a cofactor nonzero at `x`.
+* `Polynomial.rootMultiplicity_add_eq_left_of_dvd`: adding to a nonzero polynomial a multiple of a
+  power of `X - C x` higher than its root multiplicity at `x` leaves that multiplicity unchanged.
 * `Polynomial.rootMultiplicity_neg`: negating a polynomial leaves its root multiplicities
   unchanged.
 
@@ -130,15 +135,28 @@ theorem modByMonic_X_sub_C_eq_C_eval_of_commute {p : R[X]} {c : R}
   rwa [map_modByMonic _ (monic_X_sub_C c'), Polynomial.map_sub, map_X, map_C, map_C,
     ← eval_map_apply, hc'c] at h
 
-/-- The reversed linear polynomial `C x - X` has degree `1`, like `X - C x`. -/
+/-- Over a nontrivial ring, the reversed linear polynomial `C x - X` has degree `1`, like
+`X - C x`. -/
 @[simp]
 theorem natDegree_C_sub_X [Nontrivial R] (x : R) :
     (C x - X).natDegree = 1 := by
   rw [natDegree_sub, natDegree_X_sub_C]
 
-/-- The linear polynomial `1 - C c * X` is nonzero, its constant coefficient being `1`. -/
+/-- Over a nontrivial ring, the linear polynomial `1 - C c * X` is nonzero, its constant coefficient
+being `1`. -/
 theorem one_sub_C_mul_X_ne_zero [Nontrivial R] (c : R) : (1 - C c * X : R[X]) ≠ 0 :=
   fun h => by simpa using congrArg (·.coeff 0) h
+
+/-- Over a commutative ring, a finite product `∏ i ∈ s, (1 - a i X)` has constant term one. -/
+@[simp]
+theorem coeff_zero_prod_one_sub_C_mul_X {ι A : Type*} [CommRing A] (s : Finset ι) (a : ι → A) :
+    (∏ i ∈ s, (1 - C (a i) * X)).coeff 0 = 1 := by
+  simp [coeff_zero_prod]
+
+/-- Over a nontrivial commutative ring, a finite product `∏ i ∈ s, (1 - a i X)` is nonzero. -/
+theorem prod_one_sub_C_mul_X_ne_zero {ι A : Type*} [CommRing A] [Nontrivial A] (s : Finset ι)
+    (a : ι → A) : ∏ i ∈ s, (1 - C (a i) * X) ≠ 0 := fun h ↦ by
+  simpa [h] using coeff_zero_prod_one_sub_C_mul_X s a
 
 /-- The lowest nonzero coefficient of `X - C a` is `-a` when `a ≠ 0`. -/
 theorem trailingCoeff_X_sub_C {a : R} (ha : a ≠ 0) : (X - C a).trailingCoeff = -a := by
@@ -159,8 +177,9 @@ theorem X_sub_C_mul_X_sub_C_eq_iff {a b c d : R} :
   exact ⟨by simpa [coeff_X_pow, coeff_C, -neg_add_rev] using congrArg (·.coeff 1) h,
     by simpa [coeff_X_pow, coeff_C] using congrArg (·.coeff 0) h⟩
 
-/-- A monic quadratic whose coefficients map to the sum `x + z` and the product `x * z` has
-exactly the roots `x` and `z`. -/
+/-- If `s` and `p` map to the sum `x + z` and the product `x * z` in a commutative algebra without
+zero divisors, then the roots of the monic quadratic `X ^ 2 - C s * X + C p` in that algebra are
+exactly `x` and `z`. -/
 theorem aeval_X_sq_sub_C_mul_X_add_C_eq_zero_iff {S A : Type*} [CommRing S] [CommRing A]
     [NoZeroDivisors A] [Algebra S A] {s p : S} {x z : A} (hs : algebraMap S A s = x + z)
     (hp : algebraMap S A p = x * z) (y : A) :
@@ -180,8 +199,8 @@ lemma isRoot_iff_exists_eq_C_mul_X_sub_C_of_natDegree_le_one {p : R[X]}
   refine ⟨a, ?_⟩
   rw [hp, mul_sub, ← C_mul, eq_neg_of_add_eq_zero_right hx', map_neg, sub_eq_add_neg]
 
-/-- A root of a nonzero polynomial factors out with positive multiplicity and a cofactor
-that does not vanish at the root. -/
+/-- A root of a nonzero polynomial over a commutative ring factors out with positive multiplicity
+and a cofactor that does not vanish at the root. -/
 theorem IsRoot.exists_eq_pow_succ_mul {A : Type*} [CommRing A] {p : A[X]} {a : A}
     (ha : p.IsRoot a) (hp : p ≠ 0) :
     ∃ m : ℕ, ∃ q : A[X], p = (X - C a) ^ (m + 1) * q ∧ q.eval a ≠ 0 := by
@@ -189,8 +208,8 @@ theorem IsRoot.exists_eq_pow_succ_mul {A : Type*} [CommRing A] {p : A[X]} {a : A
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero ((rootMultiplicity_pos hp).mpr ha).ne'
   exact ⟨m, q, by simpa only [hm] using hq, fun h => hn (dvd_iff_isRoot.mpr h)⟩
 
-/-- Adding a multiple of a higher power of `X - C a` does not change the root multiplicity
-at `a` of a nonzero polynomial. -/
+/-- Adding a multiple of a power of `X - C a` higher than the root multiplicity at `a` of a nonzero
+polynomial does not change that multiplicity. -/
 theorem rootMultiplicity_add_eq_left_of_dvd {p q : R[X]} {a : R}
     (hp : p ≠ 0) (hq : (X - C a) ^ (p.rootMultiplicity a + 1) ∣ q) :
     (p + q).rootMultiplicity a = p.rootMultiplicity a := by
@@ -252,7 +271,8 @@ theorem eval_mul_pos_iff_of_natDegree_le_one {K : Type*} [DivisionRing K] [Linea
     · have hbr : b < r := lt_of_not_ge fun hrb => h r ⟨har, hrb⟩ rfl
       exact .inr ⟨hab.trans_lt hbr, hbr⟩
 
-/-- Factor the derivative after removing the powers contributed by two roots. -/
+/-- Over a commutative ring, factor the derivative of a polynomial with two root powers, removing
+one factor from each power. -/
 theorem derivative_root_factors {A : Type*} [CommRing A] (a b : A) (m n : ℕ) (r : A[X]) :
     ((X - C a) ^ (m + 1) * ((X - C b) ^ (n + 1) * r)).derivative =
       (X - C a) ^ m * (X - C b) ^ n *
@@ -391,7 +411,7 @@ theorem natDegree_hasseDerivCofactor_le (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
 
 end Cofactor
 
-/-- A nonzero root distinguishes a monic linear polynomial from the indeterminate. -/
+/-- Over a commutative ring, `X - C c` is not associated to `X` when `c ≠ 0`. -/
 theorem not_associated_X_sub_C_X {K : Type*} [CommRing K]
      {c : K} (hc : c ≠ 0) : ¬ Associated (X - C c) X := by
   intro h; have hr := dvd_iff_isRoot.mp h.dvd; simp [IsRoot.def, hc] at hr
