@@ -211,16 +211,6 @@ theorem isPrincipal_of_cardQuot_ne_zero [Infinite R] {I : Ideal (integralAdeles 
   obtain ⟨g, -, rfl⟩ := exists_eq_span_singleton_of_cardQuot_ne_zero hI
   exact ⟨g, rfl⟩
 
-/-- For infinite `R`, an integral finite adele `g` that generates an ideal of finite index of the
-integral finite adeles is a unit of the finite adeles. -/
-theorem isUnit_coe_of_cardQuot_span_singleton_ne_zero [Infinite R] {g : integralAdeles R K}
-    (hg : (Ideal.span {g}).cardQuot ≠ 0) : IsUnit (g : 𝔸ᶠ[R, K]) := by
-  obtain ⟨g', hg', h_eq⟩ := exists_eq_span_singleton_of_cardQuot_ne_zero hg
-  obtain ⟨d, hd⟩ := Ideal.mem_span_singleton'.1 (h_eq ▸ Ideal.mem_span_singleton_self g')
-  refine isUnit_of_mul_isUnit_right (x := (d : 𝔸ᶠ[R, K])) ?_
-  rw [← MulMemClass.coe_mul, hd]
-  exact hg'
-
 /-- A submodule `M` of finite index of an `Ô`-module `N` contains `g • x` for every `x : N`, for
 some integral adele `g` that is a unit of the finite adeles. -/
 theorem exists_isUnit_coe_and_forall_smul_mem {N : Type*} [AddCommGroup N]
@@ -242,6 +232,16 @@ theorem exists_isUnit_coe_and_forall_smul_mem {N : Type*} [AddCommGroup N]
   have hgJ : g ∈ Module.annihilator (integralAdeles R K) (N ⧸ M) :=
     hJ ▸ Ideal.mem_span_singleton_self g
   exact ⟨g, hg, Submodule.mem_annihilator_quotient_iff.1 hgJ⟩
+
+/-- An integral finite adele `g` that generates an ideal of finite index of the integral finite
+adeles is a unit of the finite adeles. -/
+theorem isUnit_coe_of_cardQuot_span_singleton_ne_zero {g : integralAdeles R K}
+    (hg : (Ideal.span {g}).cardQuot ≠ 0) : IsUnit (g : 𝔸ᶠ[R, K]) := by
+  obtain ⟨g', hg', h_mem⟩ := exists_isUnit_coe_and_forall_smul_mem hg
+  obtain ⟨d, hd⟩ := Ideal.mem_span_singleton'.1 (by simpa using h_mem 1)
+  refine isUnit_of_mul_isUnit_right (x := (d : 𝔸ᶠ[R, K])) ?_
+  rw [← MulMemClass.coe_mul, hd]
+  exact hg'
 
 variable (R K) in
 /-- **The ideal zeta sums of `Ô` and of `R` agree.** For infinite `R`, the completion `N ↦ NÔ` is

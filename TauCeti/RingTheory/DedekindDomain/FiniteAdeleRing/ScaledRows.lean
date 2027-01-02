@@ -84,6 +84,33 @@ theorem mem_awayRowLattice_iff_exists_mulVec [Fintype r] [DecidableEq r]
     · rw [hx i j, hmul _ v hv i]
       simp [Set.mem_compl hv]
 
+/-- If `β` clears every row factor `κ i` away from `S`, then multiplying any element of
+`awayRowLattice S κ c` by `β` produces integral entries. -/
+theorem mul_mem_integralAdeles_of_mem_awayRowLattice {S : Set (HeightOneSpectrum R)}
+    {κ : r → 𝔸ᶠ[R, K]} {β : integralAdeles R K}
+    (hκ : ∀ i v, v ∉ S → ((β : 𝔸ᶠ[R, K]) * κ i) v ∈ v.adicCompletionIntegers K)
+    {x : r × c → 𝔸ᶠ[R, K]} (hx : x ∈ awayRowLattice S κ c) (ij : r × c) :
+    (β : 𝔸ᶠ[R, K]) * x ij ∈ integralAdeles R K := by
+  obtain ⟨z, hz, hxz⟩ := mem_awayRowLattice_iff.mp hx
+  rw [mem_integralAdeles]
+  intro v
+  have hzv := mem_integralAdeles.mp (mem_piIntegralAdeles.mp hz ij) v
+  by_cases hv : v ∈ S
+  · simp [hxz ij, Set.notMem_compl_iff.mpr hv]
+  · simpa [hxz ij, Set.mem_compl hv, mul_assoc] using mul_mem (hκ ij.1 v hv) hzv
+
+/-- With common integral denominator `β` off `S`, the relative index of integral matrices in
+`awayRowLattice S κ c` divides the `Nat.card` of the `(r × c)`-fold product of `Ô/(β)`. The
+right-hand side is `Nat.card`, which is `0` (so the divisibility is trivial) when the matrix set is
+infinite, for example when `β` vanishes at a place and `r × c` is nonempty. -/
+theorem relIndex_awayRowLattice_dvd_card (S : Set (HeightOneSpectrum R)) (κ : r → 𝔸ᶠ[R, K])
+    (c : Type*) (β : integralAdeles R K)
+    (hκ : ∀ i v, v ∉ S → ((β : 𝔸ᶠ[R, K]) * κ i) v ∈ v.adicCompletionIntegers K) :
+    (piIntegralAdeles R K (r × c)).relIndex (awayRowLattice S κ c) ∣
+      Nat.card (r × c → integralAdeles R K ⧸ Ideal.span {β}) :=
+  relIndex_piIntegralAdeles_dvd_card _ β fun _ hx ij ↦
+    mul_mem_integralAdeles_of_mem_awayRowLattice hκ hx ij
+
 /-- Choose one away-lattice representative of each class modulo integral matrices. Their
 number divides the number of matrices over `Ô/(β)` if `β` clears each row factor off `S`. -/
 theorem exists_finset_awayRowLattice_representatives
@@ -94,15 +121,8 @@ theorem exists_finset_awayRowLattice_representatives
     ∃ t : Finset (awayRowLattice S κ c),
       t.card ∣ Nat.card (r × c → integralAdeles R K ⧸ Ideal.span {β}) ∧
         ∀ x : awayRowLattice S κ c, ∃! y, y ∈ t ∧
-          x.val - y.val ∈ piIntegralAdeles R K (r × c) := by
-  apply exists_finset_sub_mem_piIntegralAdeles _ β hβ
-  intro x hx ij
-  obtain ⟨z, hz, hxz⟩ := mem_awayRowLattice_iff.mp hx
-  rw [mem_integralAdeles]
-  intro v
-  have hzv := mem_integralAdeles.mp (mem_piIntegralAdeles.mp hz ij) v
-  by_cases hv : v ∈ S
-  · simp [hxz ij, Set.notMem_compl_iff.mpr hv]
-  · simpa [hxz ij, Set.mem_compl hv, mul_assoc] using mul_mem (hκ ij.1 v hv) hzv
+          x.val - y.val ∈ piIntegralAdeles R K (r × c) :=
+  exists_finset_sub_mem_piIntegralAdeles _ β hβ fun _ hx ij ↦
+    mul_mem_integralAdeles_of_mem_awayRowLattice hκ hx ij
 
 end IsDedekindDomain.FiniteAdeleRing

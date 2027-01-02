@@ -55,4 +55,12 @@ theorem star_residueOverN_apply_conjPlace (y : P → ZMod N) (w : P) :
     HeightOneSpectrum.adicCompletionCongr_algebraMap]
   simp
 
+/-- Multiplying `star (y / N)` by `star (indicatorOne P)` leaves it unchanged, as it is supported
+on the conjugates of `P`. -/
+theorem star_indicatorOne_mul_star_residueOverN (y : P → ZMod N) :
+    star (indicatorOne (K := E) (P : Set (HeightOneSpectrum (𝓞 E)))) *
+        star (residueOverN P N y) =
+      star (residueOverN P N y) := by
+  rw [← star_mul', indicatorOne_mul_residueOverN]
+
 end TauCeti

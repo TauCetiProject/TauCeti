@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue.OverN
 public import TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.Lattice
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The residue translation of a pair of edges
@@ -25,10 +26,15 @@ finite adele that is `(y_j)_w / N` at each place `w` of `P` and `0` elsewhere). 
 column are thus supported within the places conjugate to those of `P`.
 
 In the intended application — a split prime `N` with `P` holding one place of each conjugate pair
-above `N`, and `ν` a unit of norm `-1` — these translation vectors represent the cosets of the
-neighbour lattice of `TauCeti.ThetaLift.neighborMatrix` modulo its integral points. Here only the
-matrix, its entries and the support of its columns are treated, and the declarations below do not
-need those conditions.
+above `N`, and `ν` a unit of norm `-1` — these translation vectors represent the neighbour lattice
+of `TauCeti.ThetaLift.neighborMatrix` modulo integral matrices at the places of `P ∪ conj P`
+(`TauCeti.ThetaLift.existsUnique_add_neighborTranslation_mem` in
+`TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.Cosets`), for row factors integral there; full
+coset representatives modulo all integral matrices also include an away-from-`N` part
+(`TauCeti.ThetaLift.neighborCosetRep`,
+`TauCeti.ThetaLift.existsUnique_sub_neighborCosetRep_mem`). Here the axis description of the columns
+(`TauCeti.ThetaLift.neighborTranslation_eq_smul_neighborAxis`) requires `ν` of norm `-1`, while
+the other declarations below do not need those conditions.
 
 ## Main definitions
 
@@ -44,6 +50,10 @@ need those conditions.
 * `TauCeti.ThetaLift.star_neighborTranslation_dotProduct_eq_zero`: the conjugate of the matrix,
   viewed as a vector indexed by row-column pairs, is orthogonal to every such vector that vanishes
   at the places of `P`.
+* `TauCeti.ThetaLift.neighborTranslation_eq_smul_neighborAxis`: when `star η * η = -1`, each
+  column of `neighborTranslation X X'' η y` is a scalar multiple of `neighborAxis`.
+* `TauCeti.ThetaLift.indicatorOne_smul_neighborTranslation`: multiplying by the indicator of any
+  set of places containing `conj P` leaves `neighborTranslation X X'' ν y` unchanged.
 
 ## Provenance
 
@@ -152,5 +162,38 @@ theorem star_neighborTranslation_dotProduct_eq_zero (ν : 𝔸ᶠ[E]) (y : X' �
   by_cases hw : w ∈ P
   · rw [hx i w hw, mul_zero]
   · rw [star_neighborTranslation_apply_eq_zero_of_notMem ν y i hw, zero_mul]
+
+omit [Fintype X] [Fintype X'] [Fintype X''] in
+/-- Each column `a` of `neighborTranslation X X'' η y` is a scalar multiple of the neighbour axis
+`neighborAxis`, provided `star η * η = -1`. -/
+theorem neighborTranslation_eq_smul_neighborAxis [DecidableEq X] [DecidableEq X'']
+    {η : 𝔸ᶠ[E]} (hη : star η * η = -1) (y : X' → P → ZMod N) (a : X') :
+    (fun l : PairIndex X X'' ↦ neighborTranslation X X'' η y (l, a)) =
+      (η * star (residueOverN P N (y a))) •
+        neighborAxis PairIndex.lastSource PairIndex.lastTarget
+          (FiniteAdeleRing.indicatorOne (K := E) (P : Set _)) η := by
+  funext l
+  rcases l with (b | ⟨⟩) | (b | ⟨⟩)
+  · simp
+  · rw [Pi.smul_apply, smul_eq_mul, neighborTranslation_apply_lastSource,
+      neighborAxis_apply_left PairIndex.lastSource_ne_lastTarget, mul_one]
+  · simp
+  · rw [Pi.smul_apply, smul_eq_mul, neighborTranslation_apply_lastTarget,
+      neighborAxis_apply_right PairIndex.lastSource_ne_lastTarget, star_mul']
+    linear_combination -star η * η * star_indicatorOne_mul_star_residueOverN (y a) -
+      star (residueOverN P N (y a)) * hη
+
+omit [Fintype X] [Fintype X'] [Fintype X''] in
+/-- The residue translation `neighborTranslation X X'' ν y` is supported on `conj P`, so
+multiplying by the indicator of any set `S` containing `conj P` leaves it unchanged. -/
+theorem indicatorOne_smul_neighborTranslation {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : HeightOneSpectrum.conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E))) ⊆ S)
+    (ν : 𝔸ᶠ[E]) (y : X' → P → ZMod N) :
+    FiniteAdeleRing.indicatorOne (K := E) S • neighborTranslation X X'' ν y =
+      neighborTranslation X X'' ν y := by
+  funext i
+  rw [Pi.smul_apply, smul_eq_mul]
+  exact FiniteAdeleRing.indicatorOne_mul_eq_of_forall fun _ hw ↦
+    neighborTranslation_apply_eq_zero_of_conjPlace_notMem ν y i fun h ↦ hw (hS h)
 
 end TauCeti.ThetaLift

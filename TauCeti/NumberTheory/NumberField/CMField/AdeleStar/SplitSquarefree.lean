@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 
 /-!
 # Split squarefree witnesses over a CM field
@@ -103,6 +104,21 @@ theorem isCoprime {p : integralAdeles (𝓞 E) E} (hp : (p : 𝔸ᶠ[E]) = π) :
   have hpi : IsCoprime (integralAdelesEquivPi E p) (integralAdelesEquivPi E (star p)) :=
     ⟨a, b, funext hab⟩
   simpa using hpi.map (integralAdelesEquivPi E).symm.toRingHom
+
+/-- The norm `π * star π` of a split squarefree witness is a uniformiser at every place of `P`. -/
+theorem valued_mul_star_of_mem {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ P) :
+    Valued.v (((π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E])) w) = WithZero.exp (-1 : ℤ) := by
+  rw [FiniteAdeleRing.mul_apply, map_mul, valued_star_apply, hπ.valued_of_mem w hw,
+    hπ.valued_of_notMem _ (hπ.conjPlace_notMem w hw), mul_one]
+
+/-- Cutting `π⁻¹` away from `P` gives an integral finite adele, since `π` is a unit outside `P`. -/
+theorem one_sub_indicatorOne_mul_inv_mem :
+    (1 - indicatorOne (K := E) (P : Set (HeightOneSpectrum (𝓞 E)))) * (↑π⁻¹ : 𝔸ᶠ[E]) ∈
+      integralAdeles (𝓞 E) E := by
+  rw [one_sub_indicatorOne, indicatorOne_mul_mem_integralAdeles_iff]
+  intro w hw
+  rw [HeightOneSpectrum.mem_adicCompletionIntegers, valued_coe_units_inv_apply,
+    hπ.valued_of_notMem w hw, inv_one]
 
 end IsSplitSquarefree
 

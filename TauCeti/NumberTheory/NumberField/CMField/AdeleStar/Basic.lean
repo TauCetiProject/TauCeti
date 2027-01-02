@@ -506,6 +506,16 @@ theorem star_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E))) :
     HeightOneSpectrum.coe_equivOfRingEquiv_complexConj,
     Function.Involutive.image_eq_preimage_symm HeightOneSpectrum.conjPlace_conjPlace]
 
+/-- If a finite adele has component `1` at the conjugate of every place of `S`, then multiplying
+`star (indicatorOne S)` by it leaves `star (indicatorOne S)` unchanged. -/
+theorem mul_star_indicatorOne_eq_of_forall {S : Set (HeightOneSpectrum (𝓞 E))} {a : 𝔸ᶠ[E]}
+    (ha : ∀ w ∈ S, a w.conjPlace = 1) :
+    a * star (indicatorOne (K := E) S) = star (indicatorOne (K := E) S) := by
+  rw [star_indicatorOne]
+  refine mul_indicatorOne_eq_of_forall fun w hw ↦ ?_
+  have h := ha w.conjPlace hw
+  rwa [HeightOneSpectrum.conjPlace_conjPlace] at h
+
 /-- `star` of the principal finite idele of `a` is the principal finite idele of `star a`. -/
 @[simp]
 theorem star_unitEmbedding (a : Eˣ) :

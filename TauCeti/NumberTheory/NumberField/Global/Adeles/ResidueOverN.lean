@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # The finite adele `y / N` supported on a finite set of places
@@ -17,17 +19,29 @@ Let `E` be a number field, `P` a finite set of finite places of `E` and `N` a na
 of `P` and `0` at the other places. For `N > 0`, `y_w` is read as an integer in `[0, N)`; for
 `N = 0` the finite adele `y / N` is `0`, as division by `0` in `E` gives `0`.
 
+When every place `w` of `P` has absolute norm `N` and `N` is a uniformiser at `w`, each residue
+field at `w` is canonically `ZMod N`, so for any finite adele `z` whose `N`-multiple is integral
+on `P` there is a unique `y : P → ZMod N` making `z - y / N` integral on `P`
+(`TauCeti.exists_sub_residueOverN_mem_iff`).
+
 ## Main results
 
 * `TauCeti.residueOverN_apply_of_mem`: at a place `w` of `P`, `y / N` is `y_w / N`.
 * `TauCeti.residueOverN_add_sub_mem_integralAdeles`: `c / N + c' / N - (c + c') / N` is integral.
 * `TauCeti.residueOverN_apply_of_notMem`: `y / N` vanishes outside `P`.
+* `TauCeti.indicatorOne_mul_residueOverN`: multiplying `y / N` by the indicator of `P` leaves it
+  unchanged.
+* `TauCeti.mul_residueOverN_mem_integralAdeles`: multiplying `y / N` by any finite adele whose
+  valuation on `P` is at most that of `N` produces an integral finite adele.
+* `TauCeti.exists_sub_residueOverN_mem_iff`: integrality of `z - y / N` on `P` is equivalent to
+  integrality of `N * z` on `P` together with `y = b`, for some residue family `b : P → ZMod N`
+  depending only on `z` (unique when `N * z` is integral on `P`).
 
 ## Provenance
 
-Adapted from `New.residueOverN` in
-`grh/src/New/UpperBound/Objects/LiftLawsModuloN.lean` of grh-lean
-(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Adapted from `New.residueOverN` in `grh/src/New/UpperBound/Objects/LiftLawsModuloN.lean` and
+`New.IsSplitLevel.exists_sub_residueOverN_mem_iff` in `grh/src/New/UpperBound/Objects/Columns.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -68,6 +82,12 @@ theorem residueOverN_apply_of_notMem (y : P → ZMod N) {v : HeightOneSpectrum (
   simp only [proj_apply]
   exact Finset.sum_eq_zero fun w _ ↦ single_apply_of_ne (fun h ↦ hv (by rw [h]; exact w.property)) _
 
+/-- Multiplying `y / N` by the indicator of `P` leaves it unchanged, as it is supported on `P`. -/
+theorem indicatorOne_mul_residueOverN (y : P → ZMod N) :
+    indicatorOne (K := E) (P : Set (HeightOneSpectrum (𝓞 E))) * residueOverN P N y =
+      residueOverN P N y :=
+  indicatorOne_mul_eq_of_forall fun _ hw ↦ residueOverN_apply_of_notMem y hw
+
 /-- At a place `w` of `P`, `y / N` is `y_w / N`. -/
 @[simp]
 theorem residueOverN_apply_of_mem (y : P → ZMod N) (w : P) :
@@ -107,4 +127,55 @@ theorem residueOverN_add_sub_mem_integralAdeles (c c' : P → ZMod N) :
       residueOverN_apply_of_notMem _ hv, residueOverN_apply_of_notMem _ hv, add_zero, sub_zero]
     exact zero_mem _
 
+/-- If a finite adele `a` has valuation at most that of `N` at every place of `P`, then
+`a * residueOverN P N y` is integral. -/
+theorem mul_residueOverN_mem_integralAdeles {a : 𝔸ᶠ[E]}
+    (ha : ∀ w ∈ P, Valued.v (a w) ≤ Valued.v (N : w.adicCompletion E))
+    (y : P → ZMod N) :
+    a * residueOverN P N y ∈ integralAdeles (𝓞 E) E := by
+  rw [mem_integralAdeles]
+  intro w
+  rw [FiniteAdeleRing.mul_apply]
+  by_cases hw : w ∈ P
+  · rw [residueOverN_apply_of_mem y ⟨w, hw⟩, HeightOneSpectrum.mem_adicCompletionIntegers,
+      map_div₀, map_natCast, map_natCast]
+    by_cases hN : (N : w.adicCompletion E) = 0
+    · simp [hN]
+    · have hNne : Valued.v (N : w.adicCompletion E) ≠ 0 := (Valuation.ne_zero_iff _).2 hN
+      rw [map_mul, map_div₀, ← mul_div_assoc, div_le_one₀ (pos_iff_ne_zero.2 hNne)]
+      simpa only [mul_one] using
+        mul_le_mul' (ha w hw)
+          ((HeightOneSpectrum.mem_adicCompletionIntegers _ _ _).1
+            (natCast_mem (w.adicCompletionIntegers E) (y ⟨w, hw⟩).val))
+  · rw [residueOverN_apply_of_notMem y hw, mul_zero]
+    exact zero_mem _
+
+/-- Suppose every place `w ∈ P` has absolute norm `N` and `N` is a uniformiser at `w`. Then for
+any finite adele `z`, there is a residue family `b : P → ZMod N` such that `z - y / N` is
+integral at `P` if and only if `N * z` is integral at `P` and `b = y`. -/
+theorem exists_sub_residueOverN_mem_iff
+    (habs : ∀ w ∈ P, w.asIdeal.absNorm = N)
+    (hval : ∀ w ∈ P, Valued.v (N : w.adicCompletion E) = WithZero.exp (-1 : ℤ))
+    (z : 𝔸ᶠ[E]) :
+    ∃ b : P → ZMod N, ∀ y : P → ZMod N,
+      indicatorOne (K := E) (P : Set (HeightOneSpectrum (𝓞 E))) * (z - residueOverN P N y) ∈
+          integralAdeles (𝓞 E) E ↔
+        indicatorOne (K := E) (P : Set (HeightOneSpectrum (𝓞 E))) * ((N : 𝔸ᶠ[E]) * z) ∈
+          integralAdeles (𝓞 E) E ∧ b = y := by
+  classical
+  choose b hb using fun w : P ↦
+    w.val.exists_sub_div_natCast_mem_adicCompletionIntegers_iff
+      (habs w.val w.property) (hval w.val w.property) (z w.val)
+  refine ⟨b, fun y ↦ ?_⟩
+  rw [indicatorOne_mul_mem_integralAdeles_iff, indicatorOne_mul_mem_integralAdeles_iff]
+  simp only [Finset.mem_coe, FiniteAdeleRing.sub_apply, FiniteAdeleRing.mul_apply,
+    FiniteAdeleRing.natCast_apply]
+  constructor
+  · intro h
+    refine ⟨fun w hw ↦ ((hb ⟨w, hw⟩ (y ⟨w, hw⟩)).1 ?_).1,
+      funext fun w ↦ ((hb w (y w)).1 ?_).2⟩
+    · simpa [residueOverN_apply_of_mem y ⟨w, hw⟩] using h w hw
+    · simpa [residueOverN_apply_of_mem y w] using h w.val w.property
+  · rintro ⟨hNz, rfl⟩ w hw
+    simpa [residueOverN_apply_of_mem b ⟨w, hw⟩] using (hb ⟨w, hw⟩ (b ⟨w, hw⟩)).2 ⟨hNz w hw, rfl⟩
 end TauCeti

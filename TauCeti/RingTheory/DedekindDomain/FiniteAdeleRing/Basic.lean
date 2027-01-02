@@ -172,6 +172,13 @@ variable {R K}
 @[simp] theorem pow_apply (a : FiniteAdeleRing R K) (n : ℕ) (v : HeightOneSpectrum R) :
     (a ^ n) v = a v ^ n := rfl
 
+/-- Natural numbers embed in the finite adele ring place by place. -/
+@[simp] theorem natCast_apply (n : ℕ) (v : HeightOneSpectrum R) :
+    (n : FiniteAdeleRing R K) v = n := by
+  induction n with
+  | zero => exact zero_apply v
+  | succ n ih => rw [Nat.cast_succ, add_apply, ih, one_apply, Nat.cast_succ]
+
 /-- The finite adele ring is reduced, as a restricted product of completions, which are reduced
 (`RestrictedProduct.instIsReduced`). -/
 instance : IsReduced (FiniteAdeleRing R K) :=

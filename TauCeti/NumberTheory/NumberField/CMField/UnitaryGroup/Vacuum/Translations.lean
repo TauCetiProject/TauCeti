@@ -125,8 +125,7 @@ theorem isSupportedOn_iff : IsSupportedOn S x ↔ ∀ j, projectPlaces Sᶜ (x j
 
 /-- Support in coordinates: every `x_j` vanishes at every finite place outside `S`. -/
 theorem isSupportedOn_iff_forall : IsSupportedOn S x ↔ ∀ j k, ∀ v ∉ S, x j k v = 0 := by
-  simp only [isSupportedOn_iff, funext_iff, FiniteAdeleRing.ext_iff, projectPlaces_apply,
-    Pi.zero_apply, FiniteAdeleRing.zero_apply, ite_eq_right_iff, Set.mem_compl_iff]
+  simp only [isSupportedOn_iff, projectPlaces_eq_zero_iff, Set.mem_compl_iff]
 
 /-- Support passes to a larger set of places. -/
 theorem IsSupportedOn.mono (hx : IsSupportedOn S x) (hS : S ⊆ S') : IsSupportedOn S' x :=
