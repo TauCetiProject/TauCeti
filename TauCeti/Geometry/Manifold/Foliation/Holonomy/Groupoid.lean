@@ -626,6 +626,18 @@ theorem holonomyGerm_comp {x y z : F.HolonomyGroupoid} (f : x ⟶ y) (g : y ⟶ 
     exact holonomyGerm_curveConcatIcc F.one_le hγ₁ hγ₂ h₀ (h₁₀.trans hx)
       hι₁ (h₁₁.trans hy) hz₁ hι₂ (h₂₀.trans hy) (h₂₁.trans hz) hz₂
 
+/-- The holonomy germ of `inv f` is a left inverse of the holonomy germ of `f`: between `C¹`
+transversals based at interior points, `hol(inv f) ∘ hol(f)` is the identity germ. -/
+theorem holonomyGerm_inv_compTendsto'_holonomyGerm {x y : F.HolonomyGroupoid} (f : x ⟶ y)
+    (hι₀ : F.IsTransversal J₀ 1 ι₀) (hx : x.as = ι₀ z₀) (hz₀ : J₀.IsInteriorPoint z₀)
+    (hι₁ : F.IsTransversal J₁ 1 ι₁) (hy : y.as = ι₁ z₁) (hz₁ : J₁.IsInteriorPoint z₁) :
+    (holonomyGerm (inv f) (Eventually.of_forall fun _ ↦ hι₁.continuous.continuousAt) hy hι₀ hx
+        hz₀).compTendsto'
+        (holonomyGerm f (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hx hι₁ hy hz₁)
+        (tendsto_holonomyGerm _ _ _ _ _ _) =
+      ((id : N₀ → N₀) : Germ (𝓝 z₀) N₀) := by
+  rw [← holonomyGerm_comp f (inv f) _ hx hι₁ hy hz₁ hι₀ hx hz₀, IsIso.hom_inv_id, holonomyGerm_id]
+
 /-- Holonomy germs separate morphisms of `F.HolonomyGroupoid` when they start on a `C¹`
 transversal, based at an interior point. -/
 theorem holonomyGerm_inj {x y : F.HolonomyGroupoid} {f g : x ⟶ y}
