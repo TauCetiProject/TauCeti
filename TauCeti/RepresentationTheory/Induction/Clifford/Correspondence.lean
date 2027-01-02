@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.LiesOver
 public import TauCeti.RepresentationTheory.Induction.Mackey.Split
-import TauCeti.RepresentationTheory.Isotypic
+public import TauCeti.RepresentationTheory.Isotypic
 
 /-!
 # Induction from the inertia group
@@ -21,7 +21,7 @@ outside `T` vanish. This holds over every field, without any finiteness assumpti
 Two facts about restriction to `N` give the vanishing.
 
 * The images of the intertwiners `V → Res_N U` span `U`
-  (`FDRep.iSup_range_intertwiningMap_inertia_eq_top`).  Their span is stable under `T`, because
+  (`FDRep.LiesOver.isotypicComponent_eq_top`). Their span is stable under `T`, because
   translating such an image by `t ∈ T` gives the image of an intertwiner out of `{}^t V ≅ V`; it
   is nonzero because `U` lies over `V`; and `U` is irreducible, so the span is everything.
 * A nonzero Mackey intertwiner at `s` is nonzero on some copy of `V` in `Res_N A`, giving a
@@ -35,8 +35,8 @@ For finite `G` over an algebraically closed field of characteristic zero, the Ma
 
 ## Main statements
 
-* `FDRep.iSup_range_intertwiningMap_inertia_eq_top`: if `U` lies over `V`, the images of the
-  intertwiners `V → Res_N U` span `U`.
+* `FDRep.LiesOver.isotypicComponent_eq_top`: the `V`-isotypic component of `Res_N U` is all of
+  `U` when `U` is irreducible and lies over `V`.
 * `FDRep.subsingleton_hom_res_mackeyToH_of_not_mem_inertia`: an off-inertia Mackey
   intertwining space between two irreducibles lying over `V` is trivial.
 * `FDRep.simple_indFDRep_of_inertia`: **induction from the inertia group preserves
@@ -68,7 +68,8 @@ variable {k G : Type u} [Field k] [Group G] {N : Subgroup G} [N.Normal]
 /-- **The images of intertwiners from `V` span a representation of the inertia group lying over
 `V`.**  If `U` is an irreducible representation of the inertia group of `V` and some intertwiner
 `V → Res_N U` is nonzero, then the images of all such intertwiners span `U`. -/
-theorem iSup_range_intertwiningMap_inertia_eq_top (V : FDRep k N) (U : FDRep k (inertia V))
+private theorem iSup_range_intertwiningMap_inertia_eq_top (V : FDRep k N)
+    (U : FDRep k (inertia V))
     [Simple U] (f : IntertwiningMap V.ρ (U.ρ.comp (Subgroup.inclusion (le_inertia V))))
     (hf : f ≠ 0) :
     ⨆ g : IntertwiningMap V.ρ (U.ρ.comp (Subgroup.inclusion (le_inertia V))),
@@ -108,14 +109,23 @@ theorem iSup_range_intertwiningMap_inertia_eq_top (V : FDRep k N) (U : FDRep k (
     exact hv
   · exact congrArg Subrepresentation.toSubmodule h
 
-/-- The spanning result in terms of the isotypic component of the restriction to `N`. -/
-private theorem LiesOver.isotypicComponent_eq_top {V : FDRep k N} {U : FDRep k (inertia V)}
+/-- If an irreducible representation `U` of `inertia V` lies over `V`, the images of all
+intertwiners from `V` to the restriction of `U` to `N` span `U`. In particular, for simple `V`
+the restriction is semisimple and isotypic of type `V` by
+`Representation.isotypicComponent_eq_top_iff`. -/
+theorem LiesOver.isotypicComponent_eq_top {V : FDRep k N} {U : FDRep k (inertia V)}
     [Simple U] (hU : U.LiesOver (Subgroup.inclusion (le_inertia V)) V) :
     Representation.isotypicComponent (U.ρ.comp (Subgroup.inclusion (le_inertia V))) V.ρ = ⊤ := by
   obtain ⟨f, hf⟩ := liesOver_iff.mp hU
-  let e := (forget₂HomLinearEquiv V
-    ((Action.res (FGModuleCat k) (Subgroup.inclusion (le_inertia V))).obj U)).symm.trans
-      (Rep.homLinearEquiv _ _)
+  let ι := Subgroup.inclusion (le_inertia V)
+  let R : FDRep k N := (Action.res (FGModuleCat k) ι).obj U
+  -- `ι` is not a subgroup subtype, so `Subgroup.resFDRep_ρ` does not apply. Restriction
+  -- keeps the carrier and acts at `n` by `U.ρ (ι n)`.
+  have hres : R.ρ = U.ρ.comp ι := by
+    ext n x
+    rfl
+  have e := (forget₂HomLinearEquiv V R).symm.trans (Rep.homLinearEquiv _ _)
+  rw [forget₂_ρ V, (forget₂_ρ R).trans hres] at e
   rw [Representation.isotypicComponent_def]
   exact V.iSup_range_intertwiningMap_inertia_eq_top U (e f) (e.map_ne_zero_iff.mpr hf)
 
@@ -124,7 +134,7 @@ vanishes on the image of every intertwiner from `V` to the restriction to `N`. -
 theorem linearMap_eq_zero_of_comp_intertwiningMap_eq_zero (V : FDRep k N)
     (U : FDRep k (inertia V)) [Simple U]
     (hU : U.LiesOver (Subgroup.inclusion (le_inertia V)) V)
-    {W : Type u} [AddCommGroup W] [Module k W] (l : U →ₗ[k] W)
+    {W : Type*} [AddCommMonoid W] [Module k W] (l : U →ₗ[k] W)
     (hl : ∀ g : IntertwiningMap V.ρ
       (U.ρ.comp (Subgroup.inclusion (le_inertia V))), l ∘ₗ g.toLinearMap = 0) :
     l = 0 := by
