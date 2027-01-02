@@ -16,8 +16,8 @@ Let `P` be a preorder of forcing conditions coded in a transitive model `M` of Z
 filter of conditions generic over `M`, that is meeting every dense set of conditions coded in `M`
 (`TauCeti.Forcing.CodedPreorder.codedDenseSets`). This file proves the **truth lemma** for the
 extension of `M` by `G`, whose sets are the valuations at `G` of the ground names
-`TauCeti.Forcing.CodedPreorder.groundNames`: for a bounded formula `φ` of set theory with finitely
-many free variables, assigned ground names `τ`,
+`TauCeti.Forcing.CodedPreorder.groundNames`: for a bounded formula `φ` of set theory with its free
+variables assigned ground names `τ`,
 
 `M[G] ⊨ φ(τ[G]) ↔ ∃ p ∈ G, p ⊩ φ(τ)`,
 
@@ -32,7 +32,9 @@ subname-closed family of names and every filter meeting the *truth tests* of the
 (`TauCeti.Forcing.PName.truthTests`), which are dense. The ground names are subname-closed, so it
 suffices that, over the ground names, the truth tests are coded in the ground
 (`TauCeti.Forcing.CodedPreorder.isCoded_of_mem_truthTests`): a filter generic over the ground then
-meets them. They are
+meets them. Definability of forcing needs finitely many free variables, so an arbitrary formula is
+first restricted to the free variables occurring in it
+(`TauCeti.Forcing.PName.forces_restrictFreeVar`). The truth tests are
 
 * the atomic tests, built from atomic forcing between ground names and between the children of
   ground names, which are coded in the ground by the definability of atomic forcing
@@ -254,25 +256,31 @@ theorem isGeneric_truthTests [Finite α] {G : PFilter P.Cond} (hG : G.IsGeneric 
 
 /-- **The truth lemma for filters generic over the ground.** Let `M` be a transitive model of ZF,
 `P` a preorder coded in `M`, and `G` a filter generic over `M`. For a bounded formula `φ` of set
-theory whose free variables, indexed by a finite type, are assigned ground names `v`, and ground
-names `xs` assigned to its bound variables, `φ` holds in the extension `M[G]` of the valuations
-of the ground names at the valuations of `v` and `xs` exactly when some condition of `G` forces
-`φ` at `v` and `xs`, the quantifiers of the forcing relation ranging over the ground names. -/
-theorem realize_toExtension_iff_exists_forces [Finite α] {G : PFilter P.Cond}
+theory whose free variables are assigned ground names `v`, and ground names `xs` assigned to its
+bound variables, `φ` holds in the extension `M[G]` of the valuations of the ground names at the
+valuations of `v` and `xs` exactly when some condition of `G` forces `φ` at `v` and `xs`, the
+quantifiers of the forcing relation ranging over the ground names. -/
+theorem realize_toExtension_iff_exists_forces {G : PFilter P.Cond}
     (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.BoundedFormula α n)
     (v : α → P.groundNames) (xs : Fin n → P.groundNames) :
     φ.Realize (PName.toExtension (G : Set P.Cond) ∘ v)
         (PName.toExtension (G : Set P.Cond) ∘ xs) ↔
-      ∃ p ∈ G, PName.Forces P.groundNames φ v xs p :=
-  PName.realize_toExtension_iff_exists_forces (subnameClosed_groundNames hM)
-    (isGeneric_truthTests hM hG v φ) xs
+      ∃ p ∈ G, PName.Forces P.groundNames φ v xs p := by
+  classical
+  -- Only the finitely many free variables occurring in `φ` matter.
+  have h := PName.realize_toExtension_iff_exists_forces (subnameClosed_groundNames hM)
+    (isGeneric_truthTests hM hG (v ∘ (↑)) (φ.restrictFreeVar id)) xs
+  rw [BoundedFormula.realize_restrictFreeVar (f := id) (PName.toExtension (G : Set P.Cond) ∘ v)
+    fun _ ↦ rfl] at h
+  exact h.trans <| exists_congr fun p ↦ and_congr_right fun _ ↦
+    PName.forces_restrictFreeVar (f := id) v (fun _ ↦ rfl) xs
 
 /-- **The truth lemma for a formula with parameters and distinguished variables.** Let `M` be a
 transitive model of ZF, `P` a preorder coded in `M`, and `G` a filter generic over `M`. A formula
-`φ` of set theory with parameters indexed by a finite type, assigned ground names `v`, and
-distinguished variables indexed by `Fin n`, assigned ground names `τ`, holds in the extension
-`M[G]` at their valuations exactly when some condition of `G` forces `φ` at `v` and `τ`. -/
-theorem realize_sumElim_toExtension_iff [Finite α] {G : PFilter P.Cond}
+`φ` of set theory with parameters assigned ground names `v`, and distinguished variables indexed
+by `Fin n`, assigned ground names `τ`, holds in the extension `M[G]` at their valuations exactly
+when some condition of `G` forces `φ` at `v` and `τ`. -/
+theorem realize_sumElim_toExtension_iff {G : PFilter P.Cond}
     (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.Formula (α ⊕ Fin n))
     (v : α → P.groundNames) (τ : Fin n → P.groundNames) :
     φ.Realize (Sum.elim (PName.toExtension (G : Set P.Cond) ∘ v)
@@ -304,10 +312,10 @@ theorem mem_mk_val_iff_exists_forcesMem_decodeName_checkCode {G : PFilter P.Cond
 
 /-- **Forcing is truth in the generic extensions of a countable ground.** Let `M` be a countable
 transitive model of ZF and `P` a preorder coded in `M`. A condition `p` forces a bounded formula
-`φ` of set theory, whose free variables, indexed by a finite type, are assigned ground names `v`,
-at ground names `xs` assigned to its bound variables, exactly when `φ` holds at the valuations of
-`v` and `xs` in the extension `M[G]` by every filter `G` generic over `M` containing `p`. -/
-theorem forces_iff_forall_realize_toExtension [Finite α] [Countable M]
+`φ` of set theory, whose free variables are assigned ground names `v`, at ground names `xs`
+assigned to its bound variables, exactly when `φ` holds at the valuations of `v` and `xs` in the
+extension `M[G]` by every filter `G` generic over `M` containing `p`. -/
+theorem forces_iff_forall_realize_toExtension [Countable M]
     {φ : Language.set.BoundedFormula α n} {v : α → P.groundNames} {xs : Fin n → P.groundNames}
     {p : P.Cond} :
     PName.Forces P.groundNames φ v xs p ↔ ∀ G : PFilter P.Cond, p ∈ G →

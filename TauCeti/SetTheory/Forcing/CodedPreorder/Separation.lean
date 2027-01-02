@@ -156,13 +156,13 @@ theorem sepCode_mem (hM : M.IsTransitive) [M ⊨ Theory.zf] (hx : x ∈ M)
 
 section Ground
 
-variable (hM : M.IsTransitive) [M ⊨ Theory.zf] {α : Type*} [Finite α]
+variable (hM : M.IsTransitive) [M ⊨ Theory.zf] {α : Type*}
 include hM
 
 /-- Forcing of a formula with parameters assigned the ground names `v`, as a relation between a
 condition and the code of the name assigned to the further variable, is definable over the
 ground. -/
-private theorem definable_forces_sepCode (φ : Language.set.Formula (α ⊕ Fin 1))
+private theorem definable_forces_sepCode [Finite α] (φ : Language.set.Formula (α ⊕ Fin 1))
     (v : α → P.groundNames) :
     (Set.univ : Set M).Definable Language.set {w : Fin 2 → M |
       ∃ hc : (w 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), ∃ τ : P.groundNames,
@@ -187,20 +187,19 @@ private theorem definable_forces_sepCode (φ : Language.set.Formula (α ⊕ Fin 
 separation name of an element `x` of `M` by forcing of a formula `φ`, with parameters assigned the
 ground names `v` and the further variable assigned the ground name coded by `π`, is an element of
 `M`. -/
-theorem sepCode_forces_mem (hxM : x ∈ M) (φ : Language.set.Formula (α ⊕ Fin 1))
-    (v : α → P.groundNames) :
+theorem sepCode_forces_mem [Finite α] (hxM : x ∈ M)
+    (φ : Language.set.Formula (α ⊕ Fin 1)) (v : α → P.groundNames) :
     P.sepCode x (fun π p ↦ ∃ τ : P.groundNames, (P.IsNameCode π ∧ P.decodeName π = τ) ∧
       PName.Forces P.groundNames φ (Sum.elim v ![τ]) Fin.elim0 p) ∈ M :=
   sepCode_mem hM hxM (definable_forces_sepCode hM φ v)
 
 /-- **The valuation equation of the separation name.** Let `M` be a transitive model of ZF, `P` a
 preorder coded in `M`, and `G` a filter generic over `M`. Let `x ∈ M` be a name code and `φ` a
-formula of set theory with one distinguished variable and parameters indexed by a finite type,
-assigned ground names `v`. Take the separation name of `x` by the predicate saying that `π` is a
-name code and the condition `p` forces `φ` at `v` and the ground name coded by `π`, the
-quantifiers ranging over the ground names. Its valuation at `G` consists of the elements `z` of
-the valuation of the name coded by `x` such that `φ(z)` holds in the extension `M[G]` at the
-valuations of `v`. -/
+formula of set theory with one distinguished variable and parameters assigned ground names `v`.
+Take the separation name of `x` by the predicate saying that `π` is a name code and the condition
+`p` forces `φ` at `v` and the ground name coded by `π`, the quantifiers ranging over the ground
+names. Its valuation at `G` consists of the elements `z` of the valuation of the name coded by `x`
+such that `φ(z)` holds in the extension `M[G]` at the valuations of `v`. -/
 theorem mk_val_decodeName_sepCode_forces {G : PFilter P.Cond}
     (hG : G.IsGeneric P.codedDenseSets) (hxM : x ∈ M) (hx : P.IsNameCode x)
     (φ : Language.set.Formula (α ⊕ Fin 1)) (v : α → P.groundNames) :
@@ -233,8 +232,8 @@ theorem mk_val_decodeName_sepCode_forces {G : PFilter P.Cond}
 preorder coded in `M`, and `G` a filter generic over `M`. The extension `M[G]`, the valuations at
 `G` of the ground names, satisfies the instance of the Separation schema for every formula of set
 theory whose parameters are indexed by a finite type. -/
-theorem realize_separation_extension {G : PFilter P.Cond} (hG : G.IsGeneric P.codedDenseSets)
-    (φ : Language.set.Formula (α ⊕ Fin 1)) :
+theorem realize_separation_extension [Finite α] {G : PFilter P.Cond}
+    (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.Formula (α ⊕ Fin 1)) :
     PName.extension P.groundNames G ⊨ set.separation φ := by
   rw [set.realize_separation]
   intro w Z

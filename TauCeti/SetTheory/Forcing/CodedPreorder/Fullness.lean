@@ -113,11 +113,11 @@ theorem isFull_image_relabel {B : Type v} [CompleteBooleanAlgebra B]
     Function.id_comp] at hF
 
 /-- **Witnesses in the generic extension.** Over a transitive model `M` of ZFC, for a formula `φ`
-with finitely many free variables, assigned the ground names `v`, and its bound variables other
-than the last one assigned the ground names `xs`, there is one ground name `σ` such that in every
-generic extension `M[G]`, the formula `∃ x, φ(x)` holds at the valuations of `v` and `xs` exactly
-when `φ` holds at the valuations of `v`, `xs` and `σ`. -/
-theorem exists_forall_realize_ex_iff [Finite α] (φ : Language.set.BoundedFormula α (n + 1))
+with its free variables assigned the ground names `v` and its bound variables other than the last
+one assigned the ground names `xs`, there is one ground name `σ` such that in every generic
+extension `M[G]`, the formula `∃ x, φ(x)` holds at the valuations of `v` and `xs` exactly when `φ`
+holds at the valuations of `v`, `xs` and `σ`. -/
+theorem exists_forall_realize_ex_iff (φ : Language.set.BoundedFormula α (n + 1))
     (v : α → P.groundNames) (xs : Fin n → P.groundNames) :
     ∃ σ : P.groundNames, ∀ G : Order.PFilter P.Cond, G.IsGeneric P.codedDenseSets →
       (φ.ex.Realize (PName.toExtension (G : Set P.Cond) ∘ v)
