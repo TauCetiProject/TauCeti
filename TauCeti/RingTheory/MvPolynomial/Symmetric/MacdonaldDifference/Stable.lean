@@ -58,6 +58,8 @@ eigenvector for all `q` and `t`.
   `TauCeti.Macdonald.stableMsymmBasis_repr_stableDifference_self`: `E` is triangular on
   the monomial symmetric functions, with diagonal coefficients `∑_i (q^{λ_i} - 1) t^{-i}` summed
   over the parts of `λ`.
+* `TauCeti.Macdonald.stableMsymmBasis_repr_stableDifference_stableMsymm_self_sub`: the differences
+  of the diagonal coefficients of `E` are `t^{-n}` times those of the eigenvalues of `D_n^1`.
 * `TauCeti.Macdonald.stableDifference_eq_sum_smul_iff`: the eigenvectors of `E` whose eigenvalue is
   the diagonal coefficient at `m_μ`, in terms of the eigenvalue of `D_N^1` at `μ`.
 * `TauCeti.Macdonald.stableDifference_stableEsymm`: `e_n` is an eigenvector of `E`.
@@ -208,8 +210,7 @@ theorem stableMsymmBasis_repr_stableDifference_self (q : R) (t : Rˣ)
 /-- **The diagonal coefficients of Macdonald's operator `E` through the eigenvalues of `D_n^1`**:
 the coefficient of `m_λ` in `E m_λ` is `t^{-n} ∑_{i < n} q^{λ_i} t^{n-1-i} - (t^{-1} + ⋯ + t^{-n})`,
 where `∑_{i < n} q^{λ_i} t^{n-1-i}` is the diagonal coefficient `TauCeti.Macdonald.eigenvalue` of
-`D_n^1` at `m_λ`. In particular two diagonal coefficients of `E` differ by `t^{-n}` times the
-difference of the corresponding eigenvalues of `D_n^1`. -/
+`D_n^1` at `m_λ`. -/
 theorem stableMsymmBasis_repr_stableDifference_stableMsymm_self_eq_mul_eigenvalue_sub (q : R)
     (t : Rˣ) (lam : n.Partition) :
     (stableMsymmBasis R n).repr (stableDifference q t n (stableMsymm R lam)) lam =
@@ -224,6 +225,16 @@ theorem stableMsymmBasis_repr_stableDifference_stableMsymm_self_eq_mul_eigenvalu
     rw [show i + k + 1 - 1 - i = k by omega, show i + k + 1 = i + 1 + k by omega, pow_add,
       mul_assoc, ← mul_pow, Units.inv_mul, one_pow, mul_one]
   linear_combination (q ^ (ofPartition lam).rowLen i) * ht.symm
+
+/-- **The differences of the diagonal coefficients of Macdonald's operator `E`** at `m_λ` and `m_ν`
+are `t^{-n}` times the differences of the eigenvalues of `D_n^1` at `λ` and `ν`. -/
+theorem stableMsymmBasis_repr_stableDifference_stableMsymm_self_sub (q : R) (t : Rˣ)
+    (lam ν : n.Partition) :
+    (stableMsymmBasis R n).repr (stableDifference q t n (stableMsymm R lam)) lam -
+        (stableMsymmBasis R n).repr (stableDifference q t n (stableMsymm R ν)) ν =
+      (↑t⁻¹ : R) ^ n * (eigenvalue q (t : R) n 1 lam - eigenvalue q (t : R) n 1 ν) := by
+  simp only [stableMsymmBasis_repr_stableDifference_stableMsymm_self_eq_mul_eigenvalue_sub,
+    sub_sub_sub_cancel_right, ← mul_sub]
 
 /-- **The eigenvectors of Macdonald's operator `E` for the eigenvalue at `μ`**: for `N ≥ n`, a
 symmetric function `f` of degree `n` is an eigenvector of `E` with the diagonal coefficient

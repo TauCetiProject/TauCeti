@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Symmetric.Stable.JackLaplaceBeltrami
+public import TauCeti.RepresentationTheory.Symmetric.Stable.Jack.LaplaceBeltrami
 
 /-!
 # The Jack symmetric functions of degree two as eigenvectors
