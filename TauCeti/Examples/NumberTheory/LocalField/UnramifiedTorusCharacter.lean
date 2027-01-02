@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Torus.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Torus.Character
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
+import TauCeti.NumberTheory.LocalField.MultiplicativeType
 
 /-!
 # Examples of unramified characters of unramified tori

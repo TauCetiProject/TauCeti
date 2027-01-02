@@ -13,7 +13,10 @@ public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
+import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Algebra.PointTopology.Bounded
+import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 
 /-!
@@ -33,6 +36,8 @@ greatest compact subgroup. The extension may be ramified, and `T` need not be co
   criterion by the values of the characters.
 * `TauCeti.MultiplicativeType.isCompact_generatedByCompactSubgroups`: the compact elements form a
   compact subgroup.
+* `TauCeti.MultiplicativeType.isOpen_generatedByCompactSubgroups_of_splitsOver`: this subgroup is
+  open if `L` is faithfully flat over `k` and the characters are finitely generated.
 * `TauCeti.multiplicativeTypeCommHopfAlgProperty.isGreatest_generatedByCompactSubgroups`: for a
   group of multiplicative type over a subfield of `E`, this is the greatest compact subgroup.
 
@@ -194,6 +199,16 @@ theorem isCompact_generatedByCompactSubgroups :
   rw [mem_generatedByCompactSubgroups_iff_forall_valuation_eq_one hsplit v,
     mem_valuationOneSubgroup]
 
+/-- **The compact elements of `T(E)` form an open subgroup** if `T` becomes diagonalizable over a
+faithfully flat algebra `L` over `k` and its characters over `L` are finitely generated. -/
+theorem isOpen_generatedByCompactSubgroups_of_splitsOver {k L H E : Type*} [CommRing k]
+    [CommRing L] [Algebra k L] [Module.FaithfullyFlat k L] [CommRing H] [HopfAlgebra k H]
+    [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E] [Algebra k E]
+    (hsplit : SplitsOver k L H) [Group.FG (CharacterGroup k L H)] :
+    IsOpen (generatedByCompactSubgroups (WithConv (H →ₐ[k] E)) : Set (WithConv (H →ₐ[k] E))) :=
+  have := hsplit.finiteType
+  isOpen_generatedByCompactSubgroups
+
 end MultiplicativeType
 
 section Field
@@ -213,12 +228,12 @@ theorem multiplicativeTypeCommHopfAlgProperty.isGreatest_generatedByCompactSubgr
   refine ⟨?_, fun C hC ↦ C.le_generatedByCompactSubgroups hC⟩
   let _ := algebraicExtensionNormedField E (AlgebraicClosure E)
   have := algebraicExtensionNormedField_isUltrametricDist E (AlgebraicClosure E)
+  let _ := algebraicExtensionValuativeRel E (AlgebraicClosure E)
+  have := algebraicExtension_valuativeExtension E (AlgebraicClosure E)
+  -- The norm defines the valuative relation of `AlgebraicClosure E`, which extends that of `E`.
+  have := Valuation.Compatible.ofValuation (NormedField.valuation (K := AlgebraicClosure E))
   have : (ValuativeRel.valuation E).HasExtension
-      (NormedField.valuation (K := AlgebraicClosure E)) := ⟨fun x y ↦ by
-    rw [Valuation.comap_apply, Valuation.comap_apply, NormedField.valuation_apply,
-      NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm,
-      algebraicExtensionNormedField_norm_algebraMap, algebraicExtensionNormedField_norm_algebraMap,
-      NNRat.cast_le, normalizedAbsoluteValue_le_normalizedAbsoluteValue_iff]⟩
+      (NormedField.valuation (K := AlgebraicClosure E)) := ⟨ValuativeRel.isEquiv _ _⟩
   exact MultiplicativeType.isCompact_generatedByCompactSubgroups
     (hT.span_groupLike_eq_top_of_isSepClosed (AlgebraicClosure E))
     (NormedField.valuation (K := AlgebraicClosure E))

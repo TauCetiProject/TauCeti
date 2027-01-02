@@ -15,8 +15,6 @@ public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Topology
 import TauCeti.NumberTheory.LocalField.MultiplicativeType
-import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Topology.Algebra.ValuativeRel.NormalizedValuation
 
@@ -71,9 +69,8 @@ need not be the quotient of the `A`-valued points.
   of the valuation is the group of compact elements.
 * `TauCeti.MaxUnramifiedCompletion.torusValuation_mapDomain`,
   `TauCeti.MaxUnramifiedCompletion.torusUnramifiedCharactersEquiv_pointsMap`: naturality in `T`.
-* `TauCeti.MaxUnramifiedCompletion.isOpen_generatedByCompactSubgroups_of_splitsOver`,
-  `TauCeti.MaxUnramifiedCompletion.isSmoothCharacter_torusUnramifiedCharactersEquiv`: the group of
-  compact elements is open and unramified characters are smooth if `X` is finitely generated.
+* `TauCeti.MaxUnramifiedCompletion.isSmoothCharacter_torusUnramifiedCharactersEquiv`: unramified
+  characters are smooth if `X` is finitely generated.
 
 ## References
 
@@ -122,7 +119,7 @@ theorem toAdd_torusValuation_apply_ofMul (t : WithConv (H →ₐ[k] E))
         (AlgHom.mapValue (IsScalarTower.toAlgHom k E (Breve E)) t) χ)).toAdd := by
   rw [torusValuation_def, coe_fixedCocharacterOfPoint, toAdd_cocharacterOfPoint_apply_ofMul]
 
-/-- For a character `χ` defined over `E`, the pairing of the valuation of `t` with `χ` is the
+/-- For a character `χ` defined over `k`, the pairing of the valuation of `t` with `χ` is the
 normalized valuation in `E` of the value `χ(t)`, that is, `characterValuation k H E t χ`. -/
 @[simp↓]
 theorem toAdd_torusValuation_groupLikeBaseChange (t : WithConv (H →ₐ[k] E))
@@ -205,17 +202,6 @@ theorem isCompact_ker_torusValuation :
 theorem isClosed_ker_torusValuation :
     IsClosed ((torusValuation hsplit hσ).ker : Set (WithConv (H →ₐ[k] E))) :=
   (isCompact_ker_torusValuation hsplit hσ).isClosed
-
-omit [NoZeroDivisors L] [Module.IsTorsionFree L (L ⊗[k] H)] [Algebra L (Breve E)]
-  [IsScalarTower k L (Breve E)] in
-include hsplit in
-/-- The compact elements of `T(E)` form an open subgroup if the characters of `T` over `L` are
-finitely generated. -/
-theorem isOpen_generatedByCompactSubgroups_of_splitsOver [Nontrivial L]
-    [Group.FG (CharacterGroup k L H)] :
-    IsOpen (generatedByCompactSubgroups (WithConv (H →ₐ[k] E)) : Set (WithConv (H →ₐ[k] E))) :=
-  have := hsplit.finiteType
-  isOpen_generatedByCompactSubgroups
 
 /-- If the characters of `T` over `L` are finitely generated, the kernel of the valuation is
 open. -/
