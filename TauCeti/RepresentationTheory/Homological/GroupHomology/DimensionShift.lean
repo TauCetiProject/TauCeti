@@ -6,9 +6,12 @@ Authors: Claude
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.RepresentationTheory.Induction.DimensionShift
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
+import TauCeti.RepresentationTheory.Homological.GroupHomology.LongExactSequence
+import TauCeti.RepresentationTheory.Rep.HomologicalComplex
 
 /-!
 # Dimension shifting in group homology
@@ -33,10 +36,19 @@ the complexes `H_j(G, C)` for `j < q` are exact near the degree `q - j + 1`, the
 higher and the vanishing of `H_q(G, C₂) ⟶ H_q(G, C₁)`. These are the edge statements of the
 spectral sequence `E¹_(p,q) = H_q(G, C_p)` of the exact complex `C`.
 
+If `C` is exact in the degrees `< p`, the connecting homomorphisms of the first `p` of these
+sequences compose to a homomorphism `H_{j+p}(G, C₀) ⟶ H_j(G, H_p(C))`, the iterated connecting
+homomorphism `TauCeti.groupHomology.iteratedδ`. It kills the image of `H_{j+p}(G, C₁)` if `p ≠ 0`,
+it is natural in the group and the complex, and for `p ≤ 2` and `j = 0` it is computed by lifting
+chains.
+
 ## Main definitions
 
 * `TauCeti.groupHomology.dimensionShiftDownResIso`: the shift after restriction to a subgroup, as
   an isomorphism.
+* `TauCeti.groupHomology.cyclesδ`, `TauCeti.groupHomology.iteratedδ`: for a complex `C` of
+  representations which is exact in the degrees `< p`, the iterated connecting homomorphisms
+  `H_{j+p}(G, Z₀) ⟶ H_j(G, Z_p)` and `H_{j+p}(G, C₀) ⟶ H_j(G, H_p(C))`.
 
 ## Main statements
 
@@ -47,6 +59,12 @@ spectral sequence `E¹_(p,q) = H_q(G, C_p)` of the exact complex `C`.
 * `TauCeti.groupHomology.epi_map_d_one_zero`, `TauCeti.groupHomology.mono_map_d_one_zero`: for an
   exact complex `C` of representations, conditions on the complexes `H_j(G, C)`, `j < q`, for
   `H_q(G, C₁) ⟶ H_q(G, C₀)` to be onto and to be injective.
+* `TauCeti.groupHomology.map_d_comp_iteratedδ`: the iterated connecting homomorphism vanishes on the
+  image of `H_{j+p}(G, C₁)` for `p ≠ 0`.
+* `TauCeti.groupHomology.iteratedδ_naturality`: it commutes with the change-of-group maps.
+* `TauCeti.groupHomology.iteratedδ_H0π`, `TauCeti.groupHomology.iteratedδ_H1π`,
+  `TauCeti.groupHomology.iteratedδ_H2π`: its values on the classes of cycles in degrees `0`, `1` and
+  `2`, for `j = 0`.
 
 ## References
 
@@ -169,6 +187,215 @@ theorem mono_map_d_one_zero {q : ℕ} (hC : ∀ j ≤ q + 1, C.ExactAt j)
   have : Mono ((functor k G q).map (C.toCycles 1 0)) := (mapShortComplex₂_exact hS q).mono_g hi
   rw [← C.toCycles_i, Functor.map_comp]
   exact mono_comp _ _
+
+/-! ### The iterated connecting homomorphism -/
+
+/-- The iterated connecting homomorphism on cycles: if the complex `C` of representations is exact
+in the degrees `< p`, the composite `H_{j+p}(G, Z₀) ⟶ H_{j+p-1}(G, Z₁) ⟶ ⋯ ⟶ H_j(G, Z_p)` of the
+connecting homomorphisms of `0 ⟶ Z_{q+1} ⟶ C_{q+1} ⟶ Z_q ⟶ 0` for `q < p`. -/
+def cyclesδ (C : ChainComplex (Rep.{u} k G) ℕ) : ∀ (p : ℕ) {i j : ℕ}, j + p = i →
+    (∀ q < p, C.ExactAt q) → (groupHomology (C.cycles 0) i ⟶ groupHomology (C.cycles p) j)
+  | 0, _, _, h, _ => eqToHom (by rw [← h, Nat.add_zero])
+  | p + 1, i, j, h, hC =>
+    cyclesδ C p (i := i) (j := j + 1) (by omega) (fun q hq ↦ hC q (by omega)) ≫
+      δ (C.shortExact_mk_iCycles_toCycles (p + 1) p (by simp) (hC p (by omega))) (j + 1) j rfl
+
+@[simp]
+theorem cyclesδ_zero (j : ℕ) (hC : ∀ q < 0, C.ExactAt q) :
+    cyclesδ C 0 (Nat.add_zero j) hC = 𝟙 _ := (rfl)
+
+/-- The last step of the iterated connecting homomorphism on cycles. -/
+theorem cyclesδ_succ {p i j : ℕ} (h : j + (p + 1) = i) (hC : ∀ q < p + 1, C.ExactAt q) :
+    cyclesδ C (p + 1) h hC =
+      cyclesδ C p (by omega : j + 1 + p = i) (fun q hq ↦ hC q (by omega)) ≫
+        δ (C.shortExact_mk_iCycles_toCycles (p + 1) p (by simp) (hC p (by omega))) (j + 1) j rfl :=
+  (rfl)
+
+/-- **The iterated connecting homomorphism** `H_{j+p}(G, C₀) ⟶ H_j(G, H_p(C))` of a complex `C` of
+representations of `G` which is exact in the degrees `< p`: the composite of the connecting
+homomorphisms of `0 ⟶ Z_{q+1} ⟶ C_{q+1} ⟶ Z_q ⟶ 0` for `q < p`, where `Z₀ = C₀`, followed by the
+map induced by `Z_p ⟶ H_p(C)`. No sign is inserted. -/
+def iteratedδ (C : ChainComplex (Rep.{u} k G) ℕ) (p : ℕ) {i j : ℕ} (h : j + p = i)
+    (hC : ∀ q < p, C.ExactAt q) : groupHomology (C.X 0) i ⟶ groupHomology (C.homology p) j :=
+  (functor k G i).map C.cycles₀Iso.inv ≫ cyclesδ C p h hC ≫
+    (functor k G j).map (C.homologyπ p)
+
+/-- The iterated connecting homomorphism in terms of the one on cycles. -/
+theorem iteratedδ_def {p i j : ℕ} (h : j + p = i) (hC : ∀ q < p, C.ExactAt q) :
+    iteratedδ C p h hC =
+      (functor k G i).map C.cycles₀Iso.inv ≫ cyclesδ C p h hC ≫
+        (functor k G j).map (C.homologyπ p) :=
+  (rfl)
+
+/-- For `p ≠ 0` the iterated connecting homomorphism on cycles vanishes on the image of the
+homology of `C₁`. -/
+@[reassoc]
+theorem map_toCycles_comp_cyclesδ {p i j : ℕ} (h : j + (p + 1) = i)
+    (hC : ∀ q < p + 1, C.ExactAt q) :
+    (functor k G i).map (C.toCycles 1 0) ≫ cyclesδ C (p + 1) h hC = 0 := by
+  induction p generalizing j with
+  | zero =>
+    subst h
+    rw [cyclesδ_succ, cyclesδ_zero, Category.id_comp]
+    exact (mapShortComplex₃ (C.shortExact_mk_iCycles_toCycles 1 0 (by simp) (hC 0 (by omega)))
+      (i := j + 1) (j := j) rfl).zero
+  | succ p ih => rw [cyclesδ_succ, reassoc_of% ih, zero_comp]
+
+/-- **Vanishing of the iterated connecting homomorphism.** For `p ≠ 0` the iterated connecting
+homomorphism `H_{j+p}(G, C₀) ⟶ H_j(G, H_p(C))` vanishes on the image of `H_{j+p}(G, C₁)`. -/
+@[reassoc]
+theorem map_d_comp_iteratedδ {p i j : ℕ} (h : j + (p + 1) = i) (hC : ∀ q < p + 1, C.ExactAt q) :
+    (functor k G i).map (C.d 1 0) ≫ iteratedδ C (p + 1) h hC = 0 := by
+  have hd : C.d 1 0 ≫ C.cycles₀Iso.inv = C.toCycles 1 0 := by
+    simp [← cancel_mono (C.iCycles 0)]
+  rw [iteratedδ, ← Functor.map_comp_assoc, hd, map_toCycles_comp_cyclesδ_assoc, zero_comp]
+
+section Naturality
+
+variable {H : Type u} [Group H] (f : G →* H) {D : ChainComplex (Rep.{u} k H) ℕ}
+  (Φ : C ⟶ ((resFunctor f).mapHomologicalComplex _).obj D)
+
+/-- The iterated connecting homomorphism on cycles is natural with respect to a homomorphism
+`f : G →* H` and a chain map `C ⟶ Res_f D`. -/
+@[reassoc]
+theorem cyclesδ_naturality {p i j : ℕ} (h : j + p = i) (hC : ∀ q < p, C.ExactAt q)
+    (hD : ∀ q < p, D.ExactAt q) :
+    cyclesδ C p h hC ≫ map f (HomologicalComplex.cyclesMap Φ p ≫
+        ((D.sc p).mapCyclesIso (resFunctor f)).hom) j =
+      map f (HomologicalComplex.cyclesMap Φ 0 ≫ ((D.sc 0).mapCyclesIso (resFunctor f)).hom) i ≫
+        cyclesδ D p h hD := by
+  induction p generalizing j with
+  | zero =>
+    obtain rfl : j = i := h
+    rw [cyclesδ_zero, cyclesδ_zero, Category.id_comp]
+    -- the cycles of `D`, in the source of `𝟙`, are those of `D.sc 0` by definition
+    exact (Category.comp_id _).symm
+  | succ p ih =>
+    rw [cyclesδ_succ, cyclesδ_succ, Category.assoc]
+    have key := δ_naturality f
+      (C.shortExact_mk_iCycles_toCycles (p + 1) p (by simp) (hC p (by omega)))
+      (D.shortExact_mk_iCycles_toCycles (p + 1) p (by simp) (hD p (by omega)))
+      { τ₁ := HomologicalComplex.cyclesMap Φ (p + 1) ≫
+          ((D.sc (p + 1)).mapCyclesIso (resFunctor f)).hom
+        τ₂ := Φ.f (p + 1)
+        τ₃ := HomologicalComplex.cyclesMap Φ p ≫ ((D.sc p).mapCyclesIso (resFunctor f)).hom
+        comm₁₂ := by
+          have h := (resFunctor f).mapCyclesIso_hom_comp_map_iCycles (.down ℕ) (p + 1) D
+          simp only [ShortComplex.map_X₁, ShortComplex.map_X₂, ShortComplex.map_f, Category.assoc]
+          rw [h, HomologicalComplex.cyclesMap_i]
+        comm₂₃ := by
+          have h := (resFunctor f).mapCyclesIso_hom_comp_map_iCycles (.down ℕ) p D
+          have hd : (resFunctor f).map (D.toCycles (p + 1) p) ≫ (resFunctor f).map (D.iCycles p) =
+              (resFunctor f).map (D.d (p + 1) p) := by rw [← Functor.map_comp, D.toCycles_i]
+          have := (resFunctor f).map_mono (D.iCycles p)
+          rw [← cancel_mono ((resFunctor f).map (D.iCycles p))]
+          simp only [ShortComplex.map_X₂, ShortComplex.map_X₃, ShortComplex.map_g, Category.assoc]
+          rw [h, HomologicalComplex.cyclesMap_i, C.toCycles_i_assoc]
+          rw [hd, ← Φ.comm, Functor.mapHomologicalComplex_obj_d] } (j + 1) j rfl
+    rw [key, ← Category.assoc, ih, Category.assoc]
+
+/-- **The iterated connecting homomorphism is natural** with respect to a homomorphism `f : G →* H`
+and a chain map `C ⟶ Res_f D`. -/
+@[reassoc]
+theorem iteratedδ_naturality {p i j : ℕ} (h : j + p = i) (hC : ∀ q < p, C.ExactAt q)
+    (hD : ∀ q < p, D.ExactAt q) :
+    iteratedδ C p h hC ≫ map f (HomologicalComplex.homologyMap Φ p ≫
+        ((resFunctor.{u} (k := k) f).mapHomologicalComplexCompHomologyFunctorIso
+          (.down ℕ) p).hom.app D) j =
+      map f (Φ.f 0) i ≫ iteratedδ D p h hD := by
+  -- `Φ` commutes with the identifications `C₀ = Z₀`
+  have h0 : C.cycles₀Iso.inv ≫ HomologicalComplex.cyclesMap Φ 0 ≫
+      ((D.sc 0).mapCyclesIso (resFunctor f)).hom =
+        Φ.f 0 ≫ (resFunctor f).map D.cycles₀Iso.inv := by
+    have := (resFunctor f).map_mono (D.iCycles 0)
+    rw [ChainComplex.cycles₀Iso_inv_naturality_assoc Φ,
+      ← cancel_mono ((resFunctor f).map (D.iCycles 0)), Category.assoc, Category.assoc,
+      Category.assoc, (resFunctor f).mapCyclesIso_hom_comp_map_iCycles (.down ℕ) 0 D,
+      HomologicalComplex.iCyclesIso_inv_hom_id, ← Functor.map_comp,
+      HomologicalComplex.iCyclesIso_inv_hom_id, CategoryTheory.Functor.map_id]
+    -- the term in degree `0` of the restriction of `D` is the restriction of `D.X 0` by definition
+    rfl
+  -- and with the projections `Z_p ⟶ H_p`
+  have hp : C.homologyπ p ≫ HomologicalComplex.homologyMap Φ p ≫
+      ((resFunctor.{u} (k := k) f).mapHomologicalComplexCompHomologyFunctorIso
+        (.down ℕ) p).hom.app D =
+        (HomologicalComplex.cyclesMap Φ p ≫ ((D.sc p).mapCyclesIso (resFunctor f)).hom) ≫
+          (resFunctor f).map (D.homologyπ p) := by
+    rw [Functor.mapHomologicalComplexCompHomologyFunctorIso_hom_app, Category.assoc]
+    exact (resFunctor f).homologyπ_comp_homologyMap_comp_mapHomologyIso_hom (.down ℕ) p Φ
+  rw [iteratedδ, iteratedδ, Category.assoc, Category.assoc, functor_map_comp_map, hp,
+    ← map_comp_functor_map, cyclesδ_naturality_assoc f Φ h hC hD, ← Category.assoc,
+    functor_map_comp_map, h0, ← map_comp_functor_map, Category.assoc]
+
+end Naturality
+
+section LowDegree
+
+open Finsupp
+
+/-- For `p = 0` the iterated connecting homomorphism `H₀(G, C₀) ⟶ H₀(G, H₀(C))` is induced by the
+projection of `C₀`, all of whose elements are cycles, onto `H₀(C)`. -/
+theorem iteratedδ_H0π (hC : ∀ q < 0, C.ExactAt q) (z : C.X 0) (x : C.cycles 0)
+    (hx : (C.iCycles 0).hom x = z) :
+    iteratedδ C 0 (Nat.zero_add 0) hC (H0π _ z) = H0π _ ((C.homologyπ 0).hom x) := by
+  have h : C.cycles₀Iso.inv.hom z = x := by
+    rw [← hx]
+    exact Rep.inv_hom_apply _ _ C.cycles₀Iso x
+  simp only [iteratedδ, cyclesδ_zero, ModuleCat.hom_comp, LinearMap.comp_apply, functor_map]
+  rw [H0π_comp_map_apply]
+  -- the identity of `H₀(G, Z₀)` in the middle disappears by unfolding its application
+  exact (congrArg (fun y ↦ map (MonoidHom.id G) (C.homologyπ 0) 0 (H0π _ y)) h).trans
+    (H0π_comp_map_apply ..)
+
+/-- **The iterated connecting homomorphism `H₁(G, C₀) ⟶ H₀(G, H₁(C))`.** Let `z` be a `1`-cycle with
+values in `C₀`, `y` a `1`-chain with values in `C₁` lifting it, and `x ∈ Z₁` equal to the boundary
+of `y` in `C₁`. Then the class of `z` is sent to that of `x`. -/
+theorem iteratedδ_H1π (hC : ∀ q < 1, C.ExactAt q) (z : cycles₁ (C.X 0)) (y : G →₀ C.X 1)
+    (hy : mapRange.linearMap (C.d 1 0).hom.toLinearMap y = z.val) (x : C.cycles 1)
+    (hx : (C.iCycles 1).hom x = d₁₀ (C.X 1) y) :
+    iteratedδ C 1 (Nat.zero_add 1) hC (H1π _ z) = H0π _ ((C.homologyπ 1).hom x) := by
+  have hS := C.shortExact_mk_iCycles_toCycles 1 0 (by simp) (hC 0 (by omega))
+  let e : C.X 0 ⟶ C.cycles 0 := C.cycles₀Iso.inv
+  have h1 := δ₀_apply hS (mapCycles₁ (MonoidHom.id G) e z) y (C.mapRange_toCycles_eq _ _ (by
+    rw [hy]
+    exact mapRange_mapCycles₁_of_comp_eq_id (C.iCyclesIso_inv_hom_id _ _ _ _) z)) x hx
+  simp only [iteratedδ, cyclesδ_succ, cyclesδ_zero, Category.id_comp, ModuleCat.hom_comp,
+    LinearMap.comp_apply, functor_map]
+  rw [H1π_comp_map_apply]
+  -- the terms of the short exact sequence are `Z₁`, `C₁` and `Z₀` after unfolding its projections
+  erw [h1]
+  rw [H0π_comp_map_apply]
+
+/-- **The iterated connecting homomorphism `H₂(G, C₀) ⟶ H₀(G, H₂(C))`.** Let `z` be a `2`-cycle with
+values in `C₀`, `y₁` a `2`-chain with values in `C₁` lifting it, `y₂` a `1`-chain with values in
+`C₂` lifting the boundary of `y₁`, and `x ∈ Z₂` equal to the boundary of `y₂` in `C₂`. Then the
+class of `z` is sent to that of `x`. -/
+theorem iteratedδ_H2π (hC : ∀ q < 2, C.ExactAt q) (z : cycles₂ (C.X 0)) (y₁ : G × G →₀ C.X 1)
+    (hy₁ : mapRange.linearMap (C.d 1 0).hom.toLinearMap y₁ = z.val) (y₂ : G →₀ C.X 2)
+    (hy₂ : mapRange.linearMap (C.d 2 1).hom.toLinearMap y₂ = d₂₁ (C.X 1) y₁) (x : C.cycles 2)
+    (hx : (C.iCycles 2).hom x = d₁₀ (C.X 2) y₂) :
+    iteratedδ C 2 (Nat.zero_add 2) hC (H2π _ z) = H0π _ ((C.homologyπ 2).hom x) := by
+  have hS := C.shortExact_mk_iCycles_toCycles 1 0 (by simp) (hC 0 (by omega))
+  have hS' := C.shortExact_mk_iCycles_toCycles 2 1 (by simp) (hC 1 (by omega))
+  let e : C.X 0 ⟶ C.cycles 0 := C.cycles₀Iso.inv
+  -- the boundary of `y₁`, as a chain with values in `Z₁`
+  let x₁ : G →₀ C.cycles 1 := mapRange.linearMap (C.toCycles 2 1).hom.toLinearMap y₂
+  have hx₁ : mapRange.linearMap (C.iCycles 1).hom.toLinearMap x₁ = d₂₁ (C.X 1) y₁ := by
+    rw [← hy₂]
+    ext g
+    exact congr(($(C.toCycles_i 2 1)).hom (y₂ g))
+  have h1 := δ₁_apply hS (mapCycles₂ (MonoidHom.id G) e z) y₁ (C.mapRange_toCycles_eq _ _ (by
+    rw [hy₁]
+    exact mapRange_mapCycles₂_of_comp_eq_id (C.iCyclesIso_inv_hom_id _ _ _ _) z)) x₁ hx₁
+  have h2 := δ₀_apply hS' ⟨x₁, mem_cycles₁_of_comp_eq_d₂₁ hS hx₁⟩ y₂ rfl x hx
+  simp only [iteratedδ, cyclesδ_succ, cyclesδ_zero, Category.id_comp, ModuleCat.hom_comp,
+    LinearMap.comp_apply, functor_map]
+  rw [H2π_comp_map_apply]
+  -- the terms of the two short exact sequences are unfolded as in `iteratedδ_H1π`
+  erw [h1, h2]
+  rw [H0π_comp_map_apply]
+
+end LowDegree
 
 end ExactComplex
 

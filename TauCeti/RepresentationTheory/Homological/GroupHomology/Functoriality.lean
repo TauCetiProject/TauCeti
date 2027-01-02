@@ -66,6 +66,11 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
   monoid `L` acting by automorphisms on a group `N`, and
   `TauCeti.groupHomology.mulAutRepresentationMap`, the morphism of representations induced by a
   homomorphism `N →* N'` commuting with the actions.
+* `TauCeti.groupHomology.functor_map_comp_map`, `TauCeti.groupHomology.map_comp_functor_map`: the
+  composites of a change-of-group map with maps of coefficients before and after it.
+* `TauCeti.groupHomology.mapRange_mapCycles₁_of_comp_eq_id`,
+  `TauCeti.groupHomology.mapRange_mapCycles₂_of_comp_eq_id`: a retraction of a map of coefficients
+  recovers a cycle from its image.
 * `TauCeti.groupHomology.d₂₁_trivial_mapDomain`: for trivial coefficients, `d₂₁` commutes with the
   maps of chains induced by a group homomorphism.
 * `TauCeti.groupHomology.chainsMap₂_trivial_hom_apply`: a map of trivial coefficients fixing `1`
@@ -115,6 +120,34 @@ noncomputable instance chainsFunctorAdditive :
     simp only [Rep.add_hom, Representation.IntertwiningMap.add_toLinearMap,
       LinearMap.add_apply, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single,
       Finsupp.single_add]
+
+section ChangeOfCoefficients
+
+variable {H : Type u} [Group H] (f : G →* H)
+
+/-- A map of coefficients followed by a change-of-group map is the change-of-group map of the
+composite of the maps of coefficients. -/
+@[reassoc]
+theorem functor_map_comp_map {A₁ A₂ : Rep R G} {B : Rep R H} (a : A₁ ⟶ A₂)
+    (b : A₂ ⟶ Rep.res f B) (n : ℕ) :
+    (_root_.groupHomology.functor R G n).map a ≫ _root_.groupHomology.map f b n =
+      _root_.groupHomology.map f (a ≫ b) n :=
+  -- by definition the functor is `map` along the identity of `G`, and composing with the identity
+  -- of `G` or restricting along it changes nothing
+  (_root_.groupHomology.map_comp (MonoidHom.id G) f a b n).symm
+
+/-- A change-of-group map followed by a map of coefficients is the change-of-group map of the
+composite of the maps of coefficients, the second one restricted to `G`. -/
+@[reassoc]
+theorem map_comp_functor_map {A : Rep R G} {B₁ B₂ : Rep R H} (a : A ⟶ Rep.res f B₁)
+    (b : B₁ ⟶ B₂) (n : ℕ) :
+    _root_.groupHomology.map f a n ≫ (_root_.groupHomology.functor R H n).map b =
+      _root_.groupHomology.map f (a ≫ (Rep.resFunctor f).map b) n :=
+  -- by definition the functor is `map` along the identity of `H`, and composing with it changes
+  -- nothing
+  (_root_.groupHomology.map_comp f (MonoidHom.id H) a b n).symm
+
+end ChangeOfCoefficients
 
 variable (R G) in
 /-- The degree `n` inhomogeneous chains are the finitely supported functions from `Gⁿ` to the
@@ -492,6 +525,24 @@ theorem mulAutRepresentationMap_comp {k N N' N'' : Type u} {L : Type*} [CommRing
 section Chains
 
 open _root_.groupHomology Finsupp
+
+/-- If `i ∘ e = 𝟙`, applying `i` to the coefficients of the image of a `1`-cycle `z` under `e` gives
+back `z`. -/
+theorem mapRange_mapCycles₁_of_comp_eq_id {A B : Rep.{u} R G} {e : A ⟶ B} {i : B ⟶ A}
+    (h : e ≫ i = 𝟙 A) (z : cycles₁ A) :
+    mapRange.linearMap i.hom.toLinearMap (mapCycles₁ (MonoidHom.id G) e z).val = z.val := by
+  rw [coe_mapCycles₁]
+  ext g
+  simpa using congr(($h).hom (z.val g))
+
+/-- If `i ∘ e = 𝟙`, applying `i` to the coefficients of the image of a `2`-cycle `z` under `e` gives
+back `z`. -/
+theorem mapRange_mapCycles₂_of_comp_eq_id {A B : Rep.{u} R G} {e : A ⟶ B} {i : B ⟶ A}
+    (h : e ≫ i = 𝟙 A) (z : cycles₂ A) :
+    mapRange.linearMap i.hom.toLinearMap (mapCycles₂ (MonoidHom.id G) e z).val = z.val := by
+  rw [coe_mapCycles₂]
+  ext g
+  simpa using congr(($h).hom (z.val g))
 
 /-- For trivial coefficients, the differential `d₂₁` commutes with the maps of chains induced by
 a group homomorphism `f`: `d₂₁ (f_* c) = f_* (d₂₁ c)`. -/
