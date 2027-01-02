@@ -34,7 +34,6 @@ constant function `X → ℕ`. It is intended for schemes and adic spaces, whose
 ## References
 
 * [The Stacks Project, Tag 01C6](https://stacks.math.columbia.edu/tag/01C6)
-* The arguments generalize those for schemes in `TauCeti/AlgebraicGeometry/VectorBundle/Rank.lean`.
 -/
 
 public section
@@ -166,6 +165,10 @@ theorem rank_tensor (hM : isFiniteLocallyFree (ringCatSheaf R) M)
     @GeneratingSections.ofEpi _ _ _ ((ringCatSheaf R).over W) _ _ _ _ t (overTensorIso M N W).inv
       (@IsIso.epi_of_iso _ _ _ _ (overTensorIso M N W).inv (Iso.isIso_inv _))
   have : IsIso ρ.π := GeneratingSections.isIso_ofEpi_π t (overTensorIso M N W).inv ht
+  -- `ρ.I` is `σ.I × τ.I` by definition: `ofEpi` keeps the index type and `tensor` takes the
+  -- product. `rw` and `simp` cannot use `ofEpi_I` here: the instances of `ρ` are those of
+  -- `(ringCatSheaf R).over W`, which differ syntactically from those the lemma expects, and
+  -- passing the lemmas as terms exceeds the heartbeat limit.
   have hρ : Nat.card ρ.I = Nat.card σ.I * Nat.card τ.I := Nat.card_prod σ.I τ.I
   rw [mul_apply, hMN.rank_apply_eq_natCard hx ρ, hM.rank_apply_eq_natCard hx σ,
     hN.rank_apply_eq_natCard hx τ, hρ]

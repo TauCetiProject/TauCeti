@@ -260,9 +260,11 @@ theorem rank_biprod_apply (E F : FiniteLocallyFreeSheaf X) (x : X) :
 /-- The rank of a tensor product is the product of the ranks of its factors. -/
 @[simp]
 theorem rank_tensor_apply (E F : FiniteLocallyFreeSheaf X) (x : X) :
-    (E ⊗ F).rank x = E.rank x * F.rank x :=
-  DFunLike.congr_fun (_root_.SheafOfModules.isFiniteLocallyFree.rank_tensor (R := X.sheaf)
-    E.property F.property) x
+    (E ⊗ F).rank x = E.rank x * F.rank x := by
+  -- The closing `rfl` of `rw` identifies the underlying module of `E ⊗ F` with `E.obj ⊗ F.obj`,
+  -- which holds by `ObjectProperty.tensorObj_obj`.
+  rw [rank_def, rank_def, rank_def, ← mul_apply,
+    ← _root_.SheafOfModules.isFiniteLocallyFree.rank_tensor (R := X.sheaf) E.property F.property]
 
 /-- The rank locus of `E` in rank `n`: the clopen set of points at which `E` has rank `n`. -/
 def rankLocus (E : FiniteLocallyFreeSheaf X) (n : ℕ) : TopologicalSpace.Clopens X :=
