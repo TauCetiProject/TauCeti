@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.Subcategory
+public import TauCeti.Algebra.Category.EquivariantModuleCat.ToRep
 public import TauCeti.RepresentationTheory.GaloisGerb.Abelian
 public import TauCeti.RepresentationTheory.Smooth.Abelian
 import TauCeti.RepresentationTheory.GaloisGerb.MonoEpi
@@ -21,14 +22,12 @@ number field `F` this is the category `Rep(E_F)` in Iakovenko's tensor equivalen
 
 The semilinear structure plays no role in this condition: a gerb representation is continuous
 exactly when its underlying additive group is a smooth representation of `E` over `ℤ`. So continuity
-is the pullback of `TauCeti.SmoothRep.isSmoothProperty` along `GerbRep.forgetToRep`, and it is
-closed under subobjects, quotients and finite products. Continuous representations therefore form
-an abelian category.
+is the pullback of `TauCeti.SmoothRep.isSmoothProperty` along `GerbRep.forgetToEquivariant` and
+`TauCeti.EquivariantModuleCat.forgetToRep`, and it is closed under subobjects, quotients and finite
+products. Continuous representations therefore form an abelian category.
 
 ## Main definitions
 
-* `GroupExtension.GerbRep.forgetToRep`: the underlying additive group as a representation of `E`
-  over `ℤ`.
 * `GroupExtension.GerbRep.isContinuous`: the property that all stabilizers are open.
 * `GroupExtension.ContinuousGerbRep`: the full subcategory of continuous representations.
 
@@ -58,51 +57,34 @@ variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
 
 namespace GerbRep
 
-/-- The underlying additive group of a gerb representation, as a representation of the total group
-over `ℤ`. It forgets the scalar action of `K` and the grading. -/
-@[expose] def forgetToRep : GerbRep.{f, k, x, e, v} S rho ⥤ Rep.{v} ℤ E where
-  obj V := Rep.ofDistribMulAction ℤ E V.toEquivariant
-  map {V W} f :=
+/-- Forgetting the weights preserves monomorphisms. -/
+private instance : (forgetToEquivariant.{f, k, x, e, v} S rho).PreservesMonomorphisms where
+  preserves f _ :=
     letI := MulSemiringAction.compHom K S.rightHom
-    Rep.ofHom ⟨f.hom.hom.toAddMonoidHom.toIntLinearMap, fun g ↦ LinearMap.ext (f.hom.comm g)⟩
+    (EquivariantModuleCat.mono_iff_injective _).2 ((mono_iff_injective f).1 ‹_›)
 
-/-- The functor to representations over `ℤ` keeps the additive group and the action. -/
-theorem forgetToRep_obj (V : GerbRep.{f, k, x, e, v} S rho) :
-    (forgetToRep S rho).obj V = Rep.ofDistribMulAction ℤ E V.toEquivariant :=
-  (rfl)
-
-/-- The functor to representations over `ℤ` keeps the underlying function of a morphism. -/
-@[simp]
-theorem forgetToRep_map_hom_apply {V W : GerbRep.{f, k, x, e, v} S rho} (f : V ⟶ W)
-    (v : V.toEquivariant) :
+/-- Forgetting the weights preserves epimorphisms. -/
+private instance : (forgetToEquivariant.{f, k, x, e, v} S rho).PreservesEpimorphisms where
+  preserves f _ :=
     letI := MulSemiringAction.compHom K S.rightHom
-    ((forgetToRep S rho).map f).hom v = f.hom.hom v :=
-  (rfl)
-
-/-- The functor to representations over `ℤ` is additive. -/
-instance : (forgetToRep.{f, k, x, e, v} S rho).Additive where
-
-/-- The functor to representations over `ℤ` preserves monomorphisms. -/
-instance : (forgetToRep.{f, k, x, e, v} S rho).PreservesMonomorphisms where
-  preserves f _ := (Rep.mono_iff_injective _).2 ((mono_iff_injective f).1 inferInstance)
-
-/-- The functor to representations over `ℤ` preserves epimorphisms. -/
-instance : (forgetToRep.{f, k, x, e, v} S rho).PreservesEpimorphisms where
-  preserves f _ := (Rep.epi_iff_surjective _).2 ((epi_iff_surjective f).1 inferInstance)
+    (EquivariantModuleCat.epi_iff_surjective _).2 ((epi_iff_surjective f).1 ‹_›)
 
 variable [TopologicalSpace E]
 
 /-- A gerb representation is continuous for the discrete topology on the vector space: the
 underlying representation of the total group over `ℤ` is smooth. -/
 def isContinuous : ObjectProperty (GerbRep.{f, k, x, e, v} S rho) :=
-  (SmoothRep.isSmoothProperty ℤ E).inverseImage (forgetToRep S rho)
+  letI := MulSemiringAction.compHom K S.rightHom
+  (SmoothRep.isSmoothProperty ℤ E).inverseImage
+    (forgetToEquivariant S rho ⋙ EquivariantModuleCat.forgetToRep K E)
 
 variable {S rho}
 
 /-- A gerb representation is continuous exactly when the stabilizer of each vector is open. -/
 theorem isContinuous_iff {V : GerbRep.{f, k, x, e, v} S rho} :
     isContinuous S rho V ↔ ∀ v : V.toEquivariant, IsOpen (MulAction.stabilizer E v : Set E) :=
-  Representation.isSmooth_iff (Representation.ofDistribMulAction ℤ E V.toEquivariant)
+  (Representation.isSmooth_iff (Representation.ofDistribMulAction ℤ E V.toEquivariant)).trans
+    (forall_congr' fun v ↦ by rw [Representation.stabilizer_ofDistribMulAction])
 
 /-- Continuity passes to subobjects. -/
 instance : (isContinuous.{f, k, x, e, v} S rho).IsClosedUnderSubobjects :=
