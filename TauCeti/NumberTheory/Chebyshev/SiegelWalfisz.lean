@@ -10,10 +10,9 @@ public import TauCeti.NumberTheory.Chebyshev.ResidueClass
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.SqrtLog
 import TauCeti.NumberTheory.Chebyshev.AbelSummation
+import TauCeti.NumberTheory.Chebyshev.CharacterExpansion
 import TauCeti.NumberTheory.Chebyshev.DeLaValleePoussin
-import TauCeti.NumberTheory.Chebyshev.PrimeNumberTheorem
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.PrimeNumberTheorem.Uniform
-import TauCeti.NumberTheory.PrimeCounting
 import TauCeti.NumberTheory.PrimeFactors.Bounds
 
 /-!
@@ -141,7 +140,7 @@ theorem exists_abs_psiAP_sub_div_totient_le_mul_exp_neg_mul_sqrt_log (b : ℝ) :
     Real.exp_le_exp.2 (by nlinarith)
   have hE₀ : 0 ≤ x * Real.exp (-c * s) := by positivity
   have hE (χ : DirichletCharacter ℂ q) :
-      ‖(∑ n ∈ Icc 1 ⌊x⌋₊, χ n * (Λ n : ℂ)) - if χ = 1 then (x : ℂ) else 0‖ ≤
+      ‖(∑ n ∈ Ioc 0 ⌊x⌋₊, χ n * (Λ n : ℂ)) - if χ = 1 then (x : ℂ) else 0‖ ≤
         (C₁ + C₂ + K) * x * Real.exp (-c * s) := by
     by_cases hχ1 : χ = 1
     · subst hχ1
@@ -153,7 +152,7 @@ theorem exists_abs_psiAP_sub_div_totient_le_mul_exp_neg_mul_sqrt_log (b : ℝ) :
       have h₁ : |ψ x - x| ≤ C₁ * x * Real.exp (-c * s) :=
         (hψ x hx).trans (mul_le_mul_of_nonneg_left (hexp (min_le_left _ _)) (by positivity))
       nlinarith
-    · simp only [hχ1, ↓reduceIte, sub_zero]
+    · simp only [hχ1, ↓reduceIte, sub_zero, ← Icc_add_one_left_eq_Ioc, zero_add]
       calc
         _ ≤ C₂ * x * Real.exp (-c₂ * s) := hχ χ hχ1 x hx hqx
         _ ≤ C₂ * x * Real.exp (-c * s) :=
@@ -165,8 +164,8 @@ theorem exists_abs_psiAP_sub_div_totient_le_mul_exp_neg_mul_sqrt_log (b : ℝ) :
   have hφ : 0 < (q.totient : ℝ) := by exact_mod_cast Nat.totient_pos.2 (NeZero.pos q)
   calc
     _ ≤ _ := abs_psiAP_sub_div_totient_le ha x
-    _ ≤ (q.totient : ℝ)⁻¹ * ∑ _χ : DirichletCharacter ℂ q, (C₁ + C₂ + K) * x * Real.exp (-c * s) :=
-      by gcongr with χ; exact hE χ
+    _ ≤ (∑ _χ : DirichletCharacter ℂ q, (C₁ + C₂ + K) * x * Real.exp (-c * s)) / q.totient := by
+      gcongr with χ; exact hE χ
     _ = _ := by
       rw [sum_const, hcard, nsmul_eq_mul]
       field_simp
@@ -184,7 +183,7 @@ theorem exists_abs_primeCountAP_sub_logIntegral_div_totient_le_mul_exp_neg_mul_s
     exists_abs_psiAP_sub_div_totient_le_mul_exp_neg_mul_sqrt_log (2 * max b 0)
   set c := c₀ / 2
   have hc : 0 < c := by positivity
-  set C := C₀ / Real.log 2 + (9 + 1 / Real.log 2 + 4 * C₀) * Real.exp (c ^ 2 / 2)
+  set C := C₀ / Real.log 2 + (9 + (2 + 6 * C₀) / Real.log 2) * Real.exp (c ^ 2 / 2)
   refine ⟨c, hc, C, by positivity, fun q _ a ha x hx hqx ↦ ?_⟩
   have hx₀ : 0 < x := by linarith
   set s := √(Real.log x)
@@ -222,43 +221,25 @@ theorem exists_abs_primeCountAP_sub_logIntegral_div_totient_le_mul_exp_neg_mul_s
     mul_le_of_le_one_right hC₀.le (he₁.trans (Real.exp_le_one_iff.2 (by nlinarith)))
   have hsq := Real.sqrt_le_mul_exp_neg_mul_sqrt_log c (by linarith : 1 ≤ x)
   calc
-    _ ≤ C₀ * e * x / Real.log 2 + (9 + 1 / Real.log 2 + 4 * (C₀ * e)) * √x :=
+    _ ≤ C₀ * e * x / Real.log 2 + (9 + (2 + 6 * (C₀ * e)) / Real.log 2) * √x :=
       abs_primeCountAP_sub_logIntegral_div_totient_le_of_abs_psiAP_sub_le q a hx hψ
     _ ≤ C₀ / Real.log 2 * x * Real.exp (-c * s) +
-        (9 + 1 / Real.log 2 + 4 * C₀) * (Real.exp (c ^ 2 / 2) * x * Real.exp (-c * s)) := by
+        (9 + (2 + 6 * C₀) / Real.log 2) * (Real.exp (c ^ 2 / 2) * x * Real.exp (-c * s)) := by
       rw [show C₀ * e * x / Real.log 2 = C₀ / Real.log 2 * x * e by ring]
       gcongr
     _ = _ := by ring
 
 /-! ### The Siegel–Walfisz theorem -/
 
-/-- **The Siegel–Walfisz theorem.** For all `A, B > 0` there is `C` such that
-`|ψ(x; q, a) - x / φ(q)| ≤ C x / (log x)^A` for all `x ≥ 2`, all `1 ≤ q ≤ (log x)^B` and all
-units `a` of `ZMod q`. No exceptional-zero term occurs, since the character sums are estimated
-in the exception-free zero-free region. -/
-theorem siegel_walfisz : SiegelWalfiszBound := by
-  intro A B _ hB
-  obtain ⟨c, hc, C, hC, h⟩ := exists_abs_psiAP_sub_div_totient_le_mul_exp_neg_mul_sqrt_log (2 * B)
-  obtain ⟨M, -, hM⟩ := Real.exists_mul_exp_neg_mul_sqrt_log_le A hc
-  refine ⟨C * M, fun x q a hx hq hqB ha ↦ ?_⟩
-  have : NeZero q := ⟨by omega⟩
-  calc
-    _ ≤ C * x * Real.exp (-c * √(Real.log x)) :=
-      h q a ha x (by linarith) (Real.log_le_two_mul_mul_sqrt_log_of_le_rpow hB.le (by linarith)
-        (by exact_mod_cast hq) hqB)
-    _ = C * (x * Real.exp (-c * √(Real.log x))) := mul_assoc _ _ _
-    _ ≤ C * (M * x / Real.log x ^ A) := mul_le_mul_of_nonneg_left (hM x hx) hC.le
-    _ = C * M * x / Real.log x ^ A := by ring
-
-/-- **The Siegel–Walfisz theorem for prime counts.** For every real `A` and every `B ≥ 0` there
-is `C` such that `|π(x; q, a) - Li(x) / φ(q)| ≤ C x / (log x)^A` for all `x ≥ 2`, all
-`1 ≤ q ≤ (log x)^B` and all units `a` of `ZMod q`, where `Li(x) = ∫_2^x dt / log t`. -/
-theorem siegel_walfisz_primeCount (A : ℝ) {B : ℝ} (hB : 0 ≤ B) :
+/-- An error `O(x exp (-c √(log x)))` uniform for `log q ≤ 2 B √(log x)` is an error
+`O(x / (log x)^A)` uniform for `q ≤ (log x)^B`, whatever quantity `F` is estimated. -/
+private theorem exists_le_div_log_rpow_of_le_mul_exp_neg_mul_sqrt_log
+    {F : (q : ℕ) → ZMod q → ℝ → ℝ} (A : ℝ) {B : ℝ} (hB : 0 ≤ B)
+    (hF : ∃ c > 0, ∃ C > 0, ∀ (q : ℕ) [NeZero q] (a : ZMod q), IsUnit a → ∀ x : ℝ, 2 ≤ x →
+      Real.log q ≤ 2 * B * √(Real.log x) → F q a x ≤ C * x * Real.exp (-c * √(Real.log x))) :
     ∃ C : ℝ, ∀ (x : ℝ) (q : ℕ) (a : ZMod q), 2 ≤ x → 1 ≤ q → (q : ℝ) ≤ Real.log x ^ B →
-      IsUnit a →
-        |(primeCountAP q a x : ℝ) - Real.logIntegral x / q.totient| ≤ C * x / Real.log x ^ A := by
-  obtain ⟨c, hc, C, hC, h⟩ :=
-    exists_abs_primeCountAP_sub_logIntegral_div_totient_le_mul_exp_neg_mul_sqrt_log (2 * B)
+      IsUnit a → F q a x ≤ C * x / Real.log x ^ A := by
+  obtain ⟨c, hc, C, hC, h⟩ := hF
   obtain ⟨M, -, hM⟩ := Real.exists_mul_exp_neg_mul_sqrt_log_le A hc
   refine ⟨C * M, fun x q a hx hq hqB ha ↦ ?_⟩
   have : NeZero q := ⟨by omega⟩
@@ -269,5 +250,25 @@ theorem siegel_walfisz_primeCount (A : ℝ) {B : ℝ} (hB : 0 ≤ B) :
     _ = C * (x * Real.exp (-c * √(Real.log x))) := mul_assoc _ _ _
     _ ≤ C * (M * x / Real.log x ^ A) := mul_le_mul_of_nonneg_left (hM x hx) hC.le
     _ = C * M * x / Real.log x ^ A := by ring
+
+/-- **The Siegel–Walfisz theorem.** For all `A, B > 0` there is `C` such that
+`|ψ(x; q, a) - x / φ(q)| ≤ C x / (log x)^A` for all `x ≥ 2`, all `1 ≤ q ≤ (log x)^B` and all
+units `a` of `ZMod q`. No exceptional-zero term occurs, since the character sums are estimated
+in the exception-free zero-free region. -/
+theorem siegel_walfisz : SiegelWalfiszBound := by
+  intro A B _ hB
+  obtain ⟨c, hc, C, hC, h⟩ := exists_abs_psiAP_sub_div_totient_le_mul_exp_neg_mul_sqrt_log (2 * B)
+  exact exists_le_div_log_rpow_of_le_mul_exp_neg_mul_sqrt_log A hB.le
+    ⟨c, hc, C, hC, fun q _ a ha x hx ↦ h q a ha x (by linarith)⟩
+
+/-- **The Siegel–Walfisz theorem for prime counts.** For every real `A` and every `B ≥ 0` there
+is `C` such that `|π(x; q, a) - Li(x) / φ(q)| ≤ C x / (log x)^A` for all `x ≥ 2`, all
+`1 ≤ q ≤ (log x)^B` and all units `a` of `ZMod q`, where `Li(x) = ∫_2^x dt / log t`. -/
+theorem siegel_walfisz_primeCount (A : ℝ) {B : ℝ} (hB : 0 ≤ B) :
+    ∃ C : ℝ, ∀ (x : ℝ) (q : ℕ) (a : ZMod q), 2 ≤ x → 1 ≤ q → (q : ℝ) ≤ Real.log x ^ B →
+      IsUnit a →
+        |(primeCountAP q a x : ℝ) - Real.logIntegral x / q.totient| ≤ C * x / Real.log x ^ A :=
+  exists_le_div_log_rpow_of_le_mul_exp_neg_mul_sqrt_log A hB
+    (exists_abs_primeCountAP_sub_logIntegral_div_totient_le_mul_exp_neg_mul_sqrt_log (2 * B))
 
 end TauCeti
