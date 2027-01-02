@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # Eigenvalues and intertwining maps
@@ -21,6 +23,10 @@ If instead `X` is surjective, over any commutative ring and with no finiteness a
 maximal generalized eigenspaces of `A` for the scalars in a set `S` span `E`, then those of `B` for
 the scalars in `S` span `F`
 (`Module.End.biSup_maxGenEigenspace_eq_top_of_surjective_of_comp_eq`).
+
+If `X` maps a vector to an eigenvector of `B` with eigenvalue `μ`, where `E` is a finite module over
+a domain and `F` is torsion-free, then `μ` is an eigenvalue of `A`
+(`Module.End.hasEigenvalue_of_comp_eq_of_hasEigenvector`).
 
 A nonzero map `X : E →ₗ[K] F` satisfying `A (X w) = X (B w) + z • X w` forces `z` to be a
 difference of spectral values of `A` and `B`, when `E` is finite-dimensional and `K` is
@@ -69,6 +75,19 @@ theorem range_le_biSup_maxGenEigenspace_of_iSup_eq_top {A : End R M} {B : End R 
       (le_biSup B.maxGenEigenspace (hS μ (HasUnifEigenvalue.lt zero_lt_one hμ)))
 
 end CommRing
+
+/-- Let `X : E →ₗ[K] F` intertwine an endomorphism `A` of a finite module over a domain with an
+endomorphism `B` of a torsion-free module. If the image of `X` contains an eigenvector of `B` with
+eigenvalue `μ`, then `μ` is an eigenvalue of `A`. -/
+theorem hasEigenvalue_of_comp_eq_of_hasEigenvector {K E F : Type*} [CommRing K] [IsDomain K]
+    [AddCommGroup E] [Module K E] [Module.Finite K E] [AddCommGroup F] [Module K F]
+    [IsTorsionFree K F] {A : End K E} {B : End K F} {X : E →ₗ[K] F} (h : B ∘ₗ X = X ∘ₗ A) {v : E}
+    {μ : K} (hv : B.HasEigenvector μ (X v)) : A.HasEigenvalue μ := by
+  -- The minimal polynomial of `A` annihilates `X v`, on which `B` acts by `μ`.
+  have h1 := LinearMap.congr_fun (aeval_comp_of_comp_eq h (minpoly K A)) v
+  rw [minpoly.aeval, LinearMap.comp_zero, LinearMap.zero_apply, LinearMap.comp_apply,
+    aeval_apply_of_hasEigenvector hv] at h1
+  exact hasEigenvalue_of_isRoot ((smul_eq_zero.1 h1).resolve_right hv.2)
 
 variable {K E F : Type*} [Field K] [IsAlgClosed K] [AddCommGroup E] [Module K E]
   [FiniteDimensional K E] [AddCommGroup F] [Module K F]

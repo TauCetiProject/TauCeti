@@ -36,7 +36,9 @@ square root of the modulus character.
 
 With a strict inequality away from the elements which are compact modulo the centre, one obtains
 Casselman's criterion for square-integrability modulo the centre. This file defines the strict
-condition and proves that it implies temperedness; matrix coefficients are not considered.
+condition and proves that it implies temperedness. The equivalence with square-integrability is
+`Representation.isIotaSquareIntegrableMod_center_iff_satisfiesStrictCasselmanCriterion`, in
+`TauCeti.RepresentationTheory.Smooth.SquareIntegrable.Casselman`.
 
 All rankings are allowed, so `P` runs over the parabolic subgroups containing the diagonal torus. It
 suffices to consider the monotone rankings, which give the standard parabolic subgroups
@@ -153,8 +155,8 @@ admissible, its central character is unitary, and every exponent `χ` along ever
 satisfies `|χ a| < δ_P(a) ^ (1/2)` at every point of the negative cone, walls included, except those
 which are compact modulo the centre (`TauCeti.blockCompactModCenter`). Casselman proved that this
 characterises the admissible representations with unitary central character whose matrix
-coefficients are square-integrable modulo the centre. That theorem is not used here, and this
-file makes no statement about matrix coefficients. -/
+coefficients are square-integrable modulo the centre; see
+`Representation.isIotaSquareIntegrableMod_center_iff_satisfiesStrictCasselmanCriterion`. -/
 @[mk_iff]
 structure SatisfiesStrictCasselmanCriterion : Prop extends IsAdmissible ρ where
   /-- The central character is unitary. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.CentralTorus
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
 public import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
 
 /-!
@@ -30,9 +31,12 @@ exponents of representations of `GL m F` are inequalities on the negative cone i
 
 * `TauCeti.val_blockModulusChar_blockScalar`: `δ_P(a)` is the value of `TauCeti.blockModulusChar` at
   the block-scalar matrix of `a`.
+* `TauCeti.dominantTorus_le_blockNegativeCone`: the dominant torus lies in the negative cone.
 * `TauCeti.blockScalarModulus_eq_prod`: `δ_P(a) = ∏_{b i < b j} |a (b i)| / |a (b j)|`.
-* `TauCeti.blockScalarModulus_le_one`, `TauCeti.blockScalarModulus_lt_one`: the modulus on the
-  negative cone.
+* `TauCeti.blockScalarModulus_le_one`, `TauCeti.blockScalarModulus_lt_one`,
+  `TauCeti.blockScalarModulus_lt_one_of_notMem_blockCompactModCenter`: the modulus on the negative
+  cone.
+* `TauCeti.blockScalarModulus_comp_of_monotone`: the modulus for a coarser ranking.
 
 ## References
 
@@ -70,6 +74,16 @@ omit [Fintype m] [DecidableEq m] in
 theorem mem_blockNegativeCone_iff {a : α → Fˣ} : a ∈ blockNegativeCone F b ↔ ∀ i j, b i < b j →
     normalizedAbsoluteValue F (a (b i) : F) ≤ normalizedAbsoluteValue F (a (b j) : F) :=
   .rfl
+
+omit [Fintype m] [DecidableEq m] in
+variable (F b) in
+/-- The families with monotone valuations, which form the dominant torus, lie in the negative cone
+of every ranking. -/
+theorem dominantTorus_le_blockNegativeCone :
+    dominantTorus α (valuation F) ≤ blockNegativeCone F b := fun _ ha ↦
+  mem_blockNegativeCone_iff.2 fun _ _ hij ↦
+    (normalizedAbsoluteValue_le_normalizedAbsoluteValue_iff _ _).2 <|
+      (mem_dominantTorus_iff _ _).1 ha hij.le
 
 omit [Fintype m] [DecidableEq m] in
 /-- Relabelling the indices does not change the negative cone. -/
@@ -174,6 +188,19 @@ theorem blockScalarModulus_lt_one {a : α → Fˣ} (ha : a ∈ blockNegativeCone
     (fun p hp ↦ div_le_one_of_le₀ (mem_blockNegativeCone_iff.1 ha _ _ (by simpa using hp)) zero_le)
     ⟨(i, j), by simpa using hij, (div_lt_one (hpos _)).2 h⟩
 
+/-- The modulus is less than `1` at the elements of the negative cone which are not compact modulo
+the centre. -/
+theorem blockScalarModulus_lt_one_of_notMem_blockCompactModCenter {a : α → Fˣ}
+    (ha : a ∈ blockNegativeCone F b) (ha' : a ∉ blockCompactModCenter F b) :
+    blockScalarModulus F b a < 1 := by
+  rw [mem_blockCompactModCenter_iff] at ha'
+  push Not at ha'
+  obtain ⟨i, j, hij⟩ := ha'
+  have hb : b i ≠ b j := fun h ↦ hij (by rw [h])
+  obtain h | h := hb.lt_or_gt
+  · exact blockScalarModulus_lt_one ha h ((mem_blockNegativeCone_iff.1 ha _ _ h).lt_of_ne hij)
+  · exact blockScalarModulus_lt_one ha h ((mem_blockNegativeCone_iff.1 ha _ _ h).lt_of_ne hij.symm)
+
 /-- The modulus is `1` at a family which is compact modulo the centre. -/
 theorem blockScalarModulus_eq_one {a : α → Fˣ} (ha : a ∈ blockCompactModCenter F b) :
     blockScalarModulus F b a = 1 := by
@@ -189,5 +216,19 @@ theorem blockScalarModulus_comp_symm {n : Type*} [Fintype n] [DecidableEq n] (e 
     blockScalarModulus F (b ∘ e.symm) a = blockScalarModulus F b a := by
   simp only [blockScalarModulus_eq_prod, Finset.prod_filter]
   exact Fintype.prod_equiv (e.prodCongr e).symm _ _ fun p ↦ by simp
+
+/-- **The modulus of a coarser ranking.** For a monotone map `g` of ranks, the modulus along `g ∘ b`
+of a family `a` is the modulus along `b` of the family `a ∘ g`: the roots on which the two products
+differ have the value `1` on `a ∘ g`. -/
+theorem blockScalarModulus_comp_of_monotone {β : Type*} [LinearOrder β] {g : α → β}
+    (hg : Monotone g) (a : β → Fˣ) :
+    blockScalarModulus F b (a ∘ g) = blockScalarModulus F (g ∘ b) a := by
+  rw [blockScalarModulus_eq_prod, blockScalarModulus_eq_prod]
+  refine (Finset.prod_subset (fun p hp ↦ ?_) fun p hp hp' ↦ ?_).symm
+  · simpa using hg.reflect_lt (by simpa using hp)
+  · have h : g (b p.1) = g (b p.2) :=
+      le_antisymm (hg (by simpa using hp : b p.1 < b p.2).le) (by simpa using hp')
+    simp only [Function.comp_apply, h]
+    exact div_self ((normalizedAbsoluteValue F).ne_zero (Units.ne_zero _))
 
 end TauCeti

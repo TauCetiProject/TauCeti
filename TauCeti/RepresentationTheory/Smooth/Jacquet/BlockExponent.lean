@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.CentralTorus
 public import TauCeti.RepresentationTheory.BaseChange.Along
-public import TauCeti.RepresentationTheory.Smooth.Jacquet.Exponent
+public import TauCeti.RepresentationTheory.Smooth.Jacquet.Exponent.Basic
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 import TauCeti.RepresentationTheory.Intertwining.Conj
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
@@ -30,6 +30,8 @@ monotone rankings, whose parabolic subgroups are the standard ones, already give
 
 ## Main results
 
+* `Representation.isBlockExponent_iff_isJacquetExponent_comp`: exponents as Jacquet exponents for
+  the block-scalar torus inside the Levi subgroup.
 * `Representation.isBlockExponent_comp_symm_iff`: exponents are unchanged by relabelling;
   `Representation.forall_isBlockExponent_iff_forall_monotone` reduces a condition on all exponents
   to the monotone rankings.
@@ -80,6 +82,13 @@ theorem isBlockExponent_def : IsBlockExponent ρ b χ ↔
   Iff.rfl
 
 variable {ρ b χ}
+
+/-- The exponents along `b` are the Jacquet exponents for the block-scalar torus as a subgroup of
+the Levi subgroup. -/
+theorem isBlockExponent_iff_isJacquetExponent_comp : IsBlockExponent ρ b χ ↔
+    IsJacquetExponent (ρ.comp (blockTriangularGroup F b).subtype) (diagBlocks F b).ker
+      ((Subgroup.inclusion leviSubgroup_le_blockTriangularGroup).comp (leviBlockScalar b)) χ := by
+  rw [isBlockExponent_def, inclusion_comp_leviBlockScalar]
 
 /-- Equivalent representations have the same exponents. -/
 theorem Equiv.isBlockExponent_iff {σ : Representation k (GL m F) W} (e : ρ.Equiv σ) :

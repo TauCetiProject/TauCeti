@@ -538,6 +538,15 @@ theorem diagGL_mem_leviSubgroup (t : n → Rˣ) :
     GeneralLinearGroup.diagonal t ∈ leviSubgroup τ R :=
   (mem_leviSubgroup τ).mpr fun _ _ hij ↦ by simp [ne_of_apply_ne τ hij]
 
+variable {τ} in
+/-- Conjugation by a diagonal matrix preserves the block unitriangular matrices. -/
+theorem diagGL_mul_mul_inv_mem_unitriangularSubgroup [LinearOrder α] (t : n → Rˣ) {u : GL n R}
+    (hu : u ∈ unitriangularSubgroup τ R) :
+    GeneralLinearGroup.diagonal t * u * (GeneralLinearGroup.diagonal t)⁻¹ ∈
+      unitriangularSubgroup τ R :=
+  (Subgroup.mem_normalizer_iff.1 (leviSubgroup_le_normalizer_unitriangularSubgroup R τ
+    (diagGL_mem_leviSubgroup τ t)) u).1 hu
+
 /-- An injective relabelling does not change the Levi subgroup, which only depends on which indices
 have the same label. -/
 theorem leviSubgroup_comp_of_injective {β : Type*} {e : α → β} (he : Function.Injective e)

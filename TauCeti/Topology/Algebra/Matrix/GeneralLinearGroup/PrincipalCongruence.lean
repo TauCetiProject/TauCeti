@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.Order.Pi
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.Order.Preorder.Finite
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
@@ -23,7 +24,7 @@ Let `F` be a discretely valued field with valuation ring `𝒪[F]`. The images i
 principal congruence subgroups of `GL_m(𝒪[F])` of level `𝓂[F] ^ r` are open and form a neighbourhood
 basis of `1`, and they are compact if `F` is a nonarchimedean local field. For `r ≥ 1` they have
 Iwahori factorizations with respect to the standard parabolic subgroups
-(`TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`). If `ϖ ≠ 0` lies in `𝓂[F]`, for
+(`TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk_pow`). If `ϖ ≠ 0` lies in `𝓂[F]`, for
 instance if `ϖ` is a uniformizer, and `a` is strictly antitone on the blocks, the block-central
 cocharacter `ν_a(ϖ)` is strictly positive for them. So for every standard parabolic subgroup the
 centre of the Levi subgroup contains an element that is strictly positive for all of them.
@@ -33,6 +34,7 @@ centre of the Levi subgroup contains an element that is strictly positive for al
 * `TauCeti.hasBasis_nhds_one_map_ker_map_quotientMk`: the neighbourhood basis.
 * `TauCeti.isOpen_map_ker_map_quotientMk`, `TauCeti.isCompact_map_ker_map_quotientMk`: these
   subgroups are open, and compact over a nonarchimedean local field.
+* `TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk_pow`: the Iwahori factorizations.
 * `TauCeti.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by multiples of a
   strictly antitone cocharacter contracts block unitriangular matrices.
 * `TauCeti.isStrictlyPositive_blockCocharacter`: strictly positive cocharacters.
@@ -53,6 +55,16 @@ namespace TauCeti
 
 variable {I β F : Type*} [Fintype I] [DecidableEq I] [LinearOrder β] [Field F] [ValuativeRel F]
   [TopologicalSpace F]
+
+omit [TopologicalSpace F] in
+/-- **Iwahori factorizations of the principal congruence subgroups of `GL_m(F)`**, for every
+positive level `r` and every ranking `b` of the indices. -/
+theorem hasIwahoriFactorization_map_ker_map_quotientMk_pow (b : I → β) {r : ℕ} (hr : r ≠ 0) :
+    ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+      (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).HasIwahoriFactorization
+        (unitriangularSubgroup b F) (unitriangularSubgroup (toDual ∘ b) F)
+          (leviSubgroup b F).subtype :=
+  hasIwahoriFactorization_map_ker_map_quotientMk (IsLocalRing.maximalIdeal_pow_le_ringJacobson hr)
 
 section DiscretelyValued
 
@@ -183,5 +195,12 @@ theorem isCompact_map_ker_map_quotientMk [IsNonarchimedeanLocalField F] (r : ℕ
   have h := isCompact_iff_compactSpace.2 (HeckeRing.GLn.compactSpace_integralGL_integer F I)
   h.of_isClosed_subset (Subgroup.isClosed_of_isOpen _ (isOpen_map_ker_map_quotientMk r))
     (SetLike.coe_subset_coe.2 (Subgroup.map_le_range _ _))
+
+/-- Over a nonarchimedean local field, the principal congruence subgroups of `GL_m(F)` are compact
+spaces. -/
+instance compactSpace_map_ker_map_quotientMk [IsNonarchimedeanLocalField F] (r : ℕ) :
+    CompactSpace ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+      (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) :=
+  isCompact_iff_compactSpace.1 (isCompact_map_ker_map_quotientMk r)
 
 end TauCeti

@@ -23,14 +23,20 @@ block-scalar matrix on the Lie algebra `𝔫` of the unipotent radical:
 ## Main definitions
 
 * `TauCeti.BlockTriangularGroup.blockScalar b`: the homomorphism `(α → Rˣ) →* P`.
+* `TauCeti.BlockTriangularGroup.leviBlockScalar b`: the same homomorphism with values in the Levi
+  subgroup.
 
 ## Main results
 
 * `TauCeti.BlockTriangularGroup.blockScalar_eq_blockScalar_iff`: a block-scalar matrix determines
   the values of the family at the ranks which occur.
 * `TauCeti.BlockTriangularGroup.coe_blockScalar_const`: a constant family gives a scalar matrix.
-* `TauCeti.BlockTriangularGroup.commute_blockScalar`: block-scalar matrices commute with the Levi
+* `TauCeti.BlockTriangularGroup.blockScalar_mem_leviSubgroup`: block-scalar matrices lie in the Levi
   subgroup.
+* `TauCeti.BlockTriangularGroup.commute_blockScalar`: block-scalar matrices commute with the Levi
+  subgroup; `TauCeti.BlockTriangularGroup.leviBlockScalar_mem_center`: they are central in it.
+* `TauCeti.BlockTriangularGroup.inclusion_comp_leviBlockScalar`: the comparison of `leviBlockScalar`
+  with `blockScalar`.
 * `TauCeti.BlockTriangularGroup.reindex_blockScalar`: relabelling the indices carries block-scalar
   matrices to block-scalar matrices.
 * `TauCeti.blockRadicalAdDet_blockScalar`: the displayed formula.
@@ -63,6 +69,10 @@ theorem coe_blockScalar (u : α → Rˣ) :
     (blockScalar b u : GL m R) = GeneralLinearGroup.diagonal fun i ↦ u (b i) :=
   (rfl)
 
+/-- Block-scalar matrices lie in the Levi subgroup. -/
+theorem blockScalar_mem_leviSubgroup (u : α → Rˣ) : (blockScalar b u : GL m R) ∈ leviSubgroup b R :=
+  coe_blockScalar (b := b) u ▸ diagGL_mem_leviSubgroup b _
+
 /-- A constant family gives a scalar matrix. -/
 theorem coe_blockScalar_const (c : Rˣ) :
     (blockScalar b (fun _ ↦ c) : GL m R) = GeneralLinearGroup.scalar m c := by
@@ -86,6 +96,39 @@ theorem commute_blockScalar (u : α → Rˣ) {C : GL m R} (hC : C ∈ leviSubgro
   refine Units.ext ?_
   rw [Units.val_mul, Units.val_mul, coe_blockScalar, GeneralLinearGroup.coe_diagonal_apply]
   exact commute_diagonal_of_mem_leviSubgroup hC fun x ↦ (u x : R)
+
+variable (b) in
+/-- The block-scalar matrices of a ranking `b` as a homomorphism to the Levi subgroup, with the same
+values as `TauCeti.BlockTriangularGroup.blockScalar`. -/
+def leviBlockScalar : (α → Rˣ) →* leviSubgroup b R :=
+  ((blockTriangularGroup R b).subtype.comp (blockScalar b)).codRestrict _
+    blockScalar_mem_leviSubgroup
+
+/-- `leviBlockScalar` and `blockScalar` have the same underlying matrices. -/
+@[simp]
+theorem coe_leviBlockScalar (u : α → Rˣ) :
+    (leviBlockScalar b u : GL m R) = blockScalar b u :=
+  (rfl)
+
+/-- Composing `leviBlockScalar` with the inclusion of the Levi subgroup gives `blockScalar`. -/
+theorem inclusion_comp_leviBlockScalar :
+    (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup).comp (leviBlockScalar b) =
+      blockScalar (R := R) b :=
+  MonoidHom.ext fun u ↦ Subtype.ext (coe_leviBlockScalar u)
+
+/-- The block-central cocharacters, as elements of the Levi subgroup, are the block-scalar matrices
+of powers of one unit. -/
+theorem leviBlockScalar_zpow (ϖ : Rˣ) (a : α → ℤ) :
+    leviBlockScalar b (fun x ↦ ϖ ^ a x) =
+      ⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩ :=
+  Subtype.ext ((coe_leviBlockScalar _).trans (coe_blockScalar_zpow ϖ a))
+
+/-- Block-scalar matrices are central in the Levi subgroup. -/
+theorem leviBlockScalar_mem_center (u : α → Rˣ) :
+    leviBlockScalar b u ∈ Subgroup.center (leviSubgroup b R) :=
+  Subgroup.mem_center_iff.2 fun C ↦ Subtype.ext <| by
+    rw [Subgroup.coe_mul, Subgroup.coe_mul, coe_leviBlockScalar]
+    exact (commute_blockScalar u C.property).eq.symm
 
 /-- The diagonal blocks of a block-scalar matrix are scalar. -/
 @[simp]

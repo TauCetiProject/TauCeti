@@ -42,6 +42,8 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
 * `Subgroup.exists_eq_mul_of_relIndex_conjAct_smul_eq_mul`: every element of `K` is a product
   `a * b` with `u a u⁻¹ ∈ H` and `v⁻¹ b v ∈ L` if the number of left cosets of `L` in `HuvL` is
   finite and is the product of the numbers of left cosets of `K` in `HuK` and of `L` in `KvL`.
+* `Subgroup.relIndex_conjAct_smul_sup_center`: a criterion for the index of `K ∩ g K g⁻¹` in `K` to
+  be that of `K ∩ g K g⁻¹ Z`, for the centre `Z` of `G`.
 * `Subgroup.finite_of_relIndex_ne_zero` and `Subgroup.natCard_le_of_relIndex_le`: one step of a
   tower of subgroups. A subgroup `U` in which a finite subgroup `W` has nonzero relative index is
   finite, and for `W ≤ U` a bound `n` on the relative index gives `|U| ≤ n * |W|`.
@@ -236,6 +238,22 @@ theorem exists_eq_mul_of_relIndex_conjAct_smul_eq_mul {H : Subgroup G} {u v : G}
   rw [SetLike.mem_coe, mem_conjAct_smul_iff] at hy
   exact ⟨u⁻¹ * x * u, u⁻¹ * x⁻¹ * u * c, by simp [mul_assoc],
     by simpa [mul_assoc] using hx.2, by simpa [mul_assoc] using hy⟩
+
+/-- If every central `z` with `g K g⁻¹ z ∩ K ≠ ∅` lies in `K`, then the index of `K ∩ g K g⁻¹` in
+`K` does not change when `g K g⁻¹` is enlarged by the centre of `G`. -/
+theorem relIndex_conjAct_smul_sup_center {g : G}
+    (h : ∀ k ∈ K, ∀ z ∈ center G, g * k * g⁻¹ * z ∈ K → z ∈ K) :
+    (ConjAct.toConjAct g • K ⊔ center G).relIndex K =
+      (ConjAct.toConjAct g • K).relIndex K := by
+  rw [← inf_relIndex_right, ← inf_relIndex_right (ConjAct.toConjAct _ • _)]
+  congr 1
+  refine le_antisymm (fun x hx ↦ ?_) (inf_le_inf_right _ le_sup_left)
+  obtain ⟨hx, hxK⟩ := mem_inf.1 hx
+  refine mem_inf.2 ⟨?_, hxK⟩
+  obtain ⟨y, hy, z, hz, rfl⟩ := mem_sup_of_normal_right.1 hx
+  have hzK := h _ (mem_conjAct_smul_iff.1 hy) z hz (by simpa [mul_assoc] using hxK)
+  refine mul_mem hy (mem_conjAct_smul_iff.2 ?_)
+  rwa [mul_assoc, ← mem_center_iff.1 hz, inv_mul_cancel_left]
 
 end Subgroup
 

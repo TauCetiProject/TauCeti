@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Step
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.InvariantFactor
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
@@ -40,6 +43,8 @@ which reads the exponents off the valuations of minors.
 
 * `TauCeti.exists_monotone_mem_doubleCoset_diagGL_zpow`: every `g ∈ GLₙ(K)` lies in the double
   coset of `diag(π^{a₀}, …, π^{aₙ₋₁})` for some monotone `a`.
+* `TauCeti.exists_mem_doubleCoset_diagGL_prod_pow_mul_center`: modulo the centre, `GLₙ(K)` is
+  covered by the double cosets of products of powers of `diag(π, …, π, 1, …, 1)`.
 * `TauCeti.eq_of_monotone_of_mem_doubleCoset_diagGL_zpow`: the monotone exponent vector is unique.
 * `TauCeti.existsUnique_monotone_mem_doubleCoset_diagGL_zpow`: the two together.
 * `TauCeti.exists_conj_diagGL_mem_conjAct`: for `g ∈ GLₙ(K)`, a single `k ∈ GLₙ(R)` conjugates
@@ -123,6 +128,41 @@ theorem exists_monotone_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
     simp [← mul_assoc]
   rw [hg, hmat, diagGL_zpow_add_const]
   simp only [mul_assoc, GeneralLinearGroup.scalar_commute]
+
+/-- **The Cartan decomposition modulo the centre.** For a numbering `e` of the indices by
+`0, …, n`, let `t_j`, for `j < n`, be the diagonal matrix with the entry `π` in the rows numbered
+`0, …, j` and the entry `1` in the other rows, given by `TauCeti.stepTorus π j.succ`. Every
+`g ∈ GL_m(K)` is the product of an element of the `GL_m(R)` double coset of `∏ t_j ^ c_j`, for some
+natural numbers `c_j`, and a central element. -/
+theorem exists_mem_doubleCoset_diagGL_prod_pow_mul_center {m : Type*} [Fintype m] [DecidableEq m]
+    (e : m ≃ Fin (n + 1)) (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (g : GL m K) :
+    ∃ c : Fin n → ℕ, ∃ z ∈ Subgroup.center (GL m K), ∃ x ∈ doubleCoset
+      (GeneralLinearGroup.diagonal fun i ↦ (∏ j, stepTorus π j.succ ^ c j) (e i))
+      (GeneralLinearGroup.map (n := m) (algebraMap R K)).range
+      (GeneralLinearGroup.map (n := m) (algebraMap R K)).range, g = x * z := by
+  let e' : m ≃ Fin (n + 1) := e.trans Fin.revPerm
+  obtain ⟨a, ha, hg⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ hπ
+    (GeneralLinearGroup.reindex K e' g)
+  have hg' := GeneralLinearGroup.reindex_mem_doubleCoset_diagonal e'.symm _ hg
+  rw [← GeneralLinearGroup.symm_reindex, MulEquiv.symm_apply_apply] at hg'
+  let b : Fin (n + 1) → ℤ := fun k ↦ a k.rev
+  have hb : Antitone b := fun _ _ h ↦ ha (Fin.rev_le_rev.2 h)
+  let c : Fin n → ℕ := fun j ↦ (b j.castSucc - b j.succ).toNat
+  have hz : GeneralLinearGroup.scalar m (π ^ b (Fin.last n)) ∈ Subgroup.center (GL m K) :=
+    GeneralLinearGroup.center_eq_range_scalar.ge ⟨_, rfl⟩
+  have ht : GeneralLinearGroup.diagonal ((fun i ↦ π ^ a i) ∘ e'.symm.symm) =
+      (GeneralLinearGroup.diagonal fun i ↦ (∏ j, stepTorus π j.succ ^ c j) (e i)) *
+        GeneralLinearGroup.scalar m (π ^ b (Fin.last n)) := by
+    have he' (i : m) : e' i = (e i).rev := by rw [Equiv.trans_apply, Fin.revPerm_apply]
+    rw [← diagGL_const, ← map_mul]
+    refine congrArg _ (funext fun i ↦ ?_)
+    rw [Function.comp_apply, Equiv.symm_symm, he', Pi.mul_apply,
+      prod_stepTorus_pow_toNat_apply_mul_zpow_last π hb]
+  obtain ⟨k, hk, k', hk', h⟩ := mem_doubleCoset.1 hg'
+  refine ⟨c, _, hz, k * _ * k', mem_doubleCoset.2 ⟨k, hk, k', hk', rfl⟩, ?_⟩
+  rw [h, ht]
+  simp only [mul_assoc]
+  rw [Subgroup.mem_center_iff.1 hz]
 
 /-- Two diagonal elements `diag(π^a)` and `diag(π^b)` of `GLₙ(K)` with monotone exponents lie in the
 same `GLₙ(R)` double coset only if `a = b`. -/

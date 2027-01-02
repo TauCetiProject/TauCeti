@@ -57,6 +57,8 @@ continuous.
 * `Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact`: an open subgroup has finite index in every
   compact subgroup; `Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact` is the same fact as a
   `Subgroup.IsFiniteRelIndex` statement.
+* `Subgroup.relIndex_conjAct_smul_sup_le`: for an open subgroup `K` of a compact subgroup `K₀`, the
+  index of `K₀ ∩ (t K₀ t⁻¹ ⊔ Z)` in `K₀` is at most `[K : K ∩ t K t⁻¹] [K₀ : K]`.
 * `Subgroup.Commensurable.of_isCompact_of_isOpen`: two compact open subgroups are commensurable.
 * `Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen`: a compact open subgroup is
   commensurated by every element of the group.
@@ -131,6 +133,23 @@ theorem Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact {G : Type*} [Group G]
     [TopologicalSpace G] [SeparatelyContinuousMul G] {U U' : Subgroup G}
     (hU' : IsOpen (U' : Set G)) (hU : IsCompact (U : Set G)) : U'.IsFiniteRelIndex U :=
   ⟨relIndex_ne_zero_of_isOpen_of_isCompact hU' hU⟩
+
+open scoped Pointwise in
+/-- For a compact subgroup `K₀`, an open subgroup `K ≤ K₀` and any subgroup `Z`, the index of
+`K₀ ∩ (t K₀ t⁻¹ ⊔ Z)` in `K₀` is at most `[K : K ∩ t K t⁻¹] [K₀ : K]`. -/
+theorem Subgroup.relIndex_conjAct_smul_sup_le {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {Z K K₀ : Subgroup G} (hKo : IsOpen (K : Set G)) (hle : K ≤ K₀)
+    (hK₀ : IsCompact (K₀ : Set G)) (t : G) :
+    (ConjAct.toConjAct t • K₀ ⊔ Z).relIndex K₀ ≤
+      (ConjAct.toConjAct t • K).relIndex K * K.relIndex K₀ := by
+  have hopen : IsOpen ((ConjAct.toConjAct t • K ⊓ K : Subgroup G) : Set G) := by
+    rw [Subgroup.coe_inf, Subgroup.coe_pointwise_smul]
+    exact (hKo.smul _).inter hKo
+  rw [← Subgroup.inf_relIndex_right (ConjAct.toConjAct t • K),
+    Subgroup.relIndex_mul_relIndex _ _ _ inf_le_right hle]
+  exact Subgroup.relIndex_le_of_le_left
+    ((inf_le_left.trans (Subgroup.pointwise_smul_le_pointwise_smul_iff.2 hle)).trans le_sup_left)
+    (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hopen hK₀)
 
 /-- **Compact open subgroups are commensurable.** Each of `U` and `V` is open, so it has finite
 index in the other, which is compact. -/
