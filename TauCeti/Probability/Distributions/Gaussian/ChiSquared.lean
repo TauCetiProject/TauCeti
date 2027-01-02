@@ -9,6 +9,8 @@ public import TauCeti.Probability.Distributions.ChiSquared.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import TauCeti.Probability.Moments.Pi
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Probability.Distributions.Gaussian.Transforms
@@ -310,6 +312,54 @@ theorem variance_sum_mul_sq_pi_gaussianReal (w : ι → ℝ) :
   rw [h, Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by
     rw [variance_const_mul, variance_sq_gaussianReal_zero_one, mul_comm]
+
+/-- The weighted sum of squares `∑ j, w j * c j ^ 2` of independent standard Gaussian coordinates
+is integrable. -/
+theorem integrable_sum_mul_sq_pi_gaussianReal (w : ι → ℝ) :
+    Integrable (fun c : ι → ℝ ↦ ∑ j, w j * c j ^ 2) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) :=
+  integrable_finsetSum _ fun j _ ↦
+    (integrable_comp_eval (μ := fun _ : ι ↦ gaussianReal 0 1) (i := j)
+      (f := fun t ↦ t ^ 2) (memLp_id_gaussianReal 2).integrable_sq).const_mul _
+
+/-- The mean of the weighted sum of squares `∑ j, w j * c j ^ 2` of independent standard Gaussian
+coordinates is `∑ j, w j`. -/
+@[simp]
+theorem integral_sum_mul_sq_pi_gaussianReal (w : ι → ℝ) :
+    ∫ c : ι → ℝ, ∑ j, w j * c j ^ 2 ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) = ∑ j, w j := by
+  rw [integral_finsetSum _ fun j _ ↦
+    (integrable_comp_eval (μ := fun _ : ι ↦ gaussianReal 0 1) (i := j)
+      (f := fun t ↦ t ^ 2) (memLp_id_gaussianReal 2).integrable_sq).const_mul _]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [integral_const_mul]
+  simp [(measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) j).hasLaw.integral_sq_gaussianReal]
+
+/-- **An upper tail bound for weighted sums of Gaussian squares.** For weights `w j ∈ [0, 1]`, the
+weighted sum of squares of independent standard Gaussian coordinates is at least `s` with
+probability at most `exp ((∑ j, w j) / 2 - s / 4)`.
+
+The tail bound is adapted from B. Braams, `lean-CKSD` (<https://github.com/bjbraams/lean-CKSD>),
+file `CKSD/Learning/KernelAndClustering.lean` (`pi_tail_le`). -/
+theorem measureReal_le_sum_mul_sq_pi_gaussianReal_le {w : ι → ℝ} (hw0 : ∀ j, 0 ≤ w j)
+    (hw1 : ∀ j, w j ≤ 1) (s : ℝ) :
+    (Measure.pi fun _ : ι ↦ gaussianReal 0 1).real {c | s ≤ ∑ j, w j * c j ^ 2} ≤
+      Real.exp ((∑ j, w j) / 2 - s / 4) := by
+  have hlt (j : ι) : 2 * (1 / 4) * w j < 1 := by linarith [hw1 j]
+  -- each factor of the moment-generating function at `1 / 4` is at most `exp (w j / 2)`
+  have hfac (j : ι) : (1 - 2 * (1 / 4) * w j) ^ (-1 / 2 : ℝ) ≤ Real.exp (w j / 2) := by
+    rw [show 2 * (1 / 4) * w j = w j / 2 by ring]
+    exact Real.one_sub_rpow_neg_half_le_exp (by linarith [hw0 j]) (by linarith [hw1 j])
+  refine (measure_ge_le_exp_mul_mgf s (by norm_num)
+    ((mem_integrableExpSet_sum_mul_sq_pi_gaussianReal_iff w (1 / 4)).2 hlt)).trans ?_
+  rw [mgf_sum_mul_sq_pi_gaussianReal hlt]
+  calc Real.exp (-(1 / 4) * s) * ∏ j, (1 - 2 * (1 / 4) * w j) ^ (-1 / 2 : ℝ)
+      ≤ Real.exp (-(1 / 4) * s) * ∏ j, Real.exp (w j / 2) := by
+        gcongr with j
+        · exact fun j _ ↦ Real.rpow_nonneg (by linarith [hlt j]) _
+        · exact hfac j
+    _ = Real.exp ((∑ j, w j) / 2 - s / 4) := by
+        rw [← Real.exp_sum, ← Finset.sum_div, ← Real.exp_add]
+        congr 1
+        ring
 
 end pi
 

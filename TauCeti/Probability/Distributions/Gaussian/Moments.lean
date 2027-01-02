@@ -46,8 +46,7 @@ The formulas follow the standard calculation in, for example, Johnson, Kotz, and
   the even centered moments.
 * `integral_sub_pow_two_mul_add_one_gaussianReal` and
   `centralMoment_id_two_mul_add_one_gaussianReal` say that every odd centered moment vanishes.
-* `integral_sq_gaussianReal` evaluates the second raw moment, and
-  `lintegral_ofReal_sq_gaussianReal` gives it as a lower Lebesgue integral.
+* `lintegral_ofReal_sq_gaussianReal` gives the second raw moment as a lower Lebesgue integral.
 * `setIntegral_sq_tail_gaussianReal_le` and `sqrt_setIntegral_sq_tail_gaussianReal_le` bound the
   quadratic tail integral of `gaussianReal 0 1` by `3 / t²` and its square root by `√3 / t`.
 * `exists_lintegral_max_eNorm_rpow_neg_gaussianReal_le` bounds the mean of the negative power
@@ -166,14 +165,6 @@ theorem centralMoment_id_two_mul_gaussianReal (m : ℝ) (v : ℝ≥0) (n : ℕ) 
       (v : ℝ) ^ n * (2 * n - 1 : ℕ)‼ :=
   (centralMoment_eq_integral_sub_pow (X := id) integral_id_gaussianReal _).trans
     (integral_sub_pow_two_mul_gaussianReal m v n)
-
-/-- The second moment of a real Gaussian distribution is its variance plus its squared mean. -/
-theorem integral_sq_gaussianReal (m : ℝ) (v : ℝ≥0) :
-    ∫ x, x ^ 2 ∂gaussianReal m v = v + m ^ 2 := by
-  have h := variance_eq_sub (memLp_id_gaussianReal' (μ := m) (v := v) 2 ENNReal.ofNat_ne_top)
-  rw [variance_id_gaussianReal] at h
-  simp only [id_eq, Pi.pow_apply, integral_id_gaussianReal] at h
-  linarith
 
 /-- The second moment of a real Gaussian distribution, as a lower Lebesgue integral, is its
 variance plus its squared mean. -/
@@ -411,12 +402,6 @@ theorem centralMoment_two_mul_gaussianReal
     centralMoment X (2 * n) P = (v : ℝ) ^ n * (2 * n - 1 : ℕ)‼ :=
   (TauCeti.centralMoment_eq_integral_sub_pow hX.integral_gaussianReal _).trans
     (hX.integral_sub_pow_two_mul_gaussianReal n)
-
-/-- The second raw moment of a real Gaussian random variable. -/
-theorem integral_sq_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
-    ∫ ω, X ω ^ 2 ∂P = v + m ^ 2 := by
-  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ 2), hX.integral_comp (by fun_prop),
-    TauCeti.Probability.integral_sq_gaussianReal]
 
 /-- The fourth centered moment of a real Gaussian random variable. -/
 theorem integral_sub_pow_four_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :

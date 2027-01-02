@@ -225,6 +225,14 @@ theorem norm_sum_smul_kerFun_one_sq_real {ι : Type*} [Fintype ι] (x : ι → X
   simpa only [RCLike.ofReal_real_eq_id, id, conj_trivial] using
     norm_sum_smul_kerFun_one_sq (𝕜 := ℝ) (H := H) x c
 
+/-- Pairing with a finite linear combination of kernel vectors gives the corresponding
+linear combination of function values. -/
+theorem inner_sum_smul_kerFun_one {ι : Type*} [Fintype ι] {x : ι → X} (f : H) (a : ι → ℝ) :
+    ⟪f, ∑ i, a i • RKHS.kerFun H (x i) 1⟫_ℝ = ∑ i, a i * f (x i) := by
+  rw [inner_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    rw [real_inner_smul_right, real_inner_comm, RKHS.kerFun_one_inner]
+
 end Real
 
 section MinimalNorm

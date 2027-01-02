@@ -132,6 +132,44 @@ theorem abs_empiricalMean_sub_empiricalMean_le {g : Z → ℝ} {a b : ℝ}
   gcongr
   exact abs_sub_le_of_le_of_le (hg (x i)).1 (hg (x i)).2 (hg (x' i)).1 (hg (x' i)).2
 
+/-- The squared empirical norm `n⁻¹ ∑ i, g (x i) ^ 2` on a fixed design. -/
+def empiricalNormSq (x : Fin n → Z) (g : Z → ℝ) : ℝ :=
+  (n : ℝ)⁻¹ * ∑ i, g (x i) ^ 2
+
+/-- The defining formula of `empiricalNormSq`. -/
+theorem empiricalNormSq_def (x : Fin n → Z) (g : Z → ℝ) :
+    empiricalNormSq x g = (n : ℝ)⁻¹ * ∑ i, g (x i) ^ 2 :=
+  (rfl)
+
+/-- The squared empirical norm is the empirical mean of the squared function. -/
+theorem empiricalNormSq_eq_empiricalMean (x : Fin n → Z) (g : Z → ℝ) :
+    empiricalNormSq x g = empiricalMean (fun t ↦ g t ^ 2) x := by
+  rw [empiricalNormSq_def, empiricalMean_def, inv_mul_eq_div]
+
+/-- The squared empirical norm depends only on the values at the sample points. -/
+theorem empiricalNormSq_congr {x : Fin n → Z} {g h : Z → ℝ} (heq : ∀ i, g (x i) = h (x i)) :
+    empiricalNormSq x g = empiricalNormSq x h := by
+  simp only [empiricalNormSq_def, heq]
+
+/-- The squared empirical norm on the empty sample is zero. -/
+@[simp]
+theorem empiricalNormSq_fin_zero (x : Fin 0 → Z) (g : Z → ℝ) : empiricalNormSq x g = 0 := by
+  rw [empiricalNormSq_eq_empiricalMean, empiricalMean_fin_zero]
+
+/-- The squared empirical norm is nonnegative. -/
+@[simp]
+theorem empiricalNormSq_nonneg (x : Fin n → Z) (g : Z → ℝ) : 0 ≤ empiricalNormSq x g := by
+  rw [empiricalNormSq_def]
+  positivity
+
+/-- The squared empirical norm of `g` is zero exactly when `g` vanishes on the design. -/
+@[simp]
+theorem empiricalNormSq_eq_zero_iff (x : Fin n → Z) (g : Z → ℝ) :
+    empiricalNormSq x g = 0 ↔ ∀ i, g (x i) = 0 := by
+  rw [empiricalNormSq_eq_empiricalMean, empiricalMean_eq_expect,
+    Finset.expect_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _]
+  simp
+
 variable [MeasurableSpace Z]
 
 /-- The empirical mean of a strongly measurable function is its integral against the empirical

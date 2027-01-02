@@ -23,6 +23,16 @@ with that law.
 
 public section
 
+open MeasureTheory ProbabilityTheory in
+open scoped NNReal in
+/-- The second moment of a real Gaussian distribution is its variance plus its squared mean. -/
+theorem TauCeti.Probability.integral_sq_gaussianReal (m : ℝ) (v : ℝ≥0) :
+    ∫ x, x ^ 2 ∂gaussianReal m v = v + m ^ 2 := by
+  have h := variance_eq_sub (memLp_id_gaussianReal' (μ := m) (v := v) 2 ENNReal.ofNat_ne_top)
+  rw [variance_id_gaussianReal] at h
+  simp only [id_eq, Pi.pow_apply, integral_id_gaussianReal] at h
+  linarith
+
 namespace ProbabilityTheory.HasLaw
 
 open MeasureTheory
@@ -39,6 +49,12 @@ theorem integral_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
 theorem variance_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
     variance X P = v := by
   rw [hX.variance_eq, variance_id_gaussianReal]
+
+/-- The second raw moment of a real Gaussian random variable. -/
+theorem integral_sq_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
+    ∫ ω, X ω ^ 2 ∂P = v + m ^ 2 := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ 2), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sq_gaussianReal]
 
 end ProbabilityTheory.HasLaw
 

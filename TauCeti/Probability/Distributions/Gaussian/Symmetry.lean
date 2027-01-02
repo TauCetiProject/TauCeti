@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Symmetry of Gaussian measures
@@ -244,6 +245,22 @@ theorem integral_comp_stdGaussian {G : Type*} [NormedAddCommGroup G] [NormedSpac
   f.measurePreserving_stdGaussian.integral_comp f.toHomeomorph.measurableEmbedding φ
 
 end LinearIsometryEquiv
+
+open ProbabilityTheory TauCeti.Probability in
+open scoped InnerProductSpace in
+/-- **Rotation invariance of the standard Gaussian law.** The coordinates of a standard Gaussian
+vector in an orthonormal basis `e` are independent standard Gaussian variables. -/
+theorem OrthonormalBasis.measurePreserving_inner_toLp_pi_gaussianReal {ι κ : Type*} [Fintype ι]
+    [Fintype κ] (e : OrthonormalBasis ι ℝ (EuclideanSpace ℝ κ)) :
+    MeasurePreserving (fun (c : κ → ℝ) (j : ι) ↦ ⟪e j, WithLp.toLp 2 c⟫_ℝ)
+      (Measure.pi fun _ : κ ↦ gaussianReal 0 1) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
+  have h : (fun (c : κ → ℝ) (j : ι) ↦ ⟪e j, WithLp.toLp 2 c⟫_ℝ) =
+      WithLp.ofLp ∘ e.repr ∘ WithLp.toLp 2 := by
+    funext c j
+    simp only [Function.comp_apply, e.repr_apply_apply]
+  rw [h]
+  exact measurePreserving_ofLp_stdGaussian.comp
+    (e.repr.measurePreserving_stdGaussian.comp measurePreserving_toLp_pi_gaussianReal)
 
 namespace TauCeti.Probability
 
