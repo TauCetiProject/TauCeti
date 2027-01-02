@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Algebra.BigOperators.Ring.SignedSum
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
@@ -155,15 +156,6 @@ theorem isHermitian_mixer : (mixer ι).IsHermitian := by
 
 /-! ### The eigenbasis -/
 
-/-- Summing `-c` over the qubits of `S` and `c` over the others gives `(n - 2 |S|) c`. -/
-private theorem sum_ite_mem_neg (S : Finset ι) (c : ℂ) :
-    ∑ i, (if i ∈ S then -c else c) = ((Fintype.card ι : ℂ) - 2 * #S) * c := by
-  have h (i : ι) : (if i ∈ S then -c else c) = c - 2 * if i ∈ S then c else 0 := by
-    split_ifs <;> ring
-  simp only [h, sum_sub_distrib, ← mul_sum, sum_ite_mem, univ_inter, sum_const, card_univ,
-    nsmul_eq_mul]
-  ring
-
 /-- The spin product over a set `S` of qubits, written as a product over all qubits of a function
 of one bit. -/
 private theorem prod_spin_eq_prod_ite (S : Finset ι) (x : ι → Bool) :
@@ -227,7 +219,7 @@ theorem mixer_mulVec_mixerEigenbasis (S : Finset ι) :
       (if i ∈ S then -1 else 1) * ∏ j ∈ S, (spin x j : ℂ) := by
     simpa [apply_ite] using congr(($(prod_spin_bitFlip S i x) : ℂ))
   simp only [mixer_mulVec, mixerEigenbasis_apply, h, ← sum_mul, Pi.smul_apply, smul_eq_mul]
-  rw [sum_ite_mem_neg S 1, mul_one]
+  rw [sum_ite_mem_neg, mul_one, univ_inter, card_univ]
 
 /-- The Hermitian inner products of the mixer eigenbasis express its orthogonality. -/
 theorem inner_mixerEigenbasis (S T : Finset ι) :
