@@ -90,6 +90,8 @@ theorem baseChangeHopfIdeal_conjugate {R : Type u} {S : Type w} [CommRing R] [Co
     baseChangeHopfIdeal (K := S) (I.conjugate g) =
       (baseChangeHopfIdeal (K := S) I).conjugate (AlgHom.pointsBaseChange S g) := by
   rw [HopfIdeal.conjugate_eq_comapOfSurjective]
+  -- conjugation by `g`, bundled by `CommHopfAlgCat.ofHom`, has the same underlying homomorphism by
+  -- definition (`CommHopfAlgCat.hom_ofHom`)
   refine (baseChangeHopfIdeal_comapOfSurjective (K := S) I
     (_root_.CommHopfAlgCat.ofHom (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom)
     (HopfAlgebra.pointConjugationBialgEquiv_surjective g)).trans (HopfIdeal.ext fun y ↦ ?_)

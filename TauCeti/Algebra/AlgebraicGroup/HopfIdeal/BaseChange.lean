@@ -55,6 +55,8 @@ along `h ↦ 1 ⊗ h`.
   augmentation ideal, so the identity section base-changes to the identity section.
 * `TauCeti.HopfIdeal.baseChangeHopfIdeal_eq_augmentation_of_algHom`: along a `k`-algebra map
   `K₁ → K₂`, triviality of the closed subgroup cut out by `J` passes from `K₁` to `K₂`.
+* `TauCeti.CommHopfAlgCat.map_comul_mem_map_includeRight`: the comultiplication condition for a Hopf
+  ideal of `K ⊗[k] H`, read in `K ⊗[k] (H ⊗[k] H)`.
 * `TauCeti.CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal_iff_of_isPure` and
   `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_le_iff_of_isPure`: along a pure map of base rings,
   base change reflects membership in Hopf ideals and containment of Hopf ideals.
@@ -321,6 +323,77 @@ theorem baseChangeHopfIdeal_le_iff (halg : Function.Injective (algebraMap k K))
           simpa only [Algebra.TensorProduct.includeRight_apply, TensorProduct.tmul_zero] using hx'
     exact (mkQuotient_eq_zero_iff H J' x).mp hzero
   · exact baseChangeHopfIdeal_mono
+
+section Comul
+
+variable (H) in
+/-- The comparison `(K ⊗[k] H) ⊗[K] (K ⊗[k] H) → K ⊗[k] (H ⊗[k] H)` of the two ways of
+base-changing the tensor square. -/
+private noncomputable def tensorSquareBaseChangeHom :
+    (K ⊗[k] H) ⊗[K] (K ⊗[k] H) →ₐ[K] K ⊗[k] (H ⊗[k] H) :=
+  Algebra.TensorProduct.lift
+    (Algebra.TensorProduct.map (AlgHom.id K K)
+      (Algebra.TensorProduct.includeLeft (R := k) (S := k) (A := H) (B := H)))
+    (Algebra.TensorProduct.map (AlgHom.id K K)
+      (Algebra.TensorProduct.includeRight (R := k) (A := H) (B := H)))
+    fun _ _ ↦ Commute.all _ _
+
+/-- The comparison map carries the comultiplication of `K ⊗[k] H` to the scalar extension of
+the comultiplication of `H`. -/
+private theorem tensorSquareBaseChangeHom_comul (y : K ⊗[k] H) :
+    tensorSquareBaseChangeHom H (Coalgebra.comul (R := K) y) =
+      Algebra.TensorProduct.map (AlgHom.id K K) (Bialgebra.comulAlgHom k H) y := by
+  induction y using TensorProduct.inductionOn with
+  | tmul s h =>
+    rw [TensorProduct.comul_tmul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+      Bialgebra.comulAlgHom_apply, CommSemiring.comul_apply]
+    induction Coalgebra.comul (R := k) h using TensorProduct.inductionOn with
+    | tmul h₁ h₂ => simp [tensorSquareBaseChangeHom]
+    | add w w' hw hw' => simp only [tmul_add, map_add, hw, hw']
+  | add y z hy hz => simp only [map_add, hy, hz]
+
+/-- Let `I` be a Hopf ideal of `K ⊗[k] H` contained in the extension of an ideal `I₀` of `H`. Then
+the scalar extension of the comultiplication of `H` carries `I` into the extension of
+`I₀ ⊗ H + H ⊗ I₀`. -/
+theorem map_comul_mem_map_includeRight {I : HopfIdeal K (K ⊗[k] H)} {I₀ : Ideal H}
+    (hI : I.toIdeal ≤ I₀.map (Algebra.TensorProduct.includeRight : H →ₐ[k] K ⊗[k] H))
+    {y : K ⊗[k] H} (hy : y ∈ I) :
+    Algebra.TensorProduct.map (AlgHom.id K K) (Bialgebra.comulAlgHom k H) y ∈
+      (Ideal.leftTensorIdeal (R := k) (B := H) I₀ ⊔
+        Ideal.rightTensorIdeal (R := k) (A := H) I₀).map
+          (Algebra.TensorProduct.includeRight : H ⊗[k] H →ₐ[k] K ⊗[k] (H ⊗[k] H)) := by
+  let ι : H ⊗[k] H →ₐ[k] K ⊗[k] (H ⊗[k] H) := Algebra.TensorProduct.includeRight
+  let D : Ideal (H ⊗[k] H) :=
+    Ideal.leftTensorIdeal (R := k) (B := H) I₀ ⊔ Ideal.rightTensorIdeal (R := k) (A := H) I₀
+  let t := tensorSquareBaseChangeHom (K := K) H
+  let D' : Ideal ((K ⊗[k] H) ⊗[K] (K ⊗[k] H)) :=
+    (D.map ι).comap (t : (K ⊗[k] H) ⊗[K] (K ⊗[k] H) →+* K ⊗[k] (H ⊗[k] H))
+  -- the comparison map carries `I ⊗ 1` and `1 ⊗ I` into the extension of `D`
+  have hleft : I.toIdeal ≤ D'.comap
+      (Algebra.TensorProduct.includeLeft : K ⊗[k] H →ₐ[K] (K ⊗[k] H) ⊗[K] (K ⊗[k] H)) := by
+    refine hI.trans (Ideal.map_le_iff_le_comap.mpr fun a ha ↦ ?_)
+    have hD : a ⊗ₜ[k] (1 : H) ∈ D :=
+      Ideal.mem_sup_left (Ideal.includeLeft_mem_leftTensorIdeal k H ha)
+    have h : t ((1 ⊗ₜ[k] a) ⊗ₜ[K] 1) = ι (a ⊗ₜ 1) := by simp [t, tensorSquareBaseChangeHom, ι]
+    have hι : ι _ ∈ D.map ι := Ideal.mem_map_of_mem _ hD
+    rw [← h] at hι
+    simpa only [D', Ideal.mem_comap, RingHom.coe_coe,
+      Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply] using hι
+  have hright : I.toIdeal ≤ D'.comap
+      (Algebra.TensorProduct.includeRight : K ⊗[k] H →ₐ[K] (K ⊗[k] H) ⊗[K] (K ⊗[k] H)) := by
+    refine hI.trans (Ideal.map_le_iff_le_comap.mpr fun a ha ↦ ?_)
+    have hD : (1 : H) ⊗ₜ[k] a ∈ D :=
+      Ideal.mem_sup_right (Ideal.includeRight_mem_rightTensorIdeal k H ha)
+    have h : t (1 ⊗ₜ[K] (1 ⊗ₜ[k] a)) = ι (1 ⊗ₜ a) := by simp [t, tensorSquareBaseChangeHom, ι]
+    have hι : ι _ ∈ D.map ι := Ideal.mem_map_of_mem _ hD
+    rw [← h] at hι
+    simpa only [D', Ideal.mem_comap, RingHom.coe_coe,
+      Algebra.TensorProduct.includeRight_apply] using hι
+  rw [← tensorSquareBaseChangeHom_comul]
+  exact Ideal.mem_comap.mp (sup_le ((Ideal.leftTensorIdeal_le_iff _ _).2 hleft)
+    ((Ideal.rightTensorIdeal_le_iff _ _).2 hright) (I.comul_mem hy))
+
+end Comul
 
 /-- If `k → K` is pure, for instance faithfully flat or split, then an element `x` lies in a Hopf
 ideal `J` if and only if `1 ⊗ x` lies in its base change. -/

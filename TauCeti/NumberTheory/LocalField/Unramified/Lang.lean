@@ -33,8 +33,9 @@ fixed by the Frobenius, so that it descends to `E`, and `G` is quasi-split over 
 
 * `TauCeti.MaxUnramifiedCompletion.exists_inv_mul_mapValue_integerFrobenius_eq`: Lang's theorem for
   the integral points of a smooth group over `𝒪[Breve E]`.
-* `TauCeti.MaxUnramifiedCompletion.exists_mapValue_frobenius_mul_eq`: the same statement for the
-  integral points of the generic fibre of a smooth model.
+* `TauCeti.MaxUnramifiedCompletion.exists_mapValue_frobenius_mul_eq`: a point `c ∈ G(Breve E)` of
+  the generic fibre `G` of a smooth model which is integral on generators is `σ(h)⁻¹ h` for some
+  `h ∈ G(Breve E)`.
 * `TauCeti.MaxUnramifiedCompletion.exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate`: a criterion
   for the generic fibre of a smooth model to have a Borel subgroup over `E`.
 
