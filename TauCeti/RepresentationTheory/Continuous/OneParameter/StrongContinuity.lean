@@ -76,10 +76,13 @@ theorem continuous_uncurry_mulInvariantExp_smul [CompleteSpace E] [BarrelledSpac
     [LocallyConvexSpace ℝ V] [T2Space V] {X : GroupLieAlgebra I G}
     (hX : ∀ v, ∃ w, Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v))
       (𝓝[≠] 0) (𝓝 w)) :
-    Continuous fun q : ℝ × V ↦ π (mulInvariantExp (I := I) (q.1 • X)) q.2 :=
-  ContinuousLinearMap.continuous_uncurry_of_barrelledSpace
-    (T := fun t ↦ (π (mulInvariantExp (I := I) (t • X)) : V →+ V).toRealLinearMap (π _).continuous)
-    fun v ↦ continuous_apply_mulInvariantExp_smul (hX v).choose_spec
+    Continuous fun q : ℝ × V ↦ π (mulInvariantExp (I := I) (q.1 • X)) q.2 := by
+  let U (t : ℝ) : V →L[ℝ] V := (π (mulInvariantExp (I := I) (t • X)) : V →+ V).toRealLinearMap
+    (π _).continuous
+  have hU (t : ℝ) (v : V) : U t v = π (mulInvariantExp (I := I) (t • X)) v := by simp [U]
+  have := ContinuousLinearMap.continuous_uncurry_of_barrelledSpace (T := U) fun v ↦ by
+    simpa only [hU] using continuous_apply_mulInvariantExp_smul (hX v).choose_spec
+  simpa only [hU] using this
 
 /-- **Strong continuity from differentiability along one-parameter subgroups.** Let `π` be a
 representation of a Lie group on a Hausdorff barrelled space by continuous linear operators. If the

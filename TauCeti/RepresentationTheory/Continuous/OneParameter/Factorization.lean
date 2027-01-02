@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.LocallyConvex
-public import TauCeti.RepresentationTheory.Continuous.OneParameter.Restriction
+public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -16,7 +16,7 @@ import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.RepresentationTheory.Continuous.SmoothOrbit
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Complete
-import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.JointContinuity
+import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Slope
 import TauCeti.RepresentationTheory.Continuous.OneParameter.StrongContinuity
 
 /-!
@@ -27,14 +27,13 @@ element of the Lie algebra. For every `ε > 0`, each smooth vector `v` can be wr
 `π_X(g) η - π_X(h) v`, where `π_X(g) = ∫ g(t) π(exp (t X)) dt`, the functions `g` and `h` are smooth
 with support in `[0, ε]`, and `η` is again a smooth vector for the whole group.
 
-The same holds for a representation on a Fréchet space and every vector `v`, if all vectors
-are differentiable along `X`. In that case `η` need not be smooth for the whole group, and the
-identity is stated after applying continuous linear maps to Banach spaces.
+This is the special case of the space of smooth vectors in the factorization for a representation on
+a Fréchet space, which holds for every vector `v` if all vectors are differentiable along `X`. There
+the identity is stated after applying continuous linear maps to Banach spaces.
 
-The vector `η` is the limit of the products `∏_{j < n} (1 - b j X) X² v`, taken in the Fréchet space
-or in the complete space of smooth vectors, for coefficients `b j` small enough for both this
-convergence and the construction of `g` and `h`
-(`TauCeti.DixmierMalliavin.exists_forall_eq_integral_sub_integral`).
+The vector `η` is the limit of the products `∏_{j < n} (1 - b j X) X² v`, taken in the Fréchet
+space, for coefficients `b j` small enough for both this convergence and the construction of `g` and
+`h` (`TauCeti.DixmierMalliavin.exists_forall_eq_integral_sub_integral`).
 
 ## Main results
 
@@ -92,8 +91,9 @@ theorem exists_forall_apply_eq_integral_mulInvariantExp_smul_sub
   -- The operators `π(exp (t X))` are real linear, and the limits define a linear map `A`.
   let U (t : ℝ) : V →L[ℝ] V := (π (mulInvariantExp (I := I) (t • X)) : V →+ V).toRealLinearMap
     (π _).continuous
-  have hU (t : ℝ) (w : V) : U t w = π (mulInvariantExp (I := I) (t • X)) w := rfl
-  have hUc : Continuous fun q : ℝ × V ↦ U q.1 q.2 := continuous_uncurry_mulInvariantExp_smul hX
+  have hU (t : ℝ) (w : V) : U t w = π (mulInvariantExp (I := I) (t • X)) w := by simp [U]
+  have hUc : Continuous fun q : ℝ × V ↦ U q.1 q.2 := by
+    simpa only [hU] using continuous_uncurry_mulInvariantExp_smul hX
   choose A₀ hA₀ using hX
   let A : V →ₗ[ℝ] V := linearMapOfTendsto A₀
     (fun t : ℝ ↦ t⁻¹ • ((U t).toLinearMap - LinearMap.id))
@@ -134,24 +134,12 @@ theorem exists_eq_integral_lieExp_smul_sub [CompleteSpace V] (hπ : ∀ v, Conti
     finiteDimensional_leftInvariantDerivation (BoundarylessManifold.isInteriorPoint (I := I))
   let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
   have : CompleteSpace (LieSmoothSpace I π b) := LieSmoothSpace.completeSpace_basis hπ b
-  let A := LieSmoothSpace.derivative I π b X (b.mem_span X)
-  -- The orbit map is jointly continuous on the space of smooth vectors.
-  have hcont : Continuous fun p : ℝ × LieSmoothSpace I π b ↦
-      π (lieExp (p.1 • X)) (p.2.toSmooth : V) := by
-    have := (LieSmoothSpace.inclusion I π b).continuous.comp
-      ((LieSmoothSpace.continuous_contRepresentation hπ b.span_eq).comp
-        ((continuous_lieExp_smul X).prodMap continuous_id))
-    simpa only [Function.comp_def, LieSmoothSpace.inclusion_apply,
-      LieSmoothSpace.toSmooth_contRepresentation_apply, coe_lieSmoothVectorsAction_apply,
-      Prod.map_fst, Prod.map_snd, id_eq] using this
-  obtain ⟨g, h, η, hg, hh, hgs, hhs, key⟩ := exists_forall_eq_integral_sub_integral
-    ((LieSmoothSpace.withSeminorms I π b).restrictScalars ℝ) (A.toLinearMap.restrictScalars ℝ)
-    (.ofSmooth v) hε
+  -- Apply the theorem for Fréchet spaces to the space of smooth vectors.
+  have hX := LieSmoothSpace.tendsto_slope_contRepresentation hπ b.span_eq X
+  simp only [lieExp_smul_eq_mulInvariantExp] at hX ⊢
+  obtain ⟨g, h, η, hg, hh, hgs, hhs, key⟩ :=
+    exists_forall_apply_eq_integral_mulInvariantExp_smul_sub (fun w ↦ ⟨_, hX w⟩) (.ofSmooth v) hε
   refine ⟨g, h, η.toSmooth, hg, hh, hgs, hhs, ?_⟩
-  simpa using key (fun t ↦ ((π (lieExp (t • X)) : V →L[𝕜] V).toLinearMap ∘ₗ
-    (LieSmoothSpace.inclusion I π b).toLinearMap).restrictScalars ℝ) (by simpa using hcont)
-    fun w t ↦ by
-      simpa [A] using
-        ((mem_lieSmoothVectors I π).1 w.toSmooth.property).hasDerivAt_lieExp_smul_orbit X t
+  simpa using key ((LieSmoothSpace.inclusion I π b).restrictScalars ℝ)
 
 end ContRepresentation

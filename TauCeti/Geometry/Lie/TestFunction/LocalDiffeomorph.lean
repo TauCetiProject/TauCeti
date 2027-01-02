@@ -13,7 +13,6 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.Haar
-import TauCeti.Geometry.Manifold.Riemannian.LieGroup.LeftInvariant
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.TestFunction
 
 /-!
@@ -27,8 +26,8 @@ with compact support near `x₀` there is a test function `a` on `G` with
 `∫ a(g) f(g) dμ(g) = ∫ φ(t) f(Θ t) dt` for every function `f` on `G`
 
 (`TauCeti.LieTestFunction.exists_forall_integral_smul_eq_of_isLocalDiffeomorphAt`). This is
-`PartialDiffeomorph.exists_lieTestFunction_integral_eq` for the volume of a left-invariant
-Riemannian metric, which is a multiple of `μ`.
+`PartialDiffeomorph.exists_lieTestFunction_integral_eq` for a Riemannian metric whose volume is a
+Haar measure, hence a multiple of `μ`.
 -/
 
 public section
@@ -66,15 +65,8 @@ theorem LieTestFunction.exists_forall_integral_smul_eq_of_isLocalDiffeomorphAt
   have : LocallyCompactSpace G := ChartedSpace.locallyCompactSpace H G
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology G := ChartedSpace.secondCountable_of_sigmaCompact H G
-  -- The volume of a left-invariant metric is a Haar measure.
-  obtain ⟨g, hg⟩ := exists_leftInvariantMetric (I := I) (G := G) (m := ∞) (n := ∞) le_rfl
-  let : RiemannianBundle (fun x : G ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  let : IsContMDiffRiemannianBundle I ∞ E (fun x : G ↦ TangentSpace I x) :=
-    Bundle.instIsContMDiffRiemannianBundle g
-  have : IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  have : (riemannianVolume I G).IsHaarMeasure :=
-    isHaarMeasure_riemannianVolume_of_inner_mfderiv_mul_left hg
+  obtain ⟨_, _, _, _⟩ := exists_riemannianBundle_isHaarMeasure_riemannianVolume
+    (I := I) (G := G) (m := ∞) (n := ∞) le_rfl
   let b := Module.finBasis ℝ F
   set c := μ.haarScalarFactor (riemannianVolume I G) with hc
   set c' := (volume : Measure F).addHaarScalarFactor b.addHaar with hc'
