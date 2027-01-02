@@ -32,8 +32,11 @@ written multiplicatively.
 ## Main results
 
 * `TauCeti.algebraicNK1.exists_ofNilpotent_eq`: every class of `NK₁(A)` is a symbol `[1 - νX]`.
-* `TauCeti.algebraicNK1.ofNilpotent_submatrix`, `TauCeti.algebraicNK1.ofNilpotent_fromBlocks`: the
-  symbol is invariant under relabelling and sends block sums to products.
+* `TauCeti.algebraicNK1.hom_ext`: homomorphisms out of `NK₁(A)` which agree on symbols are equal.
+* `TauCeti.algebraicNK1.ofNilpotent_submatrix`,
+  `TauCeti.algebraicNK1.ofNilpotent_fromBlocks_zero₂₁`: the symbol is invariant under relabelling,
+  and the symbol of a block upper triangular matrix is the product of those of its diagonal
+  blocks.
 * `TauCeti.algebraicNK1.map_ofNilpotent`: the symbol is natural.
 
 ## References
@@ -178,17 +181,18 @@ theorem ofNilpotent_submatrix (e : κ ≃ ι) {ν : Matrix ι ι A} (hν : IsNil
   refine coe_ofNilpotent h ?_
   simp [hu, Matrix.submatrix_sub, Matrix.submatrix_map]
 
-/-- The symbol of a block diagonal matrix is the product of the symbols of its blocks. -/
-theorem ofNilpotent_fromBlocks {ν : Matrix ι ι A} {μ : Matrix κ κ A} (hν : IsNilpotent ν)
-    (hμ : IsNilpotent μ) (h : IsNilpotent (fromBlocks ν 0 0 μ)) :
-    ofNilpotent (fromBlocks ν 0 0 μ) h = ofNilpotent ν hν * ofNilpotent μ hμ := by
+/-- The symbol of a block upper triangular matrix is the product of the symbols of its diagonal
+blocks. -/
+theorem ofNilpotent_fromBlocks_zero₂₁ {ν : Matrix ι ι A} (Y : Matrix ι κ A) {μ : Matrix κ κ A}
+    (hν : IsNilpotent ν) (hμ : IsNilpotent μ) (h : IsNilpotent (fromBlocks ν Y 0 μ)) :
+    ofNilpotent (fromBlocks ν Y 0 μ) h = ofNilpotent ν hν * ofNilpotent μ hμ := by
   obtain ⟨u, hu⟩ := Matrix.isUnit_one_sub_map_monomial_one_iff.2 hν
   obtain ⟨v, hv⟩ := Matrix.isUnit_one_sub_map_monomial_one_iff.2 hμ
+  obtain ⟨w, hw⟩ := Matrix.isUnit_one_sub_map_monomial_one_iff.2 h
   ext
-  rw [Subgroup.coe_mul, coe_ofNilpotent hν hu, coe_ofNilpotent hμ hv,
-    ← AlgebraicK1.mkOfFintype_fromBlocksGL]
-  refine coe_ofNilpotent h ?_
-  rw [coe_fromBlocksGL, hu, hv, fromBlocks_map, ← fromBlocks_one]
+  rw [Subgroup.coe_mul, coe_ofNilpotent h hw, coe_ofNilpotent hν hu, coe_ofNilpotent hμ hv]
+  refine AlgebraicK1.mkOfFintype_eq_mul_of_coe_eq_fromBlocks_zero₂₁ (X := -Y.map (monomial 1)) ?_
+  rw [hw, hu, hv, fromBlocks_map, ← fromBlocks_one]
   ext (i | i) (j | j) : 1 <;> simp [Matrix.one_apply]
 
 /-- The homomorphism of `NK₁` induced by `f` sends the symbol of `ν` to the symbol of `f(ν)`. -/
@@ -237,6 +241,14 @@ theorem exists_ofNilpotent_eq (x : algebraicNK1 A) :
   refine ⟨n, ν, Matrix.isUnit_one_sub_map_monomial_one_iff.1 (hν ▸ Units.isUnit _),
     Subtype.ext ?_⟩
   rw [coe_ofNilpotent _ hν, AlgebraicK1.mkOfFintype_fin, map_mul, map_inv, hc, inv_one, one_mul, h]
+
+/-- Homomorphisms out of `NK₁(A)` are determined by their values on the symbols `[1 - νX]`. -/
+theorem hom_ext {G : Type*} [MulOneClass G] {f g : algebraicNK1 A →* G}
+    (h : ∀ (n : ℕ) (ν : Matrix (Fin n) (Fin n) A) (hν : IsNilpotent ν),
+      f (ofNilpotent ν hν) = g (ofNilpotent ν hν)) : f = g := by
+  ext x
+  obtain ⟨n, ν, hν, rfl⟩ := exists_ofNilpotent_eq x
+  exact h n ν hν
 
 end Symbol
 

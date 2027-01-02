@@ -223,6 +223,7 @@ theorem isNilpotent_map_monomial_one_iff [Semiring R] {ν : Matrix n n R} :
   simp
 
 /-- The linear polynomial matrix `1 - νX` is invertible exactly when `ν` is nilpotent. -/
+@[simp]
 theorem isUnit_one_sub_map_monomial_one_iff [Ring R] {ν : Matrix n n R} :
     IsUnit (1 - ν.map (monomial 1)) ↔ IsNilpotent ν := by
   refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun h ↦ (isNilpotent_map_monomial_one_iff.2 h).isUnit_one_sub⟩

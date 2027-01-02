@@ -373,10 +373,10 @@ theorem AlgebraicK1.mkOfFintype_eq_ofUnits_of_coe_eq_map_aeval {κ S : Type*} [F
     exact hN
   have hdet : M.det.coeff 0 = 1 := by
     rw [← constantCoeff_apply, RingHom.map_det, RingHom.mapMatrix_apply, hM, Matrix.det_one]
-  have hunit : IsUnit (q M.det) := by
-    have h := isUnit_aeval_of_isNilpotent hX (hdet ▸ isUnit_one)
-    rwa [show q X = Ideal.Quotient.mkₐ R (RingHom.ker φ) X from rfl, aeval_algHom_apply,
-      aeval_X_left_apply] at h
+  have hq (p : R[X]) : aeval (q X) p = q p := by
+    simp only [q, ← Ideal.Quotient.mkₐ_eq_mk R, aeval_algHom_apply, aeval_X_left_apply]
+  have hunit : IsUnit (q M.det) :=
+    hq M.det ▸ isUnit_aeval_of_isNilpotent hX (hdet ▸ isUnit_one)
   let I : TwoSidedIdeal T := (Ideal.span {q X}).toTwoSided
   have hI : I.asIdeal ≤ Ring.jacobson T := by
     rw [Ideal.asIdeal_toTwoSided, Ideal.span_singleton_le_iff_mem]
@@ -390,7 +390,8 @@ theorem AlgebraicK1.mkOfFintype_eq_ofUnits_of_coe_eq_map_aeval {κ S : Type*} [F
     rw [map_mkOfFintype]
     convert map_one (mkOfFintype I.ringCon.Quotient κ)
     ext i j
-    have hij : (M i j).coeff 0 = (1 : Matrix κ κ R) i j := congrFun₂ hM i j
+    have hij : (M i j).coeff 0 = (1 : Matrix κ κ R) i j := by
+      rw [← hM, Matrix.map_apply, constantCoeff_apply]
     have h : I.ringCon.mk' (q (M i j)) = (1 : Matrix κ κ I.ringCon.Quotient) i j := by
       conv_lhs => rw [← X_mul_divX_add (M i j), hij]
       rw [map_add, map_add, map_mul, map_mul, hXI, zero_mul, zero_add]

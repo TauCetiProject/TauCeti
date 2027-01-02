@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.NK1
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
@@ -42,6 +43,9 @@ matrices into compositions, and block triangular matrices into products.
 * `TauCeti.algebraicNK1.matrixOperator_matrixOperator`,
   `TauCeti.algebraicNK1.matrixOperator_fromBlocks_zero₂₁`: Kronecker products and block triangular
   matrices.
+* `TauCeti.algebraicNK1.matrixOperator_one`, `TauCeti.algebraicNK1.matrixOperator_zero`: the
+  identity matrix of size `κ` acts by the power with exponent the cardinality of `κ`, and the zero
+  matrix acts trivially.
 * `TauCeti.algebraicNK1.map_matrixOperator`: naturality in `R` and `A`.
 
 ## References
@@ -72,16 +76,17 @@ variable (A) in
 from `A[X]` to the matrices over `A[X]`. -/
 private def substHom (f : Matrix κ κ R) : A[X] →+* Matrix κ κ A[X] :=
   eval₂RingHom' ((Matrix.scalar κ).comp C) (f.map fun r ↦ monomial 1 (algebraMap R A r)) fun a ↦ by
+    rw [commute_iff_eq]
     ext i j : 1
     simp [C_mul_monomial, monomial_mul_C, Algebra.commutes]
 
 private theorem substHom_C (f : Matrix κ κ R) (a : A) :
-    substHom A f (C a) = diagonal fun _ ↦ C a :=
-  eval₂_C ..
+    substHom A f (C a) = diagonal fun _ ↦ C a := by
+  rw [substHom, eval₂RingHom'_apply, eval₂_C, RingHom.comp_apply, scalar_apply]
 
 private theorem substHom_X (f : Matrix κ κ R) :
-    substHom A f X = f.map fun r ↦ monomial 1 (algebraMap R A r) :=
-  eval₂_X ..
+    substHom A f X = f.map fun r ↦ monomial 1 (algebraMap R A r) := by
+  rw [substHom, eval₂RingHom'_apply, eval₂_X]
 
 private theorem substHom_monomial (f : Matrix κ κ R) (a : A) :
     substHom A f (monomial 1 a) = f.map fun r ↦ monomial 1 (r • a) := by
@@ -116,14 +121,6 @@ private theorem coe_compGL_map_substHom (f : Matrix κ κ R) {ν : Matrix ι ι 
   rw [← h, ← hu]
   simp
 
-/-- The Kronecker product of a nilpotent matrix over an algebra with a matrix of scalars is
-nilpotent. -/
-theorem _root_.IsNilpotent.kroneckerMap_smul {ν : Matrix ι ι A} (hν : IsNilpotent ν)
-    (f : Matrix κ κ R) : IsNilpotent (kroneckerMap (fun a r ↦ r • a) ν f) := by
-  obtain ⟨u, hu⟩ := Matrix.isUnit_one_sub_map_monomial_one_iff.2 hν
-  rw [← Matrix.isUnit_one_sub_map_monomial_one_iff, ← coe_compGL_map_substHom f hu]
-  exact Units.isUnit _
-
 variable [Nonempty κ]
 
 variable (A) in
@@ -140,6 +137,7 @@ def matrixOperator (f : Matrix κ κ R) : algebraicNK1 A →* algebraicNK1 A :=
         map_one]
 
 /-- The operator of `f` sends `[1 - νX]` to `[1 - (ν ⊗ f)X]`. -/
+@[simp]
 theorem matrixOperator_ofNilpotent (f : Matrix κ κ R) {ν : Matrix ι ι A} (hν : IsNilpotent ν) :
     matrixOperator A f (ofNilpotent ν hν) =
       ofNilpotent (kroneckerMap (fun a r ↦ r • a) ν f) (hν.kroneckerMap_smul f) := by
@@ -183,8 +181,7 @@ theorem coe_matrixOperator_ofNilpotent (f : Matrix κ κ R) {ν : Matrix ι ι A
 theorem matrixOperator_eq_of_charpolyRev_eq {μ : Type*} [Fintype μ] [DecidableEq μ] [Nonempty μ]
     {f : Matrix κ κ R} {g : Matrix μ μ R} (h : f.charpolyRev = g.charpolyRev) :
     matrixOperator A f = matrixOperator A g := by
-  ext x
-  obtain ⟨n, ν, hν, rfl⟩ := exists_ofNilpotent_eq x
+  refine hom_ext fun n ν hν ↦ Subtype.ext ?_
   obtain ⟨u, hu⟩ := isUnit_aeval_of_isNilpotent (Matrix.isNilpotent_map_monomial_one_iff.2 hν)
     (f.coeff_charpolyRev_zero ▸ isUnit_one)
   rw [coe_matrixOperator_ofNilpotent f hν hu, coe_matrixOperator_ofNilpotent g hν (h ▸ hu)]
@@ -202,13 +199,33 @@ theorem matrixOperator_matrixOperator {μ : Type*} [Fintype μ] [DecidableEq μ]
   simp only [matrixOperator_ofNilpotent, h]
   exact ofNilpotent_submatrix ..
 
+/-- The identity matrix with index type `κ` acts on `NK₁(A)` by the power with exponent the
+cardinality of `κ`. In particular the `1 × 1` identity matrix acts as the identity. -/
+@[simp]
+theorem matrixOperator_one (x : algebraicNK1 A) :
+    matrixOperator A (1 : Matrix κ κ R) x = x ^ Fintype.card κ := by
+  obtain ⟨n, ν, hν, rfl⟩ := exists_ofNilpotent_eq x
+  obtain ⟨u, hu⟩ := Matrix.isUnit_one_sub_map_monomial_one_iff.2 hν
+  ext
+  rw [coe_matrixOperator_ofNilpotent 1 hν (u := u ^ Fintype.card κ) (by
+      rw [← diagonal_one, charpolyRev_diagonal]
+      simp [hu]),
+    map_pow, SubmonoidClass.coe_pow, coe_ofNilpotent hν hu]
+
+/-- The zero matrix acts trivially on `NK₁(A)`. -/
+@[simp]
+theorem matrixOperator_zero : matrixOperator A (0 : Matrix κ κ R) = 1 := by
+  refine hom_ext fun n ν hν ↦ Subtype.ext ?_
+  rw [coe_matrixOperator_ofNilpotent 0 hν (u := 1) (by simp), map_one, _root_.one_apply,
+    OneMemClass.coe_one]
+
 /-- The operator of a block triangular matrix is the product of the operators of its diagonal
 blocks. -/
+@[simp]
 theorem matrixOperator_fromBlocks_zero₂₁ {μ : Type*} [Fintype μ] [DecidableEq μ] [Nonempty μ]
     (f : Matrix κ κ R) (Y : Matrix κ μ R) (g : Matrix μ μ R) :
     matrixOperator A (fromBlocks f Y 0 g) = matrixOperator A f * matrixOperator A g := by
-  ext x
-  obtain ⟨n, ν, hν, rfl⟩ := exists_ofNilpotent_eq x
+  refine hom_ext fun n ν hν ↦ Subtype.ext ?_
   have hN := Matrix.isNilpotent_map_monomial_one_iff.2 hν
   obtain ⟨u, hu⟩ := isUnit_aeval_of_isNilpotent hN (f.coeff_charpolyRev_zero ▸ isUnit_one)
   obtain ⟨v, hv⟩ := isUnit_aeval_of_isNilpotent hN (g.coeff_charpolyRev_zero ▸ isUnit_one)

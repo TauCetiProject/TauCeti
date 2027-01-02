@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.NK1
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.MatrixOperator
 public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 public import TauCeti.RingTheory.WittVector.Big.Teichmuller
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.MatrixOperator
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.RingTheory.WittVector.Big.PowerSeries
 
@@ -42,6 +41,8 @@ that the product of two Witt vectors acts by the composite of their operators.
 ## Main results
 
 * `TauCeti.algebraicNK1.coe_wittAction_ofNilpotent`: the symbol law `x • [1 - νX] = [a(νX)]`.
+* `TauCeti.algebraicNK1.wittAction_eq_ofMul_matrixOperator`: if the characteristic series of
+  `x` is `det(1 - t f)` for a matrix `f`, then `x` acts by the operator of `f`.
 * `TauCeti.algebraicNK1.wittAction_teichmuller_ofNilpotent`: the Teichmüller representative of `r`
   sends `[1 - νX]` to `[1 - rνX]`.
 * `TauCeti.algebraicNK1.wittAction_one`: the unit acts as the identity.
@@ -97,14 +98,6 @@ of the companion matrix of `t ^ (m + 1) - r`. -/
 private def factor (m : ℕ) (r : R) : algebraicNK1 A →* algebraicNK1 A :=
   matrixOperator A (Matrix.companion (Pi.single (0 : Fin (m + 1)) r))
 
-private theorem charpolyRev_companion_single (m : ℕ) (r : R) :
-    (Matrix.companion (Pi.single (0 : Fin (m + 1)) r)).charpolyRev = 1 - C r * X ^ (m + 1) := by
-  rw [charpolyRev_eq_reflect, charpoly_companion_eq_sub_sum, Finset.sum_eq_single 0]
-  · simp [reflect_sub]
-  · intro i _ hi
-    simp [hi]
-  · simp
-
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 private theorem coe_factor_ofNilpotent (m : ℕ) (r : R) {ν : Matrix ι ι A} (hν : IsNilpotent ν)
@@ -138,10 +131,10 @@ private theorem factor_ofNilpotent_eq_one {ν : Matrix ι ι A} (hν : IsNilpote
   rw [coe_factor_ofNilpotent m r hν (u := 1) (by simp [Matrix.map_monomial_one_pow, h]), map_one,
     OneMemClass.coe_one]
 
-private theorem factor_zero (m : ℕ) (z : algebraicNK1 A) : factor A m (0 : R) z = 1 := by
-  obtain ⟨k, ν, hν, rfl⟩ := exists_ofNilpotent_eq z
-  ext
-  rw [coe_factor_ofNilpotent m 0 hν (u := 1) (by simp), map_one, OneMemClass.coe_one]
+private theorem factor_zero (m : ℕ) : factor A m (0 : R) = 1 := by
+  refine hom_ext fun k ν hν ↦ Subtype.ext ?_
+  rw [coe_factor_ofNilpotent m 0 hν (u := 1) (by simp), map_one, _root_.one_apply,
+    OneMemClass.coe_one]
 
 private theorem map_factor {R' B : Type*} [CommRing R'] [Ring B] [Algebra R' B] (φ : R →+* R')
     (g : A →+* B) (h : ∀ r, g (algebraMap R A r) = algebraMap R' B (φ r)) (m : ℕ) (r : R)
@@ -185,10 +178,13 @@ private def wittOperator (x : BigWittVector ⊤ R) : algebraicNK1 A →* algebra
     simp only [map_mul]
     exact finprod_mul_distrib (finite_mulSupport_factor _ z) (finite_mulSupport_factor _ w)
 
+private theorem wittOperator_apply (x : BigWittVector ⊤ R) (z : algebraicNK1 A) :
+    wittOperator A x z = ∏ᶠ m, factor A m (x.coeff (m + 1)) z :=
+  rfl
+
 private theorem wittOperator_add (x y : BigWittVector ⊤ R) :
     wittOperator A (x + y) = wittOperator A x * wittOperator A y := by
-  ext z
-  obtain ⟨k, ν, hν, rfl⟩ := exists_ofNilpotent_eq z
+  refine hom_ext fun k ν hν ↦ Subtype.ext ?_
   obtain ⟨n, hn⟩ := id hν
   have hN := Matrix.isNilpotent_map_monomial_one_iff.2 hν
   obtain ⟨u, hu⟩ := isUnit_aeval_of_isNilpotent hN (isUnit_coeff_zero_eulerPolynomial n x.coeff)
@@ -197,19 +193,18 @@ private theorem wittOperator_add (x y : BigWittVector ⊤ R) :
       PowerSeries.tprodOneSubCMulXPow x.coeff * PowerSeries.tprodOneSubCMulXPow y.coeff := by
     simp only [← BigWitt.coe_powerSeriesEquiv_inv, map_add, toMul_add, Subgroup.coe_mul, mul_inv,
       Units.val_mul]
-  rw [_root_.mul_apply, Subgroup.coe_mul]
-  refine (coe_finprod_factor_ofNilpotent (x + y).coeff hν hn
-    (p := eulerPolynomial n x.coeff * eulerPolynomial n y.coeff) (u := u * v) ?_ ?_).trans ?_
+  rw [_root_.mul_apply, Subgroup.coe_mul, wittOperator_apply, wittOperator_apply,
+    wittOperator_apply,
+    coe_finprod_factor_ofNilpotent _ hν hn (fun d hd ↦ coeff_eulerPolynomial hd.le _) hu,
+    coe_finprod_factor_ofNilpotent _ hν hn (fun d hd ↦ coeff_eulerPolynomial hd.le _) hv,
+    coe_finprod_factor_ofNilpotent (x + y).coeff hν hn
+      (p := eulerPolynomial n x.coeff * eulerPolynomial n y.coeff) (u := u * v) ?_ ?_, map_mul]
   · intro d hd
     rw [hadd, PowerSeries.coeff_mul, Polynomial.coeff_mul]
     refine Finset.sum_congr rfl fun q hq ↦ ?_
     have := Finset.mem_antidiagonal.1 hq
     rw [coeff_eulerPolynomial (by omega), coeff_eulerPolynomial (by omega)]
   · rw [Units.val_mul, hu, hv, map_mul]
-  · rw [map_mul]
-    exact congrArg₂ _
-      (coe_finprod_factor_ofNilpotent _ hν hn (fun d hd ↦ coeff_eulerPolynomial hd.le _) hu).symm
-      (coe_finprod_factor_ofNilpotent _ hν hn (fun d hd ↦ coeff_eulerPolynomial hd.le _) hv).symm
 
 variable (R A) in
 /-- **The action of big Witt vectors on `NK₁(A)`**, for an algebra `A` over a commutative ring `R`:
@@ -219,7 +214,13 @@ group `NK₁(A)` for which `x` sends `[1 - νX]` to `[a(νX)]`, with `a(t) = ∏
 def wittAction : BigWittVector ⊤ R →+ AddMonoid.End (Additive (algebraicNK1 A)) :=
   AddMonoidHom.mk' (fun x ↦ MonoidHom.toAdditive (wittOperator A x)) fun x y ↦ by
     rw [wittOperator_add]
+    -- Endomorphisms of `Additive G` are added by multiplying their values in `G`, by definition.
     rfl
+
+-- The evaluation lemma of `wittAction`, which holds by definition. The proofs below use only this.
+private theorem toMul_wittAction_apply (x : BigWittVector ⊤ R) (z : Additive (algebraicNK1 A)) :
+    (wittAction R A x z).toMul = wittOperator A x z.toMul :=
+  rfl
 
 /-- **The symbol law.** Let `a(t) = ∏_{d ≥ 1} (1 - x_d t ^ d)` be the characteristic series of the
 big Witt vector `x`, and `ν` a matrix over `A` with `ν ^ n = 0`. Then `x` sends `[1 - νX]` to the
@@ -230,8 +231,26 @@ theorem coe_wittAction_ofNilpotent (x : BigWittVector ⊤ R) {ν : Matrix ι ι 
     (hp : ∀ d < n, p.coeff d = PowerSeries.coeff d (PowerSeries.tprodOneSubCMulXPow x.coeff))
     {u : GL ι A[X]} (hu : (u : Matrix ι ι A[X]) = aeval (ν.map (monomial 1)) p) :
     ((wittAction R A x (.ofMul (ofNilpotent ν hν))).toMul : AlgebraicK1 A[X]) =
-      AlgebraicK1.mkOfFintype A[X] ι u :=
-  coe_finprod_factor_ofNilpotent x.coeff hν hn hp hu
+      AlgebraicK1.mkOfFintype A[X] ι u := by
+  rw [toMul_wittAction_apply, toMul_ofMul, wittOperator_apply,
+    coe_finprod_factor_ofNilpotent x.coeff hν hn hp hu]
+
+/-- If the characteristic series `∏_{d ≥ 1} (1 - x_d t ^ d)` of the big Witt vector `x` is the
+reversed characteristic polynomial `det(1 - t f)` of a matrix `f` over `R`, then `x` acts on
+`NK₁(A)` by the operator of `f`. -/
+theorem wittAction_eq_ofMul_matrixOperator {κ : Type*} [Fintype κ] [DecidableEq κ]
+    [Nonempty κ] {x : BigWittVector ⊤ R} {f : Matrix κ κ R}
+    (h : (f.charpolyRev : PowerSeries R) = PowerSeries.tprodOneSubCMulXPow x.coeff)
+    (z : Additive (algebraicNK1 A)) :
+    wittAction R A x z = .ofMul (matrixOperator A f z.toMul) := by
+  refine Additive.toMul.injective ?_
+  rw [toMul_wittAction_apply, toMul_ofMul]
+  refine DFunLike.congr_fun (hom_ext fun k ν hν ↦ Subtype.ext ?_) z.toMul
+  obtain ⟨n, hn⟩ := id hν
+  obtain ⟨u, hu⟩ := isUnit_aeval_of_isNilpotent (Matrix.isNilpotent_map_monomial_one_iff.2 hν)
+    (f.coeff_charpolyRev_zero ▸ isUnit_one)
+  rw [wittOperator_apply, coe_matrixOperator_ofNilpotent f hν hu,
+    coe_finprod_factor_ofNilpotent x.coeff hν hn (fun d _ ↦ by rw [← h, Polynomial.coeff_coe]) hu]
 
 /-- The Teichmüller representative of `r` sends `[1 - νX]` to `[1 - rνX]`. -/
 @[simp]
@@ -254,11 +273,13 @@ theorem wittAction_teichmuller_ofNilpotent (r : R) {ν : Matrix ι ι A} (hν : 
 /-- The unit of the big Witt vectors acts as the identity. -/
 @[simp]
 theorem wittAction_one : wittAction R A 1 = 1 := by
-  ext z : 1
-  obtain ⟨k, ν, hν, h⟩ := exists_ofNilpotent_eq z.toMul
-  obtain rfl : z = .ofMul (ofNilpotent ν hν) := Additive.toMul.injective h.symm
-  rw [← map_one (BigWittVector.teichmuller ⊤), wittAction_teichmuller_ofNilpotent]
-  simp
+  have h : ((1 : Matrix (Fin 1) (Fin 1) R).charpolyRev : PowerSeries R) =
+      PowerSeries.tprodOneSubCMulXPow (1 : BigWittVector ⊤ R).coeff := by
+    rw [← map_one (BigWittVector.teichmuller ⊤), ← BigWitt.coe_powerSeriesEquiv_inv,
+      BigWitt.powerSeriesEquiv_teichmuller_inv, ← diagonal_one, charpolyRev_diagonal]
+    simp
+  ext z
+  simp [wittAction_eq_ofMul_matrixOperator h]
 
 /-- **Continuity of the action.** Each class of `NK₁(A)` is annihilated by all big Witt vectors
 whose restriction to a sufficiently long initial segment `{1, …, N}` vanishes. -/
@@ -269,9 +290,11 @@ theorem exists_forall_wittAction_eq_zero (z : Additive (algebraicNK1 A)) :
   obtain ⟨n, hn⟩ := id hν
   refine ⟨n, fun x hx ↦ Additive.toMul.injective ?_⟩
   rw [BigWittVector.restrict_eq_zero_iff] at hx
+  rw [toMul_wittAction_apply, toMul_zero, wittOperator_apply]
   refine finprod_eq_one_of_forall_eq_one fun m ↦ ?_
   obtain hm | hm := lt_or_ge m n
-  · rw [hx (m + 1) (BigWitt.TruncationSet.mem_Ioc.2 ⟨m.succ_pos, hm⟩), factor_zero]
+  · rw [hx (m + 1) (BigWitt.TruncationSet.mem_Ioc.2 ⟨m.succ_pos, hm⟩), factor_zero,
+      _root_.one_apply]
   · rw [← h, factor_ofNilpotent_eq_one hν hn hm]
 
 /-- **Naturality of the action.** Let `A` be an `R`-algebra, `B` an `R'`-algebra, and `g : A →+* B`
@@ -283,9 +306,10 @@ theorem map_wittAction {R' B : Type*} [CommRing R'] [Ring B] [Algebra R' B] (φ 
     (map g).toAdditive (wittAction R A x z) =
       wittAction R' B (BigWittVector.map φ x) ((map g).toAdditive z) := by
   refine Additive.toMul.injective ?_
-  refine ((map g).map_finprod (finite_mulSupport_factor x.coeff z.toMul)).trans ?_
-  exact finprod_congr fun m ↦ by
-    rw [map_factor φ g h, BigWittVector.coeff_map]
-    rfl
+  rw [MonoidHom.toAdditive_apply_apply, toMul_ofMul, toMul_wittAction_apply,
+    toMul_wittAction_apply, wittOperator_apply, wittOperator_apply,
+    (map g).map_finprod (finite_mulSupport_factor x.coeff z.toMul),
+    MonoidHom.toAdditive_apply_apply, toMul_ofMul]
+  exact finprod_congr fun m ↦ by rw [map_factor φ g h, BigWittVector.coeff_map]
 
 end TauCeti.algebraicNK1
