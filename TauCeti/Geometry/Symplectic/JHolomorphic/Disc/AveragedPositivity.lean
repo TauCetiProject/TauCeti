@@ -17,11 +17,13 @@ import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.TwoForm
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.PrescribedPoints
@@ -108,12 +110,6 @@ private theorem IsCRDisc.comp_smul [NormedSpace ℝ F] {J : F → F →L[ℝ] F}
     simp only [fderiv_comp_smul, smul_apply, map_smul]
     rw [← smul_add, this, smul_zero]
 
-private theorem mapsTo_smul_ball {c s t : ℝ} (hc : 0 < c) (h : c * t ≤ s) :
-    MapsTo (c • ·) (ball (0 : ℂ) t) (ball 0 s) := fun z hz ↦ by
-  rw [mem_ball_zero_iff] at hz ⊢
-  rw [norm_smul, Real.norm_of_nonneg hc.le]
-  exact (mul_lt_mul_of_pos_left hz hc).trans_le h
-
 /-- A family of discs `u c`, for small `c`, close to the translates `V + c` of a disc `V = u 0` on
 the disc of radius `s`. -/
 private structure IsTranslateFamily [NormedSpace ℝ F] (J : F → F →L[ℝ] F) (s κ ρ : ℝ) (V : ℂ → F)
@@ -146,9 +142,10 @@ private theorem exists_pos_forall_exists_translates
       ∃ ρ > 0, ∃ u : F → ℂ → F, IsTranslateFamily J s κ ρ V u := by
   obtain ⟨r, hr, H⟩ := hJ.exists_pos_forall_exists_forall_eq_of_eval_eq_zero hJ0 hJsq hκ
   refine ⟨r, hr, fun s hs hs1 V hV hVr hDV ↦ ?_⟩
-  have hm : MapsTo (s • ·) (ball (0 : ℂ) 1) (ball 0 s) := mapsTo_smul_ball hs (mul_one s).le
-  have hm' : MapsTo (s⁻¹ • ·) (ball (0 : ℂ) s) (ball 0 1) :=
-    mapsTo_smul_ball (inv_pos.2 hs) (inv_mul_cancel₀ hs.ne').le
+  have hm : MapsTo (s • ·) (ball (0 : ℂ) 1) (ball 0 s) :=
+    mapsTo_iff_image_subset.2 (smul_unitBall_of_pos hs).subset
+  have hm' : MapsTo (s⁻¹ • ·) (ball (0 : ℂ) s) (ball 0 1) := fun z hz ↦
+    mem_ball_zero_iff.2 ((norm_inv_smul_lt_one_iff hs).2 (mem_ball_zero_iff.1 hz))
   have hV' := hV.comp_smul hm
   obtain ⟨ρ, hρ, u, h1, h2, -, h4, h5, h6⟩ := H (fun z ↦ V (s • z)) hV'.contDiffOn
     (fun z hz ↦ hVr _ (hm hz)) (fun z hz ↦ by
@@ -219,14 +216,6 @@ private theorem norm_le_of_norm_sub_smul_le {x c : F} {b : ℂ} {ε t δ : ℝ} 
   have h2 : ε * ‖b‖ * ‖c‖ ≤ ε * 2 * t := by gcongr
   have h3 : ‖b‖ * ‖c‖ ≤ 2 * t := by gcongr
   linarith
-
-omit [FiniteDimensional ℂ F] in
-private theorem norm_inv_smul_sub_le {x e : F} {t ε : ℝ} (ht : 0 < t) (h : ‖x - t • e‖ ≤ ε * t) :
-    ‖t⁻¹ • x - e‖ ≤ ε := by
-  have : t⁻¹ • x - e = t⁻¹ • (x - t • e) := by
-    rw [smul_sub _ _ (t • e), smul_smul, inv_mul_cancel₀ ht.ne', one_smul]
-  rw [this, norm_smul, norm_inv, Real.norm_of_nonneg ht.le, inv_mul_le_iff₀ ht, mul_comm]
-  exact h
 
 /-- The complex lines of `j` through the vectors `ξ i` span if `j` is close to multiplication by
 `i`, and the `ξ i` are close to an orthonormal basis. -/
@@ -310,8 +299,8 @@ private theorem exists_pos_forall_exists_surjective_complexLineSum
     linarith [norm_sub_le z a]
   · rw [norm_sub_rev, ← dist_eq_norm]
     exact (h7 (by simpa using (hc i).trans_lt htt.1.2) z (ball_subset_closedBall hz)).le
-  · rw [hnone]
-    exact norm_inv_smul_sub_le ht (hder i)
+  · simpa only [hnone, smul_sub, inv_smul_smul₀ ht.ne'] using
+      (norm_inv_smul_le_iff ht).2 ((hder i).trans_eq (mul_comm _ _))
 end Discs
 
 /-! ### Averaging over a family of discs -/
