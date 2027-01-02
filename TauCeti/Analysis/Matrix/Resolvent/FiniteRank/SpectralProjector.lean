@@ -11,12 +11,12 @@ public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 import TauCeti.Analysis.Matrix.Eigenvalues.Gap
 import TauCeti.Analysis.Matrix.Eigenvalues.SpectralProjector
 import TauCeti.Analysis.Matrix.L2OpNorm.Compression
-import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Basic
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Compression
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvalues
 import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Woodbury
 import TauCeti.Topology.Order.LeftRight
 
 /-!

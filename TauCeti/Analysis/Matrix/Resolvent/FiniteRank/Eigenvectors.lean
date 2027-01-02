@@ -10,10 +10,10 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.L2OpNorm.Compression
-import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Basic
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Compression
 import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Woodbury
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.Topology.Instances.Matrix
 
@@ -28,7 +28,7 @@ resolvents `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` for `x` near `ρ₀`, whe
 
 Let the columns of `X k` be approximate eigenvectors of `B k` at `ρ₀`, with Gram matrices that tend
 to `C`. By the equations for the compression `Uᴴ X` in
-`TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Basic`, the secular residual
+`TauCeti.LinearAlgebra.Matrix.Nonsingular.Woodbury`, the secular residual
 `(1 + s ρ₀ • Θ) (Uᴴ X)` tends to `0`, and the Gram matrices of the columns of `Θ (Uᴴ X)` tend to
 `s'⁻¹ • C`. The products `Uᴴ X` themselves need not converge.
 

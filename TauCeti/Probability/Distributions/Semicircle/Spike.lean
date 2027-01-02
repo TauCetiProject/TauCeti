@@ -19,6 +19,7 @@ import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvalues
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvectors
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.SpectralProjector
 import TauCeti.Analysis.Real.Inequalities
+import TauCeti.Data.Fin.Tuple.Sort.StrictAnti
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -87,8 +88,8 @@ eigenvalues lie in a window around the outlier.
 
 The isotropic law `Uᴴ (H k - x)⁻¹ U → m(x) • 1` at real points `x` off the support follows from the
 one in the upper half-plane, by
-`Matrix.tendsto_conjTranspose_mul_inv_sub_ofReal_smul_one_mul_semicircleReal` in
-`TauCeti.Analysis.Matrix.Resolvent.Semicircle`.
+`Matrix.tendsto_conjTranspose_mul_inv_sub_ofReal_smul_one_mul_of_notMem_support` in
+`TauCeti.Analysis.Matrix.Resolvent.Stability` and `TauCeti.Probability.support_semicircleReal`.
 
 ## Implementation notes
 
@@ -480,7 +481,7 @@ is the edge, it is also assumed that for every `y` below the edge eventually mor
 theorem tendsto_eigenvalues₀_of_tendsto_resolvent_semicircleReal {r : ℕ}
     {U : ∀ k, Matrix (ι k) (Fin r) 𝕜} {θ : Fin r → ℝ}
     (hb : ∀ y, a + 2 * √(v : ℝ) < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) {j : ℕ}
-    (hbulk : (∀ h : j < r, θ (Tuple.sort θ (Fin.rev ⟨j, h⟩)) ≤ √(v : ℝ)) →
+    (hbulk : (∀ h : j < r, θ (Tuple.sortDesc θ ⟨j, h⟩) ≤ √(v : ℝ)) →
       ∀ y, y < a + 2 * √(v : ℝ) → ∀ᶠ k in l,
         j + Finset.card {i | θ i < 0} < Finset.card {i | y < (hH k).eigenvalues₀ i})
     (hiso : ∀ x : ℝ, a + 2 * √(v : ℝ) < x → Tendsto (fun k ↦
@@ -489,8 +490,8 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent_semicircleReal {r : ℕ}
     {μ : κ → ℝ} (hμ : ∀ᶠ k in l, ∃ h : j < Fintype.card (ι k),
       ((hH k).add_mul_diagonal_ofReal_mul_conjTranspose (U k) θ).eigenvalues₀ ⟨j, h⟩ = μ k) :
     Tendsto μ l (𝓝 (if h : j < r then
-      a + max (θ (Tuple.sort θ (Fin.rev ⟨j, h⟩))) √(v : ℝ) +
-        v / max (θ (Tuple.sort θ (Fin.rev ⟨j, h⟩))) √(v : ℝ) else a + 2 * √(v : ℝ))) := by
+      a + max (θ (Tuple.sortDesc θ ⟨j, h⟩)) √(v : ℝ) +
+        v / max (θ (Tuple.sortDesc θ ⟨j, h⟩)) √(v : ℝ) else a + 2 * √(v : ℝ))) := by
   set ρ := fun i ↦ a + max (θ i) √(v : ℝ) + v / max (θ i) √(v : ℝ)
   have hB (k : κ) := (hH k).add_mul_diagonal_ofReal_mul_conjTranspose (U k) θ
   have hneg (i : Fin r) (x : ℝ) := one_add_mul_neg_of_lt_add_max (a := a) (v := v) (x := x)
@@ -499,11 +500,11 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent_semicircleReal {r : ℕ}
     (θ := θ i)
   split_ifs with hj
   · -- The limits `ρ i` are nonincreasing after the same rearrangement as the `θ i`.
-    set σ : Equiv.Perm (Fin r) := Fin.revPerm.trans (Tuple.sort θ)
+    set σ := Tuple.sortDesc θ
     have hρ : Antitone (ρ ∘ σ) := fun i i' hi ↦ by
       have h := Real.monotoneOn_add_div_Ici_sqrt v.coe_nonneg (le_max_right (θ (σ i')) _)
         (le_max_right (θ (σ i)) _)
-        (max_le_max_right _ (Tuple.monotone_sort θ (Fin.rev_le_rev.2 hi)))
+        (max_le_max_right _ (Tuple.antitone_sortDesc θ hi))
       simpa only [ρ, Function.comp_apply, add_assoc, add_le_add_iff_left] using h
     have hcard (p : ℝ → Prop) [DecidablePred p] :
         Finset.card {i | p ((ρ ∘ σ) i)} = Finset.card {i | p (ρ i)} :=
@@ -515,7 +516,7 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent_semicircleReal {r : ℕ}
     refine tendsto_eigenvalues₀_of_tendsto_resolvent hH (ρ := ρ) (r := j) hB hb hiso hneg hpos
       hedge (fun h ↦ hbulk fun _ ↦ ?_) ?_ (fun _ ↦ ?_) hμ
     · -- A spike above the threshold has a limit above the edge.
-      refine not_lt.1 fun (hlt : √(v : ℝ) < θ (σ ⟨j, hj⟩)) ↦ ?_
+      refine not_lt.1 fun hlt ↦ ?_
       simp only [ρ, add_max_add_div_max, ite_eq_left hlt] at h
       exact (add_two_mul_sqrt_lt_add_add_div hlt).ne' h
     · rw [← hcard]
@@ -560,14 +561,6 @@ private theorem eventually_forall_eigenvalues_neg_lt
   obtain ⟨i, hi⟩ := (hH k).exists_eigenvalues_eq_neg (hH k).neg rfl j
   linarith [hk i]
 
-/-- The nonincreasing rearrangement of the numbers `-θ i` is the negative of the nondecreasing
-rearrangement of the numbers `θ i`. -/
-private theorem apply_sort_neg_rev {r : ℕ} (θ : Fin r → ℝ) (j : Fin r) :
-    θ (Tuple.sort (fun i ↦ -θ i) (Fin.rev j)) = θ (Tuple.sort θ j) := by
-  refine congrFun (Tuple.comp_sort_eq_comp_iff_monotone
-    (σ := Fin.revPerm.trans (Tuple.sort fun i ↦ -θ i)).2 fun i i' hi ↦ ?_) j
-  exact neg_le_neg_iff.1 (Tuple.monotone_sort (fun i ↦ -θ i) (Fin.rev_le_rev.2 hi))
-
 include hH in
 /-- **The bottom eigenvalues of a finite-rank perturbation in the semicircular case**
 (Benaych-Georges–Nadakuditi, Theorem 2.1). This is the reflection of
@@ -593,16 +586,18 @@ theorem tendsto_eigenvalues₀_rev_of_tendsto_resolvent_semicircleReal {r : ℕ}
     Tendsto μ l (𝓝 (if h : j < r then
       a + min (θ (Tuple.sort θ ⟨j, h⟩)) (-√(v : ℝ)) +
         v / min (θ (Tuple.sort θ ⟨j, h⟩)) (-√(v : ℝ)) else a - 2 * √(v : ℝ))) := by
+  have hsort : Tuple.sortDesc (fun i ↦ -θ i) = Tuple.sort θ :=
+    Tuple.sortDesc_comp_of_strictAnti strictMono_id.neg θ
   have key := tendsto_eigenvalues₀_of_tendsto_resolvent_semicircleReal (fun k ↦ (hH k).neg)
     (a := -a) (v := v) (θ := fun i ↦ -θ i) (j := j) (μ := fun k ↦ -μ k)
     (eventually_forall_eigenvalues_neg_lt hH hb) (fun hj y hy ↦ ?_)
     (tendsto_conjTranspose_mul_inv_neg_sub_smul_one_mul hiso) ?_
   · refine (key.neg.congr fun k ↦ neg_neg (μ k)).trans_eq (congrArg 𝓝 ?_)
     split_ifs with h
-    · rw [apply_sort_neg_rev θ, ← neg_neg √(v : ℝ), max_neg_neg, neg_neg, div_neg]
+    · rw [hsort, ← neg_neg √(v : ℝ), max_neg_neg, neg_neg, div_neg]
       ring
     · ring
-  · filter_upwards [hbulk (fun h ↦ neg_le.1 (apply_sort_neg_rev θ ⟨j, h⟩ ▸ hj h)) (-y)
+  · filter_upwards [hbulk (fun h ↦ neg_le.1 (hsort ▸ hj h)) (-y)
       (by linarith)] with k hk
     simp only [Left.neg_neg_iff]
     refine hk.trans_eq (Finset.card_equiv Fin.revPerm fun i ↦ ?_)
@@ -625,8 +620,8 @@ private theorem one_add_mul_resolventTransform_add_add_div_eq_zero_iff {t θ : �
 /-- The outlier location `a + t + v / t`, `|t| > √v`, lies off the support. -/
 theorem add_add_div_notMem_Icc {t : ℝ} (ht : √(v : ℝ) < |t|) :
     a + t + v / t ∉ Icc (a - 2 * √(v : ℝ)) (a + 2 * √(v : ℝ)) := fun h ↦
-  (Real.two_mul_sqrt_lt_abs_add_div v.coe_nonneg ht).not_ge
-    (abs_le.2 ⟨by linarith [h.1], by linarith [h.2]⟩)
+  (lt_abs.1 ht).elim (fun ht ↦ h.2.not_gt (add_two_mul_sqrt_lt_add_add_div ht))
+    fun ht ↦ h.1.not_gt (add_add_div_lt_sub_two_mul_sqrt (lt_neg.1 ht))
 
 /-- At the outlier location `a + t + v / t`, `|t| > √v`, the transform has a positive derivative. -/
 private theorem hasDerivAt_resolventTransform_add_add_div {t : ℝ} (ht : √(v : ℝ) < |t|) :
@@ -789,8 +784,8 @@ section UpperHalfPlane
 open Matrix Complex
 
 /-- **Vanishing overlaps in the semicircular case.** Let the matrices `H k` be eventually Hermitian,
-and let `Uᴴ (H k - z)⁻¹ U` tend to `m(z) • 1` at every `z` in the upper half-plane, where `m` is the
-resolvent transform of `semicircleReal a v`, `v ≠ 0`. Let `e k` be unit eigenvectors of
+and let `Uᴴ (H k - z)⁻¹ U` tend to `m(z) • 1` at `z = x + i η` for all small `η > 0`, where `m` is
+the resolvent transform of `semicircleReal a v`, `v ≠ 0`. Let `e k` be unit eigenvectors of
 `H k + U Θ Uᴴ`, `Θ = diagonal θ`, for eigenvalues that tend to `x`. Then the squared overlap of
 `e k` with the column `i` of `U k` tends to `0`, unless `|θ i| > √v` and `x` is the outlier location
 `a + θ i + v / θ i`. The point `x` may lie on the support or at its edge, and nothing is assumed
@@ -801,20 +796,19 @@ rank-one perturbations, at the edge (Theorem 2.3). -/
 theorem tendsto_norm_star_col_dotProduct_sq_zero_of_tendsto_resolvent_semicircleReal
     {κ : Type*} {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
     {H : ∀ k, Matrix (ι k) (ι k) ℂ} (hH : ∀ᶠ k in l, (H k).IsHermitian) {m : Type*} [Fintype m]
-    [DecidableEq m] {U : ∀ k, Matrix (ι k) m ℂ} (hiso : ∀ z : ℂ, 0 < z.im → Tendsto (fun k ↦
-      (U k)ᴴ * (H k - z • 1)⁻¹ * U k) l (𝓝 (resolventTransform (semicircleReal a v) z • 1)))
+    [DecidableEq m] {U : ∀ k, Matrix (ι k) m ℂ} (hiso : ∀ᶠ η : ℝ in 𝓝[>] 0, Tendsto (fun k ↦
+      (U k)ᴴ * (H k - (x + η * I : ℂ) • 1)⁻¹ * U k) l
+        (𝓝 (resolventTransform (semicircleReal a v) (x + η * I : ℂ) • 1)))
     (hv : v ≠ 0) {θ : m → ℝ} {i : m} (hi : |θ i| ≤ √(v : ℝ) ∨ x ≠ a + θ i + v / θ i) {μ : κ → ℝ}
     (hμ : Tendsto μ l (𝓝 x)) {e : ∀ k, ι k → ℂ}
     (he : ∀ᶠ k in l,
       (H k + U k * diagonal (fun i ↦ (θ i : ℂ)) * (U k)ᴴ) *ᵥ e k = (μ k : ℂ) • e k)
     (he₁ : ∀ᶠ k in l, star (e k) ⬝ᵥ e k = 1) :
     Tendsto (fun k ↦ ‖star ((U k).col i) ⬝ᵥ e k‖ ^ 2) l (𝓝 0) := by
-  have hz {η : ℝ} (hη : 0 < η) : 0 < (x + η * I : ℂ).im := by simpa using hη
   refine tendsto_norm_star_col_dotProduct_sq_zero_of_tendsto_im_of_smul_one hH
     (σ := fun η ↦ resolventTransform (semicircleReal a v) (x + η * I : ℂ))
-    (eventually_nhdsWithin_of_forall fun η hη ↦ hiso _ (hz hη))
-    (eventually_nhdsWithin_of_forall fun η hη j ↦
-      one_add_mul_resolventTransform_ne_zero (θ j) (hz hη).ne') ?_ hμ he he₁
+    hiso (eventually_nhdsWithin_of_forall fun η (hη : 0 < η) j ↦
+      one_add_mul_resolventTransform_ne_zero (θ j) (by simpa using hη.ne')) ?_ hμ he he₁
   simpa [Function.comp_def] using (Complex.continuous_im.tendsto 0).comp
     (tendsto_mul_resolventTransform_semicircleReal_div_one_add_mul hv hi)
 

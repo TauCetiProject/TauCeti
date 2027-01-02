@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Resolvent.Basic
 import TauCeti.Analysis.Matrix.Resolvent.Delocalization
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.Topology.Instances.Matrix
@@ -107,14 +108,11 @@ theorem tendsto_norm_star_col_dotProduct_sq_zero_of_tendsto_im_of_smul_one {θ :
       exact Finset.prod_ne_zero_iff.2 fun j _ ↦ hη j
   refine tendsto_norm_star_col_dotProduct_sq_zero_of_tendsto_im hH (isHermitian_diagonal_ofReal θ)
     hiso hdet (hσ.congr' ?_) hμ he he₁
-  filter_upwards [hne, hdet] with η hη hdetη
-  have h2 : σ η • (1 : Matrix m m ℂ) =
-      (diagonal fun i ↦ 1 + θ i * σ η) * diagonal fun i ↦ σ η / (1 + θ i * σ η) := by
-    simp only [diagonal_mul_diagonal, smul_one_eq_diagonal, mul_div_cancel₀ _ (hη _)]
-  have h3 : (1 + σ η • (1 : Matrix m m ℂ) * diagonal (fun i ↦ (θ i : ℂ)))⁻¹ * σ η • 1 =
+  filter_upwards [hne] with η hη
+  have h2 : (1 + σ η • (1 : Matrix m m ℂ) * diagonal (fun i ↦ (θ i : ℂ)))⁻¹ * σ η • 1 =
       diagonal fun i ↦ σ η / (1 + θ i * σ η) := by
-    rw [h1] at hdetη ⊢
-    rw [h2, nonsing_inv_mul_cancel_left _ _ (isUnit_iff_ne_zero.2 hdetη)]
-  exact congrArg (fun w : ℂ ↦ η * w.im) ((congrFun₂ h3 i i).trans (diagonal_apply_eq _ _)).symm
+    rw [h1, inv_diagonal_of_ne_zero hη, smul_one_eq_diagonal, diagonal_mul_diagonal]
+    simp only [Pi.inv_apply, div_eq_inv_mul]
+  exact congrArg (fun w : ℂ ↦ η * w.im) ((congrFun₂ h2 i i).trans (diagonal_apply_eq _ _)).symm
 
 end TauCeti

@@ -224,13 +224,11 @@ theorem inv_add_sub_smul_one_sub_quadratic {K : Type*} [CommRing K] (A B : Matri
 /-- The resolvent `(A - z • 1)⁻¹` of a normal matrix is normal. -/
 theorem isStarNormal_inv_sub_smul_one [StarRing α] (hA : IsStarNormal A) (z : α) :
     IsStarNormal (A - z • 1)⁻¹ := by
-  have h : Commute (star (A - z • 1)) (A - z • 1) := by
-    rw [star_sub, star_smul, star_one]
-    exact (hA.star_comm_self.sub_right ((Commute.one_right _).smul_right z)).sub_left
-      ((Commute.one_left _).smul_left _)
+  have h : IsStarNormal (A - z • 1) :=
+    Commute.isStarNormal_sub (by rw [star_smul, star_one]; exact (Commute.one_right A).smul_right _)
   refine ⟨?_⟩
   rw [nonsing_inv_eq_ringInverse, ← Ring.inverse_star]
-  exact h.ringInverse_ringInverse
+  exact h.star_comm_self.ringInverse_ringInverse
 
 end Matrix
 

@@ -9,17 +9,18 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.L2OpNorm.Compression
 import TauCeti.Analysis.Matrix.Resolvent.Basic
-import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Woodbury
 
 /-!
 # Bounds for compressions at an outlier
 
 Let `B k = H k + U Θ Uᴴ` be finite-rank perturbations of Hermitian matrices `H k`, and let `R k` be
-the resolvents of `H k` at a real point `ρ` away from the spectra. The linear equations of
-`TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Basic` express the compression `Uᴴ X` of a matrix `X`
-through `(B k - ρ) X`, with the coefficients `Uᴴ R U` and `Uᴴ R² U`. If these coefficients tend to
-`σ • 1` and `s' • 1` with `s' ≠ 0`, the equations bound `Uᴴ X` in terms of `X` and `(B k - ρ) X`,
-although the matrices `U k` may be unbounded.
+the resolvents of `H k` at a real point `ρ` away from the spectra. The linear equations
+`Matrix.conjTranspose_mul_mul_add_mul_mul_mul` and
+`Matrix.conjTranspose_mul_mul_add_mul_mul_mul_sub` express the compression `Uᴴ X` of a matrix `X`
+through `(B k - ρ) X`, with the coefficients `Uᴴ R U` and `Uᴴ R² U`. If these coefficients converge,
+the second one to `s' • 1` with `s' ≠ 0`, the equations bound `Uᴴ X` in terms of `X` and
+`(B k - ρ) X`, although the matrices `U k` may be unbounded.
 
 These bounds are the common part of the limits of spectral projectors
 (`TauCeti.Analysis.Matrix.Resolvent.FiniteRank.SpectralProjector`) and of eigenvectors
@@ -65,25 +66,28 @@ theorem eventually_inv_sub_ofReal_smul_one_mul_and_norm_le (hH : ∀ k, (H k).Is
         (hH k).isHermitian_inv_sub_ofReal_smul_one ρ⟩,
     hgap.mono fun k hk ↦ (hH k).l2_opNorm_inv_sub_smul_one_le_inv hδ hk⟩
 
-variable {σ s' : ℝ} {ρ : 𝕜} {Θ : Matrix m m 𝕜} {R : ∀ k, Matrix (ι k) (ι k) 𝕜}
-  (hR : ∀ᶠ k in l, R k * (H k - ρ • 1) = 1 ∧ (R k).IsHermitian)
-  (hM : Tendsto (fun k ↦ (U k)ᴴ * R k * U k) l (𝓝 ((σ : 𝕜) • 1)))
-  (hM₂ : Tendsto (fun k ↦ (U k)ᴴ * (R k * R k) * U k) l (𝓝 ((s' : 𝕜) • 1)))
+variable {R : ∀ k, Matrix (ι k) (ι k) 𝕜}
 
 omit [∀ k, DecidableEq (ι k)] in
-include hM₂ in
-/-- The product `R U` is bounded, since `(R U)ᴴ (R U) = Uᴴ R² U` converges. Here the matrices `R k`
-need only be Hermitian. -/
-theorem exists_eventually_norm_resolvent_mul_le (hRh : ∀ᶠ k in l, (R k).IsHermitian) :
-    ∃ w, ∀ᶠ k in l, ‖R k * U k‖ ≤ w :=
+/-- If the matrices `R k` are eventually Hermitian and `Uᴴ R² U` converges, then the products `R U`
+are eventually bounded, since `(R U)ᴴ (R U) = Uᴴ R² U`. -/
+theorem exists_eventually_norm_resolvent_mul_le {M₂ : Matrix m m 𝕜}
+    (hM₂ : Tendsto (fun k ↦ (U k)ᴴ * (R k * R k) * U k) l (𝓝 M₂))
+    (hRh : ∀ᶠ k in l, (R k).IsHermitian) : ∃ w, ∀ᶠ k in l, ‖R k * U k‖ ≤ w :=
   Tendsto.exists_eventually_l2_opNorm_le_of_conjTranspose_mul_self
     (hM₂.congr' (hRh.mono fun k hk ↦ by simp only [conjTranspose_mul, hk.eq, Matrix.mul_assoc]))
 
+variable {s' : ℝ} {ρ : 𝕜} {Θ M : Matrix m m 𝕜}
+  (hR : ∀ᶠ k in l, R k * (H k - ρ • 1) = 1 ∧ (R k).IsHermitian)
+  (hM : Tendsto (fun k ↦ (U k)ᴴ * R k * U k) l (𝓝 M))
+  (hM₂ : Tendsto (fun k ↦ (U k)ᴴ * (R k * R k) * U k) l (𝓝 ((s' : 𝕜) • 1)))
+
 include hR hM hM₂
 
-/-- The compression `(U k)ᴴ X` of matrices `X k` is bounded if the products in
-`Matrix.conjTranspose_mul_mul_add_mul_mul_mul` and
-`Matrix.conjTranspose_mul_mul_add_mul_mul_mul_sub` are. -/
+/-- **Bounds for compressions from the linear equations.** Let `R k` be eventually Hermitian left
+inverses of `H k - ρ`, let `Uᴴ R U` converge, and let `Uᴴ R² U` tend to `s' • 1` with `s' ≠ 0`. Put
+`D k = (H k + U Θ Uᴴ - ρ) X`. If `(R U)ᴴ D` and `(R U)ᴴ (R D - X)` are eventually bounded, then so
+is the compression `Uᴴ X`. The matrices `R k` need not be bounded. -/
 theorem exists_eventually_norm_conjTranspose_mul_le (hs' : s' ≠ 0) {c₁ c₂ : ℝ}
     {q : κ → Type*} [∀ k, Fintype (q k)] [∀ k, DecidableEq (q k)] {X : ∀ k, Matrix (ι k) (q k) 𝕜}
     (h₁ : ∀ᶠ k in l, ‖(R k * U k)ᴴ * ((H k + U k * Θ * (U k)ᴴ - ρ • 1) * X k)‖ ≤ c₁)
@@ -93,7 +97,7 @@ theorem exists_eventually_norm_conjTranspose_mul_le (hs' : s' ≠ 0) {c₁ c₂ 
   have hs₀ := abs_pos.2 hs'
   have hsub := (hM₂.sub_const ((s' : 𝕜) • 1)).norm
   rw [sub_self, norm_zero] at hsub
-  refine ⟨c₁ + (‖(σ : 𝕜) • (1 : Matrix m m 𝕜)‖ + 1) * (2 * c₂ / |s'|), ?_⟩
+  refine ⟨c₁ + (‖M‖ + 1) * (2 * c₂ / |s'|), ?_⟩
   filter_upwards [hR, h₁, h₂, hsub.eventually_le_const (half_pos hs₀),
     hM.norm.eventually_le_const (lt_add_one _)] with k ⟨hRk, hRh⟩ hk₁ hk₂ hk₃ hk₄
   rw [add_sub_right_comm, conjTranspose_mul_mul_add_mul_mul_mul hRk hRh] at hk₁
@@ -112,8 +116,10 @@ theorem exists_eventually_norm_conjTranspose_mul_le (hs' : s' ≠ 0) {c₁ c₂ 
         rw [add_sub_cancel_right]
     _ ≤ _ := norm_sub_le_of_le hk₁ ((l2_opNorm_mul _ _).trans (by gcongr))
 
-/-- If the matrices `X k` and the products `(H k + U Θ Uᴴ - ρ) X` are bounded, then `(U k)ᴴ X` is
-bounded. -/
+/-- **Bounds for compressions of approximate eigenvectors.** Let `R k` be eventually Hermitian left
+inverses of `H k - ρ`, bounded in norm, let `Uᴴ R U` converge, and let `Uᴴ R² U` tend to `s' • 1`
+with `s' ≠ 0`. If the matrices `X k` and the products `(H k + U Θ Uᴴ - ρ) X` are eventually bounded,
+then so is the compression `Uᴴ X`. -/
 theorem exists_eventually_norm_conjTranspose_mul_le_of_norm_le (hs' : s' ≠ 0)
     {q : κ → Type*} [∀ k, Fintype (q k)] [∀ k, DecidableEq (q k)] {X : ∀ k, Matrix (ι k) (q k) 𝕜}
     {r c d : ℝ} (hr : ∀ᶠ k in l, ‖R k‖ ≤ r) (hX : ∀ᶠ k in l, ‖X k‖ ≤ c)

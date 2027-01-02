@@ -40,7 +40,6 @@ import TauCeti.Algebra.Order.Field.RatioMonotone
   two terms of a quadratic error estimate.
 * `Real.monotoneOn_add_div_Ici_sqrt`: for `v ≥ 0`, `t + v / t` is monotone in `t ≥ √v`.
 * `Real.max_sqrt_add_div_max_sqrt`: its value at `max t √v`, which is `2√v` for `t ≤ √v`.
-* `Real.two_mul_sqrt_lt_abs_add_div`: for `v ≥ 0` and `|t| > √v`, `|t + v / t| > 2√v`.
 -/
 
 public section
@@ -168,23 +167,11 @@ theorem monotoneOn_add_div_Ici_sqrt {v : ℝ} (hv : 0 ≤ v) :
     MonotoneOn (fun t ↦ t + v / t) (Set.Ici √v) := by
   simpa only [sq_sqrt hv] using (TauCeti.strictMonoOn_add_sq_div (sqrt_nonneg v)).monotoneOn
 
-/-- The value of `t ↦ t + v / t` at `max t √v` is `t + v / t` if `√v < t`, and its minimum `2√v` on
-the positive half-line otherwise. -/
+/-- The value of `t ↦ t + v / t` at `max t √v` is `t + v / t` if `√v < t`, and `2√v` otherwise. -/
 theorem max_sqrt_add_div_max_sqrt (t v : ℝ) :
     max t √v + v / max t √v = if √v < t then t + v / t else 2 * √v := by
   split_ifs with h
   · rw [max_eq_left h.le]
   · rw [max_eq_right (not_lt.1 h), div_sqrt, two_mul]
-
-/-- For `v ≥ 0` and `|t| > √v`, the number `t + v / t` lies outside `[-2√v, 2√v]`. -/
-theorem two_mul_sqrt_lt_abs_add_div {t v : ℝ} (hv : 0 ≤ v) (ht : √v < |t|) :
-    2 * √v < |t + v / t| := by
-  have h := TauCeti.strictMonoOn_add_sq_div (sqrt_nonneg v) Set.self_mem_Ici ht.le ht
-  simp only [sq_sqrt hv, div_sqrt] at h
-  rw [two_mul]
-  rcases abs_cases t with ⟨h', -⟩ | ⟨h', -⟩ <;> rw [h'] at h
-  · exact h.trans_le (le_abs_self _)
-  · rw [div_neg, ← neg_add] at h
-    exact h.trans_le (neg_le_abs _)
 
 end Real

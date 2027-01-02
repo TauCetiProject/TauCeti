@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Outlier
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Companion
+import TauCeti.Analysis.Matrix.Eigenvalues.Gap
 import TauCeti.Analysis.Matrix.Eigenvalues.Order
 import TauCeti.Topology.Order.Lattice
 
@@ -327,10 +328,11 @@ theorem tendsto_norm_star_dotProduct_sq_marchenkoPastur_of_lt
   have hlim := tendsto_iSup_eigenvalues_add_smul_vecMulVec_marchenkoPastur hH hb hiso hℓ0.le hB
   simp only [hℓ, ↓reduceIte] at hlim
   rw [← inv_sq_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ]
+  obtain ⟨δ, hδ, hgap⟩ := exists_eventually_le_norm_eigenvalues_sub_ofReal_of_lt hH
+    (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup hb) hψ
   exact tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent hH
-    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup hb)
-    ((eventually_gt_nhds hψ).mono hiso) hψ (differentiableAt_of_deriv_ne_zero hd).hasDerivAt hd
-    hlim he he₁
+    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) hδ hgap ((eventually_gt_nhds hψ).mono hiso)
+    (differentiableAt_of_deriv_ne_zero hd).hasDerivAt hd hlim he he₁
 
 include hH in
 /-- **The overlap of a top eigenvector without outlier, with a Marchenko–Pastur isotropic

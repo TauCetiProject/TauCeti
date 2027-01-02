@@ -107,7 +107,7 @@ theorem ae_tendsto_iInf_eigenvalues_gaussianEnsemble_add_smul_vecMulVec (θ : �
   filter_upwards [ae_forall_tendsto_eigenvalues₀_rev_gaussianEnsemble_add (β := β) hG (r := 1)
     (tendsto_conjTranspose_replicateCol_mul_replicateCol u hu) fun _ ↦ θ] with ω hω
   refine ((hω 0).congr fun n ↦ ?_).trans_eq (congrArg 𝓝 ?_)
-  · rw [IsHermitian.iInf_eigenvalues_eq_eigenvalues₀, dite_eq_left Fintype.card_pos]
+  · rw [IsHermitian.iInf_eigenvalues_eq_eigenvalues₀_rev, dite_eq_left Fintype.card_pos]
     exact congrFun (IsHermitian.eigenvalues₀_congr (congrArg _
       (smul_vecMulVec_star_eq_mul_diagonal_mul (Fin 1) (θ : ℂ) (u n) (u n)).symm) _ _) _
   · rcases lt_or_ge θ (-1) with h | h

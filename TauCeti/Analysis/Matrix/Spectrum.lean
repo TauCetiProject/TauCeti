@@ -130,7 +130,9 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   matrix-indexed one;
 * `Matrix.IsHermitian.iSup_eigenvalues_eq_eigenvalues₀` and
   `Matrix.IsHermitian.iInf_eigenvalues_eq_eigenvalues₀` — the largest and smallest matrix-indexed
-  eigenvalues are the first and last sorted eigenvalues;
+  eigenvalues are the first and last sorted eigenvalues, where
+  `Matrix.IsHermitian.iInf_eigenvalues_eq_eigenvalues₀_rev` writes the last index as the reverse of
+  the first;
 * `Matrix.IsHermitian.eigenvalues₀_mem_spectrum_real` — each sorted eigenvalue belongs to the
   real spectrum;
 * `Matrix.IsHermitian.prod_erase_sub_eigenvalues_ne_zero` — at a simple sorted eigenvalue `λᵢ`,
@@ -737,6 +739,12 @@ theorem iInf_eigenvalues_eq_eigenvalues₀ [Nonempty ι] (hA : A.IsHermitian) :
     hA.eigenvalues₀_antitone (Fin.le_def.2 (Nat.le_sub_one_of_lt (Fin.isLt _))))
   rw [← hA.eigenvalues_apply_equivOfCardEq]
   exact ciInf_le (Set.finite_range hA.eigenvalues).bddBelow _
+
+/-- The smallest matrix-indexed eigenvalue is the first sorted eigenvalue in increasing order. -/
+theorem iInf_eigenvalues_eq_eigenvalues₀_rev [Nonempty ι] (hA : A.IsHermitian) :
+    ⨅ i, hA.eigenvalues i = hA.eigenvalues₀ (Fin.rev ⟨0, Fintype.card_pos⟩) := by
+  rw [hA.iInf_eigenvalues_eq_eigenvalues₀]
+  exact congrArg hA.eigenvalues₀ (Fin.ext (by simp [Fin.val_rev]))
 
 /-- A product of a function over the matrix-indexed eigenvalues of a Hermitian matrix is its
 product over the sorted eigenvalues. -/

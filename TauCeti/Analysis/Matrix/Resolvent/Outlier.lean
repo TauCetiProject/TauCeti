@@ -31,13 +31,15 @@ matrices, for an arbitrary limiting transform `s`:
 * for `θ ≥ 0`, the largest eigenvalue of `H k + θ u uᴴ` tends to the point `ρ ≥ b` at which the
   limiting secular function `1 + θ s(x)` changes sign from negative to positive, and to the edge `b`
   itself if `1 + θ s(x)` is positive above `b`;
-* if eigenvalues of `H k + θ u uᴴ` tend to `ρ > b` and `s` has a nonzero derivative `s'(ρ)` at `ρ`,
-  then the squared overlap of their unit eigenvectors with `u` tends to `(θ² s'(ρ))⁻¹`;
+* if eigenvalues of `H k + θ u uᴴ` tend to `ρ`, from which the eigenvalues of `H k` stay away, and
+  `s` has a nonzero derivative `s'(ρ)` at `ρ`, then the squared overlap of their unit eigenvectors
+  with `u` tends to `(θ² s'(ρ))⁻¹`;
 * for `θ ≠ 0`, if top eigenvalues of `H k + θ u uᴴ` tend to the edge `b` and `s'(x) → +∞` as `x`
   decreases to `b`, then the squared overlap of their unit eigenvectors with `u` tends to `0`.
 
-For the overlaps the largest eigenvalue of `H k` need not converge: it suffices that, for every
-`x > b`, eventually all eigenvalues of `H k` lie below `x`.
+For the overlaps the largest eigenvalue of `H k` need not converge. In the second statement `ρ` may
+also lie below the spectra of `H k` or between two eigenvalues, and the isotropic law is needed only
+near `ρ`.
 
 The function `s` is usually the real resolvent transform `∫ (t - x)⁻¹ dμ(t)` of a limiting spectral
 law `μ`, and the isotropic law is usually proved off the real axis, where the resolvent is bounded.
@@ -47,20 +49,23 @@ every eigenvalue eventually stays away from such a point.
 
 Two of the limits are cases of a single column in finite-rank theorems: the limit of the largest
 eigenvalue in `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`, and the limit of the overlap
-above the edge in `TauCeti.tendsto_sum_sq_mul_norm_star_col_dotProduct_sq_of_tendsto_resolvent`.
+at an outlier in `TauCeti.tendsto_sum_sq_mul_norm_star_col_dotProduct_sq_of_tendsto_resolvent`.
 
 The vectors `u k` need not be unit vectors, which matters for spiked sample covariance matrices,
 where they are the random rows of the data matrix. An application consists of the convergence of the
 largest eigenvalue of the unperturbed matrices, of the isotropic law, and of the calculus of `s`.
-This is carried out for the semicircle law in `TauCeti.Probability.Distributions.Semicircle.Spike`
-and for the Marchenko–Pastur law in `TauCeti.Probability.Distributions.MarchenkoPastur.Spike`.
+This is carried out for the Marchenko–Pastur law in
+`TauCeti.Probability.Distributions.MarchenkoPastur.Spike`. For the semicircle law,
+`TauCeti.Probability.Distributions.Semicircle.Spike` treats finitely many spikes, by the theorems
+for finite-rank perturbations in `TauCeti.Analysis.Matrix.Resolvent.FiniteRank`.
 
 ## Main results
 
 * `TauCeti.tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent`: the limit of the
   largest eigenvalue.
 * `TauCeti.tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent`: the limit of the squared overlap
-  for eigenvalues that converge to a point above the edge at which `s` has a nonzero derivative.
+  for eigenvalues that converge to a point away from the eigenvalues of `H k` at which `s` has a
+  nonzero derivative.
 * `TauCeti.tendsto_norm_star_dotProduct_sq_zero_of_tendsto_resolvent`: for `θ ≠ 0` and `s' → +∞` at
   the edge, the squared overlap vanishes in the limit for top eigenvalues that converge to the edge.
 
@@ -185,22 +190,22 @@ theorem tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent
   rw [Real.iSup_of_isEmpty, hρ₀]
 
 /-- **The overlap of an outlier eigenvector in the limit** (Benaych-Georges–Nadakuditi,
-Theorem 2.2). Let the eigenvalues of the Hermitian matrices `H k` eventually lie below every
-`y > b`, let the isotropic resolvents `uᴴ (H k - x)⁻¹ u` tend to `s x` at every real `x` in a
-neighbourhood of `ρ > b`, and let `s` have derivative `s' ≠ 0` at `ρ`. If `e k` are unit
-eigenvectors of `H k + θ u uᴴ` for eigenvalues `μ k` that tend to `ρ`, then the squared overlap
-`‖uᴴ e k‖ ^ 2` tends to `(θ ^ 2 * s')⁻¹`. If the filter `l` is not trivial, these hypotheses imply
-`1 + θ * s ρ = 0`, hence `θ ≠ 0`. -/
-theorem tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent
-    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) (hiso : ∀ᶠ x : ℝ in 𝓝 ρ,
+Theorem 2.2). Let the eigenvalues of the Hermitian matrices `H k` eventually have distance at least
+`δ > 0` from `ρ`, let the isotropic resolvents `uᴴ (H k - x)⁻¹ u` tend to `s x` at every real `x` in
+a neighbourhood of `ρ`, and let `s` have derivative `s' ≠ 0` at `ρ`. If `e k` are unit eigenvectors
+of `H k + θ u uᴴ` for eigenvalues `μ k` that tend to `ρ`, then the squared overlap `‖uᴴ e k‖ ^ 2`
+tends to `(θ ^ 2 * s')⁻¹`. The point `ρ` may lie above or below the spectra of `H k`, or between two
+eigenvalues. If the filter `l` is not trivial, these hypotheses imply `1 + θ * s ρ = 0`, hence
+`θ ≠ 0`. -/
+theorem tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent {δ : ℝ} (hδ : 0 < δ)
+    (hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ : 𝕜)‖) (hiso : ∀ᶠ x : ℝ in 𝓝 ρ,
       Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - (x : 𝕜) • 1)⁻¹ *ᵥ u k) l (𝓝 (s x : 𝕜)))
-    (hρ : b < ρ) {s' : ℝ} (hs : HasDerivAt s s' ρ) (hs' : s' ≠ 0)
+    {s' : ℝ} (hs : HasDerivAt s s' ρ) (hs' : s' ≠ 0)
     {μ : κ → ℝ} (hμ : Tendsto μ l (𝓝 ρ)) {e : ∀ k, ι k → 𝕜}
     (he : ∀ᶠ k in l,
       (H k + (θ : 𝕜) • vecMulVec (u k) (star (u k))) *ᵥ e k = (μ k : 𝕜) • e k)
     (he₁ : ∀ᶠ k in l, star (e k) ⬝ᵥ e k = 1) :
     Tendsto (fun k ↦ ‖star (u k) ⬝ᵥ e k‖ ^ 2) l (𝓝 (θ ^ 2 * s')⁻¹) := by
-  obtain ⟨δ, hδ, hgap⟩ := exists_eventually_le_norm_eigenvalues_sub_ofReal_of_lt hH hb hρ
   -- The perturbation has the single column `u k`.
   have h := tendsto_sum_sq_mul_norm_star_col_dotProduct_sq_of_tendsto_resolvent hH
     (U := fun k ↦ replicateCol Unit (u k)) (θ := fun _ ↦ θ) hδ hgap

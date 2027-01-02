@@ -86,9 +86,8 @@ theorem ae_tendsto_iInf_eigenvalues_gaussianEnsemble {β : ℕ} {Ω : Type*} [Me
   refine hω.neg.congr fun n ↦ ?_
   have hH := isHermitian_gaussianEnsemble β (n + 1) (G n ω)
   rw [(isHermitian_gaussianEnsemble β (n + 1) _).iSup_eigenvalues_eq_eigenvalues₀,
-    hH.iInf_eigenvalues_eq_eigenvalues₀,
+    hH.iInf_eigenvalues_eq_eigenvalues₀_rev,
     Matrix.IsHermitian.eigenvalues₀_congr (gaussianEnsemble_neg (G n ω)) _ hH.neg,
     hH.eigenvalues₀_neg, neg_neg]
-  congr 1
 
 end TauCeti.Probability

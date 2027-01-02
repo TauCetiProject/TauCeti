@@ -10,7 +10,7 @@ public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Gap
-import TauCeti.Analysis.Matrix.Resolvent.Semicircle
+import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.Probability.Distributions.Semicircle.Spike
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.ExtremeEigenvalues
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.IsotropicResolvent
@@ -129,7 +129,8 @@ private theorem ae_eigenvalues_and_resolvent_gaussianEnsemble {m : Type*} [Count
       hn.trans_le (ciInf_le (Finite.bddBelow_range _) j)
   refine ⟨hb, hb', fun x hx ↦ ?_, fun z hz ↦ hiso z hz.ne'⟩
   obtain ⟨δ, hδ, hgap⟩ := exists_eventually_le_norm_eigenvalues_sub_ofReal hH hb hb' hx
-  exact tendsto_conjTranspose_mul_inv_sub_ofReal_smul_one_mul_semicircleReal hH hδ hgap hx
+  exact tendsto_conjTranspose_mul_inv_sub_ofReal_smul_one_mul_of_notMem_support hH hδ hgap
+    (by rwa [support_semicircleReal])
     (eventually_nhdsWithin_of_forall fun z hz ↦ hiso z (ne_of_gt hz))
 
 /-! ### Eigenvalues -/
@@ -150,8 +151,8 @@ theorem ae_forall_tendsto_eigenvalues₀_gaussianEnsemble_add
     ∀ᵐ ω ∂P, ∀ j : ℕ, Tendsto (fun n ↦ if h : j < Fintype.card (Fin (n + 1)) then
         ((isHermitian_gaussianEnsemble β (n + 1) (G n ω)).add_mul_diagonal_ofReal_mul_conjTranspose
           (U n) θ).eigenvalues₀ ⟨j, h⟩ else 0) atTop
-      (𝓝 (if h : j < r then max (θ (Tuple.sort θ (Fin.rev ⟨j, h⟩))) 1 +
-        (max (θ (Tuple.sort θ (Fin.rev ⟨j, h⟩))) 1)⁻¹ else 2)) := by
+      (𝓝 (if h : j < r then max (θ (Tuple.sortDesc θ ⟨j, h⟩)) 1 +
+        (max (θ (Tuple.sortDesc θ ⟨j, h⟩)) 1)⁻¹ else 2)) := by
   filter_upwards [ae_forall_eventually_lt_card_eigenvalues₀_gaussianEnsemble (β := β) hG,
     ae_eigenvalues_and_resolvent_gaussianEnsemble (β := β) hG hU] with ω hbulk ⟨hb, _, hiso, _⟩ j
   refine (congrArg (Tendsto _ atTop <| 𝓝 ·) ?_).mp
@@ -298,7 +299,8 @@ theorem ae_forall_tendsto_norm_star_col_dotProduct_sq_zero_gaussianEnsemble_add
   filter_upwards [ae_eigenvalues_and_resolvent_gaussianEnsemble (β := β) hG hU]
     with ω ⟨_, _, _, hiso⟩ i x hx μ e hμ he he₁
   exact tendsto_norm_star_col_dotProduct_sq_zero_of_tendsto_resolvent_semicircleReal (a := 0)
-    (.of_forall fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) hiso one_ne_zero
+    (.of_forall fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω))
+    (eventually_nhdsWithin_of_forall fun η hη ↦ hiso _ (by simpa using hη)) one_ne_zero
     (by simpa using hx) hμ he he₁
 
 end TauCeti.Probability

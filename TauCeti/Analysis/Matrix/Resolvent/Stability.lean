@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.ResolventTransform
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm.Compression
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.SecularEquation
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Real
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
@@ -61,6 +64,9 @@ empty matrices; an entrywise corollary follows from the operator-norm estimate.
   of the Hermitian matrices eventually stay away from `z₀`. The matrices `U` need not be bounded.
   `Matrix.tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds` is the case of a single
   column, for the scalars `uᴴ R_A(z) u`.
+* `Matrix.tendsto_conjTranspose_mul_inv_sub_ofReal_smul_one_mul_of_notMem_support`: the case of a
+  real point `x` and limits `m(z) • M` at the parameters `z` near `x` in the upper half-plane, where
+  `m` is the resolvent transform of a finite measure whose support does not contain `x`.
 * `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul`: for Hermitian matrices whose
   eigenvalues eventually stay away from `ρ`, if the compressed resolvents `Uᴴ R_A(x) U` tend to
   `L x` at every real `x` near `ρ` and `L` is differentiable at `ρ`, then `Uᴴ R_A(ρ)² U` tends to
@@ -437,6 +443,33 @@ theorem Matrix.tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds {u : �
     Matrix.one_apply_eq, smul_eq_mul, mul_one] using tendsto_iff_tendsto_apply.1 h () ()
 
 end Extension
+
+open Filter Matrix MeasureTheory Topology in
+/-- **Limits of compressed resolvents extend to the real axis off the support.** Let `m` be the
+resolvent transform of a finite measure `μ` on the real line, let `x` be a real number off the
+support of `μ`, and let the eigenvalues of the Hermitian matrices `H k` eventually have distance at
+least `δ > 0` from `x`. If `Uᴴ (H k - z)⁻¹ U` tends to `m(z) • M` at every `z` near `x` in the upper
+half-plane, then it tends to `m(x) • M` at `z = x`. The matrices `U k` need not be bounded. -/
+theorem Matrix.tendsto_conjTranspose_mul_inv_sub_ofReal_smul_one_mul_of_notMem_support
+    {κ m : Type*} {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
+    {H : ∀ k, Matrix (ι k) (ι k) ℂ} (hH : ∀ k, (H k).IsHermitian) {U : ∀ k, Matrix (ι k) m ℂ}
+    {M : Matrix m m ℂ} {μ : Measure ℝ} [IsFiniteMeasure μ] {x δ : ℝ} (hδ : 0 < δ)
+    (hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : ℂ) - (x : ℂ)‖) (hx : x ∉ μ.support)
+    (hiso : ∀ᶠ z in 𝓝[{z : ℂ | 0 < z.im}] (x : ℂ), Tendsto (fun k ↦
+      (U k)ᴴ * (H k - z • 1)⁻¹ * U k) l (𝓝 (resolventTransform μ z • M))) :
+    Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : ℂ) • 1)⁻¹ * U k) l
+      (𝓝 (((resolventTransform μ x : ℝ) : ℂ) • M)) := by
+  have hcont : ContinuousAt (resolventTransform μ : ℂ → ℂ) (x : ℂ) := by
+    refine (hasDerivAt_resolventTransform (x : ℂ) ?_).continuousAt
+    rintro ⟨t, ht, htx⟩
+    rw [Complex.coe_algebraMap, Complex.ofReal_inj] at htx
+    exact hx (htx ▸ ht)
+  have hne : (𝓝[{z : ℂ | 0 < z.im}] (x : ℂ)).NeBot := by
+    rw [← mem_closure_iff_nhdsWithin_neBot, Complex.closure_setOfPred_lt_im]
+    simp
+  rw [← Measure.resolventTransform_ofReal]
+  exact tendsto_conjTranspose_mul_inv_sub_smul_one_mul_of_le_nhds hH hδ hgap
+    nhdsWithin_le_nhds hiso ((hcont.tendsto.mono_left nhdsWithin_le_nhds).smul_const M)
 
 open Filter Matrix Topology in
 /-- **Compressed squares of resolvents.** Let the eigenvalues of the Hermitian matrices `H k`
