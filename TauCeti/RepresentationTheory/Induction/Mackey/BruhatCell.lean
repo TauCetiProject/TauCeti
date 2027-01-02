@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.RepresentationTheory.Induction.Mackey.OrbitUnion
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.BruhatCell
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.Topology.LocallyClosed
 import TauCeti.Topology.Maps.OpenQuotient
@@ -50,13 +51,8 @@ theorem mk_mem_range_mackeyCoset_permutationGL_iff (w : Equiv.Perm (Fin n)) (g :
       GeneralLinearGroup.bruhatPerm g = w := by
   rw [GeneralLinearGroup.bruhatPerm_eq_iff,
     ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id,
-    DoubleCoset.mem_doubleCoset]
-  refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun ⟨u, hu, b, hb, h⟩ ↦ ⟨QuotientGroup.mk ⟨u, hu⟩, ?_⟩⟩
-  · obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective x
-    rw [mackeyCoset_mk] at hx
-    exact ⟨u, u.property, _, QuotientGroup.eq.1 hx, by group⟩
-  · rw [mackeyCoset_mk, h]
-    exact QuotientGroup.eq.2 (by simpa [mul_assoc] using hb)
+    mem_doubleCoset_iff_mk_mem_orbit, range_eq_orbit (mackeyCoset_smul _ _ _), mackeyCoset_mk,
+    Subgroup.coe_one, one_mul]
 
 /-- **The `B`-orbits on `GLₙ(F) ⧸ B` are locally closed.** -/
 theorem isLocallyClosed_range_mackeyCoset_permutationGL (w : Equiv.Perm (Fin n)) :

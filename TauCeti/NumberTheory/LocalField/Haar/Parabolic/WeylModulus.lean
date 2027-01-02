@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
+import TauCeti.Algebra.BigOperators.Finset.SymmDiff
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.UnipotentRadical
 import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
@@ -46,6 +47,7 @@ applies to the subgroups of a parabolic subgroup.
 public section
 
 open MeasureTheory MeasureTheory.Measure Matrix ValuativeRel
+open scoped symmDiff
 
 namespace TauCeti
 
@@ -57,23 +59,26 @@ variable {R : Type*} [CommRing R]
 
 /-- The coordinates of a matrix that is strictly block upper triangular for two rankings `b` and
 `c`: the entries at the pairs `(i, j)` with `b i < b j` and `c i < c j`. -/
-private def infStrictBlockTriangularEquiv (b : m → α) (c : m → β) :
+private noncomputable def infStrictBlockTriangularEquiv (b : m → α) (c : m → β) :
     ↥(strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c) ≃ₗ[R]
-      ({p : m × m // b p.1 < b p.2 ∧ c p.1 < c p.2} → R) where
-  toFun X p := X.val p.val.1 p.val.2
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  invFun f := ⟨Matrix.of fun i j ↦ if h : b i < b j ∧ c i < c j then f ⟨(i, j), h⟩ else 0,
-    mem_strictBlockTriangularSubmodule.2 fun i j h ↦ by simp [h.not_gt],
-    mem_strictBlockTriangularSubmodule.2 fun i j h ↦ by simp [h.not_gt]⟩
-  left_inv X := Subtype.ext <| Matrix.ext fun i j ↦ by
-    by_cases h : b i < b j ∧ c i < c j
-    · simp [h]
-    · simp only [Matrix.of_apply, h, dite_false]
-      obtain h | h := not_and_or.1 h
-      · exact (mem_strictBlockTriangularSubmodule.1 X.property.1 (not_lt.1 h)).symm
-      · exact (mem_strictBlockTriangularSubmodule.1 X.property.2 (not_lt.1 h)).symm
-  right_inv f := funext fun p ↦ by simp [p.property]
+      ({p : m × m // b p.1 < b p.2 ∧ c p.1 < c p.2} → R) :=
+  let e : Matrix m m R ≃ₗ[R] (m × m → R) :=
+    (Matrix.ofLinearEquiv R).symm.trans (LinearEquiv.curry R R m m).symm
+  let I : Set (m × m) := {p | b p.1 < b p.2 ∧ c p.1 < c p.2}
+  have h : strictBlockTriangularSubmodule R b ⊓ strictBlockTriangularSubmodule R c =
+      (⨅ p ∈ Iᶜ, LinearMap.ker (LinearMap.proj p : (m × m → R) →ₗ[R] R)).comap e.toLinearMap := by
+    ext X
+    simp only [Submodule.mem_inf, mem_strictBlockTriangularSubmodule, Submodule.mem_comap,
+      Submodule.mem_iInf, LinearMap.mem_ker]
+    refine ⟨fun h p hp ↦ ?_, fun h ↦ ⟨fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩⟩
+    · obtain hp | hp := not_and_or.1 hp
+      · exact h.1 (not_lt.1 hp)
+      · exact h.2 (not_lt.1 hp)
+    · exact h (i, j) fun h' ↦ hij.not_gt h'.1
+    · exact h (i, j) fun h' ↦ hij.not_gt h'.2
+  have : DecidablePred (· ∈ I) := fun p ↦ inferInstanceAs (Decidable (_ ∧ _))
+  (LinearEquiv.ofEq _ _ h).trans <| (e.ofSubmodule' _).trans <|
+    LinearMap.iInfKerProjEquiv R (fun _ ↦ R) disjoint_compl_right (Set.union_compl_self I).ge
 
 omit [DecidableEq m] in
 /-- The determinant of `X ↦ diag(d) X diag(d)⁻¹` on the matrices that are strictly block upper
@@ -138,25 +143,17 @@ private theorem prod_mul_prod_eq_sq {G : Type*} [CommGroup G] {b : m → α} {c 
     (hg : ∀ p, g p * g p.swap = 1) :
     (∏ p with b p.1 < b p.2, g p) * ∏ p with c p.1 < c p.2, g p =
       (∏ p with b p.1 < b p.2 ∧ c p.1 < c p.2, g p) ^ 2 := by
-  have h₁ := Finset.prod_filter_mul_prod_filter_not
-    (Finset.univ.filter fun p : m × m ↦ b p.1 < b p.2) (fun p ↦ c p.1 < c p.2) g
-  have h₂ := Finset.prod_filter_mul_prod_filter_not
-    (Finset.univ.filter fun p : m × m ↦ c p.1 < c p.2) (fun p ↦ b p.1 < b p.2) g
-  simp only [Finset.filter_filter] at h₁ h₂
-  have h₃ : (∏ p with b p.1 < b p.2 ∧ ¬ c p.1 < c p.2, g p) *
-      ∏ p with c p.1 < c p.2 ∧ ¬ b p.1 < b p.2, g p = 1 := by
-    have h : ∏ p : m × m with c p.1 < c p.2 ∧ ¬ b p.1 < b p.2, g p =
-        ∏ p : m × m with b p.1 < b p.2 ∧ ¬ c p.1 < c p.2, g p.swap := by
-      refine Finset.prod_equiv (Equiv.prodComm m m) (fun p ↦ ?_) fun _ _ ↦ rfl
-      have h₁ := hb.eq_iff (a := p.1) (b := p.2)
-      have h₂ := hc.eq_iff (a := p.1) (b := p.2)
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Equiv.prodComm_apply, Prod.fst_swap,
-        Prod.snd_swap, not_lt]
-      grind
-    rw [h, ← Finset.prod_mul_distrib]
-    exact Finset.prod_eq_one fun p _ ↦ hg p
-  rw [← h₁, ← h₂, mul_mul_mul_comm, h₃, mul_one, sq]
-  simp only [and_comm]
+  classical
+  rw [prod_mul_prod_eq_sq_mul_prod_symmDiff, ← Finset.filter_and,
+    Finset.prod_involution (s := _ ∆ _) (fun p _ ↦ p.swap) (fun p _ ↦ hg p) ?_ ?_
+      fun p _ ↦ p.swap_swap, mul_one]
+  all_goals
+    intro p
+    have h₁ := hb.eq_iff (a := p.1) (b := p.2)
+    have h₂ := hc.eq_iff (a := p.1) (b := p.2)
+    simp only [Finset.mem_symmDiff, Finset.mem_filter_univ, Prod.fst_swap, Prod.snd_swap, ne_eq,
+      Prod.ext_iff]
+    grind
 
 section Modulus
 

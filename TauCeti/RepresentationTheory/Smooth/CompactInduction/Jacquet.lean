@@ -889,10 +889,9 @@ theorem nonempty_jacquetFunctor_cIndFunctor_obj_iso_of_forall_mem [WeaklyLocally
   have hδ := isSmoothCharacter_quotientConjModulus (A := A) (le_normalizer_of_normal (K := H))
     ((le_inf Subgroup.le_normalizer le_normalizer_of_normal).trans
       Subgroup.inf_normalizer_le_normalizer_inf) hH h₀
-  have hδN := subgroupOf_le_ker_quotientConjModulus (A := A) le_normalizer_of_normal
-    ((le_inf Subgroup.le_normalizer le_normalizer_of_normal).trans
-      Subgroup.inf_normalizer_le_normalizer_inf) hH h₀ fun _ ↦
-        (hex _ isCompact_singleton).imp fun _ hU ↦ singleton_subset_iff.1 hU.2
+  have hδN := subgroupOf_le_ker
+    (hHM := (le_inf Subgroup.le_normalizer le_normalizer_of_normal).trans
+      Subgroup.inf_normalizer_le_normalizer_inf) hex hH h₀
   have htop : H.comap (ι : L →* G) = ⊤ := eq_top_iff.2 fun l _ ↦ hιH l
   let R := (resFunctor A (⟨(H.comap (ι : L →* G)).subtype, continuous_subtypeVal⟩ :
     H.comap (ι : L →* G) →ₜ* L)).obj W

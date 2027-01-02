@@ -60,15 +60,15 @@ variable {A : Type u} [Ring A] {G : Type v} [Group G] [TopologicalSpace G] [Nona
   [LocallyCompactSpace G] {H : Subgroup G} {V : Type max v w} [AddCommGroup V] [Module A V]
   (σ : Representation A H V) [IsSmooth σ] (Q : Subgroup G) {k : ℕ} (s : Fin k → G)
 
-/-- The steps of the Mackey filtration are smooth representations of `Q`. -/
-instance isSmooth_compactInductionMackeyFiltration (n : ℕ) :
-    IsSmooth (σ.compactInductionMackeyFiltration Q s n).toRepresentation :=
-  .of_injective (σ := σ.compactInduction.toRepresentation.comp Q.subtype)
-    ⟨Submodule.subtype _, fun _ ↦ rfl⟩ (Submodule.injective_subtype _)
-
 /-- **The steps of the Mackey filtration**: the smooth representation of `Q` on the vectors of
 `c-Ind_H^G σ` that are supported on the first `n` orbits of `Q` on `G ⧸ H`. -/
 abbrev cIndMackeyStep (n : ℕ) : SmoothRep.{max v w} A Q :=
+  have : IsSmooth (σ.compactInduction.toRepresentation.comp Q.subtype) :=
+    .comp continuous_subtypeVal
+  -- The instance is not found at the filtration itself, which unfolds to its submodule.
+  have (S : Subrepresentation (σ.compactInduction.toRepresentation.comp Q.subtype)) :
+    IsSmooth S.toRepresentation := inferInstance
+  have := this (σ.compactInductionMackeyFiltration Q s n)
   .of (σ.compactInductionMackeyFiltration Q s n).toRepresentation
 
 /-- The inclusion of a step of the Mackey filtration in the next one. -/
@@ -108,26 +108,30 @@ def cIndMackeyStepπ (i : Fin k) :
       (.of (σ.mackeyRep Q (s i))) :=
   ObjectProperty.homMk <| Rep.ofHom <|
     (σ.compactInductionMackeyGradedEquiv hH hs hopen i).toIntertwiningMap.comp
-      ⟨Submodule.mkQ _, fun _ ↦ rfl⟩
+      ((σ.compactInductionMackeyFiltration Q s i).comap
+        (σ.compactInductionMackeyFiltration Q s (i + 1)).subtype).mkQ
 
 /-- The restriction to the orbit of `sᵢ` sends `f` to the function `q ↦ f (sᵢ⁻¹ q)`. -/
 theorem cIndMackeyStepπ_hom_hom_apply_val_val (i : Fin k)
     (f : (cIndMackeyStep.{u, v, w} σ Q s (i + 1)).obj) (q : Q) :
     ((cIndMackeyStepπ.{u, v, w} σ hH hs hopen i).hom.hom f).val.val q =
       f.val.val.val ((s i)⁻¹ * q) :=
-  σ.compactInductionMackeyGradedEquiv_mk_apply hH hs hopen i f q
+  (congrArg (fun x ↦ (σ.compactInductionMackeyGradedEquiv hH hs hopen i x).val.val q)
+    (congrFun (Subrepresentation.coe_mkQ _) f)).trans
+      (σ.compactInductionMackeyGradedEquiv_mk_apply hH hs hopen i f q)
 
 /-- A vector of the `i + 1`-st step vanishes on the orbit of `sᵢ` if and only if it is in the `i`-th
 step. -/
 theorem exact_cIndMackeyStepι_cIndMackeyStepπ (i : Fin k) :
     Function.Exact (cIndMackeyStepι.{u, v, w} σ Q s i).hom.hom
       (cIndMackeyStepπ.{u, v, w} σ hH hs hopen i).hom.hom := fun f ↦ by
-  refine (σ.compactInductionMackeyGradedEquiv hH hs hopen i).map_eq_zero_iff
-    (x := Submodule.Quotient.mk f) |>.trans <| (Submodule.Quotient.mk_eq_zero _).trans <|
-      Subrepresentation.mem_comap.trans
-        ⟨fun h ↦ ⟨⟨f.val, by rwa [Subrepresentation.coe_subtype] at h⟩, rfl⟩, ?_⟩
+  refine (σ.compactInductionMackeyGradedEquiv hH hs hopen i).map_eq_zero_iff.trans <|
+    (Subrepresentation.mkQ_comap_subtype_eq_zero_iff (W := σ.compactInduction.toSubmodule)
+      (ρ := σ.compactInduction.toRepresentation.comp Q.subtype)
+      (S := σ.compactInductionMackeyFiltration Q s i)
+      (T := σ.compactInductionMackeyFiltration Q s (i + 1)) f).trans
+        ⟨fun h ↦ ⟨⟨f.val, h⟩, rfl⟩, ?_⟩
   rintro ⟨f, rfl⟩
-  rw [Subrepresentation.coe_subtype]
   exact f.property
 
 /-- The vectors of the `i`-th step vanish on the orbit of `sᵢ`. -/
@@ -144,7 +148,8 @@ theorem shortExact_cIndMackeyStep (i : Fin k) :
   mono_f := (mono_iff_injective _).2 <| Submodule.inclusion_injective
     (σ.monotone_compactInductionMackeyFiltration Q s i.val.le_succ)
   epi_g := (epi_iff_surjective _).2 <|
-    (σ.compactInductionMackeyGradedEquiv hH hs hopen i).surjective.comp (Submodule.mkQ_surjective _)
+    (σ.compactInductionMackeyGradedEquiv hH hs hopen i).surjective.comp
+      (Subrepresentation.mkQ_surjective _)
 
 /-- **The last step of the Mackey filtration**: if the `sᵢ` represent all double cosets, then it is
 the restriction of `c-Ind_H^G σ` to `Q`. -/

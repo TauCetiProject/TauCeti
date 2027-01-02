@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Ext.Realization
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # A filtered object with no extensions between its graded pieces is their direct sum
@@ -35,14 +36,11 @@ variable {C : Type u} [Category.{v} C] [Abelian C]
 
 /-- The direct sum of `n + 1` objects is that of the first `n` and of the last one. -/
 private noncomputable def biprodIsoLast {n : ℕ} (Z : Fin (n + 1) → C) :
-    (⨁ fun i : Fin n ↦ Z i.castSucc) ⊞ Z (Fin.last n) ≅ ⨁ Z where
-  hom := biprod.desc (biproduct.desc fun i ↦ biproduct.ι Z i.castSucc) (biproduct.ι Z (Fin.last n))
-  inv := biproduct.desc (Fin.lastCases biprod.inr fun i ↦
-    biproduct.ι (fun i : Fin n ↦ Z i.castSucc) i ≫ biprod.inl)
-  hom_inv_id := by ext <;> simp
-  inv_hom_id := by
-    refine biproduct.hom_ext' _ _ fun j ↦ ?_
-    induction j using Fin.lastCases <;> simp
+    (⨁ fun i : Fin n ↦ Z i.castSucc) ⊞ Z (Fin.last n) ≅ ⨁ Z :=
+  biprod.braiding _ _ ≪≫
+    biprod.mapIso (eqToIso (by simp)) (biproduct.mapIso fun i ↦ eqToIso (by simp)) ≪≫
+    (TauCeti.biproductOptionIso (Z ∘ finSuccEquivLast.symm)).symm ≪≫
+    biproduct.whiskerEquiv finSuccEquivLast.symm fun _ ↦ Iso.refl _
 
 /-- **A chain of extensions splits if the graded pieces have no extensions.** Suppose that
 `0 → Yᵢ → Yᵢ₊₁ → Zᵢ → 0` is exact for `i < n`, that `Y₀ = 0`, and that `Ext¹(Zᵢ, Zⱼ) = 0` for all
@@ -53,7 +51,7 @@ theorem nonempty_iso_biproduct_of_subsingleton_ext [HasExt.{w} C] {n : ℕ} {Y :
     (h₀ : IsZero (Y 0)) (hZ : ∀ i j, j < i → Subsingleton (Ext.{w} (Z i) (Z j) 1)) :
     Nonempty (Y (Fin.last n) ≅ ⨁ Z) := by
   induction n with
-  | zero => exact ⟨h₀.iso <| (IsZero.iff_id_eq_zero _).2 <| biproduct.hom_ext _ _ fun j ↦ j.elim0⟩
+  | zero => exact ⟨h₀.iso (TauCeti.isZero_biproduct_of_isEmpty Z)⟩
   | succ n ih =>
     obtain ⟨e⟩ := ih (Y := fun i ↦ Y i.castSucc) (Z := fun i ↦ Z i.castSucc)
       (f := fun i ↦ f i.castSucc) (g := fun i ↦ g i.castSucc) (fun i ↦ h i.castSucc) h₀
