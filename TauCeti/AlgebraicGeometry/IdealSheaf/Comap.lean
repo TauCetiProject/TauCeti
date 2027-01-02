@@ -277,3 +277,17 @@ theorem comap_subschemeι_comp_comp {X' S S' : Scheme.{u}} (I : X.IdealSheafData
   rw [subschemeMap_subschemeι_assoc, w, Category.assoc]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace CategoryTheory.CommSq
+
+open AlgebraicGeometry AlgebraicGeometry.Scheme.IdealSheafData
+
+/-- In a commuting square of schemes, the inverse image along the bottom arrow of a power
+of the right kernel ideal is contained in the same power of the left kernel ideal. -/
+lemma comap_ker_pow_le_ker_pow {X X' P P' : Scheme.{u}} {δ : X ⟶ P} {δ' : X' ⟶ P'}
+    {a : X' ⟶ X} {b : P' ⟶ P} (w : CommSq a δ' δ b) (n : ℕ) :
+    (δ.ker ^ n).comap b ≤ δ'.ker ^ n := by
+  rw [comap_pow]
+  exact pow_le_pow_left₀ bot_le (comap_le_ker_of_le_ker w.w.symm le_rfl) n
+
+end CategoryTheory.CommSq

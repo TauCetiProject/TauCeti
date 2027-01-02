@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Algebra.BimoduleCommutator
 public import TauCeti.Algebra.TensorProduct.Module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
+public import TauCeti.RingTheory.TensorProduct.Enveloping
 
 /-!
 # Tensoring a bimodule with the algebra over the enveloping algebra
@@ -39,6 +40,8 @@ For `M = A` this is the cyclic quotient `A / [A, A]` of `TauCeti.cyclicQuotient`
 
 * `TauCeti.envelopingRightModule_smul_def`: the right action of `Aᵉ` is the left action along the
   swap.
+* `TauCeti.envelopingRightModule_op_smul_eq_lmulOp_smul`: when `A` is commutative and acts in the
+  same way on both sides of `M`, the right action of `Aᵉ` is through its multiplication map to `A`.
 * `TauCeti.balancedTensorEnvelopingEquiv_tmul`, `TauCeti.balancedTensorEnvelopingEquiv_symm_mk`:
   the equivalence sends `m ⊗ a` to `[m a]`, and its inverse sends `[m]` to `m ⊗ 1`.
 
@@ -113,6 +116,20 @@ theorem envelopingRightModule_op_tmul_smul (a : A) (b : Aᵐᵒᵖ) (m : M) :
     op (a ⊗ₜ[k] b) • m = b.unop • op a • m := by
   intro
   rw [envelopingRightModule_smul_def, envelopingOpEquiv_op_tmul, TensorProduct.Algebra.smul_def]
+
+/-- If `A` is commutative and its left and right actions on `M` agree, the right action of the
+enveloping algebra on `M` is through the multiplication map `Aᵉ → A`. -/
+theorem envelopingRightModule_op_smul_eq_lmulOp_smul {A M : Type*} [CommSemiring A] [Algebra k A]
+    [AddCommMonoid M] [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M]
+    [IsScalarTower k Aᵐᵒᵖ M] [IsCentralScalar A M] (e : A ⊗[k] Aᵐᵒᵖ) (m : M) :
+    let := envelopingRightModule k A M
+    op e • m = Algebra.TensorProduct.lmulOp k A e • m := by
+  intro
+  induction e using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [envelopingRightModule_op_tmul_smul, Algebra.TensorProduct.lmulOp_apply_tmul,
+      op_smul_eq_smul, smul_smul, mul_comm]
+  | add e e' he he' => rw [op_add, add_smul, he, he', map_add, add_smul]
 
 variable (A M)
 

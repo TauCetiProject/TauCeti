@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 
 import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
+import TauCeti.GroupTheory.GroupAction.Orbit.Quotient
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.DecompositionGroup
 
 /-!
 # Galois descent for ideles and idele classes
@@ -40,15 +42,24 @@ by `Gal(L/K)` (`mem_range_ideleClassExtension_iff`). The second statement uses H
   is extended from `K` exactly when it is fixed by `Gal(L/K)`.
 * `TauCeti.GlobalNumberFields.ideleClassEquiv_ideleClassExtension`: transport of idele classes
   along field isomorphisms commutes with extension.
+* `TauCeti.GlobalNumberFields.ideleClassEquiv_eq_ideleClassExtension`: extension along an
+  isomorphism of fields is transport.
 * `TauCeti.GlobalNumberFields.smul_ideleClassExtension_eq_ideleClassExtension_smul`: for
   `F ⊆ K ⊆ L` with `K/F` normal, `Aut(L/F)` acts on idele classes extended from `K` through its
   restriction to `K`.
+* `TauCeti.GlobalNumberFields.ideleExtension_ofAdicCompletion_eq_prod_smul`: for `L/K` Galois, the
+  extension to `L` of an idele concentrated at `v` is the product of the conjugates of an idele
+  concentrated at one place above `v`, and
+  `TauCeti.GlobalNumberFields.ideleClassExtension_ofAdicCompletion_eq_prod_smul`: the same for idele
+  classes.
 * `TauCeti.GlobalNumberFields.ideleClassExtension_injective`: the extension map of idele classes is
   injective.
 * `TauCeti.GlobalNumberFields.mem_range_ideleClassExtension_iff`: for `L/K` Galois, an idele class
   of `L` is extended from `K` exactly when it is fixed by `Gal(L/K)`.
 * `TauCeti.GlobalNumberFields.ideleClassExtension_bijective`: when `algebraMap K L` is
   surjective, extension of idele classes is bijective.
+* `TauCeti.GlobalNumberFields.ideleClassExtension_ofCompletion_eq_prod_smul`: for `L/K` Galois, the
+  extension of an idele class concentrated at one infinite place, as a product of conjugates.
 
 ## References
 
@@ -59,8 +70,10 @@ public section
 
 noncomputable section
 
-open NumberField
-open scoped AdeleGaloisAction
+open IsDedekindDomain NumberField
+open scoped AdeleGaloisAction AdicCompletionExtension Pointwise
+
+attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
 
 namespace TauCeti.GlobalNumberFields
 
@@ -100,6 +113,41 @@ theorem mem_range_ideleExtension_iff [IsGalois K L] {a : IdeleGroup (𝓞 L) L} 
   rw [coe_ideleExtension]
   exact hb
 
+variable {K L} in
+/-- **The extension to `L` of an idele concentrated at `v` is a product of conjugates.** Let `L/K`
+be Galois, `w` a place of `L` above `v`, and `t i` a family of representatives of the cosets in
+`Gal(L/K)` of the decomposition group of `w`. For `u ∈ K_vˣ`, the extension to `L` of the idele with
+component `u` at `v` and `1` elsewhere is the product of the conjugates by the `t i` of the idele
+with component `u` at `w` and `1` elsewhere. -/
+theorem ideleExtension_ofAdicCompletion_eq_prod_smul [IsGalois K L]
+    (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
+    {ι : Type*} [Fintype ι] {t : ι → L ≃ₐ[K] L}
+    (ht : Function.Bijective fun i ↦
+      (t i : (L ≃ₐ[K] L) ⧸ MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal))
+    (u : (v.adicCompletion K)ˣ) :
+    ideleExtension K L (IdeleGroup.ofAdicCompletion (𝓞 K) K v u) =
+      ∏ i, t i • IdeleGroup.ofAdicCompletion (𝓞 L) L w
+        (Units.map (HeightOneSpectrum.adicCompletionExtension K L v w).toMonoidHom u) := by
+  -- The places above `v` are the `t i • w`.
+  have hP (w' : HeightOneSpectrum (𝓞 L)) :
+      w'.asIdeal.LiesOver v.asIdeal ↔ w' ∈ MulAction.orbit (L ≃ₐ[K] L) w := by
+    rw [HeightOneSpectrum.mem_orbit_iff_under_asIdeal_eq (A := 𝓞 K),
+      ← w.asIdeal.over_def v.asIdeal, Ideal.liesOver_iff, eq_comm]
+  rw [← HeightOneSpectrum.stabilizer_eq_stabilizer_asIdeal] at ht
+  rw [ideleExtension_ofAdicCompletion, ← finprod_eq_prod_of_fintype]
+  refine (finprod_eq_of_bijective _ (MulAction.bijective_smul_of_bijective_mk hP ht)
+    fun i ↦ ?_).symm
+  have hi := HeightOneSpectrum.asIdeal_smul (t i) w
+  have : (t i • w).asIdeal.LiesOver v.asIdeal := hi ▸ inferInstance
+  rw [HeightOneSpectrum.smul_ofAdicCompletion (t i)
+    (HeightOneSpectrum.valuation_apply_eq_of_asIdeal_eq_smul (t i) hi)]
+  -- The isomorphism `L_w ≃ L_{t i • w}` that extends `t i` is the identity on `K_v`.
+  refine congrArg _ (Units.ext ?_)
+  have h := (HeightOneSpectrum.completionCongr v (t i) (w := w) hi).commutes
+    (u : v.adicCompletion K)
+  rw [HeightOneSpectrum.completionCongr_apply_eq_adicCompletionCongr] at h
+  simpa using h
+
 /-- **Transport of idele classes commutes with extension**: if ring isomorphisms `e : K ≃+* K'` and
 `f : L ≃+* L'` are compatible with `K → L` and `K' → L'`, then extending an idele class of `K` to
 `L` and transporting it along `f` is transporting it along `e` and extending it to `L'`. -/
@@ -114,6 +162,14 @@ theorem ideleClassEquiv_ideleClassExtension {K' L' : Type*} [Field K'] [NumberFi
   rw [Units.coe_map, coe_ideleExtension, coe_ideleExtension, Units.coe_map]
   -- `RingEquiv.toMonoidHom` is an abbreviation, so its coercion is that of the ring equivalence.
   exact adeleEquiv_adeleExtension K L hef _
+
+variable {K L} in
+/-- If `algebraMap K L` is an isomorphism `f`, then extending idele classes of `K` to `L` is
+transporting them along `f`. -/
+theorem ideleClassEquiv_eq_ideleClassExtension {f : K ≃+* L} (hf : ∀ x, f x = algebraMap K L x)
+    (c : IdeleClassGroup (𝓞 K) K) : ideleClassEquiv f c = ideleClassExtension K L c := by
+  simpa [ideleClassExtension_self] using
+    ideleClassEquiv_ideleClassExtension K K (L' := L) (e := .refl K) (f := f) hf c
 
 section Tower
 
@@ -139,6 +195,22 @@ theorem smul_ideleClassExtension (σ : L ≃ₐ[K] L) (c : IdeleClassGroup (𝓞
   rw [ideleClass_smul_eq_ideleClassEquiv,
     ideleClassEquiv_ideleClassExtension K L (e := .refl K) σ.commutes, ideleClassEquiv_refl,
     MulEquiv.refl_apply]
+
+variable {K L} in
+/-- **The extension to `L` of an idele class concentrated at `v` is a product of conjugates**: the
+version of `ideleExtension_ofAdicCompletion_eq_prod_smul` for idele classes. -/
+theorem ideleClassExtension_ofAdicCompletion_eq_prod_smul [IsGalois K L]
+    (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
+    {ι : Type*} [Fintype ι] {t : ι → L ≃ₐ[K] L}
+    (ht : Function.Bijective fun i ↦
+      (t i : (L ≃ₐ[K] L) ⧸ MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal))
+    (u : (v.adicCompletion K)ˣ) :
+    ideleClassExtension K L (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v u) =
+      ∏ i, t i • IdeleClassGroup.ofAdicCompletion (𝓞 L) L w
+        (Units.map (HeightOneSpectrum.adicCompletionExtension K L v w).toMonoidHom u) := by
+  simp only [IdeleClassGroup.ofAdicCompletion_apply, ideleClass_smul_mk]
+  rw [ideleClassExtension_mk, ideleExtension_ofAdicCompletion_eq_prod_smul v w ht,
+    QuotientGroup.mk_prod]
 
 private theorem ideleClassExtension_injective_of_isGalois [IsGalois K L] :
     Function.Injective (ideleClassExtension K L) := by
@@ -212,5 +284,34 @@ theorem ideleClassExtension_bijective (h : Function.Surjective (algebraMap K L))
   -- Every idele class of `L` is fixed by the trivial group `Gal(L/K)`, so it descends to `K`.
   exact ⟨ideleClassExtension_injective K L, fun c ↦
     (mem_range_ideleClassExtension_iff K L).2 fun σ ↦ by rw [hσ σ, one_smul]⟩
+
+variable {K L} in
+/-- **The extension to a Galois extension `L/K` of an idele class concentrated at one infinite
+place** `v` of `K`. Let `w` be a place above `v` and let `t i` represent the left cosets of the
+decomposition group of `w`. Then the extension of the class with coordinate `u` at `v` is the
+product of the conjugates under `t i` of the class with coordinate `u` at `w`. -/
+theorem ideleClassExtension_ofCompletion_eq_prod_smul [IsGalois K L] (v : InfinitePlace K)
+    (w : InfinitePlace L) [w.LiesOver v] {ι : Type*} [Fintype ι] {H : Subgroup (L ≃ₐ[K] L)}
+    (hH : H = MulAction.stabilizer _ w) (t : ι → L ≃ₐ[K] L)
+    (ht : Function.Bijective fun i ↦ (t i : (L ≃ₐ[K] L) ⧸ H)) (u : v.Completionˣ) :
+    ideleClassExtension K L (IdeleClassGroup.ofCompletion (𝓞 K) K v u) =
+      ∏ i, t i • IdeleClassGroup.ofCompletion (𝓞 L) L w
+        (Units.map (AbsoluteValue.Completion.map v.val w.val).toMonoidHom u) := by
+  subst hH
+  -- The places above `v` are the `t i • w`.
+  have hP (w' : InfinitePlace L) : w'.LiesOver v ↔ w' ∈ MulAction.orbit (L ≃ₐ[K] L) w := by
+    rw [InfinitePlace.mem_orbit_iff, InfinitePlace.LiesOver.comap_eq w v,
+      InfinitePlace.liesOver_iff_comap_eq, eq_comm]
+  rw [ideleClassExtension_ofCompletion, ← finprod_eq_prod_of_fintype]
+  refine (finprod_eq_of_bijective _ (MulAction.bijective_smul_of_bijective_mk hP ht)
+    fun i ↦ ?_).symm
+  have : (t i • w).LiesOver v := InfinitePlace.liesOver_smul v (t i) w
+  rw [IdeleClassGroup.smul_ofCompletion (t i) (InfinitePlace.apply_eq_of_eq_smul (t i) rfl)]
+  -- The isomorphism `L_w ≃ L_{t i • w}` that extends `t i` is the identity on `K_v`.
+  refine congrArg _ (Units.ext ?_)
+  have h := (InfinitePlace.completionCongr v (t i) (w := w) rfl).commutes (u : v.Completion)
+  rw [← AlgEquiv.coe_toRingEquiv, InfinitePlace.toRingEquiv_completionCongr] at h
+  simp only [AbsoluteValue.Completion.algebraMap_apply_of_liesOver] at h
+  simpa using h
 
 end TauCeti.GlobalNumberFields

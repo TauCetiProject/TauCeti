@@ -94,6 +94,10 @@ leaving the Sobolev space.
   number `k` and `0 ≤ a`.
 * `TauCeti.lintegral_ofReal_sub_pow_Ioo`:
   `∫⁻ t in (a, b), (b - t) ^ k = (b - a) ^ (k + 1) / (k + 1)` for a natural number `k` and `a ≤ b`.
+* `TauCeti.lintegral_ofReal_sub_rpow_Ioo`:
+  `∫⁻ t in (a, b), (b - t) ^ s = (b - a) ^ (s + 1) / (s + 1)` for real `s > -1` and `a ≤ b`.
+* `TauCeti.lintegral_Ici_ofReal_sub`: `∫⁻ s in [x, ∞), (y - s)⁺ = ((y - x)⁺)² / 2`.
+* `TauCeti.lintegral_Icc_ofReal_sub_sq`: `∫⁻ x in [c - a, c + a], (x - c) ^ 2 = (2 a ^ 3 / 3)⁺`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi`: `∫⁻ t in (0, ∞), t ^ s = ∞`, for every `s`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`: `∫⁻ t in (c, ∞), t ^ s = -c ^ (s + 1) / (s + 1)` for
   `s < -1` and `0 < c`.
@@ -141,6 +145,8 @@ leaving the Sobolev space.
   bounded derivative, vanishing on `(-∞, 0]` and dominating `(min (t⁺, K)) ^ γ`.
 * `TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top`: a function with finite positive
   power integral is carried by a σ-finite part of the measure.
+* `TauCeti.sigmaFinite_of_lintegral_edist_rpow_ne_top`: a measure against which a
+  nonpositive power of the distance to a point has finite integral is σ-finite.
 
 ## References
 
@@ -219,6 +225,46 @@ theorem lintegral_ofReal_sub_pow_Ioo (k : ℕ) {a b : ℝ} (hab : a ≤ b) :
     (s := Ioo 0 (b - a)) measurableSet_Ioo (f := fun t ↦ ENNReal.ofReal (t ^ k)) (by fun_prop)
   rwa [preimage_const_sub_Ioo, sub_sub_cancel, sub_zero,
     lintegral_ofReal_pow_Ioo k (sub_nonneg.2 hab)] at h
+
+/-- The lower integral of `(b - t) ^ s` over `(a, b)` for a real exponent `s > -1` is
+`(b - a) ^ (s + 1) / (s + 1)`: the reflection of `TauCeti.lintegral_ofReal_rpow_Ioo`. -/
+theorem lintegral_ofReal_sub_rpow_Ioo {s : ℝ} (hs : -1 < s) {a b : ℝ} (hab : a ≤ b) :
+    ∫⁻ t in Ioo a b, ENNReal.ofReal ((b - t) ^ s) =
+      ENNReal.ofReal ((b - a) ^ (s + 1) / (s + 1)) := by
+  have h := (Measure.measurePreserving_sub_left volume b).setLIntegral_comp_preimage
+    (s := Ioo 0 (b - a)) measurableSet_Ioo (f := fun t ↦ ENNReal.ofReal (t ^ s)) (by fun_prop)
+  rwa [preimage_const_sub_Ioo, sub_sub_cancel, sub_zero,
+    lintegral_ofReal_rpow_Ioo hs (sub_nonneg.2 hab)] at h
+
+/-- The area of the triangle `{x ≤ s < t < y}`: `∫_{s ≥ x} (y - s)⁺ ds = ((y - x)⁺)² / 2`. The
+integrand vanishes on `[y, ∞)`, so this is the case `k = 1` of
+`TauCeti.lintegral_ofReal_sub_pow_Ioo`. -/
+theorem lintegral_Ici_ofReal_sub (x y : ℝ) :
+    ∫⁻ s in Ici x, ENNReal.ofReal (y - s) = ENNReal.ofReal (max (y - x) 0 ^ 2 / 2) := by
+  rcases le_or_gt y x with hyx | hxy
+  · rw [max_eq_right (by linarith), setLIntegral_congr_fun measurableSet_Ici
+      (fun s hs ↦ by rw [ENNReal.ofReal_of_nonpos (by linarith [mem_Ici.1 hs])])]
+    simp
+  have hsupp : (fun s ↦ ENNReal.ofReal (y - s)).support ⊆ Iio y := fun s hs ↦ by
+    simpa [Function.mem_support] using hs
+  rw [← setLIntegral_eq_of_support_subset hsupp, Measure.restrict_restrict measurableSet_Iio,
+    Iio_inter_Ici, ← setLIntegral_congr Ioo_ae_eq_Ico, max_eq_left (sub_nonneg.2 hxy.le)]
+  simpa [one_add_one_eq_two] using lintegral_ofReal_sub_pow_Ioo 1 hxy.le
+
+/-- The integral of `(x - c) ^ 2` over `[c - a, c + a]` is `2 a ^ 3 / 3`. For `a < 0` the interval
+is empty and both sides are `0`. -/
+theorem lintegral_Icc_ofReal_sub_sq (c a : ℝ) :
+    ∫⁻ x in Icc (c - a) (c + a), ENNReal.ofReal ((x - c) ^ 2) = ENNReal.ofReal (2 * a ^ 3 / 3) := by
+  rcases lt_or_ge a 0 with ha | ha
+  · rw [Icc_eq_empty (by linarith), Measure.restrict_empty, lintegral_zero_measure,
+      ENNReal.ofReal_of_nonpos (by linarith [Odd.pow_neg (n := 3) (by decide) ha])]
+  rw [← ofReal_integral_eq_lintegral_ofReal
+      ((by fun_prop : Continuous fun x : ℝ ↦ (x - c) ^ 2).integrableOn_Icc)
+      (.of_forall fun _ ↦ sq_nonneg _),
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith),
+    intervalIntegral.integral_comp_sub_right (fun x : ℝ ↦ x ^ 2), integral_pow]
+  congr 1
+  ring
 
 /-- The lower integral of `t ^ s` over `(0, ∞)` diverges, for every exponent `s`: the power fails
 to be integrable at the origin or at infinity, according as `s ≤ -1` or `-1 < s`. -/
@@ -678,6 +724,24 @@ theorem sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf : AEMeasurable f �
     fun x hx => ENNReal.rpow_le_rpow (le_of_lt hx) hp.le
   exact ((measure_mono hset).trans (meas_ge_le_lintegral_div (hf.pow_const p) hε
     (ENNReal.rpow_ne_top_of_nonneg hp.le hne))).trans_lt (ENNReal.div_lt_top htop hε) |>.ne
+
+/-- A measure against which a nonpositive power of the distance to some point has finite integral
+is σ-finite. -/
+theorem sigmaFinite_of_lintegral_edist_rpow_ne_top {X : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {ν : Measure X} {s : ℝ} (hs : s ≤ 0) {x : X}
+    (h : ∫⁻ z, edist x z ^ s ∂ν ≠ ∞) : SigmaFinite ν := by
+  have hpos : {z : X | 0 < edist x z ^ s} = Set.univ := by
+    refine Set.eq_univ_iff_forall.2 fun z ↦ ?_
+    by_cases hz : edist x z = 0
+    · rcases hs.eq_or_lt with rfl | hs
+      · simp
+      · simp [hz, ENNReal.zero_rpow_of_neg hs]
+    · exact ENNReal.rpow_pos (pos_iff_ne_zero.2 hz) (edist_ne_top x z)
+  have hσ := sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (μ := ν)
+    (f := fun z ↦ edist x z ^ s) (p := 1)
+    (by fun_prop : Continuous fun z : X ↦ edist x z ^ s).measurable.aemeasurable
+    zero_lt_one (by simpa using h)
+  rwa [hpos, Measure.restrict_univ] at hσ
 
 /-- A positive power of `f` vanishes off `{f > 0}`, so restricting `μ` to `{f > 0}` changes none
 of its set integrals. With `TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top` this

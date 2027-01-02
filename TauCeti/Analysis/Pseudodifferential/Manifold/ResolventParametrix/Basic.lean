@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.ChartCompression
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.SeeleyParametrix
-public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz.Basic
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
 import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.LowerBound
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import Mathlib.CategoryTheory.Pi.Basic
-public import TauCeti.RepresentationTheory.Species.Tensor
+public import TauCeti.RepresentationTheory.Species.Tensor.Basic
 
 /-!
 # Representations of division-ring species

@@ -21,6 +21,7 @@ import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Process.DyadicGrid.Continuous
 import TauCeti.Probability.Process.HittingTime
+import TauCeti.Topology.Order.Interval.Compact
 
 /-!
 # The reflection principle and running extrema of Brownian motion
@@ -464,7 +465,6 @@ theorem hasLaw_iSup_Iic_map_abs (hB : IsBrownianReal B P) (t : ℝ≥0) :
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   have : Nonempty (Iic t) := ⟨⟨0, mem_Iic.mpr bot_le⟩⟩
-  have : CompactSpace (Iic t) := isCompact_iff_compactSpace.mp (Icc_bot (a := t) ▸ isCompact_Icc)
   let M : Ω → ℝ := fun ω ↦ ⨆ s : Iic t, W s ω
   have hbdd (ω : Ω) : BddAbove (range fun s : Iic t ↦ W s ω) :=
     (isCompact_range ((hWc ω).comp continuous_subtypeVal)).bddAbove

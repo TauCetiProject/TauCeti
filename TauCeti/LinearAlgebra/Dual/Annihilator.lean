@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -19,7 +20,12 @@ Equivalently, every functional on `V` vanishing on the inverse image of `S` is t
 pullback of a functional on the quotient `W ⧸ S`. Conversely, over any commutative ring, a
 functional factoring through a quotient `V ⧸ U` annihilates `U`
 (`Submodule.comp_mkQ_mem_dualAnnihilator`). A functional annihilates a submodule exactly when it
-vanishes on a basis of it (`Submodule.mem_dualAnnihilator_iff_forall_basis`).
+vanishes on a basis of it (`Submodule.mem_dualAnnihilator_iff_forall_basis`). A submodule `L` is
+cut out by the functionals vanishing on it as soon as the functionals on `M ⧸ L` separate points
+(`Submodule.dualAnnihilator_dualCoannihilator_eq_of_injective_eval`), in particular when `M ⧸ L`
+is projective or `L` is a direct summand of a module whose functionals separate points
+(`Submodule.dualAnnihilator_dualCoannihilator_eq_of_projective_quotient`,
+`Submodule.dualAnnihilator_dualCoannihilator_eq_of_isCompl`).
 
 For complementary submodules `p` and `q`, over any commutative ring, restriction to `p`
 identifies the annihilator of `q` with the dual of `p`
@@ -59,17 +65,37 @@ theorem comp_mkQ_mem_dualAnnihilator {R V : Type*} [CommRing R] [AddCommGroup V]
   rw [← U.range_dualMap_mkQ_eq, ← LinearMap.dualMap_apply']
   exact LinearMap.mem_range_self _ ψ
 
-/-- A submodule with projective quotient is cut out by the functionals vanishing on it,
-since the scalar dual separates points of a projective module. -/
+/-- A submodule `L` is cut out by the functionals vanishing on it when the functionals on
+`M ⧸ L` separate its points. -/
+theorem dualAnnihilator_dualCoannihilator_eq_of_injective_eval {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (L : Submodule R M)
+    (h : Function.Injective (Module.Dual.eval R (M ⧸ L))) :
+    L.dualAnnihilator.dualCoannihilator = L := by
+  refine le_antisymm (fun t ht ↦ ?_) L.le_dualAnnihilator_dualCoannihilator
+  rw [← Submodule.Quotient.mk_eq_zero]
+  refine (injective_iff_map_eq_zero _).1 h _ (LinearMap.ext fun φ ↦ ?_)
+  simpa only [Module.Dual.eval_apply, LinearMap.zero_apply, LinearMap.comp_apply, mkQ_apply] using
+    (mem_dualCoannihilator t).mp ht _ (L.comp_mkQ_mem_dualAnnihilator φ)
+
+/-- A submodule with projective quotient is cut out by the functionals vanishing on it. -/
 theorem dualAnnihilator_dualCoannihilator_eq_of_projective_quotient {R M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] (L : Submodule R M)
-    [Module.Projective R (M ⧸ L)] : L.dualAnnihilator.dualCoannihilator = L := by
-  refine le_antisymm ?_ L.le_dualAnnihilator_dualCoannihilator
-  intro t ht
-  rw [← Submodule.Quotient.mk_eq_zero, ← Module.forall_dual_apply_eq_zero_iff R]
-  intro φ
-  simpa only [LinearMap.comp_apply, mkQ_apply] using
-    (mem_dualCoannihilator t).mp ht _ (L.comp_mkQ_mem_dualAnnihilator φ)
+    [Module.Projective R (M ⧸ L)] : L.dualAnnihilator.dualCoannihilator = L :=
+  L.dualAnnihilator_dualCoannihilator_eq_of_injective_eval <| (injective_iff_map_eq_zero _).2
+    fun x hx ↦ (Module.forall_dual_apply_eq_zero_iff R x).1 fun φ ↦ LinearMap.congr_fun hx φ
+
+/-- A direct summand of a module whose functionals separate points is cut out by the functionals
+vanishing on it. -/
+theorem dualAnnihilator_dualCoannihilator_eq_of_isCompl {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (hM : Function.Injective (Module.Dual.eval R M))
+    {L P : Submodule R M} (h : IsCompl L P) : L.dualAnnihilator.dualCoannihilator = L := by
+  -- The functionals on `M ⧸ L ≃ P` separate points, since those on `M` do.
+  let e := quotientEquivOfIsCompl L P h
+  refine L.dualAnnihilator_dualCoannihilator_eq_of_injective_eval
+    ((injective_iff_map_eq_zero _).2 fun x hx ↦ e.map_eq_zero_iff.1 ?_)
+  rw [← coe_eq_zero]
+  refine (injective_iff_map_eq_zero _).1 hM _ (LinearMap.ext fun g ↦ ?_)
+  simpa using LinearMap.congr_fun hx (g ∘ₗ P.subtype ∘ₗ e.toLinearMap)
 
 /-- A space of functionals whose only common zero is `0` separates points. -/
 theorem eq_of_forall_apply_eq_of_dualCoannihilator_eq_bot {R M : Type*} [CommRing R]

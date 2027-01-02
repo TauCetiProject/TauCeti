@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Graded.LinearMap
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.String.Lift
 
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -142,18 +143,6 @@ variable (hM : IsIntegrableAlong D q M {i})
 
 /-! ### The operators on strings -/
 
-/-- The factor between `fᵢ^(n) u` and `Fᵢ^(n) u` changes by `qᵢ^(p - 2n)` from `n` to `n + 1`. -/
-private theorem scalar_succ {t : K} (ht : t ≠ 0) (p : ℤ) (n : ℕ) :
-    t⁻¹ ^ ((n + 1) * n) * (t ^ p) ^ (n + 1) =
-      t⁻¹ ^ (n * (n - 1)) * (t ^ p) ^ n * t ^ (p - 2 * n) := by
-  have h : (n + 1) * n = n * (n - 1) + 2 * n := by
-    cases n with
-    | zero => simp
-    | succ n => simp only [Nat.add_sub_cancel]; ring
-  have h' : t ^ (2 * (n : ℤ)) = t ^ (2 * n) := by exact_mod_cast zpow_natCast t (2 * n)
-  rw [h, pow_add, pow_succ (t ^ p), zpow_sub₀ ht, h', inv_pow t (2 * n), div_eq_mul_inv]
-  ring
-
 section Kernel
 
 variable {u : M} (he : e D q i • u = 0)
@@ -188,8 +177,9 @@ theorem kashiwaraF_quantumDividedPower_smul (n : ℕ) :
     map_smul]
   rcases le_or_gt (n : ℤ) (D.pairing lam (D.coroot i)) with hn | hn
   · rw [kashiwaraF, stringLift_quantumDividedPower_f_smul _ hM hgen hw hew hn,
-      LinearMap.smul_apply, Algebra.lsmul_coe, smul_smul, Nat.add_sub_cancel,
-      scalar_succ hgen.ne_zero]
+      LinearMap.smul_apply, Algebra.lsmul_coe, smul_smul]
+    congr 1
+    rw [Nat.add_sub_cancel, inv_pow_mul_zpow_pow_succ]
   · have hF := hM.exists_pow_f_smul_eq_zero rfl w
     rw [quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hw hew hF hn, map_zero,
       quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hw hew hF (by omega),
@@ -233,7 +223,8 @@ theorem lusztigE_lusztigF_quantumDividedPower_smul {n : ℕ}
 theorem kashiwaraE_quantumDividedPower_succ_smul {n : ℕ}
     (hn : (n + 1 : ℤ) ≤ D.pairing lam (D.coroot i)) :
     kashiwaraE D q M i hM hgen (f^(n + 1) • u) = f^(n) • u := by
-  -- The factor in the definition of `kashiwaraE` is the inverse of the one in `scalar_succ`.
+  -- The factor in the definition of `kashiwaraE` is the inverse of the one in
+  -- `inv_pow_mul_zpow_pow_succ`.
   have hs : qᵢ ^ (D.pairing lam (D.coroot i) - 2 * n) *
       qᵢ ^ (-(D.pairing lam (D.coroot i) - 2 * (n + 1 : ℕ)) - 2) = 1 := by
     rw [← zpow_add₀ hgen.ne_zero, ← zpow_zero]
@@ -243,7 +234,9 @@ theorem kashiwaraE_quantumDividedPower_succ_smul {n : ℕ}
     rw [kashiwaraE, stringLift_quantumDividedPower_f_smul _ hM hgen hu he (by exact_mod_cast hn),
       ite_eq_right n.succ_ne_zero, LinearMap.smul_apply, Algebra.lsmul_coe, Nat.add_sub_cancel]
   rw [quantumDividedPower_normalizedF_smul i hu, quantumDividedPower_normalizedF_smul i hu,
-    map_smul, h, smul_smul, Nat.add_sub_cancel, scalar_succ hgen.ne_zero, mul_assoc, hs, mul_one]
+    map_smul, h, smul_smul]
+  congr 1
+  rw [Nat.add_sub_cancel, inv_pow_mul_zpow_pow_succ, mul_assoc, hs, mul_one]
 
 /-- `kashiwaraF` kills a string from its lowest vector on: `kashiwaraF (fᵢ^(n) u) = 0` for
 `n ≥ ⟨λ, hᵢ⟩`. -/

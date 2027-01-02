@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.BrownianMotion.Basic
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
-import TauCeti.Analysis.Real.SumInvSqrt
+import TauCeti.Analysis.Real.Sum.InvSqrt
 import TauCeti.Probability.BrownianMotion.Level.Hit
 import TauCeti.Probability.BrownianMotion.Level.Window
 import TauCeti.Topology.MetricSpace.CoveringNumbers

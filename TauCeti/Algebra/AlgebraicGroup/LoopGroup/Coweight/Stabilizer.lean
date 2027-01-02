@@ -32,6 +32,10 @@ stabilizer are the dynamic parabolic of the opposite cocharacter, which is conne
   by divisibility.
 * `TauCeti.Cocharacter.constantPositiveLoop_mem_positiveLoopStabilizer_loopPoint_iff`: the constant
   loops in the stabilizer are the points of a dynamic parabolic.
+* `TauCeti.Cocharacter.parabolic_oppositeCocharacter_le_positiveLoopStabilizer_loopPoint`: the
+  points over `R⟦t⟧` of this dynamic parabolic are in the stabilizer.
+* `TauCeti.Cocharacter.exists_congruenceSubgroup_le_positiveLoopStabilizer_loopPoint`: if `G` is of
+  finite type, then the stabilizer contains a congruence subgroup.
 * `geometricallyConnectedCommHopfAlgProperty_quotient_positiveLoopStabilizerHopfIdeal_loopPoint`:
   the stabilizer is geometrically connected.
 
@@ -66,7 +70,7 @@ theorem positiveLoopConjInv_loopPoint (g : WithConv (H →ₐ[k] R⟦X⟧)) :
     positiveLoopConjInv (loopPoint k l) R g =
       AlgHom.mapValue ((laurentEval (R := R⸨X⸩) LaurentSeries.unitX⁻¹).restrictScalars k)
         (conjugate R⸨X⸩ l (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g)) := by
-  rw [positiveLoopConjInv_apply, mapValue_loopPoint, BialgHom.mapValue_laurentEval_conjugate,
+  rw [positiveLoopConjInv_apply, extendLoop_loopPoint, BialgHom.mapValue_laurentEval_conjugate,
     loopPoint_def, map_inv, inv_inv]
 
 /-- On a function `h` of weight `n` for the conjugation action of `λ`, the value of `t^(-λ) g t^λ`
@@ -126,25 +130,76 @@ theorem positiveLoopRescale_mem_positiveLoopStabilizer_loopPoint (c : R)
   intro m hm
   rw [ofConv_positiveLoopRescale_apply, coeff_rescale, this m hm, mul_zero]
 
+/-- The points over `R⟦t⟧` of the dynamic parabolic of the opposite cocharacter `-λ` lie in the
+stabilizer of `t^λ`. -/
+theorem parabolic_oppositeCocharacter_le_positiveLoopStabilizer_loopPoint :
+    parabolic R⟦X⟧ l.oppositeCocharacter ≤ positiveLoopStabilizer (loopPoint k l) R := by
+  intro g hg
+  rw [mem_positiveLoopStabilizer_loopPoint_iff]
+  intro n h
+  obtain rfl | hn := eq_or_ne n 0
+  · simp
+  · have := ofConv_coeff_conjugationAlgHom_eq_zero_of_mem_parabolic hg h (n := -n) (by omega)
+    rw [BialgHom.coeff_conjugationAlgHom_oppositeCocharacter, neg_neg] at this
+    rw [conjugationCoeff_apply, this]
+    exact dvd_zero _
+
+/-- **The stabilizer of `t^λ` contains a congruence subgroup**, for an affine group of finite type.
+The level `N` depends only on `λ`: the stabilizer over every `k`-algebra `R` contains the positive
+loops over `R` congruent to `1` modulo `t ^ N`. -/
+theorem exists_congruenceSubgroup_le_positiveLoopStabilizer_loopPoint [Algebra.FiniteType k H] :
+    ∃ N : ℕ, ∀ (R : Type w) [CommRing R] [Algebra k R],
+      congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N}) ≤
+        positiveLoopStabilizer (loopPoint k l) R := by
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
+  -- Take `N` at least as large as all weights of the generators `s`.
+  refine ⟨s.sup fun h ↦ (conjugationAlgHom l h).coeff.support.sup Int.toNat, fun R _ _ g hg ↦ ?_⟩
+  have hinj : Function.Injective (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) := by
+    simpa only [HahnSeries.coe_ofPowerSeriesAlg] using HahnSeries.ofPowerSeries_injective
+  rw [mem_positiveLoopStabilizer_iff, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
+    AlgHom.mem_mrange_mapValue_iff hinj]
+  suffices h : ⊤ ≤ (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩).range.comap
+      (positiveLoopConjInv (loopPoint k l) R g).ofConv from fun x ↦ h (Algebra.mem_top (R := k))
+  rw [← hs, Algebra.adjoin_le_iff]
+  intro h hh
+  rw [SetLike.mem_coe, Subalgebra.mem_comap, ← sum_coeff_conjugationAlgHom l h,
+    Finsupp.sum, map_sum]
+  refine sum_mem fun n hn ↦ ?_
+  rw [← conjugationCoeff_apply, ofConv_positiveLoopConjInv_loopPoint_conjugationCoeff]
+  obtain hn0 | hn0 := le_or_gt n 0
+  · obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = -m := ⟨n.natAbs, by omega⟩
+    exact ⟨g.ofConv (conjugationCoeff l (-m) h) * X ^ m, by simp [HahnSeries.ofPowerSeries_X_pow]⟩
+  · -- For `n > 0` the value of `g` is divisible by `t ^ N`, and `n ≤ N`.
+    lift n to ℕ using hn0.le
+    have hgn := mem_congruenceSubgroup_iff.mp hg ((conjugationAlgHom l h).coeff n)
+    rw [BialgHom.counit_coeff_conjugationAlgHom, ite_eq_right hn0.ne', map_zero, sub_zero,
+      Ideal.mem_span_singleton] at hgn
+    have hnN : n ≤ s.sup fun h ↦ (conjugationAlgHom l h).coeff.support.sup Int.toNat :=
+      (Finset.le_sup (f := Int.toNat) hn).trans
+        (Finset.le_sup (f := fun h ↦ (conjugationAlgHom l h).coeff.support.sup Int.toNat) hh)
+    obtain ⟨q, hq⟩ := (pow_dvd_pow X hnN).trans hgn
+    refine ⟨q, ?_⟩
+    rw [conjugationCoeff_apply, hq, mul_comm (X ^ n) q, map_mul, HahnSeries.ofPowerSeries_X_pow,
+      mul_assoc, HahnSeries.single_mul_single]
+    simp
+
 /-- The constant loops in the stabilizer of `t^λ` are the points of the dynamic parabolic of the
 opposite cocharacter `-λ`. -/
 theorem constantPositiveLoop_mem_positiveLoopStabilizer_loopPoint_iff {g : WithConv (H →ₐ[k] R)} :
     constantPositiveLoop k H R g ∈ positiveLoopStabilizer (loopPoint k l) R ↔
       g ∈ parabolic R l.oppositeCocharacter := by
-  rw [mem_positiveLoopStabilizer_loopPoint_iff, mem_parabolic_iff_forall_coeff_conjugate_eq_zero]
-  have hop (h : H) (n : ℤ) : ((conjugate R l.oppositeCocharacter g).ofConv h).coeff n =
-      g.ofConv (conjugationCoeff l (-n) h) := by
-    rw [coeff_conjugate_oppositeCocharacter, conjugationCoeff_apply, coeff_conjugate]
-  simp only [hop, ofConv_constantPositiveLoop_apply]
-  constructor
-  · intro hg h n hn
+  refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
+  · rw [mem_positiveLoopStabilizer_loopPoint_iff] at hg
+    refine mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mpr fun h n hn ↦ ?_
     obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = -m := ⟨n.natAbs, by omega⟩
+    rw [coeff_conjugate_oppositeCocharacter, neg_neg, coeff_conjugate, ← conjugationCoeff_apply]
     simpa using X_pow_dvd_iff.mp (hg m h) 0 (by omega)
-  · intro hg n h
-    rcases n.eq_zero_or_pos with rfl | hn
-    · simp
-    · rw [← neg_neg (n : ℤ), hg h (-n) (by omega), map_zero]
-      exact dvd_zero _
+  · have hc : constantPositiveLoop k H R g =
+        AlgHom.mapValue (IsScalarTower.toAlgHom k R R⟦X⟧) g :=
+      WithConv.ofConv_injective <| AlgHom.ext fun h ↦ by simp [AlgHom.mapValue_apply]
+    rw [hc]
+    exact parabolic_oppositeCocharacter_le_positiveLoopStabilizer_loopPoint l
+      (parabolic_le_comap _ hg)
 
 end CommRing
 

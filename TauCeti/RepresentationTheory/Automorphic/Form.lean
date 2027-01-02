@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.Analysis.Asymptotics.ModerateGrowth
 public import TauCeti.RepresentationTheory.GFinite
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
+import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.RepresentationTheory.GFinite.Conjugate
 
 /-!
 # Automorphic forms on a product of groups
@@ -32,6 +34,10 @@ and `HasModerateGrowth height H'` give the same forms.
 
 Right translation by `y` conjugates `K` by its infinite component. The new height
 `H'` can be any nonnegative height with `HasModerateGrowth H' (fun x ↦ height (x * y))`.
+
+If every right translate of the height has moderate growth in the height, as for the height of a
+representation, the forms are stable under right translation by the normalizer of `K` and by
+`D`, and `D` acts smoothly (`automorphicFormsSubrepresentation`).
 
 Moderate growth is imposed on the function itself. The growth estimates for
 its derivatives are a separate analytic assertion.
@@ -78,21 +84,17 @@ theorem hasModerateGrowth_rightTranslate [Monoid G] [ContMDiffMul I ∞ G]
   rw [e]
   exact hf.comp (φ := fun x ↦ x * y) hy h
 
-variable [CompleteSpace E] [Group G] [LieGroup I ∞ G]
+/-- Translation by `y = (a, t)` takes the functions that are finite under right translation by `K`
+to those that are finite under right translation by `a K a⁻¹`. -/
+theorem isGFinite_rightTranslate [Group G] [ContMDiffMul I ∞ G] {K : Subgroup G}
+    (hf : Representation.IsGFinite ((R).comp ((MonoidHom.inl G D).comp K.subtype)) f)
+    (y : G × D) :
+    Representation.IsGFinite
+      ((R).comp ((MonoidHom.inl G D).comp (MulAut.conj y.1 • K).subtype)) (R y f) :=
+  hf.apply_of_mul_eq (Subgroup.equivSMul (MulAut.conj y.1) K).symm fun u ↦ by
+    ext <;> simp [Subgroup.equivSMul_conj_symm_apply_coe, mul_assoc]
 
-/-- Right translation by any element of `G × D` preserves finiteness under the
-enveloping centre, even when `G` is disconnected. -/
-theorem isCenterFinite_rightTranslate
-    (hf : UniversalEnvelopingAlgebra.IsCenterFinite ℂ L f)
-    (y : G × D) : UniversalEnvelopingAlgebra.IsCenterFinite ℂ L (R y f) := by
-  -- The adjoint action preserves the centre as a subalgebra.
-  let e := UniversalEnvelopingAlgebra.mapEquiv ℂ
-    ((Lie.tangentAd (I := I) y.1).baseChange ℂ)
-  refine hf.map_of_intertwining (R y) (Subalgebra.centerCongr e).surjective fun z ↦ ?_
-  simp only [UniversalEnvelopingAlgebra.centralAction_apply]
-  rw [rightTranslate_representation, ← UniversalEnvelopingAlgebra.mapEquiv_toAlgHom]
-  exact congrArg (fun u ↦ UniversalEnvelopingAlgebra.representation ℂ L V u (R y f))
-    (Subalgebra.centerCongr_apply_coe e z).symm
+variable [CompleteSpace E] [Group G] [LieGroup I ∞ G]
 
 variable {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ}
 
@@ -127,6 +129,12 @@ theorem smul (hf : IsAutomorphicForm Γ K height f) (c : ℂ) :
   ⟨(leftInvariant I Γ).smul_mem c hf.left, hf.compactFinite.smul c, hf.centerFinite.smul c,
     hf.growth.const_smul c⟩
 
+/-- Automorphic forms for `Γ` are automorphic forms for every smaller subgroup. -/
+theorem of_le {Γ' : Subgroup (G × D)} (hf : IsAutomorphicForm Γ K height f) (hΓ : Γ' ≤ Γ) :
+    IsAutomorphicForm Γ' K height f :=
+  { hf with
+    left := mem_leftInvariant_iff.mpr fun γ hγ ↦ mem_leftInvariant_iff.mp hf.left γ (hΓ hγ) }
+
 /-- If nonnegative heights satisfy `HasModerateGrowth h' height` and
 `HasModerateGrowth height h'`, they give the same automorphic forms. -/
 theorem height_change {h' : G × D → ℝ} (h₀ : ∀ p, 0 ≤ height p) (h₀' : ∀ p, 0 ≤ h' p)
@@ -145,39 +153,16 @@ theorem one : IsAutomorphicForm Γ K height (1 : V) := by
     intro k
     rw [MonoidHom.comp_apply, rightTranslate_one]
     exact Submodule.mem_span_singleton_self _
-  · apply UniversalEnvelopingAlgebra.IsCenterFinite.of_mem_centerEigenspace
-      (χ := UniversalEnvelopingAlgebra.liftCharacter ℂ L 0)
-    refine UniversalEnvelopingAlgebra.mem_centerEigenspace.mpr fun z ↦ ?_
-    rw [UniversalEnvelopingAlgebra.liftCharacter_apply]
-    refine LieHom.representation_apply_of_lie_eq_smul _ ?_ z.val
-    intro X
-    rw [lie_eq_derivedAction]
-    apply adelicSmoothFunctions.ext
-    intro t
-    simp
+  · simpa using isCenterFinite_algebraMap (I := I) (G := G) (D := D) 1
 
 /-- Translation by `y = (a, t)` takes forms for `K` and `height` to forms for `a K a⁻¹`
 and a nonnegative `H'` when `HasModerateGrowth H' (fun x ↦ height (x * y))` holds. -/
 theorem rightTranslate (hf : IsAutomorphicForm Γ K height f) (h : ∀ x, 0 ≤ H' x)
     (y : G × D) (hy : HasModerateGrowth H' (fun x ↦ height (x * y))) :
-    IsAutomorphicForm Γ (MulAut.conj y.1 • K) H' (R y f) := by
-  obtain ⟨a, t⟩ := y
-  refine ⟨rightTranslate_mem_leftInvariant hf.left _, ?_,
+    IsAutomorphicForm Γ (MulAut.conj y.1 • K) H' (R y f) :=
+  ⟨rightTranslate_mem_leftInvariant hf.left _, isGFinite_rightTranslate hf.compactFinite y,
     isCenterFinite_rightTranslate hf.centerFinite _,
     hasModerateGrowth_rightTranslate hf.growth h _ hy⟩
-  let π : Representation ℂ K V := (R).comp ((MonoidHom.inl G D).comp K.subtype)
-  let e := (Subgroup.equivSMul (MulAut.conj a) K).symm
-  have := (Representation.isGFinite_iff (π.comp e.toMonoidHom) f).mp
-    (hf.compactFinite.comp e.toMonoidHom)
-  refine Representation.IsGFinite.of_apply_eq (R (a, t))
-    (u := fun u ↦ (π.comp e.toMonoidHom) u f) ?_
-  intro u
-  simp only [π, MonoidHom.comp_apply, MonoidHom.inl_apply, Subgroup.subtype_apply,
-    ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
-  have hu : (e u : G) = (MulAut.conj a)⁻¹ • (u : G) :=
-    Subgroup.equivSMul_symm_apply_coe _ _ _
-  rw [MulEquiv.coe_toMonoidHom, hu, MulAut.smul_def, MulAut.conj_inv_apply, ← mul_assoc,
-    mul_inv_cancel_left]
 
 /-- When `a` normalizes `K`, translation by `(a, t)` keeps `K` and changes the height
 to any nonnegative `H'` with `HasModerateGrowth H' (fun x ↦ height (x * (a, t)))`.
@@ -211,5 +196,71 @@ def automorphicForms (h : ∀ x, 1 ≤ height x) : Submodule ℂ V where
 theorem mem_automorphicForms {h : ∀ x, 1 ≤ height x} :
     f ∈ automorphicForms I Γ K h ↔ IsAutomorphicForm Γ K height f :=
   (Iff.rfl)
+
+/-! ### The action by right translation -/
+
+/-- Right translation by an element `t` of `D` preserves the space of automorphic forms, if the
+translate of the height by `t` has moderate growth in the height. -/
+theorem finiteRightTranslate_mem_automorphicForms {h : ∀ x, 1 ≤ height x} {t : D}
+    (ht : HasModerateGrowth height fun x ↦ height (x * (1, t)))
+    (hf : f ∈ automorphicForms I Γ K h) :
+    finiteRightTranslate I G D t f ∈ automorphicForms I Γ K h := by
+  rw [← rightTranslate_one_mk]
+  exact mem_automorphicForms.2 <|
+    (mem_automorphicForms.1 hf).rightTranslate_mk (fun x ↦ zero_le_one.trans (h x)) 1 t ht
+
+/-- Suppose that the right translates of the height by `y` and `y⁻¹` have moderate growth in the
+height. Then right translation by `y` carries the forms for `K` onto the forms for the conjugate
+`y.1 K y.1⁻¹`. -/
+theorem map_rightTranslate_automorphicForms {h : ∀ x, 1 ≤ height x} {y : G × D}
+    (hy : HasModerateGrowth height fun x ↦ height (x * y))
+    (hy' : HasModerateGrowth height fun x ↦ height (x * y⁻¹)) :
+    (automorphicForms I Γ K h).map (R y) = automorphicForms I Γ (MulAut.conj y.1 • K) h := by
+  have h₀ x := zero_le_one.trans (h x)
+  apply le_antisymm
+  · rintro _ ⟨f, hf, rfl⟩
+    exact mem_automorphicForms.2 ((mem_automorphicForms.1 hf).rightTranslate h₀ y hy)
+  · intro f hf
+    refine ⟨R y⁻¹ f, mem_automorphicForms.2 ?_, (rightTranslate I G D).self_inv_apply y f⟩
+    simpa only [Prod.fst_inv, map_inv, inv_smul_smul] using
+      (mem_automorphicForms.1 hf).rightTranslate h₀ y⁻¹ hy'
+
+variable (I Γ K) in
+/-- **Right translation on the space of automorphic forms.** If the right translates of the
+height by the normalizer of `K` in `G` and by `D` have moderate growth in the height, the space of
+forms is stable under both groups. In particular `K` and the centre of `G` act. -/
+def automorphicFormsSubrepresentation (h : ∀ x, 1 ≤ height x)
+    (hy : ∀ y : Subgroup.normalizer (K : Set G) × D,
+      HasModerateGrowth height fun x ↦ height (x * (y.1.val, y.2))) :
+    Subrepresentation ((R).comp
+      ((Subgroup.normalizer (K : Set G)).subtype.prodMap (MonoidHom.id D))) where
+  toSubmodule := automorphicForms I Γ K h
+  apply_mem_toSubmodule y _ hf := mem_automorphicForms.2 <|
+    (mem_automorphicForms.1 hf).rightTranslate_mk_of_mem_normalizer
+      (fun x ↦ zero_le_one.trans (h x)) y.1 y.1.property y.2 (hy _)
+
+variable {h : ∀ x, 1 ≤ height x}
+    {hy : ∀ y : Subgroup.normalizer (K : Set G) × D,
+      HasModerateGrowth height fun x ↦ height (x * (y.1.val, y.2))}
+
+@[simp]
+theorem automorphicFormsSubrepresentation_toSubmodule :
+    (automorphicFormsSubrepresentation I Γ K h hy).toSubmodule = automorphicForms I Γ K h :=
+  (rfl)
+
+@[simp]
+theorem mem_automorphicFormsSubrepresentation :
+    f ∈ automorphicFormsSubrepresentation I Γ K h hy ↔ IsAutomorphicForm Γ K height f := by
+  rw [← Subrepresentation.mem_toSubmodule, automorphicFormsSubrepresentation_toSubmodule,
+    mem_automorphicForms]
+
+/-- The action of `D` on the space of automorphic forms is smooth: every form has an open level. -/
+instance isSmooth_automorphicFormsSubrepresentation [SeparatelyContinuousMul D] :
+    Representation.IsSmooth ((automorphicFormsSubrepresentation I Γ K h hy).toRepresentation.comp
+      (MonoidHom.inr (Subgroup.normalizer (K : Set G)) D)) := by
+  refine Representation.IsSmooth.of_injective (σ := finiteRightTranslate I G D)
+    ⟨(automorphicFormsSubrepresentation I Γ K h hy).toSubmodule.subtype, fun t ↦
+      LinearMap.ext fun v ↦ ?_⟩ (Submodule.injective_subtype _)
+  simp [Subrepresentation.coe_toRepresentation_apply, ← rightTranslate_one_mk]
 
 end TauCeti.adelicSmoothFunctions

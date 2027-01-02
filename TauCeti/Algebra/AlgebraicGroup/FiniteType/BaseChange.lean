@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 public import Mathlib.RingTheory.FiniteStability
+import Mathlib.RingTheory.Finiteness.Descent
 
 /-!
 # Base change of finite-type commutative Hopf algebras
@@ -24,6 +25,8 @@ base-changed object is identified with the original points evaluated on `K`-alge
 
 ## Main declarations
 
+* `CategoryTheory.Iso.finiteType_of_baseChange`: descent of the finite type property along a
+  faithfully flat base change.
 * `FiniteTypeCommHopfAlgCat.baseChange`: the bundled finite-type Hopf `K`-algebra
   `K ⊗[k] H`.
 * `FiniteTypeCommHopfAlgCat.baseChangeMap`: scalar extension of a coordinate morphism.
@@ -57,6 +60,18 @@ open CategoryTheory TensorProduct WithConv
 namespace TauCeti
 
 universe u v w x
+
+/-- Being of finite type descends along a faithfully flat base change: if the scalar extension of
+`H'` to `K` is isomorphic to that of an algebra `H` of finite type, then `H'` is of finite type. -/
+theorem _root_.CategoryTheory.Iso.finiteType_of_baseChange {k : Type u} {K : Type w} [CommRing k]
+    [CommRing K] [Algebra k K] [Module.FaithfullyFlat k K] {H H' : _root_.CommHopfAlgCat.{v} k}
+    [Algebra.FiniteType k H]
+    (e : CommHopfAlgCat.baseChange (K := K) H' ≅ CommHopfAlgCat.baseChange (K := K) H) :
+    Algebra.FiniteType k H' := by
+  have : Algebra.FiniteType K (K ⊗[k] H') :=
+    .equiv (inferInstanceAs (Algebra.FiniteType K (K ⊗[k] H)))
+      (_root_.CommHopfAlgCat.ofIso e.symm).toAlgEquiv
+  exact .of_finiteType_tensorProduct_of_faithfullyFlat K
 
 namespace FiniteTypeCommHopfAlgCat
 

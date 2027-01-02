@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.NumberTheory.WeilNumber.Basic
 public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 
 import Mathlib.Algebra.Polynomial.Eval.Irreducible
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Factorization
 import Mathlib.RingTheory.Polynomial.GaussLemma
@@ -68,6 +70,9 @@ root greater than `1`. These checks close the file.
 * `TauCeti.exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one`,
   `TauCeti.exists_one_lt_and_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero`: the
   quartic has a complex root of absolute value `1` and a real root greater than `1`.
+* `TauCeti.exists_norm_apply_eq_one_and_one_lt_norm_apply`: a root of the quartic in the algebraic
+  closure of `ℚ`, as a unit, with absolute value `1` at one complex embedding and greater than `1`
+  at another.
 
 ## References
 
@@ -253,6 +258,33 @@ theorem not_isWeilNumber_of_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_
   have h2 := h.norm_eq_of_mem_aroots (hmem r hr)
   rw [Complex.norm_real, Real.norm_of_nonneg (by linarith), ← h1, hz1] at h2
   exact hr1.ne' h2
+
+/-- **Absolute values depend on the embedding.** There is a unit of the algebraic closure of `ℚ`, a
+root of `X⁴ - X³ - X² - X + 1`, which has absolute value `1` at one complex embedding and absolute
+value greater than `1` at another. -/
+theorem exists_norm_apply_eq_one_and_one_lt_norm_apply :
+    ∃ (ζ : (AlgebraicClosure ℚ)ˣ) (ι ι' : AlgebraicClosure ℚ →+* ℂ),
+      aeval (ζ : AlgebraicClosure ℚ) (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0 ∧
+        ‖ι ζ‖ = 1 ∧ 1 < ‖ι' ζ‖ := by
+  obtain ⟨z, hz, hz1⟩ :=
+    exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one
+  obtain ⟨r, hr1, hr⟩ :=
+    exists_one_lt_and_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero
+  obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure ℚ)
+    (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X])
+    irreducible_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one.degree_pos.ne'
+  have hmin : X ^ 4 - X ^ 3 - X ^ 2 - X + 1 = minpoly ℚ ζ :=
+    minpoly.eq_of_irreducible_of_monic
+      irreducible_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one hζ (by monicity!)
+  -- Every complex root of the quartic is the image of `ζ` under an embedding.
+  have hroot (w : ℂ) (hw : aeval w (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0) :
+      ∃ ι : AlgebraicClosure ℚ →ₐ[ℚ] ℂ, ι ζ = w :=
+    IntermediateField.exists_algHom_of_splits_of_aeval
+      (fun y ↦ ⟨Algebra.IsIntegral.isIntegral y, IsAlgClosed.splits _⟩) (hmin ▸ hw)
+  obtain ⟨ι, hι⟩ := hroot z hz
+  obtain ⟨ι', hι'⟩ := hroot r hr
+  refine ⟨Units.mk0 ζ (by rintro rfl; simp at hζ), ι, ι', by simpa using hζ, by simp [hι, hz1], ?_⟩
+  simpa [hι', abs_of_pos (zero_lt_one.trans hr1)] using hr1
 
 /- A root `α` of `X⁴ - X³ - X² - X + 1` on the unit circle is `ι`-pure of weight `0` for the
 identity embedding of `ℂ` and every admissible `q`, but it is not a Weil number of any weight:

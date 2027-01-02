@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.PrimeCounting
-import TauCeti.NumberTheory.Mertens.Basic
+public import TauCeti.NumberTheory.Mertens.Basic
 
 /-!
 # Euler-product sieve dimension
@@ -49,6 +49,8 @@ predicate (a factor with `g(p) = 1` is `0⁻¹ = 0`).
   nonnegative.
 * `TauCeti.hasProductSieveDimension_zero_iff`: the zero density has dimension `κ` with constant
   `K` exactly when `0 ≤ κ` and `1 ≤ K`.
+* `TauCeti.hasProductSieveDimension_inv_of_sum_le`: a harmonic interval bound gives the same
+  dimension for the density `1 / p`.
 * `TauCeti.exists_hasProductSieveDimension_inv`: the density `1 / p` has dimension one on every
   set of primes, with one constant for all of them.
 
@@ -201,6 +203,26 @@ theorem hasProductSieveDimension_zero_iff (P : Set ℕ) :
     (Real.one_le_rpow (one_le_log_div_log hw hwz) hκ))
 
 /-! ### The density `1 / p` -/
+
+open Classical in
+/-- An upper bound for the reciprocal sum on every prime interval gives Euler-product
+dimension with the same exponent. The additive loss `mertensPrimeTail 1` sums the corrections
+over all primes, independently of the set and both endpoints. -/
+theorem hasProductSieveDimension_inv_of_sum_le {C : ℝ}
+    (h : ∀ w z : ℝ, 2 ≤ w → w ≤ z →
+      ∑ p ∈ (Nat.primesBelow ⌈z⌉₊).filter (fun p ↦ p ∈ P ∧ w ≤ p), (p : ℝ)⁻¹ ≤
+        κ * Real.log (Real.log z / Real.log w) + C) :
+    HasProductSieveDimension P (fun p ↦ (p : ℝ)⁻¹) κ (Real.exp (C + mertensPrimeTail 1)) := by
+  intro w z hw hwz
+  have hlw : 0 < Real.log w := Real.log_pos (by linarith)
+  have hlz : 0 < Real.log z := Real.log_pos (by linarith)
+  refine (prod_one_sub_inv_inv_mem_Icc (x := 1) (S := (Nat.primesBelow ⌈z⌉₊).filter
+    (fun p ↦ p ∈ P ∧ w ≤ p)) ?_).2.trans ?_
+  · intro p hp
+    obtain ⟨hpz, _, hwp⟩ := mem_filter.mp hp
+    exact ⟨(Nat.mem_primesBelow.mp hpz).2, one_lt_two.trans_le (hw.trans hwp)⟩
+  rw [Real.rpow_def_of_pos (div_pos hlz hlw), ← Real.exp_add, Real.exp_le_exp]
+  linarith [h w z hw hwz]
 
 /-- **The density `1 / p` has Euler-product sieve dimension one.** There is a constant `K` such
 that `∏_{p ∈ P prime, w ≤ p < z} (1 - 1 / p)⁻¹ ≤ K log z / log w` for every set `P` and all reals

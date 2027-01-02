@@ -44,6 +44,8 @@ product.
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.range_wildInertiaToWeil`: the image of wild inertia in `W_K` is the
+  kernel of `W_K → G_K / P_K`.
 * `TauCeti.ClassFieldTheory.isCompact_comap_wildInertiaSubgroup` and
   `isProP_comap_wildInertiaSubgroup`: wild inertia is a compact pro-`p` subgroup of `W_K`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.range_ofWild`: wild inertia is the kernel of the
@@ -51,11 +53,14 @@ product.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.map_ofWild_comap_wildInertiaToWeil`: the preimage in
   `W_K⁰` of a subgroup `P` of wild inertia in `W_K` is the image of `P` under `ofWild`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.toTame_pow_mul_mul_inv`: the tame relation for
-  powers of an arithmetic Frobenius lift.
+  powers of an arithmetic Frobenius lift. For a geometric Frobenius lift it is
+  `toTame_pow_inv_mul_mul`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isCompact_range_ofWild` and `isProP_range_ofWild`:
   the image of wild inertia in `W_K⁰` is a compact pro-`p` subgroup.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isOpenEmbedding_ofWild` and `topology_unique`: the
   topology is the only group topology in which wild inertia is an open topological subgroup.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.isOpen_ker_of_eq_comp_continuousToWeil`: the
+  restriction to `W_K⁰` of a homomorphism from `W_K` with open kernel has open kernel.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isOpen_iff`: a subset is open if and only if it is
   open on each coset of wild inertia.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.finite_ker_quotientToTame` and
@@ -109,6 +114,13 @@ theorem ker_weilToTameQuotient :
   rw [MonoidHom.mem_ker, weilToTameQuotient_apply, toTameQuotient_eq_one_iff, Subgroup.mem_comap]
 
 variable (K) in
+/-- Wild inertia, the kernel of `W_K → G_K / P_K`, has trivial degree. -/
+theorem ker_weilToTameQuotient_le_ker_weilDegree :
+    (weilToTameQuotient K).ker ≤ (weilDegree K).ker := by
+  rw [ker_weilToTameQuotient, ker_weilDegree]
+  exact Subgroup.comap_mono (wildInertiaSubgroup_le_inertiaSubgroup K)
+
+variable (K) in
 /-- Wild inertia, as a subgroup of the Weil group, is the image of the wild inertia subgroup of the
 absolute Galois group under the inclusion of inertia. -/
 theorem range_inertiaToWeil_comp_inclusion :
@@ -120,6 +132,16 @@ theorem range_inertiaToWeil_comp_inclusion :
   · rintro ⟨σ, rfl⟩
     simp
   · exact fun h ↦ ⟨⟨_, Subgroup.mem_comap.1 h⟩, injective_weilToAbsolute K (by simp)⟩
+
+variable (K) in
+/-- The image of wild inertia in `W_K` is the kernel of `W_K → G_K / P_K`. -/
+theorem range_wildInertiaToWeil :
+    (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K).range =
+      (weilToTameQuotient K).ker := by
+  have h : (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K) =
+      (inertiaToWeil K).comp (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K)) :=
+    MonoidHom.ext wildInertiaToWeil_apply
+  rw [h, range_inertiaToWeil_comp_inclusion, ker_weilToTameQuotient]
 
 variable (K) in
 /-- Wild inertia is a compact subgroup of the Weil group. -/
@@ -213,6 +235,16 @@ theorem toMonoidHom_continuousToWeil :
     (continuousToWeil Δ : WeilDiscretization Δ →* WeilGroup K) = toWeil Δ :=
   (rfl)
 
+variable {Δ} in
+/-- If a homomorphism from `W_K` has open kernel, then so does its restriction to `W_K⁰`. -/
+theorem isOpen_ker_of_eq_comp_continuousToWeil {M : Type*} [MulOneClass M] {χ : WeilGroup K →* M}
+    {χ' : WeilDiscretization Δ →* M} (h : ∀ x, χ' x = χ (continuousToWeil Δ x))
+    (hχ : IsOpen (χ.ker : Set (WeilGroup K))) :
+    IsOpen (χ'.ker : Set (WeilDiscretization Δ)) :=
+  have hker : (χ'.ker : Set (WeilDiscretization Δ)) = continuousToWeil Δ ⁻¹' χ.ker :=
+    Set.ext fun x ↦ (h x).congr_left
+  hker ▸ hχ.preimage (continuousToWeil Δ).continuous
+
 /-- Wild inertia is open in `W_K⁰`. -/
 theorem isOpen_ker_toTame : IsOpen ((toTame Δ).ker : Set (WeilDiscretization Δ)) := by
   let _ : TopologicalSpace Δ := ⊥
@@ -285,6 +317,17 @@ theorem toTame_pow_mul_mul_inv {a x : WeilDiscretization Δ}
     Subtype.ext <| by
       simpa [weilToTameQuotient_apply] using ha.toTameQuotient_mul_toTameQuotient_mul_inv hx
   simpa using pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow h s
+
+variable {Δ} in
+/-- **The tame relation for powers of a geometric Frobenius lift** `σ`, as an equality of tame
+classes: `(σ ^ s)⁻¹ x σ ^ s = x ^ (q ^ s)` for `x` in inertia. For `s = 1` it is
+`σ⁻¹ x σ = x ^ q`. -/
+theorem toTame_pow_inv_mul_mul {σ x : WeilDiscretization Δ}
+    (hσ : weilGeometricDegree K (toWeil Δ σ) = .ofAdd 1)
+    (hx : weilToAbsolute K (toWeil Δ x) ∈ inertiaSubgroup K) (s : ℕ) :
+    toTame Δ ((σ ^ s)⁻¹ * x * σ ^ s) = toTame Δ (x ^ Nat.card 𝓀[K] ^ s) := by
+  rw [weilGeometricDegree_eq_ofAdd_one_iff, ← map_inv (toWeil Δ)] at hσ
+  simpa using toTame_pow_mul_mul_inv hσ hx s
 
 /-- **The topology of `W_K⁰`, first half.** Wild inertia, with its profinite topology, is an open
 topological subgroup of `W_K⁰`. -/

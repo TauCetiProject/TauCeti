@@ -19,7 +19,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 `sinc` is real analytic, hence smooth, since it is the slope `dslope sin 0` of the analytic
 function `sin`. Away from the origin its derivative is `cos x / x - sin x / x²`
-(`Real.hasDerivAt_sinc_of_ne_zero`).
+(`Real.hasDerivAt_sinc_of_ne_zero`). The quotient `cos x / sinc x` is analytic on `(-π, π)`
+(`Real.analyticAt_cos_div_sinc`).
 
 `sinc` is nonnegative on `[-π, π]`, complementing Mathlib's `Real.sinc_pos` on `(-π, π)`, is at
 least `2 / π` on `[-π / 2, π / 2]` by Jordan's inequality (`Real.two_div_pi_le_sinc`), and its
@@ -51,9 +52,10 @@ integral form, `∫ t in 0..u, cos (ω t) = u sinc (ω u)` (`Real.integral_cos_m
 
 For each frequency `a`, the function `t ↦ sin (a * t) / t` is interval-integrable because
 it agrees almost everywhere with `t ↦ a * sinc (a * t)`, and so is its product with any
-interval-integrable vector-valued function (`IntervalIntegrable.sin_mul_div_smul`). The scaled
-function `t ↦ sinc (ω t)` is smooth (`Real.contDiff_sinc_const_mul`), with continuous derivative
-and primitives
+interval-integrable vector-valued function (`IntervalIntegrable.sin_mul_div_smul`). For any measure
+on the line, the kernel also preserves integrability (`MeasureTheory.Integrable.sin_mul_div_smul`).
+The scaled function `t ↦ sinc (ω t)` is smooth (`Real.contDiff_sinc_const_mul`), with continuous
+derivative and primitives
 (`Real.continuous_deriv_sinc_const_mul`, `Real.continuous_integral_sinc_const_mul`).
 
 On `(0, π / 2]`, `1 / sin x ≤ 1 / x + π² / 24` (`Real.inv_sin_le_inv_add`), since
@@ -71,6 +73,11 @@ namespace Real
 @[fun_prop]
 theorem analyticAt_sinc (x : ℝ) : AnalyticAt ℝ sinc x := by
   simpa only [sinc_eq_dslope] using (analyticAt_sin (x := x)).dslope 0
+
+/-- The quotient `cos t / sinc t` is analytic on `(-π, π)`, including at the origin. -/
+theorem analyticAt_cos_div_sinc {t : ℝ} (ht : |t| < π) :
+    AnalyticAt ℝ (fun u => cos u / sinc u) t :=
+  analyticAt_cos.div (analyticAt_sinc t) (sinc_pos ht).ne'
 
 /-- The function `sinc` is smooth, indeed analytic. -/
 @[fun_prop]
@@ -137,6 +144,17 @@ theorem intervalIntegrable_sin_mul_div (a x y : ℝ) :
   refine (hcont.intervalIntegrable x y).congr_ae (ae_restrict_of_ae ?_)
   filter_upwards [compl_mem_ae_iff.2 (measure_singleton (0 : ℝ))] with t ht
   simpa only [mul_comm a t] using mul_sinc_mul_of_ne_zero (by simpa using ht) a
+
+/-- Multiplication by the Dirichlet kernel `sin (T v) / v` preserves integrability
+for any measure on the real line. -/
+theorem _root_.MeasureTheory.Integrable.sin_mul_div_smul {E : Type*} [NormedAddCommGroup E]
+    [Module ℝ E] [IsBoundedSMul ℝ E] {g : ℝ → E} {μ : Measure ℝ}
+    (hg : Integrable g μ) (T : ℝ) :
+    Integrable (fun v ↦ (sin (T * v) / v) • g v) μ := by
+  refine hg.bdd_smul |T| (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  refine Filter.Eventually.of_forall fun v ↦ ?_
+  rw [Real.norm_eq_abs, abs_div]
+  exact div_le_of_le_mul₀ (abs_nonneg _) (abs_nonneg _) (by rw [← abs_mul]; exact abs_sin_le_abs)
 
 /-- The product of the Dirichlet kernel `sin (T v) / v` with an interval integrable function is
 interval integrable. -/

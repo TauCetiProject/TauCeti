@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Smooth characters
@@ -54,6 +56,8 @@ The results below other than `TauCeti.IsSmoothCharacter.comp`, `TauCeti.IsSmooth
   (`TauCeti.isSmoothCharacter_of_discreteTopology`).
 * `TauCeti.IsSmoothCharacter.comp`, `TauCeti.IsSmoothCharacter.unitsMap`: smooth characters pull
   back along continuous homomorphisms and push forward along maps of coefficients.
+* `TauCeti.IsSmoothCharacter.isOfFinOrder_of_mem_of_isCompact`: the values of a smooth character on
+  a compact subgroup have finite order.
 * `TauCeti.IsSmoothCharacter.isOpen_singleton_one_of_injective`: an injective smooth character
   forces `{1}` to be open.
 
@@ -142,6 +146,14 @@ def IsSmoothCharacter.toLocallyConstant {χ : G →* Aˣ} (hχ : IsSmoothCharact
 theorem IsSmoothCharacter.coe_toLocallyConstant {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) :
     ⇑hχ.toLocallyConstant = fun g ↦ (χ g : A) :=
   (rfl)
+
+/-- **The values of a smooth character on a compact subgroup have finite order.** -/
+theorem IsSmoothCharacter.isOfFinOrder_of_mem_of_isCompact {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
+    {K : Subgroup G} (hK : IsCompact (K : Set G)) {x : G} (hx : x ∈ K) : IsOfFinOrder (χ x) := by
+  -- The kernel is open, so it has finite index in the compact subgroup.
+  obtain ⟨j, hj, -, h⟩ := Subgroup.exists_pow_mem_of_relIndex_ne_zero
+    (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (isSmoothCharacter_iff.1 hχ) hK) hx
+  exact isOfFinOrder_iff_pow_eq_one.2 ⟨j, hj, by simpa using h.1⟩
 
 /-- The pushforward of a smooth character along a homomorphism of coefficient monoids is smooth. -/
 theorem IsSmoothCharacter.unitsMap {B : Type*} [Monoid B] {χ : G →* Aˣ}

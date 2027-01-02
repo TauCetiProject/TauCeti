@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Step
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Triangle.Space
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.DefiniteBlockRule
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
+import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Parameter.Interlace
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 
 /-!
 # Weights and parameters along the last path of admissible data
@@ -39,6 +43,8 @@ the box counts of `lastPathColumns`
 
 * `TauCeti.OneSidedBound.AdmissibleData.gridSign_lastPath_eq_one`: all nodes on the last path are
   positive definite.
+* `TauCeti.OneSidedBound.AdmissibleData.finite_quotient_chainLevel_last`: every last-path node
+  `D.gridSpace W 0 z j (2 ^ D.e)` has finitely many double-coset classes at `D.chainLevel blocks ξ`.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_lastPathWeights`: existence of the common column
   multiplicities and determinant exponents along each half of the last path.
 * `TauCeti.OneSidedBound.AdmissibleData.lastPathColumns_zero`,
@@ -52,6 +58,9 @@ the box counts of `lastPathColumns`
 * `TauCeti.OneSidedBound.AdmissibleData.abs_lastPathDetExp_le`,
   `TauCeti.OneSidedBound.AdmissibleData.sum_boxesBelow_lastPathColumns_le`: bounds on the
   determinant exponents and total box counts.
+* `TauCeti.OneSidedBound.AdmissibleData.card_filter_lt_gridParam_le_and_le_add_one`: at the middle
+  node `(2 ^ D.e, 2 ^ D.e)` of the last path, `D.gridParam false 0 (2 ^ D.e) (2 ^ D.e) τ` and
+  `-D.gridParam true 0 (2 ^ D.e) (2 ^ D.e) τ` interlace in upper tail counts.
 
 ## Attribution
 
@@ -70,7 +79,7 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain NumberField
+open Finset IsDedekindDomain NumberField
 open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
 
 namespace TauCeti.OneSidedBound.AdmissibleData
@@ -91,6 +100,21 @@ abbrev LastPathIndex (z : Bool) (j : ℕ) : Type :=
   rw [ThetaLift.gridSign_eq_one_iff, D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
   have := D.chainLength_le_rank
   cases z <;> simp <;> omega
+
+/-- On any last-path definite space `D.gridSpace W 0 z j (2 ^ D.e)`, every last level
+`D.chainLevel blocks ξ` has finitely many double-coset classes. -/
+instance finite_quotient_chainLevel_last [IsCMField E]
+    (W : WeilData (P.hostCMType (22 * D.e))) (z : Bool) (j : ℕ)
+    (blocks : D.GridIndex z j (2 ^ D.e) → ℕ)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) :
+    Finite (DoubleCoset.Quotient
+      ((D.gridSpace W 0 z j (2 ^ D.e)).finiteRationalPoints :
+        Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e))))
+      (D.chainLevel blocks ξ :
+        Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e))))) :=
+  ((ThetaLift.isUnitaryLevel_lastLevel _ _ blocks).hasFiniteType_finiteRationalPoints_of_forall_eq
+    (D.gridSpace W 0 z j (2 ^ D.e)) fun a b ↦ by
+      simp only [gridSign_lastPath_eq_one, Pi.one_apply]).finite_doubleCoset
 
 /-- Moving one step along the half `z` of the last path increases the rank by `5 * 3 ^ D.e' + z`. -/
 theorem card_lastPathIndex_succ (z : Bool) (j : ℕ) :
@@ -310,5 +334,25 @@ theorem sum_boxesBelow_lastPathColumns_le (z : Bool) {j : ℕ} (hj : j ≤ 2 ^ D
     _ = D.b * (280 * x ^ 13 * 3 ^ D.e') := by ring
     _ ≤ D.b * ((3 ^ D.e') ^ 3 * 3 ^ D.e') := by gcongr
     _ = D.b * (3 ^ D.e') ^ 4 := by ring
+
+/-- **Interlacing at the middle of the last path.** At every infinite place `τ`,
+`D.gridParam false 0 (2 ^ D.e) (2 ^ D.e) τ` (the negative of the doubled Harish-Chandra parameter
+of the `z = false` last-path weight, i.e., the parameter of its dual) and
+`-D.gridParam true 0 (2 ^ D.e) (2 ^ D.e) τ` (the doubled Harish-Chandra parameter of the `z = true`
+last-path weight) interlace: for every integer `y`, the number of entries of `-D.gridParam true`
+strictly above `y` is at least that of `D.gridParam false` and exceeds it by at most `1`. -/
+theorem card_filter_lt_gridParam_le_and_le_add_one (τ : InfinitePlace E) (y : ℤ) :
+    #{a : D.LastPathIndex false (2 ^ D.e) | y < D.gridParam false 0 (2 ^ D.e) (2 ^ D.e) τ a} ≤
+        #{a' : D.LastPathIndex true (2 ^ D.e) | y < -D.gridParam true 0 (2 ^ D.e) (2 ^ D.e) τ a'} ∧
+      #{a' : D.LastPathIndex true (2 ^ D.e) | y < -D.gridParam true 0 (2 ^ D.e) (2 ^ D.e) τ a'} ≤
+        #{a : D.LastPathIndex false (2 ^ D.e) |
+          y < D.gridParam false 0 (2 ^ D.e) (2 ^ D.e) τ a} + 1 := by
+  have hm := D.chainLength_le_rank
+  have hm1 : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
+  have hg := D.five_mul_rank_le_halfGap
+  have h5 : 0 < 5 * 3 ^ D.e' := by positivity
+  simp only [D.gridParam_def]
+  exact ThetaLift.card_filter_lt_gridParam_le_and_le_add_one
+    (by omega) (even_sourceRank_of_pow D.e_pos.ne') h5 (by omega) (by omega) y
 
 end TauCeti.OneSidedBound.AdmissibleData

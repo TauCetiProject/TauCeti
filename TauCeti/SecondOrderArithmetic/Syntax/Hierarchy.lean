@@ -210,6 +210,11 @@ theorem IsSigma00.substBoundN {m n s : ℕ} {φ : BoundedFormula L2 α β m s} (
     (σ : Fin m → L2.Term (α ⊕ Fin n)) : (φ.substBoundN σ).IsSigma00 := by
   induction h generalizing n <;> simp [*]
 
+/-- Exchanging the last two bound number variables preserves boundedness. -/
+theorem IsSigma00.swapLast {n s : ℕ} {φ : BoundedFormula L2 α β (n + 2) s} (h : φ.IsSigma00) :
+    φ.swapLast.IsSigma00 := by
+  rw [swapLast_def]; exact h.substBoundN _
+
 /-- Substituting a term for `Fin.last n` preserves `IsSigma00`. -/
 theorem IsSigma00.substLast {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s} (h : φ.IsSigma00)
     (t : L2.Term (α ⊕ Fin n)) : (φ.substLast t).IsSigma00 := by
@@ -225,6 +230,11 @@ theorem IsSigma00.liftN {n s : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.I
     φ.liftN.IsSigma00 := by
   rw [liftN_def]; exact h.substBoundN _
 
+/-- Inserting an unused bound number variable preserves `IsSigma00`. -/
+theorem IsSigma00.insertN {n s : ℕ} {p : Fin (n + 1)} {φ : BoundedFormula L2 α β n s}
+    (h : φ.IsSigma00) : (φ.insertN p).IsSigma00 := by
+  rw [insertN_def]; exact h.substBoundN _
+
 /-- Bound set-variable renaming preserves `IsSigma00`. -/
 theorem IsSigma00.renameS {n s s' : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.IsSigma00)
     (τ : Fin s → Fin s') : (φ.renameS τ).IsSigma00 := by
@@ -234,6 +244,11 @@ theorem IsSigma00.renameS {n s s' : ℕ} {φ : BoundedFormula L2 α β n s} (h :
 theorem IsSigma00.liftS {n s : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.IsSigma00) :
     φ.liftS.IsSigma00 := by
   rw [liftS_def]; exact h.renameS Fin.castSucc
+
+/-- Binding free variables into leading bound slots preserves `IsSigma00`. -/
+theorem IsSigma00.bindFree {p q n s : ℕ} {φ : BoundedFormula L2 (Fin p) (Fin q) n s}
+    (h : φ.IsSigma00) : φ.bindFree.IsSigma00 := by
+  induction h <;> simp [*]
 
 private theorem isSigma00_allN_imp_lt_iff {n s : ℕ}
     (ts : Fin 2 → L2.Term (α ⊕ Fin (n + 1))) (χ : BoundedFormula L2 α β (n + 1) s) :
@@ -400,6 +415,11 @@ theorem IsArithLevel.substBoundN {b : Bool} {k m n s : ℕ} {φ : BoundedFormula
   | exN _ ih => simpa using .exN (ih (Term.liftSubst σ))
   | allN _ ih => simpa using .allN (ih (Term.liftSubst σ))
 
+/-- Exchanging the last two bound number variables preserves the arithmetical hierarchy level. -/
+theorem IsArithLevel.swapLast {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α β (n + 2) s}
+    (h : φ.IsArithLevel b k) : φ.swapLast.IsArithLevel b k := by
+  rw [swapLast_def]; exact h.substBoundN _
+
 /-- Substituting a term for `Fin.last n` preserves `IsArithLevel`. -/
 theorem IsArithLevel.substLast {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s}
     (h : φ.IsArithLevel b k) (t : L2.Term (α ⊕ Fin n)) :
@@ -417,6 +437,12 @@ theorem IsArithLevel.liftN {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α �
     (h : φ.IsArithLevel b k) : φ.liftN.IsArithLevel b k := by
   rw [liftN_def]; exact h.substBoundN _
 
+/-- Inserting an unused bound number variable preserves `IsArithLevel`. -/
+theorem IsArithLevel.insertN {b : Bool} {k n s : ℕ} {p : Fin (n + 1)}
+    {φ : BoundedFormula L2 α β n s} (h : φ.IsArithLevel b k) :
+    (φ.insertN p).IsArithLevel b k := by
+  rw [insertN_def]; exact h.substBoundN _
+
 /-- Bound set-variable renaming preserves `IsArithLevel`. -/
 theorem IsArithLevel.renameS {b : Bool} {k n s s' : ℕ} {φ : BoundedFormula L2 α β n s}
     (h : φ.IsArithLevel b k) (τ : Fin s → Fin s') : (φ.renameS τ).IsArithLevel b k := by
@@ -430,6 +456,16 @@ theorem IsArithLevel.renameS {b : Bool} {k n s s' : ℕ} {φ : BoundedFormula L2
 theorem IsArithLevel.liftS {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α β n s}
     (h : φ.IsArithLevel b k) : φ.liftS.IsArithLevel b k := by
   rw [liftS_def]; exact h.renameS Fin.castSucc
+
+/-- Binding free variables into leading bound slots preserves `IsArithLevel`. -/
+theorem IsArithLevel.bindFree {b : Bool} {k p q n s : ℕ}
+    {φ : BoundedFormula L2 (Fin p) (Fin q) n s} (h : φ.IsArithLevel b k) :
+    φ.bindFree.IsArithLevel b k := by
+  induction h with
+  | sigma00 h => exact .sigma00 h.bindFree
+  | lift _ ih => exact .lift ih
+  | exN _ ih => simpa using .exN ih
+  | allN _ ih => simpa using .allN ih
 
 /-- Existential number closure preserves `IsSigma0 (k + 1)`. -/
 theorem IsArithLevel.exsN {k n s : ℕ} {φ : BoundedFormula L2 α β n s}
@@ -727,10 +763,7 @@ def boundExN : {n s : ℕ} → BoundedFormula L2 α β n s → BoundedFormula L2
     if φ.IsSigma00 then φ.liftN
     else
       peelMatch true φ (fun ψ _ =>
-        L2.exLtN (&(Fin.last n))
-          ((boundExN ψ).substBoundN
-            (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
-              (&(Fin.last n).castSucc)))) φ.liftN
+        L2.exLtN (&(Fin.last n)) (boundExN ψ).swapLast) φ.liftN
 termination_by _ _ φ => sizeOf φ
 
 /-- On a `Σ⁰₀` formula, `boundExN` simply weakens the bound number context by one variable. -/
@@ -743,10 +776,7 @@ quantifier by a bounded existential `< &(Fin.last n)` and swaps the last two bou
 variables inside `boundExN ψ`. -/
 @[simp] theorem boundExN_exN_of_not_isSigma00 {n s : ℕ}
     {ψ : BoundedFormula L2 α β (n + 1) s} (h : ¬ (∃ⁿ ψ).IsSigma00) :
-    boundExN (∃ⁿ ψ) = L2.exLtN (&(Fin.last n))
-      ((boundExN ψ).substBoundN
-        (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
-          (&(Fin.last n).castSucc))) := by
+    boundExN (∃ⁿ ψ) = L2.exLtN (&(Fin.last n)) (boundExN ψ).swapLast := by
   conv_lhs => rw [boundExN]
   rw [ite_eq_right fun hs => absurd hs h, peelMatch_true_exN]
 
@@ -768,9 +798,8 @@ outermost witness by `u` and passes `u` to `boundExN ψ`. -/
     (boundExN (∃ⁿ ψ)).Realize M v (Fin.snoc xs u) V Xs ↔
       ∃ y : N, L2.lt y u ∧ (boundExN ψ).Realize M v (Fin.snoc (Fin.snoc xs y) u) V Xs := by
   rw [boundExN_exN_of_not_isSigma00 h]
-  simp only [L2.realize_exLtN, realize_substBoundN_snoc_snoc,
-    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
-    Fin.snoc_last, Fin.snoc_castSucc]
+  simp only [L2.realize_exLtN, realize_swapLast, FirstOrder.Language.Term.realize_var,
+    Function.comp_apply, Sum.elim_inr, Fin.snoc_last]
 
 /-- Applying `boundExN` to any `Σ⁰₁` formula yields a `Σ⁰₀` formula. -/
 theorem IsArithLevel.isSigma00_boundExN {n s : ℕ} {φ : BoundedFormula L2 α β n s}
@@ -779,9 +808,34 @@ theorem IsArithLevel.isSigma00_boundExN {n s : ℕ} {φ : BoundedFormula L2 α �
     (fun h0 => by rw [boundExN_of_isSigma00 h0]; exact h0.liftN)
     (fun _ h0 ih => by
       rw [boundExN_exN_of_not_isSigma00 h0]
-      exact (isSigma00_exLtN_iff _).mpr (ih.substBoundN _))
+      exact (isSigma00_exLtN_iff _).mpr ih.swapLast)
 
 end BoundExN
+
+section LeastWitness
+
+open TauCeti.SecondOrderArithmetic
+
+variable {α : Type u'} {β : Type v'}
+
+/-- `leastWitness` preserves and reflects `IsSetQF`. -/
+@[simp] theorem isSetQF_leastWitness_iff {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s} :
+    φ.leastWitness.IsSetQF ↔ φ.IsSetQF := by
+  simp only [leastWitness_def, isSetQF_inf_iff, isSetQF_allLtN_iff, isSetQF_not_iff]
+  exact ⟨And.left, fun h => ⟨h, h.insertN⟩⟩
+
+/-- `leastWitness` preserves and reflects `IsSigma00`. -/
+@[simp] theorem isSigma00_leastWitness_iff {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s} :
+    φ.leastWitness.IsSigma00 ↔ φ.IsSigma00 := by
+  simp only [leastWitness_def, isSigma00_inf_iff, isSigma00_allLtN_iff, isSigma00_not_iff]
+  exact ⟨And.left, fun h => ⟨h, h.insertN⟩⟩
+
+/-- Applying `leastWitness` to a `Σ⁰₀` formula yields a `Σ⁰₀` formula. -/
+theorem IsSigma00.leastWitness {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s}
+    (h : φ.IsSigma00) : φ.leastWitness.IsSigma00 :=
+  isSigma00_leastWitness_iff.mpr h
+
+end LeastWitness
 
 section Witnesses
 

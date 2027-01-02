@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Order.Hom.PowersetCard
+import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
 
 /-!
 # Action and trace formulas in exterior-power bases
@@ -25,6 +26,11 @@ determinant in this degree, and a change of `n` vectors by a square matrix multi
 exterior product by its determinant. These formulas hold over every commutative ring, including
 the zero ring. When the ring is nontrivial, `n` is the module's rank and this is its top exterior
 power.
+
+For a basis indexed by any type, a wedge of `n` distinct basis vectors is nonzero over a nontrivial
+ring, and the wedge of `n` vectors supported on these `n` coordinates is a multiple of it by a
+determinant. This computes the action of a matrix or a linear map on such a wedge, when the
+corresponding columns are supported on these coordinates.
 
 ## Main definitions
 
@@ -55,6 +61,17 @@ power.
 * `exteriorPower.ιMulti_sum_smul` and `AlternatingMap.map_sum_smul`: replacing a family of `n`
   vectors by its combinations with the rows of a square matrix `A` multiplies its exterior
   product, and the value of every alternating map on it, by `det A`.
+* `exteriorPower.map_ιMulti_eq_det_smul`: an endomorphism acting on a family of `n` vectors through
+  a square matrix `A` multiplies its exterior product by `det A`.
+* `exteriorPower.map_ιMulti_castLE_eq_prod_smul`: an endomorphism acting on a family of vectors
+  through an upper triangular matrix multiplies the exterior product of the first `k` of them by
+  the product of the first `k` diagonal entries.
+* `Module.Basis.ιMulti_comp_ne_zero`: a wedge of distinct basis vectors is nonzero over a
+  nontrivial ring.
+* `Module.Basis.ιMulti_eq_det_submatrix_smul`: the wedge of `n` vectors supported on `n`
+  coordinates is a multiple of the wedge of the corresponding basis vectors, by the determinant of
+  their coordinates. `Module.Basis.exteriorPower_ιMulti_eq_det_smul` is the case of a basis indexed
+  by `Fin n`.
 * `AlternatingMap.map_col_eq_sum_det_submatrix`: expansion of an alternating `k`-form on the
   columns of a matrix in terms of `k × k` minors, via the standard exterior-power basis.
 
@@ -277,6 +294,38 @@ theorem ιMulti_sum_smul (A : Matrix (Fin n) (Fin n) R) (v : Fin n → M) :
   rw [hrows, ← map_apply_ιMulti, (Pi.basisFun R (Fin n)).exteriorPower_ιMulti_eq_det_smul,
     Pi.basisFun_det_apply, Equiv.apply_symm_apply, map_smul, map_apply_ιMulti, ← hbasis]
 
+/-- If the matrix `A` describes an endomorphism `f` on a family `v` of `n` vectors, that is
+`f (v j) = ∑ i, A i j • v i`, then `f` multiplies the exterior product of `v` by `det A`. No
+independence of `v` is needed. -/
+theorem map_ιMulti_eq_det_smul {A : Matrix (Fin n) (Fin n) R} {f : M →ₗ[R] M} {v : Fin n → M}
+    (h : ∀ j, f (v j) = ∑ i, A i j • v i) :
+    map n f (ιMulti R n v) = A.det • ιMulti R n v := by
+  rw [map_apply_ιMulti, ← A.det_transpose, ← ιMulti_sum_smul]
+  exact congrArg _ (funext h)
+
+/-- If an endomorphism `f` acts on a family `v` of `r` vectors through an upper triangular matrix
+`A`, that is `f (v j) = ∑ i, A i j • v i`, then `f` multiplies the exterior product of the first `k`
+vectors by the product of the first `k` diagonal entries of `A`. No independence of `v` is
+needed. -/
+theorem map_ιMulti_castLE_eq_prod_smul {r k : ℕ} {A : Matrix (Fin r) (Fin r) R}
+    (hA : A.IsUpperTriangular) {f : M →ₗ[R] M} {v : Fin r → M}
+    (hf : ∀ j, f (v j) = ∑ i, A i j • v i) (hk : k ≤ r) :
+    map k f (ιMulti R k fun i ↦ v (i.castLE hk)) =
+      (∏ i : Fin k, A (i.castLE hk) (i.castLE hk)) • ιMulti R k fun i ↦ v (i.castLE hk) := by
+  have hA' : (A.submatrix (Fin.castLE hk) (Fin.castLE hk)).IsUpperTriangular :=
+    fun i j hij ↦ hA hij
+  refine (map_ιMulti_eq_det_smul (A := A.submatrix (Fin.castLE hk) (Fin.castLE hk))
+    fun j ↦ ?_).trans (by simp only [Matrix.det_of_isUpperTriangular hA', Matrix.submatrix_apply])
+  rw [hf]
+  refine (Fintype.sum_of_injective _ (Fin.castLE_injective hk) _ _ (fun i hi ↦ ?_)
+    fun i ↦ rfl).symm
+  -- An index outside `Fin k` is larger than `j`.
+  have hij : j.castLE hk < i := by
+    by_contra h
+    exact hi ⟨⟨i, (Fin.le_def.1 (not_lt.1 h)).trans_lt j.isLt⟩, rfl⟩
+  have h0 : A i (j.castLE hk) = 0 := hA hij
+  rw [h0, zero_smul]
+
 /-- For a finite linearly ordered basis `b` of `M`, the induced trivialisation of the
 degree-`Module.finrank R M` exterior power sending its exterior-power basis vector to `1`. -/
 noncomputable def _root_.Module.Basis.exteriorPowerFinrankEquiv
@@ -321,6 +370,53 @@ theorem _root_.Module.Basis.exteriorPowerFinrankEquiv_symm_apply_eq_smul
 end Top
 
 end exteriorPower
+
+namespace Module.Basis
+
+section DistinctVectors
+
+/-! ### Wedges of distinct basis vectors
+
+The basis is indexed by any type, with no order and possibly infinite. -/
+
+variable {R M I : Type*} [CommRing R] [AddCommGroup M] [Module R M] {n : ℕ} {e : Fin n → I}
+
+/-- **A wedge of distinct basis vectors is nonzero**, over any nontrivial commutative ring. -/
+theorem ιMulti_comp_ne_zero [Nontrivial R] (b : Basis I R M) (he : Function.Injective e) :
+    exteriorPower.ιMulti R n (b ∘ e) ≠ 0 := by
+  classical
+  -- The projection to the coordinates in the range of `e` carries it to a generator of the top
+  -- exterior power.
+  let p : M →ₗ[R] Fin n → R := LinearMap.pi fun i ↦ b.coord (e i)
+  have hp : p ∘ b ∘ e = Pi.basisFun R (Fin n) := by
+    ext i j
+    simp [p, Finsupp.single_apply, Pi.single_apply, he.eq_iff, eq_comm]
+  intro h
+  have h1 := congrArg (Pi.basisFun R (Fin n)).exteriorPowerTopEquiv
+    (congrArg (exteriorPower.map n p) h)
+  rw [exteriorPower.map_apply_ιMulti, hp, exteriorPowerTopEquiv_apply_ιMulti, det_self, map_zero,
+    map_zero] at h1
+  exact one_ne_zero h1
+
+/-- **The wedge of `n` vectors supported on `n` coordinates.** If the coordinates of each of the
+vectors `v 0, …, v (n - 1)` in the basis `b` vanish outside the range of the injection
+`e : Fin n → I`, then the wedge of the `v j` is the wedge of the `b (e i)` multiplied by the
+determinant of the matrix of the coordinates of the `v j` at the `e i`. -/
+theorem ιMulti_eq_det_submatrix_smul (b : Basis I R M) (he : Function.Injective e) {v : Fin n → M}
+    (hv : ∀ i j, b.toMatrix v i j ≠ 0 → i ∈ Set.range e) :
+    exteriorPower.ιMulti R n v =
+      ((b.toMatrix v).submatrix e id).det • exteriorPower.ιMulti R n (b ∘ e) := by
+  classical
+  have hsum : v = fun j ↦ ∑ i, ((b.toMatrix v).submatrix e id).transpose j i • (b ∘ e) i := by
+    ext1 j
+    simpa [toMatrix_apply] using (b.sum_repr_smul_eq_self ⟨e, he⟩ (x := v j)
+      fun i hi ↦ not_not.mp (mt (hv i j) hi)).symm
+  conv_lhs => rw [hsum]
+  rw [exteriorPower.ιMulti_sum_smul, Matrix.det_transpose]
+
+end DistinctVectors
+
+end Module.Basis
 
 namespace AlternatingMap
 

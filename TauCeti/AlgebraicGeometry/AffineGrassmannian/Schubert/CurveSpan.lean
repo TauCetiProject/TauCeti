@@ -281,9 +281,9 @@ private theorem exists_sum_le_of_coeff_ne_zero {x : A⸨X⸩} {s : Finset (Fin n
     (h : ∀ m : ℤ, (∀ t : Finset (Fin n), #t = #s → m ≤ ∑ l ∈ t, μ l) →
       x * HahnSeries.single (∑ l ∈ s, lam l) 1 ∈ lattice A A m) (hx : x.coeff (-l) ≠ 0) :
     ∃ t : Finset (Fin n), #t = #s ∧ ∑ i ∈ t, μ i ≤ ∑ i ∈ s, lam i - l := by
-  obtain ⟨t, ht, hle⟩ := exists_min_image (powersetCard #s univ) (fun t ↦ ∑ i ∈ t, μ i) ⟨s, by simp⟩
-  refine ⟨t, by simpa using ht, le_of_not_gt fun hlt ↦ hx ?_⟩
-  have := LaurentSeries.mem_lattice_iff.mp (h _ fun t' ht' ↦ hle t' (by simpa using ht')) _ hlt
+  obtain ⟨t, ht, hle⟩ := exists_card_eq_forall_sum_le μ s
+  refine ⟨t, ht, le_of_not_gt fun hlt ↦ hx ?_⟩
+  have := LaurentSeries.mem_lattice_iff.mp (h _ hle) _ hlt
   rw [sub_eq_neg_add, HahnSeries.coeff_mul_single_add, mul_one] at this
   exact this
 

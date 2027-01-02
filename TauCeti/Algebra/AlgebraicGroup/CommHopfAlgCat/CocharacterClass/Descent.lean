@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Descent
 import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Image
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
+import TauCeti.RingTheory.FiniteType.Generators
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -160,7 +161,8 @@ extension may be transcendental, unlike in `TauCeti.CocharacterClass.isOpen_stab
 theorem isOpen_stabilizer_of_isAlgClosed (X : CocharacterClass (baseChange (K := K) H)) :
     IsOpen (MulAction.stabilizer Gal(K/k) X : Set Gal(K/k)) := by
   obtain ⟨μ, rfl, hμ⟩ := exists_ofHom_eq_forall_isIntegral_coeff X
-  obtain ⟨F, s, _, hs, hF⟩ := exists_finiteDimensional_forall_coeff_mem hμ
+  obtain ⟨F, s, _, hs, hF⟩ := Algebra.FiniteType.exists_finiteDimensional_forall_apply_mem
+    (fun h : H ↦ (μ.hom (1 ⊗ₜ h)).coeff) hμ
   exact Subgroup.isOpen_mono (fixingSubgroup_le_stabilizer_ofHom hs hF) F.fixingSubgroup_isOpen
 
 end Stabilizer

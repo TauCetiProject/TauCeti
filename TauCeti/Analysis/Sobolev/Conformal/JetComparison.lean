@@ -49,6 +49,8 @@ field on them.
 * `TauCeti.ConformalSobolev.finrank_ker_jetOperator_W1p_two_eq_H1`,
   `TauCeti.ConformalSobolev.finrank_coker_jetOperator_W1p_two_eq_H1`: its kernels on the two
   realizations have the same dimension, and so do its cokernels.
+* `TauCeti.ConformalSobolev.surjective_coprod_jetOperator_W1p_two_iff_H1`: with a space of
+  parameters added to the domain, it is onto on one realization if and only if it is on the other.
 
 ## References
 
@@ -259,6 +261,31 @@ theorem finrank_coker_jetOperator_W1p_two_eq_H1 (hρ : IsWeight U ρ) :
       Module.finrank ℝ (Lp V 2 (volume.restrict U) ⧸
         ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).range) :=
   (LinearMap.cokerEquivOfComp _ _ (sqrtWeightL2Equiv_comp_jetOperator_toLinearMap hρ)).finrank_eq
+
+/-- **Extended first-order operators on the two realizations of `W^{1,2}`.** Let `D` be the
+first-order operator of a coefficient field, and let `S₁ : P → L²(U, ρ ds dt)` and
+`S₂ : P → L²(U)` satisfy `S₂ μ = √ρ S₁ μ`. Then `(ξ, μ) ↦ D ξ + S₁ μ` is onto from the closure
+`TauCeti.ConformalSobolev.W1p` of the orthonormal jets and `P` if and only if
+`(ξ, μ) ↦ D ξ + S₂ μ` is onto from the closure `TauCeti.ConformalSobolev.H1` of the conformal jets
+and `P`. -/
+theorem surjective_coprod_jetOperator_W1p_two_iff_H1 {P : Type*} [TopologicalSpace P]
+    [AddCommGroup P] [Module ℝ P] (hρ : IsWeight U ρ) {S₁ : P →L[ℝ] Lp V 2 (areaMeasure U ρ)}
+    {S₂ : P →L[ℝ] Lp V 2 (volume.restrict U)}
+    (hS : ∀ μ, S₂ μ =ᵐ[volume.restrict U] fun z ↦ √(ρ z) • S₁ μ z) :
+    Function.Surjective
+        (((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).coprod S₁) ↔
+      Function.Surjective
+        (((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).coprod S₂) := by
+  have h : sqrtWeightL2Equiv V hρ ∘
+      ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).coprod S₁ =
+      ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).coprod S₂ ∘
+        (W1p.equivH1 V hρ).toEquiv.prodCongr (Equiv.refl P) := by
+    funext x
+    have h₁ := congr($(sqrtWeightL2Equiv_comp_jetOperator (M := M) hρ) x.1)
+    have h₂ : sqrtWeightL2Equiv V hρ (S₁ x.2) = S₂ x.2 :=
+      Lp.ext ((coeFn_sqrtWeightL2Equiv hρ _).trans (hS x.2).symm)
+    simpa [h₂] using h₁
+  rw [← EquivLike.comp_surjective _ (sqrtWeightL2Equiv V hρ), h, EquivLike.surjective_comp]
 
 end Fredholm
 

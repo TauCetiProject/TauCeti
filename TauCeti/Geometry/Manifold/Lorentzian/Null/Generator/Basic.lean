@@ -49,7 +49,8 @@ For an optical function `u` of class `C²` and `L = -grad u` one has `κ = 0`, s
 null geodesics, and `u` is constant along each of them.
 
 The hypersurface `S` may have boundary and corners; only the existence of integral curves is
-restricted to interior points.
+restricted to interior points here. At boundary points and corners they exist when the null normal
+is tangent to the faces, see `TauCeti.Geometry.Manifold.Lorentzian.Null.Generator.Corner`.
 
 ## Main results
 
@@ -57,6 +58,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `IsNormalOn.exists_continuousOn_alongMap_eq_smul`: `∇_L L = κ L`.
 * `IsNormalOn.isPregeodesicOn_comp`: null generators are pregeodesics.
+* `IsNormalOn.exists_isGeodesicOn_comp_of_isMIntegralCurveOn`: null generators are null geodesics
+  after a change of parameter.
 * `IsNormalOn.exists_isGeodesicOn_comp`: the null geodesic in the hypersurface through an interior
   point.
 * `IsOpticalFunctionOn.cov_neg_gradient_eq_zero` and
@@ -178,6 +181,45 @@ theorem isPregeodesicOn_comp [IsManifold J 2 S] (hL : g.IsNormalOn J F L U)
     (fun t ht ↦ hL.ne_zero _ (hσU ht))
     (hκ.comp (fun t ht ↦ (hσ t ht).continuousWithinAt) hσU) fun t ht ↦ hacc _ (hσU ht)
 
+/-- **Null generators are null geodesics up to a change of parameter.** Let `L` be a `C¹` null
+normal, on an open set `U`, of a `C²` null hypersurface `F` of a `C¹` nondegenerate metric, and let
+`dF X = L`. Let `σ` be an integral curve of `X` in `U` on an open interval `s`, and `t₀ ∈ s`; the
+point `σ t₀` may lie on the boundary of the hypersurface. There is a change of parameter `φ`, from
+an open interval around `0` onto `s`, with `φ 0 = t₀`, for which `F ∘ σ ∘ φ` is a geodesic of the
+Levi-Civita connection with initial velocity `L (σ t₀)`, and whose velocity is everywhere null,
+being a positive multiple of `L`. -/
+theorem exists_isGeodesicOn_comp_of_isMIntegralCurveOn [IsManifold J 2 S]
+    (hL : g.IsNormalOn J F L U) (hF : g.IsNullHypersurface J F)
+    (hcov : g.IsLeviCivitaConnection cov) (hk : 1 ≤ k) (hU : IsOpen U) (hF2 : ContMDiffOn J I 2 F U)
+    (hL1 : ContMDiffOn J I.tangent 1
+      (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (L y)) U)
+    (hX : ∀ y ∈ U, mfderiv J I F y (X y) = L y) (hσ : IsMIntegralCurveOn σ X s) (hs : IsOpen s)
+    (hs' : s.OrdConnected) (hσU : MapsTo σ s U) {t₀ : ℝ} (ht₀ : t₀ ∈ s) :
+    ∃ (φ : ℝ → ℝ) (u : Set ℝ), IsOpen u ∧ u.OrdConnected ∧ 0 ∈ u ∧ φ 0 = t₀ ∧ φ '' u = s ∧
+      ContinuousOn φ u ∧ cov.IsGeodesicOn (F ∘ σ ∘ φ) u ∧
+      curveVelocityLift I (F ∘ σ ∘ φ) 0 = TotalSpace.mk' E (F (σ t₀)) (L (σ t₀)) ∧
+      ∀ t ∈ u, (g (F (σ (φ t)))).toBilinForm.IsNull (curveVelocity I (F ∘ σ ∘ φ) t) ∧
+        ∃ c : ℝ, 0 < c ∧ curveVelocity I (F ∘ σ ∘ φ) t = c • L (σ (φ t)) := by
+  obtain ⟨φ, u, hu, hu', h0u, hφ0, hφ1, -, himage, hφ, hpos, hgeo⟩ :=
+    (hL.isPregeodesicOn_comp hF hcov hk hU hF2 hL1 hX hσ hs.uniqueDiffOn
+      hσU).exists_isGeodesicOn_comp_of_mem hs hs' ht₀
+  have hmaps : MapsTo φ u s := himage ▸ mapsTo_image φ u
+  have hvel (t : ℝ) (ht : t ∈ u) :
+      curveVelocity I (F ∘ σ ∘ φ) t = deriv φ t • L (σ (φ t)) := by
+    have hφd := ((hφ.differentiableOn two_ne_zero).differentiableAt (hu.mem_nhds ht)).hasDerivAt
+    have hFd := hF.isImmersion.contMDiff.mdifferentiable one_ne_zero (σ (φ t))
+    rw [← curveVelocityWithin_of_mem_nhds (hu.mem_nhds ht), ← hX _ (hσU (hmaps ht)),
+      ← curveVelocityWithin_comp_of_isMIntegralCurveOn hσ
+        (hs.uniqueDiffOn _ (hmaps ht)) (hmaps ht) hFd]
+    exact curveVelocityWithin_comp (γ := F ∘ σ) hφd.hasDerivWithinAt hmaps
+      (hFd.comp_mdifferentiableWithinAt _ (hσ _ (hmaps ht)).mdifferentiableWithinAt)
+      (hu.uniqueDiffOn t ht)
+  refine ⟨φ, u, hu, hu', h0u, hφ0, himage, hφ.continuousOn, hgeo, ?_,
+    fun t ht ↦ ⟨?_, deriv φ t, hpos t ht, hvel t ht⟩⟩
+  · rw [curveVelocityLift_apply, hvel 0 h0u, hφ1, one_smul, comp_apply, comp_apply, hφ0]
+  · rw [hvel t ht]
+    exact (LinearMap.BilinForm.isNull_smul_iff (hpos t ht).ne').mpr (hL.isNull hF (hσU (hmaps ht)))
+
 /-- **Null geodesics in a null hypersurface.** Let `L` be a `C¹` null normal, on an open set `U`,
 of a `C²` null hypersurface `F` of a `C¹` nondegenerate metric. Through every interior point `y` of
 the hypersurface in `U` there is a curve `τ` in `U` whose image `F ∘ τ` is a geodesic of the
@@ -201,38 +243,22 @@ theorem exists_isGeodesicOn_comp [IsManifold J 2 S] (hL : g.IsNormalOn J F L U)
   have hX1 := hF.isImmersion.contMDiffOn_vectorField_of_mfderiv_eq one_ne_zero hU hF2
     one_add_one_eq_two.le hL1 hX
   -- An integral curve `σ` of `X` through `y`, on an interval mapped into `U`.
-  obtain ⟨σ, hσ0, hσ⟩ :=
+  obtain ⟨σ, rfl, hσ⟩ :=
     exists_isMIntegralCurveAt_of_contMDiffAt 0 (hX1.contMDiffAt (hU.mem_nhds hy)) hyJ
   obtain ⟨ε, hε, hσε, hσU⟩ : ∃ ε > 0, IsMIntegralCurveOn σ X (Metric.ball 0 ε) ∧
       MapsTo σ (Metric.ball 0 ε) U := by
     obtain ⟨ε₁, hε₁, h₁⟩ := isMIntegralCurveAt_iff'.mp hσ
     obtain ⟨ε₂, hε₂, h₂⟩ := Metric.mem_nhds_iff.mp
-      (hσ.continuousAt.preimage_mem_nhds (hU.mem_nhds (hσ0 ▸ hy)))
+      (hσ.continuousAt.preimage_mem_nhds (hU.mem_nhds hy))
     exact ⟨min ε₁ ε₂, lt_min hε₁ hε₂, h₁.mono (Metric.ball_subset_ball (min_le_left _ _)),
       fun t ht ↦ h₂ (Metric.ball_subset_ball (min_le_right _ _) ht)⟩
-  have hs : IsOpen (Metric.ball (0 : ℝ) ε) := Metric.isOpen_ball
   -- Reparametrize it to a geodesic.
-  obtain ⟨φ, u, hu, hu', h0u, hφ0, hφ1, -, himage, hφ, hpos, hgeo⟩ :=
-    (hL.isPregeodesicOn_comp hF hcov hk hU hF2 hL1 hX hσε hs.uniqueDiffOn
-      hσU).exists_isGeodesicOn_comp_of_mem hs (convex_ball 0 ε).ordConnected
-        (Metric.mem_ball_self hε)
-  have hball : MapsTo φ u (Metric.ball 0 ε) := himage ▸ mapsTo_image φ u
-  have hvel (t : ℝ) (ht : t ∈ u) :
-      curveVelocity I (F ∘ σ ∘ φ) t = deriv φ t • L (σ (φ t)) := by
-    have hφd := ((hφ.differentiableOn two_ne_zero).differentiableAt (hu.mem_nhds ht)).hasDerivAt
-    have hFd := hF.isImmersion.contMDiff.mdifferentiable one_ne_zero (σ (φ t))
-    rw [← curveVelocityWithin_of_mem_nhds (hu.mem_nhds ht), ← hX _ (hσU (hball ht)),
-      ← curveVelocityWithin_comp_of_isMIntegralCurveOn hσε
-        (hs.uniqueDiffOn _ (hball ht)) (hball ht) hFd]
-    exact curveVelocityWithin_comp (γ := F ∘ σ) hφd.hasDerivWithinAt hball
-      (hFd.comp_mdifferentiableWithinAt _ (hσε _ (hball ht)).mdifferentiableWithinAt)
-      (hu.uniqueDiffOn t ht)
-  refine ⟨σ ∘ φ, u, hu, hu', h0u, by simp [hφ0, hσ0], hσU.comp hball,
-    ContinuousOn.comp (fun t ht ↦ (hσε t ht).continuousWithinAt) hφ.continuousOn hball, hgeo, ?_,
-    fun t ht ↦ ⟨?_, deriv φ t, hpos t ht, hvel t ht⟩⟩
-  · rw [curveVelocityLift_apply, hvel 0 h0u, hφ1, one_smul, comp_apply, comp_apply, hφ0, hσ0]
-  · rw [hvel t ht]
-    exact (LinearMap.BilinForm.isNull_smul_iff (hpos t ht).ne').mpr (hL.isNull hF (hσU (hball ht)))
+  obtain ⟨φ, u, hu, hu', h0u, hφ0, himage, hφ, hgeo, hvel, hnull⟩ :=
+    hL.exists_isGeodesicOn_comp_of_isMIntegralCurveOn hF hcov hk hU hF2 hL1 hX hσε
+      Metric.isOpen_ball (convex_ball 0 ε).ordConnected hσU (Metric.mem_ball_self hε)
+  have hφu : MapsTo φ u (Metric.ball 0 ε) := himage ▸ mapsTo_image φ u
+  exact ⟨σ ∘ φ, u, hu, hu', h0u, congrArg σ hφ0, hσU.comp hφu,
+    ContinuousOn.comp (fun t ht ↦ (hσε t ht).continuousWithinAt) hφ hφu, hgeo, hvel, hnull⟩
 
 end IsNormalOn
 
@@ -273,7 +299,7 @@ theorem alongMap_neg_gradient_eq_zero (hu : g.IsOpticalFunctionOn u U)
 variable {γ : ℝ → M} {s : Set ℝ}
 
 /-- The null normal `-grad u` of an optical function `u` of class `C²` for a `C¹` metric is `C¹`. -/
-private theorem contMDiffAt_neg_gradient (hu : g.IsOpticalFunctionOn u U) (hk : 1 ≤ k)
+theorem contMDiffAt_neg_gradient (hu : g.IsOpticalFunctionOn u U) (hk : 1 ≤ k)
     (hu2 : ContMDiffOn I 𝓘(ℝ) 2 u U) {x : M} (hx : x ∈ U) :
     ContMDiffAt I I.tangent 1 (T% fun x ↦ -g.gradient u x) x := by
   have h2 : ContMDiffAt I 𝓘(ℝ) (1 + 1) (-u) x := by

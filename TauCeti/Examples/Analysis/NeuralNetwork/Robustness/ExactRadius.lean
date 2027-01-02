@@ -19,8 +19,10 @@ predicts the class `0` at `x` exactly when `0 < x 0` and `x 1 < 0`: the gap
 
 The certified radius of `f` with class `0` at `x` is therefore the distance from `x` to the
 complement of the quadrant. In the sup norm and in the Euclidean norm alike it is
-`max 0 (min (x 0) (-x 1))`: the ball of radius `min (x 0) (-x 1)` stays in the quadrant, and the
-point obtained by moving one coordinate of `x` to `0` lies on its boundary. At `x₀ = (1, -1)`,
+`max 0 (min (x 0) (-x 1))`. For `x` in the quadrant, the ball of radius `min (x 0) (-x 1)` stays in
+the quadrant, and moving the coordinate of `x` of smaller absolute value to `0` gives a point of the
+boundary at that distance. For `x` outside the quadrant no ball about `x` of positive radius lies in
+the quadrant, and the radius is `0`. At `x₀ = (1, -1)`,
 where the logits are `(1, 0)` and the margin is `1`, the certified radius is `1` in both norms.
 These exact values are compared with the radii certified by the product bound, LipSDP, interval
 bound propagation and CROWN in `TauCeti.Examples.Comparison`.
@@ -159,7 +161,7 @@ private theorem not_certifiedOn_ball_ofLp {x : EuclideanSpace ℝ (Fin 2)} {s : 
   have := certifiedOn_zero_iff.1 (certifiedOn_comp_iff.1 h) _ (mem_image_of_mem ofLp hy)
   fin_cases k <;> simp only [Fin.zero_eta, Fin.mk_one] at hk₀ <;> simp [hk₀] at this
 
-/-- The certified radius in the Euclidean norm is at most `min (x 0) (-x 1)`. -/
+/-- The certified radius in the Euclidean norm is at most `max 0 (min (x 0) (-x 1))`. -/
 private theorem certifiedRadius_ofLp_le (x : EuclideanSpace ℝ (Fin 2)) :
     certifiedRadius (fun y : EuclideanSpace ℝ (Fin 2) ↦ spec.realize params (ofLp y)) x 0 ≤
       ENNReal.ofReal (min (x 0) (-x 1)) := by

@@ -22,6 +22,8 @@ splits off the transvection at a pair of indices `i < j` from an upper-unitriang
 
 * `TauCeti.UpperUnitriangularGroup.transvection`: the transvection `e_ij(c)`, `i < j`, as an
   element of `Uₘ(R)`.
+* `TauCeti.UpperUnitriangularGroup.upperUnitriangularEntries_transvection`: the entries of
+  `e_ij(c)` above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.commutatorElement_transvection`: the Chevalley commutator
   relation in `Uₘ(R)`.
 * `TauCeti.UpperUnitriangularGroup.coe_mul_transvection_apply`: right multiplication by
@@ -73,6 +75,18 @@ theorem coe_transvection_apply_of_ne (hij : i < j) (c : R) {a b : m} (h : ¬(i =
       (1 : Matrix m m R) a b := by
   rw [coe_transvection, coe_transvectionUnit_eq_one_add_single, Matrix.add_apply,
     single_apply_of_ne _ _ _ _ _ h, add_zero]
+
+/-- The only nonzero entry above the diagonal of `e_ij(c)` is `c`, at `(i, j)`. -/
+@[simp]
+theorem upperUnitriangularEntries_transvection (hij : i < j) (c : R) :
+    upperUnitriangularEntries (transvection hij c : upperUnitriangularGroup m R) =
+      Pi.single ⟨(i, j), hij⟩ c := by
+  ext p
+  rw [upperUnitriangularEntries_apply]
+  by_cases h : p = ⟨(i, j), hij⟩
+  · rw [h, Pi.single_eq_same, coe_transvection_apply_same]
+  · rw [Pi.single_eq_of_ne h, coe_transvection_apply_of_ne _ _ fun h' ↦
+      h (Subtype.ext (Prod.ext h'.1.symm h'.2.symm)), one_apply_ne p.property.ne]
 
 /-- The value of `u (e_ij(c) - 1) v` is `u i * c * v j`. -/
 theorem dotProduct_transvection_sub_one_mulVec (hij : i < j) (c : R) (u v : m → R) :

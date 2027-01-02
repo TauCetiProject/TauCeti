@@ -11,6 +11,8 @@ import TauCeti.AlgebraicGeometry.Modules.Pullback.Factorization
 import TauCeti.AlgebraicGeometry.RelativeProj.Affine
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 
 /-!
 # Fibers of projective bundles at local-ring-valued points
@@ -24,7 +26,10 @@ twisting-sheaf comparison uses `pullbackHomTwistingSheafIso`.
 ## Main results
 
 * `isPullback_fiberToTotalSpace` identifies the parametrized fiber with the base change.
-* `isClosedImmersion_fiberToTotalSpace` applies when the point map is a closed immersion.
+* `isClosedImmersion_fiberToTotalSpace` applies when the point map is a closed immersion, and
+  `isIso_fiberToTotalSpace` when it is an isomorphism.
+* `isIntegral_of_field` and `topologicalKrullDim_of_field`: over a field `κ`, the projective bundle
+  of a sheaf of rank `e + 1` is integral of dimension `e`.
 * `pullback_fiberToTotalSpace_twistingSheaf` identifies all restricted twists.
 
 ## References
@@ -124,6 +129,11 @@ instance isClosedImmersion_fiberToTotalSpace [IsClosedImmersion p] :
     IsClosedImmersion (fiberToTotalSpace k E p hr) :=
   MorphismProperty.of_isPullback (isPullback_fiberToTotalSpace k E p hr).flip ‹_›
 
+/-- If `p` is an isomorphism, so is the parameterized map from the fiber to the total space: over
+a point, the projective bundle is the projective space of `k^r`. -/
+instance isIso_fiberToTotalSpace [IsIso p] : IsIso (fiberToTotalSpace k E p hr) :=
+  (isPullback_fiberToTotalSpace k E p hr).isIso_fst_of_isIso
+
 /-- The homogeneous coordinate map in the chosen frame of the pullback. -/
 def fiberCoordMap : (fiberAlg k E p).gradedSectionsGrading ⊤ →+*ᵍ 𝒜 :=
   (pullbackSectionsBasisEquiv k E p hr).toLinearMap.symmetricAlgebraGradedMapₛₗ.comp
@@ -199,5 +209,25 @@ def fiberToTotalSpaceTwistingSheafIso (m : ℤ) :
   rw [LineBundleClass.mk_eq_mk_iff]
   exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
     fiberToTotalSpaceTwistingSheafIso k E p hr m⟩
+
+end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
+
+namespace TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
+
+variable (κ : Type u) [Field κ] {e : ℕ}
+  (E : FiniteLocallyFreeSheaf.FixedRank (Spec (.of κ)) (e + 1))
+
+/-- Over a field `κ`, the projective bundle of a sheaf of constant rank `e + 1` is integral, being
+isomorphic to the projective space `ℙ^e_κ`. -/
+instance isIntegral_of_field : IsIntegral (projectiveBundle (Spec (.of κ)) E.obj.obj) :=
+  IsIntegral.of_isIso (fiberToTotalSpace κ E.obj (𝟙 (Spec (.of κ))) (E.rank_apply _))
+
+/-- Over a field `κ`, the projective bundle of a sheaf of constant rank `e + 1` has dimension `e`,
+being isomorphic to the projective space `ℙ^e_κ`. -/
+theorem topologicalKrullDim_of_field :
+    topologicalKrullDim (projectiveBundle (Spec (.of κ)) E.obj.obj) = e :=
+  (IsHomeomorph.topologicalKrullDim_eq _ (Scheme.homeoOfIso (asIso
+    (fiberToTotalSpace κ E.obj (𝟙 (Spec (.of κ))) (E.rank_apply _)))).isHomeomorph).symm.trans
+    (TauCeti.SymmetricAlgebra.topologicalKrullDim_proj_eq_of_finrank_eq_succ (by simp))
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

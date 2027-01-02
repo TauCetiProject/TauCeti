@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.Resolvent
 public import TauCeti.Analysis.Normed.Operator.RowCompact.Idempotent
 public import TauCeti.LinearAlgebra.Charpoly.Projective
 import TauCeti.Analysis.Normed.Operator.Nonarchimedean.PrModule.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
 
 /-!
 # Fredholm series along idempotent decompositions
@@ -219,12 +220,7 @@ theorem IsRowCompact.charPowerSeries_matrixCoeff_mul_eq_projectiveCharpolyRev
   have := he.finite_range_of_isIdempotentElem he'
   have := he.projective_range_of_isIdempotentElem he'
   let u_res : e.range →L[R] e.range := u.restrict hu
-  have hri : e.rangeRestrict.comp e.range.subtypeL = .id R e.range := by
-    ext ⟨_, y, rfl⟩ : 1
-    apply Subtype.ext
-    simpa only [comp_apply, Submodule.subtypeL_apply, coe_rangeRestrict,
-      Set.subtypeVal_rangeFactorization, id_apply, coe_coe,
-          mul_apply_eq_comp] using congr($he'.eq y)
+  have hri := IsIdempotentElem.rangeRestrict_comp_subtypeL he'
   have hM : TauCeti.HasPr R e.range :=
     (isPrCompact_iff_isRowCompact.2 he).hasPr_source.of_retract
       e.range.subtypeL e.rangeRestrict hri

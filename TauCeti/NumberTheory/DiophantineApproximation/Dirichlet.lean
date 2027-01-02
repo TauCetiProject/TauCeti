@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.NumberTheory.DiophantineApproximation.Basic
 public import TauCeti.MeasureTheory.Group.GeometryOfNumbers
+import TauCeti.NumberTheory.DiophantineApproximation.Irrationality
 
 /-!
 # Dirichlet's theorem for systems of linear forms
@@ -40,8 +41,6 @@ lower bounds behind exponents of approximation.
   satisfy `q ‖q α‖ ‖q β‖ ≤ 1`.
 * `Real.exists_rat_abs_sub_lt_and_den_le`: for every real `ξ` and real `X ≥ 1` there is a
   rational `r` with `r.den ≤ X` and `|ξ - r| < 1 / (r.den X)`.
-* `TauCeti.one_div_mul_le_abs_div_sub_div`: in a linearly ordered field, distinct fractions
-  `a/q ≠ a'/q'` with positive integer denominators satisfy `1/(q q') ≤ |a/q - a'/q'|`.
 
 ## Implementation notes
 
@@ -302,22 +301,14 @@ theorem _root_.Real.infinite_setOf_mul_abs_mul_sub_round_le_one (α : ℝ) :
     {q : ℕ | 0 < q ∧ q * |q * α - round (q * α)| ≤ 1}.Infinite := by
   refine Set.infinite_of_forall_exists_gt fun N ↦ ?_
   by_cases hα : Irrational α
-  · -- The distances `‖k α‖` with `1 ≤ k ≤ N` are positive, so Dirichlet's theorem with a large
-    -- parameter `n` produces some `k > N`.
-    have hpos (k : ℕ) (hk : k ∈ Finset.Icc 1 N) : 0 < |k * α - round (k * α)| :=
-      abs_pos.mpr <| sub_ne_zero.mpr <|
-        (hα.natCast_mul (Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hk).1)).ne_int _
-    have hev : ∀ᶠ n : ℕ in atTop,
-        0 < n ∧ ∀ k ∈ Finset.Icc 1 N, 1 / ((n : ℝ) + 1) < |k * α - round (k * α)| :=
-      (eventually_gt_atTop 0).and <| (eventually_all_finset _).mpr fun k hk ↦
-        tendsto_one_div_add_atTop_nhds_zero_nat.eventually (gt_mem_nhds (hpos k hk))
-    obtain ⟨n, hn, hnN⟩ := hev.exists
+  · obtain ⟨n, hn, hnN⟩ := ((eventually_gt_atTop 0).and <|
+      tendsto_one_div_add_atTop_nhds_zero_nat.eventually
+        (hα.eventually_forall_lt_of_abs_mul_sub_le N)).exists
     obtain ⟨k, hk, hkn, hkα⟩ := Real.exists_nat_abs_mul_sub_round_le α hn
     refine ⟨k, ⟨hk, ?_⟩, ?_⟩
     · calc (k : ℝ) * |k * α - round (k * α)| ≤ n * (1 / (n + 1)) := by gcongr
         _ ≤ 1 := by rw [mul_one_div, div_le_one (by positivity)]; linarith
-    · by_contra hkN
-      exact (hnN k (Finset.mem_Icc.mpr ⟨hk, not_lt.mp hkN⟩)).not_ge hkα
+    · exact hnN k hk _ hkα
   · -- A rational `α = r` has `‖q α‖ = 0` at every multiple `q` of `den r`.
     obtain ⟨r, rfl⟩ := not_not.mp hα
     refine ⟨(N + 1) * r.den, ⟨Nat.mul_pos N.succ_pos r.den_pos, ?_⟩, ?_⟩
@@ -342,22 +333,5 @@ theorem _root_.Real.exists_rat_abs_sub_lt_and_den_le (ξ : ℝ) {X : ℝ} (hX : 
   rw [mul_comm (r.den : ℝ)]
   gcongr
   exact Nat.lt_floor_add_one X
-
-/-- In a linearly ordered field, distinct fractions `a/q ≠ a'/q'` with positive integer
-denominators are at distance at least `1/(q q')`, since `a q' - q a'` is a nonzero integer. -/
-theorem one_div_mul_le_abs_div_sub_div {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {a a' q q' : ℤ} (hq : 0 < q) (hq' : 0 < q')
-    (h : (a : K) / q ≠ a' / q') : 1 / ((q : K) * q') ≤ |(a : K) / q - a' / q'| := by
-  have hq0 : (0 : K) < q := by exact_mod_cast hq
-  have hq0' : (0 : K) < q' := by exact_mod_cast hq'
-  have hne : a * q' - q * a' ≠ 0 := by
-    refine fun h' => h ?_
-    rw [div_eq_div_iff hq0.ne' hq0'.ne', mul_comm (a' : K)]
-    exact_mod_cast sub_eq_zero.1 h'
-  have hone : (1 : K) ≤ |((a * q' - q * a' : ℤ) : K)| := by
-    exact_mod_cast Int.one_le_abs hne
-  push_cast at hone
-  rw [div_sub_div _ _ hq0.ne' hq0'.ne', abs_div, abs_of_pos (mul_pos hq0 hq0')]
-  exact div_le_div_of_nonneg_right hone (mul_pos hq0 hq0').le
 
 end TauCeti

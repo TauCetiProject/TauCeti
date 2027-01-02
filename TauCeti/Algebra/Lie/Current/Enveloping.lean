@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.Current.CentralExtension
 public import TauCeti.Algebra.Lie.UniversalEnveloping.CentralExtension
@@ -83,11 +84,14 @@ isomorphism of Lie algebras it is an isomorphism (`TauCeti.CurrentAlgebra.envelo
 * `TauCeti.CurrentAlgebra.envelopingι_mul_sub_mul_of_mem_orderSubmodule`: the central term vanishes
   for currents whose orders have positive sum.
 * `TauCeti.CurrentAlgebra.envelopingι_single_tmul_mul_sub_mul`: the commutator relations of the
-  modes `x ⊗ tᵐ`.
+  modes `x ⊗ tᵐ`, and `TauCeti.CurrentAlgebra.envelopingι_single_tmul_smul_smul` the exchange of two
+  modes acting on a module, if the central term vanishes.
 * `TauCeti.CurrentAlgebra.sum_Ico_sub_sum_Ico_sub_smul_envelopingι_mul_sub_mul`: weighted signed
   sums of the mode commutators `[x_l, y_{n-l}]` between `0` and `m`.
 * `TauCeti.CurrentAlgebra.envelopingAction_mul_sub_mul`: the commutator relations for the action
   of the currents on a module.
+* `TauCeti.CurrentAlgebra.envelopingι_single_tmul_smul_mem_eigenspace`: the modes of an eigenvector
+  of `ad h` shift the eigenvalues of the zeroth mode of `h`.
 * `TauCeti.CurrentAlgebra.envelopingι_injective`: over a field, the currents embed.
 
 ## References
@@ -104,7 +108,7 @@ noncomputable section
 
 open scoped LaurentSeries TensorProduct
 open LieAlgebra LieModule.Cohomology TauCeti.UniversalEnvelopingAlgebra
-open LieAlgebra.ofTwoCocycle (centralElement ofProd_symm_centralElement centralElement_mem_center
+open LieAlgebra.ofTwoCocycle (centralElement centralElement_mem_center
   centralElement_ne_zero envelopingι envelopingι_apply envelopingι_mul_sub_mul
   algHom_ext_envelopingι)
 
@@ -250,6 +254,19 @@ theorem envelopingι_single_tmul_mul_sub_mul (x y : L) (m n : ℤ) :
   congr 2
   split_ifs <;> ring
 
+/-- Two modes `xₘ` and `yₙ` with `m + n ≠ 0`, acting on a module, are exchanged at the cost of the
+mode `⁅x, y⁆ₘ₊ₙ`: the central term of the commutator relation vanishes. -/
+theorem envelopingι_single_tmul_smul_smul {M : Type*} [AddCommGroup M] [Module UK M] (x y : L)
+    {m n : ℤ} (hmn : m + n ≠ 0) (v : M) :
+    envelopingι c a (HahnSeries.single m (1 : R) ⊗ₜ[R] x) •
+        envelopingι c a (HahnSeries.single n (1 : R) ⊗ₜ[R] y) • v =
+      envelopingι c a (HahnSeries.single n (1 : R) ⊗ₜ[R] y) •
+          envelopingι c a (HahnSeries.single m (1 : R) ⊗ₜ[R] x) • v +
+        envelopingι c a (HahnSeries.single (m + n) (1 : R) ⊗ₜ[R] ⁅x, y⁆) • v := by
+  have H := congrArg (· • v) (envelopingι_single_tmul_mul_sub_mul Φ hΦ hΦs a x y m n)
+  simp only [ite_eq_right hmn, map_zero, add_zero, sub_smul, mul_smul] at H
+  rw [← H, add_sub_cancel]
+
 section CommutatorSums
 
 variable {Φ hΦ hΦs a}
@@ -281,23 +298,12 @@ end CommutatorSums
 
 variable {A : Type*} [Ring A] [Algebra R A]
 
-/-- The linear map from the extension sending `(u, z)` to `f u + a z`. -/
-private def extensionLinearMap (f : C →ₗ[R] A) : E →ₗ[R] A :=
-  (f ∘ₗ LinearMap.fst R C Z + a • (Algebra.linearMap R A ∘ₗ
-    (TrivialLieModule.equiv R C R).toLinearMap ∘ₗ LinearMap.snd R C Z)) ∘ₗ
-      (ofProdLinearEquiv c).symm.toLinearMap
-
-private theorem extensionLinearMap_ofProd (f : C →ₗ[R] A) (u : C) (z : Z) :
-    extensionLinearMap Φ hΦ hΦs a f (ofProd c (u, z)) =
-      f u + algebraMap R A (a * TrivialLieModule.equiv R C R z) := by
-  simp [extensionLinearMap, coe_ofProdLinearEquiv_symm, Algebra.smul_def]
-
 /-- The Lie algebra morphism from the extension sending `(u, z)` to `f u + a z`, for `f`
 satisfying the commutator relations. -/
 private def extensionHom (f : C →ₗ[R] A)
     (hf : ∀ u v, f u * f v - f v * f u = f ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v)) :
     E →ₗ⁅R⁆ A where
-  toLinearMap := extensionLinearMap Φ hΦ hΦs a f
+  toLinearMap := ofTwoCocycle.extendLinearMap c f (algebraMap R A a)
   map_lie' := fun {x y} ↦ by
     -- Shifting by scalars does not change commutators.
     have hshift (x y : A) (p q : R) : (x + algebraMap R A p) * (y + algebraMap R A q) -
@@ -308,9 +314,13 @@ private def extensionHom (f : C →ₗ[R] A)
     obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
     obtain ⟨⟨v, w⟩, rfl⟩ := (ofProd c).surjective y
     simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, bracket_ofTwoCocycle,
-      Equiv.symm_apply_apply, extensionLinearMap_ofProd, LieRing.of_associative_ring_bracket,
-      hshift, hf]
-    simp [trivial_lie_zero]
+      Equiv.symm_apply_apply, ofTwoCocycle.extendLinearMap_ofProd, Algebra.smul_def, ← map_mul,
+      LieRing.of_associative_ring_bracket, hshift, hf]
+    simp [trivial_lie_zero, mul_comm a]
+
+private theorem coe_extensionHom (f : C →ₗ[R] A)
+    (hf : ∀ u v, f u * f v - f v * f u = f ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v)) :
+    ⇑(extensionHom Φ hΦ hΦs a f hf) = ofTwoCocycle.extendLinearMap c f (algebraMap R A a) := rfl
 
 /-- **The universal property in terms of currents.** A linear map `f` from the currents to an
 associative algebra satisfying the commutator relations `[f u, f v] = f ⁅u, v⁆ + a Res(u dv)`
@@ -319,16 +329,15 @@ def liftOfCurrents (f : C →ₗ[R] A)
     (hf : ∀ u v, f u * f v - f v * f u = f ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v)) :
     UK →ₐ[R] A :=
   CentralQuotient.lift (extensionHom Φ hΦ hΦs a f hf) <| by
-    rw [← (ofProd c).apply_symm_apply (centralElement c), ofProd_symm_centralElement]
-    exact (extensionLinearMap_ofProd Φ hΦ hΦs a f 0 _).trans (by simp)
+    rw [coe_extensionHom, ofTwoCocycle.extendLinearMap_centralElement]
 
 /-- The lift sends the current generator of `u` to `f u`. -/
 @[simp]
 theorem liftOfCurrents_envelopingι (f : C →ₗ[R] A)
     (hf : ∀ u v, f u * f v - f v * f u = f ⁅u, v⁆ + algebraMap R A (a * residuePairing R L Φ u v))
     (u : C) : liftOfCurrents Φ hΦ hΦs a f hf (envelopingι c a u) = f u := by
-  rw [envelopingι_apply, liftOfCurrents, CentralQuotient.lift_ι]
-  exact (extensionLinearMap_ofProd Φ hΦ hΦs a f u 0).trans (by simp)
+  rw [envelopingι_apply, liftOfCurrents, CentralQuotient.lift_ι, coe_extensionHom]
+  simp
 
 end Lift
 
@@ -365,6 +374,24 @@ theorem envelopingAction_mul_sub_mul (u v : C) :
   simp only [map_sub, map_mul, map_add, AlgHom.commutes] at h
   simpa only [envelopingAction, LinearMap.coe_comp, Function.comp_apply,
     AlgHom.toLinearMap_apply, map_mul] using h
+
+variable {Φ hΦ hΦs a} in
+/-- **The modes shift the weights.** If `x` is an eigenvector of `ad h` with eigenvalue `j`, then
+every mode `xₘ` maps the `k`-eigenspace of the zeroth mode of `h` to the `(k + j)`-eigenspace. -/
+theorem envelopingι_single_tmul_smul_mem_eigenspace {h x : L} {j k : R} (hx : ⁅h, x⁆ = j • x)
+    (m : ℤ) {v : M} (hv : v ∈ (envelopingAction (M := M) Φ hΦ hΦs a
+      (HahnSeries.single 0 (1 : R) ⊗ₜ[R] h)).eigenspace k) :
+    envelopingι c a (HahnSeries.single m (1 : R) ⊗ₜ[R] x) • v ∈
+      (envelopingAction (M := M) Φ hΦ hΦs a
+        (HahnSeries.single 0 (1 : R) ⊗ₜ[R] h)).eigenspace (k + j) := by
+  rw [Module.End.mem_eigenspace_iff, envelopingAction_apply] at hv ⊢
+  have H := congrArg (· • v) (envelopingι_single_tmul_mul_sub_mul Φ hΦ hΦs a h x 0 m)
+  -- The central term is a multiple of `m`, and occurs only for `m = 0`.
+  have h0 : (if m = 0 then a * m * Φ h x else 0) = 0 := by
+    split_ifs with hm <;> simp [hm]
+  simp only [zero_add, h0, map_zero, add_zero, sub_smul, mul_smul, hv, hx,
+    TensorProduct.tmul_smul, map_smul, smul_assoc] at H
+  rw [sub_eq_iff_eq_add'.1 H, smul_comm, add_smul]
 
 end Action
 
@@ -411,6 +438,15 @@ theorem negativeEnvelopingHom_ι_negativeSingle {m : ℤ} (hm : m < 0) (x : L) :
       envelopingι c a (HahnSeries.single m (1 : R) ⊗ₜ[R] x) := by
   rw [negativeEnvelopingHom_ι, coe_negativeSingle_apply, ofTwoCocycle.proj_apply,
     Equiv.symm_apply_apply]
+
+variable {Φ hΦ hΦs a} in
+/-- `negativeEnvelopingHom` sends the generator of `negativeMode Φ hΦ hΦs n x` to the mode
+generator `x ⊗ t⁻ⁿ⁻¹`. -/
+theorem negativeEnvelopingHom_ι_negativeMode (n : ℕ) (x : L) :
+    negativeEnvelopingHom Φ hΦ hΦs a
+        (UniversalEnvelopingAlgebra.ι R (negativeMode Φ hΦ hΦs n x)) =
+      envelopingι c a (HahnSeries.single (-(n : ℤ) - 1) (1 : R) ⊗ₜ[R] x) := by
+  rw [negativeMode_apply, negativeEnvelopingHom_ι_negativeSingle]
 
 end Negative
 

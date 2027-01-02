@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.Analysis.Calculus.Deriv.Slope
+import TauCeti.Analysis.Convex.Measure
+import TauCeti.Geometry.Euclidean.Volume.Convex
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Lebesgue.OrthogonalSlices
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -29,7 +31,10 @@ set and `β t` for the volume of the ball of radius `t` in `A.directionᗮ`, thi
 For compact `K` the trace on `A` is the closed `t`-thickening of `K` inside `A`, whose measure
 tends to `μHE[k] K`. Hence the volume of the outer parallel set divided by the volume of the
 ball of radius `t` in `A.directionᗮ` tends to `μHE[k] K`: the `k`-dimensional Minkowski content
-of `K` is its `k`-dimensional Euclidean Hausdorff measure.
+of `K` is its `k`-dimensional Euclidean Hausdorff measure. The same holds for every bounded convex
+`K`, because the relative frontier of a convex set is null. For unbounded convex `K` the statement
+in real-valued measures is a convention: both sides are `0`, as `Measure.real` sends infinite
+measures to `0`.
 
 Since `K` is null in `E` when `k < n`, the right derivative at `0` of the parallel volume
 `t ↦ volume (K + t • closedBall 0 1)` follows. When `k = n - 1` it is `2 * μHE[n - 1] K`, twice
@@ -48,6 +53,8 @@ added to a base point, as in Mathlib's `IsometryEquiv.vaddConst`.
   the two product bounds.
 * `TauCeti.tendsto_volume_real_add_smul_closedBall_div`: the Minkowski content of a compact
   subset of an affine subspace is its Euclidean Hausdorff measure.
+* `Convex.tendsto_volume_real_add_smul_closedBall_div`: the same for every convex subset,
+  where `Measure.real` sends infinite measures to `0`.
 * `TauCeti.hasDerivWithinAt_volume_real_add_smul_closedBall_of_finrank_add_one_eq`: in
   codimension one the right derivative of parallel volume is twice the area.
 * `TauCeti.hasDerivWithinAt_volume_real_add_smul_closedBall_of_finrank_add_two_le`: in
@@ -186,6 +193,28 @@ theorem tendsto_volume_real_add_smul_closedBall_div {A : AffineSubspace ℝ E} {
     simpa only [measureReal_def, ENNReal.toReal_mul] using ENNReal.toReal_mono
       (ENNReal.mul_ne_top hKg.isBounded.cthickening.measure_lt_top.ne
         measure_closedBall_lt_top.ne) h
+
+/-- **Minkowski content of a convex subset of an affine subspace.** If `K` is convex and lies in an
+affine subspace `A`, the volume of `K + t • closedBall 0 1` divided by the volume of the ball of
+radius `t` in the orthogonal complement of the direction of `A` tends to the Euclidean Hausdorff
+measure of `K` in the dimension of `A` as `t → 0⁺`. For unbounded `K` both are `0`, as
+`Measure.real` sends infinite measures to `0`. -/
+theorem _root_.Convex.tendsto_volume_real_add_smul_closedBall_div {A : AffineSubspace ℝ E}
+    {K : Set E} (hKc : Convex ℝ K) (hKA : K ⊆ A) :
+    Tendsto (fun t : ℝ ↦ volume.real (K + t • closedBall (0 : E) 1) /
+        volume.real (closedBall (0 : A.directionᗮ) t))
+      (𝓝[>] 0) (𝓝 ((μHE[finrank ℝ A.direction] : Measure E).real K)) := by
+  have hball (t : ℝ) : Convex ℝ (t • closedBall (0 : E) 1) := (convex_closedBall 0 1).smul t
+  by_cases hKb : Bornology.IsBounded K
+  · -- The compact set `closure K` has the same measure and the same parallel volumes.
+    simpa only [measureReal_def, hKc.addHaar_closure_add volume (hball _),
+      hKc.euclideanHausdorffMeasure_closure] using
+      TauCeti.tendsto_volume_real_add_smul_closedBall_div hKb.isCompact_closure
+        (closure_minimal hKA A.isClosed_of_finiteDimensional)
+  · have hzero (t : ℝ) : volume.real (K + t • closedBall (0 : E) 1) = 0 :=
+      (hKc.add (hball t)).addHaar_real_eq_zero_of_not_isBounded volume fun h ↦ hKb
+        (h.subset (subset_add_left K (zero_mem_smul_set (mem_closedBall_self zero_le_one))))
+    simp [hzero, hKc.euclideanHausdorffMeasure_real_eq_zero_of_not_isBounded hKb]
 
 /-- A subset of an affine subspace of positive codimension has parallel volume `0` at radius
 `0`. -/

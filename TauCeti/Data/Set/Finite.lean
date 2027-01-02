@@ -26,14 +26,14 @@ take.
 A finite family of finite sets has its index-element pairs enumerated by some `Fin m`
 (`Set.exists_enumeration_finite_family`), and a function on a finite type factors as an injective
 enumeration of its values after a surjection (`TauCeti.exists_embedding_fin_comp_eq`).
-A map from a finite type with the same range as an injective map is injective
+If two maps from the same finite type have the same range and one is injective, so is the other
 (`Function.Injective.of_range_eq`).
 
 If only finitely many points of a set have values of `f` below some cutoff, then `f` is bounded
 below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`); the dual statement bounds `f` above
-(`Set.Finite.bddAbove_image_of_setOf_gt`). If this holds for every cutoff and for two functions
-`f` and `g`, it also holds for `f x + g y` on pairs
-(`Set.Finite.setOf_and_add_lt`).
+(`Set.Finite.bddAbove_image_of_setOf_gt`). If two functions `f` and `g` with values in a linearly
+ordered additive commutative group have only finitely many points with value below each cutoff, so
+does `f x + g y` on pairs (`Set.Finite.setOf_and_add_lt`).
 
 Finitely many upward-closed predicates on a nonempty directed preorder, each holding somewhere,
 hold together at one point (`Set.Finite.exists_forall_of_forall_exists`). A function with values in
@@ -41,7 +41,13 @@ the image under a monotone map of a finite set of such a preorder is bounded abo
 that map (`Set.Finite.exists_forall_le_of_forall_mem_image`).
 
 If two families agree with a third one at all but finitely many indices, then they agree with each
-other at all but finitely many indices (`Set.Finite.setOf_ne_trans`).
+other at all but finitely many indices (`Set.Finite.setOf_ne_trans`). Replacing finitely many
+entries of a family changes it at finitely many indices only (`Set.Finite.setOf_piecewise_ne`). The
+family with one entry `x` and identities elsewhere is the identity at all but finitely many indices
+(`Pi.finite_setOf_mulSingle_ne_one`).
+A property of the families which agree with a given one at all but finitely many indices can be
+proved by changing one value at a time, until the family becomes a fixed one
+(`Set.Finite.induction_update`).
 
 A set of integers is finite if its pullback to each residue class modulo a nonzero integer is
 finite (`Set.Finite.of_finite_residue_classes`).
@@ -112,8 +118,9 @@ theorem bddBelow_image_of_setOf_lt [LinearOrder γ] {p : α → Prop} {f : α �
   · exact (min_le_left _ _).trans (hm ⟨x, ⟨hx, hC⟩, rfl⟩)
   · exact (min_le_right _ _).trans hC
 
-/-- If `f` and `g` have only finitely many values below each cutoff on the points satisfying `p`
-and `q`, then so does `f x + g y` on the pairs `(x, y)` satisfying both. -/
+/-- If for each cutoff `C` only finitely many points `x` with `p x` have `f x < C`, and only
+finitely many points `y` with `q y` have `g y < C`, then for each `C` only finitely many pairs
+`(x, y)` with `p x` and `q y` have `f x + g y < C`. -/
 theorem setOf_and_add_lt [AddCommGroup γ] [LinearOrder γ] [IsOrderedAddMonoid γ] {p : α → Prop}
     {q : β → Prop} {f : α → γ} {g : β → γ} (hf : ∀ C, {x | p x ∧ f x < C}.Finite)
     (hg : ∀ C, {y | q y ∧ g y < C}.Finite) (C : γ) :
@@ -155,16 +162,49 @@ theorem setOf_ne_trans {δ : α → Type*} {f u v : ∀ i, δ i} (h : {i | f i �
     (h' : {i | u i ≠ v i}.Finite) : {i | f i ≠ v i}.Finite :=
   (h.union h').subset fun _ hi ↦ not_and_or.1 fun hn ↦ hi (hn.1.trans hn.2)
 
+/-- Replacing the entries of a dependent function at finitely many indices preserves agreement with
+another function outside a finite set. -/
+theorem setOf_piecewise_ne {δ : α → Type*} {f w : ∀ i, δ i} (hf : {i | f i ≠ w i}.Finite)
+    (s : Finset α) [∀ i, Decidable (i ∈ s)] (g : ∀ i, δ i) :
+    {i | s.piecewise g f i ≠ w i}.Finite :=
+  setOf_ne_trans (s.finite_toSet.subset fun _ hi ↦ by_contra fun h ↦
+    hi (s.piecewise_eq_of_notMem g f h)) hf
+
 /-- Updating a dependent function at one index preserves agreement with another
 function outside a finite set. -/
 theorem setOf_update_ne [DecidableEq α] {δ : α → Type*} {f w : ∀ i, δ i}
     (hf : {i | f i ≠ w i}.Finite) (j : α) (x : δ j) :
     {i | Function.update f j x i ≠ w i}.Finite := by
-  refine (hf.insert j).subset fun i hi ↦ ?_
-  by_cases e : i = j
-  · exact mem_insert_iff.mpr (Or.inl e)
-  · apply mem_insert_of_mem
-    simpa only [mem_ofPred_eq, Function.update_of_ne e] using hi
+  simpa only [Finset.piecewise_singleton, Function.update_self] using
+    hf.setOf_piecewise_ne {j} (Function.update f j x)
+
+/-- **Induction on the number of indices at which a dependent function differs from a fixed one**:
+if a property of the functions `f` which differ from `w` at finitely many indices holds for `f₀`,
+and holds for `f` whenever it holds after one value of `f` is replaced by that of `f₀`, then it
+holds for all `f`. -/
+theorem induction_update [DecidableEq α] {δ : α → Type*} {f₀ w : ∀ i, δ i}
+    {motive : ∀ f : ∀ i, δ i, {i | f i ≠ w i}.Finite → Prop} (hf₀ : {i | f₀ i ≠ w i}.Finite)
+    (base : motive f₀ hf₀)
+    (step : ∀ f hf j, motive (Function.update f j (f₀ j)) (setOf_update_ne hf j _) → motive f hf)
+    (f : ∀ i, δ i) (hf : {i | f i ≠ w i}.Finite) : motive f hf := by
+  have hfin : {i | f i ≠ f₀ i}.Finite := hf.setOf_ne_trans (hf₀.subset fun _ h h' ↦ h h'.symm)
+  generalize hS : hfin.toFinset = S
+  replace hS (i : α) : f i ≠ f₀ i ↔ i ∈ S := by simp [← hS]
+  clear hfin
+  induction S using Finset.induction_on generalizing f with
+  | empty =>
+    obtain rfl : f = f₀ := funext fun i ↦ by simpa using hS i
+    exact base
+  | insert j S hj ih =>
+    refine step f hf j (ih _ _ fun i ↦ ?_)
+    obtain rfl | hij := eq_or_ne i j
+    · simp [hj]
+    · simpa [hij] using hS i
+
+/-- The family `Pi.mulSingle i x` differs from the identity at finitely many indices. -/
+theorem _root_.Pi.finite_setOf_mulSingle_ne_one {ι : Type*} [DecidableEq ι] {M : ι → Type*}
+    [∀ i, One (M i)] (i : ι) (x : M i) : {j | Pi.mulSingle i x j ≠ 1}.Finite :=
+  (Set.finite_singleton i).subset fun _ hj ↦ by_contra fun h ↦ hj (Pi.mulSingle_eq_of_ne h x)
 
 /-- A set of integers is finite if its pullback along each residue-class parametrization
 `q ↦ r + N * q` modulo a nonzero integer `N` is finite. -/
@@ -215,7 +255,8 @@ theorem Set.exists_enumeration_finite_family {ι A : Type*} [Finite ι] (T : ι 
     fun i a ha ↦ ⟨e ⟨i, a, ha⟩, by simp,
       congrArg (fun x : (i : ι) × T i ↦ (x.2 : A)) (e.symm_apply_apply _)⟩⟩
 
-/-- A map from a finite type with the same range as an injective map is injective. -/
+/-- If two maps from the same finite type have the same range and one is injective, so is the
+other. -/
 theorem Function.Injective.of_range_eq {ι β : Type*} [Finite ι] {f g : ι → β}
     (hf : Function.Injective f) (h : Set.range f = Set.range g) : Function.Injective g := by
   have e : ι ≃ Set.range g :=

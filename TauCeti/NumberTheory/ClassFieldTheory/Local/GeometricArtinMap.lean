@@ -34,15 +34,19 @@ those of `artinMap K` read through inversion.
 * Its unramified coordinate is the inverse, in the multiplicatively written `ℤ̂`, of the
   normalized valuation (`unramifiedCoordinate_geometricArtinMap`). So every lift of the geometric
   Artin symbol of a uniformizer is the inverse of an arithmetic Frobenius lift
-  (`isArithFrobeniusLift_inv_of_mk_eq_geometricArtinMap_uniformizer`), and every lift of the
+  (`isArithFrobeniusLift_inv_of_mk_eq_geometricArtinMap_uniformizer`), and none is an
+  arithmetic Frobenius lift (`not_isArithFrobeniusLift_of_mk_eq_geometricArtinMap_uniformizer`), so
+  the two normalizations differ (`geometricArtinMap_ne_artinMap`). Every lift of the
   geometric Artin symbol of a unit lies in inertia
   (`mem_inertiaSubgroup_of_mk_eq_geometricArtinMap`). Conversely, if `σ⁻¹` acts on the maximal
   unramified extension as the `n`-th power of Frobenius, the class of `σ` is the geometric Artin
   symbol of an element of normalized additive valuation `n`
   (`exists_normalizedValuation_eq_and_geometricArtinMap_eq`).
 * Its finite restrictions are the inverses of the finite local Artin maps
-  (`geometricArtinMap_restrict`), it is functorial for the norm of a finite extension
-  (`geometricArtinMap_norm`), and it is natural in the local field (`geometricArtinMap_congr`).
+  (`geometricArtinMap_restrict`), so a geometric Artin symbol that fixes a finite Galois extension
+  comes from a norm (`mem_normGroup_of_mk_eq_geometricArtinMap_of_fixes`). It is functorial for
+  the norm of a finite extension (`geometricArtinMap_norm`), and it is natural in the local field
+  (`geometricArtinMap_congr`).
 
 ## Main definitions
 
@@ -132,6 +136,27 @@ theorem isArithFrobeniusLift_inv_of_mk_eq_geometricArtinMap_uniformizer {π : K�
   isArithFrobeniusLift_of_mk_eq_artinMap_uniformizer K hπ σ⁻¹ <| by
     rw [QuotientGroup.mk_inv, hσ, geometricArtinMap_apply, inv_inv]
 
+/-- **Geometric Artin symbols of uniformizers are not arithmetic Frobenius lifts.** No lift of the
+geometric Artin symbol of a uniformizer is an arithmetic Frobenius lift: its unramified coordinate
+is `zHat.gen⁻¹`, whereas that of an arithmetic Frobenius lift is `zHat.gen`. -/
+theorem not_isArithFrobeniusLift_of_mk_eq_geometricArtinMap_uniformizer {π : Kˣ}
+    (hπ : IsUniformizer K π) (σ : Field.absoluteGaloisGroup K)
+    (hσ : (σ : Field.absoluteGaloisGroupAbelianization K) = geometricArtinMap K π) :
+    ¬ IsArithFrobeniusLift K σ := by
+  rw [← unramifiedCoordinate_mk_eq_gen_iff, hσ, unramifiedCoordinate_geometricArtinMap,
+    (isUniformizer_def π).1 hπ, zHat.ofInt_ofAdd_one]
+  exact zHat.inv_gen_ne_gen
+
+/-- **The geometric and arithmetic local Artin maps differ.** They disagree at every uniformizer,
+whose arithmetic Artin symbol is the class of an arithmetic Frobenius lift
+(`isArithFrobeniusLift_of_mk_eq_artinMap_uniformizer`) and whose geometric Artin symbol is not
+(`not_isArithFrobeniusLift_of_mk_eq_geometricArtinMap_uniformizer`). -/
+theorem geometricArtinMap_ne_artinMap : geometricArtinMap K ≠ artinMap K := fun h ↦ by
+  obtain ⟨π, hπ⟩ := exists_isUniformizer K
+  obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (artinMap K π)
+  exact not_isArithFrobeniusLift_of_mk_eq_geometricArtinMap_uniformizer K hπ σ (by rw [hσ, h])
+    (isArithFrobeniusLift_of_mk_eq_artinMap_uniformizer K hπ σ hσ)
+
 /-- **Geometric Frobenius powers are geometric Artin symbols.** If `σ⁻¹ ∈ G_K` acts on the maximal
 unramified extension of `K` as the `n`-th power of its arithmetic Frobenius, the class of `σ` is
 the geometric Artin symbol of some `x ∈ Kˣ` of normalized additive valuation `n`. -/
@@ -163,6 +188,24 @@ theorem geometricArtinMap_restrict (L : Type*) [Field L] [Algebra K L] [FiniteDi
         (Group.Abelianization.of (ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K σ))) := by
   rw [artinMap_restrict K L ι x σ⁻¹ (by rw [QuotientGroup.mk_inv, hσ, geometricArtinMap_apply,
     inv_inv]), map_inv, map_inv, map_inv, ofMul_inv]
+
+/-- **A geometric Artin symbol that fixes a finite Galois extension comes from a norm.** If
+`σ ∈ Gal(AlgebraicClosure K/K)` represents the geometric Artin symbol of `x ∈ Kˣ` and fixes
+pointwise a finite Galois extension `M` of `K` inside the algebraic closure, then `x` is a norm
+from `M`. This is the geometric form of `mem_normGroup_of_mk_eq_artinMap_of_fixes`. -/
+theorem mem_normGroup_of_mk_eq_geometricArtinMap_of_fixes {x : Kˣ}
+    (σ : Field.absoluteGaloisGroup K)
+    (hσ : (σ : Field.absoluteGaloisGroupAbelianization K) = geometricArtinMap K x)
+    (M : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K M] [IsGalois K M]
+    (hσM : ∀ z : M, DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ (z : AlgebraicClosure K) = z) :
+    x ∈ normGroup K M :=
+  mem_normGroup_of_mk_eq_artinMap_of_fixes K σ⁻¹
+    (by rw [QuotientGroup.mk_inv, hσ, geometricArtinMap_apply, inv_inv]) M fun z ↦ by
+      -- An automorphism fixing a point has inverse fixing it too, as `τ⁻¹ = τ.symm`.
+      have key (τ : Gal(AlgebraicClosure K/K)) {y : AlgebraicClosure K} (h : τ y = y) :
+          τ⁻¹ y = y := by
+        rw [AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq, h]
+      exact key σ (hσM z)
 
 section Norm
 

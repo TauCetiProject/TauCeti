@@ -12,6 +12,7 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Bas
 
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Hutchinson
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 
 /-!
 # Examples of graph-directed systems
@@ -21,7 +22,7 @@ import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Hutchin
 The golden-mean system is the graph-directed system on `ℝ` with the vertices `0`, `1` and three
 edges of ratio `1/2`: the edge `0 → 0` with the map `x ↦ x/2`, the edge `0 → 1` with the map
 `x ↦ x/2 + 1/2`, and the edge `1 → 0` with the map `x ↦ x/2`. In a walk in its graph the
-vertex `1` is always followed by `0`.
+vertex `1` is always followed by `0`. The graph is strongly connected.
 
 An attractor `K` satisfies `K 0 = K 0/2 ∪ (K 1/2 + 1/2)` and `K 1 = K 0/2`. Substituting the second
 equation in the first shows that `K 0` is the attractor of the iterated function system
@@ -59,17 +60,9 @@ noncomputable def goldenMean : GraphIFS (Fin 2) (Fin 3) ℝ where
   tgt := ![0, 1, 0]
 
 /-- The iterated function system `x ↦ x/2`, `x ↦ x/4 + 1/2` on `ℝ`, with the ratios `1/2`, `1/4`. -/
-noncomputable def goldenMeanIFS : IFS (Fin 2) ℝ where
-  toFun := ![fun x ↦ x / 2, fun x ↦ x / 4 + 1 / 2]
-  ratio := ![1 / 2, 1 / 4]
-  ratio_pos i := by fin_cases i <;> simp
-  ratio_lt_one i := by
-    fin_cases i
-    · exact NNReal.half_lt_self one_ne_zero
-    · exact NNReal.coe_lt_coe.1 (by norm_num)
-  lipschitz i := by
-    refine .of_dist_le_mul fun x y ↦ le_of_eq ?_
-    fin_cases i <;> simp [Real.dist_eq, ← sub_div, abs_div] <;> ring
+noncomputable def goldenMeanIFS : IFS (Fin 2) ℝ :=
+  smulAddIFS (𝕜 := ℝ) ![1 / 2, 1 / 4] ![0, 1 / 2] (by simp [Fin.forall_fin_two])
+    (by norm_num [Fin.forall_fin_two])
 
 @[simp]
 theorem coe_goldenMean :
@@ -88,13 +81,27 @@ theorem goldenMean_src : goldenMean.src = ![0, 0, 1] :=
 theorem goldenMean_tgt : goldenMean.tgt = ![0, 1, 0] :=
   (rfl)
 
-@[simp]
-theorem coe_goldenMeanIFS : goldenMeanIFS = ![fun x : ℝ ↦ x / 2, fun x ↦ x / 4 + 1 / 2] :=
-  (rfl)
+/-- The golden-mean system is strongly connected: the vertex `0` has a loop, and there are edges
+`0 → 1` and `1 → 0`. -/
+theorem isSStronglyConnected_goldenMean : goldenMean.IsSStronglyConnected :=
+  MultiDigraph.isSStronglyConnected_iff_forall_transGen.2 <| Fin.forall_fin_two.2
+    ⟨Fin.forall_fin_two.2 ⟨.single ⟨0, by simp⟩, .single ⟨1, by simp⟩⟩,
+      Fin.forall_fin_two.2
+        ⟨.single ⟨2, by simp⟩, .tail (b := 0) (.single ⟨2, by simp⟩) ⟨1, by simp⟩⟩⟩
 
 @[simp]
-theorem goldenMeanIFS_ratio : goldenMeanIFS.ratio = ![1 / 2, 1 / 4] :=
-  (rfl)
+theorem coe_goldenMeanIFS : goldenMeanIFS = ![fun x : ℝ ↦ x / 2, fun x ↦ x / 4 + 1 / 2] := by
+  ext i x
+  fin_cases i <;> simp [goldenMeanIFS] <;> ring
+
+@[simp]
+theorem goldenMeanIFS_ratio : goldenMeanIFS.ratio = ![1 / 2, 1 / 4] := by
+  ext i
+  fin_cases i <;> simp [goldenMeanIFS]
+
+/-- The maps `x ↦ x/2`, `x ↦ x/4 + 1/2` form a similarity system. -/
+theorem isSimilarity_goldenMeanIFS : goldenMeanIFS.IsSimilarity :=
+  isSimilarity_smulAddIFS _ _ _ _
 
 /-- The golden-mean system is a similarity system. -/
 theorem isSimilarity_goldenMean : goldenMean.IsSimilarity where

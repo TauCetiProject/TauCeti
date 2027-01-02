@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Oper.Coordinate
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.FirstOrder
 import Mathlib.Algebra.CharZero.Infinite
 
 /-!
@@ -34,6 +34,7 @@ algebras.
 
 * `IsSl2Triple.operFunctionCoordChange_mul`: the composition law.
 * `IsSl2Triple.eval_operFunctionCoordChange_map`: the values of the action on functions.
+* `IsSl2Triple.evalFirstOrder_operFunctionCoordChange`: the differential of the action.
 
 ## References
 
@@ -45,7 +46,7 @@ public section
 
 noncomputable section
 
-open HahnSeries LieAlgebra Module TauCeti TauCeti.LaurentCoordinateAlgebra
+open HahnSeries LieAlgebra Module TauCeti TauCeti.LaurentCoordinateAlgebra TrivSqZeroExt
 open scoped LaurentSeries
 
 -- The coefficientwise `K`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
@@ -119,6 +120,36 @@ theorem eval_operFunctionCoordChange (φ : FormalCoordinate K) (q : ν → K⸨X
     eval q hq (t.operFunctionCoordChange hρ p φ u) =
       eval (t.operCoordinatesChange hρ p φ q) (exists_isPoleBound _) u := by
   simpa using t.eval_operFunctionCoordChange_map hρ p φ q hq u
+
+/-- **The differential of the action of formal coordinates on functions**: if `φ u` is the function
+`q ↦ u(q^φ)`, then `(φ u)(q + ε w) = u(q^φ + ε (w^φ - 0^φ))`. -/
+theorem evalFirstOrder_operFunctionCoordChange (φ : FormalCoordinate K) {S : Type*} [CommRing S]
+    [Algebra K S] (q w : ν → S⸨X⸩) (u : LaurentCoordinateAlgebra ν K) :
+    evalFirstOrder q w (exists_isPoleBound _) (exists_isPoleBound _)
+        (t.operFunctionCoordChange hρ p φ u) =
+      evalFirstOrder (t.operCoordinatesChange hρ p (FormalCoordinate.map (algebraMap K S) φ) q)
+        (t.operCoordinatesChange hρ p (FormalCoordinate.map (algebraMap K S) φ) w -
+          t.operCoordinatesChange hρ p (FormalCoordinate.map (algebraMap K S) φ) 0)
+        (exists_isPoleBound _) (exists_isPoleBound _) u := by
+  have hd (q w : ν → S⸨X⸩) :
+      (fun j ↦ (dualNumberEquiv (A := S) S).symm (inl (q j) + inr (w j))) =
+        fun j ↦ (q j).map (inlAlgHom K S S) +
+          HahnSeries.C (DualNumber.eps : DualNumber S) * (w j).map (inlAlgHom K S S) := by
+    ext j n <;> simp
+  have hφ : FormalCoordinate.map (algebraMap K (DualNumber S)) φ =
+      FormalCoordinate.map (inlAlgHom K S S : S →+* DualNumber S)
+        (FormalCoordinate.map (algebraMap K S) φ) := by
+    rw [← FormalCoordinate.map_comp, AlgHom.comp_algebraMap]
+  have h0 (j : ν) := t.map_operCoordinatesChange hρ p (inlAlgHom K S S)
+    (FormalCoordinate.map (algebraMap K S) φ) 0 j
+  rw [evalFirstOrder_eq_eval _ _ (exists_isPoleBound _), eval_operFunctionCoordChange_map,
+    evalFirstOrder_eq_eval _ _ (exists_isPoleBound _)]
+  simp only [hd, hφ, operCoordinatesChange_add_C_mul, ← map_operCoordinatesChange]
+  congr 2
+  ext1 j
+  simp only [← mapAlgHom_apply] at h0 ⊢
+  rw [Pi.sub_apply, map_sub, h0]
+  simp [Pi.zero_def]
 
 @[simp]
 theorem operFunctionCoordChange_one : t.operFunctionCoordChange hρ p 1 = .refl K _ :=

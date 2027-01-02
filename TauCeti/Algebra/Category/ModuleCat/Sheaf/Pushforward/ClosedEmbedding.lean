@@ -34,6 +34,8 @@ In the statements the ideal sheaf `N` is any ideal sheaf whose sections over `U`
   along a closed embedding is exact.
 * `TauCeti.SheafOfModules.ker_stalkMapCommRing_unit_app`: the unit `G ⟶ f_* f^* G` is surjective on
   stalks, with kernel `N_x G_x`.
+* `TauCeti.SheafOfModules.stalkPushforwardUnitEquiv`: the stalk of `f_* 𝒪_Y` at any point `x` of `X`
+  is `𝒪_{X,x} ⧸ N_x`.
 * `TauCeti.SheafOfModules.essImage_pushforward_iff`: the direct images are the `𝒪_X`-modules killed
   by `N`.
 * `TauCeti.SheafOfModules.isFinitePresentation_pushforward_of_isClosedEmbedding`: if `N` is of
@@ -244,6 +246,98 @@ theorem le_annihilator_kernel_unit_app {I : (SheafOfModules.unit (ringCatSheaf �
   exact (Submodule.mem_bot _).mp (hx ▸ Submodule.smul_mem_smul ha ht)
 
 end Kernel
+
+/-! ### The stalks of the direct image of the structure sheaf -/
+
+section StalkUnit
+
+/-- The map `𝒪_{X,x} → (f_* 𝒪_Y)_x` induced on stalks by `φ : 𝒪_X ⟶ f_* 𝒪_Y`, as an
+`𝒪_{X,x}`-linear map. -/
+def toStalkPushforwardUnit (x : X) :
+    ↑(stalk 𝒪X.obj x) →ₗ[↑(stalk 𝒪X.obj x)]
+      ↑(stalk ((pushforward φ).obj (SheafOfModules.unit (ringCatSheaf 𝒪Y))).val.presheaf x) :=
+  stalkMapCommRing (S := 𝒪X.obj) x (SheafOfModules.unitToPushforwardObjUnit φ).val ∘ₗ
+    (PresheafOfModules.unitStalkLinearEquivCommRing x 𝒪X.obj).toLinearMap
+
+/-- On germs, `𝒪_{X,x} → (f_* 𝒪_Y)_x` is given by `φ`. -/
+@[simp]
+theorem toStalkPushforwardUnit_germ (x : X) (U : Opens X) (hx : x ∈ U) (s : 𝒪X.obj.obj (op U)) :
+    toStalkPushforwardUnit φ x (germ 𝒪X.obj U x hx s) =
+      germ ((pushforward φ).obj (SheafOfModules.unit (ringCatSheaf 𝒪Y))).val.presheaf U x hx
+        (φ.hom.app (op U) s) := by
+  rw [← SheafOfModules.unitToPushforwardObjUnit_val_app_apply φ s]
+  -- `toStalkPushforwardUnit` is by definition the composite of these two maps
+  exact (congrArg _ (PresheafOfModules.unitStalkLinearEquivCommRing_germ x 𝒪X.obj U hx s)).trans
+    (PresheafOfModules.stalkMapCommRing_germ (S := 𝒪X.obj) x
+      (SheafOfModules.unitToPushforwardObjUnit φ).val U hx s)
+
+/-- The map `𝒪_{X,x} → (f_* 𝒪_Y)_x` is, up to the isomorphism `f^* 𝒪_X ≅ 𝒪_Y`, the unit
+`𝒪_X ⟶ f_* f^* 𝒪_X` on stalks. -/
+private theorem exists_toStalkPushforwardUnit_eq (x : X) :
+    ∃ e : ↑(stalk ((pushforward φ).obj ((SheafOfModules.pullback φ).obj
+        (SheafOfModules.unit (ringCatSheaf 𝒪X)))).val.presheaf x) ≃ₗ[↑(stalk 𝒪X.obj x)]
+      ↑(stalk ((pushforward φ).obj (SheafOfModules.unit (ringCatSheaf 𝒪Y))).val.presheaf x),
+      toStalkPushforwardUnit φ x = e.toLinearMap ∘ₗ stalkMapCommRing (S := 𝒪X.obj) x
+        ((pullbackPushforwardAdjunction φ).unit.app _).val ∘ₗ
+          (PresheafOfModules.unitStalkLinearEquivCommRing x 𝒪X.obj).toLinearMap := by
+  have h : SheafOfModules.unitToPushforwardObjUnit φ =
+      (pullbackPushforwardAdjunction φ).unit.app _ ≫
+        (pushforward φ).map (pullbackObjUnitIso φ).hom := by
+    rw [pullbackObjUnitIso_hom]
+    have h' := SheafOfModules.pullbackPushforwardAdjunction_homEquiv_symm_unitToPushforwardObjUnit φ
+    rw [Equiv.symm_apply_eq, Adjunction.homEquiv_unit] at h'
+    exact h'
+  refine ⟨((SheafOfModules.stalkFunctor 𝒪X x).mapIso
+    ((pushforward φ).mapIso (pullbackObjUnitIso φ))).toLinearEquiv, ?_⟩
+  rw [toStalkPushforwardUnit, h, Iso.toLinearMap_toLinearEquiv, Functor.mapIso_hom,
+    Functor.mapIso_hom]
+  -- by definition `stalkFunctor` maps a morphism to `stalkMapCommRing` of the underlying morphism
+  -- of presheaves, and the morphism of presheaves underlying a composite is the composite
+  exact congrArg (· ∘ₗ _) (PresheafOfModules.stalkMapCommRing_comp (S := 𝒪X.obj) x _ _)
+
+variable {φ} {N : (SheafOfModules.unit (ringCatSheaf 𝒪X)).Submodule}
+  (hN : ∀ (U : Opens X) (s : 𝒪X.obj.obj (op U)), s ∈ N.sections (op U) ↔ φ.hom.app (op U) s = 0)
+  (hf : Topology.IsClosedEmbedding f) (hφ : ∀ y, Function.Surjective (ringStalkMap φ y))
+
+include hf hφ in
+/-- For a closed embedding `f` with surjective maps `𝒪_{X,f(y)} → 𝒪_{Y,y}`, the map
+`𝒪_{X,x} → (f_* 𝒪_Y)_x` is surjective at every point `x` of `X`. -/
+theorem toStalkPushforwardUnit_surjective (x : X) :
+    Function.Surjective (toStalkPushforwardUnit φ x) := by
+  obtain ⟨e, he⟩ := exists_toStalkPushforwardUnit_eq φ x
+  rw [he]
+  exact e.surjective.comp ((stalkMapCommRing_unit_app_surjective hf hφ _ x).comp
+    (LinearEquiv.surjective _))
+
+include hN hf hφ in
+/-- For a closed embedding `f` with surjective maps `𝒪_{X,f(y)} → 𝒪_{Y,y}` and kernel `N`, the
+kernel of `𝒪_{X,x} → (f_* 𝒪_Y)_x` is `N_x` at every point `x` of `X`. -/
+theorem ker_toStalkPushforwardUnit (x : X) :
+    LinearMap.ker (toStalkPushforwardUnit φ x) = N.stalkIdeal x := by
+  obtain ⟨e, he⟩ := exists_toStalkPushforwardUnit_eq φ x
+  rw [he, LinearEquiv.ker_comp]
+  -- the unit is a morphism from `𝟭.obj 𝒪_X`, which is `𝒪_X` by definition but not syntactically
+  refine (LinearMap.ker_comp _ _).trans ?_
+  refine (congrArg _ (ker_stalkMapCommRing_unit_app hN hf hφ (SheafOfModules.unit _) x)).trans ?_
+  refine (Submodule.comap_equiv_eq_map_symm _ _).trans ?_
+  rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range, smul_eq_mul, Ideal.mul_top]
+
+/-- **The stalks of the structure sheaf of a closed subspace.** For a closed embedding `f` with
+surjective maps `𝒪_{X,f(y)} → 𝒪_{Y,y}` and kernel `N`, the stalk of `f_* 𝒪_Y` at any point `x` of
+`X` is `𝒪_{X,x} ⧸ N_x`. At the points outside `Y` both sides are zero. -/
+def stalkPushforwardUnitEquiv (x : X) :
+    (↑(stalk 𝒪X.obj x) ⧸ N.stalkIdeal x) ≃ₗ[↑(stalk 𝒪X.obj x)]
+      ↑(stalk ((pushforward φ).obj (SheafOfModules.unit (ringCatSheaf 𝒪Y))).val.presheaf x) :=
+  (Submodule.quotEquivOfEq _ _ (ker_toStalkPushforwardUnit hN hf hφ x).symm).trans
+    ((toStalkPushforwardUnit φ x).quotKerEquivOfSurjective
+      (toStalkPushforwardUnit_surjective hf hφ x))
+
+@[simp]
+theorem stalkPushforwardUnitEquiv_mk (x : X) (a : ↑(stalk 𝒪X.obj x)) :
+    stalkPushforwardUnitEquiv hN hf hφ x (Ideal.Quotient.mk _ a) = toStalkPushforwardUnit φ x a :=
+  (rfl)
+
+end StalkUnit
 
 /-! ### Finiteness -/
 

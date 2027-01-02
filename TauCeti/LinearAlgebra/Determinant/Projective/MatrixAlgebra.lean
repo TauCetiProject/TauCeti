@@ -38,6 +38,8 @@ the determinant polynomial `X ^ d 0 * 0 ^ d 1`, which is zero as soon as `d 1` i
 * `LinearMap.projectiveDet_lsmul_matrix`: the determinant of a matrix acting on `Q ^ m`.
 * `LinearMap.projectiveDetPoly_lsmul_pi_matrix`: the determinant polynomial of a family of elements
   of `∏ i, M_{m i}(R)` acting on `∏ i, Q i ^ m i`.
+* `LinearMap.projectiveDetPoly_eq_prod_of_linearEquiv_pi_matrix`: the determinant polynomial of a
+  family which acts in some coordinates on a module as elements of `∏ i, M_{m i}(R)`.
 * `LinearMap.projectiveDetPoly_lsmul_pi_matrix_eq_iff`: for a spanning family it determines the
   ranks of the `Q i`.
 
@@ -141,6 +143,22 @@ theorem projectiveDetPoly_lsmul_pi_matrix {d : ι → ℕ}
   congr 2
   ext1 a b
   simp [Matrix.sum_apply]
+
+/-- **The determinant polynomial in coordinates.** Let `N` be a module with coordinates
+`∏ i, Q i ^ m i`, for finite projective modules `Q i` of constant ranks `d i`, in which the family
+`φ` acts as elements `ρ k` of `∏ i, M_{m i}(A)`. The determinant polynomial of `φ` is
+`∏ i, det (∑ k, X k • ρ k i) ^ d i`. -/
+theorem projectiveDetPoly_eq_prod_of_linearEquiv_pi_matrix {N : Type*} [AddCommGroup N] [Module A N]
+    [Module.Finite A N] [Module.Projective A N] {d : ι → ℕ}
+    (hd : ∀ i p, rankAtStalk (R := A) (Q i) p = d i) (E : N ≃ₗ[A] ∀ i, m i → Q i)
+    {φ : κ → Module.End A N} {ρ : κ → ∀ i, Matrix (m i) (m i) A}
+    (h : ∀ k x, E (φ k x) = ρ k • E x) :
+    projectiveDetPoly φ =
+      ∏ i, (∑ k, (X k : MvPolynomial κ A) • (ρ k i).map C).det ^ d i := by
+  rw [projectiveDetPoly_congr E (ψ := fun k ↦ Algebra.lsmul A A (∀ i, m i → Q i) (ρ k)) h]
+  have h' := projectiveDetPoly_lsmul_pi_matrix ρ hd
+  simp only [Algebra.algebraMap_self, MvPolynomial.map_id, RingHom.coe_id, Matrix.map_id] at h'
+  exact h'
 
 /-- **The determinant condition prescribes ranks.** Let the finite family `ρ` span
 `∏ i, M_{m i}(R)`, with all `m i` nonempty. The determinant polynomial of its action on

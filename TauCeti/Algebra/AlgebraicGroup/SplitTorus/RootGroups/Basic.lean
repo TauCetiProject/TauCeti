@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
-import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
@@ -43,11 +43,20 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
   from a homomorphism of rings exactly when `b` does.
 * `TauCeti.SplitMaximalTorus.RootGroups.pointsHom_cocharacter_mul_rootPoints`: the cocharacter of a
   coweight acts on a root group through the pairing of the root with the coweight.
-* `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mul_rootPoints`: the case of a coroot.
-* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mul_opposite`: the relation between opposite root
+* `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mul_rootPoints` and
+  `TauCeti.SplitMaximalTorus.RootGroups.commutatorElement_corootPoints_rootPoints`: the case of a
+  coroot, and the commutator of a coroot and a root group.
+* `TauCeti.SplitMaximalTorus.RootGroups.conjugate_rootPoints`: conjugation by the generic point of
+  the cocharacter of `ψ` multiplies the parameter of `x_i` by the power `t ^ ⟨α_i, ψ⟩`.
+* `TauCeti.SplitMaximalTorus.RootGroups.hasOppositeRootRelation` and
+  `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mul_opposite`: the relation between opposite root
   groups, for algebras in any universe.
 * `TauCeti.SplitMaximalTorus.RootGroups.opposite_mul_rootPoints`: the same relation in the other
   order.
+* `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mem_of_range_rootPoints_le`: a group of points
+  which contains two opposite root groups contains the values of the coroot.
+* `TauCeti.SplitMaximalTorus.RootGroups.map_rootHom_reflectionPerm_comp_eq`: homomorphisms from `G`
+  which agree on `T` and `x_i` agree on `x_{-i}`.
 
 ## References
 
@@ -60,6 +69,7 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
 public section
 
 open CategoryTheory TauCeti.AdditiveGroup WithConv
+open scoped TensorProduct
 
 universe u v w
 
@@ -99,6 +109,15 @@ namespace RootGroups
 
 variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   (D : T.RootGroups P)
+
+/-- Transport of a system of root groups along an equality of split maximal tori does not change the
+root groups. -/
+@[simp]
+theorem rootHom_eqRec {T' : SplitMaximalTorus R H r} (h : T = T') (i : ι) :
+    (h ▸ D : T'.RootGroups P).rootHom i = D.rootHom i := by
+  subst h
+  rfl
+
 variable {A : Type*} [CommRing A] [Algebra R A]
 
 /-- The root group `x_i : 𝔾ₐ → G` on `A`-points. -/
@@ -149,6 +168,25 @@ theorem corootPoints_mul_rootPoints (i j : ι) (c : Aˣ) (a : A) :
       D.rootPoints i (.ofAdd (↑(c ^ P.pairing i j) * a)) * T.corootPoints P j c := by
   rw [corootPoints_def, pointsHom_cocharacter_mul_rootPoints, P.root_coroot_eq_pairing]
 
+/-- **Conjugation of a root group by a cocharacter of the torus.** If `λ` is the cocharacter of `ψ`,
+then `λ(t) x_i(a) λ(t)⁻¹ = x_i(t ^ ⟨α_i, ψ⟩ a)` over Laurent polynomials in `t`. -/
+theorem conjugate_rootPoints (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ)
+    (i : ι) (a : A) :
+    Cocharacter.conjugate A (T.coordinateMap.hom.cocharacter ψ) (D.rootPoints i (.ofAdd a)) =
+      D.rootPoints i (.ofAdd (LaurentPolynomial.T
+        (DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ) * LaurentPolynomial.C a)) := by
+  rw [rootPoints_ofAdd, rootPoints_ofAdd]
+  exact (D.hasConjugationWeight i).conjugate_mapDomain ψ a
+
+open scoped commutatorElement in
+/-- The commutator of a value of a coroot and a point of a root group:
+`[α_j^∨(c), x_i(a)] = x_i((c ^ ⟨α_i, α_j^∨⟩ - 1) a)`. -/
+theorem commutatorElement_corootPoints_rootPoints (i j : ι) (c : Aˣ) (a : A) :
+    ⁅T.corootPoints P j c, D.rootPoints i (.ofAdd a)⁆ =
+      D.rootPoints i (.ofAdd ((↑(c ^ P.pairing i j) - 1) * a)) := by
+  rw [commutatorElement_def, D.corootPoints_mul_rootPoints, mul_inv_cancel_right, sub_one_mul]
+  simp [sub_eq_add_neg]
+
 /-- The root groups are natural in the ring of values. -/
 -- Not `@[simp]`: `AlgHom.mapValue_apply` already simplifies the left-hand side.
 theorem mapValue_rootPoints {B : Type*} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B) (i : ι)
@@ -178,12 +216,12 @@ theorem rootPoints_mem_range_mapValue_iff {B : Type*} [CommRing B] [Algebra R B]
     simpa [rootPoints_ofAdd, hh, AlgHom.mapValue_apply] using this
   · exact congrArg _ (congrArg _ ha)
 
-/-- **Opposite root groups.** If `1 + ab` is a unit `c`, then
-`x_i(a) x_{-i}(b) = x_{-i}(b / c) α_i^∨(c) x_i(a / c)`. -/
-theorem rootPoints_mul_opposite (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 + a * b) :
-    D.rootPoints i (.ofAdd a) * D.rootPoints (P.reflectionPerm i i) (.ofAdd b) =
-      D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑c⁻¹ * b)) * T.corootPoints P i c *
-        D.rootPoints i (.ofAdd (↑c⁻¹ * a)) := by
+/-- **Opposite root groups satisfy the relation of `SL₂`** for points with values in every
+commutative `R`-algebra, with the coroot `α_i^∨` as cocharacter. Use
+`RootGroups.rootPoints_mul_opposite` for the equation between points. -/
+theorem hasOppositeRootRelation (i : ι) (A : Type*) [CommRing A] [Algebra R A] :
+    (D.rootHom i).hom.HasOppositeRootRelation (D.rootHom (P.reflectionPerm i i)).hom
+      (T.cocharacter P (P.coroot i)) (1 : A) := by
   -- The field of `RootGroups` concerns algebras in the universe of `R`. Apply it to the universal
   -- ring `R[U, V][(1 + UV)⁻¹]`.
   have h : (D.rootHom i).hom.HasOppositeRootRelation (D.rootHom (P.reflectionPerm i i)).hom
@@ -192,9 +230,16 @@ theorem rootPoints_mul_opposite (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 +
     rw [map_one (algebraMap R _), BialgHom.hasOppositeRootRelation_one_iff]
     intro u v p hp
     simpa only [corootPoints_def] using D.mapDomain_mul_opposite i _ u v p hp
-  have key := h.of_localizationAway (Algebra.ofId R A)
-  rw [map_one, BialgHom.hasOppositeRootRelation_one_iff] at key
-  simpa only [rootPoints_ofAdd, corootPoints_def] using key a b c hc
+  simpa only [map_one] using h.of_localizationAway (Algebra.ofId R A)
+
+/-- **Opposite root groups.** If `1 + ab` is a unit `c`, then
+`x_i(a) x_{-i}(b) = x_{-i}(b / c) α_i^∨(c) x_i(a / c)`. -/
+theorem rootPoints_mul_opposite (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 + a * b) :
+    D.rootPoints i (.ofAdd a) * D.rootPoints (P.reflectionPerm i i) (.ofAdd b) =
+      D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑c⁻¹ * b)) * T.corootPoints P i c *
+        D.rootPoints i (.ofAdd (↑c⁻¹ * a)) := by
+  simpa only [rootPoints_ofAdd, corootPoints_def] using
+    BialgHom.hasOppositeRootRelation_one_iff.mp (D.hasOppositeRootRelation i A) a b c hc
 
 /-- **Opposite root groups, in the other order.** If `1 + ab` is a unit `c`, then
 `x_{-i}(b) x_i(a) = x_i(a / c) α_i^∨(c)⁻¹ x_{-i}(b / c)`. -/
@@ -204,6 +249,51 @@ theorem opposite_mul_rootPoints (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 +
         D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑c⁻¹ * b)) := by
   have h := congrArg (·⁻¹) <| D.rootPoints_mul_opposite i (-a) (-b) c (by rw [hc]; ring)
   simpa only [mul_inv_rev, ← map_inv, ← ofAdd_neg, neg_neg, mul_neg, mul_assoc] using h
+
+/-- A group of points which contains `x_i(A)` and `x_{-i}(A)` contains the values of the coroot
+`α_i^∨`. -/
+theorem corootPoints_mem_of_range_rootPoints_le (i : ι) {K : Subgroup (WithConv (H →ₐ[R] A))}
+    (hi : (D.rootPoints (A := A) i).range ≤ K)
+    (hi' : (D.rootPoints (A := A) (P.reflectionPerm i i)).range ≤ K) (c : Aˣ) :
+    T.corootPoints P i c ∈ K := by
+  have hx (a : A) : D.rootPoints i (.ofAdd a) ∈ K := hi ⟨_, rfl⟩
+  have hy (a : A) : D.rootPoints (P.reflectionPerm i i) (.ofAdd a) ∈ K := hi' ⟨_, rfl⟩
+  have h := D.rootPoints_mul_opposite i (c - 1 : A) 1 c (by ring)
+  rw [← mul_inv_eq_iff_eq_mul, ← inv_mul_eq_iff_eq_mul] at h
+  rw [← h]
+  exact mul_mem (inv_mem (hy _)) (mul_mem (mul_mem (hx _) (hy _)) (inv_mem (hx _)))
+
+section Hom
+
+variable {S B : Type*} [CommRing S] [Algebra R S] [Semiring B] [Bialgebra S B]
+
+/-- **A homomorphism is determined on `x_{-i}` by its values on `T` and `x_i`.** If two
+homomorphisms from `G_S` to an affine monoid over `S` agree on `T_S` and on the root group `x_i`,
+then they agree on `x_{-i}`. -/
+theorem map_rootHom_reflectionPerm_comp_eq {f g : B →ₐc[S] S ⊗[R] H}
+    (hT : (Bialgebra.TensorProduct.map (.id S S) T.coordinateMap.hom).comp f =
+      (Bialgebra.TensorProduct.map (.id S S) T.coordinateMap.hom).comp g) {i : ι}
+    (hi : (Bialgebra.TensorProduct.map (.id S S) (D.rootHom i).hom).comp f =
+      (Bialgebra.TensorProduct.map (.id S S) (D.rootHom i).hom).comp g) :
+    (Bialgebra.TensorProduct.map (.id S S) (D.rootHom (P.reflectionPerm i i)).hom).comp f =
+      (Bialgebra.TensorProduct.map (.id S S) (D.rootHom (P.reflectionPerm i i)).hom).comp g := by
+  -- Write the constant `1` as the image of a unit of `S`.
+  have h₁ : (D.rootHom i).hom.HasOppositeRootRelation (D.rootHom (P.reflectionPerm i i)).hom
+      (T.cocharacter P (P.coroot i)) (algebraMap S (LaurentPolynomial S) (1 : Sˣ)) := by
+    simpa only [Units.val_one, map_one] using D.hasOppositeRootRelation i (LaurentPolynomial S)
+  have h := h₁.baseChange (S := S)
+  have hl : ((T.cocharacter P (P.coroot i)).baseChangeCocharacter S).comp f =
+      ((T.cocharacter P (P.coroot i)).baseChangeCocharacter S).comp g := by
+    rw [cocharacter_def, ← BialgHom.cocharacter_id_comp, BialgHom.baseChangeCocharacter_comp,
+      BialgHom.comp_assoc, hT, BialgHom.comp_assoc]
+  have hf := h.comp f
+  have hg := h.comp g
+  rw [hl, BialgHom.comp_assoc, hi, ← BialgHom.comp_assoc] at hf
+  have he := hf.right_unique hg
+  ext a
+  exact (gaScalarTensorBialgEquiv (k := R) (K := S)).injective (DFunLike.congr_fun he a)
+
+end Hom
 
 end RootGroups
 

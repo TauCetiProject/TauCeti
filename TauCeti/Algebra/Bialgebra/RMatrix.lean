@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Group.Units.Basic
@@ -55,6 +55,7 @@ The identity for `Δ ⊗ id` lives in `(H ⊗[k] H) ⊗[k] H` and uses these leg
 * `TauCeti.RMatrix.monodromy_mul_comul`: `R₂₁ R` commutes with every `Δ(h)`.
 * `TauCeti.RMatrix.monodromy_reverse`: the monodromy of `R₂₁⁻¹` is the inverse of that of `R`.
 * `TauCeti.RMatrix.reverse_eq_self_iff`: `R₂₁⁻¹ = R` if and only if `R` is triangular.
+* `TauCeti.RMatrix.isTriangular_iff_comm_R_eq_inv`: `R` is triangular if and only if `R₂₁ = R⁻¹`.
 
 ## References
 
@@ -313,6 +314,11 @@ theorem isTriangular_iff (r : RMatrix k H) :
     r.IsTriangular ↔ Algebra.TensorProduct.comm k H H r.R * r.R = 1 := by
   rw [isTriangular_iff_monodromy_eq_one, Units.ext_iff, coe_monodromy, Units.val_one]
 
+/-- An R-matrix `R` is triangular if and only if `R₂₁ = R⁻¹`. -/
+theorem isTriangular_iff_comm_R_eq_inv (r : RMatrix k H) :
+    r.IsTriangular ↔ Algebra.TensorProduct.comm k H H r.R = ↑r.R⁻¹ := by
+  rw [isTriangular_iff, Units.mul_eq_one_iff_eq_inv]
+
 /-- `R₂₁⁻¹` conjugates the comultiplication into the opposite comultiplication. -/
 private theorem comm_comul_mul_reverse (r : RMatrix k H) (h : H) :
     Algebra.TensorProduct.comm k H H (Bialgebra.comulAlgHom k H h) *
@@ -368,6 +374,15 @@ theorem coe_reverse_R_inv (r : RMatrix k H) :
 theorem reverse_reverse (r : RMatrix k H) : r.reverse.reverse = r := by
   ext1
   rw [Units.ext_iff, coe_reverse_R, coe_reverse_R_inv, comm_comm]
+
+/-- Reversal is injective on R-matrices. -/
+theorem reverse_injective : Function.Injective (reverse : RMatrix k H → RMatrix k H) :=
+  Function.LeftInverse.injective reverse_reverse
+
+/-- Two R-matrices are equal exactly when their reverses are. -/
+@[simp]
+theorem reverse_inj {r s : RMatrix k H} : r.reverse = s.reverse ↔ r = s :=
+  reverse_injective.eq_iff
 
 /-- The monodromy of the reverse of `R` is the inverse of the monodromy of `R`. -/
 @[simp]

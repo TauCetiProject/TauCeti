@@ -41,17 +41,6 @@ open _root_.MonoidAlgebra TauCeti.GroupAlgebraBlockExamples TauCeti.PrincipalBlo
 
 /-! ### `S₃` -/
 
-/-- The augmentation of a class sum of `𝔽₂[S₃]` is its size mod `2`: `1`, `0`, `1` on the classes
-of `1`, of the `3`-cycles and of the transpositions. -/
-theorem centerAugmentation_classSumCenter (g : S₃) :
-    centerAugmentation (ZMod 2) S₃ (classSumCenter (ConjClasses.mk g)) =
-      if g ≠ 1 ∧ g * g * g = 1 then 0 else 1 := by
-  rw [centerAugmentation_apply, classSumCenter_coe, classSum_eq_sum, map_sum]
-  simp only [of_apply, augmentation_single, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    mul_one]
-  revert g
-  decide +kernel
-
 /-- Each class sum of `𝔽₂[S₃]` acts on the block `ρ + ρ²` by `1`, `1`, `0` on the classes of `1`,
 of the `3`-cycles and of the transpositions. -/
 theorem blockTwoS₃_mul_classSumCenter (g : S₃) :
@@ -83,14 +72,12 @@ theorem exists_centerMapRingHom_blockTwoS₃_mul_classSumCenter (f : ZMod 2 →+
 `f 1 = 1` at its image. -/
 theorem centerAugmentation_centerMapRingHom_blockOneS₃ (f : ZMod 2 →+* K) :
     centerAugmentation K S₃ (centerMapRingHom S₃ f blockOneS₃) = 1 := by
-  rw [centerAugmentation_centerMapRingHom, centerAugmentation_apply, augmentation_blockOneS₃,
-    map_one]
+  rw [centerAugmentation_centerMapRingHom, centerAugmentation_blockOneS₃, map_one]
 
 /-- Over every field `K` of characteristic `2`, the image of `1 + ρ + ρ²` is a block of `K[S₃]`. -/
 theorem isBlockIdempotent_centerMapRingHom_blockOneS₃ (f : ZMod 2 →+* K) :
     IsBlockIdempotent (centerMapRingHom S₃ f blockOneS₃) :=
-  isBlockIdempotent_blockOneS₃.centerMapRingHom f
-    (by rw [centerAugmentation_apply, augmentation_blockOneS₃])
+  isBlockIdempotent_blockOneS₃.centerMapRingHom f centerAugmentation_blockOneS₃
 
 /-- Over every field `K` of characteristic `2`, the image of `ρ + ρ²` is a block of `K[S₃]`. -/
 theorem isBlockIdempotent_centerMapRingHom_blockTwoS₃ (f : ZMod 2 →+* K) :
@@ -105,8 +92,7 @@ theorem centerAugmentation_classSumCenter_of_charP [CharP K 2] (g : S₃) :
     centerAugmentation K S₃ (classSumCenter (ConjClasses.mk g)) =
       if g ≠ 1 ∧ g * g * g = 1 then 0 else 1 := by
   rw [← centerMapRingHom_classSumCenter (ZMod.castHom (dvd_refl 2) K),
-    centerAugmentation_centerMapRingHom,
-    centerAugmentation_classSumCenter]
+    centerAugmentation_centerMapRingHom, centerAugmentation_classSumCenter_s₃]
   split_ifs <;> simp
 
 /-- **The central character of `ρ + ρ²` over `K`** takes the values `1`, `1`, `0` on the class sums

@@ -133,16 +133,12 @@ theorem eLpNorm_finsetSum_smul_eq_lawNorm
 independent coefficients of that law. -/
 theorem eLpNorm_finsetSum_smul_le_of_momentBound
     {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜]
-    [BorelSpace 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [OpensMeasurableSpace 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     {μ : Measure Ω} {ν : Measure 𝕜} {a : ι → Ω → 𝕜} {p q : ℝ≥0∞} {K : ℝ≥0}
     (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ) (hb : TauCeti.MomentBound ν E q p K)
     (x : ι → E) (s : Finset ι) :
     eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) q μ ≤
       K * eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) p μ := by
-  rcases s.eq_empty_or_nonempty with rfl | ⟨i, _⟩
-  · simp
-  have := hi.isProbabilityMeasure
-  have : IsProbabilityMeasure ν := (ha i).isProbabilityMeasure_iff.1 inferInstance
   rw [hi.eLpNorm_finsetSum_smul_eq_lawNorm ha, hi.eLpNorm_finsetSum_smul_eq_lawNorm ha,
     Measure.lawNorm_def, Measure.lawNorm_def]
   exact hb.eLpNorm_sum_smul_le (fun i : s ↦ x i)

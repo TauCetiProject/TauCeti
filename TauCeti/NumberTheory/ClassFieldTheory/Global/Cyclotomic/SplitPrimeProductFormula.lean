@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.UnramifiedProductFormula
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.Unramified.ProductFormula
 import TauCeti.Data.Nat.ModEq
 import TauCeti.NumberTheory.Cyclotomic.Place.Translates
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.AboveLevel

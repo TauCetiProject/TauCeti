@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Stable
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Kernel
-import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RepresentationTheory.Symmetric.Stable.ExponentialFormula
@@ -37,8 +36,9 @@ with different eigenvalues are orthogonal. This is how the Macdonald functions `
 eigenfunctions that are triangular in the monomial symmetric functions, are shown to be orthogonal
 for a scalar product that does not mention the number of variables.
 
-The operators take values in the field of rational functions, so the results are stated for
-symmetric functions `f`, `f'` such that `f'` in `N` variables is `D_N^r f`.
+The operators take values in the field of rational functions, so the results on `D_N^r` are stated
+for symmetric functions `f`, `f'` such that `f'` in `N` variables is `D_N^r f`. The result on the
+operator `E`, which acts on the ring of symmetric functions, is stated for `E` itself.
 
 ## Main results
 
@@ -46,6 +46,9 @@ symmetric functions `f`, `f'` such that `f'` in `N` variables is `D_N^r f`.
   on the two factors of the Cauchy kernel.
 * `TauCeti.Macdonald.macdonaldHallInner_left_eq_right_of_algebraMap_eq_difference`: `D_N^r` is
   self-adjoint, `⟨D_N^r f, g⟩_(q,t) = ⟨f, D_N^r g⟩_(q,t)`, on symmetric functions of degree `n ≤ N`.
+* `TauCeti.Macdonald.isSelfAdjoint_symmetricFunctionDifference`: Macdonald's operator `E`, the
+  normalization of the `D_N^1` that does not depend on `N`, is self-adjoint on the ring of symmetric
+  functions. Here `q` may be a root of unity.
 * `TauCeti.Macdonald.macdonaldHallInner_eq_zero_of_difference_eq_mul`: eigenfunctions of `D_N^r`
   with different eigenvalues are orthogonal.
 
@@ -61,7 +64,9 @@ sum `Π` is handled as a power series whose variable `X` records the degree.
 The self-adjointness follows by the kernel criterion for adjoint maps
 `TauCeti.SymmetricFunction.rTensor_macdonaldCauchy_eq_lTensor_macdonaldCauchy_iff`, applied to the
 endomorphism of the symmetric functions of degree `n ≤ N` given by `D_N^r`: this is
-`TauCeti.Macdonald.differenceEnd`, transported along `TauCeti.stableSymmetricProjEquiv`.
+`TauCeti.Macdonald.differenceEnd`, transported along `TauCeti.stableSymmetricProjEquiv`. For `r = 1`
+it carries over to `E`, whose matrix entries and scalar products are polynomials in `q`, so it holds
+when `q` is a root of unity as well.
 
 ## References
 
@@ -426,6 +431,84 @@ theorem macdonaldHallInner_left_eq_right_of_algebraMap_eq_difference (hn : n ≤
   simp only [map_sum, map_smul, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
     TensorProduct.map_tmul, hz, ← hp]
   exact key
+
+/-- The operator `E` is self-adjoint for the `(q, t)`-scalar product in each degree, when neither
+`q` nor `t` is a root of unity. -/
+private theorem macdonaldHallInner_of_stableDifference_left_eq_right_of_pow_ne_one {q : F} {t : Fˣ}
+    (hq : ∀ k, 0 < k → q ^ k ≠ 1) (ht : ∀ k, 0 < k → (t : F) ^ k ≠ 1)
+    (f g : stableSymmetricSubmodule F n) :
+    macdonaldHallInner F q t (DirectSum.of _ n (stableDifference q t n f)) (DirectSum.of _ n g) =
+      macdonaldHallInner F q t (DirectSum.of _ n f)
+        (DirectSum.of _ n (stableDifference q t n g)) := by
+  -- `D_n^1 = t^n E + (1 + t + ⋯ + t^{n-1})` is self-adjoint in degree `n`.
+  have hD (f : stableSymmetricSubmodule F n) :
+      algebraMap _ (FractionRing (MvPolynomial (Fin n) F)) (stableSymmetricProj F n n
+        ((t : F) ^ n • stableDifference q t n f + (∑ i ∈ range n, (t : F) ^ i) • f) :
+          MvPolynomial (Fin n) F) =
+        difference q (t : F) 1 (stableSymmetricProj F n n f : MvPolynomial (Fin n) F) := by
+    simp only [difference_one_stableSymmetricProj, map_add, map_smul, Submodule.coe_add,
+      Submodule.coe_smul, Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply]
+  have h := macdonaldHallInner_left_eq_right_of_algebraMap_eq_difference le_rfl hq ht (hD f) (hD g)
+  simp only [← DirectSum.lof_eq_of F, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+    add_left_inj, smul_eq_mul] at h ⊢
+  exact mul_left_cancel₀ (pow_ne_zero n t.ne_zero) h
+
+/-- The operator `E` is self-adjoint for the `(q, t)`-scalar product in each degree, for every `q`,
+when `t` is not a root of unity. -/
+private theorem macdonaldHallInner_of_stableDifference_left_eq_right (q : F) {t : Fˣ}
+    (ht : ∀ k, 0 < k → (t : F) ^ k ≠ 1) (f g : stableSymmetricSubmodule F n) :
+    macdonaldHallInner F q t (DirectSum.of _ n (stableDifference q t n f)) (DirectSum.of _ n g) =
+      macdonaldHallInner F q t (DirectSum.of _ n f)
+        (DirectSum.of _ n (stableDifference q t n g)) := by
+  -- Both sides are values at `q` of polynomials in a variable `X`, which agree because `X` is not a
+  -- root of unity in the field of rational functions.
+  let ι : Polynomial F →+* FractionRing (Polynomial F) := algebraMap _ _
+  let ε : Polynomial F →+* F := Polynomial.evalRingHom q
+  have hι : Function.Injective ι := IsFractionRing.injective _ _
+  let T : (Polynomial F)ˣ := Units.map (Polynomial.C : F →+* _) t
+  let c (r : ℕ) : Polynomial F := (1 - Polynomial.X ^ r) * Polynomial.C (1 - (t : F) ^ r)⁻¹
+  have hc (r : ℕ) (hr : 0 < r) : (1 - (T : Polynomial F) ^ r) * c r = 1 - Polynomial.X ^ r := by
+    have h : (1 - (T : Polynomial F) ^ r) * Polynomial.C (1 - (t : F) ^ r)⁻¹ = 1 := by
+      simpa [T] using congrArg Polynomial.C (mul_inv_cancel₀ (sub_ne_zero.2 (ht r hr).symm))
+    rw [mul_left_comm, h, mul_one]
+  have hT (r : ℕ) (hr : 0 < r) : ι T ^ r ≠ 1 := by
+    rw [← map_pow, map_ne_one_iff ι hι]
+    exact fun h ↦ ht r hr (Polynomial.C_injective (by simpa [T] using h))
+  have hX (r : ℕ) (hr : 0 < r) : ι Polynomial.X ^ r ≠ 1 := by
+    rw [← map_pow, map_ne_one_iff ι hι]
+    simpa using Polynomial.X_pow_add_C_ne_one hr (0 : F)
+  have key (f g : stableSymmetricSubmodule (Polynomial F) n) :
+      weightedHallInner (Polynomial F) c (.of _ n (stableDifference Polynomial.X T n f))
+          (.of _ n g) =
+        weightedHallInner (Polynomial F) c (.of _ n f)
+          (.of _ n (stableDifference Polynomial.X T n g)) := hι <| by
+    simp only [← macdonaldHallInner_map_eq_weightedHallInner ι hc hT, map_of,
+      stableSymmetricMap_stableDifference]
+    exact macdonaldHallInner_of_stableDifference_left_eq_right_of_pow_ne_one hX (t := Units.map ι T)
+      (by simpa using hT) _ _
+  have hε : Function.Surjective ε := by simpa [ε] using Polynomial.eval_surjective q
+  obtain ⟨f, rfl⟩ := stableSymmetricMap_surjective ε hε f
+  obtain ⟨g, rfl⟩ := stableSymmetricMap_surjective ε hε g
+  have h := congrArg ε (key f g)
+  rw [← macdonaldHallInner_map_eq_weightedHallInner ε hc (by simpa [ε, T] using ht),
+    ← macdonaldHallInner_map_eq_weightedHallInner ε hc (by simpa [ε, T] using ht)] at h
+  have hεT : Units.map (ε : Polynomial F →* F) T = t := Units.ext (by simp [ε, T])
+  simpa [hεT, ε, T] using h
+
+/-- **Macdonald's operator `E` is self-adjoint for the `(q, t)`-scalar product** on the ring of
+symmetric functions, `⟨E x, y⟩_(q,t) = ⟨x, E y⟩_(q,t)`, for every `q` and every `t ≠ 0` that is not
+a root of unity. The analogue for Jack symmetric functions is
+`TauCeti.Jack.isSelfAdjoint_stableLaplaceBeltrami`. -/
+theorem isSelfAdjoint_symmetricFunctionDifference (q : F) {t : Fˣ}
+    (ht : ∀ k, 0 < k → (t : F) ^ k ≠ 1) :
+    (macdonaldHallInner F q t).IsSelfAdjoint (symmetricFunctionDifference q t) := by
+  refine LinearMap.isAdjointPair_iff_comp_eq_compl₂.2 <| DirectSum.linearMap_ext F fun n ↦
+    LinearMap.ext fun f ↦ DirectSum.linearMap_ext F fun m ↦ LinearMap.ext fun g ↦ ?_
+  simp only [LinearMap.comp_apply, LinearMap.compl₂_apply, DirectSum.lof_eq_of,
+    symmetricFunctionDifference_of]
+  obtain rfl | hmn := eq_or_ne n m
+  · exact macdonaldHallInner_of_stableDifference_left_eq_right q ht f g
+  · simp [hmn]
 
 /-- **Eigenfunctions of a difference operator with different eigenvalues are orthogonal** for the
 `(q, t)`-scalar product: here `f` and `g` are symmetric functions of degree `n` whose polynomials in

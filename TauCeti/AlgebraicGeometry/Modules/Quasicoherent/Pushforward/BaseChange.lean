@@ -48,6 +48,9 @@ If `f` is affine, the comparison is an isomorphism for arbitrary cartesian base 
   quasi-separated `f`, flat `g` and quasi-coherent `M`;
 * `AlgebraicGeometry.Scheme.Modules.isIso_pushforwardBaseChange_app_of_isAffineHom`: arbitrary
   cartesian base change for an affine morphism and a quasi-coherent module;
+* `AlgebraicGeometry.Scheme.Modules.isIso_pullbackPushforwardAdjunction_counit_app_of_mono`: the
+  counit `f^* f_* M ⟶ M` is an isomorphism for a flat quasi-compact monomorphism `f` and
+  quasi-coherent `M`;
 * `CategoryTheory.CommSq.isBaseChange_pullbackSectionsLE_of_isIso_pushforwardBaseChange`:
   in a commutative square, if `f_* M` is quasi-coherent and the base change morphism of `M` is an
   isomorphism on the sections over an affine open `W' ⊆ g⁻¹ W`, with `W` affine, then
@@ -160,6 +163,22 @@ theorem isIso_pushforwardBaseChange_app_of_isAffineHom (H : IsPullback g' f' f g
     (ConcreteCategory.isIso_iff_bijective _).mpr
       (bijective_pushforwardBaseChange_app_app_aux H M i.val.2.property i.val.1.property i.property
         (.inl (i.val.2.property.preimage f)))
+
+/-- For a flat quasi-compact monomorphism `f`, for instance the embedding of a generic fibre, the
+counit `f^* f_* M ⟶ M` is an isomorphism at every quasi-coherent `M`. -/
+theorem isIso_pullbackPushforwardAdjunction_counit_app_of_mono (f : X ⟶ S) [Mono f] [Flat f]
+    [QuasiCompact f] (M : X.Modules) [M.IsQuasicoherent] :
+    IsIso ((pullbackPushforwardAdjunction f).counit.app M) := by
+  -- This is flat base change along the cartesian square of `f` with itself, whose other two sides
+  -- are identities.
+  have H : IsPullback (𝟙 X) (𝟙 X) f f := IsKernelPair.id_of_mono f
+  have := isIso_pushforwardBaseChange_app H M
+  have := (pullbackPushforwardAdjunction (𝟙 X)).isEquivalence_right_of_isEquivalence_left
+  have h := pullback_map_pushforwardBaseChange_app_comp_counit H.toCommSq M
+  rw [← Iso.app_inv, ← IsIso.inv_comp_eq] at h
+  have : IsIso ((pullback (𝟙 X)).map ((pullbackPushforwardAdjunction f).counit.app M)) :=
+    h ▸ inferInstance
+  exact isIso_of_reflects_iso _ (pullback (𝟙 X))
 
 /-- **Base change of sections from base change of the direct image.** For a commutative square
 `g' ≫ f = f' ≫ g` let `M` be a sheaf of modules on `X` with quasi-coherent direct image `f_* M`, and

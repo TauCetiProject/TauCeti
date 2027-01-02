@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.LinearAlgebra.LinearMap.Coprod
@@ -43,6 +44,9 @@ built: properness of the action makes the slice map injective after shrinking th
   equivariant local diffeomorphism gives slices.
 * `TauCeti.exists_smul_comp_eq_of_surjective`: composing slices that meet every orbit with an
   equivariant surjection gives slices that meet every orbit.
+* `IsLocalDiffeomorph.smul_slice_refine`: moving the points of a family of slices along their
+  orbits by smooth labels `b` and reindexing them along a local diffeomorphism `φ` gives the
+  family of slices `t ↦ b t • σ (φ t)`.
 * `TauCeti.mfderiv_smul_slice_apply`: the differential `(ξ, v) ↦ ξ_M(σ s₀) + dσ v` of the slice
   map at `(1, s₀)`.
 * `TauCeti.isLocalDiffeomorphAt_smul_slice_iff`: the slice map is a local diffeomorphism at
@@ -159,6 +163,36 @@ theorem exists_smul_comp_eq_of_surjective {N : Type*} [MulAction G N] {e : M →
   obtain ⟨m, rfl⟩ := hsurj n
   obtain ⟨g, s, rfl⟩ := hcov m
   exact ⟨g, s, (heG g (σ s)).symm⟩
+
+/-- **A refinement of a family of slices is a family of slices.** If the slice map
+`(h, s) ↦ h • σ s` is a `C^n` local diffeomorphism, `φ` is a `C^n` local diffeomorphism, `b` is
+`C^n` and `b t • σ (φ t) = τ t`, then the slice map `(h, t) ↦ h • τ t` is a `C^n` local
+diffeomorphism. -/
+theorem _root_.IsLocalDiffeomorph.smul_slice_refine {n : ℕ∞ω} [LieGroup I n G]
+    {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace 𝕜 F'']
+    {K'' : Type*} [TopologicalSpace K''] {J'' : ModelWithCorners 𝕜 F'' K''}
+    {T : Type*} [TopologicalSpace T] [ChartedSpace K'' T] {τ : T → M} {φ : T → S} {b : T → G}
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × S ↦ p.1 • σ p.2)
+    (hφ : IsLocalDiffeomorph J'' J n φ) (hb : ContMDiff J'' I n b)
+    (h : ∀ t, b t • σ (φ t) = τ t) :
+    IsLocalDiffeomorph (I.prod J'') I' n fun p : G × T ↦ p.1 • τ p.2 := by
+  -- The shear `(h, t) ↦ (h * b t, t)` of `G × T`.
+  let e : (G × T) ≃ₘ^n⟮I.prod J'', I.prod J''⟯ (G × T) :=
+    { toFun := fun p ↦ (p.1 * b p.2, p.2)
+      invFun := fun p ↦ (p.1 * (b p.2)⁻¹, p.2)
+      left_inv := fun p ↦ by simp
+      right_inv := fun p ↦ by simp
+      contMDiff_toFun := (contMDiff_fst.mul (hb.comp contMDiff_snd)).prodMk contMDiff_snd
+      contMDiff_invFun := (contMDiff_fst.mul
+        ((contMDiff_inv I n).comp (hb.comp contMDiff_snd))).prodMk contMDiff_snd }
+  have he (p : G × T) : e p = (p.1 * b p.2, p.2) := rfl
+  have hcomp : (fun p : G × T ↦ p.1 • τ p.2) =
+      (fun p : G × S ↦ p.1 • σ p.2) ∘ Prod.map id φ ∘ e := by
+    funext p
+    simp [he, mul_smul, h]
+  rw [hcomp]
+  have hid := (Diffeomorph.refl I G n).isLocalDiffeomorph.prodMap hφ
+  exact fun p ↦ ((e.isLocalDiffeomorph p).comp (hg := hid (e p))).comp (hg := hΦ _)
 
 /-- **Slice maps are differentiable.** If `σ` is differentiable at `s₀`, then the slice map
 `(h, s) ↦ h • σ s` is differentiable at `(g, s₀)` for every `g`. -/

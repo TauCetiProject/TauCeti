@@ -8,6 +8,7 @@ module
 public import TauCeti.SecondOrderArithmetic.Coding.Divisibility
 public import TauCeti.SecondOrderArithmetic.Coding.Pairing
 import TauCeti.ModelTheory.Semantics
+import TauCeti.SecondOrderArithmetic.Subsystems.Induction
 
 /-!
 # Gödel's `β`-coding of finite sets in models of `RCA₀`
@@ -38,6 +39,8 @@ admitting a `β`-representative is a coded set (`L2.exists_codedSet_of_represent
 
 * `TauCeti.SecondOrderArithmetic.L2.BetaMem` and `L2.betaMemFormula`: `β`-membership predicate and
   its `Σ⁰₀` formula.
+* `TauCeti.SecondOrderArithmetic.L2.BetaCodeMem` and `L2.betaCodeMemFormula`: membership in a
+  `β`-code `c = (k, (m, n))` and its `Σ⁰₀` formula.
 * `TauCeti.SecondOrderArithmetic.L2.RepresentsFiniteSet` and `L2.CodesFiniteSet`:
   representatives and `<`-minimal (canonical) codes of bounded sets.
 * `TauCeti.SecondOrderArithmetic.L2.IsCanonBeta` and `L2.isCanonBetaFormula`: bounded
@@ -45,9 +48,13 @@ admitting a `β`-representative is a coded set (`L2.exists_codedSet_of_represent
 
 ## Main results
 
+* `TauCeti.SecondOrderArithmetic.L2.left_lt_of_betaMem_pair` and
+  `L2.right_lt_of_betaMem_pair`: coordinate bounds for pairs in a `β`-coded set.
 * `TauCeti.SecondOrderArithmetic.L2.exists_representsFiniteSet_of_isSigma00` and
   `L2.exists_representsFiniteSet`: every bounded `Σ⁰₀`-definable subset (and in particular every
   bounded coded set) in a model of `basicAxioms` and `Σ⁰₁` induction has a `β`-representative.
+* `TauCeti.SecondOrderArithmetic.L2.exists_representsFiniteSet_insert_pairRestrict`: extending a
+  pair-restricted `β`-set by a new element yields a `β`-representative.
 * `TauCeti.SecondOrderArithmetic.L2.existsUnique_codesFiniteSet_of_representsFiniteSet` and
   `L2.existsUnique_codesFiniteSet`: every set with a `β`-representative has a unique least
   `β`-code under `basicAxioms` and `Σ⁰₀` induction, yielding unique least codes for bounded
@@ -160,7 +167,169 @@ theorem betaMemFormula_def {α : Type u'} {β : Type v'} {n s : ℕ} (k m nr i :
         (nr.realize (Sum.elim v xs)) (i.realize (Sum.elim v xs)) := by
   simp [betaMemFormula_def, betaMem_def, realize_dvdFormula hB hI]
 
+/-- The first coordinate of any pair in a `β`-coded set `(k, m, n)` lies strictly below `k`. -/
+theorem left_lt_of_betaMem_pair {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) {k m n i j : N}
+    (hb : BetaMem k m n (pair i j)) : lt i k :=
+  lt_of_le_of_lt hB hI (left_le_pair hB hI i j) ((betaMem_def _ _ _ _).mp hb).1
+
+/-- The second coordinate of any pair in a `β`-coded set `(k, m, n)` lies strictly below `k`. -/
+theorem right_lt_of_betaMem_pair {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) {k m n i j : N}
+    (hb : BetaMem k m n (pair i j)) : lt j k :=
+  lt_of_le_of_lt hB hI (right_le_pair hB hI i j) ((betaMem_def _ _ _ _).mp hb).1
+
+/-! ### Membership in a `β`-code -/
+
+/-- Membership predicate `i ∈ c` for a numeric `β`-code `c = (k, (m, n))`. -/
+def BetaCodeMem {N : Type w} [L2.Structure N] (c i : N) : Prop :=
+  ∃ k m n : N, c = pair k (pair m n) ∧ BetaMem k m n i
+
+theorem betaCodeMem_def {N : Type w} [L2.Structure N] (c i : N) :
+    BetaCodeMem c i ↔ ∃ k m n : N, c = pair k (pair m n) ∧ BetaMem k m n i :=
+  (Iff.rfl)
+
+/-- For a nested pair `c = (k, (m, n))`, `BetaCodeMem` agrees with `BetaMem`. -/
+theorem betaCodeMem_pair_iff {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) {k m n i : N} :
+    BetaCodeMem (pair k (pair m n)) i ↔ BetaMem k m n i := by
+  constructor
+  · rintro ⟨k', m', n', hc, hb⟩
+    obtain ⟨rfl, hp⟩ := (pair_inj hB hI).mp hc
+    obtain ⟨rfl, rfl⟩ := (pair_inj hB hI).mp hp
+    exact hb
+  · intro hb
+    exact ⟨k, m, n, rfl, hb⟩
+
+/-- Bounded `Σ⁰₀` formula expressing `L2.BetaCodeMem c i`. -/
+def betaCodeMemFormula {α : Type u'} {β : Type v'} {n s : ℕ}
+    (c i : L2.Term (α ⊕ Fin n)) : SecondOrder.BoundedFormula L2 α β n s :=
+  exLtN (c + 1)
+    (exLtN (c.liftAt 1 n + 1)
+      (exLtN (c.liftAt 2 n + 1)
+        ((c.liftAt 3 n =' pairTerm (&(Fin.last n).castSucc.castSucc)
+            (pairTerm (&(Fin.last (n + 1)).castSucc) (&(Fin.last (n + 2))))) ⊓
+          betaMemFormula (&(Fin.last n).castSucc.castSucc)
+            (&(Fin.last (n + 1)).castSucc) (&(Fin.last (n + 2))) (i.liftAt 3 n))))
+
+theorem betaCodeMemFormula_def {α : Type u'} {β : Type v'} {n s : ℕ}
+    (c i : L2.Term (α ⊕ Fin n)) :
+    (betaCodeMemFormula (β := β) (s := s) c i) =
+      exLtN (c + 1)
+        (exLtN (c.liftAt 1 n + 1)
+          (exLtN (c.liftAt 2 n + 1)
+            ((c.liftAt 3 n =' pairTerm (&(Fin.last n).castSucc.castSucc)
+                (pairTerm (&(Fin.last (n + 1)).castSucc) (&(Fin.last (n + 2))))) ⊓
+              betaMemFormula (&(Fin.last n).castSucc.castSucc)
+                (&(Fin.last (n + 1)).castSucc) (&(Fin.last (n + 2))) (i.liftAt 3 n)))) :=
+  (rfl)
+
+/-- Free number-variable substitution commutes with `betaCodeMemFormula`. -/
+@[simp] theorem subst_betaCodeMemFormula {α : Type u'} {α' : Type u''} {β : Type v'} {n s : ℕ}
+    (σ : α → L2.Term α') (c i : L2.Term (α ⊕ Fin n)) :
+    (betaCodeMemFormula c i : SecondOrder.BoundedFormula L2 α β n s).subst σ =
+      betaCodeMemFormula (c.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
+        (i.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr))) := by
+  simp [betaCodeMemFormula_def, term_one_def, term_add_def, Term.subst_liftAt]
+
+/-- Bound number-variable substitution commutes with `betaCodeMemFormula`. -/
+@[simp] theorem substBoundN_betaCodeMemFormula {α : Type u'} {β : Type v'} {m' n s : ℕ}
+    (σ : Fin m' → L2.Term (α ⊕ Fin n)) (c i : L2.Term (α ⊕ Fin m')) :
+    (betaCodeMemFormula c i : SecondOrder.BoundedFormula L2 α β m' s).substBoundN σ =
+      betaCodeMemFormula (c.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
+        (i.subst (Sum.elim (Term.var ∘ Sum.inl) σ)) := by
+  simp [betaCodeMemFormula_def, term_one_def, term_add_def, Term.liftAt_add_one 2,
+    Term.liftAt_add_one 1, Term.subst_liftAt_one_self_liftSubst]
+
+/-- Relabelling free variables commutes with `betaCodeMemFormula`. -/
+@[simp] theorem relabel_betaCodeMemFormula {α : Type u'} {α' : Type u''} {β : Type v'}
+    {β' : Type v''} {n s : ℕ} (f : α → α') (g : β → β') (c i : L2.Term (α ⊕ Fin n)) :
+    (betaCodeMemFormula c i : SecondOrder.BoundedFormula L2 α β n s).relabel f g =
+      betaCodeMemFormula (c.relabel (Sum.map f id)) (i.relabel (Sum.map f id)) := by
+  simp only [betaCodeMemFormula_def, relabel_exLtN, SecondOrder.BoundedFormula.relabel_inf,
+    SecondOrder.BoundedFormula.relabel_equal, relabel_betaMemFormula,
+    term_one_def, term_add_def, Term.relabel_eq_subst, Term.subst_functions_apply₂,
+    Term.subst_constants, Term.subst, Function.comp_apply, Sum.map_inr, id_eq]
+  simp only [← Term.relabel_eq_subst, relabel_pairTerm]
+  rw [Term.relabel_liftAt 1 n f c, Term.relabel_liftAt 2 n f c,
+    Term.relabel_liftAt 3 n f c, Term.relabel_liftAt 3 n f i]
+  simp only [Term.relabel, Sum.map_inr, id_eq]
+
+/-- Renaming bound set variables leaves `betaCodeMemFormula` unchanged. -/
+@[simp] theorem renameS_betaCodeMemFormula {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (c i : L2.Term (α ⊕ Fin n)) :
+    (betaCodeMemFormula c i : SecondOrder.BoundedFormula L2 α β n s).renameS τ =
+      betaCodeMemFormula c i := by
+  simp [betaCodeMemFormula_def]
+
+/-- `betaCodeMemFormula` is a `Σ⁰₀` formula. -/
+@[simp] theorem isSigma00_betaCodeMemFormula {α : Type u'} {β : Type v'} {n s : ℕ}
+    (c i : L2.Term (α ⊕ Fin n)) :
+    (betaCodeMemFormula (β := β) (s := s) c i).IsSigma00 := by
+  rw [betaCodeMemFormula_def]
+  simp
+
+/-- `betaCodeMemFormula` realizes `L2.BetaCodeMem` in any model of `basicAxioms` and `Σ⁰₀`
+induction. -/
+@[simp] theorem realize_betaCodeMemFormula {α : Type u'} {β : Type v'} {N : Type w}
+    [L2.Structure N] {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
+    (c i : L2.Term (α ⊕ Fin n)) :
+    (betaCodeMemFormula c i).Realize M v xs V Xs ↔
+      BetaCodeMem (c.realize (Sum.elim v xs)) (i.realize (Sum.elim v xs)) := by
+  simp only [betaCodeMemFormula_def, betaCodeMem_def, realize_exLtN,
+    SecondOrder.BoundedFormula.realize_inf, SecondOrder.BoundedFormula.realize_equal,
+    realize_pairTerm, realize_betaMemFormula hB hI, realize_add, realize_one,
+    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+    Fin.snoc_last, Fin.snoc_castSucc,
+    Term.realize_liftAt_self (k := 1), Term.realize_liftAt_self (k := 2),
+    Term.realize_liftAt_self (k := 3),
+    Fin.snoc_comp_castAdd (m := 2), Fin.snoc_comp_castAdd (m := 1),
+    Fin.snoc_comp_castAdd (m := 0), Fin.castAdd_zero, Fin.cast_refl, Function.comp_id]
+  constructor
+  · rintro ⟨k, -, m, -, nr, -, hc, hb⟩
+    exact ⟨k, m, nr, hc, hb⟩
+  · rintro ⟨k, m, nr, hc, hb⟩
+    obtain ⟨hk, hm, hnr⟩ := lt_add_one_of_eq_pair_pair hB hI hc
+    exact ⟨k, hk, m, hm, nr, hnr, hc, hb⟩
+
+end TauCeti.SecondOrderArithmetic.L2
+
 /-! ### Bounded sets, representatives, and canonical codes -/
+
+namespace TauCeti.SecondOrder.CodedSet
+
+open TauCeti.SecondOrderArithmetic
+open scoped TauCeti.SecondOrder
+
+variable {N : Type w} [L2.Structure N] {M : Model N}
+
+/-- Internal infinitude means having elements above every number of the model. A bounded
+initial segment of a nonstandard model can still be infinite as an ambient set. -/
+protected def Infinite (X : CodedSet M) : Prop :=
+  ∀ a : N, ∃ x ∈ X, L2.lt a x
+
+theorem infinite_def (X : CodedSet M) : X.Infinite ↔ ∀ a : N, ∃ x ∈ X, L2.lt a x :=
+  (Iff.rfl)
+
+/-- Internal infinitude is the negation of the bound used in finite-set coding. -/
+theorem infinite_iff_not_bounded (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    (X : CodedSet M) : X.Infinite ↔ ¬ Set.Bounded L2.lt (X : Set N) := by
+  rw [infinite_def, Set.not_bounded_iff]
+  constructor
+  · intro h a
+    obtain ⟨x, hx, ha⟩ := h a
+    exact ⟨x, hx, L2.lt_asymm hB hI ha⟩
+  · intro h a
+    obtain ⟨x, hx, ha⟩ := h (L2.add a L2.one)
+    exact ⟨x, hx, (L2.add_one_le_iff hB hI).mp ((L2.not_lt hB hI).mp ha)⟩
+
+end TauCeti.SecondOrder.CodedSet
+
+namespace TauCeti.SecondOrderArithmetic.L2
+
+open TauCeti.SecondOrder FirstOrder.Language
+open scoped FirstOrder TauCeti.SecondOrder
 
 /-- The set encoded by any `β`-triple `(k, m, n)` is bounded by `k`. -/
 theorem bounded_lt_setOf_betaMem {N : Type w} [L2.Structure N] (k m n : N) :
@@ -182,16 +351,21 @@ theorem RepresentsFiniteSet.bounded_lt {N : Type w} [L2.Structure N] {c : N} {X 
   obtain ⟨k, m, n, -, hmem⟩ := h
   exact ⟨k, fun i hi => ((hmem i).mp hi).1⟩
 
+/-- Membership in a set represented by a `β`-code `c` agrees with `BetaCodeMem c` in any model
+of `basicAxioms` and `Σ⁰₀` induction. -/
+theorem RepresentsFiniteSet.mem_iff_betaCodeMem {N : Type w} [L2.Structure N]
+    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {c : N} {X : Set N} (h : RepresentsFiniteSet c X) {i : N} :
+    i ∈ X ↔ BetaCodeMem c i := by
+  obtain ⟨k, m, n, rfl, hmem⟩ := h
+  exact (hmem i).trans (betaCodeMem_pair_iff hB hI).symm
+
 /-- A `β`-code represents at most one set in any model of `basicAxioms` and `Σ⁰₀` induction. -/
 theorem RepresentsFiniteSet.eq_of_representsFiniteSet {N : Type w} [L2.Structure N]
     {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     {c : N} {X Y : Set N} (hX : RepresentsFiniteSet c X) (hY : RepresentsFiniteSet c Y) :
-    X = Y := by
-  obtain ⟨k₁, m₁, n₁, hc₁, hmem₁⟩ := hX
-  obtain ⟨k₂, m₂, n₂, hc₂, hmem₂⟩ := hY
-  obtain ⟨rfl, hp⟩ := (pair_inj hB hI).mp (hc₁.symm.trans hc₂)
-  obtain ⟨rfl, rfl⟩ := (pair_inj hB hI).mp hp
-  exact Set.ext fun i => (hmem₁ i).trans (hmem₂ i).symm
+    X = Y :=
+  Set.ext fun _ => (hX.mem_iff_betaCodeMem hB hI).trans (hY.mem_iff_betaCodeMem hB hI).symm
 
 /-- The initial segment `{i | i < k}` is represented by `(k, (m, 0))` for any `m` in any model
 of `basicAxioms`. -/
@@ -541,8 +715,8 @@ theorem existsUnique_codesFiniteSet_of_representsFiniteSet (hB : M ⊨ basicAxio
       obtain ⟨hkl, hml, hnl⟩ := lt_add_one_of_eq_pair_pair hB hI0 hc
       exact ⟨k, hkl, m, hml, n, hnl, hc, fun i _ => (hX i).symm.trans (hmem i)⟩
   obtain ⟨c, hc, hmin⟩ :=
-    exists_least_of_models_sigma0kInd_zero hB hI0 ψ (by simp [ψ]) ![k₀, m₀, n₀] Fin.elim0 hψ
-      ⟨c₀, hc₀'⟩
+    exists_least_of_models_sigma0kInd hB hI0 ψ (.of_isSigma00 (by simp [ψ]))
+      ![k₀, m₀, n₀] Fin.elim0 hψ ⟨c₀, hc₀'⟩
   exact ⟨c, ⟨hc, hmin⟩, fun c' hc' => CodesFiniteSet.unique hB hI0 hc' ⟨hc, hmin⟩⟩
 
 /-- Every bounded coded set in a model of `basicAxioms` and `Σ⁰₁` induction has a unique
@@ -584,6 +758,43 @@ theorem exists_codedSet_of_representsFiniteSet (hB : M ⊨ basicAxioms) (hI : M 
   obtain ⟨k, m, n, -, hmem⟩ := hc
   obtain ⟨Y, hY⟩ := exists_codedSet_betaMem hB hI hCA k m n
   exact ⟨Y, fun i => (hY i).trans (hmem i).symm⟩
+
+/-- Given a `β`-triple `(k, m, n)`, a bound `r`, and an element `p₀`, there is a
+`β`-representative for the set obtained by keeping all pairs `(i, y)` with `i < r` from
+`BetaMem k m n` and inserting `p₀`. -/
+theorem exists_representsFiniteSet_insert_pairRestrict (hB : M ⊨ basicAxioms)
+    (hI : M ⊨ sigma0kInd 1) (hCA : M ⊨ sigma0kCA 0) (k m n r p₀ : N) :
+    ∃ c : N, RepresentsFiniteSet c
+      {p : N | (BetaMem k m n p ∧ ∃ i y : N, lt i r ∧ p = pair i y) ∨ p = p₀} := by
+  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
+  let φ : BareFormula L2 6 0 :=
+    (betaMemFormula (&0) (&1) (&2) (&5) ⊓
+      exLtN (&3) (exLtN (&0) (&5 =' pairTerm (&6) (&7)))) ⊔ (&5 =' &4)
+  have hφ : φ.IsSigma0 0 := .of_isSigma00 (by simp [φ])
+  obtain ⟨S, hS⟩ := (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 5 0 φ hφ)
+    ![k, m, n, r, p₀] Fin.elim0
+  have hmem : ∀ p : N, p ∈ S ↔
+      (BetaMem k m n p ∧ ∃ i y : N, lt i r ∧ p = pair i y) ∨ p = p₀ := fun p => by
+    have hp := hS p
+    simp only [φ, BareFormula.Realize, SecondOrder.BoundedFormula.realize_sup,
+      SecondOrder.BoundedFormula.realize_inf, realize_betaMemFormula hB hI0, realize_exLtN,
+      SecondOrder.BoundedFormula.realize_equal, realize_pairTerm,
+      FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr] at hp
+    rw [hp]
+    refine or_congr_left (and_congr_right fun hb => ?_)
+    constructor
+    · rintro ⟨i, hi, y, -, heq⟩
+      exact ⟨i, y, hi, heq⟩
+    · rintro ⟨i, y, hi, heq⟩
+      exact ⟨i, hi, y, right_lt_of_betaMem_pair hB hI0 (heq ▸ hb), heq⟩
+  have hSbd : Set.Bounded lt (S : Set N) := ⟨add k (add p₀ one), fun p hp => by
+    rcases (hmem p).mp hp with ⟨hb, _⟩ | rfl
+    · exact lt_of_lt_of_le hB hI0 ((betaMem_def _ _ _ _).mp hb).1 (le_add_right hB hI0 _ _)
+    · exact lt_of_lt_of_le hB hI0 (lt_add_one hB _) (le_add_left hB hI0 _ _)⟩
+  obtain ⟨c, hc⟩ := exists_representsFiniteSet hB hI S hSbd
+  have hSeq : (S : Set N) =
+      {p : N | (BetaMem k m n p ∧ ∃ i y : N, lt i r ∧ p = pair i y) ∨ p = p₀} := Set.ext hmem
+  exact ⟨c, hSeq ▸ hc⟩
 
 end Coding
 

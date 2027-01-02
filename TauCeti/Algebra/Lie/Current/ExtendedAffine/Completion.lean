@@ -17,6 +17,8 @@ the **completed extended enveloping algebra** `Û' = lim_n U' / I'_n`
 (`TauCeti.CurrentAlgebra.ExtendedCompletedEnveloping`), the closed uniform embedding `Û →ₐ[R] Û'`
 (`TauCeti.CurrentAlgebra.completedToExtended`), the completed degree element `d̂ ∈ Û'` and its
 coordinates `completedDegreeCoeff`, functoriality, and `extendedLevelCompletedEnvelopingEquiv`.
+`Û'` acts on the smooth `U'`-modules by `TauCeti.ModuleTower.limSmul`, extending the action of `U'`
+(`TauCeti.CurrentAlgebra.limSmul_toExtendedCompletedEnveloping`).
 
 ## References
 
@@ -97,6 +99,20 @@ theorem limπ_toExtendedCompletedEnveloping (n : ℕ) (b : UK') :
     (eTower).limπ n (ι' b) = ModuleTower.quotientsπ _ eAnti n b := by
   rw [coe_toExtendedCompletedEnveloping, ← LinearMap.comp_apply,
     ModuleTower.limπ_comp_toLimQuotients]
+
+section Action
+
+variable {Φ hΦ hΦs a} {M : ModuleCat (CentralQuotient R (toExtendedResidueExtension Φ hΦ hΦs
+    (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs))) a)}
+  (hM : smoothModules (fun n : ℕ ↦ extendedOrderLeftIdeal Φ hΦ hΦs a n) M)
+
+/-- On a smooth module, the image in `Û'` of an element of `U'` acts as that element. -/
+theorem limSmul_toExtendedCompletedEnveloping (b : UK') (m : M) :
+    ModuleTower.limSmul hM (ι' b) m = b • m := by
+  rw [coe_toExtendedCompletedEnveloping]
+  exact ModuleTower.limSmul_toLimQuotients hM b m
+
+end Action
 
 /-- **The kernel of the stage projection** `Û' → U' / I'_n`, an open and closed left ideal. -/
 def completedExtendedOrderLeftIdeal (n : ℕ) : Submodule Û' Û' :=
@@ -199,8 +215,7 @@ theorem mul_completedDegreeElement_mem_completedExtendedOrderLeftIdeal {n : ℕ}
     (hw : w ∈ Î' n) : w * d̂ ∈ Î' n := by
   rw [mem_completedExtendedOrderLeftIdeal] at hw ⊢
   rw [extendedLimπ_mul, completedDegreeElement_def, limπ_toExtendedCompletedEnveloping,
-    ModuleTower.limSmul_quotientsπ
-      (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) (m := n)
+    ModuleTower.limSmul_quotientsπ _ (m := n)
       (fun _ hc' ↦ mul_ι_degreeElement_mem_extendedOrderLeftIdeal hc') (b := 0)
       (by rw [map_zero, hw]), zero_mul, map_zero]
 
@@ -322,9 +337,9 @@ theorem mem_completedExtendedOrderLeftIdeal_iff_forall_completedDegreeCoeff {n :
     LinearEquiv.map_eq_zero_iff, zero_apply]
 
 theorem ext_completedDegreeCoeff {w₁ w₂ : Û'} (h : ∀ j, coeff̂ j w₁ = coeff̂ j w₂) : w₁ = w₂ := by
-  rw [← sub_eq_zero]; refine ModuleTower.lim_ext _ fun n ↦ ?_
-  rw [map_zero, ← mem_completedExtendedOrderLeftIdeal,
-    mem_completedExtendedOrderLeftIdeal_iff_forall_completedDegreeCoeff]
+  refine ModuleTower.eq_of_forall_sub_mem_limLeftIdeal
+    (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) fun n ↦
+      mem_completedExtendedOrderLeftIdeal_iff_forall_completedDegreeCoeff.2 ?_
   intro j; rw [map_sub, h j, sub_self]; exact zero_mem _
 
 theorem continuous_completedDegreeCoeff (j : ℕ) : Continuous (coeff̂ j) :=

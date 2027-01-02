@@ -8,16 +8,23 @@ module
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.LinearAlgebra.Matrix.CharP
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+import TauCeti.GroupTheory.PGroup.Basic
 
 /-!
-# Upper-unitriangular groups in prime characteristic
+# Unitriangular groups as `p`-groups
 
 Let `R` be a ring of prime characteristic `p` and `m` a finite linearly ordered index type. For an
 upper-unitriangular matrix `M`, the matrix `M - 1` is strictly upper triangular, so its
 `Fintype.card m`th power vanishes; since `1` commutes with `M - 1`, the Frobenius identity then
 gives `M ^ p ^ Fintype.card m = 1`. Hence the upper-unitriangular group
 `TauCeti.upperUnitriangularGroup m R` is a `p`-group.
+
+For a ranking of the indices in a linear order and a block unitriangular matrix `M`, the matrix
+`M - 1` is still nilpotent. If `p` is nilpotent in `R`, for instance for `R = ℤ/p²ℤ`, a group of
+block unitriangular matrices is therefore a `p`-group
+(`TauCeti.isPGroup_of_forall_blockUnitriangular`). Over a commutative ring this applies to the block
+unitriangular group `TauCeti.unitriangularSubgroup b R` (`TauCeti.isPGroup_unitriangularSubgroup`).
 -/
 
 public section
@@ -52,5 +59,31 @@ theorem isPGroup_upperUnitriangularGroup [Ring R] {p : ℕ} [Fact p.Prime] [Char
   ⟨Fintype.card m, Subtype.ext (Units.ext (by
     rw [Subgroup.coe_pow, Units.val_pow_eq_pow_val]
     exact (UpperUnitriangularGroup.isUpperUnitriangular g).pow_eq_one))⟩
+
+section Block
+
+open Matrix
+
+variable {ι α S : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder α]
+
+/-- Let `p` be nilpotent in a ring `S`, for instance `S = ℤ/pⁿℤ` or `S` of characteristic `p`. A
+group of invertible matrices over `S` which are all block upper unitriangular, for one ranking of
+the indices, is a `p`-group. -/
+theorem isPGroup_of_forall_blockUnitriangular {b : ι → α} [Ring S] {p : ℕ}
+    (hp : IsNilpotent (p : S)) {U : Subgroup (GL ι S)}
+    (hU : ∀ g ∈ U, (g : Matrix ι ι S).BlockUnitriangular b) : IsPGroup p U := by
+  have hpM : IsNilpotent (p : Matrix ι ι S) := by
+    simpa only [map_natCast] using hp.map (scalar ι)
+  exact .of_isNilpotent_sub_one hpM fun g hg ↦
+    isNilpotent_of_apply_eq_zero_of_le (b := b) fun i j hij ↦
+      sub_eq_zero.mpr (blockUnitriangular_iff_forall_le.mp (hU g hg) i j hij)
+
+/-- Over a commutative ring in which `p` is nilpotent, the block upper unitriangular matrices form a
+`p`-group. -/
+theorem isPGroup_unitriangularSubgroup (b : ι → α) [CommRing S] {p : ℕ}
+    (hp : IsNilpotent (p : S)) : IsPGroup p (unitriangularSubgroup b S) :=
+  isPGroup_of_forall_blockUnitriangular hp fun _ hg ↦ (mem_unitriangularSubgroup b).mp hg
+
+end Block
 
 end TauCeti

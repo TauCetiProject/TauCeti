@@ -34,6 +34,7 @@ the parameter of a root subgroup by a unit, and (V5) that
 * `TauCeti.DynkinType.ChevalleyDatum.rootSubgroupPoints_mem_filtration_bruhatTitsValuation_iff`:
   `x_γ(c)` lies in the filtration subgroup of level `r` exactly when `r ≤ ω c`.
 * `TauCeti.DynkinType.ChevalleyDatum.valueSet_bruhatTitsValuation`: every value set is `ω (Kˣ)`.
+* `TauCeti.DynkinType.ChevalleyDatum.isDiscrete_bruhatTitsValuation`: it is discrete if `ω` is.
 
 ## References
 
@@ -219,6 +220,15 @@ theorem valueSet_bruhatTitsValuation (γ : Fin t.numRoots) :
     exact ⟨_, ω.ne_top_iff.mp (hu ▸ WithTop.coe_ne_top), hu⟩
   · rintro ⟨x, -, hx⟩
     exact ⟨⟨D.rootSubgroupPoints γ K (ofAdd x), by simp⟩, by simpa using hx⟩
+
+/-- The valuation of the root datum of `D` is discrete if `ω` takes only finitely many values in
+every bounded interval. -/
+theorem isDiscrete_bruhatTitsValuation
+    (h : ∀ r s : ℝ, ({a : ℝ | ∃ x : K, x ≠ 0 ∧ ω x = a} ∩ Set.Icc r s).Finite) :
+    (D.bruhatTitsValuation ω R hω).IsDiscrete :=
+  (BruhatTits.Valuation.isDiscrete_iff _).mpr fun γ r s ↦ by
+    rw [valueSet_bruhatTitsValuation]
+    exact h r s
 
 end Valuation
 

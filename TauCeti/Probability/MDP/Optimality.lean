@@ -26,9 +26,14 @@ policy exists.
   its value is at most its Bellman update (`MDP.value_le_bellman_value`).
 * `MDP.value_eq_optimalValue_of_isGreedy`: a deterministic policy greedy for `V⋆` attains `V⋆`,
   and `MDP.exists_value_ofDet_eq_optimalValue`: such a policy exists.
+* `MDP.value_zero_ofDet_eq_optimalValue_of_isGreedy`: at discount `0` a deterministic policy greedy
+  for any function on the states is optimal.
 * `MDP.value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue`,
   `MDP.value_ofDet_eq_optimalValue_iff_isGreedy_value`: a deterministic policy is optimal if and
   only if it is greedy for `V⋆`, and if and only if it is greedy for its own value.
+* `MDP.value_ofDet_eq_optimalValue_iff_of_iSup_reward_eq`,
+  `MDP.value_zero_ofDet_eq_optimalValue_iff`: if the largest reward is the same in every state, or
+  if `γ = 0`, a deterministic policy is optimal if and only if it maximizes the immediate reward.
 
 ## References
 
@@ -68,6 +73,16 @@ theorem value_eq_optimalValue_of_isGreedy (hγ : γ < 1) {π : S → A}
     M.value γ (ofDet π) = M.optimalValue γ :=
   (M.value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue hγ π).2 hπ
 
+omit [Countable S] [MeasurableSingletonClass S] in
+/-- At discount `0`, a deterministic stationary policy that is greedy for any function on the states
+attains the optimal value. The state space may be any measurable space. -/
+theorem value_zero_ofDet_eq_optimalValue_of_isGreedy {v : S → ℝ} {π : S → A}
+    (hπ : M.IsGreedy 0 v π) : M.value 0 (ofDet π) = M.optimalValue 0 := by
+  rw [← M.bellmanEval_zero_eq_value _ 0, ← M.bellman_zero_eq_optimalValue 0,
+    bellmanEval_ofDet_eq_bellman_iff, isGreedy_iff]
+  intro s a
+  simpa using (M.isGreedy_iff 0 v π).1 hπ s a
+
 /-- For `γ < 1`, some deterministic stationary policy attains the optimal value. -/
 theorem exists_value_ofDet_eq_optimalValue (hγ : γ < 1) :
     ∃ π : S → A, M.value γ (ofDet π) = M.optimalValue γ := by
@@ -84,5 +99,25 @@ theorem value_ofDet_eq_optimalValue_iff_isGreedy_value (hγ : γ < 1) (π : S �
   · have h' := (M.bellmanEval_ofDet_eq_bellman_iff γ π _).2 h
     rw [M.bellmanEval_value hγ] at h'
     exact (M.bellman_eq_self_iff hγ).1 h'.symm
+
+/-- For `γ < 1`, if the largest reward is the same constant `c` in every state, then a deterministic
+stationary policy is optimal if and only if each of its actions maximizes the immediate reward. -/
+theorem value_ofDet_eq_optimalValue_iff_of_iSup_reward_eq (hγ : γ < 1) {c : ℝ}
+    (hc : ∀ s, ⨆ a, M.reward s a = c) (π : S → A) :
+    M.value γ (ofDet π) = M.optimalValue γ ↔ ∀ s a, M.reward s a ≤ M.reward s (π s) := by
+  rw [value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue _ hγ, isGreedy_iff,
+    M.optimalValue_eq_smul_one hγ hc]
+  simp only [FunLike.coe_smul, FunLike.coe_one, expect_smul, expect_one, add_le_add_iff_right]
+
+omit [Countable S] [MeasurableSingletonClass S] in
+/-- At discount `0`, a deterministic stationary policy is optimal if and only if each of its actions
+maximizes the immediate reward. The state space can be any measurable space. -/
+theorem value_zero_ofDet_eq_optimalValue_iff (π : S → A) :
+    M.value 0 (ofDet π) = M.optimalValue 0 ↔ ∀ s a, M.reward s a ≤ M.reward s (π s) := by
+  have h₁ : M.value 0 (ofDet π) = M.bellmanEval 0 (ofDet π) 0 := lp.ext (funext fun s ↦ by
+    simp only [value_zero_apply, bellmanEval_apply, NNReal.coe_zero, zero_mul, add_zero])
+  have h₂ : M.optimalValue 0 = M.bellman 0 0 := lp.ext (funext fun s ↦ by simp)
+  rw [h₁, h₂, bellmanEval_ofDet_eq_bellman_iff, isGreedy_iff]
+  simp only [NNReal.coe_zero, zero_mul, add_zero]
 
 end TauCeti.MDP

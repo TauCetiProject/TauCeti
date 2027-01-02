@@ -65,12 +65,12 @@ public section
 namespace TauCeti.SymmetricFunction
 
 /-- **The stable principal specialization of a Schur function is a generating function of
-P-partitions**: for a labelling `γ` of the cells of `μ` that increases from left to right along each
-row and decreases from top to bottom down each column, `s_μ(1, q, q², …)` is the generating function
-`∑_f q^|f|` of the `(P, γ)`-partitions `f : P → ℕ` of the poset `P` of cells of `μ`. -/
+P-partitions**: for a labelling `γ` of the cells of `μ` that never decreases from left to right
+along a row and decreases from top to bottom down each column, `s_μ(1, q, q², …)` is the generating
+function `∑_f q^|f|` of the `(P, γ)`-partitions `f : P → ℕ` of the poset `P` of cells of `μ`. -/
 theorem stablePrincipalSpecialization_of_stableSchur_eq_pPartitionGenFun {R : Type*}
-    [CommSemiring R] {μ : YoungDiagram} {L : Type*} [Preorder L] {γ : ↥μ.cells → L}
-    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d)
+    [CommSemiring R] {μ : YoungDiagram} {L : Type*} [LT L] {γ : ↥μ.cells → L}
+    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → ¬ γ d < γ c)
     (hcol : ∀ c d : ↥μ.cells, c.val.2 = d.val.2 → c.val.1 < d.val.1 → γ d < γ c) :
     stablePrincipalSpecialization R (DirectSum.of _ μ.card (stableSchur R (shapePartition μ))) =
       pPartitionGenFun R γ := by
@@ -92,27 +92,17 @@ section PowerSeries
 
 open PowerSeries
 
-/- The `Fintype` instance is an implicit argument, so that rewriting takes it from the goal.
-Stanley's theorem supplies the one built from a classical `DecidableEq` on an arbitrary poset `P`;
-instance search at the cells of `μ` would instead use their own `DecidableEq`, and the rewrite
-would fail. -/
-/-- A sum over the linear extensions of the poset of cells of `μ` that only involves the descent
-sets of their words of labels is a sum over the standard Young tableaux. -/
-private theorem sum_descentSet_bottomUpLabel_comp {M : Type*} [AddCommMonoid M]
-    {_ : Fintype {w : Fin μ.card ≃ ↥μ.cells // StrictMono w.symm}} (G : Finset ℕ → M) :
-    ∑ w : {w : Fin μ.card ≃ ↥μ.cells // StrictMono w.symm},
-        G (descentSet (bottomUpLabel ∘ w.val)) =
-      ∑ T : StandardYoungTableau μ, G T.descents :=
-  (Finset.sum_equiv StandardYoungTableau.linearExtensionEquiv (by simp) fun T _ => by simp).symm
-
 /-- Stanley's theorem for the poset of cells of `μ`, with its linear extensions written as standard
 Young tableaux. -/
 private theorem sum_X_pow_comajorIndex {R : Type*} [CommRing R] :
     ∑ T : StandardYoungTableau μ, (X : R⟦X⟧) ^ T.comajorIndex =
-      pPartitionGenFun R (bottomUpLabel (μ := μ)) * ∏ i ∈ range μ.card, (1 - X ^ (i + 1)) := by
+      pPartitionGenFun R (fun c : ↥μ.cells => (c : ℕ × ℕ).bottomUpLabel) *
+        ∏ i ∈ range μ.card, (1 - X ^ (i + 1)) := by
   simp only [StandardYoungTableau.comajorIndex_eq_comaj]
-  rw [pPartitionGenFun_mul_prod_one_sub_X_pow bottomUpLabel_injective (n := μ.card)
-      (Fintype.card_coe μ.cells),
+  rw [pPartitionGenFun_mul_prod_one_sub_X_pow (γ := fun c : ↥μ.cells => (c : ℕ × ℕ).bottomUpLabel)
+      (Prod.bottomUpLabel.injective.comp Subtype.val_injective) (n := μ.card)
+      (Fintype.card_coe μ.cells)]
+  simp only [Function.comp_def,
     sum_descentSet_bottomUpLabel_comp μ fun D => (X : R⟦X⟧) ^ comaj D μ.card]
 
 /-- The comajor-index formula in `ℤ⟦q⟧`. -/
@@ -124,7 +114,8 @@ private theorem sum_X_pow_comajorIndex_mul_prod_hookLength :
     linear_combination qInteger_mul_sub_one (X : ℤ⟦X⟧) k
   have hps := stablePrincipalSpecialization_of_stableSchur_mul_prod (R := ℤ) μ
   rw [stablePrincipalSpecialization_of_stableSchur_eq_pPartitionGenFun
-    (fun _ _ => bottomUpLabel_lt_of_row) fun _ _ _ => bottomUpLabel_lt_of_lt] at hps
+    (fun _ _ h h' => (Prod.bottomUpLabel_lt_of_row h h').not_gt)
+    fun _ _ _ => Prod.bottomUpLabel_lt_of_lt] at hps
   simp only [hq, prod_mul_distrib, prod_const] at hps
   have hX : (1 - X : ℤ⟦X⟧) ^ #μ.cells ≠ 0 := pow_ne_zero _ fun h => by
     simpa using congrArg constantCoeff h

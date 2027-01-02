@@ -26,15 +26,14 @@ Reduction of coefficients gives a surjective ring homomorphism
 `ℤ_p[G] / (p)` with `𝔽_p[G]`.  Transporting scalars across this equivalence gives the quotient
 `M / pM` of any `ℤ_p[G]`-module its canonical `𝔽_p[G]`-module structure.
 
-This is the coefficient-reduction bridge needed to compare projective integral lattices with
-modular representations in Swan's rational detection theorem.  The quotient map is packaged as a
-semilinear map, and its scalar action and kernel are recorded explicitly.  Projectivity of the
-reduction is the special case of `RingHom.projective_quotient_smul_top` for coefficient reduction.
+This is the coefficient-reduction bridge between integral lattices and modular representations.
+The quotient map is packaged as a semilinear map, and its scalar action and kernel are recorded
+explicitly.  Projectivity of the reduction is the special case of
+`RingHom.projective_quotient_smul_top` for coefficient reduction.
 
 Reduction is functorial for isomorphisms, and it commutes with restriction along a monoid
 homomorphism `f : G →* H`: the reduction of a `ℤ_p[H]`-module over `G` is its reduction over `H`,
-with `𝔽_p[G]` acting through `f`. Restriction to a cyclic subgroup is how Swan's theorem reaches
-its prime-to-`p` case.
+with `𝔽_p[G]` acting through `f`.
 
 ## Main results
 

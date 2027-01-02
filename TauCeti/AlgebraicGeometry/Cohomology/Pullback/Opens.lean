@@ -19,7 +19,8 @@ open `U` contained in `j.opensRange`, with arbitrary module coefficients
 injective resolution, the section bijections
 (`Scheme.Hom.bijective_pullbackSections_of_le_opensRange`) commute with the differentials.
 In particular an isomorphism induces a bijection on whole-scheme cohomology
-(`Scheme.Hom.cohomologyPullback_bijective_of_isIso`).
+(`Scheme.Hom.cohomologyPullback_bijective_of_isIso`), so it preserves and reflects vanishing
+(`Scheme.Hom.subsingleton_cohomology_pullback_iff_of_isIso`).
 Taking `j = W.ι` for an open `W` of `X` identifies the cohomology of `M` over `W` with
 the cohomology of the open subscheme with coefficients in `M|_W`
 (`Scheme.Opens.cohomologyOnPullbackι_bijective`).
@@ -229,6 +230,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.cohomologyPullback_bijective_of_isIs
     (ConcreteCategory.bijective_of_isIso (cohomologyOnTopIso M n).hom)).mp
   rw [← heq]
   exact (ConcreteCategory.bijective_of_isIso _).comp ht
+
+/-- The cohomology of the pullback of a module along an isomorphism vanishes in a given degree
+exactly when that of the module does. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.subsingleton_cohomology_pullback_iff_of_isIso
+    {Y : Scheme.{u}} (e : Y ⟶ X) [IsIso e] (M : X.Modules) (n : ℕ) :
+    Subsingleton (Cohomology ((Scheme.Modules.pullback e).obj M) n) ↔
+      Subsingleton (Cohomology M n) :=
+  (Equiv.ofBijective _ (e.cohomologyPullback_bijective_of_isIso M n)).subsingleton_congr.symm
 
 /-- Pullback along the inclusion of an open `W` is bijective on the cohomology of `W`: the
 cohomology of `M` over `W` is the cohomology of the open subscheme `W` with coefficients in

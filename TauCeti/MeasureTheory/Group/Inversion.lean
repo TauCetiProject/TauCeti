@@ -25,6 +25,9 @@ The intended use is the change of variables `∫ f g⁻¹ dg = ∫ f g dg` in in
 equal to `2` this map preserves the inner product, which is what turns a statement about a function
 into the corresponding statement about its inverse-translate.
 
+For a scalar function `f` in `Lᵖ`, the reflected conjugate `y ↦ conj (f y⁻¹)`, the involution of
+convolution algebras, is again in `Lᵖ` (`MeasureTheory.MemLp.conj_comp_inv`).
+
 For additive groups, `negLpₗᵢ` gives the corresponding reflection `f ↦ (x ↦ f (−x))`.
 
 ## Main definitions
@@ -39,13 +42,20 @@ For additive groups, `negLpₗᵢ` gives the corresponding reflection `f ↦ (x 
 * `TauCeti.invLpₗᵢ_mem_classFunctionLp` and `TauCeti.invLpₗᵢ_mem_classFunctionLp_iff`: it preserves
   the class functions, because inversion commutes with conjugation, and being an involution it
   reflects them too.
+* `MeasureTheory.MemLp.conj_comp_inv`: `y ↦ conj (f y⁻¹)` is in `Lᵖ` when `f` is.
 * `TauCeti.invLpₗᵢ_toLp`: on a continuous function it is precomposition with inversion.
 -/
 
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ComplexConjugate ENNReal
+
+/-- The involution `f ↦ (y ↦ conj (f y⁻¹))` preserves `Lᵖ` for an inversion-invariant measure. -/
+theorem MeasureTheory.MemLp.conj_comp_inv {G 𝕜 : Type*} [MeasurableSpace G] [InvolutiveInv G]
+    [MeasurableInv G] [RCLike 𝕜] {μ : Measure G} [μ.IsInvInvariant] {f : G → 𝕜} {p : ℝ≥0∞}
+    (hf : MemLp f p μ) : MemLp (fun y ↦ conj (f y⁻¹)) p μ :=
+  (hf.comp_measurePreserving (Measure.measurePreserving_inv μ)).star
 
 namespace TauCeti
 

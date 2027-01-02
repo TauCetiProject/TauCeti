@@ -32,6 +32,8 @@ regular `μ` (`RootPairing.exists_nonneg_eq_sum_coroot'_iff`).
 * `RootPairing.two_mul_sum_mul_coroot'_apply`: the trace form of a cocharacter and a coroot.
 * `RootPairing.exists_nonneg_eq_sum_coroot'_iff`: the trace form detects the cone of the coroots of
   a finite set of roots.
+* `RootPairing.exists_nsmul_eq_sum_apply_zsmul_of_forall_coroot'_nonneg`: a nonzero multiple of a
+  dominant weight is `∑ j, ξ (ω j) • ω j` for a dominant cocharacter `ξ`.
 
 ## References
 
@@ -82,6 +84,29 @@ theorem sum_coroot'_apply_sq_pos (hω : AddSubgroup.closure (Set.range ω) = ⊤
   simpa using h0 j (Finset.mem_univ j)
 
 end CommRing
+
+/-- **A multiple of a dominant weight comes from a dominant cocharacter.** Let `ω` be a finite
+family of weights that generates the weight lattice, and `s` a set of roots, such as the simple
+roots of a base, whose reflections permute `ω`. If `x` is nonnegative on the coroots of `s`, then
+some nonzero multiple of `x` is `∑ j, ξ (ω j) • ω j` for an additive map `ξ : X →+ ℤ` that is
+nonnegative on `s`. -/
+theorem exists_nsmul_eq_sum_apply_zsmul_of_forall_coroot'_nonneg
+    (hω : AddSubgroup.closure (Set.range ω) = ⊤) {s : Set ι}
+    (hrefl : ∀ i ∈ s, ∃ e : Equiv.Perm J, ∀ j, ω (e j) = P.reflection i (ω j)) {x : X}
+    (hx : ∀ i ∈ s, 0 ≤ P.coroot' i x) :
+    ∃ (n : ℕ) (ξ : X →+ ℤ), n ≠ 0 ∧ (∀ i ∈ s, 0 ≤ ξ (P.root i)) ∧
+      n • x = ∑ j, ξ (ω j) • ω j := by
+  obtain ⟨n, ξ, hn, h⟩ := TauCeti.exists_nsmul_eq_sum_apply_zsmul hω x
+  refine ⟨n, ξ, hn, fun i hi ↦ ?_, h⟩
+  -- The trace form of `ξ` and the coroot of `i` is the value of this coroot at `n • x`.
+  have h₁ := P.two_mul_sum_mul_coroot'_apply (hrefl i hi) ξ
+  have h₂ : ∑ j, ξ (ω j) * P.coroot' i (ω j) = n * P.coroot' i x := by
+    simpa using (congrArg (P.coroot' i) h).symm
+  simp only [Int.cast_id] at h₁
+  rw [h₂] at h₁
+  refine nonneg_of_mul_nonneg_left (h₁ ▸ ?_) (P.sum_coroot'_apply_sq_pos hω i)
+  have := hx i hi
+  positivity
 
 variable [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 

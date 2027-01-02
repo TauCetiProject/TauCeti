@@ -36,10 +36,8 @@ itself, with its nilpotent structure, is finite over `K`
 points lie in the stabilizer of the support and may form a smaller subgroup, since they preserve the
 scheme structure of `D` and not only its support.
 
-The remaining steps of the criterion, that the kernel of the Mumford map of `O(D)` is finite, by
-showing that its reduced identity component stabilizes `D`, and that the resulting nondegenerate
-effective line bundle is ample, need the theorem of the square and Riemann–Roch and are not
-treated here.
+An effective Cartier divisor whose support has finite translation stabilizer is ample; see
+`TauCeti.AlgebraicGeometry.AbelianVariety.EffectiveDivisor`.
 
 ## Main results
 

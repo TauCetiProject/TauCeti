@@ -84,10 +84,8 @@ private theorem bijective_deRhamHom_of_eq_inter_preimage_extChartAt {x : M} {C :
     (hU : (U : Set M) = (chartAt H x).source ∩ extChartAt I x ⁻¹' C) (hne : (U : Set M).Nonempty)
     (k : ℕ) : Function.Bijective (deRhamHom I U k) := by
   obtain ⟨c, hc⟩ := hne
-  have himg : extChartAt I x '' (U : Set M) = C ∩ range I := by
-    rw [hU, ← extChartAt_source I, image_inter_preimage, (extChartAt I x).image_source_eq_target]
-    exact Subset.antisymm (fun y hy ↦ ⟨hy.2, extChartAt_target_subset_range x hy.1⟩)
-      fun y hy ↦ ⟨hCt hy, hy.1⟩
+  have himg : extChartAt I x '' (U : Set M) = C ∩ range I :=
+    image_extChartAt_of_eq_inter_preimage hCt hU
   have hsub : (U : Set M) ⊆ (extChartAt I x).source := by
     rw [hU, extChartAt_source]
     exact inter_subset_left

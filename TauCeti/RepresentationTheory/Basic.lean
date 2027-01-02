@@ -26,6 +26,9 @@ For a unit `z`, the generalized eigenspaces of `ρ g⁻¹` for `z⁻¹` are thos
 (`Representation.genEigenspace_inv`). So, for the eigenvalues given by a character of `G`, a joint
 generalized eigenspace of a set of elements is also one of their inverses
 (`Representation.biInf_genEigenspace_union_inv`).
+
+For commuting elements `g` and `h` of a monoid, the operators `ρ g - 1` and `ρ h - 1` commute
+(`Representation.commute_sub_one`).
 -/
 
 public section
@@ -55,11 +58,26 @@ theorem apply_eq_zero_iff (g : G) {v : V} : ρ g v = 0 ↔ v = 0 :=
 theorem apply_ne_zero (g : G) {v : V} (hv : v ≠ 0) : ρ g v ≠ 0 :=
   (ρ.apply_eq_zero_iff g).not.mpr hv
 
+/-- On a faithful module, a scalar multiplying a group operator can be recovered from
+the scaled operator. -/
+theorem apply_smul_left_injective {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [FaithfulSMul R M] (ρ : Representation R G M) (g : G) :
+    Function.Injective fun a : R ↦ a • ρ g := by
+  intro a b h
+  refine FaithfulSMul.eq_of_smul_eq_smul fun x : M ↦ ?_
+  simpa only [LinearMap.smul_apply, self_inv_apply] using LinearMap.congr_fun h (ρ g⁻¹ x)
+
 /-- The restriction of a representation to a subgroup is trivial exactly when the subgroup
 lies in the kernel. -/
 theorem comp_subtype_eq_trivial_iff (P : Subgroup G) :
     ρ.comp P.subtype = trivial k P V ↔ P ≤ ρ.ker := by
   rw [trivial, ← MonoidHom.range_le_ker_iff, Subgroup.range_subtype]
+
+/-- For commuting elements `g` and `h` of a monoid, the operators `ρ g - 1` and `ρ h - 1` of a
+representation `ρ` commute. -/
+theorem commute_sub_one {k G V : Type*} [Semiring k] [Monoid G] [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) {g h : G} (hgh : Commute g h) : Commute (ρ g - 1) (ρ h - 1) :=
+  ((hgh.map ρ).sub_left (.one_left _)).sub_right (.one_right _)
 
 section Eigenspace
 

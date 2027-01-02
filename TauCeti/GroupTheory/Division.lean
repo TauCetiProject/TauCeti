@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.RationalGroup
 import TauCeti.Data.Setoid.Basic
 import TauCeti.Data.ZMod.CoprimeInverse
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Divisions of a group

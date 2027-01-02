@@ -21,6 +21,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Flip
@@ -60,6 +61,10 @@ curvature, and the constant gauge transformation `g` acts by `F[Ad(g) A] = Ad(g)
 
 * `TauCeti.CompactMatrixStructureGroup.curvatureOfFDeriv`: the curvature as a function of the
   value and the derivative of the potential at a point.
+* `TauCeti.CompactMatrixStructureGroup.bracketL`: the bracket term `(b, c) ↦ [b ·, c ·]` of the
+  curvature as a continuous bilinear map.
+* `TauCeti.CompactMatrixStructureGroup.adBilinL`: the adjoint action on bilinear forms with values
+  in the Lie algebra, which gives the covariant derivative of a curvature.
 * `TauCeti.CompactMatrixStructureGroup.memLp_curvatureOfFDeriv`,
   `TauCeti.CompactMatrixStructureGroup.eLpNorm_curvatureOfFDeriv_sub_le`: the curvature maps
   `Lᵖ × L^{p/2}` to `L^{p/2}` and is locally Lipschitz there.
@@ -174,15 +179,30 @@ theorem norm_curvatureOfFDeriv_sub_le (a a' : E →L[ℝ] S.NormedLieAlgebra)
 section LpSpaces
 
 /-- The bracket term `(b, c) ↦ [b ·, c ·]` of the curvature as a continuous bilinear map. -/
-private def bracketL : (E →L[ℝ] S.NormedLieAlgebra) →L[ℝ] (E →L[ℝ] S.NormedLieAlgebra) →L[ℝ]
+def bracketL : (E →L[ℝ] S.NormedLieAlgebra) →L[ℝ] (E →L[ℝ] S.NormedLieAlgebra) →L[ℝ]
     E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra :=
   ContinuousLinearMap.precompL E
     (ContinuousLinearMap.precompR E (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra))
 
-private theorem bracketL_apply (b c : E →L[ℝ] S.NormedLieAlgebra) :
+/-- The bilinear map `S.bracketL` evaluates to the bracket `(v, w) ↦ [b v, c w]`. -/
+@[simp]
+theorem bracketL_apply (b c : E →L[ℝ] S.NormedLieAlgebra) :
     S.bracketL b c = (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp b c := by
   ext1 v; ext1 w
   simp [bracketL, ContinuousLinearMap.precompR]
+
+/-- The adjoint action `(X, G) ↦ [X, G ·, ·]` of the Lie algebra on bilinear forms with values in
+it. With it, the covariant derivative of a curvature for the potential `A` is
+`D_v F = ∂_v F + [A v, F]`. -/
+def adBilinL : S.NormedLieAlgebra →L[ℝ]
+    (E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) →L[ℝ] E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra :=
+  ContinuousLinearMap.precompR E
+    (ContinuousLinearMap.precompR E (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra))
+
+@[simp]
+theorem adBilinL_apply (X : S.NormedLieAlgebra) (G : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
+    (w z : E) : S.adBilinL X G w z = ⁅X, G w z⁆ := by
+  simp [adBilinL, ContinuousLinearMap.precompR]
 
 /-- The difference of two curvatures is the antisymmetrization of the difference of the derivatives
 plus the difference of the bracket terms. -/
@@ -423,6 +443,20 @@ theorem ae_eq (h : S.HasCurvatureOn Ω A F μ)
   filter_upwards [hFD, hFD', hD.ae_eq hD'] with x hx hx' hDx
   rw [hx, hx', hDx]
 
+omit [BorelSpace E] in
+/-- In dimension at most one every curvature vanishes. -/
+theorem ae_eq_zero_of_finrank_le_one (h : S.HasCurvatureOn Ω A F μ)
+    (hd : finrank ℝ E ≤ 1) : F =ᵐ[μ.restrict Ω] 0 := by
+  obtain ⟨u, hu⟩ := finrank_le_one_iff.1 hd
+  filter_upwards [h.ae_apply_swap] with x hx
+  have hF : F x u u = 0 := by
+    have h2 := hx u u
+    rwa [eq_neg_iff_add_eq_zero, ← two_smul ℝ, smul_eq_zero_iff_right two_ne_zero] at h2
+  ext1 v; ext1 w
+  obtain ⟨a, rfl⟩ := hu v
+  obtain ⟨b, rfl⟩ := hu w
+  simp [hF]
+
 variable [μ.IsAddHaarMeasure]
 
 omit [FiniteDimensional ℝ E] in
@@ -546,6 +580,11 @@ variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
 theorem memLpLoc_finrank (hA : S.IsRoughPotential Ω A μ) : MemLpLoc (finrank ℝ E) Ω A μ :=
   MemW1pLoc.memLpLoc_finrank hA
 
+/-- A rough potential is locally square integrable in dimension `d ≥ 2`. -/
+theorem memLpLoc_two (hA : S.IsRoughPotential Ω A μ) (hd : 2 ≤ finrank ℝ E) :
+    MemLpLoc 2 Ω A μ :=
+  hA.memLpLoc_finrank.mono_exponent (by exact_mod_cast hd)
+
 /-- The translate `x ↦ A (x + b)` of a rough potential is a rough potential. -/
 theorem comp_add_right {b : E} (hA : S.IsRoughPotential Ω A μ)
     (hΩ : MapsTo (· + b) (Ω' : Set E) Ω) : S.IsRoughPotential Ω' (fun x => A (x + b)) μ :=
@@ -587,5 +626,11 @@ theorem HasCurvatureOn.memLpLoc [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsA
   have hAd := memLpLoc_iff.1 hA.memLpLoc_finrank
   exact MemLpLoc.congr_ae (memLpLoc_iff.2 fun K hKΩ hK =>
     memLp_curvatureOfFDeriv (hAd K hKΩ hK) (hDp K hKΩ hK)) hFD.symm
+
+/-- The curvature of a rough potential is locally square integrable in dimension `d ≥ 4`. -/
+theorem HasCurvatureOn.memLpLoc_two [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
+    (h : S.HasCurvatureOn Ω A F μ) (hA : S.IsRoughPotential Ω A μ)
+    (hd : 4 ≤ finrank ℝ E) : MemLpLoc 2 Ω F μ :=
+  (h.memLpLoc hA).mono_exponent (ENNReal.two_le_natCast_div_two_iff.2 hd)
 
 end TauCeti.CompactMatrixStructureGroup

@@ -239,6 +239,25 @@ theorem preimage_faceOf_singleton (d : D) :
   ext d'
   rw [Set.mem_preimage, Set.mem_singleton_iff, eq_comm, faceOf_eq_faceOf_iff, Set.mem_ofPred_eq]
 
+/-- The darts outside the face of `r`, whether that face is finite or infinite. -/
+def offFace (r : D) : Set D := {d | ¬ M.facePerm.SameCycle r d}
+
+/-- The surviving darts are the complement of the marked face, even when that face is infinite. -/
+theorem offFace_def (r : D) : M.offFace r = {d | M.facePerm.SameCycle r d}ᶜ := (rfl)
+
+/-- A dart outside the face of `r` lies in a different cycle of the face permutation. -/
+theorem mem_offFace {r d : D} : d ∈ M.offFace r ↔ ¬ M.facePerm.SameCycle r d := Iff.rfl
+
+/-- A dart survives the removal of the face of `r` exactly when it is on a different face. -/
+@[simp]
+theorem mem_offFace_iff_faceOf_ne {r d : D} : d ∈ M.offFace r ↔ M.faceOf d ≠ M.faceOf r := by
+  rw [mem_offFace, ← M.faceOf_eq_faceOf_iff, ne_comm]
+
+/-- Taking the next dart of a face preserves membership in the complement of any face. -/
+theorem facePerm_mem_offFace_iff {r d : D} :
+    M.facePerm d ∈ M.offFace r ↔ d ∈ M.offFace r := by
+  simpa only [mem_offFace] using not_congr (Perm.sameCycle_apply_right (f := M.facePerm))
+
 /-- Two darts give the same edge iff they agree or are opposite. -/
 theorem edgeOf_eq_edgeOf_iff {d d' : D} : M.edgeOf d = M.edgeOf d' ↔ d' = d ∨ d' = M.α d :=
   Quotient.eq.trans (Perm.sameCycle_comm.trans (M.α_involutive.sameCycle_iff d' d))
@@ -375,6 +394,13 @@ theorem faceCount_pos [Nonempty D] [Finite M.Face] : 0 < M.faceCount := by
   have : Nonempty M.Face := .map M.faceOf inferInstance
   rw [← M.natCard_face]
   exact Nat.card_pos
+
+variable {M} in
+/-- All darts of a map with one face lie in this face. -/
+theorem faceOf_eq_of_faceCount_eq_one (h : M.faceCount = 1) (d d' : D) :
+    M.faceOf d = M.faceOf d' :=
+  have := (Nat.card_eq_one_iff_unique.1 (M.natCard_face.trans h)).1
+  Subsingleton.elim _ _
 
 /-- **Every edge has two darts.** If `D` is infinite, then both sides are `0`. -/
 theorem two_mul_edgeCount : 2 * M.edgeCount = Nat.card D := by

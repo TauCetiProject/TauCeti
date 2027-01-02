@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Comma.Groupoid
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 
 import TauCeti.CategoryTheory.Category.Basic
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Torsors with an equivariant map
@@ -49,6 +50,10 @@ torsors, in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over`.
 * `CategoryTheory.Sheaf.MulActionSheaf.TorsorWithMap X U`: torsors under `G.over U` with an
   equivariant map to `X.over U`, a groupoid. For the trivial action on the terminal sheaf
   `MulActionSheaf.point G`, forgetting the map is an equivalence.
+* `TorsorWithMap.injective_hom_hom_hom_app`: the map on sections is injective wherever the
+  target action is free.
+* `TorsorWithMap.mono_overMapPullback_obj_hom_hom_hom`: restriction preserves monicity of
+  the underlying map of presheaves.
 * `CategoryTheory.Sheaf.MulActionSheaf.TorsorWithMap.trivial X x`: the trivial torsor with the orbit
   map of a section `x` of `X`. The morphisms from it to `A` are the sections of `A` with image `x`
   (`TorsorWithMap.trivialHomEquiv`); for `A = trivial X y` these are the sections `g` of `G` with
@@ -97,12 +102,47 @@ is one. -/
 instance : IsGroupoid (TorsorWithMap X U) :=
   inferInstanceAs (IsGroupoid (Comma _ _))
 
+/-- Equivariance on the slice in terms of the original action on `X`. The type ascription
+selects this action on the same section. -/
+lemma map_smul_app {K : Sheaf J GrpCat.{w}} {i : K ⟶ G}
+    (A : TorsorWithMap ((compHomFunctor i).obj X) U)
+    (T : (Over U)ᵒᵖ) (k : (K.over U).obj.obj T)
+    (p : A.left.sheaf.obj.obj T) :
+    A.hom.hom.hom.app T (k • p) = i.hom.app (op T.unop.left) k •
+      (show X.sheaf.obj.obj (op T.unop.left) from A.hom.hom.hom.app T p) := by
+  rw [A.hom.map_smul, over_smul, compHomFunctor_obj_smul]
+
+/-- A torsor map to an action free on sections over the given object is injective there. -/
+lemma injective_hom_hom_hom_app (A : TorsorWithMap X U) (T : (Over U)ᵒᵖ)
+    [IsCancelSMul (G.obj.obj (op T.unop.left)) (X.sheaf.obj.obj (op T.unop.left))] :
+    Function.Injective (A.hom.hom.hom.app T) :=
+  MulAction.injective_of_map_smul
+    (M := (G.over U).obj.obj T) (N := G.obj.obj (op T.unop.left))
+    (X := A.left.sheaf.obj.obj T) (Y := X.sheaf.obj.obj (op T.unop.left))
+    (fun g ↦ g) (A.hom.hom.hom.app T) (fun _ _ h ↦ h) (A.hom.map_smul T)
+
+/-- A torsor map to an action free on sections is monic on underlying presheaves. -/
+lemma mono_hom_hom_hom (A : TorsorWithMap X U)
+    [∀ T, IsCancelSMul (G.obj.obj T) (X.sheaf.obj.obj T)] :
+    Mono A.hom.hom.hom :=
+  (NatTrans.mono_iff_mono_app _).2 fun T ↦
+    (mono_iff_injective _).2 (injective_hom_hom_hom_app A T)
+
 variable {A B : TorsorWithMap X U}
 
 /-- A morphism of torsors with a map to `X` commutes with the underlying morphisms of sheaves. -/
 @[simp]
 lemma left_hom_comp_hom_hom (f : A ⟶ B) : f.left.hom ≫ B.hom.hom = A.hom.hom :=
   congrArg Hom.hom (CostructuredArrow.w f)
+
+/-- For an action free on sections, there is at most one morphism between two torsors with a map
+to `X`, because the maps to `X` are monic. -/
+instance [∀ T, IsCancelSMul (G.obj.obj T) (X.sheaf.obj.obj T)] :
+    Quiver.IsThin (TorsorWithMap X U) := fun _ B ↦ ⟨fun f g ↦ by
+  have := mono_hom_hom_hom B
+  refine CostructuredArrow.hom_ext _ _ (Torsor.hom_ext (ObjectProperty.hom_ext _ ?_))
+  rw [← cancel_mono B.hom.hom.hom, ← ObjectProperty.FullSubcategory.comp_hom,
+    ← ObjectProperty.FullSubcategory.comp_hom, left_hom_comp_hom_hom, left_hom_comp_hom_hom]⟩
 
 variable (X U) in
 /-- Forgetting the map to `X`, a functor to torsors. -/
@@ -150,6 +190,13 @@ lemma overMapPullback_obj_left (a : V ⟶ U) (A : TorsorWithMap X U) :
 lemma overMapPullback_obj_hom (a : V ⟶ U) (A : TorsorWithMap X U) :
     ((overMapPullback a).obj A).hom = (MulActionSheaf.overMapPullback a).map A.hom :=
   (rfl)
+
+/-- Restriction to a smaller slice preserves monicity of the underlying map of presheaves. -/
+lemma mono_overMapPullback_obj_hom_hom_hom (a : V ⟶ U) (A : TorsorWithMap X U)
+    [hA : Mono A.hom.hom.hom] : Mono ((overMapPullback a).obj A).hom.hom.hom := by
+  rw [overMapPullback_obj_hom, MulActionSheaf.overMapPullback_map_hom]
+  exact (NatTrans.mono_iff_mono_app _).2 fun T ↦
+    (NatTrans.mono_iff_mono_app A.hom.hom.hom).1 hA ((Over.map a).op.obj T)
 
 /-- The underlying morphism of torsors of the restriction of a morphism is the restriction of the
 underlying morphism of torsors. -/

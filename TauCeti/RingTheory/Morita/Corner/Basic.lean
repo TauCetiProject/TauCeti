@@ -8,9 +8,10 @@ module
 public import Mathlib.RingTheory.Morita.Basic
 public import TauCeti.RingTheory.Idempotents.Module
 public import TauCeti.RingTheory.TwoSidedIdeal.Span
+import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
-# Morita equivalence with the corner ring of a full idempotent
+# The corner adjunction and Morita equivalence for a full idempotent
 
 Let `e` be an idempotent of a ring `A`, and let `eAe` be its corner ring
 (`IsIdempotentElem.Corner`), the ring of elements `e * a * e`, with unit `e`. Every `A`-module `M`
@@ -24,6 +25,9 @@ In the other direction, `eA` is a left `eAe`-module and a right `A`-module, so f
 `eAe`-module `N` the homomorphisms `Hom_{eAe}(eA, N)` form an `A`-module, `A` acting by right
 multiplication on `eA`. This is the **coinduction functor**
 `IsIdempotentElem.cornerCoindFunctor : ModuleCat eAe ⥤ ModuleCat A`.
+
+For every idempotent these functors form an adjunction with fully faithful right adjoint.
+The kernel of the corner functor consists of the modules annihilated by `e`.
 
 The composite `N ↦ e Hom_{eAe}(eA, N)` is always isomorphic to the identity, by evaluation at `e`
 (`IsIdempotentElem.smulTopCoindEquiv`). The other composite `M ↦ Hom_{eAe}(eA, eM)` receives the
@@ -47,6 +51,8 @@ are in `TauCeti.RingTheory.Morita.BasicAlgebra`.
 
 * `IsIdempotentElem.cornerFunctor`: the functor `M ↦ eM` from `A`-modules to `eAe`-modules.
 * `IsIdempotentElem.cornerCoindFunctor`: the functor `N ↦ Hom_{eAe}(eA, N)` back.
+* `IsIdempotentElem.cornerCoindAdjunction` exhibits coinduction as the right adjoint of the
+  corner functor with unit `IsIdempotentElem.cornerUnit` and invertible counit.
 * `IsIdempotentElem.cornerEquivalence`: for a full idempotent, the two functors form an equivalence
   of categories.
 * `IsIdempotentElem.moritaEquivalenceCorner`: for a full idempotent of an `R`-algebra `A`, the
@@ -57,6 +63,7 @@ are in `TauCeti.RingTheory.Morita.BasicAlgebra`.
 
 ## Main results
 
+* `IsIdempotentElem.kernel_cornerFunctor_iff` describes the modules killed by the corner functor.
 * `IsIdempotentElem.smulTopActionHom_injective` and
   `IsIdempotentElem.smulTopActionHom_surjective`: for a full idempotent, the action map
   `M → Hom_{eAe}(eA, eM)` is bijective.
@@ -350,9 +357,9 @@ theorem smulTopActionHom_surjective : Function.Surjective (he.smulTopActionHom M
 
 end Unit
 
-/-! ### The equivalence -/
+/-! ### The adjunction -/
 
-/-- The counit of the corner equivalence, `e Hom_{eAe}(eA, N) ≅ N`, natural in `N`. -/
+/-- The counit of the corner adjunction, `e Hom_{eAe}(eA, N) ≅ N`, natural in `N`. -/
 def cornerCounitIso :
     he.cornerCoindFunctor ⋙ he.cornerFunctor ≅ 𝟭 (ModuleCat.{max u v} he.Corner) :=
   NatIso.ofComponents (fun N ↦ (he.smulTopCoindEquiv N).toModuleIso) fun g ↦
@@ -372,14 +379,97 @@ theorem cornerCounitIso_inv_app_hom_apply (N : ModuleCat.{max u v} he.Corner) (n
       (he.cornerCounitIso.inv.app N)) n = (he.smulTopCoindEquiv N).symm n :=
   (rfl)
 
+/-- The natural action map from a module to the coinduction of its corner. -/
+def cornerUnit : 𝟭 (ModuleCat.{max u v} A) ⟶ he.cornerFunctor ⋙ he.cornerCoindFunctor where
+  app M := ModuleCat.ofHom (he.smulTopActionHom M)
+  naturality _ _ f :=
+    ModuleCat.hom_ext (LinearMap.ext fun m ↦ LinearMap.ext fun x ↦ Subtype.ext
+      ((he.coe_cornerFunctor_map_hom_apply f _).trans (f.hom.map_smul x.val m)).symm)
+
+@[simp]
+theorem cornerUnit_app_hom (M : ModuleCat.{max u v} A) :
+    (he.cornerUnit.app M).hom = he.smulTopActionHom M := (rfl)
+
+/-- Taking the corner `eM` is left adjoint to coinduction `N ↦ Hom_{eAe}(eA, N)`. -/
+def cornerCoindAdjunction : he.cornerFunctor ⊣ he.cornerCoindFunctor.{v} where
+  unit := he.cornerUnit
+  counit := he.cornerCounitIso.hom
+  left_triangle_components M := by
+    -- Evaluating the action map at e sends m ∈ eM to e • m = m.
+    refine ModuleCat.hom_ext <| LinearMap.ext fun m ↦ ?_
+    refine (he.cornerCounitIso_hom_app_hom_apply (he.cornerFunctor.obj M)
+      ((he.cornerFunctor.map (he.cornerUnit.app M)).hom m)).trans ?_
+    have h := he.coe_cornerFunctor_map_hom_apply (he.cornerUnit.app M) m
+    refine Subtype.ext <| (congrArg Subtype.val (LinearMap.congr_fun h he.smulTopGen)).trans ?_
+    rw [he.cornerUnit_app_hom, ModuleCat.hom_id, LinearMap.id_apply]
+    exact (he.coe_smulTopActionHom_apply_apply M m.val he.smulTopGen).trans <| by
+      rw [he.coe_smulTopGen, he.smul_eq_self_of_mem_smul_top m.property]
+  right_triangle_components N := by
+    -- At x ∈ eA the composite sends f to (x • f)(e) = f(e * x) = f(x).
+    refine ModuleCat.hom_ext <| LinearMap.ext
+      fun f : ↥(e • (⊤ : Submodule ℤ A)) →ₗ[he.Corner] N ↦ LinearMap.ext fun x ↦ ?_
+    have h := he.cornerCoindFunctor_map_hom_apply (he.cornerCounitIso.hom.app N)
+      ((he.cornerUnit.app (he.cornerCoindFunctor.obj N)).hom f)
+    rw [he.cornerUnit_app_hom] at h
+    refine (LinearMap.congr_fun h x).trans ?_
+    refine (he.cornerCounitIso_hom_app_hom_apply N (he.smulTopActionHom _ f x)).trans ?_
+    refine (LinearMap.congr_fun (he.coe_smulTopActionHom_apply_apply _ f x) he.smulTopGen).trans ?_
+    refine (he.smul_smulTop_linearMap_apply x.val f he.smulTopGen).trans ?_
+    exact congrArg f (Subtype.ext <| by
+      rw [he.coe_smulTopMulRight_apply, he.coe_smulTopGen, ← smul_eq_mul,
+        he.smul_eq_self_of_mem_smul_top x.property])
+
+/-- The unit sends `m` to the action map `x ↦ x • m` on `eA`. -/
+@[simp]
+theorem cornerCoindAdjunction_unit :
+    he.cornerCoindAdjunction.{v}.unit = he.cornerUnit := (rfl)
+
+/-- The counit is evaluation at `e`. -/
+@[simp]
+theorem cornerCoindAdjunction_counit :
+    he.cornerCoindAdjunction.{v}.counit = he.cornerCounitIso.hom := (rfl)
+
+instance : he.cornerFunctor.{max u v}.IsLeftAdjoint :=
+  he.cornerCoindAdjunction.isLeftAdjoint
+
+instance : he.cornerCoindFunctor.{v}.IsRightAdjoint :=
+  he.cornerCoindAdjunction.isRightAdjoint
+
+/-- Coinduction embeds the corner module category fully faithfully into `A`-modules. -/
+noncomputable def fullyFaithfulCornerCoindFunctor : he.cornerCoindFunctor.{v}.FullyFaithful := by
+  have : IsIso he.cornerCoindAdjunction.{v}.counit := by
+    rw [cornerCoindAdjunction_counit]
+    infer_instance
+  exact he.cornerCoindAdjunction.fullyFaithfulROfIsIsoCounit
+
+instance : he.cornerCoindFunctor.{v}.Full :=
+  he.fullyFaithfulCornerCoindFunctor.full
+
+instance : he.cornerCoindFunctor.{v}.Faithful :=
+  he.fullyFaithfulCornerCoindFunctor.faithful
+
+/-- The kernel of the corner functor consists of the modules annihilated by `e`. -/
+-- Rewrite the kernel before `ObjectProperty.prop_inverseImage_iff` unfolds it.
+@[simp high]
+theorem kernel_cornerFunctor_iff (M : ModuleCat.{v} A) :
+    he.cornerFunctor.kernel M ↔ ∀ m : M, e • m = 0 := by
+  rw [Functor.kernel, ObjectProperty.prop_inverseImage_iff, cornerFunctor_obj,
+    ModuleCat.isZero_of_iff_subsingleton, Submodule.subsingleton_iff_eq_bot]
+  simp [Submodule.eq_bot_iff]
+
+/-! ### The equivalence for a full idempotent -/
+
 /-- The unit of the corner equivalence, `M ≅ Hom_{eAe}(eA, eM)`, natural in `M`, for a full
 idempotent `e`. -/
 noncomputable def cornerUnitIso (hfull : TwoSidedIdeal.span {e} = ⊤) :
     𝟭 (ModuleCat.{max u v} A) ≅ he.cornerFunctor ⋙ he.cornerCoindFunctor :=
   NatIso.ofComponents (fun M ↦ (LinearEquiv.ofBijective (he.smulTopActionHom M)
     ⟨he.smulTopActionHom_injective hfull, he.smulTopActionHom_surjective hfull⟩).toModuleIso)
-    fun f ↦ ModuleCat.hom_ext (LinearMap.ext fun m ↦ LinearMap.ext fun x ↦ Subtype.ext
-      ((he.coe_cornerFunctor_map_hom_apply f _).trans (f.hom.map_smul x.val m)).symm)
+    fun f ↦ he.cornerUnit.naturality f
+
+/-- The forward map of the unit isomorphism is the unit of the corner adjunction. -/
+theorem cornerUnitIso_hom (hfull : TwoSidedIdeal.span {e} = ⊤) :
+    (he.cornerUnitIso.{v} hfull).hom = he.cornerUnit := (rfl)
 
 @[simp]
 theorem cornerUnitIso_hom_app_hom_apply (hfull : TwoSidedIdeal.span {e} = ⊤)
@@ -395,18 +485,10 @@ equivalent**: the corner functor `M ↦ eM` is an equivalence, with inverse
 @[expose] noncomputable def cornerEquivalence (hfull : TwoSidedIdeal.span {e} = ⊤) :
     ModuleCat.{max u v} A ≌ ModuleCat.{max u v} he.Corner :=
   .mk' he.cornerFunctor he.cornerCoindFunctor (he.cornerUnitIso hfull) he.cornerCounitIso
-    fun M ↦ ModuleCat.hom_ext (LinearMap.ext fun m ↦ Subtype.ext <|
-      -- Both sides send `m ∈ eM` to `e • m = m`.
-      (congrArg Subtype.val (he.cornerCounitIso_hom_app_hom_apply (he.cornerFunctor.obj M)
-        ((he.cornerFunctor.map ((he.cornerUnitIso hfull).hom.app M)).hom m))).trans <|
-      (congrArg (fun f : ↥(e • (⊤ : Submodule ℤ A)) →ₗ[he.Corner] ↥(e • (⊤ : Submodule ℤ M)) ↦
-        (f he.smulTopGen : M))
-        ((he.coe_cornerFunctor_map_hom_apply ((he.cornerUnitIso hfull).hom.app M) m).trans
-          (he.cornerUnitIso_hom_app_hom_apply hfull M m.val))).trans <|
-      (he.coe_smulTopActionHom_apply_apply M m.val he.smulTopGen).trans <|
-      (congrArg (· • m.val) he.coe_smulTopGen).trans <|
-      (he.smul_eq_self_of_mem_smul_top m.property).trans
-      (congrArg Subtype.val (ModuleCat.id_apply _ m)).symm)
+    fun M ↦ by
+      rw [he.cornerUnitIso_hom]
+      simpa only [cornerCoindAdjunction_unit, cornerCoindAdjunction_counit] using
+        he.cornerCoindAdjunction.left_triangle_components M
 
 @[simp]
 theorem cornerEquivalence_functor (hfull : TwoSidedIdeal.span {e} = ⊤) :

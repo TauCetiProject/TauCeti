@@ -12,9 +12,11 @@ public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.AdicCompletion.RingHom
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.FontaineTheta
+import TauCeti.RingTheory.WittVector.Ramified.Complete
 
 /-!
 # Algebra maps out of the ramified Witt vectors of a perfect algebra
@@ -52,6 +54,11 @@ For `O = ℤ_p` and `π = p` this is the statement for `p`-typical Witt vectors 
 ## Main results
 
 * `TauCeti.RamifiedWittVector.algHom_ext_of_mk_eq`: maps out of `W_π(A)` are determined modulo `π`.
+* `TauCeti.RamifiedWittVector.ringHom_ext_coeff_zero`: ring maps `W_π(B) → W_π'(A)` are
+  determined by the image of `π` and by the zeroth Witt coordinate, if that of the image of `π` is
+  zero.
+* `TauCeti.RamifiedWittVector.algHom_ext_teichmuller`: `O`-algebra maps `W_π(A) → R` into a
+  `π`-adically separated `R` are determined by their values on Teichmüller representatives.
 * `TauCeti.RamifiedWittVector.eq_adicLift`: uniqueness of the lift.
 * `TauCeti.RamifiedWittVector.pow_dvd_adicLift_sub_sum`: the lift in Teichmüller expansions.
 * `TauCeti.RamifiedWittVector.pow_dvd_adicLift_iff`: the lift is strict for the filtrations.
@@ -70,7 +77,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing
+open _root_.IsLocalRing
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π : O}
   [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)]
@@ -91,6 +98,44 @@ theorem algHom_ext_of_mk_eq [IsHausdorff (Ideal.span {algebraMap O R π}) R]
       algebraMap_dvd_natCard_residueField (Fact.out : maximalIdeal O = _).le)
     (exists_eq_pow_add_algebraMap_mul hπ hA)
     (by simp) (by simp) (RingHom.ext H)
+
+/-- **Ring maps `W_π(B) → W_π'(A)` are determined by the zeroth coordinate.** Let `π` vanish in `B`
+and `π'` in `A`, and let every element of `B` be a `q`-th power, for instance let `B` be perfect.
+Two ring maps `W_π(B) → W_π'(A)` that send `π` to the same element, whose zeroth Witt coordinate is
+zero, and that have the same zeroth Witt coordinate are equal. There need not be a map `O → O'`. -/
+theorem ringHom_ext_coeff_zero {O' : Type*} [CommRing O'] [IsLocalRing O']
+    [Finite (ResidueField O')] {π' : O'} [Fact (maximalIdeal O' = Ideal.span {π'})]
+    [Fact (π' ∈ nonZeroDivisors O')]
+    {B A : Type*} [CommRing B] [Algebra O B] [CommRing A] [Algebra O' A]
+    (hπ : algebraMap O B π = 0) (hB : Function.Surjective fun b : B ↦ b ^ q)
+    (hπ' : algebraMap O' A π' = 0) {g h : W B →+* RamifiedWittVector π' A}
+    (hg : (g (algebraMap O (W B) π)).coeff 0 = 0)
+    (hgh : g (algebraMap O (W B) π) = h (algebraMap O (W B) π))
+    (H : ∀ x, (g x).coeff 0 = (h x).coeff 0) : g = h := by
+  have := isAdicComplete_verschiebungIdeal hπ'
+  have hmem : g (algebraMap O (W B) π) ∈ verschiebungIdeal π' A := mem_verschiebungIdeal_iff.2 hg
+  refine IsHausdorff.ringHom_ext_of_forall_exists_pow_add_mul (J := verschiebungIdeal π' A)
+    (Ideal.mem_of_dvd _ ?_ hmem) (exists_eq_pow_add_algebraMap_mul hπ hB) hmem hgh
+      (RingHom.ext fun x ↦ ?_)
+  · -- As `π` divides `q` in `W_π(B)`, the image of `π` divides `q` in `W_π'(A)`.
+    simpa using map_dvd g
+      (algebraMap_dvd_natCard_residueField (A := W B) (Fact.out : maximalIdeal O = _).le)
+  · rw [RingHom.comp_apply, RingHom.comp_apply, Ideal.Quotient.eq, mem_verschiebungIdeal_iff,
+      sub_coeff_zero, H, sub_self]
+
+/-- **Maps out of `W_π(A)` are determined on Teichmüller representatives.** If `π` vanishes in `A`
+and every element of `A` is a `q`-th power, two `O`-algebra maps from `W_π(A)` to a `π`-adically
+separated `O`-algebra are equal as soon as they agree on Teichmüller representatives. -/
+theorem algHom_ext_teichmuller [IsHausdorff (Ideal.span {algebraMap O R π}) R]
+    (hπ : algebraMap O A π = 0) (hA : Function.Surjective fun a : A ↦ a ^ q) {g h : W A →ₐ[O] R}
+    (H : ∀ a, g (teichmuller a) = h (teichmuller a)) : g = h :=
+  algHom_ext_of_mk_eq hπ hA fun x ↦ by
+    -- modulo `π`, the value at `x` is the value at the Teichmüller representative of `x.coeff 0`
+    have hmk (f : W A →ₐ[O] R) :
+        Ideal.Quotient.mk 𝔭 (f (teichmuller (x.coeff 0))) = Ideal.Quotient.mk 𝔭 (f x) := by
+      rw [Ideal.Quotient.eq, ← map_sub, Ideal.mem_span_singleton, ← f.commutes]
+      exact map_dvd f ((algebraMap_dvd_iff_coeff_zero_eq_zero hπ hA).2 (by simp))
+    rw [← hmk g, H, hmk h]
 
 section Existence
 
@@ -171,10 +216,11 @@ private theorem exists_adicLift [PerfectRing A q] [IsAdicComplete (Ideal.span {a
         (Ideal.span_singleton_eq_top.1 h)
     have : Nontrivial A := φ.toRingHom.domain_nontrivial
     have hO : maximalIdeal O = Ideal.span {π} := Fact.out
-    have : CharP A p := charP_of_maximalIdeal_le_ker (f := algebraMap O A) (by
-      simpa [hO, Ideal.span_singleton_le_iff_mem] using hπ) p
-    have : CharP (R ⧸ 𝔭) p := charP_of_maximalIdeal_le_ker (f := algebraMap O (R ⧸ 𝔭)) (by
-      simp [hO, ← Ideal.Quotient.mk_algebraMap]) p
+    have : CharP A p := charP_of_maximalIdeal_le_ker (f := algebraMap O A)
+      (Ideal.le_ker_of_le_span_singleton hO.le hπ) p
+    have : CharP (R ⧸ 𝔭) p := charP_of_maximalIdeal_le_ker (f := algebraMap O (R ⧸ 𝔭))
+      (Ideal.le_ker_of_le_span_singleton hO.le
+        (by simp [← Ideal.Quotient.mk_algebraMap])) p
     have : PerfectRing A p := .of_dvd (n := q) (hq ▸ dvd_pow_self p f.ne_zero)
     exact exists_adicLift_of_prime (p := p) (f := f) hπ φ
 

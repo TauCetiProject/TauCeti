@@ -30,7 +30,10 @@ structure morphism, so when `z^*c = 1^*c`, for instance when the Picard group of
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.LineBundleClass.pairing_toUnit_comp_id`: the formula for
-  `⟨z, id⟩_c`.
+  `⟨z, id⟩_c`. When `z^*c = 1^*c` it reduces to `t_z^*c · c⁻¹`
+  (`TauCeti.AlgebraicGeometry.LineBundleClass.pairing_toUnit_comp_id_of_pullback_eq`), in particular
+  over a base without nontrivial line bundles
+  (`TauCeti.AlgebraicGeometry.LineBundleClass.pairing_toUnit_comp_id_of_subsingleton`).
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mem_pairingKernel_iff_pullback_leftTranslation`:
   when `z^*c = 1^*c`, the point `z` is in the kernel of the pairing of `c` exactly when
   `t_z^*c = c`.
@@ -75,8 +78,8 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
 variable {S : AlgebraicGeometry.Scheme.{u}} {G : Over S} [GrpObj G]
 
-/-- **The pairing with the identity point.** For a class `c` on a group scheme `G` over `S` and an
-`S`-point `z`, with translation `t_z` and structure morphism `π`,
+/-- **The pairing with the universal point.** For a class `c` on a group scheme `G` over `S` and an
+`S`-point `z`, with translation `t_z`, structure morphism `π` and universal point `id : G ⟶ G`,
 `⟨z, id⟩_c = t_z^*c · c⁻¹ · π^*((z^*c)⁻¹ · 1^*c)`. -/
 theorem pairing_toUnit_comp_id (c : LineBundleClass G.left) (z : 𝟙_ (Over S) ⟶ G) :
     pairing c (toUnit G ≫ z) (𝟙 G) = pullback (leftTranslation z).hom.left c * c⁻¹ *
@@ -85,13 +88,27 @@ theorem pairing_toUnit_comp_id (c : LineBundleClass G.left) (z : 𝟙_ (Over S) 
   simp only [Over.comp_left, Over.id_left, pullback_id, pullback_mul, pullback_inv, pullback_comp]
   ac_rfl
 
+/-- When `z^*c = 1^*c`, the pairing of `z` with the universal point `id : G ⟶ G` is
+`⟨z, id⟩_c = t_z^*c · c⁻¹`. -/
+theorem pairing_toUnit_comp_id_of_pullback_eq {c : LineBundleClass G.left} {z : 𝟙_ (Over S) ⟶ G}
+    (h : pullback z.left c = pullback (1 : 𝟙_ (Over S) ⟶ G).left c) :
+    pairing c (toUnit G ≫ z) (𝟙 G) = pullback (leftTranslation z).hom.left c * c⁻¹ := by
+  rw [pairing_toUnit_comp_id, h, inv_mul_cancel, pullback_one, _root_.mul_one]
+
+/-- Over a base without nontrivial line bundles, such as the spectrum of a field, the pairing of `z`
+with the universal point `id : G ⟶ G` is `⟨z, id⟩_c = t_z^*c · c⁻¹`. -/
+theorem pairing_toUnit_comp_id_of_subsingleton [Subsingleton (LineBundleClass S)]
+    (c : LineBundleClass G.left) (z : 𝟙_ (Over S) ⟶ G) :
+    pairing c (toUnit G ≫ z) (𝟙 G) = pullback (leftTranslation z).hom.left c * c⁻¹ :=
+  -- The underlying scheme of the unit object `𝟙_ (Over S)` is `S`.
+  pairing_toUnit_comp_id_of_pullback_eq (Subsingleton.elim (α := LineBundleClass S) _ _)
+
 /-- When `z^*c = 1^*c`, the point `z` is in the kernel of the pairing of `c` exactly when the
 translation by `z` fixes `c`. -/
 theorem mem_pairingKernel_iff_pullback_leftTranslation {c : LineBundleClass G.left}
     {z : 𝟙_ (Over S) ⟶ G} (h : pullback z.left c = pullback (1 : 𝟙_ (Over S) ⟶ G).left c) :
     z ∈ pairingKernel c (𝟙_ (Over S)) ↔ pullback (leftTranslation z).hom.left c = c := by
-  rw [mem_pairingKernel_tensorUnit_iff, pairing_toUnit_comp_id, h]
-  simp [mul_inv_eq_one]
+  rw [mem_pairingKernel_tensorUnit_iff, pairing_toUnit_comp_id_of_pullback_eq h, mul_inv_eq_one]
 
 /-- A point whose translation fixes `c` is in the kernel of the pairing of `c`: pulling
 `t_z^*c = c` back along the unit point gives `z^*c = 1^*c`. -/

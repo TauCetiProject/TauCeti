@@ -61,6 +61,8 @@ at `x`, a symmetric multilinear map `T_x*M × ⋯ × T_x*M → Hom(E_x, F_x)`.
   multiplication by `δ f`.
 * `TauCeti.commutatorSymbol_apply_sub_apply_prod_smul_mem_smul_top`: for entries `a₁, …, aₘ` in
   an ideal `I`, the iterated commutator `[⋯[D, a₁], …, aₘ] x` is `D ((a₁ ⋯ aₘ) • x)` modulo `I`.
+* `Derivation.list_prod_apply_pow_mul_sub_mem`: for `a ∈ I` and derivations `δ₁, …, δₙ`, the
+  leading term `δ₁ ⋯ δₙ (a ^ n * x) ≡ n! δ₁ a ⋯ δₙ a * x` modulo `I`.
 * `TauCeti.cotangentSymbol_toCotangent`: the cotangent symbol on classes of elements of `I`;
   `TauCeti.cotangentSymbol_comp_perm` and `TauCeti.cotangentSymbol_comp_const` give its symmetry
   and its composition law.
@@ -450,6 +452,19 @@ theorem commutatorSymbol_apply_sub_apply_prod_smul_mem_smul_top {m : ℕ}
     rw [commutatorSymbol_succ_apply, Fin.prod_univ_succ, mul_smul]
     convert sub_mem h h0 using 1
     abel
+
+/-- **The leading term of a product of derivations**: if `a ∈ I`, then `δ₁ ⋯ δₙ (a ^ n * x)` agrees
+with `n! δ₁ a ⋯ δₙ a * x` modulo `I`. For the vanishing ideal of a point, this computes the value at
+the point of an iterated derivative of `a ^ n * x`. -/
+theorem _root_.Derivation.list_prod_apply_pow_mul_sub_mem {ι : Type*} (δ : ι → Derivation R A A)
+    (l : List ι) {a : A} (ha : a ∈ I) (x : A) :
+    (l.map fun i ↦ (δ i : Module.End R A)).prod (a ^ l.length * x) -
+      l.length.factorial • ((l.map fun i ↦ δ i a).prod * x) ∈ I := by
+  have := commutatorSymbol_apply_sub_apply_prod_smul_mem_smul_top
+    ⟨_, Derivation.list_prod_mem_differentialOperators δ l⟩ (a := fun _ ↦ a) (fun _ ↦ ha) x
+  rw [commutatorSymbol_const_apply, Derivation.smulCommutator_pow_list_prod_apply] at this
+  rw [← neg_mem_iff]
+  simpa using this
 
 variable (I) in
 /-- A representative in `I` of a cotangent class. -/

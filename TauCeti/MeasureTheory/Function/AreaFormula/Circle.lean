@@ -90,9 +90,8 @@ theorem encard_Icc_zero_four_pi_inter_preimage_circleMap (c : ℂ) {R θ : ℝ} 
 
 /-- A circle of radius zero is a point, so its one-dimensional Hausdorff measure vanishes. -/
 private theorem hausdorffMeasure_sphere_zero (c : ℂ) : μHE[1] (sphere c |(0 : ℝ)|) = 0 := by
-  rw [abs_zero, sphere_zero, Measure.euclideanHausdorffMeasure_one]
-  have := Measure.nullSingletonClass_hausdorff ℂ (show (0 : ℝ) < 1 by norm_num)
-  exact measure_singleton c
+  rw [abs_zero, sphere_zero]
+  exact (countable_singleton c).euclideanHausdorffMeasure_eq_zero one_ne_zero
 
 /-- **The circumference of a circle.** A circle of radius `r` in `ℂ` has one-dimensional
 Hausdorff measure `2 π r`; for negative `r` both sides vanish. -/

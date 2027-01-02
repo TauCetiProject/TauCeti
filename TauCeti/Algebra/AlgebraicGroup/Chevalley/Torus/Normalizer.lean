@@ -7,23 +7,27 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Decomposition
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 
 /-!
-# The torus normalizer in the extended elementary Chevalley group
+# The torus normalizer in a Chevalley group
 
 Over any infinite field `K`, inside `D.extendedElementarySubgroup K`, the normalizer of the
 actual character-lattice torus `T(K)` is precisely the Weyl subgroup `D.weylSubgroup K`. The
-centralizer of `T(K)` is `T(K)`, by `ChevalleyDatum.centralizer_range_torusPoints`.
+centralizer of `T(K)` is `T(K)`, by `ChevalleyDatum.centralizer_range_torusPoints`. Since the root
+subgroups and the torus generate all points over a field, `D.weylSubgroup K` is the full normalizer.
 
 The `[Infinite K]` hypothesis ensures that torus characters separate distinct roots from `0` (in
-contrast to the field-independent Borel normalizer and centre computations). The `@[simp]`
-intersection theorem provides a direct normalizer reduction for `T(K)` in subgroup, Weyl-quotient,
-and structure arguments over infinite fields.
+contrast to the field-independent Borel normalizer and centre computations). The
+`@[simp]` theorem `ChevalleyDatum.normalizer_range_torusPoints` provides a direct normalizer
+reduction for `T(K)` in subgroup, Weyl-quotient, and structure arguments over infinite fields.
 
 ## Main results
 
 * `TauCeti.DynkinType.ChevalleyDatum.extendedElementarySubgroup_inf_normalizer_range_torusPoints`:
   over an infinite field, `D.extendedElementarySubgroup K ∩ N(T(K)) = D.weylSubgroup K`.
+* `TauCeti.DynkinType.ChevalleyDatum.normalizer_range_torusPoints`: over an infinite field, the
+  normalizer of `T(K)` in the group of all points is `D.weylSubgroup K`.
 
 ## References
 
@@ -100,7 +104,6 @@ private theorem torus_conj_bruhat_eq_of_mem_normalizer (n : D.weylSubgroup K)
 /-- **Torus normalizer in the extended elementary Chevalley group.** Over an infinite field,
 the normalizer of the actual character-lattice torus inside `D.extendedElementarySubgroup K`
 is precisely the Weyl subgroup `D.weylSubgroup K`. -/
-@[simp]
 theorem extendedElementarySubgroup_inf_normalizer_range_torusPoints :
     D.extendedElementarySubgroup K ⊓ Subgroup.normalizer (Set.range (D.torusPoints K)) =
       D.weylSubgroup K := by
@@ -125,6 +128,14 @@ theorem extendedElementarySubgroup_inf_normalizer_range_torusPoints :
     rw [← hnb, ← hs]
     exact (D.weylSubgroup K).mul_mem n.property (D.torusPoints_mem_weylSubgroup K s)
   · exact le_inf (D.weylSubgroup_le_extendedElementarySubgroup K) hW
+
+/-- **The torus normalizer of a Chevalley group.** Over an infinite field, the normalizer of the
+torus `T(K)` in the group of all points is the Weyl subgroup `D.weylSubgroup K`. -/
+@[simp]
+theorem normalizer_range_torusPoints :
+    Subgroup.normalizer (Set.range (D.torusPoints K)) = D.weylSubgroup K := by
+  rw [← D.extendedElementarySubgroup_inf_normalizer_range_torusPoints K,
+    D.extendedElementarySubgroup_eq_top, top_inf_eq]
 
 end
 

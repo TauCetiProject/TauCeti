@@ -7,14 +7,20 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.AlgHom
+import TauCeti.RingTheory.AdicCompletion.Coprime
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+import TauCeti.Algebra.Regular.Basic
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.Coprime.Lemmas
+import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.PowerSeries.Quotient.Map
 
 /-!
 # Adic completeness and completion of `A[X] / (f)`
@@ -23,7 +29,11 @@ For a monic polynomial `f` over an `I`-adically complete ring `A`, the quotient 
 finite and free over `A`, hence complete for the extension of `I`.
 
 For any polynomial `f` over a commutative ring `R`, divisibility by a nonzero integer in
-`AdjoinRoot f` can be tested after passing to the `p`-adic completions of `R`, for all primes `p`.
+`AdjoinRoot f` can be tested after passing to the `p`-adic completions of `R`, for all primes `p`;
+for `f` monic and `R` torsion-free as a `ℤ`-module, so can divisibility of power series over
+`AdjoinRoot f` by a series whose constant coefficient divides a nonzero integer.
+Conversely, elements over all these completions can be approximated modulo a nonzero integer by one
+element of `AdjoinRoot f`.
 
 The affine blowup `A[X] / (p X - ξ)` is in general not finite over `A`. For a commutative ring `A`
 and elements `p, ξ : A`, consider `S = AdjoinRoot (C p * X - C ξ)` and its `(p)`-adic completion
@@ -36,6 +46,12 @@ period ring `A_max`.
   `AdjoinRoot f` is complete for the extension of `I`.
 * `AdjoinRoot.natCast_dvd_iff_forall_prime`: divisibility by a nonzero integer in `AdjoinRoot f` is
   detected over the `p`-adic completions of the base.
+* `AdjoinRoot.dvd_of_forall_adicCompletion`: for `f` monic over a `ℤ`-torsion-free ring,
+  divisibility in `(R[X]/(f))⟦X⟧` by a series whose constant coefficient divides a nonzero integer
+  is detected over the `p`-adic completions of the base.
+* `AdjoinRoot.exists_forall_natCast_dvd_sub_map`: elements over quotients of all the
+  `p`-adic completions of the base are approximated modulo a nonzero integer by one element of
+  `AdjoinRoot f`.
 * `AdicCompletion.algebraMap_mul_root_eq_adjoinRoot_C_mul_X_sub_C`: `p · (ξ / p) = ξ` in `Â`.
 * `RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_adicCompletion_adjoinRoot_C_mul_X_sub_C`,
   `RingTheory.Sequence.IsWeaklyRegular.isRegular_adicCompletion_adjoinRoot_C_mul_X_sub_C`:
@@ -104,6 +120,78 @@ theorem AdjoinRoot.natCast_dvd_iff_forall_prime {R : Type*} [CommRing R] {f : R[
       ((TauCeti.natCast_pow_multiplicity_dvd p n).trans (h P))
   rw [AdjoinRoot.ker_map_map_of_surjective Ideal.Quotient.mk_surjective] at ha
   simpa [P, k, Ideal.span_singleton_pow, Ideal.map_span, Ideal.mem_span_singleton] using ha
+
+/-- **Local detection of divisibility by a power series.** Let `R` be torsion-free as a `ℤ`-module,
+let `f` be a monic polynomial over `R`, and let `F p` be its image over the `p`-adic completion
+`R̂_p` of `R`. A power series `g` over `R[X]/(f)` whose constant coefficient divides a nonzero
+integer divides a power series `h` as soon as, for every prime `p`, the image of `g` over
+`R̂_p[X]/(F p)` divides that of `h`. -/
+theorem AdjoinRoot.dvd_of_forall_adicCompletion {R : Type*} [CommRing R] [Module.IsTorsionFree ℤ R]
+    {f : R[X]} (hf : f.Monic) {F : ∀ p : Nat.Primes, (AdicCompletion (.span {((p : ℕ) : R)}) R)[X]}
+    (hF : ∀ p, F p = f.map (algebraMap R _)) {n : ℕ} (hn : n ≠ 0) {g h : PowerSeries (AdjoinRoot f)}
+    (hg : PowerSeries.constantCoeff g ∣ n)
+    (hdvd : ∀ p, PowerSeries.map (AdjoinRoot.map (algebraMap R _) f (F p) (hF p).dvd) g ∣
+      PowerSeries.map (AdjoinRoot.map (algebraMap R _) f (F p) (hF p).dvd) h) :
+    g ∣ h := by
+  let j (p : Nat.Primes) := AdjoinRoot.map (algebraMap R _) f (F p) (hF p).dvd
+  refine PowerSeries.dvd_of_forall_map_dvd_map (φ := j) rfl (fun p ↦ ?_) (fun b hb ↦ ?_) hdvd
+  · -- The image of the constant coefficient divides `n`, which is regular.
+    have := AdicCompletion.isTorsionFree_int_span_natCast (M := R) (p : ℕ) (R := R)
+    have hreg := ((hF p).symm ▸ hf.map _ : (F p).Monic).isRegular_natCast_adjoinRoot hn
+    exact (isLeftRegular_iff_isRegular.1 (hreg.left.of_dvd
+      (by simpa using _root_.map_dvd (j p) hg))).mem_nonZeroDivisors
+  · -- If `n = c u`, then `c` divides `b` exactly when `n` divides `u b`.
+    obtain ⟨u, hu⟩ := hg
+    have hu' : IsLeftRegular u :=
+      (hf.isRegular_natCast_adjoinRoot hn).left.of_dvd (Dvd.intro_left _ hu.symm)
+    obtain ⟨c, hc⟩ := (AdjoinRoot.natCast_dvd_iff_forall_prime (a := u * b) hF hn).2 fun p ↦ by
+      rw [← map_natCast (j p), hu, map_mul, mul_comm, map_mul]
+      exact mul_dvd_mul_left _ (hb p)
+    exact ⟨c, hu' (by dsimp only; rw [hc, hu]; ring)⟩
+
+/-- **Simultaneous approximation modulo an integer.** Let `f` be a polynomial over `R`. For every
+prime `p` let `σ p : R̂_p → B p` be a surjective ring homomorphism from the `p`-adic completion of
+`R`, and let `g p` be the image of `f` over `B p`. For every nonzero integer `n` and all elements
+`z p` of `(B p)[X]/(g p)`, some element of `R[X]/(f)` is congruent to every `z p` modulo `n`. -/
+theorem AdjoinRoot.exists_forall_natCast_dvd_sub_map {R : Type*} [CommRing R] {f : R[X]}
+    {B : Nat.Primes → Type*} [∀ p, CommRing (B p)]
+    {σ : ∀ p : Nat.Primes, AdicCompletion (.span {((p : ℕ) : R)}) R →+* B p}
+    (hσ : ∀ p, Function.Surjective (σ p)) {g : ∀ p, (B p)[X]}
+    (hg : ∀ p, g p = f.map ((σ p).comp (algebraMap R _))) {n : ℕ} (hn : n ≠ 0)
+    (z : ∀ p, AdjoinRoot (g p)) :
+    ∃ a : AdjoinRoot f, ∀ p, (n : AdjoinRoot (g p)) ∣
+      z p - AdjoinRoot.map ((σ p).comp (algebraMap R _)) f (g p) (hg p).dvd a := by
+  -- Represent every `z p` by a polynomial `h p`, and approximate the coefficients of degree less
+  -- than `N`, which are all coefficients of the finitely many `h p` with `p ∣ n`.
+  choose h hh using fun p ↦ AdjoinRoot.mk_surjective (z p)
+  have hfin : {p : Nat.Primes | (p : ℕ) ∣ n}.Finite :=
+    ((Set.finite_le_nat n).preimage Subtype.val_injective.injOn).subset
+      fun p hp ↦ Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hp
+  obtain ⟨N, hN⟩ := (hfin.image fun p ↦ (h p).natDegree).bddAbove
+  choose b hb using fun p i ↦ hσ p ((h p).coeff i)
+  choose c hc using fun i ↦ exists_forall_natCast_dvd_sub_algebraMap hn fun p ↦ b p i
+  refine ⟨∑ i ∈ Finset.range (N + 1), AdjoinRoot.of f (c i) * AdjoinRoot.root f ^ i, fun p ↦ ?_⟩
+  by_cases hp : (p : ℕ) ∣ n
+  · have hz : z p = ∑ i ∈ Finset.range (N + 1),
+        AdjoinRoot.of (g p) (σ p (b p i)) * AdjoinRoot.root (g p) ^ i := by
+      rw [← hh p, (h p).as_sum_range_C_mul_X_pow' (Nat.lt_succ_of_le (hN ⟨p, hp, rfl⟩))]
+      simp [hb]
+    -- The difference is a sum over `i` of multiples of the images of `b p i - c i`.
+    have hsub : z p - AdjoinRoot.map ((σ p).comp (algebraMap R _)) f (g p) (hg p).dvd
+        (∑ i ∈ Finset.range (N + 1), AdjoinRoot.of f (c i) * AdjoinRoot.root f ^ i) =
+          ∑ i ∈ Finset.range (N + 1),
+            (AdjoinRoot.of (g p)).comp (σ p) (b p i - algebraMap R _ (c i)) *
+              AdjoinRoot.root (g p) ^ i := by
+      simp [hz, sub_mul]
+    rw [hsub]
+    refine Finset.dvd_sum fun i _ ↦ .mul_right ?_ _
+    simpa using _root_.map_dvd ((AdjoinRoot.of (g p)).comp (σ p)) (hc i p)
+  · -- If `p ∤ n`, then `n` is a unit in the `p`-adic completion.
+    have hu : IsUnit (n : AdicCompletion (.span {((p : ℕ) : R)}) R) :=
+      TauCeti.Ring.isUnit_natCast_of_coprime_of_mem_jacobson
+        (IsAdicComplete.le_jacobson _ (Ideal.mem_span_singleton_self _))
+        ((Nat.Prime.coprime_iff_not_dvd p.property).2 hp)
+    simpa using (hu.map ((AdjoinRoot.of (g p)).comp (σ p))).dvd
 
 section
 

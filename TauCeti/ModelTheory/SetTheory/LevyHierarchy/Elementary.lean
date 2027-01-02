@@ -31,6 +31,7 @@ The maps which are `Σ_n`-elementary for all `n` are the elementary embeddings.
 ## Main declarations
 
 * `FirstOrder.Language.IsSigmaElementary`: the `Σ_n`-elementary maps.
+* `FirstOrder.Language.IsSigmaElementary.mem_iff`: preservation and reflection of set membership.
 * `FirstOrder.Language.IsSigmaElementary.boundedFormula_realize_iff`,
   `FirstOrder.Language.IsSigmaElementary.boundedFormula_realize_iff_of_isLevyPi`: a
   `Σ_n`-elementary map preserves and reflects the truth of `Σ_n` and `Π_n` formulas in any
@@ -177,6 +178,12 @@ theorem relMap_mem_iff (hf : IsSigmaElementary n f) (a b : M) :
     (φ := Relations.formula₂ Language.mem (Term.var 0) (Term.var 1))
     (.zero (isDeltaZero_rel _ _)) (v := ![a, b])
   simpa using this
+
+/-- Membership between images is equivalent to membership between the original sets. -/
+theorem mem_iff {M N : ZFClass} {j : M → N} (hj : IsSigmaElementary n j)
+    (x y : M) : (j x : ZFSet) ∈ (j y : ZFSet) ↔ (x : ZFSet) ∈ (y : ZFSet) := by
+  simpa only [ZFClass.relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one] using
+    hj.relMap_mem_iff x y
 
 end IsSigmaElementary
 

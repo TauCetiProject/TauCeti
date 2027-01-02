@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Algebraic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrincipalFinite
+import TauCeti.NumberTheory.NumberField.Global.InfinityType.EmbeddingCharacter
 
 /-!
 # Unit compatibility for algebraic Hecke characters
@@ -29,8 +30,8 @@ positive elements.
 
 The finite-idele input is `HeckeCharacter.exists_modulus_finitePart_eq_one`; the finite-index
 input is `unitsCongruenceSubgroup_finiteIndex`. The comparison at infinity uses the local character
-classification and groups the complex embeddings into the fibers of `InfinitePlace.mk`, as in
-the signed norm formula in `TauCeti.NumberTheory.NumberField.TotallyPositive`.
+classification and the factorization
+`AlgebraicInfinityType.embeddingCharacter_eq_prod_real_mul_prod_complex`.
 
 ## References
 
@@ -49,52 +50,6 @@ namespace HeckeCharacter
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- At a real place, the component of `χ` at `x` is the monomial of an algebraic infinity type `n`
-with `χ.infinityType = n + e`, times the sign of `x` to the power of the sign twist `e` there. -/
-private theorem coe_infiniteComponent_real (χ : HeckeCharacter K) (n : AlgebraicInfinityType K)
-    (e : FiniteOrderInfinityType K)
-    (hn : χ.infinityType = AlgebraicInfinityType.toContinuous n +
-      FiniteOrderInfinityType.toContinuous e)
-    (w : {w : InfinitePlace K // w.IsReal}) (x : Kˣ) :
-    (χ.infiniteComponent w.val (Units.map (algebraMap K w.val.Completion).toMonoidHom x) : ℂ) =
-      w.val.embedding (x : K) ^ n w.val.embedding *
-        (SignType.sign (InfinitePlace.embedding_of_isReal w.property (x : K)) : ℂ) ^
-          (e w).val := by
-  rw [infiniteComponent_map_algebraMap_eq_realComponent, realComponent_eq, hn]
-  simp only [ContinuousInfinityType.add_realExponent, ContinuousInfinityType.add_realParity,
-    Pi.add_apply, AlgebraicInfinityType.toContinuous_realExponent,
-    AlgebraicInfinityType.toContinuous_realParity,
-    FiniteOrderInfinityType.toContinuous_realExponent,
-    FiniteOrderInfinityType.toContinuous_realParity, add_zero]
-  -- Split off the sign twist: the remaining character is the monomial of exponent `n`.
-  have hsplit := realUnitsCharacter_add (n w.val.embedding : ℂ) 0 (n w.val.embedding : ZMod 2) (e w)
-  rw [add_zero] at hsplit
-  rw [hsplit, mul_apply, Units.val_mul, coe_realUnitsCharacter_intCast,
-    coe_realUnitsCharacter_apply, Complex.cpow_zero, one_mul]
-  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-  rw [InfinitePlace.embedding_of_isReal_apply]
-
-private theorem coe_infiniteComponent_complex (χ : HeckeCharacter K)
-    (n : AlgebraicInfinityType K)
-    (e : FiniteOrderInfinityType K)
-    (hn : χ.infinityType = AlgebraicInfinityType.toContinuous n +
-      FiniteOrderInfinityType.toContinuous e)
-    (w : {w : InfinitePlace K // w.IsComplex}) (x : Kˣ) :
-    (χ.infiniteComponent w.val (Units.map (algebraMap K w.val.Completion).toMonoidHom x) : ℂ) =
-      w.val.embedding (x : K) ^ n w.val.embedding *
-        ComplexEmbedding.conjugate w.val.embedding (x : K) ^
-          n (ComplexEmbedding.conjugate w.val.embedding) := by
-  rw [infiniteComponent_map_algebraMap_eq_complexComponent, complexComponent_eq, hn]
-  simp only [ContinuousInfinityType.add_complexExponent, Pi.add_apply,
-    AlgebraicInfinityType.toContinuous_complexExponent,
-    FiniteOrderInfinityType.toContinuous_complexExponent, add_zero,
-    ContinuousInfinityType.add_complexAngularFrequency,
-    AlgebraicInfinityType.toContinuous_complexAngularFrequency,
-    FiniteOrderInfinityType.toContinuous_complexAngularFrequency]
-  simpa [ComplexEmbedding.conjugate_coe_eq] using
-    coe_complexUnitsCharacter_intCast (n w.val.embedding)
-      (n (ComplexEmbedding.conjugate w.val.embedding)) (Units.map w.val.embedding.toMonoidHom x)
-
 open scoped Classical in
 /-- **The product of the infinite components** of `χ` at a global element `x` is the monomial of
 an algebraic infinity type `n` matching the character on the identity component, times, at each
@@ -110,48 +65,20 @@ theorem coe_prod_infiniteComponent_eq_embeddingCharacter_mul_sign (χ : HeckeCha
         (SignType.sign (InfinitePlace.embedding_of_isReal w.property (x : K)) : ℂ) ^
           (χ.infinityType.realParity w -
             (AlgebraicInfinityType.toContinuous n).realParity w).val := by
-  obtain ⟨e, he⟩ :=
-    (ContinuousInfinityType.agreesOnIdentityComponent_iff_exists_finiteOrderInfinityType
-      χ.infinityType (AlgebraicInfinityType.toContinuous n)).mp hn
-  have hparity (w : {w : InfinitePlace K // w.IsReal}) :
-      χ.infinityType.realParity w - (AlgebraicInfinityType.toContinuous n).realParity w = e w := by
-    simp only [he, ContinuousInfinityType.add_realParity, Pi.add_apply,
-      FiniteOrderInfinityType.toContinuous_realParity, add_sub_cancel_left]
-  -- Extend the sign factor by `1` at the complex places, and compare place by place.
-  let sgn (w : InfinitePlace K) : ℂ := if h : w.IsReal then
-    (SignType.sign (InfinitePlace.embedding_of_isReal h (x : K)) : ℂ) ^ (e ⟨w, h⟩).val else 1
-  have hsgn : ∏ w : {w : InfinitePlace K // w.IsReal},
-      (SignType.sign (InfinitePlace.embedding_of_isReal w.property (x : K)) : ℂ) ^
-        (χ.infinityType.realParity w - (AlgebraicInfinityType.toContinuous n).realParity w).val =
-      ∏ w, sgn w := by
-    simp only [sgn, Fintype.prod_dite, Finset.prod_const_one, mul_one, hparity]
-  rw [hsgn, AlgebraicInfinityType.coe_embeddingCharacter_apply,
-    ← Finset.prod_fiberwise Finset.univ InfinitePlace.mk, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun w _ ↦ ?_
-  by_cases hw : w.IsReal
-  · have hfiber : (Finset.univ.filter fun σ : K →+* ℂ ↦ InfinitePlace.mk σ = w) =
-        {w.embedding} := by
-      ext σ
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-      have h := InfinitePlace.mk_eq_iff (φ := w.embedding) (ψ := σ)
-      rw [InfinitePlace.mk_embedding, InfinitePlace.conjugate_embedding_eq_of_isReal hw,
-        or_self] at h
-      simpa only [eq_comm] using h
-    rw [hfiber, Finset.prod_singleton, coe_infiniteComponent_real χ n e he ⟨w, hw⟩ x]
-    simp only [sgn, hw, ↓reduceDIte]
-  · have hne : w.embedding ≠ ComplexEmbedding.conjugate w.embedding := fun h ↦
-      hw (InfinitePlace.isReal_iff.mpr (ComplexEmbedding.isReal_iff.mpr h.symm))
-    have hfiber : (Finset.univ.filter fun σ : K →+* ℂ ↦ InfinitePlace.mk σ = w) =
-        {w.embedding, ComplexEmbedding.conjugate w.embedding} := by
-      ext σ
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and,
-        Finset.mem_insert, Finset.mem_singleton]
-      have h := InfinitePlace.mk_eq_iff (φ := w.embedding) (ψ := σ)
-      rw [InfinitePlace.mk_embedding] at h
-      simpa only [eq_comm] using h
-    rw [hfiber, Finset.prod_pair hne, coe_infiniteComponent_complex χ n e he
-      ⟨w, InfinitePlace.not_isReal_iff_isComplex.mp hw⟩ x]
-    simp only [sgn, hw, ↓reduceDIte, mul_one]
+  obtain ⟨hr, hc, hk⟩ := (ContinuousInfinityType.agreesOnIdentityComponent_iff _ _).mp hn
+  rw [InfinitePlace.prod_eq_prod_mul_prod, n.embeddingCharacter_eq_prod_real_mul_prod_complex,
+    Units.val_mul, Units.coe_prod, Units.coe_prod, mul_right_comm, ← Finset.prod_mul_distrib]
+  refine congrArg₂ (· * ·) (Finset.prod_congr rfl fun w _ ↦ ?_)
+    (Finset.prod_congr rfl fun w _ ↦ ?_)
+  · rw [infiniteComponent_map_algebraMap_eq_realComponent, realComponent_eq, hr]
+    -- The difference of the parities contributes a pure sign character.
+    have hsplit := realUnitsCharacter_add (n.toContinuous.realExponent w) 0
+      (n.toContinuous.realParity w) (χ.infinityType.realParity w - n.toContinuous.realParity w)
+    rw [add_zero, add_sub_cancel] at hsplit
+    rw [hsplit, mul_apply, Units.val_mul, coe_realUnitsCharacter_apply 0, Complex.cpow_zero,
+      one_mul]
+    simp
+  · rw [infiniteComponent_map_algebraMap_eq_complexComponent, complexComponent_eq, hc, hk]
 
 /-- The product of the infinite components of `χ` at `x` is exactly the monomial of an algebraic
 infinity type `n` matching the character on the identity component, provided `x` is positive at

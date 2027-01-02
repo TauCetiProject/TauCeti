@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Frobenius
 
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 import TauCeti.RingTheory.Invariant.Basic
 
 /-!
@@ -46,12 +47,16 @@ each of them, which again carries hypotheses of its own, such as those of
   by the `q ^ n`-th power map.
 * `AlgHom.IsArithFrobAt.mk_pow_apply` — the same for the `n`-th iterate of an arithmetic
   Frobenius `φ : S →ₐ[R] S`.
+* `AlgHom.IsArithFrobAt.map_ringEquiv` — an arithmetic Frobenius travels along a commuting square
+  of ring isomorphisms `R ≃+* R'` and `S ≃+* S'`.
 * `IsArithFrobAt.sub_smul_mem` — an element congruent modulo `Q` to an element of the base is
   congruent to its image under a Frobenius element.
 * `IsArithFrobAt.mul_of_mem_inertia` — a Frobenius element times an element of the inertia
   subgroup is again a Frobenius element.
 * `IsArithFrobAt.iff_mul_inv_mem_inertia` — given one Frobenius element at `Q`, the Frobenius
   elements at `Q` are exactly one coset of the inertia subgroup.
+* `IsArithFrobAt.quotientMk_eq_iff` — the same in the quotient of a subgroup by its inertia
+  elements.
 * `IsArithFrobAt.not_inv` — at a prime with infinite residue ring, the inverse of a Frobenius
   element is not a Frobenius element.
 * `IsArithFrobAt.mem_stabilizer_of_isIntegral` — when `S` is an integral extension of `R` that is a
@@ -65,6 +70,9 @@ each of them, which again carries hypotheses of its own, such as those of
   `q`-th power modulo a prime ideal stabilizes it, with no integrality hypothesis.
 * `IsArithFrobAt.of_le` — a Frobenius element at `Q` is one at any larger ideal with the same
   contraction to the base.
+* `IsArithFrobAt.mul_inv_pow_mem_inertia_comap` — under a change of the base ring that raises the
+  residue cardinality to its `f`-th power, a Frobenius element restricts to the `f`-th power of a
+  Frobenius element, up to inertia.
 * `Ideal.exists_isArithFrobAt_smul` — translating a member of the fiber of `σ` by `c` gives a
   member of the fiber of `c * σ * c⁻¹`.
 * `Ideal.nonempty_frobenius_fiber_equiv_of_isConj` — conjugate elements have equipotent fibers
@@ -110,6 +118,24 @@ public section
 open nonZeroDivisors
 
 open scoped Pointwise
+
+/-- **A Frobenius travels along a commuting square of ring isomorphisms.** Let `i : R ≃+* R'` and
+`j : S ≃+* S'` commute with the structure maps, and let `j` intertwine `φ : S →ₐ[R] S` with
+`φ' : S' →ₐ[R'] S'`. If `φ` is an arithmetic Frobenius at an ideal `Q` of `S`, then `φ'` is one at
+the image of `Q`. The residue rings of the two contractions are identified by `i`, so the two
+Frobenius exponents agree. -/
+theorem AlgHom.IsArithFrobAt.map_ringEquiv {R S R' S' : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [CommRing R'] [CommRing S'] [Algebra R' S'] {φ : S →ₐ[R] S} {φ' : S' →ₐ[R'] S'}
+    {Q : Ideal S} (H : φ.IsArithFrobAt Q) (i : R ≃+* R') (j : S ≃+* S')
+    (h : (algebraMap R' S').comp (i : R →+* R') = (j : S →+* S').comp (algebraMap R S))
+    (hj : Function.Semiconj j φ φ') : φ'.IsArithFrobAt (Q.map (j : S →+* S')) := by
+  have hcard : Nat.card (R' ⧸ (Q.map (j : S →+* S')).under R') = Nat.card (R ⧸ Q.under R) := by
+    rw [← ((Q.liesOver_map_ringEquiv_iff _ i j h).mpr (Ideal.over_under Q)).over]
+    exact (Nat.card_congr (Ideal.quotientEquiv _ _ i rfl).toEquiv).symm
+  intro y
+  obtain ⟨x, rfl⟩ := j.surjective y
+  rw [hcard, ← hj x, ← map_pow, ← map_sub]
+  exact Ideal.mem_map_of_mem (j : S →+* S') (H x)
 
 namespace IsArithFrobAt
 
@@ -206,6 +232,42 @@ theorem iff_mul_inv_mem_inertia {G : Type*} [Group G] [MulSemiringAction G S]
   refine ⟨fun hτ ↦ hτ.mul_inv_mem_inertia hσ, fun h x ↦ ?_⟩
   have := Q.add_mem (Ideal.mem_inertia.mp h (σ • x)) (hσ x)
   simpa [mul_smul] using this
+
+/-- **The Frobenius elements at `Q` in `D` form one class modulo inertia.** Let `D` be a subgroup in
+which the elements of the inertia subgroup form a normal subgroup, for example the stabilizer of
+`Q`. Given one arithmetic Frobenius `σ ∈ D` at `Q`, an element of `D` has the class of `σ` exactly
+when it is an arithmetic Frobenius at `Q`. -/
+theorem quotientMk_eq_iff {G : Type*} [Group G] [MulSemiringAction G S] [SMulCommClass G R S]
+    {D : Subgroup G} [((Q.inertia G).subgroupOf D).Normal] {σ τ : D}
+    (hσ : IsArithFrobAt R (σ : G) Q) :
+    (τ : D ⧸ (Q.inertia G).subgroupOf D) = σ ↔ IsArithFrobAt R (τ : G) Q := by
+  rw [iff_mul_inv_mem_inertia hσ, QuotientGroup.eq_iff_div_mem, div_eq_mul_inv,
+    Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv]
+
+/-- **Change of base for a Frobenius element, modulo inertia.** Let `j : S → S'` be a ring
+homomorphism, let `Q'` be an ideal of `S'` and let `g ∈ G` act on `S` as `τ` acts on `S'`, that is
+`j (g • x) = τ • j x`. Let `τ` be an arithmetic Frobenius at `Q'` over `R'` and `σ ∈ G` one at the
+contraction `j⁻¹(Q')` over `R`. If the residue ring of `R'` below `Q'` has `q ^ f` elements, where
+`q` is the number of elements of the residue ring of `R` below `j⁻¹(Q')`, then `g` is `σ ^ f` up to
+an element of the inertia group of `j⁻¹(Q')`.
+
+The usual case is a tower of Galois extensions, where `g` is the restriction of `τ` and `f` is the
+residue degree of the larger base over the smaller one. -/
+theorem mul_inv_pow_mem_inertia_comap {R S G R' S' G' : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Group G] [MulSemiringAction G S] [SMulCommClass G R S] [CommRing R']
+    [CommRing S'] [Algebra R' S'] [Monoid G'] [MulSemiringAction G' S'] [SMulCommClass G' R' S']
+    {j : S →+* S'} {Q' : Ideal S'} {σ g : G} {τ : G'} (hσ : IsArithFrobAt R σ (Q'.comap j))
+    (hτ : IsArithFrobAt R' τ Q') (hg : ∀ x, j (g • x) = τ • j x) {f : ℕ}
+    (hf : Nat.card (R' ⧸ Q'.under R') = Nat.card (R ⧸ (Q'.comap j).under R) ^ f) :
+    g * (σ ^ f)⁻¹ ∈ (Q'.comap j).inertia G := by
+  rw [Ideal.mem_inertia]
+  intro x
+  -- Both `g` and `σ ^ f` act on the residues modulo `j⁻¹(Q')` by `y ↦ y ^ (q ^ f)`.
+  have hres (y : S) : Ideal.Quotient.mk (Q'.comap j) (g • y) =
+      Ideal.Quotient.mk (Q'.comap j) ((σ ^ f) • y) := by
+    rw [hσ.mk_pow_smul, ← hf, ← map_pow, Ideal.Quotient.eq, Ideal.mem_comap, map_sub, map_pow, hg]
+    exact hτ (j y)
+  rw [← Ideal.Quotient.eq, mul_smul, hres, smul_inv_smul]
 
 /-- **The inverse of an arithmetic Frobenius is not an arithmetic Frobenius** at a prime `Q`
 whose residue ring `S ⧸ Q` is infinite. -/

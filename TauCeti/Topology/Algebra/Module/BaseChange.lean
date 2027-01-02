@@ -7,6 +7,11 @@ module
 
 public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RingTheory.IsTensorProduct
+import TauCeti.LinearAlgebra.Dimension.BaseChange
+import TauCeti.Topology.Algebra.Module.Finite
+import TauCeti.Topology.Algebra.Module.ModuleTopology
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 
 /-!
 # Continuity of extension of scalars
@@ -19,10 +24,19 @@ between the corresponding general linear groups.
 
 These results provide the topological infrastructure for localizing matrix-defined point groups.
 
+Let `W` be the base change to `L` of a `K`-module `V`, with its module topology over `L`. If `V` is
+free and `L` is Hausdorff, so is `W`, by the coordinates in a basis. If `V` is finite and `L` is
+locally compact or second countable, so is `W`, as a finite module over `L`. The base change of a
+finite `K`-algebra is a topological ring. For `K` a number field and `L` its adele ring, this is the
+topology of the adelic points of a vector space or an algebra over `K`.
+
 ## Main results
 
 * `LinearMap.continuous_baseChange`: scalar extension of endomorphisms is continuous.
 * `LinearEquiv.continuous_baseChange`: scalar extension of linear automorphisms is continuous.
+* `IsBaseChange.t2Space`, `IsBaseChange.locallyCompactSpace`,
+  `IsBaseChange.secondCountableTopology`: topological properties of a base change of a module.
+* `IsBaseChange.isTopologicalRing`: the base change of a finite algebra is a topological ring.
 -/
 
 public section
@@ -79,3 +93,47 @@ theorem continuous_baseChange (hKL : Continuous (algebraMap K L)) :
     exact congrArg LinearEquiv.toLinearMap (LinearEquiv.baseChange_inv K L V e).symm
 
 end LinearEquiv
+
+namespace IsBaseChange
+
+/-- The base change of a free module to a Hausdorff ring is Hausdorff for the module topology. -/
+theorem t2Space {K L V W : Type*} [CommSemiring K] [CommSemiring L] [Algebra K L]
+    [TopologicalSpace L] [IsTopologicalSemiring L] [T2Space L] [AddCommMonoid V] [Module K V]
+    [Module.Free K V] [AddCommMonoid W] [Module K W] [Module L W] [IsScalarTower K L W]
+    [TopologicalSpace W] [IsModuleTopology L W] {f : V →ₗ[K] W} (hf : IsBaseChange L f) :
+    T2Space W :=
+  TauCeti.ModuleTopology.t2Space (hf.basis (Module.Free.chooseBasis K V))
+
+section Finite
+
+variable {K L V W : Type*} [CommRing K] [CommRing L] [Algebra K L] [TopologicalSpace L]
+  [IsTopologicalRing L] [AddCommGroup V] [Module K V] [Module.Finite K V] [AddCommGroup W]
+  [Module K W] [Module L W] [IsScalarTower K L W] [TopologicalSpace W] [IsModuleTopology L W]
+  {f : V →ₗ[K] W} (hf : IsBaseChange L f)
+
+include hf
+
+/-- The base change of a finite module to a locally compact ring is locally compact for the module
+topology. -/
+theorem locallyCompactSpace [LocallyCompactSpace L] : LocallyCompactSpace W :=
+  have : Module.Finite L W := IsBaseChange.finite hf
+  TauCeti.locallyCompactSpace_of_isModuleTopology L
+
+/-- The base change of a finite module to a second countable ring is second countable for the module
+topology. -/
+theorem secondCountableTopology [SecondCountableTopology L] : SecondCountableTopology W :=
+  have : Module.Finite L W := IsBaseChange.finite hf
+  TauCeti.secondCountableTopology_of_isModuleTopology L
+
+end Finite
+
+/-- The base change of a finite algebra to a topological ring is a topological ring for the module
+topology. The algebra need not be commutative. -/
+theorem isTopologicalRing {K L D A : Type*} [CommRing K] [CommRing L] [Algebra K L]
+    [TopologicalSpace L] [IsTopologicalRing L] [Ring D] [Algebra K D] [Module.Finite K D] [Ring A]
+    [Algebra K A] [Algebra L A] [IsScalarTower K L A] [TopologicalSpace A] [IsModuleTopology L A]
+    {f : D →ₗ[K] A} (hf : IsBaseChange L f) : IsTopologicalRing A :=
+  have : Module.Finite L A := IsBaseChange.finite hf
+  IsModuleTopology.isTopologicalRing L A
+
+end IsBaseChange

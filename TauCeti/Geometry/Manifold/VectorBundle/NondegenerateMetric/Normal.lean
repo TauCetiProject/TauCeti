@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Immersion
+public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
 import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.Immersion.DefiningFunction
@@ -20,7 +21,8 @@ Let `g` be a nondegenerate metric of any signature and any class `C^k`, continuo
 included, on a manifold `M`, and let `F : S → M` be a map from a manifold `S`. A *normal* of `F` on
 a set `s ⊆ S` is a section `L` of the ambient tangent bundle along `F` that is continuous on `s`,
 vanishes nowhere on `s`, and is orthogonal there to the tangent image `dF_y(T_y S)`. Normals
-restrict to subsets and can be rescaled by continuous nowhere vanishing functions. The metric
+restrict to subsets and to the interior of a manifold `S` with boundary or corners, and can be
+rescaled by continuous nowhere vanishing functions. The metric
 gradient of a `C¹` function with nonzero differential that is locally constant along a continuous
 `F` is a normal of `F`. A codimension-one immersion has normals locally, and two of them differ by a
 continuous nowhere vanishing factor. The results on gradients and on codimension one assume that `M`
@@ -39,6 +41,8 @@ For a null hypersurface the normals are its null normals; see
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.mem_orthogonal`: a normal lies in the
   orthogonal complement of the tangent image.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.smul`: rescaling a normal.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.comp_subtypeVal_interior`: a normal of a
+  map restricts to a normal of its restriction to the interior.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isNormalOn_gradient`: the gradient of a `C¹`
   function with nonzero differential that is locally constant along a continuous map is a normal.
 * `Manifold.IsImmersion.exists_isNormalOn`: local existence of normals of a codimension-one
@@ -92,6 +96,11 @@ theorem mono {t : Set S} (hL : g.IsNormalOn J F L s) (hts : t ⊆ s) : g.IsNorma
   ⟨hL.continuousOn.mono hts, fun y hy ↦ hL.ne_zero y (hts hy),
     fun y hy ↦ hL.apply_mfderiv y (hts hy)⟩
 
+/-- A tangent vector whose image is the value of a normal is not zero. -/
+theorem ne_zero_of_mfderiv_eq (hL : g.IsNormalOn J F L s) {y : S} (hy : y ∈ s)
+    {x : TangentSpace J y} (hx : mfderiv J I F y x = L y) : x ≠ 0 := fun h ↦
+  hL.ne_zero y hy (by rw [← hx, h, map_zero])
+
 /-- A normal lies in the orthogonal complement of the tangent image. -/
 theorem mem_orthogonal (hL : g.IsNormalOn J F L s) {y : S} (hy : y ∈ s) :
     L y ∈ (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range := by
@@ -107,6 +116,17 @@ theorem smul {c : S → ℝ} (hL : g.IsNormalOn J F L s) (hc : ContinuousOn c s)
       (hc.prodMk hL.continuousOn),
     fun y hy ↦ smul_ne_zero (hc0 y hy) (hL.ne_zero y hy), fun y hy v ↦ by
       rw [map_smul, smul_apply, hL.apply_mfderiv y hy v, smul_zero]⟩
+
+/-- A normal of a map restricts to a normal of its restriction to the interior. -/
+theorem comp_subtypeVal_interior [FiniteDimensional ℝ E'] (hL : g.IsNormalOn J F L s) :
+    g.IsNormalOn 𝓘(ℝ, E') (F ∘ (Subtype.val : J.interior S → S)) (fun y ↦ L y)
+      (Subtype.val ⁻¹' s) where
+  continuousOn := hL.continuousOn.comp continuous_subtypeVal.continuousOn fun _ hy ↦ hy
+  ne_zero y hy := hL.ne_zero y hy
+  apply_mfderiv y hy v := by
+    rw [J.mfderiv_comp_subtypeVal_interior]
+    -- The tangent spaces of the interior and of `S` at `y` are both `E'` by definition.
+    exact hL.apply_mfderiv y hy v
 
 end IsNormalOn
 

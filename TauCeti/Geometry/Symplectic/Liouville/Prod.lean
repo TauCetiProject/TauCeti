@@ -253,14 +253,10 @@ theorem relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier
   have : FiniteDimensional ℝ E := .of_surjective (LinearMap.fst ℝ E F) LinearMap.fst_surjective
   have : FiniteDimensional ℝ F := .of_surjective (LinearMap.snd ℝ E F) LinearMap.snd_surjective
   -- The factors inherit regularity and completeness from the product field.
-  have hs := (contMDiff_equivTangentBundleProd (I := I) (M := M) (I' := J) (M' := N) (n := 1)).comp
-    ((h.contMDiff_of_interior_eq hXY).of_le (by simp))
-  have hX : ContMDiff I I.tangent 1 (T% X) :=
-    (contMDiff_fst.comp (hs.comp (contMDiff_id.prodMk (contMDiff_const (c := y₀))))).congr
-      fun x ↦ by simp [equivTangentBundleProd_apply]
-  have hY : ContMDiff J J.tangent 1 (T% Y) :=
-    (contMDiff_snd.comp (hs.comp ((contMDiff_const (c := x₀)).prodMk contMDiff_id))).congr
-      fun y ↦ by simp [equivTangentBundleProd_apply]
+  obtain ⟨hX', hY'⟩ :=
+    Manifold.contMDiff_prodVectorField_iff.1 (h.contMDiff_of_interior_eq hXY)
+  have hX : ContMDiff I I.tangent 1 (T% X) := hX'.of_le (by simp)
+  have hY : ContMDiff J J.tangent 1 (T% Y) := hY'.of_le (by simp)
   obtain ⟨hXc, hYc⟩ :=
     Manifold.isCompleteVectorField_prodVectorField_iff.1 (h.isCompleteVectorField hXY)
   refine h.relativeLiouvilleSkeleton_inter_frontier_eq_self_of_isInvariant hXY ?_ ?_
@@ -273,6 +269,41 @@ theorem relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier
     rw [Flow.prod_apply]
     exact ⟨isInvariant_relativeLiouvilleSkeleton hX hXc t hp.1,
       isInvariant_relativeLiouvilleSkeleton hY hYc t hp.2⟩
+
+/-- Three strata of a product stop (GPS24a §1.2, (1.5)). Flowing a pair by the negative
+of its product boundary time gives a point in the product stop precisely when at least one
+coordinate escapes and every escaping coordinate hits its own stop. If both escape, their
+boundary times can differ arbitrarily. If both are trapped, the product boundary time defaults
+to zero, so the pair stays off the frontier. -/
+theorem flowOf_neg_liouvilleBoundaryTime_mem_prod_stop_iff
+    {Ω : SmoothTwoForm (I.prod J) (M × N)} {Λ : SmoothForm (I.prod J) (M × N) ℝ 1}
+    {U : Set (M × N)} (h : IsLiouvilleCompletion Ω Λ U)
+    (hXY : RoughForm.interior (Manifold.prodVectorField X Y) Ω.val = Λ.val)
+    (hM : IsLiouvilleCompletion ω α W) (hX : RoughForm.interior X ω.val = α.val)
+    (hN : IsLiouvilleCompletion τ β V) (hY : RoughForm.interior Y τ.val = β.val)
+    {S : Set M} {T : Set N} (hS : S ⊆ frontier W) (hT : T ⊆ frontier V)
+    {x : M} {y : N} :
+    flowOf (Manifold.prodVectorField X Y)
+        (-liouvilleBoundaryTime (Manifold.prodVectorField X Y) U (x, y)) (x, y) ∈
+        (relativeLiouvilleSkeleton X S ×ˢ relativeLiouvilleSkeleton Y T) ∩ frontier U ↔
+      (flowOf X (-liouvilleBoundaryTime X W x) x ∈ S ∧ y ∈ liouvilleSkeleton Y) ∨
+      (flowOf X (-liouvilleBoundaryTime X W x) x ∈ S ∧
+        flowOf Y (-liouvilleBoundaryTime Y V y) y ∈ T) ∨
+      (x ∈ liouvilleSkeleton X ∧ flowOf Y (-liouvilleBoundaryTime Y V y) y ∈ T) := by
+  have : FiniteDimensional ℝ E := hM.finiteDimensional x
+  have : FiniteDimensional ℝ F := hN.finiteDimensional y
+  rw [h.flowOf_neg_liouvilleBoundaryTime_mem_stop_iff hXY inter_subset_right,
+    hM.flowOf_neg_liouvilleBoundaryTime_mem_stop_iff hX hS,
+    hN.flowOf_neg_liouvilleBoundaryTime_mem_stop_iff hY hT,
+    h.relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier hXY,
+    liouvilleSkeleton_prodVectorField
+      ((hM.contMDiff_of_interior_eq hX).of_le (by simp))
+      ((hN.contMDiff_of_interior_eq hY).of_le (by simp)), mem_prod, mem_prod]
+  have hx : x ∈ liouvilleSkeleton X → x ∈ relativeLiouvilleSkeleton X S :=
+    fun hx ↦ liouvilleSkeleton_subset_relativeLiouvilleSkeleton hx
+  have hy : y ∈ liouvilleSkeleton Y → y ∈ relativeLiouvilleSkeleton Y T :=
+    fun hy ↦ liouvilleSkeleton_subset_relativeLiouvilleSkeleton hy
+  tauto
 
 end IsLiouvilleCompletion
 

@@ -166,19 +166,22 @@ theorem comap_wildCutoff {Δ : Type*} [Group Δ] (f : Δ →* Γ)
   ext
   simp [hc']
 
+section RestrictKer
+
+variable {Γ H Q : Type*} [Group Γ] [Group H] [MulOneClass Q] {β : Q →* MulAut H} {η : Γ →* Q}
+
 /-- The restriction of a crossed cocycle `c` for `β ∘ η` to `P ⊓ ker η`, as a homomorphism: the
 action is trivial there. The group `P ⊓ ker η` is written as the subgroup `η.ker.subgroupOf P` of
 `P`. -/
-def restrictKer (c : CrossedCocycle (β.comp η)) (P : Subgroup Γ) : η.ker.subgroupOf P →* H where
-  toFun x := c (x : P)
-  map_one' := by simp
-  map_mul' x y := by
-    have hx := MonoidHom.mem_ker.mp (Subgroup.mem_subgroupOf.mp x.property)
-    simp [c.apply_mul, hx]
+def restrictKer (c : CrossedCocycle (β.comp η)) (P : Subgroup Γ) : η.ker.subgroupOf P →* H :=
+  c.kerHom.comp (P.subtype.subgroupComap η.ker)
 
 @[simp]
-theorem restrictKer_apply (x : η.ker.subgroupOf P) : c.restrictKer P x = c (x : P) :=
-  (rfl)
+theorem restrictKer_apply {c : CrossedCocycle (β.comp η)} {P : Subgroup Γ}
+    (x : η.ker.subgroupOf P) : c.restrictKer P x = c (x : P) :=
+  c.kerHom_apply _
+
+end RestrictKer
 
 /-- The wild cutoff, as a subgroup of `P`, is the kernel of the homomorphism that `c` induces on
 `P ⊓ ker η`. -/

@@ -7,15 +7,19 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Algebra.GroupAction.TypeTags
+public import TauCeti.Algebra.Module.Equiv.IntLinear
 public import TauCeti.LinearAlgebra.Reflection
-import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Which linear automorphisms of the weight space are automorphisms of a root pairing
 
 An automorphism of a root pairing `P` is determined by its action on the weight space
 (`RootPairing.Equiv.weightHom_injective`), so the group of automorphisms acts faithfully on it
-(`RootPairing.Equiv.faithfulSMul_aut`). This file describes the linear automorphisms `g` that
+(`RootPairing.Equiv.faithfulSMul_aut`). Likewise, homomorphisms and equivalences between two root
+pairings are determined by their weight maps (`RootPairing.Hom.weightMap_injective`,
+`RootPairing.Equiv.weightEquiv_injective`). This file describes the linear automorphisms `g` that
 arise, for finitely many roots.
 
 * `g` comes from an automorphism of `P` exactly when it carries each root to a root and the
@@ -34,6 +38,12 @@ arise, for finitely many roots.
   (`RootPairing.exists_weightEquiv_eq_of_conj_mem`). This compares the root data of two maximal
   tori.
 
+The inverse of `TauCeti.mulAutMultiplicativeEquivIntLinearEquiv` identifies the linear
+automorphisms of the lattice `M` with the automorphisms of the character group `Multiplicative M`
+of a torus. We describe the images of automorphisms and reflections of a root
+pairing (`RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_weightHom`,
+`RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection`).
+
 A group acting on the weight space by such automorphisms acts on the root pairing
 (`RootPairing.autOfWeightAction`). Conversely, an action on the root pairing gives a
 representation on the weight space (`RootPairing.weightRepresentation`).
@@ -45,11 +55,24 @@ representation on the weight space (`RootPairing.weightRepresentation`).
 
 public section
 
-open Module Set
+open TauCeti Module Set
 
 namespace RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- **A homomorphism of root pairings is determined by its weight map.** This is
+`RootPairing.Hom.weightHom_injective` for two different root pairings. -/
+theorem Hom.weightMap_injective {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} :
+    Function.Injective (Hom.weightMap : P.Hom Q → M →ₗ[R] M₂) := by
+  intro f g hfg
+  ext x
+  · rw [hfg]
+  · apply P.flip.toPerfPair.injective
+    simp_rw [← Hom.weight_coweight_transpose_apply, hfg]
+  · apply Q.root.injective
+    simp_rw [← Hom.root_weightMap_apply, hfg]
 
 namespace Equiv
 
@@ -88,12 +111,58 @@ theorem weightEquiv_ofWeightEquiv : (ofWeightEquiv P Q g e hroot hcoroot).weight
   LinearEquiv.ext fun _ ↦ rfl
 
 @[simp]
+theorem weightMap_ofWeightEquiv : (ofWeightEquiv P Q g e hroot hcoroot).weightMap = g :=
+  (rfl)
+
+/-- The coweight map of `RootPairing.Equiv.ofWeightEquiv` is the transpose of the action on
+weights. -/
+@[simp]
+theorem coweightMap_ofWeightEquiv : (ofWeightEquiv P Q g e hroot hcoroot).coweightMap =
+    Q.flip.toPerfPair.trans (g.dualMap.trans P.flip.toPerfPair.symm) :=
+  (rfl)
+
+@[simp]
 theorem indexEquiv_ofWeightEquiv : (ofWeightEquiv P Q g e hroot hcoroot).indexEquiv = e :=
   (rfl)
+
+/-- **An equivalence of root pairings is determined by its action on weights.** This is
+`RootPairing.Equiv.weightHom_injective` for two different root pairings. -/
+theorem weightEquiv_injective :
+    Function.Injective (weightEquiv : P.Equiv Q → M ≃ₗ[R] M₂) := by
+  intro e e' h
+  have hhom : e.toHom = e'.toHom :=
+    Hom.weightMap_injective (LinearMap.ext fun x ↦ by
+      rw [← weightEquiv_apply, ← weightEquiv_apply, h])
+  exact Equiv.ext (congrArg Hom.weightMap hhom) (congrArg Hom.coweightMap hhom)
+    (congrArg Hom.indexEquiv hhom)
 
 end Equiv
 
 variable {P : RootPairing ι R M N}
+
+section Multiplicative
+
+variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module ℤ N] {P : RootPairing ι ℤ M N}
+
+/-- An automorphism of an integral root pairing acts on the group `Multiplicative M` through its
+action on the weight space. -/
+theorem Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_weightHom (f : P.Aut) :
+    (mulAutMultiplicativeEquivIntLinearEquiv M).symm (Equiv.weightHom P f) =
+      MulDistribMulAction.toMulAut P.Aut (Multiplicative M) f :=
+  MulEquiv.ext fun χ ↦ by
+    rw [mulAutMultiplicativeEquivIntLinearEquiv_symm_apply_apply, weightHom_apply_eq_smul,
+      Multiplicative.ofAdd_smul, ofAdd_toAdd, MulDistribMulAction.toMulAut_apply,
+      MulDistribMulAction.toMulEquiv_apply]
+
+/-- A reflection of the weight space and the corresponding automorphism of an integral root pairing
+act in the same way on the group `Multiplicative M`. -/
+theorem Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection (i : ι) :
+    (mulAutMultiplicativeEquivIntLinearEquiv M).symm (P.reflection i) =
+      MulDistribMulAction.toMulAut P.Aut (Multiplicative M) (Equiv.reflection P i) := by
+  rw [← Equiv.reflection_weightEquiv, ← Equiv.weightHom_apply,
+    Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_weightHom]
+
+end Multiplicative
 
 section Finite
 

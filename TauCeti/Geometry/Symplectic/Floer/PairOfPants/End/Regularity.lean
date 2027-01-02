@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Sobolev.Reflection
 
 /-!
@@ -21,7 +22,8 @@ that if the linearized operators of the nonstationary connecting trajectories of
 set `B` are onto, so are those of the data in the positive end chart
 (`IsConnectingTrajectory.surjective_floerSobolevOperator_of_positiveEndHamiltonian`, in the
 namespace `TauCeti.SymplecticForm`). On the input ends the two sets of data agree, and on the output
-end the trajectories are the point reflections of those of `(H_q, J_q)`.
+end the trajectories are the point reflections of those of `(H_q, J_q)`
+(`TauCeti.SymplecticForm.isConnectingTrajectory_of_positiveEndHamiltonian`).
 
 If `(H_q, J_q)` are the values far out on the ends of a perturbation `K` and of almost complex
 structures `J` on the pair of pants, they are as smooth as `K` and `J`, and `J_q` has period one and
@@ -45,6 +47,20 @@ namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {p : ENNReal} [Fact (1 ≤ p)]
+
+/-- A connecting trajectory of the end data in the positive end chart is a connecting trajectory of
+the data at the end, for an input, and the reflection of one in the other direction, for the
+output. -/
+theorem isConnectingTrajectory_of_positiveEndHamiltonian {H : Puncture → ℝ → V → ℝ}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {B : Set V} {r : Puncture}
+    (hH : Periodic (H r) 1) {x y : ℝ → V} {v : ℝ × ℝ → V}
+    (hv : ω.IsConnectingTrajectory (positiveEndHamiltonian H r) (fun t ↦ Je r (r.endSign * t)) B
+      (fun t ↦ x (r.endSign * t)) (fun t ↦ y (r.endSign * t)) v) :
+    (r.endSign = 1 → ω.IsConnectingTrajectory (H r) (Je r) B x y v) ∧
+      (r.endSign = -1 → ω.IsConnectingTrajectory (H r) (Je r) B y x fun z ↦ v (-z)) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (isConnectingTrajectory_comp_neg_iff hH).1 ?_⟩
+  · simpa only [positiveEndHamiltonian_of_endSign_eq_one H h, h, one_mul] using hv
+  · simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H h, h, neg_one_mul, neg_neg] using hv
 
 /-- **Regularity in the positive end chart.** Let `H_q` and `J_q` have period one in time, and
 suppose that the linearized operator of every nonstationary connecting trajectory of `(H_q, J_q)` in

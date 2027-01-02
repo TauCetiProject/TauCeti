@@ -47,6 +47,7 @@ def relativePicardRepresentableByOfGenusEqZero
     (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0) :
     ((relativePicardFppfSheaf f₀).obj ⋙ CategoryTheory.forget AddCommGrpCat).RepresentableBy
       (sigmaConstOver (S := S₀) ℤ) :=
+  have := SmoothOfRelativeDimension.smooth 1 f₀
   relativePicardRepresentableByDegreeCoproduct f₀
     (fun d ↦ (picardSheafPointsDegreeEquivOfGenusZero hg).symm d)
     (picardSheafPointsDegreeEquivOfGenusZero_symm_mem_relativePicardDegreeFppfSubfunctor hg)

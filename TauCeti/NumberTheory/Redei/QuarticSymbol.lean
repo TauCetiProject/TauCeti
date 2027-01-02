@@ -321,8 +321,8 @@ divisible by `a ^ 4` and has the same prime factors as `a`. -/
 private theorem redeiValue_eq_quarticSymbol {c : ℤ} (h : IsRedeiAdmissible a a c)
     (hE : IsConicFieldOf (a : ℚ) a x y z E) (haN : a ^ 4 ∣ N)
     (hN : ∀ p : ℕ, p.Prime → p ∣ N → (p : ℤ) ∣ a) : redeiValue E c = quarticSymbol c a := by
-  have ha : ¬IsSquare (a : ℚ) := h.squarefree₁.isSquare_intCast_rat_iff_eq_one.not.mpr h.ne_one₁
-  have := hE.isCyclic_algEquiv_of_isSquare_mul ha ha ⟨_, rfl⟩
+  have ha := h.not_isSquare_left
+  have := hE.isCyclic_algEquiv_of_isSquare_mul ⟨_, rfl⟩
   have h1 (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (hpa : (p : ℤ) ∣ a) : p % 4 = 1 :=
     have : Fact p.Prime := ⟨hp⟩
     mod_four_eq_one_of_odd_padicValRat_of_conicSymbol_self_eq_one h.conicSymbol_eq_one₁₂ hp hp2
@@ -376,12 +376,13 @@ end Frobenius
 triple `(a, a, c)` and every field `F` minimally ramified for `(a, a)`, the Rédei value of `F` at
 `c` is `TauCeti.quarticSymbol c a`. In particular it does not depend on the choice of `F`. -/
 theorem redeiValue_self {a c : ℤ} (h : IsRedeiAdmissible a a c) (F : Type*) [Field F]
-    [NumberField F] (hF : IsMinRamified a a F) : redeiValue F c = quarticSymbol c a := by
+    [Algebra ℚ F] (hF : IsMinRamified a a F) : redeiValue F c = quarticSymbol c a := by
   obtain ⟨x, y, z, hF'⟩ := isMinRamified_iff.mp hF
   have hconic := hF'.isConicFieldOf
-  have ha : ¬IsSquare (a : ℚ) := h.squarefree₁.isSquare_intCast_rat_iff_eq_one.not.mpr h.ne_one₁
+  have := hconic.numberField
+  obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
   have := hconic.isGalois
-  have := hconic.isCyclic_algEquiv_of_isSquare_mul ha ha ⟨_, rfl⟩
+  have := hconic.isCyclic_algEquiv_of_isSquare_mul ⟨_, rfl⟩
   have : IsAbelianGalois ℚ F := { }
   obtain ⟨M, hM, haM, hMa, ⟨φ⟩⟩ := exists_algHom_cyclotomicField h.pos.ne' F
     fun _ hp ↦ hF.dvd_of_mem_ramifiedPrimes hp

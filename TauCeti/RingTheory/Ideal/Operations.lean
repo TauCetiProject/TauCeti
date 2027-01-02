@@ -260,6 +260,13 @@ theorem smul_top_ne_top_of_le_annihilator {M : Type*} [AddCommMonoid M] [Module 
     [Nontrivial M] (h : I ≤ Module.annihilator R M) : I • (⊤ : Submodule R M) ≠ ⊤ :=
   (Submodule.le_annihilator_iff.mp (h.trans Submodule.annihilator_top.ge)).trans_ne bot_ne_top
 
+/-- If `I * I = I`, then `I • ⊤ = ⊤` for the module `⊤ : Submodule R I`: every element of `I` is a
+sum of products of two elements of `I`, so `I` expands itself. -/
+theorem smul_top_eq_top_of_isIdempotentElem (hI : IsIdempotentElem I) :
+    I • (⊤ : Submodule R I) = ⊤ := by
+  apply Submodule.map_injective_of_injective I.injective_subtype
+  rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_subtype, Ideal.smul_eq_mul, hI.eq]
+
 end Mul
 
 section CommSemiring
@@ -291,13 +298,6 @@ theorem smul_top_eq_comap_mul (I J : Ideal R) :
   ext x
   simp only [Submodule.mem_smul_top_iff, Submodule.mem_comap, Submodule.coe_subtype,
     Ideal.smul_eq_mul, mul_comm J I]
-
-/-- If `I * I = I`, then `I • ⊤ = ⊤` for the module `⊤ : Submodule R I`: every element of `I` is a
-sum of products of two elements of `I`, so `I` expands itself. -/
-theorem smul_top_eq_top_of_isIdempotentElem {I : Ideal R} (hI : IsIdempotentElem I) :
-    I • (⊤ : Submodule R I) = ⊤ := by
-  apply Submodule.map_injective_of_injective I.injective_subtype
-  rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_subtype, Ideal.smul_eq_mul, hI.eq]
 
 /-- The two entries of a pair generate the unit ideal exactly when they are coprime. -/
 theorem span_range_fin_two_eq_top_iff (v : Fin 2 → R) :
@@ -338,6 +338,15 @@ theorem mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd {S : Type*} [Comm
   rw [span_singleton_pow, Submodule.ideal_span_singleton_smul,
     Submodule.mem_smul_pointwise_iff_exists]
   simp [Algebra.smul_def, dvd_iff_exists_eq_mul_right, eq_comm]
+
+/-- An ideal `J` of an `R`-algebra `S` contains `(π)^n • ⊤` exactly when it contains the image of
+`π ^ n`. -/
+theorem span_singleton_pow_smul_top_le_restrictScalars_iff {S : Type*} [CommSemiring S]
+    [Algebra R S] {π : R} {n : ℕ} {J : Ideal S} :
+    span {π} ^ n • (⊤ : Submodule R S) ≤ J.restrictScalars R ↔ algebraMap R S π ^ n ∈ J := by
+  simp only [IsMemLE.le_iff_mem_imp_mem, mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd,
+    Submodule.restrictScalars_mem]
+  exact ⟨fun h ↦ h dvd_rfl, fun h _ hx ↦ J.mem_of_dvd hx h⟩
 
 /-- On an `R`-algebra `S`, membership in `(p)^n • ⊤` for a natural number `p` is divisibility by
 `p ^ n` in `S`. -/

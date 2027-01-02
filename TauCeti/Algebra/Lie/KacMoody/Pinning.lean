@@ -53,6 +53,8 @@ simple coroots need not span, and to bijections of the nodes.
 
 * `TauCeti.KacMoody.SatisfiesRelations.lift_injective`: in finite type, the homomorphism out of the
   presented algebra is injective as soon as it is injective on `H`.
+* `TauCeti.KacMoody.IsPinning.neg_swap`: the opposite pinning, with the raising and lowering
+  generators exchanged.
 * `TauCeti.KacMoody.IsPinning.finiteDimensional`: a Lie algebra with a pinning of finite type is
   finite-dimensional if its Cartan space is.
 * `TauCeti.KacMoody.IsPinning.range_serreLift_eq_derivedSeries`: the raising and lowering generators
@@ -63,6 +65,8 @@ simple coroots need not span, and to bijections of the nodes.
   raising generators.
 * `TauCeti.KacMoody.IsPinning.equiv_ext`: an isomorphism out of a pinned Lie algebra is determined
   by its values on the image of `φ` and on the raising generators.
+* `TauCeti.KacMoody.IsPinning.existsUnique_lieHom`: a homomorphism out of a pinned Lie algebra of
+  finite type is given by a linear map on `H` that matches simple coroots and simple roots.
 * `TauCeti.KacMoody.IsPinning.existsUnique_lieEquiv`: the isomorphism theorem.
 * `TauCeti.KacMoody.IsPinning.exists_iso_of_lieEquiv`: for matrices with diagonal entries `2`, an
   isomorphism of pinned Lie algebras matching the Cartan spaces and the raising generators comes
@@ -127,6 +131,19 @@ theorem map (h : IsPinning R φ E F) (g : L ≃ₗ⁅K⁆ L') :
       (LieHom.range_eq_top (g : L →ₗ⁅K⁆ L')).2 g.surjective, Set.image_union, Set.image_union,
       ← Set.range_comp, ← Set.range_comp, ← Set.range_comp] at hg
     simpa using hg
+
+open scoped Pointwise in
+/-- **The opposite pinning.** Negating the embedding of the Cartan space and exchanging the raising
+and lowering generators with a sign gives a pinning along the same realization. -/
+theorem neg_swap (h : IsPinning R φ E F) : IsPinning R (-φ) (-F) (-E) where
+  toSatisfiesRelations := h.toSatisfiesRelations.neg_swap
+  injective := neg_injective.comp h.injective
+  lieSpan_eq_top := by
+    have hs : Set.range ⇑(-φ) ∪ Set.range (-F) ∪ Set.range (-E) =
+        -(Set.range φ ∪ Set.range E ∪ Set.range F) := by
+      rw [LinearMap.coe_neg, ← Set.neg_range', ← Set.neg_range', ← Set.neg_range', Set.union_neg,
+        Set.union_neg, Set.union_right_comm]
+    rw [hs, LieSubalgebra.lieSpan_neg, h.lieSpan_eq_top]
 
 /-- A pinning along `S` is a pinning along every realization isomorphic to `S`, after renumbering
 the raising and lowering generators. -/
@@ -363,6 +380,20 @@ theorem finiteDimensional [FiniteDimensional K H] (h : IsPinning R φ E F)
   have : FiniteDimensional K (PresentedLieAlgebra R) :=
     Module.finite_def.2 (Module.Finite.iff_fg.1 htop)
   exact Module.Finite.of_surjective (lift h.toSatisfiesRelations).toLinearMap h.lift_surjective
+
+/-- **Homomorphisms out of a pinned Lie algebra of finite type.** Let `L` be pinned along `R`, let
+`(φ', E', F')` be data in a Lie algebra `L'` satisfying the relations of a realization `S`, and let
+`ψ` be a linear map of the ambient spaces that matches the simple coroots and the simple roots of
+`R` with those of `S` along a map `σ` of the nodes. Then exactly one homomorphism `L → L'` restricts
+to `φ' ∘ ψ` and matches the raising and the lowering generators along `σ`. -/
+theorem existsUnique_lieHom (h : IsPinning R φ E F) (hA : A.IsFiniteCartan)
+    (h' : SatisfiesRelations S φ' E' F') {ψ : H →ₗ[K] H'} {σ : I → J}
+    (hcoroot : ∀ i, ψ (R.coroot i) = S.coroot (σ i))
+    (hroot : ∀ i x, S.root (σ i) (ψ x) = R.root i x) :
+    ∃! θ : L →ₗ⁅K⁆ L', (∀ x, θ (φ x) = φ' (ψ x)) ∧ (∀ i, θ (E i) = E' (σ i)) ∧
+      ∀ i, θ (F i) = F' (σ i) := by
+  refine ⟨(lift (h'.comp_linearMap hcoroot hroot)).comp (h.presentationEquiv hA).symm.toLieHom,
+    by simp, fun θ hθ ↦ h.hom_ext ?_ ?_ ?_⟩ <;> simp [hθ]
 
 /-! ## The isomorphism theorem -/
 

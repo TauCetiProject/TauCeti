@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 public import TauCeti.Analysis.Normed.Order.StateSpace.Extreme
+import TauCeti.Analysis.Normed.Order.StateSpace.Kadison
 import TauCeti.Algebra.Order.Group.DimensionGroup.OrderIdeal
 import TauCeti.Analysis.Normed.Order.PositiveDual
 
@@ -174,16 +175,18 @@ theorem extremePoints_stateSpace_subset_latticeStateSpace (he : IsOrderUnitNorm 
     he.map_sup_of_mem_extremePoints_stateSpace h⟩
 
 omit [IsOrderedAddMonoid E] in
+/-- Evaluation of an element at the lattice states: Kadison's representation, restricted to the
+lattice states. -/
 private noncomputable def evaluationOnLatticeStates (e : E) :
-    E →ₗ[ℝ] C(latticeStateSpace e, ℝ) where
-  toFun x := ⟨fun φ ↦ φ.val x,
-    (WeakDual.continuous_eval continuous_id x).comp continuous_subtypeVal⟩
-  map_add' x y := ContinuousMap.ext fun φ ↦ map_add φ.val x y
-  map_smul' c x := ContinuousMap.ext fun φ ↦ map_smul φ.val c x
+    E →ₗ[ℝ] C(latticeStateSpace e, ℝ) :=
+  (ContinuousMap.compCLM ℝ ℝ
+    (ContinuousMap.inclusion latticeStateSpace_subset_stateSpace)).toLinearMap ∘ₗ
+      OrderUnit.kadisonMap e
 
 omit [IsOrderedAddMonoid E] in
 @[simp] private theorem evaluationOnLatticeStates_apply (x : E) (φ : latticeStateSpace e) :
-    evaluationOnLatticeStates e x φ = φ.val x := rfl
+    evaluationOnLatticeStates e x φ = φ.val x :=
+  OrderUnit.kadisonMap_apply_apply e x ⟨φ.val, latticeStateSpace_subset_stateSpace φ.property⟩
 
 omit [IsOrderedAddMonoid E] in
 private theorem evaluationSeparates :
@@ -213,8 +216,8 @@ private theorem norm_evaluationOnLatticeStates [CompactSpace (latticeStateSpace 
     (he : IsOrderUnitNorm e) (x : E) : ‖evaluationOnLatticeStates e x‖ = ‖x‖ := by
   let : HasSolidNorm E := he.hasSolidNorm
   refine le_antisymm ((ContinuousMap.norm_le _ (norm_nonneg x)).2 fun φ ↦ ?_) ?_
-  · exact (Real.norm_eq_abs _).trans_le
-      (he.abs_apply_le_of_mem_stateSpace (latticeStateSpace_subset_stateSpace φ.property) x)
+  · rw [evaluationOnLatticeStates_apply, Real.norm_eq_abs]
+    exact he.abs_apply_le_of_mem_stateSpace (latticeStateSpace_subset_stateSpace φ.property) x
   · obtain ⟨φ, hφ, hφx⟩ :=
       he.exists_mem_extremePoints_stateSpace_apply_eq_norm (abs_nonneg x)
     have hφ' := he.extremePoints_stateSpace_subset_latticeStateSpace hφ
@@ -232,10 +235,12 @@ private theorem surjective_evaluationOnLatticeStates [CompleteSpace E]
   have hdense := ContinuousMap.sublattice_closure_eq_top (range S) ⟨S 0, mem_range_self _⟩
     (by
       rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
-      exact ⟨a ⊓ b, ContinuousMap.ext fun φ ↦ map_inf_of_mem_latticeStateSpace φ.property a b⟩)
+      exact ⟨a ⊓ b, ContinuousMap.ext fun φ ↦ by
+        simpa [S] using map_inf_of_mem_latticeStateSpace φ.property a b⟩)
     (by
       rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
-      exact ⟨a ⊔ b, ContinuousMap.ext fun φ ↦ map_sup_of_mem_latticeStateSpace φ.property a b⟩)
+      exact ⟨a ⊔ b, ContinuousMap.ext fun φ ↦ by
+        simpa [S] using map_sup_of_mem_latticeStateSpace φ.property a b⟩)
     (evaluationSeparates (e := e))
   rw [hisom.isClosedEmbedding.isClosed_range.closure_eq] at hdense
   exact Set.range_eq_univ.mp hdense

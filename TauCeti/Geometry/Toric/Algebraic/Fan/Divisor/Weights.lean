@@ -35,12 +35,16 @@ when `D` is effective), and they need not be closed under addition.
 
 * `TauCeti.Toric.Fan.characterDivisor`: the coefficients `u v_ρ` of the divisor of a character,
   `TauCeti.Toric.characterDivisor` of the primitive ray generators.
+* `TauCeti.Toric.Fan.IsComplete.characterDivisor_injective`: on a complete fan the divisor of a
+  character determines the character.
 * `TauCeti.Toric.Fan.divisorWeights`: the character weights of an invariant divisor.
 * `TauCeti.Toric.Fan.coneDivisorWeights`: the character weights on a single cone.
 * `TauCeti.Toric.Fan.divisorWeights_add_characterDivisor`: adding the divisor of `χ ^ m`
   translates the weights by `-m`.
 * `TauCeti.Toric.Fan.divisorWeights_add_subset`: weights of two divisors add to weights of their
   sum.
+* `TauCeti.Toric.Fan.IsComplete.finite_divisorWeights`: a divisor on a complete fan has finitely
+  many character weights.
 * `TauCeti.Toric.Fan.iInter_coneDivisorWeights`: the global weights are the intersection of the
   local ones.
 * `TauCeti.Toric.Fan.add_mem_coneDivisorWeights`: the local weights are stable under the dual
@@ -74,6 +78,13 @@ coefficient at a ray is the value of `u` on its primitive generator
 `TauCeti.Toric.characterDivisor` of the family of primitive ray generators. -/
 noncomputable abbrev characterDivisor : (N →+ ℤ) →ₗ[ℤ] (Phi.Ray → ℤ) :=
   Toric.characterDivisor Ray.primitiveGenerator
+
+variable {Phi} in
+/-- On a complete fan the divisor of a character determines the character. -/
+theorem IsComplete.characterDivisor_injective (hPhi : Phi.IsComplete) :
+    Function.Injective Phi.characterDivisor := by
+  refine (injective_iff_map_eq_zero _).2 fun u hu ↦ hPhi.eq_zero_of_forall_ray_nonneg fun rho ↦ ?_
+  simpa using (congrFun hu rho).ge
 
 /-! ### Global character weights -/
 
@@ -136,6 +147,41 @@ theorem add_mem_divisorWeights_add {a b : Phi.Ray → ℤ} {u w : N →+ ℤ}
 theorem divisorWeights_add_subset (a b : Phi.Ray → ℤ) :
     Phi.divisorWeights a + Phi.divisorWeights b ⊆ Phi.divisorWeights (a + b) :=
   Set.add_subset_iff.2 fun _ hu _ hw ↦ add_mem_divisorWeights_add hu hw
+
+/-- **A divisor on a complete fan has finitely many character weights.** The rays of a complete fan
+positively span the space, so the ray inequalities bound every coordinate of a weight. -/
+theorem IsComplete.finite_divisorWeights (hPhi : Phi.IsComplete) (a : Phi.Ray → ℤ) :
+    (Phi.divisorWeights a).Finite := by
+  -- The vectors on which the weights are bounded below form a cone, which contains every ray.
+  let C : PointedCone ℝ V :=
+    { carrier := {w | ∃ B : ℝ, ∀ u ∈ Phi.divisorWeights a, B ≤ Phi.lattice.realCharacter u w}
+      add_mem' := fun ⟨B, hB⟩ ⟨B', hB'⟩ ↦ ⟨B + B', fun u hu ↦ by
+        rw [map_add]; exact add_le_add (hB u hu) (hB' u hu)⟩
+      zero_mem' := ⟨0, fun u _ ↦ (map_zero _).ge⟩
+      smul_mem' := fun c _ ⟨B, hB⟩ ↦ ⟨c * B, fun u hu ↦ by
+        rw [Nonneg.mk_smul, map_smul, smul_eq_mul]
+        exact mul_le_mul_of_nonneg_left (hB u hu) c.val_nonneg⟩ }
+  have hray (rho : Phi.Ray) : rho.toCone.val ≤ C := by
+    rw [rho.toCone_eq_hull_primitiveGenerator]
+    refine Submodule.span_le.2 (Set.singleton_subset_iff.2 ⟨-a rho, fun u hu ↦ ?_⟩)
+    rw [IsIntegralLattice.realCharacter_apply]
+    exact_mod_cast hu rho
+  have hbdd (w : V) : w ∈ C := by
+    obtain ⟨sigma, hsigma, hw⟩ := (isComplete_iff Phi).1 hPhi w
+    refine (?_ : sigma ≤ C) hw
+    rw [← ToricRay.iSup_toPointedCone (Phi.isToricCone hsigma).fg (Phi.isToricCone hsigma).salient]
+    exact iSup_le fun rho ↦ (Ray.toCone_ofToricRay Phi ⟨sigma, hsigma⟩ rho).ge.trans (hray _)
+  choose B hB using fun rho : Phi.Ray ↦ hbdd (-i rho.primitiveGenerator)
+  -- A weight is determined by its values on the rays, which lie in bounded intervals.
+  refine Set.Finite.of_finite_image (f := Phi.characterDivisor)
+    ((Set.Finite.pi' fun rho ↦ Set.finite_Icc (-a rho) ⌊-B rho⌋).subset ?_)
+    hPhi.characterDivisor_injective.injOn
+  rintro _ ⟨u, hu, rfl⟩
+  refine fun rho ↦ ⟨(characterDivisor_apply _ u rho).ge.trans' (hu rho), Int.le_floor.2 ?_⟩
+  have := hB rho u hu
+  rw [map_neg, IsIntegralLattice.realCharacter_apply] at this
+  rw [characterDivisor_apply]
+  linarith
 
 /-! ### Character weights on a cone -/
 

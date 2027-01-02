@@ -8,6 +8,10 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
+public import Mathlib.Algebra.Module.ZLattice.Covolume
+
+import TauCeti.Algebra.Module.ZLattice.Haar
+import TauCeti.GroupTheory.Index.Comap
 
 /-!
 # Finite quotients of tori
@@ -30,6 +34,8 @@ torus.
   is a full lattice. It is discrete by `AddSubgroup.instDiscreteTopologyComapMk'`.
 * `AddSubgroup.nonempty_quotient_continuousAddEquiv_unitAddTorus`: `(E ⧸ L) ⧸ F` is a product
   of additive circles, indexed by any finite type of cardinality `dim E`.
+* `AddSubgroup.covolume_eq_natCard_mul_covolume_comap_mk'`: the covolume of `L` is `#F` times
+  that of `L'`.
 * `LinearMap.instIsZLatticeRangeSupSpanInvNatCastSMul`: adjoining `(1 / m) • f l` to a full
   lattice `f Λ` gives a full lattice, the lattice of the quotient of the torus `E ⧸ f Λ` by
   translation by the torsion point `f l / m`. It is discrete by
@@ -47,7 +53,7 @@ public section
 
 noncomputable section
 
-open Module QuotientAddGroup
+open MeasureTheory Module QuotientAddGroup
 
 namespace AddSubgroup
 
@@ -75,6 +81,35 @@ theorem nonempty_quotient_continuousAddEquiv_unitAddTorus {ι : Type*} [Fintype 
     rw [hι, ← ZLattice.rank ℝ L', finrank_eq_card_chooseBasisIndex]
   let b := (Free.chooseBasis ℤ L').reindex (Fintype.equivOfCardEq hcard)
   exact ⟨(quotientComapMk'ContinuousAddEquiv L F).trans b.quotientLatticeEquiv⟩
+
+/-- The preimage in `E` of a finite subgroup `F` of the torus `E ⧸ L` is a lattice whose covolume is
+that of `L` divided by the order of `F`, for any Haar measure. -/
+theorem covolume_eq_natCard_mul_covolume_comap_mk' [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E := by volume_tac) [μ.IsAddHaarMeasure] :
+    ZLattice.covolume L.toIntSubmodule μ =
+      Nat.card F * ZLattice.covolume (F.comap (mk' L)).toIntSubmodule μ := by
+  have hindex : L.relIndex (F.comap (mk' L)) = Nat.card F := by
+    have h := relIndex_ker (F.comap (mk' L)) (mk' L)
+    rwa [ker_mk', map_comap_eq_self_of_surjective (mk'_surjective L)] at h
+  -- Transport Lebesgue measure to `E` by linear coordinates `e`. For the resulting measure `ν`,
+  -- Mathlib's formula for lattices in `ι → ℝ` applies, and `μ` is a multiple of `ν`.
+  let e : (Fin (finrank ℝ E) → ℝ) ≃L[ℝ] E := (finBasis ℝ E).equivFunL.symm
+  let ν : Measure E := volume.map e
+  have : ν.IsAddHaarMeasure := e.isAddHaarMeasure_map volume
+  have he : MeasurePreserving e volume ν := e.continuous.measurable.measurePreserving volume
+  have hle : ZLattice.comap ℝ L.toIntSubmodule e.toLinearMap ≤
+      ZLattice.comap ℝ (F.comap (mk' L)).toIntSubmodule e.toLinearMap :=
+    Submodule.comap_mono (toIntSubmodule.monotone (le_comap_mk' L F))
+  have hν : ZLattice.covolume L.toIntSubmodule ν =
+      Nat.card F * ZLattice.covolume (F.comap (mk' L)).toIntSubmodule ν := by
+    rw [← ZLattice.covolume_comap _ ν volume he, ← ZLattice.covolume_comap _ ν volume he,
+      ← div_eq_iff (ZLattice.covolume_ne_zero _ _),
+      ZLattice.covolume_div_covolume_eq_relIndex _ _ hle,
+      ZLattice.comap_toAddSubgroup, ZLattice.comap_toAddSubgroup,
+      relIndex_comap_comap_of_surjective e.surjective]
+    simp [hindex]
+  rw [ZLattice.covolume_eq_addHaarScalarFactor_mul_covolume _ μ ν, hν, mul_left_comm,
+    ← ZLattice.covolume_eq_addHaarScalarFactor_mul_covolume]
 
 end AddSubgroup
 

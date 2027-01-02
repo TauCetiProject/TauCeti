@@ -40,6 +40,9 @@ are not proved here.
 
 * `TauCeti.Cocharacter.exists_polynomial_path_of_isCocharacterStable`: every point of a stable
   closed subgroup of `U(λ)` is joined to the identity by a polynomial path inside it.
+* `TauCeti.Cocharacter.exists_algHom_polynomial_of_isCocharacterStable`: the same contraction on
+  coordinate rings, an algebra homomorphism `A → A[X]` which is the identity at `X = 1` and the
+  counit at `X = 0`.
 * `TauCeti.Cocharacter.geometricallyConnectedCommHopfAlgProperty_quotient_of_isCocharacterStable`:
   a stable closed subgroup of finite type of `U(λ)` is geometrically connected.
 * `geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal`:
@@ -104,6 +107,23 @@ theorem exists_polynomial_path_of_isCocharacterStable {I : HopfIdeal R H}
       CommHopfAlgCat.quotientPointsHom_liftQuotientPoint, map_one]
     obtain ⟨_, hz⟩ := mem_unipotent_iff.mp hp
     simpa only [limit_apply, evalZeroPoint_apply, AlgHom.mapValue_apply] using hz
+
+/-- **Contraction to the identity, on coordinate rings.** Let `A` be the coordinate ring of a closed
+subgroup of the dynamic unipotent subgroup `U(l)` that is stable under conjugation by `l`. There is
+an algebra homomorphism `A → A[X]` which is the identity at `X = 1` and the counit at `X = 0`. -/
+theorem exists_algHom_polynomial_of_isCocharacterStable {I : HopfIdeal R H}
+    (hU : l.unipotentDefiningHopfIdeal ≤ I) (hI : I.IsCocharacterStable l) :
+    ∃ γ : H ⧸ I.toIdeal →ₐ[R] Polynomial (H ⧸ I.toIdeal), (∀ a, (γ a).eval 1 = a) ∧
+      ∀ a, (γ a).coeff 0 = algebraMap R _ (Coalgebra.counit a) := by
+  obtain ⟨F, hF₁, hF₀⟩ := exists_polynomial_path_of_isCocharacterStable hU hI
+    (toConv (AlgHom.id R (H ⧸ I.toIdeal)))
+  refine ⟨F.ofConv, fun a ↦ ?_, fun a ↦ ?_⟩
+  · have := congr(($hF₁).ofConv a)
+    rw [AlgHom.mapValue_apply] at this
+    simpa [← Polynomial.coe_aeval_eq_eval] using this
+  · have := congr(($hF₀).ofConv a)
+    rw [AlgHom.mapValue_apply] at this
+    simpa [Polynomial.coeff_zero_eq_aeval_zero] using this
 
 end Ring
 

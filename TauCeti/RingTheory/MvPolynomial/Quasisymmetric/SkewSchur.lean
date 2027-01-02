@@ -16,14 +16,14 @@ import TauCeti.Order.Monotone.FiberCard
 # Gessel's expansion of skew Schur polynomials
 
 The semistandard tableaux of a skew shape `outer / inner` are the P-partitions of its cells,
-ordered componentwise, for any labelling `γ` of the cells that increases along each row and
-decreases down each column (`TauCeti.BoundedSkewSSYT.pPartitionEquiv`). So, for
+ordered componentwise, for any labelling `γ` of the cells that never decreases from left to right
+along a row and decreases down each column (`TauCeti.BoundedSkewSSYT.pPartitionEquiv`). So, for
 `inner ≤ outer`, the skew Schur polynomial in `n` variables is the P-partition enumerator of the
-labelled cell poset (`TauCeti.skewSchurPoly_eq_pPartitionEnumerator`). Since the linear
-extensions of the cell poset are the standard skew tableaux
-(`TauCeti.SkewStandardYoungTableau.linearExtensionEquiv`), the expansion of a P-partition
-enumerator over linear extensions becomes a sum over the standard tableaux `T` of shape
-`outer / inner` (`TauCeti.skewSchurPoly_eq_sum_pPartitionEnumerator`).
+labelled cell poset (`TauCeti.skewSchurPoly_eq_pPartitionEnumerator`). Since the linear extensions
+of the cell poset are the standard skew tableaux
+(`TauCeti.SkewStandardYoungTableau.linearExtensionEquiv`), the expansion of a P-partition enumerator
+over linear extensions becomes a sum over the standard tableaux `T` of shape `outer / inner`
+(`TauCeti.skewSchurPoly_eq_sum_pPartitionEnumerator`).
 
 For the labelling that reads the rows from the bottom up, each from left to right, the chain
 enumerator of `T` is the sum of the monomials `x_(f 0) ⋯ x_(f (m - 1))`, for `m` the number of
@@ -79,13 +79,13 @@ open Finsupp MvPolynomial Function
 variable {n : ℕ} {R : Type*} [CommSemiring R] {inner outer : YoungDiagram}
 
 /-- **A skew Schur polynomial is a P-partition enumerator**: for `inner ≤ outer` and a labelling
-`γ` of the skew cells that increases along each row and decreases down each column, the skew
-Schur polynomial of `outer / inner` in `n` variables is the P-partition enumerator `K_(P,γ)` of
-the skew cells `P`, ordered componentwise. -/
-theorem skewSchurPoly_eq_pPartitionEnumerator (hle : inner ≤ outer) {L : Type*} [Preorder L]
+`γ` of the skew cells that never decreases from left to right along a row and decreases down each
+column, the skew Schur polynomial of `outer / inner` in `n` variables is the P-partition enumerator
+`K_(P,γ)` of the skew cells `P`, ordered componentwise. -/
+theorem skewSchurPoly_eq_pPartitionEnumerator (hle : inner ≤ outer) {L : Type*} [LT L]
     {γ : ↥(outer.cells \ inner.cells) → L}
     (hrow : ∀ a b : ↥(outer.cells \ inner.cells), a.val.1 = b.val.1 → a.val.2 < b.val.2 →
-      γ a < γ b)
+      ¬ γ b < γ a)
     (hcol : ∀ a b : ↥(outer.cells \ inner.cells), a.val.2 = b.val.2 → a.val.1 < b.val.1 →
       γ b < γ a) :
     skewSchurPoly n R inner outer = pPartitionEnumerator (Fin n) R γ := by
@@ -131,32 +131,11 @@ theorem skewSchurPoly_eq_sum_pPartitionEnumerator {L : Type*} [LinearOrder L]
     simp [skewSchurPoly_eq_zero_of_not_le hle]
   have hcard : Fintype.card ↥(outer.cells \ inner.cells) = outer.card - inner.card := by
     rw [Fintype.card_coe, YoungDiagram.card_cells_sdiff hle]
-  rw [skewSchurPoly_eq_pPartitionEnumerator hle hrow hcol,
+  rw [skewSchurPoly_eq_pPartitionEnumerator hle (fun a b h h' => (hrow a b h h').not_gt) hcol,
     pPartitionEnumerator_eq_sum_pPartitionEnumerator_comp hγ,
     sum_linearExtension_eq_sum hcard (SkewStandardYoungTableau.linearExtensionEquiv hle)
       fun _ w => pPartitionEnumerator (Fin n) R (γ ∘ w)]
   simp only [SkewStandardYoungTableau.coe_linearExtensionEquiv_apply]
-
-/-- The labelling of the cells that reads the rows from the bottom up, each from left to right. -/
-private def readingLabel (c : ℕ × ℕ) : ℕᵒᵈ ×ₗ ℕ :=
-  toLex (OrderDual.toDual c.1, c.2)
-
-private theorem readingLabel_lt_readingLabel_iff {c c' : ℕ × ℕ} :
-    readingLabel c < readingLabel c' ↔ c'.1 < c.1 ∨ c.1 = c'.1 ∧ c.2 < c'.2 := by
-  simp only [readingLabel, Prod.Lex.toLex_lt_toLex, OrderDual.toDual_lt_toDual,
-    OrderDual.toDual_inj]
-
-/-- For consecutive labels `i` and `j = i + 1` of a standard skew tableau `T`, the reading label
-decreases from the cell of `i` to the cell of `j` exactly when `i` is a descent of `T`. -/
-private theorem readingLabel_lt_readingLabel_iff_mem_descents
-    (T : SkewStandardYoungTableau inner outer) {i j : Fin (outer.card - inner.card)}
-    (hij : (j : ℕ) = i + 1) :
-    readingLabel (T.labeling.symm j).val < readingLabel (T.labeling.symm i).val ↔
-      (i : ℕ) ∈ T.descents := by
-  rw [readingLabel_lt_readingLabel_iff, T.mem_descents_iff_labeling_symm hij, or_iff_left_iff_imp]
-  -- If the cell of `j` lies to the left of the cell of `i`, it lies in a row strictly below.
-  exact fun ⟨_, hcol⟩ => (T.row_lt_iff_col_le (by
-    simpa only [SkewStandardYoungTableau.apply_labeling_symm] using hij)).mpr hcol.le
 
 open Classical in
 /-- **Gessel's expansion** of a skew Schur polynomial: in `n` variables, the skew Schur polynomial
@@ -175,23 +154,17 @@ theorem skewSchurPoly_eq_sum_sum_prod_X :
   swap
   · have : IsEmpty (SkewStandardYoungTableau inner outer) := ⟨fun T => hle T.le⟩
     simp [skewSchurPoly_eq_zero_of_not_le hle]
-  have hγ : Injective fun c : ↥(outer.cells \ inner.cells) => readingLabel c.val := fun a b h =>
-    Subtype.ext (Prod.ext (OrderDual.toDual_inj.mp (congrArg (fun x => (ofLex x).1) h))
-      (congrArg (fun x => (ofLex x).2) h))
-  rw [skewSchurPoly_eq_sum_pPartitionEnumerator hγ
-    (fun _ _ hi hj => readingLabel_lt_readingLabel_iff.mpr (Or.inr ⟨hi, hj⟩))
-    (fun _ _ _ hi => readingLabel_lt_readingLabel_iff.mpr (Or.inl hi))]
+  rw [skewSchurPoly_eq_sum_pPartitionEnumerator
+    (Prod.bottomUpLabel.injective.comp Subtype.val_injective)
+    (fun _ _ => Prod.bottomUpLabel_lt_of_row)
+    (fun _ _ _ => Prod.bottomUpLabel_lt_of_lt)]
   refine Finset.sum_congr rfl fun T _ => ?_
   rw [pPartitionEnumerator_def]
   refine Finset.sum_congr (Finset.ext fun f => ?_) fun _ _ => rfl
+  -- The descents of the word of labels are those of `T`.
   simp only [Finset.mem_filter, Finset.mem_univ, true_and,
-    isPPartition_fin_iff_monotone_descentSet]
-  refine and_congr_right fun _ => forall₂_congr fun i j => ?_
-  -- At an adjacent pair, a descent of the label word is a descent of `T`.
-  exact ⟨fun h hi hij => h ((mem_descentSet_iff_lt hij).mpr
-      ((readingLabel_lt_readingLabel_iff_mem_descents T hij).mpr hi)) hij,
-    fun h hi hij => h ((readingLabel_lt_readingLabel_iff_mem_descents T hij).mp
-      ((mem_descentSet_iff_lt hij).mp hi)) hij⟩
+    isPPartition_fin_iff_monotone_descentSet, comp_def,
+    SkewStandardYoungTableau.descentSet_bottomUpLabel_comp]
 
 open Finset in
 /-- **Semistandard tableaux of a given content, by standardization**: for a weakly increasing word

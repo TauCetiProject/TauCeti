@@ -85,6 +85,8 @@ No faithfulness is asserted: an arbitrary weight family may have a common kernel
   matrix the weight torus produces on algebra-valued points.
 * `TauCeti.GeneralLinear.weightCocharacter`: the cocharacter attached to integer coordinate
   weights.
+* `TauCeti.GeneralLinear.weightCocharacter_surjective`: weights which span `ℤ` make its coordinate
+  map surjective.
 * `TauCeti.GeneralLinear.mapDomain_weightCocharacter`: its concrete action on algebra-valued
   points.
 
@@ -724,6 +726,19 @@ private noncomputable def weightCocharacterCoordinateMap (w : Fin N → ℤ) :
 noncomputable def weightCocharacter (w : Fin N → ℤ) :
     coordinateHopfAlgebra R N →ₐc[R] LaurentPolynomial R :=
   (weightCocharacterCoordinateMap (R := R) w).hom
+
+/-- If the weights span `ℤ`, then the coordinate map of the weight cocharacter is surjective. -/
+theorem weightCocharacter_surjective (w : Fin N → ℤ)
+    (hw : Submodule.span ℤ (Set.range w) = ⊤) :
+    Function.Surjective (weightCocharacter (R := R) w) := by
+  have hw' : Submodule.span ℤ (Set.range fun i (_ : ULift.{u} Unit) ↦ w i) = ⊤ := by
+    have h := congrArg
+      (Submodule.map (LinearEquiv.funUnique (ULift.{u} Unit) ℤ ℤ).symm.toLinearMap) hw
+    rwa [Submodule.map_span, ← Set.range_comp, Submodule.map_top, LinearEquiv.range] at h
+  rw [weightCocharacter, weightCocharacterCoordinateMap, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.coe_comp, _root_.CommHopfAlgCat.hom_ofHom]
+  exact (SplitTorus.rankOneBialgEquiv R (ULift.{u} Unit)).surjective.comp
+    (weightTorusCoordinateMap_surjective _ hw')
 
 variable {A : Type v} [CommRing A] [Algebra R A]
 

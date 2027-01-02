@@ -40,6 +40,8 @@ the remaining half of (G2), are not treated here.
 * `TauCeti.FiniteEtaleScheme.isOpenImmersion_hom_left`,
   `TauCeti.FiniteEtaleScheme.isClosedImmersion_hom_left`: the underlying morphism of a
   monomorphism of finite étale schemes is an open and closed immersion.
+* `TauCeti.FiniteEtaleScheme.isClopen_range_hom_left`: the image of a morphism of finite étale
+  schemes is open and closed.
 * `TauCeti.FiniteEtaleScheme.clopenSubscheme`: an open and closed subscheme of a finite étale
   `S`-scheme, as a finite étale `S`-scheme, with its inclusion `clopenSubschemeι`.
 * `TauCeti.FiniteEtaleScheme.nonempty_isColimit_binaryCofanMk_of_isCompl_range`: monomorphisms with
@@ -180,10 +182,14 @@ immersion. -/
 instance isOpenImmersion_hom_left (i : X ⟶ Y) [Mono i] : IsOpenImmersion i.hom.left :=
   IsOpenImmersion.of_flat_of_mono _
 
+/-- The image of a morphism of finite étale schemes is open and closed. -/
+theorem isClopen_range_hom_left (g : X ⟶ Y) : IsClopen (Set.range g.hom.left) :=
+  ⟨g.hom.left.isClosedMap.isClosed_range, g.hom.left.isOpenMap.isOpen_range⟩
+
 /-- The underlying morphism of schemes of a monomorphism of finite étale schemes is a closed
 immersion. -/
 instance isClosedImmersion_hom_left (i : X ⟶ Y) [Mono i] : IsClosedImmersion i.hom.left :=
-  IsClosedImmersion.of_isPreimmersion _ i.hom.left.isClosedMap.isClosed_range
+  IsClosedImmersion.of_isPreimmersion _ (isClopen_range_hom_left i).isClosed
 
 /-- An open subscheme `U` of a finite étale `S`-scheme `Y` that is also closed in `Y` is finite
 étale over `S`: its inclusion is an open and closed immersion. -/
@@ -217,6 +223,16 @@ theorem range_clopenSubschemeι_hom_left (U : Y.obj.left.Opens)
     (hU : IsClosed (U : Set Y.obj.left)) :
     Set.range (clopenSubschemeι U hU).hom.left = U :=
   Scheme.Opens.range_ι U
+
+/-- An endomorphism `a` of the scheme underlying a finite étale scheme which maps an open and closed
+subset `U` to itself maps the open and closed subscheme `U` to itself. -/
+theorem range_clopenSubschemeι_hom_left_comp_subset (U : Y.obj.left.Opens)
+    (hU : IsClosed (U : Set Y.obj.left)) {a : Y.obj.left ⟶ Y.obj.left} (h : U ≤ a ⁻¹ᵁ U) :
+    Set.range ((clopenSubschemeι U hU).hom.left ≫ a) ⊆
+      Set.range (clopenSubschemeι U hU).hom.left := by
+  rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, range_clopenSubschemeι_hom_left,
+    Set.image_subset_iff]
+  exact h
 
 /-- A morphism of finite étale `S`-schemes whose image lies in an open and closed subset `U` of the
 target factors through the open and closed subscheme `U`. -/
@@ -254,9 +270,9 @@ summand: there is a finite étale `Z` over `S` with a morphism `u : Z ⟶ Y` exh
 coproduct of `X` and `Z`. Here `Z` is the open complement of the image of `i`. -/
 theorem exists_isColimit_binaryCofanMk_of_mono (i : X ⟶ Y) [Mono i] :
     ∃ (Z : FiniteEtaleScheme S) (u : Z ⟶ Y), Nonempty (IsColimit (BinaryCofan.mk i u)) := by
-  let U : Y.obj.left.Opens :=
-    ⟨(Set.range i.hom.left)ᶜ, i.hom.left.isClosedMap.isClosed_range.isOpen_compl⟩
-  have hU : IsClosed (U : Set Y.obj.left) := i.hom.left.isOpenEmbedding.isOpen_range.isClosed_compl
+  have hi := (isClopen_range_hom_left i).compl
+  let U : Y.obj.left.Opens := ⟨(Set.range i.hom.left)ᶜ, hi.isOpen⟩
+  have hU : IsClosed (U : Set Y.obj.left) := hi.isClosed
   refine ⟨clopenSubscheme U hU, clopenSubschemeι U hU,
     nonempty_isColimit_binaryCofanMk_of_isCompl_range i _ ?_⟩
   rw [range_clopenSubschemeι_hom_left]
@@ -274,9 +290,10 @@ surjective. -/
 instance surjective_hom_left (g : X ⟶ Y) [Epi g] : Surjective g.hom.left := by
   -- The image `W` of `g` is open and closed, hence a direct summand. As `g` factors through `W`,
   -- its inclusion is an epimorphism, hence an isomorphism by disjointness of coproducts.
-  let W : Y.obj.left.Opens := ⟨_, g.hom.left.isOpenMap.isOpen_range⟩
-  let W' := clopenSubscheme W g.hom.left.isClosedMap.isClosed_range
-  let w : W' ⟶ Y := clopenSubschemeι W g.hom.left.isClosedMap.isClosed_range
+  have hg := isClopen_range_hom_left g
+  let W : Y.obj.left.Opens := ⟨_, hg.isOpen⟩
+  let W' := clopenSubscheme W hg.isClosed
+  let w : W' ⟶ Y := clopenSubschemeι W hg.isClosed
   obtain ⟨Z, u, ⟨hc⟩⟩ := exists_isColimit_binaryCofanMk_of_mono w
   have : Epi (BinaryCofan.mk w u).inl :=
     epi_of_epi_fac (clopenSubschemeLift_ι W _ g subset_rfl)

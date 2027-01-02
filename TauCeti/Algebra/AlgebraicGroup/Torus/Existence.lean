@@ -28,7 +28,8 @@ exists.
 No conjugacy statement is proved here: even over an algebraically closed field, conjugacy of
 maximal tori is a separate theorem. Likewise, the maximal torus produced is maximal among tori
 defined over the ground field, which is a priori weaker than maximality after base change to an
-algebraic closure; comparing the two is again a separate theorem.
+algebraic closure. In characteristic zero the two agree, by
+`TauCeti.HopfIdeal.IsMaximalTorus.baseChange_of_charZero`.
 
 ## Main declarations
 

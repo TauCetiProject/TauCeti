@@ -34,7 +34,8 @@ defining functions of a hypersurface glue to a global one.
 ## Main results
 
 * `SmoothPartitionOfUnity.mvfderiv_finsum_smul`: the differential of `∑ᶠ i, φ i • g i`.
-* `SmoothPartitionOfUnity.sum_fintsupport_mvfderiv_eq_zero`: the `dφ_i` sum to zero.
+* `SmoothPartitionOfUnity.sum_fintsupport_mvfderiv_eq_zero`: the `dφ_i` sum to zero, also over any
+  larger finite set of indices (`SmoothPartitionOfUnity.sum_mvfderiv_eq_zero`).
 * `SmoothPartitionOfUnity.mvfderiv_finsum_smul_eq_sum_sub`: the differential of the sum with the
   values `g i q` replaced by `g i q - c`.
 * `SmoothPartitionOfUnity.norm_mvfderiv_finsum_smul_le`: the resulting bound on the norm of the
@@ -88,6 +89,16 @@ theorem sum_fintsupport_mvfderiv_eq_zero {s : Set M} (φ : SmoothPartitionOfUnit
     filter_upwards [φ.eventually_finsupport_subset q, hq] with y hy hys
     exact φ.sum_finsupport' y hys hy
   rw [heq.mvfderiv_eq, mvfderiv_const]
+
+/-- The differentials of the functions of a smooth partition of unity on `s`, over any finite set of
+indices containing those whose topological support contains the interior point `q` of `s`, sum to
+zero. -/
+theorem sum_mvfderiv_eq_zero {s : Set M} (φ : SmoothPartitionOfUnity ι I M s) {q : M}
+    (hq : s ∈ 𝓝 q) {t : Finset ι} (ht : φ.fintsupport q ⊆ t) :
+    ∑ i ∈ t, mvfderiv I (φ i) q = 0 := by
+  rw [← Finset.sum_subset ht fun i _ hi ↦
+    TauCeti.mvfderiv_of_notMem_tsupport (mt (φ.mem_fintsupport_iff q i).2 hi),
+    φ.sum_fintsupport_mvfderiv_eq_zero hq]
 
 /-- **The differential of a glued function, relative to a fixed value.** At an interior point `q`
 of `s`, the values `g i q` in `SmoothPartitionOfUnity.mvfderiv_finsum_smul` can be replaced by

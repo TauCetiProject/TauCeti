@@ -10,9 +10,10 @@ public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Basic
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.Topology.LocallyConstant.CompactSupport.RestrictedProduct
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.LinearAlgebra.PiTensorProduct.Restricted.Update
+import TauCeti.LinearAlgebra.PiTensorProduct.Restricted.LinearForm
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
 import TauCeti.RepresentationTheory.Smooth.CompactSupport.RestrictedProduct
+import TauCeti.Topology.Algebra.RestrictedProduct.Finprod
 
 /-!
 # Integrals of factorizable test functions on a restricted product
@@ -26,13 +27,15 @@ functions `f i` on the factors, almost all of them the indicators `1_{U i}`,
 
 No relation between `μ` and the `ν i` is assumed: by uniqueness of Haar measures they are related by
 their volumes of the compact open subgroups. In particular no infinite product of measures is
-needed. The formula is proved by changing one coordinate at a time, using that a functional on the
-test functions of a factor which is invariant under translation is a multiple of the integral.
+needed. A functional on the test functions of a factor which is invariant under translation is a
+multiple of the integral, so the formula is a case of `TauCeti.RestrictedTensor.eq_smul_dualTprod`.
 
 ## Main results
 
 * `TauCeti.HaarMeasureWithValues.integral_restrictedTensorHom_tprod`: the integral of a factorizable
   function.
+* `TauCeti.HaarMeasureWithValues.integral_eq_smul_multilinearMap`: the integral of a vector-valued
+  function which is a multilinear expression in functions of finitely many coordinates.
 * `TauCeti.HaarMeasureWithValues.ofMeasureRCLike_restrictedHaar_integralOpenSubgroup`: the volume of
   `∏ i, U i` for the restricted product of real-valued Haar measures.
 
@@ -98,42 +101,108 @@ theorem integral_restrictedTensorHom_tprod
         (RestrictedTensor.tprod A _ f hf)) =
       μ ((integralOpenSubgroup U).toCompactOpens (isCompact_integralOpenSubgroup hU)) *
         ∏ᶠ i, ↑(hν i).unit⁻¹ * (ν i).integral (f i) := by
-  suffices H : ∀ (S : Finset ι) (f : ∀ i, compactlySupported A (G i) A)
-      (hf : {i | f i ≠ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
-        compactOpenIndicator_mem_compactlySupported _ 1⟩}.Finite),
-      (∀ i ∉ S, f i = ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
-        compactOpenIndicator_mem_compactlySupported _ 1⟩) →
-      μ.integral (restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i))
-        (RestrictedTensor.tprod A _ f hf)) =
+  let w (i : ι) : compactlySupported A (G i) A :=
+    ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
+      compactOpenIndicator_mem_compactlySupported _ 1⟩
+  let l (i : ι) : Module.Dual A (compactlySupported A (G i) A) :=
+    (↑(hν i).unit⁻¹ : A) • (ν i).integral
+  have h₀ (i : ι) : l i (w i) = 1 := by
+    simp [l, w, CompactOpensAddContent.integral_compactOpenIndicator]
+  let ℓ : Module.Dual A (RestrictedTensor A (fun i ↦ compactlySupported A (G i) A) w) :=
+    μ.integral ∘ₗ restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i))
+  have hℓ f hf (j : ι) : ∃ a : A, ℓ ∘ₗ RestrictedTensor.tprodUpdate A f hf j = a • l j := by
+    refine ⟨ℓ (RestrictedTensor.tprodUpdate A f hf j (w j)),
+      LinearMap.ext fun φ ↦ (hν j).mul_right_cancel ?_⟩
+    have hj := integral_restrictedTensorHom_tprod_mul (ν := ν) hU μ j (update f j φ)
+      (hf.setOf_update_ne j φ)
+    simp only [update_idem, update_self] at hj
+    simp only [ℓ, l, LinearMap.comp_apply, LinearMap.smul_apply, smul_eq_mul,
+      RestrictedTensor.tprodUpdate_apply]
+    rw [hj, mul_assoc, mul_right_comm, (hν j).val_inv_mul, one_mul]
+  have h := LinearMap.congr_fun (RestrictedTensor.eq_smul_dualTprod hℓ (f₀ := w) (by simp) h₀)
+    (RestrictedTensor.tprod A w f hf)
+  simpa [ℓ, l, w, restrictedTensorHom_tprod_compactOpenIndicator,
+    CompactOpensAddContent.integral_compactOpenIndicator] using h
+
+omit [DecidableEq ι] in
+/-- The indicator of the set of points of `Πʳ i, [G i, U i]` with coordinate in `K i` for `i` in a
+finite set `S` and in `U i` for `i ∉ S`, and its integral. -/
+private theorem exists_compactlySupported_integral_eq
+    (hν : ∀ i, IsUnit (ν i ((U i).toCompactOpens (hU i)))) {S : Finset ι}
+    (K : ∀ i : S, CompactOpens (G i)) :
+    ∃ B : compactlySupported A (Πʳ i, [G i, U i]) A,
+      (∀ x : Πʳ i, [G i, U i], (∀ i ∉ S, x i ∈ U i) →
+        B.val x = ∏ i : S, compactOpenIndicator (K i) (1 : A) (x i)) ∧
+      (∀ x : Πʳ i, [G i, U i], (∃ i ∉ S, x i ∉ U i) → B.val x = 0) ∧
+      μ.integral B =
         μ ((integralOpenSubgroup U).toCompactOpens (isCompact_integralOpenSubgroup hU)) *
-          ∏ i ∈ S, ↑(hν i).unit⁻¹ * (ν i).integral (f i) by
-    rw [H hf.toFinset f hf (by simp), finprod_eq_prod_of_mulSupport_subset _
-      (mulSupport_subset_iff'.2 fun i hi ↦ ?_)]
-    simp [show f i = _ by simpa using hi]
-  intro S
-  induction S using Finset.induction_on with
-  | empty =>
-    intro f hf h
-    obtain rfl : f = _ := funext fun i ↦ h i (Finset.notMem_empty i)
-    rw [restrictedTensorHom_tprod_compactOpenIndicator]
-    simp [CompactOpensAddContent.integral_compactOpenIndicator]
-  | insert j S hj ih =>
-    intro f hf h
-    have hjS : ∀ i ∉ S, update f j ⟨compactOpenIndicator ((U j).toCompactOpens (hU j)) 1,
-          compactOpenIndicator_mem_compactlySupported _ 1⟩ i =
-        ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
-          compactOpenIndicator_mem_compactlySupported _ 1⟩ := fun i hi ↦ by
-      obtain rfl | hij := eq_or_ne i j
-      · simp
-      · simp [hij, h i (by simp [hij, hi])]
-    refine (hν j).mul_right_cancel
-      ((integral_restrictedTensorHom_tprod_mul hU μ j f hf).trans ?_)
-    rw [ih _ _ hjS, Finset.prod_insert hj, Finset.prod_congr rfl fun i hi ↦ by
-      rw [update_of_ne (ne_of_mem_of_not_mem hi hj)]]
-    calc _ = _ * (∏ i ∈ S, ↑(hν i).unit⁻¹ * (ν i).integral (f i)) * (ν j).integral (f j) *
-          (↑(hν j).unit⁻¹ * ν j ((U j).toCompactOpens (hU j))) := by
-            rw [(hν j).val_inv_mul, mul_one]
-      _ = _ := by ring
+          ∏ i : S, (↑(hν i).unit⁻¹ : A) * ν i (K i) := by
+  classical
+  let φ (i : ι) : compactlySupported A (G i) A :=
+    ⟨compactOpenIndicator (if h : i ∈ S then K ⟨i, h⟩ else (U i).toCompactOpens (hU i)) 1,
+      compactOpenIndicator_mem_compactlySupported _ 1⟩
+  have hφS (i : S) : φ i = ⟨compactOpenIndicator (K i) 1,
+      compactOpenIndicator_mem_compactlySupported _ 1⟩ := by simp [φ]
+  have hφ {i : ι} (hi : i ∉ S) : φ i = ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
+      compactOpenIndicator_mem_compactlySupported _ 1⟩ := by simp [φ, hi]
+  have hfin : {i | φ i ≠ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
+      compactOpenIndicator_mem_compactlySupported _ 1⟩}.Finite :=
+    S.finite_toSet.subset fun i hi ↦ by_contra fun h ↦ hi (hφ h)
+  have hφU (i) (hi : i ∉ S) : ⇑(φ i).val = (U i : Set (G i)).indicator 1 := by
+    rw [hφ hi, coe_compactOpenIndicator, OpenSubgroup.coe_toCompactOpens, Pi.one_def]
+  refine ⟨restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i))
+    (RestrictedTensor.tprod A _ φ hfin), fun x hx ↦ ?_, fun x ⟨i, hi, hxi⟩ ↦ ?_, ?_⟩
+  · rw [restrictedTensorHom_tprod_apply, RestrictedProduct.finprod_eq_prod_of_forall_mem
+      (f := fun i ↦ ⇑(φ i).val) hφU hx, ← Finset.prod_coe_sort]
+    simp only [hφS]
+  · rw [restrictedTensorHom_tprod_apply]
+    exact RestrictedProduct.finprod_eq_zero_of_notMem (f := fun i ↦ ⇑(φ i).val) hφU hi hxi
+  · rw [integral_restrictedTensorHom_tprod hU μ hν, finprod_eq_prod_of_mulSupport_subset (s := S) _
+      (mulSupport_subset_iff'.2 fun i hi ↦ ?_), ← Finset.prod_coe_sort]
+    · simp [hφS, CompactOpensAddContent.integral_compactOpenIndicator]
+    · simp [hφ (by simpa using hi), CompactOpensAddContent.integral_compactOpenIndicator]
+
+omit [DecidableEq ι] in
+/-- **Integration of a multilinear expression in the coordinates.** Let `S` be a finite set of
+indices, `ψ i` test functions on `G i` with values in modules `W i`, for `i ∈ S`, and `Θ` a
+multilinear map on the `W i`. Let `F` be the function on `Πʳ i, [G i, U i]` with value
+`Θ (ψ i (x i))_i` at the points `x` with `x i ∈ U i` for all `i ∉ S`, and `0` at the others. Then
+`∫ F dμ = μ(∏ i, U i) Θ (ν i (U i)⁻¹ ∫ ψ i dν i)_i`. -/
+theorem integral_eq_smul_multilinearMap
+    (hν : ∀ i, IsUnit (ν i ((U i).toCompactOpens (hU i)))) {S : Finset ι} {W : S → Type*}
+    [∀ i, AddCommMonoid (W i)] [∀ i, Module A (W i)] {V : Type*} [AddCommMonoid V] [Module A V]
+    (Θ : (Π i, W i) →ₘₗ[A] V) (ψ : ∀ i : S, compactlySupported A (G i) (W i))
+    (F : compactlySupported A (Πʳ i, [G i, U i]) V)
+    (hF : ∀ x : Πʳ i, [G i, U i], (∀ i ∉ S, x i ∈ U i) → F.val x = Θ fun i ↦ (ψ i).val (x i))
+    (hF0 : ∀ x : Πʳ i, [G i, U i], (∃ i ∉ S, x i ∉ U i) → F.val x = 0) :
+    μ.integral F = μ ((integralOpenSubgroup U).toCompactOpens (isCompact_integralOpenSubgroup hU)) •
+      Θ fun i ↦ (↑(hν i).unit⁻¹ : A) • (ν i).integral (ψ i) := by
+  classical
+  -- Expand the `ψ i` into indicators `1_{K i m} • m`, and `F` accordingly.
+  choose s K hK using fun i : S ↦
+    exists_eq_sum_compactOpenIndicator (mem_compactlySupported.1 (ψ i).property)
+  choose B hB hB0 hBint using fun p : ∀ i : S, W i ↦
+    exists_compactlySupported_integral_eq hU μ hν fun i ↦ K i (p i)
+  have hψx (i : S) (g : G i) :
+      (ψ i).val g = ∑ m ∈ s i, compactOpenIndicator (K i m) (1 : A) g • m := by
+    rw [hK, FunLike.coe_sum, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun m _ ↦ ?_
+    by_cases h : g ∈ K i m <;> simp [h]
+  have key : F = ∑ p ∈ Fintype.piFinset s,
+      compactlySupported.map (LinearMap.toSpanSingleton A V (Θ p)) (B p) := by
+    ext x
+    simp only [Submodule.coe_sum, FunLike.coe_sum, Finset.sum_apply, compactlySupported.map_apply,
+      LinearMap.toSpanSingleton_apply]
+    by_cases hx : ∀ i ∉ S, x i ∈ U i
+    · simp_rw [hF x hx, hψx, hB _ x hx, Θ.map_sum_finset, MultilinearMap.map_smul_univ,
+        RingHom.id_apply]
+    · push Not at hx
+      simp [hF0 x hx, hB0 _ x hx]
+  have hψ (i : S) : (ν i).integral (ψ i) = ∑ m ∈ s i, ν i (K i m) • m :=
+    CompactOpensAddContent.integral_eq_sum_smul_of_eq_sum_compactOpenIndicator _ _ _ _ _ (hK i)
+  simp_rw [key, map_sum, CompactOpensAddContent.integral_comp_comm, hBint, hψ, Finset.smul_sum,
+    smul_smul, Θ.map_sum_finset, Finset.smul_sum, MultilinearMap.map_smul_univ]
+  simp [smul_smul]
 
 section Measure
 

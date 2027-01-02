@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Int
 public import Mathlib.Data.Nat.Bitwise
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Data.Nat.Digits
 
 /-!
 # Fixed-width bit fields of a natural number
@@ -16,12 +17,14 @@ import Mathlib.Algebra.BigOperators.Fin
 A natural number `M` can be read as an array of fields of `w` bits each: field `i` occupies the
 bits `w * i, …, w * i + w - 1`. This file defines reading and writing such a field.
 
-Reading is `Nat.bitField w M i = M / 2 ^ (w * i) % 2 ^ w`. Writing a value `v < 2 ^ w` replaces
+Reading is `Nat.bitField w M i = M >>> (w * i) % 2 ^ w`. Writing a value `v < 2 ^ w` replaces
 exactly that field, by exclusive-or with the difference of the old and new contents shifted into
 place; a value that does not fit leaves `M` unchanged, so that a write never disturbs the
-neighbouring fields. Both operations use only division, remainder, powers, exclusive-or and
+neighbouring fields. Both operations use only shifts, remainder, powers, exclusive-or and
 multiplication of natural numbers, which the kernel evaluates on binary representations. This is
-what makes the fields usable as a mutable array inside a computation checked by `decide`.
+what makes the fields usable as a mutable array inside a computation checked by `decide`. The
+definitions shift by `w * i` bits, because on a large table the kernel shifts faster than it
+divides by `2 ^ (w * i)`; `Nat.bitField_eq_div_mod` is the form with a division.
 
 ## Main definitions
 
@@ -37,12 +40,16 @@ what makes the fields usable as a mutable array inside a computation checked by 
 
 * `Nat.bitField_setBitField`: reading after writing returns the written value at the written
   index, and the old contents everywhere else.
+* `Nat.bitField_eq_div_mod`: a field as a remainder of a quotient, `M / 2 ^ (w * i) % 2 ^ w`.
 * `Nat.bitField_lt`: a field of width `w` is less than `2 ^ w`.
 * `Nat.abs_bitField_sub_le`: a field of width `w` holding a signed integer plus an offset `c`
   with `2 ^ w ≤ 2 * c` gives an integer of absolute value at most `c`.
 * `Nat.bitField_or`, `Nat.bitField_and`: a field of a bitwise disjunction or conjunction is the
   disjunction or conjunction of the fields.
 * `Nat.bitField_div_two_pow_mul`: dividing by `2 ^ (w * i)` drops the lowest `i` fields.
+* `Nat.bitField_bitField_mul`: a field of a row of a table is a field of the table.
+* `Nat.bitField_eq_zero_of_lt_two_pow_mul`: the fields of a number below `2 ^ (w * n)` vanish from
+  the `n`-th on.
 * `Nat.lt_two_pow_mul_of_forall_bitField_eq_zero`: a number whose fields from the `n`-th on vanish
   is less than `2 ^ (w * n)`.
 * `Nat.eq_of_forall_bitField_eq`: two numbers below `2 ^ (w * n)` with the same first `n` fields
@@ -64,14 +71,19 @@ namespace Nat
 `M`, read as a natural number below `2 ^ w`. -/
 @[expose]
 def bitField (w M i : ℕ) : ℕ :=
-  M / 2 ^ (w * i) % 2 ^ w
+  M >>> (w * i) % 2 ^ w
 
 /-- **`M` with field `i` of width `w` replaced by `v`**, when `v < 2 ^ w`; otherwise `M` itself.
-The new contents are installed by exclusive-or with `(bitField w M i ^^^ v) * 2 ^ (w * i)`, which
+The new contents are installed by exclusive-or with `(bitField w M i ^^^ v) <<< (w * i)`, which
 only touches the bits of field `i`. -/
 @[expose]
 def setBitField (w M i v : ℕ) : ℕ :=
-  if v < 2 ^ w then M ^^^ ((bitField w M i ^^^ v) * 2 ^ (w * i)) else M
+  if v < 2 ^ w then M ^^^ ((bitField w M i ^^^ v) <<< (w * i)) else M
+
+/-- Field `i` of width `w` of `M` is the remainder modulo `2 ^ w` of the quotient of `M` by
+`2 ^ (w * i)`. -/
+theorem bitField_eq_div_mod (w M i : ℕ) : bitField w M i = M / 2 ^ (w * i) % 2 ^ w := by
+  rw [bitField, shiftRight_eq_div_pow]
 
 theorem bitField_lt (w M i : ℕ) : bitField w M i < 2 ^ w :=
   mod_lt _ (Nat.two_pow_pos w)
@@ -92,30 +104,46 @@ theorem bitField_zero (w i : ℕ) : bitField w 0 i = 0 := by
 /-- The bits of a field: bit `k` of field `i` is bit `w * i + k` of `M`, for `k < w`. -/
 theorem testBit_bitField (w M i k : ℕ) :
     (bitField w M i).testBit k = (decide (k < w) && M.testBit (w * i + k)) := by
-  rw [bitField, testBit_mod_two_pow, testBit_div_two_pow, add_comm k]
+  rw [bitField, testBit_mod_two_pow, testBit_shiftRight]
 
 /-- Field `i + 1` of `M` is field `i` of `M / 2 ^ w`: dividing by `2 ^ w` drops the lowest
 field. -/
 theorem bitField_succ (w M i : ℕ) : bitField w M (i + 1) = bitField w (M / 2 ^ w) i := by
-  rw [bitField, bitField, Nat.div_div_eq_div_mul, ← pow_add, Nat.mul_succ, Nat.add_comm]
+  rw [bitField_eq_div_mod, bitField_eq_div_mod, Nat.div_div_eq_div_mul, ← pow_add, Nat.mul_succ,
+    Nat.add_comm]
 
 /-- Dividing by `2 ^ (w * i)` drops the lowest `i` fields: field `k` of the quotient is field
 `i + k` of `M`. -/
 theorem bitField_div_two_pow_mul (w M i k : ℕ) :
     bitField w (M / 2 ^ (w * i)) k = bitField w M (i + k) := by
-  rw [bitField, bitField, Nat.div_div_eq_div_mul, ← pow_add, ← Nat.mul_add]
+  rw [bitField_eq_div_mod, bitField_eq_div_mod, Nat.div_div_eq_div_mul, ← pow_add, ← Nat.mul_add]
+
+/-- Split the fields of width `w` of `M` into rows of `r` fields. Then field `j < r` of row `i` is
+field `r * i + j` of `M`. -/
+@[simp]
+theorem bitField_bitField_mul (w M i : ℕ) {r j : ℕ} (hj : j < r) :
+    bitField w (bitField (w * r) M i) j = bitField w M (r * i + j) := by
+  simpa only [bitField_eq_div_mod, ← pow_mul] using
+    div_pow_pow_mod_pow_div_pow_mod (2 ^ w) M i hj
+
+/-- A number below `2 ^ (w * n)` has only the `n` fields `0, …, n - 1` of width `w`: the fields
+from the `n`-th on are zero. -/
+theorem bitField_eq_zero_of_lt_two_pow_mul {w M n i : ℕ} (hM : M < 2 ^ (w * n)) (hi : n ≤ i) :
+    bitField w M i = 0 := by
+  rw [bitField_eq_div_mod, Nat.div_eq_of_lt, Nat.zero_mod]
+  exact hM.trans_le (Nat.pow_le_pow_right Nat.two_pos (Nat.mul_le_mul_left w hi))
 
 /-- A field of a bitwise disjunction is the disjunction of the fields. -/
 @[simp]
 theorem bitField_or (w a b i : ℕ) :
     bitField w (a ||| b) i = bitField w a i ||| bitField w b i := by
-  rw [bitField, bitField, bitField, or_div_two_pow, or_mod_two_pow]
+  rw [bitField, bitField, bitField, shiftRight_or_distrib, or_mod_two_pow]
 
 /-- A field of a bitwise conjunction is the conjunction of the fields. -/
 @[simp]
 theorem bitField_and (w a b i : ℕ) :
     bitField w (a &&& b) i = bitField w a i &&& bitField w b i := by
-  rw [bitField, bitField, bitField, and_div_two_pow, and_mod_two_pow]
+  rw [bitField, bitField, bitField, shiftRight_and_distrib, and_mod_two_pow]
 
 /-- A natural number whose fields of width `w ≠ 0` vanish from the `n`-th on is less than
 `2 ^ (w * n)`: it has only the `n` fields `0, …, n - 1`. -/
@@ -135,7 +163,7 @@ theorem eq_of_forall_bitField_eq {w M N n : ℕ} (hM : M < 2 ^ (w * n)) (hN : N 
   -- the fields are the digits in base `2 ^ w`, which `finFunctionFinEquiv` turns into the number
   have hMN : (⟨M, hM⟩ : Fin ((2 ^ w) ^ n)) = ⟨N, hN⟩ :=
     finFunctionFinEquiv.symm.injective <| funext fun i ↦ Fin.ext <| by
-      simpa only [finFunctionFinEquiv_symm_apply_val, bitField, pow_mul] using h i i.isLt
+      simpa only [finFunctionFinEquiv_symm_apply_val, bitField_eq_div_mod, pow_mul] using h i i.isLt
   exact congrArg Fin.val hMN
 
 /-- **Casting out `2 ^ w - 1`.** A natural number with `n` fields of width `w` is congruent
@@ -151,9 +179,8 @@ theorem mod_two_pow_sub_one_eq_sum_bitField_mod {w M n : ℕ} (h : M < 2 ^ (w * 
       Nat.div_lt_of_lt_mul (by rwa [← pow_add, Nat.add_comm, ← Nat.mul_succ])
     have hsum : ∑ k ∈ Finset.range (n + 1), bitField w M k =
         ∑ k ∈ Finset.range n, bitField w (M / 2 ^ w) k + M % 2 ^ w := by
-      rw [Finset.sum_range_succ', Finset.sum_congr rfl fun k _ ↦ bitField_succ w M k]
-      congr 1
-      simp [bitField]
+      rw [Finset.sum_range_succ', Finset.sum_congr rfl fun k _ ↦ bitField_succ w M k, bitField,
+        Nat.mul_zero, Nat.shiftRight_zero]
     -- `M = 2 ^ w * q + r` with `2 ^ w = (2 ^ w - 1) + 1`, so `M` is congruent to `q + r`
     have hM : M = (2 ^ w - 1) * (M / 2 ^ w) + (M / 2 ^ w + M % 2 ^ w) := by
       conv_lhs => rw [← Nat.div_add_mod M (2 ^ w)]
@@ -171,11 +198,11 @@ theorem bitField_mul_of_forall_bitField_mul_lt {w M r i : ℕ}
   induction i generalizing M with
   | zero =>
     have h0 := h 0 le_rfl
-    simp only [bitField, Nat.mul_zero, pow_zero, Nat.div_one] at h0 ⊢
+    simp only [bitField, Nat.mul_zero, Nat.shiftRight_zero] at h0 ⊢
     exact (Nat.mod_mul_mod M r (2 ^ w)).symm.trans (Nat.mod_eq_of_lt h0)
   | succ i ih =>
     have h0 := h 0 (Nat.zero_le _)
-    simp only [bitField, Nat.mul_zero, pow_zero, Nat.div_one] at h0
+    simp only [bitField, Nat.mul_zero, Nat.shiftRight_zero] at h0
     have hdiv : M * r / 2 ^ w = M / 2 ^ w * r := by
       conv_lhs => rw [← Nat.mod_add_div M (2 ^ w), Nat.add_mul, Nat.mul_assoc]
       rw [Nat.add_mul_div_left _ _ (Nat.two_pow_pos w), Nat.div_eq_of_lt h0, Nat.zero_add]
@@ -203,7 +230,7 @@ theorem bitField_setBitField (w M i v j : ℕ) :
         (Nat.pow_le_pow_right Nat.two_pos (by omega)))
   apply eq_of_testBit_eq
   intro k
-  rw [testBit_bitField, testBit_xor, testBit_mul_two_pow, hD]
+  rw [testBit_bitField, testBit_xor, testBit_shiftLeft, hD]
   by_cases hij : i = j
   · subst hij
     by_cases hk : k < w
@@ -260,12 +287,12 @@ that costs the kernel fewer reduction steps; use it in terms the kernel evaluate
 def readField (w M i : ℕ) : ℕ :=
   Nat.land (Nat.shiftRight M (Nat.mul w i)) (Nat.sub (Nat.shiftLeft 1 w) 1)
 
-/-- `Nat.readField` is `Nat.bitField`: shifting right by `w * i` divides by `2 ^ (w * i)`, and
-the mask `2 ^ w - 1` keeps the remainder modulo `2 ^ w`. -/
+/-- `Nat.readField` is `Nat.bitField`: the mask `2 ^ w - 1` keeps the remainder modulo
+`2 ^ w`. -/
 @[simp]
 theorem readField_eq_bitField (w M i : ℕ) : readField w M i = bitField w M i := by
   rw [readField, Nat.land_eq, Nat.shiftRight_eq', Nat.mul_eq, Nat.sub_eq, Nat.shiftLeft_eq',
-    Nat.one_shiftLeft, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow, bitField]
+    Nat.one_shiftLeft, Nat.and_two_pow_sub_one_eq_mod, bitField]
 
 /-- **`M` with the fields `0, …, n - 1` of width `w` replaced by `f 0, …, f (n - 1)`**, written
 one field at a time with `Nat.setBitField`, from field `n - 1` down to field `0`. Each

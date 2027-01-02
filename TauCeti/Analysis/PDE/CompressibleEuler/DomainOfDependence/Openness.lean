@@ -6,30 +6,43 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalPast
+public import TauCeti.Analysis.PDE.HalfSpaceDomain
 import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
 import Mathlib.Topology.MetricSpace.Thickening
 
 /-!
 # Openness and idempotence of domains of dependence
 
-Let `κ = (c, v)` be a continuous sound-cone field with `c > 0` on a relatively open subset `D` of
-the half-space `[t₀, ∞) × E`, with `E` finite-dimensional. The future domain of dependence in `D` of
-an open subset of the initial slice is again relatively open in the half-space. Indeed the causal
+Let `κ` be a continuous sound-cone field on a locally closed subset `D` of the half-space
+`[t₀, ∞) × E`, with `E` finite-dimensional, in which causal curves can be continued into the past
+from every point after the time `t₀`. The future domain of dependence in `D` of an open subset of
+the initial slice is relatively open in `D`. If `κ = (c, v)` with `c > 0` and `D` is relatively open
+in the half-space, then causal curves can be continued by straight segments, and the domain of
+dependence is relatively open in the half-space. Indeed the causal
 past of one of its points `p` is compact and meets the initial slice in the open set, and by upper
 semicontinuity the causal pasts of the points near `p` stay in a compact neighbourhood of it. Hence
 the past-inextendible causal curves ending at these points reach the initial slice, in the open set.
 
 For every cone field and every subset `S` of the initial slice, the domain of dependence `D⁺_D(S)`
 contains the causal pasts of its points, and its points still depend on `S` when the curves have to
-stay in it: `D⁺_{D⁺_D(S)}(S) = D⁺_D(S)`.
+stay in it: `D⁺_{D⁺_D(S)}(S) = D⁺_D(S)`. Moreover a point of `D` depends on `S` as soon as every
+past-inextendible causal curve ending at it passes through `D⁺_D(S)`.
 
 ## Main results
 
-* `TauCeti.CompressibleEuler.isHalfSpaceDomain_futureDomainOfDependence`: openness.
+* `TauCeti.CompressibleEuler.futureDomainOfDependence_mem_nhdsWithin`: openness relative to `D`.
+* `TauCeti.CompressibleEuler.isHalfSpaceDomain_futureDomainOfDependence`: openness relative to the
+  half-space.
 * `TauCeti.CompressibleEuler.causalPast_subset_futureDomainOfDependence`: domains of dependence are
   past-closed.
+* `TauCeti.CompressibleEuler.mem_futureDomainOfDependence_of_forall_exists_mem`: dependence through
+  a domain of dependence.
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_futureDomainOfDependence`: idempotence in
   the ambient set, `D⁺_{D⁺_D(S)}(S) = D⁺_D(S)`.
+* `TauCeti.CompressibleEuler.futureDomainOfDependence_eq_of_subset`: adding to a set `T` points
+  which depend on it does not change the domain of dependence.
+* `TauCeti.CompressibleEuler.futureDomainOfDependence_futureDomainOfDependence_of_subset`: if `T`
+  lies in the initial slice, the domain of dependence of the enlarged set is idempotent as well.
 
 ## References
 
@@ -46,42 +59,58 @@ open Set Filter Topology Metric
 namespace TauCeti.CompressibleEuler
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {κ : ℝ × E → ℝ × E} {D S : Set (ℝ × E)} {p q : ℝ × E} {t₀ : ℝ}
+  {κ : ℝ × E → ℝ × E} {D S T : Set (ℝ × E)} {p q : ℝ × E} {t₀ : ℝ}
 
-/-- **Domains of dependence are open.** Let `κ = (c, v)` be a continuous cone field with `c > 0` on
-a half-space domain `D ⊆ [t₀, ∞) × E`, with `E` finite-dimensional, and let `A ⊆ E` be open. Then
-the domain of dependence in `D` of `{t₀} × A` is a half-space domain. -/
-theorem isHalfSpaceDomain_futureDomainOfDependence [FiniteDimensional ℝ E]
-    (hD : IsHalfSpaceDomain t₀ D) (hκ : ContinuousOn κ D) (hc : ∀ q ∈ D, 0 < (κ q).1) {A : Set E}
-    (hA : IsOpen A) : IsHalfSpaceDomain t₀ (futureDomainOfDependence κ D ({t₀} ×ˢ A)) := by
+/-- **Domains of dependence are relatively open.** Let `κ` be a continuous cone field on a locally
+closed subset `D` of `[t₀, ∞) × E`, with `E` finite-dimensional, such that every point of `D` after
+the time `t₀` is the end of a past causal curve in `D` which starts earlier. Let `A ⊆ E` be open.
+Then the domain of dependence in `D` of `{t₀} × A` is relatively open in `D`. -/
+theorem futureDomainOfDependence_mem_nhdsWithin [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
+    (hD : D ⊆ Ici t₀ ×ˢ univ) (hκ : ContinuousOn κ D)
+    (hext : ∀ q ∈ D, t₀ < q.1 → ∃ a < q.1, ∃ y, IsPastCausalCurve κ D q (Icc a q.1) y) {A : Set E}
+    (hA : IsOpen A) (hp : p ∈ futureDomainOfDependence κ D ({t₀} ×ˢ A)) :
+    futureDomainOfDependence κ D ({t₀} ×ˢ A) ∈ 𝓝[D] p := by
   have := FiniteDimensional.proper ℝ E
   have hS : {t₀} ×ˢ A ⊆ {t₀} ×ˢ (univ : Set E) := prod_mono_right (subset_univ A)
-  refine isHalfSpaceDomain_iff_mem_nhdsWithin.2
-    ⟨futureDomainOfDependence_subset.trans hD.subset, fun p hp ↦ ?_⟩
-  have hK := isCompact_causalPast hD.isLocallyClosed hD.subset hκ hS hp
-  -- An open set `W ⊇ J⁻(p)` whose points at times at least `t₀` lie in `D`, and over `A` on the
-  -- initial slice.
-  obtain ⟨W, hW, hKW, hWD⟩ := hD.exists_isOpen_superset hA causalPast_subset fun q hq hq₀ ↦
-    (causalPast_inter_singleton_prod_subset hD.subset hS hp ⟨hq, hq₀, mem_univ _⟩).2
-  -- The causal pasts of the points near `p` lie in a compact set `C ⊆ W ∩ D`.
-  obtain ⟨r, hr, hrW⟩ := hK.exists_cthickening_subset_open hW hKW
-  set C := cthickening r (causalPast κ D p) ∩ Ici t₀ ×ˢ univ
-  have hC : IsCompact C := hK.cthickening.inter_right (isClosed_Ici.prod isClosed_univ)
-  have hCD : C ⊆ D := fun q hq ↦ (hWD q (hrW hq.1) hq.2.1).1
+  have hK := isCompact_causalPast hDc hD hκ hS hp
+  obtain ⟨V, Z, hV, hZ, hDVZ⟩ := hDc
+  -- An open set `V' ⊇ J⁻(p)` whose points after the time `t₀` lie in `V`, and whose points on the
+  -- initial slice lie over `A`.
+  obtain ⟨V', hV', hKV, hV'A⟩ := (hV.isHalfSpaceDomain_inter t₀).exists_isOpen_superset hA
+    (K := causalPast κ D p)
+    (fun q hq ↦ ⟨(hDVZ.subset (causalPast_subset hq)).1, hD (causalPast_subset hq)⟩)
+    fun q hq h ↦ (causalPast_inter_singleton_prod_subset hD hS hp ⟨hq, h, mem_univ _⟩).2
+  -- The causal pasts of the points near `p` lie in a compact set `C ⊆ V' ∩ D`.
+  obtain ⟨r, hr, hrV⟩ := hK.exists_cthickening_subset_open hV' hKV
+  set C := cthickening r (causalPast κ D p) ∩ (Z ∩ Ici t₀ ×ˢ univ)
+  have hC : IsCompact C := hK.cthickening.inter_right (hZ.inter (isClosed_Ici.prod isClosed_univ))
+  have hCA (q : ℝ × E) (hq : q ∈ C) := hV'A q (hrV hq.1) hq.2.2.1
+  have hCD : C ⊆ D := fun q hq ↦ hDVZ.symm.subset ⟨(hCA q hq).1.1, hq.2.1⟩
   obtain ⟨B, hB⟩ := hC.exists_bound_of_continuousOn (hκ.mono hCD)
-  filter_upwards [nhdsWithin_le_nhds (upperHemicontinuousAt_causalPast hD.isLocallyClosed hD.subset
-    hκ hS hp _ (cthickening_mem_nhdsSet _ hr)),
-    hD.mem_nhdsWithin (futureDomainOfDependence_subset hp)] with q hq hqD
+  filter_upwards [nhdsWithin_le_nhds (upperHemicontinuousAt_causalPast ⟨V, Z, hV, hZ, hDVZ⟩ hD
+    hκ hS hp _ (cthickening_mem_nhdsSet _ hr)), self_mem_nhdsWithin] with q hq hqD
   have hqC : causalPast κ D q ⊆ C := fun z hz ↦
-    ⟨subset_of_mem_nhdsSet hq hz, hD.subset (causalPast_subset hz)⟩
+    ⟨subset_of_mem_nhdsSet hq hz, (hDVZ.subset (causalPast_subset hz)).2, hD (causalPast_subset hz)⟩
   refine mem_futureDomainOfDependence_of_causalPast_inter_subset (t₀ := t₀) hqD
-    (fun J x hx hinext ↦ ?_) fun z hz ↦
-      ⟨hz.2.1, (hWD z (hrW (hqC hz.1).1) (hqC hz.1).2.1).2 hz.2.1⟩
-  exact hinext.left_mem_of_isComplete hD hκ hc hx hC.isComplete hCD
+    (fun J x hx hinext ↦ ?_) fun z hz ↦ ⟨hz.2.1, (hCA z (hqC hz.1)).2 hz.2.1⟩
+  exact hinext.left_mem_of_forall_exists hD hext hx hC.isComplete hCD
     (fun t ht ↦ hqC (hx.mem_causalPast ht)) (M := B + B) fun t ht ↦
       have hBt := hB _ (hqC (hx.mem_causalPast ht))
       add_le_add ((norm_snd_le _).trans hBt)
         ((Real.le_norm_self _).trans ((norm_fst_le _).trans hBt))
+
+/-- **Domains of dependence in half-space domains are open.** Let `κ = (c, v)` be a continuous cone
+field with `c > 0` on a half-space domain `D ⊆ [t₀, ∞) × E`, with `E` finite-dimensional, and let
+`A ⊆ E` be open. Then the domain of dependence in `D` of `{t₀} × A` is a half-space domain. -/
+theorem isHalfSpaceDomain_futureDomainOfDependence [FiniteDimensional ℝ E]
+    (hD : IsHalfSpaceDomain t₀ D) (hκ : ContinuousOn κ D) (hc : ∀ q ∈ D, 0 < (κ q).1) {A : Set E}
+    (hA : IsOpen A) : IsHalfSpaceDomain t₀ (futureDomainOfDependence κ D ({t₀} ×ˢ A)) := by
+  refine isHalfSpaceDomain_iff_mem_nhdsWithin.2
+    ⟨futureDomainOfDependence_subset.trans hD.subset, fun p hp ↦ ?_⟩
+  refine nhdsWithin_le_of_mem (hD.mem_nhdsWithin (futureDomainOfDependence_subset hp)) <|
+    futureDomainOfDependence_mem_nhdsWithin hD.isLocallyClosed hD.subset hκ (fun q hq hqt ↦
+      exists_lt_isPastCausalCurve_Icc (mem_nhdsWithin_of_mem_nhds (hD.mem_nhds hq hqt)) (hκ q hq)
+        (hc q hq)) hA hp
 
 /-! ### Past-closedness and idempotence -/
 
@@ -114,6 +143,18 @@ theorem causalPast_subset_futureDomainOfDependence (hD : D ⊆ Ici t₀ ×ˢ uni
     causalPast κ D p ⊆ futureDomainOfDependence κ D S := fun _ hq ↦
   mem_futureDomainOfDependence_of_mem_causalPast hS hp hq (hD (causalPast_subset hq)).1
 
+/-- **Dependence through a domain of dependence.** A point of `D` depends on `S` in `D` if every
+past-inextendible causal curve in `D` ending at it passes through a point that depends on `S`. -/
+theorem mem_futureDomainOfDependence_of_forall_exists_mem (hp : p ∈ D)
+    (h : ∀ (J : Set ℝ) (x : ℝ → E), IsPastCausalCurve κ D p J x → IsPastInextendible κ D p J x →
+      ∃ τ ∈ J, (τ, x τ) ∈ futureDomainOfDependence κ D S) :
+    p ∈ futureDomainOfDependence κ D S := by
+  refine mem_futureDomainOfDependence.2 ⟨hp, fun J x hx hinext ↦ ?_⟩
+  obtain ⟨τ, hτ, hτS⟩ := h J x hx hinext
+  obtain ⟨t, ht, htS⟩ := (mem_futureDomainOfDependence.1 hτS).2 _ x
+    (hx.toIsCausalCurve.isPastCausalCurve hτ) (hinext.inter_Iic hx hτ)
+  exact ⟨t, ht.1, htS⟩
+
 /-- **Idempotence in the ambient set.** Let `S` be a subset of the initial slice. Every point of
 `D⁺_D(S)` still depends on `S` when the curves have to stay in `D⁺_D(S)`:
 `D⁺_{D⁺_D(S)}(S) = D⁺_D(S)`. -/
@@ -136,5 +177,39 @@ theorem futureDomainOfDependence_futureDomainOfDependence (hS : S ⊆ {t₀} ×�
     (subset_inter hJ' fun s hs ↦ le_fst_of_mem_futureDomainOfDependence hS (hx.mem s hs)) hyx
   have htJ : t ∈ J := hJ ▸ ⟨ht, self_mem_Ici⟩
   exact ⟨t, htJ, hyx htJ ▸ htS⟩
+
+/-! ### Changing the data -/
+
+/-- If the points of `S` in `D` depend on `T`, then every point which depends on `S` depends
+on `T`. -/
+theorem futureDomainOfDependence_subset_of_inter_subset
+    (hST : D ∩ S ⊆ futureDomainOfDependence κ D T) :
+    futureDomainOfDependence κ D S ⊆ futureDomainOfDependence κ D T := fun p hp ↦ by
+  refine mem_futureDomainOfDependence_of_forall_exists_mem
+    (futureDomainOfDependence_subset hp) fun J x hx hinext ↦ ?_
+  obtain ⟨t, ht, htS⟩ := (mem_futureDomainOfDependence.1 hp).2 J x hx hinext
+  exact ⟨t, ht, hST ⟨hx.mem t ht, htS⟩⟩
+
+/-- Let `S` contain the points of `T` in `D`, and let the points of `S` in `D` depend on `T`. Then
+`S` and `T` have the same domain of dependence in `D`. For example, `T` is the slice at the initial
+time, and `S` consists of the initial slice of `D` and a hypersurface whose points depend on it. -/
+theorem futureDomainOfDependence_eq_of_subset (hTS : D ∩ T ⊆ S)
+    (hST : D ∩ S ⊆ futureDomainOfDependence κ D T) :
+    futureDomainOfDependence κ D S = futureDomainOfDependence κ D T :=
+  (futureDomainOfDependence_subset_of_inter_subset hST).antisymm
+    (futureDomainOfDependence_mono_right hTS)
+
+/-- **Idempotence for data which depend on a part of the slice.** Let `T` lie in the slice at the
+time `t₀`, let `S` contain the points of `T` in `D`, and let the points of `S` in `D` depend on `T`.
+Every point of `D⁺_D(S)` still depends on `S` when the curves have to stay in `D⁺_D(S)`. Here `S`
+need not lie in the slice, as it has to in `futureDomainOfDependence_futureDomainOfDependence`. -/
+theorem futureDomainOfDependence_futureDomainOfDependence_of_subset (hT : T ⊆ {t₀} ×ˢ univ)
+    (hTS : D ∩ T ⊆ S) (hST : D ∩ S ⊆ futureDomainOfDependence κ D T) :
+    futureDomainOfDependence κ (futureDomainOfDependence κ D S) S =
+      futureDomainOfDependence κ D S := by
+  have hidem := futureDomainOfDependence_futureDomainOfDependence (κ := κ) (D := D) hT
+  rw [futureDomainOfDependence_eq_of_subset hTS hST, futureDomainOfDependence_eq_of_subset
+    ((inter_subset_inter_left _ futureDomainOfDependence_subset).trans hTS)
+    (inter_subset_left.trans hidem.ge), hidem]
 
 end TauCeti.CompressibleEuler

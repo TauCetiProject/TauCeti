@@ -187,7 +187,7 @@ def tensorLeftMapIso {M M' : Bimod.{w} D C} (e : M ≅ M') : tensorLeft M ≅ te
   hom_inv_id := by rw [← tensorLeftMap_comp, e.hom_inv_id, tensorLeftMap_id]
   inv_hom_id := by rw [← tensorLeftMap_comp, e.inv_hom_id, tensorLeftMap_id]
 
-/-- Tensoring with a bimodule, functorial in the bimodule. -/
+/-- Tensoring with a bimodule is additive and preserves small colimits in the bimodule. -/
 -- Expose the construction so that its value at `M` is `tensorLeft M` on the nose, which the
 -- statement of `tensoringLeft_map` needs.
 @[expose]
@@ -204,6 +204,18 @@ theorem tensoringLeft_obj (M : Bimod.{w} D C) : tensoringLeft.obj M = tensorLeft
 theorem tensoringLeft_map {M M' : Bimod.{w} D C} (m : M ⟶ M') :
     tensoringLeft.map m = tensorLeftMap m :=
   (rfl)
+
+instance : PreservesColimitsOfSize.{w, w} (tensoringLeft.{w} (D := D) (C := C)) :=
+  Limits.preservesColimits_of_evaluation _ fun F ↦
+    ModCat.preservesColimitsOfSize_of_evaluation _ fun d ↦
+      preservesColimits_of_natIso
+        (F := LinearBimod.sliceRightFunctor (R := ℤ) d ⋙ ModCat.tensor.flip.obj F)
+        (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun m ↦
+          (liftLeftMap_app_hom_app ModCat.tensor m F (op d)).symm)
+
+instance : (tensoringLeft.{w} (D := D) (C := C)).Additive :=
+  preservesFiniteColimits_le_additiveFunctor _ _ _
+    (PreservesColimitsOfSize.preservesFiniteColimits.{w, w} _)
 
 /-- Tensor a `(D, C)`-bimodule with a `(C, E)`-bimodule over `C`. At `(d, e)` this uses the
 right `C`-module at `d` and the left `C`-module at `e`. -/
@@ -303,18 +315,18 @@ theorem tensorEvalDesc_tmul {M : Bimod.{w} D C} {N : Bimod.{w} C E} {d : D} {e :
   simp only [tensorEvalDesc, ConcreteCategory.comp_apply, tensor_eval_tmul]
   exact ModCat.tensorDesc_tmul (G := M.sliceRight d) (F := N.sliceLeft e) b hb c x y
 
-/-- Pure tensors generate every value of the bimodule tensor product as an abelian group. -/
+/-- To prove a property of elements of the bimodule tensor product at `(d, e)`, it suffices
+to prove it for zero and pure tensors and show that it is preserved by addition. -/
 @[elab_as_elim]
 theorem tensorEval_induction_on {M : Bimod.{w} D C} {N : Bimod.{w} C E} {d : D} {e : E}
     {p : ((tensor.obj M).obj N).eval d e → Prop} (z : ((tensor.obj M).obj N).eval d e)
-    (zero : p 0) (add : ∀ a b, p a → p b → p (a + b)) (neg : ∀ a, p a → p (-a))
+    (zero : p 0) (add : ∀ a b, p a → p b → p (a + b))
     (pure : ∀ c x y, p (tmul M N d c e x y)) : p z := by
   let i := eqToIso (tensor_eval M N d e).symm
   have h (t : tensorObj (M.sliceRight d) (N.sliceLeft e)) : p (i.hom t) := by
     induction t using ModCat.tensorObj_induction_on with
     | zero => simpa only [_root_.map_zero i.hom.hom] using zero
     | add a b ha hb => simpa only [_root_.map_add i.hom.hom] using add _ _ ha hb
-    | neg a ha => simpa only [_root_.map_neg i.hom.hom] using neg _ ha
     | pure c x y => exact pure c x y
   have hz : i.hom (i.inv z) = z :=
     ConcreteCategory.congr_hom i.inv_hom_id z

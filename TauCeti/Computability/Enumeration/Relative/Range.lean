@@ -63,15 +63,15 @@ private theorem exists_eval_rangeCode :
     Primrec.unpair.comp fst
   have h := Primrec.cond (primrec_mem_domStage_unpair.comp hin)
     (fst.comp (Primrec.unpair.comp (snd.comp hu))) (snd.comp (Primrec.unpair.comp (fst.comp hu)))
-  obtain ⟨g, hg⟩ := exists_code_answers_apply h
+  obtain ⟨g, hg⟩ := exists_code_answers_apply h.to_comp
   obtain ⟨reindex, hreindex⟩ := exists_code_of_computable (g := fun n =>
     Nat.pair n n.unpair.2.unpair.2)
     (Primrec₂.natPair.comp Primrec.id
       (snd.comp (Primrec.unpair.comp (snd.comp Primrec.unpair)))).to_comp
   refine ⟨comp g reindex, fun O c a n => ?_⟩
-  rw [eval_comp, hreindex, PFun.some_bind, hg]
-  simp only [Nat.unpair_pair, decodeInput, ofNat_encode, Bool.cond_eq_ite, decide_eq_true_eq,
-    domStage_range_map]
+  rw [eval_comp, hreindex, PFun.some_bind, hg (O : ℕ →. ℕ) O _ _ (fun _ _ => by simp)]
+  simp only [Nat.unpair_pair, encode_nat, decodeInput, ofNat_encode, Bool.cond_eq_ite,
+    decide_eq_true_eq, domStage_range_map]
 
 /-- Compile the total function which tests input-stage pairs for domain membership,
 using the fallback as the output where the bounded test fails. -/
@@ -151,7 +151,7 @@ private theorem exists_eval_entryCode :
   have hpos := snd.comp (Primrec.unpair.comp (fst : Primrec (Prod.fst : ℕ × ℕ × List ℕ → ℕ)))
   have hmin := nat_leastBitIndex.comp (nat_ldiff.comp hnext hnow)
   obtain ⟨u, hu⟩ := exists_code_rfindOpt_answers
-    (Primrec.cond (Primrec.eq.decide.comp hcard hpos) hmin (Primrec.const none))
+    (Primrec.cond (Primrec.eq.decide.comp hcard hpos) hmin (Primrec.const none)).to_comp
   refine ⟨u, fun O c n => ?_⟩
   rw [hu, entryAt_def]
   congr 1
@@ -221,7 +221,7 @@ theorem forall_dom_eval_entryCode_iff (O : ℕ → ℕ) (c : Code) :
     (∀ n, (eval (O : ℕ →. ℕ) c.entryCode n).Dom) ↔ (eval (O : ℕ →. ℕ) c).Dom.Infinite := by
   simp only [dom_eval_entryCode_iff]
   rw [← stageLimit_domStage_total O c, ← stageLimit_serializedStage (c.domStage _),
-    stageLimit_infinite_iff (monotone_serializedStage _)]
+    stageLimit_infinite_iff (monotone_serializedStage _).directed_le]
   exact ⟨fun h n => (h n).imp fun _ hs => hs.le,
     fun h n => (h (n + 1)).imp fun _ hs => hs⟩
 

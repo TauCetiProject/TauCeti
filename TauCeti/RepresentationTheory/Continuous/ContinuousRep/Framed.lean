@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.Continuous.Determinant.Basic
 public import TauCeti.RepresentationTheory.OfGL
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.Topology.Algebra.IsOpenUnits
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
 /-!
@@ -40,6 +42,8 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 * `TauCeti.ContinuousRep.ofFramed ρ`: the continuous representation on `n → A` of a framed
   representation `ρ : Γ →ₜ* GL_n(A)`, with underlying linear representation `Representation.ofGL ρ`.
 * `TauCeti.ContinuousRep.frame b ρ`: the frame of a continuous representation in a basis `b`.
+* `TauCeti.ContinuousRep.ofFramedIsoOfEqToMatrix`: the coordinate isomorphism for a continuous
+  matrix homomorphism which gives the action in a finite basis.
 * `TauCeti.ContinuousRep.ofFramedFrameIso b ρ`: `ofFramed (frame b ρ) ≅ ρ`.
 * `TauCeti.ContinuousRep.framedMap f hf ρ`: entrywise coefficient change along a continuous
   `f : A →+* B`.
@@ -48,6 +52,9 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 
 * `TauCeti.ContinuousRep.frame_pi_basisFun_ofFramed`: the frame of `ofFramed ρ` in the standard
   basis is `ρ`.
+* `TauCeti.ContinuousRep.continuous_matrixHom_of_isOpenUnits`: if the matrix ring has open units,
+  the matrices of the `ρ g` in `b` depend continuously on `g` even when inversion on `Γ` is not
+  continuous.
 * `TauCeti.ContinuousRep.frame_eq_mul_mul`: the change-of-basis formula.
 * `TauCeti.ContinuousRep.nonempty_iso_ofFramed_iff`: isomorphism classes of framed
   representations are `GL_n(A)`-conjugacy classes.
@@ -114,11 +121,7 @@ theorem nonempty_iso_ofFramed_iff (ρ σ : Γ →ₜ* GL n A) :
     obtain ⟨Q, hQ⟩ := e.toRepresentationEquiv.symm.exists_conj_ofGL
     exact ⟨Q, hQ⟩
   · rintro ⟨P, hP⟩
-    let L : (n → A) ≃ₗ[A] (n → A) := Matrix.GeneralLinearGroup.toLin P |>.toLinearEquiv
-    refine ⟨Iso.ofEquiv (.mk L fun g => LinearMap.ext fun v => ?_)⟩
-    have hg : (σ g : Matrix n n A) * P = P * ρ g := by simp [hP g, mul_assoc]
-    have := congr_arg (fun M => M *ᵥ v) hg
-    simpa [L, ofFramed_apply, Matrix.mulVec_mulVec] using this.symm
+    exact ⟨Iso.ofEquiv (P.ofGLIntertwiner fun g ↦ (eq_mul_inv_iff_mul_eq.mp (hP g)).symm)⟩
 
 /-- **The characteristic polynomials of a framed representation** are those of its matrices. -/
 @[simp]
@@ -140,6 +143,53 @@ theorem det_ofFramed (ρ : Γ →ₜ* GL n A) :
 end Group
 
 
+section Coordinates
+
+variable {M : Type*} [AddCommGroup M] [Module A M] [TopologicalSpace M] [IsModuleTopology A M]
+  (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (r : Γ →ₜ* GL n A)
+  (hr : ∀ g, (r g : Matrix n n A) = LinearMap.toMatrix b b (ρ g))
+
+/-- If the continuous matrix homomorphism `r` gives the action of `ρ` in the finite basis `b`,
+then the coordinate equivalence identifies `ofFramed r` with `ρ`. -/
+def ofFramedIsoOfEqToMatrix : Iso (ofFramed r) ρ :=
+  Iso.ofEquiv (.mk b.equivFun.symm fun g => LinearMap.ext fun v => b.equivFun.injective <| by
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+      coe_toRepresentation, ofFramed_apply, hr]
+    -- The matrix of `ρ g` in `b` acts on the coordinates `v` of `b.equivFun.symm v`.
+    rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b,
+      ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply])
+
+/-- The coordinate isomorphism sends a vector of coordinates to the corresponding vector. -/
+@[simp]
+theorem ofFramedIsoOfEqToMatrix_apply (v : n → A) :
+    ofFramedIsoOfEqToMatrix b ρ r hr v = b.equivFun.symm v :=
+  Iso.ofEquiv_apply _ _
+
+/-- The inverse coordinate isomorphism gives the coordinates of a vector in the basis. -/
+@[simp]
+theorem ofFramedIsoOfEqToMatrix_symm_apply (x : M) :
+    (ofFramedIsoOfEqToMatrix b ρ r hr).symm x = b.equivFun x := by
+  rw [← b.equivFun.apply_symm_apply ((ofFramedIsoOfEqToMatrix b ρ r hr).symm x),
+    ← ofFramedIsoOfEqToMatrix_apply b ρ r hr, Iso.apply_symm_apply]
+
+end Coordinates
+
+section OpenUnits
+
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {M : Type*} [AddCommGroup M] [Module A M]
+  [TopologicalSpace M] [IsModuleTopology A M]
+
+/-- **The matrix form of a continuous representation is continuous if the matrix ring has open
+units**, as it does over a topological ring with open units. Here `GL n A` has the topology of the
+matrix entries, so nothing is asked of the inversion of `Γ`. See `frame` for the case in which
+inversion on `Γ` is continuous and nothing is asked of the matrix ring. -/
+theorem continuous_matrixHom_of_isOpenUnits [IsOpenUnits (Matrix n n A)] (b : Module.Basis n A M)
+    (ρ : ContinuousRep Γ A M) : Continuous (ρ.toRepresentation.matrixHom b) :=
+  IsOpenUnits.isOpenEmbedding_unitsVal.continuous_iff.2 <|
+    (ρ.continuous_toMatrix b).congr fun g ↦ (ρ.toRepresentation.coe_matrixHom b g).symm
+
+end OpenUnits
+
 section Frame
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousInv Γ] {M : Type*}
@@ -148,14 +198,14 @@ variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousInv Γ] {M : T
 /-- **The frame of a continuous representation** in a finite basis `b`: the matrices of the `ρ g`
 in `b`, a continuous homomorphism into `GL_n(A)`. -/
 def frame (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) : Γ →ₜ* GL n A where
-  toMonoidHom := (Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp
-    ρ.toRepresentation.asGroupHom
-  continuous_toFun := (MonoidHom.continuous_iff_continuous_val _).2 (ρ.continuous_toMatrix b)
+  toMonoidHom := ρ.toRepresentation.matrixHom b
+  continuous_toFun := (MonoidHom.continuous_iff_continuous_val _).2 <|
+    (ρ.continuous_toMatrix b).congr fun g ↦ (ρ.toRepresentation.coe_matrixHom b g).symm
 
 @[simp]
 theorem coe_frame_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (g : Γ) :
     (frame b ρ g : Matrix n n A) = LinearMap.toMatrix b b (ρ g) :=
-  (rfl)
+  ρ.toRepresentation.coe_matrixHom b g
 
 /-- **A framed representation is the frame of its representation** in the standard basis. -/
 @[simp]
@@ -185,24 +235,18 @@ theorem frame_eq_mul_mul {n' : Type*} [Fintype n'] [DecidableEq n'] (b : Module.
 isomorphism `n → A ≃ M` of the basis `b` is an isomorphism `ofFramed (frame b ρ) ≅ ρ`. -/
 def ofFramedFrameIso (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) :
     Iso (ofFramed (frame b ρ)) ρ :=
-  Iso.ofEquiv (.mk b.equivFun.symm fun g => LinearMap.ext fun v => b.equivFun.injective <| by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-      coe_toRepresentation, ofFramed_apply, coe_frame_apply]
-    -- The matrix of `ρ g` in `b` acts on the coordinates `v` of `b.equivFun.symm v`.
-    rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b,
-      ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply])
+  ofFramedIsoOfEqToMatrix b ρ (frame b ρ) (coe_frame_apply b ρ)
 
 @[simp]
 theorem ofFramedFrameIso_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (v : n → A) :
     ofFramedFrameIso b ρ v = b.equivFun.symm v :=
-  Iso.ofEquiv_apply _ _
+  ofFramedIsoOfEqToMatrix_apply b ρ _ (coe_frame_apply b ρ) v
 
 /-- The inverse of `ofFramedFrameIso b ρ` takes `x : M` to its coordinates in `b`. -/
 @[simp]
 theorem ofFramedFrameIso_symm_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (x : M) :
-    (ofFramedFrameIso b ρ).symm x = b.equivFun x := by
-  rw [← b.equivFun.apply_symm_apply ((ofFramedFrameIso b ρ).symm x), ← ofFramedFrameIso_apply b ρ,
-    Iso.apply_symm_apply]
+    (ofFramedFrameIso b ρ).symm x = b.equivFun x :=
+  ofFramedIsoOfEqToMatrix_symm_apply b ρ _ (coe_frame_apply b ρ) x
 
 end Frame
 

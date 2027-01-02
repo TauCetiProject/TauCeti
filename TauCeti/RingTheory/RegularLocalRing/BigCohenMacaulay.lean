@@ -74,9 +74,8 @@ private theorem isZero_Tor_succ_quotient_ofList {C : ModuleCat.{u} A}
       (of A (A ⧸ ofList rs • (⊤ : Submodule A A)))).obj C) := by
   obtain ⟨zs, hzs⟩ := hrs.exists_isSystemOfParameters_append
   have hC' : IsWeaklyRegular C rs := ((isWeaklyRegular_append_iff C rs zs).1 (hC _ hzs)).1
-  exact isZero_Tor_succ_quotient_ofList_smul_top (X := of A A) hrs.toIsWeaklyRegular
-    ((TensorProduct.lid A C).isWeaklyRegular_congr rs |>.2 hC')
-    (fun n ↦ isZero_Tor_succ_of_flat (of A A) C n) n
+  rw [smul_eq_mul, Ideal.mul_top]
+  exact ModuleCat.isZero_Tor_succ_quotient_ofList hrs.toIsWeaklyRegular hC' n
 
 /-- The descending step for a prime cyclic module: if `Torₙ₊₂^A(X, C)` vanishes for every finite
 `X`, then `Torₙ₊₁^A(A ⧸ 𝔭, C)` vanishes. -/

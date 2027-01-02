@@ -41,10 +41,9 @@ theorem wellFounded_ratLE_ne_dominantChamber :
   have : P.flip.IsReduced := P.instFlipIsReduced
   let f (x : dominantChamber P b) : ℤ := P.toLinearMap x (twoWeylVector P.flip b.flip)
   have hf (x : dominantChamber P b) : 0 ≤ f x := by
-    have h := sum_root_mem_posRootCone_of_subset P.flip b.flip subset_rfl
-    rw [← twoWeylVector_def] at h
-    exact P.flip.toLinearMap_apply_nonneg_of_mem_posRootCone (b := b.flip)
-      ((mem_dominantChamber P b x).mp x.property) h
+    have hx := (mem_dominantChamber P b x).mp x.property
+    simpa [f] using toLinearMap_twoWeylVector_nonneg P.flip b.flip
+      ((mem_dominantChamber_flip_iff P.flip b.flip _).mpr hx)
   refine Subrelation.wf (r := InvImage (· < ·) fun x ↦ (f x).toNat) (fun {x y} h ↦ ?_)
     (InvImage.wf _ Nat.lt_wfRel.wf)
   have h1 : f x < f y := h.1.toLinearMap_apply_lt (Subtype.coe_ne_coe.mpr h.2)

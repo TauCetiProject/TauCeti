@@ -26,6 +26,10 @@ exactly when it restricts to zero on the image `j ''ᵁ (j ⁻¹ᵁ W)`
 An open immersion out of an empty scheme has empty range
 (`AlgebraicGeometry.Scheme.Hom.opensRange_eq_bot_of_isEmpty`).
 
+If `g : X ⟶ T` sends a point `x` into the range of an open immersion `j : U ⟶ T`, then `g`
+restricted to some affine neighbourhood of `x` factors through `j`
+(`AlgebraicGeometry.Scheme.Hom.exists_affineOpens_lift`).
+
 Composing an open immersion with a further morphism gives an isomorphism exactly when the
 inclusion of its image gives an isomorphism with the same morphism
 (`AlgebraicGeometry.Scheme.Hom.isIso_opensRange_ι_comp_iff`).
@@ -33,7 +37,9 @@ inclusion of its image gives an isomorphism with the same morphism
 The range of a composite `g ≫ x` lies in the range of `x`
 (`AlgebraicGeometry.Scheme.Hom.range_comp_subset_range`). Points of `X` that land in the range of
 an open immersion `f` and are dense in it lift to points of the source that are dense there
-(`AlgebraicGeometry.Scheme.Hom.dense_iUnion_range_lift`).
+(`AlgebraicGeometry.Scheme.Hom.dense_iUnion_range_lift`). A morphism with the same image as an
+open immersion `i` factors through `i` by a surjective morphism
+(`AlgebraicGeometry.IsOpenImmersion.surjective_lift`).
 
 The base change of a morphism `f` along an open immersion `g` is an isomorphism on functions over an
 open `V` when `f` is one over the image of `V` under `g`
@@ -141,6 +147,20 @@ theorem Hom.isIso_opensRange_ι_comp_iff {U X S : Scheme.{u}} (s : U ⟶ X)
     [IsOpenImmersion s] (f : X ⟶ S) : IsIso (s.opensRange.ι ≫ f) ↔ IsIso (s ≫ f) := by
   rw [← s.isoOpensRange_inv_comp, Category.assoc, isIso_comp_left_iff]
 
+/-- If `g : X ⟶ T` sends `x` into the range of an open immersion `j : U ⟶ T`, then there are an
+affine open neighbourhood `V` of `x` and a morphism `h : V ⟶ U` with `h ≫ j` equal to the
+restriction of `g` to `V`. -/
+theorem Hom.exists_affineOpens_lift {X T U : Scheme.{u}} (g : X ⟶ T) (j : U ⟶ T)
+    [IsOpenImmersion j] {x : X} (hx : g x ∈ Set.range j) :
+    ∃ (V : X.affineOpens) (h : V.val.toScheme ⟶ U), x ∈ V.val ∧ h ≫ j = V.val.ι ≫ g := by
+  obtain ⟨V, hV, hxV, hVU⟩ :=
+    exists_isAffineOpen_mem_and_subset (U := g ⁻¹ᵁ j.opensRange) (x := x) hx
+  have hr : Set.range (V.ι ≫ g) ⊆ Set.range j := by
+    rintro _ ⟨y, rfl⟩
+    rw [Scheme.Hom.comp_apply]
+    exact hVU y.property
+  exact ⟨⟨V, hV⟩, IsOpenImmersion.lift j (V.ι ≫ g) hr, hxV, IsOpenImmersion.lift_fac _ _ _⟩
+
 /-- The range of a composite of scheme morphisms lies in the range of the second morphism. -/
 theorem Hom.range_comp_subset_range {T Y X : Scheme.{u}} (g : T ⟶ Y) (x : Y ⟶ X) :
     Set.range (g ≫ x) ⊆ Set.range x := by
@@ -158,6 +178,17 @@ theorem Hom.dense_iUnion_range_lift {U X : Scheme.{u}} (f : U ⟶ X) [IsOpenImme
   rw [f.isOpenEmbedding.isInducing.dense_iff, Set.image_iUnion]
   simp_rw [← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base, IsOpenImmersion.lift_fac]
   exact fun z ↦ hd (Set.mem_range_self z)
+
+/-- Let `i` be an open immersion and `g` a morphism with the same image. Then the morphism through
+which `g` factors, from its source to the source of `i`, is surjective. -/
+theorem _root_.AlgebraicGeometry.IsOpenImmersion.surjective_lift {Z V Y : Scheme.{u}} (i : V ⟶ Y)
+    [IsOpenImmersion i] (g : Z ⟶ Y) (hg : Set.range g ⊆ Set.range i)
+    (hi : Set.range i ⊆ Set.range g) :
+    Surjective (IsOpenImmersion.lift i g hg) := by
+  refine ⟨fun y ↦ ?_⟩
+  obtain ⟨z, hz⟩ := hi ⟨y, rfl⟩
+  exact ⟨z, i.isOpenEmbedding.injective
+    (by rw [← Scheme.Hom.comp_apply, IsOpenImmersion.lift_fac, hz])⟩
 
 /-- If an open `W` of `X` is covered by the preimages of opens `U k` of `Y` over which
 `g : X ⟶ Y` restricts to an open immersion, then `W → X → Y` is an open immersion. -/

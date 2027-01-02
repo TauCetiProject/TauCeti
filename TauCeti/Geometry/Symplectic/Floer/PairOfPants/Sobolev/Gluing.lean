@@ -138,10 +138,9 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing (q : P
           (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
             ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)).comp Q =
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
   simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
     (positiveEndBandChart q).exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
-    (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
+    (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl)
     (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ) hM hN
     (by simpa only [positiveEndBandChart_chart] using hMG) hNG hι₂ hQ₁ hQ₂ B
 
@@ -193,10 +192,9 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_endGluing (q : Puncture
         ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
           (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).comp Q =
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
   simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
     (positiveEndBandChart q).exists_forall_ge_exists_rightInverse_jetOperator_endGluing
-    (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
+    (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl)
     (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ) hM hN
     (by simpa only [positiveEndBandChart_chart] using hMG) hNG hQ₁ hQ₂ B
 
@@ -254,7 +252,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_endGluing_w1p (q : Punc
           (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) M').comp
             (ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).comp
               Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
   have ha := (positiveEndBandChart q).isLpScale_areaScale isWeight_cylindricalWeight
     (zero_lt_one.trans_le Fact.out).ne' hpt
   simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
@@ -262,7 +259,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_endGluing_w1p (q : Punc
     (fun x ↦ by rw [coe_farEndTransferW1p, ConformalBandChart.areaTransfer_apply,
       ConformalBandChart.areaLpEquiv_def])
     (memLp_areaTransferCoeff_endCutoff q hp le_rfl)
-    (fun ζ ↦ (norm_areaTransferCoeff_positiveEndBandChart_le q hp _ ζ).trans (hτ 1 le_rfl ζ))
     (fun _ hζ ↦ areaTransferCoeff_endCutoff_of_add_one_le hζ) hM hN
     (by simpa only [positiveEndBandChart_chart] using hMG) hNG hQ₁ hQ₂ B
 

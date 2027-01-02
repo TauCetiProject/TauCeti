@@ -8,6 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 public import TauCeti.Topology.Sheaves.IterateColimit
 
+import Mathlib.Algebra.Category.Ring.FilteredColimits
+import TauCeti.CategoryTheory.Functor.OfSequence
+import TauCeti.CategoryTheory.Sites.Limits
+
 /-!
 # Iterate colimits of sheaves of rings on a scheme
 
@@ -25,7 +29,10 @@ sheaf condition (`TopCat.Presheaf.iterateColimit_eq_of_locally_eq` and
 on the site (`TopCat.Sheaf.isSheaf_affineZariskiSite_iterateColimit`), which extends uniquely to a
 sheaf on `X` by the comparison lemma `AlgebraicGeometry.Scheme.AffineZariskiSite.sheafEquiv`. On
 the site this sheaf is the colimit of the restricted sequence, so on `X` it is the colimit of
-`F →φ F →φ ⋯` (`TopCat.Sheaf.isColimitIterateColimitCocone`). The map from `F` is an isomorphism
+`F →φ F →φ ⋯` (`TopCat.Sheaf.isColimitIterateColimitCocone`). Forgetting multiplication commutes
+with sheafification and with sequential colimits, so the underlying sheaf of abelian groups is the
+colimit of the underlying sequence of sheaves of abelian groups
+(`TopCat.Sheaf.isColimitOfSheafComposeIterateColimitCocone`). The map from `F` is an isomorphism
 when `φ` is (`TopCat.Sheaf.isIso_toIterateColimit_zero`).
 
 For the Witt vector Frobenius of the sheaf `WO_X` of Witt vectors of a scheme of characteristic
@@ -45,6 +52,8 @@ For the Witt vector Frobenius of the sheaf `WO_X` of Witt vectors of a scheme of
   presheaf of sectionwise iterate colimits is a sheaf.
 * `TopCat.Sheaf.isColimitIterateColimitCocone`: `F.iterateColimit φ` is the colimit of
   `F →φ F →φ ⋯` in the category of sheaves.
+* `TopCat.Sheaf.isColimitOfSheafComposeIterateColimitCocone`: the same in the category of sheaves of
+  abelian groups, forgetting multiplication.
 * `TopCat.Sheaf.toIterateColimit_app_iterateColimitAffineIso`: over an affine open, the map from
   the `n`-th stage is `x ↦ mk n x`.
 * `TopCat.Sheaf.isIso_toIterateColimit_zero`: if `φ` is an isomorphism, so is
@@ -308,6 +317,34 @@ def isColimitIterateColimitCocone : IsColimit (F.iterateColimitCocone φ) :=
   IsColimit.ofIsoColimit ((IsColimit.precomposeHomEquiv (ofSequenceIso F φ) _).symm
     (isColimitOfPreserves (sheafEquiv (X := X)).functor (isColimitSiteCocone F φ)))
     (Cocone.ext (Iso.refl _) fun _ ↦ Category.comp_id _)
+
+/-- **Forgetting multiplication, `F.iterateColimit φ` is the colimit of `F →φ F →φ ⋯` in sheaves
+of abelian groups.** Let `ψ` be the image of `φ` in the endomorphisms of the sheaf of abelian groups
+underlying `F`. A cocone over `F →ψ F →ψ ⋯` whose vertex is identified with the sheaf of abelian
+groups underlying `F.iterateColimit φ`, compatibly with the stage maps
+`TopCat.Sheaf.toIterateColimit F φ n`, is a colimit cocone. -/
+def isColimitOfSheafComposeIterateColimitCocone
+    {ψ : (sheafCompose _
+        (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).obj F ⟶
+      (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).obj F}
+    (hψ : (sheafCompose _
+      (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).map φ = ψ)
+    {c : Cocone (Functor.ofSequence fun _ : ℕ ↦ ψ)}
+    (e : (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).obj
+      (F.iterateColimit φ) ≅ c.pt)
+    (he : ∀ n, (sheafCompose _
+      (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).map
+        (F.toIterateColimit φ n) ≫ e.hom = c.ι.app n) :
+    IsColimit c := by
+  have := preservesSmallestFilteredColimits_of_preservesFilteredColimits
+    (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)
+  have := GrothendieckTopology.instPreservesSheafification (Opens.grothendieckTopology X)
+    (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)
+  have := Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification
+    (J := Opens.grothendieckTopology X)
+    (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat) ℕ
+  exact Functor.isColimitOfPreservesOfSequence _ (F.isColimitIterateColimitCocone φ)
+    (fun _ ↦ hψ) e fun n ↦ by rw [iterateColimitCocone_ι, NatTrans.ofSequence_app]; exact he n
 
 /-- **An invertible endomorphism needs no colimit.** If `φ` is an isomorphism, then so is the map
 `F ⟶ F.iterateColimit φ` from the zeroth stage. -/

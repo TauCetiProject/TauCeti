@@ -51,8 +51,18 @@ the same Casimir scalar, reaches the weight `p - 2`, where its raising coefficie
 then `M` is isomorphic to `D_p(μ)`, and if `x = 0`, then the ladder stops and `M` is isomorphic to
 the module `TauCeti.gl2FiniteGKModule (p - 2) δ μ` of dimension `p - 1`.
 
+## Main definitions
+
+* `TauCeti.GKModule.IsWeightFamily M S δ k w`: the vectors `w ℓ`, `ℓ ∈ S`, of `M` satisfy the
+  relations of the weight vectors `v_ℓ`.
+
 ## Main results
 
+* `TauCeti.GKModule.exists_hom_of_isWeightFamily`: let `M` have compact weights, with the identity
+  matrix acting by `μ`, and let `S` be symmetric, with `k + ℓ = 0` whenever `ℓ ∈ S` and
+  `ℓ + 2 ∉ S`. Then such a family gives a morphism `P → M`, `v_ℓ ↦ w ℓ`, from any module `P` on a
+  Lie submodule of `TauCeti.CompactWeightModule k μ` supported on `S`, with the action of `O(2)`
+  twisted by `det^δ`.
 * `TauCeti.GKModule.IsIrreducible.exists_compactWeightSpace_eq_span_singleton`,
   `TauCeti.GKModule.IsIrreducible.finrank_compactWeightSpace_le_one`: the compact weights of an
   irreducible admissible module with compact weights have multiplicity at most one.
@@ -93,7 +103,7 @@ variable {V : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule (Matrix (Fin
 
 /-- Vectors `w ℓ` of weight `ℓ`, for `ℓ` in a set `S` of weights, on which `X_c` and the reflection
 `A` act by the formulas of the compact weight vectors, up to the sign `(-1) ^ δ` for `A`. -/
-private structure IsWeightFamily (M : GKModule (orthogonalAd (Fin 2)) V) (S : Set ℤ) (δ : ZMod 2)
+structure IsWeightFamily (M : GKModule (orthogonalAd (Fin 2)) V) (S : Set ℤ) (δ : ZMod 2)
     (k : ℂ) (w : ℤ → V) : Prop where
   mem {ℓ : ℤ} (hℓ : ℓ ∈ S) : w ℓ ∈ M.compactWeightSpace ℓ
   raise {ℓ : ℤ} (hℓ : ℓ ∈ S) : ⁅compactCartanX, w ℓ⁆ = ((k + ℓ) / 2) • w (ℓ + 2)
@@ -150,28 +160,27 @@ private theorem lift_lie (h : M.HasCompactWeights) (hw : IsWeightFamily M S δ k
     hμ]
   module
 
-private theorem lift_ρ (hw : IsWeightFamily M S δ k w) (hS : ∀ ℓ, -ℓ ∈ S ↔ ℓ ∈ S)
-    (g : orthogonalGroup (Fin 2) ℝ)
+private theorem lift_ρ (hw : IsWeightFamily M S δ k w) (g : orthogonalGroup (Fin 2) ℝ)
     {x : CompactWeightModule k μ} (hx : equivFinsupp k μ x ∈ Finsupp.supported ℂ ℂ S) :
     (weightBasis k μ).constr ℂ w (((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep k μ g x) =
       M.ρ g ((weightBasis k μ).constr ℂ w x) := by
   refine eq_of_supported (f := (weightBasis k μ).constr ℂ w ∘ₗ (((orthogonalSign g : ℂ) ^ δ.val) •
     orthogonalRep k μ g)) (g := M.ρ g ∘ₗ (weightBasis k μ).constr ℂ w) (fun ℓ hℓ ↦ ?_) hx
-  simp only [LinearMap.comp_apply, LinearMap.smul_apply, constr_weightVector, map_smul,
-    orthogonalRep_weightVector]
-  rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup g.property with hg | hg
-  · rw [orthogonalSign_of_det_eq_one hg, mem_compactWeightSpace_iff.1 (hw.mem hℓ) g hg]
-    simp
-  · obtain ⟨r, hr, rfl⟩ := exists_eq_mul_orthogonalDiagonalReflection hg 1
-    rw [orthogonalSign_of_det_eq_neg_one hg, map_mul, mul_apply_eq_comp, hw.reflect hℓ, map_smul,
-      mem_compactWeightSpace_iff.1 (hw.mem ((hS ℓ).2 hℓ)) r hr, orthogonalPhase_mul]
-    simp
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.smul_apply, constr_weightVector]
+  exact constr_orthogonalRep_weightVector (hw.mem hℓ) (hw.reflect hℓ) g
 
-/-- **The map given by a family of weight vectors**, out of a `(𝔤𝔩₂(ℂ), O(2))`-module `P` on a Lie
-submodule `N` of the vectors supported on `S`, on which `O(2)` acts by the twist by `det^δ` of its
-action on the compact weights. The principal series, the discrete series and the finite-dimensional
-modules are of this form. -/
-private theorem exists_hom_of_isWeightFamily
+/-- **The morphism given by a family of weight vectors** `w ℓ`, `ℓ ∈ S`, of `M`. It goes from `P` to
+`M` and is the restriction to `P` of the linear map `v_ℓ ↦ w ℓ`. The conditions are:
+
+* `P` is a `(𝔤𝔩₂(ℂ), O(2))`-module on a Lie submodule `N` of `CompactWeightModule k μ` whose vectors
+  are supported on `S` (`hN`), and `O(2)` acts on `P` by the twist by `det^δ` of its action on
+  `CompactWeightModule k μ` (`hP`);
+* `M` has compact weights (`h`), and the identity matrix acts on `M` by the scalar `μ` (`hμ`);
+* `S` is symmetric, `-ℓ ∈ S ↔ ℓ ∈ S` (`hS`), and `k + ℓ = 0` where the ladder leaves `S`, that is,
+  for `ℓ ∈ S` with `ℓ + 2 ∉ S` (`hS'`).
+
+The principal series, the discrete series and the finite-dimensional modules are possible `P`. -/
+theorem exists_hom_of_isWeightFamily
     {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)}
     {P : GKModule (orthogonalAd (Fin 2)) N}
     (hN : ∀ x ∈ N, equivFinsupp k μ x ∈ Finsupp.supported ℂ ℂ S)
@@ -184,7 +193,7 @@ private theorem exists_hom_of_isWeightFamily
   ⟨{ (weightBasis k μ).constr ℂ w ∘ₗ N.incl.toLinearMap with
     map_lie' := fun {A x} ↦ lift_lie h hw hS hS' hμ A (hN x x.property)
     map_ρ := fun g x ↦ (congrArg ((weightBasis k μ).constr ℂ w) (hP g x)).trans
-      (lift_ρ hw hS g (hN x x.property)) }, fun _ ↦ rfl⟩
+      (lift_ρ hw g (hN x x.property)) }, fun _ ↦ rfl⟩
 
 end Lift
 
@@ -347,23 +356,6 @@ private theorem exists_root (c : ℂ) : ∃ k : ℂ, k * (k - 2) / 4 = c ∧ 1 �
   · exact ⟨1 + s, by linear_combination hs / 4, by simpa using h⟩
   · exact ⟨1 - s, by linear_combination hs / 4, by simpa using h⟩
 
-/-- The least nonnegative weight of a nonzero module with compact weights. -/
-private theorem exists_least_weight [Nontrivial V] (h : M.HasCompactWeights) :
-    ∃ m : ℕ, M.compactWeightSpace m ≠ ⊥ ∧ ∀ j < m, M.compactWeightSpace (j : ℕ) = ⊥ := by
-  classical
-  have hex : ∃ m : ℕ, M.compactWeightSpace m ≠ ⊥ := by
-    by_contra! hall
-    have hall' (ℓ : ℤ) : M.compactWeightSpace ℓ = ⊥ := by
-      obtain ⟨n, rfl | rfl⟩ := ℓ.eq_nat_or_neg
-      · exact hall n
-      · refine (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
-        have := ρ_orthogonalDiagonalReflection_mem_compactWeightSpace hv
-        rw [neg_neg, hall, Submodule.mem_bot] at this
-        rw [← M.ρ_orthogonalDiagonalReflection_ρ_orthogonalDiagonalReflection v, this, map_zero]
-    have := h.iSup_compactWeightSpace_eq_top
-    simp [hall'] at this
-  exact ⟨Nat.find hex, Nat.find_spec hex, fun j hj ↦ not_not.1 (Nat.find_min hex hj)⟩
-
 /-- The reflection `A` acts on the weight space of `0` with eigenvalues `±1`. -/
 private theorem exists_ladderCloses_zero (k : ℂ) {v : V} (hv : v ∈ M.compactWeightSpace (0 : ℕ))
     (hv0 : v ≠ 0) :
@@ -412,7 +404,7 @@ private theorem exists_ladderCloses [Nontrivial V] (h : M.HasCompactWeights) {c 
     ∃ (k : ℂ) (m : ℕ) (δ : ZMod 2) (v : V), k * (k - 2) / 4 = c ∧ 1 ≤ k.re ∧ v ≠ 0 ∧
       v ∈ M.compactWeightSpace m ∧ LadderCloses M k m δ v ∧
         (m ≤ 1 ∨ δ = 0 ∧ k = m ∧ ⁅compactCartanY, v⁆ = 0) := by
-  obtain ⟨m, hm, hmin⟩ := exists_least_weight h
+  obtain ⟨m, hm, hmY⟩ := h.exists_compactWeightSpace_ne_bot_and_lie_compactCartanY_eq_zero
   obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hm
   obtain ⟨k, hk, hk1⟩ := exists_root c
   subst hk
@@ -421,10 +413,7 @@ private theorem exists_ladderCloses [Nontrivial V] (h : M.HasCompactWeights) {c 
     exact ⟨k, 0, δ, w, rfl, hk1, hw0, hw, h1, .inl zero_le_one⟩
   · obtain ⟨δ, w, hw0, hw, h1⟩ := exists_ladderCloses_one h hc hv hv0
     exact ⟨k, 1, δ, w, rfl, hk1, hw0, hw, h1, .inl le_rfl⟩
-  · -- The weight `m - 2` does not occur, so `Y_c v = 0`.
-    have hY : ⁅compactCartanY, v⁆ = 0 := by
-      have := lie_compactCartanY_mem_compactWeightSpace hv
-      rwa [show (m : ℤ) - 2 = (m - 2 : ℕ) by omega, hmin _ (by omega), Submodule.mem_bot] at this
+  · have hY := hmY hm2 v hv
     have hkm : (m : ℂ) * (m - 2) / 4 = k * (k - 2) / 4 := by
       have := h.lie_compactCartanX_lie_compactCartanY (hc v) hv
       rw [hY, lie_zero, eq_comm, smul_eq_zero_iff_left hv0] at this

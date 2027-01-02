@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetSection
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Det.Section
 
 /-!
 # Pairs of determinant-one two-by-two matrices

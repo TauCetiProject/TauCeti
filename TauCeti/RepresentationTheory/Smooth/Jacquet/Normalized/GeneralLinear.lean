@@ -115,6 +115,21 @@ noncomputable def normalizedJacquetAdjunctionGL :
     (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection]) _
     (fun _ hp ↦ conjModulus_unitriangularSubgroup_eq_one_of_mem hp) _ _ r
 
+variable (A b) in
+/-- Normalized Frobenius reciprocity for `GL m F` is `normalizedJacquetAdjunction` for the standard
+parabolic subgroup of `b`, the Levi projection and the inclusion of the Levi subgroup. -/
+theorem normalizedJacquetAdjunctionGL_def :
+    normalizedJacquetAdjunctionGL.{u, v, v', w} A (F := F) b r =
+      normalizedJacquetAdjunction.{u, max v v', max v v', w} A (continuousLeviProjection b F)
+        (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
+        (fun g ↦ (continuousLeviProjection_apply _).trans (leviProjection_inclusion g))
+        (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection])
+        (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
+        (fun _ hp ↦ conjModulus_unitriangularSubgroup_eq_one_of_mem hp)
+        (one_lt_natCard_residueField (K := F) (R := ℕ))
+        (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r :=
+  (rfl)
+
 /-- Normalized Frobenius reciprocity for `GL m F` sends `f` to `v ↦ (g ↦ f [g v])`. -/
 theorem normalizedJacquetAdjunctionGL_homEquiv_apply_hom_hom_apply_val_val
     {V : SmoothRep.{max v v' w} A (GL m F)} {W : SmoothRep.{max v v' w} A (leviSubgroup b F)}
@@ -137,6 +152,20 @@ theorem normalizedJacquetAdjunctionGL_homEquiv_symm_apply_hom_hom_apply_mk
       (f.hom.hom v).val.val 1 :=
   normalizedJacquetAdjunction_homEquiv_symm_apply_hom_hom_apply_mk.{u, max v v', max v v', w} _ _ _
     _ _ _ _ _ r f v
+
+/-- The counit of normalized Frobenius reciprocity for `GL m F` is evaluation at `1`: it sends the
+class of `f ∈ i_P^G(W)` to `f 1`. -/
+theorem normalizedJacquetAdjunctionGL_counit_app_hom_hom_apply_mk
+    (W : SmoothRep.{max v v' w} A (leviSubgroup b F))
+    (f : ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj) :
+    ((normalizedJacquetAdjunctionGL.{u, v, v', w} A b r).counit.app W).hom.hom
+        (Coinvariants.mk (((resBlockTriangular A b).obj
+          ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W)).obj.ρ.comp
+            ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b)).subtype) f) =
+      f.val.val 1 := by
+  rw [normalizedJacquetAdjunctionGL_def.{u, v, v', w}]
+  exact normalizedJacquetAdjunction_counit_app_hom_hom_apply_mk.{u, max v v', max v v', w} _ _ _ _ _
+    _ _ _ r W f
 
 section Transitivity
 
@@ -169,7 +198,7 @@ private noncomputable def blockJacquetTransIso :
     (fun _ hx ↦ unitriangularSubgroup_le_blockTriangularGroup b' hx) (continuousLeviProjection b F)
     (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
     (fun g ↦ (continuousLeviProjection_apply _).trans (leviProjection_inclusion g))
-    (fun p ↦ by rw [continuousLeviProjection_apply, leviProjection_eq_one_iff])
+    (fun p ↦ (continuousLeviProjection_eq_one_iff p).symm)
     (fun p ↦ by rw [continuousLeviProjection_apply, Subgroup.mem_subgroupOf,
       leviProjection_mem_unitriangularSubgroup_iff h])
     (leviSubgroupLeviInclusion F h) (subgroupInclusion leviSubgroup_le_blockTriangularGroup)

@@ -34,6 +34,12 @@ arithmetic on positions.
 * `List.le_maxUnionLength_iff`, `List.maxUnionLength_le_iff`: the criteria by colorings for lower
   and for upper bounds.
 * `List.le_maxUnionLength_one_iff`: a single chain is a sublist on which `r` holds pairwise.
+* `List.maxUnionLength_one_le_one_iff`: every chain has at most one position exactly when `r`
+  relates no entry to a later one.
+* `List.maxUnionLength_append_le`, `List.maxUnionLength_flatten_le`,
+  `List.add_le_maxUnionLength_append`: the bounds for a concatenation.
+* `List.maxUnionLength_flatten_eq_length`, `List.Pairwise.maxUnionLength_eq_min`: the values for a
+  concatenation of at most `k` chains, and for a list that meets every chain at most once.
 * `List.Sublist.maxUnionLength_le`, `List.maxUnionLength_map`, `List.maxUnionLength_reverse`: the
   behavior under passing to a sublist, relabeling the entries, and reversal.
 
@@ -218,6 +224,78 @@ theorem Pairwise.maxUnionLength_eq_length (h : w.Pairwise r) (hk : k ≠ 0) :
     ⟨w.map (·, some 0), by simp [Function.comp_def], pairwise_map.mpr (h.imp fun h _ _ => h), ?_⟩)
   simp [countP_map, Function.comp_def]
 
+/-- At most as many positions are covered in a concatenation as in its two parts together. -/
+theorem maxUnionLength_append_le (r : α → α → Prop) (u v : List α) (k : ℕ) :
+    (u ++ v).maxUnionLength r k ≤ u.maxUnionLength r k + v.maxUnionLength r k := by
+  refine maxUnionLength_le_iff.mpr fun l hlw hl => ?_
+  obtain ⟨l₁, l₂, rfl, h₁, h₂⟩ := map_eq_append_iff.mp hlw
+  obtain ⟨hl₁, hl₂, -⟩ := pairwise_append.mp hl
+  rw [countP_append]
+  exact Nat.add_le_add (maxUnionLength_le_iff.mp le_rfl l₁ h₁ hl₁)
+    (maxUnionLength_le_iff.mp le_rfl l₂ h₂ hl₂)
+
+/-- At most as many positions are covered in a concatenation of lists as in these lists together. -/
+theorem maxUnionLength_flatten_le (r : α → α → Prop) (L : List (List α)) (k : ℕ) :
+    L.flatten.maxUnionLength r k ≤ (L.map (·.maxUnionLength r k)).sum := by
+  induction L with
+  | nil => simp
+  | cons l L ih =>
+    rw [flatten_cons, map_cons, sum_cons]
+    exact (maxUnionLength_append_le r l _ k).trans (Nat.add_le_add_left ih _)
+
+/-- As many positions as `k` chains cover in `u` and `k'` chains cover in `v` can be covered
+together by `k + k'` chains in `u ++ v`. -/
+theorem add_le_maxUnionLength_append (r : α → α → Prop) (u v : List α) (k k' : ℕ) :
+    u.maxUnionLength r k + v.maxUnionLength r k' ≤ (u ++ v).maxUnionLength r (k + k') := by
+  obtain ⟨l₁, rfl, hl₁, hm₁⟩ := le_maxUnionLength_iff.mp (le_refl (u.maxUnionLength r k))
+  obtain ⟨l₂, rfl, hl₂, hm₂⟩ := le_maxUnionLength_iff.mp (le_refl (v.maxUnionLength r k'))
+  -- The colors of the second part are shifted past those of the first part.
+  refine le_maxUnionLength_iff.mpr
+    ⟨l₁.map (Prod.map id (Option.map (Fin.castAdd k'))) ++
+      l₂.map (Prod.map id (Option.map (Fin.natAdd k))), by simp [Function.comp_def], ?_,
+      by simpa [countP_map, Function.comp_def] using Nat.add_le_add hm₁ hm₂⟩
+  refine pairwise_append.mpr ⟨pairwise_map.mpr (hl₁.imp fun h ha hab => h (by simpa using ha)
+      (Option.map_injective (Fin.castAdd_injective k k') hab)),
+    pairwise_map.mpr (hl₂.imp fun h ha hab => h (by simpa using ha)
+      (Option.map_injective (Fin.natAdd_injective k' k) hab)), ?_⟩
+  simp only [mem_map]
+  rintro _ ⟨⟨a, _ | i⟩, -, rfl⟩ _ ⟨⟨b, _ | j⟩, -, rfl⟩ <;> grind
+
+/-- **Blocks that are chains**: `k` chains cover a concatenation of at most `k` lists on each of
+which `r` holds pairwise. -/
+theorem maxUnionLength_flatten_eq_length {L : List (List α)} (h : ∀ l ∈ L, l.Pairwise r)
+    (hk : L.length ≤ k) : L.flatten.maxUnionLength r k = L.flatten.length := by
+  refine le_antisymm (maxUnionLength_le_length r _ k)
+    (le_trans ?_ (monotone_maxUnionLength r _ hk))
+  clear hk
+  induction L with
+  | nil => simp
+  | cons l L ih =>
+    obtain ⟨hl, hL⟩ := forall_mem_cons.mp h
+    rw [flatten_cons, length_append, length_cons, Nat.add_comm L.length,
+      ← hl.maxUnionLength_eq_length one_ne_zero]
+    exact (Nat.add_le_add_left (ih hL) _).trans (add_le_maxUnionLength_append r _ _ _ _)
+
+/-- If `r` relates no entry of `w` to a later one, then a chain has at most one position, so `k`
+chains cover `k` positions, or all of them if there are fewer. -/
+theorem Pairwise.maxUnionLength_eq_min (h : w.Pairwise fun a b => ¬ r a b) (k : ℕ) :
+    w.maxUnionLength r k = min k w.length := by
+  refine le_antisymm (le_min (maxUnionLength_le_iff.mpr ?_) (maxUnionLength_le_length r w k)) ?_
+  · rintro l rfl hl
+    -- The colored entries have distinct colors.
+    have hnodup : (l.filterMap Prod.snd).Nodup := by
+      refine pairwise_filterMap.mpr ((hl.and (pairwise_map.mp h)).imp ?_)
+      rintro ⟨a, _⟩ ⟨b, _⟩ ⟨hab, hr⟩ i rfl _ rfl rfl
+      exact hr (hab rfl rfl)
+    simpa [length_filterMap_eq_countP] using hnodup.length_le_card
+  · -- Each of the first `k` positions is a chain.
+    have hsingle : (w.take k).maxUnionLength r k = (w.take k).length := by
+      simpa only [← flatMap_def, flatMap_singleton'] using maxUnionLength_flatten_eq_length
+        (r := r) (k := k) (L := (w.take k).map ([·]))
+        (forall_mem_map.mpr fun _ _ => pairwise_singleton _ _) (by simp)
+    rw [← length_take, ← hsingle]
+    exact (take_sublist k w).maxUnionLength_le r k
+
 /-- **One chain is a sublist**: `r` has a chain of at least `m` positions of `w` if and only if `w`
 has a sublist of length `m` on which `r` holds pairwise. -/
 theorem le_maxUnionLength_one_iff :
@@ -234,5 +312,14 @@ theorem le_maxUnionLength_one_iff :
     rw [hi, hj, Subsingleton.elim i j]
   · rintro ⟨s, hs, hsr, rfl⟩
     exact (hsr.maxUnionLength_eq_length one_ne_zero).ge.trans (hs.maxUnionLength_le r 1)
+
+/-- Every chain of a word has at most one position if and only if `r` relates no entry of the word
+to a later one. -/
+@[simp]
+theorem maxUnionLength_one_le_one_iff :
+    w.maxUnionLength r 1 ≤ 1 ↔ w.Pairwise fun a b => ¬ r a b := by
+  refine ⟨fun h => pairwise_iff_forall_sublist.mpr fun {a b} hab hr => ?_,
+    fun h => (h.maxUnionLength_eq_min 1).trans_le (min_le_left _ _)⟩
+  exact absurd (le_maxUnionLength_one_iff.mpr ⟨[a, b], hab, by simpa using hr, rfl⟩) h.not_gt
 
 end List

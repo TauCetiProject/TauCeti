@@ -38,11 +38,9 @@ that the conditions defined by Weil numbers do not see `γ`:
 
 The second statement needs an argument if `E'` is larger than `E`, since not every representation of
 `G_{E'}` comes from one of `G`. Every finite-dimensional representation `M` of `G_{E'}` is a
-quotient of the base change of a finite-dimensional representation of `G`. The same holds for its
-dual, so `M` also embeds in the dual of such a base change. Purity passes to an object that is at
-once a quotient and a subobject of pure ones
-(`TauCeti.WeilDeligneParameter.IsPure.of_surjective_of_injective`). This does not use that `G` is
-linearly reductive, although purity does not pass to quotients or subobjects separately.
+quotient of the base change of a finite-dimensional representation of `G`, which is enough by
+`TauCeti.GroupWeilDeligneParameter.isPure_of_forall_exists_hom_surjective`. This does not use that
+`G` is linearly reductive, although purity does not pass to quotients or subobjects separately.
 
 ## Main definitions
 
@@ -247,22 +245,11 @@ isomorphism of coefficient fields: a parameter with values in `G` is pure exactl
 extension to `E'` is. The group `G` need not be linearly reductive. -/
 @[simp]
 theorem isPure_baseChange_iff : (D.baseChange E').IsPure ↔ D.IsPure := by
-  refine ⟨fun h ↦ isPure_iff_forall_comodule.2 fun M _ _ _ _ ↦ ?_,
-    fun h ↦ isPure_iff_forall_comodule.2 fun M _ _ _ _ ↦ ?_⟩
-  · let _ := Comodule.baseChange (R := E) (H := H) (M := M) E'
-    exact (isPure_algebraicComp_baseChange_iff M).1 (h.isPure_algebraicComp (E' ⊗[E] M))
-  · -- Both `M` and its dual are quotients of pure parameters, so `M` also embeds in a pure one.
-    let _ : Comodule E' (E' ⊗[E] H) (Module.Dual E' M) := Comodule.dual _ _ _
-    obtain ⟨V₁, _, _, _, D₁, p, hD₁, hp⟩ :=
-      h.exists_hom_surjective_algebraicComp_baseChange (E' := E') M
-    have hdual := h.exists_hom_surjective_algebraicComp_baseChange (E' := E') (Module.Dual E' M)
-    rw [algebraicComp_dual] at hdual
-    obtain ⟨V₂, _, _, _, D₂, r, hD₂, hr⟩ := hdual
-    refine hD₁.of_surjective_of_injective (D₂ := D₂.dual) (by simpa using hD₂) p hp
-      (r.dual.comp ((D.baseChange E').algebraicComp M).dualDualIso.toHom) fun x y hxy ↦ ?_
-    refine (Module.evalEquiv E' M).injective
-      (LinearMap.dualMap_injective_of_surjective (f := r.toLinearMap) hr ?_)
-    simpa [LinearMap.dualMap_apply'] using hxy
+  refine ⟨fun h ↦ isPure_iff_forall_comodule.2 fun M _ _ _ _ ↦ ?_, fun h ↦
+    isPure_of_forall_exists_hom_surjective fun M _ _ _ _ ↦
+      h.exists_hom_surjective_algebraicComp_baseChange M⟩
+  let _ := Comodule.baseChange (R := E) (H := H) (M := M) E'
+  exact (isPure_algebraicComp_baseChange_iff M).1 (h.isPure_algebraicComp (E' ⊗[E] M))
 
 end Weights
 

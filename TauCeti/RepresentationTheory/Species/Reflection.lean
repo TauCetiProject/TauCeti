@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Vertex
-public import TauCeti.RepresentationTheory.Species.Tensor
+public import TauCeti.RepresentationTheory.Species.Tensor.Basic
 
 /-!
 # Reflection for a single species arrow

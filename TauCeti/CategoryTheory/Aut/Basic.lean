@@ -23,8 +23,11 @@ This file contains general bookkeeping lemmas for automorphisms of objects in a 
   family of morphisms reindexes that family by the corresponding function iterate.
 * `CategoryTheory.Aut.zpow_asIso_hom_comp_eq`: a morphism invariant under an automorphism is
   invariant under its integer powers.
+* `CategoryTheory.Aut.asIso_conjAut`: conjugation by the isomorphism of an automorphism `σ` is
+  conjugation by `σ` in the automorphism group.
 * `CategoryTheory.Iso.conjAut_symm_apply`: the inverse of conjugation by `α` is conjugation by
-  `α.symm`.
+  `α.symm`, so the two cancel (`CategoryTheory.Iso.symm_self_conjAut`,
+  `CategoryTheory.Iso.self_symm_conjAut`).
 * `CategoryTheory.Iso.natCard_aut_eq` and `CategoryTheory.Iso.enatCard_aut_eq`: isomorphic objects
   have automorphism groups of the same cardinality, in `ℕ` and in `ℕ∞`.
 * `CategoryTheory.Functor.FullyFaithful.natCard_aut_obj` and
@@ -64,6 +67,13 @@ theorem zpow_asIso_hom_comp_eq (γ : Aut X) {q : X ⟶ Y} (h : γ.asIso.hom ≫ 
 theorem ext_asIso_hom {a b : Aut X} (h : a.asIso.hom = b.asIso.hom) : a = b :=
   Aut.ext (Iso.ext h)
 
+/-- Conjugation by the isomorphism of an automorphism `σ` is conjugation by `σ` in the automorphism
+group. -/
+@[simp]
+theorem asIso_conjAut (σ τ : Aut X) : σ.asIso.conjAut τ = σ * τ * σ⁻¹ := by
+  ext1
+  simp [Iso.conjAut_apply]
+
 end CategoryTheory.Aut
 
 namespace CategoryTheory
@@ -79,6 +89,18 @@ lemma Iso.conjAut_symm_apply {X Y : C} (α : X ≅ Y) (f : Aut Y) :
   rw [MulEquiv.symm_apply_eq]
   ext1
   simp [Iso.conjAut_apply]
+
+/-- Conjugating by `α` and then by `α.symm` does nothing. -/
+@[simp]
+theorem Iso.symm_self_conjAut {X Y : C} (α : X ≅ Y) (f : Aut X) :
+    α.symm.conjAut (α.conjAut f) = f := by
+  rw [← Iso.conjAut_symm_apply, MulEquiv.symm_apply_apply]
+
+/-- Conjugating by `α.symm` and then by `α` does nothing. -/
+@[simp]
+theorem Iso.self_symm_conjAut {X Y : C} (α : X ≅ Y) (f : Aut Y) :
+    α.conjAut (α.symm.conjAut f) = f :=
+  α.symm.symm_self_conjAut f
 
 /-- Isomorphic objects have automorphism groups of the same cardinality: an isomorphism `x ≅ y`
 conjugates `Aut x` onto `Aut y`. -/

@@ -782,6 +782,41 @@ theorem principal_eq_zero_iff_exists_inclusion (a : ClassicalSymbol n V W m) :
   · rintro ⟨b, rfl⟩
     exact principal_inclusion_succ b 0 (by simp)
 
+variable {m' : ℝ} in
+/-- A symbol with nonzero principal symbol cannot satisfy the estimates of any lower order. -/
+theorem le_of_principal_ne_zero_of_coefficient_eq {a : ClassicalSymbol n V W m}
+    (ha : a.principal ≠ 0) {s : Symbol n V W m'}
+    (h : a.toSymbol.coefficient = s.coefficient) : m ≤ m' := by
+  by_contra! hlt
+  apply ha
+  rw [← principal_zero]
+  exact HomogeneousSymbol.ext_of_ne_zero fun x ξ _ ↦
+    coefficient_principal_eq_of_forall_coefficient_eq_add hlt (t := s) (x := x)
+      (fun η ↦ by simp [h]) ξ
+
+/-- A nonsmoothing classical symbol has a first nonzero homogeneous term. Removing the
+preceding zeros realizes the same coefficient at an order lower by a natural number. -/
+theorem exists_principal_ne_zero_of_not_isSmoothing {a : ClassicalSymbol n V W m}
+    (ha : ¬a.toSymbol.IsSmoothing) :
+    ∃ k : ℕ, ∃ b : ClassicalSymbol n V W (m - k),
+      b.toSymbol.coefficient = a.toSymbol.coefficient ∧ b.principal ≠ 0 := by
+  by_contra! h
+  apply ha
+  rw [Symbol.isSmoothing_iff_forall_nat]
+  intro k
+  suffices ∃ b : ClassicalSymbol n V W (m - k),
+      b.toSymbol.coefficient = a.toSymbol.coefficient from
+    this.elim fun b hb ↦ ⟨b.toSymbol, hb⟩
+  induction k with
+  | zero =>
+    rw [Nat.cast_zero, sub_zero]
+    exact ⟨a, rfl⟩
+  | succ k ih =>
+    obtain ⟨b, hb⟩ := ih
+    obtain ⟨c, hc⟩ := (principal_eq_zero_iff_exists_inclusion b).1 (h k b hb)
+    rw [Nat.cast_succ, ← sub_sub]
+    exact ⟨c, by rw [← hb, ← hc, toSymbol_inclusion, Symbol.coefficient_inclusion]⟩
+
 variable (n V W m) in
 /-- **The kernel of the principal symbol** is the image of the classical symbols of order
 `m - 1`. -/

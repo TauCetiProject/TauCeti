@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Fedor K. Popov, jcguu95
 -/
 module
 
-public import TauCeti.Algebra.Vertex.Module.Ordinary.Basic
+public import TauCeti.Algebra.Vertex.Module.Ordinary.Pullback
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.Vertex.Module.Identities
 import TauCeti.RingTheory.Binomial
@@ -50,8 +50,18 @@ The coefficient convention is that of `TauCeti.FormalVertexAxioms.WeakModule`: t
   by weak-module morphisms in both inputs and in the output, as a linear operation on
   intertwining operators.
 
+* `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.mapLinearEquiv`: transport by
+  bijective weak-module morphisms, as a linear equivalence.
+* `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.pullback`, `pullbackLinearMap`
+  and `pullbackEquiv`: restriction along a morphism of vertex operator algebras preserving the
+  conformal vectors, a linear map that is a linear equivalence when the morphism is surjective.
+* `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.congr`: transport along a surjective
+  conformal morphism of vertex operator algebras, such as an isomorphism, together with
+  isomorphisms of the modules with the restricted ones.
 * `TauCeti.FormalVertexAxioms.WeakModule.toIntertwiningOperator`: a weak module field
   as an intertwining operator of type `(M; V M)`.
+* `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.vacuumModeEquiv`: the linear
+  equivalence `I(V, M; N) ≃ Hom(M, N)` given by the vacuum coefficient.
 
 ## Main results
 
@@ -68,6 +78,10 @@ The coefficient convention is that of `TauCeti.FormalVertexAxioms.WeakModule`: t
 * `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.vacuumModeHom`:
   extraction of the vacuum coefficient as a module morphism, which determines an
   adjoint-input intertwining operator.
+* `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.mode_intCast_apply` and
+  `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.mode_eq_zero_of_not_exists_intCast`:
+  an intertwining operator of type `(N; V M)` is `Y_n(a, y) = Y_{-1}(1, a_n y)` at integral
+  indices and vanishes at nonintegral ones.
 
 ## References
 
@@ -395,6 +409,271 @@ theorem map_map (I : IntertwiningOperator B C D) (f : Hom B' B) (g : Hom C' C)
 
 end Map
 
+/-! ### Transport along isomorphisms of weak modules -/
+
+section MapEquiv
+
+variable {M' N' P' : Type*} [AddCommGroup M'] [Module K M']
+  [AddCommGroup N'] [Module K N'] [AddCommGroup P'] [Module K P']
+  {B : A.WeakModule M} {C : A.WeakModule N} {D : A.WeakModule P}
+  {B' : A.WeakModule M'} {C' : A.WeakModule N'} {D' : A.WeakModule P'}
+
+/-- Bijective weak-module morphisms `f : B → B'`, `g : C → C'` and `h : D → D'` identify the
+intertwining operators of types `(D; B C)` and `(D'; B' C')`, by
+`Y_r(x, y) ↦ h (Y_r(f⁻¹ x, g⁻¹ y))`. -/
+def mapLinearEquiv (f : Hom B B') (hf : Function.Bijective f) (g : Hom C C')
+    (hg : Function.Bijective g) (h : Hom D D') (hh : Function.Bijective h) :
+    IntertwiningOperator B C D ≃ₗ[K] IntertwiningOperator B' C' D' where
+  __ := mapLinearMap (f.symmOfBijective hf) (g.symmOfBijective hg) h
+  invFun J := J.map f g (h.symmOfBijective hh)
+  left_inv I := by simp
+  right_inv J := by simp
+
+/-- The forward transport precomposes with the inverse input isomorphisms and postcomposes with
+the output isomorphism. -/
+@[simp]
+theorem mapLinearEquiv_apply (f : Hom B B') (hf : Function.Bijective f) (g : Hom C C')
+    (hg : Function.Bijective g) (h : Hom D D') (hh : Function.Bijective h)
+    (I : IntertwiningOperator B C D) :
+    mapLinearEquiv f hf g hg h hh I = I.map (f.symmOfBijective hf) (g.symmOfBijective hg) h :=
+  (rfl)
+
+/-- The inverse transport precomposes with the input isomorphisms and postcomposes with the
+inverse output isomorphism. -/
+@[simp]
+theorem mapLinearEquiv_symm_apply (f : Hom B B') (hf : Function.Bijective f) (g : Hom C C')
+    (hg : Function.Bijective g) (h : Hom D D') (hh : Function.Bijective h)
+    (J : IntertwiningOperator B' C' D') :
+    (mapLinearEquiv f hf g hg h hh).symm J = J.map f g (h.symmOfBijective hh) := (rfl)
+
+/-- Transport along identity morphisms is the identity. -/
+@[simp]
+theorem mapLinearEquiv_id :
+    mapLinearEquiv (Hom.id B) (by simpa using Function.bijective_id) (Hom.id C)
+      (by simpa using Function.bijective_id) (Hom.id D) (by simpa using Function.bijective_id) =
+      LinearEquiv.refl K _ := by
+  ext I r x y
+  simp
+
+variable {M'' N'' P'' : Type*} [AddCommGroup M''] [Module K M'']
+  [AddCommGroup N''] [Module K N''] [AddCommGroup P''] [Module K P'']
+  {B'' : A.WeakModule M''} {C'' : A.WeakModule N''} {D'' : A.WeakModule P''}
+
+/-- Successive transports along isomorphisms are transport along the composite isomorphisms. -/
+theorem mapLinearEquiv_trans (f : Hom B B') (hf : Function.Bijective f) (g : Hom C C')
+    (hg : Function.Bijective g) (h : Hom D D') (hh : Function.Bijective h)
+    (f' : Hom B' B'') (hf' : Function.Bijective f') (g' : Hom C' C'')
+    (hg' : Function.Bijective g') (h' : Hom D' D'') (hh' : Function.Bijective h') :
+    (mapLinearEquiv f hf g hg h hh).trans (mapLinearEquiv f' hf' g' hg' h' hh') =
+      mapLinearEquiv (f'.comp f) (by simpa using hf'.comp hf) (g'.comp g)
+        (by simpa using hg'.comp hg) (h'.comp h) (by simpa using hh'.comp hh) := by
+  ext I : 1
+  rw [LinearEquiv.trans_apply, mapLinearEquiv_apply, mapLinearEquiv_apply, mapLinearEquiv_apply,
+    map_map, Hom.symmOfBijective_comp_symmOfBijective f' hf' f hf,
+    Hom.symmOfBijective_comp_symmOfBijective g' hg' g hg]
+
+end MapEquiv
+
+/-! ### Restriction along conformal morphisms of vertex operator algebras
+
+A morphism `f : V → W` of the underlying vertex algebras that carries the conformal vector of `V`
+to that of `W` restricts weak `W`-modules to weak `V`-modules with the same `L(-1)`. An
+intertwining operator among weak `W`-modules is then one among their restrictions, with the same
+modes. When `f` is surjective, every intertwining operator among the restrictions arises in this
+way. -/
+
+section Pullback
+
+variable {W : Type*} [AddCommGroup W] [Module K W] {A' : VertexOperatorAlgebraAxioms K W}
+  {B : A'.WeakModule M} {C : A'.WeakModule N} {D : A'.WeakModule P}
+
+/-- Restrict an intertwining operator among weak `W`-modules along a morphism `f : V → W`
+preserving the conformal vectors. The modes are unchanged. -/
+def pullback (I : IntertwiningOperator B C D) (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) :
+    IntertwiningOperator (B.pullback f) (C.pullback f) (D.pullback f) where
+  mode := I.mode
+  exists_forall_mode_add_eq_zero := I.exists_forall_mode_add_eq_zero
+  mode_L_neg_one r x y := by
+    rw [B.L_pullback hf]
+    exact I.mode_L_neg_one r x y
+  jacobi a x y m n r := by
+    simpa only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap]
+      using I.jacobi (f a) x y m n r
+
+/-- Restriction leaves the modes unchanged. -/
+@[simp]
+theorem mode_pullback (I : IntertwiningOperator B C D) (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) : (I.pullback f hf).mode = I.mode := (rfl)
+
+/-- Restriction along a morphism preserving the conformal vectors is linear in the intertwining
+operator. -/
+def pullbackLinearMap (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) :
+    IntertwiningOperator B C D →ₗ[K]
+      IntertwiningOperator (B.pullback f) (C.pullback f) (D.pullback f) where
+  toFun I := I.pullback f hf
+  map_add' _ _ := mode_injective (by simp)
+  map_smul' _ _ := mode_injective (by simp)
+
+/-- The linear restriction map acts by `IntertwiningOperator.pullback`. -/
+@[simp]
+theorem pullbackLinearMap_apply (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) (I : IntertwiningOperator B C D) :
+    pullbackLinearMap f hf I = I.pullback f hf := (rfl)
+
+/-- Restriction preserves zero. -/
+@[simp]
+theorem pullback_zero (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) :
+    (0 : IntertwiningOperator B C D).pullback f hf = 0 :=
+  (pullbackLinearMap f hf).map_zero
+
+/-- Restriction preserves addition. -/
+@[simp]
+theorem pullback_add (I J : IntertwiningOperator B C D) (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) :
+    (I + J).pullback f hf = I.pullback f hf + J.pullback f hf :=
+  (pullbackLinearMap f hf).map_add I J
+
+/-- Restriction preserves negation. -/
+@[simp]
+theorem pullback_neg (I : IntertwiningOperator B C D) (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) :
+    (-I).pullback f hf = -(I.pullback f hf) :=
+  (pullbackLinearMap f hf).map_neg I
+
+/-- Restriction preserves subtraction. -/
+@[simp]
+theorem pullback_sub (I J : IntertwiningOperator B C D) (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) :
+    (I - J).pullback f hf = I.pullback f hf - J.pullback f hf :=
+  (pullbackLinearMap f hf).map_sub I J
+
+/-- Restriction preserves scalar multiplication. -/
+@[simp]
+theorem pullback_smul (c : K) (I : IntertwiningOperator B C D)
+    (f : A.Hom A'.toFormalVertexAxioms) (hf : f A.conformalVector = A'.conformalVector) :
+    (c • I).pullback f hf = c • I.pullback f hf :=
+  (pullbackLinearMap f hf).map_smul c I
+
+/-- Recover an intertwining operator among weak `W`-modules from one among their restrictions
+along a surjective morphism `f : V → W` preserving the conformal vectors. The modes are
+unchanged. -/
+def ofPullback (f : A.Hom A'.toFormalVertexAxioms) (hf : f A.conformalVector = A'.conformalVector)
+    (hsurj : Function.Surjective f)
+    (I : IntertwiningOperator (B.pullback f) (C.pullback f) (D.pullback f)) :
+    IntertwiningOperator B C D where
+  mode := I.mode
+  exists_forall_mode_add_eq_zero := I.exists_forall_mode_add_eq_zero
+  mode_L_neg_one r x y := by
+    rw [← B.L_pullback hf]
+    exact I.mode_L_neg_one r x y
+  jacobi a x y m n r := by
+    obtain ⟨b, rfl⟩ := hsurj a
+    simpa only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap]
+      using I.jacobi b x y m n r
+
+/-- Recovery leaves the modes unchanged. -/
+@[simp]
+theorem mode_ofPullback (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) (hsurj : Function.Surjective f)
+    (I : IntertwiningOperator (B.pullback f) (C.pullback f) (D.pullback f)) :
+    (ofPullback f hf hsurj I).mode = I.mode := (rfl)
+
+/-- Recovery undoes restriction. -/
+@[simp]
+theorem ofPullback_pullback (I : IntertwiningOperator B C D) (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) (hsurj : Function.Surjective f) :
+    ofPullback f hf hsurj (I.pullback f hf) = I := (rfl)
+
+/-- Restriction undoes recovery. -/
+@[simp]
+theorem pullback_ofPullback (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) (hsurj : Function.Surjective f)
+    (I : IntertwiningOperator (B.pullback f) (C.pullback f) (D.pullback f)) :
+    (ofPullback f hf hsurj I).pullback f hf = I := (rfl)
+
+/-- Restriction commutes with transport along weak-module morphisms. -/
+@[simp]
+theorem pullback_map {M' N' P' : Type*} [AddCommGroup M'] [Module K M']
+    [AddCommGroup N'] [Module K N'] [AddCommGroup P'] [Module K P']
+    {B' : A'.WeakModule M'} {C' : A'.WeakModule N'} {D' : A'.WeakModule P'}
+    (I : IntertwiningOperator B C D) (g : Hom B' B) (g' : Hom C' C) (g'' : Hom D D')
+    (f : A.Hom A'.toFormalVertexAxioms) (hf : f A.conformalVector = A'.conformalVector) :
+    (I.map g g' g'').pullback f hf =
+      (I.pullback f hf).map (g.pullback f) (g'.pullback f) (g''.pullback f) :=
+  mode_injective (funext fun _ ↦ LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ by simp)
+
+/-- Restriction along a surjective morphism preserving the conformal vectors is a linear
+equivalence of spaces of intertwining operators. -/
+def pullbackEquiv (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) (hsurj : Function.Surjective f) :
+    IntertwiningOperator B C D ≃ₗ[K]
+      IntertwiningOperator (B.pullback f) (C.pullback f) (D.pullback f) where
+  __ := pullbackLinearMap f hf
+  invFun I := ofPullback f hf hsurj I
+  left_inv _ := (rfl)
+  right_inv _ := (rfl)
+
+/-- The forward equivalence restricts along `f`. -/
+@[simp]
+theorem pullbackEquiv_apply (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) (hsurj : Function.Surjective f)
+    (I : IntertwiningOperator B C D) : pullbackEquiv f hf hsurj I = I.pullback f hf := (rfl)
+
+/-- The inverse equivalence recovers the intertwining operator among weak `W`-modules. -/
+@[simp]
+theorem pullbackEquiv_symm_apply (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) (hsurj : Function.Surjective f)
+    (I : IntertwiningOperator (B.pullback f) (C.pullback f) (D.pullback f)) :
+    (pullbackEquiv f hf hsurj).symm I = ofPullback f hf hsurj I := (rfl)
+
+/-! ### Transport along isomorphisms of vertex operator algebras -/
+
+variable {M' N' P' : Type*} [AddCommGroup M'] [Module K M']
+  [AddCommGroup N'] [Module K N'] [AddCommGroup P'] [Module K P']
+  {E : A.WeakModule M'} {F : A.WeakModule N'} {G : A.WeakModule P'}
+
+/-- **Transport of intertwining operators.** Let `f : V → W` be a surjective morphism of vertex
+operator algebras preserving the conformal vectors, for instance an isomorphism, and let
+`e_E : E ≅ f^* B`, `e_F : F ≅ f^* C` and `e_G : G ≅ f^* D` be bijective morphisms of weak
+`V`-modules. Then the intertwining operators of type `(G; E F)` and of type `(D; B C)` correspond
+by `Y_r(x, y) ↦ e_G (Y_r(e_E⁻¹ x, e_F⁻¹ y))`. -/
+def congr (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) (hsurj : Function.Surjective f)
+    (eE : Hom E (B.pullback f)) (hE : Function.Bijective eE)
+    (eF : Hom F (C.pullback f)) (hF : Function.Bijective eF)
+    (eG : Hom G (D.pullback f)) (hG : Function.Bijective eG) :
+    IntertwiningOperator E F G ≃ₗ[K] IntertwiningOperator B C D :=
+  (mapLinearEquiv eE hE eF hF eG hG).trans (pullbackEquiv f hf hsurj).symm
+
+/-- The modes of a transported intertwining operator are
+`Y_r(x, y) ↦ e_G (Y_r(e_E⁻¹ x, e_F⁻¹ y))`. -/
+@[simp]
+theorem mode_congr_apply (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) (hsurj : Function.Surjective f)
+    (eE : Hom E (B.pullback f)) (hE : Function.Bijective eE)
+    (eF : Hom F (C.pullback f)) (hF : Function.Bijective eF)
+    (eG : Hom G (D.pullback f)) (hG : Function.Bijective eG)
+    (Y : IntertwiningOperator E F G) (r : K) (x : M) (y : N) :
+    (congr f hf hsurj eE hE eF hF eG hG Y).mode r x y =
+      eG (Y.mode r (eE.symmOfBijective hE x) (eF.symmOfBijective hF y)) := (rfl)
+
+/-- The modes of an intertwining operator transported back are
+`Y_r(x, y) ↦ e_G⁻¹ (Y_r(e_E x, e_F y))`. -/
+@[simp]
+theorem mode_congr_symm_apply (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) (hsurj : Function.Surjective f)
+    (eE : Hom E (B.pullback f)) (hE : Function.Bijective eE)
+    (eF : Hom F (C.pullback f)) (hF : Function.Bijective eF)
+    (eG : Hom G (D.pullback f)) (hG : Function.Bijective eG)
+    (Y : IntertwiningOperator B C D) (r : K) (x : M') (y : N') :
+    ((congr f hf hsurj eE hE eF hF eG hG).symm Y).mode r x y =
+      eG.symmOfBijective hG (Y.mode r (eE x) (eF y)) := (rfl)
+
+end Pullback
+
 /-! ### The commutator formula and the conformal brackets -/
 
 variable (I : IntertwiningOperator B C D)
@@ -619,5 +898,75 @@ theorem toIntertwiningOperator_mode_eq_zero {r : K} (h : ¬ ∃ n : ℤ, (n : K)
     B.toIntertwiningOperator.mode (-1 : K) A.vacuum = 1 := by
   rw [← Int.cast_one, ← Int.cast_neg, B.toIntertwiningOperator_mode_intCast]
   simp
+
+namespace IntertwiningOperator
+
+/-! ### The vacuum-coefficient equivalence
+
+An intertwining operator of type `(D; V C)` is determined by the morphism `C → D` given by its
+vacuum coefficient, and every morphism `g : C → D` arises this way, from the module intertwiner of
+`C` postcomposed with `g`. -/
+
+section VacuumEquiv
+
+variable {C : A.WeakModule N} {D : A.WeakModule P}
+
+/-- The module intertwiner of `C`, postcomposed with a morphism `g`, has vacuum coefficient `g`. -/
+@[simp]
+theorem vacuumModeHom_map_toIntertwiningOperator (g : Hom C D) :
+    (C.toIntertwiningOperator.map (Hom.id _) (Hom.id C) g).vacuumModeHom = g := by
+  ext y
+  simp
+
+/-- Every adjoint-input intertwining operator is the module intertwiner of its second input
+postcomposed with its vacuum coefficient. -/
+theorem map_toIntertwiningOperator_vacuumModeHom
+    (Y : IntertwiningOperator A.adjointWeakModule C D) :
+    C.toIntertwiningOperator.map (Hom.id _) (Hom.id C) Y.vacuumModeHom = Y :=
+  vacuumModeHom_injective (vacuumModeHom_map_toIntertwiningOperator _)
+
+/-- The integral modes of an adjoint-input intertwining operator are the module modes followed by
+the vacuum coefficient: `Y_n(a, y) = Y_{-1}(1, a_n y)`. -/
+theorem mode_intCast_apply (Y : IntertwiningOperator A.adjointWeakModule C D) (n : ℤ) (a : V)
+    (y : N) : Y.mode n a y = Y.vacuumModeHom (((C.field a)[[n]]) y) := by
+  conv_lhs => rw [← map_toIntertwiningOperator_vacuumModeHom Y]
+  simp
+
+/-- An adjoint-input intertwining operator has no nonintegral modes. -/
+theorem mode_eq_zero_of_not_exists_intCast (Y : IntertwiningOperator A.adjointWeakModule C D)
+    {r : K} (h : ¬ ∃ n : ℤ, (n : K) = r) : Y.mode r = 0 := by
+  rw [← map_toIntertwiningOperator_vacuumModeHom Y]
+  ext a y
+  simp [C.toIntertwiningOperator_mode_eq_zero h]
+
+variable (C D) in
+/-- **The vacuum-coefficient equivalence** `I(V, C; D) ≃ Hom(C, D)`: an intertwining operator
+`Y` of type `(D; V C)` corresponds to the morphism `Y_{-1}(1, -)`, and a morphism `g` to the
+intertwining operator `g ∘ Y_C`, whose nonintegral modes vanish. -/
+def vacuumModeEquiv : IntertwiningOperator A.adjointWeakModule C D ≃ₗ[K] Hom C D where
+  toFun := vacuumModeHom
+  map_add' Y Z := by
+    ext y
+    simp
+  map_smul' c Y := by
+    ext y
+    simp
+  invFun g := C.toIntertwiningOperator.map (Hom.id _) (Hom.id C) g
+  left_inv := map_toIntertwiningOperator_vacuumModeHom
+  right_inv := vacuumModeHom_map_toIntertwiningOperator
+
+/-- The vacuum-coefficient equivalence takes the vacuum coefficient. -/
+@[simp]
+theorem vacuumModeEquiv_apply (Y : IntertwiningOperator A.adjointWeakModule C D) :
+    vacuumModeEquiv C D Y = Y.vacuumModeHom := (rfl)
+
+/-- The inverse of the vacuum-coefficient equivalence postcomposes the module intertwiner. -/
+@[simp]
+theorem vacuumModeEquiv_symm_apply (g : Hom C D) :
+    (vacuumModeEquiv C D).symm g = C.toIntertwiningOperator.map (Hom.id _) (Hom.id C) g := (rfl)
+
+end VacuumEquiv
+
+end IntertwiningOperator
 
 end TauCeti.FormalVertexAxioms.WeakModule

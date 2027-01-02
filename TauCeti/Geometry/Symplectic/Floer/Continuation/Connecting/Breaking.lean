@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Flow.PassingFilter
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.ChainMap
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ModuliSpace
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Chain
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.OnceBroken.Breaking
+public import TauCeti.Topology.Constructions.AdjoinPoints
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.IndexOne
 import Mathlib.Topology.Metrizable.ContinuousMap
 
@@ -55,9 +55,15 @@ happens, and describes each kind of breaking by a filter on the space of cylinde
   (`TauCeti.SymplecticForm.iSup_cylinderBreakingFilter_eq_cocompact`). The once-broken cylinders,
   of which there are finitely many (`TauCeti.SymplecticForm.finite_brokenCylinderSpace`), account
   for all the ends of the space.
+* **Compactification.** Adding the once-broken cylinders, with the breaking filters as their
+  punctured neighbourhoods, gives the space `TauCeti.SymplecticForm.CompactifiedCylinderSpace`. It
+  is Hausdorff (`TauCeti.SymplecticForm.t2Space_compactifiedCylinderSpace`) and compact
+  (`TauCeti.SymplecticForm.compactSpace_compactifiedCylinderSpace`).
 
 It is not shown here that every once-broken cylinder is a limit of cylinders from `x` to `z`, that
-is, that its filter is nontrivial. This is the content of gluing.
+is, that its filter is nontrivial. This is the content of gluing, which shows that a once-broken
+cylinder whose pieces are regular and rigid, and lie in a compact set of which `B` is a
+neighbourhood, is exactly one end (`TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.End`).
 
 ## References
 
@@ -85,17 +91,15 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-- The filter of the Floer cylinders from `x` to `z` that **break into the once-broken cylinder**
 `b`. Let `v` be the cylinder component of `b` and `g` a representative of its connecting trajectory.
-The filter describes the cylinders that are close to `v` on compact sets and have a translate close
-to `g` there, by a shift near `-∞` if `g` is a trajectory of `(H₋, J₋)`, and near `+∞` if it is one
-of `(H₊, J₊)`. The choice of `g` does not matter, by
+It is the filter `TauCeti.SymplecticForm.onceBrokenFilter` for the space `C(ℝ × ℝ, V)` with the
+compact-open topology: it describes the cylinders that are close to `v` on compact sets and have a
+translate close to `g` there, by a shift near `-∞` if `g` is a trajectory of `(H₋, J₋)`, and near
+`+∞` if it is one of `(H₊, J₊)`. The choice of `g` does not matter, by
 `TauCeti.SymplecticForm.cylinderBreakingFilter_inl` and
 `TauCeti.SymplecticForm.cylinderBreakingFilter_inr`. -/
 noncomputable def cylinderBreakingFilter : ω.BrokenCylinderSpace J Ks Kt Jm Jp x z →
-    Filter (ω.connectingCylinderSpace J Ks Kt B x z)
-  | .inl ⟨_, g, v⟩ => comap Subtype.val (𝓝 (connectingCylinderSpaceEquiv.symm v).val ⊓
-      (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atBot g.out.val)
-  | .inr ⟨_, v, g⟩ => comap Subtype.val (𝓝 (connectingCylinderSpaceEquiv.symm v).val ⊓
-      (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atTop g.out.val)
+    Filter (ω.connectingCylinderSpace J Ks Kt B x z) :=
+  onceBrokenFilter (fun _ _ v ↦ (connectingCylinderSpaceEquiv.symm v).val) id Subtype.val
 
 /-- The filter of a cylinder broken at an orbit `y` of `H₋`, in terms of any representative `g` of
 the class of the connecting trajectory. -/
@@ -105,10 +109,7 @@ theorem cylinderBreakingFilter_inl (y : {y : ω.periodicOrbitsIn Hm B // y ≠ x
     cylinderBreakingFilter (Jp := Jp) (.inl ⟨y, Quotient.mk _ g, connectingCylinderSpaceEquiv v⟩) =
       comap Subtype.val (𝓝 v.val ⊓
         (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atBot g.val) := by
-  obtain ⟨c, hc⟩ := ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.1
-    (Quotient.out_eq (Quotient.mk _ g : ω.ConnectingModuliSpace Hm Jm B x y.val))
-  rw [cylinderBreakingFilter, Equiv.symm_apply_apply, ← hc,
-    Flow.passingFilter_apply fun e ↦ tendsto_atBot_add_const_left _ e tendsto_id]
+  rw [cylinderBreakingFilter, onceBrokenFilter_inl, comap_inf, Equiv.symm_apply_apply, id_comp]
 
 /-- The filter of a cylinder broken at an orbit `y` of `H₊`, in terms of any representative `g` of
 the class of the connecting trajectory. -/
@@ -118,30 +119,7 @@ theorem cylinderBreakingFilter_inr (y : {y : ω.periodicOrbitsIn Hp B // y ≠ z
     cylinderBreakingFilter (Jm := Jm) (.inr ⟨y, connectingCylinderSpaceEquiv v, Quotient.mk _ g⟩) =
       comap Subtype.val (𝓝 v.val ⊓
         (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atTop g.val) := by
-  obtain ⟨c, hc⟩ := ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.1
-    (Quotient.out_eq (Quotient.mk _ g : ω.ConnectingModuliSpace Hp Jp B y.val z))
-  rw [cylinderBreakingFilter, Equiv.symm_apply_apply, ← hc,
-    Flow.passingFilter_apply fun e ↦ tendsto_atTop_add_const_left _ e tendsto_id]
-
-/-- The sets of a breaking filter, in terms of a basis `s` of the filter `l` of times. -/
-private theorem mem_comap_nhds_inf_passingFilter_iff {xm xp : ℝ → V} {v g : C(ℝ × ℝ, V)}
-    {l : Filter ℝ} {s : ℝ → Set ℝ} (hl : l.HasBasis (fun _ ↦ True) s)
-    {S : Set (ω.connectingCylinderSpace J Ks Kt B xm xp)} :
-    S ∈ comap Subtype.val (𝓝 v ⊓ (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter l g) ↔
-      ∃ U ∈ 𝓝 v, ∃ W ∈ 𝓝 g, ∃ ρ, ∀ w : ω.connectingCylinderSpace J Ks Kt B xm xp, w.val ∈ U →
-        ∀ σ ∈ s ρ, translationFlow ((1, 0) : ℝ × ℝ) σ w.val ∈ W → w ∈ S := by
-  constructor
-  · rintro ⟨T, hT, hTS⟩
-    obtain ⟨U, hU, W', hW', rfl⟩ := mem_inf_iff.1 hT
-    obtain ⟨W, hW, A, hA, h⟩ := Flow.mem_passingFilter_iff.1 hW'
-    obtain ⟨ρ, -, hρ⟩ := hl.mem_iff.1 hA
-    exact ⟨U, hU, W, hW, ρ, fun w hw σ hσ hσw ↦ hTS ⟨hw, h _ σ (hρ hσ) hσw⟩⟩
-  · rintro ⟨U, hU, W, hW, ρ, h⟩
-    refine ⟨_, inter_mem_inf hU (Flow.mem_passingFilter_iff.2
-      ⟨W, hW, s ρ, hl.mem_of_mem trivial, fun u σ hσ hσu ↦ ⟨σ, hσ, hσu⟩⟩ :
-        {u | ∃ σ ∈ s ρ, translationFlow ((1, 0) : ℝ × ℝ) σ u ∈ W} ∈ _), ?_⟩
-    rintro w ⟨hw, σ, hσ, hσw⟩
-    exact h w hw σ hσ hσw
+  rw [cylinderBreakingFilter, onceBrokenFilter_inr, comap_inf, Equiv.symm_apply_apply, id_comp]
 
 /-- **The cylinders close to breaking at `-∞`.** A set of Floer cylinders from `x` to `z` belongs to
 the filter of the cylinder broken into the trajectory `g` of `(H₋, J₋)` and the cylinder `v` if and
@@ -155,8 +133,8 @@ theorem mem_cylinderBreakingFilter_inl_iff {y : {y : ω.periodicOrbitsIn Hm B //
         (.inl ⟨y, Quotient.mk _ g, connectingCylinderSpaceEquiv v⟩) ↔
       ∃ U ∈ 𝓝 v.val, ∃ W ∈ 𝓝 g.val, ∃ ρ, ∀ w : ω.connectingCylinderSpace J Ks Kt B x z,
         w.val ∈ U → ∀ σ ≤ ρ, translationFlow ((1, 0) : ℝ × ℝ) σ w.val ∈ W → w ∈ S := by
-  rw [cylinderBreakingFilter_inl, mem_comap_nhds_inf_passingFilter_iff atBot_basis]
-  simp only [mem_Iic]
+  rw [cylinderBreakingFilter, mem_onceBrokenFilter_inl_iff, Equiv.symm_apply_apply]
+  simp only [id_eq]
 
 /-- **The cylinders close to breaking at `+∞`.** A set of Floer cylinders from `x` to `z` belongs to
 the filter of the cylinder broken into the cylinder `v` and the trajectory `g` of `(H₊, J₊)` if and
@@ -170,8 +148,8 @@ theorem mem_cylinderBreakingFilter_inr_iff {y : {y : ω.periodicOrbitsIn Hp B //
         (.inr ⟨y, connectingCylinderSpaceEquiv v, Quotient.mk _ g⟩) ↔
       ∃ U ∈ 𝓝 v.val, ∃ W ∈ 𝓝 g.val, ∃ ρ, ∀ w : ω.connectingCylinderSpace J Ks Kt B x z,
         w.val ∈ U → ∀ σ ≥ ρ, translationFlow ((1, 0) : ℝ × ℝ) σ w.val ∈ W → w ∈ S := by
-  rw [cylinderBreakingFilter_inr, mem_comap_nhds_inf_passingFilter_iff atTop_basis]
-  simp only [mem_Ici, ge_iff_le]
+  rw [cylinderBreakingFilter, mem_onceBrokenFilter_inr_iff, Equiv.symm_apply_apply]
+  simp only [id_eq]
 
 /-- **Convergence to a cylinder broken at `-∞`.** Let `y ≠ x` be an orbit of `H₋`, let `g` be a
 connecting trajectory of `(H₋, J₋)` from `x` to `y` and `v` a Floer cylinder from `y` to `z`. If
@@ -213,84 +191,59 @@ trajectory `g` and a cylinder `v` at `-∞`, or by a cylinder `v` and a connecti
 theorem BrokenCylinderSpace.induction {P : ω.BrokenCylinderSpace J Ks Kt Jm Jp x z → Prop}
     (inl : ∀ y g v, P (.inl ⟨y, Quotient.mk _ g, connectingCylinderSpaceEquiv v⟩))
     (inr : ∀ y v g, P (.inr ⟨y, connectingCylinderSpaceEquiv v, Quotient.mk _ g⟩)) (b) : P b := by
-  obtain ⟨y, g, v⟩ | ⟨y, v, g⟩ := b
-  · obtain ⟨g, rfl⟩ := Quotient.exists_rep g
+  induction b using OnceBrokenSpace.induction with
+  | inl y g v =>
     obtain ⟨v, rfl⟩ := connectingCylinderSpaceEquiv.surjective v
     exact inl y g v
-  · obtain ⟨g, rfl⟩ := Quotient.exists_rep g
+  | inr y v g =>
     obtain ⟨v, rfl⟩ := connectingCylinderSpaceEquiv.surjective v
     exact inr y v g
 
 /-- The breaking filters are generated by open sets. -/
 theorem interior_mem_cylinderBreakingFilter {b : ω.BrokenCylinderSpace J Ks Kt Jm Jp x z}
     {S : Set (ω.connectingCylinderSpace J Ks Kt B x z)} (hS : S ∈ cylinderBreakingFilter b) :
-    interior S ∈ cylinderBreakingFilter b := by
-  have key {v g : C(ℝ × ℝ, V)} {l : Filter ℝ} (h : S ∈ comap Subtype.val
-      (𝓝 v ⊓ (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter l g)) :
-      interior S ∈ comap Subtype.val
-        (𝓝 v ⊓ (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter l g) := by
-    obtain ⟨T, hT, hTS⟩ := h
-    obtain ⟨U, hU, W, hW, rfl⟩ := mem_inf_iff.1 hT
-    exact ⟨_, inter_mem_inf (interior_mem_nhds.2 hU) (Flow.interior_mem_passingFilter hW),
-      interior_maximal ((preimage_mono (inter_subset_inter interior_subset interior_subset)).trans
-        hTS) ((isOpen_interior.inter isOpen_interior).preimage continuous_subtypeVal)⟩
-  induction b using BrokenCylinderSpace.induction with
-  | inl y g v => rw [cylinderBreakingFilter_inl] at hS ⊢; exact key hS
-  | inr y v g => rw [cylinderBreakingFilter_inr] at hS ⊢; exact key hS
+    interior S ∈ cylinderBreakingFilter b :=
+  interior_mem_onceBrokenFilter continuous_id continuous_subtypeVal hS
 
 instance (b : ω.BrokenCylinderSpace J Ks Kt Jm Jp x z) :
-    (cylinderBreakingFilter b).IsCountablyGenerated := by
-  have key (v g : C(ℝ × ℝ, V)) (l : Filter ℝ) [l.IsCountablyGenerated] :
-      (comap Subtype.val (𝓝 v ⊓ (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter l g) :
-        Filter (ω.connectingCylinderSpace J Ks Kt B x z)).IsCountablyGenerated :=
-    have := Inf.isCountablyGenerated (𝓝 v)
-      ((translationFlow ((1, 0) : ℝ × ℝ)).passingFilter l g)
-    comap.isCountablyGenerated _ _
-  induction b using BrokenCylinderSpace.induction with
-  | inl y g v => rw [cylinderBreakingFilter_inl]; exact key _ _ _
-  | inr y v g => rw [cylinderBreakingFilter_inr]; exact key _ _ _
+    (cylinderBreakingFilter b).IsCountablyGenerated :=
+  inferInstanceAs (onceBrokenFilter _ _ _ b).IsCountablyGenerated
+
+/-- A Floer cylinder determines the pair of orbits at its ends. -/
+private theorem prodMk_eq_prodMk_of_coe_eq {y w : ω.periodicOrbitsIn Hm B}
+    {y' w' : ω.periodicOrbitsIn Hp B} {v : ω.connectingCylinderSpace J Ks Kt B y y'}
+    {v' : ω.connectingCylinderSpace J Ks Kt B w w'} (h : v.val = v'.val) : (y, y') = (w, w') := by
+  obtain ⟨h₁, h₂⟩ := eq_and_eq_of_mem_connectingCylinderSet
+    (mem_connectingCylinderSpace.1 v.property) (mem_connectingCylinderSpace.1 (h ▸ v'.property))
+  exact Prod.ext (Subtype.ext h₁) (Subtype.ext h₂)
 
 /-- **Breaking cylinders leave the moduli space.** Floer cylinders that break into a once-broken
 cylinder have no limit in the moduli space, since the limit on compact sets has a different end. -/
 theorem disjoint_nhds_cylinderBreakingFilter (u : ω.connectingCylinderSpace J Ks Kt B x z)
     (b : ω.BrokenCylinderSpace J Ks Kt Jm Jp x z) :
-    Disjoint (𝓝 u) (cylinderBreakingFilter b) := by
-  have key {xm xp : ℝ → V} (v : ω.connectingCylinderSpace J Ks Kt B xm xp) {G : Filter C(ℝ × ℝ, V)}
-      (h : ¬((x : ℝ → V) = xm ∧ (z : ℝ → V) = xp)) :
-      Disjoint (𝓝 u) (comap Subtype.val (𝓝 v.val ⊓ G)) := by
-    rw [nhds_subtype_eq_comap]
-    refine (disjoint_comap (disjoint_nhds_nhds.2 fun huv ↦ h ?_)).mono_right
-      (comap_mono inf_le_left)
-    exact eq_and_eq_of_mem_connectingCylinderSet (mem_connectingCylinderSpace.1 u.property)
-      (mem_connectingCylinderSpace.1 (huv ▸ v.property))
-  induction b using BrokenCylinderSpace.induction with
-  | inl y g v =>
-    rw [cylinderBreakingFilter_inl]
-    exact key v fun h ↦ y.property (Subtype.ext h.1.symm)
-  | inr y v g =>
-    rw [cylinderBreakingFilter_inr]
-    exact key v fun h ↦ y.property (Subtype.ext h.2.symm)
-
-/-- **Choice of the shifts.** If two connecting trajectories `g` and `g'` both break off along a
-filter `l` of Floer cylinders, at times far along `k`, then after a refinement of `l`, which also
-chooses two families of shifts tending to `k`, the translates of the cylinders by these shifts
-converge locally uniformly to `g` and to `g'`. -/
-private theorem exists_tendstoLocallyUniformly_of_tendsto_passingFilter {xm xp : ℝ → V}
-    {l : Filter (ω.connectingCylinderSpace J Ks Kt B xm xp)} [l.NeBot] {k : Filter ℝ}
-    {g g' : C(ℝ × ℝ, V)}
-    (hg : Tendsto Subtype.val l ((translationFlow ((1, 0) : ℝ × ℝ)).passingFilter k g))
-    (hg' : Tendsto Subtype.val l ((translationFlow ((1, 0) : ℝ × ℝ)).passingFilter k g')) :
-    ∃ l' : Filter ((ω.connectingCylinderSpace J Ks Kt B xm xp × ℝ) × ℝ), l'.NeBot ∧
-      Tendsto (fun p ↦ p.1.2) l' k ∧ Tendsto Prod.snd l' k ∧
-      TendstoLocallyUniformly (fun p z ↦ p.1.1.val (z + (p.1.2, 0))) g l' ∧
-      TendstoLocallyUniformly (fun p z ↦ p.1.1.val (z + (p.2, 0))) g' l' := by
-  obtain ⟨l₁, _, hl₁, hσ, hg₁⟩ := Flow.exists_neBot_of_tendsto_passingFilter hg
-  obtain ⟨l₂, _, hl₂, hτ, hg₂⟩ := Flow.exists_neBot_of_tendsto_passingFilter (hg'.comp hl₁)
-  exact ⟨l₂, inferInstance, hσ.comp hl₂, hτ,
-    by simpa using ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 (hg₁.comp hl₂),
-    by simpa using ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 hg₂⟩
+    Disjoint (𝓝 u) (cylinderBreakingFilter b) :=
+  disjoint_nhds_onceBrokenFilter continuous_subtypeVal
+    (fun _ _ _ _ h ↦ (prodMk_eq_prodMk_of_coe_eq h).symm) u b
 
 end Filter
+
+section Defs
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- The **compactified space of continuation cylinders** in `B` from the orbit `x` of `H₋` to the
+orbit `z` of `H₊`: the Floer cylinders of the data `(J, K_s, K_t)` together with the once-broken
+ones, where the cylinders close to a once-broken cylinder `b`, in the sense of
+`TauCeti.SymplecticForm.cylinderBreakingFilter`, form the punctured neighbourhoods of `b`. Only
+cylinders broken at one orbit are added, so the space is compact only when cylinders from `x` to `z`
+break at most once; see `TauCeti.SymplecticForm.compactSpace_compactifiedCylinderSpace`. It is
+Hausdorff by `TauCeti.SymplecticForm.t2Space_compactifiedCylinderSpace`. -/
+abbrev CompactifiedCylinderSpace (ω : SymplecticForm V) (J : ℝ × ℝ → V → AlmostComplexStructure V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (Jm Jp : ℝ → V → AlmostComplexStructure V) {Hm Hp : ℝ → V → ℝ}
+    {B : Set V} (x : ω.periodicOrbitsIn Hm B) (z : ω.periodicOrbitsIn Hp B) : Type _ :=
+  AdjoinPoints (cylinderBreakingFilter : ω.BrokenCylinderSpace J Ks Kt Jm Jp x z → _)
+
+end Defs
 
 section Uniqueness
 
@@ -306,50 +259,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
 include hcyl hH hJ hHper hB hJt
 
-/-- Connecting trajectories `g` and `g'` from `x` to `y ≠ x` that both break off at `-∞` along a
-filter of Floer cylinders are translates of each other. -/
-private theorem mk_eq_mk_of_tendsto_passingFilter_atBot {y : ω.periodicOrbitsIn Hm B} (hy : y ≠ x)
-    {g g' : ω.connectingTrajectorySpace Hm Jm B x y}
-    {l : Filter (ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z)} [l.NeBot]
-    (hg : Tendsto Subtype.val l ((translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atBot g.val))
-    (hg' : Tendsto Subtype.val l
-      ((translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atBot g'.val)) :
-    (Quotient.mk _ g' : ω.ConnectingModuliSpace Hm Jm B x y) = Quotient.mk _ g := by
-  obtain ⟨E, hE⟩ := exists_connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hB hJt
-    (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt z)
-  obtain ⟨l', _, hσ, hτ, hug, hug'⟩ :=
-    exists_tendstoLocallyUniformly_of_tendsto_passingFilter hg hg'
-  have hmem (u : ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z) :=
-    mem_connectingCylinderSpace.1 u.property
-  refine ConnectingModuliSpace.mk_eq_mk_iff.2 ((exists_eq_comp_add_of_mem_floerCylinderSet_atBot
-    hcyl hH hJ (fun _ _ ↦ rfl) hHper hB hJt (.of_forall fun p ↦ hE (hmem p.1.1))
-    (.of_forall fun p ↦ (mem_connectingCylinderSet.1 (hmem p.1.1)).2.1) hσ hτ
-    (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt y) (Subtype.coe_ne_coe.2 hy.symm)
-    (isConnectingTrajectory_val g) (isConnectingTrajectory_val g') hug hug').imp fun e he z ↦
-      (he z).symm)
-
-/-- Connecting trajectories `g` and `g'` from `y ≠ z` to `z` that both break off at `+∞` along a
-filter of Floer cylinders are translates of each other. -/
-private theorem mk_eq_mk_of_tendsto_passingFilter_atTop {y : ω.periodicOrbitsIn Hp B} (hy : y ≠ z)
-    {g g' : ω.connectingTrajectorySpace Hp Jp B y z}
-    {l : Filter (ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z)} [l.NeBot]
-    (hg : Tendsto Subtype.val l ((translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atTop g.val))
-    (hg' : Tendsto Subtype.val l
-      ((translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atTop g'.val)) :
-    (Quotient.mk _ g' : ω.ConnectingModuliSpace Hp Jp B y z) = Quotient.mk _ g := by
-  obtain ⟨E, hE⟩ := exists_connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hB hJt
-    (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt z)
-  obtain ⟨l', _, hσ, hτ, hug, hug'⟩ :=
-    exists_tendstoLocallyUniformly_of_tendsto_passingFilter hg hg'
-  have hmem (u : ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z) :=
-    mem_connectingCylinderSpace.1 u.property
-  refine ConnectingModuliSpace.mk_eq_mk_iff.2 ((exists_eq_comp_add_of_mem_floerCylinderSet_atTop
-    hcyl hH hJ hHper hB hJt (.of_forall fun p ↦ hE (hmem p.1.1))
-    (.of_forall fun p ↦ (mem_connectingCylinderSet.1 (hmem p.1.1)).2.2) hσ hτ
-    (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.hasDerivAt z) (Subtype.coe_ne_coe.2 hy)
-    (isConnectingTrajectory_val g) (isConnectingTrajectory_val g') hug hug').imp fun e he z ↦
-      (he z).symm)
-
 /-- **The broken limit is unique.** Let `H` be a smooth homotopy and `J` a smooth family of almost
 complex structures, cylindrical near the ends, with `H` of period one in `t` and `J` tamed by `ω` on
 the compact set `B`. Then no family of Floer cylinders from `x` to `z` in `B` breaks into two
@@ -357,48 +266,32 @@ different once-broken cylinders. -/
 theorem disjoint_cylinderBreakingFilter
     {b b' : ω.BrokenCylinderSpace J (fun _ _ ↦ 0) H Jm Jp x z} (hb : b ≠ b') :
     Disjoint (cylinderBreakingFilter b) (cylinderBreakingFilter b') := by
-  by_contra hdisj
-  obtain ⟨l, _, h, h'⟩ : ∃ l, NeBot l ∧ l ≤ cylinderBreakingFilter b ∧
-      l ≤ cylinderBreakingFilter b' :=
-    ⟨_, ⟨fun hbot ↦ hdisj (disjoint_iff.2 hbot)⟩, inf_le_left, inf_le_right⟩
-  -- The cylinder components agree, since limits on compact sets are unique.
-  have hval {xm xp xm' xp' : ℝ → V} {v : ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B xm xp}
-      {v' : ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B xm' xp'} {G G' : Filter C(ℝ × ℝ, V)}
-      (h : l ≤ comap Subtype.val (𝓝 v.val ⊓ G)) (h' : l ≤ comap Subtype.val (𝓝 v'.val ⊓ G')) :
-      v.val = v'.val ∧ (xm = xm' ∧ xp = xp') ∧ Tendsto Subtype.val l G ∧
-        Tendsto Subtype.val l G' := by
-    have h := tendsto_inf.1 (map_le_iff_le_comap.2 h)
-    have h' := tendsto_inf.1 (map_le_iff_le_comap.2 h')
-    have hv := tendsto_nhds_unique h.1 h'.1
-    exact ⟨hv, eq_and_eq_of_mem_connectingCylinderSet (mem_connectingCylinderSpace.1 v.property)
-      (mem_connectingCylinderSpace.1 (hv ▸ v'.property)), h.2, h'.2⟩
-  induction b using BrokenCylinderSpace.induction with
-  | inl y g v =>
-    rw [cylinderBreakingFilter_inl] at h
-    induction b' using BrokenCylinderSpace.induction with
-    | inl y' g' v' =>
-      rw [cylinderBreakingFilter_inl] at h'
-      obtain ⟨hv, hends, hg, hg'⟩ := hval h h'
-      obtain rfl : y = y' := Subtype.ext (Subtype.ext hends.1)
-      obtain rfl : v = v' := Subtype.ext hv
-      exact hb (by rw [mk_eq_mk_of_tendsto_passingFilter_atBot hcyl hH hJ hHper hB hJt y.property
-        hg' hg])
-    | inr y' v' g' =>
-      rw [cylinderBreakingFilter_inr] at h'
-      exact y.property (Subtype.ext (hval h h').2.1.1)
-  | inr y v g =>
-    rw [cylinderBreakingFilter_inr] at h
-    induction b' using BrokenCylinderSpace.induction with
-    | inl y' g' v' =>
-      rw [cylinderBreakingFilter_inl] at h'
-      exact y.property (Subtype.ext (hval h h').2.1.2)
-    | inr y' v' g' =>
-      rw [cylinderBreakingFilter_inr] at h'
-      obtain ⟨hv, hends, hg, hg'⟩ := hval h h'
-      obtain rfl : y = y' := Subtype.ext (Subtype.ext hends.2)
-      obtain rfl : v = v' := Subtype.ext hv
-      exact hb (by rw [mk_eq_mk_of_tendsto_passingFilter_atTop hcyl hH hJ hHper hB hJt y.property
-        hg' hg])
+  obtain ⟨E, hE⟩ := exists_connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hB hJt
+    (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt z)
+  have hmem (u : ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z) :=
+    mem_connectingCylinderSpace.1 u.property
+  refine disjoint_onceBrokenFilter ?_ (fun y hy g g' l _ hg hg' ↦ ?_)
+    (fun y hy g g' l _ hg hg' ↦ ?_) hb
+  · rintro ⟨⟨y, y'⟩, v⟩ ⟨⟨w, w'⟩, v'⟩ h
+    cases prodMk_eq_prodMk_of_coe_eq h
+    exact congrArg _ (connectingCylinderSpaceEquiv.symm.injective (Subtype.ext h))
+  · exact ConnectingModuliSpace.mk_eq_mk_of_tendsto_passingFilter_atBot (fun _ ↦ hcyl) (fun _ ↦ hH)
+      (fun _ ↦ hJ) (fun _ ↦ hHper) hB (fun _ ↦ hJt) (fun u ↦ hE (hmem u)) (fun _ _ _ ↦ rfl) hy
+      (fun u ↦ (mem_connectingCylinderSet.1 (hmem u)).2.1) hg hg'
+  · exact ConnectingModuliSpace.mk_eq_mk_of_tendsto_passingFilter_atTop (fun _ ↦ hcyl) (fun _ ↦ hH)
+      (fun _ ↦ hJ) (fun _ ↦ hHper) hB (fun _ ↦ hJt) (fun u ↦ hE (hmem u)) hy
+      (fun u ↦ (mem_connectingCylinderSet.1 (hmem u)).2.2) hg hg'
+
+/-- **The compactified space of continuation cylinders is Hausdorff.** Let `H` be a smooth homotopy
+and `J` a smooth family of almost complex structures, cylindrical near the ends, with `H` of period
+one in `t` and `J` tamed by `ω` on the compact set `B`. Then the space of Floer cylinders and
+once-broken cylinders in `B` from `x` to `z` is Hausdorff, since a family of cylinders breaks into
+at most one once-broken cylinder and then has no limit among the cylinders. -/
+theorem t2Space_compactifiedCylinderSpace :
+    T2Space (ω.CompactifiedCylinderSpace J (fun _ _ ↦ 0) H Jm Jp x z) :=
+  AdjoinPoints.t2Space (fun _ _ ↦ interior_mem_cylinderBreakingFilter)
+    (fun _ _ ↦ disjoint_cylinderBreakingFilter hcyl hH hJ hHper hB hJt)
+    fun b u ↦ (disjoint_nhds_cylinderBreakingFilter u b).symm
 
 end Uniqueness
 
@@ -475,24 +368,14 @@ theorem exists_subseq_tendsto_nhds_or_cylinderBreakingFilter {x : ω.periodicOrb
       (hp : TendstoUniformly (fun s t ↦ v (s, t)) xp atTop) :
       v' ∈ ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B xm xp :=
     mem_connectingCylinderSpace.2 (mem_connectingCylinderSet.2 ⟨⟨E, hv⟩, hm, hp⟩)
-  refine ⟨φ, hφ, ?_⟩
-  obtain ⟨hm, hp, -⟩ | ⟨y, hy, hidx, ⟨σ, g, hσ, hg, hconv, -⟩, hm, hp⟩ |
-    ⟨y, hy, hidx, ⟨σ, g, hσ, hg, hconv, -⟩, hm, hp⟩ := h
-  · exact .inl ⟨⟨v', hmem hm hp⟩, tendsto_subtype_rng.2 hlim'⟩
-  · have hyB := mem_periodicOrbitsIn.2 ⟨hg.right_periodic, hy, hg.right_mem hB.isClosed⟩
-    have hne : (⟨y, hyB⟩ : ω.periodicOrbitsIn Hm B) ≠ x := by
-      rintro rfl
-      linarith
-    exact .inr ⟨_, tendsto_cylinderBreakingFilter_inl ⟨⟨y, hyB⟩, hne⟩
-      ⟨⟨g, hg.contDiff.continuous⟩, mem_connectingTrajectorySpace.2 hg⟩ ⟨v', hmem hm hp⟩ hσ hlim'
-      (ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 (by simpa using hconv))⟩
-  · have hyB := mem_periodicOrbitsIn.2 ⟨hg.left_periodic, hy, hg.left_mem hB.isClosed⟩
-    have hne : (⟨y, hyB⟩ : ω.periodicOrbitsIn Hp B) ≠ z := by
-      rintro rfl
-      linarith
-    exact .inr ⟨_, tendsto_cylinderBreakingFilter_inr ⟨⟨y, hyB⟩, hne⟩ ⟨v', hmem hm hp⟩
-      ⟨⟨g, hg.contDiff.continuous⟩, mem_connectingTrajectorySpace.2 hg⟩ hσ hlim'
-      (ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 (by simpa using hconv))⟩
+  refine ⟨φ, hφ, exists_tendsto_nhds_or_onceBrokenFilter hB.isClosed .subtypeVal
+    (fun s ↦ ⟨_, rfl⟩) hlim' (fun y y' hm hp ↦ ⟨connectingCylinderSpaceEquiv ⟨v', hmem hm hp⟩,
+      by rw [Equiv.symm_apply_apply]⟩) ?_⟩
+  exact h.imp (fun h ↦ ⟨h.1, h.2.1⟩) <| Or.imp
+    (fun ⟨y, hy, hidx, ⟨σ, g, hσ, hg, hconv, _⟩, hm, hp⟩ ↦
+      ⟨y, hy, by rintro rfl; linarith, ⟨σ, g, hσ, hg, hconv⟩, hm, hp⟩)
+    fun ⟨y, hy, hidx, ⟨σ, g, hσ, hg, hconv, _⟩, hm, hp⟩ ↦
+      ⟨y, hy, by rintro rfl; linarith, ⟨σ, g, hσ, hg, hconv⟩, hm, hp⟩
 
 /-- **The ends of the moduli space of continuation cylinders of index one.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_subseq_tendsto_nhds_or_cylinderBreakingFilter`, a set of Floer
@@ -502,22 +385,29 @@ breaking filters is the filter `cocompact`. -/
 theorem iSup_cylinderBreakingFilter_eq_cocompact {x : ω.periodicOrbitsIn Hm B}
     {z : ω.periodicOrbitsIn Hp B} (h : floerDegree hHp z = floerDegree hHm x + 1) :
     ⨆ b : ω.BrokenCylinderSpace J (fun _ _ ↦ 0) H Jm Jp x z, cylinderBreakingFilter b =
-      cocompact (ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z) := by
-  refine le_antisymm (iSup_le fun b S hS ↦ ?_) fun S hS ↦ ?_
-  · obtain ⟨C, hC, hCS⟩ := mem_cocompact.1 hS
-    refine mem_of_superset ?_ hCS
-    exact disjoint_principal_left.1 ((hC.disjoint_nhdsSet_left.2 fun u _ ↦
-      disjoint_nhds_cylinderBreakingFilter u b).mono_left principal_le_nhdsSet)
-  · -- A sequence outside the interior of `S` cannot break, so it has a convergent subsequence.
-    have hS' (b) := interior_mem_cylinderBreakingFilter (mem_iSup.1 hS b)
-    refine mem_cocompact.2 ⟨(interior S)ᶜ, ?_, by simpa using interior_subset⟩
-    refine IsSeqCompact.isCompact fun w hw ↦ ?_
-    obtain ⟨φ, hφ, ⟨v, hv⟩ | ⟨b, hb⟩⟩ := exists_subseq_tendsto_nhds_or_cylinderBreakingFilter hω
-      hcyl hH hJ hHper hJper hB hJc hLm hLp hndm hndp hreg hregm hregp h w
-    · exact ⟨v, isOpen_interior.isClosed_compl.mem_of_tendsto hv (.of_forall fun n ↦ hw (φ n)), φ,
-        hφ, hv⟩
-    · obtain ⟨n, hn⟩ := (hb.eventually (hS' b)).exists
-      exact absurd hn (hw (φ n))
+      cocompact (ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z) :=
+  iSup_eq_cocompact_of_forall_exists_subseq
+    (exists_subseq_tendsto_nhds_or_cylinderBreakingFilter hω hcyl hH hJ hHper hJper hB hJc hLm hLp
+      hndm hndp hreg hregm hregp h) (fun _ _ ↦ interior_mem_cylinderBreakingFilter)
+    fun b u ↦ (disjoint_nhds_cylinderBreakingFilter u b).symm
+
+/-- **The compactified space of continuation cylinders of index one is compact.** Let `H` be a
+smooth homotopy and `J` a smooth family of almost complex structures, of period one in `t` and
+cylindrical near the ends, with `J` compatible with `ω = Im ⟪·, ·⟫`. Let the suspended vector fields
+of `H₋` and `H₊` be globally Lipschitz, and let the one-periodic orbits of `H₋` and `H₊` in the
+compact set `B` be nondegenerate. Suppose that the linearized operators on `W^{1,2}` of the
+finite-energy Floer cylinders in `B`, and of the nonstationary connecting trajectories in `B` of the
+two ends, are onto. If the degree of the orbit `z` of `H₊` is that of the orbit `x` of `H₋` plus
+one, then the space of Floer cylinders and once-broken cylinders in `B` from `x` to `z` is
+compact. -/
+theorem compactSpace_compactifiedCylinderSpace {x : ω.periodicOrbitsIn Hm B}
+    {z : ω.periodicOrbitsIn Hp B} (h : floerDegree hHp z = floerDegree hHm x + 1) :
+    CompactSpace (ω.CompactifiedCylinderSpace J (fun _ _ ↦ 0) H Jm Jp x z) := by
+  have := finite_brokenCylinderSpace hω hcyl hH hJ hHper hJper hB hJc hLm hLp hndm hndp hreg hregm
+    hregp h
+  exact AdjoinPoints.compactSpace_of_forall_exists_subseq
+    (exists_subseq_tendsto_nhds_or_cylinderBreakingFilter hω hcyl hH hJ hHper hJper hB hJc hLm hLp
+      hndm hndp hreg hregm hregp h)
 
 end Compactness
 

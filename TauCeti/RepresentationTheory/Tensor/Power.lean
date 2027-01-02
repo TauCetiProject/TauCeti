@@ -33,6 +33,8 @@ the coefficient pairings along which cup products into tensor powers are taken.
 
 * `Representation.tensorPower` is the diagonal action on `⨂[R]^d M`.
 * `FDRep.tensorPower` is its bundled finite-dimensional form.
+* `Representation.Equiv.tensorPower` is the equivalence of `d`-th tensor powers induced by an
+  equivalence of representations.
 * `Representation.tensorPowerAddEquiv` identifies the tensor product of the `d`-th and `e`-th
   tensor-power representations with the `(d + e)`-th one.
 * `TauCeti.DiagonalTensorPower G M h`: the tensor power `M^{⊗h}` over `ℤ`, with the diagonal
@@ -40,6 +42,9 @@ the coefficient pairings along which cup products into tensor powers are taken.
 * `TauCeti.DiagonalTensorPower.tprod`: the pure tensor `x₀ ⊗ ⋯ ⊗ x_{h-1}`.
 * `TauCeti.DiagonalTensorPower.map`: the additive map `M^{⊗h} → N^{⊗h}` applying an additive map
   `M → N` in every factor.
+* `TauCeti.DiagonalTensorPower.mapDistribMulActionHom`: the equivariant map `M^{⊗h} → N^{⊗h}`
+  applying an equivariant map `M → N` in every factor, with `mapDistribMulActionHom_id` and
+  `mapDistribMulActionHom_comp`.
 * `TauCeti.DiagonalTensorPower.oneEquiv`: the equivariant identification `M ≃ M^{⊗1}`.
 * `TauCeti.DiagonalTensorPower.mulPairing`: concatenation `M^{⊗i} × M^{⊗j} → M^{⊗(i + j)}`.
 * `TauCeti.DiagonalTensorPower.snocPairing`: appending a factor, `M^{⊗h} × M → M^{⊗(h + 1)}`.
@@ -106,6 +111,65 @@ noncomputable def tensorPower (ρ : Representation R G M) (d : ℕ) :
 theorem tensorPower_apply (ρ : Representation R G M) (d : ℕ) (g : G) :
     ρ.tensorPower d g = PiTensorProduct.map fun _ : Fin d => ρ g :=
   piTensorProduct_apply _ g
+
+/-- Tensor powers commute with restriction along a monoid homomorphism. -/
+@[simp]
+theorem tensorPower_comp {H : Type*} [Monoid H] (ρ : Representation R G M) (f : H →* G) (d : ℕ) :
+    tensorPower (ρ.comp f) d = (ρ.tensorPower d).comp f :=
+  MonoidHom.ext fun _ ↦ by simp
+
+/-- An equivalence of representations induces an equivalence of every tensor power. -/
+noncomputable def Equiv.tensorPower {N : Type*} [AddCommMonoid N] [Module R N]
+    {ρ : Representation R G M} {σ : Representation R G N} (e : ρ.Equiv σ) (d : ℕ) :
+    (ρ.tensorPower d).Equiv (σ.tensorPower d) :=
+  .piTensorProduct fun _ : Fin d ↦ e
+
+/-- The underlying linear map of the induced equivalence applies the equivalence in every tensor
+factor. -/
+@[simp]
+theorem Equiv.tensorPower_toLinearMap {N : Type*} [AddCommMonoid N] [Module R N]
+    {ρ : Representation R G M} {σ : Representation R G N} (e : ρ.Equiv σ) (d : ℕ) :
+    (e.tensorPower d).toLinearMap = PiTensorProduct.map fun _ : Fin d ↦ e.toLinearMap :=
+  Equiv.piTensorProduct_toLinearMap _
+
+/-- The induced equivalence sends a pure tensor to the tensor of the images. -/
+@[simp]
+theorem Equiv.tensorPower_apply_tprod {N : Type*} [AddCommMonoid N] [Module R N]
+    {ρ : Representation R G M} {σ : Representation R G N} (e : ρ.Equiv σ) (d : ℕ)
+    (m : Fin d → M) :
+    e.tensorPower d (PiTensorProduct.tprod R m) = PiTensorProduct.tprod R fun i ↦ e (m i) :=
+  Equiv.piTensorProduct_apply_tprod _ m
+
+/-- The inverse of the induced equivalence sends a pure tensor to the tensor of the inverse
+images. -/
+@[simp]
+theorem Equiv.tensorPower_symm_apply_tprod {N : Type*} [AddCommMonoid N] [Module R N]
+    {ρ : Representation R G M} {σ : Representation R G N} (e : ρ.Equiv σ) (d : ℕ)
+    (n : Fin d → N) :
+    (e.tensorPower d).symm (PiTensorProduct.tprod R n) =
+      PiTensorProduct.tprod R fun i ↦ e.symm (n i) :=
+  Equiv.piTensorProduct_symm_apply_tprod _ n
+
+/-- Tensor powers preserve identity equivalences. -/
+@[simp]
+theorem Equiv.tensorPower_refl {ρ : Representation R G M} (d : ℕ) :
+    (Equiv.refl ρ).tensorPower d = .refl (ρ.tensorPower d) :=
+  Equiv.piTensorProduct_refl
+
+/-- Tensor powers preserve inverses of equivalences. -/
+@[simp]
+theorem Equiv.tensorPower_symm {N : Type*} [AddCommMonoid N] [Module R N]
+    {ρ : Representation R G M} {σ : Representation R G N} (e : ρ.Equiv σ) (d : ℕ) :
+    e.symm.tensorPower d = (e.tensorPower d).symm :=
+  Equiv.piTensorProduct_symm _
+
+/-- Tensor powers preserve composition of equivalences. -/
+@[simp]
+theorem Equiv.tensorPower_trans {N P : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid P]
+    [Module R P] {ρ : Representation R G M} {σ : Representation R G N} {τ : Representation R G P}
+    (e : ρ.Equiv σ) (f : σ.Equiv τ) (d : ℕ) :
+    (e.trans f).tensorPower d = (e.tensorPower d).trans (f.tensorPower d) :=
+  Equiv.piTensorProduct_trans _ _
 
 /-- The action on the zero-fold tensor power is the identity.
 
@@ -367,6 +431,47 @@ theorem map_oneEquiv (f : M →+ N) (x : M) :
   simp [Function.comp_def]
 
 end Map
+
+section Equivariant
+
+variable {N : Type*} [AddCommGroup N] [DistribMulAction G N]
+
+variable (h) in
+/-- **The tensor power of an equivariant map, as an equivariant map**: for `f : M →+[G] N`, the map
+`f^{⊗h} : M^{⊗h} →+[G] N^{⊗h}` for the diagonal actions, with underlying map `map G G h f`. -/
+noncomputable def mapDistribMulActionHom (f : M →+[G] N) :
+    DiagonalTensorPower G M h →+[G] DiagonalTensorPower G N h where
+  toAddMonoidHom := map G G h f
+  map_smul' := map_smul_of_equivariant (φ := id) (ψ := id) (map_smul f)
+
+@[simp]
+theorem mapDistribMulActionHom_apply (f : M →+[G] N) (t : DiagonalTensorPower G M h) :
+    mapDistribMulActionHom h f t = map G G h f t :=
+  (rfl)
+
+/-- The underlying additive map of `mapDistribMulActionHom h f` is `map G G h f`. -/
+@[simp]
+theorem toAddMonoidHom_mapDistribMulActionHom (f : M →+[G] N) :
+    (mapDistribMulActionHom h f).toAddMonoidHom = map G G h f :=
+  (rfl)
+
+/-- The equivariant tensor power of the identity is the identity. -/
+@[simp]
+theorem mapDistribMulActionHom_id :
+    mapDistribMulActionHom h (DistribMulActionHom.id G : M →+[G] M) = DistribMulActionHom.id G :=
+  DistribMulActionHom.ext fun t ↦ DFunLike.congr_fun (DiagonalTensorPower.map_id (G := G)) t
+
+/-- The equivariant tensor power of a composite is the composite of the equivariant tensor
+powers. -/
+theorem mapDistribMulActionHom_comp {P : Type*} [AddCommGroup P] [DistribMulAction G P]
+    (g : N →+[G] P) (f : M →+[G] N) :
+    mapDistribMulActionHom h (g.comp f) =
+      (mapDistribMulActionHom h g).comp (mapDistribMulActionHom h f) :=
+  DistribMulActionHom.ext fun t ↦
+    DFunLike.congr_fun (DiagonalTensorPower.map_comp (G := G) (H := G) (J := G) (h := h)
+      g.toAddMonoidHom f.toAddMonoidHom) t
+
+end Equivariant
 
 /-! ### Concatenation pairings -/
 

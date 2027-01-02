@@ -25,7 +25,7 @@ This is the situation of a gauge transformation between Barraud–Cornea cocycle
 `C_*(ΩX)` on a based loop space whose diagonal entries are point chains of loops. Such a loop is
 invertible in `H₀(ΩX)` but, when it has positive length, not in the chain algebra of Moore loops,
 whose unit is the constant loop of length zero. So the continuation cocycle need not be invertible
-as a matrix (compare `TauCeti.ContinuationCocycle.isUnit_of_eq_one_of_le`), but its continuation
+as a matrix (compare `Matrix.isUnit_of_apply_eq_one_of_le`), but its continuation
 map is a quasi-isomorphism. Over an algebra concentrated in cohomological degrees `≤ 0`, such as
 `C_*(ΩX)`, the entries with `ind x < ind y` vanish for degree reasons, and it suffices that `ν`
 vanishes between distinct generators of equal index

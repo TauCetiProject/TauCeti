@@ -12,11 +12,9 @@ public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import Mathlib.Algebra.Field.GeomSum
 import Mathlib.Analysis.Polynomial.CauchyBound
 import Mathlib.RingTheory.Polynomial.Vieta
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Analysis.Normed.Ring.Multiset
 
 /-!
 # A scale-invariant root bound for monic polynomials
@@ -38,10 +36,8 @@ of `s` by its elementary symmetric functions (`Multiset.norm_lt_add_one_of_norm_
 
 The converse bound of the coefficients by the roots is
 `‖s.esymm k‖ ≤ (card s).choose k * M ^ k` for a multiset `s` of elements of norm at most `M`
-(`Multiset.norm_esymm_le`), and likewise the power sums satisfy
-`‖∑_{a ∈ s} aᵏ‖ ≤ card s * M ^ k` (`Multiset.norm_sum_map_pow_le`). The first bound starts from
-the triangle inequality `‖s.esymm k‖ ≤ (s.map norm).esymm k`
-(`Multiset.norm_esymm_le_esymm_map_norm`).
+(`Multiset.norm_esymm_le`, in `TauCeti.Analysis.Normed.Ring.Multiset`), and likewise the power
+sums satisfy `‖∑_{a ∈ s} aᵏ‖ ≤ card s * M ^ k` (`Multiset.norm_sum_map_pow_le`).
 
 ## References
 
@@ -123,11 +119,12 @@ end Polynomial
 
 /-- The coefficients below the top of `∏_{a ∈ s} (X - a)` are, up to sign, the elementary symmetric
 functions of `s`: the coefficient of degree `i ≤ card s` has the norm of `e_(card s - i)(s)`. -/
-theorem Multiset.norm_coeff_prod_X_sub_C {K : Type*} [NormedField K] {s : Multiset K} {i : ℕ}
-    (hi : i ≤ Multiset.card s) :
+theorem Multiset.norm_coeff_prod_X_sub_C {R : Type*} [SeminormedCommRing R] {s : Multiset R}
+    {i : ℕ} (hi : i ≤ Multiset.card s) :
     ‖(s.map fun a ↦ Polynomial.X - Polynomial.C a).prod.coeff i‖ =
       ‖s.esymm (Multiset.card s - i)‖ := by
-  rw [Multiset.prod_X_sub_C_coeff s hi, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+  rw [Multiset.prod_X_sub_C_coeff s hi]
+  rcases Nat.even_or_odd (Multiset.card s - i) with h | h <;> simp [h.neg_one_pow]
 
 /-- **Cauchy's bound for a multiset.** If the elementary symmetric functions of positive degree of
 a multiset `s` have norm at most `B`, every element of `s` has norm less than `B + 1`: it is a root
@@ -142,26 +139,6 @@ theorem Multiset.norm_lt_add_one_of_norm_esymm_le {K : Type*} [NormedField K] {s
   rw [Polynomial.natDegree_multiset_prod_X_sub_C_eq_card] at hi
   rw [Multiset.norm_coeff_prod_X_sub_C hi.le]
   exact hB _ (Finset.mem_Icc.2 ⟨by omega, by omega⟩)
-
-/-- **Elementary symmetric functions are bounded by the elements.** If every element of a
-multiset `s` has norm at most `M`, then `‖s.esymm k‖ ≤ (card s).choose k * M ^ k`. Since the
-coefficients of `∏_{a ∈ s} (X - a)` are `± s.esymm k`, this bounds the coefficients of a monic
-polynomial by its roots, converse to `Polynomial.IsRoot.norm_le_two_mul`. The argument is the
-one inside the proof of Mathlib's `Polynomial.coeff_le_of_roots_le`. -/
-theorem Multiset.norm_esymm_le {K : Type*} [NormedField K] {s : Multiset K} {M : ℝ}
-    (hM : ∀ a ∈ s, ‖a‖ ≤ M) (k : ℕ) :
-    ‖s.esymm k‖ ≤ (Multiset.card s).choose k * M ^ k := by
-  refine (s.norm_esymm_le_esymm_map_norm norm_one.le k).trans ?_
-  rw [Multiset.esymm, Multiset.powersetCard_map, Multiset.map_map]
-  refine (Multiset.sum_le_card_nsmul _ (M ^ k) fun r hr ↦ ?_).trans_eq ?_
-  · obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.1 hr
-    rw [Multiset.mem_powersetCard] at ht
-    rw [Function.comp_apply, ← ht.2]
-    calc (t.map norm).prod ≤ (t.map fun _ ↦ M).prod :=
-          Multiset.prod_map_le_prod_map₀ _ _ (fun a _ ↦ norm_nonneg a) fun a ha ↦
-            hM a (Multiset.mem_of_le ht.1 ha)
-      _ = M ^ Multiset.card t := by rw [Multiset.map_const', Multiset.prod_replicate]
-  · rw [Multiset.card_map, Multiset.card_powersetCard, nsmul_eq_mul]
 
 /-- **Power sums are bounded by the elements.** If every element of a multiset `s` has norm at most
 `M`, then the power sum `∑_{a ∈ s} aᵏ` has norm at most `card s * M ^ k`. This is the power-sum

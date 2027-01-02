@@ -122,6 +122,12 @@ theorem tangentPath_zero (J : AlmostComplexStructure V) (Y : V →L[ℝ] V) :
     J.tangentPath Y 0 = J := by
   simp [tangentPath]
 
+/-- The tangent path in the zero direction is constant. -/
+@[simp]
+theorem tangentPath_zero_left (J : AlmostComplexStructure V) (t : ℝ) :
+    J.tangentPath 0 t = J := by
+  simp [tangentPath]
+
 /-- The path `TauCeti.AlmostComplexStructure.tangentPath` has velocity `Y` at `t = 0` whenever
 `Y` anticommutes with `J`. -/
 theorem hasDerivAt_tangentPath {J : AlmostComplexStructure V} {Y : V →L[ℝ] V}

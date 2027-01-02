@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -43,15 +44,16 @@ integral still has derivative `-f x` at every `x > a`
 integrable on every ray `(a, ∞)`, its tail integral is of class `C^(n + 1)`
 (`MeasureTheory.contDiff_integral_Ioi`).
 The tail integral of a function nonnegative on `(a, ∞)` is antitone there
-(`MeasureTheory.antitoneOn_integral_Ioi`). If `f` is continuous from the right at `a` and `f`
-and its derivative `f'` on `(a, ∞)` are both integrable on `(a, ∞)`, then
-`∫ x in Ioi a, f' x = -f a`
+(`MeasureTheory.antitoneOn_integral_Ioi`), and the tail integral of a strongly measurable function,
+integrable or not, is strongly measurable (`MeasureTheory.StronglyMeasurable.integral_Ioi`).
+If `f` is continuous from the right at `a` and `f` and its derivative `f'` on `(a, ∞)` are both
+integrable on `(a, ∞)`, then `∫ x in Ioi a, f' x = -f a`
 (`MeasureTheory.integral_Ioi_of_hasDerivAt_of_integrableOn`). If `f` only has a limit `l` from the
 right at `a`, and a limit `m` at `∞`, the integral of `f'` is `m - l`
 (`MeasureTheory.integral_Ioi_of_hasDerivAt_of_tendsto_nhdsGT`).
-The integral of the derivative of a `C¹` function on `ℝ` which is constant, equal to `m` near
-`-∞` and to `n` near `∞`, is `n - m`
-(`MeasureTheory.integral_deriv_eq_sub_of_forall_le_of_forall_ge`).
+The derivative of a `C¹` function on `ℝ` which is constant, equal to `m` near `-∞` and to `n` near
+`∞`, is integrable (`MeasureTheory.integrable_deriv_of_forall_le_of_forall_ge`), with integral
+`n - m` (`MeasureTheory.integral_deriv_eq_sub_of_forall_le_of_forall_ge`).
 
 For a compactly supported `C¹` map `u` on a real normed space, integrating its derivative along a
 ray from `w` in a nonzero direction recovers `-u w`
@@ -383,6 +385,21 @@ theorem antitoneOn_integral_Ioi {f : ℝ → ℝ} {a : ℝ} (hf : ∀ v ∈ Ioi 
   setIntegral_mono_set (hint x hx) ((ae_restrict_iff' measurableSet_Ioi).2
     (ae_of_all _ fun v hv ↦ hf v (hx.trans hv))) (Ioi_subset_Ioi hxy).eventuallySubset
 
+/-- The tail integral `x ↦ ∫ y in Ioi x, f y ∂μ` of a strongly measurable function `f` is strongly
+measurable. Integrability is not needed: where `f` is not integrable on `(x, ∞)`, the integral is
+`0`. -/
+theorem StronglyMeasurable.integral_Ioi {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [SecondCountableTopology α] [MeasurableSpace α]
+    [OpensMeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α} [SFinite μ]
+    {f : α → E} (hf : StronglyMeasurable f) :
+    StronglyMeasurable fun x ↦ ∫ y in Ioi x, f y ∂μ := by
+  -- the integrand on `(x, ∞)` is the slice at `x` of a function on the product
+  have h (x y : α) :
+      (Ioi x).indicator f y = {p : α × α | p.1 < p.2}.indicator (f ∘ Prod.snd) (x, y) := by
+    simp only [indicator_apply, mem_Ioi, mem_ofPred_eq, Function.comp_apply]
+  simp only [← integral_indicator measurableSet_Ioi, h]
+  exact ((hf.comp_measurable measurable_snd).indicator measurableSet_lt').integral_prod_right'
+
 /-- **Fundamental theorem of calculus on a half-line, with integrable primitive.** If `f` is
 continuous from the right at `a`, has derivative `f'` on `(a, ∞)`, and both `f` and `f'` are
 integrable on `(a, ∞)`, then `∫ x in Ioi a, f' x = -f a`. -/
@@ -411,22 +428,28 @@ theorem integral_Ioi_of_hasDerivAt_of_tendsto_nhdsGT {E : Type*} [NormedAddCommG
     f'int (htop.congr' <| (eventually_ne_atTop a).mono fun _ hx ↦
       (Function.update_of_ne hx l f).symm)
 
+/-- The derivative of a `C¹` function on `ℝ` which is constant on `(-∞, s₁]` and on `[s₂, ∞)` is
+integrable. -/
+theorem integrable_deriv_of_forall_le_of_forall_ge {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {ρ : ℝ → E} (hρ : ContDiff ℝ 1 ρ) {s₁ s₂ : ℝ} {m n : E}
+    (h₁ : ∀ s ≤ s₁, ρ s = m) (h₂ : ∀ s, s₂ ≤ s → ρ s = n) : Integrable (deriv ρ) := by
+  refine (hρ.continuous_deriv le_rfl).integrable_of_hasCompactSupport
+    (.intro (isCompact_Icc (a := s₁) (b := s₂)) fun s hs ↦ ?_)
+  rcases not_and_or.1 hs with hs | hs
+  · have : ρ =ᶠ[𝓝 s] fun _ ↦ m :=
+      (eventually_lt_nhds (not_le.1 hs)).mono fun t ht ↦ h₁ t (le_of_lt ht)
+    rw [this.deriv_eq, deriv_const]
+  · have : ρ =ᶠ[𝓝 s] fun _ ↦ n :=
+      (eventually_gt_nhds (not_le.1 hs)).mono fun t ht ↦ h₂ t (le_of_lt ht)
+    rw [this.deriv_eq, deriv_const]
+
 /-- **The integral of the derivative of a step.** If a `C¹` function `ρ` on `ℝ` is equal to `m` on
 `(-∞, s₁]` and to `n` on `[s₂, ∞)`, then `∫ ρ' = n - m`. -/
 theorem integral_deriv_eq_sub_of_forall_le_of_forall_ge {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {ρ : ℝ → E} (hρ : ContDiff ℝ 1 ρ) {s₁ s₂ : ℝ} {m n : E}
-    (h₁ : ∀ s ≤ s₁, ρ s = m) (h₂ : ∀ s, s₂ ≤ s → ρ s = n) : ∫ s, deriv ρ s = n - m := by
-  have hρ' : Integrable (deriv ρ) := by
-    refine (hρ.continuous_deriv le_rfl).integrable_of_hasCompactSupport
-      (.intro (isCompact_Icc (a := s₁) (b := s₂)) fun s hs ↦ ?_)
-    rcases not_and_or.1 hs with hs | hs
-    · have : ρ =ᶠ[𝓝 s] fun _ ↦ m :=
-        (eventually_lt_nhds (not_le.1 hs)).mono fun t ht ↦ h₁ t (le_of_lt ht)
-      rw [this.deriv_eq, deriv_const]
-    · have : ρ =ᶠ[𝓝 s] fun _ ↦ n :=
-        (eventually_gt_nhds (not_le.1 hs)).mono fun t ht ↦ h₂ t (le_of_lt ht)
-      rw [this.deriv_eq, deriv_const]
-  exact integral_of_hasDerivAt_of_tendsto (fun s ↦ (hρ.differentiable one_ne_zero s).hasDerivAt) hρ'
+    (h₁ : ∀ s ≤ s₁, ρ s = m) (h₂ : ∀ s, s₂ ≤ s → ρ s = n) : ∫ s, deriv ρ s = n - m :=
+  integral_of_hasDerivAt_of_tendsto (fun s ↦ (hρ.differentiable one_ne_zero s).hasDerivAt)
+    (integrable_deriv_of_forall_le_of_forall_ge hρ h₁ h₂)
     (tendsto_const_nhds.congr' ((eventually_le_atBot s₁).mono fun s hs ↦ (h₁ s hs).symm))
     (tendsto_const_nhds.congr' ((eventually_ge_atTop s₂).mono fun s hs ↦ (h₂ s hs).symm))
 

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.BaseChangeTwist.Basic
-public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed
-public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Twist
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.InnerTwist
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed.Twist
 
 import TauCeti.RingTheory.TensorProduct.MapMul
 
@@ -26,6 +26,9 @@ comparison is the one for the brackets, through the mixed compositors
 `TauCeti.derivationLieAlgebra.mixedRestrictionIso`. Both comparisons are compatible with changes of
 the derivations by inner derivations. No flatness is assumed.
 
+The isomorphisms `T_h M ≅ M` of `TauCeti.derivationLieAlgebra.firstOrderTwistIso`, for the twist
+`T_h` by an automorphism `1 + f • ad y`, are compatible with base change as well.
+
 ## Main definitions
 
 * `CommAlgCat.moduleCatBaseChangeCompFirstOrder`: the comparison for `1 + e P`.
@@ -40,9 +43,17 @@ the derivations by inner derivations. No flatness is assumed.
   changes of the derivations by inner derivations.
 * `CommAlgCat.restrictScalarsCongr_trans_moduleCatBaseChangeCompFirstOrder`: compatibility with
   replacing the derivations by equal ones.
+* `CommAlgCat.mixedRestrictionIsoOfLieEq_trans_moduleCatBaseChangeCompMixed`: compatibility with the
+  comparisons `TauCeti.derivationLieAlgebra.mixedRestrictionIsoOfLieEq` of mixed restriction with
+  first-order restriction along `P₀` and `Q₀`, if `⁅P, P'⁆ = P₀ + ad w` and `⁅Q, Q'⁆ = Q₀ + ad w'`.
 * `CommAlgCat.isLeftLinear_moduleCatBaseChangeCompFirstOrder_hom`: if a monoid acts compatibly on
   `R ⊗[k] Λ` and `S ⊗[k] Λ`, and `P` and `Q` have compatible inner corrections, then the comparison
   for `1 + e P` is equivariant for the twists of modules.
+* `CommAlgCat.isLeftLinear_moduleCatBaseChangeCompMixed_hom`: the same for the comparison of mixed
+  restrictions.
+* `CommAlgCat.moduleCatBaseChangeLeftLinear_μₗ_comp_firstOrderTwistIso`: the isomorphism
+  `T_h (S ⊗[R] M) ≅ S ⊗[R] M` for an infinitesimal inner twist is the base change of the isomorphism
+  `T_h M ≅ M`, up to the lineator of base change.
 -/
 
 public section
@@ -275,6 +286,29 @@ theorem mixedRestrictionInnerIso_trans_moduleCatBaseChangeCompMixed
     Iso.trans_assoc, ← Functor.isoWhiskerRight_trans, ← hP₁, Functor.isoWhiskerRight_trans,
     ← Iso.trans_assoc, ← mixedRestrictionIso_trans_moduleCatBaseChangeCompMixed, Iso.trans_assoc]
 
+/-- The comparison for mixed restrictions is compatible with the comparisons for brackets known up
+to inner derivations: if `⁅P, P'⁆ = P₀ + ad w` and `⁅Q, Q'⁆ = Q₀ + ad w'`, where `w'` is the image
+of `w` under `g ⊗ id`, it corresponds to the comparison for restriction along `P₀` and `Q₀`, with
+parameters `e * f` and `e' * f'`. -/
+theorem mixedRestrictionIsoOfLieEq_trans_moduleCatBaseChangeCompMixed
+    {P₀ : derivationLieAlgebra R (R ⊗[k] Λ)} {Q₀ : derivationLieAlgebra S (S ⊗[k] Λ)}
+    (hP₀ : ∀ x, Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (P₀.val x) =
+      Q₀.val (Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) x))
+    {w : R ⊗[k] Λ} {w' : S ⊗[k] Λ} (hw' : Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) w = w')
+    (hw : ⁅P, P'⁆ = P₀ + innerDerivation R w) (hwQ : ⁅Q, Q'⁆ = Q₀ + innerDerivation S w') :
+    Functor.isoWhiskerLeft (moduleCatBaseChange Λ g)
+        (mixedRestrictionIsoOfLieEq (e := e') (f := f') (by rw [← hge, ← map_mul, he, map_zero])
+          (by rw [← hgf, ← map_mul, hf, map_zero]) w' hwQ) ≪≫
+        moduleCatBaseChangeCompMixed g he hf hge hgf hP hP' =
+      moduleCatBaseChangeCompFirstOrder g (by rw [mul_mul_mul_comm, he, zero_mul])
+          (by rw [map_mul, hge, hgf]) hP₀ ≪≫
+        Functor.isoWhiskerRight (mixedRestrictionIsoOfLieEq he hf w hw)
+          (moduleCatBaseChange Λ g) := by
+  rw [mixedRestrictionIsoOfLieEq_def, mixedRestrictionIsoOfLieEq_def, Functor.isoWhiskerLeft_trans,
+    Iso.trans_assoc, mixedRestrictionIso_trans_moduleCatBaseChangeCompMixed, ← Iso.trans_assoc,
+    firstOrderRestrictionInnerIso_trans_moduleCatBaseChangeCompFirstOrder (hP := hP₀) (hb' := hw'),
+    Iso.trans_assoc, ← Functor.isoWhiskerRight_trans]
+
 section Twist
 
 open MonoidalCategory MonoidalLeftAction Functor.LaxLeftLinear
@@ -346,6 +380,67 @@ theorem isLeftLinear_moduleCatBaseChangeCompFirstOrder_hom
   exact (congrArg ((moduleCatBaseChange Λ g).map (μₗ (ModuleCat.restrictScalars.{u}
     (firstOrderAlgEquiv e he P).toRingHom) c M)).hom
       ((congrArg (μₗ (moduleCatBaseChange Λ g) c _).hom h₄).trans h₅)).trans h₆
+
+/-- **The base-change comparison of mixed restrictions is equivariant.** Let a monoid `H` act on
+`R ⊗[k] Λ` and `S ⊗[k] Λ` compatibly with `g`, and let the inner corrections `b` of `P` and `c` of
+`P'` over `R`, and `b'` of `Q` and `c'` of `Q'` over `S`, be compatible with `g`. Then the
+comparison is compatible with the equivariant structures on base change and on the mixed
+restrictions. -/
+theorem isLeftLinear_moduleCatBaseChangeCompMixed_hom {c : H → R ⊗[k] Λ} {c' : H → S ⊗[k] Λ}
+    (hc : IsInnerCorrection aR P' c) (hc' : IsInnerCorrection aS Q' c')
+    (hbb' : ∀ h, Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (b h) = b' h)
+    (hcc' : ∀ h, Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (c h) = c' h) :
+    letI := aR.restrictScalarsMonoidalLeftAction.{u}
+    letI := aS.restrictScalarsMonoidalLeftAction.{u}
+    letI := moduleCatBaseChangeLeftLinear hR hS hg
+    letI := leftLinearMixedRestriction.{u} he hf hR hb hc
+    letI := leftLinearMixedRestriction.{u} (e := e') (f := f')
+      (by rw [← hge, ← map_mul, he, map_zero]) (by rw [← hgf, ← map_mul, hf, map_zero]) hS hb' hc'
+    NatTrans.IsLeftLinear (moduleCatBaseChangeCompMixed g he hf hge hgf hP hP').hom
+      (Discrete H) := by
+  have he' : e' * e' = 0 := by rw [← hge, ← map_mul, he, map_zero]
+  have hf' : f' * f' = 0 := by rw [← hgf, ← map_mul, hf, map_zero]
+  have hef : e * f * (e * f) = 0 := by rw [mul_mul_mul_comm, he, zero_mul]
+  have hef' : e' * f' * (e' * f') = 0 := by rw [mul_mul_mul_comm, he', zero_mul]
+  let := aR.restrictScalarsMonoidalLeftAction.{u}
+  let := aS.restrictScalarsMonoidalLeftAction.{u}
+  let := moduleCatBaseChangeLeftLinear hR hS hg
+  let := leftLinearMixedRestriction.{u} he hf hR hb hc
+  let := leftLinearMixedRestriction.{u} he' hf' hS hb' hc'
+  let := leftLinearRestrictScalarsFirstOrder.{u} hef hR (hb.lie hc)
+  let := leftLinearRestrictScalarsFirstOrder.{u} hef' hS (hb'.lie hc')
+  have := isLeftLinear_mixedRestrictionIso_hom.{u} he hf hR hb hc
+  have := isLeftLinear_mixedRestrictionIso_hom.{u} he' hf' hS hb' hc'
+  have := isLeftLinear_moduleCatBaseChangeCompFirstOrder_hom g hef
+    (show g.hom (e * f) = e' * f' by rw [map_mul, hge, hgf]) (map_lie_apply hP hP') hR hS hg
+    (hb.lie hc) (hb'.lie hc') fun h ↦ by
+      simp only [Ring.lie_def, map_add, map_sub, map_mul, hP, hP', hbb', hcc']
+  rw [moduleCatBaseChangeCompMixed, Iso.trans_hom, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
+    Iso.symm_hom, Functor.isoWhiskerRight_hom]
+  infer_instance
+
+variable {g} in
+include hgf in
+/-- **Infinitesimal inner twists are compatible with base change.** Let `c` act on `R ⊗[k] Λ` by
+`1 + f • ad y` and on `S ⊗[k] Λ` by `1 + f' • ad y'`, where `f'` and `y'` are the images of `f` and
+`y`. The isomorphism `T_c (S ⊗[R] M) ≅ S ⊗[R] M` is the composite of the lineator
+`T_c (S ⊗[R] M) ⟶ S ⊗[R] T_c M` with the base change of the isomorphism `T_c M ≅ M`. -/
+theorem moduleCatBaseChangeLeftLinear_μₗ_comp_firstOrderTwistIso (hf' : f' * f' = 0)
+    {c : Discrete H} {y : R ⊗[k] Λ} {y' : S ⊗[k] Λ}
+    (hy : ∀ x, aR c.as x = firstOrderAlgEquiv f hf (innerDerivation R y) x)
+    (hy' : ∀ x, aS c.as x = firstOrderAlgEquiv f' hf' (innerDerivation S y') x)
+    (hyy' : Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) y = y')
+    (M : ModuleCat.{u} (R ⊗[k] Λ)) :
+    letI := aR.restrictScalarsMonoidalLeftAction.{u}
+    letI := aS.restrictScalarsMonoidalLeftAction.{u}
+    letI := moduleCatBaseChangeLeftLinear hR hS hg
+    μₗ (moduleCatBaseChange Λ g) c M ≫
+        (moduleCatBaseChange Λ g).map ((firstOrderTwistIso hf aR c y hy).hom.app M) =
+      (firstOrderTwistIso hf' aS c y' hy').hom.app ((moduleCatBaseChange Λ g).obj M) := by
+  rw [firstOrderTwistIso_def, firstOrderTwistIso_def]
+  exact moduleCatBaseChangeLeftLinear_μₗ_comp_twistIsoOfUnit hR hS hg _ _ (by
+    rw [val_oneAddSmulUnit, val_oneAddSmulUnit, map_add, map_one,
+      Algebra.TensorProduct.map_apply_smul, hgf, hyy']) M
 
 end Twist
 

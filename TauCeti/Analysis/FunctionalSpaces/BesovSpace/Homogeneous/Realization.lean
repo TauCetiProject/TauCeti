@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 import TauCeti.Analysis.Distribution.Support
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.ChangeOfBump
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Data.ENNReal.Finrank
 
@@ -122,6 +123,39 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 theorem realizationCondition_one_two_two (hd : 2 < Module.finrank ℝ E) :
     RealizationCondition E 1 2 2 :=
   .inl (TauCeti.one_lt_finrank_mul_inv_toReal_two hd)
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- For `r ∈ [0, ∞]` and `0 < a < ∞` the order `n / 2 - n / r - 1 / a`, the scaling-critical
+regularity of a Strichartz pair `(a, r)`, is below `n / 2`, so the classes of
+`\dot B^{n / 2 - n / r - 1 / a}_{2,q}` are realised in `𝓢'_h` for every `q`. -/
+theorem realizationCondition_sub_sub_inv_two {r : ℝ≥0∞} {a : NNReal} (ha : a ≠ 0) :
+    RealizationCondition E ((Module.finrank ℝ E : ℝ) / 2 -
+      Module.finrank ℝ E * (r⁻¹).toReal - (a : ℝ)⁻¹) 2 q := by
+  have ha' : 0 < (a : ℝ)⁻¹ := inv_pos.2 (by exact_mod_cast pos_iff_ne_zero.2 ha)
+  have h : 0 ≤ (Module.finrank ℝ E : ℝ) * (r⁻¹).toReal := by positivity
+  refine .inl ?_
+  rw [ENNReal.toReal_ofNat, ← div_eq_mul_inv]
+  linarith
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- For `r ∈ [0, ∞]` the order `n / 2 - n / r` is at most `n / 2`, so the classes of
+`\dot B^{n / 2 - n / r}_{2,1}` are realised in `𝓢'_h`. -/
+theorem realizationCondition_sub_two_one {r : ℝ≥0∞} :
+    RealizationCondition E ((Module.finrank ℝ E : ℝ) / 2 -
+      Module.finrank ℝ E * (r⁻¹).toReal) 2 1 :=
+  realizationCondition_two_of_le (sub_le_self _ (by positivity)) le_rfl
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- In positive dimension and for `0 < r < ∞` the order `n / 2 - n / r` is below `n / 2`, so the
+classes of `\dot B^{n / 2 - n / r}_{2,q}` are realised in `𝓢'_h` for every `q`. -/
+theorem realizationCondition_sub_two [Nontrivial E] {r : ℝ≥0∞} (hr0 : r ≠ 0) (hr : r ≠ ∞) :
+    RealizationCondition E ((Module.finrank ℝ E : ℝ) / 2 -
+      Module.finrank ℝ E * (r⁻¹).toReal) 2 q := by
+  have hn : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos
+  have h := mul_pos hn (ENNReal.toReal_pos (ENNReal.inv_ne_zero.2 hr) (ENNReal.inv_ne_top.2 hr0))
+  refine .inl ?_
+  rw [ENNReal.toReal_ofNat, ← div_eq_mul_inv]
+  linarith
 
 /-- The representative in `𝓢'_h` of an element of `\dot B^s_{p,q}`, used to build
 `TauCeti.HomogeneousBesovSpace.realization`. -/

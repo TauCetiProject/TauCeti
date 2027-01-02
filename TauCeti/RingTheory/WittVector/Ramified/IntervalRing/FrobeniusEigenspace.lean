@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
+public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 
 import TauCeti.Algebra.Order.Archimedean.Basic
-import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
+import TauCeti.Analysis.Normed.Group.Bounded
+import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
+import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
 # Eigenspaces of the Frobenius on relative period annuli
@@ -31,6 +34,11 @@ For `a = π` the eigenspace is determined in
 
 ## Main results
 
+* `TauCeti.RamifiedWittVector.mem_frobeniusEigenspace_iff_boundaryFrobenius_eq`: the equation of
+  the eigenspace on the fundamental annulus with exponents in `[r, q r]`, in terms of the two
+  boundary maps.
+* `RamifiedWittVector.norm_intervalRingFrobenius_sub_algebraMap_mul_intervalRingRestrict_le`: an
+  element close to an eigenvector almost satisfies the equation of the eigenspace.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_mem_frobeniusEigenspace`,
   `TauCeti.RamifiedWittVector.intervalRingMap_mem_frobeniusEigenspace`: restriction and maps of
   coefficient algebras preserve eigenvectors.
@@ -40,6 +48,9 @@ For `a = π` the eigenspace is determined in
   attains its norm on the inner boundary circle.
 * `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`: eigenvectors extend
   uniquely to larger annuli.
+* `TauCeti.RamifiedWittVector.eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq`: a family of
+  functions on all annuli with `φ(b) = a b`, for `a` in the maximal ideal of `O`, vanishes if it is
+  bounded independently of the annulus.
 
 ## References
 
@@ -101,6 +112,42 @@ theorem mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_le hrs)]} :
   simp only [LinearMap.comp_apply, LinearMap.smul_apply, AlgHom.toLinearMap_apply,
     AlgHom.restrictScalars_apply, Algebra.smul_def]
 
+/-- On the fundamental annulus with exponents in `[r, q r]`, the eigenspace is defined by the
+equation `φ(b) = a ρ(b)` between the two maps `TauCeti.RamifiedWittVector.boundaryFrobenius` and
+`TauCeti.RamifiedWittVector.boundaryRestrict` to the functions on the boundary circle. -/
+theorem mem_frobeniusEigenspace_iff_boundaryFrobenius_eq {a : O} {b : B[hr, q*hr]} :
+    b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a ↔
+      boundaryFrobenius hpow hπ hc hr b = algebraMap O _ a * boundaryRestrict hpow hπ hc hr b := by
+  rw [mem_frobeniusEigenspace, boundaryFrobenius_apply, boundaryRestrict_apply]
+
+/-- **An element close to an eigenvector is almost an eigenvector**: if `φ(b) = a b` on the annulus
+with exponents in `[r, s]`, then the norm of `φ(g) - a g` on this annulus is at most the distance of
+`g` and `b`. -/
+theorem norm_intervalRingFrobenius_sub_algebraMap_mul_intervalRingRestrict_le {a : O}
+    {b : B[hr, q*(hr.trans_le hrs)]} (hb : b ∈ frobeniusEigenspace hpow hπ hc hr hrs a)
+    (g : B[hr, q*(hr.trans_le hrs)]) :
+    ‖intervalRingFrobenius hpow hπ hc hr (hr.trans_le hrs)
+        (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) (mono hrs) le_rfl g) -
+      algebraMap O _ a *
+        intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) g‖ ≤ ‖g - b‖ := by
+  rw [← sub_sub_sub_cancel_right _ _ (algebraMap O _ a *
+    intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) b), ← mul_sub, ← map_sub]
+  nth_rw 1 [← mem_frobeniusEigenspace.1 hb]
+  rw [← map_sub, ← map_sub]
+  refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)
+  · exact (norm_intervalRingFrobenius _).trans_le (norm_intervalRingRestrict_le ..)
+  · exact (norm_mul_le_of_le (norm_algebraMap_intervalRing_le_one a)
+      (norm_intervalRingRestrict_le ..)).trans_eq (one_mul _)
+
+/-- An element close to an eigenvector is almost an eigenvector, on the fundamental annulus: if
+`φ(b) = a ρ(b)`, then the norm of `φ(g) - a ρ(g)` is at most the distance of `g` and `b`. -/
+theorem norm_boundaryFrobenius_sub_algebraMap_mul_boundaryRestrict_le {a : O} {b : B[hr, q*hr]}
+    (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a) (g : B[hr, q*hr]) :
+    ‖boundaryFrobenius hpow hπ hc hr g - algebraMap O _ a * boundaryRestrict hpow hπ hc hr g‖ ≤
+      ‖g - b‖ := by
+  simpa only [boundaryFrobenius_apply, boundaryRestrict_apply] using
+    norm_intervalRingFrobenius_sub_algebraMap_mul_intervalRingRestrict_le hb g
+
 /-- The function `1` is an eigenvector of the Frobenius for the eigenvalue `1`. -/
 @[simp]
 theorem one_mem_frobeniusEigenspace_one : 1 ∈ frobeniusEigenspace hpow hπ hc hr hrs 1 := by
@@ -148,7 +195,7 @@ private theorem norm_boundaryRestrict_of_mem_frobeniusEigenspace {a : O} {b : B[
     (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a) :
     ‖boundaryRestrict hpow hπ hc hr b‖ = ‖b‖ := by
   rw [norm_eq_max_norm_boundaryRestrict_norm_boundaryFrobenius b, eq_comm, max_eq_left]
-  rw [boundaryFrobenius_apply, mem_frobeniusEigenspace.1 hb, ← boundaryRestrict_apply]
+  rw [mem_frobeniusEigenspace_iff_boundaryFrobenius_eq.1 hb]
   exact (norm_mul_le _ _).trans
     (mul_le_of_le_one_left (norm_nonneg _) (norm_algebraMap_intervalRing_le_one a))
 
@@ -313,5 +360,32 @@ theorem bijOn_intervalRingRestrict_frobeniusEigenspace (a : O) {r' s' : ℝ} (h�
     obtain ⟨b₂, hb₂, rfl⟩ := exists_extend_left_of_le_pow (hrs := hrs) ha m h₁ hm.le
       (h₁₂.trans h₂) hb₁
     exact ⟨b₂, hb₂, (intervalRingRestrict_intervalRingRestrict ..).symm⟩
+
+/-- **Bounded eigenvectors of the Frobenius for eigenvalues in the maximal ideal vanish.** Let `a`
+be in the maximal ideal of `O`, for example `a = π`. Let `b_[r,s]` be a family of functions on the
+annuli with exponents in `[r, s]`, for all `r, s > 0`, such that `φ(b_[q r,q s]) = a b_[r,s]`. If
+the norms of all `b_[r,s]` have a common bound, then the functions are zero. -/
+theorem eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq {a : O} (ha : a ∈ maximalIdeal O)
+    {b : ∀ {r s : ℝ} (hr : 0 < r) (hs : 0 < s), B[hr, hs]} {C : ℝ}
+    (hle : ∀ {r s : ℝ} (hr : 0 < r) (hs : 0 < s), ‖b hr hs‖ ≤ C)
+    (hφ : ∀ {r s : ℝ} (hr : 0 < r) (hs : 0 < s),
+      intervalRingFrobenius hpow hπ hc hr hs (b (q*hr) (q*hs)) = algebraMap O _ a * b hr hs)
+    (hr : 0 < r) (hs : 0 < s) : b hr hs = 0 := by
+  have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
+  -- As `φ` is isometric, the norm of `b_[q r,q s]` is at most `c` times that of `b_[r,s]`.
+  refine eq_zero_of_forall_exists_norm_le_mul hc.2
+    (d := fun p : {p : ℝ × ℝ // 0 < p.1 ∧ 0 < p.2} ↦ b p.property.1 p.property.2)
+    (fun p ↦ hle _ _) (fun ⟨⟨r, s⟩, hr, hs⟩ ↦ ?_) ⟨(r, s), hr, hs⟩
+  obtain ⟨r, rfl⟩ : ∃ r', q * r' = r := ⟨r / q, mul_div_cancel₀ r hq.ne'⟩
+  obtain ⟨s, rfl⟩ : ∃ s', q * s' = s := ⟨s / q, mul_div_cancel₀ s hq.ne'⟩
+  have hr' := pos_of_mul_pos_right hr hq.le
+  have hs' := pos_of_mul_pos_right hs hq.le
+  obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton.1
+    ((Fact.out : maximalIdeal O = Ideal.span {π}) ▸ ha)
+  refine ⟨⟨(r, s), hr', hs'⟩, ?_⟩
+  rw [← norm_intervalRingFrobenius (hr := hr') (hs := hs'), hφ, map_mul, mul_assoc,
+    norm_algebraMap_self_mul_intervalRing]
+  exact mul_le_mul_of_nonneg_left (norm_mul_le_of_norm_le_one_left
+    (norm_algebraMap_intervalRing_le_one a) _) hc.1.le
 
 end TauCeti.RamifiedWittVector

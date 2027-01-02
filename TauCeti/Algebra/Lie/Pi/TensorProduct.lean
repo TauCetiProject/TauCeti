@@ -78,11 +78,7 @@ theorem piTensorProduct_single (i : ι) (x : L i) :
 @[simp high] theorem piTensorProduct_single_tprod (i : ι) (x : L i) (v : ∀ i, V i) :
     piTensorProduct R L V (Pi.single i x) (PiTensorProduct.tprod R v) =
       PiTensorProduct.tprod R (Function.update v i ⁅x, v i⁆) := by
-  rw [piTensorProduct_single, PiTensorProduct.map_tprod]
-  refine congrArg _ (funext fun j ↦ ?_)
-  simpa only [LinearMap.id_apply, LieModule.toEnd_apply_apply] using
-    Function.apply_update (fun k (e : Module.End R (V k)) ↦ e (v k))
-      (fun _ ↦ LinearMap.id) i (toEnd R (L i) (V i) x) j
+  rw [piTensorProduct_single, map_update_tprod, LieModule.toEnd_apply_apply]
 
 variable {L V} {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module R (W i)]
   [∀ i, LieRingModule (L i) (W i)] [∀ i, LieModule R (L i) (W i)]

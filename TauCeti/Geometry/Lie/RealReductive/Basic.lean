@@ -9,8 +9,10 @@ public import TauCeti.Geometry.Lie.RealReductive.Model
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Algebra.Lie.Reductive.Basic
+import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.Geometry.Lie.Basic
+import Mathlib.Analysis.Matrix.Hermitian
 
 /-!
 # Cartan involutions of Lie groups and real reductive groups
@@ -28,15 +30,19 @@ The other properties of a Cartan involution follow from these:
   automorphism of its model (`TauCeti.Lie.CartanInvolution.coe_θ`);
 * its fixed subgroup `K` (`TauCeti.Lie.CartanInvolution.fixedSubgroup`) is `π⁻¹(H ∩ O(N))`, a
   maximal compact subgroup of `G`
-  (`TauCeti.Lie.CartanInvolution.maximal_isCompact_fixedSubgroup`), and its identity component
-  contains `exp X` for `X ∈ 𝔨`
+  (`TauCeti.Lie.CartanInvolution.maximal_isCompact_fixedSubgroup`), it meets every connected
+  component of `G`
+  (`TauCeti.Lie.CartanInvolution.connectedComponentOfOne_sup_fixedSubgroup_eq_top`), and its
+  identity component contains `exp X` for `X ∈ 𝔨`
   (`TauCeti.Lie.CartanInvolution.lieExp_mem_ambientConnectedComponentOfOne`);
 * its differential `dθ` (`TauCeti.Lie.CartanInvolution.differential`) is a reductive Cartan
   involution of the Lie algebra
   (`TauCeti.Lie.CartanInvolution.isReductiveCartanInvolution_differential`), so the Lie algebra of
   `G` is the direct sum of its centre and a semisimple derived algebra
   (`TauCeti.Lie.CartanInvolution.isCompl_center_derivedSeries`,
-  `TauCeti.Lie.CartanInvolution.isSemisimple_derivedSeries`).
+  `TauCeti.Lie.CartanInvolution.isSemisimple_derivedSeries`). An abelian subspace of
+  `𝔭 = ker (dθ + 1)` acts diagonally in some basis of the matrix model
+  (`TauCeti.Lie.CartanInvolution.exists_basis_lieHom_mulVec_eq_smul`).
 
 The splitting of the Lie algebra holds because the Lie algebra of `H` is closed under
 transposition. A datum is determined by its model (`TauCeti.Lie.CartanInvolution.ext`), and every
@@ -66,6 +72,8 @@ public section
 noncomputable section
 
 open scoped ContDiff Manifold
+
+attribute [local instance 100] LieRing.ofAssociativeRing
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
@@ -162,6 +170,10 @@ theorem isCompact_fixedSubgroup : IsCompact (D.fixedSubgroup : Set G) := by
   rw [fixedSubgroup_eq_compactSubgroup]
   exact D.model.isCompact_compactSubgroup
 
+/-- The fixed subgroup of a Cartan involution is a compact space. -/
+instance compactSpace_fixedSubgroup : CompactSpace D.fixedSubgroup :=
+  isCompact_iff_compactSpace.1 D.isCompact_fixedSubgroup
+
 /-- The fixed subgroup of a Cartan involution is closed. -/
 theorem isClosed_fixedSubgroup : IsClosed (D.fixedSubgroup : Set G) :=
   have := I.t2Space_of_lieGroup (G := G) ∞
@@ -173,6 +185,18 @@ theorem maximal_isCompact_fixedSubgroup :
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   rw [fixedSubgroup_eq_compactSubgroup]
   exact D.model.maximal_isCompact_compactSubgroup
+
+/-- **The fixed subgroup `K` of a Cartan involution meets every connected component of `G`**: the
+identity component and `K` generate `G`. -/
+theorem connectedComponentOfOne_sup_fixedSubgroup_eq_top [IsTopologicalGroup G] :
+    Subgroup.connectedComponentOfOne G ⊔ D.fixedSubgroup = ⊤ := by
+  -- In the Cartan decomposition of the model, the second factor lies in the identity component.
+  refine eq_top_iff.2 fun g _ ↦ ?_
+  obtain ⟨⟨k, X⟩, rfl⟩ := D.model.cartanHomeomorph.surjective g
+  rw [FiniteCartanMatrixModel.cartanHomeomorph_apply, fixedSubgroup_eq_compactSubgroup]
+  refine mul_mem (Subgroup.mem_sup_right k.property) (Subgroup.mem_sup_left ?_)
+  rw [Subgroup.mem_connectedComponentOfOne_iff, ← D.model.coverExp_zero]
+  exact D.model.continuous_coverExp.mapsTo_connectedComponent 0 (by simp)
 
 /-! ### The datum of a model -/
 
@@ -303,6 +327,29 @@ theorem isSemisimple_derivedSeries :
 theorem mem_cartanP_differential_iff_isSelfAdjoint {X : LeftInvariantDerivation I G} :
     X ∈ D.differential.cartanP ↔ IsSelfAdjoint (D.model.lieHom I X) :=
   FiniteCartanMatrixModel.mem_cartanP_lieEquiv_iff_isSelfAdjoint D.map_θ
+
+variable {D} in
+/-- **An abelian subspace of `𝔭` is diagonalisable** in the matrix model: its elements are commuting
+symmetric matrices, so they have a common basis of eigenvectors. -/
+theorem exists_basis_lieHom_mulVec_eq_smul {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
+    (h𝔞 : 𝔞 ≤ D.differential.cartanP) (hab : ∀ X ∈ 𝔞, ∀ Y ∈ 𝔞, ⁅X, Y⁆ = 0) :
+    ∃ (c : Module.Basis (Fin D.model.N) ℝ (Fin D.model.N → ℝ)) (χ : Fin D.model.N → 𝔞 → ℝ),
+      ∀ (X : 𝔞) i, (D.model.lieHom I X).mulVec (c i) = χ i X • c i := by
+  have hS (X : 𝔞) : (Matrix.toEuclideanLin (D.model.lieHom I X)).IsSymmetric :=
+    Matrix.isSymmetric_toEuclideanLin_iff.2
+      (D.mem_cartanP_differential_iff_isSelfAdjoint.1 (h𝔞 X.property))
+  have hC : Pairwise (Function.onFun Commute fun X : 𝔞 ↦
+      Matrix.toEuclideanLin (D.model.lieHom I (X : LeftInvariantDerivation I G))) := by
+    intro X Y _
+    have h : Commute (D.model.lieHom I X) (D.model.lieHom I Y) := by
+      rw [commute_iff_lie_eq, ← LieHom.map_lie, hab X X.property Y Y.property, map_zero]
+    simp only [Function.onFun, commute_iff_eq, Module.End.mul_eq_comp, ← Matrix.toLpLin_mul_same,
+      h.eq]
+  obtain ⟨b, μ, hb⟩ :=
+    LinearMap.IsSymmetric.exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute
+      (κ := Fin D.model.N) hS hC (by simp)
+  refine ⟨b.toBasis.map (WithLp.linearEquiv 2 ℝ _), fun i X ↦ μ X i, fun X i ↦ ?_⟩
+  simpa using congr(WithLp.linearEquiv 2 ℝ _ $(hb X i))
 
 end CartanInvolution
 

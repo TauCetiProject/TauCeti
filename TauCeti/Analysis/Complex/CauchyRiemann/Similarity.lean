@@ -44,22 +44,26 @@ invertible complex-linear maps and `σ` holomorphic
 factorization in the sense of `TauCeti.HasSimilarityFactorizationAt` at every point of `Ω`
 (`TauCeti.hasSimilarityFactorizationAt_of_hasWeakConjWirtingerDerivOn`), so it inherits the zero
 structure of a holomorphic map: unique continuation from a zero of infinite order
-(`TauCeti.eqOn_zero_of_hasWeakConjWirtingerDerivOn_of_forall_isBigO`) and isolated zeros
-(`TauCeti.setOf_ne_zero_mem_codiscreteWithin_of_hasWeakConjWirtingerDerivOn`). Some
+(`TauCeti.eqOn_zero_of_hasWeakConjWirtingerDerivOn_of_forall_isBigO`) and, for a solution that is
+not identically zero, isolated zeros
+(`TauCeti.setOf_ne_zero_mem_codiscreteWithin_of_hasWeakConjWirtingerDerivOn`), both for connected
+`Ω`. Some
 integrability of `C` is needed: `TauCeti.Analysis.Complex.Wirtinger.Similarity.Examples` has a
 smooth solution vanishing to infinite order, and nowhere else, whose coefficient is locally `Lᵖ`
 for no `p ≥ 1`.
 
 Classical solutions, of class `C¹` with a measurable, locally bounded coefficient, are the special
-case `p = ∞` (`TauCeti.exists_similarity_of_contDiffOn` and its consequences). A `C¹` map
-satisfying only the differential inequality `‖∂ₛη + i ∂ₜη‖ ≤ M ‖η‖`, with `M` locally bounded
-above, is such a solution for a rank-one coefficient, and so factors too
+case `p = ∞` (`TauCeti.exists_similarity_of_contDiffOn` and its consequences). A `C¹` map into a
+finite-dimensional complex inner product space satisfying only the differential inequality
+`‖∂ₛη + i ∂ₜη‖ ≤ M ‖η‖`, with `M` locally bounded above, is such a solution for a rank-one
+coefficient, and so factors too
 (`TauCeti.hasSimilarityFactorizationAt_of_norm_le`).
 
 A scalar function need not be given with its equation: a `C¹` function `f : ℂ → ℂ` with
-`‖\bar∂ f‖ ≤ K ‖f‖` for a locally bounded `K` solves `\bar∂ f = a f` for the bounded coefficient
-`a = \bar∂ f / f`, extended by `0` at the zeros of `f`, so its zeros are isolated as well unless it
-vanishes identically (`TauCeti.setOf_ne_zero_mem_codiscreteWithin_of_norm_conjWirtingerDeriv_le`).
+`‖\bar∂ f‖ ≤ K ‖f‖` for a locally bounded `K` solves `\bar∂ f = a f` for the locally bounded
+coefficient `a = \bar∂ f / f`, extended by `0` at the zeros of `f`, so on a connected open set its
+zeros are isolated as well unless it vanishes identically there
+(`TauCeti.setOf_ne_zero_mem_codiscreteWithin_of_norm_conjWirtingerDeriv_le`).
 
 The coefficient `C` need not commute with `i`, and a solution is in general not holomorphic.
 The proof follows Carleman's argument as presented by McDuff and Salamon, after transporting the
@@ -67,12 +71,14 @@ equation along a complex-linear equivalence of `V` with a Euclidean space, whose
 used only in the next step. First the real-linear term `C ξ` is absorbed into a complex-linear
 coefficient depending on `ξ`: the rank-one map `D w = ‖ξ‖⁻² ⟪ξ, w⟫ C ξ`
 (`TauCeti.rankOneDivNormSq`) is complex-linear, satisfies `D ξ = C ξ` and `‖D‖ ≤ ‖C‖`, and is
-merely measurable, since it jumps at the zeros of `ξ`. Then the Cauchy integral equation
+in general merely measurable, even for continuous `C`, since it can jump at the zeros of `ξ`. Then
+the Cauchy integral equation
 `Ψ = 1 + T (½ Ψ D)`, for the Cauchy transform `T` inverting `bar∂`, is solved on a small closed
 disc by the contraction mapping theorem in the continuous maps on the disc. For `p > 2` the
 Cauchy transform maps `Lᵖ` data on a disc to continuous maps, with a sup bound by the `Lᵖ` norm
-(`TauCeti.norm_cauchyTransform_le`, `TauCeti.continuous_cauchyTransform_of_memLp`), and the `Lᵖ`
-norm of `C` on a disc tends to `0` with its radius, which makes the map a contraction. Its
+(`TauCeti.norm_cauchyTransform_le`, `TauCeti.continuous_cauchyTransform_of_memLp`). For finite `p`
+the `Lᵖ` norm of `C` on a disc tends to `0` with its radius, which makes the map a contraction; for
+`p = ∞` this can fail, and the proof first replaces `p` by the finite exponent `min p 3 > 2`. The
 solution `Ψ` is continuous, close to `1` and hence invertible, and has weak derivative
 `bar∂Ψ = ½ Ψ D`. The Leibniz rule for `bar∂` (`TauCeti.HasWeakConjWirtingerDerivOn.clm_apply`)
 then gives `bar∂ (Ψ ξ) = Ψ (bar∂ξ + ½ D ξ) = Ψ (bar∂ξ + ½ C ξ) = 0` weakly, so `σ = Ψ ξ` is
@@ -84,7 +90,7 @@ holomorphic by Weyl's lemma, and `ξ = Ψ⁻¹ σ`. For finite `p` the Calderón
 
 * `TauCeti.exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp`: the Cauchy integral
   equation `g = ½ (1 + T g) D` on a closed disc, for a coefficient `D` that is `Lᵖ` on the disc
-  with small norm.
+  with small norm, `p > 2`.
 * `TauCeti.exists_similarity_of_hasWeakConjWirtingerDerivOn`: the local factorization `ξ = Φ σ`
   on a disc, for continuous weak solutions with locally `Lᵖ` coefficient, `p > 2`.
 * `TauCeti.exists_similarity_of_hasWeakConjWirtingerDerivOn_of_ne_top`: for finite `p`, the factor
@@ -92,7 +98,7 @@ holomorphic by Weyl's lemma, and `ξ = Ψ⁻¹ σ`. For finite `p` the Calderón
 * `TauCeti.hasSimilarityFactorizationAt_of_hasWeakConjWirtingerDerivOn`: the factorization in the
   form consumed by `TauCeti.Analysis.Complex.CauchyRiemann.UniqueContinuation`.
 * `TauCeti.eqOn_zero_of_hasWeakConjWirtingerDerivOn_of_forall_isBigO`: unique continuation from a
-  zero of infinite order.
+  zero of infinite order on a connected open set.
 * `TauCeti.setOf_ne_zero_mem_codiscreteWithin_of_hasWeakConjWirtingerDerivOn`: a solution that is
   not identically zero on a connected open set has isolated zeros.
 * `TauCeti.exists_analyticOrderAt_eq_of_hasWeakConjWirtingerDerivOn`: each zero of such a
@@ -101,7 +107,8 @@ holomorphic by Weyl's lemma, and `ξ = Ψ⁻¹ σ`. For finite `p` the Calderón
   `TauCeti.eqOn_zero_of_contDiffOn_of_forall_isBigO` and
   `TauCeti.setOf_ne_zero_mem_codiscreteWithin_of_contDiffOn`: the same for classical solutions.
 * `TauCeti.hasSimilarityFactorizationAt_of_norm_le`: the factorization for a classical solution
-  of the differential inequality `‖∂ₛη + i ∂ₜη‖ ≤ M ‖η‖` with `M` locally bounded above.
+  of the differential inequality `‖∂ₛη + i ∂ₜη‖ ≤ M ‖η‖` with `M` locally bounded above and values
+  in a finite-dimensional complex inner product space.
 * `TauCeti.setOf_ne_zero_mem_codiscreteWithin_of_norm_conjWirtingerDeriv_le`: isolated zeros of a
   scalar `C¹` function satisfying `‖\bar∂ f‖ ≤ K ‖f‖` that is not identically zero on a connected
   open set.
@@ -236,16 +243,16 @@ private theorem norm_cauchyTransform_cauchySource_le {D : ℂ → E →L[ℂ] E}
 
 /-- The Cauchy transform of the source `½ Ψ D` is linear in `Ψ`. -/
 private theorem cauchyTransform_cauchySource_sub {D : ℂ → E →L[ℂ] E} {c : ℂ} {r : ℝ}
-    {p q : ℝ≥0∞} [p.HolderConjugate q] (hq : q < 2)
+    {p : ℝ≥0∞} (hp : 2 < p)
     (hD : MemLp D p (volume.restrict (closedBall c r))) (Ψ Ψ' : C(closedBall c r, E →L[ℂ] E)) :
     cauchyTransform (cauchySource D Ψ) - cauchyTransform (cauchySource D Ψ') =
       cauchyTransform (cauchySource D (Ψ - Ψ')) := by
-  rw [cauchySource_sub, cauchyTransform_sub_of_memLp hq (memLp_cauchySource hD Ψ).1
+  rw [cauchySource_sub, cauchyTransform_sub_of_memLp hp (memLp_cauchySource hD Ψ).1
     (support_cauchySource_subset D Ψ) (memLp_cauchySource hD Ψ').1
     (support_cauchySource_subset D Ψ')]
 
-/-- **The Cauchy integral equation of the similarity principle.** Let `p` be conjugate to some
-`q < 2`, so `p > 2`, and let `K` bound the Cauchy transform on the closed disc of radius `r`
+/-- **The Cauchy integral equation of the similarity principle.** Let `E` be a complex Banach
+space, let `p > 2`, and let `K ≥ 0` bound the Cauchy transform, on the closed disc of radius `r`
 about `c` of data supported in it, by `K` times their `Lᵖ` norm. If a measurable field `D` of
 complex-linear maps has `K ‖D‖_p ≤ 1/2` on the disc, there is `g ∈ Lᵖ`, vanishing off the disc,
 whose Cauchy transform is continuous and satisfies `g = ½ (1 + T g) D` on the disc, with
@@ -253,8 +260,7 @@ whose Cauchy transform is continuous and satisfies `g = ½ (1 + T g) D` on the d
 `bar∂Ψ = ½ Ψ D`. It is the fixed point of the contraction `Ψ ↦ 1 + T (½ Ψ D)` of the continuous
 maps on the disc. -/
 theorem exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp [CompleteSpace E]
-    {D : ℂ → E →L[ℂ] E} {c : ℂ} {r K : ℝ} {p q : ℝ≥0∞} [p.HolderConjugate q] (hq : q < 2)
-    (hK : 0 ≤ K)
+    {D : ℂ → E →L[ℂ] E} {c : ℂ} {r K : ℝ} {p : ℝ≥0∞} (hp : 2 < p) (hK : 0 ≤ K)
     (hT : ∀ f : ℂ → E →L[ℂ] E, MemLp f p volume → support f ⊆ closedBall c r →
       ∀ w ∈ closedBall c r, ‖cauchyTransform f w‖ ≤ K * (eLpNorm f p volume).toReal)
     (hD : MemLp D p (volume.restrict (closedBall c r)))
@@ -266,7 +272,7 @@ theorem exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp [CompleteSp
   have hTΨ := norm_cauchyTransform_cauchySource_le hK hT hD hKD
   have hcont (Ψ : C(closedBall c r, E →L[ℂ] E)) :
       Continuous (cauchyTransform (cauchySource D Ψ)) :=
-    continuous_cauchyTransform_of_memLp hq (memLp_cauchySource hD Ψ).1
+    continuous_cauchyTransform_of_memLp hp (memLp_cauchySource hD Ψ).1
       (support_cauchySource_subset D Ψ)
   let op (Ψ : C(closedBall c r, E →L[ℂ] E)) : C(closedBall c r, E →L[ℂ] E) :=
     ⟨fun w ↦ 1 + cauchyTransform (cauchySource D Ψ) w,
@@ -276,7 +282,7 @@ theorem exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp [CompleteSp
     rw [Real.coe_toNNReal _ (by norm_num)]
     refine (ContinuousMap.dist_le (by positivity)).2 fun w ↦ ?_
     simp only [op, ContinuousMap.coe_mk, dist_eq_norm, add_sub_add_left_eq_sub, ← Pi.sub_apply,
-      cauchyTransform_cauchySource_sub hq hD]
+      cauchyTransform_cauchySource_sub hp hD]
     rw [dist_eq_norm Ψ Ψ']
     exact hTΨ (Ψ - Ψ') w.property
   set Ψ₀ := ContractingWith.fixedPoint op hop
@@ -298,8 +304,9 @@ theorem exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp [CompleteSp
       _ ≤ 4⁻¹ * (4 / 3) := by gcongr
       _ < 1 := by norm_num
 
-/-- A locally `Lᵖ` complex-linear coefficient has an invertible integrating factor
-`1 + T g` near every point, where `T` is the Cauchy transform. This local version of the
+/-- For finite `p > 2`, a locally `Lᵖ` coefficient with values in the complex-linear endomorphisms
+of a complex Banach space has an invertible integrating factor `1 + T g` near every point of its
+open domain, where `T` is the Cauchy transform. This local version of the
 Cauchy integral equation shrinks the disc until the coefficient has small enough norm. -/
 theorem exists_closedBall_cauchyTransform_eq_of_memLpLoc [CompleteSpace E] {Ω : Opens ℂ}
     {D : ℂ → E →L[ℂ] E} {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ⊤)
@@ -334,7 +341,7 @@ theorem exists_closedBall_cauchyTransform_eq_of_memLpLoc [CompleteSpace E] {Ω :
       (w : ℂ) (hw : w ∈ closedBall z₀ r) :
       ‖cauchyTransform f w‖ ≤ K * (eLpNorm f p volume).toReal :=
     norm_cauchyTransform_le hq hf (hfs.trans hsub) (hsub hw)
-  exact ⟨r, hr, hsubΩ, exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp hq hK hT
+  exact ⟨r, hr, hsubΩ, exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp hp hK hT
     (memLpLoc_iff.1 hD _ hsubΩ (isCompact_closedBall _ _)) hKD⟩
 
 end CauchyEquation

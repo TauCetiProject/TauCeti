@@ -16,7 +16,7 @@ import TauCeti.Algebra.CharP.ZModCast
 import TauCeti.FieldTheory.ArtinSchreier.Basic
 import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.FieldTheory.Kummer.Character
-import TauCeti.GroupTheory.ResiduallyFinite
+import TauCeti.GroupTheory.ResiduallyFinite.Basic
 
 /-!
 # Automorphisms commuting with the Galois group of an intermediate field

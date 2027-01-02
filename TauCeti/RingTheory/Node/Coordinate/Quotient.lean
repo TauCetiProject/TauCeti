@@ -22,6 +22,8 @@ both coordinates is `R ⧸ a`, see `TauCeti.NodeAlgebra.jacobianQuotientEquiv`.
 
 ## Main results
 
+* `TauCeti.NodeAlgebra.coord_dvd_of_dvd_coord_one_sub_mul`: each coordinate is a nonzerodivisor
+  modulo the other one.
 * `TauCeti.NodeAlgebra.quotientCoordEquiv_zero_mk_Z`,
   `TauCeti.NodeAlgebra.quotientCoordEquiv_one_mk_Z`: the values on the normal-form basis.
 -/
@@ -109,6 +111,16 @@ theorem quotientCoordEquiv_symm_C_mk (r : R) :
       Ideal.Quotient.mk _ (algebraMap R (NodeAlgebra R a) r) := by
   simpa only [Polynomial.algebraMap_apply, Ideal.Quotient.algebraMap_eq,
     Ideal.Quotient.mk_algebraMap] using (quotientCoordEquiv a i).symm.commutes r
+
+variable {a i} in
+/-- Each coordinate of the nodal algebra is a nonzerodivisor modulo the other one: modulo the
+coordinate `i`, the other coordinate is the variable of the polynomial ring `(R ⧸ a)[X]`. -/
+theorem coord_dvd_of_dvd_coord_one_sub_mul {c : NodeAlgebra R a}
+    (h : coord a i ∣ coord a (1 - i) * c) : coord a i ∣ c := by
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem,
+    ← EmbeddingLike.map_eq_zero_iff (f := quotientCoordEquiv a i)] at h ⊢
+  rwa [map_mul, map_mul, quotientCoordEquiv_mk_coord_one_sub,
+    isRegular_X.left.mul_left_eq_zero_iff] at h
 
 /-- Modulo `x`, the basis element of weight `n` is `Xⁿ` for `n ≥ 0`, and vanishes for `n < 0`. -/
 @[simp]

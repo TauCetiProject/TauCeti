@@ -49,7 +49,11 @@ form `κ` is the case `Φ = -κ`.
 * `TauCeti.CurrentAlgebra.extendedResidueExtension`: the extended affine algebra `ĝ ⋊ R d`.
 * `TauCeti.CurrentAlgebra.toExtendedResidueExtension` and
   `TauCeti.CurrentAlgebra.degreeElement`: the inclusion of `ĝ` and the adjoined element `d`.
+* `TauCeti.CurrentAlgebra.extendedResidueExtensionProdEquiv`: the coordinates `(x, t) ↦ x + t d`.
 * `TauCeti.CurrentAlgebra.toExtendedEnveloping`: the algebra map `U → U'`.
+* `TauCeti.CurrentAlgebra.constantCurrent`: the Lie algebra morphism `x ↦ x ⊗ 1` from `L` to `U'`,
+  and `TauCeti.CurrentAlgebra.constantCurrentLieRingModule`, the `L`-module structure it gives to
+  every `U'`-module.
 * `TauCeti.CurrentAlgebra.extendedEnvelopingOreEquiv`: the isomorphism `U' ≃ U[X; d]`.
 * `TauCeti.CurrentAlgebra.extendedLevelEnvelopingEquiv`: the level comparison for `U'`.
 
@@ -125,11 +129,50 @@ theorem exists_eq_add_smul_degreeElement (y : E') :
   have h (y : E ⋊⁅ψ⁆ R) : y = inl ψ y.left + y.right • inr ψ 1 := by ext <;> simp
   ⟨_, _, h y⟩
 
+/-- **Linear coordinates on the extended affine algebra**: `(x, t) ↦ x + t d` identifies `ĝ × R`
+with `ĝ' = ĝ ⋊ R d` as an `R`-module. -/
+def extendedResidueExtensionProdEquiv : (E × R) ≃ₗ[R] E' :=
+  (toProdl ψ).symm
+
+@[simp]
+theorem extendedResidueExtensionProdEquiv_apply (p : E × R) :
+    extendedResidueExtensionProdEquiv Φ hΦ hΦs p =
+      toExtendedResidueExtension Φ hΦ hΦs p.1 + p.2 • degreeElement Φ hΦ hΦs :=
+  -- The decomposition `⟨x, t⟩ = inl x + t • inr 1` in the underlying semidirect sum.
+  have h : (toProdl ψ).symm p = inl ψ p.1 + p.2 • inr ψ 1 := by ext <;> simp
+  h
+
+/-- The coordinates of an element `x` of `ĝ` are `(x, 0)`. -/
+@[simp]
+theorem extendedResidueExtensionProdEquiv_symm_toExtendedResidueExtension (x : E) :
+    (extendedResidueExtensionProdEquiv Φ hΦ hΦs).symm (toExtendedResidueExtension Φ hΦ hΦs x) =
+      (x, 0) := by
+  simp [LinearEquiv.symm_apply_eq]
+
+/-- The coordinates of the degree element are `(0, 1)`. -/
+@[simp]
+theorem extendedResidueExtensionProdEquiv_symm_degreeElement :
+    (extendedResidueExtensionProdEquiv Φ hΦ hΦs).symm (degreeElement Φ hΦ hΦs) = (0, 1) := by
+  simp [LinearEquiv.symm_apply_eq]
+
 /-- **The degree element acts by the degree derivation**: `⁅d, x⁆ = t x'` for `x ∈ ĝ`. -/
 theorem lie_degreeElement_toExtendedResidueExtension (x : E) :
     ⁅degreeElement Φ hΦ hΦs, toExtendedResidueExtension Φ hΦ hΦs x⁆ =
       toExtendedResidueExtension Φ hΦ hΦs (δ x) :=
   LieDerivation.lie_inr_lineHom_one_inl δ x
+
+/-- **The bracket of the extended affine algebra in coordinates**:
+`⁅x + s d, y + t d⁆ = ⁅x, y⁆ + s y' - t x'`, where `'` is the degree derivation of `ĝ`. -/
+theorem lie_extendedResidueExtensionProdEquiv (p q : E × R) :
+    ⁅extendedResidueExtensionProdEquiv Φ hΦ hΦs p, extendedResidueExtensionProdEquiv Φ hΦ hΦs q⁆ =
+      extendedResidueExtensionProdEquiv Φ hΦ hΦs (⁅p.1, q.1⁆ + p.2 • δ q.1 - q.2 • δ p.1, 0) := by
+  have h : ⁅toExtendedResidueExtension Φ hΦ hΦs p.1, degreeElement Φ hΦ hΦs⁆ =
+      -toExtendedResidueExtension Φ hΦ hΦs (δ p.1) := by
+    rw [← lie_skew, lie_degreeElement_toExtendedResidueExtension]
+  simp only [extendedResidueExtensionProdEquiv_apply, lie_add, add_lie, lie_smul, smul_lie,
+    lie_self, lie_degreeElement_toExtendedResidueExtension, h, map_sub, map_add, map_smul,
+    LieHom.map_lie, zero_smul]
+  module
 
 /-- **The degree element on modes**: `⁅d, x_n⁆ = n x_n` for `x_n = r tⁿ ⊗ x`. -/
 theorem lie_degreeElement_toExtendedResidueExtension_ofProd_single_tmul (n : ℤ) (r : R) (x : L) :
@@ -235,6 +278,83 @@ theorem ι_degreeElement_mul_sub_mul_envelopingι_single_tmul (n : ℤ) (r : R) 
       n • toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (single n r ⊗ₜ x)) := by
   rw [ι_degreeElement_mul_sub_mul,
     vectorFieldEnvelopingDerivation_single_one_envelopingι_single_tmul, map_zsmul]
+
+variable {N : Type*} [AddCommGroup N]
+  [Module (CentralQuotient R (toExtendedResidueExtension Φ hΦ hΦs
+    (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs))) a) N]
+
+/-- **The degree element on a mode applied to a vector**: `d x_m w = x_m d w + m x_m w` in every
+`U'`-module, for `x_m = r t^m ⊗ x`. -/
+theorem ι_degreeElement_smul_toExtendedEnveloping_envelopingι_single_smul (m : ℤ) (r : R) (x : L)
+    (w : N) :
+    (CentralQuotient.ι _ a (degreeElement Φ hΦ hΦs) : UK') •
+        toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (single m r ⊗ₜ x)) • w =
+      toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (single m r ⊗ₜ x)) •
+          (CentralQuotient.ι _ a (degreeElement Φ hΦ hΦs) : UK') • w +
+        m • toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (single m r ⊗ₜ x)) • w := by
+  have h := ι_degreeElement_mul_sub_mul_envelopingι_single_tmul Φ hΦ hΦs a m r x
+  rw [sub_eq_iff_eq_add'] at h
+  rw [smul_smul, h, add_smul, mul_smul, smul_assoc]
+
+/-- **The commutator relation of two currents on a vector**:
+`u u' w = u' u w + ⁅u, u'⁆ w + a Res(u du') w` in every `U'`-module. -/
+theorem toExtendedEnveloping_envelopingι_smul_toExtendedEnveloping_envelopingι_smul (u u' : C)
+    (w : N) :
+    toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u) •
+        toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u') • w =
+      toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u') •
+          toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u) • w +
+        (toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a ⁅u, u'⁆) • w +
+          algebraMap R UK' (a * residuePairing R L Φ u u') • w) := by
+  have h := congrArg (toExtendedEnveloping Φ hΦ hΦs a)
+    (envelopingι_mul_sub_mul_residuePairing Φ hΦ hΦs a u u')
+  rw [map_sub, map_mul, map_mul, map_add, AlgHom.commutes, sub_eq_iff_eq_add'] at h
+  rw [smul_smul, h, add_smul, add_smul, mul_smul]
+
+/-! ### The constant currents -/
+
+/-- **The constant currents**: the Lie algebra morphism `x ↦ x ⊗ 1` from `L` to `U'`, as the
+residue cocycle vanishes on constant currents. -/
+def constantCurrent : L →ₗ⁅R⁆ UK' where
+  toLinearMap := (toExtendedEnveloping Φ hΦ hΦs a).toLinearMap ∘ₗ envelopingι c a ∘ₗ
+    TensorProduct.mk R R⸨X⸩ L 1
+  map_lie' {x y} := by
+    have h := congrArg (toExtendedEnveloping Φ hΦ hΦs a)
+      (envelopingι_mul_sub_mul_residuePairing Φ hΦ hΦs a (1 ⊗ₜ x) (1 ⊗ₜ y))
+    have h0 : residuePairing R L Φ (1 ⊗ₜ x) (1 ⊗ₜ y) = 0 := by
+      simp [residuePairing_tmul, ← single_zero_one]
+    rw [h0, mul_zero, map_zero, add_zero, map_sub, map_mul, map_mul,
+      LieAlgebra.ExtendScalars.bracket_tmul, one_mul] at h
+    exact h.symm
+
+@[simp]
+theorem constantCurrent_apply (x : L) : constantCurrent Φ hΦ hΦs a x =
+    toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (1 ⊗ₜ x)) :=
+  (rfl)
+
+variable (N) [Module R N]
+  [IsScalarTower R (CentralQuotient R (toExtendedResidueExtension Φ hΦ hΦs
+    (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs))) a) N]
+
+/-- The `L`-module structure of a `U'`-module `N` through the constant currents: `x ∈ L` acts as
+`x ⊗ 1`. It is not an instance, since `N` may carry other `L`-module structures. -/
+@[instance_reducible]
+def constantCurrentLieRingModule : LieRingModule L N :=
+  LieRingModule.compLieHom N ((AlgHom.toLieHom (Algebra.lsmul R R N)).comp
+    (constantCurrent Φ hΦ hΦs a))
+
+/-- For the `L`-module structure through the constant currents, `x ∈ L` acts as `x ⊗ 1`. -/
+theorem constantCurrentLieRingModule_apply (x : L) (n : N) :
+    letI := constantCurrentLieRingModule Φ hΦ hΦs a N
+    ⁅x, n⁆ = toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (1 ⊗ₜ x)) • n :=
+  (rfl)
+
+/-- The `L`-module structure of a `U'`-module through the constant currents is `R`-linear. -/
+theorem constantCurrentLieModule :
+    letI := constantCurrentLieRingModule Φ hΦ hΦs a N
+    LieModule R L N :=
+  LieModule.compLieHom N ((AlgHom.toLieHom (Algebra.lsmul R R N)).comp
+    (constantCurrent Φ hΦ hΦs a))
 
 end Enveloping
 

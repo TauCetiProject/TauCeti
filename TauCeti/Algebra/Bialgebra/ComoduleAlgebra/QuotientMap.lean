@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Stable.Core
 import TauCeti.RingTheory.TensorProduct.Basic
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.BaseChange.Coinvariants

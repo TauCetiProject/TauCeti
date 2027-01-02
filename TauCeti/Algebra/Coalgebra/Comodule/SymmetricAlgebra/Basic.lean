@@ -159,6 +159,17 @@ theorem symmetricAlgebra_coact :
       (symmetricAlgebraCoact R H M).toLinearMap :=
   (rfl)
 
+/-- Applying the algebra map that extends `f` to the coaction of a generator applies `f` to the
+coaction of `M`. -/
+theorem _root_.LinearMap.rTensor_lift_coact_ι {A : Type*} [CommSemiring A] [Algebra R A]
+    (f : M →ₗ[R] A) (m : M) :
+    Algebra.TensorProduct.rTensor H (SymmetricAlgebra.lift f)
+        (coact (R := R) (C := H) (SymmetricAlgebra.ι R M m)) =
+      f.rTensor H (coact (R := R) (C := H) m) := by
+  rw [symmetricAlgebra_coact, AlgHom.toLinearMap_apply, symmetricAlgebraCoact_ι,
+    ← AlgHom.rTensor_toLinearMap_apply, ← LinearMap.rTensor_comp_apply, AlgHom.toLinearMap_eq_coe,
+    SymmetricAlgebra.lift_comp_ι]
+
 namespace Hom
 
 variable (R H M) in
@@ -187,17 +198,12 @@ private theorem symmetricAlgebraCoact_comp_map (f : Hom R H M N) :
       (symmetricAlgebraCoact R H N).comp (SymmetricAlgebra.map R f.toLinearMap) := by
   apply SymmetricAlgebra.algHom_ext
   ext m
-  have hmap (z : M ⊗[R] H) :
-      Algebra.TensorProduct.map (SymmetricAlgebra.map R f.toLinearMap) (AlgHom.id R H)
-          ((SymmetricAlgebra.ι R M).rTensor H z) =
-        (SymmetricAlgebra.ι R N).rTensor H (TensorProduct.map f.toLinearMap LinearMap.id z) := by
-    induction z using TensorProduct.inductionOn with
-    | tmul m h => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  simp only [← AlgHom.toLinearMap_eq_coe, LinearMap.comp_apply,
-    AlgHom.toLinearMap_apply, AlgHom.comp_apply,
-    symmetricAlgebraCoact_ι, hmap, Hom.map_coact_apply, SymmetricAlgebra.map_apply_ι,
-    Hom.coe_toLinearMap]
+  have h := (SymmetricAlgebra.ι R N ∘ₗ f.toLinearMap).rTensor_lift_coact_ι (H := H) m
+  rw [symmetricAlgebra_coact, AlgHom.toLinearMap_apply, LinearMap.rTensor_comp_apply,
+    LinearMap.rTensor_def H f.toLinearMap, f.map_coact_apply] at h
+  have hmap : SymmetricAlgebra.lift (SymmetricAlgebra.ι R N ∘ₗ f.toLinearMap) =
+      SymmetricAlgebra.map R f.toLinearMap := (SymmetricAlgebra.map_unique _ _ _).1 (by simp)
+  simpa [hmap, Algebra.TensorProduct.rTensor] using h
 
 /-- The map of symmetric algebras induced by a comodule morphism, as a comodule morphism. -/
 noncomputable def symmetricAlgebraMap (f : Hom R H M N) :

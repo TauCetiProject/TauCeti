@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Torsion.BoundedPow
 public import TauCeti.RingTheory.Prismatic.Prism
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.ProjectiveIdeal
 import TauCeti.RingTheory.Ideal.Dual
@@ -23,6 +24,8 @@ take the place of division by a local generator, so no localization is needed.
 ## Main results
 
 * `TauCeti.Prism.isAdicComplete_ideal`: every prism is classically `J`-adically complete.
+* `TauCeti.Prism.isBounded_iff_module_hasBoundedPowTorsion`: boundedness of `(B, J)` as a
+  condition on the `B ⧸ J`-module `B ⧸ J`.
 * `TauCeti.Prism.IsBounded.exists_forall_pow_mul_mem_pow`: for a bounded prism, a power of `p` kills
   the `p`-power torsion of `B ⧸ J ^ n`.
 * `TauCeti.Prism.IsBounded.isAdicComplete_quotient_ideal_pow`: for a bounded prism, `B ⧸ J ^ n` is
@@ -46,6 +49,12 @@ variable {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] [DeltaRing p B] (P : 
 `J`-adically complete. -/
 theorem isAdicComplete_ideal : IsAdicComplete P.ideal B :=
   (P.isDerivedComplete.of_le le_sup_right).isAdicComplete_of_projective P.fg_ideal
+
+/-- A prism `(B, J)` is bounded exactly when `B ⧸ J` has bounded `p`-power torsion in the sense of
+`TauCeti.Module.HasBoundedPowTorsion`. -/
+theorem isBounded_iff_module_hasBoundedPowTorsion :
+    P.IsBounded ↔ Module.HasBoundedPowTorsion (B ⧸ P.ideal) (p : B ⧸ P.ideal) := by
+  simp only [P.isBounded_iff, Module.hasBoundedPowTorsion_iff, forall_exists_index, smul_eq_mul]
 
 /-- Boundedness of a prism `(B, J)` in terms of elements of `B`: a power of `p` multiplies into `J`
 every element that some power of `p` multiplies into `J`. -/

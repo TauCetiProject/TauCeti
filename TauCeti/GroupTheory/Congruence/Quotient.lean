@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.Order.Setoid.Basic
 
 /-!
@@ -21,6 +21,8 @@ Here `α` need not be a monoid. The quotient of a monoid by a congruence is Math
 * `Quotient.commMonoidOfRel`, `Quotient.addCommMonoidOfRel`: the commutative monoid of equivalence
   classes.
 * `Quotient.liftMonoidHom`, `Quotient.liftAddMonoidHom`: homomorphisms out of it.
+* `Quotient.liftSubmonoidHom`, `Quotient.liftAddSubmonoidHom`: homomorphisms out of a submonoid of
+  it, given by a function which is only defined on representatives of classes in the submonoid.
 -/
 
 public section
@@ -71,3 +73,39 @@ theorem Quotient.liftMonoidHom_mk {α A : Type*} {r : Setoid α} [MulOneClass (Q
     (map_mul : ∀ x y, f (mul x y) = f x * f y) (x : α) :
     Quotient.liftMonoidHom mk_one mk_mul f hf map_one map_mul (Quotient.mk r x) = f x :=
   (rfl)
+
+/-- The homomorphism out of a submonoid `S` of a monoid of equivalence classes, with operations
+induced by `one` and `mul` on representatives, given by a function `f` on the representatives of
+classes in `S` which respects the relation and the operations. -/
+@[to_additive
+  /-- The homomorphism out of a submonoid `S` of an additive monoid of equivalence classes, with
+operations induced by `zero` and `add` on representatives, given by a function `f` on the
+representatives of classes in `S` which respects the relation and the operations. -/]
+noncomputable def Quotient.liftSubmonoidHom {α A : Type*} {r : Setoid α} [MulOneClass (Quotient r)]
+    [MulOneClass A] {S : Submonoid (Quotient r)} {one : α} {mul : α → α → α}
+    (mk_one : Quotient.mk r one = 1)
+    (mk_mul : ∀ x y, Quotient.mk r (mul x y) = Quotient.mk r x * Quotient.mk r y)
+    (f : ∀ x, Quotient.mk r x ∈ S → A) (hf : ∀ x y hx hy, r x y → f x hx = f y hy)
+    (map_one : ∀ h, f one h = 1)
+    (map_mul : ∀ x y hx hy h, f (mul x y) h = f x hx * f y hy) : S →* A where
+  toFun x := f x.val.out (x.val.out_eq.symm ▸ x.property)
+  map_one' := (hf _ one _ (mk_one ▸ S.one_mem) (Quotient.exact (by simp [mk_one]))).trans
+    (map_one _)
+  map_mul' x y := by
+    have h : Quotient.mk r (mul x.val.out y.val.out) = (x * y : S).val := by simp [mk_mul]
+    rw [← map_mul _ _ _ _ (h ▸ (x * y).property)]
+    exact hf _ _ _ _ (Quotient.exact ((Quotient.out_eq _).trans h.symm))
+
+/-- The homomorphism given by `f` takes the class of `x` to `f x`. -/
+@[to_additive (attr := simp)
+  /-- The homomorphism given by `f` takes the class of `x` to `f x`. -/]
+theorem Quotient.liftSubmonoidHom_mk {α A : Type*} {r : Setoid α} [MulOneClass (Quotient r)]
+    [MulOneClass A] {S : Submonoid (Quotient r)} {one : α} {mul : α → α → α}
+    (mk_one : Quotient.mk r one = 1)
+    (mk_mul : ∀ x y, Quotient.mk r (mul x y) = Quotient.mk r x * Quotient.mk r y)
+    (f : ∀ x, Quotient.mk r x ∈ S → A) (hf : ∀ x y hx hy, r x y → f x hx = f y hy)
+    (map_one : ∀ h, f one h = 1)
+    (map_mul : ∀ x y hx hy h, f (mul x y) h = f x hx * f y hy) {x : α}
+    (hx : Quotient.mk r x ∈ S) :
+    Quotient.liftSubmonoidHom mk_one mk_mul f hf map_one map_mul ⟨Quotient.mk r x, hx⟩ = f x hx :=
+  hf _ _ _ _ (Quotient.exact (Quotient.out_eq _))

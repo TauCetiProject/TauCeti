@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
-import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.FiniteDimension.DenseRange
 
 /-!
 # Generic regularity of conformal Floer solutions
@@ -107,23 +107,6 @@ structure IsConformalFloerSolution : Prop where
   /-- The map solves the Floer equation on `U`. -/
   floerOperator_eq_zero : ∀ z ∈ U, ω.floerOperator J Ks Kt u z = 0
 
-/-- The Hamiltonian vector fields of `K_s(z)` perturbed by a smooth Hamiltonian supported in `C`
-stay differentiable. -/
-private theorem differentiable_hamiltonianVectorField_add_slice
-    (hKs : ∀ z, Differentiable ℝ (Ks z))
-    (hXs : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Ks z)))
-    (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) (z : ℝ × ℝ) :
-    Differentiable ℝ (ω.hamiltonianVectorField fun y ↦ Ks z y + h (z, y)) := by
-  have h₂ : ContDiff ℝ 2 (uncurry fun z y ↦ h (z, y)) :=
-    h.contDiff.of_le (WithTop.coe_le_coe.2 le_top)
-  have hd : Differentiable ℝ fun y ↦ h (z, y) :=
-    (h₂.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero
-  have hX : (ω.hamiltonianVectorField fun y ↦ Ks z y + h (z, y)) =
-      ω.hamiltonianVectorField (Ks z) + ω.hamiltonianVectorField fun y ↦ h (z, y) :=
-    funext fun y ↦ ω.hamiltonianVectorField_add (hKs z y) (hd y)
-  rw [hX]
-  exact (hXs z).add (ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry h₂ z)
-
 /-- The controls of `TauCeti.SymplecticForm.contDiff_floerConformalSection` on the zeroth-order
 term survive a smooth perturbation supported in `C`. -/
 private theorem exists_hasFDerivAt_floerConformalZerothOrder_add_slice (hρ : IsWeight U ρ)
@@ -188,7 +171,7 @@ private theorem differentiable_universalFloerConformalSection (hρ : HasBoundedG
 /-- **The derivative of the universal section in the increment is the linearized operator.** Let
 `2 < p < ∞`, let `ρ` have bounded geometry and let the data and the reference map `w` satisfy the
 hypotheses of `TauCeti.SymplecticForm.contDiff_floerConformalSection`, with `K_s(z)` and the
-Hamiltonian vector fields of `K_s(z)`, `K_t(z)` differentiable. Let `u` be differentiable on `U`
+Hamiltonian vector field of `K_t(z)` differentiable. Let `u` be differentiable on `U`
 with `ρ^(-1/2) ∂t u` bounded, and let `x ∈ W^{1,p}_0(U, V)` be the class of the orthonormal jet of
 `u - w`. Then the partial derivative of the universal conformal Floer section at `(x, δK)` in the
 increment is the linearized Floer operator `D_u` of the perturbed data `(J, K_s + δK, K_t)`. -/
@@ -205,7 +188,6 @@ theorem fderiv_universalFloerConformalSection_comp_inl (hρ : HasBoundedGeometry
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
     (hKs : ∀ z, Differentiable ℝ (Ks z))
-    (hXs : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Ks z)))
     (hXt : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Kt z)))
     {c : Lp V p (areaMeasure U ρ)} (hu : ∀ z ∈ U, DifferentiableAt ℝ u z) {B' : ℝ}
     (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B') {x : ConformalSobolev.W1p V U ρ p}
@@ -232,8 +214,7 @@ theorem fderiv_universalFloerConformalSection_comp_inl (hρ : HasBoundedGeometry
   obtain ⟨G₁, L₁, h₁, h₂, h₃, h₄, h₅⟩ := exists_hasFDerivAt_floerConformalZerothOrder_add_slice
     hρ.isWeight hCU hGc hG'c hG hG'K hG'u hKs (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C q)
   have hD := (hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator hρ hp hpt hJc h₁
-    hJ'c h₂ hwm hwB hJC hJ hJ'K hJ'u h₃ h₄ h₅ x
-    (fun z ↦ differentiable_hamiltonianVectorField_add_slice hKs hXs _ z _) (fun z ↦ hXt z _)
+    hJ'c h₂ hwm hwB hJC hJ hJ'K hJ'u h₃ h₄ h₅ x (.of_forall fun z ↦ hXt z _)
     (by
       filter_upwards [hUm, hx] with z hz hxz
       rw [hξ' z hz, hxz, orthonormalJet_apply, fderiv_sub (hu z hz) (hw z hz)]
@@ -262,19 +243,10 @@ theorem sup_range_conformalHamiltonianVariationL_comp_supportedInCarrierMap_eq_t
     (hR : R ⊔ Submodule.span ℝ (ω.conformalHamiltonianVariationsOn U ρ p u (interior C)) = ⊤) :
     R ⊔ ((ω.conformalHamiltonianVariationL p hρ hCU hu).comp
       (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C)).range = ⊤ := by
-  set T := ω.conformalHamiltonianVariationL p hρ hCU hu
-  set D := R ⊔ (T.comp (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C)).range
-  -- The closure of `D` contains `R` and, the carrier being dense, every variation.
-  have hD : D.topologicalClosure = ⊤ := by
-    refine top_le_iff.1 (hR ▸ sup_le (le_sup_left.trans D.le_topologicalClosure)
-      (Submodule.span_le.2 fun g hg ↦ ?_))
-    obtain ⟨h, rfl⟩ := ω.conformalHamiltonianVariationsOn_interior_subset_range hρ hCU hu hg
-    exact map_mem_closure T.continuous (denseRange_supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h)
-      (t := (D : Set _)) fun _ ⟨q, hq⟩ ↦ hq ▸ Submodule.mem_sup_right ⟨q, rfl⟩
-  -- `R` is closed of finite codimension, so its sum with the dense subspace `D` is everything.
   have : FiniteDimensional ℝ (_ ⧸ R) := hRf
-  exact top_le_iff.1 ((Submodule.sup_eq_top_of_dense hRc
-    (Submodule.dense_iff_topologicalClosure_eq_top.2 hD)).ge.trans (sup_le le_sup_left le_rfl))
+  exact Submodule.sup_range_comp_eq_top_of_denseRange hRc
+    (denseRange_supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C) (top_le_iff.1 (hR ▸ sup_le_sup_left
+      (Submodule.span_le.2 (ω.conformalHamiltonianVariationsOn_interior_subset_range hρ hCU hu)) R))
 
 /-- **The linearized operator and the perturbations of the carrier span `Lᵖ`.** Let `V` be uniformly
 convex, let `U` be connected with a conformal weight `ρ`, and let `1 < p < ∞`. Let `u` be `C²` on
@@ -351,7 +323,6 @@ theorem surjective_fderiv_universalFloerConformalSection
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
     (hKs : ∀ z, Differentiable ℝ (Ks z))
-    (hXs : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Ks z)))
     (hXt : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Kt z)))
     {c : Lp V p (areaMeasure U ρ)} (hu : ∀ z ∈ U, ContDiffAt ℝ 2 u z) {B' : ℝ}
     (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B') {x : ConformalSobolev.W1p V U ρ p}
@@ -375,8 +346,8 @@ theorem surjective_fderiv_universalFloerConformalSection
   obtain ⟨G₁, L₁, -, h₂, h₃, h₄, -⟩ := exists_hasFDerivAt_floerConformalZerothOrder_add_slice
     hρ.isWeight hCU hGc hG'c hG hG'K hG'u hKs (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C q)
   have hM := ω.memLp_top_floerConformalJetCoeff hUm hJc hJ'c h₂ hρ.isWeight.aemeasurable (hm huc)
-    hJC hJ'K h₄ (fun z ↦ hJ z _) (fun z ↦ h₃ z _)
-    (fun z ↦ differentiable_hamiltonianVectorField_add_slice hKs hXs _ z _) (fun z ↦ hXt z _)
+    (.of_forall fun z ↦ hJC z _) (.of_forall fun z ↦ hJ'K z _) (.of_forall fun z ↦ h₄ z _)
+    (.of_forall fun z ↦ hJ z _) (.of_forall fun z ↦ h₃ z _) (.of_forall fun z ↦ hXt z _)
     (hUm.mono huB)
   have hspan := range_floerConformalW1pOperator_sup_range_conformalHamiltonianVariationL_eq_top
     (Ks := fun z y ↦ Ks z y + supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C q (z, y))
@@ -391,7 +362,7 @@ theorem surjective_fderiv_universalFloerConformalSection
   have hΦ := differentiable_universalFloerConformalSection hρ hp hpt hJc hGc hJ'c hG'c hwc hwB
     hJC hJ hJ'K hJ'u hG hG'K hG'u hCU c (x, q)
   have hinl := fderiv_universalFloerConformalSection_comp_inl (c := c) hρ hp hpt hCU hJc hGc hJ'c
-    hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXs hXt
+    hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXt
     (fun z hz ↦ (hu z hz).differentiableAt two_ne_zero) huB hx q
   intro g
   obtain ⟨_, ⟨y, rfl⟩, _, ⟨k, rfl⟩, rfl⟩ := Submodule.mem_sup.1 (hspan ▸ Submodule.mem_top (x := g))
@@ -444,7 +415,7 @@ connected with a weight `ρ` of bounded geometry, let `2 < p < ∞`, and let `C 
 Let `J` be of class `C²` with `J² = -1` and `K_s`, `K_t` of class `C³` on `U × V`. Let `J` be
 bounded, let `J` and the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame have derivatives in
 the value that are bounded and uniformly equicontinuous, and let `K_s(z)` and the Hamiltonian vector
-fields of `K_s(z)`, `K_t(z)` be differentiable. Let `w` be a reference map, differentiable on `U`
+field of `K_t(z)` be differentiable. Let `w` be a reference map, differentiable on `U`
 with `ρ^(-1/2) ∂t w` bounded, whose Floer operator `ρ^(-1/2) F(w)` lies in `Lᵖ`, and let the
 conformal Floer section around `w` be of class `C^(n+1)`.
 
@@ -468,7 +439,6 @@ theorem mem_residual_setOf_forall_surjective_floerConformalW1pOperator
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
     (hKs : ∀ z, Differentiable ℝ (Ks z))
-    (hXs : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Ks z)))
     (hXt : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Kt z)))
     (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator J Ks Kt w z) p (areaMeasure U ρ)) {n : ℕ}
     (hS : ContDiff ℝ (n + 1) (ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w)) :
@@ -507,14 +477,14 @@ theorem mem_residual_setOf_forall_surjective_floerConformalW1pOperator
     exact_mod_cast (show (D r).index.toNat + 1 ≤ n + 1 by omega)
   have hu₁ (z : ℝ × ℝ) (hz : z ∈ U) := (hu z hz).differentiableAt two_ne_zero
   have hinl : D (x, q) = _ := fderiv_universalFloerConformalSection_comp_inl hρ hp hpt hCU hJc hGc
-    hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXs hXt hu₁ hB' hx q
+    hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXt hu₁ hB' hx q
   rw [← hinl] at hD hind ⊢
   refine isRegularParameterOn_iff.1 hq x ⟨?_, hD, hind⟩
     (universalFloerConformalSection_eq_zero_of_floerOperator_eq_zero hρ hp hpt hCU hJc hGc hw hwB
       hJC (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)) hG hG'K hKs hwF.coeFn_toLp
       hu₁ hx huF)
   exact surjective_fderiv_universalFloerConformalSection hρ hUc hp hpt hCU hJ₂ hJJ hKs₃ hKt₃ hw hwB
-    hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXs hXt hu hB' hx hC (hinl ▸ hD)
+    hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXt hu hB' hx hC (hinl ▸ hD)
 
 /-- **Generic Hamiltonian perturbations make rigid solutions nondegenerate.** Under the hypotheses
 of `mem_residual_setOf_forall_surjective_floerConformalW1pOperator`, in the namespace
@@ -538,7 +508,6 @@ theorem mem_residual_setOf_forall_bijective_floerConformalW1pOperator
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
     (hKs : ∀ z, Differentiable ℝ (Ks z))
-    (hXs : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Ks z)))
     (hXt : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Kt z)))
     (hwF : MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator J Ks Kt w z) p (areaMeasure U ρ)) :
     {q : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C | ∀ u : ℝ × ℝ → V,
@@ -556,7 +525,7 @@ theorem mem_residual_setOf_forall_bijective_floerConformalW1pOperator
   have hS := contDiff_floerConformalSection_continuousValue hρ hp hpt hJc hGc hJ'c hG'c
     (fun z hz ↦ (hw z hz).continuousAt.continuousWithinAt) hwB hJC hJ hJ'K hJ'u hG hG'K hG'u
   refine Filter.mem_of_superset (mem_residual_setOf_forall_surjective_floerConformalW1pOperator
-    (n := 0) hρ hUc hp hpt hCU hJ₂ hJJ hKs₃ hKt₃ hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXs hXt
+    (n := 0) hρ hUc hp hpt hCU hJ₂ hJJ hKs₃ hKt₃ hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXt
     hwF (by simpa using hS)) fun q hq u hu hC hD hind ↦ ?_
   exact ContinuousLinearMap.bijective_of_surjective_of_index_nonpos _ hD.finite_ker
     (hq u hu hC hD (by exact_mod_cast hind)) hind
@@ -586,7 +555,6 @@ theorem frequently_nhds_zero_forall_surjective_floerConformalW1pOperator
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
     (hKs : ∀ z, Differentiable ℝ (Ks z))
-    (hXs : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Ks z)))
     (hXt : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Kt z)))
     (hwF : ∀ i, MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator J Ks Kt (w i) z) p (areaMeasure U ρ))
     {n : ι → ℕ}
@@ -601,7 +569,7 @@ theorem frequently_nhds_zero_forall_surjective_floerConformalW1pOperator
   frequently_nhds_of_mem_residual_supportedInCarrier <|
     (eventually_countable_forall (l := residual _)).2 fun i ↦
       mem_residual_setOf_forall_surjective_floerConformalW1pOperator hρ hUc hp hpt hCU hJ₂ hJJ hKs₃
-        hKt₃ (hw i) (hwB i) hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXs hXt (hwF i) (hS i)
+        hKt₃ (hw i) (hwB i) hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXt (hwF i) (hS i)
 
 /-- **One small perturbation for countably many classes of rigid solutions.** Let the data satisfy
 the hypotheses of `mem_residual_setOf_forall_surjective_floerConformalW1pOperator`, in the namespace
@@ -629,7 +597,6 @@ theorem frequently_nhds_zero_forall_bijective_floerConformalW1pOperator
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
     (hKs : ∀ z, Differentiable ℝ (Ks z))
-    (hXs : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Ks z)))
     (hXt : ∀ z, Differentiable ℝ (ω.hamiltonianVectorField (Kt z)))
     (hwF : ∀ i, MemLp (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator J Ks Kt (w i) z) p (areaMeasure U ρ)) :
     ∃ᶠ h in 𝓝 (0 : 𝓓_{C}((ℝ × ℝ) × V, ℝ)), ∀ (i : ι) (u : ℝ × ℝ → V),
@@ -641,6 +608,6 @@ theorem frequently_nhds_zero_forall_bijective_floerConformalW1pOperator
   frequently_nhds_of_mem_residual_supportedInCarrier <|
     (eventually_countable_forall (l := residual _)).2 fun i ↦
       mem_residual_setOf_forall_bijective_floerConformalW1pOperator hρ hUc hp hpt hCU hJ₂ hJJ hKs₃
-        hKt₃ (hw i) (hwB i) hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXs hXt (hwF i)
+        hKt₃ (hw i) (hwB i) hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hXt (hwF i)
 
 end TauCeti.SymplecticForm

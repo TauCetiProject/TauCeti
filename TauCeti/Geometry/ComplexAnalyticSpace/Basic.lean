@@ -45,6 +45,10 @@ defines the same spaces as using finitely generated ideal sheaves.
 * `TauCeti.ComplexAnalyticSpace`: the category of complex analytic spaces in universe `u`.
 * `TauCeti.closedAnalyticSubspace.mapOver hf h`: the morphism of local models induced by an
   analytic map (`TauCeti.closedAnalyticSubspace.map`), as a morphism over `Spec (ULift ℂ)`.
+* `TauCeti.closedAnalyticSubspace.inclusionStalkEquiv h z`: the stalk of `V(J)` at the image of a
+  point `z` of `V(K)` under the inclusion of local models, in the stalk coordinates `𝒪_{X,z} ⧸ J_z`;
+  there the stalk map of the inclusion is the factor map
+  (`TauCeti.closedAnalyticSubspace.toOverStalkEquiv_stalkMap_inclusion_eq_factor`).
 
 ## Main results
 
@@ -56,6 +60,13 @@ defines the same spaces as using finitely generated ideal sheaves.
   criterion `TauCeti.closedAnalyticSubspace.isUnit_quotient_mk_stalkIdeal_iff`.
 * `TauCeti.closedAnalyticSubspace.toOverStalkEquiv_constantGerm`: the germ of a constant in the
   local model is the class of the constant function.
+* `TauCeti.closedAnalyticSubspace.toOverStalkEquiv_germ_restrictRingHom`: in stalk coordinates,
+  the germ of the class of a holomorphic function is the class of its germ.
+* `TauCeti.closedAnalyticSubspace.toOverStalkEquiv_stalkMap_mapOver`: in stalk coordinates, the
+  morphism of local models induced by an analytic map `f` pulls back classes of germs along `f`.
+* `TauCeti.closedAnalyticSubspace.isOpenImmersion_mapOver`: if `f` induces an open immersion, so
+  does the morphism of local models induced by `f` for the pulled-back ideal, with image the points
+  over the image of `f` (`TauCeti.closedAnalyticSubspace.range_mapOver_base`).
 * `TauCeti.closedAnalyticSubspace.isUnit_sub_constantGerm_iff`: in a local model, the class of a
   holomorphic germ differs from the constant `c` by a unit exactly when its value is not `c`.
 * `TauCeti.closedAnalyticSubspace.not_isReduced_stalk_toOver_span_sq`: nilpotents survive in the
@@ -65,6 +76,10 @@ defines the same spaces as using finitely generated ideal sheaves.
   open immersions of local models over `Spec (ULift ℂ)`.
 * `TauCeti.isComplexAnalyticSpace_iff_forall_exists_isOpenImmersion`: the local-model condition
   is local, through open immersions of complex analytic spaces over `Spec (ULift ℂ)`.
+* `TauCeti.ComplexAnalyticSpace.exists_opens_t2Space_locallyCompactSpace`: every point of a complex
+  analytic space has a Hausdorff locally compact open neighbourhood.
+* `TauCeti.ComplexAnalyticSpace.mono_of_mono_hom_left`: a morphism of complex analytic spaces is a
+  monomorphism as soon as its underlying morphism of locally ringed spaces is one.
 * `TauCeti.closedAnalyticSubspace.uliftMap_comp_toOver_hom`: a morphism of closed analytic
   subspaces preserving constant functions lies over `Spec (ULift ℂ)`.
 
@@ -153,6 +168,23 @@ theorem toOverStalkEquiv_germ {z : zeroLocus J} {W : Opens (toOver.{u} J).left.c
       (stalkEquiv_germ hz f.down)
 
 variable {J} in
+/-- The stalk isomorphism of the local model sends the germ of the class of a holomorphic function
+`g` on `U` to the class of the germ of `g`. -/
+@[simp]
+theorem toOverStalkEquiv_germ_restrictRingHom {U : Opens X} {z : zeroLocus J} (hz : z.val ∈ U)
+    (g : (holomorphicStructureSheaf I X).presheaf.obj (op U)) :
+    toOverStalkEquiv J z ((toOver.{u} J).left.presheaf.germ
+      (Opens.comap ⟨fun w : ULift.{u} (zeroLocus J) ↦ w.down.val,
+        continuous_subtypeVal.comp continuous_uliftDown⟩ U)
+      (ULift.up z) hz
+      (ULift.up (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom
+        (holomorphicStructureSheaf I X).presheaf J (zeroLocus J) U g))) =
+      Ideal.Quotient.mk _ ((holomorphicStructureSheaf I X).presheaf.germ U z.val hz g) :=
+  (toOverStalkEquiv_germ hz _).trans
+    (TopCat.Presheaf.quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply
+      (F := (holomorphicStructureSheaf I X).presheaf) (J := J) (Z := zeroLocus J) U g ⟨z, hz⟩)
+
+variable {J} in
 /-- The restriction of a holomorphic section on `U` to its lifted trace on the closed analytic
 model has a unit germ at `z` exactly when its value at `z` is nonzero. -/
 @[simp↓]
@@ -165,18 +197,8 @@ theorem isUnit_germ_toOver_restrictRingHom_iff {U : Opens X} {z : zeroLocus J}
       (ULift.up (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom
         (holomorphicStructureSheaf I X).presheaf J (zeroLocus J) U g))) ↔
       holomorphicStructureSheaf.toFun I X (op U) g ⟨z.val, hz⟩ ≠ 0 := by
-  let F := (holomorphicStructureSheaf I X).presheaf
-  let W : Opens (toOver.{u} J).left.carrier :=
-    Opens.comap ⟨fun w : ULift.{u} (zeroLocus J) ↦ w.down.val,
-      continuous_subtypeVal.comp continuous_uliftDown⟩ U
-  let s := TopCat.Presheaf.quotientIdealSheaf.restrictRingHom F J (zeroLocus J) U g
-  have hclass : toOverStalkEquiv J z ((toOver.{u} J).left.presheaf.germ W (ULift.up z) hz
-      (ULift.up s)) = Ideal.Quotient.mk _ (F.germ U z.val hz g) :=
-    (toOverStalkEquiv_germ (W := W) (z := z) hz (ULift.up s)).trans
-      (TopCat.Presheaf.quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply
-        (F := F) (J := J) (Z := zeroLocus J) U g ⟨z, hz⟩)
   rw [← isUnit_map_iff (toOverStalkEquiv J z)]
-  refine (congrArg IsUnit hclass).to_iff.trans ?_
+  refine (congrArg IsUnit (toOverStalkEquiv_germ_restrictRingHom hz g)).to_iff.trans ?_
   rw [isUnit_quotient_mk_stalkIdeal_iff]
   exact not_congr (congrArg (· = 0) (holomorphicStructureSheaf.eval_germ I X U z.val hz g)).to_iff
 
@@ -191,6 +213,19 @@ theorem isUnit_Γgerm_toOver_restrictRingHom_iff {z : zeroLocus J}
         (holomorphicStructureSheaf I X).presheaf J (zeroLocus J) ⊤ g))) ↔
       holomorphicStructureSheaf.toFun I X (op ⊤) g ⟨z.val, trivial⟩ ≠ 0 :=
   isUnit_germ_toOver_restrictRingHom_iff (J := J) (z := z) (Opens.mem_top _) (g := g)
+
+variable {J} in
+/-- The stalk isomorphism of the local model sends the germ of the class of a global holomorphic
+function `g` to the class of the germ of `g`. -/
+@[simp]
+theorem toOverStalkEquiv_Γgerm_restrictRingHom (z : zeroLocus J)
+    (g : (holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) :
+    toOverStalkEquiv J z ((toOver.{u} J).left.presheaf.Γgerm (ULift.up z)
+      (ULift.up (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom
+        (holomorphicStructureSheaf I X).presheaf J (zeroLocus J) ⊤ g))) =
+      Ideal.Quotient.mk _ ((holomorphicStructureSheaf I X).presheaf.germ ⊤ z.val (Opens.mem_top _)
+        g) :=
+  toOverStalkEquiv_germ_restrictRingHom (U := ⊤) (Opens.mem_top _) g
 
 variable {J} in
 /-- In a local model, the germ of the constant function `c` is the class of the germ of the
@@ -211,11 +246,8 @@ theorem toOverStalkEquiv_constantGerm (z : zeroLocus J) (c : ULift.{u} ℂ) :
     rw [toOver_hom]
     refine (ConcreteCategory.congr_hom (A.ulift.{u}.Γ_map_toΓSpec_comp f) c).trans ?_
     exact (CommRingCat.comp_apply _ _ _).trans (A.uliftΓIso_inv_apply _)
-  refine (congrArg _ h₁).trans ((toOverStalkEquiv_germ (Opens.mem_top _) _).trans ?_)
-  rw [constRingHom_apply]
-  exact (TopCat.Presheaf.quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply
-      (F := (holomorphicStructureSheaf I X).presheaf) (J := J) (Z := zeroLocus J) ⊤ _
-      ⟨z, Opens.mem_top _⟩)
+  rw [h₁, constRingHom_apply]
+  exact toOverStalkEquiv_Γgerm_restrictRingHom z _
 
 variable {J} in
 /-- In a local model, the class of a holomorphic germ differs from the constant `c` by a unit
@@ -293,6 +325,58 @@ def mapOver : toOver.{u} K ⟶ toOver.{u} J :=
 theorem mapOver_left : (mapOver.{u} hf h).left = LocallyRingedSpace.uliftMap.{u} (map hf h) :=
   (rfl)
 
+/-- On points, the morphism of local models induced by `f` is the map of zero loci induced by `f`.
+-/
+theorem mapOver_base (z : zeroLocus K) :
+    (mapOver.{u} hf h).left.base (ULift.up z) = ULift.up ((map hf h).base z) := by
+  rw [mapOver_left]
+  exact LocallyRingedSpace.uliftMap_base_apply (map hf h) z
+
+variable {hf} in
+/-- The image of the morphism of local models induced by `f`, for the pulled-back ideal `K = f^* J`,
+consists of the points of `V(J)` in the image of `f`. -/
+theorem range_mapOver_base (hK : J.map (holomorphicStructureSheaf.precompTop I X f hf) = K) :
+    Set.range (mapOver.{u} hf hK.le).left.base = {w | w.down.val ∈ Set.range f} := by
+  refine Set.Subset.antisymm ?_ fun w hw ↦ ?_
+  · rintro _ ⟨⟨z⟩, rfl⟩
+    exact ⟨z.val, congrArg (fun w : ULift.{u} (zeroLocus J) ↦ w.down.val)
+      (mapOver_base hf hK.le z).symm⟩
+  · obtain ⟨z, hz⟩ := (range_map_base hK).ge hw
+    exact ⟨ULift.up z, (mapOver_base hf hK.le z).trans (congrArg ULift.up hz)⟩
+
+variable {hf} in
+/-- **Open immersions restrict to local models.** If `f` induces an open immersion of holomorphic
+locally ringed spaces, then for the pulled-back ideal `K = f^* J`, the morphism of local models
+induced by `f` is an open immersion. -/
+theorem isOpenImmersion_mapOver
+    [LocallyRingedSpace.IsOpenImmersion (holomorphicStructureSheaf.locallyRingedSpaceHom f hf)]
+    (hK : J.map (holomorphicStructureSheaf.precompTop I X f hf) = K) :
+    LocallyRingedSpace.IsOpenImmersion (mapOver.{u} hf hK.le).left := by
+  have := isOpenImmersion_map hK
+  rw [mapOver_left]
+  -- The local models are only definitionally the universe lifts of the closed subspaces.
+  exact inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
+    (LocallyRingedSpace.uliftMap.{u} (map hf hK.le)))
+
+/-- In the canonical stalk coordinates, the morphism of local models induced by `f` pulls back
+classes of germs: `𝒪_{Y,f z} ⧸ J_{f z} → 𝒪_{X,z} ⧸ K_z`. -/
+theorem toOverStalkEquiv_stalkMap_mapOver (z : zeroLocus K)
+    (s : (toOver.{u} J).left.presheaf.stalk ((mapOver.{u} hf h).left.base (ULift.up z))) :
+    toOverStalkEquiv K z ((mapOver.{u} hf h).left.stalkMap (ULift.up z) s) =
+      Ideal.quotientMap _ (holomorphicStructureSheaf.stalkPrecomp I X f hf z.val)
+        (stalkIdeal_le_comap_stalkPrecomp hf h z.val) (toOverStalkEquiv J ((map hf h).base z)
+          ((toOver.{u} J).left.presheaf.stalkSpecializes
+            (specializes_of_eq (mapOver_base hf h z).symm) s)) := by
+  let t := (toOver.{u} J).left.presheaf.stalkSpecializes
+    (specializes_of_eq (mapOver_base hf h z).symm) s
+  have hmap := LocallyRingedSpace.stalkMap_congr_hom _ _ (mapOver_left.{u} hf h) (ULift.up z)
+  refine (congrArg (toOverStalkEquiv K z) (ConcreteCategory.congr_hom hmap s)).trans ?_
+  refine (toOverStalkEquiv_apply K z _).trans ?_
+  refine (congrArg (stalkEquiv K z)
+    (LocallyRingedSpace.uliftStalkRingEquiv_stalkMap.{u} (map hf h) z t)).trans ?_
+  refine (stalkEquiv_stalkMap_map hf h z _).trans ?_
+  exact congrArg _ (toOverStalkEquiv_apply J ((map hf h).base z) t).symm
+
 end closedAnalyticSubspace
 
 namespace closedAnalyticSubspace
@@ -345,10 +429,7 @@ theorem inclusion_comp {L : Ideal ((holomorphicStructureSheaf I X).presheaf.obj 
 theorem inclusion_base (h : J ≤ K) (z : zeroLocus K) :
     (inclusion.{u} h).left.base (ULift.up z) =
       ULift.up (Set.inclusion (zeroLocus_anti_mono h) z) := by
-  rw [inclusion_left]
-  exact (LocallyRingedSpace.uliftMap_base_apply
-    (map contMDiff_id (map_precompTop_id_le h)) z).trans
-      (ULift.ext (Subtype.ext (map_base_apply _ _ z)))
+  exact (mapOver_base _ _ z).trans (ULift.ext (Subtype.ext (map_base_apply _ _ z)))
 
 /-- The inclusion of local models is a closed embedding on points. -/
 theorem isClosedEmbedding_inclusion_base (h : J ≤ K) :
@@ -372,18 +453,38 @@ theorem toOverStalkEquiv_stalkMap_inclusion (h : J ≤ K) (z : zeroLocus K)
     Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val)
       (toOverStalkEquiv J (Set.inclusion (zeroLocus_anti_mono h) z)
         ((toOver.{u} J).left.presheaf.stalkSpecializes (specializes_of_eq (inclusion_base h z).symm)
-          s)) := by
-  let m := map contMDiff_id (map_precompTop_id_le h)
-  let t := (toOver.{u} J).left.presheaf.stalkSpecializes
-    (specializes_of_eq (inclusion_base h z).symm) s
-  have hmap := LocallyRingedSpace.stalkMap_congr_hom _ _ (inclusion_left.{u} h) (ULift.up z)
-  refine (congrArg (toOverStalkEquiv K z) (ConcreteCategory.congr_hom hmap s)).trans ?_
-  refine (toOverStalkEquiv_apply K z _).trans ?_
-  refine (congrArg (stalkEquiv K z)
-    (LocallyRingedSpace.uliftStalkRingEquiv_stalkMap.{u} m z t)).trans ?_
-  refine (stalkEquiv_stalkMap_map_id h z _).trans ?_
-  exact congrArg (Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val))
-    (toOverStalkEquiv_apply J (Set.inclusion (zeroLocus_anti_mono h) z) t).symm
+          s)) :=
+  (toOverStalkEquiv_stalkMap_mapOver contMDiff_id (map_precompTop_id_le h) z s).trans
+    (DFunLike.congr_fun (quotientMap_stalkPrecomp_id h z.val) _)
+
+/-- The stalk of `V(J)` at the image of a point `z` of `V(K)` under the inclusion of local models,
+in the canonical stalk coordinates `𝒪_{X,z} ⧸ J_z`. -/
+def inclusionStalkEquiv (h : J ≤ K) (z : zeroLocus K) :
+    (toOver.{u} J).left.presheaf.stalk ((inclusion.{u} h).left.base (ULift.up z)) ≃+*
+      (𝒪).stalk z.val ⧸ (𝒪).stalkIdeal J z.val :=
+  ((toOver.{u} J).left.presheaf.stalkCongr (inseparable_iff_specializes_and.mpr
+    ⟨specializes_of_eq (inclusion_base h z), specializes_of_eq (inclusion_base h z).symm⟩)
+    ).commRingCatIsoToRingEquiv.trans
+      (toOverStalkEquiv.{u} J (Set.inclusion (zeroLocus_anti_mono h) z))
+
+/-- The stalk isomorphism `inclusionStalkEquiv h z` moves a germ to the point
+`Set.inclusion _ z` of `V(J)` and applies the stalk isomorphism of `V(J)` there. -/
+theorem inclusionStalkEquiv_apply (h : J ≤ K) (z : zeroLocus K)
+    (s : (toOver.{u} J).left.presheaf.stalk ((inclusion.{u} h).left.base (ULift.up z))) :
+    inclusionStalkEquiv h z s = toOverStalkEquiv J (Set.inclusion (zeroLocus_anti_mono h) z)
+      ((toOver.{u} J).left.presheaf.stalkSpecializes (specializes_of_eq (inclusion_base h z).symm)
+        s) :=
+  -- The forward map of `stalkCongr` is `stalkSpecializes` by definition.
+  (rfl)
+
+/-- In the stalk coordinates `inclusionStalkEquiv h z` and `toOverStalkEquiv K z`, the stalk map
+of the inclusion of local models is the factor map `𝒪_{X,z} ⧸ J_z → 𝒪_{X,z} ⧸ K_z`. -/
+theorem toOverStalkEquiv_stalkMap_inclusion_eq_factor (h : J ≤ K) (z : zeroLocus K)
+    (s : (toOver.{u} J).left.presheaf.stalk ((inclusion.{u} h).left.base (ULift.up z))) :
+    toOverStalkEquiv K z ((inclusion.{u} h).left.stalkMap (ULift.up z) s) =
+      Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val) (inclusionStalkEquiv h z s) :=
+  (toOverStalkEquiv_stalkMap_inclusion h z s).trans
+    (congrArg _ (inclusionStalkEquiv_apply h z s).symm)
 
 /-- The inclusion of local models is surjective on each of its stalk maps. -/
 theorem inclusion_stalkMap_surjective (h : J ≤ K) (z : (toOver.{u} K).left) :
@@ -391,17 +492,10 @@ theorem inclusion_stalkMap_surjective (h : J ≤ K) (z : (toOver.{u} K).left) :
   obtain ⟨z⟩ := z
   intro t
   let eK := toOverStalkEquiv.{u} K z
-  let eJ := ((toOver.{u} J).left.presheaf.stalkCongr
-    (inseparable_iff_specializes_and.mpr ⟨specializes_of_eq (inclusion_base h z),
-      specializes_of_eq (inclusion_base h z).symm⟩)).commRingCatIsoToRingEquiv.trans
-      (toOverStalkEquiv.{u} J (Set.inclusion (zeroLocus_anti_mono h) z))
   obtain ⟨g, hg⟩ := Ideal.Quotient.factor_surjective ((𝒪).stalkIdeal_mono h z.val) (eK t)
-  obtain ⟨s, hs⟩ := eJ.surjective g
-  refine ⟨s, eK.injective ?_⟩
-  calc
-    eK _ = Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val) (eJ s) :=
-      toOverStalkEquiv_stalkMap_inclusion h z s
-    _ = eK t := by rw [hs, hg]
+  obtain ⟨s, hs⟩ := (inclusionStalkEquiv h z).surjective g
+  refine ⟨s, eK.injective ((toOverStalkEquiv_stalkMap_inclusion_eq_factor h z s).trans ?_)⟩
+  rw [hs, hg]
 
 end closedAnalyticSubspace
 
@@ -491,5 +585,36 @@ theorem isComplexAnalyticSpace_iff_forall_exists_isOpenImmersion
     (isComplexAnalyticSpace_iff_exists_isOpenImmersion Y.obj).mp Y.property y
   exact ⟨n, U, J, hJ, g ≫ f, inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (g.left ≫ f.left)),
     z, rfl⟩
+
+namespace ComplexAnalyticSpace
+
+variable {X Y : ComplexAnalyticSpace.{u}}
+
+/-- An isomorphism of complex analytic spaces is an isomorphism of locally ringed spaces. -/
+instance isIso_hom_left (f : X ⟶ Y) [IsIso f] : IsIso f.hom.left :=
+  inferInstanceAs (IsIso ((ObjectProperty.ι _ ⋙ Over.forget _).map f))
+
+/-- A morphism of complex analytic spaces whose underlying morphism of locally ringed spaces is a
+monomorphism, for instance an open or a closed immersion, is a monomorphism. -/
+instance mono_of_mono_hom_left {f : Y ⟶ X} [Mono f.hom.left] : Mono f :=
+  (IsComplexAnalyticSpace.ι ⋙ Over.forget _).mono_of_mono_map ‹_›
+
+/-- **Complex analytic spaces are locally Hausdorff and locally compact.** -/
+theorem exists_opens_t2Space_locallyCompactSpace (x : X.obj.left) :
+    ∃ V : Opens X.obj.left, x ∈ V ∧ T2Space V ∧ LocallyCompactSpace V := by
+  obtain ⟨n, U, J, -, f, hf, hx⟩ :=
+    (isComplexAnalyticSpace_iff_exists_isOpenImmersion X.obj).mp X.property x
+  have he : Topology.IsOpenEmbedding f.left.base :=
+    PresheafedSpace.IsOpenImmersion.base_open (f := f.left.toHom)
+  let e : ULift.{u} (closedAnalyticSubspace.zeroLocus J) ≃ₜ Set.range f.left.base :=
+    he.toIsEmbedding.toHomeomorph
+  have : LocallyCompactSpace U := U.isOpen.locallyCompactSpace
+  have : LocallyCompactSpace (closedAnalyticSubspace.zeroLocus J) :=
+    (closedAnalyticSubspace.isClosed_zeroLocus J).isClosedEmbedding_subtypeVal.locallyCompactSpace
+  have : LocallyCompactSpace (ULift.{u} (closedAnalyticSubspace.zeroLocus J)) :=
+    Homeomorph.ulift.isClosedEmbedding.locallyCompactSpace
+  exact ⟨⟨_, he.isOpen_range⟩, hx, e.t2Space, e.symm.isClosedEmbedding.locallyCompactSpace⟩
+
+end ComplexAnalyticSpace
 
 end TauCeti

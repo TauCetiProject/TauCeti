@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Coefficients
+public import TauCeti.Algebra.Homology.DG.Twisted.Functor
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Transport
 public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
 
@@ -145,16 +146,35 @@ variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
 /-- **The continuation isomorphisms of a homotopy of chain systems are natural in the
 coefficients**: under the Morse–Smale condition, the isomorphisms
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy` induced by a homotopy `T` from `S`
-to `S'` form a natural isomorphism between the DG Morse complex functors of `S` and `S'`. -/
-@[simps!]
+to `S'` form a natural isomorphism between the DG Morse complex functors of `S` and `S'`, the
+natural isomorphism `TauCeti.ContinuationCocycle.continuationNatIsoOfIsUnit` of the continuation
+cocycle of `T`. -/
 def dgMorseComplexFunctorIsoOfHomotopy (hMS : hX.IsMorseSmale) (T : S.Homotopy S') :
     hX.dgMorseComplexFunctor.{uM} hf hdense hθ hc S ≅
       hX.dgMorseComplexFunctor hf hdense hθ hc S' :=
-  NatIso.ofComponents (fun 𝓕 ↦ hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc hMS T 𝓕)
-    fun {𝓕 𝓖} φ ↦ by
-      simp only [dgMorseComplexFunctor_map, dgMorseComplexIsoOfHomotopy_hom]
-      exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _
-        (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T) φ).symm
+  (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).continuationNatIsoOfIsUnit
+    (loopChain_isDGAlgebra Y y₀ R)
+    (hX.isUnit_barraudCorneaContinuationCocycle hf hdense hθ hc hMS T)
+
+/-- At a DG local system `𝓕`, the natural continuation isomorphism of a homotopy is the
+continuation isomorphism of DG Morse complexes with coefficients in `𝓕`. -/
+@[simp]
+theorem dgMorseComplexFunctorIsoOfHomotopy_hom_app (hMS : hX.IsMorseSmale) (T : S.Homotopy S')
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (hX.dgMorseComplexFunctorIsoOfHomotopy hf hdense hθ hc hMS T).hom.app 𝓕 =
+      (hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc hMS T 𝓕).hom := by
+  rw [dgMorseComplexFunctorIsoOfHomotopy, ContinuationCocycle.continuationNatIsoOfIsUnit_hom,
+    ContinuationCocycle.continuationNatTrans_app, dgMorseComplexIsoOfHomotopy_hom]
+
+/-- At a DG local system `𝓕`, the inverse of the natural continuation isomorphism of a homotopy is
+the inverse of the continuation isomorphism of DG Morse complexes with coefficients in `𝓕`. -/
+@[simp]
+theorem dgMorseComplexFunctorIsoOfHomotopy_inv_app (hMS : hX.IsMorseSmale) (T : S.Homotopy S')
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (hX.dgMorseComplexFunctorIsoOfHomotopy hf hdense hθ hc hMS T).inv.app 𝓕 =
+      (hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc hMS T 𝓕).inv := by
+  rw [dgMorseComplexFunctorIsoOfHomotopy, ContinuationCocycle.continuationNatIsoOfIsUnit_inv,
+    ContinuationCocycle.continuationNatTrans_app, dgMorseComplexIsoOfHomotopy_inv]
 
 end Invariance
 

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
-public import TauCeti.Algebra.Jordan.Spectral
+public import TauCeti.Algebra.Jordan.Spectral.Basic
+import TauCeti.Analysis.LocallyConvex.Normable
 import TauCeti.Analysis.Normed.Module.Span
 import TauCeti.Topology.Algebra.Algebra.Idempotent.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
@@ -72,9 +73,7 @@ theorem isClosed_setOfPred_exists_isCompleteSystem_sum_smul [T0Space J] (ι : Ty
   have : IsTopologicalAddGroup J := {}
   -- Choose a norm inducing the given topology to apply the closedness theorem for spans.
   have : IsNormableSpace ℝ J := isNormableSpace_of_finiteDimensional
-  let : SeminormedAddCommGroup J := IsNormableSpace.toSeminormedAddCommGroup ℝ J
-  let : NormedAddCommGroup J :=
-    NormedAddCommGroup.ofSeparation fun _ hv ↦ (inseparable_zero_iff_norm.2 hv).eq
+  let : NormedAddCommGroup J := IsNormableSpace.toNormedAddCommGroup ℝ J
   let : NormedSpace ℝ J := IsNormableSpace.toNormedSpace ℝ J
   have hc := isCompact_setOfPred_isCompleteSystem ι hsq
   simpa only [Set.mem_ofPred_eq, Submodule.mem_span_range_iff_exists_fun, eq_comm] using

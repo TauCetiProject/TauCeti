@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.Submodule.Atom
 import TauCeti.Analysis.InnerProductSpace.Spectral.Relative
+import TauCeti.Analysis.InnerProductSpace.Trace.Commutator
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.SkewAdjoint
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
@@ -46,6 +47,10 @@ The applications to `𝔰𝔬(p, q)`, `𝔰𝔲(p, q)` and `𝔰𝔭(2n, ℝ)` a
   positive-definite, hence nondegenerate, symmetric form (`LieSubalgebra.posDef_reTraceForm`,
   `LieSubalgebra.nondegenerate_reTraceForm`) for which `ad X` has adjoint `ad Xᴴ`
   (`LieSubalgebra.isAdjointPair_reTraceForm_ad`).
+* `LieSubalgebra.trace_ad_nonneg_of_coe_eq_lie_conjTranspose`,
+  `LieSubalgebra.trace_ad_eq_zero_iff_of_coe_eq_lie_conjTranspose`: if `X` and `[X, Xᴴ]` lie in a
+  real Lie subalgebra `L`, the trace of `ad [X, Xᴴ]` on `L` is nonnegative, and it is zero exactly
+  when `ad Xᴴ` preserves `L`.
 * `LieSubalgebra.mem_fixedSubalgebra_restrictNegConjTranspose_iff`,
   `LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff`: for `θ X = -Xᴴ`, `𝔨` is the
   skew-Hermitian and `𝔭` the Hermitian elements of `𝔤₀`.
@@ -125,6 +130,62 @@ theorem isAdjointPair_reTraceForm_ad (x : L) (hx : (x : Matrix n n 𝕜)ᴴ ∈ 
   fun y z ↦ by
     simp only [ad_apply, reTraceForm_apply, LieSubalgebra.coe_bracket]
     exact reTraceForm_lie_apply _ _ _
+
+variable {L} in
+/-- The trace of `ad [X, Xᴴ]` on `L` is zero if `ad Xᴴ` preserves `L`, and positive otherwise. -/
+private theorem trace_ad_of_coe_eq_lie_conjTranspose {x t : L}
+    (ht : (t : Matrix n n 𝕜) = ⁅(x : Matrix n n 𝕜), (x : Matrix n n 𝕜)ᴴ⁆) :
+    ((∀ Z ∈ L, ⁅(x : Matrix n n 𝕜)ᴴ, Z⁆ ∈ L) → LinearMap.trace ℝ L (ad ℝ L t) = 0) ∧
+      ((¬ ∀ Z ∈ L, ⁅(x : Matrix n n 𝕜)ᴴ, Z⁆ ∈ L) → 0 < LinearMap.trace ℝ L (ad ℝ L t)) := by
+  set f := ad ℝ (Matrix n n 𝕜) x
+  set g := ad ℝ (Matrix n n 𝕜) (x : Matrix n n 𝕜)ᴴ
+  have hf : ∀ Z ∈ L.toSubmodule, f Z ∈ L.toSubmodule := fun Z hZ ↦ by
+    rw [LieSubalgebra.mem_toSubmodule] at hZ ⊢
+    rw [ad_apply]
+    exact L.lie_mem x.property hZ
+  have had : ad ℝ (Matrix n n 𝕜) t = f ∘ₗ g - g ∘ₗ f := by
+    rw [ht, LieHom.map_lie, Ring.lie_def, Module.End.mul_eq_comp, Module.End.mul_eq_comp]
+  have hfg : ∀ Z ∈ L.toSubmodule, (f ∘ₗ g - g ∘ₗ f) Z ∈ L.toSubmodule := fun Z hZ ↦ by
+    rw [LieSubalgebra.mem_toSubmodule] at hZ ⊢
+    rw [← had, ad_apply]
+    exact L.lie_mem t.property hZ
+  -- `L` and `L.toSubmodule` have the same elements and module structure by definition.
+  have htr : LinearMap.trace ℝ L (ad ℝ L t) =
+      LinearMap.trace ℝ L.toSubmodule ((f ∘ₗ g - g ∘ₗ f).restrict hfg) :=
+    congrArg (LinearMap.trace ℝ L) <| LinearMap.ext fun Z ↦ Subtype.ext <| by
+      rw [LinearMap.coe_restrict_apply, ← had, ad_apply, ad_apply, LieSubalgebra.coe_bracket]
+  have hiff : (∀ Z ∈ L, ⁅(x : Matrix n n 𝕜)ᴴ, Z⁆ ∈ L) ↔
+      ∀ Z ∈ L.toSubmodule, g Z ∈ L.toSubmodule := by
+    simp only [g, ad_apply, LieSubalgebra.mem_toSubmodule]
+  rw [htr, hiff]
+  refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
+  · -- The trace of the commutator of the restrictions of `f` and `g` to `L` is zero.
+    rw [← LinearMap.restrict_sub (f := f ∘ₗ g) (g := g ∘ₗ f) (fun _ hZ ↦ hf _ (hg _ hZ))
+      (fun _ hZ ↦ hg _ (hf _ hZ)), LinearMap.restrict_comp hg hf, LinearMap.restrict_comp hf hg,
+      map_sub, LinearMap.trace_comp_comm', sub_self]
+  · exact LinearMap.BilinForm.trace_restrict_commutator_pos (TauCeti.isSymm_reTraceForm 𝕜 n n)
+      (TauCeti.posDef_reTraceForm 𝕜 n n) (T := f) (S := g)
+      (fun Z W ↦ by simpa only [f, g, ad_apply] using reTraceForm_lie_apply (x : Matrix n n 𝕜) Z W)
+      hf hfg hg
+
+variable {L} in
+/-- **The trace of `ad [X, Xᴴ]` is nonnegative** on every real Lie subalgebra `L` of `𝔤𝔩_n(𝕜)`
+containing `X` and `[X, Xᴴ]`. The subalgebra need not contain `Xᴴ`. -/
+theorem trace_ad_nonneg_of_coe_eq_lie_conjTranspose {x t : L}
+    (ht : (t : Matrix n n 𝕜) = ⁅(x : Matrix n n 𝕜), (x : Matrix n n 𝕜)ᴴ⁆) :
+    0 ≤ LinearMap.trace ℝ L (ad ℝ L t) := by
+  by_cases h : ∀ Z ∈ L, ⁅(x : Matrix n n 𝕜)ᴴ, Z⁆ ∈ L
+  · exact ((trace_ad_of_coe_eq_lie_conjTranspose ht).1 h).ge
+  · exact ((trace_ad_of_coe_eq_lie_conjTranspose ht).2 h).le
+
+variable {L} in
+/-- Let `L` be a real Lie subalgebra of `𝔤𝔩_n(𝕜)` containing `X` and `[X, Xᴴ]`. The trace of
+`ad [X, Xᴴ]` on `L` is zero if and only if `ad Xᴴ` preserves `L`. -/
+theorem trace_ad_eq_zero_iff_of_coe_eq_lie_conjTranspose {x t : L}
+    (ht : (t : Matrix n n 𝕜) = ⁅(x : Matrix n n 𝕜), (x : Matrix n n 𝕜)ᴴ⁆) :
+    LinearMap.trace ℝ L (ad ℝ L t) = 0 ↔ ∀ Z ∈ L, ⁅(x : Matrix n n 𝕜)ᴴ, Z⁆ ∈ L :=
+  ⟨fun h0 ↦ by_contra fun h ↦ ((trace_ad_of_coe_eq_lie_conjTranspose ht).2 h).ne' h0,
+    (trace_ad_of_coe_eq_lie_conjTranspose ht).1⟩
 
 /-- The fixed subalgebra `𝔨` of `θ X = -Xᴴ` consists of the skew-Hermitian elements. -/
 theorem mem_fixedSubalgebra_restrictNegConjTranspose_iff {X : L} :

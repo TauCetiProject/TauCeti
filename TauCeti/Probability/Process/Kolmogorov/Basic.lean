@@ -26,9 +26,13 @@ This file provides constructors for Mathlib's `ProbabilityTheory.IsKolmogorovPro
   increments have centered Gaussian laws with variance equal to the parameter distance satisfies
   the even-moment Kolmogorov bounds with exponents `2 * n` and `n` and constant `(2 * n - 1)‼` for
   every positive integer `n` (in particular `(4, 2, 3)` for `n = 2`).
+* `ProbabilityTheory.IsAEKolmogorovProcess.comp_lipschitzWith`: reindexing along a `K`-Lipschitz
+  map preserves the Kolmogorov condition, with the constant multiplied by `K ^ q`.
+* `ProbabilityTheory.IsAEKolmogorovProcess.comp_isometry`: reindexing along an isometry preserves
+  the Kolmogorov condition.
 
-These bounds are moment inputs for continuous-modification arguments; they do not themselves
-construct a continuous modification.
+These results supply the moment condition for continuous-modification arguments; they do not
+themselves construct a continuous modification.
 
 The Gaussian calculation uses the Gaussian even-moment formula. See Karatzas–Shreve, *Brownian
 Motion and Stochastic Calculus*, second edition, Chapter 2, §2.
@@ -109,5 +113,32 @@ theorem isKolmogorovProcess_of_hasLaw_sub_gaussianReal {T Ω : Type*}
   rw [(h s t).lintegral_comp (f := fun x : ℝ ↦ ENNReal.ofReal (x ^ (2 * n))) (by fun_prop),
     ← hl, he, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (dist_nonneg)]
   simp [edist_dist, ENNReal.rpow_natCast, mul_comm]
+
+/-- The Kolmogorov condition is inherited by the reparametrization along a `K`-Lipschitz map, with
+the constant multiplied by `K ^ q`. -/
+theorem IsAEKolmogorovProcess.comp_lipschitzWith {S T Ω E : Type*} [PseudoEMetricSpace S]
+    [PseudoEMetricSpace T] {_ : MeasurableSpace Ω} [PseudoEMetricSpace E] {P : Measure Ω}
+    {X : T → Ω → E} {p q : ℝ} {M K : ℝ≥0} (hX : IsAEKolmogorovProcess X P p q M) {f : S → T}
+    (hf : LipschitzWith K f) : IsAEKolmogorovProcess (fun s ↦ X (f s)) P p q (M * K ^ q) :=
+  ⟨fun s ↦ hX.mk X (f s),
+    { measurablePair := fun s t ↦ hX.IsKolmogorovProcess_mk.measurablePair (f s) (f t)
+      kolmogorovCondition := fun s t ↦ by
+        refine (hX.IsKolmogorovProcess_mk.kolmogorovCondition (f s) (f t)).trans ?_
+        rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hX.q_pos.le, mul_assoc,
+          ← ENNReal.mul_rpow_of_nonneg _ _ hX.q_pos.le]
+        gcongr
+        · exact hX.q_pos.le
+        · exact hf s t
+      p_pos := hX.p_pos
+      q_pos := hX.q_pos },
+    fun s ↦ hX.ae_eq_mk (f s)⟩
+
+/-- The Kolmogorov condition is inherited, with the same constant, by the reparametrization along an
+isometry. -/
+theorem IsAEKolmogorovProcess.comp_isometry {S T Ω E : Type*} [PseudoEMetricSpace S]
+    [PseudoEMetricSpace T] {_ : MeasurableSpace Ω} [PseudoEMetricSpace E] {P : Measure Ω}
+    {X : T → Ω → E} {p q : ℝ} {M : ℝ≥0} (hX : IsAEKolmogorovProcess X P p q M) {f : S → T}
+    (hf : Isometry f) : IsAEKolmogorovProcess (fun s ↦ X (f s)) P p q M := by
+  simpa using hX.comp_lipschitzWith hf.lipschitzWith
 
 end ProbabilityTheory

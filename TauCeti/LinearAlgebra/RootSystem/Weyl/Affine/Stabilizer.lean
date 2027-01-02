@@ -150,14 +150,8 @@ private theorem root'_sub_mul_root'_apply_sub_neg {x y : N}
   obtain ⟨hx, hux⟩ := P.mem_separatingAffineRoots.mp him
   have hiy : P.root' i y = m := by
     refine le_antisymm ?_ (not_lt.mp fun h ↦ hsep i m ⟨hx, h⟩)
-    obtain ⟨i', m', h'⟩ := P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hu i
-    have h1 := h' y
-    rw [huy] at h1
-    rw [h'] at hux
-    by_contra! h2
-    refine hsep (P.reflectionPerm i' i') (m' - m) ?_
-    rw [root'_reflectionPerm_self, LinearMap.neg_apply, LinearMap.neg_apply, Int.cast_sub]
-    constructor <;> linarith
+    simpa only [huy] using root'_apply_le_intCast_of_separatingAffineRoots_eq_empty
+      (P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hu i) hy hux
   rcases hj i m hiy with rfl | rfl
   · rw [← hn, hiy]
     exact mul_neg_of_pos_of_neg (sub_pos.mpr hx) (sub_neg.mpr hux)

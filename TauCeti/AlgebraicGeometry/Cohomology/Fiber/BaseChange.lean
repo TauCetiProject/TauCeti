@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Fiber
 public import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Opens
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 
@@ -181,12 +182,7 @@ theorem subsingleton_cohomology_fiber_iff {s : S}
       Subsingleton (Cohomology ((Scheme.Modules.pullback p).obj M) n) := by
   let e : X' ≅ f.fiber s :=
     H.isoIsPullback _ _ (IsPullback.of_hasPullback f (S.fromSpecResidueField s))
-  let : (f.fiber s).Over (Spec (S.residueField s)) := f.fiberOverSpecResidueField s
-  let : X'.Over (Spec (S.residueField s)) := ⟨e.hom ≫ f.fiberToSpecResidueField s⟩
-  let : e.hom.IsOver (Spec (S.residueField s)) := ⟨rfl⟩
-  let A := (Scheme.Modules.pullback (f.fiberι s)).obj M
-  let eA := e.hom.cohomologyPullbackBaseLinearEquivOfIsIso (S.residueField s) A n
-  exact eA.toEquiv.subsingleton_congr.symm.trans <|
+  exact (e.hom.subsingleton_cohomology_pullback_iff_of_isIso _ n).symm.trans <|
     subsingleton_cohomology_congr ((pullbackComp _ _).app M ≪≫
       (pullbackCongr (H.isoIsPullback_hom_fst _ _ _)).app M) n
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.AdjointAction.Regular
+public import TauCeti.Algebra.Lie.Killing.Basic
 public import TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Finite
 public import TauCeti.Algebra.Lie.Weights.Sl2System
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
@@ -113,6 +114,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `TauCeti.exists_mem_positiveNilradical_isSl2Triple_twoWeylVector_flip`: a sum of nonzero
   positive, respectively negative, simple root vectors is the nilpositive, respectively
   nilnegative, element of a principal `sl₂` triple.
+* `RootPairing.Base.exists_mem_positiveNilradical_isSl2TripleOrZero_twoWeylVector_flip`: `2ρ^∨` is
+  the neutral element of an `sl₂` triple or of the zero triple, whether or not `L` has a root.
 * `IsSl2Triple.exists_mem_rootSpace_lie_eq_coroot`: for the nilnegative element `f` of a principal
   triple, every simple root `αᵢ` has a root vector `x` with `[x, f] = αᵢ^∨`.
 * `RootPairing.Base.twoWeylVector_flip_mem_dominantNeutralElements` and
@@ -124,6 +127,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `IsSl2Triple.finrank_range_ad_e_add_finrank_cartan`: the nilpositive element of a triple with
   neutral element `2ρ^∨` has a centralizer of dimension `dim H`, and `[L, e]` has dimension
   `dim L - dim H`.
+* `IsSl2Triple.exists_basis_ker_ad_e_of_finrank_cartan_eq_one`: if `dim H = 1`, the nilpositive
+  element `e` of a triple with neutral element `2ρ^∨` is a basis of `ker (ad e)`.
 * `IsSl2Triple.isCentralizerRegular_e` and `IsSl2Triple.isCentralizerRegular_e_iff`: the
   nilpositive element of a triple with dominant neutral element `h` is regular exactly when
   `h = 2ρ^∨`.
@@ -446,6 +451,30 @@ theorem isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip_intCast :
   refine eigenspace_ad_twoWeylVector_flip_eq_bot b fun m hm ↦ ?_
   exact Int.not_even_iff_odd.2 hn ((by exact_mod_cast hm : n = 2 * m) ▸ even_two_mul m)
 
+section Triple
+
+-- A Lie algebra with nondegenerate Killing form is finite-dimensional; this supplies the
+-- finiteness instance that the root-system API takes.
+attribute [local instance] TauCeti.finite_of_isKilling
+
+/-- **The principal triple, without assuming that `L` has a root.** There are `e ∈ n⁺` and `f ∈ L`
+for which `(2ρ^∨, e, f)` satisfies the relations of an `sl₂` triple. If `L` has a root it is an
+`sl₂` triple, and otherwise `L = 0` and it is the zero triple. -/
+theorem _root_.RootPairing.Base.exists_mem_positiveNilradical_isSl2TripleOrZero_twoWeylVector_flip
+    {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [IsKilling K L]
+    {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L]
+    (b : (rootSystem H).Base) :
+    ∃ e ∈ positiveNilradical H b, ∃ f : L,
+      IsSl2TripleOrZero ((twoWeylVector (rootSystem H).flip b.flip : H) : L) e f := by
+  obtain _ | _ := isEmpty_or_nonempty H.root
+  · exact ⟨0, zero_mem _, 0, by simp⟩
+  · choose f hf hf0 using fun i : b.support ↦ (-((i : H.root) : Weight K H L)).exists_ne_zero
+    obtain ⟨e, he, t⟩ := exists_mem_positiveNilradical_isSl2Triple_twoWeylVector_flip b
+      (fun i ↦ by simpa using hf i) hf0
+    exact ⟨e, he, _, t.isSl2TripleOrZero⟩
+
+end Triple
+
 end TauCeti
 
 namespace IsSl2Triple
@@ -472,6 +501,26 @@ theorem finrank_ker_ad_e_eq_finrank_cartan
   have h := (ad K L e).finrank_range_add_finrank_ker
   have h' := t.finrank_range_ad_e_add_finrank_cartan
   omega
+
+section RankOne
+
+-- A Lie algebra with nondegenerate Killing form is finite-dimensional; this supplies the
+-- finiteness instance that the root-system API takes.
+attribute [local instance] TauCeti.finite_of_isKilling
+
+/-- **Rank one**: for an `sl₂` triple `(2ρ^∨, e, f)`, if the Cartan subalgebra has dimension one,
+`e` is a basis of `ker (ad e)`. -/
+theorem exists_basis_ker_ad_e_of_finrank_cartan_eq_one {K L : Type*} [Field K] [CharZero K]
+    [LieRing L] [LieAlgebra K L] [IsKilling K L] {H : LieSubalgebra K L} [H.IsCartanSubalgebra]
+    [IsTriangularizable K H L] {b : (rootSystem H).Base} {e f : L}
+    (t : IsSl2Triple ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L) e f)
+    (hH : finrank K H = 1) :
+    ∃ p : Basis Unit K (LinearMap.ker (ad K L e)), (p () : L) = e :=
+  ⟨FiniteDimensional.basisSingleton Unit
+    (by rw [t.finrank_ker_ad_e_eq_finrank_cartan, hH]) ⟨e, by simp⟩
+    (by simpa [Subtype.ext_iff] using t.e_ne_zero), by simp⟩
+
+end RankOne
 
 /-- **Simple root vectors and the nilnegative element.** For an `sl₂` triple `(2ρ^∨, e, f)`, every
 simple root `αᵢ` has a root vector `x` with `⁅x, f⁆ = αᵢ^∨`. -/

@@ -33,9 +33,10 @@ determined by its algebra component and its composite with this one.
 The main instance is the *fibre* of a symplectic pair at a point. Let `A` be a finite-dimensional
 commutative `ℚ_p`-algebra with a continuous action of a profinite group `G`, and let
 `ψ : A →ₐ[ℚ_p] ℚ_p` be a point of `Σ_A`, with stabiliser `G_ψ = {g | ψ (g • a) = ψ a for all a}`.
-Make `ℚ_p` an `A`-algebra through `ψ` and let `G_ψ` act trivially on it; the compatibility
-`SMulDistribClass G_ψ A ℚ_p` is then exactly the definition of `G_ψ`. Extending scalars along
-`ψ` the restriction of `(A, V)` to `G_ψ` gives the fibre `V_ψ = ℚ_p ⊗_{A,ψ} V`, a symplectic
+Take for `B` the residue ring `A ⧸ ker ψ`, which `ψ` identifies with `ℚ_p`, with `G_ψ` acting
+trivially on it; the compatibility `SMulDistribClass G_ψ A (A ⧸ ker ψ)` is then exactly the
+definition of `G_ψ`. Extending scalars along `A → A ⧸ ker ψ` the restriction of `(A, V)` to `G_ψ`
+gives the fibre `V_ψ = ℚ_p ⊗_{A,ψ} V` (`TauCeti.EquivariantSymplecticModule.fiber`), a symplectic
 representation of `G_ψ` with similitude line `L_ψ = ℚ_p ⊗_{A,ψ} L`. When `A` is split these
 fibres are the factors into which `V` decomposes.
 
@@ -92,8 +93,9 @@ section BaseChange
 /-- The **extension of scalars** of a `G`-equivariant symplectic `A`-module `(V, L, ω)` along a
 commutative `A`-algebra `B` with a compatible action of `G`: the module `B ⊗[A] V` with
 similitude line `B ⊗[A] L`, the pairing `ω_B (b ⊗ x, b' ⊗ y) = (b * b') ⊗ ω (x, y)` and the
-diagonal action of `G`. For `B = ℚ_p`, made an `A`-algebra by a point `ψ` of `A`, and `G` the
-stabiliser of `ψ` acting trivially on `ℚ_p`, it is the fibre `V_ψ = ℚ_p ⊗_{A,ψ} V`. -/
+diagonal action of `G`. For `B = A ⧸ ker ψ` the residue ring of a point `ψ` of `A`, and `G`
+replaced by the stabiliser of `ψ` acting trivially on it, it is the fibre `V_ψ`
+(`TauCeti.EquivariantSymplecticModule.fiber`). -/
 noncomputable def baseChange :
     EquivariantSymplecticModule G B (SemilinearTensor A B V) (SemilinearTensor A B L) where
   form := ((LinearMap.BilinMap.baseChange B M.form).compl₁₂ (equiv A B V B).toLinearMap

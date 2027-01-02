@@ -24,6 +24,8 @@ vanish in `R`.
 ## Main results
 
 * `TauCeti.iterate_powRingHom`: its `n`-th iterate is `x ↦ x ^ p ^ n`.
+* `RingHom.powRingHom_comm`, `RingHom.powRingHom_pow_comm`: it and its powers commute with every
+  ring homomorphism.
 * `TauCeti.powRingHom_eq_frobenius`: when `R` has exponential characteristic `p`, it is
   `frobenius R p`.
 * `TauCeti.powRingHom_injective`: it is injective when `R` is a reduced ring.
@@ -50,9 +52,23 @@ variable {R p}
 theorem powRingHom_apply (h : (p : R) = 0) (x : R) : powRingHom R p h x = x ^ p := (rfl)
 
 /-- The `n`-th iterate of the `p`-th power map is the `p ^ n`-th power map. -/
+@[simp]
 theorem iterate_powRingHom (h : (p : R) = 0) (n : ℕ) (x : R) :
-    (powRingHom R p h)^[n] x = x ^ p ^ n :=
-  congrFun (pow_iterate p n) x
+    (powRingHom R p h)^[n] x = x ^ p ^ n := by
+  rw [funext (powRingHom_apply h), pow_iterate]
+
+/-- Every ring homomorphism commutes with the `p`-th power maps. This is `RingHom.frobenius_comm`
+for `TauCeti.powRingHom`. -/
+theorem _root_.RingHom.powRingHom_comm {S : Type*} [CommSemiring S] (g : R →+* S)
+    (h : (p : R) = 0) (h' : (p : S) = 0) :
+    g.comp (powRingHom R p h) = (powRingHom S p h').comp g :=
+  RingHom.ext fun x ↦ by simp
+
+/-- Every ring homomorphism commutes with the powers of the `p`-th power maps. -/
+theorem _root_.RingHom.powRingHom_pow_comm {S : Type*} [CommSemiring S] (g : R →+* S)
+    (h : (p : R) = 0) (h' : (p : S) = 0) (n : ℕ) :
+    g.comp (powRingHom R p h ^ n) = (powRingHom S p h' ^ n).comp g :=
+  RingHom.ext fun x ↦ by simp
 
 /-- When `R` has exponential characteristic `p`, the `p`-th power map is the Frobenius. -/
 theorem powRingHom_eq_frobenius [ExpChar R p] (h : (p : R) = 0) :

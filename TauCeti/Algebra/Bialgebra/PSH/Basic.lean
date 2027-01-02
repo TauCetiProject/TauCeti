@@ -247,6 +247,19 @@ theorem inner_mul (x y z : H) :
     LinearMap.ext_basis P.basis P.basis fun α β => by simpa using congr($(key α β) z)
   exact congr($this x y)
 
+/-- A submodule of `H ⊗ H` that contains `basis α ⊗ basis β` whenever `basis γ` occurs in
+`basis α * basis β` contains `Δ (basis γ)`: by self-adjointness, these are the only tensors
+occurring in `Δ (basis γ)`. -/
+theorem comul_basis_mem {p : Submodule ℤ (H ⊗[ℤ] H)} {γ : Ω}
+    (h : ∀ α β, P.basis.repr (P.basis α * P.basis β) γ ≠ 0 → P.basis α ⊗ₜ P.basis β ∈ p) :
+    Coalgebra.comul (R := ℤ) (P.basis γ) ∈ p := by
+  rw [← (P.basis.tensorProduct P.basis).linearCombination_repr
+    (Coalgebra.comul (R := ℤ) (P.basis γ)), Finsupp.linearCombination_apply]
+  refine Submodule.sum_mem _ fun ⟨α, β⟩ hαβ => Submodule.smul_mem _ _ ?_
+  rw [Finsupp.mem_support_iff, P.comul_repr] at hαβ
+  rw [Module.Basis.tensorProduct_apply]
+  exact h α β hαβ
+
 /-! ### Commutativity -/
 
 /-- If all products of basis elements of total degree `< N` commute, then `⟪basis γ, x * y⟫` is

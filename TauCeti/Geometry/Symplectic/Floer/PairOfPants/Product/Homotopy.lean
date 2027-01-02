@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Family
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Family
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.BrokenCount
 
 /-!
 # The mod-two homotopy between pair-of-pants products
@@ -42,7 +44,11 @@ defined and studied.
   products of two cycles differ by the boundary of `h(a, b)`
   (`TauCeti.SymplecticForm.pairOfPantsProduct_add_eq_floerMatrix_mulVec_of_even`).
 
-The boundary points are those of the compactified space of the pairs `(p, u)` of index `0`. Their
+The boundary points are those of the compactified space of the pairs `(p, u)` for which `D_{p,u}`
+has index `0`, so that the extended operator has index one, that is
+`TauCeti.SymplecticForm.CompactifiedPairOfPantsFamilySpace` for `C = [0, 1]`: the solutions at the
+parameters `0` and `1` and the once-broken solutions
+(`TauCeti.SymplecticForm.pairOfPantsHomotopyBoundaryCount_eq_natCard`). Their
 number is expected to be even if the data at `p = 0` and `p = 1` are regular as well and `B`
 satisfies an a priori bound: every finite-energy solution in the path, and every finite-energy Floer
 trajectory of the end data, whose ends are orbits in `B`, has all its values in `B`. For an
@@ -70,6 +76,63 @@ open TauCeti.ThricePuncturedSphere.Puncture TauCeti.ConformalSobolev TauCeti.Flo
 open scoped Kronecker NNReal Manifold
 
 namespace TauCeti.SymplecticForm
+
+section Count
+
+variable {P V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ}
+  {J : P → ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
+  {B : Set V} {C : Set P}
+
+/-- The moduli space of a family of Floer pairs of pants whose ends are the orbits `x_r`, read in
+the positive end charts, has as many elements as `TauCeti.SymplecticForm.pairOfPantsFamilyCount`
+counts. -/
+theorem natCard_floerPairOfPantsFamilySpace_eq_pairOfPantsFamilyCount
+    (X : ∀ r, ω.periodicOrbitsIn (H r) B) :
+    Nat.card (ω.floerPairOfPantsFamilySpace K J H B C fun r t ↦ (X r).val (r.endSign * t)) =
+      ω.pairOfPantsFamilyCount K J C (X zero) (X one) (X inf) := by
+  have hX : (Puncture.rec (X zero) (X one) (X inf) : ∀ r, ω.periodicOrbitsIn (H r) B) = X :=
+    funext fun r ↦ by cases r <;> rfl
+  rw [Nat.card_coe_set_eq, ← ncard_image_of_injective _ (injective_id.prodMap
+    (DFunLike.coe_injective (F := C(thricePuncturedSphereReal, V)))), pairOfPantsFamilyCount_def,
+    hX]
+  congr 1
+  ext ⟨p, g⟩
+  have h := Set.ext_iff.1 (coe_image_floerPairOfPantsSpace_eq (K := K p) (J := J p) X) g
+  simp only [mem_image, Prod.exists, Prod.map_apply, id_eq, Prod.mk.injEq,
+    mem_floerPairOfPantsFamilySpace, mem_floerPairsOfPantsFamilyWithEnds] at h ⊢
+  constructor
+  · rintro ⟨_, f, ⟨hp, hf⟩, rfl, hfg⟩
+    obtain ⟨u, hu, hug⟩ := h.1 ⟨f, hf, hfg⟩
+    exact ⟨_, u, ⟨hp, hu⟩, rfl, hug⟩
+  · rintro ⟨_, u, ⟨hp, hu⟩, rfl, hug⟩
+    obtain ⟨f, hf, hfg⟩ := h.2 ⟨u, hu, hug⟩
+    exact ⟨_, f, ⟨hp, hf⟩, rfl, hfg⟩
+
+/-- **The once-broken solutions of a family are those counted by the once-broken count.** For
+one-periodic Hamiltonians `H_r` at the ends and orbits `x`, `y` and `z` in `B` of `H_0`, `H_1` and
+`H_∞`, suppose that there are finitely many once-broken solutions of the family over `C` in `B`, for
+the end structures `t ↦ J_r(±t)`, whose asymptotic orbits, read in the positive end charts, are
+`t ↦ x(t)`, `t ↦ y(t)` and `t ↦ z(-t)`; the sign is that of the end. Then their number is
+`TauCeti.SymplecticForm.onceBrokenCount` for the numbers of solutions of the family. For smooth
+families, regular over a compact set `C`, and `deg x + deg y + dim P = deg z + n + 1` there are
+finitely many, by `TauCeti.SymplecticForm.finite_brokenPairOfPantsFamilySpace`. -/
+theorem natCard_brokenPairOfPantsFamilySpace_eq_onceBrokenCount
+    [∀ r, Fintype (ω.periodicOrbitsIn (H r) B)] [∀ r, DecidableEq (ω.periodicOrbitsIn (H r) B)]
+    (hH : ∀ q, Periodic (H q) 1) (x : ω.periodicOrbitsIn (H zero) B)
+    (y : ω.periodicOrbitsIn (H one) B) (z : ω.periodicOrbitsIn (H inf) B)
+    [Finite (ω.BrokenPairOfPantsFamilySpace K J H (fun r t ↦ Je r (r.endSign * t)) B C fun r t ↦
+      (Puncture.rec x y z r : ω.periodicOrbitsIn (H r) B).val (r.endSign * t))] :
+    Nat.card (ω.BrokenPairOfPantsFamilySpace K J H (fun r t ↦ Je r (r.endSign * t)) B C fun r t ↦
+        (Puncture.rec x y z r : ω.periodicOrbitsIn (H r) B).val (r.endSign * t)) =
+      ω.onceBrokenCount Je (ω.pairOfPantsFamilyCount K J C) x y z :=
+  natCard_sigma_prod_connectingModuliSpace_eq_onceBrokenCount
+    (N := fun q w ↦ ω.floerPairOfPantsFamilySpace K J H B C (update (fun r t ↦
+      (Puncture.rec x y z r : ω.periodicOrbitsIn (H r) B).val (r.endSign * t)) q w)) hH
+    (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B) fun q w ↦ by
+      rw [update_comp_endSign_mul, natCard_floerPairOfPantsFamilySpace_eq_pairOfPantsFamilyCount]
+
+end Count
 
 section Boundary
 
@@ -109,6 +172,28 @@ theorem pairOfPantsHomotopyBoundaryCount_def :
         ω.pairOfPantsCount (K 1) (J 1) positiveEndChart x y z +
         ω.onceBrokenCount Je (ω.pairOfPantsFamilyCount K J (Icc 0 1)) x y z :=
   (rfl)
+
+/-- **The boundary points of a path of data as elements of moduli spaces.** For one-periodic
+Hamiltonians `H_r` at the ends and orbits `x`, `y` and `z` in `B` of `H_0`, `H_1` and `H_∞`, let
+`x_r` be these orbits read in the positive end charts, and suppose that there are finitely many
+once-broken solutions of the path with asymptotic orbits `x_r`. Then the number of boundary points
+of the path is the sum of the numbers of elements of the moduli spaces of Floer pairs of pants in
+`B` with asymptotic orbits `x_r` for the data at `p = 0` and at `p = 1`, and of the number of
+once-broken solutions, the points added to the moduli space of the path in
+`TauCeti.SymplecticForm.CompactifiedPairOfPantsFamilySpace`. -/
+theorem pairOfPantsHomotopyBoundaryCount_eq_natCard (hH : ∀ q, Periodic (H q) 1)
+    [Finite (ω.BrokenPairOfPantsFamilySpace K J H (fun r t ↦ Je r (r.endSign * t)) B (Icc 0 1)
+      fun r t ↦ (Puncture.rec x y z r : ω.periodicOrbitsIn (H r) B).val (r.endSign * t))] :
+    ω.pairOfPantsHomotopyBoundaryCount K J Je x y z =
+      Nat.card (ω.floerPairOfPantsSpace (K 0) (J 0) H B fun r t ↦
+          (Puncture.rec x y z r : ω.periodicOrbitsIn (H r) B).val (r.endSign * t)) +
+        Nat.card (ω.floerPairOfPantsSpace (K 1) (J 1) H B fun r t ↦
+          (Puncture.rec x y z r : ω.periodicOrbitsIn (H r) B).val (r.endSign * t)) +
+        Nat.card (ω.BrokenPairOfPantsFamilySpace K J H (fun r t ↦ Je r (r.endSign * t)) B (Icc 0 1)
+          fun r t ↦ (Puncture.rec x y z r : ω.periodicOrbitsIn (H r) B).val (r.endSign * t)) := by
+  rw [natCard_brokenPairOfPantsFamilySpace_eq_onceBrokenCount hH,
+    natCard_floerPairOfPantsSpace_eq_pairOfPantsCount,
+    natCard_floerPairOfPantsSpace_eq_pairOfPantsCount, pairOfPantsHomotopyBoundaryCount_def]
 
 end Boundary
 

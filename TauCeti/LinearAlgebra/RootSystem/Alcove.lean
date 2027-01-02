@@ -78,6 +78,9 @@ open dominant chamber of the flipped pairing `P.flip`, which contains `A`.
   hyperplane and on the same side as a given point of the alcove of each of them.
 * `RootPairing.mem_fundamentalAlcove_iff_mem_closedFundamentalAlcove`: the fundamental alcove is
   the part of the closed fundamental alcove lying on no affine root hyperplane.
+* `RootPairing.root'_apply_le_intCast_of_separatingAffineRoots_eq_empty`: if no affine root
+  separates `x` from `y`, and `αᵢ ∘ f` is a root functional plus an integer, no affine root
+  `m - αᵢ` separates `f x` from `f y`.
 * `RootPairing.separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove`: no affine root
   separates two points of the closed fundamental alcove.
 * `RootPairing.separatingAffineRoots_eq_of_mem_fundamentalAlcove`: the affine roots separating a
@@ -109,6 +112,9 @@ open dominant chamber of the flipped pairing `P.flip`, which contains `A`.
   the fundamental alcove contains a point at which every root `α` takes the value
   `ht(α) / (ht(θ) + 1)`.
 * `RootPairing.fundamentalAlcove_nonempty`: so the fundamental alcove is nonempty.
+* `RootPairing.Base.exists_forall_isPos_root'_mem_Ioo`: for a finite root pairing over a linearly
+  ordered field, which may be reducible, there is a point at which every positive root takes a value
+  in `(0, 1)`.
 
 ## References
 
@@ -321,6 +327,24 @@ lemma separatingAffineRoots_self (x : N) : P.separatingAffineRoots x x = ∅ :=
   Set.eq_empty_of_forall_notMem fun _ h ↦ lt_asymm h.1 h.2
 
 end SeparatingAffineRoots
+
+variable {P} in
+/-- Suppose that no affine root separates `x` from `y`, and let `f` be a map such that `αᵢ ∘ f` is a
+root functional plus an integer. If `αᵢ` is below the integer `m` at `f x`, then it is at most `m`
+at `f y`. This applies to every root `αᵢ` if `f` permutes the affine roots. -/
+theorem root'_apply_le_intCast_of_separatingAffineRoots_eq_empty [LinearOrder R]
+    [IsOrderedAddMonoid R] {f : N → N} {i : ι}
+    (hf : ∃ (j : ι) (n : ℤ), ∀ x, P.root' i (f x) = P.root' j x + n) {x y : N}
+    (hxy : P.separatingAffineRoots x y = ∅) {m : ℤ} (h : P.root' i (f x) < m) :
+    P.root' i (f y) ≤ m := by
+  obtain ⟨j, n, hn⟩ := hf
+  by_contra! hlt
+  -- otherwise the affine root `-αⱼ - (n - m)` separates `x` from `y`
+  refine Set.eq_empty_iff_forall_notMem.mp hxy (P.reflectionPerm j j, n - m)
+    (P.mem_separatingAffineRoots.mpr ?_)
+  rw [hn] at h hlt
+  rw [root'_reflectionPerm_self, LinearMap.neg_apply, LinearMap.neg_apply, Int.cast_sub]
+  constructor <;> grind
 
 /-- Finitely many affine roots separate `x` from `y`, for a finite root pairing over a commutative
 ring with a partial order for which addition is monotone and `0 < 1`, when every root is bounded
@@ -759,6 +783,22 @@ theorem fundamentalAlcove_nonempty [Finite ι] [Nonempty ι] :
     (fundamentalAlcove P b).Nonempty :=
   let ⟨x₀, hx₀, _⟩ := exists_mem_fundamentalAlcove_root'_eq_height_div b
   ⟨x₀, hx₀⟩
+
+/-- **There is a point at which every positive root takes a value in `(0, 1)`**, for a finite root
+pairing over a linearly ordered field. Unlike the fundamental alcove, which only takes the highest
+root into account, this describes an alcove also when the pairing is reducible. -/
+theorem Base.exists_forall_isPos_root'_mem_Ioo [Finite ι] :
+    ∃ x, ∀ i, b.IsPos i → P.root' i x ∈ Ioo 0 1 := by
+  cases isEmpty_or_nonempty ι
+  · exact ⟨0, fun i ↦ isEmptyElim i⟩
+  obtain ⟨x, -, hx⟩ := exists_mem_fundamentalAlcove_root'_eq_height_div b
+  refine ⟨x, fun i hi ↦ ?_⟩
+  have hpos : (0 : R) < b.height i := Int.cast_pos.mpr (b.isPos_iff.mp hi)
+  have hle : (b.height i : R) ≤ b.height b.highestRoot :=
+    Int.cast_le.mpr (b.height_le_height_highestRoot i)
+  have hD : (0 : R) < b.height b.highestRoot + 1 := by linarith
+  rw [hx, mem_Ioo, div_lt_one hD]
+  exact ⟨div_pos hpos hD, by linarith⟩
 
 end Field
 

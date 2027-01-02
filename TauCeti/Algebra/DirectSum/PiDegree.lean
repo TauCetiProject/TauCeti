@@ -58,6 +58,13 @@ theorem single_mem_piDegreePiece [DecidableEq ι] (d : ι → κ) (i : ι) (v : 
     Pi.single i v ∈ piDegreePiece R V d (d i) :=
   mem_piDegreePiece_iff.2 fun _ hj ↦ Pi.single_eq_of_ne (fun hji ↦ hj (congrArg d hji)) v
 
+/-- A family supported at the single index `i`, with a nonzero value there, lies in the piece of
+degree `k` exactly when `i` has degree `k`. -/
+theorem single_mem_piDegreePiece_iff [DecidableEq ι] {d : ι → κ} {i : ι} {k : κ} {v : V i}
+    (hv : v ≠ 0) : Pi.single i v ∈ piDegreePiece R V d k ↔ d i = k := by
+  refine ⟨fun h ↦ by_contra fun hik ↦ hv ?_, fun h ↦ h ▸ single_mem_piDegreePiece d i v⟩
+  simpa using mem_piDegreePiece_iff.1 h i hik
+
 section PiMap
 
 variable {W : ι → Type*} [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)]

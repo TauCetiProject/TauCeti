@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.End.OperatorString
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Data.Finsupp.Pointwise
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
@@ -36,6 +37,8 @@ integrable modules behind Lusztig's braid operators on them.
   `u ∈ M_λ` along `i` for the lowering element `x`.
 * `TauCeti.QuantizedEnvelopingAlgebra.stringScalar`: the scalar relating `fᵢ^(n)` and `Fᵢ^(n)` on
   `M_(λ+nαᵢ)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsKashiwaraString`: the sequences `fᵢ^(k) u`, for the
+  weight vectors `u` with `Eᵢ u = 0` whose weight `λ` has `⟨λ, hᵢ⟩ = n ≥ 0`.
 
 ## Main results
 
@@ -51,6 +54,9 @@ integrable modules behind Lusztig's braid operators on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
   `Eᵢ^(r) Fᵢ^(j+r) m = [⟨λ, hᵢ⟩ - j choose r]_(qᵢ) Fᵢ^(j) m` for `m ∈ M_λ` with `Eᵢm = 0`, when
   `[j+r]_(qᵢ)! ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.e_smul_quantumDividedPower_f_succ_smul`,
+  `normalizedE_smul_quantumDividedPower_normalizedF_succ_smul`: the case `r = 1`, for `Eᵢ`, `Fᵢ` and
+  for Kashiwara's generators `eᵢ = Kᵢ⁻¹Eᵢ`, `fᵢ = FᵢKᵢ`, when `[j+1]_(qᵢ) ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul`:
   `Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for such a vector and `n ≤ p`, if `p = ⟨λ, hᵢ⟩` and `[p]! ≠ 0`.
 * `quantumDividedPower_f_smul_quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
@@ -93,6 +99,9 @@ integrable modules behind Lusztig's braid operators on them.
   the terms with `n < N` occur when `Eᵢᴺ u = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsStringDecomposition.isStringSum`: a string decomposition
   writes a vector as a sum of members of strings in the sense of `TauCeti.IsStringSum`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.isStringSum_isKashiwaraString`: for generic
+  `qᵢ`, every weight vector of a module integrable along `i` is a sum of members of strings
+  `fᵢ^(k) u` (`IsKashiwaraString`).
 
 ## References
 
@@ -177,6 +186,20 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {u : Kˣ} (hu 
     mul_smul, hc]
   rw [D.simpleTorus_def, toralBinomial_nsmul_smul_of_mem_weightSpace hu hm _ _ _
     (quantumFactorial_ne_zero_of_le (Nat.le_add_left r j) hq), ← sub_eq_add_neg, smul_comm]
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0`, `Eᵢ Fᵢ^(j+1) m = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) m` for the
+divided powers in `qᵢ = q^(dᵢ)`, when `[j+1]_(qᵢ) ≠ 0`. -/
+theorem e_smul_quantumDividedPower_f_succ_smul (hm : m ∈ weightSpace D q M lam)
+    (he : e D q i • m = 0) {j : ℕ} (hj : quantumInteger (q ^ D.symmetrizer i) ((j : ℤ) + 1) ≠ 0) :
+    e D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (j + 1) • m =
+      quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • m := by
+  simp only [quantumDividedPower_def, smul_assoc]
+  rw [smul_comm (e D q i), e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hm he]
+  simp only [smul_smul]
+  -- Both sides are multiples of `Fᵢʲ m`, and `[j+1]! = [j]! [j+1]`.
+  congr 1
+  rw [quantumFactorial_succ, mul_inv, mul_assoc, inv_mul_cancel_left₀ hj, mul_comm]
 
 /-- If `m` has weight `λ`, `Eᵢ m = 0`, `p = ⟨λ, hᵢ⟩` and `[p]_(qᵢ)! ≠ 0`, then
 `Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for `n ≤ p`. In particular `Eᵢ^(p) Fᵢ^(p) m = m`. -/
@@ -916,6 +939,22 @@ theorem quantumDividedPower_normalizedF_smul {n : ℕ} {w : M} (hw : w ∈ weigh
   rw [quantumDividedPower_normalizedF, smul_assoc, mul_smul,
     pow_smul_eq_of_smul_eq (simpleK_smul_of_mem_weightSpace hw i) n, smul_comm _ (_ ^ n), smul_smul]
 
+/-- For generic `qᵢ`, the normalized divided powers on a nonzero weight vector killed by
+`Eᵢ` and some power of `Fᵢ` are nonzero precisely through degree `⟨λ, hᵢ⟩`. -/
+theorem quantumDividedPower_normalizedF_smul_ne_zero_iff
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0) (hm0 : m ≠ 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • m = 0) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • m ≠ 0 ↔
+      (n : ℤ) ≤ D.coweight lam i := by
+  rw [quantumDividedPower_normalizedF_smul i hm, D.coweight_def,
+    smul_ne_zero_iff_right (mul_ne_zero (pow_ne_zero _ (inv_ne_zero hgen.ne_zero))
+      (pow_ne_zero _ (zpow_ne_zero _ hgen.ne_zero)))]
+  constructor
+  · contrapose!
+    exact fun hn => quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hm he hF hn _
+  · exact quantumDividedPower_f_smul_ne_zero i hgen hm hm0 ⟨1, by rwa [pow_one]⟩
+
 /-- On `M_μ` with `p = ⟨μ, hᵢ⟩ ≥ 0`, the divided powers `fᵢ^(p)` and `Fᵢ^(p)`, which map to the
 reflected weight space, differ by the factor `qᵢ^p`. For `p < 0` the exponent is replaced by `0`. -/
 theorem quantumDividedPower_normalizedF_toNat_pairing_smul {mu : X} {x : M}
@@ -935,6 +974,63 @@ theorem quantumDividedPower_normalizedF_toNat_pairing_smul {mu : X} {x : M}
   · rw [inv_pow, inv_mul_eq_iff_eq_mul₀ (pow_ne_zero _ h0), ← pow_mul, ← pow_add]
     congr 1
     cases p <;> simp; ring
+
+/-- `fᵢ^(n)` maps `M_λ` into `M_(λ - nαᵢ)`. -/
+theorem quantumDividedPower_normalizedF_smul_mem_weightSpace {w : M}
+    (hw : w ∈ weightSpace D q M lam) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w ∈
+      weightSpace D q M (lam - n • D.root i) := by
+  rw [quantumDividedPower_normalizedF_smul i hw]
+  exact Submodule.smul_mem _ _ (quantumDividedPower_f_smul_mem_weightSpace hw i n _)
+
+/-- `Kᵢ` acts on `fᵢ^(n) w`, for `w ∈ M_λ`, by `qᵢ^(⟨λ, hᵢ⟩ - 2n)`. -/
+theorem simpleK_smul_quantumDividedPower_normalizedF_smul {w : M}
+    (hw : w ∈ weightSpace D q M lam) (n : ℕ) :
+    simpleK D q i • quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w =
+      (q ^ D.symmetrizer i) ^ (D.pairing lam (D.coroot i) - 2 * n) •
+        quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w := by
+  rw [simpleK_smul_of_mem_weightSpace
+    (quantumDividedPower_normalizedF_smul_mem_weightSpace i hw n) i,
+    D.pairing_sub_nsmul_root_coroot_self]
+
+/-- `Kᵢ⁻¹` acts on `fᵢ^(n) w`, for `w ∈ M_λ`, by `qᵢ^(-(⟨λ, hᵢ⟩ - 2n))`. -/
+theorem simpleKInv_smul_quantumDividedPower_normalizedF_smul {w : M}
+    (hw : w ∈ weightSpace D q M lam) (n : ℕ) :
+    simpleKInv D q i • quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w =
+      (q ^ D.symmetrizer i) ^ (-(D.pairing lam (D.coroot i) - 2 * n)) •
+        quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w := by
+  rw [simpleKInv_smul_of_mem_weightSpace
+    (quantumDividedPower_normalizedF_smul_mem_weightSpace i hw n) i,
+    D.pairing_sub_nsmul_root_coroot_self]
+
+/-- On a vector `w ∈ M_λ` with `Eᵢw = 0`, `eᵢ fᵢ^(j+1) w = [⟨λ, hᵢ⟩ - j]_(qᵢ) fᵢ^(j) w` for
+Kashiwara's generators `eᵢ = Kᵢ⁻¹Eᵢ` and `fᵢ = FᵢKᵢ`, when `[j+1]_(qᵢ) ≠ 0`. -/
+theorem normalizedE_smul_quantumDividedPower_normalizedF_succ_smul {w : M}
+    (hw : w ∈ weightSpace D q M lam) (he : e D q i • w = 0) {j : ℕ}
+    (hj : quantumInteger (q ^ D.symmetrizer i) ((j : ℤ) + 1) ≠ 0) :
+    normalizedE D q i • quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) (j + 1) • w =
+      quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j) •
+        quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) j • w := by
+  have hq : q ^ D.symmetrizer i ≠ 0 := ne_zero_of_sub_inv_ne_zero fun h => hj (by
+    rw [quantumInteger_def, h, div_zero])
+  -- The action of `eᵢ` on the string of `Fᵢ`.
+  have hE : normalizedE D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (j + 1) • w =
+      (quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j) *
+        ((q ^ D.symmetrizer i) ^ (D.pairing lam (D.coroot i) - 2 * j))⁻¹) •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • w := by
+    rw [normalizedE_def, mul_smul, e_smul_quantumDividedPower_f_succ_smul i hw he hj]
+    rw [smul_comm (simpleKInv D q i),
+      simpleKInv_smul_of_mem_weightSpace (quantumDividedPower_f_smul_mem_weightSpace hw i j _) i,
+      D.pairing_sub_nsmul_root_coroot_self, smul_smul, zpow_neg]
+  rw [quantumDividedPower_normalizedF_smul i hw, quantumDividedPower_normalizedF_smul i hw,
+    smul_comm (normalizedE D q i), hE]
+  simp only [smul_smul]
+  -- The scalars between `fᵢ^(n) w` and `Fᵢ^(n) w` for `n = j + 1` and `n = j` differ by the
+  -- factor that `Kᵢ⁻¹` cancels.
+  congr 1
+  rw [Nat.add_sub_cancel, inv_pow_mul_zpow_pow_succ]
+  have hz := zpow_ne_zero (D.pairing lam (D.coroot i) - 2 * j) hq
+  field_simp
 
 /-- On a weight vector, a word in the divided powers of the `fᵢ` agrees with the same word in the
 divided powers of the `Fᵢ` up to a power of `q`. -/
@@ -1103,5 +1199,30 @@ theorem IsIntegrable.existsUnique_isStringDecomposition_normalizedF {lam : X}
     {u : M} (hu : u ∈ weightSpace D q M lam) :
     ∃! us : ℕ →₀ M, IsStringDecomposition D q i (normalizedF D q i) lam u us :=
   (hM.isIntegrableAlong {i}).existsUnique_isStringDecomposition_normalizedF rfl hgen hu
+
+/-! ### The strings `fᵢ^(k) u` -/
+
+variable (D q M) in
+/-- The sequences `fᵢ^(k) u` for Kashiwara's lowering generator `fᵢ = FᵢKᵢ`, where `u` is a weight
+vector with `Eᵢ u = 0` and a weight `λ` such that `⟨λ, hᵢ⟩` is a natural number `n`. If `M` is
+integrable along `i` and `qᵢ` is generic, then this is a string of length `n`: `fᵢ^(k) u = 0` for
+`k > n`. -/
+inductive IsKashiwaraString (i : ι) : (ℕ → M) → ℕ → Prop
+  | intro {lam : X} {u : M} {n : ℕ} (hu : u ∈ weightSpace D q M lam) (he : e D q i • u = 0)
+      (hn : D.pairing lam (D.coroot i) = n) :
+      IsKashiwaraString i
+        (fun k => quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) k • u) n
+
+/-- In a module integrable along `S ∋ i`, for generic `qᵢ`, every weight vector is a sum of members
+of strings `fᵢ^(k) u` as in `IsKashiwaraString`. -/
+theorem IsIntegrableAlong.isStringSum_isKashiwaraString {S : Set ι} {lam : X}
+    (hM : IsIntegrableAlong D q M S) {i : ι} (hi : i ∈ S)
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M}
+    (hu : u ∈ weightSpace D q M lam) : IsStringSum (IsKashiwaraString D q M i) u := by
+  obtain ⟨us, h, -⟩ := hM.existsUnique_isStringDecomposition_normalizedF hi hgen hu
+  refine h.isStringSum fun n hn => ?_
+  obtain ⟨m, hm⟩ := Int.le.dest (h.le_pairing hn)
+  exact ⟨n + m, .intro (h.mem_weightSpace n) (h.e_smul_eq_zero n) (by rw [← hm, Nat.cast_add]),
+    n.le_add_right m⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra

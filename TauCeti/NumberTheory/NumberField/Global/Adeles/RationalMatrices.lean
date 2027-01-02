@@ -7,7 +7,10 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
+import TauCeti.Data.Matrix.Countable
+import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
@@ -23,6 +26,7 @@ and `K^ι`:
   domain for `M_{m×n}(K)`, whose measure for the product of the measures on `𝔸` is the
   `(#m #n)`-th power of that of `F × Ô`, so it is one for the self-dual normalization of `Ô`;
 * a compact set of adelic matrices contains only finitely many rational matrices;
+* the group `GLₘ(K)` is discrete in `GLₘ(𝔸)`;
 * for the trace pairing, `ψ (tr (a x)) = 1` for every rational `n × m` matrix `a` exactly when
   `x` is rational, and for every adelic `a` exactly when `x = 0`; so `a ↦ (x ↦ ψ (tr (a x)))` is
   injective on rational matrices.
@@ -86,6 +90,12 @@ theorem mem_principalMatrixSubgroup {M : Matrix m n 𝔸[K]} :
     M ∈ principalMatrixSubgroup K m n ↔ ∃ T : Matrix m n K, T.map (algebraMap K 𝔸[K]) = M :=
   (Iff.rfl)
 
+/-- For finite index types, there are countably many rational matrices. -/
+instance countable_principalMatrixSubgroup [Finite m] [Finite n] :
+    Countable (principalMatrixSubgroup K m n) :=
+  ((Set.countable_range fun T : Matrix m n K ↦ T.map (algebraMap K 𝔸[K])).mono
+    fun _ h ↦ (mem_principalMatrixSubgroup K).1 h).to_subtype
+
 /-- The matrices `(q, q)` with `q ∈ M_{ι × κ}(K)`, embedded in the adelic matrices given by their
 archimedean and finite components. -/
 def principalMatrixProdSubgroup (ι κ : Type*) :
@@ -101,6 +111,12 @@ theorem mem_principalMatrixProdSubgroup {ι κ : Type*}
     M ∈ principalMatrixProdSubgroup K ι κ ↔
       ∃ q : Matrix ι κ K, (q.map (algebraMap K _), q.map (algebraMap K _)) = M :=
   Iff.rfl
+
+/-- The group `GLₙ(K)` is discrete in `GLₙ(𝔸)`. -/
+instance discreteTopology_range_generalLinearGroupMap [Fintype m] [DecidableEq m] :
+    DiscreteTopology (GeneralLinearGroup.map (n := m) (algebraMap K 𝔸[K])).range :=
+  (algebraMap K 𝔸[K]).discreteTopology_range_generalLinearGroup_map <|
+    .of_subset (discreteTopology_principalSubgroup K) (Set.range_subset_iff.2 fun ξ ↦ ⟨ξ, rfl⟩)
 
 /-! ### The fundamental domain -/
 
