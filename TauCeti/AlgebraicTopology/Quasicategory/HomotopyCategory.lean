@@ -34,7 +34,8 @@ the composite of the classes of two others exactly when a `2`-simplex exhibits i
 equivalence joins them (`SSet.HomotopyCategory.nonempty_iso_mk_iff`). Consequently a map into a
 quasicategory is essentially surjective on homotopy categories exactly when every vertex of the
 target is joined by an equivalence to a vertex of the image
-(`SSet.essSurj_mapHomotopyCategory_iff`).
+(`SSet.essSurj_mapHomotopyCategory_iff`). For a constant map from a nonempty simplicial set to a
+connected Kan complex this always holds (`SSet.essSurj_mapHomotopyCategory_const`).
 
 For arbitrary simplicial sets, two edges with the same underlying `1`-simplex have the same class
 up to identifications of their endpoints
@@ -467,17 +468,47 @@ lemma Edge.exists_compStruct {X : SSet.{u}} [Quasicategory X] {x y z : X _⦋0�
     (HomotopyCategory.homMk e ≫ HomotopyCategory.homMk f)
   exact ⟨g, (HomotopyCategory.homMk_comp_homMk_eq_iff _ _ _).1 hg.symm⟩
 
+/-- A map is essentially surjective on homotopy categories exactly when each vertex of
+the target is isomorphic in the homotopy category to the image of a vertex. -/
+lemma essSurj_mapHomotopyCategory_iff_exists_iso {X Y : SSet.{u}} (f : X ⟶ Y) :
+    (mapHomotopyCategory f).EssSurj ↔ ∀ y : Y _⦋0⦌, ∃ x : X _⦋0⦌,
+      Nonempty (HomotopyCategory.mk (f.app _ x) ≅ HomotopyCategory.mk y) := by
+  refine ⟨fun _ y ↦ ?_, fun h ↦ ⟨fun b ↦ ?_⟩⟩
+  · obtain ⟨a, ha⟩ := Functor.EssSurj.mem_essImage (mapHomotopyCategory f) (HomotopyCategory.mk y)
+    induction a with | mk x => exact ⟨x, ha⟩
+  · induction b with | mk y => ?_
+    obtain ⟨x, hx⟩ := h y
+    exact ⟨HomotopyCategory.mk x, hx⟩
+
 /-- A map `f : X ⟶ Y` to a quasicategory is essentially surjective on homotopy categories exactly
 when every vertex of `Y` is joined by an equivalence to a vertex in the image of `f`. -/
 lemma essSurj_mapHomotopyCategory_iff {X Y : SSet.{u}} [Quasicategory Y] (f : X ⟶ Y) :
     (mapHomotopyCategory f).EssSurj ↔
       ∀ y : Y _⦋0⦌, ∃ (x : X _⦋0⦌) (e : Edge (f.app _ x) y), e.IsEquivalence := by
-  refine ⟨fun _ y ↦ ?_, fun h ↦ ⟨fun b ↦ ?_⟩⟩
-  · obtain ⟨a, ⟨i⟩⟩ := Functor.EssSurj.mem_essImage (mapHomotopyCategory f) (HomotopyCategory.mk y)
-    induction a with | mk x => ?_
-    exact ⟨x, HomotopyCategory.nonempty_iso_mk_iff.1 ⟨i⟩⟩
-  · induction b with | mk y => ?_
-    obtain ⟨x, e, he⟩ := h y
-    exact ⟨HomotopyCategory.mk x, HomotopyCategory.nonempty_iso_mk_iff.2 ⟨e, he⟩⟩
+  simp only [essSurj_mapHomotopyCategory_iff_exists_iso, HomotopyCategory.nonempty_iso_mk_iff]
+
+/-- A map into a Kan complex is essentially surjective on homotopy categories if and only
+if it is surjective on connected components. -/
+lemma essSurj_mapHomotopyCategory_iff_surjective_mapπ₀ {K L : SSet.{u}}
+    [KanComplex K] (f : L ⟶ K) :
+    (mapHomotopyCategory f).EssSurj ↔ Function.Surjective (mapπ₀ f) := by
+  rw [essSurj_mapHomotopyCategory_iff]
+  constructor
+  · intro h c
+    obtain ⟨x, rfl⟩ := π₀.mk_surjective c
+    obtain ⟨y, e, -⟩ := h x
+    exact ⟨π₀.mk y, π₀.sound e⟩
+  · intro h x
+    obtain ⟨c, hc⟩ := h (π₀.mk x)
+    obtain ⟨y, rfl⟩ := π₀.mk_surjective c
+    obtain ⟨e⟩ := (π₀.mk_eq_mk_iff_nonempty_edge (f.app _ y) x).1 hc
+    exact ⟨y, e, e.isEquivalence_of_kanComplex⟩
+
+/-- A constant map from a nonempty simplicial set to a connected Kan complex is essentially
+surjective on homotopy categories. In particular this applies to the inclusion of a vertex. -/
+instance essSurj_mapHomotopyCategory_const {K L : SSet.{u}} [KanComplex K] [K.IsPreconnected]
+    [L.Nonempty] (x : K _⦋0⦌) : (mapHomotopyCategory (const x : L ⟶ K)).EssSurj :=
+  have := (π₀.nonempty_iff L).2 ‹_›
+  (essSurj_mapHomotopyCategory_iff_surjective_mapπ₀ _).2 (Function.surjective_to_subsingleton _)
 
 end SSet

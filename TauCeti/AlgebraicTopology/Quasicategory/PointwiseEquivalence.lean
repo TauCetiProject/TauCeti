@@ -160,6 +160,18 @@ lemma nonempty_iso_mk_ihomSwapEquiv_iff {A B E : SSet.{u}} (g g' : B ⟶ (ihom A
   have := key _ _ h
   rwa [← ihomSwapEquiv_symm, Equiv.symm_apply_apply, Equiv.symm_apply_apply] at this
 
+/-- Isomorphic vertices of the indexing simplicial set give isomorphic evaluations of a
+family of diagrams in the homotopy category of the diagram simplicial set. -/
+lemma nonempty_iso_mk_evalAt_of_iso {K S C : SSet.{u}} (f : K ⟶ (ihom S).obj C)
+    {s t : S _⦋0⦌} (i : mk s ≅ mk t) :
+    Nonempty (mk ((ihomObj₀Equiv K C).symm (f ≫ evalAt s C)) ≅
+      mk ((ihomObj₀Equiv K C).symm (f ≫ evalAt t C))) := by
+  have hv (x : S _⦋0⦌) :
+      (ihomSwapEquiv _ _ _ f).app _ x = (ihomObj₀Equiv K C).symm (f ≫ evalAt x C) := by
+    rw [Equiv.eq_symm_apply, ihomObj₀Equiv_ihomSwapEquiv_app]
+  rw [← hv s, ← hv t]
+  exact ⟨(mapHomotopyCategory (ihomSwapEquiv _ _ _ f)).mapIso i⟩
+
 end HomotopyCategory
 
 end SSet

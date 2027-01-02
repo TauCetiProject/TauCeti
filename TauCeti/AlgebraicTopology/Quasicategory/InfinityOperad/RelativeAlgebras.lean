@@ -194,8 +194,7 @@ private lemma obj₀Equiv_compHom_const_app_coe (F : HomOver q p' p'')
         ((obj₀Equiv a).comp F).hom := by
   have h : (const (ihomOver.obj₀Equiv.symm ⟨F.hom, F.hom_comp⟩) :
       (functorsOver q p p' : SSet) ⟶ ihomOver p'' p').app _ a =
-        ihomOver.obj₀Equiv.symm ⟨F.hom, F.hom_comp⟩ := by
-    simp [const_app, SimplexCategory.const_eq_id]
+        ihomOver.obj₀Equiv.symm ⟨F.hom, F.hom_comp⟩ := const_app_zero _ a
   rw [ihomOver.obj₀Equiv_compHom_app_coe, h, Equiv.apply_symm_apply, HomOver.comp_hom,
     obj₀Equiv_apply_hom]
   -- The inclusion of the algebra complex forgets the membership proof.

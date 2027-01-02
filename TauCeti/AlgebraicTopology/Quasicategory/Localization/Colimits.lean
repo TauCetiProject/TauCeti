@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.Localization.Uniqueness
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Equivalence
 import TauCeti.AlgebraicTopology.Quasicategory.CategoricalFibration.Core
-import TauCeti.AlgebraicTopology.Quasicategory.Conservative
+import TauCeti.AlgebraicTopology.Quasicategory.Conservative.Basic
 import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Lifting
 import TauCeti.AlgebraicTopology.Quasicategory.Localization.Criterion
 import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
