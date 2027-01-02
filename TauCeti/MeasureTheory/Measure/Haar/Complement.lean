@@ -35,9 +35,9 @@ normalisation of `MeasureTheory.Measure.modularCharacter`: the image of a left H
 under right translation by `g` is `Δ(g) • μ`.
 
 The left Haar measure `χ(m)⁻¹ dn dm` in the coordinates `(n, m) ↦ n * m` and the formula for the
-modular character are also proved when `P = N ⋊ M` is a closed subgroup of an ambient group `G`, with
-`N` and `M` given as subgroups of `G` (`Subgroup.IsLocalComplement`). The factor `χ` is then computed
-in `G`, and is the quotient of the modular characters of `P` and `M` on `M`.
+modular character are also proved when `P = N ⋊ M` is a closed subgroup of an ambient group `G`,
+with `N` and `M` given as subgroups of `G` (`Subgroup.IsLocalComplement`). The factor `χ` is then
+computed in `G`, and is the quotient of the modular characters of `P` and `M` on `M`.
 
 The left Haar measure in the coordinates `(n, m) ↦ m * n` is obtained from the one on the semidirect
 graph `{(m * n, m)} ⊆ G × M` (`TauCeti.isMulLeftInvariant_map_semidirectGraphHomeomorph`).
