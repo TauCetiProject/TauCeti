@@ -51,8 +51,8 @@ interior source points with the same ambient image, intertwining the two integra
 * `TauCeti.IsIntegralManifold.comp_isLocalDiffeomorph` and
   `TauCeti.IsIntegralManifold.comp_subtypeVal`: precomposition with a local diffeomorphism and
   restriction to a nonempty open subset preserve `IsIntegralManifold` for `n ≠ 0`.
-* `TauCeti.isIntegralManifold_of_forall_comp`: being an integral manifold can be checked on a jointly
-  surjective family of local diffeomorphisms to the source.
+* `TauCeti.isIntegralManifold_of_forall_comp`: being an integral manifold can be checked on a
+  jointly surjective family of local diffeomorphisms to the source.
 * `TauCeti.IsIntegralManifold.eventually_sub_mem`: an integral immersion, of regularity at least
   one, of a constant distribution with closed direction subspace locally stays in one affine
   plaque, including at boundary source points.
