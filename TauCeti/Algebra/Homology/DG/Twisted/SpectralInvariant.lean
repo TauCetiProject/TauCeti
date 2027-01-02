@@ -44,10 +44,10 @@ the spectral invariants of Floer homology with DG coefficients.
   (`TauCeti.ContinuationCocycle.spectralInvariant_homologyMap_continuationHom_le`). For `δ = 0`
   it preserves the level of each class
   (`TauCeti.ContinuationCocycle.map_actionHomologyFiltration_le_of_nonincreasing`) and spectral
-  invariants do not increase along it. If `ν` has an inverse up to homotopy that does not raise the
-  action either, its continuation map carries each level onto the same level
+  invariants do not increase along it. If `ν` has an inverse up to homotopy that lowers the action
+  by at least `δ`, its continuation map carries the level `a` onto the level `a + δ`
   (`TauCeti.ContinuationCocycle.map_actionHomologyFiltration_eq_of_homotopy_refl`) and
-  preserves spectral invariants
+  raises every spectral invariant by exactly `δ`
   (`TauCeti.ContinuationCocycle.spectralInvariant_homologyMap_continuationHom_eq_of_homotopy_refl`).
 * **Coefficients.** A morphism of the coefficients preserves the level of each class. If it is a
   quasi-isomorphism and the twisted differential does not raise the action, the isomorphism that it
@@ -370,40 +370,51 @@ theorem spectralInvariant_homologyMap_continuationHom_le (ν : ContinuationCocyc
   spectralInvariant_homologyMap_le (ν.continuationHom hM)
     (ν.map_actionFiltration_generatorSubmodule_le hM hν n) σ
 
-/-- **A continuation cocycle with a right inverse up to homotopy, neither of which raises the
-action, carries the action filtration onto the action filtration.** If `ν'` followed by `ν` is
-joined to the Kronecker cocycle by a parametrized cocycle, the continuation map of `ν` carries the
-classes of level `a` onto the classes of level `a`. The parametrized cocycle itself may raise the
-action. For a strict right inverse, take `TauCeti.ParametrizedCocycle.ofEq`. -/
+/-- **A continuation cocycle with a right inverse up to homotopy, shifting the action in opposite
+directions, shifts the action filtration.** Let `ν` raise the action by at most `δ`, `ν x y = 0`
+whenever `actP x + δ < actQ y`, and `ν'` lower it by at least `δ`, `ν' y x = 0` whenever
+`actQ y < actP x + δ`. If `ν'` followed by `ν` is joined to the Kronecker cocycle by a parametrized
+cocycle, the continuation map of `ν` carries the classes of level `a` onto the classes of level
+`a + δ`. The parametrized cocycle itself may raise the action. For a strict right inverse, take
+`TauCeti.ParametrizedCocycle.ofEq`. -/
 theorem map_actionHomologyFiltration_eq_of_homotopy_refl [DecidableEq Q]
     {ν : ContinuationCocycle mP mQ} {ν' : ContinuationCocycle mQ mP}
     (η : ParametrizedCocycle (refl h.map_one_eq_zero mQ) (ν'.comp h ν))
-    (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν' : ∀ x y, actQ x < actP y → ν'.ν x y = 0)
-    (n : ℤ) (a : ℝ) :
+    (hν : ∀ x y, actP x + δ < actQ y → ν.ν x y = 0)
+    (hν' : ∀ y x, actQ y < actP x + δ → ν'.ν y x = 0) (n : ℤ) (a : ℝ) :
     (mP.actionHomologyFiltration hM actP n a).map
         (HomologicalComplex.homologyMap (ν.continuationHom hM) n).hom =
-      mQ.actionHomologyFiltration hM actQ n a :=
-  le_antisymm (ν.map_actionHomologyFiltration_le_of_nonincreasing hM hν n a) fun σ hσ ↦
-    ⟨_, ν'.map_actionHomologyFiltration_le_of_nonincreasing hM hν' n a ⟨σ, hσ, rfl⟩,
-      η.homologyMap_continuationHom_apply_apply hM σ⟩
+      mQ.actionHomologyFiltration hM actQ n (a + δ) := by
+  refine le_antisymm (ν.map_actionHomologyFiltration_le hM hν n a) fun σ hσ ↦
+    ⟨_, ?_, η.homologyMap_continuationHom_apply_apply hM σ⟩
+  have hle := ν'.map_actionHomologyFiltration_le hM (actP := actQ) (actQ := actP) (δ := -δ)
+    (fun y x hyx ↦ hν' y x (by linarith)) n (a + δ)
+  rw [add_neg_cancel_right] at hle
+  exact hle ⟨σ, hσ, rfl⟩
 
-/-- **A continuation cocycle with a left inverse up to homotopy, neither of which raises the action,
-preserves spectral invariants.** Here `ν` followed by `ν'` is joined to the Kronecker cocycle by a
-parametrized cocycle, which may raise the action. For a strict left inverse, take
-`TauCeti.ParametrizedCocycle.ofEq`. -/
+/-- **A continuation cocycle with a left inverse up to homotopy, shifting the action in opposite
+directions, shifts spectral invariants.** Let `ν` raise the action by at most `δ` and `ν'` lower
+it by at least `δ`, as in
+`TauCeti.ContinuationCocycle.map_actionHomologyFiltration_eq_of_homotopy_refl`. If `ν` followed
+by `ν'` is joined to the Kronecker cocycle by a parametrized cocycle, which may raise the action,
+then `ρ(Ψ_ν σ) = ρ(σ) + δ`. For a strict left inverse, take `TauCeti.ParametrizedCocycle.ofEq`. -/
 theorem spectralInvariant_homologyMap_continuationHom_eq_of_homotopy_refl
     [DecidableEq P] {ν : ContinuationCocycle mP mQ} {ν' : ContinuationCocycle mQ mP}
     (η : ParametrizedCocycle (refl h.map_one_eq_zero mP) (ν.comp h ν'))
-    (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν' : ∀ x y, actQ x < actP y → ν'.ν x y = 0)
+    (hν : ∀ x y, actP x + δ < actQ y → ν.ν x y = 0)
+    (hν' : ∀ y x, actQ y < actP x + δ → ν'.ν y x = 0)
     {n : ℤ} (σ : (mP.twistedCochainComplex dM hM).homology n) :
     spectralInvariant (mQ.actionHomologyFiltration hM actQ n)
         (HomologicalComplex.homologyMap (ν.continuationHom hM) n σ) =
-      spectralInvariant (mP.actionHomologyFiltration hM actP n) σ := by
-  refine le_antisymm (spectralInvariant_le_of_imp fun a hσ ↦
-    ν.map_actionHomologyFiltration_le_of_nonincreasing hM hν n a ⟨σ, hσ, rfl⟩)
-    (spectralInvariant_le_of_imp fun a hσ ↦ ?_)
+      spectralInvariant (mP.actionHomologyFiltration hM actP n) σ + δ := by
+  refine le_antisymm (ν.spectralInvariant_homologyMap_continuationHom_le hM hν σ) ?_
+  rw [← spectralInvariant_comp_sub_right]
+  refine spectralInvariant_le_of_imp fun a hσ ↦ ?_
   rw [← η.homologyMap_continuationHom_apply_apply hM σ]
-  exact ν'.map_actionHomologyFiltration_le_of_nonincreasing hM hν' n a ⟨_, hσ, rfl⟩
+  have hle := ν'.map_actionHomologyFiltration_le hM (actP := actQ) (actQ := actP) (δ := -δ)
+    (fun y x hyx ↦ hν' y x (by linarith)) n a
+  rw [← sub_eq_add_neg] at hle
+  exact hle ⟨_, hσ, rfl⟩
 
 end ContinuationCocycle
 
@@ -502,29 +513,22 @@ theorem map_actionHomologyFiltration_twistedCochainComplexIsoOfEquiv (e : P ≃ 
     (mP.actionHomologyFiltration hM actP n a).map (HomologicalComplex.homologyMap
         (twistedCochainComplexIsoOfEquiv e hind hm hM).hom n).hom =
       mQ.actionHomologyFiltration hM actQ n (a - δ) := by
-  refine le_antisymm ?_ fun σ hσ ↦ ?_
-  · -- The isomorphism is the continuation map of `e`, which lowers the action by `δ`.
-    rw [twistedCochainComplexIsoOfEquiv_hom, sub_eq_add_neg]
-    refine ContinuationCocycle.map_actionHomologyFiltration_le hM _ (fun x y hxy ↦ ?_) n a
-    rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_iff]
+  -- The isomorphism is the continuation map of `e`, which lowers the action by `δ`, with inverse
+  -- the continuation map of `e.symm`, which raises it by `δ`.
+  rw [twistedCochainComplexIsoOfEquiv_hom, sub_eq_add_neg]
+  refine ContinuationCocycle.map_actionHomologyFiltration_eq_of_homotopy_refl hM
+    (.ofEq (ContinuationCocycle.ofEquiv_symm_comp_ofEquiv e hind hm
+      (fun y ↦ by rw [← hind, e.apply_symm_apply])
+      (fun x y ↦ by rw [← hm, e.apply_symm_apply, e.apply_symm_apply])).symm) (fun x y hxy ↦ ?_)
+    (fun y x hyx ↦ ?_) n a
+  · rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_iff]
     rintro rfl
     exact (by linarith [hδ x] : False).elim
-  · -- The inverse is the continuation map of `e.symm`, which raises the action by `δ`.
-    have hinv : (mQ.actionHomologyFiltration hM actQ n (a - δ)).map (HomologicalComplex.homologyMap
-        (twistedCochainComplexIsoOfEquiv e hind hm hM).inv n).hom ≤
-          mP.actionHomologyFiltration hM actP n a := by
-      rw [twistedCochainComplexIsoOfEquiv_inv]
-      conv_rhs => rw [← sub_add_cancel a δ]
-      refine ContinuationCocycle.map_actionHomologyFiltration_le hM _ (fun y x hyx ↦ ?_) n (a - δ)
-      rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_iff]
-      rintro rfl
-      have hy := hδ (e.symm y)
-      rw [e.apply_symm_apply] at hy
-      exact (by linarith : False).elim
-    refine ⟨_, hinv ⟨σ, hσ, rfl⟩, ?_⟩
-    simpa only [HomologicalComplex.homologyMapIso_hom, HomologicalComplex.homologyMapIso_inv] using
-      (HomologicalComplex.homologyMapIso
-        (twistedCochainComplexIsoOfEquiv e hind hm hM) n).inv_hom_id_apply σ
+  · rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_iff]
+    rintro rfl
+    have hy := hδ (e.symm y)
+    rw [e.apply_symm_apply] at hy
+    exact (by linarith : False).elim
 
 /-- **A bijection of the generators that shifts the action shifts spectral invariants.** If
 `e : P ≃ Q` preserves the grading and the entries of the twisting cocycles, and lowers the action of

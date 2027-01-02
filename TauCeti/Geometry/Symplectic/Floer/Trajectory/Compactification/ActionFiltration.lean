@@ -37,14 +37,17 @@ homology.
   for this filtration. For a nonzero class it is the action of a contractible orbit
   (`TauCeti.SmoothTwoForm.exists_spectralInvariant_dgFloerHomologyFiltration_eq`), so it lies in the
   action spectrum of `H`.
-* **Coefficients.** A morphism of DG local systems preserves the filtration and does not raise
-  spectral invariants. A quasi-isomorphism identifies the filtrations and preserves spectral
-  invariants.
+* **Coefficients.** The action exact sequence is a functor of the DG local system
+  (`TauCeti.SmoothTwoForm.dgFloerActionShortComplexFunctor`), and a quasi-isomorphism of DG local
+  systems induces quasi-isomorphisms of the sublevel and of the superlevel complexes. A morphism of
+  DG local systems preserves the filtration and does not raise spectral invariants. A
+  quasi-isomorphism identifies the filtrations and preserves spectral invariants.
 * **Independence of the chain system.** The continuation isomorphism of a homotopy between two
   chain systems (`TauCeti.SmoothTwoForm.dgFloerComplexIsoOfHomotopy`) is given by a matrix which is
   unitriangular for the order by action, and so is its inverse. Hence it is an isomorphism of action
   exact sequences at every level
-  (`TauCeti.SmoothTwoForm.dgFloerActionShortComplexIsoOfHomotopy`), it identifies the filtrations of
+  (`TauCeti.SmoothTwoForm.dgFloerActionShortComplexIsoOfHomotopy`), which is the identity for the
+  zero homotopy and compatible with composition of homotopies. It identifies the filtrations of
   the homologies, and it preserves spectral invariants. So the sublevel and superlevel complexes up
   to isomorphism, and the spectral invariants, depend only on the homotopy class of the chain
   system.
@@ -66,6 +69,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `dgFloerSublevelComplex`, `dgFloerSuperlevelComplex`: the subcomplex of the orbits of action `< a`
   and the quotient complex of the orbits of action `≥ a`.
 * `dgFloerHomologyFiltration`: the action filtration of the DG Floer homology.
+* `dgFloerActionShortComplexFunctor`: the action exact sequence as a functor of the DG local system.
 * `dgFloerActionShortComplexIsoOfHomotopy`: the isomorphism of action exact sequences of a homotopy
   of chain systems.
 
@@ -306,6 +310,90 @@ abbrev dgFloerSuperlevelProjection (a : ℝ) :
       dgFloerSuperlevelComplex hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 a :=
   (dgFloerActionShortComplex hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 a).g
 
+/-- **The action exact sequence as a functor of the coefficients**: a DG local system `𝓕` goes to
+the action exact sequence `FC^{<a} ⟶ FC ⟶ FC^{≥a}` of its DG Floer complex at level `a`, and a
+morphism of DG local systems acts on the coefficient of every orbit of each of the three complexes.
+-/
+@[expose] def dgFloerActionShortComplexFunctor (a : ℝ) :
+    DGLocalSystem.{uM} Y y₀ R ⥤ ShortComplex (CochainComplex (ModuleCat R) ℤ) where
+  obj 𝓕 := dgFloerActionShortComplex hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 a
+  map {𝓕 𝓖} φ :=
+    { τ₁ := TwistingCocycle.twistedCochainComplexMap (f := φ) ..
+      τ₂ := TwistingCocycle.twistedCochainComplexMap (f := φ) ..
+      τ₃ := TwistingCocycle.twistedCochainComplexMap (f := φ) ..
+      comm₁₂ := (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ φ).symm
+      comm₂₃ := (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ φ).symm }
+  map_id 𝓕 := by ext1 <;> exact TwistingCocycle.twistedCochainComplexMap_id ..
+  map_comp φ ψ := by ext1 <;> exact TwistingCocycle.twistedCochainComplexMap_comp ..
+
+/-- The action exact sequence functor sends a DG local system to its action exact sequence. -/
+@[simp]
+theorem dgFloerActionShortComplexFunctor_obj (a : ℝ) (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (dgFloerActionShortComplexFunctor hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S a).obj
+        𝓕 =
+      dgFloerActionShortComplex hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 a :=
+  (rfl)
+
+/-- On the DG Floer complexes, the action exact sequence functor is the DG Floer complex
+functor. -/
+@[simp]
+theorem dgFloerActionShortComplexFunctor_map_τ₂ (a : ℝ) {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    (φ : 𝓕 ⟶ 𝓖) :
+    ((dgFloerActionShortComplexFunctor hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S
+      a).map φ).τ₂ =
+      (dgFloerComplexFunctor hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S).map φ :=
+  (rfl)
+
+/-- On the sublevel complexes `FC^{<a}`, a morphism of DG local systems acts on the coefficient of
+every orbit of action `< a`. -/
+@[simp]
+theorem dgFloerActionShortComplexFunctor_map_τ₁ (a : ℝ) {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    (φ : 𝓕 ⟶ 𝓖) :
+    ((dgFloerActionShortComplexFunctor hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S
+      a).map φ).τ₁ =
+      ((floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S).restrict
+        {x : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 |
+          contractibleLoopAction ω.val H x < a}
+        (TwistingCocycle.mul_eq_zero_of_forall_eq_zero _
+          (TwistingCocycle.m_eq_zero_of_mem_setOf_lt _ fun _ _ hxy ↦
+            floerBarraudCorneaCocycle_m_eq_zero_of_le hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
+              hdense hθ S hxy.le))).twistedCochainComplexMap
+        𝓕.isDGRightModule 𝓖.isDGRightModule φ :=
+  (rfl)
+
+/-- On the superlevel complexes `FC^{≥a}`, a morphism of DG local systems acts on the coefficient
+of every orbit of action `≥ a`. -/
+@[simp]
+theorem dgFloerActionShortComplexFunctor_map_τ₃ (a : ℝ) {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    (φ : 𝓕 ⟶ 𝓖) :
+    ((dgFloerActionShortComplexFunctor hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S
+      a).map φ).τ₃ =
+      ((floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S).restrict
+        {x : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 |
+          a ≤ contractibleLoopAction ω.val H x}
+        (TwistingCocycle.mul_eq_zero_of_forall_eq_zero' _
+          (TwistingCocycle.m_eq_zero_of_notMem_setOf_le _ fun _ _ hxy ↦
+            floerBarraudCorneaCocycle_m_eq_zero_of_le hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
+              hdense hθ S hxy.le))).twistedCochainComplexMap
+        𝓕.isDGRightModule 𝓖.isDGRightModule φ :=
+  (rfl)
+
+/-- **A quasi-isomorphism of DG local systems induces a quasi-isomorphism of the sublevel
+complexes** `FC^{<a}`. -/
+theorem quasiIso_dgFloerActionShortComplexFunctor_map_τ₁ (a : ℝ) {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    {φ : 𝓕 ⟶ 𝓖} (hφ : DGRightModuleCat.IsQuasiIso φ) :
+    QuasiIso ((dgFloerActionShortComplexFunctor hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S
+      a).map φ).τ₁ :=
+  TwistingCocycle.quasiIso_twistedCochainComplexMap _ _ _ hφ
+
+/-- **A quasi-isomorphism of DG local systems induces a quasi-isomorphism of the superlevel
+complexes** `FC^{≥a}`. -/
+theorem quasiIso_dgFloerActionShortComplexFunctor_map_τ₃ (a : ℝ) {𝓕 𝓖 : DGLocalSystem.{uM} Y y₀ R}
+    {φ : 𝓕 ⟶ 𝓖} (hφ : DGRightModuleCat.IsQuasiIso φ) :
+    QuasiIso ((dgFloerActionShortComplexFunctor hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S
+      a).map φ).τ₃ :=
+  TwistingCocycle.quasiIso_twistedCochainComplexMap _ _ _ hφ
+
 /-- **The filtration of DG Floer homology comes from the sublevel complexes**: the level `a` is the
 image of the homology of `FC^{<a}`. -/
 theorem dgFloerHomologyFiltration_eq_range_homologyMap (n : ℤ) (a : ℝ) :
@@ -465,6 +553,34 @@ theorem dgFloerActionShortComplexIsoOfHomotopy_inv_τ₃ (a : ℝ) :
             𝓕.isDGRightModule :=
   ContinuationCocycle.actionShortComplexIso_inv_τ₃ ..
 
+/-- The isomorphism of action exact sequences of the zero homotopy is the identity. -/
+@[simp]
+theorem dgFloerActionShortComplexIsoOfHomotopy_refl (a : ℝ) :
+    dgFloerActionShortComplexIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+      (TwistingChainSystem.Homotopy.refl S) 𝓕 a = Iso.refl _ := by
+  ext1
+  simp only [dgFloerActionShortComplexIsoOfHomotopy, ContinuationCocycle.actionShortComplexIso_hom,
+    floerBarraudCorneaContinuationCocycle_refl, Iso.refl_hom]
+  exact ContinuationCocycle.restrictShortComplexMap_refl ..
+
+/-- **The isomorphisms of action exact sequences compose**: the isomorphism of a composite of
+homotopies of chain systems is the composite of their isomorphisms, at every level `a`. -/
+@[simp]
+theorem dgFloerActionShortComplexIsoOfHomotopy_trans {S'' : TwistingChainSystem ind
+      (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc) R}
+    (T' : S'.Homotopy S'') (a : ℝ) :
+    dgFloerActionShortComplexIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+        (T.trans T'
+          (floerBrokenTrajectorySpaceOrbitComp_assoc hω hωe hH hHper hJ hJper hJt hJ₀ hc)) 𝓕 a =
+      dgFloerActionShortComplexIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T 𝓕
+          a ≪≫
+        dgFloerActionShortComplexIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T'
+          𝓕 a := by
+  ext1
+  simp only [dgFloerActionShortComplexIsoOfHomotopy, ContinuationCocycle.actionShortComplexIso_hom,
+    floerBarraudCorneaContinuationCocycle_trans, Iso.trans_hom]
+  exact ContinuationCocycle.restrictShortComplexMap_comp ..
+
 /-- **The action filtration of DG Floer homology does not depend on the chain system within its
 homotopy class**: the continuation isomorphism of a homotopy carries the classes of level `a` onto
 the classes of level `a`. -/
@@ -474,12 +590,13 @@ theorem map_dgFloerHomologyFiltration_dgFloerComplexIsoOfHomotopy_hom (n : ℤ) 
         hJt hJ₀ hc hnd hdense hθ T 𝓕).hom n).hom =
       dgFloerHomologyFiltration hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S' 𝓕 n a := by
   rw [dgFloerComplexIsoOfHomotopy_hom]
-  exact ContinuationCocycle.map_actionHomologyFiltration_eq_of_homotopy_refl _
+  refine (ContinuationCocycle.map_actionHomologyFiltration_eq_of_homotopy_refl (δ := 0) _
     (.ofEq (ContinuationCocycle.inverse_comp ..).symm)
-    (fun _ _ ↦ floerBarraudCorneaContinuationCocycle_ν_eq_zero_of_lt hω hωe hH hHper hJ hJper hJt
-      hJ₀ hc hnd hdense hθ T)
-    (fun _ _ ↦ floerBarraudCorneaInverseContinuationCocycle_ν_eq_zero_of_lt hω hωe hH hHper hJ
-      hJper hJt hJ₀ hc hnd hdense hθ T) n a
+    (fun _ _ h ↦ floerBarraudCorneaContinuationCocycle_ν_eq_zero_of_lt hω hωe hH hHper hJ hJper hJt
+      hJ₀ hc hnd hdense hθ T (by rwa [add_zero] at h))
+    (fun _ _ h ↦ floerBarraudCorneaInverseContinuationCocycle_ν_eq_zero_of_lt hω hωe hH hHper hJ
+      hJper hJt hJ₀ hc hnd hdense hθ T (by rwa [add_zero] at h)) n a).trans ?_
+  rw [add_zero]
 
 /-- **The spectral invariants of DG Floer homology do not depend on the chain system within its
 homotopy class**: the continuation isomorphism of a homotopy preserves them. -/
@@ -491,12 +608,14 @@ theorem spectralInvariant_homologyMap_dgFloerComplexIsoOfHomotopy_hom {n : ℤ}
       spectralInvariant (dgFloerHomologyFiltration hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
         S 𝓕 n) σ := by
   rw [dgFloerComplexIsoOfHomotopy_hom]
-  exact ContinuationCocycle.spectralInvariant_homologyMap_continuationHom_eq_of_homotopy_refl _
-    (.ofEq (ContinuationCocycle.comp_inverse ..).symm)
-    (fun _ _ ↦ floerBarraudCorneaContinuationCocycle_ν_eq_zero_of_lt hω hωe hH hHper hJ hJper hJt
-      hJ₀ hc hnd hdense hθ T)
-    (fun _ _ ↦ floerBarraudCorneaInverseContinuationCocycle_ν_eq_zero_of_lt hω hωe hH hHper hJ
-      hJper hJt hJ₀ hc hnd hdense hθ T) σ
+  refine (ContinuationCocycle.spectralInvariant_homologyMap_continuationHom_eq_of_homotopy_refl
+    (δ := 0) _ (.ofEq (ContinuationCocycle.comp_inverse ..).symm)
+    (fun _ _ h ↦ floerBarraudCorneaContinuationCocycle_ν_eq_zero_of_lt hω hωe hH hHper hJ hJper hJt
+      hJ₀ hc hnd hdense hθ T (by rwa [add_zero] at h))
+    (fun _ _ h ↦ floerBarraudCorneaInverseContinuationCocycle_ν_eq_zero_of_lt hω hωe hH hHper hJ
+      hJper hJt hJ₀ hc hnd hdense hθ T (by rwa [add_zero] at h)) σ).trans ?_
+  rw [EReal.coe_zero, add_zero]
+  rfl
 
 end Homotopy
 

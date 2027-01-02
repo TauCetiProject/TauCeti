@@ -325,6 +325,19 @@ noncomputable def actionShortComplexIso (ν₂ : ContinuationCocycle mQ mP)
     (fun x y hx hy ↦ hν₂ x y (hx.trans_le (not_lt.1 hy)))
 
 omit [AddCommGroup Γ] [IsOrderedAddMonoid Γ] in
+/-- The isomorphism of action exact sequences is the morphism of short exact sequences of the
+subcomplexes of the generators of action `< a` induced by the continuation cocycle. -/
+theorem actionShortComplexIso_hom (ν₂ : ContinuationCocycle mQ mP)
+    (h₁₂ : ν.comp h ν₂ = refl h.map_one_eq_zero mP) (h₂₁ : ν₂.comp h ν = refl h.map_one_eq_zero mQ)
+    (hν : ∀ x y, actP x < actQ y → ν.ν x y = 0) (hν₂ : ∀ x y, actQ x < actP y → ν₂.ν x y = 0) :
+    (ν.actionShortComplexIso h hM hmP hmQ a ν₂ h₁₂ h₂₁ hν hν₂).hom =
+      ν.restrictShortComplexMap h hM {x | actP x < a} {x | a ≤ actP x}
+        (mP.m_eq_zero_of_mem_setOf_lt hmP) (fun _ ↦ not_lt.symm) {x | actQ x < a}
+        {x | a ≤ actQ x} (mQ.m_eq_zero_of_mem_setOf_lt hmQ) (fun _ ↦ not_lt.symm)
+        fun x y hx hy ↦ hν x y (hx.trans_le (not_lt.1 hy)) :=
+  (rfl)
+
+omit [AddCommGroup Γ] [IsOrderedAddMonoid Γ] in
 /-- On the whole complexes, the isomorphism of action exact sequences is the continuation map. -/
 @[simp]
 theorem actionShortComplexIso_hom_τ₂ (ν₂ : ContinuationCocycle mQ mP)

@@ -15,7 +15,9 @@ indices in a linear order, such that `N i j` is the Kronecker symbol whenever `b
 is a unit (`Matrix.isUnit_of_apply_eq_one_of_le`). This file shows that its inverse has the same
 property (`Matrix.apply_eq_one_of_mul_eq_one_of_le`). Over a commutative ring this is
 `Matrix.BlockUnitriangular.inv`, up to reversing the order. Given the right inverse, the argument
-uses neither subtraction nor associativity, so it is stated over a non-associative semiring.
+uses neither subtraction nor associativity, so it is stated over a non-associative semiring. For
+the reversed order and `b` injective, it is the closure under inverses of the upper-unitriangular
+group `TauCeti.upperUnitriangularGroup` over an arbitrary ring.
 
 Matrices of this kind over a differential graded algebra compare twisted complexes filtered by the
 ranking, such as Floer complexes filtered by the action. That the inverse is again unitriangular

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.Basic
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Matrix.Triangular.Inverse
 
 /-!
 # Upper-unitriangular matrix groups
@@ -85,30 +86,14 @@ end Ring
 private theorem IsUpperUnitriangular.units_inv [Ring R] (g : (Matrix m m R)ˣ)
     (hg : (g : Matrix m m R).IsUpperUnitriangular) :
     ((g⁻¹ : (Matrix m m R)ˣ) : Matrix m m R).IsUpperUnitriangular := by
-  -- `g = 1 - x` with `x` strictly upper triangular, so the truncated geometric series in `x` is a
-  -- two-sided inverse of `g`, and it is upper unitriangular
-  let x : Matrix m m R := -((g : Matrix m m R) - 1)
-  have hxtri : x.IsUpperTriangular :=
-    (hg.isUpperTriangular.sub Matrix.blockTriangular_one).neg
-  have hxdiag : ∀ i, x i i = 0 := by
-    intro i
-    simp [x, hg.apply_diag i]
-  have hxpow : x ^ Fintype.card m = 0 :=
-    Matrix.pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero hxtri hxdiag
-  have hg_eq : (g : Matrix m m R) = 1 - x := by
-    simp [x]
-  have hS : (∑ i ∈ Finset.range (Fintype.card m), x ^ i).IsUpperUnitriangular :=
-    isUpperUnitriangular_geom_sum_card_of_isUpperTriangular_of_diag_eq_zero hxtri hxdiag
-  let u : (Matrix m m R)ˣ :=
-    { val := g
-      inv := ∑ i ∈ Finset.range (Fintype.card m), x ^ i
-      val_inv := by
-        rw [hg_eq, mul_neg_geom_sum, hxpow, sub_zero]
-      inv_val := by
-        rw [hg_eq, geom_sum_mul_neg, hxpow, sub_zero] }
-  have hgu : g = u := Units.ext rfl
-  rw [hgu]
-  exact hS
+  -- An upper-unitriangular matrix is unitriangular for the reversed order, and so is its inverse.
+  rw [isUpperUnitriangular_iff] at hg ⊢
+  have hle := apply_eq_one_of_mul_eq_one_of_le OrderDual.toDual (fun i j hij ↦ ?_) g.mul_inv
+  · exact ⟨fun i j hji ↦ (hle i j hji.le).trans (one_apply_ne hji.ne'),
+      fun i ↦ (hle i i le_rfl).trans (one_apply_eq i)⟩
+  · rcases (OrderDual.toDual_le_toDual.1 hij).lt_or_eq with hji | rfl
+    · rw [hg.1 hji, one_apply_ne hji.ne']
+    · rw [hg.2, one_apply_eq]
 
 end Matrix
 
