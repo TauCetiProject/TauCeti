@@ -65,6 +65,9 @@ formal character of a comodule over a monoid algebra, in
   under `μ ↦ μ⁻¹`.
 * `TauCeti.UqSl2.finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub`: at a generic
   parameter, the multiplicity of `L_m^ε` is read off the character.
+* `TauCeti.UqSl2.finrank_linearMap_ladderModule_ladderModule` and
+  `TauCeti.UqSl2.finrank_linearMap_ladderModule_prod`: multiplicities between signed ladder
+  modules and into a product of two signed ladder modules.
 * `TauCeti.UqSl2.nonempty_linearEquiv_iff_formalCharacter_eq`: at a generic parameter,
   finite-dimensional modules are isomorphic exactly when their characters agree.
 * `TauCeti.UqSl2.finrank_weightSpace_inv`: at a generic parameter, the weights `μ` and `μ⁻¹` of
@@ -323,6 +326,30 @@ theorem finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub
     ← Finset.sum_sub_distrib]
   simp only [formalCharacter_ladderModule_coeff_sub hq, LadderModule.nonempty_linearEquiv_iff hq,
     Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.sum_boole]
+
+/-- At a generic parameter, the Hom multiplicity between signed ladder modules is one exactly
+when their highest weights and signs agree, and zero otherwise. -/
+theorem finrank_linearMap_ladderModule_ladderModule
+    (hq : IsGenericQuantumParameter q) (m n : ℕ) (ε η : ℤˣ) :
+    finrank ℂ (LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n η) =
+      if m = n ∧ ε = η then 1 else 0 := by
+  have h := finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub
+    (V := LadderModule q n η) hq m ε
+  rw [formalCharacter_ladderModule_coeff_sub hq] at h
+  exact_mod_cast h
+
+/-- At a generic parameter, the Hom multiplicity from a signed ladder module to a product of two
+signed ladder modules is the sum of the two multiplicity indicators. -/
+theorem finrank_linearMap_ladderModule_prod
+    (hq : IsGenericQuantumParameter q) (m m₁ m₂ : ℕ) (ε ε₁ ε₂ : ℤˣ) :
+    finrank ℂ (LadderModule q m ε →ₗ[UqSl2 q]
+      LadderModule q m₁ ε₁ × LadderModule q m₂ ε₂) =
+      (if m = m₁ ∧ ε = ε₁ then 1 else 0) +
+        (if m = m₂ ∧ ε = ε₂ then 1 else 0) := by
+  classical
+  rw [(LinearMap.prodEquiv ℂ).symm.finrank_eq, Module.finrank_prod,
+    finrank_linearMap_ladderModule_ladderModule hq,
+    finrank_linearMap_ladderModule_ladderModule hq]
 
 /-- **The character determines the module.** At a generic parameter, two finite-dimensional
 modules are isomorphic exactly when they have the same character. -/
