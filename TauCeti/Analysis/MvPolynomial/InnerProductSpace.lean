@@ -161,8 +161,7 @@ theorem eval_inner_mem_polynomialsOfDegreeLE {σ : Type*} {d : ℕ}
     have hdeg := hp (by rwa [MvPolynomial.coeff_rename_mapDomain f hf])
     simpa [Finsupp.weight_apply, Finsupp.sum_mapDomain_index] using hdeg
   -- by polarization on `Fin n`, `q` is a combination of powers `(∑ j, y j • X j) ^ d`
-  rw [← TauCeti.MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule Set.univ
-    (fun r hr ↦ MvPolynomial.funext fun x ↦ by simpa using hr x trivial)] at hq
+  rw [← TauCeti.MvPolynomial.span_range_sum_smul_X_pow_eq_homogeneousSubmodule] at hq
   let φ : MvPolynomial (Fin n) ℝ →ₗ[ℝ] (E → ℝ) :=
     LinearMap.pi fun x ↦ (aeval fun j ↦ ⟪a (f j), x⟫_ℝ).toLinearMap
   have h := Submodule.mem_map_of_mem (f := φ) hq
@@ -170,7 +169,7 @@ theorem eval_inner_mem_polynomialsOfDegreeLE {σ : Type*} {d : ℕ}
   convert Submodule.span_le.2 ?_ h using 1
   · ext x
     simpa [φ, Function.comp_def] using MvPolynomial.eval_rename f (fun i ↦ ⟪a i, x⟫_ℝ) q
-  · rintro _ ⟨_, ⟨y, -, rfl⟩, rfl⟩
+  · rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
     rw [SetLike.mem_coe]
     convert inner_pow_mem_polynomialsOfDegreeLE le_rfl (∑ j, y j • a (f j)) using 1
     ext x

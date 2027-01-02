@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Basic
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Nat.Prime.Defs
+import Mathlib.Algebra.Algebra.Bilinear
 import TauCeti.Data.Nat.Choose.Dvd
 
 /-!
@@ -36,6 +37,8 @@ algebras in `TauCeti.derivationLieAlgebra`, such as those of an exterior algebra
   then `fᵖ (B x y) = B (gᵖ x) y + B x (hᵖ y)`.
 * `Module.End.pow_apply_mul_of_leibniz`: the general Leibniz rule
   `fⁿ (x * y) = ∑_{i + j = n} (n choose i) • fⁱ x * fʲ y` for a Leibniz endomorphism `f`.
+* `Module.End.pow_apply_pow_mul_of_leibniz`: the powers of a Leibniz endomorphism commute with left
+  multiplication by the powers of an element that it kills.
 * `Module.End.pow_apply_mul_mem_of_leibniz`: the elements all of whose iterates under a Leibniz
   endomorphism lie in a left ideal are closed under left multiplication.
 * `Module.End.pow_leibniz_of_nsmul_eq_zero`: if `p` is prime and `p` kills `A`, the `p`-th power
@@ -95,6 +98,14 @@ theorem pow_apply_mul_of_leibniz {f : Module.End R A}
     (hf : ∀ x y : A, f (x * y) = f x * y + x * f y) (n : ℕ) (x y : A) :
     (f ^ n) (x * y) = ∑ ij ∈ antidiagonal n, n.choose ij.1 • ((f ^ ij.1) x * (f ^ ij.2) y) :=
   pow_apply_of_leibniz (B := (· * ·)) hf n x y
+
+/-- The powers of an endomorphism `f` satisfying the Leibniz rule commute with left multiplication
+by the powers of an element that `f` kills. -/
+theorem pow_apply_pow_mul_of_leibniz {R A : Type*} [Semiring R] [Semiring A] [Module R A]
+    [SMulCommClass R A A] {f : Module.End R A} (hf : ∀ x y : A, f (x * y) = f x * y + x * f y)
+    {c : A} (hc : f c = 0) (n r : ℕ) (x : A) : (f ^ n) (c ^ r * x) = c ^ r * (f ^ n) x := by
+  have h : Commute f (LinearMap.mulLeft R c) := LinearMap.ext fun x ↦ by simp [hf, hc]
+  simpa [LinearMap.pow_mulLeft] using congr($(h.pow_pow n r) x)
 
 /-- For an endomorphism `f` satisfying the Leibniz rule and a left ideal `I`, the elements `y` with
 `fⁿ y ∈ I` for all `n` are closed under left multiplication by arbitrary elements. -/

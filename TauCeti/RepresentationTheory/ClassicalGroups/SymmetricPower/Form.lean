@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import TauCeti.Algebra.MvPolynomial.PolynomialOperator
 public import TauCeti.RingTheory.MvPolynomial.BinaryMonomial
 public import Mathlib.Data.Nat.Choose.Multinomial
 import Mathlib.Algebra.MvPolynomial.Coeff
-import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.Data.Finsupp.Factorial
 import TauCeti.RingTheory.MvPolynomial.Polarization
 
 /-!
@@ -54,6 +55,8 @@ conjugate transpose. In particular the form is invariant under the unitary group
 * `TauCeti.polynomialForm_sum_smul_X_pow`: the powers of linear forms are reproducing kernels.
 * `TauCeti.polynomialForm_polynomialAction_left`: contravariance.
 * `TauCeti.polynomialForm_polynomialAction_polynomialAction`: invariance under unitary matrices.
+* `TauCeti.polynomialForm_polynomialOperator_left`: the operators `X a ∂_b` and `X b ∂_a` are
+  adjoint.
 
 ## References
 
@@ -179,18 +182,16 @@ by a matrix `g` is the substitution by its conjugate transpose `gᴴ`. -/
 theorem polynomialForm_polynomialAction_left (g : Matrix σ σ 𝕜) (d : ℕ)
     (p q : MvPolynomial σ 𝕜) :
     polynomialForm d (polynomialAction g p) q = polynomialForm d p (polynomialAction gᴴ q) := by
-  have : Infinite 𝕜 := Infinite.of_injective _ (Nat.cast_injective (R := 𝕜))
   rw [← polynomialForm_homogeneousComponent_left, homogeneousComponent_polynomialAction,
     ← polynomialForm_homogeneousComponent_left d p]
   have hp : homogeneousComponent d p ∈ Submodule.span 𝕜
-      ((fun v : σ → 𝕜 ↦ (∑ i, v i • X i : MvPolynomial σ 𝕜) ^ d) '' Set.univ) := by
-    rw [MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule _
-      (fun r hr ↦ MvPolynomial.funext fun v ↦ by simpa using hr v trivial)]
-    exact (mem_homogeneousSubmodule d _).mpr (homogeneousComponent_isHomogeneous d p)
+      (Set.range fun v : σ → 𝕜 ↦ (∑ i, v i • X i : MvPolynomial σ 𝕜) ^ d) := by
+    rw [MvPolynomial.span_range_sum_smul_X_pow_eq_homogeneousSubmodule]
+    exact homogeneousComponent_mem d p
   generalize homogeneousComponent d p = r at hp ⊢
   induction hp using Submodule.span_induction with
   | mem r hr =>
-    obtain ⟨v, -, rfl⟩ := hr
+    obtain ⟨v, rfl⟩ := hr
     have hv : polynomialAction g (∑ i, v i • X i) = ∑ i, (g *ᵥ v) i • X i := by
       simpa only [smul_eq_C_mul] using polynomialAction_sum_C_mul_X g v
     rw [map_pow, hv, polynomialForm_sum_smul_X_pow, polynomialForm_sum_smul_X_pow,
@@ -207,6 +208,46 @@ theorem polynomialForm_polynomialAction_polynomialAction {g : Matrix σ σ 𝕜}
     polynomialForm d (polynomialAction g p) (polynomialAction g q) = polynomialForm d p q := by
   rw [polynomialForm_polynomialAction_left, ← polynomialAction_mul_apply, ← star_eq_conjTranspose,
     mem_unitaryGroup_iff'.mp hg, polynomialAction_one, AlgHom.id_apply]
+
+/-- **The adjoint of `X a ∂_b` for the invariant form is `X b ∂_a`.** This is the infinitesimal
+form of contravariance, `TauCeti.polynomialForm_polynomialAction_left`. -/
+theorem polynomialForm_polynomialOperator_left (a b : σ) (d : ℕ) (p q : MvPolynomial σ 𝕜) :
+    polynomialForm d (polynomialOperator 𝕜 a b p) q =
+      polynomialForm d p (polynomialOperator 𝕜 b a q) := by
+  induction p using MvPolynomial.induction_on' with
+  | add p p' hp hp' => simp only [map_add, LinearMap.add_apply, hp, hp']
+  | monomial α r =>
+  induction q using MvPolynomial.induction_on' with
+  | add q q' hq hq' => simp only [map_add, hq, hq']
+  | monomial β t =>
+  rw [polynomialOperator_monomial, polynomialOperator_monomial, polynomialForm_monomial_monomial,
+    polynomialForm_monomial_monomial]
+  by_cases hα : α b = 0
+  · rw [hα, Nat.cast_zero, mul_zero, star_zero, zero_mul, zero_div, ite_self, eq_comm]
+    refine ite_eq_right_iff.mpr fun h ↦ ?_
+    simpa [hα] using congr($(h.1) b)
+  by_cases hβ : β a = 0
+  · rw [hβ, Nat.cast_zero, mul_zero, mul_zero, zero_div, ite_self]
+    refine ite_eq_right_iff.mpr fun h ↦ ?_
+    simpa [hβ] using congr($(h.1) a)
+  obtain ⟨γ, rfl⟩ : ∃ γ, α = γ + Finsupp.single b 1 :=
+    ⟨_, (Finsupp.sub_add_single_one_cancel hα).symm⟩
+  obtain ⟨δ, rfl⟩ : ∃ δ, β = δ + Finsupp.single a 1 :=
+    ⟨_, (Finsupp.sub_add_single_one_cancel hβ).symm⟩
+  simp only [add_tsub_cancel_right, add_left_inj, map_add, Finsupp.degree_single]
+  by_cases h : γ = δ
+  swap
+  · simp [h]
+  subst h
+  congr 1
+  have ha := congr((($(γ.multinomial_add_single_mul a) : ℕ) : 𝕜))
+  have hb := congr((($(γ.multinomial_add_single_mul b) : ℕ) : 𝕜))
+  have hne (δ : σ →₀ ℕ) : (δ.multinomial : 𝕜) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Finsupp.multinomial_eq δ ▸ Nat.multinomial_pos _ _).ne'
+  rw [div_eq_div_iff (hne _) (hne _), star_mul', star_natCast]
+  simp only [add_apply, Finsupp.single_eq_same]
+  push_cast at ha hb ⊢
+  linear_combination star r * t * (hb - ha)
 
 /-! ### Binary forms -/
 

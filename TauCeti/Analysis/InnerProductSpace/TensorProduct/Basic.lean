@@ -38,7 +38,8 @@ when endomorphisms are identified with tensors, without adding an instance on th
   Hermitian forms is positive definite.
 * `LinearMap.sesqTmul`: the tensor product of two sesquilinear forms, Hermitian when both
   factors are (`LinearMap.IsSymm.sesqTmul`) and positive definite when both factors are
-  (`LinearMap.sesqTmul_apply_self_pos`).
+  (`LinearMap.sesqTmul_apply_self_pos`). Tensor products of adjoint maps are adjoint for it
+  (`LinearMap.sesqTmul_map_left`).
 * `TensorProduct.instCompleteSpaceOfFiniteDimensional`: the tensor product of two
   finite-dimensional inner product spaces is complete, which discharges completeness hypotheses
   on tensor products in adjoint statements for finite-dimensional factors.
@@ -168,6 +169,22 @@ theorem IsSymm.sesqTmul (hh₁ : h₁.IsSymm) (hh₂ : h₂.IsSymm) : (h₁.sesq
     induction y using TensorProduct.inductionOn with
     | add y₁ y₂ hy₁ hy₂ => simp only [map_add, LinearMap.add_apply, hy₁, hy₂]
     | tmul c d => rw [sesqTmul_tmul_tmul, sesqTmul_tmul_tmul, map_mul, hh₁.eq, hh₂.eq]
+
+/-- If `f' : V₁ → W₁` and `g' : V₂ → W₂` are adjoint to `f : W₁ → V₁` and `g : W₂ → V₂` for
+sesquilinear forms on these modules, then `f' ⊗ g'` is adjoint to `f ⊗ g` for the tensor products
+of the forms. -/
+theorem sesqTmul_map_left {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module R V₁] [AddCommMonoid V₂]
+    [Module R V₂] {k₁ : V₁ →ₗ⋆[R] V₁ →ₗ[R] R} {k₂ : V₂ →ₗ⋆[R] V₂ →ₗ[R] R}
+    {f : W₁ →ₗ[R] V₁} {f' : V₁ →ₗ[R] W₁} {g : W₂ →ₗ[R] V₂} {g' : V₂ →ₗ[R] W₂}
+    (hf : ∀ a c, k₁ (f a) c = h₁ a (f' c)) (hg : ∀ b d, k₂ (g b) d = h₂ b (g' d))
+    (x : W₁ ⊗[R] W₂) (y : V₁ ⊗[R] V₂) :
+    k₁.sesqTmul k₂ (TensorProduct.map f g x) y = h₁.sesqTmul h₂ x (TensorProduct.map f' g' y) := by
+  induction x using TensorProduct.inductionOn with
+  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
+  | tmul a b =>
+    induction y using TensorProduct.inductionOn with
+    | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
+    | tmul c d => simp [hf, hg]
 
 end SesqTmul
 

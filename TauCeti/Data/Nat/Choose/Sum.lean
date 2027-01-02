@@ -52,6 +52,8 @@ coefficient one, so it splits off as `fₙ`.
 ## Main results
 
 * `Nat.sum_antidiagonal_choose_add_mul_choose_add`: the upper-index Vandermonde convolution.
+* `Nat.sum_antidiagonal_choose_sq_div_choose_mul_choose`: its reciprocal form, a closed formula for
+  `∑_{i + j = r} C(r, i)² / (C(a + r, i) C(b + r, j))`.
 * `Nat.sum_antidiagonal_snd_add_choose`: summing `(r + m).choose (k + m)` over the second
   coordinate of the antidiagonal of `N` gives `(N + (m + 1)).choose (k + (m + 1))`.
 * `Nat.sum_range_ascFactorial_mul_choose_mul_choose`: its version weighted by a rising factorial,
@@ -271,6 +273,33 @@ theorem sum_antidiagonal_choose_add_mul_choose_add (a b n : ℕ) :
     PowerSeries.coeff_mul] at h
   simp only [PowerSeries.coeff_mk] at h
   exact_mod_cast h.symm
+
+/-- The **upper-index Vandermonde convolution in reciprocal form**:
+`∑_{i + j = r} C(r, i)² / (C(a + r, i) C(b + r, j))` equals
+`r! a! b! (a + b + r + 1)! / ((a + r)! (b + r)! (a + b + 1)!)`. -/
+theorem sum_antidiagonal_choose_sq_div_choose_mul_choose (K : Type*) [Semifield K] [CharZero K]
+    (a b r : ℕ) :
+    ∑ ij ∈ antidiagonal r,
+        (r.choose ij.1 : K) ^ 2 / ((a + r).choose ij.1 * (b + r).choose ij.2) =
+      (r.factorial * a.factorial * b.factorial * (a + b + r + 1).factorial) /
+        ((a + r).factorial * (b + r).factorial * (a + b + 1).factorial) := by
+  have hfac (k : ℕ) : (k.factorial : K) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
+  have hchoose (i j : ℕ) :
+      ((i + j).choose i : K) = (i + j).factorial / (i.factorial * j.factorial) :=
+    Nat.cast_add_choose K
+  have hterm : ∀ ij ∈ antidiagonal r,
+      (r.choose ij.1 : K) ^ 2 / ((a + r).choose ij.1 * (b + r).choose ij.2) =
+        r.factorial ^ 2 * a.factorial * b.factorial / ((a + r).factorial * (b + r).factorial) *
+          ((b + ij.1).choose b * (a + ij.2).choose a : ℕ) := by
+    rintro ⟨i, j⟩ hij
+    obtain rfl := mem_antidiagonal.mp hij
+    rw [show a + (i + j) = i + (a + j) by omega, show b + (i + j) = j + (b + i) by omega]
+    push_cast
+    simp only [hchoose]
+    field_simp [hfac]
+  rw [sum_congr rfl hterm, ← mul_sum, ← Nat.cast_sum, sum_antidiagonal_choose_add_mul_choose_add,
+    hchoose, show b + a + 1 + r = a + b + r + 1 by omega, show b + a + 1 = a + b + 1 by omega]
+  field_simp [hfac]
 
 /-- **Upper-index Vandermonde convolution weighted by a rising factorial:** for `r ≤ K ≤ N`,
 `∑_{k ≤ N - K} (k + r)⁽ᵐ⁾ * C(k + r - 1, k) * C(N - r - k, K - r) = r⁽ᵐ⁾ * C(N + m, K + m)`,

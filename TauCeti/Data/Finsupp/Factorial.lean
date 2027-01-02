@@ -18,7 +18,8 @@ Incrementing one coordinate of a finitely supported exponent vector changes only
 the factorial at that coordinate. The product of these factorials is nonzero in characteristic
 zero.
 It is positive in a nontrivial ordered semiring. Multiplied by the multinomial coefficient of
-the exponent vector, it is the factorial of the total degree.
+the exponent vector, it is the factorial of the total degree. Hence incrementing one coordinate
+multiplies the multinomial coefficient by the new total degree divided by the new coordinate.
 -/
 
 public section
@@ -62,5 +63,17 @@ theorem prod_factorial_mul_multinomial {σ R : Type*} [CommSemiring R] (d : σ �
     (d.prod fun _ n ↦ (n.factorial : R)) * d.multinomial = (d.degree.factorial : R) := by
   rw [Finsupp.prod, multinomial_eq, degree_apply, ← Nat.multinomial_spec, Nat.cast_mul,
     Nat.cast_prod]
+
+/-- Increasing one exponent changes the multinomial coefficient by the quotient of the new total
+degree by the new exponent. -/
+theorem multinomial_add_single_mul {σ : Type*} (d : σ →₀ ℕ) (i : σ) :
+    (d + Finsupp.single i 1).multinomial * (d i + 1) = (d.degree + 1) * d.multinomial := by
+  refine Nat.eq_of_mul_eq_mul_left (prod_factorial_pos (R := ℕ) d) ?_
+  have h := prod_factorial_mul_multinomial (R := ℕ) (d + Finsupp.single i 1)
+  rw [prod_factorial_add_single, map_add, degree_single, Nat.factorial_succ] at h
+  have h' := prod_factorial_mul_multinomial (R := ℕ) d
+  simp only [Nat.cast_id] at h h' ⊢
+  rw [mul_left_comm _ (d.degree + 1), h', ← h]
+  ac_rfl
 
 end Finsupp

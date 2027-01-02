@@ -8,8 +8,11 @@ module
 public import Mathlib.Algebra.Lie.Sl2
 public import Mathlib.Algebra.Lie.TensorProduct
 public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import Mathlib.Algebra.Order.Antidiag.Prod
+public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # The polynomial operators `X_a ∂_b`
@@ -54,6 +57,11 @@ polynomials intertwines this action with the action on the product.
   `E` (and, swapping the variables, `F`) and of `H` on monomials.
 * `TauCeti.tensorPolynomialOperator_tmul` and `TauCeti.lie_tensorPolynomialOperator`: the
   Leibniz rule on pure tensors and the `gl_σ` relations on the tensor product.
+* `TauCeti.tensorPolynomialOperator_mul`: the Leibniz rule on products in the algebra
+  `R[X_σ] ⊗ R[X_σ]`.
+* `TauCeti.pow_tensorPolynomialOperator_tmul`: the powers of the action on pure tensors.
+* `TauCeti.tensorPolynomialOperator_mem_range_map_subtype`: the action preserves the tensor product
+  of two spaces of homogeneous polynomials.
 
 ## Implementation notes
 
@@ -156,6 +164,54 @@ theorem tensorPolynomialOperator_tmul (a b : σ) (p q : MvPolynomial σ R) :
     tensorPolynomialOperator R a b (p ⊗ₜ q) =
       polynomialOperator R a b p ⊗ₜ q + p ⊗ₜ polynomialOperator R a b q := by
   simp [tensorPolynomialOperator_def]
+
+/-- **The Leibniz rule on products**: `X_a ∂_b` acts on the algebra `R[X_σ] ⊗ R[X_σ]` by a
+derivation. -/
+theorem tensorPolynomialOperator_mul (a b : σ) (x y : MvPolynomial σ R ⊗[R] MvPolynomial σ R) :
+    tensorPolynomialOperator R a b (x * y) =
+      tensorPolynomialOperator R a b x * y + x * tensorPolynomialOperator R a b y := by
+  induction x with
+  | add x x' hx hx' => rw [add_mul, map_add, hx, hx', map_add, add_mul, add_mul]; abel
+  | tmul p q =>
+    induction y with
+    | add y y' hy hy' => rw [mul_add, map_add, hy, hy', map_add, mul_add, mul_add]; abel
+    | tmul p' q' =>
+      simp only [Algebra.TensorProduct.tmul_mul_tmul, tensorPolynomialOperator_tmul,
+        Derivation.leibniz, smul_eq_mul, add_tmul, tmul_add, add_mul, mul_add, mul_comm p',
+        mul_comm q']
+      abel
+
+/-- **The iterated Leibniz rule on pure tensors**: the `k`-th power of the action of `X_a ∂_b`
+sends `p ⊗ q` to `∑_{i + j = k} (k choose i) (X_a ∂_b)ⁱ p ⊗ (X_a ∂_b)ʲ q`. -/
+theorem pow_tensorPolynomialOperator_tmul (a b : σ) (k : ℕ) (p q : MvPolynomial σ R) :
+    (tensorPolynomialOperator R a b ^ k) (p ⊗ₜ q) =
+      ∑ ij ∈ Finset.antidiagonal k, k.choose ij.1 •
+        (((polynomialOperator R a b).toLinearMap ^ ij.1) p ⊗ₜ
+          ((polynomialOperator R a b).toLinearMap ^ ij.2) q) := by
+  exact Module.End.pow_apply_of_leibniz (B := (· ⊗ₜ[R] ·)) (tensorPolynomialOperator_tmul R a b)
+    k p q
+
+variable {R} in
+/-- `X_a ∂_b` preserves the tensor product of the forms of degree `m` with those of degree `n`. -/
+theorem tensorPolynomialOperator_mem_range_map_subtype (a b : σ) {m n : ℕ}
+    {x : MvPolynomial σ R ⊗[R] MvPolynomial σ R}
+    (hx : x ∈ LinearMap.range (TensorProduct.map (homogeneousSubmodule σ R m).subtype
+      (homogeneousSubmodule σ R n).subtype)) :
+    tensorPolynomialOperator R a b x ∈ LinearMap.range (TensorProduct.map
+      (homogeneousSubmodule σ R m).subtype (homogeneousSubmodule σ R n).subtype) := by
+  obtain ⟨x, rfl⟩ := LinearMap.mem_range.mp hx
+  clear hx
+  induction x with
+  | add x y hx hy =>
+    rw [map_add, map_add]
+    exact Submodule.add_mem _ hx hy
+  | tmul p q =>
+    have hp := ((mem_homogeneousSubmodule _ _).mp p.property).polynomialOperator a b
+    have hq := ((mem_homogeneousSubmodule _ _).mp q.property).polynomialOperator a b
+    rw [TensorProduct.map_tmul, tensorPolynomialOperator_tmul]
+    exact Submodule.add_mem _
+      (LinearMap.mem_range.mpr ⟨⟨_, (mem_homogeneousSubmodule _ _).mpr hp⟩ ⊗ₜ q, by simp⟩)
+      (LinearMap.mem_range.mpr ⟨p ⊗ₜ ⟨_, (mem_homogeneousSubmodule _ _).mpr hq⟩, by simp⟩)
 
 /-- Multiplication of polynomials intertwines the action of `X_a ∂_b` on the tensor product with
 its action on `R[X_σ]`: this is the Leibniz rule `D (p q) = D p q + p D q`. -/
