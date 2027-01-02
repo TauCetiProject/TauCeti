@@ -33,6 +33,7 @@ exactly when the Pick matrix is positive semidefinite but not positive definite.
 ## Main statements
 
 * `TauCeti.exists_isSchurFunction_interpolating_iff`: Pick's theorem.
+* `TauCeti.posSemidef_pickMatrix_iff_of_unique`: the criterion at one point is `‖w‖ ≤ 1`.
 * `TauCeti.interpolant_unique_iff_not_posDef`: for distinct points, any two Schur interpolants
   agree on the disc if and only if the Pick matrix is not positive definite.
 * `TauCeti.pickMatrix_moebius_left_apply`, `TauCeti.pickMatrix_moebius_right_apply`: a disc
@@ -532,6 +533,14 @@ theorem exists_isSchurFunction_interpolating_iff [Finite ι] {z : ι → ℂ} (h
       rwa [pickMatrix_submatrix, show z ∘ s = Subtype.val from funext hs] at this
     obtain ⟨f, hf, hfw⟩ := key.mpr h'
     exact ⟨f, hf, fun i ↦ by rw [← hσ i]; exact hfw (rangeFactorization z i)⟩
+
+/-- **Pick's criterion at one point.** At one point of the open unit disc, the Pick matrix is
+positive semidefinite if and only if the value lies in the closed unit disc. -/
+theorem posSemidef_pickMatrix_iff_of_unique [Unique ι] {z : ι → ℂ} (hz : ‖z default‖ < 1)
+    (w : ι → ℂ) : (pickMatrix z w).PosSemidef ↔ ‖w default‖ ≤ 1 :=
+  ⟨fun h ↦ norm_le_one_of_posSemidef_pickMatrix h hz, fun hw ↦
+    (exists_isSchurFunction_interpolating_iff (Unique.forall_iff.mpr hz) w).mp
+      ⟨fun _ ↦ w default, .const hw, Unique.forall_iff.mpr rfl⟩⟩
 
 /-! ### Uniqueness of the interpolant -/
 

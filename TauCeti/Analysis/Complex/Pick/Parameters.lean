@@ -31,6 +31,8 @@ is `0`. Two Schur functions with the same Schur parameters agree on the open uni
 
 ## Main statements
 
+* `TauCeti.schurParam_const_mul_pow`: the Schur parameters of `c * z ^ k` are `0`, except for the
+  one of index `k`, which is `c`.
 * `TauCeti.IsSchurFunction.isSchurSequence_schurParam`: the Schur parameters of a Schur function
   form a Schur sequence.
 * `TauCeti.analyticOrderAt_schurUnstep_sub_schurUnstep`: for `‖γ‖ ≠ 1`, the inverse Schur step
@@ -86,6 +88,16 @@ theorem schurParam_succ (f : ℂ → ℂ) (n : ℕ) :
     schurParam f (n + 1) = schurParam (schurStep f) n := by
   rw [schurParam_apply, schurParam_apply, Function.iterate_succ_apply]
 
+/-- Every Schur parameter of the zero function is `0`. -/
+@[simp]
+theorem schurParam_zero_left (n : ℕ) : schurParam 0 n = 0 := by
+  rw [schurParam_apply, Function.iterate_fixed schurStep_zero, Pi.zero_apply]
+
+/-- Every Schur parameter of positive index of a constant function is `0`. -/
+@[simp]
+theorem schurParam_const_succ (c : ℂ) (n : ℕ) : schurParam (fun _ ↦ c) (n + 1) = 0 := by
+  rw [schurParam_succ, schurStep_const, schurParam_zero_left]
+
 /-- Two functions that agree near `0` have the same Schur parameters. -/
 theorem schurParam_congr {f g : ℂ → ℂ} (h : f =ᶠ[𝓝 0] g) : schurParam f = schurParam g := by
   ext n
@@ -95,9 +107,7 @@ theorem schurParam_congr {f g : ℂ → ℂ} (h : f =ᶠ[𝓝 0] g) : schurParam
     rw [schurParam_succ, schurParam_succ]
     refine ih ?_
     filter_upwards [h] with z hz
-    rcases eq_or_ne z 0 with rfl | hne
-    · rw [schurStep_apply_zero, schurStep_apply_zero, h.deriv_eq, hz]
-    · simp only [schurStep_apply_of_ne hne, hz, h.eq_of_nhds]
+    exact h.schurStep_apply_eq hz
 
 /-- For `‖γ‖ < 1` and a function `g` that is continuous at `0`, the Schur parameter of index
 `n + 1` of `schurUnstep γ g` is the Schur parameter of index `n` of `g`. -/
@@ -105,6 +115,21 @@ theorem schurParam_schurUnstep_succ {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ →
     (n : ℕ) : schurParam (schurUnstep γ g) (n + 1) = schurParam g n := by
   rw [schurParam_succ]
   exact congrFun (schurParam_congr (eventuallyEq_schurStep_schurUnstep hγ hg₀)) n
+
+/-- The Schur parameters of `c * z ^ k` are `0`, except for the one of index `k`, which is `c`. -/
+theorem schurParam_const_mul_pow (c : ℂ) (k : ℕ) :
+    schurParam (fun z ↦ c * z ^ k) = Pi.single k c := by
+  induction k with
+  | zero => ext (_ | n) <;> simp
+  | succ k ih =>
+    have h : (fun z ↦ c * z ^ (k + 1)) = schurUnstep 0 fun z ↦ c * z ^ k := by
+      ext z
+      rw [schurUnstep_zero]
+      ring
+    ext (_ | n)
+    · simp
+    · rw [h, schurParam_schurUnstep_succ (by simp) (by fun_prop), ih]
+      simp [Pi.single_apply]
 
 /-- If `g 0 = 0` and near `0` every value of `g` is `0` or has norm at least one, then the Schur
 step of `g` has the same two properties. -/

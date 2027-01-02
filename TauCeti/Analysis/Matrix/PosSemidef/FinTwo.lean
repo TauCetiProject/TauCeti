@@ -7,14 +7,16 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
 # Positivity and square roots of `2 × 2` matrices
 
 A Hermitian `2 × 2` matrix is positive semidefinite exactly when its trace and
-determinant are nonnegative. For a real symmetric matrix, this is equivalent to
-nonnegativity of both diagonal entries and of the determinant.
+determinant are nonnegative, or equivalently when both diagonal entries and the determinant are
+nonnegative (`Matrix.IsHermitian.posSemidef_fin_two_iff`). It is positive definite exactly when its
+first diagonal entry and its determinant are positive (`Matrix.IsHermitian.posDef_fin_two_iff`).
 
 The continuous-functional-calculus square root of a positive-semidefinite `2 × 2` matrix `H` has a
 closed form in terms of its trace `t` and determinant `δ`:
@@ -55,6 +57,32 @@ theorem IsHermitian.posSemidef_iff_trace_nonneg_and_det_nonneg
   intro i
   fin_cases i <;> dsimp <;> nlinarith
 
+/-- The diagonal entries and the determinant characterize positive semidefiniteness of a Hermitian
+`2 × 2` matrix. -/
+theorem IsHermitian.posSemidef_fin_two_iff {H : Matrix (Fin 2) (Fin 2) 𝕜} (hH : H.IsHermitian) :
+    H.PosSemidef ↔ 0 ≤ RCLike.re (H 0 0) ∧ 0 ≤ RCLike.re (H 1 1) ∧
+      ‖H 0 1‖ ^ 2 ≤ RCLike.re (H 0 0) * RCLike.re (H 1 1) := by
+  have htr : H.trace = ((RCLike.re (H 0 0) + RCLike.re (H 1 1) : ℝ) : 𝕜) := by
+    rw [trace_fin_two, RCLike.ofReal_add, hH.coe_re_apply_self, hH.coe_re_apply_self]
+  rw [hH.posSemidef_iff_trace_nonneg_and_det_nonneg, htr, hH.det_fin_two, RCLike.ofReal_nonneg,
+    RCLike.ofReal_nonneg, sub_nonneg]
+  refine ⟨fun ⟨_, hd⟩ ↦ ?_, fun ⟨h₀, h₁, hd⟩ ↦ ⟨add_nonneg h₀ h₁, hd⟩⟩
+  have := (sq_nonneg _).trans hd
+  exact ⟨by nlinarith, by nlinarith, hd⟩
+
+/-- A Hermitian `2 × 2` matrix is positive definite exactly when its first diagonal entry and its
+determinant are positive. -/
+theorem IsHermitian.posDef_fin_two_iff {H : Matrix (Fin 2) (Fin 2) 𝕜} (hH : H.IsHermitian) :
+    H.PosDef ↔ 0 < RCLike.re (H 0 0) ∧
+      ‖H 0 1‖ ^ 2 < RCLike.re (H 0 0) * RCLike.re (H 1 1) := by
+  refine ⟨fun h ↦ ⟨(RCLike.pos_iff.mp h.diag_pos).1, ?_⟩, fun ⟨h₀, hd⟩ ↦ ?_⟩
+  · have hd := h.det_pos
+    rwa [hH.det_fin_two, RCLike.ofReal_pos, sub_pos] at hd
+  · have h₁ := pos_of_mul_pos_right ((sq_nonneg _).trans_lt hd) h₀.le
+    refine (hH.posSemidef_fin_two_iff.mpr ⟨h₀.le, h₁.le, hd.le⟩).posDef_iff_det_ne_zero.mpr ?_
+    rw [hH.det_fin_two, RCLike.ofReal_ne_zero]
+    exact (sub_pos.mpr hd).ne'
+
 /-- The diagonal entries and determinant characterize positivity of a real symmetric
 `2 × 2` matrix, also when it is regarded as a complex matrix. -/
 theorem posSemidef_fin_two_ofReal_iff (a b c : ℝ) :
@@ -63,20 +91,8 @@ theorem posSemidef_fin_two_ofReal_iff (a b c : ℝ) :
   have hH : (!![(a : 𝕜), (b : 𝕜); (b : 𝕜), (c : 𝕜)]).IsHermitian := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [conjTranspose_apply]
-  refine ⟨fun h ↦ ?_, fun ⟨_, _, _⟩ ↦ ?_⟩
-  · have ha := h.diag_nonneg (i := 0)
-    have hc := h.diag_nonneg (i := 1)
-    have hd := h.det_nonneg
-    simp only [of_apply, cons_val_zero, cons_val_one, cons_val_fin_one,
-      RCLike.ofReal_nonneg] at ha hc
-    rw [det_fin_two] at hd
-    simp only [of_apply, cons_val_zero, cons_val_one, cons_val_fin_one, ← RCLike.ofReal_mul,
-      ← RCLike.ofReal_sub, RCLike.ofReal_nonneg] at hd
-    exact ⟨ha, hc, by nlinarith⟩
-  · rw [hH.posSemidef_iff_trace_nonneg_and_det_nonneg, trace_fin_two, det_fin_two]
-    simp only [of_apply, cons_val_zero, cons_val_one, cons_val_fin_one, ← RCLike.ofReal_add,
-      ← RCLike.ofReal_mul, ← RCLike.ofReal_sub, RCLike.ofReal_nonneg]
-    constructor <;> nlinarith
+  rw [hH.posSemidef_fin_two_iff]
+  simp
 
 /-- **The square root of a positive-semidefinite `2 × 2` matrix.** If `H` is positive semidefinite
 with trace `t` and determinant `δ`, then `√H = (t + 2 √δ) ^ (-1 / 2) • (H + √δ • 1)`. For `H = 0`
