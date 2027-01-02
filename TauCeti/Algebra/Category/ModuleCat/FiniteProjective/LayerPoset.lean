@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.RankFiltration
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Subobject
 public import TauCeti.AlgebraicTopology.TitsBuilding.LayerPoset
 public import TauCeti.CategoryTheory.Exact.QConstruction.AdmissibleLayer
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.CategoryTheory.Exact.Cancellation
 
 /-!
@@ -155,16 +156,13 @@ variable {K} (I : NonemptyInterval (Submodule K V))
 /-- The quotient `(W₁ ∩ P) / (W₀ ∩ P)` of subspaces `W₀ ≤ W₁` of `V = K ⊗ P`, as a finitely
 generated projective module. -/
 abbrev layerQuotient : (finiteProjectiveModules R).FullSubcategory :=
-  ⟨.of R ((I.snd.restrictScalars R).comap f ⧸
-      ((I.fst.restrictScalars R).comap f).submoduleOf ((I.snd.restrictScalars R).comap f)), by
-      have := (finiteProjectiveModules_iff.1
-        (ofSubmodule ((I.snd.restrictScalars R).comap f) inferInstance).property).1
-      have : Module.IsTorsionFree R ((I.snd.restrictScalars R).comap f ⧸
-          ((I.fst.restrictScalars R).comap f).submoduleOf ((I.snd.restrictScalars R).comap f)) := by
-        rw [Submodule.submoduleOf]
-        exact Submodule.isTorsionFree_quotient_comap _ _
-      exact finiteProjectiveModules_iff.2 ⟨inferInstanceAs (Module.Finite R (_ ⧸ _)),
-        inferInstanceAs (Module.Projective R (_ ⧸ _))⟩⟩
+  ⟨.of R (((I.snd.restrictScalars R).comap f).Subquotient ((I.fst.restrictScalars R).comap f)), by
+    have := (finiteProjectiveModules_iff.1
+      (ofSubmodule ((I.snd.restrictScalars R).comap f) inferInstance).property).1
+    have := Submodule.isTorsionFree_quotient_comap ((I.fst.restrictScalars R).comap f)
+      ((I.snd.restrictScalars R).comap f).subtype
+    exact finiteProjectiveModules_iff.2 ⟨inferInstanceAs (Module.Finite R (_ ⧸ _)),
+      inferInstanceAs (Module.Projective R (_ ⧸ _))⟩⟩
 
 /-- The projection of `W₁ ∩ P` onto the quotient `(W₁ ∩ P) / (W₀ ∩ P)`. -/
 abbrev layerProjection :
@@ -185,11 +183,11 @@ theorem map_layer_layerProjection :
   have h : (I.fst.restrictScalars R).comap f ≤ (I.snd.restrictScalars R).comap f :=
     Submodule.comap_mono I.fst_le_snd
   have hker : LinearMap.ker (layerProjection f I).hom.hom =
-      ((I.fst.restrictScalars R).comap f).submoduleOf _ := Submodule.ker_mkQ _
+      ((I.fst.restrictScalars R).comap f).comap (Submodule.subtype _) := Submodule.ker_mkQ _
   ext1
   rw [map_layer_homMk, hker]
   refine Prod.ext ?_ ?_
-  · exact (congrArg _ ((Submodule.map_subtype_submoduleOf _ _).trans (inf_eq_left.2 h))).trans
+  · exact (congrArg _ ((Submodule.map_comap_subtype _ _).trans (inf_eq_right.2 h))).trans
       ((Submodule.localized'gi K R⁰ f).l_u_eq _)
   · exact (congrArg _ (Submodule.range_subtype _)).trans
       ((Submodule.localized'gi K R⁰ f).l_u_eq _)
