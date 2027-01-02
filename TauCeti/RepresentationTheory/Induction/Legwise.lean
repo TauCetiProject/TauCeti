@@ -22,8 +22,9 @@ legs. A representation `V` of `Q^I` is inflated along `p^I : P^I → Q^I` and in
 
 `Ind_{P^I}^{L^I} (V ∘ p^I)`.
 
-This is the *legwise induction* of `V`. If `I` is finite and `P` has finite index, its rank is
-`[L : P]^|I| · rank V`.
+This is the *legwise induction* of `V`. If `I` is finite and `V` is free over a nontrivial
+commutative ring, its `finrank` is `[L : P]^|I| · finrank V`, with infinite index read as `0`.
+When `I` is empty the multiplier is `1` even at infinite index.
 
 The main example is the representation of a dual group attached to a Weil restriction. Let
 `E' / E` be a finite separable extension and `G = Res_{E'/E} G'`. The dual group `N` of `G` has one
@@ -43,8 +44,8 @@ of `s` is induced from the elements `l` with `l (ζ i) ∈ s i P (s i)⁻¹` for
 fused legs have the same lift, is the legwise induction of the fused representation
 (`Rep.legwiseFusionSummandIso`), and the map `Rep.legwiseFusion` is its inclusion
 (`Rep.legwiseFusionSummandIso_hom_app_legwiseFusion_app`). For `V ≠ 0` it is an isomorphism only if
-`P = L` or no legs are fused; the other summands have total rank
-`([L : P]^|I| - [L : P]^|J|) · rank V`.
+`P = L` or no legs are fused. Over a field, for finite `I` and `J` and `P` of finite index, the
+other summands have total `finrank` `([L : P]^|I| - [L : P]^|J|) · finrank V`.
 
 ## Main definitions
 
@@ -157,9 +158,9 @@ noncomputable abbrev legwiseInd : Rep.{w} k (I → Q) ⥤ Rep.{max u (max t v) w
 
 variable {k}
 
-/-- **The rank of a legwise induction** is `[L : P]^|I|` times the rank of the representation. -/
-theorem finrank_legwiseInd {k : Type u} [Field k] [Fintype I] [P.FiniteIndex]
-    (V : Rep.{w} k (I → Q)) :
+/-- **The rank of a legwise induction** is `[L : P]^|I|` times the rank of the free module `V`. -/
+@[simp↓]
+theorem finrank_legwiseInd [Nontrivial k] [Fintype I] (V : Rep.{w} k (I → Q)) [Module.Free k V] :
     Module.finrank k ((legwiseInd k p I).obj V) = P.index ^ Fintype.card I * Module.finrank k V :=
   (Representation.finrank_indV (V.ρ.comp (p.legwise I))).trans
     (by rw [Subgroup.index_pi, Finset.prod_const, Finset.card_univ])
@@ -524,11 +525,13 @@ variable {N : Type v₁} {N' : Type v₂} {W : Type v₃} [Group N] [Group N'] [
   {φ : W →* MulAut N} {H : Subgroup W}
   {ψ : H →* MulAut N'} (q : N →* N') (hq : ∀ (h : H) (n : N), q (φ h n) = ψ h (q n))
 
-/-- Let `W` act on `N` and `H ≤ W` on `N'`, and let `q : N →* N'` be `H`-equivariant. A
-representation `V` of `(N' ⋊ H)^I`, inflated to `(N ⋊ H)^I` and induced up to `(N ⋊ W)^I`, has rank
-`[W : H]^|I| · rank V`. -/
-theorem finrank_legwiseInd_comapRightHomMap {k : Type u} [Field k] [Fintype I] [H.FiniteIndex]
-    (V : Rep.{w} k (I → N' ⋊[ψ] H)) :
+-- Simplify before `finrank_legwiseInd` exposes the index of the comap.
+/-- Let `W` act on `N` and `H ≤ W` on `N'`, and let `q : N →* N'` be `H`-equivariant. Inflating
+a representation of `(N' ⋊ H)^I` on a free module `V` to `(N ⋊ H)^I` and inducing up to
+`(N ⋊ W)^I` multiplies its `finrank` by `[W : H]^|I|`. -/
+@[simp↓ high]
+theorem finrank_legwiseInd_comapRightHomMap [Nontrivial k] [Fintype I]
+    (V : Rep.{w} k (I → N' ⋊[ψ] H)) [Module.Free k V] :
     Module.finrank k ((legwiseInd k (SemidirectProduct.comapRightHomMap q hq) I).obj V) =
       H.index ^ Fintype.card I * Module.finrank k V := by
   rw [finrank_legwiseInd,

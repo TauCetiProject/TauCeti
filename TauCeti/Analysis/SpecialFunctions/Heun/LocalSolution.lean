@@ -140,6 +140,13 @@ theorem heunQ_def (a α β γ δ : ℂ) (j : ℕ) :
 /-- The defining formula of `Rⱼ`. -/
 theorem heunR_def (a γ : ℂ) (j : ℕ) : heunR a γ j = a * ((j : ℂ) + 1) * ((j : ℂ) + γ) := (rfl)
 
+/-- `Rⱼ₊₁ = a (j + 2) (j + 1 + γ)`. -/
+theorem heunR_add_one (a γ : ℂ) (j : ℕ) :
+    heunR a γ (j + 1) = a * ((2 + j) * ((1 + γ) + j)) := by
+  rw [heunR_def]
+  push_cast
+  ring
+
 /-- The defining series of `Hl`. -/
 theorem heunLocal_def (a q α β γ δ z : ℂ) :
     heunLocal a q α β γ δ z = ∑' j : ℕ, heunLocalCoeff a q α β γ δ j * z ^ j :=
@@ -225,6 +232,17 @@ theorem heunLocalCoeff_zero_left_succ (n : ℕ) : heunLocalCoeff 0 q α β γ δ
   simp
 
 /-! ### Convergence -/
+
+/-- `j (b + c j) / Rⱼ₊₁` tends to `c / a`. -/
+theorem tendsto_natCast_mul_div_heunR (a b c γ : ℂ) :
+    Tendsto (fun j : ℕ ↦ (j : ℂ) * ((b + c * j) / heunR a γ (j + 1))) atTop (𝓝 (c / a)) := by
+  have h₁ := tendsto_add_mul_div_add_mul_atTop_nhds 0 2 1 (one_ne_zero (α := ℂ))
+  have h₂ := tendsto_add_mul_div_add_mul_atTop_nhds b (1 + γ) c (one_ne_zero (α := ℂ))
+  have h := (h₁.mul h₂).const_mul a⁻¹
+  rw [div_one, div_one, one_mul, ← div_eq_inv_mul] at h
+  refine h.congr fun j ↦ ?_
+  rw [heunR_add_one, div_mul_div_comm, ← div_eq_inv_mul, div_div, mul_div_assoc']
+  congr 1 <;> ring
 
 /-- `Pⱼ / Rⱼ → 1/a` as `j → ∞`; for `a = 0` both sides are `0`. -/
 theorem tendsto_heunP_div_heunR (a α β γ : ℂ) :

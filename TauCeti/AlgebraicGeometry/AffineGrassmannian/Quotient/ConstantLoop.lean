@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Jet
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Points
 
 /-!
@@ -25,6 +26,8 @@ definition does not use inverses in `T`, so `K` need only be a bialgebra.
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.positiveLoopPerm_constantPositiveLoop`: a constant loop acts on `Gr_G` as the
+  positive loop with constant power series as values.
 * `TauCeti.HopfAlgebra.isConstantLoopStable_of_forall_positiveLoopPerm_mem`: subfunctors stable
   under the positive loop group are stable under constant loops.
 -/
@@ -73,20 +76,24 @@ theorem IsConstantLoopStable.inf (hZ : IsConstantLoopStable π Z) (hZ' : IsConst
     IsConstantLoopStable π (Z ⊓ Z') :=
   fun _ _ _ p y hy ↦ ⟨hZ p y hy.1, hZ' p y hy.2⟩
 
+/-- A constant loop acts on the loop Grassmannian as the positive loop with constant power series as
+values. -/
+theorem positiveLoopPerm_constantPositiveLoop {R : Type u} [CommRing R] [Algebra k R]
+    (g : WithConv (H →ₐ[k] R)) (z : LoopGrassmannianPoints k H R) :
+    positiveLoopPerm k H (op (op (.of k R))) (constantPositiveLoop k H R g) z =
+      AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) g • z := by
+  rw [positiveLoopPerm_eq_mapValue_ofPowerSeriesAlg_smul]
+  congr 1
+  ext h : 2
+  simp [HahnSeries.algebraMap_apply]
+
 variable (π) in
 /-- A subfunctor which is stable under the positive loop group is stable under constant loops. -/
 theorem isConstantLoopStable_of_forall_positiveLoopPerm_mem
     (hZ : ∀ {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)),
       ∀ y ∈ Z.obj A, positiveLoopPerm k H A g y ∈ Z.obj A) : IsConstantLoopStable π Z := by
   intro R _ _ p y hy
-  have h := hZ (A := op (op (.of k R)))
-    (AlgHom.mapValue (IsScalarTower.toAlgHom k R R⟦X⟧) (BialgHom.mapDomain π p)) y hy
-  rw [positiveLoopPerm_eq_mapValue_ofPowerSeriesAlg_smul, AlgHom.mapValue_mapValue] at h
-  -- A constant loop is the positive loop with constant power series as values.
-  have hι : (HahnSeries.ofPowerSeriesAlg ℤ k).comp (IsScalarTower.toAlgHom k R R⟦X⟧) =
-      IsScalarTower.toAlgHom k R R⸨X⸩ := by
-    ext r : 1
-    simp [HahnSeries.algebraMap_apply]
-  rwa [hι] at h
+  rw [← positiveLoopPerm_constantPositiveLoop]
+  exact hZ _ y hy
 
 end TauCeti.HopfAlgebra

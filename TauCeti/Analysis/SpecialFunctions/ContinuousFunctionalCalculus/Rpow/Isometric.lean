@@ -13,7 +13,9 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 
 For positive exponents, the norm controls the comparison between two powers of a
 nonnegative element of a C⋆-algebra. The square root of a positive contraction is a contraction
-(`CFC.norm_sqrt_le_one`).
+(`CFC.norm_sqrt_le_one`). In a normed real `⋆`-algebra with an isometric real continuous
+functional calculus, nonpositive real powers of an element above `1` are contractions
+(`CFC.norm_rpow_le_one_of_one_le_of_nonpos`).
 -/
 
 public section
@@ -49,5 +51,23 @@ theorem nnrpow_le_nnNorm_rpow_smul {x : B} (hx : 0 ≤ x)
   have hs := (CFC.nnrpow_nonneg (a := x) (x := p / 2)).isSelfAdjoint.star_eq
   simpa only [hs, hq, hsq, hn, NNReal.smul_def] using
     CStarAlgebra.star_left_conjugate_le_norm_smul (x ^ (p / 2)) (x ^ (q - p))
+
+section Isometric
+
+variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A] [PartialOrder A]
+  [StarOrderedRing A] [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
+
+/-- Nonpositive real powers of an element above `1` are contractions, when the real continuous
+functional calculus is isometric: the spectrum lies in `[1, ∞)`, where `r ^ s ≤ 1`. -/
+theorem norm_rpow_le_one_of_one_le_of_nonpos {P : A} (hP : 1 ≤ P) {s : ℝ} (hs : s ≤ 0) :
+    ‖P ^ s‖ ≤ 1 := by
+  have hP₀ : 0 ≤ P := zero_le_one.trans hP
+  rw [rpow_eq_cfc_real hP₀]
+  refine norm_cfc_le zero_le_one fun r hr ↦ ?_
+  have hr₁ : 1 ≤ r := (one_le_iff (R := ℝ) P).mp hP r hr
+  simpa only [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (by linarith) s)] using
+    Real.rpow_le_one_of_one_le_of_nonpos hr₁ hs
+
+end Isometric
 
 end CFC

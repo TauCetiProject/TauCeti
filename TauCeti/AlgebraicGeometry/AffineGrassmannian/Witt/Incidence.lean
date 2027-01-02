@@ -52,7 +52,8 @@ detected by perfect fields, which detect the vanishing of the quotient
 * `TauCeti.AffineGrassmannian.wittIncidenceIdeal_eq_bot_iff`: over a perfect ring with `p = 0`, the
   ideal is zero exactly when `Λ ⊆ Λ'`.
 * `TauCeti.AffineGrassmannian.le_iff_forall_perfectField`: over a perfect ring with `p = 0`,
-  `Λ ⊆ Λ'` can be checked at the maps to perfect fields.
+  `Λ ⊆ Λ'` can be checked at the maps to perfect fields, and so can equality
+  (`TauCeti.AffineGrassmannian.eq_iff_forall_perfectField`).
 * `TauCeti.AffineGrassmannian.eq_of_le_of_forall_perfectField`: over any reduced ring
   with `p = 0`, two lattices `Λ ⊆ Λ'` which agree at the maps to perfect fields are equal.
 
@@ -156,6 +157,13 @@ theorem le_iff_forall_perfectField [PerfectRing A p] (hA : (p : A) = 0) :
   refine (wittIncidenceIdeal_eq_bot_iff hA).mp (eq_bot_iff.mpr fun a ha ↦ ?_)
   exact eq_zero_of_forall_map_perfectField_eq_zero p hA fun K _ _ _ φ ↦
     (wittIncidenceIdeal_le_ker_iff (CharP.cast_eq_zero K p) φ).mpr (h φ) ha
+
+/-- **Equalities of Witt vector lattices over a perfect ring are detected by perfect fields.** -/
+theorem eq_iff_forall_perfectField [PerfectRing A p] (hA : (p : A) = 0) :
+    Λ = Λ' ↔ ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
+      Λ.awayNatCastBaseChange (WittVector.map φ) =
+        Λ'.awayNatCastBaseChange (WittVector.map φ) := by
+  simp only [le_antisymm_iff, le_iff_forall_perfectField hA, forall_and]
 
 variable {n : ℕ} {A : (isReducedFpAlgebra.{u} p).FullSubcategory}
   {Λ Λ' : (wittLatticeFunctor p n).obj A}

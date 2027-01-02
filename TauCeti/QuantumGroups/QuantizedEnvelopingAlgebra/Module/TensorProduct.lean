@@ -34,6 +34,9 @@ divided powers of `Eᵢ` and `Fᵢ` is computed when the quantum factorial is in
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_tmul`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_tmul`,
   `TauCeti.QuantizedEnvelopingAlgebra.k_smul_tmul`: the action of the generators.
+* `TauCeti.QuantizedEnvelopingAlgebra.normalizedE_smul_tmul`,
+  `TauCeti.QuantizedEnvelopingAlgebra.normalizedF_smul_tmul`: the action of Kashiwara's generators
+  `eᵢ = Kᵢ⁻¹ Eᵢ` and `fᵢ = Fᵢ Kᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.tmul_mem_weightSpace`: `M_λ ⊗ N_μ ⊆ (M ⊗ N)_(λ+μ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.map_tensorEquiv_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.finrank_weightSpace_tensor`: for type-1
@@ -110,6 +113,19 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
 @[simp] theorem simpleKInv_smul_tmul (i : ι) (m : M) (n : N) :
     simpleKInv D q i • tmul K U m n = tmul K U (simpleKInv D q i • m) (simpleKInv D q i • n) := by
   simp only [simpleKInv_def, k_smul_tmul]
+
+/-- `eᵢ (m ⊗ n) = eᵢ m ⊗ Kᵢ⁻¹ n + m ⊗ eᵢ n` for `eᵢ = Kᵢ⁻¹ Eᵢ`. -/
+@[simp] theorem normalizedE_smul_tmul (i : ι) (m : M) (n : N) :
+    normalizedE D q i • tmul K U m n =
+      tmul K U (normalizedE D q i • m) (simpleKInv D q i • n) +
+        tmul K U m (normalizedE D q i • n) :=
+  (tensorEquiv K U M N).injective (by simp [tensorAction_apply])
+
+/-- `fᵢ (m ⊗ n) = fᵢ m ⊗ n + Kᵢ m ⊗ fᵢ n` for `fᵢ = Fᵢ Kᵢ`. -/
+@[simp] theorem normalizedF_smul_tmul (i : ι) (m : M) (n : N) :
+    normalizedF D q i • tmul K U m n =
+      tmul K U (normalizedF D q i • m) n + tmul K U (simpleK D q i • m) (normalizedF D q i • n) :=
+  (tensorEquiv K U M N).injective (by simp [tensorAction_apply])
 
 /-! ### Weights -/
 
