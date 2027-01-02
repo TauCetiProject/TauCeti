@@ -54,6 +54,7 @@ for moment sequences on the real line.
   consists of the vectors whose polynomial vanishes on the support.
 * `MeasureTheory.Measure.rank_toeplitzSection_circleMoment`: the section of size `n` has rank
   `min n |supp μ|`.
+* `MeasureTheory.Measure.circleMoment_zero_measure`: all moments of the zero measure vanish.
 * `MeasureTheory.Measure.circleMoment_add_measure`: the moments of a sum of two finite measures.
 * `MeasureTheory.Measure.circleMoment_smul_measure` and
   `MeasureTheory.Measure.circleMoment_smul_nnreal_measure`: the moments of a multiple of a measure.
@@ -87,7 +88,13 @@ finite measure, and `0` for an infinite one. -/
 theorem circleMoment_zero (μ : Measure Circle) : circleMoment μ 0 = μ.real Set.univ := by
   simp [circleMoment_def]
 
+/-- All moments of the zero measure vanish. -/
+@[simp]
+theorem circleMoment_zero_measure (k : ℤ) : circleMoment (0 : Measure Circle) k = 0 := by
+  simp [circleMoment_def]
+
 /-- The moments of `μ + ν` are the sums of the moments, for finite measures. -/
+@[simp]
 theorem circleMoment_add_measure (μ ν : Measure Circle) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (k : ℤ) :
     circleMoment (μ + ν) k = circleMoment μ k + circleMoment ν k := by
@@ -125,7 +132,7 @@ then all its moments vanish. -/
 theorem circleMoment_eq_zero_of_measureReal_univ_eq_zero {μ : Measure Circle}
     (hμ : μ.real Set.univ = 0) (k : ℤ) : circleMoment μ k = 0 := by
   rcases eq_zero_or_not_isFiniteMeasure_of_measureReal_univ_eq_zero hμ with rfl | hfin
-  · simp [circleMoment_def]
+  · exact circleMoment_zero_measure k
   · exact circleMoment_eq_zero_of_not_isFiniteMeasure hfin k
 
 /-- Moments of opposite orders are complex conjugate, since `z⁻¹ = conj z` on the circle. -/

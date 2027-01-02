@@ -58,7 +58,7 @@ variable {a b : ℝ≥0} {ζ : Circle}
 private theorem circleMoment_smul_add_smul_dirac (a b : ℝ≥0) (ζ : Circle) (k : ℤ) :
     (a • normalizedCircleArcLength + b • Measure.dirac ζ).circleMoment k =
       (if k = 0 then (a : ℂ) else 0) + b * (ζ : ℂ) ^ k := by
-  simp [Measure.circleMoment_add_measure]
+  simp
 
 /-- The measure `a m + b δ_ζ` is nontrivial if and only if `a ≠ 0`: a finite set can carry the
 point mass, but no multiple of the arc length. -/
