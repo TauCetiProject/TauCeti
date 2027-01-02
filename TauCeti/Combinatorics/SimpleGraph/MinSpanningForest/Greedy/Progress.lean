@@ -13,11 +13,11 @@ public import TauCeti.Combinatorics.SimpleGraph.MinSpanningForest.Greedy.Basic
 
 Every incomplete greedy colouring of a graph with finitely many edges admits a blue or red
 step on an uncoloured edge. Consequently, every greedy colouring extends to a complete one
-without changing any earlier colour choice. Combined with the optimality theorem, completion
-gives a minimum spanning forest.
+without changing any earlier colour choice. On a finite vertex type, combined with the optimality
+theorem, completion gives a minimum spanning forest.
 
 The rules are Tarjan's blue and red rules from *Data Structures and Network Algorithms*
-(1983), Chapter 6, §6.2. Progress needs only a linear order on weights: a least-weight
+(1983), Chapter 6, §6.1. Progress needs only a linear order on weights: a least-weight
 uncoloured edge can be coloured red if its ends are already joined by blue edges, and blue
 otherwise, using the blue component of one end as the cut.
 This is Kruskal's edge-selection strategy.
