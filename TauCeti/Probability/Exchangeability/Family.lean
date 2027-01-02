@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Exchangeability.MixedIID.Basic
 -- Public: `blockLaw_congr`, which is index-generic, gives the family predicate its congruence.
 public import TauCeti.Probability.Exchangeability.Congr
+public import Mathlib.Probability.IdentDistrib
 import TauCeti.Probability.Exchangeability.Contractability
 -- Non-public: `map_eq_of_injective` uses finite-dimensional-law uniqueness only inside its proof.
 import Mathlib.Probability.Process.FiniteDimensionalLaws
@@ -29,6 +30,7 @@ them to exchangeable families.
   the same mixture of product measures.
 * `ExchangeableFamily.comp_injective` reindexes a family along an injection; the corresponding
   conditional i.i.d. lemmas are in `ConditionallyIID.Basic`.
+* `ExchangeableFamily.identDistrib_coord` says that any two coordinates have the same law.
 * `ExchangeableFamily.congr` transports the predicate across a coordinatewise a.e. change of
   family, matching the sequence-level congruences in `Exchangeability/Congr.lean`.
 
@@ -105,6 +107,20 @@ theorem ExchangeableFamily.comp_injective {μ : Measure Ω} {X : ι → Ω → �
   refine ExchangeableFamily.intro fun m k l hk hl => ?_
   simpa only [blockLaw_def, Function.comp_apply] using
     h.blockLaw_eq (f ∘ k) (f ∘ l) (hf.comp hk) (hf.comp hl)
+
+/-- **Coordinates of an exchangeable family are identically distributed.** Any two a.e. measurable
+coordinates `X i` and `X j` of an exchangeable family `X` have the same law. -/
+theorem ExchangeableFamily.identDistrib_coord {μ : Measure Ω} {X : ι → Ω → α}
+    (h : ExchangeableFamily μ X) {i j : ι} (hi : AEMeasurable (X i) μ)
+    (hj : AEMeasurable (X j) μ) : ProbabilityTheory.IdentDistrib (X i) (X j) μ μ := by
+  have hblock : ProbabilityTheory.IdentDistrib (fun ω (_ : Fin 1) => X i ω)
+      (fun ω (_ : Fin 1) => X j ω) μ μ :=
+    { aemeasurable_fst := AEMeasurable.of_eval fun _ => hi
+      aemeasurable_snd := AEMeasurable.of_eval fun _ => hj
+      map_eq := by
+        simpa only [blockLaw_def] using h.blockLaw_eq (fun _ : Fin 1 => i) (fun _ => j)
+          (Function.injective_of_subsingleton _) (Function.injective_of_subsingleton _) }
+  simpa only [Function.comp_def] using hblock.comp (measurable_pi_apply (0 : Fin 1))
 
 /-- **An exchangeable family has one and the same law along any two injective reindexings.** The
 finite-block equalities that define `ExchangeableFamily` are exactly the finite-dimensional laws of
