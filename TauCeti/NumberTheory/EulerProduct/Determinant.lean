@@ -16,10 +16,14 @@ import TauCeti.Analysis.SpecificLimits.NormalizedSum
 Following K. S. Kedlaya, *Notes on analytic number theory*, §§24.1–24.3, write each product
 on `Re s > 1` as `(s - 1) ^ (-c) * M s`, with `M` analytic and nonzero on `Re s ≥ 1`.
 The scalar product has a simple pole at one. For the determinant product,
-`ContRepresentation.exists_character_eq_sum_and_det_eq_prod` gives the local roots for
+`ContRepresentation.exists_trace_eq_sum_and_det_eq_prod` gives the local roots for
 `TauCeti.tendsto_finsum_mul_log_div_of_hasProd_inv_prod_one_sub`. This yields a character
 asymptotic for arbitrary index sets. For sequences in norm order with bounded multiplicities,
 dividing by the scalar counting asymptotic gives prefix averages tending to `c`.
+
+On `Re s > 1` the determinant product of a unitary representation needs only `N i ≥ 2` and the
+convergence of `∑ᵢ N i ^ (-σ)` for `σ > 1`: it converges to a function analytic and nonvanishing
+there (`ContRepresentation.exists_analyticOnNhd_hasProd_det`).
 -/
 
 public section
@@ -49,12 +53,26 @@ theorem tendsto_finsum_character_mul_log_div_of_hasProd_det (π : ContRepresenta
         ((s - 1) ^ (-c) * M s)) :
     Tendsto (fun r : ℝ ↦ (∑ᶠ (i) (_ : (N i : ℝ) ≤ r), π.character hπ (x i)) *
       (Real.log r : ℂ) / r) atTop (𝓝 c) := by
-  choose α hα hχ hdet using fun i ↦ π.exists_character_eq_sum_and_det_eq_prod hπ hu (x i)
-  simp_rw [hχ]
+  choose α hα htr hdet using fun i ↦ π.exists_trace_eq_sum_and_det_eq_prod hu (x i)
+  simp_rw [character_apply, htr]
   refine TauCeti.tendsto_finsum_mul_log_div_of_hasProd_inv_prod_one_sub hN
     (fun i j ↦ (hα i j).le) hM₀ hM₀0 hprod₀ hM hM0 ?_
   intro s hs
   simpa only [hdet] using hprod s hs
+
+omit [TopologicalSpace G] in
+/-- Let `N i ≥ 2` be integers with `∑ᵢ N i ^ (-σ)` convergent for every real `σ > 1`. For a
+unitary representation, the determinant Euler product `∏ᵢ det(1 - N i ^ (-s) π(x i))⁻¹` then
+converges on `Re s > 1` to a function analytic and nonvanishing there. -/
+theorem exists_analyticOnNhd_hasProd_det (π : ContRepresentation ℂ G V) (hu : π.IsUnitary)
+    {I : Type*} {x : I → G} {N : I → ℕ} (hN : ∀ i, 2 ≤ N i)
+    (hsum : ∀ σ : ℝ, 1 < σ → Summable fun i ↦ (N i : ℝ) ^ (-σ)) :
+    ∃ P : ℂ → ℂ, AnalyticOnNhd ℂ P {s | 1 < s.re} ∧ (∀ s, P s ≠ 0) ∧ ∀ s : ℂ, 1 < s.re →
+      HasProd (fun i ↦ (LinearMap.det (1 - (N i : ℂ) ^ (-s) • (π (x i) : V →ₗ[ℂ] V)))⁻¹)
+        (P s) := by
+  choose α hα _ hdet using fun i ↦ π.exists_trace_eq_sum_and_det_eq_prod hu (x i)
+  simp_rw [hdet]
+  exact TauCeti.exists_analyticOnNhd_hasProd_inv_prod_one_sub hN hsum fun i j ↦ (hα i j).le
 
 end ContRepresentation
 
