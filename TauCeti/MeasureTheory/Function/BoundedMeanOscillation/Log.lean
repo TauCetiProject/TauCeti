@@ -479,8 +479,9 @@ theorem VMO.ne_top [Nontrivial E] : VMO F μ ≠ ⊤ := fun h => by
 /-- On a nontrivial finite-dimensional space, with values in a nontrivial Banach space, the
 inclusion `L^∞ → BMO` is not surjective: `log ‖x‖ • v`, for a unit vector `v`, is in BMO and is not
 essentially bounded. -/
-theorem BMO.not_surjective_ofLpTop [Nontrivial E] {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
-    [SMulCommClass ℝ 𝕜 F] : ¬ Function.Surjective (BMO.ofLpTop F μ 𝕜) := fun h => by
+theorem BMO.not_surjective_ofLpTop [Nontrivial E] {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 F]
+    [NormSMulClass 𝕜 F] [SMulCommClass ℝ 𝕜 F] : ¬ Function.Surjective (BMO.ofLpTop F μ 𝕜) := by
+  intro h
   obtain ⟨v, hv⟩ := exists_norm_eq F zero_le_one
   set L := LinearIsometry.toSpanSingleton ℝ F hv
   have hb : MemBMO (L ∘ fun x : E => Real.log ‖x‖) μ := L.memBMO_comp_iff.2 memBMO_log_norm

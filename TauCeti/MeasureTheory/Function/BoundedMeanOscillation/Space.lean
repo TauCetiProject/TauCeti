@@ -221,7 +221,8 @@ theorem edist_toBMO_toBMO {f g : X → F} (hf : MemBMO f μ) (hg : MemBMO g μ) 
 
 section SMul
 
-variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+variable {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 F] [NormSMulClass 𝕜 F]
+  [SMulCommClass ℝ 𝕜 F]
 
 theorem const_smul_mem_BMO (c : 𝕜) (f : BMO F μ) : c • (f : X →ₘ[μ] F) ∈ BMO F μ :=
   ((BMO.memBMO f).const_smul c).congr_ae (AEEqFun.coeFn_smul _ _).symm
@@ -244,13 +245,14 @@ theorem _root_.TauCeti.MemBMO.toBMO_const_smul {f : X → F} (c : 𝕜) (hf : Me
     (hf.const_smul c).toBMO (c • f) = c • hf.toBMO f :=
   (rfl)
 
-/-- `BMO F μ` is a seminormed space over the scalars of `F`. -/
-instance instNormedSpace : NormedSpace 𝕜 (BMO F μ) where
-  norm_smul_le c f := by
+/-- The seminorm of BMO is homogeneous for the scalars of `F`. -/
+instance instNormSMulClass : NormSMulClass 𝕜 (BMO F μ) where
+  norm_smul c f := by
     rw [norm_def, norm_def, bmoSeminorm_congr_ae (coeFn_smul c f), bmoSeminorm_const_smul,
       ENNReal.toReal_mul, toReal_eNorm]
 
-variable {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' F] [SMulCommClass ℝ 𝕜' F]
+variable {𝕜' : Type*} [NormedDivisionRing 𝕜'] [Module 𝕜' F] [NormSMulClass 𝕜' F]
+  [SMulCommClass ℝ 𝕜' F]
 
 instance instSMulCommClass [SMulCommClass 𝕜 𝕜' F] : SMulCommClass 𝕜 𝕜' (BMO F μ) where
   smul_comm c c' f := Subtype.ext <| smul_comm c c' (f : X →ₘ[μ] F)
@@ -259,6 +261,11 @@ instance instIsScalarTower [SMul 𝕜 𝕜'] [IsScalarTower 𝕜 𝕜' F] : IsSc
   smul_assoc c c' f := Subtype.ext <| smul_assoc c c' (f : X →ₘ[μ] F)
 
 end SMul
+
+/-- `BMO F μ` is a seminormed space over the scalars of `F`. -/
+instance instNormedSpace {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] :
+    NormedSpace 𝕜 (BMO F μ) where
+  norm_smul_le c f := (norm_smul c f).le
 
 /-! ### Constants, and the quotient by them -/
 
@@ -325,8 +332,8 @@ end Constants
 
 section LpTop
 
-variable [IsLocallyFiniteMeasure μ] (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 F]
-  [SMulCommClass ℝ 𝕜 F]
+variable [IsLocallyFiniteMeasure μ] (𝕜 : Type*) [NormedDivisionRing 𝕜] [Module 𝕜 F]
+  [NormSMulClass 𝕜 F] [SMulCommClass ℝ 𝕜 F]
 
 variable (F μ) in
 /-- The inclusion `L^∞ ⊆ BMO`, as a continuous linear map. Its norm is at most `2`
@@ -402,7 +409,8 @@ theorem toBMO_mem_VMO_iff {f : X → F} (hf : MemBMO f μ) : hf.toBMO f ∈ VMO 
 
 section SMul
 
-variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+variable {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 F] [NormSMulClass 𝕜 F]
+  [SMulCommClass ℝ 𝕜 F]
 
 theorem const_smul_mem (c : 𝕜) {f : BMO F μ} (hf : f ∈ VMO F μ) : c • f ∈ VMO F μ :=
   (MemVMO.const_smul hf c).congr_ae (BMO.coeFn_smul c f).symm
@@ -417,11 +425,12 @@ theorem coe_smul (c : 𝕜) (f : VMO F μ) : ((c • f : VMO F μ) : BMO F μ) =
 instance instModule : Module 𝕜 (VMO F μ) :=
   fast_instance% Subtype.val_injective.module 𝕜 (VMO F μ).subtype coe_smul
 
-/-- `VMO F μ` is a seminormed space over the scalars of `F`. -/
-instance instNormedSpace : NormedSpace 𝕜 (VMO F μ) where
-  norm_smul_le c f := norm_smul_le c (f : BMO F μ)
+/-- The seminorm of VMO is homogeneous for the scalars of `F`. -/
+instance instNormSMulClass : NormSMulClass 𝕜 (VMO F μ) where
+  norm_smul c f := norm_smul c (f : BMO F μ)
 
-variable {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' F] [SMulCommClass ℝ 𝕜' F]
+variable {𝕜' : Type*} [NormedDivisionRing 𝕜'] [Module 𝕜' F] [NormSMulClass 𝕜' F]
+  [SMulCommClass ℝ 𝕜' F]
 
 instance instSMulCommClass [SMulCommClass 𝕜 𝕜' F] : SMulCommClass 𝕜 𝕜' (VMO F μ) where
   smul_comm c c' f := Subtype.ext <| smul_comm c c' (f : BMO F μ)
@@ -430,6 +439,11 @@ instance instIsScalarTower [SMul 𝕜 𝕜'] [IsScalarTower 𝕜 𝕜' F] : IsSc
   smul_assoc c c' f := Subtype.ext <| smul_assoc c c' (f : BMO F μ)
 
 end SMul
+
+/-- `VMO F μ` is a seminormed space over the scalars of `F`. -/
+instance instNormedSpace {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] :
+    NormedSpace 𝕜 (VMO F μ) where
+  norm_smul_le c f := norm_smul_le c (f : BMO F μ)
 
 /-- **VMO is closed in BMO.** -/
 theorem isClosed : IsClosed (VMO F μ : Set (BMO F μ)) := by
