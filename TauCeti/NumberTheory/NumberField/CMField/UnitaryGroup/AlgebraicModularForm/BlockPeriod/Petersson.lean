@@ -14,19 +14,18 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 Let `V` be a framed hermitian space over a CM field whose archimedean group `G_∞(V)` and finite
 adelic quotient `G_f(V) ⧸ Γ_{V,f}` are compact, and let `V′` be any framed hermitian space. Given
 an intertwining map `f` from `z ↦ ρ(diag(z, 1))` to a finite-dimensional strongly continuous
-irreducible unitary complex representation `π` of `G_∞(V)` of dimension `d`, a finite adelic point
-`u` of `U(V′)` and a scalar `c`, restricting an algebraic modular form `ψ` on `V ⊕ V′` along
-`h ↦ diag(h, u)`, postcomposing with `f` and scaling by `c`
-(`TauCeti.FramedHermitianSpace.restrictLeftIntertwiner`) gives an algebraic modular form on `V`,
-and reading its scalar coefficient at a unit vector `v` gives a form `restrictLeftForm` of type
-`d ⟪v, π(·) v⟫` on `V`.
+irreducible unitary complex representation `π` of `G_∞(V)` of dimension `d` and a finite adelic
+point `u` of `U(V′)`, restricting an algebraic modular form `ψ` on `V ⊕ V′` along `h ↦ diag(h, u)`
+and postcomposing with `f` (`TauCeti.FramedHermitianSpace.restrictLeftIntertwiner`) gives an
+algebraic modular form on `V`, and reading its scalar coefficient at a unit vector `v` gives a form
+`restrictLeftForm` of type `d ⟪v, π(·) v⟫` on `V`.
 
 When `V` is definite (all signs `1`), `ρ` is a finite-dimensional complex representation whose
-restriction `z ↦ ρ(diag(z, 1))` is strongly continuous, `f` has multiplicity one (every
-intertwiner from `z ↦ ρ(diag(z, 1))` to `π` is a scalar multiple of `f`), and `c ≠ 0`, for every
-linear form `ℓ` on the coefficients of `ρ` there is a constant `C ∈ ℂ`, independent of `x`, `ψ`
-and `u`, such that for every form `x` of type `d ⟪v, π(·) v⟫` on `V`, every algebraic modular form
-`ψ` on `V ⊕ V′` and every `u ∈ G_f(V′)`,
+restriction `z ↦ ρ(diag(z, 1))` is strongly continuous, and `f` has multiplicity one (every
+intertwiner from `z ↦ ρ(diag(z, 1))` to `π` is a scalar multiple of `f`), for every linear form
+`ℓ` on the coefficients of `ρ` there is a constant `C ∈ ℂ`, independent of `x`, `ψ` and `u`, such
+that for every form `x` of type `d ⟪v, π(·) v⟫` on `V`, every algebraic modular form `ψ` on
+`V ⊕ V′` and every `u ∈ G_f(V′)`,
 
   `∫_{Γ_V \ G(V)} ψ_ℓ(diag(h, u)) * star (x h) dh = C * ⟨x, restrictLeftForm ψ⟩`,
 
@@ -87,7 +86,7 @@ local notation "H" => infiniteAdelicUnitaryGroup E s
 local notation "diagInf" => infiniteAdelicUnitaryGroup.sumHom E s s'
 
 /-- **Restriction to forms of a type.** When `G_∞(V)` and `G_f(V) ⧸ Γ_{V,f}` are compact, the
-restriction `V.restrictLeftIntertwiner V' f u c` from algebraic modular forms on `V ⊕ V′` to
+restriction `V.restrictLeftIntertwiner V' f u` from algebraic modular forms on `V ⊕ V′` to
 algebraic modular forms on `V`, read as forms of type `d ⟪v, π(·) v⟫` via
 `formsOfTypeEquivAlgebraicModularForms`. -/
 def restrictLeftForm
@@ -96,11 +95,11 @@ def restrictLeftForm
     (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) {v : W₀} (hv : ‖v‖ = 1)
     (f : Representation.IntertwiningMap
       (ρ.comp (MonoidHom.comp diagInf (MonoidHom.inl _ _))) π.toRepresentation)
-    (u : finiteAdelicUnitaryGroup E κ) (c : ℂ) :
+    (u : finiteAdelicUnitaryGroup E κ) :
     ((V.sum V').algebraicModularForms ρ).toSubmodule →ₗ[ℂ]
       (V.formsOfType (haarProb H) (fun z ↦ (finrank ℂ W₀ : ℂ) * ⟪v, π z v⟫_ℂ)).toSubmodule :=
   (V.formsOfTypeEquivAlgebraicModularForms hπ hu hi hv).symm.toLinearMap ∘ₗ
-    V.restrictLeftIntertwiner V' f u c
+    V.restrictLeftIntertwiner V' f u
 
 /-- `toAlgebraicModularForm` recovers `restrictLeftIntertwiner` from `restrictLeftForm`. -/
 @[simp]
@@ -110,10 +109,10 @@ theorem toAlgebraicModularForm_restrictLeftForm
     (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) {v : W₀} (hv : ‖v‖ = 1)
     (f : Representation.IntertwiningMap
       (ρ.comp (MonoidHom.comp diagInf (MonoidHom.inl _ _))) π.toRepresentation)
-    (u : finiteAdelicUnitaryGroup E κ) (c : ℂ)
+    (u : finiteAdelicUnitaryGroup E κ)
     (ψ : ((V.sum V').algebraicModularForms ρ).toSubmodule) :
-    V.toAlgebraicModularForm hπ hu hi hv (V.restrictLeftForm V' hπ hu hi hv f u c ψ) =
-      V.restrictLeftIntertwiner V' f u c ψ := by
+    V.toAlgebraicModularForm hπ hu hi hv (V.restrictLeftForm V' hπ hu hi hv f u ψ) =
+      V.restrictLeftIntertwiner V' f u ψ := by
   simp [restrictLeftForm]
 
 /-- The underlying function of `restrictLeftForm` is the scalar coefficient of
@@ -125,10 +124,10 @@ theorem coe_restrictLeftForm
     (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) {v : W₀} (hv : ‖v‖ = 1)
     (f : Representation.IntertwiningMap
       (ρ.comp (MonoidHom.comp diagInf (MonoidHom.inl _ _))) π.toRepresentation)
-    (u : finiteAdelicUnitaryGroup E κ) (c : ℂ)
+    (u : finiteAdelicUnitaryGroup E κ)
     (ψ : ((V.sum V').algebraicModularForms ρ).toSubmodule) :
-    ⇑(V.restrictLeftForm V' hπ hu hi hv f u c ψ).val =
-      V.scalarCoefficient π v (V.restrictLeftIntertwiner V' f u c ψ) := by
+    ⇑(V.restrictLeftForm V' hπ hu hi hv f u ψ).val =
+      V.scalarCoefficient π v (V.restrictLeftIntertwiner V' f u ψ) := by
   simp [restrictLeftForm]
 
 end Compact
@@ -153,9 +152,9 @@ local notation "diagFin" => finiteAdelicUnitaryGroup.sumHom E ι κ
 representation of `G_∞(V ⊕ V′)` on `W` whose restriction `z ↦ ρ(diag(z, 1))` is strongly
 continuous, `π` a finite-dimensional strongly continuous irreducible unitary representation of
 `G_∞(V)` on `W₀`, `v ∈ W₀` a unit vector, and `f` a multiplicity-one intertwiner from
-`z ↦ ρ(diag(z, 1))` to `π`. For a linear form `ℓ` on `W` and a nonzero scalar `c ∈ ℂ`, there is
-`C ∈ ℂ` such that for every form `x` of type `d ⟪v, π(·) v⟫` on `V`, every algebraic modular form
-`ψ` of coefficients `ρ` on `V ⊕ V′` and every `u ∈ G_f(V′)`,
+`z ↦ ρ(diag(z, 1))` to `π`. For a linear form `ℓ` on `W`, there is `C ∈ ℂ` such that for every
+form `x` of type `d ⟪v, π(·) v⟫` on `V`, every algebraic modular form `ψ` of coefficients `ρ` on
+`V ⊕ V′` and every `u ∈ G_f(V′)`,
 `∫_{Γ_V \ G(V)} ψ_ℓ(diag(h, u)) * star (x h) dh = C * ⟨x, restrictLeftForm ψ⟩`. -/
 theorem exists_integral_mul_star_eq_mul_petersson_restrictLeftForm
     (ρ : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (Sum.elim (1 : ι → ℤˣ) s')) W)
@@ -167,17 +166,17 @@ theorem exists_integral_mul_star_eq_mul_petersson_restrictLeftForm
       π.toRepresentation)
     (hf : ∀ T : W →ₗ[ℂ] W₀, (∀ z w, T (ρ (diagInf (z, 1)) w) = π z (T w)) →
       ∃ C : ℂ, T = C • f.toLinearMap)
-    {c : ℂ} (hc : c ≠ 0) (ℓ : W →ₗ[ℂ] ℂ) :
+    (ℓ : W →ₗ[ℂ] ℂ) :
     ∃ C : ℂ, ∀ (x : (V.formsOfType (haarProb H)
         (fun z ↦ (finrank ℂ W₀ : ℂ) * ⟪v, π z v⟫_ℂ)).toSubmodule)
       (ψ : ((V.sum V').algebraicModularForms ρ.toRepresentation).toSubmodule)
       (u : finiteAdelicUnitaryGroup E κ),
       ∫ h, adelicFunction ρ.toRepresentation ℓ ψ.val.val
           (sumHom E 1 s' (h, ofFinite E s' u)) * star (x.val h) ∂quotHaar =
-        C * petersson quotHaar x.val (V.restrictLeftForm V' hπ hu hi hv f u c ψ).val := by
+        C * petersson quotHaar x.val (V.restrictLeftForm V' hπ hu hi hv f u ψ).val := by
   obtain ⟨C₀, hC₀⟩ := V.exists_integral_mul_adelicFunction_sumHom_eq_classIntegral V' ρ hρ π hπ
     hf ℓ v
-  refine ⟨C₀ * finrank ℂ W₀ * c⁻¹, fun x ψ u ↦ ?_⟩
+  refine ⟨C₀ * finrank ℂ W₀, fun x ψ u ↦ ?_⟩
   let xAlg := V.toAlgebraicModularForm hπ hu hi hv x
   have hx_eq : ⇑x.val = V.scalarCoefficient π v xAlg :=
     (V.scalarCoefficient_toAlgebraicModularForm hπ hu hi hv x).symm
@@ -201,20 +200,14 @@ theorem exists_integral_mul_star_eq_mul_petersson_restrictLeftForm
     simpa only [Subgroup.relIndex_self, Nat.cast_one, div_one, ContinuousLinearMap.coe_coe,
       innerSL_apply_apply, IntertwiningMap.coe_toLinearMap] using h
   -- Evaluate the Petersson product of `x` with `restrictLeftForm ψ` as a class integral.
-  have h_right : petersson quotHaar x.val (V.restrictLeftForm V' hπ hu hi hv f u c ψ).val =
-      (finrank ℂ W₀ : ℂ)⁻¹ * c * classIntegral V.finiteRationalPoints K₀
+  have h_right : petersson quotHaar x.val (V.restrictLeftForm V' hπ hu hi hv f u ψ).val =
+      (finrank ℂ W₀ : ℂ)⁻¹ * classIntegral V.finiteRationalPoints K₀
         fun g ↦ ⟪xAlg.val.val g, f (ψ.val.val (diagFin (g, u)))⟫_ℂ := by
-    rw [hx_eq, V.coe_restrictLeftForm V' hπ hu hi hv f u c ψ, scalarCoefficient_apply,
+    rw [hx_eq, V.coe_restrictLeftForm V' hπ hu hi hv f u ψ, scalarCoefficient_apply,
       scalarCoefficient_apply, V.petersson_adelicFunction_eq_classIntegral π hπ hu hi v v
-        xAlg.property (V.restrictLeftIntertwiner V' f u c ψ).property hK₀]
-    have h_fun : (fun g ↦ ⟪xAlg.val.val g, (V.restrictLeftIntertwiner V' f u c ψ).val.val g⟫_ℂ) =
-        c • fun g ↦ ⟪xAlg.val.val g, f (ψ.val.val (diagFin (g, u)))⟫_ℂ := by
-      ext g
-      simp only [restrictLeftIntertwiner_apply, inner_smul_right, Pi.smul_apply, smul_eq_mul]
-    rw [h_fun, classIntegral_smul, smul_eq_mul, inner_self_eq_norm_sq_to_K, hv,
-      Subgroup.relIndex_self]
-    simp only [one_pow, RCLike.ofReal_one, Nat.cast_one, mul_one, one_div]
-    ring
+        xAlg.property (V.restrictLeftIntertwiner V' f u ψ).property hK₀]
+    simp only [restrictLeftIntertwiner_apply, inner_self_eq_norm_sq_to_K, hv,
+      Subgroup.relIndex_self, one_pow, RCLike.ofReal_one, Nat.cast_one, mul_one, one_div]
   have hd : (finrank ℂ W₀ : ℂ) ≠ 0 := Representation.IsIrreducible.natCast_finrank_ne_zero hi
   rw [h_left, h_right]
   field_simp
