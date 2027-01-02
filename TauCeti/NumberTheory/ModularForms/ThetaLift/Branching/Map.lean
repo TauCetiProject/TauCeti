@@ -216,7 +216,8 @@ theorem exists_isBranchingMap
     (fun _ ↦ Nat.le_of_lt_succ (colLen_zero_ofColCounts_lt (Nat.succ_pos _) _)) fun _ i _ ↦ by
       rw [rowLen_ofColCounts, rowLen_ofColCounts]
       exact sum_subset (Ioo_subset_Ioo_left (Nat.zero_le i)) fun h hh hout ↦
-        definiteColumnCount_zero_of_lt (by simp only [mem_Ioo] at hh hout; omega)
+        (definiteColumnCount_of_lt (by simp only [mem_Ioo] at hh hout; omega) 0 _ _).trans
+          (ite_self 0)
   simp only [hexp] at heq
   exact ⟨br, ⟨hne, heq, hnorm, huniq⟩⟩
 
