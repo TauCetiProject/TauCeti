@@ -60,7 +60,9 @@ theorem IsCartanInvolution.exists_of_isLinearlyReductive (H : CommHopfAlgCat.{v}
   obtain ⟨V, _, _, _, _, _, _, v, hker, hcl⟩ :=
     e.exists_kerOfSurjective_eq_stabilizerHopfIdeal_and_isClosed_range hH ℂ
   obtain ⟨θ, hθ⟩ := GeneralLinear.exists_isCartanInvolution_quotient_stabilizerHopfIdeal hcl
-  exact hθ.exists_of_bialgEquiv (HopfIdeal.kerLiftBialgEquivOfEq e.coord e.surjective hker)
+  obtain ⟨ψ, hψ, -⟩ :=
+    hθ.exists_of_bialgEquiv (HopfIdeal.kerLiftBialgEquivOfEq e.coord e.surjective hker)
+  exact ⟨ψ, hψ⟩
 
 /-- **Every reductive group over `ℝ` has a Cartan involution.** The coordinate algebra lies in
 `Type`, as in the definition of `TauCeti.reductiveCommHopfAlgProperty`. -/

@@ -221,10 +221,12 @@ theorem IsCartanInvolution.of_forall_exists_comp_eq {θ : H ≅ H} {ψ : K ≅ K
 
 open scoped PointTopology in
 /-- **Cartan involutions transport along equivalences of coordinate Hopf algebras**, which may lie in
-different universes. Within one universe the involution `ψ` can be taken to be the conjugate of `θ`,
-see `TauCeti.isCartanInvolution_conj_iff`. -/
+different universes: if `θ` is a Cartan involution of `H` and `e` is an equivalence from `H` to `K`,
+then `K` has a Cartan involution `ψ` with `ψ ∘ e = e ∘ θ`. Within one universe `ψ` is the conjugate
+of `θ` by an isomorphism, see `TauCeti.isCartanInvolution_conj_iff`. -/
 theorem IsCartanInvolution.exists_of_bialgEquiv {K : CommHopfAlgCat.{u} ℝ} {θ : H ≅ H}
-    (hθ : IsCartanInvolution θ) (e : H ≃ₐc[ℝ] K) : ∃ ψ : K ≅ K, IsCartanInvolution ψ := by
+    (hθ : IsCartanInvolution θ) (e : H ≃ₐc[ℝ] K) :
+    ∃ ψ : K ≅ K, IsCartanInvolution ψ ∧ ∀ x : H, ψ.hom.hom (e x) = e (θ.hom.hom x) := by
   let ψ : K ≅ K := CommHopfAlgCat.isoMk ((e.symm.trans (CommHopfAlgCat.ofIso θ)).trans e)
   have hψ (x : H) : ψ.hom.hom (e x) = e (θ.hom.hom x) := by
     simp [ψ, CommHopfAlgCat.ofIso_apply]
@@ -233,7 +235,7 @@ theorem IsCartanInvolution.exists_of_bialgEquiv {K : CommHopfAlgCat.{u} ℝ} {θ
     ext p
     rw [Set.mem_preimage, AlgEquiv.coe_pointComapHomeomorph]
     exact mem_twistedRealPoints_iff_comp_of_surjective (f := e.toAlgEquiv.toAlgHom) e.surjective hψ
-  refine ⟨ψ, isCartanInvolution_iff_isCompact.2 ⟨?_, ?_⟩⟩
+  refine ⟨ψ, isCartanInvolution_iff_isCompact.2 ⟨?_, ?_⟩, hψ⟩
   · ext x
     obtain ⟨x, rfl⟩ := e.surjective x
     have hθx : θ.hom.hom (θ.hom.hom x) = x := ConcreteCategory.congr_hom hθ.hom_comp_self x
