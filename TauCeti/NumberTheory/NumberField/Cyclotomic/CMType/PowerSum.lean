@@ -107,34 +107,17 @@ theorem cyclotomicPowerSum_sub_compl_singleton (τ : Φ) (i : ℕ) :
         (Φ.equivSet.symm {τ}ᶜ).cyclotomicPowerSum hζ hξ i =
       (hζ.embeddingExponent hξ τ.val : ZMod q) ^ i -
         (-(hζ.embeddingExponent hξ τ.val : ZMod q)) ^ i := by
-  classical
-  let Ψ := Φ.equivSet.symm {τ}ᶜ
-  have hstar : Ψ.embedding (InfinitePlace.mk τ.val) = star τ.val := by
-    refine Ψ.embedding_eq_iff.mpr ⟨?_, ?_⟩
-    · simp [Ψ]
-    · rw [← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq]
-  have hsame (w : InfinitePlace K) (hw : w ≠ InfinitePlace.mk τ.val) :
-      Ψ.embedding w = Φ.embedding w := by
-    refine Ψ.embedding_eq_iff.mpr ⟨?_, Φ.mk_embedding w⟩
-    let υ : Φ := ⟨Φ.embedding w, Φ.embedding_mem w⟩
-    exact (mem_equivSet_symm (x := υ)).mpr fun he ↦ hw <|
-      (Φ.mk_embedding w).symm.trans (congrArg (fun φ : Φ ↦ InfinitePlace.mk φ.val) he)
-  rw [cyclotomicPowerSum, cyclotomicPowerSum, ← Finset.sum_sub_distrib,
-    Fintype.sum_eq_single (InfinitePlace.mk τ.val)]
-  · rw [hstar, Φ.embedding_mk τ.property, IsPrimitiveRoot.embeddingExponent_star, Units.val_neg]
-  · intro w hw
-    rw [hsame w hw, sub_self]
+  have h := Φ.sum_embedding_add_apply_star τ fun φ ↦ (hζ.embeddingExponent hξ φ : ZMod q) ^ i
+  rw [IsPrimitiveRoot.embeddingExponent_star, Units.val_neg] at h
+  rw [cyclotomicPowerSum, cyclotomicPowerSum, sub_eq_sub_iff_add_eq_add, h, add_comm]
 
 /-- In even degree the power sum is independent of the CM type. -/
 theorem cyclotomicPowerSum_eq_of_even (Ψ : CMType K) {i : ℕ} (hi : Even i) :
     Φ.cyclotomicPowerSum hζ hξ i = Ψ.cyclotomicPowerSum hζ hξ i := by
   rw [cyclotomicPowerSum, cyclotomicPowerSum]
-  apply Finset.sum_congr rfl
-  intro w _
-  rcases InfinitePlace.mk_eq_iff.mp ((Φ.mk_embedding w).trans (Ψ.mk_embedding w).symm) with h | h
-  · rw [h]
-  · rw [← h, ComplexEmbedding.conjugate, IsPrimitiveRoot.embeddingExponent_star, Units.val_neg,
-      hi.neg_pow]
+  exact Finset.sum_congr rfl fun w _ ↦
+    apply_embedding_eq_of_forall_star (f := fun φ ↦ (hζ.embeddingExponent hξ φ : ZMod q) ^ i)
+      (fun φ ↦ by rw [IsPrimitiveRoot.embeddingExponent_star, Units.val_neg, hi.neg_pow]) Φ Ψ w
 
 /-- At odd level, changing one choice changes every odd power sum by a unit. -/
 theorem isUnit_cyclotomicPowerSum_sub_compl_singleton (τ : Φ)

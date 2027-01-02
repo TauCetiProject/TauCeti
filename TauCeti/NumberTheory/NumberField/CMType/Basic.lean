@@ -93,8 +93,10 @@ complex. In particular `ℚ` has no CM type.
   `TauCeti.CMType.star_smul`: `ι(σΦ) = σ(ιΦ)`; complex conjugation acts as `Φ ↦ ιΦ`
   (`TauCeti.CMType.starRingAut_smul`).
 * `TauCeti.CMType.embedding_eq_iff`: `Φ_w` is the unique embedding of `Φ` inducing `w`.
-* `TauCeti.CMType.finsum_mem_eq_sum_embedding`: a finite sum over the embeddings of `Φ` is the
-  sum over the infinite places `w` of the terms at `Φ_w`.
+* `TauCeti.CMType.finprod_mem_eq_prod_embedding`, `TauCeti.CMType.finsum_mem_eq_sum_embedding`: a
+  finite product or sum over the embeddings of `Φ` is the product or sum over the infinite places
+  `w` of the terms at `Φ_w`; `TauCeti.CMType.prod_embedding_smul` compares `σΦ` with `Φ`, and
+  `TauCeti.CMType.prod_embedding_mul_apply_star` compares two types differing at one place.
 * `TauCeti.CMType.card_infinitePlace`: there are as many infinite places as embeddings in `Φ`.
 * `TauCeti.CMType.prod_ringHom_eq_prod_infinitePlace`: a product over the complex embeddings is a
   product over the infinite places `w` of the factors at `Φ_w` and `conj Φ_w`. Hence
@@ -760,14 +762,74 @@ theorem equivInfinitePlace_symm_mk (φ : Φ) :
 theorem coe_equivInfinitePlace_symm_apply (w : InfinitePlace E) :
     (Φ.equivInfinitePlace.symm w).val = Φ.embedding w := (rfl)
 
+/-- The embedding of the complementary type above `w` is the conjugate of that of `Φ`. -/
+@[simp]
+theorem embedding_star (w : InfinitePlace E) : (star Φ).embedding w = star (Φ.embedding w) :=
+  (star Φ).embedding_eq_iff.2 ⟨by simpa using Φ.embedding_mem w, by
+    rw [← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq, mk_embedding]⟩
+
+/-- A function invariant under complex conjugation takes the same value at the embeddings of any
+two CM types above an infinite place. -/
+theorem apply_embedding_eq_of_forall_star {α : Type*} {f : (E →+* ℂ) → α}
+    (hf : ∀ φ, f (star φ) = f φ) (Φ Ψ : CMType E) (w : InfinitePlace E) :
+    f (Φ.embedding w) = f (Ψ.embedding w) := by
+  rcases InfinitePlace.mk_eq_iff.mp ((Φ.mk_embedding w).trans (Ψ.mk_embedding w).symm) with h | h
+  · rw [h]
+  · rw [← h, ComplexEmbedding.conjugate, hf]
+
+/-- A finite product over the embeddings of `Φ` is the product, over the infinite places `w`, of
+the factors at the embeddings `Φ_w`. -/
+@[to_additive
 /-- A finite sum over the embeddings of `Φ` is the sum, over the infinite places `w`, of the
-terms at the embeddings `Φ_w`. -/
-theorem finsum_mem_eq_sum_embedding [Fintype (InfinitePlace E)] {M : Type*} [AddCommMonoid M]
+terms at the embeddings `Φ_w`. -/]
+theorem finprod_mem_eq_prod_embedding [Fintype (InfinitePlace E)] {M : Type*} [CommMonoid M]
     (F : (E →+* ℂ) → M) :
-    ∑ᶠ φ ∈ (Φ : Set (E →+* ℂ)), F φ = ∑ w, F (Φ.embedding w) := by
-  rw [← finsum_set_coe_eq_finsum_mem, ← finsum_eq_sum_of_fintype]
-  exact (finsum_comp_equiv (f := fun σ : (Φ : Set (E →+* ℂ)) ↦ F σ)
+    ∏ᶠ φ ∈ (Φ : Set (E →+* ℂ)), F φ = ∏ w, F (Φ.embedding w) := by
+  rw [← finprod_set_coe_eq_finprod_mem, ← finprod_eq_prod_of_fintype]
+  exact (finprod_comp_equiv (f := fun σ : (Φ : Set (E →+* ℂ)) ↦ F σ)
     Φ.equivInfinitePlace.symm).symm
+
+/-- The product over `σΦ` is the product over `Φ` of the factors at the embeddings `σ ∘ φ`, both
+products being indexed by the infinite places. -/
+@[to_additive sum_embedding_smul
+/-- The sum over `σΦ` is the sum over `Φ` of the terms at the embeddings `σ ∘ φ`, both sums being
+indexed by the infinite places. -/]
+theorem prod_embedding_smul [StarCompCommute E] [Fintype (InfinitePlace E)] {M : Type*}
+    [CommMonoid M] (σ : RingAut ℂ) (F : (E →+* ℂ) → M) :
+    ∏ w, F ((σ • Φ).embedding w) = ∏ w, F ((σ : ℂ →+* ℂ).comp (Φ.embedding w)) := by
+  rw [← finprod_mem_eq_prod_embedding, coe_smul, finprod_mem_image fun _ _ _ _ ↦
+    (RingHom.cancel_left (σ : ℂ →+* ℂ).injective).mp, Φ.finprod_mem_eq_prod_embedding
+      fun φ ↦ F ((σ : ℂ →+* ℂ).comp φ)]
+
+/-- Replacing the embedding `τ` of `Φ` by its conjugate replaces the factor at `τ` by the factor at
+the conjugate of `τ`, in a product indexed by the infinite places. The set parameter in `equivSet`
+records which embeddings of `Φ` to retain. -/
+@[to_additive
+/-- Replacing the embedding `τ` of `Φ` by its conjugate replaces the term at `τ` by the term at
+the conjugate of `τ`, in a sum indexed by the infinite places. The set parameter in `equivSet`
+records which embeddings of `Φ` to retain. -/]
+theorem prod_embedding_mul_apply_star [Fintype (InfinitePlace E)] {M : Type*} [CommMonoid M]
+    (τ : Φ) (F : (E →+* ℂ) → M) :
+    (∏ w, F (Φ.embedding w)) * F (star τ.val) =
+      (∏ w, F ((Φ.equivSet.symm {τ}ᶜ).embedding w)) * F τ.val := by
+  classical
+  let Ψ := Φ.equivSet.symm {τ}ᶜ
+  have hstar : Ψ.embedding (.mk τ.val) = star τ.val := by
+    refine Ψ.embedding_eq_iff.mpr ⟨?_, ?_⟩
+    · simp [Ψ]
+    · rw [← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq]
+  have hsame (w : InfinitePlace E) (hw : w ≠ .mk τ.val) : Ψ.embedding w = Φ.embedding w := by
+    refine Ψ.embedding_eq_iff.mpr ⟨?_, Φ.mk_embedding w⟩
+    let υ : Φ := ⟨Φ.embedding w, Φ.embedding_mem w⟩
+    exact (mem_equivSet_symm (x := υ)).mpr fun he ↦ hw <|
+      (Φ.mk_embedding w).symm.trans (congrArg (fun φ : Φ ↦ InfinitePlace.mk φ.val) he)
+  have herase : ∏ w ∈ Finset.univ.erase (.mk τ.val), F (Ψ.embedding w) =
+      ∏ w ∈ Finset.univ.erase (.mk τ.val), F (Φ.embedding w) :=
+    Finset.prod_congr rfl fun w hw ↦ by rw [hsame w (Finset.ne_of_mem_erase hw)]
+  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ (.mk τ.val)),
+    ← Finset.mul_prod_erase _ (fun w ↦ F (Ψ.embedding w)) (Finset.mem_univ (.mk τ.val)),
+    herase, hstar, Φ.embedding_mk τ.property]
+  ac_rfl
 
 /-- The absolute value of `Φ_w x` is `|x|_w`. -/
 @[simp]

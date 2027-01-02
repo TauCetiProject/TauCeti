@@ -49,6 +49,18 @@ theorem embeddingExponent_eq_iff (τ : K →+* L) (a : (ZMod q)ˣ) :
   rw [← hζ.pow_embeddingExponent hξ τ, hξ.pow_eq_pow_iff_natCast_eq (NeZero.ne q),
     ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, Units.ext_iff]
 
+omit [IsDomain L] in
+include hξ in
+/-- A power `ξ ^ a` of the reference root is `ξ` only for `a = 1`. -/
+private theorem pow_val_eq_self_iff (a : (ZMod q)ˣ) : ξ ^ (a : ZMod q).val = ξ ↔ a = 1 := by
+  have h := hξ.pow_eq_pow_iff_natCast_eq (NeZero.ne q) (a : ZMod q).val 1
+  rwa [pow_one, ZMod.natCast_zmod_val, Nat.cast_one, ← Units.val_one, ← Units.ext_iff] at h
+
+/-- An embedding has label `1` precisely when it takes `ζ` to `ξ`. -/
+theorem embeddingExponent_eq_one_iff (τ : K →+* L) :
+    hζ.embeddingExponent hξ τ = 1 ↔ τ ζ = ξ := by
+  rw [← hξ.pow_val_eq_self_iff, pow_embeddingExponent]
+
 /-- Postcomposing by an automorphism multiplies the exponent by its cyclotomic character. -/
 @[simp]
 theorem embeddingExponent_comp (σ : L ≃+* L) (τ : K →+* L) :
@@ -60,6 +72,29 @@ theorem embeddingExponent_comp (σ : L ≃+* L) (τ : K →+* L) :
   rw [val_toRootsOfUnity_coe] at hσ
   rw [hσ, ← pow_mul, hξ.pow_eq_pow_iff_natCast_eq (NeZero.ne q)]
   simp
+
+/-- Inserting an automorphism `σ` of an intermediate domain multiplies the exponent by the
+cyclotomic character of `σ`. -/
+theorem embeddingExponent_comp_comp {L' : Type*} [CommRing L'] [IsDomain L'] (ι : L' →+* L)
+    (σ : L' ≃+* L') (τ : K →+* L') :
+    hζ.embeddingExponent hξ (ι.comp ((σ : L' →+* L').comp τ)) =
+      modularCyclotomicCharacter L' (hζ.map_of_injective τ.injective).card_rootsOfUnity σ *
+        hζ.embeddingExponent hξ (ι.comp τ) := by
+  have hτ := hζ.map_of_injective τ.injective
+  have hσ := modularCyclotomicCharacter.spec L' hτ.card_rootsOfUnity σ hτ.toRootsOfUnity.property
+  rw [val_toRootsOfUnity_coe] at hσ
+  rw [embeddingExponent_eq_iff, RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, hσ,
+    map_pow, ← RingHom.comp_apply, ← hζ.pow_embeddingExponent hξ (ι.comp τ), ← pow_mul,
+    hξ.pow_eq_pow_iff_natCast_eq (NeZero.ne q)]
+  simp [mul_comm]
+
+/-- The cyclotomic character of an automorphism is trivial exactly when it fixes a primitive
+root of unity. -/
+theorem modularCyclotomicCharacter_eq_one_iff (σ : L ≃+* L) :
+    modularCyclotomicCharacter L hξ.card_rootsOfUnity σ = 1 ↔ σ ξ = ξ := by
+  have hσ := modularCyclotomicCharacter.spec L hξ.card_rootsOfUnity σ hξ.toRootsOfUnity.property
+  rw [val_toRootsOfUnity_coe] at hσ
+  rw [hσ, hξ.pow_val_eq_self_iff]
 
 /-- For a cyclotomic field over `ℚ`, the labels run through all units without repetition. -/
 theorem embeddingExponent_bijective [CharZero K] [Algebra ℚ L] [IsCyclotomicExtension {q} ℚ K] :
@@ -86,5 +121,16 @@ theorem embeddingExponent_star (τ : K →+* ℂ) :
   rw [← RingHom.star_apply, ← hζ.pow_embeddingExponent hξ (star τ),
     ← hζ.pow_embeddingExponent hξ τ, ← pow_add, hξ.pow_eq_one_iff_dvd] at h
   simpa using (ZMod.natCast_eq_zero_iff _ q).mpr h
+
+include hζ in
+/-- The cyclotomic character of an automorphism which a complex embedding carries to complex
+conjugation is `-1`. -/
+theorem modularCyclotomicCharacter_eq_neg_one_of_comp_eq_star {ι : K →+* ℂ} {σ : K ≃+* K}
+    (h : ι.comp (σ : K →+* K) = star ι) :
+    modularCyclotomicCharacter K hζ.card_rootsOfUnity σ = -1 := by
+  have hι := hζ.map_of_injective ι.injective
+  have := hζ.embeddingExponent_comp_comp hι ι σ (RingHom.id K)
+  rw [RingHom.comp_id, RingHom.comp_id, h, embeddingExponent_star, ← neg_one_mul] at this
+  exact (mul_right_cancel this).symm
 
 end IsPrimitiveRoot
