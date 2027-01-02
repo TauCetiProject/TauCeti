@@ -38,16 +38,18 @@ this multiplies the `n`-th denominator by `zⁿ` and the `n`-th numerator by `ε
 `ε = 1` gives Laplace's fraction, and `ε = -1`, with `erfc` at `-iz`, gives DLMF 7.9.3. Moving
 the factors `z` to the odd levels gives DLMF 7.9.1. DLMF 7.9.2 is the even contraction of
 DLMF 7.9.1 (`GenContFract.evenContraction`), with the factor `2` moved into the partial quotients.
-For DLMF 7.18.13, the sequence `k ↦ (-1)ᵏ (k - 1)! i^{k - 1} erfc(z)` (with value
-`e^{-z²}/√π` at `0`) solves Laplace's recurrence and matches its limit, so it is a minimal solution
-by `TauCeti.IsRecurrenceSolution.isMinimalSolution_of_tendsto_convs`. On the right half-plane
+For DLMF 7.18.13, the sequence `F(0) = e^{-z²}/√π`, `F(k) = (-1)ᵏ (k - 1)! i^{k - 1} erfc(z)`
+(`k ≥ 1`) solves Laplace's recurrence with initial-value ratio `-F(1)/F(0) = √π e^{z²} erfc z`
+equal to the limit of Laplace's continued fraction, so it is a minimal solution by
+`TauCeti.IsRecurrenceSolution.isMinimalSolution_of_tendsto_convs`. On the right half-plane
 `Re z > 0`, `iⁿ erfc(z) ≠ 0`, so the reduction-of-order criterion (`TauCeti.isMinimalSolution_iff`)
 transfers minimality from Laplace's sequence to the explicit solution
 `f(0) = (n + 1) iⁿ erfc(z)`, `f(k) = (-1)ᵏ (n + 1)ₖ i^{n + k} erfc(z)` (`k ≥ 1`) of DLMF 7.18.13
 by re-indexing the reduction-of-order sums, and Pincherle's theorem gives convergence.
 
-Each theorem also says that the denominators of the convergents are eventually nonzero, so that the
-convergents are not made to converge by the convention `x / 0 = 0`.
+Each of the five continued-fraction convergence theorems also says that the denominators of the
+convergents are eventually nonzero, so that the convergents are not made to converge by the
+convention `x / 0 = 0`.
 
 ## Main results
 

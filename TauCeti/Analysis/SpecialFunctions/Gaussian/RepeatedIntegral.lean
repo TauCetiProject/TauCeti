@@ -53,8 +53,11 @@ not proved here: this file develops `Hh_n` itself, from the defining integral al
   `TauCeti.differentiable_repeatedGaussianIntegral`: the derivatives, and entirety.
 * `TauCeti.repeatedGaussianIntegral_one`, `TauCeti.repeatedGaussianIntegral_add_two`: the
   recurrences.
-* `TauCeti.norm_repeatedGaussianIntegral_le`: Gaussian decay `‖Hh_n(z)‖ ≤ e^{(y² - x²)/2} Hh_n(0)`
-  for `z = x + iy` with `x ≥ 0`.
+* `TauCeti.norm_repeatedGaussianIntegral_le_of_le_re`,
+  `TauCeti.norm_repeatedGaussianIntegral_le`,
+  `TauCeti.norm_repeatedGaussianIntegral_le_exp_mul_re`: Gaussian comparison bounds
+  `‖Hh_n(z)‖ ≤ e^{((Im z)² - (Re z)² + x²)/2} Hh_n(x)` for `x ≤ Re z`, and their specializations
+  at `x = 0` (`Re z ≥ 0`) and `x = Re z`.
 * `TauCeti.integrableOn_repeatedGaussianIntegral_add`,
   `TauCeti.repeatedGaussianIntegral_succ_eq_integral`: the repeated-integral characterization
   `Hh_{n+1}(z) = ∫₀^∞ Hh_n(z + t) dt`.
@@ -76,10 +79,6 @@ not proved here: this file develops `Hh_n` itself, from the defining integral al
   `x`, with `TauCeti.Real.erfc`.
 * `TauCeti.repeatedGaussianIntegral_zero_eq_erfc`: `Hh₀(z) = √(π/2) erfc(z/√2)` for every
   complex `z`, with `Complex.erfc`.
-* `TauCeti.norm_repeatedGaussianIntegral_le_exp_mul_re`: `‖Hh_n(z)‖ ≤ e^{(Im z)²/2} Hh_n(Re z)`
-  for every complex `z`.
-* `TauCeti.factorial_succ_mul_repeatedGaussianIntegral_zero`:
-  `(n + 1)! Hh_{n+1}(0) Hh_n(0) = √(π/2)`.
 * `TauCeti.tendsto_norm_repeatedGaussianIntegral_div_atTop`: `‖Hh_n(z)‖ / Hh_n(0) → 0` as
   `n → ∞` for `Re z > 0`.
 * `TauCeti.re_repeatedGaussianIntegral_succ_mul_conj_of_re_eq_zero`: on the imaginary axis,
@@ -311,15 +310,15 @@ theorem repeatedGaussianIntegral_ofReal_im (n : ℕ) (x : ℝ) :
     (repeatedGaussianIntegral n x).im = 0 := by
   rw [repeatedGaussianIntegral_ofReal, Complex.ofReal_im]
 
-/-- **Gaussian decay of `Hh_n`.** For `z = x + iy` with `x ≥ 0`,
-`‖Hh_n(z)‖ ≤ e^{(y² - x²)/2} Hh_n(0)`. -/
-theorem norm_repeatedGaussianIntegral_le (n : ℕ) {z : ℂ} (hz : 0 ≤ z.re) :
+/-- **Gaussian comparison bound for `Hh_n`.** For `z : ℂ` and real `x ≤ Re z`,
+`‖Hh_n(z)‖ ≤ e^{((Im z)² - (Re z)² + x²)/2} Hh_n(x)`. -/
+theorem norm_repeatedGaussianIntegral_le_of_le_re (n : ℕ) {z : ℂ} {x : ℝ} (hx : x ≤ z.re) :
     ‖repeatedGaussianIntegral n z‖ ≤
-      Real.exp ((z.im ^ 2 - z.re ^ 2) / 2) * (repeatedGaussianIntegral n 0).re := by
-  have hb := (integrableOn_repeatedGaussianIntegral_integrand_ofReal n 0).const_mul
-    (Real.exp ((z.im ^ 2 - z.re ^ 2) / 2))
-  rw [← Complex.ofReal_zero, repeatedGaussianIntegral_ofReal, Complex.ofReal_re,
-    ← integral_const_mul, repeatedGaussianIntegral_def]
+      Real.exp ((z.im ^ 2 - z.re ^ 2 + x ^ 2) / 2) * (repeatedGaussianIntegral n x).re := by
+  have hb := (integrableOn_repeatedGaussianIntegral_integrand_ofReal n x).const_mul
+    (Real.exp ((z.im ^ 2 - z.re ^ 2 + x ^ 2) / 2))
+  rw [repeatedGaussianIntegral_ofReal, Complex.ofReal_re, ← integral_const_mul,
+    repeatedGaussianIntegral_def]
   refine (norm_integral_le_integral_norm _).trans (setIntegral_mono_on
     (integrableOn_repeatedGaussianIntegral_integrand n z).norm hb measurableSet_Ioi
     fun t (ht : 0 < t) => ?_)
@@ -327,10 +326,23 @@ theorem norm_repeatedGaussianIntegral_le (n : ℕ) {z : ℂ} (hz : 0 ≤ z.re) :
     simp only [div_ofNat_re, neg_re, sq, mul_re, add_re, add_im, ofReal_re, ofReal_im, add_zero]
     ring
   simp only [norm_mul, norm_div, norm_pow, Complex.norm_real, Real.norm_of_nonneg ht.le,
-    norm_natCast, Complex.norm_exp, hre]
+    Complex.norm_natCast, Complex.norm_exp, hre]
   rw [mul_left_comm, ← Real.exp_add]
   gcongr
-  nlinarith [mul_nonneg hz ht.le]
+  nlinarith [mul_nonneg (sub_nonneg.2 hx) ht.le]
+
+/-- **Gaussian decay of `Hh_n`.** For `z = x + iy` with `x ≥ 0`,
+`‖Hh_n(z)‖ ≤ e^{(y² - x²)/2} Hh_n(0)`. -/
+theorem norm_repeatedGaussianIntegral_le (n : ℕ) {z : ℂ} (hz : 0 ≤ z.re) :
+    ‖repeatedGaussianIntegral n z‖ ≤
+      Real.exp ((z.im ^ 2 - z.re ^ 2) / 2) * (repeatedGaussianIntegral n 0).re := by
+  simpa using norm_repeatedGaussianIntegral_le_of_le_re n hz
+
+/-- For every `n : ℕ` and every complex `z`, `‖Hh_n(z)‖ ≤ e^{(Im z)²/2} Hh_n(Re z)`. -/
+theorem norm_repeatedGaussianIntegral_le_exp_mul_re (n : ℕ) (z : ℂ) :
+    ‖repeatedGaussianIntegral n z‖ ≤
+      Real.exp (z.im ^ 2 / 2) * (repeatedGaussianIntegral n z.re).re := by
+  simpa using norm_repeatedGaussianIntegral_le_of_le_re n (le_refl z.re)
 
 /-- Gaussian decay of `t ↦ Hh_n(z + t)` along the horizontal ray, beyond `t = |Re z|`. -/
 private theorem norm_repeatedGaussianIntegral_add_le (n : ℕ) (z : ℂ) {t : ℝ}
@@ -566,48 +578,8 @@ theorem repeatedGaussianIntegral_zero_ofReal_eq_erfc (x : ℝ) :
 
 /-! ### Nonvanishing and positive-real-part ratios in the closed right half-plane -/
 
-/-- The product identity `(n + 1)! Hh_{n+1}(0) Hh_n(0) = √(π/2)`, proved by induction from
-the three-term recurrence at `z = 0`. -/
-theorem factorial_succ_mul_repeatedGaussianIntegral_zero (n : ℕ) :
-    ((n + 1)! : ℂ) * repeatedGaussianIntegral (n + 1) 0 * repeatedGaussianIntegral n 0 =
-      (√(π / 2) : ℝ) := by
-  induction n with
-  | zero =>
-    rw [Nat.factorial_one, Nat.cast_one, one_mul, repeatedGaussianIntegral_one,
-      repeatedGaussianIntegral_zero_zero]
-    simp
-  | succ n ih =>
-    have hrec := repeatedGaussianIntegral_add_two n 0
-    rw [zero_mul, sub_zero] at hrec
-    calc
-      ((n + 2)! : ℂ) * repeatedGaussianIntegral (n + 2) 0 * repeatedGaussianIntegral (n + 1) 0
-          = ((n + 1)! : ℂ) * ((n + 2 : ℂ) * repeatedGaussianIntegral (n + 2) 0) *
-              repeatedGaussianIntegral (n + 1) 0 := by
-            rw [Nat.factorial_succ (n + 1)]; push_cast; ring
-      _ = ((n + 1)! : ℂ) * repeatedGaussianIntegral (n + 1) 0 * repeatedGaussianIntegral n 0 := by
-            rw [hrec]; ring
-      _ = (√(π / 2) : ℝ) := ih
-
-/-- For every `n : ℕ` and every complex `z`, `‖Hh_n(z)‖ ≤ e^{(Im z)²/2} Hh_n(Re z)`. -/
-theorem norm_repeatedGaussianIntegral_le_exp_mul_re (n : ℕ) (z : ℂ) :
-    ‖repeatedGaussianIntegral n z‖ ≤
-      Real.exp (z.im ^ 2 / 2) * (repeatedGaussianIntegral n z.re).re := by
-  have hb := (integrableOn_repeatedGaussianIntegral_integrand_ofReal n z.re).const_mul
-    (Real.exp (z.im ^ 2 / 2))
-  rw [repeatedGaussianIntegral_ofReal, Complex.ofReal_re, ← integral_const_mul,
-    repeatedGaussianIntegral_def]
-  refine (norm_integral_le_integral_norm _).trans (setIntegral_mono_on
-    (integrableOn_repeatedGaussianIntegral_integrand n z).norm hb measurableSet_Ioi
-    fun t (ht : 0 < t) => ?_)
-  have hre : (-((z + t) ^ 2) / 2).re = z.im ^ 2 / 2 + -((z.re + t) ^ 2) / 2 := by
-    simp only [div_ofNat_re, neg_re, sq, mul_re, add_re, add_im, ofReal_re, ofReal_im, add_zero]
-    ring
-  simp only [norm_mul, norm_div, norm_pow, Complex.norm_real, Real.norm_of_nonneg ht.le,
-    Complex.norm_natCast, Complex.norm_exp, hre, Real.exp_add]
-  exact le_of_eq (by ring)
-
 /-- Lower bound on `Hh_n(0)` obtained by restricting the integral to `(2R, 2R + 1]`. -/
-private theorem lower_bound_re_repeatedGaussianIntegral_zero (n : ℕ) {R : ℝ} (hR : 0 ≤ R) :
+private theorem lower_bound_re_repeatedGaussianIntegral_zero_right (n : ℕ) {R : ℝ} (hR : 0 ≤ R) :
     (2 * R) ^ n / n ! * Real.exp (-((2 * R + 1) ^ 2 / 2)) ≤
       (repeatedGaussianIntegral n 0).re := by
   have hi0 := integrableOn_repeatedGaussianIntegral_integrand_ofReal n 0
@@ -673,7 +645,7 @@ private theorem re_repeatedGaussianIntegral_ofReal_div_le (n : ℕ) {x R : ℝ} 
     rcases hR.eq_or_lt with rfl | hRpos
     · simp
     · refine (div_le_iff₀ hI0_pos).1 ((div_le_div_of_nonneg_left (by positivity) (by positivity)
-        (lower_bound_re_repeatedGaussianIntegral_zero n hRpos.le)).trans_eq ?_)
+        (lower_bound_re_repeatedGaussianIntegral_zero_right n hRpos.le)).trans_eq ?_)
       rw [mul_pow, Real.exp_neg, one_div, inv_pow]
       field_simp [Nat.factorial_ne_zero n]
   rw [div_le_iff₀ hI0_pos, repeatedGaussianIntegral_ofReal, Complex.ofReal_re,
@@ -719,6 +691,11 @@ theorem tendsto_norm_repeatedGaussianIntegral_div_atTop {z : ℂ} (hz : 0 < z.re
     _ < ε / 2 + ε / 2 := add_lt_add (hN n hn) hRε
     _ = ε := add_halves ε
 
+/-- Real part of `(a - z b) conj(b)`, isolating the `-Re(z) ‖b‖²` term. -/
+private theorem re_sub_mul_mul_conj (a b z : ℂ) :
+    ((a - z * b) * conj b).re = (a * conj b).re - z.re * ‖b‖ ^ 2 := by
+  rw [sub_mul, sub_re, mul_assoc, Complex.mul_conj', ← ofReal_pow, re_mul_ofReal]
+
 /-- One-step recurrence for `(n + 1)! Re(Hh_{n+1}(z) conj(Hh_n(z)))`: each step subtracts
 `(n + 1)! (Re z) ‖Hh_{n+1}(z)‖²`. -/
 private theorem factorial_mul_re_repeatedGaussianIntegral_succ_step (n : ℕ) (z : ℂ) :
@@ -734,8 +711,8 @@ private theorem factorial_mul_re_repeatedGaussianIntegral_succ_step (n : ℕ) (z
         (repeatedGaussianIntegral (n + 1) z * conj (repeatedGaussianIntegral n z)).re := by
     rw [← conj_re, map_mul, conj_conj, mul_comm]
   have hcast : ((n : ℂ) + 2) = (((n + 2 : ℝ)) : ℂ) := by push_cast; ring
-  rw [mul_assoc, hcast, re_ofReal_mul, sub_mul, sub_re, hre_swap, mul_assoc,
-    Complex.mul_conj', ← ofReal_pow, re_mul_ofReal] at h
+  rw [mul_assoc, hcast, re_ofReal_mul] at h
+  rw [re_sub_mul_mul_conj, hre_swap] at h
   calc ((n + 2)! : ℝ) * (repeatedGaussianIntegral (n + 2) z *
           conj (repeatedGaussianIntegral (n + 1) z)).re
       = ((n + 1)! : ℝ) * ((n + 2 : ℝ) * (repeatedGaussianIntegral (n + 2) z *
@@ -763,9 +740,10 @@ theorem re_repeatedGaussianIntegral_succ_mul_conj_of_re_eq_zero (n : ℕ) {z : �
       conv_lhs => rw [hzI]
       rw [mul_pow, I_sq, neg_one_mul, neg_neg, ← ofReal_pow, ← ofReal_ofNat, ← ofReal_div,
         ofReal_exp]
-    rw [Nat.factorial_one, Nat.cast_one, one_mul, repeatedGaussianIntegral_one, hexp, sub_mul,
-      sub_re, re_ofReal_mul, conj_re, hre0, mul_assoc, Complex.mul_conj', ← ofReal_pow,
-      re_mul_ofReal, hz, zero_mul, sub_zero, mul_comm]
+    rw [Nat.factorial_one, Nat.cast_one, one_mul]
+    rw [repeatedGaussianIntegral_one, re_sub_mul_mul_conj]
+    rw [hexp, re_ofReal_mul, conj_re, hre0]
+    rw [hz, zero_mul, sub_zero, mul_comm]
   | succ n ih =>
     rw [factorial_mul_re_repeatedGaussianIntegral_succ_step, hz, mul_zero, zero_mul, sub_zero]
     exact ih
@@ -811,8 +789,9 @@ private theorem tendsto_factorial_mul_re_repeatedGaussianIntegral_succ_mul_conj 
     simpa using repeatedGaussianIntegral_ofReal_im m 0
   have hprod0 : ((k + 1)! : ℝ) * (repeatedGaussianIntegral (k + 1) 0).re *
       (repeatedGaussianIntegral k 0).re = √(π / 2) := by
-    have hc := congrArg Complex.re (factorial_succ_mul_repeatedGaussianIntegral_zero k)
-    simp only [ofReal_re, mul_re, natCast_re, natCast_im, him, mul_zero, sub_zero] at hc
+    have hc := re_repeatedGaussianIntegral_succ_mul_conj_of_re_eq_zero k (z := 0) rfl
+    simp only [mul_re, conj_re, conj_im, him, zero_mul, sub_zero, zero_im, zero_pow two_ne_zero,
+      zero_div, Real.exp_zero, mul_one, ← mul_assoc] at hc
     exact hc
   rw [Real.norm_eq_abs, abs_mul, abs_of_pos hfac]
   calc ((k + 1)! : ℝ) * |(repeatedGaussianIntegral (k + 1) z *
