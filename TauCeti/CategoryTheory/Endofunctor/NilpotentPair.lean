@@ -126,17 +126,19 @@ instance {J : Type*} [Category* J] [Finite J] :
     choose n hn using p.prop_diag_obj
     obtain ⟨N, hN⟩ := Finite.exists_le n
     -- The endomorphism `θ ^ N` of the pair `(x, θ)` vanishes after each projection of the limit.
-    let t : A ⟶ A :=
-      { f := (End.of A.str ^ N).asHom
-        h := by
+    obtain ⟨t, ht⟩ : ∃ t : A ⟶ A, t.f = (End.of A.str ^ N).asHom :=
+      ⟨{ f := (End.of A.str ^ N).asHom
+         h := by
           rw [Functor.id_map]
-          exact (End.pow_asHom_comm_of_comp_eq (End.of A.str) (End.of A.str) rfl N).symm }
-    have ht : t = 0 := p.isLimit.hom_ext fun j ↦ by
+          exact (End.pow_asHom_comm_of_comp_eq (End.of A.str) (End.of A.str) rfl N).symm }, rfl⟩
+    have ht₀ : t = 0 := p.isLimit.hom_ext fun j ↦ by
       ext
-      have h := Endofunctor.Algebra.f_comp_endOf_str_pow_asHom (p.π.app j) N
-      rw [pow_eq_zero_of_le (hN j) (hn j)] at h
-      simpa using h.symm
-    exact ⟨N, End.ext (congrArg Endofunctor.Algebra.Hom.f ht)⟩
+      rw [Endofunctor.Algebra.comp_f, ht, ← Endofunctor.Algebra.f_comp_endOf_str_pow_asHom,
+        pow_eq_zero_of_le (hN j) (hn j)]
+      simp
+    refine ⟨N, End.ext ?_⟩
+    rw [← ht, ht₀]
+    simp
 
 /-- The category of **nilpotent pairs** `(x, θ)` of an object `x` of a preadditive category `C` and
 a nilpotent endomorphism `θ` of `x`; a morphism `(x, θ) ⟶ (y, θ')` is an arrow `f : x ⟶ y` with
@@ -187,7 +189,10 @@ variable (C) in
 @[expose, simps! obj_obj_a obj_obj_str map_hom_f]
 def zeroSection : C ⥤ NilpotentPair C where
   obj x := mk x 0 .zero
-  map f := ObjectProperty.homMk { f := f, h := comp_zero.trans zero_comp.symm }
+  map {x y} f :=
+    -- The pair underlying `mk x 0` is `ofEnd x 0` by definition.
+    ObjectProperty.homMk (show Endofunctor.Algebra.ofEnd x 0 ⟶ Endofunctor.Algebra.ofEnd y 0 from
+      { f := f, h := by rw [Functor.id_map]; simp })
 
 instance : (zeroSection C).Additive where
 
@@ -227,17 +232,23 @@ variable (F : C ⥤ D) [F.PreservesZeroMorphisms]
 /-- The functors `x ↦ (x, 0)` are compatible with the functor induced by `F`. -/
 @[expose, simps!]
 def zeroSectionCompMapIso : zeroSection C ⋙ map F ≅ F ⋙ zeroSection D :=
-  -- The pairs `(F x, F 0)` and `(F x, 0)` have carrier `F x` by definition, so the two conditions
-  -- are equations between morphisms of `D`.
-  NatIso.ofComponents (fun x ↦ ObjectProperty.isoMk _ (Endofunctor.Algebra.isoMk
-    (Iso.refl (F.obj x)) (comp_zero.trans ((Category.comp_id _).trans (F.map_zero x x)).symm)))
-    fun _ ↦ (forget D).map_injective ((Category.comp_id _).trans (Category.id_comp _).symm)
+  -- By definition the two functors send `x` to the pairs `(F x, F 0)` and `(F x, 0)`, and the
+  -- morphism `f` to `F f`. So the components are given by the identities of `F x`.
+  NatIso.ofComponents
+    (fun x ↦ ObjectProperty.isoMk _
+      (show Endofunctor.Algebra.ofEnd (F.obj x) (F.mapEnd x 0) ≅
+          Endofunctor.Algebra.ofEnd (F.obj x) 0 from
+        Endofunctor.Algebra.isoMk (Iso.refl (F.obj x)) (by rw [Functor.id_map]; simp)))
+    fun {x y} f ↦ ObjectProperty.hom_ext _ <| Endofunctor.Algebra.ext <|
+      show F.map f ≫ 𝟙 (F.obj y) = 𝟙 (F.obj x) ≫ F.map f by simp
 
 variable {F}
 
 /-- Isomorphic functors induce isomorphic functors on nilpotent pairs. -/
 @[expose, simps!]
 def mapIso {G : C ⥤ D} [G.PreservesZeroMorphisms] (e : F ≅ G) : map F ≅ map G :=
+  -- On underlying pairs `map F` is `F.mapEndAlgebra` by definition, so the components and their
+  -- naturality are those of `Functor.mapEndAlgebraIso e`.
   NatIso.ofComponents (fun A ↦ ObjectProperty.isoMk _ ((Functor.mapEndAlgebraIso e).app A.obj))
     fun f ↦ ObjectProperty.hom_ext _ ((Functor.mapEndAlgebraIso e).hom.naturality f.hom)
 
