@@ -10,7 +10,6 @@ public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.BrownianMotion.Filtered
 public import TauCeti.Probability.Process.Predictable.Basic
-import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Moments.Basic
 import TauCeti.MeasureTheory.Function.Lp.Product
@@ -18,6 +17,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Distributions.Tilted
+import TauCeti.Probability.Martingale.IndepIncrements
 
 /-!
 # The exponential martingale of a Brownian motion
@@ -397,35 +397,10 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtrat
 martingale relative to `ℱ`. -/
 theorem martingale_exponentialMartingale (hW : IsFilteredPreBrownianReal ℱ W P) (θ : ℝ) :
     Martingale (exponentialMartingale θ W) ℱ P := by
-  have := hW.isGaussianProcess.isProbabilityMeasure
-  refine ⟨hW.adapted.stronglyAdapted_exponentialMartingale θ, fun {s t} hst ↦ ?_⟩
-  -- The factor carrying `Z` from time `s` to time `t` is the exponential martingale, at time
-  -- `t - s`, of the Brownian motion `u ↦ W (s + u) - W s` restarted at time `s`.
-  let Y := exponentialMartingale θ (fun u ω ↦ W (s + u) ω - W s ω) (t - s)
-  have hY : Y = fun ω ↦ exp (θ * (W t - W s) ω - θ ^ 2 * ((t : ℝ) - s) / 2) := by
-    ext ω
-    simp only [Y, exponentialMartingale_def, add_tsub_cancel_of_le hst, Pi.sub_apply,
-      NNReal.coe_sub hst]
-  have hYm : StronglyMeasurable[.comap (W t - W s) inferInstance] Y := by
-    rw [hY]
-    exact (measurable_exp.comp (((comap_measurable (W t - W s)).const_mul θ).sub_const _))
-      |>.stronglyMeasurable
-  have hZ : exponentialMartingale θ W t = exponentialMartingale θ W s * Y := by
-    rw [hY]
-    ext ω
-    exact exponentialMartingale_eq_mul θ W s t ω
-  have hZint : Integrable (exponentialMartingale θ W s * Y) P := by
-    rw [← hZ]
-    exact hW.integrable_exponentialMartingale θ t
-  have hpull := condExp_mul_of_stronglyMeasurable_left (m := ℱ s)
-    (hW.adapted.stronglyAdapted_exponentialMartingale θ s) hZint
-    ((hW.shift s).integrable_exponentialMartingale θ (t - s))
-  have hindep : P[Y | ℱ s] =ᵐ[P] fun _ ↦ ∫ ω, Y ω ∂P :=
-    condExp_indep_eq (m₂ := ℱ s) (hW.adapted.measurable.sub hW.adapted.measurable).comap_le
-      (ℱ.le s) hYm (hW.indep_sub hst)
-  rw [hZ]
-  filter_upwards [hpull, hindep] with ω h₁ h₂
-  rw [h₁, Pi.mul_apply, h₂, (hW.shift s).integral_exponentialMartingale, mul_one]
+  have h := hW.adapted.martingale_comp_div_integral_of_indep_sub hW.indep_sub
+    (f := fun x ↦ exp (θ * x)) (by fun_prop) (fun x y ↦ by rw [mul_add, exp_add])
+    fun t ↦ by rw [hW.integral_exp_mul_eval]; exact (exp_pos _).ne'
+  simpa only [hW.integral_exp_mul_eval, ← exp_sub, ← exponentialMartingale_def] using h
 
 /-- On an event `A` known at time `t ≤ T`, the tilt of `P` by `θ W_T` has density `Z_t`:
 `Q(A) = E[Z_t; A]`. -/

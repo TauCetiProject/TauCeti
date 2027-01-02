@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.BrownianMotion.LevyTriplet
-public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Basic
-public import TauCeti.Probability.LevyProcesses.Subordinator
+public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Brownian
 public import TauCeti.Probability.Process.MonotoneAE
 public import TauCeti.Probability.Process.Poisson.Filtered
 
@@ -42,15 +40,7 @@ example [IsProbabilityMeasure P] {c : ℝ} (hc : 0 < c) :
 positive. -/
 example {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (hm : ∀ t, Measurable (B t)) (μ : ℝ) :
     IsSpectrallyPositive (fun t ω ↦ B t ω + μ * t) P := by
-  have hX : IsLevyProcess (fun t ω ↦ B t ω + μ * t) P := by
-    simpa [add_comm] using (IsLevyProcess.of_isBrownianReal hB hm).affine μ 1
-  have hT : HasLevyTriplet (P.map ((fun t ω ↦ B t ω + μ * t) 1)) (LevyTriplet.gaussian μ 1) := by
-    simpa [add_comm] using hB.hasLevyTriplet_map_const_add_const_mul μ 1
-  have hnot : ¬ ∀ᵐ ω ∂P, Monotone fun t ↦ B t ω + μ * t := fun hmono ↦ by
-    have hzero : (1 : ℝ≥0) = 0 := by
-      simpa using ((hX.ae_monotone_iff hT).1 hmono).1
-    exact one_ne_zero hzero
-  exact hX.isSpectrallyPositive_of_ae_continuous (hB.cont.mono fun _ h ↦ by fun_prop) hnot
+  simpa [add_comm] using hB.isSpectrallyPositive_affine hm μ one_ne_zero
 
 /-- A Poisson process is not spectrally positive. -/
 example {ℱ : Filtration ℝ≥0 mΩ} {α : ℝ≥0} {N : ℝ≥0 → Ω → ℝ}
