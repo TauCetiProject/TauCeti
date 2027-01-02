@@ -53,9 +53,10 @@ see `TauCeti.RingTheory.ReesAlgebra.RegularSlice`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isPullback_regularSliceι_blowupChartSpec` and
   `AlgebraicGeometry.Scheme.IdealSheafData.isPullback_regularPairSliceι_blowupChartSpec`: the same
   for the blowup of a scheme, over an affine chart.
-* `AlgebraicGeometry.Scheme.IdealSheafData.pullback_regularSliceι_mk_toInvertibleSheaf` and
-  `AlgebraicGeometry.Scheme.IdealSheafData.pullback_regularPairSliceι_mk_toInvertibleSheaf`: the
-  class of the exceptional ideal restricts to that of `𝒪(1)`.
+* `pullback_regularSliceι_blowupChartSpec_mk_toInvertibleSheaf` and
+  `pullback_regularPairSliceι_blowupChartSpec_mk_toInvertibleSheaf`, both in the namespace
+  `AlgebraicGeometry.Scheme.IdealSheafData`: the class of the exceptional ideal restricts to that of
+  `𝒪(1)`.
 
 ## References
 
@@ -161,6 +162,8 @@ theorem regularPairSliceι_preimage_basicOpen_left (ha : a ∈ I) :
     regularPairSliceι S h h0 hI ⁻¹ᵁ Proj.basicOpen (grade I) (monomialDegreeOne ha) =
       Proj.basicOpen 𝒫 (projectiveLine.coord S 0) := by
   rw [regularPairSliceι_eq, projectiveLine.coord_eq_ι_basisFun, Pi.basisFun_apply]
+  -- The value of `regularSliceMap` is stated for `[a, b][0]` and for variables indexed by
+  -- `Fin [a, b].length`; these are by definition `a` and the variables indexed by `Fin 2`.
   exact (regularSliceι_preimage_basicOpen S h h0 hI _).trans
     (congrArg _ (regularSliceMap_monomialDegreeOne S h h0 hI 0 ha))
 
@@ -170,6 +173,8 @@ theorem regularPairSliceι_preimage_basicOpen_right (hb : b ∈ I) :
     regularPairSliceι S h h0 hI ⁻¹ᵁ Proj.basicOpen (grade I) (monomialDegreeOne hb) =
       Proj.basicOpen 𝒫 (projectiveLine.coord S 1) := by
   rw [regularPairSliceι_eq, projectiveLine.coord_eq_ι_basisFun, Pi.basisFun_apply]
+  -- The value of `regularSliceMap` is stated for `[a, b][1]` and for variables indexed by
+  -- `Fin [a, b].length`; these are by definition `b` and the variables indexed by `Fin 2`.
   exact (regularSliceι_preimage_basicOpen S h h0 hI _).trans
     (congrArg _ (regularSliceMap_monomialDegreeOne S h h0 hI 1 hb))
 
@@ -209,7 +214,7 @@ theorem isPullback_regularSliceι_blowupChartSpec {rs : List R}
 /-- **The exceptional ideal is `𝒪(1)` on the fibre through a regular slice.** In the situation of
 `isPullback_regularSliceι_blowupChartSpec`, the line-bundle class of the exceptional ideal of
 `Bl_I X` restricts to the class of `𝒪(1)` on the fibre `Proj S[X₁, …, Xₙ]`. -/
-theorem pullback_regularSliceι_mk_toInvertibleSheaf {rs : List R}
+theorem pullback_regularSliceι_blowupChartSpec_mk_toInvertibleSheaf {rs : List R}
     (h : IsWeaklyRegular P (rs.map (algebraMap R P))) (h0 : ∀ r ∈ rs, algebraMap R S r = 0)
     (hK : Ideal.ofList rs = K) :
     LineBundleClass.pullback (regularSliceι S h h0 hK ≫ I.blowupChartSpec f hI)
@@ -236,11 +241,11 @@ theorem isPullback_regularPairSliceι_blowupChartSpec :
 /-- **The exceptional ideal is `𝒪(1)` on a projective line.** In the situation of
 `isPullback_regularPairSliceι_blowupChartSpec`, the line-bundle class of the exceptional ideal of
 `Bl_I X` restricts to the class of `𝒪(1)` on the fibre `ℙ¹_S`. -/
-theorem pullback_regularPairSliceι_mk_toInvertibleSheaf :
+theorem pullback_regularPairSliceι_blowupChartSpec_mk_toInvertibleSheaf :
     LineBundleClass.pullback (regularPairSliceι S h h0 hK ≫ I.blowupChartSpec f hI)
         (LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf) =
       projectiveLine.twistingSheafClass S 1 := by
   rw [regularPairSliceι_eq, projectiveLine.twistingSheafClass_eq_mk]
-  exact I.pullback_regularSliceι_mk_toInvertibleSheaf S f hI h h0 hK
+  exact I.pullback_regularSliceι_blowupChartSpec_mk_toInvertibleSheaf S f hI h h0 hK
 
 end AlgebraicGeometry.Scheme.IdealSheafData

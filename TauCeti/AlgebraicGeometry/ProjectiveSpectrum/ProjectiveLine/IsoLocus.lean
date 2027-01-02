@@ -39,6 +39,8 @@ theorem notMem_isoLocus_of_isPullback_projectiveLine {X Y : Scheme.{u}} {f : X �
     (H : IsPullback g (projectiveLine K ↘ Spec (.of K)) f b) (x : Spec (.of K)) :
     b x ∉ f.isoLocus := by
   intro hx
+  -- A point of `Spec` is by definition a point of the prime spectrum; `p` and `o` only change the
+  -- type of a point, and `p` provides the instance that its ideal is prime.
   let p : PrimeSpectrum K := x
   let κ := p.asIdeal.ResidueField
   let o : Spec (.of κ) := IsLocalRing.closedPoint κ
