@@ -67,12 +67,6 @@ theorem IsNonattacking.card_filter_forall_apply_eq {C : Finset (α × α)} (hC :
   simpa using Nat.card_subtype_equiv_forall_apply_eq rfl
     (Set.injOn_iff_injective.1 hC.injOn_fst) (Set.injOn_iff_injective.1 hC.injOn_snd)
 
-omit [Fintype α] in
-/-- The hits of a permutation on a board are nonattacking. -/
-theorem isNonattacking_filter_apply_eq (B : Finset (α × α)) (w : Perm α) :
-    {c ∈ B | w c.1 = c.2}.IsNonattacking :=
-  isNonattacking_of_forall_apply_eq w.injective fun _ hc ↦ (mem_filter.1 hc).2
-
 /-! ### Hit numbers -/
 
 /-- The hit number `N_j(B)`: the number of permutations of `α` whose graph meets the board `B` in
@@ -130,22 +124,21 @@ theorem sum_choose_mul_hitNumber (B : Finset (α × α)) (k : ℕ) :
       B.rookNumber k * (Fintype.card α - k).factorial := by
   simp_rw [mul_comm _ (B.hitNumber _), ← smul_eq_mul, sum_hitNumber_smul, smul_eq_mul,
     ← card_powersetCard]
-  -- Exchange the permutation and the marked set of `k` hits.
+  -- Count pairs of a permutation and a nonattacking set of `k` hits.
   have hdc := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := (univ : Finset (Perm α)))
-    (t := B.powersetCard k) (r := fun w C ↦ ∀ c ∈ C, w c.1 = c.2)
-  have habove (w : Perm α) : (B.powersetCard k).bipartiteAbove (fun w C ↦ ∀ c ∈ C, w c.1 = c.2) w =
-      {c ∈ B | w c.1 = c.2}.powersetCard k := by
+    (t := {C ∈ B.powersetCard k | C.IsNonattacking}) (r := fun w C ↦ ∀ c ∈ C, w c.1 = c.2)
+  rw [rookNumber_eq_card_filter]
+  refine Eq.trans ?_ (hdc.trans (sum_const_nat ?_))
+  · refine sum_congr rfl fun w _ ↦ congrArg card ?_
+    have hhits := B.isNonattacking_filter_apply_eq w.injective.injOn (Set.injOn_id _)
+    have hsub : ∀ C ∈ {c ∈ B | w c.1 = c.2}.powersetCard k, C.IsNonattacking :=
+      fun _ hC ↦ hhits.mono (mem_powersetCard.1 hC).1
+    rw [← filter_true_of_mem hsub, powersetCard_filter, bipartiteAbove, filter_comm]
     -- The two sides decide `∀ c ∈ C, w c.1 = c.2` by different instances.
-    rw [bipartiteAbove, powersetCard_filter]
     congr!
-  simp only [habove] at hdc
-  rw [hdc, rookNumber_eq_card_filter, card_eq_sum_ones, sum_filter, sum_mul]
-  refine sum_congr rfl fun C hC ↦ ?_
-  obtain ⟨-, rfl⟩ := mem_powersetCard.1 hC
-  split_ifs with hna
-  · rw [one_mul, bipartiteBelow, hna.card_filter_forall_apply_eq]
-  · rw [zero_mul, card_eq_zero, bipartiteBelow, filter_eq_empty_iff]
-    exact fun w _ h ↦ hna (isNonattacking_of_forall_apply_eq w.injective h)
+  · intro C hC
+    obtain ⟨hC, hna⟩ := mem_filter.1 hC
+    rw [bipartiteBelow, hna.card_filter_forall_apply_eq, (mem_powersetCard.1 hC).2]
 
 /-- The hit numbers add up to the number `n!` of permutations. -/
 @[simp]
