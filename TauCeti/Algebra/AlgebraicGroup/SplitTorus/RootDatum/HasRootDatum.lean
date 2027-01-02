@@ -107,7 +107,7 @@ theorem isCoroot_coroot'_iff [ConnectedSpace (PrimeSpectrum R)] {T : SplitMaxima
         (RootPairing.Equiv.reflection P i) ∈
           BialgHom.weylGroup T.coordinateMap.hom T.surjective := by
   rw [← RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection,
-    isCoroot_iff_mem_weylGroup (by simp : P.coroot' i (P.root i) = 2)]
+    isCoroot_iff_reflection_mem_weylGroup (by simp : P.coroot' i (P.root i) = 2)]
   have hr : P.reflection i = Module.reflection (by simp : P.coroot' i (P.root i) = 2) :=
     LinearEquiv.ext fun χ ↦ by rw [RootPairing.reflection_apply, Module.reflection_apply]
   rw [hr]

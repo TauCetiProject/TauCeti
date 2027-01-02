@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Lie.Sl2.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 

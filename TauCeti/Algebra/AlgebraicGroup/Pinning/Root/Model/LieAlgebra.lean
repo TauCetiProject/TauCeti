@@ -134,7 +134,7 @@ theorem exists_isSl2Triple_of_mem_adjointWeightSpace
   obtain ⟨h, -, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα hx hx₀
   have h2 : (P.coroot' i ∘ₗ M.characterEquiv.symm.toLinearMap)
       (M.characterEquiv (P.root i)) = 2 := by simp
-  have hβ := (isCoroot_iff_mem_weylGroup h2).mpr
+  have hβ := (isCoroot_iff_reflection_mem_weylGroup h2).mpr
     (M.mem_weylGroup_of_apply_eq_reflection i fun χ ↦ by
       simp [reflection_apply, RootPairing.reflection_apply])
   have hh := hβ.eq_tangentVector_of_isSl2Triple t hx hy

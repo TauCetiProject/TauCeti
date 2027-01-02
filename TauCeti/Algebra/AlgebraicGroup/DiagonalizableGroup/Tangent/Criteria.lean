@@ -61,6 +61,7 @@ variable {k H X : Type u} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H] 
 /-- **A homomorphism from a torus is determined by its tangent vectors** in characteristic zero: two
 homomorphisms `D(X) → G` with the same differentials agree, if `X` is finitely generated and torsion
 free. -/
+@[simp]
 theorem tangentVector_inj {π' : H →ₐc[k] MonoidAlgebra k (Multiplicative X)} :
     tangentVector π = tangentVector π' ↔ π = π' := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩

@@ -10,13 +10,10 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Reflection
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
-import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
-import TauCeti.Algebra.Lie.Sl2.BaseChange
 
 /-!
 # `sl₂`-triples of root vectors of a split maximal torus
@@ -55,7 +52,6 @@ The field need not be algebraically closed, and `G` need not be reductive.
 public section
 
 open CategoryTheory Module Multiplicative TauCeti
-open scoped TensorProduct
 
 universe u
 
@@ -63,23 +59,6 @@ namespace TauCeti.SplitMaximalTorus
 
 variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   {r : ℕ} {α : ULift.{u} (Fin r) →₀ ℤ}
-
-/-- The semisimple element of an `sl₂`-triple, if it has weight zero for a split maximal torus, is
-tangent to the torus, over an algebraically closed field. -/
-private theorem mem_lieSubalgebra_of_isSl2Triple_of_isAlgClosed [IsAlgClosed k]
-    (T : SplitMaximalTorus k H r) {h x y : Dual k (Bialgebra.CotangentSpace k H)}
-    (t : IsSl2Triple h x y) (hh : h ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1) :
-    Derivation.cotangentLinearEquiv (B := k) h ∈ T.definingIdeal.lieSubalgebra (B := k) := by
-  obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
-  refine T.mem_lieSubalgebra_of_isSemisimple_differential V hV hh ?_
-  -- `h` is the tangent vector of the cocharacter of the triple, so it acts semisimply.
-  have t' := t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))
-  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ
-  have he : (e.symm.toBialgHom.comp e.toBialgHom).comp t'.cocharacter = t'.cocharacter :=
-    by rw [BialgEquiv.symm_comp, BialgHom.id_comp]
-  rw [← Derivation.cotangentDualLieEquiv_apply, ← t'.derivationComp_cocharacter_unit, ← he,
-    BialgHom.comp_assoc, derivationComp_comp, LinearMap.comp_apply]
-  exact DiagonalizableGroup.isSemisimple_differential V (e.toBialgHom.comp t'.cocharacter) _
 
 /-- **The semisimple element of an `sl₂`-triple, if it has weight zero for a split maximal torus, is
 tangent to the torus.** -/
@@ -93,18 +72,16 @@ theorem mem_range_tangentVector_of_isSl2Triple (T : SplitMaximalTorus k H r)
       T.definingIdeal.lieSubalgebra (B := k) by
     rw [lieSubalgebra_definingIdeal, LieHom.mem_range] at hT
     simpa only [derivationCompLieHom_apply] using hT
-  let K := AlgebraicClosure k
-  have tK := (t.baseChange (A := K) fun h₀ ↦ t.h_ne_zero <|
-    (Derivation.cotangentDualBaseChangeEquiv_one_tmul_eq_zero_iff ..).mp
-      (h₀ ▸ map_zero (Derivation.cotangentDualBaseChangeEquiv k K H))).mapLieEquiv
-        (Derivation.cotangentDualBaseChangeLieEquiv k K H)
-  simp only [Derivation.cotangentDualBaseChangeLieEquiv_apply] at tK
-  have hK := (T.baseChange K).mem_lieSubalgebra_of_isSl2Triple_of_isAlgClosed tK
-    (T.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace K hh 1)
-  rw [definingIdeal_baseChange] at hK
-  open _root_.TauCeti.CommHopfAlgCat in
-  exact (cotangentDualBaseChangeEquiv_one_tmul_mem_lieSubalgebra_baseChangeHopfIdeal_iff
-    T.definingIdeal h).mp hK
+  obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
+  refine T.mem_lieSubalgebra_of_isSemisimple_differential V hV hh ?_
+  -- `h` is the tangent vector of the cocharacter of the triple, so it acts semisimply.
+  have t' := t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))
+  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ
+  have he : (e.symm.toBialgHom.comp e.toBialgHom).comp t'.cocharacter = t'.cocharacter :=
+    by rw [BialgEquiv.symm_comp, BialgHom.id_comp]
+  rw [← Derivation.cotangentDualLieEquiv_apply, ← t'.derivationComp_cocharacter_unit, ← he,
+    BialgHom.comp_assoc, derivationComp_comp, LinearMap.comp_apply]
+  exact DiagonalizableGroup.isSemisimple_differential V (e.toBialgHom.comp t'.cocharacter) _
 
 /-- **The coroot of an `sl₂`-triple of root vectors.** Let `(h, x, y)` be an `sl₂`-triple in the Lie
 algebra of an affine group such that `x` has weight `α` and `y` has weight `-α` for a split maximal

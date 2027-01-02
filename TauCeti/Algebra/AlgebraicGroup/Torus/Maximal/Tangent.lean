@@ -14,9 +14,13 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.OffDiagonal
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 
 /-!
 # Tangent vectors of a maximal torus
@@ -24,11 +28,12 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 The Lie algebra of a split maximal torus `T` of an affine group `G` is the image of the differential
 of the inclusion of `T`, and it is abelian. This holds over every commutative ring.
 
-Over an algebraically closed field of characteristic zero, `T` accounts for all semisimple tangent
+Over a field of characteristic zero, `T` accounts for all semisimple tangent
 vectors which commute with it: a tangent vector `d` of `G` that is fixed by the adjoint action of
 `T` and acts semisimply in a faithful representation `V` lies in the Lie algebra of `T`.
 
-For the proof, `T` and `d` have a joint eigenbasis in `V`. The closed subgroup of `G` acting
+For the proof, one may extend the field to an algebraic closure. Then `T` and `d` have a joint
+eigenbasis in `V`. The closed subgroup of `G` acting
 diagonally in this basis is diagonalizable, contains `T`, and has `d` as a tangent vector. In
 characteristic zero its identity component is a torus with the same Lie algebra, and it equals `T`
 by maximality.
@@ -50,6 +55,7 @@ by maximality.
 public section
 
 open CategoryTheory Module TauCeti
+open scoped TensorProduct
 
 universe u
 
@@ -141,14 +147,13 @@ theorem lie_eq_zero_of_mem_lieSubalgebra_definingIdeal {R : Type u} [CommRing R]
   obtain ⟨y, rfl⟩ := hy
   rw [← LieHom.map_lie, trivial_lie_zero, map_zero]
 
-variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : CommHopfAlgCat.{u} k}
+variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] {r : ℕ}
 
-/-- **A semisimple tangent vector commuting with a maximal torus is tangent to the torus.** Here
-commuting means that the adjoint action of the torus fixes `x`, and semisimplicity is tested in a
-faithful representation `V`. -/
-theorem mem_lieSubalgebra_of_isSemisimple_differential (T : SplitMaximalTorus k H r)
-    (V : Type u) [AddCommGroup V] [Module k V] [Comodule k H V]
+/-- The case of an algebraically closed field of
+`TauCeti.SplitMaximalTorus.mem_lieSubalgebra_of_isSemisimple_differential`. -/
+private theorem mem_lieSubalgebra_of_isSemisimple_differential_of_isAlgClosed [IsAlgClosed k]
+    (T : SplitMaximalTorus k H r) (V : Type u) [AddCommGroup V] [Module k V] [Comodule k H V]
     (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
     {x : Dual k (Bialgebra.CotangentSpace k H)}
     (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1)
@@ -179,6 +184,34 @@ theorem mem_lieSubalgebra_of_isSemisimple_differential (T : SplitMaximalTorus k 
   have hTJ := ((HopfIdeal.isMaximalTorus_iff _ _ _).mp T.isMaximalTorus_definingIdeal).2 J hJ hJT
   rw [← HopfIdeal.lieSubalgebra_identityComponent (H := G) I] at hdI
   exact HopfIdeal.lieSubalgebra_antitone hTJ hdI
+
+/-- **A semisimple tangent vector commuting with a maximal torus is tangent to the torus**, over a
+field of characteristic zero. Here commuting means that the adjoint action of the torus fixes `x`,
+and semisimplicity is tested in a faithful representation `V`. -/
+theorem mem_lieSubalgebra_of_isSemisimple_differential (T : SplitMaximalTorus k H r)
+    (V : Type u) [AddCommGroup V] [Module k V] [Comodule k H V]
+    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
+    {x : Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1)
+    (hss : (Comodule.differential (R := k) (H := H) (M := V)
+      (Derivation.cotangentLinearEquiv (B := k) x)).IsSemisimple) :
+    Derivation.cotangentLinearEquiv (B := k) x ∈ T.definingIdeal.lieSubalgebra (B := k) := by
+  let K := AlgebraicClosure k
+  let _ := Comodule.baseChange (R := k) (H := H) (M := V) K
+  have hxK := T.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace K hx 1
+  have hssK : (Comodule.differential (R := K) (H := K ⊗[k] H) (M := K ⊗[k] V)
+      (Derivation.cotangentLinearEquiv (B := K)
+        (Derivation.cotangentDualBaseChangeEquiv k K H (1 ⊗ₜ x)))).IsSemisimple := by
+    rw [Derivation.cotangentLinearEquiv_cotangentDualBaseChangeEquiv,
+      Derivation.tangentScalarExtensionEquiv_tmul, one_smul,
+      Comodule.differential_tangentBaseChangeLieEquiv_mapValue]
+    exact hss.baseChange K
+  have h := (T.baseChange K).mem_lieSubalgebra_of_isSemisimple_differential_of_isAlgClosed
+    (K ⊗[k] V) (hV.baseChange (K := K)) hxK hssK
+  rw [definingIdeal_baseChange] at h
+  open _root_.TauCeti.CommHopfAlgCat in
+  exact (cotangentDualBaseChangeEquiv_one_tmul_mem_lieSubalgebra_baseChangeHopfIdeal_iff
+    T.definingIdeal x).mp h
 
 end SplitMaximalTorus
 

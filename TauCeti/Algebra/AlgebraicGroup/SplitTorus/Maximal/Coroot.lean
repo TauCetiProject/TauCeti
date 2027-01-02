@@ -32,7 +32,8 @@ has a coroot (`TauCeti.SplitMaximalTorus.existsUnique_isCoroot`).
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.isCoroot_iff_mem_weylGroup`: the predicate in terms of the Weyl group.
+* `TauCeti.SplitMaximalTorus.isCoroot_iff_reflection_mem_weylGroup`: the predicate in terms of the
+  Weyl group.
 * `TauCeti.SplitMaximalTorus.IsCoroot.unique`: a character has at most one coroot.
 * `TauCeti.SplitMaximalTorus.IsCoroot.neg`, `TauCeti.SplitMaximalTorus.IsCoroot.baseChange` and
   `TauCeti.SplitMaximalTorus.IsCoroot.map_of_mem_weylGroup`: the coroot of the opposite character,
@@ -77,7 +78,7 @@ theorem IsCoroot.ne_zero (h : T.IsCoroot α β) : α ≠ 0 := by
 
 /-- A cocharacter `β` with `⟨α, β⟩ = 2` is a coroot of `α` exactly when the reflection is in the
 Weyl group of the torus. -/
-theorem isCoroot_iff_mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (hβ : β α = 2) :
+theorem isCoroot_iff_reflection_mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (hβ : β α = 2) :
     T.IsCoroot α β ↔ (mulAutMultiplicativeEquivIntLinearEquiv _).symm (reflection hβ) ∈
       BialgHom.weylGroup T.coordinateMap.hom T.surjective := by
   rw [BialgHom.mem_weylGroup_iff_exists_conjugatesBy,
@@ -85,10 +86,10 @@ theorem isCoroot_iff_mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (hβ : β 
   exact ⟨fun h ↦ h.exists_conjugatesBy, fun h ↦ ⟨hβ, h⟩⟩
 
 /-- **The reflection in a character with a coroot is in the Weyl group** of the torus. -/
-theorem IsCoroot.mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (h : T.IsCoroot α β) :
+theorem IsCoroot.reflection_mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (h : T.IsCoroot α β) :
     (mulAutMultiplicativeEquivIntLinearEquiv _).symm (reflection h.apply_self) ∈
       BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
-  (isCoroot_iff_mem_weylGroup h.apply_self).mp h
+  (isCoroot_iff_reflection_mem_weylGroup h.apply_self).mp h
 
 /-- If `β` is a coroot of `α`, then `-β` is a coroot of `-α`. -/
 theorem IsCoroot.neg (h : T.IsCoroot α β) : T.IsCoroot (-α) (-β) where
@@ -108,12 +109,12 @@ theorem IsCoroot.map_of_mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (h : T.
       BialgHom.weylGroup T.coordinateMap.hom T.surjective) :
     T.IsCoroot (w α) (β ∘ₗ w.symm.toLinearMap) := by
   have h2 : (β ∘ₗ w.symm.toLinearMap) (w α) = 2 := by simpa using h.apply_self
-  refine (isCoroot_iff_mem_weylGroup h2).mpr ?_
+  refine (isCoroot_iff_reflection_mem_weylGroup h2).mpr ?_
   have hr : reflection h2 = w * reflection h.apply_self * w⁻¹ := by
     ext χ : 1
     simp [reflection_apply]
   rw [hr, map_mul, map_mul, map_inv]
-  exact mul_mem (mul_mem hw h.mem_weylGroup) (inv_mem hw)
+  exact mul_mem (mul_mem hw h.reflection_mem_weylGroup) (inv_mem hw)
 
 /-- **The reflection in a character with a coroot permutes the roots**, the nontrivial weights of
 the torus on the Lie algebra. -/
@@ -148,10 +149,10 @@ private theorem IsCoroot.unique_of_field {k : Type u} [Field k] {H : CommHopfAlg
   let W := (BialgHom.weylGroup T.coordinateMap.hom T.surjective).comap φ.toMonoidHom
   have : Finite W := .of_injective (β := BialgHom.weylGroup T.coordinateMap.hom T.surjective)
     (fun w ↦ ⟨φ w, w.property⟩) fun v w hvw ↦ Subtype.ext (φ.injective (congrArg Subtype.val hvw))
-  exact Dual.eq_of_reflection_mem W h.apply_self h'.apply_self h.mem_weylGroup h'.mem_weylGroup
+  exact Dual.eq_of_reflection_mem W h.apply_self h'.apply_self h.reflection_mem_weylGroup
+    h'.reflection_mem_weylGroup
 
-/-- **A character has at most one coroot**, over a nonzero ring: over a field the Weyl group is
-finite, so it contains at most one reflection in a given vector. -/
+/-- **A character has at most one coroot**, over a nonzero ring. -/
 theorem IsCoroot.unique [Nontrivial R] {β' : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] ℤ}
     (h : T.IsCoroot α β) (h' : T.IsCoroot α β') : β = β' := by
   obtain ⟨m, hm⟩ := Ideal.exists_maximal R

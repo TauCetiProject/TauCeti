@@ -85,10 +85,12 @@ theorem reflection_mem_weylGroup_of_reductive (h : T.HasRootDatum P)
       BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
   (isCoroot_coroot'_iff i).mp (h.isCoroot hH i)
 
-/-- **The root datum of a split reductive group is reduced**, in characteristic zero: if `α` and
-`2α` were roots, then the bracket of a nonzero vector of weight `α` with itself would be nonzero. -/
+/-- **The root datum of a split reductive group is reduced**, in characteristic zero: the
+only roots proportional to a root `α` are `α` and `-α`. -/
 theorem isReduced_of_reductive (h : T.HasRootDatum P)
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) : P.IsReduced := by
+  -- If `α` and `2α` were roots, then the bracket of a nonzero vector of weight `α` with itself
+  -- would be nonzero.
   have hmem (i : ι) := Derivation.mem_nontrivialAdjointWeights.mp
     (h.nontrivialAdjointWeights_eq_range_root ▸ Set.mem_range_self i)
   have : Finite ι := h.finite_index

@@ -23,7 +23,7 @@ Over a field, this image is a group of order at most two. For a nonzero characte
 nonidentity element acts by a reflection `χ ↦ χ - c(χ) • α`, for a unique integral
 homomorphism `c` with `c(α) = 2`. This is the upper bound used in the construction of
 rank-one root subgroups. Conversely, if `α` has a coroot, then the corresponding reflection
-belongs to this image (`TauCeti.SplitMaximalTorus.IsCoroot.mem_centralizerKerWeylGroup`).
+belongs to this image (`TauCeti.SplitMaximalTorus.IsCoroot.reflection_mem_centralizerKerWeylGroup`).
 
 ## References
 
@@ -244,14 +244,14 @@ theorem existsUnique_reflection_of_mem_centralizerKerWeylGroup (α : ULift.{u} (
     AddMonoidHom.existsUnique_reflection_of_sub_mem_zmultiples
       (AddEquiv.toMultiplicative.symm w).toAddMonoidHom ha hmem hneg'
 
-/-- **The reflection in a character with a coroot is in the Weyl group of `Z_G(ker α)`**: a rational
-point that normalizes `T` and induces the reflection centralizes the kernel of `α`. -/
-theorem IsCoroot.mem_centralizerKerWeylGroup {T : SplitMaximalTorus R H r}
+/-- **The reflection in a character with a coroot is in the Weyl group of `Z_G(ker α)`**: the
+reflection is induced by a rational point that normalizes `T` and centralizes the kernel of `α`. -/
+theorem IsCoroot.reflection_mem_centralizerKerWeylGroup {T : SplitMaximalTorus R H r}
     {α : ULift.{u} (Fin r) →₀ ℤ} {β : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] ℤ} (h : T.IsCoroot α β) :
     (mulAutMultiplicativeEquivIntLinearEquiv _).symm (Module.reflection h.apply_self) ∈
       T.centralizerKerWeylGroup α := by
   obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mp
-    h.mem_weylGroup
+    h.reflection_mem_weylGroup
   refine (T.mem_centralizerKerWeylGroup_iff α _).mpr ⟨g, ?_, hg⟩
   have hinv : BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective g⁻¹ =
       (mulAutMultiplicativeEquivIntLinearEquiv _).symm (Module.reflection h.apply_self) := by
