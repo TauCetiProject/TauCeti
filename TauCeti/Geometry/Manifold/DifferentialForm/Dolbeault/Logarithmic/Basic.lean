@@ -38,6 +38,8 @@ A form is a direct sum of forms of all degrees, and algebras are subalgebras of
 ## Main results
 
 * `TauCeti.restrictForms_mem_logAdjoin_of_le`: the neighbourhood in the definition can be shrunk.
+* `TauCeti.isLogarithmicAt_of_mem`, `TauCeti.mem_smoothLogForms_iff_forall_notMem`: being logarithmic
+  is a condition at the points of the boundary `M ∖ X` only.
 * `TauCeti.mem_smoothLogForms_iff_restrictForms`: being logarithmic can be checked on an open cover.
 * `TauCeti.pairPullback_mem_smoothLogForms`: pullback along maps of pairs preserves logarithmic
   forms.
@@ -93,6 +95,18 @@ theorem isLogarithmicAt_of_mem_logAdjoin {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X 
     (hη : restrictForms X U η ∈ logAdjoin 𝓕 (Subtype.val : X.comap U.subtypeVal → U)
       (Manifold.mdifferentiable_subtype_val _)) : IsLogarithmicAt X η x :=
   isLogarithmicAt_iff.2 ⟨U, hxU, logAdjoin_mono (subset_univ 𝓕) hη⟩
+
+/-- Every smooth form on `X` is logarithmic at the points of `X`: being logarithmic is a condition at
+the boundary points only. -/
+theorem isLogarithmicAt_of_mem (η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k) {x : M} (hx : x ∈ X) :
+    IsLogarithmicAt X η x := by
+  refine isLogarithmicAt_iff.2 ⟨X, hx, ?_⟩
+  have hval (h : MapsTo (Subtype.val : X → M) (X.comap X.subtypeVal) X) :
+      h.restrict (Subtype.val : X → M) (X.comap X.subtypeVal) X = Subtype.val :=
+    funext fun y ↦ Subtype.ext (h.val_restrict_apply y)
+  rw [restrictForms_eq_pairPullback, pairPullback_eq_mpullbackAlgHom]
+  simp only [hval]
+  exact mpullbackAlgHom_mem_logAdjoin η
 
 /-- Membership in the algebra of logarithmic forms is inherited along maps over `M`. -/
 private theorem pairPullback_mem_logAdjoin_of_comp {W : Opens P} {a : N → M} {a' : P → M}
@@ -226,6 +240,13 @@ theorem mem_smoothLogForms {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} :
     η ∈ smoothLogForms E X ↔ ∀ x, IsLogarithmicAt X η x :=
   Iff.rfl
 
+/-- A form belongs to `smoothLogForms E X` if it is logarithmic at every boundary point. -/
+theorem mem_smoothLogForms_iff_forall_notMem {η : ⨁ k, SmoothForm 𝓘(ℝ, E) X ℂ k} :
+    η ∈ smoothLogForms E X ↔ ∀ x ∉ X, IsLogarithmicAt X η x :=
+  mem_smoothLogForms.trans ⟨fun h x _ ↦ h x, fun h x ↦ by
+    by_cases hx : x ∈ X
+    exacts [isLogarithmicAt_of_mem η hx, h x hx]⟩
+
 /-- **Locality of logarithmic forms.** A form on `X` is logarithmic exactly when its restrictions to
 the members of an open cover of `M` are. Since smooth forms on `X` glue, so do logarithmic forms. -/
 theorem mem_smoothLogForms_iff_restrictForms {κ : Sort*} {U : κ → Opens M}
@@ -270,15 +291,7 @@ theorem smoothLogFormsOf_subset_smoothLogForms {f : M → ℂ}
 
 /-- If the boundary is empty, every smooth form is logarithmic. -/
 @[simp]
-theorem smoothLogForms_top : smoothLogForms E (⊤ : Opens M) = ⊤ := by
-  refine eq_top_iff.2 fun η _ ↦ ?_
-  have hs : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E) fun x : M ↦ (⟨x, Opens.mem_top x⟩ : (⊤ : Opens M)) :=
-    fun _ ↦ Manifold.mdifferentiableAt_subtype_val_comp_iff.1 mdifferentiableAt_id
-  have hid : (fun x : M ↦ (⟨x, Opens.mem_top x⟩ : (⊤ : Opens M))) ∘ Subtype.val = id :=
-    funext fun _ ↦ Subtype.ext rfl
-  have h := mpullbackAlgHom_subtypeVal_mem_smoothLogForms (X := (⊤ : Opens M))
-    (mpullbackAlgHom ℂ ℂ _ hs.contMDiff_real η)
-  rw [← AlgHom.comp_apply, ← mpullbackAlgHom_comp] at h
-  simpa only [hid, mpullbackAlgHom_id, AlgHom.id_apply] using h
+theorem smoothLogForms_top : smoothLogForms E (⊤ : Opens M) = ⊤ :=
+  eq_top_iff.2 fun η _ ↦ mem_smoothLogForms.2 fun x ↦ isLogarithmicAt_of_mem η (Opens.mem_top x)
 
 end TauCeti
