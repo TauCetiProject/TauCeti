@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 
@@ -13,9 +13,10 @@ import TauCeti.MeasureTheory.Function.UniformIntegrable
 # Uniform moment bounds from pointwise bounds
 
 On a finite measure space, a uniform comparison of two moments makes almost everywhere
-pointwise boundedness imply boundedness in the smaller moment. For a series of random
-vectors this gives moment bounds on the partial sums from almost sure convergence, even
-when the limit is not known to have finite moments.
+pointwise boundedness imply boundedness in the smaller moment, and then uniform integrability
+at that exponent. For a series of random vectors this gives moment bounds and uniform
+integrability of the partial sums from almost sure convergence, even when the limit is not
+known to have finite moments.
 -/
 
 public section
@@ -105,3 +106,33 @@ theorem MeasureTheory.iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded
   have hl := tendsto_eLpNorm_zero_of_eLpNorm_le_of_ae_tendsto hpq ENNReal.coe_ne_top hq hz
   simp only [hone] at hl
   exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hl)
+
+/-- On a finite measure space, suppose a family is almost everywhere pointwise bounded
+and its finite `Lᵖ` norms control its `Lᵠ` norms uniformly for some `q > p`. Then the
+family is uniformly integrable in `Lᵖ`, with a uniform `Lᵖ` bound. -/
+theorem MeasureTheory.uniformIntegrable_of_eLpNorm_le_mul_of_ae_bounded
+    {α E ι : Type*} [MeasurableSpace α] [NormedAddCommGroup E] {μ : Measure α}
+    [IsFiniteMeasure μ] {f : ι → α → E} {p q : ℝ≥0∞} (hpq : p < q)
+    (hf : ∀ i, MemLp (f i) p μ) {K : ℝ≥0}
+    (hK : ∀ i, eLpNorm (f i) q μ ≤ K * eLpNorm (f i) p μ)
+    (hb : ∀ᵐ x ∂μ, ∃ M : ℝ, ∀ i, ‖f i x‖ ≤ M) :
+    UniformIntegrable f p μ := by
+  have hbd := iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded hpq hf hK hb
+  refine uniformIntegrable_of_eLpNorm_le hpq
+    (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := K)) hbd.ne) fun i ↦ (hK i).trans ?_
+  exact mul_le_mul' le_rfl (le_iSup (fun j ↦ eLpNorm (f j) p μ) i)
+
+/-- On a finite measure space, a sequence that converges almost everywhere and whose finite
+`Lᵖ` norms control its `Lᵠ` norms uniformly for some `q > p` is uniformly integrable in
+`Lᵖ`. The limit need not be integrable or even measurable. -/
+theorem MeasureTheory.uniformIntegrable_of_eLpNorm_le_mul_of_ae_tendsto
+    {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] {μ : Measure α}
+    [IsFiniteMeasure μ] {f : ℕ → α → E} {g : α → E} {p q : ℝ≥0∞} (hpq : p < q)
+    (hf : ∀ n, MemLp (f n) p μ) {K : ℝ≥0}
+    (hK : ∀ n, eLpNorm (f n) q μ ≤ K * eLpNorm (f n) p μ)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) :
+    UniformIntegrable f p μ := by
+  refine uniformIntegrable_of_eLpNorm_le_mul_of_ae_bounded hpq hf hK ?_
+  filter_upwards [hlim] with x hx
+  obtain ⟨M, hM⟩ := hx.norm.bddAbove_range
+  exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩

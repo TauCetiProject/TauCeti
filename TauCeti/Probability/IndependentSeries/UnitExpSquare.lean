@@ -10,7 +10,6 @@ public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.RandomSums.MomentBound.Unit
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
-import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.Moments.ExpSquare
 import TauCeti.Probability.RandomSums.Realization
 
@@ -68,16 +67,9 @@ theorem integrable_exp_mul_norm_sq_of_momentBound [OpensMeasurableSpace 𝕜]
     have hfour := hb 2 (by decide)
     norm_num at hfour
     exact hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hfour x (Finset.range (u n))
-  have h2 : (⨆ n, eLpNorm (f n) 2 μ) < ∞ := by
-    refine iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded (q := 4) (by norm_num)
-      (fun n ↦ (hf n).mono_exponent le_top) h4 ?_
-    filter_upwards [hlim] with ω hω
-    obtain ⟨M, hM⟩ := hω.norm.bddAbove_range
-    exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩
-  have hui : UniformIntegrable f 2 μ := by
-    refine uniformIntegrable_of_eLpNorm_le (q := 4) (by norm_num)
-      (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := C)) h2.ne) fun n ↦ ?_
-    exact (h4 n).trans (mul_le_mul_right (le_iSup (fun m ↦ eLpNorm (f m) 2 μ) n) _)
+  have hui : UniformIntegrable f 2 μ :=
+    uniformIntegrable_of_eLpNorm_le_mul_of_ae_tendsto (q := 4) (by norm_num)
+      (fun n ↦ (hf n).mono_exponent le_top) h4 hlim
   have hl := tendsto_Lp_finite_of_tendsto_ae one_le_two ENNReal.ofNat_ne_top
     hui.aestronglyMeasurable (hui.memLp_of_ae_tendsto hlim two_ne_zero) hui.unifIntegrable hlim
   refine integrable_exp_mul_norm_sq_of_tendsto_eLpNorm_sub_of_bounded
