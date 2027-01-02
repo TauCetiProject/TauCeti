@@ -99,6 +99,12 @@ theorem measure_zero_prod_univ (N : TemporalPointMeasure E) :
     (N : Measure (ℝ≥0 × E)) ({0} ×ˢ univ) = 0 :=
   N.property
 
+/-- A temporal point measure gives finite mass to the cylinder over a compact set of times. -/
+theorem measure_prod_univ_lt_top (N : TemporalPointMeasure E) {K : Set ℝ≥0} (hK : IsCompact K) :
+    (N : Measure (ℝ≥0 × E)) (K ×ˢ univ) < ∞ := by
+  rw [← N.toMeasure_toMarkedPointMeasure, ← MarkedPointMeasure.toMeasure_toMarkedLocallyFinite]
+  exact MarkedLocallyFiniteMeasure.measure_prod_univ_lt_top _ hK
+
 /-- A marked point measure with no mass at time `0`, as a temporal point measure. -/
 def mk (ξ : MarkedPointMeasure ℝ≥0 E) (h : (ξ : Measure (ℝ≥0 × E)) ({0} ×ˢ univ) = 0) :
     TemporalPointMeasure E :=
