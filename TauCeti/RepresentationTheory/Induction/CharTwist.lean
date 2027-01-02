@@ -8,9 +8,10 @@ module
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Induction.Basic
 public import TauCeti.RepresentationTheory.Induction.Projection
+public import TauCeti.RepresentationTheory.Induction.Restriction
 
 /-!
-# Induction and twisting by a linear character
+# Induction, restriction and twisting by a linear character
 
 For a group homomorphism `φ : G →* H`, a linear character `χ : H →* kˣ` and a representation `ρ`
 of `G`, inducing the twist of `ρ` by the restriction `χ ∘ φ` is the same as twisting the induced
@@ -23,14 +24,21 @@ representation of `χ`, with both lines absorbed by
 `Representation.tprodOfLinearCharacterEquivCharTwist`. The first absorption happens inside the
 induced representation, through `Representation.Equiv.ind`.
 
+Restricting a twist to a subgroup of the character's kernel gives the original restriction.
+For `FDRep` over a commutative ring, the identity on carriers realizes the action equality
+`Representation.charTwist_comp_subtype_of_le_ker` as an isomorphism.
+
 ## Main definitions
 
 * `TauCeti.indCharTwistEquiv`: **`Ind_φ (charTwist (χ ∘ φ) ρ) ≃ charTwist χ (Ind_φ ρ)`**.
+* `FDRep.resCharTwistIsoOfLeKer`: the restriction isomorphism for `U ≤ χ.ker`.
 
 ## Main statements
 
 * `TauCeti.indCharTwistEquiv_mk`, `TauCeti.indCharTwistEquiv_symm_mk`: the twist comparison sends
   `⟦h ⊗ₜ a⟧` to `χ(h)⁻¹ ⟦h ⊗ₜ a⟧`, and its inverse sends it to `χ(h) ⟦h ⊗ₜ a⟧`.
+* `FDRep.resCharTwistIsoOfLeKer_hom_apply`, `FDRep.resCharTwistIsoOfLeKer_inv_apply`: both
+  directions of the restriction isomorphism fix every vector.
 
 ## Implementation notes
 
@@ -80,3 +88,35 @@ theorem indCharTwistEquiv_symm_mk (h : H) (a : A) :
     map_smul, indCharTwistEquiv_mk, smul_smul, map_inv, Units.mul_inv, one_smul]
 
 end TauCeti
+
+namespace FDRep
+
+open CategoryTheory
+
+universe u v
+
+variable {k : Type u} {G : Type v} [Group G] [CommRing k]
+  (B : FDRep k G) (χ : G →* kˣ) {U : Subgroup G}
+
+/-- On any subgroup of the kernel of a linear character, the identity on carriers identifies
+the restriction of the twist with the original restriction. -/
+noncomputable def resCharTwistIsoOfLeKer (hU : U ≤ χ.ker) :
+    U.resFDRep (FDRep.of (charTwist χ B.ρ)) ≅ U.resFDRep B := by
+  refine Action.mkIso (Iso.refl _) fun g => ?_
+  ext x
+  -- Both restricted actions are precomposed with `U.subtype`, on the same carrier.
+  exact LinearMap.congr_fun (DFunLike.congr_fun (charTwist_comp_subtype_of_le_ker χ B.ρ hU) g) x
+
+/-- The restriction isomorphism for a character twist is the identity on elements. -/
+@[simp]
+theorem resCharTwistIsoOfLeKer_hom_apply (hU : U ≤ χ.ker) (x : B) :
+    ((resCharTwistIsoOfLeKer B χ hU).hom x : B) = x :=
+  (rfl)
+
+/-- The inverse restriction isomorphism for a character twist is the identity on elements. -/
+@[simp]
+theorem resCharTwistIsoOfLeKer_inv_apply (hU : U ≤ χ.ker) (x : B) :
+    ((resCharTwistIsoOfLeKer B χ hU).inv x : B) = x :=
+  (rfl)
+
+end FDRep

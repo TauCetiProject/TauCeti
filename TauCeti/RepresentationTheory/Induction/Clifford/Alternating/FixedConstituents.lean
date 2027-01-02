@@ -6,31 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.Alternating.Standard
+public import TauCeti.RepresentationTheory.Induction.Clifford.SignKernel
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
-public import TauCeti.RepresentationTheory.Character.Twist
-public import TauCeti.RepresentationTheory.Induction.LiesOver
-import TauCeti.RepresentationTheory.Induction.Permutation
 import TauCeti.RepresentationTheory.Induction.Character
-import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Adjunction
+import TauCeti.RepresentationTheory.Induction.PointStabilizer
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 
 /-!
 # Recovering the fixed constituents for `A₄ ◁ S₄`
 
-Inducing the restriction of a symmetric-group representation gives its direct sum with its
-sign twist, in characteristic zero. If the original representation is simple, then a simple
-representation lying over that restriction is one of these two summands. This identifies the
-representations of `S₄` lying over the fixed trivial and three-dimensional constituents of `A₄`.
+Applying `FDRep.liesOver_res_ker_iff_of_sign` to the permutation sign recovers a simple
+symmetric-group representation from its alternating restriction up to sign twist, over any
+field. This identifies the representations of `S₄` lying over the fixed trivial and
+three-dimensional constituents of `A₄`, the latter when `2 ≠ 0`.
 
-The character identity holds over every field. The decomposition and recovery use
-characteristic zero, where characters determine representations; algebraic closure is unnecessary.
+With at least two labels, inducing a restriction gives the sum of the original character
+and its sign twist in every characteristic. The corresponding direct sum is proved here in
+characteristic zero. It can fail in characteristic two: inducing the trivial line from `A₂`
+gives the regular representation of `S₂`, not two trivial lines.
 
 ## References
 
 * I. M. Isaacs, *Character Theory of Finite Groups*, Chapter 6.
 * J.-P. Serre, *Linear Representations of Finite Groups*, §7.2.
-* The coset character formula `TauCeti.character_indFDRep_sum_quotient` and Mathlib's
-  induction–restriction adjunction, through `FDRep.finrank_hom_indFDRep`.
+* The coset character formula `TauCeti.character_indFDRep_sum_quotient`.
 -/
 
 public section
@@ -43,7 +42,11 @@ namespace FDRep
 
 open TauCeti
 
-variable {k : Type u} [Field k] {α : Type v} [Fintype α] [DecidableEq α] [Nontrivial α]
+variable {k : Type u} [Field k] {α : Type v} [Fintype α] [DecidableEq α]
+
+section Induction
+
+variable [Nontrivial α]
 
 /-- Inducing a restricted symmetric-group representation adds its sign twist to its character.
 This identity is valid in every characteristic. -/
@@ -71,8 +74,8 @@ theorem character_ind_res_alternatingGroup (B : FDRep k (Equiv.Perm α)) (g : Eq
 
 variable [CharZero k]
 
-/-- Inducing a restricted symmetric-group representation recovers the representation and its
-sign twist as a direct sum. -/
+/-- In characteristic zero, inducing a restricted symmetric-group representation recovers the
+representation and its sign twist as a direct sum. -/
 theorem nonempty_iso_ind_res_alternatingGroup (B : FDRep k (Equiv.Perm α)) :
     Nonempty (indFDRep ((alternatingGroup α).resFDRep B) ≅
       B ⊞ FDRep.of (Representation.charTwist (signLinearCharacter k α) B.ρ)) := by
@@ -81,111 +84,36 @@ theorem nonempty_iso_ind_res_alternatingGroup (B : FDRep k (Equiv.Perm α)) :
   simp only [char_biprod, Pi.add_apply, character_of, Representation.char_charTwist]
   exact character_ind_res_alternatingGroup B g
 
-omit [Nontrivial α] [CharZero k] in
-/-- Restricting a sign twist to the alternating group gives the original restriction,
-by the identity on carriers. -/
-noncomputable def resSignTwistAlternatingGroupIso (B : FDRep k (Equiv.Perm α)) :
-    (alternatingGroup α).resFDRep
-        (FDRep.of (Representation.charTwist (signLinearCharacter k α) B.ρ)) ≅
-      (alternatingGroup α).resFDRep B := by
-  refine Action.mkIso (Iso.refl _) fun g => ?_
-  ext x
-  -- Restriction preserves the carrier and precomposes the action; `FDRep` has no action
-  -- evaluation lemma for restriction, so expose only that defining computation here.
-  change Representation.charTwist (signLinearCharacter k α) B.ρ g.val x = B.ρ g.val x
-  simp [Equiv.Perm.mem_alternatingGroup.mp g.property]
+end Induction
 
-omit [Nontrivial α] [CharZero k] in
-/-- The restriction isomorphism for a sign twist is the identity on elements. -/
-@[simp]
-theorem resSignTwistAlternatingGroupIso_hom_apply (B : FDRep k (Equiv.Perm α)) (x : B) :
-    ((resSignTwistAlternatingGroupIso B).hom x : B) = x :=
-  (rfl)
-
-omit [Nontrivial α] [CharZero k] in
-/-- The inverse restriction isomorphism for a sign twist is the identity on elements. -/
-@[simp]
-theorem resSignTwistAlternatingGroupIso_inv_apply (B : FDRep k (Equiv.Perm α)) (x : B) :
-    ((resSignTwistAlternatingGroupIso B).inv x : B) = x :=
-  (rfl)
-
-end FDRep
-
-namespace FDRep
-
-open TauCeti
-
-variable {k α : Type u} [Field k] [CharZero k] [Fintype α] [DecidableEq α] [Nontrivial α]
-
-/-- A simple symmetric-group representation lies over the restriction of a simple representation
-exactly when it is that representation or its sign twist. -/
+/-- Over any field, a simple symmetric-group representation lies over the restriction of a
+simple representation exactly when it is isomorphic to that representation or its sign twist.
+The alternatives need not be distinct, in particular in characteristic two. -/
 theorem liesOver_res_alternatingGroup_iff (W B : FDRep k (Equiv.Perm α)) [Simple W] [Simple B] :
     W.LiesOver (alternatingGroup α).subtype ((alternatingGroup α).resFDRep B) ↔
       Nonempty (B ≅ W) ∨
         Nonempty (FDRep.of (Representation.charTwist (signLinearCharacter k α) B.ρ) ≅ W) := by
-  classical
-  let T := FDRep.of (Representation.charTwist (signLinearCharacter k α) B.ρ)
-  have hT : Simple T := by
-    apply (FDRep.simple_iff_isIrreducible T).mpr
-    simpa only [T, of_ρ'] using
-      (Representation.isIrreducible_charTwist_iff (signLinearCharacter k α) B.ρ).mpr
-        (FDRep.isIrreducible_of_simple B)
-  have hB : Nontrivial B := (FDRep.isIrreducible_of_simple B).nontrivial
-  have hself := liesOver_res_self B (alternatingGroup α).subtype
-  constructor
-  · intro h
-    have hpos := (Module.finrank_pos_iff_exists_ne_zero (R := k)).mpr (liesOver_iff.mp h)
-    rw [← FDRep.finrank_hom_indFDRep] at hpos
-    obtain ⟨f, hf⟩ := (Module.finrank_pos_iff_exists_ne_zero (R := k)).mp hpos
-    let e := (nonempty_iso_ind_res_alternatingGroup B).some
-    let t : B ⊞ T ⟶ W := e.inv ≫ f
-    have ht : t ≠ 0 := fun h => hf ((cancel_epi e.inv).mp (h.trans comp_zero.symm))
-    by_cases hl : biprod.inl ≫ t = 0
-    · have hr : biprod.inr ≫ t ≠ 0 := fun hr => ht (biprod.hom_ext' _ _ (by simpa) (by simpa))
-      have := isIso_of_hom_simple hr
-      exact Or.inr ⟨asIso (biprod.inr ≫ t)⟩
-    · have := isIso_of_hom_simple hl
-      exact Or.inl ⟨asIso (biprod.inl ≫ t)⟩
-  · intro h
-    rcases h with h | h
-    · obtain ⟨e⟩ := h
-      exact hself.of_iso_left e
-    · obtain ⟨e⟩ := h
-      have ht := hself.of_res_iso (resSignTwistAlternatingGroupIso B).symm
-      exact ht.of_iso_left e
+  rw [alternatingGroup_eq_sign_ker]
+  exact liesOver_res_ker_iff_of_sign W B Equiv.Perm.sign (signLinearCharacter k α)
+    coe_signLinearCharacter_apply
 
-end FDRep
-
-namespace FDRep
-
-open TauCeti
-
-variable {k : Type} [Field k] [CharZero k]
-
-/-- The simple representations of `S₄` lying over the three-dimensional constituent of `A₄`
-are precisely the standard representation and its sign twist. -/
-theorem liesOver_alternatingGroupFourStandard_iff (W : FDRep k (Equiv.Perm (Fin 4))) [Simple W] :
+/-- When `2 ≠ 0`, the simple representations of `S₄` lying over the three-dimensional
+constituent of `A₄` are precisely the standard representation and its sign twist. -/
+theorem liesOver_alternatingGroupFourStandard_iff [NeZero (2 : k)]
+    (W : FDRep k (Equiv.Perm (Fin 4))) [Simple W] :
     W.LiesOver (alternatingGroup (Fin 4)).subtype (alternatingGroupFourStandard k) ↔
       Nonempty (FDRep.of (standardRepresentation k (Fin 4)) ≅ W) ∨
         Nonempty (FDRep.of (Representation.charTwist (signLinearCharacter k (Fin 4))
           (standardRepresentation k (Fin 4))) ≅ W) := by
-  have hB : Simple (FDRep.of (standardRepresentation k (Fin 4))) :=
-    have : (standardRepresentation k (Fin 4)).IsIrreducible :=
-      isIrreducible_standardRepresentation (by norm_num) (Or.inr (by norm_num))
-    simple_of_of_isIrreducible _
+  have : (standardRepresentation k (Fin 4)).IsIrreducible :=
+    isIrreducible_standardRepresentation_fin_four k (by
+      rw [show (4 : k) = 2 * 2 by norm_num]
+      exact mul_ne_zero two_ne_zero two_ne_zero)
   simpa only [alternatingGroupFourStandard_def, of_ρ'] using
     liesOver_res_alternatingGroup_iff W (FDRep.of (standardRepresentation k (Fin 4)))
 
-end FDRep
-
-namespace FDRep
-
-open TauCeti
-
-variable {k α : Type u} [Field k] [CharZero k] [Fintype α] [DecidableEq α] [Nontrivial α]
-
-/-- The simple representations lying over the trivial alternating-group representation are
-precisely the trivial and sign representations. -/
+/-- Over any field, the simple representations lying over the trivial alternating-group
+representation are precisely the trivial and sign representations. -/
 theorem liesOver_trivial_alternatingGroup_iff (W : FDRep k (Equiv.Perm α)) [Simple W] :
     W.LiesOver (alternatingGroup α).subtype
         (FDRep.ofLinearCharacter (1 : alternatingGroup α →* kˣ)) ↔
@@ -220,8 +148,7 @@ theorem not_nonempty_iso_trivial_sign (k : Type*) [CommRing k] [NeZero (2 : k)]
 variable (k : Type*) [Field k] [NeZero (2 : k)]
 
 /-- The standard representation of `S₄` and its sign twist are nonisomorphic when `2 ≠ 0`.
-In characteristic zero these are distinct extensions of the three-dimensional constituent
-of `A₄`. -/
+These give distinct extensions of `alternatingGroupFourStandard k`. -/
 theorem not_nonempty_iso_standard_signTwist_fin_four :
     ¬ Nonempty (FDRep.of (standardRepresentation k (Fin 4)) ≅
       FDRep.of (Representation.charTwist (signLinearCharacter k (Fin 4))
