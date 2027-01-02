@@ -111,11 +111,10 @@ determines the Macdonald polynomial
 self-adjointness of `D_n^1` for the `(q, t)`-scalar product
 (`TauCeti.Macdonald.macdonaldHallInner_eq_zero_of_difference_eq_mul`), and the norms are nonzero
 because that form is nondegenerate and the `P_λ` form an orthogonal basis. For the
-characterization by orthogonality, the coordinates of `f λ - P_λ` in the basis of the `P_μ` are
-shown to vanish, by induction on `λ` upwards in the dominance order, assuming `f ν = P_ν` for all
-`ν` strictly dominated by `λ`: at a dominance-maximal `μ` among them, such a coordinate is also
-the coordinate at `m_μ`, so `λ` strictly dominates `μ`, and then it is the scalar product with
-`P_μ = f μ` divided by the norm of `P_μ`, which is `0`.
+characterization by orthogonality, assume by induction that `f ν = P_ν` for all `ν` strictly
+dominated by `λ`. If `f λ - P_λ` has a nonzero monomial coordinate, take a dominance-maximal
+such `μ`. Then `λ` strictly dominates `μ` and the coordinate at `m_μ` equals that at `P_μ`.
+Pairing with `P_μ = f μ` shows that this coordinate vanishes, a contradiction.
 
 ## References
 
@@ -546,6 +545,24 @@ theorem stableMacdonaldPBasis_apply (lam : n.Partition) :
     stableMacdonaldPBasis hsep lam = stableMacdonaldP q t lam := by
   rw [stableMacdonaldPBasis, Module.Basis.map_apply, triangularEigenbasis_apply, stableMacdonaldP]
 
+/-- At a partition `λ` with no strictly dominating monomial in the support of `x`, the
+`P_λ`-coordinate of `x` equals its `m_λ`-coordinate. -/
+theorem stableMacdonaldPBasis_repr_eq_of_forall_strictlyDominates
+    (x : stableSymmetricSubmodule R n) (lam : n.Partition)
+    (hx : ∀ ν, ν.StrictlyDominates lam → (stableMsymmBasis R n).repr x ν = 0) :
+    (stableMacdonaldPBasis hsep).repr x lam = (stableMsymmBasis R n).repr x lam := by
+  simp only [← reverseDominance_lt_iff] at hx
+  induction lam using WellFoundedLT.induction with | _ lam ih
+  conv_rhs => rw [← (stableMacdonaldPBasis hsep).sum_repr x]
+  rw [map_sum, sum_apply, Finset.sum_eq_single lam (fun ν _ hne ↦ ?_) (by simp), map_smul,
+    smul_apply, stableMacdonaldPBasis_apply,
+    stableMsymmBasis_repr_stableMacdonaldP_self (hsep lam), smul_eq_mul, mul_one]
+  rw [map_smul, smul_apply, stableMacdonaldPBasis_apply]
+  by_cases h : ν.Dominates lam
+  · have hlt : ν < lam := lt_of_le_of_ne h hne
+    rw [ih ν hlt (fun ρ hρ ↦ hx ρ (hρ.trans hlt)), hx ν hlt, zero_smul]
+  · rw [stableMsymmBasis_repr_stableMacdonaldP_eq_zero q t h, smul_zero]
+
 end Basis
 
 section Field
@@ -588,6 +605,16 @@ theorem macdonaldHallInner_of_of_stableMacdonaldP (x : stableSymmetricSubmodule 
     (by simp), DirectSum.of_smul, map_smul, LinearMap.smul_apply, stableMacdonaldPBasis_apply,
     smul_eq_mul]
 
+/-- The Macdonald basis is orthogonal for the restriction of the scalar product to degree `n`. -/
+theorem isOrthoᵢ_stableMacdonaldPBasis :
+    ((macdonaldHallInner K q t).compl₁₂
+      (DirectSum.lof K ℕ (fun k => stableSymmetricSubmodule K k) n)
+      (DirectSum.lof K ℕ (fun k => stableSymmetricSubmodule K k) n)).IsOrthoᵢ
+        (stableMacdonaldPBasis (isUnit_eigenvalue_one_sub_of_strictlyDominates hinj)) :=
+  LinearMap.isOrthoᵢ_def.2 fun μ ν hμν ↦ by
+    simpa [DirectSum.lof_eq_of] using
+      macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_of_ne hq ht (hinj.ne hμν)
+
 /-- **The norms of the Macdonald functions are nonzero**: over a field of characteristic zero in
 which neither `q` nor `t` is a root of unity and the eigenvalues of `D_n^1` are pairwise distinct,
 `⟨P_λ, P_λ⟩_(q,t) ≠ 0`. So `b_λ = ⟨P_λ, P_λ⟩_(q,t)⁻¹` is defined. -/
@@ -596,11 +623,7 @@ theorem macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_self_ne_zero
     macdonaldHallInner K q t (DirectSum.of _ n (stableMacdonaldP q t lam))
       (DirectSum.of _ n (stableMacdonaldP q t lam)) ≠ 0 := by
   -- The `P_μ` are an orthogonal basis for the scalar product in degree `n`, which is nondegenerate.
-  have h := LinearMap.IsOrthoᵢ.not_isOrtho_basis_self_of_separatingLeft
-    (v := stableMacdonaldPBasis (isUnit_eigenvalue_one_sub_of_strictlyDominates hinj))
-    (LinearMap.isOrthoᵢ_def.2 fun μ ν hμν ↦ by
-      simpa [DirectSum.lof_eq_of] using
-        macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_of_ne hq ht (hinj.ne hμν))
+  have h := (isOrthoᵢ_stableMacdonaldPBasis hq ht hinj).not_isOrtho_basis_self_of_separatingLeft
     (nondegenerate_macdonaldHallInner_compl₁₂_lof hq ht n).1 lam
   simpa [DirectSum.lof_eq_of] using h
 
@@ -617,7 +640,7 @@ theorem eq_stableMacdonaldP_of_macdonaldHallInner_eq_zero
       macdonaldHallInner K q t (DirectSum.of _ n (f lam)) (DirectSum.of _ n (f μ)) = 0)
     (lam : n.Partition) : f lam = stableMacdonaldP q t lam := by
   have hsep := isUnit_eigenvalue_one_sub_of_strictlyDominates hinj
-  set B := stableMacdonaldPBasis hsep
+  set B := stableMsymmBasis K n
   -- Induction on `λ` upwards in the dominance order, assuming `f ν = P_ν` for all `ν` strictly
   -- dominated by `λ`.
   induction lam using WellFoundedGT.induction with | _ lam ih
@@ -632,21 +655,14 @@ theorem eq_stableMacdonaldP_of_macdonaldHallInner_eq_zero
         stableMsymmBasis_repr_stableMacdonaldP_self (hsep lam), sub_self]
   suffices B.repr d = 0 from sub_eq_zero.1 (B.repr.map_eq_zero_iff.1 this)
   by_contra hne
-  -- A coordinate of `d` at a dominance-maximal `P_ν` is also its coordinate at `m_ν`.
+  -- A dominance-maximal monomial coordinate is also the corresponding Macdonald coordinate.
   obtain ⟨ν, hν⟩ := (B.repr d).support.exists_minimal (Finsupp.support_nonempty_iff.2 hne)
   have hν0 : B.repr d ν ≠ 0 := Finsupp.mem_support_iff.1 hν.1
-  have hm : (stableMsymmBasis K n).repr d ν = B.repr d ν := by
-    conv_lhs => rw [← B.sum_repr d]
-    rw [map_sum, sum_apply, sum_eq_single ν (fun ρ _ hρ ↦ ?_)
-      (by simp), map_smul, smul_apply, stableMacdonaldPBasis_apply,
-      stableMsymmBasis_repr_stableMacdonaldP_self (hsep ν), smul_eq_mul, mul_one]
-    rw [map_smul, smul_apply, stableMacdonaldPBasis_apply, smul_eq_mul]
-    by_cases ha : B.repr d ρ = 0
-    · rw [ha, zero_mul]
-    by_cases hr : ρ.Dominates ν
-    · exact absurd ((hν.2 (Finsupp.mem_support_iff.2 ha) hr).antisymm hr).symm hρ
-    · rw [stableMsymmBasis_repr_stableMacdonaldP_eq_zero q t hr, mul_zero]
-  have hlν := hd ν (hm ▸ hν0)
+  have hm := stableMacdonaldPBasis_repr_eq_of_forall_strictlyDominates hsep d ν
+    fun ρ hρ ↦ by
+      have hlt := reverseDominance_lt_iff.2 hρ
+      exact by_contra fun hn ↦ hlt.not_ge (hν.2 (Finsupp.mem_support_iff.2 hn) hlt.le)
+  have hlν := hd ν hν0
   -- So `λ` strictly dominates `ν`, and `d` is orthogonal to `f ν = P_ν`.
   have hdν : macdonaldHallInner K q t (DirectSum.of _ n d)
       (DirectSum.of _ n (stableMacdonaldP q t ν)) = 0 := by
@@ -656,7 +672,7 @@ theorem eq_stableMacdonaldP_of_macdonaldHallInner_eq_zero
       macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_of_ne hq ht
         (hinj.ne (Nat.Partition.strictlyDominates_iff.1 hlν).2), sub_zero]
   have h0 := macdonaldHallInner_of_of_stableMacdonaldP hq ht hinj d ν
-  rw [hdν, eq_comm, mul_eq_zero] at h0
+  rw [hdν, hm, eq_comm, mul_eq_zero] at h0
   exact h0.elim hν0
     (macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_self_ne_zero hq ht hinj ν)
 
