@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Basic
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
+public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Map
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.CategoryTheory.Abelian.Injective.Extend
 
@@ -46,7 +47,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory DerivedCategory Functor
+open CategoryTheory Category DerivedCategory Functor
 
 universe w w' w'' v v' u u'
 
@@ -190,6 +191,55 @@ lemma extendInjectiveResolutionsHomologyIso_hom_app_naturality_functor {F G : C 
   -- paste the naturality squares of the three comparisons; the last vertical map is
   -- `NatTrans.rightDerived τ n` by definition
   exact ((CommSq.mk h₁.symm).horiz_comp ((CommSq.mk h₂.symm).horiz_comp (CommSq.mk h₃.symm))).w.symm
+
+/-- For an additive functor between abelian categories with injective resolutions in the
+source, the comparison on the image of the extended chosen resolution identifies cohomology
+with classical derived functors via extension by zero and the homotopy quotient. -/
+lemma map_quotientCompQhIso_inv_app_comp_extendInjectiveResolutionsHomologyIso_hom_app
+    (A : C) (n : ℕ) :
+    (homologyFunctor D n).map ((quotientCompQhIso D).inv.app
+        ((F.mapHomologicalComplex _).obj (injectiveResolution A).cochainComplex)) ≫
+      (F.extendInjectiveResolutionsHomologyIso n).hom.app A =
+    (homologyFunctorFactors D n).hom.app
+      ((F.mapHomologicalComplex _).obj (injectiveResolution A).cochainComplex) ≫
+    (HomologicalComplex.mapExtendHomologyIso F (injectiveResolution A).cocomplex
+      ComplexShape.embeddingUpNat (j := n) (j' := (n : ℤ)) rfl).hom ≫
+    (HomotopyCategory.homologyFunctorFactors D (.up ℕ) n).inv.app
+      ((F.mapHomologicalComplex _).obj (injectiveResolution A).cocomplex) := by
+  let I := injectiveResolution A
+  let K := (F.mapHomologicalComplex (.up ℤ)).obj I.cochainComplex
+  let K' := (F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex
+  let e := ComplexShape.embeddingUpNat
+  -- `K` is the termwise image of `I.cochainComplex`, which is `I.cocomplex.extend e` by definition.
+  let φ : K ⟶ K'.extend e := (HomologicalComplex.mapExtendIso F I.cocomplex e).hom
+  have h : (F.extendInjectiveResolutionsHomologyIso n).hom.app A =
+      ((homologyFunctor D n).map ((quotientCompQhIso D).hom.app K) ≫
+        (homologyFunctorFactors D n).hom.app K ≫
+        (HomotopyCategory.homologyFunctorFactors D (.up ℤ) n).inv.app K) ≫
+      (HomotopyCategory.quotient D (.up ℤ) ⋙ HomotopyCategory.homologyFunctor D (.up ℤ) n).map φ ≫
+      (HomotopyCategory.homologyFunctorFactors D (.up ℤ) n).hom.app (K'.extend e) ≫
+        (K'.extendHomologyIso e (j := n) (j' := (n : ℤ)) rfl).hom ≫
+        (HomotopyCategory.homologyFunctorFactors D (.up ℕ) n).inv.app K' := by
+    rw [extendInjectiveResolutionsHomologyIso_hom_app]
+    -- The chosen resolution in the homotopy category is the quotient of `I.cocomplex`, so each
+    -- of the three comparisons is evaluated at a quotient object.
+    exact congrArg₂ (· ≫ ·) (homologyFunctorFactorsh_hom_app_quotient_obj D K n)
+      (congrArg₂ (· ≫ ·) (congrArg (HomotopyCategory.homologyFunctor D (.up ℤ) n).map
+        (F.mapHomotopyCategoryExtendIso_hom_app_quotient_obj e I.cocomplex))
+        (e.extendHomotopyFunctorCompHomologyFunctorIso_hom_app_quotient_obj D rfl K'))
+  rw [h, HomologicalComplex.mapExtendHomologyIso_hom]
+  -- Use the abbreviation `K` for the termwise image of `I.cochainComplex`.
+  change (homologyFunctor D n).map ((quotientCompQhIso D).inv.app K) ≫ _ =
+    (homologyFunctorFactors D n).hom.app K ≫ _
+  have hq : (homologyFunctor D n).map ((quotientCompQhIso D).inv.app K) ≫
+      (homologyFunctor D n).map ((quotientCompQhIso D).hom.app K) = 𝟙 _ := by
+    rw [← Functor.map_comp, Iso.inv_hom_id_app, Functor.map_id]
+  simp only [Category.assoc]
+  -- `(F.rightDerived n).obj A` is by definition the homology of the quotient of `K'`.
+  refine ((reassoc_of% hq) _).trans ?_
+  rw [NatIso.naturality_1_assoc, HomologicalComplex.homologyFunctor_map]
+  -- As at `φ`, `I.cochainComplex` is `I.cocomplex.extend e` by definition.
+  exact congrArg ((homologyFunctorFactors D n).hom.app K ≫ ·) (Category.assoc _ _ _).symm
 
 end
 

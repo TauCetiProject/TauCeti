@@ -89,7 +89,7 @@ include hι' hK hGι' hGK in
 theorem mapExactFunctor_extMk {P : C} {n : ℕ} (f : P ⟶ K.X n) (hf : f ≫ K.d n (n + 1) = 0) :
     (K.extMk ι hι hι' hK f hf).mapExactFunctor G =
       extMk (K := (G.mapHomologicalComplex _).obj K) (G.map ι) hGι hGι' hGK (G.map f)
-        (by rw [Functor.mapHomologicalComplex_obj_d, ← G.map_comp, hf, G.map_zero]) := by
+        (G.map_comp_mapHomologicalComplex_d hf) := by
   cases n with
   | zero =>
     rw [extMk_of_deg_zero, extMk_of_deg_zero, Ext.mapExactFunctor_mk₀]
@@ -115,8 +115,7 @@ theorem extEquiv_extMk {P : D} {n : ℕ} (f : L.obj P ⟶ K.X n) (hf : f ≫ K.d
       extMk (K := (G.mapHomologicalComplex _).obj K) (G.map ι) (map_augmentation_comp_d G hι)
         (map_augmentation_exact G hι') (map_exactAt_succ G hK)
         (adj.homEquiv P (K.X n) f) (by rw [Adjunction.homEquiv_unit,
-          Functor.mapHomologicalComplex_obj_d, Category.assoc, ← G.map_comp, hf, G.map_zero,
-          comp_zero]) := by
+          Category.assoc, G.map_comp_mapHomologicalComplex_d hf, comp_zero]) := by
   rw [Adjunction.extEquiv_apply, K.mapExactFunctor_extMk G ι hι hι' hK
     (map_augmentation_comp_d G hι) (map_augmentation_exact G hι')
     (map_exactAt_succ G hK), mk₀_comp_extMk]

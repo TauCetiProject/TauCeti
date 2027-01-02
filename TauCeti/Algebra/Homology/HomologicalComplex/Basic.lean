@@ -124,6 +124,8 @@ Exactness of a mapped complex in degree `i` reduces to exactness of the mapped s
 `(K.sc i).map F` (`CategoryTheory.Functor.mapHomologicalComplex_obj_exactAt_iff`).
 A faithful functor which preserves homology preserves and reflects acyclicity
 (`CategoryTheory.Functor.mapHomologicalComplex_obj_acyclic_iff`).
+A functor preserving zero morphisms sends cocycles to cocycles
+(`CategoryTheory.Functor.map_comp_mapHomologicalComplex_d`).
 A functor preserving zero morphisms and the left homology of the relevant short complexes, whose
 images have homology, sends an augmented cochain complex `F ⟶ K⁰ ⟶ K¹ ⟶ ⋯`, exact at `K⁰` and in
 positive degrees, to one with the same properties
@@ -1072,7 +1074,21 @@ theorem app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app (�
 
 end CategoryTheory.NatTrans
 
-/-! ### Augmented cochain complexes under functors -/
+/-! ### Cocycles and augmented cochain complexes under functors -/
+
+namespace CategoryTheory.Functor
+
+/-- A functor preserving zero morphisms sends a morphism `x : P ⟶ Kᵢ` composing to zero with the
+differential `Kᵢ ⟶ Kⱼ` to one composing to zero with the differential of the mapped complex. -/
+@[reassoc]
+lemma map_comp_mapHomologicalComplex_d {C D : Type*} [Category* C] [Category* D]
+    [HasZeroMorphisms C] [HasZeroMorphisms D] (G : C ⥤ D) [G.PreservesZeroMorphisms]
+    {ι : Type*} {c : ComplexShape ι} {K : HomologicalComplex C c} {P : C} {i j : ι}
+    {x : P ⟶ K.X i} (hx : x ≫ K.d i j = 0) :
+    G.map x ≫ ((G.mapHomologicalComplex c).obj K).d i j = 0 := by
+  rw [mapHomologicalComplex_obj_d, ← G.map_comp, hx, G.map_zero]
+
+end CategoryTheory.Functor
 
 namespace CochainComplex
 
@@ -1082,8 +1098,8 @@ variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C] [HasZero
 /-- A functor preserving zero morphisms keeps an augmentation `ι : F ⟶ K⁰` with `ι ≫ d⁰ = 0`
 composing to zero with the first differential of the mapped complex. -/
 lemma map_augmentation_comp_d (hι : ι ≫ K.d 0 1 = 0) :
-    G.map ι ≫ ((G.mapHomologicalComplex (.up ℕ)).obj K).d 0 1 = 0 := by
-  rw [Functor.mapHomologicalComplex_obj_d, ← G.map_comp, hι, G.map_zero]
+    G.map ι ≫ ((G.mapHomologicalComplex (.up ℕ)).obj K).d 0 1 = 0 :=
+  G.map_comp_mapHomologicalComplex_d hι
 
 /-- A functor preserving the left homology of `F ⟶ K⁰ ⟶ K¹` keeps it exact, provided its image
 has homology. -/
