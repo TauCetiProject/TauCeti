@@ -116,17 +116,6 @@ private theorem regularizedHGFunCoeff_three_term_lower (a b c d e : ℂ) (n : �
   field_simp
   ring
 
-/-- The series of `𝐅({x, y, z}; {u, v}; 1)` converges to its value when
-`Re(u + v - x - y - z) > 0`. -/
-private theorem hasSum_regularizedHGFunCoeff_one {x y z u v : ℂ}
-    (h : 0 < (u + v - x - y - z).re) :
-    HasSum (regularizedHGFunCoeff {x, y, z} {u, v}) (regularizedHGFun {x, y, z} {u, v} 1) := by
-  have hγ : 0 < (({u, v} : Multiset ℂ).sum - ({x, y, z} : Multiset ℂ).sum).re := by
-    convert h using 2
-    simp only [Multiset.insert_eq_cons, Multiset.sum_cons, Multiset.sum_singleton]
-    ring
-  simpa using hasSum_regularizedHGFun_of_re_pos (by simp) hγ (z := 1) (by simp)
-
 /-- **DLMF 16.4.13 for the regularized function.** For `Re(d + e - a - b - c) > 0`,
 `𝐅({a, b, c}; {d, e}; 1) = c (e - a) 𝐅({a, b + 1, c + 1}; {d + 1, e + 1}; 1) +
 (d - c) 𝐅({a, b + 1, c}; {d + 1, e}; 1)`, for all complex parameters. -/

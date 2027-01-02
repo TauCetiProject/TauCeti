@@ -47,9 +47,12 @@ the circle, are in `TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.
 * `Complex.tendsto_regularizedHGFunCoeff_div_natCast_cpow`, `Complex.isBigO_regularizedHGFunCoeff`,
   `Complex.isTheta_regularizedHGFunCoeff`, `Complex.isBigO_regularizedHGFunCoeff_add_one_sub`: the
   size of the coefficients and of their differences.
+* `Complex.isBigO_ascPochhammer_div_Gamma`: growth of `(a)ₙ / Γ(e + n)`.
 * `Complex.summable_norm_regularizedHGFunCoeff_of_re_pos`,
   `Complex.hasSum_regularizedHGFun_of_re_pos`: absolute convergence for `Re γ > 0`, to
   `regularizedHGFun a b z`.
+* `Complex.hasSum_regularizedHGFunCoeff_one`: for `Re(u + v - x - y - z) > 0` the coefficients of
+  `𝐅({x, y, z}; {u, v}; ·)` sum to its value at `1`.
 * `Complex.tendsto_regularizedHGFunCoeff_atTop_nhds_zero`: the coefficients tend to `0` for
   `Re γ > −1`.
 * `Complex.exists_tendsto_partialSum_of_neg_one_lt_re`: convergence for `z ≠ 1` and `Re γ > −1`.
@@ -121,6 +124,19 @@ theorem isBigO_regularizedHGFunCoeff {a b : Multiset ℂ}
       ((norm_ofReal_cpow_eventually_eq_atTop _).comp_tendsto tendsto_natCast_atTop_atTop)
   · filter_upwards [eventually_ne_atTop 0] with n hn h0
     exact absurd h0 (cpow_ne_zero_iff.mpr (Or.inl (Nat.cast_ne_zero.mpr hn)))
+
+/-- For all complex `a` and `e`, `(a)ₙ / Γ(e + n) = O(n ^ Re(a - e))` as `n → ∞`. -/
+theorem isBigO_ascPochhammer_div_Gamma (a e : ℂ) :
+    (fun n : ℕ ↦ (ascPochhammer ℂ n).eval a / Gamma (e + n)) =O[atTop]
+      fun n : ℕ ↦ (n : ℝ) ^ (a - e).re := by
+  have h := isBigO_regularizedHGFunCoeff (a := {a, 1}) (b := {e}) (by simp)
+  simp only [Multiset.insert_eq_cons, Multiset.sum_cons, Multiset.sum_singleton] at h
+  rw [show a + 1 - e - 1 = a - e by ring] at h
+  refine h.congr_left fun n ↦ ?_
+  have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.map_singleton,
+    Multiset.prod_cons, Multiset.prod_singleton, ascPochhammer_eval_one]
+  field_simp
 
 /-- When no upper parameter is a nonpositive integer, the coefficients of the generalized
 hypergeometric series with `|a| = |b| + 1` are of exact order `n^(Re(Σ a − Σ b) − 1)`. -/
@@ -217,6 +233,17 @@ theorem hasSum_regularizedHGFun_of_re_pos {a b : Multiset ℂ}
   rw [regularizedHGFun, regularizedHGFunSeries, ← FormalMultilinearSeries.ofScalarsSum,
     FormalMultilinearSeries.ofScalars_sum_eq]
   simp only [smul_eq_mul]
+
+/-- The coefficients of `𝐅({x, y, z}; {u, v}; ·)` sum to its value at `1` when
+`Re(u + v - x - y - z) > 0`. -/
+theorem hasSum_regularizedHGFunCoeff_one {x y z u v : ℂ}
+    (h : 0 < (u + v - x - y - z).re) :
+    HasSum (regularizedHGFunCoeff {x, y, z} {u, v}) (regularizedHGFun {x, y, z} {u, v} 1) := by
+  have hγ : 0 < (({u, v} : Multiset ℂ).sum - ({x, y, z} : Multiset ℂ).sum).re := by
+    convert h using 2
+    simp only [Multiset.insert_eq_cons, Multiset.sum_cons, Multiset.sum_singleton]
+    ring
+  simpa using hasSum_regularizedHGFun_of_re_pos (by simp) hγ (z := 1) (by simp)
 
 /-- For `|a| = |b| + 1` and `Re(Σ b − Σ a) > −1` the coefficients of the regularized generalized
 hypergeometric series tend to `0`. -/
