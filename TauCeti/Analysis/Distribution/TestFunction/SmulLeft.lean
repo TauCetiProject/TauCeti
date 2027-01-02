@@ -51,7 +51,9 @@ the paired wedge `ContinuousAlternatingMap.pairedWedge` of the one-form `α` wit
   function is scalar multiplication, and multiplication is homogeneous in the multiplier.
 * `TestFunction.bilinLeftCLMOfContDiffOn`: the product `φ ↦ B (φ ·) (g ·)` of test functions on `Ω`
   with a function `C^n` on `Ω` only, along a continuous bilinear map `B`. It depends only on the
-  values of `g` on `Ω`, is linear in `g` and commutes with extension of test functions.
+  values of `g` on `Ω`, is linear in `g`, does not enlarge supports
+  (`TestFunction.tsupport_bilinLeftCLMOfContDiffOn_subset`) and commutes with extension of test
+  functions.
 * `TestFunction.smulLeftCLMOfContDiffOn`: multiplication `φ ↦ g φ` of test functions on `Ω` by a
   function `C^n` on `Ω` only, which depends only on the values of the multiplier on `Ω`
   (`TestFunction.smulLeftCLMOfContDiffOn_congr`).
@@ -357,6 +359,14 @@ theorem coe_bilinLeftCLMOfContDiffOn (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) 
     ⇑(bilinLeftCLMOfContDiffOn B hg φ) = fun x ↦ B (φ x) (g x) :=
   funext (bilinLeftCLMOfContDiffOn_apply B hg φ)
 
+/-- The bilinear product with a function `C^n` on `Ω` does not enlarge the support of a test
+function. -/
+theorem tsupport_bilinLeftCLMOfContDiffOn_subset (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {g : E → F₂}
+    (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F₁)) :
+    tsupport (bilinLeftCLMOfContDiffOn B hg φ) ⊆ tsupport g ∩ tsupport φ := by
+  refine subset_inter (closure_mono fun x hx ↦ ?_) (closure_mono fun x hx ↦ ?_) <;>
+    contrapose hx <;> simp [Function.notMem_support.1 hx]
+
 /-- For a function `C^n` on all of `E`, the bilinear product with it is
 `TestFunction.bilinLeftCLM`. -/
 theorem bilinLeftCLMOfContDiffOn_eq_bilinLeftCLM (B : F₁ →L[𝕜] F₂ →L[𝕜] F₃) {g : E → F₂}
@@ -434,8 +444,10 @@ theorem coe_smulLeftCLMOfContDiffOn (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(
 
 /-- Multiplying by a function `C^n` on `Ω` does not enlarge the support of a test function. -/
 theorem tsupport_smulLeftCLMOfContDiffOn_subset (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) :
-    tsupport (smulLeftCLMOfContDiffOn hg φ : E → F) ⊆ tsupport g ∩ tsupport φ :=
-  tsupport_subset_inter_of_apply_eq_smul (smulLeftCLMOfContDiffOn_apply hg φ)
+    tsupport (smulLeftCLMOfContDiffOn hg φ : E → F) ⊆ tsupport g ∩ tsupport φ := by
+  unfold smulLeftCLMOfContDiffOn
+  let : NontriviallyNormedField 𝕜 := ⟨NormedSpace.exists_lt_norm ℝ 𝕜 1⟩
+  exact tsupport_bilinLeftCLMOfContDiffOn_subset _ hg φ
 
 /-- For a function `C^n` on all of `E`, multiplication by it is `TestFunction.smulLeftCLM`. -/
 theorem smulLeftCLMOfContDiffOn_eq_smulLeftCLM {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -528,10 +540,8 @@ theorem enorm_oneFormWedgeCLM_apply_le (hα : ContDiff ℝ n α)
 theorem tsupport_oneFormWedgeCLM_subset (hα : ContDiff ℝ n α)
     (ω : 𝓓^{n}(Ω, E [⋀^Fin k]→L[ℝ] F)) :
     tsupport (oneFormWedgeCLM hα ω : E → E [⋀^Fin (k + 1)]→L[ℝ] F) ⊆ tsupport α ∩ tsupport ω := by
-  have h₀ : alternatizeUncurryFin (0 : E →L[ℝ] E [⋀^Fin k]→L[ℝ] F) = 0 :=
-    map_zero (alternatizeUncurryFinCLM ℝ E F)
-  refine Set.subset_inter (closure_mono fun x hx ↦ ?_) (closure_mono fun x hx ↦ ?_) <;>
-    contrapose hx <;> simp [Function.notMem_support.1 hx, h₀]
+  rw [oneFormWedgeCLM, ← bilinLeftCLMOfContDiffOn_eq_bilinLeftCLM]
+  exact tsupport_bilinLeftCLMOfContDiffOn_subset _ hα.contDiffOn ω
 
 /-- The wedge with a smooth one-form commutes with extending test forms from `Ω'` to `Ω`. -/
 @[simp]
@@ -583,6 +593,13 @@ theorem pairedWedgeCLM_rfl_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hα 
     pairedWedgeCLM μ rfl hα ω x = pairedWedge μ μ.continuous₂ (α x) (ω x) := by
   ext v
   simp
+
+/-- The wedge with a function `C^n` on `Ω` does not enlarge the support of a test function. -/
+theorem tsupport_pairedWedgeCLM_subset (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)
+    (hα : ContDiffOn ℝ n α Ω) (ω : 𝓓^{n}(Ω, V [⋀^Fin l]→L[ℝ] F₂)) :
+    tsupport (pairedWedgeCLM μ h hα ω) ⊆ tsupport α ∩ tsupport ω := by
+  subst h
+  simpa only [pairedWedgeCLM_rfl] using tsupport_bilinLeftCLMOfContDiffOn_subset _ hα ω
 
 /-- The wedge with a test function on `Ω` depends only on the values of the other factor on `Ω`. -/
 theorem pairedWedgeCLM_congr (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (h : k + l = m)

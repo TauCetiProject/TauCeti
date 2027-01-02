@@ -85,6 +85,13 @@ section
 
 variable (h : r * 2 = k + l) (B : F₁ →L[ℝ] F₂ →L[ℝ] G)
 
+/-- The supercurrent of a superform `α` is the integral against `α` along the bilinear map that
+sends two forms to the coefficient of their product. This holds for every `α`. -/
+theorem superformCurrent_def (α : E → (E × E) [⋀^Fin k]→L[ℝ] F₁) :
+    (b.superformCurrent h B Ω α : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) =
+      integralAgainstBilinCLM (pairedWedgeApplyCLM B (b.interleave h)) b.addHaar α :=
+  (rfl)
+
 /-- The supercurrent of a locally integrable superform `α` is `[α](η) = ∫ α ∧ η`. -/
 theorem superformCurrent_apply (hα : LocallyIntegrableOn α Ω b.addHaar)
     (η : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂)) :
@@ -108,7 +115,7 @@ theorem integrable_pairedWedge_apply_interleave (hα : LocallyIntegrableOn α Ω
 theorem superformCurrent_congr_ae (hαβ : α =ᵐ[b.addHaar.restrict Ω] β) :
     (b.superformCurrent h B Ω α : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) =
       b.superformCurrent h B Ω β := by
-  unfold superformCurrent
+  simp only [superformCurrent_def]
   exact integralAgainstBilinCLM_congr_ae _ hαβ
 
 /-- **The supercurrent of a superform commutes with the restriction to an open subset**, for a
@@ -119,14 +126,14 @@ theorem superformCurrent_comp_monoCLM (hn : n ≤ n') (hΩ : Ω' ≤ Ω)
     (b.superformCurrent h B Ω α : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) ∘L
         (monoCLM ℝ : 𝓓^{n'}(Ω', (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] _) =
       b.superformCurrent h B Ω' α := by
-  unfold superformCurrent
+  simp only [superformCurrent_def]
   exact integralAgainstBilinCLM_comp_monoCLM _ hn hΩ hα
 
 @[simp]
 theorem superformCurrent_zero :
     (b.superformCurrent h B Ω (0 : E → (E × E) [⋀^Fin k]→L[ℝ] F₁) :
       𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) = 0 := by
-  unfold superformCurrent
+  simp only [superformCurrent_def]
   exact integralAgainstBilinCLM_zero _ _
 
 /-- The supercurrent of a sum of locally integrable superforms is the sum of the supercurrents. -/
@@ -134,21 +141,21 @@ theorem superformCurrent_add (hα : LocallyIntegrableOn α Ω b.addHaar)
     (hβ : LocallyIntegrableOn β Ω b.addHaar) :
     (b.superformCurrent h B Ω (α + β) : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) =
       b.superformCurrent h B Ω α + b.superformCurrent h B Ω β := by
-  unfold superformCurrent
+  simp only [superformCurrent_def]
   exact integralAgainstBilinCLM_add _ hα hβ
 
 @[simp]
 theorem superformCurrent_smul (c : ℝ) (α : E → (E × E) [⋀^Fin k]→L[ℝ] F₁) :
     (b.superformCurrent h B Ω (c • α) : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) =
       c • b.superformCurrent h B Ω α := by
-  unfold superformCurrent
+  simp only [superformCurrent_def]
   exact integralAgainstBilinCLM_smul _ _ c α
 
 @[simp]
 theorem superformCurrent_neg (α : E → (E × E) [⋀^Fin k]→L[ℝ] F₁) :
     (b.superformCurrent h B Ω (-α) : 𝓓^{n}(Ω, (E × E) [⋀^Fin l]→L[ℝ] F₂) →L[ℝ] G) =
       -b.superformCurrent h B Ω α := by
-  unfold superformCurrent
+  simp only [superformCurrent_def]
   exact integralAgainstBilinCLM_neg _ _ α
 
 /-- The supercurrent of a superform depends on the basis only through its Haar measure: for another

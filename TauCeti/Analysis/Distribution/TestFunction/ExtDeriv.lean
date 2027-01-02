@@ -108,6 +108,15 @@ theorem extDerivAlongCLM_extDerivAlongCLM_self (P : V →L[ℝ] E) (ω : 𝓓(Ω
     P.extDerivAlong_extDerivAlong_self ω.contDiff (by simp)]
   simp
 
+/-- **`D_P ∘ D_P = 0`** on test functions with values in the alternating forms on `V`, as an
+identity of continuous linear maps. -/
+@[simp]
+theorem extDerivAlongCLM_comp_extDerivAlongCLM_self (P : V →L[ℝ] E) :
+    (extDerivAlongCLM P ∘L extDerivAlongCLM P :
+      𝓓(Ω, V [⋀^Fin k]→L[ℝ] F) →L[ℝ] 𝓓(Ω, V [⋀^Fin (k + 2)]→L[ℝ] F)) = 0 := by
+  ext ω : 1
+  exact extDerivAlongCLM_extDerivAlongCLM_self P ω
+
 /-- **`D_P ∘ D_Q = -D_Q ∘ D_P`** on test functions with values in the alternating forms on `V`. -/
 theorem extDerivAlongCLM_anticomm (P Q : V →L[ℝ] E) (ω : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] F)) :
     extDerivAlongCLM P (extDerivAlongCLM Q ω) = -extDerivAlongCLM Q (extDerivAlongCLM P ω) := by
@@ -172,9 +181,8 @@ theorem extDerivCLM_extDerivCLM (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
 @[simp]
 theorem extDerivCLM_comp_extDerivCLM :
     (extDerivCLM ∘L extDerivCLM :
-      𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] 𝓓(Ω, E [⋀^Fin (k + 2)]→L[ℝ] F)) = 0 := by
-  ext ω : 1
-  exact extDerivCLM_extDerivCLM ω
+      𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] 𝓓(Ω, E [⋀^Fin (k + 2)]→L[ℝ] F)) = 0 :=
+  extDerivAlongCLM_comp_extDerivAlongCLM_self _
 
 /-- The exterior derivative does not enlarge the support of a test form. -/
 theorem tsupport_extDerivCLM_subset (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
