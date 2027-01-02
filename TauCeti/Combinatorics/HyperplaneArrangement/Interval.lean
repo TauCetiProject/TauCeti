@@ -9,28 +9,34 @@ public import TauCeti.Combinatorics.HyperplaneArrangement.Geometric
 import TauCeti.Combinatorics.HyperplaneArrangement.Localization
 import TauCeti.Order.Atoms.Interval
 import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.Order.ModularLattice.Grade
 
 /-!
 # Intervals of the intersection poset are geometric lattices
 
 The intersection poset of a hyperplane arrangement is in general not a lattice: two parallel
-hyperplanes have no upper bound. Its closed intervals are. Two flats in the interval `[X, Y]` both
-contain the nonempty flat `Y`, so their intersection is a flat, and it is their join. With this
-join and the meet of the intersection poset, `[X, Y]` is atomistic and upper semimodular, hence a
-geometric lattice. General results on geometric lattices thus apply to all arrangements, central or
-not.
+hyperplanes have no upper bound. Its closed intervals are lattices when the index type is finite.
+Two flats in the interval `[X, Y]` both contain the nonempty flat `Y`, so their intersection is a
+flat, and it is their join. With this join and the meet of the intersection poset, `[X, Y]` is
+atomistic and upper semimodular, hence a geometric lattice. General results on geometric lattices
+thus apply to all finite arrangements, central or not. The join and the atomisticity of `[X, Y]` do
+not need the index type to be finite.
 
 ## Main definitions
 
-* `TauCeti.Arrangement.IntersectionPoset.instLatticeIcc`: the lattice structure on `[X, Y]`.
+* `TauCeti.Arrangement.IntersectionPoset.instSemilatticeSupIcc`: the join on `[X, Y]`, for any
+  index type.
+* `TauCeti.Arrangement.IntersectionPoset.instLatticeIcc`: the lattice structure on `[X, Y]`, for a
+  finite index type.
 
 ## Main results
 
 * `TauCeti.Arrangement.IntersectionPoset.val_sup_Icc`: the join in `[X, Y]` is the intersection of
   flats.
 * `TauCeti.Arrangement.IntersectionPoset.instIsUpperModularLatticeIcc`: `[X, Y]` is upper
-  semimodular.
-* `TauCeti.Arrangement.IntersectionPoset.instIsAtomisticIcc`: `[X, Y]` is atomistic.
+  semimodular, for a finite index type.
+* `TauCeti.Arrangement.IntersectionPoset.instIsAtomisticIcc`: `[X, Y]` is atomistic, for any index
+  type.
 
 ## References
 
@@ -43,12 +49,14 @@ open OrderDual
 
 namespace TauCeti.Arrangement.IntersectionPoset
 
-variable {K ι d : Type*} [Field K] [Fintype d] {A : Arrangement K ι d} {X Y : A.IntersectionPoset}
+section Semiring
 
-/-- The closed intervals of the intersection poset are lattices, also when the arrangement is not
-central. The join is the intersection of flats, and the meet is that of the intersection poset. -/
-noncomputable instance instLatticeIcc [Finite ι] : Lattice (Set.Icc X Y) where
-  toSemilatticeInf := Set.Icc.semilatticeInf
+variable {K ι d : Type*} [Semiring K] [Fintype d] {A : Arrangement K ι d}
+  {X Y : A.IntersectionPoset}
+
+/-- Any two flats in a closed interval of the intersection poset have a join, their intersection.
+The arrangement need be neither central nor finite. -/
+instance instSemilatticeSupIcc : SemilatticeSup (Set.Icc X Y) where
   sup Z W := ⟨⟨toDual (ofDual Z.val.val ∩ ofDual W.val.val), toDual_inter_mem <|
       (nonempty Y).mono (Set.subset_inter (le_iff.1 Z.property.2) (le_iff.1 W.property.2))⟩,
     Z.property.1.trans Set.inter_subset_left,
@@ -59,45 +67,44 @@ noncomputable instance instLatticeIcc [Finite ι] : Lattice (Set.Icc X Y) where
 
 /-- The join of two flats in a closed interval of the intersection poset is their intersection. -/
 @[simp]
-theorem val_sup_Icc [Finite ι] (Z W : Set.Icc X Y) :
+theorem val_sup_Icc (Z W : Set.Icc X Y) :
     ofDual (Z ⊔ W).val.val = ofDual Z.val.val ∩ ofDual W.val.val :=
   (rfl)
 
-/-- The closed intervals of the intersection poset are upper semimodular. -/
-instance instIsUpperModularLatticeIcc [Finite ι] : IsUpperModularLattice (Set.Icc X Y) where
-  covBy_sup_of_inf_covBy {Z W} h := by
-    have hlt : W < Z ⊔ W := right_lt_sup.2 fun hZW ↦ h.lt.ne (inf_eq_left.2 hZW)
-    have hinf := codim_eq_add_one_of_covBy (Set.OrdConnected.coe_covBy_coe.2 h)
-    have hsub := codim_add_codim_inf_le (val_sup_Icc Z W)
-    have hgrade : grade ℕ W.val < grade ℕ (Z ⊔ W).val := grade_strictMono hlt
-    rw [grade_eq_codim, grade_eq_codim] at hgrade
-    rw [Set.Icc.coe_inf] at hinf
-    exact Set.OrdConnected.coe_covBy_coe.1 (covBy_iff_codim_eq_add_one.2 ⟨hlt.le, by omega⟩)
+end Semiring
+
+variable {K ι d : Type*} [Field K] [Fintype d] {A : Arrangement K ι d} {X Y : A.IntersectionPoset}
+
+/-- The closed intervals of the intersection poset of a finite arrangement are lattices, also when
+the arrangement is not central. The join is the intersection of flats, and the meet is that of the
+intersection poset. -/
+noncomputable instance instLatticeIcc [Finite ι] : Lattice (Set.Icc X Y) where
+  __ := instSemilatticeSupIcc
+  __ := Set.Icc.semilatticeInf
+
+/-- The closed intervals of the intersection poset of a finite arrangement are upper
+semimodular. -/
+instance instIsUpperModularLatticeIcc [Finite ι] : IsUpperModularLattice (Set.Icc X Y) :=
+  isUpperModularLattice_iff_isSubmodular_grade.2 <| (isSubmodular_def _).2 fun Z W ↦ by
+    simp only [← Set.OrdConnected.grade_coe, grade_eq_codim, Set.Icc.coe_inf]
+    exact codim_add_codim_inf_le (val_sup_Icc Z W)
 
 /-- The closed intervals of the intersection poset are atomistic: a flat `Z` in `[X, Y]` is the
 join of the flats `X ∩ H_i` over the hyperplanes `H_i` that contain `Z` but not `X`. -/
 instance instIsAtomisticIcc [Fact (X ≤ Y)] : IsAtomistic (Set.Icc X Y) where
   isLUB_atoms Z := by
-    classical
     refine ⟨{H | IsAtom H ∧ H ≤ Z}, ⟨fun H hH ↦ hH.2, fun W hW ↦ ?_⟩, fun H hH ↦ hH.1⟩
     obtain ⟨B, hB⟩ := exists_flat_eq Z.val
-    obtain ⟨C, hC⟩ := exists_flat_eq X
-    have hZX : ofDual Z.val.val ⊆ ofDual X.val := le_iff.1 Z.property.1
     suffices h : ofDual W.val.val ⊆ A.flat B from le_iff.2 (h.trans_eq hB)
     refine subset_flat_iff.2 fun i hi ↦ ?_
     have hZi : ofDual Z.val.val ⊆ A.hyperplane i := hB ▸ subset_flat_iff.1 le_rfl i hi
     by_cases hXi : ofDual X.val ⊆ A.hyperplane i
     · exact (le_iff.1 W.property.1).trans hXi
     -- `X ∩ H_i` covers `X` and lies below `Z`.
-    have hne : (ofDual X.val ∩ A.hyperplane i).Nonempty :=
-      (nonempty Z.val).mono (Set.subset_inter hZX hZi)
-    let H := ofFlat A (insert i C) (nonempty_flat_insert hC hne)
-    have hH : ofDual H.val = ofDual X.val ∩ A.hyperplane i := by
-      simp [H, flat_insert, hC, Set.inter_comm]
-    have hHZ : H ≤ Z.val := le_iff.2 (hH ▸ Set.subset_inter hZX hZi)
+    obtain ⟨H, hlt, hHZ, hH⟩ := exists_lt_le_ofDual_eq_inter_hyperplane Z.property.1 hZi hXi
     have hXH : X ⋖ H := by
-      refine covBy_iff_codim_eq_add_one.2 ⟨(lt_ofFlat_insert hC hXi hne).le, ?_⟩
-      have h := finrank_vectorSpan_inter_hyperplane_add_one hXi hne
+      refine covBy_iff_codim_eq_add_one.2 ⟨hlt.le, ?_⟩
+      have h := finrank_vectorSpan_inter_hyperplane_add_one hXi (hH ▸ nonempty H)
       have h₁ := codim_add_finrank X
       have h₂ := codim_add_finrank H
       rw [hH] at h₂

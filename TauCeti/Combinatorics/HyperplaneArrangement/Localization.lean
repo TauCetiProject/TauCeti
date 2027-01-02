@@ -15,8 +15,8 @@ hyperplanes of `A` that contain `s`. It is central when `s` is nonempty. For an 
 intersection poset `L(A)`, the elements of `L(A)` below `Y`, that is the flats containing `Y`, are
 exactly the flats of the localization at `Y`. So every lower interval of an intersection poset is
 the intersection poset of a central arrangement, and statements about central arrangements apply
-locally to every arrangement. As an example, the codimension is submodular on any two flats that
-meet.
+locally to every arrangement. As an example, for a finite index type the codimension is submodular
+on any two flats that meet.
 
 ## Main definitions
 
@@ -27,8 +27,9 @@ meet.
 ## Main results
 
 * `TauCeti.Arrangement.isCentral_localization`: the localization at a nonempty set is central.
-* `TauCeti.Arrangement.IntersectionPoset.codim_add_codim_inf_le`: if `Z` is the intersection of the
-  flats `X` and `Y`, then `codim Z + codim (X ⊓ Y) ≤ codim X + codim Y`.
+* `TauCeti.Arrangement.IntersectionPoset.codim_add_codim_inf_le`: for a finite index type, if `Z`
+  is the intersection of the flats `X` and `Y`, then
+  `codim Z + codim (X ⊓ Y) ≤ codim X + codim Y`.
 
 ## References
 
@@ -84,7 +85,11 @@ theorem isCentral_localization (hs : s.Nonempty) : (A.localization s).IsCentral 
   let ⟨p, hp⟩ := hs
   (isCentral_iff_exists _).2 ⟨p, fun i ↦ by simpa using mem_hyperplane.1 (i.property hp)⟩
 
-/-- The flats of the localization at `s` are the flats of `A` that contain `s`. -/
+/-- The flats of the localization at `s` are the flats of `A` that contain `s`.
+
+The priority is high so that `simp` uses this lemma before `mem_intersectionPoset_iff`, which would
+give a flat indexed by a set of indices of the localization. -/
+@[simp high]
 theorem mem_intersectionPoset_localization_iff {X : (Set (d → K))ᵒᵈ} :
     X ∈ (A.localization s).IntersectionPoset ↔ X ∈ A.IntersectionPoset ∧ s ⊆ ofDual X := by
   classical
@@ -105,11 +110,8 @@ namespace IntersectionPoset
 below `Y`, are the elements of the intersection poset of the localization at `Y`. -/
 def iicOrderIsoLocalization (Y : A.IntersectionPoset) :
     Set.Iic Y ≃o (A.localization (ofDual Y.val)).IntersectionPoset where
-  toFun X := ⟨X.val.val, mem_intersectionPoset_localization_iff.2 ⟨X.val.property, X.property⟩⟩
-  invFun Z := ⟨⟨Z.val, (mem_intersectionPoset_localization_iff.1 Z.property).1⟩,
-    (mem_intersectionPoset_localization_iff.1 Z.property).2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
+  toEquiv := (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ A.IntersectionPoset) (· ≤ Y.val)).trans
+    (Equiv.subtypeEquivRight fun _ ↦ mem_intersectionPoset_localization_iff.symm)
   map_rel_iff' := Iff.rfl
 
 /-- The isomorphism with the intersection poset of the localization does not change the underlying
@@ -141,9 +143,9 @@ theorem codim_iicOrderIsoLocalization (Y : A.IntersectionPoset) (X : Set.Iic Y) 
     codim (iicOrderIsoLocalization Y X) = codim X.val := by
   rw [codim_def, codim_def, val_iicOrderIsoLocalization]
 
-/-- Codimension is submodular on flats that meet: if the flat `Z` is the intersection of the flats
-`X` and `Y`, then `codim Z + codim (X ⊓ Y) ≤ codim X + codim Y`. The arrangement need not be
-central. -/
+/-- For a finite arrangement, codimension is submodular on flats that meet: if the flat `Z` is the
+intersection of the flats `X` and `Y`, then `codim Z + codim (X ⊓ Y) ≤ codim X + codim Y`. The
+arrangement need not be central. -/
 theorem codim_add_codim_inf_le [Finite ι] {X Y Z : A.IntersectionPoset}
     (hZ : ofDual Z.val = ofDual X.val ∩ ofDual Y.val) :
     codim Z + codim (X ⊓ Y) ≤ codim X + codim Y := by

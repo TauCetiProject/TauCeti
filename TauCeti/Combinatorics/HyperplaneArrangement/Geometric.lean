@@ -430,23 +430,13 @@ omit [Finite ι] in
 theorem finrank_vectorSpan_eq_add_one_of_covBy {X Y : A.IntersectionPoset} (h : X ⋖ Y) :
     finrank K (vectorSpan K (ofDual X.val)) =
       finrank K (vectorSpan K (ofDual Y.val)) + 1 := by
-  classical
   obtain ⟨i, hiY, hiX⟩ := exists_hyperplane_of_lt h.lt
-  have hne : (ofDual X.val ∩ A.hyperplane i).Nonempty :=
-    (IntersectionPoset.nonempty Y).mono (subset_inter (IntersectionPoset.le_iff.1 h.le) hiY)
-  obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
-  have hZ : A.flat (insert i B) = ofDual X.val ∩ A.hyperplane i := by
-    rw [flat_insert, hB, Set.inter_comm]
-  let Z := IntersectionPoset.ofFlat A (insert i B) (nonempty_flat_insert hB hne)
-  have hZv : ofDual Z.val = ofDual X.val ∩ A.hyperplane i := by
-    simpa [Z] using hZ
-  have hXZ : X < Z := lt_ofFlat_insert hB hiX hne
-  have hZY : Z ≤ Y := IntersectionPoset.le_iff.2 <| by
-    rw [hZv]
-    exact Set.subset_inter (IntersectionPoset.le_iff.1 h.le) hiY
-  have hYZ : Y = Z := ((h.eq_or_eq hXZ.le hZY).resolve_left hXZ.ne').symm
-  rw [hYZ, hZv]
-  exact (finrank_vectorSpan_inter_hyperplane_add_one hiX hne).symm
+  obtain ⟨H, hXH, hHY, hH⟩ :=
+    IntersectionPoset.exists_lt_le_ofDual_eq_inter_hyperplane h.le hiY hiX
+  have hYH : Y = H := ((h.eq_or_eq hXH.le hHY).resolve_left hXH.ne').symm
+  rw [hYH, hH]
+  exact (finrank_vectorSpan_inter_hyperplane_add_one hiX
+    (hH ▸ IntersectionPoset.nonempty H)).symm
 
 /-! ### Height is codimension -/
 
@@ -543,23 +533,28 @@ section FiniteIndices
 
 variable [Finite ι]
 
+omit [Finite ι] in
+/-- The codimension of a flat is the dimension of the span of the normals of any finite set of
+hyperplanes cutting out the flat. -/
+theorem IntersectionPoset.codim_eq_finrank_span_of_flat_eq {B : Finset ι} {X : A.IntersectionPoset}
+    (hB : A.flat B = ofDual X.val) : codim X = finrank K (span K (A.normal '' (B : Set ι))) := by
+  have h := finrank_vectorSpan_flat_add_finrank_span_normal (hB ▸ nonempty X)
+  have hX := codim_add_finrank X
+  rw [hB] at h
+  omega
+
 /-- Codimension is the dimension of the span of the normals of the containing hyperplanes. -/
 theorem IntersectionPoset.codim_eq_finrank_normalSpan (X : A.IntersectionPoset) :
     codim X = finrank K (A.normalSpan (ofDual X.val)) := by
-  have h := finrank_vectorSpan_add_finrank_normalSpan X
-  have h' := IntersectionPoset.codim_add_finrank X
-  omega
+  rw [normalSpan_def, codim_eq_finrank_span_of_flat_eq (flat_indicesContaining X)]
 
 omit [Finite ι] in
 /-- The codimension of a flat is at most the dimension of the span of all normals. -/
 theorem IntersectionPoset.codim_le_finrank_span_normal (X : A.IntersectionPoset) :
     codim X ≤ finrank K (span K (Set.range A.normal)) := by
   obtain ⟨B, hB⟩ := exists_flat_eq X
-  have h := finrank_vectorSpan_flat_add_finrank_span_normal (hB ▸ nonempty X)
-  have hX := codim_add_finrank X
-  have hle := Submodule.finrank_mono (span_mono (R := K) (image_subset_range A.normal B))
-  rw [hB] at h
-  omega
+  rw [codim_eq_finrank_span_of_flat_eq hB]
+  exact Submodule.finrank_mono (span_mono (image_subset_range A.normal B))
 
 omit [Finite ι] in
 /-- If a flat does not meet the hyperplane `H_i`, then `a i` is orthogonal to the direction of the
@@ -593,11 +588,7 @@ theorem IntersectionPoset.isMax_iff_codim_eq {X : A.IntersectionPoset} :
         dotProduct_eq_zero_of_inter_hyperplane_eq_empty (X := X) ?_ (hB ▸ hv)
       by_contra hne
       exact hmax.not_lt (lt_ofFlat_insert hB hi (Set.ne_empty_iff_nonempty.1 hne))
-    have h := finrank_vectorSpan_flat_add_finrank_span_normal hBne
-    have hX := codim_add_finrank X
-    have hle := Submodule.finrank_mono hspan
-    rw [hB] at h
-    omega
+    exact (Submodule.finrank_mono hspan).trans_eq (codim_eq_finrank_span_of_flat_eq hB).symm
   · refine (hXY.eq_of_not_lt fun hlt ↦ ?_).ge
     have h₁ := finrank_vectorSpan_lt_of_lt hlt
     have h₂ := codim_add_finrank X

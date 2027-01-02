@@ -264,6 +264,23 @@ This is not a `simp` lemma: `simp` would turn the right-hand side back into `X �
 theorem le_iff {X Y : A.IntersectionPoset} : X ≤ Y ↔ ofDual Y.val ⊆ ofDual X.val :=
   Iff.rfl
 
+/-- If a hyperplane contains a flat `Z ≥ X` but not `X`, its intersection with `X` is a flat `H`
+with `X < H ≤ Z`. -/
+theorem exists_lt_le_ofDual_eq_inter_hyperplane {X Z : A.IntersectionPoset} {i : ι} (hXZ : X ≤ Z)
+    (hZ : ofDual Z.val ⊆ A.hyperplane i) (hX : ¬ ofDual X.val ⊆ A.hyperplane i) :
+    ∃ H : A.IntersectionPoset, X < H ∧ H ≤ Z ∧ ofDual H.val = ofDual X.val ∩ A.hyperplane i := by
+  classical
+  obtain ⟨B, hB⟩ := exists_flat_eq X
+  have hsub : ofDual Z.val ⊆ ofDual X.val ∩ A.hyperplane i := Set.subset_inter (le_iff.1 hXZ) hZ
+  have hflat : A.flat (insert i B) = ofDual X.val ∩ A.hyperplane i := by
+    rw [flat_insert, hB, Set.inter_comm]
+  have hH : ofDual (ofFlat A (insert i B) (hflat ▸ (nonempty Z).mono hsub)).val =
+      ofDual X.val ∩ A.hyperplane i := by
+    rw [val_ofFlat, ofDual_toDual, hflat]
+  refine ⟨_, lt_of_le_not_ge (le_iff.2 ?_) fun h ↦ hX ?_, le_iff.2 (hsub.trans_eq hH.symm), hH⟩
+  · exact hH.trans_subset Set.inter_subset_left
+  · exact (le_iff.1 h).trans (hH.trans_subset Set.inter_subset_right)
+
 /-- One flat is below another in the intersection poset when it contains it. -/
 @[simp]
 theorem ofFlat_le_ofFlat {B C : Finset ι} (hB : (A.flat B).Nonempty) (hC : (A.flat C).Nonempty) :

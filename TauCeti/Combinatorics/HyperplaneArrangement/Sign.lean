@@ -13,19 +13,19 @@ import TauCeti.Order.Interval.Set.OrdConnected
 /-!
 # Signs of the Möbius function and the characteristic polynomial of an arrangement
 
-The closed intervals of the intersection poset of a hyperplane arrangement are geometric lattices
-graded by codimension, so by Rota's sign theorem the Möbius values `μ(X, Y)` with `X ≤ Y` are
-nonzero and alternate in sign with the codimension. Summing over the flats of a given codimension
-gives the signs of the coefficients of the characteristic polynomial `χ_A`. Let `n` be the
-dimension of the space and `r` the dimension of the span of the normals. Then the coefficient of
-`q^(n - k)` is nonzero of sign `(-1)^k` for `k ≤ r`, and the coefficients of the powers of `q` below
-`q^(n - r)` vanish.
+Let `A` be a hyperplane arrangement with a finite index type. The closed intervals of its
+intersection poset are geometric lattices graded by codimension, so by Rota's sign theorem the
+Möbius values `μ(X, Y)` with `X ≤ Y` are nonzero and alternate in sign with the codimension. Summing
+over the flats of a given codimension gives the signs of the coefficients of the characteristic
+polynomial `χ_A`. Let `n` be the dimension of the space and `r` the dimension of the span of the
+normals. Then the coefficient of `q^(n - k)` is nonzero of sign `(-1)^k` for `k ≤ r`, and the
+coefficients of the powers of `q` below `q^(n - r)` vanish.
 
 ## Main results
 
 * `TauCeti.Arrangement.neg_one_pow_mul_mu_pos`: `0 < (-1)^(codim Y - codim X) μ(X, Y)` for `X ≤ Y`.
-* `TauCeti.Arrangement.coeff_charPoly_card_sub`: the coefficient of `q^(n - k)` in `χ_A` is the sum
-  of the Möbius values of the flats of codimension `k`.
+* `TauCeti.Arrangement.coeff_charPoly_card_sub`: for `k ≤ n`, the coefficient of `q^(n - k)` in
+  `χ_A` is the sum of the Möbius values of the flats of codimension `k`.
 * `TauCeti.Arrangement.neg_one_pow_mul_coeff_charPoly_pos`: this coefficient has sign `(-1)^k` for
   `k ≤ r`.
 * `TauCeti.Arrangement.coeff_charPoly_eq_zero`: the coefficient of `q^m` vanishes for `m < n - r`.
@@ -48,8 +48,8 @@ open IntersectionPoset
 
 variable {K ι d : Type*} [Field K] [Finite ι] [Fintype d]
 
-/-- The Möbius function of the intersection poset is nonzero on every closed interval, and its sign
-alternates with the codimension. -/
+/-- The Möbius function of the intersection poset of a finite arrangement is nonzero on every closed
+interval, and its sign alternates with the codimension. -/
 theorem neg_one_pow_mul_mu_pos {A : Arrangement K ι d} [DecidableEq A.IntersectionPoset]
     {X Y : A.IntersectionPoset} (hXY : X ≤ Y) :
     0 < (-1) ^ (codim Y - codim X) * mu ℤ X Y := by
@@ -59,8 +59,8 @@ theorem neg_one_pow_mul_mu_pos {A : Arrangement K ι d} [DecidableEq A.Intersect
   rwa [mu_subtype, ← Set.OrdConnected.grade_coe, ← Set.OrdConnected.grade_coe, Set.Icc.coe_bot,
     Set.Icc.coe_top, grade_eq_codim, grade_eq_codim] at h
 
-/-- The Möbius value `μ(V, X)` from the whole space to a flat `X` of codimension `k` is nonzero of
-sign `(-1)^k`. -/
+/-- For a finite arrangement, the Möbius value `μ(V, X)` from the whole space to a flat `X` of
+codimension `k` is nonzero of sign `(-1)^k`. -/
 theorem neg_one_pow_codim_mul_mu_space_pos {A : Arrangement K ι d}
     [DecidableEq A.IntersectionPoset] (X : A.IntersectionPoset) :
     0 < (-1) ^ codim X * mu ℤ (space A) X := by
@@ -68,10 +68,10 @@ theorem neg_one_pow_codim_mul_mu_space_pos {A : Arrangement K ι d}
 
 variable (A : Arrangement K ι d)
 
-open Classical in
-/-- In a space of dimension `n`, the coefficient of `q^(n - k)` in the characteristic polynomial is
-the sum of the Möbius values `μ(V, X)` over the flats `X` of codimension `k`. -/
-theorem coeff_charPoly_card_sub {k : ℕ} (hk : k ≤ Fintype.card d) :
+/-- In a space of dimension `n`, for `k ≤ n`, the coefficient of `q^(n - k)` in the characteristic
+polynomial is the sum of the Möbius values `μ(V, X)` over the flats `X` of codimension `k`. -/
+theorem coeff_charPoly_card_sub [DecidableEq A.IntersectionPoset] {k : ℕ}
+    (hk : k ≤ Fintype.card d) :
     A.charPoly.coeff (Fintype.card d - k) =
       ∑ X : A.IntersectionPoset with codim X = k, mu ℤ (space A) X := by
   rw [charPoly_def, Polynomial.finsetSum_coeff, sum_filter]
