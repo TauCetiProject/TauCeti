@@ -137,8 +137,8 @@ theorem _root_.IsStarProjection.kroneckerTMul (R : Type*) {A B : Type*} [CommSem
 /-- A diagonal matrix is a star projection if and only if every diagonal entry is a star
 projection. -/
 @[simp]
-theorem isStarProjection_diagonal_iff [NonUnitalNonAssocSemiring R] [StarRing R] [DecidableEq m]
-    {d : m → R} : IsStarProjection (diagonal d) ↔ ∀ i, IsStarProjection (d i) := by
+theorem isStarProjection_diagonal_iff [NonUnitalNonAssocSemiring R] [StarAddMonoid R]
+    [DecidableEq m] {d : m → R} : IsStarProjection (diagonal d) ↔ ∀ i, IsStarProjection (d i) := by
   simp [isStarProjection_iff, IsIdempotentElem, IsSelfAdjoint, star_eq_conjTranspose,
     diagonal_conjTranspose, Pi.star_def, diagonal_mul_diagonal, diagonal_eq_diagonal_iff,
     forall_and]
@@ -146,8 +146,8 @@ theorem isStarProjection_diagonal_iff [NonUnitalNonAssocSemiring R] [StarRing R]
 /-- The matrix with single nonzero entry `p`, on the diagonal, is a star projection if and only if
 `p` is. -/
 @[simp]
-theorem isStarProjection_single_iff [NonUnitalNonAssocSemiring R] [StarRing R] [DecidableEq m]
-    {i : m} {p : R} : IsStarProjection (single i i p) ↔ IsStarProjection p := by
+theorem isStarProjection_single_iff [NonUnitalNonAssocSemiring R] [StarAddMonoid R]
+    [DecidableEq m] {i : m} {p : R} : IsStarProjection (single i i p) ↔ IsStarProjection p := by
   rw [← diagonal_single, isStarProjection_diagonal_iff]
   refine ⟨fun h ↦ by simpa using h i, fun h j ↦ ?_⟩
   rcases eq_or_ne j i with rfl | hj

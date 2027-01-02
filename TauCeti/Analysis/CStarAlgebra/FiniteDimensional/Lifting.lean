@@ -157,6 +157,13 @@ theorem exists_starAlgHom_map_eq_iff [∀ i, DecidableEq (n i)] [StarModule ℂ 
         simp [Algebra.algebraMap_eq_smul_one, hφ] },
       congrArg map (NonUnitalStarRingHom.ext fun _ ↦ rfl)⟩
 
+end Unital
+
+section Uniqueness
+
+variable {B : Type*} [Ring B] [StarRing B] [DistribMulAction ℂ B] [IsScalarTower ℂ B B]
+  [SMulCommClass ℂ B B] [Finite ι]
+
 /-- **Uniqueness.** Let `B` be unital with projection cancellation. Two `⋆`-homomorphisms
 `(∀ i, CStarMatrix (n i) (n i) ℂ) → B`, not necessarily unital, induce the same map on `K₀` exactly
 when they are conjugate by a unitary of `B`. -/
@@ -183,7 +190,7 @@ theorem map_eq_map_iff_exists_mem_unitary (h : HasProjectionCancellation B)
   · rintro ⟨u, hu, huφ⟩
     exact map_eq_map_of_mem_unitary hu huφ
 
-end Unital
+end Uniqueness
 
 end ProjectionKZero
 

@@ -118,11 +118,15 @@ theorem mul_inr {R A : Type*} [MulZeroClass R] [NonUnitalNonAssocSemiring A]
     [SMulWithZero R A] (x : Unitization R A) (a : A) : x * inr a = inr (x.fst • a + x.snd * a) :=
   Unitization.ext (by simp) (by simp)
 
+/-- An element of the unitization with scalar part `0` is the image of its `A`-part. -/
+theorem inr_snd_of_fst_eq_zero {R A : Type*} [Zero R] {w : Unitization R A} (h : w.fst = 0) :
+    (inr w.snd : Unitization R A) = w :=
+  Unitization.ext (by simp [h]) rfl
+
 /-- The range of `A → Unitization R A` is a left ideal. -/
-theorem mul_inr_mem_range {R A : Type*} [MulZeroClass R] [NonUnitalNonAssocSemiring A]
-    [SMulWithZero R A] (x : Unitization R A) (a : A) :
-    x * inr a ∈ Set.range (inr : A → Unitization R A) :=
-  ⟨_, (mul_inr x a).symm⟩
+theorem mul_inr_mem_range {R A : Type*} [MulZeroClass R] [Add A] [Mul A] [SMul R A]
+    (x : Unitization R A) (a : A) : x * inr a ∈ Set.range (inr : A → Unitization R A) :=
+  ⟨_, inr_snd_of_fst_eq_zero (by rw [fst_mul, fst_inr, mul_zero])⟩
 
 /-- A nonunital algebra `A` is a right ideal of its unitization: `a * x` lies in `A`, with value
 `x.fst • a + a * x.snd`. This mirrors `Unitization.mul_inr`; the name `Unitization.inr_mul` is
@@ -131,11 +135,6 @@ theorem inr_mul_eq_inr {R A : Type*} [MulZeroClass R] [NonUnitalNonAssocSemiring
     [SMulWithZero R A] (a : A) (x : Unitization R A) :
     (inr a : Unitization R A) * x = inr (x.fst • a + a * x.snd) :=
   Unitization.ext (by simp) (by simp)
-
-/-- An element of the unitization with scalar part `0` is the image of its `A`-part. -/
-theorem inr_snd_of_fst_eq_zero {R A : Type*} [Zero R] {w : Unitization R A} (h : w.fst = 0) :
-    (inr w.snd : Unitization R A) = w :=
-  Unitization.ext (by simp [h]) rfl
 
 /-- The inclusion of `A` into its unitization commutes with finite sums. -/
 @[simp, norm_cast]
