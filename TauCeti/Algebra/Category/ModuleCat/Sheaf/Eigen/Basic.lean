@@ -526,6 +526,7 @@ attribute [local instance high]
   CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingCat
 
 /-- On sections, the inclusion of the eigensheaf into `B` is `eigensheaf.coe`. -/
+-- Not `@[simp]`, for the reason given at `eigensheaf.coe_map`.
 theorem eigenSubmodule_ι_val_app {ι : A ⟶ B} {φ : B ⟶ B} {hφ : ι ≫ φ = ι} {T : C}
     {hT : IsTerminal T} {a : A.obj.obj (op T)} {U : Cᵒᵖ}
     (s : (eigensheaf ι φ hφ hT a).val.obj U) :

@@ -14,7 +14,6 @@ public import TauCeti.Topology.Sheaves.Pushforward.End
 
 import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
 import TauCeti.CategoryTheory.Sites.IsSheafForTrans
-import TauCeti.CategoryTheory.Sites.Preadditive
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Data.Int.Recursion
 import TauCeti.Topology.Sheaves.DisjointGluing

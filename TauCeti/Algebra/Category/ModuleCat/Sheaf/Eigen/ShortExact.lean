@@ -103,6 +103,9 @@ def scaledEnd (a : A.obj.obj (op T)) : restrictedUnit ι ⟶ restrictedUnit.{u} 
       exact h
 
 /-- On sections, `scaledEnd ι φ hφ hT a` is `s ↦ a * φ s`. -/
+-- Neither this nor `scaledEnd_sub_id_val_app` is `@[simp]`: the sections are a module over the ring
+-- `(ringCatSheaf A).obj.obj U`, which `simp` rewrites to `A.obj.obj U`, so the `simpNF` linter
+-- rejects the left-hand side.
 theorem scaledEnd_val_app (a : A.obj.obj (op T)) {U : Cᵒᵖ} (s : B.obj.obj U) :
     (scaledEnd ι φ hφ hT a).val.app U s =
       ι.hom.app U (A.obj.map (hT.from U.unop).op a) * φ.hom.app U s :=

@@ -51,6 +51,12 @@ def Presheaf.pushforwardEnd {F : X.Presheaf C} (Φ : F ⟶ (Presheaf.pushforward
   (Presheaf.pushforward C q).map Φ ≫ (Presheaf.Pushforward.comp φ q F).inv ≫
     (Presheaf.pushforwardEq (w.symm.trans (Category.id_comp q)) F).hom
 
+/-- `pushforwardEnd` as a composite. -/
+theorem Presheaf.pushforwardEnd_def {F : X.Presheaf C} (Φ : F ⟶ (Presheaf.pushforward C φ).obj F) :
+    pushforwardEnd w Φ = (Presheaf.pushforward C q).map Φ ≫ (Presheaf.Pushforward.comp φ q F).inv ≫
+      (Presheaf.pushforwardEq (w.symm.trans (Category.id_comp q)) F).hom :=
+  (rfl)
+
 /-- On sections over `U`, `pushforwardEnd` is `Φ` followed by the restriction from `φ⁻¹ (q⁻¹ U)` to
 `q⁻¹ U`. -/
 @[simp]
