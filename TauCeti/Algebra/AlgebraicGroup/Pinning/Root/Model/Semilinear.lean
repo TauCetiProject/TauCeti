@@ -12,14 +12,14 @@ import TauCeti.Algebra.MonoidAlgebra.CharEval.Lattice
 # Testing semilinear identities on a split maximal torus
 
 Let `k` be a domain with infinitely many units. A ring homomorphism between two `k`-algebras
-may act on coefficients by an automorphism of `k`. We test compatibility of regular functions
-with this change of scalars and a map between the character lattices of two split tori.
+may act on coefficients by an endomorphism with infinite image on units. We test compatibility
+of regular functions with this change of scalars and a map of character lattices.
 An identity on compatible `k`-points then holds on compatible points over all such algebras.
 -/
 
 public section
 
-open WithConv
+open WithConv MonoidAlgebra
 
 namespace TauCeti.SplitMaximalTorus.RootModel
 
@@ -38,58 +38,51 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 
 private abbrev CoordinateLattice (r : ℕ) := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)
 
-section
+-- Changing the coefficients and the values of the characters changes the evaluation by f.
+private theorem lift_mapRingHom_of_semilinear {G k k' R S : Type*} [Monoid G]
+    [CommSemiring k] [CommSemiring k'] [Semiring R] [Semiring S] [Algebra k R] [Algebra k' S]
+    (σ : k →+* k') (f : R →+* S) (hf : ∀ z : k, f (algebraMap k R z) = algebraMap k' S (σ z))
+    (χ : G →* R) (z : MonoidAlgebra k G) :
+    lift k' S G (f.toMonoidHom.comp χ) (mapRingHom G σ z) = f (lift k R G χ z) := by
+  induction z using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => rw [map_add, map_add, map_add, map_add, ha, hb]
+  | single g a =>
+    rw [mapRingHom_single, lift_single, lift_single, Algebra.smul_def, Algebra.smul_def,
+      map_mul, hf]
+    rfl
 
-variable [ConnectedSpace (PrimeSpectrum k)]
-  (M : T.RootModel B b) (M' : T'.RootModel B' b')
-  (e : X →ₗ[ℤ] X') (σ : k ≃+* k)
-
--- Pulling back along the map of lattices also pulls back coefficients by the inverse of σ.
-private noncomputable def transportCoordinates :
-    MonoidAlgebra k (CoordinateLattice.{u} r) →+* MonoidAlgebra k (CoordinateLattice.{u} r') :=
-  (M.torusHom M' e).hom.toAlgHom.toRingHom.comp
-    (MonoidAlgebra.mapRingHom (CoordinateLattice.{u} r) σ.symm.toRingHom)
-
-private theorem transportCoordinates_apply (z : MonoidAlgebra k (CoordinateLattice.{u} r)) :
-    M.transportCoordinates M' e σ z =
-      (M.torusHom M' e).hom
-        (MonoidAlgebra.mapRingHom (CoordinateLattice.{u} r) σ.symm.toRingHom z) :=
-  rfl
-
-private theorem eval_transportCoordinates
-    (f : R →+* S) (hf : ∀ z : k, f (algebraMap k R z) = algebraMap k S (σ z))
-    (t : Multiplicative X' →* Rˣ) (t' : Multiplicative X →* Sˣ)
+private theorem lift_torusHom_of_semilinear [ConnectedSpace (PrimeSpectrum k)]
+    (M : T.RootModel B b) (M' : T'.RootModel B' b') (e : X →ₗ[ℤ] X')
+    (f : R →+* S) (t : Multiplicative X' →* Rˣ) (t' : Multiplicative X →* Sˣ)
     (ht : ∀ i : X, (t' (.ofAdd i) : S) = f (t (.ofAdd (e i))))
+    (χ : CoordinateLattice.{u} r' →* R)
+    (hχ : lift k R _ χ = (M'.torusPointsMulEquiv t).ofConv)
     (z : MonoidAlgebra k (CoordinateLattice.{u} r)) :
-    f ((M'.torusPointsMulEquiv t).ofConv (M.transportCoordinates M' e σ z)) =
+    lift k S _ (f.toMonoidHom.comp χ) ((M.torusHom M' e).hom z) =
       (M.torusPointsMulEquiv t').ofConv z := by
-  let s := t.comp e.toAddMonoidHom.toMultiplicative
-  let α := MonoidAlgebra.mapRingHom (CoordinateLattice.{u} r) σ.symm.toRingHom
-  rw [transportCoordinates_apply, M.torusPointsMulEquiv_apply_hom_torusHom M' e t]
-  suffices h : (f.comp (M.torusPointsMulEquiv s).ofConv.toRingHom).comp α =
-      (M.torusPointsMulEquiv t').ofConv.toRingHom from DFunLike.congr_fun h z
-  apply MonoidAlgebra.ringHom_ext <;> intro v <;>
-    simp only [α, RingHom.comp_apply, MonoidAlgebra.mapRingHom_single, map_one,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, RingEquiv.coe_toRingHom]
-  · have scalar (x : k) :
-        algebraMap k (MonoidAlgebra k (CoordinateLattice.{u} r)) x =
-          MonoidAlgebra.single 1 x := by
-      rw [MonoidAlgebra.coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self_apply]
-    simp only [← scalar, AlgHom.commutes, hf, RingEquiv.apply_symm_apply]
-  · obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective v
-    rw [M.torusPointsMulEquiv_apply_single, M.torusPointsMulEquiv_apply_single, ht]
-    simp only [s, MonoidHom.comp_apply, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
-      toAdd_ofAdd, LinearMap.toAddMonoidHom_coe]
-
-end
+  let v := (Units.map f.toMonoidHom).comp t
+  have hv : lift k S _ (f.toMonoidHom.comp χ) = (M'.torusPointsMulEquiv v).ofConv := by
+    apply (lift k S _).symm.injective
+    rw [Equiv.symm_apply_apply]
+    refine MonoidHom.ext fun i ↦ ?_
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective i
+    rw [lift_symm_apply, M'.torusPointsMulEquiv_apply_single, MonoidHom.comp_apply,
+      ← MonoidAlgebra.lift_of (R := k) χ, hχ, of_apply, M'.torusPointsMulEquiv_apply_single]
+    rfl
+  have hv' : v.comp e.toAddMonoidHom.toMultiplicative = t' :=
+    MonoidHom.ext fun i ↦ Units.ext (ht i.toAdd).symm
+  rw [hv, M.torusPointsMulEquiv_apply_hom_torusHom M' e v, hv']
 
 variable [IsDomain k] (M : T.RootModel B b) (M' : T'.RootModel B' b')
-  (e : X →ₗ[ℤ] X') (σ : k ≃+* k)
+  (e : X →ₗ[ℤ] X') (σ : k →+* k)
 
 /-- It suffices to check compatibility with a change of scalars and characters
-between two split tori on points over the original domain, provided it has
-infinitely many units. The two character lattices may have different ranks. -/
-theorem torusPoints_apply_of_semilinear [Infinite kˣ] (x : H') (y : H)
+between two split tori on points over the original domain if the scalar map has
+infinite image on units. In particular the scalar map can be any injective endomorphism
+of a domain with infinitely many units. The character lattices may have different ranks. -/
+theorem torusPoints_apply_of_semilinear
+    (hσ : Set.Infinite (Set.range (Units.map σ.toMonoidHom))) (x : H') (y : H)
     (h : ∀ s : Multiplicative X' →* kˣ, ∃ s' : Multiplicative X →* kˣ,
       (∀ i : X, (s' (.ofAdd i) : k) = σ (s (.ofAdd (e i)))) ∧
       σ ((M'.torusPoints s).ofConv x) = (M.torusPoints s').ofConv y)
@@ -97,19 +90,19 @@ theorem torusPoints_apply_of_semilinear [Infinite kˣ] (x : H') (y : H)
     (t : Multiplicative X' →* Rˣ) (t' : Multiplicative X →* Sˣ)
     (ht : ∀ i : X, (t' (.ofAdd i) : S) = f (t (.ofAdd (e i)))) :
     f ((M'.torusPoints t).ofConv x) = (M.torusPoints t').ofConv y := by
-  have he : T'.coordinateMap.hom x = M.transportCoordinates M' e σ (T.coordinateMap.hom y) := by
-    apply MonoidAlgebra.eq_of_forall_algHom_apply_eq_of_projective
-      (X := ULift.{u} (Fin r') →₀ ℤ) (R := k) (A := k)
-    intro g
-    obtain ⟨s, hs⟩ := M'.torusPointsMulEquiv.surjective (toConv g)
-    have hg : (M'.torusPointsMulEquiv s).ofConv = g := congrArg ofConv hs
+  have he : mapRingHom _ σ (T'.coordinateMap.hom x) = (M.torusHom M' e).hom
+      (T.coordinateMap.hom y) := by
+    refine eq_of_forall_lift_comp_eq_of_projective (X := ULift.{u} (Fin r') →₀ ℤ)
+      σ.toMonoidHom hσ fun χ ↦ ?_
+    obtain ⟨s, hs⟩ := M'.torusPointsMulEquiv.surjective (toConv (lift k k _ χ))
+    have hχ : lift k k _ χ = (M'.torusPointsMulEquiv s).ofConv := congrArg ofConv hs.symm
     obtain ⟨s', ht', hxy⟩ := h s
-    rw [M'.torusPoints_apply, M.torusPoints_apply] at hxy
-    rw [← hg]
-    apply σ.injective
-    exact hxy.trans (M.eval_transportCoordinates M' e σ σ.toRingHom
-      (by simp) s s' ht' _).symm
-  rw [M'.torusPoints_apply, M.torusPoints_apply, he]
-  exact M.eval_transportCoordinates M' e σ f hf t t' ht _
+    rw [lift_mapRingHom_of_semilinear σ σ (by simp), hχ,
+      M.lift_torusHom_of_semilinear M' e σ s s' ht' χ hχ]
+    rwa [M'.torusPoints_apply, M.torusPoints_apply] at hxy
+  obtain ⟨χ, hχ⟩ := (lift k R _).surjective (M'.torusPointsMulEquiv t).ofConv
+  rw [M'.torusPoints_apply, M.torusPoints_apply, ← hχ,
+    ← lift_mapRingHom_of_semilinear σ f hf, he]
+  exact M.lift_torusHom_of_semilinear M' e f t t' ht χ hχ _
 
 end TauCeti.SplitMaximalTorus.RootModel

@@ -48,17 +48,34 @@ theorem exists_charOfPoint_eq_of_linearIndependent {R A M ι : Type*} [CommSemir
   obtain ⟨ψ, hψ⟩ := hv.exists_monoidHom_apply_eq c
   exact ⟨toConv (point ψ), fun i ↦ by rw [ofConv_toConv, charOfPoint_point, hψ]⟩
 
-/-- **The points of a split torus separate characters.** Let `K` be a domain with infinitely many
-units, for instance an infinite field, and let `M` be projective over `ℤ`. A character `α` in `M`
-which is trivial on all homomorphisms `M → Kˣ`, the `K`-points of `D(M)`, is trivial. -/
-theorem eq_one_of_forall_monoidHom_units_apply_eq_one {K M : Type*} [CommRing K] [IsDomain K]
-    [Infinite Kˣ] [CommGroup M] [Module.Projective ℤ (Additive M)] {α : M}
-    (h : ∀ χ : M →* Kˣ, χ α = 1) : α = 1 := by
+/-- If a family of units in a domain is the image of a group homomorphism with
+infinite range, then points with values in this family separate torus characters. -/
+theorem eq_one_of_forall_monoidHom_apply_map_eq_one {K M U : Type*}
+    [CommRing K] [NoZeroDivisors K] [CommGroup M] [Module.Projective ℤ (Additive M)]
+    [Group U] (σ : U →* Kˣ) (hσ : Set.Infinite (Set.range σ)) {α : M}
+    (h : ∀ χ : M →* U, σ (χ α) = 1) : α = 1 := by
+  have : Nontrivial K := by
+    obtain ⟨a, _, b, _, hab⟩ := hσ.nontrivial
+    exact ⟨a, b, Units.val_injective.ne hab⟩
   apply Additive.ofMul.injective
   apply Module.eval_apply_injective ℤ
   refine LinearMap.ext fun f ↦ ?_
-  refine Units.val_zpow_injective_of_infinite K (funext fun u ↦ ?_)
-  have := h ((zpowersHom Kˣ u).comp f.toAddMonoidHom.toMultiplicativeRight)
-  simpa using this
+  suffices (LaurentPolynomial.T (f (.ofMul α)) : LaurentPolynomial K) =
+      LaurentPolynomial.T (f (.ofMul (1 : M))) from
+    AddMonoidAlgebra.single_left_injective one_ne_zero this
+  apply RingHom.laurent_eval₂_family_injective (RingHom.id K) Function.injective_id σ hσ
+  refine funext fun u ↦ ?_
+  have hu := h ((zpowersHom U u).comp f.toAddMonoidHom.toMultiplicativeRight)
+  simpa [LaurentPolynomial.eval₂_T] using congrArg Units.val hu
+
+/-- **The points of a split torus separate characters.** Let `K` be a domain with infinitely many
+units, for instance an infinite field, and let `M` be projective over `ℤ`. A character `α` in `M`
+which is trivial on all homomorphisms `M → Kˣ`, the `K`-points of `D(M)`, is trivial. -/
+theorem eq_one_of_forall_monoidHom_units_apply_eq_one {K M : Type*} [CommRing K]
+    [NoZeroDivisors K] [Infinite Kˣ] [CommGroup M] [Module.Projective ℤ (Additive M)]
+    {α : M}
+    (h : ∀ χ : M →* Kˣ, χ α = 1) : α = 1 :=
+  eq_one_of_forall_monoidHom_apply_map_eq_one (MonoidHom.id Kˣ)
+    (Set.infinite_range_of_injective Function.injective_id) h
 
 end TauCeti.DiagonalizableGroup

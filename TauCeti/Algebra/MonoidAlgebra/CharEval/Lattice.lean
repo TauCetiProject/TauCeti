@@ -20,19 +20,27 @@ distinguishes elements of the group algebra, including in positive characteristi
 
 public section
 
-/-- A regular function on a split torus is determined by its points over any
-faithful algebra that is a domain with infinitely many units. The lattice can
-have arbitrary rank. -/
-theorem MonoidAlgebra.eq_of_forall_algHom_apply_eq_of_projective
-    {R A X : Type*} [CommSemiring R] [CommRing A] [IsDomain A] [Infinite Aˣ]
-    [Algebra R A] [FaithfulSMul R A] [AddCommGroup X] [Module.Projective ℤ X]
+/-- A regular function on a split torus is determined by evaluating at the
+images of monoid-valued characters, provided that the units have infinite image
+in the domain of values. -/
+theorem MonoidAlgebra.eq_of_forall_lift_comp_eq_of_projective
+    {R A K X : Type*} [CommSemiring R] [CommRing A] [IsDomain A] [Algebra R A]
+    [FaithfulSMul R A] [CommMonoid K]
+    [AddCommGroup X] [Module.Projective ℤ X] (σ : K →* A)
+    (hσ : Set.Infinite (Set.range (Units.map σ)))
     {a b : MonoidAlgebra R (Multiplicative X)}
-    (h : ∀ φ : MonoidAlgebra R (Multiplicative X) →ₐ[R] A, φ a = φ b) : a = b := by
-  refine MonoidAlgebra.eq_of_forall_algHom_apply_eq (A := A) (fun x y hxy ↦ ?_) h
-  have : Module.Projective ℤ (Additive (Multiplicative X)) :=
-    .of_equiv' (AddEquiv.additiveMultiplicative X).symm.toIntLinearEquiv
-  refine div_eq_one.mp
-    (TauCeti.DiagonalizableGroup.eq_one_of_forall_monoidHom_units_apply_eq_one (K := A)
-      fun χ ↦ ?_)
-  rw [map_div, div_eq_one]
-  exact Units.ext (hxy ((Units.coeHom A).comp χ))
+    (h : ∀ χ : Multiplicative X →* K,
+      lift R A _ (σ.comp χ) a = lift R A _ (σ.comp χ) b) : a = b := by
+  let P : Multiplicative X →* (Multiplicative X →* K) →* A :=
+    (MonoidHom.compHom σ).comp MonoidHom.eval
+  refine eq_of_forall_lift_mul_flip_eq (P := P) (r := 1) (by simp)
+    (Function.Injective.injOn fun x y hxy ↦ ?_) fun χ ↦ ?_
+  · have : Module.Projective ℤ (Additive (Multiplicative X)) :=
+      .of_equiv' (AddEquiv.additiveMultiplicative X).symm.toIntLinearEquiv
+    refine div_eq_one.mp
+      (TauCeti.DiagonalizableGroup.eq_one_of_forall_monoidHom_apply_map_eq_one
+        (Units.map σ) hσ fun ψ ↦ ?_)
+    rw [map_div, map_div, div_eq_one]
+    exact Units.ext (DFunLike.congr_fun hxy ((Units.coeHom K).comp ψ))
+  · rw [one_mul]
+    exact h χ
