@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearMap
 public import TauCeti.Topology.Algebra.Module.Submodule
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -22,7 +23,9 @@ No norm, separation, or completeness assumptions are needed.
 
 Likewise, a continuous semilinear map sending a generating set into a closed submodule sends the
 closure of its span there (`Continuous.apply_mem_of_mem_topologicalClosure_span`), hence everything
-there when the span is dense (`Continuous.apply_mem_of_dense_span`), and finite
+there when the span is dense (`Continuous.apply_mem_of_dense_span`). For a bilinear map continuous
+in each variable, the same holds for pairs from the closures of two spans
+(`LinearMap.apply_apply_mem_of_mem_topologicalClosure_span`). Finite
 linear combinations of a densely spanning family with coefficients from a dense-range scalar map
 are dense (`DenseRange.finset_sum_smul`). Over a separable scalar ring, a module containing a
 countable densely spanning family is separable (`TopologicalSpace.SeparableSpace.of_dense_span`),
@@ -85,6 +88,19 @@ theorem Continuous.apply_mem_of_dense_span {R S M N F : Type*} [Semiring R] [Sem
   -- `f ⁻¹' p` is a closed submodule containing `s`, so it contains the closure of the span.
   (hp.preimage hfc).closure_subset_iff.2
     (Submodule.span_le (p := p.comap (LinearMap.ofClass f)) |>.2 hsp) (hs x)
+
+/-- If a bilinear map `f`, continuous in each variable, sends `s × t` into a closed submodule `p`,
+then it sends `(span R s).topologicalClosure × (span R t).topologicalClosure` into `p`. -/
+theorem LinearMap.apply_apply_mem_of_mem_topologicalClosure_span {R M N P : Type*}
+    [CommSemiring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M] [ContinuousAdd M]
+    [ContinuousConstSMul R M] [AddCommMonoid N] [Module R N] [TopologicalSpace N] [ContinuousAdd N]
+    [ContinuousConstSMul R N] [AddCommMonoid P] [Module R P] [TopologicalSpace P]
+    (f : M →ₗ[R] N →ₗ[R] P) (hf : ∀ x, Continuous (f x)) (hf' : ∀ y, Continuous (f.flip y))
+    {s : Set M} {t : Set N} {p : Submodule R P} (hp : IsClosed (p : Set P))
+    (h : ∀ x ∈ s, ∀ y ∈ t, f x y ∈ p) {x : M} (hx : x ∈ (Submodule.span R s).topologicalClosure)
+    {y : N} (hy : y ∈ (Submodule.span R t).topologicalClosure) : f x y ∈ p :=
+  (hf x).apply_mem_of_mem_topologicalClosure_span hp
+    (fun y hy ↦ (hf' y).apply_mem_of_mem_topologicalClosure_span hp (fun x hx ↦ h x hx y hy) hx) hy
 
 /-- The image of a densely spanning family under a continuous linear map with dense range has
 dense span. For instance, the image of a densely spanning family in a quotient module `M ⧸ p`
