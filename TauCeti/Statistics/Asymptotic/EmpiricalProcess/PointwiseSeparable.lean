@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import TauCeti.Statistics.Samples.EmpiricalMean
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.IndicatorConstPointwise
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Topology.Order.IsLUB
@@ -42,6 +44,13 @@ integrals. The same holds for values in any conditionally complete linear order 
   separability passes to classes built from the members by operations preserving pointwise limits,
   such as composing with continuous maps (a loss applied to a score) and reparametrizing the
   points.
+* `TauCeti.IsPointwiseSeparable.empiricalMean_sub_integral`: the deviations `P_n f_t - P f_t` of a
+  pointwise separable class with an integrable envelope form a pointwise separable class on the
+  samples.
+* `TauCeti.IsPointwiseSeparable.measurable_iSup_empiricalMean_sub_empiricalMean` and
+  `TauCeti.IsPointwiseSeparable.measurable_iSup_empiricalMean_sub_integral`: measurability of
+  the supremum of differences between empirical means on two samples, or between empirical
+  means and population means under an integrable envelope.
 * `TauCeti.isPointwiseSeparable_of_countable`: every class indexed by a countable type is
   pointwise separable.
 * `TauCeti.isPointwiseSeparable_of_continuous`: a class indexed by a separable Fréchet–Urysohn
@@ -103,6 +112,18 @@ theorem IsPointwiseSeparable.comp {Z W : Type*} [TopologicalSpace W] {f : T → 
     IsPointwiseSeparable fun t z ↦ g z (f t (φ z)) :=
   hf.of_forall_tendsto fun _ _ hst z ↦ ((hg z).tendsto _).comp (hst (φ z))
 
+open MeasureTheory in
+/-- For a pointwise separable class of `P`-a.e. strongly measurable functions with a `P`-integrable
+envelope, the deviations `z ↦ P_n f_t (z) - ∫ f t ∂P` of the empirical means from the means form a
+pointwise separable class of functions of the sample. -/
+theorem IsPointwiseSeparable.empiricalMean_sub_integral {n : ℕ} [MeasurableSpace X] {f : T → X → ℝ}
+    (hsep : IsPointwiseSeparable f) {P : Measure X} (hf : ∀ t, AEStronglyMeasurable (f t) P)
+    {F : X → ℝ} (hF : Integrable F P) (hfF : ∀ t, ∀ᵐ w ∂P, |f t w| ≤ F w) :
+    IsPointwiseSeparable fun t (z : Fin n → X) ↦ empiricalMean (f t) z - ∫ w, f t w ∂P :=
+  hsep.of_forall_tendsto fun s _ h z ↦ (tendsto_empiricalMean fun i ↦ h (z i)).sub
+    (tendsto_integral_of_dominated_convergence F (fun j ↦ hf (s j)) hF
+      (fun j ↦ by simpa only [Real.norm_eq_abs] using hfF (s j)) (ae_of_all _ h))
+
 /-- Every class indexed by a countable type is pointwise separable. -/
 theorem isPointwiseSeparable_of_countable [Countable T] (f : T → X → Y) :
     IsPointwiseSeparable f :=
@@ -150,6 +171,31 @@ theorem IsPointwiseSeparable.measurable_iSup [MeasurableSpace X] [OrderTopology 
   exact Measurable.iSup fun t ↦ hm t
 
 end iSup
+
+/-- For a pointwise separable class of measurable functions, the supremum of differences of
+empirical means on two samples is measurable in the pair of samples. -/
+theorem IsPointwiseSeparable.measurable_iSup_empiricalMean_sub_empiricalMean {n m : ℕ}
+    [MeasurableSpace X] {f : T → X → ℝ} (hsep : IsPointwiseSeparable f)
+    (hf : ∀ t, Measurable (f t)) :
+    Measurable fun q : (Fin n → X) × (Fin m → X) ↦
+      ⨆ t, (empiricalMean (f t) q.1 - empiricalMean (f t) q.2) := by
+  have hsep' : IsPointwiseSeparable fun t (q : (Fin n → X) × (Fin m → X)) ↦
+      empiricalMean (f t) q.1 - empiricalMean (f t) q.2 :=
+    hsep.of_forall_tendsto fun _ _ h q ↦
+      (tendsto_empiricalMean fun i ↦ h (q.1 i)).sub (tendsto_empiricalMean fun i ↦ h (q.2 i))
+  exact hsep'.measurable_iSup fun t ↦ ((measurable_empiricalMean (hf t)).comp measurable_fst).sub
+    ((measurable_empiricalMean (hf t)).comp measurable_snd)
+
+open MeasureTheory in
+/-- For a pointwise separable class of measurable functions with an integrable envelope, the
+supremum of deviations of empirical means from population means is measurable in the sample. -/
+theorem IsPointwiseSeparable.measurable_iSup_empiricalMean_sub_integral {n : ℕ}
+    [MeasurableSpace X] {f : T → X → ℝ} (hsep : IsPointwiseSeparable f) {P : Measure X}
+    (hf : ∀ t, Measurable (f t)) {F : X → ℝ} (hF : Integrable F P)
+    (hfF : ∀ t, ∀ᵐ w ∂P, |f t w| ≤ F w) :
+    Measurable fun z : Fin n → X ↦ ⨆ t, (empiricalMean (f t) z - ∫ w, f t w ∂P) :=
+  (hsep.empiricalMean_sub_integral (fun t ↦ (hf t).aestronglyMeasurable) hF hfF).measurable_iSup
+    fun t ↦ (measurable_empiricalMean (hf t)).sub_const _
 
 /-- The half-line indicators `1_{(-∞, t]}`, `t ∈ ℝ`, are pointwise separable: the indicator at `t`
 is the pointwise limit of the indicators at rationals decreasing to `t`. -/
