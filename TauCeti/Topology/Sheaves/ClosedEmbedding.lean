@@ -14,7 +14,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.Topology.Sheaves.Abelian
-public import Mathlib.Topology.Sheaves.Functors
+public import TauCeti.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Stalks
 
 /-!
@@ -43,10 +43,6 @@ universe u
 noncomputable section
 
 variable {X Y : TopCat.{u}} (f : X ⟶ Y)
-
-/-- Direct image of abelian sheaves is additive. -/
-instance additive_pushforward : (TopCat.Sheaf.pushforward AddCommGrpCat.{u} f).Additive :=
-  Functor.additive_of_preserves_binary_products _
 
 /-- The stalk of a pushed-forward abelian sheaf vanishes outside the closure of the image. -/
 theorem isZero_stalk_pushforward_of_notMem_closure_range

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 
 /-!
@@ -26,6 +28,8 @@ and smooth sections of `V`. For the trivial bundle, smooth zero-forms with value
   smooth sections.
 * `TauCeti.SmoothForm.ofFunctionEquiv`: the linear equivalence between smooth functions and smooth
   zero-forms with fixed coefficients.
+* `TauCeti.SmoothForm.mpullback_ofFunction`: the pullback of the zero-form of a function is the
+  zero-form of the composite.
 * `TauCeti.mextDerivₗ_zero_eq_zero_iff`: the exterior derivative of a smooth zero-form vanishes
   exactly when its function is locally constant.
 * `TauCeti.mextDerivₗ_ofFunction_const`: the differential of a constant function vanishes.
@@ -147,6 +151,28 @@ theorem ofFunctionEquiv_symm_ofFunction (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) :
 theorem ofFunction_ofFunctionEquiv_symm (φ : SmoothForm I M F 0) :
     ofFunction (ofFunctionEquiv.symm φ) = φ := by
   rw [← ofFunctionEquiv_apply, LinearEquiv.apply_symm_apply]
+
+section Pullback
+
+variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' 1 M']
+
+/-- The pullback of the smooth `0`-form of a function `g` along `f` is the `0`-form of `g ∘ f`. -/
+@[simp]
+theorem mpullback_ofFunction (f : C^∞⟮I, M; I', M'⟯) (g : C^∞⟮I', M'; 𝓘(ℝ, F), F⟯) :
+    mpullback f f.contMDiff (ofFunction g) = ofFunction (g.comp f) :=
+  Subtype.ext <| by
+    rw [coe_mpullback, coe_ofFunction, coe_ofFunction, TauCeti.mpullback_ofFunction,
+      ContMDiffMap.coe_comp]
+
+/-- The pullback of the constant `0`-form `c` is the constant `0`-form `c`. -/
+@[simp]
+theorem mpullback_ofFunction_const (f : M → M') (hf : ContMDiff I I' ∞ f) (c : F) :
+    mpullback f hf (ofFunction (ContMDiffMap.const c)) = ofFunction (ContMDiffMap.const c) :=
+  -- The bundled map `⟨f, hf⟩` is `f` as a function, by definition (`ContMDiffMap.coeFn_mk`).
+  (mpullback_ofFunction ⟨f, hf⟩ _).trans (congrArg _ (ContMDiffMap.const_comp c ⟨f, hf⟩))
+
+end Pullback
 
 end SmoothForm
 
