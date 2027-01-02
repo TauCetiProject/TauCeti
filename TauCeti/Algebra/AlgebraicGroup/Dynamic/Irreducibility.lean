@@ -23,6 +23,7 @@ Here "proper" refers to the closed subgroup scheme `P(λ)`: it is equal to `G` w
 ideal is zero. If `k` is a field and the rational points of `G` are schematically dense, then it is
 enough to look at rational points: `Γ` is irreducible exactly when each `P(λ)(k)` that contains `Γ`
 is `G(k)`. This applies when `k` is algebraically closed and `G` is reduced and of finite type.
+Over a field, each Zariski dense subgroup of `G(k)` is irreducible.
 
 The conjugacy results follow the model of `Subgroup.IsGCompletelyReducible.map_conj` and
 `Subgroup.isGCompletelyReducible_map_conj_iff` for complete reducibility.
@@ -34,6 +35,8 @@ The conjugacy results follow the model of `Subgroup.IsGCompletelyReducible.map_c
 ## Main results
 
 * `Subgroup.isGIrreducible_map_conj_iff`: invariance under conjugation.
+* `Subgroup.isGIrreducible_of_vanishingIdeal_eq_bot`: over a field, a Zariski dense subgroup is
+  irreducible.
 * `Subgroup.isGIrreducible_iff_forall_parabolic_eq_top_of_vanishingIdeal_eq_bot`: the criterion on
   rational points, when they are schematically dense.
 * `Subgroup.isGIrreducible_iff_forall_parabolic_eq_top`: the criterion for a reduced group of finite
@@ -102,6 +105,13 @@ section Field
 
 variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
 
+/-- **Zariski dense subgroups are irreducible.** Let `G` be an affine group over a field. If the
+vanishing ideal of a subgroup `Γ` of `G(k)` is zero, then `Γ` is irreducible. -/
+theorem isGIrreducible_of_vanishingIdeal_eq_bot {Γ : Subgroup (WithConv (H →ₐ[k] k))}
+    (hΓ : HopfIdeal.vanishingIdeal Γ = ⊥) : IsGIrreducible Γ :=
+  fun _ hl ↦ HopfIdeal.eq_bot_of_le_quotientPointsSubgroup hΓ
+    (by rwa [quotientPointsSubgroup_parabolicDefiningHopfIdeal])
+
 /-- **The criterion on rational points.** Let `G` be an affine group over a field whose rational
 points are schematically dense. Then `Γ` is irreducible exactly when each `P(λ)(k)` that contains
 `Γ` is `G(k)`. -/
@@ -109,18 +119,10 @@ theorem isGIrreducible_iff_forall_parabolic_eq_top_of_vanishingIdeal_eq_bot
     (hdense : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
     {Γ : Subgroup (WithConv (H →ₐ[k] k))} :
     IsGIrreducible Γ ↔ ∀ l : H →ₐc[k] LaurentPolynomial k, Γ ≤ parabolic k l →
-      parabolic k l = ⊤ := by
-  refine forall₂_congr fun l _ ↦
-    ⟨fun h ↦ l.parabolic_eq_top_of_parabolicDefiningHopfIdeal_eq_bot h k, fun h ↦ ?_⟩
-  apply HopfIdeal.eq_bot_of_le_quotientPointsSubgroup hdense
-  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal, h]
-
-/-- The group of all rational points is irreducible if these points are schematically dense. -/
-theorem isGIrreducible_top_of_vanishingIdeal_eq_bot
-    (hdense : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥) :
-    IsGIrreducible (⊤ : Subgroup (WithConv (H →ₐ[k] k))) :=
-  (isGIrreducible_iff_forall_parabolic_eq_top_of_vanishingIdeal_eq_bot hdense).mpr
-    fun _ ↦ top_le_iff.mp
+      parabolic k l = ⊤ :=
+  forall₂_congr fun l _ ↦
+    ⟨fun h ↦ l.parabolic_eq_top_of_parabolicDefiningHopfIdeal_eq_bot h k,
+      fun h ↦ isGIrreducible_of_vanishingIdeal_eq_bot hdense l h.ge⟩
 
 /-- The criterion on rational points for a reduced affine group of finite type over an
 algebraically closed field: `Γ` is irreducible exactly when each `P(λ)(k)` that contains `Γ` is
@@ -136,7 +138,7 @@ closed field is irreducible. -/
 @[simp]
 theorem isGIrreducible_top [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H] :
     IsGIrreducible (⊤ : Subgroup (WithConv (H →ₐ[k] k))) :=
-  isGIrreducible_top_of_vanishingIdeal_eq_bot HopfIdeal.vanishingIdeal_top
+  isGIrreducible_of_vanishingIdeal_eq_bot HopfIdeal.vanishingIdeal_top
 
 end Field
 

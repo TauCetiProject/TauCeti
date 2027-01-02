@@ -111,7 +111,7 @@ theorem exists_isIotaPure (hI : I.IsNormal)
     ∃ β, ∀ μ, (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue μ →
       IsIotaPure ι q β μ :=
   have : CharZero k := ι.charZero
-  exists_isIotaPure_of_forall_le_parabolic_imp_eq_bot ι q
+  exists_isIotaPure_of_isGIrreducible ι q
     (Subgroup.isGIrreducible_iff.mpr fun _ ↦
       h.parabolicDefiningHopfIdeal_eq_bot_of_le_parabolic hI hΓ) hV hγ M
 
@@ -189,7 +189,7 @@ theorem exists_isPure [FiniteDimensional k V] (hq : 1 < q) (hI : I.IsNormal)
     [IsSimpleOrder (Subcomodule k H M)] :
     ∃ n, IsPure q n (Comodule.basePointsRepresentation (R := k) (H := H) M γ) :=
   have : CharZero k := algebraRat.charZero k
-  exists_isPure_of_forall_le_parabolic_imp_eq_bot hq
+  exists_isPure_of_isGIrreducible hq
     (Subgroup.isGIrreducible_iff.mpr fun _ ↦
       h.parabolicDefiningHopfIdeal_eq_bot_of_le_parabolic hI hΓ) hV hF ha₀ hb₀ hγ hΓF M
 
