@@ -11,7 +11,6 @@ public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 import TauCeti.Order.Interval.Finite
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.SecondMoment
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.Martingale

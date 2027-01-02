@@ -8,11 +8,12 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integral
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Probability.Process.SimpleProcess.Density
 import TauCeti.Probability.Process.SimpleProcess.L2Bound
 
 /-!
@@ -23,8 +24,10 @@ and let `N = ∫ B(V, dM)` be the stochastic integral `B.stochIntegral V M 𝓕 
 bilinear map `B` with values in a Hilbert space. Let `ν` be a measure on `ι × Ω` which dominates the
 masses `E[1_A ‖M v - M u‖²]` on the predictable rectangles `(u, v] × A`. This file bounds the second
 moments of the increments and of the values of `N` by integrals of `‖V‖²` for `ν`, with equality if
-`ν` gives exactly these masses and `B` is isometric. The hypotheses on `M` and on `ν` concern only
-the time interval in the estimate, and `M` need not be bounded in `L²`.
+`ν` gives exactly these masses and `B` is isometric. The martingale property and the right-continuity
+of the paths of `M` are assumed at all times, while the conditions on `ν`, and the square
+integrability of the increment of `M` in the isometries, concern only the time interval in the
+estimate. `M` need not be bounded in `L²`.
 
 The estimates are the limits of those for simple processes in
 `TauCeti.Probability.Process.SimpleProcess.L2Bound`.
@@ -33,11 +36,12 @@ The estimates are the limits of those for simple processes in
 
 * `MeasureTheory.Martingale.setLIntegral_eNorm_stochIntegral_sub_sq_le`,
   `setLIntegral_eNorm_stochIntegral_sub_sq_eq`: the bound, and the isometry, for the increments of
-  `∫ B(V, dM)` over `(s, t]`, on an event `C` known at time `s`. The bound holds for every `V`. The
-  isometry assumes that `M t - M s` is square integrable on `C` and that `V` is `M`-integrable and
-  square integrable for `ν` on `(s, t] × C`.
+  `∫ B(V, dM)` over `(s, t]`, on an event `C` known at time `s`. The bound assumes
+  `ν ((s, t] × C) < ∞` and holds for every `V`. The isometry assumes that `M t - M s` is square
+  integrable on `C` and that `V` is `M`-integrable and square integrable for `ν` on `(s, t] × C`.
 * `MeasureTheory.Martingale.lintegral_eNorm_stochIntegral_sq_le`,
-  `lintegral_eNorm_stochIntegral_sq_eq`: the same for the value at a time `t`.
+  `lintegral_eNorm_stochIntegral_sq_eq`: the same for the value at a time `t`, that is with `s = ⊥`
+  and `C = Ω`.
 
 When `F` is a Hilbert space and `M` is square integrable, the usual choice for `ν` is the Doléans
 measure of a nondecreasing right-continuous process `A` such that `‖M‖² - A` is a martingale, such
@@ -98,15 +102,11 @@ private theorem exists_seq_simpleProcess_tendsto_eLpNorm (hM : Martingale M 𝓕
     refine ae_restrict_of_ae ((hW.ae_tendsto_stochIntegral (fun u ↦
       (hM.stronglyMeasurable u).aestronglyMeasurable.mono (𝓕.le u)) hM_rc).mono fun ω h ↦ ?_)
     exact (h t).sub (h s)
-  have hX (n : ℕ) : AEStronglyMeasurable (X n) (P.restrict C) :=
-    aestronglyMeasurable_of_eLpNorm_lt_top <|
-      (h_simple (W n)).trans_lt (ENNReal.mul_lt_top (by simp) ((W n).memLp 2 μ).eLpNorm_lt_top)
-  have hY := aestronglyMeasurable_of_tendsto_ae _ hX hXY
+  have h_err' : Tendsto (fun n ↦ ‖B‖ₑ * eLpNorm (uncurry ⇑(W n) - uncurry V) 2 μ) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul h_err (.inr (eNorm_ne_top (x := B)))
   -- Fatou's lemma, and the bound for the differences `W n - W m`
   have h_le (n : ℕ) : eLpNorm (X n - Y) 2 (P.restrict C) ≤
       ‖B‖ₑ * eLpNorm (uncurry ⇑(W n) - uncurry V) 2 μ := by
-    have h_Fatou := Lp.eLpNorm_lim_le_liminf_eLpNorm (p := 2) (fun m ↦ (hX n).sub (hX m)) _
-      ((hX n).sub hY) (hXY.mono fun ω h ↦ tendsto_const_nhds.sub h)
     have h_diff (m : ℕ) : eLpNorm (X n - X m) 2 (P.restrict C) ≤
         ‖B‖ₑ * (eLpNorm (uncurry ⇑(W n) - uncurry V) 2 μ +
           eLpNorm (uncurry ⇑(W m) - uncurry V) 2 μ) := by
@@ -119,14 +119,12 @@ private theorem exists_seq_simpleProcess_tendsto_eLpNorm (hM : Martingale M 𝓕
       rw [SimpleProcess.coe_sub, Function.uncurry_sub,
         ← sub_add_sub_cancel (uncurry ⇑(W n)) (uncurry V)]
       exact eLpNorm_add_le one_le_two
-    have h_bound := ENNReal.Tendsto.const_mul (a := ‖B‖ₑ)
-      (h_err.const_add (eLpNorm (uncurry ⇑(W n) - uncurry V) 2 μ)) (.inr eNorm_ne_top)
-    rw [add_zero] at h_bound
-    exact h_Fatou.trans ((liminf_le_liminf (.of_forall h_diff)).trans h_bound.liminf_eq.le)
-  have h_sub : Tendsto (fun n ↦ eLpNorm (Y - X n) 2 (P.restrict C)) atTop (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ ↦ zero_le)
+    exact eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add (Φ := fun m ↦ X n - X m)
+      (hXY.mono fun _ h ↦ tendsto_const_nhds.sub h) h_err'
+      (Eventually.of_forall fun m ↦ (h_diff m).trans_eq (mul_add _ _ _)).frequently
+  have h_sub : Tendsto (fun n ↦ eLpNorm (Y - X n) 2 (P.restrict C)) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h_err' (fun _ ↦ zero_le)
       fun n ↦ (eLpNorm_sub_comm _ _ _ _).trans_le (h_le n)
-    simpa using ENNReal.Tendsto.const_mul h_err (.inr (eNorm_ne_top (x := B)))
   simpa only [sub_zero] using tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0) h_sub
 
 /-- **The bound for the increments.** Let `M` be a martingale with almost surely right-continuous
