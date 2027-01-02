@@ -93,6 +93,18 @@ The `quality-pass` review angle checks it.
   `{cite "key"}[text]`, and tables go in a `table` code block. Read
   [docs/verso-docstrings.md](docs/verso-docstrings.md) before converting a module: it lists the
   remaining rules and the mistakes that compile but render wrongly.
+- Import privately by default. For an import you add, write `import X`, and `public import X` only
+  when the file's public part uses `X`: a statement or signature (`variable` lines, structure
+  fields and the instances a statement needs included), or an exposed body. The body of an
+  `abbrev`, or of an `instance` of a class that is not a `Prop`, is exposed unless marked
+  `@[no_expose]`; the body of a `def` is exposed when it, or the section around it, is marked
+  `@[expose]`. Proofs, unexposed bodies and `private` declarations can use a plain import. Lean
+  reports an error when a plain import is not enough, but for a type used in a `variable` line
+  the message can be just "declaration uses `sorry`".
+  A plain import does not pass `X` on, so a change to `X` does not by itself rebuild the files
+  that reach `X` only through that import. For the same reason, import `X` yourself when you
+  reach it only through other files' plain imports, but not when a `public import` already
+  brings it. Leave existing imports as they are unless the PR is about them.
 - One topic per PR. Ship a prerequisite refactor as its own PR.
 - Stacked PRs are prohibited, including drafts and PRs labelled keep/hold/human.
   Wait for each prerequisite to land on main before opening its dependent PR;
