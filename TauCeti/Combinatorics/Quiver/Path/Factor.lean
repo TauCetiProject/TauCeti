@@ -8,10 +8,14 @@ module
 public import TauCeti.Combinatorics.Quiver.TotalPath
 
 /-!
-# Contiguous factors of quiver paths
+# Contiguous factors and reduced quiver paths
 
 An endpoint-indexed version of membership in the paths containing a given path.
 The last-pair decomposition detects factors introduced by appending an arrow.
+
+A path is reduced if no arrow is immediately followed by its reverse. Reducedness
+passes to factors and is preserved by an involutive reversal. To append an arrow
+to a reduced path, `isReduced_cons_cons_iff` tests only the last pair.
 -/
 
 public section
@@ -79,6 +83,54 @@ end IsInfix
 theorem isInfix_reverse_iff [HasInvolutiveReverse V] {p : Path i j} {q : Path a b} :
     IsInfix p.reverse q.reverse ↔ IsInfix p q :=
   ⟨fun h => by simpa only [Path.reverse_reverse] using h.reverse, IsInfix.reverse⟩
+
+/-- A path is reduced if no arrow is followed by its reverse. -/
+def IsReduced [HasReverse V] (w : Path a b) : Prop :=
+  ∀ ⦃i j : V⦄ (e : i ⟶ j), ¬ IsInfix (e.toPath.cons (Quiver.reverse e)) w
+
+theorem isReduced_iff [HasReverse V] {w : Path a b} :
+    w.IsReduced ↔ ∀ ⦃i j : V⦄ (e : i ⟶ j), ¬ IsInfix (e.toPath.cons (Quiver.reverse e)) w :=
+  Iff.rfl
+
+/-- The path of length zero is reduced. -/
+@[simp]
+theorem isReduced_nil [HasReverse V] (a : V) : (Path.nil : Path a a).IsReduced := by
+  rw [isReduced_iff]
+  intro i j e h
+  simpa using h.length_le
+
+/-- A single arrow is reduced. -/
+@[simp]
+theorem isReduced_toPath [HasReverse V] (e : a ⟶ b) : e.toPath.IsReduced := by
+  rw [isReduced_iff]
+  intro i j f h
+  simpa using h.length_le
+
+/-- The one-arrow base case for the last-pair test in constructor form. -/
+@[simp]
+theorem isReduced_nil_cons [HasReverse V] (e : a ⟶ b) :
+    ((Path.nil : Path a a).cons e).IsReduced :=
+  isReduced_toPath e
+
+/-- A factor of a reduced path is reduced. -/
+theorem IsReduced.«infix» [HasReverse V] {w : Path a b} {p : Path i j}
+    (h : w.IsReduced) (hp : IsInfix p w) : p.IsReduced :=
+  isReduced_iff.mpr fun _ _ e he => isReduced_iff.mp h e (he.trans hp)
+
+/-- Reversing a reduced path preserves reduction. -/
+theorem IsReduced.reverse [HasInvolutiveReverse V] {w : Path a b} (h : w.IsReduced) :
+    w.reverse.IsReduced := by
+  rw [isReduced_iff] at h ⊢
+  intro i j e he
+  have hr := he.reverse
+  rw [Path.reverse_reverse, Path.reverse, Quiver.reverse_reverse, Path.reverse_toPath] at hr
+  exact h e hr
+
+/-- Reversal preserves and reflects reducedness. -/
+@[simp]
+theorem isReduced_reverse_iff [HasInvolutiveReverse V] {w : Path a b} :
+    w.reverse.IsReduced ↔ w.IsReduced :=
+  ⟨fun h => by simpa only [Path.reverse_reverse] using h.reverse, IsReduced.reverse⟩
 
 end Factor
 
@@ -159,6 +211,26 @@ theorem not_isInfix_toPath_cons_reverse [HasReverse V] {c : V}
   obtain ⟨h₁, h₂⟩ := (TauCeti.Quiver.TotalPath.mk_toPath_cons_eq_mk_toPath_cons_iff ..).mp he
   cases h₁
   exact hne (Sigma.mk.inj h₂).2.eq
+
+/-- Appending an arrow preserves reducedness exactly when it does not cancel
+the previous arrow. The equality test includes the endpoints. -/
+@[simp]
+theorem isReduced_cons_cons_iff [HasReverse V] {c d : V} {p : Path a b} {e : b ⟶ c}
+    {f : c ⟶ d} : ((p.cons e).cons f).IsReduced ↔ (p.cons e).IsReduced ∧
+      (⟨d, f⟩ : Σ t : V, c ⟶ t) ≠ ⟨b, Quiver.reverse e⟩ := by
+  constructor
+  · intro h
+    refine ⟨h.infix (isInfix_comp_right (p.cons e) f.toPath), ?_⟩
+    intro he
+    cases he
+    exact isReduced_iff.mp h e (isInfix_comp_left p _)
+  rintro ⟨hp, hne⟩
+  rw [isReduced_iff]
+  intro i j g hg
+  rcases hg.lastPair with h | h | h
+  · exact isReduced_iff.mp hp g h
+  · exact isReduced_iff.mp (isReduced_toPath f) g h
+  · exact not_isInfix_toPath_cons_reverse hne g h
 
 end
 

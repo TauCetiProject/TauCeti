@@ -23,8 +23,7 @@ public section
 namespace TauCeti.PathAlgebra
 
 open _root_.Quiver
-open _root_.Quiver.Path (isInfix_def not_isInfix_toPath_cons_reverse
-  isInfix_comp_left isInfix_comp_right)
+open _root_.Quiver.Path (isInfix_comp_left isInfix_comp_right)
 
 universe u v w
 
@@ -41,17 +40,10 @@ theorem isString_cons_cons_iff_of_turn
   constructor
   · intro h
     refine ⟨h.infix (isInfix_comp_right (p.cons e) f.toPath),
-      h.infix (isInfix_comp_left (p.cons e) f.toPath), ?_⟩
-    intro he
-    cases he
-    exact h.reduced e (isInfix_def.mpr ⟨p, .nil, rfl⟩)
+      h.infix (isInfix_comp_left (p.cons e) f.toPath),
+      (Path.isReduced_cons_cons_iff.mp h.reduced).2⟩
   rintro ⟨hp, hf, hne⟩
-  constructor
-  · intro i j g hg
-    rcases hg.lastPair with h | h | h
-    · exact hp.reduced g h
-    · exact hf.reduced g h
-    · exact not_isInfix_toPath_cons_reverse hne g h
+  refine ⟨Path.isReduced_cons_cons_iff.mpr ⟨hp.reduced, hne⟩, ?_, ?_⟩
   · intro i j q hn hq
     rcases hq.lastPair with h | h | h
     · exact hp.direct q hn h
@@ -89,10 +81,12 @@ theorem IsString.glue {d : Symmetrify Q} {p : Path a b} {q : Path b c} {r : Path
     (hd : ¬ ∃ x : Path (V := Q) b c, Symmetrify.of.mapPath x = q)
     (hi : ¬ ∃ x : Path (V := Q) c b, (Symmetrify.of.mapPath x).reverse = q) :
     IsString I ((p.comp q).comp r) where
-  reduced e he := by
+  reduced := by
+    rw [Path.isReduced_iff]
+    intro _ _ e he
     rcases he.triple with h₁ | h₂ | ⟨_, hl⟩
-    · exact h.reduced e h₁
-    · exact g.reduced e h₂
+    · exact Path.isReduced_iff.mp h.reduced e h₁
+    · exact Path.isReduced_iff.mp g.reduced e h₂
     · rw [Path.length_cons, Path.length_toPath] at hl
       have hzero : q.length = 0 := by omega
       obtain rfl := q.eq_of_length_zero hzero

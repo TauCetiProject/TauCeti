@@ -75,6 +75,33 @@ theorem Step.source (h : Step e x y) : x.vertex = i :=
 theorem Step.target (h : Step e x y) : y.vertex = j :=
   h.elim Segment.target Segment.source
 
+/-- The ordered cuts of a step determine its label. -/
+theorem Step.label_eq {f : i ⟶ j} (h : Step e x y) (g : Step f x y) : e = f := by
+  rcases h with h | h <;> rcases g with g | g
+  · exact Sum.inl.inj (h.letter_eq g)
+  · exact (h.toPath_asymm g).elim
+  · exact (h.toPath_asymm g).elim
+  · exact Sum.inr.inj (h.letter_eq g)
+
+/-- Two arrow steps cannot run in opposite directions between the same cuts. -/
+theorem Step.asymm {n : Q} {f : m ⟶ n} (h : Step e x y) (g : Step f y x) : False := by
+  obtain rfl : i = n := h.source.symm.trans g.target
+  obtain rfl : j = m := h.target.symm.trans g.source
+  rcases h with h | h <;> rcases g with g | g
+  · exact h.toPath_asymm g
+  · cases h.letter_eq g
+  · cases h.letter_eq g
+  · exact h.toPath_asymm g
+
+/-- The prefix lengths of adjacent cuts differ by one in either orientation. -/
+theorem Step.left_length_eq_or_eq (h : Step e x y) :
+    y.left.length = x.left.length + 1 ∨ x.left.length = y.left.length + 1 := by
+  rcases h with h | h
+  · exact Or.inl (h.left_length_eq.trans
+      (congrArg (x.left.length + ·) (Path.length_toPath e.toPos)))
+  · exact Or.inr (h.left_length_eq.trans
+      (congrArg (y.left.length + ·) (Path.length_toPath e.toNeg)))
+
 theorem Step.reverse (h : Step e x y) : Step e x.reverse y.reverse := by
   rcases h with h | h
   · right
@@ -178,38 +205,28 @@ theorem HasUniqueSteps.walk_eq (hw : HasUniqueSteps w)
     obtain rfl := ih h'
     exact hw.eq he he'
 
-variable {k : Type t} [Semiring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
-
-private theorem no_cancellation (hw : IsString I w)
-    (h : Segment e.toPos.toPath x y) (g : Segment e.toNeg.toPath z x) : False :=
-  -- Reversal in the doubled quiver is Sum.swap, so the reverse of e.toNeg is e.toPos.
-  hw.reduced e.toNeg (g.comp h).isInfix
-
-/-- On a string, each arrow has at most one destination from each position. -/
-theorem _root_.TauCeti.PathAlgebra.IsString.hasUniqueSteps (hw : IsString I w) :
+/-- On a reduced word, each arrow has at most one destination from each position. -/
+theorem _root_.Quiver.Path.IsReduced.hasUniqueSteps (hw : w.IsReduced) :
     HasUniqueSteps w := by
   intro i j e x y z h g
   apply ext_length
   rcases h with h | h <;> rcases g with g | g
   · exact h.left_length_eq.trans g.left_length_eq.symm
-  · exact (no_cancellation hw h g).elim
-  · exact (no_cancellation hw g h).elim
+  -- The reverse of the negative letter is the positive one.
+  · exact (g.not_reverse hw h).elim
+  · exact (h.not_reverse hw g).elim
   · exact Nat.add_right_cancel (h.left_length_eq.symm.trans g.left_length_eq)
 
-/-- On a string, each arrow has at most one source at each destination. -/
-theorem _root_.TauCeti.PathAlgebra.IsString.step_eq_of_target_eq (hw : IsString I w)
+/-- On a reduced word, each arrow has at most one source at each destination. -/
+theorem _root_.Quiver.Path.IsReduced.step_eq_of_target_eq (hw : w.IsReduced)
     (h : Step e x z) (g : Step e y z) : x = y := by
   apply ext_length
   rcases h with h | h <;> rcases g with g | g
   · exact Nat.add_right_cancel (h.left_length_eq.symm.trans g.left_length_eq)
   -- In the doubled quiver the reverse of the positive arrow is the negative arrow.
-  · exact (hw.reduced e.toPos (h.comp g).isInfix).elim
-  · exact (hw.reduced e.toPos (g.comp h).isInfix).elim
+  · exact (h.not_reverse hw g).elim
+  · exact (g.not_reverse hw h).elim
   · exact h.left_length_eq.trans g.left_length_eq.symm
-
-section
-
-omit [Finite Q]
 
 private theorem cannot_turn {p : Path i j} {e : j ⟶ m}
     (h : Segment (Symmetrify.of.mapPath p) x y) (g : Segment e.toNeg.toPath z y)
@@ -276,7 +293,7 @@ theorem walk_iff : Walk p x y ↔ Segment (Symmetrify.of.mapPath p) x y ∨
   refine ⟨Walk.segment_or_segment_reverse, ?_⟩
   exact Or.rec walk_of_segment (fun h ↦ walk_reverse_iff.mp (walk_of_segment h))
 
-end
+variable {k : Type t} [Semiring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
 
 /-- The path spelled by a nonempty walk on a string survives its relations. -/
 theorem Walk.notMem {p : Path i j} (h : Walk p x y) (hw : IsString I w) (hn : p.length ≠ 0) :

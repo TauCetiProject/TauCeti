@@ -39,7 +39,7 @@ variable {k : Type w} [Semiring k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
 /-- A finite string avoids backtracking and the zero paths in either orientation. -/
 structure IsString (I : Ideal (pathAlgebra k Q)) {a b : Symmetrify Q} (w : Path a b) : Prop where
   /-- No arrow is immediately followed by its formal inverse. -/
-  reduced : ∀ {i j : Symmetrify Q} (e : i ⟶ j), ¬ IsInfix (e.toPath.cons (reverse e)) w
+  reduced : w.IsReduced
   /-- Direct factors survive. -/
   direct : ∀ {i j : Q} (p : Path i j), p.length ≠ 0 →
     IsInfix (Symmetrify.of.mapPath p) w → (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∉ I
@@ -55,7 +55,7 @@ variable {I J : Ideal (pathAlgebra k Q)} {a b c d : Symmetrify Q} {p : Path a b}
 @[simp]
 theorem nil (I : Ideal (pathAlgebra k Q)) (a : Symmetrify Q) :
     IsString I (Path.nil : Path a a) where
-  reduced e h := by simpa using h.length_le
+  reduced := Path.isReduced_nil a
   direct p hp h := absurd (by simpa using h.length_le) hp
   inverse p hp h := absurd (by simpa using h.length_le) hp
 
@@ -67,7 +67,7 @@ theorem of_le (h : IsString I p) (hle : J ≤ I) : IsString J p where
 
 /-- Every contiguous factor of a string is a string. -/
 theorem «infix» (h : IsString I p) {q : Path c d} (hf : IsInfix q p) : IsString I q where
-  reduced e he := h.reduced e (he.trans hf)
+  reduced := h.reduced.infix hf
   direct r hn hr := h.direct r hn (hr.trans hf)
   inverse r hn hr := h.inverse r hn (hr.trans hf)
 
@@ -81,10 +81,7 @@ theorem suffix {q : Path b c} (h : IsString I (p.comp q)) : IsString I q :=
 
 /-- Formal inversion preserves strings. -/
 theorem reverse (h : IsString I p) : IsString I p.reverse where
-  reduced e he := by
-    have hr := he.reverse
-    rw [Path.reverse_reverse, Path.reverse, reverse_reverse, Path.reverse_toPath] at hr
-    exact h.reduced e hr
+  reduced := h.reduced.reverse
   direct q hn hq := h.inverse q hn (by simpa only [Path.reverse_reverse] using hq.reverse)
   inverse q hn hq := h.direct q hn (Path.isInfix_reverse_iff.mp hq)
 
