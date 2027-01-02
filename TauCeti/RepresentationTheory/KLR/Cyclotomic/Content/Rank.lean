@@ -47,15 +47,11 @@ theorem rankAtStalk_contentGradedPiece_eq_universalHomogeneous (n : ℕ) (ν : I
   let : Algebra (HomogeneousCoefficients A) k := P.homogeneousSpecialization.toAlgebra
   have : Fact (Parameters.universalHomogeneous A).IsHomogeneous :=
     ⟨Parameters.isHomogeneous_universalHomogeneous A⟩
-  have hP : (Parameters.universalHomogeneous A).map (algebraMap (HomogeneousCoefficients A) k) =
-      P := by
-    rw [RingHom.algebraMap_toAlgebra]
-    exact P.map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous Fact.out
-  rw [Module.rankAtStalk_eq_of_equiv
-    (contentGradedPieceBaseChangeEquiv (n := n) (Λ := Λ) hP ν d).symm,
-    Module.rankAtStalk_baseChange (M :=
-      ↥(contentGradedPiece (Parameters.universalHomogeneous A) Λ (n := n) ν d)) p,
-    Module.rankAtStalk_eq_finrank_of_isDomain]
+  -- The algebra map of the specialization algebra is definitionally the specialization.
+  exact Module.rankAtStalk_eq_finrank_of_baseChangeEquiv (R := HomogeneousCoefficients A)
+    (M := ↥(contentGradedPiece (Parameters.universalHomogeneous A) Λ (n := n) ν d))
+    (contentGradedPieceBaseChangeEquiv (n := n) (Λ := Λ)
+      (P.map_universalHomogeneous_homogeneousSpecialization_of_isHomogeneous Fact.out) ν d) p
 
 /-- Homogeneous cyclotomic blocks over any two coefficient rings have equal ranks in each
 degree at any pair of primes. -/
@@ -75,9 +71,7 @@ theorem gradedDimension_contentGradedPiece_eq {K K' : Type*} [Field K] [Field K'
         (hasFiniteLaurentSupport_contentGradedPiece Q Λ ν) =
       gradedDimension K' (fun d => contentGradedPiece Q' Λ (n := n) ν d)
         (hasFiniteLaurentSupport_contentGradedPiece Q' Λ ν) := by
-  ext d
-  rw [coeff_gradedDimension, coeff_gradedDimension]
-  apply congrArg Nat.cast
+  refine gradedDimension_congr _ _ fun d ↦ ?_
   simpa only [Module.rankAtStalk_eq_finrank_of_isDomain] using
     rankAtStalk_contentGradedPiece_eq Q Q' Λ n ν d ⊥ ⊥
 

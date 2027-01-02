@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Subsystem
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Basic
 import TauCeti.Algebra.Ring.Card
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Perfectness of the elementary Chevalley group
@@ -93,13 +94,9 @@ elements of the root subgroup of `γ` lie in the derived subgroup of `P`. -/
 theorem rootSubgroupPoints_mem_commutator {s : Aˣ} (hs : IsUnit ((s : A) ^ 2 - 1))
     {P : Subgroup (D.points A)} {γ : Fin t.numRoots}
     (hγ : (D.rootSubgroupPoints γ A).range ≤ P) (hsP : D.corootPoints γ A s ∈ P)
-    (u : Multiplicative A) : D.rootSubgroupPoints γ A u ∈ ⁅P, P⁆ := by
-  obtain ⟨c, hc⟩ := hs
-  have h := D.commutatorElement_corootPoints_rootSubgroupPoints A γ s
-    (((c⁻¹ : Aˣ) : A) * u.toAdd)
-  rw [← hc] at h
-  simp only [Units.mul_inv_cancel_left, ofAdd_toAdd] at h
-  exact h ▸ Subgroup.commutator_mem_commutator hsP (hγ ⟨_, rfl⟩)
+    (u : Multiplicative A) : D.rootSubgroupPoints γ A u ∈ ⁅P, P⁆ :=
+  range_le_commutator_of_commutatorElement_eq hγ hsP hs
+    (D.commutatorElement_corootPoints_rootSubgroupPoints A γ s) ⟨u, rfl⟩
 
 /-- Every root element is a product of commutators of elementary elements, as soon as some unit
 `s` has `s ^ 2 - 1` a unit. -/

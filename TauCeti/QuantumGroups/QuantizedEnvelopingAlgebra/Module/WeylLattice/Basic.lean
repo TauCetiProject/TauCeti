@@ -1022,7 +1022,7 @@ example :
   intro D₁
   have hv := isGenericQuantumParameter_laurentParameter K
   have h := e_smul_quantumDividedPower_f_succ_smul_highestVector (D := D₁) (lam := LinearMap.id)
-    () (quantumFactorial_ne_zero (hv.pow (D₁.symmetrizer_pos ())) (0 + 1))
+    () (j := 0) (quantumInteger_ne_zero (hv.pow (D₁.symmetrizer_pos ())) (by omega))
   have hc : D₁.coweight LinearMap.id () = 1 := by simp [D₁, CartanDatum.coweight_def]
   have hs : D₁.symmetrizer () = 1 := CartanDatum.rankOne_symmetrizer _ _ _ _
   simpa [hc, hs, quantumInteger_one hv.sub_inv_ne_zero] using h
@@ -1037,7 +1037,8 @@ example :
   intro D₁ b
   have hv := isGenericQuantumParameter_laurentParameter K
   have h (j : ℕ) := e_smul_quantumDividedPower_f_succ_smul_highestVector (D := D₁)
-    (lam := 2 • LinearMap.id) () (quantumFactorial_ne_zero (hv.pow (D₁.symmetrizer_pos ())) (j + 1))
+    (lam := 2 • LinearMap.id) () (j := j)
+    (quantumInteger_ne_zero (hv.pow (D₁.symmetrizer_pos ())) (by omega))
   have hc : D₁.coweight (2 • LinearMap.id) () = 2 := by simp [D₁, CartanDatum.coweight_def]
   have hs : D₁.symmetrizer () = 1 := CartanDatum.rankOne_symmetrizer _ _ _ _
   simp only [hc, hs, pow_one] at h
