@@ -11,7 +11,6 @@ public import Mathlib.Probability.Moments.Variance
 
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.Probability.PointProcess.Poisson.Covariance
-import TauCeti.Probability.PointProcess.Poisson.ShotNoise.Basic
 
 /-!
 # The covariance of marked Poisson shot noise
@@ -25,20 +24,23 @@ response integrable and square integrable against `volume.prod ν`. The marked s
 
 (`IsPoissonRandomMeasure.covariance_markedShotNoise`), independent of `t`. In particular the
 variance is `r * ∫ g²` (`IsPoissonRandomMeasure.variance_markedShotNoise`). When `ν` is a
-probability measure, `r` is the arrival rate and `ν` the mark law. The mark measure is arbitrary
-and the rate zero is allowed.
+probability measure, `r` is the arrival rate and `ν` the mark law. In these three results the mark
+measure is arbitrary and the rate zero is allowed.
 
 The Bochner integral against a realization is zero when the response is not integrable against it,
 so the integrability of `g` cannot be dropped from the covariance formula: for `r > 0` and a unit
 point mass `ν`, the square integrable response `(s, m) ↦ 1 / (1 + |s|)` is almost surely not
 integrable against `N`, so its shot noise is almost surely zero, while `r * ∫ g² = 2 * r`.
 
-For a separable response `(s, m) ↦ k s * a m`, a time profile `k` scaled by the amplitude `a m`
-carried by the mark, the mean and the covariance factor into a time integral and a mark integral
-(`IsPoissonRandomMeasure.integral_markedShotNoise_mul_prod` and
-`IsPoissonRandomMeasure.covariance_markedShotNoise_mul_prod`). For real marks with the identity
-amplitude and a mark law with finite second moment, the mean is `r * 𝔼[M] * ∫ k` and the
-covariance at lag `τ` is `r * 𝔼[M²] * ∫ k s * k (s + τ) ds`.
+For an s-finite mark measure `ν` and a separable response `(s, m) ↦ k s * a m`, a time profile `k`
+scaled by the amplitude `a m` carried by the mark, with `k` integrable and square integrable and `a`
+integrable and square integrable against `ν`, the covariance at lag `τ` factors into a time
+integral and a mark integral, `r * (∫ k s * k (s + τ) ds) * ∫ a² dν`
+(`IsPoissonRandomMeasure.covariance_markedShotNoise_mul_prod`). The mean factors as
+`r * (∫ k) * ∫ a dν` under integrability of `k` and `a` alone, for any almost everywhere measurable
+random measure of this intensity (`AEMeasurable.integral_markedShotNoise_mul_prod`). For real marks
+with the identity amplitude and a mark law with finite second moment, the mean is
+`r * 𝔼[M] * ∫ k` and the covariance at lag `τ` is `r * 𝔼[M²] * ∫ k s * k (s + τ) ds`.
 
 ## References
 
@@ -109,16 +111,6 @@ theorem IsPoissonRandomMeasure.variance_markedShotNoise
 section RandomAmplitude
 
 variable [SFinite ν] {k : ℝ → ℝ} {a : E → ℝ}
-
-/-- **The mean of shot noise with random amplitudes.** For the response `(s, m) ↦ k s * a m`, a
-time profile `k` scaled by the amplitude `a m` of the mark, with `k` integrable and `a` integrable
-against an s-finite `ν`, the mean of the shot noise at every time is `r * (∫ k) * ∫ a dν`. -/
-theorem IsPoissonRandomMeasure.integral_markedShotNoise_mul_prod
-    (h : IsPoissonRandomMeasure P N (r • volume.prod ν)) (hk : Integrable k) (ha : Integrable a ν)
-    (t : ℝ) :
-    ∫ ω, markedShotNoise (fun p ↦ k p.1 * a p.2) N t ω ∂P = r * ((∫ s, k s) * ∫ m, a m ∂ν) := by
-  rw [h.integral_markedShotNoise (hk.mul_prod ha) t, integral_prod_mul, NNReal.smul_def,
-    smul_eq_mul]
 
 /-- **The covariance of shot noise with random amplitudes.** For the response
 `(s, m) ↦ k s * a m`, with `k` integrable and square integrable and `a` integrable and square
