@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Lp.PiLp
-public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
-
-import Mathlib.Algebra.Order.Pi
-import Mathlib.GroupTheory.Perm.Sign
+public import TauCeti.Analysis.Normed.Module.Seminorm.Absolute
+import TauCeti.Analysis.Normed.Module.Convex
 
 /-!
 # Weak majorization and transfer descent
@@ -64,8 +61,7 @@ compared by their Ky Fan sums, every symmetric gauge of them is compared at once
 * `TauCeti.IsSymmetricConvex.mem_of_prefixSum_le`: transfer descent.
 * `Seminorm.IsSymmetricGauge.apply_le_of_prefixSum_le`, `TauCeti.IsWeaklyMajorizedBy.apply_le`:
   symmetric gauges are monotone for weak majorization.
-* `Seminorm.IsSymmetricGauge.apply_le_of_abs_le`: symmetric gauges are monotone in the absolute
-  values of the coordinates.
+* `Seminorm.IsSymmetricGauge.isAbsolute`: symmetric gauges on finite tuples are absolute.
 * `Seminorm.IsSymmetricGauge.ext_of_antitone`: symmetric gauges are determined by their values
   on nonincreasing nonnegative tuples.
 * `TauCeti.IsWeaklyMajorizedBy.weaklyMajorizes`: `IsWeaklyMajorizedBy` implies the weak
@@ -310,43 +306,26 @@ namespace IsSymmetricConvex
 
 variable {K : Set (ι → ℝ)} {x : ι → ℝ}
 
+/-- A coordinate of a member of a symmetric convex set may be replaced by any value of the same
+absolute value. -/
+private theorem update_mem_of_norm_eq (hK : IsSymmetricConvex K) (hx : x ∈ K) {i : ι} {t : ℝ}
+    (ht : ‖t‖ = ‖x i‖) : update x i t ∈ K := by
+  rcases abs_eq_abs.1 (by simpa using ht) with rfl | rfl
+  · rwa [update_eq_self]
+  · exact hK.update_neg_mem x hx i
+
 /-- A coordinate of a member of a symmetric convex set may be replaced by any value of no larger
 absolute value. -/
 theorem update_mem (hK : IsSymmetricConvex K) (hx : x ∈ K) (i : ι) {t : ℝ}
-    (ht : |t| ≤ |x i|) : update x i t ∈ K := by
-  rcases eq_or_ne (x i) 0 with h0 | h0
-  · rw [h0, abs_zero, abs_nonpos_iff] at ht
-    rwa [ht, ← h0, update_eq_self]
-  -- `update x i t` is a convex combination of `x` and of `x` with the sign of `x i` changed.
-  have hr : |t / x i| ≤ 1 := by
-    rw [abs_div]
-    exact div_le_one_of_le₀ ht (abs_nonneg _)
-  have hmem := hK.convex hx (hK.update_neg_mem x hx i)
-    (a := (1 + t / x i) / 2) (b := (1 - t / x i) / 2)
-    (by linarith [neg_abs_le (t / x i)]) (by linarith [le_abs_self (t / x i)]) (by ring)
-  convert hmem using 1
-  ext k
-  rcases eq_or_ne k i with rfl | hk
-  · simp only [update_self, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    field_simp
-    ring
-  · simp only [update_of_ne hk, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    ring
+    (ht : |t| ≤ |x i|) : update x i t ∈ K :=
+  hK.convex.update_mem_of_norm_le (fun _ ha ↦ hK.update_mem_of_norm_eq hx ha) ht
 
 /-- **Symmetric convex sets are solid.** A symmetric convex set containing `x` contains every
 tuple whose coordinates are bounded in absolute value by those of `x`. -/
 theorem isSolid [Finite ι] (hK : IsSymmetricConvex K) :
-    LatticeOrderedAddCommGroup.IsSolid K := by
-  cases nonempty_fintype ι
-  intro x hx w hw
-  have h (i : ι) : |w i| ≤ |x i| := by simpa using hw i
-  suffices ∀ s : Finset ι, s.piecewise w x ∈ K by simpa using this univ
-  intro s
-  induction s using Finset.induction_on with
-  | empty => simpa using hx
-  | insert a s ha ih =>
-    rw [piecewise_insert]
-    exact hK.update_mem ih a (by rw [piecewise_eq_of_notMem _ _ _ ha]; exact h a)
+    LatticeOrderedAddCommGroup.IsSolid K := fun _ hx _ hw ↦
+  hK.convex.mem_of_forall_norm_le (fun _ hu _ _ ha ↦ hK.update_mem_of_norm_eq hu ha) hx
+    fun i ↦ by simpa using hw i
 
 /-- **Symmetric convex sets are closed under Robin Hood transfers.** -/
 theorem robinHood_mem (hK : IsSymmetricConvex K) (hx : x ∈ K) {i j : ι} {δ : ℝ} (hδ : 0 ≤ δ)
@@ -551,16 +530,12 @@ theorem isSymmetricGauge_piLp [Fintype ι] (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     · simp
     · simp [Function.update_of_ne hj]
 
-/-- A symmetric gauge is monotone in the absolute values of the coordinates: if `|x i| ≤ |y i|`
-for every `i`, then `p x ≤ p y`. -/
-theorem IsSymmetricGauge.apply_le_of_abs_le [Finite ι] {p : Seminorm ℝ (ι → ℝ)}
-    (hp : p.IsSymmetricGauge) {x y : ι → ℝ} (h : |x| ≤ |y|) : p x ≤ p y := by
-  simpa using (hp.isSymmetricConvex_setOf_le (p y)).isSolid (x := y) (by simp) h
-
-/-- A symmetric gauge takes the same value at a tuple and at its coordinatewise absolute value. -/
-theorem IsSymmetricGauge.map_abs [Finite ι] {p : Seminorm ℝ (ι → ℝ)} (hp : p.IsSymmetricGauge)
-    (x : ι → ℝ) : p |x| = p x :=
-  le_antisymm (hp.apply_le_of_abs_le (abs_abs x).le) (hp.apply_le_of_abs_le (abs_abs x).ge)
+/-- A symmetric gauge on a finite product is an absolute seminorm. -/
+theorem IsSymmetricGauge.isAbsolute [Finite ι] {p : Seminorm ℝ (ι → ℝ)}
+    (hp : p.IsSymmetricGauge) : p.IsAbsolute :=
+  isAbsolute_iff_forall_le.2 fun v w h ↦ by
+    simpa using (hp.isSymmetricConvex_setOf_le (p w)).isSolid (x := w) (y := v)
+      (by simp) (fun i ↦ by simpa using h i)
 
 /-- Reindexing the coordinates along an equivalence preserves symmetric gauges. -/
 theorem IsSymmetricGauge.comp_funLeft {κ : Type*} [DecidableEq κ]
@@ -590,7 +565,7 @@ theorem IsSymmetricGauge.ext_of_antitone {n : ℕ} {p q : Seminorm ℝ (Fin n �
   set σ := Tuple.sort (OrderDual.toDual ∘ |x|)
   have hmono := Tuple.monotone_sort (OrderDual.toDual ∘ |x|)
   have hanti : Antitone (|x| ∘ σ) := fun _ _ hij ↦ OrderDual.toDual_le_toDual.mp (hmono hij)
-  rw [← hp.map_abs, ← hq.map_abs, ← hp.map_comp_perm σ, ← hq.map_comp_perm σ]
+  rw [← hp.isAbsolute.map_abs, ← hq.isAbsolute.map_abs, ← hp.map_comp_perm σ, ← hq.map_comp_perm σ]
   exact h _ hanti fun i ↦ by simp
 
 /-- **Symmetric gauges are monotone for prefix-sum domination.** If `z` is antitone and

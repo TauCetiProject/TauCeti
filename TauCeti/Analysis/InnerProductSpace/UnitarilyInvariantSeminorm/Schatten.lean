@@ -246,9 +246,9 @@ theorem schatten_comp_le_left {G : Type*} [NormedAddCommGroup G] [InnerProductSp
       nonpos_of_mul_nonneg_right ((norm_nonneg _).trans (hC (A x))) hc
     simp [hA]
   -- Compare the singular values of `C A` with those of `A`, coordinatewise.
-  have h := (Seminorm.isSymmetricGauge_piLp (ι := Fin (finrank 𝕜 E)) p).apply_le_of_abs_le
-    (x := fun i ↦ (C ∘ₗ A).singularValues i)
-    (y := c • fun i : Fin (finrank 𝕜 E) ↦ A.singularValues i) fun i ↦ by
+  have h := (Seminorm.isAbsolute_piLp (E := fun _ : Fin (finrank 𝕜 E) ↦ ℝ) p).apply_le_of_abs_le
+    (v := fun i ↦ (C ∘ₗ A).singularValues i)
+    (w := c • fun i : Fin (finrank 𝕜 E) ↦ A.singularValues i) fun i ↦ by
       simp only [Pi.abs_apply, Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_nonneg hc,
         abs_of_nonneg (LinearMap.singularValues_nonneg _ _)]
       exact LinearMap.singularValues_comp_le C A hC i
