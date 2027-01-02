@@ -142,16 +142,9 @@ theorem exists_tendsto_schrodingerPropagator_neg_of_mul_eq_four
       ENNReal.ofReal_ne_top (Lp.aestronglyMeasurable (u t))
     rw [eNorm_eq_self]
     simpa only [R, ENNReal.toReal_ofReal (by positivity : 0 ≤ α + 2)] using h.symm
-  have hex := exists_ae_eq_powerNonlinearity μ hα hE hd.le
+  obtain ⟨Φ, hΦ⟩ := exists_ae_eq_powerNonlinearity μ hα hE hd.le ENNReal.ofNat_ne_top
     (fun h ↦ (hd.not_lt h).elim) hm hmix
-  rw [strichartzExponent_eq_add_two hd] at hex
-  obtain ⟨Φ, hΦ⟩ := hex
-  have hr := two_lt_ofReal_add_two hα
-  have hqr := two_mul_toReal_inv_ofReal_strichartzExponent_add (E := E) hα.le
-  rw [strichartzExponent_eq_add_two hd] at hqr
-  have : R.conjExponent.HolderConjugate R :=
-    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hr.le)).symm
-  exact ⟨_, tendsto_schrodingerPropagator_neg_of_ae_eq_powerNonlinearity
-    hE hr.le (fun h ↦ (hr.ne' h).elim) hqr hΦ hu⟩
+  obtain ⟨hq, hn, hqr, _, _⟩ := admissible_ofReal_strichartzExponent hα hE (by nlinarith)
+  exact ⟨_, tendsto_schrodingerPropagator_neg_of_ae_eq_powerNonlinearity hE hq hn hqr hΦ hu⟩
 
 end TauCeti

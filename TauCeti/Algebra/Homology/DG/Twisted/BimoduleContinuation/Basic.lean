@@ -181,7 +181,7 @@ private theorem bimoduleContinuationMap_twistedDifferential_single [DecidableEq 
     have hsign : q.negOnePow * (ind x - indQ z - 1).negOnePow =
         -(q + (indQ z - ind x)).negOnePow := by
       rw [← Int.negOnePow_succ]
-      exact negOnePow_mul_negOnePow_of_even ⟨ind x - indQ z - 1, by ring⟩
+      exact (Int.negOnePow_mul_negOnePow_eq_iff ..).2 ⟨ind x - indQ z - 1, by ring⟩
     rw [tmul_units_smul, smul_smul, hsign, Units.neg_smul, neg_add_cancel]
   rw [h₁, add_assoc, h₂, add_zero]
 
@@ -259,8 +259,7 @@ theorem sum_smul_ν (ν : BimoduleContinuationCocycle mP mQ N) (x : P) :
   simp only [Pi.smul_apply]
   refine (add_eq_left.2 (Finset.sum_eq_zero fun z _ ↦ ?_)).symm
   rw [koszulTwist_one_eq_negOnePow_smul (ν.mem_graded x z), smul_comm (op (mQ.m z y)),
-    Int.negOnePow_eq_neg_of_odd_sub (a := ind x - indQ z - 1) (b := indQ z - ind x)
-      ⟨ind x - indQ z - 1, by ring⟩, Units.neg_smul, neg_add_cancel]
+    Int.negOnePow_sub_sub_one, Units.neg_smul, neg_add_cancel]
 
 /-- **The entries of a continuation cocycle through `N` between generators of equal index are
 cycles**, when `ν` has no entries strictly increasing the index: in the continuation equation, an

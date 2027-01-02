@@ -25,8 +25,10 @@ In the Hecke ring `H = 𝕋 ⊤ GL_n(R) S` of `(GL_n(K), GL_n(R))`, over any coe
 
 * The operator `T^{(n)}` is the single coset of the central element `π`, and it is a unit of `H`
   with inverse the coset of `π⁻¹` (`HeckeRing.GLn.scalarCosetUnit`).
-* **Inversion.** For `0 ≤ j ≤ n`, `T^{(n)} [K η_j⁻¹ K] = T^{(n - j)}`
-  (`HeckeRing.GLn.single_minusculeCoset_self_mul_single_inv`). Indeed `π η_j⁻¹ =
+* **Inversion.** `T^{(n)} [K η_j⁻¹ K] = [K η_j⁻¹ K] T^{(n)} = T^{(n - j)}`
+  (`HeckeRing.GLn.single_minusculeCoset_self_mul_single_inv`,
+  `HeckeRing.GLn.single_inv_mul_single_minusculeCoset_self`). For `j ≥ n` this holds with
+  `η_j = η_n` and `n - j = 0`. For `j ≤ n`, indeed `π η_j⁻¹ =
   diag(1^{(j)}, π^{(n - j)})` is conjugate to `η_{n - j}` by the permutation matrix of
   `i ↦ n - 1 - i`, which lies in `GL_n(R)`, and the central coset multiplies with coefficient one
   (`HeckeCosetModule.single_mul_single_of_mem_normalizer`). Hence
@@ -47,7 +49,9 @@ In the Hecke ring `H = 𝕋 ⊤ GL_n(R) S` of `(GL_n(K), GL_n(R))`, over any coe
 
 ## Main results
 
-* `HeckeRing.GLn.single_minusculeCoset_self_mul_single_inv`: `T^{(n)} [K η_j⁻¹ K] = T^{(n - j)}`.
+* `HeckeRing.GLn.single_minusculeCoset_self_mul_single_inv`,
+  `HeckeRing.GLn.single_inv_mul_single_minusculeCoset_self`:
+  `T^{(n)} [K η_j⁻¹ K] = [K η_j⁻¹ K] T^{(n)} = T^{(n - j)}`.
 * `HeckeRing.GLn.single_inv_minusculeDiag_eq`: `[K η_j⁻¹ K] = (T^{(n)})⁻¹ T^{(n - j)}`.
 * `HeckeRing.GLn.heckeLinearEquiv_inv_single_minusculeCoset`:
   `ι(T^{(j)}) = (T^{(n)})⁻¹ T^{(n - j)}`, and
@@ -87,8 +91,8 @@ theorem minusculeDiag_self_mem_center (π : Kˣ) (n : ℕ) :
   exact ⟨π, rfl⟩
 
 /-- `η_n η_j⁻¹ = diag(1^{(j)}, π^{(n - j)})` is the conjugate of `η_{n - j}` by the permutation
-matrix of the reversal `i ↦ n - 1 - i`. -/
-theorem minusculeDiag_self_mul_inv_eq (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
+matrix of the reversal `i ↦ n - 1 - i`. For `j ≥ n` both sides are the identity. -/
+theorem minusculeDiag_self_mul_inv_eq (π : Kˣ) (j : ℕ) :
     minusculeDiag π n n * (minusculeDiag π n j)⁻¹ =
       (permutationGL (k := K) Fin.revPerm)⁻¹ * minusculeDiag π n (n - j) *
         permutationGL (k := K) Fin.revPerm := by
@@ -113,11 +117,11 @@ theorem minusculeDiag_self_mul_inv_eq (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
 variable {R : Type*} [CommRing R] [Algebra R K]
 
 /-- `η_n η_j⁻¹` lies in the double coset of `η_{n - j}`. -/
-theorem minusculeDiag_self_mul_inv_mem_doubleCoset (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
+theorem minusculeDiag_self_mul_inv_mem_doubleCoset (π : Kˣ) (j : ℕ) :
     minusculeDiag π n n * (minusculeDiag π n j)⁻¹ ∈
       doubleCoset (minusculeDiag π n (n - j)) (integralGL R K (Fin n))
         (integralGL R K (Fin n)) := by
-  rw [minusculeDiag_self_mul_inv_eq π hj]
+  rw [minusculeDiag_self_mul_inv_eq π j]
   exact mem_doubleCoset.mpr ⟨_, inv_mem (permutationGL_mem_integralGL _), _,
     permutationGL_mem_integralGL _, rfl⟩
 
@@ -149,9 +153,9 @@ theorem val_inv_scalarCosetUnit (π : Kˣ) :
       single S (HeckeCoset.mk _ _ ⟨(minusculeDiag π n n)⁻¹, Submonoid.mem_top _⟩) 1 :=
   by rw [scalarCosetUnit, val_inv_unitOfMemNormalizer]
 
-/-- **The inversion formula** `T^{(n)} [K η_j⁻¹ K] = T^{(n - j)}` for `0 ≤ j ≤ n`, in the Hecke
-ring of `(GL_n(K), GL_n(R))` over any coefficient semiring. -/
-theorem single_minusculeCoset_self_mul_single_inv (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
+/-- **The inversion formula** `T^{(n)} [K η_j⁻¹ K] = T^{(n - j)}`, in the Hecke ring of
+`(GL_n(K), GL_n(R))` over any coefficient semiring. For `j ≥ n` both sides are the identity. -/
+theorem single_minusculeCoset_self_mul_single_inv (π : Kˣ) (j : ℕ) :
     single S (minusculeCoset R π n n) 1 *
         single S (HeckeCoset.mk (integralGL R K (Fin n)) (integralGL R K (Fin n))
           ⟨(minusculeDiag π n j)⁻¹, Submonoid.mem_top _⟩) 1 =
@@ -159,15 +163,29 @@ theorem single_minusculeCoset_self_mul_single_inv (π : Kˣ) {j : ℕ} (hj : j �
   rw [minusculeCoset_def, minusculeCoset_def, single_mul_single_of_mem_normalizer S
     (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π n))]
   exact congrArg (single S · 1)
-    (HeckeCoset.mk_eq_mk_of_mem (minusculeDiag_self_mul_inv_mem_doubleCoset π hj))
+    (HeckeCoset.mk_eq_mk_of_mem (minusculeDiag_self_mul_inv_mem_doubleCoset π j))
+
+/-- **The inversion formula with the central factor on the right**:
+`[K η_j⁻¹ K] T^{(n)} = T^{(n - j)}`, in the Hecke ring of `(GL_n(K), GL_n(R))` over any coefficient
+semiring. -/
+theorem single_inv_mul_single_minusculeCoset_self (π : Kˣ) (j : ℕ) :
+    single S (HeckeCoset.mk (integralGL R K (Fin n)) (integralGL R K (Fin n))
+          ⟨(minusculeDiag π n j)⁻¹, Submonoid.mem_top _⟩) 1 *
+        single S (minusculeCoset R π n n) 1 =
+      single S (minusculeCoset R π n (n - j)) 1 := by
+  have hc := minusculeDiag_self_mem_center π n
+  rw [← single_minusculeCoset_self_mul_single_inv, minusculeCoset_def,
+    single_mul_single_of_mem_normalizer_right S (Subgroup.center_le_normalizer _ hc),
+    single_mul_single_of_mem_normalizer S (Subgroup.center_le_normalizer _ hc)]
+  exact congrArg (single S · 1) (HeckeCoset.mk_congr_val (Subgroup.mem_center_iff.mp hc _))
 
 /-- **The coset of `η_j⁻¹` through the operators `T^{(j)}`**:
-`[K η_j⁻¹ K] = (T^{(n)})⁻¹ T^{(n - j)}` for `0 ≤ j ≤ n`. -/
-theorem single_inv_minusculeDiag_eq (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
+`[K η_j⁻¹ K] = (T^{(n)})⁻¹ T^{(n - j)}`. -/
+theorem single_inv_minusculeDiag_eq (π : Kˣ) (j : ℕ) :
     single S (HeckeCoset.mk (integralGL R K (Fin n)) (integralGL R K (Fin n))
         ⟨(minusculeDiag π n j)⁻¹, Submonoid.mem_top _⟩) 1 =
       ↑(scalarCosetUnit R S π n)⁻¹ * single S (minusculeCoset R π n (n - j)) 1 := by
-  rw [← single_minusculeCoset_self_mul_single_inv S π hj, ← _root_.mul_assoc,
+  rw [← single_minusculeCoset_self_mul_single_inv S π j, ← _root_.mul_assoc,
     ← val_scalarCosetUnit, Units.inv_mul, _root_.one_mul]
 
 end Units
@@ -184,22 +202,21 @@ theorem onHeckeCoset_inv_minusculeCoset (π : Kˣ) (j : ℕ) :
   exact HeckeCoset.mk_congr_val (HeckeAntiInvolution.inv_bar _ _)
 
 /-- **The Hecke involution on the operators `T^{(j)}`**: the involution
-`ι = [K g K] ↦ [K g⁻¹ K]` of the local Hecke ring sends `T^{(j)}` to `(T^{(n)})⁻¹ T^{(n - j)}`
-for `0 ≤ j ≤ n`, over any coefficient semiring. -/
-theorem heckeLinearEquiv_inv_single_minusculeCoset [Semiring S] (π : Kˣ) {j : ℕ}
-    (hj : j ≤ n) :
+`ι = [K g K] ↦ [K g⁻¹ K]` of the local Hecke ring sends `T^{(j)}` to `(T^{(n)})⁻¹ T^{(n - j)}`,
+over any coefficient semiring. -/
+theorem heckeLinearEquiv_inv_single_minusculeCoset [Semiring S] (π : Kˣ) (j : ℕ) :
     (HeckeAntiInvolution.inv (integralGL R K (Fin n))).heckeLinearEquiv S
         (single S (minusculeCoset R π n j) 1) =
       ↑(scalarCosetUnit R S π n)⁻¹ * single S (minusculeCoset R π n (n - j)) 1 := by
   rw [HeckeAntiInvolution.heckeLinearEquiv_single, onHeckeCoset_inv_minusculeCoset,
-    single_inv_minusculeDiag_eq S π hj]
+    single_inv_minusculeDiag_eq S π j]
 
 /-- The Hecke involution inverts the central operator: `ι(T^{(n)}) = (T^{(n)})⁻¹`. -/
 theorem heckeLinearEquiv_inv_val_scalarCosetUnit [Semiring S] (π : Kˣ) :
     (HeckeAntiInvolution.inv (integralGL R K (Fin n))).heckeLinearEquiv S
         (scalarCosetUnit R S π n) =
       ↑(scalarCosetUnit R S π n)⁻¹ := by
-  rw [val_scalarCosetUnit, heckeLinearEquiv_inv_single_minusculeCoset S π le_rfl, Nat.sub_self,
+  rw [val_scalarCosetUnit, heckeLinearEquiv_inv_single_minusculeCoset S π n, Nat.sub_self,
     minusculeCoset_zero, ← one_def, _root_.mul_one]
 
 end Involution
@@ -236,15 +253,14 @@ theorem doubleCosetOperator_inv_minusculeDiag_apply
         (ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n (n - j)) v) := by
   classical
   set K₀ := integralGL R K (Fin n)
-  have hsub : n - min j n = n - j := by omega
   have hset :
       doubleCoset (minusculeDiag π n j)⁻¹ (K₀ : Set _) K₀ =
         ((minusculeDiag π n n)⁻¹⁻¹ * ·) ⁻¹'
           doubleCoset (minusculeDiag π n (n - j)) (K₀ : Set _) K₀ := by
     ext g
     simp only [Set.mem_preimage, inv_inv]
-    rw [← minusculeDiag_min π n j, ← hsub, ← DoubleCoset.doubleCoset_eq_of_mem
-        (minusculeDiag_self_mul_inv_mem_doubleCoset (R := R) π (min_le_right j n)),
+    rw [← DoubleCoset.doubleCoset_eq_of_mem
+        (minusculeDiag_self_mul_inv_mem_doubleCoset (R := R) π j),
       DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_center (minusculeDiag_self_mem_center π n)]
   have hfun :
       (doubleCoset (minusculeDiag π n j)⁻¹ (K₀ : Set _) K₀).indicator (1 : GL (Fin n) K → A) =
