@@ -288,6 +288,13 @@ theorem hasDerivAt_jacobiAm {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
     (inv_ne_zero (jacobiDn_pos hk u).ne') (Eventually.of_forall (legendreF_jacobiAm hk))
   rwa [inv_inv] at h
 
+/-- For `k² < 1`, the function `u ↦ E(am(u, k), k)` has the derivative `dn²(u, k)`
+(DLMF 22.16.14 and 22.16.31). -/
+theorem hasDerivAt_legendreE_jacobiAm {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
+    HasDerivAt (fun v ↦ legendreE (jacobiAm k v) k) (jacobiDn k u ^ 2) u := by
+  refine ((hasDerivAt_legendreE k _).comp u (hasDerivAt_jacobiAm hk u)).congr_deriv ?_
+  rw [← sqrt_eq_rpow, ← jacobiSn_def, ← jacobiDn_def, sq]
+
 /-- The Jacobi amplitude is nonexpansive in its real argument. -/
 theorem lipschitzWith_jacobiAm (k : ℝ) : LipschitzWith 1 (jacobiAm k) := by
   by_cases hk : k ^ 2 < 1

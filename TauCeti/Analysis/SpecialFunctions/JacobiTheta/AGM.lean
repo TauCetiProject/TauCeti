@@ -173,8 +173,7 @@ theorem legendreK_thetaModulus {t : ℝ} (ht : 0 < t) :
 `₂F₁(1/2, 1/2; 1; k²) = θ₃²(0|it)` for `t > 0`, where `k = k(it)` (DLMF 19.5.1 and 20.9.2). -/
 theorem ordinaryHypergeometric_thetaModulus_sq {t : ℝ} (ht : 0 < t) :
     ₂F₁ (1 / 2 : ℂ) (1 / 2) 1 (thetaModulus (I * t) ^ 2) = jacobiThetaThree 0 (I * t) ^ 2 := by
-  have hk : (thetaModulus (I * t)).re ^ 2 < 1 := by
-    nlinarith [thetaModulus_I_mul_re_pos ht, Real.thetaModulus_I_mul_re_lt_one t]
+  have hk := Real.thetaModulus_I_mul_re_sq_lt_one t
   have h := (legendreK_thetaModulus ht).1
   rw [Real.legendreK_eq_ordinaryHypergeometric hk, ofReal_mul,
     Complex.ofReal_ordinaryHypergeometric] at h

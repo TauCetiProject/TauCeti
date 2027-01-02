@@ -115,6 +115,24 @@ theorem one_add_thetaComplModulus_ne_zero (τ : ℂ) : 1 + thetaComplModulus τ 
   refine fun h ↦ thetaModulus_ne_zero hτ ((pow_eq_zero_iff two_ne_zero).mp ?_)
   linear_combination thetaModulus_sq_add_thetaComplModulus_sq hτ + (1 - thetaComplModulus τ) * h
 
+open scoped ComplexConjugate in
+/-- `k(-conj τ) = conj (k(τ))` for the modulus `k(τ) = thetaModulus τ`. -/
+theorem _root_.Complex.thetaModulus_neg_conj (τ : ℂ) :
+    thetaModulus (-conj τ) = conj (thetaModulus τ) := by
+  have h2 := jacobiThetaTwo_conj 0 τ
+  have h3 := jacobiThetaThree_conj 0 τ
+  rw [map_zero] at h2 h3
+  rw [thetaModulus_def, thetaModulus_def, h2, h3, map_div₀, map_pow, map_pow]
+
+open scoped ComplexConjugate in
+/-- The complementary modulus satisfies `k′(-conj τ) = conj (k′(τ))`. -/
+theorem _root_.Complex.thetaComplModulus_neg_conj (τ : ℂ) :
+    thetaComplModulus (-conj τ) = conj (thetaComplModulus τ) := by
+  have h4 := jacobiThetaFour_conj 0 τ
+  have h3 := jacobiThetaThree_conj 0 τ
+  rw [map_zero] at h4 h3
+  rw [thetaComplModulus_def, thetaComplModulus_def, h4, h3, map_div₀, map_pow, map_pow]
+
 /-- **The modulus at `-1/τ`**: `k(-1/τ) = k′(τ)`, for every `τ`. -/
 @[simp]
 theorem thetaModulus_neg_inv (τ : ℂ) : thetaModulus (-1 / τ) = thetaComplModulus τ := by

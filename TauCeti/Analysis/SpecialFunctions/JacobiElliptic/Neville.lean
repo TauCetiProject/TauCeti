@@ -53,6 +53,8 @@ lowest terms, and its junk values are exactly at its poles.
   `TauCeti.nevilleTheta_n_neg` give the parity of the four Neville thetas.
 * `TauCeti.jacobiGlaisherTau_neg` gives the sign of each quotient under negation, and
   `TauCeti.jacobiGlaisherTau_neg_sq` shows that its square is even.
+* `TauCeti.nevilleTheta_conj`, `TauCeti.jacobiGlaisherTau_conj` give the conjugation laws for
+  Neville's theta functions and the elliptic functions.
 * `TauCeti.nevilleTheta_zero`: `θ_s(0) = 0`, `θ_s′(0) = 1` and `θ_c(0) = θ_d(0) = θ_n(0) = 1`,
   also as the separate lemmas `TauCeti.nevilleTheta_s_zero`, `TauCeti.nevilleTheta_c_zero`,
   `TauCeti.nevilleTheta_d_zero`, `TauCeti.nevilleTheta_n_zero` and
@@ -85,7 +87,7 @@ take the theta argument `ζ` and a modulus in place of `u` and `τ`.
 public section
 
 open Complex
-open scoped Real
+open scoped Real ComplexConjugate
 
 namespace TauCeti
 
@@ -266,6 +268,28 @@ theorem jacobiGlaisherTau_neg_sq (p q : JacobiLetter) (τ u : ℂ) :
     jacobiGlaisherTau p q τ (-u) ^ 2 = jacobiGlaisherTau p q τ u ^ 2 := by
   rw [jacobiGlaisherTau_neg]
   split <;> simp
+
+/-- `θ_p(conj u|-conj τ) = conj (θ_p(u|τ))` for Neville's theta functions. -/
+theorem nevilleTheta_conj (p : JacobiLetter) (τ u : ℂ) :
+    nevilleTheta p (-conj τ) (conj u) = conj (nevilleTheta p τ u) := by
+  have h2 := jacobiThetaTwo_conj 0 τ
+  have h3 := jacobiThetaThree_conj 0 τ
+  have h4 := jacobiThetaFour_conj 0 τ
+  rw [map_zero] at h2 h3 h4
+  have hu : conj u / conj (jacobiThetaThree 0 τ) ^ 2 = conj (u / jacobiThetaThree 0 τ ^ 2) := by
+    simp
+  cases p
+  · rw [nevilleTheta_s, nevilleTheta_s, deriv_jacobiThetaOne_zero, deriv_jacobiThetaOne_zero, h2,
+      h3, h4, hu, jacobiThetaOne_conj]
+    simp only [map_div₀, map_mul, map_pow]
+  · rw [nevilleTheta_c, nevilleTheta_c, h2, h3, hu, jacobiThetaTwo_conj, map_div₀]
+  · rw [nevilleTheta_d, nevilleTheta_d, h3, hu, jacobiThetaThree_conj, map_div₀]
+  · rw [nevilleTheta_n, nevilleTheta_n, h3, h4, hu, jacobiThetaFour_conj, map_div₀]
+
+/-- `pq(conj u|-conj τ) = conj (pq(u|τ))` for the Jacobian elliptic functions. -/
+theorem jacobiGlaisherTau_conj (p q : JacobiLetter) (τ u : ℂ) :
+    jacobiGlaisherTau p q (-conj τ) (conj u) = conj (jacobiGlaisherTau p q τ u) := by
+  rw [jacobiGlaisherTau_def, jacobiGlaisherTau_def, nevilleTheta_conj, nevilleTheta_conj, map_div₀]
 
 /-! ### The Jacobian elliptic functions as quotients of theta functions -/
 

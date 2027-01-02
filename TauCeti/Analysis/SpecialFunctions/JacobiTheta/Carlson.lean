@@ -42,8 +42,7 @@ namespace TauCeti
 theorem carlsonRF_thetaComplModulus_sq {t : ℝ} (ht : 0 < t) :
     carlsonRF 0 (thetaComplModulus (I * t) ^ 2) 1 =
       π / 2 * jacobiThetaThree 0 (I * t) ^ 2 := by
-  have hk : (thetaModulus (I * t)).re ^ 2 < 1 := by
-    nlinarith [thetaModulus_I_mul_re_pos ht, Real.thetaModulus_I_mul_re_lt_one t]
+  have hk := Real.thetaModulus_I_mul_re_sq_lt_one t
   have hK := Real.ofReal_legendreK_eq_carlsonRF hk
   rw [ofReal_sub, ofReal_one, ofReal_pow, Real.ofReal_re_thetaModulus_I_mul] at hK
   have hc := thetaModulus_sq_add_thetaComplModulus_sq (τ := I * t) (by simpa)
