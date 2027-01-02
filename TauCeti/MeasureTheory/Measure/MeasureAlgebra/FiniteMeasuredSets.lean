@@ -36,6 +36,8 @@ criteria
   the order and the Boolean operations.
 * `TauCeti.FiniteMeasuredSets.measureAlgebraOrderIso`: the same equivalence as an order isomorphism.
 * `TauCeti.FiniteMeasuredSets.measure_measureAlgebraIsometryEquiv`: compatibility with the measure.
+* `TauCeti.FiniteMeasuredSets.measureAlgebraIsometryEquiv_symm_sup` and its companions: the same
+  compatibilities for the inverse.
 
 ## References
 
@@ -166,5 +168,55 @@ theorem measure_measureAlgebraIsometryEquiv (a : SeparationQuotient (FiniteMeasu
     (measureAlgebraIsometryEquiv μ a).measure = edist a ⊥ := by
   rw [← MeasureAlgebra.edist_bot_right, ← measureAlgebraIsometryEquiv_bot,
     (measureAlgebraIsometryEquiv μ).edist_eq]
+
+/-- The inverse of the equivalence with the measure algebra preserves and reflects the order. Like
+the following lemmas about the inverse, it applies as a simp lemma before explicit classes are
+combined. -/
+@[simp, simp↓]
+theorem measureAlgebraIsometryEquiv_symm_le_iff (a b : MeasureAlgebra μ) :
+    (measureAlgebraIsometryEquiv μ).symm a ≤ (measureAlgebraIsometryEquiv μ).symm b ↔ a ≤ b :=
+  (measureAlgebraOrderIso μ).symm.le_iff_le
+
+/-- The inverse of the equivalence with the measure algebra preserves unions. -/
+@[simp, simp↓]
+theorem measureAlgebraIsometryEquiv_symm_sup (a b : MeasureAlgebra μ) :
+    (measureAlgebraIsometryEquiv μ).symm (a ⊔ b) =
+      (measureAlgebraIsometryEquiv μ).symm a ⊔ (measureAlgebraIsometryEquiv μ).symm b :=
+  map_sup (measureAlgebraOrderIso μ).symm a b
+
+/-- The inverse of the equivalence with the measure algebra preserves intersections. -/
+@[simp, simp↓]
+theorem measureAlgebraIsometryEquiv_symm_inf (a b : MeasureAlgebra μ) :
+    (measureAlgebraIsometryEquiv μ).symm (a ⊓ b) =
+      (measureAlgebraIsometryEquiv μ).symm a ⊓ (measureAlgebraIsometryEquiv μ).symm b :=
+  map_inf (measureAlgebraOrderIso μ).symm a b
+
+/-- The inverse of the equivalence with the measure algebra preserves differences. -/
+@[simp, simp↓]
+theorem measureAlgebraIsometryEquiv_symm_sdiff (a b : MeasureAlgebra μ) :
+    (measureAlgebraIsometryEquiv μ).symm (a \ b) =
+      (measureAlgebraIsometryEquiv μ).symm a \ (measureAlgebraIsometryEquiv μ).symm b :=
+  map_sdiff' (measureAlgebraOrderIso μ).symm a b
+
+/-- The inverse of the equivalence with the measure algebra preserves complements. -/
+@[simp, simp↓]
+theorem measureAlgebraIsometryEquiv_symm_compl (a : MeasureAlgebra μ) :
+    (measureAlgebraIsometryEquiv μ).symm aᶜ = ((measureAlgebraIsometryEquiv μ).symm a)ᶜ :=
+  map_compl' (measureAlgebraOrderIso μ).symm a
+
+@[simp]
+theorem measureAlgebraIsometryEquiv_symm_bot : (measureAlgebraIsometryEquiv μ).symm ⊥ = ⊥ :=
+  map_bot (measureAlgebraOrderIso μ).symm
+
+@[simp]
+theorem measureAlgebraIsometryEquiv_symm_top : (measureAlgebraIsometryEquiv μ).symm ⊤ = ⊤ :=
+  map_top (measureAlgebraOrderIso μ).symm
+
+/-- The inverse of the equivalence with the measure algebra preserves the measure of a class, which
+for a class of finite-measure sets is its extended distance to `⊥`. -/
+@[simp, simp↓]
+theorem edist_measureAlgebraIsometryEquiv_symm_bot (a : MeasureAlgebra μ) :
+    edist ((measureAlgebraIsometryEquiv μ).symm a) ⊥ = a.measure := by
+  rw [← measure_measureAlgebraIsometryEquiv, IsometryEquiv.apply_symm_apply]
 
 end TauCeti.FiniteMeasuredSets

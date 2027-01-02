@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.UniformSpace.Separation
 public import TauCeti.MeasureTheory.Measure.MeasuredSets.Basic
 public import TauCeti.MeasureTheory.Measure.MeasuredSets.Completion
+public import TauCeti.MeasureTheory.Measure.NullMeasurable
 public import TauCeti.Topology.Algebra.SeparationQuotient.Lattice
 import TauCeti.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -83,7 +84,9 @@ The quotient is natural in the measure space:
   (`TauCeti.FiniteMeasuredSets.ofRestrict`, `TauCeti.FiniteMeasuredSets.isometry_map_ofRestrict`).
 * Completing the measure does not change the quotient: the inclusion of measurable sets into
   null-measurable sets induces an isometric equivalence
-  `TauCeti.FiniteMeasuredSets.completionIsometryEquiv μ` with the quotient for `μ.completion`.
+  `TauCeti.FiniteMeasuredSets.completionIsometryEquiv μ` with the quotient for `μ.completion`. If
+  `μ` is finite, then so is `μ.completion` (`MeasureTheory.Measure.completion.isFiniteMeasure`), and
+  both quotients are Boolean algebras.
 
 ## Main declarations
 
@@ -251,6 +254,36 @@ instance instBooleanAlgebra [IsFiniteMeasure μ] : BooleanAlgebra (FiniteMeasure
 theorem coe_compl [IsFiniteMeasure μ] (s : FiniteMeasuredSets μ) :
     ((sᶜ : FiniteMeasuredSets μ) : Set α) = (s : Set α)ᶜ := by
   rw [← top_sdiff (x := s), coe_sdiff, coe_top, compl_eq_univ_sdiff]
+
+section Mem
+
+variable {s t : FiniteMeasuredSets μ} {x : α}
+
+@[simp]
+theorem mem_sup : x ∈ s ⊔ t ↔ x ∈ s ∨ x ∈ t := by
+  simp only [← SetLike.mem_coe, coe_sup, mem_union]
+
+@[simp]
+theorem mem_inf : x ∈ s ⊓ t ↔ x ∈ s ∧ x ∈ t := by
+  simp only [← SetLike.mem_coe, coe_inf, mem_inter_iff]
+
+@[simp]
+theorem mem_sdiff : x ∈ s \ t ↔ x ∈ s ∧ x ∉ t := by
+  simp only [← SetLike.mem_coe, coe_sdiff, Set.mem_sdiff]
+
+@[simp]
+theorem notMem_bot : x ∉ (⊥ : FiniteMeasuredSets μ) := by
+  simp only [← SetLike.mem_coe, coe_bot, mem_empty_iff_false, not_false_eq_true]
+
+@[simp]
+theorem mem_top [IsFiniteMeasure μ] : x ∈ (⊤ : FiniteMeasuredSets μ) := by
+  simp only [← SetLike.mem_coe, coe_top, mem_univ]
+
+@[simp]
+theorem mem_compl_iff [IsFiniteMeasure μ] : x ∈ sᶜ ↔ x ∉ s := by
+  simp only [← SetLike.mem_coe, coe_compl, Set.mem_compl_iff]
+
+end Mem
 
 /-- Union is non-expansive in each variable: the extended distance between `s ∪ t` and `s' ∪ t'`
 is at most the sum of the extended distances between `s` and `s'` and between `t` and `t'`. -/

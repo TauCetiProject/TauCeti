@@ -73,8 +73,9 @@ included, is `TauCeti.MeasureAlgebra.separableSpace_iff_separableSpace_Lp` in
   (`TauCeti.MeasureAlgebra.completionIsometryEquiv_le_iff`), the Boolean operations
   (`TauCeti.MeasureAlgebra.completionIsometryEquiv_sup`, `completionIsometryEquiv_inf`,
   `completionIsometryEquiv_sdiff` and `completionIsometryEquiv_compl`) and the measure
-  (`TauCeti.MeasureAlgebra.measure_completionIsometryEquiv`). As an order isomorphism it is
-  `TauCeti.MeasureAlgebra.completionOrderIso`.
+  (`TauCeti.MeasureAlgebra.measure_completionIsometryEquiv`), and so does its inverse
+  (`TauCeti.MeasureAlgebra.completionIsometryEquiv_symm_sup` and its companions). As an order
+  isomorphism it is `TauCeti.MeasureAlgebra.completionOrderIso`.
 
 ## References
 
@@ -601,6 +602,10 @@ theorem isSeparable_iff_separableSpace [IsFiniteMeasure μ] :
 
 /-! ### Completion of the measure -/
 
+-- `simp↓`: cancel an equivalence of measure algebras with its inverse before the equivalence is
+-- evaluated on an explicit class, such as `mk s hs`, which would hide the cancellation.
+attribute [simp↓] IsometryEquiv.symm_apply_apply OrderIso.symm_apply_apply
+
 variable (μ) in
 /-- Completing a measure does not change its measure algebra: the inclusion of measurable sets
 induces an isometric equivalence of measure algebras, whose inverse sends a null measurable set to
@@ -709,6 +714,54 @@ theorem measure_completionIsometryEquiv (a : MeasureAlgebra μ) :
   -- `measure_mk` for `μ.completion` is about sets in `NullMeasurableSpace α μ`, a type synonym of
   -- `α`, so it is applied as a term rather than by rewriting.
   exact measure_mk
+
+/-- The inverse of the completion equivalence preserves and reflects the order. Like the following
+lemmas about the inverse, it applies as a simp lemma before explicit classes are combined. -/
+@[simp, simp↓]
+theorem completionIsometryEquiv_symm_le_iff (a b : MeasureAlgebra μ.completion) :
+    (completionIsometryEquiv μ).symm a ≤ (completionIsometryEquiv μ).symm b ↔ a ≤ b :=
+  (completionOrderIso μ).symm.le_iff_le
+
+/-- The inverse of the completion equivalence preserves unions. -/
+@[simp, simp↓]
+theorem completionIsometryEquiv_symm_sup (a b : MeasureAlgebra μ.completion) :
+    (completionIsometryEquiv μ).symm (a ⊔ b) =
+      (completionIsometryEquiv μ).symm a ⊔ (completionIsometryEquiv μ).symm b :=
+  map_sup (completionOrderIso μ).symm a b
+
+/-- The inverse of the completion equivalence preserves intersections. -/
+@[simp, simp↓]
+theorem completionIsometryEquiv_symm_inf (a b : MeasureAlgebra μ.completion) :
+    (completionIsometryEquiv μ).symm (a ⊓ b) =
+      (completionIsometryEquiv μ).symm a ⊓ (completionIsometryEquiv μ).symm b :=
+  map_inf (completionOrderIso μ).symm a b
+
+/-- The inverse of the completion equivalence preserves differences. -/
+@[simp, simp↓]
+theorem completionIsometryEquiv_symm_sdiff (a b : MeasureAlgebra μ.completion) :
+    (completionIsometryEquiv μ).symm (a \ b) =
+      (completionIsometryEquiv μ).symm a \ (completionIsometryEquiv μ).symm b :=
+  map_sdiff' (completionOrderIso μ).symm a b
+
+/-- The inverse of the completion equivalence preserves complements. -/
+@[simp, simp↓]
+theorem completionIsometryEquiv_symm_compl (a : MeasureAlgebra μ.completion) :
+    (completionIsometryEquiv μ).symm aᶜ = ((completionIsometryEquiv μ).symm a)ᶜ :=
+  map_compl' (completionOrderIso μ).symm a
+
+@[simp]
+theorem completionIsometryEquiv_symm_bot : (completionIsometryEquiv μ).symm ⊥ = ⊥ :=
+  map_bot (completionOrderIso μ).symm
+
+@[simp]
+theorem completionIsometryEquiv_symm_top : (completionIsometryEquiv μ).symm ⊤ = ⊤ :=
+  map_top (completionOrderIso μ).symm
+
+/-- The inverse of the completion equivalence preserves the measure of a class. -/
+@[simp, simp↓]
+theorem measure_completionIsometryEquiv_symm (a : MeasureAlgebra μ.completion) :
+    ((completionIsometryEquiv μ).symm a).measure = a.measure := by
+  rw [← measure_completionIsometryEquiv, IsometryEquiv.apply_symm_apply]
 
 end MeasureAlgebra
 

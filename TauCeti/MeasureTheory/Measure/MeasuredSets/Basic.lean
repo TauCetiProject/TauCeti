@@ -86,6 +86,40 @@ theorem coe_top : ((⊤ : MeasuredSets μ) : Set α) = univ :=
 theorem coe_bot : ((⊥ : MeasuredSets μ) : Set α) = ∅ :=
   MeasurableSet.coe_bot.trans bot_eq_empty
 
+section Mem
+
+variable {s t : MeasuredSets μ} {x : α}
+
+@[simp]
+theorem mem_sup : x ∈ s ⊔ t ↔ x ∈ s ∨ x ∈ t := by
+  simp only [← SetLike.mem_coe, coe_sup, mem_union]
+
+@[simp]
+theorem mem_inf : x ∈ s ⊓ t ↔ x ∈ s ∧ x ∈ t := by
+  simp only [← SetLike.mem_coe, coe_inf, mem_inter_iff]
+
+@[simp]
+theorem mem_compl_iff : x ∈ sᶜ ↔ x ∉ s := by
+  simp only [← SetLike.mem_coe, coe_compl, Set.mem_compl_iff]
+
+@[simp]
+theorem mem_sdiff : x ∈ s \ t ↔ x ∈ s ∧ x ∉ t := by
+  simp only [← SetLike.mem_coe, coe_sdiff, Set.mem_sdiff]
+
+@[simp]
+theorem mem_himp_iff : x ∈ s ⇨ t ↔ x ∈ s → x ∈ t := by
+  simp only [← SetLike.mem_coe, coe_himp, Set.mem_himp_iff]
+
+@[simp]
+theorem mem_top : x ∈ (⊤ : MeasuredSets μ) := by
+  simp only [← SetLike.mem_coe, coe_top, mem_univ]
+
+@[simp]
+theorem notMem_bot : x ∉ (⊥ : MeasuredSets μ) := by
+  simp only [← SetLike.mem_coe, coe_bot, mem_empty_iff_false, not_false_eq_true]
+
+end Mem
+
 /-! ### Compatibility with the distance -/
 
 /-- Complement preserves the extended distance of measurable sets. -/
