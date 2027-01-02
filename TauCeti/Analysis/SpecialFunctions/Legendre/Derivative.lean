@@ -7,18 +7,15 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
-import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
 
 /-!
 # Derivatives of the Legendre polynomials
 
 The Legendre polynomial `Pₙ(z)` is Mathlib's shifted polynomial at `(1 − z)/2`.
-The chain rule gives `TauCeti.hasDerivAt_legP` and its simp form `TauCeti.deriv_legP`
-over any nontrivially normed field.
+The chain rule for polynomials in `(1 − z)/2` (`Polynomial.hasDerivAt_eval_one_sub_div_two`)
+gives `TauCeti.hasDerivAt_legP` and its simp form `TauCeti.deriv_legP` over any nontrivially
+normed field.
 -/
 
 public section
@@ -32,10 +29,8 @@ namespace TauCeti
 theorem hasDerivAt_legP {K : Type*} [NontriviallyNormedField K] (n : ℕ) (z : K) :
     HasDerivAt (fun w : K => ((shiftedLegendre n).map (Int.castRingHom K)).eval ((1 - w) / 2))
       (-((derivative (shiftedLegendre n)).map (Int.castRingHom K)).eval ((1 - z) / 2) / 2) z := by
-  have h := HasDerivAt.comp z (((shiftedLegendre n).map (Int.castRingHom K)).hasDerivAt _)
-    (((hasDerivAt_id z).const_sub 1).div_const 2)
   rw [← derivative_map]
-  exact h.congr_deriv (by simp only [id]; ring)
+  exact hasDerivAt_eval_one_sub_div_two _ z
 
 /-- The derivative of the Legendre polynomial in terms of the shifted polynomial derivative. -/
 @[simp]

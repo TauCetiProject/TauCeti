@@ -40,6 +40,7 @@ value at zero.
 
 ## Main results
 
+* `Polynomial.hasDerivAt_eval_one_sub_div_two` differentiates `z ↦ p.eval ((1 - z) / 2)`.
 * `Polynomial.exists_hasDerivAt_eval_sq` constructs this primitive with `deg p < m + 1`
   when `deg q < m`.
 
@@ -74,6 +75,14 @@ open Finset Nat
 open scoped Topology
 
 namespace Polynomial
+
+/-- The derivative of a polynomial in `(1 - z)/2`, over any nontrivially normed field. -/
+theorem hasDerivAt_eval_one_sub_div_two {K : Type*} [NontriviallyNormedField K]
+    (q : K[X]) (z : K) :
+    HasDerivAt (fun w : K ↦ q.eval ((1 - w) / 2)) (-(derivative q).eval ((1 - z) / 2) / 2) z := by
+  have h := HasDerivAt.comp z (q.hasDerivAt ((1 - z) / 2))
+    (((hasDerivAt_id z).const_sub 1).div_const 2)
+  exact h.congr_deriv (by ring)
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 

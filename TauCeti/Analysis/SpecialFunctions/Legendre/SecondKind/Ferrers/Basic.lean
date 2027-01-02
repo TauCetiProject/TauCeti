@@ -283,6 +283,12 @@ function of the second kind takes the value `0` of the zero extension of `𝐅`.
     (hz : 1 - z ^ 2 ∉ slitPlane) : ferrersQ ν μ z = 0 := by
   simp [ferrersQ_def, hz]
 
+/-- The real rays outside `(-1, 1)` belong to the zero extension of `ferrersQ`. -/
+@[simp] theorem ferrersQ_ofReal_eq_zero {x : ℝ} (hx : ¬(-1 < x ∧ x < 1)) (ν μ : ℂ) :
+    ferrersQ ν μ x = 0 :=
+  ferrersQ_of_one_sub_sq_notMem_slitPlane ν μ fun h ↦
+    hx (one_sub_and_add_ofReal_mem_slitPlane_iff.mp (one_sub_sq_mem_slitPlane_iff.mp h))
+
 /-- **The associated Legendre equation** for the even component (DLMF 14.3.13, 14.2.2): on the
 doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`, `w = ferrersW₁ ν μ` solves
 `(1 - z²) w'' - 2 z w' + (ν (ν + 1) - μ² / (1 - z²)) w = 0`, for all complex `ν`, `μ`. On the

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Legendre.FirstKind
-public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Ferrers
+public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Ferrers.Basic
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Contiguous
