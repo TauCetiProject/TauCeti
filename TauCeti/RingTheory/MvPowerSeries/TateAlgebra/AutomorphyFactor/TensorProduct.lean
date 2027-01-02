@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AutomorphyFactor
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Fin.Add.Basic
 
-import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Polynomial
-
 /-!
 # Slash actions at several places: tensor products of automorphy factors
 
@@ -64,6 +62,9 @@ iterated construction over a finite set of places is made in this file.
   additive operators doing so.
 * `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.norm_tprod_slash_apply_le`: the slash by
   `(γ, δ)` is bounded by the product of the norms of the two factors.
+* `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.comp_tprod_comp` and
+  `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.twist_tprod_twist`: pullbacks along monoid
+  homomorphisms and twists by characters pass through the tensor product.
 * `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.renameAlgEquiv_finAddFlip_tprod_slash`:
   exchanging the blocks of variables intertwines the slash actions of `A.tprod B` and `B.tprod A`.
 * `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.renameAlgEquiv_finCongr_add_assoc_tprod_slash`:
@@ -189,6 +190,23 @@ variables. -/
 theorem tprod_factor (γ : M × N) :
     (A.tprod B).factor γ = ι₁ (A.factor γ.1) * ι₂ (B.factor γ.2) :=
   (rfl)
+
+/-- **Pulling back commutes with the tensor product**: the tensor product of the pullbacks of `A`
+along `φ` and of `B` along `ψ` is the pullback of `A.tprod B` along `φ × ψ`. -/
+theorem comp_tprod_comp {M' N' : Type*} [Monoid M'] [Monoid N'] (φ : M' →* M) (ψ : N' →* N) :
+    (A.comp φ).tprod (B.comp ψ) = (A.tprod B).comp (φ.prodMap ψ) := by
+  refine RestrictedAutomorphyFactor.ext (funext fun γ ↦ funext fun l ↦ ?_) (funext fun γ ↦ ?_)
+  · exact Fin.addCases (fun i ↦ by simp) (fun j ↦ by simp) l
+  · simp
+
+/-- **Twisting commutes with the tensor product**: the tensor product of the twists of `A` by `χ`
+and of `B` by `ψ` is the twist of `A.tprod B` by the character `(γ, δ) ↦ χ γ · ψ δ`. -/
+theorem twist_tprod_twist (χ : M →* R) (ψ : N →* R) :
+    (A.twist χ).tprod (B.twist ψ) =
+      (A.tprod B).twist (χ.comp (MonoidHom.fst M N) * ψ.comp (MonoidHom.snd M N)) := by
+  refine RestrictedAutomorphyFactor.ext (funext fun γ ↦ funext fun l ↦ ?_) (funext fun γ ↦ ?_)
+  · exact Fin.addCases (fun i ↦ by simp) (fun j ↦ by simp) l
+  · simp [smul_smul, mul_comm]
 
 /-- Substituting the substitution of the tensor product is substituting `tprodSubst`, of which it
 is the definition. -/

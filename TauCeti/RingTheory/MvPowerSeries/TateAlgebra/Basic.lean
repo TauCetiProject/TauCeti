@@ -84,8 +84,12 @@ largest summand, so Mathlib's dominant-antidiagonal theorem applies.
   algebra isomorphism of restricted-series subrings; `MvPowerSeries.IsRestricted.renameAlgEquivOfEq`
   takes source polyradii only propositionally equal to the reindexed ones.
 * `MvPowerSeries.IsRestricted.isometry_renameAlgEquiv`: renaming along an equivalence is an
-  isometry, and `MvPowerSeries.IsRestricted.norm_rename_of_injective`: renaming along an embedding
-  preserves the Gauss norm.
+  isometry.
+* `MvPowerSeries.IsRestricted.renameAlgHom`: renaming along an embedding, as an algebra
+  homomorphism of restricted-series subrings; `MvPowerSeries.IsRestricted.norm_renameAlgHom`: it
+  preserves the Gauss norm; and `MvPowerSeries.IsRestricted.renameAlgHom_renameAlgHom` and
+  `MvPowerSeries.IsRestricted.renameAlgEquiv_renameAlgHom`: renaming along two maps in turn is
+  renaming along their composite.
 * `MvPowerSeries.IsRestricted.coeff_renameAlgEquiv`: renaming moves each coefficient along `e`;
   `MvPowerSeries.IsRestricted.renameAlgEquiv_X`: it sends `X i` to `X (e i)`; and
   `TauCeti.MvPowerSeries.renameAlgEquiv_polynomialToRestricted`: it extends the renaming of
@@ -829,6 +833,43 @@ theorem IsRestricted.renameAlgEquiv_X (e : σ ≃ τ) (c : τ → ℝ) (i : σ) 
       (⟨X (e i), isRestricted_X c (e i)⟩ : IsRestricted.subring (R := R) c) :=
   Subtype.ext (rename_X e i)
 
+/-- **Renaming along an embedding.** Renaming along `e : σ ↪ τ` is an `R`-algebra homomorphism
+from the series restricted at the reindexed polyradii `c ∘ e` to the series restricted at `c`; the
+polyradii outside the image of `e` are arbitrary. -/
+noncomputable def IsRestricted.renameAlgHom (e : σ ↪ τ) (c : τ → ℝ) :
+    IsRestricted.subring (R := R) (c ∘ e) →ₐ[R] IsRestricted.subring (R := R) c where
+  __ := ((rename e).toRingHom.comp (IsRestricted.subring (R := R) (c ∘ e)).subtype).codRestrict _
+    fun f ↦ f.property.rename_of_injective e
+  commutes' a := Subtype.ext (rename_C _ a)
+
+/-- `IsRestricted.renameAlgHom` is `MvPowerSeries.rename` on the underlying series. -/
+@[simp]
+theorem IsRestricted.coe_renameAlgHom (e : σ ↪ τ) (c : τ → ℝ)
+    (f : IsRestricted.subring (R := R) (c ∘ e)) :
+    (renameAlgHom e c f : MvPowerSeries τ R) = rename e (f : MvPowerSeries σ R) := (rfl)
+
+/-- Renaming along an embedding sends the variable `X i` to the variable `X (e i)`. -/
+@[simp]
+theorem IsRestricted.renameAlgHom_X (e : σ ↪ τ) (c : τ → ℝ) (i : σ) :
+    renameAlgHom e c ⟨X i, isRestricted_X (c ∘ e) i⟩ =
+      (⟨X (e i), isRestricted_X c (e i)⟩ : IsRestricted.subring (R := R) c) :=
+  Subtype.ext (rename_X e i)
+
+/-- **Renaming along two embeddings in turn** is renaming along their composite. -/
+@[simp]
+theorem IsRestricted.renameAlgHom_renameAlgHom {υ : Type*} (f : υ ↪ σ) (e : σ ↪ τ) (c : τ → ℝ)
+    (x : IsRestricted.subring (R := R) ((c ∘ e) ∘ f)) :
+    renameAlgHom e c (renameAlgHom f (c ∘ e) x) = renameAlgHom (f.trans e) c x :=
+  Subtype.ext (rename_rename _ _ _)
+
+/-- **Renaming along an embedding and then along an equivalence** is renaming along their
+composite. -/
+@[simp]
+theorem IsRestricted.renameAlgEquiv_renameAlgHom {υ : Type*} (f : υ ↪ σ) (e : σ ≃ τ) (c : τ → ℝ)
+    (x : IsRestricted.subring (R := R) ((c ∘ e) ∘ f)) :
+    renameAlgEquiv e c (renameAlgHom f (c ∘ e) x) = renameAlgHom (f.trans e.toEmbedding) c x :=
+  Subtype.ext (rename_rename _ _ _)
+
 /-- Reindexing positive polyradii keeps them positive. -/
 instance IsRestricted.fact_pos_comp {c : τ → ℝ} [∀ i, Fact (0 < c i)] (e : σ → τ) (i : σ) :
     Fact (0 < (c ∘ e) i) :=
@@ -849,21 +890,24 @@ theorem IsRestricted.isometry_renameAlgEquiv (e : σ ≃ τ) (c : τ → ℝ) [�
 
 /-- **Renaming along an embedding preserves the Gauss norm**: the restricted series
 `f(X_{e i})` at the polyradii `c` has the Gauss norm of `f` at the reindexed polyradii `c ∘ e`. -/
-theorem IsRestricted.norm_rename_of_injective (e : σ ↪ τ) (c : τ → ℝ) [∀ i, Fact (0 < c i)]
-    (f : IsRestricted.subring (R := R) (c ∘ e)) :
-    ‖(⟨rename e f, f.property.rename_of_injective e⟩ : IsRestricted.subring (R := R) c)‖ =
-      ‖f‖ := by
+@[simp]
+theorem IsRestricted.norm_renameAlgHom (e : σ ↪ τ) (c : τ → ℝ) [∀ i, Fact (0 < c i)]
+    (f : IsRestricted.subring (R := R) (c ∘ e)) : ‖renameAlgHom e c f‖ = ‖f‖ := by
   refine le_antisymm (norm_le_iff.mpr fun t ↦ ?_) (norm_le_iff.mpr fun u ↦ ?_)
   · by_cases ht : t ∈ Set.range (Finsupp.mapDomain e)
     · obtain ⟨u, rfl⟩ := ht
-      rw [← Finsupp.embDomain_eq_mapDomain, coeff_embDomain_rename, Finsupp.prod_embDomain]
+      rw [coe_renameAlgHom, ← Finsupp.embDomain_eq_mapDomain, coeff_embDomain_rename,
+        Finsupp.prod_embDomain]
       exact norm_coeff_mul_prod_le f u
-    · rw [coeff_rename_eq_zero _ _ ht, norm_zero, zero_mul]
+    · rw [coe_renameAlgHom, coeff_rename_eq_zero _ _ ht, norm_zero, zero_mul]
       exact norm_nonneg f
-  · have h := norm_coeff_mul_prod_le
-      (⟨rename e f, f.property.rename_of_injective e⟩ : IsRestricted.subring (R := R) c)
-      (Finsupp.embDomain e u)
-    rwa [coeff_embDomain_rename, Finsupp.prod_embDomain] at h
+  · have h := norm_coeff_mul_prod_le (renameAlgHom e c f) (Finsupp.embDomain e u)
+    rwa [coe_renameAlgHom, coeff_embDomain_rename, Finsupp.prod_embDomain] at h
+
+/-- Renaming along an embedding is an isometry for the Gauss norms. -/
+theorem IsRestricted.isometry_renameAlgHom (e : σ ↪ τ) (c : τ → ℝ) [∀ i, Fact (0 < c i)] :
+    Isometry (renameAlgHom (R := R) e c) :=
+  AddMonoidHomClass.isometry_iff_norm _ |>.mpr (norm_renameAlgHom e c)
 
 /-- `IsRestricted.renameAlgEquiv` with source polyradii `a` given by an equation `c ∘ e = a`, for
 radii that are only propositionally equal to `c ∘ e`. -/
