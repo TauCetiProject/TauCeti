@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Sparse
+public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Adaptive
 public import TauCeti.RingTheory.Trace.WeightedHermiteQuery
 
 /-! # Sign determination on finite algebras and zero-dimensional systems

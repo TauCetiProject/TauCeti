@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 import Mathlib.Algebra.Group.Subgroup.Pointwise
 import Mathlib.Tactic.IntervalCases
 import TauCeti.GroupTheory.OrderOfElement.InvMulInv
-import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # The presentation of the first Janko group holds in the ATLAS model
@@ -50,17 +49,6 @@ theorem presentationImage_zero : presentationImage ⟨0, by simp⟩ = a⁻¹ := 
 
 @[simp]
 theorem presentationImage_one : presentationImage ⟨1, by simp⟩ = b⁻¹ := (rfl)
-
-/- The kernel evaluates words in these permutations through their tables, written in `19` rows of
-`14` points. -/
-private instance : Equiv.Perm.HasTable 9 14 19 a := .ofPerm a (by decide)
-
-private instance : Equiv.Perm.HasTable 9 14 19 b := .ofPerm b (by decide)
-
-private instance : Equiv.Perm.HasTable 9 14 19 a⁻¹ :=
-  .copy (σ := a) inferInstance a_inv
-
-private instance : Equiv.Perm.HasTable 9 14 19 b⁻¹ := .ofPerm _ (by decide)
 
 private theorem relator_zero :
     Relator.eval presentationImage (Sporadic.j1Presentation.transcribed[0]'(by simp)) = 1 := by

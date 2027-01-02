@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.Height.LineBundle.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Presentation
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.TensorProduct
 import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Weil heights of line bundles
@@ -115,7 +116,9 @@ private theorem generatedHeight_mul [IsProper (X ↘ Spec (.of K))] {a b : LineB
     ← Submodule.Quotient.mk_add]
   congr 1
   funext x
-  exact InvertibleSheaf.sectionsHeight_tensorProduct K hs ht x.val
+  exact InvertibleSheaf.sectionsHeight_tensorProduct K
+    ((TopologicalSpace.Opens.iSup_eq_top_iff_forall_exists_mem _).mp hs _)
+    ((TopologicalSpace.Opens.iSup_eq_top_iff_forall_exists_mem _).mp ht _)
 
 /-- The height class of a globally generated line bundle class, as a homomorphism on the submonoid
 of these classes. -/

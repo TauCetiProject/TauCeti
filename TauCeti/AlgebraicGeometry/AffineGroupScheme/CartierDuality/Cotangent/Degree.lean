@@ -279,10 +279,8 @@ theorem groupSchemeDegree_ne_top (hsupp : ∀ x, v x = ⊤ → x = 0)
 locally free commutative group scheme has finite degree. -/
 theorem groupSchemeDegree_ne_top_of_charZero [CharZero R] (hsupp : ∀ x, v x = ⊤ → x = 0)
     (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
-    v.groupSchemeDegree G ≠ ⊤ := by
-  have : Module.Free R (coordinateHopfAlgebra R G) := Module.free_of_flat_of_isLocalRing
-  have : Nontrivial (coordinateHopfAlgebra R G) := _root_.Bialgebra.nontrivial R
-  exact v.groupSchemeDegree_ne_top hsupp G (Nat.cast_ne_zero.2 Module.finrank_pos.ne')
+    v.groupSchemeDegree G ≠ ⊤ :=
+  v.groupSchemeDegree_ne_top hsupp G (Nat.cast_ne_zero.2 (finrank_coordinateHopfAlgebra_pos G).ne')
 
 /-- **Fargues's degree is subadditive in short exact sequences.** Over a valuation ring, for `v`
 nonnegative on `R`, a short exact sequence `1 → H' → H → H'' → 1` of finite locally free

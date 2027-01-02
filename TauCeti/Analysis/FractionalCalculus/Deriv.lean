@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.MellinTransform.FractionalIntegral
-import TauCeti.Analysis.FractionalCalculus.Continuity
+import TauCeti.Analysis.FractionalCalculus.RiemannLiouville.Continuity
 import TauCeti.Analysis.FractionalCalculus.Semigroup
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 

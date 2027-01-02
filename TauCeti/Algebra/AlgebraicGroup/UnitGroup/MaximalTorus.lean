@@ -1,0 +1,132 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Etale.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
+public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Functoriality
+public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Geometry
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.Algebra.Algebra.Subalgebra.MaximalCommutative
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.CharacterLattice
+import TauCeti.Algebra.AlgebraicGroup.UnitGroup.InnerForm
+import TauCeti.Algebra.AlgebraicGroup.UnitGroup.WeilRestriction
+
+/-!
+# Maximal tori of unit groups
+
+Let `E` be a finite étale commutative algebra over a field `k`. Its unit group `S ↦ (E ⊗[k] S)ˣ` is
+a torus, because it is the Weil restriction `Res_{E/k} 𝔾ₘ`.
+
+Let `A` be a finite-dimensional algebra over `k`, and let `f : E → A` be an injective homomorphism
+whose range is its own centralizer. Then the closed subgroup of the units of `E` is a maximal torus
+of the unit group of `A`, and it remains maximal after every extension of the base field. For
+instance `A` can be a central division algebra and `E` a maximal subfield which is separable over
+`k`.
+
+The assumption that `E` is étale cannot be dropped. The unit group of the dual numbers is not a
+torus, but the dual numbers are their own centralizer in themselves.
+
+## Main results
+
+* `TauCeti.UnitGroup.torusCommHopfAlgProperty_coordinateHopfAlgebra`: the unit group of a
+  finite étale commutative algebra is a torus.
+* `TauCeti.UnitGroup.isMaximalTorus_kerOfSurjective_map`: the maximal torus of the unit group of `A`
+  given by `E`.
+* `TauCeti.UnitGroup.isMaximalTorus_baseChangeHopfIdeal_kerOfSurjective_map`: it is maximal over
+  every extension of the base field.
+
+## References
+
+* V. Platonov, A. Rapinchuk, *Algebraic Groups and Number Theory* (1994), §2.3.
+* J. S. Milne, *Algebraic Groups* (2017), Chapter 12.
+-/
+
+public section
+
+open CategoryTheory WithConv
+open scoped TensorProduct
+
+namespace TauCeti.UnitGroup
+
+universe u
+
+variable {k A E : Type u} [Field k] [Ring A] [Algebra k A] [Module.Finite k A]
+  [CommRing E] [Algebra k E] [Module.Finite k E] [Algebra.Etale k E]
+
+variable (k E) in
+/-- **The unit group of a finite étale commutative algebra over a field is a torus.** -/
+theorem torusCommHopfAlgProperty_coordinateHopfAlgebra :
+    torusCommHopfAlgProperty k (.of k (coordinateHopfAlgebra k E)) := by
+  exact (torusCommHopfAlgProperty k).prop_of_iso
+    (ObjectProperty.isoMk _ (coordinateHopfAlgebraIsoWeilRestriction k E).symm)
+    (Algebra.WeilRestriction.torus_multiplicativeGroup k E)
+
+variable {f : E →ₐ[k] A} (hf : Function.Injective f)
+  (hc : Subalgebra.centralizer k (Set.range f) = f.range)
+
+include hc in
+/-- **The maximal torus of a unit group given by a self-centralizing étale subalgebra.** Let `f` be
+an injective homomorphism from a finite étale commutative algebra `E` to `A`, whose range is its own
+centralizer. The closed subgroup of the units of `E` is a maximal torus of the unit group of
+`A`. -/
+theorem isMaximalTorus_kerOfSurjective_map :
+    HopfIdeal.IsMaximalTorus k (coordinateHopfAlgebra k A)
+      (.kerOfSurjective (map f).hom (map_surjective_of_injective hf)) := by
+  let K := AlgebraicClosure k
+  -- The points over `K` are the units of `K ⊗ A`, and those of the torus are the units of `K ⊗ E`.
+  let F : K ⊗[k] E →* K ⊗[k] A := Algebra.TensorProduct.map (.id K K) f
+  let φ := (GaloisPoints.equiv k (coordinateHopfAlgebra k A) K).trans (galoisPointsMulEquiv k K A)
+  let φE := (GaloisPoints.equiv k (coordinateHopfAlgebra k E) K).trans (galoisPointsMulEquiv k K E)
+  have hcomm (x : WithConv (coordinateHopfAlgebra k E →ₐ[k] K)) :
+      φ (BialgHom.mapDomain (map f).hom x) = Units.map F (φE x) := by
+    rw [MulEquiv.trans_apply, MulEquiv.trans_apply, ← GaloisPoints.map_equiv,
+      galoisPointsMulEquiv_map]
+  refine HopfIdeal.isMaximalTorus_of_maximal_points (K := K) _
+    ((torusCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _
+      (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso (map f) (map_surjective_of_injective hf)).symm)
+      (torusCommHopfAlgProperty_coordinateHopfAlgebra k E))
+    (φ := φ.toMonoidHom) φ.injective (S := (Units.map F).range) ?_
+    fun P _ hP ↦ P.eq_range_unitsMap_of_centralizer_le
+      (Subalgebra.centralizer_range_tensorProductMap_of_eq K hc).le hP
+  rw [HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range]
+  ext u
+  constructor
+  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+    exact ⟨_, (hcomm x).symm⟩
+  · rintro ⟨x, rfl⟩
+    obtain ⟨x, rfl⟩ := φE.surjective x
+    exact ⟨_, ⟨x, rfl⟩, hcomm x⟩
+
+include hc in
+/-- **The torus of a self-centralizing étale subalgebra is maximal over every extension** `L` of the
+base field, for instance over an algebraic closure. -/
+theorem isMaximalTorus_baseChangeHopfIdeal_kerOfSurjective_map (L : Type u) [Field L]
+    [Algebra k L] :
+    HopfIdeal.IsMaximalTorus L
+      (FiniteTypeCommHopfAlgCat.baseChange (K := L) (.of k (coordinateHopfAlgebra k A))).obj
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := L)
+        (.kerOfSurjective (map f).hom (map_surjective_of_injective hf))) := by
+  -- This is the statement for `L ⊗ f`, read through the base change of the unit group.
+  have hinj : Function.Injective (Algebra.TensorProduct.map (.id L L) f) :=
+    Module.Flat.lTensor_preserves_injective_linearMap (M := L) f.toLinearMap hf
+  have h := isMaximalTorus_kerOfSurjective_map hinj
+    (Subalgebra.centralizer_range_tensorProductMap_of_eq L hc)
+  let e := coordinateHopfAlgebraBaseChangeIso k L A
+  rw [← CommHopfAlgCat.map_baseChangeHopfIdeal_kerOfSurjective e
+    (coordinateHopfAlgebraBaseChangeIso k L E) (map_surjective_of_injective hf)
+    (map_surjective_of_injective hinj) (by
+      rw [← mapBaseChange_tensorProductMap, mapBaseChange_def]
+      simp [e])] at h
+  let ε : FiniteTypeCommHopfAlgCat.baseChange (K := L) (.of k (coordinateHopfAlgebra k A)) ≅
+    .of L (coordinateHopfAlgebra L (L ⊗[k] A)) := ObjectProperty.isoMk _ e
+  have hε : FiniteTypeCommHopfAlgCat.toBialgHom ε.hom = e.hom.hom := by
+    simp [ε, FiniteTypeCommHopfAlgCat.toBialgHom]
+  simpa only [hε, HopfIdeal.comapOfSurjective_map_of_bijective _ _
+    (ConcreteCategory.bijective_of_isIso e.hom)] using h.comapOfIso ε
+
+end TauCeti.UnitGroup

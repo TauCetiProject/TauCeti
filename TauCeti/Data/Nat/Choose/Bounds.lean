@@ -25,9 +25,11 @@ import TauCeti.Data.Nat.Factorial.NatCast
 # Bounds on binomial coefficients, multichoose, and binomial-weighted power sums
 
 The sum `∑_{j = k}^{d} choose j k · A ^ (j - k)` is the value at `A` of the `k`-th Hasse
-derivative of `1 + X + ⋯ + X^d`, and so bounds evaluated Hasse derivatives of polynomials of degree
-at most `d`. Bounding each binomial coefficient by `2 ^ d` and each power by `max 1 A ^ d` gives
-the coarse bound `(d + 1) 2 ^ d max(1, A) ^ d`.
+derivative of `1 + X + ⋯ + X^d`. So if a polynomial of degree at most `d` has coefficients of
+absolute value at most `H`, then at a point of absolute value at most `A` its `k`-th Hasse
+derivative has absolute value at most `H` times this sum. Bounding each binomial coefficient by
+`2 ^ d` and each power by `max 1 A ^ d` gives the coarse bound `(d + 1) 2 ^ d max(1, A) ^ d` for
+the sum.
 
 The multichoose number `n.multichoose k`, counting multisets of size `k` from `n` elements (and
 hence degree-`k` monomials in `n` variables), is bounded by `n ^ k`, and also by
@@ -72,7 +74,8 @@ the recurrence coefficient `D`.
   ordered commutative semiring.
 * `Nat.sum_range_choose_mul_descFactorial_mul_pow_mul_pow_le`: the Leibniz coefficient sum
   `∑_{k ≤ m} C(m, k) n.descFactorial k · A ^ (n - k) · B ^ (m - k) ≤ (1 + B) ^ m (m + A) ^ n` for
-  `0 ≤ A` and `0 ≤ B`, bounding the iterated derivatives of `z ^ n e ^ (w z)`.
+  `0 ≤ A` and `0 ≤ B`. For `|z| ≤ A` and `|w| ≤ B` it bounds the `m`-th derivative of
+  `z ^ n e ^ (w z)` in `z`, divided by `e ^ (w z)`.
 * `Nat.pow_mul_sum_range_choose_mul_mul`: weighting the terms of a binomial sum
   `∑_{i ≤ n} C(n, i) aᵢ bₙ₋ᵢ` by the powers of `h` matching their indices, as in the Leibniz rule
   in scaled units.

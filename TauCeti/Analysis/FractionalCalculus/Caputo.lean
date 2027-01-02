@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.FractionalCalculus.RiemannLiouvilleDeriv
+public import TauCeti.Analysis.FractionalCalculus.RiemannLiouville.Deriv
 public import Mathlib.Analysis.Calculus.Taylor
 import TauCeti.Analysis.Calculus.Taylor.Basic
 import TauCeti.Analysis.FractionalCalculus.Deriv
