@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Basic
+public import TauCeti.MeasureTheory.OuterMeasure.MinkowskiContent
 public import TauCeti.Analysis.BoundedVariation.MinkowskiContent
 
 /-!
@@ -29,9 +30,10 @@ symmetral of a closed set `s` of finite volume is at most the lower outer Minkow
 
 `P(S s) ≤ liminf_{ε → 0⁺} |thickening ε s \ s| / ε`
 
-(`TauCeti.perimeter_steinerSymmetrization_le_liminf`). In particular, if the volume of the
-parallel sets `K + t • closedBall 0 1` of a compact set `K` has right derivative `D` at `t = 0`,
-then `P(S K) ≤ D` (`TauCeti.perimeter_steinerSymmetrization_le_of_hasDerivWithinAt`).
+(`TauCeti.perimeter_steinerSymmetrization_le_lowerOuterMinkowskiContent`). In particular, if the
+volume of the parallel sets `K + t • closedBall 0 1` of a compact set `K` has right derivative `D`
+at `t = 0`, then `P(S K) ≤ D`
+(`TauCeti.perimeter_steinerSymmetrization_le_of_hasDerivWithinAt`).
 
 The inclusion is proved line by line. If `p` lies in the symmetral and `x` is within `r` of `p`,
 write `x - p = q + c • e` with `q` orthogonal to `e`. The section of `thickening r s` through
@@ -177,10 +179,11 @@ private theorem volume_thickening_steinerSymmetrization_sdiff_closure_le (e : E)
 /-- **Steiner symmetrization and outer Minkowski content.** The perimeter of a Steiner symmetral
 of a closed set `s` of finite volume is at most the lower outer Minkowski content of `s`,
 `liminf_{ε → 0⁺} |thickening ε s \ s| / ε`. -/
-theorem perimeter_steinerSymmetrization_le_liminf (e : E) (he : ‖e‖ = 1) {s : Set E}
-    (hs : IsClosed s) (hfin : volume s ≠ ∞) :
+theorem perimeter_steinerSymmetrization_le_lowerOuterMinkowskiContent (e : E) (he : ‖e‖ = 1)
+    {s : Set E} (hs : IsClosed s) (hfin : volume s ≠ ∞) :
     perimeter volume ⊤ (steinerSymmetrization e he s) ≤
-      liminf (fun ε => volume (thickening ε s \ s) / ENNReal.ofReal ε) (𝓝[>] 0) := by
+      MeasureTheory.lowerOuterMinkowskiContent volume s := by
+  rw [MeasureTheory.lowerOuterMinkowskiContent_def]
   by_cases hR : ∃ R > 0, volume (thickening R s) ≠ ∞
   · calc perimeter volume ⊤ (steinerSymmetrization e he s)
         = perimeter volume ⊤ (closure (steinerSymmetrization e he s)) := by
@@ -212,11 +215,11 @@ theorem perimeter_steinerSymmetrization_le_of_hasDerivWithinAt (e : E) (he : ‖
     (hD : HasDerivWithinAt (fun t : ℝ => volume.real (K + t • closedBall (0 : E) 1)) D (Ioi 0) 0) :
     perimeter volume ⊤ (steinerSymmetrization e he K) ≤ ENNReal.ofReal D :=
   calc perimeter volume ⊤ (steinerSymmetrization e he K)
-      ≤ liminf (fun ε => volume (thickening ε K \ K) / ENNReal.ofReal ε) (𝓝[>] 0) :=
-        perimeter_steinerSymmetrization_le_liminf e he hK.isClosed hK.measure_lt_top.ne
-    _ ≤ liminf (fun ε => volume (cthickening ε K \ K) / ENNReal.ofReal ε) (𝓝[>] 0) :=
-        liminf_le_liminf (.of_forall fun ε => ENNReal.div_le_div_right
-          (measure_mono (sdiff_subset_sdiff_left (thickening_subset_cthickening ε K))) _)
+      ≤ MeasureTheory.lowerOuterMinkowskiContent volume K :=
+        perimeter_steinerSymmetrization_le_lowerOuterMinkowskiContent e he hK.isClosed
+          hK.measure_lt_top.ne
+    _ = liminf (fun ε => volume (cthickening ε K \ K) / ENNReal.ofReal ε) (𝓝[>] 0) :=
+        MeasureTheory.lowerOuterMinkowskiContent_eq_liminf_cthickening volume K
     _ = ENNReal.ofReal D := (hK.tendsto_measure_cthickening_sdiff_div hD).liminf_eq
 
 end TauCeti
