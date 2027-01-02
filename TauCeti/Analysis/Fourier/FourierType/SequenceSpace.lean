@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Fourier.FourierType.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -36,13 +37,15 @@ Banach space, `ι` an index type and `1 ≤ p, q, r ≤ ∞`. This file determin
   nonzero `X` and an infinite `ι`, with `𝟙_{B(0, 1)}` modulated by `N` well-separated
   frequencies: the `Lᵖ` norm grows like `N ^ (1 / r)`, while the `L^q` norm of the Fourier
   transform grows like `N ^ (1 / q)`.
+* `TauCeti.FourierBound.le_and_le_of_lp`: for a nonzero `V`, a nonzero `X` and an infinite `ι`, a
+  Fourier bound for `ℓʳ(ι; X)` at `(p, q)` therefore forces `p ≤ r ≤ q`.
 * `TauCeti.FourierBound.exists_fourierBound_lp_iff`: for a nonzero `V`, if a nonzero `X` has a
-  Fourier bound at the conjugate exponents `(p, q)` and `ι` is countably infinite, then
+  Fourier bound at the exponents `(p, q)` and `ι` is countably infinite, then
   `ℓʳ(ι; X)` has a Fourier bound at `(p, q)` if and only if `p ≤ r ≤ q`.
-* `TauCeti.exists_fourierBound_lp_complex_iff`: by the Hausdorff–Young inequality, for a nonzero
-  `V`, a countably infinite `ι` and `1 ≤ p ≤ 2` with conjugate exponent `q`, the scalar space
-  `ℓʳ(ι)` has Fourier type `p` if and only if `p ≤ r ≤ q`, that is, if and only if `p` is at most
-  both `r` and the conjugate exponent of `r`.
+* `TauCeti.exists_fourierBound_lp_complex_iff`: by the Hausdorff–Young inequality, for a nonzero `V`
+  and a countably infinite `ι`, the scalar space `ℓʳ(ι)` has a Fourier bound at `(p, q)` if and only
+  if `p` and `q` are conjugate and `p ≤ r ≤ q`. So it has Fourier type `p` if and only if `p` is at
+  most both `r` and the conjugate exponent of `r`.
 
 ## References
 
@@ -517,30 +520,42 @@ theorem not_fourierBound_lp_of_gt [Nontrivial X] [Nontrivial V] [Infinite ι] (h
         exact hFp N
     _ = _ := by ring
 
+/-- **A Fourier bound for `ℓʳ` forces `p ≤ r ≤ q`.** Let `X` be a nonzero Banach space, `V` a
+nonzero space and `ι` an infinite index type, possibly uncountable. If `ℓʳ(ι; X)` has a Fourier
+bound at `(p, q)`, then `p ≤ r` and `r ≤ q`. -/
+theorem FourierBound.le_and_le_of_lp [Nontrivial X] [Nontrivial V] [Infinite ι]
+    (h : FourierBound (_root_.lp (fun _ : ι ↦ X) r) V p q A) : p ≤ r ∧ r ≤ q :=
+  ⟨not_lt.1 fun hrp ↦ not_fourierBound_lp_of_lt hrp h,
+    not_lt.1 fun hqr ↦ not_fourierBound_lp_of_gt hqr h⟩
+
 end Necessity
 
 /-! ### Fourier type of `ℓʳ` -/
 
 /-- **Fourier type of `ℓʳ(ι; X)`.** Let `X` be a nonzero Banach space with a Fourier bound at the
-conjugate exponents `(p, q)` on a nonzero space `V`, and `ι` countably infinite. Then `ℓʳ(ι; X)`
-has a Fourier bound at `(p, q)` if and only if `p ≤ r ≤ q`. -/
+exponents `(p, q)` on a nonzero space `V`, and `ι` countably infinite. Then `ℓʳ(ι; X)` has a
+Fourier bound at `(p, q)` if and only if `p ≤ r ≤ q`. -/
 theorem FourierBound.exists_fourierBound_lp_iff [Nontrivial X] [Nontrivial V] [Countable ι]
-    [Infinite ι] (hpq : p⁻¹ + q⁻¹ = 1) (h : FourierBound X V p q A) :
+    [Infinite ι] (h : FourierBound X V p q A) :
     (∃ B, FourierBound (_root_.lp (fun _ : ι ↦ X) r) V p q B) ↔ p ≤ r ∧ r ≤ q := by
-  refine ⟨fun ⟨B, hB⟩ ↦ ⟨not_lt.1 fun hrp ↦ not_fourierBound_lp_of_lt hrp hB,
-    not_lt.1 fun hqr ↦ not_fourierBound_lp_of_gt hqr hB⟩, fun ⟨hpr, hrq⟩ ↦ ?_⟩
+  refine ⟨fun ⟨_, hB⟩ ↦ hB.le_and_le_of_lp, fun ⟨hpr, hrq⟩ ↦ ?_⟩
   rcases eq_or_ne q ∞ with rfl | hq
   · -- At `q = ∞` the exponent `p` is `1`, where every Banach space has the Fourier bound `1`.
-    obtain rfl : p = 1 := by simpa using hpq
+    obtain rfl : p = 1 := by simpa using h.inv_add_inv_eq_one
     exact ⟨1, fourierBound_one_top⟩
   · exact ⟨A, h.lp hpr hrq hq⟩
 
-/-- **Fourier type of scalar `ℓʳ`.** For `1 ≤ p ≤ 2` with conjugate exponent `q`, a nonzero
-space `V` and a countably infinite `ι`, the space `ℓʳ(ι)` has a Fourier bound at `(p, q)` on `V`
-if and only if `p ≤ r ≤ q`. -/
-theorem exists_fourierBound_lp_complex_iff [Nontrivial V] [Countable ι] [Infinite ι]
-    (hp₂ : p ≤ 2) (hpq : p⁻¹ + q⁻¹ = 1) :
-    (∃ B, FourierBound (_root_.lp (fun _ : ι ↦ ℂ) r) V p q B) ↔ p ≤ r ∧ r ≤ q :=
-  (fourierBound_complex hp₂ hpq).exists_fourierBound_lp_iff hpq
+/-- **Fourier type of scalar `ℓʳ`.** For a nonzero space `V` and a countably infinite `ι`, the space
+`ℓʳ(ι)`, `1 ≤ r ≤ ∞`, has a Fourier bound at `(p, q)` on `V` if and only if `p` and `q` are
+conjugate and `p ≤ r ≤ q`. -/
+theorem exists_fourierBound_lp_complex_iff [Nontrivial V] [Countable ι] [Infinite ι] :
+    (∃ B, FourierBound (_root_.lp (fun _ : ι ↦ ℂ) r) V p q B) ↔
+      p⁻¹ + q⁻¹ = 1 ∧ p ≤ r ∧ r ≤ q := by
+  refine ⟨fun ⟨_, hB⟩ ↦ ⟨hB.inv_add_inv_eq_one, hB.le_and_le_of_lp⟩, fun ⟨hpq, hpr, hrq⟩ ↦ ?_⟩
+  have : p.HolderConjugate q := ENNReal.holderConjugate_iff.2 hpq
+  -- Conjugate exponents with `p ≤ q` satisfy `p ≤ 2`.
+  have hp₂ : p ≤ 2 := not_lt.1 fun hp ↦
+    ((hpr.trans hrq).trans_lt (ENNReal.HolderConjugate.lt_two hp)).not_gt hp
+  exact (fourierBound_complex hp₂ hpq).exists_fourierBound_lp_iff.2 ⟨hpr, hrq⟩
 
 end TauCeti

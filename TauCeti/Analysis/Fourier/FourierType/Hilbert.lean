@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.FourierType.Torus
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Kwapien
 public import TauCeti.Analysis.Normed.Operator.RBounded.Translation
+import TauCeti.Analysis.Fourier.FourierType.Extension
 import TauCeti.Probability.RandomSums.Bochner
 import TauCeti.Probability.RandomSums.Norm.Map
 import TauCeti.Probability.RandomSums.Norm.Symmetric
@@ -38,11 +39,11 @@ cotype-two constants of `X` (`TauCeti.FourierBound.exists_hilbert_equiv`).
 ## The argument
 
 On `V = ℝᵈ` the first three conditions hold with the same constants, and the last is the third one
-tested on a dense set, so it is enough to consider the first. Let `U` be the bounded extension of
-the Fourier transform to `L²(V; X)`. By Fourier inversion `U` is also bounded below,
-`‖f‖₂ ≤ A ‖U f‖₂` (`TauCeti.FourierBound.norm_le_mul_norm_apply`), and it turns the translation
+tested on a dense set, so it is enough to consider the first. Let `U` be the Fourier transform on
+`L²(V; X)` (`TauCeti.FourierBound.fourierCLM`). By Fourier inversion `U` is also bounded below,
+`‖f‖₂ ≤ A ‖U f‖₂` (`TauCeti.FourierBound.norm_le_mul_norm_fourierCLM`), and it turns the translation
 `f ↦ f (· + v)` into multiplication by the function `ξ ↦ 𝐞 ⟪v, ξ⟫` of modulus one
-(`TauCeti.apply_ae_eq_fourierChar_smul_of_forall_ae_eq_fourier`). By Fubini's theorem such
+(`TauCeti.FourierBound.coeFn_fourierCLM_translateLp`). By Fubini's theorem such
 multiplications preserve the random norms `(𝔼 ‖∑ᵢ γᵢ gᵢ‖²)^{1/2}` of finite families in
 `L²(V; X)`, when the coefficients `γᵢ` are independent with a common law that is invariant under
 scalars of modulus one. Hence the family of all translations of `L²(V; X)` is R-bounded, with bound
@@ -84,24 +85,25 @@ modulus one, in particular for every such probability law. -/
 theorem FourierBound.familyBound_translations_le {ν : Measure ℂ} [SigmaFinite ν]
     (hν : SymmetricLaw ℂ id ν) (h : FourierBound X V 2 2 A) :
     familyBound ν 2 2 (translations ℂ X 2 (volume : Measure V)) ≤ A ^ 2 := by
-  obtain ⟨U, hUA, hU⟩ := fourierBound_iff.1 h
+  let U := h.fourierCLM
   refine familyBound_le_of_forall fun k T hT x ↦ ?_
   choose v hv using fun i ↦ mem_translations_iff.1 (hT i)
+  have hTv (i) : T i (x i) = volume.translateLp 2 (v i) (x i) :=
+    Lp.ext ((hv i (x i)).trans (coeFn_translateLp (v i) (x i)).symm)
   calc lawNorm ν 2 (fun i ↦ T i (x i))
       ≤ ENNReal.ofReal A * lawNorm ν 2 (fun i ↦ U (T i (x i))) :=
-        U.toLinearMap.lawNorm_le_mul_comp (h.norm_le_mul_norm_apply ENNReal.ofNat_ne_top hU) _
+        U.toLinearMap.lawNorm_le_mul_comp (h.norm_le_mul_norm_fourierCLM h) _
     _ = ENNReal.ofReal A * lawNorm ν 2 (fun i ↦ U (x i)) := by
         rw [lawNorm_Lp_eq_eLpNorm_lawNorm (s := 2) ENNReal.ofNat_ne_top,
           lawNorm_Lp_eq_eLpNorm_lawNorm (s := 2) ENNReal.ofNat_ne_top]
         congr 1
         refine eLpNorm_congr_ae ?_
-        filter_upwards [ae_all_iff.2 fun i ↦ apply_ae_eq_fourierChar_smul_of_forall_ae_eq_fourier
-          ENNReal.ofNat_ne_top hU (hv i) (x i)] with ξ hξ
-        rw [funext hξ]
+        filter_upwards [ae_all_iff.2 fun i ↦ h.coeFn_fourierCLM_translateLp (v i) (x i)] with ξ hξ
+        simp only [hTv, U, hξ]
         exact lawNorm_smul_of_forall_norm_eq_one hν (fun i ↦ Circle.norm_coe _) _
     _ ≤ ENNReal.ofReal A * (ENNReal.ofReal A * lawNorm ν 2 x) := by
         gcongr
-        exact U.toLinearMap.lawNorm_comp_le (fun f ↦ U.le_of_opNorm_le hUA f) x
+        exact U.toLinearMap.lawNorm_comp_le (U.le_of_opNorm_le h.norm_fourierCLM_le) x
     _ = A ^ 2 * lawNorm ν 2 x := by
         rw [ENNReal.ofReal_coe_nnreal, sq, mul_assoc]
 
