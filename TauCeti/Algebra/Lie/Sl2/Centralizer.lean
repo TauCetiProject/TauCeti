@@ -68,7 +68,8 @@ Noetherian torsion-free module over a domain of characteristic zero.
 ## Main results
 
 * `IsSl2Triple.lie_h_mem_ker_toEnd_e`: the kernel of `e` is stable under `h`, over every
-  commutative ring.
+  commutative ring, and `IsSl2Triple.lie_inv_two_smul_h_mem_ker_ad_e`: the centralizer of `e` is
+  stable under `ad (h / 2)`.
 * `IsSl2Triple.finrank_ker_toEnd_e_eq_finrank_eigenspace_zero_add_finrank_eigenspace_one`:
   `dim ker e = dim M(0) + dim M(1)`.
 * `IsSl2Triple.ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f`: a vector killed by `h` and `e` is
@@ -114,6 +115,14 @@ theorem lie_h_mem_ker_toEnd_e (t : IsSl2Triple h e f) {m : M}
   rw [LinearMap.mem_ker, toEnd_apply_apply] at hm ⊢
   rw [leibniz_lie, ← lie_skew e h, t.lie_h_e_nsmul]
   simp [hm]
+
+/-- The centralizer of `e` is stable under `ad (h / 2)`. -/
+theorem lie_inv_two_smul_h_mem_ker_ad_e {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+    {h e f : L} (t : IsSl2Triple h e f) {x : L} (hx : x ∈ (ad K L e).ker) :
+    ⁅(2 : K)⁻¹ • h, x⁆ ∈ (ad K L e).ker := by
+  rw [ad_eq_toEnd] at hx ⊢
+  rw [smul_lie]
+  exact Submodule.smul_mem _ _ (t.lie_h_mem_ker_toEnd_e hx)
 
 end Stable
 

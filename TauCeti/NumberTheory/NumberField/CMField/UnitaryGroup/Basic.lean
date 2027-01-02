@@ -91,7 +91,8 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
   `(g_∞)⁻` and `g_f` (`TauCeti.adelicUnitaryGroup.infinitePart_negEquiv`,
   `TauCeti.adelicUnitaryGroup.finitePart_negEquiv`). The same isomorphisms onto signs `s'` only
   equal to `-s` are `TauCeti.adelicUnitaryGroup.negEquivOfEq` and
-  `TauCeti.infiniteAdelicUnitaryGroup.negEquivOfEq`.
+  `TauCeti.infiniteAdelicUnitaryGroup.negEquivOfEq`, and `g ↦ g⁻` is its own inverse
+  (`TauCeti.adelicUnitaryGroup.symm_negEquivOfEq_neg_neg`).
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`: the components of `g ∈ G_f` at a finite
   place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff`:
   triviality at `conj w` is equivalent to triviality at `w`;
@@ -917,6 +918,14 @@ theorem adelicUnitaryGroup.coe_negEquivOfEq_symm {s s' : ι → ℤˣ} (hs : s' 
       g := by
   subst hs
   rfl
+
+/-- The inverse of `G(-s) ≃ₜ* G(s)`, `g ↦ g⁻`, is `G(s) ≃ₜ* G(-s)`, `g ↦ g⁻`. -/
+@[simp]
+theorem adelicUnitaryGroup.symm_negEquivOfEq_neg_neg {s : ι → ℤˣ} :
+    (adelicUnitaryGroup.negEquivOfEq (E := E) (neg_neg s).symm).symm =
+      adelicUnitaryGroup.negEquiv E s :=
+  ContinuousMulEquiv.ext fun g ↦ Subtype.ext <|
+    (adelicUnitaryGroup.coe_negEquivOfEq_symm _ g).trans (adelicUnitaryGroup.coe_negEquiv g).symm
 
 /-- The finite component of `g ∈ G(s)` is `g_f`. -/
 @[simp]

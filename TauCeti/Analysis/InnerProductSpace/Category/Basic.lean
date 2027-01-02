@@ -472,9 +472,10 @@ instance isStableUnderRetracts_isFiniteDimensional :
     (isFiniteDimensional.{u, v} 𝕜).IsStableUnderRetracts where
   of_retract {X Y} h hY :=
     have : FiniteDimensional 𝕜 Y := hY
+    have hri : (h.r : Y →L[𝕜] X).comp (h.i : X →L[𝕜] Y) = .id 𝕜 X := by
+      simpa only [comp_eq_comp, id_eq_id] using h.retract
     .of_injective (h.i : X →L[𝕜] Y).toLinearMap <|
-      Function.LeftInverse.injective (g := (h.r : Y →L[𝕜] X)) fun x ↦
-        congrArg (fun f : X ⟶ X ↦ (f : X →L[𝕜] X) x) h.retract
+      Function.LeftInverse.injective (g := (h.r : Y →L[𝕜] X)) (DFunLike.congr_fun hri)
 
 end HilbertCat
 

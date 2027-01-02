@@ -25,6 +25,11 @@ The centre `Z(U(𝔤))` of the enveloping algebra acts on `M` by endomorphisms o
 holds when `Ad(K)` fixes `Z(U(𝔤))`, the centre acts by scalars, so an irreducible admissible
 `(𝔤, K)`-module has an infinitesimal character.
 
+## Main definitions
+
+* `TauCeti.GKModule.centralActionHom`: the action of a central element of `U(𝔤)` that commutes with
+  `K`, as an endomorphism of a `(𝔤, K)`-module.
+
 ## Main statements
 
 * `TauCeti.GKModule.IsIrreducible.injective_of_ne_zero`,
@@ -153,6 +158,22 @@ theorem IsIrreducible.existsUnique_units_forall_apply_eq_smul [IsAlgClosed k]
   refine ⟨Units.mk0 a h, ha, fun b hb ↦ Units.ext ?_⟩
   exact smul_left_injective k hv ((hb v).symm.trans (ha v))
 
+/-- The action on `M` of an element of the centre of `U(𝔤)` that commutes with `K`, as an
+endomorphism of the `(𝔤, K)`-module. -/
+noncomputable def centralActionHom (M : GKModule Ad V)
+    (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤))
+    (hz : ∀ (g : K) (v : V), M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v)) :
+    Hom M M :=
+  ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ }, fun g v ↦ by
+    simpa only [LieModuleHom.coe_mk] using (hz g v).symm⟩
+
+@[simp]
+theorem centralActionHom_apply (M : GKModule Ad V)
+    (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤))
+    (hz : ∀ (g : K) (v : V), M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v))
+    (v : V) : M.centralActionHom z hz v = centralAction k 𝔤 V z v := by
+  simp only [centralActionHom, Hom.coe_mk, LieModuleHom.coe_mk]
+
 /-- **An irreducible admissible `(𝔤, K)`-module has an infinitesimal character** when `K` commutes
 with the action of the centre `Z(U(𝔤))`, as it does when `Ad(K)` fixes `Z(U(𝔤))`. Every central
 element acts by a scalar by Schur's lemma, and these scalars form an algebra character. -/
@@ -163,9 +184,8 @@ theorem IsIrreducible.exists_hasInfinitesimalCharacter [IsAlgClosed k] (hM : M.I
     ∃ χ : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →ₐ[k] k,
       HasInfinitesimalCharacter k 𝔤 V χ := by
   refine exists_hasInfinitesimalCharacter_iff.2 fun z ↦ ?_
-  simpa only [Hom.coe_mk, LieModuleHom.coe_mk] using hM.exists_forall_apply_eq_smul hadm
-    ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ }, fun g v ↦ by
-      simpa only [LieModuleHom.coe_mk] using (hZ g z v).symm⟩
+  simpa only [centralActionHom_apply] using
+    hM.exists_forall_apply_eq_smul hadm (M.centralActionHom z fun g ↦ hZ g z)
 
 /-- **An irreducible `(𝔤, K)`-module on which every element of the centre of `U(𝔤)` satisfies a
 nonzero polynomial equation has an infinitesimal character** when `K` commutes with the centre.
@@ -185,10 +205,8 @@ theorem IsIrreducible.exists_hasInfinitesimalCharacter_of_isIntegral [IsAlgClose
     (IsAlgClosed.splits _) (minpoly.ne_zero (hint z)) hv
     (LinearMap.congr_fun (minpoly.aeval _ _) v)
   obtain ⟨w, hw⟩ := hc.exists_hasEigenvector
-  let f : Hom M M := ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ },
-    fun g v ↦ by simpa only [LieModuleHom.coe_mk] using (hZ g z v).symm⟩
-  have hf (v : V) : f v = centralAction k 𝔤 V z v := by
-    simp only [f, Hom.coe_mk, LieModuleHom.coe_mk]
+  let f := M.centralActionHom z fun g ↦ hZ g z
+  have hf (v : V) : f v = centralAction k 𝔤 V z v := M.centralActionHom_apply ..
   refine ⟨c, fun v ↦ ?_⟩
   rw [← hf]
   exact hM.apply_eq_smul_of_apply_eq_smul hw.2 ((hf w).trans hw.apply_eq_smul) v
