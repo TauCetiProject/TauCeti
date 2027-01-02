@@ -88,9 +88,9 @@ uniform and its power-bounded elements form the unit ball.
   and `B_[r,s]` is uniform.
 * `TauCeti.RamifiedWittVector.norm_toIntervalRing_le_one`: the image of `W(A⁺)` lies in the unit
   ball.
-* `TauCeti.RamifiedWittVector.tendsto_toIntervalRing_frobenius_iterate`: the iterates of the
+* `TauCeti.RamifiedWittVector.tendsto_toIntervalRing_frobenius_pow`: the iterates of the
   Frobenius on a multiple of `[t]` tend to zero if `f(t) < 1`.
-* `TauCeti.RamifiedWittVector.tendsto_intervalRingUniformizer_inv_pow_mul_toIntervalRing`: if
+* `TauCeti.RamifiedWittVector.tendsto_intervalRingUniformizer_inv_pow_mul_frobenius_pow`: if
   `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, then `π⁻ᵐ φⁿ(y)` tends to `1`.
 * `IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero`: the image of a Witt vector whose
   first `n` coordinates vanish has norm at most `c ^ n`.
@@ -635,7 +635,7 @@ theorem norm_toIntervalRing_le_one (x : W A') : ‖toIntervalRing hpow hπ hc hr
 
 /-- **The Frobenius contracts multiples of `[t]`.** If `f(t) < 1` and `x` is a multiple of `[t]` in
 `W(A⁺)`, then the iterates `φⁿ(x)` of the Frobenius tend to zero in `B_[r,s]`. -/
-theorem tendsto_toIntervalRing_frobenius_iterate {t : A'} (ht : f t < 1) {x : W A'}
+theorem tendsto_toIntervalRing_frobenius_pow {t : A'} (ht : f t < 1) {x : W A'}
     (hx : teichmuller t ∣ x) :
     Filter.Tendsto (fun n ↦ toIntervalRing hpow hπ hc hr hs hA' ((frobenius ^ n) x)) Filter.atTop
       (nhds 0) := by
@@ -653,11 +653,11 @@ theorem tendsto_toIntervalRing_frobenius_iterate {t : A'} (ht : f t < 1) {x : W 
 
 /-- If `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, then the elements `π⁻ᵐ φⁿ(y)` tend to `1` in
 `B_[r,s]`. -/
-theorem tendsto_intervalRingUniformizer_inv_pow_mul_toIntervalRing {t : A'} (ht : f t < 1) {m : ℕ}
+theorem tendsto_intervalRingUniformizer_inv_pow_mul_frobenius_pow {t : A'} (ht : f t < 1) {m : ℕ}
     {y : W A'} (hy : teichmuller t ∣ y - algebraMap O (W A') π ^ m) :
     Filter.Tendsto (fun n ↦ (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) ^ m *
       toIntervalRing hpow hπ hc hr hs hA' ((frobenius ^ n) y)) Filter.cofinite (nhds 1) := by
-  have h := ((tendsto_toIntervalRing_frobenius_iterate hpow hπ hc hr hs hA' ht hy).const_mul
+  have h := ((tendsto_toIntervalRing_frobenius_pow hpow hπ hc hr hs hA' ht hy).const_mul
     ((((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) ^ m)).const_add 1
   rw [mul_zero, add_zero] at h
   rw [Nat.cofinite_eq_atTop]

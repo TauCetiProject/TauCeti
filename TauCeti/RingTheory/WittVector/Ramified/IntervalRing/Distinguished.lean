@@ -231,7 +231,8 @@ theorem IsDistinguishedAt.frobenius_pow (hπ : algebraMap O A π = 0) {f : A →
   induction n with
   | zero => simpa using h
   | succ n ih =>
-    rw [pow_succ, ← div_div, pow_succ', AlgHom.mul_apply]
+    rw [pow_succ (q : ℝ) n, ← div_div,
+      pow_succ' (RamifiedWittVector.frobenius : W A' →ₐ[O] W A') n, AlgHom.mul_apply]
     refine ih.frobenius hπ ?_
     rw [coeff_frobenius_pow_of_algebraMap_eq_zero (Subtype.ext (by simpa using hπ)),
       Subalgebra.coe_pow, h.map_coeff_zero_pow (pow_pos Nat.card_pos n).ne']

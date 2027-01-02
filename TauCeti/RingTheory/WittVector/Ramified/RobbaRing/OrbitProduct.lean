@@ -30,7 +30,8 @@ The topology of `ℛ` plays no role here: the product is defined on punctured di
 * `TauCeti.RamifiedWittVector.robbaOrbitProduct_algebraMap_pow_mul`: `u` does not change if `y` is
   replaced by `π ^ k y` and `m` by `k + m`.
 * `TauCeti.RamifiedWittVector.isUnit_robbaOrbitProduct`: the product is a unit if `y` is associated
-  to `π ^ m`.
+  to `π ^ m`, and `TauCeti.RamifiedWittVector.isUnit_robbaOrbitProduct_zero`: the version for
+  `∏ₙ φⁿ(y)` and a unit `y`.
 * `TauCeti.RamifiedWittVector.robbaOrbitProduct_mem_nonZeroDivisors`: the product is a
   nonzerodivisor.
 
@@ -61,19 +62,20 @@ local notation "R" => ExtendedRobbaRing hpow hπ hc
 
 /-- **The product over a Frobenius orbit in the Robba ring.** If `y ≡ π ^ m` modulo `[t]` for some
 `t` with `f(t) < 1`, this is the element of `ℛ` defined by the functions `∏ₙ φⁿ(π⁻ᵐ y)` on all
-punctured discs (`of_orbitProduct`). -/
+punctured discs (`ExtendedRobbaRing.of_orbitProduct`). -/
 noncomputable def robbaOrbitProduct (m : ℕ) (y : W A') : R :=
   ExtendedRobbaRing.of hpow hπ hc one_pos (orbitProduct hpow hπ hc 1 hA' m y)
 
 /-- The element of `ℛ` is defined by the product on the punctured disc with exponents in `(0, 1]`.
-If the product converges, the other punctured discs give the same element (`of_orbitProduct`). -/
+If the product converges, the other punctured discs give the same element
+(`ExtendedRobbaRing.of_orbitProduct`). -/
 theorem robbaOrbitProduct_def (m : ℕ) (y : W A') : robbaOrbitProduct hpow hπ hc hA' m y =
     ExtendedRobbaRing.of hpow hπ hc one_pos (orbitProduct hpow hπ hc 1 hA' m y) := (rfl)
 
 variable {hpow hπ hc hA'} {m m' : ℕ} {t t' : A'} {y y' : RamifiedWittVector π A'}
 
 /-- The products over a Frobenius orbit on all punctured discs define the same element of `ℛ`. -/
-theorem of_orbitProduct {r : ℝ} (hr : 0 < r) (ht : f t < 1)
+theorem ExtendedRobbaRing.of_orbitProduct {r : ℝ} (hr : 0 < r) (ht : f t < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) :
     ExtendedRobbaRing.of hpow hπ hc hr (orbitProduct hpow hπ hc r hA' m y) =
       robbaOrbitProduct hpow hπ hc hA' m y := by
@@ -87,6 +89,13 @@ theorem robbaOrbitProduct_algebraMap_pow_mul (k m : ℕ) (y : W A') :
     robbaOrbitProduct hpow hπ hc hA' (k + m) (algebraMap O (W A') π ^ k * y) =
       robbaOrbitProduct hpow hπ hc hA' m y := by
   rw [robbaOrbitProduct_def, robbaOrbitProduct_def, orbitProduct_algebraMap_pow_mul]
+
+/-- The product for `π ^ k y` and the exponent `k` is the product for `y` and the exponent `0`. -/
+@[simp]
+theorem robbaOrbitProduct_algebraMap_pow_mul_self (k : ℕ) (y : W A') :
+    robbaOrbitProduct hpow hπ hc hA' k (algebraMap O (W A') π ^ k * y) =
+      robbaOrbitProduct hpow hπ hc hA' 0 y := by
+  rw [robbaOrbitProduct_def, robbaOrbitProduct_def, orbitProduct_algebraMap_pow_mul_self]
 
 /-- The product for `y = π ^ m` is `1`. -/
 @[simp]
@@ -105,7 +114,7 @@ theorem mul_frobeniusEquiv_robbaOrbitProduct (ht : f t < 1)
     (mul_puncturedDiscFrobenius_orbitProduct (hA' := hA') ht hy)
   rwa [map_mul, map_mul, map_pow, ExtendedRobbaRing.of_puncturedDiscUniformizer_inv,
     ExtendedRobbaRing.of_toPuncturedDisc, ← ExtendedRobbaRing.frobeniusEquiv_of,
-    of_orbitProduct _ ht hy, of_orbitProduct _ ht hy] at h
+    ExtendedRobbaRing.of_orbitProduct _ ht hy, ExtendedRobbaRing.of_orbitProduct _ ht hy] at h
 
 /-- The product over the Frobenius orbit is multiplicative. -/
 theorem robbaOrbitProduct_mul (ht : f t < 1)
@@ -123,13 +132,21 @@ theorem isUnit_robbaOrbitProduct (ht : f t < 1)
   rw [robbaOrbitProduct_def]
   exact (isUnit_orbitProduct ht hy h).map _
 
+/-- The product `∏ₙ φⁿ(y)` for the exponent `0` is a unit of `ℛ` if `y` is a unit with
+`π ^ k y ≡ π ^ k` modulo `[t]` for some `k`. -/
+theorem isUnit_robbaOrbitProduct_zero {k : ℕ} (h : IsUnit y) (ht : f t < 1)
+    (hy : teichmuller (π := π) t ∣ algebraMap O (W A') π ^ k * y - algebraMap O (W A') π ^ k) :
+    IsUnit (robbaOrbitProduct hpow hπ hc hA' 0 y) := by
+  rw [← robbaOrbitProduct_algebraMap_pow_mul_self k]
+  exact isUnit_robbaOrbitProduct ht hy (associated_mul_unit_right _ _ h)
+
 /-- **The product over the Frobenius orbit is a nonzerodivisor** of `ℛ`. -/
 theorem robbaOrbitProduct_mem_nonZeroDivisors (ht : f t < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) :
     robbaOrbitProduct hpow hπ hc hA' m y ∈ nonZeroDivisors R := by
   refine mem_nonZeroDivisors_iff_right.2 fun x hx ↦ ?_
   obtain ⟨r, hr, x, rfl⟩ := ExtendedRobbaRing.exists_of x
-  rw [← of_orbitProduct hr ht hy, ← map_mul,
+  rw [← ExtendedRobbaRing.of_orbitProduct hr ht hy, ← map_mul,
     map_eq_zero_iff _ (ExtendedRobbaRing.of_injective hr)] at hx
   rw [mem_nonZeroDivisors_iff_right.1 (orbitProduct_mem_nonZeroDivisors ht hy) x hx, map_zero]
 
@@ -140,10 +157,10 @@ variable {C : Type*} [CommRing C] [Algebra O C] {F' : Type*} [FunLike F' C ℝ]
   {C' : Subalgebra O C} {hC' : ∀ a ∈ C', f' a ≤ 1} {g : A →ₐ[O] C} (hg : ∀ a, f' (g a) ≤ f a)
 
 /-- The product over the Frobenius orbit is natural in the coefficient algebra. -/
-theorem map_robbaOrbitProduct (g₀ : A' →ₐ[O] C') (h : ∀ a, (g₀ a : C) = g a)
+theorem ExtendedRobbaRing.map_robbaOrbitProduct (g₀ : A' →ₐ[O] C') (h : ∀ a, (g₀ a : C) = g a)
     (ht : f t < 1) (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) :
     ExtendedRobbaRing.map hpow hπ hc hpow' hπ' g hg (robbaOrbitProduct hpow hπ hc hA' m y) =
-      robbaOrbitProduct hpow' hπ' hc hC' m (map g₀ y) := by
+      robbaOrbitProduct hpow' hπ' hc hC' m (RamifiedWittVector.map g₀ y) := by
   rw [robbaOrbitProduct_def, ExtendedRobbaRing.map_of,
     puncturedDiscMap_orbitProduct hg g₀ h ht hy, robbaOrbitProduct_def]
 
