@@ -37,6 +37,9 @@ need the stability of `A` either.
 
 ## Main statements
 
+* `TauCeti.CombinatorialMap.nextVisit_closureRotation_false_of_closureSucc_eq_some`,
+  `TauCeti.CombinatorialMap.nextVisit_closureRotation_true_of_mem`: the next departing end around
+  the vertex of a dart of the closed map.
 * `TauCeti.CombinatorialMap.vertexOf_closureMap_true_eq_iff`,
   `TauCeti.CombinatorialMap.vertexOf_closureMap_false_of_closureSucc_eq_some`,
   `TauCeti.CombinatorialMap.vertexOf_closureMap_false_eq_iff_of_closureSucc_eq_none`,
@@ -106,12 +109,14 @@ section Finite
 
 variable [Finite D] (h : Bijective (T.closureRotation ℓ A))
 
-/-- **The successor is an end of the arc.** If the active corner `i` has the successor `j`, then the
-arriving end `(i, false)` starts at the vertex of the departing end `(j, true)`. -/
-theorem vertexOf_closureMap_false_of_closureSucc_eq_some {i : A} {j : D}
+omit h in
+/-- **The corner of an arriving end.** Let the active corner `i` have the successor `j`. Turning
+with the closure rotation from the arriving end `(i, false)`, the first departing end is
+`(j, true)`. -/
+theorem nextVisit_closureRotation_false_of_closureSucc_eq_some {i : A} {j : D}
     (hj : T.closureSucc ℓ A i = some j) :
-    (T.closureMap ℓ A h).vertexOf (i, false) =
-      (T.closureMap ℓ A h).vertexOf (⟨j, mem_of_closureSucc_eq_some hj⟩, true) := by
+    nextVisit (T.closureRotation ℓ A) {p | p.2 = true} (i, false) =
+      some (⟨j, mem_of_closureSucc_eq_some hj⟩, true) := by
   have hjA := mem_of_closureSucc_eq_some hj
   -- The first return of `φ⁻¹` to the closure corner set leads from `i` to `j`.
   obtain ⟨k, hk⟩ : ∃ k, (inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j))^[k] i = j := by
@@ -122,13 +127,49 @@ theorem vertexOf_closureMap_false_of_closureSucc_eq_some {i : A} {j : D}
   induction k generalizing i with
   | zero => exact absurd (hj.trans (congrArg some hk.symm)) closureSucc_ne_some_self
   | succ k ih =>
-    rw [← vertexOf_σ, closureMap_σ_apply, closureRotation_false_of_closureSucc_eq_some T ℓ A hj]
+    have hrot := closureRotation_false_of_closureSucc_eq_some T ℓ A hj
     by_cases hi : inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) i = j
-    · rw [closureTarget_of_eq T ℓ A hjA _ hi]
-    · rw [closureTarget_of_ne T ℓ A hjA _ hi]
-      exact ih ((T.mem_closureArrivals_iff ℓ A).1 (inducedMap_mem_closureArrivals_of_ne T ℓ A
-        (x := ⟨i, T.mem_closureCornerSet_of_closureSucc ℓ A i.property hj⟩) hi)).2
-        (by rwa [iterate_succ_apply] at hk)
+    · rw [closureTarget_of_eq T ℓ A hjA _ hi] at hrot
+      rw [← hrot]
+      exact nextVisit_of_apply_mem (by simp [hrot])
+    · rw [closureTarget_of_ne T ℓ A hjA _ hi] at hrot
+      have hi' := (T.mem_closureArrivals_iff ℓ A).1 (inducedMap_mem_closureArrivals_of_ne T ℓ A
+        (x := ⟨i, T.mem_closureCornerSet_of_closureSucc ℓ A i.property hj⟩) hi)
+      rw [← ih (i := ⟨_, hi'.1⟩) hi'.2 (by rwa [iterate_succ_apply] at hk), ← hrot]
+      exact (nextVisit_apply_of_apply_notMem (by simp [hrot])).symm
+
+omit h in
+/-- **The next corner of a departing end.** Let `d` and `σ d` be active corners. Turning with the
+closure rotation from the departing end `(d, true)`, the next departing end is `(σ d, true)`. -/
+theorem nextVisit_closureRotation_true_of_mem {d : A} (hσ : T.σ d ∈ A) :
+    nextVisit (T.closureRotation ℓ A) {p | p.2 = true} (d, true) = some (⟨T.σ d, hσ⟩, true) := by
+  have h := T.closureCorner_closureRotation_true_of_mem ℓ A hσ
+  rcases hrot : T.closureRotation ℓ A (d, true) with ⟨i, _ | _⟩ <;> rw [hrot] at h
+  · rw [closureCorner_false] at h
+    rw [← nextVisit_closureRotation_false_of_closureSucc_eq_some h, ← hrot]
+    exact (nextVisit_apply_of_apply_notMem (by simp [hrot])).symm
+  · rw [closureCorner_true] at h
+    obtain rfl : i = ⟨T.σ d, hσ⟩ := Subtype.ext (Option.some.inj h)
+    rw [← hrot]
+    exact nextVisit_of_apply_mem (by simp [hrot])
+
+omit [Finite D] in
+/-- If the closure rotation leads from a dart `p` to a dart `q`, then they start at the same vertex
+of the closed map. -/
+private theorem vertexOf_closureMap_eq_of_nextVisit {S : Set (A × Bool)} {p q : A × Bool}
+    (hpq : nextVisit (T.closureRotation ℓ A) S p = some q) :
+    (T.closureMap ℓ A h).vertexOf p = (T.closureMap ℓ A h).vertexOf q := by
+  rw [← inducedMap_eq_of_nextVisit_eq_some hpq]
+  exact (apply_inducedMap_of_comp_eq (fun p ↦ by
+    rw [← closureMap_σ_apply T ℓ A h, vertexOf_σ]) _ _).symm
+
+/-- **The successor is an end of the arc.** If the active corner `i` has the successor `j`, then the
+arriving end `(i, false)` starts at the vertex of the departing end `(j, true)`. -/
+theorem vertexOf_closureMap_false_of_closureSucc_eq_some {i : A} {j : D}
+    (hj : T.closureSucc ℓ A i = some j) :
+    (T.closureMap ℓ A h).vertexOf (i, false) =
+      (T.closureMap ℓ A h).vertexOf (⟨j, mem_of_closureSucc_eq_some hj⟩, true) :=
+  vertexOf_closureMap_eq_of_nextVisit h (nextVisit_closureRotation_false_of_closureSucc_eq_some hj)
 
 /-- If the set of active corners is stable under the rotation of `T`, then two departing ends start
 at the same vertex of the closed map iff their corners belong to the same vertex of `T`. -/
@@ -141,14 +182,9 @@ theorem vertexOf_closureMap_true_eq_iff (hA : ∀ d ∈ A, T.σ d ∈ A) {d d' :
         rw [closureMap_σ_apply, map_vertexOf_closureCorner_closureRotation hA]
   · -- The rotation of the closed map leads from the corner `d` to the corner `σ d`.
     have step (d : A) : (T.closureMap ℓ A h).vertexOf (d, true) =
-        (T.closureMap ℓ A h).vertexOf (⟨T.σ d, hA d d.property⟩, true) := by
-      rw [← vertexOf_σ, closureMap_σ_apply, closureRotation_true_of_mem T ℓ A (hA d d.property)]
-      by_cases hd : inducedMap T.facePerm.symm (T.closureCornerSet ℓ A (T.σ d)) (T.σ d) = T.σ d
-      · rw [closureTarget_of_eq T ℓ A (hA d d.property) _ hd]
-      · rw [closureTarget_of_ne T ℓ A (hA d d.property) _ hd]
-        exact vertexOf_closureMap_false_of_closureSucc_eq_some h
-          ((T.mem_closureArrivals_iff ℓ A).1 (inducedMap_mem_closureArrivals_of_ne T ℓ A
-            (x := ⟨T.σ d, T.self_mem_closureCornerSet ℓ A _⟩) hd)).2
+        (T.closureMap ℓ A h).vertexOf (⟨T.σ d, hA d d.property⟩, true) :=
+      vertexOf_closureMap_eq_of_nextVisit h
+        (nextVisit_closureRotation_true_of_mem (hA d d.property))
     obtain ⟨n, hn⟩ := (T.vertexOf_eq_vertexOf_iff.1 hd).exists_nat_pow_eq
     induction n generalizing d with
     | zero =>

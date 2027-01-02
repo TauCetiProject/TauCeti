@@ -161,7 +161,7 @@ the face permutation changes the colour. -/
 theorem color_facePerm (M : CombinatorialMap D) {c : D → Bool}
     (hσ : ∀ d, c (M.σ d) = c d) (hα : ∀ d, c (M.α d) ≠ c d) (d : D) :
     c (M.facePerm d) = !c d := by
-  rw [facePerm_apply, hσ, Bool.eq_not]
+  rw [M.label_facePerm c hσ, Bool.eq_not]
   exact hα d
 
 /-- **The faces of a bipartite map have even degree.** The map need not be planar or finite; an

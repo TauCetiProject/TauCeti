@@ -383,10 +383,8 @@ theorem insertChord_α_inr (i : Bool) : (M.insertChord a k).α (inr i) = inr !i 
 /-- Inserting a chord commutes with relabelling the darts. -/
 theorem insertChord_transport (e : D ≃ D') : (M.transport e).insertChord (e a) k =
     (M.insertChord a k).transport (e.sumCongr (Equiv.refl Bool)) := by
-  have h : (M.transport e).facePerm^[k] (e a) = e (M.facePerm^[k] a) := by
-    rw [facePerm_transport]
-    have h : Semiconj e M.facePerm (e.permCongr M.facePerm) := fun d ↦ by simp
-    exact (h.iterate_right k a).symm
+  have h : (M.transport e).facePerm^[k] (e a) = e (M.facePerm^[k] a) :=
+    ((M.semiconj_facePerm_transport e).iterate_right k a).symm
   rw [insertChord_def, insertChord_def, ← insertEdge_transport, faceDegree_transport,
     symm_apply_apply, h]
   split_ifs <;> rfl
