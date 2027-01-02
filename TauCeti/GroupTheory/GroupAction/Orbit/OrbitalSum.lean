@@ -46,7 +46,7 @@ a topology on `G`.
   over `Q ⧸ Q₀`, are hypotheses. Here `Q₀` consists of the `q` for which `s(q)` keeps `x₀` in its
   `V`-orbit.
 * `MulAction.tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_surjective`: the same when `V` is the
-  kernel of a homomorphism from `H` onto a commutative group.
+  kernel of a homomorphism from `H` onto an additive group.
 
 ## References
 
@@ -236,14 +236,14 @@ theorem tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_mem_normalizer {κ : X 
     _ = _ := by simp only [hconj, ENNReal.tsum_mul_left, mul_assoc]
 
 /-- **Comparing a constant term with an orbital sum, along a homomorphism.** Let `χ` be a
-homomorphism from a subgroup `H` onto a commutative additive group `Q`, with kernel `V`, and let
+homomorphism from a subgroup `H` onto an additive group `Q`, with kernel `V`, and let
 `Q₀` be the subgroup of `Q` such that `g` in `H` keeps `x₀` in its `V`-orbit if and only if `χ(g)`
 is in `Q₀`. Suppose that `χ(m⁻¹ g m) = χ(g) - φ(χ(g))` for `g` in `H`, and that the sum over `Q ⧸
 Q₀` of `f(q)` is `c` times that of `f(φ(q))`, whenever both functions of `q` are invariant under
 `Q₀`. If the comparison for `V` holds with the factor `c'` at each conjugate of `m` by `H`, then the
 comparison for `H` holds at `m` with the factor `c * c'`. -/
-theorem tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_surjective {Q : Type*} [AddCommGroup Q]
-    {Q₀ : AddSubgroup Q} {κ : X → X → ℝ≥0∞} (hκ : ∀ g ∈ H, ∀ x y, κ (g • x) (g • y) = κ x y)
+theorem tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_surjective
+    {κ : X → X → ℝ≥0∞} (hκ : ∀ g ∈ H, ∀ x y, κ (g • x) (g • y) = κ x y)
     {χ : H →* Multiplicative Q} (hχ : Function.Surjective χ) (hVH : V ≤ H)
     (hV : ∀ g, χ g = 1 ↔ (g : G) ∈ V)
     (hQ : ∀ g : H, (g : G) • x₀ ∈ orbit V x₀ ↔ (χ g).toAdd ∈ Q₀) {m : G} {φ : Q → Q}
@@ -257,15 +257,12 @@ theorem tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_surjective {Q : Type*} 
     ∑' x : orbit H x₀, κ x₀ (m • (x : X)) =
       c * c' * ∑' x : orbit H x₀, κ x (m • (x : X)) := by
   choose e he using hχ
-  have hconj (g x : G) (hg : g ∈ H) (hx : x ∈ V) : g * x * g⁻¹ ∈ V :=
-    (hV (⟨g, hg⟩ * ⟨x, hVH hx⟩ * ⟨g, hg⟩⁻¹)).1 (by
-      rw [map_mul, map_mul, (hV ⟨x, hVH hx⟩).2 hx, mul_one, map_inv, mul_inv_cancel])
-  have hnorm (g : H) : (g : G) ∈ Subgroup.normalizer (V : Set G) :=
-    Subgroup.mem_normalizer_iff.2 fun x ↦ ⟨hconj g x g.property, fun h ↦ by
-      simpa [mul_assoc] using hconj (g : G)⁻¹ _ (inv_mem g.property) h⟩
+  have hker : V.subgroupOf H = χ.ker := Subgroup.ext fun g ↦ (hV g).symm
+  have : (V.subgroupOf H).Normal := hker ▸ χ.normal_ker
   refine tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_mem_normalizer
     (s := fun q ↦ (e (.ofAdd q) : G)) (fun q ↦ hκ _ (e _).property) (fun a b ↦ ?_)
-    (fun g ↦ ⟨fun hg ↦ ?_, ?_⟩) (fun q ↦ hnorm _)
+    (fun g ↦ ⟨fun hg ↦ ?_, ?_⟩)
+    (fun q ↦ Subgroup.le_normalizer_of_normal_subgroupOf hVH (e _).property)
     (fun q ↦ (hQ _).trans (by rw [he]; rfl)) (fun q ↦ ?_) hc fun q ↦ hc' _ (e _).property
   · refine ⟨_, (hV ((e (.ofAdd a) * e (.ofAdd b))⁻¹ * e (.ofAdd (a + b)))).1 ?_,
       (mul_inv_cancel_left _ _).symm⟩
@@ -280,7 +277,7 @@ theorem tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_surjective {Q : Type*} 
     · rw [he, toAdd_ofAdd] at hχg'
       rw [map_mul, map_mul, map_inv, map_inv, he, he, ← ofAdd_toAdd (χ g'), hχg', ← ofAdd_neg,
         ← ofAdd_neg, ← ofAdd_add, ← ofAdd_add, ofAdd_eq_one]
-      abel
+      simp [sub_eq_add_neg]
     · simp [hg', mul_assoc]
 
 end Step

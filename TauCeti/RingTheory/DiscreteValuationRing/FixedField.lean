@@ -10,11 +10,15 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.RingTheory.DiscreteValuationRing.AbsoluteValue
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.GroupTheory.FixedSubgroup.Lang
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.DiscreteValuationRing.CosetSum
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import TauCeti.RingTheory.Valuation.Discrete.Order
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The field fixed by a Frobenius lift on a discrete valuation ring
@@ -71,43 +75,23 @@ private theorem map_zpow_ennreal {K : Type*} [Field K] (N : K →*₀ ℝ≥0∞
       rw [← map_mul, inv_mul_cancel₀ (pow_ne_zero n hx), map_one])
 
 /-- If `r` divides `n` and the map `x ↦ x - φ^[n] x` is surjective, then so is `x ↦ x - φ^[r] x`. -/
-private theorem surjective_sub_iterate_of_dvd {A : Type*} [CommRing A] (φ : A →+* A) {r n : ℕ}
+private theorem surjective_sub_iterate_of_dvd {A : Type*} [Ring A] (φ : A →+* A) {r n : ℕ}
     (hr : r ∣ n) (h : Function.Surjective fun x ↦ x - φ^[n] x) :
     Function.Surjective fun x ↦ x - φ^[r] x := by
   obtain ⟨m, rfl⟩ := hr
-  let F : Multiplicative A →* Multiplicative A := AddMonoidHom.toMultiplicative (φ ^ r : A →+* A)
-  have hF (k : ℕ) (x : A) : (⇑F)^[k] (Multiplicative.ofAdd x) =
-      Multiplicative.ofAdd ((φ^[r])^[k] x) := by
-    induction k with
-    | zero => rfl
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, ← RingHom.coe_pow φ r]
-      rfl
-  have key := F.surjective_commutatorMap_of_iterate m fun a ↦ by
-    obtain ⟨x, hx⟩ := h (Multiplicative.toAdd a)
-    refine ⟨Multiplicative.ofAdd x, ?_⟩
-    rw [MonoidHom.commutatorMap_apply, hF, ← Function.iterate_mul]
-    exact congrArg Multiplicative.ofAdd hx
   intro a
-  obtain ⟨x, hx⟩ := key (Multiplicative.ofAdd a)
-  refine ⟨Multiplicative.toAdd x, ?_⟩
-  have := congrArg Multiplicative.toAdd hx
-  rw [MonoidHom.commutatorMap_apply] at this
-  rw [← RingHom.coe_pow]
-  exact this
+  obtain ⟨x, hx⟩ := h a
+  refine ⟨∑ i ∈ Finset.range m, (φ ^ r)^[i] x, ?_⟩
+  have key := congrArg Neg.neg (map_sum_iterate_sub (φ ^ r) m x)
+  rw [neg_sub, neg_sub, RingHom.coe_pow, ← Function.iterate_mul] at key
+  rw [RingHom.coe_pow]
+  exact key.trans hx
 
 section ResidueMap
 
 variable {R : Type*} [CommRing R] [IsLocalRing R] {φ : R →+* R} {q : ℕ}
   (hres : ∀ x, residue R (φ x) = residue R x ^ q)
 include hres
-
-/-- If `φ` induces the `q`-th power map on the residue field, then `φ^[r]` induces the `q ^ r`-th
-power map. -/
-theorem residue_iterate_eq_pow (r : ℕ) (x : R) : residue R (φ^[r] x) = residue R x ^ q ^ r := by
-  induction r with
-  | zero => simp
-  | succ r ih => rw [Function.iterate_succ_apply', hres, ih, ← pow_mul, ← pow_succ]
 
 /-- If `φ` induces the `q`-th power map on the residue field and `x ↦ x - φ^[m] x` is surjective,
 then `1 < q`. -/
@@ -117,7 +101,8 @@ private theorem one_lt_of_residue_map_eq_pow {m : ℕ}
   obtain rfl | rfl : q = 0 ∨ q = 1 := by omega
   · simpa using hres 0
   · obtain ⟨x, hx⟩ := hadd 1
-    simpa [residue_iterate_eq_pow hres] using congrArg (residue R) hx
+    simpa [← RingHom.coe_pow, (residue R).map_pow_endomorphism_apply hres] using
+      congrArg (residue R) hx
 
 variable [IsAlgClosed (ResidueField R)]
 
@@ -161,8 +146,9 @@ theorem exists_unit_iterate_eq_neg {π : R} (hπ : maximalIdeal R = Ideal.span {
     rw [h, zero_pow (Nat.sub_pos_of_lt hq).ne'] at hz
     exact one_ne_zero (neg_eq_zero.1 hz.symm)
   have hc : φ^[k] z + z ∈ maximalIdeal R := by
-    rw [← residue_eq_zero_iff, map_add, residue_iterate_eq_pow hres, ← Nat.sub_add_cancel hq.le,
-      pow_succ, hz, neg_one_mul, neg_add_cancel]
+    rw [← residue_eq_zero_iff, map_add, ← RingHom.coe_pow,
+      (residue R).map_pow_endomorphism_apply hres, ← Nat.sub_add_cancel hq.le, pow_succ, hz,
+      neg_one_mul, neg_add_cancel]
   rw [hπ, Ideal.mem_span_singleton] at hc
   -- correct the lift `z` by a multiple of `π`
   obtain ⟨c, hc⟩ := hc
@@ -211,35 +197,33 @@ private theorem exists_fixedValuationSubring_eq {x : R} (hx : φ x = x) :
     mem_fixedValuationSubring.2 ⟨x, rfl⟩⟩, rfl⟩
 
 omit hφ in
-/-- An element of `R^φ` comes from `R`. -/
-private theorem exists_eq_algebraMap (y : fixedValuationSubring R φK) :
-    ∃ x : R, algebraMap R K x = ((y : φK.eqLocusField (RingHom.id K)) : K) :=
-  mem_fixedValuationSubring.1 y.property
+/-- The inclusion of `R^φ` into `R`. -/
+private noncomputable def fixedValuationSubringInclusion (φK : K →+* K) :
+    fixedValuationSubring R φK →+* R :=
+  ((IsDiscreteValuationRing.equivValuationSubring (A := R) (K := K)).symm : _ →+* R).comp
+    ((Subfield.subtype _).restrict (fixedValuationSubring R φK)
+      ((IsDiscreteValuationRing.maximalIdeal R).valuation K).valuationSubring fun _ hx ↦
+        ValuationSubring.mem_comap.1 hx)
 
-/-- An element of `R^φ` is a unit exactly when it is a unit in `R`. -/
-private theorem isUnit_fixedValuationSubring_iff {y : fixedValuationSubring R φK} {x : R}
-    (hxy : algebraMap R K x = ((y : φK.eqLocusField (RingHom.id K)) : K)) :
-    IsUnit y ↔ IsUnit x := by
-  have hinj := IsFractionRing.injective R K
-  constructor
-  · rintro ⟨u, rfl⟩
-    obtain ⟨z, hz⟩ := exists_eq_algebraMap (↑u⁻¹ : fixedValuationSubring R φK)
-    refine IsUnit.of_mul_eq_one z (hinj ?_)
-    rw [map_mul, hxy, hz, map_one]
-    exact_mod_cast congrArg (fun w : fixedValuationSubring R φK ↦
-      ((w : φK.eqLocusField (RingHom.id K)) : K)) u.mul_inv
-  · rintro ⟨u, rfl⟩
-    have hu : φ u = u := hinj <| by
-      rw [← hφ, hxy]
-      exact (y : φK.eqLocusField (RingHom.id K)).property
-    have hu' : φ ↑u⁻¹ = ↑u⁻¹ := by
-      have h := congrArg φ u.mul_inv
-      rw [map_mul, hu, map_one] at h
-      exact (Units.inv_eq_of_mul_eq_one_right h).symm
-    obtain ⟨z, hz⟩ := exists_fixedValuationSubring_eq hφ hu'
-    refine IsUnit.of_mul_eq_one z (Subtype.ext (Subtype.ext ?_))
-    change ((y : φK.eqLocusField (RingHom.id K)) : K) * _ = 1
-    rw [hz, ← hxy, ← map_mul, Units.mul_inv, map_one]
+omit hφ in
+/-- The inclusion of `R^φ` into `R` is compatible with the inclusions into `K`. -/
+private theorem algebraMap_fixedValuationSubringInclusion (y : fixedValuationSubring R φK) :
+    algebraMap R K (fixedValuationSubringInclusion φK y) =
+      ((y : φK.eqLocusField (RingHom.id K)) : K) := by
+  rw [fixedValuationSubringInclusion, RingHom.comp_apply,
+    ← IsDiscreteValuationRing.coe_equivValuationSubring, RingHom.coe_coe,
+    RingEquiv.apply_symm_apply, RingHom.coe_restrict_apply, Subfield.subtype_apply]
+
+omit hφ in
+/-- An element of `R^φ` that is a unit in `R` is a unit in `R^φ`. -/
+private instance isLocalHom_fixedValuationSubringInclusion :
+    IsLocalHom (fixedValuationSubringInclusion (R := R) φK) :=
+  have := ValuationSubring.isLocalHom_restrict
+    ((IsDiscreteValuationRing.maximalIdeal R).valuation K).valuationSubring
+    (Subfield.subtype (φK.eqLocusField (RingHom.id K))) (B := fixedValuationSubring R φK) rfl
+  have := isLocalHom_toRingHom
+    (IsDiscreteValuationRing.equivValuationSubring (A := R) (K := K)).symm
+  RingHom.isLocalHom_comp _ _
 
 variable {π : R} (hπ : Irreducible π) (hφπ : φ π = π)
 include hπ hφπ
@@ -250,77 +234,46 @@ theorem surjective_sub_iterate_fractionRing {n : ℕ}
     (hadd : Function.Surjective fun x : R ↦ x - φ^[n] x) :
     Function.Surjective fun x : K ↦ x - φK^[n] x := by
   intro x
-  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := R) x
-  obtain ⟨k, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible
-    (nonZeroDivisors.ne_zero hb) hπ
-  obtain ⟨y, hy⟩ := hadd (↑u⁻¹ * a)
+  have := hπ.isLocalizationAway_fractionRing (K := K)
+  obtain ⟨k, a, ha⟩ := IsLocalization.Away.surj π x
+  obtain ⟨y, hy⟩ := hadd a
   have hiter (x : R) : φK^[n] (algebraMap R K x) = algebraMap R K (φ^[n] x) :=
     (Function.Semiconj.iterate_right (f := algebraMap R K) (fun x ↦ (hφ x).symm) n x).symm
   have hπn : φ^[n] π = π := Function.iterate_fixed hφπ n
-  have hπ₀ : algebraMap R K π ≠ 0 := by simpa using hπ.ne_zero
+  have hπ₀ : algebraMap R K π ^ k ≠ 0 := pow_ne_zero k (by simpa using hπ.ne_zero)
   refine ⟨algebraMap R K y / algebraMap R K π ^ k, ?_⟩
   simp only [← RingHom.coe_pow] at hiter hπn hy ⊢
-  rw [map_div₀, map_pow, hiter, hiter, hπn, ← sub_div, ← map_sub, hy, map_mul, map_mul, map_pow]
-  have hu : algebraMap R K ↑u⁻¹ * algebraMap R K u = 1 := by rw [← map_mul, Units.inv_mul, map_one]
-  have hu₀ : algebraMap R K u ≠ 0 := right_ne_zero_of_mul_eq_one hu
-  field_simp
-  linear_combination algebraMap R K a * hu
+  rw [map_div₀, map_pow, hiter, hiter, hπn, ← sub_div, ← map_sub, hy, ← ha,
+    mul_div_cancel_right₀ _ hπ₀]
 
 /-- An absolute value that is trivial on the units of `R` is invariant under `φ`. -/
 theorem absoluteValue_map_eq {N : K →*₀ ℝ≥0∞} (hN : ∀ u : Rˣ, N (algebraMap R K u) = 1) (x : K) :
     N (φK x) = N x := by
-  obtain rfl | hx := eq_or_ne x 0
-  · rw [map_zero]
-  obtain ⟨k, u, rfl⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hπ hx
-  have h (u : Rˣ) : N (u • algebraMap R K π ^ k) = N (algebraMap R K π ^ k) := by
-    rw [Units.smul_def, Algebra.smul_def, map_mul, hN, one_mul]
-  have h' : φK (u • algebraMap R K π ^ k) = Units.map (φ : R →* R) u • algebraMap R K π ^ k := by
-    rw [Units.smul_def, Units.smul_def, Algebra.smul_def, Algebra.smul_def, map_mul, map_zpow₀, hφ,
-      hφ, hφπ]
-    rfl
-  rw [h', h, h]
+  obtain ⟨u, hu⟩ := _root_.IsDiscreteValuationRing.associated_of_valuation_eq x (φK x)
+    (valuation_map_eq_of_irreducible hφ (hφπ.symm ▸ hπ) x).symm
+  rw [← hu, Units.smul_def, Algebra.smul_def, map_mul, hN, one_mul]
 
-/-- Every nonzero element of `K^φ` is a power of `π` times a unit of `R`. In `R^φ`, the exponent is
-a natural number and the unit is a unit of `R^φ`. -/
-private theorem exists_irreducible_fixedValuationSubring :
-    ∃ p : fixedValuationSubring R φK, Irreducible p ∧
-      ((p : φK.eqLocusField (RingHom.id K)) : K) = algebraMap R K π ∧
-      ∀ {y : fixedValuationSubring R φK}, y ≠ 0 → ∃ n : ℕ, Associated (p ^ n) y := by
-  have hinj := IsFractionRing.injective R K
+/-- `R^φ` is a discrete valuation ring, and `π` is a uniformizer of it. -/
+private theorem isDiscreteValuationRing_and_exists_irreducible :
+    IsDiscreteValuationRing (fixedValuationSubring R φK) ∧
+      ∃ p : fixedValuationSubring R φK, Irreducible p ∧
+        ((p : φK.eqLocusField (RingHom.id K)) : K) = algebraMap R K π := by
   obtain ⟨p, hp⟩ := exists_fixedValuationSubring_eq hφ hφπ
-  have hfac {y : fixedValuationSubring R φK} (hy : y ≠ 0) : ∃ n : ℕ, Associated (p ^ n) y := by
-    obtain ⟨x, hx⟩ := exists_eq_algebraMap y
-    have hx0 : x ≠ 0 := by
-      rintro rfl
-      exact hy (Subtype.ext (Subtype.ext (by simpa using hx.symm)))
-    obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hx0 hπ
-    have hu : φ u = u := by
-      have h : φ (u * π ^ n) = u * π ^ n := hinj <| by
-        rw [← hφ, hx]
-        exact (y : φK.eqLocusField (RingHom.id K)).property
-      rw [map_mul, map_pow, hφπ] at h
-      exact mul_right_cancel₀ (pow_ne_zero n hπ.ne_zero) h
-    obtain ⟨z, hz⟩ := exists_fixedValuationSubring_eq hφ hu
-    refine ⟨n, ((isUnit_fixedValuationSubring_iff hφ hz.symm).2 u.isUnit).unit,
-      Subtype.ext (Subtype.ext ?_)⟩
-    change ((p : φK.eqLocusField (RingHom.id K)) : K) ^ n * ((z : _) : K) = _
-    rw [hp, hz, ← hx, map_mul, map_pow, mul_comm]
-  refine ⟨p, ⟨fun h ↦ hπ.not_isUnit ((isUnit_fixedValuationSubring_iff hφ hp.symm).1 h),
-    fun a b hab ↦ ?_⟩, hp, hfac⟩
-  obtain ⟨a', ha⟩ := exists_eq_algebraMap a
-  obtain ⟨b', hb⟩ := exists_eq_algebraMap b
-  have h : π = a' * b' := hinj <| by
-    rw [map_mul, ha, hb, ← hp, hab]
-    rfl
-  exact (hπ.isUnit_or_isUnit h).imp (isUnit_fixedValuationSubring_iff hφ ha).2
-    (isUnit_fixedValuationSubring_iff hφ hb).2
+  let v := ((IsDiscreteValuationRing.maximalIdeal R).valuation K).comap
+    (Subfield.subtype (φK.eqLocusField (RingHom.id K)))
+  have hv : v (p : φK.eqLocusField (RingHom.id K)) = WithZero.exp (-1) :=
+    (congrArg _ hp).trans (valuation_algebraMap_of_irreducible K hπ)
+  -- by definition, `R^φ` is the valuation ring of `v`
+  have : IsDiscreteValuationRing (fixedValuationSubring R φK) :=
+    v.valuationSubring_isDiscreteValuationRing_of_surjective (v.surjective_of_map_eq_exp_neg_one hv)
+  exact ⟨this, p, (IsDiscreteValuationRing.irreducible_iff_uniformizer p).2
+    (v.maximalIdeal_eq_span_of_map_eq_exp_neg_one hv), hp⟩
 
 /-- The elements of a discrete valuation ring fixed by an endomorphism that fixes a uniformizer form
 a discrete valuation ring. -/
 theorem isDiscreteValuationRing_fixedValuationSubring :
-    IsDiscreteValuationRing (fixedValuationSubring R φK) := by
-  obtain ⟨p, hp, -, h⟩ := exists_irreducible_fixedValuationSubring hφ hπ hφπ
-  exact IsDiscreteValuationRing.ofHasUnitMulPowIrreducibleFactorization ⟨p, hp, h⟩
+    IsDiscreteValuationRing (fixedValuationSubring R φK) :=
+  (isDiscreteValuationRing_and_exists_irreducible hφ hπ hφπ).1
 
 section Residue
 
@@ -339,18 +292,12 @@ theorem natCard_residueField_fixedValuationSubring :
     exact (one_lt_of_residue_map_eq_pow hres (m := 1) hadd).ne' (pow_zero p)
   have := charP_residueField_of_residue_map_eq_pow hn hres
   have hinj := IsFractionRing.injective R K
-  choose x hx using exists_eq_algebraMap (R := R) (φK := φK)
-  let j : fixedValuationSubring R φK →+* R :=
-    { toFun := x
-      map_one' := hinj (by rw [hx, map_one]; rfl)
-      map_mul' := fun a b ↦ hinj (by rw [map_mul, hx, hx, hx]; rfl)
-      map_zero' := hinj (by rw [hx, map_zero]; rfl)
-      map_add' := fun a b ↦ hinj (by rw [map_add, hx, hx, hx]; rfl) }
-  have hj (y) : algebraMap R K (j y) = ((y : φK.eqLocusField (RingHom.id K)) : K) := hx y
+  let j := fixedValuationSubringInclusion (R := R) φK
+  have hj (y) : algebraMap R K (j y) = ((y : φK.eqLocusField (RingHom.id K)) : K) :=
+    algebraMap_fixedValuationSubringInclusion y
   have hjφ (y) : φ (j y) = j y := hinj <| by
     rw [← hφ, hj]
     exact (y : φK.eqLocusField (RingHom.id K)).property
-  have : IsLocalHom j := ⟨fun y hy ↦ (isUnit_fixedValuationSubring_iff hφ (hj y)).2 hy⟩
   rw [← IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring (A := ResidueField R) p hn]
   refine Nat.card_congr (Equiv.ofBijective (Set.codRestrict (ResidueField.map j) _ fun y ↦ ?_)
     ⟨fun a b hab ↦ (ResidueField.map j).injective (congrArg Subtype.val hab), ?_⟩)
@@ -388,18 +335,16 @@ theorem tsum_fixedValuationSubring_quotient_out {N : K →*₀ ℝ≥0∞}
         (fixedValuationSubring R φK).toSubring.toAddSubgroup, f q.out =
       N a * ∑' q : φK.eqLocusField (RingHom.id K) ⧸
         (fixedValuationSubring R φK).toSubring.toAddSubgroup, f (a * q.out) := by
-  have := isDiscreteValuationRing_fixedValuationSubring hφ hπ hφπ
+  obtain ⟨_, ϖ, hϖ, hϖπ⟩ := isDiscreteValuationRing_and_exists_irreducible hφ hπ hφπ
   have hcard := natCard_residueField_fixedValuationSubring hφ hπ hφπ p hres hadd
   have : Finite (ResidueField (fixedValuationSubring R φK)) :=
     Nat.finite_of_card_ne_zero (hcard.trans_ne (pow_ne_zero _ (Fact.out : p.Prime).ne_zero))
-  obtain ⟨ϖ, hϖ, hϖπ, -⟩ := exists_irreducible_fixedValuationSubring hφ hπ hφπ
   rw [ValuationSubring.tsum_quotient_out_eq_ennAbs_mul ha hf hfa]
   congr 1
   obtain ⟨k, u, hu⟩ :=
     _root_.IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hϖ ha
-  obtain ⟨v, hv⟩ := exists_eq_algebraMap (u : fixedValuationSubring R φK)
-  have hv1 := hN ((isUnit_fixedValuationSubring_iff hφ hv).1 u.isUnit).unit
-  rw [IsUnit.unit_spec, hv] at hv1
+  have hv1 := hN (Units.map (fixedValuationSubringInclusion (R := R) φK : _ →* R) u)
+  rw [Units.coe_map, MonoidHom.coe_ofClass, algebraMap_fixedValuationSubringInclusion] at hv1
   have hu1 := ennAbs_algebraMap_units (K := φK.eqLocusField (RingHom.id K)) u
   have hk := ennAbs_zpow_of_irreducible (φK.eqLocusField (RingHom.id K)) hϖ k
   rw [hcard] at hk
@@ -433,7 +378,7 @@ theorem tsum_fixedValuationSubring_pow_quotient_out {r m : ℕ} (hr : r ≠ 0)
     (by simp [hNπ, pow_mul, ENNReal.inv_pow]) ha hf hfa
   · rw [RingHom.coe_pow, RingHom.coe_pow]
     exact (Function.Semiconj.iterate_right (f := algebraMap R K) (fun x ↦ (hφ x).symm) r x).symm
-  · rw [RingHom.coe_pow, residue_iterate_eq_pow hres, pow_mul]
+  · rw [(residue R).map_pow_endomorphism_apply hres, pow_mul]
   · rw [RingHom.coe_pow]
     exact surjective_sub_iterate_of_dvd φ hrm hadd
 
