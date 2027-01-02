@@ -70,6 +70,9 @@ manifolds, is the disc theorem of Palais and is not part of this file.
 * `TauCeti.ConnectedSum.isOpenEmbedding_inl`, `TauCeti.ConnectedSum.isOpenEmbedding_inr`: each
   punctured summand is an open subspace.
 * `TauCeti.ConnectedSum.t1Space`: the connected sum of `T1` spaces is `T1`.
+* `TauCeti.ConnectedSum.neckMap` and `TauCeti.ConnectedSum.range_neckMap`: the overlap is the
+  image of the punctured coordinate space. With open coordinate embeddings, this parametrization
+  is itself an embedding.
 * `TauCeti.ConnectedSum.isOpenEmbedding_inlBall`, `TauCeti.ConnectedSum.isOpenEmbedding_inrBall`:
   balls of a summand which are open embeddings are open embeddings into the connected sum.
 * `TauCeti.ConnectedSum.inr_ne_inlBall_zero`, `TauCeti.ConnectedSum.inl_ne_inrBall_zero`: when a
@@ -514,6 +517,36 @@ theorem isOpenEmbedding_inr (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbeddin
   .of_continuous_injective_isOpenMap (continuous_inr e₁ e₂)
     (inr_injective h₁.injective)
     ((isOpenQuotientMap_mk h₁ h₂).isOpenMap.comp isOpenMap_inr)
+
+/-- The punctured coordinate-space map into the connected-sum neck, through its first summand. -/
+def neckMap (h₁ : Injective e₁) : ({0}ᶜ : Set E) → ConnectedSum e₁ e₂ :=
+  fun v ↦ inl e₁ e₂ ⟨e₁ v, mem_puncture.2 (h₁.ne v.property)⟩
+
+/-- In neck coordinates, the map sends a vector through the first summand inclusion. -/
+@[simp]
+theorem neckMap_apply (h₁ : Injective e₁) (v : ({0}ᶜ : Set E)) :
+    neckMap (e₂ := e₂) h₁ v = inl e₁ e₂ ⟨e₁ v, mem_puncture.2 (h₁.ne v.property)⟩ := by
+  simp only [neckMap]
+
+/-- The coordinate-space map into the neck is an embedding. -/
+theorem isEmbedding_neckMap (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂) :
+    IsEmbedding (neckMap (e₂ := e₂) h₁.injective) := by
+  have he : IsEmbedding (fun v : ({0}ᶜ : Set E) ↦
+      (⟨e₁ v, mem_puncture.2 (h₁.injective.ne v.property)⟩ : puncture e₁)) :=
+    IsEmbedding.subtypeVal.of_comp_iff.mp (h₁.isEmbedding.comp IsEmbedding.subtypeVal)
+  exact (isOpenEmbedding_inl h₁ h₂).isEmbedding.comp he
+
+/-- The neck is exactly the overlap of the two native punctured summand inclusions. -/
+theorem range_neckMap (h₁ : Injective e₁) (h₂ : Injective e₂) :
+    range (neckMap (e₂ := e₂) h₁) = range (inl e₁ e₂) ∩ range (inr e₁ e₂) := by
+  ext z
+  constructor
+  · rintro ⟨v, rfl⟩
+    exact ⟨⟨_, rfl⟩, ⟨⟨_, apply_inversion_mem_puncture h₂ v.property⟩,
+      (inl_eq_inr (v : E) _ _).symm⟩⟩
+  · rintro ⟨⟨x, rfl⟩, y, hy⟩
+    obtain ⟨v, hv, hvx, -⟩ := (inl_eq_inr_iff h₁).1 hy.symm
+    exact ⟨⟨v, hv⟩, congrArg (inl e₁ e₂) (Subtype.ext hvx)⟩
 
 /-- **The connected sum of `T1` spaces along open embeddings is `T1`**: each point lies in one of
 the two punctured summands, open subspaces which are `T1`. -/
