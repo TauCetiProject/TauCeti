@@ -58,6 +58,7 @@ theorem mk_mem_range_polynomialLoopCosetToLoopCoset_app_iff_toGL (R : CommAlgCat
     simp only [polynomialLoopToLoop_app_hom, positiveLoopToLoop_app_hom]
     -- Bundled loop multiplication is convolution on the underlying Hopf points.
     erw [map_mul, pointsMulEquiv_mapValue, pointsMulEquiv_mapValue]
+    -- Unfold f and h. Passing to .toEquiv leaves the matrices of p and q unchanged.
     rfl
   · symm
     refine (GeneralLinear.pointsMulEquiv (R := k) (A := R[T;T⁻¹]) n).toEquiv.exists_congr
@@ -66,8 +67,10 @@ theorem mk_mem_range_polynomialLoopCosetToLoopCoset_app_iff_toGL (R : CommAlgCat
       fun q ↦ ?_
     refine (GeneralLinear.pointsMulEquiv (R := k) (A := R⸨X⸩) n).injective.eq_iff.symm.trans ?_
     simp only [polynomialLoopToLoop_app_hom, positiveLoopToLoop_app_hom]
+    -- Loop multiplication is again convolution. The quotient point gives the matrix toGL (e g).
     erw [map_mul, GeneralLinear.pointsMulEquiv_mapValue, GeneralLinear.pointsMulEquiv_mapValue,
       pointsMulEquiv_toGL]
+    -- Unfold e, f and h. The ring hom coercions are .toRingHom, and .toEquiv acts as above.
     rfl
 
 variable {K : Type w} [Field K] [Algebra k K]
