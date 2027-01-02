@@ -123,6 +123,7 @@ theorem baseChangePointsMulEquiv_mem_quotientPointsSubgroup_iff
   rw [baseChangePointsMulEquiv, MulEquiv.trans_apply]
   exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem J _).symm
 
+variable (K) in
 /-- **Integral points.** Let `f : A → B` be an injective ring homomorphism to a `K`-algebra. A
 matrix point over `B` comes from a point over `A` exactly when the coordinate functions of the
 integral group scheme `G_D` take values in the image of `f` at the corresponding point of the base

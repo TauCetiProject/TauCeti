@@ -167,12 +167,14 @@ noncomputable def chevalleyGraphBialgEquiv :
   CommHopfAlgCat.ofIso
     ((CommHopfAlgCat.baseChangeFunctor (K := K)).mapIso (t.chevalleyGraphIso ht hσ))
 
+variable {K} in
 @[simp↓]
 theorem chevalleyGraphBialgEquiv_tmul (s : K) (h : (t.scChevalleyDatum ht).coordinateHopfAlgebra) :
     t.chevalleyGraphBialgEquiv ht hσ K (s ⊗ₜ h) = s ⊗ₜ (t.chevalleyGraphIso ht hσ).hom.hom h := by
   rw [chevalleyGraphBialgEquiv, _root_.CommHopfAlgCat.ofIso_apply, Functor.mapIso_hom]
   exact CommHopfAlgCat.baseChangeMap_apply_tmul _ s h
 
+variable {K} in
 @[simp↓]
 theorem chevalleyGraphBialgEquiv_symm_tmul (s : K)
     (h : (t.scChevalleyDatum ht).coordinateHopfAlgebra) :

@@ -55,11 +55,12 @@ local notation "Φ[" A ", " φ "]" => MonoidHom.comp
     (scChevalleyDatum t ht) A) (ChevalleyDatum.pointsPresentation (scChevalleyDatum t ht) A)
     (RingHomClass.toRingHom φ))
 
+variable (E) in
 /-- **The Frobenius of an unramified group as a twisted Frobenius.** Let `E` be an algebra over a
 field `k`. The identification of `𝒢(Breve E)` with the points of the base change of `𝒢` to `k`
 carries `F = γ_σ ∘ 𝒢(φ)` to the twisted Frobenius `x ↦ φ ∘ x ∘ γ⁻¹`, where `γ` is the automorphism
 `chevalleyGraphBialgEquiv` of the coordinate algebra. -/
-theorem baseChangePointsMulEquiv_comp_chevalleyGraphAut_comp_map_frobenius {k : Type*} [Field k]
+theorem baseChangePointsMulEquiv_comp_chevalleyGraphAut_comp_map_frobenius (k : Type*) [Field k]
     [Algebra k E] :
     ((t.scChevalleyDatum ht).baseChangePointsMulEquiv k (Breve E) : _ →* _).comp
         Φ[Breve E, MaxUnramifiedCompletion.frobenius E] =

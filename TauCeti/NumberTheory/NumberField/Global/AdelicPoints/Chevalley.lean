@@ -109,6 +109,7 @@ theorem chevalley_coord :
       CommHopfAlgCat.of (S.integer K) (S.integer K ⊗[ℤ] D.coordinateHopfAlgebra) :=
   (rfl)
 
+variable {R K S D} in
 /-- The identification of the generic fibre of the Chevalley model multiplies the scalars. -/
 @[simp↓]
 theorem chevalley_genericFiberEquiv_tmul (a : K) (s : S.integer K) (h : D.coordinateHopfAlgebra) :
@@ -137,7 +138,7 @@ theorem baseChangePointsMulEquiv_mem_range_pointsMap_chevalley_iff {A B : Type*}
     rw [chevalley_genericFiberEquiv_tmul, one_smul]
   rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange, mem_mrange_pointsMap_iff_of_adjoin_eq_top _ C
       (adjoin_image_chevalley_coord_eq_top R K S D),
-    D.mem_range_map_iff_forall_baseChangePointsMulEquiv (K := K) hf]
+    D.mem_range_map_iff_forall_baseChangePointsMulEquiv K hf]
   refine ⟨fun hg a ↦ (hC _).mp (h a ▸ hg _ ⟨a, trivial, rfl⟩), ?_⟩
   rintro hg _ ⟨a, -, rfl⟩
   exact (h a).symm ▸ (hC _).mpr (hg a)
@@ -252,8 +253,8 @@ theorem eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut
   let q : G' ≃ₜ* Q := (t.scChevalleyDatum ht).baseChangePointsContinuousMulEquiv K _
   have hq' : q.toMulEquiv = (t.scChevalleyDatum ht).baseChangePointsMulEquiv K _ :=
     q.toMulEquiv_eq_coe.trans (t.scChevalleyDatum ht).toMulEquiv_baseChangePointsContinuousMulEquiv
-  have hq := t.baseChangePointsMulEquiv_comp_chevalleyGraphAut_comp_map_frobenius ht (c s).property
-    (E := v.adicCompletion K) (k := K)
+  have hq := t.baseChangePointsMulEquiv_comp_chevalleyGraphAut_comp_map_frobenius
+    (v.adicCompletion K) ht (c s).property K
   rw [← hq'] at hq
   let r := ContinuousMulEquiv.fixedSubgroupCongr (G := G') (H := Q) q hq
   have hr (y) : q (r.symm y) = y :=
