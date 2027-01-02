@@ -85,11 +85,11 @@ variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k
   [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
 
 /-- **Averaging a cocharacter.** Let `Q` be a smooth closed subgroup of a smooth connected affine
-group containing the split maximal torus `T`, and let `w` be an automorphism of finite order of the
+group with a split maximal torus `T`, and let `w` be an automorphism of finite order of the
 character lattice of `T`. If `Q` contains the dynamic parabolic subgroups of all translates of the
 cocharacter `ψ` by powers of `w`, then `Q` contains `P(μ)` for some cocharacter `μ` fixed by `w`. -/
 private theorem exists_comp_eq_self_of_forall_le (T : SplitMaximalTorus k H r) {Q : HopfIdeal k H}
-    [Algebra.Smooth k (H ⧸ Q.toIdeal)] (hQT : Q ≤ T.definingIdeal)
+    [Algebra.Smooth k (H ⧸ Q.toIdeal)]
     {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
     {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))} (hw : IsOfFinOrder w)
     (hP : ∀ i : ℕ, Q ≤ parabolicDefiningHopfIdeal
@@ -105,19 +105,9 @@ private theorem exists_comp_eq_self_of_forall_le (T : SplitMaximalTorus k H r) {
         ext x : 1
         simp only [MonoidHom.compHom'_apply_apply, MonoidHom.comp_apply, pow_succ,
           MulEquiv.coe_toMonoidHom, MulAut.mul_apply])
-  · refine BialgHom.le_parabolicDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le
-      (H := FiniteTypeCommHopfAlgCat.of k H) (fun x hx ↦ (T.mem_definingIdeal x).mp (hQT hx))
-      fun χ hχ ↦ ?_
-    -- One of the summands of `⟨χ, μ⟩ ≥ 0` is nonnegative.
-    obtain ⟨i, -, hi⟩ : ∃ i ∈ Finset.range (orderOf w),
-        0 ≤ DiagonalizableGroup.pairing χ (ψ.comp (w ^ i).toMonoidHom) := by
-      refine Finset.exists_le_of_sum_le (Finset.nonempty_range_iff.mpr hw.orderOf_pos.ne') ?_
-      simpa only [DiagonalizableGroup.pairing_def, prod_apply, toAdd_prod,
-        Finset.sum_const_zero] using hχ
-    refine le_trans ?_ (LieSubalgebra.toSubmodule_le_toSubmodule _ _ |>.mpr
-      (HopfIdeal.lieSubalgebra_antitone (hP i)))
-    rw [BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_toSubmodule]
-    exact Submodule.map_mono (le_iSup₂_of_le χ hi le_rfl)
+  · exact BialgHom.le_parabolicDefiningHopfIdeal_cocharacter_prod
+      (H := FiniteTypeCommHopfAlgCat.of k H) (Finset.nonempty_range_iff.mpr hw.orderOf_pos.ne')
+      fun i _ ↦ hP i
 
 /-- **A rational point normalizing a maximal torus and a Borel subgroup containing it lies in the
 Borel subgroup.** This is the main step towards
@@ -152,7 +142,7 @@ private theorem mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le
     rw [MulAction.mem_stabilizer_iff, HopfIdeal.smul_eq_conjugate] at hgB
     rw [← hgB, ← h]
     exact HopfIdeal.conjugate_mono _ hψ
-  obtain ⟨μ, hμw, hBμ⟩ := T.exists_comp_eq_self_of_forall_le hBT hw hP
+  obtain ⟨μ, hμw, hBμ⟩ := T.exists_comp_eq_self_of_forall_le hw hP
   refine CommHopfAlgCat.quotientPointsSubgroup_le_of_le H
     (hBμ.trans (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _)) _ ?_
   rw [quotientPointsSubgroup_leviDefiningHopfIdeal]

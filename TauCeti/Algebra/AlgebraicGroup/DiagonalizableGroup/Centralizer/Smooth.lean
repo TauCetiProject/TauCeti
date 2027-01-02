@@ -38,6 +38,8 @@ to the centralizer of the kernel of a root, and recovers smoothness of the dynam
   `G`.
 * `BialgHom.conjugationComoduleAlgebra`: the conjugation action as a comodule algebra structure on
   `H` over `R[X]`.
+* `BialgHom.conjugation_weight_induction_on`: induction on the functions on `G` as sums of weight
+  vectors for the conjugation action.
 * `BialgHom.centralizerHopfIdeal_toIdeal_eq_fixedPointIdeal`: the centralizer is the fixed-point
   subscheme of the conjugation action.
 * `BialgHom.formallySmooth_quotient_centralizerHopfIdeal`: **the centralizer of a diagonalizable
@@ -119,6 +121,20 @@ theorem conjugationComoduleAlgebra_coact_apply (a : H) :
     Comodule.coact (R := R) (C := MonoidAlgebra R X) a = conjugationCoactAlgHom π a := by
   simpa only [conjugationComoduleAlgebra, conjugationCoactAlgHom] using
     twoSidedTranslationComoduleAlgebra_coact_apply (inverseActingMap π) (inverseActingMap π) a
+
+/-- **The functions on `G` are sums of weight vectors for the action of `D(X)` by conjugation**, as
+an induction principle: a property of functions holds for all of them if it is additive and holds
+for the weight vectors. -/
+@[elab_as_elim]
+theorem conjugation_weight_induction_on {p : H → Prop} (h : H) (zero : p 0)
+    (add : ∀ x y, p x → p y → p (x + y))
+    (weight : ∀ x χ, conjugationCoactAlgHom π x = x ⊗ₜ MonoidAlgebra.single χ 1 → p x) : p h := by
+  let := conjugationComoduleAlgebra π
+  have hh : h ∈ ⨆ χ : X, Comodule.weightSpace R X H χ := by
+    rw [Comodule.iSup_weightSpace_eq_top]
+    exact Submodule.mem_top
+  refine Submodule.iSup_induction _ (motive := p) hh (fun χ x hx ↦ weight x χ ?_) zero add
+  rwa [Comodule.mem_weightSpace, conjugationComoduleAlgebra_coact_apply] at hx
 
 /-! ## The centralizer as a fixed-point subscheme -/
 

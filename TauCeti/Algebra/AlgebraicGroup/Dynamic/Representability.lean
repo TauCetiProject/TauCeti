@@ -75,6 +75,12 @@ noncomputable def conjugationAlgHom (l : H →ₐc[R] LaurentPolynomial R) :
     H →ₐ[R] LaurentPolynomial H :=
   (conjugate H l (toConv (AlgHom.id R H))).ofConv
 
+/-- Universal conjugation by a cocharacter is conjugation of the universal point of the ambient
+group, as an algebra homomorphism. -/
+theorem conjugationAlgHom_def (l : H →ₐc[R] LaurentPolynomial R) :
+    conjugationAlgHom l = (conjugate H l (toConv (AlgHom.id R H))).ofConv :=
+  (rfl)
+
 /-- The coefficients of conjugation at any point are evaluations of the universal coefficients. -/
 theorem coeff_conjugate (l : H →ₐc[R] LaurentPolynomial R)
     (g : WithConv (H →ₐ[R] A)) (h : H) (n : ℤ) :

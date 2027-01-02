@@ -12,8 +12,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImmersion
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.MultiplicativeType
 
 /-!
 # Homomorphisms from diagonalizable groups to unipotent groups are trivial
@@ -33,8 +33,13 @@ diagonalizable group is trivial; contravariantly, every bialgebra morphism from 
 algebra to a group-like-spanned bialgebra is the counit followed by the unit. In particular a
 diagonalizable closed subgroup of such a unipotent group is trivial, with no reducedness
 assumption on the subgroup: this is the scheme-theoretic form, which also sees infinitesimal
-subgroups such as `μₚ`. It is the input showing that a torus of a smooth connected solvable
-group meets its unipotent radical trivially.
+subgroups such as `μₚ`.
+
+Over any field, a diagonalizable closed subgroup of an affine group of finite type meets a smooth
+unipotent closed subgroup trivially. This is a case of the corresponding statement for groups of
+multiplicative type,
+`TauCeti.FiniteTypeCommHopfAlgCat.sup_eq_augmentation_of_multiplicativeType_of_unipotent`, which
+also covers tori that are not split.
 
 The representation-theoretic input, that a group with a faithful upper-unitriangular
 representation admits only trivial homomorphisms from diagonalizable groups, is proved in
@@ -159,44 +164,24 @@ namespace TauCeti.FiniteTypeCommHopfAlgCat
 
 open CategoryTheory
 
-variable {k : Type u} [Field k] [IsAlgClosed k] (G : FiniteTypeCommHopfAlgCat.{u, u} k)
+variable {k : Type u} [Field k] (G : FiniteTypeCommHopfAlgCat.{u, u} k)
 
 /-- **A diagonalizable closed subgroup meets a smooth unipotent closed subgroup trivially**,
-over an algebraically closed field and scheme-theoretically. If the Hopf ideal `I` cuts out a closed
+over any field and scheme-theoretically. If the Hopf ideal `I` cuts out a closed
 subgroup whose coordinate algebra is spanned by its group-like elements and `U` cuts out a smooth
-unipotent closed subgroup, then `I` and `U` together generate the augmentation ideal. -/
+unipotent closed subgroup, then `I` and `U` together generate the augmentation ideal. This is the
+case of a diagonalizable subgroup and a smooth unipotent one in
+`sup_eq_augmentation_of_multiplicativeType_of_unipotent`. -/
 theorem sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent {I U : HopfIdeal k G}
     (hI : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G I))
     (hU : smoothUnipotentCommHopfAlgProperty k (quotient G U)) :
-    I ⊔ U = HopfIdeal.augmentation k G := by
-  have hU' := (smoothUnipotentCommHopfAlgProperty_iff k (quotient G U)).mp hU
-  have hgeom : geometricallyUnipotentPointsCommHopfAlgProperty k
-      (CommHopfAlgCat.quotient G.obj U) :=
-    (geometricallyUnipotentPointsCommHopfAlgProperty_iff k _).mpr hU'.2
-  let _ : Algebra.Smooth k (CommHopfAlgCat.quotient G.obj U) := hU'.1
-  let _ : IsReduced (CommHopfAlgCat.quotient G.obj U) := isReduced_of_smooth k _
-  -- The intersection is a closed subgroup of the diagonalizable subgroup (its coordinate algebra
-  -- is a Hopf quotient), hence diagonalizable.
-  have hK : Subcoalgebra.groupLikeSetSpan (R := k)
-      (C := CommHopfAlgCat.quotient G.obj (I ⊔ U)) Set.univ = ⊤ :=
-    (DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mp <|
-      DiagonalizableGroup.groupLikeSpannedProperty.of_surjective k _ _
-        (quotientMapOfLe G (le_sup_left : I ≤ I ⊔ U)) (quotientMapOfLe_surjective G le_sup_left) hI
-  -- It is also a closed subgroup of the reduced unipotent group `U`, hence trivial.
-  have htriv := hgeom.bialgHom_eq_unit_comp_counit_of_groupLikeSetSpan_eq_top hK
-    (toBialgHom (quotientMapOfLe G (le_sup_right : U ≤ I ⊔ U)))
-  refine le_antisymm (HopfIdeal.le_augmentation k G _) fun x hx ↦ ?_
-  -- The class of `x` modulo `I ⊔ U` is its image under the trivial morphism out of `O(U)`.
-  rw [← mkQuotient_eq_zero_iff, ← mkQuotient_comp_quotientMapOfLe G (le_sup_right : U ≤ I ⊔ U),
-    toBialgHom_comp, BialgHom.comp_apply, htriv]
-  -- That morphism is the counit followed by the unit.
-  rw [BialgHom.comp_apply, Bialgebra.counitBialgHom_apply]
-  -- The counit of the class of `x` is the counit of `x`, which is zero on the augmentation ideal.
-  rw [CoalgHomClass.counit_comp_apply, (HopfIdeal.mem_augmentation k G).mp hx, map_zero]
+    I ⊔ U = HopfIdeal.augmentation k G :=
+  sup_eq_augmentation_of_multiplicativeType_of_unipotent hI.multiplicativeType
+    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp hU).2
 
 variable {G} in
 /-- **A diagonalizable closed subgroup maps by a closed immersion to the quotient by a smooth
-unipotent subgroup**, over an algebraically closed field. Let `π : O(Q) ⟶ O(G)` represent a
+unipotent subgroup**, over any field. Let `π : O(Q) ⟶ O(G)` represent a
 homomorphism `G → Q` whose kernel is smooth and unipotent, and let `J` cut out a closed subgroup
 `D` of `G` whose coordinate algebra is spanned by its group-like elements.
 Then the coordinate map of the composite `D → G → Q` is surjective. -/

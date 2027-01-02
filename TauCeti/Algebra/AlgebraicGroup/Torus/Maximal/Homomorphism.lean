@@ -21,6 +21,8 @@ product of maximal tori is a maximal torus.
 
 ## Main results
 
+* `TauCeti.HopfIdeal.IsMaximalTorus.comap_eq_of_comap_le`: a torus whose image contains a maximal
+  torus has that maximal torus as its image.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_comap_le_of_le_iSup_map`: the criterion.
 
 ## References
@@ -35,6 +37,23 @@ open CategoryTheory
 namespace TauCeti.HopfIdeal
 
 universe u
+
+/-- **A torus whose image contains a maximal torus has that maximal torus as its image.** Let
+`H → K` be a homomorphism of affine groups over a field with coordinate map `f`, let `I` cut out a
+maximal torus of `K`, and let `L` cut out a torus of `H`. If the image of the second torus in `K`
+contains the first, then they are equal. -/
+theorem IsMaximalTorus.comap_eq_of_comap_le {k : Type u} [Field k]
+    {H K : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.FiniteType k K]
+    (f : K ⟶ H) {I : HopfIdeal k K} (hI : IsMaximalTorus k K I) {L : HopfIdeal k H}
+    (hL : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient
+      ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩ L))
+    (h : L.comap f.hom ≤ I) : L.comap f.hom = I := by
+  -- The image of a torus is a torus.
+  refine le_antisymm h (((isMaximalTorus_iff _ _ _).mp hI).2 _ ?_ h)
+  rw [← CommHopfAlgCat.ker_comp_mkQuotient]
+  exact hL.of_injective
+    (ObjectProperty.homMk (CommHopfAlgCat.imageι (f ≫ CommHopfAlgCat.mkQuotient H L)))
+    (CommHopfAlgCat.imageι_injective _)
 
 /-- **A criterion for maximal tori by homomorphisms to groups with known maximal tori.** Let
 `G → G i` be homomorphisms of affine groups over a field with coordinate maps `f i`, let `I i` cut
@@ -52,11 +71,8 @@ theorem isMaximalTorus_of_comap_le_of_le_iSup_map {k : Type u} [Field k] {ι : T
     IsMaximalTorus k H J := by
   rw [isMaximalTorus_iff]
   refine ⟨hJ, fun L hL hLJ ↦ hsup.trans (sSup_le (Set.forall_mem_range.2 fun i ↦ ?_))⟩
-  suffices h : I i ≤ L.comap (f i).hom from map_le_iff.2 fun x hx ↦ mem_comap.1 (h hx)
-  -- The image of the larger torus in `G i` is a torus containing `T i`.
-  refine ((isMaximalTorus_iff _ _ _).mp (hI i)).2 _ ?_ ((comap_mono _ hLJ).trans (hcomap i))
-  rw [← CommHopfAlgCat.ker_comp_mkQuotient]
-  exact hL.of_injective
-    (ObjectProperty.homMk (CommHopfAlgCat.imageι (f i ≫ CommHopfAlgCat.mkQuotient H L)))
-    (CommHopfAlgCat.imageι_injective _)
+  -- The image of the larger torus in `G i` contains `T i`, so it is `T i`.
+  have h := (hI i).comap_eq_of_comap_le (f i) hL ((comap_mono _ hLJ).trans (hcomap i))
+  exact map_le_iff.2 fun x hx ↦ mem_comap.1 (h.ge hx)
+
 end TauCeti.HopfIdeal

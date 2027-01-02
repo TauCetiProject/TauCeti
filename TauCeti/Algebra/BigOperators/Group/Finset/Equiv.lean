@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Group.End
+public import Mathlib.Algebra.Group.Hom.Instances
+public import Mathlib.Algebra.Group.Subgroup.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.BigOperators.Pi
 
 /-!
 # Reindexing products along equivalences and injections
@@ -23,6 +27,12 @@ over `κ` splits into the product of the values at the points `e i` and the prod
 indices outside the range of `e` (`Function.Injective.prod_comp_mul_prod_subtype_notMem_range`,
 additively `Function.Injective.sum_comp_add_sum_subtype_notMem_range`). This is how a product of
 factors indexed by `κ` separates the factors selected by an embedding from the remaining ones.
+
+Right multiplication by an element reindexes a product over a finite group. For a finite group `W`
+of automorphisms of `M` and a homomorphism `ψ` from `M` to a commutative monoid, the product of the
+translates `ψ ∘ v`, for `v` in `W`, is therefore invariant under `W`
+(`MonoidHom.prod_comp_toMonoidHom_comp_eq_self`, additively
+`AddMonoidHom.sum_comp_toAddMonoidHom_comp_eq_self`).
 -/
 
 public section
@@ -71,3 +81,19 @@ theorem Function.Injective.prod_comp_mul_prod_subtype_notMem_range {ι κ M : Ty
   classical
   convert Fintype.prod_subtype_mul_prod_subtype (· ∈ Set.range e) f
   exact Fintype.prod_equiv (Equiv.ofInjective e he) _ _ fun _ ↦ rfl
+
+/-- **The product of the translates of a homomorphism under a finite group of automorphisms is
+invariant.** If `W` is a finite group of automorphisms of `M` and `ψ` is a homomorphism from `M` to
+a commutative monoid, then the product of the homomorphisms `ψ ∘ v`, for `v` in `W`, is fixed by
+`W`. -/
+@[to_additive /-- **The sum of the translates of an additive homomorphism under a finite group of
+automorphisms is invariant.** If `W` is a finite group of automorphisms of `M` and `ψ` is an
+additive homomorphism from `M` to an additive commutative monoid, then the sum of the homomorphisms
+`ψ ∘ v`, for `v` in `W`, is fixed by `W`. -/]
+theorem MonoidHom.prod_comp_toMonoidHom_comp_eq_self {M N : Type*} [MulOneClass M] [CommMonoid N]
+    (ψ : M →* N) (W : Subgroup (MulAut M)) [Fintype W] {w : MulAut M} (hw : w ∈ W) :
+    (∏ v : W, ψ.comp (v : MulAut M).toMonoidHom).comp w.toMonoidHom =
+      ∏ v : W, ψ.comp (v : MulAut M).toMonoidHom := by
+  refine MonoidHom.ext fun y ↦ ?_
+  simp only [MonoidHom.comp_apply, prod_apply]
+  exact Fintype.prod_equiv (Equiv.mulRight (⟨w, hw⟩ : W)) _ _ fun _ ↦ by simp

@@ -15,7 +15,8 @@ The quotient morphism `H ⟶ H ⧸ I` is surjective, so every Hopf ideal `J` of 
 inverse image `HopfIdeal.comapOfSurjective J` in `H`. This file records the resulting reflection
 principle: `J` is zero as soon as that inverse image is no larger than the Hopf ideal `I`
 quotiented by. It also describes the inverse image `J.comap f` along a morphism `f` whose composite
-with the quotient by `J` is surjective.
+with the quotient by `J` is surjective, and the kernel of the morphism on `H ⧸ I` induced by a
+surjective morphism on `H`.
 
 Contravariantly, the quotient morphism is the inclusion of the closed subgroup scheme `Spec (H ⧸ I)`
 in `Spec H`, and the inverse image of `J` is the ideal in `H` of the closed subgroup scheme that `J`
@@ -30,6 +31,9 @@ principle says that this closed subgroup scheme is all of `Spec (H ⧸ I)` as so
   `H ⧸ I` contains `I`.
 * `TauCeti.CommHopfAlgCat.eq_bot_of_comapOfSurjective_le`: a Hopf ideal of `H ⧸ I` whose
   inverse image along the quotient morphism lies inside `I` is zero.
+* `TauCeti.CommHopfAlgCat.kerOfSurjective_liftQuotient`: if a closed immersion factors through a
+  closed subgroup, then the Hopf ideal of its image in the subgroup is the image of the Hopf ideal
+  of its image in the whole group.
 * `TauCeti.CommHopfAlgCat.kerOfSurjective_comp_mkQuotient`: for a homomorphism that is a closed
   immersion on a closed subgroup, the Hopf ideal of the image of the subgroup is the inverse image
   of its Hopf ideal, when the two quotient algebras are flat.
@@ -80,6 +84,24 @@ theorem eq_bot_of_comapOfSurjective_le {I : HopfIdeal R H} (J : HopfIdeal R (quo
   intro x hx
   rw [HopfIdeal.mem_kerOfSurjective]
   exact (mkQuotient_eq_zero_iff H I x).2 (hJ hx)
+
+/-- The kernel of the morphism on `H ⧸ I` induced by a surjective morphism `f` on `H` is the image
+of the kernel of `f`. Contravariantly, if a closed immersion into `Spec H` factors through the
+closed subgroup scheme `Spec (H ⧸ I)`, then its image in `Spec (H ⧸ I)` is cut out by the image in
+`H ⧸ I` of the Hopf ideal which cuts out its image in `Spec H`. -/
+theorem kerOfSurjective_liftQuotient {K : _root_.CommHopfAlgCat.{v} R} (I : HopfIdeal R H)
+    (f : H ⟶ K) (hf : I.toIdeal ≤ RingHom.ker f.hom.toAlgHom.toRingHom)
+    (hs : Function.Surjective f.hom) :
+    HopfIdeal.kerOfSurjective (liftQuotient I f hf).hom
+        (liftQuotient_surjective_of_surjective I f hf hs) =
+      (HopfIdeal.kerOfSurjective f.hom hs).map (mkQuotient H I).hom := by
+  rw [← HopfIdeal.map_comapOfSurjective (HopfIdeal.kerOfSurjective _ _) (mkQuotient H I).hom
+    (mkQuotient_surjective H I)]
+  congr 1
+  ext x
+  rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_kerOfSurjective,
+    HopfIdeal.mem_kerOfSurjective, ← BialgHom.comp_apply, ← _root_.CommHopfAlgCat.hom_comp,
+    mkQuotient_comp_liftQuotient]
 
 /-- If the restriction of a homomorphism to the closed subgroup cut out by `J` is a
 closed immersion, the Hopf ideal of its image is the inverse image of `J`. We assume the

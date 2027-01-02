@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
@@ -44,8 +45,16 @@ The cocharacter `ψ` is regular if `⟨χ, ψ⟩ ≠ 0` for every nontrivial adj
 `Lie Z_G(λ) = 𝔤_1`. A split torus has regular cocharacters when the cotangent module is finite
 projective.
 
+The functions on `G` are sums of weight vectors for the action of `D(X)` by conjugation
+(`BialgHom.conjugation_weight_induction_on`). If `h` has weight `χ`, then it has weight `⟨χ, ψ⟩` for
+the action of `𝔾ₘ` by conjugation through `λ`.
+
 ## Main declarations
 
+* `BialgHom.conjugationAlgHom_cocharacter`: conjugation by `λ` on functions is the conjugation
+  coaction of `D(X)`, evaluated at the generic point of `ψ`.
+* `BialgHom.conjugationAlgHom_cocharacter_of_conjugationCoactAlgHom_eq`: conjugation by `λ` on a
+  function of weight `χ` for `D(X)`.
 * `BialgHom.adjointWeightSpace_cocharacter` and `BialgHom.iSup_adjointWeightSpace_cocharacter`:
   the `λ`-weight spaces and their sums in terms of the `D(X)`-weight spaces.
 * `BialgHom.adjointWeightSpace_cocharacter_eq_bot_iff`: a nonzero integer `n` is not a `λ`-weight
@@ -102,6 +111,42 @@ namespace BialgHom
 open TauCeti
 
 universe u v w
+
+section ConjugationWeight
+
+open Cocharacter TensorProduct WithConv
+
+variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
+
+/-- **Conjugation by a cocharacter through `D(X)` is a specialization of conjugation by `D(X)`.** On
+functions, conjugation by the cocharacter of `ψ` is the conjugation coaction of `D(X)` followed by
+evaluation of the factor `R[X]` at the generic point of `ψ`. -/
+theorem conjugationAlgHom_cocharacter (ψ : X →* Multiplicative ℤ) :
+    conjugationAlgHom (π.cocharacter ψ) =
+      (Algebra.TensorProduct.lift (IsScalarTower.toAlgHom R H (LaurentPolynomial H))
+        (genericPoint H ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ)).ofConv
+          fun _ _ ↦ .all _ _).comp (conjugationCoactAlgHom π) := by
+  have hg : genericPoint H (π.cocharacter ψ) = mapDomain π
+      (genericPoint H ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ)) := by
+    rw [genericPoint_eq_pointsHom, ← cocharacter_id_comp, pointsHom_comp, genericPoint_eq_pointsHom]
+  have hc : toConv (IsScalarTower.toAlgHom R H (LaurentPolynomial H)) =
+      constPoint H (toConv (AlgHom.id R H)) := by
+    rw [constPoint_apply, ofConv_toConv, AlgHom.comp_id]
+  rw [conjugationAlgHom_def, conjugate_apply, hg, comp_conjugationCoactAlgHom]
+  simp [hc]
+
+variable {π} in
+/-- If the function `h` on `G` has weight `χ` for the action of `D(X)` by conjugation, then it has
+weight `⟨χ, ψ⟩` for the action of `𝔾ₘ` by conjugation through the cocharacter of `ψ`. -/
+theorem conjugationAlgHom_cocharacter_of_conjugationCoactAlgHom_eq {h : H} {χ : X}
+    (hh : conjugationCoactAlgHom π h = h ⊗ₜ MonoidAlgebra.single χ 1) (ψ : X →* Multiplicative ℤ) :
+    conjugationAlgHom (π.cocharacter ψ) h =
+      AddMonoidAlgebra.single (DiagonalizableGroup.pairing χ ψ) h := by
+  rw [conjugationAlgHom_cocharacter, AlgHom.comp_apply, hh]
+  simp [genericPoint_ofConv, DiagonalizableGroup.pairing_def, cocharacter_id_single]
+
+end ConjugationWeight
 
 section Levi
 
