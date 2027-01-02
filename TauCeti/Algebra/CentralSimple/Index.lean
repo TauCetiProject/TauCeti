@@ -11,7 +11,9 @@ public import Mathlib.Algebra.Central.Matrix
 public import Mathlib.RingTheory.SimpleRing.Matrix
 import Mathlib.Data.Matrix.Composition
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.CentralSimple.End
 import TauCeti.Algebra.CentralSimple.Wedderburn
+import TauCeti.RingTheory.Semisimple.EndAlgebra
 import TauCeti.RingTheory.Semisimple.MatrixDivisionRing
 import TauCeti.RingTheory.Semisimple.SimpleArtinian
 
@@ -55,7 +57,10 @@ field.
 * `TauCeti.Algebra.index_baseChange_dvd`: scalar extension replaces the index by a divisor.
 * `TauCeti.Algebra.finrank_of_isSimpleModule`: the simple module has dimension
   `deg K A * index K A`.
-* `TauCeti.Algebra.deg_mul_index_dvd_finrank`: this number divides the dimension of every module.
+* `TauCeti.Algebra.deg_moduleEnd_of_isSimpleModule`: the endomorphism algebra of the simple module
+  has degree `index K A`.
+* `TauCeti.Algebra.deg_mul_index_dvd_finrank`: `deg K A * index K A` divides the dimension of
+  every module.
 
 ## References
 
@@ -360,6 +365,23 @@ theorem finrank_of_isSimpleModule (S : Type*) [AddCommGroup S] [Module K S] [Mod
     deg_eq_mul_index_of_algEquiv_matrix e, index_eq_deg_of_algEquiv_matrix e,
     finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul,
     ← deg_sq K D, sq, mul_assoc]
+
+/-- **The degree of the endomorphism algebra of the simple module.** For a simple module `S` over a
+finite-dimensional central simple `K`-algebra `A`, the degree of `Module.End A S` is the index of
+`A`. -/
+@[simp]
+theorem deg_moduleEnd_of_isSimpleModule (S : Type*) [AddCommGroup S] [Module K S] [Module A S]
+    [IsScalarTower K A S] [IsSimpleModule A S] : deg K (Module.End A S) = index K A := by
+  classical
+  have : Nontrivial S := IsSimpleModule.nontrivial A S
+  have : Module.Finite K S := Module.Finite.trans A S
+  have : IsArtinianRing A := IsArtinianRing.of_finite K A
+  obtain ⟨e⟩ := IsSimpleRing.nonempty_algEquiv_matrix_mulOpposite_end K (R := A) (M := S)
+  have : NeZero (finrank K S) := ⟨finrank_pos.ne'⟩
+  have : NeZero (finrank K A) := ⟨finrank_pos.ne'⟩
+  have := isCentral_moduleEnd K A S
+  rw [← index_matrix (K := K) (A := A) (finrank K S), index_eq_deg_of_algEquiv_matrix e]
+  exact deg_eq_of_finrank_eq (MulOpposite.opLinearEquiv K).finrank_eq
 
 /-- **The dimension of a module over a central simple algebra** `A` is a multiple of
 `deg K A * index K A`. For an infinite-dimensional module, `finrank` is zero. -/
