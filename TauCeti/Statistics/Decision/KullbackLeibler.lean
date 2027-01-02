@@ -10,6 +10,7 @@ public import Mathlib.Probability.Decision.Risk.Defs
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
+public import TauCeti.InformationTheory.MutualInformation.Basic
 
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import Mathlib.Probability.Decision.Risk.Basic
@@ -42,9 +43,10 @@ estimates made without observation, and its joint law is `π.prod ζ`. If `0 < R
 loss bounded by `1`,
 `R(P, π) ≥ 1 - (klDiv (π ⊗ₘ P) (π.prod ζ) + log 2) / (-log (1 - R₀))`.
 The best choice of `ζ` is the law `P ∘ₘ π` of the observation, for which the divergence is the
-mutual information of the parameter and the observation. For the uniform prior on `M ≥ 2` hypotheses
-and the 0–1 loss, `1 - R₀` is `1 / M`, and this is the classical inequality, which
-`TauCeti.fano_average_of_klDiv_ne_top` states for the average error of a test.
+mutual information `I` of the parameter and the observation, so that
+`ENNReal.ofReal (klBin (R(P, π)) R₀) ≤ I`; the left side is `0` if `R₀` is `0` or `1`. For the
+uniform prior on `M ≥ 2` hypotheses and the 0–1 loss, `1 - R₀` is `1 / M`, and this is the classical
+inequality, which `TauCeti.fano_average_of_klDiv_ne_top` states for the average error of a test.
 
 ## Main statements
 
@@ -58,6 +60,9 @@ and the 0–1 loss, `1 - R₀` is `1 / M`, and this is the classical inequality,
 * `MeasureTheory.Measure.ofReal_klBin_bayesRisk_bayesRisk_discard_le_klDiv`,
   `MeasureTheory.Measure.ofReal_klBin_bayesRisk_discard_bayesRisk_le_klDiv`: comparison with the
   risk without observation, with the two orders of the arguments.
+* `MeasureTheory.Measure.ofReal_klBin_bayesRisk_le_mutualInfo`: **Fano's inequality** with the
+  mutual information of the parameter and the observation, for `ENNReal.ofReal` of the real-valued
+  `klBin`, which vanishes at the reference endpoints `0` and `1`.
 * `MeasureTheory.Measure.one_sub_div_neg_log_le_toReal_bayesRisk`: Fano's inequality for a loss
   bounded by `1`.
 
@@ -77,7 +82,8 @@ Rémy Degenne: `Statlib/Divergence/FDiv/Estimation.lean`, declarations
 `Statlib/Divergence/KullbackLeibler/Estimation.lean`,
 declarations `klDiv_bernoulliMeasure_bayesRisk_le` and `ofReal_klBerReal_bayesRisk_le_klDiv`; and
 `Statlib/Divergence/MutualInformation/Estimation.lean`, declarations
-`ofReal_klBerReal_bayesRisk_le_mutualInfoLeft` and `ofReal_klBerReal_bayesRisk_le_mutualInfoRight`.
+`ofReal_klBerReal_bayesRisk_le_mutualInfoLeft`, `ofReal_klBerReal_bayesRisk_le_mutualInfoRight`
+and `ofReal_klBerReal_bayesRisk_le_mutualInfo`.
 The statements are those of Statlib for the relative entropy. The passage from estimators to Bayes
 risks is different: Statlib uses the continuity of binary `f`-divergences.
 -/
@@ -198,6 +204,18 @@ theorem _root_.MeasureTheory.Measure.ofReal_klBin_bayesRisk_discard_bayesRisk_le
       klDiv (π.prod ζ) (π ⊗ₘ P) := by
   rw [bayesRisk_discard hℓ, ← bayesRisk_const hℓ ζ, ← Measure.compProd_const]
   exact Measure.ofReal_klBin_bayesRisk_le_klDiv π π P (Kernel.const Θ ζ) hℓ hℓ1
+
+/-- **Fano's inequality**: for a loss bounded by `1`, the real-valued binary divergence `klBin` of
+the Bayes risk from the Bayes risk without observation, converted by `ENNReal.ofReal`, is at most
+the mutual information of the parameter and the observation. If the Bayes risk without observation
+is `0` or `1` the left side is `0`, even where the divergence of the two Bernoulli laws is infinite,
+and `Measurable.klDiv_bernoulliMeasure_bayesRisk_le` says more. -/
+theorem _root_.MeasureTheory.Measure.ofReal_klBin_bayesRisk_le_mutualInfo
+    (hℓ : Measurable (uncurry ℓ)) (hℓ1 : ∀ θ y, ℓ θ y ≤ 1) :
+    ENNReal.ofReal (klBin (bayesRisk ℓ P π).toReal (bayesRisk ℓ (Kernel.discard Θ) π).toReal) ≤
+      Measure.mutualInfo (π ⊗ₘ P) := by
+  rw [Measure.mutualInfo_compProd]
+  exact Measure.ofReal_klBin_bayesRisk_bayesRisk_discard_le_klDiv π P (P ∘ₘ π) hℓ hℓ1
 
 /-- **Fano's inequality for a bounded loss.** Let `r₀` be the Bayes risk without observation, for a
 loss bounded by `1`, and suppose that `0 < r₀ < 1`. If `D = klDiv (π ⊗ₘ P) (π.prod ζ)` is finite,
