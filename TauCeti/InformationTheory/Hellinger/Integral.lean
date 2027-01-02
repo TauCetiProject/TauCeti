@@ -56,6 +56,8 @@ hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
   `P ≪ Q`.
 * `TauCeti.hellingerIntegral_mono_left`: for `0 ≤ α`, the Hellinger integral is monotone in
   the first measure.
+* `TauCeti.measure_le_hellingerIntegral_rpow_mul_rpow`: for `α ≥ 1` and `P ≪ Q`, Hölder's
+  inequality `P(A) ≤ H_α(P, Q)^(1/α) Q(A)^((α-1)/α)` on every set `A`.
 * `TauCeti.hellingerIntegral_eq_zero_iff_of_one_le`: for `α ≥ 1`, it vanishes exactly when
   `P = 0`.
 * `TauCeti.hellingerIntegral_le_one`, `TauCeti.one_le_hellingerIntegral`: for probability
@@ -284,6 +286,25 @@ theorem lt_one_or_absolutelyContinuous_of_hellingerIntegral_ne_top {P Q : Measur
   hα.lt_or_gt.imp_right fun hα ↦ by
     by_contra hPQ
     exact hH (hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ)
+
+/-- **Hölder's inequality for events.** For `α ≥ 1`, σ-finite measures `P ≪ Q` and every set `A`,
+`P(A) ≤ H_α(P, Q)^(1/α) Q(A)^((α-1)/α)`, where `H_α` is the Hellinger integral of order `α`. The
+set need not be measurable. Without `P ≪ Q` and for `α > 1`, the Hellinger integral is `∞`, and the
+bound can fail on a `Q`-null set, where its right side is `0`. -/
+theorem measure_le_hellingerIntegral_rpow_mul_rpow {P Q : Measure X} [SigmaFinite P]
+    [SigmaFinite Q] {α : ℝ} (hα : 1 ≤ α) (hPQ : P ≪ Q) (A : Set X) :
+    P A ≤ hellingerIntegral α P Q ^ α⁻¹ * Q A ^ ((α - 1) / α) := by
+  rcases hα.eq_or_lt with rfl | hα
+  · simpa using measure_mono (subset_univ A)
+  have h := ENNReal.lintegral_mul_le_Lp_mul_Lq (Q.restrict A) (.conjExponent hα)
+    (P.measurable_rnDeriv Q).aemeasurable (aemeasurable_const (b := (1 : ℝ≥0∞)))
+  have hq : 1 / α.conjExponent = (α - 1) / α := by rw [Real.conjExponent, one_div_div]
+  simp only [Pi.mul_apply, mul_one, ENNReal.one_rpow, setLIntegral_one,
+    Measure.setLIntegral_rnDeriv hPQ, hq, one_div α] at h
+  rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inr hPQ)]
+  refine h.trans ?_
+  gcongr
+  exact Measure.restrict_le_self
 
 /-- For `0 ≤ α`, the Hellinger integral is monotone in the first measure: `P₁ ≤ P₂` gives
 `H_α(P₁, Q) ≤ H_α(P₂, Q)`. -/
