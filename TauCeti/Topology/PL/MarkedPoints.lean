@@ -50,7 +50,8 @@ vertices of `s` are vertices of `t` as well. -/
 theorem exists_subset_range_vertex (s : PLStructure M n) {S : Set M} (hS : S.Finite) :
     ∃ t : PLStructure M n, S ⊆ range (t.e ∘ t.K.vertex) ∧
       range (s.e ∘ s.K.vertex) ⊆ range (t.e ∘ t.K.vertex) := by
-  obtain ⟨κ, _, L, f, hS', hK, hL⟩ := s.K.exists_homeomorph_subset_range_vertex s.e hS
+  obtain ⟨κ, hκ, L, f, hS', hK, hL⟩ := s.K.exists_homeomorph_subset_range_vertex s.e hS
+  have : Finite κ := hκ inferInstance
   exact ⟨⟨κ, L, hL n s.isCombinatorialManifold, f⟩, hS', hK⟩
 
 end TauCeti.PLStructure

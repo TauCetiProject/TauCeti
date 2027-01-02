@@ -17,6 +17,7 @@ In a combinatorial `n`-manifold `K`, the link of a face `σ` with `n` vertices i
 to the faces of `K` with `n + 1` vertices that contain `σ`
 (`PreAbstractSimplicialComplex.ncard_setOf_singleton_mem_link`). Hence such a face lies in exactly
 two top-dimensional faces when it is not on the boundary, and in exactly one when it is.
+Every boundary face is contained in a ridge with exactly one top-dimensional coface.
 
 Counting incidences between the faces with `n` and with `n + 1` vertices then shows that a
 combinatorial `n`-manifold with void boundary, `n ≥ 1`, satisfies
@@ -30,6 +31,8 @@ the right-hand side also counts the boundary faces with `n` vertices.
   vertices off the boundary lies in exactly two faces with `n + 1` vertices.
 * `PreAbstractSimplicialComplex.IsCombinatorialManifold.ncard_cofaces_eq_one`: a face with `n`
   vertices on the boundary lies in exactly one face with `n + 1` vertices.
+* `IsCombinatorialManifold.mem_manifoldBoundary_iff_exists_boundary_ridge`: a nonempty finset
+  lies in the boundary exactly when it is contained in a ridge with one top-dimensional coface.
 * `IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard_add_ncard_manifoldBoundary`: the
   incidence count with a boundary-face term for a finite set of faces with `n` vertices.
 * `PreAbstractSimplicialComplex.IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard`: the
@@ -103,6 +106,28 @@ theorem IsCombinatorialManifold.ncard_cofaces (hK : IsCombinatorialManifold K n)
   split_ifs with hb
   · exact hK.ncard_cofaces_eq_one hcard hb
   · exact hK.ncard_cofaces_eq_two hσ hcard hb
+
+/-- A nonempty finset lies in the boundary of a combinatorial `n`-manifold exactly when it is
+contained in a face with `n` vertices and exactly one top-dimensional coface. -/
+theorem IsCombinatorialManifold.mem_manifoldBoundary_iff_exists_boundary_ridge
+    (hK : IsCombinatorialManifold K n) {s : Finset ι} (hs : s.Nonempty) :
+    s ∈ manifoldBoundary K ↔
+      ∃ σ ∈ K, s ⊆ σ ∧ σ.card = n ∧
+        {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}.ncard = 1 := by
+  cases n with
+  | zero =>
+    rw [hK.manifoldBoundary_eq_bot_of_zero]
+    refine iff_of_false notMem_bot ?_
+    rintro ⟨σ, _, hsub, hcard, _⟩
+    exact (hs.mono hsub).card_pos.ne' hcard
+  | succ n =>
+    classical
+    rw [hK.mem_manifoldBoundary_iff_exists_link_eq_simplex_singleton, and_iff_right hs]
+    refine exists_congr fun σ => and_congr_right fun hσ =>
+      and_congr_right fun _ => and_congr_right fun hcard => ?_
+    rw [← isCombinatorialBall_zero_iff, hK.ncard_cofaces hσ hcard,
+      hK.mem_manifoldBoundary_iff, and_iff_right hσ, hcard, Nat.sub_self]
+    simp
 
 /-- In a combinatorial `n`-manifold, `n ≥ 1`, with finitely many faces with `n` vertices,
 `2 · #{faces with n vertices} = (n + 1) · #{faces with n + 1 vertices} + #{boundary faces with n
