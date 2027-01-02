@@ -42,7 +42,8 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
   (`TauCeti.mpullback_gaugeCurvature`). In particular a coefficient map killing all brackets,
   such as a covector `ν` of `𝔨` vanishing on `[𝔨, 𝔨]`, sees only the exterior derivative:
   `L ∘ F_A = d(L ∘ A)` (`TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ`), and likewise
-  `L ∘ d_A b = d(L ∘ b)` (`TauCeti.mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ`).
+  `L ∘ d_A α = d(L ∘ α)` for a form `α` of every degree
+  (`TauCeti.mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ`).
 
 ## Main definitions
 
@@ -56,9 +57,10 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
   brackets all vanish, such as a function into the centre of `𝔨`.
 * `TauCeti.gaugeCurvature_add_smul`: the curvature along a line of connections.
 * `TauCeti.gaugeCurvature_smul`: `F_(t A) = t dA + ½ t² [A ∧ A]`.
-* `TauCeti.gaugeCovariantDeriv_add_of_apply_eq_zero`, `TauCeti.gaugeCurvature_add_of_apply_eq_zero`:
-  adding a one-form `a` whose brackets all vanish leaves `d_A` on functions unchanged and adds
-  `da` to the curvature.
+* `TauCeti.gaugeCovariantDeriv_add_of_apply_eq_zero`,
+  `TauCeti.gaugeCovariantExtDeriv_add_of_apply_eq_zero`,
+  `TauCeti.gaugeCurvature_add_of_apply_eq_zero`: adding a one-form `a` whose brackets all vanish
+  leaves `d_A` unchanged, on functions and on forms of every degree, and adds `da` to the curvature.
 * `TauCeti.mapCoeff_gaugeCurvature`, `TauCeti.mpullback_gaugeCurvature`: naturality of the
   curvature in the coefficients and under pullback.
 * `TauCeti.gaugeCurvature_mpullback_eq_zero`: pullbacks of flat forms are flat.
@@ -82,11 +84,11 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
 * `TauCeti.mpullback_gaugeCovariantExtDeriv_apply_pair`: pointwise pullback naturality for the
   covariant exterior derivative of a one-form, along a map which is only `C²` at the point.
 * `TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ`: `L ∘ F_A = d(L ∘ A)` when `L` kills brackets.
-* `TauCeti.gaugeCovariantExtDeriv_eq_mextDerivₗ`: `d_A b = db` for a one-form `b` whose brackets
-  all vanish, such as a one-form with values in the centre of `𝔨`.
+* `TauCeti.gaugeCovariantExtDeriv_eq_mextDerivₗ`: `d_A α = dα` for a form `α` of any degree whose
+  brackets all vanish, such as a form with values in the centre of `𝔨`.
 * `TauCeti.mapCoeff_gaugeCovariantDeriv_eq_mextDerivₗ`,
-  `TauCeti.mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ`: `L ∘ d_A ξ = d(L ∘ ξ)` and
-  `L ∘ d_A b = d(L ∘ b)` when `L` kills brackets.
+  `TauCeti.mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ`: `L ∘ d_A ξ = d(L ∘ ξ)` for a
+  function `ξ` and `L ∘ d_A α = d(L ∘ α)` for a form `α` of any degree, when `L` kills brackets.
 -/
 
 public section
@@ -187,15 +189,6 @@ theorem gaugeCovariantDeriv_val (A : SmoothForm I M 𝔨 1) (ξ : SmoothForm I M
     _root_.add_apply, mextDerivₗ_apply]
   exact congrArg _ (SmoothForm.wedgeWith_apply_zero_right β A ξ x v)
 
-/-- **The covariant derivative of a central function is its exterior derivative**: if every
-bracket `[a, ξ(x)]` vanishes, for instance when `ξ` takes values in the centre of `𝔨`, the bracket
-term of `d_A ξ = dξ + [A, ξ]` vanishes. -/
-theorem gaugeCovariantDeriv_val_eq_mextDeriv (A : SmoothForm I M 𝔨 1) {ξ : SmoothForm I M 𝔨 0}
-    (hξ : ∀ x a, β a (ξ.val x 0) = 0) :
-    (gaugeCovariantDeriv β A ξ).val = mextDeriv ξ.val :=
-  funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
-    rw [gaugeCovariantDeriv_val, hξ, add_zero]
-
 /-- The covariant exterior derivative `d_A b = db + [A ∧ b]` evaluated at two tangent vectors. -/
 theorem gaugeCovariantExtDeriv_val (A b : SmoothForm I M 𝔨 1) (x : M)
     (v w : TangentSpace I x) :
@@ -244,13 +237,6 @@ theorem gaugeCurvature_smul (t : ℝ) (A : SmoothForm I M 𝔨 1) :
   congr 2
   ring
 
-/-- The covariant derivative of the trivial connection `d` is the exterior derivative. -/
-@[simp]
-theorem gaugeCovariantDeriv_zero :
-    gaugeCovariantDeriv β (0 : SmoothForm I M 𝔨 1) = mextDerivₗ I 0 :=
-  LinearMap.ext fun ξ ↦ by
-    rw [gaugeCovariantDeriv_apply, map_zero, LinearMap.zero_apply, add_zero]
-
 /-- The covariant exterior derivative of the trivial connection `d` is the exterior derivative,
 in every degree. -/
 @[simp]
@@ -259,29 +245,34 @@ theorem gaugeCovariantExtDeriv_zero :
   LinearMap.ext fun α ↦ by
     rw [gaugeCovariantExtDeriv_def, map_zero, LinearMap.zero_apply, map_zero, add_zero]
 
+/-- The covariant derivative of the trivial connection `d` is the exterior derivative. -/
+@[simp]
+theorem gaugeCovariantDeriv_zero :
+    gaugeCovariantDeriv β (0 : SmoothForm I M 𝔨 1) = mextDerivₗ I 0 :=
+  (gaugeCovariantExtDeriv_eq_gaugeCovariantDeriv β 0).symm.trans (gaugeCovariantExtDeriv_zero β)
+
+/-- **Adding a central one-form does not change the covariant exterior derivative.** If every
+bracket `[a(v), z]` vanishes, for instance when `a` takes values in the centre of `𝔨`, then
+`d_(A + a) α = d_A α` for every `𝔨`-valued form `α`, of any degree. -/
+theorem gaugeCovariantExtDeriv_add_of_apply_eq_zero {A a : SmoothForm I M 𝔨 1}
+    (ha : ∀ x v z, β (a.val x v) z = 0) :
+    gaugeCovariantExtDeriv (k := k) β (A + a) = gaugeCovariantExtDeriv β A :=
+  LinearMap.ext fun α ↦ SmoothBundleForm.ext fun x v ↦ by
+    simp [gaugeCovariantExtDeriv_val_apply, RoughForm.wedgeWith_apply, ha]
+
 /-- **Adding a central one-form does not change the covariant derivative.** If every bracket
 `[a(v), z]` vanishes, for instance when `a` takes values in the centre of `𝔨`, then
 `d_(A + a) ξ = d_A ξ` for every `𝔨`-valued function `ξ`. -/
 theorem gaugeCovariantDeriv_add_of_apply_eq_zero {A a : SmoothForm I M 𝔨 1}
     (ha : ∀ x v z, β (a.val x v) z = 0) :
-    gaugeCovariantDeriv β (A + a) = gaugeCovariantDeriv β A :=
-  LinearMap.ext fun ξ ↦ Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
-    rw [gaugeCovariantDeriv_val, gaugeCovariantDeriv_val, Submodule.coe_add, Pi.add_apply,
-      _root_.add_apply, map_add, _root_.add_apply, ha, add_zero]
+    gaugeCovariantDeriv β (A + a) = gaugeCovariantDeriv β A := by
+  simpa only [gaugeCovariantExtDeriv_eq_gaugeCovariantDeriv] using
+    gaugeCovariantExtDeriv_add_of_apply_eq_zero (k := 0) β ha
 
 /-- The trivial connection `d` is flat: `F_0 = 0`. -/
 @[simp]
 theorem gaugeCurvature_zero : gaugeCurvature β (0 : SmoothForm I M 𝔨 1) = 0 := by
   rw [gaugeCurvature_def, map_zero, map_zero, smul_zero, add_zero]
-
-/-- For the zero bracket, that of an abelian Lie algebra, the covariant derivative is the
-exterior derivative. -/
-@[simp]
-theorem gaugeCovariantDeriv_zero_bracket (A : SmoothForm I M 𝔨 1) :
-    gaugeCovariantDeriv (0 : 𝔨 →L[ℝ] 𝔨 →L[ℝ] 𝔨) A = mextDerivₗ I 0 :=
-  LinearMap.ext fun ξ ↦ Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
-    rw [gaugeCovariantDeriv_val, zero_apply, zero_apply,
-      add_zero, mextDerivₗ_apply]
 
 /-- For the zero bracket, the covariant exterior derivative is the exterior derivative, in
 every degree. -/
@@ -290,6 +281,14 @@ theorem gaugeCovariantExtDeriv_zero_bracket (A : SmoothForm I M 𝔨 1) :
     gaugeCovariantExtDeriv (0 : 𝔨 →L[ℝ] 𝔨 →L[ℝ] 𝔨) A = mextDerivₗ I k :=
   LinearMap.ext fun α ↦ Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
     simp [gaugeCovariantExtDeriv_val_apply, RoughForm.wedgeWith_apply, mextDerivₗ_apply]
+
+/-- For the zero bracket, that of an abelian Lie algebra, the covariant derivative is the
+exterior derivative. -/
+@[simp]
+theorem gaugeCovariantDeriv_zero_bracket (A : SmoothForm I M 𝔨 1) :
+    gaugeCovariantDeriv (0 : 𝔨 →L[ℝ] 𝔨 →L[ℝ] 𝔨) A = mextDerivₗ I 0 :=
+  (gaugeCovariantExtDeriv_eq_gaugeCovariantDeriv 0 A).symm.trans
+    (gaugeCovariantExtDeriv_zero_bracket A)
 
 /-- For the zero bracket, the curvature `F_A = dA` is the exterior derivative of `A`. -/
 @[simp]
@@ -320,15 +319,24 @@ theorem mapCoeff_gaugeCurvature_eq_mextDerivₗ {F : Type*} [NormedAddCommGroup 
     SmoothForm.mapCoeff L (gaugeCurvature β A) = mextDerivₗ I 1 (SmoothForm.mapCoeff L A) := by
   rw [mapCoeff_gaugeCurvature β 0 L (by simpa using hL), gaugeCurvature_zero_bracket]
 
-/-- **The covariant exterior derivative of a central one-form is its exterior derivative**: if
-every bracket `[a, b(v)]` vanishes, for instance when `b` takes values in the centre of `𝔨`, the
-bracket term of `d_A b = db + [A ∧ b]` vanishes, whatever the connection `A`. -/
-theorem gaugeCovariantExtDeriv_eq_mextDerivₗ (A : SmoothForm I M 𝔨 1) {b : SmoothForm I M 𝔨 1}
-    (hb : ∀ x v a, β a (b.val x v) = 0) :
-    gaugeCovariantExtDeriv β A b = mextDerivₗ I 1 b :=
-  SmoothBundleForm.ext_eval₂ fun x v w ↦ by
-    simp only [SmoothBundleForm.eval₂_apply, gaugeCovariantExtDeriv_val, hb, sub_zero, add_zero,
-      mextDerivₗ_apply]
+/-- **The covariant exterior derivative of a central form is its exterior derivative**: if every
+bracket `[a, α(v)]` vanishes, for instance when `α` takes values in the centre of `𝔨`, the
+bracket term of `d_A α = dα + [A ∧ α]` vanishes, whatever the connection `A`. -/
+theorem gaugeCovariantExtDeriv_eq_mextDerivₗ (A : SmoothForm I M 𝔨 1) {α : SmoothForm I M 𝔨 k}
+    (hα : ∀ x v a, β a (α.val x v) = 0) :
+    gaugeCovariantExtDeriv β A α = mextDerivₗ I k α :=
+  SmoothBundleForm.ext fun x v ↦ by
+    simp [gaugeCovariantExtDeriv_val_apply, RoughForm.wedgeWith_apply, hα, mextDerivₗ_apply]
+
+/-- **The covariant derivative of a central function is its exterior derivative**: if every
+bracket `[a, ξ(x)]` vanishes, for instance when `ξ` takes values in the centre of `𝔨`, the bracket
+term of `d_A ξ = dξ + [A, ξ]` vanishes. -/
+theorem gaugeCovariantDeriv_val_eq_mextDeriv (A : SmoothForm I M 𝔨 1) {ξ : SmoothForm I M 𝔨 0}
+    (hξ : ∀ x a, β a (ξ.val x 0) = 0) :
+    (gaugeCovariantDeriv β A ξ).val = mextDeriv ξ.val := by
+  have h := gaugeCovariantExtDeriv_eq_mextDerivₗ β A (α := ξ) fun x v a ↦ by
+    rw [Subsingleton.elim v 0, hξ]
+  rw [← gaugeCovariantExtDeriv_eq_gaugeCovariantDeriv, h, mextDerivₗ_apply]
 
 /-- **The curvature after adding a central one-form.** For a skew-symmetric bracket, if every
 bracket `[a(v), z]` vanishes, for instance when `a` takes values in the centre of `𝔨`, then
@@ -342,17 +350,6 @@ theorem gaugeCurvature_add_of_apply_eq_zero (hβ : ∀ a b, β a b = -β b a)
   rw [← one_smul ℝ a, gaugeCurvature_add_smul β hβ, one_smul, one_smul,
     gaugeCovariantExtDeriv_eq_mextDerivₗ β A fun x v z ↦ by rw [hβ, ha, neg_zero], haa, smul_zero,
     add_zero]
-
-/-- **A coefficient map killing all brackets turns the covariant exterior derivative into the
-exterior derivative**: if `L` vanishes on every bracket `[a, b]`, then `L ∘ d_A b = d(L ∘ b)`. -/
-theorem mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (L : 𝔨 →L[ℝ] F) (hL : ∀ a b, L (β a b) = 0) (A b : SmoothForm I M 𝔨 1) :
-    SmoothForm.mapCoeff L (gaugeCovariantExtDeriv β A b) =
-      mextDerivₗ I 1 (SmoothForm.mapCoeff L b) :=
-  SmoothBundleForm.ext_eval₂ fun x v w ↦ by
-    simp only [SmoothBundleForm.eval₂_apply, SmoothForm.mextDerivₗ_mapCoeff,
-      SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, gaugeCovariantExtDeriv_val, map_add,
-      map_sub, hL, sub_zero, add_zero, mextDerivₗ_apply]
 
 /-- **The curvature commutes with pullback.** For a smooth map `f`, `f^* F_A = F_(f^* A)`. -/
 theorem mpullback_gaugeCurvature {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -454,6 +451,17 @@ theorem mapCoeff_gaugeCovariantExtDeriv {𝔩 : Type*} [NormedAddCommGroup 𝔩]
     rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
     exact hL _ _) α
 
+/-- **A coefficient map killing all brackets turns the covariant exterior derivative into the
+exterior derivative**: if `L` vanishes on every bracket `[a, b]`, then `L ∘ d_A α = d(L ∘ α)`, for
+a form `α` of any degree. -/
+theorem mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (L : 𝔨 →L[ℝ] F) (hL : ∀ a b, L (β a b) = 0) (A : SmoothForm I M 𝔨 1)
+    (α : SmoothForm I M 𝔨 k) :
+    SmoothForm.mapCoeff L (gaugeCovariantExtDeriv β A α) =
+      mextDerivₗ I k (SmoothForm.mapCoeff L α) := by
+  rw [mapCoeff_gaugeCovariantExtDeriv β 0 L (by simpa using hL),
+    gaugeCovariantExtDeriv_zero_bracket]
+
 /-- **The covariant derivative is natural in the coefficients.** If a coefficient map `L : 𝔨 → 𝔩`
 intertwines the brackets, it carries `d_A ξ` to `d_(L ∘ A) (L ∘ ξ)`. -/
 theorem mapCoeff_gaugeCovariantDeriv {𝔩 : Type*} [NormedAddCommGroup 𝔩] [NormedSpace ℝ 𝔩]
@@ -467,13 +475,14 @@ theorem mapCoeff_gaugeCovariantDeriv {𝔩 : Type*} [NormedAddCommGroup 𝔩] [N
 
 /-- **A coefficient map killing all brackets turns the covariant derivative into the exterior
 derivative**: if `L` vanishes on every bracket `[a, b]`, then `L ∘ d_A ξ = d(L ∘ ξ)`. This is the
-degree-zero companion of `TauCeti.mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ`. -/
+degree-zero case of `TauCeti.mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ`. -/
 theorem mapCoeff_gaugeCovariantDeriv_eq_mextDerivₗ {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (L : 𝔨 →L[ℝ] F) (hL : ∀ a b, L (β a b) = 0) (A : SmoothForm I M 𝔨 1)
     (ξ : SmoothForm I M 𝔨 0) :
     SmoothForm.mapCoeff L (gaugeCovariantDeriv β A ξ) =
       mextDerivₗ I 0 (SmoothForm.mapCoeff L ξ) := by
-  rw [mapCoeff_gaugeCovariantDeriv β 0 L (by simpa using hL), gaugeCovariantDeriv_zero_bracket]
+  simpa only [gaugeCovariantExtDeriv_eq_gaugeCovariantDeriv] using
+    mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ β L hL A ξ
 
 /-- **The covariant exterior derivative commutes with pullback.** For a smooth map `f`,
 `f^* (d_A α) = d_(f^* A) (f^* α)`, for a form `α` of any degree. -/
