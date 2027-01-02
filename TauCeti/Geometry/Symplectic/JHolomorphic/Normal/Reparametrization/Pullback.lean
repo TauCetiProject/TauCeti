@@ -37,6 +37,8 @@ of generalized normal bundles (`TauCeti.contMDiff_generalizedNormalCompEquiv`).
   is the inverse of that normal map.
 * `TauCeti.SmoothEmbedding.contMDiff_normalCompEquiv`: it is `C^m` when `f` and `g` are
   `C^(m + 1)`.
+* `TauCeti.SmoothEmbedding.normalCompEquiv_normalCauchyRiemannOperator`: it carries the normal
+  Cauchy–Riemann operator of `g` to that of `f`, pulled back along `φ`.
 
 ## References
 
@@ -48,8 +50,8 @@ public section
 
 noncomputable section
 
-open Bundle Set Module TauCeti.SmoothAlmostComplexStructure
-open scoped Manifold ContDiff TauCeti.ComplexManifold
+open Bundle Filter Set Module TauCeti.SmoothAlmostComplexStructure
+open scoped Manifold ContDiff Topology TauCeti.ComplexManifold
 
 namespace TauCeti.SmoothEmbedding
 
@@ -216,5 +218,49 @@ theorem contMDiff_normalCompEquiv {m : ℕ∞ω} [ENat.LEInfty m] (hm : m + 1 �
     (f.contMDiff_normalComplexStructure hn J hm hdim hJ)
     (normalSpaceCompEquiv_normalComplexStructure hn hn' hdim hJ hJg h)
     (hN.congr fun p ↦ by rw [normalBundleMap_apply, normalSpaceCompEquiv_apply])
+
+/-- **The normal operator of a reparametrized curve is the pullback.** Let `f` be a `C²` embedding,
+pseudoholomorphic near `φ y`, and let `g = f ∘ φ` be a `C²` embedding, with `φ` pseudoholomorphic
+near `y`. Under the isomorphisms `Φ z : N_g z ≃ N_f (φ z)`, the normal Cauchy–Riemann operators
+`D_g` and `D_f` satisfy `Φ (D_g (Φ⁻¹ ∘ s ∘ φ)) = (D_f s) ∘ dφ` at `y`, for a section `s` of `N_f`
+differentiable at `φ y` such that `Φ⁻¹ ∘ s ∘ φ` is differentiable at `y`. -/
+theorem normalCompEquiv_normalCauchyRiemannOperator
+    [I.Boundaryless] [I₀.Boundaryless] [I'.Boundaryless]
+    [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
+    [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)]
+    {j : SmoothAlmostComplexStructure I M} {j' : SmoothAlmostComplexStructure I₀ M'}
+    (h2 : 2 ≤ n) (h2' : 2 ≤ n') {y : M'}
+    (hf : ∀ᶠ z in 𝓝 (φ y), IsPseudoholomorphicAt j J f z)
+    (hφ : ∀ᶠ z in 𝓝 y, IsPseudoholomorphicAt j' j φ z)
+    {s : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      Π x, (JN).Fiber x}
+    (hs : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      MDifferentiableAt I (I.prod 𝓘(ℝ, G)) (fun x ↦ TotalSpace.mk' G x (s x)) (φ y))
+    (hs' : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := g.normalSpaceFiberBundle hn' hdim
+      letI := g.normalSpaceVectorBundle hn' hdim
+      MDifferentiableAt I₀ (I₀.prod 𝓘(ℝ, G)) (fun z ↦ TotalSpace.mk' G z
+        ((normalCompEquiv hn hn' hdim hJ hJg h z).symm (s (φ z)))) y)
+    (v : TangentSpace I₀ y) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn' hdim
+    letI := g.normalSpaceVectorBundle hn' hdim
+    normalCompEquiv hn hn' hdim hJ hJg h y (g.normalCauchyRiemannOperator P hn' j' J hdim hJg
+        (fun z ↦ (normalCompEquiv hn hn' hdim hJ hJg h z).symm (s (φ z))) y v) =
+      f.normalCauchyRiemannOperator P hn j J hdim hJ s (φ y) (mfderiv I₀ I φ y v) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := g.normalSpaceFiberBundle hn' hdim
+  let := g.normalSpaceVectorBundle hn' hdim
+  refine ((JN).fiberEquiv (φ y)).injective
+    ((fiberEquiv_normalCompEquiv hn hn' hdim hJ hJg h y _).trans ?_)
+  exact normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right hn hn' h h2 h2' hdim hf hφ
+    hJ hJg hs hs'
+    (.of_forall fun z ↦ normalMap_fiberEquiv_normalCompEquiv_symm hn hn' hdim hJ hJg h z (s (φ z)))
+    v
 
 end TauCeti.SmoothEmbedding

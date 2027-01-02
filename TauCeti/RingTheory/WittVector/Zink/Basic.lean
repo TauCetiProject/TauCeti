@@ -33,14 +33,15 @@ ring homomorphism `W(k) → W^(R)` splitting it (`RingHom.zinkRingSection`), and
 `x ↦ (W(π) x, x - s (W(π) x))` is the canonical additive splitting `W^(R) ≃ W(k) × W^(𝔞)`
 (`RingHom.zinkRingAddEquiv`).
 
-Zink's ring is stable under the Verschiebung as soon as it contains `V 1`
-(`RingHom.verschiebung_mem_zinkRing_of_verschiebung_one_mem`), since `V (F w) = V 1 * w`
-and the Frobenius of `W(k)` is bijective. For odd `p` it does
-(`RingHom.verschiebung_mem_zinkRing`), because `p - V 1 ∈ W^(𝔞)`
+Zink's ring is stable under `x ↦ V (a x)` as soon as it contains `V a`
+(`RingHom.verschiebung_mul_mem_zinkRing`), since `V (a F w) = V a * w` and the Frobenius of `W(k)`
+is bijective; so it is stable under the Verschiebung as soon as it contains `V 1`. For odd `p` it
+does (`RingHom.verschiebung_mem_zinkRing`), because `p - V 1 ∈ W^(𝔞)`
 (`WittVector.natCast_sub_verschiebung_one_mem_decayingIdeal`). It also does for every `p` when `R`
 has characteristic `p` (`RingHom.verschiebung_mem_zinkRing_of_charP`), because then
 `V 1 = V (F 1) = p`. For `p = 2` it fails in general, for instance for `R = ℤ₂`: the coordinates of
-`2 - V 1` over `ℤ₂` all have `2`-adic valuation one.
+`2 - V 1` over `ℤ₂` all have `2`-adic valuation one. Lau's modified Verschiebung, which preserves
+Zink's ring for every `p`, is in `TauCeti.RingTheory.WittVector.Zink.Verschiebung`.
 
 A ring homomorphism `f : R → R'` lying over a ring homomorphism `k → k'` of the residue rings maps
 Zink's ring into Zink's ring (`RingHom.map_mem_zinkRing`), and for `R = k` Zink's ring is all of
@@ -157,28 +158,29 @@ theorem verschiebung_one_mem_zinkRing_of_charP [CharP R p] :
   have h : verschiebung (1 : 𝕎 R) = p := by simpa using verschiebung_frobenius (1 : 𝕎 R)
   exact h ▸ natCast_mem _ p
 
-/-- Zink's ring is stable under the Verschiebung as soon as it contains `V 1`. On `s(W(k))` this
-is `V (s (F y)) = V (F (s y)) = V 1 * s y`, and `V` preserves `W^(𝔞)`. -/
-theorem verschiebung_mem_zinkRing_of_verschiebung_one_mem
-    (hV : verschiebung 1 ∈ zinkRing π hπ) {x : 𝕎 R} (hx : x ∈ zinkRing π hπ) :
-    verschiebung x ∈ zinkRing π hπ := by
+/-- If `V a` lies in Zink's ring, then so does `V (a x)` for every `x` in Zink's ring. On
+`s(W(k))` this is `V (a s (F y)) = V (a F (s y)) = V a * s y`, and `V` preserves `W^(𝔞)`, which is
+an ideal of `W(R)`. -/
+theorem verschiebung_mul_mem_zinkRing {a x : 𝕎 R} (hV : verschiebung a ∈ zinkRing π hπ)
+    (hx : x ∈ zinkRing π hπ) : verschiebung (a * x) ∈ zinkRing π hπ := by
   obtain ⟨y, z, hz, rfl⟩ := mem_zinkRing_iff_exists.1 hx
-  rw [map_add]
-  refine add_mem ?_ (mem_zinkRing_of_mem_decayingIdeal (verschiebung_mem_decayingIdeal_iff.2 hz))
+  rw [mul_add, map_add]
+  refine add_mem ?_ (mem_zinkRing_of_mem_decayingIdeal
+    (verschiebung_mem_decayingIdeal_iff.2 (Ideal.mul_mem_left _ a hz)))
   obtain ⟨y, rfl⟩ := (frobenius_bijective p k).surjective y
-  rw [← frobenius_residueSection, ← one_mul (WittVector.frobenius _), verschiebung_mul_frobenius]
+  rw [← frobenius_residueSection, verschiebung_mul_frobenius]
   exact mul_mem hV (residueSection_mem_zinkRing π hπ y)
 
 /-- For odd `p`, Zink's ring is stable under the Verschiebung. -/
 theorem verschiebung_mem_zinkRing (hp2 : p ≠ 2) {x : 𝕎 R} (hx : x ∈ zinkRing π hπ) :
-    verschiebung x ∈ zinkRing π hπ :=
-  verschiebung_mem_zinkRing_of_verschiebung_one_mem (verschiebung_one_mem_zinkRing π hπ hp2) hx
+    verschiebung x ∈ zinkRing π hπ := by
+  simpa using verschiebung_mul_mem_zinkRing (verschiebung_one_mem_zinkRing π hπ hp2) hx
 
 /-- For `R` of characteristic `p`, including `p = 2`, Zink's ring is stable under the
 Verschiebung. -/
 theorem verschiebung_mem_zinkRing_of_charP [CharP R p] {x : 𝕎 R} (hx : x ∈ zinkRing π hπ) :
-    verschiebung x ∈ zinkRing π hπ :=
-  verschiebung_mem_zinkRing_of_verschiebung_one_mem (verschiebung_one_mem_zinkRing_of_charP π hπ) hx
+    verschiebung x ∈ zinkRing π hπ := by
+  simpa using verschiebung_mul_mem_zinkRing (verschiebung_one_mem_zinkRing_of_charP π hπ) hx
 
 /-- Zink's ring is functorial in `R` and `k`: for a commutative square `π' ∘ f = g ∘ π` with
 `f : R →+* R'` and `g : k →+* k'`, the map `W(f)` carries Zink's ring of `R` into Zink's ring

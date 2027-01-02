@@ -21,8 +21,9 @@ import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 /-!
 # Coordinates on `lp`
 
-The characteristic equation and single-coordinate retraction identities for Mathlib's bundled
-coordinate evaluation (`lp.evalCLM_apply`, `lp.evalCLM_comp_singleContinuousLinearMap`,
+The characteristic equation, single-coordinate isometric inclusion (`lp.singleLI`), and
+single-coordinate retraction identities for Mathlib's bundled coordinate evaluation
+(`lp.evalCLM_apply`, `lp.evalCLM_comp_singleContinuousLinearMap`,
 `lp.leftInverse_evalCLM_singleContinuousLinearMap`, `lp.evalCLM_surjective`) let users compute
 with `lp.evalCLM` without unfolding its construction as a bounded linear map, and the ℓ¹ norm is
 the sum of the norms of the coordinates (`lp.hasSum_norm_one`, and `lp.hasSum_enorm_one` for
@@ -30,7 +31,9 @@ extended norms), and the squared ℓ² norm is the sum of their squares (`lp.has
 with the real coordinate formula
 `lp.norm_sq_eq_tsum_sq`); `lp.ofCoeffs` assembles a coefficient family into `lp E p`; for
 `1 ≤ p` the ℓ¹ norm bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose coordinates
-have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); the sequence
+have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`), and a sequence
+dominated by a multiple of a real sequence in `ℓᵖ` lies in `ℓᵖ`, with a bound on its norm
+(`lp.exists_eq_and_norm_le_of_forall_norm_le_mul`); the sequence
 `lp.toNorm f` of coordinate norms of `f ∈ ℓᵖ` has coordinates `‖f i‖` (`lp.coe_toNorm`) and
 `ℓᵖ` norm `‖f‖` (`lp.norm_toNorm`). For `1 ≤ p < ∞` the `p`-th power of the extended `ℓᵖ` norm
 is the sum of the `p`-th powers of the extended norms of the coordinates
@@ -61,7 +64,9 @@ along a map `g` evaluate to the corresponding entry at `g j` (`j ∈ s`) when `g
 (`lp.sum_single_apply_eq_zero_of_forall_ne`), so their support is contained in `g '' s`
 (`lp.support_sum_single_subset`), and the `p`-th power of their extended norm is the sum of the
 `p`-th powers of the extended norms of the entries for `1 ≤ p < ∞`
-(`lp.enorm_sum_single_of_injOn`). For distinct indices `i ≠ j`, the norm of a difference of two
+(`lp.enorm_sum_single_of_injOn`). If the `N` entries have norm at most `C`, the norm of the sum is
+at most `N^{1/p} C` (`lp.norm_sum_single_le_card_rpow_mul`).
+For distinct indices `i ≠ j`, the norm of a difference of two
 single-coordinate vectors equals `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)` for `0 < p < ∞`
 (`lp.norm_single_sub_single_of_ne`), and the distance between them equals
 `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)` for `1 ≤ p < ∞` (`lp.dist_single_single_of_ne`), so distinct unit
@@ -290,6 +295,18 @@ theorem norm_eq_of_forall_norm_eq {F : ι → Type*} [∀ i, NormedAddCommGroup 
     simp only [norm_eq_card_dsupport, hs]
   · exact (norm_mono hp fun i ↦ (h i).le).antisymm (norm_mono hp fun i ↦ (h i).ge)
 
+/-- **Domination by a multiple of a real `ℓᵖ` sequence.** For `p ≠ 0` and `0 ≤ K`, if the entries
+of a family `f` satisfy `‖f j‖ ≤ K w j` for some real sequence `w ∈ ℓᵖ`, then `f` is the family of
+entries of an element of `ℓᵖ` of norm at most `K ‖w‖`. -/
+theorem exists_eq_and_norm_le_of_forall_norm_le_mul (hp : p ≠ 0) {K : ℝ} (hK : 0 ≤ K)
+    (w : lp (fun _ : ι ↦ ℝ) p) {f : ∀ i, E i} (h : ∀ j, ‖f j‖ ≤ K * w j) :
+    ∃ f' : lp E p, (∀ j, f' j = f j) ∧ ‖f'‖ ≤ K * ‖w‖ := by
+  have hle (j : ι) : ‖f j‖ ≤ (K • w) j := by
+    simpa only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] using h j
+  refine ⟨⟨f, (lp.memℓp (K • w)).mono hle⟩, fun _ ↦ rfl, ?_⟩
+  calc _ ≤ ‖K • w‖ := lp.norm_mono hp fun j ↦ (hle j).trans (Real.le_norm_self _)
+    _ = K * ‖w‖ := by rw [lp.norm_const_smul hp, Real.norm_of_nonneg hK]
+
 -- Mathlib does not mark `lp.norm_toNorm` as a simp lemma; the sequence of coordinate norms has
 -- the same norm as `f`, so `simp` uses it here.
 attribute [simp] norm_toNorm
@@ -403,6 +420,25 @@ theorem enorm_sum_single_of_injOn [Fact (1 ≤ p)] {κ : Type*} {s : Finset κ} 
     norm_sum_single_of_injOn hp hg, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
   simp_rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le, ofReal_norm]
 
+/-- If the `N` entries of a finite sum of single-coordinate vectors have norm at most `C`, then the
+`ℓᵖ` norm of the sum is at most `N^{1/p} C`, where `1/∞ = 0`. -/
+theorem norm_sum_single_le_card_rpow_mul (hp : 0 < p) {s : Finset ι} {f : ∀ i, E i} {C : ℝ}
+    (hC : 0 ≤ C) (hf : ∀ i ∈ s, ‖f i‖ ≤ C) :
+    ‖∑ i ∈ s, lp.single p i (f i)‖ ≤ (s.card : ℝ) ^ p.toReal⁻¹ * C := by
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · rw [ENNReal.toReal_top, inv_zero, Real.rpow_zero, one_mul]
+    refine lp.norm_le_of_forall_le hC fun j ↦ ?_
+    simp only [FunLike.coe_sum, Finset.sum_apply, lp.coeFn_single, Finset.sum_pi_single]
+    split_ifs with hj
+    · exact hf j hj
+    · simpa using hC
+  · have hr : 0 < p.toReal := ENNReal.toReal_pos hp.ne' hp'
+    rw [← Real.rpow_le_rpow_iff (lp.norm_nonneg' _) (by positivity) hr, lp.norm_sum_single hr,
+      Real.mul_rpow (by positivity) hC, Real.rpow_inv_rpow (Nat.cast_nonneg _) hr.ne',
+      ← nsmul_eq_mul]
+    exact Finset.sum_le_card_nsmul _ _ _ fun i hi ↦
+      Real.rpow_le_rpow (norm_nonneg _) (hf i hi) hr.le
+
 /-- The support of a finite sum of single-coordinate vectors is contained in the image of its
 indexing finset. -/
 theorem support_sum_single_subset {κ : Type*} {s : Finset κ} {g : κ → ι}
@@ -454,6 +490,27 @@ theorem not_finite [Infinite ι] [StrongRankCondition 𝕜] :
     (linearIndependent_single_one (ι := ι) (𝕜 := 𝕜) (p := p))
 
 end Single
+
+/-- The single-coordinate inclusion `lp.single p i` as a linear isometry (`1 ≤ p ≤ ∞`). This is
+the `lp` counterpart of `PiLp.singleLI` in `TauCeti.Analysis.Normed.Lp.PiLp.Basic`. -/
+noncomputable def singleLI (𝕜 : Type*) (E : ι → Type*) [∀ i, NormedAddCommGroup (E i)]
+    [NormedRing 𝕜] [∀ i, Module 𝕜 (E i)] [∀ i, IsBoundedSMul 𝕜 (E i)]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] [DecidableEq ι] (i : ι) : E i →ₗᵢ[𝕜] lp E p where
+  toLinearMap := (singleContinuousLinearMap 𝕜 E p i).toLinearMap
+  norm_map' := lp.norm_single (zero_lt_one.trans_le Fact.out) i
+
+/-- Applying `lp.singleLI` gives `lp.single`. -/
+@[simp]
+theorem singleLI_apply [Fact (1 ≤ p)] [DecidableEq ι] (i : ι) (x : E i) :
+    singleLI 𝕜 E p i x = lp.single p i x :=
+  (rfl)
+
+/-- Forgetting the isometry on `lp.singleLI` recovers `lp.singleContinuousLinearMap`. -/
+@[simp]
+theorem toContinuousLinearMap_singleLI [Fact (1 ≤ p)] [DecidableEq ι] (i : ι) :
+    (singleLI 𝕜 E p i).toContinuousLinearMap = singleContinuousLinearMap 𝕜 E p i := by
+  ext x
+  rfl
 
 /-- Evaluating a single-coordinate vector at its own coordinate is the identity continuous linear
 map. -/

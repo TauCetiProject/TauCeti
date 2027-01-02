@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import TauCeti.Analysis.Analytic.MultiIndex.Coeff
+import TauCeti.LinearAlgebra.Multilinear.MvPolynomial
 
 /-!
 # Homogeneous analytic functions are polynomials
@@ -21,8 +21,8 @@ scalars `t` and vectors `v`, is a homogeneous polynomial of degree `d`
 (`AnalyticAt.exists_isHomogeneous_eval_eq`). No growth condition and no analyticity away from the
 origin is needed: the homogeneity identity is global.
 
-The proof reads the degree-`d` term of the power series of `f` at `0` as a polynomial through its
-multi-index coefficients (`FormalMultilinearSeries.exists_isHomogeneous_eval_eq`). Along the line
+The proof reads the degree-`d` term of the power series of `f` at `0`, a multilinear form on the
+diagonal, as a polynomial (`FormalMultilinearSeries.exists_isHomogeneous_eval_eq`). Along the line
 `t ↦ t • v` the function is `t ↦ t ^ d * f v`, whose `d`-th derivative at `0` is `d! * f v`, while
 the `d`-th derivative of an analytic function at its centre is `d!` times the degree-`d` term of
 its power series. So `f v` is the value at `v` of that degree-`d` term.
@@ -46,7 +46,7 @@ homogeneous polynomials.
 
 public section
 
-open Finset MvPolynomial
+open MvPolynomial
 open scoped Nat
 
 namespace FormalMultilinearSeries
@@ -54,17 +54,12 @@ namespace FormalMultilinearSeries
 variable {𝕜 : Type*} [NormedField 𝕜] {ι : Type*} [Finite ι]
 
 /-- The degree-`k` term `z ↦ p k (fun _ ↦ z)` of a scalar formal multilinear series on `ι → 𝕜` is
-the evaluation of a homogeneous polynomial of degree `k`: the one whose coefficient of
-`∏ i, X i ^ α i` is the multi-index coefficient `p.mvCoeff α`. -/
+the evaluation of a homogeneous polynomial of degree `k`. -/
 theorem exists_isHomogeneous_eval_eq (p : FormalMultilinearSeries 𝕜 (ι → 𝕜) 𝕜) (k : ℕ) :
     ∃ P : MvPolynomial ι 𝕜, P.IsHomogeneous k ∧ ∀ z, eval z P = p k fun _ ↦ z := by
-  classical
   have := Fintype.ofFinite ι
-  refine ⟨∑ α ∈ univ.piAntidiag k, C (p.mvCoeff α) * ∏ i, X i ^ α i,
-    IsHomogeneous.sum _ _ _ fun α hα ↦ ?_, fun z ↦ ?_⟩
-  · rw [← (mem_piAntidiag.1 hα).1]
-    exact (IsHomogeneous.prod _ _ _ fun i _ ↦ isHomogeneous_X_pow i (α i)).C_mul _
-  · simp [apply_eq_sum_mvCoeff, mul_comm]
+  simpa using (p k).toMultilinearMap.exists_isHomogeneous_eval_repr_eq_apply_const
+    (Pi.basisFun 𝕜 ι)
 
 end FormalMultilinearSeries
 

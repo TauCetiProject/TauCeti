@@ -38,8 +38,8 @@ the standard generators identify `Hom(Γ, G)` with the fibre over `1` of the rel
 `R : G^{2g} → G`, `(a, b) ↦ [a₁, b₁] ⋯ [a_g, b_g]`.
 
 This file proves that the regular locus of `Hom(Γ, G)` (`TauCeti.Lie.homRegularLocus`), the set of
-the `ρ` for which every vector fixed by `Ad ∘ ρ` is central, is open
-(`TauCeti.Lie.isOpen_homRegularLocus`) and is a smooth manifold of dimension
+the `ρ` for which every vector fixed by `Ad ∘ ρ` is central, which is open for every group `Γ`
+(`TauCeti.Lie.isOpen_homRegularLocus`), is a smooth manifold of dimension
 
 `(2g - 1) dim 𝔤 + dim 𝔷`,
 
@@ -76,7 +76,6 @@ when its evaluations at all `γ : Γ` are (`TauCeti.Lie.contMDiff_homRegularLocu
 ## Main results
 
 * `TauCeti.Lie.homRegularLocusDim_add_finrank`: the dimension without subtraction, for `g ≠ 0`.
-* `TauCeti.Lie.isOpen_homRegularLocus`: the regular locus is open.
 * `TauCeti.Lie.isManifold_homRegularLocus`: the regular locus is a smooth manifold.
 * `TauCeti.Lie.isSmoothEmbedding_eval_homRegularLocus`: it is embedded in `G^{2g}`.
 * `TauCeti.Lie.contMDiff_homRegularLocus_iff`: smooth maps into the regular locus.
@@ -208,14 +207,6 @@ private theorem mem_homRegularLocus_iff_le_mfderivRank (ρ : Γ →* G) :
   rw [← comp_mem_homRegularLocus_iff (α := e.toMonoidHom) e.surjective,
     mem_homRegularLocus_iff_finrank_le]
   omega
-
-include hB hB' e in
-/-- **The regular locus is open** in the space of representations of a closed surface group in a
-connected Lie group whose Lie algebra has a nondegenerate invariant form. -/
-theorem isOpen_homRegularLocus : IsOpen (homRegularLocus I G Γ : Set (Γ →* G)) := by
-  convert (rankOpens (I := I) (G := G) (g := g) 𝓻).isOpen.preimage
-    (continuous_pi fun x ↦ PointwiseTopology.continuous_eval (e (PresentedGroup.of x))) using 1
-  exact ext fun ρ ↦ mem_homRegularLocus_iff_le_mfderivRank e hB hB' ρ
 
 /-- Evaluation at the standard generators, from the regular locus to the fibre over `1` of the
 surface relator on the open set where it has the generic rank. -/

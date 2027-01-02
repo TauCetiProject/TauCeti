@@ -9,10 +9,13 @@ public import Mathlib.Analysis.Normed.Affine.AddTorsor
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Measure.OpenPos
+import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Integral.Average.Comparison
+import TauCeti.MeasureTheory.Integral.Average.Rpow.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.BoundedOverlap
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -38,6 +41,13 @@ gives one on a larger ball, with a constant controlled by the length of the chai
 * `IsPreconnected.exists_ae_ae_le_mul_of_locally`: comparisons on a neighbourhood of every point
   of a preconnected set `U`, uniform over a family of functions nonnegative on a compact
   `K ⊆ U`, give one comparison on `K`, with a constant uniform over the family.
+* `IsPreconnected.exists_ae_setIntegral_le_mul_of_locally`: average-to-infimum bounds
+  `∫_V f ≤ C f(x)` on a neighbourhood `V` of every point of a preconnected set `U`, uniform over a
+  family of nonnegative functions, give one on every compact `K ⊆ U`.
+* `IsPreconnected.exists_ae_ae_le_mul_add_of_locally` and
+  `IsPreconnected.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_locally`: the same for Harnack
+  inequalities `f(y) ≤ C (f(x) + N)` and weak Harnack inequalities
+  `(⨍_V f^s)^{1/s} ≤ C (f(x) + N)` with an additive term `N ≥ 0`, as produced by a right-hand side.
 * `TauCeti.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall`: a weak Harnack
   inequality `(⨍_B v^s)^{1/s} ≤ C₁ (v(x) + K)` on every ball `B` of radius `2R/N` centred in
   `closedBall x₀ R` gives one on `B(x₀, R)`.
@@ -52,6 +62,11 @@ below, and that mean is at most `2^{n/s}` times the mean over `B(w', 2ρ)`. So t
 such balls are comparable, up to the additive term `K`, and `2N` steps join any two centres in
 `closedBall x₀ R`. Finally `B(x₀, R)` is covered by at most `(1 + 2N)ⁿ` of these balls
 (`TauCeti.exists_finset_subset_closedBall_forall_dist_le`), which bounds its mean by theirs.
+
+Without explicit constants the same argument runs over any preconnected set: overlapping
+neighbourhoods have comparable integrals, since each is bounded by the values of the function on
+the overlap, and a compact set is covered by finitely many of them. An additive term `N`
+is absorbed by applying this to `(v + N)^s`.
 -/
 
 public section
@@ -162,6 +177,63 @@ theorem ae_ae_le_pow_mul_of_forall_mem_closedBall {E : Type*} [NormedAddCommGrou
   exact (ae_restrict_of_ae_restrict_of_subset hsub hU).mono fun x hx =>
     ae_restrict_of_ae_restrict_of_subset hsub hx
 
+/-- One link of the chain of `IsPreconnected.exists_ae_setIntegral_le_mul_of_locally`: if the
+integral of `f` over `A` is at most `C f(x)` for almost every `x ∈ A`, and `S ⊆ A ∩ B` has finite
+positive measure, then `∫_A f ≤ (C / μ(S)) ∫_B f`. -/
+private theorem setIntegral_le_div_mul_setIntegral_of_ae_le {S : Set X} (hC : 0 ≤ C)
+    (hSA : S ⊆ A) (hSB : S ⊆ B) (hS₀ : μ S ≠ 0) (hS : μ S ≠ ⊤) (hB : IntegrableOn f B μ)
+    (hf₀ : ∀ᵐ x ∂μ.restrict B, 0 ≤ f x) (h : ∀ᵐ x ∂μ.restrict A, ∫ y in A, f y ∂μ ≤ C * f x) :
+    ∫ y in A, f y ∂μ ≤ C / μ.real S * ∫ y in B, f y ∂μ := by
+  have hS' : 0 < μ.real S := ENNReal.toReal_pos hS₀ hS
+  rw [div_mul_eq_mul_div, le_div_iff₀ hS']
+  calc (∫ y in A, f y ∂μ) * μ.real S = ∫ _ in S, (∫ y in A, f y ∂μ) ∂μ := by
+        rw [setIntegral_const, smul_eq_mul, mul_comm]
+    _ ≤ ∫ x in S, C * f x ∂μ := integral_mono_ae (integrableOn_const hS)
+        ((hB.mono_set hSB).const_mul C) (ae_restrict_of_ae_restrict_of_subset hSA h)
+    _ = C * ∫ x in S, f x ∂μ := integral_const_mul _ _
+    _ ≤ C * ∫ x in B, f x ∂μ :=
+        mul_le_mul_of_nonneg_left (setIntegral_mono_set hB hf₀ (.of_forall hSB)) hC
+
+/-- The shift by `N` in a weak Harnack inequality. Let `v ≥ 0` on a set `B` of finite positive
+measure, let `0 ≤ N ≤ t` and suppose that `(⨍_B v^s)^{1/s} ≤ P t`. Then
+`∫_B (v + N)^s ≤ 2^(max s 1 - 1) μ(B) (P^s + 1) t^s`. -/
+private theorem setIntegral_add_rpow_le {v : X → ℝ} {B : Set X} {s N P t : ℝ} (hs : 0 < s)
+    (hN : 0 ≤ N) (hNt : N ≤ t) (hP : 0 ≤ P) (hB₀ : μ B ≠ 0) (hB : μ B ≠ ⊤)
+    (hv₀ : ∀ᵐ x ∂μ.restrict B, 0 ≤ v x) (hint : IntegrableOn (fun x => v x ^ s) B μ)
+    (h : (⨍ x in B, v x ^ s ∂μ) ^ s⁻¹ ≤ P * t) :
+    ∫ x in B, (v x + N) ^ s ∂μ ≤ 2 ^ (max s 1 - 1) * μ.real B * (P ^ s + 1) * t ^ s := by
+  have ht : 0 ≤ t := hN.trans hNt
+  -- The mean of `v^s` is at most `(P t)^s`.
+  have hmean : ⨍ x in B, v x ^ s ∂μ ≤ P ^ s * t ^ s := by
+    rwa [Real.rpow_inv_le_iff_of_pos
+      (average_nonneg_of_ae (hv₀.mono fun x hx => Real.rpow_nonneg hx s)) (mul_nonneg hP ht) hs,
+      Real.mul_rpow hP ht] at h
+  have havg := setAverage_le_mul_add_of_ae_le (g₂ := fun _ => N ^ s) (k := 2 ^ (max s 1 - 1))
+    hint (integrableOn_const hB) (hv₀.mono fun x hx => Real.rpow_nonneg (add_nonneg hx hN) s)
+    (hv₀.mono fun x hx => Real.rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow hx hN hs.le)
+  rw [setAverage_const hB₀ hB] at havg
+  rw [← measure_smul_setAverage _ hB, smul_eq_mul]
+  calc μ.real B * ⨍ x in B, (v x + N) ^ s ∂μ
+      ≤ μ.real B * (2 ^ (max s 1 - 1) * (P ^ s * t ^ s + t ^ s)) := by
+        gcongr
+        exact havg.trans (by gcongr)
+    _ = 2 ^ (max s 1 - 1) * μ.real B * (P ^ s + 1) * t ^ s := by ring
+
+/-- Undoing the shift by `N` in a weak Harnack inequality: if `v, N ≥ 0` and
+`∫_K (v + N)^s ≤ C t^s`, then `(⨍_K v^s)^{1/s} ≤ (C / μ(K))^{1/s} t`. -/
+private theorem setAverage_rpow_rpow_inv_le_of_setIntegral_add_rpow_le {v : X → ℝ} {K : Set X}
+    {s N C t : ℝ} (hs : 0 < s) (hN : 0 ≤ N) (hC : 0 ≤ C) (ht : 0 ≤ t)
+    (hv₀ : ∀ᵐ x ∂μ.restrict K, 0 ≤ v x) (h : ∫ x in K, (v x + N) ^ s ∂μ ≤ C * t ^ s) :
+    (⨍ x in K, v x ^ s ∂μ) ^ s⁻¹ ≤ ((μ.real K)⁻¹ * C) ^ s⁻¹ * t := by
+  have hmean₀ : 0 ≤ ⨍ x in K, v x ^ s ∂μ :=
+    average_nonneg_of_ae (hv₀.mono fun x hx => Real.rpow_nonneg hx s)
+  have hc : 0 ≤ (μ.real K)⁻¹ * C := by positivity
+  rw [Real.rpow_inv_le_iff_of_pos hmean₀ (by positivity) hs, Real.mul_rpow (by positivity) ht,
+    Real.rpow_inv_rpow hc hs.ne', mul_assoc]
+  refine (average_rpow_le_average_add_const_rpow hs.le hN hv₀).trans ?_
+  rw [setAverage_eq, smul_eq_mul]
+  exact mul_le_mul_of_nonneg_left h (by positivity)
+
 section Preconnected
 
 variable [TopologicalSpace X] [μ.IsOpenPosMeasure]
@@ -246,6 +318,165 @@ theorem _root_.IsPreconnected.exists_ae_ae_le_mul_of_locally {ι : Type*} {U K :
     exact hy.trans (mul_le_mul_of_nonneg_right (hM w hw w' hw') hx0)
   filter_upwards [ae_restrict_of_ae_restrict_of_subset hKt hcover, hg i] with x hx hx0
   exact ae_restrict_of_ae_restrict_of_subset hKt (hx hx0)
+
+/-- **Chaining affine comparisons over a preconnected set.** This is the form of
+`IsPreconnected.exists_ae_ae_le_mul_of_locally` for Harnack inequalities with a right-hand side. Let
+`μ` be positive on nonempty open sets, let `U` be preconnected and let `K ⊆ U` be compact. Let `g i`
+be a family of functions and `N i ≥ 0`. Suppose that every point of `U` has a neighbourhood `V` and
+a constant `C ≥ 0` such that, for every `i`, `g i ≥ 0` almost everywhere on `V` and almost every
+`x, y ∈ V` satisfy `g i y ≤ C * (g i x + N i)`. Then a single constant `C > 0` works on `K`: for
+every `i`, almost every `x, y ∈ K` satisfy `g i y ≤ C * (g i x + N i)`.
+
+Affine comparisons do not compose as they stand; the functions `g i + N i` satisfy homogeneous
+ones, which do. -/
+theorem _root_.IsPreconnected.exists_ae_ae_le_mul_add_of_locally {ι : Type*} {U K : Set X}
+    {g : ι → X → ℝ} {N : ι → ℝ} (hU : IsPreconnected U) (hK : IsCompact K) (hKU : K ⊆ U)
+    (hN : ∀ i, 0 ≤ N i)
+    (hloc : ∀ z ∈ U, ∃ V ∈ 𝓝 z, ∃ C : ℝ, 0 ≤ C ∧ ∀ i, (∀ᵐ x ∂μ.restrict V, 0 ≤ g i x) ∧
+      ∀ᵐ x ∂μ.restrict V, ∀ᵐ y ∂μ.restrict V, g i y ≤ C * (g i x + N i)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ i, ∀ᵐ x ∂μ.restrict K, ∀ᵐ y ∂μ.restrict K,
+      g i y ≤ C * (g i x + N i) := by
+  choose! V hV C hC hg₀ h using hloc
+  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover V fun w hw => hV w (hKU hw)
+  have hgK : ∀ i, ∀ᵐ x ∂μ.restrict K, 0 ≤ g i x + N i := fun i => by
+    refine ae_restrict_of_ae_restrict_of_subset hKt ?_
+    rw [ae_restrict_biUnion_finset_iff]
+    exact fun w hw => (hg₀ w (hKU (htK w hw)) i).mono fun x hx => add_nonneg hx (hN i)
+  obtain ⟨c, hc, hKc⟩ := hU.exists_ae_ae_le_mul_of_locally (μ := μ) (g := fun i x => g i x + N i)
+    hK hKU hgK fun z hz => ⟨V z, hV z hz, C z + 1, add_nonneg (hC z hz) zero_le_one, fun i => by
+      filter_upwards [h z hz i, hg₀ z hz i] with x hx hx₀
+      filter_upwards [hx] with y hy
+      linarith⟩
+  exact ⟨c, hc, fun i => (hKc i).mono fun x hx => hx.mono fun y hy =>
+    (le_add_of_nonneg_right (hN i)).trans hy⟩
+
+/-- Average-to-infimum bounds on the neighbourhoods `V z` of the points `z` of a preconnected set
+`U`, uniform over a family of functions, make the integrals over any two of these neighbourhoods
+comparable. -/
+private theorem exists_setIntegral_le_mul_of_isPreconnected [IsLocallyFiniteMeasure μ]
+    {ι : Type*} {U : Set X} {g : ι → X → ℝ} {V : X → Set X} {C : X → ℝ} (hU : IsPreconnected U)
+    (hV : ∀ z ∈ U, V z ∈ 𝓝 z) (hC : ∀ z ∈ U, 0 ≤ C z)
+    (hint : ∀ z ∈ U, ∀ i, IntegrableOn (g i) (V z) μ)
+    (hg₀ : ∀ z ∈ U, ∀ i, ∀ᵐ x ∂μ.restrict (V z), 0 ≤ g i x)
+    (h : ∀ z ∈ U, ∀ i, ∀ᵐ x ∂μ.restrict (V z), ∫ y in V z, g i y ∂μ ≤ C z * g i x)
+    {z w : X} (hz : z ∈ U) (hw : w ∈ U) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ i, ∫ y in V z, g i y ∂μ ≤ c * ∫ y in V w, g i y ∂μ := by
+  refine hU.induction₂' (fun z w => ∃ c : ℝ, 0 ≤ c ∧
+    ∀ i, ∫ y in V z, g i y ∂μ ≤ c * ∫ y in V w, g i y ∂μ) (fun z hz => ?_) ?_ hz hw
+  · -- For `w` near `z`, both integrals are compared on a subset of `V z ∩ V w`.
+    filter_upwards [nhdsWithin_le_nhds (interior_mem_nhds.2 (hV z hz)), self_mem_nhdsWithin]
+      with w hw hwU
+    obtain ⟨T, hT, hTfin⟩ := μ.finiteAt_nhds w
+    have hS₀ : μ (V z ∩ V w ∩ T) ≠ 0 := (Measure.measure_pos_of_mem_nhds μ (Filter.inter_mem
+      (Filter.inter_mem (mem_interior_iff_mem_nhds.1 hw) (hV w hwU)) hT)).ne'
+    have hS : μ (V z ∩ V w ∩ T) ≠ ⊤ := ((measure_mono Set.inter_subset_right).trans_lt hTfin).ne
+    have hSz : V z ∩ V w ∩ T ⊆ V z := fun x hx => hx.1.1
+    have hSw : V z ∩ V w ∩ T ⊆ V w := fun x hx => hx.1.2
+    exact ⟨⟨_, div_nonneg (hC z hz) measureReal_nonneg, fun i =>
+        setIntegral_le_div_mul_setIntegral_of_ae_le (hC z hz) hSz hSw hS₀ hS (hint w hwU i)
+          (hg₀ w hwU i) (h z hz i)⟩,
+      ⟨_, div_nonneg (hC w hwU) measureReal_nonneg, fun i =>
+        setIntegral_le_div_mul_setIntegral_of_ae_le (hC w hwU) hSw hSz hS₀ hS (hint z hz i)
+          (hg₀ z hz i) (h w hwU i)⟩⟩
+  · rintro z w v - - - ⟨c, hc, hzw⟩ ⟨d, hd, hwv⟩
+    refine ⟨c * d, mul_nonneg hc hd, fun i => (hzw i).trans ?_⟩
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left (hwv i) hc
+
+/-- **Chaining integral bounds over a preconnected set.** Let `μ` be locally finite and positive on
+nonempty open sets, let `U` be preconnected and let `K ⊆ U` be compact. Let `g i` be a family of
+functions. Suppose that every point of `U` has a neighbourhood `V` and a constant `C ≥ 0` such
+that, for every `i`, `g i` is integrable and nonnegative almost everywhere on `V` and almost every
+`x ∈ V` satisfies `∫_V g i ≤ C * g i x`. Then a single constant `C > 0` works on `K`: for every
+`i`, `g i` is integrable on `K` and almost every `x ∈ K` satisfies `∫_K g i ≤ C * g i x`.
+
+This is how a weak Harnack inequality on small balls gives one on compact subsets of a connected
+open set: it is applied to a power of the solution. The pairwise version is
+`IsPreconnected.exists_ae_ae_le_mul_of_locally`. -/
+theorem _root_.IsPreconnected.exists_ae_setIntegral_le_mul_of_locally [IsLocallyFiniteMeasure μ]
+    {ι : Type*} {U K : Set X} {g : ι → X → ℝ} (hU : IsPreconnected U) (hK : IsCompact K)
+    (hKU : K ⊆ U)
+    (hloc : ∀ z ∈ U, ∃ V ∈ 𝓝 z, ∃ C : ℝ, 0 ≤ C ∧ ∀ i, IntegrableOn (g i) V μ ∧
+      (∀ᵐ x ∂μ.restrict V, 0 ≤ g i x) ∧ ∀ᵐ x ∂μ.restrict V, ∫ y in V, g i y ∂μ ≤ C * g i x) :
+    ∃ C : ℝ, 0 < C ∧ ∀ i, IntegrableOn (g i) K μ ∧
+      ∀ᵐ x ∂μ.restrict K, ∫ y in K, g i y ∂μ ≤ C * g i x := by
+  choose! V hV C hC hint hg₀ h using hloc
+  rcases K.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
+  · exact ⟨1, one_pos, fun i => by simp⟩
+  choose! c hc hP using fun z (hz : z ∈ U) w (hw : w ∈ U) =>
+    exists_setIntegral_le_mul_of_isPreconnected hU hV hC hint hg₀ h hz hw
+  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover V fun w hw => hV w (hKU hw)
+  have htU : ∀ w ∈ t, w ∈ U := fun w hw => hKU (htK w hw)
+  -- Any two sets of the finite cover are compared through `V z₀`.
+  set M := ∑ w ∈ t, c w z₀
+  set N := ∑ w ∈ t, c z₀ w * C w
+  have hM : 0 ≤ M := Finset.sum_nonneg fun w hw => hc w (htU w hw) z₀ (hKU hz₀)
+  have hN' : ∀ w ∈ t, 0 ≤ c z₀ w * C w := fun w hw =>
+    mul_nonneg (hc z₀ (hKU hz₀) w (htU w hw)) (hC w (htU w hw))
+  have hN : 0 ≤ N := Finset.sum_nonneg hN'
+  refine ⟨M * N + 1, by positivity, fun i => ⟨(integrableOn_finset_iUnion.2 fun w hw =>
+    hint w (htU w hw) i).mono_set hKt, ae_restrict_of_ae_restrict_of_subset hKt ?_⟩⟩
+  have hsum : ∫ y in K, g i y ∂μ ≤ M * ∫ y in V z₀, g i y ∂μ := by
+    refine (setIntegral_le_sum_setIntegral_of_subset_biUnion hKt
+      (fun w hw => hint w (htU w hw) i) ?_).trans ?_
+    · rw [ae_restrict_biUnion_finset_iff]
+      exact fun w hw => hg₀ w (htU w hw) i
+    · rw [Finset.sum_mul]
+      exact Finset.sum_le_sum fun w hw => hP w (htU w hw) z₀ (hKU hz₀) i
+  rw [ae_restrict_biUnion_finset_iff]
+  intro w hw
+  filter_upwards [h w (htU w hw) i, hg₀ w (htU w hw) i] with x hx hx₀
+  calc ∫ y in K, g i y ∂μ ≤ M * (c z₀ w * (C w * g i x)) := hsum.trans <|
+        mul_le_mul_of_nonneg_left ((hP z₀ (hKU hz₀) w (htU w hw) i).trans
+          (mul_le_mul_of_nonneg_left hx (hc z₀ (hKU hz₀) w (htU w hw)))) hM
+    _ = M * (c z₀ w * C w) * g i x := by ring
+    _ ≤ (M * N + 1) * g i x := mul_le_mul_of_nonneg_right
+        ((mul_le_mul_of_nonneg_left (Finset.single_le_sum hN' hw) hM).trans
+          (le_add_of_nonneg_right zero_le_one)) hx₀
+
+/-- **Weak Harnack inequalities near every point of a connected set give one on compact subsets.**
+Let `μ` be locally finite and positive on nonempty open sets, let `U` be preconnected, let `K ⊆ U`
+be compact and let `s > 0`. Let `v i` be a family of functions and `N i ≥ 0`. Suppose that every
+point of `U` has a neighbourhood `V` of finite measure and a constant `C ≥ 0` such that, for every
+`i`, `v i ≥ 0` almost everywhere on `V`, `(v i)^s` is integrable there, and
+
+`(⨍_V (v i)^s)^{1/s} ≤ C (v i x + N i)` for almost every `x ∈ V`.
+
+Then a single constant `C > 0` works on `K`: for every `i`, `(v i)^s` is integrable on `K` and
+`(⨍_K (v i)^s)^{1/s} ≤ C (v i x + N i)` for almost every `x ∈ K`.
+
+For balls in a normed space, with an explicit constant, see
+`TauCeti.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall`. -/
+theorem _root_.IsPreconnected.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_locally
+    [IsLocallyFiniteMeasure μ] {ι : Type*} {U K : Set X} {v : ι → X → ℝ} {N : ι → ℝ} {s : ℝ}
+    (hs : 0 < s) (hU : IsPreconnected U) (hK : IsCompact K) (hKU : K ⊆ U) (hN : ∀ i, 0 ≤ N i)
+    (hloc : ∀ z ∈ U, ∃ V ∈ 𝓝 z, μ V ≠ ⊤ ∧ ∃ C : ℝ, 0 ≤ C ∧ ∀ i,
+      (∀ᵐ x ∂μ.restrict V, 0 ≤ v i x) ∧ IntegrableOn (fun x => v i x ^ s) V μ ∧
+        ∀ᵐ x ∂μ.restrict V, (⨍ y in V, v i y ^ s ∂μ) ^ s⁻¹ ≤ C * (v i x + N i)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ i, IntegrableOn (fun x => v i x ^ s) K μ ∧
+      ∀ᵐ x ∂μ.restrict K, (⨍ y in K, v i y ^ s ∂μ) ^ s⁻¹ ≤ C * (v i x + N i) := by
+  choose! V hV hVfin C hC hv₀ hint h using hloc
+  -- On each neighbourhood, `(v i + N i)^s` satisfies a homogeneous bound.
+  obtain ⟨c, hc, hKc⟩ := hU.exists_ae_setIntegral_le_mul_of_locally (μ := μ)
+    (g := fun i x => (v i x + N i) ^ s) hK hKU fun z hz => ⟨V z, hV z hz,
+      2 ^ (max s 1 - 1) * μ.real (V z) * (C z ^ s + 1), by have := hC z hz; positivity, fun i =>
+      ⟨(hint z hz i).add_const_rpow hs (hN i) (hVfin z hz) (hv₀ z hz i),
+        (hv₀ z hz i).mono fun x hx => Real.rpow_nonneg (add_nonneg hx (hN i)) s, by
+          filter_upwards [h z hz i, hv₀ z hz i] with x hx hx₀
+          exact setIntegral_add_rpow_le hs (hN i) (le_add_of_nonneg_left hx₀) (hC z hz)
+            (Measure.measure_pos_of_mem_nhds μ (hV z hz)).ne' (hVfin z hz) (hv₀ z hz i)
+            (hint z hz i) hx⟩⟩
+  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover V fun w hw => hV w (hKU hw)
+  refine ⟨((μ.real K)⁻¹ * c) ^ s⁻¹ + 1, by positivity, fun i => ?_⟩
+  have hvK : ∀ᵐ x ∂μ.restrict K, 0 ≤ v i x := by
+    refine ae_restrict_of_ae_restrict_of_subset hKt ?_
+    rw [ae_restrict_biUnion_finset_iff]
+    exact fun w hw => hv₀ w (hKU (htK w hw)) i
+  refine ⟨(integrable_and_average_rpow_le hs.le (hN i) hvK (hKc i).1).1, ?_⟩
+  filter_upwards [(hKc i).2, hvK] with x hx hx₀
+  have hx' := add_nonneg hx₀ (hN i)
+  exact (setAverage_rpow_rpow_inv_le_of_setIntegral_add_rpow_le hs (hN i) hc.le hx' hvK hx).trans
+    (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) hx')
 
 end Preconnected
 

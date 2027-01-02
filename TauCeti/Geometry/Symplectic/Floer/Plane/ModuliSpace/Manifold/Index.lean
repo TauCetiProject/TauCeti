@@ -41,6 +41,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsFloerPlane`:
   `n - μ(x, κ_u)` on the negative plane; `cast_index` states both at once in the real numbers.
 * `index_positive_eq_add_grading_add_chern`, `index_negative_eq_sub_grading_add_chern`,
   `cast_index_eq_endSign_mul_grading_add_chern`: the index read at any cap class of the orbit.
+* `capClass_eq_of_index_eq`: if the first Chern number determines the classes of the period group,
+  then, for a fixed PSS plane sign, the orbit and the index of a Floer plane determine its cap
+  class.
 * `index_eq_index`: the index does not depend on the homomorphisms on `H₂(M; ℤ)` defining the cap
   classes.
 * `even_index_sub`: the parity of the index.
@@ -164,6 +167,23 @@ theorem cast_index_eq_endSign_mul_grading_add_chern (κ : OrbitCapClass a c x) :
   push_cast
   ring
 
+/-- **The index of a Floer plane determines its cap class** if the first Chern number determines the
+classes of the period group, for instance in a spherically monotone manifold: for a fixed PSS plane
+sign, two Floer planes with the same orbit and the same index sweep out the same cap class. Their
+perturbations and almost complex structures may be different. -/
+theorem capClass_eq_of_index_eq
+    (hinj : Injective (PeriodGroup.chern _ _ : SphericalPeriodGroup a c → ℤ))
+    {K' : ℂ → M → ℂ →L[ℝ] ℝ} {J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {v : ℝ × ℝ → M} (hv : IsFloerPlane σ p K' J' x.val v)
+    (h : hv.index a hσ hc hHs = hu.index a hσ hc hHs) : hv.capClass a c = hu.capClass a c := by
+  refine OrbitCapClass.vsub_eq_zero_iff_eq.1 (hinj ?_)
+  rw [map_zero]
+  cases p
+  · rw [index_positive_eq_add_grading_add_chern (κ := hu.capClass a c), index_positive] at h
+    lia
+  · rw [index_negative_eq_sub_grading_add_chern (κ := hu.capClass a c), index_negative] at h
+    lia
+
 /-- **The parity of the index** of a Floer plane is that of `n + μ(x, κ)`, for any cap class `κ` of
 its orbit. -/
 theorem even_index_sub (κ : OrbitCapClass a c x) :
@@ -234,7 +254,7 @@ theorem exists_unitary_frame_isFredholm_and_index_eq_index
   have hJ₄ (α : M) : ContDiffOn ℝ (4 : ℕ∞) (almostComplexInChartAt I α J)
       (univ ×ˢ (extChartAt I α).target) := (hJ α).of_le (by exact_mod_cast le_top)
   have hJs (z : ℝ × ℝ) (y : M) :=
-    contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt isOpen_univ hJ₄ (mem_univ z) y
+    contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ₄ y) (Filter.univ_mem (f := 𝓝 z))
   have hJₑs := contMDiff_mk_of_contDiffOn_almostComplexInChartAt_of_eq isOpen_univ hJ₄
     (φ := fun t ↦ realChart p.cylindricalEndLift (p.endSign * T₀, t))
     ((contDiff_realChart p.contDiff_cylindricalEndLift).comp

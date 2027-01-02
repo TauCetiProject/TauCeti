@@ -105,6 +105,11 @@ product before it is positive.
 not necessarily associative ring with monotone addition satisfying `c * f k ≤ f (k + 1)` on
 `Finset.Ico M m` (`M ≤ m`).
 
+`TauCeti.map_sum_le_pow_mul_of_card_le_two_pow` bounds a function `f` with
+`f (x + y) ≤ κ * max (f x) (f y)`, `κ ≥ 0`, at a finite sum: if `f` is at most `B` at `0` and at
+each of at most `2 ^ j` terms, it is at most `κ ^ j * B` at their sum. The terms are added in pairs,
+along a balanced binary tree of depth `j`.
+
 `TauCeti.sum_mul_le_of_bipartition_gap` bounds `∑ k ∈ S, L k * u k` for a zero-sum family `L`,
 nonnegative on `p` and nonpositive on `¬p`, when `u` jumps by at least `δ` from `p` to `¬p`.
 
@@ -457,6 +462,29 @@ theorem sub_one_mul_sum_Ico_add_le_of_mul_le {R : Type*} [NonAssocRing R] [Preor
       exact sub_le_sub_right (hstep k hk) (f k)
   rw [← mul_sum, sum_Ico_sub f hm] at hle
   exact (add_le_add_left hle (f M)).trans_eq (sub_add_cancel (f m) (f M))
+
+/-- Let `κ ≥ 0`. If `f (x + y) ≤ κ * max (f x) (f y)` for all `x` and `y`, and `f 0 ≤ B`, then `f`
+is at most `κ ^ j * B` at a sum of at most `2 ^ j` terms on each of which it is at most `B`. -/
+theorem map_sum_le_pow_mul_of_card_le_two_pow {α S T : Type*} [AddCommMonoid S] [Semiring T]
+    [LinearOrder T] [IsOrderedRing T] {f : S → T} {κ B : T} (hκ : 0 ≤ κ)
+    (hadd : ∀ x y, f (x + y) ≤ κ * max (f x) (f y)) (h0 : f 0 ≤ B) {j : ℕ} {s : Finset α}
+    (hs : #s ≤ 2 ^ j) {z : α → S} (hz : ∀ i ∈ s, f (z i) ≤ B) :
+    f (∑ i ∈ s, z i) ≤ κ ^ j * B := by
+  classical
+  induction j generalizing s with
+  | zero =>
+    rcases s.eq_empty_or_nonempty with rfl | hne
+    · simpa using h0
+    · obtain ⟨a, rfl⟩ := card_eq_one.1 (le_antisymm (by simpa using hs) hne.card_pos)
+      simpa using hz a (mem_singleton_self a)
+  | succ j ih =>
+    -- Split `s` into two halves `t` and `s \ t`.
+    obtain ⟨t, hts, ht⟩ := exists_subset_card_eq (Nat.div_le_self #s 2)
+    have hst : #(s \ t) = #s - #s / 2 := by rw [card_sdiff_of_subset hts, ht]
+    rw [← sum_sdiff hts, pow_succ', mul_assoc]
+    refine (hadd _ _).trans (mul_le_mul_of_nonneg_left (max_le ?_ ?_) hκ)
+    · exact ih (by omega) fun i hi ↦ hz i (sdiff_subset hi)
+    · exact ih (by omega) fun i hi ↦ hz i (hts hi)
 
 /-- **Equality case of Bergström's inequality** (Sedrakyan's or Titu's lemma). In a linearly
 ordered semifield with `ExistsAddOfLE`, if `b > 0` on `s`, then

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.DiscreteSubset
 public import TauCeti.Geometry.Symplectic.Floer.Chart
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Geometry.Manifold.ExtChartAt.MapsTo
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.UniqueContinuation.Coordinate
@@ -53,7 +54,9 @@ For a cylindrical datum `K = H_t dt` and an `s`-independent `J_t`, the translate
 (`TauCeti.SmoothTwoForm.periodic_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn`). This is the step
 of the argument of Floer, Hofer and Salamon for the density of the regular points of a
 nonstationary trajectory which excludes a trajectory coinciding with one of its translates on an
-open set.
+open set. In particular a trajectory which does not depend on `s` on an open rectangle agrees there
+with its small translates, so it is stationary
+(`TauCeti.SmoothTwoForm.forall_apply_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq`).
 
 ## Main results
 
@@ -62,6 +65,8 @@ open set.
   unique continuation and isolated coincidences for Floer solutions in a manifold.
 * `TauCeti.SmoothTwoForm.periodic_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn`: a Floer
   trajectory in a manifold which agrees with a translate on an open set is periodic.
+* `TauCeti.SmoothTwoForm.forall_apply_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq`: a
+  Floer trajectory in a manifold which does not depend on `s` on an open rectangle is stationary.
 
 ## References
 
@@ -288,5 +293,36 @@ theorem periodic_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn
   exact (eqOn_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn isOpen_univ isPreconnected_univ hJ
     hXs hH hu.contMDiffOn (hu.comp (contDiff_id.add contDiff_const).contMDiff).contMDiffOn
     (fun z _ ↦ hF z) (fun z _ ↦ hFc z) hU hUne (subset_univ U) hUc (mem_univ z)).symm
+
+/-- **A Floer trajectory in a manifold that does not move on an open rectangle is stationary.** Let
+`u` be a `C¹` solution on `ℝ × ℝ` of the Floer equation `(du - X_H)^{0,1} = 0` in a boundaryless
+Hausdorff manifold `M`, for the cylindrical perturbation `K = H_t dt` and an `s`-independent family
+`J_t`, both `C¹` when read in every chart. If `u(s, t)` does not depend on `s` on a nonempty open
+rectangle `(a, b) × (c, d)`, then it does not depend on `s` at all: `u` agrees with its small
+translates on an open set, hence everywhere. -/
+theorem forall_apply_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {H : ℝ → M → ℝ}
+    (hJ : ∀ α, ContDiffOn ℝ 1 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hH : ∀ α, ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hF : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) u z).toLinearMap)
+    {a b c d : ℝ} (hab : a < b) (hcd : c < d)
+    (h : ∀ s ∈ Ioo a b, ∀ s' ∈ Ioo a b, ∀ t ∈ Ioo c d, u (s, t) = u (s', t)) (s t : ℝ) :
+    u (s, t) = u (0, t) := by
+  -- The trajectory has every period `e ∈ (0, b - a)` in `s`.
+  refine Function.apply_eq_of_forall_periodic_Ioo (f := fun s ↦ u (s, t)) (sub_pos.2 hab)
+    (fun e he s ↦ ?_) s 0
+  have hper : Periodic u (e, 0) := by
+    refine periodic_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn hJ hH hu hF
+      (isOpen_Ioo.prod isOpen_Ioo)
+      ((nonempty_Ioo.2 (lt_sub_comm.1 he.2)).prod (nonempty_Ioo.2 hcd)) ?_
+    rintro ⟨s, t⟩ ⟨⟨h₁, h₂⟩, ht⟩
+    simp only [Prod.mk_add_mk, add_zero]
+    exact h _ ⟨h₁, h₂.trans (sub_lt_self b he.1)⟩ _
+      ⟨h₁.trans (lt_add_of_pos_right s he.1), lt_sub_iff_add_lt.1 h₂⟩ t ht
+  simpa using hper (s, t)
 
 end TauCeti.SmoothTwoForm

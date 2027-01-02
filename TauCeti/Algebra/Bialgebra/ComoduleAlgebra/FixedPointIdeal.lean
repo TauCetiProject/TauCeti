@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.WeightSpace
-import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.CoeffOne
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 
@@ -210,28 +210,12 @@ components lie in a square-zero ideal, as an algebra map. It is the coefficient 
 orbit map, which is multiplicative because the other coefficients lie in the ideal. -/
 private noncomputable def weightOneAlgHom {J : Ideal C} (hJ : J ^ 2 = ⊥) (φ : A →ₐ[R] C)
     (hφ : ∀ m ≠ 1, ∀ a, φ (weightProj R M A m a) ∈ J) : A →ₐ[R] C :=
-  AlgHom.ofLinearMap (φ.toLinearMap ∘ₗ weightProj R M A 1)
-    (by
-      have h1 : (1 : A) ∈ weightSpace R M A 1 := by
-        rw [mem_weightSpace, ← MonoidAlgebra.one_def, ← coactAlgHom_apply, map_one,
-          Algebra.TensorProduct.one_def]
-      simp [weightProj_of_mem h1])
-    (fun a b ↦ by
-      have h := congrArg (fun p : MonoidAlgebra C M ↦ p.coeff 1) (map_mul (orbitMap φ) a b)
-      simp only [coeff_orbitMap] at h
-      rw [MonoidAlgebra.coeff_one_mul_of_coeff_mem hJ, coeff_orbitMap, coeff_orbitMap] at h
-      · simpa using h
-      · intro m hm
-        rw [coeff_orbitMap]
-        exact hφ m hm a
-      · intro m hm
-        rw [coeff_orbitMap]
-        exact hφ m hm b)
+  (orbitMap (M := M) φ).coeffOne hJ fun a m hm ↦ by rw [coeff_orbitMap]; exact hφ m hm a
 
 private theorem weightOneAlgHom_apply {J : Ideal C} (hJ : J ^ 2 = ⊥) (φ : A →ₐ[R] C)
     (hφ : ∀ m ≠ 1, ∀ a, φ (weightProj R M A m a) ∈ J) (a : A) :
-    weightOneAlgHom hJ φ hφ a = φ (weightProj R M A 1 a) :=
-  rfl
+    weightOneAlgHom hJ φ hφ a = φ (weightProj R M A 1 a) := by
+  rw [weightOneAlgHom, AlgHom.coeffOne_apply, coeff_orbitMap]
 
 end Lift
 

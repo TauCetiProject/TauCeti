@@ -51,7 +51,8 @@ its limiting point is fixed by the flow.  Time reversal exchanges the two constr
   `Flow.limUnder_atBot_mem_of_mem_biUnion_unstableSet`: a point of that union has its limit in
   the set.
 * `Flow.eq_of_mem_stableSet` and `Flow.eq_of_mem_unstableSet`: a fixed point lies on no stable
-  (respectively unstable) set but its own.
+  (respectively unstable) set but its own, so an orbit between different points contains no fixed
+  point (`Flow.not_forall_eq_of_ne_of_mem_unstableSet_inter_stableSet`).
 * `Flow.exists_tendsto_of_mem_stableSet` and `Flow.exists_tendsto_of_mem_unstableSet`: orbits
   converging forward (respectively backward) to a point, one for each `n`, converge to it at
   suitable times arbitrarily far after (respectively before) prescribed ones.
@@ -571,6 +572,11 @@ theorem eq_of_mem_stableSet {c : α} (hx : ∀ t, φ t x = x) (h : x ∈ stableS
 /-- A fixed point of the flow lies on no unstable set but its own. -/
 theorem eq_of_mem_unstableSet {c : α} (hx : ∀ t, φ t x = x) (h : x ∈ unstableSet φ c) : x = c :=
   eq_of_mem_unstableSet_of_periodic h one_ne_zero fun t ↦ by simp only [hx]
+
+/-- A point whose orbit runs between different points is not a fixed point. -/
+theorem not_forall_eq_of_ne_of_mem_unstableSet_inter_stableSet {p : α} (hpq : p ≠ q)
+    (hx : x ∈ unstableSet φ p ∩ stableSet φ q) : ¬ ∀ t, φ t x = x :=
+  fun h ↦ hpq ((eq_of_mem_unstableSet h hx.1).symm.trans (eq_of_mem_stableSet h hx.2))
 
 /-- A nonconstant orbit that converges in forward time is injectively parametrized by time. -/
 theorem orbit_injective_of_mem_stableSet_of_ne

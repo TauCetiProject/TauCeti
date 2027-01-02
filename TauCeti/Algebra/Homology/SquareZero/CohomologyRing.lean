@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Algebra
-public import TauCeti.Algebra.DirectSum.Ring
+public import TauCeti.Algebra.DirectSum.Algebra
 public import TauCeti.Algebra.Homology.SquareZero.Graded
 
 /-!
@@ -57,10 +57,9 @@ the homogeneous pieces. This covers completed modules such as the completed Floe
 complexes of `TauCeti.RingTheory.NovikovModule`, whose chain-level operations are only associative,
 unital and commutative up to explicit homotopies.
 
-The construction follows `TauCeti.ModuleCat.gRingOfHomogeneous` and
-`TauCeti.ModuleCat.gAlgebraOfHomogeneous`
+The construction follows `TauCeti.ModuleCat.gRingOfHomogeneous`
 (`TauCeti.Algebra.Category.ModuleCat.Monoidal.GradedRing`), with the laws holding only up to
-coboundaries.
+coboundaries. The scalars are those of `TauCeti.DirectSum.gAlgebraOfModule`.
 
 ## Main definitions
 
@@ -261,34 +260,6 @@ theorem cohomologyGRing_of_mk_pow_mul_of_mk {i j : ℤ} (a : D.cocycles G i) (b 
     refine of_eq_of_gradedMonoid_eq (gradedMonoid_mk_cohomology_mk_eq (by push_cast; ring) ?_)
     simp [pow_succ']
 
-/-- Multiplying on the left by a scalar multiple `r • [e]` of the unit is scalar multiplication by
-`r`, as elements of the graded monoid of cohomology classes. -/
-theorem cohomologyGRing_smul_one_mul (r : R) (x : GradedMonoid fun i ↦ D.cohomology G i) :
-    letI := cohomologyGRing μ hdeg hL e he hone_mul hmul_one hassoc
-    GradedMonoid.mk 0 (r • Submodule.Quotient.mk ⟨e, he⟩ : D.cohomology G 0) * x =
-      ⟨x.1, r • x.2⟩ := by
-  obtain ⟨i, x⟩ := x
-  induction x using Submodule.Quotient.induction_on with | H a => ?_
-  rw [← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_smul]
-  refine (congrArg (GradedMonoid.mk _) (cohomologyMul_mk μ hdeg hL _ a)).trans
-    (gradedMonoid_mk_cohomology_mk_eq (zero_add i) ?_)
-  simpa only [Submodule.coe_smul, map_smul, LinearMap.smul_apply, smul_sub] using
-    Submodule.smul_mem _ r (hone_mul a.property)
-
-/-- Multiplying on the right by a scalar multiple `r • [e]` of the unit is scalar multiplication
-by `r`, as elements of the graded monoid of cohomology classes. -/
-theorem cohomologyGRing_mul_smul_one (r : R) (x : GradedMonoid fun i ↦ D.cohomology G i) :
-    letI := cohomologyGRing μ hdeg hL e he hone_mul hmul_one hassoc
-    x * GradedMonoid.mk 0 (r • Submodule.Quotient.mk ⟨e, he⟩ : D.cohomology G 0) =
-      ⟨x.1, r • x.2⟩ := by
-  obtain ⟨i, x⟩ := x
-  induction x using Submodule.Quotient.induction_on with | H a => ?_
-  rw [← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_smul]
-  refine (congrArg (GradedMonoid.mk _) (cohomologyMul_mk μ hdeg hL a _)).trans
-    (gradedMonoid_mk_cohomology_mk_eq (add_zero i) ?_)
-  simpa only [Submodule.coe_smul, map_smul, smul_sub] using Submodule.smul_mem _ r
-      (hmul_one a.property)
-
 /-- **The cohomology algebra.** The graded ring `LinearMap.cohomologyGRing` is a graded
 `R`-algebra, with structure map `r ↦ r • [e]` into degree zero. -/
 @[expose, instance_reducible]
@@ -296,19 +267,10 @@ def cohomologyGAlgebra :
     @DirectSum.GAlgebra ℤ R (fun i ↦ D.cohomology G i) _ _ _ _
       (cohomologyGRing μ hdeg hL e he hone_mul hmul_one hassoc).toGSemiring :=
   letI := cohomologyGRing μ hdeg hL e he hone_mul hmul_one hassoc
-  { toFun :=
-      { toFun r := r • Submodule.Quotient.mk ⟨e, he⟩
-        map_zero' := zero_smul R _
-        map_add' r s := add_smul r s _ }
-    map_one := one_smul R _
-    map_mul r s := by
-      refine (congrArg (GradedMonoid.mk 0) (mul_smul r s _)).trans ?_
-      exact (cohomologyGRing_smul_one_mul μ hdeg hL e he hone_mul hmul_one hassoc r
-        (GradedMonoid.mk 0 (s • Submodule.Quotient.mk ⟨e, he⟩))).symm
-    commutes r x := (cohomologyGRing_smul_one_mul μ hdeg hL e he hone_mul hmul_one hassoc r x).trans
-      (cohomologyGRing_mul_smul_one μ hdeg hL e he hone_mul hmul_one hassoc r x).symm
-    smul_def r x :=
-      (cohomologyGRing_smul_one_mul μ hdeg hL e he hone_mul hmul_one hassoc r x).symm }
+  TauCeti.DirectSum.gAlgebraOfModule (A := fun i ↦ D.cohomology G i)
+    (fun r i j x y ↦ by
+      rw [cohomologyGRing_gMul, cohomologyGRing_gMul, map_smul, LinearMap.smul_apply])
+    (fun r i j x y ↦ by rw [cohomologyGRing_gMul, cohomologyGRing_gMul, map_smul])
 
 /-- The structure map of `LinearMap.cohomologyGAlgebra` is `r ↦ r • [e]`. -/
 @[simp]

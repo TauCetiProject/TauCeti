@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Probability.Malliavin.Isonormal
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
@@ -104,6 +104,15 @@ theorem measurable_wVec {W : H → Ω → ℝ} {h : ι → H} (hW : ∀ i, Measu
     Measurable (wVec W h) :=
   (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.2 hW)
 
+/-- A linear function of the vector `(W (k i))ᵢ` is almost surely a value of `W`:
+`⟪u, (W (k i))ᵢ⟫ = W (∑ᵢ uᵢ kᵢ)`. -/
+theorem IsLinearRandomField.inner_wVec_ae_eq [AddCommGroup H] [Module ℝ H] [Fintype ι]
+    {W : H → Ω → ℝ} (hW : IsLinearRandomField W P) (k : ι → H)
+    (u : EuclideanSpace ℝ ι) :
+    (fun ω ↦ ⟪u, wVec W k ω⟫) =ᵐ[P] W (∑ i, u i • k i) := by
+  filter_upwards [hW.apply_sum_smul Finset.univ u k] with ω hω
+  simp [hω, PiLp.inner_apply, mul_comm]
+
 section Gradient
 
 variable [AddCommMonoid H] [Module ℝ H] [Fintype ι] [DecidableEq ι]
@@ -152,6 +161,56 @@ theorem norm_cylinderGrad_le [NormedAddCommGroup H] [NormedSpace ℝ H] [Fintype
   gcongr
   simpa using (fderiv ℝ f (wVec W h ω)).le_opNorm (EuclideanSpace.single i 1)
 
+/-- A continuous compactly supported profile, evaluated on the coordinates `W kᵢ`, is bounded. -/
+theorem exists_bound_comp_wVec (W : H → Ω → ℝ) (k : ι → H) {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : Continuous f) (hfc : HasCompactSupport f) : ∃ C, ∀ ω, |f (wVec W k ω)| ≤ C := by
+  obtain ⟨C, hC⟩ := hf.bounded_above_of_compact_support hfc
+  exact ⟨C, fun ω ↦ by simpa [Real.norm_eq_abs] using hC (wVec W k ω)⟩
+
+/-- The gradient of a cylinder functional with a compactly supported `C¹` profile is bounded. -/
+theorem exists_bound_cylinderGrad [NormedAddCommGroup H] [NormedSpace ℝ H] [Fintype ι]
+    [DecidableEq ι] (W : H → Ω → ℝ) (k : ι → H) {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) :
+    ∃ C, ∀ ω, ‖cylinderGrad W k f ω‖ ≤ C := by
+  have hfd : Continuous (fderiv ℝ f) := hf.continuous_fderiv one_ne_zero
+  obtain ⟨C, hC⟩ := hfd.bounded_above_of_compact_support (hfc.fderiv ℝ)
+  refine ⟨max C 0 * ∑ i, ‖k i‖, fun ω ↦ (norm_cylinderGrad_le W k f ω).trans ?_⟩
+  gcongr
+  exact (hC _).trans (le_max_left _ _)
+
+/-- A function almost everywhere equal to a cylinder functional with a continuous compactly
+supported profile is almost everywhere bounded. -/
+theorem exists_ae_bound_of_ae_eq_comp_wVec {W : H → Ω → ℝ} {k : ι → H}
+    {f : EuclideanSpace ℝ ι → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f) {g : Ω → ℝ}
+    (hg : g =ᵐ[P] fun ω ↦ f (wVec W k ω)) : ∃ C, ∀ᵐ ω ∂P, ‖g ω‖ ≤ C := by
+  obtain ⟨C, hC⟩ := exists_bound_comp_wVec W k hf hfc
+  refine ⟨C, ?_⟩
+  filter_upwards [hg] with ω hω
+  simpa [hω, Real.norm_eq_abs] using hC ω
+
+/-- A function almost everywhere equal to the gradient of a cylinder functional with a compactly
+supported `C¹` profile is almost everywhere bounded. -/
+theorem exists_ae_bound_of_ae_eq_cylinderGrad [NormedAddCommGroup H] [NormedSpace ℝ H]
+    [Fintype ι] [DecidableEq ι] {W : H → Ω → ℝ} {k : ι → H} {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) {g : Ω → H}
+    (hg : g =ᵐ[P] cylinderGrad W k f) : ∃ C, ∀ᵐ ω ∂P, ‖g ω‖ ≤ C := by
+  obtain ⟨C, hC⟩ := exists_bound_cylinderGrad W k hf hfc
+  refine ⟨C, ?_⟩
+  filter_upwards [hg] with ω hω
+  simpa [hω] using hC ω
+
+/-- The first-order Wiener integral `W h` is the cylinder functional of the coordinate projection
+on `ℝ¹`. -/
+theorem eval_eq_proj_wVec (W : H → Ω → ℝ) (h : H) (ω : Ω) :
+    W h ω = EuclideanSpace.proj (0 : Fin 1) (wVec W ![h] ω) := by
+  simp [wVec_apply]
+
+/-- The gradient of `W h`, read as a cylinder functional, is the constant `h`. -/
+theorem cylinderGrad_proj [AddCommMonoid H] [Module ℝ H] (W : H → Ω → ℝ) (h : H) (ω : Ω) :
+    cylinderGrad W ![h] (EuclideanSpace.proj (0 : Fin 1)) ω = h := by
+  rw [cylinderGrad_def, Fin.sum_univ_one, ContinuousLinearMap.fderiv]
+  simp [EuclideanSpace.proj]
+
 /-- The product rule for cylinder gradients in the same coordinates. -/
 theorem cylinderGrad_mul [AddCommMonoid H] [Module ℝ H] [Fintype ι] [DecidableEq ι]
     (W : H → Ω → ℝ) (h : ι → H) {f g : EuclideanSpace ℝ ι → ℝ} {ω : Ω}
@@ -192,6 +251,11 @@ variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 /-- The vector `(W h₁, …, W hₙ)` of an isonormal process is measurable. -/
 theorem measurable_wVec (hW : IsIsonormal W P) (h : ι → H) : Measurable (wVec W h) :=
   TauCeti.measurable_wVec fun i ↦ hW.measurable (h i)
+
+/-- Along a finite orthonormal family `k`, the vector `(W (k i))ᵢ` has the standard Gaussian law. -/
+theorem hasLaw_wVec [Fintype ι] (hW : IsIsonormal W P) {k : ι → H} (hk : Orthonormal ℝ k) :
+    HasLaw (wVec W k) (stdGaussian (EuclideanSpace ℝ ι)) P :=
+  Probability.measurePreserving_toLp_pi_gaussianReal.fun_comp_hasLaw (hW.hasLaw_pi hk)
 
 /-- Every finite vector `(W h₁, …, W hₙ)` of an isonormal process has Gaussian law. -/
 theorem hasGaussianLaw_wVec [Finite ι] (hW : IsIsonormal W P) (h : ι → H) :

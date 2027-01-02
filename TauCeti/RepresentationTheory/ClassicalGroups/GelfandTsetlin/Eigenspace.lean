@@ -23,19 +23,28 @@ generators for the eigenvalues of `P`, and every nonzero joint eigenspace of the
 one of the lines. So the Gelfand–Tsetlin decomposition is the joint eigenspace decomposition of
 the generators.
 
+The Capelli generators `TauCeti.capelliGenerator` of the same corners also act on the lines by
+scalars which determine the pattern, already for the `n (n + 1) / 2` generators of level `k` and
+degree `r` with `1 ≤ r ≤ k ≤ n`. So the line of `P` is the joint eigenspace of these too.
+
 ## Main results
 
 * `TauCeti.iInf_eigenspace_gelfandTsetlinGenerator_eq_gtLine`: the Gelfand–Tsetlin line of `P` is
   the joint eigenspace of the Gelfand–Tsetlin generators for the eigenvalues of `P`.
 * `TauCeti.exists_iInf_eigenspace_gelfandTsetlinGenerator_eq_gtLine`: every nonzero joint
   eigenspace of the Gelfand–Tsetlin generators is a Gelfand–Tsetlin line.
+* `TauCeti.mem_gtLine_iff_forall_capelliGenerator`: the Gelfand–Tsetlin line of `P` is the joint
+  eigenspace of the Capelli generators for the eigenvalues of `P`.
 
 ## References
+
+The proof of `TauCeti.mem_gtLine_iff_forall_capelliGenerator` is modelled on that of
+`TauCeti.iInf_eigenspace_gelfandTsetlinGenerator_eq_gtLine`.
 
 * I. M. Gelfand and M. L. Tsetlin, *Finite-dimensional representations of the group of unimodular
   matrices*, Doklady Akad. Nauk SSSR **71** (1950), 825–828.
 * A. Molev, *Gelfand-Tsetlin bases for classical Lie algebras*, in Handbook of Algebra, Vol. 4
-  (2006), 109–170, §2.
+  (2006), 109–170, §2, in particular (2.21)–(2.22) and Theorem 2.3 for the Capelli generators.
 * W. Fulton and J. Harris, *Representation Theory: A First Course* (1991), §15.3.
 -/
 
@@ -147,5 +156,40 @@ theorem exists_iInf_eigenspace_gelfandTsetlinGenerator_eq_gtLine (l : DominantWe
   exact (iInf_eigenspace_gelfandTsetlinGenerator_eq_iInf_subtype l
     fun k r ↦ gelfandEigenvalue (fun i : Fin k ↦ (P.val i k : ℂ)) r).symm.trans
       (iInf_eigenspace_gelfandTsetlinGenerator_eq_gtLine l P)
+
+/-- **The Gelfand–Tsetlin line of a pattern is a joint eigenspace of the Capelli generators.** A
+vector of the rational Weyl module `V_λ` of `GL n ℂ` lies in the Gelfand–Tsetlin line of a pattern
+`P` with top weight `λ` exactly when each Capelli generator of level `k` and degree `r`, with
+`1 ≤ r ≤ k ≤ n`, acts on it by `e_r(P 0 k, P 1 k - 1, …, P (k - 1) k - (k - 1))`. -/
+theorem mem_gtLine_iff_forall_capelliGenerator (l : DominantWeight n)
+    (P : {P : GTPattern n // P.topWeight = l})
+    {v : (weylModuleOfShape ℂ n l.detShiftShape).toSubmodule} :
+    v ∈ gtLine l P ↔ ∀ (k : ℕ) (hk : k ≤ n), ∀ r ∈ Finset.Icc 1 k,
+      UniversalEnvelopingAlgebra.lift ℂ (isRationalRep_rationalWeylRep n l).differential
+          (capelliGenerator ℂ hk r) v =
+        capelliEigenvalue (fun i : Fin k ↦ (P.val i k : ℂ)) r • v := by
+  classical
+  refine ⟨fun hv k hk r _ ↦ lift_differential_capelliGenerator_apply_of_mem_gtLine l P hk r hv,
+    fun h ↦ ?_⟩
+  -- Index the generators by the pairs `(k, r)` with `k ≤ n` and `1 ≤ r ≤ k`.
+  let I := {kr : ℕ × ℕ // kr.1 ≤ n ∧ kr.2 ∈ Finset.Icc 1 kr.1}
+  let χ (Q : {P : GTPattern n // P.topWeight = l}) (x : I) : ℂ :=
+    capelliEigenvalue (fun i : Fin x.val.1 ↦ (Q.val i x.val.1 : ℂ)) x.val.2
+  have hle (Q : {P : GTPattern n // P.topWeight = l}) :
+      gtLine l Q ≤ ⨅ x : I,
+        Module.End.eigenspace (M := (weylModuleOfShape ℂ n l.detShiftShape).toSubmodule)
+          (UniversalEnvelopingAlgebra.lift ℂ (isRationalRep_rationalWeylRep n l).differential
+            (capelliGenerator ℂ x.property.1 x.val.2)) (χ Q x) :=
+    le_iInf fun x _ hw ↦ Module.End.mem_eigenspace_iff.mpr
+      (lift_differential_capelliGenerator_apply_of_mem_gtLine l Q x.property.1 x.val.2 hw)
+  have hχ : Function.Injective χ := fun Q Q' hQ ↦
+    Subtype.ext (GTPattern.eq_of_forall_capelliEigenvalue_eq (K := ℂ)
+      fun k hk r hr ↦ congrFun hQ ⟨(k, r), hk, hr⟩)
+  have hline := iInf_eigenspace_eq_of_iSup_eq_top
+    (V := (weylModuleOfShape ℂ n l.detShiftShape).toSubmodule) _ hle
+    (isInternal_gtLine l).submodule_iSup_eq_top hχ P
+  rw [← hline]
+  exact (Submodule.mem_iInf _).mpr fun x ↦
+    Module.End.mem_eigenspace_iff.mpr (h x.val.1 x.property.1 x.val.2 x.property.2)
 
 end TauCeti

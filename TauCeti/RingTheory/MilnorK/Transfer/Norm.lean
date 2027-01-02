@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Norm.Basic
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
+import TauCeti.RingTheory.Norm.Units
 import TauCeti.RingTheory.Polynomial.QuotientSpan
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
@@ -265,9 +266,8 @@ theorem exists_nsmul_eq_symbol_norm {m : ℕ} {c : Fˣ} {v : F⟮a⟯}
       simpa using IntermediateField.isIntegral_iff.1
         (IsIntegral.of_finite F (IntermediateField.AdjoinSimple.gen F a))
     refine ⟨0, ?_⟩
-    rw [smul_zero, show Units.map (Algebra.norm F : F⟮a⟯ →* F) u = 1 from
-      Units.ext (by simp [Algebra.norm_eq_one_of_not_module_finite hfin]),
-      SymbolGroup.symbol_one_right]
+    rw [smul_zero, Algebra.unitsMap_norm_eq_normUnits,
+      Algebra.normUnits_eq_one_of_not_module_finite hfin, SymbolGroup.symbol_one_right]
   rcases eq_or_ne m 0 with rfl | hm
   · have hc : c = 1 := Units.ext ((algebraMap F F⟮a⟯).injective (by simpa using hv.symm))
     exact ⟨0, by simp [hc]⟩

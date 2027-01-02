@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Geometry.Manifold.ExtChartAt.SelfModel
 public import TauCeti.Geometry.Manifold.Measure.PositiveDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
+import TauCeti.Geometry.Manifold.Measure.Chart.Subchart
+import TauCeti.MeasureTheory.Measure.WithDensity.Compact
 
 /-!
 # Positive density measures read in a finite bundle atlas
@@ -25,10 +27,13 @@ images of `A` with the measure `μ`:
 * a function whose readings in all charts are almost everywhere strongly measurable on the chart
   images is almost everywhere strongly measurable for `ν`
   (`TauCeti.FiniteBundleAtlas.aestronglyMeasurable_of_forall`);
+* on the domain of a chart, the reading of `ν` in the chart and `μ` on the chart image are bounded
+  by constant multiples of each other
+  (`TauCeti.FiniteBundleAtlas.exists_map_restrict_dom_le_smul_and_restrict_image_le_smul`),
+  because the density of `ν` lies between two positive constants on the compact chart image of the
+  closure of the domain;
 * lower integrals against `ν` are at most a constant times the sum of the lower integrals of the
-  chart readings over the chart images (`TauCeti.FiniteBundleAtlas.exists_lintegral_le`). The
-  constant bounds the chart densities on the compact chart images of the closures of the chart
-  domains.
+  chart readings over the chart images (`TauCeti.FiniteBundleAtlas.exists_lintegral_le`).
 
 ## Main results
 
@@ -36,6 +41,8 @@ images of `A` with the measure `μ`:
   implies `ν`-almost everywhere.
 * `TauCeti.FiniteBundleAtlas.aestronglyMeasurable_of_forall`: chartwise measurability implies
   measurability for `ν`.
+* `TauCeti.FiniteBundleAtlas.exists_map_restrict_dom_le_smul_and_restrict_image_le_smul`:
+  `ν` and `μ` bound each other in each chart.
 * `TauCeti.FiniteBundleAtlas.exists_lintegral_le`: lower integrals against `ν` are controlled by
   the chart integrals.
 -/
@@ -43,11 +50,37 @@ images of `A` with the measure `μ`:
 public section
 
 open Bundle MeasureTheory Set
-open scoped ENNReal Manifold
+open scoped ENNReal NNReal Manifold
 
 namespace TauCeti
 
 namespace FiniteBundleAtlas
+
+section Topological
+
+variable {E : Type*} [TopologicalSpace E] [MeasurableSpace E] [BorelSpace E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [MeasurableSpace M] [OpensMeasurableSpace M]
+  {F : Type*} [TopologicalSpace F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] {A : FiniteBundleAtlas E M F V}
+
+/-- The reading in chart `i` of a measure on the chart domain is the restriction to the chart image
+of its reading on the whole chart source. -/
+theorem map_restrict_dom_eq_restrict_map_restrict_source (ν : Measure M) (i : Fin A.n) :
+    (ν.restrict (A.dom i)).map (A.chart i) =
+      ((ν.restrict (A.chart i).source).map (A.chart i)).restrict (A.image i) := by
+  -- Chart `i` restricted to its domain is a smaller chart, whose target is the chart image.
+  let e := (A.chart i).restrOpen (A.dom i) (A.isOpen_dom i)
+  have hsource : e.source = A.dom i := by
+    rw [OpenPartialHomeomorph.restrOpen_source, inter_eq_right.2 (A.dom_subset_chart_source i)]
+  have htarget : e.target = A.image i := by
+    rw [← e.image_source_eq_target, hsource, OpenPartialHomeomorph.coe_restrOpen]
+    exact Set.ext fun _ ↦ A.mem_image.symm
+  have h := OpenPartialHomeomorph.map_restrict_source_eq_restrict_map_restrict_source (e := e)
+    (e₁ := A.chart i) (htarget ▸ fun _ hy ↦ (A.image_subset_target_inter_preimage_baseSet i hy).1)
+    (by rw [OpenPartialHomeomorph.coe_restrOpen_symm]; exact eqOn_refl _ _) ν
+  rwa [hsource, htarget, OpenPartialHomeomorph.coe_restrOpen] at h
+
+end Topological
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
@@ -110,40 +143,52 @@ theorem aestronglyMeasurable_of_forall (hν : IsPositiveDensityMeasure 𝓘(ℝ,
   filter_upwards [ae_restrict_mem hdom] with x hx
   simp only [Function.comp_apply, (A.chart i).left_inv (A.dom_subset_chart_source i hx)]
 
-/-- On the domain of chart `i`, `ν` reads as `μ` with a continuous density, which is bounded on the
-chart image by some `K`. -/
-private theorem exists_setLIntegral_dom_le (hν : IsPositiveDensityMeasure 𝓘(ℝ, E) ν) (i : Fin A.n) :
-    ∃ K : ℝ, ∀ φ : M → ℝ≥0∞, ∫⁻ x in A.dom i, φ x ∂ν ≤
-      ENNReal.ofReal K * ∫⁻ y in A.image i, φ ((A.chart i).symm y) ∂μ := by
-  obtain ⟨w, hwc, -, hw⟩ := hν.exists_density (A.center i) μ
-  rw [extChartAt_modelWithCornersSelf_eq] at hwc hw
-  have himage : (A.image i : Set E) = A.chart i '' A.dom i := Set.ext fun _ ↦ A.mem_image
-  have hit : (A.image i : Set E) ⊆ (A.chart i).target := himage ▸
-    (image_mono (A.dom_subset_chart_source i)).trans (A.chart i).image_source_eq_target.subset
-  have hct : A.chart i '' closure (A.dom i) ⊆ (A.chart i).target :=
+/-- **A positive density measure and Haar measure bound each other in a chart.** On the domain of
+chart `i`, the reading of `ν` in the chart and the restriction of `μ` to the chart image are bounded
+by a constant multiple of each other. -/
+theorem exists_map_restrict_dom_le_smul_and_restrict_image_le_smul
+    (hν : IsPositiveDensityMeasure 𝓘(ℝ, E) ν) (μ : Measure E) [μ.IsAddHaarMeasure] (i : Fin A.n) :
+    ∃ C : ℝ≥0, (ν.restrict (A.dom i)).map (A.chart i) ≤ C • μ.restrict (A.image i) ∧
+      μ.restrict (A.image i) ≤ C • (ν.restrict (A.dom i)).map (A.chart i) := by
+  obtain ⟨w, hwc, hw0, hw⟩ := hν.exists_density (A.center i) μ
+  rw [extChartAt_modelWithCornersSelf_eq] at hwc hw0 hw
+  rw [OpenPartialHomeomorph.coe_toPartialEquiv] at hw
+  set K := A.chart i '' closure (A.dom i)
+  have hKt : K ⊆ (A.chart i).target :=
     (image_mono (A.closure_dom_subset_source i)).trans (A.chart i).image_source_eq_target.subset
-  obtain ⟨K, hK⟩ := (A.isCompact_chart_image_closure_dom i).exists_bound_of_continuousOn
-    (hwc.mono hct)
+  have hKi : (A.image i : Set E) ⊆ K := A.image_subset_chart_image_closure_dom i
   have hmeas : MeasurableSet (A.image i : Set E) := (A.image i).isOpen.measurableSet
-  refine ⟨K, fun φ ↦ ?_⟩
+  -- The density of `ν` is continuous and positive on the compact set `K`.
+  obtain ⟨C, hle, hge⟩ := μ.exists_withDensity_ofReal_le_smul_restrict_and_restrict_le_smul
+    (K := K) (A.isCompact_chart_image_closure_dom i) (hwc.mono hKt) fun y hy ↦ hw0 y (hKt hy)
+  have hmap : (ν.restrict (A.dom i)).map (A.chart i) =
+      ((μ.restrict K).withDensity fun y ↦ ENNReal.ofReal (w y)).restrict (A.image i) := by
+    rw [map_restrict_dom_eq_restrict_map_restrict_source, hw, restrict_withDensity hmeas,
+      restrict_withDensity hmeas, Measure.restrict_restrict_of_subset hKi,
+      Measure.restrict_restrict_of_subset (hKi.trans hKt)]
+  refine ⟨C, ?_, ?_⟩
+  · simpa only [hmap, Measure.restrict_smul, Measure.restrict_restrict_of_subset hKi] using
+      Measure.restrict_mono_measure hle (A.image i)
+  · simpa only [hmap, Measure.restrict_smul, Measure.restrict_restrict_of_subset hKi] using
+      Measure.restrict_mono_measure hge (A.image i)
+
+/-- On the domain of chart `i`, lower integrals for `ν` are bounded by a constant times those of the
+chart readings over the chart image. -/
+private theorem exists_setLIntegral_dom_le (hν : IsPositiveDensityMeasure 𝓘(ℝ, E) ν) (i : Fin A.n) :
+    ∃ K : ℝ≥0, ∀ φ : M → ℝ≥0∞, ∫⁻ x in A.dom i, φ x ∂ν ≤
+      K * ∫⁻ y in A.image i, φ ((A.chart i).symm y) ∂μ := by
+  obtain ⟨K, hK, -⟩ := exists_map_restrict_dom_le_smul_and_restrict_image_le_smul hν μ i
+  have himage : (A.image i : Set E) = A.chart i '' A.dom i := Set.ext fun _ ↦ A.mem_image
   have hsub : A.dom i ⊆ (extChartAt 𝓘(ℝ, E) (A.center i)).source := by
     rw [extChartAt_modelWithCornersSelf_eq]
     exact A.dom_subset_chart_source i
-  have hwm : AEMeasurable (fun y ↦ ENNReal.ofReal (w y))
-      (((μ.restrict (A.chart i).target).restrict (A.image i))) := by
-    rw [Measure.restrict_restrict hmeas, inter_eq_left.2 hit]
-    exact (ENNReal.continuous_ofReal.comp_continuousOn (hwc.mono hit)).aemeasurable hmeas
-  rw [setLIntegral_eq_setLIntegral_map_extChartAt hsub, extChartAt_modelWithCornersSelf_eq, hw,
+  refine ⟨K, fun φ ↦ ?_⟩
+  rw [setLIntegral_eq_setLIntegral_map_extChartAt hsub, extChartAt_modelWithCornersSelf_eq,
     OpenPartialHomeomorph.coe_toPartialEquiv, OpenPartialHomeomorph.coe_toPartialEquiv_symm,
-    ← himage,
-    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _ hwm _ hmeas
-      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top),
-    Measure.restrict_restrict hmeas, inter_eq_left.2 hit, ← lintegral_const_mul' _ _
-      ENNReal.ofReal_ne_top]
-  refine setLIntegral_mono' hmeas fun y hy ↦ ?_
-  rw [Pi.mul_apply]
-  gcongr
-  exact (Real.le_norm_self _).trans (hK y (A.image_subset_chart_image_closure_dom i hy))
+    ← himage]
+  refine (lintegral_mono' ((map_restrict_dom_eq_restrict_map_restrict_source ν i).ge.trans hK)
+    le_rfl).trans_eq ?_
+  rw [lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul]
 
 /-- **Lower integrals in the charts.** There is a finite constant `C` such that every lower
 integral against `ν` is at most `C` times the sum over the charts of `A` of the lower integrals of
@@ -152,17 +197,16 @@ theorem exists_lintegral_le (hν : IsPositiveDensityMeasure 𝓘(ℝ, E) ν) :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ φ : M → ℝ≥0∞,
       ∫⁻ x, φ x ∂ν ≤ C * ∑ i, ∫⁻ y in A.image i, φ ((A.chart i).symm y) ∂μ := by
   choose K hK using fun i ↦ exists_setLIntegral_dom_le (A := A) (μ := μ) hν i
-  refine ⟨∑ i, ENNReal.ofReal (K i), ENNReal.sum_ne_top.2 fun _ _ ↦ ENNReal.ofReal_ne_top,
-    fun φ ↦ ?_⟩
+  refine ⟨∑ i, (K i : ℝ≥0∞), ENNReal.sum_ne_top.2 fun _ _ ↦ ENNReal.coe_ne_top, fun φ ↦ ?_⟩
   calc ∫⁻ x, φ x ∂ν = ∫⁻ x in ⋃ i, A.dom i, φ x ∂ν := by rw [A.iUnion_dom, Measure.restrict_univ]
     _ ≤ ∑ i, ∫⁻ x in A.dom i, φ x ∂ν := (lintegral_iUnion_le _ _).trans_eq (tsum_fintype _)
-    _ ≤ ∑ i, ENNReal.ofReal (K i) * ∫⁻ y in A.image i, φ ((A.chart i).symm y) ∂μ :=
+    _ ≤ ∑ i, K i * ∫⁻ y in A.image i, φ ((A.chart i).symm y) ∂μ :=
         Finset.sum_le_sum fun i _ ↦ hK i φ
     _ ≤ _ := by
       rw [Finset.mul_sum]
       exact Finset.sum_le_sum fun i _ ↦ by
         gcongr
-        exact Finset.single_le_sum (f := fun i ↦ ENNReal.ofReal (K i)) (fun _ _ ↦ bot_le)
+        exact Finset.single_le_sum (f := fun i ↦ (K i : ℝ≥0∞)) (fun _ _ ↦ bot_le)
           (Finset.mem_univ i)
 
 end FiniteBundleAtlas

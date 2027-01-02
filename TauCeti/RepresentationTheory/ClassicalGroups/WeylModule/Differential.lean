@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Carrier
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Differential
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rationality
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Weight.HighestWeight
+import TauCeti.Algebra.Lie.Faithful
 
 /-!
 # The differentiated rational Weyl modules are the irreducible `𝔤𝔩ₙ`-modules
@@ -31,6 +33,11 @@ side the irreducible finite-dimensional module of a dominant weight `μ` is name
   tensor product `V_λ ⊗ V_μ` differentiates to `glIrreducible n λ ⊗ glIrreducible n μ`
   (`TauCeti.nonempty_lieModuleEquiv_tprod_rationalWeylRep_glIrreducible`). Decompositions of
   tensor products of rational Weyl modules therefore transfer to the named `𝔤𝔩ₙ`-irreducibles.
+* Since `V_λ` is irreducible over `𝔤𝔩ₙ`, a central element of `U(𝔤𝔩ₙ)` that has a nonzero
+  eigenvector in `V_λ` acts on all of `V_λ` by the eigenvalue
+  (`TauCeti.IsRationalRep.lift_differential_apply_of_mem_center`). In particular an eigenvalue on a
+  highest weight vector extends to all of `V_λ`
+  (`TauCeti.lift_differential_rationalWeylRep_apply_of_isGlHighestWeightVector`).
 
 Only dominant weights with integer entries arise here. The other dominant weights of `𝔤𝔩ₙ`,
 which differ from these by a non-integral shift along the central direction, are not considered.
@@ -52,6 +59,8 @@ built from it.
   diagram `μ` with at most `n` rows differentiates to `glIrreducible n μ`.
 * `TauCeti.nonempty_lieModuleEquiv_tprod_rationalWeylRep_glIrreducible`: the tensor product of
   two rational Weyl modules differentiates to the tensor product of the named irreducibles.
+* `TauCeti.lift_differential_rationalWeylRep_apply_of_isGlHighestWeightVector`: a central element
+  of `U(𝔤𝔩ₙ)` acts on all of `V_λ` by its eigenvalue on the highest weight vectors.
 
 ## References
 
@@ -122,5 +131,32 @@ theorem nonempty_lieModuleEquiv_tprod_rationalWeylRep_glIrreducible (l m : Domin
   obtain ⟨e₂⟩ := nonempty_lieModuleEquiv_rationalWeylRep_glIrreducible m
   exact ⟨(isRationalRep_rationalWeylRep n l).tprodLieModuleEquiv
     (isRationalRep_rationalWeylRep n m) e₁ e₂⟩
+
+/-! ### The action of central elements of the enveloping algebra -/
+
+/-- If a central element `z` of `U(𝔤𝔩ₙ)` acts by the scalar `c` on the highest weight vectors of
+weight `λ` of the rational Weyl module `V_λ`, a `𝔤𝔩ₙ`-module through the differential of its action,
+then it acts by `c` on all of `V_λ`. -/
+theorem lift_differential_rationalWeylRep_apply_of_isGlHighestWeightVector (l : DominantWeight n)
+    {z : UniversalEnvelopingAlgebra ℂ (Matrix (Fin n) (Fin n) ℂ)} (hz : z ∈ Subalgebra.center ℂ _)
+    {c : ℂ}
+    (hc : letI : AddCommGroup (weylModuleOfShape ℂ n l.detShiftShape).toSubmodule := inferInstance
+      letI := LieRingModule.compLieHom (weylModuleOfShape ℂ n l.detShiftShape).toSubmodule
+        (isRationalRep_rationalWeylRep n l).differential
+      letI := LieModule.compLieHom (weylModuleOfShape ℂ n l.detShiftShape).toSubmodule
+        (isRationalRep_rationalWeylRep n l).differential
+      ∀ w : (weylModuleOfShape ℂ n l.detShiftShape).toSubmodule,
+        IsGlHighestWeightVector (fun i ↦ (l.val i : ℂ)) w →
+          UniversalEnvelopingAlgebra.representation ℂ (Matrix (Fin n) (Fin n) ℂ)
+            (weylModuleOfShape ℂ n l.detShiftShape).toSubmodule z w = c • w)
+    (v : (weylModuleOfShape ℂ n l.detShiftShape).toSubmodule) :
+    UniversalEnvelopingAlgebra.lift ℂ (isRationalRep_rationalWeylRep n l).differential z v =
+      c • v := by
+  obtain ⟨w, hwl, hw0⟩ :=
+    Submodule.exists_mem_ne_zero_of_ne_bot (weightSpace_rationalWeylRep_self_ne_bot ℂ l)
+  have hw := hc w <| (isRationalRep_rationalWeylRep n l).isGlHighestWeightVector_differential hw0
+    hwl fun _ _ hij ↦ rationalWeylRep_apply_transvectionUnit_eq_self l hij hwl
+  rw [UniversalEnvelopingAlgebra.representation_def, LieModule.toEnd_compLieHom_moduleEnd] at hw
+  exact (isRationalRep_rationalWeylRep n l).lift_differential_apply_of_mem_center hz hw0 hw v
 
 end TauCeti

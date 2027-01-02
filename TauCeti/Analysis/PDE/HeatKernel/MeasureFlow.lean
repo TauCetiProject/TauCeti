@@ -11,7 +11,6 @@ public import TauCeti.Analysis.PDE.HeatKernel.Planar
 public import TauCeti.MeasureTheory.Integral.Kernel.Duhamel
 import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential.Gaussian
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Probability.Distributions.Gaussian.ChapmanKolmogorov
 
 /-!
@@ -57,17 +56,7 @@ theorem kernelFlow_gaussianPDFReal (ς : Measure ℝ) (z : ℝ × ℝ) :
     kernelFlow (fun t x ↦ gaussianPDFReal 0 t.toNNReal x) ς z =
       gaussWeierstrass ς (z.2 / 2) z.1 := by
   rw [kernelFlow_def, gaussWeierstrass_def]
-  congr 1 with y
-  rcases le_or_gt z.2 0 with hz | hz
-  · have h : (4 * π * (z.2 / 2)) ^ (-(1 : ℝ) / 2) = 0 := by
-      rw [← inv_sqrt_eq_rpow, sqrt_eq_zero_of_nonpos (by nlinarith [pi_pos]), inv_zero]
-    simp [toNNReal_of_nonpos hz, heatKernel_real_apply, h]
-  · have h := heatKernel_real_eq_gaussianPDFReal (z.2 / 2).toNNReal (z.1 - y)
-    rw [coe_toNNReal _ (half_pos hz).le] at h
-    rw [h]
-    congr 1
-    ext
-    simp [coe_toNNReal _ hz.le, coe_toNNReal _ (half_pos hz).le, mul_div_cancel₀]
+  simp only [heatKernel_half_eq_gaussianPDFReal]
 
 /-- **The Duhamel integral of the planar heat flow is square integrable**, at every point and for
 every finite initial measure. Its integrability, at almost every point, is

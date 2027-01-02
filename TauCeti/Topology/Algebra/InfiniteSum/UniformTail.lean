@@ -18,15 +18,15 @@ Dini's theorem for series: a pointwise convergent series of nonnegative continuo
 a continuous sum converges in `C(D, ℝ)`, so uniformly on a compact space. Hence, if the diagonal
 series `∑ n, ‖c n x‖ ^ 2` on a compact space has a continuous sum, the off-diagonal series
 `∑ n, ‖c n x‖ * ‖c n y‖` has uniformly small tails, since `2 a b ≤ a ^ 2 + b ^ 2`. Uniformly small
-absolute tails make a pointwise convergent series uniformly convergent.
+tails make a pointwise convergent series uniformly convergent.
 
 ## Main results
 
 * `ContinuousMap.hasSum_of_nonneg_of_forall_hasSum`: Dini's theorem for series.
 * `TauCeti.exists_forall_tail_sum_norm_mul_norm_lt_of_hasSum_norm_sq`: uniformly small absolute
   tails from a continuous diagonal.
-* `TauCeti.hasSumUniformlyOn_of_forall_exists_tail_sum_norm_lt`: uniform convergence from uniformly
-  small absolute tails.
+* `TauCeti.hasSumUniformlyOn_of_forall_exists_tail_norm_sum_lt`: uniform convergence from uniformly
+  small tails.
 
 ## References
 
@@ -82,27 +82,26 @@ theorem exists_forall_tail_sum_norm_mul_norm_lt_of_hasSum_norm_sq {D E : Type*}
         rw [← Finset.sum_div, Finset.sum_add_distrib]
     _ < ε := by linarith [hlt x, hlt y]
 
-/-- **Uniform convergence from uniformly small absolute tails.** If `∑ n, f n x = g x` pointwise on
-`s`, and for every `ε > 0` there is an `N` such that the finite sums of `‖f n x‖` over indices
-`≥ N` are smaller than `ε` for all `x ∈ s`, then the series converges uniformly on `s`. -/
-theorem hasSumUniformlyOn_of_forall_exists_tail_sum_norm_lt {D E : Type*}
-    [SeminormedAddCommGroup E] {f : ℕ → D → E} {g : D → E} {s : Set D}
+/-- A pointwise convergent series converges uniformly on `s` if every finite sum outside
+a sufficiently large finite set has uniformly small norm on `s`. -/
+theorem hasSumUniformlyOn_of_forall_exists_tail_norm_sum_lt {ι D E : Type*}
+    [SeminormedAddCommGroup E] {f : ι → D → E} {g : D → E} {s : Set D}
     (hfg : ∀ x ∈ s, HasSum (fun n ↦ f n x) (g x))
-    (htail : ∀ ε > 0, ∃ N : ℕ, ∀ t : Finset ℕ, (∀ n ∈ t, N ≤ n) → ∀ x ∈ s,
-      ∑ n ∈ t, ‖f n x‖ < ε) :
+    (htail : ∀ ε > 0, ∃ u : Finset ι, ∀ t : Finset ι, Disjoint t u → ∀ x ∈ s,
+      ‖∑ n ∈ t, f n x‖ < ε) :
     HasSumUniformlyOn f g s := by
+  classical
   rw [hasSumUniformlyOn_iff_tendstoUniformlyOn]
   refine UniformCauchySeqOn.tendstoUniformlyOn_of_tendsto ?_ hfg
   rw [Metric.uniformCauchySeqOn_iff]
   intro ε hε
-  obtain ⟨N, hN⟩ := htail (ε / 2) (half_pos hε)
-  have hdist {t : Finset ℕ} (ht : Finset.range N ⊆ t) {x : D} (hx : x ∈ s) :
-      dist (∑ n ∈ t, f n x) (∑ n ∈ Finset.range N, f n x) < ε / 2 := by
+  obtain ⟨u₀, hu₀⟩ := htail (ε / 2) (half_pos hε)
+  have hdist {t : Finset ι} (ht : u₀ ⊆ t) {x : D} (hx : x ∈ s) :
+      dist (∑ n ∈ t, f n x) (∑ n ∈ u₀, f n x) < ε / 2 := by
     rw [dist_eq_norm, ← Finset.sum_sdiff ht, add_sub_cancel_right]
-    refine (norm_sum_le _ _).trans_lt (hN _ (fun n hn ↦ ?_) x hx)
-    simpa using (Finset.mem_sdiff.1 hn).2
-  refine ⟨Finset.range N, fun t ht u hu x hx ↦ ?_⟩
-  calc _ ≤ _ := dist_triangle_right _ _ (∑ n ∈ Finset.range N, f n x)
+    exact hu₀ _ Finset.sdiff_disjoint x hx
+  refine ⟨u₀, fun t ht u hu x hx ↦ ?_⟩
+  calc _ ≤ _ := dist_triangle_right _ _ (∑ n ∈ u₀, f n x)
     _ < ε / 2 + ε / 2 := add_lt_add (hdist ht hx) (hdist hu hx)
     _ = ε := add_halves ε
 
