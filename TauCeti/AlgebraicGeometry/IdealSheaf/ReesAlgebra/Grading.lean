@@ -59,6 +59,22 @@ theorem reesModuleCoeff_app (n : ℕ) (s : Γ(P, U)) :
     (fun {W Z} j t ↦ I.reesModuleSheafSectionsEquiv_naturality M Z.property W.property j t n)
     ⟨U, hU⟩ s
 
+/-- A homogeneous section of degree `n` has just its given coefficient in that degree. -/
+@[simp↓]
+theorem reesModuleCoeff_app_symm_lof (n k : ℕ)
+    (m : ↥(I.ideal ⟨U, hU⟩ ^ n • (⊤ : Submodule Γ(X, U) Γ(M, U)))) :
+    (I.reesModuleCoeff M k).app U ((I.reesModuleSheafSectionsEquiv M hU).symm
+      (DirectSum.lof Γ(X, U) ℕ
+        (fun i ↦ ↥(I.ideal ⟨U, hU⟩ ^ i • (⊤ : Submodule Γ(X, U) Γ(M, U)))) n m)) =
+      if k = n then (m : Γ(M, U)) else 0 := by
+  -- The inverse equivalence returns sections on the preimage, definitionally Γ(P, U).
+  erw [reesModuleCoeff_app I M hU]
+  rw [LinearEquiv.apply_symm_apply]
+  by_cases h : k = n
+  · subst k
+    rw [DirectSum.lof_apply, ite_eq_left rfl]
+  · simp [DirectSum.lof_eq_of, DirectSum.of_apply, h, Ne.symm h]
+
 /-- The image of the coefficient map on affine sections is the corresponding power
 of the ideal acting on sections. -/
 theorem range_reesModuleCoeff_appₗ (n : ℕ) :
@@ -74,8 +90,9 @@ theorem range_reesModuleCoeff_appₗ (n : ℕ) :
     let a : A n := ⟨m, hm⟩
     let z := DirectSum.lof Γ(X, U) ℕ (fun i ↦ ↥(A i)) n a
     refine ⟨(I.reesModuleSheafSectionsEquiv M hU).symm z, ?_⟩
-    erw [Modules.Hom.appₗ_apply, reesModuleCoeff_app I M hU, LinearEquiv.apply_symm_apply]
-    exact congrArg Subtype.val (DirectSum.lof_apply (M := fun i ↦ ↥(A i)) Γ(X, U) n a)
+    -- The witness is a section on the preimage, definitionally a pushforward section.
+    erw [Modules.Hom.appₗ_apply]
+    exact (I.reesModuleCoeff_app_symm_lof M hU n n a).trans (ite_eq_left rfl)
 
 private def projLinearMap (n : ℕ) : Γ(P, U) →ₗ[Γ(X, U)] Γ(P, U) :=
   letI : Module Γ(X, U) Γ(I.reesModuleSheaf M, I.reesSpecToBase ⁻¹ᵁ U) :=
@@ -90,8 +107,10 @@ private theorem coeff_projLinearMap (n k : ℕ) (s : Γ(P, U)) :
   rw [reesModuleCoeff_app I M hU, reesModuleCoeff_app I M hU]
   let : Module Γ(X, U) Γ(I.reesModuleSheaf M, I.reesSpecToBase ⁻¹ᵁ U) :=
     inferInstanceAs (Module Γ(X, U) Γ(P, U))
-  erw [projLinearMap, LinearEquiv.conj_apply_apply (I.reesModuleSheafSectionsEquiv M hU).symm,
-    LinearEquiv.symm_symm,
+  rw [projLinearMap]
+  -- Conjugation uses the module structure on preimage sections inherited from Γ(P, U).
+  erw [LinearEquiv.conj_apply_apply (I.reesModuleSheafSectionsEquiv M hU).symm]
+  rw [LinearEquiv.symm_symm,
     LinearEquiv.apply_symm_apply, DFinsupp.filterLinearMap_apply, DFinsupp.filter_apply]
   rw [apply_ite Subtype.val, Submodule.coe_zero]
 
@@ -122,10 +141,12 @@ def reesModuleProj (n : ℕ) : P ⟶ P :=
     (fun {U V} j ↦ I.projLinearMap_naturality M V.property U.property n j)
 
 /-- The projections preserve the specified coefficient and kill all others. -/
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 theorem reesModuleProj_comp_reesModuleCoeff (n k : ℕ) :
     I.reesModuleProj M n ≫ I.reesModuleCoeff M k = if k = n then I.reesModuleCoeff M k else 0 := by
   refine TauCeti.SheafOfModules.hom_ext_of_isBasis X.isBasis_range_affineOpens fun U s ↦ ?_
+  -- The basis criterion uses .val.app (op U.val). Both changes express this component
+  -- using Modules.Hom.app and its domain of sections on U.val.
   change Γ(P, U.val) at s
   have hp : (I.reesModuleProj M n).app U.val s = I.projLinearMap M U.property n s :=
     TauCeti.SheafOfModules.homOfIsBasis_app (M := P) (N := P) X.isBasis_range_affineOpens
@@ -133,7 +154,8 @@ theorem reesModuleProj_comp_reesModuleCoeff (n k : ℕ) :
       (fun {W Z} j ↦ I.projLinearMap_naturality M Z.property W.property n j) U s
   change (I.reesModuleProj M n ≫ I.reesModuleCoeff M k).app U.val s =
     (if k = n then I.reesModuleCoeff M k else 0).app U.val s
-  erw [Modules.Hom.comp_app_apply, hp, coeff_projLinearMap]
+  rw [Modules.Hom.comp_app_apply, hp]
+  refine (I.coeff_projLinearMap M U.property n k s).trans ?_
   split <;> simp only [Modules.Hom.zero_app, AddCommGrpCat.zero_apply]
 
 /-- On any open, projecting onto degree `n` preserves that coefficient and kills the others. -/
@@ -153,7 +175,7 @@ theorem reesModuleCoeff_ext {N : X.Modules} {f g : N ⟶ P}
     (h n) s)
 
 /-- The homogeneous projections are pairwise orthogonal idempotents. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem reesModuleProj_comp (n k : ℕ) :
     I.reesModuleProj M n ≫ I.reesModuleProj M k = if k = n then I.reesModuleProj M n else 0 := by
   apply I.reesModuleCoeff_ext M
@@ -164,6 +186,15 @@ theorem reesModuleProj_comp (n k : ℕ) :
     split_ifs <;> simp_all
   · simp only [ite_eq_right h, Limits.comp_zero]
     split <;> simp_all
+
+/-- On any open, a second projection preserves a section projected to the same degree
+and kills it in every other degree. -/
+@[simp↓]
+theorem reesModuleProj_app_reesModuleProj_app (n k : ℕ) (s : Γ(P, U)) :
+    (I.reesModuleProj M k).app U ((I.reesModuleProj M n).app U s) =
+      if k = n then (I.reesModuleProj M n).app U s else 0 := by
+  rw [← Modules.Hom.comp_app_apply, reesModuleProj_comp]
+  split <;> simp only [Modules.Hom.zero_app, AddCommGrpCat.zero_apply]
 
 end
 

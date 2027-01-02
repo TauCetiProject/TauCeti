@@ -206,7 +206,8 @@ theorem reesPullbackSectionsEquiv_naturality_tmul (j : V ⟶ U)
   rw [Hom.pushforwardStructureAlgebraSectionsRingEquiv_apply,
     Hom.pushforwardStructureAlgebraSectionsRingEquiv_apply, CommMon.restrictSections_apply]
   let p := I.reesSpecToBase
-  exact ((Modules.pullback p).obj M).val.map_smul ((TopologicalSpace.Opens.map p.base).map j).op
+  -- Pushforward restriction is definitionally pullback module restriction on the preimages.
+  exact ((Modules.pullback p).obj M).map_smul ((TopologicalSpace.Opens.map p.base).map j)
     (CommMon.sectionsAlgHom I.reesSpecPushforwardIso.hom U x) (p.pullbackSections M U s)
 
 private theorem lineCoeff_naturality (j : V ⟶ U) (s : Γ(L, U)) (n : ℕ) :
@@ -223,9 +224,12 @@ private theorem lineCoeff_naturality (j : V ⟶ U) (s : Γ(L, U)) (n : ℕ) :
     rw [reesPullbackSectionsEquiv_naturality_tmul T M hU hV, LinearEquiv.symm_apply_apply]
     simp only [IsAffineOpen.reesTopTensorEquiv_tmul, PolynomialModule.smul_single_apply,
       zero_le, ↓reduceIte, Nat.sub_zero]
-    erw [reesAlgebraTotalSectionsEquiv_restrictSections T hV hU j.le,
-      _root_.reesAlgebra.coe_map, Polynomial.coeff_map]
-    exact (M.val.map_smul j.op _ m).symm
+    -- The restriction lemma uses homOfLE j.le where the tensor formula uses j.
+    erw [reesAlgebraTotalSectionsEquiv_restrictSections T hV hU j.le]
+    -- Coercion to polynomials unfolds the top ideal on the affine open.
+    erw [_root_.reesAlgebra.coe_map]
+    rw [Polynomial.coeff_map]
+    exact (M.map_smul j _ m).symm
 
 /-- Restricting a Rees section restricts each homogeneous coefficient. -/
 theorem reesModuleSheafSectionsEquiv_naturality (j : V ⟶ U) (s : Γ(P, U)) (n : ℕ) :
