@@ -178,7 +178,7 @@ private theorem bimoduleHomotopyMap_twistedDifferential_single_apply [DecidableE
   have hsign : (q + (ind z - ind x + 1)).negOnePow * q.negOnePow =
       -(ind x - ind z).negOnePow := by
     rw [← Int.negOnePow_succ]
-    exact negOnePow_mul_negOnePow_of_even ⟨q + ind z - ind x, by ring⟩
+    exact (Int.negOnePow_mul_negOnePow_eq_iff ..).2 ⟨q + ind z - ind x, by ring⟩
   rw [bimoduleHomotopyMap_single_apply h z (Submodule.smul_of_tower_mem _ _
       (op_smul_mem_of_mem_graded (hm x z) hα)) w, units_smul_tmul, balance, smul_smul, hsign,
     Units.neg_smul]
@@ -203,7 +203,7 @@ private theorem twistedDifferential_bimoduleHomotopyMap_single_apply [DecidableE
   have hsign : (q + (indQ y - ind x - 1)).negOnePow * q.negOnePow =
       -(ind x - indQ y).negOnePow := by
     rw [← Int.negOnePow_succ]
-    exact negOnePow_mul_negOnePow_of_even ⟨q + indQ y - ind x - 1, by ring⟩
+    exact (Int.negOnePow_mul_negOnePow_eq_iff ..).2 ⟨q + indQ y - ind x - 1, by ring⟩
   rw [koszulTwist_one_eq_negOnePow_smul (Submodule.smul_of_tower_mem _ _
       (tmul_mem_tensorBimoduleObj_grading hα (hh x y))), smul_comm (op (mQ y w)),
     smul_comm (op (mQ y w)) q.negOnePow, smul_tmul_right, smul_smul, hsign, Units.neg_smul]
@@ -394,8 +394,9 @@ private theorem differential_tmul_h_ν (η : BimoduleParametrizedCocycle ν₀ �
       ((indQ z - indS w - 1).negOnePow • op (mS.m w y) • μ.ν z w) :
         DGBimoduleCat.tensorObj N N₂) =
         (ind x - indS w).negOnePow • op (mS.m w y) • tmul R B (η.h x z) (μ.ν z w) := by
-    rw [tmul_units_smul, smul_smul, negOnePow_mul_negOnePow_of_even (c := ind x - indS w)
-      ⟨indQ z - ind x - 1, by ring⟩, ← smul_tmul_right]
+    rw [tmul_units_smul, smul_smul,
+      (Int.negOnePow_mul_negOnePow_eq_iff _ _ (ind x - indS w)).2 ⟨indQ z - ind x - 1, by ring⟩,
+      ← smul_tmul_right]
   rw [DGBimoduleCat.tensorObj_differential_tmul (η.mem_graded x z), η.parametrized,
     μ.continuation]
   simp only [add_tmul, sub_tmul, tmul_add, sum_tmul, tmul_sum, smul_add, Finset.smul_sum, hP, hQ,
@@ -426,8 +427,7 @@ private theorem parametrized_compRight (η : BimoduleParametrizedCocycle ν₀ �
       (fun w z ↦ (indQ w - ind x - 1).negOnePow •
         (tmul R B (η.h x w) (mQ.m w z • μ.ν z y) : DGBimoduleCat.tensorObj N N₂))
       fun w _ _ _ ↦ by
-        rw [Int.negOnePow_eq_neg_of_odd_sub (b := indQ w - ind x - 1) ⟨ind x - indQ w, by ring⟩,
-          Units.neg_smul, neg_add_cancel]
+        rw [Int.negOnePow_sub_sub_one, Units.neg_smul, add_neg_cancel]
   have hcomm (a b c e f g : DGBimoduleCat.tensorObj N N₂) :
       a - b + c + e + (f + g) = a - b + c + g + (e + f) := by
     abel
@@ -509,7 +509,7 @@ private theorem parametrized_compLeft (η : BimoduleParametrizedCocycle ν₀ ν
     rw [Finset.smul_sum, Finset.smul_sum]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
     rw [← smul_tmul_left, smul_comm (mT.m x w), smul_smul,
-      negOnePow_mul_negOnePow_of_even (c := ind z - indT x) ⟨indT x - indT w, by ring⟩]
+      (Int.negOnePow_mul_negOnePow_eq_iff _ _ (ind z - indT x)).2 ⟨indT x - indT w, by ring⟩]
   -- The `mQ` terms.
   have hQ : ∑ z, ∑ w, (tmul R A (μ.ν x z) ((ind z - indQ w).negOnePow • (op (mQ.m w y) •
       η.h z w)) : DGBimoduleCat.tensorObj N₀ N) =
@@ -521,7 +521,7 @@ private theorem parametrized_compLeft (η : BimoduleParametrizedCocycle ν₀ ν
     rw [Finset.smul_sum, Finset.smul_sum]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
     rw [tmul_units_smul, ← smul_tmul_right, smul_comm (op (mQ.m w y)), smul_smul,
-      negOnePow_mul_negOnePow_of_even (c := ind z - indQ w) ⟨0, by ring⟩]
+      (Int.negOnePow_mul_negOnePow_eq_iff _ _ (ind z - indQ w)).2 ⟨0, by ring⟩]
   -- The two sums in which `mP` acts cancel.
   have hP : ∑ z, ∑ w, (ind z - indT x).negOnePow • (tmul R A ((indT x - ind w - 1).negOnePow •
       (op (mP.m w z) • μ.ν x w)) (η.h z y) : DGBimoduleCat.tensorObj N₀ N) =
@@ -532,7 +532,7 @@ private theorem parametrized_compLeft (η : BimoduleParametrizedCocycle ν₀ ν
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
     rw [units_smul_tmul, balance, tmul_units_smul, smul_smul,
-      negOnePow_mul_negOnePow_of_even (c := ind w - ind z + 1) ⟨ind z - ind w - 1, by ring⟩,
+      (Int.negOnePow_mul_negOnePow_eq_iff _ _ (ind w - ind z + 1)).2 ⟨ind z - ind w - 1, by ring⟩,
       Int.negOnePow_succ, Units.neg_smul]
   rw [hT, hQ, hP, BimoduleContinuationCocycle.comp_ν, BimoduleContinuationCocycle.comp_ν]
   abel

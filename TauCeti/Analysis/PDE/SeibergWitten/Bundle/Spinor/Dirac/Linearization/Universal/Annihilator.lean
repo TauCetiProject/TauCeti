@@ -28,8 +28,10 @@ where `d₀` is the infinitesimal gauge action at `ψ`. This file computes their
 
 `f = 0`, `D_A⁻ χ = 0`, and `χ` vanishes wherever `ψ` does not
 
-(`TauCeti.SpinCStructure.forall_integral_gaugeRow_add_diracRow_eq_zero_iff`). By unique continuation
-for the Dirac operator the last two conditions force `χ = 0`; that step is not used or proved here.
+(`TauCeti.SpinCStructure.forall_integral_gaugeRow_add_diracRow_eq_zero_iff`). This part of the
+argument does not use unique continuation, by which `ψ` is nonzero on a dense set
+(`TauCeti.SpinCStructure.dense_setOf_ne_zero_of_halfSpinorDiracOperator_eq_zero`) and the last
+condition forces `χ = 0`.
 
 The proof tests on three kinds of variations.
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Data.Set.Function
 public import Mathlib.Order.Monotone.Basic
+import Mathlib.Order.Iterate
 
 /-!
 # Monotone and antitone orbits of self-maps of a set
@@ -26,6 +27,8 @@ only monotone on `s`, such as a map monotone on an order interval `[a, b]` with 
 
 ## Main statements
 
+* `Set.monotone_image_iterate_of_subset_image`: the forward images of a set increase when
+  the set lies in its first image.
 * `Set.MapsTo.monotone_iterate_of_le_map`: if `f` maps `s` to itself and `y ≤ f y` on `s`, the
   orbit of a point of `s` is monotone.
 * `Set.MapsTo.add_nsmul_le_apply_iterate`: if `f` maps `s` to itself and `u y + c ≤ u (f y)` on `s`,
@@ -38,6 +41,12 @@ only monotone on `s`, such as a map monotone on an order interval `[a, b]` with 
 -/
 
 public section
+
+/-- If `B` lies in its image under `f`, then the sets `f^[n] '' B` increase with `n`. -/
+theorem Set.monotone_image_iterate_of_subset_image {α : Type*} {f : α → α} {B : Set α}
+    (hs : B ⊆ f '' B) : Monotone (fun n ↦ f^[n] '' B) := by
+  simpa only [Set.image_iterate_eq] using
+    (Set.monotone_image (f := f)).monotone_iterate_of_le_map (x := B) hs
 
 namespace Set.MapsTo
 
