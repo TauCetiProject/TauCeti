@@ -39,8 +39,8 @@ The residual character comes from
 The same lemma descends residual characters of an algebra of operators. Let a commutative
 `O`-algebra `A`, such as a Hecke algebra or a polynomial algebra on Hecke operators, act on a
 finite torsion-free `O`-module `M`. A character `φ : A → κ` occurring on a nonzero vector of
-`κ ⊗[O] M`, or equivalently vanishing on the annihilator of `M` (for `A` finite over `O`: with
-kernel in the support of `M ⧸ ϖ M`), lifts to a character `ψ : A → V` with a nonzero eigenvector in
+`κ ⊗[O] M`, or equivalently vanishing on the annihilator of `M` (that is, with kernel in the
+support of `M ⧸ ϖ M`), lifts to a character `ψ : A → V` with a nonzero eigenvector in
 `V ⊗[O] M`, reducing to `φ`. This is the passage from residual support to an integral
 characteristic-zero eigensystem with the same eigenvalues modulo the maximal ideal.
 
@@ -111,7 +111,6 @@ theorem exists_valuationSubring_forall_baseChange_apply_eq_smul {ι : Type*}
   have : IsScalarTower O V L := IsScalarTower.of_algebraMap_eq fun x ↦
     (IsScalarTower.algebraMap_apply O K L x).trans (hcompat x).symm
   -- `ψ` occurs on a nonzero integral vector, which is a common eigenvector of the `T i`.
-  have := Module.Finite.of_restrictScalars_finite O H M
   obtain ⟨n, hn0, hn⟩ := ψ.exists_ne_zero_forall_baseChange_lsmul_apply_eq_smul L (L := M)
   have hT (i : ι) : Algebra.lsmul O O M (⟨T i, Algebra.subset_adjoin ⟨i, rfl⟩⟩ : H) = T i := by
     ext
@@ -176,9 +175,8 @@ of `M` lifts to characteristic zero together with an eigenvector: there are a fi
 fields, an `O`-algebra map `ψ : A →ₐ[O] V` and a nonzero `n : V ⊗[O] M` on which every `a : A`
 acts by `ψ a`, with `residue V (ψ a) = j (φ a)`.
 
-For `A` finite over `O`, the hypothesis says that the kernel of `φ` lies in the support of
-`M ⧸ ϖ M` for a uniformizer `ϖ`, by
-`AlgHom.exists_ne_zero_forall_baseChange_eq_smul_iff_mem_support_quotient`. -/
+The hypothesis says that the kernel of `φ` lies in the support of `M ⧸ ϖ M` for a uniformizer
+`ϖ`, by `AlgHom.exists_ne_zero_forall_baseChange_eq_smul_iff_mem_support_quotient`. -/
 theorem exists_valuationSubring_lift_of_annihilator_le (φ : A →ₐ[O] ResidueField O)
     (h : Module.annihilator A M ≤ RingHom.ker (φ : A →+* ResidueField O)) :
     ∃ (L : IntermediateField K (AlgebraicClosure K)) (V : ValuationSubring L)
@@ -190,8 +188,7 @@ theorem exists_valuationSubring_lift_of_annihilator_le (φ : A →ₐ[O] Residue
       Ideal.comap (algebraMap O V) (maximalIdeal V) = maximalIdeal O ∧
       ∃ (ψ : A →ₐ[O] V) (n : V ⊗[O] M), n ≠ 0 ∧
         ∀ a, (Algebra.lsmul O O M a).baseChange V n = ψ a • n ∧ residue V (ψ a) = j (φ a) := by
-  obtain ⟨v, hv, hφ⟩ :=
-    φ.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian h
+  obtain ⟨v, hv, hφ⟩ := φ.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le h
   exact φ.exists_valuationSubring_lift_of_baseChange_eq_smul K hv hφ
 
 end EigenvalueDescent

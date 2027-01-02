@@ -9,7 +9,7 @@ public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
-public import TauCeti.RingTheory.IntegralClosure.CharacterDescent
+public import TauCeti.RingTheory.IntegralClosure.Character.Descent
 import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
