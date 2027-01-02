@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Module.Cardinality
 /-!
 # Level sets of the complex cosine and shifted sine
 
+The zeros of `z ↦ sin πz` are the integers (`Complex.sin_pi_mul_eq_zero_iff`).
 `Complex.exists_sphere_sin_pi_mul_sub_ne_zero` gives arbitrarily small circles about any center
 avoiding the zeros of a shifted sine.
 
@@ -27,6 +28,8 @@ zero of `ν ↦ cos πν - c` if `ν ∉ ℤ` and a double zero if `ν ∈ ℤ`.
 
 ## Main results
 
+* `Complex.sin_pi_mul_eq_zero_iff`: `sin πz = 0` exactly at the integers `z`.
+* `Complex.sin_ne_zero_of_sin_re_ne_zero`: `sin z ≠ 0` if `sin (Re z) ≠ 0`.
 * `Complex.exists_cos_eq_re_mem_Icc`: every `c ∈ ℂ` is `cos θ` for some `θ` with
   `0 ≤ Re θ ≤ π`.
 * `Complex.exists_re_mem_Icc_forall_cos_pi_mul_eq_iff`: the solutions of `cos πν = c` are the
@@ -50,6 +53,17 @@ open Set
 open scoped Real
 
 namespace Complex
+
+/-- `sin (π z) = 0` if and only if `z` is an integer. -/
+theorem sin_pi_mul_eq_zero_iff {z : ℂ} : sin (π * z) = 0 ↔ ∃ n : ℤ, z = n := by
+  rw [sin_eq_zero_iff]
+  refine exists_congr fun n ↦ ?_
+  rw [mul_comm, mul_left_inj' (ofReal_ne_zero.2 Real.pi_ne_zero)]
+
+/-- If the real sine does not vanish at `Re z`, then the complex sine does not vanish at `z`. -/
+theorem sin_ne_zero_of_sin_re_ne_zero {z : ℂ} (hz : Real.sin z.re ≠ 0) : sin z ≠ 0 := fun h ↦ by
+  obtain ⟨n, rfl⟩ := sin_eq_zero_iff.1 h
+  exact hz (by simp)
 
 /-- The normalized sine `sin (π c) / π` vanishes exactly at the integers. -/
 theorem sin_pi_mul_div_pi_ne_zero_iff {c : ℂ} :
