@@ -12,13 +12,14 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalen
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.LinearAlgebra.LinearIndependent.Extend
+import TauCeti.Analysis.Normed.Algebra.RealField
 import TauCeti.RepresentationTheory.Compact.UnitaryModel
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.Nonarchimedean
 import TauCeti.RepresentationTheory.Continuous.Unitary.CentralCharacter
 import TauCeti.RepresentationTheory.Continuous.Unitary.Equivalence
 import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.FiniteDimensional
+import TauCeti.RepresentationTheory.IotaBounded.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 
@@ -110,35 +111,27 @@ omit [CompactSpace (G ⧸ Subgroup.center G)] in
 /-- **An irreducible representation with continuous matrix coefficients of a group that is compact
 modulo scalars of absolute value one is finite-dimensional.** Here `Z` is a subgroup with `G ⧸ Z`
 compact whose elements act by scalars of absolute value one, and the matrix coefficients are those
-of all linear forms on `V`. -/
-theorem finiteDimensional_of_forall_exists_norm_eq_one_apply_eq_smul {𝕜 : Type*} [RCLike 𝕜]
-    [AddCommGroup V] [Module 𝕜 V] {ρ : Representation 𝕜 G V} (Z : Subgroup G)
+of all linear forms on `V`. The coefficients are a normed field over `ℝ`, that is, `ℝ` or `ℂ`. -/
+theorem finiteDimensional_of_forall_exists_norm_eq_one_apply_eq_smul {𝕜 : Type*} [NormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [AddCommGroup V] [Module 𝕜 V] {ρ : Representation 𝕜 G V} (Z : Subgroup G)
     [CompactSpace (G ⧸ Z)] (hirr : ρ.IsIrreducible)
     (hρ : ∀ (φ : Module.Dual 𝕜 V) v, Continuous fun g ↦ φ (ρ g v))
     (h : ∀ z ∈ Z, ∃ c : 𝕜, ‖c‖ = 1 ∧ ∀ v, ρ z v = c • v) : FiniteDimensional 𝕜 V := by
-  -- On an infinite-dimensional space some linear form `φ` is unbounded on the orbit of `v ≠ 0`.
-  by_contra hV
+  obtain ⟨ι, hι⟩ := NormedAlgebra.Real.exists_algHom_complex_norm_eq 𝕜
+  -- The matrix coefficients are bounded, since `G ⧸ Z` is compact.
+  have hb : ρ.IsIotaBounded (ι : 𝕜 →+* ℂ) := isIotaBounded_iff.2 fun φ v ↦ by
+    have hper (g z : G) (hz : z ∈ Z) : ‖φ (ρ (g * z) v)‖ = ‖φ (ρ g v)‖ := by
+      obtain ⟨c, hc, hcz⟩ := h z hz
+      simp [hcz, hc]
+    obtain ⟨C, hC⟩ := (isCompact_range
+      (QuotientGroup.continuous_liftPeriodic (hρ φ v).norm hper)).bddAbove
+    exact ⟨C, fun g ↦ (hι _).trans_le
+      (hC ⟨(g : G ⧸ Z), QuotientGroup.liftPeriodic_mk Z _ hper g⟩)⟩
   have := hirr.nontrivial
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  -- Choose infinitely many linearly independent vectors `w n` in the orbit of `v`.
-  obtain ⟨b, hb, hspan, hli⟩ := exists_linearIndependent 𝕜 (Set.range fun g ↦ ρ g v)
-  rw [hirr.span_range_apply_eq_top hv] at hspan
-  have : Infinite b := Set.infinite_coe_iff.2 fun hfin ↦ hV ⟨⟨hfin.toFinset, by simpa using hspan⟩⟩
-  let w : ℕ → V := fun n ↦ Infinite.natEmbedding b n
-  have hw : LinearIndependent 𝕜 w := hli.comp _ (Infinite.natEmbedding b).injective
-  obtain ⟨φ, hφw⟩ := hw.exists_linearMap_forall_apply_eq fun n ↦ (n : 𝕜)
-  -- But `φ` is bounded on the orbit, since `G ⧸ Z` is compact.
-  have hper (g z : G) (hz : z ∈ Z) : ‖φ (ρ (g * z) v)‖ = ‖φ (ρ g v)‖ := by
-    obtain ⟨c, hc, hcz⟩ := h z hz
-    simp [hcz, hc]
-  obtain ⟨C, hC⟩ := (isCompact_range
-    (QuotientGroup.continuous_liftPeriodic (hρ φ v).norm hper)).bddAbove
-  obtain ⟨n, hn⟩ := exists_nat_gt C
-  obtain ⟨g, hg⟩ := hb (Infinite.natEmbedding b n).property
-  have hle := hC ⟨(g : G ⧸ Z), QuotientGroup.liftPeriodic_mk Z _ hper g⟩
-  have hgw : ρ g v = w n := hg
-  rw [hgw, hφw, RCLike.norm_natCast] at hle
-  exact hn.not_ge hle
+  have := hb.finiteDimensional_cyclicSubrepresentation v
+  rw [toSubmodule_cyclicSubrepresentation, hirr.span_range_apply_eq_top hv] at this
+  exact Module.Finite.equiv Submodule.topEquiv
 
 variable [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ G V}
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Quaternion
 public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
@@ -59,8 +58,7 @@ are the coefficients of the reduced characteristic polynomial.
 
 The results apply to any topology on `Q` satisfying `IsModuleTopology R Q`. The usual topology
 on the real Hamilton quaternions `ℍ[ℝ]` satisfies this condition by
-`isModuleTopologyOfFiniteDimensional`. In particular `ℍ[ℝ]ˣ` is compact modulo its centre
-(`Quaternion.instCompactSpaceUnitsQuotientCenter`).
+`isModuleTopologyOfFiniteDimensional`.
 -/
 
 public section
@@ -277,15 +275,6 @@ theorem isProperMap_prodMk_reducedTrace_normFormMonoidHom (ht : IsTopologicallyN
 end LocallyCompactField
 
 end QuaternionAlgebra
-
-/-- **The group `ℍˣ` is compact modulo its centre**, for the usual topology on the real Hamilton
-quaternions. -/
-instance Quaternion.instCompactSpaceUnitsQuotientCenter :
-    CompactSpace (ℍ[ℝ]ˣ ⧸ Subgroup.center ℍ[ℝ]ˣ) := by
-  have : IsModuleTopology ℝ ℍ[ℝ] := isModuleTopologyOfFiniteDimensional
-  let t : ℝˣ := Units.mk0 2⁻¹ (by norm_num)
-  exact IsModuleTopology.compactSpace_units_quotient_center ℝ ℍ[ℝ] (t := t)
-    (tendsto_pow_atTop_nhds_zero_of_lt_one (by simp [t]) (by norm_num [t]))
 
 namespace TauCeti.QuaternionAlgebra
 

@@ -15,7 +15,7 @@ import TauCeti.RepresentationTheory.Continuous.Unitary.CentralCharacter
 import TauCeti.RepresentationTheory.Continuous.Unitary.CompactModCenter
 import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.FiniteDimensional
 import TauCeti.RepresentationTheory.HamiltonUnits.Classification
-import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
+import TauCeti.Topology.Algebra.Quaternion.Unitary
 
 /-!
 # The irreducible unitary representations of the nonzero Hamilton quaternions
@@ -52,6 +52,7 @@ open scoped TensorProduct
 namespace TauCeti
 
 /-- **The central character of `Symⁿ ⊗ Nrdˢ` is unitary if and only if `Re (n + 2s) = 0`.** -/
+@[simp]
 theorem hasIotaUnitaryCentralCharacter_hamiltonSymPower_iff {n : ℕ} {s : ℂ} :
     (hamiltonSymPower n s).HasIotaUnitaryCentralCharacter (RingHom.id ℂ)
       (Subgroup.center ℍ[ℝ]ˣ).subtype ↔ ((n : ℂ) + 2 * s).re = 0 := by
