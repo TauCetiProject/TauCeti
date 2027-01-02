@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Algebra.AlgebraicGroup.IdentityLocus
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+public import TauCeti.LinearAlgebra.Dual.BaseChange
 import Mathlib.RingTheory.Flat.LocallyFree
 
 /-!
@@ -36,6 +37,8 @@ scheme of families of values at the generators, and `δ` is the value of the rel
 * `WithConv.conormalMap_surjective`: it is surjective for the identity locus of `δ`.
 * `WithConv.conormalMap_bijective`: it is bijective if both modules are projective and their ranks
   agree.
+* `Derivation.algEquivSelf_tangentScalarExtensionEquiv_apply`: an element of `A ⊗ ω^∨` gives the
+  same function on `G` as a tangent vector and as a linear map `ω → A`.
 
 ## References
 
@@ -133,3 +136,19 @@ theorem conormalDualMap_bijective {h : δ.identityIdeal ≤ P.ker}
     (LinearEquiv.ofBijective _ hb).dualMap.bijective
 
 end WithConv
+
+/-- Let the cotangent space `ω` at the identity be finite projective. The tangent vector of an
+element `z` of `A ⊗ ω^∨`, as a derivation, has at `x` the value of `z`, as a linear map `ω → A`, at
+the class of `x`. -/
+theorem Derivation.algEquivSelf_tangentScalarExtensionEquiv_apply {k H A : Type*} [CommRing k]
+    [CommRing H] [Bialgebra k H] [CommRing A] [Algebra k A] [Module.Finite k (CotangentSpace k H)]
+    [Module.Projective k (CotangentSpace k H)] (z : A ⊗[k] Module.Dual k (CotangentSpace k H))
+    (x : H) :
+    CounitAlgebra.algEquivSelf k H A (tangentScalarExtensionEquiv z x) =
+      TauCeti.Module.Dual.baseChangeLinearMapEquiv z (cotangentMap k H x) := by
+  induction z using TensorProduct.inductionOn with
+  | add z w hz hw =>
+    rw [map_add, map_add, LinearMap.add_apply, _root_.add_apply, map_add, hz, hw]
+  | tmul a φ =>
+    rw [algEquivSelf_tangentScalarExtensionEquiv_tmul_apply,
+      Module.Dual.baseChangeLinearMapEquiv_tmul_apply]

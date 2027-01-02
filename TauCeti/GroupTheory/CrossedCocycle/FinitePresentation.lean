@@ -48,6 +48,8 @@ it is of finite type if `Γ` is finitely generated and `B` is of finite type.
   if and only if the crossed cocycle that it classifies has the value one at each relator.
 * `TauCeti.crossedCocycleFunctor.relatorIdeal_pointsFunctor`: for an affine group, the generators
   `c(r)(a) - ε(a)` of `J`, for `a` in a set of generators of the coordinate ring.
+* `TauCeti.crossedCocycleFunctor.ker_comapHom`: if `T` and `A` corepresent the crossed cocycles of
+  `Δ` and of `Γ`, then `J` is the kernel of the map `T → A` that restriction along `f` gives.
 * `TauCeti.crossedCocycleFunctor.finiteType_of_corepresentableBy` and
   `TauCeti.crossedCocycleFunctor.finitePresentation_of_corepresentableBy`: each algebra that
   corepresents the crossed cocycles is of finite type, or finitely presented.
@@ -284,6 +286,30 @@ theorem comapHom_corepresentableByRelatorQuotient :
   refine (homEquiv_comapHom_apply E _ f _ δ).trans ?_
   refine (corepresentableByRelatorQuotient_homEquiv_apply P φ hφ e hf E hrels (𝟙 _) δ).trans ?_
   rw [Category.comp_id]
+
+include hf hrels in
+/-- **The kernel of restriction along a surjection.** Let `T` and `A` corepresent the crossed
+cocycles of `Δ` and of `Γ`. Then the kernel of the map `T → A` that restriction along `f` gives is
+the relator ideal. -/
+theorem ker_comapHom {A : CommAlgCat.{v} k}
+    (E' : (crossedCocycleFunctor P φ hφ).CorepresentableBy A) :
+    RingHom.ker ((comapHom E E' f fun _ ↦ rfl).hom : T →+* A) = relatorIdeal P _ _ e E rels := by
+  let R := corepresentableByRelatorQuotient P φ hφ e hf E hrels
+  -- The quotient map factors through `T → A`, because `A` corepresents the same functor as `T ⧸ J`.
+  have h : comapHom E E' f (fun _ ↦ rfl) ≫ E'.homEquiv.symm (R.homEquiv (𝟙 _)) =
+      CommAlgCat.quotientMk (relatorIdeal P _ _ e E rels) := by
+    rw [← comapHom_corepresentableByRelatorQuotient P φ hφ e hf E hrels]
+    exact (comapHom_comp_homEquiv_symm E E' f _ _).trans
+      ((Equiv.symm_apply_eq E.homEquiv).2 (homEquiv_comapHom E R f fun _ ↦ rfl).symm)
+  refine le_antisymm (fun x hx ↦ ?_) <|
+    (relatorIdeal_le_ker_iff_exists_comap_eq P φ hφ e hf E hrels _).2 ⟨E'.homEquiv (𝟙 A), ?_⟩
+  · have hx' : (comapHom E E' f fun _ ↦ rfl).hom x = 0 := hx
+    have := AlgHom.congr_fun (congrArg CommAlgCat.Hom.hom h) x
+    rw [CommAlgCat.hom_comp, AlgHom.comp_apply, hx', map_zero, CommAlgCat.hom_quotientMk,
+      Ideal.Quotient.mkₐ_eq_mk] at this
+    exact Ideal.Quotient.eq_zero_iff_mem.1 this.symm
+  · refine (Equiv.symm_apply_eq E.homEquiv).2 (CrossedCocycle.ext fun δ ↦ ?_)
+    exact (CrossedCocycle.comap_apply _ f δ).trans (homEquiv_comapHom_apply E E' f _ δ).symm
 
 end Corepresentable
 

@@ -186,13 +186,6 @@ theorem closure_pair_eq_top :
     (PresentedGroup.closure_range_of _)
   rwa [← Set.range_comp, Bool.range_eq] at h
 
-/-- In the free group on `τ = .of false` and `F = .of true`, the tame relator `r` satisfies
-`r * (τ ^ q * F) = F * τ`. -/
-theorem baumslagSolitarRelator_natCast_one_mul (q : ℕ) :
-    baumslagSolitarRelator (q : ℤ) 1 * (.of false ^ q * .of true) = .of true * .of false := by
-  rw [← FreeGroup.lift_of_apply (baumslagSolitarRelator (q : ℤ) 1), lift_baumslagSolitarRelator]
-  simp [mul_assoc]
-
 /-- Let `f` satisfy the cocycle identity, and let `r` act trivially with `r * (τ ^ q * F) = F * τ`.
 Then `f r` is the second differential of the values of `f` at `τ` and `F`. -/
 theorem apply_eq_d₁ {G V : Type*} [Group G] [AddCommGroup V] [Module k V]

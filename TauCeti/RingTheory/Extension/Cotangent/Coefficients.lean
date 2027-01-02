@@ -67,7 +67,8 @@ The coefficients `N` are a module over an `S`-algebra `T`, and the homology is a
 * `Algebra.Extension.coeffH1Cotangent.map_bijective_of_smooth`: invariance under smooth maps.
 * `Algebra.Extension.finrank_tensor_cotangent_add_finrank_tensor_cotangentSpace`: at a field-valued
   point, the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` have the same difference of dimensions for all
-  formally smooth presentations for which they are finite-dimensional.
+  formally smooth presentations of `S` and of an étale `S`-algebra for which they are
+  finite-dimensional.
 
 ## References
 
@@ -607,18 +608,29 @@ theorem finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace (P : Extensio
   rw [h₃]
   lia
 
-/-- **Fibres of conormal modules of two presentations.** At a field-valued point of `S`, the
-difference of the dimensions of the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` is the same for all
-formally smooth presentations `P → S` for which these fibres are finite-dimensional. -/
-theorem finrank_tensor_cotangent_add_finrank_tensor_cotangentSpace (P₁ : Extension.{w} R S)
-    (P₂ : Extension.{w'} R S) [FormallySmooth R P₁.Ring] [FormallySmooth R P₂.Ring]
+/-- **Fibres of conormal modules of two presentations.** Let `S'` be étale over `S`, for
+instance `S` itself or a localization. At a field-valued point of `S'`, the difference of the
+dimensions of the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` is the same for all formally smooth
+presentations of `S` and of `S'` for which these fibres are finite-dimensional. -/
+theorem finrank_tensor_cotangent_add_finrank_tensor_cotangentSpace {S' : Type*} [CommRing S']
+    [Algebra R S'] [Algebra S S'] [IsScalarTower R S S'] [Etale S S'] [Algebra S' F]
+    [IsScalarTower S S' F] (P₁ : Extension.{w} R S) (P₂ : Extension.{w'} R S')
+    [FormallySmooth R P₁.Ring] [FormallySmooth R P₂.Ring]
     [Module.Finite F (F ⊗[S] P₁.Cotangent)] [Module.Finite F (F ⊗[S] P₁.CotangentSpace)]
-    [Module.Finite F (F ⊗[S] P₂.Cotangent)] [Module.Finite F (F ⊗[S] P₂.CotangentSpace)] :
-    finrank F (F ⊗[S] P₁.Cotangent) + finrank F (F ⊗[S] P₂.CotangentSpace) =
-      finrank F (F ⊗[S] P₂.Cotangent) + finrank F (F ⊗[S] P₁.CotangentSpace) := by
+    [Module.Finite F (F ⊗[S'] P₂.Cotangent)] [Module.Finite F (F ⊗[S'] P₂.CotangentSpace)] :
+    finrank F (F ⊗[S] P₁.Cotangent) + finrank F (F ⊗[S'] P₂.CotangentSpace) =
+      finrank F (F ⊗[S'] P₂.Cotangent) + finrank F (F ⊗[S] P₁.CotangentSpace) := by
   have h₁ := P₁.finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace F
   have h₂ := P₂.finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace F
-  rw [(coeffH1Cotangent.equivOfFormallySmooth F F P₁ P₂).finrank_eq] at h₁
+  have hΩ : finrank F (F ⊗[S] Ω[S⁄R]) = finrank F (F ⊗[S'] Ω[S'⁄R]) :=
+    (AlgebraTensorModule.cancelBaseChange S S' F F Ω[S⁄R]).symm.finrank_eq.trans
+      (AlgebraTensorModule.congr (.refl F F)
+        (tensorKaehlerEquivOfFormallyEtale R S S')).finrank_eq
+  obtain ⟨Q, f, hf⟩ := P₁.exists_hom_smooth (T := S')
+  have := f.formallySmooth_ring hf.formallySmooth
+  rw [(LinearEquiv.ofBijective _
+      (coeffH1Cotangent.map_bijective_of_smooth F (N := F) f)).finrank_eq,
+    (coeffH1Cotangent.equivOfFormallySmooth F F Q P₂).finrank_eq, hΩ] at h₁
   lia
 
 end Finrank
