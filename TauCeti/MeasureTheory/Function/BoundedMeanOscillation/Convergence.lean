@@ -155,7 +155,7 @@ private theorem exists_tendsto_setLIntegral_sub_setAverage [CompleteSpace F]
       Tendsto (fun n => ∫⁻ y in ball c r, ‖f n y - (⨍ z in ball x₀ m, f n z ∂μ) - g y‖ₑ ∂μ)
         atTop (𝓝 0) := by
   have hint (n : ℕ) (c : X) (r : ℝ) : IntegrableOn (f n) (ball c r) μ :=
-    integrableOn_ball_of_bmoSeminorm_ne_top (hf n).restrict (hfin n) (hμ c r)
+    (hf n).restrict.integrableOn_ball_of_bmoSeminorm_ne_top (hfin n) (hμ c r)
   obtain ⟨ν, hνμ, hνle, hball⟩ :=
     exists_measure_lintegral_enorm_sub_setAverage_le (F := F) hμ hm
   -- The normalized functions are a Cauchy sequence in `L¹(ν)`.
@@ -215,7 +215,7 @@ theorem exists_tendsto_bmoSeminorm_sub_of_cauchy [CompleteSpace F]
       (by rw [← iUnion_ball_nat x₀]; exact measure_iUnion_null h))
   obtain ⟨g, hgm, hgi, hg⟩ := exists_tendsto_setLIntegral_sub_setAverage hμ hf hfin hc hm
   have hint (n : ℕ) (c : X) (r : ℝ) : IntegrableOn (f n) (ball c r) μ :=
-    integrableOn_ball_of_bmoSeminorm_ne_top (hf n).restrict (hfin n) (hμ c r)
+    (hf n).restrict.integrableOn_ball_of_bmoSeminorm_ne_top (hfin n) (hμ c r)
   -- By lower semicontinuity, `‖f n - g‖` is at most `liminf_k ‖f n - f k‖`.
   have hle (n : ℕ) : bmoSeminorm (f n - g) μ ≤
       atTop.liminf fun k => bmoSeminorm (f n - f k) μ := by

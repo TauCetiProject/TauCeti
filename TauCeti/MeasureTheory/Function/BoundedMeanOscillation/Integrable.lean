@@ -18,8 +18,8 @@ the ball is assumed. The counterpart for the VMO modulus is
 
 ## Main declarations
 
-* `TauCeti.integrableOn_ball_of_bmoSeminorm_ne_top`: an a.e. strongly measurable function with
-  finite BMO seminorm is integrable on every ball of finite measure.
+* `MeasureTheory.AEStronglyMeasurable.integrableOn_ball_of_bmoSeminorm_ne_top`: an a.e. strongly
+  measurable function with finite BMO seminorm is integrable on every ball of finite measure.
 -/
 
 public section
@@ -34,7 +34,8 @@ variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [NormedAddCommG
 
 /-- An a.e. strongly measurable function with finite BMO seminorm is integrable on every ball of
 finite measure. -/
-theorem integrableOn_ball_of_bmoSeminorm_ne_top {f : X → F} {c : X} {r : ℝ}
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrableOn_ball_of_bmoSeminorm_ne_top
+    {f : X → F} {c : X} {r : ℝ}
     (hf : AEStronglyMeasurable f (μ.restrict (ball c r))) (h : bmoSeminorm f μ ≠ ∞)
     (hμ : μ (ball c r) ≠ ∞) : IntegrableOn f (ball c r) μ := by
   by_contra hfs
