@@ -179,9 +179,10 @@ symbols over `A` and over `B` have the same kernel. -/
 theorem dlog_eq_zero_iff_of_forall_D_algebraMap_eq_zero {B : Type*} [CommRing B] [Algebra A B]
     [Algebra B R] [IsScalarTower A B R] (h : ∀ b : B, D A R (algebraMap B R b) = 0)
     (x : MilnorK R) : dlog B x = 0 ↔ dlog A x = 0 := by
-  let e := LinearEquiv.ofBijective _ (map_bijective_of_forall_D_algebraMap_eq_zero A B R h)
+  let e := equivOfForallDAlgebraMapEqZero A B R h
   have hinj : Function.Injective (ExteriorAlgebra.map (KaehlerDifferential.map A B R R)) :=
-    ExteriorAlgebra.map_injective ⟨e.symm.toLinearMap, LinearMap.ext e.symm_apply_apply⟩
+    ExteriorAlgebra.map_injective ⟨e.symm.toLinearMap, LinearMap.ext fun ω ↦ by
+      simpa [e] using e.symm_apply_apply ω⟩
   rw [← map_kaehlerDifferentialMap_dlog (A := A) B, map_eq_zero_iff _ hinj]
 
 /-- The differential symbol kills `n K_*ᴹ(R)` whenever the integer `n` vanishes in `R`; in
