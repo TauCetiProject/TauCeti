@@ -33,6 +33,7 @@ sending `MvPolynomial.X i` to `MvPolynomial.C (φ (b i))`
 ## Main results
 
 * `SymmetricAlgebra.pderiv_map`: the chain rule for the derivatives along linear forms.
+* `SymmetricAlgebra.pderiv_comm`: derivatives along two linear forms commute.
 * `SymmetricAlgebra.pderiv_mem_homogeneousSubmodule`: a derivative lowers degrees by one.
 * `SymmetricAlgebra.lift_pderiv_comp_of_map_eq_self`: the scaled chain rule for a homogeneous
   fixed polynomial evaluated at an eigenpoint.
@@ -79,6 +80,17 @@ theorem pderiv_map {N : Type*} [AddCommMonoid N] [Module R N] (g : M →ₗ[R] N
   | algebraMap r => simp
   | ι x => simp
   | mul a b ha hb => simp [Derivation.leibniz, ha, hb]
+  | add a b ha hb => simp [ha, hb]
+
+/-- Derivatives along two linear forms commute. -/
+theorem pderiv_comm (φ ψ : Module.Dual R M) (p : SymmetricAlgebra R M) :
+    pderiv φ (pderiv ψ p) = pderiv ψ (pderiv φ p) := by
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap r => simp
+  | ι x => simp
+  | mul a b ha hb =>
+    simp only [Derivation.leibniz, map_add, smul_eq_mul, ha, hb]
+    ring
   | add a b ha hb => simp [ha, hb]
 
 /-- A derivative along a linear form lowers degrees by one: it sends the degree-`n` part of
