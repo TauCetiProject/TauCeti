@@ -142,10 +142,10 @@ theorem inf_unipotentOfVector (v : N) (h0 : ∀ i, P.IsIndivisible i → (0 : �
   refine le_antisymm (fun g ⟨hgK, hg⟩ ↦ ?_) (le_inf (iSup₂_le hK) hle)
   -- The forms `f` and `f'` differ in the signs of the roots that vanish on `v`.
   obtain ⟨f, hf, hfpos⟩ :=
-    P.exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos v D.positiveVector_regular
+    P.exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos v fun i _ ↦ D.positiveVector_regular i
   obtain ⟨f', hf', hfpos'⟩ :=
     P.exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos v (p := -D.positiveVector)
-      fun i ↦ by simpa using D.positiveVector_regular i
+      fun i _ ↦ by simpa using D.positiveVector_regular i
   have hU {e : Dual ℝ M} {p : N}
       (he : ∀ i, 0 < e (P.root i) ↔ 0 < P.root' i v ∨ P.root' i v = 0 ∧ 0 < P.root' i p) :
       D.unipotentOfVector v ≤ ⨆ (i) (_ : 0 < e (P.root i)), D.U i :=
@@ -195,7 +195,7 @@ theorem coe_inf_parabolicOfVector (v : N)
     exact ⟨mul_mem hm.1 hu.1, mul_mem (leviOfVector_le_parabolicOfVector hm.2)
       (unipotentOfVector_le_parabolicOfVector hu.2)⟩
   obtain ⟨f, hf, hfpos⟩ :=
-    P.exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos v D.positiveVector_regular
+    P.exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos v fun i _ ↦ D.positiveVector_regular i
   have hU {i : ι} (hi : 0 < P.root' i v ∨ P.root' i v = 0 ∧ 0 < P.root' i D.positiveVector) :
       D.U i ≤ ⨆ (i) (_ : 0 < f (P.root i)), D.U i :=
     le_iSup₂_of_le (f := fun j (_ : 0 < f (P.root j)) ↦ D.U j) i ((hfpos i).mpr hi) le_rfl

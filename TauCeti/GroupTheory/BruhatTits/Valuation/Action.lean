@@ -200,13 +200,11 @@ theorem conjAct_smul_filtrationGT (n : D.weylNormalizer) (φ : Valuation D) (i :
 @[simp]
 theorem conjAct_smul_iSup_filtration (n : D.weylNormalizer) (φ : Valuation D) (k : ℝ) :
     ConjAct.toConjAct (n : G) • ⨆ i, φ.filtration i k = ⨆ i, (n • φ).filtration i k := by
-  refine le_antisymm (Subgroup.pointwise_smul_subset_iff.mpr (iSup_le fun i ↦
-    Subgroup.pointwise_smul_subset_iff.mp ?_)) (iSup_le fun i ↦ ?_)
-  · rw [conjAct_smul_filtration]
-    exact le_iSup (fun i ↦ (n • φ).filtration i k) _
-  · obtain ⟨j, rfl⟩ := (P.weylGroupToPerm (D.weylGroupHom n)).surjective i
-    rw [← conjAct_smul_filtration]
-    exact Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr (le_iSup (φ.filtration · k) j)
+  -- The action on subgroups is by `Subgroup.map`, as in the proof of `Subgroup.smul_sup`.
+  have h : ConjAct.toConjAct (n : G) • ⨆ i, φ.filtration i k =
+      ⨆ i, ConjAct.toConjAct (n : G) • φ.filtration i k := Subgroup.map_iSup _ _
+  simp only [h, conjAct_smul_filtration]
+  exact (P.weylGroupToPerm (D.weylGroupHom n)).iSup_comp (g := fun j ↦ (n • φ).filtration j k)
 
 /-- The value set of `n • φ` at `ν(n) a` is that of `φ` at `a`. -/
 -- Not `@[simp]`: `simp` rewrites the index `ν(n) a` in the left-hand side.

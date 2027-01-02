@@ -46,11 +46,7 @@ that of `g` as soon as it does so on the indivisible roots
 * `RootPairing.exists_regular_forall_root'_pos_and_neg`: every vector of the coroot space can be
   moved to a regular one without changing the sign of a root that is nonzero on it.
 * `RootPairing.exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos`: the lexicographic positive system
-  of a vector and a regular vector of the coroot space.
-* `RootPairing.pos_apply_root_and_notMem_span_of_root_eq_smul_add_smul`: the positive roots that are
-  not proportional to a simple root `α` are stable under adding multiples of `α`.
-* `RootPairing.induction_simpleSystem`: a property that holds for the simple roots and is preserved
-  by the simple reflections holds for every root.
+  of two vectors of the coroot space on which no root vanishes simultaneously.
 
 ## References
 
@@ -150,11 +146,11 @@ private theorem domRestrict_weylGroupRestrictScalars'Equiv_smul_root (f : Dual K
   rw [LinearMap.domRestrict_apply, coe_weylGroupRestrictScalars'Equiv_smul,
     restrictScalars_coe_root]
 
-/-- For a vector `v` and a regular vector `p` of the coroot space there is a linear form that
-vanishes on no root, whose positive roots are the roots positive on `v` and, among the roots that
-vanish on `v`, those positive on `p`. -/
+/-- Let `v` and `p` be vectors of the coroot space such that no root vanishes on both. Then there is
+a linear form that vanishes on no root, whose positive roots are the roots positive on `v` and,
+among the roots that vanish on `v`, those positive on `p`. -/
 theorem exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos (v : N) {p : N}
-    (hp : ∀ i, P.root' i p ≠ 0) : ∃ f : Dual K M, (∀ i, f (P.root i) ≠ 0) ∧
+    (hp : ∀ i, P.root' i v = 0 → P.root' i p ≠ 0) : ∃ f : Dual K M, (∀ i, f (P.root i) ≠ 0) ∧
       ∀ i, 0 < f (P.root i) ↔ 0 < P.root' i v ∨ P.root' i v = 0 ∧ 0 < P.root' i p := by
   obtain ⟨c, -, h⟩ :=
     TauCeti.exists_pos_forall_pos_add_mul (fun i ↦ P.root' i v) fun i ↦ P.root' i p
@@ -177,47 +173,7 @@ theorem exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos (v : N) {p : N}
   · rw [hf]
     exact ⟨fun hi ↦ not_not.mp fun hi' ↦ (hneg i hi').not_gt hi, h i⟩
 
-variable {P} in
-/-- **Induction on the roots along simple reflections.** Let `f` be a linear form vanishing on no
-root of a finite reduced root pairing. A property of roots that holds for the simple roots for `f`
-and is preserved by the reflections in them holds for every root. -/
-theorem induction_simpleSystem [P.IsReduced] {f : Dual K M} (hf : ∀ i, f (P.root i) ≠ 0)
-    {p : ι → Prop} (h : ∀ i ∈ P.simpleSystem f, p i)
-    (hr : ∀ i ∈ P.simpleSystem f, ∀ k, p k → p (P.reflectionPerm i k)) (j : ι) : p j := by
-  have key : ∀ w ∈ Subgroup.closure (weylGroup.ofIdx P '' P.simpleSystem f),
-      ∀ k, p (P.weylGroupToPerm w k) ↔ p k := by
-    intro w hw
-    induction hw using Subgroup.closure_induction with
-    | mem w hw =>
-      obtain ⟨i, hi, rfl⟩ := hw
-      intro k
-      rw [weylGroupToPerm_ofIdx_apply]
-      exact ⟨fun hk ↦ P.reflectionPerm_involutive i k ▸ hr i hi _ hk, hr i hi k⟩
-    | one => simp
-    | mul v w _ _ hv hw => exact fun k ↦ by rw [map_mul, Equiv.Perm.mul_apply, hv, hw]
-    | inv w _ hw => exact fun k ↦ by rw [← hw, map_inv, ← Equiv.Perm.mul_apply,
-        mul_inv_cancel, Equiv.Perm.one_apply]
-  obtain ⟨w, hw, hwj⟩ := exists_weylGroupToPerm_mem_simpleSystem hf j
-  exact (key w hw j).mp (h _ hwj)
-
 variable [P.IsCrystallographic]
-
-variable {P} in
-/-- Let `f` be a linear form vanishing on no root, `α` a simple root for `f` of the indivisible
-subsystem, `β` a multiple of `α`, and `γ` a root positive for `f` that is not proportional to `α`.
-Then every root of the form `p β + q γ` with `q > 0` is positive for `f` and not proportional
-to `α`. -/
-theorem pos_apply_root_and_notMem_span_of_root_eq_smul_add_smul {f : Dual K M}
-    (hf : ∀ k, f (P.root k) ≠ 0) {i : {i // P.IsIndivisible i}}
-    (hi : i ∈ P.indivisible.simpleSystem f) {j k l : ι} {c p q : K} (hj : P.root j = c • P.root i)
-    (hk : 0 < f (P.root k)) (hki : P.root k ∉ K ∙ P.root i) (hq : 0 < q)
-    (hl : P.root l = p • P.root j + q • P.root k) :
-    0 < f (P.root l) ∧ P.root l ∉ K ∙ P.root i := by
-  have hl' : P.root l = q • P.root k + (p * c) • P.root i := by rw [hl, hj, mul_smul, add_comm]
-  refine ⟨pos_apply_root_of_root_eq_smul_add_smul hf hi hk hki hq hl', fun hli ↦ hki ?_⟩
-  rw [hl'] at hli
-  exact (Submodule.smul_mem_iff _ hq.ne').mp ((Submodule.add_mem_iff_left _
-    (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))).mp hli)
 
 /-- **A Weyl-group element preserving a positive system is the identity.** If a linear form `f`
 vanishes on no root and `w ∈ W` keeps every root positive for `f` positive, then `w = 1`. The roots

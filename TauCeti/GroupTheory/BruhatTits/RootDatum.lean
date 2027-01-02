@@ -10,7 +10,6 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.LinearAlgebra.RootSystem.Defs
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.Weyl.PositiveSystem
 
 /-!
 # Root data in a group in the sense of Bruhat–Tits

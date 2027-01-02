@@ -565,15 +565,9 @@ theorem mem_T_of_mul_eq_mul (f : Module.Dual R M) {n t u y : G}
       simpa [h, mul_assoc] using this
     have := (D.iSup_U_pos_inf_iSup_U_neg_eq_bot f').le ⟨h₂, h₁⟩
     exact conj_eq_one_iff.mp (Subgroup.mem_bot.mp this)
-  have hw : ∀ i, 0 < f' (w • P.root i) ↔ 0 < f' (P.root i) := fun i ↦ by
+  have h1 : w = 1 := P.eq_one_of_forall_pos_apply_smul_root f' hf fun i hi ↦ by
     rw [RootPairing.weylGroup_apply_root]
-    refine ⟨fun h ↦ ?_, hpos i⟩
-    by_contra hi
-    have := hpos (P.reflectionPerm i i) (by simpa using (hf i).lt_of_le (not_lt.mp hi))
-    rw [P.weylGroupToPerm_reflectionPerm_self, P.root_reflectionPerm, P.reflection_apply_self,
-      map_neg, neg_pos] at this
-    exact this.not_gt h
-  have h1 : w = 1 := (P.existsUnique_weylGroup_forall_pos_iff f' f' hf hf).unique hw (by simp)
+    exact hpos i hi
   exact D.weylGroupHom_eq_one_iff.mp h1
 
 end TauCeti.BruhatTits.RootDatum

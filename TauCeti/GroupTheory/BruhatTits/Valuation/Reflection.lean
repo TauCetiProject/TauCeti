@@ -159,9 +159,9 @@ theorem reflectionSet_subset_filtration_sup (i : ι) (k : ℝ) :
     (Subgroup.mem_sup_left ((φ.coe_mem_filtration_iff u).mpr hu.ge)))
       (Subgroup.mem_sup_right ((φ.coe_mem_filtration_iff u'').mpr h₂.ge))
 
-/-- By (DR4) and (V5), an element `z ∈ U a` of value `k` is a product `b m b'` with `m ∈ M (a, k)`
-and `b, b' ∈ U (-a)` of value `-k`. For every valuation `χ` for which `z` has value less than `l`,
-the element `b'` has value at least `-l`. -/
+/-- By (DR4) and (V5), an element `z ∈ U a` of value `k` is a product `b m b'` with `m ∈ M (a, k)`,
+where `b ∈ U (-a)` has value `-k` and `b' ∈ U (-a)` has value at least `-k`. For every valuation `χ`
+for which `z` has value less than `l`, the element `b'` has value at least `-l`. -/
 theorem exists_eq_mul_mul_of_notMem_filtrationGT {z : G} (hz : z ∈ φ.filtration i k)
     (hz' : z ∉ φ.filtrationGT i k) :
     ∃ b ∈ φ.filtration (P.reflectionPerm i i) (-k), b ∉ φ.filtrationGT (P.reflectionPerm i i) (-k) ∧

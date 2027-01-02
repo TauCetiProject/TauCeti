@@ -194,7 +194,7 @@ private theorem exists_mul_eq_of_notMem_right {a b : G}
   rw [show b * (b₁ * m' * b₂) = b * b₁ * (m' * b₂) by group, h]
   group
 
-/-- **The rank-one case**: `U (-a, 0) U (a, 0) ⊆ U (a, 0) U (-a, 0) ⟨M (a, 0)⟩`, if `φ a` takes the
+/-- **The rank-one case**: `U (-a, 0) U (a, 0) ⊆ U (a, 0) U (-a, 0) ⟨M (a, 0)⟩`, if `ψ a` takes the
 value `0`. -/
 private theorem exists_mul_eq (hi : (0 : ℝ) ∈ ψ.valueSet i) {a b : G}
     (hb : b ∈ ψ.filtration (P.reflectionPerm i i) 0) (ha : a ∈ ψ.filtration i 0) :
