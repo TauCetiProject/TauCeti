@@ -50,8 +50,9 @@ Changing the compatible system `ε` multiplies `t` by some `u ∈ ℤ_pˣ`, and 
 
 * `TauCeti.BPdR p`: the ring `B_pdR = B_dR[log t]`, with `TauCeti.BPdR.logT p` the element `log t`
   and `TauCeti.BPdR.polynomialEquiv` the identification with `B_dR[X]`.
-* `TauCeti.BPdR.instMulSemiringAction`: the action of `Gal(PadicAlgCl p / K)`; it is `ℚ_p`-linear,
-  and `K`-linear (`TauCeti.BPdR.smulCommClass_of_algebraMap_eq`).
+* `TauCeti.BPdR.instMulSemiringAction`: the action of `Gal(PadicAlgCl p / K)`; it is linear over
+  every ring of scalars of `B_dR` on which the action on `B_dR` is, such as `ℚ_p` and `K`
+  (`TauCeti.BPdR.instSMulCommClass`).
 * `TauCeti.BPdR.monodromy p`: the derivation `ν`.
 
 ## Main results
@@ -99,6 +100,10 @@ instance instAlgebra {R : Type*} [CommSemiring R] [Algebra R BdR] : Algebra R (B
 instance instIsScalarTower {R : Type*} [CommSemiring R] [Algebra R BdR] :
     IsScalarTower R BdR (BPdR p) :=
   inferInstanceAs (IsScalarTower R BdR BdR[X])
+
+/-- `B_dR` is a subring of `B_pdR`. -/
+instance instFaithfulSMul : FaithfulSMul BdR (BPdR p) :=
+  inferInstanceAs (FaithfulSMul BdR BdR[X])
 
 /-- The identification of `B_dR[X]` with `B_pdR = B_dR[log t]`, `X ↦ log t`. -/
 def polynomialEquiv : BdR[X] ≃ₐ[BdR] BPdR p := AlgEquiv.refl
@@ -239,18 +244,12 @@ theorem smul_polynomialEquiv (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (f : BdR
   refine smul_aeval_eq_aeval_taylor ?_ f
   rw [smul_logT, IsScalarTower.algebraMap_apply ℚ_[p] BdR (BPdR p)]
 
-/-- The Galois action on `B_pdR` is `ℚ_p`-linear. -/
-instance instSMulCommClass : SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) ℚ_[p] (BPdR p) :=
-  MulSemiringAction.smulCommClass_of_smulDistribClass ℚ_[p] BdR _ _
-
-/-- The action of `Gal(PadicAlgCl p / K)` on `B_pdR` is `K`-linear, where `K` acts on `B_dR` through
-its embedding in `B_dR⁺`. -/
-theorem smulCommClass_of_algebraMap_eq [Algebra K BdR]
-    (hK : ∀ a : K, algebraMap K BdR a = algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) BdR
-      (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a))) :
-    SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) K (BPdR p) :=
-  have := PadicComplexInt.smulCommClass_bDeRham_of_algebraMap_eq hK
-  MulSemiringAction.smulCommClass_of_smulDistribClass K BdR _ _
+/-- The Galois action on `B_pdR` is linear over every ring of scalars of `B_dR` on which it is
+linear, such as `ℚ_p`. -/
+instance instSMulCommClass {R : Type*} [CommSemiring R] [Algebra R BdR]
+    [SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) R BdR] :
+    SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) R (BPdR p) :=
+  MulSemiringAction.smulCommClass_of_smulDistribClass R BdR _ _
 
 end Galois
 
@@ -348,11 +347,11 @@ theorem forall_smul_eq_iff {x : BPdR p} :
     (∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p, σ • x = x) ↔
       ∃ a : K, x = algebraMap BdR (BPdR p) (algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) BdR
         (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a))) := by
-  let : Algebra K BdR := ((algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) BdR).comp
-    ((PadicAlgCl.toBDeRhamPlus p).comp (algebraMap K (PadicAlgCl p)))).toAlgebra
-  have := smulCommClass_of_algebraMap_eq (p := p) (K := K) fun _ ↦ rfl
-  have h := Set.ext_iff.mp (isRegularPeriodRing (p := p) (K := K)
-    fun _ ↦ rfl).fixedPoints_eq_range_algebraMap x
+  let := PadicComplexInt.algebraBDeRham p K
+  have := PadicComplexInt.smulCommClass_bDeRham_of_algebraMap_eq
+    (PadicComplexInt.algebraMap_algebraBDeRham p K)
+  have h := Set.ext_iff.mp (isRegularPeriodRing
+    (PadicComplexInt.algebraMap_algebraBDeRham p K)).fixedPoints_eq_range_algebraMap x
   exact h.trans (exists_congr fun a ↦ eq_comm)
 
 end Invariants

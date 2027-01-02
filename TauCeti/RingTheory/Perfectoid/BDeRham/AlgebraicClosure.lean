@@ -31,6 +31,8 @@ Galois group.
   on `B_dR⁺` and `B_dR`, inherited by every intermediate field of `PadicAlgCl p`; they extend the
   `ℚ_p`-algebra structures (`PadicAlgCl.isScalarTower_padic_bDeRhamPlus`,
   `PadicAlgCl.isScalarTower_padic_bDeRham`).
+* `TauCeti.PadicComplexInt.algebraBDeRham`: any `K` with an algebra map to `PadicAlgCl p` acting on
+  `B_dR` through this embedding.
 * `TauCeti.PadicComplexInt.smulCommClass_bDeRham_of_algebraMap_eq`: the action of
   `Gal(PadicAlgCl p / K)` on `B_dR` is `K`-linear.
 
@@ -213,6 +215,23 @@ namespace TauCeti.PadicComplexInt
 variable {p : ℕ} [Fact p.Prime]
 
 local notation "O" => 𝓞_ℂ_[p]
+
+variable (p) in
+/-- **`K` acting on `B_dR` through its embedding in `B_dR⁺`**: the `K`-algebra structure on `B_dR`
+given by `K → PadicAlgCl p → B_dR⁺ → B_dR`, i.e. the instance `PadicAlgCl.algebraBDeRham` pulled
+back along `K → PadicAlgCl p`. It is not an instance, since `B_dR` already carries other algebra
+structures. -/
+noncomputable abbrev algebraBDeRham (K : Type*) [CommSemiring K] [Algebra K (PadicAlgCl p)] :
+    Algebra K (BDeRham O p) :=
+  Algebra.compHom (BDeRham O p) (algebraMap K (PadicAlgCl p))
+
+variable (p) in
+/-- The structure map of `algebraBDeRham` is `K → PadicAlgCl p → B_dR⁺ → B_dR`. -/
+theorem algebraMap_algebraBDeRham (K : Type*) [CommSemiring K] [Algebra K (PadicAlgCl p)] (a : K) :
+    letI := algebraBDeRham p K
+    algebraMap K (BDeRham O p) a = algebraMap (BDeRhamPlus O p) (BDeRham O p)
+      (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a)) :=
+  rfl
 
 variable {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
   [IsScalarTower ℚ_[p] K (PadicAlgCl p)]

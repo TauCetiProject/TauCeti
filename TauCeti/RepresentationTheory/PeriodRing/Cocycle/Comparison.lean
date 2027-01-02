@@ -72,7 +72,7 @@ theorem periodCocycles_le_of_algHom {B' : Type*} [CommRing B'] [Algebra F B']
   refine mem_periodCocycles_iff.mpr ⟨φ.toLinearMap.rTensor V y, fun g ↦ ?_⟩
   have h := congrArg (φ.toLinearMap.rTensor V) (hy g)
   rw [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one, map_sub] at h
-  rw [h, periodAction_apply, periodAction_apply, rTensor_map_toAlgHom_comm ρ φ hφ g y]
+  rw [h, periodAction_apply, periodAction_apply, rTensor_map_toAlgHom_comm ρ φ.toLinearMap hφ g y]
 
 /-- Two period rings linked by `G`-equivariant `F`-algebra homomorphisms in both directions
 have the same submodule of trivialized cocycles. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.PeriodRing.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.FixedBasis
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Action
+import TauCeti.RepresentationTheory.PeriodRing.Restrict
 
 /-!
 # The de Rham condition over the completed algebraic closure of ℚₚ
@@ -24,6 +25,11 @@ need to identify the full field of constants of the action of j.
 
 For coefficients in a commutative ℚₚ-algebra E, first restrict scalars to ℚₚ.
 A nontrivial free extension of E preserves and reflects the test.
+
+For a representation of Gal(PadicAlgCl p / K), with j the inclusion
+Gal(PadicAlgCl p / K) → Gal(PadicAlgCl p / ℚₚ), the test is surjectivity of the comparison map for
+the Galois action of Gal(PadicAlgCl p / K) on B_dR
+(`Representation.isDeRham_restrictScalarsHom_iff`).
 
 ## References
 
@@ -123,5 +129,22 @@ theorem isDeRham_baseChange_iff {E : Type*} [CommRing E] [Algebra ℚ_[p] E]
   let := MulSemiringAction.compHom B j
   have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
   exact periodComparison_baseChange_surjective_iff (F := ℚ_[p]) (S := E') B ℚ_[p] τ
+
+/-- **The de Rham condition for representations of `G_K`.** A representation of
+`Gal(PadicAlgCl p / K)` is de Rham relative to the inclusion
+`Gal(PadicAlgCl p / K) → Gal(PadicAlgCl p / ℚ_p)` if and only if its comparison map over `ℚ_p` is
+surjective for the Galois action of `Gal(PadicAlgCl p / K)` on `B_dR`. -/
+theorem isDeRham_restrictScalarsHom_iff {K : Type*} [Field K] [Algebra ℚ_[p] K]
+    [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
+    (τ : Representation ℚ_[p] (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) V) :
+    τ.IsDeRham p (AlgEquiv.restrictScalarsHom ℚ_[p]) ↔
+      Function.Surjective (τ.periodComparison B ℚ_[p]) := by
+  let j : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :=
+    AlgEquiv.restrictScalarsHom ℚ_[p]
+  -- The action pulled back along `j` is the action of `Gal(PadicAlgCl p / K)` on `B_dR`.
+  exact @periodComparison_surjective_comp_iff_of_surjective ℚ_[p] _ _ B V _ _ _ _ _ _ _ _ _
+    (MulSemiringAction.compHom B j) (SMul.comp.smulCommClass j) τ (MonoidHom.id _)
+    (fun g b ↦ PadicComplexInt.restrictScalars_smul_bDeRham g b) ℚ_[p] _ _ _ _
+    (SMul.comp.smulCommClass j) Function.surjective_id
 
 end Representation
