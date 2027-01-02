@@ -269,15 +269,11 @@ theorem rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff
         (c.hodgeDiamond μ' y) := by
   rw [← f.baseChange_coweightMap_dominantNewtonPoint hbase hστ hw,
     ← f.baseChange_coweightMap_hodgeDiamond hf hbase]
-  refine f.rootConeLE_baseChange_coweightMap_iff hbase ?_
-  -- The images of both vectors in `ℚ ⊗ π₁(Q)` are fixed by `Γ`.
-  refine (Q.baseChange_hodgeSharp_eq_zero_iff_mem_rootSpan μ' ?_).mp ?_
-  · rw [map_sub, c.baseChange_mkQ_hodgeDiamond]
-    exact sub_mem (coinvariantsAverage_mem_invariants _ _ _)
-      (c.baseChange_mkQ_dominantNewtonPoint_mem_invariants hφ' hτ hw)
-  · rw [map_sub, c.baseChange_hodgeSharp_dominantNewtonPoint
-      (fun u ↦ extendedAffineWeylGroupToCoinvariants_map_of_sub_mem (hτ u)) hw, hκ,
-      c.baseChange_hodgeSharp_hodgeDiamond, sub_self]
+  -- Both invariants of `w` and `y` agree, so the two vectors agree modulo the span of the coroots.
+  exact f.rootConeLE_baseChange_coweightMap_iff hbase <|
+    (c.hodgeDiamond_sub_dominantNewtonPoint_mem_rootSpan_iff hφ' hτ hw).mpr <| by
+      rw [hκ, sub_self]
+      exact .zero
 
 include hf hbase hφ' hτ hστ in
 /-- **Equality in the bound is preserved and reflected.** Suppose that `w` has the Kottwitz class
