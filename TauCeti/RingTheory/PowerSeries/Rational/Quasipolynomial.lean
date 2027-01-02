@@ -63,23 +63,23 @@ open scoped fwdDiff
 namespace TauCeti
 
 /-- For a reduced fraction over a domain and a nonzero step, the forward difference of order
-`d + 1` vanishes exactly when the fraction is proper and its denominator divides
-`(1 - X ^ N) ^ (d + 1)`. -/
+`m` vanishes exactly when the fraction is proper and its denominator divides
+`(1 - X ^ N) ^ m`. -/
 theorem _root_.IsCoprime.fwdDiff_iter_eq_zero_iff_dvd {R : Type*} [CommRing R] [IsDomain R]
     {N : ℕ} [NeZero N] {f : ℕ → R} {P Q : R[X]} (hPQ : IsCoprime P Q)
-    (hf : PowerSeries.mk f * (Q : PowerSeries R) = P) (d : ℕ) :
-    Δ_[N]^[d + 1] f = 0 ↔ P.degree < Q.degree ∧ Q ∣ (1 - X ^ N) ^ (d + 1) := by
+    (hf : PowerSeries.mk f * (Q : PowerSeries R) = P) (m : ℕ) :
+    Δ_[N]^[m] f = 0 ↔ P.degree < Q.degree ∧ Q ∣ (1 - X ^ N) ^ m := by
   have hQ : Q.coeff 0 ≠ 0 := (hPQ.isUnit_coeff_zero_of_mul_coe_eq hf).ne_zero
   have hQ0 : Q ≠ 0 := by
     rintro rfl
     simp at hQ
-  have hrev : ((X ^ N - 1 : R[X]) ^ (d + 1)).reverse = (1 - X ^ N) ^ (d + 1) := by
-    simpa using congrArg (· ^ (d + 1)) (reverse_X_pow_sub_C N (1 : R))
+  have hrev : ((X ^ N - 1 : R[X]) ^ m).reverse = (1 - X ^ N) ^ m := by
+    simpa using congrArg (· ^ m) (reverse_X_pow_sub_C N (1 : R))
   rw [← aeval_funLeft_succ_X_pow_sub_one_pow (R := R), ← hrev,
     dvd_reverse_iff_of_coeff_zero_ne_zero hQ]
   by_cases hdeg : P.degree < Q.degree
   · have h := hPQ.aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd hf (k := 0)
-      (by simpa [degree_eq_natDegree hQ0] using hdeg) ((X ^ N - 1) ^ (d + 1))
+      (by simpa [degree_eq_natDegree hQ0] using hdeg) ((X ^ N - 1) ^ m)
     simpa [hdeg] using h
   · -- Now every polynomial that annihilates `f` is a multiple of `X`.
     refine iff_of_false (fun h ↦ ?_) fun h ↦ hdeg h.1
@@ -87,7 +87,7 @@ theorem _root_.IsCoprime.fwdDiff_iter_eq_zero_iff_dvd {R : Type*} [CommRing R] [
       rintro rfl
       simp [bot_lt_iff_ne_bot, hQ0] at hdeg
     have hle : Q.natDegree ≤ P.natDegree := natDegree_le_natDegree (not_lt.1 hdeg)
-    have hX := (hPQ.aeval_funLeft_succ_tail_eq_zero_iff hP hf 0 ((X ^ N - 1) ^ (d + 1))).1
+    have hX := (hPQ.aeval_funLeft_succ_tail_eq_zero_iff hP hf 0 ((X ^ N - 1) ^ m)).1
       (by simpa using h)
     have h0 := X_dvd_iff.1 ((dvd_pow_self X (by omega)).trans (dvd_of_mul_right_dvd hX))
     simp [coeff_zero_eq_eval_zero, NeZero.ne N] at h0
@@ -102,7 +102,7 @@ theorem _root_.IsCoprime.exists_quasipolynomial_iff_dvd_of_isUnit {R : Type*} [C
       P.degree < Q.degree ∧ Q ∣ (1 - X ^ N) ^ (d + 1) := by
   have : NeZero N := ⟨fun h ↦ hN.ne_zero (by simp [h])⟩
   rw [exists_quasipolynomial_natCast_iff_fwdDiff_of_isUnit f d hN hd,
-    hPQ.fwdDiff_iter_eq_zero_iff_dvd hf d]
+    hPQ.fwdDiff_iter_eq_zero_iff_dvd hf (d + 1)]
 
 /-- **Quasipolynomials and the reduced denominator**: let `(∑ f(n) Xⁿ) * Q = P` with `P` and `Q`
 coprime, over an integral domain that is a `ℚ`-algebra. Then `f` is, at every `n ≥ 0`, a
@@ -125,19 +125,15 @@ theorem leastQuasiperiod_dvd_iff {R : Type*} [CommRing R] [IsDomain R] [CharZero
     (hf : PowerSeries.mk (fun n : ℕ ↦ g n) * (Q : PowerSeries R) = P) {N : ℕ} :
     leastQuasiperiod g ∣ N ↔ Q ∣ (1 - X ^ N) ^ Q.natDegree := by
   have hQ := hPQ.isUnit_coeff_zero_of_mul_coe_eq hf
-  -- A quasiperiod `M ≠ 0` of `g` gives constituents of bounded degree.
   have key {M : ℕ} (hM : M ≠ 0) (h : g ∈ quasipolynomials R M) :
-      P.degree < Q.degree ∧ ∃ d, Q ∣ (1 - X ^ M) ^ (d + 1) := by
+      P.degree < Q.degree ∧ ∃ m : ℕ, Q ∣ (1 - X ^ M) ^ m := by
     have : NeZero M := ⟨hM⟩
-    obtain ⟨c, hc⟩ := mem_quasipolynomials_iff.1 h
-    let d := Finset.univ.sup fun a ↦ (c a).natDegree
-    have hz := fwdDiff_iter_eval_constituent_eq_zero (c := c) (m := d + 1) fun a ↦
-      Nat.lt_succ_iff.2 (Finset.le_sup (f := fun a ↦ (c a).natDegree) (Finset.mem_univ a))
-    have h := (hPQ.fwdDiff_iter_eq_zero_iff_dvd (N := M) hf d).1 (by
+    obtain ⟨m, hm⟩ := mem_fwdDiffNilpotentSubring.1
+      (mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials h)
+    have h := (hPQ.fwdDiff_iter_eq_zero_iff_dvd (N := M) hf m).1 (by
       funext n
-      simpa [hc, hz] using
-        fwdDiff_iter_comp_natCast (fun n : ℤ ↦ (c n).eval (n : R)) M (d + 1) n)
-    exact ⟨h.1, _, h.2⟩
+      simp only [fwdDiff_iter_comp_natCast, hm, Pi.zero_apply])
+    exact ⟨h.1, m, h.2⟩
   obtain rfl | hN := eq_or_ne N 0
   · obtain h | h := eq_or_ne Q.natDegree 0
     · refine iff_of_true (dvd_zero _) ?_
@@ -147,27 +143,12 @@ theorem leastQuasiperiod_dvd_iff {R : Type*} [CommRing R] [IsDomain R] [CharZero
   have : NeZero N := ⟨hN⟩
   rw [← mem_quasipolynomials_iff_leastQuasiperiod_dvd]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨-, d, hd⟩ := key hN h
+  · obtain ⟨-, m, hd⟩ := key hN h
     refine dvd_pow_natDegree_of_dvd_pow ?_ hd
     rw [← neg_sub, neg_pow, ((isUnit_one.neg).pow _).dvd_mul_left] at hd
     exact (((monic_X_pow_sub_C 1 hN).pow _).isUnit_leadingCoeff_of_dvd (by simpa using hd))
   · obtain ⟨M, hM, hgM⟩ := isQuasipolynomial_iff.1 hg
-    have hz := (hPQ.fwdDiff_iter_eq_zero_iff_dvd (N := N) hf Q.natDegree).2
-      ⟨(key hM hgM).1, h.trans (pow_dvd_pow _ (Nat.le_succ _))⟩
-    -- Interpolate over the fraction field, then descend periodicity of the given constituents.
-    let φ := algebraMap R (FractionRing R)
-    obtain ⟨c, -, hc⟩ := (exists_quasipolynomial_natCast_iff_fwdDiff
-      (fun n : ℕ ↦ φ (g n)) N Q.natDegree).2 (by
-        funext n
-        simpa [fwdDiff_iter_eq_sum_shift] using congrArg φ (congrFun hz n))
-    have : NeZero M := ⟨hM⟩
-    obtain ⟨b, hb⟩ := mem_quasipolynomials_iff.1 hgM
-    have he := quasipolynomials.constituent_apply_eq_of_eventually
-      (c := fun a ↦ (b a).map φ) (d := c) (.of_forall fun n ↦ by
-        simpa [eval_natCast_map, hb] using hc n)
-    refine mem_quasipolynomials_iff_exists_periodic.2 ⟨fun n ↦ b n, fun n ↦ ?_, hb⟩
-    apply Polynomial.map_injective φ (IsFractionRing.injective R (FractionRing R))
-    rw [he, he]
-    simp
+    exact hg.mem_quasipolynomials_of_fwdDiff_iter_eq_zero
+      ((hPQ.fwdDiff_iter_eq_zero_iff_dvd (N := N) hf Q.natDegree).2 ⟨(key hM hgM).1, h⟩)
 
 end TauCeti
