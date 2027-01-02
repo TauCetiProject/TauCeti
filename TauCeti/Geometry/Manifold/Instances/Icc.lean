@@ -33,8 +33,9 @@ on each half of the interval it gives the time maps
 which glue two `C^n` maps on `M × [0, 1]` agreeing at the seam into a `C^n` map
 (`ContMDiff.glue_collaredHalves`). Convex combinations of smooth interval-valued maps are smooth
 (`ContMDiff.convexComb`). The inclusion `[a, b] → ℝ` is the bundled `C^n` map
-`ContMDiffMap.subtypeValIcc`, and the map `(x, t) ↦ (t, x)` from `M × [a, b]` to `ℝ × M` is
-`C^n` (`TauCeti.contMDiff_subtypeVal_snd_prodMk_fst`). These support reversal, rescaling,
+`ContMDiffMap.subtypeValIcc`, so `C^n` maps of the line restrict to `C^n` maps of the interval
+(`ContDiff.contMDiff_comp_subtypeVal_Icc`), and the map `(x, t) ↦ (t, x)` from `M × [a, b]` to
+`ℝ × M` is `C^n` (`TauCeti.contMDiff_subtypeVal_snd_prodMk_fst`). These support reversal, rescaling,
 straight-line homotopies and stationary-time concatenation of smooth isotopies.
 
 The constructions reuse Mathlib’s interval immersion and `Real.smoothTransition`.
@@ -135,6 +136,12 @@ theorem coe_subtypeValIcc {a b : ℝ} [Fact (a < b)] :
   (rfl)
 
 end ContMDiffMap
+
+/-- The restriction of a `C^n` map of the real line to a closed interval is `C^n`. -/
+theorem ContDiff.contMDiff_comp_subtypeVal_Icc {a b : ℝ} [Fact (a < b)] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F} (hf : ContDiff ℝ n f) :
+    ContMDiff (𝓡∂ 1) 𝓘(ℝ, F) n fun t : Set.Icc a b ↦ f t :=
+  hf.contMDiff.comp contMDiff_subtypeVal_Icc
 
 namespace TauCeti
 
@@ -303,6 +310,18 @@ theorem collaredSecondHalf_one (hn : n ≤ ∞) : collaredSecondHalf hn 1 = 1 :=
 section Eventually
 
 open Filter Topology
+
+/-- The collared smooth transition map is `0` on a neighborhood of `0`. -/
+theorem collaredSmoothTransitionMap_eventually_eq_zero (hn : n ≤ ∞) :
+    ∀ᶠ t in 𝓝 (0 : unitInterval), collaredSmoothTransitionMap hn t = 0 :=
+  (continuous_subtypeVal.tendsto' 0 0 rfl |>.eventually (eventually_le_nhds
+    (by norm_num : (0 : ℝ) < 1 / 4))).mono fun _ ↦ collaredSmoothTransitionUnit_eq_zero_of_le
+
+/-- The collared smooth transition map is `1` on a neighborhood of `1`. -/
+theorem collaredSmoothTransitionMap_eventually_eq_one (hn : n ≤ ∞) :
+    ∀ᶠ t in 𝓝 (1 : unitInterval), collaredSmoothTransitionMap hn t = 1 :=
+  (continuous_subtypeVal.tendsto' 1 1 rfl |>.eventually (eventually_ge_nhds
+    (by norm_num : (3 / 4 : ℝ) < 1))).mono fun _ ↦ collaredSmoothTransitionUnit_eq_one_of_ge
 
 /-- The first half time map is `0` on a neighborhood of `0`. -/
 theorem collaredFirstHalf_eventually_eq_zero (hn : n ≤ ∞) :

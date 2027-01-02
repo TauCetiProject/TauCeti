@@ -23,11 +23,13 @@ reversal `σ` fixes it) a simp lemma.
   nor `1`.
 * `unitInterval.half_mem_Ioo`: `unitInterval.half` lies strictly between `0` and `1`.
 * `unitInterval.toNNReal_half`: the value of `unitInterval.half` in `ℝ≥0`.
+* `unitInterval.eventually_lt_half` and `unitInterval.eventually_half_lt`: points near `0` lie below
+  `1 / 2`, and points near `1` lie above it.
 -/
 
 public section
 
-open scoped unitInterval NNReal
+open scoped unitInterval NNReal Topology
 
 namespace unitInterval
 
@@ -50,5 +52,13 @@ theorem toNNReal_half : toNNReal half = 2⁻¹ := by
   simp
 
 attribute [simp] symm_half
+
+/-- The points of the unit interval near `0` lie below `1 / 2`. -/
+theorem eventually_lt_half : ∀ᶠ t : I in 𝓝 0, (t : ℝ) < 1 / 2 :=
+  continuous_subtypeVal.continuousAt.eventually_lt_const (by norm_num)
+
+/-- The points of the unit interval near `1` lie above `1 / 2`. -/
+theorem eventually_half_lt : ∀ᶠ t : I in 𝓝 1, 1 / 2 < (t : ℝ) :=
+  continuous_subtypeVal.continuousAt.eventually_const_lt (by norm_num)
 
 end unitInterval
