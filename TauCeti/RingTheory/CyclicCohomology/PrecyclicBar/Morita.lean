@@ -14,9 +14,9 @@ import TauCeti.RingTheory.TwoSidedIdeal.Span
 # Morita invariance of Hochschild and cyclic homology
 
 Let `A` and `B` be algebras over a commutative ring `R`. This file proves that if `A` and `B` are
-Morita equivalent, then a morphism of precyclic modules between their cyclic bar constructions
-induces a quasi-isomorphism of mixed cones. So Hochschild, cyclic, negative cyclic and periodic
-cyclic homology agree.
+Morita equivalent, then there is a morphism of precyclic modules between their cyclic bar
+constructions which induces a quasi-isomorphism of mixed cones. So Hochschild, cyclic, negative
+cyclic and periodic cyclic homology agree.
 
 The main tool concerns two homomorphisms `f` and `g` of nonunital algebras from `A` to matrix
 algebras over `B`, of possibly different sizes, with `f a = u (g a) v` for rectangular matrices `u`
@@ -174,25 +174,6 @@ section Corner
 variable (R : Type u) [CommRing R] {A : Type v} [Ring A] [Algebra R A] {e : A}
   (he : IsIdempotentElem e)
 
-/-- For `1 = ∑ xᵢ e yᵢ`, the homomorphism `a ↦ (e yᵢ a xⱼ e)ᵢⱼ` from `A` to matrices over the corner
-`eAe`. -/
-private def cornerMatrixHom {n : ℕ} (x y : Fin n → A) (h : ∑ i, x i * e * y i = 1) :
-    A →ₙₐ[R] Matrix (Fin n) (Fin n) he.Corner where
-  toFun a := .of fun i j ↦ he.compress (y i * a * x j)
-  map_smul' r a := by ext; simp
-  map_zero' := by ext; simp
-  map_add' a b := by ext; simp [mul_add, add_mul]
-  map_mul' a b := by
-    ext i k
-    have key : y i * (a * b) * x k = ∑ j, y i * a * x j * e * (y j * b * x k) := by
-      calc _ = y i * a * (∑ j, x j * e * y j) * b * x k := by rw [h, mul_one]; simp only [mul_assoc]
-        _ = _ := by simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
-    refine Subtype.ext ?_
-    simp only [Matrix.of_apply, Matrix.mul_apply, IsIdempotentElem.Corner.val_sum,
-      IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress, key, Finset.mul_sum,
-      Finset.sum_mul]
-    exact Finset.sum_congr rfl fun j _ ↦ by simp only [mul_assoc, he.mul_self_mul]
-
 /-- **The corner of a full idempotent has the same mixed cone.** If `e` generates `A` as a two-sided
 ideal, the inclusion of the corner `eAe` in `A` induces a quasi-isomorphism of mixed cones, although
 it does not preserve units in general. -/
@@ -203,25 +184,20 @@ theorem quasiIso_mixedConeMap_precyclicBarMap_cornerSubtype
   have := MorphismProperty.HasLocalization.standard (MixedComplex.quasiIso (ModuleCat.{max u v} R))
   obtain ⟨n, x, y, h⟩ := TwoSidedIdeal.mem_span_singleton_iff_exists_sum.1
     (hfull ▸ TwoSidedIdeal.mem_top A : (1 : A) ∈ _)
-  let ρ := precyclicBarMap (cornerMatrixHom R he x y h) ≫ precyclicBarMatrixTrace R he.Corner _
+  let ρ := precyclicBarMap (he.fullCornerMatrixHom R h) ≫ precyclicBarMatrixTrace R he.Corner _
   rw [← MixedComplex.DerivedCategory.isIso_Q_map_iff]
   refine ⟨(MixedComplex.DerivedCategory.Q _).map (PrecyclicObject.mixedConeMap ρ), ?_, ?_⟩
   · rw [← Functor.map_comp, ← PrecyclicObject.mixedConeMap_comp, ← precyclicBarMap_comp_assoc]
     refine Q_map_mixedConeMap_precyclicBarMatrixTrace_eq_id _ (fun i ↦ he.compress (y i))
-      (fun i ↦ he.compress (x i)) (fun a i j ↦ Subtype.ext ?_) (Subtype.ext ?_)
-    · have h₁ (z : A) : e * (a.val * z) = a.val * z := by rw [← mul_assoc, he.mul_corner_val]
-      have h₂ (z : A) : a.val * (e * z) = a.val * z := by rw [← mul_assoc, he.corner_val_mul]
-      simp [cornerMatrixHom, mul_assoc, h₁, h₂]
-    · have key := congr(e * $h * e)
-      simp only [Finset.mul_sum, Finset.sum_mul, mul_one, he.eq] at key
-      simpa only [IsIdempotentElem.Corner.val_sum, IsIdempotentElem.Corner.val_mul,
-        IsIdempotentElem.val_compress, IsIdempotentElem.Corner.val_one, mul_assoc,
-        he.mul_self_mul] using key
+      (fun i ↦ he.compress (x i)) (fun a i j ↦ ?_) (he.sum_compress_mul_compress h)
+    rw [NonUnitalAlgHom.comp_apply, he.cornerSubtype_apply R,
+      he.fullCornerMatrixHom_val_apply_apply]
   · rw [← Functor.map_comp, ← PrecyclicObject.mixedConeMap_comp, Category.assoc,
       ← precyclicBarMap_mapMatrix_comp_precyclicBarMatrixTrace, ← precyclicBarMap_comp_assoc]
     refine Q_map_mixedConeMap_precyclicBarMatrixTrace_eq_id _ (fun i ↦ e * y i) (fun i ↦ x i * e)
       (fun a i j ↦ ?_) ?_
-    · simp [cornerMatrixHom, mul_assoc]
+    · rw [NonUnitalAlgHom.comp_apply, NonUnitalAlgHom.mapMatrix_apply, Matrix.map_apply,
+        he.cornerSubtype_apply R, he.val_fullCornerMatrixHom_apply_apply]
     · simpa only [mul_assoc, he.mul_self_mul] using h
 
 end Corner
@@ -234,28 +210,34 @@ open TauCeti
 
 variable {R : Type u} [CommRing R] {A B : Type v} [Ring A] [Algebra R A] [Ring B] [Algebra R B]
 
-/-- **Morita invariance of the mixed cone.** If the algebras `A` and `B` are Morita equivalent, a
-morphism from the precyclic bar construction of `A` to that of `B` induces a quasi-isomorphism of
-mixed cones. -/
+/-- **Morita invariance of the mixed cone.** If the algebras `A` and `B` are Morita equivalent,
+there is a morphism from the precyclic bar construction of `A` to that of `B` which induces a
+quasi-isomorphism of mixed cones. The proof takes an isomorphism of `A` with a full corner of a
+matrix algebra over `B`, followed by the inclusion of the corner and the generalized trace. -/
 theorem exists_quasiIso_mixedConeMap (h : IsMoritaEquivalent R A B) :
     ∃ f : precyclicBar R A ⟶ precyclicBar R B,
       MixedComplex.quasiIso (ModuleCat.{max u v} R) (PrecyclicObject.mixedConeMap f) := by
   obtain ⟨n, hn, e, he, hfull, ⟨φ⟩⟩ := (h.symm R).exists_matrix_corner
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   have hcomp {C D : Type v} [Ring C] [Algebra R C] [Ring D] [Algebra R D] (ψ : C ≃ₐ[R] D) :
-      precyclicBarMap ψ.toNonUnitalAlgHom ≫ precyclicBarMap ψ.symm.toNonUnitalAlgHom = 𝟙 _ := by
-    rw [← precyclicBarMap_comp, ← precyclicBarMap_id]
-    exact congrArg _ (NonUnitalAlgHom.ext fun x ↦ by simp)
-  have hφ : IsIso (precyclicBarMap φ.toNonUnitalAlgHom) :=
-    ⟨precyclicBarMap φ.symm.toNonUnitalAlgHom, hcomp φ, hcomp φ.symm⟩
-  have hφ' : QuasiIso (PrecyclicObject.mixedConeMap (precyclicBarMap φ.toNonUnitalAlgHom)).hom :=
-    have := ((PrecyclicObject.mixedConeFunctor _ ⋙ MixedComplex.forget _).map_isIso
-      (precyclicBarMap φ.toNonUnitalAlgHom))
-    inferInstanceAs (QuasiIso ((PrecyclicObject.mixedConeFunctor _ ⋙ MixedComplex.forget _).map _))
+      PrecyclicObject.mixedConeMap (precyclicBarMap ψ.toNonUnitalAlgHom) ≫
+        PrecyclicObject.mixedConeMap (precyclicBarMap ψ.symm.toNonUnitalAlgHom) = 𝟙 _ := by
+    have hψ : (ψ.symm.toNonUnitalAlgHom).comp ψ.toNonUnitalAlgHom = NonUnitalAlgHom.id R C :=
+      NonUnitalAlgHom.ext fun x ↦ by simp
+    rw [← PrecyclicObject.mixedConeMap_comp, ← precyclicBarMap_comp, hψ, precyclicBarMap_id,
+      PrecyclicObject.mixedConeMap_id]
+  have hφ : IsIso (PrecyclicObject.mixedConeMap (precyclicBarMap φ.toNonUnitalAlgHom)) :=
+    ⟨PrecyclicObject.mixedConeMap (precyclicBarMap φ.symm.toNonUnitalAlgHom), hcomp φ,
+      by simpa only [AlgEquiv.symm_symm] using hcomp φ.symm⟩
+  have hφ' : MixedComplex.quasiIso (ModuleCat.{max u v} R)
+      (PrecyclicObject.mixedConeMap (precyclicBarMap φ.toNonUnitalAlgHom)) := by
+    have := MorphismProperty.HasLocalization.standard (MixedComplex.quasiIso (ModuleCat R))
+    rw [← MixedComplex.DerivedCategory.isIso_Q_map_iff]
+    infer_instance
   refine ⟨precyclicBarMap φ.toNonUnitalAlgHom ≫ precyclicBarMap (he.cornerSubtype R) ≫
     precyclicBarMatrixTrace R B (Fin n), ?_⟩
   rw [PrecyclicObject.mixedConeMap_comp, PrecyclicObject.mixedConeMap_comp]
-  exact (MixedComplex.quasiIso _).comp_mem _ _ ((MixedComplex.mem_quasiIso_iff _).2 hφ')
+  exact (MixedComplex.quasiIso _).comp_mem _ _ hφ'
     ((MixedComplex.quasiIso _).comp_mem _ _
       (quasiIso_mixedConeMap_precyclicBarMap_cornerSubtype R he hfull)
       (quasiIso_mixedConeMap_precyclicBarMatrixTrace R B (Fin n)))

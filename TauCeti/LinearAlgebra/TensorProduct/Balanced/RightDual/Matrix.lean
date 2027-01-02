@@ -120,7 +120,7 @@ end MatrixHom
 
 section Tensor
 
-variable (R : Type*) {A S T V W ι κ : Type*} [CommRing R] [Semiring A] [Algebra R A] [Ring S]
+variable (R : Type*) {A S T V W ι κ : Type*} [CommRing R] [Semiring A] [Algebra R A] [Semiring S]
   [Algebra R S] [Ring T] [Algebra R T] [AddCommGroup V] [Module R V] [Module A V] [Module Sᵐᵒᵖ V]
   [SMulCommClass A Sᵐᵒᵖ V] [IsScalarTower R A V] [IsScalarTower R Sᵐᵒᵖ V] [AddCommGroup W]
   [Module R W] [Module S W] [Module Tᵐᵒᵖ W] [SMulCommClass S Tᵐᵒᵖ W] [IsScalarTower R S W]

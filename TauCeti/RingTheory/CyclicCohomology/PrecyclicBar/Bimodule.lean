@@ -112,16 +112,20 @@ theorem bimoduleMixedConeMap_eq (v : ι → X) (f : ι → BimoduleRightDual B X
     (h : ∀ x, ∑ i, op (f i x) • v i = x) :
     bimoduleMixedConeMap.{w} R A B X =
       (MixedComplex.DerivedCategory.Q.{w} _).map (PrecyclicObject.mixedConeMap
-        (precyclicBarMap (matrixHom R A v f h) ≫ precyclicBarMatrixTrace R B ι)) :=
-  Q_map_matrixHom_eq (.refl _ X) (fun _ _ ↦ rfl) _ _ _ v f h
+        (precyclicBarMap (matrixHom R A v f h) ≫ precyclicBarMatrixTrace R B ι)) := by
+  rw [bimoduleMixedConeMap]
+  exact Q_map_matrixHom_eq (.refl _ X) (fun _ _ ↦ by simp) _ _ _ v f h
 
 /-- **Isomorphic bimodules induce the same morphism.** -/
 theorem bimoduleMixedConeMap_congr {Y : Type*} [AddCommGroup Y] [Module R Y] [Module A Y]
     [Module Bᵐᵒᵖ Y] [SMulCommClass A Bᵐᵒᵖ Y] [IsScalarTower R A Y] [IsScalarTower R Bᵐᵒᵖ Y]
     [Module.Finite Bᵐᵒᵖ Y] [Module.Projective Bᵐᵒᵖ Y]
     (e : X ≃ₗ[Bᵐᵒᵖ] Y) (he : ∀ (a : A) x, e (a • x) = a • e x) :
-    bimoduleMixedConeMap.{w} R A B X = bimoduleMixedConeMap.{w} R A B Y :=
-  Q_map_matrixHom_eq e he _ _ _ _ _ _
+    bimoduleMixedConeMap.{w} R A B X = bimoduleMixedConeMap.{w} R A B Y := by
+  obtain ⟨m, v, f, h⟩ := exists_sum_op_dual_smul_eq (S := B) (V := X)
+  obtain ⟨n, w, g, h'⟩ := exists_sum_op_dual_smul_eq (S := B) (V := Y)
+  rw [bimoduleMixedConeMap_eq v f h, bimoduleMixedConeMap_eq w g h']
+  exact Q_map_matrixHom_eq e he v f h w g h'
 
 end Basic
 
@@ -147,9 +151,10 @@ variable (R A) in
 /-- **The identity bimodule** `A` induces the identity. -/
 @[simp]
 theorem bimoduleMixedConeMap_self : bimoduleMixedConeMap.{w} R A A A = 𝟙 _ := by
-  rw [bimoduleMixedConeMap_of_algHom (.id R A) fun _ _ ↦ rfl]
-  exact (congrArg _ ((congrArg _ precyclicBarMap_id).trans PrecyclicObject.mixedConeMap_id)).trans
-    (CategoryTheory.Functor.map_id _ _)
+  have h : ((AlgHom.id R A : A →ₐ[R] A) : A →ₙₐ[R] A) = NonUnitalAlgHom.id R A :=
+    NonUnitalAlgHom.ext fun _ ↦ by simp
+  rw [bimoduleMixedConeMap_of_algHom (.id R A) fun _ _ ↦ by simp, h, precyclicBarMap_id,
+    PrecyclicObject.mixedConeMap_id, CategoryTheory.Functor.map_id]
 
 variable (R B) in
 /-- **The bimodule of column vectors** `B^ι`, on which matrices over `B` act from the left, induces
