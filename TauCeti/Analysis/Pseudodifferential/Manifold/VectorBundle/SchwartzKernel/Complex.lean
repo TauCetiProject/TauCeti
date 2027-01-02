@@ -54,11 +54,12 @@ and, when `M` has positive dimension,
 
 ## Main declarations
 
-* `TauCeti.BundleTest.sectionPseudodifferentialComplexCLM`: the complex-linear action of `P` on
-  bundle tests.
 * `TauCeti.BundleTest.sectionPseudodifferentialKernelDistributionComplex`: the kernel `K_P`, with
   its values `sectionPseudodifferentialKernelDistributionComplex_dualDensityProdComplex` on
-  products, which determine it (`eq_sectionPseudodifferentialKernelDistributionComplex_iff`).
+  products, which determine it (`eq_sectionPseudodifferentialKernelDistributionComplex_iff`). It is
+  linear in `P` (`sectionPseudodifferentialKernelDistributionComplex_add`,
+  `sectionPseudodifferentialKernelDistributionComplex_sub`,
+  `sectionPseudodifferentialKernelDistributionComplex_smul`).
 * `TauCeti.BundleTest.sectionPseudodifferentialKernelDistributionComplex_smul_comp_smul`: the kernel
   of `f P g` is `K_P` multiplied by `(x, y) ↦ f x * g y`.
 * `TauCeti.BundleTest.dsupport_sectionPseudodifferentialKernelDistributionComplex`: the complex
@@ -121,96 +122,6 @@ local notation "PKC" => ProjectiveTensor ℂ W (DensityBundle.ComplexDualModel V
 -- The smooth sections of `F ⊠ Hom_ℂ(E, ℂ ⊗ |Λ|)`, the coefficient bundle of the Schwartz kernels of
 -- complex-linear operators from sections of `E` to sections of `F`.
 local notation "KernelSection" => Cₛ^∞⟮I₀₂; PKC, DensityBundle.KernelCoeffComplex I₀ F E⟯
-
-namespace BundleTest
-
-/-! ### The complex-linear action on bundle tests -/
-
-variable (P) in
-/-- **The complex-linear action on bundle tests** of a classical pseudodifferential operator
-`P : Γ(E) → Γ(F)` between complex bundles: the action
-`TauCeti.BundleTest.sectionPseudodifferentialCLM`, as a continuous complex-linear map. -/
-def sectionPseudodifferentialComplexCLM (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
-    BundleTest I₀ V E →L[ℂ] BundleTest I₀ W F where
-  toFun := sectionPseudodifferentialCLM P hP
-  map_add' := map_add _
-  map_smul' := sectionPseudodifferentialCLM_smul hP
-  cont := (sectionPseudodifferentialCLM P hP).continuous
-
-/-- The underlying real-linear map of the complex-linear action on bundle tests. -/
-@[simp]
-theorem restrictScalars_sectionPseudodifferentialComplexCLM
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
-    (sectionPseudodifferentialComplexCLM P hP).restrictScalars ℝ =
-      sectionPseudodifferentialCLM P hP :=
-  (rfl)
-
-/-- The complex-linear action of `P` on a bundle test is the action of `P` on its underlying
-section. -/
-@[simp]
-theorem sectionPseudodifferentialComplexCLM_apply
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (s : BundleTest I₀ V E) (x : M) :
-    sectionPseudodifferentialComplexCLM P hP s x =
-      P ((ofCompactlySupported I₀ V E).symm s).val x :=
-  sectionPseudodifferentialCLM_apply hP s x
-
-/-- The complex-linear action on bundle tests is additive in the operator, at any orders. -/
-theorem sectionPseudodifferentialComplexCLM_add {m' m'' : ℝ}
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
-    (hPQ : P + Q ∈ sectionClassicalPseudodifferentialOperators m'') :
-    sectionPseudodifferentialComplexCLM (P + Q) hPQ =
-      sectionPseudodifferentialComplexCLM P hP + sectionPseudodifferentialComplexCLM Q hQ := by
-  ext
-  simp
-
-/-- The complex-linear action on bundle tests is complex-homogeneous in the operator, at any
-orders. -/
-theorem sectionPseudodifferentialComplexCLM_smul (c : ℂ) {m' : ℝ}
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hcP : c • P ∈ sectionClassicalPseudodifferentialOperators m') :
-    sectionPseudodifferentialComplexCLM (c • P) hcP =
-      c • sectionPseudodifferentialComplexCLM P hP := by
-  ext
-  simp
-
-/-- The zero operator acts on bundle tests as zero. -/
-@[simp]
-theorem sectionPseudodifferentialComplexCLM_zero
-    (h : (0 : Cₛ^∞⟮I₀; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I₀; W, F⟯) ∈
-      sectionClassicalPseudodifferentialOperators m := zero_mem _) :
-    sectionPseudodifferentialComplexCLM 0 h = 0 := by
-  ext
-  simp
-
-/-- The complex-linear action on bundle tests of a composite is the composite of the actions. -/
-theorem sectionPseudodifferentialComplexCLM_comp {U : Type*} [NormedAddCommGroup U]
-    [NormedSpace ℂ U] {G : M → Type*} [TopologicalSpace (TotalSpace U G)] [∀ x, AddCommGroup (G x)]
-    [∀ x, Module ℝ (G x)] [∀ x, Module ℂ (G x)] [∀ x, IsScalarTower ℝ ℂ (G x)]
-    [∀ x, TopologicalSpace (G x)] [FiberBundle U G] [VectorBundle ℝ U G] [VectorBundle ℂ U G]
-    [ContMDiffVectorBundle ∞ U G I₀] [FiniteDimensional ℂ U] {m' : ℝ}
-    {R : Cₛ^∞⟮I₀; W, F⟯ →ₗ[ℂ] Cₛ^∞⟮I₀; U, G⟯}
-    (hR : R ∈ sectionClassicalPseudodifferentialOperators m')
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hRP : R ∘ₗ P ∈ sectionClassicalPseudodifferentialOperators (m' + m) :=
-      comp_mem_sectionClassicalPseudodifferentialOperators (P := P) (R := R) hR hP) :
-    sectionPseudodifferentialComplexCLM (R ∘ₗ P) hRP =
-      (sectionPseudodifferentialComplexCLM R hR).comp (sectionPseudodifferentialComplexCLM P hP) :=
-  -- Both sides have the same underlying functions as in the real-linear statement.
-  ContinuousLinearMap.ext fun s ↦ DFunLike.congr_fun (sectionPseudodifferentialCLM_comp hR hP hRP) s
-
-/-- The identity acts on bundle tests as the identity. -/
-@[simp]
-theorem sectionPseudodifferentialComplexCLM_id
-    (h : (LinearMap.id : Cₛ^∞⟮I₀; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I₀; V, E⟯) ∈
-      sectionClassicalPseudodifferentialOperators 0 :=
-        id_mem_sectionClassicalPseudodifferentialOperators) :
-    sectionPseudodifferentialComplexCLM LinearMap.id h =
-      ContinuousLinearMap.id ℂ (BundleTest I₀ V E) := by
-  ext
-  simp
-
-end BundleTest
 
 variable [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
   [∀ x, ContinuousSMul ℂ (E x)] [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)]
@@ -301,6 +212,19 @@ theorem sectionPseudodifferentialKernelDistributionComplex_add {m' m'' : ℝ}
     sectionPseudodifferentialComplexCLM_add hP hQ hPQ,
     ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_add]
 
+/-- The complex kernel of a difference of operators is the difference of their kernels, at any
+orders. -/
+theorem sectionPseudodifferentialKernelDistributionComplex_sub {m' m'' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPQ : P - Q ∈ sectionClassicalPseudodifferentialOperators m'') :
+    sectionPseudodifferentialKernelDistributionComplex hPQ =
+      sectionPseudodifferentialKernelDistributionComplex hP -
+        sectionPseudodifferentialKernelDistributionComplex hQ := by
+  simp only [sectionPseudodifferentialKernelDistributionComplex,
+    sectionPseudodifferentialComplexCLM_sub hP hQ hPQ,
+    ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_sub]
+
 /-- **The complex kernel is complex-homogeneous in the operator**, at any orders: the kernel of
 `c P` is `c K_P`, for the multiplication of distributional sections of a complex bundle by complex
 numbers (`TauCeti.BundleDistribution.constSMulCLM`). -/
@@ -322,12 +246,11 @@ theorem sectionPseudodifferentialKernelDistributionComplex_zero
   rw [sectionPseudodifferentialKernelDistributionComplex, sectionPseudodifferentialComplexCLM_zero,
     ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_zero]
 
-/-- **The complex kernel of the identity** is the delta section along the diagonal: on `φ ⊗ s` it is
-the pairing `∫ φ (s)` of `φ` with the values of `s` on the diagonal. -/
+/-- **The complex kernel of the identity**, at any order, is the delta section along the diagonal:
+on `φ ⊗ s` it is the pairing `∫ φ (s)` of `φ` with the values of `s` on the diagonal. -/
 theorem sectionPseudodifferentialKernelDistributionComplex_id_dualDensityProdComplex
     (h : (LinearMap.id : Cₛ^∞⟮I₀; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I₀; V, E⟯) ∈
-      sectionClassicalPseudodifferentialOperators 0 :=
-        id_mem_sectionClassicalPseudodifferentialOperators)
+      sectionClassicalPseudodifferentialOperators m)
     (φ : DualDensityTest I₀ M V E) (s : BundleTest I₀ V E) :
     sectionPseudodifferentialKernelDistributionComplex h (φ.dualDensityProdComplex s) =
       ofSection I₀ V (⇑s) φ := by

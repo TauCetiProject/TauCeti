@@ -42,7 +42,10 @@ the same value when `A` is complex-linear.
 
 * `TauCeti.BundleDistribution.realKernelCLM`: the real kernel of a complex kernel, a distributional
   section of `V ⊠ Hom_ℝ(W, |Λ|_N)` with the same operator. The two kernels are obtained from each
-  other by smooth bundle maps (`TauCeti.BundleDistribution.realKernelCLM_eq_smul_mapCLM`,
+  other by comparison maps of tests
+  (`TauCeti.BundleDistribution.realKernelCLM_eq_smul_precompCompactConvergenceCLM`,
+  `TauCeti.BundleDistribution.eq_smul_precompCompactConvergenceCLM_realKernelCLM`), which are
+  actions of smooth bundle maps (`TauCeti.BundleDistribution.realKernelCLM_eq_smul_mapCLM`,
   `TauCeti.BundleDistribution.eq_smul_mapCLM_realKernelCLM`).
 * `TauCeti.BundleDistribution.sectionKernelOperatorComplex`: the operator with a given kernel. It is
   complex-linear (`TauCeti.BundleDistribution.sectionKernelOperatorComplex_apply_smul`) and depends
@@ -57,6 +60,7 @@ the same value when `A` is complex-linear.
 * `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex`: the kernel of a continuous
   complex-linear map between bundle tests. It depends complex-linearly on the map
   (`ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_add`,
+  `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_sub`,
   `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_smul`).
 
 ## References
@@ -130,6 +134,27 @@ theorem realKernelCLM_dualDensityProd (K : BundleDistribution (I.prod J) (M × N
     realKernelCLM I J F V G W K (φ.dualDensityProd t) = K (φ.dualDensityProdComplex t) := by
   rw [realKernelCLM_apply, dualDensityProdComplex_eq_smul, map_smul, smul_eq_mul]
 
+omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
+/-- The real kernel of `K` is twice `K` composed with the comparison map of tests
+`TauCeti.BundleTest.toKernelCoeffComplexCLM`. -/
+theorem realKernelCLM_eq_smul_precompCompactConvergenceCLM
+    (K : BundleDistribution (I.prod J) (M × N) PKC KerC) :
+    realKernelCLM I J F V G W K =
+      (2 : ℝ) • (toKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ K :=
+  (rfl)
+
+omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
+/-- A complex kernel is half its real kernel composed with the comparison map of tests
+`TauCeti.BundleTest.ofKernelCoeffComplexCLM`. -/
+theorem eq_smul_precompCompactConvergenceCLM_realKernelCLM
+    (K : BundleDistribution (I.prod J) (M × N) PKC KerC) :
+    K = (2⁻¹ : ℝ) • (ofKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ
+      (realKernelCLM I J F V G W K) := by
+  ext τ
+  rw [_root_.smul_apply, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
+    realKernelCLM_apply, toKernelCoeffComplexCLM_ofKernelCoeffComplexCLM, smul_eq_mul,
+    inv_mul_cancel_left₀ two_ne_zero]
+
 section BundleMap
 
 variable [I.Boundaryless] [T2Space M] [J.Boundaryless] [T2Space N] [LindelofSpace (M × N)]
@@ -142,9 +167,10 @@ theorem realKernelCLM_eq_smul_mapCLM (K : BundleDistribution (I.prod J) (M × N)
       (2 : ℝ) • mapCLM (I := I.prod J) (F := PKC) (V := KerC) (G := PK) (W := KerB)
         (A := kernelCoeffOfComplexCLM J V W)
         ((contMDiff_hom_bundle_iff _).2 contMDiff_kernelCoeffOfComplexCLM) K := by
+  rw [realKernelCLM_eq_smul_precompCompactConvergenceCLM, toKernelCoeffComplexCLM_eq_precompCLM]
+  congr 1
   ext τ
-  rw [realKernelCLM_apply, _root_.smul_apply, mapCLM_apply, toKernelCoeffComplexCLM_eq_precompCLM,
-    smul_eq_mul]
+  rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, mapCLM_apply]
 
 omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
 /-- A complex kernel is half the image of its real kernel under the quotient map
@@ -154,10 +180,11 @@ theorem eq_smul_mapCLM_realKernelCLM (K : BundleDistribution (I.prod J) (M × N)
       (A := kernelCoeffToComplexCLM J V W)
       ((contMDiff_hom_bundle_iff _).2 contMDiff_kernelCoeffToComplexCLM)
       (realKernelCLM I J F V G W K) := by
+  conv_lhs => rw [eq_smul_precompCompactConvergenceCLM_realKernelCLM K,
+    ofKernelCoeffComplexCLM_eq_precompCLM]
+  congr 1
   ext τ
-  rw [_root_.smul_apply, mapCLM_apply, ← ofKernelCoeffComplexCLM_eq_precompCLM,
-    realKernelCLM_apply, toKernelCoeffComplexCLM_ofKernelCoeffComplexCLM, smul_eq_mul,
-    inv_mul_cancel_left₀ two_ne_zero]
+  rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, mapCLM_apply]
 
 end BundleMap
 
@@ -397,6 +424,13 @@ theorem sectionSchwartzKernelDistributionComplex_add
     (B + B').sectionSchwartzKernelDistributionComplex =
       B.sectionSchwartzKernelDistributionComplex + B'.sectionSchwartzKernelDistributionComplex :=
   (eq_sectionSchwartzKernelDistributionComplex_iff.2 fun _ _ ↦ by simp).symm
+
+/-- The kernel of a difference of operators is the difference of their kernels. -/
+theorem sectionSchwartzKernelDistributionComplex_sub
+    (B B' : BundleTest J G W →L[ℂ] BundleTest I F V) :
+    (B - B').sectionSchwartzKernelDistributionComplex =
+      B.sectionSchwartzKernelDistributionComplex - B'.sectionSchwartzKernelDistributionComplex :=
+  eq_sub_of_add_eq (by rw [← sectionSchwartzKernelDistributionComplex_add, sub_add_cancel])
 
 /-- The kernel of the multiple `c B` of an operator by a complex number `c` is the multiple of the
 kernel of `B` by `c` (`TauCeti.BundleDistribution.constSMulCLM`). -/

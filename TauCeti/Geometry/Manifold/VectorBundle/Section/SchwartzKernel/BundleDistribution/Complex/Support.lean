@@ -109,23 +109,13 @@ theorem dsupport_realKernelCLM (K : BundleDistribution (I.prod J) (M × N) PKC K
     dsupport (realKernelCLM I J F V G W K) = dsupport K := by
   -- The comparison maps between the tests of the two coefficient bundles are actions of bundle
   -- maps, whose transposes do not enlarge supports.
-  have h : K = (2⁻¹ : ℝ) • (ofKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ
-      (realKernelCLM I J F V G W K) := by
-    ext τ
-    rw [_root_.smul_apply, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
-      realKernelCLM_apply, toKernelCoeffComplexCLM_ofKernelCoeffComplexCLM, smul_eq_mul,
-      inv_mul_cancel_left₀ two_ne_zero]
   refine Subset.antisymm ?_ ?_
-  · have h' : realKernelCLM I J F V G W K =
-        (2 : ℝ) • (toKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ K := by
-      ext τ
-      rw [realKernelCLM_apply, _root_.smul_apply,
-        ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, smul_eq_mul]
-    rw [h', FunLike.coe_smul, toKernelCoeffComplexCLM_eq_precompCLM, precompCLM_eq_mapCLM]
+  · rw [realKernelCLM_eq_smul_precompCompactConvergenceCLM, FunLike.coe_smul,
+      toKernelCoeffComplexCLM_eq_precompCLM, precompCLM_eq_mapCLM]
     exact (dsupport_smul_subset _ _).trans
       (dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ K)
-  · conv_lhs => rw [h, FunLike.coe_smul, ofKernelCoeffComplexCLM_eq_precompCLM,
-      precompCLM_eq_mapCLM]
+  · conv_lhs => rw [eq_smul_precompCompactConvergenceCLM_realKernelCLM K, FunLike.coe_smul,
+      ofKernelCoeffComplexCLM_eq_precompCLM, precompCLM_eq_mapCLM]
     exact (dsupport_smul_subset _ _).trans
       (dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ _)
 

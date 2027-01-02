@@ -16,7 +16,8 @@ support of `T` (`TauCeti.BundleDistribution.dsupport_mapCLM_subset`). Since `A` 
 distributional section of a section `u` to that of `x ↦ A x (u x)`, it follows that if `T` agrees
 with `u` near a point, then `A T` agrees with `A u` near that point
 (`TauCeti.BundleDistribution.notMem_dsupport_mapCLM_sub_ofSection`). So bundle maps preserve the
-points near which a distributional section is smooth.
+points near which a distributional section is smooth
+(`TauCeti.BundleDistribution.exists_notMem_dsupport_mapCLM_sub_ofSection`).
 
 ## References
 
@@ -55,10 +56,8 @@ theorem dsupport_mapCLM_subset [LindelofSpace M] {U : Type} [AddCommGroup U] [Mo
     [TopologicalSpace U] [IsTopologicalAddGroup U] [ContinuousConstSMul ℝ U]
     (T : BundleDistribution I M F V U) :
     dsupport ⇑(mapCLM hA T) ⊆ dsupport ⇑T := by
-  have h : ⇑(mapCLM hA T) = ⇑T ∘ ⇑(precompCLM hA) := funext fun τ ↦ mapCLM_apply hA T τ
-  rw [h]
-  exact dsupport_comp_subset_dsupport _ fun τ ↦
-    closure_mono fun x hx h0 ↦ hx (precompCLM_apply_eq_zero hA h0)
+  rw [mapCLM_eq_localOperatorDualCLM, ← precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM]
+  exact dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ T
 
 /-- If a distributional section `T` agrees near `x` with the distributional section of the locally
 integrable section `u`, then `A T`, for a smooth bundle map `A`, agrees near `x` with that of
@@ -69,5 +68,16 @@ theorem notMem_dsupport_mapCLM_sub_ofSection [MeasurableSpace E] [BorelSpace E]
     x ∉ dsupport ⇑(mapCLM hA T - ofSection I G fun y ↦ A y (u y)) := by
   rw [← mapCLM_ofSection hA hu, ← map_sub]
   exact fun h ↦ hx (dsupport_mapCLM_subset hA _ h)
+
+/-- **Bundle maps preserve smoothness near a point.** If a distributional section `T` agrees near
+`x` with the distributional section of a smooth section of `V`, then `A T`, for a smooth bundle map
+`A`, agrees near `x` with the distributional section of a smooth section of `W`. -/
+theorem exists_notMem_dsupport_mapCLM_sub_ofSection [MeasurableSpace E] [BorelSpace E]
+    [SigmaCompactSpace M] {T : BundleDistribution I M F V} {x : M}
+    (hT : ∃ u : Cₛ^∞⟮I; F, V⟯, x ∉ dsupport ⇑(T - ofSection I F u)) :
+    ∃ w : Cₛ^∞⟮I; G, W⟯, x ∉ dsupport ⇑(mapCLM hA T - ofSection I G w) := by
+  obtain ⟨u, hu⟩ := hT
+  exact ⟨⟨_, hA.clm_bundle_apply u.contMDiff⟩, notMem_dsupport_mapCLM_sub_ofSection hA
+    (u.contMDiff.continuous.locallyIntegrableSection I) hu⟩
 
 end TauCeti.BundleDistribution

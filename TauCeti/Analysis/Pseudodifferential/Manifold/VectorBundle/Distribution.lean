@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.TestLinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalOperator
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.CompactSupport
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding.Schwartz
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
@@ -66,6 +67,16 @@ bounds these by the `H^{r + m}` norms of the coordinates of `φ`, which depend c
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_smul_comp_smul` (a case of
   `TauCeti.BundleTest.smulLeftCLM_comp_comp_smulLeftCLM_apply_eq`), and the comparison
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_eq_localOperatorCLM`.
+* `TauCeti.BundleTest.sectionPseudodifferentialComplexCLM`: the same action as a continuous
+  complex-linear map, with `TauCeti.BundleTest.sectionPseudodifferentialComplexCLM_apply`, its
+  underlying real-linear map
+  `TauCeti.BundleTest.restrictScalars_sectionPseudodifferentialComplexCLM`, and the rules
+  `TauCeti.BundleTest.sectionPseudodifferentialComplexCLM_add`,
+  `TauCeti.BundleTest.sectionPseudodifferentialComplexCLM_sub`,
+  `TauCeti.BundleTest.sectionPseudodifferentialComplexCLM_smul`,
+  `TauCeti.BundleTest.sectionPseudodifferentialComplexCLM_zero`,
+  `TauCeti.BundleTest.sectionPseudodifferentialComplexCLM_comp` and
+  `TauCeti.BundleTest.sectionPseudodifferentialComplexCLM_id`.
 * `TauCeti.BundleTest.exists_isCompact_forall_tsupport_sectionPseudodifferentialCLM_subset`,
   `TauCeti.BundleTest.exists_isCompact_forall_sectionPseudodifferentialCLM_apply_eq_zero`: the
   two halves of proper support for the action on bundle tests.
@@ -480,6 +491,108 @@ theorem sectionPseudodifferentialCLM_comp {U : Type*} [NormedAddCommGroup U] [No
     exact LinearMap.congr_fun
       ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hR).1.testLinearMap_comp
         (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1) s
+
+/-! ### The complex-linear action on bundle tests -/
+
+variable (P) in
+/-- **The complex-linear action on bundle tests** of a classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` between complex bundles: the action
+`TauCeti.BundleTest.sectionPseudodifferentialCLM`, as a continuous complex-linear map. -/
+def sectionPseudodifferentialComplexCLM (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    BundleTest 𝓘(ℝ, CoordinateSpace n) V E →L[ℂ] BundleTest 𝓘(ℝ, CoordinateSpace n) W F where
+  toFun := sectionPseudodifferentialCLM P hP
+  map_add' := map_add _
+  map_smul' := sectionPseudodifferentialCLM_smul hP
+  cont := (sectionPseudodifferentialCLM P hP).continuous
+
+/-- The underlying real-linear map of the complex-linear action on bundle tests. -/
+@[simp]
+theorem restrictScalars_sectionPseudodifferentialComplexCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    (sectionPseudodifferentialComplexCLM P hP).restrictScalars ℝ =
+      sectionPseudodifferentialCLM P hP :=
+  (rfl)
+
+/-- The complex-linear action of `P` on a bundle test is the action of `P` on its underlying
+section. -/
+@[simp]
+theorem sectionPseudodifferentialComplexCLM_apply
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) (x : M) :
+    sectionPseudodifferentialComplexCLM P hP s x =
+      P ((ofCompactlySupported _ V E).symm s).val x :=
+  sectionPseudodifferentialCLM_apply hP s x
+
+/-- The complex-linear action on bundle tests is additive in the operator, at any orders. -/
+theorem sectionPseudodifferentialComplexCLM_add {m' m'' : ℝ}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPP' : P + P' ∈ sectionClassicalPseudodifferentialOperators m'') :
+    sectionPseudodifferentialComplexCLM (P + P') hPP' =
+      sectionPseudodifferentialComplexCLM P hP + sectionPseudodifferentialComplexCLM P' hP' := by
+  ext
+  simp
+
+/-- The complex-linear action on bundle tests of a difference is the difference of the actions, at
+any orders. -/
+theorem sectionPseudodifferentialComplexCLM_sub {m' m'' : ℝ}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPP' : P - P' ∈ sectionClassicalPseudodifferentialOperators m'') :
+    sectionPseudodifferentialComplexCLM (P - P') hPP' =
+      sectionPseudodifferentialComplexCLM P hP - sectionPseudodifferentialComplexCLM P' hP' := by
+  ext
+  simp
+
+/-- The complex-linear action on bundle tests is complex-homogeneous in the operator, at any
+orders. -/
+theorem sectionPseudodifferentialComplexCLM_smul (c : ℂ) {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hcP : c • P ∈ sectionClassicalPseudodifferentialOperators m') :
+    sectionPseudodifferentialComplexCLM (c • P) hcP =
+      c • sectionPseudodifferentialComplexCLM P hP := by
+  ext
+  simp
+
+/-- The zero operator acts on bundle tests as zero. -/
+@[simp]
+theorem sectionPseudodifferentialComplexCLM_zero
+    (h : (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
+      sectionClassicalPseudodifferentialOperators m := zero_mem _) :
+    sectionPseudodifferentialComplexCLM 0 h = 0 := by
+  ext
+  simp
+
+/-- The complex-linear action on bundle tests of a composite, at any order, is the composite of the
+actions. -/
+theorem sectionPseudodifferentialComplexCLM_comp {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℂ U] {G : M → Type*} [TopologicalSpace (TotalSpace U G)] [∀ x, AddCommGroup (G x)]
+    [∀ x, Module ℝ (G x)] [∀ x, Module ℂ (G x)] [∀ x, IsScalarTower ℝ ℂ (G x)]
+    [∀ x, TopologicalSpace (G x)] [FiberBundle U G] [VectorBundle ℝ U G] [VectorBundle ℂ U G]
+    [ContMDiffVectorBundle ∞ U G 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ U] {m' m'' : ℝ}
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hRP : R ∘ₗ P ∈ sectionClassicalPseudodifferentialOperators m'') :
+    sectionPseudodifferentialComplexCLM (R ∘ₗ P) hRP =
+      (sectionPseudodifferentialComplexCLM R hR).comp (sectionPseudodifferentialComplexCLM P hP) :=
+  -- Both sides have the same underlying functions as in the real-linear statement.
+  ContinuousLinearMap.ext fun s ↦ DFunLike.congr_fun
+    ((sectionPseudodifferentialCLM_eq_of_mem hRP
+      (comp_mem_sectionClassicalPseudodifferentialOperators hR hP)).trans
+      (sectionPseudodifferentialCLM_comp hR hP)) s
+
+/-- The identity, at any order, acts on bundle tests as the identity. -/
+@[simp]
+theorem sectionPseudodifferentialComplexCLM_id
+    (h : (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators m) :
+    sectionPseudodifferentialComplexCLM LinearMap.id h =
+      ContinuousLinearMap.id ℂ (BundleTest 𝓘(ℝ, CoordinateSpace n) V E) := by
+  ext
+  simp
 
 /-- **Pseudodifferential operators have compactly supported outputs.** For every compact `L ⊆ M`
 there is a compact `L' ⊆ M` containing the supports of the `P t` for all bundle tests `t` of `E`

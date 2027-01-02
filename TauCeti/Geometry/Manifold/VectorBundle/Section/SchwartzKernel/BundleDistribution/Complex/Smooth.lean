@@ -59,39 +59,6 @@ open scoped Manifold ContDiff CompactConvergenceCLM
 
 open TauCeti TauCeti.DensityBundle TauCeti.BundleTest TauCeti.BundleDistribution
 
-namespace TauCeti.BundleDistribution
-
-/-- If a distributional section `T` agrees near `x` with a smooth section, then so does `a (A T)`,
-for a smooth bundle map `A` and a real number `a`. -/
-private theorem exists_notMem_dsupport_smul_mapCLM_sub_ofSection
-    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-    [IsManifold I ∞ M] [I.Boundaryless] [SigmaCompactSpace M] [T2Space M]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-    [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-    {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-    [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
-    [TopologicalSpace (TotalSpace G W)]
-    [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
-    {A : ∀ x, V x →L[ℝ] W x}
-    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x (A x)))
-    (a : ℝ) {T : BundleDistribution I M F V} {x : M}
-    (hT : ∃ u : Cₛ^∞⟮I; F, V⟯, x ∉ dsupport ⇑(T - ofSection I F u)) :
-    ∃ w : Cₛ^∞⟮I; G, W⟯, x ∉ dsupport ⇑(a • mapCLM hA T - ofSection I G w) := by
-  obtain ⟨u, hu⟩ := hT
-  refine ⟨a • ⟨_, hA.clm_bundle_apply u.contMDiff⟩, fun h ↦
-    notMem_dsupport_mapCLM_sub_ofSection hA
-      (u.contMDiff.continuous.locallyIntegrableSection I) hu ?_⟩
-  rw [ContMDiffSection.coe_smul, ofSection_smul, ← smul_sub, FunLike.coe_smul] at h
-  exact dsupport_smul_subset a _ h
-
-end TauCeti.BundleDistribution
-
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -132,9 +99,11 @@ theorem exists_notMem_dsupport_realKernelCLM_sub_ofSection_iff
     ∃ k : Cₛ^∞⟮I.prod J; PKC, KerC⟯, p ∉ dsupport ⇑(K - ofSection (I.prod J) PKC k) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rw [eq_smul_mapCLM_realKernelCLM K]
-    exact exists_notMem_dsupport_smul_mapCLM_sub_ofSection _ _ h
+    exact exists_notMem_dsupport_smul_sub_ofSection _
+      (exists_notMem_dsupport_mapCLM_sub_ofSection _ h)
   · rw [realKernelCLM_eq_smul_mapCLM]
-    exact exists_notMem_dsupport_smul_mapCLM_sub_ofSection _ _ h
+    exact exists_notMem_dsupport_smul_sub_ofSection _
+      (exists_notMem_dsupport_mapCLM_sub_ofSection _ h)
 
 omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
 /-- **A complex kernel is smooth exactly when its real kernel is.** The real kernel of `K` is the
