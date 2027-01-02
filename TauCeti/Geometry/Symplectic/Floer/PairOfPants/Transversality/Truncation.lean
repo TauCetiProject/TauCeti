@@ -35,14 +35,15 @@ of such maps. For the zeroth-order term, which has a factor `ρ^(-1/2)` for the 
 
 ## Main results
 
-* `TauCeti.SymplecticForm.exists_pairOfPantsData_eventually_nhdsSet_eq_and_isUniformlyContDiffOn`:
-  data equal to `(J, K)` near `B`, zero over the punctures, and bounded in `J`, for which `J` and
-  the zeroth-order term of the Floer operator in the orthonormal frame are uniformly `C^n` in the
-  target point for every `n`.
-* In the same namespace,
-  `exists_almostComplexStructure_pairOfPants_eventually_nhdsSet_eq_and_bounds`: truncated data which
-  are again a perturbation, Hamiltonians at the ends and almost complex structures, with globally
-  Lipschitz Hamiltonian vector fields and uniform bounds.
+In the namespace `TauCeti.SymplecticForm`:
+
+* `exists_pairOfPantsFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn`: for a smooth family of
+  data `(J_p, K_p)` that agree on the ends, a smooth family of data equal to them near `B`, zero
+  over the punctures, and bounded in `J_p`, for which `J_p` and the zeroth-order term of the Floer
+  operator in the orthonormal frame are uniformly `C^n` in the target point for every `n` and `p`.
+* `exists_almostComplexStructure_pairOfPants_eventually_nhdsSet_eq_and_bounds`: truncated
+  data which are again a perturbation, Hamiltonians at the ends and almost complex structures, with
+  globally Lipschitz Hamiltonian vector fields and uniform bounds.
 
 ## References
 
@@ -282,66 +283,82 @@ private theorem isUniformlyContDiffOn_cutoff (ω : SymplecticForm V)
   · exact (hb k).elim fun C h ↦ ⟨C, fun z hz y _ ↦ (h z hz y).1⟩
   · exact (hb k).elim fun C h ↦ ⟨C, fun z hz y _ ↦ (h z hz y).2⟩
 
-/-- **Truncated Floer data on the pair of pants.** Let `K` be a perturbation which is `H_r(t) dt`
-beyond the height `T₀` of every end `r` of the pair of pants `S = ℂ ∖ {0, 1}`, for one-periodic
-Hamiltonians `H_r`, and let `J(z, y)` be a family of endomorphisms which beyond `T₀`, read in the
-positive end charts, is `J_r(t, y)`; both are smooth on `S × V`. For a compact set `B` there are
-data `J'`, `K_s'`, `K_t'`, smooth on `S × V` and zero for `z ∉ S`, that agree with `J` and the
-components of `K` for `y` near `B` and `z ∈ S`, and such that `J'` is bounded and, for every `n`,
-both `J'` and the zeroth-order term of the Floer operator, in the orthonormal frame of the
-cylindrical weight, are uniformly `C^n` in `y` over `S`. The values of `J'` over `S` are values of
-`J`, so `J'` is almost complex if `J` is. -/
-theorem exists_pairOfPantsData_eventually_nhdsSet_eq_and_isUniformlyContDiffOn
-    (ω : SymplecticForm V)
-    (hKH : ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
-      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+/-- **Truncated families of Floer data on the pair of pants.** For parameters `p` in a set `O` let
+`K_p` be a perturbation which is `H_r(t) dt` beyond the height `T₀` of every end `r` of the pair of
+pants `S = ℂ ∖ {0, 1}`, for one-periodic Hamiltonians `H_r` that do not depend on `p`, and let
+`J_p(z, y)` be a family of endomorphisms which beyond `T₀`, read in the positive end charts, is
+`J_r(t, y)`; both are smooth on `O × S × V`. For a compact set `B` there are data `J'_p`,
+`K'_{s,p}`, `K'_{t,p}`, smooth on `O × S × V` and zero for `z ∉ S`, that agree with `J_p` and the
+components of `K_p` for `y` near `B` and `z ∈ S`, with a neighbourhood of `B` that does not depend
+on `p`. For every `p ∈ O` the structure `J'_p` is bounded and, for every `n`, both `J'_p` and the
+zeroth-order term of the Floer operator, in the orthonormal frame of the cylindrical weight, are
+uniformly `C^n` in `y` over `S`. The values of `J'_p` over `S` are values of `J_p`, so `J'_p` is
+almost complex if `J_p` is, and over the points where the data at two parameters agree, the new data
+at these parameters agree. -/
+theorem exists_pairOfPantsFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {O : Set P} {K : P → ℂ → V → ℂ →L[ℝ] ℝ}
+    {J : P → ℝ × ℝ → V → V →L[ℝ] V} (ω : SymplecticForm V)
+    (hKH : ∀ p ∈ O, ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K p w x = H r (r.endCoord w).im x • r.endAngularForm w)
     (hH : ∀ r, Periodic (H r) 1)
-    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
-    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (thricePuncturedSphereReal ×ˢ univ))
+    (hJeq : ∀ p ∈ O, ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J p (positiveEndChart r ζ) = Je r ζ.2)
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1))
+      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
     (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry J) (thricePuncturedSphereReal ×ˢ univ))
+      (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I))
+      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry J)) ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
     (hB : IsCompact B) :
-    ∃ (J' : ℝ × ℝ → V → V →L[ℝ] V) (Ks' Kt' : ℝ × ℝ → V → ℝ),
-      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry J') (thricePuncturedSphereReal ×ˢ univ) ∧
-      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry Ks') (thricePuncturedSphereReal ×ˢ univ) ∧
-      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry Kt') (thricePuncturedSphereReal ×ˢ univ) ∧
-      (∀ z ∉ thricePuncturedSphereReal, J' z = 0 ∧ Ks' z = 0 ∧ Kt' z = 0) ∧
-      (∀ᶠ y in 𝓝ˢ B, ∀ z ∈ thricePuncturedSphereReal, J' z y = J z y ∧
-        Ks' z y = K (Complex.equivRealProdCLM.symm z) y 1 ∧
-        Kt' z y = K (Complex.equivRealProdCLM.symm z) y Complex.I) ∧
-      (∀ z ∈ thricePuncturedSphereReal, range (J' z) ⊆ range (J z)) ∧
-      (∃ C, ∀ z y, ‖J' z y‖ ≤ C) ∧
-      ∀ n, IsUniformlyContDiffOn n thricePuncturedSphereReal univ J' ∧
-        IsUniformlyContDiffOn n thricePuncturedSphereReal univ
-          (ω.floerConformalZerothOrder cylindricalWeight J' Ks' Kt') := by
+    ∃ (J' : P → ℝ × ℝ → V → V →L[ℝ] V) (Ks' Kt' : P → ℝ × ℝ → V → ℝ),
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry J')) ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Ks')) ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Kt')) ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ) ∧
+      (∀ p, ∀ z ∉ thricePuncturedSphereReal, J' p z = 0 ∧ Ks' p z = 0 ∧ Kt' p z = 0) ∧
+      (∀ᶠ y in 𝓝ˢ B, ∀ p, ∀ z ∈ thricePuncturedSphereReal, J' p z y = J p z y ∧
+        Ks' p z y = K p (Complex.equivRealProdCLM.symm z) y 1 ∧
+        Kt' p z y = K p (Complex.equivRealProdCLM.symm z) y Complex.I) ∧
+      (∀ p, ∀ z ∈ thricePuncturedSphereReal, range (J' p z) ⊆ range (J p z)) ∧
+      (∀ p q z, J p z = J q z →
+        K p (Complex.equivRealProdCLM.symm z) = K q (Complex.equivRealProdCLM.symm z) →
+        J' p z = J' q z ∧ Ks' p z = Ks' q z ∧ Kt' p z = Kt' q z) ∧
+      ∀ p ∈ O, (∃ C, ∀ z y, ‖J' p z y‖ ≤ C) ∧
+        ∀ n, IsUniformlyContDiffOn n thricePuncturedSphereReal univ (J' p) ∧
+          IsUniformlyContDiffOn n thricePuncturedSphereReal univ
+            (ω.floerConformalZerothOrder cylindricalWeight (J' p) (Ks' p) (Kt' p)) := by
   set S := thricePuncturedSphereReal
   obtain ⟨χ, hχ, -, hχ1, hχc, -⟩ := hB.exists_contDiff_cutoff_eventuallyEq_one isOpen_univ
     (subset_univ B)
-  obtain ⟨hJ₁, hKs₁, hKt₁, ⟨C, hC⟩, hu⟩ :=
-    ω.isUniformlyContDiffOn_cutoff hKH hH hJeq hKs hKt hJ hχ hχc
-  -- Extend the truncated data by zero to the punctures.
-  set J₁ : ℝ × ℝ → V → V →L[ℝ] V := fun z y ↦ J z (χ y • y)
-  set K₁ : ℂ → ℝ × ℝ → V → ℝ := fun v z y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y v
-  refine ⟨S.indicator J₁, S.indicator (K₁ 1), S.indicator (K₁ Complex.I),
-    hJ₁.congr fun q hq ↦ congrFun (indicator_of_mem hq.1 _) _,
-    hKs₁.congr fun q hq ↦ congrFun (indicator_of_mem hq.1 _) _,
-    hKt₁.congr fun q hq ↦ congrFun (indicator_of_mem hq.1 _) _,
-    fun z hz ↦ ⟨indicator_of_notMem hz _, indicator_of_notMem hz _, indicator_of_notMem hz _⟩,
-    (eventually_nhdsSet_iff_forall.2 hχ1).mono fun y hy z hz ↦ by simp [hz, J₁, K₁, hy],
-    fun z hz ↦ ?_, ?_, fun n ↦ ⟨?_, ?_⟩⟩
-  · rw [indicator_of_mem hz]
+  -- Truncate the data at every parameter, and extend them by zero to the punctures.
+  let J₁ : P → ℝ × ℝ → V → V →L[ℝ] V := fun p z y ↦ J p z (χ y • y)
+  let K₁ : ℂ → P → ℝ × ℝ → V → ℝ := fun v p z y ↦ χ y * K p (Complex.equivRealProdCLM.symm z) y v
+  have hJ₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry J₁)) ((O ×ˢ S) ×ˢ univ) :=
+    hJ.comp (contDiff_fst.prodMk ((hχ.comp contDiff_snd).smul contDiff_snd)).contDiffOn
+      fun q hq ↦ ⟨hq.1, mem_univ _⟩
+  have hχ' : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (P × (ℝ × ℝ)) × V ↦ χ q.2) ((O ×ˢ S) ×ˢ univ) :=
+    (hχ.comp contDiff_snd).contDiffOn
+  refine ⟨fun p ↦ S.indicator (J₁ p), fun p ↦ S.indicator (K₁ 1 p),
+    fun p ↦ S.indicator (K₁ Complex.I p),
+    hJ₁.congr fun q hq ↦ congrFun (indicator_of_mem hq.1.2 _) _,
+    (hχ'.mul hKs).congr fun q hq ↦ congrFun (indicator_of_mem hq.1.2 _) _,
+    (hχ'.mul hKt).congr fun q hq ↦ congrFun (indicator_of_mem hq.1.2 _) _,
+    fun p z hz ↦ ⟨indicator_of_notMem hz _, indicator_of_notMem hz _, indicator_of_notMem hz _⟩,
+    (eventually_nhdsSet_iff_forall.2 hχ1).mono fun y hy p z hz ↦ by simp [hz, J₁, K₁, hy],
+    fun p z hz ↦ ?_, fun p q z h₁ h₂ ↦ ?_, fun p hp ↦ ?_⟩
+  · simp only [indicator_of_mem hz]
     exact range_subset_iff.2 fun y ↦ mem_range_self _
-  · refine ⟨C, fun z y ↦ ?_⟩
-    by_cases hz : z ∈ S
+  · by_cases hz : z ∈ S <;> simp [hz, J₁, K₁, h₁, h₂]
+  have hs : MapsTo (Prod.mk p) S (O ×ˢ S) := fun _ ↦ mk_mem_prod hp
+  obtain ⟨-, -, -, ⟨C, hC⟩, hu⟩ := ω.isUniformlyContDiffOn_cutoff (hKH p hp) hH (hJeq p hp)
+    (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
+    (hJ.comp_prodMap_prodMk_right hs) hχ hχc
+  refine ⟨⟨C, fun z y ↦ ?_⟩, fun n ↦ ⟨(hu n).1.congr isOpen_univ fun z hz y _ ↦
+    congrFun (indicator_of_mem hz _) y, (hu n).2.congr isOpen_univ fun z hz y _ ↦ ?_⟩⟩
+  · by_cases hz : z ∈ S
     · simpa [hz] using hC z hz y
     · simp [hz]
-  · exact (hu n).1.congr isOpen_univ fun z hz y _ ↦ congrFun (indicator_of_mem hz _) y
-  · exact (hu n).2.congr isOpen_univ fun z hz y _ ↦ by
-      simp only [floerConformalZerothOrder_def, floerZerothOrder_def,
-        indicator_of_mem (show z ∈ S from hz)]
+  · simp only [floerConformalZerothOrder_def, floerZerothOrder_def,
+      indicator_of_mem (show z ∈ S from hz), J₁, K₁]
 
 /-- Let `J₁`, `Ks₁`, `Kt₁` be families over the pair of pants `S = ℂ ∖ {0, 1}` for which `J₁` and
 the zeroth-order term of the Floer operator are smooth, with derivatives in `y` bounded uniformly
@@ -405,9 +422,8 @@ height `max T₀ 2`, that agree with the given ones for `y` near `B`, and such t
   term of the Floer operator, in the orthonormal frame of the cylindrical weight, are smooth;
 * all derivatives in `y` of `J'` and of the zeroth-order term are bounded uniformly in `z`.
 
-Unlike in
-`TauCeti.SymplecticForm.exists_pairOfPantsData_eventually_nhdsSet_eq_and_isUniformlyContDiffOn`, the
-truncated data are again a perturbation, Hamiltonians at the ends, and almost complex structures. -/
+Unlike in `exists_pairOfPantsFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn`, the truncated
+data are again a perturbation, Hamiltonians at the ends, and almost complex structures. -/
 theorem exists_almostComplexStructure_pairOfPants_eventually_nhdsSet_eq_and_bounds
     (ω : SymplecticForm V) {J : ℝ × ℝ → V → AlmostComplexStructure V}
     {Je : Puncture → ℝ → V → AlmostComplexStructure V}

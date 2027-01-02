@@ -28,7 +28,9 @@ contributes a factor `T^δ` with `δ = 1/r - 1/q`. Since `g` is homogeneous of d
 the input factor is raised to that power, giving a total factor `T^((α + 2)δ) = T^(1 - dα/4)`.
 At the mass-critical power both inclusions are isometries.
 
-We obtain a jointly measurable representative of the `L²` curve from
+The curves may take values in any `Lᵖ` with `1 ≤ p < ∞`: the solutions of the equation are curves
+in `L²`, and the contraction argument for local solutions runs on curves in `L^r`. We obtain a
+jointly measurable representative of the curve from
 `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_prod_ae_ae_eq` and use
 `MeasureTheory.curryLp` to return to the iterated space required by the retarded integral.
 The estimates apply to arbitrary representatives of that forcing.
@@ -59,19 +61,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 local notation "R" => ENNReal.ofReal (α + 2)
 local notation "Q" => ENNReal.ofReal (strichartzExponent E α)
 
-variable {ρ : Measure ℝ} {u v : ℝ → Lp ℂ 2 (volume : Measure E)}
+variable {ρ : Measure ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {u v : ℝ → Lp ℂ p (volume : Measure E)}
 
-/-- **Dual Strichartz forcing.** An a.e. strongly measurable `L²` curve with finite
-`L^q L^{α+2}` norm has a power nonlinearity represented in `L^{q'} L^{(α+2)'}` whenever
+/-- **Dual Strichartz forcing.** An a.e. strongly measurable curve in `Lᵖ`, `1 ≤ p < ∞`, with
+finite `L^q L^{α+2}` norm has a power nonlinearity represented in `L^{q'} L^{(α+2)'}` whenever
 `dα ≤ 4`. Only the subcritical case requires a finite time measure. The representative
 agrees with the pointwise nonlinearity for almost every space point at almost every time. -/
 theorem exists_ae_eq_powerNonlinearity [SFinite ρ] (μ : ℝ) (hα : 0 < α)
-    (hE : 0 < finrank ℝ E) (hd : finrank ℝ E * α ≤ 4)
+    (hE : 0 < finrank ℝ E) (hd : finrank ℝ E * α ≤ 4) (hp : p ≠ ∞)
     (hρ : finrank ℝ E * α < 4 → ρ Set.univ ≠ ∞) (hu : AEStronglyMeasurable u ρ)
     (huq : eLpNorm (fun t ↦ eLpNorm (u t) R volume) Q ρ < ∞) :
     ∃ Φ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent ρ,
       ∀ᵐ t ∂ρ, ∀ᵐ x ∂volume, Φ t x = Semilinear.powerNonlinearity μ (α + 1) (u t x) := by
-  obtain ⟨f, hf, hfu⟩ := hu.exists_stronglyMeasurable_prod_ae_ae_eq ENNReal.ofNat_ne_top
+  obtain ⟨f, hf, hfu⟩ := hu.exists_stronglyMeasurable_prod_ae_ae_eq hp
   have hrq := ENNReal.ofReal_le_ofReal ((add_two_le_strichartzExponent_iff hα hE).2 hd)
   have hr : 1 < R := by simpa using (by linarith : 1 < α + 2)
   have hfr : MemLp f R (ρ.prod volume) := by
@@ -128,10 +130,11 @@ private theorem mul_rpow_time_factor_eq (hα : 0 < α) (hrq : R ≤ Q)
   ac_rfl
 
 /-- **Nonlinear Strichartz estimate.** The difference of two forcings in the dual space
-is bounded by the mixed norm of the difference of the curves. The factor involving the
-length of the time interval becomes `1` at the mass-critical power. -/
+is bounded by the mixed norm of the difference of the curves, which may take values in any `Lᵖ`,
+`1 ≤ p < ∞`. The factor involving the length of the time interval becomes `1` at the
+mass-critical power. -/
 theorem eNorm_sub_le_of_ae_eq_powerNonlinearity [SFinite ρ] (hα : 0 < α)
-    (hE : 0 < finrank ℝ E) (hd : finrank ℝ E * α ≤ 4)
+    (hE : 0 < finrank ℝ E) (hd : finrank ℝ E * α ≤ 4) (hp : p ≠ ∞)
     (hu : AEStronglyMeasurable u ρ) (hv : AEStronglyMeasurable v ρ)
     {Φ Ψ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent ρ}
     (hΦ : ∀ᵐ t ∂ρ, ∀ᵐ x ∂volume, Φ t x = Semilinear.powerNonlinearity μ (α + 1) (u t x))
@@ -140,8 +143,8 @@ theorem eNorm_sub_le_of_ae_eq_powerNonlinearity [SFinite ρ] (hα : 0 < α)
       (eLpNorm (fun t ↦ eLpNorm (u t) R volume) Q ρ +
         eLpNorm (fun t ↦ eLpNorm (v t) R volume) Q ρ) ^ α *
       eLpNorm (fun t ↦ eLpNorm ((u - v) t) R volume) Q ρ := by
-  obtain ⟨f, hf, hfu⟩ := hu.exists_stronglyMeasurable_prod_ae_ae_eq ENNReal.ofNat_ne_top
-  obtain ⟨g, hg, hgv⟩ := hv.exists_stronglyMeasurable_prod_ae_ae_eq ENNReal.ofNat_ne_top
+  obtain ⟨f, hf, hfu⟩ := hu.exists_stronglyMeasurable_prod_ae_ae_eq hp
+  obtain ⟨g, hg, hgv⟩ := hv.exists_stronglyMeasurable_prod_ae_ae_eq hp
   have hrq := ENNReal.ofReal_le_ofReal ((add_two_le_strichartzExponent_iff hα hE).2 hd)
   have hN := Semilinear.continuous_powerNonlinearity μ (by positivity : 0 < α + 1)
   refine (eNorm_le_of_ae_eq_prod (ENNReal.conjExponent_le_conjExponent hrq)
@@ -196,7 +199,8 @@ theorem IsNLSSolution.exists_ae_eq_powerNonlinearity (hu : IsNLSSolution μ α T
     hu.continuousOn.mono fun _ hs ↦ ⟨hs.1.le, hs.2.trans_lt ht⟩
   have hmix := hu.eLpNorm_eLpNorm_lt_top t ht
   rw [restrict_Ico_eq_restrict_Ioc] at hmix
-  exact NLS.exists_ae_eq_powerNonlinearity μ hα hE hd (fun _ ↦ measure_ne_top _ _)
+  exact NLS.exists_ae_eq_powerNonlinearity μ hα hE hd ENNReal.ofNat_ne_top
+    (fun _ ↦ measure_ne_top _ _)
     (hc.aestronglyMeasurable measurableSet_Ioc) hmix
 
 /-- **The nonlinear term of a solution is locally integrable in time up to the mass-critical

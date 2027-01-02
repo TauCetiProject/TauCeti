@@ -117,6 +117,14 @@ theorem mapValue_toFiniteForm {σ : W →* Aut H} {Q : Type u} [Group Q] [Finite
   rw [toFiniteForm_apply, toFiniteForm_apply, ConstantGroup.mapValue_semidirectPoint,
     mapValue_left, mapValue_right]
 
+/-- The homomorphism from `G(A) ⋊ Q` to the points of the affine group `G ⋊ Q` is natural in the
+coefficient algebra. -/
+theorem mapValue_semidirectPoint {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) {A B : Type u}
+    [CommRing A] [Algebra k A] [CommRing B] [Algebra k B] (f : A →ₐ[k] B) (x : LGroup ρ A) :
+    AlgHom.mapValue f (ConstantGroup.semidirectPoint ρ A x) =
+      ConstantGroup.semidirectPoint ρ B (mapValue ρ f x) := by
+  rw [← toFiniteForm_id, ← toFiniteForm_id, mapValue_toFiniteForm]
+
 /-- An abstract isomorphism of coefficient algebras transports the L-group
 by a group isomorphism over the identity on `W`. -/
 def mapValueMulEquiv (e : A ≃ₐ[k] B) : LGroup σ A ≃* LGroup σ B :=

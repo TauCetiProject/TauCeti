@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Action.Limits
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.CategoryTheory.Linear.FullyFaithful
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # Restriction of actions
@@ -33,6 +34,9 @@ representations over a commutative ring.
 * `CategoryTheory.Functor.mapActionResIso`: restriction of actions along `f` commutes with
   `F.mapAction`, up to a natural isomorphism, with the lemmas `mapActionResIso_hom_app_hom` and
   `mapActionResIso_inv_app_hom`.
+* `Action.Hom.comm_inv_res`: equivariance of a morphism to a restricted action at an inverse.
+* `Action.Hom.comp_conj_comp`: composition with morphisms to and from restricted actions is
+  compatible with conjugation.
 * `MonoidHom.finrank_hom_actionRes_of_surjective`: restriction along a surjective monoid
   homomorphism preserves the finrank of morphism spaces in a linear category.
 -/
@@ -40,6 +44,26 @@ representations over a commutative ring.
 public section
 
 open CategoryTheory
+
+/-- Equivariance at an inverse for a morphism to a restricted action. -/
+@[reassoc]
+theorem Action.Hom.comm_inv_res {C : Type*} [Category* C] {G H : Type*} [DivisionMonoid G] [Group H]
+    {q : H →* G} {S : Action C G} {S' : Action C H} (a : S' ⟶ (Action.res C q).obj S) (g : H) :
+    (S'.ρ g⁻¹).asHom ≫ a.hom = a.hom ≫ (S.ρ (q g)⁻¹).asHom := by
+  rw [← map_inv]
+  -- Restriction keeps the object `S.V`, and `((Action.res C q).obj S).ρ g⁻¹` reduces to
+  -- `S.ρ (q g⁻¹)`.
+  exact a.comm g⁻¹
+
+/-- Composition with morphisms to and from restricted actions takes conjugation by `q g` to
+conjugation by `g`. -/
+theorem Action.Hom.comp_conj_comp {C : Type*} [Category* C] {G H : Type*} [DivisionMonoid G]
+    [Group H] {q : H →* G} {S T : Action C G} {S' T' : Action C H}
+    (a : S' ⟶ (Action.res C q).obj S) (b : (Action.res C q).obj T ⟶ T') (g : H) (f : S.V ⟶ T.V) :
+    a.hom ≫ ((S.ρ (q g)⁻¹).asHom ≫ f ≫ (T.ρ (q g)).asHom) ≫ b.hom =
+      (S'.ρ g⁻¹).asHom ≫ (a.hom ≫ f ≫ b.hom) ≫ (T'.ρ g).asHom :=
+  -- `b.comm g` is stated with `((Action.res C q).obj T).ρ g`, which reduces to `T.ρ (q g)`.
+  CommSq.whisker_w ⟨a.comm_inv_res g⟩ ⟨b.comm g⟩ f
 
 variable {V : Type*} [Category V] {H K L : Type*} [Monoid H] [Monoid K] [Monoid L]
 

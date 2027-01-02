@@ -99,15 +99,10 @@ theorem sibuyaWeightReal_of_ne_zero (α : ℝ) {k : ℕ} (hk : k ≠ 0) :
 integers greater than `k`. -/
 theorem sibuyaWeightReal_add_one (α : ℝ) (k : ℕ) :
     sibuyaWeightReal α (k + 1) = α / (k + 1) * Ring.multichoose (1 - α) k := by
-  have h₁ := Ring.add_one_nsmul_multichoose_add_one (1 - α) k
-  have h₂ := _root_.Ring.multichoose_succ_succ (-α) k
-  rw [neg_add_eq_sub] at h₂
-  rw [nsmul_eq_mul] at h₁
-  push_cast at h₁
-  rw [sibuyaWeightReal_of_ne_zero α k.succ_ne_zero]
-  have hk : (k + 1 : ℝ) ≠ 0 := by positivity
-  field_simp
-  linear_combination (k + 1 : ℝ) * h₂ - h₁
+  have h := Ring.add_one_nsmul_multichoose_add_one_eq_mul (-α) k
+  rw [nsmul_eq_mul, Nat.cast_add_one, neg_add_eq_sub] at h
+  rw [sibuyaWeightReal_of_ne_zero α k.succ_ne_zero, div_mul_eq_mul_div, eq_div_iff (by positivity)]
+  linarith
 
 /-- The Sibuya mass at one is `α`. -/
 @[simp]
@@ -121,6 +116,15 @@ theorem sibuyaWeightReal_nonneg (hα : α ∈ Icc 0 1) (k : ℕ) : 0 ≤ sibuyaW
   rw [sibuyaWeightReal_add_one]
   exact mul_nonneg (div_nonneg hα.1 (by positivity))
     (Ring.multichoose_nonneg (sub_nonneg.2 hα.2) k)
+
+/-- For `0 < α < 1` the Sibuya mass is positive exactly at the positive integers. -/
+@[simp]
+theorem sibuyaWeightReal_pos_iff (hα : α ∈ Ioo 0 1) (k : ℕ) :
+    0 < sibuyaWeightReal α k ↔ k ≠ 0 := by
+  refine ⟨fun h hk ↦ by simp [hk] at h, fun hk ↦ ?_⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  rw [Nat.succ_eq_add_one, sibuyaWeightReal_add_one]
+  exact mul_pos (div_pos hα.1 (by positivity)) (Ring.multichoose_pos (sub_pos.2 hα.2) k)
 
 /-- The partial sums of the Sibuya masses. -/
 theorem sum_range_sibuyaWeightReal (α : ℝ) (n : ℕ) :

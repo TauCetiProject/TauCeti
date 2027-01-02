@@ -80,9 +80,10 @@ Over coefficients of characteristic zero, Hahn series have characteristic zero
 (`HahnSeries.charZero`), since the constant series embed the coefficients; this is a theorem rather
 than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`. In the same way Hahn series
 inherit the characteristic of their coefficients (`HahnSeries.charP`) and their characteristic
-exponent (`HahnSeries.expChar`). A numeral that is invertible in the coefficients is invertible in
-the Hahn series (`HahnSeries.invertibleOfNat`), with the constant series of its inverse as inverse
-(`HahnSeries.invOf_ofNat`).
+exponent (`HahnSeries.expChar`). A natural number that is invertible in the coefficients is
+invertible in the Hahn series (`HahnSeries.invertibleOfNat` for numerals,
+`HahnSeries.invertibleNatCast`), with the constant series of its inverse as inverse
+(`HahnSeries.invOf_ofNat`, `HahnSeries.invOf_natCast`).
 -/
 
 public section
@@ -462,6 +463,17 @@ noncomputable instance invertibleOfNat [NonAssocSemiring R] (n : ℕ) [n.AtLeast
 @[simp]
 theorem invOf_ofNat [NonAssocSemiring R] (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
     ⅟(ofNat(n) : HahnSeries Γ R) = C ⅟(ofNat(n) : R) := (rfl)
+
+/-- A natural number that is invertible in the coefficients is invertible in the Hahn series, with
+inverse the constant series of its inverse. -/
+noncomputable instance invertibleNatCast [NonAssocSemiring R] (n : ℕ) [Invertible (n : R)] :
+    Invertible (n : HahnSeries Γ R) :=
+  (Invertible.map (C : R →+* HahnSeries Γ R) (n : R)).copy _ (map_natCast C n).symm
+
+/-- The inverse of a natural number in the Hahn series is the constant series of its inverse. -/
+@[simp]
+theorem invOf_natCast [NonAssocSemiring R] (n : ℕ) [Invertible (n : R)] :
+    ⅟(n : HahnSeries Γ R) = C ⅟(n : R) := (rfl)
 
 /-- A product of monomials is the monomial of the sum of the exponents and the product of the
 coefficients. -/
