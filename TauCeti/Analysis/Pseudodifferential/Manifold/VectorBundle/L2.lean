@@ -92,7 +92,8 @@ extension of `P` applied to `f`. On smooth sections it is `P`
   (`TauCeti.isCompactOperator_sectionChartSobolevToLpSection`), so the realization of
   `P : Γ(E) → Γ(E)` has compact resolvent as soon as it has a resolvent point
   (`TauCeti.hasCompactResolvent_sectionChartSobolevRealization_iff`), and then a discrete spectrum
-  (`TauCeti.finite_inter_spectrum_sectionChartSobolevRealization`). This is the case for a
+  (`TauCeti.finite_inter_spectrum_sectionChartSobolevRealization`) consisting of eigenvalues
+  (`TauCeti.mem_spectrum_sectionChartSobolevRealization_iff`). This is the case for a
   formally self-adjoint elliptic `P` when the Hermitian metric is smooth
   (`TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization`), whose
   realization therefore has a Hilbert basis of eigenvectors with real eigenvalues.
@@ -145,8 +146,9 @@ the Laplacians of elliptic complexes, are developed.
   `TauCeti.exists_mem_domain_sectionChartSobolevRealization_eq_smul` give the eigenvector
   equations for the realization from one smooth eigensection or an indexed family.
 * `TauCeti.hasCompactResolvent_sectionChartSobolevRealization_iff`,
-  `TauCeti.finite_inter_spectrum_sectionChartSobolevRealization`: for `m > 0`, compact resolvent
-  and discrete spectrum as soon as there is a resolvent point.
+  `TauCeti.finite_inter_spectrum_sectionChartSobolevRealization`,
+  `TauCeti.mem_spectrum_sectionChartSobolevRealization_iff`: for `m > 0`, compact resolvent
+  and a discrete spectrum of eigenvalues as soon as there is a resolvent point.
 * `TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization`: a
   formally self-adjoint elliptic operator of positive order has compact resolvent when the
   Hermitian metric is smooth.
@@ -1030,6 +1032,23 @@ theorem finite_inter_spectrum_sectionChartSobolevRealization
   rw [sectionChartSobolevRealization_def] at h₀ ⊢
   exact ContinuousLinearMap.finite_inter_spectrum_domainOperator
     (isCompactOperator_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ hm) h₀ hs
+
+/-- **The spectrum of a realization of positive order consists of eigenvalues.** For `m > 0`, if
+the realization in `L²(E, μ)` of an operator `P : Γ(E) → Γ(E)` with domain `H^m(M; E)` has a
+resolvent point, then `z` lies in its spectrum exactly when it is an eigenvalue: the kernel of the
+shift by `z` is nonzero. -/
+theorem mem_spectrum_sectionChartSobolevRealization_iff
+    (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (hm : 0 < m)
+    (h₀ : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm.le).continuousResolventSet.Nonempty) {z : ℂ} :
+    z ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+        hm.le).spectrum ↔
+      ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+        hm.le).subScalar z).ker ≠ ⊥ := by
+  rw [sectionChartSobolevRealization_def] at h₀ ⊢
+  exact ContinuousLinearMap.mem_spectrum_domainOperator_iff
+    (isCompactOperator_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ hm) h₀
 
 /-- **Formally self-adjoint elliptic operators have compact resolvent.** On a compact manifold
 modelled on `ℝⁿ`, with a finite measure `μ` that has a smooth positive density, let `E` be a bundle

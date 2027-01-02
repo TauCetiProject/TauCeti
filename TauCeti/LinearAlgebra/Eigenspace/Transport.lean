@@ -41,6 +41,8 @@ family of eigenvalues whose eigenspaces span the source.
   eigenspaces of the two endomorphisms.
 * `TauCeti.hasEigenvalue_iff_of_intertwine`: endomorphisms intertwined by a linear equivalence
   have the same eigenvalues.
+* `Module.End.hasEigenvector_conjAlgEquiv_iff`, `Module.End.hasEigenvalue_conjAlgEquiv_iff`:
+  conjugation by a linear equivalence transports eigenvectors and preserves eigenvalues.
 * `TauCeti.map_genEigenspace_eq_of_intertwine`: an injective intertwining map carries the
   generalized eigenspaces of `f` onto the generalized eigenvectors of `g` in its range.
 * `TauCeti.map_maxGenEigenspace_eq_of_intertwine`: a surjective intertwining map carries the
@@ -170,3 +172,27 @@ theorem map_maxGenEigenspace_eq_of_intertwine [IsDomain R] [Module.IsTorsionFree
     htop).mp hle) μ
 
 end TauCeti
+
+namespace Module.End
+
+variable {R U W : Type*} [CommRing R] [AddCommGroup U] [Module R U] [AddCommGroup W]
+  [Module R W]
+
+/-- **Conjugation preserves eigenvectors.** For a linear equivalence `e : U ≃ W`, a vector `x` of
+`W` is an eigenvector of the conjugate `e ∘ f ∘ e⁻¹` of `f` exactly when `e⁻¹ x` is an eigenvector
+of `f`, with the same eigenvalue. -/
+@[simp]
+theorem hasEigenvector_conjAlgEquiv_iff (e : U ≃ₗ[R] W) {f : Module.End R U} {μ : R} {x : W} :
+    (e.conjAlgEquiv R f).HasEigenvector μ x ↔ f.HasEigenvector μ (e.symm x) := by
+  simp only [hasEigenvector_iff, TauCeti.eigenspace_eq_comap_of_intertwine (e := e.symm)
+    (f := e.conjAlgEquiv R f) (g := f) (fun x ↦ by simp) μ, Submodule.mem_comap,
+    LinearEquiv.coe_toLinearMap, ne_eq, LinearEquiv.map_eq_zero_iff]
+
+/-- **Conjugation preserves eigenvalues.** For a linear equivalence `e : U ≃ W`, the conjugate
+`e ∘ f ∘ e⁻¹` of `f` has the same eigenvalues as `f`. -/
+@[simp]
+theorem hasEigenvalue_conjAlgEquiv_iff (e : U ≃ₗ[R] W) {f : Module.End R U} {μ : R} :
+    (e.conjAlgEquiv R f).HasEigenvalue μ ↔ f.HasEigenvalue μ :=
+  (TauCeti.hasEigenvalue_iff_of_intertwine (e := e) (fun x ↦ by simp) μ).symm
+
+end Module.End
