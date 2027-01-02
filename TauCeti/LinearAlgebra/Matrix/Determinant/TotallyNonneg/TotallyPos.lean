@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyNonneg
 
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Order.Preorder.Finite
+import Mathlib.Tactic.IntervalCases
 
 /-!
 # Totally positive matrices
@@ -31,6 +33,8 @@ generous sign-change count of `A x` with the sparing count of `x`.
   columns by positive factors preserves total positivity.
 * `Matrix.IsTotallyPos.pos`, `Matrix.IsTotallyPos.det_pos`: the entries and, for a finite index
   type, the determinant of a totally positive matrix are positive.
+* `Matrix.isTotallyPos_fin_two_iff`: a `2 × 2` matrix is totally positive if and only if its entries
+  and its determinant are positive.
 
 ## References
 
@@ -116,5 +120,19 @@ theorem IsTotallyPos.det_pos {ι : Type*} [LinearOrder ι] [Fintype ι] [Decidab
   let e := Fintype.orderIsoFinOfCardEq ι rfl
   rw [← det_submatrix_equiv_self e.toEquiv M]
   exact hM e.strictMono e.strictMono
+
+/-- A `2 × 2` matrix is totally positive if and only if its entries and its determinant are
+positive. -/
+theorem isTotallyPos_fin_two_iff [ZeroLEOneClass R] {A : Matrix (Fin 2) (Fin 2) R} :
+    A.IsTotallyPos ↔ (∀ i j, 0 < A i j) ∧ 0 < A.det := by
+  refine ⟨fun h ↦ ⟨h.pos, h.det_pos⟩, fun ⟨hpos, hdet⟩ ↦ isTotallyPos_iff.2 ?_⟩
+  have : Nontrivial R := ⟨_, _, (hpos 0 0).ne⟩
+  intro k rows cols hrows hcols
+  have hk : k ≤ 2 := by simpa using Fintype.card_le_of_injective rows hrows.injective
+  interval_cases k
+  · simp
+  · simpa using hpos _ _
+  · rw [hrows.eq_id, hcols.eq_id, submatrix_id_id]
+    exact hdet
 
 end Matrix

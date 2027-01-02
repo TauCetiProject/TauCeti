@@ -44,6 +44,8 @@ explicit parametrization.
 * `Matrix.isTotallyPos_iff_exists_imaxProduct`: a matrix is totally positive if and only if it is
   `imaxProduct s d u` for positive `s`, `d` and `u`.
 * `Matrix.eq_of_imaxProduct_eq`: nonzero parameters are determined by the product.
+* `Matrix.imaxProduct_fin_two`, `Matrix.eq_imaxProduct_fin_two`: the product of order two, and the
+  parameters of a `2 × 2` matrix with nonzero first entry.
 * `Matrix.isTotallyNonneg_imaxProduct`: the product is totally nonnegative for nonnegative
   parameters.
 * `Matrix.IsTotallyNonneg.exists_eq_imaxProduct`: the **Loewner–Whitney theorem**, every invertible
@@ -101,6 +103,28 @@ theorem imaxProduct_def (s : Fin (imaxWord n).length → R) (d : Fin (n + 1) →
 theorem det_imaxProduct (s : Fin (imaxWord n).length → R) (d : Fin (n + 1) → R)
     (u : Fin (imaxWord n).length → R) : (imaxProduct s d u).det = ∏ i, d i := by
   simp [imaxProduct_def]
+
+/-- The product `Matrix.imaxProduct` of order two, which has one lower and one upper parameter. -/
+theorem imaxProduct_fin_two (s u : R) (d : Fin 2 → R) :
+    imaxProduct (n := 1) (fun _ ↦ s) d (fun _ ↦ u) =
+      !![d 0, d 0 * u; s * d 0, s * d 0 * u + d 1] := by
+  have h (t : R) : (imaxWord 1).zip (List.ofFn fun _ : Fin (imaxWord 1).length ↦ t) = [(0, t)] := by
+    simp [imaxWord_succ, List.finRange_succ]
+  rw [imaxProduct_def, h, h]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [transvection, Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- The parameters of a `2 × 2` matrix with nonzero first entry, read off from its entries and its
+determinant. If none of these parameters vanishes, they are the only ones, by
+`Matrix.eq_of_imaxProduct_eq`. -/
+theorem eq_imaxProduct_fin_two {F : Type*} [Field F] {A : Matrix (Fin 2) (Fin 2) F}
+    (h : A 0 0 ≠ 0) : A = imaxProduct (n := 1) (fun _ ↦ A 1 0 / A 0 0)
+      ![A 0 0, A.det / A 0 0] (fun _ ↦ A 0 1 / A 0 0) := by
+  rw [imaxProduct_fin_two, det_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp <;> field_simp
+  ring
 
 /-- The lower part and the product of the other two parts form an LU factorization. -/
 private theorem isLU_imaxProduct (s : Fin (imaxWord n).length → R) (d : Fin (n + 1) → R)
