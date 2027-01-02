@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Finrank
 -- Proof-only: injectivity of a map from a direct sum in finitely supported coordinates.
-import Mathlib.Algebra.DirectSum.Finsupp
 import TauCeti.Algebra.DirectSum.Module
 -- Proof-only: the two cosets of a subgroup of index two.
 import TauCeti.GroupTheory.Index.Two
