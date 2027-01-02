@@ -180,7 +180,8 @@ theorem exists_cocharacterMap_quotientMap_eq {J : HopfIdeal k G.obj} {I : HopfId
           (TorusCommHopfAlgCat.quotientMap hJ hI hJI.le)) x = y :=
   have ⟨hker, hind⟩ := h.exists_isInduced_kernel
   TorusCommHopfAlgCat.IsInduced.exists_cocharacterMap_eq (Z := .ofHopfIdeal hker) hind
-    (TorusCommHopfAlgCat.isShortExact_quotientMap_quotientMapOfLe h.faithfullyFlat hker hJ hI hJI) S hy
+    (TorusCommHopfAlgCat.isShortExact_quotientMap_quotientMapOfLe h.faithfullyFlat hker hJ hI hJI)
+    S hy
 
 /-- **The first Galois cohomology of the kernel of a z-extension is trivial**: `H¹(Gal(M/F), Z(M))`
 is trivial for every field `F` over `k` and every Galois extension `M/F`. -/

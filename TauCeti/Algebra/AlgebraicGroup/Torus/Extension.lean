@@ -28,8 +28,8 @@ the target is a torus exactly when its inverse image is one.
 * `TauCeti.torusCommHopfAlgProperty.of_isShortExact`: an extension of a torus by a torus is a torus.
 * `TauCeti.HopfIdeal.torusCommHopfAlgProperty_quotient_map_iff`: a closed subgroup is a torus
   exactly when its inverse image is.
-* `TauCeti.TorusCommHopfAlgCat.isShortExact_quotientMap_quotientMapOfLe`: a torus, its inverse image and
-  the kernel form a short exact sequence.
+* `TauCeti.TorusCommHopfAlgCat.isShortExact_quotientMap_quotientMapOfLe`: a torus, its inverse image
+  and the kernel form a short exact sequence.
 
 ## References
 
