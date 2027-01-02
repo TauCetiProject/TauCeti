@@ -28,8 +28,8 @@ with `C` independent of the scale `k`. This file sums such estimates over the bl
 
 `‖T(·) f‖_{L^q_b L^r_x} ≤ K C ∑ⱼ 2^{jσ} ‖Pⱼ f‖₂`
 
-for every `f ∈ L²` (`ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum`), where `K` depends only on
-the bump function and on `σ`, and `1 ≤ q, r`. The right-hand side is the norm of `f` in the
+for every `f ∈ L²` (`ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum`), where `K` does not depend
+on `T`, `C` or `f`, and `1 ≤ q, r`. The right-hand side is the norm of `f` in the
 homogeneous Besov space `\dot B^σ_{2,1}`, written through the blocks of `f`. Since it is an `ℓ¹`
 sum rather than a square function, no Littlewood–Paley inequality in `L^r` is needed, and the
 exponent `r = ∞` is allowed.
@@ -59,19 +59,22 @@ frequency-localized estimate applied to `x = Pⱼ f` bounds `‖T(·) Pⱼ f‖_
 `K C 2^{jσ} ‖Pⱼ f‖₂`. This holds for every `x ∈ L²` reproduced by finitely many blocks
 (`TauCeti.eLpNorm_eLpNorm_apply_le_of_sum_fourierMultiplierCLM_eq`), such as the blocks of a
 tempered distribution in a homogeneous Besov space. The partial sums of the blocks converge to `f`
-in `L²` (`ContDiffBump.tendsto_sum_fourierMultiplierCLM_littlewoodPaley`), and the `L^r` seminorm
+in `L²` (`TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM`), and the `L^r` seminorm
 is lower semicontinuous on `L²` (`TauCeti.lowerSemicontinuous_eLpNorm_Lp`), so at each `b`,
 `‖T(b) f‖_r ≤ ∑ⱼ ‖T(b) Pⱼ f‖_r`. Minkowski's inequality for countable sums in `L^q`
 (`eLpNorm_tsum_le`) finishes the proof.
 
 For the square sum, the reverse Littlewood–Paley inequality
-(`TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`)
+(`exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow` in the namespace
+`TauCeti.IsHomogeneousDyadicPartition`)
 bounds `‖T(b) f‖_r` by the `L^r` norm of `(∑ⱼ |Pⱼ T(b) f|²)^{1/2} = (∑ⱼ |T(b) Pⱼ f|²)^{1/2}`. Since
 `r ≥ 2` and `q ≥ 2`, Minkowski's inequality for square sums
 (`MeasureTheory.eLpNorm_tsum_sq_rpow_le`), first in `L^r` and then in `L^q`, moves the square sum
 outside both norms. This square-function bound,
-`‖u‖_{L^q_b L^r_x} ≤ A (∑ⱼ ‖Pⱼ u‖²_{L^q_b L^r_x})^{1/2}` for any measurable `u : β → L²`, is
-`ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_sq_rpow`.
+`‖u‖_{L^q_b L^r_x} ≤ A (∑ⱼ ‖Pⱼ u‖²_{L^q_b L^r_x})^{1/2}` for any measurable `u : β → L²`, holds
+for the blocks of any smooth homogeneous dyadic partition
+(`exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_sq_rpow` in the
+namespace `TauCeti.IsHomogeneousDyadicPartition`).
 
 ## References
 
@@ -140,6 +143,55 @@ theorem eLpNorm_eLpNorm_apply_le_of_sum_fourierMultiplierCLM_eq {σ : ℝ} {q r 
         refine Finset.sum_congr rfl fun d _ ↦ ?_
         ring
 
+namespace IsHomogeneousDyadicPartition
+
+/-- **The square-function bound for mixed norms.** Let `ψⱼ`, `j ∈ ℤ`, be a smooth homogeneous
+dyadic partition of a nontrivial space `V`. For exponents `2 ≤ q ≤ ∞` and `2 ≤ r < ∞` there is `A`
+with the following property. Let `Pⱼ` be the `L²` Fourier multiplier with symbol `ψⱼ`. Then every
+almost everywhere strongly measurable `u : β → L²(V, F)` satisfies
+
+`‖u‖_{L^q_b L^r_x} ≤ A (∑ⱼ ‖Pⱼ u‖²_{L^q_b L^r_x})^{1/2}`.
+
+The constant `A` does not depend on `u` or on the representatives `m`. Each symbol enters as any
+element of `L^∞` almost everywhere equal to `ψⱼ`. -/
+theorem exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_sq_rpow
+    [Nontrivial V] {ψ : ℤ → V → ℝ} (hψ : IsHomogeneousDyadicPartition ψ) {q r : ℝ≥0∞}
+    (hq : 2 ≤ q) (hr : 2 ≤ r) (hr_top : r ≠ ∞) :
+    ∃ A : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure V),
+      (∀ j, m j =ᵐ[volume] fun ξ ↦ (ψ j ξ : ℂ)) →
+      ∀ u : β → Lp F 2 (volume : Measure V), AEStronglyMeasurable u ρ →
+        eLpNorm (fun b ↦ eLpNorm (u b) r volume) q ρ ≤
+          A * (∑' j : ℤ, eLpNorm (fun b ↦
+            eLpNorm (Lp.fourierMultiplierCLM F (m j) (u b)) r volume) q ρ ^ 2) ^ (2⁻¹ : ℝ) := by
+  obtain ⟨A, hA⟩ := hψ.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow
+    (F := F) (ENNReal.one_lt_two.trans_le hr) hr_top
+  refine ⟨A, fun m hm u hu ↦ ?_⟩
+  set a : ℤ → β → ℝ≥0∞ := fun j b ↦ eLpNorm (Lp.fourierMultiplierCLM F (m j) (u b)) r volume
+  have ha (j : ℤ) : AEMeasurable (a j) ρ :=
+    ((Lp.fourierMultiplierCLM F (m j)).continuous.comp_aestronglyMeasurable
+      hu).aemeasurable_eLpNorm_Lp .rfl r
+  -- At each `b`, the Littlewood–Paley inequality in `L^r` and Minkowski's inequality in
+  -- `L^{r/2}` bound `‖u(b)‖_r` by the square sum of the `‖Pⱼ u(b)‖_r`.
+  have hpt (b : β) : eLpNorm (u b) r volume ≤ A * (∑' j, a j b ^ 2) ^ (2⁻¹ : ℝ) := by
+    refine (hA m hm (u b)).trans ?_
+    gcongr
+    refine (eLpNorm_tsum_sq_rpow_le (fun j ↦ (Lp.aestronglyMeasurable _).eNorm) hr).trans_eq ?_
+    simp_rw [eLpNorm_eNorm _ (Lp.aestronglyMeasurable _), a]
+  have hsq : AEMeasurable (fun b ↦ (∑' j, a j b ^ 2) ^ (2⁻¹ : ℝ)) ρ :=
+    (AEMeasurable.tsum fun j ↦ (ha j).pow_const 2).pow_const _
+  -- Minkowski's inequality in `L^{q/2}`.
+  calc eLpNorm (fun b ↦ eLpNorm (u b) r volume) q ρ
+      ≤ eLpNorm (fun b ↦ (A : ℝ≥0∞) * (∑' j, a j b ^ 2) ^ (2⁻¹ : ℝ)) q ρ :=
+        eLpNorm_mono_eNorm (hu.aemeasurable_eLpNorm_Lp .rfl r).aestronglyMeasurable fun b ↦ by
+          simpa only [eNorm_eq_self] using hpt b
+    _ = A * eLpNorm (fun b ↦ (∑' j, a j b ^ 2) ^ (2⁻¹ : ℝ)) q ρ :=
+        eLpNorm_const_mul_ennreal hsq.aestronglyMeasurable
+    _ ≤ _ := by
+        gcongr
+        exact eLpNorm_tsum_sq_rpow_le ha hq
+
+end IsHomogeneousDyadicPartition
+
 end TauCeti
 
 namespace ContDiffBump
@@ -184,8 +236,8 @@ then for every `f ∈ L²`,
 
 `‖T(·) f‖_{L^q_b L^r_x} ≤ K C ∑ⱼ 2^{jσ} ‖Pⱼ f‖₂`.
 
-The constant `K` depends only on `φ` and `σ`. Each symbol enters as any element of `L^∞` almost
-everywhere equal to `ψⱼ`. -/
+The constant `K` does not depend on `T`, `C`, `f` or the representatives `m`. Each symbol enters as
+any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
 theorem exists_eLpNorm_eLpNorm_le_mul_tsum (σ : ℝ) {q r : ℝ≥0∞} (hq : 1 ≤ q) (hr : 1 ≤ r) :
     ∃ K : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure V),
       (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
@@ -210,7 +262,8 @@ theorem exists_eLpNorm_eLpNorm_le_mul_tsum (σ : ℝ) {q r : ℝ≥0∞} (hq : 1
       ≤ eLpNorm (fun b ↦ ∑' j, eLpNorm (T b (Lp.fourierMultiplierCLM F (m j) f)) r volume) q ρ :=
         eLpNorm_mono_eNorm (hmeas f).aestronglyMeasurable fun b ↦ by
           simpa only [eNorm_eq_self] using
-            φ.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM hm (T b) f hr
+            φ.isHomogeneousDyadicPartition_littlewoodPaley
+              |>.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM hm (T b) f hr
     _ ≤ ∑' j, eLpNorm (fun b ↦ eLpNorm (T b (Lp.fourierMultiplierCLM F (m j) f)) r volume) q ρ :=
         eLpNorm_tsum_le (fun j ↦ hmeas _) hq
     _ ≤ ∑' j, (∑ d ∈ Finset.Ioo (-(L : ℤ)) L, (((2 : ℝ) ^ d) ^ σ).toNNReal : ℝ≥0) * C *
@@ -243,55 +296,6 @@ theorem exists_eLpNorm_eLpNorm_le_tsum_of_littlewoodPaley_le_of_one_le {q r : �
   push_cast
   ring
 
-/-- **The square-function bound for mixed norms.** On a nontrivial space, for exponents
-`2 ≤ q ≤ ∞` and `2 ≤ r < ∞` there is `A` with the following property. Let `Pⱼ` be the `L²`
-Fourier multiplier with the homogeneous Littlewood–Paley cutoff `ψⱼ` built from `φ` as symbol. Then
-every almost everywhere strongly measurable `u : β → L²(V, F)` satisfies
-
-`‖u‖_{L^q_b L^r_x} ≤ A (∑ⱼ ‖Pⱼ u‖²_{L^q_b L^r_x})^{1/2}`.
-
-At each `b`, the reverse Littlewood–Paley inequality
-(`TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`)
-and Minkowski's inequality in `L^{r/2}` bound `‖u(b)‖_r` by the square sum of the `‖Pⱼ u(b)‖_r`;
-Minkowski's inequality in `L^{q/2}` (`MeasureTheory.eLpNorm_tsum_sq_rpow_le`) then moves the
-square sum outside the norm in `b`. The constant `A` depends only on `φ`, `r` and `F`. Each symbol
-enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
-theorem exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_sq_rpow
-    {q r : ℝ≥0∞} (hq : 2 ≤ q) (hr : 2 ≤ r) (hr_top : r ≠ ∞) :
-    ∃ A : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure V),
-      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
-      ∀ u : β → Lp F 2 (volume : Measure V), AEStronglyMeasurable u ρ →
-        eLpNorm (fun b ↦ eLpNorm (u b) r volume) q ρ ≤
-          A * (∑' j : ℤ, eLpNorm (fun b ↦
-            eLpNorm (Lp.fourierMultiplierCLM F (m j) (u b)) r volume) q ρ ^ 2) ^ (2⁻¹ : ℝ) := by
-  obtain ⟨A, hA⟩ :=
-    TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow
-      (F := F) φ (ENNReal.one_lt_two.trans_le hr) hr_top
-  refine ⟨A, fun m hm u hu ↦ ?_⟩
-  set a : ℤ → β → ℝ≥0∞ := fun j b ↦ eLpNorm (Lp.fourierMultiplierCLM F (m j) (u b)) r volume
-  have ha (j : ℤ) : AEMeasurable (a j) ρ :=
-    ((Lp.fourierMultiplierCLM F (m j)).continuous.comp_aestronglyMeasurable
-      hu).aemeasurable_eLpNorm_Lp .rfl r
-  -- At each `b`, the Littlewood–Paley inequality in `L^r` and Minkowski's inequality in
-  -- `L^{r/2}` bound `‖u(b)‖_r` by the square sum of the `‖Pⱼ u(b)‖_r`.
-  have hpt (b : β) : eLpNorm (u b) r volume ≤ A * (∑' j, a j b ^ 2) ^ (2⁻¹ : ℝ) := by
-    refine (hA m hm (u b)).trans ?_
-    gcongr
-    refine (eLpNorm_tsum_sq_rpow_le (fun j ↦ (Lp.aestronglyMeasurable _).eNorm) hr).trans_eq ?_
-    simp_rw [eLpNorm_eNorm _ (Lp.aestronglyMeasurable _), a]
-  have hsq : AEMeasurable (fun b ↦ (∑' j, a j b ^ 2) ^ (2⁻¹ : ℝ)) ρ :=
-    (AEMeasurable.tsum fun j ↦ (ha j).pow_const 2).pow_const _
-  -- Minkowski's inequality in `L^{q/2}`.
-  calc eLpNorm (fun b ↦ eLpNorm (u b) r volume) q ρ
-      ≤ eLpNorm (fun b ↦ (A : ℝ≥0∞) * (∑' j, a j b ^ 2) ^ (2⁻¹ : ℝ)) q ρ :=
-        eLpNorm_mono_eNorm (hu.aemeasurable_eLpNorm_Lp .rfl r).aestronglyMeasurable fun b ↦ by
-          simpa only [eNorm_eq_self] using hpt b
-    _ = A * eLpNorm (fun b ↦ (∑' j, a j b ^ 2) ^ (2⁻¹ : ℝ)) q ρ :=
-        eLpNorm_const_mul_ennreal hsq.aestronglyMeasurable
-    _ ≤ _ := by
-        gcongr
-        exact eLpNorm_tsum_sq_rpow_le ha hq
-
 /-- **Littlewood–Paley summation of mixed-norm estimates in square-sum form.** On a nontrivial
 space, for every `σ ∈ ℝ` and exponents `2 ≤ q ≤ ∞` and `2 ≤ r < ∞` there is `K` with the following
 property. Let `Pⱼ` be the `L²` Fourier multiplier with the homogeneous Littlewood–Paley cutoff `ψⱼ`
@@ -306,8 +310,9 @@ then for every `f ∈ L²`,
 
 The right-hand side is the Littlewood–Paley form of the norm of `f` in the homogeneous Sobolev space
 `\dot H^σ`; it is at most the `\dot B^σ_{2,1}` norm of
-`ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum`. The constant `K` depends only on `φ`, `σ`, `r`
-and `F`. Each symbol enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
+`ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum`. The constant `K` does not depend on `T`, `C`, `f`
+or the representatives `m`. Each symbol enters as any element of `L^∞` almost everywhere equal to
+`ψⱼ`. -/
 theorem exists_eLpNorm_eLpNorm_le_mul_tsum_sq_rpow (σ : ℝ) {q r : ℝ≥0∞} (hq : 2 ≤ q)
     (hr : 2 ≤ r) (hr_top : r ≠ ∞) :
     ∃ K : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure V),
@@ -323,8 +328,8 @@ theorem exists_eLpNorm_eLpNorm_le_mul_tsum_sq_rpow (σ : ℝ) {q r : ℝ≥0∞}
           eLpNorm (fun b ↦ eLpNorm (T b f) r volume) q ρ ≤
             K * C * (∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) *
               ‖Lp.fourierMultiplierCLM F (m j) f‖ₑ) ^ 2) ^ (2⁻¹ : ℝ) := by
-  obtain ⟨A, hA⟩ :=
-    φ.exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_sq_rpow
+  obtain ⟨A, hA⟩ := φ.isHomogeneousDyadicPartition_littlewoodPaley
+    |>.exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_sq_rpow
       (F := F) (ρ := ρ) hq hr hr_top
   obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
   set K₀ : ℝ≥0 := ∑ d ∈ Finset.Ioo (-(L : ℤ)) L, (((2 : ℝ) ^ d) ^ σ).toNNReal
