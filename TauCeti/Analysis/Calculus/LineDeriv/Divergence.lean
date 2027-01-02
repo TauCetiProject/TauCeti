@@ -44,6 +44,8 @@ representation of Hardy's inequality.
 
 ## Main results
 
+* `ContDiff.integrable_trace_fderiv_of_hasCompactSupport` gives integrability of the divergence
+  for compactly supported `C¹` vector fields.
 * `TauCeti.integral_trace_fderiv_eq_zero_of_hasCompactSupport` and
   `TauCeti.integral_trace_fderiv_eq_zero_of_integrable`: the integral of the divergence
   `trace (DF)` of a differentiable vector field vanishes when `F` is compactly supported or
@@ -155,6 +157,16 @@ theorem integral_trace_fderiv_eq_zero_of_hasCompactSupport {F : E → E}
     rw [integral_sum_fderiv_pi_eq_zero_of_hasCompactSupport hGd
       ((hFc.comp_homeomorph e.symm.toHomeomorph).comp_left e.map_zero)
       (hdiv.congr (.of_forall fun y ↦ (hGtr y).symm)), smul_zero]
+
+/-- The divergence of a compactly supported `C¹` vector field is integrable with respect to
+any additive Haar measure. -/
+theorem _root_.ContDiff.integrable_trace_fderiv_of_hasCompactSupport
+    {W : E → E} (hW : ContDiff ℝ 1 W) (hc : HasCompactSupport W) :
+    Integrable (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E)) μ := by
+  have hi := (hW.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport
+    (μ := μ) (hc.fderiv (𝕜 := ℝ))
+  simp_rw [← traceCLM_apply]
+  exact (traceCLM ℝ E).integrable_comp hi
 
 /-- **Integration by parts against a differentiable vector field.** For a compactly supported `C¹`
 function `w` and a differentiable vector field `F` whose weighted divergence `trace (DF) * w` is
