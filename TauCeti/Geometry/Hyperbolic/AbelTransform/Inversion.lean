@@ -15,27 +15,30 @@ import TauCeti.Geometry.Euclidean.Volume.Sphere
 # Inversion of the Abel transform of real hyperbolic space
 
 Read in the variable `u = cosh s`, the Abel transform `TauCeti.abelTransform m F` of
-`ℍ^{m+1}` is a Weyl fractional integral: with `G(u) = F(arcosh u)` and
+`ℍ^{m+1}` is, for `m ≥ 1`, a Weyl fractional integral: with `G(u) = F(arcosh u)` and
 `W^a G(c) = Γ(a)⁻¹ ∫_c^∞ (w - c)^{a-1} G(w) dw` (`TauCeti.weylFractionalIntegral`),
 `𝒜F(s) = (2π)^{m/2} W^{m/2} G(cosh s)`, since `ω_{m-1} Γ(m/2) = 2π^{m/2}` for the area
 `ω_{m-1}` of the unit sphere `S^{m-1}`.
 
-The semigroup law `W^a W^b = W^{a+b}` and the inversion `(-d/du)^k W^k = id` of `W^k` for a
-natural number `k` then invert the Abel transform without the Paley–Wiener theorem. For even
-`m = 2k` (odd dimension `n = m + 1`), `k` derivatives invert `𝒜`; for odd `m = 2k + 1` (even
-dimension), one further Weyl integral of order `1/2` and `k + 1` derivatives invert it, which for
-`m = 1` is Abel's inversion formula.
+On continuous functions on `[1, ∞)` that vanish beyond some point, the semigroup law
+`W^a W^b = W^{a+b}` for `a, b > 0` and the inversion `(-d/du)^k W^k = id` of `W^k` for a natural
+number `k ≥ 1` then invert the Abel transform without the Paley–Wiener theorem. For even `m = 2k`
+(odd dimension `n = m + 1`), `k` derivatives invert `𝒜`; for odd `m = 2k + 1` (even dimension), one
+further Weyl integral of order `1/2` and `k + 1` derivatives invert it, which for `m = 1` is Abel's
+inversion formula. The case `m = 0` is separate: there `𝒜F(s) = F(|s|)` when the values lie in a
+complete space.
 
 ## Main results
 
-* `TauCeti.abelTransform_eq_weylFractionalIntegral`: `𝒜F(s) = (2π)^{m/2} W^{m/2} G(cosh s)`.
+* `TauCeti.abelTransform_eq_weylFractionalIntegral`: `𝒜F(s) = (2π)^{m/2} W^{m/2} G(cosh s)` for
+  `m ≥ 1`.
 * `TauCeti.abelTransform_inversion_even`: `F(t) = (-1)^k (2π)^{-k} (d/du)^k 𝒜F` at `u = cosh t`
   for `m = 2k`.
 * `TauCeti.abelTransform_inversion_odd`:
   `F(t) = (-1)^{k+1} (2π)^{-m/2} (d/du)^{k+1} W^{1/2} 𝒜F` at `u = cosh t` for `m = 2k + 1`.
 
-Here `𝒜F` is read as a function of `u = cosh s` on `[1, ∞)`, and `F` is continuous on `[0, ∞)`
-and vanishes beyond some `R`.
+In the two inversion formulas `t ≥ 0`, `𝒜F` is read as a function of `u = cosh s` on `[1, ∞)`, and
+`F` takes values in a complete space, is continuous on `[0, ∞)` and vanishes beyond some `R`.
 
 ## References
 
