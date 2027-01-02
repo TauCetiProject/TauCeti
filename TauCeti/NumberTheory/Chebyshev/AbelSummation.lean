@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 public import TauCeti.NumberTheory.Chebyshev.ResidueClass
 import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.Chebyshev.ExceptionalMainTerm
+import TauCeti.NumberTheory.PrimeCounting
 
 /-!
 # From weighted to unweighted prime counts in progressions
@@ -17,6 +19,9 @@ its Chebyshev sum. In Gallagher's prime number theorem in Linnik's range, the ma
 the Chebyshev sum can be depleted by an exceptional real zero. Transferring both parts of that
 main term together preserves the relative error, up to terms from the lower cutoff and from
 higher prime powers.
+
+An absolute error `|ψ(t; q, a) - t / φ(q)| ≤ E t` on `[√x, x]` transfers to the prime count
+with an error `E x / log 2 + O((1 + E) √x)` that does not depend on the modulus.
 
 The partial summation specializes `TauCeti.sum_Icc_div_log_eq` to primes in a residue class.
 For the exceptional main term, see P. X. Gallagher, *A large sieve density estimate near σ = 1*,
@@ -206,5 +211,152 @@ theorem abs_primeCountAP_sub_logIntegral_le_of_psiAP (q : ℕ) (a : ZMod q)
         rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (thetaAP_le_psiAP q a t))]
       simpa only [habs, add_comm] using abs_sub_le (thetaAP q a t) (psiAP q a t) (A t)
     _ ≤ ε * A t + 2 * sqrt x * log x := add_le_add (h t ht) (hgap.trans hmono)
+
+/-- The trivial bound `|π(x; q, a) - Li(x) / φ(q)| ≤ (1 + 1 / log 2) x` for `x ≥ 2`: both terms are
+nonnegative, `π(x; q, a) ≤ x`, and `Li(x) ≤ (x - 2) / log 2`. -/
+theorem abs_primeCountAP_sub_logIntegral_div_totient_le (q : ℕ) (a : ZMod q) {x : ℝ}
+    (hx : 2 ≤ x) :
+    |(primeCountAP q a x : ℝ) - logIntegral x / q.totient| ≤ (1 + 1 / log 2) * x := by
+  have hl2 : 0 < log 2 := Real.log_pos one_lt_two
+  have hLi₀ := TauCeti.Real.logIntegral_nonneg hx
+  have hdiv : logIntegral x / q.totient ≤ logIntegral x := by
+    rcases Nat.eq_zero_or_pos q.totient with h | h
+    · simpa [h] using hLi₀
+    · exact div_le_self hLi₀ (by exact_mod_cast h)
+  have hLi : logIntegral x / q.totient ≤ x / log 2 :=
+    hdiv.trans <| (TauCeti.Real.logIntegral_le_sub_div_log_two (by linarith)).trans
+      (div_le_div_of_nonneg_right (by linarith) hl2.le)
+  have hπ : (primeCountAP q a x : ℝ) ≤ x :=
+    (Nat.cast_le.2 ((primeCountAP_le_primeCounting q a x).trans
+      (Nat.primeCounting_le_self _))).trans (Nat.floor_le (by linarith))
+  have h₀ : 0 ≤ logIntegral x / q.totient := by positivity
+  have h₁ : (1 + 1 / log 2) * x = x + x / log 2 := by ring
+  rw [abs_le]
+  constructor <;> linarith [Nat.cast_nonneg (α := ℝ) (primeCountAP q a x)]
+
+private theorem mainTerms_at_lower_endpoint {q : ℕ} (u : ℝ) (hu : 4 ≤ u)
+    {β w : ℝ} (hβ : β ∈ Set.Icc (1 / 2 : ℝ) 1) (hw : |w| ≤ 1) :
+    let A := (u - w * (u ^ β / β)) / (q.totient : ℝ)
+    let B := (logIntegral u - w * logIntegral (u ^ β)) / (q.totient : ℝ)
+    A ≤ 3 * u / q.totient ∧ 0 ≤ B ∧ B ≤ 2 * u / log 2 := by
+  intro A B
+  have hu₁ : 1 < u := by linarith
+  have hβ₀ : 0 < β := by linarith [hβ.1]
+  have hus : 2 ≤ u ^ β := calc
+    2 ≤ √u := Real.le_sqrt_of_sq_le (by norm_num; exact hu)
+    _ = u ^ (1 / 2 : ℝ) := Real.sqrt_eq_rpow u
+    _ ≤ _ := Real.rpow_le_rpow_of_exponent_le hu₁.le hβ.1
+  have hup : u ^ β ≤ u := by simpa using Real.rpow_le_rpow_of_exponent_le hu₁.le hβ.2
+  have hpow : u ^ β / β ≤ 2 * u := (div_le_iff₀ hβ₀).mpr
+    (hup.trans (by nlinarith only [hβ.1, show 0 ≤ u by linarith]))
+  have hw' := abs_le.mp hw
+  have hφ : 0 ≤ (q.totient : ℝ) := Nat.cast_nonneg _
+  have hdiv {b K : ℝ} (hK : 0 ≤ K) (h : b ≤ K) : b / q.totient ≤ K := by
+    rcases hφ.eq_or_lt with h₀ | h₀
+    · simpa [← h₀]
+    · have hφ₁ : (1 : ℝ) ≤ q.totient := by exact_mod_cast (by exact_mod_cast h₀ : 0 < q.totient)
+      exact (div_le_iff₀ h₀).mpr (h.trans (le_mul_of_one_le_right hK hφ₁))
+  have hLi := TauCeti.Real.logIntegral_nonneg hus
+  refine ⟨div_le_div_of_nonneg_right ?_ hφ, div_nonneg ?_ hφ, hdiv (by positivity) ?_⟩
+  · linarith [mul_le_mul_of_nonneg_right (neg_le.mpr hw'.1) (by positivity : 0 ≤ u ^ β / β)]
+  · exact (by positivity [sub_nonneg.mpr hβ.2, (Real.log_pos hu₁).le] :
+      0 ≤ u * (min 1 ((1 - β) * log u) / 2) / log u).trans
+      (TauCeti.Real.mul_min_one_le_logIntegral_sub_mul_logIntegral_rpow hu₁ hβ.2 hus hw'.2)
+  · have hL₁ := TauCeti.Real.logIntegral_le_sub_div_log_two hu₁
+    have hL₂ := (TauCeti.Real.logIntegral_le_sub_div_log_two (one_lt_two.trans_le hus)).trans
+      (div_le_div_of_nonneg_right (sub_le_sub_right hup 2) (Real.log_pos one_lt_two).le)
+    have hm : -w * logIntegral (u ^ β) ≤ logIntegral (u ^ β) :=
+      mul_le_of_le_one_left hLi (neg_le.mpr hw'.1)
+    rw [mul_div_assoc]
+    linarith [div_nonneg (by norm_num : (0 : ℝ) ≤ 2) (Real.log_pos one_lt_two).le,
+      sub_div u 2 (log 2)]
+
+/-- Transfer a relative error `ε` for `ψ(t; q, a)` on `[√x, x]` to the prime count, for the main
+term with an optional exceptional correction `w t^β / β`, `|w| ≤ 1`. The lower endpoint and the
+higher prime powers cost `O((1 + ε / φ(q)) √x)`, so an error `ε` proportional to `φ(q)`, that is an
+absolute error for `ψ`, still transfers uniformly in the modulus. -/
+theorem abs_primeCountAP_sub_logIntegral_le_of_psiAP_on_sqrt
+    {q : ℕ} (a : ZMod q) {x β w ε : ℝ} (hx : 4 ≤ √x)
+    (hβ : β ∈ Set.Icc (1 / 2 : ℝ) 1) (hw : |w| ≤ 1) (hε : 0 ≤ ε)
+    (hψ : ∀ t ∈ Set.Icc (√x) x, |psiAP q a t - (t - w * (t ^ β / β)) / q.totient| ≤
+      ε * ((t - w * (t ^ β / β)) / q.totient)) :
+    |(primeCountAP q a x : ℝ) - (logIntegral x - w * logIntegral (x ^ β)) / q.totient| ≤
+      ε * ((logIntegral x - w * logIntegral (x ^ β)) / q.totient) +
+        (9 + (2 + 6 * (ε / q.totient)) / log 2) * √x := by
+  let A := fun t : ℝ ↦ (t - w * (t ^ β / β)) / (q.totient : ℝ)
+  let B := fun t : ℝ ↦ (logIntegral t - w * logIntegral (t ^ β)) / (q.totient : ℝ)
+  have hs : 1 < √x := by linarith
+  have hx₀ : 0 < x := Real.sqrt_pos.mp (by linarith)
+  have hsx : √x ≤ x := Real.sqrt_le_self_iff.mpr (.inr (by nlinarith [Real.sq_sqrt hx₀.le]))
+  have hφ (t b : ℝ) : t / (q.totient : ℝ) - w / q.totient * b = (t - w * b) / q.totient := by
+    ring
+  have htransfer := abs_primeCountAP_sub_logIntegral_le_of_psiAP q a hs hsx
+    (by linarith [hβ.1] : 0 < β) (α := (q.totient : ℝ)⁻¹) (c := w / q.totient)
+    (by simpa only [inv_mul_eq_div, hφ] using hψ)
+  simp only [inv_mul_eq_div, hφ] at htransfer
+  obtain ⟨hA, hB₀, hB⟩ := mainTerms_at_lower_endpoint (q := q) (√x) hx hβ hw
+  have hπ : (primeCountAP q a √x : ℝ) ≤ √x :=
+    (Nat.cast_le.mpr (primeCountAP_le_primeCounting q a √x)).trans
+      ((Nat.cast_le.mpr (Nat.primeCounting_le_self _)).trans (Nat.floor_le (Real.sqrt_nonneg x)))
+  have hlog : log 2 ≤ log (√x) := Real.log_le_log two_pos (by linarith)
+  have hlog₀ : 0 < log 2 := Real.log_pos one_lt_two
+  have hb : (ε * A (√x)) / log (√x) ≤ (ε * (3 * √x / q.totient)) / log 2 :=
+    (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hA hε) (hlog₀.le.trans hlog)).trans
+      (div_le_div_of_nonneg_left (by positivity) hlog₀ hlog)
+  have hp : (2 * √x * log x) / log (√x) = 4 * √x := by
+    rw [Real.log_sqrt hx₀.le]
+    field_simp [ne_of_gt (Real.log_pos (hs.trans_le hsx))]
+    ring
+  have hBu : 0 ≤ B (√x) := hB₀
+  have he : |(primeCountAP q a √x : ℝ) - B (√x)| ≤ (primeCountAP q a √x : ℝ) + B (√x) := by
+    simpa only [abs_of_nonneg (Nat.cast_nonneg (α := ℝ) (primeCountAP q a √x)), abs_of_nonneg hBu]
+      using abs_sub (primeCountAP q a √x : ℝ) (B (√x))
+  have hdiff : ε * (B x - B (√x)) ≤ ε * B x := by gcongr; exact sub_le_self _ hB₀
+  calc
+    _ ≤ (√x + 2 * √x / log 2) + ε * B x + 2 * ((ε * (3 * √x / q.totient)) / log 2 + 4 * √x) := by
+      refine htransfer.trans ?_
+      rw [mul_div_assoc, add_div, hp]
+      dsimp only [A, B] at *
+      linarith only [he, hB, hπ, hb, hdiff]
+    _ = _ := by ring
+
+/-- Transfer an error `|ψ(t; q, a) - t / φ(q)| ≤ E t` on `[√x, x]` to the prime count: for
+`x ≥ 2`, `|π(x; q, a) - Li(x) / φ(q)| ≤ E x / log 2 + (9 + (2 + 6 E) / log 2) √x`. The terms in
+`√x` bound the primes up to `√x`, the boundary terms of the partial summation and the higher
+prime powers. The coefficient `E` is absolute rather than relative to `1 / φ(q)`, so the bound
+has no factor `φ(q)` and stays uniform in the modulus. -/
+theorem abs_primeCountAP_sub_logIntegral_div_totient_le_of_abs_psiAP_sub_le (q : ℕ) [NeZero q]
+    (a : ZMod q) {x E : ℝ} (hx : 2 ≤ x)
+    (h : ∀ t ∈ Set.Icc (sqrt x) x, |psiAP q a t - t / q.totient| ≤ E * t) :
+    |(primeCountAP q a x : ℝ) - logIntegral x / q.totient| ≤
+      E * x / log 2 + (9 + (2 + 6 * E) / log 2) * sqrt x := by
+  have hx₀ : 0 < x := by linarith
+  have hl2 : 0 < log 2 := Real.log_pos one_lt_two
+  have hsx : sqrt x ≤ x := Real.sqrt_le_self_iff.2 (.inr (by linarith))
+  have hE : 0 ≤ E := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (h x ⟨hsx, le_rfl⟩)) hx₀
+  rcases lt_or_ge (sqrt x) 4 with hx₄ | hx₄
+  · -- Below `16`, `x ≤ 4 √x` and the trivial bound suffices.
+    have hx₂ : x ≤ 4 * sqrt x := by nlinarith [Real.sq_sqrt hx₀.le, Real.sqrt_nonneg x]
+    have h₂ : 2 / log 2 ≤ 5 := by rw [div_le_iff₀ hl2]; linarith [Real.log_two_gt_d9]
+    calc
+      _ ≤ (1 + 1 / log 2) * (4 * sqrt x) :=
+        (abs_primeCountAP_sub_logIntegral_div_totient_le q a hx).trans (by gcongr)
+      _ = (4 + 2 / log 2 + 2 / log 2) * sqrt x := by ring
+      _ ≤ (9 + (2 + 6 * E) / log 2) * sqrt x := by
+        gcongr ?_ * _
+        rw [add_div]
+        linarith [(by positivity : 0 ≤ 6 * E / log 2)]
+      _ ≤ _ := le_add_of_nonneg_left (by positivity)
+  have hφ : (q.totient : ℝ) ≠ 0 := by exact_mod_cast (Nat.totient_pos.2 (NeZero.pos q)).ne'
+  have hT := abs_primeCountAP_sub_logIntegral_le_of_psiAP_on_sqrt a hx₄ (β := 1) (w := 0)
+    (ε := E * q.totient) (by norm_num) (by simp) (by positivity) fun t ht ↦ by
+      rw [zero_mul, sub_zero, mul_assoc, mul_div_cancel₀ _ hφ]
+      exact h t ht
+  simp only [zero_mul, sub_zero, mul_div_cancel_right₀ _ hφ] at hT
+  rw [mul_assoc, mul_div_cancel₀ _ hφ] at hT
+  refine hT.trans (add_le_add_left ?_ _)
+  rw [mul_div_assoc]
+  exact mul_le_mul_of_nonneg_left ((TauCeti.Real.logIntegral_le_sub_div_log_two (by linarith)).trans
+    (div_le_div_of_nonneg_right (by linarith) hl2.le)) hE
 
 end Chebyshev
