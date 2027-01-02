@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Minor
+public import TauCeti.Combinatorics.SimpleGraph.Minor.Basic
 import Mathlib.Data.Fintype.EquivFin
 
 /-!

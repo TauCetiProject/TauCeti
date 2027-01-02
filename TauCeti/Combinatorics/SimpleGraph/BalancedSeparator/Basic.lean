@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Flap
-public import TauCeti.Combinatorics.SimpleGraph.Minor
+public import TauCeti.Combinatorics.SimpleGraph.Minor.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Combinatorics.SimpleGraph.BalancedSeparator.Haven
 import TauCeti.Combinatorics.SimpleGraph.BalancedSeparator.Separation
 
 /-!
-# The separator theorem for graphs without a complete minor
+# The separator theorem for graphs with an excluded minor
 
 Let `G` be a graph on `n` vertices that does not have a given graph on `h` vertices, for instance
 the complete graph, as a minor, and give its vertices nonnegative weights with total `W`. The

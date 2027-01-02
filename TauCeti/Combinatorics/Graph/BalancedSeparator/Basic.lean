@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Combinatorics.Graph.FlapWeight
-public import TauCeti.Combinatorics.SimpleGraph.Minor
+public import TauCeti.Combinatorics.SimpleGraph.Minor.Basic
 import TauCeti.Combinatorics.SimpleGraph.BalancedSeparator.Basic
 
 /-!

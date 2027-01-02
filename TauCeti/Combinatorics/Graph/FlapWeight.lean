@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Flap
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Combinatorics.SimpleGraph.BalancedSeparator.Separation
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Weights of the components left by a vertex set of a multigraph
@@ -30,6 +31,9 @@ underlying `G`.
 
 * `Graph.flapsWeighAtMost_iff`: the components of `G - X` have weight at most `a` if and only if the
   flaps of `X` in the simple graph underlying `G` do.
+* `Graph.forall_connectedComponent_finsum_le_of_adj`: for nonnegative weights, finitely many of them
+  nonzero, a bound on the weights of the components persists when vertices and adjacencies are
+  removed.
 * `Graph.FlapsWeighAtMost.superset`: for nonnegative weights, finitely many of them nonzero, the
   condition persists when the deleted set grows.
 * `Graph.flapsWeighAtMost_iff_exists_separation`: for nonnegative weights with total `W` and a set
@@ -50,7 +54,7 @@ open Set
 
 namespace Graph
 
-variable {V E : Type*} {G : Graph V E} {w : V → ℝ} {X Y : Set V} {a b c : ℝ}
+variable {V E : Type*} {G H : Graph V E} {w : V → ℝ} {X Y : Set V} {a b c : ℝ}
 
 /-- The total weight of the vertices of `G`. -/
 noncomputable def totalWeight (G : Graph V E) (w : V → ℝ) : ℝ := ∑ᶠ v ∈ V(G), w v
@@ -89,6 +93,12 @@ theorem flapsWeighAtMost_empty : G.FlapsWeighAtMost w ∅ a ↔
     ∀ C : G.toSimpleGraph.ConnectedComponent, ∑ᶠ v ∈ C.supp, w v ≤ a := by
   rw [flapsWeighAtMost_def, deleteVerts_empty]
 
+/-- Deleting vertices outside the actual vertex set has no effect on the components. -/
+@[simp]
+theorem flapsWeighAtMost_inter_vertexSet_iff :
+    G.FlapsWeighAtMost w (V(G) ∩ X) a ↔ G.FlapsWeighAtMost w X a := by
+  rw [flapsWeighAtMost_def, flapsWeighAtMost_def, deleteVerts_inter_vertexSet]
+
 /-- The components of `G - X` have weight at most `a` if and only if the flaps of `X` in the simple
 graph underlying `G` do. -/
 theorem flapsWeighAtMost_iff : G.FlapsWeighAtMost w X a ↔
@@ -114,18 +124,34 @@ theorem flapsWeighAtMost_const_mul_iff (hc : 0 < c) :
     G.FlapsWeighAtMost (fun v ↦ c * w v) X (c * a) ↔ G.FlapsWeighAtMost w X a := by
   simp only [flapsWeighAtMost_def, ← mul_finsum_mem, mul_le_mul_iff_right₀ hc]
 
+/-- Suppose that the vertices of `H` are vertices of `G` and that distinct adjacent vertices of `H`
+are adjacent in `G`. For nonnegative weights on `G`, finitely many of them nonzero, a bound on the
+weights of the components of `G` is also one for the components of `H`. -/
+theorem forall_connectedComponent_finsum_le_of_adj (hfin : (V(G) ∩ Function.support w).Finite)
+    (hw : ∀ v ∈ V(G), 0 ≤ w v) (hV : V(H) ⊆ V(G)) (hadj : ∀ x y, x ≠ y → H.Adj x y → G.Adj x y)
+    (h : ∀ C : G.toSimpleGraph.ConnectedComponent, ∑ᶠ v ∈ C.supp, w v ≤ a)
+    (C : H.toSimpleGraph.ConnectedComponent) : ∑ᶠ v ∈ C.supp, w v ≤ a := by
+  let f : H.toSimpleGraph →g G.toSimpleGraph :=
+    ⟨inclusion hV, fun {x y} hxy ↦ by
+      rw [toSimpleGraph_adj] at hxy ⊢
+      exact ⟨(inclusion_injective hV).ne hxy.1, hadj _ _ (fun h ↦ hxy.1 (Subtype.ext h)) hxy.2⟩⟩
+  have hC : ((C.map f).supp ∩ Function.support fun v : V(G) ↦ w v).Finite :=
+    (hfin.preimage Subtype.val_injective.injOn).subset fun v hv ↦ ⟨v.property, hv.2⟩
+  calc ∑ᶠ v ∈ C.supp, w v = ∑ᶠ v ∈ inclusion hV '' C.supp, w v :=
+        (finsum_mem_image (f := fun v : V(G) ↦ w v) (inclusion_injective hV).injOn).symm
+    _ ≤ ∑ᶠ v ∈ (C.map f).supp, w v := TauCeti.finsum_mem_le_finsum_mem_of_subset
+        (C.mapsTo_supp_map f).image_subset hC fun v _ ↦ hw v v.property
+    _ ≤ a := h _
+
 /-- For nonnegative weights, finitely many of them nonzero, deleting more vertices does not increase
 the greatest weight of a component. -/
 theorem FlapsWeighAtMost.superset (h : G.FlapsWeighAtMost w X a)
     (hfin : (V(G) ∩ Function.support w).Finite) (hw : ∀ v ∈ V(G), 0 ≤ w v) (hXY : X ⊆ Y) :
     G.FlapsWeighAtMost w Y a := by
-  rw [flapsWeighAtMost_iff] at h ⊢
-  intro C hC
-  obtain ⟨D, hD, hCD⟩ := hC.exists_superset (preimage_mono hXY)
-  have hD' : (D ∩ Function.support fun v : V(G) ↦ w v).Finite :=
-    (hfin.preimage Subtype.val_injective.injOn).subset fun v hv ↦ ⟨v.property, hv.2⟩
-  exact (TauCeti.finsum_mem_le_finsum_mem_of_subset hCD hD'
-    fun v _ ↦ hw v v.property).trans (h D hD)
+  have hle := G.deleteVerts_anti_right hXY
+  have hV : V(G.deleteVerts X) ⊆ V(G) := deleteVerts_le.vertexSet_mono
+  exact forall_connectedComponent_finsum_le_of_adj (hfin.subset (inter_subset_inter_left _ hV))
+    (fun v hv ↦ hw v (hV hv)) hle.vertexSet_mono (fun _ _ _ hxy ↦ hxy.mono hle) h
 
 /-- Deleting all vertices leaves no component. -/
 @[simp]

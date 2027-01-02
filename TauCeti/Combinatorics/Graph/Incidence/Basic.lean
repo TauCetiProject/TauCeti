@@ -135,8 +135,10 @@ theorem finite_incidenceSet [Finite G.edgeSet] (x : α) : (G.incidenceSet x).Fin
 theorem finite_loopSet [Finite G.edgeSet] (x : α) : (G.loopSet x).Finite :=
   (G.finite_incidenceSet x).subset (G.loopSet_subset_incidenceSet x)
 
-/-- The number of edges that are not loops and have an end in `X` is at most the sum over `X` of the
-numbers of nonloop edges at a vertex. Parallel edges are counted separately. -/
+/-- The `Set.ncard` of the set of edges that are not loops and have an end in `X` is at most the sum
+over `X` of the numbers `G.nonloopIncidenceCount x`. Parallel edges are counted separately. If this
+set of edges is finite, for instance if `G` has finitely many edges, then this is a bound on their
+number; if it is infinite, then its `Set.ncard` is `0`. -/
 theorem ncard_biUnion_incidenceSet_sdiff_loopSet_le (X : Set α) :
     (⋃ x ∈ X, G.incidenceSet x \ G.loopSet x).ncard ≤ ∑ᶠ x ∈ X, G.nonloopIncidenceCount x := by
   set F := ⋃ x ∈ X, G.incidenceSet x \ G.loopSet x with hF
