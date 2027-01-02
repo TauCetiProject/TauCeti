@@ -59,9 +59,11 @@ Consequently every vertex cone is unimodular exactly when all weights are one
 (`TauCeti.Toric.forall_span_activeSet_weightedSimplex_eq_top_iff`), the weighted simplex is
 Delzant exactly then (`TauCeti.Toric.isDelzant_weightedSimplex_iff`), and its labeled presentation
 is Delzant exactly when all labels and all weights are one
-(`TauCeti.Toric.isDelzant_nsmul_weightedSimplex_iff`). The weighted simplex with unit labels and a
-weight `w p > 1` is thus a labeled polytope whose labels are all one but which is not Delzant: in
-Lerman–Tolman's smoothness criterion, unit labels do not suffice without unimodular vertex cones.
+(`TauCeti.Toric.isDelzant_nsmul_weightedSimplex_iff`). The last two statements also allow zero
+weights and zero labels, for which the presentation is not Delzant. The weighted simplex with unit
+labels and a weight `w p > 1` is thus a labeled polytope whose labels are all one but which is not
+Delzant: in Lerman–Tolman's smoothness criterion, unit labels do not suffice without unimodular
+vertex cones.
 
 ## Main definitions
 

@@ -71,9 +71,11 @@ constraints (`TauCeti.Toric.facetPolyhedron_nsmul`, `TauCeti.Toric.activeSet_nsm
 labelled polytopes of Lerman and Tolman, whose labels record the finite isotropy along the facets
 of a toric orbifold. A point is a smooth vertex of the labelled presentation exactly when it is
 one of `(u, c)` and every constraint active there has label one
-(`TauCeti.Toric.isSmoothVertex_nsmul_iff`), because a member of a lattice basis is primitive. So
-the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every label is one
-(`TauCeti.Toric.isDelzant_nsmul_iff`).
+(`TauCeti.Toric.isSmoothVertex_nsmul_iff`), because a member of a lattice basis is primitive.
+
+For arbitrary natural numbers `m j`, zero included, the labelled presentation is Delzant exactly
+when `(u, c)` is Delzant and every label is one (`TauCeti.Toric.isDelzant_nsmul_iff`), because the
+normals of a Delzant polytope are primitive.
 
 ## Main definitions
 
