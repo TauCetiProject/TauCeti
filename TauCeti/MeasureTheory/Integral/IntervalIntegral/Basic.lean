@@ -915,7 +915,7 @@ theorem integral_integral_sub_mul_mul {𝕜 : Type*} [RCLike 𝕜] {μ ν : Meas
 
 /-- Proportional functions with the same normalized square integral coincide if the same
 scale factor relates two data with positive real parts. -/
-theorem eq_of_normalized_smul {a b : ℝ} {r : ℂ}
+theorem eq_of_eq_smul_of_mul_integral_sq_eq_one {a b : ℝ} {r : ℂ}
     {w u : ℂ → ℂ} {c x y : ℂ} (hwc : w = c • u)
     (hn : r * ∫ t in a..b, w t ^ 2 = 1)
     (hu : r * ∫ t in a..b, u t ^ 2 = 1)

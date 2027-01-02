@@ -150,6 +150,15 @@ theorem IsInceSolution.sub {u : ℂ → ℂ} (hu : IsInceSolution ξ η p u)
     (hw : IsInceSolution ξ η p w) : IsInceSolution ξ η p (u - w) := by
   simpa only [sub_eq_add_neg] using hu.add hw.neg
 
+/-- Two Ince solutions with proportional values and derivatives at a point are proportional. -/
+theorem IsInceSolution.eq_smul {u : ℂ → ℂ} (hw : IsInceSolution ξ η p w)
+    (hu : IsInceSolution ξ η p u) {z₀ c : ℂ} (h₀ : w z₀ = c * u z₀)
+    (h₁ : deriv w z₀ = c * deriv u z₀) : w = c • u := by
+  refine sub_eq_zero.1 ((hw.sub (hu.smul c)).eq_zero (z₀ := z₀) ?_ ?_)
+  · exact sub_eq_zero.2 h₀
+  · rw [((hw.differentiable z₀).hasDerivAt.sub
+      ((hu.differentiable z₀).hasDerivAt.const_smul c)).deriv, smul_eq_mul, h₁, sub_self]
+
 /-! ### The Whittaker–Hill equation -/
 
 /-- **Ince's equation and the Whittaker–Hill equation** (DLMF 28.31.2–28.31.3). For entire `w`,

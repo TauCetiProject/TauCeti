@@ -51,7 +51,8 @@ normalization of DLMF 28.31.12, are the Ince polynomials `C_p^m(z, ξ)` and `S_p
   satisfy `M v = η v`.
 * `TauCeti.eq_zero_of_inceCosMatrix_mulVec_eq_smul`,
   `TauCeti.eq_zero_of_inceSinMatrix_mulVec_eq_smul`: such a solution is determined by its value,
-  respectively its derivative, at `0`. So the eigenspaces have dimension at most one
+  respectively its derivative, at `0`. Over any field of characteristic zero,
+  the eigenspaces have dimension at most one
   (`TauCeti.finrank_eigenspace_inceCosMatrix_le_one`,
   `TauCeti.finrank_eigenspace_inceSinMatrix_le_one`).
 * `TauCeti.exists_strictMono_charpoly_inceCosMatrix_eq_prod`,
@@ -298,29 +299,47 @@ theorem eq_zero_of_inceSinMatrix_mulVec_eq_smul {p : ℕ} {ξ η : ℂ} {v : Fin
     isInceSolution_sum_sin_iff.1 (hw ▸ isInceSolution_zero ξ (η + 1) p)
   simpa [add_smul] using h.symm.trans h'
 
-private theorem finrank_eigenspace_le_one_of_sum_eq_zero {ι K : Type*} [Fintype ι] [Field K]
-    (M : Matrix ι ι K) (η : K) (w : ι → K)
-    (h : ∀ v, M *ᵥ v = η • v → ∑ i, v i * w i = 0 → v = 0) :
-    Module.finrank K (Module.End.eigenspace M.mulVecLin η) ≤ 1 := by
-  let f := (∑ i, LinearMap.lsmul K K (w i) ∘ₗ
-    LinearMap.proj (R := K) (φ := fun _ : ι ↦ K) i).comp
-    (Module.End.eigenspace M.mulVecLin η).subtype
-  have hf : Function.Injective f := (injective_iff_map_eq_zero f).2 fun v hv ↦
-    Subtype.ext <| h _ (by simpa using Module.End.mem_eigenspace_iff.1 v.property)
-      (by simpa [f, mul_comm] using hv)
-  simpa using LinearMap.finrank_le_finrank_of_injective hf
+/-- The eigenspaces of the cosine matrix have dimension at most one in characteristic zero. -/
+theorem finrank_eigenspace_inceCosMatrix_le_one {K : Type*} [Field K] [CharZero K]
+    (p : ℕ) (ξ η : K) :
+    Module.finrank K (Module.End.eigenspace (inceCosMatrix p ξ).mulVecLin η) ≤ 1 := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · rw [inceCosMatrix_zero]
+    apply finrank_eigenspace_diagonal_le_one
+    intro i j h
+    dsimp only at h
+    norm_cast at h
+    have := Nat.pow_left_injective (by decide : 2 ≠ 0) h
+    omega
+  rw [inceCosMatrix_def]
+  apply finrank_eigenspace_jacobiMatrix_le_one
+  intro i _ x hx
+  have hn : (p + (p % 2 : ℕ) + 2 * i + 2 : K) ≠ 0 := by
+    exact_mod_cast (by omega : p + p % 2 + 2 * i + 2 ≠ 0)
+  exact (mul_eq_zero.mp hx).resolve_right (div_ne_zero (mul_ne_zero hξ hn) two_ne_zero)
 
-/-- For complex `ξ` the eigenspaces of the matrix of the cosine sums have dimension at most one. -/
-theorem finrank_eigenspace_inceCosMatrix_le_one (p : ℕ) (ξ η : ℂ) :
-    Module.finrank ℂ (Module.End.eigenspace (inceCosMatrix p ξ).mulVecLin η) ≤ 1 := by
-  apply finrank_eigenspace_le_one_of_sum_eq_zero _ _ (fun _ ↦ 1)
-  exact fun _ h h₀ ↦ eq_zero_of_inceCosMatrix_mulVec_eq_smul h (by simpa using h₀)
-
-/-- For complex `ξ` the eigenspaces of the matrix of the sine sums have dimension at most one. -/
-theorem finrank_eigenspace_inceSinMatrix_le_one (p : ℕ) (ξ η : ℂ) :
-    Module.finrank ℂ (Module.End.eigenspace (inceSinMatrix p ξ).mulVecLin η) ≤ 1 := by
-  exact finrank_eigenspace_le_one_of_sum_eq_zero _ _ (fun i ↦ ((2 * i + 2 - p % 2 : ℕ) : ℂ))
-    fun _ ↦ eq_zero_of_inceSinMatrix_mulVec_eq_smul
+/-- The eigenspaces of the sine matrix have dimension at most one in characteristic zero. -/
+theorem finrank_eigenspace_inceSinMatrix_le_one {K : Type*} [Field K] [CharZero K]
+    (p : ℕ) (ξ η : K) :
+    Module.finrank K (Module.End.eigenspace (inceSinMatrix p ξ).mulVecLin η) ≤ 1 := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · rw [inceSinMatrix_zero]
+    apply finrank_eigenspace_diagonal_le_one
+    intro i j h
+    dsimp only at h
+    norm_cast at h
+    have := Nat.pow_left_injective (by decide : 2 ≠ 0) h
+    omega
+  rw [inceSinMatrix_def]
+  cases (p + 1) / 2 with
+  | zero => simp [Module.finrank_zero_of_subsingleton]
+  | succ n =>
+    apply finrank_eigenspace_jacobiMatrix_le_one
+    intro i _ x hx
+    have hn : (p - (p % 2 : ℕ) + 2 * i + 4 : K) ≠ 0 := by
+      rw [← Nat.cast_sub (Nat.mod_le p 2)]
+      exact_mod_cast (by omega : p - p % 2 + 2 * i + 4 ≠ 0)
+    exact (mul_eq_zero.mp hx).resolve_right (div_ne_zero (mul_ne_zero hξ hn) two_ne_zero)
 
 /-! ## The characteristic values -/
 
@@ -496,19 +515,39 @@ theorem exists_isInceSolution_sum_sin_iff {p : ℕ} {ξ : ℝ} {η : ℂ} :
     ofRealHom_eq_coe] using
     (isRoot_charpoly_inceSinMatrix_iff (p := p) (ξ := ξ) ofRealHom (η := η))
 
+/-- Any strictly increasing factorization of the cosine matrix's characteristic
+polynomial lists the characteristic values `inceA`. -/
+theorem inceA_eq_of_strictMono {p : ℕ} {ξ : ℝ} {e : Fin (p / 2 + 1) → ℝ}
+    (he : StrictMono e) (h : (inceCosMatrix p ξ).charpoly = ∏ i, (X - C (e i)))
+    (i : Fin (p / 2 + 1)) : inceA p (p % 2 + 2 * i) ξ = e i := by
+  have h₂ : StrictMono fun i : Fin (p / 2 + 1) ↦ inceA p (p % 2 + 2 * i) ξ := fun i j hij ↦
+    inceA_lt_inceA (by omega) (by omega) (by simpa using hij) (by omega) ξ
+  exact congrFun (IsEigenvalueEnumeration.eq_of_strictMono
+    (isEigenvalueEnumeration_iff_charpoly_eq_prod.2 (charpoly_inceCosMatrix p ξ))
+    (isEigenvalueEnumeration_iff_charpoly_eq_prod.2 h) h₂ he) i
+
+/-- Any strictly increasing factorization of the sine matrix's characteristic
+polynomial lists the characteristic values `inceB`. -/
+theorem inceB_eq_of_strictMono {p : ℕ} {ξ : ℝ} {e : Fin ((p + 1) / 2) → ℝ}
+    (he : StrictMono e) (h : (inceSinMatrix p ξ).charpoly = ∏ i, (X - C (e i)))
+    (i : Fin ((p + 1) / 2)) : inceB p (2 * i + 2 - p % 2) ξ = e i := by
+  have h₂ : StrictMono fun i : Fin ((p + 1) / 2) ↦ inceB p (2 * i + 2 - p % 2) ξ := fun i j hij ↦
+    inceB_lt_inceB (by omega) (by omega) (by omega)
+      (by have : (i : ℕ) < j := hij; omega) (by omega) ξ
+  exact congrFun (IsEigenvalueEnumeration.eq_of_strictMono
+    (isEigenvalueEnumeration_iff_charpoly_eq_prod.2 (charpoly_inceSinMatrix p ξ))
+    (isEigenvalueEnumeration_iff_charpoly_eq_prod.2 h) h₂ he) i
+
 /-- `a_p^m(0) = m²` for `m ≤ p` of the parity of `p`. -/
 @[simp]
 theorem inceA_zero {p m : ℕ} (hm : m ≤ p) (hmp : m % 2 = p % 2) : inceA p m 0 = m ^ 2 := by
-  have h := charpoly_inceCosMatrix p 0
-  rw [inceCosMatrix_zero] at h
   have h₁ : StrictMono fun i : Fin (p / 2 + 1) ↦ ((p % 2 + 2 * (i : ℕ) : ℕ) : ℝ) ^ 2 :=
     fun i j hij ↦ by
       have : (i : ℕ) < j := hij
       dsimp only
       gcongr
-  have h₂ : StrictMono fun i : Fin (p / 2 + 1) ↦ inceA p (p % 2 + 2 * i) 0 := fun i j hij ↦
-    inceA_lt_inceA (by omega) (by omega) (by simpa using hij) (by omega) 0
-  have h₃ := congrFun (eq_of_strictMono_charpoly_diagonal h₂ h₁ h)
+  have h₃ := inceA_eq_of_strictMono (p := p) (ξ := 0) h₁
+    (by rw [inceCosMatrix_zero, charpoly_diagonal])
     ⟨m / 2, by omega⟩
   simpa only [show p % 2 + 2 * (m / 2) = m by omega] using h₃
 
@@ -517,18 +556,14 @@ theorem inceA_zero {p m : ℕ} (hm : m ≤ p) (hmp : m % 2 = p % 2) : inceA p m 
 theorem inceB_zero {p m : ℕ} (hm : m ≤ p) (hmp : m % 2 = p % 2) : inceB p m 0 = m ^ 2 := by
   rcases m.eq_zero_or_pos with rfl | h₀
   · simp [inceB]
-  have h := charpoly_inceSinMatrix p 0
-  rw [inceSinMatrix_zero] at h
   have h₁ : StrictMono fun i : Fin ((p + 1) / 2) ↦ ((2 * (i : ℕ) + 2 - p % 2 : ℕ) : ℝ) ^ 2 :=
     fun i j hij ↦ by
       have : (i : ℕ) < j := hij
       have h' : 2 * (i : ℕ) + 2 - p % 2 < 2 * j + 2 - p % 2 := by omega
       dsimp only
       gcongr
-  have h₂ : StrictMono fun i : Fin ((p + 1) / 2) ↦ inceB p (2 * i + 2 - p % 2) 0 := fun i j hij ↦
-    inceB_lt_inceB (by omega) (by omega) (by omega)
-      (by have : (i : ℕ) < j := hij; omega) (by omega) 0
-  have h₃ := congrFun (eq_of_strictMono_charpoly_diagonal h₂ h₁ h)
+  have h₃ := inceB_eq_of_strictMono (p := p) (ξ := 0) h₁
+    (by rw [inceSinMatrix_zero, charpoly_diagonal])
     ⟨(m - 1) / 2, by omega⟩
   simpa only [show 2 * ((m - 1) / 2) + 2 - p % 2 = m by omega] using h₃
 
@@ -545,7 +580,7 @@ theorem exists_inceCosMatrix_mulVec_eq_inceA_smul {p m : ℕ} (hm : m ≤ p) (hm
       ⟨m, hm, hmp, rfl⟩
   obtain ⟨v, hv, h⟩ := isRoot_charpoly_iff_exists_mulVec_eq_smul.1 hroot
   have hS : ∑ i, v i ≠ 0 := fun hS ↦ hv <| by
-    have hc := ofReal_mulVec_eq_smul h
+    have hc := map_ofReal_mulVec_eq_smul h
     rw [RingHom.map_inceCosMatrix, ofRealHom_eq_coe] at hc
     have := eq_zero_of_inceCosMatrix_mulVec_eq_smul hc (by exact_mod_cast hS)
     exact funext fun i ↦ by simpa using congrFun this i
@@ -568,7 +603,7 @@ theorem exists_inceSinMatrix_mulVec_eq_inceB_smul {p m : ℕ} (h₀ : 0 < m) (hm
       ⟨m, h₀, hm, hmp, rfl⟩
   obtain ⟨v, hv, h⟩ := isRoot_charpoly_iff_exists_mulVec_eq_smul.1 hroot
   have hS : ∑ i, v i * (2 * i + 2 - p % 2 : ℕ) ≠ 0 := fun hS ↦ hv <| by
-    have hc := ofReal_mulVec_eq_smul h
+    have hc := map_ofReal_mulVec_eq_smul h
     rw [RingHom.map_inceSinMatrix, ofRealHom_eq_coe] at hc
     have := eq_zero_of_inceSinMatrix_mulVec_eq_smul hc (by exact_mod_cast hS)
     exact funext fun i ↦ by simpa using congrFun this i
@@ -708,7 +743,7 @@ theorem isInceSolution_inceC (p m : ℕ) (ξ : ℝ) :
     IsInceSolution ξ (inceA p m ξ) p (inceC p m ξ) := by
   apply isInceSolution_sum_cos_iff.2
   simpa only [RingHom.map_inceCosMatrix, ofRealHom_eq_coe] using
-    ofReal_mulVec_eq_smul (inceCosMatrix_mulVec_inceCCoeff p m ξ)
+    map_ofReal_mulVec_eq_smul (inceCosMatrix_mulVec_inceCCoeff p m ξ)
 
 /-- The coefficients satisfy the eigenvalue equation even at invalid indices. -/
 theorem inceSinMatrix_mulVec_inceSCoeff (p m : ℕ) (ξ : ℝ) :
@@ -723,7 +758,12 @@ theorem isInceSolution_inceS (p m : ℕ) (ξ : ℝ) :
     IsInceSolution ξ (inceB p m ξ) p (inceS p m ξ) := by
   apply isInceSolution_sum_sin_iff.2
   simpa only [RingHom.map_inceSinMatrix, ofRealHom_eq_coe] using
-    ofReal_mulVec_eq_smul (inceSinMatrix_mulVec_inceSCoeff p m ξ)
+    map_ofReal_mulVec_eq_smul (inceSinMatrix_mulVec_inceSCoeff p m ξ)
+
+/-- The value of the cosine polynomial at the origin is the sum of its coefficients. -/
+theorem inceC_zero (p m : ℕ) (ξ : ℝ) :
+    inceC p m ξ 0 = ((∑ i, inceCCoeff p m ξ i : ℝ) : ℂ) := by
+  simp [inceC_def]
 
 /-- The cosine polynomial has zero derivative at the origin. -/
 @[simp]
@@ -771,7 +811,7 @@ theorem integral_inceC_sq :
 
 /-- `C_p^m(0, ξ) > 0` for `m ≤ p` of the parity of `p`. The value is real by `inceC_ofReal`. -/
 theorem inceC_zero_re_pos : 0 < (inceC p m ξ 0).re := by
-  rw [← ofReal_zero, inceC_ofReal, ofReal_re]
+  rw [inceC_zero, ofReal_re]
   simpa using (inceCCoeff_spec hm hmp ξ).2.2
 
 /-- **Uniqueness of `C_p^m(·, ξ)`.** For `m ≤ p` of the parity of `p`, a solution
@@ -783,15 +823,12 @@ theorem eq_inceC {w : ℂ → ℂ} (hv : deriv w 0 = 0)
     w = inceC p m ξ := by
   have hC₀ := inceC_zero_re_pos hm hmp ξ
   have hC : inceC p m ξ 0 ≠ 0 := fun h ↦ by simp [h] at hC₀
-  set c := w 0 / inceC p m ξ 0 with hc
-  have hsol := isInceSolution_inceC p m ξ
-  have hwc : w = c • inceC p m ξ := by
-    refine sub_eq_zero.1 ((hw.sub (hsol.smul c)).eq_zero (z₀ := 0) ?_ ?_)
-    · simp [hc, hC]
-    · rw [((hw.differentiable 0).hasDerivAt.sub
-        ((hsol.differentiable 0).hasDerivAt.const_smul c)).deriv, hv, deriv_inceC_zero,
-        smul_zero, sub_zero]
-  exact eq_of_normalized_smul hwc hn (integral_inceC_sq hm hmp ξ) h₀ hC₀
+  set c := w 0 / inceC p m ξ 0
+  have hwc : w = c • inceC p m ξ :=
+    hw.eq_smul (isInceSolution_inceC p m ξ) (z₀ := 0)
+      (div_mul_cancel₀ _ hC).symm (by simp [hv])
+  exact eq_of_eq_smul_of_mul_integral_sq_eq_one hwc hn
+    (integral_inceC_sq hm hmp ξ) h₀ hC₀
     (div_mul_cancel₀ _ hC).symm
 
 /-- The eigenvalue equation, square integral and positive initial value determine
@@ -806,7 +843,7 @@ theorem eq_inceCCoeff {v : Fin (p / 2 + 1) → ℝ}
     (fun h ↦ isInceSolution_sum_cos_iff.mp h)
   refine eq_inceC hm hmp ξ (hasDerivAt_sum_mul_ccos_zero _ _).deriv ?_ ?_ ?_
   · apply isInceSolution_sum_cos_iff.2
-    simpa only [RingHom.map_inceCosMatrix, ofRealHom_eq_coe] using ofReal_mulVec_eq_smul hv
+    simpa only [RingHom.map_inceCosMatrix, ofRealHom_eq_coe] using map_ofReal_mulVec_eq_smul hv
   · simp_rw [← ofReal_natCast, ← ofReal_mul, ← ofReal_cos, ← ofReal_mul, ← ofReal_sum,
       ← ofReal_pow, intervalIntegral.integral_ofReal, hn]
     exact one_div_mul_cancel (ofReal_ne_zero.2 Real.pi_ne_zero)
@@ -843,15 +880,11 @@ theorem eq_inceS {w : ℂ → ℂ} (hv : w 0 = 0)
   have hS := isInceSolution_inceS p m ξ
   have hS₀ := deriv_inceS_zero_re_pos hm₀ hm hmp ξ
   have hS₁ : deriv (inceS p m ξ) 0 ≠ 0 := fun h ↦ by simp [h] at hS₀
-  set c := deriv w 0 / deriv (inceS p m ξ) 0 with hc
-  -- The difference `w - c S_p^m` solves the equation and vanishes to second order at `0`.
-  have hwc : w = c • inceS p m ξ := by
-    refine sub_eq_zero.1 ((hw.sub (hS.smul c)).eq_zero (z₀ := 0) ?_ ?_)
-    · simp [hv]
-    · rw [((hw.differentiable 0).hasDerivAt.sub
-        ((hS.differentiable 0).hasDerivAt.const_smul c)).deriv, smul_eq_mul, hc,
-        div_mul_cancel₀ _ hS₁, sub_self]
-  exact eq_of_normalized_smul hwc hn (integral_inceS_sq hm₀ hm hmp ξ) h₀ hS₀
+  set c := deriv w 0 / deriv (inceS p m ξ) 0
+  have hwc : w = c • inceS p m ξ :=
+    hw.eq_smul hS (z₀ := 0) (by simp [hv]) (div_mul_cancel₀ _ hS₁).symm
+  exact eq_of_eq_smul_of_mul_integral_sq_eq_one hwc hn
+    (integral_inceS_sq hm₀ hm hmp ξ) h₀ hS₀
     (div_mul_cancel₀ _ hS₁).symm
 
 /-- The eigenvalue equation, square integral and positive initial derivative determine
@@ -866,7 +899,7 @@ theorem eq_inceSCoeff {v : Fin ((p + 1) / 2) → ℝ}
     (fun h ↦ isInceSolution_sum_sin_iff.mp h)
   refine eq_inceS hm₀ hm hmp ξ (by simp) ?_ ?_ ?_
   · apply isInceSolution_sum_sin_iff.2
-    simpa only [RingHom.map_inceSinMatrix, ofRealHom_eq_coe] using ofReal_mulVec_eq_smul hv
+    simpa only [RingHom.map_inceSinMatrix, ofRealHom_eq_coe] using map_ofReal_mulVec_eq_smul hv
   · simp_rw [← ofReal_natCast, ← ofReal_mul, ← ofReal_sin, ← ofReal_mul, ← ofReal_sum,
       ← ofReal_pow, intervalIntegral.integral_ofReal, hn]
     exact one_div_mul_cancel (ofReal_ne_zero.2 Real.pi_ne_zero)
@@ -912,8 +945,8 @@ theorem inceC_zero_zero (ξ : ℝ) : inceC 0 0 ξ = fun _ ↦ (1 / Real.sqrt 2 :
     apply eq_inceCCoeff le_rfl rfl
     · ext i
       fin_cases i
-      rw [mulVec, dotProduct, Fin.sum_univ_one]
-      norm_num [inceCosMatrix, jacobiMatrix_apply]
+      norm_num [mulVec, dotProduct, show 0 / 2 + 1 = 1 by decide,
+        inceCosMatrix, jacobiMatrix_apply]
     · norm_num [intervalIntegral.integral_const, div_pow, Real.sq_sqrt]
     · simp
   funext z
@@ -926,8 +959,8 @@ theorem inceC_one_one (ξ : ℝ) : inceC 1 1 ξ = Complex.cos := by
     apply eq_inceCCoeff le_rfl rfl
     · ext i
       fin_cases i
-      rw [mulVec, dotProduct, Fin.sum_univ_one]
-      norm_num [inceCosMatrix, jacobiMatrix_apply]
+      norm_num [mulVec, dotProduct, show 1 / 2 + 1 = 1 by decide,
+        inceCosMatrix, jacobiMatrix_apply]
     · norm_num [integral_cos_sq, Real.sin_two_pi]
     · norm_num
   funext z
@@ -940,8 +973,8 @@ theorem inceS_one_one (ξ : ℝ) : inceS 1 1 ξ = Complex.sin := by
     apply eq_inceSCoeff one_pos le_rfl rfl
     · ext i
       fin_cases i
-      erw [mulVec, dotProduct, Fin.sum_univ_one]
-      norm_num [inceSinMatrix, jacobiMatrix_apply]
+      norm_num [mulVec, dotProduct, show (1 + 1) / 2 = 1 by decide,
+        inceSinMatrix, jacobiMatrix_apply]
     · norm_num [integral_sin_sq, Real.sin_two_pi]
     · norm_num
   funext z
