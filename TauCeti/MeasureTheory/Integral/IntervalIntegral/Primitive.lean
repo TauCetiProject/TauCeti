@@ -22,7 +22,7 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.Order.ProjIcc
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Triangle
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -114,12 +114,14 @@ used to identify weak derivatives on an interval with ordinary primitives.
 * `ContinuousOn.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral`: a continuous
   Banach-valued velocity gives a C¹ integral path when the base point lies in the interval.
   Its derivative within the interval equals the velocity everywhere.
-* `TauCeti.intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le`: integration by parts
-  between a `C¹` scalar function `φ : ℝ → 𝕜` (`[RCLike 𝕜]`) and the primitive of an integrable `f`,
-  which need not be differentiable anywhere:
+* `TauCeti.intervalIntegral.integral_smul_primitive_eq_sub_of_hasDerivAt_of_le`: integration by
+  parts between a scalar function `φ : ℝ → 𝕜` (`[RCLike 𝕜]`), continuous on `(a, b]` with an
+  integrable derivative `φ'` on `(a, b)`, and the primitive of an integrable `f`, which need not be
+  differentiable anywhere:
   `∫ t in a..b, φ' t • ∫ s in a..t, f s = φ b • ∫ s in a..b, f s - ∫ t in a..b, φ t • f t`.
   It is proved by exchanging the order of integration (Fubini's theorem), so no differentiation of
-  the primitive is needed.
+  the primitive is needed. `TauCeti.intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le` is
+  the case of a `C¹` function `φ`.
 -/
 
 public section
@@ -613,80 +615,54 @@ theorem exists_continuous_primitive_Icc (hf : ContinuousOn f (Icc a b)) :
       _ = _ := _root_.intervalIntegral.integral_congr (hgf.mono (uIcc_subset_Icc hx hy))
 
 omit [CompleteSpace E] in
-/-- **Integration by parts against a primitive.** For `a ≤ b`, `f` integrable on `[a, b]` and a
-`C¹` scalar function `φ : ℝ → 𝕜` (`[RCLike 𝕜]`),
+/-- **Integration by parts against a primitive.** Let `a ≤ b`, let `f` be integrable on `[a, b]`,
+and let the scalar function `φ : ℝ → 𝕜` (`[RCLike 𝕜]`) be continuous on `(a, b]` and have
+derivative `φ'` on `(a, b)`, with `φ'` integrable on `[a, b]`. Then
 `∫ t in a..b, φ' t • ∫ s in a..t, f s = φ b • ∫ s in a..b, f s - ∫ t in a..b, φ t • f t`. -/
-theorem integral_deriv_smul_primitive_eq_sub_of_le {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
-    [IsScalarTower ℝ 𝕜 E] {φ : ℝ → 𝕜} (hab : a ≤ b)
-    (hφ : ContDiff ℝ 1 φ) (hf : IntervalIntegrable f volume a b) :
-    ∫ t in a..b, deriv φ t • ∫ s in a..t, f s =
+theorem integral_smul_primitive_eq_sub_of_hasDerivAt_of_le {𝕜 : Type*} [RCLike 𝕜]
+    [NormedSpace 𝕜 E] {φ φ' : ℝ → 𝕜} (hab : a ≤ b) (hφ : ContinuousOn φ (Ioc a b))
+    (hderiv : ∀ t ∈ Ioo a b, HasDerivAt φ (φ' t) t) (hφ' : IntervalIntegrable φ' volume a b)
+    (hf : IntervalIntegrable f volume a b) :
+    ∫ t in a..b, φ' t • ∫ s in a..t, f s =
       φ b • (∫ s in a..b, f s) - ∫ t in a..b, φ t • f t := by
   by_cases hE : CompleteSpace E
   swap
   · simp [intervalIntegral, integral_of_not_completeSpace hE]
-  -- Both sides are iterated integrals of `G t s = φ' t • 1_{s < t} f s` over `[a, b]²`, in the
-  -- two possible orders.
-  have hφd : Continuous (deriv φ) := hφ.continuous_deriv le_rfl
-  set G : ℝ → ℝ → E := fun t s ↦ deriv φ t • (Iio t).indicator f s with hG_def
-  have hGi : IntegrableOn (Function.uncurry G) (Ι a b ×ˢ Ι a b) := by
-    rw [uIoc_of_le hab]
-    obtain ⟨C, hC⟩ := (isCompact_Icc (a := a) (b := b)).exists_bound_of_continuousOn
-      hφd.continuousOn
-    have hfi : Integrable f (volume.restrict (Ioc a b)) :=
-      (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1 hf
+  have hφ'i : IntegrableOn φ' (uIcc a b) := (intervalIntegrable_iff' eNorm_ne_top).1 hφ'
+  have hGi : IntegrableOn (Function.uncurry fun t s ↦ φ' t • f s) (uIcc a b ×ˢ uIcc a b) := by
     rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict]
-    refine Integrable.mono' ((integrable_const C).mul_prod hfi.norm) ?_ ?_
-    · have heq : Function.uncurry G = fun p : ℝ × ℝ ↦
-          deriv φ p.1 • {p : ℝ × ℝ | p.2 < p.1}.indicator (fun p ↦ f p.2) p := by
-        ext ⟨t, s⟩
-        simp [G, indicator]
-      have hm : AEStronglyMeasurable (fun p : ℝ × ℝ ↦ f p.2)
-          ((volume.restrict (Ioc a b)).prod (volume.restrict (Ioc a b))) :=
-        hfi.aestronglyMeasurable.comp_snd
-      rw [heq]
-      exact (hφd.comp continuous_fst).aestronglyMeasurable.smul
-        (hm.indicator (measurableSet_lt measurable_snd measurable_fst))
-    · rw [Measure.prod_restrict]
-      filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with p hp
-      simp only [Function.uncurry, G, norm_smul]
-      have hCp := hC p.1 (Ioc_subset_Icc_self hp.1)
-      exact mul_le_mul hCp (norm_indicator_le_norm_self _ _) (norm_nonneg _)
-        ((norm_nonneg _).trans hCp)
-  -- Integrating in `s` first gives `φ' t • ∫ s in a..t, f s`.
-  have hleft : EqOn (fun t ↦ ∫ s in a..b, G t s) (fun t ↦ deriv φ t • ∫ s in a..t, f s)
-      (uIcc a b) := by
-    intro t ht
-    rw [uIcc_of_le hab] at ht
-    have hset : Ioc a b ∩ Iio t = Ioo a t := by
-      ext s
-      simp only [mem_inter_iff, mem_Ioc, mem_Iio, mem_Ioo]
-      exact ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, by linarith [ht.2]⟩, h.2⟩⟩
-    simp only [hG_def, _root_.intervalIntegral.integral_smul]
-    rw [_root_.intervalIntegral.integral_of_le hab, _root_.intervalIntegral.integral_of_le ht.1,
-      setIntegral_indicator measurableSet_Iio, hset, integral_Ioc_eq_integral_Ioo]
-  -- Integrating in `t` first gives `(φ b - φ s) • f s`.
-  have hright : EqOn (fun s ↦ ∫ t in a..b, G t s) (fun s ↦ φ b • f s - φ s • f s)
-      (uIcc a b) := by
+    exact hφ'i.smul_prod ((intervalIntegrable_iff' eNorm_ne_top).1 hf)
+  have hφs : EqOn (fun s ↦ φ b - ∫ t in s..b, φ' t) φ (Ι a b) := fun s hs ↦ by
+    rw [uIoc_of_le hab] at hs
+    dsimp only
+    rw [_root_.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hs.2
+      (hφ.mono fun t ht ↦ ⟨hs.1.trans_le ht.1, ht.2⟩) (fun t ht ↦ hderiv t ⟨hs.1.trans ht.1, ht.2⟩)
+      (hφ'.mono_set (uIcc_subset_uIcc_right (Icc_subset_uIcc (Ioc_subset_Icc_self hs)))),
+      sub_sub_cancel]
+  have hright : EqOn (fun s ↦ ∫ t in s..b, φ' t • f s) (fun s ↦ φ b • f s - φ s • f s)
+      (Ι a b) := by
     intro s hs
-    rw [uIcc_of_le hab] at hs
-    have hGs : ∀ t, G t s = (Ioi s).indicator (deriv φ) t • f s := by
-      intro t
-      by_cases hst : s < t <;> simp [G, indicator, hst]
-    calc ∫ t in a..b, G t s = (∫ t in a..b, (Ioi s).indicator (deriv φ) t) • f s := by
-          simp only [hGs, _root_.intervalIntegral.integral_smul_const]
-      -- The indicator cuts `[a, b]` down to `[s, b]`.
-      _ = (∫ t in s..b, deriv φ t) • f s := by
-          rw [_root_.intervalIntegral.integral_of_le hab, setIntegral_indicator measurableSet_Ioi,
-            Ioc_inter_Ioi, sup_eq_right.2 hs.1, ← _root_.intervalIntegral.integral_of_le hs.2]
-      _ = φ b • f s - φ s • f s := by
-          rw [_root_.intervalIntegral.integral_deriv_eq_sub
-            (fun x _ ↦ (hφ.differentiable one_ne_zero) x) (hφd.intervalIntegrable _ _), sub_smul]
-  rw [← _root_.intervalIntegral.integral_congr hleft,
-    intervalIntegral_intervalIntegral_swap hGi,
-    _root_.intervalIntegral.integral_congr hright,
+    simp only [_root_.intervalIntegral.integral_smul_const, ← hφs hs, ← sub_smul, sub_sub_cancel]
+  simp_rw [← _root_.intervalIntegral.integral_smul]
+  rw [_root_.intervalIntegral.integral_integral_swap_triangle hGi,
+    _root_.intervalIntegral.integral_congr_ae (.of_forall hright),
     _root_.intervalIntegral.integral_sub ?_ ?_, _root_.intervalIntegral.integral_smul]
   · exact hf.smul (φ b)
-  · exact hf.continuousOn_smul hφ.continuous.continuousOn
+  · exact (hf.continuousOn_smul (continuousOn_const.sub
+      (_root_.intervalIntegral.continuousOn_primitive_interval_left hφ'i))).congr
+        fun s hs ↦ congrArg (· • f s) (hφs hs)
+
+omit [CompleteSpace E] in
+/-- **Integration by parts against a primitive**, for a `C¹` scalar function `φ : ℝ → 𝕜`
+(`[RCLike 𝕜]`). For `a ≤ b` and `f` integrable on `[a, b]`,
+`∫ t in a..b, φ' t • ∫ s in a..t, f s = φ b • ∫ s in a..b, f s - ∫ t in a..b, φ t • f t`. -/
+theorem integral_deriv_smul_primitive_eq_sub_of_le {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
+    {φ : ℝ → 𝕜} (hab : a ≤ b) (hφ : ContDiff ℝ 1 φ) (hf : IntervalIntegrable f volume a b) :
+    ∫ t in a..b, deriv φ t • ∫ s in a..t, f s =
+      φ b • (∫ s in a..b, f s) - ∫ t in a..b, φ t • f t :=
+  integral_smul_primitive_eq_sub_of_hasDerivAt_of_le hab hφ.continuous.continuousOn
+    (fun t _ ↦ (hφ.differentiable one_ne_zero t).hasDerivAt)
+    ((hφ.continuous_deriv le_rfl).intervalIntegrable _ _) hf
 
 omit [CompleteSpace E] in
 /-- Almost everywhere equal functions on a closed interval have equal integrals from its
