@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Prod
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.Ring.Real
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.GroupTheory.GroupAction.Orbit.IntUnits
 import TauCeti.LinearAlgebra.Determinant.Prod
 
@@ -20,11 +20,13 @@ unoriented measured direction. Its line gives the direction, and rescaling the v
 positive factor rescales the transverse measure by that factor. The zero class models the empty
 lamination. For a primitive integer pair `(p, q)` and `c > 0`, the class of `c(p, q)` models a
 simple closed curve in direction `(p, q)` with weight `c`. The primitive lattice vector has
-weight one regardless of its Euclidean length.
+weight one regardless of its Euclidean length. Real scalar multiplication is jointly continuous
+and scaling by zero gives the zero class.
 
-The absolute determinant models geometric intersection. The pairing is symmetric and jointly
-continuous, and scaling either input by a real number `c` multiplies the pairing by `|c|`. It
-vanishes on the diagonal and takes the value one on the meridian `(1, 0)` and longitude `(0, 1)`.
+The absolute determinant models geometric intersection. The pairing is nonnegative, symmetric,
+and jointly continuous. Scaling either input by a real number `c` multiplies the pairing by `|c|`.
+It vanishes on the diagonal and when either argument is the zero class. It takes the value one
+on the meridian `(1, 0)` and longitude `(0, 1)`.
 Identifying the sign quotient with measured laminations and comparing the pairing with their
 geometric intersection require further geometric results.
 
@@ -33,10 +35,15 @@ geometric intersection require further geometric results.
 * `TauCeti.TorusWeightedDirection`: the sign quotient of the real plane.
 * `TauCeti.TorusWeightedDirection.ofVector_smul` describes the induced real scalar action.
 * `TauCeti.TorusWeightedDirection.continuous_ofVector` gives continuity of the projection.
+* `TauCeti.TorusWeightedDirection.zero_smul` computes scaling by zero.
 * `TauCeti.TorusWeightedDirection.absDet`: the absolute determinant pairing.
 * `TauCeti.TorusWeightedDirection.absDet_ofVector`: the coordinate formula for the pairing.
+* `TauCeti.TorusWeightedDirection.absDet_nonneg` gives nonnegativity of the pairing.
 * `TauCeti.TorusWeightedDirection.absDet_smul_left` and
   `TauCeti.TorusWeightedDirection.absDet_smul_right` give homogeneity in each argument.
+* `TauCeti.TorusWeightedDirection.absDet_ofVector_zero_left` and
+  `TauCeti.TorusWeightedDirection.absDet_ofVector_zero_right` evaluate the pairing at the zero
+  class.
 * `TauCeti.TorusWeightedDirection.continuous_absDet`: joint continuity of the pairing.
 
 ## References
@@ -85,6 +92,12 @@ theorem isOpenQuotientMap_ofVector : IsOpenQuotientMap ofVector :=
 theorem continuous_ofVector : Continuous ofVector :=
   isOpenQuotientMap_ofVector.continuous
 
+/-- Scaling a weighted direction by zero gives the class of the zero vector. -/
+@[simp]
+protected theorem zero_smul (d : TorusWeightedDirection) : (0 : ℝ) • d = ofVector 0 := by
+  obtain ⟨v, rfl⟩ := isOpenQuotientMap_ofVector.surjective d
+  rw [← ofVector_smul, _root_.zero_smul]
+
 /-- The absolute determinant of representatives of two weighted directions. -/
 noncomputable def absDet (d e : TorusWeightedDirection) : ℝ :=
   Quotient.liftOn₂' d e (fun v w ↦ |(Module.Basis.finTwoProd ℝ).det ![v, w]|) (by
@@ -99,6 +112,13 @@ noncomputable def absDet (d e : TorusWeightedDirection) : ℝ :=
 theorem absDet_ofVector (v w : ℝ × ℝ) :
     absDet (ofVector v) (ofVector w) = |v.1 * w.2 - v.2 * w.1| := by
   rw [absDet, ofVector_def, Quotient.liftOn₂'_mk, Module.Basis.det_finTwoProd_apply]
+
+/-- The absolute determinant pairing is nonnegative. -/
+@[simp]
+theorem absDet_nonneg (d e : TorusWeightedDirection) : 0 ≤ absDet d e := by
+  obtain ⟨v, rfl⟩ := isOpenQuotientMap_ofVector.surjective d
+  obtain ⟨w, rfl⟩ := isOpenQuotientMap_ofVector.surjective e
+  simpa only [absDet_ofVector] using abs_nonneg (v.1 * w.2 - v.2 * w.1)
 
 /-- The absolute determinant pairing is symmetric. -/
 theorem absDet_comm (d e : TorusWeightedDirection) : absDet d e = absDet e d := by
@@ -122,6 +142,16 @@ theorem absDet_smul_left (c : ℝ) (d e : TorusWeightedDirection) :
 theorem absDet_smul_right (c : ℝ) (d e : TorusWeightedDirection) :
     absDet d (c • e) = |c| * absDet d e := by
   rw [absDet_comm d (c • e), absDet_smul_left, absDet_comm e d]
+
+/-- The pairing is zero when its first argument is the zero class. -/
+@[simp]
+theorem absDet_ofVector_zero_left (d : TorusWeightedDirection) : absDet (ofVector 0) d = 0 := by
+  rw [← TorusWeightedDirection.zero_smul d, absDet_smul_left, abs_zero, zero_mul]
+
+/-- The pairing is zero when its second argument is the zero class. -/
+@[simp]
+theorem absDet_ofVector_zero_right (d : TorusWeightedDirection) : absDet d (ofVector 0) = 0 :=
+  (absDet_comm d (ofVector 0)).trans (absDet_ofVector_zero_left d)
 
 /-- The absolute determinant of a direction with itself is zero. -/
 @[simp]
