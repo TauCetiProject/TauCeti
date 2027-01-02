@@ -59,7 +59,8 @@ theorem ker_tensorProduct_map_exteriorPower_map_le_iff {p : M →ₗ[R] N}
   refine ⟨fun h ↦ ⟨fun m hm a w ↦ h (by simp [hm]), fun v i hi a ↦ h ?_⟩, fun ⟨hl, hr⟩ ↦ ?_⟩
   · rw [LinearMap.mem_ker, TensorProduct.map_tmul, exteriorPower.map_apply_ιMulti,
       AlternatingMap.map_coord_zero _ i hi, TensorProduct.tmul_zero]
-  have hS : Function.Surjective (map R p).toLinearMap := by simpa using map_surjective R p hp
+  have hS : Function.Surjective (map R p).toLinearMap := by
+    simpa using (map_surjective_iff R p).mpr hp
   rw [TensorProduct.map_ker (LinearMap.exact_subtype_ker_map _) hS
     (LinearMap.exact_subtype_ker_map _) (exteriorPower.map_surjective hp)]
   simp only [LinearMap.lTensor, LinearMap.rTensor, TensorProduct.range_map_eq_span_tmul,

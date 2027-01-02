@@ -180,7 +180,7 @@ theorem reductiveCartanRestriction_surjective :
     Function.Surjective (reductiveCartanRestriction H) :=
   (Algebra.TensorProduct.map_surjective _ _ Function.surjective_id
     (lieCartanRestriction_surjective H)).comp <|
-    (AlgEquiv.surjective _).comp <| SymmetricAlgebra.map_surjective K _
+    (AlgEquiv.surjective _).comp <| (SymmetricAlgebra.map_surjective_iff K _).mpr
       (centerDerivedEquiv K L).surjective
 
 /-- The restriction to the Cartan subalgebra `z(L) ⊕ H` vanishes on brackets with its elements. -/
@@ -268,7 +268,8 @@ theorem exists_algHom_comp_reductiveCartanRestriction_eq
       AlgHom.comp_apply, reductiveCartanRestriction_ι, ← derivedSeriesProj_apply, hθ, h]
   refine ⟨θ, Function.Surjective.of_comp (g := reductiveCartanRestriction H) ?_, hcomp⟩
   rw [← AlgHom.coe_comp, hcomp, AlgHom.coe_comp]
-  exact (reductiveCartanRestriction_surjective H').comp (SymmetricAlgebra.map_surjective K p hp)
+  exact (reductiveCartanRestriction_surjective H').comp
+    ((SymmetricAlgebra.map_surjective_iff K p).mpr hp)
 
 end Subalgebra
 

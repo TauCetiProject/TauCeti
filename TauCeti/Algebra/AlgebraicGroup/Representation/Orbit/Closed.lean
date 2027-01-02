@@ -77,7 +77,7 @@ theorem isClosed_range_comap_orbitCoordinates_map_iff {k H M N : Type*} [Field k
       IsClosed (Set.range
         (PrimeSpectrum.comap (orbitCoordinates (R := k) (H := H) m).toRingHom)) := by
   have hsurj : Function.Surjective (SymmetricAlgebra.map k f.toLinearMap.dualMap) :=
-    SymmetricAlgebra.map_surjective k _ (LinearMap.dualMap_surjective_of_injective hf)
+    (SymmetricAlgebra.map_surjective_iff k _).mpr (LinearMap.dualMap_surjective_of_injective hf)
   rw [orbitCoordinates_map, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom,
     PrimeSpectrum.comap_comp, Set.range_comp, AlgHom.toRingHom_eq_coe]
   exact ((PrimeSpectrum.isClosedEmbedding_comap_of_surjective _ _ hsurj).isClosed_iff_image_isClosed

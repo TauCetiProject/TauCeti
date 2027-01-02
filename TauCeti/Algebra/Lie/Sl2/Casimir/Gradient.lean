@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.Casimir.Symbol
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient.Basic
 
 /-!
 # Symmetric gradient of the `sl₂` Casimir symbol

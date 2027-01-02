@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Grading
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Nilpotent.Lemmas
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 
@@ -30,6 +31,8 @@ a maximal ideal over a field.
 
 * `projZeroRingHom_eq_algebraMap_comp_algebraMapInv`: the degree-zero projection is the
   augmentation.
+* `SymmetricAlgebra.ι_gradient_zero`: the gradient at `0` gives the homogeneous component of degree
+  one.
 * `toIdeal_irrelevant_eq_ker_algebraMapInv`: the irrelevant ideal is the kernel of the
   augmentation.
 * `irrelevant_eq_span_ι`: over a ring the images of any spanning family generate the
@@ -69,6 +72,29 @@ theorem projZeroRingHom_eq_algebraMap_comp_algebraMapInv :
     simp [SymmetricAlgebra.algebraMap_leftInverse M m]
   · simp [DirectSum.decompose_of_mem_ne _ (ι_mem_homogeneousSubmodule R M m) one_ne_zero,
       SymmetricAlgebra.algebraMapInv_ι]
+
+variable {R M} in
+/-- **The gradient at `0` is the degree-one projection**: the generator of `gradient 0 p` is the
+homogeneous component of degree one of `p`. -/
+theorem _root_.SymmetricAlgebra.ι_gradient_zero (p : SymmetricAlgebra R M) :
+    SymmetricAlgebra.ι R M (SymmetricAlgebra.gradient 0 p) =
+      (DirectSum.decompose (homogeneousSubmodule R M) p 1 : SymmetricAlgebra R M) := by
+  have h0 (q : SymmetricAlgebra R M) :
+      (DirectSum.decompose (homogeneousSubmodule R M) q 0 : SymmetricAlgebra R M) =
+        algebraMap R _ (SymmetricAlgebra.lift 0 q) := by
+    simpa only [GradedRing.projZeroRingHom_apply, RingHom.comp_apply, RingHom.coe_coe,
+      SymmetricAlgebra.algebraMapInv] using
+      RingHom.congr_fun (projZeroRingHom_eq_algebraMap_comp_algebraMapInv R M) q
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap r =>
+    rw [SymmetricAlgebra.gradient_algebraMap, map_zero,
+      DirectSum.decompose_of_mem_ne _ (SetLike.algebraMap_mem_graded _ r) zero_ne_one]
+  | ι x => simp [DirectSum.decompose_of_mem_same _ (ι_mem_homogeneousSubmodule R M x)]
+  | mul p q hp hq =>
+    rw [DirectSum.decompose_mul, DirectSum.coe_mul_apply_eq_sum_antidiagonal,
+      Finset.Nat.antidiagonal_succ]
+    simp [h0, ← hp, ← hq, Algebra.smul_def, mul_comm]
+  | add p q hp hq => simp [hp, hq]
 
 /-- The irrelevant ideal of a symmetric algebra, of the elements with zero degree-zero component,
 is the kernel of the augmentation `SymmetricAlgebra.algebraMapInv`. -/

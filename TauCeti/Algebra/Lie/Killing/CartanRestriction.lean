@@ -323,8 +323,7 @@ theorem lieCartanRestriction_comp_map_incl :
 
 /-- The restriction is onto. -/
 theorem lieCartanRestriction_surjective : Function.Surjective (lieCartanRestriction H) :=
-  SymmetricAlgebra.map_surjective_of_rightInverse K _ H.incl.toLinearMap
-    (killingCartanProjection_coe H)
+  (SymmetricAlgebra.map_surjective_iff K _).mpr (killingCartanProjection_surjective H)
 
 /-- The restriction preserves degrees: it maps the homogeneous component of degree `n` of `S(L)`
 into that of `S(H)`. -/

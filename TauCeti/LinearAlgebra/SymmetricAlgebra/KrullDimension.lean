@@ -76,9 +76,10 @@ theorem _root_.Ideal.height_symmetricAlgebra_eq_finrank_of_isMaximal
 
 /-- If the irrelevant ideal of the symmetric algebra of a vector space `M`, the ideal of elements
 with zero constant term, has finite height, then `M` is finite-dimensional. -/
-theorem finite_of_height_irrelevant_ne_top {k M : Type*} [Field k] [AddCommGroup M] [Module k M]
+theorem finite_of_height_irrelevant_ne_top {k M : Type*} [Field k] [AddCommMonoid M] [Module k M]
     (h : (HomogeneousIdeal.irrelevant (homogeneousSubmodule k M)).toIdeal.height ≠ ⊤) :
     Module.Finite k M := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   by_contra hM
   refine h (ENat.eq_top_iff_forall_ge.2 fun n ↦ ?_)
   obtain ⟨v, hv⟩ := Module.exists_linearIndependent_nat_of_not_finite hM
@@ -89,7 +90,7 @@ theorem finite_of_height_irrelevant_ne_top {k M : Type*} [Field k] [AddCommGroup
   -- Primes of the target pull back along `Sym p` strictly monotonically, and the irrelevant ideal
   -- pulls back to the irrelevant ideal.
   have hmono := RingHom.strictMono_comap_of_surjective (f := (SymmetricAlgebra.map k p).toRingHom)
-    (SymmetricAlgebra.map_surjective k p (LinearMap.surjective_of_comp_eq_id _ _ hp))
+    ((SymmetricAlgebra.map_surjective_iff k p).mpr (LinearMap.surjective_of_comp_eq_id _ _ hp))
   let Q := (HomogeneousIdeal.irrelevant (homogeneousSubmodule k (Fin n →₀ k))).toIdeal
   have hQ : Q.under (SymmetricAlgebra k M) =
       (HomogeneousIdeal.irrelevant (homogeneousSubmodule k M)).toIdeal := by

@@ -124,7 +124,7 @@ theorem symmetricAlgebraMapIso_hom (e : M ≃ₗ[R] N) :
     (symmetricAlgebraMapIso R e).hom =
       map (SymmetricAlgebra.gradedMap R e.toLinearMap)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-          (SymmetricAlgebra.gradedMap_surjective R e.toLinearMap e.surjective)) := by
+          ((SymmetricAlgebra.gradedMap_surjective_iff R _).mpr e.surjective)) := by
   simp only [symmetricAlgebraMapIso, LinearEquiv.symmetricAlgebraMapIsoₛₗ_hom,
     LinearMap.symmetricAlgebraGradedMapₛₗ_eq_gradedMap]
 
@@ -134,7 +134,7 @@ theorem symmetricAlgebraMapIso_inv (e : M ≃ₗ[R] N) :
     (symmetricAlgebraMapIso R e).inv =
       map (SymmetricAlgebra.gradedMap R e.symm.toLinearMap)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-          (SymmetricAlgebra.gradedMap_surjective R e.symm.toLinearMap e.symm.surjective)) := by
+          ((SymmetricAlgebra.gradedMap_surjective_iff R _).mpr e.symm.surjective)) := by
   simp only [symmetricAlgebraMapIso, LinearEquiv.symmetricAlgebraMapIsoₛₗ_inv,
     LinearMap.symmetricAlgebraGradedMapₛₗ_eq_gradedMap]
 
