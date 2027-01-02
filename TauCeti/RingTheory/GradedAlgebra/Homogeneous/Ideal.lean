@@ -28,7 +28,9 @@ This file also proves the absorption lemmas for componentwise membership: if eve
 component of `x` lies in an ideal, then so does every homogeneous component of `a * x`, and, when
 the ideal is two-sided, of `x * a`. In a commutative graded ring, the colon ideal `J : y` of a
 homogeneous ideal `J` by a homogeneous element `y` is homogeneous; for `y ∉ J` this is the
-annihilator of the class of `y` in `A ⧸ J`.
+annihilator of the class of `y` in `A ⧸ J`. So are the colon ideal by a homogeneous ideal, the
+intersection of the colon ideals by its homogeneous generators, and the powers of a homogeneous
+ideal; saturations of homogeneous ideals are therefore homogeneous.
 
 Finally, the irrelevant ideal `A₊` is two-sided, and in a graded algebra whose degree-zero part
 is contained in the image of the scalars, every element is its constant term plus an element of
@@ -59,8 +61,10 @@ ordered additive commutative grading monoid, the setting of Mathlib's
 * `Ideal.IsHomogeneous.of_mem_minimalPrimes`: for a linearly ordered cancellative grading,
   every minimal prime over a homogeneous ideal is homogeneous. Indeed, its homogeneous core
   is prime by `Ideal.IsPrime.homogeneousCore`.
-* `Ideal.IsHomogeneous.colon_singleton`: the colon ideal of a homogeneous ideal by a homogeneous
-  element is homogeneous.
+* `Ideal.IsHomogeneous.colon_singleton`, `Ideal.IsHomogeneous.colon`: the colon ideal of a
+  homogeneous ideal by a homogeneous element, or by a homogeneous ideal, is homogeneous.
+* `Ideal.IsHomogeneous.pow`: in a commutative graded ring, the powers of a homogeneous ideal are
+  homogeneous.
 * `DirectSum.homogeneousIdealOfComponents`: the homogeneous left ideal of a graded algebra
   `⨁ i, A i` with given components; it is two-sided if the components are stable under right
   multiplication (`DirectSum.isTwoSided_homogeneousIdealOfComponents`).
@@ -247,6 +251,14 @@ theorem of_mem_minimalPrimes {ι σ A : Type*} [CommRing A] [AddCommMonoid ι] [
   refine le_antisymm hle (hJ.2 ⟨hJ.isPrime.homogeneousCore, ?_⟩ hle)
   exact hI.toIdeal_homogeneousCore_eq_self.symm.trans_le (homogeneousCore_mono 𝒜 hJ.le)
 
+/-- In a commutative graded ring, the powers of a homogeneous ideal are homogeneous. -/
+theorem pow {ι σ A : Type*} [CommSemiring A] [DecidableEq ι] [AddMonoid ι] [SetLike σ A]
+    [AddSubmonoidClass σ A] {𝒜 : ι → σ} [GradedRing 𝒜] {I : Ideal A} (hI : I.IsHomogeneous 𝒜)
+    (n : ℕ) : (I ^ n).IsHomogeneous 𝒜 := by
+  induction n with
+  | zero => rw [pow_zero, one_eq_top]; exact top 𝒜
+  | succ n ih => rw [pow_succ]; exact ih.mul hI
+
 variable {ι σ A : Type*} [CommSemiring A] [DecidableEq ι] [AddLeftCancelMonoid ι] [SetLike σ A]
   [AddSubmonoidClass σ A] {𝒜 : ι → σ} [GradedRing 𝒜]
 
@@ -261,6 +273,17 @@ theorem colon_singleton {J : Ideal A} (hJ : J.IsHomogeneous 𝒜) {y : A}
   -- the component of degree `d + i` of `y * s` is `y` times the component of degree `i` of `s`
   rw [← DirectSum.coe_decompose_mul_add_of_left_mem 𝒜 hd]
   exact hJ _ hs
+
+/-- In a commutative graded ring, the colon ideal `J : I = {s | s * I ⊆ J}` of a homogeneous ideal
+`J` by a homogeneous ideal `I` is homogeneous. -/
+theorem colon {J I : Ideal A} (hJ : J.IsHomogeneous 𝒜) (hI : I.IsHomogeneous 𝒜) :
+    (J.colon (I : Set A)).IsHomogeneous 𝒜 := by
+  obtain ⟨S, rfl⟩ := (iff_exists 𝒜 I).mp hI
+  -- `I` is spanned by homogeneous elements, and `J : I` is the intersection of the colon ideals
+  -- by these elements
+  rw [Ideal.colon_span, ← Set.biUnion_of_singleton (Subtype.val '' S)]
+  simp_rw [Submodule.colon_iUnion]
+  exact .iInf fun _ ↦ .iInf fun ⟨y, _, hy⟩ ↦ hy ▸ hJ.colon_singleton y.prop
 
 end Ideal.IsHomogeneous
 
