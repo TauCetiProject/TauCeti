@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Metric
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
+import TauCeti.Combinatorics.SimpleGraph.Walk.Support
 
 /-!
 # Neighbours along a path and paths that cannot be extended
@@ -23,8 +24,8 @@ stay connected after a deletion.
 
 ## Main results
 
-* `SimpleGraph.Connected.exists_finset_superset_connected_induce`: in a connected graph with
-  distances at most `D`, a nonempty finite set inducing `c` components becomes connected after
+* `SimpleGraph.exists_finset_superset_connected_induce`: a nonempty finite set that induces `c`
+  components and whose members are at distance at most `D` from each other becomes connected after
   adding at most `(c - 1) * (D - 1)` vertices.
 * `SimpleGraph.connected_induce_sdiff_of_card_add_card_lt`: a set of vertices of large inner degrees
   stays connected after deleting a few vertices.
@@ -70,40 +71,30 @@ theorem Preconnected.exists_finite_induce_preconnected {X Y : Set V}
   · exact (((Embedding.induce X).isoInduceImage _).connected_iff.mp hc).preconnected
 
 open Finset in
-/-- A walk of length at most `D` between distinct vertices of `B` has at most `D - 1` vertices
-outside `B`. -/
-private theorem Walk.card_support_toFinset_sdiff_le [DecidableEq V] {D : ℕ} {x y : V}
-    (p : G.Walk x y) (hp : p.length ≤ D) {B : Finset V} (hx : x ∈ B) (hy : y ∈ B) (hne : x ≠ y) :
-    #(p.support.toFinset \ B) ≤ D - 1 := by
-  have h₁ : #(p.support.toFinset \ B) ≤ #(p.support.toFinset \ {x, y}) :=
-    card_le_card (sdiff_subset_sdiff subset_rfl (by simp [Finset.insert_subset_iff, hx, hy]))
-  have hxy : {x, y} ⊆ p.support.toFinset := by simp [Finset.insert_subset_iff]
-  rw [card_sdiff_of_subset hxy, card_pair hne] at h₁
-  have h₂ := p.support.toFinset_card_le
-  rw [Walk.length_support] at h₂
-  lia
-
-open Finset in
-/-- In a connected graph whose distances are at most `D`, a nonempty finite set `B` of vertices
-inducing `c` connected components can be enlarged to a connected set by adding at most
-`(c - 1) * (D - 1)` vertices: the inner vertices of shortest walks from one component to each of the
-others. -/
-theorem Connected.exists_finset_superset_connected_induce (hG : G.Connected) {D : ℕ}
-    (hD : ∀ x y, G.dist x y ≤ D) {B : Finset V} (hB : B.Nonempty) :
+/-- Let `B` be a nonempty finite set of vertices any two of which are at extended distance at most
+`D` in `G`. If `B` induces `c` connected components, then it can be enlarged to a connected set by
+adding at most `(c - 1) * (D - 1)` vertices. -/
+theorem exists_finset_superset_connected_induce {D : ℕ} {B : Finset V}
+    (hD : ∀ x ∈ B, ∀ y ∈ B, G.edist x y ≤ D) (hB : B.Nonempty) :
     ∃ B' : Finset V, B ⊆ B' ∧ (G.induce (B' : Set V)).Connected ∧
       #B' ≤ #B + (Nat.card (G.induce (B : Set V)).ConnectedComponent - 1) * (D - 1) := by
   classical
   have := Fintype.ofFinite (G.induce (B : Set V)).ConnectedComponent
-  -- choose a vertex `f C` in every component `C`, and join that of `C₀` to all others
-  obtain ⟨f, hf⟩ := (Quot.mk_surjective (r := (G.induce (B : Set V)).Reachable)).hasRightInverse
+  -- choose a vertex `f C` in every component `C`, and join that of `C₀` to all others by shortest
+  -- walks, whose inner vertices are added to `B`
+  let f (C : (G.induce (B : Set V)).ConnectedComponent) : (B : Set V) := C.out
+  have hf (C) : (G.induce (B : Set V)).connectedComponentMk (f C) = C := C.out_eq
   let C₀ := (G.induce (B : Set V)).connectedComponentMk ⟨_, hB.choose_spec⟩
-  choose p hp using fun C ↦ hG.exists_walk_length_eq_dist (f C₀ : V) (f C : V)
+  have hwalk (C) : ∃ p : G.Walk (f C₀ : V) (f C : V), p.length ≤ D := by
+    have h := hD _ (f C₀).property _ (f C).property
+    obtain ⟨p, hp⟩ := exists_walk_of_edist_ne_top (ne_top_of_le_ne_top (ENat.natCast_ne_top D) h)
+    exact ⟨p, by exact_mod_cast hp.trans_le h⟩
+  choose p hp using hwalk
   let T := (univ.erase C₀).biUnion fun C ↦ (p C).support.toFinset \ B
   have hT : #T ≤ (Nat.card (G.induce (B : Set V)).ConnectedComponent - 1) * (D - 1) := by
-    refine (card_biUnion_le_card_mul _ _ (D - 1) fun C hC ↦ ?_).trans (by simp)
-    refine (p C).card_support_toFinset_sdiff_le ((hp C).trans_le (hD _ _)) (f C₀).property
-      (f C).property fun h ↦ ne_of_mem_erase hC ?_
-    rw [← hf C, ← hf C₀, Subtype.ext h]
+    refine (card_biUnion_le_card_mul _ _ (D - 1) fun C _ ↦ ?_).trans (by simp)
+    exact ((p C).card_support_toFinset_sdiff_le (f C₀).property (f C).property).trans
+      (Nat.sub_le_sub_right (hp C) 1)
   have hBT : (B : Set V) ⊆ ((B ∪ T : Finset V) : Set V) := by simp
   have hpT (C) (hC : C ≠ C₀) : {v | v ∈ (p C).support} ⊆ ((B ∪ T : Finset V) : Set V) := by
     intro v hv
@@ -130,11 +121,11 @@ theorem Connected.exists_finset_superset_connected_induce (hG : G.Connected) {D 
 
 open Finset in
 /-- If every vertex of a nonempty set `A` has more than `(#A + #S) / 2` neighbours in `A`, then
-deleting `S` leaves the graph induced on `A` connected: any two vertices of `A` have more than `#S`
-common neighbours in `A`. -/
+deleting `S` leaves the graph induced on `A` connected. -/
 theorem connected_induce_sdiff_of_card_add_card_lt [DecidableRel G.Adj] [DecidableEq V]
     {A S : Finset V} (hA : A.Nonempty) (h : ∀ x ∈ A, #A + #S < 2 * #{y ∈ A | G.Adj x y}) :
     (G.induce ((A \ S : Finset V) : Set V)).Connected := by
+  -- any two vertices of `A` have more than `#S` common neighbours in `A`
   have hcommon (x : V) (hx : x ∈ A) (y : V) (hy : y ∈ A) :
       ∃ z ∈ A \ S, G.Adj x z ∧ G.Adj y z := by
     have h₁ := card_union_add_card_inter (A.filter (G.Adj x)) (A.filter (G.Adj y))
@@ -150,9 +141,8 @@ theorem connected_induce_sdiff_of_card_add_card_lt [DecidableRel G.Adj] [Decidab
   refine (connected_iff _).mpr ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ ?_, ?_⟩
   · obtain ⟨z, hz, hxz, hyz⟩ :=
       hcommon x (Finset.mem_sdiff.mp hx).1 y (Finset.mem_sdiff.mp hy).1
-    have hxz : (G.induce ((A \ S : Finset V) : Set V)).Adj ⟨x, hx⟩ ⟨z, hz⟩ := hxz
-    have hyz : (G.induce ((A \ S : Finset V) : Set V)).Adj ⟨y, hy⟩ ⟨z, hz⟩ := hyz
-    exact hxz.reachable.trans hyz.reachable.symm
+    exact (induce_adj (u := ⟨x, hx⟩) (v := ⟨z, hz⟩).mpr hxz).reachable.trans
+      (induce_adj (u := ⟨y, hy⟩) (v := ⟨z, hz⟩).mpr hyz).reachable.symm
   · obtain ⟨a, ha⟩ := hA
     obtain ⟨z, hz, -⟩ := hcommon a ha a ha
     exact ⟨⟨z, hz⟩⟩

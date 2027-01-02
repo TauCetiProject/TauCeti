@@ -5,36 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.Order.Floor.Semiring
-import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Finite
+import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
 # Small sets dominating almost all vertices of a dense graph
 
-Let `H` be a graph on at most `N` vertices in which every vertex is adjacent to at least `N / 6`
-others. A set of about `3.1 * √(log N)` random vertices has, with high probability, a neighbour of
-all but a proportion `exp (-√(log N) / 3)` of the vertices, is contained in none of a moderate
-number of given small sets, and induces at most six connected components. This is a lemma of Alon,
-Krivelevich and Sudakov, who use such sets as the branch sets of large complete minors: the given
-small sets are the sets of vertices without a neighbour in an earlier branch set.
+Let `H` be a graph with at least one and at most `N` vertices in which every vertex is adjacent to
+at least `N / 6` others. If `N` is large, then some nonempty set of at most `3.1 * √(log N)`
+vertices has a neighbour of all but at most `N * exp (-√(log N) / 3)` vertices, is contained in none
+of at most `N / √(log N)` given small sets, and induces at most six connected components. This is a
+lemma of Alon, Krivelevich and Sudakov, who use such sets as the branch sets of large complete
+minors: the given small sets are the sets of vertices without a neighbour in an earlier branch set.
 
-The vertices are chosen independently and uniformly, with repetition. The probabilities are
-written as sums over all families of `k` vertices, which factor as `k`-th powers. Each vertex of the
-family is equal or adjacent to more than a seventh of the family, counted with repetition, and
-this is why there are at most six components.
+The proof shows that a random set has these properties with positive probability. The vertices are
+chosen independently and uniformly, with repetition. The probabilities are written as sums over all
+families of `k` vertices, which factor as `k`-th powers (`SimpleGraph.sum_card_forall_not_adj` and
+`SimpleGraph.sum_pow_card_adj`). For each index `i` of the family, `i` and the indices of the
+neighbours of the `i`-th vertex make up more than a seventh of all indices, and this is why there
+are at most six components.
 
 ## Main results
 
-* `SimpleGraph.sum_card_forall_not_adj`: the expected number of vertices without a neighbour in a
-  random family.
-* `SimpleGraph.sum_pow_card_adj`: the moment generating function of the number of neighbours of one
-  member of a random family in that family.
 * `SimpleGraph.eventually_exists_finset_card_forall_not_adj_le`: the lemma of Alon, Krivelevich and
   Sudakov.
 
@@ -99,44 +96,6 @@ private theorem eventually_exists_sum_lt_one :
 
 variable {V : Type*} [Fintype V] {H : SimpleGraph V} [DecidableRel H.Adj]
 
-variable (H) in
-/-- The total, over all families `u` of `k` vertices, of the number of vertices without a neighbour
-in `u`. Dividing by the number of families gives the expected number of such vertices for a family
-of independent uniform vertices. -/
-theorem sum_card_forall_not_adj (k : ℕ) :
-    ∑ u : Fin k → V, #{x | ∀ i, ¬H.Adj x (u i)} = ∑ x, (Fintype.card V - H.degree x) ^ k := by
-  classical
-  simp_rw [card_filter]
-  rw [sum_comm]
-  refine sum_congr rfl fun x _ ↦ ?_
-  rw [← card_neighborFinset_eq_degree, ← card_compl, ← Fintype.card_piFinset_const,
-    ← card_filter]
-  congr 1
-  ext u
-  simp
-
-variable (H) in
-/-- The sum, over all families `u` of `n + 1` vertices, of `q` to the number of indices `j` for
-which `u j` is a neighbour of `u i`. This is the moment generating function of that number for a
-family of independent uniform vertices, up to normalization. -/
-theorem sum_pow_card_adj {R : Type*} [CommRing R] (q : R) {n : ℕ} (i : Fin (n + 1)) :
-    ∑ u : Fin (n + 1) → V, q ^ #{j | H.Adj (u i) (u j)} =
-      ∑ x, (Fintype.card V - (1 - q) * H.degree x) ^ n := by
-  classical
-  rw [← (Fin.insertNthEquiv (fun _ ↦ V) i).sum_comp, Fintype.sum_prod_type]
-  refine sum_congr rfl fun x _ ↦ ?_
-  have hx : (Fintype.card V : R) - (1 - q) * H.degree x = ∑ y, if H.Adj x y then q else 1 := by
-    rw [← card_neighborFinset_eq_degree, sum_ite, sum_const, sum_const, nsmul_eq_mul, nsmul_eq_mul,
-      ← neighborFinset_eq_filter, filter_not, ← neighborFinset_eq_filter, ← compl_eq_univ_sdiff,
-      card_compl, Nat.cast_sub (card_le_univ _)]
-    ring
-  rw [hx, Fintype.sum_pow]
-  refine sum_congr rfl fun w _ ↦ ?_
-  have hq (p : Fin (n + 1) → Prop) [DecidablePred p] :
-      q ^ #{j | p j} = ∏ j, if p j then q else 1 := by simp [prod_ite]
-  rw [hq, Fin.prod_univ_succAbove _ i]
-  simp
-
 /-- If every vertex is adjacent to at least a sixth of all vertices, then the expected number of
 vertices without a neighbour in a random family of `k` vertices is at most `(5 / 6) ^ k` times the
 number of vertices. -/
@@ -154,7 +113,7 @@ private theorem sum_card_forall_not_adj_le (hdeg : ∀ x, Fintype.card V ≤ 6 *
 
 /-- If every vertex is adjacent to at least a sixth of all vertices, then few families `u` of
 `n + 1` vertices have at most a seventh of their indices at `i` and at the neighbours of `u i`. This
-is Markov's inequality for the moment generating function at `q = 0.977 ^ 7`, where
+is Markov's inequality for the probability generating function at `q = 0.977 ^ 7`, where
 `1 - (1 - q) / 6 ≤ 0.998 * 0.977`. -/
 private theorem card_filter_le_two_mul (hdeg : ∀ x, Fintype.card V ≤ 6 * H.degree x) {n : ℕ}
     (i : Fin (n + 1)) :
@@ -296,6 +255,9 @@ theorem eventually_exists_finset_card_forall_not_adj_le :
       (u := fun i ↦ (⟨u i, by simp⟩ : ((univ.image u : Finset V) : Set V))) ?_ ?_
     · rintro ⟨x, hx⟩
       simpa using hx
-    · simpa using hu₃
+    · refine fun i ↦ lt_of_lt_of_le (by simpa using hu₃ i) (Nat.mul_le_mul_left 7 ?_)
+      rw [← card_insert_of_notMem (a := i) (s := {j | H.Adj (u i) (u j)}) (by simp)]
+      exact card_le_card fun j hj ↦ by
+        obtain rfl | hj := mem_insert.mp hj <;> simp_all
 
 end SimpleGraph

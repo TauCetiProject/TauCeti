@@ -174,7 +174,8 @@ sets in a finite type `β` this gives `(card β - k)` times the number of indice
 avoid a vertex this way, and its edge version counts copies that avoid an edge.
 
 A union of at most `a` sets indexed by a finset, each with at most `b` elements, has at most
-`a * b` elements (`Finset.set_encard_biUnion_le_mul`).
+`a * b` elements (`Finset.set_encard_biUnion_le_mul`). For `Set.ncard` the bound for the sizes of
+the sets may lie in any ordered semiring (`Finset.set_ncard_biUnion_le_mul`).
 
 For a list of pairwise disjoint finite sets, the `Set.ncard` of the union is the sum of the
 `Set.ncard`s of the sets (`List.set_ncard_biUnion`).
@@ -937,6 +938,15 @@ theorem set_encard_biUnion_le_mul {ι α : Type*} {t : Finset ι} {s : ι → Se
   (set_encard_biUnion_le t s).trans <| (sum_le_card_nsmul t _ _ hs).trans <| by
     rw [nsmul_eq_mul, Nat.cast_mul]
     exact mul_le_mul_left (Nat.cast_le.2 ht) _
+
+/-- A union of sets indexed by a finset `t`, each with at most `k` elements, has at most `#t * k`
+elements. The bound `k` may lie in any ordered semiring, for instance in `ℝ`. -/
+theorem set_ncard_biUnion_le_mul {ι α R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+    {t : Finset ι} {s : ι → Set α} {k : R} (h : ∀ i ∈ t, ((s i).ncard : R) ≤ k) :
+    ((⋃ i ∈ t, s i).ncard : R) ≤ #t * k := by
+  refine (Nat.mono_cast (t.set_ncard_biUnion_le s)).trans ?_
+  rw [Nat.cast_sum, ← nsmul_eq_mul]
+  exact sum_le_card_nsmul _ _ _ h
 
 /-- **Double counting.** When each of finitely many sets `T a` is contained in the finset `s` and
 has `k` elements, the pairs of an element `b ∈ s` and an index `a` with `b ∉ T a` number
