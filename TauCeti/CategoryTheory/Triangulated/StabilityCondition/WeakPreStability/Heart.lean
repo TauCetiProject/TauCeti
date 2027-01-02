@@ -21,9 +21,9 @@ pre-stability conditions with respect to `v` correspond to pairs of a bounded t-
 is a weak stability function on `A` with the Harder–Narasimhan property (BLMNPS, Lemma 14.4):
 `TauCeti.WeakPreStabilityCondition.equivWeakHeartPair`. The slicing of a pair is that of
 Piyaratne–Toda, §2.1. When no nonzero object of `A` has charge zero, this is Bridgeland's
-description of pre-stability conditions (Bridgeland, Proposition 5.3). The pair records `Z` on `Λ`,
-and not only the weak stability function on `A`, which need not determine `Z` outside the image of
-`v`.
+description of pre-stability conditions (Bridgeland, Proposition 5.3), which is
+`TauCeti.PreStabilityCondition.equivHeartPair`. The pair records `Z` on `Λ`, and not only the weak
+stability function on `A`, which need not determine `Z` outside the image of `v`.
 
 A weak pre-stability condition `σ = (P, Z)` is sent to the t-structure of its slicing at `0`, with
 heart `A = P((0, 1])`, and to `Z`. For `φ ∈ (0, 1]` the nonzero objects of `P(φ)` are the semistable
@@ -53,6 +53,8 @@ semistable objects of `A` and their phases. This slicing has t-structure `t` at 
 * `TauCeti.WeakHeartPair.tStructure_slicing`,
   `TauCeti.WeakPreStabilityCondition.toWeakHeartPair_slicing`: the two constructions are inverse to
   each other on t-structures and on slicings.
+* `TauCeti.WeakPreStabilityCondition.eq_of_heart_le_of_Z_eq`: a weak pre-stability condition is
+  determined by its heart and its central charge, and an inclusion of hearts is enough.
 * `TauCeti.WeakPreStabilityCondition.slicing_P_eq_semistableSlice`: the slices of `σ` are those
   given by the semistable objects of its heart and their phases.
 * `TauCeti.WeakPreStabilityCondition.isSemistable_and_slope_eq_iff`: the semistable objects of the
@@ -397,6 +399,15 @@ lemma equivWeakHeartPair_apply : equivWeakHeartPair v σ = σ.toWeakHeartPair :=
 lemma equivWeakHeartPair_symm_apply (p : WeakHeartPair v) :
     (equivWeakHeartPair v).symm p = p.toWeakPreStabilityCondition :=
   (rfl)
+
+/-- **The heart and the central charge determine a weak pre-stability condition** (BLMNPS,
+Lemma 14.4). It is enough that one heart is contained in the other. -/
+theorem eq_of_heart_le_of_Z_eq {σ τ : WeakPreStabilityCondition v}
+    (h : (σ.slicing.tStructure 0).heart ≤ (τ.slicing.tStructure 0).heart) (hZ : σ.Z = τ.Z) :
+    σ = τ :=
+  (equivWeakHeartPair v).injective <| WeakHeartPair.ext
+    (by simpa using TStructure.eq_of_heart_le _ (σ.slicing.bounded_tStructure 0) h)
+    (by simpa using hZ)
 
 /-! ### Semistable objects and the zero-charge part of the heart -/
 

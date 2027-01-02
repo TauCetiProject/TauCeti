@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
 public import TauCeti.Algebra.Homology.DerivedCategory.EssentiallySmall
 public import TauCeti.CategoryTheory.GrothendieckGroup.Derived.Basic
 public import TauCeti.CategoryTheory.GrothendieckGroup.FiniteDimensionalVectorSpace
+import TauCeti.Algebra.Category.FGModuleCat.Zero
 
 /-!
 # Triangulated `K₀` of the bounded derived category of vector spaces
@@ -36,6 +37,8 @@ hold in every universe in which it is defined.
 
 * `TauCeti.TriangulatedK0.finrank_of` and `TauCeti.TriangulatedK0.finrank_of_Qh_quotient`: the value
   on a bounded complex as an alternating sum over its cohomology and over its terms.
+* `TauCeti.TriangulatedK0.finrank_of_pos_of_mem_heart`: the value on a nonzero object of the
+  standard heart is positive.
 * `TauCeti.TriangulatedK0.finrank_of_shift`: the shift by `n` multiplies the value by `(-1)ⁿ`.
 * `TauCeti.TriangulatedK0.eq_finrank_zsmul`: every class is its Euler characteristic times the class
   of a line in degree zero.
@@ -97,6 +100,18 @@ theorem finrank_of_singleFunctor (V : FGModuleCat.{v} k) :
     finrank.{w} k (of ((DerivedCategory.Bounded.singleFunctor _ 0).obj V)) =
       Module.finrank k V := by
   simp [finrank]
+
+variable {k} in
+/-- The Euler characteristic of a nonzero object of the standard heart is positive. -/
+theorem finrank_of_pos_of_mem_heart {X : DerivedCategory.Bounded (FGModuleCat.{v} k)}
+    (hX : (_root_.DerivedCategory.TStructure.t (C := FGModuleCat.{v} k)).onBounded.heart X)
+    (hX' : ¬ IsZero X) : 0 < finrank.{w} k (of X) := by
+  obtain ⟨V, ⟨e⟩⟩ := DerivedCategory.Bounded.exists_iso_singleFunctor_obj_of_mem_heart hX
+  have : Nontrivial V := not_subsingleton_iff_nontrivial.1 fun h ↦
+    hX' (((DerivedCategory.Bounded.singleFunctor _ 0).map_isZero
+      (FGModuleCat.isZero_iff_subsingleton.2 h)).of_iso e)
+  rw [of_congr e, finrank_of_singleFunctor]
+  exact Nat.cast_pos.2 Module.finrank_pos
 
 /-- **The shift by `n` multiplies the Euler characteristic by `(-1)ⁿ`.** For a line in degree zero
 the shifts by `1` and `2` therefore have Euler characteristic `-1` and `1`. -/
