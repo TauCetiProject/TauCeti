@@ -28,12 +28,9 @@ or `6`.
 * `SimpleGraph.isGeneralizedPolygon_of_card_le_bipartiteMooreBound`: a finite graph with all degrees
   at least `k`, extended girth `2m` and at most `bipartiteMooreBound k m` vertices is a generalized
   `m`-gon.
-* `SimpleGraph.isGeneralizedPolygon_of_isRegularOfDegree_of_card_le_bipartiteMooreBound`: a
-  `k`-regular graph, `k ≥ 3`, of extended girth `2m` with at most `bipartiteMooreBound k m`
-  vertices is a generalized `m`-gon of order `(k - 1, k - 1)`, and `m ∈ {2, 3, 4, 6}`.
-* `SimpleGraph.hasOrder_of_card_le_bipartiteMooreBound` and
-  `SimpleGraph.mem_of_card_le_bipartiteMooreBound`: the order, for `k ≥ 1`, and the restriction on
-  `m`, for `k ≥ 3`, when the degrees are only assumed to be at least `k`.
+* `SimpleGraph.hasOrder_of_card_le_bipartiteMooreBound`: for `k ≥ 1`, every `2`-colouring of such a
+  graph has order `(k - 1, k - 1)`.
+* `SimpleGraph.mem_of_card_le_bipartiteMooreBound`: for `k ≥ 3`, moreover `m ∈ {2, 3, 4, 6}`.
 
 ## References
 
@@ -90,23 +87,6 @@ theorem isGeneralizedPolygon_of_card_le_bipartiteMooreBound (hdeg : ∀ v, k ≤
     rw [(girth_eq_iff_of_not_isAcyclic hcyc).2 hg] at h
     omega
 
-/-- **The even equality case of the bipartite Moore bound.** A `k`-regular graph, `k ≥ 3`, of
-extended girth `2m` with at most `bipartiteMooreBound k m` vertices is a generalized `m`-gon of
-order `(k - 1, k - 1)`, and `m ∈ {2, 3, 4, 6}`. -/
-theorem isGeneralizedPolygon_of_isRegularOfDegree_of_card_le_bipartiteMooreBound
-    (hk : G.IsRegularOfDegree k) (hk3 : 3 ≤ k) (hg : G.egirth = (2 * m : ℕ))
-    (hcard : Fintype.card V ≤ bipartiteMooreBound k m) :
-    G.IsGeneralizedPolygon m ∧ m ∈ ({2, 3, 4, 6} : Finset ℕ) ∧
-      ∀ c : G.Coloring Bool, G.HasOrder c (k - 1) (k - 1) := by
-  classical
-  have hP := isGeneralizedPolygon_of_card_le_bipartiteMooreBound
-    (fun v ↦ (hk.degree_eq v).ge) hg hcard
-  obtain ⟨s, rfl⟩ : ∃ s, k = s + 1 := ⟨k - 1, by omega⟩
-  refine ⟨hP, hP.mem_of_isRegularOfDegree (fun v ↦ ?_) hk3,
-    fun c ↦ HasOrder.of_isRegularOfDegree (c := c) hk⟩
-  -- `degree` depends on the `LocallyFinite` instance; both instances compute the same value.
-  convert hk.degree_eq v
-
 /-- A finite graph with all degrees at least `k ≥ 1`, extended girth at least `2m` and at most
 `2 ∑_(i < m) (k - 1)^i` vertices has order `(k - 1, k - 1)` for every `2`-colouring. -/
 theorem hasOrder_of_card_le_bipartiteMooreBound (hk : 1 ≤ k) (hdeg : ∀ v, k ≤ G.degree v)
@@ -122,8 +102,12 @@ then `m ∈ {2, 3, 4, 6}`. For `k = 2` the cycle of length `2m` attains the boun
 -/
 theorem mem_of_card_le_bipartiteMooreBound (hk : 3 ≤ k) (hdeg : ∀ v, k ≤ G.degree v)
     (hg : G.egirth = (2 * m : ℕ)) (hcard : Fintype.card V ≤ bipartiteMooreBound k m) :
-    m ∈ ({2, 3, 4, 6} : Finset ℕ) :=
-  (isGeneralizedPolygon_of_isRegularOfDegree_of_card_le_bipartiteMooreBound
-    (isRegularOfDegree_of_card_le_bipartiteMooreBound (by omega) hdeg hg.ge hcard) hk hg hcard).2.1
+    m ∈ ({2, 3, 4, 6} : Finset ℕ) := by
+  classical
+  have hreg := isRegularOfDegree_of_card_le_bipartiteMooreBound (by omega) hdeg hg.ge hcard
+  refine (isGeneralizedPolygon_of_card_le_bipartiteMooreBound hdeg hg
+    hcard).mem_of_isRegularOfDegree (fun v ↦ ?_) hk
+  -- `degree` depends on the `LocallyFinite` instance; both instances compute the same value.
+  convert hreg.degree_eq v
 
 end SimpleGraph

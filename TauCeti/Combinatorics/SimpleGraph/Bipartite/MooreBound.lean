@@ -134,18 +134,18 @@ private lemma le_card_adj_layer {v : V} (hdeg : k ≤ G.degree v) {i : ℕ} (hxy
 
 variable [Fintype V]
 
-/-- Below half the girth, there are at least `(k - 1)^i` vertices at distance `i` from `x` and
-`i + 1` from the neighbour `y` of `x`. -/
-private lemma pow_le_card_layer (hdeg : ∀ v, k ≤ G.degree v) (hxy : G.Adj x y) :
-    ∀ i : ℕ, (2 * i + 2 : ℕ∞) ≤ G.egirth →
-      (k - 1) ^ i ≤ #({v | G.dist x v = i ∧ G.dist y v = i + 1} : Finset V)
-  | 0, _ => by
+/-- If the extended girth is at least `2t`, then for `i < t` there are at least `(k - 1)^i` vertices
+at distance `i` from `x` and `i + 1` from the neighbour `y` of `x`. -/
+theorem pow_le_card_dist_eq_and_dist_eq_add_one {t i : ℕ} (hdeg : ∀ v, k ≤ G.degree v)
+    (hg : ((2 * t : ℕ) : ℕ∞) ≤ G.egirth) (hxy : G.Adj x y) (hi : i < t) :
+    (k - 1) ^ i ≤ #({v | G.dist x v = i ∧ G.dist y v = i + 1} : Finset V) := by
+  induction i with
+  | zero =>
     refine one_le_card.mpr ⟨x, ?_⟩
     simp [dist_comm (u := y), hxy]
-  | i + 1, hg => by
+  | succ i ih =>
     classical
-    have ih := pow_le_card_layer hdeg hxy i (le_trans (by norm_cast; omega) hg)
-    have hg' : (2 * i + 4 : ℕ∞) ≤ G.egirth := le_trans (by norm_cast) hg
+    have hg' : (2 * i + 4 : ℕ∞) ≤ G.egirth := le_trans (by norm_cast; omega) hg
     have key := card_mul_le_card_mul (r := G.Adj) (m := k - 1) (n := 1)
       (s := ({v | G.dist x v = i ∧ G.dist y v = i + 1} : Finset V))
       (t := ({v | G.dist x v = i + 1 ∧ G.dist y v = i + 1 + 1} : Finset V))
@@ -162,14 +162,7 @@ private lemma pow_le_card_layer (hdeg : ∀ v, k ≤ G.degree v) (hxy : G.Adj x 
           (lt_of_lt_of_le (by rw [hw.1]; norm_cast; omega) hg))
     rw [mul_one] at key
     rw [pow_succ]
-    exact (Nat.mul_le_mul_right _ ih).trans key
-
-/-- If the extended girth is at least `2t`, then for `i < t` there are at least `(k - 1)^i` vertices
-at distance `i` from `x` and `i + 1` from the neighbour `y` of `x`. -/
-theorem pow_le_card_dist_eq_and_dist_eq_add_one {t i : ℕ} (hdeg : ∀ v, k ≤ G.degree v)
-    (hg : ((2 * t : ℕ) : ℕ∞) ≤ G.egirth) (hxy : G.Adj x y) (hi : i < t) :
-    (k - 1) ^ i ≤ #({v | G.dist x v = i ∧ G.dist y v = i + 1} : Finset V) :=
-  pow_le_card_layer hdeg hxy i (le_trans (by norm_cast; omega) hg)
+    exact (Nat.mul_le_mul_right _ (ih (by omega))).trans key
 
 /-- Below half the girth, at least `∑_(i < t) (k - 1)^i` vertices lie at distance less than `t` from
 the end `x` of a given edge `xy` and one step further from `y`. -/
