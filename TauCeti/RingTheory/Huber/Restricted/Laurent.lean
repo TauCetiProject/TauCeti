@@ -383,7 +383,7 @@ end Regular
 section Laurent
 
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A]
-  [(𝓤 A).IsCountablyGenerated] [T0Space A] [NonarchimedeanRing A] [IsTateRing A]
+  [T0Space A] [NonarchimedeanRing A] [IsTateRing A]
   [IsNoetherianRing A]
   {N : Type*} [AddCommGroup N] [Module A N] [Module.Finite A N] [TopologicalSpace N]
   [ContinuousAdd N] [IsModuleTopology A N]
@@ -423,6 +423,8 @@ theorem lTensor_mulLeft_algebraMap_sub_restrictedX_injective (f : A) :
     (injective_iff_map_eq_zero _).mp (smul_id_sub_mulX_injective f) _ (by simpa using h)
   exact (restrictedMvPowerSeriesBaseChange_bijective (k := 1) (A := A) (M := N)).injective
     (by rw [map_zero]; exact Subtype.ext h')
+
+variable [(𝓤 A).IsCountablyGenerated]
 
 variable (A) in
 /-- **`A⟨X⟩/(f - X)` is flat over a complete noetherian Tate ring** (Wedhorn, Lemma 8.31(2)).

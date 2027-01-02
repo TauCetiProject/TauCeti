@@ -7,9 +7,10 @@ module
 
 public import TauCeti.RingTheory.Huber.Basic
 public import TauCeti.RingTheory.Huber.Restricted.PowerSeries
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
-import TauCeti.RingTheory.Huber.ClosedSubmodule
+import TauCeti.RingTheory.Huber.FiniteModuleTopology
 import Mathlib.Algebra.FiveLemma
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
@@ -22,7 +23,9 @@ comparison map in the generality where it exists — writing it down needs no fi
 completeness, only continuity of the scalar action, beyond the hypotheses the two objects
 themselves carry, namely that `A` is nonarchimedean (without which `A⟨T₁, …, Tₖ⟩` is not a
 subring) and `ContinuousAdd M` (without which `M⟨T₁, …, Tₖ⟩` is not a submodule) — and then proves
-Remark 8.29 by reducing along a strict finite presentation of `M`.
+Remark 8.29 by reducing along a strict finite presentation of `M`. The noetherian hypothesis is not
+needed for a finitely presented module that is complete and Hausdorff for its module topology
+(Kedlaya–Liu II, Corollary 2.4.9).
 
 The ambient map is Mathlib's: `TensorProduct.piScalarRightHom A A M (Fin k →₀ ℕ)` already has the
 type `M ⊗[A] MvPowerSeries (Fin k) A →ₗ[A] MvPowerSeries (Fin k) M`.
@@ -70,12 +73,20 @@ type `M ⊗[A] MvPowerSeries (Fin k) A →ₗ[A] MvPowerSeries (Fin k) M`.
   is used; it runs on Mathlib's four lemma rather than on a hand-rolled diagram chase. It asks `M`
   to be an `AddCommGroup`, unlike the rest of this file: a diagram chase subtracts.
 
+* `rTensor_restrictedMvPowerSeriesSubring_injective`: if the comparison map of `M` is injective,
+  then `- ⊗[A] A⟨T₁, …, Tₖ⟩` preserves the injectivity of every linear map out of `M` that is
+  continuous at `0`.
+
+* `restrictedMvPowerSeriesBaseChange_surjective`: over a first-countable nonarchimedean ring the
+  comparison map is surjective for every finite `M` with its module topology.
+* `restrictedMvPowerSeriesBaseChange_bijective_of_t2Space`: over a complete Hausdorff Tate ring the
+  comparison map is bijective for every finitely presented `M` that is Hausdorff for its module
+  topology. The two presentation-level halves are applied to the strict presentation that
+  `TauCeti.Huber.IsTateRing.exists_presentation_isStrictMap_isOpenMap` supplies; that is where the
+  Tate and completeness hypotheses on `A` enter.
 * `restrictedMvPowerSeriesBaseChange_bijective`: **Remark 8.29** — over a complete noetherian
   Tate ring the comparison map is bijective for every finite `M` with its canonical topology,
-  Mathlib's module topology. The two presentation-level halves are applied to the strict
-  presentation `TauCeti.Huber.IsTateRing.exists_presentation_isStrictMap_isOpenMap` supplies;
-  that is where the Tate, noetherian and completeness hypotheses on `A` enter, and the only place
-  they do. Nothing beyond the module topology is asked of `M`.
+  Mathlib's module topology. Nothing beyond the module topology is asked of `M`.
 * `restrictedMvPowerSeriesBaseChangeEquiv`: the same, packaged as
   `M ⊗[A] A⟨T₁, …, Tₖ⟩ ≃ₗ[A] M⟨T₁, …, Tₖ⟩`, with `restrictedMvPowerSeriesBaseChangeEquiv_apply`
   identifying it with the comparison map.
@@ -134,6 +145,8 @@ strictness of the relation map comes from this repository's open mapping theorem
 ## References
 
 * [Wedhorn, *Adic Spaces*][wedhorn_adic], Remark 8.29.
+* K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory, II: Imperfect period rings*,
+  arXiv:1602.06899, §2.4, Corollary 2.4.9.
 -/
 
 public section
@@ -277,6 +290,22 @@ theorem restrictedMvPowerSeriesSubmoduleMap_baseChange {N : Type*} [AddCommMonoi
       simp [coeff_restrictedMvPowerSeriesSubmoduleMap,
         coeff_restrictedMvPowerSeriesBaseChange_tmul]
   | add y z hy hz => simp [hy, hz]
+
+/-- **Tensoring with `A⟨T₁, …, Tₖ⟩` preserves injectivity when the comparison map of the source is
+injective.** Let `φ : M → N` be an injective `A`-linear map that is continuous at `0`, and suppose
+that `M ⊗[A] A⟨T₁, …, Tₖ⟩ → M⟨T₁, …, Tₖ⟩` is injective. Then
+`M ⊗[A] A⟨T₁, …, Tₖ⟩ → N ⊗[A] A⟨T₁, …, Tₖ⟩` is injective. -/
+theorem rTensor_restrictedMvPowerSeriesSubring_injective {N : Type*} [AddCommMonoid N]
+    [TopologicalSpace N] [Module A N] [ContinuousSMul A N] [ContinuousAdd N]
+    {φ : M →ₗ[A] N} (hφ : ContinuousAt φ 0) (hinj : Function.Injective φ)
+    (hM : Function.Injective (restrictedMvPowerSeriesBaseChange :
+      TensorProduct A M (restrictedMvPowerSeriesSubring k A) →
+        restrictedMvPowerSeriesSubmodule k A M)) :
+    Function.Injective (φ.rTensor (restrictedMvPowerSeriesSubring k A)) := by
+  refine fun x y hxy ↦ hM (restrictedMvPowerSeriesSubmoduleMap_injective φ hφ hinj ?_)
+  rw [restrictedMvPowerSeriesSubmoduleMap_baseChange,
+    restrictedMvPowerSeriesSubmoduleMap_baseChange]
+  exact congrArg _ hxy
 
 end Restricted
 
@@ -451,9 +480,9 @@ available: the top row is exact because tensoring is right exact, the bottom row
 diagram chase subtracts, and Mathlib's four lemma is stated over `AddCommGroup` for that reason.
 Nothing else here needs it.
 
-`hstrict` is the one input the presentation does not supply. It holds as soon as `range u` is
-closed in `Aᵐ`, and over a complete noetherian Tate ring every submodule of a finitely generated
-module is closed (`TauCeti.Huber.isClosed_of_isNoetherian`). That deduction is made once, in
+`hstrict` is the one input the presentation does not supply. Over a complete Tate ring it holds as
+soon as `range u` is closed in `Aᵐ`, that is, as soon as `M` is Hausdorff for its module topology.
+That deduction is made once, in
 `TauCeti.Huber.IsTateRing.exists_presentation_isStrictMap_isOpenMap`; here strictness is
 hypothesised, exactly as `restrictedMvPowerSeriesSubmoduleMap_range_eq_ker` hypothesises it, so
 that this statement carries no hypothesis on `A` beyond the ambient ones. -/
@@ -485,12 +514,53 @@ theorem restrictedMvPowerSeriesBaseChange_injective_of_presentation {m : ℕ} {M
 
 end FiniteFree
 
+section ModuleTopology
+
+/-- **The comparison map is surjective for a finite module with its module topology.** Over a
+first-countable nonarchimedean ring `A`, every restricted series with coefficients in a finite
+`A`-module `M` with its module topology comes from `M ⊗[A] A⟨T₁, …, Tₖ⟩` (Kedlaya–Liu II,
+Corollary 2.4.9, the finitely generated case). Neither completeness nor a Tate hypothesis is
+needed. -/
+theorem restrictedMvPowerSeriesBaseChange_surjective {k : ℕ} {A M : Type*} [CommRing A]
+    [TopologicalSpace A] [NonarchimedeanRing A] [FirstCountableTopology A] [AddCommGroup M]
+    [Module A M] [Module.Finite A M] [TopologicalSpace M] [ContinuousAdd M]
+    [IsModuleTopology A M] :
+    Function.Surjective (restrictedMvPowerSeriesBaseChange :
+      TensorProduct A M (restrictedMvPowerSeriesSubring k A) →
+        restrictedMvPowerSeriesSubmodule k A M) := by
+  obtain ⟨m, p, hsurj⟩ := Module.Finite.exists_fin' A M
+  exact restrictedMvPowerSeriesBaseChange_surjective_of_presentation p
+    (IsModuleTopology.continuous_of_linearMap p).continuousAt hsurj
+    (map_zero p ▸ (IsModuleTopology.isOpenMap_of_surjective hsurj).nhds_le 0)
+
+/-- **The comparison map is bijective for a finitely presented module that is complete for its
+natural topology.** Let `A` be a complete Hausdorff Tate ring, not assumed noetherian, and let `M`
+be a finitely presented `A`-module that is Hausdorff for its module topology. Then
+`M ⊗[A] A⟨T₁, …, Tₖ⟩ → M⟨T₁, …, Tₖ⟩` is bijective (Kedlaya–Liu II, Corollary 2.4.9).
+
+Completeness of `M` is automatic: by `TauCeti.Huber.isNaturallyComplete_iff_t2Space`, the hypothesis
+`T2Space M` says that `M` is complete and Hausdorff for its module topology. -/
+theorem restrictedMvPowerSeriesBaseChange_bijective_of_t2Space {k : ℕ} {A M : Type*} [CommRing A]
+    [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A] [T0Space A] [NonarchimedeanRing A]
+    [IsTateRing A] [AddCommGroup M] [Module A M] [Module.FinitePresentation A M]
+    [TopologicalSpace M] [ContinuousAdd M] [IsModuleTopology A M] [T2Space M] :
+    Function.Bijective (restrictedMvPowerSeriesBaseChange :
+      TensorProduct A M (restrictedMvPowerSeriesSubring k A) →
+        restrictedMvPowerSeriesSubmodule k A M) := by
+  have : (uniformity A).IsCountablyGenerated := IsUniformAddGroup.uniformity_countably_generated
+  obtain ⟨n, m, u, p, hu, hp, hsurj, hexact, hstrict, -⟩ :=
+    IsTateRing.exists_presentation_isStrictMap_isOpenMap (A := A) (M := M)
+  exact ⟨restrictedMvPowerSeriesBaseChange_injective_of_presentation u hu.continuousAt p
+      hp.continuousAt hsurj (LinearMap.exact_iff.mp hexact).symm (map_zero u.rangeRestrict ▸
+        (LinearMap.isStrictMap_iff_isOpenQuotientMap_rangeRestrict.mp hstrict).isOpenMap.nhds_le 0),
+    restrictedMvPowerSeriesBaseChange_surjective⟩
+
+end ModuleTopology
+
 section ModuleFinite
 
-open scoped Uniformity
-
 variable {k : ℕ} {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A]
-  [(𝓤 A).IsCountablyGenerated] [T0Space A] [NonarchimedeanRing A] [IsTateRing A]
+  [T0Space A] [NonarchimedeanRing A] [IsTateRing A]
   [IsNoetherianRing A]
   {M : Type*} [AddCommGroup M] [Module A M] [Module.Finite A M] [TopologicalSpace M]
   [ContinuousAdd M] [IsModuleTopology A M]
@@ -501,31 +571,20 @@ variable {k : ℕ} {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup 
 `IsModuleTopology A M`, which every complete first-countable module topology on `M` is
 (`TauCeti.Huber.IsTateRing.isModuleTopology`).
 
-This is Wedhorn's argument as he gives it: choose a presentation `Aⁿ →[u] Aᵐ →[p] M → 0` with `u`
-strict and `p` open — `TauCeti.Huber.IsTateRing.exists_presentation_isStrictMap_isOpenMap`, which
-is where `A` being Tate, noetherian and complete is spent — and apply the two presentation-level
-halves, `restrictedMvPowerSeriesBaseChange_injective_of_presentation` and
-`restrictedMvPowerSeriesBaseChange_surjective_of_presentation`. Openness of `p` is passed to the
-latter as the filter inequality it consumes, and strictness of `u` to the former as the openness
-at `0` of `u.rangeRestrict`, read off through
-`LinearMap.isStrictMap_iff_isOpenQuotientMap_rangeRestrict`.
-
-No completeness or separation of `M` is assumed: the presentation is open because the module
-topology is the quotient topology along `Aᵐ ↠ M`, and strict because its relations have closed
-range in `Aᵐ`. `ContinuousAdd M` appears among the hypotheses only because `M⟨T₁, …, Tₖ⟩` is a
-submodule under it; it follows from `IsModuleTopology A M` (`IsModuleTopology.toContinuousAdd`),
-which instance search cannot use since `A` does not occur in the goal. -/
+This is the case of `restrictedMvPowerSeriesBaseChange_bijective_of_t2Space` in which the module
+is automatically finitely presented and Hausdorff, because `A` is noetherian. No completeness or
+separation of `M` is assumed. `ContinuousAdd M` appears among the hypotheses only because
+`M⟨T₁, …, Tₖ⟩` is a submodule under it; it follows from `IsModuleTopology A M`
+(`IsModuleTopology.toContinuousAdd`), which instance search cannot use since `A` does not occur in
+the goal. -/
 theorem restrictedMvPowerSeriesBaseChange_bijective :
     Function.Bijective (restrictedMvPowerSeriesBaseChange :
       TensorProduct A M (restrictedMvPowerSeriesSubring k A) →
         restrictedMvPowerSeriesSubmodule k A M) := by
-  obtain ⟨n, m, u, p, hu, hp, hsurj, hexact, hstrict, hopen⟩ :=
-    IsTateRing.exists_presentation_isStrictMap_isOpenMap (A := A) (M := M)
-  exact ⟨restrictedMvPowerSeriesBaseChange_injective_of_presentation u hu.continuousAt p
-      hp.continuousAt hsurj (LinearMap.exact_iff.mp hexact).symm (map_zero u.rangeRestrict ▸
-        (LinearMap.isStrictMap_iff_isOpenQuotientMap_rangeRestrict.mp hstrict).isOpenMap.nhds_le 0),
-    restrictedMvPowerSeriesBaseChange_surjective_of_presentation p hp.continuousAt hsurj
-      (map_zero p ▸ hopen.nhds_le 0)⟩
+  have := Module.finitePresentation_of_finite A M
+  have : T2Space M :=
+    eq_moduleTopology A M ▸ IsTateRing.t2Space_moduleTopology (A := A) (M := M)
+  exact restrictedMvPowerSeriesBaseChange_bijective_of_t2Space
 
 variable (k A M) in
 /-- **Remark 8.29**, packaged: `M ⊗[A] A⟨T₁, …, Tₖ⟩ ≃ₗ[A] M⟨T₁, …, Tₖ⟩` for a finite module `M`
