@@ -11,6 +11,7 @@ public import Mathlib.Topology.Order.Lattice
 public import TauCeti.MeasureTheory.Measure.MeasuredSets.Basic
 public import TauCeti.MeasureTheory.Measure.NullMeasurable
 public import TauCeti.Topology.Algebra.SeparationQuotient.Lattice
+import Mathlib.Order.Heyting.Hom
 import TauCeti.MeasureTheory.Measure.MeasuredSets.Completion
 import TauCeti.MeasureTheory.Measure.SeparableMeasure
 
@@ -72,7 +73,8 @@ included, is `TauCeti.MeasureAlgebra.separableSpace_iff_separableSpace_Lp` in
   algebra; the equivalence preserves the distance, the order
   (`TauCeti.MeasureAlgebra.completionIsometryEquiv_le_iff`), the Boolean operations
   (`TauCeti.MeasureAlgebra.completionIsometryEquiv_sup`, `completionIsometryEquiv_inf`,
-  `completionIsometryEquiv_sdiff` and `completionIsometryEquiv_compl`) and the measure
+  `completionIsometryEquiv_sdiff`, `completionIsometryEquiv_compl`,
+  `completionIsometryEquiv_symmDiff` and `completionIsometryEquiv_himp`) and the measure
   (`TauCeti.MeasureAlgebra.measure_completionIsometryEquiv`), and so does its inverse
   (`TauCeti.MeasureAlgebra.completionIsometryEquiv_symm_sup` and its companions). As an order
   isomorphism it is `TauCeti.MeasureAlgebra.completionOrderIso`.
@@ -536,6 +538,11 @@ theorem edist_compl_compl (a b : MeasureAlgebra μ) : edist aᶜ bᶜ = edist a 
 theorem isometry_compl : Isometry (compl : MeasureAlgebra μ → MeasureAlgebra μ) :=
   edist_compl_compl
 
+/-- For a finite measure, complement preserves the distance of the measure algebra. -/
+@[simp]
+theorem dist_compl_compl [IsFiniteMeasure μ] (a b : MeasureAlgebra μ) : dist aᶜ bᶜ = dist a b :=
+  isometry_compl.dist_eq a b
+
 /-- The measure of a class depends continuously on the class. -/
 theorem continuous_measure : Continuous (measure : MeasureAlgebra μ → ℝ≥0∞) :=
   continuous_lift_iff.2 MeasuredSets.continuous_measure
@@ -696,6 +703,22 @@ theorem completionIsometryEquiv_compl (a : MeasureAlgebra μ) :
     completionIsometryEquiv μ aᶜ = (completionIsometryEquiv μ a)ᶜ :=
   map_compl' (completionOrderIso μ) a
 
+/-- The completion equivalence preserves symmetric differences. As a simp lemma it applies before
+`mk_symmDiff_mk` combines two explicit classes. -/
+@[simp, simp↓]
+theorem completionIsometryEquiv_symmDiff (a b : MeasureAlgebra μ) :
+    completionIsometryEquiv μ (a ∆ b) =
+      completionIsometryEquiv μ a ∆ completionIsometryEquiv μ b :=
+  map_symmDiff' (completionOrderIso μ) a b
+
+/-- The completion equivalence preserves implications. As a simp lemma it applies before
+`mk_himp_mk` combines two explicit classes. -/
+@[simp, simp↓]
+theorem completionIsometryEquiv_himp (a b : MeasureAlgebra μ) :
+    completionIsometryEquiv μ (a ⇨ b) =
+      completionIsometryEquiv μ a ⇨ completionIsometryEquiv μ b :=
+  map_himp (completionOrderIso μ) a b
+
 @[simp]
 theorem completionIsometryEquiv_bot : completionIsometryEquiv μ ⊥ = ⊥ :=
   map_bot (completionOrderIso μ)
@@ -748,6 +771,20 @@ theorem completionIsometryEquiv_symm_sdiff (a b : MeasureAlgebra μ.completion) 
 theorem completionIsometryEquiv_symm_compl (a : MeasureAlgebra μ.completion) :
     (completionIsometryEquiv μ).symm aᶜ = ((completionIsometryEquiv μ).symm a)ᶜ :=
   map_compl' (completionOrderIso μ).symm a
+
+/-- The inverse of the completion equivalence preserves symmetric differences. -/
+@[simp, simp↓]
+theorem completionIsometryEquiv_symm_symmDiff (a b : MeasureAlgebra μ.completion) :
+    (completionIsometryEquiv μ).symm (a ∆ b) =
+      (completionIsometryEquiv μ).symm a ∆ (completionIsometryEquiv μ).symm b :=
+  map_symmDiff' (completionOrderIso μ).symm a b
+
+/-- The inverse of the completion equivalence preserves implications. -/
+@[simp, simp↓]
+theorem completionIsometryEquiv_symm_himp (a b : MeasureAlgebra μ.completion) :
+    (completionIsometryEquiv μ).symm (a ⇨ b) =
+      (completionIsometryEquiv μ).symm a ⇨ (completionIsometryEquiv μ).symm b :=
+  map_himp (completionOrderIso μ).symm a b
 
 @[simp]
 theorem completionIsometryEquiv_symm_bot : (completionIsometryEquiv μ).symm ⊥ = ⊥ :=

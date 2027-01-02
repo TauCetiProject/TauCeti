@@ -225,6 +225,11 @@ theorem coe_sdiff (s t : FiniteMeasuredSets μ) :
   (rfl)
 
 @[simp, norm_cast]
+theorem coe_symmDiff (s t : FiniteMeasuredSets μ) :
+    ((s ∆ t : FiniteMeasuredSets μ) : Set α) = (s : Set α) ∆ t := by
+  rw [symmDiff_def s t, coe_sup, coe_sdiff, coe_sdiff, Set.symmDiff_def]
+
+@[simp, norm_cast]
 theorem coe_bot : ((⊥ : FiniteMeasuredSets μ) : Set α) = ∅ :=
   (rfl)
 
@@ -255,6 +260,11 @@ theorem coe_compl [IsFiniteMeasure μ] (s : FiniteMeasuredSets μ) :
     ((sᶜ : FiniteMeasuredSets μ) : Set α) = (s : Set α)ᶜ := by
   rw [← top_sdiff (x := s), coe_sdiff, coe_top, compl_eq_univ_sdiff]
 
+@[simp, norm_cast]
+theorem coe_himp [IsFiniteMeasure μ] (s t : FiniteMeasuredSets μ) :
+    ((s ⇨ t : FiniteMeasuredSets μ) : Set α) = (s : Set α) ⇨ t := by
+  rw [himp_eq (x := s), coe_sup, coe_compl, himp_eq (x := (s : Set α))]
+
 section Mem
 
 variable {s t : FiniteMeasuredSets μ} {x : α}
@@ -271,6 +281,10 @@ theorem mem_inf : x ∈ s ⊓ t ↔ x ∈ s ∧ x ∈ t := by
 theorem mem_sdiff : x ∈ s \ t ↔ x ∈ s ∧ x ∉ t := by
   simp only [← SetLike.mem_coe, coe_sdiff, Set.mem_sdiff]
 
+/-- Membership in a symmetric difference. Like `Set.mem_symmDiff`, this is not a simp lemma. -/
+theorem mem_symmDiff : x ∈ s ∆ t ↔ x ∈ s ∧ x ∉ t ∨ x ∈ t ∧ x ∉ s := by
+  simp only [← SetLike.mem_coe, coe_symmDiff, Set.mem_symmDiff]
+
 @[simp]
 theorem notMem_bot : x ∉ (⊥ : FiniteMeasuredSets μ) := by
   simp only [← SetLike.mem_coe, coe_bot, mem_empty_iff_false, not_false_eq_true]
@@ -282,6 +296,10 @@ theorem mem_top [IsFiniteMeasure μ] : x ∈ (⊤ : FiniteMeasuredSets μ) := by
 @[simp]
 theorem mem_compl_iff [IsFiniteMeasure μ] : x ∈ sᶜ ↔ x ∉ s := by
   simp only [← SetLike.mem_coe, coe_compl, Set.mem_compl_iff]
+
+@[simp]
+theorem mem_himp_iff [IsFiniteMeasure μ] : x ∈ s ⇨ t ↔ x ∈ s → x ∈ t := by
+  simp only [← SetLike.mem_coe, coe_himp, Set.mem_himp_iff]
 
 end Mem
 
@@ -342,6 +360,11 @@ theorem mk_sdiff (s t : FiniteMeasuredSets μ) :
     (mk (s \ t) : SeparationQuotient (FiniteMeasuredSets μ)) = mk s \ mk t :=
   rfl
 
+@[simp]
+theorem mk_symmDiff (s t : FiniteMeasuredSets μ) :
+    (mk (s ∆ t) : SeparationQuotient (FiniteMeasuredSets μ)) = mk s ∆ mk t := by
+  rw [symmDiff_def s t, mk_sup, mk_sdiff, mk_sdiff, symmDiff_def]
+
 /-- The classes of finite-measure sets modulo null sets form a generalized Boolean algebra under
 the operations induced by union, intersection and difference. -/
 noncomputable instance instGeneralizedBooleanAlgebraSeparationQuotient :
@@ -363,6 +386,11 @@ noncomputable instance instBooleanAlgebraSeparationQuotient [IsFiniteMeasure μ]
 theorem mk_compl [IsFiniteMeasure μ] (s : FiniteMeasuredSets μ) :
     (mk sᶜ : SeparationQuotient (FiniteMeasuredSets μ)) = (mk s)ᶜ := by
   rw [← top_sdiff (x := s), mk_sdiff, mk_top, top_sdiff]
+
+@[simp]
+theorem mk_himp [IsFiniteMeasure μ] (s t : FiniteMeasuredSets μ) :
+    (mk (s ⇨ t) : SeparationQuotient (FiniteMeasuredSets μ)) = mk s ⇨ mk t := by
+  rw [himp_eq (x := s), mk_sup, mk_compl, himp_eq]
 
 /-- Difference of classes of finite-measure sets is jointly continuous, since it is induced by the
 jointly continuous difference of representatives. -/

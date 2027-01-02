@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.FiniteMeasuredSets
 public import TauCeti.MeasureTheory.Measure.MeasureAlgebra.Basic
+import Mathlib.Order.Heyting.Hom
 
 /-!
 # The measure algebra of a finite measure and its finite-measure sets
@@ -32,7 +33,8 @@ criteria
   equivalence of the finite-measure sets modulo null sets with the measure algebra of `μ`.
 * `TauCeti.FiniteMeasuredSets.measureAlgebraIsometryEquiv_le_iff`,
   `measureAlgebraIsometryEquiv_sup`, `measureAlgebraIsometryEquiv_inf`,
-  `measureAlgebraIsometryEquiv_sdiff` and `measureAlgebraIsometryEquiv_compl`: compatibility with
+  `measureAlgebraIsometryEquiv_sdiff`, `measureAlgebraIsometryEquiv_compl`,
+  `measureAlgebraIsometryEquiv_symmDiff` and `measureAlgebraIsometryEquiv_himp`: compatibility with
   the order and the Boolean operations.
 * `TauCeti.FiniteMeasuredSets.measureAlgebraOrderIso`: the same equivalence as an order isomorphism.
 * `TauCeti.FiniteMeasuredSets.measure_measureAlgebraIsometryEquiv`: compatibility with the measure.
@@ -49,6 +51,7 @@ criteria
 public section
 
 open MeasureTheory SeparationQuotient
+open scoped symmDiff
 
 namespace TauCeti.FiniteMeasuredSets
 
@@ -150,6 +153,20 @@ theorem measureAlgebraIsometryEquiv_compl (a : SeparationQuotient (FiniteMeasure
   obtain ⟨s, rfl⟩ := surjective_mk a
   simp only [← mk_compl, measureAlgebraIsometryEquiv_mk, coe_compl, MeasureAlgebra.compl_mk]
 
+/-- The equivalence with the measure algebra preserves symmetric differences. -/
+@[simp]
+theorem measureAlgebraIsometryEquiv_symmDiff (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
+    measureAlgebraIsometryEquiv μ (a ∆ b) =
+      measureAlgebraIsometryEquiv μ a ∆ measureAlgebraIsometryEquiv μ b :=
+  map_symmDiff' (measureAlgebraOrderIso μ) a b
+
+/-- The equivalence with the measure algebra preserves implications. -/
+@[simp]
+theorem measureAlgebraIsometryEquiv_himp (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
+    measureAlgebraIsometryEquiv μ (a ⇨ b) =
+      measureAlgebraIsometryEquiv μ a ⇨ measureAlgebraIsometryEquiv μ b :=
+  map_himp (measureAlgebraOrderIso μ) a b
+
 @[simp]
 theorem measureAlgebraIsometryEquiv_bot :
     measureAlgebraIsometryEquiv μ (⊥ : SeparationQuotient (FiniteMeasuredSets μ)) = ⊥ := by
@@ -203,6 +220,20 @@ theorem measureAlgebraIsometryEquiv_symm_sdiff (a b : MeasureAlgebra μ) :
 theorem measureAlgebraIsometryEquiv_symm_compl (a : MeasureAlgebra μ) :
     (measureAlgebraIsometryEquiv μ).symm aᶜ = ((measureAlgebraIsometryEquiv μ).symm a)ᶜ :=
   map_compl' (measureAlgebraOrderIso μ).symm a
+
+/-- The inverse of the equivalence with the measure algebra preserves symmetric differences. -/
+@[simp, simp↓]
+theorem measureAlgebraIsometryEquiv_symm_symmDiff (a b : MeasureAlgebra μ) :
+    (measureAlgebraIsometryEquiv μ).symm (a ∆ b) =
+      (measureAlgebraIsometryEquiv μ).symm a ∆ (measureAlgebraIsometryEquiv μ).symm b :=
+  map_symmDiff' (measureAlgebraOrderIso μ).symm a b
+
+/-- The inverse of the equivalence with the measure algebra preserves implications. -/
+@[simp, simp↓]
+theorem measureAlgebraIsometryEquiv_symm_himp (a b : MeasureAlgebra μ) :
+    (measureAlgebraIsometryEquiv μ).symm (a ⇨ b) =
+      (measureAlgebraIsometryEquiv μ).symm a ⇨ (measureAlgebraIsometryEquiv μ).symm b :=
+  map_himp (measureAlgebraOrderIso μ).symm a b
 
 @[simp]
 theorem measureAlgebraIsometryEquiv_symm_bot : (measureAlgebraIsometryEquiv μ).symm ⊥ = ⊥ :=

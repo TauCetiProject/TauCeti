@@ -79,6 +79,11 @@ theorem coe_himp (s t : MeasuredSets μ) : ((s ⇨ t : MeasuredSets μ) : Set α
   MeasurableSet.coe_himp s t
 
 @[simp, norm_cast]
+theorem coe_symmDiff (s t : MeasuredSets μ) :
+    ((s ∆ t : MeasuredSets μ) : Set α) = (s : Set α) ∆ t := by
+  rw [symmDiff_def s t, coe_sup, coe_sdiff, coe_sdiff, Set.symmDiff_def]
+
+@[simp, norm_cast]
 theorem coe_top : ((⊤ : MeasuredSets μ) : Set α) = univ :=
   MeasurableSet.coe_top.trans top_eq_univ
 
@@ -109,6 +114,10 @@ theorem mem_sdiff : x ∈ s \ t ↔ x ∈ s ∧ x ∉ t := by
 @[simp]
 theorem mem_himp_iff : x ∈ s ⇨ t ↔ x ∈ s → x ∈ t := by
   simp only [← SetLike.mem_coe, coe_himp, Set.mem_himp_iff]
+
+/-- Membership in a symmetric difference. Like `Set.mem_symmDiff`, this is not a simp lemma. -/
+theorem mem_symmDiff : x ∈ s ∆ t ↔ x ∈ s ∧ x ∉ t ∨ x ∈ t ∧ x ∉ s := by
+  simp only [← SetLike.mem_coe, coe_symmDiff, Set.mem_symmDiff]
 
 @[simp]
 theorem mem_top : x ∈ (⊤ : MeasuredSets μ) := by
