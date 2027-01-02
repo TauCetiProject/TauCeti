@@ -148,9 +148,11 @@ theorem orbitLine_frobenius_apply (h : IsUnit (y.coeff 0 : A)) (x : R) :
 `ℛ^int`. -/
 theorem isGloballyEtale_orbitLine_zero (h : IsUnit (y.coeff 0 : A)) :
     isGloballyEtale hpow hπ hc (orbitLine hpow hπ hc hA' 0 y h) := by
-  have h1 := isGloballyEtale_twist
-    ((isGloballyEtale hpow hπ hc).prop_unit) (toIntegralRobbaUnit _ _ hπ hc.1 hc.2 hA' y h)
-  rwa [← orbitMultiplier_zero] at h1
+  rw [orbitLine, orbitMultiplier_zero]
+  -- The unit object of the full subcategory is the unit object of `FrobeniusModuleCat` by definition
+  -- of the monoidal structure of a full subcategory.
+  exact isGloballyEtale_twist (isGloballyEtale hpow hπ hc).prop_unit
+    (toIntegralRobbaUnit _ _ hπ hc.1 hc.2 hA' y h)
 
 /-- The line for `m` is the twist by `π⁻ᵐ` of the globally étale line for `m = 0`. -/
 theorem orbitLine_obj_eq_twist (m : ℕ) (h : IsUnit (y.coeff 0 : A)) :
@@ -182,6 +184,8 @@ theorem orbitSection_hom_hom_f (h : IsUnit (y.coeff 0 : A)) (ht : f t < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A') π ^ m) :
     (orbitSection (hpow := hpow) (hπ := hπ) (hc := hc) (hA' := hA') h ht hy).hom.hom.f =
       ModuleCat.ofHom (LinearMap.toSpanSingleton R R (robbaOrbitProduct hpow hπ hc hA' m y)) :=
+  -- The unit object of the full subcategory is that of `FrobeniusModuleCat` by definition, and both
+  -- carriers are `ℛ` only after unfolding, so `rw` does not find the left side of this lemma.
   homMkOfFrobenius_hom_f (M := 𝟙_ (FrobeniusModuleCat _)) (N := (orbitLine ..).obj) _ _
 
 /-- The canonical section is multiplication by the product over the Frobenius orbit. This is not a
@@ -205,6 +209,8 @@ theorem mono_orbitSection (h : IsUnit (y.coeff 0 : A)) (ht : f t < 1)
         (by simpa using hx)
   refine (ObjectProperty.ι _ ⋙ FrobeniusModuleCat.forget _).mono_of_mono_map ?_
   rw [Functor.comp_map, ObjectProperty.ι_map, forget_map, orbitSection_hom_hom_f]
+  -- The underlying modules of the unit object and of the line are `ModuleCat.of R R` only after
+  -- unfolding, so the criterion is applied to the map between the unfolded modules.
   exact (ModuleCat.mono_iff_injective (ModuleCat.ofHom _)).2 hinj
 
 /-! ### Changing the generator -/
