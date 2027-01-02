@@ -35,18 +35,20 @@ of the `μ x`.
 
 If `G` is smooth and connected and `D(X)` is a closed subgroup with a root datum, as for a split
 maximal torus of a connected reductive group, then for dominant `μ` and `ν` the condition says that
-`μ - ν` is a nonnegative rational combination of simple coroots. This is the criterion for a period
-domain to be nonempty. Here nonempty means that it has a point over some field extension of `L`, for
-instance over the function field of `G_L`. Points over finite extensions of `L` are not considered.
+`μ - ν` is a nonnegative rational combination of simple coroots. For reductive `G` the conjugates of
+`μ` correspond to the points of its flag variety, and this is the criterion for the period domain of
+`b` and `μ` to have a point over some field extension of `L`, for instance over the function field
+of `G_L`. The correspondence is not proved here, and points over finite extensions of `L` are not
+considered.
 
 ## Main results
 
 * `TauCeti.isWeaklyAdmissiblePair_conjCocharacter_iff_forall_dominates_slopeTuple`: the criterion
   for the conjugate by a generic point.
-* `TauCeti.exists_isWeaklyAdmissiblePair_iff_forall_dominates_slopeTuple`: the existence of a weakly
-  admissible conjugate, in terms of representations.
-* `TauCeti.exists_isWeaklyAdmissiblePair_iff_exists_nonneg_eq_add_sum_coroot'`: the existence of a
-  weakly admissible conjugate for groups with a root datum.
+* `TauCeti.exists_isWeaklyAdmissiblePair_conjCocharacter_iff_forall_dominates_slopeTuple`: the
+  existence of a weakly admissible conjugate, in terms of representations.
+* `TauCeti.exists_isWeaklyAdmissiblePair_conjCocharacter_iff_exists_nonneg_eq_add_sum_coroot'`: the
+  existence of a weakly admissible conjugate for groups with a root datum.
 
 ## References
 
@@ -121,7 +123,7 @@ which is fixed by `σ` and has additive valuation `1`, be the composite of `ν :
 `D(X) → G`, and let `μ : X → ℤ`. Some conjugate of the cocharacter `μ` under `G(K)` forms a weakly
 admissible pair with `b` if and only if, in every finite-dimensional representation of `G`, the
 slope tuple of `ν` lies below that of `μ` in the dominance order. -/
-theorem exists_isWeaklyAdmissiblePair_iff_forall_dominates_slopeTuple
+theorem exists_isWeaklyAdmissiblePair_conjCocharacter_iff_forall_dominates_slopeTuple
     [Algebra (L ⊗[E] H) K] [IsScalarTower L (L ⊗[E] H) K] [FaithfulSMul (L ⊗[E] H) K]
     (hv : ∀ x, v (σ x) = v x) (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
     (hvϖ : v ϖ = WithZero.exp (-1)) (hσϖ : (σ : L →ₐ[E] L) ϖ = ϖ)
@@ -164,7 +166,7 @@ additive valuation `1`, be the composite of `ν : X → ℚ` with `D(X) → G`, 
 be nonnegative on the simple roots. Some conjugate of the cocharacter `μ` under `G(K)` forms a
 weakly admissible pair with `b` if and only if `μ - ν` is a nonnegative rational combination of
 simple coroots. -/
-theorem exists_isWeaklyAdmissiblePair_iff_exists_nonneg_eq_add_sum_coroot'
+theorem exists_isWeaklyAdmissiblePair_conjCocharacter_iff_exists_nonneg_eq_add_sum_coroot'
     (hv : ∀ x, v (σ x) = v x) (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
     (hvϖ : v ϖ = WithZero.exp (-1)) (hσϖ : (σ : L →ₐ[E] L) ϖ = ϖ)
     (h : DirectSum.IsInternal
@@ -184,8 +186,8 @@ theorem exists_isWeaklyAdmissiblePair_iff_exists_nonneg_eq_add_sum_coroot'
   have h' := BialgHom.exists_nonneg_eq_add_sum_coroot'_iff_forall_dominates_slopeTuple
     (ν' := (Int.castAddHom ℚ).comp μ) hπ B hroots hW hν0 fun i hi ↦ by simpa using hμ0 i hi
   simp only [AddMonoidHom.comp_apply, Int.coe_castAddHom] at h'
-  exact (exists_isWeaklyAdmissiblePair_iff_forall_dominates_slopeTuple hv hσ hvϖ hσϖ h hν).trans
-    h'.symm
+  exact (exists_isWeaklyAdmissiblePair_conjCocharacter_iff_forall_dominates_slopeTuple
+    hv hσ hvϖ hσϖ h hν).trans h'.symm
 
 end RootDatum
 

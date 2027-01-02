@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Existence.Dominance
 import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.WeaklyAdmissible.NewtonInequality
 
 /-!
-# Nonemptiness of period domains over a local field
+# Existence of weakly admissible conjugates over a local field
 
 Let `E` be a nonarchimedean local field, `Breve E` the completion of its maximal unramified
 extension and `σ` its Frobenius. Let `G` be a smooth connected affine group over `E` with a closed
@@ -24,10 +24,11 @@ of the class of `b` in Kottwitz's set `B(G)`, and let `μ` be a dominant cochara
 
 This file proves that some conjugate of `μ` over some field extension `K` of `Breve E` forms a
 weakly admissible pair with `b` if and only if `μ - ν` is a nonnegative rational combination of
-simple coroots. So this is the criterion for the weakly admissible locus in the flag variety of `μ`
-to have a point over some extension of `Breve E`. That the extension can be chosen finite is not
-proved here: the proof uses the generic point of `G`, which is defined over the function field of
-`G` over `Breve E`.
+simple coroots. For reductive `G` the conjugates of `μ` correspond to the points of its flag
+variety, and this is the criterion for the weakly admissible locus to have a point over some
+extension of `Breve E`. The correspondence is not proved here. Nor is it proved that the extension
+can be chosen finite: the proof uses the generic point of `G`, which is defined over the function
+field of `G` over `Breve E`.
 
 One direction is the Newton inequality
 (`KottwitzSet.IsNewtonRepresentative.exists_nonneg_eq_add_sum_coroot'`).
@@ -36,10 +37,10 @@ One direction is the Newton inequality
 
 The names are in the namespace `TauCeti.MaxUnramifiedCompletion`.
 
-* `KottwitzSet.IsNewtonRepresentative.exists_isWeaklyAdmissiblePair_iff`: the criterion over a fixed
-  field `K` which contains the coordinate ring of `G` over `Breve E`.
-* `KottwitzSet.IsNewtonRepresentative.exists_field_isWeaklyAdmissiblePair_iff`: the criterion over
-  varying fields `K`.
+* `KottwitzSet.IsNewtonRepresentative.exists_isWeaklyAdmissiblePair_conjCocharacter_iff`: the
+  criterion over a fixed field `K` which contains the coordinate ring of `G` over `Breve E`.
+* `KottwitzSet.IsNewtonRepresentative.exists_field_isWeaklyAdmissiblePair_conjCocharacter_iff`: the
+  criterion over varying fields `K`.
 
 ## References
 
@@ -72,7 +73,7 @@ representative of the class of `b ∈ G(Breve E)`, and let `ν` and `μ : X → 
 simple roots. Let `K` be a field which contains the coordinate ring of `G` over `Breve E`. Some
 conjugate of the cocharacter `μ` under `G(K)` forms a weakly admissible pair with `b` if and only if
 `μ - ν` is a nonnegative rational combination of simple coroots. -/
-theorem KottwitzSet.IsNewtonRepresentative.exists_isWeaklyAdmissiblePair_iff
+theorem KottwitzSet.IsNewtonRepresentative.exists_isWeaklyAdmissiblePair_conjCocharacter_iff
     {K : Type*} [Field K] [Algebra E K] [Algebra (Breve E) K] [IsScalarTower E (Breve E) K]
     [Algebra (Breve E ⊗[E] H) K] [IsScalarTower (Breve E) (Breve E ⊗[E] H) K]
     [FaithfulSMul (Breve E ⊗[E] H) K]
@@ -94,7 +95,7 @@ theorem KottwitzSet.IsNewtonRepresentative.exists_isWeaklyAdmissiblePair_iff
   -- Replace `b` by the element of its class whose Newton morphism is `ν`.
   obtain ⟨g₀, hg₀⟩ := KottwitzSet.isNewtonRepresentative_mk_iff.1 hν
   rw [← newtonHom_mul_mul_mapValue_inv, newtonHom_eq_of_irreducible _ hϖ] at hg₀
-  rw [← exists_isWeaklyAdmissiblePair_iff_exists_nonneg_eq_add_sum_coroot' (K := K)
+  rw [← exists_isWeaklyAdmissiblePair_conjCocharacter_iff_exists_nonneg_eq_add_sum_coroot' (K := K)
     (discreteNormalization_frobenius E) (fun _ ↦ frobenius_eq_self_iff.1)
     (discreteNormalization_algebraMap_of_irreducible hϖ) _ _ hg₀ hπ B hroots hW hν0 hμ0]
   refine (exists_congr fun g ↦ ?_).trans (Equiv.mulLeft (AlgHom.baseChangePointsMulEquiv (K := K)
@@ -102,15 +103,15 @@ theorem KottwitzSet.IsNewtonRepresentative.exists_isWeaklyAdmissiblePair_iff
   rw [Equiv.coe_mulLeft, ← BialgHom.conjCocharacter_conjCocharacter,
     isWeaklyAdmissiblePair_conj_iff (discreteNormalization_frobenius E)]
 
-/-- **Nonemptiness of period domains.** Let `G` be smooth and connected, and let `D(X)` be a closed
-diagonalizable subgroup whose nontrivial adjoint weights are roots of a finite root datum `P` with
-weight lattice `X` and base `B`, the simple reflections of which are induced by the Weyl group of
-`D(X)` in `G`. Let `ν : X → ℚ` give a rational Newton representative of the class of
-`b ∈ G(Breve E)`, and let `ν` and `μ : X → ℤ` be nonnegative on the simple roots. Over some field
-extension `K` of `Breve E`, a conjugate of the cocharacter `μ` under `G(K)` forms a weakly
-admissible pair with `b` if and only if `μ - ν` is a nonnegative rational combination of simple
-coroots. -/
-theorem KottwitzSet.IsNewtonRepresentative.exists_field_isWeaklyAdmissiblePair_iff
+/-- **Existence of weakly admissible conjugates over some extension.** Let `G` be smooth and
+connected, and let `D(X)` be a closed diagonalizable subgroup whose nontrivial adjoint weights are
+roots of a finite root datum `P` with weight lattice `X` and base `B`, the simple reflections of
+which are induced by the Weyl group of `D(X)` in `G`. Let `ν : X → ℚ` give a rational Newton
+representative of the class of `b ∈ G(Breve E)`, and let `ν` and `μ : X → ℤ` be nonnegative on the
+simple roots. Over some field extension `K` of `Breve E`, a conjugate of the cocharacter `μ` under
+`G(K)` forms a weakly admissible pair with `b` if and only if `μ - ν` is a nonnegative rational
+combination of simple coroots. -/
+theorem KottwitzSet.IsNewtonRepresentative.exists_field_isWeaklyAdmissiblePair_conjCocharacter_iff
     (hν : KottwitzSet.IsNewtonRepresentative (.mk _ b)
       ((SlopeProtorus.toDiagonalizable E ν).comp π))
     (hπ : Function.Surjective π) {ι Y : Type*} [Finite ι] [AddCommGroup Y]
@@ -137,6 +138,7 @@ theorem KottwitzSet.IsNewtonRepresentative.exists_field_isWeaklyAdmissiblePair_i
     exact ⟨FractionRing (L ⊗[E] H), inferInstance, inferInstance, inferInstance, inferInstance,
       inferInstance, inferInstance, inferInstance⟩
   obtain ⟨K, _, _, _, _, _, _, _⟩ := key (Breve E)
-  exact ⟨K, _, _, _, ‹_›, (hν.exists_isWeaklyAdmissiblePair_iff hπ B hroots hW hν0 hμ0).2 hc⟩
+  exact ⟨K, _, _, _, ‹_›,
+    (hν.exists_isWeaklyAdmissiblePair_conjCocharacter_iff hπ B hroots hW hν0 hμ0).2 hc⟩
 
 end TauCeti.MaxUnramifiedCompletion

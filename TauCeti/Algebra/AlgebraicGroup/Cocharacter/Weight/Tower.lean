@@ -41,6 +41,8 @@ describes it.
 
 * `BialgHom.mem_towerWeightFiltration`, `BialgHom.one_tmul_mem_towerWeightFiltration`: membership,
   in general and for the elements `1 ⊗ x`.
+* `BialgHom.iSup_towerWeightFiltration_eq_top`, `BialgHom.iInf_towerWeightFiltration_eq_bot`: the
+  filtration is exhaustive and separated.
 * `BialgHom.towerWeightFiltration_antitone`, `BialgHom.eventually_towerWeightFiltration_eq_top`,
   `BialgHom.eventually_towerWeightFiltration_eq_bot`: the filtration is decreasing, and if `V` is
   finitely generated, it is everything in small degrees and vanishes in large degrees.
@@ -53,8 +55,8 @@ describes it.
 * `BialgHom.one_tmul_mem_towerWeightFiltration_exteriorPower`: the wedge of a basis of a subspace
   `P` of `L ⊗[E] V` lies in the step whose index is the Hodge number of the filtration induced on
   `P`.
-* `BialgHom.hodgeNumber_towerWeightFiltration`: its Hodge number is the pairing of `l` with the
-  determinant character of `V`.
+* `BialgHom.hodgeNumber_towerWeightFiltration`: the Hodge number of the filtration of
+  `K ⊗[L] (L ⊗[E] V)` is the pairing of `l` with the determinant character of `V`.
 * `BialgHom.towerWeightFiltration_le_comap`: morphisms of representations preserve the filtration.
 * `BialgHom.towerWeightFiltration_eq_comap_of_injective`: the filtration on a subrepresentation, for
   `K` flat over `E`.
@@ -108,6 +110,20 @@ variable (L V) in
 /-- The filtration is decreasing. -/
 theorem towerWeightFiltration_antitone : Antitone (l.towerWeightFiltration L V) :=
   fun _ _ h ↦ Submodule.comap_mono (l.weightFiltration_antitone _ h)
+
+variable (L V) in
+/-- The filtration is exhaustive: its steps span `K ⊗[L] (L ⊗[E] V)`. -/
+@[simp]
+theorem iSup_towerWeightFiltration_eq_top : ⨆ i, l.towerWeightFiltration L V i = ⊤ := by
+  simp only [towerWeightFiltration, Submodule.comap_equiv_eq_map_symm, ← Submodule.map_iSup,
+    l.iSup_weightFiltration_eq_top, Submodule.map_top, LinearEquiv.range]
+
+variable (L V) in
+/-- The filtration is separated: only zero lies in every step. -/
+@[simp]
+theorem iInf_towerWeightFiltration_eq_bot : ⨅ i, l.towerWeightFiltration L V i = ⊥ := by
+  simp only [towerWeightFiltration, ← Submodule.comap_iInf, l.iInf_weightFiltration_eq_bot,
+    Submodule.comap_bot, LinearEquiv.ker]
 
 variable (L V) in
 /-- On a finitely generated representation the filtration is everything in small degrees. -/
@@ -233,12 +249,11 @@ theorem one_tmul_mem_towerWeightFiltration_exteriorPower {E L K H V : Type*} [Co
     (fun _ _ h ↦ Submodule.comap_mono (l.towerWeightFiltration_antitone L V h))
     (Submodule.eq_top_iff'.2 fun x ↦ by
       obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed _
-        (l.weightFiltration_antitone (K ⊗[E] V)).directed_le).1
-          ((l.iSup_weightFiltration_eq_top (K ⊗[E] V)).ge (Submodule.mem_top (x := c (j x))))
-      exact Submodule.mem_iSup_of_mem i
-        (Submodule.mem_comap.2 (l.mem_towerWeightFiltration.2 hi)))
-    (by simp only [towerWeightFiltration, ← Submodule.comap_iInf, l.iInf_weightFiltration_eq_bot,
-      Submodule.comap_bot, LinearEquiv.ker, LinearMap.ker_eq_bot.2 hj])
+        (l.towerWeightFiltration_antitone L V).directed_le).1
+          ((l.iSup_towerWeightFiltration_eq_top L V).ge (Submodule.mem_top (x := j x)))
+      exact Submodule.mem_iSup_of_mem i (Submodule.mem_comap.2 hi))
+    (by rw [← Submodule.comap_iInf, l.iInf_towerWeightFiltration_eq_bot L V, Submodule.comap_bot,
+      LinearMap.ker_eq_bot.2 hj])
   have hjump : (fun i ↦ (l.towerWeightFiltration L V i).comap j) = e.jumpFiltration w :=
     funext fun i ↦ Submodule.ext fun x ↦ by rw [he, Basis.mem_jumpFiltration_iff]
   have hew (i) : c (j (e i)) ∈ l.weightFiltration (K ⊗[E] V) (w i) :=

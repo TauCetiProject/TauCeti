@@ -245,9 +245,8 @@ theorem IsWeaklyAdmissiblePair.le_neg_log_of_eq_smul (hv : ∀ x, v (σ x) = v x
     rw [zero_smul] at hc
     exact hx (Comodule.semilinearEndOfPoint_injective σ.injective b
       (by rw [hc, LinearMap.map_zero]))
-  obtain ⟨d, hd⟩ := (l.eventually_towerWeightFiltration_eq_bot L V).exists
   simpa using (h.isWeaklyAdmissible hv V).sum_range_le_of_iterate_eq_smul (s := 1) hv
-    (l.towerWeightFiltration_antitone L V) (bot_unique (iInf_le_of_le d hd.le)) hx hc0
+    (l.towerWeightFiltration_antitone L V) (l.iInf_towerWeightFiltration_eq_bot L V) hx hc0
     (by rwa [Function.iterate_one])
     (w := fun _ ↦ i) fun j hj ↦ by rwa [Nat.lt_one_iff.1 hj, Function.iterate_zero_apply]
 
