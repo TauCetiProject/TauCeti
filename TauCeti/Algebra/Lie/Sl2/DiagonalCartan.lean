@@ -26,15 +26,15 @@ The rank-one model of the Cartan decomposition. Let `R` be a commutative ring an
 * Over every commutative ring, `H` is abelian and acts triangularizably on `L`. It is a Cartan
   subalgebra when `2` is regular.
 * Over a nontrivial commutative ring, the weight `α` takes a diagonal matrix to twice its top entry,
-  so `α(h) = 2`. The matrix `e` lies in the root space of `α`, and `f` in that of `-α`. The weight
+  so `α(h) = 2`. The matrix `e` lies in the weight space of `α`, and `f` in that of `-α`. The weight
   `α` is nonzero, that is, a root, when `2 ≠ 0`.
-* Over a field `K` of characteristic zero, the only roots are `±α`, the coroot of `α` is `h`, and
-  the single root `α` is a base of the root system. This pins down a concrete instance of the data
-  `(H, b)` that the general highest-weight theory is stated over, so that it can be evaluated in
-  rank one.
+* Over a domain, every nonzero weight is `±α`.
+* Over a field `K` of characteristic zero, the coroot of `α` is `h`, and the single root `α` is a
+  base of the root system. This pins down a concrete instance of the data `(H, b)` that the general
+  highest-weight theory is stated over, so that it can be evaluated in rank one.
 
-No algebraic closure is assumed. The diagonal matrices, their triangularizable action, the root `α`
-and the base are the rank-one cases of `TauCeti.specialLinearDiagonalCartan`,
+No algebraic closure is assumed. The diagonal matrices, their triangularizable action, the weight
+`α` and the base are the rank-one cases of `TauCeti.specialLinearDiagonalCartan`,
 `TauCeti.instIsTriangularizableSpecialLinearDiagonalCartan`, `TauCeti.specialLinearRoot` and
 `TauCeti.specialLinearPositiveBase`.
 
@@ -44,8 +44,8 @@ and the base are the rank-one cases of `TauCeti.specialLinearDiagonalCartan`,
 * `TauCeti.slTwoCartanGenerator`: the element `h` of the diagonal Cartan.
 * `TauCeti.slTwoWeight`: the weight taking the value `t` at `h`.
 * `TauCeti.slTwoRoot`: the weight `α`, for nontrivial `R`.
-* `TauCeti.slTwoRootIndex`: the index of `α` in the root system, over a field of characteristic
-  zero.
+* `TauCeti.slTwoRootIndex`: `α` as an element of the set of roots, over a field in which `2 ≠ 0`. In
+  characteristic zero, this set indexes the root system.
 * `TauCeti.slTwoPositiveBase`: the base `{α}` of the root system, over a field of characteristic
   zero.
 
@@ -58,9 +58,12 @@ Over a commutative ring `R`:
 * `TauCeti.slTwoDiagonalCartan_isTriangularizable`: it acts triangularizably on `sl (Fin 2) R`.
 * `TauCeti.slTwoRoot_isNonZero`: for nontrivial `R`, `α` is nonzero when `2 ≠ 0`.
 
+Over a domain:
+
+* `TauCeti.eq_slTwoRoot_or_eq_neg_slTwoRoot`: a nonzero weight of the adjoint action is `±α`.
+
 Over a field of characteristic zero:
 
-* `TauCeti.eq_slTwoRoot_or_eq_neg_slTwoRoot`: the nonzero weights of the adjoint action are `±α`.
 * `TauCeti.slTwoPositiveBase_positive_generator`: the base selects `e` as positive.
 * `TauCeti.coroot_slTwoRoot`: the coroot of `α` is `h`.
 * `TauCeti.rootSystem_root_slTwoRootIndex`: the simple root, read in the root system, is the
@@ -206,8 +209,9 @@ instance (priority := low) slTwoDiagonalCartan_isCartan_of_noZeroDivisors
   inferInstanceAs (specialLinearDiagonalCartan 1 R).IsCartanSubalgebra
 
 /-- **The diagonal Cartan of `sl₂` is split over every commutative ring**: `e`, `f` and `h` are
-simultaneous eigenvectors spanning `sl₂`, so no algebraic closure is needed for the root
-decomposition. This is the rank-one case of
+simultaneous eigenvectors spanning `sl₂`, so no algebraic closure is needed. Over a ring with zero
+divisors the weight spaces can intersect, so their sum need not be direct; over a domain it is, by
+Mathlib's `LieModule.iSupIndep_genWeightSpace`. This is the rank-one case of
 `TauCeti.instIsTriangularizableSpecialLinearDiagonalCartan`. -/
 instance slTwoDiagonalCartan_isTriangularizable :
     LieModule.IsTriangularizable R (slTwoDiagonalCartan R) (SpecialLinear.sl (Fin 2) R) := by
@@ -216,8 +220,8 @@ instance slTwoDiagonalCartan_isTriangularizable :
 
 variable [Nontrivial R]
 
-/-- **The positive root of `sl₂`**, the weight of `e = E₀₁` for the diagonal Cartan: it sends a
-diagonal matrix to twice its top entry, so that it takes `h = E₀₀ - E₁₁` to `2`. -/
+/-- **The weight `α` of `e = E₀₁`** for the diagonal Cartan of `sl₂`: it sends a diagonal matrix to
+twice its top entry, so that it takes `h = E₀₀ - E₁₁` to `2`. -/
 noncomputable def slTwoRoot : Weight R (slTwoDiagonalCartan R) (SpecialLinear.sl (Fin 2) R) :=
   specialLinearRoot 1 R 0 1 zero_ne_one
 
@@ -243,19 +247,19 @@ theorem slTwoRoot_apply (x : slTwoDiagonalCartan R) : slTwoRoot R x = 2 * x.val.
 theorem slTwoRoot_slTwoCartanGenerator : slTwoRoot R (slTwoCartanGenerator R) = 2 := by
   rw [slTwoRoot_apply, coe_slTwoCartanGenerator, val_singleSubSingle_zero_zero, mul_one]
 
-/-- `α` is a nonzero weight, that is, a root. -/
+/-- If `2 ≠ 0`, then `α` is a nonzero weight, that is, a root. -/
 theorem slTwoRoot_isNonZero [NeZero (2 : R)] : (slTwoRoot R).IsNonZero := by
   unfold slTwoRoot slTwoDiagonalCartan
-  exact specialLinearRoot_isNonZero (r := 1) zero_ne_one
+  exact specialLinearRoot_isNonZero (r := 1) (.inr two_ne_zero) zero_ne_one
 
-/-- `e = E₀₁` is a root vector for the simple root. -/
+/-- `e = E₀₁` lies in the weight space of `α`. -/
 theorem single_zero_one_mem_rootSpace_slTwoRoot (c : R) :
     SpecialLinear.single (0 : Fin 2) 1 zero_ne_one c ∈
       rootSpace (slTwoDiagonalCartan R) (slTwoRoot R) := by
   unfold slTwoRoot slTwoDiagonalCartan
   exact single_mem_rootSpace_specialLinearRoot (r := 1) zero_ne_one c
 
-/-- `f = E₁₀` is a root vector for the negative of the simple root. -/
+/-- `f = E₁₀` lies in the weight space of `-α`. -/
 theorem single_one_zero_mem_rootSpace_neg_slTwoRoot (c : R) :
     SpecialLinear.single (1 : Fin 2) 0 one_ne_zero c ∈
       rootSpace (slTwoDiagonalCartan R) (-slTwoRoot R) := by
@@ -283,31 +287,34 @@ theorem weight_ext_slTwoCartanGenerator {χ ψ : Weight R (slTwoDiagonalCartan R
     χ = ψ :=
   Weight.ext fun x ↦ by rw [weight_apply_eq_mul χ, weight_apply_eq_mul ψ, h]
 
-/-- The simple root `α`, as a linear form on the diagonal Cartan, is the weight `2`. -/
+/-- The weight `α`, as a linear form on the diagonal Cartan, is the weight `2`. -/
 theorem toLinear_slTwoRoot : (slTwoRoot R).toLinear = slTwoWeight (2 : R) :=
   dual_ext_slTwoCartanGenerator <| by
     rw [Weight.toLinear_apply, slTwoRoot_slTwoCartanGenerator, slTwoWeight_slTwoCartanGenerator]
 
-end Domain
-
-section Field
-
-variable {K : Type*} [Field K] [CharZero K]
-
-/-- **The weights of the adjoint action**: a nonzero weight of the diagonal Cartan is `±α`. -/
-theorem eq_slTwoRoot_or_eq_neg_slTwoRoot {χ : Weight K (slTwoDiagonalCartan K)
-    (SpecialLinear.sl (Fin 2) K)} (hχ : χ.IsNonZero) : χ = slTwoRoot K ∨ χ = -slTwoRoot K := by
+/-- **The weights of the adjoint action**: a nonzero weight of the diagonal Cartan is `±α`. The
+negative is stated for the underlying functions, because Mathlib negates weights only for Killing
+Lie algebras. -/
+theorem eq_slTwoRoot_or_eq_neg_slTwoRoot {χ : Weight R (slTwoDiagonalCartan R)
+    (SpecialLinear.sl (Fin 2) R)} (hχ : χ.IsNonZero) : χ = slTwoRoot R ∨ ⇑χ = -⇑(slTwoRoot R) := by
   unfold slTwoRoot slTwoDiagonalCartan at *
   obtain ⟨i, j, hij, h⟩ := exists_eq_specialLinearRoot (r := 1) hχ
   fin_cases i <;> fin_cases j
   · exact absurd rfl hij
   · exact .inl h
-  · rw [neg_specialLinearRoot]
-    exact .inr h
+  · rw [neg_coe_specialLinearRoot]
+    exact .inr (congrArg DFunLike.coe h)
   · exact absurd rfl hij
 
+end Domain
+
+section NeZeroTwo
+
+variable {K : Type*} [Field K] [NeZero (2 : K)]
+
 variable (K) in
-/-- The positive root `α` as an index of the root system. -/
+/-- The root `α` as an element of the finite set `LieSubalgebra.root` of roots. In characteristic
+zero, this set indexes the root system. -/
 noncomputable def slTwoRootIndex :
     (LieSubalgebra.root : Finset (Weight K (slTwoDiagonalCartan K)
       (SpecialLinear.sl (Fin 2) K))) :=
@@ -319,6 +326,12 @@ theorem coe_slTwoRootIndex : (slTwoRootIndex K : Weight K (slTwoDiagonalCartan K
     (SpecialLinear.sl (Fin 2) K)) = slTwoRoot K := by
   unfold slTwoRootIndex slTwoRoot slTwoDiagonalCartan
   exact coe_specialLinearRootIndex (r := 1) zero_ne_one
+
+end NeZeroTwo
+
+section Field
+
+variable {K : Type*} [Field K] [CharZero K]
 
 /-- The root index of `-α` is the reflection of `α` in itself. -/
 theorem eq_reflectionPerm_slTwoRootIndex
@@ -340,7 +353,9 @@ theorem eq_slTwoRootIndex_or_eq_reflectionPerm
       i = (IsKilling.rootSystem (slTwoDiagonalCartan K)).reflectionPerm (slTwoRootIndex K)
         (slTwoRootIndex K) :=
   (eq_slTwoRoot_or_eq_neg_slTwoRoot (LieSubalgebra.isNonZero_coe_root i)).imp
-    (fun h ↦ Subtype.ext (h.trans coe_slTwoRootIndex.symm)) eq_reflectionPerm_slTwoRootIndex
+    (fun h ↦ Subtype.ext (h.trans coe_slTwoRootIndex.symm))
+    (fun h ↦ eq_reflectionPerm_slTwoRootIndex <|
+      DFunLike.coe_injective (h.trans Weight.coe_neg.symm))
 
 variable (K) in
 /-- **The positive base of `sl₂`**: the single simple root `α`, whose root space contains
@@ -370,7 +385,7 @@ theorem slTwoPositiveBase_positive_generator :
         rootSpace (slTwoDiagonalCartan K)
           ((IsKilling.rootSystem (slTwoDiagonalCartan K)).root i) :=
   ⟨slTwoRootIndex K, slTwoRootIndex_mem_support, by
-    rw [IsKilling.rootSystem_root_apply, coe_slTwoRootIndex]
+    rw [IsKilling.rootSystem_root_apply, coe_slTwoRootIndex, Weight.coe_coe]
     exact single_zero_one_mem_rootSpace_slTwoRoot 1⟩
 
 /-- The coroot of the simple root is `h = E₀₀ - E₁₁`. -/

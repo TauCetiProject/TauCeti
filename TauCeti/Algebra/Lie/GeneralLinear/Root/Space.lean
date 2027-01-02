@@ -53,10 +53,10 @@ so triangularizability holds over an arbitrary commutative ring with no algebrai
 * `TauCeti.mem_rootSpace_diagonalCartan_iff`: over a commutative ring without zero divisors, a
   matrix lies in the root space of `χ` exactly when its `(a, b)` entry vanishes
   for every pair with `εₐ - ε_b ≠ χ`.
-* `TauCeti.iSup_rootSpace_glWeightSub_eq_top`: over any commutative ring, `gl n R` is spanned by
-  the root spaces of the weights `εₐ - ε_b`; `TauCeti.iSup_rootSpace_eq_top` is the same statement
-  indexed by the weights themselves, where each root space occurs once and the supremum is the root
-  space decomposition.
+* `TauCeti.iSup_rootSpace_glWeightSub_eq_top`: over any commutative ring, `gl n R` is spanned by the
+  root spaces of the weights `εₐ - ε_b`; `TauCeti.iSup_rootSpace_eq_top` is the same statement
+  indexed by the weights themselves, where each root space occurs once; over a domain this supremum
+  is direct and is the root space decomposition.
 * `TauCeti.instIsTriangularizableMatrixDiagonalCartan`: over any commutative ring, `gl n R` is
   triangularizable over its diagonal Cartan subalgebra, so Mathlib's weight space machinery applies
   over any field, not only an algebraically closed one.
@@ -67,8 +67,9 @@ so triangularizability holds over an arbitrary commutative ring with no algebrai
   `εᵢ - εⱼ`, for `i ≠ j`, is the line spanned by the matrix unit `Eᵢⱼ`, and
   `TauCeti.finrank_rootSpace_glWeightSub_eq_one` records that its rank is one.
 * `TauCeti.rootSpace_diagonalCartan_eq_bot`: without zero divisors, a function that is not one of
-  the `εₐ - ε_b` has trivial root space, so the roots of `gl n R` are exactly the `εᵢ - εⱼ` with
-  `i ≠ j` (`TauCeti.exists_glWeightSub_eq_of_rootSpace_ne_bot`).
+  the `εₐ - ε_b` has trivial root space, so every root of `gl n R` is an `εᵢ - εⱼ` with `i ≠ j`
+  (`TauCeti.exists_glWeightSub_eq_of_rootSpace_ne_bot`). If `R` is also nontrivial, each of these is
+  a root.
 
 ## Implementation notes
 

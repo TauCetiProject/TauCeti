@@ -27,7 +27,8 @@ The three basic modules have bases of `H`-weight vectors, so their formal charac
 * the standard module `Fin (r + 1) → K` has the basis vectors `eₖ`, of weight `εₖ`;
 * its dual has the coordinate functionals, of weight `-εₖ`;
 * the adjoint module `sl (Fin (r + 1)) K` has the simple coroots, of weight `0`, and the signed
-  matrix units `Eᵢⱼ` with `i ≠ j`, of weight `εᵢ - εⱼ`, the roots.
+  matrix units `Eᵢⱼ` with `i ≠ j`, of weight `εᵢ - εⱼ`. These weights are nonzero, and so are the
+  roots, unless `r = 1` and `2 = 0` (`TauCeti.specialLinearEpsilon_sub_ne_zero`).
 
 In particular the adjoint module is triangularizable over `H` over every commutative ring
 (`TauCeti.instIsTriangularizableSpecialLinearDiagonalCartan`), and over a domain its weights are the
@@ -57,6 +58,8 @@ matrices.
 ## Main results
 
 * `TauCeti.specialLinearFundamentalWeight_eq_sum`: `ωᵢ = ε₀ + ⋯ + εᵢ`.
+* `TauCeti.specialLinearEpsilon_sub_ne_zero`: over a nontrivial commutative ring, `εᵢ - εⱼ` with
+  `i ≠ j` is nonzero, unless `r = 1` and `2 = 0`.
 * `TauCeti.formalCharacter_specialLinear_pi`, `TauCeti.formalCharacter_specialLinear_dual` and
   `TauCeti.formalCharacter_specialLinear_adjoint`: the characters of the standard module, its dual
   and the adjoint module of `sl (Fin (r + 1)) K`, with their supports
@@ -161,6 +164,22 @@ theorem specialLinearFundamentalWeight_eq_sum (i : Fin r) :
         exact (Fin.succ_le_succ_iff.mpr h.le)
       simp [hji, not_le.mpr h, h']
 
+/-- **The difference `εᵢ - εⱼ` of two coordinate weights is nonzero** for `i ≠ j`, unless `r = 1`
+and `2 = 0`. In rank at least two it takes the value `1` on `Eᵢᵢ - Eₖₖ` for a third index `k`, and
+if `2 ≠ 0` it takes the value `2` on `Eᵢᵢ - Eⱼⱼ`. -/
+theorem specialLinearEpsilon_sub_ne_zero [Nontrivial A] (hr : r ≠ 1 ∨ (2 : A) ≠ 0)
+    {i j : Fin (r + 1)} (hij : i ≠ j) :
+    specialLinearEpsilon r A i - specialLinearEpsilon r A j ≠ 0 := by
+  intro h
+  rcases hr with hr | h2
+  · obtain ⟨k, hki, hkj⟩ : ∃ k : Fin (r + 1), k ≠ i ∧ k ≠ j :=
+      Fin.exists_ne_and_ne_of_two_lt i j (by omega)
+    have h1 := LinearMap.congr_fun h ⟨_, singleSubSingle_mem_specialLinearDiagonalCartan i k 1⟩
+    simp [val_singleSubSingle, hij, hki, hkj] at h1
+  · have h2' := LinearMap.congr_fun h ⟨_, singleSubSingle_mem_specialLinearDiagonalCartan i j 1⟩
+    norm_num [val_singleSubSingle, hij, Ne.symm hij] at h2'
+    exact h2 h2'
+
 end Weights
 
 /-! ### Weight vectors -/
@@ -198,8 +217,8 @@ theorem lie_specialLinearDiagonalCartan_proj (h : specialLinearDiagonalCartan r 
   rw [Finset.sum_eq_single k (fun j _ hjk => by simp [hd (Ne.symm hjk)]) (by simp)]
   ring
 
-/-- The weight of a vector of `specialLinearRootBasis` under the diagonal Cartan subalgebra: `0`
-on the simple coroots and the root `εᵢ - εⱼ` on the signed matrix unit `Eᵢⱼ`. -/
+/-- The weight of a vector of `specialLinearRootBasis` under the diagonal Cartan subalgebra: `0` on
+the simple coroots and `εᵢ - εⱼ` on the signed matrix unit `Eᵢⱼ`. -/
 def specialLinearRootBasisWeight :
     Fin r ⊕ {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2} →
       Dual A (specialLinearDiagonalCartan r A) :=
@@ -211,7 +230,7 @@ theorem specialLinearRootBasisWeight_inl (i : Fin r) :
     specialLinearRootBasisWeight (A := A) (.inl i) = 0 :=
   (rfl)
 
-/-- The signed matrix unit `Eᵢⱼ` has the root `εᵢ - εⱼ` as weight. -/
+/-- The signed matrix unit `Eᵢⱼ` has weight `εᵢ - εⱼ`. -/
 @[simp]
 theorem specialLinearRootBasisWeight_inr (p : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2}) :
     specialLinearRootBasisWeight (.inr p) =
@@ -236,7 +255,7 @@ theorem lie_specialLinearDiagonalCartan_specialLinearRootBasis
       ((mem_specialLinearDiagonalCartan_iff r A _).mp h.property).lie_single]
     simp [specialLinearRootBasisWeight]
 
-/-- The diagonal Cartan subalgebra acts on the matrix unit `Eᵢⱼ` by the root `εᵢ - εⱼ`. -/
+/-- The diagonal Cartan subalgebra acts on the matrix unit `Eᵢⱼ` by the weight `εᵢ - εⱼ`. -/
 theorem lie_specialLinearDiagonalCartan_single (h : specialLinearDiagonalCartan r A)
     {i j : Fin (r + 1)} (hij : i ≠ j) (c : A) :
     ⁅h, single i j hij c⁆ =
@@ -311,7 +330,8 @@ theorem formalCharacter_specialLinear_dual :
   exact fun k h => lie_specialLinearDiagonalCartan_dualBasis r K h k
 
 /-- **The formal character of the adjoint module** of `sl (Fin (r + 1)) K`: the weight `0`
-contributes once for each simple coroot, and each root `εᵢ - εⱼ` with `i ≠ j` once. -/
+contributes once for each simple coroot, and `εᵢ - εⱼ` once for each pair `i ≠ j`. For `r = 1` and
+`2 = 0` these weights are `0` as well. -/
 theorem formalCharacter_specialLinear_adjoint :
     formalCharacter K (specialLinearDiagonalCartan r K) (sl (Fin (r + 1)) K) =
       r • AddMonoidAlgebra.single 0 (1 : ℤ) +
@@ -340,7 +360,7 @@ theorem coe_support_formalCharacter_specialLinear_dual :
     fun k h => lie_specialLinearDiagonalCartan_dualBasis r K h k
 
 /-- The weight diagram of the adjoint module in positive rank: the weight `0` together with the
-roots `εᵢ - εⱼ`. -/
+differences `εᵢ - εⱼ` for `i ≠ j`. -/
 theorem coe_support_formalCharacter_specialLinear_adjoint (hr : r ≠ 0) :
     ((formalCharacter K (specialLinearDiagonalCartan r K) (sl (Fin (r + 1)) K)).coeff.support :
       Set (Dual K (specialLinearDiagonalCartan r K))) =
@@ -353,38 +373,16 @@ theorem coe_support_formalCharacter_specialLinear_adjoint (hr : r ≠ 0) :
   ext χ
   simp [Sum.exists, eq_comm]
 
-/-- **The weight `0` of the adjoint module has multiplicity the rank**, unless `r = 1` and
-`2 = 0`. Then no root `εᵢ - εⱼ` vanishes, so only the `r` simple coroots have weight `0`: in rank
-at least two the root takes the value `1` on `Eᵢᵢ - Eₖₖ` for a third index `k`, and once `2 ≠ 0` it
-takes the value `2` on `Eᵢᵢ - Eⱼⱼ`. For `sl₂` with `2 = 0` the root `ε₀ - ε₁` vanishes and the
+/-- **The weight `0` of the adjoint module has multiplicity the rank**, unless `r = 1` and `2 = 0`.
+Then no `εᵢ - εⱼ` with `i ≠ j` vanishes (`TauCeti.specialLinearEpsilon_sub_ne_zero`), so only the
+`r` simple coroots have weight `0`. For `sl₂` with `2 = 0` the weight `ε₀ - ε₁` vanishes and the
 weight `0` has multiplicity `3`. -/
 theorem coeff_formalCharacter_specialLinear_adjoint_zero (hr : r ≠ 1 ∨ (2 : K) ≠ 0) :
     (formalCharacter K (specialLinearDiagonalCartan r K) (sl (Fin (r + 1)) K)).coeff 0 = r := by
   classical
   have hroot (p : {p : Fin (r + 1) × Fin (r + 1) // p.1 ≠ p.2}) :
-      specialLinearEpsilon r K p.val.1 - specialLinearEpsilon r K p.val.2 ≠ 0 := by
-    obtain ⟨⟨i, j⟩, hij⟩ := p
-    intro h
-    rcases hr with hr | h2
-    · obtain ⟨k, hki, hkj⟩ : ∃ k : Fin (r + 1), k ≠ i ∧ k ≠ j := by
-        refine Fin.exists_ne_and_ne_of_two_lt i j ?_
-        have : r ≠ 0 := by
-          rintro rfl
-          exact hij (Fin.ext (by have := i.isLt; have := j.isLt; omega))
-        omega
-      have hmem : singleSubSingle i k (1 : K) ∈ specialLinearDiagonalCartan r K :=
-        (mem_specialLinearDiagonalCartan_iff r K _).mpr
-          ((mem_specialLinearDiagonal_iff r K _).mp
-            (singleSubSingle_mem_specialLinearDiagonal r K _ _ _))
-      have h1 := LinearMap.congr_fun h ⟨_, hmem⟩
-      simp [val_singleSubSingle, hij, hki, hkj] at h1
-    · have hmem : singleSubSingle i j (1 : K) ∈ specialLinearDiagonalCartan r K :=
-        (mem_specialLinearDiagonalCartan_iff r K _).mpr
-          ((mem_specialLinearDiagonal_iff r K _).mp
-            (singleSubSingle_mem_specialLinearDiagonal r K _ _ _))
-      have h2' := LinearMap.congr_fun h ⟨_, hmem⟩
-      norm_num [val_singleSubSingle, hij, Ne.symm hij] at h2'
-      exact h2 h2'
+      specialLinearEpsilon r K p.val.1 - specialLinearEpsilon r K p.val.2 ≠ 0 :=
+    specialLinearEpsilon_sub_ne_zero hr p.property
   rw [formalCharacter_specialLinear_adjoint]
   simp [AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single, hroot]
 

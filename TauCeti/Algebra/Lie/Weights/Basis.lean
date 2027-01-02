@@ -56,21 +56,16 @@ theorem isTriangularizable_of_weight_basis : IsTriangularizable R L M where
       (b.iSup_eigenspace_eq_top (f := toEnd R L M x) (a := fun i => μ i x) fun i =>
         b.toEnd_apply_basis hb i x)
 
-/-- The weight of a basis vector is a weight of the module: its generalized weight space contains
-that basis vector. -/
-theorem genWeightSpace_ne_bot_of_weight_basis [Nontrivial R] [LieRing.IsNilpotent L] (i : ι) :
-    genWeightSpace M (μ i : L → R) ≠ ⊥ := by
-  rw [ne_eq, LieSubmodule.eq_bot_iff, not_forall]
-  exact ⟨b i, fun h => b.ne_zero i (h (weightSpace_le_genWeightSpace M _
-    ((mem_weightSpace _ _).mpr (hb i))))⟩
-
-/-- With distinct basis weights, the weight space at a basis weight is its basis-vector line. -/
+/-- The weight space at the weight of `b i` is the line through `b i`, if no other basis vector has
+that weight. The other basis weights may repeat. -/
 theorem weightSpace_eq_span_singleton_of_weight_basis [NoZeroDivisors R]
-    (hμ : Function.Injective μ) (i : ι) :
+    (i : ι) (hμ : ∀ j, μ j = μ i → j = i) :
     (weightSpace M (μ i : L → R)).toSubmodule = R ∙ b i := by
   rw [toSubmodule_weightSpace, b.iInf_eigenspace_eq_span_image (f := toEnd R L M)
     (a := fun i => (μ i : L → R)) (b.toEnd_apply_basis hb)]
-  simp [DFunLike.coe_injective.eq_iff, hμ.eq_iff]
+  have hi : {j | (μ j : L → R) = μ i} = {i} :=
+    Set.eq_singleton_iff_unique_mem.mpr ⟨rfl, fun j h => hμ j (DFunLike.coe_injective h)⟩
+  rw [hi, Set.image_singleton]
 
 end CommRing
 
@@ -154,7 +149,9 @@ theorem linearWeights_of_weight_basis : LinearWeights R L M := by
   · exact map_add (μ i)
   · exact map_smul (μ i)
   · refine (smul_eq_zero.mp ?_).resolve_right (b.ne_zero i)
-    rw [← hb, lie_lie, hb, hb, lie_smul, lie_smul, hb, hb, smul_comm, sub_self]
+    rw [← hb, lie_lie]
+    simp only [hb, lie_smul]
+    rw [smul_comm, sub_self]
 
 end NoZeroDivisors
 

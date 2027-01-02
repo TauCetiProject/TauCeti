@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Radical
 public import TauCeti.Algebra.Lie.SpecialLinear.Character
 import Mathlib.LinearAlgebra.RootSystem.BaseExists
 import TauCeti.Algebra.Lie.Sl2.Basic
+import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.RootSystem.ConsecutiveDifferenceBase
 
 /-!
@@ -29,7 +30,7 @@ highest-weight theory is stated, so that it can be evaluated on `sl (Fin (r + 1)
   over `H` over every commutative ring, with no algebraic closure assumed.
 * For `i ≠ j`, `εᵢ - εⱼ` is a weight over every nontrivial commutative ring
   (`TauCeti.specialLinearRoot`), with weight vector the matrix unit `Eᵢⱼ`. It is nonzero, and so a
-  root, when `2 ≠ 0`. Over a domain, every nonzero weight is one of them.
+  root, unless `r = 1` and `2 = 0`. Over a domain, every nonzero weight is one of them.
 * Over a field of characteristic zero, the coroot of `εᵢ - εⱼ` is `Eᵢᵢ - Eⱼⱼ`, the `h` of the
   standard `sl₂` triple `TauCeti.isSl2Triple_single`.
 * Over a field of characteristic zero, the simple roots `αₖ = εₖ - εₖ₊₁`, `k < r`, form a base
@@ -40,18 +41,23 @@ highest-weight theory is stated, so that it can be evaluated on `sl (Fin (r + 1)
 
 ## Main definitions
 
-The first needs a nontrivial commutative ring, the others a field of characteristic zero.
-
-* `TauCeti.specialLinearRoot`: the root `εᵢ - εⱼ`, for `i ≠ j`, as a weight of `L`.
-* `TauCeti.specialLinearRootIndex`: the same root as an index of the root system.
-* `TauCeti.specialLinearSimpleRootIndex`: the simple root `αₖ = εₖ - εₖ₊₁`.
-* `TauCeti.specialLinearPositiveBase`: the base of simple roots.
+* `TauCeti.specialLinearRoot`: `εᵢ - εⱼ`, for `i ≠ j`, as a weight of `L`, over a nontrivial
+  commutative ring.
+* `TauCeti.specialLinearRootIndex`: the same weight as an element of the set of roots, over a field
+  in which `2 ≠ 0`. In characteristic zero, this set indexes the root system.
+* `TauCeti.specialLinearSimpleRootIndex`: the root `αₖ = εₖ - εₖ₊₁` in this set.
+* `TauCeti.specialLinearPositiveBase`: the base of simple roots, over a field of characteristic
+  zero.
 
 ## Main results
 
-The first is over a domain, the others over a field of characteristic zero.
+* `TauCeti.specialLinearRoot_isNonZero`: over a nontrivial commutative ring, `εᵢ - εⱼ` is nonzero
+  unless `r = 1` and `2 = 0`.
+* `TauCeti.exists_eq_specialLinearRoot`: over a domain, every nonzero weight of `L` is one of the
+  `εᵢ - εⱼ`.
 
-* `TauCeti.exists_eq_specialLinearRoot`: every nonzero weight of `L` is a root `εᵢ - εⱼ`.
+The remaining results are over a field of characteristic zero.
+
 * `TauCeti.coe_coroot_specialLinearRoot`: the coroot of `εᵢ - εⱼ` is `Eᵢᵢ - Eⱼⱼ`.
 * `TauCeti.mem_specialLinearPositiveBase_support_iff`: the simple roots are the `αₖ`.
 * `TauCeti.height_specialLinearRootIndex`: the root `εᵢ - εⱼ` has height `j - i`.
@@ -79,47 +85,53 @@ section CommRing
 variable {r : ℕ} {K : Type*} [CommRing K] [Nontrivial K]
 
 variable (r K) in
-/-- **The root `εᵢ - εⱼ`** of `sl (Fin (r + 1)) K`, for `i ≠ j`, as a weight of the diagonal Cartan
-subalgebra. Its root space contains the matrix unit `Eᵢⱼ`
-(`TauCeti.single_mem_rootSpace_specialLinearRoot`). -/
+/-- **The weight `εᵢ - εⱼ`** of the diagonal Cartan subalgebra on `sl (Fin (r + 1)) K`, for `i ≠ j`.
+Its weight space contains the matrix unit `Eᵢⱼ` (`TauCeti.single_mem_rootSpace_specialLinearRoot`).
+It is a root, that is, nonzero, unless `r = 1` and `2 = 0`
+(`TauCeti.specialLinearRoot_isNonZero`). -/
 def specialLinearRoot (i j : Fin (r + 1)) (hij : i ≠ j) :
     Weight K (specialLinearDiagonalCartan r K) (sl (Fin (r + 1)) K) where
   toFun := specialLinearEpsilon r K i - specialLinearEpsilon r K j
-  genWeightSpace_ne_bot' := by
-    have h := (specialLinearRootBasis r K).genWeightSpace_ne_bot_of_weight_basis
-      (fun p h => lie_specialLinearDiagonalCartan_specialLinearRootBasis h p) (.inr ⟨(i, j), hij⟩)
-    rwa [specialLinearRootBasisWeight_inr, funext (LinearMap.sub_apply _ _)] at h
+  genWeightSpace_ne_bot' :=
+    genWeightSpace_ne_bot_of_forall_lie_eq_smul
+      ((specialLinearRootBasis r K).ne_zero (.inr ⟨(i, j), hij⟩)) fun h => by
+        rw [lie_specialLinearDiagonalCartan_specialLinearRootBasis,
+          specialLinearRootBasisWeight_inr, LinearMap.sub_apply, Pi.sub_apply]
 
-/-- The root `εᵢ - εⱼ` evaluates as the difference of two diagonal entries. -/
+/-- The weight `εᵢ - εⱼ` evaluates as the difference of two diagonal entries. -/
 @[simp]
 theorem specialLinearRoot_apply {i j : Fin (r + 1)} (hij : i ≠ j)
     (h : specialLinearDiagonalCartan r K) :
     specialLinearRoot r K i j hij h = specialLinearEpsilon r K i h - specialLinearEpsilon r K j h :=
   (rfl)
 
-/-- The matrix unit `Eᵢⱼ` is a root vector for the root `εᵢ - εⱼ`. -/
+/-- The matrix unit `Eᵢⱼ` lies in the weight space of `εᵢ - εⱼ`. -/
 theorem single_mem_rootSpace_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ j) (c : K) :
     single i j hij c ∈
       rootSpace (specialLinearDiagonalCartan r K) (specialLinearRoot r K i j hij) :=
   weightSpace_le_genWeightSpace _ _ ((mem_weightSpace _ _).mpr fun h => by
     rw [lie_specialLinearDiagonalCartan_single, specialLinearRoot_apply, LinearMap.sub_apply])
 
-/-- The matrix unit `Eⱼᵢ` is a root vector for the negative of the root `εᵢ - εⱼ`. -/
+/-- As a function, the negative of the weight `εᵢ - εⱼ` is the weight `εⱼ - εᵢ`. For the negation of
+weights, which Mathlib defines for Killing Lie algebras, see `TauCeti.neg_specialLinearRoot`. -/
+theorem neg_coe_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ j) :
+    -⇑(specialLinearRoot r K i j hij) = specialLinearRoot r K j i hij.symm := by
+  ext x
+  rw [Pi.neg_apply, specialLinearRoot_apply, specialLinearRoot_apply, neg_sub]
+
+/-- The matrix unit `Eⱼᵢ` lies in the weight space of the negative of `εᵢ - εⱼ`. -/
 theorem single_mem_rootSpace_neg_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ j) (c : K) :
     single j i hij.symm c ∈
       rootSpace (specialLinearDiagonalCartan r K) (-specialLinearRoot r K i j hij) := by
-  have h : -⇑(specialLinearRoot r K i j hij) = specialLinearRoot r K j i hij.symm := by
-    ext x
-    rw [Pi.neg_apply, specialLinearRoot_apply, specialLinearRoot_apply, neg_sub]
-  rw [h]
+  rw [neg_coe_specialLinearRoot]
   exact single_mem_rootSpace_specialLinearRoot hij.symm c
 
-/-- The weight `εᵢ - εⱼ` is a root: it is nonzero, as it takes the value `2` on `Eᵢᵢ - Eⱼⱼ`. -/
-theorem specialLinearRoot_isNonZero [NeZero (2 : K)] {i j : Fin (r + 1)} (hij : i ≠ j) :
-    (specialLinearRoot r K i j hij).IsNonZero := fun h => two_ne_zero (α := K) <| by
-  have h2 := congrFun h ⟨_, singleSubSingle_mem_specialLinearDiagonalCartan i j 1⟩
-  simp [val_singleSubSingle, hij, hij.symm] at h2
-  linear_combination h2
+/-- **The weight `εᵢ - εⱼ` is a root**, that is, nonzero, unless `r = 1` and `2 = 0`. -/
+theorem specialLinearRoot_isNonZero (hr : r ≠ 1 ∨ (2 : K) ≠ 0) {i j : Fin (r + 1)} (hij : i ≠ j) :
+    (specialLinearRoot r K i j hij).IsNonZero := fun h =>
+  specialLinearEpsilon_sub_ne_zero hr hij <| LinearMap.ext fun x => by
+    rw [LinearMap.sub_apply, ← specialLinearRoot_apply hij, h.eq, Pi.zero_apply,
+      LinearMap.zero_apply]
 
 end CommRing
 
@@ -127,14 +139,14 @@ section Domain
 
 variable {r : ℕ} {K : Type*} [CommRing K] [IsDomain K]
 
-/-- The root `εᵢ - εⱼ` as a linear form on the diagonal Cartan subalgebra. -/
+/-- The weight `εᵢ - εⱼ` as a linear form on the diagonal Cartan subalgebra. -/
 @[simp]
 theorem toLinear_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ j) :
     (specialLinearRoot r K i j hij).toLinear =
       specialLinearEpsilon r K i - specialLinearEpsilon r K j :=
   LinearMap.ext fun _ => by simp
 
-/-- **Every nonzero weight of `sl (Fin (r + 1)) K` is a root `εᵢ - εⱼ`.** -/
+/-- **Every nonzero weight of `sl (Fin (r + 1)) K` is one of the `εᵢ - εⱼ`.** -/
 theorem exists_eq_specialLinearRoot
     {χ : Weight K (specialLinearDiagonalCartan r K) (sl (Fin (r + 1)) K)} (hχ : χ.IsNonZero) :
     ∃ i j, ∃ hij : i ≠ j, χ = specialLinearRoot r K i j hij := by
@@ -147,15 +159,57 @@ theorem exists_eq_specialLinearRoot
 
 end Domain
 
+section NeZeroTwo
+
+variable {r : ℕ} {K : Type*} [Field K] [NeZero (2 : K)]
+
+variable (r K) in
+/-- The root `εᵢ - εⱼ`, for `i ≠ j`, as an element of the finite set `LieSubalgebra.root` of roots
+of `sl (Fin (r + 1)) K`. In characteristic zero, this set indexes the root system. -/
+def specialLinearRootIndex (i j : Fin (r + 1)) (hij : i ≠ j) :
+    (specialLinearDiagonalCartan r K).root :=
+  ⟨specialLinearRoot r K i j hij, by
+    simpa [LieSubalgebra.root] using specialLinearRoot_isNonZero (.inr two_ne_zero) hij⟩
+
+/-- The weight underlying `TauCeti.specialLinearRootIndex` is the root `εᵢ - εⱼ`. -/
+@[simp]
+theorem coe_specialLinearRootIndex {i j : Fin (r + 1)} (hij : i ≠ j) :
+    (specialLinearRootIndex r K i j hij :
+      Weight K (specialLinearDiagonalCartan r K) (sl (Fin (r + 1)) K)) =
+      specialLinearRoot r K i j hij :=
+  (rfl)
+
+/-- Every element of the set of roots of `sl (Fin (r + 1)) K` is a root `εᵢ - εⱼ`. -/
+theorem exists_eq_specialLinearRootIndex (α : (specialLinearDiagonalCartan r K).root) :
+    ∃ i j, ∃ hij : i ≠ j, α = specialLinearRootIndex r K i j hij := by
+  obtain ⟨i, j, hij, h⟩ := exists_eq_specialLinearRoot (LieSubalgebra.isNonZero_coe_root α)
+  exact ⟨i, j, hij, Subtype.ext h⟩
+
+variable (r K) in
+/-- The simple root `αₖ = εₖ - εₖ₊₁` of `sl (Fin (r + 1)) K`, for `k < r`. -/
+def specialLinearSimpleRootIndex (k : Fin r) : (specialLinearDiagonalCartan r K).root :=
+  specialLinearRootIndex r K k.castSucc k.succ Fin.castSucc_lt_succ.ne
+
+/-- The simple root `αₖ` is the root `εₖ - εₖ₊₁`. -/
+@[simp]
+theorem specialLinearSimpleRootIndex_def (k : Fin r) :
+    specialLinearSimpleRootIndex r K k =
+      specialLinearRootIndex r K k.castSucc k.succ Fin.castSucc_lt_succ.ne :=
+  (rfl)
+
+/-- The negative of the root `εᵢ - εⱼ` is the root `εⱼ - εᵢ`. This needs only a
+nondegenerate Killing form, as `sl (Fin (r + 1)) K` has in characteristic zero. -/
+@[simp]
+theorem neg_specialLinearRoot [LieAlgebra.IsKilling K (sl (Fin (r + 1)) K)]
+    {i j : Fin (r + 1)} (hij : i ≠ j) :
+    -specialLinearRoot r K i j hij = specialLinearRoot r K j i hij.symm :=
+  DFunLike.coe_injective <| by rw [Weight.coe_neg, neg_coe_specialLinearRoot]
+
+end NeZeroTwo
+
 section Field
 
 variable {r : ℕ} {K : Type*} [Field K] [CharZero K]
-
-/-- The negative of the root `εᵢ - εⱼ` is the root `εⱼ - εᵢ`. -/
-@[simp]
-theorem neg_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ j) :
-    -specialLinearRoot r K i j hij = specialLinearRoot r K j i hij.symm :=
-  Weight.ext fun h => by simp
 
 /-- **The coroot of `εᵢ - εⱼ` is `Eᵢᵢ - Eⱼⱼ`**, the `h` of the standard `sl₂` triple
 `(Eᵢᵢ - Eⱼⱼ, Eᵢⱼ, Eⱼᵢ)`. -/
@@ -163,7 +217,8 @@ theorem neg_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ j) :
 theorem coe_coroot_specialLinearRoot {i j : Fin (r + 1)} (hij : i ≠ j) :
     ((IsKilling.coroot (specialLinearRoot r K i j hij) : specialLinearDiagonalCartan r K) :
       sl (Fin (r + 1)) K) = singleSubSingle i j 1 :=
-  ((isSl2Triple_single (R := K) hij).h_eq_coroot (specialLinearRoot_isNonZero hij)
+  ((isSl2Triple_single (R := K) hij).h_eq_coroot
+    (specialLinearRoot_isNonZero (.inr two_ne_zero) hij)
     (single_mem_rootSpace_specialLinearRoot hij 1)
     (single_mem_rootSpace_neg_specialLinearRoot hij 1)).symm
 
@@ -188,21 +243,6 @@ theorem specialLinearRoot_inj {i j k l : Fin (r + 1)} (hij : i ≠ j) (hkl : k �
       norm_num at hii
     · simp [hki, hli] at hii
 
-variable (r K) in
-/-- The root `εᵢ - εⱼ`, for `i ≠ j`, as an index of the root system of `sl (Fin (r + 1)) K`. -/
-def specialLinearRootIndex (i j : Fin (r + 1)) (hij : i ≠ j) :
-    (specialLinearDiagonalCartan r K).root :=
-  ⟨specialLinearRoot r K i j hij, by
-    simpa [LieSubalgebra.root] using specialLinearRoot_isNonZero hij⟩
-
-/-- The weight underlying `TauCeti.specialLinearRootIndex` is the root `εᵢ - εⱼ`. -/
-@[simp]
-theorem coe_specialLinearRootIndex {i j : Fin (r + 1)} (hij : i ≠ j) :
-    (specialLinearRootIndex r K i j hij :
-      Weight K (specialLinearDiagonalCartan r K) (sl (Fin (r + 1)) K)) =
-      specialLinearRoot r K i j hij :=
-  (rfl)
-
 /-- The roots `εᵢ - εⱼ` and `εₖ - εₗ` are the same index exactly when `i = k` and `j = l`. -/
 @[simp]
 theorem specialLinearRootIndex_inj {i j k l : Fin (r + 1)} (hij : i ≠ j) (hkl : k ≠ l) :
@@ -217,12 +257,6 @@ theorem rootSystem_root_specialLinearRootIndex {i j : Fin (r + 1)} (hij : i ≠ 
       specialLinearEpsilon r K i - specialLinearEpsilon r K j := by
   rw [IsKilling.rootSystem_root_apply, coe_specialLinearRootIndex, toLinear_specialLinearRoot]
 
-/-- Every index of the root system of `sl (Fin (r + 1)) K` is a root `εᵢ - εⱼ`. -/
-theorem exists_eq_specialLinearRootIndex (α : (specialLinearDiagonalCartan r K).root) :
-    ∃ i j, ∃ hij : i ≠ j, α = specialLinearRootIndex r K i j hij := by
-  obtain ⟨i, j, hij, h⟩ := exists_eq_specialLinearRoot (LieSubalgebra.isNonZero_coe_root α)
-  exact ⟨i, j, hij, Subtype.ext h⟩
-
 /-- The reflection of `εᵢ - εⱼ` in itself is `εⱼ - εᵢ`. -/
 theorem reflectionPerm_specialLinearRootIndex_self {i j : Fin (r + 1)} (hij : i ≠ j) :
     (IsKilling.rootSystem (specialLinearDiagonalCartan r K)).reflectionPerm
@@ -233,18 +267,6 @@ theorem reflectionPerm_specialLinearRootIndex_self {i j : Fin (r + 1)} (hij : i 
       rootSystem_root_specialLinearRootIndex, rootSystem_root_specialLinearRootIndex, neg_sub]
 
 /-! ### The standard base -/
-
-variable (r K) in
-/-- The simple root `αₖ = εₖ - εₖ₊₁` of `sl (Fin (r + 1)) K`, for `k < r`. -/
-def specialLinearSimpleRootIndex (k : Fin r) : (specialLinearDiagonalCartan r K).root :=
-  specialLinearRootIndex r K k.castSucc k.succ Fin.castSucc_lt_succ.ne
-
-/-- The simple root `αₖ` is the root `εₖ - εₖ₊₁`. -/
-@[simp]
-theorem specialLinearSimpleRootIndex_def (k : Fin r) :
-    specialLinearSimpleRootIndex r K k =
-      specialLinearRootIndex r K k.castSucc k.succ Fin.castSucc_lt_succ.ne :=
-  (rfl)
 
 /-- The coroot of the simple root `αₖ` is the simple coroot `hₖ = Eₖₖ - Eₖ₊₁,ₖ₊₁`, the `k`-th
 vector of `TauCeti.specialLinearDiagonalCartanBasis`. -/

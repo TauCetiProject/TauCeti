@@ -89,15 +89,15 @@ variable {K : Type*} [CommRing K] {n : ℕ}
 /-- **The coordinate vector `vᵢ` of `V(n)` is a weight vector of weight `n - 2i`** for the
 diagonal Cartan. -/
 theorem lie_basis_of_slTwoDiagonalCartan (x : slTwoDiagonalCartan K) (i : Fin (n + 1)) :
-    ⁅(x : SpecialLinear.sl (Fin 2) K), basis K n i⁆ =
-      slTwoWeight ((n : K) - 2 * (i : ℕ)) x • basis K n i := by
+    ⁅x, basis K n i⁆ = slTwoWeight ((n : K) - 2 * (i : ℕ)) x • basis K n i := by
   have hx : (x : SpecialLinear.sl (Fin 2) K) = x.val.val 0 0 • slFinTwoBasis K 2 := by
     conv_lhs => rw [eq_smul_slTwoCartanGenerator x]
     rw [SetLike.val_smul, coe_slTwoCartanGenerator, slFinTwoBasis_two]
   have hw : slTwoWeight ((n : K) - 2 * (i : ℕ)) x = x.val.val 0 0 * ((n : K) - 2 * (i : ℕ)) := by
     conv_lhs => rw [eq_smul_slTwoCartanGenerator x]
     rw [map_smul, slTwoWeight_slTwoCartanGenerator, smul_eq_mul]
-  rw [hx, smul_lie, lie_slFinTwoBasis_two, diag_basis, smul_smul, hw]
+  rw [LieSubalgebra.coe_bracket_of_module, hx, smul_lie, lie_slFinTwoBasis_two,
+    diag_basis, smul_smul, hw]
 
 /-- `V(n)` is triangularizable for the diagonal Cartan, its coordinate basis consisting of weight
 vectors. -/

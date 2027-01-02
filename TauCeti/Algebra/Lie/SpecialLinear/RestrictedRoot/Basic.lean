@@ -120,7 +120,8 @@ theorem specialLinearRestrictedRoot_inj {i j k l : Fin (r + 1)} (hij : i ≠ j) 
   by_cases hkl : k = l
   · subst hkl
     rw [specialLinearRestrictedRoot_self] at h
-    refine absurd (funext fun H ↦ ?_) (specialLinearRoot_isNonZero (K := ℝ) hij)
+    refine absurd (funext fun H ↦ ?_)
+      (specialLinearRoot_isNonZero (K := ℝ) (.inr two_ne_zero) hij)
     rw [Pi.zero_apply, ← specialLinearRestrictedRoot_apply_mk_eq_specialLinearRoot hij, ← h,
       LinearMap.zero_apply]
   · refine (specialLinearRoot_inj (K := ℝ) hkl hij).mp (LieModule.Weight.ext fun H ↦ ?_)

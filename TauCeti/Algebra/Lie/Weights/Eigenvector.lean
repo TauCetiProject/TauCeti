@@ -54,9 +54,9 @@ Dually, a linear functional, or more generally a linear map, that precomposition
 an element scales by `c` detects weights: it vanishes on a generalized weight vector if the
 difference of `c` and the value of the weight is regular on its codomain. If the ring has no zero
 divisors and the codomain is torsion-free, it can thus be nonzero there only if `c` is the value of
-the weight. For a linear functional, the condition says that it is an eigenvector of eigenvalue `-c`
-for the contragredient action. This is how a weight is read off a coordinate of a vector in an
-explicit model.
+the weight. For a linear functional `φ`, the condition is the equation `⁅x, φ⁆ = -c • φ` for the
+contragredient action, so a nonzero `φ` is an eigenvector of eigenvalue `-c`. This is how a weight
+is read off a coordinate of a vector in an explicit model.
 
 ## Main results
 
@@ -74,6 +74,8 @@ explicit model.
   family by a coreflection carries simultaneous eigenspaces to those of the reflected eigenvalues.
 * `TauCeti.mem_genWeightSpace_of_forall_lie_eq_smul`: a simultaneous eigenvector of `H` lies in the
   generalized weight space of its eigenvalue, at nilpotency index one.
+* `TauCeti.genWeightSpace_ne_bot_of_forall_lie_eq_smul`: the eigenvalue of a nonzero simultaneous
+  eigenvector of a nilpotent Lie algebra is a weight.
 * `TauCeti.mem_weightSpace_of_forall_apply_eq_zero`: for a jointly injective family of linear maps
   that the action scales, a vector lies in the weight space of `chi` if only the maps of weight
   `chi` are nonzero on it.
@@ -234,6 +236,14 @@ theorem mem_genWeightSpace_of_forall_lie_eq_smul {chi : H → R} {v : M}
     rw [LieSubalgebra.coe_bracket_of_module]
     exact hv x
 
+/-- **The eigenvalue of a nonzero simultaneous eigenvector of a nilpotent Lie algebra is a weight**:
+its generalized weight space contains that vector. -/
+theorem genWeightSpace_ne_bot_of_forall_lie_eq_smul [LieRing.IsNilpotent L] {chi : L → R} {v : M}
+    (hv : v ≠ 0) (h : ∀ x : L, ⁅x, v⁆ = chi x • v) : genWeightSpace M chi ≠ ⊥ := fun hbot => by
+  have hmem := weightSpace_le_genWeightSpace M chi ((mem_weightSpace chi v).mpr h)
+  rw [hbot, LieSubmodule.mem_bot] at hmem
+  exact hv hmem
+
 /-- **A vector supported on the coordinates of weight `chi` lies in the weight space of `chi`.**
 Let `φ i` be a jointly injective family of linear maps, each scaled by precomposition with the
 action through a function `w i`, such as the coordinates for a basis of weight vectors. If `φ i v`
@@ -336,10 +346,10 @@ and `v` lies in the generalized weight space of `chi`, then `φ v` is killed by 
 `c - chi x` is nonzero.
 
 The main case is a linear functional: the hypothesis says that precomposition with the action of `x`
-scales `φ` by `c`, so that `φ` is an eigenvector of eigenvalue `-c` for the contragredient action
-`⁅x, φ⁆ = -(φ ∘ ⁅x, ·⁆)`. For a coordinate functional, the theorem says that a coordinate of a
-generalized weight vector vanishes if the weight of the coordinate differs from `chi` by a regular
-scalar at some `x`. -/
+scales `φ` by `c`, that is, `⁅x, φ⁆ = -c • φ` for the contragredient action
+`⁅x, φ⁆ = -(φ ∘ ⁅x, ·⁆)`; if `φ` is nonzero, it is an eigenvector of eigenvalue `-c`. For a
+coordinate functional, the theorem says that a coordinate of a generalized weight vector vanishes if
+the weight of the coordinate differs from `chi` by a regular scalar at some `x`. -/
 theorem apply_eq_zero_of_mem_genWeightSpace {chi : L → R} {v : M} (hv : v ∈ genWeightSpace M chi)
     (x : L) (φ : M →ₗ[R] N) {c : R} (hφ : ∀ m, φ ⁅x, m⁆ = c • φ m)
     (hreg : IsSMulRegular N (c - chi x)) : φ v = 0 := by
@@ -353,8 +363,9 @@ theorem apply_eq_zero_of_mem_genWeightSpace {chi : L → R} {v : M} (hv : v ∈ 
 /-- **A linear map on which an element acts by a scalar reads off a generalized weight.** If
 `φ ⁅x, m⁆ = c • φ m` for every `m`, with `φ` taking values in a torsion-free module over a ring
 without zero divisors, and `φ` does not vanish on a vector `v` of the generalized weight space of
-`chi`, then `chi x = c`. This is `TauCeti.apply_eq_zero_of_mem_genWeightSpace` for the nonzero
-scalar `c - chi x`. -/
+`chi`, then `chi x = c`. This is the contrapositive of
+`TauCeti.apply_eq_zero_of_mem_genWeightSpace`: if `chi x ≠ c`, then `c - chi x` is regular on the
+codomain, so `φ v = 0`. -/
 theorem apply_eq_of_mem_genWeightSpace [NoZeroDivisors R] [Module.IsTorsionFree R N]
     {chi : L → R} {v : M} (hv : v ∈ genWeightSpace M chi) (x : L) (φ : M →ₗ[R] N) {c : R}
     (hφ : ∀ m, φ ⁅x, m⁆ = c • φ m) (hv0 : φ v ≠ 0) : chi x = c := by

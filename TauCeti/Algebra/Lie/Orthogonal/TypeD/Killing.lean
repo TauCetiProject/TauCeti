@@ -167,32 +167,14 @@ private theorem exists_lieBasis_e_mem_of_ne_bot
     (I : LieIdeal K (LieAlgebra.Orthogonal.typeD (Fin n) K)) (hI : I ≠ ⊥) :
     ∃ i, (lieBasis (K := K) n hn).e i ∈ I := by
   let H := typeDDiagonalCartan K (Fin n)
-  let L := LieAlgebra.Orthogonal.typeD (Fin n) K
-  let b := lieBasis (K := K) n hn
-  let _ := b.isCartanSubalgebra
-  let _ := b.isTriangularizable
+  let _ := (lieBasis (K := K) n hn).isCartanSubalgebra
+  let _ := (lieBasis (K := K) n hn).isTriangularizable
   have hrestr : I.restr H ≠ ⊥ := by
     rwa [ne_eq, ← LieSubmodule.toSubmodule_eq_bot, LieSubmodule.restr_toSubmodule,
       LieSubmodule.toSubmodule_eq_bot]
-  have hdecomp := LieAlgebra.lieIdeal_eq_inf_cartan_sup_biSup_inf_rootSpace H I
-  by_cases hcart : I.restr H ⊓ H.toLieSubmodule = ⊥
-  · have hroots :
-        (⨆ alpha : LieModule.Weight K H L, ⨆ (_ : alpha.IsNonZero),
-          I.restr H ⊓ LieAlgebra.rootSpace H alpha) ≠ ⊥ := by
-      intro hbot
-      apply hrestr
-      rw [hdecomp, hcart, hbot]
-      simp
-    have hex : ∃ alpha : LieModule.Weight K H L, ∃ _ : alpha.IsNonZero,
-        I.restr H ⊓ LieAlgebra.rootSpace H alpha ≠ ⊥ := by
-      simpa only [ne_eq, iSup_eq_bot, not_forall] using hroots
-    obtain ⟨alpha, _, hcomp⟩ := hex
-    exact exists_lieBasis_e_mem_of_root_inf_ne_bot n hn I alpha hcomp
-  · obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-      ((LieSubmodule.toSubmodule_eq_bot _).not.mpr hcart)
-    rw [LieSubmodule.mem_toSubmodule, LieSubmodule.mem_inf, LieSubmodule.mem_restr,
-      LieSubalgebra.mem_toLieSubmodule] at hx
-    exact exists_lieBasis_e_mem_of_cartan_mem n hn I hx.1 hx.2 hx0
+  rw [LieAlgebra.lieIdeal_eq_iSup_inf_genWeightSpace H I, ne_eq, iSup_eq_bot, not_forall] at hrestr
+  obtain ⟨alpha, hcomp⟩ := hrestr
+  exact exists_lieBasis_e_mem_of_root_inf_ne_bot n hn I alpha hcomp
 
 private theorem lieBasis_e_mem_of_diagramGraph_adj
     (n : ℕ) (hn : 4 ≤ n)
