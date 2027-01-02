@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 
@@ -20,6 +21,9 @@ endomorphisms over an algebraically closed field of characteristic different fro
 The instances use
 `TauCeti.doubleRightDualFunctor_map`, `TauCeti.rightAdjointMate_add` and
 `TauCeti.rightAdjointMate_smul`.
+
+The instance `TauCeti.instFiniteEndRightDual` transports finite generation of `End(X)` to
+`End(Xᘁ)` through the linear equivalence given by right and left adjoint mates.
 -/
 
 public section
@@ -48,5 +52,18 @@ instance instLinearDoubleRightDualFunctor {R : Type*} [Semiring R] [Preadditive 
     have hmap : r • (doubleRightDualFunctor C).map f = r • fᘁᘁ :=
       congrArg (fun g : (Xᘁ : C)ᘁ ⟶ (Yᘁ : C)ᘁ ↦ r • g) (doubleRightDualFunctor_map f)
     exact (doubleRightDualFunctor_map (r • f)).trans (h.trans hmap.symm)
+
+/-- The endomorphisms of a right dual are finitely generated whenever the endomorphisms of the
+original object are finitely generated. -/
+instance instFiniteEndRightDual {R : Type*} [Semiring R] [Preadditive C]
+    [Linear R C] [MonoidalPreadditive C] [MonoidalLinear R C] (X : C) [HasRightDual X]
+    [Module.Finite R (X ⟶ X)] : Module.Finite R ((Xᘁ : C) ⟶ (Xᘁ : C)) :=
+  Module.Finite.equiv
+    { toFun := rightAdjointMate
+      invFun := leftAdjointMate
+      left_inv := leftAdjointMate_rightAdjointMate
+      right_inv := rightAdjointMate_leftAdjointMate
+      map_add' := rightAdjointMate_add
+      map_smul' := rightAdjointMate_smul }
 
 end TauCeti

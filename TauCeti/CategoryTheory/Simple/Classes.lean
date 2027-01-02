@@ -36,6 +36,8 @@ distinct simple classes hom orthogonal.
   representatives of distinct simple classes are hom orthogonal (Schur's lemma);
 * `TauCeti.SimpleClasses.classOf_eq_iff_exists_ne_zero`: two simple objects have the same class
   exactly when there is a nonzero morphism between them (Schur's lemma);
+* `TauCeti.simpleEndFinite`: finite generation of endomorphisms for all chosen representatives
+  implies finite generation of endomorphisms for every simple object;
 * `TauCeti.SimpleClasses.decompProj`, `TauCeti.SimpleClasses.decompIncl`,
   `TauCeti.SimpleClasses.decompProj_def`, `TauCeti.SimpleClasses.decompIncl_def`,
   `TauCeti.SimpleClasses.decompIncl_comp_decompProj_self`,
@@ -47,6 +49,9 @@ distinct simple classes hom orthogonal.
   `TauCeti.SimpleClasses.hom_eq_sum_decompProj_comp_decompIncl_comp`: projections and inclusions
   through the chosen representatives of a biproduct decomposition into simple objects, their
   orthogonality, the resulting bilimit bicone, and the resolution of the identity.
+* `CategoryTheory.NatTrans.app_eq_sum_decomp_to_id` and
+  `CategoryTheory.NatTrans.app_eq_sum_decomp_from_id`: reconstruct a component of a natural
+  transformation to or from the identity functor from any finite simple decomposition.
 -/
 
 public section
@@ -314,5 +319,50 @@ theorem hom_eq_sum_decompProj_comp_decompIncl_comp {D : Type u₁} [Category.{v�
     Category.id_comp]
 
 end SimpleClasses
+
+/-- A component of a natural transformation to the identity is the sum of its components on any
+finite decomposition into simple objects. The source functor need not be additive. -/
+theorem _root_.CategoryTheory.NatTrans.app_eq_sum_decomp_to_id
+    {D : Type u₁} [Category.{v₁} D] [Preadditive D] {T : D ⥤ D} (a : T ⟶ 𝟭 D)
+    {X : D} {ι : Type*} [Fintype ι] (S : ι → D) [∀ i, Simple (S i)] [HasBiproduct S]
+    (e : X ≅ ⨁ S) :
+    a.app X = ∑ i, T.map (SimpleClasses.decompProj S e i) ≫
+      a.app (SimpleClasses.classOf (S i)).repr ≫
+      SimpleClasses.decompIncl S e i := by
+  rw [SimpleClasses.hom_eq_sum_comp_decompProj_comp_decompIncl S e (a.app X)]
+  apply Finset.sum_congr rfl
+  intro i _
+  have h := a.naturality (SimpleClasses.decompProj S e i)
+  rw [Functor.id_map] at h
+  simpa only [Category.assoc] using congrArg
+    (fun q ↦ q ≫ SimpleClasses.decompIncl S e i) h.symm
+
+/-- A component of a natural transformation from the identity is the sum of its components on any
+finite decomposition into simple objects. The target functor need not be additive. -/
+theorem _root_.CategoryTheory.NatTrans.app_eq_sum_decomp_from_id
+    {D : Type u₁} [Category.{v₁} D] [Preadditive D] {T : D ⥤ D} (a : 𝟭 D ⟶ T)
+    {X : D} {ι : Type*} [Fintype ι] (S : ι → D) [∀ i, Simple (S i)] [HasBiproduct S]
+    (e : X ≅ ⨁ S) :
+    a.app X = ∑ i, SimpleClasses.decompProj S e i ≫
+      a.app (SimpleClasses.classOf (S i)).repr ≫
+      T.map (SimpleClasses.decompIncl S e i) := by
+  rw [SimpleClasses.hom_eq_sum_decompProj_comp_decompIncl_comp S e (a.app X)]
+  apply Finset.sum_congr rfl
+  intro i _
+  have h := a.naturality (SimpleClasses.decompIncl S e i)
+  rw [Functor.id_map] at h
+  simpa only [Category.assoc] using congrArg
+    (fun q ↦ SimpleClasses.decompProj S e i ≫ q) h
+
+universe v u w
+
+/-- Finiteness of endomorphisms transports from simple representatives to every simple object. -/
+instance simpleEndFinite
+    {C : Type u} [Category.{v} C] [Preadditive C] (R : Type w) [Semiring R] [Linear R C]
+    [∀ S : SimpleClasses C, Module.Finite R (S.repr ⟶ S.repr)]
+    (X : C) [Simple X] : Module.Finite R (X ⟶ X) :=
+  Module.Finite.equiv (CategoryTheory.Linear.homCongr R (SimpleClasses.classOfReprIso X)
+    (SimpleClasses.classOfReprIso X))
+
 
 end TauCeti
