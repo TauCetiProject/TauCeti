@@ -64,6 +64,8 @@ solutions of the KdV equation.
 
 * `IsSl2Triple.miura_mem_ker_ad_e` and `IsSl2Triple.map_miura`: on the elements of nonnegative
   weight its values are canonical representatives, and it is natural in the differential algebra.
+* `IsSl2Triple.extendScalars_map_miura`: it is natural in the differential algebra and in the Lie
+  algebra.
 * `IsSl2Triple.miura_eq_sum_normalFormCoordinates`: its values in the coordinates of a basis of
   `ker (ad e)`.
 * `IsSl2Triple.miura_eq_miura_iff_existsUnique`: for `u` of nonnegative weight, `u` and `u'` have
@@ -153,16 +155,27 @@ theorem miura_neg_smul_one_tmul_h (s : B) :
   rw [miura_def, ← hx, hexp, ← miura_def,
     t.miura_eq_self_of_mem_ker_ad_e δ (Submodule.smul_mem _ _ he)]
 
+/-- **Naturality** in the differential algebra and in the Lie algebra. Let `g : B → B'` be a map of
+differential algebras, and let `φ : 𝔤 → 𝔤'` be a homomorphism of Lie algebras which carries
+`(h, e, f)` to the `sl₂` triple `(h', e', f')`. If `u` has nonnegative weight, then `g ⊗ φ` carries
+the Miura transform of `u` to the Miura transform of the image of `u`. -/
+theorem extendScalars_map_miura {δ} {B' 𝔤' : Type*} [CommRing B'] [Algebra K B'] [LieRing 𝔤']
+    [LieAlgebra K 𝔤'] [FiniteDimensional K 𝔤'] {δ' : Derivation K B' B'} {h' e' f' : 𝔤'}
+    (t' : IsSl2Triple h' e' f') (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = g (δ b)) (φ : 𝔤 →ₗ⁅K⁆ 𝔤')
+    (hφe : φ e = e') (hφf : φ f = f') {u : B ⊗[K] 𝔤}
+    (hu : u ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
+    ExtendScalars.map g φ (t.miura δ u) = t'.miura δ' (ExtendScalars.map g φ u) := by
+  simp only [miura_def, map_sub, t.extendScalars_map_normalForm t' g hg φ hφe hφf (a := 1 ⊗ₜ f + u)
+    (by rwa [add_sub_cancel_left]), map_add, ExtendScalars.map_apply_tmul, map_one, hφf]
+
 /-- **Naturality.** Let `u` have nonnegative weight. A map `g : B → B'` of differential algebras
 carries the Miura transform of `u` to the Miura transform of the image of `u`. -/
 theorem map_miura {δ} {B' : Type*} [CommRing B'] [Algebra K B'] {δ' : Derivation K B' B'}
     (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = g (δ b)) {u : B ⊗[K] 𝔤}
     (hu : u ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
     ExtendScalars.map g LieHom.id (t.miura δ u) =
-      t.miura δ' (ExtendScalars.map g LieHom.id u) := by
-  simp only [miura_def, map_sub, t.map_normalForm g hg (a := 1 ⊗ₜ f + u)
-    (by rwa [add_sub_cancel_left]), map_add, ExtendScalars.map_apply_tmul, map_one,
-    LieHom.id_apply]
+      t.miura δ' (ExtendScalars.map g LieHom.id u) :=
+  t.extendScalars_map_miura t g hg _ (LieHom.id_apply e) (LieHom.id_apply f) hu
 
 /-- **The Miura transform in coordinates.** For a family `a` of nonnegative weight, the coordinates
 of the Miura transform of `∑ j, y j ⊗ a j` in a basis `p` of `ker (ad e)` are the coordinates of the
