@@ -110,14 +110,14 @@ variable {A B : Type*} [CommRing A] [CommRing B]
 
 /-- Evaluate the relations with their specified multiplicities in the free group on units. -/
 def eval : FiveTermCertificate A →+ FreeAddCommGroup Aˣ :=
-  (Finsupp.liftAddHom fun p : Pair A =>
-    (smulAddHom ℤ _).flip (preBlochFiveTerm p.val.1 p.val.2)).coprod
-    (Finsupp.liftAddHom fun u : KilledUnit A => (smulAddHom ℤ _).flip (of u.val))
+  ((Finsupp.linearCombination ℤ fun p : Pair A => preBlochFiveTerm p.val.1 p.val.2).coprod
+    (Finsupp.linearCombination ℤ fun u : KilledUnit A => of u.val)).toAddMonoidHom
 
 theorem eval_apply (c : FiveTermCertificate A) :
     eval c = c.1.sum (fun p n => n • preBlochFiveTerm p.val.1 p.val.2) +
-      c.2.sum (fun u n => n • of u.val) :=
-  (rfl)
+      c.2.sum (fun u n => n • of u.val) := by
+  simp only [eval, LinearMap.toAddMonoidHom_coe, LinearMap.coprod_apply,
+    Finsupp.linearCombination_apply]
 
 @[simp]
 theorem eval_single_pair (p : Pair A) (n : ℤ) :
@@ -174,13 +174,15 @@ theorem valid_reflection {x y : A} (h : IsFiveTermAdmissible x y) :
 @[simp]
 theorem range_eval : (eval (A := A)).range = preBlochRelations A := by
   apply le_antisymm
-  · rintro _ ⟨c, rfl⟩
-    rw [eval_apply, Finsupp.sum, Finsupp.sum]
-    refine add_mem (sum_mem fun p _ => ?_) (sum_mem fun u _ => ?_)
-    · exact AddSubgroup.zsmul_mem _ (preBlochFiveTerm_mem_preBlochRelations p.property) _
-    · rw [← preBlochRawSymbol_coe]
-      exact AddSubgroup.zsmul_mem _ (preBlochRawSymbol_mem_preBlochRelations
-        fun h => u.property (mem_exceptionalUnits.mp h).2) _
+  · simp only [eval, ← LinearMap.range_toAddSubgroup, LinearMap.range_coprod,
+      Finsupp.range_linearCombination, ← Submodule.span_union,
+      Submodule.span_int_eq_addSubgroupClosure, AddSubgroup.closure_le]
+    rintro _ (⟨p, rfl⟩ | ⟨u, rfl⟩)
+    · exact preBlochFiveTerm_mem_preBlochRelations p.property
+    · dsimp only
+      rw [← preBlochRawSymbol_coe]
+      exact preBlochRawSymbol_mem_preBlochRelations
+        fun h => u.property (mem_exceptionalUnits.mp h).2
   · refine preBlochRelations_le_iff.mpr ⟨fun u hu => ?_, fun x y h => ?_⟩
     · by_cases h : IsUnit u
       · obtain ⟨v, rfl⟩ := h
@@ -255,11 +257,11 @@ variable (f : A →+* B) (hf : ∀ u : KilledUnit A, ¬IsUnit (1 - f u.val))
 @[simp]
 theorem eval_map (c : FiveTermCertificate A) :
     eval (map f hf c) = FreeAddCommGroup.map (Units.map (f : A →* B)) (eval c) := by
-  rw [map_apply, eval_apply, eval_apply]
-  rw [Finsupp.sum_mapDomain_index (by simp) (by simp [add_smul]),
-    Finsupp.sum_mapDomain_index (by simp) (by simp [add_smul])]
+  rw [map_apply, ← AddMonoidHom.coe_toIntLinearMap (FreeAddCommGroup.map (Units.map (f : A →* B)))]
+  simp only [eval, LinearMap.toAddMonoidHom_coe, LinearMap.coprod_apply,
+    Finsupp.linearCombination_mapDomain, map_add, Finsupp.apply_linearCombination]
   have hp (p : Pair A) := map_preBlochFiveTerm f p.property
-  simp only [map_add, map_finsuppSum, map_zsmul, map_of_apply, hp]
+  simp only [Function.comp_def, AddMonoidHom.coe_toIntLinearMap, map_of_apply, hp]
 
 /-- A valid certificate maps to a certificate for the image of the free expression. -/
 theorem Valid.map (hc : c.Valid z) :
