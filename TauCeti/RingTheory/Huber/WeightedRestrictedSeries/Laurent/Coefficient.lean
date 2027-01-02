@@ -37,11 +37,11 @@ in which the overlap of a simple Laurent cover is presented.
   multiplies the coefficients by `a` and shifts them by `i - j`.
 * `TauCeti.Huber.laurentCoeff_algebraMap`: the coefficients of a constant.
 * `TauCeti.Huber.tendsto_laurentCoeff`: the coefficients of a series tend to zero.
-* `TauCeti.Huber.hasBasis_nhds_zero_laurent`: the topology is that of uniform convergence of the
-  coefficients.
+* `TauCeti.Huber.hasBasis_nhds_zero_quotient_laurentIdeal`: the topology is that of uniform
+  convergence of the coefficients.
 * `TauCeti.Huber.continuous_laurentCoeff`: each coefficient is continuous.
 * `TauCeti.Huber.laurentCoeff_injective`: a series is determined by its coefficients.
-* `TauCeti.Huber.t0Space_laurent`: the quotient `A⟨ζ, ζ⁻¹⟩` is a `T0Space`.
+* `TauCeti.Huber.t0Space_quotient_laurentIdeal`: the quotient `A⟨ζ, ζ⁻¹⟩` is a `T0Space`.
 
 ## References
 
@@ -207,7 +207,7 @@ private theorem exists_mk_eq_and_coeff_eq (s : R₂ ⧸ laurentIdeal A) :
 /-- **The topology of `A⟨ζ, ζ⁻¹⟩` is uniform convergence of the coefficients**: the series with
 all coefficients in `U`, for `U` an open additive subgroup of `A`, form a neighbourhood basis of
 zero for the quotient topology. -/
-theorem hasBasis_nhds_zero_laurent :
+theorem hasBasis_nhds_zero_quotient_laurentIdeal :
     (𝓝 (0 : R₂ ⧸ laurentIdeal A)).HasBasis (fun _ : OpenAddSubgroup A ↦ True)
       fun U ↦ {s | ∀ n, laurentCoeff n s ∈ U} := by
   have h := (hasBasis_nhds_zero_weightedTopology
@@ -235,7 +235,7 @@ theorem continuous_laurentCoeff (n : ℤ) :
   intro V hV
   obtain ⟨U, hU⟩ := NonarchimedeanRing.is_nonarchimedean V hV
   rw [Filter.mem_map]
-  filter_upwards [hasBasis_nhds_zero_laurent.mem_of_mem (i := U) trivial] with s hs
+  filter_upwards [hasBasis_nhds_zero_quotient_laurentIdeal.mem_of_mem (i := U) trivial] with s hs
   exact hU (hs n)
 
 /-- A restricted Laurent series is determined by its coefficients. -/
@@ -251,7 +251,7 @@ theorem laurentCoeff_injective :
   rw [← hus, hu0, map_zero]
 
 /-- `A⟨ζ, ζ⁻¹⟩` is separated. -/
-instance t0Space_laurent : T0Space (R₂ ⧸ laurentIdeal A) :=
+instance t0Space_quotient_laurentIdeal : T0Space (R₂ ⧸ laurentIdeal A) :=
   t0Space_of_injective_of_continuous laurentCoeff_injective
     (continuous_pi continuous_laurentCoeff)
 
