@@ -72,6 +72,13 @@ theorem eval_one_zero (f : BinaryQuartic R) : eval f 1 0 = f 0 := by
   simp only [eval_def, Pi.smul_apply, smul_eq_mul]
   ring
 
+/-- A binary quartic is homogeneous of degree four: scaling both coordinates by `r` scales its
+value by `r ^ 4`. -/
+theorem eval_mul_mul (f : BinaryQuartic R) (r x y : R) :
+    eval f (r * x) (r * y) = r ^ 4 * eval f x y := by
+  simp only [eval_def]
+  ring
+
 /-- Evaluation commutes with base change of coefficients and coordinates. -/
 @[simp] theorem eval_comp (φ : R →+* S) (f : BinaryQuartic R) (x y : R) :
     eval (φ ∘ f) (φ x) (φ y) = φ (eval f x y) := by

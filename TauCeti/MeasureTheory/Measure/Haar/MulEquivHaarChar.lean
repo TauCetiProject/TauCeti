@@ -23,6 +23,8 @@ preimages and images.
   (`ContinuousMulEquiv.measure_image_div_measure_image`).
 * If the image of a reference set has positive finite measure, the ratio determines the measure
   of any other image (`ContinuousMulEquiv.div_mul_measure_image`).
+* The factor for the right Haar measure `m.inv` is the same as for the left Haar measure `m`
+  (`MeasureTheory.mulEquivHaarChar_smul_map_inv`).
 -/
 
 public section
@@ -55,6 +57,20 @@ theorem MeasureTheory.Measure.measure_image_eq_mulEquivHaarChar_mul (φ : V ≃�
     m (φ '' X) = mulEquivHaarChar φ * m X := by
   rw [← mulEquivHaarChar_smul_preimage m (X := φ '' X) φ, preimage_image_eq _ φ.injective,
     ENNReal.smul_def, smul_eq_mul]
+
+/-- **A continuous automorphism scales right Haar measures by its Haar factor**: the factor of `φ`
+for the right Haar measure `m.inv` is the same as for the regular left Haar measure `m`. -/
+@[to_additive addEquivAddHaarChar_smul_map_neg
+/-- **A continuous additive automorphism scales right Haar measures by its Haar factor**: the factor
+of `φ` for the right Haar measure `m.neg` is the same as for the regular left Haar measure `m`. -/]
+theorem MeasureTheory.mulEquivHaarChar_smul_map_inv (φ : V ≃ₜ* V) :
+    mulEquivHaarChar φ • m.inv.map φ = m.inv := by
+  have hcomm : m.inv.map φ = (m.map φ).inv := by
+    simp only [Measure.inv_def]
+    rw [Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
+    simp [Function.comp_def]
+  conv_rhs => rw [← mulEquivHaarChar_smul_map m φ]
+  rw [hcomm, Measure.inv_def, Measure.inv_def, Measure.map_smul _ measurable_inv.aemeasurable]
 
 namespace ContinuousMulEquiv
 

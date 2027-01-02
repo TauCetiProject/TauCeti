@@ -32,8 +32,9 @@ distinguished indices `l : m` and `l' : m'`, the last indices. The data used are
   standard basis vector at `l'`;
 * for a function `ψ : R → k`, the *mirror datum* `mirrorDatum ψ l l' : T ↦ ψ (T l' l)` and
   `charDatum ψ l' y : T ↦ ψ (T l' ⬝ᵥ y)`. In the application `ψ` is the character
-  `c ↦ ψ_𝔸(-c / N)` of `(ℤ/N)^P` obtained from the standard additive character `ψ_𝔸` of the finite
-  adeles; nothing below uses more than that `ψ` is a function.
+  `c ↦ ψ₀(-c / N)` of `(ℤ/N)^P` (`TauCeti.WeilData.residueAddChar`), with `ψ₀` the self-dual
+  character of the finite adeles of a Weil datum; nothing below uses more than that `ψ` is a
+  function.
 
 For an element `D` of `GL_m(F)`, in the application `diag(1, …, 1, N⁻¹)` at the places of `P`, and
 an *`Up`-family* `g` (`TauCeti.ThetaLift.IsUpFamily`: integral matrices `g y` whose reductions
