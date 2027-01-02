@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.Subobject.JordanHolder
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 public import TauCeti.CategoryTheory.ObjectProperty.AdditiveFunction
+public import TauCeti.CategoryTheory.ObjectProperty.ZeroOrSimple
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.AdditiveFunction
 import TauCeti.Data.Fin.PartialProd
@@ -114,38 +115,19 @@ theorem ObjectProperty.IsAdditiveOn.eq_sum_of_compositionSeries {G : Type*} [Add
   rw [← hu.eq_of_iso (asIso (⊤ : Subobject X).arrow) hlast, ← ht, ← RelSeries.apply_last,
     congrFun hsum, Fin.partialSum_last]
 
-/-- The objects that are zero or simple: a class closed under subobjects and quotients on which
-counting the objects isomorphic to a simple object is additive. -/
-private def isZeroOrSimple : ObjectProperty C := fun Y ↦ IsZero Y ∨ Simple Y
-
-private instance : (isZeroOrSimple (C := C)).IsClosedUnderSubobjects where
-  prop_of_mono {X Y} f _ hY := by
-    refine hY.elim (fun hY ↦ Or.inl (hY.of_mono f)) fun _ ↦ ?_
-    by_cases hf : f = 0
-    · exact Or.inl (IsZero.of_mono_eq_zero f hf)
-    · have := isIso_of_mono_of_ne_zero hf
-      exact Or.inr (Simple.of_iso (asIso f))
-
-private instance : (isZeroOrSimple (C := C)).IsClosedUnderQuotients where
-  prop_of_epi {X Y} f _ hX := by
-    refine hX.elim (fun hX ↦ Or.inl (hX.of_epi f)) fun _ ↦ ?_
-    by_cases hf : f = 0
-    · exact Or.inl (IsZero.of_epi_eq_zero f hf)
-    · have := isIso_of_epi_of_ne_zero hf
-      exact Or.inr (Simple.of_iso (asIso f).symm)
-
 open Classical in
 /-- Counting the objects isomorphic to a simple object `T` is additive on the short exact sequences
 of objects that are zero or simple: in such a sequence with nonzero middle term, exactly one of the
 outer terms is zero and the other is isomorphic to the middle term. -/
 private theorem isAdditiveOn_isZeroOrSimple_ite (T : C) [Simple T] :
-    isZeroOrSimple.IsAdditiveOn fun Y : C ↦ if Nonempty (Y ≅ T) then (1 : ℤ) else 0 := by
+    (ObjectProperty.isZeroOrSimple (C := C)).IsAdditiveOn
+      fun Y : C ↦ if Nonempty (Y ≅ T) then (1 : ℤ) else 0 := by
   have h₀ {Y : C} (hY : IsZero Y) : ¬ Nonempty (Y ≅ T) := fun ⟨e⟩ ↦
     Simple.not_isZero T (hY.of_iso e.symm)
   refine (ObjectProperty.isAdditiveOn_iff _ _).2 fun S hS _ h₂ _ ↦ ?_
   have := hS.mono_f
   have := hS.epi_g
-  rcases h₂ with h₂ | _
+  rcases (ObjectProperty.isZeroOrSimple_iff _).1 h₂ with h₂ | _
   · rw [ite_eq_right (h₀ h₂), ite_eq_right (h₀ (h₂.of_mono S.f)),
       ite_eq_right (h₀ (h₂.of_epi S.g)), add_zero]
   by_cases hf : S.f = 0
@@ -176,7 +158,7 @@ theorem jordanHolderMultiplicity_eq_add_of_shortExact {S : ShortComplex C} (hS :
   swap
   · simp only [jordanHolderMultiplicity_eq_zero_of_not_simple _ hT, add_zero]
   obtain ⟨u, hu, huv, -⟩ := (isAdditiveOn_isZeroOrSimple_ite T).exists_isAdditiveOn_hasFiniteFlag
-  have hP (Y : C) (_ : Simple Y) : isZeroOrSimple Y := Or.inr ‹_›
+  have hP (Y : C) (_ : Simple Y) := ObjectProperty.isZeroOrSimple_of_simple Y
   -- The additive extension `u` of the count computes the multiplicity on every object of finite
   -- length.
   have key (Y : C) [IsNoetherianObject Y] [IsArtinianObject Y] :
