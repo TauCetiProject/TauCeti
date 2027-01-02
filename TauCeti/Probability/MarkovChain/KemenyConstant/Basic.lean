@@ -69,6 +69,8 @@ deterministically along a permutation of the states
 * `ProbabilityTheory.Kernel.trace_fundamentalMatrix_eq_card_sub_one_div_two_iff_of_isUnit` and
   `ProbabilityTheory.Kernel.trace_fundamentalMatrix_eq_card_sub_one_div_two_iff`: equality holds
   exactly for a chain that moves deterministically along a permutation of the states.
+* `ProbabilityTheory.Kernel.trace_fundamentalMatrix_congr`: the trace of `Z` is the same for any two
+  probability measures.
 
 ## References
 
@@ -151,6 +153,25 @@ theorem trace_fundamentalMatrix_eq_sum_roots_of_isUnit
   rw [fundamentalMatrix_def, ← hM, Matrix.trace_sub, hPi, Complex.ofReal_sub, htr, hMroots,
     aroots_charpoly_transitionMatrix_sub_stationaryMatrix]
   simp [Multiset.map_map]
+
+variable (κ) in
+/-- Kemeny's constant does not depend on the probability measure: for a Markov kernel on a finite
+state space, the trace of the fundamental matrix `Z = (1 - P + Π)⁻¹ - Π` is the same for any two
+probability measures. If `1` is not a simple root of `χ_P`, then `1 - P + Π` is singular for both,
+and both traces are `-1`. -/
+theorem trace_fundamentalMatrix_congr (π π' : Measure S) [IsProbabilityMeasure π]
+    [IsProbabilityMeasure π'] :
+    (κ.fundamentalMatrix π).trace = (κ.fundamentalMatrix π').trace := by
+  by_cases h : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)
+  · have h' := isUnit_one_sub_transitionMatrix_add_stationaryMatrix_iff (π := π').2
+      (isUnit_one_sub_transitionMatrix_add_stationaryMatrix_iff.1 h)
+    exact Complex.ofReal_injective <| (trace_fundamentalMatrix_eq_sum_roots_of_isUnit h).trans
+      (trace_fundamentalMatrix_eq_sum_roots_of_isUnit h').symm
+  · have h' : ¬IsUnit (1 - κ.transitionMatrix + π'.stationaryMatrix) := fun h' ↦
+      h (isUnit_one_sub_transitionMatrix_add_stationaryMatrix_iff.2
+        (isUnit_one_sub_transitionMatrix_add_stationaryMatrix_iff.1 h'))
+    simp [fundamentalMatrix_of_not_isUnit h, fundamentalMatrix_of_not_isUnit h', Matrix.trace,
+      Measure.stationaryMatrix_apply]
 
 /-- **The eigenvalue formula for Kemeny's constant.** For an irreducible Markov kernel and any
 probability measure `π`, invariant or not, the trace of the fundamental matrix

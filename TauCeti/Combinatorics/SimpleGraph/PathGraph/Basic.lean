@@ -35,6 +35,8 @@ of `p`. The subgraph spanned by `p` is therefore all of `G`, and Mathlib's
 
 ## Main results
 
+* `SimpleGraph.pathGraph_add_one_adj_iff`: the vertices adjacent to `k` in `pathGraph (m + 1)` are
+  `k + 1`, unless `k` is the last vertex, and `k - 1`, unless `k = 0`.
 * `SimpleGraph.neighborFinset_pathGraph`, `SimpleGraph.prod_neighborFinset_pathGraph`,
   `SimpleGraph.sum_neighborFinset_pathGraph`, `SimpleGraph.degree_pathGraph`: the neighbour finset
   of a vertex of `pathGraph n`, products or sums over it, and its degree.
@@ -84,6 +86,23 @@ end TauCeti
 namespace SimpleGraph
 
 /-! ## Neighbours in a path graph -/
+
+/-- **Adjacency in a path graph, by successor and predecessor**: the neighbours of a vertex `k` of
+`pathGraph (m + 1)` are `k + 1`, unless `k` is the last vertex, and `k - 1`, unless `k = 0`. The
+sum and the difference are taken in `Fin (m + 1)`, where they wrap around at the excluded ends. -/
+theorem pathGraph_add_one_adj_iff {m : ℕ} {k y : Fin (m + 1)} :
+    (pathGraph (m + 1)).Adj k y ↔ (k ≠ Fin.last m ∧ k + 1 = y) ∨ (k ≠ 0 ∧ k - 1 = y) := by
+  rw [pathGraph_adj]
+  refine or_congr ?_ ?_
+  · rcases eq_or_ne k (Fin.last m) with h | h
+    · simp only [h, ne_eq, not_true, false_and, iff_false, Fin.val_last]
+      omega
+    · rw [and_iff_right h, Fin.ext_iff, Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.2 h)]
+  · rcases eq_or_ne k 0 with h | h
+    · simp [h]
+    · have := Fin.val_ne_zero_iff.2 h
+      rw [and_iff_right h, Fin.ext_iff, Fin.val_sub_one_of_ne_zero h]
+      omega
 
 /-- **Neighbours of a vertex in a path graph**: `v` is joined to `v - 1` when `0 < v` and to
 `v + 1` when `v + 1 < n`. -/

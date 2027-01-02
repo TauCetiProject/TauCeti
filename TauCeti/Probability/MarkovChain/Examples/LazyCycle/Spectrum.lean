@@ -6,12 +6,14 @@ Authors: Claude Code
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
 public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
 public import TauCeti.Probability.MarkovChain.DirichletForm
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Fourier.ZMod.Matrix
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.RootsOfUnity
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -19,10 +21,15 @@ import TauCeti.Probability.MarkovChain.Lazy
 import TauCeti.Probability.MarkovChain.RelaxationTime
 
 /-!
-# The spectrum of the lazy walk on the cycle
+# The spectrum of the walks on the cycle
 
-The transition matrix of the lazy walk `cycleWalk n p` on `ZMod n` is a circulant matrix, so it is
-diagonalized by the characters of `ZMod n`. Its eigenvalues are the numbers
+The transition matrix of the nearest-neighbour walk `cycleStep n p` on `ZMod n` is a circulant
+matrix, so it is diagonalized by the characters of `ZMod n`. Its eigenvalues, with multiplicity,
+are the numbers `cos θ + i (2p - 1) sin θ` with `θ = 2πk/n`, `0 ≤ k < n`: for `p = 1/2` the real
+numbers `cos (2πk/n)`.
+
+The lazy walk `cycleWalk n p` has transition matrix `(1 + P) / 2`, where `P` is that of
+`cycleStep n p`. Its eigenvalues are the numbers
 `(1 + cos θ) / 2 + i (2p - 1) sin θ / 2` with `θ = 2πk/n`, `0 ≤ k < n`. They lie on the ellipse with
 centre `1/2` and half-axes `1/2` and `|2p - 1| / 2`. Without drift, for `p = 1/2`, they are the real
 numbers `(1 + cos (2πk/n)) / 2`.
@@ -41,7 +48,12 @@ order of the upper bound `t_mix(1/4) ≤ n²` of `TauCeti.Probability.mixingTime
 
 ## Main statements
 
-* `TauCeti.Probability.spectrum_map_transitionMatrix_cycleWalk`: the complex spectrum.
+* `TauCeti.Probability.charpoly_map_transitionMatrix_cycleStep`: the complex characteristic
+  polynomial of the nearest-neighbour walk.
+* `TauCeti.Probability.charpoly_transitionMatrix_cycleStep_of_eq_inv_two`: without drift, it is
+  `∏_{k < n} (X - cos (2πk/n))`.
+* `TauCeti.Probability.spectrum_map_transitionMatrix_cycleWalk`: the complex spectrum of the
+  lazy walk.
 * `TauCeti.Probability.spectrum_transitionMatrix_cycleWalk_of_eq_inv_two`: without drift, the
   spectrum is `{(1 + cos (2πk/n)) / 2 : 0 ≤ k < n}`.
 * `TauCeti.Probability.spectrum_transitionMatrix_cycleWalk_of_ne_inv_two`: with a drift, the only
@@ -60,7 +72,7 @@ order of the upper bound `t_mix(1/4) ≤ n²` of `TauCeti.Probability.mixingTime
 
 public section
 
-open MeasureTheory ProbabilityTheory unitInterval Matrix
+open Finset MeasureTheory Polynomial ProbabilityTheory unitInterval Matrix
 open Real (cos sin)
 open scoped Real
 
@@ -70,6 +82,37 @@ variable {n : ℕ} [NeZero n]
 
 /-! ### The spectrum -/
 
+/-- **The characteristic polynomial of the nearest-neighbour walk on the cycle.** Over `ℂ` it is
+`∏_{k < n} (X - (cos θ + i (2p - 1) sin θ))` with `θ = 2πk/n`. -/
+theorem charpoly_map_transitionMatrix_cycleStep (p : I) :
+    ((cycleStep n p).transitionMatrix.map (algebraMap ℝ ℂ)).charpoly =
+      ∏ k ∈ range n, (X - C (((cos (2 * π * k / n) : ℝ) : ℂ) +
+        (((2 * p - 1) * sin (2 * π * k / n) : ℝ) : ℂ) * Complex.I)) := by
+  have hfun : (fun x ↦ algebraMap ℝ ℂ
+      ((Pi.single (-1) (p : ℝ) + Pi.single 1 (1 - p : ℝ) : ZMod n → ℝ) x)) =
+      Pi.single (-1) (p : ℂ) + Pi.single 1 (1 - p : ℂ) := by
+    ext x
+    simp [Pi.single_apply, apply_ite ((↑) : ℝ → ℂ)]
+  have hdft (k : ZMod n) : ZMod.dft (Pi.single (-1) (p : ℂ) + Pi.single 1 (1 - p : ℂ)) k =
+      ((cos (2 * π * k.val / n) : ℝ) : ℂ) +
+        (((2 * p - 1) * sin (2 * π * k.val / n) : ℝ) : ℂ) * Complex.I := by
+    rw [dft_single_neg_one_add_single_one]
+    push_cast
+    ring
+  rw [transitionMatrix_cycleStep, map_circulant, hfun, charpoly_circulant]
+  simp_rw [hdft]
+  exact ZMod.prod_val_eq_prod_range fun k : ℕ ↦ X - C (((cos (2 * π * k / n) : ℝ) : ℂ) +
+    (((2 * p - 1) * sin (2 * π * k / n) : ℝ) : ℂ) * Complex.I)
+
+/-- **The characteristic polynomial of the symmetric walk on the cycle.** For `p = 1/2` it is
+`∏_{k < n} (X - cos (2πk/n))`, with real roots. -/
+theorem charpoly_transitionMatrix_cycleStep_of_eq_inv_two {p : I} (hp : (p : ℝ) = 2⁻¹) :
+    (cycleStep n p).transitionMatrix.charpoly =
+      ∏ k ∈ range n, (X - C (cos (2 * π * k / n))) := by
+  apply Polynomial.map_injective (algebraMap ℝ ℂ) Complex.ofReal_injective
+  rw [← charpoly_map, charpoly_map_transitionMatrix_cycleStep, hp, Polynomial.map_prod]
+  simp
+
 /-- **The spectrum of the lazy walk on the cycle.** The complex eigenvalues of the transition
 matrix are `(1 + cos θ) / 2 + i (2p - 1) sin θ / 2` with `θ = 2πk/n`, for `0 ≤ k < n`. -/
 theorem spectrum_map_transitionMatrix_cycleWalk (p : I) :
@@ -78,26 +121,16 @@ theorem spectrum_map_transitionMatrix_cycleWalk (p : I) :
         (((2 * p - 1) * sin (2 * π * k / n) / 2 : ℝ) : ℂ) * Complex.I := by
   have hfun : (fun x ↦ algebraMap ℝ ℂ ((Pi.single 0 2⁻¹ + Pi.single (-1) (p / 2 : ℝ) +
       Pi.single 1 ((1 - p) / 2 : ℝ) : ZMod n → ℝ) x)) =
-      Pi.single 0 2⁻¹ + Pi.single (-1) (p / 2 : ℂ) + Pi.single 1 ((1 - p) / 2 : ℂ) := by
+      Pi.single 0 2⁻¹ + (2⁻¹ : ℂ) • (Pi.single (-1) (p : ℂ) + Pi.single 1 (1 - p : ℂ)) := by
     ext x
-    simp [Pi.single_apply, apply_ite ((↑) : ℝ → ℂ)]
-  have hdft (k : ZMod n) :
-      ZMod.dft (Pi.single 0 2⁻¹ + Pi.single (-1) (p / 2 : ℂ) + Pi.single 1 ((1 - p) / 2 : ℂ)) k =
+    simp [Pi.single_apply, apply_ite ((↑) : ℝ → ℂ), div_eq_inv_mul, add_assoc]
+  have hdft (k : ZMod n) : ZMod.dft
+      (Pi.single 0 2⁻¹ + (2⁻¹ : ℂ) • (Pi.single (-1) (p : ℂ) + Pi.single 1 (1 - p : ℂ))) k =
       (((1 + cos (2 * π * k.val / n)) / 2 : ℝ) : ℂ) +
         (((2 * p - 1) * sin (2 * π * k.val / n) / 2 : ℝ) : ℂ) * Complex.I := by
-    set θ : ℝ := 2 * π * k.val / n with hθ
-    -- The character of index `k` takes the value `exp (i θ)` at `1`.
-    have hexp : ZMod.stdAddChar k = Complex.exp (θ * Complex.I) := by
-      rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply, hθ]
-      congr 1
-      push_cast
-      ring
-    have hexp' : ZMod.stdAddChar (-k) = Complex.cos θ - Complex.sin θ * Complex.I := by
-      rw [AddChar.map_neg_eq_inv, hexp, ← Complex.exp_neg, ← neg_mul, Complex.exp_mul_I,
-        Complex.cos_neg, Complex.sin_neg, neg_mul, sub_eq_add_neg]
-    rw [Complex.exp_mul_I] at hexp
-    simp only [map_add, dft_single, Pi.add_apply, zero_mul, neg_mul, one_mul, neg_neg, neg_zero,
-      AddChar.map_zero_eq_one, hexp, hexp', smul_eq_mul]
+    rw [map_add, map_smul, Pi.add_apply, Pi.smul_apply, dft_single_neg_one_add_single_one,
+      dft_single]
+    simp only [zero_mul, neg_zero, AddChar.map_zero_eq_one, smul_eq_mul]
     push_cast
     ring
   rw [transitionMatrix_cycleWalk, map_circulant, hfun, spectrum_circulant]

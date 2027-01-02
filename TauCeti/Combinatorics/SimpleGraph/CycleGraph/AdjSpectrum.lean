@@ -82,14 +82,9 @@ theorem charpoly_adjMatrix_cycleGraph (hn : 3 ≤ n) :
   -- The Fourier coefficients of `e₁ + e₋₁` are the claimed eigenvalues.
   have hdft (k : ZMod n) : ZMod.dft (Pi.single 1 1 + Pi.single (-1) 1 : ZMod n → ℂ) k =
       ((2 * cos (2 * π * k.val / n) : ℝ) : ℂ) := by
-    rw [ZMod.dft_apply]
-    simp only [Pi.add_apply, smul_add, sum_add_distrib, Pi.single_apply, smul_ite, smul_zero,
-      sum_ite_eq', mem_univ, ite_true]
-    simp only [smul_eq_mul, mul_one, one_mul, neg_mul, neg_neg, AddChar.map_neg_eq_inv,
-      ZMod.stdAddChar_apply, ZMod.toCircle_apply]
+    rw [add_comm, TauCeti.dft_single_neg_one_add_single_one]
     push_cast
-    rw [Complex.two_cos, ← Complex.exp_neg, add_comm]
-    congr 2 <;> ring
+    ring
   -- The complex characteristic polynomial, from the diagonalisation of the circulant.
   have hC : ((cycleGraph n).adjMatrix ℂ).charpoly =
       ∏ k : ZMod n, (X - C (((2 * cos (2 * π * k.val / n) : ℝ) : ℂ))) := by
