@@ -42,6 +42,8 @@ suffice to generate the ideal (`relationIdeal_eq_span_of_ker_eq_normalClosure`).
 * `TauCeti.RepresentationScheme.universalHom`: the universal homomorphism.
 * `TauCeti.RepresentationScheme.homEquiv`: the points of the representing algebra.
 * `TauCeti.RepresentationScheme.map`: functoriality in the group and in the group scheme.
+* `TauCeti.RepresentationScheme.mapEquiv`: the isomorphism induced by isomorphisms of the group and
+  of the group scheme.
 * `TauCeti.RepresentationScheme.equivOfGenerators`: independence of the generating family.
 * `TauCeti.RepresentationScheme.freeGroupEquiv`: for a free group on the generators the
   representation scheme is `G^S`.
@@ -411,15 +413,39 @@ theorem map_surjective [Finite S] {α : Γ' →* Γ} (hα : Function.Surjective 
   obtain ⟨a', rfl⟩ := hφ a
   exact ⟨(universalHom k A' hs' γ').ofConv a', map_universalHom hs hs' α φ γ' a'⟩
 
+/-- **Isomorphisms of representation schemes.** An isomorphism `α : Γ' ≃* Γ` and an isomorphism of
+group schemes `G ≅ G'`, given by `φ : A' ≃ₐc[k] A` on coordinate rings, induce the isomorphism
+`Hom(Γ, G) ≅ Hom(Γ', G')`, `ρ ↦ φ ∘ ρ ∘ α`. This is its isomorphism of representing algebras. -/
+noncomputable def mapEquiv [Fintype S] (α : Γ' ≃* Γ) (φ : A' ≃ₐc[k] A) :
+    RepresentationAlgebra k A' s' ≃ₐ[k] RepresentationAlgebra k A s :=
+  AlgEquiv.ofAlgHom (map hs s' α.toMonoidHom φ.toBialgHom)
+    (map hs' s α.symm.toMonoidHom φ.symm.toBialgHom)
+    (algHom_ext_universalHom hs fun γ a ↦ by simp [map_universalHom (hs' := hs')])
+    (algHom_ext_universalHom hs' fun γ a ↦ by simp [map_universalHom (hs' := hs)])
+
+/-- As an algebra homomorphism, `mapEquiv` is the functoriality map. -/
+@[simp]
+theorem toAlgHom_mapEquiv [Fintype S] (α : Γ' ≃* Γ) (φ : A' ≃ₐc[k] A) :
+    (mapEquiv hs hs' α φ).toAlgHom = map hs s' α.toMonoidHom φ.toBialgHom := (rfl)
+
+/-- The isomorphism `mapEquiv` on the values of the universal homomorphisms. -/
+@[simp↓]
+theorem mapEquiv_universalHom [Fintype S] (α : Γ' ≃* Γ) (φ : A' ≃ₐc[k] A) (γ : Γ') (a : A') :
+    mapEquiv hs hs' α φ ((universalHom k A' hs' γ).ofConv a) =
+      (universalHom k A hs (α γ)).ofConv (φ a) :=
+  map_universalHom hs hs' α.toMonoidHom φ.toBialgHom γ a
+
+/-- The inverse of `mapEquiv` is induced by the inverse isomorphisms. -/
+@[simp]
+theorem mapEquiv_symm [Fintype S] (α : Γ' ≃* Γ) (φ : A' ≃ₐc[k] A) :
+    (mapEquiv hs hs' α φ).symm = mapEquiv hs' hs α.symm φ.symm := (rfl)
+
 /-- **Independence of the generating family.** The representing algebras of two finite generating
 families of `Γ` are isomorphic, compatibly with the universal homomorphisms. -/
 noncomputable def equivOfGenerators [Fintype S] {t : S' → Γ}
     (ht : Subgroup.closure (Set.range t) = ⊤) :
     RepresentationAlgebra k A s ≃ₐ[k] RepresentationAlgebra k A t :=
-  AlgEquiv.ofAlgHom (map ht s (MonoidHom.id Γ) (BialgHom.id k A))
-    (map hs t (MonoidHom.id Γ) (BialgHom.id k A))
-    (algHom_ext_universalHom ht fun γ a ↦ by simp)
-    (algHom_ext_universalHom hs fun γ a ↦ by simp)
+  mapEquiv ht hs (.refl Γ) (.refl k A)
 
 /-- The isomorphism between the representing algebras of two generating families carries one
 universal homomorphism to the other. -/
@@ -428,7 +454,7 @@ theorem equivOfGenerators_universalHom [Fintype S] {t : S' → Γ}
     (ht : Subgroup.closure (Set.range t) = ⊤) (γ : Γ) (a : A) :
     equivOfGenerators hs ht ((universalHom k A hs γ).ofConv a) =
       (universalHom k A ht γ).ofConv a :=
-  map_universalHom ht hs (MonoidHom.id Γ) (BialgHom.id k A) γ a
+  mapEquiv_universalHom ht hs (.refl Γ) (.refl k A) γ a
 
 /-- The inverse of the isomorphism between the representing algebras of two generating families is
 the isomorphism in the other direction. -/

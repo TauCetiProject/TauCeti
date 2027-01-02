@@ -30,6 +30,8 @@ idempotents generate the unit ideal.
 
 ## Main declarations
 
+* `Module.Finite.of_isBaseChange_of_faithfullyFlat`: descent of finite generation along one
+  faithfully flat algebra, for each base change of the module.
 * `Module.FinitePresentation.of_finitePresentation_tensorProduct_of_faithfullyFlat`: descent of
   finite presentation along one faithfully flat algebra.
 * `Module.Finite.of_finite_tensorProduct_pi`,
@@ -43,6 +45,16 @@ idempotents generate the unit ideal.
 public section
 
 open TensorProduct
+
+/-- **Finite generation descends along a faithfully flat base change.** This is Mathlib's
+`Module.Finite.of_finite_tensorProduct_of_faithfullyFlat` for a base change `f : M → N` that is not
+necessarily the tensor product. -/
+theorem Module.Finite.of_isBaseChange_of_faithfullyFlat {A B M N : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] [Module.FaithfullyFlat A B] [AddCommGroup M] [Module A M] [AddCommGroup N]
+    [Module A N] [Module B N] [IsScalarTower A B N] [Module.Finite B N] {f : M →ₗ[A] N}
+    (hf : IsBaseChange B f) : Module.Finite A M :=
+  have : Module.Finite B (B ⊗[A] M) := .equiv hf.equiv.symm
+  .of_finite_tensorProduct_of_faithfullyFlat B
 
 /-- Finite presentation of modules descends along faithfully flat maps. -/
 lemma Module.FinitePresentation.of_finitePresentation_tensorProduct_of_faithfullyFlat

@@ -198,15 +198,8 @@ theorem index_inf_eq_lcm_of_isCyclic_quotient (N : Subgroup G) [N.Normal] [IsCyc
     {A : Subgroup G} (hA : (Nat.card N).Coprime A.index)
     (B : Subgroup G) :
     (A ⊓ B).index = Nat.lcm A.index B.index := by
-  -- The index of any subgroup `H` in `H ⊔ N` divides `|N|`.
-  have hdvd (H : Subgroup G) : H.relIndex (H ⊔ N) ∣ Nat.card N := by
-    rw [relIndex_sup_of_le_normalizer (le_normalizer_of_normal (H := N))]
-    exact relIndex_dvd_card H N
   -- Since `[G : A]` is prime to `|N|`, the subgroup `A` contains `N`.
-  have hNA : N ≤ A := by
-    have h₁ : A.relIndex (A ⊔ N) = 1 := Nat.dvd_one.mp <| hA ▸
-      Nat.dvd_gcd (hdvd A) (relIndex_dvd_index_of_le le_sup_left)
-    exact le_sup_right.trans (relIndex_eq_one.mp h₁)
+  have hNA : N ≤ A := le_of_coprime_index le_normalizer_of_normal hA.symm
   -- Pass to the cyclic quotient `G ⧸ N`, where `A` is the preimage of its image.
   let π := QuotientGroup.mk' N
   have hπ : Function.Surjective π := QuotientGroup.mk'_surjective N
@@ -222,7 +215,8 @@ theorem index_inf_eq_lcm_of_isCyclic_quotient (N : Subgroup G) [N.Normal] [IsCyc
     ← index_comap_of_surjective (B.map π) hπ, hA', hB'] at hcyc
   -- `[G : B] = [B ⊔ N : B] · [G : B ⊔ N]`, and the first factor is prime to `[G : A]`.
   set s := B.relIndex (B ⊔ N)
-  have hs : s.Coprime A.index := Nat.Coprime.coprime_dvd_left (hdvd B) hA
+  have hs : s.Coprime A.index :=
+    Nat.Coprime.coprime_dvd_left (relIndex_sup_dvd_card le_normalizer_of_normal) hA
   -- Since `s` is prime to `[G : A]`, multiplying `[G : B ⊔ N]` by `s` multiplies the least common
   -- multiple by `s`.
   have hmul : Nat.lcm A.index (s * (B ⊔ N).index) = s * Nat.lcm A.index (B ⊔ N).index := by

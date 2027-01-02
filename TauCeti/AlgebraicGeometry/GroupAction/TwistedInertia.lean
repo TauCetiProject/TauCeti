@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Dimension
+public import Mathlib.AlgebraicGeometry.Group.Affine
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Stabilizer.TwistedInertia
 import TauCeti.AlgebraicGeometry.Fibers.TotalDimension
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # The dimension of the twisted inertia of a group action
@@ -37,6 +40,8 @@ This restriction is not in this file.
   each base scheme, if `G` and `X` are.
 * `TauCeti.topologicalKrullDim_twistedInertia_le`: its dimension is at most the dimension of `G` if
   orbits of rational points cover the image of the projection.
+* `TauCeti.topologicalKrullDim_twistedInertia_le_of_geometricPoint`: the same bound, with the
+  hypothesis on the orbits stated for points with values in algebraically closed fields.
 
 ## References
 
@@ -46,7 +51,7 @@ This restriction is not in this file.
 
 public section
 
-open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj ModObj
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj ModObj Opposite
 open _root_.AlgebraicGeometry
 
 namespace TauCeti
@@ -111,5 +116,40 @@ theorem topologicalKrullDim_twistedInertia_le (φ : X ⟶ X) {I : Type*}
   · rw [TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_eq_bot_of_notMem_range
       (twistedInertia.toSpace G φ).left hp, WithBot.add_bot]
     exact bot_le
+
+/-- **The dimension of the twisted inertia, by geometric points.** In
+`TauCeti.topologicalKrullDim_twistedInertia_le` it is sufficient to examine points with values in
+algebraically closed fields `E`: if `g • p = φ p` for `E`-points `g` and `p`, then `p` must be a
+translate by `G(E)` of one of the rational points `x i`. -/
+theorem topologicalKrullDim_twistedInertia_le_of_geometricPoint (φ : X ⟶ X) {I : Type*}
+    (x : I → (𝟙_ (Over (Spec (.of k))) ⟶ X))
+    (hx : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra k E]
+      (g : (algSpec (.of k)).obj (op (CommAlgCat.of k E)) ⟶ G)
+      (p : (algSpec (.of k)).obj (op (CommAlgCat.of k E)) ⟶ X), g • p = p ≫ φ →
+        ∃ (i : I) (a : (algSpec (.of k)).obj (op (CommAlgCat.of k E)) ⟶ G),
+          a • (toUnit _ ≫ x i) = p) :
+    topologicalKrullDim (twistedInertia G φ).left ≤ topologicalKrullDim G.left := by
+  refine topologicalKrullDim_twistedInertia_le G φ x ?_
+  rintro _ ⟨t, rfl⟩
+  -- The geometric point over `t` is a point with values in an algebraically closed `k`-algebra.
+  let E := AlgebraicClosure ((twistedInertia G φ).left.residueField t)
+  let b : Spec (.of E) ⟶ (twistedInertia G φ).left :=
+    (twistedInertia G φ).left.fromSpecAlgebraicClosure t
+  let := (Spec.preimage (b ≫ (twistedInertia G φ).hom)).hom.toAlgebra
+  let c : (algSpec (.of k)).obj (op (CommAlgCat.of k E)) ⟶ twistedInertia G φ :=
+    Over.homMk b (by
+      -- `algebraMap k E` is by definition the homomorphism of the algebra structure chosen above.
+      rw [algSpec_obj_hom]
+      exact (Spec.map_preimage _).symm)
+  obtain ⟨i, a, ha⟩ := hx E (c ≫ twistedInertia.toGroup G φ) (c ≫ twistedInertia.toSpace G φ)
+    (twistedInertia.comp_toGroup_smul G φ c)
+  rw [← comp_orbitMap] at ha
+  let z : Spec (.of E) := (⊥ : PrimeSpectrum E)
+  have hz : b z = t := (twistedInertia G φ).left.fromSpecAlgebraicClosure_apply t z
+  -- At `z`, the equation `ha` in `Over (Spec k)` is the required equation by `Over.comp_left` and
+  -- `Scheme.Hom.comp_apply`, which hold by definition.
+  have h : (orbitMap G (x i)).left (a.left z) = (twistedInertia.toSpace G φ).left (b z) :=
+    congr($(congrArg CommaMorphism.left ha) z)
+  exact ⟨i, (mem_orbit G (x i) _).mpr ⟨a.left z, h.trans (by rw [hz])⟩⟩
 
 end TauCeti
