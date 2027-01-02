@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 public import TauCeti.LinearAlgebra.Matrix.LU
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.Pairs.Diagonal
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.Triangular
@@ -197,6 +198,19 @@ theorem coe_lowerGram (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) �
     (lowerGram A : Matrix (Fin m) (Fin m) 𝕜) = lowerPart A * (lowerPart A)ᴴ :=
   (rfl)
 
+/-- In independent coordinates the trace of the lower Gram matrix counts each squared diagonal
+and squared strict upper coordinate norm exactly once. -/
+theorem re_trace_lowerGram_selfAdjointCoordinates_symm (x : SelfAdjointCoordinates m 𝕜) :
+    RCLike.re (lowerGram (selfAdjointCoordinates.symm x) : Matrix (Fin m) (Fin m) 𝕜).trace =
+      (∑ i, x.1 i ^ 2) + ∑ ij, ‖x.2 ij‖ ^ 2 := by
+  rw [coe_lowerGram, re_trace_mul_conjTranspose_self, sum_sum_eq_sum_finStrictUpper_add_diag,
+    add_comm]
+  congr 1
+  · simp [lowerPart_apply]
+  · refine Finset.sum_congr rfl fun ij _ ↦ ?_
+    simp [lowerPart_apply, ij.property.not_ge, ij.property.le,
+      coe_selfAdjointCoordinates_symm_apply_of_gt _ ij.property]
+
 /-- `lowerGram A` is the congruence of the identity matrix by `lowerPart A`. -/
 theorem lowerGram_eq_selfAdjointConjugate
     (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
@@ -364,6 +378,15 @@ theorem vectorPower_const (a : ℂ) (X : selfAdjoint.submodule ℝ (Matrix (Fin 
   rw [vectorPower_def, ← Finset.mul_sum, ← Complex.ofReal_sum,
     Fin.sum_univ_succ_sub_castSucc fun k ↦ Real.log (leadingMinor X k), leadingMinor_last,
     leadingMinor_zero, Real.log_one, sub_zero]
+
+/-- Multiplication by a real power of a positive determinant shifts every exponent
+of the generalized power by the same amount. -/
+theorem det_rpow_mul_vectorPower {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
+    (hX : 0 < RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det) (r : ℝ) (s : Fin m → ℂ) :
+    (↑(RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^ r : ℝ) : ℂ) * vectorPower s X =
+      vectorPower (fun i ↦ s i + ↑r) X := by
+  rw [Real.rpow_def_of_pos hX, Complex.ofReal_exp, Complex.ofReal_mul, mul_comm _ (r : ℂ),
+    ← vectorPower_const, mul_comm, ← vectorPower_add, Pi.add_def]
 
 /-- **Generalized powers under lower triangular congruence.** For `T` lower triangular with
 nonzero diagonal and `Y` with nonzero leading principal minors, `T * Y * Tᴴ` has the generalized

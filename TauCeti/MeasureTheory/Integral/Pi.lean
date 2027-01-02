@@ -651,6 +651,30 @@ theorem integral_pi_succ {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Measurab
           ∂((μ 0).prod (Measure.pi fun i ↦ μ (Fin.succAbove (0 : Fin (n + 1)) i))) := by
   rw [← ((measurePreserving_piFinSuccAbove μ 0).symm).integral_comp']
 
+omit [DecidableEq ι] in
+/-- An integrable separated finite product has an integrable factor at `i` if each other
+factor is nonzero on a set of positive measure. -/
+theorem _root_.MeasureTheory.Integrable.of_fintype_prod_dep
+    {μ : ∀ j, Measure (α j)} [∀ j, SigmaFinite (μ j)]
+    {𝕜 : Type*} [NormedField 𝕜] {f : ∀ j, α j → 𝕜}
+    (h : Integrable (fun x ↦ ∏ j, f j (x j)) (Measure.pi μ)) (i : ι)
+    (hne : ∀ j, j ≠ i → ∃ᵐ t ∂μ j, f j t ≠ 0) :
+    Integrable (f i) (μ i) := by
+  classical
+  let ν := Measure.pi fun j : {j // j ≠ i} ↦ μ j
+  let g (y : ∀ j : {j // j ≠ i}, α j) := ∏ j, f j.val (y j)
+  have hprod : Integrable (fun z ↦ f i z.1 * g z.2) ((μ i).prod ν) := by
+    rw [← (measurePreserving_piSplitAt μ i).integrable_comp_emb
+      (MeasurableEquiv.measurableEmbedding _)]
+    simpa only [Function.comp_def, MeasurableEquiv.piSplitAt_apply, g,
+      Fintype.prod_eq_mul_prod_subtype_ne _ i] using h
+  have hne' : ∃ᵐ y ∂ν, y ∈ Set.univ.pi (fun j ↦ {t | f j.val t ≠ 0}) := by
+    rw [frequently_ae_mem_iff, Measure.pi_pi]
+    exact Finset.prod_ne_zero_iff.mpr fun j _ ↦ frequently_ae_iff.mp (hne j j.property)
+  obtain ⟨y, hy, hfy⟩ := (hne'.and_eventually hprod.prod_left_ae).exists
+  have hg : g y ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ ↦ hy j (Set.mem_univ j)
+  exact (integrable_mul_const_iff (isUnit_iff_ne_zero.mpr hg) (f i)).mp hfy
+
 /-- Integrability under a finite product measure on `Fin (n + 1)` transfers to the product of the
 zeroth marginal with the product measure of the remaining coordinates, the integrability
 counterpart of `integral_pi_succ`. -/

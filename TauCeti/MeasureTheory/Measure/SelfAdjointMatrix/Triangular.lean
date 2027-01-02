@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.PosDef.Cone
 public import TauCeti.Analysis.Matrix.LowerGram
-public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
 import Mathlib.MeasureTheory.Function.Jacobian
 
 /-!
@@ -29,6 +29,8 @@ The derivative of `lowerGram` and its determinant `lowerJacobian` are computed i
 ## Main results
 
 * `TauCeti.SelfAdjointMatrix.lintegral_posCone_eq_lowerChart`: the change of variables.
+* `TauCeti.SelfAdjointMatrix.measurePreserving_lowerGram` gives the corresponding substitution
+  for the invariant measure with density `TauCeti.SelfAdjointMatrix.chartWeight` on the chart.
 
 ## References
 
@@ -71,5 +73,51 @@ theorem lintegral_posCone_eq_lowerChart [MeasurableSpace 𝕜] [BorelSpace 𝕜]
     (fun A _ ↦ (hasFDerivAt_lowerGram A).hasFDerivWithinAt) (bijOn_lowerGram 𝕜 m).injOn]
   refine setLIntegral_congr_fun hmeas fun A hA ↦ ?_
   simp only [det_lowerGramPolar, abs_of_pos (lowerJacobian_pos hA)]
+
+/-- Density in triangular coordinates for the invariant measure on the cone.
+It combines the triangular Jacobian with the determinant weight of `invMeasure`. -/
+def chartWeight (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ≥0∞ :=
+  ENNReal.ofReal (lowerJacobian A) *
+    ENNReal.ofReal (RCLike.re (lowerGram A : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m))
+
+/-- The two factors of the invariant density in triangular coordinates. -/
+theorem chartWeight_def (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    chartWeight A = ENNReal.ofReal (lowerJacobian A) *
+      ENNReal.ofReal (RCLike.re (lowerGram A : Matrix (Fin m) (Fin m) 𝕜).det ^
+        (-dimDivRank 𝕜 m)) := (rfl)
+
+/-- The triangular density is finite everywhere. -/
+@[simp] theorem chartWeight_lt_top (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+    chartWeight A < ⊤ :=
+  ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top
+
+variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+
+/-- For fixed complex exponents, the generalized power is Borel measurable on the
+whole self-adjoint space. -/
+@[fun_prop] theorem measurable_vectorPower (s : Fin m → ℂ) :
+    Measurable (vectorPower (𝕜 := 𝕜) s) := by
+  change Measurable fun X ↦ vectorPower s X
+  simp only [vectorPower_def, leadingMinor_def, Matrix.leadingBlock_eq_submatrix]
+  fun_prop
+
+/-- The invariant density in triangular coordinates is measurable. -/
+@[fun_prop] theorem measurable_chartWeight :
+    Measurable (chartWeight (𝕜 := 𝕜) (m := m)) := by
+  unfold chartWeight
+  fun_prop
+
+/-- On the positive-diagonal chart, `lowerGram` pushes coordinate volume weighted by
+`chartWeight` forward to the invariant measure on the positive definite cone. -/
+theorem measurePreserving_lowerGram :
+    MeasurePreserving lowerGram
+      (((coordVolume 𝕜 m).restrict (lowerChart 𝕜 m)).withDensity chartWeight) (invMeasure 𝕜 m) := by
+  have hg : Measurable (lowerGram (𝕜 := 𝕜) (m := m)) :=
+    continuous_lowerGram.measurable
+  refine ⟨hg, Measure.ext_of_lintegral _ fun f hf ↦ ?_⟩
+  rw [lintegral_map hf hg, lintegral_withDensity_eq_lintegral_mul _
+    (g := fun A ↦ f (lowerGram A)) measurable_chartWeight (hf.comp hg),
+    lintegral_invMeasure, lintegral_posCone_eq_lowerChart]
+  simp only [Pi.mul_apply, chartWeight, mul_assoc]
 
 end TauCeti.SelfAdjointMatrix

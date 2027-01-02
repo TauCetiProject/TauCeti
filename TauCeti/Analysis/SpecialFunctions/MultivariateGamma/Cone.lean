@@ -1,0 +1,201 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SpecialFunctions.MultivariateGamma.Basic
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Coordinates
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Triangular
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Mellin
+import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+
+/-!
+# The gamma integral on the positive definite cone
+
+For a real symmetric or complex Hermitian matrix, integrate the generalized power
+`vectorPower s` times the exponential of the negative trace against `invMeasure`.
+Write `d` for the real dimension of the field and index the exponents from zero.
+The integral converges absolutely exactly when `Re (s i) > d i / 2` for every `i`.
+Its value there is `π ^ (d m (m - 1) / 4) ∏ᵢ Γ(s i - d i / 2)`, with product Lebesgue
+measure on the independent entries. This extends the method of
+`TauCeti.integral_lowerTriangle_det_rpow_mul_exp_neg_trace` to vector exponents, using
+`TauCeti.integral_cpow_mul_cexp_neg_mul_sq_Ioi` for the diagonal factors.
+
+## References
+
+* J. Faraut and A. Korányi, *Analysis on Symmetric Cones*, Theorem VII.1.1, p. 123
+  (with trace-form volume).
+* S. G. Gindikin, *Analysis in homogeneous domains*, Theorem 2.1, p. 22.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Module Set
+open scoped ENNReal Real TauCeti.SelfAdjointMatrix
+
+namespace TauCeti.SelfAdjointMatrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
+
+private def diagKernel (z : ℂ) : ℝ → ℂ := fun t ↦
+  2 * ((t : ℂ) ^ (2 * z - 1) * Complex.exp (-(t : ℂ) ^ 2))
+
+private def diagFactor (z : ℂ) : ℝ → ℂ := (Ioi (0 : ℝ)).indicator (diagKernel z)
+
+private theorem integral_diagFactor {z : ℂ} (hz : 0 < z.re) :
+    ∫ t, diagFactor z t = Complex.Gamma z := by
+  have h := integral_cpow_mul_cexp_neg_mul_sq_Ioi (b := 1) (by simp)
+    (s := 2 * z) (by simpa [two_mul] using add_pos hz hz)
+  simp only [neg_one_mul, mul_div_cancel_left₀ _ (two_ne_zero : (2 : ℂ) ≠ 0),
+    Complex.one_cpow, one_mul] at h
+  unfold diagFactor diagKernel
+  rw [integral_indicator measurableSet_Ioi, integral_const_mul, h]
+  ring
+
+private theorem re_pos_of_integrable_diagFactor {z : ℂ}
+    (h : Integrable (diagFactor z)) : 0 < z.re := by
+  unfold diagFactor diagKernel at h
+  rw [integrable_indicator_iff measurableSet_Ioi, IntegrableOn,
+    integrable_const_mul_iff (isUnit_iff_ne_zero.mpr two_ne_zero)] at h
+  have h' := (integrableOn_cpow_mul_cexp_neg_mul_sq_Ioi_iff (b := 1) (s := 2 * z)).mp
+    (by simpa [IntegrableOn] using h)
+  simpa using h'.1
+
+private theorem diagKernel_eq (i : Fin m) (z : ℂ) {t : ℝ} (ht : 0 < t) :
+    diagKernel (z - ↑((finrank ℝ 𝕜 : ℝ) / 2 * i.val)) t =
+      2 * (t : ℂ) ^ (1 + finrank ℝ 𝕜 * (m - 1 - i.val)) *
+        Complex.exp (2 * (z + ↑(-dimDivRank 𝕜 m)) * Real.log t) * Real.exp (-t ^ 2) := by
+  have ht' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
+  have hi : ((m - 1 - i.val : ℕ) : ℂ) = (m : ℂ) - 1 - i.val := by
+    have := i.isLt
+    rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_one]
+  have hpow : (t : ℂ) ^ (2 * (z - ↑((finrank ℝ 𝕜 : ℝ) / 2 * i.val)) - 1) =
+      (t : ℂ) ^ (1 + finrank ℝ 𝕜 * (m - 1 - i.val) : ℕ) *
+        Complex.exp (2 * (z + ↑(-dimDivRank 𝕜 m)) * Real.log t) := by
+    rw [← Complex.cpow_natCast]
+    simp only [Complex.cpow_def_of_ne_zero ht', ← Complex.ofReal_log ht.le, ← Complex.exp_add,
+      dimDivRank_def]
+    push_cast
+    rw [hi]
+    congr 1
+    ring
+  rw [diagKernel, hpow, Complex.ofReal_exp]
+  push_cast
+  ring
+
+private def gammaPullback (s : Fin m → ℂ) :=
+  (lowerChart 𝕜 m).indicator fun A ↦
+    (chartWeight A).toReal • ((etr (lowerGram A) : ℂ) * vectorPower s (lowerGram A))
+
+private theorem gammaPullback_eq (s : Fin m → ℂ) (x : SelfAdjointCoordinates m 𝕜) :
+    gammaPullback s (selfAdjointCoordinates.symm x) =
+      (∏ i, diagFactor (s i - ↑((finrank ℝ 𝕜 : ℝ) / 2 * i.val)) (x.1 i)) *
+        ↑(Real.exp (-(∑ ij, ‖x.2 ij‖ ^ 2))) := by
+  let p (i : Fin m) (y : SelfAdjointCoordinates m 𝕜) := y.1 i
+  let g (i : Fin m) := diagKernel (s i - ↑((finrank ℝ 𝕜 : ℝ) / 2 * i.val)) ∘ p i
+  have hmem : (⋂ i ∈ Finset.univ, p i ⁻¹' Ioi 0) =
+      selfAdjointCoordinates.symm ⁻¹' lowerChart 𝕜 m := by
+    ext y
+    simp [p, mem_lowerChart]
+  have hprod := prod_indicator_apply Finset.univ (fun i ↦ p i ⁻¹' Ioi 0) g x
+  simp only [g, indicator_comp_right, hmem] at hprod
+  simp only [diagFactor]
+  rw [gammaPullback, ← indicator_comp_right selfAdjointCoordinates.symm, hprod,
+    ← indicator_mul_left _ _ (fun y : SelfAdjointCoordinates m 𝕜 ↦
+      (Real.exp (-(∑ ij, ‖y.2 ij‖ ^ 2)) : ℂ))]
+  refine congrFun (indicator_congr ?_) x
+  intro y hy
+  have ha : selfAdjointCoordinates.symm y ∈ lowerChart 𝕜 m := hy
+  have hd := fun i ↦ ((mem_lowerChart.mp ha) i).ne'
+  have hdet : 0 < RCLike.re
+      (lowerGram (selfAdjointCoordinates.symm y) : Matrix (Fin m) (Fin m) 𝕜).det := by
+    rw [← leadingMinor_last]
+    exact leadingMinor_pos (posDef_lowerGram hd) _
+  have hx : ∀ i, 0 < y.1 i := by simpa [mem_lowerChart] using ha
+  have htrace : etr (lowerGram (selfAdjointCoordinates.symm y)) =
+      Real.exp (-(∑ ij, ‖y.2 ij‖ ^ 2)) * ∏ i, Real.exp (-(y.1 i) ^ 2) := by
+    rw [etr_def, re_trace_lowerGram_selfAdjointCoordinates_symm, neg_add_rev, Real.exp_add,
+      ← Real.exp_sum, Finset.sum_neg_distrib]
+  have hjac : (ENNReal.ofReal (lowerJacobian (selfAdjointCoordinates.symm y))).toReal =
+      2 ^ m * ∏ i, y.1 i ^ (1 + finrank ℝ 𝕜 * (m - 1 - i.val)) := by
+    rw [ENNReal.toReal_ofReal (lowerJacobian_pos ha).le]
+    simp [lowerJacobian_def]
+  simp only [Function.comp_apply, chartWeight_def, ENNReal.toReal_mul,
+    mul_smul, ← mul_smul_comm, htrace, hjac, Finset.prod_apply, p]
+  simp only [ENNReal.toReal_ofReal (Real.rpow_nonneg hdet.le _), Complex.real_smul]
+  rw [det_rpow_mul_vectorPower hdet, vectorPower_lowerGram hd,
+    Finset.prod_congr rfl (fun i _ ↦ diagKernel_eq (𝕜 := 𝕜) i (s i) (hx i))]
+  simp only [coe_selfAdjointCoordinates_symm_apply_diag, RCLike.ofReal_re,
+    Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_ofNat, Complex.ofReal_prod,
+    Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  ring
+
+variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+
+/-- **The gamma integral of the cone** for complex vector exponents, in the normalization
+where the independent entries carry product Lebesgue measure. The shift at index `i`
+is `i / 2` over the reals and `i` over the complex numbers, starting at index zero. -/
+theorem integral_vectorPower {s : Fin m → ℂ}
+    (hs : ∀ i, (finrank ℝ 𝕜 : ℝ) / 2 * i.val < (s i).re) :
+    ∫ X, (etr X : ℂ) * vectorPower s X ∂invMeasure 𝕜 m = coneGammaVec 𝕜 m s := by
+  have hpull : ∫ X, (etr X : ℂ) * vectorPower s X ∂invMeasure 𝕜 m =
+      ∫ A, gammaPullback s A ∂coordVolume 𝕜 m := by
+    have hg := measurePreserving_lowerGram (𝕜 := 𝕜) (m := m)
+    rw [← hg.map_eq, integral_map hg.measurable.aemeasurable,
+      integral_withDensity_eq_integral_toReal_smul measurable_chartWeight
+        (ae_of_all _ chartWeight_lt_top)]
+    · exact (integral_indicator (isOpen_lowerChart 𝕜 m).measurableSet).symm
+    · apply Measurable.aestronglyMeasurable
+      fun_prop
+  have he : MeasurableEmbedding (selfAdjointCoordinates (n := m) (𝕜 := 𝕜)).symm :=
+    selfAdjointCoordinates.symm.toHomeomorph.measurableEmbedding
+  rw [hpull, ← measurePreserving_selfAdjointCoordinates_symm.integral_comp he]
+  simp_rw [gammaPullback_eq]
+  let z (i : Fin m) := s i - ↑((finrank ℝ 𝕜 : ℝ) / 2 * i.val)
+  have hz (i : Fin m) : 0 < (z i).re := by simpa [z] using sub_pos.mpr (hs i)
+  have hg := integral_gaussian_finStrictUpper (m := m) (𝕜 := 𝕜) zero_le_one
+  simp only [neg_one_mul, div_one] at hg
+  rw [Measure.volume_eq_prod, integral_prod_mul
+    (fun y : Fin m → ℝ ↦ ∏ i, diagFactor (z i) (y i))
+    (fun y : FinStrictUpper m → 𝕜 ↦ (Real.exp (-(∑ ij, ‖y ij‖ ^ 2)) : ℂ)),
+    integral_fintype_prod_volume_eq_prod (fun i ↦ diagFactor (z i)),
+    integral_complex_ofReal, hg, coneGammaVec_def, mul_comm]
+  simp_rw [integral_diagFactor (hz _), z]
+
+/-- **Sharp absolute convergence of the gamma integral.** Each shifted exponent must
+have strictly positive real part. Even one equality at the boundary gives divergence. -/
+theorem integrable_vectorPower_iff (s : Fin m → ℂ) :
+    Integrable (fun X ↦ (etr X : ℂ) * vectorPower s X) (invMeasure 𝕜 m) ↔
+      ∀ i, (finrank ℝ 𝕜 : ℝ) / 2 * i.val < (s i).re := by
+  refine ⟨fun h ↦ ?_, fun hs ↦ Integrable.of_integral_ne_zero ?_⟩
+  · have hp := measurePreserving_lowerGram.integrable_comp_of_integrable h
+    rw [integrable_withDensity_iff_integrable_smul' measurable_chartWeight
+      (ae_of_all _ chartWeight_lt_top)] at hp
+    have hpull : Integrable (gammaPullback s) (coordVolume 𝕜 m) :=
+      (integrable_indicator_iff (isOpen_lowerChart 𝕜 m).measurableSet).mpr hp
+    have hprod := measurePreserving_selfAdjointCoordinates_symm.integrable_comp_of_integrable hpull
+    simp only [Measure.volume_eq_prod, Function.comp_def, gammaPullback_eq] at hprod
+    let z (i : Fin m) := s i - ↑((finrank ℝ 𝕜 : ℝ) / 2 * i.val)
+    have hd : Integrable (fun y : Fin m → ℝ ↦ ∏ i, diagFactor (z i) (y i)) :=
+      integrable_left_of_mul_prod_of_ae_ne_zero
+        (g := fun y : FinStrictUpper m → 𝕜 ↦ (Real.exp (-(∑ ij, ‖y ij‖ ^ 2)) : ℂ))
+        hprod (ae_of_all _ fun _ ↦ Complex.ofReal_ne_zero.mpr (Real.exp_pos _).ne')
+    intro i
+    have hi : Integrable (diagFactor (z i)) := by
+      refine hd.of_fintype_prod_dep (f := fun j ↦ diagFactor (z j)) i fun j _ ↦ ?_
+      have hpos : ∃ᵐ t : ℝ, t ∈ Ioi 0 := frequently_ae_mem_iff.mpr (by simp)
+      refine hpos.mono fun t ht ↦ ?_
+      rw [diagFactor, indicator_of_mem ht, diagKernel]
+      exact mul_ne_zero two_ne_zero (mul_ne_zero
+        (Complex.cpow_ne_zero_iff.mpr (.inl (Complex.ofReal_ne_zero.mpr (mem_Ioi.mp ht).ne')))
+        (Complex.exp_ne_zero _))
+    simpa [z] using re_pos_of_integrable_diagFactor hi
+  · rw [integral_vectorPower hs]
+    exact coneGammaVec_ne_zero hs
+
+end TauCeti.SelfAdjointMatrix
