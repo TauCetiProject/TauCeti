@@ -167,22 +167,18 @@ theorem mirabolicEisensteinContinuation_inverseTranspose (hΦ : Φ ∈ adelePiSc
     Complex.ofReal_ne_zero.2 (coe_ideleNorm_pos _).ne'
   have hχ : (η * normPow K (Fintype.card ι * s))⁻¹ * normPow K (Fintype.card ι) =
       η⁻¹ * normPow K (Fintype.card ι * (1 - s)) := by
-    rw [mul_inv η, ← normPow_neg, mul_assoc η⁻¹, ← normPow_add]
-    congr 2
-    ring
-  have hF : adelePiFourier K ι (fun x ↦ Φ (x ᵥ* (g : Matrix ι ι 𝔸[K]))) = fun y ↦
-      (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ)⁻¹ * adelePiFourier K ι Φ
-        (y ᵥ* (GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])) := by
-    ext y
-    rw [adelePiFourier_comp_vecMul_eq_inverseTranspose, Complex.real_smul, Complex.ofReal_inv]
-  rw [mirabolicEisensteinContinuation_def ν η, ← adelePiThetaMellin_adelePiFourier ν
-    (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ), hF,
-    adelePiThetaMellin_const_mul ν _ fun y ↦ adelePiFourier K ι Φ
-      (y ᵥ* (GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])), hχ,
-    mirabolicEisensteinContinuation_def, GeneralLinearGroup.ideleNorm_det_inverseTranspose_cpow,
-    ← mul_assoc]
-  congr 1
-  rw [neg_sub, Complex.cpow_sub _ _ hd, Complex.cpow_one, div_eq_mul_inv]
+    rw [mul_normPow_inv_mul_normPow, mul_one_sub]
+  -- the functional equation of the Mellin transform, with the Fourier transform taken out of `g`
+  have hF := adelePiThetaMellin_adelePiFourier ν (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ)
+    (η * normPow K (Fintype.card ι * s))
+  rw [hχ, adelePiFourier_comp_vecMul_eq_const_mul, adelePiThetaMellin_const_mul ν _ fun y ↦
+    adelePiFourier K ι Φ (y ᵥ* (GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K]))] at hF
+  have hdet : (((ideleNorm (GeneralLinearGroup.det (GeneralLinearGroup.inverseTranspose g)) :
+      ℝ≥0) : ℝ) : ℂ) ^ (1 - s) = (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ) ^ s *
+        (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ)⁻¹ := by
+    rw [GeneralLinearGroup.ideleNorm_det_inverseTranspose_cpow, neg_sub, Complex.cpow_sub _ _ hd,
+      Complex.cpow_one, div_eq_mul_inv]
+  simp only [mirabolicEisensteinContinuation_def, ← hF, hdet, mul_assoc]
 
 end Algebra
 
@@ -317,20 +313,12 @@ theorem tendsto_sub_mul_mirabolicEisensteinContinuation_neg_div (w : ℂ)
   have hd := (differentiable_ideleNorm_cpow (GeneralLinearGroup.det g)).continuous
   set a := (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ)
   set n : ℂ := (Fintype.card ι : ℂ)
-  have h0 : w + n * (-w / n) = 0 := by field_simp; ring
-  have hn' : HasDerivAt (fun s ↦ w + n * s) n (-w / n) := by
-    simpa using ((hasDerivAt_id (-w / n)).const_mul n).const_add w
   rw [← neg_div]
-  -- `E` is the sum of the entire function `E - (P₁ - P₀)`, of the polar term `P₁`, which is regular
-  -- at `-w / n`, and of `-P₀`
-  refine (Contour.tendsto_sub_mul_add_div_of_hasDerivAt (H := fun s ↦
-      (mirabolicEisensteinContinuation ν (normPow K w) Φ s g -
-        (ν.ideleClassNormOneVolume * a ^ (s - 1) * adelePiFourier K ι Φ 0 / (w + n * s - n) -
-          ν.ideleClassNormOneVolume * a ^ s * Φ 0 / (w + n * s))) +
-      ν.ideleClassNormOneVolume * a ^ (s - 1) * adelePiFourier K ι Φ 0 / (w + n * s - n))
-    (g := fun s ↦ -(ν.ideleClassNormOneVolume * a ^ s * Φ 0)) (hE.continuousAt.add ?_)
-    (by fun_prop) hn' h0 hn).congr fun s ↦ by ring
-  exact ContinuousAt.div (by fun_prop) (by fun_prop) (by simpa [h0] using hn)
+  -- `E` is the sum of the entire function `E - (P₁ - P₀)` and of the polar terms `-P₀` and `P₁`
+  refine (Contour.tendsto_sub_mul_add_div_add_div (c := w) hE.continuousAt
+    (p := fun s ↦ -(ν.ideleClassNormOneVolume * a ^ s * Φ 0))
+    (q := fun s ↦ ν.ideleClassNormOneVolume * a ^ (s - 1) * adelePiFourier K ι Φ 0)
+    (by fun_prop) (by fun_prop) (neg_ne_zero.2 hn) (by field_simp; ring)).congr fun s ↦ by ring
 
 /-- **The residue at `s = 1 - w / n`** of the mirabolic Eisenstein series for `η = ‖·‖ ^ w`, with
 `n = #ι` and `κ = ν.ideleClassNormOneVolume`, is `κ |det g| ^ (-w / n) 𝓕 Φ (0) / n`. For `η = 1` the

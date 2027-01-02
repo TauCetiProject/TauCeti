@@ -89,6 +89,7 @@ transform `mixedPiFourier` of `(ℝ^{r₁} × ℂ^{r₂})^ι` for the trace pair
   `TauCeti.GlobalNumberFields.adelePiFourier_adelePiTensor_prod`: the transform acts factorwise.
 * `TauCeti.GlobalNumberFields.adelePiFourier_comp_vecMul`,
   `TauCeti.GlobalNumberFields.adelePiFourier_comp_vecMul_eq_inverseTranspose`,
+  `TauCeti.GlobalNumberFields.adelePiFourier_comp_vecMul_eq_const_mul`,
   `TauCeti.GlobalNumberFields.adelePiFourier_comp_smul`: the transforms of `x ↦ f (x g)` for
   `g ∈ GL_ι(𝔸_K)` and of `x ↦ f (a x)` for an idele `a`.
 * `TauCeti.GlobalNumberFields.adelePiFourier_mem_adelePiSchwartzBruhat`,
@@ -578,6 +579,16 @@ theorem adelePiFourier_comp_vecMul_eq_inverseTranspose [DecidableEq ι] (g : GL 
         (y ᵥ* (Matrix.GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])) := by
   rw [adelePiFourier_comp_vecMul, Matrix.GeneralLinearGroup.coe_inverseTranspose,
     Matrix.vecMul_transpose]
+
+/-- `adelePiFourier_comp_vecMul_eq_inverseTranspose` as an identity of functions, with the factor
+`|det g|⁻¹` read in `ℂ`. -/
+theorem adelePiFourier_comp_vecMul_eq_const_mul [DecidableEq ι] (g : GL ι 𝔸[K])
+    (f : (ι → 𝔸[K]) → ℂ) :
+    adelePiFourier K ι (fun x ↦ f (x ᵥ* (g : Matrix ι ι 𝔸[K]))) = fun y ↦
+      (((ideleNorm (Matrix.GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ)⁻¹ * adelePiFourier K ι f
+        (y ᵥ* (Matrix.GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])) := by
+  ext y
+  rw [adelePiFourier_comp_vecMul_eq_inverseTranspose, Complex.real_smul, Complex.ofReal_inv]
 
 /-- **The Fourier transform of a dilation by an idele** on `𝔸_K^ι`:
 `𝓕 (f (a ·)) (y) = |a| ^ (-#ι) • 𝓕 f (a⁻¹ y)`, where `|a|` is the idele norm. No integrability

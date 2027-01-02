@@ -43,6 +43,8 @@ particular those coming from ray class characters, have shift `0`.
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.normPow_injective`: the exponent of `‖·‖ ^ s` is
   unique.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.mul_normPow_inv_mul_normPow`:
+  `(χ ‖·‖ ^ s)⁻¹ ‖·‖ ^ t = χ⁻¹ ‖·‖ ^ (t - s)`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.norm_apply_eq_rpow_shift`: `|χ(c)| = ‖c‖ ^ σ`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.shift_eq_of_norm_apply_eq_rpow`: the shift is the
   only real exponent with this property.
@@ -121,6 +123,12 @@ theorem normPow_add (s t : ℂ) : normPow K (s + t) = normPow K s * normPow K t 
 /-- The norm character with the negated exponent is the inverse character. -/
 theorem normPow_neg (s : ℂ) : normPow K (-s) = (normPow K s)⁻¹ :=
   eq_inv_of_mul_eq_one_left <| by rw [← normPow_add, neg_add_cancel, normPow_zero]
+
+/-- Inverting `χ ‖·‖ ^ s` and multiplying by `‖·‖ ^ t` gives `χ⁻¹ ‖·‖ ^ (t - s)`. This is the
+change of characters in functional equations. -/
+theorem mul_normPow_inv_mul_normPow (χ : HeckeCharacter K) (s t : ℂ) :
+    (χ * normPow K s)⁻¹ * normPow K t = χ⁻¹ * normPow K (t - s) := by
+  rw [mul_inv χ, ← normPow_neg, mul_assoc χ⁻¹, ← normPow_add, neg_add_eq_sub]
 
 /-- The exponent of a complex power of the idele class norm is unique. -/
 theorem normPow_injective : Function.Injective (normPow K) := fun s t h ↦ by

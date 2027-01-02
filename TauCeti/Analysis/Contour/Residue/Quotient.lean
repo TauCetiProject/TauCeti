@@ -46,6 +46,8 @@ that `TauCeti.Contour.hasCauchyPV_half_residue_of_simple_pole` and
   at a simple zero `z₀` of `h`.
 * `TauCeti.Contour.tendsto_sub_mul_add_div_of_hasDerivAt` — the limit behind it: if `H` and `g` are
   continuous at `z₀`, then `(z − z₀) · (H z + g z / h z) → g z₀ / h' z₀`.
+* `TauCeti.Contour.tendsto_sub_mul_add_div_add_div` — the case of two fractions with linear
+  denominators which differ by a nonzero constant.
 * `TauCeti.Contour.residue_inv_of_zero_deriv_ne_zero` — the numerator-free case
   `residue (fun z => (h z)⁻¹) z₀ = (deriv h z₀)⁻¹`.
 * `TauCeti.Contour.meromorphicOrderAt_div_of_zero_deriv_ne_zero` — a simple zero of the denominator
@@ -106,6 +108,25 @@ theorem tendsto_sub_mul_add_div_of_hasDerivAt {H : ℂ → ℂ} {c : ℂ} (hH : 
     ((hg.tendsto.mono_left nhdsWithin_le_nhds).mul (tendsto_sub_div_of_hasDerivAt hd hh0 hc))
   rw [sub_self, zero_mul, zero_add, ← div_eq_mul_inv] at hlim
   exact hlim.congr fun z => by ring
+
+/-- **The residue limit for two polar terms with linear denominators.** Let `A`, `p` and `q` be
+continuous at a zero `z₀` of `c + n z`, and let `m ≠ 0`. Then
+`(z − z₀) · (A z + p z / (c + n z) + q z / (c + n z + m))` tends to `p z₀ / n`. For `n = 0` both
+sides are `0`. -/
+theorem tendsto_sub_mul_add_div_add_div {A p q : ℂ → ℂ} {c n m : ℂ} (hA : ContinuousAt A z₀)
+    (hp : ContinuousAt p z₀) (hq : ContinuousAt q z₀) (hm : m ≠ 0)
+    (h0 : c + n * z₀ = 0) :
+    Tendsto (fun z => (z - z₀) * (A z + p z / (c + n * z) + q z / (c + n * z + m))) (𝓝[≠] z₀)
+      (𝓝 (p z₀ / n)) := by
+  have hd : HasDerivAt (fun z => c + n * z) n z₀ := by
+    simpa using ((hasDerivAt_id z₀).const_mul n).const_add c
+  have hH : ContinuousAt (fun z => A z + q z / (c + n * z + m)) z₀ :=
+    hA.add (hq.div (by fun_prop) (by simpa [h0] using hm))
+  rcases eq_or_ne n 0 with rfl | hn
+  · obtain rfl : c = 0 := by simpa using h0
+    have hlim : ContinuousAt (fun z => (z - z₀) * (A z + q z / m)) z₀ := by fun_prop
+    simpa using hlim.tendsto.mono_left nhdsWithin_le_nhds
+  · exact (tendsto_sub_mul_add_div_of_hasDerivAt hH hp hd h0 hn).congr fun z => by ring
 
 /-- **The residue of a quotient at a simple zero of the denominator.** If `g` and `h` are analytic
 at `z₀` with `h z₀ = 0` and `deriv h z₀ ≠ 0`, then

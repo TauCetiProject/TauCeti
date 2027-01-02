@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Meromorphic.OrderFiltration
 public import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Meromorphic.Basic
+import TauCeti.Analysis.Meromorphic.Order
 
 /-!
 # Residues on meromorphic germs
@@ -33,21 +34,9 @@ variable {f : ℂ → ℂ} {a : ℂ}
 removability. -/
 theorem residue_eq_zero_iff_of_neg_one_le (hf : MeromorphicAt f a)
     (hbound : -1 ≤ meromorphicOrderAt f a) : residue f a = 0 ↔ 0 ≤ meromorphicOrderAt f a := by
-  constructor
-  · intro hr
-    have hlim := tendsto_sub_mul_nhds_residue hf hbound
-    rw [hr] at hlim
-    have hid : MeromorphicAt (fun z : ℂ ↦ z - a) a :=
-      (MeromorphicAt.id a).sub (.const a a)
-    have hpos := (tendsto_zero_iff_meromorphicOrderAt_pos (hid.mul hf)).mp hlim
-    rw [meromorphicOrderAt_mul hid hf, meromorphicOrderAt_id_sub_const] at hpos
-    cases ho : meromorphicOrderAt f a with
-    | top => exact le_top
-    | coe j =>
-      rw [ho] at hpos
-      have hj : 0 < 1 + j := by exact_mod_cast hpos
-      exact_mod_cast (by omega : 0 ≤ j)
-  · exact residue_eq_zero_of_meromorphicOrderAt_nonneg hf
+  have hlim := tendsto_sub_mul_nhds_residue hf hbound
+  simp only [← smul_eq_mul] at hlim
+  rw [← not_lt, hf.meromorphicOrderAt_lt_zero_iff_of_tendsto_sub_smul hlim, not_ne_iff]
 
 /-- A function with at most a simple pole has a pole exactly when its residue is nonzero. -/
 theorem meromorphicOrderAt_lt_zero_iff_residue_ne_zero (hf : MeromorphicAt f a)

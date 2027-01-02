@@ -25,7 +25,7 @@ For `f ∈ S(𝔸^ι)` and every real `α > #ι` there is `C` with
 `∑_{ξ ≠ 0} |f (a ξ)| ≤ C |a| ^ (-α)` for all ideles `a`
 (`exists_forall_tsum_norm_comp_smul_algebraMap_le`): modulo `K^×` an idele is `2_∞ ^ k e` with `e`
 in a compact set, for which the sum is bounded by
-`exists_summable_forall_norm_comp_linearEquiv_twoInf_zpow_smul_le`. So `θ_f` decays faster than
+`exists_summable_forall_norm_le_of_eq_twoInf_zpow_smul`. So `θ_f` decays faster than
 every power of `|a|` as `|a| → ∞` and grows at most like `|a| ^ (-#ι - ε)` as `|a| → 0`. It follows
 that the Mellin integral of `θ_f` against a quasi-character of absolute value `|a| ^ σ` converges
 absolutely for `σ > #ι` (`integrable_mul_adelePiTheta`).
@@ -39,7 +39,9 @@ absolutely for `σ > #ι` (`integrable_mul_adelePiTheta`).
 * `TauCeti.GlobalNumberFields.adelePiTheta_comp_smul`,
   `TauCeti.GlobalNumberFields.adelePiTheta_comp_vecMul_map`: scaling `f` by an idele translates
   `θ_f`, and `θ_f` is unchanged when `f` is composed with an element of `GL_ι(K)`.
-* `TauCeti.GlobalNumberFields.exists_forall_tsum_norm_comp_smul_algebraMap_le`: the bound above.
+* `TauCeti.GlobalNumberFields.exists_forall_tsum_norm_comp_smul_algebraMap_le`: the bound above, and
+  `TauCeti.GlobalNumberFields.exists_forall_tsum_norm_comp_smul_algebraMap_vecMul_le`: the same for
+  `∑_{ξ ≠ 0} |f (a ξ g)|`, uniformly in the `g ∈ GL_ι(𝔸)` with `g⁻¹` in a compact set of matrices.
 * `TauCeti.GlobalNumberFields.adelePiTheta_add`: `θ_{f + g} = θ_f + θ_g` for `f, g ∈ S(𝔸^ι)`.
 * `TauCeti.GlobalNumberFields.continuous_adelePiTheta`: `θ_f` is continuous for `f ∈ S(𝔸^ι)`.
 * `TauCeti.GlobalNumberFields.tsum_comp_smul_algebraMap`: dilated Poisson summation on `𝔸^ι`.
@@ -210,42 +212,51 @@ private theorem two_zpow_rpow_neg_eq (k : ℤ) (e : IdeleGroup (𝓞 K) K) (γ :
 
 variable [Fintype ι]
 
-/-- **Growth of theta series.** For `f ∈ S(𝔸^ι)` and a real `α > #ι` there is `C` such that for
-every idele `a` the series `∑_{ξ ∈ K^ι ∖ {0}} |f (a ξ)|` converges and is at most
-`C |a| ^ (-α)`. -/
-theorem exists_forall_tsum_norm_comp_smul_algebraMap_le {f : (ι → 𝔸[K]) → ℂ}
-    (hf : f ∈ adelePiSchwartzBruhat K ι) {α : ℝ} (hα : Fintype.card ι < α) :
-    ∃ C : ℝ, ∀ a : IdeleGroup (𝓞 K) K,
-      Summable (fun ξ : {ξ : ι → K // ξ ≠ 0} ↦ ‖f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))‖) ∧
-      ∑' ξ : {ξ : ι → K // ξ ≠ 0}, ‖f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))‖ ≤
-        C * ((ideleNorm a : ℝ≥0) : ℝ) ^ (-α) := by
+/-- **Growth of theta series, uniformly in the lattice.** Let `f ∈ S(𝔸^ι)`, let `α > #ι` be real and
+let `C` be a compact set of matrices over `𝔸`. There is `B` such that for every `g ∈ GL_ι(𝔸)` with
+`g⁻¹ ∈ C` and every idele `a` the series `∑_{ξ ∈ K^ι ∖ {0}} |f (a ξ g)|` converges and is at most
+`B |a| ^ (-α)`. The matrices `g` themselves need not lie in a compact subset of `GL_ι(𝔸)`. -/
+theorem exists_forall_tsum_norm_comp_smul_algebraMap_vecMul_le [DecidableEq ι]
+    {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι) {α : ℝ} (hα : Fintype.card ι < α)
+    {C : Set (Matrix ι ι 𝔸[K])} (hC : IsCompact C) :
+    ∃ B : ℝ, ∀ g : GL ι 𝔸[K], (↑g⁻¹ : Matrix ι ι 𝔸[K]) ∈ C → ∀ a : IdeleGroup (𝓞 K) K,
+      Summable (fun ξ : {ξ : ι → K // ξ ≠ 0} ↦
+        ‖f ((a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i)) ᵥ* (g : Matrix ι ι 𝔸[K]))‖) ∧
+      ∑' ξ : {ξ : ι → K // ξ ≠ 0},
+          ‖f ((a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i)) ᵥ* (g : Matrix ι ι 𝔸[K]))‖ ≤
+        B * ((ideleNorm a : ℝ≥0) : ℝ) ^ (-α) := by
   have hd : (0 : ℝ) < finrank ℚ K := Nat.cast_pos.2 finrank_pos
   obtain ⟨E, hE, hEa⟩ := exists_isCompact_forall_exists_twoInf_zpow_mul_eq (K := K)
-  obtain ⟨u, hu, hu0, hfu⟩ := exists_summable_forall_norm_comp_linearEquiv_twoInf_zpow_smul_le
-    (fun e : IdeleGroup (𝓞 K) K ↦ LinearEquiv.smulOfUnit e)
-    LinearEquiv.continuous_smulOfUnit_symm_apply hf hE (r := finrank ℚ K * α) (by
+  -- `z = 2_∞ ^ k e γ ξ g` is the solution of `e⁻¹ (z g⁻¹) = 2_∞ ^ k (γ ξ)`
+  obtain ⟨u, hu, hu0, hfu⟩ := exists_summable_forall_norm_le_of_eq_twoInf_zpow_smul
+    (fun p : IdeleGroup (𝓞 K) K × Matrix ι ι 𝔸[K] ↦ ((p.1⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) • p.2.vecMulLinear)
+    (fun y ↦ (Units.continuous_val.comp continuous_fst.inv).smul
+      (continuous_const.matrix_vecMul continuous_snd)) hf (hE.prod hC) (r := finrank ℚ K * α) (by
       push_cast
       gcongr)
   obtain ⟨B, hB⟩ := hE.exists_bound_of_continuousOn
     (f := fun e ↦ ((ideleNorm e : ℝ≥0) : ℝ) ^ α)
     (continuous_coe_ideleNorm.rpow_const fun e ↦ .inl (coe_ideleNorm_pos e).ne').continuousOn
-  refine ⟨B * ∑' ξ, u ξ, fun a ↦ ?_⟩
+  refine ⟨B * ∑' ξ, u ξ, fun g hg a ↦ ?_⟩
   obtain ⟨k, e, γ, he, rfl⟩ := hEa a
   set a := twoInf K ^ k * e * IdeleGroup.unitEmbedding (𝓞 K) K γ
   have hnorm := two_zpow_rpow_neg_eq k e γ α
   let ε : {ξ : ι → K // ξ ≠ 0} → ι → K := fun ξ ↦ γ • ξ.val
   have hε : Function.Injective ε := (MulAction.injective γ).comp Subtype.val_injective
-  have hle (ξ : {ξ : ι → K // ξ ≠ 0}) : ‖f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))‖ ≤
-      B * ((ideleNorm a : ℝ≥0) : ℝ) ^ (-α) * u (ε ξ) := by
-    have h := hfu (ε ξ) ((smul_ne_zero_iff_ne γ).2 ξ.property) e he k
+  have hle (ξ : {ξ : ι → K // ξ ≠ 0}) :
+      ‖f ((a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i)) ᵥ* (g : Matrix ι ι 𝔸[K]))‖ ≤
+        B * ((ideleNorm a : ℝ≥0) : ℝ) ^ (-α) * u (ε ξ) := by
+    have h := hfu (ε ξ) ((smul_ne_zero_iff_ne γ).2 ξ.property) (e, ↑g⁻¹) ⟨he, hg⟩ k
+      ((a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i)) ᵥ* (g : Matrix ι ι 𝔸[K])) (by
+        have ha : e⁻¹ * a = twoInf K ^ k * IdeleGroup.unitEmbedding (𝓞 K) K γ :=
+          inv_mul_eq_of_eq_mul ((mul_assoc _ _ _).trans (mul_left_comm _ _ _))
+        rw [LinearMap.smul_apply, vecMulLinear_apply, vecMul_vecMul, Units.mul_inv, vecMul_one,
+          ← Units.smul_def, smul_smul, ha, mul_smul]
+        congr 1
+        ext1 i
+        simp only [ε, Pi.smul_apply, Units.smul_def, smul_eq_mul,
+          IdeleGroup.val_unitEmbedding_apply, map_mul])
     rw [hnorm] at h
-    have hv : LinearEquiv.smulOfUnit e (twoInf K ^ k • fun i ↦ algebraMap K 𝔸[K] (ε ξ i)) =
-        a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i) := by
-      ext1 i
-      simp only [ε, a, LinearEquiv.smulOfUnit_apply, Pi.smul_apply, Units.smul_def, smul_eq_mul,
-        Units.val_mul, IdeleGroup.val_unitEmbedding_apply, map_mul]
-      ring
-    rw [hv] at h
     refine h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
       ((le_abs_self _).trans (hB e he)) ?_) (hu0 _))
     exact Real.rpow_nonneg (coe_ideleNorm_pos a).le _
@@ -256,6 +267,20 @@ theorem exists_forall_tsum_norm_comp_smul_algebraMap_le {f : (ι → 𝔸[K]) �
   rw [tsum_mul_left, mul_right_comm]
   gcongr
   exact (hu.comp_injective hε).tsum_le_tsum_of_inj ε hε (fun _ _ ↦ hu0 _) (fun _ ↦ le_rfl) hu
+
+/-- **Growth of theta series.** For `f ∈ S(𝔸^ι)` and a real `α > #ι` there is `C` such that for
+every idele `a` the series `∑_{ξ ∈ K^ι ∖ {0}} |f (a ξ)|` converges and is at most
+`C |a| ^ (-α)`. -/
+theorem exists_forall_tsum_norm_comp_smul_algebraMap_le {f : (ι → 𝔸[K]) → ℂ}
+    (hf : f ∈ adelePiSchwartzBruhat K ι) {α : ℝ} (hα : Fintype.card ι < α) :
+    ∃ C : ℝ, ∀ a : IdeleGroup (𝓞 K) K,
+      Summable (fun ξ : {ξ : ι → K // ξ ≠ 0} ↦ ‖f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))‖) ∧
+      ∑' ξ : {ξ : ι → K // ξ ≠ 0}, ‖f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))‖ ≤
+        C * ((ideleNorm a : ℝ≥0) : ℝ) ^ (-α) := by
+  classical
+  obtain ⟨B, hB⟩ := exists_forall_tsum_norm_comp_smul_algebraMap_vecMul_le hf hα
+    (isCompact_singleton (x := (1 : Matrix ι ι 𝔸[K])))
+  exact ⟨B, fun a ↦ by simpa only [Units.val_one, vecMul_one] using hB 1 (by simp) a⟩
 
 /-- For `f ∈ S(𝔸^ι)` and an idele `a`, the function `ξ ↦ f (a ξ)` is summable over
 `K^ι ∖ {0}`. -/
