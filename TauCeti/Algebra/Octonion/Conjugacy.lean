@@ -77,9 +77,10 @@ private theorem exists_lift [IsAlgClosed K]
       (isUnit_iff_ne_zero.mpr two_ne_zero |>.isSMulRegular K)).2 fun x y ↦ g.map_app y x
   obtain ⟨l, hl, -, hprod⟩ := QuadraticMap.exists_reflectionOrthogonal_list_prod_eq Q
     (QuadraticMap.nondegenerate_of_nondegenerate_polarBilin hB) ⟨_, hgQ⟩
-  obtain ⟨T, a, ht, hT⟩ := exists_lift_of_prod_reflections hl
+  obtain ⟨T, ht, hT⟩ := exists_lift_of_prod_reflections hl
   rw [hprod] at hT
-  exact ⟨T, fun x ↦ a • g x, ht.ne_zero, hT, fun γ x ↦ by simp only [hg, _root_.map_smul]⟩
+  exact ⟨T, fun x ↦ (-1 : K) ^ l.length • g x, ht.ne_zero, hT,
+    fun γ x ↦ by simp only [hg, _root_.map_smul]⟩
 
 /-! ### Uniqueness up to scalars -/
 
@@ -89,13 +90,13 @@ private theorem exists_smul_of_intertwine {R M : Type*} [CommRing R] [Monoid M]
     (hT : ∀ (x : imaginary R) (y : Octonion R), T (x * y) = (f x : Octonion R) * T y)
     (hf : ∀ γ x, f (imaginaryRep ρ γ x) = imaginaryRep ρ' γ (f x)) (γ : M) :
     ∃ a : R, ∀ y, (ρ' γ).val (T y) = a • T ((ρ γ).val y) := by
-  apply exists_smul_of_lifts (T := (ρ γ).val.trans T) (U := T.trans (ρ' γ).val)
+  apply exists_smul_of_lifts (T := (ρ γ).val.trans T) (U := (T.trans (ρ' γ).val).toLinearMap)
     (f := fun x ↦ f (imaginaryRep ρ γ x))
   · intro x y
     rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
       map_mul_of_mem_automorphismGroup (ρ γ).property, ← coe_imaginaryRep_apply, hT]
   · intro x y
-    rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, hT,
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, hT,
       map_mul_of_mem_automorphismGroup (ρ' γ).property, hf, coe_imaginaryRep_apply]
 
 /-! ### Recovering an automorphism from the lift -/
@@ -142,20 +143,20 @@ private theorem exists_conj_of_imaginary
   let Q := (normQuadraticForm K).restrict (imaginary K)
   have hu : Q u ≠ 0 := by simpa [Q, u] using ht
   let := invertibleOfNonzero hu
-  obtain ⟨L, hL⟩ := exists_mulLeft_equiv (isUnit_iff_ne_zero.mpr ht)
+  let := invertibleOfNonzero ht
   -- Left multiplication by the image of the unit takes its line back to the scalar line.
-  refine exists_conj_of_scalar (T := T.trans L)
+  refine exists_conj_of_scalar (T := T.trans (mulLeftEquiv (T 1)))
     (f := fun x ↦ -QuadraticMap.reflection Q u (f x)) ?_ ?_ (b := -norm (T 1)) ?_
   · intro x y
-    simp only [LinearEquiv.trans_apply, hL, hT]
+    simp only [LinearEquiv.trans_apply, mulLeftEquiv_apply, hT]
     exact mul_mul_eq_neg_reflection_mul u (f x) (T y)
   · intro γ
     obtain ⟨a, ha⟩ := hp γ
     refine ⟨a * a, fun y ↦ ?_⟩
-    simp only [LinearEquiv.trans_apply, hL, map_mul_of_mem_automorphismGroup (ρ' γ).property,
-      ha, map_one_of_mem_automorphismGroup (ρ γ).property, smul_mul_assoc, mul_smul_comm,
-      smul_smul]
-  · rw [LinearEquiv.trans_apply, hL, mul_self, h, zero_smul, zero_sub, neg_smul]
+    simp only [LinearEquiv.trans_apply, mulLeftEquiv_apply,
+      map_mul_of_mem_automorphismGroup (ρ' γ).property, ha,
+      map_one_of_mem_automorphismGroup (ρ γ).property, smul_mul_assoc, mul_smul_comm, smul_smul]
+  · rw [LinearEquiv.trans_apply, mulLeftEquiv_apply, mul_self, h, zero_smul, zero_sub, neg_smul]
 
 private theorem eq_smul_one_of_stable_line (hρ' : (imaginaryRep ρ').invariants = ⊥)
     {z : Octonion K} (hz : trace z ≠ 0)
@@ -219,14 +220,23 @@ theorem griess_conjugacy [(octonionRep ρ).IsSemisimpleRepresentation]
   rw [exists_conj_eq_iff_nonempty_imaginaryRep_equiv, ← nonempty_octonionRep_equiv_iff]
   exact ⟨.mk e fun γ ↦ LinearMap.ext fun x ↦ by simp [he]⟩
 
+/-- Two homomorphisms with completely reducible imaginary representations are conjugate
+exactly when their characteristic polynomials on the imaginary octonions agree at every
+group element. -/
+theorem exists_conj_eq_iff_charpoly_imaginaryRep_eq
+    [(imaginaryRep ρ).IsSemisimpleRepresentation] [(imaginaryRep ρ').IsSemisimpleRepresentation] :
+    (∃ g, ∀ γ, MulAut.conj g (ρ γ) = ρ' γ) ↔
+      ∀ γ, (imaginaryRep ρ γ).charpoly = (imaginaryRep ρ' γ).charpoly := by
+  rw [exists_conj_eq_iff_nonempty_imaginaryRep_equiv,
+    Representation.nonempty_equiv_iff_charpoly_eq_of_isSemisimpleRepresentation]
+
 /-- **Acceptability of G₂ on completely reducible homomorphisms.** Elementwise conjugacy
 implies conjugacy by one element, even for an infinite source group. -/
 theorem exists_conj_eq_of_forall_isConj
     [(imaginaryRep ρ).IsSemisimpleRepresentation] [(imaginaryRep ρ').IsSemisimpleRepresentation]
     (h : ∀ γ, IsConj (ρ γ) (ρ' γ)) :
     ∃ g, ∀ γ, MulAut.conj g (ρ γ) = ρ' γ := by
-  rw [exists_conj_eq_iff_nonempty_imaginaryRep_equiv]
-  apply Representation.nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation
+  rw [exists_conj_eq_iff_charpoly_imaginaryRep_eq]
   intro γ
   rw [imaginaryRep_apply, imaginaryRep_apply]
   exact charpoly_restrictImaginary_eq_of_isConj (h γ)

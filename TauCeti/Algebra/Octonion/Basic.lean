@@ -807,6 +807,12 @@ theorem conj_mul_mul (x y : Octonion R) : conj x * (x * y) = norm x • y := by
         left_alternative]
     _ = norm x • y := by rw [conj_mul_self, smul_mul_assoc, one_mul]
 
+/-- Left multiplication by the conjugate followed by left multiplication by the
+original octonion scales by its norm. -/
+@[simp, grind =]
+theorem mul_conj_mul (x y : Octonion R) : x * (conj x * y) = norm x • y := by
+  simpa only [conj_conj, norm_conj] using conj_mul_mul (conj x) y
+
 /-- Right multiplication by an octonion followed by its conjugate is scalar multiplication
 by its norm. -/
 @[simp, grind =]
@@ -848,15 +854,19 @@ theorem mul_mul_conj_add_mul_mul_conj (x y z : Octonion R) :
 
 /-- Left multiplication by an octonion of invertible norm is a linear equivalence.
 Its inverse is left multiplication by the conjugate scaled by the inverse norm. -/
-theorem exists_mulLeft_equiv {x : Octonion R} (hx : IsUnit (norm x)) :
-    ∃ L : Octonion R ≃ₗ[R] Octonion R, ∀ y, L y = x * y := by
-  let := hx.invertible
-  refine ⟨LinearEquiv.ofLinearMap (LinearMap.mulLeft R x)
-    (⅟(norm x) • LinearMap.mulLeft R (conj x)) ?_ ?_, fun y ↦ LinearMap.mulLeft_apply R x y⟩
-  · have h (y : Octonion R) : x * (conj x * y) = norm x • y := by
-      simpa only [conj_conj, norm_conj] using conj_mul_mul (conj x) y
-    exact LinearMap.ext fun y ↦ by simp [h]
-  · exact LinearMap.ext fun y ↦ by simp
+def mulLeftEquiv (x : Octonion R) [Invertible (norm x)] : Octonion R ≃ₗ[R] Octonion R :=
+  LinearEquiv.ofLinearMap (LinearMap.mulLeft R x) (⅟(norm x) • LinearMap.mulLeft R (conj x))
+    (LinearMap.ext fun y ↦ by simp) (LinearMap.ext fun y ↦ by simp)
+
+/-- The forward map of `mulLeftEquiv` multiplies on the left. -/
+@[simp]
+theorem mulLeftEquiv_apply (x : Octonion R) [Invertible (norm x)] (y : Octonion R) :
+    mulLeftEquiv x y = x * y := (rfl)
+
+/-- The inverse of `mulLeftEquiv` multiplies by the conjugate and divides by the norm. -/
+@[simp]
+theorem mulLeftEquiv_symm_apply (x : Octonion R) [Invertible (norm x)] (y : Octonion R) :
+    (mulLeftEquiv x).symm y = ⅟(norm x) • (conj x * y) := (rfl)
 
 /-! ### The Moufang identities
 

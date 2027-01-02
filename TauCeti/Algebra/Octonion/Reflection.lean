@@ -14,8 +14,8 @@ import Mathlib.Tactic.LinearCombination
 
 Left multiplication lifts the negative of a reflection of the imaginary submodule to
 the full octonion algebra. The reflection identity only requires that the reflecting
-vector have invertible norm. Products of reflections lift up to a scalar, and any two
-lifts of the same map differ by a scalar.
+vector have invertible norm. A product of `n` reflections lifts with sign `(-1)^n`.
+Given an invertible lift, every linear lift of the same map is a scalar multiple of it.
 -/
 
 public section
@@ -47,45 +47,44 @@ theorem mul_mul_eq_neg_reflection_mul (u x : imaginary R)
     hc, hp]
   linear_combination (norm := module) -h
 
-/-- A product of reflections in imaginary octonions of invertible norm lifts, up to
-a scalar, to a linear equivalence of the octonions sending the unit to a vector of
-invertible norm. -/
+/-- A product of `n` reflections in imaginary octonions of invertible norm lifts with
+sign `(-1)^n` to a linear equivalence sending the unit to a vector of invertible norm. -/
 theorem exists_lift_of_prod_reflections
     {l : List (QuadraticMap.orthogonalGroup ((normQuadraticForm R).restrict (imaginary R)))}
     (hl : ∀ r ∈ l, ∃ (u : imaginary R)
       (_ : Invertible ((normQuadraticForm R).restrict (imaginary R) u)),
       QuadraticMap.reflectionOrthogonal ((normQuadraticForm R).restrict (imaginary R)) u = r) :
-    ∃ (T : Octonion R ≃ₗ[R] Octonion R) (a : R), IsUnit (norm (T 1)) ∧
+    ∃ T : Octonion R ≃ₗ[R] Octonion R, IsUnit (norm (T 1)) ∧
       ∀ (x : imaginary R) (y : Octonion R),
-        T (x * y) = (↑(a • l.prod.val x) : Octonion R) * T y := by
+        T (x * y) = (↑((-1 : R) ^ l.length • l.prod.val x) : Octonion R) * T y := by
   induction l with
-  | nil => exact ⟨LinearEquiv.refl R _, 1, by simp, by simp⟩
+  | nil => exact ⟨LinearEquiv.refl R _, by simp, by simp⟩
   | cons r l ih =>
     obtain ⟨u, hu, rfl⟩ := hl r (List.mem_cons_self ..)
-    obtain ⟨T, a, ht, hT⟩ := ih (fun s hs ↦ hl s (List.mem_cons_of_mem _ hs))
+    obtain ⟨T, ht, hT⟩ := ih (fun s hs ↦ hl s (List.mem_cons_of_mem _ hs))
     have hn : IsUnit (norm (u : Octonion R)) :=
       by simpa using isUnit_of_invertible ((normQuadraticForm R).restrict (imaginary R) u)
-    obtain ⟨L, hL⟩ := exists_mulLeft_equiv hn
-    refine ⟨T.trans L, -a, ?_, fun x y ↦ ?_⟩
-    · rw [LinearEquiv.trans_apply, hL, norm_mul]
+    let := hn.invertible
+    refine ⟨T.trans (mulLeftEquiv u), ?_, fun x y ↦ ?_⟩
+    · rw [LinearEquiv.trans_apply, mulLeftEquiv_apply, norm_mul]
       exact hn.mul ht
-    simp only [LinearEquiv.trans_apply, hL, hT, List.prod_cons, Subgroup.coe_mul,
+    simp only [LinearEquiv.trans_apply, mulLeftEquiv_apply, hT, List.prod_cons, Subgroup.coe_mul,
       mul_apply_eq_comp, QuadraticMap.coe_reflectionOrthogonal]
-    rw [mul_mul_eq_neg_reflection_mul u (a • l.prod.val x)]
-    simp
+    rw [mul_mul_eq_neg_reflection_mul u ((-1 : R) ^ l.length • l.prod.val x)]
+    simp [pow_succ]
 
-/-- Two linear equivalences intertwining left multiplication by imaginary octonions
-with left multiplication by the same function of those octonions differ by a scalar. -/
+/-- If a linear equivalence intertwines left multiplication by each imaginary octonion
+`x` with left multiplication by `f x`, every linear map doing so is a scalar multiple of it. -/
 theorem exists_smul_of_lifts
-    {T U : Octonion R ≃ₗ[R] Octonion R}
+    {T : Octonion R ≃ₗ[R] Octonion R} {U : Octonion R →ₗ[R] Octonion R}
     {f : imaginary R → imaginary R}
     (hT : ∀ (x : imaginary R) (y : Octonion R), T (x * y) = (f x : Octonion R) * T y)
     (hU : ∀ (x : imaginary R) (y : Octonion R), U (x * y) = (f x : Octonion R) * U y) :
     ∃ a : R, ∀ y, U y = a • T y := by
   obtain ⟨a, ha⟩ := (forall_map_mul_imaginary_eq_iff
-    (T := (U.trans T.symm).toLinearMap)).mp (fun x y ↦ by
+    (T := T.symm.toLinearMap ∘ₗ U)).mp (fun x y ↦ by
       apply T.injective
-      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
         hU, hT])
   refine ⟨a, fun y ↦ ?_⟩
   simpa using congrArg T (LinearMap.congr_fun ha y)
