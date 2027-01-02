@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.GeneralLinear
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.DoubleCosetGL
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.NormalizeDetScalar
 
 /-!
 # Reduction theory for `GLₙ` over the adeles of `ℚ`
@@ -47,6 +48,9 @@ The covering is also stated in `GLₙ(ℝ) × GLₙ(𝔸_f)`, with the subgroup
 * `TauCeti.RealSiegel.rationalSubgroup_mul_prod_range_integralGL`,
   `TauCeti.RealSiegel.rationalSubgroup_mul_standardDomain_prod_range_integralGL`: the same two
   statements in `GLₙ(ℝ) × GLₙ(𝔸_f)`.
+* `TauCeti.RealSiegel.scaledRationalSubgroup_mul_setOf_mem_standardDomain_and_abs_det_eq_one`: the
+  translates by `ℝ_{>0} GLₙ(ℚ)` of the points of `Σₙ(u, t) × GLₙ(ℤ̂)` with real component of
+  determinant `±1` cover `GLₙ(ℝ) × GLₙ(𝔸_f)`.
 * `TauCeti.RealSiegel.exists_map_eq_of_mul_mem_adelicDomain`: a rational matrix that carries a point
   of `𝔖 × GLₙ(ℤ̂)` to a point of `𝔖' × GLₙ(ℤ̂)` is an integral matrix `γ` with `γ𝔖 ∩ 𝔖' ≠ ∅`.
 
@@ -198,6 +202,28 @@ theorem rationalSubgroup_mul_standardDomain_prod_range_integralGL {n : ℕ} {u t
       standardDomain n u t ×ˢ ((integralGL (R := ℤ) ℚ (Fin n)).range :
         Set (GL (Fin n) (FiniteAdeleRing ℤ ℚ))) = Set.univ :=
   rationalSubgroup_mul_prod_range_integralGL (range_map_mul_standardDomain hu ht)
+
+/-- **Reduction theory for `GLₙ(ℝ) × GLₙ(𝔸_f)` modulo positive scalars**: this group is the product
+of `ℝ_{>0} GLₙ(ℚ)` and the set of the points of `Σₙ(u, t) × GLₙ(ℤ̂)` with real component of
+determinant `±1`, for `1 / 2 ≤ u` and `t ≤ 1 / √2`. -/
+theorem scaledRationalSubgroup_mul_setOf_mem_standardDomain_and_abs_det_eq_one {n : ℕ} {u t : ℝ}
+    (hu : 1 / 2 ≤ u) (ht : t ≤ (√2)⁻¹) :
+    (AdelicGL.scaledRationalSubgroup (Fin n) :
+        Set (GL (Fin n) ℝ × GL (Fin n) (FiniteAdeleRing ℤ ℚ))) *
+      {x | x.1 ∈ standardDomain n u t ∧ |(x.1 : Matrix (Fin n) (Fin n) ℝ).det| = 1 ∧
+        x.2 ∈ (integralGL (R := ℤ) ℚ (Fin n)).range} = Set.univ := by
+  refine Set.eq_univ_of_forall fun x ↦ ?_
+  obtain ⟨_, hγ, ⟨y, κ⟩, ⟨hy, hκ⟩, rfl⟩ := Set.mem_mul.1
+    ((rationalSubgroup_mul_standardDomain_prod_range_integralGL hu ht).ge (Set.mem_univ x))
+  obtain ⟨γ, rfl⟩ := AdelicGL.mem_rationalSubgroup_iff.1 hγ
+  have hz := GeneralLinearGroup.normalizeDetScalar_mem_posRealSubgroup y
+  have hdet := GeneralLinearGroup.abs_det_normalizeDetScalar_mul y
+  set z := GeneralLinearGroup.normalizeDetScalar y
+  have hcomm := Subgroup.mem_center_iff.1
+    (Units.posRealSubgroup_le_center (inv_mem hz)) (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ)
+  exact Set.mem_mul.2 ⟨_, AdelicGL.mem_scaledRationalSubgroup_iff.2 ⟨γ, z⁻¹, inv_mem hz, rfl⟩,
+    (z * y, κ), ⟨(mul_mem_standardDomain_iff_of_mem_posRealSubgroup hz).2 hy, hdet, hκ⟩,
+    Prod.ext (by simp [← hcomm, mul_assoc]) rfl⟩
 
 /-- **Rational overlaps are integral.** If `γ` in `GLₙ(ℚ)` carries a point of `𝔖 × GLₙ(ℤ̂)` to a
 point of `𝔖' × GLₙ(ℤ̂)`, then `γ` is the image of a matrix in `GLₙ(ℤ)` that carries a point of `𝔖`

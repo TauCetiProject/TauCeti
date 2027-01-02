@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Geometry.Lie.InvariantVectorField.ParametricIntegral
 import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Integrable
+import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.RepresentationTheory.Automorphic.SchwartzFunction
 import TauCeti.RepresentationTheory.Automorphic.Smoothing.Integrable
 
@@ -43,6 +44,11 @@ If `φ` is left invariant under a subgroup `Γ`, for instance under the rational
 ## Main results
 
 * `TauCeti.AdelicSchwartzFunction.integrable_mul_comp_mul_left`: absolute convergence.
+* `TauCeti.AdelicSchwartzFunction.contMDiff_integral_inv_mul_and_frameDeriv_of_dominated`:
+  smoothness and first derivatives of `x ↦ ∫ p, Φ (x⁻¹ * p) * φ p ∂ρ` in the archimedean variable,
+  for a general measure `ρ`, if the integrand and its derivatives are dominated.
+* `TauCeti.adelicSmoothFunctions.integral_mul_comp_mul_left_mem_level`: the level of
+  `x ↦ ∫ p, Φ p * φ (x * p) ∂ρ`, for a left invariant measure `ρ`.
 * `TauCeti.AdelicSchwartzFunction.smoothing_mem_level`: the level of `R(Φ) φ`.
 * `TauCeti.AdelicSchwartzFunction.derivedAction_one_tmul_smoothing`: the first derivative.
 * `TauCeti.AdelicSchwartzFunction.exists_forall_norm_smoothing_le_integral`,
@@ -116,7 +122,49 @@ private theorem frameDerivWord_inv_mul (Φ : AdelicSchwartzFunction I H Gf)
   | nil => simp
   | cons X v ih => rw [frameDerivWord_cons, ih, frameDeriv_inv_mul, List.foldr_cons]
 
+/-- **Differentiation under the integral sign.** Suppose that the functions
+`Φ (x⁻¹ * p) * φ p` of `p` are measurable, and that for `Φ` and each of its iterated left
+derivatives `Ψ` the functions `Ψ (x⁻¹ * p) * φ p` of `p` are dominated by an integrable function,
+locally uniformly in the archimedean component of `x`. Then `∫ p, Φ (x⁻¹ * p) * φ p` is smooth in
+that component, and its right derivatives fall on `Φ` as the negatives of left derivatives. -/
+theorem contMDiff_integral_inv_mul_and_frameDeriv_of_dominated [FiniteDimensional ℝ E]
+    [I.Boundaryless] [MeasurableSpace G] [MeasurableSpace Gf] {ρ : Measure (G × Gf)}
+    (Φ : AdelicSchwartzFunction I H Gf) {φ : G × Gf → ℂ} (h : Gf)
+    (hm : ∀ x : G, AEStronglyMeasurable (fun p ↦ Φ ((x, h)⁻¹ * p) * φ p) ρ)
+    (hb : ∀ (v : List (GroupLieAlgebra I G)) (x₀ : G), ∃ b : G × Gf → ℝ, Integrable b ρ ∧
+      ∃ u ∈ 𝓝 x₀, ∀ᵐ p ∂ρ, ∀ x ∈ u,
+        ‖(v.foldr (fun X Ψ ↦ -leftDeriv X Ψ) Φ) ((x, h)⁻¹ * p) * φ p‖ ≤ b p) :
+    ContMDiff I 𝓘(ℝ, ℂ) ∞ (fun x : G ↦ ∫ p, Φ ((x, h)⁻¹ * p) * φ p ∂ρ) ∧
+      ∀ X, frameDeriv I mulInvariantVectorField X (fun x : G ↦ ∫ p, Φ ((x, h)⁻¹ * p) * φ p ∂ρ) =
+        fun x ↦ ∫ p, (-leftDeriv X Φ) ((x, h)⁻¹ * p) * φ p ∂ρ := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have hf : ∀ᵐ p ∂ρ, ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x : G ↦ Φ ((x, h)⁻¹ * p) * φ p :=
+    .of_forall fun p ↦ contMDiff_inv_mul Φ h p _
+  refine ⟨contMDiff_integral_of_dominated_mulInvariantVectorField hf hm fun v x₀ ↦ by
+    simpa only [frameDerivWord_inv_mul] using hb v x₀, fun X ↦ ?_⟩
+  have := frameDerivWord_mulInvariantVectorField_integral_of_dominated hf hm (fun v x₀ ↦ by
+    simpa only [frameDerivWord_inv_mul] using hb v x₀) [X]
+  simpa only [frameDerivWord_cons, frameDerivWord_nil, frameDeriv_inv_mul] using this
+
 end Integrand
+
+omit [LieGroup I ∞ G] [TopologicalSpace Gf] in
+/-- **The level of a right convolution.** Let `ρ` be a left invariant measure, and let `Φ` and
+`φ` be arbitrary functions. If `Φ` is left invariant in the finite variable under `J`, and
+`∫ p, Φ (x⁻¹ * p) * φ p ∂ρ` is smooth in the archimedean component of `x`, then
+`x ↦ ∫ p, Φ p * φ (x * p) ∂ρ` is smooth of level `J`. -/
+theorem _root_.TauCeti.adelicSmoothFunctions.integral_mul_comp_mul_left_mem_level
+    [MeasurableSpace G] [MeasurableSpace Gf] [MeasurableMul (G × Gf)] {ρ : Measure (G × Gf)}
+    [ρ.IsMulLeftInvariant] {Φ φ : G × Gf → ℂ}
+    (h : ∀ h : Gf, ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x : G ↦ ∫ p, Φ ((x, h)⁻¹ * p) * φ p ∂ρ)
+    {J : Subgroup Gf} (hJ : ∀ u ∈ J, ∀ g h, Φ (g, u * h) = Φ (g, h)) :
+    (fun x ↦ ∫ p, Φ p * φ (x * p) ∂ρ) ∈ adelicSmoothFunctions.level I G J := by
+  have hx (x : G × Gf) : ∫ p, Φ p * φ (x * p) ∂ρ = ∫ p, Φ (x⁻¹ * p) * φ p ∂ρ :=
+    integral_smul_comp_mul_left Φ φ x
+  simp only [hx]
+  refine adelicSmoothFunctions.mem_level_iff.2 ⟨h, fun g u hu ↦
+    mem_rightTranslationStabilizer.2 fun h ↦ integral_congr_ae (.of_forall fun p ↦ ?_)⟩
+  simp only [Prod.inv_mk, Prod.mul_def, mul_inv_rev, mul_assoc, hJ u⁻¹ (inv_mem hu)]
 
 variable [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
   [IsTopologicalGroup Gf] [MeasurableSpace Gf] [BorelSpace Gf] {m : Measure Gf} [SFinite m]
@@ -127,15 +175,6 @@ variable [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] {μ : Me
 section Convergence
 
 variable [μ.IsMulLeftInvariant] [m.IsMulLeftInvariant]
-
-include hK in
-/-- The substitution `p ↦ x⁻¹ * p` in the integral defining `R(Φ) φ`. -/
-private theorem integral_mul_comp_mul_left
-    (Φ : AdelicSchwartzFunction I K.restrictFst Gf) (φ : G × Gf → ℂ) (x : G × Gf) :
-    ∫ p, Φ p * φ (x * p) ∂μ.prod m = ∫ p, Φ (x⁻¹ * p) * φ p ∂μ.prod m := by
-  have := hK.sigmaFinite
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  simpa using integral_mul_left_eq_self (μ := μ.prod m) (fun p ↦ Φ (x⁻¹ * p) * φ p) x
 
 include hK in
 /-- **Absolute convergence** of the integral defining `R(Φ) φ`, for a measurable function `φ` of
@@ -166,25 +205,17 @@ private theorem contMDiff_integral_and_frameDeriv (Φ : AdelicSchwartzFunction I
       ∀ X, frameDeriv I mulInvariantVectorField X
         (fun x : G ↦ ∫ p, Φ ((x, h)⁻¹ * p) * φ p ∂μ.prod m) =
           fun x ↦ ∫ p, (-leftDeriv X Φ) ((x, h)⁻¹ * p) * φ p ∂μ.prod m := by
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
   obtain ⟨hφm, hφg⟩ := GroupHeight.mem_moderateGrowthSubmodule.1 hφ
   obtain ⟨N, -, hN⟩ := hφg.isBigO
-  have hf : ∀ᵐ p ∂μ.prod m, ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x : G ↦ Φ ((x, h)⁻¹ * p) * φ p :=
-    .of_forall fun p ↦ contMDiff_inv_mul Φ h p _
-  have hm (x : G) : AEStronglyMeasurable (fun p ↦ Φ ((x, h)⁻¹ * p) * φ p) (μ.prod m) :=
-    (Φ.continuous.comp (continuous_const.mul continuous_id)).aestronglyMeasurable.mul hφm
-  have hb (v : List (GroupLieAlgebra I G)) (x₀ : G) : ∃ b : G × Gf → ℝ, Integrable b (μ.prod m) ∧
-      ∃ u ∈ 𝓝 x₀, ∀ᵐ p ∂μ.prod m, ∀ x ∈ u, ‖frameDerivWord I mulInvariantVectorField v
-        (fun x : G ↦ Φ ((x, h)⁻¹ * p) * φ p) x‖ ≤ b p := by
-    simp only [frameDerivWord_inv_mul]
-    obtain ⟨Q, hQ, hx₀⟩ := exists_compact_mem_nhds x₀
-    obtain ⟨b, hbi, hb⟩ := exists_integrable_forall_norm_mul_le hK hN
-      (v.foldr (fun X Ψ ↦ -leftDeriv X Ψ) Φ) (hQ.prod (isCompact_singleton (x := h))) (ν := m)
-    exact ⟨b, hbi, Q, hx₀, .of_forall fun p x hx ↦ hb (x, h) ⟨hx, rfl⟩ p⟩
-  refine ⟨contMDiff_integral_of_dominated_mulInvariantVectorField hf hm hb, fun X ↦ ?_⟩
-  have := frameDerivWord_mulInvariantVectorField_integral_of_dominated hf hm hb [X]
-  simpa only [frameDerivWord_cons, frameDerivWord_nil, frameDeriv_inv_mul] using this
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  refine contMDiff_integral_inv_mul_and_frameDeriv_of_dominated Φ h
+    (fun x ↦ (Φ.continuous.comp (continuous_const_mul _)).aestronglyMeasurable.mul hφm)
+    fun v x₀ ↦ ?_
+  obtain ⟨Q, hQ, hx₀⟩ := exists_compact_mem_nhds x₀
+  obtain ⟨b, hbi, hb⟩ := exists_integrable_forall_norm_mul_le hK hN
+    (v.foldr (fun X Ψ ↦ -leftDeriv X Ψ) Φ) (hQ.prod (isCompact_singleton (x := h))) (ν := m)
+  exact ⟨b, hbi, Q, hx₀, .of_forall fun p x hx ↦ hb (x, h) ⟨hx, rfl⟩ p⟩
 
 variable [μ.IsMulLeftInvariant] [m.IsMulLeftInvariant]
 
@@ -194,11 +225,10 @@ private theorem integral_mem_level (Φ : AdelicSchwartzFunction I K.restrictFst 
     {φ : G × Gf → ℂ} (hφ : φ ∈ K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)) {J : Subgroup Gf}
     (hJ : ∀ u ∈ J, ∀ g h, Φ (g, u * h) = Φ (g, h)) :
     (fun x ↦ ∫ p, Φ p * φ (x * p) ∂μ.prod m) ∈ adelicSmoothFunctions.level I G J := by
-  simp only [integral_mul_comp_mul_left hK]
-  refine adelicSmoothFunctions.mem_level_iff.2
-    ⟨fun h ↦ (contMDiff_integral_and_frameDeriv hK Φ hφ h).1, fun g u hu ↦
-      mem_rightTranslationStabilizer.2 fun h ↦ integral_congr_ae (.of_forall fun p ↦ ?_)⟩
-  simp only [Prod.inv_mk, Prod.mul_def, mul_inv_rev, mul_assoc, hJ u⁻¹ (inv_mem hu)]
+  have := hK.sigmaFinite
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  exact adelicSmoothFunctions.integral_mul_comp_mul_left_mem_level
+    (fun h ↦ (contMDiff_integral_and_frameDeriv hK Φ hφ h).1) hJ
 
 /-- **Smoothing by adelic Schwartz functions.** The operator `R(Φ)`, given by
 `(R(Φ) φ) x = ∫ p, Φ p * φ (x * p) ∂(μ.prod m)`, maps the measurable functions of moderate growth to
@@ -232,7 +262,9 @@ theorem smoothing_apply (x : G × Gf) :
 /-- `(R(Φ) φ) x = ∫ p, Φ (x⁻¹ * p) * φ p ∂(μ.prod m)`. -/
 theorem smoothing_apply' (x : G × Gf) :
     (smoothing hK Φ φ).val x = ∫ p, Φ (x⁻¹ * p) * φ.val p ∂μ.prod m :=
-  (smoothing_apply hK Φ φ x).trans (integral_mul_comp_mul_left hK Φ φ.val x)
+  have := hK.sigmaFinite
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  (smoothing_apply hK Φ φ x).trans (integral_smul_comp_mul_left Φ φ.val x)
 
 /-- **The level of `R(Φ) φ`.** If `Φ` is left invariant in the finite variable under a subgroup `J`,
 then `R(Φ) φ` has level `J`, whatever `φ` is. -/

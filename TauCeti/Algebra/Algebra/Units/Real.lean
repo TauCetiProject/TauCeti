@@ -8,6 +8,8 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Ring.Subring.Units
+public import Mathlib.GroupTheory.Subgroup.Center
+import TauCeti.Algebra.Algebra.Units.Hom
 
 /-!
 # Positive real scalar units of a real algebra
@@ -20,6 +22,7 @@ real algebra. Its members are precisely the units represented by positive real s
 * `Units.posRealSubgroup`: positive real scalar units of a real algebra.
 * `Units.mem_posRealSubgroup_iff_exists_algebraMap_eq`: membership represented by a positive
   real scalar.
+* `Units.posRealSubgroup_le_center`: positive real scalar units are central.
 
 ## References
 
@@ -49,5 +52,9 @@ theorem mem_posRealSubgroup_iff_exists_algebraMap_eq {z : Aˣ} :
     exact ⟨u, (Units.mem_posSubgroup _).mp hu, rfl⟩
   · rintro ⟨r, hr, hz⟩
     exact ⟨Units.mk0 r (ne_of_gt hr), (Units.mem_posSubgroup _).mpr hr, Units.ext hz⟩
+
+/-- Positive real scalar units are central. -/
+theorem posRealSubgroup_le_center : posRealSubgroup A ≤ Subgroup.center Aˣ :=
+  (Subgroup.map_le_range _ _).trans (Subgroup.range_unitsMap_algebraMap_le_center ℝ A)
 
 end Units

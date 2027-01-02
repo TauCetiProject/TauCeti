@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
+import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Group.LIntegral
 
 /-!
@@ -34,6 +35,8 @@ integrals bounds the `L¹` norm of `f_N` on `K` by that of `f` on the compact se
   almost everywhere.
 * `Subgroup.locallyIntegrable_constantTerm`: the constant term of a locally integrable function is
   locally integrable.
+* `Subgroup.constantTerm_integral_smul_comp_mul`: the constant term commutes with right convolution
+  by a continuous function with compact support.
 
 ## References
 
@@ -147,5 +150,33 @@ theorem locallyIntegrable_constantTerm (hf : StronglyMeasurable f)
   obtain ⟨K', hK', h⟩ :=
     Γ.exists_isCompact_setLIntegral_eNorm_constantTerm_le (V := V) N μ hK
   exact (h hf hinv).trans_lt (hfi.integrableOn_isCompact hK').hasFiniteIntegral
+
+omit [LocallyCompactSpace 𝒢] in
+variable {μ} in
+/-- **The constant term commutes with right convolution.** Let `f` be strongly measurable, locally
+integrable and left invariant under `Γ ∩ N`, and let `F` be continuous with compact support. Then
+the constant term along `N` of `x ↦ ∫ y, F y • f (x * y) ∂μ` is `x ↦ ∫ y, F y • f_N (x * y) ∂μ`.
+This holds at every point, although `f_N` is only determined almost everywhere by the class of
+`f`. -/
+theorem constantTerm_integral_smul_comp_mul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V]
+    [SMulCommClass ℝ 𝕜 V] {F : 𝒢 → 𝕜} (hF : Continuous F) (hFc : HasCompactSupport F)
+    (hf : StronglyMeasurable f) (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x)
+    (hfi : LocallyIntegrable f μ) (g : 𝒢) :
+    Γ.constantTerm N (fun x ↦ ∫ y, F y • f (x * y) ∂μ) g =
+      ∫ y, F y • Γ.constantTerm N f (g * y) ∂μ := by
+  borelize 𝒢 ↥N V
+  have : SecondCountableTopology N := TopologicalSpace.Subtype.secondCountableTopology _
+  obtain ⟨C, ρ, hC, _, hρC, hρ⟩ := Γ.exists_isProbabilityMeasure_constantTerm_eq_integral N
+  have hm : StronglyMeasurable fun x ↦ ∫ y, F y • f (x * y) ∂μ :=
+    StronglyMeasurable.integral_prod_right' (f := fun p : 𝒢 × 𝒢 ↦ F p.2 • f (p.1 * p.2))
+      ((hF.stronglyMeasurable.comp_measurable measurable_snd).smul
+        (hf.comp_measurable (by fun_prop)))
+  rw [hρ hm.measurable fun γ hγ x ↦ by simp only [mul_assoc, hinv γ hγ]]
+  simp only [hρ hf.measurable hinv]
+  rw [integral_integral_swap (hfi.integrable_prod_smul_comp_mul_left hF hFc
+    (φ := fun n : N ↦ n * g) (by fun_prop)
+    ((hC.image continuous_subtypeVal).mul (isCompact_singleton (x := g)))
+    (hρC.mono fun n hn ↦ mul_mem_mul (mem_image_of_mem Subtype.val hn) (mem_singleton g)))]
+  simp only [integral_smul, mul_assoc]
 
 end Subgroup

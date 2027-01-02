@@ -10,6 +10,8 @@ public import TauCeti.Topology.LocallyConstant.CompactSupport.Eval
 public import TauCeti.Topology.LocallyConstant.CompactSupport.ScalarRight
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Topology.Algebra.Group.CompactOpens
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
@@ -53,6 +55,8 @@ constant functions with compact support from `Gf` to `C_c^∞(G)`.
   level, for every topological group `Gf`.
 * `TauCeti.AdelicTestFunction.exists_isCompact_openSubgroup_forall_toFunction_eq`: a common
   two-sided compact open level, for `Gf` weakly locally compact and nonarchimedean.
+* `TauCeti.AdelicTestFunction.exists_toFunction_eq_ofReal_support_subset`: nonnegative adelic test
+  functions of arbitrarily small support around a given point.
 * `TauCeti.AdelicTestFunction.mem_range_toFunction_iff`: the characterization of the functions
   that are adelic test functions.
 
@@ -67,7 +71,7 @@ public section
 noncomputable section
 
 open Function LocallyConstant Set
-open scoped ContDiff Manifold TensorProduct
+open scoped ContDiff Manifold Pointwise TensorProduct Topology
 
 namespace TauCeti
 
@@ -274,6 +278,39 @@ theorem exists_toFunction_eq {Φ : G × Gf → ℂ} (hc : HasCompactSupport Φ)
     ⟨⟨φ, hlc⟩, mem_compactlySupported.2 hcs⟩
   refine ⟨F, funext fun ⟨g, h⟩ ↦ ?_⟩
   rw [← archimedeanSlice_apply, ← scalarRightHom_apply, hF, LocallyConstant.coe_mk, hφ]
+
+omit [IsTopologicalGroup Gf] in
+/-- **Nonnegative test functions of small support.** Every neighbourhood of a point `x` of `G × Gf`,
+for a weakly locally compact nonarchimedean group `Gf`, contains the support of an adelic test
+function with values in `[0, ∞)` that does not vanish at `x`. -/
+theorem exists_toFunction_eq_ofReal_support_subset [FiniteDimensional ℝ E] [T2Space G]
+    [IsManifold I ∞ G] [NonarchimedeanGroup Gf] [WeaklyLocallyCompactSpace Gf] {x : G × Gf}
+    {U : Set (G × Gf)} (hU : U ∈ 𝓝 x) :
+    ∃ (F : AdelicTestFunction I G Gf) (f : G × Gf → ℝ), (∀ p, toFunction I G Gf F p = f p) ∧
+      0 ≤ f ∧ f x ≠ 0 ∧ support f ⊆ U := by
+  classical
+  obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.1 hU
+  obtain ⟨b, -, hb⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := I) x.1).mem_iff.1 hV
+  have hW' : (x.2 * ·) ⁻¹' W ∈ 𝓝 1 := (continuous_const_mul x.2).continuousAt (by simpa using hW)
+  obtain ⟨J', hJ'⟩ := NonarchimedeanGroup.is_nonarchimedean _ hW'
+  obtain ⟨J, hJ, hJJ'⟩ := NonarchimedeanGroup.isCoinitial_isCompact_openSubgroup J'
+  let K : TopologicalSpace.CompactOpens Gf := x.2 • J.toCompactOpens hJ
+  have hK {h : Gf} : h ∈ K ↔ x.2⁻¹ * h ∈ J := by
+    rw [TopologicalSpace.CompactOpens.mem_smul_iff_inv_smul_mem, OpenSubgroup.mem_toCompactOpens,
+      smul_eq_mul]
+  let a : LieTestFunction I G := ⟨fun g ↦ (b g : ℂ),
+    Complex.ofRealCLM.contDiff.contMDiff.comp b.contMDiff,
+    b.hasCompactSupport.comp_left Complex.ofReal_zero⟩
+  refine ⟨a ⊗ₜ[ℂ] ⟨compactOpenIndicator K 1, compactOpenIndicator_mem_compactlySupported _ 1⟩,
+    fun p ↦ b p.1 * Set.indicator (K : Set Gf) 1 p.2, fun p ↦ ?_,
+    fun p ↦ mul_nonneg b.nonneg (Set.indicator_nonneg (by simp) _), ?_, fun p hp ↦ hVW ⟨?_, ?_⟩⟩
+  · rw [toFunction_tmul, coe_compactOpenIndicator]
+    have ha : a p.1 = b p.1 := congrFun LieTestFunction.coe_mk p.1
+    by_cases hp : p.2 ∈ (K : Set Gf) <;> simp [ha, hp]
+  · simp [hK]
+  · exact hb (subset_tsupport _ (left_ne_zero_of_mul hp))
+  · simpa using hJ' (SetLike.coe_subset_coe.2 hJJ'
+      (hK.1 (mem_of_indicator_ne_zero (s := (K : Set Gf)) (right_ne_zero_of_mul hp))))
 
 /-- **Adelic test functions as functions.** A function on `G × Gf` is an adelic test function
 exactly when it has compact support, is smooth in the archimedean variable, and is invariant under

@@ -107,6 +107,12 @@ theorem IsContractedAt.mono (h : IsContractedAt I Γ N J B g) (hJ : J ≤ J') (h
   let ⟨γ, hγ, X, hX, j, hj, e⟩ := h n hn
   ⟨γ, hγ, X, hB hX, j, hJ hj, e⟩
 
+/-- Contraction relative to `Γ` implies contraction relative to every larger subgroup. -/
+theorem IsContractedAt.mono_left {Γ' : Subgroup (G × D)} (h : IsContractedAt I Γ N J B g)
+    (hΓ : Γ ≤ Γ') : IsContractedAt I Γ' N J B g := fun n hn ↦
+  let ⟨γ, hγ, h⟩ := h n hn
+  ⟨γ, ⟨hΓ hγ.1, hγ.2⟩, h⟩
+
 end Contraction
 
 namespace adelicSmoothFunctions
