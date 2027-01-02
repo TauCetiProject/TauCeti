@@ -29,6 +29,8 @@ together with compatibility with adjoints, operator norm, and the Loewner / spec
   `AdjointableMap ℂ H H ≃⋆ₐ[ℂ] (H →L[ℂ] H)`, isometric via
   `norm_starAlgEquivContinuousLinearMapComplex` and order-preserving via
   `starAlgEquivContinuousLinearMapComplex_le_iff`.
+* `NonUnitalStarAlgHom.compToAdjointableMap`: a representation on a complex Hilbert space as a
+  representation by adjointable operators.
 
 ## References
 
@@ -158,3 +160,25 @@ end ComplexHilbertSpace
 end AdjointableMap
 
 end TauCeti
+
+namespace NonUnitalStarAlgHom
+
+open TauCeti
+open scoped ComplexOrder WithCStarModule
+
+variable {A H : Type*} [NonUnitalNonAssocSemiring A] [Star A] [DistribMulAction ℂ A]
+  [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- A representation of `A` on a complex Hilbert space `H`, with its values read as adjointable
+operators on the Hilbert C⋆-module `H` over `ℂ`. -/
+noncomputable def compToAdjointableMap (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
+    A →⋆ₙₐ[ℂ] AdjointableMap ℂ H H :=
+  (NonUnitalStarAlgHom.ofClass
+    (AdjointableMap.starAlgEquivContinuousLinearMapComplex (H := H)).symm).comp π
+
+@[simp]
+theorem compToAdjointableMap_apply (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (a : A) (x : H) :
+    π.compToAdjointableMap a x = π a x := by
+  simp [compToAdjointableMap]
+
+end NonUnitalStarAlgHom

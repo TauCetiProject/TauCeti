@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
 import TauCeti.Analysis.Normed.Ring.ApproximateUnit
 
 /-!
@@ -55,6 +56,15 @@ dominating `b ≥ star y * y`: `‖y - y * e‖ ^ 2 ≤ 2 * ‖b - b * e‖` for
 `TauCeti.CStarAlgebra.tendsto_mul_of_star_mul_self_le`. Every closed star subalgebra carries an
 approximate unit of positive contractions, seen as a filter on the ambient algebra,
 `NonUnitalStarSubalgebra.exists_approximateUnit`.
+
+`TauCeti.CStarAlgebra.cauchy_map_approximateUnit` is the Cauchy criterion behind Stinespring's
+theorem and its Hilbert-module form: if `g` is Cauchy along the canonical approximate unit and
+`dist (f e) (f e₀) ^ 2 ≤ K * dist (g e) (g e₀)` for positive contractions `e₀ ≤ e`, then `f` is
+Cauchy along it. It is used with `CStarAlgebra.star_sub_mul_sub_le_sub`, the inequality
+`star d * d ≤ d` for `d = e - e₀`.
+
+`Filter.IsIncreasingApproximateUnit.tendsto_of_monotone` shows that convergence of a continuous
+monotone map, and its limit, do not depend on the increasing approximate unit.
 -/
 
 public section
@@ -158,6 +168,35 @@ theorem tendstoUniformlyOn_mul_left {l : Filter A} (hl : l.IsIncreasingApproxima
     _ = ε := by ring
 
 end Uniform
+
+section Monotone
+
+variable {A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+
+/-- If a continuous monotone map between C⋆-algebras, for example a positive linear map, converges
+along one increasing approximate unit, then it converges along every other one to the same limit. -/
+theorem tendsto_of_monotone {f : A → B} (hf : Continuous f) (hmono : Monotone f) {l l' : Filter A}
+    (hl : l.IsIncreasingApproximateUnit) (hl' : l'.IsIncreasingApproximateUnit) {c : B}
+    (h : Tendsto f l (𝓝 c)) : Tendsto f l' (𝓝 c) := by
+  have := hl.neBot
+  have hle {b : A} (hb₀ : 0 ≤ b) (hb : ‖b‖ ≤ 1) : f b ≤ c := by
+    refine le_of_tendsto_of_tendsto ((hf.tendsto b).comp (hl.tendsto_mul_self b)) h ?_
+    filter_upwards [hl.eventually_nonneg, hl.eventually_norm] with e he₀ he
+    exact hmono (CStarAlgebra.mul_mul_le_of_nonneg_of_norm_le_one he₀ he (.of_nonneg hb₀) hb)
+  refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
+  obtain ⟨b, hbc, hb₀, hb⟩ := ((Metric.tendsto_nhds.mp h ε hε).and
+    (hl.eventually_nonneg.and hl.eventually_norm)).exists
+  filter_upwards [((hf.tendsto b).comp (hl'.tendsto_mul_self b)).eventually
+    (Metric.isOpen_ball.mem_nhds hbc), hl'.eventually_nonneg, hl'.eventually_norm] with e h₁ he₀ he
+  refine lt_of_le_of_lt ?_ (Metric.mem_ball.mp h₁)
+  rw [dist_comm, dist_comm _ c, dist_eq_norm, dist_eq_norm]
+  exact CStarAlgebra.norm_le_norm_of_le_of_nonneg
+    (sub_le_sub_left (hmono
+      (CStarAlgebra.mul_mul_le_of_nonneg_of_norm_le_one he₀ he (.of_nonneg hb₀) hb)) c)
+    (sub_nonneg.mpr (hle he₀ he))
+
+end Monotone
 
 section Map
 
@@ -313,6 +352,32 @@ theorem tendsto_mul_of_star_mul_self_le {l : Filter A} {y b : A}
   filter_upwards [he, he₁] with e he he₁
   rw [norm_sub_rev, norm_sub_rev (b * e)]
   exact Real.le_sqrt_of_sq_le (norm_sub_mul_sq_le_of_star_mul_self_le he he₁ hyb)
+
+/-- A Cauchy criterion along the canonical approximate unit of a C⋆-algebra. If `g` is Cauchy along
+it and `dist (f e) (f e₀) ^ 2 ≤ K * dist (g e) (g e₀)` for all `0 ≤ e₀ ≤ e` with `‖e‖ ≤ 1`, then `f`
+is Cauchy along it. -/
+theorem cauchy_map_approximateUnit {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+    {f : A → X} {g : A → Y} {K : ℝ} (hg : Cauchy (map g (CStarAlgebra.approximateUnit A)))
+    (h : ∀ ⦃e₀ e : A⦄, 0 ≤ e₀ → e₀ ≤ e → ‖e‖ ≤ 1 →
+      dist (f e) (f e₀) ^ 2 ≤ K * dist (g e) (g e₀)) :
+    Cauchy (map f (CStarAlgebra.approximateUnit A)) := by
+  have := (CStarAlgebra.increasingApproximateUnit A).neBot
+  refine Metric.cauchy_iff.mpr ⟨inferInstance, fun ε hε ↦ ?_⟩
+  obtain ⟨t, ht, hgt⟩ := (Metric.cauchy_iff.mp hg).2 (ε ^ 2 / (4 * (|K| + 1))) (by positivity)
+  obtain ⟨e₀, he₀, hsub⟩ := (CStarAlgebra.hasBasis_approximateUnit A).mem_iff.mp (mem_map.mp ht)
+  have he₀_mem : e₀ ∈ {e : A | e₀ ≤ e} ∩ Metric.closedBall 0 1 := ⟨le_rfl, by simpa using he₀.2.le⟩
+  have hdist : ∀ e ∈ {e : A | e₀ ≤ e} ∩ Metric.closedBall 0 1, dist (f e) (f e₀) < ε / 2 := by
+    intro e he
+    refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
+    calc dist (f e) (f e₀) ^ 2 ≤ K * dist (g e) (g e₀) := h he₀.1 he.1 (by simpa using he.2)
+      _ ≤ (|K| + 1) * dist (g e) (g e₀) := by gcongr; linarith [le_abs_self K]
+      _ < (|K| + 1) * (ε ^ 2 / (4 * (|K| + 1))) := by
+          gcongr; exact hgt _ (hsub he) _ (hsub he₀_mem)
+      _ = (ε / 2) ^ 2 := by field
+  refine ⟨f '' ({e : A | e₀ ≤ e} ∩ Metric.closedBall 0 1),
+    image_mem_map ((CStarAlgebra.hasBasis_approximateUnit A).mem_of_mem he₀), ?_⟩
+  rintro _ ⟨e₁, he₁, rfl⟩ _ ⟨e₂, he₂, rfl⟩
+  linarith [dist_triangle_right (f e₁) (f e₂) (f e₀), hdist e₁ he₁, hdist e₂ he₂]
 
 end TauCeti.CStarAlgebra
 

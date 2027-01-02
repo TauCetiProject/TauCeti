@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Extension
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
 # Maps induced on interior tensor products by adjointable maps of either factor
@@ -16,8 +16,11 @@ Let `E` and `E'` be right Hilbert `B`-modules and `(F, φ)` a Hilbert `A`-module
 `φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F`. An adjointable map `T : E → E'` induces an adjointable map
 `T ⊗ 1 : E ⊗_B F → E' ⊗_B F`, `x ⊗ y ↦ T x ⊗ y`, with adjoint `T* ⊗ 1` and `‖T ⊗ 1‖ ≤ ‖T‖`
 (Raeburn–Williams, Chapter 2). The bound comes from the inequality
-`⟨(T ⊗ 1) t, (T ⊗ 1) t⟩ ≤ ‖T‖² ⟨t, t⟩` on the algebraic tensor product, proved by writing
-`‖T‖² - T* T = R* R` in the C⋆-algebra of adjointable maps of `E`. For `E = E'` this gives a
+`⟨(T ⊗ 1) t, (T ⊗ 1) t⟩ ≤ ‖T‖² ⟨t, t⟩` on the algebraic tensor product, which follows
+from Paschke's inequality for Gram matrices (`CStarMatrix.gram_map_le`), so no completeness of `E`
+is needed. On the algebraic tensor product the adjoint identity holds for every linear map
+`φ : B → L_A(F)`, and the inequality for every completely positive one
+(`TauCeti.AdjointableMap.IsCompletelyPositive`). For `E = E'` this gives a
 unital `⋆`-homomorphism `L_B(E) → L_A(E ⊗_B F)`, which makes `E ⊗_B F` an `A'`–`A`
 correspondence whenever `E` is an `A'`–`B` correspondence.
 
@@ -29,7 +32,9 @@ makes `⟨t, (1 ⊗ R²) t⟩ = ⟨(1 ⊗ R) t, (1 ⊗ R) t⟩` positive.
 ## Main declarations
 
 * `TauCeti.InteriorTensor.rTensor`, `innerForm_rTensor_left`, `innerForm_rTensor_rTensor_le`:
-  `T ⊗ 1` on the algebraic tensor product, its adjoint identity and the `‖T‖²` bound.
+  `T ⊗ 1` on the algebraic tensor product, its adjoint identity for linear `φ : B → L_A(F)` and the
+  `‖T‖²` bound for completely positive `φ`. The bound holds for every bounded `B`-linear `T`
+  (`innerForm_rTensor_rTensor_le_of_map_smul`).
 * `TauCeti.InteriorTensorProduct.mapOfAdjointPair`, `adjoint_mapOfAdjointPair`,
   `norm_mapOfAdjointPair_le`: a bounded linear map of algebraic tensor products with a formal
   adjoint (whose bound follows from the forward bound) is
@@ -105,7 +110,8 @@ theorem rTensor_smul (c : ℂ) (T : AdjointableMap Bᵐᵒᵖ E E') :
     rTensor F (c • T) = c • rTensor F T :=
   TensorProduct.ext' fun _ _ => by simp [TensorProduct.smul_tmul']
 
-variable (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F)
+variable {Φ : Type*} [FunLike Φ B (AdjointableMap A F F)]
+  [LinearMapClass Φ ℂ B (AdjointableMap A F F)] (φ : Φ)
 
 /-- The adjoint identity `⟨(T ⊗ 1) t, t'⟩ = ⟨t, (T* ⊗ 1) t'⟩` on the algebraic tensor product. -/
 theorem innerForm_rTensor_left (T : AdjointableMap Bᵐᵒᵖ E E') (t : E ⊗[ℂ] F)
@@ -118,24 +124,30 @@ theorem innerForm_rTensor_left (T : AdjointableMap Bᵐᵒᵖ E E') (t : E ⊗[�
     | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | tmul x' y' => simp [AdjointableMap.unop_adjoint_inner_right]
 
-variable [StarOrderedRing A] [StarOrderedRing B] [CompleteSpace E]
+variable [StarOrderedRing A] [StarOrderedRing B] [AdjointableMap.IsCompletelyPositive φ]
 
-/-- **The `‖T‖²` bound.** For an adjointable `T : E → E'`,
+/-- **The `‖T‖²` bound.** For a bounded `B`-linear `T : E → E'`, adjointable or not,
 `⟨(T ⊗ 1) t, (T ⊗ 1) t⟩ ≤ ‖T‖² ⟨t, t⟩` on the algebraic tensor product. -/
+theorem innerForm_rTensor_rTensor_le_of_map_smul (T : E →L[ℂ] E')
+    (hT : ∀ (b : Bᵐᵒᵖ) x, T (b • x) = b • T x) (t : E ⊗[ℂ] F) :
+    innerForm φ (T.toLinearMap.rTensor F t) (T.toLinearMap.rTensor F t) ≤
+      (‖T‖ ^ 2 : ℝ) • innerForm φ t t := by
+  obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq t
+  have hM : 0 ≤ ((‖T‖ ^ 2 : ℝ) : ℂ) • CStarMatrix.gram B x -
+      CStarMatrix.gram B (fun i ↦ T (x i)) :=
+    sub_nonneg.mpr (by simpa using
+      CStarMatrix.gram_map_le (A := B) T hT x)
+  have h := AdjointableMap.IsCompletelyPositive.sum_inner_nonneg (A := A) (F := F) φ hM y
+  have ht : T.toLinearMap.rTensor F (∑ i, x i ⊗ₜ y i) = ∑ i, T (x i) ⊗ₜ y i := by simp
+  rw [ht, innerForm_sum_tmul_sum_tmul, innerForm_sum_tmul_sum_tmul]
+  simpa [Finset.sum_sub_distrib, Finset.smul_sum, CStarModule.inner_sub_right, sub_nonneg,
+    CStarModule.inner_smul_right_complex, ← Complex.coe_smul, -Complex.ofReal_pow] using h
+
+/-- The `‖T‖²` bound `⟨(T ⊗ 1) t, (T ⊗ 1) t⟩ ≤ ‖T‖² ⟨t, t⟩` for an adjointable `T : E → E'`. -/
 theorem innerForm_rTensor_rTensor_le (T : AdjointableMap Bᵐᵒᵖ E E') (t : E ⊗[ℂ] F) :
     innerForm φ (rTensor F T t) (rTensor F T t) ≤ (‖T‖ ^ 2 : ℝ) • innerForm φ t t := by
-  set Q : AdjointableMap Bᵐᵒᵖ E E := ((‖T‖ ^ 2 : ℝ) : ℂ) • 1 - T.adjoint.comp T with hQ
-  have hQ0 : 0 ≤ Q := by
-    rw [hQ, sub_nonneg, Complex.coe_smul, ← Algebra.algebraMap_eq_smul_one]
-    exact T.adjoint_comp_self_le_algebraMap_norm_sq
-  obtain ⟨R, hR⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hQ0
-  have hRR : 0 ≤ innerForm φ t (rTensor F Q t) := by
-    rw [hR, AdjointableMap.star_eq_adjoint, AdjointableMap.mul_def, rTensor_comp,
-      LinearMap.comp_apply, ← innerForm_rTensor_left]
-    exact innerForm_self_nonneg φ _
-  rw [hQ, rTensor_sub, rTensor_smul, rTensor_one, rTensor_comp] at hRR
-  rw [← Complex.coe_smul]
-  simpa [map_sub, innerForm_rTensor_left, sub_nonneg] using hRR
+  simpa [rTensor] using
+    innerForm_rTensor_rTensor_le_of_map_smul φ T.toContinuousLinearMap T.map_smul_coeff t
 
 end InteriorTensor
 
@@ -243,28 +255,12 @@ variable {A B B' E E' F F' : Type*}
   [NormedAddCommGroup F'] [NormedSpace ℂ F'] [SMul A F'] [CStarModule A F']
   {φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F} {ψ : B' →⋆ₙₐ[ℂ] AdjointableMap A F' F'}
 
-/-- The bound `‖f t‖ ≤ |c| ‖t‖` on the algebraic interior tensor product, for a linear map `f`
-with `⟨f t, f t⟩ ≤ c² ⟨t, t⟩`. -/
-private theorem norm_pre_le {f : E ⊗[ℂ] F →ₗ[ℂ] E' ⊗[ℂ] F'} {c : ℝ}
-    (hf : ∀ t, innerForm ψ (f t) (f t) ≤ c ^ 2 • innerForm φ t t) (t : Pre E φ) :
-    ‖(Pre.ofTensor (f t.toTensor) : Pre E' ψ)‖ ≤ |c| * ‖t‖ := by
-  rw [PosSemidefCStarModule.norm_eq_sqrt_norm_inner_self (A := A),
-    PosSemidefCStarModule.norm_eq_sqrt_norm_inner_self (A := A) t, Pre.inner_def, Pre.inner_def,
-    ← Real.sqrt_sq_eq_abs, ← Real.sqrt_mul (sq_nonneg _)]
-  refine Real.sqrt_le_sqrt ?_
-  calc ‖innerForm ψ (f t.toTensor) (f t.toTensor)‖
-      ≤ ‖c ^ 2 • innerForm φ t.toTensor t.toTensor‖ :=
-        CStarAlgebra.norm_le_norm_of_le_of_nonneg (hf _) (innerForm_self_nonneg ψ _)
-    _ = c ^ 2 * ‖innerForm φ t.toTensor t.toTensor‖ := by
-        rw [norm_smul, Real.norm_of_nonneg (sq_nonneg _)]
-
 private theorem exists_norm_bound_of_innerForm_le {f : E ⊗[ℂ] F →ₗ[ℂ] E' ⊗[ℂ] F'}
     (hf : ∃ c : ℝ, ∀ t, innerForm ψ (f t) (f t) ≤ c ^ 2 • innerForm φ t t) :
-    ∃ c : ℝ, ∀ t, ‖ofTensor E' ψ (f t)‖ ≤ c * ‖ofTensor E φ t‖ := by
-  obtain ⟨c, hc⟩ := hf
-  refine ⟨|c|, fun t => ?_⟩
-  rw [norm_ofTensor, norm_ofTensor]
-  exact norm_pre_le hc (Pre.ofTensor t)
+    ∃ c : ℝ, ∀ t, ‖ofTensor E' ψ (f t)‖ ≤ c * ‖ofTensor E φ t‖ :=
+  let ⟨c, hc⟩ := hf
+  ⟨|c|, fun t => CStarModule.norm_le_mul_of_inner_self_le (A := A) (abs_nonneg c)
+    (by simpa using hc t)⟩
 
 private theorem inner_ofTensor_map_left {f : E ⊗[ℂ] F →ₗ[ℂ] E' ⊗[ℂ] F'}
     {g : E' ⊗[ℂ] F' →ₗ[ℂ] E ⊗[ℂ] F} (hfg : ∀ t t', innerForm ψ (f t) t' = innerForm φ t (g t'))
@@ -321,9 +317,8 @@ variable {f : E ⊗[ℂ] F →ₗ[ℂ] E' ⊗[ℂ] F'} {g : E' ⊗[ℂ] F' →�
 theorem norm_mapOfAdjointPair_le {c : ℝ} (hc : 0 ≤ c)
     (hfc : ∀ t, innerForm ψ (f t) (f t) ≤ c ^ 2 • innerForm φ t t) :
     ‖mapOfAdjointPair f g hfg hf hg‖ ≤ c :=
-  AdjointableMap.norm_extendOfAdjointPair_le hc fun t => by
-    rw [norm_ofTensor, norm_ofTensor, ← abs_of_nonneg hc]
-    exact norm_pre_le hfc (Pre.ofTensor t)
+  AdjointableMap.norm_extendOfAdjointPair_le hc fun t =>
+    CStarModule.norm_le_mul_of_inner_self_le (A := A) hc (by simpa using hfc t)
 
 /-- Mutually inverse adjoint maps on the algebraic tensor products preserve the inner forms,
 so they extend to a unitary even when none of the factors are complete. -/
@@ -362,9 +357,8 @@ section RTensor
 variable {A B E E' E'' F : Type*}
   [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
   [NormedAddCommGroup E'] [NormedSpace ℂ E'] [SMul Bᵐᵒᵖ E'] [CStarModule Bᵐᵒᵖ E']
-  [CompleteSpace E']
   [NormedAddCommGroup E''] [NormedSpace ℂ E''] [SMul Bᵐᵒᵖ E''] [CStarModule Bᵐᵒᵖ E'']
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
   {φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F}
@@ -396,8 +390,7 @@ theorem norm_rTensor_le (T : AdjointableMap Bᵐᵒᵖ E E') : ‖rTensor φ T�
   norm_mapOfAdjointPair_le (norm_nonneg T) (innerForm_rTensor_rTensor_le φ T)
 
 /-- `(S T) ⊗ 1 = (S ⊗ 1) (T ⊗ 1)`. -/
-theorem rTensor_comp [CompleteSpace E''] (S : AdjointableMap Bᵐᵒᵖ E' E'')
-    (T : AdjointableMap Bᵐᵒᵖ E E') :
+theorem rTensor_comp (S : AdjointableMap Bᵐᵒᵖ E' E'') (T : AdjointableMap Bᵐᵒᵖ E E') :
     rTensor φ (S.comp T) = (rTensor φ S).comp (rTensor φ T) :=
   AdjointableMap.toContinuousLinearMap_injective <| ext fun x y => by simp
 
@@ -465,10 +458,6 @@ noncomputable def rTensorStarAlgHom :
     rTensorStarAlgHom E φ T = rTensor φ T :=
   (rfl)
 
-section
-
-omit [CompleteSpace E] [CompleteSpace E']
-
 variable (φ) in
 /-- The unitary `U ⊗ 1 : E ⊗_B F ≅ E' ⊗_B F`, `x ⊗ y ↦ U x ⊗ y`, for a unitary of
 pre-Hilbert modules `U : E ≅ E'`. -/
@@ -512,8 +501,6 @@ theorem rTensorUnitary_trans (U : CStarModuleUnitary Bᵐᵒᵖ E E')
     rTensorUnitary φ (U.trans V) = (rTensorUnitary φ U).trans (rTensorUnitary φ V) :=
   CStarModuleUnitary.toAdjointableMap_injective <|
     AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by simp
-
-end
 
 @[simp] theorem toAdjointableMap_rTensorUnitary (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
     (rTensorUnitary φ U).toAdjointableMap = rTensor φ U.toAdjointableMap :=
@@ -685,9 +672,8 @@ variable {A B C F F' G G' : Type*}
   [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [NonUnitalNonAssocSemiring B] [DistribMulAction ℂ B] [Star B]
   [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Cᵐᵒᵖ F] [CStarModule Cᵐᵒᵖ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Cᵐᵒᵖ F] [CStarModule Cᵐᵒᵖ F]
   [NormedAddCommGroup F'] [NormedSpace ℂ F'] [SMul Cᵐᵒᵖ F'] [CStarModule Cᵐᵒᵖ F']
-  [CompleteSpace F']
   [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
   [NormedAddCommGroup G'] [NormedSpace ℂ G'] [SMul A G'] [CStarModule A G']
   {φ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F F} {φ' : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F' F'}

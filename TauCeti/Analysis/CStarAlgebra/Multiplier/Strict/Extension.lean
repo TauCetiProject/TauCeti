@@ -440,10 +440,10 @@ private theorem isNondegenerate_of_continuousOn_strict_unitBall (ρ : 𝓜(ℂ, 
     (hρ : ∀ ξ : H, ContinuousOn (fun m : 𝓜ₛ(ℂ, A) => ρ m.toDoubleCentralizer ξ)
       {m : 𝓜ₛ(ℂ, A) | ‖m.toDoubleCentralizer‖ ≤ 1}) :
     (ρ.toNonUnitalStarAlgHom.comp DoubleCentralizer.coeHom).IsNondegenerate := by
-  obtain ⟨l, hl_ne, hl_norm, hl_mul, hl_tendsto⟩ :=
+  obtain ⟨l, hl_ne, -, hl_mul, hl_tendsto⟩ :=
     exists_approximateUnit_tendsto_nhdsWithin_unitBall (A := A)
   rw [(ρ.toNonUnitalStarAlgHom.comp DoubleCentralizer.coeHom).isNondegenerate_iff_tendsto
-    hl_norm hl_mul]
+    hl_mul]
   intro ξ
   simpa only [Function.comp_def, DoubleCentralizerStrict.toDoubleCentralizer_coe,
     DoubleCentralizerStrict.toDoubleCentralizer_one, map_one, one_apply_eq_self,

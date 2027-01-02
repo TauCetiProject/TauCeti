@@ -158,7 +158,10 @@ noncomputable def stinespringCommutantHom : B →⋆ₙₐ[ℂ] (φ.Stinespring 
   map_mul' b c := ext_toPreStinespring_tmul φ fun a ξ ↦ by simp [commutantLift_coe]
   map_star' b := (ContinuousLinearMap.eq_adjoint_iff _ _).mpr fun x y ↦ by
     induction x, y using UniformSpace.Completion.induction_on₂ with
-    | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
+    | hp =>
+      exact isClosed_eq (((ContinuousLinearMap.continuous _).comp continuous_fst).inner
+        continuous_snd) (continuous_fst.inner ((ContinuousLinearMap.continuous _).comp
+        continuous_snd))
     | ih x y =>
       rw [commutantLift_coe_preStinespring, commutantLift_coe_preStinespring,
         UniformSpace.Completion.inner_coe, UniformSpace.Completion.inner_coe]

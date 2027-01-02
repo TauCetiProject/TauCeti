@@ -14,6 +14,8 @@ Compressing a self-adjoint contraction `p` by a positive contraction `e` of a po
 C⋆-algebra stays below `e`: `e p e ≤ e` (`CStarAlgebra.mul_mul_le_of_nonneg_of_norm_le_one`).
 Conversely, compressing a self-adjoint `p` by a projection `e` stays above a multiple of `e`:
 `(1 - ‖p - e‖) e ≤ e p e` (`IsStarProjection.one_sub_norm_sub_smul_le_mul_mul`).
+The difference `d = e - e₀` of positive contractions `e₀ ≤ e` satisfies `d⋆ d ≤ d`
+(`CStarAlgebra.star_sub_mul_sub_le_sub`).
 
 For an element `a` of a unital C⋆-algebra, `1 - a⋆a` and `1 - aa⋆` are positive exactly when
 `a` is a contraction (`CStarAlgebra.one_sub_star_mul_self_nonneg_iff`,
@@ -37,6 +39,14 @@ theorem CStarAlgebra.mul_mul_le_of_nonneg_of_norm_le_one {e p : A} (he0 : 0 ≤ 
   rw [he0.star_eq] at h
   exact h.trans ((smul_le_of_le_one_left he0.isSelfAdjoint.mul_self_nonneg hp1).trans
     (CStarAlgebra.mul_self_le_of_nonneg_of_norm_le_one he0 he1))
+
+/-- The difference `d = e - e₀` of two positive contractions `e₀ ≤ e` satisfies `star d * d ≤ d`. -/
+theorem CStarAlgebra.star_sub_mul_sub_le_sub {e₀ e : A} (he₀ : 0 ≤ e₀) (hle : e₀ ≤ e)
+    (he : ‖e‖ ≤ 1) : star (e - e₀) * (e - e₀) ≤ e - e₀ := by
+  have hd : 0 ≤ e - e₀ := sub_nonneg.mpr hle
+  rw [(IsSelfAdjoint.of_nonneg hd).star_eq]
+  exact CStarAlgebra.mul_self_le_of_nonneg_of_norm_le_one hd
+    ((CStarAlgebra.norm_le_norm_of_le_of_nonneg (sub_le_self e he₀) hd).trans he)
 
 /-- Compressing a self-adjoint `p` by a projection `e` gives at least `(1 - ‖p - e‖) e`:
 `(1 - ‖p - e‖) e ≤ e p e`. -/

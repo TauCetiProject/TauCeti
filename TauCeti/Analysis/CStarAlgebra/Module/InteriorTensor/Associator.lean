@@ -53,7 +53,7 @@ variable {A B C E F G : Type*}
   [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
   [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Cᵐᵒᵖ F] [CStarModule Cᵐᵒᵖ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Cᵐᵒᵖ F] [CStarModule Cᵐᵒᵖ F]
   [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
   {φ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F F} {ψ : C →⋆ₙₐ[ℂ] AdjointableMap A G G}
 
@@ -173,9 +173,8 @@ variable {A B C E E' F F' G G' : Type*}
   [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
   [NormedAddCommGroup E'] [NormedSpace ℂ E'] [SMul Bᵐᵒᵖ E'] [CStarModule Bᵐᵒᵖ E']
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Cᵐᵒᵖ F] [CStarModule Cᵐᵒᵖ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Cᵐᵒᵖ F] [CStarModule Cᵐᵒᵖ F]
   [NormedAddCommGroup F'] [NormedSpace ℂ F'] [SMul Cᵐᵒᵖ F'] [CStarModule Cᵐᵒᵖ F']
-  [CompleteSpace F']
   [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
   [NormedAddCommGroup G'] [NormedSpace ℂ G'] [SMul A G'] [CStarModule A G']
   {φ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F F} {φ' : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F' F'}
@@ -183,8 +182,7 @@ variable {A B C E E' F F' G G' : Type*}
 
 /-- The associativity unitary is natural in the first factor:
 `(T ⊗ 1) ⊗ 1` corresponds to `T ⊗ 1`. -/
-theorem associator_rTensor_rTensor [CompleteSpace E] [CompleteSpace E']
-    (T : AdjointableMap Bᵐᵒᵖ E E')
+theorem associator_rTensor_rTensor (T : AdjointableMap Bᵐᵒᵖ E E')
     (w : InteriorTensorProduct (InteriorTensorProduct E φ) ψ) :
     associator E' φ ψ (rTensor ψ (rTensor φ T) w) =
       rTensor (rTensorAction φ ψ) T (associator E φ ψ w) := by
@@ -195,7 +193,8 @@ theorem associator_rTensor_rTensor [CompleteSpace E] [CompleteSpace E']
 
 /-- The associativity unitary is natural in the second factor:
 `(1 ⊗ S) ⊗ 1` corresponds to `1 ⊗ (S ⊗ 1)`. -/
-theorem associator_rTensor_lTensor {S : AdjointableMap Cᵐᵒᵖ F F'}
+theorem associator_rTensor_lTensor [CompleteSpace F] [CompleteSpace F']
+    {S : AdjointableMap Cᵐᵒᵖ F F'}
     (hS : ∀ b, S.comp (φ b) = (φ' b).comp S)
     (w : InteriorTensorProduct (InteriorTensorProduct E φ) ψ) :
     associator E φ' ψ (rTensor ψ (lTensor E hS) w) =
@@ -228,8 +227,8 @@ variable {A B C D F G H : Type*}
   [NonUnitalNonAssocSemiring B] [DistribMulAction ℂ B] [Star B]
   [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
   [NonUnitalCStarAlgebra D] [PartialOrder D] [StarOrderedRing D]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Cᵐᵒᵖ F] [CStarModule Cᵐᵒᵖ F] [CompleteSpace F]
-  [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul Dᵐᵒᵖ G] [CStarModule Dᵐᵒᵖ G] [CompleteSpace G]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Cᵐᵒᵖ F] [CStarModule Cᵐᵒᵖ F]
+  [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul Dᵐᵒᵖ G] [CStarModule Dᵐᵒᵖ G]
   [NormedAddCommGroup H] [NormedSpace ℂ H] [SMul A H] [CStarModule A H]
   (φ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F F) (ψ : C →⋆ₙₐ[ℂ] AdjointableMap Dᵐᵒᵖ G G)
   (χ : D →⋆ₙₐ[ℂ] AdjointableMap A H H)
@@ -254,8 +253,8 @@ variable {A B C D E F G H : Type*}
   [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
   [NonUnitalCStarAlgebra D] [PartialOrder D] [StarOrderedRing D]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Cᵐᵒᵖ F] [CStarModule Cᵐᵒᵖ F] [CompleteSpace F]
-  [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul Dᵐᵒᵖ G] [CStarModule Dᵐᵒᵖ G] [CompleteSpace G]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Cᵐᵒᵖ F] [CStarModule Cᵐᵒᵖ F]
+  [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul Dᵐᵒᵖ G] [CStarModule Dᵐᵒᵖ G]
   [NormedAddCommGroup H] [NormedSpace ℂ H] [SMul A H] [CStarModule A H]
   {φ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F F} {ψ : C →⋆ₙₐ[ℂ] AdjointableMap Dᵐᵒᵖ G G}
   {χ : D →⋆ₙₐ[ℂ] AdjointableMap A H H}

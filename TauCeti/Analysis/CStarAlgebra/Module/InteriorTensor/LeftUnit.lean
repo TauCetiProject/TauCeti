@@ -23,8 +23,8 @@ module, so nondegeneracy cannot be dropped.
 
 ## Main declarations
 
-* `TauCeti.InteriorTensor.actionLift`: `b ⊗ y ↦ φ b y` on the algebraic tensor product, with
-  `innerForm_eq_inner_actionLift`.
+* `TauCeti.InteriorTensor.innerForm_eq_inner_actionLift`: the form of `B ⊗_B F` is the inner product
+  of `F` transported along `TauCeti.InteriorTensor.actionLift φ`, `b ⊗ y ↦ φ b y`.
 * `TauCeti.InteriorTensorProduct.leftUnitor φ hφ : CStarModuleUnitary A (B ⊗_B F) F` for a
   nondegenerate action (`NonUnitalStarAlgHom.IsNondegenerateAction`), with `leftUnitor_ofTensor`,
   `leftUnitor_tmul` and `leftUnitor_symm_apply`.
@@ -47,19 +47,6 @@ variable {A B F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
 
 namespace InteriorTensor
-
-/-- The map `b ⊗ y ↦ φ b y` from the algebraic tensor product `B ⊗[ℂ] F` to `F`. -/
-noncomputable def actionLift (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) : B ⊗[ℂ] F →ₗ[ℂ] F :=
-  TensorProduct.lift <| LinearMap.mk₂ ℂ (fun b y => φ b y)
-    (fun b₁ b₂ y => by rw [map_add, add_apply])
-    (fun c b y => by rw [map_smul, smul_apply])
-    (fun b y₁ y₂ => map_add (φ b) y₁ y₂)
-    (fun c b y => map_smul (φ b) c y)
-
-omit [StarOrderedRing A] [PartialOrder B] [StarOrderedRing B] in
-@[simp] theorem actionLift_tmul (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) (b : B) (y : F) :
-    actionLift φ (b ⊗ₜ y) = φ b y := by
-  simp [actionLift]
 
 omit [StarOrderedRing A] in
 /-- The form of `B ⊗_B F` is the inner product of `F` transported along `b ⊗ y ↦ φ b y`:

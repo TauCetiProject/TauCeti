@@ -93,16 +93,13 @@ theorem tendsto_apply_starProjection_essentialSubspace {H C ι : Type*}
     [NonUnitalCStarAlgebra C] (π : C →⋆ₙₐ[ℂ] (H →L[ℂ] H)) {l : Filter ι} {e : ι → C}
     (he : ∀ x : C, Tendsto (fun i => e i * x) l (𝓝 x)) (v : H) :
     Tendsto (fun i => π (e i) v) l (𝓝 (π.essentialSubspace.starProjection v)) := by
-  have hv : π.essentialSubspace.starProjection v ∈ (π.essentialSubspace : Set H) :=
-    π.essentialSubspace.starProjection_apply_mem v
-  rw [π.coe_essentialSubspace_eq_iUnion_range, Set.mem_iUnion] at hv
-  obtain ⟨k, w, hkw⟩ := hv
-  have h : ∀ i, π (e i) v = π (e i * k) w := fun i => by
-    rw [map_mul, mul_apply_eq_comp, hkw, π.apply_starProjection_essentialSubspace]
-  rw [← hkw]
-  simp only [h]
-  exact (((ContinuousLinearMap.apply ℂ H w).continuous.comp (repActionCLM π).continuous).tendsto
-    k).comp (he k)
+  have hv : π.essentialSubspace.starProjection v ∈ (repActionCLM π).essentialSubmodule := by
+    rw [essentialSubmodule_repActionCLM]
+    exact π.essentialSubspace.starProjection_apply_mem v
+  simpa [Function.comp_def, repActionCLM, π.apply_starProjection_essentialSubspace] using
+    ((repActionCLM π).tendsto_apply_of_mem_essentialSubmodule_of_tendsto_mul_right
+      (fun a b w => by simp [repActionCLM, mul_apply_eq_comp]) (l := l.map e)
+      (fun x => tendsto_map'_iff.mpr (he x)) hv).comp tendsto_map
 
 end NonUnitalStarAlgHom
 

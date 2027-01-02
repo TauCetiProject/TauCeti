@@ -71,7 +71,6 @@ variable (SE : CStarModuleGrading γB.op E) (SF : CStarModuleGrading γA F)
   | tmul x y => simp
   | add t t' ht ht' => rw [map_add, map_add, ht, ht']
 
-variable [StarOrderedRing A] in
 /-- `S_E ⊗ S_F` is `γ_A`-semilinear for the coefficient action. -/
 theorem gradingMap_coeffAction (a : A) (t : E ⊗[ℂ] F) :
     gradingMap SE SF (coeffAction E a t) = coeffAction E (γA a) (gradingMap SE SF t) := by
@@ -196,7 +195,7 @@ theorem grading_ext {S S' : CStarModuleGrading γA (InteriorTensorProduct E φ)}
 
 /-- The grading of `T ⊗ 1` is that of `T`: `(S ⊗ S') (T ⊗ 1) (S ⊗ S') = (S T S) ⊗ 1`. -/
 @[simp]
-theorem operatorGrading_grading_rTensor [CompleteSpace E] (T : AdjointableMap Bᵐᵒᵖ E E) :
+theorem operatorGrading_grading_rTensor (T : AdjointableMap Bᵐᵒᵖ E E) :
     (grading SE SF hφ).operatorGrading (rTensor φ T) = rTensor φ (SE.operatorGrading T) :=
   AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by simp
 

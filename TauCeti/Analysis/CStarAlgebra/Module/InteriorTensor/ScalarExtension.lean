@@ -76,17 +76,17 @@ theorem balancedExtensionMap_tmul (c : Cᵐᵒᵖ) (x : E) :
     balancedExtensionMap E f (BalancedExtension.tmul _ c x) = tmul E f.leftAction x (unop c) := by
   simp [balancedExtensionMap]
 
-section CompleteSpace
-
-variable [CompleteSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [Module Bᵐᵒᵖ F]
-  [CStarModule Bᵐᵒᵖ F] [CompleteSpace F]
-
 /-- The comparison map from the algebraic extension of scalars to the interior tensor product is
 natural for adjointable operators. -/
-theorem balancedExtensionMap_comp_map (T : AdjointableMap Bᵐᵒᵖ E F) :
+theorem balancedExtensionMap_comp_map {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [Module Bᵐᵒᵖ F] [CStarModule Bᵐᵒᵖ F] (T : AdjointableMap Bᵐᵒᵖ E F) :
     balancedExtensionMap F f ∘ₗ BalancedExtension.map _ T.toCoeffLinearMap =
       (rTensor f.leftAction T).toCoeffLinearMap ∘ₗ balancedExtensionMap E f :=
   BalancedExtension.hom_ext fun x ↦ by simp
+
+section CompleteSpace
+
+variable [CompleteSpace E]
 
 /-- For a finitely generated Hilbert C⋆-module `E`, the comparison map from the algebraic extension
 of scalars to the interior tensor product `E ⊗_B C` is bijective. -/

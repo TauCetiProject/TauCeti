@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
-public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.CompletelyPositive
 public import TauCeti.Analysis.CStarAlgebra.Module.Gram
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 
@@ -15,31 +15,35 @@ import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 
 Let `E` be a right Hilbert `B`-module, written `CStarModule Bᵐᵒᵖ E`, let `F` be a Hilbert
 C⋆-module over `A`, written `CStarModule A F` (for a right Hilbert `C`-module take `A = Cᵐᵒᵖ`), and
-let `φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F` be a left action of `B` on `F` by adjointable operators,
-so that `(F, φ)` is a `B`–`C` correspondence. The interior tensor product `E ⊗_B F` is built from
-the complex algebraic tensor product `E ⊗[ℂ] F` with the `A`-valued form
+let `φ : B → AdjointableMap A F F` be a linear map. The main case is a left action of `B` on `F` by
+adjointable operators, `φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F`, so that `(F, φ)` is a `B`–`C`
+correspondence. The interior tensor product `E ⊗_B F` is built from the complex algebraic tensor
+product `E ⊗[ℂ] F` with the `A`-valued form
 
 `⟨x ⊗ y, x' ⊗ y'⟩ = ⟨y, φ (⟨x, x'⟩_B) y'⟩_A`
 
-(Raeburn–Williams, Chapter 2). This file constructs the form and proves that it is a
-conjugate-symmetric positive `A`-valued sesquilinear form: conjugate-linear in the first variable,
-linear in the second, conjugate symmetric, and positive. Compatibility with a right `A`-action is
-not established in this file. Positivity is deduced from Gram-matrix positivity
+(Raeburn–Williams, Chapter 2). This file constructs the form, conjugate-linear in the first variable
+and linear in the second. It is conjugate symmetric when `φ` preserves `star`, and positive when `φ`
+is completely positive (`TauCeti.AdjointableMap.IsCompletelyPositive`). Compatibility with a right
+`A`-action is not established in this file. Positivity is deduced from Gram-matrix positivity
 (Raeburn–Williams, Lemma 2.65): for `t = ∑ᵢ xᵢ ⊗ yᵢ` the Gram matrix `(⟨xᵢ, xⱼ⟩_B)` is positive
-(`CStarMatrix.gram_nonneg`), so it is `R⋆R`, and then
-`⟨t, t⟩ = ∑ₖ ⟨zₖ, zₖ⟩_A` with `zₖ = ∑ⱼ φ (R k j) yⱼ`. The form also satisfies the balancing
-identity `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`, so `x b ⊗ y - x ⊗ φ b y` is a null vector.
+(`CStarMatrix.gram_nonneg`), and `⟨t, t⟩ = ∑ᵢ ∑ⱼ ⟨yᵢ, φ (⟨xᵢ, xⱼ⟩_B) yⱼ⟩_A`.
+
+Every `⋆`-homomorphism is completely positive. For a `⋆`-homomorphism the form also satisfies the
+balancing identity `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`, so `x b ⊗ y - x ⊗ φ b y` is a null vector.
 
 ## Main declarations
 
 * `TauCeti.InteriorTensor.innerForm φ`: the `A`-valued form on `E ⊗[ℂ] F`, bundled as a
   sesquilinear map `E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[ℂ] A`, with `innerForm_tmul_tmul` and
-  `innerForm_sum_tmul_sum_tmul`.
+  `innerForm_sum_tmul_sum_tmul`, and the bound `norm_innerForm_tmul_self_le` on elementary tensors.
 * `TauCeti.InteriorTensor.star_innerForm`: conjugate symmetry.
 * `TauCeti.InteriorTensor.innerForm_self_nonneg`: positivity.
 * `TauCeti.InteriorTensor.innerForm_smul_tmul_left`, `innerForm_smul_tmul_right`,
   `innerForm_smul_tmul_sub_tmul_apply_left`, `innerForm_smul_tmul_sub_tmul_apply_right`:
   the balancing identity.
+* `TauCeti.InteriorTensor.actionLift`: the map `m ⊗ y ↦ φ m y` of a linear map `φ : M → L_A(F)` from
+  any complex module `M`.
 
 ## References
 
@@ -57,7 +61,11 @@ variable {A B E F : Type*}
   [NonUnitalCStarAlgebra A] [PartialOrder A] [NonUnitalCStarAlgebra B] [PartialOrder B]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Bᵐᵒᵖ E] [CStarModule Bᵐᵒᵖ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
-  (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F)
+
+section LinearMapClass
+
+variable {Φ : Type*} [FunLike Φ B (AdjointableMap A F F)]
+  [LinearMapClass Φ ℂ B (AdjointableMap A F F)] (φ : Φ)
 
 /-- The form `x' ⊗ y' ↦ ⟨y, φ (⟨x, x'⟩_B) y'⟩_A` for fixed `x` and `y`. -/
 private noncomputable def rightLift (x : E) (y : F) : E ⊗[ℂ] F →ₗ[ℂ] A :=
@@ -89,10 +97,11 @@ private theorem rightLift_smul_right (c : ℂ) (x : E) (y : F) :
     rightLift φ x (c • y) = star c • rightLift φ x y :=
   TensorProduct.ext' fun _ _ => by simp [CStarModule.inner_smul_left_complex]
 
-/-- The conjugate-symmetric positive `A`-valued sesquilinear form
-`⟨x ⊗ y, x' ⊗ y'⟩ = ⟨y, φ (⟨x, x'⟩_B) y'⟩_A` on the algebraic tensor product `E ⊗[ℂ] F`,
-conjugate-linear in the first variable and linear in the second. Compatibility with a right
-`A`-action is not established here. -/
+/-- The `A`-valued sesquilinear form `⟨x ⊗ y, x' ⊗ y'⟩ = ⟨y, φ (⟨x, x'⟩_B) y'⟩_A` on the algebraic
+tensor product `E ⊗[ℂ] F`, conjugate-linear in the first variable and linear in the second, for a
+linear map `φ : B → L_A(F)`. It is conjugate symmetric when `φ` preserves `star`
+(`star_innerForm`), and positive when `φ` is completely positive (`innerForm_self_nonneg`).
+Compatibility with a right `A`-action is not established here. -/
 noncomputable def innerForm : E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[ℂ] A :=
   TensorProduct.lift <| LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (starRingEnd ℂ) (rightLift φ)
     (rightLift_add_left φ) (rightLift_smul_left φ) (rightLift_add_right φ)
@@ -101,6 +110,15 @@ noncomputable def innerForm : E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[�
 @[simp] theorem innerForm_tmul_tmul (x x' : E) (y y' : F) :
     innerForm φ (x ⊗ₜ y) (x' ⊗ₜ y') = inner A y (φ (unop (inner Bᵐᵒᵖ x x')) y') := by
   simp [innerForm]
+
+/-- The norm of the form on an elementary tensor: `‖⟨x ⊗ y, x ⊗ y⟩‖ ≤ ‖φ (⟨x, x⟩_B)‖ ‖y‖²`. -/
+theorem norm_innerForm_tmul_self_le [StarOrderedRing A] (x : E) (y : F) :
+    ‖innerForm φ (x ⊗ₜ y) (x ⊗ₜ y)‖ ≤ ‖φ (unop (inner Bᵐᵒᵖ x x))‖ * ‖y‖ ^ 2 := by
+  rw [innerForm_tmul_tmul]
+  calc _ ≤ ‖y‖ * ‖φ (unop (inner Bᵐᵒᵖ x x)) y‖ := CStarModule.norm_inner_le F
+    _ ≤ ‖y‖ * (‖φ (unop (inner Bᵐᵒᵖ x x))‖ * ‖y‖) := by
+        gcongr; exact AdjointableMap.le_opNorm _ y
+    _ = ‖φ (unop (inner Bᵐᵒᵖ x x))‖ * ‖y‖ ^ 2 := by ring
 
 /-- The form on finite sums of elementary tensors:
 `⟨∑ᵢ xᵢ ⊗ yᵢ, ∑ⱼ x'ⱼ ⊗ y'ⱼ⟩ = ∑ᵢ ∑ⱼ ⟨yᵢ, φ (⟨xᵢ, x'ⱼ⟩_B) y'ⱼ⟩_A`. -/
@@ -111,6 +129,7 @@ theorem innerForm_sum_tmul_sum_tmul {m n : Type*} [Fintype m] [Fintype n] (x : m
   simp only [map_sum, LinearMap.sum_apply, innerForm_tmul_tmul]
   exact Finset.sum_comm
 
+variable [StarHomClass Φ B (AdjointableMap A F F)] in
 /-- Conjugate symmetry `star ⟨t, t'⟩ = ⟨t', t⟩`. -/
 @[simp] theorem star_innerForm (t t' : E ⊗[ℂ] F) : star (innerForm φ t t') = innerForm φ t' t := by
   induction t using TensorProduct.inductionOn with
@@ -122,21 +141,17 @@ theorem innerForm_sum_tmul_sum_tmul {m n : Type*} [Fintype m] [Fintype n] (x : m
       -- `← unop_star` turns `star (unop ⟨x, x'⟩)` back into `unop ⟨x', x⟩` via `star_inner`.
       simp [CStarModule.star_inner, AdjointableMap.inner_map_apply_left, ← unop_star]
 
-variable [StarOrderedRing A] [StarOrderedRing B] in
-/-- Positivity of the interior tensor product form, deduced from Gram-matrix positivity
-(Raeburn–Williams, Lemma 2.65). -/
+variable [StarOrderedRing B] [AdjointableMap.IsCompletelyPositive φ] in
+/-- Positivity of the interior tensor product form of a completely positive map, deduced from
+Gram-matrix positivity (Raeburn–Williams, Lemma 2.65). -/
 theorem innerForm_self_nonneg (t : E ⊗[ℂ] F) : 0 ≤ innerForm φ t t := by
   obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq t
-  obtain ⟨R, hG⟩ := CStarMatrix.exists_inner_eq_sum_star_mul (A := B) x
-  have h : innerForm φ (∑ i, x i ⊗ₜ y i) (∑ j, x j ⊗ₜ y j) =
-      ∑ k, inner A (∑ i, φ (R k i) (y i)) (∑ j, φ (R k j) (y j)) := by
-    rw [innerForm_sum_tmul_sum_tmul]
-    simp_rw [hG, map_sum, sum_apply, CStarModule.inner_sum_left, CStarModule.inner_sum_right,
-      map_mul, mul_apply_eq_comp]
-    simp_rw [← AdjointableMap.inner_map_apply_left]
-    exact (Finset.sum_congr rfl fun _ _ => Finset.sum_comm).trans Finset.sum_comm
-  rw [h]
-  exact Finset.sum_nonneg fun k _ => CStarModule.inner_self_nonneg
+  simpa only [innerForm_sum_tmul_sum_tmul, CStarMatrix.gram_apply] using
+    AdjointableMap.IsCompletelyPositive.sum_inner_nonneg φ (CStarMatrix.gram_nonneg (A := B) x) y
+
+end LinearMapClass
+
+variable (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F)
 
 /-- The balancing identity in the first variable: `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`. -/
 theorem innerForm_smul_tmul_left (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
@@ -162,5 +177,26 @@ vector. -/
 theorem innerForm_smul_tmul_sub_tmul_apply_right (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
     innerForm φ t ((op b • x) ⊗ₜ y - x ⊗ₜ φ b y) = 0 := by
   rw [← star_innerForm, innerForm_smul_tmul_sub_tmul_apply_left, star_zero]
+
+section ActionLift
+
+variable {A M F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [AddCommMonoid M] [Module ℂ M]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+  {Φ : Type*} [FunLike Φ M (AdjointableMap A F F)] [LinearMapClass Φ ℂ M (AdjointableMap A F F)]
+  (φ : Φ)
+
+/-- The map `m ⊗ y ↦ φ m y` from the algebraic tensor product `M ⊗[ℂ] F` to `F`, for a linear map
+`φ : M → L_A(F)` from a complex module `M`. -/
+noncomputable def actionLift : M ⊗[ℂ] F →ₗ[ℂ] F :=
+  TensorProduct.lift <| LinearMap.mk₂ ℂ (fun m y => φ m y)
+    (fun m₁ m₂ y => by rw [map_add, add_apply])
+    (fun c m y => by rw [map_smul, smul_apply])
+    (fun m y₁ y₂ => map_add (φ m) y₁ y₂)
+    (fun c m y => map_smul (φ m) c y)
+
+@[simp] theorem actionLift_tmul (m : M) (y : F) : actionLift φ (m ⊗ₜ y) = φ m y := by
+  simp [actionLift]
+
+end ActionLift
 
 end TauCeti.InteriorTensor

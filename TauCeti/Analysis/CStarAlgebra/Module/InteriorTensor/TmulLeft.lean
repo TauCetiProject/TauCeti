@@ -125,8 +125,8 @@ theorem adjoint_tmulLeft_comp_tmulLeft (x x' : E) :
 
 /-- `(T ⊗ 1) (x ⊗ ·) = T x ⊗ ·`. -/
 @[simp]
-theorem rTensor_comp_tmulLeft [CompleteSpace E] [CompleteSpace E'] (T : AdjointableMap Bᵐᵒᵖ E E')
-    (x : E) : (rTensor φ T).comp (tmulLeft φ x) = tmulLeft φ (T x) :=
+theorem rTensor_comp_tmulLeft (T : AdjointableMap Bᵐᵒᵖ E E') (x : E) :
+    (rTensor φ T).comp (tmulLeft φ x) = tmulLeft φ (T x) :=
   AdjointableMap.ext fun y ↦ by simp
 
 end InteriorTensorProduct

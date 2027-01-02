@@ -45,8 +45,10 @@ topology on norm-bounded sets with strong-* convergence on `E`.
    `multiplierMulOppositeStarAlgEquiv` transported along `compactOperatorMulOppositeStarAlgEquiv`
    (`multiplierMulOppositeStarAlgEquiv_trans_congr`).
 3. **Strict and strong-* topologies.** Transporting the strict topology from `𝓜ₛ(ℂ, K_A(E))`
-   via `multiplierStrictStarAlgEquiv A E`, strict convergence globally implies pointwise norm
-   convergence of both `T` and `T.adjoint` on `E`
+   via `multiplierStrictStarAlgEquiv A E`, strict convergence is norm convergence of the
+   compositions with module-compact operators on both sides
+   (`tendsto_multiplierStrictStarAlgEquiv_iff_forall_mem_compactOperator`). It implies pointwise
+   norm convergence of both `T` and `T.adjoint` on `E`
    (`continuous_toPointwiseConvergenceCLM_multiplierStrictStarAlgEquiv_symm`,
    `continuous_toPointwiseConvergenceCLM_adjoint_multiplierStrictStarAlgEquiv_symm`). On
    norm-bounded filters and bounded sets, the two notions coincide
@@ -463,6 +465,20 @@ theorem tendsto_adjoint_apply_of_tendsto_multiplierStrictStarAlgEquiv {ι : Type
   rw [StarAlgEquiv.symm_apply_apply] at h
   exact h.congr fun i ↦ by rw [Function.comp_apply, StarAlgEquiv.symm_apply_apply]
 
+/-- Strict convergence in `𝓜ₛ(ℂ, K_A(E))` is norm convergence of the compositions with every
+module-compact operator, on both sides. -/
+theorem tendsto_multiplierStrictStarAlgEquiv_iff_forall_mem_compactOperator {ι : Type*}
+    {l : Filter ι} {f : ι → AdjointableMap A E E} {T : AdjointableMap A E E} :
+    Tendsto (fun i ↦ multiplierStrictStarAlgEquiv A E (f i)) l
+        (𝓝 (multiplierStrictStarAlgEquiv A E T)) ↔
+      ∀ k ∈ compactOperator A E E, Tendsto (fun i ↦ (f i).comp k) l (𝓝 (T.comp k)) ∧
+        Tendsto (fun i ↦ k.comp (f i)) l (𝓝 (k.comp T)) := by
+  simp only [DoubleCentralizerStrict.tendsto_iff_forall_tendsto, ← forall_and, Subtype.forall,
+    isometry_subtypeVal.tendsto_nhds_iff, Function.comp_def,
+    toDoubleCentralizer_multiplierStrictStarAlgEquiv, coe_multiplierStarAlgEquiv_fst_apply,
+    coe_multiplierStarAlgEquiv_snd_apply, mul_def,
+    mem_compactOperatorIdeal_toNonUnitalStarSubalgebra]
+
 /-- On norm-bounded filters, pointwise norm convergence of `f i` and `(f i).adjoint` on `E`
 implies strict convergence in `𝓜ₛ(ℂ, K_A(E))`. -/
 theorem tendsto_multiplierStrictStarAlgEquiv_of_eventually_norm_le {ι : Type*} {l : Filter ι}
@@ -471,19 +487,10 @@ theorem tendsto_multiplierStrictStarAlgEquiv_of_eventually_norm_le {ι : Type*} 
     (hf : ∀ x : E, Tendsto (fun i ↦ f i x) l (𝓝 (T x)))
     (hf_adj : ∀ x : E, Tendsto (fun i ↦ (f i).adjoint x) l (𝓝 (T.adjoint x))) :
     Tendsto (fun i ↦ multiplierStrictStarAlgEquiv A E (f i)) l
-      (𝓝 (multiplierStrictStarAlgEquiv A E T)) := by
-  rw [DoubleCentralizerStrict.tendsto_iff_forall_tendsto]
-  refine ⟨fun k ↦ ?_, fun k ↦ ?_⟩
-  · rw [isometry_subtypeVal.tendsto_nhds_iff]
-    simpa only [Function.comp_def, toDoubleCentralizer_multiplierStrictStarAlgEquiv,
-      coe_multiplierStarAlgEquiv_fst_apply, mul_def] using
-      tendsto_comp_compactOperator_of_eventually_norm_le hC hf
-        (mem_compactOperatorIdeal_toNonUnitalStarSubalgebra.mp k.property)
-  · rw [isometry_subtypeVal.tendsto_nhds_iff]
-    simpa only [Function.comp_def, toDoubleCentralizer_multiplierStrictStarAlgEquiv,
-      coe_multiplierStarAlgEquiv_snd_apply, mul_def] using
-      tendsto_compactOperator_comp_of_eventually_norm_le hC hf_adj
-        (mem_compactOperatorIdeal_toNonUnitalStarSubalgebra.mp k.property)
+      (𝓝 (multiplierStrictStarAlgEquiv A E T)) :=
+  tendsto_multiplierStrictStarAlgEquiv_iff_forall_mem_compactOperator.mpr fun _ hk ↦
+    ⟨tendsto_comp_compactOperator_of_eventually_norm_le hC hf hk,
+      tendsto_compactOperator_comp_of_eventually_norm_le hC hf_adj hk⟩
 
 /-- **Strict convergence on norm-bounded filters (Raeburn–Williams, Corollary 2.54).** Along any
 norm-bounded filter `l` of adjointable operators `f i : L_A(E)`, `f i → T` strictly in

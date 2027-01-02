@@ -64,7 +64,7 @@ theorem IsNondegenerate.exists_norm_le_forall_norm_sub_apply_lt_and_norm_star_su
   have _ := CStarAlgebra.spectralOrderedRing A
   have hl := CStarAlgebra.increasingApproximateUnit A
   have := hl.neBot
-  have hlim := (isNondegenerate_iff_tendsto hl.eventually_norm hl.tendsto_mul_right).1 hπ
+  have hlim := (isNondegenerate_iff_tendsto hl.tendsto_mul_right).1 hπ
   have hball (w : H) := Metric.ball_mem_nhds w (half_pos hε)
   obtain ⟨e, he₁, hes, het, het'⟩ := (hl.eventually_norm.and (hl.eventually_star_eq.and
     ((eventually_all.2 fun i ↦ (hlim (t (v i))).eventually (hball _)).and

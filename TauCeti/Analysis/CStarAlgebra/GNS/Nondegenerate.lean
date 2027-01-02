@@ -69,7 +69,7 @@ theorem multiplierExtension_gnsNonUnitalStarAlgHom_toGNS (f : A →ₚ[ℂ] ℂ)
   have := hl.neBot
   have hcont : Continuous fun x : A => f.toGNS (m.fst x) := by fun_prop
   exact tendsto_nhds_unique (f.gnsNonUnitalStarAlgHom.tendsto_multiplierExtension_apply
-    f.isNondegenerate_gnsNonUnitalStarAlgHom hl.eventually_norm hl.tendsto_mul_right m (f.toGNS b))
+    f.isNondegenerate_gnsNonUnitalStarAlgHom hl.tendsto_mul_right m (f.toGNS b))
     (((hcont.tendsto b).comp (hl.tendsto_mul_right b)).congr fun e => by
       simp [DoubleCentralizer.fst_mul])
 

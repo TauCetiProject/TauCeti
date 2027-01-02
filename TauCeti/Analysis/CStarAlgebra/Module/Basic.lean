@@ -307,13 +307,21 @@ section Norm
 
 variable [AddCommGroup E] [Module ℂ E] [SMul A E] [Norm E] [CStarModule A E]
 
+/-- If `⟪x, x⟫_A ≤ c ^ 2 • ⟪y, y⟫_A` with `0 ≤ c`, then `‖x‖ ≤ c * ‖y‖`. -/
+theorem norm_le_mul_of_inner_self_le {F : Type*} [AddCommGroup F] [Module ℂ F] [SMul A F]
+    [Norm F] [CStarModule A F] {x : E} {y : F} {c : ℝ} (hc : 0 ≤ c)
+    (h : inner A x x ≤ c ^ 2 • inner A y y) : ‖x‖ ≤ c * ‖y‖ := by
+  rw [norm_eq_sqrt_norm_inner_self (A := A), norm_eq_sqrt_norm_inner_self (A := A) (x := y)]
+  refine (Real.sqrt_le_sqrt
+    (CStarAlgebra.norm_le_norm_of_le_of_nonneg h inner_self_nonneg)).trans_eq ?_
+  rw [norm_smul, Real.norm_of_nonneg (sq_nonneg c), Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq hc]
+
 /-- Monotonicity of the module norm in the diagonal `A`-valued inner product: if
 `⟪x, x⟫_A ≤ ⟪y, y⟫_A`, then `‖x‖ ≤ ‖y‖`. -/
 theorem norm_le_of_inner_self_le {F : Type*} [AddCommGroup F] [Module ℂ F] [SMul A F]
     [Norm F] [CStarModule A F] {x : E} {y : F} (h : inner A x x ≤ inner A y y) :
     ‖x‖ ≤ ‖y‖ := by
-  rw [norm_eq_sqrt_norm_inner_self (A := A), norm_eq_sqrt_norm_inner_self (A := A) (x := y)]
-  exact Real.sqrt_le_sqrt (CStarAlgebra.norm_le_norm_of_le_of_nonneg h inner_self_nonneg)
+  simpa using norm_le_mul_of_inner_self_le (A := A) zero_le_one (by simpa using h)
 
 /-- Orthogonal summands are bounded in norm by their sum: if `⟪x, y⟫_A = 0`, then
 `‖x‖ ≤ ‖x + y‖`. -/

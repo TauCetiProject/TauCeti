@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.CStarAlgebra.GNS.Uniqueness
 public import TauCeti.Analysis.CStarAlgebra.Stinespring.Basic
 public import TauCeti.Analysis.InnerProductSpace.ProdL2
-import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex.Basic
+import TauCeti.Analysis.CStarAlgebra.Module.KSGNS.Uniqueness
+import TauCeti.Analysis.CStarAlgebra.Module.TensorInner
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
@@ -17,10 +19,8 @@ import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 Any minimal Stinespring dilation `(K, π, V)` of `φ : A →CP (H →L[ℂ] H)` is unitarily equivalent to
 the canonical dilation `(φ.Stinespring, φ.stinespringHom, φ.stinespringOp)` by a unique unitary
 `U : φ.Stinespring ≃ₗᵢ[ℂ] K` (`CompletelyPositiveMap.stinespringEquiv`) satisfying
-`U (φ.stinespringOp ξ) = V ξ` and `U (φ.stinespringHom a x) = π a (U x)`. The dense-isometry
-unitary uniqueness construction (`stinespringEquiv` via `LinearEquiv.extendOfIsometry`) follows the
-formal pattern of TauCeti's `PositiveLinearMap.gnsEquiv`
-(`TauCeti.Analysis.CStarAlgebra.GNS.Uniqueness`).
+`U (φ.stinespringOp ξ) = V ξ` and `U (φ.stinespringHom a x) = π a (U x)`. It is the case of Hilbert
+C⋆-modules over `ℂ` of the unitary `CompletelyPositiveMap.ksgnsUnitary` from the KSGNS module.
 
 We also relate scalar positive functionals (`H = ℂ`) to their GNS representation
 (`PositiveLinearMap.gnsStinespringEquiv`, using `PositiveLinearMap.toCompletelyPositiveMapOfId`) and
@@ -39,8 +39,8 @@ public section
 
 universe u v w w'
 
-open Filter Topology TensorProduct
-open scoped CStarAlgebra ComplexOrder InnerProductSpace NNReal
+open Filter TauCeti Topology TensorProduct
+open scoped CStarAlgebra ComplexOrder InnerProductSpace NNReal WithCStarModule
 
 namespace NonUnitalStarAlgHom
 
@@ -99,20 +99,10 @@ theorem inner_stinespringLiftLinear_eq (hφ : ∀ a, φ a = V.adjoint.comp ((π 
     (s t : A ⊗[ℂ] H) :
     ⟪π.stinespringLiftLinear V s, π.stinespringLiftLinear V t⟫_ℂ =
       ⟪φ.toStinespringLinearMap s, φ.toStinespringLinearMap t⟫_ℂ := by
-  induction s using TensorProduct.inductionOn with
-  | tmul a ξ =>
-    induction t using TensorProduct.inductionOn with
-    | tmul b η =>
-      calc ⟪π a (V ξ), π b (V η)⟫_ℂ
-          = ⟪V ξ, π (star a * b) (V η)⟫_ℂ :=
-              (TauCeti.inner_star_mul_right π (V ξ) (V η) a b).symm
-        _ = ⟪ξ, φ (star a * b) η⟫_ℂ := by
-              rw [hφ (star a * b), ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-                ContinuousLinearMap.adjoint_inner_right]
-        _ = ⟪φ.toStinespringLinearMap (a ⊗ₜ[ℂ] ξ), φ.toStinespringLinearMap (b ⊗ₜ[ℂ] η)⟫_ℂ := by
-              simp
-    | add t₁ t₂ ht₁ ht₂ => rw [map_add, map_add, inner_add_right, inner_add_right, ht₁, ht₂]
-  | add s₁ s₂ hs₁ hs₂ => rw [map_add, map_add, inner_add_left, inner_add_left, hs₁, hs₂]
+  refine CStarModule.inner_map_of_tmul (NonUnitalStarAlgHom.id ℂ ℂ)
+    (Q := π.stinespringLiftLinear V) (ι := φ.toStinespringLinearMap) (fun a ξ b η ↦ ?_) s t
+  simpa [hφ, ContinuousLinearMap.adjoint_inner_right] using
+    (TauCeti.inner_star_mul_right π (V ξ) (V η) a b).symm
 
 /-- Any dilation `(K, π, V)` of `φ` preserves the Stinespring norm on `A ⊗[ℂ] H`. -/
 theorem norm_stinespringLiftLinear_eq (hφ : ∀ a, φ a = V.adjoint.comp ((π a).comp V))
@@ -124,20 +114,43 @@ theorem norm_stinespringLiftLinear_eq (hφ : ∀ a, φ a = V.adjoint.comp ((π a
 
 section Minimal
 
+open AdjointableMap (equivContinuousLinearMapComplex)
+
 variable (hφ : ∀ a, φ a = V.adjoint.comp ((π a).comp V))
   (hmin : (Submodule.span ℂ {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)}).topologicalClosure = ⊤)
 
+include hφ in
+private theorem adjointable_dilation_eq (a : A) :
+    (equivContinuousLinearMapComplex.symm V).adjoint.comp
+      ((π.compToAdjointableMap a).comp (equivContinuousLinearMapComplex.symm V)) =
+        φ.compToAdjointableMap a :=
+  AdjointableMap.ext fun ξ => by simp [hφ a]
+
+omit [PartialOrder A] [StarOrderedRing A] in
+include hmin in
+private theorem dense_span_compToAdjointableMap :
+    Dense (Submodule.span ℂ (Set.range fun p : A × H =>
+      π.compToAdjointableMap p.1 (equivContinuousLinearMapComplex.symm V p.2)) : Set K) := by
+  have h : (Set.range fun p : A × H =>
+      π.compToAdjointableMap p.1 (equivContinuousLinearMapComplex.symm V p.2)) =
+        {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)} := by
+    ext; simp [Prod.exists, eq_comm]
+  rw [h]
+  exact Submodule.dense_iff_topologicalClosure_eq_top.mpr hmin
+
 /-- The canonical unitary equivalence from `φ.Stinespring` to any minimal Stinespring dilation
-`(K, π, V)` of `φ`, sending `[a ⊗ ξ]` to `π a (V ξ)`. -/
+`(K, π, V)` of `φ`, sending `[a ⊗ ξ]` to `π a (V ξ)`. It is the unitary of the KSGNS module
+(`CompletelyPositiveMap.ksgnsUnitary`) for the Hilbert C⋆-module `H` over `ℂ`. -/
 noncomputable def stinespringEquiv : φ.Stinespring ≃ₗᵢ[ℂ] K :=
-  (LinearEquiv.refl ℂ (A ⊗[ℂ] H)).extendOfIsometry
-    φ.toStinespringLinearMap (π.stinespringLiftLinear V)
-    φ.denseRange_toStinespringLinearMap (π.denseRange_stinespringLiftLinear V hmin)
-    (φ.norm_stinespringLiftLinear_eq π V hφ)
+  (φ.ksgnsStinespringUnitary.symm.trans (ksgnsUnitary (φ.adjointable_dilation_eq π V hφ)
+    (dense_span_compToAdjointableMap π V hmin))).toLinearIsometryEquiv
 
 theorem stinespringEquiv_toStinespringLinearMap (t : A ⊗[ℂ] H) :
-    φ.stinespringEquiv π V hφ hmin (φ.toStinespringLinearMap t) = π.stinespringLiftLinear V t :=
-  LinearEquiv.extendOfIsometry_eq _ _ _ _ _ _ t
+    φ.stinespringEquiv π V hφ hmin (φ.toStinespringLinearMap t) = π.stinespringLiftLinear V t := by
+  have h : (φ.stinespringEquiv π V hφ hmin).toLinearEquiv.toLinearMap ∘ₗ
+      φ.toStinespringLinearMap = π.stinespringLiftLinear V :=
+    TensorProduct.ext' fun a ξ => by simp [stinespringEquiv]
+  exact DFunLike.congr_fun h t
 
 @[simp] theorem stinespringEquiv_apply_coe (t : A ⊗[ℂ] H) :
     φ.stinespringEquiv π V hφ hmin (φ.toPreStinespring t : φ.Stinespring) =
@@ -151,30 +164,11 @@ theorem stinespringEquiv_toStinespring (a : A) (ξ : H) :
 @[simp] theorem stinespringEquiv_intertwines (a : A) (x : φ.Stinespring) :
     φ.stinespringEquiv π V hφ hmin (φ.stinespringHom a x) =
       π a (φ.stinespringEquiv π V hφ hmin x) := by
-  let U := φ.stinespringEquiv π V hφ hmin
-  refine φ.denseRange_toStinespringLinearMap.induction_on x
-    (isClosed_eq (U.continuous.comp (φ.stinespringHom a).continuous)
-      ((π a).continuous.comp U.continuous)) fun t => ?_
-  induction t using TensorProduct.inductionOn with
-  | tmul b ξ =>
-    have hbt : φ.toStinespringLinearMap (b ⊗ₜ[ℂ] ξ) = φ.toStinespring b ξ := by simp
-    rw [hbt, stinespringHom_toStinespring, stinespringEquiv_toStinespring,
-      stinespringEquiv_toStinespring, map_mul, ContinuousLinearMap.mul_def,
-      ContinuousLinearMap.comp_apply]
-  | add s₁ s₂ hs₁ hs₂ => rw [map_add, map_add, map_add, hs₁, hs₂, ← map_add, ← map_add]
+  simp [stinespringEquiv]
 
 @[simp] theorem stinespringEquiv_stinespringOp (ξ : H) :
     φ.stinespringEquiv π V hφ hmin (φ.stinespringOp ξ) = V ξ := by
-  let U := φ.stinespringEquiv π V hφ hmin
-  have hl := CStarAlgebra.increasingApproximateUnit A
-  have := hl.neBot
-  have h₁ : Tendsto (fun e => U (φ.toStinespring e ξ)) (CStarAlgebra.approximateUnit A)
-      (𝓝 (U (φ.stinespringOp ξ))) :=
-    (U.continuous.tendsto _).comp (φ.tendsto_toStinespring_approximateUnit ξ)
-  have h₂ : Tendsto (fun e => π e (V ξ)) (CStarAlgebra.approximateUnit A) (𝓝 (V ξ)) :=
-    (NonUnitalStarAlgHom.isNondegenerate_iff_tendsto hl.eventually_norm hl.tendsto_mul_right).mp
-      (π.isNondegenerate_of_minimal V hmin) (V ξ)
-  exact tendsto_nhds_unique h₁ (by simpa only [U, stinespringEquiv_toStinespring] using h₂)
+  simp [stinespringEquiv]
 
 theorem stinespringEquiv_symm_apply (a : A) (ξ : H) :
     (φ.stinespringEquiv π V hφ hmin).symm (π a (V ξ)) = φ.toStinespring a ξ :=
@@ -376,7 +370,7 @@ noncomputable def prodDiagStarAlgHom :
   map_zero' := by simp
   map_add' _ _ := by simp only [ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add]; abel
   commutes' _ := ContinuousLinearMap.ext fun _ => ext_inner_left ℂ fun _ => by
-    simp [Algebra.algebraMap_eq_smul_one]
+    simp [Algebra.algebraMap_eq_smul_one, mul_add]
   map_star' _ := by
     simp [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.comp_assoc]
 

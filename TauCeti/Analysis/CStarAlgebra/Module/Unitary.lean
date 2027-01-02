@@ -101,6 +101,11 @@ theorem adjoint_comp_self_eq_id_iff_inner_map_map_self (V : AdjointableMap A E F
   rw [adjoint_comp_self_eq_id_iff_inner_map_map,
     CStarModule.inner_map_map_iff_forall_inner_map_map_self]
 
+/-- An adjointable isometry `V` satisfies `V* (V x) = x`. -/
+theorem adjoint_apply_apply_of_adjoint_comp_self_eq_id {V : AdjointableMap A E F}
+    (hV : V.adjoint.comp V = .id A E) (x : E) : V.adjoint (V x) = x := by
+  simpa using DFunLike.congr_fun hV x
+
 theorem norm_map_of_adjoint_comp_self_eq_id {V : AdjointableMap A E F}
     (hV : V.adjoint.comp V = .id A E) (x : E) :
     ‖V x‖ = ‖x‖ :=
@@ -222,7 +227,7 @@ theorem corner_apply (i : AdjointableMap A F G) (hi : i.adjoint.comp i = .id A F
 theorem corner_injective (i : AdjointableMap A F G)
     (hi : i.adjoint.comp i = .id A F) : Function.Injective (corner i hi) := by
   refine (injective_iff_map_eq_zero (corner i hi)).mpr fun S hS => AdjointableMap.ext fun x => ?_
-  have h (y : F) : i.adjoint (i y) = y := by rw [← comp_apply, hi, id_apply]
+  have h := adjoint_apply_apply_of_adjoint_comp_self_eq_id hi
   have h' := congrArg i.adjoint (DFunLike.congr_fun hS (i x))
   rw [corner_apply, comp_apply, comp_apply, zero_apply, map_zero, h, h] at h'
   rwa [zero_apply]
