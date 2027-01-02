@@ -102,6 +102,7 @@ theorem isDirectSum_l2SumInclusion : IsDirectSum (l2SumInclusion X) where
       rw [dagger_l2SumInclusion, ConcreteCategory.comp_apply, ConcreteCategory.hom_ofHom,
         ConcreteCategory.hom_ofHom, lp.evalCLM_apply, LinearMap.mkContinuous_apply,
         LinearMap.coe_mk, AddHom.coe_mk]
+      rfl
     refine ⟨dagger T', ?_, fun j ↦ ?_⟩
     · rw [norm_dagger, norm_ofHom]
       exact LinearMap.mkContinuous_norm_le _ hc _
