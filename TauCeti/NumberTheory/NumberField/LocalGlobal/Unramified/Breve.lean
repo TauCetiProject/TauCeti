@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basi
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
-import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Embedding
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
@@ -23,7 +22,7 @@ Let `L/K` be an extension of number fields, let `v` be a finite place of `K`, an
 the completion of the maximal unramified extension of `K_v`, with its Frobenius `φ`. If `v` is
 unramified in `L`, then `L` embeds into `Breve K_v` over `K`. If `L/K` is Galois, then `φ` preserves
 the image of `L` under every such embedding, and acts on it by an element `σ` of `Gal(L/K)`
-(`AlgHom.restrictNormalHom`).
+(`AlgHom.exists_frobenius_breve_comp_eq`).
 
 Every embedding `ι` of `L` into `Breve K_v` over `K` determines a place `w` of `L` above `v`, by the
 restriction of the valuation of `Breve K_v`. In particular the elements of `L` which are integral at
@@ -43,7 +42,6 @@ expressed by a Frobenius element of `Gal(L/K)`.
   are those which are integral at `w`.
 * `TauCeti.eventually_nonempty_algHom_breve_and_forall_apply_mem_integer`: at almost all places `L`
   embeds into `Breve K_v`, and all embeddings are integral on a given finite subset of `L`.
-* `AlgHom.exists_frobenius_breve_comp_eq`: for `L/K` normal, `φ` acts on `L` by an automorphism.
 * `TauCeti.isArithFrobAt_of_frobenius_comp_eq`: the automorphism by which `φ` acts on `L` is an
   arithmetic Frobenius element at `w`.
 * `TauCeti.exists_algHom_breve_of_isArithFrobAt`: for `L/K` Galois, every Frobenius element at a
@@ -173,17 +171,6 @@ theorem eventually_nonempty_algHom_breve_and_forall_apply_mem_integer (t : Finse
   refine ⟨nonempty_algHom_breve_of_notMem_ramifiedSupport hvr, fun ι l hl ↦ ?_⟩
   obtain ⟨w, hw, hwι⟩ := ι.exists_heightOneSpectrum_isEquiv_comap_valuation_breve
   exact (apply_mem_integer_breve_iff_of_isEquiv_comap hwι).mpr (hvt w hw l hl)
-
-omit [NumberField L] in
-/-- If `L/K` is normal, the Frobenius of `Breve K_v` acts on `L`, along every embedding of `L` over
-`K` into `Breve K_v`, by an automorphism of `L` over `K`. -/
-theorem _root_.AlgHom.exists_frobenius_breve_comp_eq [Normal K L]
-    (ι : L →ₐ[K] Breve (v.adicCompletion K)) :
-    ∃ σ : L ≃ₐ[K] L, ∀ x,
-      MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (ι x) = ι (σ x) :=
-  ⟨ι.restrictNormalHom
-    ((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K), fun x ↦ by
-      rw [AlgHom.restrictNormalHom_commutes, AlgEquiv.restrictScalars_apply]⟩
 
 /-- **Every Frobenius element at an unramified place comes from an embedding.** Let `L/K` be a
 finite Galois extension of number fields, let `v` be a finite place of `K` which is unramified in

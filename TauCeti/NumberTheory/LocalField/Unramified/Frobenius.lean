@@ -15,6 +15,7 @@ import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.FieldTheory.Galois.Compositum
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.IntermediateField.Isomorphic
 import TauCeti.NumberTheory.LocalField.Henselian
@@ -63,6 +64,8 @@ transcendence degree over both `E` and `E^{ur}`.
 
 ## Main results
 
+* `AlgHom.exists_frobenius_breve_comp_eq`: along every embedding of a normal extension `L/k` into
+  `Breve E`, for a subfield `k` of `E`, the Frobenius `σ` acts on `L` by an automorphism over `k`.
 * `TauCeti.MaxUnramifiedCompletion.frobenius_congr`,
   `TauCeti.MaxUnramifiedCompletion.residue_integerFrobenius`: `σ(x) ≡ x^q (mod 𝓂[Breve E])` for
   `x ∈ 𝒪[Breve E]`.
@@ -382,6 +385,15 @@ theorem exists_isGalois_algEquiv_frobenius {E : Type u} [Field E] [ValuativeRel 
     IntermediateField.exists_isGalois_fieldRange_sup_fieldRange_eq_top E M (Breve E)
   exact ⟨L, _, _, _, inferInstance, _, inferInstance, hfin, hgal,
     (frobenius E).exists_algEquiv_apply_algebraMap_of_fieldRange_sup_fieldRange_eq_top hs⟩
+
+/-- Let `k` be a field with a homomorphism to `E`, and let `L` be a normal extension of `k`. Along
+every embedding of `L` over `k` into `Breve E`, the Frobenius acts on `L` by an automorphism over
+`k`. -/
+theorem _root_.AlgHom.exists_frobenius_breve_comp_eq {k L : Type*} [Field k] [Algebra k E]
+    [Field L] [Algebra k L] [Normal k L] (ι : L →ₐ[k] Breve E) :
+    ∃ τ : L ≃ₐ[k] L, ∀ x, frobenius E (ι x) = ι (τ x) :=
+  ⟨ι.restrictNormalHom ((frobenius E).restrictScalars k), fun x ↦ by
+    rw [AlgHom.restrictNormalHom_commutes, AlgEquiv.restrictScalars_apply]⟩
 
 /-- **Lang's theorem for the units of `Breve E`**: for `n ≠ 0`, every unit of the valuation ring of
 `Breve E` has the form `z / σⁿ z`. -/
