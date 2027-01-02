@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Prod.Lex.Basic
 public import TauCeti.Combinatorics.Young.Diagram
+public import TauCeti.Combinatorics.Young.ReadingOrder
 import Mathlib.Data.Set.Finite.Lemmas
 import TauCeti.Order.Interval.Set.OrdConnected
 
@@ -25,7 +26,7 @@ The number of pictures between two skew shapes is the intertwining number of the
 functions.
 
 The two conditions are symmetric in the two shapes, and the inverse of a picture is a picture
-(`TauCeti.isPicture_comp_equiv_symm_iff`). `TauCeti.IsPicture p q` states them for two maps
+(`Equiv.isPicture_comp_symm_iff`). `TauCeti.IsPicture p q` states them for two maps
 `p : ι → α × β` and `q : ι → γ × δ` that give the position of each element of an index type `ι` in
 the one shape and in the other. A bijection `f` of cells is the case where `p` is the inclusion of
 the first shape and `q a = f a`.
@@ -33,20 +34,21 @@ the first shape and `q a = f a`.
 The main result describes pictures by the **reading order**, which reads the rows from the bottom
 row up, each from left to right. A bijection `f` is a picture exactly when both `f` and its inverse
 carry each strict northwest relation `a < b` to cells read in the order of `a` and `b`
-(`TauCeti.isPicture_coe_comp_equiv_iff_strictMono`). In other words, when the cells of each shape
-are numbered in reading order, the filling of the first shape with the number of `f a` in each cell
-`a`, and the filling of the second shape given in the same way by the inverse of `f`, are both
-standard. This connects pictures with pairs of standard tableaux whose reading words are inverse
-permutations. Skew shapes matter here only through being order-connected: the result holds for any
-two injections of a finite type into products `α × β`, with partially ordered rows `α` and linearly
-ordered columns `β`, whose ranges are order-connected (`TauCeti.isPicture_iff_toLex_lt`).
+(`Equiv.isPicture_coe_comp_iff_strictMono`, with the reading order given by `Prod.bottomUpLabel`).
+In other words, when the cells of each shape are numbered in reading order, the filling of the first
+shape with the number of `f a` in each cell `a`, and the filling of the second shape given in the
+same way by the inverse of `f`, are both standard. This connects pictures with pairs of standard
+tableaux whose reading words are inverse permutations. Skew shapes matter here only through being
+order-connected: the result holds for any two injections of a finite type into products `α × β`,
+with partially ordered rows `α` and linearly ordered columns `β`, whose ranges are order-connected
+(`Function.Injective.isPicture_iff_toLex_lt`).
 
 There is a mirrored form, with *northeast* in place of *southwest*. In it the reading order is
 replaced by the one that reads the rows from the top row down, each from right to left, as in the
 Littlewood--Richardson reading word. Its conditions are those of a picture after the order of both
 coordinates of the second shape is reversed (`TauCeti.isPicture_map_toDual_comp_iff`), so it follows
-from the first form (`TauCeti.isPicture_map_toDual_comp_iff_toLex_lt`,
-`TauCeti.isPicture_map_toDual_comp_equiv_iff_strictMono`).
+from the first form (`Function.Injective.isPicture_map_toDual_comp_iff_toLex_lt`,
+`Equiv.isPicture_map_toDual_comp_iff_strictMono`).
 
 ## Main definitions
 
@@ -54,11 +56,11 @@ from the first form (`TauCeti.isPicture_map_toDual_comp_iff_toLex_lt`,
 
 ## Main results
 
-* `TauCeti.isPicture_iff_toLex_lt`: pictures in terms of the reading order, for finite
+* `Function.Injective.isPicture_iff_toLex_lt`: pictures in terms of the reading order, for finite
   order-connected sets in products of a partial order of rows and a linear order of columns.
-* `TauCeti.isPicture_coe_comp_equiv_iff_strictMono`: the same for a bijection between the cells of
-  two skew shapes.
-* `TauCeti.isPicture_map_toDual_comp_equiv_iff_strictMono`: the mirrored form for skew shapes.
+* `Equiv.isPicture_coe_comp_iff_strictMono`: the same for a bijection between the cells of two skew
+  shapes.
+* `Equiv.isPicture_map_toDual_comp_iff_strictMono`: the mirrored form for skew shapes.
 
 ## References
 
@@ -72,7 +74,7 @@ from the first form (`TauCeti.isPicture_map_toDual_comp_iff_toLex_lt`,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0, file
   `EnumerativeCombinatorics/YoungTableau/LittlewoodRichardson/IntertwiningBijection.lean`.
-  `TauCeti.isPicture_coe_comp_equiv_iff_strictMono` corresponds to
+  `Equiv.isPicture_coe_comp_iff_strictMono` corresponds to
   `EnumerativeCombinatorics.conditions_iff`. The proof adapts the descent of
   `EnumerativeCombinatorics.exists_symm_lt_and_lt_of_below` and
   `EnumerativeCombinatorics.not_lt_and_lt_of_below`, there for neighbouring cells of a column, and
@@ -115,16 +117,18 @@ theorem isPicture_comm : IsPicture p q ↔ IsPicture q p :=
 theorem IsPicture.comp (h : IsPicture p q) (g : κ → ι) : IsPicture (p ∘ g) (q ∘ g) :=
   ⟨fun _ _ hab => h.southwest_right hab, fun _ _ hab => h.southwest_left hab⟩
 
-/-- Being a picture does not depend on the names of the indices. -/
-@[simp]
-theorem isPicture_comp_equiv_iff (e : κ ≃ ι) : IsPicture (p ∘ e) (q ∘ e) ↔ IsPicture p q :=
-  ⟨fun h => by simpa [comp_assoc] using h.comp e.symm, fun h => h.comp e⟩
+/-- Two maps form a picture exactly when they do after composition with a surjection `g` onto their
+index type. In particular, being a picture does not depend on the names of the indices. -/
+theorem _root_.Function.Surjective.isPicture_comp_iff {g : κ → ι} (hg : Surjective g) :
+    IsPicture (p ∘ g) (q ∘ g) ↔ IsPicture p q :=
+  ⟨fun h => by simpa [comp_assoc, (rightInverse_surjInv hg).comp_eq_id] using h.comp (surjInv hg),
+    fun h => h.comp g⟩
 
 /-- The inverse of a picture is a picture: for a bijection `f` of the index types, `p` and `q ∘ f`
 form a picture exactly when `q` and `p ∘ f.symm` do. -/
-theorem isPicture_comp_equiv_symm_iff {q : κ → γ × δ} (f : ι ≃ κ) :
+theorem _root_.Equiv.isPicture_comp_symm_iff {q : κ → γ × δ} (f : ι ≃ κ) :
     IsPicture q (p ∘ f.symm) ↔ IsPicture p (q ∘ f) := by
-  rw [← isPicture_comp_equiv_iff f, isPicture_comm, comp_assoc, f.symm_comp_self, comp_id]
+  rw [← f.surjective.isPicture_comp_iff, isPicture_comm, comp_assoc, f.symm_comp_self, comp_id]
 
 /-- **Mirrored pictures**: when the order of both coordinates of `q` is reversed, the conditions of
 a picture say that `q a` is weakly northeast of `q b` whenever `p a` is weakly northwest of `p b`,
@@ -156,10 +160,10 @@ section ReadingOrder
 variable [PartialOrder α] [LinearOrder β] [PartialOrder γ] [LinearOrder δ]
   {p : ι → α × β} {q : ι → γ × δ}
 
-/-- One step of the descent for `isPicture_iff_toLex_lt`. Let `p a` and `p b` lie in one column,
-while `q b` lies strictly above and strictly to the left of `q a`. Then the cell in the row of `q a`
-and the column of `q b` is `q x` for an index `x` such that `p x` lies strictly above and strictly
-to the left of `p b`. -/
+/-- One step of the descent for `Function.Injective.isPicture_iff_toLex_lt`. Let `p a` and `p b`
+lie in one column, while `q b` lies strictly above and strictly to the left of `q a`. Then the cell
+in the row of `q a` and the column of `q b` is `q x` for an index `x` such that `p x` lies strictly
+above and strictly to the left of `p b`. -/
 private theorem exists_northwest_of_column (hqc : (Set.range q).OrdConnected)
     (hpq : ∀ a b, p a < p b →
       toLex (toDual (q a).1, (q a).2) < toLex (toDual (q b).1, (q b).2))
@@ -232,7 +236,8 @@ ranges. They form a picture exactly when `q a` comes before `q b` in the reading
 `p a < p b`, and `p a` comes before `p b` for all `q a < q b`. The reading order reads the rows from
 the bottom up, each from left to right; it is the lexicographic order for the reversed order of the
 rows. -/
-theorem isPicture_iff_toLex_lt [Finite ι] (hp : Injective p) (hq : Injective q)
+theorem _root_.Function.Injective.isPicture_iff_toLex_lt [Finite ι]
+    (hp : Injective p) (hq : Injective q)
     (hpc : (Set.range p).OrdConnected) (hqc : (Set.range q).OrdConnected) :
     IsPicture p q ↔
       (∀ a b, p a < p b →
@@ -248,19 +253,18 @@ order-connected ranges. They form a mirrored picture, with northeast in place of
 (`isPicture_map_toDual_comp_iff`), exactly when `q a` comes before `q b` for all `p a < p b`, and
 `p a` comes before `p b` for all `q a < q b`, where now the rows are read from the top down, each
 from right to left. -/
-theorem isPicture_map_toDual_comp_iff_toLex_lt [Finite ι] (hp : Injective p) (hq : Injective q)
+theorem _root_.Function.Injective.isPicture_map_toDual_comp_iff_toLex_lt [Finite ι]
+    (hp : Injective p) (hq : Injective q)
     (hpc : (Set.range p).OrdConnected) (hqc : (Set.range q).OrdConnected) :
     IsPicture p (Prod.map toDual toDual ∘ q) ↔
       (∀ a b, p a < p b →
         toLex ((q a).1, toDual (q a).2) < toLex ((q b).1, toDual (q b).2)) ∧
       ∀ a b, q a < q b →
         toLex ((p a).1, toDual (p a).2) < toLex ((p b).1, toDual (p b).2) := by
-  have hrange : (Set.range (Prod.map toDual toDual ∘ q)).OrdConnected := by
-    rw [Set.range_comp, Set.image_eq_preimage_of_inverse (f := Prod.map toDual toDual)
-      (g := Prod.map ofDual ofDual) (LeftInverse.prodMap ofDual_toDual ofDual_toDual)
-      (LeftInverse.prodMap toDual_ofDual toDual_ofDual)]
-    exact hqc.preimage_anti fun _ _ h => ⟨ofDual_le_ofDual.mpr h.1, ofDual_le_ofDual.mpr h.2⟩
-  rw [isPicture_iff_toLex_lt hp ((toDual.injective.prodMap toDual.injective).comp hq) hpc hrange]
+  -- By definition, this range is the preimage of the range of `q` under `ofDual`, and the product
+  -- of the dual orders is the dual of the product order.
+  have hrange : (Set.range (Prod.map toDual toDual ∘ q)).OrdConnected := hqc.dual
+  rw [hp.isPicture_iff_toLex_lt ((toDual.injective.prodMap toDual.injective).comp hq) hpc hrange]
   simp only [Prod.Lex.toLex_lt_toLex, comp_apply, Prod.map_fst, Prod.map_snd, toDual_lt_toDual,
     toDual_inj, Prod.lt_iff, toDual_le_toDual]
   refine and_congr_right fun _ => forall_comm.trans ?_
@@ -277,27 +281,28 @@ variable {μ ν ρ σ : YoungDiagram}
 /-- **A bijection `f` between the cells of two skew shapes is a picture exactly when `f` and its
 inverse are strictly monotone** from the product order of the cells to the reading order, which
 reads the rows from the bottom up, each from left to right. -/
-theorem isPicture_coe_comp_equiv_iff_strictMono (f : ↥(ν.cells \ μ.cells) ≃ ↥(σ.cells \ ρ.cells)) :
+theorem _root_.Equiv.isPicture_coe_comp_iff_strictMono
+    (f : ↥(ν.cells \ μ.cells) ≃ ↥(σ.cells \ ρ.cells)) :
     IsPicture Subtype.val (Subtype.val ∘ f) ↔
-      StrictMono (fun a => toLex (toDual (f a).val.1, (f a).val.2)) ∧
-        StrictMono fun b => toLex (toDual (f.symm b).val.1, (f.symm b).val.2) := by
-  rw [isPicture_iff_toLex_lt Subtype.val_injective (Subtype.val_injective.comp f.injective)
+      StrictMono (fun a => (f a).val.bottomUpLabel) ∧
+        StrictMono fun b => (f.symm b).val.bottomUpLabel := by
+  rw [Subtype.val_injective.isPicture_iff_toLex_lt (Subtype.val_injective.comp f.injective)
     (μ.ordConnected_range_coe_cells_sdiff ν)
     (by simpa using ρ.ordConnected_range_coe_cells_sdiff σ)]
   refine and_congr ?_ (Iff.trans ?_ f.surjective.forall₂.symm)
-  · simp only [StrictMono, comp_apply, Subtype.coe_lt_coe]
-  · simp only [comp_apply, Equiv.symm_apply_apply, Subtype.coe_lt_coe]
+  · simp only [StrictMono, comp_apply, Subtype.coe_lt_coe, Prod.bottomUpLabel_apply]
+  · simp only [comp_apply, Equiv.symm_apply_apply, Subtype.coe_lt_coe, Prod.bottomUpLabel_apply]
 
 /-- **Mirrored pictures between skew shapes**: a bijection `f` between the cells of two skew shapes
 satisfies the conditions of a picture with northeast in place of southwest exactly when `f` and its
 inverse are strictly monotone from the product order of the cells to the order that reads the rows
 from the top down, each from right to left. -/
-theorem isPicture_map_toDual_comp_equiv_iff_strictMono
+theorem _root_.Equiv.isPicture_map_toDual_comp_iff_strictMono
     (f : ↥(ν.cells \ μ.cells) ≃ ↥(σ.cells \ ρ.cells)) :
     IsPicture Subtype.val (Prod.map toDual toDual ∘ Subtype.val ∘ f) ↔
       StrictMono (fun a => toLex ((f a).val.1, toDual (f a).val.2)) ∧
         StrictMono fun b => toLex ((f.symm b).val.1, toDual (f.symm b).val.2) := by
-  rw [isPicture_map_toDual_comp_iff_toLex_lt Subtype.val_injective
+  rw [Subtype.val_injective.isPicture_map_toDual_comp_iff_toLex_lt
     (Subtype.val_injective.comp f.injective)
     (μ.ordConnected_range_coe_cells_sdiff ν)
     (by simpa using ρ.ordConnected_range_coe_cells_sdiff σ)]
