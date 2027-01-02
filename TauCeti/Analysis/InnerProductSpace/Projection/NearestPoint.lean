@@ -25,7 +25,7 @@ an idempotent derivative of such a map is an orthogonal projection.
 
 ## Main results
 
-* `IsIdempotentElem.isSymmetricProjection_of_norm_sub_apply_le`: an idempotent operator with
+* `IsIdempotentElem.isSymmetricProjection_of_norm_sub_apply_le`: an idempotent linear map with
   `‖x - P x‖ ≤ ‖x‖` is a symmetric projection.
 * `IsIdempotentElem.eq_starProjection_of_norm_sub_apply_le`: such an operator is the orthogonal
   projection onto its range.
@@ -59,24 +59,22 @@ section InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
-/-- An idempotent bounded operator `P` on an inner product space with `‖x - P x‖ ≤ ‖x‖` for every
-`x` is a symmetric projection. -/
-theorem IsIdempotentElem.isSymmetricProjection_of_norm_sub_apply_le {P : E →L[𝕜] E}
-    (hP : IsIdempotentElem P) (h : ∀ x, ‖x - P x‖ ≤ ‖x‖) :
-    (P : E →ₗ[𝕜] E).IsSymmetricProjection := by
-  have hidem : IsIdempotentElem (P : E →ₗ[𝕜] E) :=
-    ContinuousLinearMap.IsIdempotentElem.toLinearMap hP
+/-- An idempotent linear endomorphism `P` of an inner product space with `‖x - P x‖ ≤ ‖x‖` for
+every `x` is a symmetric projection. Continuity of `P` is not assumed. -/
+theorem IsIdempotentElem.isSymmetricProjection_of_norm_sub_apply_le {P : E →ₗ[𝕜] E}
+    (hP : IsIdempotentElem P) (h : ∀ x, ‖x - P x‖ ≤ ‖x‖) : P.IsSymmetricProjection := by
   -- `1 - P` is idempotent and does not increase norms, so it is a symmetric projection
-  have h' := (LinearMap.IsIdempotentElem.isSymmetricProjection_iff_norm_apply_le hidem.one_sub).2 h
-  exact ⟨hidem, by simpa using LinearMap.IsSymmetric.one.sub h'.isSymmetric⟩
+  have h' := (LinearMap.IsIdempotentElem.isSymmetricProjection_iff_norm_apply_le hP.one_sub).2 h
+  exact ⟨hP, by simpa using LinearMap.IsSymmetric.one.sub h'.isSymmetric⟩
 
 /-- An idempotent bounded operator `P` on an inner product space with `‖x - P x‖ ≤ ‖x‖` for every
 `x` is the orthogonal projection onto its range. -/
 theorem IsIdempotentElem.eq_starProjection_of_norm_sub_apply_le {P : E →L[𝕜] E}
     (hP : IsIdempotentElem P) (h : ∀ x, ‖x - P x‖ ≤ ‖x‖) :
     ∃ _ : P.range.HasOrthogonalProjection, P = P.range.starProjection := by
+  have hP' := ContinuousLinearMap.IsIdempotentElem.toLinearMap hP
   obtain ⟨hproj, heq⟩ := LinearMap.isSymmetricProjection_iff_eq_coe_starProjection_range.1
-    (hP.isSymmetricProjection_of_norm_sub_apply_le h)
+    (hP'.isSymmetricProjection_of_norm_sub_apply_le h)
   exact ⟨hproj, ContinuousLinearMap.coe_injective heq⟩
 
 /-- **The derivative of a nearest-point projection.** If `r` moves every point `z` near `y` by at

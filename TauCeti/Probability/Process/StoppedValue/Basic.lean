@@ -85,8 +85,8 @@ For a strongly progressive process on a second-countable linear order, the stopp
 stopping time is strongly measurable for the σ-algebra of that stopping time
 (`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedValue`). If only the process
 stopped at a stopping time `τ` is strongly adapted, with pseudo-metrizable values on a linear order,
-then the value of the process at `min τ σ` is strongly measurable for the σ-algebra of `τ`, for
-every finite stopping time `σ` with countable range
+then the value of the process at `min τ σ` is strongly measurable for the σ-algebra of `min τ σ`,
+for every finite stopping time `σ` with countable range
 (`MeasureTheory.StronglyAdapted.stronglyMeasurable_stoppedValue_min_of_stoppedProcess`).
 
 Two processes which are
@@ -819,14 +819,15 @@ theorem StronglyAdapted.stoppedProcess_of_countable_range
         (fun _ ↦ min_le_left _ _))
 
 /-- If the stopped process `X^τ` is strongly adapted, then the value `X_{τ ∧ σ}` is strongly
-measurable for the σ-algebra of the stopping time `τ`, for every finite stopping time `σ` with
+measurable for the σ-algebra of the stopping time `τ ∧ σ`, for every finite stopping time `σ` with
 countable range. Neither adaptedness of `X` itself nor a topology on time is required. -/
 theorem StronglyAdapted.stronglyMeasurable_stoppedValue_min_of_stoppedProcess
     {E : Type*} [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E] [LinearOrder ι]
     {ℱ : Filtration ι m} {X : ι → Ω → E} {σ : Ω → WithTop ι}
     (hX : StronglyAdapted ℱ (MeasureTheory.stoppedProcess X τ)) (hτ : IsStoppingTime ℱ τ)
     (hσ : IsStoppingTime ℱ σ) (hc : (Set.range σ).Countable) (hσ_top : ∀ ω, σ ω ≠ ⊤) :
-    StronglyMeasurable[hτ.measurableSpace] (stoppedValue X fun ω ↦ min (τ ω) (σ ω)) := by
+    StronglyMeasurable[(hτ.min hσ).measurableSpace]
+      (stoppedValue X fun ω ↦ min (τ ω) (σ ω)) := by
   borelize E
   have heq {ρ : Ω → WithTop ι} {ω : Ω} (hρ : ρ ω ≠ ⊤) :
       stoppedValue (MeasureTheory.stoppedProcess X τ) ρ ω =
@@ -837,7 +838,9 @@ theorem StronglyAdapted.stronglyMeasurable_stoppedValue_min_of_stoppedProcess
   rw [show stoppedValue (MeasureTheory.stoppedProcess X τ) σ = _ from
     funext fun ω ↦ heq (hσ_top ω)] at h
   refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun B hB ↦ ?_, h.isSeparable_range⟩
-  refine (hτ.measurableSet _).2 ⟨(h.measurable hB).1, fun u ↦ ?_⟩
+  -- `h` gives measurability at time `σ`, so it remains to prove it at time `τ`
+  refine (hτ.measurableSet_min_iff hσ _).2
+    ⟨(hτ.measurableSet _).2 ⟨(h.measurable hB).1, fun u ↦ ?_⟩, h.measurable hB⟩
   -- on `{τ ≤ u}`, the variable is the value of `X^τ` at `σ ∧ u`, which is known at time `u`
   have hu := (hX.stronglyMeasurable_stoppedValue_of_countable_range (hσ.min_const u)
     (hc.range_comp₂ ((Set.countable_singleton (u : WithTop ι)).mono Set.range_const_subset)

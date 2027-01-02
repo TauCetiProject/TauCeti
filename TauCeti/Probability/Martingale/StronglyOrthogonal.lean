@@ -94,6 +94,11 @@ decomposition.
   `N^σ`) are strongly adapted, for instance strongly progressive martingales. For the first one, if
   the inner products `⟪M^τ, N - N^τ⟫` are integrable, then `M` need not be a martingale:
   `MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub_of_integrable_inner`.
+* `TauCeti.IsStronglyOrthogonal.stoppedProcess_left_of_integrable_inner` and
+  `TauCeti.IsStronglyOrthogonal.stoppedProcess_right_of_integrable_inner`: if only one of two
+  strongly orthogonal processes is stopped, and the inner products of the stopped process with the
+  other one are integrable, then the stopped process need not be a martingale, and no moment bounds
+  are needed.
 
 ## References
 
@@ -427,8 +432,9 @@ theorem Martingale.isStronglyOrthogonal_stoppedProcess_sub_of_integrable_inner_o
     fun _ _ hσ hfin hσt ↦
       hN.integral_bilin_stoppedValue_sub_min_eq_zero_of_countable_range (innerSL ℝ) hτ hσ hc
         hfin.countable hσt
-        (hMτ.stronglyMeasurable_stoppedValue_min_of_stoppedProcess hτ hσ hfin.countable
-          fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)).aestronglyMeasurable
+        ((hMτ.stronglyMeasurable_stoppedValue_min_of_stoppedProcess hτ hσ hfin.countable
+          fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)).mono
+            ((hτ.min hσ).measurableSpace_mono hτ fun _ ↦ min_le_left _ _)).aestronglyMeasurable
 
 end StoppedProcess
 
@@ -569,8 +575,9 @@ theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub_
   isStronglyOrthogonal_stoppedProcess_sub_of_forall_integral_inner hMτ
     (hN.stronglyAdapted.sub hNτ) hint fun _ _ hσ hfin hσt ↦
       hN.integral_bilin_stoppedValue_sub_min_eq_zero (innerSL ℝ) hNc hτ hσ (.of_forall hσt)
-        (hMτ.stronglyMeasurable_stoppedValue_min_of_stoppedProcess hτ hσ hfin.countable
-          fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)).aestronglyMeasurable
+        ((hMτ.stronglyMeasurable_stoppedValue_min_of_stoppedProcess hτ hσ hfin.countable
+          fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)).mono
+            ((hτ.min hσ).measurableSpace_mono hτ fun _ ↦ min_le_left _ _)).aestronglyMeasurable
 
 /-- **A stopped martingale is strongly orthogonal to what happens after the stopping time**: let `M`
 and `N` be martingales with almost surely right-continuous paths, in `Lᵖ` and `L^q` at each time,
@@ -593,6 +600,73 @@ theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub
 
 namespace IsStronglyOrthogonal
 
+/-- Let `M` and `N` be strongly orthogonal, with `N` a martingale, and let `N` and `⟪M, N⟫` have
+almost surely right-continuous paths. If the stopped process `M^τ` is strongly adapted and the inner
+products `⟪M^τ, N⟫` are integrable, then `M^τ` and `N` are strongly orthogonal. The process `M` need
+not be a martingale, and no moment bounds are needed. -/
+theorem stoppedProcess_left_of_integrable_inner (h : IsStronglyOrthogonal M N ℱ P)
+    (hN : Martingale N ℱ P) (hMτ : StronglyAdapted ℱ (stoppedProcess M τ))
+    (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω))
+    (hMNc : ∀ᵐ ω ∂P, IsRightContinuous fun t ↦ ⟪M t ω, N t ω⟫) (hτ : IsStoppingTime ℱ τ)
+    (hint : ∀ t, Integrable (fun ω ↦ ⟪stoppedProcess M τ t ω, N t ω⟫) P) :
+    IsStronglyOrthogonal (stoppedProcess M τ) N ℱ P := by
+  refine hMτ.isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_of_finite_range
+    hN.stronglyAdapted hint
+    (c := ∫ ω, ⟪M (Classical.arbitrary ι) ω, N (Classical.arbitrary ι) ω⟫ ∂P)
+    fun σ t hσ hfin hσt ↦ ?_
+  have hρ := hτ.min hσ
+  have hρt (ω : Ω) : min (τ ω) (σ ω) ≤ t := (min_le_right _ _).trans (hσt ω)
+  have hσ_top (ω : Ω) : σ ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)
+  have hpair (ω : Ω) : ⟪stoppedValue (stoppedProcess M τ) σ ω, stoppedValue N σ ω⟫ =
+      ⟪stoppedValue M (fun ω ↦ min (τ ω) (σ ω)) ω, stoppedValue N σ ω⟫ := by
+    simp only [stoppedValue_stoppedProcess_apply (hσ_top ω), min_comm]
+  -- the pairing at time `σ` is integrable since `σ` has finitely many values
+  have hσint : Integrable
+      (fun ω ↦ ⟪stoppedValue (stoppedProcess M τ) σ ω, stoppedValue N σ ω⟫) P := by
+    simp only [← stoppedValue_inner]
+    refine integrable_stoppedValue_of_mem_finset hσ hint
+      (s := (hfin.preimage WithTop.coe_injective.injOn).toFinset) fun ω ↦ ?_
+    obtain ⟨i, hi⟩ := WithTop.ne_top_iff_exists.1 (hσ_top ω)
+    exact ⟨i, by simp [hi], hi⟩
+  -- the pairing at time `τ ∧ σ` is given by optional sampling of the martingale `⟪M, N⟫`
+  have hMN := isStronglyOrthogonal_iff.1 h
+  have hρint : Integrable (fun ω ↦ ⟪stoppedValue M (fun ω ↦ min (τ ω) (σ ω)) ω,
+      stoppedValue N (fun ω ↦ min (τ ω) (σ ω)) ω⟫) P := by
+    simpa only [stoppedValue_inner] using hMN.integrable_stoppedValue hMNc hρ hρt
+  have h1 := hMN.setIntegral_stoppedValue_eq hMNc hρ hρt .univ
+  simp only [setIntegral_univ, stoppedValue_inner] at h1
+  have h2 := h.integral_inner_stoppedValue_eq_of_countable_range (isStoppingTime_const ℱ t)
+    ((countable_singleton _).mono range_const_subset) (fun _ ↦ le_rfl) (Classical.arbitrary ι)
+  simp only [stoppedValue_const] at h2
+  -- split `N_σ` into `N_{τ ∧ σ}` and the increment after `τ`, whose pairing with `M_{τ ∧ σ}` has
+  -- integral zero
+  have h0 := hN.integral_bilin_stoppedValue_sub_min_eq_zero (innerSL ℝ) hNc hτ hσ (.of_forall hσt)
+    ((hMτ.stronglyMeasurable_stoppedValue_min_of_stoppedProcess hτ hσ hfin.countable
+      hσ_top).mono (hρ.measurableSpace_mono hτ fun _ ↦ min_le_left _ _)).aestronglyMeasurable
+  simp only [innerSL_real_apply_apply] at h0
+  have hdiff : Integrable (fun ω ↦ ⟪stoppedValue M (fun ω ↦ min (τ ω) (σ ω)) ω,
+      stoppedValue N σ ω - stoppedValue N (fun ω ↦ min (τ ω) (σ ω)) ω⟫) P :=
+    (hσint.sub hρint).congr
+      (.of_forall fun ω ↦ by simp only [Pi.sub_apply, hpair, inner_sub_right])
+  rw [← h2]
+  refine (integral_congr_ae (.of_forall fun ω ↦ ?_)).trans
+    ((integral_add hρint hdiff).trans (by rw [h0, add_zero, h1]))
+  simp only [hpair, ← inner_add_right, add_sub_cancel]
+
+/-- Let `M` and `N` be strongly orthogonal, with `M` a martingale, and let `M` and `⟪M, N⟫` have
+almost surely right-continuous paths. If the stopped process `N^τ` is strongly adapted and the inner
+products `⟪M, N^τ⟫` are integrable, then `M` and `N^τ` are strongly orthogonal. The process `N` need
+not be a martingale, and no moment bounds are needed. -/
+theorem stoppedProcess_right_of_integrable_inner (h : IsStronglyOrthogonal M N ℱ P)
+    (hM : Martingale M ℱ P) (hNτ : StronglyAdapted ℱ (stoppedProcess N τ))
+    (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω))
+    (hMNc : ∀ᵐ ω ∂P, IsRightContinuous fun t ↦ ⟪M t ω, N t ω⟫) (hτ : IsStoppingTime ℱ τ)
+    (hint : ∀ t, Integrable (fun ω ↦ ⟪M t ω, stoppedProcess N τ t ω⟫) P) :
+    IsStronglyOrthogonal M (stoppedProcess N τ) ℱ P :=
+  (h.symm.stoppedProcess_left_of_integrable_inner hM hNτ hMc
+    (by simpa only [real_inner_comm] using hMNc) hτ
+    (by simpa only [real_inner_comm] using hint)).symm
+
 /-- Let the martingales `M` in `Lᵖ` and `N` in `L^q`, with Hölder conjugate exponents and almost
 surely right-continuous paths, be strongly orthogonal. If the stopped process `M^τ` is strongly
 adapted, for instance if `M` is strongly progressive, then `M^τ` and `N` are strongly
@@ -601,40 +675,12 @@ theorem stoppedProcess_left (h : IsStronglyOrthogonal M N ℱ P) (hM : Martingal
     (hN : Martingale N ℱ P) (hMτ : StronglyAdapted ℱ (stoppedProcess M τ))
     (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (hNc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω))
     (hMp : ∀ t, MemLp (M t) p P) (hNq : ∀ t, MemLp (N t) q P) (hτ : IsStoppingTime ℱ τ) :
-    IsStronglyOrthogonal (stoppedProcess M τ) N ℱ P := by
+    IsStronglyOrthogonal (stoppedProcess M τ) N ℱ P :=
   have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
-  have hq : 1 ≤ q := ENNReal.HolderConjugate.one_le q p
-  refine hMτ.isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_of_finite_range
-    hN.stronglyAdapted (fun t ↦ MemLp.integrable_inner_of_holderConjugate
-      (memLp_stoppedProcess_of_isRightContinuous hM hMc hτ hp (hMp t)) (hNq t))
-    (c := ∫ ω, ⟪M (Classical.arbitrary ι) ω, N (Classical.arbitrary ι) ω⟫ ∂P)
-    fun σ t hσ hfin hσt ↦ ?_
-  have hρ := hτ.min hσ
-  have hρt (ω : Ω) : min (τ ω) (σ ω) ≤ t := (min_le_right _ _).trans (hσt ω)
-  have hMρ := hM.memLp_stoppedValue hMc hρ hρt hp (hMp t)
-  have hNρ := hN.memLp_stoppedValue hNc hρ hρt hq (hNq t)
-  have hNσ := hN.memLp_stoppedValue hNc hσ hσt hq (hNq t)
-  -- split `N_σ` into `N_{τ ∧ σ}` and the increment after `τ`, whose pairing with `M_{τ ∧ σ}` has
-  -- integral zero
-  have h0 := hN.integral_bilin_stoppedValue_sub_min_eq_zero (innerSL ℝ) hNc hτ hσ (.of_forall hσt)
-    (hMτ.stronglyMeasurable_stoppedValue_min_of_stoppedProcess hτ hσ hfin.countable
-      fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)).aestronglyMeasurable
-  simp only [innerSL_real_apply_apply] at h0
-  -- the other term is given by optional sampling of the martingale `⟪M, N⟫`
-  have h1 := (isStronglyOrthogonal_iff.1 h).setIntegral_stoppedValue_eq
-    (by filter_upwards [hMc, hNc] with ω h₁ h₂ u using (h₁ u).inner (h₂ u)) hρ hρt .univ
-  simp only [setIntegral_univ, stoppedValue_inner] at h1
-  have h2 := h.integral_inner_stoppedValue_eq_of_countable_range (isStoppingTime_const ℱ t)
-    ((countable_singleton _).mono range_const_subset) (fun _ ↦ le_rfl) (Classical.arbitrary ι)
-  simp only [stoppedValue_const] at h2
-  rw [← h2]
-  refine (integral_congr_ae (.of_forall fun ω ↦ ?_)).trans
-    ((integral_add (hMρ.integrable_inner_of_holderConjugate hNρ)
-      (hMρ.integrable_inner_of_holderConjugate (hNσ.sub hNρ))).trans
-      (by simp only [Pi.sub_apply, h0, add_zero, h1]))
-  have hσ_top : σ ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (hσt ω)
-  simp only [← inner_add_right, Pi.sub_apply, add_sub_cancel,
-    stoppedValue_stoppedProcess_apply hσ_top, min_comm]
+  h.stoppedProcess_left_of_integrable_inner hN hMτ hNc
+    (by filter_upwards [hMc, hNc] with ω h₁ h₂ u using (h₁ u).inner (h₂ u)) hτ
+    fun t ↦ MemLp.integrable_inner_of_holderConjugate
+      (memLp_stoppedProcess_of_isRightContinuous hM hMc hτ hp (hMp t)) (hNq t)
 
 /-- Let the martingales `M` in `Lᵖ` and `N` in `L^q`, with Hölder conjugate exponents and almost
 surely right-continuous paths, be strongly orthogonal. If the stopped process `N^τ` is strongly
