@@ -13,7 +13,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 -- `Subspace.dualCoannihilator_dualAnnihilator_eq` are used only inside proofs.
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Order.Field.Pi
-import TauCeti.Analysis.Convex.Polyhedron.Irredundant
+import TauCeti.Analysis.Convex.Polyhedron.Extreme
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
