@@ -135,7 +135,8 @@ the abstract theorem to it.
 * `TauCeti.IsAnalyticContinuationAlong.eventuallyEq_of_mapsTo` — continuing a holomorphic function
   along a path that stays inside its domain gives that function back.
 * `TauCeti.exists_isAnalyticContinuationAlong_of_forall_exists_nhds` — a germ with a property that
-  extends locally continues along a path, keeping the property.
+  extends locally continues along a path, keeping the property. The property may depend on the
+  parameter time (`TauCeti.exists_isAnalyticContinuationAlong_of_forall_exists_nhds_parameter`).
 * `TauCeti.ContinuesAlong`, `TauCeti.ContinuesInside` — continuability of a germ along one path,
   and along every path inside a domain. Neither body is exposed; downstream files use them through
   `TauCeti.continuesAlong_iff_exists`, `TauCeti.ContinuesInside.continuesAlong` and
@@ -493,29 +494,31 @@ variable {U : Set ℂ} {z₀ : ℂ} {f₀ g₀ : ℂ → E} {c : I → ℂ}
 
 /-! ### Continuation by local extension -/
 
-/-- **Continuation along a path by local extension.** Let `P z f` be a condition on a function `f`
-near `z` which implies that `f` is analytic at `z`. Suppose every point of `U` has a neighbourhood
-`V` such that each `f` with `P w f` at some `w ∈ V` agrees near `w` with a function satisfying `P`
-at every point of `V`. Then a function satisfying `P` at the starting point of a path in `U`
-continues along the path by functions satisfying `P`. -/
-theorem exists_isAnalyticContinuationAlong_of_forall_exists_nhds {P : ℂ → (ℂ → E) → Prop}
-    (hP : ∀ z f, P z f → AnalyticAt ℂ f z)
-    (hext : ∀ z ∈ U, ∃ V ∈ 𝓝 z, ∀ w ∈ V, ∀ f, P w f → ∃ g, g =ᶠ[𝓝 w] f ∧ ∀ w' ∈ V, P w' g)
-    (hc : Continuous c) (hcU : ∀ t, c t ∈ U) (hf₀ : P (c 0) f₀) :
+/-- **Continuation along a path by local extension, for a condition that varies along the path.**
+Let `P t f` be a condition on a function `f` near `c t` which implies that `f` is analytic at `c t`.
+Suppose every parameter time has a neighbourhood `V` such that each `f` with `P u f` at some `u ∈ V`
+agrees near `c u` with a function satisfying `P` at every time in `V`. Then a function satisfying
+`P` at time `0` continues along the path by functions satisfying `P`.
+
+If the condition depends on `t` only through the point `c t`, this is
+`TauCeti.exists_isAnalyticContinuationAlong_of_forall_exists_nhds`. -/
+theorem exists_isAnalyticContinuationAlong_of_forall_exists_nhds_parameter
+    {P : I → (ℂ → E) → Prop} (hP : ∀ t f, P t f → AnalyticAt ℂ f (c t))
+    (hext : ∀ t, ∃ V ∈ 𝓝 t, ∀ u ∈ V, ∀ f, P u f → ∃ g, g =ᶠ[𝓝 (c u)] f ∧ ∀ u' ∈ V, P u' g)
+    (hc : Continuous c) (hf₀ : P 0 f₀) :
     ∃ F : I → ℂ → E, IsAnalyticContinuationAlong F c Set.univ ∧ F 0 =ᶠ[𝓝 (c 0)] f₀ ∧
-      ∀ t, P (c t) (F t) := by
-  choose V hV hVext using fun t ↦ hext (c t) (hcU t)
+      ∀ t, P t (F t) := by
+  choose V hV hVext using hext
   obtain ⟨t, ht0, htmono, ⟨m, hm⟩, htsub⟩ :=
-    exists_monotone_Icc_subset_open_cover_unitInterval
-      (fun i ↦ isOpen_interior.preimage hc)
+    exists_monotone_Icc_subset_open_cover_unitInterval (fun i ↦ isOpen_interior (s := V i))
       (fun u _ ↦ Set.mem_iUnion.mpr ⟨u, mem_interior_iff_mem_nhds.mpr (hV u)⟩)
   -- extend over the initial segments `[0, t k]` one at a time
   have hind : ∀ k, ∃ F : I → ℂ → E, IsAnalyticContinuationAlong F c (Set.Iic (t k)) ∧
-      (∀ u ≤ t k, P (c u) (F u)) ∧ F 0 =ᶠ[𝓝 (c 0)] f₀ := by
+      (∀ u ≤ t k, P u (F u)) ∧ F 0 =ᶠ[𝓝 (c 0)] f₀ := by
     intro k
     induction k with
     | zero =>
-      have hlocal : ∀ u ≤ t 0, P (c u) f₀ := fun u hu ↦ by
+      have hlocal : ∀ u ≤ t 0, P u f₀ := fun u hu ↦ by
         rwa [le_antisymm (hu.trans_eq ht0) unitInterval.nonneg']
       exact ⟨fun _ ↦ f₀, .const hc.continuousOn fun u hu ↦ hP _ _ (hlocal u hu), hlocal, .rfl⟩
     | succ k ih =>
@@ -523,7 +526,7 @@ theorem exists_isAnalyticContinuationAlong_of_forall_exists_nhds {P : ℂ → (�
       obtain ⟨i, hi⟩ := htsub k
       obtain ⟨g, hgF, hg⟩ := hVext i _ (interior_subset (hi ⟨le_rfl, htmono k.le_succ⟩)) _
         (hFP (t k) le_rfl)
-      have hgP : ∀ u ∈ Set.Icc (t k) (t (k + 1)), P (c u) g := fun u hu ↦
+      have hgP : ∀ u ∈ Set.Icc (t k) (t (k + 1)), P u g := fun u hu ↦
         hg _ (interior_subset (hi hu))
       refine ⟨fun u ↦ if u ≤ t k then F u else g, hF.extend_Iic
         (.const hc.continuousOn fun u hu ↦ hP _ _ (hgP u hu)) hgF.symm, fun u hu ↦ ?_, ?_⟩
@@ -537,6 +540,24 @@ theorem exists_isAnalyticContinuationAlong_of_forall_exists_nhds {P : ℂ → (�
     rw [hm m le_rfl]
     exact Set.eq_univ_of_forall fun _ ↦ unitInterval.le_one'
   exact ⟨F, hIic ▸ hF, hF0, fun u ↦ hFP u (hIic.ge (Set.mem_univ u))⟩
+
+/-- **Continuation along a path by local extension.** Let `P z f` be a condition on a function `f`
+near `z` which implies that `f` is analytic at `z`. Suppose every point of `U` has a neighbourhood
+`V` such that each `f` with `P w f` at some `w ∈ V` agrees near `w` with a function satisfying `P`
+at every point of `V`. Then a function satisfying `P` at the starting point of a path in `U`
+continues along the path by functions satisfying `P`. -/
+theorem exists_isAnalyticContinuationAlong_of_forall_exists_nhds {P : ℂ → (ℂ → E) → Prop}
+    (hP : ∀ z f, P z f → AnalyticAt ℂ f z)
+    (hext : ∀ z ∈ U, ∃ V ∈ 𝓝 z, ∀ w ∈ V, ∀ f, P w f → ∃ g, g =ᶠ[𝓝 w] f ∧ ∀ w' ∈ V, P w' g)
+    (hc : Continuous c) (hcU : ∀ t, c t ∈ U) (hf₀ : P (c 0) f₀) :
+    ∃ F : I → ℂ → E, IsAnalyticContinuationAlong F c Set.univ ∧ F 0 =ᶠ[𝓝 (c 0)] f₀ ∧
+      ∀ t, P (c t) (F t) := by
+  refine exists_isAnalyticContinuationAlong_of_forall_exists_nhds_parameter
+    (P := fun t f ↦ P (c t) f) (fun t ↦ hP (c t)) (fun t ↦ ?_) hc hf₀
+  obtain ⟨V, hV, hVext⟩ := hext (c t) (hcU t)
+  exact ⟨c ⁻¹' V, hc.continuousAt.preimage_mem_nhds hV, fun u hu f hf ↦
+    let ⟨g, hgf, hg⟩ := hVext (c u) hu f hf
+    ⟨g, hgf, fun u' hu' ↦ hg (c u') hu'⟩⟩
 
 /-! ### Continuation along a path, as a property of the initial germ -/
 
