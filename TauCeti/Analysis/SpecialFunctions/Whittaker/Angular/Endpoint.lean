@@ -97,10 +97,9 @@ theorem tendsto_whittakerAngularNumerator_of_sin_eq_zero
   have hdecay : Continuous (fun θ : ℝ ↦ exp (-((z θ : ℂ) / 2))) := by fun_prop
   have hpow := (Complex.continuous_ofReal_cpow_const hs).comp hz
   have hΓ : Continuous (fun _ : ℝ ↦ Gamma (2 * s)) := continuous_const
-  have hK₀ : Differentiable ℂ (fun w : ℂ ↦ regularizedHGFun {s - μ} {2 * s} w) :=
-    Differentiable.regularizedHGFun_singleton
-      (differentiable_const (s - μ)) (differentiable_const (2 * s)) differentiable_id
-  have hK := hK₀.continuous.comp (continuous_ofReal.comp hz)
+  have hK : Continuous (fun θ ↦ regularizedHGFun {s - μ} {2 * s} (z θ : ℂ)) :=
+    Continuous.regularizedHGFun_singleton continuous_const continuous_const
+      (continuous_ofReal.comp hz)
   have hc : Continuous (whittakerAngularNumerator ε μ s t) := by
     -- Supply the angle argument so the numerator's defining equation can rewrite it.
     change Continuous (fun θ ↦ whittakerAngularNumerator ε μ s t θ)

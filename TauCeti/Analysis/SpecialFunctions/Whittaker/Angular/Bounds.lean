@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
+import TauCeti.Topology.Order.Compact
 
 /-!
 # Uniform bounds for the angular Whittaker kernel
@@ -296,23 +297,17 @@ private theorem exists_bound_angularSmoothKernel {K : Set AngularParameter}
   let D := K ×ˢ Icc (0 : ℝ) Real.pi
   let B (p : AngularParameter × ℝ) (i : ℕ) :=
     ‖Gamma (2 * p.1.2.2.1) * angularSmoothKernel p.1.1 p.1.2.1 p.1.2.2.1 p.1.2.2.2 p.2 i‖
-  let F (p : AngularParameter × ℝ) := B p 0 + B p 1 + B p 2
   have hsub : D ⊆ angularParameterDomain := fun p hp ↦
     mem_angularParameterDomain.mpr (ht p.1 hp.1)
   have hΓD : ContinuousOn (fun p : AngularParameter × ℝ ↦ Gamma (2 * p.1.2.2.1)) D :=
     hΓ.comp continuous_fst.continuousOn fun _ hp ↦ hp.1
   have hB (n : ℕ) : ContinuousOn (fun p ↦ B p n) D :=
     (hΓD.mul ((continuousOn_angularSmoothKernel n).mono hsub)).norm
-  have hF : ContinuousOn F D := ((hB 0).add (hB 1)).add (hB 2)
-  obtain ⟨C, hC⟩ := ((hK.prod isCompact_Icc).image_of_continuousOn hF).bddAbove
+  obtain ⟨C, hC⟩ := (hK.prod isCompact_Icc).exists_forall_le_of_finite_continuousOn
+    (f := fun i : Fin 3 ↦ fun p ↦ B p i.val) (fun i ↦ hB i.val)
   refine ⟨max C 1, lt_of_lt_of_le zero_lt_one (le_max_right _ _), ?_⟩
   intro p hp θ hθ n hn
-  have h := (hC ⟨(p, θ), ⟨hp, hθ⟩, rfl⟩).trans (le_max_left C 1)
-  have h₀ : 0 ≤ B (p, θ) 0 := norm_nonneg _
-  have h₁ : 0 ≤ B (p, θ) 1 := norm_nonneg _
-  have h₂ : 0 ≤ B (p, θ) 2 := norm_nonneg _
-  dsimp only [F] at h
-  interval_cases n <;> linarith
+  exact (hC (p, θ) ⟨hp, hθ⟩ ⟨n, Nat.lt_succ_of_le hn⟩).trans (le_max_left C 1)
 
 private theorem norm_iteratedDeriv_whittakerAngularKernel_eq {ε μ s : ℂ} {t θ : ℝ} {n : ℕ}
     (ht : 0 < t) (hθ : θ ∈ Ioo 0 Real.pi) (hn : n ≤ 2) :

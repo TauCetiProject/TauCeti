@@ -26,7 +26,7 @@ public section
 open Complex Filter MeasureTheory Set
 open scoped Topology
 
-namespace TauCeti
+namespace Complex
 
 /-- The interval integral of the angular Whittaker kernel from zero to π. -/
 noncomputable def whittakerAngularIntegral (ε μ s : ℂ) (t : ℝ) : ℂ :=
@@ -36,6 +36,10 @@ noncomputable def whittakerAngularIntegral (ε μ s : ℂ) (t : ℝ) : ℂ :=
 theorem whittakerAngularIntegral_def (ε μ s : ℂ) (t : ℝ) :
     whittakerAngularIntegral ε μ s t =
       ∫ θ in 0..Real.pi, whittakerAngularKernel ε μ s t θ := (rfl)
+
+end Complex
+
+namespace TauCeti
 
 /-- The angular Whittaker kernel and its first two time derivatives are integrable
 on the full angular interval for positive time and positive real part of s. -/
@@ -123,9 +127,9 @@ theorem hasDerivAt_deriv_whittakerAngularIntegral {ε μ s : ℂ} {t : ℝ}
   simpa only [angularIntegralOrder, iteratedDeriv_succ, iteratedDeriv_zero] using
     (hasDerivAt_angularIntegralOrder hs ht (n := 1) (by decide)).congr_of_eventuallyEq hEq
 
-/-- For either sign and positive time, the angular Whittaker integral with positive real
-part of s satisfies the equation f'' + (1 − s(s − 1)/t²) f = 0. -/
-theorem whittaker_integration_by_parts {ε μ s : ℂ} {t : ℝ}
+/-- For a sign ε with ε² = 1, positive time t, and positive real part of s, the angular
+Whittaker integral satisfies the equation f'' + (1 − s(s − 1)/t²) f = 0. -/
+theorem whittakerAngularIntegral_ode {ε μ s : ℂ} {t : ℝ}
     (hε : ε ^ 2 = 1) (hs : 0 < s.re) (ht : 0 < t) :
     deriv (deriv (whittakerAngularIntegral ε μ s)) t +
       (1 - s * (s - 1) / (t : ℂ) ^ 2) * whittakerAngularIntegral ε μ s t = 0 := by

@@ -32,12 +32,16 @@ private noncomputable def angularPhase (ε μ : ℂ) (t θ : ℝ) : ℂ :=
 private noncomputable def angularArgument (t θ : ℝ) : ℂ :=
   ((2 * t * Real.sin θ : ℝ) : ℂ)
 
+end TauCeti
+
+namespace Complex
+
 /-- The numerator exp(εi(t cos θ + μθ)) · M_{μ,s−1/2}(2t sin θ) of the Whittaker kernel
 at time t and angle θ, with phase parameter ε and Whittaker indices μ and s − 1/2.
 For ε² = 1, t > 0 and θ ∈ (0, π), its multiple by 2εi/t has angular derivative
 ∂ₜ²K + (1 − s(s − 1)/t²)K (see `hasDerivAt_const_mul_whittakerAngularNumerator`). -/
 noncomputable def whittakerAngularNumerator (ε μ s : ℂ) (t θ : ℝ) : ℂ :=
-  angularPhase ε μ t θ * whittakerM μ (s - 1 / 2) (angularArgument t θ)
+  TauCeti.angularPhase ε μ t θ * whittakerM μ (s - 1 / 2) (TauCeti.angularArgument t θ)
 
 /-- The angular Whittaker kernel at time t and angle θ is
 exp(εi(t cos θ + μθ)) · M_{μ,s−1/2}(2t sin θ) / sin θ.
@@ -55,6 +59,10 @@ theorem whittakerAngularNumerator_def (ε μ s : ℂ) (t θ : ℝ) :
 theorem whittakerAngularKernel_def (ε μ s : ℂ) (t θ : ℝ) :
     whittakerAngularKernel ε μ s t θ =
       whittakerAngularNumerator ε μ s t θ / (Real.sin θ : ℂ) := (rfl)
+
+end Complex
+
+namespace TauCeti
 
 private theorem angularArgument_mem_slitPlane {t θ : ℝ} (ht : 0 < t)
     (hθ : θ ∈ Ioo 0 Real.pi) : angularArgument t θ ∈ slitPlane := by
