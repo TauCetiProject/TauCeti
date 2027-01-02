@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
+public import TauCeti.Algebra.Coalgebra.Comodule.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
@@ -22,6 +23,8 @@ be an element of `D`. A functional `φ` on a comodule `V` is semi-invariant when
 * `LinearMap.semiInvariantFunctionals`: the submodule of the semi-invariant functionals.
 * `TauCeti.Comodule.Hom.comp_mem_semiInvariantFunctionals`: the pullback along a morphism of
   comodules preserves semi-invariant functionals.
+* `LinearMap.coprod_mem_semiInvariantFunctionals`: the functional on a product of two comodules
+  given by two semi-invariant functionals is semi-invariant.
 * `LinearMap.counit_comp_subtype_range_matrixCoefficientHom_mem_semiInvariantFunctionals`:
   for flat `C` and a
   semi-invariant functional `φ`,
@@ -132,3 +135,29 @@ theorem comp_mem_semiInvariantFunctionals (i : Hom R C V W) {φ : Module.Dual R 
   exact hφ (i v)
 
 end TauCeti.Comodule.Hom
+
+namespace LinearMap
+
+open TauCeti TauCeti.Comodule
+
+variable {R C D : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [AddCommMonoid D] [Module R D] {f : C →ₗ[R] D} {h : D} {V W : Type*} [AddCommMonoid V]
+  [Module R V] [Comodule R C V] [AddCommMonoid W] [Module R W] [Comodule R C W]
+
+-- The product comodule on `V × W` is not a global instance, as in `Comodule.Product`.
+attribute [local instance] TauCeti.Comodule.Prod
+
+/-- The functional `(v, w) ↦ φ v + ψ w` on the product of two comodules is semi-invariant if `φ`
+and `ψ` are semi-invariant. -/
+theorem coprod_mem_semiInvariantFunctionals {φ : Module.Dual R V} {ψ : Module.Dual R W}
+    (hφ : φ ∈ f.semiInvariantFunctionals h V) (hψ : ψ ∈ f.semiInvariantFunctionals h W) :
+    φ.coprod ψ ∈ f.semiInvariantFunctionals h (V × W) := by
+  have hsplit : φ.coprod ψ = φ ∘ₗ (prodFst : Hom R C (V × W) V).toLinearMap +
+      ψ ∘ₗ (prodSnd : Hom R C (V × W) W).toLinearMap := by
+    rw [prodFst_toLinearMap, prodSnd_toLinearMap]
+    exact LinearMap.ext fun x ↦ LinearMap.coprod_apply φ ψ x
+  rw [hsplit]
+  exact add_mem (prodFst.comp_mem_semiInvariantFunctionals hφ)
+    (prodSnd.comp_mem_semiInvariantFunctionals hψ)
+
+end LinearMap

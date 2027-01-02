@@ -27,6 +27,13 @@ representations of the first power of `G`.
 * `CommHopfAlgCat.repDiagonalRestrictProjective`: the restriction from `G^I` to `N`.
 * `CommHopfAlgCat.diagonalVectorEquiv` and `CommHopfAlgCat.diagonalFunctionalEquiv` identify maps
   from and to the unit after diagonal restriction with invariant vectors and functionals.
+* `TauCeti.PowerRep.exists_coefficient_hom_eq_of_mem_diagonalBiInvariants`: over a Prüfer domain,
+  for projective `H` and flat `N`, bi-invariant functions are coefficient functions of maps from and
+  to the unit.
+* `TauCeti.PowerRep.coefficient_δ_tensorHom_μ`: these coefficient functions multiply under the
+  tensor product. `TauCeti.PowerRep.coefficient_η_ε` is the value `1` at the unit.
+* `TauCeti.PowerRep.coefficient_diagonalComp`: they are pulled back along `G^J → G^I` when the pair
+  of maps is transported along `f : I → J`.
 -/
 
 public section
@@ -177,6 +184,59 @@ theorem repDiagonalRestrictProjective_map_toLinearMap {W : PowerRep R H I} (g : 
   -- Corestriction keeps the carrier, so both sides are the same linear map by definition.
   rfl
 
+/-- The unit map of the restriction to the diagonal subgroup is the identity on `R`. -/
+-- `simp↓`, like the next three lemmas: `simp` otherwise first rewrites the application of
+-- `toLinearMap`.
+@[simp↓]
+theorem repDiagonalRestrictProjective_ε_apply (x : R) :
+    (ε (repDiagonalRestrictProjective n I)).hom.hom.toLinearMap x = x := by
+  have h : (ε (PowerRep.diagonal R H I)).hom.hom.toLinearMap x = x := by
+    rw [repPullbackProjective_ε_hom, repPullback_ε_toLinearMap]
+    exact LinearMap.id_apply x
+  rw [comp_ε, ObjectProperty.FullSubcategory.comp_hom, FGComoduleCat.toLinearMap_comp,
+    repRestrictProjective_map_toLinearMap]
+  exact (congrArg (ε (PowerRep.diagonal R H I)).hom.hom.toLinearMap
+    (repRestrictProjective_ε_apply n x)).trans h
+
+/-- The inverse unit map of the restriction to the diagonal subgroup is the identity on `R`. -/
+@[simp↓]
+theorem repDiagonalRestrictProjective_η_apply (x : R) :
+    (η (repDiagonalRestrictProjective n I)).hom.hom.toLinearMap x = x := by
+  have h : (η (PowerRep.diagonal R H I)).hom.hom.toLinearMap x = x := by
+    rw [repPullbackProjective_η_hom, repPullback_η_toLinearMap]
+    exact LinearMap.id_apply x
+  rw [comp_η, ObjectProperty.FullSubcategory.comp_hom, FGComoduleCat.toLinearMap_comp,
+    repRestrictProjective_map_toLinearMap]
+  exact (congrArg (η (repRestrictProjective n)).hom.hom.toLinearMap h).trans
+    (repRestrictProjective_η_apply n x)
+
+/-- The tensor map of the restriction to the diagonal subgroup is the identity. -/
+@[simp↓]
+theorem repDiagonalRestrictProjective_μ_apply (W : PowerRep R H I) (x : V.obj ⊗[R] W.obj) :
+    (μ (repDiagonalRestrictProjective n I) V W).hom.hom.toLinearMap x = x := by
+  have h : (μ (PowerRep.diagonal R H I) V W).hom.hom.toLinearMap x = x := by
+    rw [repPullbackProjective_μ_hom, repPullback_μ_toLinearMap]
+    exact LinearMap.id_apply x
+  rw [comp_μ, ObjectProperty.FullSubcategory.comp_hom, FGComoduleCat.toLinearMap_comp,
+    repRestrictProjective_map_toLinearMap]
+  exact (congrArg (μ (PowerRep.diagonal R H I) V W).hom.hom.toLinearMap
+    (repRestrictProjective_μ_apply n ((PowerRep.diagonal R H I).obj V)
+      ((PowerRep.diagonal R H I).obj W) x)).trans h
+
+/-- The inverse tensor map of the restriction to the diagonal subgroup is the identity. -/
+@[simp↓]
+theorem repDiagonalRestrictProjective_δ_apply (W : PowerRep R H I) (x : V.obj ⊗[R] W.obj) :
+    (δ (repDiagonalRestrictProjective n I) V W).hom.hom.toLinearMap x = x := by
+  have h : (δ (PowerRep.diagonal R H I) V W).hom.hom.toLinearMap x = x := by
+    rw [repPullbackProjective_δ_hom, repPullback_δ_toLinearMap]
+    exact LinearMap.id_apply x
+  rw [comp_δ, ObjectProperty.FullSubcategory.comp_hom, FGComoduleCat.toLinearMap_comp,
+    repRestrictProjective_map_toLinearMap]
+  exact (congrArg (δ (repRestrictProjective n) ((PowerRep.diagonal R H I).obj V)
+    ((PowerRep.diagonal R H I).obj W)).hom.hom.toLinearMap h).trans
+    (repRestrictProjective_δ_apply n ((PowerRep.diagonal R H I).obj V)
+      ((PowerRep.diagonal R H I).obj W) x)
+
 /-- Evaluation at one identifies maps from the unit with invariant vectors. -/
 noncomputable def diagonalVectorEquiv :
     (𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V) ≃ₗ[R]
@@ -295,3 +355,102 @@ theorem diagonalFunctionalEquiv_map_comp {W : PowerRep R H I} (g : V ⟶ W)
   rfl
 
 end CommHopfAlgCat
+
+namespace TauCeti.PowerRep
+
+open _root_.CommHopfAlgCat
+
+variable {R : Type u} [CommRing R] {H N : CommHopfAlgCat.{u} R} (n : H ⟶ N) {I : Type*} [Finite I]
+
+/-- Over a Prüfer domain, for projective `H` and flat `N`, each bi-invariant function is the
+coefficient function of maps from and to the unit after diagonal restriction. -/
+theorem exists_coefficient_hom_eq_of_mem_diagonalBiInvariants [IsDomain R]
+    [IsPruferDomain R] [Module.Projective R H] [Module.Flat R N] {c : tensorPower R H I}
+    (hc : c ∈ diagonalBiInvariants n I) :
+    ∃ (V : PowerRep R H I) (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
+      (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _),
+      V.coefficient β.hom.hom.toLinearMap (α.hom.hom.toLinearMap (1 : R)) = c := by
+  obtain ⟨V, φ, hφ, m, hm, h⟩ := (mem_diagonalBiInvariants_iff_exists_coefficient_eq n).mp hc
+  refine ⟨V, (diagonalVectorEquiv n V).symm ⟨m, hm⟩, (diagonalFunctionalEquiv n V).symm ⟨φ, hφ⟩, ?_⟩
+  rw [diagonalVectorEquiv_symm_apply_one, diagonalFunctionalEquiv_symm_apply, h]
+
+/-- The coefficient function of the tensor product of two pairs of maps from and to the unit is the
+product of their coefficient functions. -/
+-- `simp↓`, because `simp` otherwise first rewrites the composites inside `toLinearMap`.
+@[simp↓]
+theorem coefficient_δ_tensorHom_μ (V W : PowerRep R H I)
+    (a : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
+    (b : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _)
+    (c : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj W)
+    (d : (repDiagonalRestrictProjective n I).obj W ⟶ 𝟙_ _) :
+    (V ⊗ W).coefficient
+      (δ (repDiagonalRestrictProjective n I) V W ≫ (b ⊗ₘ d) ≫ (λ_ _).hom).hom.hom.toLinearMap
+      (((λ_ _).inv ≫ (a ⊗ₘ c) ≫
+        μ (repDiagonalRestrictProjective n I) V W).hom.hom.toLinearMap (1 : R)) =
+      V.coefficient b.hom.hom.toLinearMap (a.hom.hom.toLinearMap (1 : R)) *
+        W.coefficient d.hom.hom.toLinearMap (c.hom.hom.toLinearMap (1 : R)) := by
+  refine Eq.trans ?_ (coefficient_tensor V W b.hom.hom.toLinearMap
+    d.hom.hom.toLinearMap (a.hom.hom.toLinearMap (1 : R)) (c.hom.hom.toLinearMap (1 : R)))
+  refine congrArg₂ (fun φ m ↦ (V ⊗ W).coefficient φ m) ?_ ?_
+  · refine TensorProduct.ext' fun x y ↦ ?_
+    simp only [ObjectProperty.FullSubcategory.comp_hom]
+    refine (congrArg _ (congrArg _ (repDiagonalRestrictProjective_δ_apply n V W _))).trans ?_
+    refine (congrArg _ ((LinearMap.congr_fun (FGComoduleCat.tensorHom_toLinearMap b.hom d.hom)
+      (x ⊗ₜ[R] y)).trans (TensorProduct.map_tmul _ _ x y))).trans ?_
+    refine (LinearMap.congr_fun (FGComoduleCat.leftUnitor_hom_toLinearMap
+      (M := 𝟙_ (FGComoduleCat.{u, u, u} R N))) _).trans ?_
+    exact ((TensorProduct.lid_tmul _ _).trans (smul_eq_mul _ _)).trans
+      (TensorProduct.dualDistrib_apply _ _ x y).symm
+  · simp only [ObjectProperty.FullSubcategory.comp_hom]
+    refine (repDiagonalRestrictProjective_μ_apply n V W _).trans ?_
+    refine (congrArg _ ((LinearMap.congr_fun (FGComoduleCat.leftUnitor_inv_toLinearMap
+      (M := 𝟙_ (FGComoduleCat.{u, u, u} R N))) (1 : R)).trans
+      (TensorProduct.lid_symm_apply (1 : R)))).trans ?_
+    exact (LinearMap.congr_fun (FGComoduleCat.tensorHom_toLinearMap a.hom c.hom)
+      ((1 : R) ⊗ₜ[R] (1 : R))).trans (TensorProduct.map_tmul _ _ _ _)
+
+/-- The coefficient function of the unit representation with the unit map and the inverse unit map
+of the restriction is the constant function `1`. -/
+@[simp↓]
+theorem coefficient_η_ε :
+    (𝟙_ (PowerRep R H I)).coefficient
+      (η (repDiagonalRestrictProjective n I)).hom.hom.toLinearMap
+      ((ε (repDiagonalRestrictProjective n I)).hom.hom.toLinearMap (1 : R)) = 1 := by
+  refine (coefficient_tensorUnit _ _).trans ?_
+  exact (congrArg (· • (1 : tensorPower R H I))
+    ((repDiagonalRestrictProjective_η_apply (I := I) n _).trans
+      (repDiagonalRestrictProjective_ε_apply n 1))).trans (one_smul R _)
+
+/-- **Reindexing of a pair of maps.** Let `f : I → J`, and let `a` and `b` be maps from and to the
+unit for the representation `V` of `G^I`. Transport them to the pullback of `V` along `f` with the
+comparison `diagonalComp`. The coefficient function of the two transported maps is the pullback of
+the coefficient function of `a` and `b` along `G^J → G^I`. -/
+@[simp↓]
+theorem coefficient_diagonalComp {J : Type*} [Finite J] (f : I → J) (V : PowerRep R H I)
+    (a : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
+    (b : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) :
+    PowerRep.coefficient (H := H) (I := J) ((repPullbackProjective R H f).obj V)
+      ((repRestrictProjective n).map ((diagonalComp R H f).hom.app V) ≫ b).hom.hom.toLinearMap
+      ((a ≫ (repRestrictProjective n).map
+        ((diagonalComp R H f).inv.app V)).hom.hom.toLinearMap (1 : R)) =
+      (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom
+        (V.coefficient b.hom.hom.toLinearMap (a.hom.hom.toLinearMap (1 : R))) := by
+  refine Eq.trans ?_ (coefficient_repPullbackProjective f V b.hom.hom.toLinearMap
+    (a.hom.hom.toLinearMap (1 : R)))
+  refine congrArg₂ (fun φ m ↦ PowerRep.coefficient (H := H) (I := J)
+    ((repPullbackProjective R H f).obj V) φ m) (LinearMap.ext fun x ↦ ?_) ?_
+  -- The restrictions keep the modules, so the two comparison maps are identities.
+  · let g := (repRestrictProjective n).map ((diagonalComp R H f).hom.app V)
+    have hg : g.hom.hom.toLinearMap x = x :=
+      (LinearMap.congr_fun (repRestrictProjective_map_toLinearMap n
+        ((diagonalComp R H f).hom.app V)) x).trans
+          (LinearMap.congr_fun (diagonalComp_hom_app_toLinearMap R H f V) x)
+    exact (LinearMap.congr_fun (FGComoduleCat.toLinearMap_comp g.hom b.hom) x).trans
+      (congrArg b.hom.hom.toLinearMap hg)
+  · let g := (repRestrictProjective n).map ((diagonalComp R H f).inv.app V)
+    exact (LinearMap.congr_fun (FGComoduleCat.toLinearMap_comp a.hom g.hom) (1 : R)).trans
+      ((LinearMap.congr_fun (repRestrictProjective_map_toLinearMap n
+        ((diagonalComp R H f).inv.app V)) _).trans
+          (LinearMap.congr_fun (diagonalComp_inv_app_toLinearMap R H f V) _))
+
+end TauCeti.PowerRep
