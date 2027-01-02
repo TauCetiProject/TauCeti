@@ -81,19 +81,6 @@ theorem val_characterEquiv (x : ULift.{u} (Fin r) →₀ ℤ) :
   -- the inclusion functor and the bundling of the character group.
   rfl
 
-/-- The class of a function on `G` modulo the ideal of `T` is the image of its restriction to `T`
-under the inverse of `TauCeti.SplitMaximalTorus.coordinateIso`. -/
-private theorem coordinateIso_inv_coordinateMap_apply (h : H.obj) :
-    T.coordinateIso.inv.hom.hom (T.coordinateMap.hom h) =
-      (CommHopfAlgCat.mkQuotient H.obj T.definingIdeal).hom h := by
-  have hx := congrArg (fun f ↦ f.hom.hom h) <|
-    (Iso.eq_comp_inv T.coordinateIso).mpr T.mkQuotient_comp_coordinateIso_hom
-  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
-    CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at hx
-  -- The two sides differ from `hx` only in that `T.coordinateIso` presents the quotient of `H.obj`
-  -- bundled again from its underlying Hopf algebra, which is `H.obj` by definition.
-  exact hx.symm
-
 /-- **Extending a character of the torus to a function on the group**: if a function `h` on `G`
 restricts to the monomial of `x` on `T`, then its restriction to `T` over the algebraic closure is
 the character of `x`. -/

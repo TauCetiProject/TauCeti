@@ -39,7 +39,7 @@ continuous `ε`, the quasi-split unitary group and its Galois action on characte
 * `TauCeti.GeneralLinear.dualCotangentMap_typeAGraphCoordinateIso_matrixUnitTangent`: the
   differential permutes the simple root vectors.
 * `TauCeti.GeneralLinear.splitMaximalTorus_coordinateMap_comp_typeAGraphAction`: the restriction of
-  the action to the diagonal torus, over every commutative ring.
+  the action to the diagonal torus.
 
 ## References
 
@@ -76,65 +76,6 @@ theorem dualCotangentMap_typeAGraphCoordinateIso_matrixUnitTangent (i : Fin r) :
     CommHopfAlgCat.hom_comp, derivationComp_comp, LinearMap.comp_apply]
 
 end Differential
-
-section DiagonalTorus
-
-/-- The restriction of a point of `GL_{n+1}` along the diagonal torus is a diagonal matrix. -/
-private theorem pointsMulEquiv_toConv_comp_splitMaximalTorus_coordinateMap {R : Type u} [CommRing R]
-    (n : ℕ) {A : Type u} [CommRing A] [Algebra R A]
-    (y : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) →ₐ[R] A)) :
-    pointsMulEquiv n (toConv (y.ofConv.comp (splitMaximalTorus R n).coordinateMap.hom.toAlgHom)) =
-      Matrix.GeneralLinearGroup.diagonal
-        (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv y)) := by
-  rw [← pointsMulEquiv_diagonalTorusPoints, ← mapDomain_diagonalTorusCoordinateMap,
-    BialgHom.mapDomain_apply, splitMaximalTorus_coordinateMap]
-
-/-- **The action through the graph automorphism on the diagonal torus**: on the characters of the
-torus, a sign acts through the opposition automorphism of the based root datum. -/
-theorem splitMaximalTorus_coordinateMap_comp_typeAGraphAction (R : Type u) [CommRing R] (n : ℕ)
-    (u : ℤˣ) :
-    (splitMaximalTorus R (n + 1)).coordinateMap.hom.comp
-        (typeAGraphAction R n u).asIso.hom.hom =
-      (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative
-        ((diagonalRootBase.{u} n).oppositionAction u :
-          (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddMonoidHom)).comp
-        (splitMaximalTorus R (n + 1)).coordinateMap.hom := by
-  rcases Int.units_eq_one_or u with rfl | rfl
-  · have h : AddMonoidHom.toMultiplicative (((diagonalRootBase.{u} n).oppositionAction 1 :
-        (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddMonoidHom) = .id _ := by
-      rw [map_one, OneMemClass.coe_one, Equiv.one_eq_id, Equiv.weightEquiv_id]
-      ext
-      simp
-    rw [h, MonoidAlgebra.mapDomainBialgHom_id, BialgHom.id_comp, map_one, Aut.one_asIso,
-      Iso.refl_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.comp_id]
-  let ψ := MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative
-    ((diagonalRootBase.{u} n).oppositionAction (-1) :
-      (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddMonoidHom)
-  have hψ (i : Fin (n + 1)) : ψ (MonoidAlgebra.single (.ofAdd (Finsupp.single ⟨i⟩ 1)) 1) =
-      MonoidAlgebra.single (.ofAdd (-Finsupp.single ⟨i.rev⟩ 1)) 1 := by
-    refine (MonoidAlgebra.mapDomainBialgHom_single ..).trans ?_
-    rw [Base.oppositionAction_neg_one]
-    exact congrArg (fun x ↦ MonoidAlgebra.single (Multiplicative.ofAdd x) 1)
-      (oppositionAut_smul_single ⟨i⟩ 1)
-  rw [typeAGraphAction_neg_one]
-  -- It suffices to compare the two restrictions of every point of the torus.
-  refine congrArg (·.hom) (CommHopfAlgCat.hom_ext_of_apply_points
-    (f := (typeAGraphCoordinateIso R n).hom ≫ (splitMaximalTorus R (n + 1)).coordinateMap)
-    (g := (splitMaximalTorus R (n + 1)).coordinateMap ≫ CommHopfAlgCat.ofHom ψ)
-    (fun A ↦ pointsMulEquiv (R := R) (A := A) (n + 1))
-    (fun A ↦ (pointsMulEquiv (n + 1)).injective) fun A x ↦ ?_)
-  rw [toConv_comp_comp_hom, toConv_comp_comp_hom,
-    pointsMulEquiv_toConv_comp_splitMaximalTorus_coordinateMap,
-    pointsMulEquiv_comp_typeAGraphCoordinateIso,
-    pointsMulEquiv_toConv_comp_splitMaximalTorus_coordinateMap, typeAGraphAutomorphism_diagGL]
-  refine congrArg _ (funext fun i ↦ inv_eq_of_mul_eq_one_right (Units.ext ?_))
-  rw [Units.val_mul, diagonalTorusCoordinates_apply, diagonalTorusCoordinates_apply,
-    SplitTorus.pointsMulEquiv_apply_coe, SplitTorus.pointsMulEquiv_apply_coe, ofConv_toConv,
-    AlgHom.comp_apply, CommHopfAlgCat.hom_ofHom, BialgHom.coe_toAlgHom, hψ, ← map_mul,
-    MonoidAlgebra.single_mul_single, ← ofAdd_add, add_neg_cancel, mul_one]
-  exact map_one x.ofConv
-
-end DiagonalTorus
 
 section PinnedAction
 
@@ -188,6 +129,26 @@ def unitaryPinnedAction :
 theorem unitaryPinnedAction_coordinate :
     (unitaryPinnedAction R n ε).coordinate = (typeAGraphAction R n).comp ε :=
   (rfl)
+
+/-- **The action through the graph automorphism on the diagonal torus**: on the characters of the
+torus, a sign acts through the opposition automorphism of the based root datum. -/
+theorem splitMaximalTorus_coordinateMap_comp_typeAGraphAction (u : ℤˣ) :
+    (splitMaximalTorus R (n + 1)).coordinateMap.hom.comp (typeAGraphAction R n u).asIso.hom.hom =
+      (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative
+        ((diagonalRootBase.{u} n).oppositionAction u :
+          (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddMonoidHom)).comp
+        (splitMaximalTorus R (n + 1)).coordinateMap.hom := by
+  have h : ((rootModel R n).characterAut ((diagonalRootBase.{u} n).oppositionAction u :
+      (diagonalRootDatum (n + 1)).Aut)).toMonoidHom = AddMonoidHom.toMultiplicative
+        ((diagonalRootBase.{u} n).oppositionAction u :
+          (diagonalRootDatum (n + 1)).Aut).weightEquiv.toAddMonoidHom := by
+    refine MonoidHom.ext fun x ↦ ?_
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    refine ((rootModel R n).characterAut_apply _ x).trans ?_
+    simp [← Equiv.weightHom_apply_eq_smul]
+  have hu := (unitaryPinnedAction R n (.id ℤˣ)).coordinateMap_comp_coordinate u
+  rwa [unitaryPinnedAction_coordinate, MonoidHom.comp_id, MonoidHom.comp_id, h,
+    standardPinning_torus] at hu
 
 /-- **The dual of the quasi-split unitary action.** The action of `Q` through a sign `ε` and the
 graph automorphism lifts the dual of the action through `ε` and the opposition automorphism, for

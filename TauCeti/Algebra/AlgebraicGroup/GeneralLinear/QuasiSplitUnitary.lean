@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.ActionTwist
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.AbsoluteRootData
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.GraphAutomorphism
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Twist
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RootGroups
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Twist
@@ -265,6 +264,23 @@ theorem quasiSplitUnitaryPointsMulEquiv_apply
   rw [quasiSplitUnitaryPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
     GaloisPoints.mapOverEquiv_apply, Iso.symm_hom]
 
+omit [PerfectField k] in
+/-- The twisted Galois action on the points of `GL_{n+1}` over the algebraic closure, in terms of
+matrices. -/
+private theorem pointsMulEquiv_pointsAction_equiv_symm_smul (σ : Field.absoluteGaloisGroup k)
+    (y : GaloisPoints k (coordinateHopfAlgebra k (n + 1)) (AlgebraicClosure k)) :
+    pointsMulEquiv (n + 1)
+        (pointsAction ((typeAGraphAction k n).comp (ε : Field.absoluteGaloisGroup k →* ℤˣ))
+          (AlgebraicClosure k) σ ((GaloisPoints.equiv k (coordinateHopfAlgebra k (n + 1))
+            (AlgebraicClosure k)).symm (Field.absoluteGaloisGroup.toAlgEquiv σ • y))) =
+      typeAGraphMulAut n (AlgebraicClosure k) (ε σ)
+        (Matrix.GeneralLinearGroup.map
+          (Field.absoluteGaloisGroup.toAlgEquiv σ : AlgebraicClosure k →+* AlgebraicClosure k)
+          (pointsMulEquiv (n + 1) ((GaloisPoints.equiv k (coordinateHopfAlgebra k (n + 1))
+            (AlgebraicClosure k)).symm y))) := by
+  rw [pointsMulEquiv_pointsAction_typeAGraphAction_comp, GaloisPoints.equiv_symm_smul]
+  exact congrArg _ (pointsMulEquiv_mapValue (n + 1) _ _)
+
 /-- **The Galois action on the points of the quasi-split unitary group**: `σ` acts on a matrix
 through its coefficients, followed by the graph automorphism if `ε σ = -1`. -/
 theorem quasiSplitUnitaryPointsMulEquiv_smul (σ : Field.absoluteGaloisGroup k)
@@ -276,8 +292,7 @@ theorem quasiSplitUnitaryPointsMulEquiv_smul (σ : Field.absoluteGaloisGroup k)
           (quasiSplitUnitaryPointsMulEquiv k n ε x)) := by
   rw [quasiSplitUnitaryPointsMulEquiv_apply, quasiSplitUnitaryPointsMulEquiv_apply,
     GaloisPoints.equiv_symm_mapOver_inv_smul (formCocycle_quasiSplitUnitaryIso k n ε σ),
-    pointsMulEquiv_pointsAction_typeAGraphAction_comp, GaloisPoints.equiv_symm_smul]
-  exact congrArg _ (pointsMulEquiv_mapValue (n + 1) _ _)
+    pointsMulEquiv_pointsAction_equiv_symm_smul]
 
 /-- The homomorphism from the rational points `U(k)` of the quasi-split unitary group to the
 invertible matrices over the algebraic closure. -/
@@ -311,13 +326,21 @@ theorem mem_range_quasiSplitUnitaryRationalPointsHom_iff
         (Matrix.GeneralLinearGroup.map
           (Field.absoluteGaloisGroup.toAlgEquiv σ : AlgebraicClosure k →+* AlgebraicClosure k) g) =
             g := by
-  obtain ⟨x, rfl⟩ := (quasiSplitUnitaryPointsMulEquiv k n ε).surjective g
-  rw [quasiSplitUnitaryRationalPointsHom, MonoidHom.range_comp]
-  refine (Subgroup.mem_map_iff_mem (quasiSplitUnitaryPointsMulEquiv k n ε).injective).trans ?_
-  rw [GaloisPoints.mem_range_ofRational_iff,
-    (Field.absoluteGaloisGroup.toAlgEquiv (k := k)).surjective.forall]
-  refine forall_congr' fun σ ↦ ?_
-  rw [← quasiSplitUnitaryPointsMulEquiv_smul, EmbeddingLike.apply_eq_iff_eq]
+  let E := (GaloisPoints.equiv k (coordinateHopfAlgebra k (n + 1)) (AlgebraicClosure k)).symm.trans
+    (pointsMulEquiv (n + 1))
+  obtain ⟨y, rfl⟩ := E.surjective g
+  have h : quasiSplitUnitaryRationalPointsHom k n ε = E.toMonoidHom.comp
+      ((GaloisPoints.mapOver (quasiSplitUnitaryIso k n ε).inv).comp
+        (GaloisPoints.ofRational k (quasiSplitUnitary k n ε).obj (AlgebraicClosure k))) :=
+    MonoidHom.ext fun x ↦ (quasiSplitUnitaryRationalPointsHom_apply k n ε x).trans
+      (quasiSplitUnitaryPointsMulEquiv_apply k n ε _)
+  rw [h, MonoidHom.range_comp]
+  refine (Subgroup.mem_map_iff_mem E.injective).trans <|
+    (GaloisPoints.mem_range_mapOver_inv_comp_ofRational_iff
+      (Field.absoluteGaloisGroup.toAlgEquiv (k := k)).surjective
+        (formCocycle_quasiSplitUnitaryIso k n ε)).trans <| forall_congr' fun σ ↦ ?_
+  rw [← (pointsMulEquiv (n + 1)).injective.eq_iff, pointsMulEquiv_pointsAction_equiv_symm_smul,
+    MulEquiv.trans_apply]
 
 variable {k n ε} in
 /-- **The equations of the quasi-split unitary group**: its rational points are the matrices `g`

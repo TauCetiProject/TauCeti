@@ -21,8 +21,8 @@ For an arbitrary root model, `PinnedAction.pointsAction_cocharacterPoints_eq_cow
 `PinnedAction.cocharacter_comp_coordinate` express the action on cocharacters by the based action.
 For the dual torus, `PinnedAction.cocharacter_comp_coordinate_dualGaloisAction` is the form of the
 latter with the original action on weights.
-In coordinates, `PinnedAction.coordinateMap_comp_coordinate_inv` describes the restriction
-of a lift to the torus.
+In coordinates, `PinnedAction.coordinateMap_comp_coordinate` and
+`PinnedAction.coordinateMap_comp_coordinate_inv` describe the restriction of a lift to the torus.
 For a trivial based action, `trivialLift` supplies the identity lift.
 An isomorphism of based root data transports a lift, without changing the action
 on the group (`PinnedAction.map`).
@@ -206,6 +206,32 @@ theorem PinnedAction.coordinateMap_comp_coordinate_inv {a : Q →* b.basedAut}
     MulEquiv.apply_symm_apply] at this
   simpa only [BialgHom.comp_apply, WithConv.ofConv_toConv, AlgHom.id_apply,
     BialgHom.coe_toAlgHom] using this
+
+variable {M} in
+/-- **The automorphism by which `q` acts restricts to the torus as the based action**: it acts on
+the characters of the torus through `a q`. -/
+theorem PinnedAction.coordinateMap_comp_coordinate {a : Q →* b.basedAut}
+    (L : M.PinnedAction a) (q : Q) :
+    p.torus.coordinateMap.hom.comp (L.coordinate q).asIso.hom.hom =
+      (MonoidAlgebra.mapDomainBialgHom k
+        (M.characterAut (a q : P.Aut)).toMonoidHom).comp p.torus.coordinateMap.hom := by
+  have h : (M.characterAut (a q : P.Aut)).toMonoidHom.comp
+      (M.characterAut (a q : P.Aut)⁻¹).toMonoidHom = .id _ := by
+    ext
+    simp
+  have hc : ((L.coordinate q)⁻¹).asIso.hom.hom.comp (L.coordinate q).asIso.hom.hom = .id k H := by
+    rw [← CommHopfAlgCat.hom_comp]
+    simp
+  symm
+  calc
+    _ = (MonoidAlgebra.mapDomainBialgHom k (M.characterAut (a q : P.Aut)).toMonoidHom).comp
+        ((p.torus.coordinateMap.hom.comp ((L.coordinate q)⁻¹).asIso.hom.hom).comp
+          (L.coordinate q).asIso.hom.hom) := by
+      rw [BialgHom.comp_assoc, hc, BialgHom.comp_id]
+    _ = _ := by
+      rw [L.coordinateMap_comp_coordinate_inv, ← BialgHom.comp_assoc, ← BialgHom.comp_assoc,
+        ← MonoidAlgebra.mapDomainBialgHom_comp, h, MonoidAlgebra.mapDomainBialgHom_id,
+        BialgHom.id_comp]
 
 /-- Lift a trivial based action by the identity in every component.
 If the original based action is trivial, as for a split original group,

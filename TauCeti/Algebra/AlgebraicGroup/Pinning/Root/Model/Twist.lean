@@ -88,27 +88,24 @@ theorem exists_equiv_galoisAction_eq
   let E := P.equivMapDual (.refl ι) M.characterEquiv
   let φ' : Field.absoluteGaloisGroup k →* (P.mapDual (.refl ι) M.characterEquiv).Aut :=
     E.autCongr.toMonoidHom.comp (b.basedAut.subtype.comp φ)
-  have hφ' (σ) : (φ' σ).weightEquiv.toAddEquiv = M.characterCongr M (φ σ : P.Aut) :=
-    (M.eq_characterCongr_iff M).mpr fun x ↦ by
-      have h := E.autCongr_smul (φ σ : P.Aut) x
-      rw [equivMapDual_weightEquiv, ← Equiv.weightHom_apply_eq_smul,
-        ← Equiv.weightHom_apply_eq_smul] at h
-      exact h
-  have hρ (σ) : p.torus.coordinateMap.hom.comp (L.coordinate σ).asIso.hom.hom =
-      (MonoidAlgebra.mapDomainBialgHom k (AddMonoidHom.toMultiplicative
-        (φ' σ).weightEquiv.toAddMonoidHom)).comp p.torus.coordinateMap.hom := by
-    have h := congrArg (·.hom) (L.isPinnedIso_coordinate σ).hom_comp_coordinateMap
-    rw [← hφ'] at h
-    simp only [CommHopfAlgCat.hom_comp, SplitTorus.hom_characterCoordinateRingIso_hom,
-      MonoidAlgebra.domCongrBialgEquiv_toBialgHom] at h
-    exact h
+  have hφ' (σ) : (M.characterAut (φ σ : P.Aut)).toMonoidHom =
+      AddMonoidHom.toMultiplicative (φ' σ).weightEquiv.toAddMonoidHom := by
+    refine MonoidHom.ext fun x ↦ ?_
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
+    have h := E.autCongr_smul (φ σ : P.Aut) x
+    rw [equivMapDual_weightEquiv, ← Equiv.weightHom_apply_eq_smul] at h
+    refine (M.characterAut_apply _ _).trans (congrArg Multiplicative.ofAdd ?_)
+    rw [LinearEquiv.symm_apply_apply]
+    exact h.symm
   let D₁ : AbsoluteRootData H₁ ι (ULift.{u} (Fin r) →₀ ℤ) _ :=
     .ofTwist (H := FiniteTypeCommHopfAlgCat.of k H)
       p.reductive.reductiveCommHopfAlgProperty p.torus (P.mapDual (.refl ι) M.characterEquiv)
       (b.map E)
       (by simpa only [RootPairing.mapDual_root_apply, Equiv.refl_symm, Equiv.refl_apply] using
         M.range_root_eq)
-      (by exact fun i _ ↦ M.exists_mem_weylGroup_reflection i) e L.coordinate φ' he hρ
+      (by exact fun i _ ↦ M.exists_mem_weylGroup_reflection i) e L.coordinate φ' he
+      fun σ ↦ hφ' σ ▸ L.coordinateMap_comp_coordinate σ
   -- By `rootDatum_ofTwist` and `base_ofTwist`, which hold by definition, the root datum of `D₁` is
   -- `P.mapDual (.refl ι) M.characterEquiv`, the target of `E`, and its base is `b.map E`. The types
   -- of `D₁.galoisAction σ` and of the comparison `F` depend on them, so these equations cannot be

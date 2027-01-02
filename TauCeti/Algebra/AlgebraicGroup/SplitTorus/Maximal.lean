@@ -149,6 +149,20 @@ theorem mkQuotient_comp_coordinateIso_hom (T : SplitMaximalTorus R H r) :
       ObjectProperty.homMk T.coordinateMap :=
   ObjectProperty.hom_ext _ (CommHopfAlgCat.Hom.mkQuotient_comp_quotientKerOfSurjectiveIso_hom _ _)
 
+/-- The class of a function on the group modulo the ideal of `T` is the image of its restriction to
+`T` under the inverse of `TauCeti.SplitMaximalTorus.coordinateIso`. -/
+@[simp]
+theorem coordinateIso_inv_coordinateMap_apply (T : SplitMaximalTorus R H r) (h : H) :
+    T.coordinateIso.inv.hom.hom (T.coordinateMap.hom h) =
+      (CommHopfAlgCat.mkQuotient H T.definingIdeal).hom h := by
+  have hx := congrArg (fun f ↦ f.hom.hom h) <|
+    (Iso.eq_comp_inv T.coordinateIso).mpr T.mkQuotient_comp_coordinateIso_hom
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
+    CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at hx
+  -- The two sides differ from `hx` only in that `T.coordinateIso` presents the quotient of `H`
+  -- bundled as a Hopf algebra of finite type, whose underlying Hopf algebra is `H` by definition.
+  exact hx.symm
+
 /-- The closed subgroup defined by the chosen torus is a split torus over the base ring. -/
 theorem splitTorus_quotient (T : SplitMaximalTorus R H r) :
     splitTorusCommHopfAlgProperty R
