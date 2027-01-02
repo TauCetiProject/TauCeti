@@ -43,8 +43,9 @@ The constructions follow `ClassFieldTheory/Cohomology/Functors/UpDown.lean` in
 * `Rep.dimensionShiftUpMap`, `Rep.dimensionShiftDownMap`: the maps a morphism of coefficients
   induces on the two shifts, and `Rep.dimensionShiftUpSESMap`, `Rep.dimensionShiftDownSESMap`: the
   morphisms it induces between the short complexes.
-* `Rep.toDimensionShiftUpSES`: the morphism to the upward sequence from a short exact sequence whose
-  first map has a `k`-linear retraction, with the identity on the first terms.
+* `CategoryTheory.ShortComplex.ShortExact.toDimensionShiftUpSES`: the morphism to the upward
+  sequence from a short exact sequence whose first map has a `k`-linear retraction, with the
+  identity on the first terms.
 
 ## Main statements
 
@@ -249,7 +250,8 @@ theorem dimensionShiftUpSESMap_τ₃ {A B : Rep k G} (f : A ⟶ B) :
 /-- The morphism from a short exact sequence whose first map has a `k`-linear retraction `r` to the
 upward dimension-shifting sequence of its first term: the identity on the first term, and
 `n ↦ (g ↦ r (g • n))` on the middle term. -/
-def toDimensionShiftUpSES {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
+def _root_.CategoryTheory.ShortComplex.ShortExact.toDimensionShiftUpSES
+    {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
     {r : S.X₂.V →ₗ[k] S.X₁.V} (hr : Function.LeftInverse r S.f.hom) :
     S ⟶ dimensionShiftUpSES S.X₁ :=
   have := hS.epi_g
@@ -265,15 +267,17 @@ def toDimensionShiftUpSES {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
 
 /-- The morphism to the upward dimension-shifting sequence is the identity on the first terms. -/
 @[simp]
-theorem toDimensionShiftUpSES_τ₁ {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.toDimensionShiftUpSES_τ₁
+    {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
     {r : S.X₂.V →ₗ[k] S.X₁.V} (hr : Function.LeftInverse r S.f.hom) :
-    (toDimensionShiftUpSES hS hr).τ₁ = 𝟙 S.X₁ := (rfl)
+    (hS.toDimensionShiftUpSES hr).τ₁ = 𝟙 S.X₁ := (rfl)
 
 /-- The middle component of the morphism to the upward dimension-shifting sequence. -/
 @[simp]
-theorem toDimensionShiftUpSES_τ₂ {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.toDimensionShiftUpSES_τ₂
+    {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
     {r : S.X₂.V →ₗ[k] S.X₁.V} (hr : Function.LeftInverse r S.f.hom) :
-    (toDimensionShiftUpSES hS hr).τ₂ = toCoindBot S.X₂ r := (rfl)
+    (hS.toDimensionShiftUpSES hr).τ₂ = toCoindBot S.X₂ r := (rfl)
 
 /-- A morphism `ψ : Y ⊗ N ⟶ A` extends to a morphism from the upward dimension-shifting sequence of
 `N`, tensored with `Y`, to the upward dimension-shifting sequence of `A`. -/
@@ -282,11 +286,12 @@ theorem Hom.exists_tensor_dimensionShiftUp_map {Y N A : Rep k G} (ψ : Y ⊗ N �
       (ψ₁ : Y ⊗ dimensionShiftUp N ⟶ dimensionShiftUp A),
       Y ◁ coindBotUnit N ≫ μ = ψ ≫ coindBotUnit A ∧
         Y ◁ dimensionShiftUpπ N ≫ ψ₁ = μ ≫ dimensionShiftUpπ A := by
-  let Φ := toDimensionShiftUpSES (dimensionShiftUpSES_tensorLeft_shortExact N Y)
+  let Φ := (dimensionShiftUpSES_tensorLeft_shortExact N Y).toDimensionShiftUpSES
     (leftInverse_whiskerLeft Y (coindBotUnit N) (leftInverse_coindBotUnit N)) ≫
       dimensionShiftUpSESMap ψ
   have h : Φ.τ₁ = ψ := by
-    rw [ShortComplex.comp_τ₁, toDimensionShiftUpSES_τ₁, dimensionShiftUpSESMap_τ₁]
+    rw [ShortComplex.comp_τ₁, ShortComplex.ShortExact.toDimensionShiftUpSES_τ₁,
+      dimensionShiftUpSESMap_τ₁]
     exact Category.id_comp ψ
   exact ⟨Φ.τ₂, Φ.τ₃, Φ.comm₁₂.symm.trans (congrArg (· ≫ coindBotUnit A) h), Φ.comm₂₃.symm⟩
 

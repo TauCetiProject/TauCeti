@@ -8,22 +8,19 @@ module
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Delta
 
 /-!
-# Dimension shifting of Tate cup products with a second pairing
+# Shifting a Tate cup product from degree two to degree zero
 
 A pairing `ψ : Y ⊗ N ⟶ A` extends to the dimension-shifting sequences of `N` and `A`
 (`Rep.Hom.exists_tensor_dimensionShiftUp_map`). Along such a morphism of sequences, bijectivity of
 the cup product with a class `δ c`, followed by `ψ`, is equivalent to bijectivity of the cup product
-with `c`, followed by the extended pairing. Two steps move a class of degree two to the class of an
-invariant, where the cup product is the map induced by `y ↦ ψ₂ (y ⊗ a)`.
-
-The case without a second pairing is `TauCeti.TateCohomology.cup_δ_bijective_iff_of_leftInverse`.
-The proof here generalizes that argument by the naturality of `δ`.
+with `c`, followed by the extended pairing
+(`CategoryTheory.ShortComplex.ShortExact.map_cup_δ_bijective_iff`). Two such steps move a class of
+degree two to the class of an invariant, where the cup product is the map induced by
+`y ↦ ψ₂ (y ⊗ a)`.
 
 ## Main statements
 
-* `CategoryTheory.ShortComplex.ShortExact.map_cup_δ_bijective_iff`: one shift.
-* `CategoryTheory.ShortComplex.ShortExact.map_cup_δ_δ_bijective_iff`: two shifts, down to degree
-  zero.
+* `CategoryTheory.ShortComplex.ShortExact.map_cup_δ_δ_bijective_iff`: bijectivity after two shifts.
 -/
 
 public noncomputable section
@@ -37,30 +34,6 @@ namespace TauCeti.TateCohomology
 section Shift
 
 variable {k G : Type u} [CommRing k] [Group G]
-
-/-- **Shifting the cup product.** Let `φ` be a morphism from `Y ⊗ T` to `U`, for short exact
-sequences `T` and `U`, the first one split over `k`. Let the middle term of `U` have no Tate
-cohomology in degrees `p + q` and `p + q + 1`. Then cup product with `δ c` followed by `φ` on the
-first terms is bijective exactly when cup product with `c` followed by `φ` on the last terms is. -/
-theorem _root_.CategoryTheory.ShortComplex.ShortExact.map_cup_δ_bijective_iff [Fintype G]
-    {T U : ShortComplex (Rep k G)}
-    (hT : T.ShortExact) {s : T.X₂.V →ₗ[k] T.X₁.V} (hs : Function.LeftInverse s T.f.hom)
-    (hU : U.ShortExact) (Y : Rep k G) (φ : T.map (tensorLeft Y) ⟶ U) {p q n : ℤ} (h : p + q = n)
-    (h₀ : IsZero (tateCohomology U.X₂ n)) (h₁ : IsZero (tateCohomology U.X₂ (n + 1)))
-    (c : tateCohomology T.X₃ q) :
-    (Function.Bijective fun x : tateCohomology Y p ↦
-        (tateCohomologyFunctor (n + 1)).map (X := Y ⊗ T.X₁) φ.τ₁
-          (cup Y T.X₁ p (q + 1) (n + 1) (by omega) x (_root_.TateCohomology.δ hT q c))) ↔
-      Function.Bijective fun x : tateCohomology Y p ↦
-        (tateCohomologyFunctor n).map (X := Y ⊗ T.X₃) φ.τ₃ (cup Y T.X₃ p q n h x c) := by
-  have := hT.epi_g
-  have hδ := δ_bijective_of_isZero_X₂ hU n h₀ h₁
-  have hTY := shortExact_map_tensorLeft_of_leftInverse hT.exact Y hs
-  refine (iff_of_eq (congrArg Function.Bijective (funext fun x ↦ ?_))).trans
-    (((MulAction.bijective p.negOnePow).of_comp_iff' _).trans (hδ.of_comp_iff' _))
-  refine (congrArg _ (cup_δ_of_leftInverse Y hT hs h x c)).trans ((map_zsmul_unit _ _ _).trans ?_)
-  exact congrArg (p.negOnePow • ·) (ConcreteCategory.congr_hom
-    (_root_.TateCohomology.δ_naturality hTY hU φ n) (cup Y T.X₃ p q n h x c))
 
 /-- **Shifting the cup product twice.** Let `0 → N → I → N₁ → 0` and `0 → N₁ → I₁ → N₂ → 0` be short
 exact sequences which split over `k`, and let their tensor products with `Y` map to short exact
