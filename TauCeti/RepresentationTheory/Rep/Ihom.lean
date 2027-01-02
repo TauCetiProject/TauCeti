@@ -58,6 +58,10 @@ Two maps of the closed monoidal structure are evaluated here: precomposition wit
 (`Rep.pre_app_hom_apply`) and the isomorphism `M ≅ Homₖ(k, M)`, which sends `m` to `r ↦ r • m`
 (`Rep.unitNatIso_hom_app_hom_apply`) and whose inverse `MonoidalClosed.unitIsoSelf` evaluates a
 linear map at `1` (`Rep.unitIsoSelf_hom_hom_apply`, with inverse `Rep.unitIsoSelf_inv_hom_apply`).
+
+The evaluation `X ⊗ Homₖ(X, A) ⟶ A` has a version with an additional tensor factor on the left,
+`(M ⊗ X) ⊗ Homₖ(X, A) ⟶ M ⊗ A` (`Rep.tensorEv`), which is natural in this factor
+(`Rep.whiskerRight_comp_tensorEv`).
 -/
 
 public section
@@ -294,6 +298,37 @@ theorem _root_.CategoryTheory.ShortComplex.Exact.rep_comp_ihom_ev_app_add_comp_i
     Representation.IntertwiningMap.comp_apply, hev]
   exact TensorProduct.uncurry_flip_add_uncurry_flip (f := S.f.hom.toLinearMap)
     (g := S.g.hom.toLinearMap) hr hs hrs (LinearMap.congr_fun hb' x) (LinearMap.congr_fun ha' x)
+
+/-- The evaluation with an additional tensor factor on the left,
+`(M ⊗ X) ⊗ Homₖ(X, A) ⟶ M ⊗ A`, `(m ⊗ x) ⊗ ℓ ↦ m ⊗ ℓ x`. -/
+def tensorEv (M X A : Rep.{u} k G) : (M ⊗ X) ⊗ (ihom X).obj A ⟶ M ⊗ A :=
+  (α_ M X ((ihom X).obj A)).hom ≫ M ◁ (ihom.ev X).app A
+
+/-- The evaluation with an additional tensor factor is the associator followed by the evaluation. -/
+theorem tensorEv_def (M X A : Rep.{u} k G) :
+    tensorEv M X A = (α_ M X ((ihom X).obj A)).hom ≫ M ◁ (ihom.ev X).app A :=
+  (rfl)
+
+/-- The evaluation with an additional tensor factor sends `(m ⊗ x) ⊗ ℓ` to `m ⊗ ℓ x`. -/
+-- Match before the coercions of the tensor product representation are simplified.
+@[simp↓]
+theorem tensorEv_hom_tmul (M X A : Rep.{u} k G) (m : M) (x : X) (ℓ : (ihom X).obj A) :
+    (tensorEv M X A).hom ((m ⊗ₜ[k] x) ⊗ₜ[k] ℓ) =
+      m ⊗ₜ[k] DFunLike.coe (F := X.V →ₗ[k] A.V) ℓ x := by
+  have h : ((ihom.ev X).app A).hom (x ⊗ₜ[k] ℓ) = DFunLike.coe (F := X.V →ₗ[k] A.V) ℓ x :=
+    LinearMap.congr_fun (Rep.ihom_ev_app_hom X A) (x ⊗ₜ[k] ℓ)
+  rw [tensorEv_def, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
+    Rep.hom_hom_associator, Rep.hom_whiskerLeft]
+  refine (congrArg (Representation.IntertwiningMap.lTensor M.ρ ((ihom.ev X).app A).hom)
+    (Representation.TensorProduct.assoc_apply M.ρ X.ρ ((ihom X).obj A).ρ m x ℓ)).trans ?_
+  exact (Representation.IntertwiningMap.lTensor_apply _ _ _).trans (congrArg (m ⊗ₜ[k] ·) h)
+
+/-- The evaluation with an additional tensor factor is natural in this factor. -/
+@[reassoc]
+theorem whiskerRight_comp_tensorEv {M M' : Rep.{u} k G} (g : M ⟶ M') (X A : Rep.{u} k G) :
+    (g ▷ X) ▷ (ihom X).obj A ≫ tensorEv M' X A = tensorEv M X A ≫ g ▷ A := by
+  simp only [tensorEv_def, Category.assoc, associator_naturality_left_assoc]
+  exact congrArg ((α_ M X ((ihom X).obj A)).hom ≫ ·) (whisker_exchange g ((ihom.ev X).app A)).symm
 
 end Monoidal
 

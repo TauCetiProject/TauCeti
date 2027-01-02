@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Evaluation
+public import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
 # The evaluation cup product with an additional tensor factor
@@ -17,8 +18,7 @@ For representations `M`, `X`, `A` of a finite group `G`, the cup product followe
 
 ## Main definitions
 
-* `TauCeti.TateCohomology.tensorEv`: the evaluation with an additional tensor factor.
-* `TauCeti.TateCohomology.cupEvTensor`, `TauCeti.TateCohomology.cupEvTensorRight`: the pairing.
+* `TauCeti.TateCohomology.cupEvTensor`: the pairing. The evaluation is `Rep.tensorEv`.
 -/
 
 public noncomputable section
@@ -26,31 +26,12 @@ public noncomputable section
 universe u
 
 open CategoryTheory Limits MonoidalCategory Rep
-open scoped TensorProduct
 
 namespace TauCeti.TateCohomology
 
 section Pairing
 
-variable {k G : Type u} [CommRing k] [Group G]
-
-/-- The evaluation with an additional tensor factor on the left,
-`(M ⊗ X) ⊗ Homₖ(X, A) ⟶ M ⊗ A`, `(m ⊗ x) ⊗ ℓ ↦ m ⊗ ℓ x`. -/
-def tensorEv (M X A : Rep k G) : (M ⊗ X) ⊗ (ihom X).obj A ⟶ M ⊗ A :=
-  (α_ M X ((ihom X).obj A)).hom ≫ M ◁ (ihom.ev X).app A
-
-/-- The evaluation with an additional tensor factor sends `(m ⊗ x) ⊗ ℓ` to `m ⊗ ℓ x`. -/
-theorem tensorEv_hom_tmul (M X A : Rep k G) (m : M) (x : X) (ℓ : (ihom X).obj A) :
-    (tensorEv M X A).hom ((m ⊗ₜ[k] x) ⊗ₜ[k] ℓ) =
-      m ⊗ₜ[k] DFunLike.coe (F := X.V →ₗ[k] A.V) ℓ x :=
-  congrArg (m ⊗ₜ[k] ·) (LinearMap.congr_fun (Rep.ihom_ev_app_hom X A) (x ⊗ₜ[k] ℓ))
-
-/-- The evaluation with an additional tensor factor is natural in this factor. -/
-theorem whiskerRight_comp_tensorEv {M M' : Rep k G} (g : M ⟶ M') (X A : Rep k G) :
-    (g ▷ X) ▷ (ihom X).obj A ≫ tensorEv M' X A = tensorEv M X A ≫ g ▷ A := by
-  simp only [tensorEv, Category.assoc, associator_naturality_left_assoc, whisker_exchange]
-
-variable [Fintype G]
+variable {k G : Type u} [CommRing k] [Group G] [Fintype G]
 
 /-- **The cup product followed by evaluation, with an additional tensor factor**,
 `Ĥᵖ(G, M ⊗ X) × Ĥ^q(G, Homₖ(X, A)) → Ĥ^r(G, M ⊗ A)` for `p + q = r`. For `M = k` this is
@@ -66,19 +47,6 @@ theorem cupEvTensor_apply (M X A : Rep k G) (p q r : ℤ) (h : p + q = r)
     (x : tateCohomology (M ⊗ X) p) (y : tateCohomology ((ihom X).obj A) q) :
     cupEvTensor M X A p q r h x y = (tateCohomologyFunctor r).map (tensorEv M X A)
       (cup (M ⊗ X) ((ihom X).obj A) p q r h x y) :=
-  (rfl)
-
-/-- The pairing `cupEvTensor` with a fixed second argument, as a linear map in the first one. -/
-def cupEvTensorRight (M X A : Rep k G) (p q r : ℤ) (h : p + q = r)
-    (y : tateCohomology ((ihom X).obj A) q) :
-    tateCohomology (M ⊗ X) p →ₗ[k] tateCohomology (M ⊗ A) r :=
-  (cupEvTensor M X A p q r h).flip y
-
-/-- The map `cupEvTensorRight` is given by the pairing. -/
-@[simp]
-theorem cupEvTensorRight_apply (M X A : Rep k G) (p q r : ℤ) (h : p + q = r)
-    (y : tateCohomology ((ihom X).obj A) q) (x : tateCohomology (M ⊗ X) p) :
-    cupEvTensorRight M X A p q r h y x = cupEvTensor M X A p q r h x y :=
   (rfl)
 
 /-- The pairing `cupEvTensor` is natural in the additional tensor factor. -/
@@ -98,7 +66,7 @@ theorem map_leftUnitor_cupEvTensor (X A : Rep k G) (p q r : ℤ) (h : p + q = r)
       cupEv X A p q r h ((tateCohomologyFunctor p).map (λ_ X).hom x) y := by
   have e : tensorEv (𝟙_ (Rep k G)) X A ≫ (λ_ A).hom =
       (λ_ X).hom ▷ (ihom X).obj A ≫ (ihom.ev X).app A := by
-    rw [tensorEv, Category.assoc]
+    rw [tensorEv_def, Category.assoc]
     refine (congrArg (_ ≫ ·) (leftUnitor_naturality ((ihom.ev X).app A))).trans ?_
     rw [← Category.assoc]
     exact congrArg (· ≫ _) ((Iso.eq_inv_comp _).1 (leftUnitor_tensor_hom X _))
