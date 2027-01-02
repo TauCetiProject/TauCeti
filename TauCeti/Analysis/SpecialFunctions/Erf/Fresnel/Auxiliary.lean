@@ -20,7 +20,7 @@ import TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Relations
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
-import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
+import TauCeti.Analysis.SpecialFunctions.Integrals.Rational.Mellin
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
