@@ -10,9 +10,9 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import TauCeti.Analysis.BoundedVariation.Real
 import TauCeti.Analysis.BoundedVariation.Translation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Interval
 import TauCeti.Analysis.Sobolev.BesselPotential.PrescribedFourier
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.NonIntegrable
 
 /-!
 # The indicator of an interval in the Sobolev spaces `H^s(ℝ)`
@@ -34,8 +34,8 @@ Both halves are read off the Fourier transform. A tempered distribution `u` lies
   This `L¹` modulus of continuity places it in `H^s` for every `s < 1 - 1 / 2`
   (`TemperedDistribution.memSobolev_toL1_of_integral_norm_sub_le`).
 * **At `1 / 2`.** The square of `⟨ξ⟩ ^ (1 / 2)` times the Fourier transform is at least
-  `ξ (b - a) ^ 2 sinc² (π (b - a) ξ)`, a multiple of `sin² (c ξ) / ξ` with `c = π (b - a)`, which is
-  not integrable at infinity (`TauCeti.not_integrableOn_Ioi_sin_sq_div`). So
+  `|ξ| (b - a) ^ 2 sinc² (π (b - a) ξ)`, which is not integrable
+  (`TauCeti.not_integrable_abs_mul_norm_fourier_indicator_Icc_sq`). So
   `1_{[a, b]} ∉ H^{1 / 2}(ℝ)`, and the spaces `H^s` decrease in `s`.
 
 ## References
@@ -97,64 +97,28 @@ private theorem memSobolev_toL1_indicator_Icc {a b s : ℝ} (hab : a < b)
     _ ≤ (‖h‖ₑ * 2).toReal := ENNReal.toReal_mono (by simp [ENNReal.mul_eq_top]) hle
     _ = 2 * ‖h‖ ^ (1 : ℝ) := by simp [mul_comm]
 
-/-- **The Fourier side of the indicator at order `1 / 2`.** For `c = π (b - a)`,
-`sin² (c η) / (c η)` is at most `c / (b - a)²` times the squared modulus of the
-Fourier transform of the indicator of `[a, b]` weighted by `⟨η⟩ ^ (1 / 2)`.
-The bound holds for every `η`; for `η ≤ 0` the left side is nonpositive. -/
-private theorem sin_sq_div_le_norm_rpow_smul_fourier_indicator_Icc_sq {a b η : ℝ} (hab : a < b) :
-    Real.sin (π * (b - a) * η) ^ 2 / (π * (b - a) * η) ≤ π * (b - a) / (b - a) ^ 2 *
-      ‖(1 + ‖η‖ ^ 2) ^ ((1 / 2 : ℝ) / 2) • 𝓕 ((Icc a b).indicator (1 : ℝ → ℂ)) η‖ ^ 2 := by
-  have hba : 0 < b - a := sub_pos.2 hab
-  set c : ℝ := π * (b - a)
-  have hc : 0 < c := mul_pos Real.pi_pos hba
-  by_cases hη : 0 < η
-  swap
-  · exact (div_nonpos_of_nonneg_of_nonpos (sq_nonneg _)
-      (mul_nonpos_of_nonneg_of_nonpos hc.le (le_of_not_gt hη))).trans (by positivity)
-  have hcη : c * η ≠ 0 := (mul_pos hc hη).ne'
-  have hpos : 0 < 1 + ‖η‖ ^ 2 := by positivity
-  -- `η ≤ ⟨η⟩ = ((1 + η²) ^ (1 / 4)) ^ 2`.
-  have hη_le : η ≤ ‖(1 + ‖η‖ ^ 2) ^ ((1 / 2 : ℝ) / 2)‖ ^ 2 :=
-    calc η ≤ √(1 + ‖η‖ ^ 2) := Real.le_sqrt_of_sq_le (by simp)
-      _ = ‖(1 + ‖η‖ ^ 2) ^ ((1 / 2 : ℝ) / 2)‖ ^ 2 := by
-        rw [Real.norm_of_nonneg (Real.rpow_nonneg hpos.le _), Real.sqrt_eq_rpow,
-          ← Real.rpow_mul_natCast hpos.le]
-        norm_num
-  rw [norm_smul, norm_fourier_indicator_Icc_one hab.le, mul_pow]
-  calc Real.sin (c * η) ^ 2 / (c * η)
-      = c / (b - a) ^ 2 * (η * ((b - a) * |Real.sinc (c * η)|) ^ 2) := by
-        rw [Real.sinc_of_ne_zero hcη, mul_pow, sq_abs]
-        field_simp
-    _ ≤ _ := by gcongr
-
 /-- **At the threshold.** The indicator of `[a, b]` does not lie in `H^{1/2}(ℝ)`: the square of
-`⟨ξ⟩ ^ (1 / 2)` times its Fourier transform dominates a multiple of `sin² (π (b - a) ξ) / ξ`,
-which is not integrable at infinity. -/
+`⟨ξ⟩ ^ (1 / 2)` times its Fourier transform is at least `|ξ|` times the squared modulus of that
+transform, which is not integrable. -/
 private theorem not_memSobolev_toL1_indicator_Icc_one_half {a b : ℝ} (hab : a < b)
     (hf : Integrable ((Icc a b).indicator (1 : ℝ → ℂ))) :
     ¬ TemperedDistribution.MemSobolev (1 / 2) 2
       ((hf.toL1 _ : Lp ℂ 1 (volume : Measure ℝ)) : 𝓢'(ℝ, ℂ)) := by
   intro hmem
-  have hF : Integrable fun η : ℝ ↦
-      ‖(1 + ‖η‖ ^ 2) ^ ((1 / 2 : ℝ) / 2) • 𝓕 ((Icc a b).indicator (1 : ℝ → ℂ)) η‖ ^ 2 :=
-    ((TemperedDistribution.memSobolev_toL1_iff_memLp_fourier hf).1 hmem).integrable_norm_pow
-      two_ne_zero
-  set c : ℝ := π * (b - a)
-  have hc : 0 < c := mul_pos Real.pi_pos (sub_pos.2 hab)
-  apply not_integrableOn_Ioi_sin_sq_div (a := c)
-  have h1 : IntegrableOn (fun η : ℝ ↦ Real.sin (c * η) ^ 2 / (c * η)) (Ioi 1) := by
-    refine Integrable.mono' (hF.integrableOn.const_mul (c / (b - a) ^ 2)) ?_ ?_
-    · refine ContinuousOn.aestronglyMeasurable (fun η hη ↦ ?_) measurableSet_Ioi
-      have hcη : c * η ≠ 0 := (mul_pos hc (one_pos.trans hη)).ne'
-      have hlin : Continuous fun η : ℝ ↦ c * η := continuous_const.mul continuous_id
-      exact (((Real.continuous_sin.comp hlin).pow 2).continuousAt.div hlin.continuousAt
-        hcη).continuousWithinAt
-    · refine (ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun η hη ↦ ?_)
-      have hη0 : 0 < η := one_pos.trans hη
-      rw [Real.norm_of_nonneg (div_nonneg (sq_nonneg _) (mul_pos hc hη0).le)]
-      exact sin_sq_div_le_norm_rpow_smul_fourier_indicator_Icc_sq hab
-  simpa [mul_one] using
-    (integrableOn_Ioi_comp_mul_left_iff (fun t : ℝ ↦ Real.sin t ^ 2 / t) 1 hc).1 h1
+  refine not_integrable_abs_mul_norm_fourier_indicator_Icc_sq hab <|
+    (((TemperedDistribution.memSobolev_toL1_iff_memLp_fourier hf).1 hmem).integrable_norm_pow
+      two_ne_zero).mono' ?_ (.of_forall fun ξ ↦ ?_)
+  · exact (continuous_abs.mul (hf.continuous_fourier.norm.pow 2)).aestronglyMeasurable
+  · have hpos : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
+    -- `|ξ| ≤ ⟨ξ⟩ = ((1 + ξ²) ^ (1 / 4)) ^ 2`.
+    have hξ : |ξ| ≤ ((1 + ‖ξ‖ ^ 2) ^ ((1 / 2 : ℝ) / 2)) ^ 2 :=
+      calc |ξ| ≤ √(1 + ‖ξ‖ ^ 2) := Real.abs_le_sqrt (by simp)
+        _ = ((1 + ‖ξ‖ ^ 2) ^ ((1 / 2 : ℝ) / 2)) ^ 2 := by
+          rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast hpos.le]
+          norm_num
+    rw [Real.norm_of_nonneg (by positivity), norm_smul, mul_pow,
+      Real.norm_of_nonneg (by positivity)]
+    gcongr
 
 /-- **The indicator of an interval in the Sobolev scale.** For `a < b`, the indicator of
 `[a, b]` lies in the Bessel-potential space `H^{s,2}(ℝ)` exactly when `s < 1 / 2`. In particular

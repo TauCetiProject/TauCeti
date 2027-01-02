@@ -29,7 +29,8 @@ that are not integrable at infinity: the derivative `cos t / t - sin t / t²` of
 
 The same translation exchanges `sin² t` and `cos² t`, whose sum is `1`, so `sin² t / t` is not
 integrable at infinity either. Since `sin² t / t = t sinc² t` for `t ≠ 0`, this is the divergence
-of `∫ |ξ| sinc² ξ dξ`, which keeps the indicator of an interval out of `H^{1/2}(ℝ)`.
+of `∫ |ξ| sinc² ξ dξ`, which keeps the indicator of an interval out of `H^{1/2}(ℝ)`. Rescaling
+gives the same divergence for `t sinc² (b t)` with `b ≠ 0`.
 
 The Fresnel integrand `cos (b t²)`, `b ≠ 0`, has a convergent improper integral on `(a, ∞)` but is
 not integrable there either. The substitution `s = t²` turns `cos (b s) / (b s)` into
@@ -43,6 +44,7 @@ datum `exp (a y²) cos (a y²)` diverge at times `t ≥ 1 / (4 a)`.
 * `TauCeti.not_integrableOn_Ioi_deriv_sinc`: the derivative of `sinc` is not integrable on
   `(a, ∞)`.
 * `TauCeti.not_integrableOn_Ioi_sin_sq_div`: `sin² t / t` is not integrable on `(a, ∞)`.
+* `TauCeti.not_integrableOn_Ioi_mul_sq_sinc_mul`: `t sinc² (b t)` is not integrable on `(a, ∞)`.
 * `TauCeti.not_integrableOn_Ioi_cos_mul_sq`: `cos (b t²)` is not integrable on `(a, ∞)`.
 -/
 
@@ -160,6 +162,23 @@ theorem not_integrableOn_Ioi_sin_sq_div {a : ℝ} :
           rw [← add_div, Real.sin_sq_add_cos_sq, mul_one_div]
       _ ≤ (1 + π / (2 * a)) * (Real.sin t ^ 2 / t + Real.cos t ^ 2 / (t + π / 2)) := by
           exact mul_le_mul_of_nonneg_left (add_le_add_left hsc _) (by positivity)
+
+/-- `t sinc² (b t)` is not integrable on `(a, ∞)`, for every real `b`. -/
+theorem not_integrableOn_Ioi_mul_sq_sinc_mul {a b : ℝ} :
+    ¬ IntegrableOn (fun t : ℝ => t * Real.sinc (b * t) ^ 2) (Ioi a) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simpa using not_integrableOn_Ioi_rpow_of_neg_one_le (a := a) (s := 1) (by norm_num)
+  wlog hb0 : 0 < b generalizing b
+  · simpa using this (neg_ne_zero.2 hb) (neg_pos.2 (hb.lt_of_le (not_lt.1 hb0)))
+  intro h
+  have h' : IntegrableOn (fun t : ℝ => b * (t * Real.sinc (b * t) ^ 2)) (Ioi (max a 0)) :=
+    (h.mono_set (Ioi_subset_Ioi (le_max_left a 0))).const_mul b
+  refine not_integrableOn_Ioi_sin_sq_div
+    ((integrableOn_Ioi_comp_mul_left_iff (fun s => Real.sin s ^ 2 / s) (max a 0) hb0).1
+      (h'.congr_fun (fun t ht => ?_) measurableSet_Ioi))
+  have ht0 : 0 < t := (le_max_right a 0).trans_lt ht
+  simp only [Real.sinc_of_ne_zero (mul_pos hb0 ht0).ne']
+  field_simp
 
 /-- `cos (b t²)` is not integrable on `(a, ∞)`, although for `b ≠ 0` its improper integral, a
 Fresnel integral, converges. -/

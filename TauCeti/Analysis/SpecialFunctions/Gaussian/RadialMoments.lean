@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.RingTheory.Polynomial.Pochhammer
@@ -13,12 +14,21 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.Distributions.Gaussian.Density
+import TauCeti.Probability.Distributions.Gaussian.Norm.Moments
 
 /-!
 # Radial moments of the Gaussian
 
 Let `E` be a finite-dimensional real inner product space of dimension `n`, with its volume. This
-file evaluates the even radial moments of the Gaussian `exp (-b ‖x‖²)`, `b > 0`:
+file evaluates the radial moments of the Gaussian `exp (-b ‖x‖²)`, `b > 0`, for every real exponent
+`q > -n`:
+
+`∫ ‖x‖^q exp (-b ‖x‖²) dx = (π / b)^{n/2} (Γ((n + q)/2) / Γ(n/2)) / b^{q/2}`
+
+(`TauCeti.integral_norm_rpow_mul_exp_neg_mul_norm_sq`). For the even powers the quotient of Gamma
+values is a polynomial in `n`:
 
 `∫ ‖x‖^{2j} exp (-b ‖x‖²) dx = (π / b)^{n/2} (n/2)_j / b^j`
 
@@ -40,11 +50,13 @@ Bessel-potential space `H^{k,2}`.
 
 ## The argument
 
-In polar coordinates (`MeasureTheory.integral_fun_norm_addHaar`) the moment is
-`n |B| ∫_0^∞ r^{n - 1 + 2j} exp (-b r²) dr`, with `|B|` the volume of the unit ball, and the radial
-integral is `Γ (n/2 + j) / (2 b^{n/2 + j})` (`TauCeti.integral_Ioi_pow_mul_exp_neg_mul_sq`).
-Dividing by the case `j = 0`, which is Mathlib's Gaussian integral, removes `n |B|`, and
-`Γ (n/2 + j) = (n/2)_j Γ (n/2)` (`Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul`).
+For `c = (2b)^{-1/2}` and a standard Gaussian vector `x`, the law of `c x` has the density
+`(π / b)^{-n/2} exp (-b ‖x‖²)` (`TauCeti.Probability.map_smul_stdGaussian_eq_withDensity_norm`). So
+the moment of order `q` is `(π / b)^{n/2} c^q` times the expectation of `‖x‖^q`, which is
+`2^{q/2} Γ((n + q)/2) / Γ(n/2)` (`TauCeti.Probability.integral_norm_rpow_stdGaussian`). For `q = 2j`
+one has `Γ (n/2 + j) = (n/2)_j Γ (n/2)` (`Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul`).
+Integrability of the even moments is read off in polar coordinates
+(`MeasureTheory.integrable_fun_norm_addHaar`).
 
 ## References
 
@@ -56,7 +68,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Module Polynomial Set
+open MeasureTheory Module Polynomial ProbabilityTheory
 open scoped Real
 
 namespace TauCeti
@@ -86,29 +98,40 @@ theorem integrable_mul_exp_neg_mul_sq_norm_mul_add {b : ℝ} (hb : 0 < b) (K a M
   simp only [mul_zero, pow_zero, mul_one, Pi.add_apply]
   ring
 
-/-- The radial integral `∫_0^∞ r^{n - 1} r^{2j} exp (-b r²) dr` of the `2j`-th moment, as a
-multiple of the one for `j = 0`, in dimension `n ≥ 1`. -/
-private theorem integral_Ioi_pow_mul_pow_two_mul_mul_exp_neg_mul_sq {n : ℕ} (hn : 1 ≤ n)
-    {b : ℝ} (hb : 0 < b) (j : ℕ) :
-    ∫ r in Ioi (0 : ℝ), r ^ (n - 1) * (r ^ (2 * j) * Real.exp (-b * r ^ 2)) =
-      (ascPochhammer ℝ j).eval (n / 2 : ℝ) / b ^ j *
-        ∫ r in Ioi (0 : ℝ), r ^ (n - 1) * (r ^ (2 * 0) * Real.exp (-b * r ^ 2)) := by
-  have hpow : ∀ i : ℕ, (fun r : ℝ ↦ r ^ (n - 1) * (r ^ (2 * i) * Real.exp (-b * r ^ 2))) =
-      fun r ↦ r ^ (n - 1 + 2 * i) * Real.exp (-b * r ^ 2) := fun i ↦ by
-    ext r
-    rw [pow_add, mul_assoc]
-  have harg : ∀ i : ℕ, (((n - 1 + 2 * i : ℕ) : ℝ) + 1) / 2 = n / 2 + i := fun i ↦ by
-    rw [Nat.cast_add, Nat.cast_sub hn]
-    push_cast
+/-- **The radial moments of a Gaussian.** On a real inner product space of dimension `n`, for
+`b > 0` and a real exponent `q > -n`,
+`∫ ‖x‖^q exp (-b ‖x‖²) dx = (π / b)^{n/2} (Γ((n + q)/2) / Γ(n/2)) / b^{q/2}`. -/
+theorem integral_norm_rpow_mul_exp_neg_mul_norm_sq {b q : ℝ} (hb : 0 < b)
+    (hq : -(finrank ℝ E : ℝ) < q) :
+    ∫ x : E, ‖x‖ ^ q * Real.exp (-b * ‖x‖ ^ 2) =
+      (π / b) ^ (finrank ℝ E / 2 : ℝ) *
+        (Real.Gamma ((finrank ℝ E + q) / 2) / Real.Gamma (finrank ℝ E / 2)) / b ^ (q / 2) := by
+  -- Up to a constant, the weight is the density of the multiple `c x` of a standard Gaussian `x`.
+  set c : ℝ := (√(2 * b))⁻¹ with hcdef
+  have hc : 0 < c := by positivity
+  have hsq : c ^ 2 = (2 * b)⁻¹ := by rw [hcdef, inv_pow, Real.sq_sqrt (by positivity)]
+  have hconst : 2 * π * c ^ 2 = π / b := by rw [hsq]; field_simp
+  have hexp (x : E) : -‖x‖ ^ 2 / (2 * c ^ 2) = -b * ‖x‖ ^ 2 := by rw [hsq]; field_simp
+  have hcq : c ^ q = (2 ^ (q / 2) * b ^ (q / 2))⁻¹ := by
+    rw [hcdef, Real.inv_rpow (by positivity), Real.sqrt_eq_rpow, ← Real.rpow_mul (by positivity),
+      ← Real.mul_rpow two_pos.le hb.le, one_div_mul_eq_div]
+  have h : ∫ x, ‖x‖ ^ q ∂(stdGaussian E).map (c • ·) = c ^ q * ∫ x, ‖x‖ ^ q ∂stdGaussian E := by
+    have hm : Measurable fun x : E ↦ ‖x‖ ^ q := by fun_prop
+    rw [integral_map (by fun_prop) hm.aestronglyMeasurable, ← integral_const_mul]
+    simp only [norm_smul, Real.norm_of_nonneg hc.le, Real.mul_rpow hc.le (norm_nonneg _)]
+  have hdensity (x : E) : ((2 * π * c ^ 2) ^ (-(finrank ℝ E : ℝ) / 2) *
+      Real.exp (-‖x‖ ^ 2 / (2 * c ^ 2))) • ‖x‖ ^ q =
+        ((π / b) ^ (finrank ℝ E / 2 : ℝ))⁻¹ * (‖x‖ ^ q * Real.exp (-b * ‖x‖ ^ 2)) := by
+    rw [hconst, hexp, neg_div, Real.rpow_neg (by positivity), smul_eq_mul]
     ring
-  have hn2 : (0 : ℝ) < n / 2 := by positivity
-  simp only [hpow, integral_Ioi_pow_mul_exp_neg_mul_sq hb, harg, Nat.cast_zero, add_zero,
-    Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul
-      (fun m ↦ (hn2.trans_le' (by simp)).ne') j,
-    Real.rpow_add hb, Real.rpow_natCast]
+  rw [Probability.map_smul_stdGaussian_eq_withDensity_norm E hc.ne',
+    MeasureTheory.integral_withDensity_ofReal (by fun_prop) (.of_forall fun _ ↦ by positivity),
+    Probability.integral_norm_rpow_stdGaussian E hq, hcq] at h
+  simp only [hdensity, integral_const_mul] at h
+  rw [(inv_mul_eq_iff_eq_mul₀ (by positivity)).1 h]
   field_simp
 
-/-- **The radial moments of a Gaussian.** On a real inner product space of dimension `n`, for
+/-- **The even radial moments of a Gaussian.** On a real inner product space of dimension `n`, for
 `b > 0`,
 `∫ ‖x‖^{2j} exp (-b ‖x‖²) dx = (π / b)^{n/2} (n/2)_j / b^j`,
 where `(n/2)_j = (n/2) (n/2 + 1) ⋯ (n/2 + j - 1)` is the rising factorial. -/
@@ -116,36 +139,19 @@ theorem integral_norm_pow_two_mul_mul_exp_neg_mul_norm_sq {b : ℝ} (hb : 0 < b)
     ∫ x : E, ‖x‖ ^ (2 * j) * Real.exp (-b * ‖x‖ ^ 2) =
       (π / b) ^ (finrank ℝ E / 2 : ℝ) * (ascPochhammer ℝ j).eval (finrank ℝ E / 2 : ℝ) /
         b ^ j := by
-  have hgauss := GaussianFourier.integral_rexp_neg_mul_sq_norm (V := E) hb
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · -- In dimension `0` the integrand is the constant `0 ^ (2j)` and the volume of `E` is `1`.
-    have hconst : ∀ i : ℕ, (fun x : E ↦ ‖x‖ ^ (2 * i) * Real.exp (-b * ‖x‖ ^ 2)) =
-        fun _ ↦ (0 : ℝ) ^ (2 * i) := fun i ↦ by
-      ext x
-      simp [Subsingleton.elim x 0]
-    have hvol : volume.real (univ : Set E) = 1 := by
-      have h0 := hconst 0
-      simp only [mul_zero, pow_zero, one_mul] at h0
-      rw [h0, integral_const, smul_eq_mul, mul_one, finrank_zero_of_subsingleton] at hgauss
-      simpa using hgauss
-    rw [hconst, integral_const, hvol, finrank_zero_of_subsingleton]
-    rcases j.eq_zero_or_pos with rfl | hj
-    · simp
-    · simp [hj.ne', zero_pow (by omega : 2 * j ≠ 0)]
-  · have hn : 1 ≤ finrank ℝ E := Module.finrank_pos
-    have hpolar : ∀ i : ℕ, ∫ x : E, ‖x‖ ^ (2 * i) * Real.exp (-b * ‖x‖ ^ 2) =
-        finrank ℝ E * volume.real (Metric.ball (0 : E) 1) *
-          ∫ r in Ioi (0 : ℝ), r ^ (finrank ℝ E - 1) * (r ^ (2 * i) * Real.exp (-b * r ^ 2)) :=
-      fun i ↦ by
-        rw [integral_fun_norm_addHaar volume (fun r ↦ r ^ (2 * i) * Real.exp (-b * r ^ 2)),
-          nsmul_eq_mul, smul_eq_mul, mul_assoc]
-        simp only [smul_eq_mul]
-    have h0 := hpolar 0
-    simp only [mul_zero, pow_zero, one_mul] at h0
-    rw [h0] at hgauss
-    rw [hpolar j, integral_Ioi_pow_mul_pow_two_mul_mul_exp_neg_mul_sq hn hb j, ← hgauss]
-    simp only [mul_zero, pow_zero, one_mul]
-    ring
+  rcases j.eq_zero_or_pos with rfl | hj
+  · simpa using GaussianFourier.integral_rexp_neg_mul_sq_norm (V := E) hb
+  have hj' : (0 : ℝ) < j := Nat.cast_pos.2 hj
+  have h := integral_norm_rpow_mul_exp_neg_mul_norm_sq (E := E) (q := (2 * j : ℕ)) hb
+    (by push_cast; linarith [Nat.cast_nonneg (α := ℝ) (finrank ℝ E)])
+  simp only [Real.rpow_natCast] at h
+  rw [h, Nat.cast_mul, Nat.cast_ofNat, add_div, mul_div_cancel_left₀ _ two_ne_zero,
+    Real.rpow_natCast]
+  rcases (finrank ℝ E).eq_zero_or_pos with h0 | h0
+  · simp [h0, hj.ne']
+  have hn : (0 : ℝ) < (finrank ℝ E : ℝ) / 2 := by positivity
+  rw [Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul (fun m ↦ (hn.trans_le' (by simp)).ne') j,
+    mul_div_cancel_right₀ _ (Real.Gamma_pos_of_pos hn).ne']
 
 /-- **Gaussian integrals of polynomial weights.** On a real inner product space of dimension `n`,
 for `b > 0`, every `c` and every `k`,

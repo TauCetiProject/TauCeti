@@ -21,7 +21,9 @@ On a real inner product space `E` of dimension `d`, the unit Gaussian window is
 `L²` norm one, and it is its own Fourier transform.
 
 Completing the square computes its short-time Fourier transform with itself:
-`V_γ γ(x, ω) = e(-⟪x, ω⟫ / 2) exp(-π (‖x‖² + ‖ω‖²) / 2)`, where `e(s) = exp(2πis)`. In particular
+`V_γ γ(x, ω) = e(-⟪x, ω⟫ / 2) exp(-π (‖x‖² + ‖ω‖²) / 2)`, where `e(s) = exp(2πis)`. So the
+spectrogram `|V_γ γ(z)|²` is the Gaussian `exp(-π ‖z‖²)` of the Euclidean norm of the phase point
+(`TauCeti.TimeFrequencyAnalysis.norm_stft_unitGaussian_sq`). In particular
 `V_γ γ` is integrable on phase space and the integral of its modulus is `2^d`. The Gaussian is the
 reference window defining Feichtinger's algebra, and this computation shows that the Gaussian
 itself belongs to that algebra.
@@ -190,6 +192,15 @@ theorem norm_stft_unitGaussian (x ω : E) :
     ‖stft γ γ (x, ω)‖ = Real.exp (-(π / 2) * (‖x‖ ^ 2 + ‖ω‖ ^ 2)) := by
   rw [stft_unitGaussian, norm_mul, Circle.norm_coe, one_mul, Complex.norm_real,
     Real.norm_of_nonneg (Real.exp_pos _).le]
+
+/-- The spectrogram of the unit Gaussian window is the phase-space Gaussian `exp(-π ‖z‖²)`, where
+`‖z‖` is the Euclidean norm of the phase point `z`. -/
+theorem norm_stft_unitGaussian_sq (z : E × E) :
+    ‖stft γ γ z‖ ^ 2 = Real.exp (-π * ‖WithLp.toLp 2 z‖ ^ 2) := by
+  rw [norm_stft_unitGaussian, ← Real.exp_natCast_mul, WithLp.prod_norm_sq_eq_of_L2]
+  congr 1
+  simp only [Nat.cast_ofNat, WithLp.toLp_fst, WithLp.toLp_snd]
+  ring
 
 /-- The modulus of the Gaussian coefficient splits as a product over the two phase-space
 coordinates, each factor being the modulus of the Schwartz Gaussian of parameter `π / 2`. -/
