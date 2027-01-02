@@ -8,10 +8,13 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
-# Almost-everywhere equalities under rescaling
+# Additive Haar measure under rescaling
 
-For an additive Haar measure `μ` on a finite-dimensional real normed space, a rescaling
-`x ↦ c • x` with `c ≠ 0` is quasi-measure-preserving (Mathlib's
+For an additive Haar measure `μ` on a finite-dimensional real normed space, rescaling a set by
+`r` multiplies its real measure by `|r ^ dim|` (the real-valued form of Mathlib's
+`MeasureTheory.Measure.addHaar_smul`), and in particular preserves finiteness of its measure.
+
+A rescaling `x ↦ c • x` with `c ≠ 0` is quasi-measure-preserving (Mathlib's
 `MeasureTheory.Measure.quasiMeasurePreserving_smul`), so it transports `μ`-almost everywhere
 equalities. With the factor `c` in front, `x ↦ c • f (c • x)` depends on `f` only up to `μ`-null
 sets for every `c`, the zero scale included, where both sides vanish. On the real line, with
@@ -21,6 +24,8 @@ does not treat.
 
 ## Main results
 
+* `MeasureTheory.Measure.addHaar_real_smul`: `μ.real (r • s) = |r ^ dim| * μ.real s`.
+* `MeasureTheory.Measure.addHaar_smul_ne_top`: rescaling preserves finiteness of the measure.
 * `MeasureTheory.Measure.smul_comp_smul_ae_eq`: if `f =ᵐ[μ] g`, then
   `(fun x ↦ c • f (c • x)) =ᵐ[μ] fun x ↦ c • g (c • x)` for every real `c`.
 * `Filter.EventuallyEq.inv_mul_comp_div`: the real-line form for the rescaling
@@ -30,11 +35,23 @@ does not treat.
 public section
 
 open MeasureTheory
+open scoped Pointwise
 
 namespace MeasureTheory.Measure
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [Zero F] [SMulWithZero ℝ F]
+
+/-- Rescaling a set by a factor `r` multiplies its real measure by `|r ^ dim|`. -/
+@[simp]
+theorem addHaar_real_smul (μ : Measure E) [μ.IsAddHaarMeasure] (r : ℝ) (s : Set E) :
+    μ.real (r • s) = |r ^ Module.finrank ℝ E| * μ.real s := by
+  simp [measureReal_def, addHaar_smul]
+
+/-- Rescaling a set of finite additive Haar measure gives a set of finite measure. -/
+theorem addHaar_smul_ne_top (μ : Measure E) [μ.IsAddHaarMeasure] {s : Set E} (hs : μ s ≠ ⊤)
+    (r : ℝ) : μ (r • s) ≠ ⊤ := by
+  simp [addHaar_smul, ENNReal.mul_eq_top, hs]
 
 /-- If `f` and `g` agree almost everywhere for an additive Haar measure `μ`, then so do their
 rescalings `x ↦ c • f (c • x)` and `x ↦ c • g (c • x)`, for every real `c`. For `c = 0` both
