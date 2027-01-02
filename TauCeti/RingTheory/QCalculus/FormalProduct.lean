@@ -155,6 +155,17 @@ theorem coeff_two_formalQPochhammerTail (a : R) : coeff 2 (formalQPochhammerTail
   rw [coeff_formalQPochhammerTail_of_le a le_rfl, qPochhammer_C_mul_X_X]
   simp [prod_range_succ, sub_mul, mul_sub, coeff_X_pow, mul_assoc, mul_left_comm _ (C a)]
 
+/-- The coefficient of `X ^ 3` in the positive tail is `a ^ 2 - a`. -/
+theorem coeff_three_formalQPochhammerTail (a : R) :
+    coeff 3 (formalQPochhammerTail a) = a ^ 2 - a := by
+  have h : qPochhammer (C a * X) X 3 = 1 + C (-a) * X ^ 1 + C (-a) * X ^ 2 +
+      C (a ^ 2 - a) * X ^ 3 + C (a ^ 2) * X ^ 4 + C (a ^ 2) * X ^ 5 + C (-a ^ 3) * X ^ 6 := by
+    simp only [qPochhammer_C_mul_X_X, prod_range_succ, prod_range_zero, map_neg, map_sub, map_pow]
+    ring
+  rw [coeff_formalQPochhammerTail_of_le a le_rfl, h]
+  simp only [map_add, coeff_C_mul, coeff_X_pow, coeff_one]
+  norm_num
+
 /-- The positive tail at `a = 0` is `1`. -/
 @[simp]
 theorem formalQPochhammerTail_zero : formalQPochhammerTail (0 : R) = 1 := by

@@ -11,6 +11,7 @@ import TauCeti.Algebra.DirectSum.FiniteSupport
 import TauCeti.Combinatorics.Enumerative.Partition.SigmaParts
 import TauCeti.LinearAlgebra.End.CyclicDecomposition
 import TauCeti.LinearAlgebra.End.OrbitType.Charpoly
+import TauCeti.LinearAlgebra.Matrix.AEval.Basic
 
 /-!
 # Endomorphisms and matrices with a prescribed orbit type
@@ -23,7 +24,10 @@ families of partitions `Φ` occur, and realizes each of them by a matrix.
   by `g`, is the direct sum of the modules `K[X] ⧸ (f ^ m)` over all `f` and all parts `m` of `Φ f`
   (`Module.End.orbitType_eq_iff_nonempty_linearEquiv`).
 * Two endomorphisms have the same orbit type exactly when a linear isomorphism intertwines them
-  (`Module.End.orbitType_eq_orbitType_iff`).
+  (`Module.End.orbitType_eq_orbitType_iff`). So square matrices of the same size are conjugate
+  exactly when they have the same orbit type (`Matrix.isConj_iff_orbitType_eq`).
+* A square matrix is invertible exactly when its orbit type at `X` is empty
+  (`Matrix.isUnit_iff_orbitType_toLin'_X`).
 * The family `Φ` is the orbit type of an endomorphism of `V` exactly when only finitely many `Φ f`
   are nonempty and `∑ f, deg f * |Φ f| = dim V` (`Module.End.exists_orbitType_eq_iff`). The matrix
   form is `Matrix.exists_orbitType_toLin'_eq_iff`.
@@ -153,6 +157,17 @@ namespace Matrix
 open Module.End
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Two square matrices over a field are conjugate exactly when they have the same orbit type. -/
+theorem isConj_iff_orbitType_eq {A B : Matrix n n K} :
+    IsConj A B ↔ orbitType (toLin' A) = orbitType (toLin' B) := by
+  rw [TauCeti.isConj_matrix_iff_nonempty_linearEquiv, AEval'.nonempty_linearEquiv_iff,
+    orbitType_eq_orbitType_iff]
+
+/-- A square matrix over a field is invertible exactly when its orbit type at `X` is empty. -/
+theorem isUnit_iff_orbitType_toLin'_X {A : Matrix n n K} :
+    IsUnit A ↔ (orbitType (toLin' A) (monicIrreducibleX K)).1 = 0 := by
+  rw [← isUnit_iff_orbitType_X, toLin'_apply', isUnit_mulVecLin_iff]
 
 /-- **Matrices with a prescribed orbit type.** A family `Φ` of partitions, indexed by the monic
 irreducible polynomials over a field `K`, is the orbit type of a square matrix with rows and columns
