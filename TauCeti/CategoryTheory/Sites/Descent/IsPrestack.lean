@@ -110,6 +110,11 @@ Mathlib's sheaf criteria (`Presieve.isSheafFor_trans`, `Presieve.isSheafFor_of_f
 * `CategoryTheory.Pseudofunctor.IsPrestackFor.hom_ext`,
   `CategoryTheory.Pseudofunctor.IsPrestackFor.existsUnique_map_eq`: separation and gluing of
   morphisms over a presieve or sieve satisfying `F.IsPrestackFor`.
+* `CategoryTheory.Pseudofunctor.isAmalgamation_presheafHomObjHomEquiv_iff`: a morphism `M ⟶ N` is an
+  amalgamation of a family of local morphisms exactly when its pullbacks are the members of the
+  family.
+* `CategoryTheory.Pseudofunctor.existsUnique_map_eq_of_isSheafFor`: gluing of morphisms `M ⟶ N` over
+  a sieve for which `F.presheafHom M N` satisfies the sheaf condition.
 * `CategoryTheory.Pseudofunctor.IsPrestackFor.comp`: transitivity of `IsPrestackFor` along
   `J`-covering compositions when `F` is a `J`-prestack.
 * `CategoryTheory.Pseudofunctor.IsPrestackFor.of_le`,
@@ -629,18 +634,29 @@ lemma IsPrestackFor.hom_ext {W : C} {M₁ M₂ : F.obj (.mk (op W))} {R : Presie
     φ = ψ :=
   hR.fullyFaithful.map_injective (DescentData.hom_ext fun r ↦ h r.obj.hom r.property)
 
-/-- If `F` satisfies descent of morphisms for a sieve `R`, a family of morphisms
-`r^* M₁ ⟶ r^* M₂` over `R` that is compatible with `pullHom` descends to a unique morphism
-`M₁ ⟶ M₂`. -/
-lemma IsPrestackFor.existsUnique_map_eq {W : C} {M₁ M₂ : F.obj (.mk (op W))} {R : Sieve W}
-    (hR : F.IsPrestackFor R.arrows)
+/-- The element of `F.presheafHom M₁ M₂` given by a morphism `φ : M₁ ⟶ M₂` is an amalgamation of a
+family of local morphisms exactly when the pullbacks of `φ` are the members of the family. -/
+lemma isAmalgamation_presheafHomObjHomEquiv_iff {W : C} {M₁ M₂ : F.obj (.mk (op W))}
+    {R : Presieve (Over.mk (𝟙 W))} {x : Presieve.FamilyOfElements (F.presheafHom M₁ M₂) R}
+    {φ : M₁ ⟶ M₂} :
+    x.IsAmalgamation (F.presheafHomObjHomEquiv φ) ↔
+      ∀ ⦃Z : Over W⦄ (g : Z ⟶ Over.mk (𝟙 W)) (hg : R g),
+        (F.map Z.hom.op.toLoc).toFunctor.map φ = x g hg :=
+  forall_congr' fun _ ↦ forall_congr' fun g ↦ forall_congr' fun _ ↦ iff_of_eq
+    (congrArg (· = _) (F.presheafHom_map_presheafHomObjHomEquiv φ g))
+
+/-- If the presheaf of morphisms from `M₁` to `M₂` satisfies the sheaf condition for a sieve `R`, a
+family of morphisms `r^* M₁ ⟶ r^* M₂` over `R` that is compatible with `pullHom` descends to a
+unique morphism `M₁ ⟶ M₂`. -/
+lemma existsUnique_map_eq_of_isSheafFor {W : C} {M₁ M₂ : F.obj (.mk (op W))} {R : Sieve W}
+    (hR : Presieve.IsSheafFor (F.presheafHom M₁ M₂)
+      ((Sieve.overEquiv (Over.mk (𝟙 W))).symm R).arrows)
     (m : ∀ ⦃Z : C⦄ (r : Z ⟶ W), R r →
       ((F.map r.op.toLoc).toFunctor.obj M₁ ⟶ (F.map r.op.toLoc).toFunctor.obj M₂))
     (hm : ∀ ⦃Z' Z : C⦄ (g : Z' ⟶ Z) (r : Z ⟶ W) (hr : R r),
       m (g ≫ r) (R.downward_closed hr g) = pullHom (m r hr) g (g ≫ r) (g ≫ r) rfl rfl) :
     ∃! φ : M₁ ⟶ M₂, ∀ ⦃Z : C⦄ (r : Z ⟶ W) (hr : R r),
       (F.map r.op.toLoc).toFunctor.map φ = m r hr := by
-  have hsh := (F.isPrestackFor_iff_isSheafFor R).1 hR M₁ M₂
   have mem_hom {Z : Over W} {g : Z ⟶ Over.mk (𝟙 W)}
       (hg : ((Sieve.overEquiv (Over.mk (𝟙 W))).symm R).arrows g) : R Z.hom := by
     have hg' : R g.left := (Sieve.overEquiv_symm_iff R g).1 hg
@@ -659,18 +675,30 @@ lemma IsPrestackFor.existsUnique_map_eq {W : C} {M₁ M₂ : F.obj (.mk (op W))}
       rintro w rfl
       exact hm f.left Z.hom (mem_hom hg)
     exact haux (Over.w f)
-  obtain ⟨y, hy, _⟩ := hsh x hx
-  let φ : M₁ ⟶ M₂ := F.presheafHomObjHomEquiv.symm y
-  have hφ : ∀ ⦃Z : C⦄ (r : Z ⟶ W) (hr : R r), (F.map r.op.toLoc).toFunctor.map φ = m r hr := by
-    intro Z r hr
-    let g : Over.mk r ⟶ Over.mk (𝟙 W) := Over.homMk r (Category.comp_id r)
-    have hmem : ((Sieve.overEquiv (Over.mk (𝟙 W))).symm R).arrows g :=
-      (Sieve.overEquiv_symm_iff R g).2 hr
-    have h1 := hy g hmem
-    rw [← Equiv.apply_symm_apply F.presheafHomObjHomEquiv y,
-      presheafHom_map_presheafHomObjHomEquiv] at h1
-    simpa only [x, Over.mk_hom] using h1
-  exact ⟨φ, hφ, fun ψ hψ ↦ hR.hom_ext fun Z r hr ↦ (hψ r hr).trans (hφ r hr).symm⟩
+  -- A morphism gives an amalgamation of `x` exactly when its pullbacks are the members of `m`.
+  have key (φ : M₁ ⟶ M₂) : x.IsAmalgamation (F.presheafHomObjHomEquiv φ) ↔
+      ∀ ⦃Z : C⦄ (r : Z ⟶ W) (hr : R r), (F.map r.op.toLoc).toFunctor.map φ = m r hr :=
+    isAmalgamation_presheafHomObjHomEquiv_iff.trans
+      ⟨fun h _ r hr ↦
+        let g : Over.mk r ⟶ Over.mk (𝟙 W) := Over.homMk r (Category.comp_id r)
+        h g ((Sieve.overEquiv_symm_iff R g).2 hr), fun h Z _ hg ↦ h Z.hom (mem_hom hg)⟩
+  obtain ⟨y, hy, huniq⟩ := hR x hx
+  obtain ⟨φ, rfl⟩ := F.presheafHomObjHomEquiv.surjective y
+  exact ⟨φ, (key φ).1 hy, fun ψ hψ ↦
+    F.presheafHomObjHomEquiv.injective (huniq _ ((key ψ).2 hψ))⟩
+
+/-- If `F` satisfies descent of morphisms for a sieve `R`, a family of morphisms
+`r^* M₁ ⟶ r^* M₂` over `R` that is compatible with `pullHom` descends to a unique morphism
+`M₁ ⟶ M₂`. -/
+lemma IsPrestackFor.existsUnique_map_eq {W : C} {M₁ M₂ : F.obj (.mk (op W))} {R : Sieve W}
+    (hR : F.IsPrestackFor R.arrows)
+    (m : ∀ ⦃Z : C⦄ (r : Z ⟶ W), R r →
+      ((F.map r.op.toLoc).toFunctor.obj M₁ ⟶ (F.map r.op.toLoc).toFunctor.obj M₂))
+    (hm : ∀ ⦃Z' Z : C⦄ (g : Z' ⟶ Z) (r : Z ⟶ W) (hr : R r),
+      m (g ≫ r) (R.downward_closed hr g) = pullHom (m r hr) g (g ≫ r) (g ≫ r) rfl rfl) :
+    ∃! φ : M₁ ⟶ M₂, ∀ ⦃Z : C⦄ (r : Z ⟶ W) (hr : R r),
+      (F.map r.op.toLoc).toFunctor.map φ = m r hr :=
+  existsUnique_map_eq_of_isSheafFor ((F.isPrestackFor_iff_isSheafFor R).1 hR M₁ M₂) m hm
 
 namespace IsPrestack
 
