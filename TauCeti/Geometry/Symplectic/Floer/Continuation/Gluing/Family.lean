@@ -11,10 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Parameter
 public import TauCeti.MeasureTheory.Function.Lp.ApplyToLp
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Family
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Family
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Pregluing
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing
-import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
 
 /-!
 # Gluing a Floer trajectory to a rigid solution of a family of continuation data
@@ -50,10 +47,12 @@ solutions `(p_R, G_R)` from `x₀` to `x₁`.
   filter is nontrivial (`TauCeti.SymplecticForm.neBot_cylinderFamilyBreakingFilter_inl`).
 
 For `P = ℝ` the rigid solutions of a path of homotopies count the chain homotopy between two
-continuation maps, and the solutions glued here are ends of the one-dimensional spaces of solutions
-of the path, from which the chain homotopy equation is read off. The broken solutions considered
-here break at the negative end, and the parameter `p₀` is an interior point of the set of
-parameters.
+continuation maps, and the chain homotopy equation is read off from the ends of the one-dimensional
+spaces of solutions of the path. The solutions glued here form a continuous ray that approaches the
+broken solution, and for each fixed `R` the solution is unique under the point constraint. That the
+ray is an entire end, so that every solution near the broken one lies on it, is not proved here. The
+broken solutions considered here break at the negative end, and the parameter `p₀` is an interior
+point of the set of parameters.
 
 For a family consisting of one datum, `P = 0`, these are the results of
 `TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing`. In general the equation for the data at `p`
@@ -62,8 +61,9 @@ is the one for the data at `p₀` with the further term of
 only over a compact part `|s| ≤ s₀` of the cylinder, since they are cylindrical near the ends with a
 radius independent of `p`. There, after translation by `R`, the pre-glued map `w_R` is equal to `v`
 for large `R`, so that the further term along `w_R` is the translate of one map, the further term
-along `v`. This makes its linearization and the error of the linearization independent of `R`. The
-continuity and the convergence are proved as for one datum, from
+along `v`. Translation is an isometry of the Sobolev spaces, so the norm of its linearization and
+the bound on the error of the linearization are uniform in `R`. The continuity and the convergence
+are proved as for one datum, from
 `TauCeti.SymplecticForm.exists_norm_le_pointConstraint_eq_zero_of_tendstoLocallyUniformly` and
 `TauCeti.SymplecticForm.exists_continuousMap_tendstoLocallyUniformly_preglue_add_continuousValue`.
 
@@ -203,7 +203,7 @@ section End
 
 variable [FiniteDimensional ℝ P] {C : Set P} {Mm Mp : ℝ≥0}
   {x : ω.periodicOrbitsIn Hm K} {z : ω.periodicOrbitsIn Hp K}
-  (hJper : ∀ p ∈ O, ∀ s t, J p (s, t + 1) = J p (s, t)) (hCO : C ⊆ O)
+  (hJper : ∀ p ∈ O, ∀ s t, J p (s, t + 1) = J p (s, t))
   (hK : IsCompact K) (hJt : ∀ p ∈ O, ∀ z y, ω.Tames (J p z y))
   (hLm : LipschitzWith Mm (ω.timeDependentHamiltonianSuspension Hm))
   (hLp : LipschitzWith Mp (ω.timeDependentHamiltonianSuspension Hp))
@@ -215,7 +215,8 @@ variable [FiniteDimensional ℝ P] {C : Set P} {Mm Mp : ℝ≥0}
     (y.val.val 0))
   (g : ω.connectingTrajectorySpace Hm Jm K x y.val)
   (v : ω.connectingCylinderFamilySpace J (fun _ _ _ ↦ 0) H C K y.val z)
-  (hvC : C ∈ 𝓝 v.val.1) (hgK₀ : ∀ w, g.val w ∈ K₀) (hvK₀ : ∀ w, v.val.2 w ∈ K₀)
+  (hvO : v.val.1 ∈ O) (hvC : C ∈ 𝓝 v.val.1) (hgK₀ : ∀ w, g.val w ∈ K₀)
+  (hvK₀ : ∀ w, v.val.2 w ∈ K₀)
   (hsg : Surjective (ω.floerSobolevOperator q
     (fun w y ↦ (Jm w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun w ↦ Hm w.2) g.val))
@@ -227,7 +228,7 @@ variable [FiniteDimensional ℝ P] {C : Set P} {Mm Mp : ℝ≥0}
       v.val.2).coprod (applyToLpL (ω.floerParameterDeriv
         (fun p w y ↦ (J p w y).toLinearMap.toContinuousLinearMap) (fun _ _ _ ↦ 0) H v.val.2
           v.val.1) q stripMeasure)))
-include hO hcyl hH hJ hHper hJper hCO hK hJt hLm hLp hndx hndz hndy hq hqt hK₀ hK₀K hvC hgK₀ hvK₀
+include hO hcyl hH hJ hHper hJper hK hJt hLm hLp hndx hndz hndy hq hqt hK₀ hK₀K hvO hvC hgK₀ hvK₀
   hsg hkg hbv
 
 /-- **A once-broken solution of a family is the limit of a continuous ray of solutions.** Let
@@ -236,9 +237,9 @@ subset `O` of a finite-dimensional space `P`, of period one in `t` and cylindric
 with radius and end data independent of `p` and with `J_p` tamed by `ω`. Let the suspended vector
 fields of `H₋` and `H₊` be globally Lipschitz, and let `x` and `y ≠ x` be nondegenerate one-periodic
 orbits of `H₋`, and `z` one of `H₊`, in the compact set `K`. Let `g` be a connecting trajectory of
-`(H₋, J₋)` from `x` to `y`, and `(p₀, v)` a solution of the family from `y` to `z`, with `p₀` in
-the interior of the set `C ⊆ O` of parameters, and with values in a compact set `K₀` of which `K` is
-a neighbourhood. Suppose that, for some `2 < q < ∞`, the linearized operator `D_g` on
+`(H₋, J₋)` from `x` to `y`, and `(p₀, v)` a solution of the family from `y` to `z`, with `p₀ ∈ O` in
+the interior of the set `C` of parameters, and with values in a compact set `K₀` of which `K` is a
+neighbourhood. Suppose that, for some `2 < q < ∞`, the linearized operator `D_g` on
 `W^{1,q}(ℝ × S¹, V)` is onto with one-dimensional kernel, and that `(ξ, μ) ↦ D_v ξ + S μ` is
 bijective on `W^{1,q}(ℝ × S¹, V) × P`, where `S` is the parameter derivative of the family along
 `v`.
@@ -253,7 +254,6 @@ theorem exists_continuous_tendsto_cylinderFamilyBreakingFilter_inl :
   have hy := periodicOrbitsIn.hasDerivAt y.val
   have hz := periodicOrbitsIn.hasDerivAt z
   have hg := isConnectingTrajectory_val g
-  have hp₀ : v.val.1 ∈ O := hCO (mem_of_mem_nhds hvC)
   have hv := mem_connectingCylinderSpace.1 (mem_connectingCylinderFamilySpace.1 v.property).2
   have hv₀ : ⇑v.val.2 ∈
       ω.connectingCylinderSet (J v.val.1) (fun _ _ ↦ 0) (H v.val.1) K₀ y.val z := by
@@ -264,12 +264,12 @@ theorem exists_continuous_tendsto_cylinderFamilyBreakingFilter_inl :
   obtain ⟨zu, hzu⟩ := hg.exists_fderiv_apply_one_zero_ne_zero
     (hg.exists_apply_ne_apply_zero (Subtype.coe_ne_coe.2 y.property.symm))
   obtain ⟨r, -, hr, a, ξ, hξ0, hξ⟩ := exists_tendsto_forall_mem_connectingCylinderSet_family_iff hO
-    hp₀ hcyl hH hJ hHper hJper hLm hLp hx hndx hy hndy hz hndz hq hqt hK₀
+    hvO hcyl hH hJ hHper hJper hLm hLp hx hndx hy hndy hz hndz hq hqt hK₀
     { hg with mem := hgK₀ } hv₀ hsg hkg hbv (zu := zu) (lu := innerSL ℝ (fderiv ℝ g.val zu (1, 0)))
     (by simpa using hzu) hK (fun p hp z y _ ↦ hJt p hp z y) hK₀K
   obtain ⟨G₀, -, hG₀c, hmem, hG₀g, hG₀v⟩ :=
     exists_continuousOn_tendstoLocallyUniformly_of_forall_mem_connectingCylinderSet_family_iff hO
-      hp₀ hcyl hH hJ hHper hK hJt hx hy hz hg hv hq hqt hr hξ hξ0
+      hvO hcyl hH hJ hHper hK hJt hx hy hz hg hv hq hqt hr hξ hξ0
   have hGg : Tendsto (fun R ↦ translationFlow ((1, 0) : ℝ × ℝ) (-(2 * R)) (G₀ R)) atTop
       (𝓝 g.val) :=
     ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 (hG₀g.congr fun R w ↦ by
@@ -300,7 +300,7 @@ theorem neBot_cylinderFamilyBreakingFilter_inl :
       (.inl ⟨y, Quotient.mk _ g, connectingCylinderFamilySpaceEquiv v⟩) :
         Filter (ω.connectingCylinderFamilySpace J (fun _ _ _ ↦ 0) H C K x z)).NeBot := by
   obtain ⟨R₀, G, -, hG⟩ := exists_continuous_tendsto_cylinderFamilyBreakingFilter_inl hO hcyl hH hJ
-    hHper hJper hCO hK hJt hLm hLp hndx hndz hq hqt hK₀ hK₀K y hndy g v hvC hgK₀ hvK₀ hsg hkg hbv
+    hHper hJper hK hJt hLm hLp hndx hndz hq hqt hK₀ hK₀K y hndy g v hvO hvC hgK₀ hvK₀ hsg hkg hbv
   exact hG.neBot
 
 end End

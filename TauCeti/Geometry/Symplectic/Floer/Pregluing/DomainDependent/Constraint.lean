@@ -34,9 +34,9 @@ there, and `(ξ, σ) ↦ D_v ξ + ι σ` is bijective. For `Λ = Unit` and `Φ =
 bijective. In general the datum `D` is the member at `σ₀` of a family of data, and `Φ` is the
 difference to the equation at the parameter `σ`.
 
-The data of `u` are invariant under translation in `s` and those of `v` are not, so the solutions
-near the maps `w_R` form one family, parametrized by `R`. This file singles out one solution for
-each `R` by one real condition, `lu (ξ (zu - (R, 0))) = 0`
+The data of `u` are invariant under translation in `s` and those of `v` are not, so one real gluing
+parameter `R` is expected. This file singles out one solution for each large `R`, among those close
+to `w_R`, by one real condition, `lu (ξ (zu - (R, 0))) = 0`
 (`TauCeti.CylinderSobolev.pointConstraint`), where the functional `lu` does not vanish on
 `∂_s u (zu)`. When both cylinders move in families the two conditions
 `TauCeti.CylinderSobolev.neckConstraint` play this role.

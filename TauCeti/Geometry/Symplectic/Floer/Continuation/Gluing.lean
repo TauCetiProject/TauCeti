@@ -265,9 +265,10 @@ theorem exists_norm_le_pointConstraint_eq_zero_of_tendstoLocallyUniformly (hq : 
 omit hJper hHper hK hJt in
 /-- **Glued maps with vanishing corrections.** Let `u` be a connecting trajectory of `(H₋, J₋)` from
 `x₀` to `x` and `v` a continuation cylinder from `x` to `x₁`, between orbits, and let the
-corrections `ξ_R ∈ W^{1,q}(ℝ × S¹, V)` tend to zero as `R → ∞`. Then the glued maps
-`G_R = (w_R + ξ_R)(s + R, t)` are continuous, and as `R → ∞` they converge to `v`, and the maps
-`(s, t) ↦ G_R(s - 2 R, t)` to `u`, locally uniformly. -/
+corrections `ξ_R ∈ W^{1,q}(ℝ × S¹, V)` tend to zero as `R → ∞`. Write `η_R` for
+`continuousValue q ξ_R`, which for `2 < q < ∞` is the continuous representative of `ξ_R`. Then the
+glued maps `G_R = (w_R + η_R)(s + R, t)` are continuous, and as `R → ∞` they converge to `v`, and
+the maps `(s, t) ↦ G_R(s - 2 R, t)` to `u`, locally uniformly. -/
 theorem exists_continuousMap_tendstoLocallyUniformly_preglue_add_continuousValue
     {ξ : ℝ → CylinderSobolev.W1p V q} (hξ0 : Tendsto ξ atTop (𝓝 0)) :
     ∃ G : ℝ → C(ℝ × ℝ, V),
@@ -622,14 +623,10 @@ private theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglu
   have hH₀ := hH.contDiff_slice hp₀
   have hJ₀ := hJ.contDiff_slice hp₀
   obtain ⟨⟨E, hvE⟩, hvm, -⟩ := mem_connectingCylinderSet.1 hv
-  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet (hcyl p₀ hp₀)
-    contDiff_const (hH₀.of_le (by simp)) (hJ₀.of_le (by simp)) (fun _ _ ↦ rfl) (hHper p₀ hp₀) hK₀
-    hJt E
   have hv1 := contDiff_of_mem_floerCylinderSet (n := 1) hvE
   -- The part of the equation near `v` that depends on the parameter.
   obtain ⟨T, hT0, hdT, hT⟩ := exists_hasStrictFDerivAt_ae_eq_floer_sub (ω := ω) (q := q) hO hp₀ hcyl
     (hH.of_le (by simp)) (hJ.of_le (by simp)) hv1
-    fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hM v hvE z)
   obtain ⟨J', H', hev, C, r₁, κ, hr₁, hκ, hξ⟩ :=
     exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_add
       (hcyl p₀ hp₀) hH₀ (hHper p₀ hp₀) hJ₀ (hJper p₀ hp₀) hLm hLp hx₀ hnd₀ hx hnd hx₁ hnd₁ hq hqt

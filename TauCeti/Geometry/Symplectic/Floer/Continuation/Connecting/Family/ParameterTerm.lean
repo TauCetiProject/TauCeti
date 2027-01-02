@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Connecting
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Parameter
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.MeasureTheory.Function.Lp.ApplyToLp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
@@ -16,6 +14,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Sobolev.Cylinder.Superposition
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Family
 import TauCeti.MeasureTheory.Function.Lp.Deriv
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # The part of the Floer equation of a family of continuation data that depends on the parameter
@@ -23,9 +22,9 @@ import TauCeti.MeasureTheory.Function.Lp.Deriv
 Let `(V, ω)` be a finite-dimensional symplectic vector space and let `(J_p, H_p)` be homotopies of
 Floer data on the cylinder, `C¹` and `C²` jointly in the parameter `p` in an open subset `O` of a
 normed space `P` and the point, and cylindrical near the ends, with radius and end data independent
-of `p`. Fix `p₀ ∈ O` and a
-`C¹` map `w` with `∂_t w` bounded. For `ξ ∈ W^{1,q}(ℝ × S¹, V)` the Floer equation of `(J_p, H_p)`
-for `w + ξ` is the one of `(J_{p₀}, H_{p₀})` plus the further term
+of `p`. Fix `p₀ ∈ O` and a `C¹` map `w`. For `2 < q < ∞` identify `ξ ∈ W^{1,q}(ℝ × S¹, V)` with its
+continuous representative `TauCeti.CylinderSobolev.continuousValue q ξ`. The Floer equation of
+`(J_p, H_p)` for `w + ξ` is the one of `(J_{p₀}, H_{p₀})` plus the further term
 `J_p(w + ξ) (∂_t w + ξ_t - X_{H_p}(w + ξ)) - J_{p₀}(w + ξ) (∂_t w + ξ_t - X_{H_{p₀}}(w + ξ))`.
 
 * `TauCeti.SymplecticForm.exists_hasStrictFDerivAt_ae_eq_floer_sub`: this term is a map
@@ -33,9 +32,12 @@ for `w + ξ` is the one of `(J_{p₀}, H_{p₀})` plus the further term
   differentiable at `(0, p₀)`. The derivative is zero on `W^{1,q}`, and on `P` it is the parameter
   derivative `TauCeti.SymplecticForm.floerParameterDeriv` of the family along `w`.
 
+The theorem is stated with `continuousValue q ξ` for every exponent `q ≥ 1`; only for `2 < q < ∞` is
+this the continuous representative of `ξ`.
+
 The data depend on the parameter only over a compact part of the cylinder, since they are fixed on
-the ends. There `W^{1,q}` embeds into the continuous maps, on which the superposition operators with
-`C¹` coefficients are `C¹`, so no bound on the data away from a compact subset of `V` is needed
+the ends. On the continuous maps on this part the superposition operators with `C¹` coefficients are
+`C¹`, so no bound on the data away from a compact subset of `V` is needed
 (`TauCeti.CylinderSobolev.exists_contDiffAt_ae_eq_quasilinear_sub`).
 
 ## References
@@ -65,15 +67,16 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
 /-- **The part of Floer's equation that depends on the parameter.** Let the data `(J_p, H_p)` be
 `C¹` and `C²` in `(p, z, x)` for `p` in an open set `O` and cylindrical near the ends, with radius
-and end data independent of `p`, and let `w` be a `C¹` map with `∂_t w` bounded. There is a map `T`,
-of class `C¹` on `W^{1,q}(ℝ × S¹, V) × O`, such that `T (ξ, p)` is represented by the difference of
-`J_p(w + ξ) (∂_t w + ξ_t - X_{H_p}(w + ξ))` and the same expression at `p₀`. -/
+and end data independent of `p`, and let `w` be a `C¹` map. There is a map `T`, of class `C¹` on
+`W^{1,q}(ℝ × S¹, V) × O`, such that `T (ξ, p)` is represented by the difference of
+`J_p(w + η) (∂_t w + ξ_t - X_{H_p}(w + η))`, where `η = continuousValue q ξ`, and the same
+expression at `p₀`. -/
 private theorem exists_contDiffAt_ae_eq_floer_sub (hO : IsOpen O) (hp₀ : p₀ ∈ O)
     (hcyl : ∀ p ∈ O, IsCylindricalNearEnds (J p) (fun _ _ ↦ 0) (H p) Jm Jp Hm Hp R u₀)
     (hH : ContDiffOn ℝ 2 (uncurry (uncurry H)) ((O ×ˢ univ) ×ˢ univ))
     (hJ : ContDiffOn ℝ 1 (fun q : (P × (ℝ × ℝ)) × V ↦
       (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap) ((O ×ˢ univ) ×ˢ univ))
-    (hw : ContDiff ℝ 1 w) {M : ℝ} (hM : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ M) :
+    (hw : ContDiff ℝ 1 w) :
     ∃ T : CylinderSobolev.W1p V q × P → Lp V q stripMeasure,
       (∀ x, x.2 ∈ O → ContDiffAt ℝ 1 T x) ∧
       ∀ x, x.2 ∈ O → T x =ᵐ[stripMeasure] fun z ↦
@@ -89,14 +92,19 @@ private theorem exists_contDiffAt_ae_eq_floer_sub (hO : IsOpen O) (hp₀ : p₀ 
   have hG : ContDiffOn ℝ 1 (uncurry (uncurry G)) ((O ×ˢ univ) ×ˢ univ) :=
     (hA.clm_apply (ω.contDiffOn_hamiltonianVectorField_uncurry (K := uncurry H)
       ((hO.prod isOpen_univ).prod isOpen_univ) hH)).neg
+  have hK : IsCompact (Icc (-|R|) |R| ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
   have : CompactSpace (Icc (-|R|) |R| ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) :=
-    isCompact_iff_compactSpace.1 (isCompact_Icc.prod isCompact_Icc)
+    isCompact_iff_compactSpace.1 hK
+  have hdw : Continuous fun z ↦ fderiv ℝ w z (0, 1) :=
+    (hw.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hdw.continuousOn
   obtain ⟨T, hT, hTae⟩ := exists_contDiffAt_ae_eq_quasilinear_sub (q := q) 1
     (K := Icc (-|R|) |R| ×ˢ Icc (0 : ℝ) 1) hO hp₀ hA hG (fun p hp z hz hzK ↦ by
       obtain ⟨h₁, -, h₂⟩ := (hcyl p hp).eq_of_notMem_Ioo (hcyl p₀ hp₀) fun h ↦
         hzK ⟨⟨(neg_le_neg (le_abs_self R)).trans h.1.le, h.2.le.trans (le_abs_self R)⟩, hz.2⟩
-      exact ⟨by simp only [A, h₁], by simp only [G, A, h₁, h₂]⟩) hw.continuous
-    ((hw.continuous_fderiv one_ne_zero).clm_apply continuous_const).aestronglyMeasurable hM
+      exact ⟨by simp only [A, h₁], by simp only [G, A, h₁, h₂]⟩) hw.continuous.continuousOn
+    (memLp_indicator_of_forall_norm_le hdw.aestronglyMeasurable hK.measurableSet
+      (hK.measure_lt_top.trans_le' (Measure.restrict_apply_le _ _)).ne hM q)
   refine ⟨T, hT, fun x hx ↦ (hTae x hx).trans (.of_forall fun z ↦ ?_)⟩
   simp only [G, A, sub_apply, map_sub]
   abel
@@ -151,17 +159,18 @@ private theorem fderiv_eq_coprod_applyToLpL (hO : IsOpen O) (hp₀ : p₀ ∈ O)
 
 /-- **The part of the Floer equation that depends on the parameter.** Let the data `(J_p, H_p)` be
 `C¹` and `C²` in `(p, z, x)` for `p` in an open set `O` of parameters, and cylindrical near the
-ends, with radius and end data independent of `p`. Let `p₀ ∈ O` and let `w` be a `C¹` map with
-`∂_t w` bounded. Then there is a map `T : W^{1,q}(ℝ × S¹, V) × P → L^q(ℝ × S¹, V)` whose value at
-`(ξ, p)`, for `p ∈ O`, is the difference of `J_p(w + ξ) (∂_t w + ξ_t - X_{H_p}(w + ξ))` and the same
-expression at `p₀`. It vanishes at `p = p₀` and is strictly differentiable at `(0, p₀)`, with
+ends, with radius and end data independent of `p`. Let `p₀ ∈ O` and let `w` be a `C¹` map. Write
+`η` for `continuousValue q ξ`, which for `2 < q < ∞` is the continuous representative of `ξ`. Then
+there is a map `T : W^{1,q}(ℝ × S¹, V) × P → L^q(ℝ × S¹, V)` whose value at `(ξ, p)`, for `p ∈ O`,
+is the difference of `J_p(w + η) (∂_t w + ξ_t - X_{H_p}(w + η))` and the same expression at `p₀`.
+It vanishes at `p = p₀` and is strictly differentiable at `(0, p₀)`, with
 derivative `(ξ, μ) ↦ S μ`, where `S` is the parameter derivative of the family along `w` at `p₀`. -/
 theorem exists_hasStrictFDerivAt_ae_eq_floer_sub (hO : IsOpen O) (hp₀ : p₀ ∈ O)
     (hcyl : ∀ p ∈ O, IsCylindricalNearEnds (J p) (fun _ _ ↦ 0) (H p) Jm Jp Hm Hp R u₀)
     (hH : ContDiffOn ℝ 2 (uncurry (uncurry H)) ((O ×ˢ univ) ×ˢ univ))
     (hJ : ContDiffOn ℝ 1 (fun q : (P × (ℝ × ℝ)) × V ↦
       (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap) ((O ×ˢ univ) ×ˢ univ))
-    (hw : ContDiff ℝ 1 w) {M : ℝ} (hM : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ M) :
+    (hw : ContDiff ℝ 1 w) :
     ∃ T : CylinderSobolev.W1p V q × P → Lp V q stripMeasure, (∀ ξ, T (ξ, p₀) = 0) ∧
       HasStrictFDerivAt T ((0 : CylinderSobolev.W1p V q →L[ℝ] _).coprod (applyToLpL
         (ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
@@ -174,7 +183,7 @@ theorem exists_hasStrictFDerivAt_ae_eq_floer_sub (hO : IsOpen O) (hp₀ : p₀ �
             (fderiv ℝ w z (0, 1) + ((x.1 : Lp (V × V × V) q stripMeasure) z).2.2 -
               ω.hamiltonianVectorField (H p₀ z) (w z + continuousValue q x.1 z)) := by
   obtain ⟨T, hT, hTae⟩ :=
-    exists_contDiffAt_ae_eq_floer_sub (ω := ω) (q := q) hO hp₀ hcyl hH hJ hw hM
+    exists_contDiffAt_ae_eq_floer_sub (ω := ω) (q := q) hO hp₀ hcyl hH hJ hw
   have hT0 (ξ : CylinderSobolev.W1p V q) : T (ξ, p₀) = 0 := Lp.ext <| by
     filter_upwards [hTae (ξ, p₀) hp₀, Lp.coeFn_zero V q stripMeasure] with z h₁ h₂
     rw [h₁, h₂, sub_self, Pi.zero_apply]

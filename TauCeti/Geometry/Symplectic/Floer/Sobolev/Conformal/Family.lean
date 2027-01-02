@@ -10,15 +10,13 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Parameter
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Calculus.ContinuousMap.Parameter.Difference
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Analysis.Fredholm.Stabilization
-import TauCeti.Analysis.Sobolev.JetOperator.Affine
+import TauCeti.Analysis.Sobolev.JetOperator.Superposition
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.LinearAlgebra.Prod
-import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Function.Lp.Deriv
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
@@ -444,10 +442,9 @@ theorem floerConformalFamilySection_of_not_memLp (hρ : HasBoundedGeometry U ρ)
 
 namespace IsCompactlyVaryingFloerFamily
 
-/-- The part of the section of a family that depends on the parameter: the product of a
-superposition operator with values in the endomorphisms of `V`, over the compact set `Z`, with the
-derivative `ρ^(-1/2) ∂t w + ξ_t`, plus a superposition operator with values in `V`. The set `K`
-stands for `Z`. -/
+/-- The part of the section of a family that depends on the parameter, as an instance of
+`TauCeti.exists_contDiffAt_ae_eq_quasilinear_sub` with the weight `ρ^(-1/2)`. The set `K` stands for
+the compact set `Z`. -/
 private theorem exists_contDiffAt_familyDifference {K : Set (ℝ × ℝ)} [CompactSpace K]
     (h : IsCompactlyVaryingFloerFamily ω U ρ K O a n J Ks Kt) (hρ : HasBoundedGeometry U ρ)
     (hw : ContinuousOn w U) {B : ℝ}
@@ -463,54 +460,20 @@ private theorem exists_contDiffAt_familyDifference {K : Set (ℝ × ℝ)} [Compa
               ω.floerConformalZerothOrder ρ (J a) (Ks a) (Kt a) z
                 (w z + continuousValue p hρ r.1 z)) := by
   have hUo := hρ.isWeight.isOpen
-  have hKm : MeasurableSet K := h.isCompact.measurableSet
-  have hKn : NullMeasurableSet K (areaMeasure U ρ) := hKm.nullMeasurableSet
-  -- The differences of the coefficients along `w + ξ` are superposition operators on `C(K, ·)`.
-  have hN {W : Type _} [NormedAddCommGroup W] [NormedSpace ℝ W] {f : P → ℝ × ℝ → V → W}
-      (hf : ContDiffOn ℝ (n + 1) (uncurry (uncurry f)) ((O ×ˢ U) ×ˢ univ))
-      (r : ConformalSobolev.W1p V U ρ p × P) (hr : r.2 ∈ O) :
-      ContDiffAt ℝ (n + 1) (fun r : ConformalSobolev.W1p V U ρ p × P ↦ ContinuousMap.mkD
-          (fun t : K ↦ f r.2 t (w t + continuousValue p hρ r.1 t) -
-            f a t (w t + continuousValue p hρ r.1 t)) 0) r ∧
-        Continuous fun t : K ↦ f r.2 t (w t + continuousValue p hρ r.1 t) -
-          f a t (w t + continuousValue p hρ r.1 t) := by
-    exact_mod_cast ContinuousMap.contDiffAt_mkD_sub_comp_graph (n + 1 : ℕ) h.isOpen hUo h.subset
-      (by exact_mod_cast hf) h.base_mem (hw.mono h.subset) (continuousValue p hρ) hr
-  obtain ⟨β, hβs, hβ⟩ := exists_contDiff_ae_eq_indicator_add_snd_snd (ConformalSobolev.W1p V U ρ p)
+  have hb := memLp_indicator_of_forall_norm_le
+    (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ.isWeight.aemeasurable w (0, 1))
     h.isCompact.measurableSet (hρ.isWeight.areaMeasure_lt_top h.isCompact h.subset).ne
-    (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ.isWeight.aemeasurable w (0, 1)) hwB
-  let M := (ContinuousLinearMap.id ℝ (V →L[ℝ] V)).extendZeroHolderL hKn p
-  let E := invSqrtSmulExtendZeroL (V := V) p hρ.isWeight h.subset
-  refine ⟨fun r ↦ M (ContinuousMap.mkD (fun t : K ↦ J r.2 t (w t + continuousValue p hρ r.1 t) -
-      J a t (w t + continuousValue p hρ r.1 t)) 0) (β r.1) +
-    E (ContinuousMap.mkD (fun t : K ↦
-      ω.floerZerothOrder (J r.2) (Ks r.2) (Kt r.2) t (w t + continuousValue p hρ r.1 t) -
-      ω.floerZerothOrder (J a) (Ks a) (Kt a) t (w t + continuousValue p hρ r.1 t)) 0),
-    fun r hr ↦ ?_, fun r hr ↦ ?_⟩
-  · exact ((M.contDiff.contDiffAt.comp r (hN h.contDiffOn_structure r hr).1).clm_apply
-      ((hβs.of_le (by exact_mod_cast le_top)).contDiffAt.comp r contDiffAt_fst)).add
-      (E.contDiff.contDiffAt.comp r (hN (h.contDiffOn_floerZerothOrder hUo) r hr).1)
-  · set A := ContinuousMap.mkD (fun t : K ↦ J r.2 t (w t + continuousValue p hρ r.1 t) -
-      J a t (w t + continuousValue p hρ r.1 t)) 0 with hA
-    set G := ContinuousMap.mkD (fun t : K ↦
-      ω.floerZerothOrder (J r.2) (Ks r.2) (Kt r.2) t (w t + continuousValue p hρ r.1 t) -
-      ω.floerZerothOrder (J a) (Ks a) (Kt a) t (w t + continuousValue p hρ r.1 t)) 0 with hG
-    filter_upwards [Lp.coeFn_add (M A (β r.1))
-        (E G),
-      (ContinuousLinearMap.id ℝ (V →L[ℝ] V)).coeFn_extendZeroHolderL hKn p A (β r.1),
-      hβ r.1, coeFn_invSqrtSmulExtendZeroL (p := p) hρ.isWeight h.subset G,
-      ae_areaMeasure_mem hUo.measurableSet] with z h₁ h₂ h₃ h₄ hzU
-    rw [h₁, Pi.add_apply, h₂, h₃, h₄, ContinuousLinearMap.id_apply]
-    by_cases hz : z ∈ K
-    · rw [A.extendZero_of_mem hz, G.extendZero_of_mem hz, hA, hG,
-        ContinuousMap.mkD_apply_of_continuous (hN h.contDiffOn_structure r hr).2,
-        ContinuousMap.mkD_apply_of_continuous (hN (h.contDiffOn_floerZerothOrder hUo) r hr).2,
-        indicator_of_mem hz, smul_sub, floerConformalZerothOrder_def,
-        floerConformalZerothOrder_def]
-    · obtain ⟨e₁, e₂, e₃⟩ := h.eq_base r.2 hr z hzU hz
-      rw [A.extendZero_of_notMem hz, G.extendZero_of_notMem hz, floerConformalZerothOrder_def,
-        floerConformalZerothOrder_def, floerZerothOrder_def, floerZerothOrder_def, e₁, e₂, e₃]
-      simp
+    (fun z _ ↦ hwB z) p
+  obtain ⟨T, hT, hTae⟩ := exists_contDiffAt_ae_eq_quasilinear_sub (n + 1 : ℕ) h.isOpen hUo h.subset
+    h.base_mem (by exact_mod_cast h.contDiffOn_structure)
+    (by exact_mod_cast h.contDiffOn_floerZerothOrder hUo) (fun r hr ↦ by
+      filter_upwards [ae_areaMeasure_mem hUo.measurableSet] with z hzU hz
+      obtain ⟨e₁, e₂, e₃⟩ := h.eq_base r hr z hzU hz
+      exact ⟨e₁, funext fun y ↦ by rw [floerZerothOrder_def, floerZerothOrder_def, e₁, e₂, e₃]⟩)
+    (hw.mono h.subset) hb (continuousValue p hρ) (invSqrtSmulExtendZeroL p hρ.isWeight h.subset)
+    (coeFn_invSqrtSmulExtendZeroL hρ.isWeight h.subset)
+  exact ⟨T, fun r hr ↦ by exact_mod_cast hT r hr, fun r hr ↦ by
+    simpa only [floerConformalZerothOrder_def, smul_sub] using hTae r hr⟩
 
 /-- **The section of a family is a perturbation of that of the base data over a compact set.** Up to
 a function of `(ξ, q)` that is as smooth as the data, the section of the family at `(ξ, q)` is the

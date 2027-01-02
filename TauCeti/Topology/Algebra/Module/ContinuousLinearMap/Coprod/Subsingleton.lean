@@ -28,6 +28,7 @@ variable {R M M₁ M₂ : Type*} [Semiring R]
 
 /-- The coproduct `(x, y) ↦ f x` of `f` with the zero map on a trivial module is bijective exactly
 when `f` is. -/
+@[simp]
 theorem bijective_coprod_zero_iff [Subsingleton M₂] (f : M₁ →L[R] M) :
     Function.Bijective (f.coprod (0 : M₂ →L[R] M)) ↔ Function.Bijective f := by
   have h : ⇑(f.coprod (0 : M₂ →L[R] M)) = f ∘ Prod.fst := funext fun y ↦ by simp
