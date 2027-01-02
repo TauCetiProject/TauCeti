@@ -21,13 +21,16 @@ import TauCeti.Analysis.Complex.SlitPlane
 # Stability regions, A-stability and L-stability of Runge–Kutta methods
 
 Applied to the linear test equation `y' = λ y` with step `h`, a Runge–Kutta method multiplies the
-current value by its stability function `R (h λ)` (`TauCeti.ButcherTableau.stabilityFunction`),
-as long as the stage equations are nonsingular, `det (1 - h λ A) ≠ 0`. The
-**stability region** of a tableau is the set of `z : ℂ` with `det (1 - z A) ≠ 0` and `‖R z‖ ≤ 1`:
-for `h λ` in it the numerical solution of the test equation stays bounded by its initial value,
-and for a constant step `h` with `‖R (h λ)‖ > 1` it grows geometrically from any nonzero initial
-value. The condition on the determinant excludes the points where the stage equations of the test
-equation are singular, at which `R` takes the junk value `1`.
+current value by its stability function `R (h λ)` (`TauCeti.ButcherTableau.stabilityFunction`).
+This holds for every `h λ`: where `det (1 - h λ A) = 0` the increment function is `0` and
+`R (h λ) = 1`, both by convention.
+
+The **stability region** of a tableau is the set of `z : ℂ` with `det (1 - z A) ≠ 0` and
+`‖R z‖ ≤ 1`: for `h λ` in it the numerical solution of the test equation stays bounded by its
+initial value, and for a constant step `h` with `‖R (h λ)‖ > 1` it grows geometrically from any
+nonzero initial value. The condition on the determinant excludes the points where the stage
+equations of the test equation are singular, at which the value `R z = 1` says nothing about the
+method.
 
 A tableau is **A-stable** if its stability region contains the closed left half-plane, that is, if
 for every test equation whose exact flow does not amplify solutions, and whatever the step, the

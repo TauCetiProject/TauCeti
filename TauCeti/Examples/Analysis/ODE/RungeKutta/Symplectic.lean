@@ -22,7 +22,8 @@ import TauCeti.Examples.Analysis.ODE.RungeKutta.StabilityFunction
   `b i * A i j + b j * A j i = b i * b j`. Its step map is symplectic for `C²` Hamiltonians,
   which may depend on time, with `L`-Lipschitz vector fields and every step with `|h| L < 2`.
 * The two-stage Gauss tableau satisfies the same condition, and its absolute row sums are at most
-  `1/2 + √3/6`. Its step map is symplectic for every step with `|h| L (1/2 + √3/6) < 1`.
+  `1/2 + √3/6`. For the same Hamiltonians its step map is symplectic for every step with
+  `|h| L (1/2 + √3/6) < 1`.
 * For the harmonic oscillator `H (q, p) = (q ^ 2 + p ^ 2) / 2` one step of a method with stability
   function `R` multiplies the symplectic form by `|R (-i h)| ^ 2`. This factor is `1` for the
   implicit midpoint and the two-stage Gauss methods, for steps of any size, `1 + h ^ 2` for the
@@ -38,7 +39,9 @@ namespace TauCeti.Examples.ButcherTableau
 
 open TauCeti.ButcherTableau
 
-/-- The implicit midpoint rule is symplectic. -/
+/-- **The implicit midpoint method is symplectic.** Let the Hamiltonians `H t` be `C²` in the state,
+with `L`-Lipschitz Hamiltonian vector fields. If `|h| L < 2`, the derivative of one step of size `h`
+preserves the symplectic form at every point. -/
 theorem symplecticForm_fderiv_implicitMidpoint_step {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] (ω₀ : SymplecticForm V) {H : ℝ → V → ℝ} {L : ℝ≥0}
     {h : ℝ} (hH : ∀ t, ContDiff ℝ 2 (H t))
@@ -52,7 +55,9 @@ theorem symplecticForm_fderiv_implicitMidpoint_step {V : Type*} [NormedAddCommGr
     ((algStabMatrix_eq_zero_iff _).1 implicitMidpoint_algStabMatrix)
     implicitMidpoint_sum_abs_A_le hH hX (by linarith) t y u v
 
-/-- The two-stage Gauss method is symplectic. -/
+/-- **The two-stage Gauss method is symplectic.** Let the Hamiltonians `H t` be `C²` in the state,
+with `L`-Lipschitz Hamiltonian vector fields. If `|h| L (1/2 + √3/6) < 1`, the derivative of one
+step of size `h` preserves the symplectic form at every point. -/
 theorem symplecticForm_fderiv_gaussLegendre_step {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] (ω₀ : SymplecticForm V) {H : ℝ → V → ℝ} {L : ℝ≥0}
     {h : ℝ} (hH : ∀ t, ContDiff ℝ 2 (H t))
