@@ -59,6 +59,9 @@ map.
   gives the corresponding real sum.
 * `ContinuousLinearMap.enorm_trace_le`: `|Tr T| ≤ ∑ₙ aₙ(T)`.
 * `ContinuousLinearMap.trace_comp_comm`: `Tr (A T) = Tr (T A)` for bounded `A`.
+* `LinearIsometryEquiv.trace_conjStarAlgEquiv` and `Unitary.trace_conjStarAlgAut`:
+  the trace is invariant under conjugation by an isometric equivalence, in particular by a
+  unitary operator.
 * `ContinuousLinearMap.trace_adjoint_eq_conj_trace`: `Tr T† = conj (Tr T)` (the name
   `ContinuousLinearMap.trace_adjoint` is the finite-dimensional `LinearMap.trace` statement).
 * `ContinuousLinearMap.trace_conjContinuousAlgEquiv`: `Tr (e T e⁻¹) = Tr T` for a continuous
@@ -388,6 +391,28 @@ theorem trace_comp_comm {T : F →L[𝕜] E} (A : E →L[𝕜] F)
   · refine (huv.mul_left ‖A‖).of_nonneg_of_le (fun _ ↦ by positivity) fun k ↦ ?_
     calc ‖u k‖ * ‖A (v k)‖ ≤ ‖u k‖ * (‖A‖ * ‖v k‖) := by gcongr; exact le_opNorm _ _
       _ = ‖A‖ * (‖u k‖ * ‖v k‖) := by ring
+
+/-- **The trace is unitarily invariant**: `Tr (e T e⁻¹) = Tr T` for a linear isometric equivalence
+`e` of Hilbert spaces. Outside the trace class both sides vanish. -/
+@[simp]
+theorem _root_.LinearIsometryEquiv.trace_conjStarAlgEquiv (e : E ≃ₗᵢ[𝕜] F) (T : E →L[𝕜] E) :
+    (e.conjStarAlgEquiv T).trace = T.trace := by
+  by_cases hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule
+  · have h := comp_comp_mem_traceClass (.id 𝕜 E) hT (e.symm.toContinuousLinearEquiv : F →L[𝕜] E)
+    rw [id_comp] at h
+    rw [LinearIsometryEquiv.conjStarAlgEquiv_apply, trace_comp_comm _ h, comp_assoc]
+    simp
+  · rw [trace_of_notMem hT, trace_of_notMem fun h ↦ hT ?_]
+    convert comp_comp_mem_traceClass (e.symm.toContinuousLinearEquiv : F →L[𝕜] E) h
+      (e.toContinuousLinearEquiv : E →L[𝕜] F)
+    ext; simp
+
+/-- Conjugation by a unitary operator preserves the trace. Outside the trace class both sides
+vanish. -/
+theorem _root_.Unitary.trace_conjStarAlgAut (U : unitary (E →L[𝕜] E)) (T : E →L[𝕜] E) :
+    (Unitary.conjStarAlgAut 𝕜 (E →L[𝕜] E) U T).trace = T.trace := by
+  rw [← Unitary.conjStarAlgEquiv_unitaryLinearIsometryEquiv,
+    LinearIsometryEquiv.trace_conjStarAlgEquiv]
 
 /-- **The trace of the adjoint** is the complex conjugate of the trace. Outside the trace class
 both sides vanish. -/

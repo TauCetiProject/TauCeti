@@ -11,6 +11,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+import TauCeti.GroupTheory.GroupExtension.Of.Alternating
 
 /-!
 # The twisted monoid algebra of a factor set
@@ -38,6 +39,8 @@ a basis and the multiplication table above holds on the nose.
 * `TauCeti.IsFactorSet`: a normalized factor set, that is, a normalized multiplicative `2`-cocycle
   `α : G → G → kˣ`, with the pointwise product and inverse of factor sets again factor sets
   (`TauCeti.IsFactorSet.mul`, `TauCeti.IsFactorSet.inv`);
+* `TauCeti.IsFactorSet.div_swap_mul_left`, `TauCeti.IsFactorSet.div_swap_mul_right`: on a
+  commutative monoid the commutator `α g h / α h g` is multiplicative in each variable;
 * `TauCeti.IsFactorSet.exists_eq_apply_mk`: a factor set on a group `G` that is trivial whenever
   one of its arguments lies in a normal subgroup `N` is pulled back from a factor set on `G ⧸ N`;
 * `TauCeti.twistedMonoidAlgebra k G α`: the twisted monoid algebra `k_α[G]`;
@@ -166,6 +169,33 @@ theorem apply_inv_eq_inv_apply (g : G) : α g g⁻¹ = α g⁻¹ g := by
   simpa [one_left (α := α), one_right (α := α)] using cocycle (α := α) g g⁻¹ g
 
 end Group
+
+section CommMonoid
+
+variable {k G : Type*} [CommSemiring k] [CommMonoid G] (α : G → G → kˣ) [IsFactorSet α]
+
+/-- The cocycle identity of a factor set, written additively. -/
+private theorem ofMul_cocycle (g h j : G) :
+    Additive.ofMul (α g h) + .ofMul (α (g * h) j) = .ofMul (α g (h * j)) + .ofMul (α h j) := by
+  simpa only [← ofMul_mul, mul_comm] using congr(Additive.ofMul $(cocycle (α := α) g h j))
+
+/-- On a commutative monoid the commutator `α g h / α h g` of a factor set is multiplicative in
+the first variable. -/
+theorem div_swap_mul_left (g h j : G) :
+    α (g * h) j / α j (g * h) = α g j / α j g * (α h j / α j h) := by
+  simpa only [alternatingPairingOfCocycle_apply, ← ofAdd_add, ← ofMul_div, ← ofMul_mul,
+    EmbeddingLike.apply_eq_iff_eq] using
+    (alternatingPairingOfCocycle _ (ofMul_cocycle α)).map_mul₂ g h j
+
+/-- On a commutative monoid the commutator `α g h / α h g` of a factor set is multiplicative in
+the second variable. -/
+theorem div_swap_mul_right (g h j : G) :
+    α g (h * j) / α (h * j) g = α g h / α h g * (α g j / α j g) := by
+  simpa only [alternatingPairingOfCocycle_apply, ← ofAdd_add, ← ofMul_div, ← ofMul_mul,
+    EmbeddingLike.apply_eq_iff_eq] using
+    map_mul (alternatingPairingOfCocycle _ (ofMul_cocycle α) g) h j
+
+end CommMonoid
 
 section Comp
 

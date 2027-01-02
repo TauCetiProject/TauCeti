@@ -13,25 +13,25 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # The alternating pairing of a `2`-cocycle
 
-A `2`-cocycle `c` of a commutative group `A`, for the trivial action on an abelian group `D`, has an
-alternating pairing `(x, y) ↦ c (x, y) - c (y, x)`, which is the commutator pairing of the
-extension of `A` by `D` that `c` builds. It vanishes exactly when `c` is symmetric, the case treated
-in `TauCeti.GroupTheory.GroupExtension.Of.Symmetric`.
+A `2`-cocycle `c` of a commutative monoid `A`, for the trivial action on an abelian group `D`, has
+an alternating pairing `(x, y) ↦ c (x, y) - c (y, x)`. When `A` is a group, this is the commutator
+pairing of the extension of `A` by `D` that `c` builds. It vanishes exactly when `c` is symmetric,
+the case treated in `TauCeti.GroupTheory.GroupExtension.Of.Symmetric`.
 
 ## Main definitions
 
 * `TauCeti.alternatingPairingOfCocycle`: the alternating pairing of a `2`-cocycle of a commutative
-  group, with trivial action.
+  monoid, with trivial action.
 -/
 
 public section
 
 namespace TauCeti
 
-variable {A D : Type*} [CommGroup A] [AddCommGroup D]
+variable {A D : Type*} [CommMonoid A] [AddCommGroup D]
 
 /-- The alternating pairing `(x, y) ↦ c (x, y) - c (y, x)` of a `2`-cocycle `c` of a commutative
-group with trivial action, written multiplicatively. -/
+monoid with trivial action, written multiplicatively. -/
 def alternatingPairingOfCocycle (c : A → A → D)
     (hcoc : ∀ x y z, c x y + c (x * y) z = c x (y * z) + c y z) : A →* A →* Multiplicative D :=
   have hright (x y z : A) : c x (y * z) - c (y * z) x = c x y - c y x + (c x z - c z x) := by
