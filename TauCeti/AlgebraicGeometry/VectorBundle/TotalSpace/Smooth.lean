@@ -5,21 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.AffineSpace
 
 /-!
-# Smoothness of the total space of a vector bundle
+# Smoothness and geometric integrality of the total space of a vector bundle
 
 The total space `𝕍(E) = Spec_X (Sym E^∨)` of a finite locally free sheaf `E` of constant rank `r` on
 a scheme `X` is smooth of relative dimension `r` over `X`
 (`smoothOfRelativeDimension_totalSpaceScheme_hom`): locally on `X` it is the affine space `𝔸ʳ_X`.
 For the sheaves of `FiniteLocallyFreeSheaf.FixedRank X r` this is an instance. Without the rank
 condition the total space is still smooth over `X` (`smooth_totalSpaceScheme_hom`).
+
+The projection is geometrically integral. The total space is reduced over a reduced base and
+integral over an integral base.
+This adapts the reduced and integral cases from the GromovWitten contributors'
+[BundlePullbackFundamental](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/IntersectionTheory/BundlePullbackFundamental.lean#L146-L184)
+(Apache 2.0).
 
 ## References
 
@@ -88,5 +96,25 @@ instance smooth_totalSpaceScheme_hom (E : FiniteLocallyFreeSheaf X) :
   refine totalSpaceScheme_hom_of_affineSpaceOver @Smooth E fun U _ _ I _ _ ↦ ?_
   rw [affineSpaceOver_hom]
   exact SmoothOfRelativeDimension.smooth (Nat.card I) (𝔸(I; U) ↘ U)
+
+/-- The projection of a vector bundle is geometrically integral, since locally on the base
+it is the projection of an affine space. -/
+instance geometricallyIntegral_totalSpaceScheme_hom (E : FiniteLocallyFreeSheaf X) :
+    GeometricallyIntegral ((totalSpaceScheme X).obj E).hom := by
+  refine totalSpaceScheme_hom_of_affineSpaceOver @GeometricallyIntegral E fun U _ _ I _ _ ↦ ?_
+  exact (inferInstance : GeometricallyIntegral (𝔸(I; U) ↘ U))
+
+/-- The total space of a vector bundle over a reduced scheme is reduced. -/
+instance isReduced_totalSpaceScheme_left [IsReduced X] (E : FiniteLocallyFreeSheaf X) :
+    IsReduced ((totalSpaceScheme X).obj E).left :=
+  (totalSpaceProj E).isReduced_of_smooth
+
+/-- The total space of a vector bundle over an integral scheme is integral. -/
+instance isIntegral_totalSpaceScheme_left [IsIntegral X] (E : FiniteLocallyFreeSheaf X) :
+    IsIntegral ((totalSpaceScheme X).obj E).left := by
+  let p := totalSpaceProj E
+  have : IrreducibleSpace ((totalSpaceScheme X).obj E).left :=
+    GeometricallyIrreducible.irreducibleSpace p p.isOpenMap
+  exact isIntegral_of_irreducibleSpace_of_isReduced _
 
 end TauCeti.AlgebraicGeometry
