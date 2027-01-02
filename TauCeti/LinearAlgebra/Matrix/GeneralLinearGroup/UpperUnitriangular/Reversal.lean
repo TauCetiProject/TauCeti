@@ -55,7 +55,8 @@ conjugacy classes.
 * `TauCeti.UpperUnitriangularGroup.reversal`: the automorphism `τ` of `Uₘ(R)`, with entries
   `TauCeti.UpperUnitriangularGroup.coe_reversal_apply`, so that `τ(g)` is the antitranspose of
   `g⁻¹` (`TauCeti.UpperUnitriangularGroup.coe_reversal_eq_antitranspose`,
-  `TauCeti.UpperUnitriangularGroup.antitranspose_coe`); it is an involution
+  `TauCeti.UpperUnitriangularGroup.antitranspose_coe`) and the conjugate of `(g⁻¹)ᵀ` by `P`
+  (`TauCeti.UpperUnitriangularGroup.coe_reversal_eq_permutationGL_mul_mul_inv`); it is an involution
   (`TauCeti.UpperUnitriangularGroup.reversal_reversal`).
 * `TauCeti.UpperUnitriangularGroup.reversal_transvection`: `τ(e_ij(t)) = e_{rev j, rev i}(-t)`.
 * `TauCeti.UpperUnitriangularGroup.map_reversal_superdiagonalSubgroup`: `τ` maps `U^r` onto
@@ -63,7 +64,8 @@ conjugacy classes.
 * `TauCeti.UpperUnitriangularGroup.adjacentReversal` and
   `TauCeti.UpperUnitriangularGroup.adjacentHom_reversal`: the involution induced on `A`.
 * `TauCeti.UpperUnitriangularGroup.adjacentChar_reversal`: the effect of `τ` on the characters
-  `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)`.
+  `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)`, and `TauCeti.UpperUnitriangularGroup.adjacentChar_one_reversal`: if all
+  `aᵢ` are one, it replaces `ψ` by its inverse.
 * `TauCeti.UpperUnitriangularGroup.stabilizerReversal` and
   `TauCeti.UpperUnitriangularGroup.stabilizerHom_superdiagonalReversal`: the involution induced on
   `B`. Both are negated pullbacks along an involution of the coordinates
@@ -128,6 +130,14 @@ theorem coe_reversal (g : upperUnitriangularGroup (Fin m) R) :
     (reversal R m g : GL (Fin m) R) =
       Fin.revPerm.reindexGL R (inverseTranspose (g : GL (Fin m) R)) :=
   Subgroup.coe_congrOfMapEq_apply _ _ g
+
+/-- The reversal of `g` is the conjugate of the inverse transpose of `g` by the permutation matrix
+of the reversal of the indices. -/
+theorem coe_reversal_eq_permutationGL_mul_mul_inv (g : upperUnitriangularGroup (Fin m) R) :
+    (reversal R m g : GL (Fin m) R) =
+      permutationGL Fin.revPerm * inverseTranspose (g : GL (Fin m) R) *
+        (permutationGL Fin.revPerm)⁻¹ := by
+  rw [coe_reversal, permutationGL_mul_mul_inv]
 
 /-- The `(i, j)` entry of the reversal of `g` is the `(rev j, rev i)` entry of `g⁻¹`. -/
 @[simp]
@@ -339,6 +349,13 @@ theorem adjacentChar_reversal {M : Type*} [Monoid M] (ψ : AddChar R M) (a : Fin
   congr 1
   refine Fintype.sum_equiv Fin.revPerm _ _ fun i ↦ ?_
   simp [Fin.rev_succ, Fin.rev_castSucc]
+
+/-- The character `u ↦ ψ (∑ᵢ uᵢ,ᵢ₊₁)`, evaluated at the reversal of `g`, is the character of the
+inverse of `ψ`, evaluated at `g`. -/
+theorem adjacentChar_one_reversal {M : Type*} [CommMonoid M] (ψ : AddChar R M)
+    (g : upperUnitriangularGroup (Fin (n + 1)) R) :
+    adjacentChar ψ 1 (reversal R (n + 1) g) = adjacentChar ψ⁻¹ 1 g := by
+  rw [adjacentChar_reversal, Pi.one_comp, adjacentChar_apply_inv]
 
 /-- The coordinates of the reversal of `Q ∈ U^2` in the abelianized stabilizer are those of `Q`,
 reversed and negated. -/

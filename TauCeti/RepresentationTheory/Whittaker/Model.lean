@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 public import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.RepresentationTheory.Dual
-import TauCeti.RepresentationTheory.Intertwining.Conj
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
@@ -53,6 +52,8 @@ character `ψ`.
   with its Whittaker model.
 * `Representation.whittakerFunctionalsComap f`: the pullback of functionals along an intertwining
   map `f`.
+* `Representation.whittakerFunctionalsCongr`: the isomorphism `ℓ ↦ ℓ ∘ e` for a linear equivalence
+  `e` that is equivariant up to a self-map of `N` compatible with the characters.
 * `Representation.whittakerFunctionalsMulShiftEquiv`: the functionals for `ψ` and for
   `x ↦ ψ (c x)`, with `c` a central unit, correspond under translation by `diag(cⁿ, …, c, 1)`.
 
@@ -77,6 +78,10 @@ character `ψ`.
   the same `Module.finrank` as the vectors of `ρ` with this property.
 * `Representation.whittakerModel_eq_of_rank_le_one`: if the Whittaker functionals form a space of
   dimension at most one, all nonzero functionals have the same Whittaker model.
+* `Representation.whittakerModel_whittakerFunctionalsComap`: pulling a functional back along a
+  surjective intertwining map does not change the Whittaker model.
+* `Representation.nonempty_equiv_of_whittakerModel_eq`: irreducible representations with the same
+  Whittaker model for nonzero functionals are equivalent.
 * `Representation.whittakerFunctionals_apply_eq_zero`: a Whittaker functional vanishes on the
   vectors fixed by a unitriangular matrix `u` with `ψ_N(u) ≠ 1`.
 * `Representation.whittakerFunctionals_eq_bot_of_forall_apply_eq_self`: for `n ≥ 1` and `ψ ≠ 1`,
@@ -231,6 +236,48 @@ theorem comp_mem_whittakerFunctionals {ρ' : Representation k (GL (Fin (n + 1)) 
     ℓ ∘ₗ f.toLinearMap ∈ ρ'.whittakerFunctionals ψ := by
   rw [← coe_whittakerFunctionalsComap_apply f ⟨ℓ, hℓ⟩]
   exact Subtype.property _
+
+/-- **Transport of Whittaker functionals**: a linear equivalence `e : V' ≃ V` that intertwines the
+action of `u` on `V'` with the action of `τ u` on `V`, for a surjective self-map `τ` of the group of
+upper unitriangular matrices with `ψ_N (τ u) = ψ'_N (u)`, gives the isomorphism `ℓ ↦ ℓ ∘ e` from the
+`ψ`-Whittaker functionals of `V` to the `ψ'`-Whittaker functionals of `V'`. -/
+def whittakerFunctionalsCongr {ρ' : Representation k (GL (Fin (n + 1)) R) V'} {ψ' : AddChar R kˣ}
+    (e : V' ≃ₗ[k] V)
+    {τ : upperUnitriangularGroup (Fin (n + 1)) R → upperUnitriangularGroup (Fin (n + 1)) R}
+    (hτ : Function.Surjective τ)
+    (he : ∀ (u : upperUnitriangularGroup (Fin (n + 1)) R) v, e (ρ' u v) = ρ (τ u) (e v))
+    (hψ : ∀ u, adjacentChar ψ 1 (τ u) = adjacentChar ψ' 1 u) :
+    ρ.whittakerFunctionals ψ ≃ₗ[k] ρ'.whittakerFunctionals ψ' :=
+  (LinearEquiv.ofEq _ _ (by
+    ext ℓ
+    rw [Submodule.mem_comap, whittakerFunctionals_def, whittakerFunctionals_def,
+      mem_charEigenspace_dual_iff, mem_charEigenspace_dual_iff, hτ.forall]
+    simp [e.surjective.forall, he, hψ])).trans (e.dualMap.ofSubmodule' (ρ'.whittakerFunctionals ψ'))
+
+/-- The transport of `ℓ` along `e` is `ℓ ∘ e`. -/
+@[simp]
+theorem coe_whittakerFunctionalsCongr_apply {ρ' : Representation k (GL (Fin (n + 1)) R) V'}
+    {ψ' : AddChar R kˣ} (e : V' ≃ₗ[k] V)
+    {τ : upperUnitriangularGroup (Fin (n + 1)) R → upperUnitriangularGroup (Fin (n + 1)) R}
+    (hτ : Function.Surjective τ)
+    (he : ∀ (u : upperUnitriangularGroup (Fin (n + 1)) R) v, e (ρ' u v) = ρ (τ u) (e v))
+    (hψ : ∀ u, adjacentChar ψ 1 (τ u) = adjacentChar ψ' 1 u) (ℓ : ρ.whittakerFunctionals ψ) :
+    (whittakerFunctionalsCongr e hτ he hψ ℓ : Dual k V') = (ℓ : Dual k V) ∘ₗ e.toLinearMap := by
+  ext v
+  simp [whittakerFunctionalsCongr]
+
+/-- The inverse of the transport along `e` is `ℓ ↦ ℓ ∘ e⁻¹`. -/
+@[simp]
+theorem coe_whittakerFunctionalsCongr_symm_apply {ρ' : Representation k (GL (Fin (n + 1)) R) V'}
+    {ψ' : AddChar R kˣ} (e : V' ≃ₗ[k] V)
+    {τ : upperUnitriangularGroup (Fin (n + 1)) R → upperUnitriangularGroup (Fin (n + 1)) R}
+    (hτ : Function.Surjective τ)
+    (he : ∀ (u : upperUnitriangularGroup (Fin (n + 1)) R) v, e (ρ' u v) = ρ (τ u) (e v))
+    (hψ : ∀ u, adjacentChar ψ 1 (τ u) = adjacentChar ψ' 1 u) (ℓ : ρ'.whittakerFunctionals ψ') :
+    ((whittakerFunctionalsCongr e hτ he hψ).symm ℓ : Dual k V) =
+      (ℓ : Dual k V') ∘ₗ e.symm.toLinearMap := by
+  ext v
+  simp [whittakerFunctionalsCongr]
 
 /-- A Whittaker functional vanishes on every vector fixed by a unitriangular matrix `u` with
 `ψ (∑ᵢ uᵢ,ᵢ₊₁) ≠ 1`. -/
@@ -448,6 +495,16 @@ theorem whittakerModel_eq_bot_iff {ℓ : ρ.whittakerFunctionals ψ} :
     whittakerModel ℓ = ⊥ ↔ ℓ = 0 := by
   rw [whittakerModel_eq_range, ← IntertwiningMap.eq_zero_iff_range_eq_bot, whittakerMap_eq_zero_iff]
 
+/-- Pulling back a Whittaker functional along a surjective intertwining map, for instance along an
+equivalence, does not change the Whittaker model. -/
+theorem whittakerModel_whittakerFunctionalsComap
+    {ρ' : Representation k (GL (Fin (n + 1)) R) V'} (f : IntertwiningMap ρ' ρ)
+    (hf : Function.Surjective f) (ℓ : ρ.whittakerFunctionals ψ) :
+    whittakerModel (whittakerFunctionalsComap f ℓ) = whittakerModel ℓ := by
+  ext W
+  refine mem_whittakerModel_iff.trans (Iff.trans ?_ mem_whittakerModel_iff.symm)
+  simp [hf.exists, f.isIntertwining]
+
 /-- Rescaling the functional can only make the Whittaker model smaller. -/
 theorem whittakerModel_smul_le (c : k) (ℓ : ρ.whittakerFunctionals ψ) :
     whittakerModel (c • ℓ) ≤ whittakerModel ℓ := fun _ hW ↦
@@ -528,23 +585,11 @@ translation**, for a central unit `c`: the isomorphism `ℓ ↦ ℓ ∘ ρ(t)` b
 `t` is the diagonal matrix with entries `cⁿ, …, c, 1`. -/
 noncomputable def whittakerFunctionalsMulShiftEquiv (c : Rˣ) (hc : ∀ x : R, Commute (c : R) x) :
     ρ.whittakerFunctionals ψ ≃ₗ[k] ρ.whittakerFunctionals (ψ.mulShift (c : R)) :=
-  let t (i : Fin (n + 1)) : Rˣ := c ^ (n - i : ℕ)
-  have hN : (MulAut.conj (GeneralLinearGroup.diagonal t)).toMonoidHom.comp
-      (upperUnitriangularGroup (Fin (n + 1)) R).subtype =
-        (upperUnitriangularGroup (Fin (n + 1)) R).subtype.comp (diagGLConj t).toMonoidHom := by
-    ext1 u
-    simp [coe_diagGLConj_apply]
-  -- `ρ t` intertwines the restriction of `ρ` to `N` with its composite with conjugation by `t`.
-  let e₁ := (ρ.compConjEquiv (upperUnitriangularGroup (Fin (n + 1)) R).subtype
-    (GeneralLinearGroup.diagonal t)).trans (.ofEq (by rw [hN, ← MonoidHom.comp_assoc]))
-  let e₂ : Equiv (ofLinearCharacter (adjacentChar (ψ.mulShift (c : R)) 1))
-      ((ofLinearCharacter (adjacentChar ψ 1)).comp (diagGLConj t).toMonoidHom) :=
-    .ofEq (by rw [ofLinearCharacter_comp, adjacentChar_comp_diagGLConj_pow _ _ hc])
-  (whittakerFunctionalsIntertwiningMapEquiv ρ ψ).trans <|
-    (IntertwiningMap.resLinearEquivOfSurjective (diagGLConj t).toMonoidHom
-      (by simpa using (diagGLConj t).surjective)).trans <|
-    (e₁.intertwiningMapCongr e₂).symm.trans <|
-    (whittakerFunctionalsIntertwiningMapEquiv ρ _).symm
+  let t : GL (Fin (n + 1)) R := GeneralLinearGroup.diagonal fun i ↦ c ^ (n - i : ℕ)
+  whittakerFunctionalsCongr (LinearMap.GeneralLinearGroup.generalLinearEquiv k V (ρ.toHomUnits t))
+    (diagGLConj fun i : Fin (n + 1) ↦ c ^ (n - i : ℕ)).surjective
+    (fun u v ↦ by simp [t, coe_diagGLConj_apply, ← mul_apply_eq_comp, ← map_mul])
+    fun u ↦ by simp [← adjacentChar_comp_diagGLConj_pow ψ c hc]
 
 /-- The isomorphism between the functionals for `ψ` and for `x ↦ ψ (c x)` is `ℓ ↦ ℓ ∘ ρ(t)` with
 `t = diag(cⁿ, …, c, 1)`. -/
@@ -553,8 +598,7 @@ theorem coe_whittakerFunctionalsMulShiftEquiv_apply (c : Rˣ) (hc : ∀ x : R, C
     (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
     (whittakerFunctionalsMulShiftEquiv ρ ψ c hc ℓ : Dual k V) v =
       (ℓ : Dual k V) (ρ (GeneralLinearGroup.diagonal fun i : Fin (n + 1) ↦ c ^ (n - i : ℕ)) v) := by
-  -- Rewriting `toMonoidHom` to a coercion would change the types of the equivalences.
-  simp [-MulEquiv.toMonoidHom_eq_coe, whittakerFunctionalsMulShiftEquiv]
+  simp [whittakerFunctionalsMulShiftEquiv]
 
 /-- The inverse of the isomorphism between the functionals for `ψ` and for `x ↦ ψ (c x)` is
 `ℓ ↦ ℓ ∘ ρ(t⁻¹)` with `t = diag(cⁿ, …, c, 1)`. -/
@@ -749,6 +793,16 @@ theorem isIrreducible_whittakerModel [hρ : ρ.IsIrreducible] {ℓ : ρ.whittake
     (hℓ : ℓ ≠ 0) : IsIrreducible (V := (whittakerModel ℓ).toSubmodule)
       (whittakerModel ℓ).toRepresentation :=
   (whittakerModelEquiv ℓ hℓ).isIrreducible hρ
+
+/-- Two irreducible representations with the same Whittaker model, for nonzero functionals, are
+equivalent. -/
+theorem nonempty_equiv_of_whittakerModel_eq [ρ.IsIrreducible] {V' : Type*} [AddCommGroup V']
+    [Module k V'] {ρ' : Representation k (GL (Fin (n + 1)) R) V'} [ρ'.IsIrreducible]
+    {ℓ : ρ.whittakerFunctionals ψ} {ℓ' : ρ'.whittakerFunctionals ψ} (hℓ : ℓ ≠ 0) (hℓ' : ℓ' ≠ 0)
+    (h : whittakerModel ℓ = whittakerModel ℓ') : Nonempty (ρ.Equiv ρ') := by
+  have e := whittakerModelEquiv ℓ hℓ
+  rw [h] at e
+  exact ⟨e.trans (whittakerModelEquiv ℓ' hℓ').symm⟩
 
 /-- Let `ρ` be irreducible and `ℓ ≠ 0`. The functions in the Whittaker model on which a subgroup `H`
 acts through a character `χ` by right translation form a space with the same `Module.finrank` as the

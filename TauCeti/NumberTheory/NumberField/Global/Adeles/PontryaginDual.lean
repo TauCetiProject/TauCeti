@@ -58,6 +58,8 @@ nontrivial continuous character trivial on `K` in place of `ψ`, since such a ch
 * `TauCeti.GlobalNumberFields.isPrimitive_of_forall_algebraMap_eq_one`,
   `TauCeti.GlobalNumberFields.exists_eq_mulShift_of_forall_algebraMap_eq_one`: such a character
   `ψ'` is primitive, and every continuous character of `𝔸` is `ψ' (a ·)`.
+* `TauCeti.GlobalNumberFields.localAddChar_ne_one_of_forall_algebraMap_eq_one`: the local components
+  of such a character at the finite places are nontrivial.
 * `TauCeti.GlobalNumberFields.adeleRing_selfDual`: the self-duality of `𝔸` and `K^⊥ = K` for every
   nontrivial continuous character of `𝔸` trivial on `K`.
 
@@ -328,6 +330,18 @@ theorem isPrimitive_of_forall_algebraMap_eq_one {ψ : AddChar 𝔸[K] Circle} (h
   rw [mulShift_mulShift]
   refine isPrimitive_adeleAddChar fun h ↦ hc ?_
   exact (((isUnit_iff_ne_zero.2 ha).map (algebraMap K 𝔸[K])).mul_right_eq_zero).1 h
+
+/-- **The local components of a nontrivial continuous character of `𝔸` trivial on `K` are
+nontrivial**, at every finite place `v`. -/
+theorem localAddChar_ne_one_of_forall_algebraMap_eq_one {ψ : AddChar 𝔸[K] Circle}
+    (hψ : Continuous ψ) (h1 : ψ ≠ 1) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    (v : HeightOneSpectrum (𝓞 K)) :
+    localAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _)) v ≠ 1 := by
+  obtain ⟨a, ha, rfl⟩ := exists_ne_zero_eq_adeleAddChar_mulShift_algebraMap hψ h1 hK
+  obtain ⟨x, hx⟩ := AddChar.ne_one_iff.1 (adicCompletionAddChar_ne_one (K := K) (v := v))
+  refine AddChar.ne_one_iff.2 ⟨algebraMap K (FiniteAdeleRing (𝓞 K) K) a⁻¹ v * x, ?_⟩
+  rw [localAddChar_apply, mul_single, AddChar.compAddMonoidHom_apply, AddMonoidHom.inr_apply]
+  simpa [adeleAddChar_apply, ← mul_assoc, ← map_mul, ha, ← adicCompletionAddChar_apply] using hx
 
 /-- **Every continuous character of `𝔸` is `ψ' (a ·)`** for a nontrivial continuous character `ψ'`
 trivial on `K` in place of the standard character. -/
