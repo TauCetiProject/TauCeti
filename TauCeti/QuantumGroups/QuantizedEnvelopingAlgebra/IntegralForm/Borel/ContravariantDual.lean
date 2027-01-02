@@ -65,11 +65,11 @@ theorem unop_specializedTranspose_smul_of_mem_toralWeightSpace (hm : m ∈ toral
         obtain _ | n := n
         · simp
         · have h := specializedNegativeBorelCharacter_dividedF D μ R i n.succ_ne_zero
-          rw [specializedNegativeBorelCharacter_apply] at h
+          rw [specializedNegativeBorelCharacter_apply, coe_negativeBorelDividedF] at h
           rw [specializedTranspose_specializedDividedF, unop_op, h, zero_smul]
           exact hE i n
       · have h := specializedNegativeBorelCharacter_toral D μ R a
-        rw [specializedNegativeBorelCharacter_apply] at h
+        rw [specializedNegativeBorelCharacter_apply, coe_negativeBorelToral] at h
         rw [specializedTranspose_specializedToral, unop_op, h]
         rcases a with y | ⟨y, c, n⟩ | ⟨i, n⟩
         · simpa using (mem_toralWeightSpace.1 hm).1 y

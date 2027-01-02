@@ -60,7 +60,7 @@ variable {ι X Y T : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup T] [
 variable (R M) in
 /-- Let `f` be a homomorphism from the weight lattice that vanishes on the simple roots. The sum of
 the weight spaces `M_μ` with `f μ = t` is a `U_R`-submodule of `M`. -/
-def toralDegreeSubmodule (f : X →+ T) (hf : ∀ i, f (D.root i) = 0) (t : T) :
+noncomputable def toralDegreeSubmodule (f : X →+ T) (hf : ∀ i, f (D.root i) = 0) (t : T) :
     Submodule (IntegralFormBaseChange D R) M where
   toAddSubmonoid := (coarsenGrading (toralWeightSpace D R M) f t).toAddSubmonoid
   smul_mem' u m hm := by

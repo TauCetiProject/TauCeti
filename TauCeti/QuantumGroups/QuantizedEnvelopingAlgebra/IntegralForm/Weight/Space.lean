@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.LinearAlgebra.Submodule.EqOn
+public import TauCeti.Algebra.Module.JointWeightSpace
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SpecializedGrading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Character
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
@@ -43,6 +44,8 @@ This fails for the conditions on the `K_y` alone, which do not depend on `μ` if
   `[K_(d y); c choose n]`, in the parameter `v^d` with `d > 0`, on a vector of weight `μ`.
 * `specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace` (same namespace): the value of
   `[Kᵢ; 0 choose n]` on a vector of weight `μ`.
+* `toralWeightSpace_eq_jointWeightSpace` (same namespace): the weight space in terms of the family
+  of all toral generators.
 
 ## References
 
@@ -68,39 +71,32 @@ local notation "U" =>
 variable (D R M) in
 /-- The vectors of weight `μ` of a `U_R`-module: every `K_y` acts by `v^⟨μ, y⟩` and every
 `[K_y; c choose n]` by `[⟨μ, y⟩ + c choose n]`. -/
-def toralWeightSpace (μ : X) : Submodule R M where
-  carrier := {m | (∀ y, specializedK D R y • m =
-      algebraMap ℤ[T;T⁻¹] R (T (D.pairing μ y)) • m) ∧
-    ∀ (y : Y) (c : ℤ) (n : ℕ), specializedToralBinomial D R y c n • m =
-      algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) n) • m}
-  zero_mem' := ⟨fun _ => by rw [smul_zero, smul_zero], fun _ _ _ => by rw [smul_zero, smul_zero]⟩
-  add_mem' hm hm' := ⟨fun y => by rw [smul_add, hm.1, hm'.1, smul_add],
-    fun y c n => by rw [smul_add, hm.2, hm'.2, smul_add]⟩
-  smul_mem' a m hm := ⟨fun y => by rw [smul_algebra_smul_comm, hm.1, smul_comm],
-    fun y c n => by rw [smul_algebra_smul_comm, hm.2, smul_comm]⟩
+noncomputable def toralWeightSpace (μ : X) : Submodule R M :=
+  jointWeightSpace
+    (Sum.elim (specializedK D R) fun p : Y × ℤ × ℕ => specializedToralBinomial D R p.1 p.2.1 p.2.2)
+    (Sum.elim (fun y => algebraMap ℤ[T;T⁻¹] R (T (D.pairing μ y))) fun p : Y × ℤ × ℕ =>
+      algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ p.1 + p.2.1) p.2.2)) M
 
 theorem mem_toralWeightSpace {μ : X} {m : M} : m ∈ toralWeightSpace D R M μ ↔
     (∀ y, specializedK D R y • m = algebraMap ℤ[T;T⁻¹] R (T (D.pairing μ y)) • m) ∧
       ∀ (y : Y) (c : ℤ) (n : ℕ), specializedToralBinomial D R y c n • m =
-        algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) n) • m :=
-  Iff.rfl
+        algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) n) • m := by
+  simp only [toralWeightSpace, mem_jointWeightSpace, Sum.forall, Sum.elim_inl, Sum.elim_inr,
+    Prod.forall]
 
 /-- A `U_R`-linear map preserves weights. -/
 theorem _root_.LinearMap.map_mem_toralWeightSpace {M' : Type*} [AddCommGroup M'] [Module R M']
     [Module (IntegralFormBaseChange D R) M'] [IsScalarTower R (IntegralFormBaseChange D R) M']
     (g : M →ₗ[IntegralFormBaseChange D R] M') {μ : X} {m : M} (hm : m ∈ toralWeightSpace D R M μ) :
     g m ∈ toralWeightSpace D R M' μ :=
-  ⟨fun y => by rw [← map_smul, hm.1, LinearMap.map_smul_of_tower],
-    fun y c n => by rw [← map_smul, hm.2, LinearMap.map_smul_of_tower]⟩
+  g.map_mem_jointWeightSpace hm
 
 /-- An injective `U_R`-linear map preserves and reflects weights. -/
 theorem _root_.LinearMap.map_mem_toralWeightSpace_iff {M' : Type*} [AddCommGroup M'] [Module R M']
     [Module (IntegralFormBaseChange D R) M'] [IsScalarTower R (IntegralFormBaseChange D R) M']
     (g : M →ₗ[IntegralFormBaseChange D R] M') (hg : Function.Injective g) {μ : X} {m : M} :
     g m ∈ toralWeightSpace D R M' μ ↔ m ∈ toralWeightSpace D R M μ :=
-  ⟨fun hm => ⟨fun y => hg (by rw [map_smul, hm.1, LinearMap.map_smul_of_tower]),
-    fun y c n => hg (by rw [map_smul, hm.2, LinearMap.map_smul_of_tower])⟩,
-    g.map_mem_toralWeightSpace⟩
+  LinearMap.map_mem_jointWeightSpace_iff hg
 
 /-- An element of a `U_R`-submodule has weight `μ` exactly when it has weight `μ` in the module. -/
 @[simp]
@@ -133,87 +129,6 @@ theorem _root_.LinearMap.eq_zero_of_toralWeightSpace_eq_bot {M' : Type*} [AddCom
   · have hg := g.map_mem_toralWeightSpace hm
     rwa [h' μ hμ, Submodule.mem_bot] at hg
 
-/-- Some toral element fixes the vectors of weight `μ`, annihilates those of weight `ν ≠ μ`, and
-preserves every weight space. -/
-private theorem exists_smul_eq_self_and_smul_eq_zero {μ ν : X} (h : μ ≠ ν) :
-    ∃ u : IntegralFormBaseChange D R, (∀ m ∈ toralWeightSpace D R M μ, u • m = m) ∧
-      (∀ m ∈ toralWeightSpace D R M ν, u • m = 0) ∧
-      ∀ ρ, ∀ m ∈ toralWeightSpace D R M ρ, u • m ∈ toralWeightSpace D R M ρ := by
-  obtain ⟨y, hy⟩ : ∃ y, D.pairing μ y ≠ D.pairing ν y := by
-    by_contra! hc
-    exact h ((LinearMap.IsPerfPair.bijective_left D.pairing).injective (LinearMap.ext hc))
-  -- If `⟨ρ, y⟩ < ⟨σ, y⟩`, then `[K_y; -⟨ρ, y⟩ choose ⟨σ, y⟩ - ⟨ρ, y⟩]` is `0` on weight `ρ` and `1`
-  -- on weight `σ`.
-  have key {ρ σ : X} (hlt : D.pairing ρ y < D.pairing σ y) : ∃ u : IntegralFormBaseChange D R,
-      (∀ m ∈ toralWeightSpace D R M ρ, u • m = 0) ∧ (∀ m ∈ toralWeightSpace D R M σ, u • m = m) ∧
-      ∀ τ, ∀ m ∈ toralWeightSpace D R M τ, u • m ∈ toralWeightSpace D R M τ := by
-    obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hlt.le)
-    have h0 : 0 < n := by omega
-    refine ⟨specializedToralBinomial D R y (-D.pairing ρ y) n, fun m hm => ?_, fun m hm => ?_,
-      fun τ m hm => ?_⟩
-    · rw [hm.2, add_neg_cancel, ← Nat.cast_zero, signedLaurentQuantumBinomial_natCast,
-        laurentQuantumBinomial_eq_zero_of_lt h0, map_zero, zero_smul]
-    · rw [hm.2, ← sub_eq_add_neg, hn, signedLaurentQuantumBinomial_natCast,
-        laurentQuantumBinomial_self, map_one, one_smul]
-    · rw [hm.2]
-      exact Submodule.smul_mem _ _ hm
-  rcases hy.lt_or_gt with hlt | hlt
-  · obtain ⟨u, h0, h1, hu⟩ := key hlt
-    refine ⟨1 - u, fun m hm => ?_, fun m hm => ?_, fun ρ m hm => ?_⟩
-    · rw [sub_smul, one_smul, h0 m hm, sub_zero]
-    · rw [sub_smul, one_smul, h1 m hm, sub_self]
-    · rw [sub_smul, one_smul]
-      exact sub_mem hm (hu ρ m hm)
-  · obtain ⟨u, h0, h1, hu⟩ := key hlt
-    exact ⟨u, h1, h0, hu⟩
-
-variable (D R M) in
-/-- **The weight spaces of different weights are independent**, over every commutative
-`ℤ[v, v⁻¹]`-algebra `R` and for every `U_R`-module `M`. -/
-theorem iSupIndep_toralWeightSpace : iSupIndep (toralWeightSpace D R M) := by
-  classical
-  -- For finitely many weights `ν ≠ μ`, a product of the elements above fixes weight `μ` and
-  -- annihilates every `ν`.
-  have key (μ : X) (s : Finset X) (hs : μ ∉ s) : ∃ u : IntegralFormBaseChange D R,
-      (∀ m ∈ toralWeightSpace D R M μ, u • m = m) ∧
-        ∀ ν ∈ s, ∀ m ∈ toralWeightSpace D R M ν, u • m = 0 := by
-    induction s using Finset.induction_on with
-    | empty => exact ⟨1, fun m _ => one_smul _ m, by simp⟩
-    | insert ν s _ ih =>
-      rw [Finset.mem_insert, not_or] at hs
-      obtain ⟨u, h1, h0⟩ := ih hs.2
-      obtain ⟨u', h1', h0', hu'⟩ := exists_smul_eq_self_and_smul_eq_zero (D := D) (R := R)
-        (M := M) hs.1
-      refine ⟨u * u', fun m hm => by rw [mul_smul, h1' m hm, h1 m hm], fun ρ hρ m hm => ?_⟩
-      rw [mul_smul]
-      rcases Finset.mem_insert.1 hρ with rfl | hρ
-      · rw [h0' m hm, smul_zero]
-      · exact h0 ρ hρ _ (hu' ρ m hm)
-  refine iSupIndep_def.2 fun μ => Submodule.disjoint_def.2 fun x hx hx' => ?_
-  obtain ⟨g, hg, rfl⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ _).1 hx'
-  obtain ⟨u, h1, h0⟩ := key μ (g.support.erase μ) (Finset.notMem_erase _ _)
-  rw [← h1 _ hx, Finsupp.sum, Finset.smul_sum]
-  refine Finset.sum_eq_zero fun ν hν => ?_
-  have hne : ν ≠ μ := by
-    rintro rfl
-    simpa [Finsupp.mem_support_iff.1 hν] using hg ν
-  exact h0 ν (Finset.mem_erase.2 ⟨hne, hν⟩) _ (by simpa [hne] using hg ν)
-
-/-- If `M` is the sum of its weight spaces, then a surjective `U_R`-linear map `g : M → M'` maps the
-vectors of weight `μ` onto the vectors of weight `μ`: `g(M_μ) = M'_μ`. -/
-theorem _root_.LinearMap.map_toralWeightSpace_of_surjective {M' : Type*} [AddCommGroup M']
-    [Module R M'] [Module (IntegralFormBaseChange D R) M']
-    [IsScalarTower R (IntegralFormBaseChange D R) M'] (h : ⨆ μ, toralWeightSpace D R M μ = ⊤)
-    (g : M →ₗ[IntegralFormBaseChange D R] M') (hg : Function.Surjective g) (μ : X) :
-    (toralWeightSpace D R M μ).map (g.restrictScalars R) = toralWeightSpace D R M' μ := by
-  have hle : (fun ν => (toralWeightSpace D R M ν).map (g.restrictScalars R)) ≤
-      toralWeightSpace D R M' :=
-    fun _ => Submodule.map_le_iff_le_comap.mpr fun _ hm => g.map_mem_toralWeightSpace hm
-  have htop : ⨆ ν, (toralWeightSpace D R M ν).map (g.restrictScalars R) = ⊤ := by
-    rw [← Submodule.map_iSup, h, Submodule.map_top, LinearMap.range_eq_top]
-    exact hg
-  exact congrFun (((iSupIndep_toralWeightSpace D R M').le_iff_eq_of_iSup_eq_top htop).mp hle) μ
-
 private theorem one_tmul_smul_smul (a : ℤ[T;T⁻¹]) (x : integralForm D K₀) (m : M) :
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (a • x) : IntegralFormBaseChange D R) • m =
       algebraMap ℤ[T;T⁻¹] R a • ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x : IntegralFormBaseChange D R) • m := by
@@ -232,6 +147,7 @@ theorem one_tmul_smul_mem_toralWeightSpace {x : integralForm D K₀} {c : ι →
     (hx : (x : U) ∈ gradedPiece D v c) {μ : X} {m : M} (hm : m ∈ toralWeightSpace D R M μ) :
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x : IntegralFormBaseChange D R) • m ∈
       toralWeightSpace D R M (μ + Finsupp.linearCombination ℤ D.root c) := by
+  rw [mem_toralWeightSpace] at hm ⊢
   refine ⟨fun y => ?_, fun y b n => ?_⟩
   · have h : (⟨_, k_mem_integralForm y⟩ : integralForm D K₀) * x =
         (T (D.pairing (Finsupp.linearCombination ℤ D.root c) y) : ℤ[T;T⁻¹]) •
@@ -281,6 +197,7 @@ theorem one_tmul_smul_of_mem_toralWeightSpace {μ : X} {m : M} (hm : m ∈ toral
     (x : integralToralSubalgebra K₀ Y) {t : integralForm D K₀} (ht : (t : U) = torusAlgHom D v x) :
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] t : IntegralFormBaseChange D R) • m = algebraMap ℤ[T;T⁻¹] R
       ((D.pairing μ).toAddMonoidHom.integralToralCharacter x) • m := by
+  rw [mem_toralWeightSpace] at hm
   have key : ∀ f ∈ Algebra.adjoin ℤ[T;T⁻¹] (Set.range (fun y : Y => AddMonoidAlgebra.single y
       (1 : K₀)) ∪ Set.range fun p : Y × ℤ × ℕ =>
         groupAlgebraEval K₀ p.1 (toralBinomialPolynomial v p.2.1 p.2.2)),
@@ -344,5 +261,41 @@ theorem specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace {μ : X} {m 
     Units.ext (by simp [genericUnit_val, T_pow])
   rw [← specializedToralBinomialPow_symmetrizer_coroot,
     specializedToralBinomialPow_smul_of_mem_toralWeightSpace hm (D.symmetrizer_pos i), add_zero, h]
+
+variable (D R M) in
+/-- The vectors of weight `μ` are the vectors on which every toral generator acts by its value at
+`μ`. -/
+theorem toralWeightSpace_eq_jointWeightSpace (μ : X) : toralWeightSpace D R M μ =
+    jointWeightSpace (specializedToral D R) (specializedToralValue D R μ) M := by
+  ext m
+  rw [mem_jointWeightSpace]
+  refine ⟨fun hm => ?_, fun hm => mem_toralWeightSpace.2 ⟨fun y => by simpa using hm (.inl y),
+    fun y c n => by simpa using hm (.inr (.inl (y, c, n)))⟩⟩
+  rintro (y | ⟨y, c, n⟩ | ⟨i, n⟩)
+  · simpa using (mem_toralWeightSpace.1 hm).1 y
+  · simpa using (mem_toralWeightSpace.1 hm).2 y c n
+  · simpa using specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace hm i n
+
+variable (D R M) in
+/-- **The weight spaces of different weights are independent**, over every commutative
+`ℤ[v, v⁻¹]`-algebra `R` and for every `U_R`-module `M`. -/
+theorem iSupIndep_toralWeightSpace : iSupIndep (toralWeightSpace D R M) := by
+  rw [funext (toralWeightSpace_eq_jointWeightSpace D R M)]
+  exact iSupIndep_jointWeightSpace _ M (pairwise_exists_isUnit_specializedToralValue_sub D R)
+
+/-- If `M` is the sum of its weight spaces, then a surjective `U_R`-linear map `g : M → M'` maps the
+vectors of weight `μ` onto the vectors of weight `μ`: `g(M_μ) = M'_μ`. -/
+theorem _root_.LinearMap.map_toralWeightSpace_of_surjective {M' : Type*} [AddCommGroup M']
+    [Module R M'] [Module (IntegralFormBaseChange D R) M']
+    [IsScalarTower R (IntegralFormBaseChange D R) M'] (h : ⨆ μ, toralWeightSpace D R M μ = ⊤)
+    (g : M →ₗ[IntegralFormBaseChange D R] M') (hg : Function.Surjective g) (μ : X) :
+    (toralWeightSpace D R M μ).map (g.restrictScalars R) = toralWeightSpace D R M' μ := by
+  have hle : (fun ν => (toralWeightSpace D R M ν).map (g.restrictScalars R)) ≤
+      toralWeightSpace D R M' :=
+    fun _ => Submodule.map_le_iff_le_comap.mpr fun _ hm => g.map_mem_toralWeightSpace hm
+  have htop : ⨆ ν, (toralWeightSpace D R M ν).map (g.restrictScalars R) = ⊤ := by
+    rw [← Submodule.map_iSup, h, Submodule.map_top, LinearMap.range_eq_top]
+    exact hg
+  exact congrFun (((iSupIndep_toralWeightSpace D R M').le_iff_eq_of_iSup_eq_top htop).mp hle) μ
 
 end TauCeti.QuantizedEnvelopingAlgebra
