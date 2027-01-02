@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 public import Mathlib.Topology.Algebra.ValuativeRel.Completion
 public import TauCeti.Topology.Algebra.IsOpenUnits
+import TauCeti.Topology.Algebra.IsUniformGroup.Basic
 
 /-!
 # The inclusion of the valuation ring
@@ -27,7 +28,8 @@ This is the hypothesis under which the points of a scheme over `𝒪[E]` carry t
   image `𝒪[E]`.
 * `TauCeti.isClosedEmbedding_ofId_integer` and `TauCeti.isOpenEmbedding_ofId_integer`: it is a
   closed and open embedding.
-* `TauCeti.completeSpace_integer`: `𝒪[E]` is a complete uniform subspace when `E` is complete.
+* `TauCeti.completeSpace_integer`, `TauCeti.completeSpace_of_completeSpace_integer`, and
+  `TauCeti.completeSpace_iff_completeSpace_integer`: `E` is complete if and only if `𝒪[E]` is.
 * `TauCeti.isOpen_setOf_isUnit_integer` and `TauCeti.instIsOpenUnitsInteger`: over a field, the
   units of `𝒪[E]` are open, and `𝒪[E]` has open units.
 -/
@@ -99,5 +101,21 @@ theorem completeSpace_integer (E : Type*) [CommRing E] [ValuativeRel E] [Uniform
     [IsValuativeTopology E] [CompleteSpace E] :
     CompleteSpace 𝒪[E] :=
   Valuation.isClosed_integer.completeSpace_coe
+
+/-- **A uniform valued ring is complete once its valuation ring is.** Since `𝒪[E]` is an open
+additive subgroup of `E`, completeness passes from `𝒪[E]` to `E`. -/
+theorem completeSpace_of_completeSpace_integer (E : Type*) [Ring E] [ValuativeRel E]
+    [UniformSpace E] [IsUniformAddGroup E] [IsValuativeTopology E] [CompleteSpace 𝒪[E]] :
+    CompleteSpace E :=
+  IsLeftUniformAddGroup.completeSpace_of_isComplete_mem_nhds_zero
+    (completeSpace_coe_iff_isComplete.mp ‹_›)
+    ((Valuation.isOpen_integer (v := valuation E)).mem_nhds (zero_mem _))
+
+/-- A uniform valued ring is complete if and only if its valuation ring is complete. -/
+theorem completeSpace_iff_completeSpace_integer (E : Type*) [Ring E] [ValuativeRel E]
+    [UniformSpace E] [IsUniformAddGroup E] [IsValuativeTopology E] :
+    CompleteSpace E ↔ CompleteSpace 𝒪[E] :=
+  ⟨fun _ ↦ Valuation.isClosed_integer.completeSpace_coe,
+    fun _ ↦ completeSpace_of_completeSpace_integer E⟩
 
 end TauCeti

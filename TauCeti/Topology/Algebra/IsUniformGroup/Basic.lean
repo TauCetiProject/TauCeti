@@ -23,6 +23,9 @@ Families converging uniformly on a set, or uniformly, also admit finite products
 
 A subgroup of a complete group which is a neighbourhood of the identity is complete
 (`Subgroup.completeSpace_of_mem_nhds_one`, additively `AddSubgroup.completeSpace_of_mem_nhds_zero`).
+Conversely, a left-uniform group with a complete neighbourhood of the identity is complete
+(`IsLeftUniformGroup.completeSpace_of_isComplete_mem_nhds_one`, additively
+`IsLeftUniformAddGroup.completeSpace_of_isComplete_mem_nhds_zero`).
 -/
 
 public section
@@ -82,3 +85,41 @@ theorem Subgroup.completeSpace_of_mem_nhds_one {G : Type*} [Group G] [UniformSpa
     [SeparatelyContinuousMul G] [CompleteSpace G] (H : Subgroup G) (hH : (H : Set G) ∈ 𝓝 1) :
     CompleteSpace H :=
   (H.isClosed_of_isOpen (H.isOpen_of_mem_nhds hH)).completeSpace_coe
+
+/-- **A left-uniform group with a complete neighbourhood of the identity is complete.** Every
+Cauchy filter eventually lies in a left translate `x • s` of the complete neighbourhood `s`, and
+left translation is a uniform inducing map. -/
+@[to_additive
+/-- **A left-uniform additive group with a complete neighbourhood of zero is complete.** Every
+Cauchy filter eventually lies in a left translate `x +ᵥ s` of the complete neighbourhood `s`, and
+left translation is a uniform inducing map. -/]
+theorem IsLeftUniformGroup.completeSpace_of_isComplete_mem_nhds_one {G : Type*} [Group G]
+    [UniformSpace G] [IsLeftUniformGroup G] {s : Set G} (hs : IsComplete s)
+    (hsn : s ∈ 𝓝 (1 : G)) : CompleteSpace G where
+  complete {f} hf := by
+    have : f.NeBot := hf.1
+    obtain ⟨x, hx⟩ : ∃ x, ∀ᶠ y in f, x⁻¹ * y ∈ s := by
+      rw [cauchy_iff_le, uniformity_eq_comap_inv_mul_nhds_one, ← tendsto_iff_comap] at hf
+      exact (hf.eventually_mem hsn).curry.exists
+    have hind : IsUniformInducing (fun y : G ↦ x * y) := ⟨by
+      rw [uniformity_eq_comap_inv_mul_nhds_one, Filter.comap_comap]
+      congr 1
+      ext ⟨a, b⟩
+      simp⟩
+    have hxs : IsComplete ((x * ·) '' s) := (isComplete_image_iff hind).mpr hs
+    have hxf : (x * ·) '' s ∈ f := by
+      filter_upwards [hx] with y hy
+      exact ⟨x⁻¹ * y, hy, mul_inv_cancel_left x y⟩
+    obtain ⟨l, -, hl⟩ := hxs f hf (Filter.le_principal_iff.mpr hxf)
+    exact ⟨l, hl⟩
+
+/-- A left-uniform group is complete if and only if a subgroup that is a neighbourhood of the
+identity is complete. -/
+@[to_additive /-- A left-uniform additive group is complete if and only if an additive subgroup
+that is a neighbourhood of zero is complete. -/]
+theorem Subgroup.completeSpace_iff_of_mem_nhds_one {G : Type*} [Group G] [UniformSpace G]
+    [IsLeftUniformGroup G] (H : Subgroup G) (hH : (H : Set G) ∈ 𝓝 1) :
+    CompleteSpace H ↔ CompleteSpace G :=
+  ⟨fun _ ↦ IsLeftUniformGroup.completeSpace_of_isComplete_mem_nhds_one
+      (completeSpace_coe_iff_isComplete.mp ‹_›) hH,
+    fun _ ↦ H.completeSpace_of_mem_nhds_one hH⟩
