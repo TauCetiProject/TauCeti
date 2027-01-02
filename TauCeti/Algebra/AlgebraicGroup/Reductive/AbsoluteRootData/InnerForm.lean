@@ -90,6 +90,7 @@ noncomputable def autAction :
     rw [Subgroup.coe_mul, Equiv.mul_eq_comp, comp_comparison, Aut.mul_asIso, Iso.trans_symm]
 
 /-- The action of an automorphism is the canonical equivalence through its inverse. -/
+@[simp]
 theorem coe_autAction_apply (a : Aut (baseChange (K := AlgebraicClosure k) H.obj)) :
     (D.autAction a : D.rootDatum.Aut) = D.comparison D a.asIso.symm :=
   (rfl)
