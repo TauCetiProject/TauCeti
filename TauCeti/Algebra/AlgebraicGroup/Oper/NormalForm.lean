@@ -15,7 +15,8 @@ import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 Let `G = Spec H` be an affine group scheme over a field `k` of characteristic zero whose cotangent
 space at the identity is finite-dimensional, for instance one of finite type, with a homomorphism
-`T → G` from the split torus of a root datum `P` with a base `b`, and let `D + A` be a connection on the trivial `G`-torsor over a differential algebra `B`, as in
+`T → G` from the split torus of a root datum `P` with a base `b`, and let `D + A` be a connection on
+the trivial `G`-torsor over a differential algebra `B`, as in
 `TauCeti.Algebra.AlgebraicGroup.Oper.Basic`. Write `f = ∑ᵢ fᵢ` for the sum of the chosen negative
 simple root vectors and `T(B) N(B)` for the group `BialgHom.operGaugeGroup` of gauge transformations
 of opers.
