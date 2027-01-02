@@ -21,9 +21,10 @@ allowed. The open initial endpoint excludes any initial atom, while terminal jum
 
 The results are proved for a process `A` with increasing right-continuous paths and the measures
 `TauCeti.stieltjesMeasureOfMono (A · ω)`, on any time order whose closed intervals are compact,
-such as `ℕ`, `ℝ≥0` or `ℝ`. When the time order is dense, paths supplied as native Stieltjes
-functions give Mathlib's `StieltjesFunction.measure`. Monotonicity and right continuity are assumed
-on every path; no unproved repair on a future-measurable null event is used.
+such as `ℕ`, `ℝ≥0` or `ℝ`. Paths supplied as native Stieltjes functions give the measures
+`StieltjesFunction.toMeasure`, which are Mathlib's `StieltjesFunction.measure` when the time
+order is dense (`StieltjesFunction.toMeasure_eq_measure`). Monotonicity and right continuity are
+assumed on every path; no unproved repair on a future-measurable null event is used.
 These positive random measures are the integrators for the increasing parts of finite-variation
 processes.
 
@@ -72,21 +73,21 @@ theorem IsProgressive.adapted_setLIntegral_stieltjesMeasureOfMono {H : R → Ω 
   ext ω
   exact setLIntegral_congr_fun measurableSet_Ioc fun u hu ↦ by simp only [min_eq_left hu.2]
 
-variable [DenselyOrdered R] {f : Ω → StieltjesFunction R}
+variable {f : Ω → StieltjesFunction R}
 
 /-- The past restriction of an adapted Stieltjes measure is measurable in the current sigma
 algebra. The measure has mass `f ω t - f ω a` on `(a,t]` when `a ≤ t`. -/
-theorem Adapted.measurable_restrict_measure_Ioc
+theorem Adapted.measurable_restrict_toMeasure_Ioc
     (hf : Adapted ℱ (fun t ω ↦ f ω t)) (a t : R) :
-    Measurable[ℱ t] (fun ω ↦ (f ω).measure.restrict (Ioc a t)) :=
-  StieltjesFunction.measurable_restrict_measure_Ioc fun _ hu ↦ hf.measurable_le hu.2
+    Measurable[ℱ t] (fun ω ↦ (f ω).toMeasure.restrict (Ioc a t)) :=
+  StieltjesFunction.measurable_restrict_toMeasure_Ioc fun _ hu ↦ hf.measurable_le hu.2
 
 /-- The nonnegative Stieltjes integral of a progressive process against an adapted increasing
 right-continuous process is adapted. Neither a uniform mass bound nor integrability is needed. -/
-theorem IsProgressive.adapted_setLIntegral_measure_stieltjesFunction {H : R → Ω → ℝ≥0∞}
+theorem IsProgressive.adapted_setLIntegral_toMeasure_stieltjesFunction {H : R → Ω → ℝ≥0∞}
     (hH : IsProgressive ℱ H) (hf : Adapted ℱ (fun t ω ↦ f ω t)) (a : R) :
-    Adapted ℱ (fun t ω ↦ ∫⁻ u in Ioc a t, H u ω ∂(f ω).measure) := by
-  simpa only [StieltjesFunction.stieltjesMeasureOfMono_eq, StieltjesFunction.toMeasure_eq_measure]
+    Adapted ℱ (fun t ω ↦ ∫⁻ u in Ioc a t, H u ω ∂(f ω).toMeasure) := by
+  simpa only [StieltjesFunction.stieltjesMeasureOfMono_eq]
     using hH.adapted_setLIntegral_stieltjesMeasureOfMono hf (fun ω ↦ (f ω).mono)
       (fun ω ↦ isRightContinuous_iff_continuousWithinAt_Ici.2 (f ω).right_continuous) a
 

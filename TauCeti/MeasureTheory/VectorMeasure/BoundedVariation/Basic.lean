@@ -21,10 +21,11 @@ continuous part, with the measure whose distribution function it is.
 The comparison uses the existing interval formulas for both constructions and uniqueness of
 vector measures from their values on the intervals `(a, b]` and on a bottom element.
 
-On a dense order, the variation measure of a continuous BV integrator is atomless. Consequently,
-indefinite Stieltjes integrals of L¹ integrands against it are continuous, including the endpoints
-of a finite horizon. On an order with gaps the variation measure of a continuous path may have
-atoms, since the path may have a nonzero increment across a gap.
+The variation of the Stieltjes vector measure of a BV integrator `g` has no atom at a point where
+`g.rightLim` does not jump. Consequently, if `g.rightLim` has no jumps on `(a, b]`, indefinite
+Stieltjes integrals of L¹ integrands against `g` are continuous on the finite horizon `[a, b]`. On
+an order with gaps, not jumping is stronger than continuity: a continuous path may have a nonzero
+increment across a gap, and then the variation measure has an atom there.
 
 The derivative vector measure of a difference is the difference of the derivative vector measures
 (`BoundedVariationOn.vectorMeasure_sub`). The variation on `(a, b]` of the derivative vector measure
@@ -78,38 +79,54 @@ theorem StieltjesFunction.vectorMeasure_eq_toSignedMeasure
 
 namespace BoundedVariationOn
 
-variable {α F : Type*} [LinearOrder α] [DenselyOrdered α] [TopologicalSpace α]
+variable {α F : Type*} [LinearOrder α] [TopologicalSpace α]
   [OrderTopology α] [SecondCountableTopology α] [CompactIccSpace α]
   [MeasurableSpace α] [BorelSpace α] [NormedAddCommGroup F] [CompleteSpace F]
   {g : α → F}
 
-/-- The variation of a BV function's Stieltjes vector measure has no atom at a point where
-that function is continuous. -/
-theorem variation_vectorMeasure_singleton_eq_zero_of_continuousAt
-    (hg : BoundedVariationOn g univ) {t : α} (hcont : ContinuousAt g t) :
-    hg.vectorMeasure.variation {t} = 0 := by
-  rw [hg.variation_vectorMeasure_singleton,
-    hcont.continuousWithinAt.rightLim_eq, hcont.continuousWithinAt.leftLim_eq]
-  simp
+/-- The variation of the Stieltjes vector measure of a BV function `g` has no atom at `t` if
+`g.rightLim` does not jump there: `g.leftLim t = g.rightLim t` when `t` has no predecessor, and
+`g.rightLim s = g.rightLim t` when `s ⋖ t`. At a bottom element, the first condition says that
+`g t = g.rightLim t`. -/
+theorem variation_stieltjesMeasure_singleton_eq_zero (hg : BoundedVariationOn g univ) {t : α}
+    (hleft : (∀ s, ¬ s ⋖ t) → g.leftLim t = g.rightLim t)
+    (hcov : ∀ s, s ⋖ t → g.rightLim s = g.rightLim t) :
+    hg.stieltjesMeasure.variation {t} = 0 := by
+  rw [VectorMeasure.variation_apply_singleton, eNorm_eq_zero]
+  by_cases h : ∃ s, s ⋖ t
+  · obtain ⟨s, hs⟩ := h
+    rw [hg.stieltjesMeasure_singleton_of_covBy hs, hcov s hs, sub_self]
+  · push Not at h
+    rw [hg.stieltjesMeasure_singleton_of_forall_not_covBy h, hleft h, sub_self]
 
-/-- The variation of the Stieltjes vector measure of a continuous BV function has no atoms. -/
-theorem nullSingletonClass_variation_vectorMeasure (hg : BoundedVariationOn g univ)
-    (hcont : Continuous g) : NullSingletonClass hg.vectorMeasure.variation :=
-  ⟨fun _ ↦ hg.variation_vectorMeasure_singleton_eq_zero_of_continuousAt hcont.continuousAt⟩
+/-- The variation of the Stieltjes vector measure of a BV function `g` has no atoms if `g.rightLim`
+has no jumps. -/
+theorem nullSingletonClass_variation_stieltjesMeasure (hg : BoundedVariationOn g univ)
+    (hleft : ∀ t, (∀ s, ¬ s ⋖ t) → g.leftLim t = g.rightLim t)
+    (hcov : ∀ s t, s ⋖ t → g.rightLim s = g.rightLim t) :
+    NullSingletonClass hg.stieltjesMeasure.variation :=
+  ⟨fun t ↦ hg.variation_stieltjesMeasure_singleton_eq_zero (hleft t) fun s ↦ hcov s t⟩
 
-/-- An L¹ Stieltjes integrand against a BV path continuous at every point of `(a,b]` has a
-continuous accumulated integral on the whole closed horizon. Jumps at `a` or outside the horizon
-are allowed. The integrand need only be integrable on `(a,b]`, and need not be continuous or
-bounded. The pairing can in particular be real scalar multiplication. -/
-theorem continuousOn_Icc_primitive_Ioc_vectorMeasure [NormedSpace ℝ F]
+/-- An L¹ Stieltjes integrand against a BV path `g`, such that `g.rightLim` does not jump at the
+points of `(a,b]`, has a continuous accumulated integral on the whole closed horizon. Jumps at `a`
+or outside the horizon are allowed. The integrand need only be integrable on `(a,b]`, and need not
+be continuous or bounded. The pairing can in particular be real scalar multiplication. On an order
+with gaps, the accumulated integral also takes the same value at `s` and `t` when `s ⋖ t` and the
+variation has no atom at `t`, which continuity does not express: see
+`MeasureTheory.VectorMeasure.setIntegral_Ioc_eq_of_covBy`. -/
+theorem continuousOn_Icc_primitive_Ioc_stieltjesMeasure [NormedSpace ℝ F]
     {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (hg : BoundedVariationOn g univ) {a b : α} (hcont : ∀ t ∈ Ioc a b, ContinuousAt g t)
-    {f : α → E} (hf : hg.vectorMeasure.IntegrableOn f (Ioc a b))
+    (hg : BoundedVariationOn g univ) {a b : α}
+    (hleft : ∀ t ∈ Ioc a b, (∀ s, ¬ s ⋖ t) → g.leftLim t = g.rightLim t)
+    (hcov : ∀ t ∈ Ioc a b, ∀ s, s ⋖ t → g.rightLim s = g.rightLim t)
+    {f : α → E} (hf : hg.stieltjesMeasure.IntegrableOn f (Ioc a b))
     (B : E →L[ℝ] F →L[ℝ] G) :
-    ContinuousOn (fun t ↦ ∫ᵛ x in Ioc a t, f x ∂[B; hg.vectorMeasure]) (Icc a b) := by
-  exact hf.continuousOn_Icc_primitive_Ioc fun t ht ↦
-    hg.variation_vectorMeasure_singleton_eq_zero_of_continuousAt (hcont t ht)
+    ContinuousOn (fun t ↦ ∫ᵛ x in Ioc a t, f x ∂[B; hg.stieltjesMeasure]) (Icc a b) :=
+  hf.continuousOn_Icc_primitive_Ioc fun t ht ↦
+    hg.variation_stieltjesMeasure_singleton_eq_zero (hleft t ht) (hcov t ht)
+
+variable [DenselyOrdered α]
 
 /-- The derivative vector measure of a difference of functions of bounded variation is the
 difference of their derivative vector measures. -/

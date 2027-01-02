@@ -156,7 +156,7 @@ theorem vectorMeasureIcc_singleton_of_forall_not_covBy (hf : BoundedVariationOn 
     (leftLim_eq_of_tendsto ((hF.tendsto_leftLim x).congr' heq)).symm
   rw [vectorMeasureIcc_def,
     VectorMeasure.restrict_eq_self _ measurableSet_Ioc (measurableSet_singleton x)
-      (singleton_subset_iff.mpr hx), hF.stieltjesMeasure_singleton_of_forall_not_covBy hbot hx',
+      (singleton_subset_iff.mpr hx), hF.stieltjesMeasure_singleton_of_forall_not_covBy hx',
     (TauCeti.continuousWithinAt_IccExtend_Ici hab (fun _ ↦ hfr)).rightLim_eq, hlim,
     IccExtend_of_mem hab _ ⟨hx.1.le, hx.2⟩]
   rfl

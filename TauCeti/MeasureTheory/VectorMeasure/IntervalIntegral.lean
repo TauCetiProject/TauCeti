@@ -86,4 +86,16 @@ theorem IntegrableOn.continuousOn_Icc_primitive_Ioc {a b : α}
   simp only [mem_inter_iff, mem_Iic, mem_Ioc]
   grind
 
+omit [OrderTopology α] [FirstCountableTopology α] [BorelSpace α] in
+/-- If `s ⋖ t` and the variation has no mass at `t`, then the cumulative integrals over `(a, s]` and
+over `(a, t]` agree: the indefinite integral does not jump at `t`. -/
+theorem setIntegral_Ioc_eq_of_covBy [OrderClosedTopology α] [OpensMeasurableSpace α] {a s t : α}
+    (hst : s ⋖ t) (ht : μ.variation {t} = 0) :
+    ∫ᵛ x in Ioc a s, f x ∂[B; μ] = ∫ᵛ x in Ioc a t, f x ∂[B; μ] := by
+  refine setIntegral_congr_set measurableSet_Ioc measurableSet_Ioc <|
+    (measure_eq_zero_iff_ae_notMem.1 ht).mono fun x hx ↦ ?_
+  rw [mem_singleton_iff] at hx
+  exact and_congr_right fun _ ↦
+    ⟨fun h ↦ h.trans hst.le, fun h ↦ hst.le_of_lt (h.lt_of_ne hx)⟩
+
 end MeasureTheory.VectorMeasure

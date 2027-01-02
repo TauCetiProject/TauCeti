@@ -42,7 +42,7 @@ measure on `(a, b]` is the variation of `f.rightLim` on the closed interval `[a,
 * `BoundedVariationOn.stieltjesMeasure_singleton_of_isBot`,
   `BoundedVariationOn.stieltjesMeasure_singleton_of_covBy`,
   `BoundedVariationOn.stieltjesMeasure_singleton_of_forall_not_covBy`: the mass of a point which is
-  a bottom element, which has a predecessor, or neither.
+  a bottom element, which has a predecessor, or which has none.
 * `BoundedVariationOn.eq_stieltjesMeasure_of_apply_Ioc`: the Stieltjes vector measure is the only
   vector measure with these masses on the intervals `(a, b]` and on a bottom element.
 * `BoundedVariationOn.stieltjesMeasure_add`, `BoundedVariationOn.stieltjesMeasure_neg`,
@@ -216,10 +216,11 @@ theorem stieltjesMeasure_singleton_of_covBy (hf : BoundedVariationOn f univ) (ha
   rw [← hab.Ioc_eq, hf.stieltjesMeasure_Ioc hab.le]
 
 /-- The Stieltjes vector measure of `f` gives mass `f.rightLim a - f.leftLim a` to a point `a` which
-is not a bottom element and has no predecessor. -/
+has no predecessor. At a bottom element, `f.leftLim a` is `f a`. -/
 theorem stieltjesMeasure_singleton_of_forall_not_covBy (hf : BoundedVariationOn f univ)
-    (ha : ¬ IsBot a) (ha' : ∀ b, ¬ b ⋖ a) :
-    hf.stieltjesMeasure {a} = f.rightLim a - f.leftLim a := by
+    (ha' : ∀ b, ¬ b ⋖ a) : hf.stieltjesMeasure {a} = f.rightLim a - f.leftLim a := by
+  by_cases ha : IsBot a
+  · rw [hf.stieltjesMeasure_singleton_of_isBot ha, leftLim_eq_of_isBot ha]
   have : (𝓝[<] a).NeBot := neBot_iff.2 fun h ↦
     (nhdsLT_eq_bot_iff.1 h).elim ha fun ⟨b, hb⟩ ↦ ha' b hb
   refine tendsto_nhds_unique (hf.stieltjesMeasure.tendsto_apply_Ioc_nhdsLT a) ?_
