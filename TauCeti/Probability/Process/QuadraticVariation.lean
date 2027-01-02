@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import TauCeti.Analysis.QuadraticSums.BoundedVariation
 public import TauCeti.Order.Fin.Clamp
+public import TauCeti.Order.LeftStep
+public import TauCeti.Probability.Process.TendstoUcp
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
@@ -35,10 +37,19 @@ The result concerns deterministic partitions and their limits, not construction 
 It requires neither adaptation nor a martingale hypothesis. Path regularity and finite variation
 hold outside a common sample-null set; no moment bound on total variation is assumed.
 
+For processes with values in a seminormed group and a linearly ordered time index, let the sums of
+squared increments along finite sets of times converge uniformly on compacts in probability. The
+limit almost surely starts at zero (`TauCeti.TendstoUcp.ae_apply_bot_of_sum_norm_sub_leftStep_sq`).
+It is almost surely nondecreasing if the finite sets resolve the paths, in the sense that the value
+at every time is the limit of the values at its left steps
+(`TauCeti.TendstoUcp.ae_monotone_of_sum_norm_sub_leftStep_sq`).
+
 ## References
 
 * D. Revuz and M. Yor, *Continuous Martingales and Brownian Motion*, third edition,
   Chapter IV, §1.
+* Rémy Degenne, https://github.com/TauCetiProject/TauCeti/pull/76951, for the monotonicity of limits
+  of sums of squared increments.
 -/
 
 public section
@@ -242,3 +253,44 @@ theorem tendstoInMeasure_quadraticSum_add {mΩ : MeasurableSpace Ω} {P : Measur
   simpa only [Function.comp_apply, sub_add_cancel, zero_add] using he'.add hv
 
 end TauCeti.Probability
+
+namespace TauCeti.TendstoUcp
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [LinearOrder ι] [OrderBot ι]
+  [SeminormedAddCommGroup E] {X : ι → Ω → E}
+  {A : ι → Ω → ℝ} {D : ℕ → Finset ι}
+
+/-- A limit, uniformly on compacts in probability, of the sums of squared increments of a process
+along finite sets of times almost surely starts at zero. Nothing is assumed on the process or on the
+finite sets. -/
+theorem ae_apply_bot_of_sum_norm_sub_leftStep_sq
+    (h : TendstoUcp P (fun n t ω ↦ ∑ d ∈ insert t ((D n).filter (· < t)),
+      ‖X d ω - X ((D n).leftStep d) ω‖ ^ 2) A) : ∀ᵐ ω ∂P, A ⊥ ω = 0 := by
+  have h0 := h.tendstoInMeasure ⊥
+  simp only [Finset.leftStep_bot, not_lt_bot, Finset.filter_false, insert_empty_eq,
+    Finset.sum_singleton, sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+    zero_pow] at h0
+  exact (tendstoInMeasure_ae_unique (tendstoInMeasure_const _) h0).symm
+
+/-- **Limits of sums of squared increments are nondecreasing.** Let the sums of squared increments
+of a process along finite sets of times converge uniformly on compacts in probability. If almost
+surely the values at the left steps at each time `t` converge to the value at `t`, as for finer and
+finer finite sets and continuous paths (`Continuous.tendstoUniformlyOn_comp_leftStep`), then almost
+every path of the limit is nondecreasing. -/
+theorem ae_monotone_of_sum_norm_sub_leftStep_sq [(atTop : Filter ι).IsCountablyGenerated]
+    (h : TendstoUcp P (fun n t ω ↦ ∑ d ∈ insert t ((D n).filter (· < t)),
+      ‖X d ω - X ((D n).leftStep d) ω‖ ^ 2) A)
+    (hX : ∀ᵐ ω ∂P, ∀ t, Tendsto (fun n ↦ X ((D n).leftStep t) ω) atTop (𝓝 (X t ω))) :
+    ∀ᵐ ω ∂P, Monotone (A · ω) := by
+  obtain ⟨φ, hφ, hlim⟩ := h.exists_subseq_ae_tendstoUniformlyOn
+  filter_upwards [hX, hlim] with ω hω hlim s t hst
+  have hA (t : ι) := (hlim t).tendsto_at self_mem_Iic
+  obtain rfl | hst := hst.eq_or_lt
+  · exact le_rfl
+  -- All terms of the sum at `s`, except the last one, are terms of the sum at `t`.
+  have hlast : Tendsto (fun k ↦ ‖X s ω - X ((D (φ k)).leftStep s) ω‖ ^ 2) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using (((hω s).const_sub (X s ω)).norm.pow 2).comp hφ.tendsto_atTop
+  refine le_of_tendsto_of_tendsto' (by simpa using (hA s).sub hlast) (hA t) fun k ↦ ?_
+  exact Finset.sum_le_sum_of_subset_of_nonneg (by grind) fun _ _ _ ↦ sq_nonneg _
+
+end TauCeti.TendstoUcp

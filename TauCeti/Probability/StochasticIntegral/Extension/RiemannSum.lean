@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Order.LeftStep
 public import TauCeti.Probability.StochasticIntegral.Extension.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
+import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.LeftStep
@@ -261,11 +262,9 @@ theorem indist_sum_norm_sub_leftStep_sq [(atTop : Filter ι).IsCountablyGenerate
     (fun t ω ↦ ∑ d ∈ insert t (D.filter (· < t)), ‖X d ω - X (D.leftStep d) ω‖ ^ 2) ≡ᵐ[P]
       fun t ω ↦ ‖X t ω‖ ^ 2 - ‖X ⊥ ω‖ ^ 2 - 2 * I (fun t ↦ X (D.leftStep t)) t ω := by
   filter_upwards [hI.indist_sum_leftStep hX hXS] with ω hω t
-  have h := D.sum_map_sub_leftStep_sub_leftStep (innerSL ℝ).toLinearMap₁₂ (X · ω) (X · ω) t
   rw [hω t]
-  simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, innerSL_apply_apply ℝ,
-    real_inner_self_eq_norm_sq, real_inner_comm (X (D.leftStep _) ω), sub_sub, two_mul,
-    add_assoc] using h
+  simpa only [innerSL_apply_apply ℝ, RCLike.re_to_real] using
+    D.sum_norm_sub_leftStep_sq (𝕜 := ℝ) (X · ω) t
 
 /-- **Sums of squared increments.** Let `X` be an adapted process with values in a real inner
 product space, with paths bounded on every `[⊥, t]` and with left values `X'`. Along finite sets

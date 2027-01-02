@@ -59,6 +59,8 @@ order whose intervals `Ici T` are closed.
   preserved by uniformly continuous maps and by pairing, hence by sums, differences and continuous
   linear maps.
 * `TauCeti.TendstoUcp.stoppedProcess`: convergence in ucp is preserved by stopping at a random time.
+* `TauCeti.tendstoUcp_of_forall_le`: localization. Convergence in ucp follows from the convergence
+  in ucp of processes which agree with the given ones up to random times tending to infinity.
 * `TauCeti.TendstoUcp.exists_subseq_ae_tendstoUniformlyOn`: if the time index is directed and its
   `atTop` filter is countably generated, a sequence converging in ucp has a subsequence which
   converges almost surely, uniformly on every interval `Iic T`.
@@ -294,6 +296,28 @@ theorem TendstoUcp.stoppedProcess {ι : Type*} [LinearOrder ι] [Nonempty ι]
   have h_sup := biSup_eNorm_stoppedProcess (Y n - Z) τ T ω
   simp only [stoppedProcess_sub, Pi.sub_apply] at h_sup
   exact h_sup.trans_le (biSup_mono fun s hs ↦ hs.trans (WithTop.untopA_le (min_le_left _ _)))
+
+/-- **Localization of the convergence uniformly on compacts in probability.** Let `τ m` be random
+times with `P {τ m ≤ T} → 0` for every `T`, for example a localizing sequence for a finite measure
+(`ProbabilityTheory.IsPreLocalizingSequence.tendsto_measure_le`). If for every `m` the processes
+`U m n` converge to `W m`, and almost surely `U m n` and `W m` agree with `Y n` and `Z` up to the
+time `τ m`, for all `m` and `n`, then `Y n` converges to `Z`. -/
+theorem tendstoUcp_of_forall_le {ι : Type*} [LinearOrder ι] [SeminormedAddCommGroup G]
+    {Y : ℕ → ι → Ω → G} {Z : ι → Ω → G} {U : ℕ → ℕ → ι → Ω → G} {W : ℕ → ι → Ω → G}
+    {τ : ℕ → Ω → WithTop ι} (hτ : ∀ T : ι, Tendsto (fun m ↦ P {ω | τ m ω ≤ T}) atTop (𝓝 0))
+    (h : ∀ m, TendstoUcp P (U m) (W m))
+    (hU : ∀ᵐ ω ∂P, ∀ m (t : ι), (t : WithTop ι) ≤ τ m ω → ∀ n, U m n t ω = Y n t ω)
+    (hW : ∀ᵐ ω ∂P, ∀ m (t : ι), (t : WithTop ι) ≤ τ m ω → W m t ω = Z t ω) :
+    TendstoUcp P Y Z := by
+  refine fun T ε hε ↦ ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
+  obtain ⟨m, hm⟩ := (ENNReal.tendsto_nhds_zero.1 (hτ T) _ (ENNReal.half_pos hδ.ne')).exists
+  filter_upwards [ENNReal.tendsto_nhds_zero.1 (h m T ε hε) _ (ENNReal.half_pos hδ.ne')] with n hn
+  refine (measure_mono_ae ?_).trans ((measure_union_le _ _).trans
+    ((add_le_add hm hn).trans_eq (ENNReal.add_halves δ)))
+  filter_upwards [hU, hW] with ω hUω hWω (hω : ε ≤ _)
+  refine (le_or_gt (τ m ω) T).imp id fun hT ↦ hω.trans (iSup₂_mono fun t ht ↦ ?_)
+  have htm : (t : WithTop ι) ≤ τ m ω := (WithTop.coe_le_coe.2 ht).trans hT.le
+  rw [hUω m t htm n, hWω m t htm]
 
 /-! ### Continuous linear maps -/
 

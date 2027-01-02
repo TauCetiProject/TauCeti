@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
+public import TauCeti.Order.LeftStep
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.Int
 import Mathlib.Order.Filter.AtTopBot.Interval
+import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
 
 /-!
 # Orthogonal families from orthogonal vectors
@@ -24,7 +26,9 @@ Splitting off the diagonal, it is `∑ i ∈ s, ‖v i‖²` plus the real parts
 ordered pairs of distinct indices (`TauCeti.norm_sum_sq_eq_sum_norm_sq_add_sum_offDiag`), from
 which the orthogonal case follows. For the successive differences of a sequence `f`, the sum of the
 squared norms is `‖f n‖² - ‖f 0‖²` minus twice the sum of the real parts of
-`⟪f i, f (i + 1) - f i⟫` (`TauCeti.sum_range_norm_sub_sq_eq`).
+`⟪f i, f (i + 1) - f i⟫` (`TauCeti.sum_range_norm_sub_sq_eq`). The same holds for the increments
+of a function along the partition of `[⊥, t]` cut out by a finite set
+(`Finset.sum_norm_sub_leftStep_sq`).
 
 Vectors are pairwise orthogonal exactly when their spans form an `OrthogonalFamily`
 (`orthogonalFamily_span_singleton_iff`); this equivalence also holds in a seminormed inner product
@@ -105,6 +109,20 @@ theorem sum_range_norm_sub_sq_eq (f : ℕ → E) (n : ℕ) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [norm_sub_sq (𝕜 := 𝕜), inner_sub_right, map_sub, inner_self_eq_norm_sq, inner_re_symm]
   ring
+
+/-- **Squared increments along a finite set stopped at `t`.** The sum of the squared norms of the
+increments of `f` along the partition of `[⊥, t]` cut out by `s` is `‖f t‖² - ‖f ⊥‖²` minus twice
+the sum of the real parts of the inner products of the increments with the left values. -/
+theorem _root_.Finset.sum_norm_sub_leftStep_sq {κ : Type*} [LinearOrder κ] [OrderBot κ]
+    (s : Finset κ) (f : κ → E) (t : κ) :
+    ∑ d ∈ insert t (s.filter (· < t)), ‖f d - f (s.leftStep d)‖ ^ 2 =
+      ‖f t‖ ^ 2 - ‖f ⊥‖ ^ 2 - 2 * ∑ d ∈ insert t (s.filter (· < t)),
+        RCLike.re ⟪f (s.leftStep d), f d - f (s.leftStep d)⟫_𝕜 := by
+  let : InnerProductSpace ℝ E := .rclikeToReal 𝕜 E
+  have h := s.sum_map_sub_leftStep_sub_leftStep (innerSL ℝ).toLinearMap₁₂ f f t
+  simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, innerSL_apply_apply ℝ,
+    real_inner_comm (f (s.leftStep _)), real_inner_eq_re_inner 𝕜, inner_self_eq_norm_sq, sub_sub,
+    two_mul, add_assoc] using h
 
 /-- **Pythagoras for pairwise orthogonal vectors.** The squared norm of a finite sum of pairwise
 orthogonal vectors is the sum of their squared norms. Only the vectors indexed by the finite set
