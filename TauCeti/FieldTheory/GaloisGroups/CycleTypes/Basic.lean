@@ -162,7 +162,7 @@ variable {p E} in
 /-- **A cycle through all the roots.** If an automorphism `σ` of an extension of `F` moves some root
 of a nonzero polynomial `p` through `p.natDegree` distinct values before returning to it, then the
 Galois group of `p` contains a permutation of the roots with the single cycle length `p.natDegree`.
-That `p` splits in the extension is part of the conclusion, not a hypothesis. -/
+That `p` splits in the extension follows from the hypotheses and need not be assumed. -/
 theorem singleton_natDegree_mem_cycleTypes (hp : p ≠ 0) {σ : E ≃ₐ[F] E} {x : E}
     (hx : aeval x p = 0) (hσ : Function.minimalPeriod σ x = p.natDegree) :
     {p.natDegree} ∈ Gal.cycleTypes p := by

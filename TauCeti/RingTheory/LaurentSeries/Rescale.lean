@@ -57,8 +57,9 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
   semiring, the series fixed by the generic rescaling `X ↦ (1 + Y) X` are exactly the constants.
 * `TauCeti.LaurentSeries.exists_rescale_sub_eq_iff`: solvability of an additive difference
   equation by divisibility at every Laurent degree.
-* `TauCeti.LaurentSeries.minimalPeriod_rescale`: a series with a nonzero coefficient at an exponent
-  prime to the order of `a` has that order as its minimal period under rescaling by `a`.
+* `TauCeti.LaurentSeries.minimalPeriod_rescale`: when nonzero elements cancel, a series with a
+  nonzero coefficient at an exponent prime to the order of `a` has that order as its minimal period
+  under rescaling by `a`.
 * `TauCeti.LaurentSeries.rescale_single`: rescaling a monomial.
 * `TauCeti.LaurentSeries.orderTop_rescale` and `TauCeti.LaurentSeries.leadingCoeff_rescale`:
   rescaling preserves the order and multiplies the leading coefficient by `a` to the power of the

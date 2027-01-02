@@ -30,7 +30,7 @@ that the algebra is a field or that the polynomial splits.
 * `Polynomial.separable_of_natDegree_le_card_roots`
 * `Polynomial.separable_of_natDegree_le_card_rootSet`
 * `Polynomial.splits_map_of_natDegree_le_card_rootSet`: under the same bound on the root set in a
-  field extension, the polynomial splits there.
+  commutative domain algebra over any commutative ring, the polynomial splits there.
 -/
 
 public section
@@ -71,14 +71,13 @@ theorem separable_of_natDegree_le_card_rootSet {F E : Type*} [Field F] [CommRing
       _ ≤ #(p.map j).roots.toFinset := Finset.card_le_card hsub
   exact (separable_map j).mp (separable_of_natDegree_le_card_roots (map_ne_zero hp) hcard)
 
-/-- A polynomial over a field splits in an extension field that contains at least as many distinct
-roots of it as its degree. -/
-theorem splits_map_of_natDegree_le_card_rootSet {F E : Type*} [Field F] [Field E] [Algebra F E]
-    {p : F[X]} (h : p.natDegree ≤ Fintype.card (p.rootSet E)) :
+/-- A polynomial over a commutative ring splits in a commutative domain algebra that contains at
+least as many distinct roots of it as its degree. -/
+theorem splits_map_of_natDegree_le_card_rootSet {F E : Type*} [CommRing F] [CommRing E] [IsDomain E]
+    [Algebra F E] {p : F[X]} (h : p.natDegree ≤ Fintype.card (p.rootSet E)) :
     (p.map (algebraMap F E)).Splits := by
   classical
-  refine splits_iff_card_roots.2 ((card_roots' _).antisymm ?_)
-  rw [natDegree_map]
+  refine splits_iff_card_roots.2 ((card_roots' _).antisymm (natDegree_map_le.trans ?_))
   calc p.natDegree ≤ Fintype.card (p.rootSet E) := h
     _ = #(p.aroots E).toFinset := by simp [rootSet_def]
     _ ≤ (p.map (algebraMap F E)).roots.card := Multiset.toFinset_card_le _
