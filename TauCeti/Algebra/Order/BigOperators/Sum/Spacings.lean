@@ -14,6 +14,7 @@ public import TauCeti.Order.LeftStep
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Abel
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Finset.Sort
 
 /-!
 # Spacings of a finite set
@@ -38,7 +39,8 @@ In an additive commutative group the increments of any function between the cons
 finite set telescope in the same way. `Finset.sum_sub_leftStep` states this for the points strictly
 before a time `t`, followed by `t` itself: this is the partition of `[⊥, t]` cut out by the set.
 Summation by parts along this partition, for a bilinear map, is
-`Finset.sum_map_sub_leftStep_sub_leftStep`.
+`Finset.sum_map_sub_leftStep_sub_leftStep`. `Finset.exists_strictMonoOn_sum_leftStep_eq_sum_range`
+enumerates the partition as a strictly increasing grid from `⊥` to `t`.
 -/
 
 public section
@@ -166,6 +168,30 @@ theorem sum_insert_filter_leftStep_eq_sum_range_min {ι M : Type*} [LinearOrder 
   rw [s.leftStep_insert_filter_lt]
   obtain rfl | h := mem_insert.1 hd
   exacts [le_rfl, (mem_filter.1 h).2.le]
+
+/-- **The partition of `[⊥, t]` cut out by a finite set, as a grid.** There are points
+`u 0 < u 1 < ⋯ < u n` with `u 0 = ⊥` and `u n = t` such that, for every function `φ` of two points
+with `φ ⊥ ⊥ = 0`, the sum of `φ (s.leftStep d) d` over the points `d` of `s` strictly before `t` and
+`d = t` is the sum of `φ` over the consecutive points `u i` and `u (i + 1)`. -/
+theorem exists_strictMonoOn_sum_leftStep_eq_sum_range {ι M : Type*} [LinearOrder ι] [OrderBot ι]
+    [AddCommMonoid M] (s : Finset ι) (t : ι) :
+    ∃ (n : ℕ) (u : ℕ → ι), StrictMonoOn u (Set.Iic n) ∧ u 0 = ⊥ ∧ u n = t ∧
+      ∀ φ : ι → ι → M, φ ⊥ ⊥ = 0 →
+        ∑ d ∈ insert t (s.filter (· < t)), φ (s.leftStep d) d =
+          ∑ i ∈ range n, φ (u i) (u (i + 1)) := by
+  set D := insert t (s.filter (· < t))
+  have hDt : ∀ d ∈ insert ⊥ D, d ≤ t := by grind
+  obtain ⟨u, -, hu, -, himg, h0, hn⟩ :=
+    (insert ⊥ D).exists_strictMonoOn_Iic_surj (insert_nonempty ⊥ D)
+  refine ⟨_, u, hu, h0.trans (le_bot_iff.1 (min'_le _ _ (mem_insert_self _ _))),
+    hn.trans (le_antisymm (max'_le _ _ _ hDt) (le_max' _ _ (by grind))), fun φ hφ ↦ ?_⟩
+  rw [← D.sum_leftStep_eq_sum_range hu (himg.trans (coe_insert _ _)) hφ]
+  refine sum_congr rfl fun d hd ↦ ?_
+  -- At the points of the partition, the left steps of `s` and of the partition agree.
+  have hdt : d ≤ t := hDt d (mem_insert_of_mem hd)
+  refine congrArg (φ · d) (eq_of_forall_ge_iff fun c ↦ ?_)
+  simp only [leftStep_le_iff]
+  grind
 
 /-- **Telescoping along a finite set stopped at `t`.** The increments of `f` between each point of
 `s` strictly below `t` and its strict predecessor in `insert ⊥ s`, together with the last increment

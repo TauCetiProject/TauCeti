@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import TauCeti.Order.LeftStep
 public import TauCeti.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.MeasureTheory.Function.L2Space
@@ -49,7 +51,10 @@ products. Bounded predictable heights give the transform estimates
 `MeasureTheory.Martingale.integral_sq_sum_mul_sub_le` for real ones. For a Banach-valued martingale
 whose total increment is in `L^q`, with `1 ≤ q`, the transform by heights in `Lᵖ` is in `Lʳ` if
 `1 / p + 1 / q = 1 / r` (`MeasureTheory.Martingale.memLp_sum_bilin_sub`); for bounded heights,
-`r = q`.
+`r = q`. If the heights are bounded by one random variable `g`, which need not be known at the start
+of the intervals, then the second moment of the sum of the `B (v i) (M (t i) - M (s i))` is at most
+`‖B‖²` times the integral of `g²` times the sum of the squared norms of the increments
+(`MeasureTheory.Martingale.integral_norm_sq_sum_bilin_sub_le_integral_sq_mul_sum`).
 
 `MeasureTheory.Martingale.integral_sq_sum_norm_sub_sq_le` bounds the second moment of quadratic
 sums by `10 * C²` times the second moment of the total increment, independently of the grid,
@@ -71,6 +76,11 @@ real martingale along a family of grids have a common bound, then the integrals 
 the quadratic sums with functions which tend to zero in `L²` tend to zero
 (`MeasureTheory.Martingale.tendsto_integral_mul_sum_sq_sub`), as needed for the remainders of Taylor
 expansions.
+
+The integrability and the second-moment bound of quadratic sums are also stated for the partition of
+`[⊥, t]` cut out by a finite set of times
+(`MeasureTheory.Martingale.memLp_sum_norm_sub_leftStep_sq` and
+`MeasureTheory.Martingale.integral_sq_sum_norm_sub_leftStep_sq_le`).
 
 ## References
 
@@ -138,6 +148,47 @@ theorem integral_norm_sq_sum_bilin_sub_of_pairwise_disjoint [NormedSpace ℝ F] 
   rcases hdisj hi hj hij with h | h
   · exact hoff i j hi hj h
   · simpa only [real_inner_comm] using hoff j i hj hi h
+
+/-- **Heights bounded by a random variable.** Let `M` be a Banach-valued martingale, `(s i, t i]`
+chronologically disjoint intervals, and `v i` heights known at time `s i`, all bounded in norm by
+one random variable `g`. The second moment of the sum of the `B (v i) (M (t i) - M (s i))` is at
+most `‖B‖²` times the integral of `g²` times the sum of the squared norms of the increments, if this
+integral is finite. The bound `g` need not be known at the times `s i`. -/
+theorem integral_norm_sq_sum_bilin_sub_le_integral_sq_mul_sum [NormedSpace ℝ F] [CompleteSpace F]
+    {M : ι → Ω → F} (hM : Martingale M ℱ P) (B : E →L[ℝ] F →L[ℝ] G) {v : κ → Ω → E}
+    (hst : ∀ i ∈ I, s i ≤ t i)
+    (hdisj : (I : Set κ).Pairwise fun i j ↦ t i ≤ s j ∨ t j ≤ s i)
+    (hv : ∀ i ∈ I, AEStronglyMeasurable[ℱ (s i)] (v i) P) {g : Ω → ℝ}
+    (hg : ∀ i ∈ I, ∀ᵐ ω ∂P, ‖v i ω‖ ≤ g ω)
+    (hint : Integrable (fun ω ↦ g ω ^ 2 * ∑ i ∈ I, ‖M (t i) ω - M (s i) ω‖ ^ 2) P) :
+    ∫ ω, ‖∑ i ∈ I, B (v i ω) (M (t i) ω - M (s i) ω)‖ ^ 2 ∂P ≤
+      ‖B‖ ^ 2 * ∫ ω, g ω ^ 2 * ∑ i ∈ I, ‖M (t i) ω - M (s i) ω‖ ^ 2 ∂P := by
+  have hle : ∀ᵐ ω ∂P, ∀ i ∈ I, ‖B (v i ω) (M (t i) ω - M (s i) ω)‖ ^ 2 ≤
+      ‖B‖ ^ 2 * (g ω ^ 2 * ‖M (t i) ω - M (s i) ω‖ ^ 2) := by
+    filter_upwards [(Filter.eventually_all_finset I).2 hg] with ω hω i hi
+    rw [← mul_pow, ← mul_pow, ← mul_assoc]
+    refine pow_le_pow_left₀ (norm_nonneg _) ((B.le_opNorm₂ _ _).trans ?_) 2
+    gcongr
+    exact hω i hi
+  have hsum : ∀ᵐ ω ∂P, ∑ i ∈ I, ‖B (v i ω) (M (t i) ω - M (s i) ω)‖ ^ 2 ≤
+      ‖B‖ ^ 2 * (g ω ^ 2 * ∑ i ∈ I, ‖M (t i) ω - M (s i) ω‖ ^ 2) := by
+    filter_upwards [hle] with ω hω
+    simpa only [mul_sum] using sum_le_sum hω
+  have hZ (i : κ) (hi : i ∈ I) :
+      MemLp (fun ω ↦ B (v i ω) (M (t i) ω - M (s i) ω)) 2 P := by
+    have hm : AEStronglyMeasurable (fun ω ↦ B (v i ω) (M (t i) ω - M (s i) ω)) P :=
+      B.continuous₂.comp_aestronglyMeasurable₂ ((hv i hi).mono (ℱ.le _))
+        ((hM.integrable _).sub (hM.integrable _)).aestronglyMeasurable
+    refine (memLp_two_iff_integrable_sq_norm hm).2 <|
+      (hint.const_mul (‖B‖ ^ 2)).mono' (hm.norm.pow 2) ?_
+    filter_upwards [hsum] with ω hω
+    rw [norm_pow, norm_norm]
+    exact (single_le_sum (f := fun i ↦ ‖B (v i ω) (M (t i) ω - M (s i) ω)‖ ^ 2)
+      (fun _ _ ↦ sq_nonneg _) hi).trans hω
+  have hZi (i : κ) (hi : i ∈ I) := (hZ i hi).norm.integrable_sq
+  rw [hM.integral_norm_sq_sum_bilin_sub_of_pairwise_disjoint B hst hdisj hv hZ,
+    ← integral_finsetSum _ hZi, ← integral_const_mul]
+  exact integral_mono_ae (integrable_finsetSum _ hZi) (hint.const_mul _) hsum
 
 /-- On a nondecreasing finite grid, the second moment of the sum of the square-integrable terms
 `B (v i) (M (τ (i + 1)) - M (τ i))`, with heights `v i` known at time `τ i`, is the sum of their
@@ -265,6 +316,19 @@ theorem memLp_sum_norm_sub_sq [NormedSpace ℝ F] [CompleteSpace F] {M : ι → 
   refine memLp_finsetSum _ fun i hi ↦ ?_
   have hΔ := (hM.memLp_sub_of_monotoneOn hτ hq h (mem_range.1 hi)).norm
   simpa only [sq, Pi.mul_def, Pi.sub_apply] using hΔ.mul (r := p) hΔ
+
+/-- If the increment `M t - M ⊥` of a Banach-valued martingale is in `L^q`, where `1 ≤ q` and
+`q = 2 * p`, then the sum of the squared norms of its increments along the partition of `[⊥, t]` cut
+out by a finite set of times is in `Lᵖ`. -/
+theorem memLp_sum_norm_sub_leftStep_sq {ι : Type*} [LinearOrder ι] [OrderBot ι]
+    {ℱ : Filtration ι mΩ} [NormedSpace ℝ F] [CompleteSpace F] {M : ι → Ω → F}
+    (hM : Martingale M ℱ P) (D : Finset ι) {t : ι} {p q : ℝ≥0∞} [ENNReal.HolderTriple q q p]
+    (hq : 1 ≤ q) (h : MemLp (M t - M ⊥) q P) :
+    MemLp (fun ω ↦ ∑ d ∈ insert t (D.filter (· < t)), ‖M d ω - M (D.leftStep d) ω‖ ^ 2) p P := by
+  obtain ⟨n, u, hu, h0, hn, hsum⟩ := D.exists_strictMonoOn_sum_leftStep_eq_sum_range (M := ℝ) t
+  have hω (ω : Ω) := hsum (fun a b ↦ ‖M b ω - M a ω‖ ^ 2) (by simp)
+  simp only [hω]
+  exact hM.memLp_sum_norm_sub_sq hu.monotoneOn hq (by rwa [h0, hn])
 
 /-- Let `p`, `q` and `r` be exponents with `1 / p + 1 / q = 1 / r` and `1 ≤ q`. If the total
 increment of a Banach-valued martingale `M` along a nondecreasing finite grid is in `L^q` and the
@@ -445,6 +509,21 @@ theorem integral_sq_sum_norm_sub_sq_le (hM : Martingale M ℱ P) (hτ : Monotone
     _ = 2 * C ^ 2 * ∫ ω, ‖a n ω‖ ^ 2 ∂P + 8 * ∫ ω, J ω ^ 2 ∂P := by
       rw [integral_add (hni.const_mul _) (hJi.const_mul _), integral_const_mul, integral_const_mul]
     _ ≤ 10 * C ^ 2 * ∫ ω, ‖a n ω‖ ^ 2 ∂P := by linarith
+
+/-- If the increment `M t - M ⊥` of a Hilbert-valued martingale is bounded by `C`, the second moment
+of the sum of the squared norms of its increments along the partition of `[⊥, t]` cut out by a
+finite set of times is at most `10 * C²` times the second moment of `M t - M ⊥`, independently of
+the finite set. -/
+theorem integral_sq_sum_norm_sub_leftStep_sq_le {ι : Type*} [LinearOrder ι] [OrderBot ι]
+    {ℱ : Filtration ι mΩ} {M : ι → Ω → F} (hM : Martingale M ℱ P) (D : Finset ι) {t : ι} {C : ℝ}
+    (hb : ∀ᵐ ω ∂P, ‖M t ω - M ⊥ ω‖ ≤ C) :
+    ∫ ω, (∑ d ∈ insert t (D.filter (· < t)), ‖M d ω - M (D.leftStep d) ω‖ ^ 2) ^ 2 ∂P ≤
+      10 * C ^ 2 * ∫ ω, ‖M t ω - M ⊥ ω‖ ^ 2 ∂P := by
+  obtain ⟨n, u, hu, h0, hn, hsum⟩ := D.exists_strictMonoOn_sum_leftStep_eq_sum_range (M := ℝ) t
+  have hω (ω : Ω) := hsum (fun a b ↦ ‖M b ω - M a ω‖ ^ 2) (by simp)
+  simp only [hω]
+  simpa only [h0, hn] using
+    hM.integral_sq_sum_norm_sub_sq_le hu.monotoneOn (C := C) (by simpa only [h0, hn] using hb)
 
 /-- On a finite measure space, the sum of the squared norms of the increments of a Hilbert-valued
 martingale whose total grid increment is bounded by `C` has second moment at most `10 * C⁴` times
