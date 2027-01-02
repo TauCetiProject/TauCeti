@@ -107,7 +107,8 @@ private theorem traceKerCover_comp_incl_eq_sum (hU : IsOpen (U : Set G)) :
         (show U.map (MulAut.conj x.out⁻¹).toMonoidHom = U from
           Subgroup.Normal.map_conj_eq U _).ge (φ x) - φ x :=
     -- As above, `coindEvalHom U M x` evaluates as evaluation at `x`, by `rfl`. The `show` passes
-    -- from the coercion of `MulAut.conj` to `toMonoidHom`, by `rfl` (`MulEquiv.toMonoidHom_eq_coe`).
+    -- from the coercion of `MulAut.conj` to `toMonoidHom`, also by `rfl`
+    -- (`MulEquiv.toMonoidHom_eq_coe`).
     (map_sub E _ _).trans
       (congrArg₂ (· - ·) ((TopRep.comp_apply (coindEvalHom U M x) (conjCoind U M x.out⁻¹) φ).trans
         (conjCoind_hom_apply U M x.out⁻¹ (φ x))) rfl)
