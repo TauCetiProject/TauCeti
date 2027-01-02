@@ -36,6 +36,10 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
 * `Matrix.kronecker_sum`: `A ⊗ₖ ∑ j ∈ s, B j = ∑ j ∈ s, A ⊗ₖ B j`.
 * `Matrix.map_kronecker`: `(A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f` for multiplicative `f`.
 * `Matrix.kronecker_pow`: `(A ⊗ₖ B) ^ k = (A ^ k) ⊗ₖ (B ^ k)` over a commutative semiring.
+* `Matrix.kroneckerMap_smul_mul_mul`, `Matrix.kroneckerMap_smul_pow`,
+  `IsNilpotent.kroneckerMap_smul`: products and powers of Kronecker products of matrices over an
+  algebra with matrices of scalars are computed factorwise, so such a Kronecker product is nilpotent
+  when the first factor is.
 * `Matrix.mul_kronecker_mul_of_commute`: `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
   noncommutative semiring when the entries of `B` commute with those of `C`.
 * `Matrix.mul_mul_apply_eq_sum_kronecker_transpose`: entrywise expansion of `A * X * B` as a sum
@@ -150,6 +154,41 @@ theorem kronecker_pow {R m n : Type*} [CommSemiring R] [Fintype m] [DecidableEq 
   induction k with
   | zero => simp only [pow_zero, one_kronecker_one]
   | succ k ih => rw [pow_succ, ih, ← mul_kronecker_mul, ← pow_succ, ← pow_succ]
+
+/-- The mixed-product property for the Kronecker products of matrices over an algebra with matrices
+of scalars. -/
+theorem kroneckerMap_smul_mul_mul {R A l m n l' m' n' : Type*} [Semiring R]
+    [NonUnitalNonAssocSemiring A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+    [Fintype m] [Fintype m'] (M : Matrix l m A) (N : Matrix m n A) (P : Matrix l' m' R)
+    (Q : Matrix m' n' R) :
+    kroneckerMap (fun a r ↦ r • a) (M * N) (P * Q) =
+      kroneckerMap (fun a r ↦ r • a) M P * kroneckerMap (fun a r ↦ r • a) N Q := by
+  let f : A →ₗ[ℕ] R →ₗ[ℕ] A := LinearMap.mk₂ ℕ (fun a r ↦ r • a) (fun a b r ↦ smul_add r a b)
+    (fun c a r ↦ smul_comm r c a) (fun a r s ↦ add_smul r s a) (fun c a r ↦ smul_assoc c r a)
+  simpa [f] using
+    kroneckerMapBilinear_mul_mul f (fun a b r s ↦ (smul_mul_smul_comm r a s b).symm) M N P Q
+
+/-- Powers of the Kronecker product of a square matrix over an algebra with a square matrix of
+scalars are computed factorwise. -/
+theorem kroneckerMap_smul_pow {R A m n : Type*} [Semiring R] [Semiring A] [Module R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] [Fintype m] [DecidableEq m] [Fintype n]
+    [DecidableEq n] (M : Matrix m m A) (N : Matrix n n R) (k : ℕ) :
+    kroneckerMap (fun a r ↦ r • a) M N ^ k = kroneckerMap (fun a r ↦ r • a) (M ^ k) (N ^ k) := by
+  induction k with
+  | zero =>
+    simp only [pow_zero]
+    exact (kroneckerMap_one_one (fun (a : A) (r : R) ↦ r • a) smul_zero (zero_smul R)
+      (one_smul R 1)).symm
+  | succ k ih => rw [pow_succ, ih, ← kroneckerMap_smul_mul_mul, ← pow_succ, ← pow_succ]
+
+/-- The Kronecker product of a nilpotent matrix over an algebra with a matrix of scalars is
+nilpotent. -/
+theorem _root_.IsNilpotent.kroneckerMap_smul {R A m n : Type*} [Semiring R] [Semiring A]
+    [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] [Fintype m] [DecidableEq m]
+    [Fintype n] [DecidableEq n] {M : Matrix m m A} (hM : IsNilpotent M) (N : Matrix n n R) :
+    IsNilpotent (kroneckerMap (fun a r ↦ r • a) M N) := by
+  obtain ⟨k, hk⟩ := hM
+  exact ⟨k, by rw [kroneckerMap_smul_pow, hk, kroneckerMap_zero_left _ fun r ↦ smul_zero r]⟩
 
 /-- The mixed-product property `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
 noncommutative semiring, when every entry of `B` commutes with every entry of `C`. Mathlib's

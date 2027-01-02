@@ -43,6 +43,8 @@ group law, injectivity and surjectivity follow from the finite ones.
   `E = ∏_{d = 1}^N (1 - a_d X ^ d)`.
 * `TauCeti.BigWitt.jet_prodOneSubCMulXPow_add`: the Euler product of a sum of big Witt vectors is
   the product of their Euler products modulo `X ^ (N + 1)`.
+* `TauCeti.BigWitt.tprodOneSubCMulXPow_coeff_add`: the infinite Euler product of a sum of big Witt
+  vectors is the product of their Euler products.
 * `TauCeti.BigWitt.truncatedPowerSeriesEquiv`: the group isomorphism
   `(W_{{1, …, N}}(R), +) ≃ (1 + X R[X]/(X ^ (N + 1)))ˣ`.
 * `TauCeti.BigWitt.truncatedPowerSeriesEquiv_teichmuller_inv`: the Teichmüller representative of
@@ -384,7 +386,9 @@ private theorem jet_tprodOneSubCMulXPow_coeff_eq_inv (N : ℕ) (x : BigWittVecto
   rw [jet_tprodOneSubCMulXPow, truncatedPowerSeriesEquiv_apply_inv, ← jet_prodOneSubCMulXPow,
     prodOneSubCMulXPow_coeff_restrict]
 
-private theorem tprodOneSubCMulXPow_coeff_add (x y : BigWittVector ⊤ R) :
+/-- The Euler product `∏_{d ≥ 1} (1 - a_d X ^ d)` of a sum of big Witt vectors is the product of
+their Euler products. -/
+theorem tprodOneSubCMulXPow_coeff_add (x y : BigWittVector ⊤ R) :
     tprodOneSubCMulXPow (x + y).coeff =
       tprodOneSubCMulXPow x.coeff * tprodOneSubCMulXPow y.coeff :=
   eq_of_forall_jet_succ_eq fun n ↦ by

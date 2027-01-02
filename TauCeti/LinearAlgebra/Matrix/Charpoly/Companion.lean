@@ -17,6 +17,10 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.AdjoinRoot
 -- `Matrix.companion`: the companion matrix with a given last column.
 public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
+-- `Polynomial.reflect_sum`: reflection of a polynomial commutes with finite sums.
+import TauCeti.Algebra.Polynomial.Reverse
+-- `Matrix.charpolyRev_eq_reflect`: `det (1 - X M)` is the reflected characteristic polynomial.
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 -- `Matrix.rank_sub_le_one_of_col_eq`: the companion matrices agree outside the last column.
 import TauCeti.LinearAlgebra.Matrix.Rank
 -- `AdjoinRoot.minpoly_root_of_monic`: a monic `p` is the minimal polynomial of its root.
@@ -71,6 +75,9 @@ monodromies `h_∞` and `h_0⁻¹` of a hypergeometric differential equation are
   polynomial of the companion matrix is `p`.
 * `Matrix.charpoly_companion_eq_sub_sum`: the characteristic polynomial of the companion matrix
   with last column `a` is `X ^ n - ∑ᵢ aᵢ X ^ i`.
+* `Matrix.charpolyRev_companion_eq_sub_sum`: its reversed characteristic polynomial is
+  `1 - ∑ᵢ aᵢ X ^ (n - i)`; in particular it is `1 - r X ^ (m + 1)` for the companion matrix of
+  `X ^ (m + 1) - r` (`Matrix.charpolyRev_companion_single`).
 * `Polynomial.det_companion`: its determinant is `(-1) ^ d * p.coeff 0`.
 * `Polynomial.minpoly_companion`: its minimal polynomial is `p`, so a companion matrix is
   non-derogatory.
@@ -248,6 +255,21 @@ theorem _root_.Matrix.charpoly_companion_eq_sub_sum {n : ℕ} (a : Fin n → R) 
     simp [Matrix.companion_apply]
   rw [hp, hc, Matrix.charpoly_reindex,
     Polynomial.charpoly_companion (TauCeti.Polynomial.monic_monicOfCoeff _)]
+
+/-- The reversed characteristic polynomial `det (1 - X M)` of the companion matrix `M` with last
+column `a` is `1 - ∑ᵢ aᵢ X ^ (n - i)`. -/
+theorem _root_.Matrix.charpolyRev_companion_eq_sub_sum {n : ℕ} (a : Fin n → R) :
+    (Matrix.companion a).charpolyRev = 1 - ∑ i : Fin n, C (a i) * X ^ (n - i : ℕ) := by
+  rw [Matrix.charpolyRev_eq_reflect, Matrix.charpoly_companion_eq_sub_sum, Fintype.card_fin,
+    reflect_sub, reflect_sum, reflect_monomial, revAt_le le_rfl, Nat.sub_self, pow_zero]
+  simp only [reflect_C_mul_X_pow, revAt_le (Fin.is_le' ..)]
+
+/-- The companion matrix of `X ^ (m + 1) - r` has reversed characteristic polynomial
+`1 - r X ^ (m + 1)`. -/
+@[simp]
+theorem _root_.Matrix.charpolyRev_companion_single (m : ℕ) (r : R) :
+    (Matrix.companion (Pi.single (0 : Fin (m + 1)) r)).charpolyRev = 1 - C r * X ^ (m + 1) := by
+  rw [Matrix.charpolyRev_companion_eq_sub_sum, Finset.sum_eq_single 0] <;> simp +contextual
 
 /-- The determinant of the companion matrix of a monic polynomial `p` of natural degree `d` is
 `(-1) ^ d * p.coeff 0`. -/

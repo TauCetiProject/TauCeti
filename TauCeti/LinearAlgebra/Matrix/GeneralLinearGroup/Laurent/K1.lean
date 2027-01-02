@@ -25,8 +25,8 @@ import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.Matrix.BaseChange
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.AlgebraicK1
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.Linearization
 import TauCeti.LinearAlgebra.TensorProduct.Prod
 
 /-!
@@ -39,8 +39,9 @@ every finite `A`-module admits a finite free resolution, only the single class `
 in addition to the image of `K₁(A)`.
 
 The proof takes an invertible matrix over `A[T;T⁻¹]`, clears denominators, and lowers the degree
-of the resulting polynomial matrix to one by Higman's trick. A matrix of degree one is, up to a
-matrix over `A`, of the form `1 + (T - 1) β`. Its invertibility forces
+of the resulting polynomial matrix to one by Higman's trick
+(`TauCeti.AlgebraicK1.exists_natDegree_le_one_and_mk_eq_mkOfFintype`). A matrix of degree one is,
+up to a matrix over `A`, of the form `1 + (T - 1) β`. Its invertibility forces
 `β ^ N (1 - β) ^ N = 0`, so `Aⁿ` splits into a summand on which `β` is nilpotent and one on
 which `1 - β` is nilpotent. The first contributes a unipotent automorphism, the second the product
 of `T` with a unipotent one; unipotent automorphisms have trivial class, and `T` acting on a
@@ -420,83 +421,19 @@ private theorem mkOfFintype_mem_of_natDegree_le_one
   refine mul_mem (Subgroup.mem_sup_left ⟨mkOfFintype A ι γ, ?_⟩) h
   rw [map_mkOfFintype, RingHom.toMonoidHom_eq_coe, ← GeneralLinearGroup.map_eq_unitsMap]
 
-/-- Higman's trick: a matrix with polynomial entries of degree at most `d + 2` invertible over
-`A[T;T⁻¹]` has the same class as a larger one of degree at most `d + 1`. -/
-private theorem exists_natDegree_le_and_mkOfFintype_eq (d : ℕ) (P : Matrix ι ι (Polynomial A))
-    (U : GL ι (LaurentPolynomial A))
-    (hU : (U : Matrix ι ι (LaurentPolynomial A)) = P.map Polynomial.toLaurent)
-    (hdeg : ∀ i j, (P i j).natDegree ≤ d + 2) :
-    ∃ (P' : Matrix (ι ⊕ ι) (ι ⊕ ι) (Polynomial A)) (U' : GL (ι ⊕ ι) (LaurentPolynomial A)),
-      (U' : Matrix (ι ⊕ ι) (ι ⊕ ι) (LaurentPolynomial A)) = P'.map Polynomial.toLaurent ∧
-        (∀ i j, (P' i j).natDegree ≤ d + 1) ∧ mkOfFintype _ (ι ⊕ ι) U' = mkOfFintype _ ι U := by
-  let G : Matrix ι ι (Polynomial A) :=
-    P.map fun p => Polynomial.C (p.coeff (d + 2)) * Polynomial.X ^ (d + 1)
-  let P' : Matrix (ι ⊕ ι) (ι ⊕ ι) (Polynomial A) :=
-    fromBlocks (P - (Polynomial.X : Polynomial A) • G) G (-((Polynomial.X : Polynomial A) • 1)) 1
-  let U' := Matrix.upperBlockGL (G.map Polynomial.toLaurent) *
-    TauCeti.fromBlocksGL (U, 1) *
-    Matrix.lowerBlockGL (-((T 1 : LaurentPolynomial A) • (1 : Matrix ι ι _)))
-  refine ⟨P', U', ?_, ?_, ?_⟩
-  · simp only [U', Units.val_mul, Matrix.coe_upperBlockGL, TauCeti.coe_fromBlocksGL,
-      Matrix.coe_lowerBlockGL, Units.val_one, fromBlocks_multiply, P', fromBlocks_map, hU,
-      Matrix.one_mul, Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add,
-      Matrix.mul_neg, Matrix.mul_smul, ← sub_eq_add_neg]
-    congr 1
-    · refine Matrix.ext fun i j => ?_
-      simp only [Matrix.map_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, map_sub,
-        map_mul, Polynomial.toLaurent_X]
-    · rw [zero_sub]
-      refine Matrix.ext fun i j => ?_
-      simp only [Matrix.map_apply, Matrix.neg_apply, Matrix.smul_apply, smul_eq_mul, map_neg,
-        map_mul, Polynomial.toLaurent_X, Matrix.one_apply, apply_ite Polynomial.toLaurent,
-        map_one, map_zero]
-    · exact (Matrix.map_one _ (map_zero _) (map_one _)).symm
-  · rintro (i | i) (j | j)
-    · simp only [P', G, fromBlocks_apply₁₁, Matrix.sub_apply, Matrix.smul_apply,
-        smul_eq_mul, Matrix.map_apply]
-      rw [show Polynomial.X * (Polynomial.C ((P i j).coeff (d + 2)) * Polynomial.X ^ (d + 1)) =
-        Polynomial.C ((P i j).coeff (d + 2)) * Polynomial.X ^ (d + 2) by ring]
-      refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun k hk => ?_
-      rw [Polynomial.coeff_sub, Polynomial.coeff_C_mul_X_pow]
-      split_ifs with h
-      · rw [h, sub_self]
-      · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (hdeg i j) (by omega)),
-          sub_zero]
-    · exact Polynomial.natDegree_C_mul_X_pow_le _ _
-    · simp only [P', fromBlocks_apply₂₁, Matrix.neg_apply, Matrix.smul_apply, smul_eq_mul]
-      rw [Polynomial.natDegree_neg, Matrix.one_apply]
-      split_ifs
-      · rw [mul_one]
-        exact Polynomial.natDegree_X_le.trans (by omega)
-      · simp
-    · simp only [P', fromBlocks_apply₂₂]
-      rw [Matrix.one_apply]
-      split_ifs <;> simp
-  · simp only [U', map_mul]
-    rw [elementarySubgroup_le_ker_mkOfFintype
-        (Matrix.upperBlockGL_mem_elementarySubgroup _),
-      elementarySubgroup_le_ker_mkOfFintype
-        (Matrix.lowerBlockGL_mem_elementarySubgroup _),
-      mkOfFintype_fromBlocksGL, map_one, one_mul, mul_one, mul_one]
-
 /-- A matrix with polynomial entries invertible over `A[T;T⁻¹]` has class in the subgroup
 generated by the image of `K₁(A)` and the classes of `T` on base changes of finite projectives. -/
-private theorem mkOfFintype_mem_of_natDegree_le
+private theorem mkOfFintype_mem_of_eq_map_toLaurent
     [IsNoetherianRing A]
     (hR : ∀ M : ModuleCat.{u} (LaurentPolynomial A), Module.Finite (LaurentPolynomial A) M →
-      ∃ n, CategoryTheory.HasProjectiveDimensionLE M n) (d : ℕ) :
-    ∀ (ι : Type) [Fintype ι] [DecidableEq ι] (P : Matrix ι ι (Polynomial A))
-      (U : GL ι (LaurentPolynomial A)),
-      (U : Matrix ι ι (LaurentPolynomial A)) = P.map Polynomial.toLaurent →
-        (∀ i j, (P i j).natDegree ≤ d) → mkOfFintype _ ι U ∈ projectiveSubgroup A := by
-  induction d using Nat.strong_induction_on with
-  | _ d ih =>
-    intro ι _ _ P U hU hdeg
-    by_cases hd : d ≤ 1
-    · exact mkOfFintype_mem_of_natDegree_le_one hR P U hU fun i j => (hdeg i j).trans hd
-    obtain ⟨d', rfl⟩ : ∃ d', d = d' + 2 := ⟨d - 2, by omega⟩
-    obtain ⟨P', U', hU', hdeg', h⟩ := exists_natDegree_le_and_mkOfFintype_eq d' P U hU hdeg
-    exact h ▸ ih (d' + 1) (by omega) _ P' U' hU' hdeg'
+      ∃ n, CategoryTheory.HasProjectiveDimensionLE M n) (P : Matrix ι ι (Polynomial A))
+    (U : GL ι (LaurentPolynomial A))
+    (hU : (U : Matrix ι ι (LaurentPolynomial A)) = P.map Polynomial.toLaurent) :
+    mkOfFintype _ ι U ∈ projectiveSubgroup A := by
+  obtain ⟨n, P', U', hU', hP', h⟩ :=
+    exists_natDegree_le_one_and_mk_eq_mkOfFintype Polynomial.toLaurent P U hU
+  rw [← h, ← mkOfFintype_fin]
+  exact mkOfFintype_mem_of_natDegree_le_one hR P' U' hU' hP'
 
 /-- **Bass–Heller–Swan generation for finite projectives**. Assume `A` is Noetherian and
 every finite `A`-module has finite projective dimension.
@@ -529,8 +466,7 @@ theorem range_map_C_sup_closure_laurentProjectiveClasses_eq_top
       rw [← zpow_natCast, genericUnit_zpow_val]
     rw [hP, Units.val_mul, GeneralLinearGroup.coe_scalar, hT, Matrix.scalar_apply,
       ← Matrix.smul_one_eq_diagonal, Matrix.smul_mul, Matrix.one_mul]
-  obtain ⟨B, hB⟩ := Finite.exists_le (fun ij : Fin n × Fin n => (P ij.1 ij.2).natDegree)
-  have h := mkOfFintype_mem_of_natDegree_le hR B (Fin n) P _ hcU fun i j => hB (i, j)
+  have h := mkOfFintype_mem_of_eq_map_toLaurent hR P _ hcU
   have hc : mkOfFintype _ (Fin n) c ∈ projectiveSubgroup A := by
     rw [mkOfFintype_scalar, map_pow, ← pow_mul]
     exact pow_mem ofUnits_genericUnit_mem _

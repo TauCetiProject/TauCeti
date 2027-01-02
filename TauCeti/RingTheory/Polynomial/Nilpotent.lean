@@ -24,6 +24,9 @@ For a ring homomorphism `f : A →+* R[X]`, the elements of `A` whose image has 
 an ideal that becomes nilpotent modulo the preimage of `(X ^ n)`
 (`Polynomial.isNilpotent_map_ker_constantCoeff`).
 
+A polynomial whose constant coefficient is a unit takes unit values at nilpotent elements of a
+possibly noncommutative algebra (`Polynomial.isUnit_aeval_of_isNilpotent`).
+
 For a polynomial `f` and commuting elements `a` and `b` of an algebra with `a - b` nilpotent,
 `f(a) - f(b)` is nilpotent (`Commute.isNilpotent_aeval_sub_of_isNilpotent_sub`). In particular
 `f(s u)` is nilpotent whenever `f(s) = 0` and `u` is unipotent and commutes with `s`
@@ -88,6 +91,15 @@ theorem Commute.isNilpotent_aeval_sub_of_isNilpotent_sub {R A : Type*} [CommSemi
   refine Commute.isNilpotent_mul_left (.add_left ?_ (hc.mul_left (.refl _))) hab
   exact (Algebra.commute_of_mem_adjoin_singleton_of_commute
     (aeval_mem_adjoin_singleton R b) hb.symm).symm
+
+/-- A polynomial with invertible constant coefficient takes invertible values at nilpotent
+elements. -/
+theorem Polynomial.isUnit_aeval_of_isNilpotent {R S : Type*} [CommSemiring R] [Ring S]
+    [Algebra R S] {x : S} (hx : IsNilpotent x) {p : R[X]} (hp : IsUnit (p.coeff 0)) :
+    IsUnit (aeval x p) := by
+  have h := (Commute.zero_right x).isNilpotent_aeval_sub_of_isNilpotent_sub p (by rwa [sub_zero])
+  rw [← coeff_zero_eq_aeval_zero'] at h
+  simpa using h.isUnit_add_left_of_commute (hp.map (algebraMap R S)) (Algebra.commutes _ _).symm
 
 /-- If `s` is a root of a polynomial `f` and `u` is a unipotent element commuting with `s`, then
 `f(s u)` is nilpotent. -/
