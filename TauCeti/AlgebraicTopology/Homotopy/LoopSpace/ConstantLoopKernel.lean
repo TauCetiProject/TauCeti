@@ -282,9 +282,16 @@ theorem reducedSingularHomologyι_doubleLoopSpaceReducedHomologyAddEquiv_apply (
         (TopCat.of (Ω (Ω Q x) (Path.refl x))) (doubleLoopSpaceReducedHomologyAddEquiv x n hQ a) =
       ((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso (ModuleCat.of ℤ ℤ)
         (n + 1)).hom (basedConstContractibleMoorePathsHomologyAddEquiv x n hQ a) := by
-  rw [← reducedSingularHomologySuccIso_hom]
-  exact Iso.inv_hom_id_apply ((reducedSingularHomologySuccIso (ModuleCat.of ℤ ℤ) n).app
-    (TopCat.of (Ω (Ω Q x) (Path.refl x)))) _
+  -- The two factors of `doubleLoopSpaceReducedHomologyAddEquiv` meet in the homology of the
+  -- singular chains, which is singular homology by definition only. So `AddEquiv.trans_apply` does
+  -- not rewrite, and the composite is unfolded by `rfl`.
+  have h : doubleLoopSpaceReducedHomologyAddEquiv x n hQ a =
+      ((reducedSingularHomologySuccIso (ModuleCat.of ℤ ℤ) n).app
+        (TopCat.of (Ω (Ω Q x) (Path.refl x)))).inv
+          (((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso
+            (ModuleCat.of ℤ ℤ) (n + 1)).hom
+              (basedConstContractibleMoorePathsHomologyAddEquiv x n hQ a)) := rfl
+  rw [h, ← reducedSingularHomologySuccIso_hom, ← Iso.app_hom, Iso.inv_hom_id_apply]
 
 end Integral
 

@@ -369,8 +369,8 @@ isomorphism `TauCeti.doubleLoopSpaceReducedHomologyAddEquiv` of the double loop 
 theorem kernelToHomologyZeroIso_hom_kernelToHomologyZeroAddEquiv_apply (n : ℕ)
     (hM : ∀ j ≤ n, Subsingleton (π_ (j + 2) M x₀)) (a : Additive (π_ (n + 3) M x₀)) :
     (S.kernelToHomologyZeroIso (n + 1)).hom (S.kernelToHomologyZeroAddEquiv n hM a) =
-      doubleLoopSpaceReducedHomologyAddEquiv x₀ n hM a :=
-  Iso.inv_hom_id_apply (S.kernelToHomologyZeroIso (n + 1)) _
+      doubleLoopSpaceReducedHomologyAddEquiv x₀ n hM a := by
+  simp [kernelToHomologyZeroAddEquiv]
 
 open scoped Classical in
 /-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea for the DG Morse homology of the free loop

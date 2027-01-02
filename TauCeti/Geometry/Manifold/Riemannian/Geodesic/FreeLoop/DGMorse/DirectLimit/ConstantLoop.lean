@@ -38,8 +38,6 @@ those for its cell system `S.toCellSystem`, which has the same DG Morse homology
 
 In the namespace `TauCeti.Manifold.FreeLoopDGMorseSystem`:
 
-* `kernelToHomologyIsoCellSystem`: the map from a finite approximation to the DG Morse homology of
-  the free loop space has the same kernel for `S` and for its cell system.
 * `kernelToHomologyZeroIso`: `ker i_* ≅ H~_m(Ω²M)`.
 * `kernelToHomologyZeroDegreeZeroLinearEquiv`: in degree zero,
   `ker i_* ≃ₗ[k] ({a : π₂(M, x₀) // a ≠ 1} →₀ k)`.
@@ -51,8 +49,6 @@ In the namespace `TauCeti.Manifold.FreeLoopDGMorseSystem`:
 * `toHomology_zero_app_comp_fibrationHomologyMap`: `i_*` is the map induced by `Ω²M → pt`.
 * `isZero_homologyFunctor_succ_obj_fibrationLocalSystem_const`: `H_*(𝓛₀M; 𝓕)` vanishes in positive
   degrees.
-* `toHomology_app_apply_eq_zero_iff`: a class on a finite approximation vanishes in the direct limit
-  for `S` if and only if it does for its cell system.
 * `exists_ne_zero_toHomology_zero_app_eq_zero_zmod_two`: over `ℤ/2`, the kernel of `i_*` is nonzero
   if `π₂(M)` is nontrivial or squaring is not onto some `π_{ℓ+3}(M)`.
 
@@ -99,46 +95,6 @@ theorem isZero_homologyFunctor_succ_obj_fibrationLocalSystem_const :
     ((S.homologyFunctorIsoCellSystem _).app _)
 
 end Point
-
-/-! ### The kernel of the map from a finite approximation -/
-
-section Kernel
-
-universe uM
-
-variable {γ₀ : MooreFreeLoopSpace M} (S : FreeLoopDGMorseSystem hr k γ₀) (n : ℕ) (p : ℤ)
-  (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k)
-
-open scoped Classical in
-/-- **The kernel of the map from a finite approximation** to the DG Morse homology of the free loop
-space is the same for a DG Morse system and for its cell system, for every DG local system. -/
-def kernelToHomologyIsoCellSystem :
-    kernel ((S.toHomology n p).app 𝓕) ≅ kernel ((S.toCellSystem.toHomology n p).app 𝓕) :=
-  kernel.mapIso _ _ (Iso.refl _) ((S.homologyFunctorIsoCellSystem p).app 𝓕) <| by
-    rw [Iso.app_hom, ← NatTrans.comp_app, toHomology_comp_homologyFunctorIsoCellSystem_hom,
-      Iso.refl_hom, Category.id_comp]
-
-open scoped Classical in
-/-- The identification `kernelToHomologyIsoCellSystem` is that of two submodules of the homology of
-the finite approximation. -/
-@[reassoc (attr := simp)]
-theorem kernelToHomologyIsoCellSystem_hom_ι :
-    (S.kernelToHomologyIsoCellSystem n p 𝓕).hom ≫ kernel.ι _ = kernel.ι _ :=
-  (kernel.lift_ι _ _ _).trans (Category.comp_id _)
-
-variable {n p 𝓕} in
-open scoped Classical in
-/-- A class on a finite approximation vanishes in the DG Morse homology of the free loop space for a
-DG Morse system if and only if it does for its cell system. -/
-theorem toHomology_app_apply_eq_zero_iff
-    {z : ((S.datum n).complexFunctor.obj 𝓕).homology (-p)} :
-    (S.toHomology n p).app 𝓕 z = 0 ↔ (S.toCellSystem.toHomology n p).app 𝓕 z = 0 := by
-  rw [← toHomology_comp_homologyFunctorIsoCellSystem_hom, NatTrans.comp_app,
-    ConcreteCategory.comp_apply]
-  exact (map_eq_zero_iff _
-    ((S.homologyFunctorIsoCellSystem p).app 𝓕).toLinearEquiv.injective).symm
-
-end Kernel
 
 /-! ### The direct map of the constant loops -/
 
@@ -214,10 +170,9 @@ theorem kernelToHomologyZeroDegreeZeroLinearEquiv_symm_single
       (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of (Ω (Ω M x₀) (Path.refl x₀))) γ -
         singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of (Ω (Ω M x₀) (Path.refl x₀)))
           (Path.refl (Path.refl x₀))).hom a := by
-  rw [← S.toCellSystem.kernelToHomologyZeroDegreeZeroLinearEquiv_symm_single γ h a]
-  -- Both sides start from the same class of the kernel for the cell system, on the left carried to
-  -- the kernel for `S` and back.
-  exact congrArg _ (congrArg _ (Iso.inv_hom_id_apply (S.kernelToHomologyIsoCellSystem 0 0 _) _))
+  rw [← S.toCellSystem.kernelToHomologyZeroDegreeZeroLinearEquiv_symm_single γ h a,
+    kernelToHomologyZeroDegreeZeroLinearEquiv]
+  simp [kernelToHomologyZeroIso]
 
 open scoped Classical in
 /-- **The constant loops kill a nonzero class** of DG Morse homology, over `ℤ/2`: if `π₂(M, x₀)` is
@@ -230,7 +185,7 @@ theorem exists_ne_zero_toHomology_zero_app_eq_zero_zmod_two
       ∃ ℓ : ℕ, ¬ Function.Surjective fun a : π_ (ℓ + 3) M x₀ ↦ a ^ 2) :
     ∃ m : ℕ, ∃ z, (S.toHomology 0 m).app (fibrationLocalSystem (ZMod 2)
       (.const Unit (MooreFreeLoopSpace.const x₀)) (.const x₀)) z = 0 ∧ z ≠ 0 := by
-  simpa only [toHomology_app_apply_eq_zero_iff] using
+  simpa only [toHomology_app_apply_eq_zero_iff_toCellSystem] using
     S.toCellSystem.exists_ne_zero_toHomology_zero_app_eq_zero_zmod_two hM
 
 end FreeLoopDGMorseSystem
