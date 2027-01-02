@@ -1,0 +1,117 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.ExternalProduct.KOne
+import TauCeti.Analysis.CStarAlgebra.Cone.Orientation
+import TauCeti.Analysis.CStarAlgebra.MinTensor.ExternalProduct.Bott
+
+/-!
+# Graded commutativity of the external product
+
+The external products `K_i(A) × K_j(B) → K_{i+j}(A ⊗min B)` of operator K-theory are graded
+commutative: the flip `A ⊗min B → B ⊗min A` sends `x × y` to `(-1)^(ij) y × x`. There is a sign only
+when both factors have degree one, and this file proves that case,
+`TauCeti.UnitizationKOne.map_comm_externalProduct`. The cases without a sign are
+`TauCeti.UnitizationKZero.map_comm_externalProduct` and
+`TauCeti.UnitizationKZero.map_comm_externalProductKOne`.
+
+The product `K₁(A) × K₁(B) → K₀(A ⊗min B)` is compared with the product of `K₀(SA)` and `K₀(SB)` by
+the periodicity isomorphism `Φ : K₀(D) ≃ K₀(S²D)`
+(`TauCeti.UnitizationKZero.doubleSuspensionEquiv`) and the index isomorphisms
+`θ : K₁(D) ≃ K₀(SD)` (`TauCeti.UnitizationKOne.suspensionEquiv`): `Φ(x × y) = θ(x) × θ(y)`
+(`TauCeti.UnitizationKOne.doubleSuspensionEquiv_externalProduct`), where the inner suspension
+coordinate comes from `A` and the outer one from `B`. So exchanging `x` and `y` exchanges the two
+suspension coordinates, which acts on `K₀(S²D)` by `-1`
+(`TauCeti.CStarSuspension.unitizationKZero_map_flipStarAlgEquiv`).
+
+Associativity of the product of three classes of degree one is proved in the same way: the two
+bracketings differ by a cyclic permutation of three suspension coordinates, which is a composition
+of two exchanges, so the two signs cancel.
+
+## Main statements
+
+* `TauCeti.UnitizationKOne.map_comm_externalProduct`: the flip sends `x × y` to `-(y × x)` for
+  `x ∈ K₁(A)` and `y ∈ K₁(B)`.
+* `TauCeti.UnitizationKOne.map_assoc_externalProductKOne_externalProduct`: associativity of the
+  external product with three factors of degree one.
+
+## References
+
+* B. Blackadar, *K-Theory for Operator Algebras*, 2nd ed., Cambridge University Press (1998),
+  Section 23.1.
+-/
+
+public section
+
+noncomputable section
+
+open Set
+open scoped TensorProduct
+
+namespace TauCeti
+
+open CStarTensorProduct CStarSuspension ZeroAtInftyContinuousMap
+
+variable {A B C : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
+  [NonUnitalCStarAlgebra C]
+
+namespace UnitizationKOne
+
+/-- **Graded commutativity of the external product in degree one.** The flip
+`A ⊗min B → B ⊗min A` sends the external product `x × y` of `x ∈ K₁(A)` and `y ∈ K₁(B)` to
+`-(y × x)`. -/
+theorem map_comm_externalProduct (x : Additive (UnitizationKOne ℂ A))
+    (y : Additive (UnitizationKOne ℂ B)) :
+    UnitizationKZero.map (commHom (minCStarTensorNorm_comm (A := A) (B := B)))
+        (externalProduct A B x y) = -externalProduct B A y x := by
+  apply (UnitizationKZero.doubleSuspensionEquiv (MinTensorProduct B A)).injective
+  rw [map_neg, UnitizationKZero.doubleSuspensionEquiv_map]
+  -- write both sides as images of `θ(x) × θ(y)`; the sign becomes an exchange of coordinates
+  conv_lhs => rw [doubleSuspensionEquiv_externalProduct]
+  conv_rhs => rw [doubleSuspensionEquiv_externalProduct, ← unitizationKZero_map_flipStarAlgEquiv,
+    ← UnitizationKZero.map_comm_externalProduct]
+  simp only [UnitizationKZero.map_map]
+  congr 2
+  exact starAlgHom_ext fun f g ↦ by ext s t; simp
+
+/-- **Associativity** of the external products `K₁ × K₁ × K₁ → K₁`. -/
+theorem map_assoc_externalProductKOne_externalProduct (x : Additive (UnitizationKOne ℂ A))
+    (y : Additive (UnitizationKOne ℂ B)) (z : Additive (UnitizationKOne ℂ C)) :
+    (map (MinTensorProduct.assoc A B C).toNonUnitalStarAlgHom).toAdditive
+        (UnitizationKZero.externalProductKOne _ C (externalProduct A B x y) z) =
+      externalProductKZero A _ x (externalProduct B C y z) := by
+  have hl := UnitizationKZero.map_externalProduct
+    ((CStarSuspension.map (minTensorLeftEquiv A B).toNonUnitalStarAlgHom).comp
+      (minTensorRightEquiv (CStarSuspension A) B).toNonUnitalStarAlgHom)
+    (.id ℂ (CStarSuspension C))
+    (UnitizationKZero.externalProduct _ _ (suspensionEquiv A x) (suspensionEquiv B y))
+    (suspensionEquiv C z)
+  have hr := UnitizationKZero.map_externalProduct (.id ℂ (CStarSuspension A))
+    ((CStarSuspension.map (minTensorLeftEquiv B C).toNonUnitalStarAlgHom).comp
+      (minTensorRightEquiv (CStarSuspension B) C).toNonUnitalStarAlgHom)
+    (suspensionEquiv A x)
+    (UnitizationKZero.externalProduct _ _ (suspensionEquiv B y) (suspensionEquiv C z))
+  rw [UnitizationKZero.map_id, AddMonoidHom.id_apply] at hl hr
+  apply (suspensionEquiv _).injective
+  apply (UnitizationKZero.doubleSuspensionEquiv _).injective
+  -- write both sides as images of `(θ(x) × θ(y)) × θ(z)`; the two star homomorphisms differ by the
+  -- exchange of the inner two suspension coordinates followed by that of the outer two
+  conv_lhs => rw [suspensionEquiv_map, UnitizationKZero.suspensionEquiv_externalProductKOne,
+    UnitizationKZero.map_map, UnitizationKZero.doubleSuspensionEquiv_map,
+    UnitizationKZero.doubleSuspensionEquiv_externalProduct_left,
+    doubleSuspensionEquiv_externalProduct x y, ← hl, ← neg_neg (UnitizationKZero.map _ _),
+    ← unitizationKZero_map_flipStarAlgEquiv, ← unitizationKZero_map_map_flipStarAlgEquiv]
+  conv_rhs => rw [suspensionEquiv_externalProductKZero, UnitizationKZero.doubleSuspensionEquiv_map,
+    UnitizationKZero.doubleSuspensionEquiv_externalProduct_right,
+    doubleSuspensionEquiv_externalProduct y z, ← hr, ← UnitizationKZero.map_assoc_externalProduct]
+  simp only [UnitizationKZero.map_map]
+  congr 2
+  exact starAlgHom_ext_threefold minCStarTensorNorm_tmul_le fun f g h ↦ by ext r s t; simp
+
+end UnitizationKOne
+
+end TauCeti
