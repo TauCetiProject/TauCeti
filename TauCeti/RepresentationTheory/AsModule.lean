@@ -67,7 +67,9 @@ suffices to exhibit a summand of a finite free `k[G]`-module even when `V` is in
 * `TauCeti.Representation.asModuleLinearEquivOfEquiv`: the converse.
 * `TauCeti.Representation.nonempty_equiv_iff`: the two notions of isomorphism agree.
 * `TauCeti.Representation.isEmpty_equiv_iff`: so do the two notions of non-isomorphism.
-* `Representation.exists_retract_free_of_projective`: if `f` generates the projective
+* `Representation.IntertwiningMap.exists_rightInverse_of_projective`: a surjective intertwiner
+  onto a representation with projective `k[G]`-module has an intertwining section.
+* `Representation.exists_rightInverse_freeLift_of_projective`: if `f` generates the projective
   `k[G]`-module `ρ.asModule`, then `Representation.freeLift ρ f` has an intertwining section.
 * `Representation.prodAsModuleEquiv`: the module of a product of representations is the
   product of their modules.
@@ -422,33 +424,37 @@ theorem isEmpty_equiv_iff :
     IsEmpty (ρ.Equiv σ) ↔ IsEmpty (ρ.asModule ≃ₗ[k[G]] σ.asModule) := by
   simp only [← not_nonempty_iff, nonempty_equiv_iff]
 
+open _root_.Representation _root_.Representation.IntertwiningMap in
+/-- A surjective intertwiner onto `ρ` has an intertwining section if `ρ.asModule` is projective
+over `k[G]`. This is the representation form of `LinearMap.exists_rightInverse_of_surjective`. -/
+theorem _root_.Representation.IntertwiningMap.exists_rightInverse_of_projective
+    [Module.Projective k[G] ρ.asModule] (f : σ.IntertwiningMap ρ) (hf : Function.Surjective f) :
+    ∃ s : ρ.IntertwiningMap σ, Function.RightInverse s f := by
+  let p := equivLinearMapAsModule σ ρ f
+  have hp_apply (x : σ.asModule) : p x = ρ.asModuleEquiv.symm (f (σ.asModuleEquiv x)) := by
+    dsimp only [p]
+    rw [equivLinearMapAsModule_apply, asModuleEquiv_symm_apply, asModuleEquiv_apply]
+  obtain ⟨s, hs⟩ := p.exists_rightInverse_of_surjective
+    (LinearMap.range_eq_top.2 (f.equivLinearMapAsModule_surjective_iff.2 hf))
+  refine ⟨(equivLinearMapAsModule ρ σ).symm s, fun v ↦ ?_⟩
+  simpa only [LinearMap.comp_apply, hp_apply, LinearMap.id_apply, LinearEquiv.apply_symm_apply,
+    equivLinearMapAsModule_symm_apply] using
+    congrArg ρ.asModuleEquiv (LinearMap.congr_fun hs (ρ.asModuleEquiv.symm v))
+
 variable (ρ) in
 /-- **A projective representation is a retract of the free representation on any generating
 family.** If `f : ι → V` generates `ρ.asModule` over `k[G]`, the map `Representation.freeLift ρ f`
 sending the `i`-th free generator to `f i` has an intertwining section. -/
-theorem _root_.Representation.exists_retract_free_of_projective
+theorem _root_.Representation.exists_rightInverse_freeLift_of_projective
     [Module.Projective k[G] ρ.asModule] {ι : Type*} (f : ι → V)
     (hf : Submodule.span k[G] (Set.range (ρ.asModuleEquiv.symm ∘ f)) = ⊤) :
     ∃ s : ρ.IntertwiningMap (_root_.Representation.free k G ι),
       Function.RightInverse s (ρ.freeLift f) := by
-  let F := _root_.Representation.free k G ι
-  let p := _root_.Representation.IntertwiningMap.equivLinearMapAsModule F ρ (ρ.freeLift f)
-  have hp_apply (x : F.asModule) :
-      p x = ρ.asModuleEquiv.symm (ρ.freeLift f (F.asModuleEquiv x)) := by
-    dsimp only [p]
-    rw [_root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply,
-      _root_.Representation.asModuleEquiv_symm_apply, _root_.Representation.asModuleEquiv_apply]
-  have hp : Function.Surjective p := by
-    refine (ρ.freeLift f).equivLinearMapAsModule_surjective_iff.2 <|
-      (ρ.freeLift f).surjective_of_span_eq_top hf fun i ↦
-        ⟨Finsupp.single i (MonoidAlgebra.single 1 1), ?_⟩
-    rw [Function.comp_apply, LinearEquiv.apply_symm_apply,
-      _root_.Representation.freeLift_single_single, one_smul, map_one, one_apply_eq_self]
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property p LinearMap.id hp
-  refine ⟨(_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ F).symm s, fun v ↦ ?_⟩
-  simpa only [LinearMap.comp_apply, hp_apply, LinearMap.id_apply, LinearEquiv.apply_symm_apply,
-    _root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply] using
-    congrArg ρ.asModuleEquiv (LinearMap.congr_fun hs (ρ.asModuleEquiv.symm v))
+  refine (ρ.freeLift f).exists_rightInverse_of_projective <|
+    (ρ.freeLift f).surjective_of_span_eq_top hf fun i ↦
+      ⟨Finsupp.single i (MonoidAlgebra.single 1 1), ?_⟩
+  rw [Function.comp_apply, LinearEquiv.apply_symm_apply,
+    _root_.Representation.freeLift_single_single, one_smul, map_one, one_apply_eq_self]
 
 variable (ρ σ) in
 /-- **The module of a product representation is equivalent to the product of the modules.** -/
