@@ -10,8 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.LipschitzGraph
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.LipschitzGraph
-import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
-import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Finite
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.DiscFamily
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Minimal
 import TauCeti.Topology.MetricSpace.SphereAvoidance
 
@@ -31,7 +30,7 @@ Let `y ∈ Z`, and let `N` be a neighbourhood of `y`.
    directions, one of them centred at `y` and missing `Z` on a small circle
    (`TauCeti.exists_isCenteredDiscFamily_and_countable`). The discs of the family meet `Z` in finite
    sets, when they miss it near their boundary
-   (`TauCeti.PositiveCohomologyAssignment.exists_pos_forall_finite_preimage_comp_mul`).
+   (`TauCeti.PositiveCohomologyAssignment.exists_isCenteredDiscFamily_countable_and_forall_finite`).
 2. Near a disc of the family of minimal charge, centred at a point `y₁ ∈ Z ∩ N`, every disc centred
    on `Z` meets `Z` only at its centre within a fixed radius `R`, and every disc meets `Z`
    (`TauCeti.PositiveCohomologyAssignment.exists_forall_eq_zero_and_eventually_exists_mem`).
@@ -67,47 +66,6 @@ variable {E H Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace PositiveCohomologyAssignment
 
-/-- In the chart at `y`, there is a family of small `J`-holomorphic discs with varying centres and
-directions, which meet `Z` in finite sets when they meet it in compact sets, and one of which passes
-through `y` and meets `Z` countably often. -/
-private theorem exists_isCenteredDiscFamily_forall_finite [MeasurableSpace E] [BorelSpace E]
-    (A : PositiveCohomologyAssignment J Z) (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z) {U : Set Y}
-    (hU : U ∈ 𝓝 y) (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) {N : Set E}
-    (hN : N ∈ 𝓝 (extChartAt I y y)) :
-    ∃ (V : E × E → ℂ → E) (O : Set (E × E)) (ε : ℝ) (ξ : E),
-      IsCenteredDiscFamily (J.inChart y) V O ε ∧ (extChartAt I y y, ξ) ∈ O ∧
-      (∀ q ∈ O, ∀ z ∈ ball (0 : ℂ) ε, V q z ∈ N) ∧
-      {z ∈ ball (0 : ℂ) ε | (extChartAt I y).symm (V (extChartAt I y y, ξ) z) ∈ Z}.Countable ∧
-      ∀ q ∈ O, ∀ R, 0 < R → R < ε → ∀ σ : C(𝔻, Y),
-        (∀ z : 𝔻, σ z = (extChartAt I y).symm (V q (R * z))) → IsCompact (σ ⁻¹' Z) →
-          (σ ⁻¹' Z).Finite := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
-  set φ := extChartAt I y
-  have hφt : φ.target ∈ 𝓝 (φ y) := extChartAt_target_mem_nhds y
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem hφt (extChartAt_preimage_mem_nhds hU))
-  have hZ' : μH[2] (φ.symm ⁻¹' Z ∩ ball (φ y) r) ≠ ⊤ :=
-    ne_top_of_le_ne_top hZ (measure_mono fun x hx ↦ ⟨φ.symm x, ⟨hx.1, (hball hx.2).2⟩,
-      φ.right_inv (hball hx.2).1⟩)
-  obtain ⟨V, O, ε, ξ, hV, hξ, hcount⟩ := exists_isCenteredDiscFamily_and_countable hE
-    ((J.contDiffAt_inChart y (mem_extChartAt_target y)).of_le (by simp))
-    (by filter_upwards [hφt] with x hx using J.inChart_inChart y hx) hr hZ'
-  obtain ⟨r₁, hr₁, κ, hκ, H⟩ := A.exists_pos_forall_finite_preimage_comp_mul hE hZc hU hZ
-  set L := fderiv ℝ (V (φ y, ξ)) 0
-  have hL : L ≠ 0 := hV.fderiv_ne_zero _ hξ
-  have hLJ : L 1 + J.inChart y (φ y) (L Complex.I) = 0 := by
-    have h := hV.cauchyRiemann _ hξ 0 (mem_ball_self hV.pos)
-    rwa [hV.apply_zero _ hξ] at h
-  obtain ⟨O', -, ε', hε', hε'r, hξ', hV', hsub⟩ := hV.exists_forall_mem_and_norm_fderiv_sub_lt
-    hξ (inter_mem hN (ball_mem_nhds _ hr₁)) (κ := min 1 (κ * ‖L‖)) (δ := r₁ / (‖L‖ + 1))
-    (by positivity) (by positivity)
-  refine ⟨V, O', ε', ξ, hV', hξ', fun q hq z hz ↦ (hsub q hq z hz).1.1,
-    hcount.mono fun z hz ↦ And.intro (ball_subset_ball hε' hz.1) hz.2,
-    fun q hq R hR hRε σ hσ hK ↦ ?_⟩
-  exact H (V q) L hL hLJ ε' ((le_div_iff₀ (by positivity)).1 hε'r)
-    (hV'.contDiffOn.comp (f := fun z ↦ (q, z)) (by fun_prop) fun z hz ↦ ⟨hq, hz⟩)
-    (hV'.cauchyRiemann q hq) (fun z hz ↦ ⟨(hsub q hq z hz).1.2, (hsub q hq z hz).2⟩) R hR hRε σ hσ
-    hK
-
 /-- **The support of a positive cohomology assignment is a Lipschitz graph near points close to
 every point.** Let `(Y, J)` be an almost complex four-manifold without boundary, let the closed set
 `Z ⊆ Y` carry a positive cohomology assignment, and let `y ∈ Z` be a point near which `Z` has finite
@@ -128,21 +86,15 @@ theorem exists_mem_exists_lipschitzOnWith_eventually_mem_iff [MeasurableSpace E]
   set φ := extChartAt I y
   set N' : Set E := φ.target ∩ φ.symm ⁻¹' interior N
   obtain ⟨V, O, ε, ξ, hV, hξ, hVN, hcount, hfin⟩ :=
-    A.exists_isCenteredDiscFamily_forall_finite hE.ge hZc hU hZ (N := N') (inter_mem
+    A.exists_isCenteredDiscFamily_countable_and_forall_finite hE.ge hZc hU hZ (N := N') (inter_mem
       (extChartAt_target_mem_nhds y) (extChartAt_preimage_mem_nhds (interior_mem_nhds.2 hN)))
   obtain ⟨R₀, hR₀, hR₀ε, hR₀Z⟩ := hcount.exists_pos_lt_forall_dist_eq_notMem 0 hV.pos
   have hVφ (q) (hq : q ∈ O) (z) (hz : z ∈ ball (0 : ℂ) ε) : V q z ∈ φ.target := (hVN q hq z hz).1
   -- A disc `q₁` of the family of minimal charge.
   obtain ⟨q₁, hq₁, hq₁Z, R, hR, -, hiso, hmeet⟩ := A.exists_forall_eq_zero_and_eventually_exists_mem
     (D := fun q z ↦ φ.symm (V q z)) hZc hV.isOpen
-    ((continuousOn_extChartAt_symm y).comp hV.contDiffOn.continuousOn fun q hq ↦
-      hVφ q.1 hq.1 q.2 hq.2)
-    (fun q hq ↦ isPseudoholomorphicOn_iff.2 fun z hz ↦
-      (isPseudoholomorphicAt_extChartAt_symm_comp J y
-        ((hV.contDiffOn.differentiableOn one_ne_zero).differentiableAt
-          ((hV.isOpen.prod isOpen_ball).mem_nhds (show (q, z) ∈ _ from ⟨hq, hz⟩)) |>.comp z
-            (f := fun z ↦ (q, z)) (by fun_prop))
-        (hVφ q hq z hz) (hV.cauchyRiemann q hq z hz)).isPseudoholomorphicWithinAt)
+    (hV.continuousOn_extChartAt_symm hVφ)
+    (fun q hq ↦ hV.isPseudoholomorphicOn_extChartAt_symm hVφ hq)
     hfin hξ (by rw [hV.apply_zero _ hξ, extChartAt_to_inv]; exact hy) hR₀ hR₀ε
     fun z hz hzZ ↦ hR₀Z z (by rwa [dist_zero_right]) ⟨mem_ball_zero_iff.2 (hz.trans_lt hR₀ε), hzZ⟩
   have h0 : V q₁ 0 = q₁.1 := hV.apply_zero q₁ hq₁
