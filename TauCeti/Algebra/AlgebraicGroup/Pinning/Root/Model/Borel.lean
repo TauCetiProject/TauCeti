@@ -28,7 +28,8 @@ with the characters, and for any prescribed base.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.exists_isBorelOver_isSimpleRoot_iff`: the Borel subgroup of a base.
+* `TauCeti.SplitMaximalTorus.exists_isBorelOver_forall_isSimpleRoot_iff_mem_support`: the
+  Borel subgroup of a base.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_pinning_torus_eq`: the pinning of a root model and a
   base.
 
@@ -51,9 +52,9 @@ variable {k : Type u} [Field k] [CharZero k] {r : ℕ} {ι : Type*}
 /-- **Every base comes from a Borel subgroup.** Let `T` be a split maximal torus of a reductive
 group whose roots are those of a root datum on the lattice `ℤ^r`. For every base `b` of the root
 datum there is a Borel subgroup containing `T` whose simple roots are those of `b`. -/
-theorem exists_isBorelOver_isSimpleRoot_iff [Finite ι] {Y : Type*} [AddCommGroup Y]
-    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-    (T : SplitMaximalTorus k H r)
+theorem exists_isBorelOver_forall_isSimpleRoot_iff_mem_support [Finite ι] {Y : Type*}
+    [AddCommGroup Y] {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {H : CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H] (T : SplitMaximalTorus k H r)
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) (b : P.Base)
     (hroots : Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
       Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) :
@@ -92,7 +93,7 @@ theorem RootModel.exists_pinning_torus_eq {X Y : Type*} [AddCommGroup X] [AddCom
       p.torus = T ∧ N.characterEquiv = M.characterEquiv := by
   classical
   have := M.finite_index
-  obtain ⟨B', hB', hT, hs⟩ := T.exists_isBorelOver_isSimpleRoot_iff hH
+  obtain ⟨B', hB', hT, hs⟩ := T.exists_isBorelOver_forall_isSimpleRoot_iff_mem_support hH
     (c.map (P.equivMapDual (.refl ι) M.characterEquiv))
     (by simpa only [RootPairing.mapDual_root_apply, _root_.Equiv.refl_symm,
       _root_.Equiv.refl_apply] using M.range_root_eq.symm)

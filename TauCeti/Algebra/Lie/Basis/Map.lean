@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Basis.Basic
 public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.Lie.Sl2.BaseChange
 import TauCeti.Algebra.Lie.Sl2.Basic
 
 /-!
@@ -103,11 +104,8 @@ def baseChange : Basis ι (H.baseChange S) where
       LieSubalgebra.baseChange_top] at h
   linInd := Module.Flat.linearIndependent_one_tmul b.linInd
   nondegen := b.nondegen
-  sl2 i :=
-    { h_ne_zero := (Module.Flat.linearIndependent_one_tmul (S := S) b.linInd).ne_zero i
-      lie_e_f := by simp [(b.sl2 i).lie_e_f]
-      lie_h_e_nsmul := by simp [(b.sl2 i).lie_h_e_nsmul]
-      lie_h_f_nsmul := by simp [(b.sl2 i).lie_h_f_nsmul, TensorProduct.tmul_neg] }
+  sl2 i := (b.sl2 i).baseChange
+    ((Module.Flat.linearIndependent_one_tmul (S := S) b.linInd).ne_zero i)
   lie_h_h i j := by simp [b.lie_h_h]
   lie_h_e i j := by simp [b.lie_h_e]
   lie_h_f i j := by simp [b.lie_h_f, TensorProduct.tmul_neg]

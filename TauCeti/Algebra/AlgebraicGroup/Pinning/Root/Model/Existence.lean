@@ -37,8 +37,8 @@ rational point that normalizes `T`
 that of `P` (`BialgHom.weylGroup_eq_map_weylGroup`). Twice the half sum of the positive coroots
 pairs positively with the positive roots, so its dynamic parabolic subgroup is a Borel subgroup
 containing `T`, and its simple roots are the simple roots of `b`
-(`TauCeti.SplitMaximalTorus.exists_isBorelOver_isSimpleRoot_iff`). A choice of simple
-root vectors completes the pinning.
+(`TauCeti.SplitMaximalTorus.exists_isBorelOver_forall_isSimpleRoot_iff_mem_support`). A
+choice of simple root vectors completes the pinning.
 
 ## Main results
 
@@ -78,7 +78,7 @@ private theorem exists_pinning_rootModel_aux (b : P.Base) :
     exists_splitMaximalTorus_lieEquiv k b.chevalleyConstants
   have : Algebra.Smooth k H := hH.smooth
   have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
-  obtain ⟨B, hB, hBT, hs⟩ := T.exists_isBorelOver_isSimpleRoot_iff hH b hroots
+  obtain ⟨B, hB, hBT, hs⟩ := T.exists_isBorelOver_forall_isSimpleRoot_iff_mem_support hH b hroots
   obtain ⟨p, hpT, hpB⟩ := T.exists_pinning hH hB hBT
   have M : T.RootModel B b := .ofWeylGroupEq hroots hs
     (BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) hroots hrefl)

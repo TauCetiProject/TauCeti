@@ -71,8 +71,8 @@ theorem exists_hom_simplyConnectedProdTorus_of_cartanMatrix_eq [Q.IsReduced]
   have hg : ∀ i ∈ c.support, g.indexEquiv i ∈ c.simplyConnectedProdTorusBase.support := by
     simp [g]
   obtain ⟨e, he⟩ := b.simplyConnectedProdTorusBase.exists_equiv_of_cartanMatrix_eq
-    c.simplyConnectedProdTorusBase b.corootSpan_sup_corootKer_flip_simplyConnectedProdTorus
-    c.corootSpan_sup_corootKer_flip_simplyConnectedProdTorus
+    c.simplyConnectedProdTorusBase b.corootSpan_sup_corootKer_flip_simplyConnectedProdTorus_eq_top
+    c.corootSpan_sup_corootKer_flip_simplyConnectedProdTorus_eq_top
     (by rw [finrank_simplyConnectedProdTorus, finrank_simplyConnectedProdTorus, hr])
     ((f.supportEquiv hf).symm.trans (σ.trans (g.supportEquiv hg))) fun i j ↦ by
       obtain ⟨i, rfl⟩ := (f.supportEquiv hf).surjective i
