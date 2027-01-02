@@ -24,15 +24,15 @@ import TauCeti.Topology.Instances.Matrix.SymmetricPower
 # Matrix coefficients of `Symᵏ(K²)` and the graded algebraic functions on `SL₂(ℤ_p)`
 
 Let `G` be a subgroup of `SL_n(ℤ_p)` acting on `W = Symᵏ(Kⁿ)` through `SL_n(ℤ_p) → GL_n(K)`
-(`TauCeti.symPowerSubgroupRep`), for a topological field `K` over `ℚ_p`. An endomorphism `A` of `W`
-gives the continuous matrix coefficient `g ↦ tr(A ∘ Symᵏ(g))` on `G`
+(`TauCeti.symPowerSubgroupRep`), for a commutative topological `ℚ_p`-algebra `K`. An endomorphism
+`A` of `W` gives the continuous matrix coefficient `g ↦ tr(A ∘ Symᵏ(g))` on `G`
 (`TauCeti.symPowerMatrixCoeff`); identifying `End_K(W) = W ⊗ W^*`, it sends `w ⊗ φ` to
 `g ↦ φ(g · w)`. Translating a matrix coefficient on both sides, `f ↦ (g ↦ f (g₁ * g * g₂))`,
 multiplies `A` on both sides, `A ↦ Symᵏ(g₂) ∘ A ∘ Symᵏ(g₁)`. The matrix coefficients are algebraic
 of degree at most `k`: the entries of the matrix of `Symᵏ(g)` are the coefficients of the forms
 `Xᵗ(g)`, of degree `k` in the entries of `g`.
 
-For `n = 2` and `G` open, this file shows that for `k = m + 1` the matrix coefficients map
+For `K` a field, `n = 2` and `G` open, the matrix coefficients for `k = m + 1` map
 isomorphically onto the graded piece `C^alg_{≤m+1} / C^alg_{≤m}` of the degree filtration of the
 algebraic functions (`TauCeti.symPowerMatrixCoeffEquiv`), with `W = Sym^{m+1}(K²)`. The isomorphism
 intertwines `A ↦ Sym(g₂) ∘ A ∘ Sym(g₁)` with the translation `f ↦ (g ↦ f (g₁ * g * g₂))`. These
@@ -96,7 +96,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 section MatrixCoeff
 
-variable (K : Type) [Field K] [Algebra ℚ_[p] K] [TopologicalSpace K] [IsTopologicalRing K]
+variable (K : Type*) [CommRing K] [Algebra ℚ_[p] K] [TopologicalSpace K] [IsTopologicalRing K]
   [ContinuousSMul ℚ_[p] K] {n : ℕ} (G : Subgroup (SpecialLinearGroup (Fin n) ℤ_[p])) (k : ℕ)
 
 /-- The trace of `A ∘ Symᵏ(g)` depends continuously on `g`: in the basis of pure symmetric tensors
@@ -218,7 +218,7 @@ end MatrixCoeff
 
 section FinTwo
 
-variable (K : Type) [Field K] [Algebra ℚ_[p] K] [TopologicalSpace K] [IsTopologicalRing K]
+variable (K : Type*) [Field K] [Algebra ℚ_[p] K] [TopologicalSpace K] [IsTopologicalRing K]
   [ContinuousSMul ℚ_[p] K] {G : Subgroup (SpecialLinearGroup (Fin 2) ℤ_[p])}
 
 omit [Algebra ℚ_[p] K] [TopologicalSpace K] [IsTopologicalRing K] [ContinuousSMul ℚ_[p] K] in
@@ -348,12 +348,6 @@ private theorem symPowerMatrixCoeffGraded_injective
     Submodule.Quotient.mk_eq_zero, Submodule.mem_comap] at hA
   exact (symPowerMatrixCoeff_succ_mem_algebraicFunctionsDegreeLE_iff_eq_zero K hG A).mp hA
 
-omit [TopologicalSpace K] [IsTopologicalRing K] [ContinuousSMul ℚ_[p] K] in
-private theorem finrank_end_symPower (m : ℕ) :
-    Module.finrank K (Module.End K (Sym[K]^(m + 1)(Fin 2 → K))) = (m + 2) ^ 2 := by
-  rw [Module.finrank_linearMap, SymmetricPower.finrank_eq_choose, Module.finrank_fin_fun,
-    show 2 + (m + 1) - 1 = m + 1 + 1 by omega, Nat.choose_succ_self_right, sq]
-
 /-- Matrix coefficients map `End_K(Sym^{m+1}(K²))` bijectively onto the graded piece: they are
 injective, and both sides have dimension `(m + 2)²`. -/
 private theorem symPowerMatrixCoeffGraded_bijective
@@ -361,12 +355,13 @@ private theorem symPowerMatrixCoeffGraded_bijective
     Function.Bijective (symPowerMatrixCoeffGraded K G m) := by
   refine ⟨symPowerMatrixCoeffGraded_injective K hG m, ?_⟩
   -- The spaces are named so that the instance arguments are fixed before `f` is unified.
-  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (K := K)
+  refine (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (K := K)
     (V := Module.End K (Sym[K]^(m + 1)(Fin 2 → K)))
     (V₂ := algebraicFunctionsDegreeLE K G (m + 1) ⧸
       (algebraicFunctionsDegreeLE K G m).comap (algebraicFunctionsDegreeLE K G (m + 1)).subtype)
-    ((finrank_end_symPower K m).trans (finrank_algebraicFunctionsDegreeLE_quotient K hG m).symm)).mp
-    (symPowerMatrixCoeffGraded_injective K hG m)
+    ?_).mp (symPowerMatrixCoeffGraded_injective K hG m)
+  rw [finrank_algebraicFunctionsDegreeLE_quotient K hG m, Module.finrank_linearMap,
+    SymmetricPower.finrank_eq, Module.finrank_fin_fun, Nat.multichoose_two, sq]
 
 /-- **The graded algebraic functions on an open subgroup of `SL₂(ℤ_p)` are `W ⊗ W^*`.** On an open
 subgroup `G` of `SL₂(ℤ_p)`, the matrix coefficients identify `End_K(Sym^{m+1}(K²))`, that is

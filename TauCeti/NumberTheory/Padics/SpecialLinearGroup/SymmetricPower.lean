@@ -40,7 +40,7 @@ and the factorwise operators then span by `PiTensorProduct.span_range_map_eq_top
 ## Main definitions
 
 * `TauCeti.symPowerSubgroupRep`: the representation `g ↦ Symᵏ(g)` of a subgroup `G` of
-  `SL_n(ℤ_p)` on `Symᵏ(Kⁿ)`, for a field `K` over `ℚ_p`.
+  `SL_n(ℤ_p)` on `Symᵏ(Kⁿ)`, for a commutative `ℚ_p`-algebra `K`.
 
 ## Main results
 
@@ -72,7 +72,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 section
 
-variable {K : Type} [Field K] [CharZero K] [Algebra ℤ_[p] K]
+variable {K : Type*} [Field K] [CharZero K] [Algebra ℤ_[p] K]
 
 /-- **`Symᵏ(K²)` is absolutely irreducible on an open subgroup of `SL₂(ℤ_p)`.** For a field `K` of
 characteristic zero with a ring homomorphism `ℤ_p → K` and an open subgroup `H` of `SL₂(ℤ_p)`, the
@@ -155,7 +155,7 @@ end
 
 section SubgroupRep
 
-variable (K : Type) [Field K] [Algebra ℚ_[p] K]
+variable (K : Type*) [CommRing K] [Algebra ℚ_[p] K]
 
 /-- The representation `g ↦ Symᵏ(g)` of a subgroup `G` of `SL_n(ℤ_p)` on `Symᵏ(Kⁿ)`, through
 `SL_n(ℤ_p) → GL_n(K)`. -/
@@ -173,9 +173,12 @@ theorem symPowerSubgroupRep_apply {n : ℕ} (G : Subgroup (SpecialLinearGroup (F
         (g : SpecialLinearGroup (Fin n) ℤ_[p]))) :=
   (rfl)
 
+end SubgroupRep
+
 /-- **`Symᵏ(K²)` is absolutely irreducible on an open subgroup.** On an open subgroup `G` of
 `SL₂(ℤ_p)`, the operators `Symᵏ(g)`, `g ∈ G`, span `End_K(Symᵏ(K²))`. -/
-theorem span_range_symPowerSubgroupRep_eq_top {G : Subgroup (SpecialLinearGroup (Fin 2) ℤ_[p])}
+theorem span_range_symPowerSubgroupRep_eq_top (K : Type*) [Field K] [Algebra ℚ_[p] K]
+    {G : Subgroup (SpecialLinearGroup (Fin 2) ℤ_[p])}
     (hG : IsOpen (G : Set (SpecialLinearGroup (Fin 2) ℤ_[p]))) (k : ℕ) :
     Submodule.span K (Set.range (symPowerSubgroupRep K G k)) = ⊤ := by
   let : Algebra ℤ_[p] K := ((algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom).toAlgebra
@@ -185,7 +188,5 @@ theorem span_range_symPowerSubgroupRep_eq_top {G : Subgroup (SpecialLinearGroup 
   convert h using 3
   ext g : 1
   rw [symPowerSubgroupRep_apply, RingHom.algebraMap_toAlgebra]
-
-end SubgroupRep
 
 end TauCeti
