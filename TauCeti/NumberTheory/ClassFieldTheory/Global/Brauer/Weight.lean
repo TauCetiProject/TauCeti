@@ -5,23 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Period
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.PlaceInvariant
 public import TauCeti.NumberTheory.NumberField.Global.Places.Weight.Reduction
-import TauCeti.Data.DFinsupp.Basic
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Exactness
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Index
 
 /-!
 # The Brauer class of a global weight
 
-A global weight of a number field `F` is a family of rational slopes at the places of `F` with sum
-zero, half-integral at the real places and integral at the complex places. Its residues modulo the
-integers are the local invariants of exactly one class in `Br F`. This gives a homomorphism from the
-global weights to `Br F`. Its kernel consists of the integral weights. The order of the class of a
-weight, and so the index of its division algebra, is the least common multiple of the denominators
-of the slopes.
+A global weight of a number field `F` is a finitely supported family of rational slopes at the
+places of `F` with sum zero, half-integral at the real places and integral at the complex places.
+Its residues modulo the integers are the local invariants of exactly one class in `Br F`. This gives
+a homomorphism from the global weights to `Br F`. Its kernel consists of the integral weights. The
+order of the class of a weight, and so the index of its division algebra, is the least common
+multiple of the denominators of the slopes.
 
 ## Main definitions
 
@@ -49,63 +48,39 @@ namespace TauCeti.ClassFieldTheory
 
 variable (F : Type) [Field F] [NumberField F]
 
-omit [NumberField F] in
-/-- At an infinite place, the residue of a global weight is the invariant of a Brauer class of the
-completion. -/
-private theorem exists_infiniteInvMap_eq_weightResidue (l : globalWeight F) (w : InfinitePlace F) :
-    ∃ y : Br w.Completion, infiniteInvMap w y = weightResidue F l (.inr w) := by
-  obtain ⟨n, hn, he⟩ := ((mem_globalWeight F _).mp l.property).2 w
-  have hr : weightResidue F l (.inr w) = ((n / 2 : ℚ) : AddCircle (1 : ℚ)) := by
-    rw [weightResidue_apply, hn]
-  rw [hr]
-  rcases w.isReal_or_isComplex with hw | hw
-  · rw [← Set.mem_range, range_infiniteInvMap_of_isReal w hw]
-    -- The range is the kernel of multiplication by `2`; this is membership in it.
-    change (2 : ℤ) • ((n / 2 : ℚ) : AddCircle (1 : ℚ)) = 0
-    rw [← AddCircle.coe_zsmul, AddCircle.coe_eq_zero_iff]
-    exact ⟨n, by rw [zsmul_one, zsmul_eq_mul]; push_cast; ring⟩
-  · obtain ⟨m, rfl⟩ := he hw
-    refine ⟨0, ?_⟩
-    rw [map_zero, eq_comm, AddCircle.coe_eq_zero_iff]
-    exact ⟨m, by rw [zsmul_one]; push_cast; ring⟩
-
 /-- The residues of a global weight are the local invariants of a Brauer class. -/
 private theorem exists_forall_invAt_eq_weightResidue (l : globalWeight F) :
     ∃ c : Br F, ∀ u, invAt F u c = weightResidue F l u := by
   classical
   let r := weightResidue F l
-  have hfin : {v : HeightOneSpectrum (𝓞 F) | r (.inl v) ≠ 0}.Finite :=
-    Set.Finite.preimage Sum.inl_injective.injOn
-      (show (Function.support r).Finite from r.hasFiniteSupport)
-  choose y hy using exists_infiniteInvMap_eq_weightResidue F l
-  let z : (Π₀ v : HeightOneSpectrum (𝓞 F), Br (v.adicCompletion F)) ×
-      ((w : InfinitePlace F) → Br w.Completion) :=
-    (DFinsupp.ofSupportFinite (fun v ↦ (invMap (v.adicCompletion F)).symm (r (.inl v)))
-      (hfin.subset fun v hv h ↦ hv (by rw [h, map_zero])), y)
-  have hz₁ (v : HeightOneSpectrum (𝓞 F)) :
-      z.fst v = (invMap (v.adicCompletion F)).symm (r (.inl v)) :=
-    DFinsupp.ofSupportFinite_apply _ _ v
-  -- The family `z` of local classes has invariant sum zero, so it is the family of a global class.
-  have hz : z ∈ (sumLocalInv F).ker := by
-    rw [AddMonoidHom.mem_ker, sumLocalInv_eq_sum F z (S := hfin.toFinset) fun v hv ↦ by
-      rw [hz₁, not_not.mp fun h ↦ hv (hfin.mem_toFinset.mpr h), map_zero]]
+  have hr (w : InfinitePlace F) : ∃ n : ℤ, r (.inr w) = ((n / 2 : ℚ) : AddCircle (1 : ℚ)) ∧
+      (w.IsComplex → Even n) := by
+    obtain ⟨n, hn, he⟩ := ((mem_globalWeight F _).mp l.property).2 w
+    exact ⟨n, by rw [weightResidue_apply, hn], he⟩
+  have hsum : ∑ v ∈ r.support.toLeft, r (.inl v) + ∑ w, r (.inr w) = 0 := by
     have hd : r.degree = 0 := degree_weightResidue F l
-    rw [Finsupp.degree_apply, Finset.sum_subset
-      (s₂ := hfin.toFinset.disjSum (Finset.univ : Finset (InfinitePlace F))) ?_ fun u _ hu ↦
-        Finsupp.notMem_support_iff.mp hu, Finset.sum_disjSum] at hd
-    · refine Eq.trans (congrArg₂ _ ?_ ?_) hd
-      · exact Finset.sum_congr rfl fun v _ ↦ by rw [hz₁, AddEquiv.apply_symm_apply]
-      · exact Finset.sum_congr rfl fun w _ ↦ hy w
-    · rintro (v | w) hu
-      · exact Finset.inl_mem_disjSum.mpr (hfin.mem_toFinset.mpr (Finsupp.mem_support_iff.mp hu))
-      · exact Finset.inr_mem_disjSum.mpr (Finset.mem_univ w)
-  rw [← range_brLocalization] at hz
-  obtain ⟨c, hc⟩ := hz
+    rwa [Finsupp.degree_apply, Finset.sum_subset (s₂ := r.support.toLeft.disjSum Finset.univ)
+      (by
+        rintro (v | w) hu
+        · simpa using hu
+        · simp) fun u _ hu ↦ Finsupp.notMem_support_iff.mp hu,
+      Finset.sum_disjSum] at hd
+  obtain ⟨c, hc, hc'⟩ := exists_br_of_sum_eq_zero F r.support.toLeft (fun v ↦ r (.inl v))
+    (fun v hv ↦ by simpa using hv) (fun w ↦ r (.inr w))
+    (fun w _ ↦ by
+      obtain ⟨n, hn, -⟩ := hr w
+      rw [AddSubgroup.mem_torsionBy_two_iff, hn, ← AddCircle.coe_add, add_halves,
+        AddCircle.coe_eq_zero_iff]
+      exact ⟨n, zsmul_one n⟩)
+    (fun w hw ↦ by
+      obtain ⟨n, hn, he⟩ := hr w
+      obtain ⟨m, rfl⟩ := he hw
+      rw [hn, AddCircle.coe_eq_zero_iff]
+      exact ⟨m, by rw [zsmul_one]; push_cast; ring⟩) hsum
   refine ⟨c, ?_⟩
   rintro (v | w)
-  · rw [invAt_inl, finiteInvAt_apply, ← brLocalization_fst_apply, hc, hz₁,
-      AddEquiv.apply_symm_apply]
-  · rw [invAt_inr, infiniteInvAt_apply, ← brLocalization_snd_apply, hc, hy]
+  · rw [invAt_inl, hc]
+  · rw [invAt_inr, hc']
 
 /-- **The Brauer class of a global weight.** Its local invariants are the residues of the weight
 (`TauCeti.ClassFieldTheory.invAt_weightBrauerClass`). -/
@@ -118,7 +93,8 @@ noncomputable def weightBrauerClass : globalWeight F →+ Br F :=
         (exists_forall_invAt_eq_weightResidue F m).choose_spec]
 
 /-- The local invariants of the Brauer class of a global weight are the residues of its slopes. -/
-@[simp]
+-- `simp↓`, so that it applies before `invAt_inl` and `invAt_inr` at a given place.
+@[simp↓]
 theorem invAt_weightBrauerClass (l : globalWeight F) (u : Place F) :
     invAt F u (weightBrauerClass F l) = (l.val u : AddCircle (1 : ℚ)) :=
   ((exists_forall_invAt_eq_weightResidue F l).choose_spec u).trans (weightResidue_apply F l u)
