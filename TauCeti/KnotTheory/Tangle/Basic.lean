@@ -112,14 +112,21 @@ theorem reparam_apply [IsManifold (𝓡∂ 1) ∞ S'] (f : TangleEmbedding S c E
     (e : S' ≃ₘ⟮𝓡∂ 1, 𝓡∂ 1⟯ S) (x : S') : f.reparam e x = f (e x) := (rfl)
 
 /-- Parametrized tangles with the same image differ by a smooth reparametrization, even when
-their source types differ. -/
-theorem range_eq_iff (f : TangleEmbedding S c E) (g : TangleEmbedding S' c E) :
+their source types, collars or markings differ. -/
+theorem range_eq_iff {c' : SmoothCollar 2 ∞ M} {E' : Finset ((𝓡∂ 3).boundary M)}
+    (f : TangleEmbedding S c E) (g : TangleEmbedding S' c' E') :
     range f = range g ↔ ∃ e : S ≃ₘ⟮𝓡∂ 1, 𝓡∂ 1⟯ S', ∀ x, g (e x) = f x := by
   refine ⟨f.isNeatEmbedding.isSmoothEmbedding.exists_diffeomorph_of_range_eq
     g.isNeatEmbedding.isSmoothEmbedding, ?_⟩
   rintro ⟨e, he⟩
   have hs : Surjective (e : S → S') := e.toEquiv.surjective
   exact (congrArg range (funext he).symm).trans (hs.range_comp g)
+
+/-- Reparametrization preserves the image, including when the source type changes. -/
+@[simp]
+theorem range_reparam [IsManifold (𝓡∂ 1) ∞ S'] (f : TangleEmbedding S c E)
+    (e : S' ≃ₘ⟮𝓡∂ 1, 𝓡∂ 1⟯ S) : range (f.reparam e) = range f :=
+  ((f.reparam e).range_eq_iff f).mpr ⟨e, fun x ↦ (f.reparam_apply e x).symm⟩
 
 /-- Two parametrized tangles are equivalent when they have the same image. -/
 def reparamSetoid : Setoid (TangleEmbedding S c E) :=
@@ -209,11 +216,15 @@ variable {S : Type*} [TopologicalSpace S] [ChartedSpace (EuclideanHalfSpace 1) S
 def ofEmbedding (f : TangleEmbedding S c E) : Tangle S c E :=
   Quotient.mk _ f
 
+/-- On a parametrized representative, a quotient lift evaluates the original invariant. -/
+@[simp]
+theorem lift_ofEmbedding {α : Sort*} (φ : TangleEmbedding S c E → α)
+    (h : ∀ f g, TangleEmbedding.reparamSetoid f g → φ f = φ g) (f : TangleEmbedding S c E) :
+    Quotient.lift φ h (ofEmbedding f) = φ f := (rfl)
+
 /-- The image of the tangle in the ambient manifold. -/
 def carrier (T : Tangle S c E) : Set M :=
-  Quotient.lift (s := TangleEmbedding.reparamSetoid)
-    (fun f : TangleEmbedding S c E ↦ range f)
-    (fun _ _ h ↦ TangleEmbedding.reparamSetoid_iff.mp h) T
+  Setoid.kerLift (fun f : TangleEmbedding S c E ↦ range f) T
 
 /-- Forgetting the parametrization retains the image. -/
 @[simp]
@@ -226,11 +237,8 @@ theorem ofEmbedding_surjective : Surjective (ofEmbedding : TangleEmbedding S c E
 
 /-- Unoriented tangles are determined by their embedded subsets. -/
 @[ext]
-theorem ext {T U : Tangle S c E} (h : T.carrier = U.carrier) : T = U := by
-  obtain ⟨f, rfl⟩ := ofEmbedding_surjective T
-  obtain ⟨g, rfl⟩ := ofEmbedding_surjective U
-  apply Quotient.sound
-  exact TangleEmbedding.reparamSetoid_iff.mpr (by simpa only [carrier_ofEmbedding] using h)
+theorem ext {T U : Tangle S c E} (h : T.carrier = U.carrier) : T = U :=
+  Setoid.kerLift_injective (fun f : TangleEmbedding S c E ↦ range f) h
 
 /-- Two parametrizations give the same tangle exactly when they differ by a diffeomorphism. -/
 theorem ofEmbedding_eq_iff (f g : TangleEmbedding S c E) :
@@ -265,16 +273,21 @@ theorem isCompact_carrier (T : Tangle S c E) : IsCompact T.carrier := by
 
 variable [IsManifold (𝓡∂ 3) ∞ M]
 
-instance : MulAction (↥FixCollar) (Tangle S c E) where
-  smul g T := Quotient.map (g • ·) (fun _ _ h ↦ by
-    apply TangleEmbedding.reparamSetoid_iff.mpr
-    simp only [TangleEmbedding.range_smul, TangleEmbedding.reparamSetoid_iff.mp h]) T
-  one_smul T := by
-    obtain ⟨f, rfl⟩ := ofEmbedding_surjective T
-    exact congrArg ofEmbedding (one_smul _ f)
-  mul_smul g h T := by
-    obtain ⟨f, rfl⟩ := ofEmbedding_surjective T
-    exact congrArg ofEmbedding (mul_smul g h f)
+private theorem reparamSetoid_smul (g : ↥FixCollar) (f f' : TangleEmbedding S c E)
+    (h : TangleEmbedding.reparamSetoid f f') : TangleEmbedding.reparamSetoid (g • f) (g • f') := by
+  apply TangleEmbedding.reparamSetoid_iff.mpr
+  simp only [TangleEmbedding.range_smul, TangleEmbedding.reparamSetoid_iff.mp h]
+
+@[no_expose]
+instance : MulAction (↥FixCollar) (Tangle S c E) := by
+  letI : SMul (↥FixCollar) (Tangle S c E) :=
+    ⟨fun g ↦ Quotient.map' (g • ·) (reparamSetoid_smul g)⟩
+  have h (g : ↥FixCollar) (f : TangleEmbedding S c E) :
+      ofEmbedding (g • f) = g • ofEmbedding f := rfl
+  -- Keep the quotient map computable by using the pushforward only for its proofs.
+  exact
+    { one_smul := (ofEmbedding_surjective.mulAction ofEmbedding h).one_smul
+      mul_smul := (ofEmbedding_surjective.mulAction ofEmbedding h).mul_smul }
 
 /-- Forgetting parametrizations commutes with the collar-fixing action. -/
 @[simp]
@@ -297,9 +310,7 @@ theorem isQuotientMap_ofEmbedding :
 
 instance : ContinuousConstSMul (↥FixCollar) (Tangle S c E) where
   continuous_const_smul g :=
-    isQuotientMap_ofEmbedding.continuous_iff.mpr <|
-      (isQuotientMap_ofEmbedding.continuous.comp (continuous_const_smul g)).congr fun f ↦
-        (smul_ofEmbedding g f).symm
+    (continuous_const_smul g).quotient_map' (reparamSetoid_smul g)
 
 end Tangle
 
