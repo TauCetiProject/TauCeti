@@ -5,23 +5,25 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Faithful
+public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Semisimple
+import TauCeti.Algebra.Coalgebra.Comodule.Cofree.BaseChange
+import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Semisimple points under base change
 
-For a finite-type affine group and a perfect extension field, the base-change adjunction on
-points preserves and reflects semisimplicity. Reflection tests the base-changed original
-comodules; preservation uses a faithful finite-dimensional comodule, whose base change is
-faithful. This identifies the geometric-point predicate with semisimplicity of points on the
-geometric fibre without requiring the original field to be perfect.
+For an affine group over `k`, an extension field `K` of `k` and an extension field `F` of `K`, the
+base-change adjunction on points with values in `F` preserves and reflects semisimplicity.
+Reflection tests the base-changed original comodules. For preservation, a comodule over `K ⊗ H`
+embeds through its coaction into a cofree comodule, and this is the base change of a cofree comodule
+over `H`, on which a semisimple point acts semisimply. This identifies the geometric-point predicate
+with semisimplicity of points on the geometric fibre. The fields need not be perfect, and the group
+need not be of finite type.
 
 ## References
 
+* J. C. Jantzen, *Representations of Algebraic Groups*, I.3.
 * T. A. Springer, *Linear Algebraic Groups*, §2.4.
 -/
 
@@ -32,41 +34,46 @@ open scoped TensorProduct
 
 namespace TauCeti.HopfAlgebra
 
-universe u
+universe u v w x
 
-variable {k H K : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
-variable [Algebra.FiniteType k H] [Field K] [Algebra k K] [PerfectField K]
+variable {k : Type u} {H : Type v} {K : Type w} {F : Type x}
+variable [CommSemiring k] [Semiring H] [_root_.HopfAlgebra k H] [Module.Projective k H]
+variable [Field K] [Algebra k K] [Field F] [Algebra k F] [Algebra K F] [IsScalarTower k K F]
 
-/-- Semisimplicity of points is invariant under the base-change adjunction to a perfect
-extension field. No perfectness of the original field or reducedness of the group is needed. -/
+attribute [local instance] Comodule.cofree in
+/-- Semisimplicity of points with values in a field `F` is invariant under the base-change
+adjunction to a subfield `K` of `F`. No perfectness of the fields is needed, and the group need be
+neither reduced nor of finite type. -/
 @[simp]
-theorem isSemisimplePoint_baseChangePointsMulEquiv_iff
-    (g : WithConv (H →ₐ[k] K)) :
-    IsSemisimplePoint (AlgHom.baseChangePointsMulEquiv (K := K) g) ↔
-      IsSemisimplePoint g := by
-  constructor
-  · intro hg
-    rw [isSemisimplePoint_iff_forall_isSemisimple_endOfPoint]
-    intro M
-    let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
-    rw [← Comodule.basePointsRepresentation_baseChangePointsMulEquiv (M := M) g]
-    exact hg.isSemisimple_basePointsRepresentation (M := K ⊗[k] M)
-  · intro hg
-    obtain ⟨M, d, b, hb⟩ := Comodule.exists_isClosedImmersion_coordinateGroupSchemeHom
-      (k := k) (H := H)
-    let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
-    let _ : Module.Free k M := Module.Free.of_basis b
-    let _ : Module.Finite k M := Module.Finite.of_basis b
-    have hM : Comodule.IsFaithful (k := k) (H := H) (V := M) :=
-      (Comodule.isFaithful_iff_isClosedImmersion_coordinateGroupSchemeHom b).2 hb
-    let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
-    let MK := FGComoduleCat.of (R := K) (C := K ⊗[k] H) (K ⊗[k] M)
-    apply (isSemisimplePoint_iff_isSemisimple_pointsAction_of_isFaithful
-      MK (Comodule.IsFaithful.baseChange (K := K) hM) _).mpr
-    rw [isSemisimple_pointsAction_iff_basePointsRepresentation,
-      Comodule.basePointsRepresentation_baseChangePointsMulEquiv]
-    exact (isSemisimple_fgComoduleCatOf_iff (C := K ⊗[k] H) _).mpr <|
-      (isSemisimplePoint_iff_forall_isSemisimple_endOfPoint g).mp hg
-        (FGComoduleCat.of (R := k) (C := H) M)
+theorem isSemisimplePoint_baseChangePointsMulEquiv_iff (g : WithConv (H →ₐ[k] F)) :
+    IsSemisimplePoint (AlgHom.baseChangePointsMulEquiv (K := K) g) ↔ IsSemisimplePoint g := by
+  refine ⟨fun hg ↦ (isSemisimplePoint_iff_forall_isSemisimple_endOfPoint g).mpr fun M ↦ ?_,
+    fun hg ↦ (isSemisimplePoint_iff_forall_isSemisimple_endOfPoint _).mpr fun N ↦ ?_⟩
+  · let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
+    have h := hg.isSemisimple_endOfPoint_of_finite (K ⊗[k] M)
+    rwa [AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+      Comodule.isSemisimple_endOfPoint_liftEquiv_iff] at h
+  · -- A basis identifies `N` with the base change of a free module `V` over `k`.
+    let V := Module.Free.ChooseBasisIndex K N →₀ k
+    let e : (N : Type _) ≃ₗ[K] K ⊗[k] V :=
+      (Module.Free.chooseBasis K N).repr ≪≫ₗ (TensorProduct.finsuppScalarRight k K K _).symm
+    let _ := Comodule.baseChange (R := k) (H := H) (M := V ⊗[k] H) K
+    have hV := (Comodule.isSemisimple_endOfPoint_liftEquiv_iff (K := K) g.ofConv).mpr
+      (hg.isSemisimple_endOfPoint (V ⊗[k] H))
+    rw [← AlgHom.baseChangePointsMulEquiv_apply_ofConv] at hV
+    -- The cofree comodule on `K ⊗ V` is the base change of the cofree comodule on `V`.
+    let c := Comodule.cofreeBaseChangeHom (R := k) (C := H) (M := V) K
+    have hc : Function.Surjective (c.toLinearMap.baseChange F) :=
+      LinearMap.lTensor_surjective F <| by
+        rw [Comodule.cofreeBaseChangeHom_toLinearMap]
+        exact LinearEquiv.surjective _
+    -- The comodule `N` embeds into the cofree comodule on `K ⊗ V` through its coaction.
+    let i := Comodule.Hom.cofreeLift (C := K ⊗[k] H) e.toLinearMap
+    have hi : Function.Injective (i.toLinearMap.baseChange F) :=
+      Module.Flat.lTensor_preserves_injective_linearMap _ <| by
+        rw [Comodule.Hom.cofreeLift_toLinearMap, LinearMap.coe_comp]
+        exact (e.rTensor (K ⊗[k] H)).injective.comp Comodule.coact_injective
+    exact (hV.of_surjective _ hc (Comodule.baseChange_comp_endOfPoint c _)).of_injective _ hi
+      (Comodule.baseChange_comp_endOfPoint i _)
 
 end TauCeti.HopfAlgebra

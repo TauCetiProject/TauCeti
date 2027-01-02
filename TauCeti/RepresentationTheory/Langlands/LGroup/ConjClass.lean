@@ -27,10 +27,10 @@ such a class can be tested on a lift to the Weil group. This is the case `φ = �
 The homomorphisms of L-groups given by equivariant homomorphisms of affine groups, by restriction
 along `W → W'`, by change of coefficients and by base change map `G(K)` to the points of the affine
 group of the target. So they induce maps on classes, by `SemidirectProduct.InlConjClasses.map`. This
-file shows that these maps preserve semisimple classes if `K` is perfect and, for base change, also
-`k` is perfect and `G` is of finite type. For equivariant homomorphisms and restriction along
-`f : W → W'`, the automorphism by which `f w` acts on the target must have order nonzero in `K`,
-where `w` is the component of the class. This is automatic in characteristic zero.
+file shows that these maps preserve semisimple classes if `K` is perfect or, for base change from
+`k` to `K`, if `k` is perfect. For equivariant homomorphisms and restriction along `f : W → W'`, the
+automorphism by which `f w` acts on the target must have order nonzero in `K`, where `w` is the
+component of the class. This is automatic in characteristic zero.
 
 ## Main definitions
 
@@ -198,10 +198,8 @@ theorem IsSemisimple.mapValue [PerfectField K] {L : Type u} [Field L] [Algebra k
   rw [InlConjClasses.map_mk, isSemisimple_mk]
   exact (isSemisimple_mk.mp hc).mapValue f
 
-/-- **Base change preserves semisimple classes**, if `G` is of finite type and the fields `k` and
-`K` are perfect. -/
-theorem IsSemisimple.baseChange [Algebra.FiniteType k H] [PerfectField k] [PerfectField K]
-    {c : ConjClass σ k} (hc : c.IsSemisimple) :
+/-- **Base change preserves semisimple classes**, if the field `k` is perfect. -/
+theorem IsSemisimple.baseChange [PerfectField k] {c : ConjClass σ k} (hc : c.IsSemisimple) :
     ConjClass.IsSemisimple (InlConjClasses.map (LGroup.baseChange σ K)
       (fun _ ↦ by rw [baseChange_right, right_inl]) c) := by
   induction c using InlConjClasses.ind with | h x =>

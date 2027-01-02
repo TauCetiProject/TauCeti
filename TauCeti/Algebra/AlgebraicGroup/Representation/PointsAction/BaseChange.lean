@@ -37,6 +37,8 @@ with `endOfPoint M`.
   translation by the original point on the regular comodule of `H`.
 * `TauCeti.Comodule.charpoly_endOfPoint_liftEquiv`: a lifted point acts on `K ⊗[k] M` with the
   characteristic polynomial of the original point on `M`.
+* `TauCeti.Comodule.isSemisimple_endOfPoint_liftEquiv_iff`: a lifted point acts semisimply on
+  `K ⊗[k] M` exactly when the original point acts semisimply on `M`.
 * `TauCeti.Comodule.isNilpotent_endOfPoint_liftEquiv_sub_one_iff` and
   `TauCeti.Comodule.isNilpotent_endOfPoint_baseChangePointsMulEquiv_sub_one_iff`: nilpotence of a
   point action minus the identity is invariant under base change of points.
@@ -148,6 +150,20 @@ theorem charpoly_endOfPoint_liftEquiv [Module.Free k M] [Module.Finite k M]
     (endOfPoint (K ⊗[k] M) (AlgHom.liftEquiv k K H R f)).charpoly = (endOfPoint M f).charpoly := by
   rw [← cancelBaseChange_conjRingEquiv_endOfPoint_liftEquiv (K := K) f,
     LinearEquiv.conjRingEquiv_apply_eq_conj, LinearEquiv.charpoly_conj]
+
+/-- The lifted point acts semisimply on `K ⊗[k] M` exactly when the original point acts semisimply
+on `M`. -/
+@[simp]
+theorem isSemisimple_endOfPoint_liftEquiv_iff
+    {R : Type y} [CommRing R] [Algebra k R] [Algebra K R] [IsScalarTower k K R]
+    (f : H →ₐ[k] R) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    Module.End.IsSemisimple (endOfPoint (K ⊗[k] M) (AlgHom.liftEquiv k K H R f)) ↔
+      Module.End.IsSemisimple (endOfPoint M f) := by
+  let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
+  exact LinearEquiv.isSemisimple_iff _ _
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange k K R R M)
+    (LinearMap.ext (cancelBaseChange_endOfPoint_liftEquiv f))
 
 /-- Under `AlgHom.liftEquiv` along `k → K → R`, subtracting the identity from the scalar-extended
 action on `K ⊗[k] M` is nilpotent if and only if subtracting the identity from the original action

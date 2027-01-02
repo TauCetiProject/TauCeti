@@ -26,8 +26,9 @@ coweight spaces; nothing here needs any finiteness, reducedness or crystallograp
 except the evaluation lemmas for Mathlib's constructor `RootPairing.Equiv.mk'`, whose own definition
 needs them.
 Laws about a single pairing are already available from the `Group (RootPairing.Equiv P P)`
-instance, so they are not restated here; only their translation into the weight maps and index
-permutations of products and powers of automorphisms is recorded.
+instance. Apart from `RootPairing.Equiv.symm_id`, which is `inv_one` in terms of `symm` and `id`,
+they are not restated here; only their translation into the weight maps and index permutations of
+products and powers of automorphisms is recorded.
 
 ## Main definitions
 
@@ -48,6 +49,7 @@ permutations of products and powers of automorphisms is recorded.
   composes with its inverse to the identity, in both orders.
 * `RootPairing.Equiv.comp_symm_toHom_of_toHom_comp`: the inverses of two equivalences intertwine the
   same morphisms as the equivalences.
+* `RootPairing.Equiv.symm_id`: the identity is its own inverse.
 * `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
 * `RootPairing.Equiv.symm_comp`: the inverse of a composite is the composite of the inverses in
   the reverse order.
@@ -199,6 +201,11 @@ theorem coweightEquiv_symm (e : P.Equiv Q) :
     (RootPairing.Equiv.symm P Q e).coweightEquiv = e.coweightEquiv.symm := by
   ext x
   simp
+
+/-- The identity equivalence of a root pairing is its own inverse. -/
+@[simp]
+theorem symm_id : RootPairing.Equiv.symm P P (RootPairing.Equiv.id P) = RootPairing.Equiv.id P := by
+  ext x <;> simp
 
 /-- Inverting an equivalence of root pairings twice gives it back. -/
 @[simp]

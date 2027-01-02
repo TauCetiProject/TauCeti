@@ -31,7 +31,9 @@ corresponding homomorphism of tori is `TauCeti.SplitMaximalTorus.RootModel.torus
 points by composition
 (`TauCeti.SplitMaximalTorus.RootModel.torusPointsMulEquiv_apply_hom_torusHom`).
 A homomorphism of the ambient groups that restricts to it on the tori has the same effect on their
-points (`TauCeti.SplitMaximalTorus.RootModel.mapDomain_torusPoints`).
+points (`TauCeti.SplitMaximalTorus.RootModel.mapDomain_torusPoints`), and the effect on one
+universal point suffices for the converse
+(`TauCeti.SplitMaximalTorus.RootModel.comp_coordinateMap_eq_of_mapDomain_torusPoints`).
 
 ## References
 
@@ -509,6 +511,22 @@ theorem mapDomain_torusPoints {p : X →ₗ[ℤ] X'} {φ : H ⟶ H'}
   rw [BialgHom.mapDomain_apply_apply, torusPoints_apply, torusPoints_apply,
     ← torusPointsMulEquiv_apply_hom_torusHom M M', ← CommHopfAlgCat.comp_apply,
     ← CommHopfAlgCat.comp_apply, hφ]
+
+/-- **The converse of `mapDomain_torusPoints`, for the universal point.** A homomorphism
+`Spec H' → Spec H` restricts to the homomorphism of tori given by `p : X → X'` if it does so on the
+point of the torus whose coordinates are the weights in `X'`. -/
+theorem comp_coordinateMap_eq_of_mapDomain_torusPoints {p : X →ₗ[ℤ] X'} {φ : H ⟶ H'}
+    (hφ : BialgHom.mapDomain φ.hom
+        (M'.torusPoints (MonoidAlgebra.of k (Multiplicative X')).toHomUnits) =
+      M.torusPoints ((MonoidAlgebra.of k (Multiplicative X')).toHomUnits.comp
+        p.toAddMonoidHom.toMultiplicative)) :
+    φ ≫ T'.coordinateMap = T.coordinateMap ≫ M.torusHom M' p := by
+  refine CommHopfAlgCat.hom_ext (BialgHom.ext fun f ↦
+    M'.torusPointsMulEquiv_universal_injective ?_)
+  have hf := DFunLike.congr_fun (congrArg WithConv.ofConv hφ) f
+  rw [BialgHom.mapDomain_apply_apply, torusPoints_apply, torusPoints_apply,
+    ← torusPointsMulEquiv_apply_hom_torusHom M M'] at hf
+  rwa [CommHopfAlgCat.comp_apply, CommHopfAlgCat.comp_apply]
 
 end TorusHom
 

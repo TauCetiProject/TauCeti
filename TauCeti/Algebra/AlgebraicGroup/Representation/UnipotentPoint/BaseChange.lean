@@ -30,9 +30,9 @@ extension `K ⊗[k] M` remains faithful over `K ⊗[k] H`, so the unipotence-ide
 naturality to an algebraic closure) detects unipotence of the base-changed point directly over `R`
 without assuming `k`, `K`, or `R` perfect.
 
-The formal structure parallels
-`TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.BaseChange`, with value-field
-naturality eliminating the perfectness hypothesis required in the semisimple case.
+The analogue for semisimple points is
+`TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.BaseChange`. It embeds comodules into
+cofree ones instead, and needs neither perfect fields nor finite type.
 
 ## Main declarations
 

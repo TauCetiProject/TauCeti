@@ -157,7 +157,7 @@ theorem comapOfIso_innerConjugationIso_eq_reindex_iff {R : Type u} [CommRing R] 
 section BaseChange
 
 variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : CommHopfAlgCat.{u} R}
-  [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ}
+  [Algebra.Smooth R H] {r : ℕ}
 
 /-- **Transport by inner automorphisms is compatible with change of the value algebra.** Let the
 inner automorphism of a point `g` of `G` over `S` transport `P` to the reindexing of `Q` by `φ`,
@@ -179,15 +179,9 @@ theorem comapOfIso_innerConjugationIso_mapValue_eq_reindex {S S' : Type u} [Comm
   -- The tower comparison matches the two base changes of the inner automorphism.
   have hg : t.hom.mapPointsFunctor.app (CommAlgCat.of S' S') g' =
       AlgHom.pointsBaseChange S' (AlgHom.baseChangePointsMulEquiv g) := by
-    have h := CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso (E := S)
-      (𝟙 H) g'
-    rw [CommHopfAlgCat.baseChangeMap_id, MulEquiv.symm_apply_eq,
-      CommHopfAlgCat.hom_id_eq_bialgHom_id, CommHopfAlgCat.hom_id_eq_bialgHom_id,
-      BialgHom.mapDomain_id, BialgHom.mapDomain_id, MonoidHom.id_apply, MonoidHom.id_apply,
-      MulEquiv.symm_apply_apply] at h
-    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply]
-    refine h.trans ?_
-    rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, AlgHom.mapValue_baseChangePointsMulEquiv]
+    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply,
+      CommHopfAlgCat.mapDomain_baseChangeTowerIso_hom_baseChangePointsMulEquiv,
+      AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, AlgHom.mapValue_baseChangePointsMulEquiv]
     -- The structure map of `S'` over `S` is `ψ` by the choice of the algebra structure.
     rfl
   have ht : t.symm ≪≫ (CommHopfAlgCat.baseChange (K := S') (CommHopfAlgCat.baseChange (K := S)

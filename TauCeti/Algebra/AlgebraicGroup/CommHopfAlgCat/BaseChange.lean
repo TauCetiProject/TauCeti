@@ -49,6 +49,8 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChangeMap_surjective`: base change preserves surjectivity.
 * `CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso`:
   restriction of points in a scalar tower is natural in the coordinate algebra.
+* `CommHopfAlgCat.mapDomain_baseChangeTowerIso_hom_baseChangePointsMulEquiv`: the tower
+  identification takes the base change of a point in one step to its base change in two steps.
 * `CommHopfAlgCat.baseChangeMap_surjective_of_iso`: surjectivity in isomorphic presentations.
 * `CommHopfAlgCat.baseChangeMap_injective`: flat base change preserves injectivity.
 * `CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap`: faithful flatness of a
@@ -64,6 +66,8 @@ evaluated on `K`-algebras.
   composes in stages and is trivial along the identity. The comparisons are natural by
   `CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality` and
   `CommHopfAlgCat.Hom.baseChangeSelfIso_hom_naturality`.
+* `CommHopfAlgCat.mapDomain_baseChangeSelfIso_hom`: on points, `CommHopfAlgCat.baseChangeSelfIso` is
+  the base change of points.
 * `CommHopfAlgCat.conjAut_baseChangeAction_baseChangeAction` and
   `CommHopfAlgCat.conjAut_baseChangeAction_self`: the same laws for the base change of an action.
 * `CommHopfAlgCat.baseChangeTensorProductIso`: the base change of a tensor product is the tensor
@@ -431,6 +435,21 @@ theorem baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso
     one_smul, baseChangeMap_apply_tmul, BialgHom.mapDomain_apply_apply,
     AlgHom.baseChangePointsMulEquiv_symm_apply]
 
+variable {k K} in
+/-- **Base change of points composes in stages**: under the tower identification, the base change of
+a point from `k` to `K` is its base change from `k` to `E`, followed by the one from `E` to `K`. -/
+theorem mapDomain_baseChangeTowerIso_hom_baseChangePointsMulEquiv
+    {H : _root_.CommHopfAlgCat.{v} k} {R : Type*} [CommSemiring R] [Algebra k R] [Algebra E R]
+    [Algebra K R] [IsScalarTower k E R] [IsScalarTower k K R] [IsScalarTower E K R]
+    (x : WithConv (H →ₐ[k] R)) :
+    (baseChangeTowerIso (E := E) k K H).hom.hom.mapDomain
+        (AlgHom.baseChangePointsMulEquiv (K := K) x) =
+      AlgHom.baseChangePointsMulEquiv (K := K) (AlgHom.baseChangePointsMulEquiv (K := E) x) := by
+  have h := baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso (E := E) (𝟙 H)
+    (AlgHom.baseChangePointsMulEquiv (K := K) x)
+  simpa only [baseChangeMap_id, MulEquiv.symm_apply_eq, hom_id_eq_bialgHom_id,
+    BialgHom.mapDomain_id, MonoidHom.id_apply, MulEquiv.symm_apply_apply] using h
+
 end Tower
 
 section Self
@@ -468,6 +487,15 @@ theorem _root_.CommHopfAlgCat.Hom.baseChangeSelfIso_hom_naturality
   refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun a ↦ ?_)
   rw [_root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.baseChangeSelfIso_inv_apply,
     _root_.CommHopfAlgCat.comp_apply, baseChangeMap_apply_tmul,
+    _root_.CommHopfAlgCat.baseChangeSelfIso_hom_apply, one_smul]
+
+/-- On points, the identification `k ⊗[k] H ≅ H` is the base change of points along the identity. -/
+theorem mapDomain_baseChangeSelfIso_hom {H : _root_.CommHopfAlgCat.{u} k} {R : Type*}
+    [CommSemiring R] [Algebra k R] (x : WithConv (H →ₐ[k] R)) :
+    H.baseChangeSelfIso.hom.hom.mapDomain x = AlgHom.baseChangePointsMulEquiv (K := k) x := by
+  rw [← MulEquiv.symm_apply_eq]
+  ext h
+  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, BialgHom.mapDomain_apply_apply,
     _root_.CommHopfAlgCat.baseChangeSelfIso_hom_apply, one_smul]
 
 /-- **Base change of an action along the identity is trivial**, under the identification
