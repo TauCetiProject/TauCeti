@@ -26,6 +26,8 @@ can assign a flap to each set `X`.
 ## Main results
 
 * `SimpleGraph.isFlap_iff_maximal`: the `X`-flaps are the maximal connected sets avoiding `X`.
+* `SimpleGraph.natCard_connectedComponent_exists_eq_ncard_isFlap`: counting the components of the
+  subgraph induced on `Xᶜ` that contain a vertex with a given property is counting `X`-flaps.
 * `SimpleGraph.IsFlap.exists_adj`: in a connected graph, every flap of a nonempty set `X` has a
   vertex adjacent to one in `X`.
 * `SimpleGraph.exists_isFlap_superset`: a connected set avoiding `X` lies in an `X`-flap.
@@ -67,6 +69,26 @@ theorem isFlap_iff_exists_connectedComponent :
     rw [ConnectedComponent.mem_image_val_supp_iff]
     exact ComponentCompl.mem_supp_iff
   simp only [isFlap_iff_exists_componentCompl, h]
+
+/-- The components of the subgraph induced on `Xᶜ` that contain a vertex satisfying `p` are as many
+as the `X`-flaps that contain such a vertex. On an infinite vertex type both numbers are `0` when
+there are infinitely many, by the conventions of `Nat.card` and `Set.ncard`. -/
+theorem natCard_connectedComponent_exists_eq_ncard_isFlap (p : V → Prop) :
+    Nat.card {c : (G.induce Xᶜ).ConnectedComponent //
+      ∃ x : ↥Xᶜ, (G.induce Xᶜ).connectedComponentMk x = c ∧ p x} =
+      {C | G.IsFlap X C ∧ ∃ x ∈ C, p x}.ncard := by
+  have hinj : Function.Injective fun c : (G.induce Xᶜ).ConnectedComponent ↦
+      Subtype.val '' c.supp :=
+    Subtype.val_injective.image_injective.comp ConnectedComponent.supp_injective
+  rw [← ncard_ofPred, ← ncard_image_of_injective _ hinj]
+  congr 1
+  ext C
+  simp only [mem_image, mem_ofPred_eq, isFlap_iff_exists_connectedComponent]
+  constructor
+  · rintro ⟨_, ⟨x, rfl, hx⟩, rfl⟩
+    exact ⟨⟨_, rfl⟩, x, mem_image_of_mem _ ((ConnectedComponent.mem_supp_iff _ _).mpr rfl), hx⟩
+  · rintro ⟨⟨c, rfl⟩, _, ⟨x, hxc, rfl⟩, hx⟩
+    exact ⟨c, ⟨x, (c.mem_supp_iff x).mp hxc, hx⟩, rfl⟩
 
 /-- The `X`-flaps are the maximal connected sets of vertices avoiding `X`. -/
 theorem isFlap_iff_maximal :
