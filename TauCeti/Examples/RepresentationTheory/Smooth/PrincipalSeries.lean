@@ -19,7 +19,7 @@ public section
 
 open Representation ValuativeRel TauCeti
 
-variable {F : Type} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {r : ℂˣ} (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
 
 include hr in

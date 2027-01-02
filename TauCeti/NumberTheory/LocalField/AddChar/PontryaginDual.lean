@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.PontryaginDual.Pairing
 public import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.PontryaginDual.Profinite
+import TauCeti.Topology.Separation.TypeTags
 
 /-!
 # Pontryagin self-duality of a nonarchimedean local field
@@ -70,7 +71,6 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 variable (K) in
 /-- A nonarchimedean local field has a nontrivial continuous additive character. -/
 theorem exists_continuous_ne_one : ∃ ψ : AddChar K Circle, Continuous ψ ∧ ψ ≠ 1 := by
-  have : T1Space (Multiplicative K) := inferInstanceAs (T1Space K)
   obtain ⟨χ, hχ⟩ := PontryaginDual.exists_apply_ne_one_of_nonarchimedean
     (G := Multiplicative K) (x := .ofAdd 1) (by simp)
   exact ⟨χ.toAddChar, χ.continuous_toAddChar, ne_one_iff.2 ⟨1, by simpa using hχ⟩⟩

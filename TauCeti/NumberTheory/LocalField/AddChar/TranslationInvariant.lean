@@ -78,7 +78,7 @@ private theorem exists_mem_fourierIntegral_eq_mul (hψ : Continuous ψ) (h1 : ψ
       (hfc.comp_homeomorph (Homeomorph.addRight (-a)))
   refine ⟨∑ a ∈ s, (μ.real L * G a : ℂ) • fun x ↦ f (x + -a),
     M.sum_mem fun a _ ↦ M.smul_mem _ (htrans f hfM (-a)), ?_⟩
-  have hLm : MeasurableSet (L.toAddSubgroup : Set K) :=
+  have hLm : MeasurableSet (L : Set K) :=
     (Submodule.IsFullLattice.isCompact L).isClosed.measurableSet
   have hLi (a : K) : Integrable (fun x ↦ (L : Set K).indicator (fun _ ↦ G a) (x - a)) μ :=
     ((integrable_indicator_iff hLm).2 (integrableOn_const
@@ -93,9 +93,9 @@ private theorem exists_mem_fourierIntegral_eq_mul (hψ : Continuous ψ) (h1 : ψ
   have htr := congrFun (VectorFourier.fourierIntegral_comp_add_right ψ μ (LinearMap.mul K K) f
     (-a)) ξ
   have hind := congrFun (VectorFourier.fourierIntegral_indicator_addSubgroup_comp_sub_right ψ μ
-    (LinearMap.mul K K) hLm (G a) a) ξ
-  rw [VectorFourier.fourierIntegral_const_smul, Pi.smul_apply, Pi.mul_apply]
-  refine (congrArg _ htr).trans (Eq.trans ?_ (congrArg (· * _) hind).symm)
+    (LinearMap.mul K K) (U := L.toAddSubgroup) (by rwa [Submodule.coe_toAddSubgroup]) (G a) a) ξ
+  simp only [Submodule.coe_toAddSubgroup, Function.comp_def] at htr hind
+  rw [VectorFourier.fourierIntegral_const_smul, Pi.smul_apply, Pi.mul_apply, htr, hind]
   by_cases hξ : ξ ∈ L.toAddSubgroup.characterAnnihilator ψ (LinearMap.mul K K)
   · rw [indicator_of_mem hξ]
     simp [Circle.smul_def]

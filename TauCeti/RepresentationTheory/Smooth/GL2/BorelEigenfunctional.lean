@@ -149,23 +149,17 @@ include hl
 
 private theorem hasCompactSupport_bigCell [IsSmooth ρ] {v : V} (hv : l v = 0) :
     HasCompactSupport (bigCell ρ l v) := by
-  -- The matrices `w n(z) w` with `z` in a ball around `0` fix `v`.
+  -- The matrices `w n(z) w` with `z` near `0` fix `v`.
   have hcont : Continuous fun z : F ↦ GL2WeylElement F * upperRightHom z * GL2WeylElement F :=
     (continuous_const.mul continuous_upperRightHom).mul continuous_const
-  obtain ⟨m, -, hm⟩ := (hasBasis_nhds_zero_valuation_le_uniformizer_zpow F).mem_iff.1
-    (((IsSmooth.isOpen_stabilizer (ρ := ρ) v).preimage hcont).mem_nhds (x := 0) (by
-      simp [mul_assoc, -upperRightHom_apply]))
-  refine HasCompactSupport.intro (isCompact_leAddSubgroup F (uniformizer F ^ (-m)))
-    fun x hx ↦ ?_
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact hx (zero_mem _)
-  lift x to Fˣ using hx0.isUnit
-  have hxm : ((x⁻¹ : Fˣ) : F) ∈ {z | valuation F z ≤ uniformizer F ^ m} := by
-    rw [SetLike.mem_coe, Valuation.mem_leAddSubgroup_iff, not_le] at hx
-    rw [Set.mem_ofPred_eq, Units.val_inv_eq_inv_val, map_inv₀]
-    simpa using (inv_strictAnti₀ (zpow_pos uniformizer_pos _) hx).le
-  rw [bigCell_eq_mul hl, mem_stabilizer.1 (hm hxm), hv, mul_zero]
+  have hU := ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).preimage hcont).mem_nhds (x := 0) (by
+    simp [mul_assoc, -upperRightHom_apply])
+  rw [hasCompactSupport_iff_eventuallyEq, coclosedCompact_eq_cocompact]
+  filter_upwards [tendsto_inv_cocompact_nhds_zero.eventually hU,
+    isCompact_singleton.compl_mem_cocompact] with x hx hx0
+  lift x to Fˣ using isUnit_iff_ne_zero.2 hx0
+  rw [← Units.val_inv_eq_inv_val] at hx
+  rw [bigCell_eq_mul hl, mem_stabilizer.1 hx, hv, mul_zero, Pi.zero_apply]
 
 private theorem integrable_bigCell [IsSmooth ρ] [MeasurableSpace F] [BorelSpace F] {v : V}
     (hv : l v = 0) : Integrable (bigCell ρ l v) Measure.addHaar :=

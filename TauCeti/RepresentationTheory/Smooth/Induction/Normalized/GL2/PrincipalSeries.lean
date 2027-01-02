@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLinear
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
+import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.FinTwo
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
@@ -42,6 +43,8 @@ The definition is for `A` and `F` in arbitrary universes. For a ring `A` in the 
   series, as a module and as a representation.
 * `TauCeti.gl2SmoothPrincipalSeriesMk`: the vector given by a smooth function with the covariance
   under the Borel subgroup.
+* `TauCeti.gl2SmoothPrincipalSeriesOfDet`: the vector `η ∘ det` of `I(η |·|^{-1/2}, η |·|^{1/2})`,
+  which spans a stable line.
 * `TauCeti.gl2SmoothPrincipalSeriesIso`: the comparison with normalized parabolic induction.
 
 ## Main results
@@ -232,6 +235,53 @@ theorem isLocallyConstant_gl2SmoothPrincipalSeries
     (φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂) : IsLocallyConstant φ.val.val :=
   isLocallyConstant_of_isOpen_rightTranslationStabilizer
     (isOpen_rightTranslationStabilizer_gl2SmoothPrincipalSeries φ)
+
+/-! ### The line of a character of the determinant -/
+
+section OfDet
+
+variable {η : Fˣ →* Aˣ} (hη : IsSmoothCharacter η)
+  (h₁ : ∀ a, χ₁ a = η a * r ^ (normalizedValuation F a).toAdd)
+  (h₂ : ∀ d, χ₂ d = η d * (r ^ (normalizedValuation F d).toAdd)⁻¹)
+
+/-- **The function `η ∘ det` as a vector of the principal series** `I(χ₁, χ₂)`, for a smooth
+character `η` with `χ₁(a) = η(a) r ^ v(a)` and `χ₂(d) = η(d) r ^ (-v(d))`. For `A = ℂ` and `r = √q`
+these are the characters `χ₁ = η |·|^{-1/2}` and `χ₂ = η |·|^{1/2}`. -/
+def gl2SmoothPrincipalSeriesOfDet : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂ :=
+  gl2SmoothPrincipalSeriesMk (fun g ↦ (η (Matrix.GeneralLinearGroup.det g) : A))
+    (fun a d b g ↦ by
+      rw [map_mul, GL2Borel.det_mk, map_mul, map_mul, Units.val_mul, h₁, h₂, zpow_sub]
+      congr 2
+      rw [mul_assoc (η a * _), mul_assoc (η d), inv_mul_cancel_left, mul_mul_mul_comm,
+        mul_inv_cancel, mul_one])
+    (Subgroup.isOpen_mono (fun k hk ↦ mem_rightTranslationStabilizer.2 fun x ↦ by
+      rw [map_mul, map_mul, ← MonoidHom.comp_apply η _ k, MonoidHom.mem_ker.1 hk, mul_one])
+      (isSmoothCharacter_iff.1 (hη.comp Matrix.GeneralLinearGroup.continuous_det)))
+
+/-- The value of `gl2SmoothPrincipalSeriesOfDet hη h₁ h₂` at `g` is `η (det g)`. -/
+@[simp]
+theorem gl2SmoothPrincipalSeriesOfDet_val_val (g : GL (Fin 2) F) :
+    (gl2SmoothPrincipalSeriesOfDet hη h₁ h₂).val.val g =
+      (η (Matrix.GeneralLinearGroup.det g) : A) := by
+  rw [gl2SmoothPrincipalSeriesOfDet, gl2SmoothPrincipalSeriesMk_val_val]
+
+/-- The vector `η ∘ det` is not zero. -/
+theorem gl2SmoothPrincipalSeriesOfDet_ne_zero [Nontrivial A] :
+    gl2SmoothPrincipalSeriesOfDet hη h₁ h₂ ≠ 0 := fun h ↦
+  (η (Matrix.GeneralLinearGroup.det 1)).ne_zero <| by
+    rw [← gl2SmoothPrincipalSeriesOfDet_val_val hη h₁ h₂, h]
+    simp
+
+/-- **The vector `η ∘ det` spans a stable line**, on which `GL₂(F)` acts by `η ∘ det`. -/
+theorem gl2SmoothPrincipalSeries_apply_ofDet (g : GL (Fin 2) F) :
+    gl2SmoothPrincipalSeries r χ₁ χ₂ g (gl2SmoothPrincipalSeriesOfDet hη h₁ h₂) =
+      (η (Matrix.GeneralLinearGroup.det g) : A) • gl2SmoothPrincipalSeriesOfDet hη h₁ h₂ := by
+  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+  rw [gl2SmoothPrincipalSeries_apply_val_val, gl2SmoothPrincipalSeriesOfDet_val_val, map_mul,
+    map_mul, mul_comm, Units.val_mul, ← gl2SmoothPrincipalSeriesOfDet_val_val hη h₁ h₂ x]
+  simp
+
+end OfDet
 
 /-! ### The spherical vector -/
 

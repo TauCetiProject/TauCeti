@@ -34,11 +34,14 @@ the function `η₁ ∘ det` spans a stable line. This is not the whole space, b
 of `I(χ₁, χ₂)` has dimension two. The case `χ₁ / χ₂ = |·|` follows, since the smooth dual of
 `I(χ₁, χ₂)` is `I(χ₁⁻¹, χ₂⁻¹)`.
 
-The field `F` is in the lowest universe, because the comparison with normalized parabolic induction
-needs `F` and `ℂ` in the same one.
+The reducible cases use the comparison with normalized parabolic induction, which needs `F` and `ℂ`
+in the same universe. So `F` is in the lowest universe in the two equivalences. The irreducibility
+is proved for `F` in any universe.
 
 ## Main results
 
+* `TauCeti.isIrreducible_gl2SmoothPrincipalSeries`: `I(χ₁, χ₂)` is irreducible if `χ₁ / χ₂` is
+  neither `|·|` nor `|·|⁻¹`.
 * `TauCeti.isIrreducible_gl2SmoothPrincipalSeries_iff`: the criterion for the irreducibility of
   `I(χ₁, χ₂)`.
 * `TauCeti.isIrreducible_normalizedParabolicIndGL_gl2LeviChar_iff`: the same criterion for the
@@ -59,7 +62,9 @@ open CategoryTheory Matrix Representation TauCeti.SmoothRep ValuativeRel
 
 namespace TauCeti
 
-variable {F : Type} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+section Irreducible
+
+variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {χ₁ χ₂ : Fˣ →* ℂˣ} {r : ℂˣ}
 
 /-- The covariance of the functions in `I(χ₁, χ₂)` in terms of `|·|^{1/2}`. -/
@@ -73,18 +78,21 @@ private theorem coe_mul_zpow_eq (a d : Fˣ) :
     _root_.inv_zpow, _root_.zpow_sub, inv_inv]
   exact (congrArg _ (mul_comm _ _)).trans (mul_mul_mul_comm _ _ _ _)
 
-/-- The irreducible case of `isIrreducible_gl2SmoothPrincipalSeries_iff`. -/
-private theorem isIrreducible_gl2SmoothPrincipalSeries (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
+/-- **The principal series `I(χ₁, χ₂)` is irreducible if `χ₁ / χ₂` is neither `|·|` nor `|·|⁻¹`.**
+This is one direction of `isIrreducible_gl2SmoothPrincipalSeries_iff`, for `F` in any universe. -/
+theorem isIrreducible_gl2SmoothPrincipalSeries (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
     (hχ₁ : IsSmoothCharacter χ₁) (hχ₂ : IsSmoothCharacter χ₂)
     (h₁ : χ₁ / χ₂ ≠ (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ))
     (h₂ : χ₁ / χ₂ ≠ (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ)⁻¹) :
     IsIrreducible (V := GL2SmoothPrincipalSeriesSpace r χ₁ χ₂)
       (gl2SmoothPrincipalSeries r χ₁ χ₂) := by
+  have := isSmooth_ofLinearCharacter_iff.2 (isSmoothCharacter_gl2InducingChar (r := r) hχ₁ hχ₂)
+  obtain ⟨φ₁, hφ₁, h1⟩ := exists_mem_smoothVectors_coind_val_one_eq
+    (σ := ofLinearCharacter (gl2InducingChar r χ₁ χ₂)) (IsSmooth.isOpen_stabilizer (1 : ℂ))
   have : Nontrivial (GL2SmoothPrincipalSeriesSpace r χ₁ χ₂) :=
-    have hη := isSmoothCharacter_gl2InducingChar (r := r) hχ₁ hχ₂
-    -- The space of `hη.smoothRep` is `ℂ`, and the functor gives the space of `I(χ₁, χ₂)`.
-    have : Nontrivial hη.smoothRep.obj := inferInstanceAs (Nontrivial ℂ)
-    nontrivial_indFunctor_obj.{0, 0, 0} hη.smoothRep
+    ⟨⟨φ₁, hφ₁⟩, 0, fun h ↦ one_ne_zero <| h1.symm.trans <| by
+      rw [(Submodule.mk_eq_zero _ hφ₁).1 h]
+      simp⟩
   have hμ := unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one hr
   let l : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂ →ₗ[ℂ] ℂ :=
     LinearMap.proj 1 ∘ₗ Submodule.subtype _ ∘ₗ Submodule.subtype _
@@ -106,6 +114,30 @@ private theorem isIrreducible_gl2SmoothPrincipalSeries (hr : (r : ℂ) ^ 2 = Nat
     simp only [← hμ, mul_apply, div_apply, inv_apply, pow_apply] at h ⊢
     rw [div_eq_iff_eq_mul', eq_mul_inv_of_mul_eq h]
     group
+
+/-- **The principal series `I(χ₁, χ₂)` is irreducible if `|χ₁| = |χ₂|`**, for instance if `χ₁ = χ₂`,
+if both characters are unitary, or if `χ₁ / χ₂` has finite order. -/
+theorem isIrreducible_gl2SmoothPrincipalSeries_of_norm_eq (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
+    (hχ₁ : IsSmoothCharacter χ₁) (hχ₂ : IsSmoothCharacter χ₂)
+    (hn : ∀ x, ‖(χ₁ x : ℂ)‖ = ‖(χ₂ x : ℂ)‖) :
+    IsIrreducible (V := GL2SmoothPrincipalSeriesSpace r χ₁ χ₂)
+      (gl2SmoothPrincipalSeries r χ₁ χ₂) := by
+  obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
+  have h1 : ‖((χ₁ / χ₂) ϖ : ℂ)‖ = 1 := by
+    rw [div_apply, Units.val_div_eq_div_val, norm_div, hn,
+      div_self (norm_ne_zero_iff.2 (Units.ne_zero _))]
+  have hν : ‖((normalizedAbsCpowCharacter F 1 ϖ : ℂˣ) : ℂ)‖ ≠ 1 := by
+    have hq : Nat.card 𝓀[F] ≠ 1 := one_lt_natCard_residueField.ne'
+    simpa [coe_normalizedAbsCpowCharacter_apply_of_isUniformizer 1 hϖ, Complex.cpow_neg] using hq
+  refine isIrreducible_gl2SmoothPrincipalSeries hr hχ₁ hχ₂ (fun h' ↦ hν ?_) fun h' ↦ hν ?_
+  · simpa only [h', MonoidHom.coe_ofClass] using h1
+  · simpa only [h', inv_apply, Units.val_inv_eq_inv_val, norm_inv, inv_eq_one,
+      MonoidHom.coe_ofClass] using h1
+
+end Irreducible
+
+variable {F : Type} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+  {χ₁ χ₂ : Fˣ →* ℂˣ} {r : ℂˣ}
 
 /-- The two descriptions of `I(χ₁, χ₂)` are irreducible at the same time. -/
 private theorem isIrreducible_normalizedParabolicIndGL_iff (hχ₁ : IsSmoothCharacter χ₁)
@@ -139,35 +171,6 @@ private theorem two_le_finrank {χ : leviSubgroup (id : Fin 2 → Fin 2) F →* 
             ((unitriangularSubgroup (id : Fin 2 → Fin 2) F).subgroupOf
               (blockTriangularGroup F id)).subtype)))
 
-/-- If `χ₁ / χ₂ = |·|⁻¹`, then the function `(χ₁ |·|^{1/2}) ∘ det` spans a stable line in
-`I(χ₁, χ₂)`. -/
-private theorem exists_ne_zero_forall_exists_apply_eq_smul (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
-    (hχ₁ : IsSmoothCharacter χ₁)
-    (h : χ₁ / χ₂ = (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ)⁻¹) :
-    ∃ φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂, φ ≠ 0 ∧
-      ∀ g, ∃ c : ℂ, gl2SmoothPrincipalSeries r χ₁ χ₂ g φ = c • φ := by
-  let μ : Fˣ →* ℂˣ := unramifiedCharacter F r⁻¹
-  have hμ : χ₁ * μ = χ₂ * μ⁻¹ := by
-    rw [← div_mul_cancel χ₁ χ₂, h,
-      ← unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one hr, mul_comm _ χ₂, mul_assoc]
-    ext1 x
-    simp [μ, sq]
-  let ψ : GL (Fin 2) F →* ℂˣ := (χ₁ * μ).comp GeneralLinearGroup.det
-  have hψ : IsSmoothCharacter ψ :=
-    (hχ₁.mul (isSmoothCharacter_unramifiedCharacter F r⁻¹)).comp GeneralLinearGroup.continuous_det
-  let φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂ := gl2SmoothPrincipalSeriesMk (fun g ↦ (ψ g : ℂ))
-    (fun a d b g ↦ by
-      rw [coe_mul_zpow_eq, ← DFunLike.congr_fun hμ d, map_mul, MonoidHom.comp_apply,
-        GL2Borel.det_mk, map_mul, Units.val_mul, Units.val_mul])
-    (Subgroup.isOpen_mono (fun k hk ↦ mem_rightTranslationStabilizer.2 fun x ↦ by
-      rw [map_mul, MonoidHom.mem_ker.1 hk, mul_one]) (isSmoothCharacter_iff.1 hψ))
-  have hφ (g : GL (Fin 2) F) : φ.val.val g = ψ g :=
-    congrFun (gl2SmoothPrincipalSeriesMk_val_val ..) g
-  refine ⟨φ, fun h0 ↦ (ψ 1).ne_zero (by rw [← hφ, h0]; simp), fun g ↦ ⟨ψ g, ?_⟩⟩
-  refine Subtype.ext <| Subtype.ext <| funext fun x ↦ ?_
-  rw [gl2SmoothPrincipalSeries_apply_val_val, hφ, map_mul, Units.val_mul, mul_comm, ← hφ x]
-  simp
-
 /-- If `χ₁ / χ₂ = |·|⁻¹`, then `I(χ₁, χ₂)` is not irreducible. The character `χ` is `χ₁ ⊗ χ₂`. It is
 a variable, so that the lemma applies to the inverse of `χ₁⁻¹ ⊗ χ₂⁻¹`. -/
 private theorem not_isIrreducible_of_div_eq_inv (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
@@ -178,17 +181,29 @@ private theorem not_isIrreducible_of_div_eq_inv (hr : (r : ℂ) ^ 2 = Nat.card �
     ¬ ((normalizedParabolicIndGL.{0, 0, 0, 0} ℂ id r).obj hχ.smoothRep).obj.ρ.IsIrreducible := by
   subst hχ'
   intro hirr
-  obtain ⟨φ, hφ0, hφ⟩ := exists_ne_zero_forall_exists_apply_eq_smul hr hχ₁ h
+  -- The function `(χ₁ |·|^{1/2}) ∘ det` spans a stable line.
+  have hη : IsSmoothCharacter (χ₁ * (unramifiedCharacter F r⁻¹ : Fˣ →* ℂˣ)) :=
+    hχ₁.mul (isSmoothCharacter_unramifiedCharacter F r⁻¹)
+  have h₁ (a : Fˣ) : χ₁ a = (χ₁ * (unramifiedCharacter F r⁻¹ : Fˣ →* ℂˣ)) a *
+      r ^ (normalizedValuation F a).toAdd := by
+    simp
+  have h₂ (d : Fˣ) : χ₂ d = (χ₁ * (unramifiedCharacter F r⁻¹ : Fˣ →* ℂˣ)) d *
+      (r ^ (normalizedValuation F d).toAdd)⁻¹ := by
+    have h := DFunLike.congr_fun h d
+    rw [← unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one hr, div_apply,
+      div_eq_iff_eq_mul'] at h
+    simp [h, sq, mul_assoc]
+  let φ := gl2SmoothPrincipalSeriesOfDet hη h₁ h₂
   -- Move the line to the normalized parabolic induction.
   let e := gl2SmoothPrincipalSeriesIso (r := r) hχ₁ hχ₂
   have he : Function.Injective e.hom.hom.hom := fun φ φ' h ↦
     Subtype.ext <| Subtype.ext <| funext fun g ↦ by
       rw [← gl2SmoothPrincipalSeriesIso_hom_hom_hom_apply_val_val hχ₁ hχ₂ φ g, h,
         gl2SmoothPrincipalSeriesIso_hom_hom_hom_apply_val_val]
-  have h1 := hirr.finrank_eq_one_of_forall_exists_apply_eq_smul ((map_ne_zero_iff _ he).2 hφ0)
-    fun g ↦ (hφ g).imp fun c hc ↦ by
-      rw [← map_smul, ← hc]
-      exact (Rep.hom_comm_apply e.hom.hom g φ).symm
+  have h1 := hirr.finrank_eq_one_of_forall_exists_apply_eq_smul ((map_ne_zero_iff _ he).2
+    (gl2SmoothPrincipalSeriesOfDet_ne_zero hη h₁ h₂)) fun g ↦ ⟨_, by
+      rw [← map_smul, ← gl2SmoothPrincipalSeries_apply_ofDet]
+      exact (Rep.hom_comm_apply e.hom.hom g φ).symm⟩
   have := Module.finite_of_finrank_eq_succ h1
   exact absurd ((two_le_finrank _ hr).trans h1.le) (by decide)
 
@@ -242,25 +257,5 @@ theorem isIrreducible_gl2SmoothPrincipalSeries_iff (hr : (r : ℂ) ^ 2 = Nat.car
         χ₁ / χ₂ ≠ (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ)⁻¹ :=
   (isIrreducible_normalizedParabolicIndGL_iff hχ₁ hχ₂).symm.trans
     (isIrreducible_normalizedParabolicIndGL_gl2LeviChar_iff hr hχ₁ hχ₂)
-
-/-- **The principal series `I(χ₁, χ₂)` is irreducible if `|χ₁| = |χ₂|`**, for instance if `χ₁ = χ₂`,
-if both characters are unitary, or if `χ₁ / χ₂` has finite order. -/
-theorem isIrreducible_gl2SmoothPrincipalSeries_of_norm_eq (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
-    (hχ₁ : IsSmoothCharacter χ₁) (hχ₂ : IsSmoothCharacter χ₂)
-    (hn : ∀ x, ‖(χ₁ x : ℂ)‖ = ‖(χ₂ x : ℂ)‖) :
-    IsIrreducible (V := GL2SmoothPrincipalSeriesSpace r χ₁ χ₂)
-      (gl2SmoothPrincipalSeries r χ₁ χ₂) := by
-  obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
-  have h1 : ‖((χ₁ / χ₂) ϖ : ℂ)‖ = 1 := by
-    rw [div_apply, Units.val_div_eq_div_val, norm_div, hn,
-      div_self (norm_ne_zero_iff.2 (Units.ne_zero _))]
-  have hν : ‖((normalizedAbsCpowCharacter F 1 ϖ : ℂˣ) : ℂ)‖ ≠ 1 := by
-    have hq : Nat.card 𝓀[F] ≠ 1 := one_lt_natCard_residueField.ne'
-    simpa [coe_normalizedAbsCpowCharacter_apply_of_isUniformizer 1 hϖ, Complex.cpow_neg] using hq
-  refine (isIrreducible_gl2SmoothPrincipalSeries_iff hr hχ₁ hχ₂).2
-    ⟨fun h' ↦ hν ?_, fun h' ↦ hν ?_⟩
-  · simpa only [h', MonoidHom.coe_ofClass] using h1
-  · simpa only [h', inv_apply, Units.val_inv_eq_inv_val, norm_inv, inv_eq_one,
-      MonoidHom.coe_ofClass] using h1
 
 end TauCeti
