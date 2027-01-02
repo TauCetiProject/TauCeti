@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic
+public import TauCeti.Analysis.PDE.HalfSpaceDomain
 public import TauCeti.Analysis.PDE.PartialSolution
 
 /-!

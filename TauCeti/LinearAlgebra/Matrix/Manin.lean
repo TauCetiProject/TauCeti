@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 /-!
 # Manin matrices
@@ -36,6 +35,9 @@ these are the coefficients of the relations for the inverse `∑ₐ uᵃ M ^ a` 
 
 ## Main results
 
+* `Matrix.IsManin.updateCol`, `Matrix.IsManin.scalar_add`: replacing a column by elements that
+  commute with each other and with the other columns, or adding a scalar matrix that commutes with
+  the entries, gives a Manin matrix.
 * `Matrix.IsManin.isSymm_mul_transpose_mul`: a Manin matrix preserves symmetric tensors, that is
   `∑ⱼₗ Mᵢⱼ Mₖₗ sₗⱼ` is symmetric in `i, k` for every symmetric matrix `s`.
 * `Matrix.IsManin.isSymm_sum_antidiagonal`: the sums over `a + b = N` of `M ^ a * (M ^ b * s)ᵀ`
@@ -69,10 +71,15 @@ structure IsManin [Ring R] (M : Matrix m n R) : Prop where
   /-- The cross commutators of each `2 × 2` submatrix agree. -/
   cross : ∀ i j k l, M i j * M k l - M k l * M i j = M k j * M i l - M i l * M k j
 
+/-- A matrix with pairwise-commuting entries is a Manin matrix. -/
+theorem isManin_of_forall_commute [Ring R] {M : Matrix m n R}
+    (hM : ∀ i j k l, Commute (M i j) (M k l)) : M.IsManin where
+  commute_col i k j := hM i j k j
+  cross i j k l := by rw [(hM i j k l).eq, (hM k j i l).eq, sub_self, sub_self]
+
 /-- A matrix over a commutative ring is a Manin matrix. -/
-theorem isManin_of_commRing [CommRing R] (M : Matrix m n R) : M.IsManin where
-  commute_col _ _ _ := Commute.all _ _
-  cross _ _ _ _ := by ring
+theorem isManin_of_commRing [CommRing R] (M : Matrix m n R) : M.IsManin :=
+  isManin_of_forall_commute fun _ _ _ _ ↦ Commute.all _ _
 
 section Ring
 
@@ -89,7 +96,48 @@ theorem IsManin.submatrix (hM : M.IsManin) (f : l → m) (g : o → n) :
   commute_col i k j := hM.commute_col (f i) (f k) (g j)
   cross i j k l := hM.cross (f i) (g j) (f k) (g l)
 
+/-- Replacing a column of a Manin matrix by elements that commute with each other and with the
+entries of the other columns gives a Manin matrix. -/
+theorem IsManin.updateCol [DecidableEq n] (hM : M.IsManin) (j : n) {v : m → R}
+    (hv : ∀ i i', Commute (v i) (v i')) (hvM : ∀ i i', ∀ l ≠ j, Commute (v i) (M i' l)) :
+    (M.updateCol j v).IsManin where
+  commute_col i i' l := by
+    simp only [updateCol_apply]
+    split_ifs
+    exacts [hv _ _, hM.commute_col i i' l]
+  cross i l i' l' := by
+    simp only [updateCol_apply]
+    split_ifs with hl hl' hl'
+    · rw [(hv i i').eq, sub_self]
+    · rw [(hvM i i' l' hl').eq, (hvM i' i l' hl').eq, sub_self, sub_self]
+    · rw [(hvM i' i l hl).eq, (hvM i i' l hl).eq, sub_self, sub_self]
+    · exact hM.cross i l i' l'
+
+/-- Adding an element to the diagonal of a matrix does not change the commutator of two entries that
+commute with this element. -/
+theorem diagonal_const_add_apply_mul_sub_mul [DecidableEq n] {M : Matrix n n R} {c : R}
+    {i j k l : n} (hij : Commute c (M i j)) (hkl : Commute c (M k l)) :
+    letI N : Matrix n n R := diagonal (fun _ ↦ c) + M
+    N i j * N k l - N k l * N i j = M i j * M k l - M k l * M i j := by
+  have hd (i j : n) {x : R} (hx : Commute c x) : Commute (diagonal (fun _ ↦ c) i j) x := by
+    rw [diagonal_apply]
+    split_ifs
+    exacts [hx, Commute.zero_left x]
+  simp only [Matrix.add_apply, add_mul, mul_add, (hd i j hkl).eq, (hd k l hij).eq,
+    (hd i j (hd k l (Commute.refl c)).symm).eq]
+  abel
+
 variable [Fintype n]
+
+/-- Adding the scalar matrix of an element that commutes with the entries of a Manin matrix gives a
+Manin matrix. -/
+theorem IsManin.scalar_add [DecidableEq n] {M : Matrix n n R} (hM : M.IsManin) {c : R}
+    (hc : ∀ i j, Commute c (M i j)) : (scalar n c + M).IsManin := by
+  rw [scalar_apply]
+  have hcomm (i j i' j' : n) := diagonal_const_add_apply_mul_sub_mul (hc i j) (hc i' j')
+  exact ⟨fun i i' j ↦
+      sub_eq_zero.1 ((hcomm i j i' j).trans (sub_eq_zero.2 (hM.commute_col i i' j))),
+    fun i j i' j' ↦ by rw [hcomm, hcomm, hM.cross i j i' j']⟩
 
 /-- A Manin matrix preserves symmetric tensors: if `s` is symmetric, then `∑ⱼₗ Mᵢⱼ Mₖₗ sₗⱼ` is
 symmetric in `i` and `k`. -/

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Real.Pi.Bounds
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Basic
+public import TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Cohomology
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
@@ -28,7 +30,9 @@ coordinates `(s, t)` this perturbation has no `ds` component, so `u` does not de
 
 For the quadratic Hamiltonian `a ‖y‖²`, `-π < a < 0`, on a complex inner product space, the origin
 is the only one-periodic orbit and its degree is the complex dimension. So its unit chain is `1` at
-the only generator, and the Floer differential vanishes.
+the only generator, and the Floer differential vanishes. If the almost complex structures `J` which
+define the unit chain are of class `C²` and tamed by the symplectic form on `B`, and `B` contains
+the origin, then the class of the unit chain in Floer cohomology is not zero.
 
 ## Main results
 
@@ -39,6 +43,8 @@ In the namespace `TauCeti.SymplecticForm`:
 * `negativePSSPlanes_const_eq_singleton`: the planes ending at a maximum.
 * `pssUnitChain_eq_one_of_forall_le`: the unit chain at a maximum.
 * `pssUnitChain_mul_norm_sq_eq_one`, `floerMatrix_mul_norm_sq_eq_zero`: the quadratic Hamiltonian.
+* `floerMatrix_mulVec_pssUnitChain_mul_norm_sq_eq_zero`, `pssUnitClass_mul_norm_sq_ne_zero`: its
+  unit chain is a cycle, whose class is not zero.
 
 ## References
 
@@ -181,14 +187,10 @@ theorem pssUnitChain_mul_norm_sq_eq_one (ha : a ∈ Ioo (-Real.pi) 0)
     (hJt : ∀ z, ∀ y ∈ B, (imInnerSymplecticForm F).Tames (J z y))
     (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ a * ‖y‖ ^ 2)) :
     (imInnerSymplecticForm F).pssUnitChain J B hH = 1 := by
-  have hk (k : ℤ) : a ≠ k * Real.pi := fun hk ↦ by
-    have h₁ : (-1 : ℝ) < k := by nlinarith [ha.1, Real.pi_pos]
-    have h₂ : (k : ℝ) < 0 := by nlinarith [ha.2, Real.pi_pos]
-    norm_cast at h₁ h₂
-    omega
   funext x
-  have hx : (x : ℝ → F) = fun _ ↦ 0 :=
-    mem_singleton_iff.1 (periodicOrbitsIn_mul_norm_sq_subset_singleton hk x.property)
+  have hx : (x : ℝ → F) = fun _ ↦ 0 := mem_singleton_iff.1
+    (periodicOrbitsIn_mul_norm_sq_subset_singleton
+      (Real.ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero ha) x.property)
   refine pssUnitChain_eq_one_of_forall_le (fun _ ↦ rfl)
     (contDiff_const.mul (contDiff_snd.norm_sq ℝ)) hJ hJt hx
     (fun _ _ y _ ↦ by simpa using mul_nonpos_of_nonpos_of_nonneg ha.2.le (sq_nonneg ‖y‖)) ?_
@@ -210,6 +212,37 @@ theorem floerMatrix_mul_norm_sq_eq_zero {Je : ℝ → F → AlmostComplexStructu
       (w : ℝ → F) = 0 :=
     mem_singleton_iff.1 (periodicOrbitsIn_mul_norm_sq_subset_singleton ha w.property)
   rw [Subtype.ext ((h x).trans (h y).symm), floerMatrix_apply_self, Matrix.zero_apply]
+
+/-- If `a` is not a multiple of `π`, the unit chain of the Hamiltonian `a ‖y‖²` is a cycle, as the
+Floer differential vanishes. -/
+theorem floerMatrix_mulVec_pssUnitChain_mul_norm_sq_eq_zero {Je : ℝ → F → AlmostComplexStructure F}
+    [Fintype ((imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B)]
+    (ha : ∀ k : ℤ, a ≠ k * Real.pi)
+    (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ a * ‖y‖ ^ 2)) :
+    (imInnerSymplecticForm F).floerMatrix Je B hH *ᵥ
+      (imInnerSymplecticForm F).pssUnitChain J B hH = 0 := by
+  rw [floerMatrix_mul_norm_sq_eq_zero ha hH, zero_mulVec]
+
+/-- **The unit class of a quadratic maximum is not zero.** Let the structures `J` on the plane which
+define the unit chain be of class `C²` and tamed by `ω` on `B`, and let `B` contain the origin. Then
+for the Hamiltonian `a ‖y‖²` with `-π < a < 0`, the class of the unit chain in the Floer cohomology
+of degree zero is not zero. -/
+theorem pssUnitClass_mul_norm_sq_ne_zero {Je : ℝ → F → AlmostComplexStructure F}
+    [Fintype ((imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B)]
+    (ha : a ∈ Ioo (-Real.pi) 0)
+    (hJ : ContDiff ℝ 2 (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJt : ∀ z, ∀ y ∈ B, (imInnerSymplecticForm F).Tames (J z y))
+    (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ a * ‖y‖ ^ 2)) (h0 : (0 : F) ∈ B) :
+    pssUnitClass (floerMatrix_mulVec_pssUnitChain_mul_norm_sq_eq_zero (Je := Je) (J := J) (B := B)
+      (Real.ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero ha) hH) ≠ 0 := by
+  have hk := Real.ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero ha
+  rw [pssUnitClass_def, Ne, LinearMap.cohomology_mk_eq_zero_iff_of_eq_zero
+    (by rw [floerMatrix_mul_norm_sq_eq_zero hk hH, mulVecLin_zero]), Submodule.mk_eq_zero,
+    pssUnitChain_mul_norm_sq_eq_one ha hJ hJt hH]
+  have hx : (0 : ℝ → F) ∈ (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B := by
+    rw [periodicOrbitsIn_mul_norm_sq hk h0]
+    exact mem_singleton _
+  exact fun h ↦ one_ne_zero (congrFun h ⟨0, hx⟩)
 
 end Quadratic
 

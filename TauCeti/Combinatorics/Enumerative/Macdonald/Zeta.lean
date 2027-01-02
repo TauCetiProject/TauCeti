@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.DyckWord.Zeta
-public import TauCeti.Combinatorics.Enumerative.Macdonald.ParkingPolynomial
+public import TauCeti.Combinatorics.Enumerative.DyckWord.BounceTouch
+public import TauCeti.Combinatorics.Enumerative.Macdonald.CompositionalParking
 import TauCeti.Logic.Equiv.Pi
 
 /-!
@@ -15,7 +15,9 @@ import TauCeti.Logic.Equiv.Pi
 Diagonal reading transports arbitrary corner weights in `attackCharacteristic_zeta`.
 The word read in that same order has an inversion in a cell precisely for each
 dinv pair. Vertical rises become corners, so the zero-corner characteristic gives
-the transformed sum in `parkingPolynomial_eq_sum_bounce`.
+the transformed sum in `parkingPolynomial_eq_sum_bounce`. Restricting the sum by
+successive bounce differences gives the compositional formula
+`compositionalParkingPolynomial_eq_sum_bounce` of Proposition 2.4.
 
 This is the path transformation of E. Carlsson and A. Mellit, *A proof of the shuffle
 conjecture*, arXiv:1508.06239v3, §2.4. We use zero-based row and column numbers.
@@ -152,6 +154,18 @@ theorem parkingPolynomial_eq_sum_bounce (n m : ℕ) :
     ← Equiv.sum_comp (zetaEquiv n) (fun a =>
       MvPolynomial.C (t ^ a.bounce) * attackCharacteristic m a.areaCells a.corners 0 q)]
   simp only [zetaEquiv_apply, bounce_zeta, attackCharacteristic_zeta, area_toFin]
+  rfl
+
+/-- Carlsson–Mellit (2.5) in a finite alphabet. The paths contributing to
+`D_α` in the transformed model have successive bounce differences `α`.
+Zero weights at every corner impose the transported parking condition. -/
+theorem compositionalParkingPolynomial_eq_sum_bounce {n : ℕ} (α : Composition n) (m : ℕ) :
+    compositionalParkingPolynomial α m =
+      ∑ a : TauCeti.DyckArea n with a.bounceTouchComposition = α,
+        MvPolynomial.C (t ^ a.bounce) * attackCharacteristic m a.areaCells a.corners 0 q := by
+  rw [compositionalParkingPolynomial_eq_sum_attackCharacteristic]
+  refine Finset.sum_equiv (zetaEquiv n) (fun a => by simp) fun a _ => ?_
+  rw [zetaEquiv_apply, bounce_zeta, attackCharacteristic_zeta]
   rfl
 
 end TauCeti.MacdonaldParkingFunctions

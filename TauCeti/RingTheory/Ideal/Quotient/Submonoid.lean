@@ -13,6 +13,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 
 `Submonoid.addIdeal` takes the inverse image of the image in the quotient ring.
 Its members are precisely the elements congruent to a member of the original submonoid.
+An ideal containing `I` meets `S.addIdeal I` only if it meets `S`
+(`Submonoid.disjoint_addIdeal_iff`).
 -/
 
 public section
@@ -50,5 +52,13 @@ theorem addIdeal_addIdeal (S : Submonoid R) (I : Ideal R) [I.IsTwoSided] :
     (S.addIdeal I).addIdeal I = S.addIdeal I := by
   unfold addIdeal
   rw [map_comap_map]
+
+/-- An ideal `m` containing `J` is disjoint from the denominators `S.addIdeal J` if and only if it
+is disjoint from `S`. -/
+theorem disjoint_addIdeal_iff (S : Submonoid R) {J m : Ideal R} [J.IsTwoSided] (hJ : J ≤ m) :
+    Disjoint (S.addIdeal J : Set R) (m : Set R) ↔ Disjoint (S : Set R) (m : Set R) := by
+  refine ⟨fun h ↦ h.mono_left (S.le_addIdeal J), fun h ↦ Set.disjoint_left.mpr fun x hx hxm ↦ ?_⟩
+  obtain ⟨s, hs, hxs⟩ := mem_addIdeal.mp hx
+  exact Set.disjoint_left.mp h hs (by simpa using m.sub_mem hxm (hJ hxs))
 
 end Submonoid

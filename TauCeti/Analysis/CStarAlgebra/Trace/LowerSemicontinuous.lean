@@ -40,12 +40,16 @@ The case `p = 2` gives lower semicontinuity of `b ↦ τ(b⋆b)`.
 
 * `TauCeti.IsTrace.iSup_eq_of_monotone`, `TauCeti.IsTrace.tendsto_comp_of_monotone`: continuity
   along increasing nets of positive elements of a lower semicontinuous trace.
+* `TauCeti.IsTrace.continuousOn_map_star_mul_mul`: for `d ∈ 𝔫_τ`, the compression `v ↦ τ(d⋆vd)` is
+  continuous on `B₊`, for every trace `τ`.
 * `LowerSemicontinuousOn.comp_abs_nnrpow` gives lower semicontinuity of `b ↦ τ(|b|^p)`.
 * `TauCeti.lowerSemicontinuous_star_mul_self`: `x ↦ τ(x⋆x)` is lower semicontinuous.
 * `LowerSemicontinuousOn.comp_nonUnitalStarAlgHom`: lower semicontinuity on the positive cone
   is preserved by pullback along star homomorphisms.
 * `TauCeti.IsTrace.isSemifinite_of_lt_top`, `TauCeti.isDenselyDefined_of_lt_top`: traces finite
   on `B₊` are semifinite and densely defined.
+* `TauCeti.IsDenselyDefined.mono`, `TauCeti.IsDenselyDefined.const_mul`: density passes to maps
+  with a larger finite part and to finite multiples.
 
 ## References
 
@@ -82,6 +86,19 @@ omit [StarOrderedRing B] in
 /-- Unfolds `IsDenselyDefined`. -/
 theorem isDenselyDefined_iff : IsDenselyDefined τ ↔ {x : B | 0 ≤ x} ⊆ closure (finitePart τ) :=
   Iff.rfl
+
+omit [StarOrderedRing B] in
+/-- A map whose finite part contains that of a densely defined map is densely defined. -/
+theorem IsDenselyDefined.mono {σ : B → ℝ≥0∞} (hτ : IsDenselyDefined τ)
+    (h : finitePart τ ⊆ finitePart σ) : IsDenselyDefined σ :=
+  hτ.trans (closure_mono h)
+
+omit [StarOrderedRing B] in
+/-- A multiple `c τ` of a densely defined map by `c ∈ [0, ∞)` is densely defined. -/
+theorem IsDenselyDefined.const_mul (hd : IsDenselyDefined τ) (c : ℝ≥0) :
+    IsDenselyDefined fun x ↦ (c : ℝ≥0∞) * τ x :=
+  hd.mono fun _ hx ↦ mem_finitePart.2
+    ⟨(mem_finitePart.1 hx).1, ENNReal.mul_lt_top ENNReal.coe_lt_top (mem_finitePart.1 hx).2⟩
 
 omit [StarOrderedRing B] in
 /-- A trace finite on `B₊` is densely defined. -/
@@ -140,6 +157,15 @@ theorem tendsto_comp_of_monotone (hτ : IsTrace τ) (hlsc : LowerSemicontinuousO
     Tendsto (fun i ↦ τ (f i)) atTop (𝓝 (τ x)) := by
   rw [← hτ.iSup_eq_of_monotone hlsc hf hf₀ hx]
   exact tendsto_atTop_iSup fun i j hij ↦ hτ.mono (hf₀ i) (hf hij)
+
+/-- **Continuity of compressions.** For `d ∈ 𝔫_τ`, the map `v ↦ τ(d⋆vd)` is continuous on
+`B₊`, being Lipschitz there (`TauCeti.IsTrace.map_star_mul_mul_le_add`). -/
+theorem continuousOn_map_star_mul_mul (hτ : IsTrace τ) {d : B} (hd : d ∈ sqIntegrable τ) :
+    ContinuousOn (fun v ↦ τ (star d * v * d)) {v | 0 ≤ v} :=
+  continuousOn_iff_continuous_domRestrict.2 <|
+    continuous_of_le_add_edist (τ (star d * d)) (mem_sqIntegrable.1 hd).ne fun v w ↦ by
+      simpa [mul_comm, Subtype.edist_eq, eDist_eq_eNorm_sub, eNorm_eq_nnNorm] using
+        hτ.map_star_mul_mul_le_add d v.property w.property
 
 end IsTrace
 

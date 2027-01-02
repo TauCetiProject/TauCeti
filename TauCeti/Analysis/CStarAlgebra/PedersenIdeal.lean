@@ -19,7 +19,7 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.Star.Polarization
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
-import TauCeti.Analysis.CStarAlgebra.Ideal
+import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 import TauCeti.Analysis.CStarAlgebra.RieszDecomposition
 import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 

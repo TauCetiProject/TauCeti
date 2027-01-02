@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -588,6 +589,22 @@ theorem coe_infiniteRationalEmbedding (γ : unitaryGroupOf V.gram) :
       V.frame.1⁻¹ * GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) γ * V.frame.1 := by
   rw [← infinitePart_rationalEmbedding, adelicUnitaryGroup.coe_infinitePart,
     coe_rationalEmbedding]
+
+/-- The component at an infinite place `v`, read through a CM type `Φ`, of a rational point `γ`
+embedded in `G_∞(s)`, is the conjugate `x_v⁻¹ γ x_v` of `γ`, read over `ℂ` via `Φ.embedding v`,
+by the component `x_v` of the archimedean frame. -/
+theorem unitaryAt_infiniteRationalEmbedding (Φ : CMType E) (v : InfinitePlace E)
+    (γ : unitaryGroupOf V.gram) :
+    (Φ.unitaryAt v s (V.infiniteRationalEmbedding γ) : GL ι ℂ) =
+      (GeneralLinearGroup.map (Φ.infiniteAdeleToComplex v) V.frame.1)⁻¹ *
+        GeneralLinearGroup.map (Φ.embedding v) (γ : GL ι E) *
+        GeneralLinearGroup.map (Φ.infiniteAdeleToComplex v) V.frame.1 := by
+  have hcomp : (Φ.infiniteAdeleToComplex v).comp (algebraMap E (InfiniteAdeleRing E)) =
+      Φ.embedding v := RingHom.ext (Φ.infiniteAdeleToComplex_algebraMap v)
+  apply Units.ext
+  rw [Φ.coe_unitaryAt, coe_infiniteRationalEmbedding, ← GeneralLinearGroup.val_map_apply,
+    map_mul, map_mul, map_inv, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+    hcomp]
 
 /-- The **finite rational embedding** `γ ↦ x_f⁻¹ γ x_f` of `U(J)(E⁺)` in `G_f`: the finite
 component of the rational embedding. Its image is `Γ_{V,f}` (`finiteRationalPoints_def`). -/

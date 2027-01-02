@@ -53,6 +53,10 @@ Frobenius complement and `S₃` as the smallest Frobenius group.
 * `TauCeti.setOf_isSwap_perm_fin_three`: the same, as an equality of sets.
 * `TauCeti.card_carrier_conjClasses_mk_swap_perm_fin_three`: the conjugacy class of `(0 1)` has
   three elements.
+* `TauCeti.centralizer_swap_perm_fin_three` and `TauCeti.centralizer_finRotate_perm_fin_three`: the
+  transposition `(0 1)` and the rotation `finRotate 3` each generate their own centralizer;
+  `TauCeti.card_centralizer_swap_perm_fin_three` and
+  `TauCeti.card_centralizer_finRotate_perm_fin_three` give the orders, two and three.
 * `TauCeti.mem_stabilizer_perm_fin_three_iff`: a permutation of three points fixes `a` exactly
   when it is the identity or the transposition of the other two points.
 * `TauCeti.coe_stabilizer_perm_fin_three`: the same, as an equality of sets.
@@ -139,6 +143,39 @@ theorem card_carrier_conjClasses_mk_swap_perm_fin_three :
     Nat.card (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1)).carrier = 3 := by
   rw [Nat.card_eq_fintype_card]
   decide
+
+/-- The centralizer of the transposition `(0 1)` in `S₃` is the subgroup it generates. -/
+theorem centralizer_swap_perm_fin_three :
+    Subgroup.centralizer {Equiv.swap (0 : Fin 3) 1} = Subgroup.zpowers (Equiv.swap 0 1) := by
+  refine le_antisymm (fun g hg ↦ ?_) (Subgroup.zpowers_le_centralizer_singleton _)
+  have h : ∀ g : Equiv.Perm (Fin 3),
+      g * Equiv.swap 0 1 = Equiv.swap 0 1 * g → g = 1 ∨ g = Equiv.swap 0 1 := by decide
+  obtain rfl | rfl := h g (Subgroup.mem_centralizer_singleton_iff.1 hg).eq
+  · exact one_mem _
+  · exact Subgroup.mem_zpowers _
+
+/-- The centralizer of the rotation `finRotate 3` in `S₃` is the subgroup it generates. -/
+theorem centralizer_finRotate_perm_fin_three :
+    Subgroup.centralizer {finRotate 3} = Subgroup.zpowers (finRotate 3) := by
+  refine le_antisymm (fun g hg ↦ ?_) (Subgroup.zpowers_le_centralizer_singleton _)
+  have h : ∀ g : Equiv.Perm (Fin 3), g * finRotate 3 = finRotate 3 * g →
+      g = 1 ∨ g = finRotate 3 ∨ g = (finRotate 3)⁻¹ := by decide
+  obtain rfl | rfl | rfl := h g (Subgroup.mem_centralizer_singleton_iff.1 hg).eq
+  · exact one_mem _
+  · exact Subgroup.mem_zpowers _
+  · exact inv_mem (Subgroup.mem_zpowers _)
+
+/-- The centralizer of the transposition `(0 1)` in `S₃` has order two. -/
+theorem card_centralizer_swap_perm_fin_three :
+    Nat.card (Subgroup.centralizer {Equiv.swap (0 : Fin 3) 1}) = 2 := by
+  rw [centralizer_swap_perm_fin_three, Nat.card_zpowers,
+    orderOf_eq_prime (p := 2) (by decide) (by decide)]
+
+/-- The centralizer of the rotation `finRotate 3` in `S₃` has order three. -/
+theorem card_centralizer_finRotate_perm_fin_three :
+    Nat.card (Subgroup.centralizer {finRotate 3}) = 3 := by
+  rw [centralizer_finRotate_perm_fin_three, Nat.card_zpowers,
+    orderOf_eq_prime (p := 3) (by decide) (by decide)]
 
 /-- **A permutation of three points fixing `a` is the identity or the transposition of the other
 two points.** Written with `a + 1` and `a + 2` so that the statement is uniform in `a`: those are

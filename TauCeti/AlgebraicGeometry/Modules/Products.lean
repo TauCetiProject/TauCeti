@@ -26,9 +26,10 @@ assembled as products of modules supported on disjoint open sets: if every facto
 (`AlgebraicGeometry.Scheme.Modules.bijective_app_π_of_subsingleton`).
 
 For a finite biproduct the comparison is linear over `Γ(X, U)`, and its inverse is the sum of the
-inclusions (`AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`).
+inclusions (`AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`). For the direct sum of two
+modules this is `AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivProd`, and
 `AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_biprod_desc_iff` tests bijectivity of a map
-from a binary biproduct on the direct sum of the sections.
+out of it on the sections of the two summands.
 
 -/
 
@@ -126,6 +127,32 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_biprod_desc_if
     funext (sectionsFunctor_map_hom_apply U _)
   rw [← happ]
   exact F.bijective_map_biprod_desc_iff M N φ ψ
+
+variable (M M' : X.Modules) (U : X.Opens)
+
+/-- The sections over `U` of a direct sum of two `𝒪_X`-modules are the pairs of sections of the
+summands, through the projections. This is `CategoryTheory.Functor.mapBiprodLinearEquiv` for the
+functor of sections over `U`. -/
+noncomputable def sectionsLinearEquivProd : Γ(M ⊞ M', U) ≃ₗ[Γ(X, U)] Γ(M, U) × Γ(M', U) :=
+  haveI := preservesBinaryBiproducts_of_preservesBiproducts (sectionsFunctor U)
+  -- By definition `sectionsFunctor U` takes a module to its sections over `U`.
+  (sectionsFunctor U).mapBiprodLinearEquiv M M'
+
+@[simp]
+theorem sectionsLinearEquivProd_apply (s : Γ(M ⊞ M', U)) :
+    sectionsLinearEquivProd M M' U s =
+      ((biprod.fst : M ⊞ M' ⟶ M).app U s, (biprod.snd : M ⊞ M' ⟶ M').app U s) :=
+  haveI := preservesBinaryBiproducts_of_preservesBiproducts (sectionsFunctor U)
+  ((sectionsFunctor U).mapBiprodLinearEquiv_apply M M' s).trans
+    (Prod.ext (sectionsFunctor_map_hom_apply ..) (sectionsFunctor_map_hom_apply ..))
+
+@[simp]
+theorem sectionsLinearEquivProd_symm_apply (t : Γ(M, U) × Γ(M', U)) :
+    (sectionsLinearEquivProd M M' U).symm t =
+      (biprod.inl : M ⟶ M ⊞ M').app U t.1 + (biprod.inr : M' ⟶ M ⊞ M').app U t.2 :=
+  haveI := preservesBinaryBiproducts_of_preservesBiproducts (sectionsFunctor U)
+  ((sectionsFunctor U).mapBiprodLinearEquiv_symm_apply M M' t).trans
+    (congrArg₂ (· + ·) (sectionsFunctor_map_hom_apply ..) (sectionsFunctor_map_hom_apply ..))
 
 end Biproduct
 

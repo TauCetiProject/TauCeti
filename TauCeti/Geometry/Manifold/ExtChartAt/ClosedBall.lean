@@ -13,13 +13,12 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
-import Mathlib.Geometry.Manifold.MFDeriv.Atlas
-import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Tactic
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Radial
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -234,9 +233,8 @@ theorem _root_.IsCompact.exists_closedBall_tendstoUniformlyOn_extChartAt_comp {K
       rw [mem_preimage, ← extChartAt_source I]
       exact hvB hz
   have hχu (n : ℕ) {z : G} (hz : z ∈ ball y r) : DifferentiableAt ℝ (χ ∘ u (n + N)) z :=
-    mdifferentiableAt_iff_differentiableAt.1 <|
-      (mdifferentiableAt_extChartAt (by rw [← extChartAt_source I]; exact huB n hz)).comp z
-        ((hu (n + N) z (hBS hz)).mdifferentiableAt (hS.mem_nhds (hBS hz)))
+    ((hu (n + N) z (hBS hz)).mdifferentiableAt (hS.mem_nhds (hBS hz)))
+      |>.differentiableAt_extChartAt_comp (huB n hz)
   -- The derivatives converge uniformly on the closed disc of radius `r / 2`.
   have hsub : closedBall y (r / 2) ⊆ ball y r := closedBall_subset_ball (half_lt_self hr)
   have hd : TendstoUniformlyOn (fun n ↦ fderiv ℝ (χ ∘ u (n + N))) (fderiv ℝ (χ ∘ v)) atTop

@@ -215,6 +215,23 @@ noncomputable def tInv : I.extendedReesAlgebra :=
 theorem coe_tInv : (tInv I : R[T;T⁻¹]) = T (-1) :=
   (rfl)
 
+variable {I} in
+/-- In the extended Rees algebra, `(r tⁿ) (t⁻¹)ⁿ = r` for `r ∈ Iⁿ`. -/
+@[simp]
+theorem C_mul_T_mul_tInv_pow {r : R} {n : ℕ} (h : C r * T (n : ℤ) ∈ I.extendedReesAlgebra) :
+    (⟨C r * T (n : ℤ), h⟩ : I.extendedReesAlgebra) * tInv I ^ n =
+      algebraMap R I.extendedReesAlgebra r := by
+  refine Subtype.ext ?_
+  rw [Subalgebra.coe_mul, Subalgebra.coe_pow, coe_tInv, T_pow, Subalgebra.coe_algebraMap,
+    ← C_eq_algebraMap, mul_neg_one, mul_T_assoc, add_neg_cancel, T_zero, mul_one]
+
+variable {I} in
+/-- In the extended Rees algebra, `(r t) t⁻¹ = r` for `r ∈ I`. -/
+@[simp]
+theorem C_mul_T_one_mul_tInv {r : R} (h : C r * T 1 ∈ I.extendedReesAlgebra) :
+    (⟨C r * T 1, h⟩ : I.extendedReesAlgebra) * tInv I = algebraMap R I.extendedReesAlgebra r := by
+  simpa only [pow_one, Nat.cast_one] using C_mul_T_mul_tInv_pow (n := 1) h
+
 /-- Multiplication by the deformation parameter is injective in the extended Rees algebra. -/
 theorem isSMulRegular_tInv : IsSMulRegular I.extendedReesAlgebra (tInv I) := by
   intro x y h
