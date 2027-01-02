@@ -7,8 +7,8 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Basic
 public import TauCeti.GroupTheory.Divisible.MaxDivisible
-import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.BaseChange
 import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.CoefficientDiagram
+import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Transfer
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
@@ -39,9 +39,8 @@ coefficients are compact. And every class killed by `ℓ` is the Tate symbol of 
 If `K` contains a primitive `ℓ`-th root of unity `ζ`, the classes killed by `ℓ` are the symbols
 `h_K {ζ, a}`. In general let `L = K(ζ)`, an extension of degree `d` prime to `ℓ`, and let `ℓ y = 0`.
 Since `d` is a unit in `ℤ_ℓ`, we may write `y = d y'` with `ℓ y' = 0`. Over `L` the class `y'`
-becomes `h_L z` with `z = {ζ, a}`. The transfer `N z` to `K₂(K)` is killed by `ℓ`, and `h_K (N z)`
-and `d y'` agree over `L`, hence over `K`, because change of field from `K` to `L` is injective on
-`H²(G_K, ℤ_ℓ(2))`.
+becomes `h_L z` with `z = {ζ, a}`. The norm `N z ∈ K₂(K)` is killed by `ℓ`, and `h_K (N z)` is the
+corestriction of `h_L z`, which is `d y' = y`.
 
 ## Main definitions
 
@@ -77,14 +76,12 @@ namespace TauCeti
 
 open ContCohomology TauCeti.AddCommGroup _root_.AddCommGroup
 
-open scoped IntermediateField
-
 universe u
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {K : Type u} [Field K] (hℓ : IsUnit (ℓ : K))
 
 /-- Every class of `H²(G_K, ℤ_ℓ(2))` killed by `ℓ` is the Tate symbol of an element killed by `ℓ`,
-namely of the transfer to `K` of a symbol `{ζ, a}` over `K(ζ)`, for a primitive `ℓ`-th root of
+namely of the norm to `K` of a symbol `{ζ, a}` over `K(ζ)`, for a primitive `ℓ`-th root of
 unity `ζ`. -/
 private theorem exists_adicTateSymbol_eq_of_nsmul_eq_zero
     {y : H2 (AbsoluteGaloisGroup K) (PadicTateTwistTwo ℓ (SeparableClosure K))}
@@ -94,40 +91,32 @@ private theorem exists_adicTateSymbol_eq_of_nsmul_eq_zero
   have : NeZero ℓ := ⟨hp.ne_zero⟩
   let L := CyclotomicField ℓ K
   have : FiniteDimensional K L := IsCyclotomicExtension.finiteDimensional {ℓ} K L
-  have : IsGalois K L := IsCyclotomicExtension.isGalois {ℓ} K L
-  let ζ : L := IsCyclotomicExtension.zeta ℓ K L
-  have hζ : IsPrimitiveRoot (IntermediateField.AdjoinSimple.gen K ζ) (ℓ ^ 1) := by
+  have hζ : IsPrimitiveRoot (IsCyclotomicExtension.zeta ℓ K L) (ℓ ^ 1) := by
     rw [pow_one]
-    refine .of_map_of_injective (f := algebraMap K⟮ζ⟯ L) ?_ (algebraMap K⟮ζ⟯ L).injective
-    rw [IntermediateField.AdjoinSimple.algebraMap_gen]
     exact IsCyclotomicExtension.zeta_spec ℓ K L
-  have hint : IsIntegral K ζ := Algebra.IsIntegral.isIntegral ζ
-  have hℓ' : IsUnit (ℓ : K⟮ζ⟯) := by simpa using hℓ.map (algebraMap K K⟮ζ⟯)
-  -- the degree `d` of `K(ζ)` is prime to `ℓ`, so it acts invertibly, and `y = d y'` with `ℓ y' = 0`
-  have hL : ¬ ℓ ∣ Module.finrank K L := IsCyclotomicExtension.not_dvd_finrank K hp.one_lt L
-  have hd : IsUnit (Module.finrank K K⟮ζ⟯ : ℤ_[ℓ]) := PadicInt.isUnit_natCast_iff.2 fun h ↦
-    hL (h.trans (Dvd.intro _ (Module.finrank_mul_finrank K K⟮ζ⟯ L)))
-  obtain ⟨y', rfl⟩ : ∃ y', Module.finrank K K⟮ζ⟯ • y' = y :=
+  have hℓ' : IsUnit (ℓ : L) := by simpa using hℓ.map (algebraMap K L)
+  -- the degree `d` of `L` is prime to `ℓ`, so it acts invertibly, and `y = d y'` with `ℓ y' = 0`
+  have hd : IsUnit (Module.finrank K L : ℤ_[ℓ]) := PadicInt.isUnit_natCast_iff.2 <|
+    IsCyclotomicExtension.not_dvd_finrank K hp.one_lt L
+  obtain ⟨y', rfl⟩ : ∃ y', Module.finrank K L • y' = y :=
     (hd.smul_bijective (β := H2 _ _)).surjective y |>.imp fun _ h ↦ by
       rwa [← Nat.cast_smul_eq_nsmul ℤ_[ℓ]]
   have hy' : ℓ • y' = 0 := by
     refine (hd.smul_left_cancel (β := H2 _ _)).1 ?_
     rwa [Nat.cast_smul_eq_nsmul, smul_zero, smul_comm]
-  -- over `K(ζ)` the class `y'` is the Tate symbol of `z = {ζ, a}`
+  -- over `L` the class `y'` is the Tate symbol of `z = {ζ, a}`
   obtain ⟨a, ha⟩ := (hζ.nsmul_eq_zero_iff_exists_adicTateSymbol_eq hℓ'
-    (y := tateTwistTwoBaseChange ℓ K K⟮ζ⟯ y')).1 (by rw [pow_one, ← map_nsmul, hy', map_zero])
-  let z := SymbolGroup.symbol (hζ.toRootsOfUnity : (K⟮ζ⟯)ˣ) a
+    (y := tateTwistTwoBaseChange ℓ K L y')).1 (by rw [pow_one, ← map_nsmul, hy', map_zero])
+  let z := SymbolGroup.symbol (hζ.toRootsOfUnity : Lˣ) a
   have hz : ℓ • z = 0 := by
-    have hroot : (hζ.toRootsOfUnity : (K⟮ζ⟯)ˣ) ^ ℓ = 1 := by
+    have hroot : (hζ.toRootsOfUnity : Lˣ) ^ ℓ = 1 := by
       simpa only [pow_one] using (mem_rootsOfUnity _ _).1 hζ.toRootsOfUnity.property
     rw [← SymbolGroup.symbol_pow_left, hroot, SymbolGroup.symbol_one_left]
-  -- the transfer of `z` has Tate symbol `d y'`, because this holds over `L`
-  refine ⟨MilnorK.degreeTwoEquiv K (MilnorK.simpleTransfer hint 2
-    ((MilnorK.degreeTwoEquiv K⟮ζ⟯).symm z)), ?_, tateTwistTwoBaseChange_injective (L := L) hL ?_⟩
-  · simp only [← map_nsmul, hz, map_zero]
-  · rw [map_nsmul]
-    exact tateTwistTwoBaseChange_adicTateSymbol_simpleTransfer hint
-      (Normal.splits inferInstance ζ) hℓ (by rwa [LinearEquiv.apply_symm_apply])
+  -- so the norm of `z` has Tate symbol `d y'`
+  refine ⟨MilnorK.degreeTwoEquiv K (MilnorK.transfer K L 2 ((MilnorK.degreeTwoEquiv L).symm z)),
+    ?_, adicTateSymbol_transfer_of_eq_tateTwistTwoBaseChange hℓ
+      (by rwa [LinearEquiv.apply_symm_apply])⟩
+  simp only [← map_nsmul, hz, map_zero]
 
 /-- **The `ℓ`-torsion of `H²(G_K, ℤ_ℓ(2))`**: for every field `K` in which `ℓ` is invertible, with
 or without a primitive `ℓ`-th root of unity, the classes killed by `ℓ` are the Tate symbols of the
