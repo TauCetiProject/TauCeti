@@ -22,6 +22,21 @@ or finite-dimensionality is required.
 
 public section
 
+namespace GroupExtension
+
+/-- When conjugation induces the Galois action on the band, the value of the conjugate of `d` by `a`
+at the translate of `i` is the Galois conjugate of the value of `d` at `i`. -/
+theorem conjAct_apply_ofAdd {F K X E : Type*} [CommSemiring F] [CommSemiring K] [Algebra F K]
+    [AddCommGroup X] [Group E] {S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K)}
+    (rho : Representation ℤ (K ≃ₐ[F] K) X)
+    (hact : ∀ e d, S.conjAct e d = rho.diagonalizablePointsAction (S.rightHom e) d)
+    (a : E) (d : Multiplicative X →* Kˣ) (i : X) :
+    (S.conjAct a d (.ofAdd (rho (S.rightHom a) i)) : K) = S.rightHom a (d (.ofAdd i) : K) := by
+  rw [hact a d, Representation.coe_diagonalizablePointsAction_apply, toAdd_ofAdd,
+    Representation.inv_self_apply]
+
+end GroupExtension
+
 namespace GroupExtension.GerbModule
 
 variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [Group E]
@@ -40,11 +55,7 @@ theorem inl_smul_smul_of_weight {x : X} {v : M}
     S.inl d • e • v = (d (.ofAdd (rho (S.rightHom e) x)) : K) • e • v := by
   let := MulSemiringAction.compHom K S.rightHom
   obtain ⟨b, rfl⟩ := (S.conjAct e).surjective d
-  have heval : (S.conjAct e b (.ofAdd (rho (S.rightHom e) x)) : K) =
-      S.rightHom e (b (.ofAdd x) : K) := by
-    rw [hact e b, Representation.coe_diagonalizablePointsAction_apply, toAdd_ofAdd,
-      Representation.inv_self_apply]
-  rw [heval, S.inl_conjAct_comm, mul_smul, inv_smul_smul, mul_smul]
+  rw [conjAct_apply_ofAdd rho hact, S.inl_conjAct_comm, mul_smul, inv_smul_smul, mul_smul]
   rw [hv b, smul_distrib_smul, MulAction.compHom_smul_def S.rightHom, AlgEquiv.smul_def]
 
 /-- For a separating band, the weight transport axiom follows from the band law on a
