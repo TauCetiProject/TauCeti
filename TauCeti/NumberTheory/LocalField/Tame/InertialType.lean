@@ -44,9 +44,10 @@ permuted by Frobenius through `s_τ`, and the tame inertial type extends to `W_K
 (`TauCeti.TamePresentation.tameWeilType`). As the type also has open kernel, it is a Galois type: a
 representation of inertia with open kernel that extends to the Weil group.
 
-Adding a central vector `(b_j, …, b_j)` to every `μ_j` twists every character by
-`[ω_f] ^ (∑_j b_j p ^ j)`, the Teichmüller lift of the fundamental character of niveau `f`, and
-leaves `s` unchanged (`TauCeti.TamePresentation.tameType_add_const`).
+Adding a central vector `(b_j, …, b_j)` to every `μ_j` twists the type of `χ` by a power of `χ` and
+leaves `s` unchanged (`MonoidHom.tameType_add_const`). For the tame inertial type the twist is by
+`[ω_f] ^ (∑_j b_j p ^ j)`, for `[ω_f]` the Teichmüller lift of the fundamental character of niveau
+`f` (`TauCeti.TamePresentation.tameType_add_const`).
 
 ## Main definitions
 
@@ -76,9 +77,12 @@ leaves `s` unchanged (`TauCeti.TamePresentation.tameType_add_const`).
   `TauCeti.TamePresentation.isOpen_ker_tameWeilType`: the extension to `W_K` restricts to the
   type, sends the Frobenius lift to the permutation matrix, and has open kernel when `χ` is
   locally constant.
+* `MonoidHom.tameTypeCharacter_add_const`, `MonoidHom.tameType_add_const`: a central shift of the
+  weight is a twist by a power of `χ`.
 * `TauCeti.TamePresentation.tameTypeCharacter_add_const`,
-  `TauCeti.TamePresentation.tameType_add_const`: a central shift of the weight is a twist by a
-  power of `[ω_f]`.
+  `TauCeti.TamePresentation.tameType_add_const`,
+  `TauCeti.TamePresentation.residualTameType_add_const`: for the tame type and the residual tame
+  parameter, the twist is by a power of `[ω_f]` and of `ω_f`.
 * `MonoidHom.map_tameTypeCharacter`, `MonoidHom.comp_tameType_apply`,
   `RingHom.residue_comp_tameType_apply`: reduction along a monoid homomorphism; in particular the
   reduction of the tame type is the residual tame parameter.
@@ -165,6 +169,18 @@ theorem tameTypeCharacter_conj {p : ℕ} (s : ZMod f → Perm (Fin n)) (μ : ZMo
   rw [Nat.cast_pow, ← typeExponent_add_f]
   exact pow_mul_typeExponent_modEq p s μ 0 f x
 
+/-- **Central shifts are twists.** Adding `(b_j, …, b_j)` to every `μ_j` multiplies every
+character `χ ^ (a′⁽⁰⁾_x)` by the same power of `χ`, with exponent
+`(∑_{j < f} b_j p ^ j) ∑_{k < r} p ^ (f k)` for `r` the order of `s_τ`. -/
+theorem tameTypeCharacter_add_const (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ)
+    (b : ZMod f → ℤ) (x : Fin n) :
+    χ.tameTypeCharacter p s (μ + fun i _ => b i) x =
+      χ.tameTypeCharacter p s μ x * (χ.comp (QuotientGroup.mk' _)) ^
+        ((∑ i ∈ Finset.range f, b i * (p : ℤ) ^ i) *
+          ∑ k ∈ Finset.range (orderOf (typePerm s)), (p : ℤ) ^ (f * k)) := by
+  rw [tameTypeCharacter_def, tameTypeCharacter_def, typeExponent_add, typeExponent_zero_const,
+    zpow_add]
+
 end Character
 
 /-! ### The type of a character of the tame quotient -/
@@ -213,6 +229,17 @@ theorem isOpen_ker_tameType (hχ : IsLocallyConstant χ) (p : ℕ) (s : ZMod f �
   refine Representation.isOpen_ker_pi _ fun x => ?_
   rw [Representation.ker_ofLinearCharacter]
   exact (χ.isLocallyConstant_tameTypeCharacter hχ p s μ x).isOpen_fiber 1
+
+/-- **Central shifts are twists**, for the representation: adding `(b_j, …, b_j)` to every `μ_j`
+twists the type of `χ` by the power of `χ` in `MonoidHom.tameTypeCharacter_add_const`. -/
+theorem tameType_add_const (p : ℕ) (s : ZMod f → Perm (Fin n)) (μ : ZMod f → Fin n → ℤ)
+    (b : ZMod f → ℤ) (σ : inertiaSubgroup K) :
+    χ.tameType p s (μ + fun i _ => b i) σ =
+      ((χ σ ^ ((∑ i ∈ Finset.range f, b i * (p : ℤ) ^ i) *
+          ∑ k ∈ Finset.range (orderOf (typePerm s)), (p : ℤ) ^ (f * k)) : kˣ) : k) •
+        χ.tameType p s μ σ := by
+  ext v x
+  simp [tameTypeCharacter_add_const, mul_left_comm, mul_assoc]
 
 /-! ### Reduction -/
 
@@ -469,45 +496,68 @@ end Weil
 
 /-! ### Central twists -/
 
-/-- **Central shifts are twists.** Adding `(b_j, …, b_j)` to every `μ_j` multiplies every
-character `[ω_F] ^ (a′⁽⁰⁾_x)` of the tame type by `[ω_f] ^ (∑_{j < f} b_j p ^ j)`, where `[ω_f]`
-is the Teichmüller lift of the fundamental character of a subfield `F₀ ⊆ F` of order `p ^ f`. -/
-theorem tameTypeCharacter_add_const {p : ℕ} {F₀ : Type*} [Field F₀] [_root_.Finite F₀]
-    [Algebra F₀ F] (hF₀ : Nat.card F₀ = p ^ f) (s : ZMod f → Perm (Fin n))
-    (hF : Nat.card F = p ^ niveau s)
-    (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) (μ : ZMod f → Fin n → ℤ)
+omit [Field F] [_root_.Finite F] in
+/-- For a subfield `F₀ ⊆ F` of order `p ^ f`, with `#F = p ^ f′`, the geometric sum in the exponent
+of a central twist is the exponent `(#F - 1) / (#F₀ - 1)` of the norm from `F` to `F₀`. -/
+private theorem sum_pow_eq_card_sub_one_div {p : ℕ} {F₀ : Type*} [Field F₀] [_root_.Finite F₀]
+    (hF₀ : Nat.card F₀ = p ^ f) {s : ZMod f → Perm (Fin n)} (hF : Nat.card F = p ^ niveau s) :
+    ∑ k ∈ range (orderOf (typePerm s)), (p : ℤ) ^ (f * k) =
+      ((Nat.card F - 1) / (Nat.card F₀ - 1) : ℕ) := by
+  have hq : 2 ≤ p ^ f := hF₀ ▸ Finite.one_lt_card
+  rw [hF, hF₀, niveau_def, pow_mul, ← Nat.geomSum_eq hq]
+  push_cast [pow_mul]
+  rfl
+
+section AddConst
+
+variable {p : ℕ} {F₀ : Type*} [Field F₀] [_root_.Finite F₀] [Algebra F₀ F]
+  (hF₀ : Nat.card F₀ = p ^ f) (s : ZMod f → Perm (Fin n)) (hF : Nat.card F = p ^ niveau s)
+  (ι : F →+* 𝓀[Unramified K])
+
+include hF₀ hF
+
+/-- **Central shifts are twists**, for the tame inertial type. Adding `(b_j, …, b_j)` to every
+`μ_j` multiplies every character `[ω_F] ^ (a′⁽⁰⁾_x)` of the tame type by
+`[ω_f] ^ (∑_{j < f} b_j p ^ j)`, where `[ω_f]` is the Teichmüller lift of the fundamental character
+of a subfield `F₀ ⊆ F` of order `p ^ f`. -/
+theorem tameTypeCharacter_add_const (j : F →+* ResidueField R) (μ : ZMod f → Fin n → ℤ)
     (b : ZMod f → ℤ) (x : Fin n) :
     (ι.fundamentalCharacterTeichmuller j).tameTypeCharacter p s (μ + fun i _ => b i) x =
       (ι.fundamentalCharacterTeichmuller j).tameTypeCharacter p s μ x *
         ((ι.comp (algebraMap F₀ F)).fundamentalCharacterTeichmuller (j.comp (algebraMap F₀ F))).comp
           (QuotientGroup.mk' _) ^ (∑ i ∈ range f, b i * (p : ℤ) ^ i) := by
-  have hq : 2 ≤ p ^ f := hF₀ ▸ Finite.one_lt_card
-  have hG : (Nat.card F - 1) / (Nat.card F₀ - 1) =
-      ∑ k ∈ range (orderOf (typePerm s)), (p ^ f) ^ k := by
-    rw [hF, hF₀, niveau_def, pow_mul, Nat.geomSum_eq hq]
-  have hexp : typeExponent p s (fun i _ => b i) 0 x =
-      ((Nat.card F - 1) / (Nat.card F₀ - 1) : ℕ) * ∑ i ∈ range f, b i * (p : ℤ) ^ i := by
-    rw [typeExponent_zero_const, hG, mul_comm]
-    push_cast [pow_mul]
-    ring
-  refine MonoidHom.ext fun σ => ?_
-  simp only [mul_apply, pow_apply, MonoidHom.comp_apply,
-    QuotientGroup.mk'_apply, MonoidHom.tameTypeCharacter_apply]
-  rw [typeExponent_add, hexp, zpow_add, zpow_mul, zpow_natCast,
-    ι.fundamentalCharacterTeichmuller_pow_div]
+  rw [MonoidHom.tameTypeCharacter_add_const, sum_pow_eq_card_sub_one_div hF₀ hF,
+    mul_comm (∑ i ∈ range f, _), zpow_mul, zpow_natCast]
+  congr 2
+  exact MonoidHom.ext fun σ => ι.fundamentalCharacterTeichmuller_pow_div j σ
 
 /-- **Central shifts are twists**, for the representation: adding `(b_j, …, b_j)` to every
 `μ_j` twists the tame type by `[ω_f] ^ (∑_{j < f} b_j p ^ j)`. -/
-theorem tameType_add_const {p : ℕ} {F₀ : Type*} [Field F₀] [_root_.Finite F₀] [Algebra F₀ F]
-    (hF₀ : Nat.card F₀ = p ^ f) (s : ZMod f → Perm (Fin n)) (hF : Nat.card F = p ^ niveau s)
-    (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) (μ : ZMod f → Fin n → ℤ)
+theorem tameType_add_const (j : F →+* ResidueField R) (μ : ZMod f → Fin n → ℤ)
     (b : ZMod f → ℤ) (σ : inertiaSubgroup K) :
     ι.tameType j p s (μ + fun i _ => b i) σ =
       (((ι.comp (algebraMap F₀ F)).fundamentalCharacterTeichmuller
           (j.comp (algebraMap F₀ F)) σ ^ (∑ i ∈ range f, b i * (p : ℤ) ^ i) : Rˣ) : R) •
         ι.tameType j p s μ σ := by
-  ext v x
-  simp [tameTypeCharacter_add_const hF₀ s hF ι j μ b x]
-  ring
+  rw [RingHom.tameType, MonoidHom.tameType_add_const, sum_pow_eq_card_sub_one_div hF₀ hF,
+    mul_comm (∑ i ∈ range f, _), zpow_mul, zpow_natCast,
+    ι.fundamentalCharacterTeichmuller_pow_div]
+
+/-- **Central shifts are twists**, for the residual tame parameter: adding `(b_j, …, b_j)` to every
+`μ_j` twists it by `ω_f ^ (∑_{j < f} b_j p ^ j)`, where `ω_f` is the fundamental character of a
+subfield `F₀ ⊆ F` of order `p ^ f`, read in `k`. -/
+theorem residualTameType_add_const {k : Type*} [CommSemiring k] (j : F →+* k)
+    (μ : ZMod f → Fin n → ℤ) (b : ZMod f → ℤ) (σ : inertiaSubgroup K) :
+    ι.residualTameType j p s (μ + fun i _ => b i) σ =
+      ((Units.map (j.comp (algebraMap F₀ F) : F₀ →* k)
+          ((ι.comp (algebraMap F₀ F)).fundamentalCharacter σ) ^
+            (∑ i ∈ range f, b i * (p : ℤ) ^ i) : kˣ) : k) •
+        ι.residualTameType j p s μ σ := by
+  rw [RingHom.residualTameType, MonoidHom.tameType_add_const, sum_pow_eq_card_sub_one_div hF₀ hF,
+    mul_comm (∑ i ∈ range f, _), zpow_mul, zpow_natCast, MonoidHom.comp_apply, ← map_pow,
+    ι.fundamentalCharacter_pow_div]
+  rfl
+
+end AddConst
 
 end TauCeti.TamePresentation
