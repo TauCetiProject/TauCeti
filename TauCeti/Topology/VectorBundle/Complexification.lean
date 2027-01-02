@@ -17,8 +17,9 @@ For any real vector bundle `E : B → Type*` with model fibre `F` whose complexi
 `TauCeti.Complexification` by `TauCeti.complexificationTopology`), we build the complexified vector
 bundle `fun x ↦ ℂ ⊗[ℝ] E x` with Taylor-normed model fibre `TauCeti.Complexification F` (adapting
 `Mathlib.Topology.VectorBundle.Hom` by Heather Macbeth and Floris van Doorn), prove
-`TauCeti.continuousWithinAt_complexification_totalSpace_iff`, establish `inCoordinates` formulas and
-Hom-bundle continuity for `realPartCLM`, `imaginaryPartCLM`, `oneTmulCLM`, `ITmulCLM`,
+`TauCeti.continuousWithinAt_complexification_totalSpace_iff` and the continuity of complexified
+bundle morphisms (`Continuous.totalSpaceMk_baseChangeComplex`), establish `inCoordinates`
+formulas and Hom-bundle continuity for `realPartCLM`, `imaginaryPartCLM`, `oneTmulCLM`, `ITmulCLM`,
 `tmulConjCLE`, `tmulConjCLM`, and `complexificationEquivProd`, and construct
 `TauCeti.tmulConjHomeomorph` and `TauCeti.complexificationTotalSpaceHomeomorphProd`.
 
@@ -409,6 +410,24 @@ theorem continuous_complexification_section_iff {s : ∀ x, ℂ ⊗[ℝ] E x} :
       Continuous (fun x ↦ TotalSpace.mk' F x (realPart (E x) (s x))) ∧
       Continuous (fun x ↦ TotalSpace.mk' F x (imaginaryPart (E x) (s x))) :=
   continuous_complexification_totalSpace_iff
+
+/-- **The complexification of a morphism of real vector bundles is continuous.** If `Φ` is a family
+of real linear maps `E' b → E (g b)` over `g : B' → B`, continuous on total spaces, then so is the
+family of the complex linear maps `ℂ ⊗ E' b → ℂ ⊗ E (g b)`. -/
+theorem _root_.Continuous.totalSpaceMk_baseChangeComplex {B' : Type*} [TopologicalSpace B']
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {E' : B' → Type*}
+    [∀ x, AddCommGroup (E' x)] [∀ x, Module ℝ (E' x)] [TopologicalSpace (TotalSpace F' E')]
+    [∀ x, TopologicalSpace (E' x)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+    [∀ x, TopologicalSpace (ℂ ⊗[ℝ] E' x)] [∀ x, IsComplexificationTopology (E' x)]
+    {g : B' → B} {Φ : ∀ b, E' b →L[ℝ] E (g b)}
+    (hΦ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F (g v.proj) (Φ v.proj v.snd)) :
+    Continuous fun u : TotalSpace (Complexification F') fun x ↦ ℂ ⊗[ℝ] E' x ↦
+      TotalSpace.mk' (Complexification F) (E := fun x ↦ ℂ ⊗[ℝ] E x) (g u.proj)
+        ((Φ u.proj).baseChangeComplex u.snd) := by
+  have h := continuous_complexification_totalSpace_iff.1
+    (continuous_id (X := TotalSpace (Complexification F') fun x ↦ ℂ ⊗[ℝ] E' x))
+  exact continuous_complexification_totalSpace_iff.2 ⟨(hΦ.comp h.1).congr fun u ↦ by simp,
+    (hΦ.comp h.2).congr fun u ↦ by simp⟩
 
 variable (F E) in
 /-- Fibrewise conjugation `z ⊗ₜ v ↦ conj z ⊗ₜ v` as an involutive homeomorphism of the total space
