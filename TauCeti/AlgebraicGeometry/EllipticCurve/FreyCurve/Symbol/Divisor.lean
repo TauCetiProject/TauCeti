@@ -194,6 +194,10 @@ theorem isElliptic_curve_iff :
 instance : (curve (4 : ℚ)).IsElliptic :=
   (isElliptic_curve_iff _).2 (by norm_num)
 
+/-- The curve `y² = x (x + 1) (x + 1 / 9)` over `ℚ` is elliptic. -/
+instance : (curve (1 / 3 : ℚ)).IsElliptic :=
+  (isElliptic_curve_iff _).2 (by norm_num)
+
 section Points
 
 variable [(curve u).IsElliptic]

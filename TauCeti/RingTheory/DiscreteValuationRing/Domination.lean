@@ -48,6 +48,9 @@ case applies to `Q`.
   centre of a discrete valuation ring of `L`.
 * `TauCeti.exists_isCenteredAt_isDiscreteValuationRing_of_ker_lt`: the same for a Noetherian ring
   `R` with a map to `L`, not assumed injective, and a prime strictly containing the kernel.
+* `TauCeti.exists_isCenteredAt_isDiscreteValuationRing_forall_valuation_aeval_eq_one_iff`: every
+  nonzero prime `P` of `R` is the centre of a discrete valuation ring of `L` in which the residue of
+  a given `t ∈ L`, transcendental over `R`, is transcendental over `R ⧸ P`.
 * `TauCeti.exists_isCenteredAt_isNoetherianRing`: every prime of `R` is the centre of a
   Noetherian valuation subring of `L`.
 
@@ -183,6 +186,32 @@ theorem exists_isCenteredAt_isDiscreteValuationRing_of_ker_lt {P : Ideal R} [P.I
     (P := P.map (Ideal.Quotient.mk I)) fun h ↦
       hP.not_ge ((map_eq_bot_iff_le_ker _).mp h |>.trans Ideal.mk_ker.le)
   exact ⟨V, hunder ▸ hV.under, hV'⟩
+
+omit [FaithfulSMul R L] in
+open Polynomial in
+/-- **Existence of a discrete valuation with a given centre and a given transcendental residue.**
+Let `R` be a Noetherian ring, `L` a field finitely generated as a field over `R`, and `t ∈ L`
+transcendental over `R`. Every nonzero prime `P` of `R` is the centre on `R` of a discrete valuation
+ring `V` of `L` containing `t` in which the residue of `t` is transcendental over `R ⧸ P`: the value
+`f(t)` of a polynomial `f` over `R` is a unit of `V` unless all coefficients of `f` lie in `P`. For
+example, if `R` is a discrete valuation ring and `L = Frac(R)(t)`, then `V` is the Gauss extension
+of `R`. -/
+theorem exists_isCenteredAt_isDiscreteValuationRing_forall_valuation_aeval_eq_one_iff {t : L}
+    (ht : Transcendental R t) {P : Ideal R} [P.IsPrime] (hP : P ≠ ⊥) :
+    ∃ V : ValuationSubring L, V.IsCenteredAt P ∧ IsDiscreteValuationRing V ∧
+      ∀ f : R[X], V.valuation (aeval t f) = 1 ↔ f ∉ P.map C := by
+  -- `V` is centred at the prime `P R[X]` of `R[X]`, which maps to `L` by `X ↦ t`.
+  let := (aeval (R := R) t).toRingHom.toAlgebra
+  have : IsScalarTower R R[X] L := .of_algebraMap_eq fun r ↦ (aeval_C t r).symm
+  have : Algebra.EssFiniteType R[X] L := .of_comp R _ _
+  have : FaithfulSMul R[X] L := (faithfulSMul_iff_algebraMap_injective _ _).2
+    (transcendental_iff_injective.1 ht)
+  obtain ⟨V, hV, hV'⟩ := exists_isCenteredAt_isDiscreteValuationRing L (P := P.map C)
+    (mt (Ideal.map_eq_bot_iff_of_injective C_injective).1 hP)
+  have hu : (P.map C).under R = P := Ideal.ext fun r ↦ by
+    rw [Ideal.mem_under, algebraMap_eq, mem_map_C_iff]
+    exact ⟨fun h ↦ by simpa using h 0, fun h n ↦ by rw [coeff_C]; split_ifs <;> simp [h]⟩
+  exact ⟨V, hu ▸ hV.under, hV', hV.valuation_algebraMap_eq_one_iff⟩
 
 variable (L) in
 /-- **Existence of a Noetherian valuation with a given centre.** Let `R` be a Noetherian subring of

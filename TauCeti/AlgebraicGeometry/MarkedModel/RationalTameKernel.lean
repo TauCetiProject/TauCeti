@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.MarkedModel.TameKernel
 public import TauCeti.GroupTheory.Torsion.DivisionHull
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.AlgebraicGeometry.Blowup.Tower.TameSymbol
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
@@ -41,7 +42,9 @@ with `ℚ`.
 * `mem_divisionHull_tameKernel_iff_functionField_and_forall_isOfFinAddOrder`: for a curve it is cut
   out, in the division hull of the tame kernel of the function field, by the vertical tame symbols.
 * `TauCeti.RegularProperModel.isOfFinAddOrder_tameHom_of_specMap_comp_eq`: finite order of the tame
-  symbols on a model implies finite order for every discrete valuation ring over `O`.
+  symbols on a model implies finite order for every discrete valuation ring over `O`;
+  `TauCeti.RegularProperModel.isOfFinAddOrder_tameHom_of_forall_mem_range` states the condition on
+  the valuation ring in its fraction field.
 * `TauCeti.RegularProperModel.divisionHull_tameKernel_eq` and
   `TauCeti.RegularProperModel.baseChange_rat_tameKernel_eq`: independence of the model.
 
@@ -151,6 +154,30 @@ theorem isOfFinAddOrder_tameHom_of_specMap_comp_eq (M : RegularProperModel O F C
   exact Scheme.isOfFinAddOrder_tameHom_of_specMap_comp_eq (M.topologicalKrullDim_X_le_two hC)
     (fun x hx ↦ M.isMulTorsion_units_residueField hO hC hx)
     (fun x _ ↦ M.tameHom_apply ⟨x, Scheme.coheight_eq_one_of_isDiscreteValuationRing⟩ c ▸ hc _) s hs
+
+/-- **Tame symbols of finite order at all discrete valuation rings containing the base.** This is
+`TauCeti.RegularProperModel.isOfFinAddOrder_tameHom_of_specMap_comp_eq` with the condition that `V`
+is over `O` read in its fraction field `L`, identified with the function field of `C` by `e`: the
+ring `V` contains the constants from `O`. -/
+theorem isOfFinAddOrder_tameHom_of_forall_mem_range [C.Over (Spec (.of F))]
+    (M : RegularProperModel O F C (C ↘ Spec (.of F)))
+    (hO : ∀ p : HeightOneSpectrum O, IsMulTorsion (O ⧸ p.asIdeal)ˣ)
+    (hC : topologicalKrullDim C ≤ 1) {c : MilnorK.degree C.functionField 2}
+    (hc : ∀ x, IsOfFinAddOrder (M.tameHom x c)) {V L : Type u} [CommRing V] [IsDomain V]
+    [IsDiscreteValuationRing V] [Field L] [Algebra V L] [IsFractionRing V L]
+    (e : C.functionField ≃+* L)
+    (hV : ∀ a : O, e (algebraMap F C.functionField (algebraMap O F a)) ∈ (algebraMap V L).range) :
+    IsOfFinAddOrder (IsDiscreteValuationRing.tameHom V L
+      (MilnorK.degreeMap (e : C.functionField →+* L) 2 c)) := by
+  let g : O →+* L :=
+    (e : C.functionField →+* L).comp ((algebraMap F C.functionField).comp (algebraMap O F))
+  let φ : O →+* V := g.codRestrictOfInjective _ (IsFractionRing.injective V L) hV
+  have hφ : (algebraMap V L).comp φ = g := RingHom.codRestrictOfInjective_comp _ _ _ _
+  refine M.isOfFinAddOrder_tameHom_of_specMap_comp_eq hO hC hc e (Spec.map (CommRingCat.ofHom φ)) ?_
+  rw [Scheme.fromSpecFunctionField_def,
+    reassoc_of% Scheme.fromSpecStalk_genericPoint_comp_over (k := F) (X := C)]
+  simp only [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  rw [hφ]
 
 /-- Let `M` and `N` be regular proper models of a curve over a Dedekind domain whose residue fields
 have torsion unit groups. If all tame symbols of a class on `M` have finite order, then so have all
