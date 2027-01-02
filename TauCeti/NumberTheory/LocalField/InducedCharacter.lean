@@ -21,10 +21,10 @@ induced from `P` vanishes there. In particular this holds for the principal seri
 
 ## Main results
 
-* `TauCeti.hasCharacterValueAt_smoothVectors_coind_blockTriangularGroup_zero`: the character of a
-  representation induced from a proper standard parabolic subgroup is `0` at elliptic elements.
-* `TauCeti.hasCharacterValueAt_smoothVectors_coind_upperTriangularGroup_zero`: the case of the upper
-  triangular Borel subgroup.
+* `Representation.hasCharacterValueAt_smoothVectors_coind_blockTriangularGroup_zero`: the character
+  of a representation induced from a proper standard parabolic subgroup is `0` at elliptic elements.
+* `Representation.hasCharacterValueAt_smoothVectors_coind_upperTriangularGroup_zero`: the case of
+  the upper triangular Borel subgroup.
 * `TauCeti.hasFiniteProjectiveInvariants_gl2SmoothPrincipalSeries`: the principal series of `GL₂(K)`
   has finite projective invariants, so that it has a character.
 
@@ -38,12 +38,12 @@ induced from `P` vanishes there. In particular this holds for the principal seri
 
 public section
 
-open Matrix Representation
-
-namespace TauCeti
+open Matrix Representation TauCeti
 
 variable {A K m V : Type*} [CommRing A] [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Fintype m] [AddCommGroup V] [Module A V]
+
+namespace Representation
 
 /-- **The character of a parabolically induced representation vanishes at elliptic elements.** Here
 `P` is the group of block upper triangular matrices for a ranking `b` of the indices which takes at
@@ -77,6 +77,10 @@ theorem hasCharacterValueAt_smoothVectors_coind_upperTriangularGroup_zero [Linea
   obtain ⟨i, j, hij⟩ := exists_pair_lt m
   rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
   exact smul_ne_self_of_irreducible_charpoly (b := id) hij hg
+
+end Representation
+
+namespace TauCeti
 
 /-- The principal series `I(χ₁, χ₂)` of `GL₂(K)` attached to smooth characters has finite projective
 invariants under compact open subgroups of invertible pro-order. -/

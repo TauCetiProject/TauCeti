@@ -22,8 +22,8 @@ reversal with adjugation in the two-by-two matrix models of Spin(3) and Spin(4).
 The product characterization also identifies adjugation in each factor of `M₂ × M₂`.
 
 Taking traces of `adj M * N` gives `tr (adj M * N) = tr M * tr N - tr (M * N)`, from which
-`TauCeti.LinearAlgebra.Matrix.Trace.FinTwo` derives the rank-two trace identity in `GL₂`. Since `adj
-(adj A) = A` in size two, the adjugate of a nonzero matrix is nonzero
+`TauCeti.LinearAlgebra.Matrix.Trace.FinTwo` derives the rank-two trace identity in `GL₂`. Since
+`adj (adj A) = A` in size two, the adjugate of a nonzero matrix is nonzero
 (`Matrix.adjugate_ne_zero_of_fin_two`). The adjugate has the same trace and determinant, hence the
 same characteristic polynomial (`Matrix.charpoly_adjugate_fin_two`).
 

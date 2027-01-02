@@ -19,7 +19,6 @@ import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Quaternion
 import TauCeti.RingTheory.Polynomial.ScaleRoots
-import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
@@ -29,13 +28,16 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 Let `D` be a quaternion division algebra over a nonarchimedean local field `F`. The local
 Jacquet–Langlands correspondence relates a representation `ρ` of `Dˣ` to a representation `π` of
 `GL₂(F)` when `Θ_π(g) = -tr ρ(u)` at all matching regular elliptic elements `u` and `g`
-(`TauCeti.QuaternionAlgebra.HasMatchingCharacter`). This file shows that this identity alone implies
-the expected properties of the correspondence:
+(`TauCeti.QuaternionAlgebra.HasMatchingCharacter`). This file derives the expected properties of the
+correspondence from this identity. Here `ρ` and `π` are smooth, and the coefficients form a field
+or, for the contragredients, any commutative ring:
 
-* `π` determines `ρ` up to equivalence;
-* `ρ` has the central character of `π`;
+* `π` determines an absolutely irreducible `ρ` up to equivalence, among the irreducible
+  representations of `Dˣ`;
+* if `ρ` is absolutely irreducible, it has the central character of `π`;
 * the contragredients of `ρ` and `π` correspond to each other;
-* `π` is infinite-dimensional and is not induced from the Borel subgroup;
+* in characteristic zero, if `ρ ≠ 0`, then `π` is infinite-dimensional and is not induced from the
+  Borel subgroup;
 * the twists `St ⊗ χ(det)` of the Steinberg representation correspond to the characters `χ ∘ Nrd`
   and to no other irreducible representation.
 
@@ -51,13 +53,15 @@ topological field with continuous inversion.
 
 In the namespace `TauCeti.QuaternionAlgebra`:
 
-* `HasMatchingCharacter.nonempty_equiv`: uniqueness of `ρ`.
-* `HasMatchingCharacter.apply_eq_smul_one`: the central character.
+* `HasMatchingCharacter.nonempty_equiv`: uniqueness of an absolutely irreducible `ρ`.
+* `HasMatchingCharacter.apply_eq_smul_one`: the central character of an absolutely irreducible `ρ`.
 * `HasMatchingCharacter.dual`: the contragredient.
 * `HasMatchingCharacter.eq_neg_projectiveTrace_id`: constant character values.
-* `HasMatchingCharacter.not_finiteDimensional`: `π` is infinite-dimensional.
-* `HasMatchingCharacter.subsingleton_of_smoothVectors_coind`: representations induced from the Borel
-  subgroup, for instance principal series representations, do not occur.
+* `HasMatchingCharacter.not_finiteDimensional`: in characteristic zero, a `π` matching a nonzero `ρ`
+  is infinite-dimensional.
+* `HasMatchingCharacter.subsingleton_of_smoothVectors_coind`: in characteristic zero,
+  representations induced from the Borel subgroup, for instance principal series representations,
+  match only `ρ = 0`.
 * `hasMatchingCharacter_charTwist_steinberg_iff`: the twists of the Steinberg representation.
 
 ## References
@@ -90,15 +94,15 @@ variable {A W V : Type*} [CommRing A] [AddCommGroup W] [Module A W] [Module.Fini
   [ρ.IsSmooth] {π : Representation A (GL (Fin 2) F) V} [π.IsSmooth]
   [π.HasFiniteProjectiveInvariants] {hG : HasCofinalUnitProOrder A (GL (Fin 2) F)}
 
-/-- There are regular elliptic elements `u` arbitrarily close to `1` in `Dˣ`, and near `1` the trace
-of `ρ` is that of the identity. So the character of `π` has the value `-tr(id_W)` at the elements
-`g` matching such `u`. -/
+/-- Every neighbourhood of `1` in `Dˣ` contains a regular elliptic element `u` with a matching `g`
+in `GL₂(F)` at which the character of `π` has the value `-tr(id_W)`. -/
 theorem exists_hasCharacterValueAt_neg_projectiveTrace_id (h : HasMatchingCharacter ρ π hG)
     {U : Set ℍ[F,c₁,c₂,c₃]ˣ} (hU : U ∈ 𝓝 1) :
     ∃ u ∈ U, ∃ g : GL (Fin 2) F, IsMatching (u : ℍ[F,c₁,c₂,c₃]) g.val ∧
       Irreducible g.val.charpoly ∧ g.val.charpoly.Separable ∧
       π.HasCharacterValueAt hG g (-LinearMap.projectiveTrace A W LinearMap.id) := by
   have := IsModuleTopology.isTopologicalRing F ℍ[F,c₁,c₂,c₃]
+  -- Near `1` the trace of `ρ` is that of the identity, and regular elliptic elements are dense.
   have hker : (ρ.ker : Set ℍ[F,c₁,c₂,c₃]ˣ) ∈ 𝓝 1 :=
     (IsSmooth.isOpen_ker (ρ := ρ)).mem_nhds (one_mem ρ.ker)
   obtain ⟨u, ⟨hi, hs⟩, huU, huρ⟩ :=
@@ -110,16 +114,17 @@ theorem exists_hasCharacterValueAt_neg_projectiveTrace_id (h : HasMatchingCharac
   have := hasMatchingCharacter_iff.1 h u _ hm hi hs
   rwa [MonoidHom.mem_ker.1 huρ] at this
 
-/-- If the character of `π` has the same value `c` at all regular elliptic elements, then
-`c = -tr(id_W)`; over a field, `c` is the negative of the dimension of `ρ`. For instance, over a
-field of characteristic zero the representations matching the Steinberg representation have
-dimension one. -/
+/-- If the character of `π` has the same value `c` at all regular elliptic elements that match an
+element of `Dˣ`, then `c = -tr(id_W)`; over a field, `c` is the negative of the dimension of `ρ`.
+For instance, over a field of characteristic zero the representations matching the Steinberg
+representation have dimension one. -/
 theorem eq_neg_projectiveTrace_id (h : HasMatchingCharacter ρ π hG) {c : A}
-    (hc : ∀ g : GL (Fin 2) F, Irreducible g.val.charpoly → g.val.charpoly.Separable →
-      π.HasCharacterValueAt hG g c) : c = -LinearMap.projectiveTrace A W LinearMap.id := by
-  obtain ⟨_, _, g, _, hi, hs, hg⟩ :=
+    (hc : ∀ (u : ℍ[F,c₁,c₂,c₃]ˣ) (g : GL (Fin 2) F), IsMatching (u : ℍ[F,c₁,c₂,c₃]) g.val →
+      Irreducible g.val.charpoly → g.val.charpoly.Separable → π.HasCharacterValueAt hG g c) :
+    c = -LinearMap.projectiveTrace A W LinearMap.id := by
+  obtain ⟨u, _, g, hm, hi, hs, hg⟩ :=
     h.exists_hasCharacterValueAt_neg_projectiveTrace_id Filter.univ_mem
-  exact (hc g hi hs).unique hg
+  exact (hc u g hm hi hs).unique hg
 
 end Ring
 
@@ -141,7 +146,8 @@ theorem nonempty_equiv (h : HasMatchingCharacter ρ π hG) (h' : HasMatchingChar
     simpa [character, LinearMap.projectiveTrace_eq_trace] using h.projectiveTrace_eq h' hu hs
 
 /-- **The local Jacquet–Langlands correspondence preserves central characters**: if the scalar
-matrix `z` acts on `π` by `d`, then `z` acts on `ρ` by `d`. -/
+matrix `z` acts on `π` by `d`, then `z` acts by `d` on every absolutely irreducible smooth `ρ` that
+satisfies the character identity with `π`. -/
 theorem apply_eq_smul_one (h : HasMatchingCharacter ρ π hG) (hρ : ρ.IsAbsolutelyIrreducible)
     {z : Fˣ} {d : k} (hz : π (GeneralLinearGroup.scalar (Fin 2) z) = d • 1) :
     ρ (Units.map (algebraMap F ℍ[F,c₁,c₂,c₃]).toMonoidHom z) = d • 1 := by
@@ -160,22 +166,24 @@ theorem apply_eq_smul_one (h : HasMatchingCharacter ρ π hG) (hρ : ρ.IsAbsolu
 variable [CharZero k]
 
 /-- In characteristic zero, only the zero representation of `Dˣ` satisfies the character identity
-with a representation `π` whose character vanishes at the regular elliptic elements. -/
+with a representation `π` whose character vanishes at the regular elliptic elements that match an
+element of `Dˣ`. -/
 theorem subsingleton_of_hasCharacterValueAt_zero (h : HasMatchingCharacter ρ π hG)
-    (h₀ : ∀ g : GL (Fin 2) F, Irreducible g.val.charpoly → g.val.charpoly.Separable →
-      π.HasCharacterValueAt hG g 0) : Subsingleton W := by
+    (h₀ : ∀ (u : ℍ[F,c₁,c₂,c₃]ˣ) (g : GL (Fin 2) F), IsMatching (u : ℍ[F,c₁,c₂,c₃]) g.val →
+      Irreducible g.val.charpoly → g.val.charpoly.Separable → π.HasCharacterValueAt hG g 0) :
+    Subsingleton W := by
   have := h.eq_neg_projectiveTrace_id h₀
   rw [LinearMap.projectiveTrace_eq_trace, LinearMap.trace_id] at this
   exact Module.finrank_zero_iff.1 (by simpa using this)
 
 /-- **The local Jacquet–Langlands correspondence takes its values in the infinite-dimensional
 representations**: in characteristic zero, a representation `π` that satisfies the character
-identity with a nonzero `ρ` is infinite-dimensional. Otherwise `π` is trivial on `SL₂(F)`, so at a
-regular elliptic element near `1` the identity reads `dim π = -dim ρ`. -/
+identity with a nonzero `ρ` is infinite-dimensional. -/
 theorem not_finiteDimensional [Nontrivial W] (h : HasMatchingCharacter ρ π hG) :
     ¬ FiniteDimensional k V := by
   intro _
-  -- The kernel of `π` is open and normal, so it contains `SL₂(F)`.
+  -- The kernel of `π` is open and normal, so it contains `SL₂(F)`. Hence `π` is trivial at the
+  -- elements matching a regular elliptic `u` near `1`, where the identity reads `dim π = -dim ρ`.
   have hker : IsOpen (π.ker : Set (GL (Fin 2) F)) := IsSmooth.isOpen_ker
   have hdet := elementarySubgroup_le_of_normal_of_isOpen hker
   rw [elementarySubgroup_eq_ker_det_of_euclideanDomain] at hdet
@@ -223,8 +231,8 @@ theorem dual {A W V : Type*} [CommRing A] [AddCommGroup W] [Module A W] [Module.
     (hc ▸ hi.scaleRoots (Units.isUnit _)) (hc ▸ hs.scaleRoots (Units.isUnit _))).smoothDual
       fun x μ ↦ HaarMeasureWithValues.rightTranslation_apply_eq_self_of_modularCharacter_eq_one
         (DFunLike.congr_fun GeneralLinearGroup.modularCharacter_eq_one x) μ
-  rw [inv_inv, ← LinearMap.projectiveTrace_dualMap] at hg
-  exact hg
+  rwa [inv_inv, ← LinearMap.projectiveTrace_dualMap, LinearMap.dualMap_def,
+    ← Representation.dual_apply] at hg
 
 section Field
 
@@ -245,8 +253,8 @@ theorem subsingleton_of_smoothVectors_coind [CharZero k] {V : Type*} [AddCommGro
       (σ.coind (GL2Borel K).subtype).smoothVectors.toRepresentation]
     (h : HasMatchingCharacter (V := (σ.coind (GL2Borel K).subtype).smoothVectors.toSubmodule) ρ
       (σ.coind (GL2Borel K).subtype).smoothVectors.toRepresentation hG) : Subsingleton W :=
-  h.subsingleton_of_hasCharacterValueAt_zero fun _ hi _ ↦
-    hasCharacterValueAt_smoothVectors_coind_upperTriangularGroup_zero σ hG hi
+  h.subsingleton_of_hasCharacterValueAt_zero fun _ _ _ hi _ ↦
+    σ.hasCharacterValueAt_smoothVectors_coind_upperTriangularGroup_zero hG hi
 
 end Field
 

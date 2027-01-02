@@ -75,10 +75,10 @@ instance hasFiniteProjectiveInvariants_smoothVectors_coind [NonarchimedeanGroup 
     have he : Topology.IsEmbedding ((MulAut.conj q.out⁻¹).toMonoidHom.comp H.subtype) :=
       ((Homeomorph.mulLeft q.out⁻¹).trans (Homeomorph.mulRight q.out⁻¹⁻¹)).isEmbedding.comp
         .subtypeVal
+    have hmem (x : H) : x ∈ L ↔ x ∈ (mackeySubgroup q.out (K : Subgroup G) H).subgroupOf H := .rfl
     have hLA : HasUnitProOrder A L := by
       rw [show L = K.comap _ he.continuous from OpenSubgroup.ext fun x ↦ by
-        change x ∈ (mackeySubgroup q.out (K : Subgroup G) H).subgroupOf H ↔ _
-        simp [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]]
+        simp [hmem, Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]]
       exact hKA.comap hK he
     exact ⟨HasFiniteProjectiveInvariants.finite_invariants (ρ := σ) L hL hLA,
       HasFiniteProjectiveInvariants.projective_invariants (ρ := σ) L hL hLA⟩
@@ -110,9 +110,9 @@ private theorem exists_inv_mul_smul_eq_self [SeparatelyContinuousMul G] {K : Sub
     · exact (QuotientGroup.mk_mul_of_mem _ hk).symm.trans (congrArg _ e.symm)
   rw [hq] at e
   refine ⟨k, hk, ((c q * k)⁻¹ : G), (smul_quotientGroup_mk_eq_self_iff _ _ _).2 ?_⟩
+  have hp' : p = c q * h * (c q * k)⁻¹ := by rw [e]; group
   convert hp using 1
-  rw [inv_inv, mul_assoc, mul_assoc k⁻¹, mul_inv_rev, mul_assoc, mul_inv_cancel_left,
-    ← mul_assoc, e]
+  rw [hp']
   group
 
 variable [T2Space G]
@@ -153,11 +153,13 @@ private theorem projectiveTrace_integratedActionInvariants_coind_eq_zero [IsTopo
   let φ := e.symm (Pi.single q w)
   let ev : (σ.coind H.subtype).smoothVectors.toSubmodule →ₗ[A] V :=
     LinearMap.proj (c q) ∘ₗ Submodule.subtype _ ∘ₗ Submodule.subtype _
-  refine (σ.coe_invariantsSmoothVectorsCoindEquiv_apply hK hc _ q).trans ?_
-  refine (congrArg ev (coe_integratedActionInvariants_apply
-    (V := (σ.coind H.subtype).smoothVectors.toSubmodule)
-    (σ.coind H.subtype).smoothVectors.toRepresentation K f μ φ)).trans ?_
-  rw [integratedAction_apply, ← CompactOpensAddContent.integral_comp_comm]
+  have hdiag : ((LinearMap.proj q ∘ₗ e.conj (integratedActionInvariants
+      (V := (σ.coind H.subtype).smoothVectors.toSubmodule)
+      (σ.coind H.subtype).smoothVectors.toRepresentation K f μ) ∘ₗ LinearMap.single A _ q) w).val =
+      ev (μ.integratedAction (V := (σ.coind H.subtype).smoothVectors.toSubmodule)
+        (σ.coind H.subtype).smoothVectors.toRepresentation f φ) := by
+    simp [e, φ, ev, LinearEquiv.conj_apply]
+  rw [hdiag, integratedAction_apply, ← CompactOpensAddContent.integral_comp_comm]
   refine (congrArg μ.integral (Subtype.ext <| LocallyConstant.ext fun h ↦ ?_)).trans (map_zero _)
   by_contra hne
   have hfh : f.val.val h ≠ 0 := fun h0 ↦ hne (by simp [orbitIntegrand_apply, h0])
