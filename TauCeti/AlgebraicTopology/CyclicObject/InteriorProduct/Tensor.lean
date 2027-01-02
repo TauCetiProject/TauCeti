@@ -338,7 +338,7 @@ theorem bijective_cyclicHomologyCross
   have : Module.Flat R (((alternatingFaceMapComplex _).obj X.toSimplicial).homology r) :=
     .of_linearEquiv (LinearEquiv.ofBijective _ ho).symm
   have hlift := (bijective_lift_cyclicHomologyCross Y D hc hD hX h).comp
-    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton ho)
+    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton_left ho)
   simpa only [Function.comp_def, TensorProduct.lift.tmul] using hlift
 
 end InteriorProduct

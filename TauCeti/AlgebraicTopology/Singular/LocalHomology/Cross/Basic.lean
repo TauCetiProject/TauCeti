@@ -244,7 +244,7 @@ theorem bijective_singularHomologyComplZeroPairCross (n N : â„•) (h : finrank â„
           (OpenPartialHomeomorph.refl E) (Set.mem_univ (0 : E)) _ rfl ho _ N h))
   -- Tensoring with the generator `o` of a copy of `k` is bijective.
   exact (Function.Bijective.of_comp_iff _
-    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton
+    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton_left
       (bijective_toSpanSingleton_singularHomology_complSingleton (k := k)
         (OpenPartialHomeomorph.refl E) (Set.mem_univ (0 : E)) rfl ho))).1 hcomp
 

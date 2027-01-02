@@ -92,7 +92,7 @@ theorem bijective_homologyCross_tmul [∀ p, Module.Flat R (K.X p)] {r : ℕ}
     rw [← ι_homologyKunneth]
     infer_instance
   exact ((ConcreteCategory.isIso_iff_bijective _).1 hc).comp
-    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton ho)
+    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton_left ho)
 
 open Limits in
 /-- **The cross product with a basis of homology concentrated in one degree is bijective**, with
@@ -111,9 +111,7 @@ theorem bijective_homologyCross_tmul_right [∀ p, Module.Flat R (K.X p)] {r : �
   have hc : IsIso (homologyCross L K q r n h) := by
     rw [← ι_homologyKunneth]
     infer_instance
-  have hcomm := (TensorProduct.comm R _ _).bijective.comp
-    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton (N := L.homology q) ho)
-  simp only [Function.comp_def, TensorProduct.comm_tmul] at hcomm
-  exact ((ConcreteCategory.isIso_iff_bijective _).1 hc).comp hcomm
+  exact ((ConcreteCategory.isIso_iff_bijective _).1 hc).comp
+    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton ho)
 
 end HomologicalComplex
