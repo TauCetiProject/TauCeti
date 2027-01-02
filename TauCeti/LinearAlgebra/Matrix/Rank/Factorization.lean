@@ -6,6 +6,7 @@ Authors: Jon Crall, Claude Fable 5
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Rank
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import TauCeti.LinearAlgebra.Matrix.InnerInverse
 import TauCeti.LinearAlgebra.Matrix.KernelExtension
 import TauCeti.LinearAlgebra.Matrix.Range
@@ -51,11 +52,13 @@ public section
 
 namespace Matrix
 
-/-- Right multiplication cannot increase rank when the inner index type is finite.
-Unlike `Matrix.rank_mul_le_left`, this allows the right factor to have infinitely many columns. -/
-theorem rank_mul_le_left_of_fintype {R p n m : Type*} [CommSemiring R] [StrongRankCondition R]
-    [Fintype n]
+/-- Over any commutative semiring, right multiplication cannot increase rank when the inner
+index type is finite. Unlike `Matrix.rank_mul_le_left`, this allows the right factor to have
+infinitely many columns. -/
+theorem rank_mul_le_left_of_fintype {R p n m : Type*} [CommSemiring R] [Fintype n]
     (X : Matrix p n R) (Y : Matrix n m R) : (X * Y).rank ≤ X.rank := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · rw [rank_subsingleton, rank_subsingleton]
   rw [← finrank_span_range_col (X * Y), ← finrank_range_mulVecLin X, span_col_mul,
     LinearMap.restrictScalars_self]
   exact Submodule.finrank_mono LinearMap.map_le_range
