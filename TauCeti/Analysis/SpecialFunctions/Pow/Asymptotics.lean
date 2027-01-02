@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import TauCeti.Analysis.Asymptotics.Lemmas
 public import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Base
@@ -986,6 +987,22 @@ theorem IsBigO.comp_add_mul_rpow_cocompact {E : Type*} [Norm E] {g : ℝ → E} 
 end Asymptotics
 
 namespace Real
+
+/-- A sublinear power with arbitrary real coefficient has an affine majorant
+on the nonnegative half-line with any prescribed positive slope. -/
+theorem exists_mul_rpow_le_add_mul {θ ε : ℝ} (hθ : 0 ≤ θ) (hθ₁ : θ < 1) (C : ℝ)
+    (hε : 0 < ε) : ∃ D : ℝ, ∀ x : ℝ, 0 ≤ x → C * x ^ θ ≤ D + x * ε := by
+  rcases le_or_gt C 0 with hC | hC
+  · refine ⟨0, fun x hx ↦ ?_⟩
+    exact (mul_nonpos_of_nonpos_of_nonneg hC (rpow_nonneg hx _)).trans (by positivity)
+  let v := (ε / C) ^ (θ - 1)⁻¹
+  have hv : 0 < v := by unfold v; positivity
+  refine ⟨C * v ^ θ, fun x hx ↦ ?_⟩
+  have h := rpow_le_rpow_add_rpow_sub_one_mul hθ hθ₁.le hx hv
+  refine (mul_le_mul_of_nonneg_left h hC.le).trans_eq ?_
+  have he : v ^ (θ - 1) = ε / C :=
+    rpow_inv_rpow (by positivity) (sub_ne_zero.mpr hθ₁.ne)
+  rw [he, mul_add, ← mul_assoc, mul_div_cancel₀ _ hC.ne', mul_comm ε]
 
 /-- The logarithm of an affine function is `O(log x)` at infinity: `log (a + b * x) = O(log x)`
 as `x → ∞`, for all real `a` and `b`. -/

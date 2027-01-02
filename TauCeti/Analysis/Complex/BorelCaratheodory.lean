@@ -207,6 +207,33 @@ namespace Complex
 
 variable {f : ℂ → ℂ} {c z : ℂ} {ρ : ℝ} {k : ℕ}
 
+/-- **Centered Borel–Carathéodory inequality.** If the real part of a holomorphic
+function rises by at most `M` above its value at the center, this controls the full
+complex displacement. This includes the case of zero rise. -/
+theorem _root_.DifferentiableOn.norm_sub_le_of_forall_mem_ball_re_sub_le {M : ℝ}
+    (hf : DifferentiableOn ℂ f (ball c ρ))
+    (hM : ∀ w ∈ ball c ρ, (f w).re - (f c).re ≤ M) (hz : z ∈ ball c ρ) :
+    ‖f z - f c‖ ≤ 2 * M * ‖z - c‖ / (ρ - ‖z - c‖) := by
+  have hzc : ‖z - c‖ < ρ := by simpa [dist_eq_norm] using hz
+  have hρ := (norm_nonneg _).trans_lt hzc
+  have hM₀ : 0 ≤ M := by simpa using hM c (mem_ball_self hρ)
+  let g := fun w : ℂ ↦ f (w + c) - f c
+  have hm : Set.MapsTo (fun w : ℂ ↦ w + c) (ball 0 ρ) (ball c ρ) := by
+    intro w hw
+    simpa [mem_ball, dist_eq_norm] using hw
+  have hg : DifferentiableOn ℂ g (ball 0 ρ) :=
+    (hf.comp (by fun_prop) hm).sub_const _
+  have hc : ContinuousAt (fun m : ℝ ↦ 2 * m * ‖z - c‖ / (ρ - ‖z - c‖)) M := by
+    fun_prop
+  apply ge_of_tendsto (hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi M)))
+  have hev : ∀ᶠ m : ℝ in 𝓝[>] M, M < m := self_mem_nhdsWithin
+  filter_upwards [hev] with m h
+  have hgm : Set.MapsTo g (ball 0 ρ) {w | w.re ≤ m} :=
+    fun w hw ↦ (hM (w + c) (hm hw)).trans h.le
+  have hb := borelCaratheodory_zero (hM₀.trans_lt h) hg hgm hρ
+    (z := z - c) (by simpa [mem_ball] using hzc) (by simp [g])
+  simpa only [g, sub_add_cancel] using hb
+
 /-- Against the Cauchy kernel `(w - c) / (w - z) ^ (k + 1)` with `k ≥ 1`, a holomorphic `f` has
 the same circle average as `-2 (M - re f)`, for every real `M`: write `f = 2 re f - conj f`. -/
 private theorem circleAverage_div_sub_pow_mul_eq_neg_two_mul (hf : DiffContOnCl ℂ f (ball c ρ))

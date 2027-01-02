@@ -115,6 +115,24 @@ theorem norm_le_rpow_mul_rpow_of_diffContOnCl_annulus (hr₁ : 0 < r₁)
   simpa [exp_log hne, log_re, Real.log_div (norm_ne_zero_iff.2 hne) hr₁.ne',
     Real.log_div hr₃.ne' hr₁.ne'] using key
 
+/-- **Hadamard interpolation on a closed disc.** Bounds on two concentric circles
+control the whole intermediate disc, including its center. -/
+theorem norm_le_rpow_mul_rpow_of_diffContOnCl_ball (hr₁ : 0 < r₁)
+    (h₁₂ : r₁ ≤ r₂) (h₂₃ : r₂ ≤ r₃) (hf : DiffContOnCl ℂ f (ball z₀ r₃))
+    (ha : ∀ w ∈ sphere z₀ r₁, ‖f w‖ ≤ a) (hb : ∀ w ∈ sphere z₀ r₃, ‖f w‖ ≤ b)
+    (hz : z ∈ closedBall z₀ r₂) :
+    ‖f z‖ ≤ a ^ (1 - Real.log (r₂ / r₁) / Real.log (r₃ / r₁)) *
+      b ^ (Real.log (r₂ / r₁) / Real.log (r₃ / r₁)) := by
+  have hr₂ := hr₁.trans_le h₁₂
+  refine _root_.Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball
+    (hf.mono (ball_subset_ball h₂₃)) ?_ ((closure_ball z₀ hr₂.ne').symm ▸ hz)
+  rw [frontier_ball z₀ hr₂.ne']
+  intro w hw
+  have he := mem_sphere_iff_norm.mp hw
+  rw [← he]
+  exact norm_le_rpow_mul_rpow_of_diffContOnCl_annulus hr₁
+    (hf.mono sdiff_subset) ha hb (by rwa [he]) (by rwa [he])
+
 /-- **Hadamard's three-circles theorem.** Let `0 < r₁` and let `f` be holomorphic on the open
 annulus `r₁ < ‖z - z₀‖ < r₃` and continuous on its closure. Then for `r₁ ≤ r₂ ≤ r₃` the suprema
 `M r` of `‖f‖` over the circles `sphere z₀ r` satisfy `M r₂ ≤ M r₁ ^ (1 - θ) * M r₃ ^ θ` with
