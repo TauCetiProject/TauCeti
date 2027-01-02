@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Bialgebra.Primitive
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Fixed
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
@@ -12,6 +13,7 @@ public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Algebra.Category.ModuleCat.Injective.Semisimple
 public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 import Mathlib.Algebra.Group.Ext
+import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Primitive
 
 /-!
 # The first cohomology of a unipotent group detects injective representations
@@ -30,11 +32,15 @@ The cofree description is special to unipotent groups. For the multiplicative gr
 representation is injective, but the trivial one is not of the form `Vᴳ ⊗ O(G)`.
 
 For the trivial representation, vanishing of `H¹(U, k)` forces every function on `U` to be constant.
+Since `H¹(U, k)` is the space of homomorphisms `U → 𝔾ₐ`, a nontrivial unipotent group has a nonzero
+homomorphism to `𝔾ₐ`.
 
 ## Main results
 
 * `algebraMap_bijective_of_isZero_cohomology_one`: if `H¹(U, k) = 0`, the structure map
   `k → O(U)` is bijective.
+* `TauCeti.unipotentCommHopfAlgProperty.exists_isPrimitiveElem_ne_zero`: if `O(U) ≠ k`, then `O(U)`
+  has a nonzero primitive element.
 * `exists_iso_cofree_of_isZero_cohomology_one`: if `H¹(U, V) = 0`, then
   `V ≅ Vᵁ ⊗ O(U)`.
 * `TauCeti.unipotentCommHopfAlgProperty.injective_iff_isZero_cohomology_one`: `V` is injective if
@@ -191,6 +197,19 @@ theorem algebraMap_bijective_of_isZero_cohomology_one
   -- is S ⊗[k] H by definition, so he and hx give the required tensor equality.
   exact ⟨x, scalar_eq_of_tmul_one (S := (fixedSubcomodule k H k).toSubmodule)
     (n := n) (m := m) rfl ((he n).symm.trans hx)⟩
+
+include hH in
+/-- **A nontrivial unipotent group has a nonzero homomorphism to `𝔾ₐ`**: if the coordinate algebra
+of a unipotent group is not just the scalars, it has a nonzero primitive element. -/
+theorem exists_isPrimitiveElem_ne_zero (h : ¬Function.Surjective (algebraMap k H)) :
+    ∃ x : H, Bialgebra.IsPrimitiveElem k x ∧ x ≠ 0 := by
+  by_contra! hzero
+  have : Subsingleton (Coalgebra.skewPrimitive k (1 : H) 1) :=
+    subsingleton_of_forall_eq 0 fun x ↦
+      Subtype.ext (hzero x (Coalgebra.mem_skewPrimitive.mp x.property))
+  have hcoact (r : k) : coact (R := k) (C := H) r = r ⊗ₜ[k] (1 : H) := by simp
+  exact h (hH.algebraMap_bijective_of_isZero_cohomology_one (ModuleCat.isZero_iff_subsingleton.mpr
+    (cohomologyOneEquivPrimitiveElements hcoact).injective.subsingleton)).2
 
 end Trivial
 

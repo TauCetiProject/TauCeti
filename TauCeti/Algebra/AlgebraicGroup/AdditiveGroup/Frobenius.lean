@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Algebra
-public import Mathlib.Algebra.CharP.Lemmas
-public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.Algebra.Bialgebra.Primitive
+import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
 
 /-!
 # The Frobenius endomorphism of the additive group
@@ -48,9 +47,9 @@ where `R` has prime characteristic `p`.
 ## References
 
 The additive-group points dictionary `TauCeti.AdditiveGroup.gaPointsMulEquiv` and the
-coordinate-bialgebra functoriality `BialgHom.mapDomain` are Tau Ceti's. The freshman's
-dream `add_pow_expChar`, the symmetric-algebra bialgebra structure, and the bialgebra-hom
-constructor `BialgHom.ofAlgHom` are Mathlib's.
+coordinate-bialgebra functoriality `BialgHom.mapDomain` are Tau Ceti's. The
+symmetric-algebra bialgebra structure and the bialgebra-hom constructor `BialgHom.ofAlgHom` are
+Mathlib's.
 -/
 
 public section
@@ -82,15 +81,6 @@ private theorem frobeniusAlgHom_ι_one :
 
 variable [ExpChar R p]
 
-/-- The tensor-square ring of the additive-group bialgebra has the same exponential
-characteristic `p` as `R`: the structure map `R → R[x] ⊗ R[x]` is a section of the counit, hence
-injective. -/
-private theorem expChar_tensorSquare :
-    ExpChar (SymmetricAlgebra R R ⊗[R] SymmetricAlgebra R R) p :=
-  expChar_of_injective_algebraMap
-    (Bialgebra.algebraMap_injective (R := R)
-      (SymmetricAlgebra R R ⊗[R] SymmetricAlgebra R R)) p
-
 /-- **The Frobenius power `xᵖ` is primitive.** In exponential characteristic `p` the
 comultiplication of `xᵖ` is `xᵖ ⊗ 1 + 1 ⊗ xᵖ`, by the freshman's dream applied to the primitive
 generator `x`. -/
@@ -98,9 +88,8 @@ theorem comul_ι_pow :
     Coalgebra.comul (R := R) ((ι R R 1 : SymmetricAlgebra R R) ^ p) =
       ((ι R R 1 : SymmetricAlgebra R R) ^ p) ⊗ₜ[R] 1 +
         1 ⊗ₜ[R] ((ι R R 1 : SymmetricAlgebra R R) ^ p) := by
-  have := expChar_tensorSquare R p
-  rw [Bialgebra.comul_pow, comul_ι, add_pow_expChar, Algebra.TensorProduct.tmul_pow,
-    Algebra.TensorProduct.tmul_pow, one_pow]
+  simpa [add_comm] using
+    ((isPrimitiveElem_ι (R := R) (1 : R)).pow_expChar_pow p 1).comul_eq_tmul_add_tmul
 
 /-- **The Frobenius bialgebra endomorphism `x ↦ xᵖ` of the coordinate bialgebra of `𝔾ₐ`.** In
 exponential characteristic `p` the generator `x` is primitive, hence so is `xᵖ`

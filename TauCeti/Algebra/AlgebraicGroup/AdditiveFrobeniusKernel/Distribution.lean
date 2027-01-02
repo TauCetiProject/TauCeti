@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Distribution
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.HopfAlgebra
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Data.Nat.Choose.Dvd
+import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.Augmentation
 
 /-!
 # The algebra of distributions of the Frobenius kernel `αₚ`
@@ -17,8 +18,9 @@ import Mathlib.Data.Nat.Choose.Dvd
 Over a commutative ring `R` of prime characteristic `p`, the Frobenius kernel `αₚ` of the
 additive group `𝔾ₐ` has coordinate ring `R[x] / (xᵖ)`. The ideal `(xᵖ)` is the `p`-th power of
 the augmentation ideal `(x)` of `R[x]`, so `αₚ` is the infinitesimal neighbourhood of order
-`p - 1` of the identity of `𝔾ₐ`: the `p`-th power of its own augmentation ideal vanishes, and
-every linear functional on its coordinate ring is a distribution.
+`p - 1` of the identity of `𝔾ₐ`: the `p`-th power of its own augmentation ideal vanishes
+(`TauCeti.AlphaP.augmentationIdeal_pow_eq_bot`), and every linear functional on its coordinate ring
+is a distribution.
 
 The closed immersion `αₚ ↪ 𝔾ₐ` pushes the distributions of `αₚ` forward injectively to the
 distributions of `𝔾ₐ`, and the image consists of the distributions of `𝔾ₐ` of order at most
@@ -41,10 +43,8 @@ constant function `1`.
 
 ## Main declarations
 
-* `TauCeti.AlphaP.hopfIdeal_toIdeal_eq_augmentationIdeal_pow`: the ideal of `αₚ` in `𝔾ₐ` is the
-  `p`-th power of the augmentation ideal.
-* `TauCeti.AlphaP.augmentationIdeal_pow_eq_bot`, `TauCeti.AlphaP.distributionAlgebra_eq_top`:
-  `αₚ` is infinitesimal, and every functional on its coordinate ring is a distribution.
+* `TauCeti.AlphaP.distributionAlgebra_eq_top`: every functional on the coordinate ring of `αₚ` is a
+  distribution.
 * `TauCeti.AlphaP.mem_range_distributionAlgebraMap_mkBialgHom_iff`: a distribution of `𝔾ₐ` comes
   from `αₚ` exactly when its order is at most `p - 1`.
 * `TauCeti.AlphaP.dividedPowerBasis`: the basis `γ₀, …, γ_(p - 1)` of `Dist(αₚ)`, with
@@ -83,25 +83,7 @@ universe u
 
 variable {R : Type u} [CommRing R] (p : ℕ) [Fact p.Prime] [CharP R p]
 
-/-! ### `αₚ` is infinitesimal -/
-
-/-- **The ideal of `αₚ` in `𝔾ₐ` is the `p`-th power of the augmentation ideal**: `αₚ` is the
-infinitesimal neighbourhood of order `p - 1` of the identity of `𝔾ₐ`. -/
-theorem hopfIdeal_toIdeal_eq_augmentationIdeal_pow :
-    (hopfIdeal (R := R) p).toIdeal =
-      Bialgebra.AugmentationIdeal R (SymmetricAlgebra R R) ^ p := by
-  rw [hopfIdeal_toIdeal, ← Ideal.span_singleton_pow,
-    ← TauCeti.SymmetricAlgebra.augmentation_toIdeal_eq_span_singleton_ι_one,
-    HopfIdeal.augmentation_toIdeal]
-
-/-- **The Frobenius kernel `αₚ` is infinitesimal**: the `p`-th power of the augmentation ideal
-of its coordinate ring vanishes. -/
-theorem augmentationIdeal_pow_eq_bot :
-    Bialgebra.AugmentationIdeal R (CoordinateRing (R := R) p) ^ p = ⊥ := by
-  rw [← BialgHom.map_augmentationIdeal_of_surjective
-      (Bialgebra.Quotient.mkBialgHom_surjective (R := R) (hopfIdeal (R := R) p).toIdeal),
-    ← Ideal.map_pow, ← hopfIdeal_toIdeal_eq_augmentationIdeal_pow]
-  exact Ideal.map_quotient_self _
+/-! ### Every functional is a distribution -/
 
 /-- Every linear functional on the coordinate ring of `αₚ` is a distribution. -/
 theorem distributionAlgebra_eq_top :
