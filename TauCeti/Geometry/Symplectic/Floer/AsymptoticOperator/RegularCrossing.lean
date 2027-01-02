@@ -93,8 +93,11 @@ loops with regular crossings.
 ## References
 
 * J. Robbin and D. Salamon, *The spectral flow and the Maslov index*, Bull. London Math. Soc.
-  **27** (1995), 1–33, Section 4 (the regular-crossing formula, and the spectral flow of the
-  operators `J₀ ∂_t + S` as the Maslov index of their fundamental solutions).
+  **27** (1995), 1–33, Section 4, Theorem 4.21 (the regular-crossing formula for a path of
+  selfadjoint operators) and Section 7, Theorem 7.42, Lemma 7.43 and Remark 7.44 (the Fredholm index
+  of a Cauchy–Riemann operator as a difference of Maslov indices of fundamental solutions, the
+  agreement of the crossing forms for Dirichlet boundary conditions, and, for periodic boundary
+  conditions, the relation to the Conley–Zehnder index).
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
   Math. Ser. **7** (1999), 143–229, Lecture 2 (the index of the linearized operator as a
   Conley–Zehnder difference).

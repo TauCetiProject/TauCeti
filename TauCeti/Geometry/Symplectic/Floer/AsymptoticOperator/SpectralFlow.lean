@@ -115,7 +115,10 @@ gap on either side of `c` has index `-dim Fix Ψ_c(1)`
 ## References
 
 * J. Robbin and D. Salamon, *The spectral flow and the Maslov index*, Bull. London Math. Soc.
-  **27** (1995), 1–33, §4 (spectral flow and the Maslov index of the return maps).
+  **27** (1995), 1–33, §4 (the spectral flow of a path of selfadjoint operators) and §7, Theorem
+  7.42 and Remark 7.44 (the Fredholm index of a Cauchy–Riemann operator as a difference of Maslov
+  indices of fundamental solutions, and, for periodic boundary conditions, its relation to the
+  Conley–Zehnder index).
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
   Math. Ser. **7** (1999), 143–229, Lecture 2 (the index of the linearized operator as a
   Conley–Zehnder difference, and exponential weights at the ends).

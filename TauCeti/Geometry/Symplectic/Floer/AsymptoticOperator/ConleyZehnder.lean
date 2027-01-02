@@ -60,8 +60,8 @@ The proof has two steps.
 * J. Robbin and D. Salamon, *The Maslov index for paths*, Topology **32** (1993), 827–844,
   Sections 2 and 4 (catenation, homotopy and the crossing form formula).
 * J. Robbin and D. Salamon, *The spectral flow and the Maslov index*, Bull. London Math. Soc.
-  27 (1995), 1–33, Section 4 (the crossing forms of the operators `∂_t - S` and of their
-  fundamental solutions).
+  27 (1995), 1–33, Section 7, Lemma 7.43 (the crossing forms of the operators and of their
+  fundamental solutions agree, for Dirichlet boundary conditions).
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
   Math. Ser. 7 (1999), Lecture 2.
 -/

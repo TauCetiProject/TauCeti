@@ -85,8 +85,10 @@ Conley–Zehnder difference by the first statement.
 ## References
 
 * J. Robbin and D. Salamon, *The spectral flow and the Maslov index*, Bull. London Math. Soc.
-  **27** (1995), 1–33, Section 4 (the spectral flow of the operators `J₀ ∂_t + S` as the Maslov
-  index of their fundamental solutions).
+  **27** (1995), 1–33, Section 4 (the spectral flow of a path of selfadjoint operators) and Section
+  7, Theorem 7.42 and Remark 7.44 (the Fredholm index of a Cauchy–Riemann operator as a difference
+  of Maslov indices of fundamental solutions, and, for periodic boundary conditions, its relation to
+  the Conley–Zehnder index).
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
   Math. Ser. **7** (1999), 143–229, Lecture 2 (the index of the linearized operator as a
   Conley–Zehnder difference).
