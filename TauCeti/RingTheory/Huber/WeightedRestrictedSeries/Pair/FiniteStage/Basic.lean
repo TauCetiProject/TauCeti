@@ -18,7 +18,8 @@ For a morphism `z : S → U` of Huber pairs with complete Hausdorff target, the 
 approximation over a fixed coefficient pair, even when `U.plus` is unbounded.
 
 * `Pair.Hom.finiteStage` is the quotient by the kernel of evaluation at the elements of a finite
-  subset. Its map `Pair.Hom.finiteStageEval` into `U` is injective.
+  subset, and `Pair.Hom.finiteStageRing` is its underlying ring, which is Hausdorff.
+  Its map `Pair.Hom.finiteStageEval` into `U` is injective.
 * `Pair.Hom.finiteStageHom` is the coefficient morphism. The coordinate `Pair.Hom.finiteStageVar`
   of an element of the indexing set evaluates to that element.
 * `Pair.Hom.finiteStageMap` gives the transition for an inclusion. The maps preserve coefficients,
@@ -26,9 +27,11 @@ approximation over a fixed coefficient pair, even when `U.plus` is unbounded.
 * `Pair.Hom.finiteStageVar_mem_image_polydiscPlus` places each coordinate in the image of the
   polydisc plus ring.
 * `Pair.Hom.finiteStageMap_eq_finiteStageHom_mul_finiteStageVar_of_finiteStageEval_eq` lifts a
-  factorization `z(c) a` of an evaluated element to each stage that contains `a`.
+  factorization `z(c) a` of an evaluated element to each later stage that contains `a`.
 * `Pair.Hom.iUnion_image_finiteStageEval_plus` identifies the union of the images of the stage
   plus rings with `U.plus`.
+* `Pair.Hom.iUnion_range_finiteStageEval` shows that the images of the stages exhaust the target if
+  the coefficient ring has a pseudouniformizer.
 * Over a strongly noetherian coefficient ring, the quotient by the kernel of evaluation at
   any tuple in `U.plus` is strongly noetherian. This includes all the finite stages.
 
@@ -57,12 +60,28 @@ instance [IsStronglyNoetherian A] {n : ℕ} (t : Fin n → U.plus) :
   IsStronglyNoetherian.quotient _
     (RingHom.isClosed_ker (polydisc.evalHom z t).continuous_toRingHom)
 
+/-- The quotient by the kernel of evaluation at a tuple of integral elements is Hausdorff. -/
+instance {n : ℕ} (t : Fin n → U.plus) :
+    T2Space (restrictedMvPowerSeriesCompletion n A ⧸
+      RingHom.ker (polydisc.evalHom z t).toRingHom) :=
+  have : T1Space (restrictedMvPowerSeriesCompletion n A ⧸
+      RingHom.ker (polydisc.evalHom z t).toRingHom) :=
+    (Ideal.Quotient.t1Space_iff _).mpr
+      (RingHom.isClosed_ker (polydisc.evalHom z t).continuous_toRingHom)
+  inferInstance
+
 /-- The finite stage over `z` indexed by `F` is the quotient of the relative polydisc by the
 kernel of evaluation at the enumeration of `F` given by `Finset.equivFin`. -/
 -- The abbreviation lets the quotient API infer the stage ring from the evaluation kernel.
 noncomputable abbrev finiteStage (F : Finset U.plus) :=
   (S.polydisc F.card).quotient
     (RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom)
+
+/-- The underlying ring of the finite stage `z.finiteStage F`. -/
+-- The abbreviation lets the ring and topology instances of the quotient apply.
+noncomputable abbrev finiteStageRing (F : Finset U.plus) : Type _ :=
+  restrictedMvPowerSeriesCompletion F.card A ⧸
+    RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom
 
 /-- Evaluation at the elements of `F` descends to the finite stage. -/
 noncomputable def finiteStageEval (F : Finset U.plus) : Hom (z.finiteStage F) U :=
@@ -109,9 +128,7 @@ theorem finiteStageEval_mk_polydiscVar (F : Finset U.plus) (i : Fin F.card) :
     polydisc.toRingHom_evalHom_polydiscVar]
 
 /-- The coordinate of the stage indexed by `F` corresponding to `a ∈ F`. -/
-noncomputable def finiteStageVar (F : Finset U.plus) (a : F) :
-    restrictedMvPowerSeriesCompletion F.card A ⧸
-      RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom :=
+noncomputable def finiteStageVar (F : Finset U.plus) (a : F) : z.finiteStageRing F :=
   Ideal.Quotient.mk _ (polydiscVar F.card A (F.equivFin a))
 
 /-- The coordinate labelled by `a` is the class of the variable at `F.equivFin a`. -/
@@ -219,9 +236,7 @@ theorem finiteStageMap_injective (h : F ⊆ G) : Function.Injective (z.finiteSta
 `z(c) a`, the transition of `x` to the stage for `G` is the coefficient image of `c` times the
 coordinate of `a`. -/
 theorem finiteStageMap_eq_finiteStageHom_mul_finiteStageVar_of_finiteStageEval_eq
-    (h : F ⊆ G) (a : G) (c : A)
-    (x : restrictedMvPowerSeriesCompletion F.card A ⧸
-      RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom)
+    (h : F ⊆ G) (a : G) (c : A) (x : z.finiteStageRing F)
     (hx : (z.finiteStageEval F).toRingHom x = z.toRingHom c * (a.val : C)) :
     (z.finiteStageMap h).toRingHom x =
       (z.finiteStageHom G).toRingHom c * z.finiteStageVar G a := by
@@ -247,5 +262,27 @@ theorem iUnion_image_finiteStageEval_plus :
     exact (z.finiteStageEval F).map_mem_plus x hx
   · intro ha
     exact ⟨{⟨a, ha⟩}, z.mem_image_finiteStageEval_plus (Finset.mem_singleton_self _)⟩
+
+/-- If the coefficient ring has a pseudouniformizer, every element of the target is the
+evaluation of an element of a finite stage. -/
+theorem iUnion_range_finiteStageEval {π : A} (hπ : IsPseudoUniformizer π) :
+    (⋃ F : Finset U.plus, Set.range (z.finiteStageEval F)) = Set.univ := by
+  refine Set.eq_univ_of_forall fun c ↦ Set.mem_iUnion.mpr ?_
+  obtain ⟨u, rfl⟩ := hπ.isUnit
+  -- a power of the image of `u` moves `c` into the open subring `U.plus`
+  obtain ⟨n, hn⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
+    (hπ.map z.continuous_toRingHom).isTopologicallyNilpotent
+    (U.isRingOfIntegralElements.isOpen.mem_nhds U.plus.zero_mem) c
+  obtain ⟨a, ha⟩ : ∃ a : U.plus, (a : C) = c * z.toRingHom u ^ n := ⟨⟨_, hn⟩, rfl⟩
+  have hu : z.toRingHom u ^ n * z.toRingHom ((u ^ n)⁻¹ : Aˣ) = 1 := by
+    rw [← map_pow, ← map_mul, ← Units.val_pow_eq_pow_val, Units.mul_inv, map_one]
+  have hc (b : A) : (z.finiteStageEval {a}).toRingHom ((z.finiteStageHom {a}).toRingHom b) =
+      z.toRingHom b := by
+    rw [← RingHom.comp_apply, ← toRingHom_comp, finiteStageEval_comp_finiteStageHom]
+  refine ⟨{a}, z.finiteStageVar {a} ⟨a, Finset.mem_singleton_self a⟩ *
+    (z.finiteStageHom {a}).toRingHom ((u ^ n)⁻¹ : Aˣ), ?_⟩
+  rw [← coe_toRingHom, map_mul, finiteStageEval_finiteStageVar, hc]
+  -- the image of `u ^ n` cancels
+  rw [ha, mul_assoc, hu, mul_one]
 
 end TauCeti.Huber.Pair.Hom
