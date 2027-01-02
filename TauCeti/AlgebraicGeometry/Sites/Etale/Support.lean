@@ -9,14 +9,13 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.CategoryTheory.Sites.Limits
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 public import TauCeti.AlgebraicGeometry.Sites.Etale.OpenClosed
+public import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Sheaves
+public import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Thickening
 public import TauCeti.CategoryTheory.Recollement.Basic
 import Mathlib.AlgebraicGeometry.OpenImmersion
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.BaseChange
-import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
-import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.Conservative
-import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Sheaves
-import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Thickening
+import TauCeti.AlgebraicGeometry.Sites.Etale.Localization
 import TauCeti.CategoryTheory.Adjunction.IsZero
 import TauCeti.CategoryTheory.Adjunction.Unique
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
@@ -51,17 +50,18 @@ canonical isomorphism `Γ_Z ≅ i_* ∘ i^!` and the adjunction `i_* ⊣ i^!`
 `i^* ⊣ i_*` and `j_! ⊣ j^* ⊣ j_*`, this yields the abelian open–closed recollement
 (`AlgebraicGeometry.Scheme.Hom.smallEtaleRecollement`).
 
-From the adjunction `i_* ⊣ i^!` we deduce:
+We also establish:
 * **Independence of the open complement**: for every open immersion `j : U ⟶ X` with
   `IsCompl (Set.range i) (Set.range j)`, `0 ⟶ i_* i^! F ⟶ F ⟶ j_* j^* F` is a kernel
   (`isLimitKernelForkSmallEtalePushforwardUpperShriekAdjunctionCounit`).
 * **Nested supports**: `(i' ≫ i)^! ≅ i'^! ∘ i^!` (`smallEtaleUpperShriekComp`).
 * **Open excision**: if `i = i' ≫ u` for an open immersion `u : V ⟶ X`, then `u_! ∘ i'_* ≅ i_*`
   (`smallEtalePushforwardCompExtensionByZeroIso`) and `i^! ≅ i'^! ∘ u^*`
-  (`smallEtaleUpperShriekExcisionIso`).
+  (`smallEtaleUpperShriekExcisionIso`), without conservative-stalk hypotheses.
 * **Thickening invariance**: for a thickening `i`, `i^! ≅ i^*`
-  (`smallEtaleUpperShriekIsoPullbackOfIsThickening`), and `Γ_Z` depends only on the underlying
-  closed subset `Set.range i` (`smallEtaleSupportedSubsheafIsoOfRangeEq`).
+  (`smallEtaleUpperShriekIsoPullbackOfIsThickening`, without conservative-stalk hypotheses), and
+  `Γ_Z` depends only on the underlying closed subset `Set.range i`
+  (`smallEtaleSupportedSubsheafIsoOfRangeEq`).
 
 ## References
 
@@ -256,10 +256,10 @@ private theorem isZero_closedComplOpens_smallEtalePullback_smallEtaleSupportedSu
       0 ≫ _
     rw [Category.id_comp, zero_comp, ← hw, Functor.map_comp, h0, zero_comp]
 
-/-- Restricting `Γ_Z F` along any étale morphism `j : U ⟶ X` whose image is disjoint from `Z`
+/-- Restricting `Γ_Z F` along any morphism `j : U ⟶ X` whose image is disjoint from `Z`
 gives zero. -/
 theorem isZero_smallEtalePullback_smallEtaleSupportedSubsheaf_obj {U : Scheme.{u}} (j : U ⟶ X)
-    [Etale j] (hij : Disjoint (Set.range i) (Set.range j))
+    [(j.smallEtalePushforward A).IsRightAdjoint] (hij : Disjoint (Set.range i) (Set.range j))
     (F : Sheaf (smallEtaleTopology X) A) :
     IsZero ((j.smallEtalePullback A).obj ((i.smallEtaleSupportedSubsheaf A).obj F)) := by
   have hsub : Set.range j ⊆ Set.range (closedComplOpens i).ι := by
@@ -268,20 +268,26 @@ theorem isZero_smallEtalePullback_smallEtaleSupportedSubsheaf_obj {U : Scheme.{u
   let j' : U ⟶ (closedComplOpens i).toScheme := IsOpenImmersion.lift (closedComplOpens i).ι j hsub
   have hj' : j' ≫ (closedComplOpens i).ι = j :=
     IsOpenImmersion.lift_fac (closedComplOpens i).ι j hsub
-  have : Etale (j' ≫ (closedComplOpens i).ι) := hj'.symm ▸ ‹Etale j›
-  have : Etale j' := Etale.of_comp j' (closedComplOpens i).ι
-  have hcomp : j.smallEtalePullback A ≅
-      (closedComplOpens i).ι.smallEtalePullback A ⋙ j'.smallEtalePullback A :=
-    smallEtalePullbackCongr hj'.symm A ≪≫ j'.smallEtalePullbackComp (closedComplOpens i).ι A
-  exact ((j'.smallEtalePullback A).map_isZero
-    (i.isZero_closedComplOpens_smallEtalePullback_smallEtaleSupportedSubsheaf_obj A F)).of_iso
-      (hcomp.app _)
+  let G := (j.smallEtalePullback A).obj ((i.smallEtaleSupportedSubsheaf A).obj F)
+  let e : (j.smallEtalePushforward A).obj G ≅
+      ((closedComplOpens i).ι.smallEtalePushforward A).obj ((j'.smallEtalePushforward A).obj G) :=
+    (smallEtalePushforwardCongr hj'.symm A ≪≫
+      j'.smallEtalePushforwardComp (closedComplOpens i).ι A).app G
+  rw [IsZero.iff_id_eq_zero]
+  apply ((j.smallEtaleAdjunction A).homEquiv _ G).injective
+  apply (cancel_mono e.hom).1
+  have h0 (φ : (i.smallEtaleSupportedSubsheaf A).obj F ⟶
+      ((closedComplOpens i).ι.smallEtalePushforward A).obj ((j'.smallEtalePushforward A).obj G)) :
+      φ = 0 :=
+    ((closedComplOpens i).ι.smallEtaleAdjunction A).eq_zero_of_isZero_left_obj
+      (i.isZero_closedComplOpens_smallEtalePullback_smallEtaleSupportedSubsheaf_obj A F) φ
+  exact (h0 _).trans (h0 _).symm
 
-/-- For any étale morphism `j : U ⟶ X` whose image is disjoint from `Z`,
+/-- For any morphism `j : U ⟶ X` whose image is disjoint from `Z`,
 `Γ_Z F ⟶ F ⟶ j_* j^* F` is zero. -/
 @[reassoc]
 lemma smallEtaleSupportedSubsheafι_app_comp_unit {U : Scheme.{u}} (j : U ⟶ X)
-    [Etale j] (hij : Disjoint (Set.range i) (Set.range j))
+    [(j.smallEtalePushforward A).IsRightAdjoint] (hij : Disjoint (Set.range i) (Set.range j))
     (F : Sheaf (smallEtaleTopology X) A) :
     (i.smallEtaleSupportedSubsheafι A).app F ≫ (j.smallEtaleAdjunction A).unit.app F = 0 :=
   (j.smallEtaleAdjunction A).eq_zero_of_isZero_left_obj
@@ -411,6 +417,30 @@ noncomputable abbrev smallEtaleUpperShriek :
     Sheaf (smallEtaleTopology X) A ⥤ Sheaf (smallEtaleTopology Z) A :=
   i.smallEtaleSupportedSubsheaf A ⋙ i.smallEtalePullback A
 
+/-- If the images of a closed immersion `i : Z ⟶ X` and a morphism `j : U ⟶ X` are disjoint,
+then `i^! j_* F = 0`. -/
+theorem isZero_smallEtaleUpperShriek_smallEtalePushforward_obj {U : Scheme.{u}} (j : U ⟶ X)
+    (hij : Disjoint (Set.range i) (Set.range j))
+    (F : Sheaf (smallEtaleTopology U) A) :
+    IsZero ((i.smallEtaleUpperShriek A).obj ((j.smallEtalePushforward A).obj F)) := by
+  have hsub : Set.range j ⊆ Set.range (closedComplOpens i).ι := by
+    rw [Scheme.Opens.range_ι]
+    exact hij.symm.subset_compl_right
+  let j' : U ⟶ (closedComplOpens i).toScheme := IsOpenImmersion.lift (closedComplOpens i).ι j hsub
+  have hj' : j' ≫ (closedComplOpens i).ι = j :=
+    IsOpenImmersion.lift_fac (closedComplOpens i).ι j hsub
+  let e : (j.smallEtalePushforward A).obj F ≅
+      ((closedComplOpens i).ι.smallEtalePushforward A).obj ((j'.smallEtalePushforward A).obj F) :=
+    (smallEtalePushforwardCongr hj'.symm A ≪≫
+      j'.smallEtalePushforwardComp (closedComplOpens i).ι A).app F
+  have hcomp : (i.smallEtaleSupportedSubsheafι A).app ((j.smallEtalePushforward A).obj F) ≫
+      e.hom = 0 :=
+    ((closedComplOpens i).ι.smallEtaleAdjunction A).eq_zero_of_isZero_left_obj
+      (i.isZero_closedComplOpens_smallEtalePullback_smallEtaleSupportedSubsheaf_obj A _) _
+  have hι : (i.smallEtaleSupportedSubsheafι A).app ((j.smallEtalePushforward A).obj F) = 0 :=
+    (cancel_mono e.hom).1 (hcomp.trans zero_comp.symm)
+  exact (i.smallEtalePullback A).map_isZero (IsZero.of_mono_eq_zero _ hι)
+
 variable [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A]
   {FA : A → A → Type*} {CD : A → Type u}
   [∀ M N, FunLike (FA M N) (CD M) (CD N)] [ConcreteCategory.{u} A FA]
@@ -523,11 +553,12 @@ noncomputable def smallEtaleAdjointTripleOfIsClosedImmersion :
   adj₁ := i.smallEtaleAdjunction A
   adj₂ := i.smallEtalePushforwardUpperShriekAdjunction A
 
-/-- For any étale morphism `j : U ⟶ X` whose image is disjoint from `Z`,
+/-- For any morphism `j : U ⟶ X` whose image is disjoint from `Z`,
 `i_* i^! F ⟶ F ⟶ j_* j^* F` is zero. -/
 @[reassoc]
 lemma smallEtalePushforwardUpperShriekAdjunction_counit_app_comp_unit {U : Scheme.{u}}
-    (j : U ⟶ X) [Etale j] (hij : Disjoint (Set.range i) (Set.range j))
+    (j : U ⟶ X) [(j.smallEtalePushforward A).IsRightAdjoint]
+    (hij : Disjoint (Set.range i) (Set.range j))
     (F : Sheaf (smallEtaleTopology X) A) :
     (i.smallEtalePushforwardUpperShriekAdjunction A).counit.app F ≫
       (j.smallEtaleAdjunction A).unit.app F = 0 := by
@@ -546,17 +577,6 @@ noncomputable def isLimitKernelForkSmallEtalePushforwardUpperShriekAdjunctionCou
       dsimp [KernelFork.ofι]
       rw [smallEtalePushforwardUpperShriekAdjunction_counit, NatTrans.comp_app,
         Iso.hom_inv_id_app_assoc]))
-
-/-- If the images of a closed immersion `i : Z ⟶ X` and an étale morphism `j : U ⟶ X` are
-disjoint, then `i^! j_* F = 0`. -/
-theorem isZero_smallEtaleUpperShriek_smallEtalePushforward_obj {U : Scheme.{u}} (j : U ⟶ X)
-    [Etale j] (hij : Disjoint (Set.range i) (Set.range j))
-    (F : Sheaf (smallEtaleTopology U) A) :
-    IsZero ((i.smallEtaleUpperShriek A).obj ((j.smallEtalePushforward A).obj F)) := by
-  rw [IsZero.iff_id_eq_zero]
-  apply ((i.smallEtalePushforwardUpperShriekAdjunction A).homEquiv _ _).symm.injective
-  apply ((j.smallEtaleAdjunction A).homEquiv _ _).symm.injective
-  exact (j.isZero_smallEtalePullback_smallEtalePushforward_obj i hij _).eq_of_src _ _
 
 end UpperShriek
 
@@ -633,91 +653,73 @@ section OpenExcision
 variable {Z V X : Scheme.{u}} (i : Z ⟶ X) (u : V ⟶ X) (i' : Z ⟶ V)
   [IsClosedImmersion i] [IsOpenImmersion u]
 
+/-- The open immersion `V \ Z ⟶ X \ Z` induced by restricting `u : V ⟶ X` when `i' ≫ u = i`. -/
+private noncomputable def closedComplOpensLift (h : i' ≫ u = i) [IsClosedImmersion i'] :
+    (closedComplOpens i').toScheme ⟶ (closedComplOpens i).toScheme :=
+  IsOpenImmersion.lift (closedComplOpens i).ι ((closedComplOpens i').ι ≫ u) <| by
+    rintro _ ⟨v, rfl⟩
+    rw [Scheme.Opens.range_ι]
+    rintro ⟨z, hz⟩
+    have hv : (closedComplOpens i').ι v = i' z := u.isOpenEmbedding.injective <| by
+      rw [← Scheme.Hom.comp_apply, ← hz, ← h, Scheme.Hom.comp_apply]
+    exact (isCompl_range_closedComplOpens i').disjoint.le_bot
+      ⟨⟨z, hv.symm⟩, Set.mem_range_self v⟩
+
+private lemma isPullback_closedComplOpensLift (h : i' ≫ u = i) [IsClosedImmersion i'] :
+    IsPullback (closedComplOpens i').ι (i.closedComplOpensLift u i' h) u
+      (closedComplOpens i).ι :=
+  (IsOpenImmersion.isPullback (i.closedComplOpensLift u i' h) (closedComplOpens i').ι
+    (closedComplOpens i).ι u
+    (IsOpenImmersion.lift_fac (closedComplOpens i).ι ((closedComplOpens i').ι ≫ u) _).symm <| by
+      ext v
+      change u v ∈ Set.range (closedComplOpens i).ι ↔ v ∈ Set.range (closedComplOpens i').ι
+      rw [Scheme.Opens.range_ι, Scheme.Opens.range_ι]
+      change u v ∉ Set.range i ↔ v ∉ Set.range i'
+      rw [not_iff_not]
+      constructor
+      · rintro ⟨z, hz⟩
+        exact ⟨z, u.isOpenEmbedding.injective (by rw [← Scheme.Hom.comp_apply, h, hz])⟩
+      · rintro ⟨z, rfl⟩
+        exact ⟨z, by rw [← Scheme.Hom.comp_apply, h]⟩).flip
+
 variable (A : Type*) [Category* A] [HasZeroMorphisms A]
-  [(u.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology V)
-    (smallEtaleTopology X)).IsRightAdjoint]
-  [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A]
 
-/-- Stalks of `u_! (i'_* G)` vanish at every geometric point over `X \ Z`. -/
-private theorem isZero_sheafFiber_extensionByZero_pushforward (h : i' ≫ u = i)
-    (G : Sheaf (smallEtaleTopology Z) A) {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (s : Spec (.of Ω) ⟶ (closedComplOpens i).toScheme) :
-    IsZero ((pointSmallEtale s).sheafFiber.obj (((closedComplOpens i).ι.smallEtalePullback A).obj
-      ((u.smallEtaleExtensionByZero A).obj ((i'.smallEtalePushforward A).obj G)))) := by
-  have : IsClosedImmersion (i' ≫ u) := h.symm ▸ ‹IsClosedImmersion i›
-  have hi' : IsClosedImmersion i' := IsClosedImmersion.of_comp i' u
-  let j := (closedComplOpens i).ι
-  refine IsZero.of_iso ?_ ((j.smallEtalePullbackCompSheafFiberIso A s).app _)
-  by_cases hs : (s ≫ j) default ∈ Set.range u
-  · have hsub : Set.range (s ≫ j) ⊆ Set.range u := by
-      rintro _ ⟨t, rfl⟩
-      exact (Subsingleton.elim t default) ▸ hs
-    let s' : Spec (.of Ω) ⟶ V := IsOpenImmersion.lift u (s ≫ j) hsub
-    have hs' : s' ≫ u = s ≫ j := IsOpenImmersion.lift_fac u (s ≫ j) hsub
-    have hnot : s' default ∉ Set.range i' := by
-      rintro ⟨z, hz⟩
-      have hmem : (s ≫ j) default ∈ Set.range i :=
-        ⟨z, by rw [← congrArg (fun f ↦ f z) h, Scheme.Hom.comp_apply, hz,
-          ← Scheme.Hom.comp_apply, hs']⟩
-      exact (isCompl_range_closedComplOpens i).disjoint.le_bot
-        ⟨hmem, Set.mem_range_self (s default)⟩
-    have hVsub : Set.range s' ⊆ Set.range (closedComplOpens i').ι := by
-      rintro _ ⟨t, rfl⟩
-      rw [Subsingleton.elim t default, Scheme.Opens.range_ι]
-      exact hnot
-    let s'' : Spec (.of Ω) ⟶ (closedComplOpens i').toScheme :=
-      IsOpenImmersion.lift (closedComplOpens i').ι s' hVsub
-    have hs'' : s'' ≫ (closedComplOpens i').ι = s' := IsOpenImmersion.lift_fac _ _ _
-    have hzeroV :
-        IsZero ((pointSmallEtale s').sheafFiber.obj ((i'.smallEtalePushforward A).obj G)) := by
-      rw [← hs'']
-      refine IsZero.of_iso ?_ (((closedComplOpens i').ι.smallEtalePullbackCompSheafFiberIso
-        A s'').app _).symm
-      exact (pointSmallEtale s'').sheafFiber.map_isZero
-        ((closedComplOpens i').ι.isZero_smallEtalePullback_smallEtalePushforward_obj i'
-          (isCompl_range_closedComplOpens i').disjoint G)
-    rw [← hs']
-    exact hzeroV.of_iso ((u.smallEtaleExtensionByZeroCompSheafFiberIso A s').app _)
-  · exact u.isZero_sheafFiber_smallEtaleExtensionByZero_obj_of_notMem_range A hs _
-
-section Conservative
-
-variable {FA : A → A → Type*} {CD : A → Type u}
-  [∀ M N, FunLike (FA M N) (CD M) (CD N)] [ConcreteCategory.{u} A FA]
-  [(CategoryTheory.forget A).ReflectsIsomorphisms]
-  [PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget A)]
-  [∀ S : Scheme.{u}, (smallEtaleTopology S).HasSheafCompose (CategoryTheory.forget A)]
-
-include FA CD
-
-/-- Restricting `u_! (i'_* G)` to the open complement `X \ Z` gives zero. -/
+/-- Restricting `u_! (i'_* G)` to the open complement `X \ Z` gives zero, by adjunction and étale
+base change on the Cartesian square `(V \ Z, V, X \ Z, X)`. -/
 private theorem isZero_closedComplOpens_smallEtalePullback_extensionByZero_pushforward
-    (h : i' ≫ u = i) (G : Sheaf (smallEtaleTopology Z) A) :
+    [(u.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology V)
+      (smallEtaleTopology X)).IsRightAdjoint]
+    (h : i' ≫ u = i) [IsClosedImmersion i'] (G : Sheaf (smallEtaleTopology Z) A) :
     IsZero (((closedComplOpens i).ι.smallEtalePullback A).obj
       ((u.smallEtaleExtensionByZero A).obj ((i'.smallEtalePushforward A).obj G))) := by
-  rw [IsZero.iff_id_eq_zero]
-  let F₀ := ((closedComplOpens i).ι.smallEtalePullback A).obj
+  let j := (closedComplOpens i).ι
+  let j' := (closedComplOpens i').ι
+  let u' := i.closedComplOpensLift u i' h
+  have sq : IsPullback j' u' u j := i.isPullback_closedComplOpensLift u i' h
+  have : Etale (u' ≫ j) := sq.w ▸ inferInstance
+  have : Etale u' := Etale.of_comp u' j
+  let F₀ := (j.smallEtalePullback A).obj
     ((u.smallEtaleExtensionByZero A).obj ((i'.smallEtalePushforward A).obj G))
-  have h0 : IsIso (0 : F₀ ⟶ F₀) := by
-    let p (x : (closedComplOpens i).toScheme) :=
-      TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.ofPoint x
-    have hp : ⋃ x : (closedComplOpens i).toScheme, Set.range (p x).hom = .univ :=
-      Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr ⟨x, default,
-        TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.ofPoint_hom_apply x default⟩
-    have : ∀ Φ : (ObjectProperty.ofObj fun x : (closedComplOpens i).toScheme ↦
-        pointSmallEtale (p x).hom).FullSubcategory,
-        IsIso (Φ.obj.sheafFiber.map (0 : F₀ ⟶ F₀)) := by
-      rintro ⟨_, ⟨x⟩⟩
-      exact (i.isZero_sheafFiber_extensionByZero_pushforward u i' A h G (p x).hom).isIso
-        (i.isZero_sheafFiber_extensionByZero_pushforward u i' A h G (p x).hom) _
-    exact ((isConservative_pointSmallEtale _ hp).jointlyReflectIsomorphisms A).isIso 0
-  have : IsIso (0 : F₀ ⟶ F₀) := h0
-  rw [← IsIso.hom_inv_id (0 : F₀ ⟶ F₀), zero_comp]
+  let β := (smallEtalePushforwardCompPullbackIsoOfIsPullback sq A).app F₀
+  rw [IsZero.iff_id_eq_zero]
+  apply ((j.smallEtaleAdjunction A).homEquiv _ F₀).injective
+  apply ((u.smallEtaleExtensionByZeroAdjunction A).homEquiv _ _).injective
+  apply (cancel_mono β.hom).1
+  have h0 (φ : (i'.smallEtalePushforward A).obj G ⟶
+      (j'.smallEtalePushforward A).obj ((u'.smallEtalePullback A).obj F₀)) : φ = 0 :=
+    (j'.smallEtaleAdjunction A).eq_zero_of_isZero_left_obj
+      (j'.isZero_smallEtalePullback_smallEtalePushforward_obj i'
+        (isCompl_range_closedComplOpens i').disjoint G) φ
+  exact (h0 _).trans (h0 _).symm
 
 /-- **Open excision for closed pushforward**: if a closed immersion `i : Z ⟶ X` factors as
 `i' ≫ u` through an open immersion `u : V ⟶ X`, then `u_! ∘ i'_* ≅ i_*`. -/
-noncomputable def smallEtalePushforwardCompExtensionByZeroIso (h : i' ≫ u = i) :
+noncomputable def smallEtalePushforwardCompExtensionByZeroIso
+    [(u.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology V)
+      (smallEtaleTopology X)).IsRightAdjoint] (h : i' ≫ u = i) :
     i'.smallEtalePushforward A ⋙ u.smallEtaleExtensionByZero A ≅ i.smallEtalePushforward A := by
+  have : IsClosedImmersion (i' ≫ u) := h.symm ▸ ‹IsClosedImmersion i›
+  have : IsClosedImmersion i' := IsClosedImmersion.of_comp i' u
   have sq : IsPullback i' (𝟙 Z) u i := h ▸ IsPullback.of_id_snd_comp_mono i' u
   let pbIso : i.smallEtalePushforward A ⋙ u.smallEtalePullback A ≅ i'.smallEtalePushforward A :=
     smallEtalePushforwardCompPullbackIsoOfIsPullback sq A ≪≫
@@ -731,32 +733,111 @@ noncomputable def smallEtalePushforwardCompExtensionByZeroIso (h : i' ≫ u = i)
         rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_right,
           Equiv.apply_symm_apply, Equiv.apply_symm_apply]
         exact pbIso.inv.naturality φ }
-  have hα : ∀ G, IsIso (α.app G) := fun G ↦ by
-    let j := (closedComplOpens i).ι
-    have hcov : Set.range u ∪ Set.range j = .univ := by
-      rw [Scheme.Opens.range_ι]
-      ext x
-      simp only [Set.mem_union, Set.mem_univ, iff_true]
+  let j := (closedComplOpens i).ι
+  let U : Bool → X.Etale := fun | true => Etale.mk u | false => Etale.mk j
+  have hU : (smallEtaleTopology X).CoversTop U :=
+    (coversTop_smallEtaleTopology_iff U).2 fun x ↦ by
       by_cases hx : x ∈ Set.range i
       · obtain ⟨z, rfl⟩ := hx
-        exact Or.inl ⟨i' z, by rw [← Scheme.Hom.comp_apply, h]⟩
-      · exact Or.inr hx
-    rw [u.isIso_iff_isIso_smallEtalePullback_map j hcov]
-    constructor
-    · have hfac : (u.smallEtaleExtensionByZeroAdjunction A).unit.app
-            ((i'.smallEtalePushforward A).obj G) ≫
-          (u.smallEtalePullback A).map (α.app G) = pbIso.inv.app G :=
-        ((u.smallEtaleExtensionByZeroAdjunction A).homEquiv_unit _ _ (α.app G)).symm.trans
-          (((u.smallEtaleExtensionByZeroAdjunction A).homEquiv _ _).apply_symm_apply
-            (pbIso.inv.app G))
-      have : IsIso ((u.smallEtaleExtensionByZeroAdjunction A).unit.app
-          ((i'.smallEtalePushforward A).obj G) ≫ (u.smallEtalePullback A).map (α.app G)) := by
-        rw [hfac]; infer_instance
-      exact IsIso.of_isIso_comp_left ((u.smallEtaleExtensionByZeroAdjunction A).unit.app _) _
+        exact ⟨true, i' z, by change u (i' z) = i z; rw [← Scheme.Hom.comp_apply, h]⟩
+      · exact ⟨false, ⟨x, hx⟩, rfl⟩
+  have hα : ∀ G, IsIso (α.app G) := fun G ↦ by
+    rw [(jointlyReflectIsomorphisms_smallEtalePullback U hU A).isIso_iff]
+    rintro (_ | _)
     · exact (i.isZero_closedComplOpens_smallEtalePullback_extensionByZero_pushforward u i' A h
         G).isIso (j.isZero_smallEtalePullback_smallEtalePushforward_obj i
           (isCompl_range_closedComplOpens i).disjoint G) _
+    · change IsIso ((u.smallEtalePullback A).map (α.app G))
+      have hfac : (u.smallEtaleExtensionByZeroAdjunction A).unit.app _ ≫
+          (u.smallEtalePullback A).map (α.app G) = pbIso.inv.app G :=
+        ((u.smallEtaleExtensionByZeroAdjunction A).homEquiv_unit _ _ _).symm.trans
+          (((u.smallEtaleExtensionByZeroAdjunction A).homEquiv _ _).apply_symm_apply _)
+      have : IsIso ((u.smallEtaleExtensionByZeroAdjunction A).unit.app _ ≫
+          (u.smallEtalePullback A).map (α.app G)) := hfac ▸ inferInstance
+      exact IsIso.of_isIso_comp_left ((u.smallEtaleExtensionByZeroAdjunction A).unit.app _) _
   exact @asIso _ _ _ _ α ((NatTrans.isIso_iff_isIso_app α).2 hα)
+
+omit [HasZeroMorphisms A] in
+/-- The unit `F ⟶ j_* j^* F` pulled back to `V` agrees, up to étale base change on
+`(V \ Z, V, X \ Z, X)`, with the unit `u^* F ⟶ j'_* j'^* (u^* F)`. -/
+private lemma smallEtalePullback_map_unit_comp_baseChange (h : i' ≫ u = i) [IsClosedImmersion i']
+    (F : Sheaf (smallEtaleTopology X) A) :
+    let j := (closedComplOpens i).ι
+    let j' := (closedComplOpens i').ι
+    let u' := i.closedComplOpensLift u i' h
+    let sq : IsPullback j' u' u j := i.isPullback_closedComplOpensLift u i' h
+    have : Etale (u' ≫ j) := sq.w ▸ inferInstance
+    have : Etale u' := Etale.of_comp u' j
+    (u.smallEtalePullback A).map ((j.smallEtaleAdjunction A).unit.app F) ≫
+        (smallEtalePushforwardCompPullbackIsoOfIsPullback sq A).hom.app
+          ((j.smallEtalePullback A).obj F) ≫
+        (j'.smallEtalePushforward A).map
+          ((j.smallEtalePullbackSquareIso u j' u' A sq.w).inv.app F) =
+      (j'.smallEtaleAdjunction A).unit.app ((u.smallEtalePullback A).obj F) := by
+  let j := (closedComplOpens i).ι
+  let j' := (closedComplOpens i').ι
+  let u' := i.closedComplOpensLift u i' h
+  have sq : IsPullback j' u' u j := i.isPullback_closedComplOpensLift u i' h
+  have : Etale (u' ≫ j) := sq.w ▸ inferInstance
+  have : Etale u' := Etale.of_comp u' j
+  let σ := j.smallEtalePullbackSquareIso u j' u' A sq.w
+  apply ((j'.smallEtaleAdjunction A).homEquiv _ _).symm.injective
+  dsimp only [Functor.comp_obj, Functor.id_obj]
+  rw [Adjunction.homEquiv_symm_unit, Adjunction.homEquiv_symm_apply, Functor.map_comp,
+    Functor.map_comp, Category.assoc, Category.assoc]
+  have hε := (j'.smallEtaleAdjunction A).counit.naturality (σ.inv.app F)
+  dsimp only [Functor.comp_obj, Functor.comp_map, Functor.id_obj, Functor.id_map] at hε ⊢
+  rw [hε, smallEtalePushforwardCompPullbackIsoOfIsPullback_hom_eq sq A,
+    smallEtalePushforwardBaseChangeMap_counit_app_assoc]
+  have hσ := σ.hom.naturality ((j.smallEtaleAdjunction A).unit.app F)
+  dsimp only [Functor.comp_obj, Functor.comp_map] at hσ
+  rw [reassoc_of% hσ, ← Functor.map_comp_assoc,
+    (j.smallEtaleAdjunction A).left_triangle_components, CategoryTheory.Functor.map_id,
+    Category.id_comp, Iso.hom_inv_id_app]
+  rfl
+
+/-- Pulling back `Γ_Z F` along an open neighbourhood `u : V ⟶ X` of `Z` yields
+`Γ_{Z, V} (u^* F)`. -/
+private noncomputable def smallEtaleSupportedSubsheafCompPullbackIso (h : i' ≫ u = i)
+    [IsClosedImmersion i'] [HasEqualizers A] :
+    i.smallEtaleSupportedSubsheaf A ⋙ u.smallEtalePullback A ≅
+      u.smallEtalePullback A ⋙ i'.smallEtaleSupportedSubsheaf A := by
+  let j := (closedComplOpens i).ι
+  let j' := (closedComplOpens i').ι
+  let u' := i.closedComplOpensLift u i' h
+  have sq : IsPullback j' u' u j := i.isPullback_closedComplOpensLift u i' h
+  have : Etale (u' ≫ j) := sq.w ▸ inferInstance
+  have : Etale u' := Etale.of_comp u' j
+  let Φ (F : Sheaf (smallEtaleTopology X) A) :=
+    (smallEtalePushforwardCompPullbackIsoOfIsPullback sq A).app ((j.smallEtalePullback A).obj F) ≪≫
+      (j'.smallEtalePushforward A).mapIso
+        ((j.smallEtalePullbackSquareIso u j' u' A sq.w).symm.app F)
+  let arr (F : Sheaf (smallEtaleTopology X) A) :
+      Arrow.mk ((u.smallEtalePullback A).map ((j.smallEtaleAdjunction A).unit.app F)) ≅
+        Arrow.mk ((j'.smallEtaleAdjunction A).unit.app ((u.smallEtalePullback A).obj F)) :=
+    Arrow.isoMk (Iso.refl _) (Φ F)
+      (by simpa [Φ] using (i.smallEtalePullback_map_unit_comp_baseChange u i' A h F).symm)
+  let kf (F : Sheaf (smallEtaleTopology X) A) :=
+    KernelFork.ofι _ (kernel.condition ((j.smallEtaleAdjunction A).unit.app F))
+  let lim' (F : Sheaf (smallEtaleTopology X) A) := limit.isLimit
+    (parallelPair ((j'.smallEtaleAdjunction A).unit.app ((u.smallEtalePullback A).obj F)) 0)
+  let e (F : Sheaf (smallEtaleTopology X) A) :
+      (u.smallEtalePullback A).obj ((i.smallEtaleSupportedSubsheaf A).obj F) ≅
+        (i'.smallEtaleSupportedSubsheaf A).obj ((u.smallEtalePullback A).obj F) :=
+    KernelFork.mapIsoOfIsLimit ((kf F).mapIsLimit (kernelIsKernel _) (u.smallEtalePullback A))
+      (lim' F) (arr F)
+  have he (F : Sheaf (smallEtaleTopology X) A) :
+      (e F).hom ≫ (i'.smallEtaleSupportedSubsheafι A).app ((u.smallEtalePullback A).obj F) =
+        (u.smallEtalePullback A).map ((i.smallEtaleSupportedSubsheafι A).app F) := by
+    simpa [e, arr, kf, smallEtaleSupportedSubsheaf, smallEtaleSupportedSubsheafι] using
+      KernelFork.mapOfIsLimit_ι (kf := (kf F).map (u.smallEtalePullback A)) (lim' F) (arr F).hom
+  refine NatIso.ofComponents e fun {F G} φ ↦ ?_
+  rw [← cancel_mono ((i'.smallEtaleSupportedSubsheafι A).app ((u.smallEtalePullback A).obj G)),
+    Category.assoc, Category.assoc]
+  dsimp only [Functor.comp_map]
+  rw [(i'.smallEtaleSupportedSubsheafι A).naturality, reassoc_of% he, he, ← Functor.map_comp,
+    (i.smallEtaleSupportedSubsheafι A).naturality]
+  exact (u.smallEtalePullback A).map_comp _ _
 
 /-- **Open excision for `i^!`**: if a closed immersion `i : Z ⟶ X` factors as `i' ≫ u` through an
 open immersion `u : V ⟶ X`, then `i^! ≅ i'^! ∘ u^*`. -/
@@ -767,12 +848,14 @@ noncomputable def smallEtaleUpperShriekExcisionIso (h : i' ≫ u = i) [HasEquali
     i.smallEtaleUpperShriek A ≅ u.smallEtalePullback A ⋙ i'.smallEtaleUpperShriek A :=
   have : IsClosedImmersion (i' ≫ u) := h.symm ▸ ‹IsClosedImmersion i›
   have : IsClosedImmersion i' := IsClosedImmersion.of_comp i' u
-  (i.smallEtalePushforwardUpperShriekAdjunction A).rightAdjointUniq
-    (((i'.smallEtalePushforwardUpperShriekAdjunction A).comp
-      (u.smallEtaleExtensionByZeroAdjunction A)).ofNatIsoLeft
-      (i.smallEtalePushforwardCompExtensionByZeroIso u i' A h))
-
-end Conservative
+  have : ((i' ≫ u).smallEtalePushforward A).IsRightAdjoint :=
+    i'.isRightAdjoint_smallEtalePushforward_comp u A
+  Functor.isoWhiskerLeft (i.smallEtaleSupportedSubsheaf A)
+      (smallEtalePullbackCongr h.symm A ≪≫ i'.smallEtalePullbackComp u A) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (i.smallEtaleSupportedSubsheafCompPullbackIso u i' A h)
+      (i'.smallEtalePullback A) ≪≫
+    Functor.associator _ _ _
 
 end OpenExcision
 
@@ -822,17 +905,12 @@ instance isIso_smallEtaleSupportedSubsheafι_of_isThickening
   infer_instance
 
 /-- **Thickening invariance for `i^!`**: for a thickening `i : Z ⟶ X`, `i^! ≅ i^*`. -/
-noncomputable def smallEtaleUpperShriekIsoPullbackOfIsThickening
-    [(i.smallEtalePushforward A).IsRightAdjoint]
-    [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A]
-    {FA : A → A → Type*} {CD : A → Type u}
-    [∀ M N, FunLike (FA M N) (CD M) (CD N)] [ConcreteCategory.{u} A FA]
-    [(CategoryTheory.forget A).ReflectsIsomorphisms]
-    [PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget A)]
-    [(smallEtaleTopology X).HasSheafCompose (CategoryTheory.forget A)] :
+noncomputable def smallEtaleUpperShriekIsoPullbackOfIsThickening :
     i.smallEtaleUpperShriek A ≅ i.smallEtalePullback A :=
-  (i.smallEtalePushforwardUpperShriekAdjunction A).rightAdjointUniq
-    ((i.smallEtaleAdjunction A).toEquivalence.symm.toAdjunction)
+  have : IsIso (i.smallEtaleSupportedSubsheafι A) :=
+    (NatTrans.isIso_iff_isIso_app _).2 fun _ ↦ inferInstance
+  Functor.isoWhiskerRight (asIso (i.smallEtaleSupportedSubsheafι A)) (i.smallEtalePullback A) ≪≫
+    Functor.leftUnitor _
 
 end Thickening
 

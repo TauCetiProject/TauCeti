@@ -116,19 +116,33 @@ def smallEtaleDerivedPushforwardCompHomologyIso (n : ℤ) :
         i.smallEtalePushforward (ModuleCat.{u} Λ) :=
   (i.smallEtalePushforward (ModuleCat.{u} Λ)).mapDerivedCategoryCompHomologyFunctorIso n
 
-/-- If the images of a closed immersion `i : Z ⟶ X` and an étale morphism `j : U ⟶ X` are
-disjoint, then `j^* i_* K = 0` on derived categories. -/
+/-- If the images of a closed immersion `i : Z ⟶ X` and a morphism `j : U ⟶ X` are disjoint,
+then `j^* i_* K = 0` on derived categories. -/
 theorem isZero_smallEtaleDerivedPullback_smallEtaleDerivedPushforward_obj
     {U : Scheme.{u}} [HasDerivedCategory.{w₃} (Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ))]
-    (j : U ⟶ X) [Etale j] (hij : Disjoint (Set.range i) (Set.range j))
+    (j : U ⟶ X) (hij : Disjoint (Set.range i) (Set.range j))
     (K : DerivedCategory (Sheaf (smallEtaleTopology Z) (ModuleCat.{u} Λ))) :
     IsZero ((j.smallEtaleDerivedPullback Λ).obj ((i.smallEtaleDerivedPushforward Λ).obj K)) := by
+  let V : X.Opens := ⟨(Set.range i)ᶜ, i.isClosedEmbedding.isClosed_range.isOpen_compl⟩
+  have hsub : Set.range j ⊆ Set.range V.ι := by
+    rw [Scheme.Opens.range_ι]
+    exact hij.symm.subset_compl_right
+  let j' : U ⟶ V.toScheme := IsOpenImmersion.lift V.ι j hsub
+  have hj' : j' ≫ V.ι = j := IsOpenImmersion.lift_fac V.ι j hsub
+  have hcomp : j.smallEtalePullback (ModuleCat.{u} Λ) ≅
+      V.ι.smallEtalePullback (ModuleCat.{u} Λ) ⋙ j'.smallEtalePullback (ModuleCat.{u} Λ) :=
+    smallEtalePullbackCongr hj'.symm (ModuleCat.{u} Λ) ≪≫
+      j'.smallEtalePullbackComp V.ι (ModuleCat.{u} Λ)
+  have hdisj : Disjoint (Set.range i) (Set.range V.ι) := by
+    rw [Scheme.Opens.range_ι]
+    exact disjoint_compl_right
   rw [Functor.isZero_mapDerivedCategory_obj_iff]
   intro n
-  exact (j.isZero_smallEtalePullback_smallEtalePushforward_obj i hij
-    ((homologyFunctor _ n).obj K)).of_iso
+  exact ((j'.smallEtalePullback (ModuleCat.{u} Λ)).map_isZero
+    (V.ι.isZero_smallEtalePullback_smallEtalePushforward_obj i hdisj
+      ((homologyFunctor _ n).obj K))).of_iso
       ((j.smallEtalePullback (ModuleCat.{u} Λ)).mapIso
-        ((i.smallEtaleDerivedPushforwardCompHomologyIso Λ n).app K))
+        ((i.smallEtaleDerivedPushforwardCompHomologyIso Λ n).app K) ≪≫ hcomp.app _)
 
 end ClosedPushforward
 
@@ -175,11 +189,11 @@ def smallEtaleDerivedSupportedSubsheafIso :
       (i.smallEtalePushforwardUpperShriekAdjunction (ModuleCat.{u} Λ)) ≪≫
     Functor.isoWhiskerLeft _ (i.smallEtaleTotalDirectImageIsoDerivedPushforward Λ)
 
-/-- If the images of a closed immersion `i : Z ⟶ X` and an étale morphism `j : U ⟶ X` are
-disjoint, then `Ri^! Rj_* K = 0` on derived categories. -/
+/-- If the images of a closed immersion `i : Z ⟶ X` and a morphism `j : U ⟶ X` are disjoint,
+then `Ri^! Rj_* K = 0` on derived categories. -/
 theorem isZero_smallEtaleDerivedUpperShriek_smallEtaleTotalDirectImage_obj
     {U : Scheme.{u}} [HasDerivedCategory.{w₃} (Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ))]
-    (j : U ⟶ X) [Etale j] (hij : Disjoint (Set.range i) (Set.range j))
+    (j : U ⟶ X) (hij : Disjoint (Set.range i) (Set.range j))
     (K : DerivedCategory (Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ))) :
     IsZero ((i.smallEtaleDerivedUpperShriek Λ).obj ((j.smallEtaleTotalDirectImage Λ).obj K)) := by
   rw [IsZero.iff_id_eq_zero]
