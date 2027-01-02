@@ -20,8 +20,9 @@ with `q ^ (-θ) ≤ |z| ≤ q ^ θ` for all eigenvalues `z` is `|σ| + n / 2`. I
 satisfies the Ramanujan bound only for `n = 0` and unitary `μ`.
 
 For `n = 1` and unitary `μ` the exponent is `1 / 2`. This representation of `GL₂` has the weak
-symmetric power lifts `μ ^ k ∘ det` of all degrees `k`, with the exponents `k / 2`. So a family of
-symmetric power lifts gives the Ramanujan bound only if the exponents of its members are bounded.
+symmetric power lifts `μ ^ k ∘ det` of all degrees `k`, with the exponents `k / 2`. So the existence
+of symmetric power lifts of all degrees, without a common bound for them, does not imply the
+Ramanujan bound.
 
 ## Main results
 

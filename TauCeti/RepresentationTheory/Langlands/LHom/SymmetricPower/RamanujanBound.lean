@@ -23,40 +23,44 @@ parameters lie between `q ^ (-θ)` and `q ^ θ`, for one `θ` that does not depe
 `q ^ (-θ) ≤ |α| ^ k ≤ q ^ θ` for arbitrarily large `k`, so `|α| = 1`.
 
 For a unitary cuspidal representation of a general linear group over the adeles of a number field
-the bound with `θ = 1 / 2` is a theorem of Jacquet and Shalika. So the Ramanujan bound for a
-cuspidal representation `π` of `GL₂` would follow from the existence of cuspidal symmetric power
-lifts `P k` at `v` for arbitrarily large `k`. Neither the theorem of Jacquet and Shalika nor the
-existence of the lifts is proved here. The bound is a hypothesis on the given representations `P k`,
-which need not be automorphic.
+the bound with `θ = 1 / 2` is a theorem of Jacquet and Shalika. So the Ramanujan bound at `v` for a
+unitary cuspidal representation `π` of `GL₂` would follow from the existence of unitary cuspidal
+symmetric power lifts `P k` at `v` for arbitrarily large `k`. Neither the theorem of Jacquet and
+Shalika nor the existence of the lifts is proved here. The bound is a hypothesis on the given
+representations `P k`, which need not be automorphic.
 
 The lifts may exist only after a base change, to an extension that depends on `k`. This makes no
 difference: at a place `w` above `v` of residue degree `f`, the parameter is `t ^ f` and the order
 of the residue field is `q ^ f`, so `f` cancels in `|α| ^ (f k) ≤ q ^ (f θ)`.
 
 *Weak* symmetric power lifts match the parameters at almost all places, and the exceptional places
-may depend on `k`. From them one gets less: for every `ε > 0` the eigenvalues lie between
-`q_v ^ (-ε)` and `q_v ^ ε` for almost all `v`. A single weak lift of degree `k` already improves the
-exponent from `θ` to `θ / k` at almost all places. For `k = 4` and `θ = 1 / 2` this is `1 / 8`.
+may depend on `k`. If weak lifts of arbitrarily large degree satisfy one common bound `θ` at almost
+all places, one gets less: for every `ε > 0` the eigenvalues lie between `q_v ^ (-ε)` and `q_v ^ ε`
+for almost all `v`. If a single weak lift of degree `k ≠ 0` satisfies the bound `θ` at almost all
+places, then `π` satisfies the bound `θ / k` at almost all places. For `k = 4` and `θ = 1 / 2` this
+is `1 / 8`.
 
-That `θ` does not depend on `k` is essential. For a unitary Hecke character `μ` the representation
-`μ ∘ det` of `GL₂` has the weak symmetric power lifts `μ ^ k ∘ det` of every degree
-(`TauCeti.Langlands.LHom.isWeakLift_symmetricPowerFinTwo_detRepresentation`). Their best exponent is
-`k / 2`, and that of `μ ∘ det` is `1 / 2`, not `0`
+The condition that `θ` does not depend on `k` cannot be dropped. For a unitary Hecke character `μ`
+the representation `μ ∘ det` of `GL₂` has the weak symmetric power lifts `μ ^ k ∘ det` of every
+degree (`TauCeti.Langlands.LHom.isWeakLift_symmetricPowerFinTwo_detRepresentation`). Their best
+exponent is `k / 2`, and that of `μ ∘ det` is `1 / 2`, not `0`
 (`TauCeti.Langlands.isSatakeBoundedAt_detRepresentation_iff`).
 
 ## Main results
 
-* `Representation.HasSatakeParameterAt.isSatakeBoundedAt_mul_iff_of_symmetricPower`: if the
-  parameter of `P` at `v` is the `k`-th symmetric power of that of `π`, then `P` satisfies the bound
-  `k θ` exactly if `π` satisfies the bound `θ`. The version
+* `Representation.HasSatakeParameterAt.isSatakeBoundedAt_mul_iff_of_symmetricPower`: if `k ≠ 0`
+  and the parameter of `P` at `v` is the `k`-th symmetric power of that of `π`, then `P` satisfies
+  the bound `k θ` exactly if `π` satisfies the bound `θ`. The version
   `Representation.HasSatakeParameterAt.isSatakeBoundedAt_mul_iff_of_symmetricPower_pow_inertiaDeg`
   allows a base change.
 * `Representation.HasSatakeParameterAt.isSatakeBoundedAt_zero_of_frequently_symmetricPower`:
-  **Langlands' argument** at a place.
-* `TauCeti.Langlands.LHom.IsWeakLift.eventually_isSatakeBoundedAt_div_of_symmetricPower`: one weak
-  lift divides the exponent by `k` at almost all places.
+  **Langlands' argument** at a place, for lifts of arbitrarily large degree with one common bound.
+* `TauCeti.Langlands.LHom.IsWeakLift.eventually_isSatakeBoundedAt_div_of_symmetricPower`: if a weak
+  lift of degree `k ≠ 0` satisfies the bound `θ` at almost all places, then `π` satisfies the bound
+  `θ / k` at almost all places.
 * `TauCeti.Langlands.LHom.eventually_isSatakeBoundedAt_of_frequently_isWeakLift_symmetricPower`:
-  weak lifts of arbitrarily large degree give every positive exponent at almost all places.
+  weak lifts of arbitrarily large degree that satisfy one common bound `θ` at almost all places give
+  every positive exponent at almost all places.
 
 ## References
 

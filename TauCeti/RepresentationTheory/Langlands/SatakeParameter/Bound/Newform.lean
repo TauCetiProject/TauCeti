@@ -28,8 +28,6 @@ public section
 
 open Matrix Rat.HeightOneSpectrum TauCeti UpperHalfPlane
 
-open Representation (isSatakeBoundedAt_iff)
-
 namespace HeckeRing.GL2.Newform
 
 variable {N : ℕ} [NeZero N] {k : ℤ} {p : ℕ}
@@ -47,7 +45,7 @@ theorem norm_qExpansion_coeff_le_of_isSatakeBoundedAt (f : Newform N k) (hp : p.
   have hq : Ideal.absNorm (primePlace hp).asIdeal = p :=
     absNorm_asIdeal_eq_of_natCast_mem hp (natCast_mem_asIdeal_primePlace hp)
   have hle (i : Fin 2) : ‖(z i : ℂ)‖ ≤ (p : ℝ) ^ θ := by
-    have hi := (isSatakeBoundedAt_iff.1 h _ ht (z i) (by
+    have hi := (ht.isSatakeBoundedAt_iff.1 h (z i) (by
       rw [GeneralLinearGroup.coe_diagonal_apply, spectrum_diagonal]
       exact ⟨i, rfl⟩)).2
     rwa [hq] at hi

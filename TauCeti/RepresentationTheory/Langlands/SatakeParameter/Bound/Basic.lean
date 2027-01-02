@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Contragredi
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.WeakBaseChange.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.RingTheory.RamificationInertia.Inertia
 
 /-!
@@ -37,8 +36,10 @@ then the lower bound follows from the upper bound, but not in general.
 
 ## Main results
 
-* `Representation.HasSatakeParameterAt.isSatakeBoundedAt_iff_abs_logb_le`: the bound in terms of one
-  Satake parameter, as `|log_q |z|| ≤ θ`.
+* `Representation.HasSatakeParameterAt.isSatakeBoundedAt_iff`,
+  `Representation.HasSatakeParameterAt.isSatakeBoundedAt_iff_abs_logb_le`,
+  `Representation.HasSatakeParameterAt.isSatakeBoundedAt_zero_iff`: one Satake parameter suffices to
+  test a bound, also in the form `|log_q |z|| ≤ θ`, and in the form `|z| = 1` for `θ = 0`.
 * `Representation.isSatakeBoundedAt_iff_forall_gt`, `Representation.isSatakeBoundedAt_zero_iff`,
   `Representation.isSatakeBoundedAt_zero_of_frequently_div`: bounds with varying `θ`, and `θ = 0`.
 * `Representation.isSatakeBoundedAt_smoothDual_iff`: the contragredient satisfies the same bounds.
@@ -84,26 +85,33 @@ theorem isSatakeBoundedAt_iff :
       ‖z‖ ∈ Set.Icc ((Ideal.absNorm v.asIdeal : ℝ) ^ (-θ)) ((Ideal.absNorm v.asIdeal : ℝ) ^ θ) :=
   .rfl
 
-/-- **Bounds and logarithms**: the representation satisfies the bound `θ` exactly if
-`|log_q |z|| ≤ θ` for all eigenvalues `z` of its Satake parameters. -/
-theorem isSatakeBoundedAt_iff_abs_logb_le :
-    π.IsSatakeBoundedAt v θ ↔ ∀ t, π.HasSatakeParameterAt v t → ∀ z ∈ spectrum ℂ t.val,
-      |Real.logb (Ideal.absNorm v.asIdeal) ‖z‖| ≤ θ := by
-  have hq : (1 : ℝ) < Ideal.absNorm v.asIdeal :=
-    mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top
-  refine forall₂_congr fun t _ ↦ forall₂_congr fun z hz ↦ ?_
-  have hz0 : 0 < ‖z‖ := norm_pos_iff.2 (spectrum.ne_zero_of_mem_of_unit hz)
-  rw [Set.mem_Icc, abs_le, Real.le_logb_iff_rpow_le hq hz0, Real.logb_le_iff_le_rpow hq hz0]
+/-- One Satake parameter suffices to test a bound, because the others are conjugate to it. -/
+theorem HasSatakeParameterAt.isSatakeBoundedAt_iff (ht : π.HasSatakeParameterAt v t) :
+    π.IsSatakeBoundedAt v θ ↔ ∀ z ∈ spectrum ℂ t.val,
+      ‖z‖ ∈ Set.Icc ((Ideal.absNorm v.asIdeal : ℝ) ^ (-θ)) ((Ideal.absNorm v.asIdeal : ℝ) ^ θ) := by
+  rw [Representation.isSatakeBoundedAt_iff]
+  refine ⟨fun h ↦ h t ht, fun h s hs z hz ↦ h z ?_⟩
+  obtain ⟨c, rfl⟩ := isConj_iff.1 (ht.isConj hs)
+  rwa [Units.val_mul, Units.val_mul, spectrum.units_conjugate] at hz
 
 /-- One Satake parameter suffices to test a bound in terms of logarithms. -/
 theorem HasSatakeParameterAt.isSatakeBoundedAt_iff_abs_logb_le (ht : π.HasSatakeParameterAt v t) :
     π.IsSatakeBoundedAt v θ ↔ ∀ z ∈ spectrum ℂ t.val,
       |Real.logb (Ideal.absNorm v.asIdeal) ‖z‖| ≤ θ := by
-  rw [Representation.isSatakeBoundedAt_iff_abs_logb_le]
-  refine ⟨fun h ↦ h t ht, fun h s hs z hz ↦ h z ?_⟩
-  have hst : IsConj t.val s.val := (Units.coeHom _).map_isConj (ht.isConj hs)
-  rwa [mem_spectrum_iff_isRoot_charpoly, ← charpoly_eq_of_isConj hst,
-    ← mem_spectrum_iff_isRoot_charpoly]
+  have hq : (1 : ℝ) < Ideal.absNorm v.asIdeal :=
+    mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top
+  rw [ht.isSatakeBoundedAt_iff]
+  refine forall₂_congr fun z hz ↦ ?_
+  have hz0 : 0 < ‖z‖ := norm_pos_iff.2 (spectrum.ne_zero_of_mem_of_unit hz)
+  rw [Set.mem_Icc, abs_le, Real.le_logb_iff_rpow_le hq hz0, Real.logb_le_iff_le_rpow hq hz0]
+
+/-- **Bounds and logarithms**: the representation satisfies the bound `θ` exactly if
+`|log_q |z|| ≤ θ` for all eigenvalues `z` of its Satake parameters. -/
+theorem isSatakeBoundedAt_iff_abs_logb_le :
+    π.IsSatakeBoundedAt v θ ↔ ∀ t, π.HasSatakeParameterAt v t → ∀ z ∈ spectrum ℂ t.val,
+      |Real.logb (Ideal.absNorm v.asIdeal) ‖z‖| ≤ θ :=
+  ⟨fun h _ ht ↦ ht.isSatakeBoundedAt_iff_abs_logb_le.1 h, fun h t ht ↦
+    ht.isSatakeBoundedAt_iff.1 (ht.isSatakeBoundedAt_iff_abs_logb_le.2 (h t ht))⟩
 
 /-- A bound holds with every larger exponent. -/
 theorem IsSatakeBoundedAt.mono (h : π.IsSatakeBoundedAt v θ) (hθ : θ ≤ θ') :
@@ -124,6 +132,12 @@ theorem isSatakeBoundedAt_zero_iff :
     π.IsSatakeBoundedAt v 0 ↔
       ∀ t, π.HasSatakeParameterAt v t → ∀ z ∈ spectrum ℂ t.val, ‖z‖ = 1 := by
   simp [isSatakeBoundedAt_iff]
+
+/-- One Satake parameter suffices to test the Ramanujan bound: its eigenvalues have absolute value
+`1`. -/
+theorem HasSatakeParameterAt.isSatakeBoundedAt_zero_iff (ht : π.HasSatakeParameterAt v t) :
+    π.IsSatakeBoundedAt v 0 ↔ ∀ z ∈ spectrum ℂ t.val, ‖z‖ = 1 := by
+  simp [ht.isSatakeBoundedAt_iff]
 
 /-- If a representation satisfies the bounds `θ / k` at `v` for arbitrarily large `k`, with one `θ`,
 then the eigenvalues of its Satake parameters at `v` have absolute value `1`. -/
