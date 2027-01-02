@@ -132,6 +132,7 @@ theorem _root_.AlgHom.exists_forall_localWeilMap_restrictSeparableClosure_eq_con
   have hx := congrArg Subtype.val (hz x)
   rw [AlgHom.coe_restrictSeparableClosure_apply, AlgHom.coe_restrictSeparableClosure_apply,
     ← absoluteGaloisGroupRestrictEquiv_globalWeilToAbsoluteGaloisGroup] at hx
+  -- `toAlgEquiv` is the identity, between two definitionally equal types.
   exact (congrArg j' (coe_absoluteGaloisGroupRestrictEquiv_apply K _ x)).symm.trans hx
 
 end TauCeti.ClassFieldTheory

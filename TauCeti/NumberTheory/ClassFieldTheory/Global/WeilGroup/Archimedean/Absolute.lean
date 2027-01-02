@@ -66,7 +66,8 @@ In the namespace `TauCeti.ClassFieldTheory`:
   the homomorphism `Gal(ℂ/ℝ) → Gal(Kˢ/K)`, whose image is the decomposition group of the place
   of `τ`.
 * `globalWeilToAbsoluteGaloisGroup_globalRealWeilMap`: in terms of the absolute Galois group
-  `Gal(Kᵃˡᵍ/K)`, this homomorphism is the decomposition map `TauCeti.realDecompositionMap`.
+  `Gal(Kᵃˡᵍ/K)`, this homomorphism is the decomposition map
+  `NumberField.ComplexEmbedding.IsReal.decompositionMap`.
 * `globalComplexWeilMap_injective` and `globalRealWeilMap_injective`: the local Weil maps are
   injective.
 
@@ -298,10 +299,10 @@ theorem apply_globalWeilToAbsolute_globalRealWeilMap (x : WeilGroupReal) (y : Se
 @[simp]
 theorem globalWeilToAbsoluteGaloisGroup_globalRealWeilMap (x : WeilGroupReal) :
     globalWeilToAbsoluteGaloisGroup K (globalRealWeilMap hτ x) =
-      realDecompositionMap hτ (toGalois x) := by
+      hτ.decompositionMap (toGalois x) := by
   refine (absoluteGaloisGroupRestrictEquiv K).injective (AlgEquiv.ext fun y ↦ τ.injective ?_)
   rw [absoluteGaloisGroupRestrictEquiv_globalWeilToAbsoluteGaloisGroup,
-    apply_globalWeilToAbsolute_globalRealWeilMap, apply_realDecompositionMap]
+    apply_globalWeilToAbsolute_globalRealWeilMap, hτ.apply_decompositionMap]
 
 /-- The image of `j` lies over the complex conjugation of the embedding `τ`. -/
 theorem isConj_globalWeilToAbsolute_globalRealWeilMap_j :

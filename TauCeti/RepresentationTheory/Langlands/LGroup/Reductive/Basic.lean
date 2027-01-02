@@ -47,6 +47,8 @@ datum.
   is one and `f` is continuous.
 * `TauCeti.AbsoluteRootData.lGroupMap_injective` and `TauCeti.AbsoluteRootData.range_lGroupMap`:
   injectivity and image of the homomorphism of L-groups given by a homomorphism `W' → W`.
+* `TauCeti.AbsoluteRootData.lGroupMap_pointsAction_eq_conj`: the homomorphisms of L-groups given by
+  two homomorphisms `W' → W` that are conjugate by an element of `W`.
 * `TauCeti.AbsoluteRootData.forall_commute_inl_inr_iff`: the elements of `W` which commute with the
   points of the dual group.
 
@@ -102,6 +104,18 @@ theorem range_lGroupMap (hg : f.comp g = f') :
     (D.lGroupMap N A g hg).range = g.range.comap rightHom :=
   Subgroup.ext fun y ↦ (Langlands.LGroup.mem_range_map_iff _ _ _ A).trans <|
     and_iff_right ⟨y.left, by simp⟩
+
+/-- **Conjugate homomorphisms `W' → W`.** If `g₂` is the conjugate of `g₁` by an element `z` of `W`,
+then the homomorphism of L-groups for `g₂` maps `(z(x), w)` to the conjugate by `z` of the image of
+`(x, w)` under the homomorphism for `g₁`. -/
+theorem lGroupMap_pointsAction_eq_conj {f : W →* Field.absoluteGaloisGroup k}
+    {f₁ f₂ : W' →* Field.absoluteGaloisGroup k} {g₁ g₂ : W' →* W} (hg₁ : f.comp g₁ = f₁)
+    (hg₂ : f.comp g₂ = f₂) (z : W) (h : ∀ w, g₂ w = z * g₁ w * z⁻¹) (x : WithConv (H →ₐ[K] A))
+    (w : W') :
+    D.lGroupMap N A g₂ hg₂
+        ⟨CommHopfAlgCat.pointsAction (D.dualGroupAction N f).coordinate A z x, w⟩ =
+      inr z * D.lGroupMap N A g₁ hg₁ ⟨x, w⟩ * (inr z)⁻¹ :=
+  SemidirectProduct.ext (by simp) (by simp [h])
 
 section Topology
 

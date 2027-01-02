@@ -200,9 +200,10 @@ theorem _root_.AlgHom.localWeilMap_injective : Function.Injective j.localWeilMap
       absoluteGaloisGroupMap j (absoluteGaloisGroupRestrictEquiv _ τ) =
         i.restrictAbsoluteGaloisGroup τ := by
     refine ((AlgHom.restrictAbsoluteGaloisGroup_eq_iff i).2 fun x ↦ ?_).symm
-    exact (congrArg Subtype.val
-      (absoluteGaloisGroupMap_commutes j (absoluteGaloisGroupRestrictEquiv _ τ) x)).trans
-        (coe_absoluteGaloisGroupRestrictEquiv_apply _ _ _)
+    simp only [i, AlgHom.comp_apply, AlgHom.restrictScalars_apply, IntermediateField.coe_val,
+      absoluteGaloisGroupMap_commutes, Field.absoluteGaloisGroup.toRingEquiv_apply]
+    -- `toAlgEquiv` is the identity, between two definitionally equal types.
+    exact coe_absoluteGaloisGroupRestrictEquiv_apply _ _ _
   intro g g' hg
   refine injective_weilToAbsolute _ <|
     i.injective_restrictAbsoluteGaloisGroup_of_denseRange (v.denseRange_algebraMap K) ?_

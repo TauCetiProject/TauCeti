@@ -29,10 +29,10 @@ an element `w` of `W_{F_v}` acts as `Fr ^ deg w` for an arithmetic Frobenius ele
 
 In the namespace `TauCeti.AbsoluteRootData`:
 
+* `exists_isArithFrobAt_pinnedAction_coordinate_localWeilMap_eq_zpow`: at the places that are
+  unramified in the splitting field the action on the dual group is given by a Frobenius element.
 * `range_inertiaToWeil_le_ker_pinnedAction_coordinate_comp_localWeilMap`: inertia acts trivially on
-  the dual group at the places that are unramified in the splitting field.
-* `exists_isArithFrobAt_pinnedAction_coordinate_localWeilMap_eq_zpow`: at these places the action on
-  the dual group is given by a Frobenius element.
+  the dual group at these places.
 * `pinnedAction_coordinate_globalComplexWeilMap`: the Weil group at a complex place acts trivially.
 * `eventually_range_inertiaToWeil_le_ker_pinnedAction_coordinate_comp_localWeilMap`:
   inertia acts trivially on the dual group at almost all places.
@@ -89,24 +89,8 @@ theorem exists_isArithFrobAt_restrictSplittingField_localWeilMap_eq_zpow
   refine ⟨P, hP, hPv, Fr, hFr, fun w ↦
     .trans (AlgEquiv.ext fun x ↦ Subtype.ext ?_) (h w)⟩
   rw [D.coe_restrictSplittingField_apply, Field.absoluteGaloisGroup.smul_def]
+  -- An element of `Field.absoluteGaloisGroup F` is by definition an automorphism of `Fᵃˡᵍ`.
   exact (AlgEquiv.restrictNormalHom_apply _ _ x).symm
-
-/-- **Inertia acts trivially on the dual group at the places that are unramified in the splitting
-field of `D`**, for every embedding `j` of `Fˢ` in `(F_v)ˢ`. These are all but finitely many finite
-places of `F`. -/
-theorem range_inertiaToWeil_le_ker_pinnedAction_coordinate_comp_localWeilMap
-    (hv : v ∉ Chebotarev.ramifiedPrimes F D.splittingField) :
-    (inertiaToWeil (v.adicCompletion F)).range ≤
-      (L.coordinate.comp (j.localWeilMap : _ →* GlobalWeilGroup F)).ker := by
-  obtain ⟨-, -, -, Fr, -, h⟩ :=
-    D.exists_isArithFrobAt_restrictSplittingField_localWeilMap_eq_zpow j hv
-  rintro _ ⟨σ, rfl⟩
-  have hσ := h (inertiaToWeil _ σ)
-  rw [weilDegree_inertiaToWeil, toAdd_one, zpow_zero] at hσ
-  rw [← MonoidHom.comap_ker, D.ker_pinnedAction_coordinate_eq_comap L, Subgroup.mem_comap,
-    Subgroup.mem_comap, MonoidHom.mem_ker]
-  refine (D.splittingAction_restrictSplittingField _).symm.trans ?_
-  exact (congrArg D.splittingAction hσ).trans (map_one _)
 
 /-- **The action on the dual group at an unramified place is given by a Frobenius element.** Let `v`
 be a finite place of `F` that is unramified in the splitting field `E` of `D`. Then there is an
@@ -125,6 +109,18 @@ theorem exists_isArithFrobAt_pinnedAction_coordinate_localWeilMap_eq_zpow
   refine ⟨P, hP, hPv, Fr, hFr, fun w ↦ ?_⟩
   rw [← map_zpow, ← h w]
   exact (D.descendSplittingField_coordinate_apply L _ _).symm
+
+/-- **Inertia acts trivially on the dual group at the places that are unramified in the splitting
+field of `D`**, for every embedding `j` of `Fˢ` in `(F_v)ˢ`. These are all but finitely many finite
+places of `F`. -/
+theorem range_inertiaToWeil_le_ker_pinnedAction_coordinate_comp_localWeilMap
+    (hv : v ∉ Chebotarev.ramifiedPrimes F D.splittingField) :
+    (inertiaToWeil (v.adicCompletion F)).range ≤
+      (L.coordinate.comp (j.localWeilMap : _ →* GlobalWeilGroup F)).ker := by
+  obtain ⟨-, -, -, Fr, -, h⟩ :=
+    D.exists_isArithFrobAt_pinnedAction_coordinate_localWeilMap_eq_zpow L j hv
+  rintro _ ⟨σ, rfl⟩
+  exact (h _).trans (by rw [weilDegree_inertiaToWeil, toAdd_one, zpow_zero])
 
 end Unramified
 

@@ -111,7 +111,7 @@ theorem exists_forall_lGroupMapAtFinitePlace_eq_conj
             inr z * D.lGroupMapAtFinitePlace N A j ⟨g, w⟩ * (inr z)⁻¹ := by
   obtain ⟨z, hz, h⟩ :=
     AlgHom.exists_forall_localWeilMap_restrictSeparableClosure_eq_conj j j'
-  exact ⟨z, hz, fun g w ↦ SemidirectProduct.ext (by simp) (by simp [h])⟩
+  exact ⟨z, hz, D.lGroupMap_pointsAction_eq_conj N A _ _ z h⟩
 
 end FinitePlace
 
@@ -127,7 +127,7 @@ on the dual group of `G` through its projection to `Gal(ℂ/ℝ)` and the decomp
 `Gal(ℂ/ℝ) → Gal(Fᵃˡᵍ/F)` of a real place. This is the homomorphism from the L-group for this action
 to the Weil form of the L-group of `G` that is given by the local Weil map `W_ℝ → W_F`. -/
 abbrev lGroupMapAtRealPlace :
-    D.LGroup N ((realDecompositionMap hτ).comp (WeilGroupReal.toGalois : WeilGroupReal →* _)) A →*
+    D.LGroup N (hτ.decompositionMap.comp (WeilGroupReal.toGalois : WeilGroupReal →* _)) A →*
       D.LGroup N (globalWeilToAbsoluteGaloisGroup F : GlobalWeilGroup F →* _) A :=
   D.lGroupMap N A (globalRealWeilMap hτ : _ →* GlobalWeilGroup F) <| MonoidHom.ext fun x ↦
     globalWeilToAbsoluteGaloisGroup_globalRealWeilMap hτ x
@@ -151,7 +151,7 @@ theorem exists_forall_lGroupMapAtRealPlace_eq_conj {τ' : SeparableClosure F →
             (globalWeilToAbsoluteGaloisGroup F : GlobalWeilGroup F →* _)).coordinate A z g, w⟩ =
           inr z * D.lGroupMapAtRealPlace N A hτ ⟨g, w⟩ * (inr z)⁻¹ := by
   obtain ⟨z, hz, h⟩ := exists_globalRealWeilMap_eq_conj hτ hτ' y hy
-  exact ⟨z, hz, fun g w ↦ SemidirectProduct.ext (by simp) (by simp [h])⟩
+  exact ⟨z, hz, D.lGroupMap_pointsAction_eq_conj N A _ _ z h⟩
 
 end RealPlace
 
