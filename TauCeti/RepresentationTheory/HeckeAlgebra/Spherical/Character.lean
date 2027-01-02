@@ -200,7 +200,8 @@ variable {π : Representation k G V} {σ : Representation k G W}
 
 /-- **Spherical characters along an intertwining map.** Over a commutative ring without zero
 divisors, let `σ` be a representation with spherical character `χ`, and `π` a torsion-free
-representation with spherical character `ψ`. If some intertwining map from `σ` to `π` does not kill some `K`-fixed vector, then `χ = ψ`. -/
+representation with spherical character `ψ`. If some intertwining map from `σ` to
+`π` does not kill some `K`-fixed vector, then `χ = ψ`. -/
 theorem HasSphericalCharacter.eq_of_apply_ne_zero {χ ψ : K.HeckeFunctionAlgebra k →ₐ[k] k}
     (h : σ.HasSphericalCharacter K χ)
     (h' : π.HasSphericalCharacter K ψ) (Φ : IntertwiningMap σ π) {w : W}

@@ -10,13 +10,13 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.UnramifiedPrincipalSeries
 public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.RepresentationTheory.FinitelyGenerated
-import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.UnramifiedPrincipalSeries
 import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
 import TauCeti.RepresentationTheory.Smooth.Iwahori.Jacquet
@@ -35,17 +35,17 @@ file proves the theorem of Borel and Casselman that the irreducible smooth repre
 principal series. As a consequence every character of the spherical Hecke algebra of `GL_n(F)` that
 occurs in some representation, irreducible or not and smooth or not, is the spherical character of
 an unramified principal series. That every unramified principal series has a spherical character is
-`Representation.hasSphericalCharacter_coind_unramifiedTorusCharacter`.
+`Representation.hasSphericalCharacter_unramifiedPrincipalSeries`.
 
-The unramified principal series attached to `a : Fin n → kˣ` is the coinduction to `GL_n(F)` of the
-character `∏ j, a j ^ v_F(b j j)` of an upper triangular matrix `b`
-(`TauCeti.unramifiedTorusCharacter`). The coinduction is not normalised by a square root of the
-modulus character of the group of upper triangular matrices. Such a square root, which depends on
-the choice of a square root in `k` of the order of the residue field, is itself an unramified
-character, so the normalisation only changes the parameter `a`. The functions in the coinduction are
-arbitrary, but the image of a smooth representation under an intertwining map consists of smooth
-vectors. So nothing changes if the coinduction is replaced by its subspace of smooth vectors, which
-is the usual principal series.
+The unramified principal series attached to `a : Fin n → kˣ`
+(`Representation.unramifiedPrincipalSeries`) is the coinduction to `GL_n(F)` of the character `∏ j,
+a j ^ v_F(b j j)` of an upper triangular matrix `b` (`TauCeti.unramifiedTorusCharacter`). The
+coinduction is not normalised by a square root of the modulus character of the group of upper
+triangular matrices. Such a square root, which depends on the choice of a square root in `k` of the
+order of the residue field, is itself an unramified character, so the normalisation only changes the
+parameter `a`. The functions in the coinduction are arbitrary, but the image of a smooth
+representation under an intertwining map consists of smooth vectors. So nothing changes if the
+coinduction is replaced by its subspace of smooth vectors, which is the usual principal series.
 
 The assumption that `p` is invertible in `k` is made in the form that the pro-`p` Iwahori subgroup
 `I₁` has invertible pro-order (`TauCeti.HasUnitProOrder`), which follows from it by
@@ -72,9 +72,9 @@ fixed by the compact group `T(𝒪)`, which lifts to an `Iw`-fixed vector of `V`
   intertwining map to an unramified principal series.
 * `Representation.IsIrreducible.invariants_iwahori_ne_bot_iff_exists_injective_coind`:
   for an irreducible representation, this map is an embedding.
-* `Representation.HasSphericalCharacter.exists_coind_unramifiedTorusCharacter`: a spherical
+* `Representation.HasSphericalCharacter.exists_unramifiedPrincipalSeries`: a spherical
   character of a representation is that of an unramified principal series.
-* `Representation.exists_hasSphericalCharacter_coind_unramifiedTorusCharacter`: if the pro-order of
+* `Representation.exists_hasSphericalCharacter_unramifiedPrincipalSeries`: if the pro-order of
   `GL_n(𝒪[F])` is invertible in `k`, then every character of the spherical Hecke algebra is the
   spherical character of an unramified principal series.
 
@@ -113,9 +113,7 @@ theorem exists_intertwiningMap_coind_ne_zero_of_mem_invariants_iwahori [IsAlgClo
     (hv : v ∈ invariants (ρ.comp
       ((iwahori (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subtype))
     (hv0 : v ≠ 0) :
-    ∃ (a : Fin n → kˣ) (Φ : IntertwiningMap ρ (coind (upperTriangularGroup (Fin n) F).subtype
-      ((ofLinearCharacter (unramifiedTorusCharacter F a)).comp UpperTriangularGroup.diag))),
-      Φ ≠ 0 := by
+    ∃ (a : Fin n → kˣ) (Φ : IntertwiningMap ρ (unramifiedPrincipalSeries F a)), Φ ≠ 0 := by
   have hbij := ρ.bijOn_coinvariantsMk_invariants_iwahori_integer hI
   obtain ⟨χ, -, hχ, hΦ⟩ := ρ.exists_linearCharacter_intertwiningMap_coind_ne_zero
     fun h ↦ hv0 <| hbij.injOn hv (zero_mem _) (h.trans (map_zero _).symm)
@@ -132,9 +130,7 @@ representation need not be finitely generated. -/
 theorem invariants_iwahori_ne_bot_of_intertwiningMap_coind
     (hI : HasUnitProOrder k
       ((iwahoriOne (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))))
-    {a : Fin n → kˣ} {Φ : IntertwiningMap ρ (coind (upperTriangularGroup (Fin n) F).subtype
-      ((ofLinearCharacter (unramifiedTorusCharacter F a)).comp UpperTriangularGroup.diag))}
-    (hΦ : Φ ≠ 0) :
+    {a : Fin n → kˣ} {Φ : IntertwiningMap ρ (unramifiedPrincipalSeries F a)} (hΦ : Φ ≠ 0) :
     invariants (ρ.comp ((iwahori (Fin n) 𝒪[F]).map
       (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subtype) ≠ ⊥ := by
   obtain ⟨y, hy⟩ : ∃ y, (ρ.jacquetRepCoindHomEquiv _).symm Φ y ≠ 0 := by
@@ -171,9 +167,7 @@ theorem invariants_iwahori_ne_bot_iff_exists_intertwiningMap_coind_ne_zero [IsAl
       ((iwahoriOne (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)))) :
     invariants (ρ.comp ((iwahori (Fin n) 𝒪[F]).map
         (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subtype) ≠ ⊥ ↔
-      ∃ (a : Fin n → kˣ) (Φ : IntertwiningMap ρ (coind (upperTriangularGroup (Fin n) F).subtype
-        ((ofLinearCharacter (unramifiedTorusCharacter F a)).comp UpperTriangularGroup.diag))),
-        Φ ≠ 0 := by
+      ∃ (a : Fin n → kˣ) (Φ : IntertwiningMap ρ (unramifiedPrincipalSeries F a)), Φ ≠ 0 := by
   refine ⟨fun h ↦ ?_, fun ⟨a, Φ, hΦ⟩ ↦ ρ.invariants_iwahori_ne_bot_of_intertwiningMap_coind hI hΦ⟩
   obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).1 h
   exact ρ.exists_intertwiningMap_coind_ne_zero_of_mem_invariants_iwahori hI hv hv0
@@ -188,8 +182,7 @@ theorem IsIrreducible.invariants_iwahori_ne_bot_iff_exists_injective_coind
       ((iwahoriOne (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)))) :
     invariants (ρ.comp ((iwahori (Fin n) 𝒪[F]).map
         (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subtype) ≠ ⊥ ↔
-      ∃ (a : Fin n → kˣ) (Φ : IntertwiningMap ρ (coind (upperTriangularGroup (Fin n) F).subtype
-        ((ofLinearCharacter (unramifiedTorusCharacter F a)).comp UpperTriangularGroup.diag))),
+      ∃ (a : Fin n → kˣ) (Φ : IntertwiningMap ρ (unramifiedPrincipalSeries F a)),
         Function.Injective Φ := by
   have := hρ.nontrivial
   rw [ρ.invariants_iwahori_ne_bot_iff_exists_intertwiningMap_coind_ne_zero hI]
@@ -210,15 +203,14 @@ closed field in which the pro-order of the pro-`p` Iwahori subgroup is invertibl
 representation of `GL_n(F)` over `k`, not necessarily smooth. If the space of `GL_n(𝒪[F])`-fixed
 vectors of `ρ` is nonzero and the spherical Hecke algebra acts on it through a character `θ`, then
 `θ` is the spherical character of an unramified principal series. -/
-theorem HasSphericalCharacter.exists_coind_unramifiedTorusCharacter {V : Type*} [AddCommGroup V]
+theorem HasSphericalCharacter.exists_unramifiedPrincipalSeries {V : Type*} [AddCommGroup V]
     [Module k V] {ρ : Representation k (GL (Fin n) F) V}
     (hI : HasUnitProOrder k
       ((iwahoriOne (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))))
     {θ : (integralGL 𝒪[F] F (Fin n)).HeckeFunctionAlgebra k →ₐ[k] k}
     (h : ρ.HasSphericalCharacter (integralGL 𝒪[F] F (Fin n)) θ) :
-    ∃ a : Fin n → kˣ, (coind (upperTriangularGroup (Fin n) F).subtype
-      ((ofLinearCharacter (unramifiedTorusCharacter F a)).comp
-        UpperTriangularGroup.diag)).HasSphericalCharacter (integralGL 𝒪[F] F (Fin n)) θ := by
+    ∃ a : Fin n → kˣ, (unramifiedPrincipalSeries F a).HasSphericalCharacter
+      (integralGL 𝒪[F] F (Fin n)) θ := by
   have hnt := h.nontrivial
   obtain ⟨⟨v, hv⟩, hv0⟩ :=
     exists_ne (0 : weightSpace (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype) 1)
@@ -239,7 +231,7 @@ theorem HasSphericalCharacter.exists_coind_unramifiedTorusCharacter {V : Type*} 
   obtain ⟨a, Φ, hΦ⟩ := σ.exists_intertwiningMap_coind_ne_zero_of_mem_invariants_iwahori hI (v := w)
     (mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer.2 <|
       Subtype.ext (hvK u (Subgroup.map_le_range _ _ hu))) hw0
-  have hcoind := hasSphericalCharacter_coind_unramifiedTorusCharacter (F := F) a
+  have hcoind := hasSphericalCharacter_unramifiedPrincipalSeries (F := F) a
   -- The image of `v` is nonzero, as `v` generates the source of `Φ`.
   have hΦw : Φ w ≠ 0 := fun h0 ↦ hΦ <| IntertwiningMap.ext <|
     LinearMap.ext_on_range (span_range_toRepresentation_cyclicSubrepresentation_eq_top v)
@@ -250,15 +242,14 @@ theorem HasSphericalCharacter.exists_coind_unramifiedTorusCharacter {V : Type*} 
 Let `k` be an algebraically closed field in which the pro-order of `GL_n(𝒪[F])` is invertible, for
 instance of characteristic zero. Every character of the spherical Hecke algebra of `GL_n(F)` over
 `k` is the spherical character of the unramified principal series of some `a : Fin n → kˣ`. -/
-theorem exists_hasSphericalCharacter_coind_unramifiedTorusCharacter
+theorem exists_hasSphericalCharacter_unramifiedPrincipalSeries
     (hK : HasUnitProOrder k (integralGL 𝒪[F] F (Fin n)))
     (θ : (integralGL 𝒪[F] F (Fin n)).HeckeFunctionAlgebra k →ₐ[k] k) :
-    ∃ a : Fin n → kˣ, (coind (upperTriangularGroup (Fin n) F).subtype
-      ((ofLinearCharacter (unramifiedTorusCharacter F a)).comp
-        UpperTriangularGroup.diag)).HasSphericalCharacter (integralGL 𝒪[F] F (Fin n)) θ := by
+    ∃ a : Fin n → kˣ, (unramifiedPrincipalSeries F a).HasSphericalCharacter
+      (integralGL 𝒪[F] F (Fin n)) θ := by
   obtain ⟨W, _, _, σ, -, -, h⟩ := exists_isIrreducible_hasSphericalCharacter
     (isOpen_integralGL_integer F (Fin n)) hK θ
-  exact h.exists_coind_unramifiedTorusCharacter hK.map_iwahori_integer.map_iwahoriOne_integer
+  exact h.exists_unramifiedPrincipalSeries hK.map_iwahori_integer.map_iwahoriOne_integer
 
 end Spherical
 
