@@ -21,15 +21,15 @@ import TauCeti.Topology.Instances.Real.Sign
 
 These examples compute the norm `TauCeti.hmsNorm` of some symbols.
 
-* On the real line, where the order is `σ = 1`, the Toeplitz symbol `sign (x - y)` of the
-  triangular projection has norm `2`: its derivatives vanish off the diagonal
-  (`TauCeti.Examples.HormanderMikhlin.hmsNorm_sign`).
+* On the real line, where the order is `σ = 1`, the Toeplitz symbol `sign (x - y)` has norm `2`: its
+  derivatives vanish off the diagonal (`TauCeti.Examples.HormanderMikhlin.hmsNorm_sign`). The
+  symbol `1_{x < y}` of the triangular projection is `(1 - sign (x - y)) / 2` off the diagonal.
 * The smooth symbol `φ (x - y)` with `φ ξ = ξ / √(1 + ξ²)` has norm `2 + 4 / (3 √3)`
   (`TauCeti.Examples.HormanderMikhlin.hmsNorm_smoothSign`), and so has `φ (t (x - y))` for every
   `t ≠ 0` (`TauCeti.Examples.HormanderMikhlin.hmsNorm_smoothSign_mul`).
 * The symbol `sin ⟪u, x⟫`, `u ≠ 0`, has infinite norm
   (`TauCeti.Examples.HormanderMikhlin.hmsNorm_sin_inner`), while its Schur multiplier has norm at
-  most `1` on every Schatten class
+  most `1` on every Schatten class `S_p` with `1 ≤ p ≤ ∞`
   (`TauCeti.Examples.HormanderMikhlin.schurMultiplierNorm_sin_inner_le_one`): finiteness of the
   norm is not necessary for boundedness on `S_p`.
 * The smooth symbol `x` on `ℝ × ℝ` has infinite norm and is not essentially bounded, so it defines
@@ -179,7 +179,7 @@ theorem hmsNorm_sin_inner {u : E} (hu : u ≠ 0) :
   have hz := DFunLike.congr_fun h u
   simp [hu] at hz
 
-/-- The class of `x ↦ sin ⟪u, x⟫` in `L^∞(E)`. -/
+/-- The function `x ↦ sin ⟪u, x⟫` is in `L^∞(E)`. -/
 theorem memLp_top_sin_inner (u : E) : MemLp (fun x : E ↦ Real.sin ⟪u, x⟫_ℝ) ∞ volume :=
   memLp_top_of_bound (by fun_prop) 1 (ae_of_all _ fun _ ↦ Real.abs_sin_le_one _)
 
@@ -188,8 +188,8 @@ theorem memLp_top_sin_inner_fst (u : E) :
     MemLp (fun q : E × E ↦ Real.sin ⟪u, q.1⟫_ℝ) ∞ ((volume : Measure E).prod volume) :=
   memLp_top_of_bound (by fun_prop) 1 (ae_of_all _ fun _ ↦ Real.abs_sin_le_one _)
 
-/-- **Check: the Schur multiplier of `sin ⟪u, x⟫` is bounded on every `S_p`**, with norm at most
-`1`: it is multiplication on the left by a function bounded by `1`. -/
+/-- **Check: the Schur multiplier of `sin ⟪u, x⟫` is bounded on every `S_p`, `1 ≤ p ≤ ∞`**, with
+norm at most `1`: it is multiplication on the left by a function bounded by `1`. -/
 theorem schurMultiplierNorm_sin_inner_le_one (u : E) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     schurMultiplierNorm p ((memLp_top_sin_inner_fst u).toLp) ≤ 1 := by
   have h1 : MemLp (fun _ : E ↦ (1 : ℝ)) ∞ volume := memLp_top_const 1
