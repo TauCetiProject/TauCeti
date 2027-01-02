@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Colimits
 import Mathlib.CategoryTheory.Generator.Preadditive
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
+import TauCeti.RepresentationTheory.Rep.OfMulAction
 
 /-!
 # Smooth representations form a Grothendieck abelian category
@@ -17,15 +18,17 @@ import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 Let `G` be a topological group and `A` a ring. A smooth vector is fixed by an open
 subgroup `U`, so it is the image of the coset `U` under a morphism from the permutation
 representation `A[G ⧸ U]`. Hence the representations `A[G ⧸ U]` form a separating class, also if `U`
-runs only through a class of open subgroups that is cofinal among the open subgroups. Filtered
-colimits are exact, because they are computed on the underlying modules. So the category of smooth
-representations is Grothendieck abelian.
+runs only through a class of open subgroups such that every open subgroup contains a member of it.
+Filtered colimits are exact, because they are computed on the underlying modules. So the category of
+smooth representations is Grothendieck abelian.
 
 ## Main results
 
 * `TauCeti.SmoothRep.ab5OfSize`: filtered colimits of smooth representations are exact.
 * `TauCeti.SmoothRep.isSeparating_ofMulAction_quotient`: the representations `A[G ⧸ K]` for
   `K ∈ 𝒦` form a separating class if each open subgroup contains a member of `𝒦`.
+* `TauCeti.SmoothRep.isSeparating_ofMulAction_ulift_quotient`: the same for smooth representations
+  on modules in a larger universe, with the cosets lifted to this universe.
 * `TauCeti.SmoothRep.isGrothendieckAbelian`: smooth representations form a Grothendieck abelian
   category.
 
@@ -41,6 +44,19 @@ open CategoryTheory Limits Representation
 
 universe u v w
 
+namespace Representation
+
+/-- If the permutation representation on `A[X]` is smooth, then so is the one on `A[ULift X]`, where
+`X` is lifted to a larger universe. -/
+instance isSmooth_ofMulAction_ulift {A : Type*} [Semiring A] {G : Type*} [Group G]
+    [TopologicalSpace G] {X : Type*} [MulAction G X] [IsSmooth (ofMulAction A G X)] :
+    IsSmooth (ofMulAction A G (ULift.{w} X)) :=
+  let e : (ofMulAction A G (ULift.{w} X)).Equiv (ofMulAction A G X) :=
+    TauCeti.ofMulActionEquivCongr A Equiv.ulift fun _ _ ↦ rfl
+  .of_injective e.toIntertwiningMap e.injective
+
+end Representation
+
 namespace TauCeti.SmoothRep
 
 variable (A : Type u) [Ring A] {G : Type v} [Group G] [TopologicalSpace G]
@@ -53,24 +69,44 @@ instance ab5OfSize : AB5OfSize.{w, w} (SmoothRep.{w} A G) where
     HasExactColimitsOfShape.domain_of_functor J
       (ι.{w} A G ⋙ forget₂ (Rep.{w} A G) (ModuleCat.{w} A))
 
+omit [SeparatelyContinuousMul G] in
+/-- Smooth representations `X K` that are equivalent to `A[G ⧸ K]` for `K ∈ 𝒦` form a separating
+class if each open subgroup contains a member of `𝒦`. The carrier of `X K` can be in any universe.
+-/
+private theorem isSeparating_of_equiv {𝒦 : Set (OpenSubgroup G)}
+    (h𝒦 : ∀ U : OpenSubgroup G, ∃ K ∈ 𝒦, K ≤ U) (X : 𝒦 → SmoothRep.{w} A G)
+    (e : ∀ K : 𝒦, (ofMulAction A G (G ⧸ (K.val : Subgroup G))).Equiv (X K).obj.ρ) :
+    (ObjectProperty.ofObj X).IsSeparating := by
+  refine (Preadditive.isSeparating_iff _).2 fun V W f h ↦ ?_
+  ext v
+  -- The vector `v` is the image of the coset `K` for some `K ∈ 𝒦` in the stabilizer of `v`.
+  obtain ⟨K, hK, hKv⟩ := h𝒦 ⟨V.obj.ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
+  let x := e ⟨K, hK⟩ (MonoidAlgebra.single ((1 : G) : G ⧸ (K : Subgroup G)) 1)
+  let g : X ⟨K, hK⟩ ⟶ V := ObjectProperty.homMk <| Rep.ofHom <|
+    (V.obj.ρ.cosetLift (K : Subgroup G) v hKv).comp (e ⟨K, hK⟩).symm.toIntertwiningMap
+  have hg : g.hom.hom x = v := by simp [g, x]
+  have h0 := h _ (ObjectProperty.ofObj_apply _ (⟨K, hK⟩ : 𝒦)) g
+  rw [← hg]
+  exact congr(($h0).hom.hom x)
+
 /-- Let `𝒦` be a class of open subgroups of `G` such that each open subgroup contains a member of
 `𝒦`. The permutation representations `A[G ⧸ K]` for `K ∈ 𝒦` form a separating class of smooth
 representations. -/
 theorem isSeparating_ofMulAction_quotient {𝒦 : Set (OpenSubgroup G)}
     (h𝒦 : ∀ U : OpenSubgroup G, ∃ K ∈ 𝒦, K ≤ U) :
     (ObjectProperty.ofObj fun K : 𝒦 ↦
-      SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ (K.val : Subgroup G)))).IsSeparating := by
-  refine (Preadditive.isSeparating_iff _).2 fun V W f h ↦ ?_
-  ext v
-  -- The vector `v` is the image of the coset `K` for some `K ∈ 𝒦` in the stabilizer of `v`.
-  obtain ⟨K, hK, hKv⟩ := h𝒦 ⟨V.obj.ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
-  let g : SmoothRep.of (ofMulAction A G (G ⧸ (K : Subgroup G))) ⟶ V :=
-    ObjectProperty.homMk (Rep.ofHom (V.obj.ρ.cosetLift (K : Subgroup G) v hKv))
-  have hg : g.hom.hom (MonoidAlgebra.single ((1 : G) : G ⧸ (K : Subgroup G)) 1) = v := by
-    simp [g]
-  have h0 := h _ (ObjectProperty.ofObj_apply _ (⟨K, hK⟩ : 𝒦)) g
-  rw [← hg]
-  exact congr(($h0).hom.hom (MonoidAlgebra.single ((1 : G) : G ⧸ (K : Subgroup G)) 1))
+      SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ (K.val : Subgroup G)))).IsSeparating :=
+  isSeparating_of_equiv A h𝒦 _ fun _ ↦ .refl _
+
+/-- If each open subgroup contains a member of `𝒦`, then the permutation representations
+`A[G ⧸ K]` for `K ∈ 𝒦`, with the cosets lifted to a larger universe, form a separating class of
+smooth representations on modules in this universe. -/
+theorem isSeparating_ofMulAction_ulift_quotient {𝒦 : Set (OpenSubgroup G)}
+    (h𝒦 : ∀ U : OpenSubgroup G, ∃ K ∈ 𝒦, K ≤ U) :
+    (ObjectProperty.ofObj fun K : 𝒦 ↦ SmoothRep.of.{max u v w}
+      (ofMulAction A G (ULift.{w} (G ⧸ (K.val : Subgroup G))))).IsSeparating :=
+  isSeparating_of_equiv A h𝒦 _ fun _ ↦
+    ofMulActionEquivCongr A Equiv.ulift.symm fun _ _ ↦ rfl
 
 /-- **Smooth representations form a Grothendieck abelian category.** The coproduct of the
 permutation representations `A[G ⧸ U]` over all open subgroups `U` is a separator. -/
