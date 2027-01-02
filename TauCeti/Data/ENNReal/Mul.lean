@@ -40,6 +40,7 @@ how a strict inequality between two ratios is separated by a rational number.
   factor, including when that factor is infinite.
 * `ENNReal.mul_le_mul_sq_add_inv_mul_sq`: Young's inequality `x y ≤ k x² + k⁻¹ y²` for every
   `k`.
+* `ENNReal.two_mul_le_add_sq`: the AM-GM inequality `2 x y ≤ x² + y²` for every `x` and `y`.
 * `ENNReal.mul_two_sub_le_one`: `x (2 - x) ≤ 1` for every `x`, with truncated subtraction.
 * `ENNReal.add_le_coe_mul`, `ENNReal.coe_mul_le_coe_mul`, `ENNReal.le_coe_mul_of_le_mul_mul`,
   `ENNReal.le_coe_mul_add_of_le_mul_add_mul`,
@@ -194,6 +195,18 @@ theorem mul_le_mul_sq_add_inv_mul_sq (k x y : ℝ≥0∞) : x * y ≤ k * x ^ 2 
     calc x * y ≤ x * (k * x) := mul_le_mul_right hy x
       _ = k * x ^ 2 := by ring
       _ ≤ _ := le_self_add
+
+/-- The **AM-GM inequality** `2 x y ≤ x² + y²` in `ℝ≥0∞`, for every `x` and `y`. Mathlib's
+`two_mul_le_add_sq` does not apply, since multiplication and addition by `∞` are not strictly
+monotone. -/
+theorem two_mul_le_add_sq (x y : ℝ≥0∞) : 2 * x * y ≤ x ^ 2 + y ^ 2 := by
+  rcases eq_or_ne x ∞ with rfl | hx
+  · simp
+  rcases eq_or_ne y ∞ with rfl | hy
+  · simp
+  lift x to ℝ≥0 using hx
+  lift y to ℝ≥0 using hy
+  exact_mod_cast _root_.two_mul_le_add_sq x y
 
 /-- For every `x` in `ℝ≥0∞`, `x * (2 - x) ≤ 1`, with equality at `x = 1`. The subtraction is
 truncated, so the product vanishes for `2 ≤ x`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Wave.Classical.Basic
 public import TauCeti.Analysis.PDE.Wave.DAlembert.Basic
 import TauCeti.Analysis.PDE.Wave.DAlembert.Estimates
+import TauCeti.Analysis.PDE.Wave.Operator
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 
@@ -81,9 +82,8 @@ on `ℝ`, the inverse Fourier integral `TauCeti.waveSolution f g` equals
 theorem waveSolution_eq_dAlembert (f g : 𝓢(ℝ, F)) (t x : ℝ) :
     waveSolution f g t x = PDE.dAlembert f g t x := by
   have h := PDE.eq_dAlembert_of_deriv_deriv_eq ((contDiff_waveSolution f g).of_le (by simp))
-    (fun t x ↦ by
-      rw [deriv_deriv_waveSolution, InnerProductSpace.laplacian_eq_iteratedDeriv_real,
-        iteratedDeriv_succ, iteratedDeriv_one]) t x
+    (fun t x ↦ waveOp_eq_zero_iff_deriv_deriv_eq.1 <| by
+      rw [waveOp_def, deriv_deriv_waveSolution, sub_self]) t x
   rw [h, waveSolution_time_zero]
   congr 1
   exact funext (deriv_waveSolution_time_zero f g)
