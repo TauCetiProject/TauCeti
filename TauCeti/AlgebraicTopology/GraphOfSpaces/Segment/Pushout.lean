@@ -37,7 +37,10 @@ So the cube theorem for double mapping cylinders gives **Mather's second cube th
 pushouts: in a commutative cube whose bottom and top faces are pushouts of this kind and whose back
 faces are homotopy-cartesian, the front faces are homotopy-cartesian
 (`CategoryTheory.IsPushout.isHomotopyCartesian_left_of_isHomotopyCartesian`,
-`CategoryTheory.IsPushout.isHomotopyCartesian_right_of_isHomotopyCartesian`).
+`CategoryTheory.IsPushout.isHomotopyCartesian_right_of_isHomotopyCartesian`). If the vertical maps
+between the corners of the two spans are weak homotopy equivalences, all these faces are
+homotopy-cartesian, and the map between the pushouts is a weak homotopy equivalence too. This is the
+**gluing lemma** (`CategoryTheory.IsPushout.isWeakHomotopyEquivalence_of_commSq`).
 
 ## References
 
@@ -199,6 +202,43 @@ theorem _root_.CategoryTheory.IsPushout.isHomotopyCartesian_right_of_isHomotopyC
   exact ((isHomotopyCartesian_totalMap_segmentHom_segmentInr hsi hsa).paste_horiz
     (isHomotopyCartesian_comp_segmentCollapse h h' hi hi' hB hB' si sa sj sk)).congr_horiz
       (by ext; simp) (by ext; simp) _
+
+/-- **The gluing lemma for weak homotopy equivalences.** Consider a commutative cube of topological
+spaces whose top face `h` and bottom face `h'` are pushout squares, along embeddings `i` and `i'`
+whose images have the homotopy extension property. If the vertical maps `γ`, `β` and `α` between
+the corners of the two spans are weak homotopy equivalences, then so is the induced map `π` of the
+pushouts. -/
+theorem _root_.CategoryTheory.IsPushout.isWeakHomotopyEquivalence_of_commSq
+    (h : IsPushout i a j k) (h' : IsPushout i' a' j' k')
+    (hi : IsEmbedding i) (hi' : IsEmbedding i') (hB : HasHomotopyExtensionProperty (Set.range i))
+    (hB' : HasHomotopyExtensionProperty (Set.range i'))
+    (si : CommSq i γ β i') (sa : CommSq a γ α a') (sj : CommSq j β π j') (sk : CommSq k α π k')
+    (hγ : γ.hom.IsWeakHomotopyEquivalence) (hβ : β.hom.IsWeakHomotopyEquivalence)
+    (hα : α.hom.IsWeakHomotopyEquivalence) : π.hom.IsWeakHomotopyEquivalence := by
+  -- A square whose vertical maps are weak homotopy equivalences is homotopy-cartesian.
+  have vert {X X' Y Y' : TopCat.{u}} {f : X ⟶ Y} {f' : X' ⟶ Y'} {φ : X ⟶ X'} {ψ : Y ⟶ Y'}
+      (s : CommSq f φ ψ f') (hφ : φ.hom.IsWeakHomotopyEquivalence)
+      (hψ : ψ.hom.IsWeakHomotopyEquivalence) : s.IsHomotopyCartesian :=
+    CommSq.IsHomotopyCartesian.flip <| (CommSq.isHomotopyCartesian_iff s.flip).2 <|
+      (isHomotopyCartesian_iff_top_of_bot _ hψ).2 hφ
+  have hsj := h.isHomotopyCartesian_left_of_isHomotopyCartesian h' hi hi' hB hB' sj sk
+    (vert si hγ hβ) (vert sa hγ hα)
+  have hsk := h.isHomotopyCartesian_right_of_isHomotopyCartesian h' hi hi' hB hB' sj sk
+    (vert si hγ hβ) (vert sa hγ hα)
+  -- The map `π` is a weak homotopy equivalence if the square from `π` to `𝟙 P'` is
+  -- homotopy-cartesian, which may be checked over `B'` and `A'` since these cover `P'`.
+  let R : CommSq π π (𝟙 P') (𝟙 P') := ⟨rfl⟩
+  refine (isHomotopyCartesian_iff_top_of_bot R.hom_comp_eq .id).1 <|
+    isHomotopyCartesian_of_forall_exists_paste_horiz _ fun y ↦ ?_
+  have hy : y ∈ Set.range j' ∪ Set.range k' :=
+    TauCeti.TopCat.range_union_range_of_isPushout h' ▸ Set.mem_univ y
+  obtain ⟨b, rfl⟩ | ⟨b, rfl⟩ := hy
+  · exact ⟨B, B', _, _, j.hom, β.hom, j'.hom, sj.hom_comp_eq,
+      (CommSq.isHomotopyCartesian_iff _).1 hsj,
+      (CommSq.isHomotopyCartesian_iff _).1 (vert (sj.horiz_comp R) hβ .id), b, .refl _⟩
+  · exact ⟨A, A', _, _, k.hom, α.hom, k'.hom, sk.hom_comp_eq,
+      (CommSq.isHomotopyCartesian_iff _).1 hsk,
+      (CommSq.isHomotopyCartesian_iff _).1 (vert (sk.horiz_comp R) hα .id), b, .refl _⟩
 
 end Cube
 

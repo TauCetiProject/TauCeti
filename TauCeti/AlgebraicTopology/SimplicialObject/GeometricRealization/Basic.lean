@@ -22,7 +22,8 @@ simplicial identifications `(X(f) x, t) ∼ (x, f_* t)` along morphisms `f : ⦋
 comparison map `X.fatToGeometricRealization` from the fat realization of `X`.
 
 This file constructs `X.geometricRealization` with its characteristic maps, universal property
-(`geometricRealization.desc`), functoriality (`geometricRealizationFunctor`), augmentations
+(`geometricRealization.desc`), functoriality (`geometricRealizationFunctor`), the inclusion of the
+`0`-simplices (`geometricRealization.zeroToRealization`), augmentations
 (`geometricRealization.augment`), `[0, 1]`-homotopies (`geometricRealization.homotopy`), Lindelöf
 and compactly-generated instances, and open restriction (`geometricRealization.isOpenEmbedding_map`,
 `geometricRealization.isOpenEmbedding_map_of_range_eq_preimage`). A degreewise quotient map
@@ -152,6 +153,15 @@ def map (φ : X ⟶ Y) : X.geometricRealization ⟶ Y.geometricRealization :=
 
 @[simp] theorem map_ι (φ : X ⟶ Y) (n : ℕ) (x : X _⦋n⦌) (t : toTop.{u}.obj ⦋n⦌) :
     map φ (ι X n (x, t)) = ι Y n (φ.app (op ⦋n⦌) x, t) := (rfl)
+
+variable (X) in
+/-- The inclusion `X _⦋0⦌ ⟶ |X|` of the `0`-simplices. -/
+def zeroToRealization : X _⦋0⦌ ⟶ X.geometricRealization :=
+  TopCat.ofHom ((ι X 0).comp ⟨fun x ↦ (x, default), continuous_id.prodMk continuous_const⟩)
+
+variable (X) in
+@[simp] theorem zeroToRealization_apply (x : X _⦋0⦌) :
+    zeroToRealization X x = ι X 0 (x, default) := (rfl)
 
 /-- A degreewise quotient map of simplicial spaces induces a quotient map
 on geometric realizations. -/

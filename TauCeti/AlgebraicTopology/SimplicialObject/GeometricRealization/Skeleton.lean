@@ -25,6 +25,8 @@ Every point of `X.geometricRealization` decomposes uniquely into a dimension `d`
 `|φ| : |Y| ⟶ |X|` with no backwards-closure hypothesis (`geometricRealization.map_injective`,
 `geometricRealization.isClosedEmbedding_map`), and whenever every `X _⦋n⦌` is `T1`, `|X|` is `T1`
 and compact subsets lie in the image of a single stage of `geometricRealization.skeleton X`.
+A morphism of simplicial spaces induces a map of the skeletal filtrations
+(`geometricRealization.skeletonMap`).
 
 When all degeneracies `X.σ j` are closed embeddings, stage `n + 1` of `skeleton X` is the pushout
 of stage `n` and `X _⦋n + 1⦌ × Δⁿ⁺¹` along the closed subspace `geometricRealization.attachingSet`
@@ -346,6 +348,43 @@ instance (n : ℕ) [∀ k : {k : ℕ // k ≤ n}, LindelofSpace (X _⦋k.val⦌)
     fun _ ↦ inferInstance
   Quot.lindelofSpace
 
+section Map
+
+variable {X} {Y : SimplicialObject TopCat.{u}}
+
+/-- The map of `n`-skeleta induced by a morphism of simplicial spaces. -/
+private def skeletonMapApp (φ : X ⟶ Y) (n : ℕ) : (skeleton X).obj n ⟶ (skeleton Y).obj n :=
+  TopCat.ofHom <| skeleton.desc X n
+    (fun k hk ↦ (skeleton.ι Y n hk).comp ((φ.app (op ⦋k⦌)).hom.prodMap (.id _)))
+    fun _ _ hl hk f x t ↦ by
+      refine Eq.trans ?_ (skeleton.ι_map Y n hl hk f _ t)
+      exact congrArg (fun y ↦ skeleton.ι Y n hl (y, t)) (NatTrans.naturality_apply φ f.op x)
+
+private theorem skeletonMapApp_ι (φ : X ⟶ Y) (n : ℕ) {k : ℕ} (hk : k ≤ n) (x : X _⦋k⦌)
+    (t : toTop.{u}.obj ⦋k⦌) :
+    skeletonMapApp φ n (skeleton.ι X n hk (x, t)) = skeleton.ι Y n hk (φ.app (op ⦋k⦌) x, t) := (rfl)
+
+/-- The natural transformation of skeletal filtrations induced by a morphism of simplicial
+spaces. -/
+def skeletonMap (φ : X ⟶ Y) : skeleton X ⟶ skeleton Y where
+  app := skeletonMapApp φ
+  naturality m n f := by
+    ext k hk x t
+    simp only [TopCat.comp_app, skeleton.map_ι, skeletonMapApp_ι]
+
+@[simp] theorem skeletonMap_app_ι (φ : X ⟶ Y) (n : ℕ) {k : ℕ} (hk : k ≤ n) (x : X _⦋k⦌)
+    (t : toTop.{u}.obj ⦋k⦌) :
+    (skeletonMap φ).app n (skeleton.ι X n hk (x, t)) =
+      skeleton.ι Y n hk (φ.app (op ⦋k⦌) x, t) := skeletonMapApp_ι φ n hk x t
+
+/-- The map of skeleta is the restriction of the map of geometric realizations. -/
+@[reassoc] theorem skeletonMap_app_comp_toRealization (φ : X ⟶ Y) (n : ℕ) :
+    (skeletonMap φ).app n ≫ skeleton.toRealization Y n = skeleton.toRealization X n ≫ map φ := by
+  ext k hk x t
+  simp
+
+end Map
+
 /-- The canonical cocone exhibiting `X.geometricRealization` above `skeleton X`. -/
 @[expose, simps] def skeletonCocone : Cocone (skeleton X) where
   pt := X.geometricRealization
@@ -432,9 +471,7 @@ def skeletonZeroIso : (skeleton X).obj 0 ≅ X _⦋0⦌ where
     (skeletonZeroIso X).inv x = skeleton.ι X 0 le_rfl (x, default) := (rfl)
 
 @[reassoc] theorem skeletonZeroIso_inv_comp_toRealization :
-    (skeletonZeroIso X).inv ≫ skeleton.toRealization X 0 =
-      ConcreteCategory.ofHom (C := TopCat)
-        ((ι X 0).comp ⟨fun x ↦ (x, default), continuous_id.prodMk continuous_const⟩) :=
+    (skeletonZeroIso X).inv ≫ skeleton.toRealization X 0 = zeroToRealization X :=
   TopCat.ext fun x ↦ by simp
 
 end Skeleton

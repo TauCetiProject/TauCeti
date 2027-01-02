@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.Extension.Basic
+import TauCeti.Topology.Category.TopCat.Pushout.Union
 import TauCeti.Topology.Homotopy.Extension.NDRPair
+import TauCeti.Topology.Homotopy.Extension.Pushout
 
 /-!
-# Disjoint unions of cofibrations
+# Unions of cofibrations
 
 The union of two disjoint closed subsets which have the homotopy extension property has it as well
 (`TauCeti.HasHomotopyExtensionProperty.union_of_disjoint`), the disjoint case of Lillig's union
@@ -19,10 +21,17 @@ functions `u` and `v`, which vanish exactly on the two subsets, never vanish tog
 homotopies which extend the given ones can then be slowed down to the constant homotopy according
 to the value of `u / (u + v)`, and glued.
 
+Conversely, let `A ⊆ X` be closed and `j : W → X` a closed embedding such that `j⁻¹(A)` has the
+homotopy extension property in `W`. Then `A ∪ j(W)` is obtained from `A` by attaching `W` along a
+cofibration, so `A` has the homotopy extension property in `X` as soon as `A ∪ j(W)` does
+(`TauCeti.HasHomotopyExtensionProperty.of_union_range`).
+
 ## Main results
 
 * `TauCeti.HasHomotopyExtensionProperty.union_of_disjoint`: the union of two disjoint closed subsets
   with the homotopy extension property has it.
+* `TauCeti.HasHomotopyExtensionProperty.of_union_range`: the first member of a union `A ∪ j(W)` with
+  the homotopy extension property has it, if `j⁻¹(A) ⊆ W` does.
 
 ## References
 
@@ -31,7 +40,7 @@ to the value of `u / (u + v)`, and glued.
 
 public section
 
-open Set unitInterval
+open Set Topology unitInterval
 
 namespace TauCeti
 
@@ -93,5 +102,22 @@ theorem HasHomotopyExtensionProperty.union_of_disjoint
     · have hw : ¬ w x ≤ 1 / 2 := by norm_num [hwB hx]
       simp only [ContinuousMap.coe_mk, hw, ite_false, hvB x hx, mul_one]
       exact hGB t ⟨x, hx⟩
+
+/-- **The first member of a union is a cofibration.** Let `A ⊆ X` be closed and `j : W → X` a closed
+embedding such that `j⁻¹(A) ⊆ W` has the homotopy extension property. If `A ∪ j(W)` has the
+homotopy extension property in `X`, then so does `A`. -/
+theorem HasHomotopyExtensionProperty.of_union_range {W : Type u} [TopologicalSpace W] {j : C(W, X)}
+    (h : HasHomotopyExtensionProperty (A ∪ range j)) (hA : IsClosed A) (hj : IsClosedEmbedding j)
+    (hW : HasHomotopyExtensionProperty (j ⁻¹' A)) : HasHomotopyExtensionProperty A := by
+  have hk := (isPushout_union_range hA hj).hasHomotopyExtensionProperty_range_inr
+    IsEmbedding.subtypeVal (Subtype.range_coe.symm ▸ hW)
+  have := hk.image_of_isEmbedding (IsEmbedding.subtypeVal (p := (· ∈ A ∪ range j)))
+    (Subtype.range_coe.symm ▸ h)
+  convert this using 1
+  ext x
+  constructor
+  · exact fun hx ↦ ⟨⟨x, .inl hx⟩, ⟨⟨x, hx⟩, rfl⟩, rfl⟩
+  · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
+    exact a.property
 
 end TauCeti

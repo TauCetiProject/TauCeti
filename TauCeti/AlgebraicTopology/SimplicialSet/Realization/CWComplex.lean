@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Finite
 public import TauCeti.AlgebraicTopology.RelativeCellComplex.Map
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Boundary
 public import TauCeti.AlgebraicTopology.SimplicialSet.Skeleton
+public import TauCeti.AlgebraicTopology.TopologicalSimplex
 public import TauCeti.Topology.CWComplex.Abstract.Classical
 public import TauCeti.Topology.CWComplex.Classical.CompactSupport
 public import TauCeti.Topology.CWComplex.Classical.Map
@@ -50,7 +51,8 @@ Under this CW structure:
 * every subcomplex `A : X.Subcomplex` realizes to a CW subcomplex
   (`SSet.Subcomplex.toTopCWSubcomplex`), so the image of any simplicial map is a CW subcomplex
   (`SSet.range_toTop_map_eq_toTopCWSubcomplex`) and has the homotopy extension property
-  (`SSet.hasHomotopyExtensionProperty_range_toTop_map`);
+  (`SSet.hasHomotopyExtensionProperty_range_toTop_map`); in particular, so does the boundary of the
+  topological simplex (`SimplexCategory.hasHomotopyExtensionProperty_toTopBoundary`);
 * every compact subset of `|X|` is contained in the realization of a finite simplicial subcomplex
   (`SSet.exists_finite_subcomplex_of_isCompact`), which can be chosen to contain the image of a
   given map from a finite simplicial set (`SSet.exists_finite_subcomplex_of_isCompact_of_hom`).
@@ -591,6 +593,22 @@ theorem hasHomotopyExtensionProperty_range_toTop_map {X Y : SSet.{u}} (i : X ⟶
   let _ := simplicialRealizationCW Y
   rw [range_toTop_map_eq_toTopCWSubcomplex]
   exact (Subcomplex.range i).toTopCWSubcomplex.hasHomotopyExtensionProperty_of_univ
+
+/-- The boundary of the topological simplex has the homotopy extension property. -/
+theorem _root_.SimplexCategory.hasHomotopyExtensionProperty_toTopBoundary (n : ℕ) :
+    TauCeti.HasHomotopyExtensionProperty (SimplexCategory.toTopBoundary.{u} ⦋n⦌) := by
+  let e : _ ≃ₜ SimplexCategory.toTop.{u}.obj ⦋n⦌ :=
+    (SimplexCategory.toTopHomeo.{u} ⦋n⦌).trans Homeomorph.ulift.symm
+  convert (hasHomotopyExtensionProperty_range_toTop_map
+    (∂Δ[n].ι : (∂Δ[n] : SSet.{u}) ⟶ Δ[n])).image e using 1
+  ext t
+  have h := Set.ext_iff.1 (range_toTopHomeo_comp_toTop_map_boundary_ι.{u} n) t.down
+  rw [SimplexCategory.mem_toTopBoundary_iff, ← Set.range_comp]
+  refine h.symm.trans ⟨?_, ?_⟩
+  · rintro ⟨x, hx⟩
+    exact ⟨x, ULift.ext hx⟩
+  · rintro ⟨x, rfl⟩
+    exact ⟨x, rfl⟩
 
 /-- **Compact subsets of geometric realizations lie in finite simplicial subcomplexes.**
 For any compact subset `K ⊆ |X|`, there is a finite subcomplex `A : X.Subcomplex` (`SSet.Finite A`)
