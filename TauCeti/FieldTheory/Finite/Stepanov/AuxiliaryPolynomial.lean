@@ -37,9 +37,9 @@ proves that statement (`Polynomial.sum_pow_mul_eval_X_pow_eq_zero_iff`).
 
 For `e > 1` the bound on `e D + (e - 1) deg f` gives `deg f < q`, so some `a ∈ F` has
 `f(a) ≠ 0`. If every `Aᵢ(X, a)` is zero, then `Aᵢ = (Y - a) A'ᵢ`, the coefficients of the `A'ᵢ`
-again have degree at most `D` in `X`, and `R = (X ^ q - a) R'` for the sum `R'` of the `A'ᵢ`. So
-it is enough to show that `R = 0` forces every `Bᵢ = Aᵢ(X, a)` to be zero, and an induction on
-`∑ᵢ deg_Y Aᵢ` gives the claim.
+again have degree at most `D` in `X`, and `R = (X ^ q - a) R'` for the sum `R'` of the `A'ᵢ`. If
+some `Aᵢ` is nonzero, then `∑ᵢ deg_Y A'ᵢ < ∑ᵢ deg_Y Aᵢ`. So it is enough to show that `R = 0` forces
+every `Bᵢ = Aᵢ(X, a)` to be zero, and an induction on `∑ᵢ deg_Y Aᵢ` gives the claim.
 
 Modulo `(X - a) ^ q = X ^ q - a` (`Polynomial.X_sub_C_pow_natCard`), the polynomial `X ^ q` acts
 as `a` and `f ^ q` as `f(a)`, so `R = 0` gives `P(u) ≡ 0` for `P = ∑ᵢ Bᵢ Tⁱ` (Mathlib's
@@ -127,8 +127,9 @@ private theorem aeval_div_eq_zero_of_dvd {e E : ℕ} {f : F[X]} {a : F}
   rw [mul_div_cancel₀ _ hfK, eval₂_at_apply, hG0, map_zero, eq_comm, ← aeval_def] at h
   exact (mul_eq_zero.1 h).resolve_left (pow_ne_zero _ hfK)
 
-/-- For `P` of degree `< e` whose coefficients have degree at most `D`, the norm
-`∏_{k < e} P(ζᵏ T)` is `Q(Tᵉ)` with `deg Q < e` and coefficients of degree at most `e D`. -/
+/-- For a primitive `e`-th root of unity `ζ` and `P` of degree `< e` whose coefficients have degree
+at most `D`, the norm `∏_{k < e} P(ζᵏ T)` is `Q(Tᵉ)` with `deg Q < e` and coefficients of degree at
+most `e D`. -/
 private theorem exists_prod_comp_eq_expand {e D : ℕ} {ζ : F}
     (hζ : IsPrimitiveRoot ζ e) {P : F[X][X]} (hPdeg : P.natDegree < e)
     (hPcd : ∀ j, (P.coeff j).natDegree ≤ D) :
@@ -152,8 +153,9 @@ private theorem exists_prod_comp_eq_expand {e D : ℕ} {ζ : F}
     rw [comp_C_mul_X_coeff]
     exact natDegree_mul_le.trans (by rw [← C_pow, ← C_pow, natDegree_C, add_zero]; exact hPcd _)
 
-/-- If `f(a) ≠ 0` and `∑ᵢ f ^ (i c) · Aᵢ(X, X ^ q) = 0` under the degree bound of
-`Polynomial.sum_pow_mul_eval_X_pow_eq_zero_iff`, then every `Aᵢ` vanishes at `Y = a`. -/
+/-- If `f(a) ≠ 0` and `∑ᵢ f ^ (i c) · Aᵢ(X, X ^ q) = 0` under the hypotheses of
+`Polynomial.sum_pow_mul_eval_X_pow_eq_zero_iff` on `e`, `f` and the degrees, then every `Aᵢ`
+vanishes at `Y = a`. -/
 private theorem eval_C_eq_zero_of_sum_pow_mul_eval_X_pow_eq_zero {e D : ℕ}
     (he : e ∣ Nat.card F - 1) {f : F[X]} {a : F} (hfa : f.eval a ≠ 0)
     (hf : ∀ (b : F) (h : F[X]) (ℓ : ℕ), 1 < ℓ → ℓ ∣ e → f ≠ C b * h ^ ℓ)
@@ -205,9 +207,9 @@ private theorem eval_C_eq_zero_of_sum_pow_mul_eval_X_pow_eq_zero {e D : ℕ}
   rw [hP0, coeff_zero] at h₀
   exact h₀.symm
 
-/-- The case `f ≠ 0` of `Polynomial.sum_pow_mul_eval_X_pow_eq_zero_iff`, for `a` with `f(a) ≠ 0`.
-Every `Aᵢ` vanishes at `Y = a`, so `Aᵢ = (Y - a) A'ᵢ`, and the `A'ᵢ` satisfy the same hypotheses
-with a smaller sum of degrees in `Y`. -/
+/-- If `f(a) ≠ 0` and `∑ᵢ f ^ (i c) · Aᵢ(X, X ^ q) = 0` under the hypotheses of
+`Polynomial.sum_pow_mul_eval_X_pow_eq_zero_iff` on `e`, `f` and the degrees, then every `Aᵢ` is
+zero. -/
 private theorem forall_eq_zero_of_sum_pow_mul_eval_X_pow_eq_zero {e D : ℕ}
     (he : e ∣ Nat.card F - 1) {f : F[X]} {a : F} (hfa : f.eval a ≠ 0)
     (hf : ∀ (b : F) (h : F[X]) (ℓ : ℕ), 1 < ℓ → ℓ ∣ e → f ≠ C b * h ^ ℓ)
