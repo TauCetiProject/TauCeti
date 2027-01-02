@@ -446,16 +446,16 @@ private theorem exists_holderOnWith_iteratedFDeriv_normalizer {n : ℕ} {α C : 
     exact ContinuousLinearMap.isInvertible_mul_apply h0
   have hHc : ContDiffOn ℝ n H s := (T.contDiff.comp_contDiffOn hb).add contDiffOn_const
   obtain ⟨r, hr, hrs, -, hIc, K₂, hK₂⟩ := hHc.exists_holderOnWith_iteratedFDeriv_clm_inverse
-      (hs.mem_nhds ha) hα (holderOnWith_iteratedFDeriv_add_const _
-        (T.holderOnWith_iteratedFDeriv_comp_left hs hb hbH)) hinv
+      (hs.mem_nhds ha) hα ((T.holderOnWith_iteratedFDeriv_comp_left hs hb
+        hbH).iteratedFDeriv_add_const _) hinv
   -- The numerator `i - b`.
   set N : ℂ → ℂ := fun u ↦ (-ContinuousLinearMap.id ℝ ℂ) (b u) + I
   have hN : ContDiffOn ℝ n N s :=
     ((-ContinuousLinearMap.id ℝ ℂ).contDiff.comp_contDiffOn hb).add contDiffOn_const
   obtain ⟨ρ, hρ, hρr, hC, K, hK⟩ := ContinuousLinearMap.exists_holderOnWith_iteratedFDeriv_comp₂
     (ContinuousLinearMap.apply ℝ ℂ) (ball_mem_nhds a hr) hα (hN.mono hrs) hIc
-    ((holderOnWith_iteratedFDeriv_add_const I
-      ((-ContinuousLinearMap.id ℝ ℂ).holderOnWith_iteratedFDeriv_comp_left hs hb hbH)).mono hrs)
+    ((((-ContinuousLinearMap.id ℝ ℂ).holderOnWith_iteratedFDeriv_comp_left hs hb
+      hbH).iteratedFDeriv_add_const I).mono hrs)
     hK₂
   have heq : (fun u ↦ ContinuousLinearMap.apply ℝ ℂ (N u) (H u).inverse) =
       fun u ↦ (I - b u) / (conj (b u) - I) := by

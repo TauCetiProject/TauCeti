@@ -30,10 +30,10 @@ commutes with spatial derivatives and solves the heat equation `∂ₜu = Δu`, 
 fields then come from estimates on the potential.
 
 * For `2 r + m ≤ k` the datum `D^m Δ^r g` is bounded by `(dim E)^r ‖g‖`
-  (`TauCeti.norm_iteratedFDeriv_iterate_laplacian_le`), and so is its potential, by the maximum
+  (`ContDiff.norm_iteratedFDeriv_iterate_laplacian_le`), and so is its potential, by the maximum
   principle.
 * For `2 r + m = k` the datum is `α`-Hölder
-  (`TauCeti.norm_iteratedFDeriv_iterate_laplacian_sub_le`), so the field is parabolically
+  (`ContDiff.norm_iteratedFDeriv_iterate_laplacian_sub_le`), so the field is parabolically
   `α`-Hölder (`TauCeti.holderWith_slabHeatCauchyPotential`).
 * For `2 r + m = k - 1` the datum has an `α`-Hölder derivative, so the time slices of the field
   are `(1 + α)/2`-Hölder
@@ -92,7 +92,7 @@ private theorem continuous_datum (g : CkHolderSpace k α E F) {r m : ℕ} (h : 2
 
 private theorem norm_datum_le (g : CkHolderSpace k α E F) {r m : ℕ} (h : 2 * r + m ≤ k) (x : E) :
     ‖datum g r m x‖ ≤ Module.finrank ℝ E ^ r * ‖g‖ :=
-  (norm_iteratedFDeriv_iterate_laplacian_le g.contDiff (by omega) x).trans
+  (g.contDiff.norm_iteratedFDeriv_iterate_laplacian_le (by omega) x).trans
     (mul_le_mul_of_nonneg_left (g.norm_iteratedFDeriv_apply_le (by omega) x) (by positivity))
 
 private theorem holderWith_datum (g : CkHolderSpace k α E F) {r m : ℕ} (h : 2 * r + m = k) :
@@ -101,7 +101,7 @@ private theorem holderWith_datum (g : CkHolderSpace k α E F) {r m : ℕ} (h : 2
   rw [← holderOnWith_univ]
   refine HolderOnWith.of_dist_le fun x _ y _ ↦ ?_
   rw [dist_eq_norm]
-  refine (norm_iteratedFDeriv_iterate_laplacian_sub_le g.contDiff g.contDiff (by omega)
+  refine (g.contDiff.norm_iteratedFDeriv_iterate_laplacian_sub_le g.contDiff (by omega)
     x y).trans ?_
   have hH := g.memHolder_iteratedFDeriv.holderWith.dist_le x y
   rw [dist_eq_norm] at hH

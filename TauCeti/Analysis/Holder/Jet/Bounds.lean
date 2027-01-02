@@ -49,7 +49,7 @@ derivative or finite-dimensional parameter assumption. Constant maps have zero H
 every derivative order (`TauCeti.holderWith_iteratedFDeriv_const`), every derivative field of a
 continuous linear map within a bounded set is Hölder
 (`ContinuousLinearMap.exists_holderOnWith_iteratedFDerivWithin`), and adding a constant keeps
-the Hölder constant (`TauCeti.holderOnWith_iteratedFDeriv_add_const`).
+the Hölder constant (`HolderOnWith.iteratedFDeriv_add_const`).
 -/
 
 public section
@@ -342,9 +342,9 @@ theorem _root_.ContDiffOn.exists_ball_bounds_and_holderOnWith_iteratedFDeriv
 omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
 /-- Adding a constant keeps a Hölder bound on a derivative field, since it leaves the distances
 between values of the field unchanged. -/
-theorem holderOnWith_iteratedFDeriv_add_const {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedSpace 𝕜 E] [NormedSpace 𝕜 F] {f : E → F} {s : Set E} {n : ℕ} {C α : ℝ≥0}
-    (y : F) (h : HolderOnWith C α (iteratedFDeriv 𝕜 n f) s) :
+protected theorem _root_.HolderOnWith.iteratedFDeriv_add_const {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F] {f : E → F} {s : Set E}
+    {n : ℕ} {C α : ℝ≥0} (h : HolderOnWith C α (iteratedFDeriv 𝕜 n f) s) (y : F) :
     HolderOnWith C α (iteratedFDeriv 𝕜 n fun x ↦ f x + y) s := by
   simpa only [holderOnWith_iff_dist_le, dist_iteratedFDeriv_add_const] using h
 

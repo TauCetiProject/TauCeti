@@ -21,8 +21,8 @@ derivatives `∂ₜ^r D^m u` of the solution of the heat equation with initial d
 
 ## Main declarations
 
-* `TauCeti.norm_iteratedFDeriv_iterate_laplacian_le`: the pointwise bound.
-* `TauCeti.norm_iteratedFDeriv_iterate_laplacian_sub_le`: the bound on differences.
+* `ContDiff.norm_iteratedFDeriv_iterate_laplacian_le`: the pointwise bound.
+* `ContDiff.norm_iteratedFDeriv_iterate_laplacian_sub_le`: the bound on differences.
 -/
 
 public section
@@ -37,8 +37,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 /-- The differences of the derivatives of the iterated Laplacians of two maps are controlled by
 those of the maps: `‖D^m Δ^[r] f x - D^m Δ^[r] g y‖ ≤ (dim E)^r ‖D^(m + 2r) f x - D^(m + 2r) g y‖`
 for `f` and `g` of class `C^n`, `m + 2r ≤ n`. -/
-theorem norm_iteratedFDeriv_iterate_laplacian_sub_le {f g : E → F} {n : ℕ} (hf : ContDiff ℝ n f)
-    (hg : ContDiff ℝ n g) {r m : ℕ} (h : m + 2 * r ≤ n) (x y : E) :
+theorem _root_.ContDiff.norm_iteratedFDeriv_iterate_laplacian_sub_le {f g : E → F} {n : ℕ}
+    (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g) {r m : ℕ} (h : m + 2 * r ≤ n) (x y : E) :
     ‖iteratedFDeriv ℝ m (Δ^[r] f) x - iteratedFDeriv ℝ m (Δ^[r] g) y‖ ≤
       Module.finrank ℝ E ^ r *
         ‖iteratedFDeriv ℝ (m + 2 * r) f x - iteratedFDeriv ℝ (m + 2 * r) g y‖ := by
@@ -57,12 +57,12 @@ theorem norm_iteratedFDeriv_iterate_laplacian_sub_le {f g : E → F} {n : ℕ} (
 
 /-- The derivatives of an iterated Laplacian are pointwise controlled by those of the map:
 `‖D^m Δ^[r] f x‖ ≤ (dim E)^r ‖D^(m + 2r) f x‖` for `f` of class `C^n`, `m + 2r ≤ n`. -/
-theorem norm_iteratedFDeriv_iterate_laplacian_le {f : E → F} {n : ℕ} (hf : ContDiff ℝ n f)
-    {r m : ℕ} (h : m + 2 * r ≤ n) (x : E) :
+theorem _root_.ContDiff.norm_iteratedFDeriv_iterate_laplacian_le {f : E → F} {n : ℕ}
+    (hf : ContDiff ℝ n f) {r m : ℕ} (h : m + 2 * r ≤ n) (x : E) :
     ‖iteratedFDeriv ℝ m (Δ^[r] f) x‖ ≤
       Module.finrank ℝ E ^ r * ‖iteratedFDeriv ℝ (m + 2 * r) f x‖ := by
   have hΔ : Δ^[r] (0 : E → F) = 0 := Function.iterate_fixed laplacian_const r
   simpa only [hΔ, iteratedFDeriv_zero, Pi.zero_apply, sub_zero] using
-    norm_iteratedFDeriv_iterate_laplacian_sub_le (g := 0) hf contDiff_const h x x
+    hf.norm_iteratedFDeriv_iterate_laplacian_sub_le (g := 0) contDiff_const h x x
 
 end TauCeti
