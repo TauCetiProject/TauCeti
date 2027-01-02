@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.PathConnected
-public import Mathlib.Order.PartialSups
 import Mathlib.Order.Atoms.Finite
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Topology.UnitInterval.PathConnected
@@ -37,6 +36,9 @@ Two sets whose interiors cover a path-connected space and whose intersection is 
 themselves path connected. This is the path-connectedness input to the two-set van Kampen theorem,
 without any local path-connectedness assumption.
 
+Finitely many points of a path-connected set lie on one path in it, and so in a compact
+path-connected subset.
+
 A function which, near each point of a path, agrees with its value at that point takes the same
 value at the two ends of the path. In particular, so does a function which takes equal values at
 points joined inside some neighbourhood of each point.
@@ -50,6 +52,8 @@ points joined inside some neighbourhood of each point.
   space and whose intersection is path connected are both path connected.
 * `IsPathConnected.pathComponentIn_eq_of_not_isPathConnected`: if a set that is not path connected
   is covered by two path-connected subsets, each of them is one of its path components.
+* `IsPathConnected.exists_isCompact_isPathConnected_between`: a finite subset of a path-connected
+  set `t` lies in a compact path-connected subset of `t`.
 * `PathConnectedSpace.pathComponent_eq_univ`: in a path-connected space, every path component
   is `Set.univ`.
 * `TauCeti.mem_of_joined_of_forall_pathComponentIn_subset`: a path in `S ⊆ T` starting in a union
@@ -135,6 +139,17 @@ theorem _root_.IsPathConnected.pathComponentIn_eq_of_not_isPathConnected {A B : 
   exact hA ⟨x, hBA hx, fun {z} hz ↦
     (hABC hz).elim (fun hzB ↦ hB.joinedIn _ hx _ hzB |>.mono hBA)
       (fun hzC ↦ (hq : JoinedIn A _ q).trans ((hC.joinedIn _ hqC _ hzC).mono hCA))⟩
+
+/-- A finite subset of a path-connected set `t` lies in a compact path-connected subset of `t`. -/
+theorem _root_.IsPathConnected.exists_isCompact_isPathConnected_between {s t : Set X}
+    (ht : IsPathConnected t) (hs : s.Finite) (hst : s ⊆ t) :
+    ∃ k, IsCompact k ∧ IsPathConnected k ∧ s ⊆ k ∧ k ⊆ t := by
+  obtain ⟨a, ha⟩ := ht.nonempty
+  obtain ⟨n, f, -, rfl⟩ := hs.fin_param
+  obtain ⟨γ, hγ, hf⟩ := ht.exists_path_through_family (Fin.cons a f)
+    (Fin.cases ha fun i ↦ hst (mem_range_self i))
+  exact ⟨range γ, isCompact_range γ.continuous, isPathConnected_range γ.continuous,
+    range_subset_iff.2 fun i ↦ hf i.succ, hγ⟩
 
 /-- In a path-connected space, the path component of any point is the whole space. -/
 @[simp]

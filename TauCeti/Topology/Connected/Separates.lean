@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.LocallyPathConnected
 import TauCeti.Topology.Connected.Complement
+import TauCeti.Topology.Maps.IsInducing
 
 /-!
 # Sets that separate two points
@@ -95,15 +96,11 @@ theorem separates_iff_exists_isClopen : s.Separates p q ↔
       ⟨key huv hu, isClosed_compl_iff.1 <| huv' ▸ key (union_comm u v ▸ huv) hv.symm⟩, hp,
       fun h ↦ hu.notMem_of_mem_right hq (subset_closure h)⟩
   · rintro ⟨hp, hq, a, ha, hpa, hqa⟩
-    have key {b : Set ↥sᶜ} (hb : IsClosed b) :
-        Disjoint (closure ((↑) '' b : Set X)) ((↑) '' bᶜ) := by
-      rw [disjoint_right]
-      rintro _ ⟨x, hx, rfl⟩ h
-      exact hx (hb.closure_subset (closure_subtype.2 h))
     refine ⟨(↑) '' a, (↑) '' aᶜ, mem_image_of_mem _ hpa, mem_image_of_mem _ (mem_compl hqa), ?_,
-      key ha.isClosed, ?_⟩
+      IsInducing.subtypeVal.disjoint_closure_image_image_compl ha.isClosed, ?_⟩
     · rw [image_union_image_compl_eq_range, Subtype.range_coe]
-    · simpa only [compl_compl] using (key ha.compl.isClosed).symm
+    · simpa only [compl_compl] using
+        (IsInducing.subtypeVal.disjoint_closure_image_image_compl ha.compl.isClosed).symm
 
 namespace Separates
 
