@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Topology.Covering.Quotient
 public import TauCeti.Analysis.Normed.Module.Ball.Action
+import TauCeti.GroupTheory.GroupAction.Orbit.IntUnits
 
 /-!
 # The integer-unit action on real spheres
@@ -88,14 +89,7 @@ theorem neg_one_smul (x : sphere (0 : E) r) : (-1 : ℤˣ) • x = -x := by
 /-- The orbit of a point of a sphere under the integer units is the point and its antipode. -/
 theorem mem_orbit_intUnits_iff {r : ℝ} {x y : sphere (0 : E) r} :
     x ∈ MulAction.orbit ℤˣ y ↔ x = y ∨ x = -y := by
-  constructor
-  · rintro ⟨u, rfl⟩
-    obtain rfl | rfl := Int.units_eq_one_or u
-    · exact Or.inl (one_smul ℤˣ y)
-    · exact Or.inr (neg_one_smul y)
-  · rintro (rfl | rfl)
-    · exact MulAction.mem_orbit_self x
-    · exact ⟨-1, neg_one_smul y⟩
+  rw [MulAction.mem_orbit_intUnits_iff, neg_one_smul]
 
 /-- The integer-unit action on a sphere is continuous in the sphere variable. -/
 instance instContinuousConstSMulIntUnitsSphere {r : ℝ} :

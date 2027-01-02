@@ -214,6 +214,12 @@ theorem mem_linearProjectionDomain_iff (G : V →ₗ[K] W) {y : Projectivization
     y ∈ linearProjectionDomain G ↔ G y.rep ≠ 0 := by
   simpa only [mk_rep] using mk_mem_linearProjectionDomain_iff G y.rep_ne_zero
 
+/-- The maps `-G` and `G` vanish at the same points. -/
+@[simp]
+theorem linearProjectionDomain_neg (G : V →ₗ[K] W) :
+    linearProjectionDomain (-G) = linearProjectionDomain G := by
+  rw [linearProjectionDomain, LinearMap.ker_neg, linearProjectionDomain]
+
 /-- The map `[v] ↦ [G v]` of projective spaces induced by a linear map `G`, on the set
 `Projectivization.linearProjectionDomain G` of points where `G` does not vanish; it sends the
 projectivized kernel of `G` to an arbitrary point. For surjective `G` it is the projection from
