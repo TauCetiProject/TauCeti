@@ -64,6 +64,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `floerBrokenTrajectorySpaceComp`: the composition maps.
 * `floerBrokenTrajectorySpaceOrbitComp`: the composition maps for all triples of contractible
   one-periodic orbits, as required of the spaces of a twisting chain system.
+* `Tames.autonomousBrokenTrajectorySpaceComp`: these composition maps for an autonomous Hamiltonian
+  and a fixed almost complex structure.
 * `floerModuliSpaceRecord`: the map from `FloerModuliSpace ω H J x₀ x₁` to its compactification.
 
 ## Main results
@@ -111,6 +113,14 @@ abbrev IsBrokenFloerTrajectory (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ)
 noncomputable abbrev floerLevels {ι : Type*} (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ) (c : ι → ℝ)
     (x₀ x₁ : ℝ → M) : Set ι :=
   c ⁻¹' Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x₀)
+
+/-- For an autonomous Hamiltonian `H` and a weakly exact form, the levels between the actions of two
+constant loops are those between the values of `-H`. -/
+theorem floerLevels_eq_of_const_eq {ι : Type*} {ω : SmoothTwoForm I M} {H : M → ℝ} {c : ι → ℝ}
+    (hωe : IsWeaklyExact ω.val) {p q : M} {x₀ x₁ : ℝ → M} (hp : (fun _ ↦ p) = x₀)
+    (hq : (fun _ ↦ q) = x₁) :
+    floerLevels ω (fun _ ↦ H) c x₀ x₁ = c ⁻¹' Ioo ((-H) q) ((-H) p) :=
+  congrArg (c ⁻¹' ·) (hωe.Ioo_contractibleLoopAction_eq_of_const_eq hp hq)
 
 /-- **The records of unbroken trajectories** from `x₀` to `x₁ ≠ x₀`: the families `w` of maps,
 indexed by the levels of `c` between the actions of `x₁` and `x₀`, for which there is one Floer
@@ -244,6 +254,8 @@ theorem floerBrokenTrajectorySpaceComp_assoc {q' : ℝ → M}
 end Comp
 
 /-! ### The ends of broken trajectories -/
+
+section Ends
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
   (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
@@ -632,5 +644,33 @@ theorem exists_finite_separating_contractibleLoopAction
       (contractibleLoopAction ω.val H)).exists_finite_disjoint_inter_Ioo_nonempty
   exact ⟨C, hC, fun x hx ↦ disjoint_right.1 hdisj (mem_image_of_mem _ hx),
     fun x hx y hy ↦ hsep _ (mem_image_of_mem _ hx) _ (mem_image_of_mem _ hy)⟩
+
+end Ends
+
+/-! ### The composition maps of an autonomous Hamiltonian -/
+
+section Autonomous
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
+
+/-- **The composition maps for an autonomous Hamiltonian** `H` and a fixed almost complex structure
+`J₀` tamed by `ω`: `TauCeti.SmoothTwoForm.floerBrokenTrajectorySpaceOrbitComp` for the constant
+families, whose hypotheses on the families reduce to those on `H` and `J₀`. -/
+noncomputable abbrev Tames.autonomousBrokenTrajectorySpaceComp {H : M → ℝ}
+    {J₀ : SmoothAlmostComplexStructure I M} (hJ : ω.Tames J₀)
+    (hωe : IsWeaklyExact ω.val) (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H)
+    (hc : ∀ x ∈ contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
+      ∀ i, c i ≠ contractibleLoopAction ω.val (fun _ ↦ H) x)
+    (x y z : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1) :
+    C(floerBrokenTrajectorySpace ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) c x y ×
+        floerBrokenTrajectorySpace ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) c y z,
+      floerBrokenTrajectorySpace ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) c x z) :=
+  floerBrokenTrajectorySpaceOrbitComp (H := fun _ ↦ H) (J := fun _ ↦ J₀.almostComplexStructureAt)
+    hJ.isNondegenerate hωe (hH.comp contMDiff_snd)
+    (fun _ ↦ rfl) (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_const J₀ α) (fun _ ↦ rfl)
+    (fun _ ↦ (hJ.isNondegenerate.tames_iff).1 hJ)
+    (fun _ ↦ ⟨J₀, J₀.almostComplexStructureAt_apply⟩) hc x y z
+
+end Autonomous
 
 end TauCeti.SmoothTwoForm

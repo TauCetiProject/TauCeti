@@ -20,6 +20,9 @@ is a Haar measure and `U₀` is a compact open subgroup, the `ℝ`-valued Haar m
 `U₀` is `K ↦ m(K) / m(U₀)` (`TauCeti.HaarMeasureWithValues.normalized_real_apply`). So the volumes
 of compact open sets defined over an arbitrary coefficient ring agree over `ℝ` with the ones given
 by Mathlib's Haar measure, for instance `MeasureTheory.Measure.haar`.
+
+Compact open sets with the same volume for `m` have the same volume for every Haar measure with
+values in any additive commutative monoid (`TauCeti.HaarMeasureWithValues.apply_eq_of_measure_eq`).
 -/
 
 public section
@@ -55,5 +58,23 @@ theorem normalized_real_apply {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ :
     normalized ℝ U₀ hU₀ h K = m.real K / m.real (U₀ : Set G) := by
   rw [eq_div_iff (U₀.measureReal_ne_zero hU₀ m)]
   simpa using ((ofMeasure m).apply_eq_normalized_mul hU₀ h K).symm
+
+/-- If two compact open sets have the same volume for a Haar measure `m` on `G`, then they have the
+same volume for every Haar measure with values in an additive commutative monoid. -/
+theorem apply_eq_of_measure_eq {A : Type*} [AddCommMonoid A] (m : Measure G) [m.IsHaarMeasure]
+    (μ : HaarMeasureWithValues A G) {K L : CompactOpens G} (h : m K = m L) : μ K = μ L := by
+  rcases (K : Set G).eq_empty_or_nonempty with hK | hK
+  · have hL : (L : Set G) = ∅ := (L.isOpen.measure_eq_zero_iff m).1 (by rw [← h, hK, measure_empty])
+    rw [CompactOpens.ext (hK.trans hL.symm)]
+  -- both sets are unions of left cosets of one compact open subgroup `W`, equally many
+  obtain ⟨W₁, hW₁c, hW₁⟩ := CompactOpens.exists_isCompact_openSubgroup_forall_mul_mem hK
+  obtain ⟨W, hW, hLW⟩ := L.exists_openSubgroup_le_forall_mul_mem W₁
+  have hKW : ∀ k ∈ K, ∀ w ∈ W, k * w ∈ K := fun k hk w hw ↦ hW₁ k hk w (hW hw)
+  have hWc := hW₁c.of_isClosed_subset W.isClosed hW
+  have hcard : ofMeasure m K = ofMeasure m L := by simp [Measure.real, h]
+  rw [apply_eq_ncard_smul _ K W hWc hKW, apply_eq_ncard_smul _ L W hWc hLW, ofMeasure_apply,
+    OpenSubgroup.coe_toCompactOpens, nsmul_eq_mul, nsmul_eq_mul,
+    mul_left_inj' (W.measureReal_ne_zero hWc m), Nat.cast_inj] at hcard
+  rw [apply_eq_ncard_smul _ K W hWc hKW, apply_eq_ncard_smul _ L W hWc hLW, hcard]
 
 end TauCeti.HaarMeasureWithValues

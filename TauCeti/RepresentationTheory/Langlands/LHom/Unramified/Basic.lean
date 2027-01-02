@@ -22,6 +22,8 @@ cocycle `a` that it is unramified on a subgroup of `W`.
   unramified on `I` exactly when `a` is trivial on `I`.
 * `TauCeti.Langlands.LHom.le_ker_comp_cocycle`, `TauCeti.Langlands.LHom.le_ker_smul_cocycle_iff`:
   composites and conjugates.
+* `TauCeti.Langlands.LHom.pointHom_comap_mk`: the pull-back of an L-homomorphism that descends to a
+  quotient of `W`, in terms of the induced homomorphism.
 
 ## References
 
@@ -64,5 +66,16 @@ theorem le_ker_smul_cocycle_iff [SeparatelyContinuousMul (LGroup τ E)] (φ : LH
   refine .trans ?_ (LGroup.isUnramifiedOn_conj_iff hI g)
   simp only [LGroup.isUnramifiedOn_iff, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
     pointHom_smul_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+
+/-- **Pull-back and descent.** Let `W` act through a surjection `η : W → W'` and let `φ` be
+unramified on its kernel, so that it induces a homomorphism of the L-groups over `W'`. Then the
+pull-back of `φ` along `κ : W'' → W` maps `(g, w)` to `(g', w)`, where `g'` is the component in the
+affine group of the image of `(g, η (κ w))` under the induced homomorphism. -/
+theorem pointHom_comap_mk {W' W'' : Type*} [Group W'] [Group W''] [TopologicalSpace W'']
+    {η : W →* W'} {σ : W' →* Aut A} {τ : W' →* Aut B} {φ : LHom (σ.comp η) (τ.comp η)}
+    (h : LGroup.IsUnramifiedOn (φ.pointHom : LGroup (σ.comp η) E →* LGroup (τ.comp η) E) η.ker)
+    (hη : Function.Surjective η) (κ : W'' →ₜ* W) (g : WithConv (A →ₐ[E] E)) (w : W'') :
+    (φ.comap κ).pointHom ⟨g, w⟩ = ⟨(h.descend hη ⟨g, η (κ w)⟩).left, w⟩ := by
+  ext : 1 <;> simp
 
 end TauCeti.Langlands.LHom

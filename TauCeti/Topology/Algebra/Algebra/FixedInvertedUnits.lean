@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Algebra.Algebra.FixedInvertedUnits
 public import TauCeti.Topology.Algebra.Group.Connected
+import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.Algebra.Spectrum
@@ -30,6 +31,10 @@ Then `u_z v_z⁻¹` lies in the group whenever `u_z` and `v_z` are invertible
 and `u²` at `z = 1`, and only finitely many `z` are excluded, since `u` has finite spectrum, so that
 the remaining ones form a connected subset of `ℂ`. No decomposition of `A` is used.
 
+If `Ψ` is empty and every element of `A` is algebraic over `ℂ`, for instance if `A` is
+finite-dimensional, the elements `u_z` themselves join `1` to `u` in the group, which is therefore
+connected. In particular, the centralizer of a set of units of such an algebra is connected.
+
 ## Main definitions
 
 * `Subgroup.IsFixedInvertedUnitsUpToComponent`: a group of units of a complex algebra is a group of
@@ -43,6 +48,10 @@ the remaining ones form a connected subset of `ℂ`. No decomposition of `A` is 
   the group that is algebraic over `ℂ` lies in the identity component.
 * `Subgroup.IsFixedInvertedUnitsUpToComponent.sq_mem_ambientConnectedComponentOfOne`: the same for
   groups of fixed and inverted units up to components.
+* `TauCeti.connectedSpace_fixedInvertedUnits_empty`: if every element of `A` is algebraic over `ℂ`,
+  for instance if `A` is finite-dimensional, the group `fixedInvertedUnits Φ ∅` is connected.
+* `Subgroup.connectedSpace_centralizer_units`: if every element of `A` is algebraic over `ℂ`, the
+  centralizer of a set of units is connected.
 -/
 
 public section
@@ -89,6 +98,45 @@ theorem sq_mem_ambientConnectedComponentOfOne_fixedInvertedUnits [ContinuousAdd 
     (x₀ := ⟨0, h0⟩) (by ext; simp) ⟨1, h1⟩ using 1
   ext
   simp [sq]
+
+omit [ContinuousMul A] in
+/-- In a complex topological algebra all of whose elements are algebraic over `ℂ`, for instance a
+finite-dimensional one, the group of units fixed by a set of algebra endomorphisms is connected.
+Continuity of the multiplication is not needed. -/
+instance connectedSpace_fixedInvertedUnits_empty [ContinuousAdd A] [ContinuousSMul ℂ A]
+    [Algebra.IsIntegral ℂ A] :
+    ConnectedSpace (fixedInvertedUnits Φ (∅ : Set (A →ₐ[ℂ] Aᵐᵒᵖ))) where
+  toNonempty := ⟨1⟩
+  isPreconnected_univ := isPreconnected_of_forall 1 fun ⟨u, hu⟩ _ ↦ by
+    have hb : IsIntegral ℂ ((u : A) - 1) := Algebra.IsIntegral.isIntegral _
+    -- Join `1` to `u` by the units among the elements `1 + z (u - 1)`.
+    let S : Set ℂ := {z | IsUnit (1 + z • ((u : A) - 1))}
+    have hS : Sᶜ.Countable :=
+      spectrum.countable_setOf_not_isUnit_one_add_smul hb.finite_spectrum.countable
+    have : PreconnectedSpace S := isPreconnected_iff_preconnectedSpace.mp <| by
+      simpa using (hS.isConnected_compl_of_one_lt_rank
+        (by simp [Complex.rank_real_complex])).isPreconnected
+    let p (z : S) : fixedInvertedUnits Φ (∅ : Set (A →ₐ[ℂ] Aᵐᵒᵖ)) := ⟨z.property.unit,
+      mem_fixedInvertedUnits.mpr
+        ⟨fun φ hφ ↦ by simp [(mem_fixedInvertedUnits.mp hu).1 φ hφ], by simp⟩⟩
+    exact ⟨Set.range p, Set.subset_univ _, ⟨⟨0, by simp [S]⟩, by ext; simp [p]⟩,
+      ⟨⟨1, by simp [S]⟩, by ext; simp [p]⟩,
+      isPreconnected_range (hb.continuous_unit_one_add_smul.subtype_mk _)⟩
+
+omit [ContinuousMul A] in
+/-- In a complex topological algebra all of whose elements are algebraic over `ℂ`, the centralizer
+of a set of units in the group of units is connected. For matrix algebras this says that
+centralizers in `GL n ℂ` are connected. -/
+instance _root_.Subgroup.connectedSpace_centralizer_units [ContinuousAdd A] [ContinuousSMul ℂ A]
+    [Algebra.IsIntegral ℂ A] {T : Set Aˣ} :
+    ConnectedSpace (Subgroup.centralizer T) := by
+  have h : Subgroup.centralizer T = fixedInvertedUnits
+      ((fun t ↦ MulSemiringAction.toAlgHom ℂ A (ConjAct.toConjAct t)) '' T) ∅ := by
+    ext u
+    simp [Subgroup.mem_centralizer_iff, ConjAct.units_smul_def, Units.ext_iff,
+      Units.mul_inv_eq_iff_eq_mul]
+  rw [h]
+  infer_instance
 
 /-- A group `G` of units of a complex algebra is a **group of fixed and inverted units up to
 components** if it lies between the group of units fixed by some endomorphisms and inverted by some
