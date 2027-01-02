@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
 import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Topology.UniformSpace.Pi
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
@@ -43,6 +44,8 @@ the coordinatewise distance (`PiLp.exists_finset_forall_abs_sub_le`). In the oth
 the `L²` distance is at most the square root of the number of coordinates times the sup distance.
 These estimates give inclusions between balls in the two metrics. The corresponding
 Cauchy–Schwarz estimate bounds the sum of coordinate norms by `√(card ι)` times the `L²` norm;
+splitting off a coordinate of largest norm first refines it to
+`‖x‖₁ ≤ ‖x‖∞ + √((card ι - 1) (‖x‖₂² - ‖x‖∞²))` (`PiLp.norm_toLp_one_le_norm_add_sqrt`);
 conversely, for `p ≥ 1` the `Lᵖ` norm is at most the sum of coordinate norms
 (`PiLp.norm_le_sum_norm`), which is in turn at most `card ι` times the `Lᵖ` norm
 (`PiLp.sum_norm_le_card_mul_norm`). By Hölder's inequality, the sum of coordinate norms over a
@@ -407,6 +410,30 @@ theorem sum_norm_le_sqrt_card_mul_norm (x : PiLp 2 E) :
     ∑ i, ‖x i‖ ≤ Real.sqrt (Fintype.card ι) * ‖x‖ := by
   simpa only [PiLp.norm_eq_of_L2, Finset.card_univ, abs_of_nonneg (norm_nonneg _)] using
     Finset.univ.sum_abs_le_sqrt_card_mul_sqrt_sum_sq (fun i ↦ ‖x i‖)
+
+/-- **Splitting off a largest coordinate.** The `L¹` norm of a finite family is at most its sup
+norm plus `√(card ι - 1)` times `√(‖x‖₂² - ‖x‖∞²)`, the `L²` norm of the other coordinates: apply
+the Cauchy–Schwarz inequality to the `card ι - 1` coordinates other than one of largest norm. -/
+theorem norm_toLp_one_le_norm_add_sqrt (x : ∀ i, E i) :
+    ‖WithLp.toLp 1 x‖ ≤
+      ‖x‖ + √((Fintype.card ι - 1) * (‖WithLp.toLp 2 x‖ ^ 2 - ‖x‖ ^ 2)) := by
+  classical
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp [Subsingleton.elim x 0]
+  obtain ⟨k, hk⟩ := Pi.exists_norm_apply_eq_norm x
+  have hone : ‖WithLp.toLp 1 x‖ = ‖x k‖ + ∑ i ∈ Finset.univ.erase k, ‖x i‖ := by
+    simp only [PiLp.norm_eq_of_L1]
+    exact (Finset.add_sum_erase _ (fun i ↦ ‖x i‖) (Finset.mem_univ k)).symm
+  have htwo : ‖WithLp.toLp 2 x‖ ^ 2 - ‖x‖ ^ 2 = ∑ i ∈ Finset.univ.erase k, ‖x i‖ ^ 2 := by
+    rw [PiLp.norm_sq_eq_of_L2, ← hk, sub_eq_iff_eq_add']
+    exact (Finset.add_sum_erase _ (fun i ↦ ‖x i‖ ^ 2) (Finset.mem_univ k)).symm
+  have hcs := (Finset.univ.erase k).sum_abs_le_sqrt_card_mul_sqrt_sum_sq fun i ↦ ‖x i‖
+  simp only [abs_norm] at hcs
+  rw [Finset.card_erase_of_mem (Finset.mem_univ k), Finset.card_univ,
+    Nat.cast_sub Fintype.card_pos, Nat.cast_one, ← htwo,
+    ← Real.sqrt_mul (sub_nonneg.2 (Nat.one_le_cast.2 Fintype.card_pos))] at hcs
+  rw [hone, hk]
+  linarith
 
 /-- **Comparing norms through sums of coordinate norms.** If the coordinate norms of `f x` add up
 to at most `C` times those of `g x`, for every `x`, then for `p ≥ 1` the `Lᵖ` norm of `f x` is at

@@ -20,6 +20,7 @@ import TauCeti.Analysis.Convex.Caratheodory
 import TauCeti.Analysis.InnerProductSpace.Contraction.Basic
 import TauCeti.Analysis.InnerProductSpace.Frame.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
 # Maximal-volume ellipsoids
@@ -229,16 +230,8 @@ theorem norm_eq_one [Nontrivial E] (hT : T.IsMaxVolumeEllipsoid) : ‖(T : E →
 finite-dimensional space touches the unit sphere of `F`: some unit vector `u` has `‖T u‖ = 1`. -/
 theorem exists_norm_eq_one_and_norm_apply_eq_one [Nontrivial E] (hT : T.IsMaxVolumeEllipsoid) :
     ∃ u : E, ‖u‖ = 1 ∧ ‖T u‖ = 1 := by
-  have : ProperSpace E := FiniteDimensional.proper_rclike 𝕜 E
-  obtain ⟨u, hu, hmax⟩ := (isCompact_sphere (0 : E) 1).exists_isMaxOn
-    (Set.nonempty_coe_sort.1 (NormedSpace.sphere_nonempty_rclike 𝕜 zero_le_one))
-    T.continuous.norm.continuousOn
-  rw [mem_sphere_zero_iff_norm] at hu
-  refine ⟨u, hu, le_antisymm ?_ ?_⟩
-  · simpa [hu] using (T : E →L[𝕜] F).le_of_opNorm_le hT.norm_le_one u
-  · rw [← hT.norm_eq_one]
-    refine ContinuousLinearMap.opNorm_le_of_unit_norm (norm_nonneg _) fun x hx ↦ ?_
-    exact hmax (mem_sphere_zero_iff_norm.2 hx)
+  obtain ⟨u, hu, h⟩ := (T : E →L[𝕜] F).exists_norm_eq_one_and_norm_apply_eq_opNorm
+  exact ⟨u, hu, h.trans hT.norm_eq_one⟩
 
 end ContinuousLinearEquiv.IsMaxVolumeEllipsoid
 
