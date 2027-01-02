@@ -72,6 +72,7 @@ theorem _root_.AlgHom.localWeilToAbsoluteGaloisGroup_apply (g : WeilGroup (v.adi
   (rfl)
 
 /-- The embedding `j` intertwines the image of `g` in `Gal(Kᵃˡᵍ/K)` with `g`. -/
+@[simp]
 theorem _root_.AlgHom.localWeilToAbsoluteGaloisGroup_commutes (g : WeilGroup (v.adicCompletion K))
     (x : AlgebraicClosure K) :
     j (toAlgEquiv (j.localWeilToAbsoluteGaloisGroup g) x) =
@@ -79,6 +80,8 @@ theorem _root_.AlgHom.localWeilToAbsoluteGaloisGroup_commutes (g : WeilGroup (v.
   rw [j.localWeilToAbsoluteGaloisGroup_apply, MulEquiv.apply_symm_apply,
     j.restrictAbsoluteGaloisGroup_commutes, toRingEquiv_apply]
 
+-- This is not a `simp` lemma: `AlgHom.globalWeilToAbsoluteGaloisGroup_localWeilMap` is one, and it
+-- rewrites the left-hand side with `IsDedekindDomain.HeightOneSpectrum.decompositionMap`.
 /-- **The local Weil map lies over restriction along `j`.** For an embedding `j` of algebraic
 closures, the image in `Gal(Kᵃˡᵍ/K)` of the local Weil map of the restriction of `j` to the
 separable closures is the restriction along `j` of automorphisms of `(K_v)ᵃˡᵍ`. -/

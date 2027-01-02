@@ -49,9 +49,8 @@ the sequence does not matter.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.denseRange_globalWeilToAbsolute`,
-  `TauCeti.ClassFieldTheory.denseRange_globalWeilToAbsoluteGaloisGroup`: `W_K` has dense image in
-  the absolute Galois group.
+* `TauCeti.ClassFieldTheory.denseRange_globalWeilToAbsolute`: `W_K` has dense image in the absolute
+  Galois group.
 * `AlgHom.rightHom_globalWeilToRelative`: the maps from `W_K` to `W_{L/K}` and to the absolute
   Galois group are compatible.
 * `AlgHom.isOpenQuotientMap_globalWeilToRelative`, `AlgHom.isProperMap_globalWeilToRelative`:
@@ -200,16 +199,6 @@ theorem absoluteGaloisGroupRestrictEquiv_globalWeilToAbsoluteGaloisGroup (w : Gl
     absoluteGaloisGroupRestrictEquiv K (globalWeilToAbsoluteGaloisGroup K w) =
       globalWeilToAbsolute K w :=
   (absoluteGaloisGroupRestrictEquiv K).apply_symm_apply _
-
-/-- **The global Weil group has dense image in `Gal(Kᵃˡᵍ/K)`.** -/
-theorem denseRange_globalWeilToAbsoluteGaloisGroup :
-    DenseRange (globalWeilToAbsoluteGaloisGroup K) := by
-  have h : ⇑(globalWeilToAbsoluteGaloisGroup K) =
-      (absoluteGaloisGroupRestrictEquiv K).symm ∘ globalWeilToAbsolute K :=
-    funext globalWeilToAbsoluteGaloisGroup_apply
-  rw [h]
-  exact (absoluteGaloisGroupRestrictEquiv K).symm.surjective.denseRange.comp
-    (denseRange_globalWeilToAbsolute K) (absoluteGaloisGroupRestrictEquiv K).symm.continuous
 
 /-! ### The maps to the relative Weil groups -/
 
