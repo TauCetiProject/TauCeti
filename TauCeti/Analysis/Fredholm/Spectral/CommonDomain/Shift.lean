@@ -100,10 +100,8 @@ theorem nondegenerate_domainCrossingForm_neg (hA : Injective ((ι : D →ₗ[ℝ
 /-- The crossing form with derivative `-ι`, which is `x ↦ -‖ι x‖²`, takes no positive values, so
 its positive index of inertia vanishes. -/
 @[simp]
-theorem sigPos_domainCrossingForm_neg : sigPos (ι.domainCrossingForm A (-ι)) = 0 := by
-  by_cases hfin : FiniteDimensional ℝ A.ker
-  · exact (QuadraticForm.forall_nonpos_iff_sigPos_eq_zero _).1 fun x ↦ by simp
-  · exact QuadraticForm.sigPos_eq_zero_of_not_finite _ hfin
+theorem sigPos_domainCrossingForm_neg : sigPos (ι.domainCrossingForm A (-ι)) = 0 :=
+  QuadraticForm.sigPos_eq_zero_of_nonpos fun x ↦ by simp
 
 /-- If `ι` is injective on the kernel of `A`, the crossing form with derivative `-ι` is negative
 definite, so its negative index of inertia is the dimension of the kernel. -/

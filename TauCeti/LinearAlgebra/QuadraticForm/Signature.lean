@@ -91,6 +91,8 @@ as the positive (negative) index.
   of a symmetric matrix add up to its rank.
 * `QuadraticForm.sigPos_eq_finrank_of_posDef`: over a linearly ordered commutative ring, a
   positive-definite form has positive index of inertia the `finrank` of the module.
+* `QuadraticForm.sigPos_eq_zero_of_nonpos`: over a nontrivial linearly ordered commutative ring, a
+  nonpositive form has positive index of inertia `0`.
 * `QuadraticForm.sigNeg_eq_zero_of_nonneg` and `QuadraticForm.sigNeg_eq_zero_of_posDef`: over a
   nontrivial linearly ordered commutative ring whose order is compatible with addition, a
   nonnegative (in particular a positive-definite) form has negative index of inertia `0`.
@@ -208,14 +210,21 @@ theorem sigPos_eq_finrank_of_posDef {Q : _root_.QuadraticForm R M} (hQ : Q.PosDe
   exact Finset.le_max' _ _ <| Finset.mem_filter.2
     ⟨Finset.mem_Iic.2 le_rfl, ⊤, finrank_top R M, hQ.restrict ⊤⟩
 
+/-- Over a nontrivial linearly ordered commutative ring, a nonpositive quadratic form has vanishing
+positive index of inertia. -/
+theorem sigPos_eq_zero_of_nonpos [Nontrivial R] {Q : _root_.QuadraticForm R M}
+    (hQ : ∀ x, Q x ≤ 0) : sigPos Q = 0 := by
+  obtain ⟨V, hV, hpos⟩ := exists_submodule_finrank_eq_sigPos_and_posDef Q
+  have hbot : V = ⊥ := (Submodule.eq_bot_iff V).2 fun x hx ↦ congrArg Subtype.val <|
+    (hpos.le_zero_iff (x := ⟨x, hx⟩)).1 (by simpa only [QuadraticMap.restrict_apply] using hQ x)
+  rw [← hV, hbot, finrank_bot]
+
 /-- Over a nontrivial linearly ordered commutative ring whose order is compatible with addition, a
 nonnegative quadratic form has vanishing negative index of inertia. -/
 theorem sigNeg_eq_zero_of_nonneg [Nontrivial R] [IsOrderedAddMonoid R]
     {Q : _root_.QuadraticForm R M} (hQ : ∀ x, 0 ≤ Q x) : sigNeg Q = 0 := by
-  obtain ⟨V, hV, hneg⟩ := exists_submodule_finrank_eq_sigNeg_and_negDef Q
-  have hbot : V = ⊥ := (Submodule.eq_bot_iff V).2 fun x hx ↦ congrArg Subtype.val
-    (hneg.le_zero_iff.mp (show (-Q).restrict V ⟨x, hx⟩ ≤ 0 by simpa using hQ x))
-  rw [← hV, hbot, finrank_bot]
+  rw [← sigPos_neg]
+  exact sigPos_eq_zero_of_nonpos fun x ↦ by simpa only [neg_apply, neg_nonpos] using hQ x
 
 /-- Over a nontrivial linearly ordered commutative ring whose order is compatible with addition, a
 positive-definite quadratic form has vanishing negative index of inertia. -/
@@ -234,8 +243,9 @@ theorem sigPos_eq_finrank_of_codisjoint_of_posDef [Module.Finite R M]
   · have := Module.subsingleton R M
     rw [Subsingleton.elim A ⊤, finrank_top]
     exact sigPos_eq_finrank_of_posDef fun x hx ↦ (hx (Subsingleton.elim x 0)).elim
-  have hdisj : Disjoint A B := Submodule.disjoint_def.2 fun x hxA hxB ↦
-    congrArg Subtype.val (hA.le_zero_iff.mp (show Q.restrict A ⟨x, hxA⟩ ≤ 0 from hB x hxB))
+  have hdisj : Disjoint A B := Submodule.disjoint_def.2 fun x hxA hxB ↦ congrArg Subtype.val <|
+    (hA.le_zero_iff (x := ⟨x, hxA⟩)).1 <| by
+      simpa only [QuadraticMap.restrict_apply] using hB x hxB
   have hcompl : IsCompl A B := ⟨hdisj, hAB⟩
   have := Module.Finite.of_surjective _ (Submodule.projectionOnto_surjective hcompl)
   obtain ⟨V, hV, hpos⟩ := exists_finrank_eq_sigPos_and_posDef Q
@@ -244,8 +254,9 @@ theorem sigPos_eq_finrank_of_codisjoint_of_posDef [Module.Finite R M]
   -- The projection onto `A` along `B` is injective on a positive-definite submodule.
   refine LinearMap.finrank_le_finrank_of_injective
     (f := A.projectionOnto B hcompl ∘ₗ V.subtype) ?_
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ hpos.le_zero_iff.mp (hB v ?_)
-  exact (Submodule.projectionOnto_apply_eq_zero_iff hcompl).1 hv
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ hpos.le_zero_iff.mp ?_
+  rw [QuadraticMap.restrict_apply]
+  exact hB v ((Submodule.projectionOnto_apply_eq_zero_iff hcompl).1 hv)
 
 /-- **Sylvester's law of inertia for a definite splitting.** If a quadratic form on a finite module
 is negative definite on a submodule `A` and nonnegative on a submodule `B` which together with `A`
@@ -255,8 +266,8 @@ theorem sigNeg_eq_finrank_of_codisjoint_of_negDef [Module.Finite R M] [IsOrdered
     (hA : ((-Q).restrict A).PosDef) (hB : ∀ x ∈ B, 0 ≤ Q x) :
     sigNeg Q = Module.finrank R A := by
   rw [← sigPos_neg]
-  exact sigPos_eq_finrank_of_codisjoint_of_posDef (-Q) hAB hA fun x hx ↦
-    neg_nonpos.mpr (hB x hx)
+  exact sigPos_eq_finrank_of_codisjoint_of_posDef (-Q) hAB hA fun x hx ↦ by
+    simpa only [neg_apply, neg_nonpos] using hB x hx
 
 variable [IsStrictOrderedRing R]
 
@@ -769,9 +780,11 @@ private theorem sigPos_sigNeg_eq_restrict_add_of_orthogonal_le (Q : _root_.Quadr
   by_cases hM : Module.Finite K M
   swap
   · -- The orthogonal of a finite-dimensional `U` has finite codimension, so it is not inside `U`.
+    have hU' : U.orthogonalBilin (polarBilin Q) ≤ U := by
+      simpa only [LinearMap.BilinForm.orthogonal] using hU
     have hUinf : ¬Module.Finite K U := fun _ ↦ hM <|
       have : FiniteDimensional K (U.orthogonalBilin (polarBilin Q)) :=
-        Submodule.finiteDimensional_of_le hU
+        Submodule.finiteDimensional_of_le hU'
       Module.Finite.of_submodule_quotient (U.orthogonalBilin (polarBilin Q))
     simp [sigPos_eq_zero_of_not_finite _ hM, sigNeg_eq_zero_of_not_finite _ hM,
       sigPos_eq_zero_of_not_finite _ hUinf, sigNeg_eq_zero_of_not_finite _ hUinf,
