@@ -178,20 +178,19 @@ theorem FullLevelStructure.pullSection_comp_torsionPoint_injective {R : Type u} 
   · exact congrArg Additive.ofMul key
   · have h2 := pullSection_left_fst x b (e.torsionPoint l).toMul
     rw [h1] at h2
-    have h3 := GroupScheme.pullback_mapGrp_one_left_fst (b ≫ x) (Grp.mk X.toThetaDatum.toOver)
-      (𝟙_ (Over (Spec (.of K))))
-    have h4 := GroupScheme.pullback_mapGrp_one_left_fst x (Grp.mk X.toThetaDatum.toOver)
-      (Over.mk b)
+    let G := X.toThetaDatum.toOver
+    have h3 := Over.pullback_one_left_fst_eq_hom_comp (b ≫ x) (G := G) (𝟙_ (Over (Spec (.of K))))
+    have h4 := Over.pullback_one_left_fst_eq_hom_comp x (G := G) (Over.mk b)
+    rw [Over.tensorUnit_hom, Category.assoc] at h3
+    simp only [Over.mk_hom] at h4
     rw [MonObj.comp_one]
+    simp only [Over.comp_left, Over.toUnit_left, Over.mk_hom]
     -- `x.datum.toOver.left` is the pullback of `X.toThetaDatum.toOver.left` along `x` only up to
-    -- unfolding, so neither the goal nor `h3` is type-correct for `rw`. The steps below use
-    -- definitional equalities: `Over.comp_left` and `Over.toUnit_left` on the goal, which make
-    -- `Category.assoc` apply; `Over.tensorUnit_hom`, which makes `(𝟙_ (Over _)).hom ≫ f` an
-    -- instance of `Category.id_comp`; `Over.mk_hom` in `h4`; and `Grp.mk X.toThetaDatum.toOver`
-    -- having `X.toThetaDatum.toOver` as underlying object, so that `h3` and `h4` are about the
-    -- pullbacks in `h2` and in the goal.
-    refine (Category.assoc _ _ _).trans (h2.symm.trans (h3.trans ?_))
-    refine (Category.id_comp _).trans ((Category.assoc _ _ _).trans h4.symm)
+    -- unfolding, and the unit points agree in the same way, by `AbelianScheme.baseChange_toOver`
+    -- and `AbelianScheme.grpMk_baseChange_toOver`. So `rw` finds neither `Category.assoc` nor the
+    -- left side of `h4` in the goal.
+    exact (Category.assoc _ _ _).trans
+      (h2.symm.trans (h3.trans ((Category.id_comp _).trans h4.symm)))
 
 /-- **Commutators of lifts of translations pull back to fields.** Let `x` be an object over a ring
 `R`, `φ : R → K` a ring homomorphism to a field and `z`, `w` sections of the abelian scheme of

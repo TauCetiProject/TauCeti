@@ -13,7 +13,8 @@ import all TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Projection
 
 Let `G` be a finite locally free commutative group scheme over `S` and `f : T ⟶ S`. The points of
 the base change of `G` along `f` with values in a scheme over `T` are points of `G`, naturally in
-`G` and in the test scheme. This is `TauCeti.GroupScheme.baseChangePointMulEquiv`, stated for
+`G` and in the test scheme. This is the inverse of `CategoryTheory.Adjunction.homMulEquivOfMonObj`
+for the pullback adjunction `Over.mapPullbackAdj f`, stated for
 `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.baseChange`.
 
 ## Main definitions
@@ -25,7 +26,7 @@ the base change of `G` along `f` with values in a scheme over `T` are points of 
 public section
 
 open CategoryTheory MonoidalCategory AlgebraicGeometry
-open scoped CategoryTheory.MonObj
+open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
 universe u
 
@@ -38,8 +39,9 @@ are the points of `G` with values in `Z`, viewed over `S`, by projection to `G`.
 noncomputable def baseChangePointMulEquiv (f : T ⟶ S) (Z : Over T) :
     (Z ⟶ (G.baseChange f).toOver) ≃* ((Over.map f).obj Z ⟶ G.toOver) :=
   -- by definition of the base change, `(G.baseChange f).toOver` is the object underlying
-  -- `(Over.pullback f).mapGrp.obj (Grp.mk G.toOver)`
-  GroupScheme.baseChangePointMulEquiv f (Grp.mk G.toOver) Z
+  -- `(Over.pullback f).mapGrp.obj (Grp.mk G.toOver)`, which is `(Over.pullback f).obj G.toOver`
+  -- with its induced group structure (`Functor.mapGrp_obj_X`, `Functor.mapGrp_obj_grp_mul`)
+  ((Over.mapPullbackAdj f).homMulEquivOfMonObj Z G.toOver).symm
 
 /-- The point of `G` given by a point of the base change is its projection to `G`. -/
 @[simp]
@@ -48,7 +50,9 @@ theorem baseChangePointMulEquiv_apply_left (f : T ⟶ S) {Z : Over T}
     (G.baseChangePointMulEquiv f Z y).left = y.left ≫ G.baseChangeπ f := by
   rw [baseChangeπ_eq_fst]
   -- both sides agree with those for the pullback functor, as in `baseChangePointMulEquiv`
-  exact GroupScheme.baseChangePointMulEquiv_apply_left f (Grp.mk G.toOver) Z y
+  exact (congrArg Over.Hom.left
+    ((Over.mapPullbackAdj f).homMulEquivOfMonObj_symm_apply (P := G.toOver) y)).trans
+    (Over.mapPullbackAdj_homEquiv_symm_left f G.toOver Z y)
 
 /-- The lift of a point of `G` to the base change projects to the point. -/
 @[reassoc (attr := simp)]
@@ -62,10 +66,9 @@ theorem baseChangePointMulEquiv_naturality_right {G H : FiniteFlatCommGroupSchem
     (f : T ⟶ S) {Z : Over T} (y : Z ⟶ (G.baseChange f).toOver) :
     H.baseChangePointMulEquiv f Z (y ≫ ((baseChangeFunctor f).map a).hom.hom.hom) =
       G.baseChangePointMulEquiv f Z y ≫ a.hom.hom.hom := by
-  rw [map_over]
-  -- the base changes are those of the pullback functor, as in `baseChangePointMulEquiv`
-  exact GroupScheme.baseChangePointMulEquiv_naturality_right f (G := Grp.mk G.toOver)
-    (H := Grp.mk H.toOver) Z a.hom.hom.hom y
+  apply Over.OverMorphism.ext
+  simp only [baseChangePointMulEquiv_apply_left, Over.comp_left, Category.assoc,
+    baseChangeFunctor_map_baseChangeπ]
 
 variable {G}
 
@@ -73,8 +76,9 @@ variable {G}
 theorem baseChangePointMulEquiv_naturality_left (f : T ⟶ S) {Z Z' : Over T} (t : Z' ⟶ Z)
     (y : Z ⟶ (G.baseChange f).toOver) :
     G.baseChangePointMulEquiv f Z' (t ≫ y) =
-      (Over.map f).map t ≫ G.baseChangePointMulEquiv f Z y :=
-  -- the base change is that of the pullback functor, as in `baseChangePointMulEquiv`
-  GroupScheme.baseChangePointMulEquiv_naturality_left f (Grp.mk G.toOver) t y
+      (Over.map f).map t ≫ G.baseChangePointMulEquiv f Z y := by
+  apply Over.OverMorphism.ext
+  simp only [baseChangePointMulEquiv_apply_left, Over.comp_left, Over.map_map_left,
+    Category.assoc]
 
 end TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme

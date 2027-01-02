@@ -88,9 +88,13 @@ theorem ComoduleCat.qcohRepresentationOver_obj_action_hom_hom (V : ComoduleCat.{
     (((ComoduleCat.qcohRepresentationOver H s).obj V).action q g).hom.hom =
       (Scheme.Modules.pullbackComp q s).hom.app (tilde (ModuleCat.of R V)) ≫
         Comodule.tildeEnd (H := H) (T := Over.mk (q ≫ s)) V
-            (GroupScheme.baseChangePointMulEquiv s _ (Over.mk q) g) ≫
+            (((Over.mapPullbackAdj s).homEquiv (Over.mk q)
+              ((Spec (.of H)).asOver (Spec (.of R)))).symm g) ≫
           (Scheme.Modules.pullbackComp q s).inv.app (tilde (ModuleCat.of R V)) := by
   -- `qcohRepresentationOver` is this pullback by definition.
+  -- `GroupScheme.hopfSpecOver H s` is the image of `hopfSpec` under `(Over.pullback s).mapGrp`. Its
+  -- underlying object is the pullback of `Spec H` used in the adjunction, by
+  -- `Functor.mapGrp_obj_X` and `hopfSpec_obj_eq_asOver`.
   refine (s.representationPullback_obj_action_hom_hom
     ((ComoduleCat.qcohRepresentation R H).obj V) q g).trans ?_
   exact congr(_ ≫ $(Comodule.qcohRepresentation_action_hom_hom H V (q ≫ s) _) ≫ _)
@@ -103,9 +107,10 @@ theorem ComoduleCat.qcohRepresentationOver_obj_action_inv_hom (V : ComoduleCat.{
     (((ComoduleCat.qcohRepresentationOver H s).obj V).action q g).inv.hom =
       (Scheme.Modules.pullbackComp q s).hom.app (tilde (ModuleCat.of R V)) ≫
         Comodule.tildeEnd (H := H) (T := Over.mk (q ≫ s)) V
-            (GroupScheme.baseChangePointMulEquiv s _ (Over.mk q) g)⁻¹ ≫
+            (((Over.mapPullbackAdj s).homEquiv (Over.mk q)
+              ((Spec (.of H)).asOver (Spec (.of R)))).symm g)⁻¹ ≫
           (Scheme.Modules.pullbackComp q s).inv.app (tilde (ModuleCat.of R V)) := by
-  -- `qcohRepresentationOver` is this pullback by definition.
+  -- The same definitions as in `qcohRepresentationOver_obj_action_hom_hom` are used here.
   refine (s.representationPullback_obj_action_inv_hom
     ((ComoduleCat.qcohRepresentation R H).obj V) q g).trans ?_
   exact congr(_ ≫ $(Comodule.qcohRepresentation_action_inv_hom H V (q ≫ s) _) ≫ _)

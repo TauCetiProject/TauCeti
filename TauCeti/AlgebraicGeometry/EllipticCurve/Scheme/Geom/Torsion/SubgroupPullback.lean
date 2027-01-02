@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.ClosedImmersion
@@ -171,12 +170,11 @@ theorem mul_left_torsionPullbackι :
     (P := Over.mk E'.structureMap) (M := Over.mk E.structureMap) hg.w hE
     (fun h₁ h₂ ↦ hg.hom_ext h₁ h₂) (t := 𝟙 T) (by simp) (torsionPullbackι_comp hg N)
     (u := f) (by simp [torsionι_left_structureMap, pullback.condition]) ?_
-  -- the group law of `E[N] ×_S T` is the base change of that of `E[N]`; the instance on the base
-  -- change is the one of `Functor.mapGrp`, in which `GroupScheme.pullback_mul_left_fst` is stated
+  -- the group law of `E[N] ×_S T` is the base change of that of `E[N]`
   have hp : μ[(Over.pullback f).obj (E.torsion N).X].left ≫ pullback.fst _ _ =
       pullback.map _ _ _ _ (pullback.fst _ _) (pullback.fst _ _) f pullback.condition.symm
         pullback.condition.symm ≫ μ[(E.torsion N).X].left :=
-    GroupScheme.pullback_mul_left_fst (G := (E.torsion N).X) f
+    Over.mul_left_pullback_fst f (E.torsion N).X
   rw [← Category.assoc, hp, Category.assoc, Over.mul_hom_left (E.torsionι N), ← Category.assoc,
     pullback.map_comp]
   simp only [Category.comp_id, Over.pullback_obj_hom]
