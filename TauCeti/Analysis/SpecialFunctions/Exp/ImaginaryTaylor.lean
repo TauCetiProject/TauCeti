@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
@@ -24,7 +25,9 @@ right order of growth for large `|x|`, where the remainder is asymptotic to `x ^
 particular `(exp (t x I) - 1 - t x I) / x ^ 2 → -t ^ 2 / 2` as `x → 0`
 (`TauCeti.tendsto_exp_mul_I_sub_one_sub_div_sq`). The remainder of order zero
 satisfies `‖exp (x * I) - 1‖ ≤ 2 * |x| ^ p` for every exponent `0 ≤ p ≤ 1`
-(`Real.norm_exp_ofReal_mul_I_sub_one_le_rpow`).
+(`Real.norm_exp_ofReal_mul_I_sub_one_le_rpow`), and its real part satisfies
+`1 - cos x ≤ 2 * |x| ^ p` for every exponent `0 ≤ p ≤ 2`
+(`Real.one_sub_cos_le_two_mul_abs_rpow`).
 
 For `|x| ≤ 1`, `exp (x * I)` also factors as `(1 + x * I) * exp (-x ^ 2 / 2)` up to `|x| ^ 3`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_one_add_mul_exp_le`), and that product has norm at most `1`
@@ -83,6 +86,16 @@ theorem _root_.Real.norm_exp_ofReal_mul_I_sub_one_le_rpow (x : ℝ) {p : ℝ} (h
   gcongr
   exact (Real.self_le_rpow_of_le_one h0 (min_le_right _ _) hp1).trans
     (Real.rpow_le_rpow h0 (min_le_left _ _) hp0)
+
+/-- **The Hölder bound for the cosine at `0`.** For every real `x` and every exponent `0 ≤ p ≤ 2`,
+`1 - cos x ≤ 2 * |x| ^ p`. -/
+theorem _root_.Real.one_sub_cos_le_two_mul_abs_rpow (x : ℝ) {p : ℝ} (hp0 : 0 ≤ p) (hp2 : p ≤ 2) :
+    1 - Real.cos x ≤ 2 * |x| ^ p := by
+  rcases le_total |x| 1 with hx | hx
+  · have h2 : x ^ 2 ≤ |x| ^ p := by
+      simpa [Real.rpow_two] using Real.rpow_le_rpow_of_exponent_ge' (abs_nonneg x) hx hp0 hp2
+    linarith [Real.one_sub_sq_div_two_le_cos (x := x), sq_nonneg x]
+  · linarith [Real.neg_one_le_cos x, Real.one_le_rpow hx hp0]
 
 /-- The second-order Taylor remainder of `x ↦ exp (x * I)` is at most `x ^ 2`. -/
 theorem norm_exp_ofReal_mul_I_sub_le_sq (x : ℝ) :
