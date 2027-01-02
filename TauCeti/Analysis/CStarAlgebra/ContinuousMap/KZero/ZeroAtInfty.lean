@@ -101,7 +101,9 @@ space `X`, the operator `K₀` group of the C⋆-algebra `C₀(X, ℂ)` is the r
 `TauCeti.UnitizationKZero.toTopologicalKZero_topologicalKZeroEquiv` for its image in `K⁰(X⁺)`. -/
 def topologicalKZeroEquiv :
     UnitizationKZero ℂ C₀(X, ℂ) ≃+ CompactlySupportedTopologicalKZero ℂ X :=
-  -- The isomorphism `K₀(C₀(X, ℂ)⁺) ≃+ K⁰(X⁺)` restricts to the kernels of the augmentations.
+  -- The isomorphism `K₀(C₀(X, ℂ)⁺) ≃+ K⁰(X⁺)` restricts to the kernels of the augmentations. The
+  -- second kernel is the ideal `reduced ℂ ∞`. Its elements are by definition the elements of its
+  -- additive subgroup, with the same coercion to `K⁰(X⁺)` and the same addition.
   (AddSubgroup.congrOfMapEq (B := (TopologicalKZero.reduced ℂ (∞ : OnePoint X)).toAddSubgroup)
     (unitizationTopologicalKZeroEquiv X) <| AddSubgroup.map_equiv_eq_of_forall_mem_iff _ fun a ↦ by
       rw [Submodule.mem_toAddSubgroup, TopologicalKZero.mem_reduced_iff, mem_iff,
@@ -121,6 +123,8 @@ theorem toTopologicalKZero_topologicalKZeroEquiv (a : UnitizationKZero ℂ C₀(
   rw [topologicalKZeroEquiv, AddEquiv.trans_apply,
     RelativeTopologicalKZero.toTopologicalKZero_addEquivReduced_symm,
     ← unitizationTopologicalKZeroEquiv_apply]
+  -- The ideal `reduced ℂ ∞` and its additive subgroup have the same elements by definition, see
+  -- `topologicalKZeroEquiv`.
   exact AddSubgroup.coe_congrOfMapEq_apply _ _ a
 
 /-- **Naturality for pointed maps.** Let `F : X⁺ → Y⁺` be a continuous map of one-point

@@ -119,26 +119,9 @@ along `f`. -/
 theorem topologicalKZeroEquiv_map (f : C(X, Y)) (a : ProjectionKZero C(Y, ℂ)) :
     topologicalKZeroEquiv X (map (.ofClass (ContinuousMap.compStarAlgHom' ℂ ℂ f)) a) =
       pullback ℂ f (topologicalKZeroEquiv Y a) := by
-  have h {n : ℕ} {p : Matrix (Fin n) (Fin n) C(Y, ℂ)} (hp : IsStarProjection p) :
-      topologicalKZeroEquiv X (map (.ofClass (ContinuousMap.compStarAlgHom' ℂ ℂ f))
-        (GrothendieckAddGroup.of (.mk p hp))) =
-      pullback ℂ f (topologicalKZeroEquiv Y (GrothendieckAddGroup.of (.mk p hp))) := by
-    obtain ⟨B, i, r, hir, hri, -⟩ :=
-      exists_split_kZeroEquiv_symm_toKZero_mk hp.isIdempotentElem
-    have hir' : pullbackMap f i ≫ pullbackMap f r = 𝟙 (B.pullback f) := by
-      rw [← pullbackMap_comp, hir, pullbackMap_id]
-    have hri' : pullbackMap f r ≫ pullbackMap f i = pullbackMap f (trivialMatrixHom p) := by
-      rw [← pullbackMap_comp, hri]
-    have hp' : p.map (NonUnitalStarRingHom.ofClass (ContinuousMap.compStarAlgHom' ℂ ℂ f)) =
-        p.map (·.comp f) := by
-      ext
-      simp
-    rw [map_of_mk, topologicalKZeroEquiv_of_mk_of_split hp hir hri, pullback_of]
-    -- The pullback of a trivial bundle is a trivial bundle by unfolding, see `trivialMatrixHom`.
-    exact topologicalKZeroEquiv_of_mk_of_split _ hir' <| hri'.trans <|
-      (pullbackMap_trivialMatrixHom f p).trans (congrArg trivialMatrixHom hp').symm
   obtain ⟨_, _, p, hp, q, hq, rfl⟩ := exists_eq_sub a
-  simp only [map_sub, h]
+  simp only [map_sub, map_of_mk, topologicalKZeroEquiv_of_mk, pullback_kZeroEquiv_symm_toKZero_mk,
+    NonUnitalStarRingHom.coe_toNonUnitalRingHom]
 
 /-- The order unit `[1]` of `K₀(C(X, ℂ))` goes to the unit of the ring `K⁰(X)`, the class of the
 trivial line bundle. -/

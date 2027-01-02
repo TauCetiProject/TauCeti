@@ -21,9 +21,9 @@ of rank `n` the bundle whose fibre over `x` is the column range of `e(x)`. Under
 corresponds to the class of the projective module `e C(X, 𝕜)ⁿ`, which is the class of `e` in the
 idempotent picture of `K₀` (`TauCeti.IdempotentMonoid.toKZero`).
 
-Hence rank and product in `K⁰(X)` can be read from matrices: the rank at `x` of the class of `e` is
-the rank of `e(x)`, and the product of the classes of `e` and `f` is the class of their Kronecker
-product.
+Hence pullback, rank and product in `K⁰(X)` can be read from matrices: the pullback along `f` of the
+class of `e` is the class of `e ∘ f`, the rank at `x` of the class of `e` is the rank of `e(x)`, and
+the product of the classes of two idempotent matrices is the class of their Kronecker product.
 
 ## Main results
 
@@ -31,6 +31,8 @@ product.
   bundle, with projection given by the idempotent matrix `e`, its class goes to the class of `e`.
 * `TauCeti.TopologicalKZero.exists_split_kZeroEquiv_symm_toKZero_mk`: the class of every idempotent
   matrix comes from a direct summand of a trivial bundle.
+* `TauCeti.TopologicalKZero.pullback_kZeroEquiv_symm_toKZero_mk`: the pullback of the class of an
+  idempotent matrix.
 * `TauCeti.TopologicalKZero.rankHom_kZeroEquiv_symm_toKZero_mk`: the rank of the class of an
   idempotent matrix.
 * `TauCeti.TopologicalKZero.kZeroEquiv_symm_toKZero_mk_mul_kZeroEquiv_symm_toKZero_mk`:
@@ -51,7 +53,7 @@ namespace TauCeti.TopologicalKZero
 
 open FiniteRankAtlas
 
-universe u v
+universe u v w
 
 variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] [CompactSpace X]
   [NormalSpace X]
@@ -77,6 +79,29 @@ theorem exists_split_kZeroEquiv_symm_toKZero_mk {n : ℕ} {e : Matrix (Fin n) (F
   exact ⟨B, i, r, hir, hri, (AddEquiv.symm_apply_eq _).2 (kZeroEquiv_of_split he hir hri).symm⟩
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+
+/-- The pullback along `f : X → Y` of the class in `K⁰(Y)` of an idempotent matrix `e` of continuous
+functions is the class of the matrix of the composites of the entries of `e` with `f`. -/
+theorem pullback_kZeroEquiv_symm_toKZero_mk {Y : Type w} [TopologicalSpace Y] [CompactSpace Y]
+    [NormalSpace Y] (f : C(X, Y)) {e : Matrix ι ι C(Y, 𝕜)} (he : IsIdempotentElem e) :
+    pullback 𝕜 f ((kZeroEquiv 𝕜 Y).symm (IdempotentMonoid.toKZero _ (.mk e he))) =
+      (kZeroEquiv 𝕜 X).symm (IdempotentMonoid.toKZero _
+        (.mk _ (he.matrix_map (NonUnitalStarRingHom.ofClass
+          (ContinuousMap.compStarAlgHom' 𝕜 𝕜 f)).toNonUnitalRingHom))) := by
+  let φ := (NonUnitalStarRingHom.ofClass (ContinuousMap.compStarAlgHom' 𝕜 𝕜 f)).toNonUnitalRingHom
+  let σ := (Fintype.equivFin ι).symm
+  obtain ⟨B, i, r, hir, hri, hB⟩ := exists_split_kZeroEquiv_symm_toKZero_mk
+    (idempotentEquivalent_submatrix he σ).isIdempotentElem_right
+  have hir' : pullbackMap f i ≫ pullbackMap f r = 𝟙 (B.pullback f) := by
+    rw [← pullbackMap_comp, hir, pullbackMap_id]
+  have hri' : pullbackMap f r ≫ pullbackMap f i =
+      trivialMatrixHom ((e.map φ).submatrix σ σ) := by
+    rw [← pullbackMap_comp, hri, pullbackMap_trivialMatrixHom]
+    exact congrArg trivialMatrixHom (by ext; simp [φ])
+  rw [← IdempotentMonoid.mk_submatrix_equiv e he σ, hB, pullback_of, AddEquiv.eq_symm_apply,
+    ← IdempotentMonoid.mk_submatrix_equiv _ (he.matrix_map φ) σ]
+  -- The pullback of a trivial bundle is a trivial bundle by unfolding, see `trivialMatrixHom`.
+  exact kZeroEquiv_of_split _ hir' hri'
 
 /-- The rank at `x` of the class in `K⁰(X)` of an idempotent matrix `e` of continuous functions is
 the rank of the matrix `e(x)`. -/
@@ -104,11 +129,14 @@ theorem kZeroEquiv_symm_toKZero_mk_mul_kZeroEquiv_symm_toKZero_mk {e : Matrix ι
   obtain ⟨D, j, s, hjs, hsj, hD⟩ := exists_split_kZeroEquiv_symm_toKZero_mk
     (idempotentEquivalent_submatrix hf τ).isIdempotentElem_right
   obtain ⟨k, t, hkt, htk⟩ := exists_split_tensor hir hri hjs hsj
+  let ρ := finProdFinEquiv.symm.trans (σ.prodCongr τ)
+  have hρ : reindex finProdFinEquiv finProdFinEquiv (e.submatrix σ σ ⊗ₖ f.submatrix τ τ) =
+      (e ⊗ₖ f).submatrix ρ ρ := by
+    rw [reindex_apply, kroneckerMap_submatrix_submatrix, submatrix_submatrix, Equiv.coe_trans,
+      Equiv.prodCongr_apply]
   rw [← IdempotentMonoid.mk_submatrix_equiv e he σ, ← IdempotentMonoid.mk_submatrix_equiv f hf τ,
     hB, hD, ← of_tensor, AddEquiv.eq_symm_apply,
-    ← IdempotentMonoid.mk_submatrix_equiv _ (he.kronecker hf)
-      (finProdFinEquiv.symm.trans (σ.prodCongr τ))]
-  -- Reindexing the Kronecker product of the reindexed matrices reindexes the Kronecker product.
-  exact kZeroEquiv_of_split _ hkt htk
+    ← IdempotentMonoid.mk_submatrix_equiv _ (he.kronecker hf) ρ]
+  exact kZeroEquiv_of_split _ hkt (htk.trans (congrArg trivialMatrixHom hρ))
 
 end TauCeti.TopologicalKZero
