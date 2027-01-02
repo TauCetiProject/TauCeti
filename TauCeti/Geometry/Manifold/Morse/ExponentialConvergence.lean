@@ -308,13 +308,9 @@ theorem pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz
   set γ := maximalIntegralCurve (-mgradient I f) x
   set e : ℝ → ℝ := fun t ↦ f (γ t) - c
   set g : ℝ → ℝ := fun t ↦ ‖mgradient I f (γ t)‖
-  -- The excess `e` of `f` over `c` has derivative `-g²` and stays nonnegative.
-  have he : ∀ t ∈ Icc a b, HasDerivWithinAt e (-g t ^ 2) (Icc a b) t := fun t ht ↦
-    ((hasDerivAt_comp_maximalIntegralCurve_neg_mgradient hf (hsub ht)).sub_const
-      c).hasDerivWithinAt
-  have he₀ : ∀ t ∈ Icc a b, 0 ≤ e t := fun t ht ↦ sub_nonneg.2 (hc.trans
-    (antitoneOn_comp_maximalIntegralCurve_neg_mgradient hf (hsub ht)
-      (hsub (right_mem_Icc.2 hab)) ht.2))
+  -- The excess `e` of `f` over `c` has derivative `-g²`.
+  have he : ∀ t ∈ Icc a b, HasDerivAt e (-g t ^ 2) t := fun t ht ↦
+    (hasDerivAt_comp_maximalIntegralCurve_neg_mgradient hf (hsub ht)).sub_const c
   -- The length of `γ` is the integral of its speed `g`.
   have hspeed : ∀ t ∈ uIcc a b,
       ‖curveVelocityWithin I γ (maximalIntegralCurveInterval (-mgradient I f) x) t‖ = g t := by
@@ -325,7 +321,10 @@ theorem pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz
   rw [(contMDiffOn_maximalIntegralCurve_neg_mgradient
     hf).pathELength_eq_ofReal_integral_norm_curveVelocityWithin hsub,
     intervalIntegral.integral_congr hspeed]
-  exact ENNReal.ofReal_le_ofReal (integral_le_rpow_sub_rpow_of_lojasiewicz hab hc₀ hθ he he₀ hloj)
+  exact ENNReal.ofReal_le_ofReal (integral_le_rpow_sub_rpow_of_lojasiewicz hab hc₀ hθ
+    (fun t ht ↦ (he t ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (he t (Ioo_subset_Icc_self ht)).hasDerivWithinAt) (sub_nonneg.2 hc)
+    fun t ht _ ↦ hloj t (Ioo_subset_Ico_self ht))
 
 /-- The length bound of `pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz` with
 `c = f p`, in the form used for convergence to an ω-limit point `p`, below which `f` stays along

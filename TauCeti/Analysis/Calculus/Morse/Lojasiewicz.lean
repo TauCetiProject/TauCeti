@@ -95,9 +95,12 @@ theorem integral_norm_gradient_le_of_lojasiewicz (ht : t₀ ≤ t₁)
     (hL : ∀ t ∈ Ico t₀ t₁, c * (f (γ t) - b) ^ θ ≤ ‖∇ f (γ t)‖) :
     ∫ t in t₀..t₁, ‖∇ f (γ t)‖ ≤
       ((f (γ t₀) - b) ^ (1 - θ) - (f (γ t₁) - b) ^ (1 - θ)) / (c * (1 - θ)) :=
-  integral_le_rpow_sub_rpow_of_lojasiewicz ht hc hθ
-    (fun t ht ↦ (hγ.hasDerivWithinAt_comp_neg_gradient ht (hf t ht)).sub_const b)
-    (fun t ht ↦ sub_nonneg.mpr (hb t ht)) hL
+  have he (t : ℝ) (ht : t ∈ Icc t₀ t₁) :=
+    (hγ.hasDerivWithinAt_comp_neg_gradient ht (hf t ht)).sub_const b
+  integral_le_rpow_sub_rpow_of_lojasiewicz ht hc hθ (fun t ht ↦ (he t ht).continuousWithinAt)
+    (fun t ht ↦ ((he t (Ioo_subset_Icc_self ht)).hasDerivAt
+      (Icc_mem_nhds ht.1 ht.2)).hasDerivWithinAt)
+    (sub_nonneg.mpr (hb t₁ (right_mem_Icc.mpr ht))) fun t ht _ ↦ hL t (Ioo_subset_Ico_self ht)
 
 /-- **Displacement of a gradient trajectory on a compact time interval.** Under the hypotheses of
 `IsIntegralCurveOn.integral_norm_gradient_le_of_lojasiewicz`, the trajectory moves by at most
@@ -109,9 +112,15 @@ theorem norm_sub_le_of_lojasiewicz (ht : t₀ ≤ t₁)
     (hL : ∀ t ∈ Ico t₀ t₁, c * (f (γ t) - b) ^ θ ≤ ‖∇ f (γ t)‖) :
     ‖γ t₁ - γ t₀‖ ≤
       ((f (γ t₀) - b) ^ (1 - θ) - (f (γ t₁) - b) ^ (1 - θ)) / (c * (1 - θ)) :=
-  norm_sub_le_rpow_sub_rpow_of_lojasiewicz ht hc hθ
-    (fun t ht ↦ (hγ.hasDerivWithinAt_comp_neg_gradient ht (hf t ht)).sub_const b)
-    (fun t ht ↦ sub_nonneg.mpr (hb t ht)) hL hγ fun _ _ ↦ (norm_neg _).le
+  have he (t : ℝ) (ht : t ∈ Icc t₀ t₁) :=
+    (hγ.hasDerivWithinAt_comp_neg_gradient ht (hf t ht)).sub_const b
+  norm_sub_le_rpow_sub_rpow_of_lojasiewicz ht hc hθ (fun t ht ↦ (he t ht).continuousWithinAt)
+    (fun t ht ↦ ((he t (Ioo_subset_Icc_self ht)).hasDerivAt
+      (Icc_mem_nhds ht.1 ht.2)).hasDerivWithinAt)
+    (sub_nonneg.mpr (hb t₁ (right_mem_Icc.mpr ht))) (fun t ht _ ↦ hL t (Ioo_subset_Ico_self ht))
+    hγ.continuousOn
+    (fun t ht ↦ ((hγ t (Ioo_subset_Icc_self ht)).hasDerivAt
+      (Icc_mem_nhds ht.1 ht.2)).hasDerivWithinAt) fun _ _ ↦ (norm_neg _).le
 
 section Forward
 
