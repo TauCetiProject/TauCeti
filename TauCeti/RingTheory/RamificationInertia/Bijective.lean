@@ -102,10 +102,9 @@ include M
 
 /-- An ideal of a localization is prime if its contraction is. -/
 private theorem isPrime_of_isPrime_under_of_isLocalization (h : (r.under S).IsPrime) :
-    r.IsPrime := by
-  refine (IsLocalization.isPrime_iff_isPrime_disjoint M T r).2 ⟨h, Set.disjoint_left.2 fun m hm hr ↦
-    h.ne_top ?_⟩
-  rw [r.eq_top_of_isUnit_mem hr (IsLocalization.map_units T ⟨m, hm⟩), under_top]
+    r.IsPrime :=
+  (IsLocalization.isPrime_iff_isPrime_disjoint M T r).2
+    ⟨h, (IsLocalization.disjoint_under_iff M T r).2 fun hr ↦ h.ne_top (by rw [hr, under_top])⟩
 
 /-- **The ramification index is unchanged by localization**: an ideal of a localization `T` of `S`
 has the same ramification index over `R` as its contraction to `S`. -/

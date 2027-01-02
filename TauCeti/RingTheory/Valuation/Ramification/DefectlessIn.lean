@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Valuation.Ramification.Idx
 public import TauCeti.RingTheory.Valuation.Ramification.ResidueDegree
 public import TauCeti.RingTheory.Valuation.ValuationIndependent
 import Mathlib.RingTheory.RamificationInertia.Basic
+import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.RamificationInertia.Bijective
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
@@ -272,8 +273,7 @@ theorem isDefectlessIn_of_finite_integralClosure [Algebra.IsAlgebraic K L]
   let _ := Fintype.ofFinite (MaximalSpectrum (integralClosure V L))
   let p := IsLocalRing.maximalIdeal V
   let e : MaximalSpectrum (integralClosure V L) ≃ p.primesOver (integralClosure V L) :=
-    { toFun m := ⟨m.asIdeal, m.isMaximal.isPrime, ⟨(IsLocalRing.eq_maximalIdeal <|
-        Ideal.isMaximal_under_of_isIntegral_of_isMaximal m.asIdeal).symm⟩⟩
+    { toFun m := ⟨m.asIdeal, m.isMaximal.isPrime, inferInstance⟩
       invFun q := ⟨q.val, .of_liesOver_isMaximal q.val p⟩
       left_inv _ := rfl
       right_inv _ := rfl }

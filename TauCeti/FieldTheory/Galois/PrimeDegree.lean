@@ -9,7 +9,9 @@ public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.FieldTheory.Normal.Closure
+import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.GroupTheory.Nilpotent
+import TauCeti.FieldTheory.Galois.SubfieldDictionary
 import TauCeti.GroupTheory.Solvable.Basic
 
 /-!
@@ -84,20 +86,23 @@ private theorem exists_isGalois_finrank_eq_of_isPGroup_of_finiteDimensional {F E
     {p : ℕ} [Fact p.Prime]
     (hG : IsPGroup p Gal(N/F)) (φ : E →ₐ[F] N) (h : Module.finrank F E ≠ 1) :
     ∃ M : IntermediateField F E, IsGalois F M ∧ Module.finrank F M = p := by
-  have hne : φ.fieldRange.fixingSubgroup ≠ ⊤ := fun htop ↦ h <| by
-    rw [φ.equivFieldRange.toLinearEquiv.finrank_eq, IntermediateField.finrank_eq_one_iff,
-      ← IsGalois.fixedField_fixingSubgroup φ.fieldRange, htop, IsGalois.fixedField_top]
+  have hne : φ.fieldRange.fixingSubgroup ≠ ⊤ := by
+    rwa [Ne, fixingSubgroup_eq_top_iff, ← IntermediateField.finrank_eq_one_iff,
+      ← φ.equivFieldRange.toLinearEquiv.finrank_eq]
   obtain ⟨H, hH, hle⟩ := (eq_top_or_exists_le_coatom _).resolve_left hne
   have : Group.IsNilpotent Gal(N/F) := hG.isNilpotent
-  have hidx : H.index = p := hG.isCoatom_iff_index_eq_prime.1 hH
   have : H.Normal := Subgroup.NormalizerCondition.normal_of_coatom H
     Group.normalizerCondition_of_isNilpotent hH
-  have hM : fixedField H ≤ φ.fieldRange := by
-    rw [← IsGalois.fixedField_fixingSubgroup φ.fieldRange]
-    exact fixedField_antitone hle
-  let e := (((fixedField H).comap φ).equivMap φ).trans (equivOfEq (map_comap_eq_self hM))
-  refine ⟨(fixedField H).comap φ, .of_algEquiv e.symm, ?_⟩
-  rw [e.toLinearEquiv.finrank_eq, finrank_eq_fixingSubgroup_index, fixingSubgroup_fixedField, hidx]
+  -- `M` is the subfield of `E` corresponding to `H`, and `φ` maps it onto the fixed field of `H`.
+  let H' : (Set.Ici φ.fieldRange.fixingSubgroup)ᵒᵈ := .toDual ⟨H, hle⟩
+  let M := φ.intermediateFieldEquivSubgroup.symm H'
+  have hM : φ.intermediateFieldEquivSubgroup M = H' := OrderIso.apply_symm_apply _ _
+  have : IsGalois F (M.map φ) := by
+    rw [← InfiniteGalois.normal_iff_isGalois, ← φ.coe_intermediateFieldEquivSubgroup_apply, hM]
+    exact this
+  refine ⟨M, .of_algEquiv (M.equivMap φ).symm, ?_⟩
+  rw [← φ.index_intermediateFieldEquivSubgroup_apply, hM]
+  exact hG.isCoatom_iff_index_eq_prime.1 hH
 
 /-- Let `N / F` be a Galois extension whose Galois group is a `p`-group. Then every extension
 `E ≠ F` of `F` that embeds into `N` contains a Galois extension of `F` of degree `p`. -/
@@ -112,13 +117,12 @@ theorem exists_isGalois_finrank_eq_of_isPGroup {F E N : Type*} [Field F] [Field 
   have : Algebra.IsAlgebraic F E := .of_injective φ φ.injective
   have : FiniteDimensional F F⟮x⟯ :=
     adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral x)
-  let ψ : F⟮x⟯ →ₐ[F] N := φ.comp F⟮x⟯.val
   let N' := normalClosure F F⟮x⟯ N
   have : Normal F N' := normalClosure.normal F F⟮x⟯ N
   have : IsGalois F N' := ⟨⟩
   obtain ⟨M, _, hM⟩ := exists_isGalois_finrank_eq_of_isPGroup_of_finiteDimensional
     (hG.of_surjective (AlgEquiv.restrictNormalHom N') (AlgEquiv.restrictNormalHom_surjective N))
-    (ψ.codRestrict N'.toSubalgebra fun y ↦ ψ.fieldRange_le_normalClosure ⟨y, rfl⟩)
+    ((normalClosure.algHomEquiv F F⟮x⟯ N).symm (φ.comp F⟮x⟯.val))
     (fun h1 ↦ hx (finrank_adjoin_simple_eq_one_iff.1 h1))
   exact ⟨lift M, .of_algEquiv (liftAlgEquiv M),
     (liftAlgEquiv M).toLinearEquiv.finrank_eq.symm.trans hM⟩

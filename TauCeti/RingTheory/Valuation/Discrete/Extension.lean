@@ -17,6 +17,7 @@ import TauCeti.RingTheory.Valuation.Discrete.Basic
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Integral.Basic
 import TauCeti.RingTheory.Valuation.Surjective
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The normalized extension of a henselian discrete valuation to a finite extension
@@ -94,9 +95,8 @@ theorem exists_fin_hasExtension_surjective {F Γ : Type*} [Field F]
   have : Finite ι := (ValuationSubring.finite_setOf_comap_eq v.valuationSubring).to_subtype
   have key (A : ι) : ∃ w : Valuation E ℤᵐ⁰, v.HasExtension w ∧ Function.Surjective w ∧
       w.valuationSubring = A := by
-    have : v.HasExtension A.val.valuation := .ofComapInteger <| by
-      rw [ValuationSubring.integer_valuation]
-      exact congrArg ValuationSubring.toSubring A.property
+    have : v.HasExtension A.val.valuation := ⟨v.isEquiv_valuation_valuationSubring.trans
+      (ValuationSubring.hasExtension_valuation_of_comap_eq A.property).val_isEquiv_comap⟩
     have := IsRankOneDiscrete.of_finite v A.val.valuation
     exact ⟨A.val.valuation.discreteNormalization, ⟨(isEquiv_comap_discreteNormalization v _).symm⟩,
       discreteNormalization_surjective _, by
