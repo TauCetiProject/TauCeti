@@ -40,6 +40,8 @@ descends the operators to a connection exactly when vertical lifts act by zero.
   `(ofEvalDerivation cov hleib).evalDerivation = cov`.
 * `TauCeti.ModuleConnection.ofEvalDerivation_evalDerivation`:
   `ofEvalDerivation c.evalDerivation c.evalDerivation_leibniz = c`.
+* `TauCeti.ModuleConnection.evalDerivation_inj`: uniqueness via `evalDerivation`.
+* `TauCeti.ModuleConnection.isHorizontal_iff_evalDerivation`: horizontality via `evalDerivation`.
 -/
 
 public section
@@ -141,5 +143,28 @@ theorem _root_.LinearMap.existsUnique_connection_iff_ker_le
       have eq := hu c.evalDerivation hc
       subst cov
       exact (ofEvalDerivation_evalDerivation c).symm
+
+/-- When `Ω[A⁄R]` is projective over `A`, two connections on `M` are equal iff their
+`evalDerivation` maps coincide. -/
+theorem evalDerivation_inj [Module.Projective A Ω[A⁄R]]
+    (c₁ c₂ : ModuleConnection (KaehlerDifferential.D R A) M) :
+    c₁.evalDerivation = c₂.evalDerivation ↔ c₁ = c₂ := by
+  refine ⟨fun h ↦ contract_inj.mp (LinearMap.ext fun φ ↦ ?_), fun h ↦ h ▸ rfl⟩
+  obtain ⟨D, rfl⟩ := (KaehlerDifferential.linearMapEquivDerivation R A).symm.surjective φ
+  simpa only [KaehlerDifferential.linearMapEquivDerivation_symm_apply,
+    ← evalDerivation_eq_contract] using LinearMap.congr_fun h D
+
+/-- When `Ω[A⁄R]` is projective over `A`, a linear map `f : M →ₗ[A] N` is horizontal between
+Kähler-valued connections iff it commutes with `evalDerivation D` for every `D`. -/
+theorem isHorizontal_iff_evalDerivation [Module.Projective A Ω[A⁄R]]
+    {N : Type*} [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
+    (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (c' : ModuleConnection (KaehlerDifferential.D R A) N) (f : M →ₗ[A] N) :
+    c.IsHorizontal c' f ↔ ∀ (D : Derivation R A A) (m : M),
+      c'.evalDerivation D (f m) = f (c.evalDerivation D m) := by
+  refine ⟨fun hf D m ↦ hf.evalDerivation D m, fun h ↦ isHorizontal_iff_contract.mpr fun φ m ↦ ?_⟩
+  obtain ⟨D, rfl⟩ := (KaehlerDifferential.linearMapEquivDerivation R A).symm.surjective φ
+  simpa only [KaehlerDifferential.linearMapEquivDerivation_symm_apply,
+    ← evalDerivation_eq_contract] using h D m
 
 end TauCeti.ModuleConnection
