@@ -29,7 +29,8 @@ numbers over any base over which the coefficients form a finite module. Here we 
 dual numbers over an Artinian ring are Artinian and that freeness of the coefficient module
 also passes to the dual numbers.
 Multiplication by `ε` is exact over any semiring, and the `ε`-part of `ε x` is the scalar part
-of `x` (`DualNumber.snd_eps_mul`). Over any ring, each element
+of `x` (`DualNumber.snd_eps_mul`), so `ε x = 0` exactly when `ε` divides `x`
+(`DualNumber.eps_mul_eq_zero_iff`). Over any ring, each element
 `1 + inr c` is a unit with inverse `1 - inr c`; these units multiply by adding the
 infinitesimal parts, so the `n`th power of `1 + inr c` is `1 + inr (n • c)`, and `1 + inr c`
 determines `c`.
@@ -53,6 +54,12 @@ for instance when `AlgHom.convGroupOfSemiring` is matched against the points of 
 with values in Laurent series over `R[ε]`. -/
 instance DualNumber.instCommSemiring {R : Type*} [CommSemiring R] : CommSemiring (DualNumber R) :=
   TrivSqZeroExt.commSemiring
+
+/-- A dual number is killed by `ε` exactly when it is a multiple of `ε`. -/
+theorem DualNumber.eps_mul_eq_zero_iff {R : Type*} [Semiring R] {x : DualNumber R} :
+    DualNumber.eps * x = 0 ↔ DualNumber.eps ∣ x := by
+  rw [← DualNumber.fst_eq_zero_iff_eps_dvd]
+  simp [TrivSqZeroExt.ext_iff]
 
 namespace TauCeti
 
@@ -146,11 +153,10 @@ theorem dualNumber_mul_eps_exact {R : Type*} [Semiring R] :
       (LinearMap.toSpanSingleton (DualNumber R) (DualNumber R) DualNumber.eps)
       (LinearMap.toSpanSingleton (DualNumber R) (DualNumber R) DualNumber.eps) := by
   intro x
-  -- `x * ε = inr x.fst`, so both sides say that `ε` divides `x`.
-  have h : x * DualNumber.eps = 0 ↔ x.fst = 0 := by simp [TrivSqZeroExt.ext_iff]
-  simp only [LinearMap.toSpanSingleton_apply, smul_eq_mul, Set.mem_range, h,
-    DualNumber.fst_eq_zero_iff_eps_dvd, dvd_def]
-  exact exists_congr fun y ↦ by rw [(DualNumber.commute_eps_left y).eq, eq_comm]
+  -- `ε` is central, so both sides say that `ε` divides `x`.
+  simp only [LinearMap.toSpanSingleton_apply, smul_eq_mul, Set.mem_range,
+    ← (DualNumber.commute_eps_left _).eq, DualNumber.eps_mul_eq_zero_iff, dvd_def]
+  exact exists_congr fun _ ↦ eq_comm
 
 end TauCeti
 

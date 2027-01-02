@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Coalgebra.GroupLike.ScalarAut
+import TauCeti.Algebra.TensorProduct.ScalarConj.Basic
 
 /-!
 # Scalar conjugation of bialgebra morphisms
@@ -59,6 +60,13 @@ on the output. -/
 theorem scalarConj_apply (σ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) (x : K ⊗[k] A) :
     f.scalarConj σ x = σ • f (σ⁻¹ • x) :=
   f.toAlgHom.scalarConj_apply σ x
+
+/-- A morphism of scalar-extended bialgebras is surjective exactly when its conjugate by a scalar
+automorphism is. -/
+@[simp]
+theorem scalarConj_surjective_iff (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) (σ : K ≃ₐ[k] K) :
+    Function.Surjective (f.scalarConj σ) ↔ Function.Surjective f := by
+  rw [← coe_toAlgHom, scalarConj_toAlgHom, AlgHom.scalarConj_surjective_iff, coe_toAlgHom]
 
 /-- Scalar conjugation acts on the values of the original algebra's elements. -/
 @[simp]

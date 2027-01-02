@@ -31,6 +31,8 @@ the limit is the projection of `c` to the Levi subgroup `Z(λ)`.
 
 * `MonoidHom.limit_restrictMulAut`: the limit intertwines the restricted and ambient actions.
 * `MonoidHom.exists_levi_smul_eq_of_parabolic`: from parabolic gauge to Levi gauge.
+* `TauCeti.CrossedCocycle.isCocharacterLimit_iff_exists_crossedCocycle`: the limit is the value at
+  `t = 0` of a crossed cocycle over the affine line.
 * `TauCeti.CrossedCocycle.exists_isCocharacterLimit`: the limit exists if the limit of each value
   exists.
 * `TauCeti.CrossedCocycle.exists_isCocharacterLimit_iff_of_closure_range_eq_top`: the limit exists
@@ -160,20 +162,40 @@ private theorem ofPolyPoint_pointsAction (q : Q) (F : WithConv (H →ₐ[k] Poly
       pointsAction ρ (LaurentPolynomial A) q (ofPolyPoint A F) := by
   rw [ofPolyPoint_def, mapValue_pointsAction]
 
+/-- If the gauge transforms `λ(t) • c` have values in the points over `A[X]`, then these values form
+a crossed cocycle. -/
+private theorem exists_crossedCocycle_apply_eq {F : Γ → WithConv (H →ₐ[k] Polynomial A)}
+    (hF : ∀ γ, ofPolyPoint A (F γ) = genericPoint A l * constPoint A (c γ) *
+      (pointsAction ρ (LaurentPolynomial A) (η γ) (genericPoint A l))⁻¹) :
+    ∃ E : CrossedCocycle ((pointsAction ρ (Polynomial A)).comp η), ∀ γ, E γ = F γ := by
+  obtain ⟨e, he⟩ := exists_forall_apply_eq l c
+  have h (γ : Γ) : ofPolyPoint A (F γ) = e γ := (hF γ).trans (he γ).symm
+  refine ⟨⟨F, fun γ δ ↦ ofPolyPoint_injective A ?_⟩, fun _ ↦ rfl⟩
+  simpa only [map_mul, MonoidHom.comp_apply, ofPolyPoint_pointsAction, h] using e.apply_mul γ δ
+
+/-- **The limit as a value of a crossed cocycle over the affine line.** The crossed cocycle `d` is
+the limit of `c` along `λ` exactly when there is a crossed cocycle over `A[X]` that is `λ(t) • c`
+for `t ≠ 0` and `d` for `t = 0`. -/
+theorem isCocharacterLimit_iff_exists_crossedCocycle :
+    IsCocharacterLimit l c d ↔
+      ∃ E : CrossedCocycle ((pointsAction ρ (Polynomial A)).comp η), ∀ γ,
+        ofPolyPoint A (E γ) = genericPoint A l * constPoint A (c γ) *
+          (pointsAction ρ (LaurentPolynomial A) (η γ) (genericPoint A l))⁻¹ ∧
+        evalZeroPoint A (E γ) = d γ := by
+  refine ⟨fun h ↦ ?_, fun ⟨E, hE⟩ γ ↦ ⟨E γ, hE γ⟩⟩
+  choose F hF hd using h
+  obtain ⟨E, hE⟩ := exists_crossedCocycle_apply_eq hF
+  exact ⟨E, fun γ ↦ by rw [hE]; exact ⟨hF γ, hd γ⟩⟩
+
 /-- The limit along a cocharacter exists if the limit of each value exists. -/
 theorem exists_isCocharacterLimit (h : ∀ γ, ∃ F : WithConv (H →ₐ[k] Polynomial A),
     ofPolyPoint A F = genericPoint A l * constPoint A (c γ) *
       (pointsAction ρ (LaurentPolynomial A) (η γ) (genericPoint A l))⁻¹) :
     ∃ d, IsCocharacterLimit l c d := by
-  obtain ⟨e, he⟩ := exists_forall_apply_eq l c
   choose F hF using h
-  have hmul (γ δ : Γ) :
-      F (γ * δ) = F γ * pointsAction ρ (Polynomial A) (η γ) (F δ) := by
-    apply ofPolyPoint_injective A
-    rw [map_mul, ofPolyPoint_pointsAction, hF, hF, hF, ← he, ← he, ← he, e.apply_mul,
-      MonoidHom.comp_apply]
-  refine ⟨⟨fun γ ↦ evalZeroPoint A (F γ), fun γ δ ↦ ?_⟩, fun γ ↦ ⟨F γ, hF γ, rfl⟩⟩
-  rw [hmul, map_mul, MonoidHom.comp_apply, evalZeroPoint_def, mapValue_pointsAction]
+  obtain ⟨E, hE⟩ := exists_crossedCocycle_apply_eq hF
+  refine ⟨E.map (evalZeroPoint A) fun γ x ↦ ?_, fun γ ↦ ⟨F γ, hF γ, by rw [map_apply, hE]⟩⟩
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, evalZeroPoint_def, mapValue_pointsAction]
 
 /-- Let the family `x` generate the group `Γ`. A crossed cocycle has a limit along a cocharacter
 exactly when the limits of its values at the members of `x` exist. -/

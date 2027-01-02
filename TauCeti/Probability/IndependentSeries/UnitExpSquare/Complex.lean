@@ -14,9 +14,9 @@ public import TauCeti.Probability.IndependentSeries.UnitExpSquare
 The limit of a series with independent uniform phases in a complex normed space, converging in
 any positive finite moment, has every exponential square moment. The target may be incomplete.
 
-Moment convergence transfers to `L²`. The uniform phase law is bounded and admits the
-hypercontractive multipliers `4 √(q - 1)` from the second to the `q`-th moment, so the general
-criterion for unit series applies.
+Moment convergence transfers to `L²`. The uniform phase law is bounded and admits the multipliers
+`√(q / 2) ≤ √(q - 1)` from the second to the `q`-th moment, `q ≥ 2`, so the general criterion for
+unit series applies.
 
 ## Main results
 
@@ -57,9 +57,13 @@ theorem integrable_exp_mul_norm_sq_of_isUnitLaw_of_tendsto_eLpNorm_partialSum_su
     hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isUnitLaw_or_isStandardGaussianLaw ha
       (.inl hν) x hp two_pos h
   refine hi.integrable_exp_mul_norm_sq_of_momentBound_of_tendsto_eLpNorm_partialSum_sub ha
-    hν.memLp_id_top 4 (fun q hq ↦ ?_) x (by simpa only [ENNReal.ofReal_ofNat] using h2) δ
-  have hb := TauCeti.momentBound_four_mul_sqrt_of_isUnitLaw_or_isStandardGaussianLaw (E := E)
-    (.inl hν) one_lt_two hq
-  rwa [ENNReal.ofReal_ofNat, show (2 : ℝ) - 1 = 1 by norm_num, div_one] at hb
+    hν.memLp_id_top 1 (fun q hq ↦ ?_) x (by simpa only [ENNReal.ofReal_ofNat] using h2) δ
+  have hb := TauCeti.momentBound_sqrt_div_of_isUnitLaw_or_isStandardGaussianLaw (E := E)
+    (.inl hν) two_pos hq
+  rw [ENNReal.ofReal_ofNat] at hb
+  refine hb.mono ?_
+  rw [one_mul]
+  gcongr
+  linarith
 
 end ProbabilityTheory.iIndepFun

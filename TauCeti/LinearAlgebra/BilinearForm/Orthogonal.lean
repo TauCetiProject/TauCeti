@@ -98,11 +98,15 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   restriction splits a bilinear module over a commutative ring.
 * `LinearMap.BilinForm.map_dualAnnihilator_toPerfPair_symm`: identify a dual annihilator with
   the orthogonal complement under a reflexive perfect pairing.
+* `LinearMap.BilinForm.map_dualAnnihilator_flip_toPerfPair_symm`: the same through the flipped
+  pairing, for any perfect pairing.
 * `LinearMap.BilinForm.IsRefl.isInternal_orthogonal_finCons`: adjoin an orthogonal summand
   to an internal orthogonal decomposition of its complement.
 * `LinearMap.BilinForm.isPerfPair_restrict_of_isCompl_orthogonal`: a perfect pairing remains
   perfect on any submodule complementary to its orthogonal complement, without symmetry or
   reflexivity.
+* `LinearMap.BilinForm.isPerfPair_restrict_orthogonal`: a perfect pairing is also perfect on the
+  orthogonal complement of such a submodule.
 * `LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_sup_eq_top` and
   `LinearMap.BilinForm.orthogonal_orthogonal_of_sup_eq_top`: for a reflexive right-separating form,
   if a submodule and its orthogonal complement span the ambient module, the complement is
@@ -637,6 +641,17 @@ theorem map_dualAnnihilator_toPerfPair_symm (B : LinearMap.BilinForm K V) [B.IsP
     (Submodule.comap_dualAnnihilator_eq_orthogonalBilin (LinearMap.flip B) S).trans
       (LinearMap.IsRefl.orthogonalBilin_flip hB S)
 
+/-- The perfect-pairing identification of the flipped form with the dual sends the dual
+annihilator of a submodule to its orthogonal complement, for any perfect pairing. -/
+theorem map_dualAnnihilator_flip_toPerfPair_symm (B : LinearMap.BilinForm K V) [B.IsPerfPair]
+    (S : Submodule K V) :
+    S.dualAnnihilator.map ((LinearMap.flip B).toPerfPair.symm : Module.Dual K V →ₗ[K] V) =
+      B.orthogonal S := by
+  ext m
+  rw [Submodule.mem_map_equiv, LinearEquiv.symm_symm, Submodule.mem_dualAnnihilator,
+    mem_orthogonal_iff]
+  simp only [toLinearMap_toPerfPair, LinearMap.flip_apply]
+
 /-- Pairing with a submodule vanishes exactly on its orthogonal complement. -/
 theorem ker_dualRestrict_comp_flip (B : LinearMap.BilinForm K V) (S : Submodule K V) :
     LinearMap.ker (S.dualRestrict.comp (LinearMap.flip B)) = B.orthogonal S := by
@@ -731,6 +746,30 @@ theorem isPerfPair_restrict_of_isCompl_orthogonal
     rw [flip_restrict_eq_domRestrict, LinearMap.surjective_domRestrict_iff hF,
       ker_dualRestrict_comp_flip]
     exact hS.codisjoint
+
+/-- A perfect pairing restricts to a perfect pairing on the orthogonal complement of any
+submodule complementary to its orthogonal complement. No reflexivity is needed. -/
+theorem isPerfPair_restrict_orthogonal (B : LinearMap.BilinForm R M) [B.IsPerfPair]
+    {S : Submodule R M} (hS : IsCompl S (B.orthogonal S)) :
+    (B.restrict (B.orthogonal S)).IsPerfPair := by
+  have := B.isPerfPair_restrict_of_isCompl_orthogonal S hS
+  -- `T = B.orthogonal S` is complementary to its left orthogonal, which contains `S`: if `t` lies
+  -- in both, then `t - s` pairs to zero with `S ⊔ T = ⊤` for the `s ∈ S` with `B s = B t` on `S`.
+  refine LinearMap.IsPerfPair.flip <| isPerfPair_restrict_of_isCompl_orthogonal (LinearMap.flip B)
+    _ ⟨Submodule.disjoint_def.mpr fun t ht hL ↦ ?_, hS.codisjoint.symm.mono_right
+      fun s hs ↦ mem_orthogonal_iff.mpr fun u hu ↦ mem_orthogonal_iff.mp hu s hs⟩
+  obtain ⟨s, hs⟩ := (LinearMap.IsPerfPair.bijective_left (B.restrict S)).surjective
+    ((B t).domRestrict S)
+  have hts : B (t - s) = B 0 := by
+    ext m
+    obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp
+      (hS.sup_eq_top ▸ Submodule.mem_top : m ∈ S ⊔ B.orthogonal S)
+    have hsa : B s a = B t a := LinearMap.congr_fun hs ⟨a, ha⟩
+    have htb : B t b = 0 := mem_orthogonal_iff.mp hL b hb
+    have hsb : B s b = 0 := mem_orthogonal_iff.mp hb s s.property
+    simp [hsa, htb, hsb]
+  have hst := sub_eq_zero.mp ((LinearMap.IsPerfPair.bijective_left B).injective hts)
+  exact Submodule.disjoint_def.mp hS.disjoint t (hst ▸ s.property) ht
 
 /-- Adjoining an orthogonal summand to an internal orthogonal decomposition of its complement
 gives an internal orthogonal decomposition of the ambient module. -/

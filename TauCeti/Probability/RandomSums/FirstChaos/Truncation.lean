@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
 public import TauCeti.Probability.RandomSums.FirstChaos.Couple
 import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 
@@ -24,6 +25,11 @@ Let `a` be a family of scalar coordinates in `Lᵖ(μ)` with biorthogonal tests 
 projection of the coordinates in `t` (`TauCeti.BiorthogonalAt.subtypeL_comp_truncation`), and it has
 the same norm (`TauCeti.BiorthogonalAt.norm_truncation`). It keeps the terms `a i ⊗ x` with `i ∈ t`
 and deletes the others.
+
+Truncations commute with bounded operators between the coefficient spaces
+(`TauCeti.BiorthogonalAt.compLp_truncation`). Hence their norms on `Lᵖ(μ; E)` are controlled by
+their norms on `Lᵖ(μ; F)` if `E` embeds isomorphically into `F`
+(`TauCeti.BiorthogonalAt.norm_truncation_le_of_antilipschitzWith`).
 
 If arbitrarily large truncations are bounded by one constant on the closed span, then they
 approximate each of its elements (`TauCeti.BiorthogonalAt.eventually_dist_truncation_lt`). The
@@ -55,7 +61,7 @@ public section
 noncomputable section
 
 open MeasureTheory ContinuousLinearMap Filter
-open scoped ENNReal ComplexConjugate
+open scoped ENNReal NNReal ComplexConjugate
 
 namespace TauCeti
 
@@ -115,6 +121,52 @@ theorem enorm_finiteCoordinateOperator_le_enorm_truncation_mul {Ω' : Type*}
     enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i) x]
   exact hM x
 
+/-- A geometric mean bound for the coordinate operator replacing `a` by `γ` transfers
+endpoint estimates between coefficient sums to the target space `E`. At each endpoint
+the norm bound `Kᵢ` for the truncation accounts for extending the estimate from sums to
+the entire Bochner space. The input and output exponents may differ. -/
+theorem eLpNorm_sum_smul_le_of_norm_finiteCoordinateOperator_le
+    {Ω' X₀ X₁ : Type*} [MeasurableSpace Ω'] {ν : Measure Ω'}
+    [NormedAddCommGroup X₀] [NormedSpace ℝ X₀] [NormedSpace 𝕜 X₀] [CompleteSpace X₀]
+    [NormedAddCommGroup X₁] [NormedSpace ℝ X₁] [NormedSpace 𝕜 X₁] [CompleteSpace X₁]
+    {p₀ p₁ r₀ r₁ r : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)]
+    [Fact (1 ≤ r₀)] [Fact (1 ≤ r₁)] [Fact (1 ≤ r)]
+    (h₀ : BiorthogonalAt a b p₀ μ) (h₁ : BiorthogonalAt a b p₁ μ)
+    {γ : ι → Ω' → 𝕜} {t : Finset ι} (hγ : ∀ i : t, MemLp (γ i) r ν)
+    (hγ₀ : ∀ i : t, MemLp (γ i) r₀ ν) (hγ₁ : ∀ i : t, MemLp (γ i) r₁ ν)
+    {K₀ K₁ M₀ M₁ : ℝ≥0∞} (hK₀ : ‖h₀.truncation X₀ t‖ₑ ≤ K₀) (hK₁ : ‖h₁.truncation X₁ t‖ₑ ≤ K₁)
+    (hM₀ : ∀ x : ι → X₀, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r₀ ν ≤
+      M₀ * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • x i) p₀ μ)
+    (hM₁ : ∀ x : ι → X₁, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r₁ ν ≤
+      M₁ * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • x i) p₁ μ)
+    {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hT : ‖(finiteCoordinateOperator (fun i : t ↦ (hγ i).toLp (γ i))
+        (fun i : t ↦ (h.memLp_right i).toLp (b i)) : Lp E p μ →L[𝕜] Lp E r ν)‖ ≤
+      ‖(finiteCoordinateOperator (fun i : t ↦ (hγ₀ i).toLp (γ i))
+        (fun i : t ↦ (h₀.memLp_right i).toLp (b i)) : Lp X₀ p₀ μ →L[𝕜] Lp X₀ r₀ ν)‖ ^ (1 - θ) *
+      ‖(finiteCoordinateOperator (fun i : t ↦ (hγ₁ i).toLp (γ i))
+        (fun i : t ↦ (h₁.memLp_right i).toLp (b i)) : Lp X₁ p₁ μ →L[𝕜] Lp X₁ r₁ ν)‖ ^ θ)
+    (y : ι → E) :
+    eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • y i) r ν ≤
+      (K₀ * M₀) ^ (1 - θ) * (K₁ * M₁) ^ θ * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • y i) p μ := by
+  classical
+  have heq := finiteCoordinateOperator_sum_toSpanSingleton_compLp _ _
+    (fun i : t ↦ (hγ i).toLp (γ i)) (fun i j : t ↦ by
+      simpa only [Subtype.ext_iff] using h.integral_toLp_mul_conj (i : ι) j) fun i : t ↦ y i
+  rw [← enorm_sum_toSpanSingleton_compLp_toLp hγ y,
+    ← enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i) y, ← heq]
+  refine ContinuousLinearMap.le_of_opENorm_le _ ?_ _
+  refine ((enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ).2
+    (hT.trans_eq (one_mul _).symm)).trans ?_
+  rw [ENNReal.ofReal_one, one_mul]
+  have hθ₁ : 0 ≤ 1 - θ := sub_nonneg.2 hθ.2
+  gcongr
+  · exact (h₀.enorm_finiteCoordinateOperator_le_enorm_truncation_mul hγ₀ hM₀).trans
+      (mul_le_mul_left hK₀ _)
+  · exact hθ.1
+  · exact (h₁.enorm_finiteCoordinateOperator_le_enorm_truncation_mul hγ₁ hM₁).trans
+      (mul_le_mul_left hK₁ _)
+
 /-- The truncation is the sum of the terms `a i ⊗ ∫ conj (b i) f` for `i ∈ t`. -/
 theorem truncation_apply (f : Lp E p μ) :
     h.truncation E t f = ∑ i ∈ t, chaosTerm h.coord i (∫ ω, conj (b i ω) • f ω ∂μ) := by
@@ -132,6 +184,27 @@ theorem coe_truncation_apply (f : Lp E p μ) :
       ∑ i ∈ t, (toSpanSingleton 𝕜 (∫ ω, conj (b i ω) • f ω ∂μ)).compLp (h.coord i) := by
   rw [truncation_apply, Submodule.coe_sum]
   exact Finset.sum_congr rfl fun i _ ↦ coe_chaosTerm h.coord i _
+
+/-- Almost everywhere, a finite truncation is the sum of the original scalar coordinates
+weighted by the corresponding vector moments of the input. -/
+theorem coeFn_truncation (f : Lp E p μ) :
+    ⇑(h.truncation E t f : Lp E p μ) =ᵐ[μ]
+      fun ω ↦ ∑ i ∈ t, a i ω • ∫ η, conj (b i η) • f η ∂μ := by
+  rw [h.coe_truncation_apply]
+  refine (Lp.coeFn_sum_toSpanSingleton_compLp t h.coord _).trans ?_
+  filter_upwards [t.eventually_all.2 fun i _ ↦ h.coeFn_coord i] with ω hω
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [hω i hi]
+
+/-- The norm of the truncation of `f` to `t` is the `Lᵖ` norm of the sum `∑ i ∈ t, a i • x i` with
+the coefficients `x i = ∫ conj (b i) • f` of `f`. -/
+theorem enorm_truncation_apply_eq_eLpNorm (f : Lp E p μ) :
+    ‖h.truncation E t f‖ₑ =
+      eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • ∫ ω', conj (b i ω') • f ω' ∂μ) p μ := by
+  rw [← ofReal_norm (h.truncation E t f), ← Submodule.norm_coe, ofReal_norm,
+    h.coe_truncation_apply, ← Finset.sum_coe_sort t]
+  simp only [h.coord_def]
+  exact enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i)
+    fun i : ι ↦ ∫ ω, conj (b i ω) • f ω ∂μ
 
 /-- A truncation keeps the terms with index in `t` and deletes the others. -/
 @[simp]
@@ -183,6 +256,25 @@ theorem eventually_dist_truncation_lt (f : firstChaos h.coord E) (M : ℝ) {ε :
   · rintro _ ⟨c, rfl⟩
     exact tendsto_nhds_of_eventually_eq
       ((h.eventually_truncation_synthesis_eq c).filter_mono inf_le_left)
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- **Naturality of truncations.** Truncating commutes with applying a bounded linear map
+`T : E →L[𝕜] F` to the values. -/
+theorem compLp_truncation (T : E →L[𝕜] F) (f : Lp E p μ) :
+    T.compLp (h.truncation E t f : Lp E p μ) = h.truncation F t (T.compLp f) := by
+  simpa only [← subtypeL_comp_truncation, comp_apply, Submodule.subtypeL_apply] using
+    compLp_finiteCoordinateOperator (fun i : t ↦ h.coord i)
+      (fun i : t ↦ (h.memLp_right i).toLp (b i)) T f
+
+/-- Bounds for truncations pass to spaces that embed isomorphically: if `T : E →L[𝕜] F` is bounded
+below, with `‖x‖ ≤ B * ‖T x‖`, then the truncation on `Lᵖ(μ; E)` has norm at most `B * ‖T‖` times
+the norm of the truncation on `Lᵖ(μ; F)`. -/
+theorem norm_truncation_le_of_antilipschitzWith {T : E →L[𝕜] F} {B : ℝ≥0}
+    (hT : AntilipschitzWith B T) :
+    ‖h.truncation E t‖ ≤ B * ‖h.truncation F t‖ * ‖T‖ := by
+  rw [h.norm_truncation, h.norm_truncation]
+  exact norm_finiteCoordinateOperator_le_of_antilipschitzWith _ _ hT
 
 end BiorthogonalAt
 

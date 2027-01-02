@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Normed.Operator.LinearPMap.EssentialSpectrum
 import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Perfect
 import TauCeti.Order.Northcott.Comparison
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Spectrum and resolvent of diagonal operators
@@ -25,6 +26,7 @@ its spectral data.
   (`HilbertBasis.mem_continuousResolventSet_diagonalPMap_iff`). The inverse is then the bounded
   diagonal operator with entries `(z - c i)⁻¹` (`HilbertBasis.inner_resolvent_diagonalPMap`).
   Conversely, the resolvent sends `b i` to `(z - c i)⁻¹ • b i`, so its norm bounds `‖z - c i‖⁻¹`.
+  Its norm is exactly `1 / infDist z {c i}` (`HilbertBasis.norm_resolvent_diagonalPMap`).
 * **Spectrum.** Hence the spectrum is the closure of the set of coefficients
   (`HilbertBasis.spectrum_diagonalPMap`). For instance the coefficients `1 / (n + 1)` give the
   spectrum `{0} ∪ {1 / (n + 1)}`, which contains `0` although `0` is not an eigenvalue.
@@ -53,6 +55,8 @@ compactness of the resolvent of a tensor sum to counting pairs of eigenvalues
 * `HilbertBasis.mem_continuousResolventSet_diagonalPMap_iff`: the resolvent set of a diagonal
   operator.
 * `HilbertBasis.inner_resolvent_diagonalPMap`: the coordinates of the resolvent.
+* `HilbertBasis.norm_resolvent_diagonalPMap`: the norm of the resolvent is the reciprocal of the
+  distance to the coefficients.
 * `HilbertBasis.spectrum_diagonalPMap`: the spectrum is the closure of the coefficients.
 * `HilbertBasis.pointSpectrum_diagonalPMap`: the point spectrum is the set of coefficients.
 * `HilbertBasis.mem_essentialSpectrum_diagonalPMap_iff`: the essential spectrum.
@@ -151,6 +155,18 @@ theorem inner_resolvent_diagonalPMap (hz : z ∈ (b.diagonalPMap c).continuousRe
   obtain ⟨δ, hδ, hzδ⟩ := (b.mem_continuousResolventSet_diagonalPMap_iff c).1 hz
   rw [resolvent_eq_of_isResolventAt (b.isResolventAt_diagonal_resolventEntries c hδ hzδ),
     inner_diagonal_resolventEntries]
+
+/-- **The norm of the resolvent of a diagonal operator.** On the resolvent set, the resolvent of
+`b.diagonalPMap c` at `z` has norm `1 / infDist z {c i}`, the supremum of the `‖z - c i‖⁻¹`. When
+there is no coefficient (the space is zero), both sides vanish. -/
+theorem norm_resolvent_diagonalPMap (hz : z ∈ (b.diagonalPMap c).continuousResolventSet) :
+    ‖(b.diagonalPMap c).resolvent z‖ = (Metric.infDist z (Set.range c))⁻¹ := by
+  obtain ⟨δ, hδ, hzδ⟩ := (b.mem_continuousResolventSet_diagonalPMap_iff c).1 hz
+  rw [resolvent_eq_of_isResolventAt (b.isResolventAt_diagonal_resolventEntries c hδ hzδ),
+    norm_diagonal, lp.norm_eq_ciSup]
+  simp only [resolventEntries_apply, norm_inv]
+  simpa only [dist_eq_norm] using Metric.iSup_inv_dist_eq_inv_infDist_range (x := z) (f := c)
+    fun i ↦ by rw [dist_eq_norm]; exact (hδ.trans_le (hzδ i)).ne'
 
 /-- **The spectrum of a diagonal operator** is the closure of the set of its coefficients. -/
 theorem spectrum_diagonalPMap : (b.diagonalPMap c).spectrum = closure (Set.range c) := by

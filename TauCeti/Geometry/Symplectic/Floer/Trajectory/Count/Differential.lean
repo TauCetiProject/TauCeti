@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Basic
 public import TauCeti.RingTheory.NovikovModule.Grading
 public import TauCeti.RingTheory.NovikovModule.KernelMap
 public import TauCeti.RingTheory.NovikovModule.Topology
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Support
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
@@ -66,6 +67,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 In the namespace `TauCeti.SmoothTwoForm`:
 
 * `floerDifferentialKernel_vadd_vadd`: the recapping law of the coefficients.
+* `finite_setOf_nonempty_rigidFloerTrajectorySpace_and_le_hamiltonianAction`: only finitely many
+  capped orbits of action at least a given level have a trajectory of index one to a given one.
 * `floerDifferentialKernel_mem_novikovModule`: the differential of a capped orbit is a completed
   combination.
 * `floerDifferential_apply_val`: the coefficients of the differential of a chain.
@@ -164,6 +167,21 @@ theorem hamiltonianAction_lt_of_floerDifferentialKernel_ne_zero
   simpa using hamiltonianAction_lt_add_area_of_nonempty_rigidFloerTrajectorySpace ha hHper hJ
     hJper hJt (nonempty_rigidFloerTrajectorySpace_of_floerDifferentialKernel_ne_zero h)
 
+/-- The action bound of
+`TauCeti.SmoothTwoForm.hamiltonianAction_lt_of_floerDifferentialKernel_ne_zero` as a potential bound
+with the constant `0`, which is the form in which `TauCeti.NovikovModule.kernelMap` takes it. -/
+theorem hamiltonianAction_le_add_zero_of_floerDifferentialKernel_ne_zero
+    (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
+    (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic J 1) (hJt : ∀ t x, (hσ.isNondegenerate.symplecticFormAt x).Tames (J t x))
+    (p₁ p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t))
+    (h : floerDifferentialKernel hσ hc hH J p₁ p₀ ≠ 0) :
+    CappedOrbit.hamiltonianAction hσ ha hH p₀ ≤ CappedOrbit.hamiltonianAction hσ ha hH p₁ + 0 :=
+  (hamiltonianAction_lt_of_floerDifferentialKernel_ne_zero ha hHper hJ hJper hJt h).le.trans_eq
+    (add_zero _).symm
+
 section Recapping
 
 variable [PathConnectedSpace M]
@@ -222,27 +240,46 @@ variable {E G : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 
 include ha hHper hJ hJper hJt hnd
 
-/-- **The differential of a capped orbit is a completed combination.** For a capped orbit `p₁` and
-every `T`, only finitely many capped orbits of action at least `T` have a nonzero coefficient in the
-differential of `p₁`. -/
-theorem floerDifferentialKernel_mem_novikovModule
-    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) :
-    floerDifferentialKernel hσ hc hH J p₁ ∈
-      NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha hH) := by
+/-- **Finitely many outputs above every action level.** For a capped orbit `p₁` and every `T`, only
+finitely many capped orbits `p₀` of action at least `T` have a Floer trajectory of index one to
+`p₁` along which the cap of `p₀` is obtained from that of `p₁`, whether or not these trajectories
+are finite in number up to translation. -/
+theorem finite_setOf_nonempty_rigidFloerTrajectorySpace_and_le_hamiltonianAction
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) (T : ℝ) :
+    {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t) |
+      (rigidFloerTrajectorySpace hσ hc hH J p₀.2 p₁.2 0).Nonempty ∧
+        T ≤ CappedOrbit.hamiltonianAction hσ ha hH p₀}.Finite := by
   have : Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1) :=
     (hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
       (hH.of_le (by simp)) fun γ hγ ↦ hnd γ (contractiblePeriodicSolutions_subset hγ)).to_subtype
   -- Fix a reference cap `k y` of every orbit `y`.
   let k (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1) :
     OrbitCapClass a c y := Classical.arbitrary _
-  refine (mem_iff_forall_finite_vadd_lt
-    (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hH) k _).2 fun y C ↦ ?_
-  -- The recapping `B` of the output has the count in the class `-B` as its coefficient.
-  refine ((finite_setOf_floerTrajectoryCount_ne_zero_and_area_lt hσ ha hc hH hHper hJ hJper hJt hnd
-    (k y) p₁.2 C).image Neg.neg).subset fun B ⟨hne, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
-  · exact fun h₀ ↦ hne ((floerDifferentialKernel_vadd_right hσ hc hH J p₁.1 p₁.2 y (k y) B).trans
-      (by simp [h₀]))
+  -- It suffices to bound the recappings of each orbit by their period.
+  refine (forall_finite_ge_iff_forall_finite_vadd_lt
+    (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha hH) k
+    {p₀ | (rigidFloerTrajectorySpace hσ hc hH J p₀.2 p₁.2 0).Nonempty}).2 (fun y C ↦ ?_) T
+  -- The trajectories whose left end is recapped by `B` have class `-B`.
+  refine ((finite_setOf_cylinderClass_eq_and_area_lt hσ ha hH hHper hJ hJper hJt hnd
+    (k y) p₁.2 C).image Neg.neg).subset fun B ⟨h, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
+  · have hB := rigidFloerTrajectorySpace_vadd_vadd hσ hc hH J (k y) p₁.2 0 B 0
+    rw [zero_vadd, add_zero, zero_sub] at hB
+    rw [Set.mem_ofPred_eq, hB] at h
+    obtain ⟨u, hu, -, huB⟩ := nonempty_rigidFloerTrajectorySpace_iff.1 h
+    exact ⟨u, hu, huB⟩
   · simpa using hC
+
+/-- **The differential of a capped orbit is a completed combination.** For a capped orbit `p₁` and
+every `T`, only finitely many capped orbits of action at least `T` have a nonzero coefficient in the
+differential of `p₁`. -/
+theorem floerDifferentialKernel_mem_novikovModule
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) :
+    floerDifferentialKernel hσ hc hH J p₁ ∈
+      NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha hH) :=
+  mem_iff_finite_ge.2 fun T ↦
+    (finite_setOf_nonempty_rigidFloerTrajectorySpace_and_le_hamiltonianAction hσ ha hc hH hHper hJ
+      hJper hJt hnd p₁ T).subset fun _ ⟨h, hT⟩ ↦
+        ⟨nonempty_rigidFloerTrajectorySpace_of_floerDifferentialKernel_ne_zero h, hT⟩
 
 variable [Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1)]
 
@@ -262,8 +299,7 @@ def floerDifferential :
       NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha hH) :=
   novikovKernelMap (C := 0) (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hH)
     (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hH)
-    (fun _ _ h ↦ (hamiltonianAction_lt_of_floerDifferentialKernel_ne_zero ha hHper hJ hJper hJt
-      h).le.trans_eq (add_zero _).symm)
+    (hamiltonianAction_le_add_zero_of_floerDifferentialKernel_ne_zero ha hHper hJ hJper hJt)
     (floerDifferentialKernel_mem_novikovModule hσ ha hc hH hHper hJ hJper hJt hnd)
     fun B x₁ κ₁ x₀ κ₀ ↦ floerDifferentialKernel_vadd_vadd hσ hc hH J x₁ κ₁ x₀ κ₀ B
 
@@ -315,16 +351,9 @@ theorem coeff_coordinates_floerDifferential_basis
       (floerDifferential hσ ha hc hH hHper hJ hJper hJt hnd
         (basis (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hH) κ y₁)) y₀).coeff B =
       floerTrajectoryCount hσ hc hH J (κ y₀) (κ y₁) (-B) := by
-  classical
-  have := Fintype.ofFinite
-    (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1)
-  rw [floerDifferential, novikovKernelMap_apply,
-    coordinates_kernelMap (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hH)
-      (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hH) _ _
-      (fun B x₁ κ₁ x₀ κ₀ ↦ floerDifferentialKernel_vadd_vadd hσ hc hH J x₁ κ₁ x₀ κ₀ B) κ κ,
-    coordinates_basis]
-  simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
-    ite_true, coordinates_coeff]
+  rw [floerDifferential, novikovKernelMap_apply, coordinates_kernelMap_basis _ _ _ _
+    fun B x₁ κ₁ x₀ κ₀ ↦ floerDifferentialKernel_vadd_vadd hσ hc hH J x₁ κ₁ x₀ κ₀ B,
+    coordinates_coeff]
   exact floerDifferentialKernel_vadd_right hσ hc hH J y₁ (κ y₁) y₀ (κ y₀) B
 
 /-- **The differential strictly lowers the action.** Every capped orbit `p₀` in the support of `d f`
