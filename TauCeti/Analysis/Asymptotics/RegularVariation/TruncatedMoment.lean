@@ -477,33 +477,6 @@ private theorem tendsto_sq_mul_measureReal_div
   simp [measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_div, truncSecondMoment_nonneg,
     ENNReal.toReal_ofReal, sq_nonneg]
 
-/-- For `x > 0`, if `y²` is integrable on `[-x, x]` and `μ {|y| > x}` is finite, then
-`min 1 (y / x)²` is integrable with integral `L₀ x / x² + μ {|y| > x}`, where `L₀` is the truncated
-second moment of `μ`. -/
-private theorem integrable_min_one_div_sq_and_integral_eq {x : ℝ} (hx : 0 < x)
-    (hsq : IntegrableOn (fun y : ℝ ↦ y ^ 2) (Icc (-x) x) μ) (htail : μ {y | x < |y|} ≠ ∞) :
-    Integrable (fun y ↦ min 1 ((y / x) ^ 2)) μ ∧
-      ∫ y, min 1 ((y / x) ^ 2) ∂μ = truncSecondMoment μ x / x ^ 2 + μ.real {y | x < |y|} := by
-  have hms : MeasurableSet {y : ℝ | x < |y|} := measurableSet_lt (by fun_prop) (by fun_prop)
-  have hpt : (fun y ↦ min 1 ((y / x) ^ 2)) = fun y ↦ (Icc (-x) x).indicator (· ^ 2) y / x ^ 2 +
-      {y : ℝ | x < |y|}.indicator (fun _ ↦ 1) y := by
-    ext y
-    rw [div_pow]
-    rcases le_or_gt |y| x with hy | hy
-    · rw [indicator_of_mem (abs_le.1 hy), indicator_of_notMem (s := {y : ℝ | x < |y|}) hy.not_gt,
-        add_zero, min_eq_right]
-      exact div_le_one_of_le₀ (sq_le_sq.2 (by rwa [abs_of_pos hx])) (sq_nonneg x)
-    · rw [indicator_of_notMem (fun h ↦ hy.not_ge (abs_le.2 h)),
-        indicator_of_mem (s := {y : ℝ | x < |y|}) hy, zero_div, zero_add, min_eq_left]
-      exact (one_le_div (by positivity)).2 (sq_le_sq.2 (by rw [abs_of_pos hx]; exact hy.le))
-  have h1 := (hsq.integrable_indicator measurableSet_Icc).div_const (x ^ 2)
-  have h2 : Integrable ({y : ℝ | x < |y|}.indicator fun _ ↦ (1 : ℝ)) μ :=
-    (integrableOn_const htail).integrable_indicator hms
-  rw [hpt]
-  refine ⟨h1.add h2, ?_⟩
-  rw [integral_add h1 h2, integral_div, integral_indicator measurableSet_Icc,
-    ← truncSecondMoment_def, integral_indicator hms, setIntegral_const, smul_eq_mul, mul_one]
-
 /-- If the truncated second moment `L₀` of `μ` is slowly varying, then `L₀ x / x²` is asymptotic to
 a nonincreasing function that is regularly varying with index `-2`. -/
 private theorem exists_antitone_isRegularlyVarying
@@ -518,8 +491,8 @@ private theorem exists_antitone_isRegularlyVarying
       ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne'
     exact hx (by simp [htop, hmul])
   obtain ⟨x₀, hx₀⟩ := eventually_atTop.1 (hL.eventually_pos.and (htail.and (eventually_gt_atTop 0)))
-  have hmin {x : ℝ} (hx : x₀ ≤ x) := integrable_min_one_div_sq_and_integral_eq (μ := μ)
-    (hx₀ x hx).2.2 (integrableOn_sq_Icc_of_truncSecondMoment_pos (hx₀ x hx).1) (hx₀ x hx).2.1
+  have hmin {x : ℝ} (hx : x₀ ≤ x) := integrable_min_one_div_sq
+    (integrableOn_sq_Icc_of_truncSecondMoment_pos (hx₀ x hx).1) (hx₀ x hx).2.1
   have hratio : Tendsto (fun x ↦ (∫ y, min 1 ((y / max x x₀) ^ 2) ∂μ) /
       (truncSecondMoment μ x / x ^ 2)) atTop (𝓝 1) := by
     have h := (tendsto_sq_mul_measureReal_div hL).const_add 1
@@ -527,10 +500,11 @@ private theorem exists_antitone_isRegularlyVarying
     refine h.congr' ?_
     filter_upwards [eventually_ge_atTop x₀] with x hx
     obtain ⟨hLx, -, hx0⟩ := hx₀ x hx
-    rw [max_eq_left hx, (hmin hx).2]
+    rw [max_eq_left hx, integral_min_one_div_sq hx0
+      (integrableOn_sq_Icc_of_truncSecondMoment_pos hLx) (hx₀ x hx).2.1]
     field_simp
   refine ⟨fun x ↦ ∫ y, min 1 ((y / max x x₀) ^ 2) ∂μ, fun x x' hxx' ↦
-    integral_mono (hmin (le_max_right _ _)).1 (hmin (le_max_right _ _)).1 fun y ↦ ?_, ?_, hratio⟩
+    integral_mono (hmin (le_max_right _ _)) (hmin (le_max_right _ _)) fun y ↦ ?_, ?_, hratio⟩
   · have : 0 < max x x₀ := (hx₀ _ (le_max_right _ _)).2.2
     simp only [div_pow]
     gcongr

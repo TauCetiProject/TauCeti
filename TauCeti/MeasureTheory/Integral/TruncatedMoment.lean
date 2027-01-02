@@ -7,10 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Data.Real.Truncation
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.MeasureTheory.Measure.TightNormed
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Integral.LayerCake
 
@@ -37,6 +39,11 @@ may be infinite. Without that hypothesis it still tends to the second moment whe
 
 * `MeasureTheory.Measure.integral_sq_truncate`: the truncated second moment is the second moment of
   the truncation `Real.truncate x`.
+* `TauCeti.variance_truncate` expresses the variance of a truncation in terms of its moments.
+* `TauCeti.tendsto_sq_integral_truncate_div` compares the squared truncated mean with the
+  truncated second moment when the second moment is infinite.
+* `TauCeti.integral_min_abs_sq` and `TauCeti.integral_min_one_div_sq` split capped second
+  moments into the truncated second moment and a tail term.
 * `TauCeti.monotone_truncSecondMoment`, `TauCeti.tendsto_ofReal_truncSecondMoment`: for `μ`
   finite on compacts, the truncated second moment is nondecreasing and increases to the second
   moment `∫⁻ y² dμ`.
@@ -220,6 +227,149 @@ theorem tendsto_truncSecondMoment_atTop [IsFiniteMeasureOnCompacts μ]
     (h2 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ = ∞) : Tendsto (truncSecondMoment μ) atTop atTop :=
   ENNReal.tendsto_ofReal_nhds_top.1 (h2 ▸ tendsto_ofReal_truncSecondMoment)
 
+section
+open Real ProbabilityTheory
+
+/-- The variance of the truncation `y 1{|y| ≤ x}` is the truncated second moment minus the square of
+the truncated mean. -/
+theorem variance_truncate (μ : Measure ℝ) [IsProbabilityMeasure μ] (x : ℝ) :
+    Var[truncate x; μ] = truncSecondMoment μ x - (∫ y, truncate x y ∂μ) ^ 2 := by
+  have h : MemLp (truncate x) 2 μ := aemeasurable_id.memLp_truncate_comp x 2
+  rw [variance_eq_sub h, ← μ.integral_sq_truncate]
+  simp only [Pi.pow_apply]
+
+/-- For `K ≥ 0` and `s > 0`, the truncated mean at `x` is at most
+`K μ(ℝ) + s L₀ x + μ {|y| > K} / (4 s)` in absolute value, where `L₀` is the truncated second
+moment: if `|y| > K`, then `|y| ≤ s y² + 1 / (4 s)`. -/
+private theorem abs_integral_truncate_le (μ : Measure ℝ) [IsFiniteMeasure μ] {x K s : ℝ}
+    (hK : 0 ≤ K) (hs : 0 < s) :
+    |∫ y, truncate x y ∂μ| ≤
+      K * μ.real univ + s * truncSecondMoment μ x + (4 * s)⁻¹ * μ.real {y | K < |y|} := by
+  have hms : MeasurableSet {y : ℝ | K < |y|} := measurableSet_lt (by fun_prop) (by fun_prop)
+  have hsq : Integrable (fun y ↦ truncate x y ^ 2) μ :=
+    (aemeasurable_id.memLp_truncate_comp x 2).integrable_sq
+  have hind : Integrable ({y : ℝ | K < |y|}.indicator fun _ ↦ (4 * s)⁻¹) μ :=
+    (integrable_const _).indicator hms
+  have hadd : Integrable (fun y ↦ K + s * truncate x y ^ 2) μ :=
+    (integrable_const K).add (hsq.const_mul _)
+  have hpt y : |truncate x y| ≤
+      K + s * truncate x y ^ 2 + {y : ℝ | K < |y|}.indicator (fun _ ↦ (4 * s)⁻¹) y := by
+    rcases le_or_gt |y| K with hy | hy
+    · rw [indicator_of_notMem (s := {y : ℝ | K < |y|}) hy.not_gt, add_zero]
+      exact ((abs_truncate_le_abs x y).trans hy).trans (le_add_of_nonneg_right (by positivity))
+    · rw [indicator_of_mem (s := {y : ℝ | K < |y|}) hy, ← sq_abs (truncate x y)]
+      have h : |truncate x y| ≤ s * |truncate x y| ^ 2 + (4 * s)⁻¹ := by
+        rw [← sub_nonneg]
+        have : s * |truncate x y| ^ 2 + (4 * s)⁻¹ - |truncate x y| =
+            (2 * s * |truncate x y| - 1) ^ 2 / (4 * s) := by
+          field_simp
+          ring
+        rw [this]
+        positivity
+      linarith
+  calc |∫ y, truncate x y ∂μ| ≤ ∫ y, |truncate x y| ∂μ := abs_integral_le_integral_abs
+    _ ≤ ∫ y, (K + s * truncate x y ^ 2 +
+          {y : ℝ | K < |y|}.indicator (fun _ ↦ (4 * s)⁻¹) y) ∂μ :=
+        integral_mono_of_nonneg (ae_of_all _ fun _ ↦ abs_nonneg _) (hadd.add hind)
+          (ae_of_all _ hpt)
+    _ = _ := by
+        rw [integral_add hadd hind, integral_add (integrable_const K) (hsq.const_mul _),
+          integral_const_mul, μ.integral_sq_truncate, integral_indicator hms, setIntegral_const,
+          integral_const, smul_eq_mul, smul_eq_mul, mul_comm (μ.real univ),
+          mul_comm (μ.real {y | K < |y|})]
+
+/-- If `μ` has infinite second moment, then the square of the truncated mean is negligible with
+respect to the truncated second moment. -/
+theorem tendsto_sq_integral_truncate_div [IsFiniteMeasure μ]
+    (h2 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ = ∞) :
+    Tendsto (fun x ↦ (∫ y, truncate x y ∂μ) ^ 2 / truncSecondMoment μ x) atTop (𝓝 0) := by
+  have hs : Tendsto (fun x ↦ √(truncSecondMoment μ x)) atTop atTop :=
+    tendsto_sqrt_atTop.comp (tendsto_truncSecondMoment_atTop h2)
+  suffices h : Tendsto (fun x ↦ (∫ y, truncate x y ∂μ) / √(truncSecondMoment μ x)) atTop (𝓝 0) by
+    simpa [div_pow, sq_sqrt, truncSecondMoment_nonneg] using h.pow 2
+  refine Metric.tendsto_nhds.2 fun δ hδ ↦ ?_
+  -- the mass of `{K < |y|}` is at most `(δ / 2)²` for some `K`
+  obtain ⟨K, hK0, hK⟩ : ∃ K : ℝ, 0 ≤ K ∧ μ.real {y | K < |y|} ≤ (δ / 2) ^ 2 := by
+    have h := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+      (tendsto_measure_norm_gt_of_isTightMeasureSet (isTightMeasureSet_singleton (μ := μ)))
+    simp only [iSup_singleton, ENNReal.toReal_zero, Real.norm_eq_abs] at h
+    exact ((eventually_ge_atTop 0).and
+      (h.eventually_le_const (by positivity : 0 < (δ / 2) ^ 2))).exists
+  filter_upwards [hs.eventually_gt_atTop 0,
+    (hs.const_div_atTop (K * μ.real univ)).eventually_lt_const (half_pos hδ)]
+    with x hr hKx
+  set r := √(truncSecondMoment μ x)
+  have hr2 : truncSecondMoment μ x = r ^ 2 := (sq_sqrt (truncSecondMoment_nonneg _ _)).symm
+  rw [dist_zero_right, Real.norm_eq_abs, abs_div, abs_of_pos hr, div_lt_iff₀ hr]
+  rw [div_lt_iff₀ hr] at hKx
+  calc |∫ y, truncate x y ∂μ|
+      ≤ K * μ.real univ + δ / (4 * r) * r ^ 2 + (4 * (δ / (4 * r)))⁻¹ * μ.real {y | K < |y|} :=
+        hr2 ▸ abs_integral_truncate_le μ hK0 (by positivity)
+    _ ≤ K * μ.real univ + δ / (4 * r) * r ^ 2 + (4 * (δ / (4 * r)))⁻¹ * (δ / 2) ^ 2 := by gcongr
+    _ = K * μ.real univ + δ / 2 * r := by field_simp; ring
+    _ < δ * r := by linarith
+
+end
+
+private theorem min_abs_sq_eq_indicator_add (x : ℝ) :
+    (fun y : ℝ ↦ (min |y| x) ^ 2) = fun y ↦ (Icc (-x) x).indicator (· ^ 2) y +
+      {y : ℝ | x < |y|}.indicator (fun _ ↦ x ^ 2) y := by
+  ext y
+  rcases le_or_gt |y| x with hy | hy
+  · simp [min_eq_left hy, abs_le.1 hy, hy.not_gt]
+  · have h : y ∉ Icc (-x) x := fun h ↦ hy.not_ge (abs_le.2 h)
+    simp [min_eq_right hy.le, h, hy]
+
+/-- The capped square is integrable if the square is integrable inside the window and the
+tail has finite mass. -/
+theorem integrable_min_abs_sq {x : ℝ}
+    (hsq : IntegrableOn (fun y : ℝ ↦ y ^ 2) (Icc (-x) x) μ) (htail : μ {y | x < |y|} ≠ ∞) :
+    Integrable (fun y ↦ (min |y| x) ^ 2) μ := by
+  rw [min_abs_sq_eq_indicator_add]
+  exact (hsq.integrable_indicator measurableSet_Icc).add
+    ((integrableOn_const htail).integrable_indicator (measurableSet_lt (by fun_prop) (by fun_prop)))
+
+/-- The integral of the capped square splits at the truncation level. -/
+theorem integral_min_abs_sq {x : ℝ}
+    (hsq : IntegrableOn (fun y : ℝ ↦ y ^ 2) (Icc (-x) x) μ) (htail : μ {y | x < |y|} ≠ ∞) :
+    ∫ y, (min |y| x) ^ 2 ∂μ = truncSecondMoment μ x + x ^ 2 * μ.real {y | x < |y|} := by
+  have hms : MeasurableSet {y : ℝ | x < |y|} := measurableSet_lt (by fun_prop) (by fun_prop)
+  have ht : Integrable ({y : ℝ | x < |y|}.indicator fun _ ↦ x ^ 2) μ :=
+    (integrableOn_const htail).integrable_indicator hms
+  rw [min_abs_sq_eq_indicator_add, integral_add (hsq.integrable_indicator measurableSet_Icc) ht,
+    integral_indicator measurableSet_Icc, truncSecondMoment_def, integral_indicator hms,
+    setIntegral_const, smul_eq_mul, mul_comm]
+
+private theorem min_one_div_sq_eq {x : ℝ} (hx : 0 ≤ x) :
+    (fun y : ℝ ↦ min 1 ((y / x) ^ 2)) = fun y ↦ (min |y| x) ^ 2 / x ^ 2 := by
+  ext y
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  rw [min_pow_of_nonneg (abs_nonneg _) hx.le, sq_abs, ← min_div_div_right (sq_nonneg _),
+    div_self (by positivity), min_comm, div_pow]
+
+/-- Integrability of the square capped at one after rescaling. -/
+theorem integrable_min_one_div_sq {x : ℝ}
+    (hsq : IntegrableOn (fun y : ℝ ↦ y ^ 2) (Icc (-x) x) μ) (htail : μ {y | x < |y|} ≠ ∞) :
+    Integrable (fun y ↦ min 1 ((y / x) ^ 2)) μ := by
+  rcases lt_or_ge x 0 with hx | hx
+  · rw [show {y : ℝ | x < |y|} = univ from eq_univ_of_forall fun y ↦
+      hx.trans_le (abs_nonneg y)] at htail
+    have : IsFiniteMeasure μ := ⟨htail.lt_top⟩
+    exact .of_bound (by fun_prop) 1 (.of_forall fun y ↦ by
+      rw [Real.norm_of_nonneg (by positivity)]
+      exact min_le_left _ _)
+  · rw [min_one_div_sq_eq hx]
+    exact (integrable_min_abs_sq hsq htail).div_const _
+
+/-- At a positive scale the capped normalized square integrates to the normalized truncated
+second moment plus the tail mass. -/
+theorem integral_min_one_div_sq {x : ℝ} (hx : 0 < x)
+    (hsq : IntegrableOn (fun y : ℝ ↦ y ^ 2) (Icc (-x) x) μ) (htail : μ {y | x < |y|} ≠ ∞) :
+    ∫ y, min 1 ((y / x) ^ 2) ∂μ = truncSecondMoment μ x / x ^ 2 + μ.real {y | x < |y|} := by
+  rw [min_one_div_sq_eq hx.le, integral_div, integral_min_abs_sq hsq htail, add_div,
+    mul_div_cancel_left₀ _ (by positivity)]
+
 /-- The layer-cake formula for `(min |y| x)²`, as a lower integral. -/
 private theorem lintegral_ofReal_min_abs_sq (μ : Measure ℝ) [IsFiniteMeasure μ] {x : ℝ}
     (hx : 0 ≤ x) : ∫⁻ y, ENNReal.ofReal ((min |y| x) ^ 2) ∂μ =
@@ -258,20 +408,10 @@ theorem truncSecondMoment_add_sq_mul_measureReal (μ : Measure ℝ) [IsFiniteMea
     refine intervalIntegral.integral_congr_ae ((volume.ae_ne 0).mono fun t ht0 ht ↦ ?_)
     rw [uIoc_of_ge hx.le] at ht
     rw [huniv (lt_of_le_of_ne ht.2 ht0)]
-  have hS : MeasurableSet {y : ℝ | x < |y|} := measurableSet_lt (by fun_prop) (by fun_prop)
-  have hc : {y : ℝ | x < |y|}ᶜ = Icc (-x) x := by ext; simp [abs_le]
-  have hbdd : Integrable (fun y ↦ (min |y| x) ^ 2) μ :=
-    .of_bound (by fun_prop) (x ^ 2) (.of_forall fun y ↦ by
-      rw [Real.norm_of_nonneg (by positivity)]
-      gcongr
-      exact min_le_right _ _)
-  have hmin : ∫ y, (min |y| x) ^ 2 ∂μ = truncSecondMoment μ x + x ^ 2 * μ.real {y | x < |y|} := by
-    rw [← integral_add_compl hS hbdd, hc, truncSecondMoment_def, add_comm]
-    congr 1
-    · refine setIntegral_congr_fun measurableSet_Icc fun y hy ↦ ?_
-      simp [min_eq_left (abs_le.2 hy)]
-    · rw [setIntegral_congr_fun hS fun y (hy : x < |y|) ↦ by rw [min_eq_right hy.le],
-        setIntegral_const, smul_eq_mul, mul_comm]
+  have hsq := (by fun_prop : Continuous fun y : ℝ ↦ y ^ 2).integrableOn_Icc
+    (a := -x) (b := x) (μ := μ)
+  have hbdd := integrable_min_abs_sq hsq (measure_ne_top _ _)
+  have hmin := integral_min_abs_sq hsq (measure_ne_top _ _)
   have hanti : Antitone fun t : ℝ ↦ μ.real {y : ℝ | t < |y|} := fun s t hst ↦
     measureReal_mono fun y (hy : t < |y|) ↦ hst.trans_lt hy
   have hnonneg : 0 ≤ᵐ[volume.restrict (Ioo 0 x)] fun t ↦ 2 * t * μ.real {y : ℝ | t < |y|} :=

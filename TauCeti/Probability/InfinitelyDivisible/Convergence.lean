@@ -11,11 +11,13 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.MeasureTheory.Integral.TruncatedMoment
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.InfinitelyDivisible.Affine
+import TauCeti.Probability.InfinitelyDivisible.Atoms
 import TauCeti.Probability.InfinitelyDivisible.Existence
 
 /-!
@@ -383,6 +385,28 @@ theorem truncVar_def : T.truncVar = T.gaussVar + ∫ x in Icc (-1) 1, x ^ 2 ∂T
 theorem truncVar_nonneg : 0 ≤ T.truncVar :=
   add_nonneg T.gaussVar.coe_nonneg (setIntegral_nonneg measurableSet_Icc fun x _ ↦ sq_nonneg x)
 
+/-- An atomless infinitely divisible law has positive truncated variance. Either the Gaussian
+variance is positive or the Lévy measure has infinite mass, necessarily near zero. -/
+theorem _root_.TauCeti.HasLevyTriplet.truncVar_pos {μ : Measure ℝ} {S : LevyTriplet}
+    (h : HasLevyTriplet μ S) (hμ : ∀ x, μ {x} = 0) : 0 < S.truncVar := by
+  rw [truncVar_def]
+  rcases h.forall_measure_singleton_eq_zero_iff.1 hμ with hg | hν
+  · exact add_pos_of_pos_of_nonneg (NNReal.coe_pos.2 hg)
+      (setIntegral_nonneg measurableSet_Icc fun x _ ↦ sq_nonneg x)
+  refine add_pos_of_nonneg_of_pos S.gaussVar.coe_nonneg
+    ((setIntegral_pos_iff_support_of_nonneg_ae (.of_forall fun x ↦ sq_nonneg x)
+      ((integrable_indicator_iff measurableSet_Icc).1 S.integrable_indicator_sq)).2 ?_)
+  have hs : Function.support (fun x : ℝ ↦ x ^ 2) ∩ Icc (-1) 1 = Icc (-1) 1 \ {0} := by
+    ext x
+    simp [Function.mem_support, and_comm]
+  rw [hs, measure_sdiff_null S.measure_zero]
+  by_contra! hz
+  have hc : (Icc (-1 : ℝ) 1)ᶜ = {x | 1 < |x|} := by
+    ext x
+    simp only [mem_compl_iff, mem_Icc, ← abs_le, not_le, mem_ofPred_eq]
+  rw [← measure_add_measure_compl measurableSet_Icc, nonpos_iff_eq_zero.1 hz, zero_add, hc] at hν
+  exact (S.measure_abs_gt_lt_top one_pos).ne hν
+
 private theorem integrable_indicator_one_of_subset {s : Set ℝ} (hs : MeasurableSet s)
     (hs1 : s ⊆ {x | 1 < |x|}) : Integrable (s.indicator (1 : ℝ → ℝ)) T.levyMeasure :=
   (integrable_indicator_iff hs).2 (integrableOn_const ((measure_mono (hs1.trans
@@ -393,20 +417,11 @@ private theorem integrable_indicator_one_of_subset {s : Set ℝ} (hs : Measurabl
 theorem truncVar_eq_integral_min_one_sq :
     T.truncVar = T.gaussVar + ∫ x, min 1 (x ^ 2) ∂T.levyMeasure -
       T.levyMeasure.real {x | 1 < |x|} := by
-  have hm : MeasurableSet {x : ℝ | 1 < |x|} := measurableSet_lt measurable_const (by fun_prop)
-  have hpt : (fun x : ℝ ↦ min 1 (x ^ 2)) =
-      fun x ↦ (Icc (-1) 1).indicator (fun x ↦ x ^ 2) x + {x : ℝ | 1 < |x|}.indicator 1 x := by
-    funext x
-    by_cases hx : |x| ≤ 1
-    · have : x ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one x).2 hx
-      simp [abs_le.1 hx, not_lt.2 hx, this]
-    · have h1 : 1 < |x| := not_le.1 hx
-      have : 1 ≤ x ^ 2 := (one_le_sq_iff_one_le_abs x).2 h1.le
-      have hI : x ∉ Icc (-1) 1 := fun h ↦ hx (abs_le.2 h)
-      simp [h1, this, hI]
-  rw [truncVar_def, hpt, integral_add T.integrable_indicator_sq
-      (T.integrable_indicator_one_of_subset hm subset_rfl),
-    integral_indicator measurableSet_Icc, integral_indicator_one hm]
+  have h := integral_min_one_div_sq one_pos
+    ((integrable_indicator_iff measurableSet_Icc).1 T.integrable_indicator_sq)
+    (T.measure_abs_gt_lt_top one_pos).ne
+  simp only [div_one, one_pow, truncSecondMoment_def] at h
+  rw [truncVar_def, h]
   ring
 
 /-- The drift correction between the continuous truncation `max (-1) (min x 1)` and
