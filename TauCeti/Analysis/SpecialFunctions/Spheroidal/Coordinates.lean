@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import TauCeti.Analysis.SpecialFunctions.Spheroidal.OblateRadius
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
@@ -296,24 +297,12 @@ private theorem oblateMap_surjOn {c : ℝ} (hc : 0 < c) :
   have hq : 0 < x 0 ^ 2 + x 1 ^ 2 := by rcases hx with h | h <;> positivity
   set q := x 0 ^ 2 + x 1 ^ 2
   set z := x 2 with hz_def
-  obtain ⟨s, hs⟩ : ∃ s, s = √((q + z ^ 2 - c ^ 2) ^ 2 + 4 * c ^ 2 * z ^ 2) := ⟨_, rfl⟩
-  have hs2 : s ^ 2 = (q + z ^ 2 - c ^ 2) ^ 2 + 4 * c ^ 2 * z ^ 2 := by
-    rw [hs, sq_sqrt (by positivity)]
-  have hs0 : 0 ≤ s := hs ▸ sqrt_nonneg _
-  have hs₁ : s < q + z ^ 2 + c ^ 2 := by
-    rw [hs, Real.sqrt_lt' (by positivity)]
-    nlinarith [mul_pos (pow_pos hc 2) hq]
-  have hs₂ : -(q + z ^ 2 - c ^ 2) < s := by
-    rcases hxz with hz | hcq
-    · have hz2 : 0 < z ^ 2 := by positivity
-      exact hs ▸ Real.lt_sqrt_of_sq_lt (by nlinarith [mul_pos (pow_pos hc 2) hz2])
-    · nlinarith
-  obtain ⟨A, hA⟩ : ∃ A, A = (q + z ^ 2 - c ^ 2 + s) / 2 := ⟨_, rfl⟩
-  have hA0 : 0 < A := by linarith
-  have hAB : A * (A - (q + z ^ 2 - c ^ 2)) = c ^ 2 * z ^ 2 := by
-    rw [hA]; linear_combination (1 / 4 : ℝ) * hs2
+  set A := oblateRadiusSq c x
+  have hA0 : 0 < A := oblateRadiusSq_pos_iff.mpr hxz
+  have hAB : A * (A - (q + z ^ 2 - c ^ 2)) = c ^ 2 * z ^ 2 := oblateRadiusSq_mul_sub
   have hzA : z ^ 2 < A := by
-    nlinarith [mul_pos hA0 (by linarith : 0 < c ^ 2 - (A - (q + z ^ 2 - c ^ 2))), pow_pos hc 2]
+    apply lt_of_mul_lt_mul_left _ (by positivity : 0 ≤ A + c ^ 2)
+    linarith [mul_pos hA0 hq]
   have hsA : 0 < √A := Real.sqrt_pos.2 hA0
   have hrad : c * √(((√A / c) ^ 2 + 1) * (1 - (z / √A) ^ 2)) = √q :=
     mul_sqrt_eq_sqrt_of_mul_eq (a := 1) hc hA0 (by linear_combination hAB)

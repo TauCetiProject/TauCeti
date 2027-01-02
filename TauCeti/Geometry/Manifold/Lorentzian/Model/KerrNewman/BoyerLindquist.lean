@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.KerrStar
+public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Kerr.Star
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.LinearAlgebra.Transvection.Basic
 

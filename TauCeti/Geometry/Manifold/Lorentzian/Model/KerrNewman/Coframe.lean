@@ -24,7 +24,7 @@ cosmological constant `Λ` is written with the functions
 and the covectors `α = dt - a sin² θ dφ` and `β = a dt - (r² + a²) dφ`, in coordinates
 `(t, r, θ, φ)` on `ℝ⁴`. The same covectors, read in the coordinates `(v, r, θ, φ_*)`, enter the
 Kerr-star form of the metric, so they are shared by
-`TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.KerrStar` and
+`TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Kerr.Star` and
 `TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.BoyerLindquist`. The electromagnetic
 potential is `A = -(er/ρ²) α`.
 
