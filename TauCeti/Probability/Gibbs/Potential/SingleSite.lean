@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.Clique.Update
 public import TauCeti.Probability.Gibbs.Potential.APriori
 public import TauCeti.Probability.Gibbs.Potential.NearestNeighbour
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -268,6 +269,15 @@ theorem singleSiteLaw_eq_of_eqOn_neighborSet {G : SimpleGraph I}
     (hΦ : Φ.IsNearestNeighbour G) (i : I) {ω η : I → E} (h : ∀ j, G.Adj i j → ω j = η j) :
     Φ.singleSiteLaw ρ i ω = Φ.singleSiteLaw ρ i η := by
   rw [singleSiteLaw_def, singleSiteLaw_def, singleSiteDensity_eq_of_eqOn_neighborSet ρ hΦ i h]
+
+/-- For a nearest-neighbour potential, the single-site law at a site of an independent set `Λ`
+does not depend on the spins in `Λ`. -/
+theorem singleSiteLaw_updateFinset_of_isIndepSet {G : SimpleGraph I} {Λ : Finset I}
+    (hnn : Φ.IsNearestNeighbour G)
+    (hΛ : G.IsIndepSet (Λ : Set I)) {i : I} (hi : i ∈ Λ) (ω : I → E) (ζ : Λ → E) :
+    Φ.singleSiteLaw ρ i (updateFinset ω Λ ζ) = Φ.singleSiteLaw ρ i ω :=
+  singleSiteLaw_eq_of_eqOn_neighborSet ρ hnn i fun _ hj ↦
+    hΛ.eqOn_updateFinset_neighborSet hi ω ζ hj
 
 /-- For fixed boundary conditions the single-site density is measurable in the spin
 whenever the singleton Hamiltonian is measurable. -/

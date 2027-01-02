@@ -169,15 +169,10 @@ theorem gibbsDistributionWith_le_abs_sum_le (hΦ : Φ.IsAdmissible ρ)
   refine (Measure.map_apply₀ measurable_updateFinset.aemeasurable
     (hm.nullMeasurableSet_eq_fun aestronglyMeasurable_zero).compl).trans ?_
   refine measure_mono_null (fun ζ hζ ↦ False.elim (hζ ?_)) measure_empty
-  -- the neighbours of `i` lie off `Λ`, where `ζ ω_{Λᶜ}` agrees with `ω`
-  have hnbr (j : I) (hj : j ∈ G.neighborSet i) : updateFinset ω Λ ζ j = ω j :=
-    updateFinset_apply_of_notMem fun hjΛ ↦ hΛ hi hjΛ (G.ne_of_adj hj) hj
-  rw [mem_ofPred_eq, Pi.zero_apply, singleSiteLaw_eq_of_eqOn_neighborSet ρ hnn i hnbr,
+  rw [mem_ofPred_eq, Pi.zero_apply, singleSiteLaw_updateFinset_of_isIndepSet ρ hnn hΛ hi,
     ← hmean i hi]
-  refine integral_congr_ae (ae_of_all _ fun y ↦ hloc i hi fun j hj ↦ ?_)
-  rcases mem_insert_iff.1 hj with rfl | hj
-  · simp only [update_self]
-  · simp only [update_of_ne (G.ne_of_adj hj).symm, hnbr j hj]
+  exact integral_congr_ae (ae_of_all _ fun y ↦
+    (hloc i hi).apply_update_updateFinset_of_isIndepSet hΛ hi ω ζ y)
 
 variable [SigmaFinite ρ] [NeZero ρ] (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E]
 
