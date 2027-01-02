@@ -1,0 +1,204 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TensorProduct
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Similitude.Split
+public import TauCeti.NumberTheory.NumberField.CMField.QuasiSplitLattice.MatrixPoints
+public import TauCeti.NumberTheory.NumberField.CMType.IsCMType
+public import TauCeti.RingTheory.TotallySplit
+import TauCeti.Algebra.Group.Prod
+
+/-!
+# The quasi-split unitary similitude group over a field splitting the CM field
+
+Let `F` be a CM field and `Ω` a field of characteristic zero over which `F` splits, so that
+`Ω ⊗[ℚ] F` is the product of copies of `Ω` indexed by the embeddings `φ : F → Ω`. The conjugation of
+`Ω ⊗[ℚ] F` exchanges the factors of `φ` and `φ ∘ conj`. A point of the quasi-split unitary
+similitude group over `Ω`, a solution `(g, c)` of `gᵀ J σ(g) = c J` with `g ∈ GL_(2n)(Ω ⊗[ℚ] F)`,
+has components `g_φ ∈ GL_(2n)(Ω)` (`AlgHom.embeddingComponent`), which satisfy
+
+`g_(φ ∘ conj)ᵀ J g_φ = c J`.
+
+So for a CM type `Φ` with values in `Ω`, which contains one of `φ` and `φ ∘ conj` for every `φ`, the
+point is determined by `c` and by the components `g_φ` for `φ ∈ Φ`, and these are arbitrary:
+
+* `G(Ω) = ∏_(φ ∈ Φ) GL_(2n)(Ω) × Ωˣ`, with the similitude character as the last coordinate;
+* `G⁰(Ω) = ∏_(φ ∈ Φ) GL_(2n)(Ω)`, for the unitary group `G⁰`.
+
+There are `[F⁺ : ℚ]` factors `GL_(2n)(Ω)`, for `F⁺` the maximal totally real subfield of `F`
+(`TauCeti.IsCMType.natCard_eq_finrank_maximalRealSubfield`).
+
+This applies to `Ω = ℂ`, and to `Ω = ℚ_[q]` for a prime `q` which splits completely in `F`.
+
+## Main definitions
+
+* `TauCeti.quasiSplitUnitarySimilitudeMatricesEquivPi`: the isomorphism
+  `G(Ω) ≃ ∏_(φ ∈ Φ) GL_(2n)(Ω) × Ωˣ`.
+* `TauCeti.quasiSplitUnitaryMatricesEquivPi`: the isomorphism `G⁰(Ω) ≃ ∏_(φ ∈ Φ) GL_(2n)(Ω)`.
+
+## Main results
+
+* `AlgHom.transpose_embeddingComponent_conjEmbedding_mul_mul`: the relation between the
+  components of a similitude at `φ` and at `φ ∘ conj`.
+
+## References
+
+* A. Caraiani and P. Scholze, *On the generic part of the cohomology of non-compact unitary
+  Shimura varieties*, Ann. of Math. 199 (2024), §2.1.
+-/
+
+public section
+
+noncomputable section
+
+open Algebra.TensorProduct (liftEquivRight)
+open Matrix NumberField NumberField.IsCMField TauCeti
+open scoped TensorProduct
+
+namespace AlgHom
+
+/-! ### Conjugate embeddings -/
+
+section Conjugate
+
+variable {F : Type*} [Field F] [NumberField F] [IsCMField F] {n : ℕ} {Ω : Type*} [CommRing Ω]
+  [Algebra ℚ Ω]
+
+/-- **The components of a unitary similitude at conjugate embeddings.** For a unitary similitude
+`(g, c)` over a commutative `ℚ`-algebra `Ω`, the components of `g` at `φ` and at `φ ∘ conj` satisfy
+`g_(φ ∘ conj)ᵀ J g_φ = c J`. -/
+theorem transpose_embeddingComponent_conjEmbedding_mul_mul (φ : F →ₐ[ℚ] Ω)
+    (p : quasiSplitUnitarySimilitudeMatrices F n Ω) :
+    (φ.conjEmbedding.embeddingComponent p.val.1 : Matrix _ _ Ω)ᵀ * JAntidiag n Ω *
+        (φ.embeddingComponent p.val.1 : Matrix _ _ Ω) = (p.val.2 : Ω) • JAntidiag n Ω := by
+  have h := similitudeGroupOf.transpose_map_mul_mul_map (liftEquivRight ℚ Ω F Ω φ) p
+  rw [coe_embeddingComponent, coe_embeddingComponent]
+  rwa [JAntidiag_map, ← liftEquivRight_conjEmbedding] at h
+
+end Conjugate
+
+end AlgHom
+
+namespace TauCeti
+
+/-! ### Coordinates at a CM type -/
+
+section Split
+
+variable {F : Type*} [Field F] [NumberField F] [IsCMField F] {n : ℕ} {Ω : Type*} [Field Ω]
+  [Algebra ℚ Ω] {Φ : Set (F →ₐ[ℚ] Ω)}
+
+/-- The projection of `Ω ⊗[ℚ] F` to its factors indexed by `Φ`. -/
+private def evalSet (Φ : Set (F →ₐ[ℚ] Ω)) : Ω ⊗[ℚ] F →ₐ[Ω] (Φ → Ω) :=
+  AlgHom.pi fun φ ↦ liftEquivRight ℚ Ω F Ω φ
+
+omit [IsCMField F] in
+private theorem evalSet_apply (a : Ω ⊗[ℚ] F) (φ : Φ) :
+    evalSet Φ a φ = liftEquivRight ℚ Ω F Ω φ a := by
+  simp [evalSet]
+
+variable [Algebra.IsFiniteSplit Ω (Ω ⊗[ℚ] F)]
+
+/-- If `Ω` splits `F` and `Φ` is a CM type with values in `Ω`, then `Ω ⊗[ℚ] F` is the product of two
+copies of `Φ → Ω`, exchanged by the conjugation. -/
+private theorem evalSet_bijective (hΦ : IsCMType Φ) : Function.Bijective fun a : Ω ⊗[ℚ] F ↦
+    (evalSet Φ a, evalSet Φ (complexConjBaseChangeLeft F Ω a)) := by
+  classical
+  let e := Algebra.IsFiniteSplit.tensorProductEquivPi ℚ Ω F
+  have he (a : Ω ⊗[ℚ] F) (φ : F →ₐ[ℚ] Ω) : e a φ = liftEquivRight ℚ Ω F Ω φ a :=
+    TensorProduct.tensorProductEquivPi_apply a φ
+  have hconj (a : Ω ⊗[ℚ] F) (φ : Φ) : evalSet Φ (complexConjBaseChangeLeft F Ω a) φ =
+      e a φ.val.conjEmbedding := by
+    rw [he, AlgHom.liftEquivRight_conjEmbedding, evalSet_apply, AlgHom.comp_apply]
+  have hself (a : Ω ⊗[ℚ] F) (φ : Φ) : evalSet Φ a φ = e a φ := by
+    rw [he, evalSet_apply]
+  constructor
+  · intro a b hab
+    refine e.injective (funext fun φ ↦ ?_)
+    by_cases hφ : φ ∈ Φ
+    · simpa only [hself] using congrFun (congrArg Prod.fst hab) ⟨φ, hφ⟩
+    · simpa only [hconj, AlgHom.conjEmbedding_conjEmbedding] using
+        congrFun (congrArg Prod.snd hab) ⟨_, hΦ.conjEmbedding_mem_iff.mpr hφ⟩
+  · rintro ⟨u, v⟩
+    refine ⟨e.symm fun φ ↦ if h : φ ∈ Φ then u ⟨φ, h⟩ else v ⟨_, hΦ.conjEmbedding_mem_iff.mpr h⟩,
+      Prod.ext (funext fun φ ↦ ?_) (funext fun φ ↦ ?_)⟩
+    · dsimp only
+      rw [hself, AlgEquiv.apply_symm_apply, dite_eq_left φ.property]
+    · dsimp only
+      rw [hconj, AlgEquiv.apply_symm_apply,
+        dite_eq_right fun h ↦ hΦ.conjEmbedding_mem_iff.mp h φ.property]
+      exact congrArg v (Subtype.ext (AlgHom.conjEmbedding_conjEmbedding _))
+
+/-- **The unitary similitude group over a field splitting `F`.** Let `Ω` be a field over which the
+CM field `F` splits and let `Φ` be a CM type with values in `Ω`. Then
+`(g, c) ↦ ((g_φ)_(φ ∈ Φ), c)` is an isomorphism `G(Ω) ≃ ∏_(φ ∈ Φ) GL_(2n)(Ω) × Ωˣ`. -/
+def quasiSplitUnitarySimilitudeMatricesEquivPi (n : ℕ) (hΦ : IsCMType Φ) :
+    quasiSplitUnitarySimilitudeMatrices F n Ω ≃* (Φ → GL (Fin (n + n)) Ω) × Ωˣ :=
+  (similitudeGroupOf.equivGLProdUnits (evalSet Φ) (ε := -1)
+    (show Function.Involutive _ from complexConjBaseChangeLeft_apply_apply) (evalSet_bijective hΦ)
+    (isUnit_JAntidiag _) (by rw [JAntidiag_map, JAntidiag_transpose, neg_one_smul])).trans
+  ((GeneralLinearGroup.piEquiv fun _ ↦ Ω).prodCongr (.refl _))
+
+private theorem quasiSplitUnitarySimilitudeMatricesEquivPi_apply (hΦ : IsCMType Φ)
+    (p : quasiSplitUnitarySimilitudeMatrices F n Ω) :
+    quasiSplitUnitarySimilitudeMatricesEquivPi n hΦ p =
+      (GeneralLinearGroup.piEquiv (fun _ ↦ Ω)
+        (GeneralLinearGroup.map (evalSet Φ : Ω ⊗[ℚ] F →+* (Φ → Ω)) p.val.1), p.val.2) := by
+  rw [quasiSplitUnitarySimilitudeMatricesEquivPi, MulEquiv.trans_apply,
+    similitudeGroupOf.equivGLProdUnits_apply, MulEquiv.prodCongr_apply, MulEquiv.refl_apply]
+
+/-- The coordinate of a unitary similitude at `φ ∈ Φ` is its component at `φ`. -/
+@[simp]
+theorem quasiSplitUnitarySimilitudeMatricesEquivPi_fst (hΦ : IsCMType Φ)
+    (p : quasiSplitUnitarySimilitudeMatrices F n Ω) (φ : Φ) :
+    (quasiSplitUnitarySimilitudeMatricesEquivPi n hΦ p).1 φ = φ.val.embeddingComponent p.val.1 := by
+  rw [quasiSplitUnitarySimilitudeMatricesEquivPi_apply]
+  ext i j
+  simp [evalSet_apply]
+
+/-- The last coordinate of a unitary similitude is its multiplier. -/
+@[simp]
+theorem quasiSplitUnitarySimilitudeMatricesEquivPi_snd (hΦ : IsCMType Φ)
+    (p : quasiSplitUnitarySimilitudeMatrices F n Ω) :
+    (quasiSplitUnitarySimilitudeMatricesEquivPi n hΦ p).2 = p.val.2 := by
+  rw [quasiSplitUnitarySimilitudeMatricesEquivPi_apply]
+
+/-- **The unitary group over a field splitting `F`.** Let `Ω` be a field over which the CM field `F`
+splits and let `Φ` be a CM type with values in `Ω`. Then `g ↦ (g_φ)_(φ ∈ Φ)` is an isomorphism
+`G⁰(Ω) ≃ ∏_(φ ∈ Φ) GL_(2n)(Ω)`. -/
+def quasiSplitUnitaryMatricesEquivPi (n : ℕ) (hΦ : IsCMType Φ) :
+    quasiSplitUnitaryMatrices F n Ω ≃* (Φ → GL (Fin (n + n)) Ω) where
+  toFun g φ := φ.val.embeddingComponent g.val
+  invFun g := ⟨((quasiSplitUnitarySimilitudeMatricesEquivPi n hΦ).symm (g, 1)).val.1, by
+    have h := ((quasiSplitUnitarySimilitudeMatricesEquivPi n hΦ).symm (g, 1)).property
+    have h₂ : ((quasiSplitUnitarySimilitudeMatricesEquivPi n hΦ).symm (g, 1)).val.2 = 1 := by
+      rw [← quasiSplitUnitarySimilitudeMatricesEquivPi_snd hΦ, MulEquiv.apply_symm_apply]
+    rw [← Prod.mk.eta (p := Subtype.val _), h₂] at h
+    exact mk_one_mem_quasiSplitUnitarySimilitudeMatrices_iff.mp h⟩
+  left_inv g := by
+    have h : quasiSplitUnitarySimilitudeMatricesEquivPi n hΦ
+        ⟨(g.val, 1), mk_one_mem_quasiSplitUnitarySimilitudeMatrices_iff.mpr g.property⟩ =
+          (fun φ ↦ φ.val.embeddingComponent g.val, 1) :=
+      Prod.ext (funext fun φ ↦ by simp) (by simp)
+    refine Subtype.ext ?_
+    dsimp only
+    rw [← h, MulEquiv.symm_apply_apply]
+  right_inv g := funext fun φ ↦ by
+    dsimp only
+    rw [← quasiSplitUnitarySimilitudeMatricesEquivPi_fst hΦ, MulEquiv.apply_symm_apply]
+  map_mul' g h := funext fun φ ↦ by simp
+
+/-- The coordinate of a unitary matrix at `φ ∈ Φ` is its component at `φ`. -/
+@[simp]
+theorem quasiSplitUnitaryMatricesEquivPi_apply (hΦ : IsCMType Φ)
+    (g : quasiSplitUnitaryMatrices F n Ω) (φ : Φ) :
+    quasiSplitUnitaryMatricesEquivPi n hΦ g φ = φ.val.embeddingComponent g.val :=
+  (rfl)
+
+end Split
+
+end TauCeti

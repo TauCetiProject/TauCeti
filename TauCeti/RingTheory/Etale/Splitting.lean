@@ -54,10 +54,9 @@ variable (K : Type u) (A : Type v) [Field K] [CommRing A] [Algebra K A] [Algebra
 algebra `A` over a field `K` has exactly `finrank K A` points with values in any separably
 closed extension of `K`. -/
 theorem card_algHom_eq_finrank (Ω : Type*) [Field Ω] [Algebra K Ω] [IsSepClosed Ω] :
-    Nat.card (A →ₐ[K] Ω) = Module.finrank K A := by
+    Nat.card (A →ₐ[K] Ω) = Module.finrank K A :=
   have : Module.Finite K A := Algebra.FormallyUnramified.finite_of_free K A
-  rw [Nat.card_congr (AlgHom.liftEquiv K Ω A Ω), Algebra.IsFiniteSplit.card_algHom_eq_finrank,
-    Module.finrank_baseChange]
+  Algebra.IsFiniteSplit.natCard_algHom_eq_finrank K Ω A
 
 /-- The points of an étale algebra `A` over a field `K`, with values in a separably closed extension
 of `K`, can be labelled by `Fin n` exactly when `A` has dimension `n`. -/

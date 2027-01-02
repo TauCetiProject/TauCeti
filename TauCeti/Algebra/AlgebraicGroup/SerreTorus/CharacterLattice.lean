@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embeddings
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ComplexConjugation
+public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The character lattice of the Serre torus of a CM field
@@ -38,7 +39,6 @@ satisfying the Serre relation.
 
 ## Main definitions
 
-* `TauCeti.SerreTorus.conjEmbedding L`: the involution `φ ↦ φ ∘ c` of `E`.
 * `TauCeti.SerreTorus.conj L`: the induced involution of `ℤ[E]`.
 * `TauCeti.SerreTorus.characterSubrep L`: the sublattice `X^*(S^L)` of `ℤ[E]`.
 * `TauCeti.SerreTorus.characterLattice L`: `X^*(S^L)` as an object of `GaloisLatticeCat ℚ`.
@@ -50,7 +50,7 @@ satisfying the Serre relation.
 ## Main results
 
 * `TauCeti.SerreTorus.smul_eq_conjEmbedding`: a complex conjugation of `ℚ^al` acts on `E` as
-  `conjEmbedding L`.
+  the involution `AlgHom.conjEmbedding`, `φ ↦ φ ∘ c`.
 * `TauCeti.SerreTorus.mem_characterSubrep_iff`: `χ ∈ X^*(S^L)` exactly when the sums
   `χ(φ) + χ(φ ∘ c)` are all equal.
 * `TauCeti.SerreTorus.mem_characterSubrep_iff_forall_smul`: equivalently, `(c + 1) χ` is fixed by
@@ -81,64 +81,38 @@ namespace TauCeti.SerreTorus
 
 variable (L : Type) [Field L] [NumberField L] [IsCMField L]
 
-/-- The involution `φ ↦ φ ∘ c` of the embeddings of a CM field `L` into `ℚ^al`, where `c` is the
-complex conjugation of `L`. -/
-noncomputable def conjEmbedding (φ : L →ₐ[ℚ] AlgebraicClosure ℚ) : L →ₐ[ℚ] AlgebraicClosure ℚ :=
-  φ.comp ((IsCMField.complexConj L).restrictScalars ℚ).toAlgHom
-
 variable {L}
-
-@[simp]
-theorem conjEmbedding_apply (φ : L →ₐ[ℚ] AlgebraicClosure ℚ) (x : L) :
-    conjEmbedding L φ x = φ (IsCMField.complexConj L x) :=
-  (rfl)
-
-/-- Conjugating an embedding twice gives it back. -/
-@[simp]
-theorem conjEmbedding_conjEmbedding (φ : L →ₐ[ℚ] AlgebraicClosure ℚ) :
-    conjEmbedding L (conjEmbedding L φ) = φ := by
-  ext x
-  simp
-
-theorem conjEmbedding_involutive : Function.Involutive (conjEmbedding L) :=
-  conjEmbedding_conjEmbedding
 
 /-- Conjugation of embeddings commutes with the Galois action. -/
 @[simp]
 theorem conjEmbedding_smul (σ : Field.absoluteGaloisGroup ℚ) (φ : L →ₐ[ℚ] AlgebraicClosure ℚ) :
-    conjEmbedding L (σ • φ) = σ • conjEmbedding L φ :=
-  (Field.absoluteGaloisGroup.smul_algHom_comp σ φ _).symm
+    (σ • φ).conjEmbedding = σ • φ.conjEmbedding :=
+  AlgHom.ext fun x ↦ by simp [Field.absoluteGaloisGroup.smul_algHom_apply]
 
-/-- A complex conjugation of `ℚ^al` acts on the embeddings of a CM field as `conjEmbedding`. -/
+/-- A complex conjugation of `ℚ^al` acts on the embeddings of a CM field as
+`AlgHom.conjEmbedding`. -/
 theorem smul_eq_conjEmbedding {v : InfinitePlace ℚ} {τ : Field.absoluteGaloisGroup ℚ}
     (hτ : GaloisRep.IsComplexConjugation v τ) (ι : L →ₐ[ℚ] AlgebraicClosure ℚ) :
-    τ • ι = conjEmbedding L ι :=
+    τ • ι = ι.conjEmbedding :=
   AlgHom.ext fun x ↦ by
-    rw [Field.absoluteGaloisGroup.smul_algHom_apply, conjEmbedding_apply]
+    rw [Field.absoluteGaloisGroup.smul_algHom_apply, AlgHom.conjEmbedding_apply]
     exact NumberField.apply_eq_complexConj_of_isCMField
       (GaloisRep.isComplexConjugation_iff_mem_complexConjugations.1 hτ) (ι : L →+* _) x
-
-/-- No embedding of a CM field is fixed by complex conjugation. -/
-theorem conjEmbedding_ne (φ : L →ₐ[ℚ] AlgebraicClosure ℚ) : conjEmbedding L φ ≠ φ := by
-  intro h
-  apply IsCMField.complexConj_ne_one L
-  ext x
-  exact φ.injective (by simpa using DFunLike.congr_fun h x)
 
 variable (L)
 
 /-- The involution of `ℤ[E]` induced by complex conjugation of the embeddings. -/
 noncomputable def conj : ℤ[L →ₐ[ℚ] AlgebraicClosure ℚ] →ₗ[ℤ] ℤ[L →ₐ[ℚ] AlgebraicClosure ℚ] :=
-  mapDomainLinearMap ℤ ℤ (conjEmbedding L)
+  mapDomainLinearMap ℤ ℤ AlgHom.conjEmbedding
 
 variable {L}
 
 @[simp]
 theorem coeff_conj (χ : ℤ[L →ₐ[ℚ] AlgebraicClosure ℚ]) (φ : L →ₐ[ℚ] AlgebraicClosure ℚ) :
-    (conj L χ).coeff φ = χ.coeff (conjEmbedding L φ) := by
-  rw [conj, coeff_mapDomainLinearMap, ← conjEmbedding_conjEmbedding φ,
-    Finsupp.mapDomain_apply_of_injective conjEmbedding_involutive.injective,
-    conjEmbedding_conjEmbedding]
+    (conj L χ).coeff φ = χ.coeff φ.conjEmbedding := by
+  rw [conj, coeff_mapDomainLinearMap, ← AlgHom.conjEmbedding_conjEmbedding φ,
+    Finsupp.mapDomain_apply_of_injective AlgHom.conjEmbedding_involutive.injective,
+    AlgHom.conjEmbedding_conjEmbedding]
 
 variable (L)
 
@@ -150,7 +124,7 @@ noncomputable def characterSubrep :
     Subrepresentation (Representation.ofMulAction ℤ (Field.absoluteGaloisGroup ℚ)
       (L →ₐ[ℚ] AlgebraicClosure ℚ)) where
   toSubmodule :=
-    { carrier := {χ | ∃ w : ℤ, ∀ φ, χ.coeff φ + χ.coeff (conjEmbedding L φ) = w}
+    { carrier := {χ | ∃ w : ℤ, ∀ φ, χ.coeff φ + χ.coeff φ.conjEmbedding = w}
       add_mem' := by
         rintro χ ψ ⟨v, hv⟩ ⟨w, hw⟩
         exact ⟨v + w, fun φ ↦ by simp only [coeff_add, add_apply, ← hv φ, ← hw φ]; ring⟩
@@ -168,7 +142,7 @@ variable {L}
 /-- A character lies in `X^*(S^L)` exactly when the sums `χ(φ) + χ(φ ∘ c)` over conjugate pairs
 of embeddings all take the same value `w`. -/
 theorem mem_characterSubrep_iff {χ : ℤ[L →ₐ[ℚ] AlgebraicClosure ℚ]} :
-    χ ∈ characterSubrep L ↔ ∃ w : ℤ, ∀ φ, χ.coeff φ + χ.coeff (conjEmbedding L φ) = w :=
+    χ ∈ characterSubrep L ↔ ∃ w : ℤ, ∀ φ, χ.coeff φ + χ.coeff φ.conjEmbedding = w :=
   Iff.rfl
 
 /-- **The Serre relation.** A character lies in `X^*(S^L)` exactly when `(c + 1) χ` is fixed by
@@ -185,7 +159,7 @@ theorem mem_characterSubrep_iff_forall_smul {χ : ℤ[L →ₐ[ℚ] AlgebraicClo
       hw]
   · intro h
     obtain ⟨φ₀⟩ := (inferInstance : Nonempty (L →ₐ[ℚ] AlgebraicClosure ℚ))
-    refine ⟨χ.coeff φ₀ + χ.coeff (conjEmbedding L φ₀), fun φ ↦ ?_⟩
+    refine ⟨χ.coeff φ₀ + χ.coeff φ₀.conjEmbedding, fun φ ↦ ?_⟩
     obtain ⟨σ, rfl⟩ := MulAction.exists_smul_eq (Field.absoluteGaloisGroup ℚ) φ₀ φ
     have := congr_arg (fun ψ ↦ ψ.coeff (σ • φ₀)) (h σ)
     simpa [Representation.coeff_ofMulAction] using this.symm
@@ -227,7 +201,7 @@ theorem characterLattice_obj_ρ :
 noncomputable def weight : (characterSubrep L).toSubmodule →ₗ[ℤ] ℤ :=
   let φ₀ := Classical.arbitrary (L →ₐ[ℚ] AlgebraicClosure ℚ)
   (FunLike.evalLinearMap ℤ ((L →ₐ[ℚ] AlgebraicClosure ℚ) →₀ ℤ) φ₀ +
-      FunLike.evalLinearMap ℤ ((L →ₐ[ℚ] AlgebraicClosure ℚ) →₀ ℤ) (conjEmbedding L φ₀)) ∘ₗ
+      FunLike.evalLinearMap ℤ ((L →ₐ[ℚ] AlgebraicClosure ℚ) →₀ ℤ) φ₀.conjEmbedding) ∘ₗ
     (coeffLinearEquiv ℤ).toLinearMap ∘ₗ (characterSubrep L).toSubmodule.subtype
 
 variable {L}
@@ -236,7 +210,7 @@ variable {L}
 its weight. -/
 theorem coeff_add_coeff_conjEmbedding (χ : (characterSubrep L).toSubmodule)
     (φ : L →ₐ[ℚ] AlgebraicClosure ℚ) :
-    χ.val.coeff φ + χ.val.coeff (conjEmbedding L φ) = weight L χ := by
+    χ.val.coeff φ + χ.val.coeff φ.conjEmbedding = weight L χ := by
   obtain ⟨w, hw⟩ := χ.property
   simp [weight, hw]
 
@@ -259,19 +233,13 @@ theorem characterSubrep_eq_top_of_finrank_eq_two (h : Module.finrank ℚ L = 2) 
   have hcard : Fintype.card (L →ₐ[ℚ] AlgebraicClosure ℚ) = 2 := by
     rw [AlgHom.card, h]
   -- The two embeddings are `φ₀` and its conjugate.
-  have hpair : ∀ φ, φ = φ₀ ∨ φ = conjEmbedding L φ₀ := by
-    intro φ
-    by_contra! hne
-    have : ({φ₀, conjEmbedding L φ₀, φ} : Finset _).card ≤ 2 :=
-      hcard ▸ Finset.card_le_univ _
-    rw [Finset.card_insert_of_notMem (by simpa [eq_comm] using
-        ⟨(conjEmbedding_ne φ₀).symm, hne.1.symm⟩),
-      Finset.card_pair (Ne.symm hne.2)] at this
-    omega
-  refine eq_top_iff.2 fun χ _ ↦ ⟨χ.coeff φ₀ + χ.coeff (conjEmbedding L φ₀), fun φ ↦ ?_⟩
+  have hpair : ∀ φ, φ = φ₀ ∨ φ = φ₀.conjEmbedding :=
+    Finite.eq_or_eq_of_card_le_two (Nat.card_eq_fintype_card.trans hcard).le
+      (AlgHom.conjEmbedding_ne φ₀).symm
+  refine eq_top_iff.2 fun χ _ ↦ ⟨χ.coeff φ₀ + χ.coeff φ₀.conjEmbedding, fun φ ↦ ?_⟩
   rcases hpair φ with rfl | rfl
   · rfl
-  · rw [conjEmbedding_conjEmbedding, add_comm]
+  · rw [AlgHom.conjEmbedding_conjEmbedding, add_comm]
 
 variable (L) in
 /-- **The universal cocharacter** `μ^L` of `S^L` attached to an embedding `ι₀ : L → ℚ^al`, as the
@@ -300,7 +268,7 @@ theorem dual_universalCocharacter_of_smul_eq {ι₀ : L →ₐ[ℚ] AlgebraicClo
 `μ^L + τ μ^L` is the weight. Since the weight is `Gal(ℚ^al/ℚ)`-invariant, `μ^L` satisfies the Serre
 relation `(σ - 1)(τ + 1) μ^L = 0`. -/
 theorem universalCocharacter_add_dual_eq_weight {ι₀ : L →ₐ[ℚ] AlgebraicClosure ℚ}
-    {τ : Field.absoluteGaloisGroup ℚ} (hτ : τ • ι₀ = conjEmbedding L ι₀) :
+    {τ : Field.absoluteGaloisGroup ℚ} (hτ : τ • ι₀ = ι₀.conjEmbedding) :
     universalCocharacter L ι₀ +
         (characterSubrep L).toRepresentation.dual τ (universalCocharacter L ι₀) =
       weight L := by
@@ -363,7 +331,7 @@ private theorem liftAux_apply (hstab : ∀ σ, σ • ι₀ = ι₀ → ρ.dual 
 /-- Under the Serre relation, `liftAux` takes values in the Serre character lattice: the pair of
 embeddings `σ • ι₀` and `σ • τ • ι₀` contributes `(μ + τ μ)(σ⁻¹ m)`, which the relation makes
 independent of `σ`. -/
-private theorem liftAux_mem (hτ : τ • ι₀ = conjEmbedding L ι₀)
+private theorem liftAux_mem (hτ : τ • ι₀ = ι₀.conjEmbedding)
     (hstab : ∀ σ, σ • ι₀ = ι₀ → ρ.dual σ μ = μ)
     (hrel : ∀ σ, ρ.dual σ (μ + ρ.dual τ μ) = μ + ρ.dual τ μ) (m : M) :
     liftAux ρ ι₀ μ m ∈ characterSubrep L := by
@@ -378,7 +346,7 @@ variable (ι₀ τ μ) in
 `Gal(ℚ^al/ℚ)`-representation `M` that is fixed by the stabilizer of `ι₀` and satisfies the Serre
 relation `(σ - 1)(τ + 1) μ = 0` for a lift `τ` of complex conjugation. Its value at `m` has
 coefficient `μ(σ⁻¹ m)` at `σ • ι₀`; see `coeff_lift`. -/
-noncomputable def lift (hτ : τ • ι₀ = conjEmbedding L ι₀)
+noncomputable def lift (hτ : τ • ι₀ = ι₀.conjEmbedding)
     (hstab : ∀ σ, σ • ι₀ = ι₀ → ρ.dual σ μ = μ)
     (hrel : ∀ σ, ρ.dual σ (μ + ρ.dual τ μ) = μ + ρ.dual τ μ) :
     ρ.IntertwiningMap (characterSubrep L).toRepresentation :=
@@ -387,7 +355,7 @@ noncomputable def lift (hτ : τ • ι₀ = conjEmbedding L ι₀)
       (liftAux_mem ρ hτ hstab hrel))
     fun g m ↦ Subtype.ext (liftAux_apply ρ hstab g m)
 
-variable (hτ : τ • ι₀ = conjEmbedding L ι₀) (hstab : ∀ σ, σ • ι₀ = ι₀ → ρ.dual σ μ = μ)
+variable (hτ : τ • ι₀ = ι₀.conjEmbedding) (hstab : ∀ σ, σ • ι₀ = ι₀ → ρ.dual σ μ = μ)
   (hrel : ∀ σ, ρ.dual σ (μ + ρ.dual τ μ) = μ + ρ.dual τ μ)
 
 /-- The coefficient of `lift` at the embedding `σ • ι₀` is `μ(σ⁻¹ m)`. -/
@@ -439,7 +407,7 @@ theorem dual_universalCocharacter_comp_of_smul_eq
 equivariant map satisfies the Serre relation. -/
 theorem dual_universalCocharacter_comp_add_dual
     (f : ρ.IntertwiningMap (characterSubrep L).toRepresentation)
-    (hτ : τ • ι₀ = conjEmbedding L ι₀) (σ : Field.absoluteGaloisGroup ℚ) :
+    (hτ : τ • ι₀ = ι₀.conjEmbedding) (σ : Field.absoluteGaloisGroup ℚ) :
     ρ.dual σ (universalCocharacter L ι₀ ∘ₗ f.toLinearMap +
         ρ.dual τ (universalCocharacter L ι₀ ∘ₗ f.toLinearMap)) =
       universalCocharacter L ι₀ ∘ₗ f.toLinearMap +

@@ -43,6 +43,10 @@ vanish modulo a prime.
 * `SymplecticOLattice.similitudeMap` and `SymplecticOLattice.isometryMap`: change of rings, by
   linear extension of the automorphism (`Module.End.mapValueAut`), functorial in the ring;
   `eq_similitudeMap_iff` characterizes the extended similitude.
+* `SymplecticOLattice.mem_range_similitudeMap_iff` and
+  `SymplecticOLattice.mem_range_isometryMap_iff`: for an injective `R → S`, the similitudes and
+  isometries of `S ⊗ L` which are extended from `R` are those preserving the image of `R ⊗ L`, with
+  multiplier in `Rˣ`.
 * `SymplecticOLattice.similitudeMultiplier_unique_of_isSMulRegular` and
   `SymplecticOLattice.similitudeMultiplier_unique`: uniqueness of the multiplier.
 
@@ -342,6 +346,70 @@ theorem isometryMap_comp (ψ : S →+* T) (φ : R →+* S) :
     rw [MonoidHom.comp_apply, coe_isometryPointsEquivKer_isometryMap,
       coe_isometryPointsEquivKer_isometryMap, coe_isometryPointsEquivKer_isometryMap,
       similitudeMap_comp, MonoidHom.comp_apply]
+
+/-- **Similitudes defined over a subring.** For an injective ring homomorphism `R → S`, a similitude
+`(g, r)` of `S ⊗ L` is extended from `R` exactly when `r` comes from a unit of `R` and `g` maps the
+image of `R ⊗ L` onto itself. -/
+theorem mem_range_similitudeMap_iff {φ : R →+* S} (hφ : Function.Injective φ)
+    {p : L.similitudePoints S} :
+    p ∈ (L.similitudeMap φ).range ↔
+      L.similitudeMultiplier S p ∈ (Units.map (φ : R →* S)).range ∧
+        ∀ x, (p : (S ⊗[ℤ] L.lattice ≃ₗ[S] S ⊗[ℤ] L.lattice) × Sˣ).1 x ∈
+            LinearMap.range (φ.toIntAlgHom.toLinearMap.rTensor L.lattice) ↔
+          x ∈ LinearMap.range (φ.toIntAlgHom.toLinearMap.rTensor L.lattice) := by
+  have hi : Function.Injective (φ.toIntAlgHom.toLinearMap.rTensor L.lattice) :=
+    Module.Flat.rTensor_preserves_injective_linearMap _ hφ
+  rw [← Module.End.mem_range_mapValueAut_iff hi, similitudeMultiplier_apply]
+  constructor
+  · rintro ⟨q, rfl⟩
+    rw [coe_similitudeMap]
+    exact ⟨⟨_, rfl⟩, ⟨_, rfl⟩⟩
+  · rintro ⟨⟨r, hr⟩, ⟨g, hg⟩⟩
+    have hp := L.mem_similitudePoints_iff.mp p.property
+    rw [← hg, ← hr] at hp
+    have hq : (g, r) ∈ L.similitudePoints R := by
+      refine L.mem_similitudePoints_iff.mpr ⟨fun a x ↦ hi ?_, fun x y ↦ hφ ?_⟩
+      · have ha (z : R ⊗[ℤ] L.lattice) :
+            φ.toIntAlgHom.toLinearMap.rTensor L.lattice
+                (baseChangeToModuleEnd ℤ R O L.lattice a z) =
+              baseChangeToModuleEnd ℤ S O L.lattice a
+                (φ.toIntAlgHom.toLinearMap.rTensor L.lattice z) := by
+          rw [baseChangeToModuleEnd_apply, baseChangeToModuleEnd_apply]
+          exact LinearMap.rTensor_baseChange φ.toIntAlgHom z _
+        rw [ha, ← Module.End.mapValueAut_rTensor, ← Module.End.mapValueAut_rTensor, ha, hp.1]
+      · have hφB (x y : R ⊗[ℤ] L.lattice) :
+            φ (L.baseChange R x y) = L.baseChange S (φ.toIntAlgHom.toLinearMap.rTensor L.lattice x)
+              (φ.toIntAlgHom.toLinearMap.rTensor L.lattice y) := by
+          rw [baseChange_def, baseChange_def, LinearMap.BilinForm.baseChange_rTensor_rTensor]
+          simp
+        have h := hp.2 (φ.toIntAlgHom.toLinearMap.rTensor L.lattice x)
+          (φ.toIntAlgHom.toLinearMap.rTensor L.lattice y)
+        rw [Module.End.mapValueAut_rTensor, Module.End.mapValueAut_rTensor, ← hφB, ← hφB] at h
+        simpa using h
+    exact ⟨⟨(g, r), hq⟩, Subtype.ext (by rw [coe_similitudeMap]; exact Prod.ext hg hr)⟩
+
+/-- **Isometries defined over a subring.** For an injective ring homomorphism `R → S`, an isometry
+of `S ⊗ L` is extended from `R` exactly when it maps the image of `R ⊗ L` onto itself. -/
+theorem mem_range_isometryMap_iff {φ : R →+* S} (hφ : Function.Injective φ)
+    {g : L.isometryPoints S} :
+    g ∈ (L.isometryMap φ).range ↔
+      ∀ x, (g : S ⊗[ℤ] L.lattice ≃ₗ[S] S ⊗[ℤ] L.lattice) x ∈
+          LinearMap.range (φ.toIntAlgHom.toLinearMap.rTensor L.lattice) ↔
+        x ∈ LinearMap.range (φ.toIntAlgHom.toLinearMap.rTensor L.lattice) := by
+  have h := L.mem_range_similitudeMap_iff hφ (p := L.isometryPointsEquivKer S g)
+  rw [similitudeMultiplier_apply, coe_isometryPointsEquivKer, and_iff_right (one_mem _)] at h
+  rw [← h]
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact ⟨L.isometryPointsEquivKer R g, (L.coe_isometryPointsEquivKer_isometryMap φ g).symm⟩
+  · rintro ⟨q, hq⟩
+    have hq' := congrArg Subtype.val hq
+    rw [coe_similitudeMap, coe_isometryPointsEquivKer] at hq'
+    have hq1 : (q : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ).2 = 1 :=
+      Units.map_injective hφ ((congrArg Prod.snd hq').trans (map_one _).symm)
+    refine ⟨⟨(q : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ).1,
+      L.mk_one_mem_similitudePoints_iff.mp (hq1 ▸ q.property)⟩, Subtype.ext ?_⟩
+    exact (L.coe_isometryMap φ _).trans (congrArg Prod.fst hq')
 
 end Map
 

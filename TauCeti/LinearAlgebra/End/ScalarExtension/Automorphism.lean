@@ -23,6 +23,8 @@ and similitudes are defined. It is the functor of points of `GL(M)` on commutati
 * `Module.End.mapValueAut_tmul`: its values on pure tensors.
 * `Module.End.mapValueAut_rTensor`: the extension agrees with `g` on the image of `A ⊗[R] M`.
 * `Module.End.eq_mapValueAut_iff`: this property characterizes the extension.
+* `Module.End.mem_range_mapValueAut_iff`: when `A ⊗[R] M → B ⊗[R] M` is injective, an automorphism
+  of `B ⊗[R] M` is extended from `A` exactly when it preserves the image of `A ⊗[R] M`.
 * `Module.End.mapValueAut_id` and `Module.End.mapValueAut_comp`: functoriality.
 -/
 
@@ -78,6 +80,36 @@ theorem eq_mapValueAut_iff {f : A →ₐ[R] B} {g : A ⊗[R] M ≃ₗ[A] A ⊗[R
     g' = mapValueAut f g ↔
       ∀ x, g' (f.toLinearMap.rTensor M x) = f.toLinearMap.rTensor M (g x) :=
   LinearEquiv.eq_mapValue_iff
+
+/-- **Descent of automorphisms.** If `A ⊗[R] M → B ⊗[R] M` is injective, a `B`-linear automorphism
+of `B ⊗[R] M` is the extension of an `A`-linear automorphism of `A ⊗[R] M` exactly when it maps the
+image of `A ⊗[R] M` onto itself. -/
+theorem mem_range_mapValueAut_iff {f : A →ₐ[R] B}
+    (hf : Function.Injective (f.toLinearMap.rTensor M)) {g : B ⊗[R] M ≃ₗ[B] B ⊗[R] M} :
+    g ∈ (mapValueAut (M := M) f).range ↔
+      ∀ x, g x ∈ LinearMap.range (f.toLinearMap.rTensor M) ↔
+        x ∈ LinearMap.range (f.toLinearMap.rTensor M) := by
+  constructor
+  · rintro ⟨g, rfl⟩ x
+    constructor
+    · rintro ⟨y, hy⟩
+      refine ⟨g.symm y, (mapValueAut f g).injective ?_⟩
+      rw [mapValueAut_rTensor, LinearEquiv.apply_symm_apply, hy]
+    · rintro ⟨y, rfl⟩
+      exact ⟨g y, (mapValueAut_rTensor f g y).symm⟩
+  · intro h
+    let i := f.toLinearMap.rTensor M
+    have hi (a : A) (x : A ⊗[R] M) : i (a • x) = f a • i x := f.rTensor_toLinearMap_apply_smul a x
+    let e : A ⊗[R] M ≃ A ⊗[R] M := (Equiv.ofInjective i hf).trans <|
+      (g.toEquiv.subtypeEquiv fun x ↦ (h x).symm).trans (Equiv.ofInjective i hf).symm
+    have he (x : A ⊗[R] M) : i (e x) = g (i x) :=
+      Equiv.apply_ofInjective_symm hf _
+    have hadd (x y : A ⊗[R] M) : e (x + y) = e x + e y :=
+      hf (show i (e (x + y)) = i (e x + e y) by rw [he, map_add, map_add, map_add, he, he])
+    have hsmul (a : A) (x : A ⊗[R] M) : e (a • x) = a • e x :=
+      hf (show i (e (a • x)) = i (a • e x) by rw [he, hi, hi, map_smul, he])
+    exact ⟨{ e with map_add' := hadd, map_smul' := hsmul },
+      (eq_mapValueAut_iff.mpr fun x ↦ (he x).symm).symm⟩
 
 theorem mapValueAut_comp (f : A →ₐ[R] B) (f' : B →ₐ[R] C) :
     mapValueAut (M := M) (f'.comp f) = (mapValueAut f').comp (mapValueAut f) :=

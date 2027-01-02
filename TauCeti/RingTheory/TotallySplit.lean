@@ -63,7 +63,8 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
 * `Algebra.IsFiniteSplit.surjective_algebraMap_of_isDomain`: the structure map onto a totally
   split algebra that is a domain is surjective.
 * `TauCeti.Algebra.IsFiniteSplit.finite_algHom`: the original algebra has finitely many
-  `Ω`-points.
+  `Ω`-points, and `TauCeti.Algebra.IsFiniteSplit.natCard_algHom_eq_finrank`: if it is free, their
+  number is its rank.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi`: the splitting over a ring `Ω` with
   preconnected spectrum, indexed by the `Ω`-points of the original algebra.
 * `TauCeti.Algebra.IsFiniteSplit.exists_linearEquiv_pi_algHom`: over `Ω`, a finite free module over
@@ -198,6 +199,17 @@ theorem finite_algHom [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] : Finite (
   · exact Finite.of_injective _ (DFunLike.coe_injective (F := A →ₐ[K] Ω))
   obtain ⟨_, _, i, _⟩ := _root_.Algebra.IsFiniteSplit.exists_equiv_algHom Ω (Ω ⊗[K] A)
   exact Finite.of_equiv _ (i.trans (liftEquivRight K Ω A Ω).symm)
+
+/-- **An algebra split by `Ω` has as many `Ω`-points as its rank.** If `A` is a free `K`-module, the
+prime spectrum of the nontrivial ring `Ω` is preconnected, for instance if `Ω` is a field or a
+domain, and `Ω ⊗[K] A` is totally split over `Ω`, there are `finrank K A` homomorphisms
+`A →ₐ[K] Ω`. For `Ω = K` this is `Algebra.IsFiniteSplit.card_algHom_eq_finrank`. -/
+theorem natCard_algHom_eq_finrank [Nontrivial Ω] [Module.Free K A]
+    [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] :
+    Nat.card (A →ₐ[K] Ω) = Module.finrank K A := by
+  have : Nontrivial K := (algebraMap K Ω).domain_nontrivial
+  rw [Nat.card_congr (liftEquivRight K Ω A Ω),
+    _root_.Algebra.IsFiniteSplit.card_algHom_eq_finrank, Module.finrank_baseChange]
 
 /-- If the prime spectrum of `Ω` is preconnected and `Ω ⊗[K] A` is totally split, evaluation
 identifies `Ω ⊗[K] A` with the algebra of functions on the `Ω`-valued points of `A`. It sends
