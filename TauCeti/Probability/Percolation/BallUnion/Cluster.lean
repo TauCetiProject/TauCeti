@@ -55,6 +55,9 @@ configurations.
   `MeasureTheory.Measure.measurable_clusterVolume`,
   `MeasureTheory.Measure.measurable_clusterBallCount`: the measurability of the events and
   quantities above.
+* `MeasureTheory.Measure.ball_half_subset_originCluster`,
+  `MeasureTheory.Measure.ofReal_le_clusterDiam`: one ball of radius `ρ ≥ R` centred in
+  `ball 0 (ρ / 2)` puts `ball 0 (R / 2)` in the cluster, whose diameter is then at least `R`.
 * `MeasureTheory.Measure.originCluster_subset_closedBall`,
   `MeasureTheory.Measure.clusterVolume_le_clusterDiam_pow_mul`: a cluster of finite diameter `D`
   lies in the closed ball of radius `D` about the origin, and in dimension `d` the volume of the
@@ -332,6 +335,32 @@ theorem ball_subset_originCluster [NormedSpace ℝ E] {s : ℝ} (h : μ {p | ‖
   · simp [ball_eq_empty.2 hs]
   · exact (convex_ball 0 s).isPreconnected.subset_connectedComponentIn (mem_ball_self hs)
       (ball_subset_ballUnion (by simpa using h))
+
+/-- A ball of radius `ρ ≥ R` centred in `ball 0 (ρ / 2)` contains `ball 0 (R / 2)`. So if these
+balls have positive mass, `ball 0 (R / 2)` lies in the cluster of the origin. -/
+theorem ball_half_subset_originCluster [NormedSpace ℝ E] {R : ℝ}
+    (h : μ {p | R ≤ p.2 ∧ ‖p.1‖ < p.2 / 2} ≠ 0) : ball 0 (R / 2) ⊆ μ.originCluster :=
+  ball_subset_originCluster <| mt (measure_mono_null (ofPred_subset_ofPred.2 fun p hp ↦ by
+    linarith [hp.1, hp.2])) h
+
+/-- If the balls of radius `ρ ≥ R` centred in `ball 0 (ρ / 2)` have positive mass, then the cluster
+of the origin has diameter at least `R`. The topology must be nontrivial: if all norms vanish, the
+diameter is `0`. -/
+theorem ofReal_le_clusterDiam [NormedSpace ℝ E] [NontrivialTopology E] {R : ℝ}
+    (h : μ {p | R ≤ p.2 ∧ ‖p.1‖ < p.2 / 2} ≠ 0) : ENNReal.ofReal R ≤ μ.clusterDiam := by
+  refine le_of_forall_lt fun c hc ↦ ?_
+  obtain ⟨r, hr, hcr, hrR⟩ := ENNReal.lt_iff_exists_real_btwn.1 hc
+  refine hcr.trans_le ?_
+  have hrR' : r < R := (ENNReal.ofReal_lt_ofReal_iff_of_nonneg hr).1 hrR
+  -- Two opposite points of norm `r / 2` lie in the cluster, at distance `r`.
+  obtain ⟨x, hx⟩ := exists_norm_eq E (div_nonneg hr zero_le_two)
+  have hball : ∀ y : E, ‖y‖ = r / 2 → y ∈ μ.originCluster := fun y hy ↦
+    ball_half_subset_originCluster h (mem_ball_zero_iff.2 (by linarith))
+  have hdist : dist x (-x) = r := by
+    rw [dist_eq_norm, sub_neg_eq_add, ← two_smul ℝ x, norm_smul, hx, Real.norm_ofNat,
+      mul_div_cancel₀ r two_ne_zero]
+  rw [clusterDiam_def, ← hdist, ← edist_dist]
+  exact edist_le_ediam_of_mem (hball x hx) (hball (-x) (by rw [norm_neg, hx]))
 
 @[simp]
 theorem originCluster_zero : (0 : Measure (E × ℝ)).originCluster = ∅ := by simp
