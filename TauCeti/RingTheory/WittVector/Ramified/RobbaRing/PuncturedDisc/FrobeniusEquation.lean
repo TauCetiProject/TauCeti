@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
 
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Algebra.Order.Archimedean.Dilation
-import TauCeti.LinearAlgebra.Matrix.MulVec.Solution
+import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.PositiveTwist
 
@@ -47,8 +47,6 @@ also on the punctured disc.
   for matrices instead of vectors.
 * `TauCeti.RamifiedWittVector.exists_map_puncturedDiscToInterval_eq_of_zpow_smul_eq`: the special
   case of matrices whose columns are invariant under the twisted Frobenius `x ↦ π ^ n V φ(x)`.
-* `TauCeti.RamifiedWittVector.puncturedDiscRestrict_det_dvd_puncturedDiscFrobenius_det`: the
-  Frobenius maps the determinant of an invariant square matrix to a multiple of itself.
 * `TauCeti.RamifiedWittVector.exists_forall_mulVec_puncturedDiscFrobenius_sub_eq`: solutions of
   `π ^ (-n) V φ(x) - x = y` on the punctured disc for all sufficiently large `n`.
 
@@ -91,6 +89,7 @@ local notation "D" => PuncturedPeriodDiscRing hpow hπ hc
 
 /-- Restriction from the punctured disc to the boundary circle factors through the fundamental
 annulus. -/
+@[simp]
 theorem boundaryRestrict_puncturedDiscToInterval (x : D (q * r)) :
     boundaryRestrict hpow hπ hc hr (puncturedDiscToInterval hr r≤qr le_rfl x) =
       puncturedDiscToInterval hr le_rfl le_rfl (puncturedDiscRestrict hpow hπ hc r≤qr x) := by
@@ -99,6 +98,7 @@ theorem boundaryRestrict_puncturedDiscToInterval (x : D (q * r)) :
 
 /-- On functions on the punctured disc, `boundaryFrobenius` is the Frobenius, followed by
 restriction to the boundary circle. -/
+@[simp]
 theorem boundaryFrobenius_puncturedDiscToInterval (x : D (q * r)) :
     boundaryFrobenius hpow hπ hc hr (puncturedDiscToInterval hr r≤qr le_rfl x) =
       puncturedDiscToInterval hr le_rfl le_rfl (puncturedDiscFrobenius hpow hπ hc r x) := by
@@ -264,19 +264,6 @@ theorem exists_map_puncturedDiscToInterval_eq_of_zpow_smul_eq {J : Type*}
       rw [map_zpow_smul_map_puncturedDiscRestrict, Matrix.smul_mul, hP, sub_self,
         Matrix.map_zero _ (map_zero _)])
   exact ⟨Q, hQ, by rwa [Matrix.smul_mul, sub_eq_zero] at hQ'⟩
-
-/-- If a square matrix `Q` over `B_(0,q r]` satisfies `M φ(Q) = Q` on the punctured disc with
-exponents in `(0, r]`, for an invertible matrix `M`, then its determinant divides the image of the
-determinant under the Frobenius there. -/
-theorem puncturedDiscRestrict_det_dvd_puncturedDiscFrobenius_det [DecidableEq κ]
-    {M : Matrix κ κ (D r)} (hM : IsUnit M) {Q : Matrix κ κ (D (q * r))}
-    (hQ : M * Q.map (puncturedDiscFrobenius hpow hπ hc r) =
-      Q.map (puncturedDiscRestrict hpow hπ hc r≤qr)) :
-    puncturedDiscRestrict hpow hπ hc r≤qr Q.det ∣ puncturedDiscFrobenius hpow hπ hc r Q.det := by
-  have h := congrArg Matrix.det hQ
-  simp only [Matrix.det_mul, ← AlgHom.mapMatrix_apply, ← AlgHom.map_det] at h
-  rw [← h]
-  exact (((Matrix.isUnit_iff_isUnit_det M).1 hM).dvd_mul_left).1 dvd_rfl
 
 /-- **The twisted Frobenius equation on a punctured disc.** Let `V` be a matrix over `B_(0,q r]`
 that is invertible on the circle with exponent `r`, for instance an invertible matrix. For all

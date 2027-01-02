@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 public import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Matrix.Basis.Basic
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 
@@ -28,12 +29,20 @@ Conversely, a matrix `A` over `S` and a ring homomorphism `σ : R →+* S` defin
 map `x ↦ A σ(x)` of coordinate spaces, `Matrix.mulVecSemilinear σ A`. For `S = R` its matrix in
 the standard basis is `A`. Every `σ`-semilinear map `Rⁿ → Sᵐ` arises in this way from its matrix.
 
+A matrix equation `M g(X) - h(X') = Y`, where `g` and `h` are applied to the entries, is the family
+of the equations `M g(x) - h(x') = y` for the columns. If `M` is invertible and `M g(Q) = h(Q)` for
+a square matrix `Q` and two ring homomorphisms `g` and `h`, then `g (det Q)` and `h (det Q)` are
+associated. For instance, `g` can be a Frobenius and `h` the identity or a restriction map.
+
 ## Main definitions
 
 * `Matrix.mulVecSemilinear`: the semilinear map `x ↦ A σ(x)` of coordinate spaces.
 
 ## Main results
 
+* `Matrix.mul_map_sub_map_eq_iff`: the equation `M g(X) - h(X') = Y` holds if and only if it holds
+  for every column.
+* `Matrix.associated_map_det_of_mul_map_eq`: the determinant of a solution of `M g(Q) = h(Q)`.
 * `RingHom.twistedNorm_mul_map_iterate`: a semilinear intertwining relation persists
   under iteration.
 * `LinearMap.repr_apply_eq_sum_toMatrix`: the coordinates of `Φ y` are `A` applied to `σ` of the
@@ -186,6 +195,22 @@ theorem toMatrix_basisFun_mulVecSemilinear {R : Type*} [CommSemiring R] (σ : R 
   ext i j
   rw [Module.Basis.toMatrix_apply, Function.comp_apply, Pi.basisFun_apply,
     mulVecSemilinear_single_one, Pi.basisFun_repr, col_apply]
+
+/-- A matrix equation `M * g(X) - h(X') = Y`, where `g` and `h` are applied to the entries, is the
+family of these equations for the columns of `X`, `X'` and `Y`. -/
+theorem mul_map_sub_map_eq_iff {m n J R S : Type*} [Fintype n] [NonUnitalNonAssocRing S]
+    {M : Matrix m n S} {X : Matrix n J R} {Y : Matrix m J S} {X' : Matrix m J R} {g h : R → S} :
+    M * X.map g - X'.map h = Y ↔ ∀ j, M *ᵥ (g ∘ X.col j) - h ∘ X'.col j = Y.col j := by
+  rw [← col_inj, funext_iff]
+  simp only [col_sub, Pi.sub_apply, col_mul_eq_mulVec_col, col_map]
+
+/-- If a square matrix `Q` satisfies `M * g(Q) = h(Q)` for an invertible matrix `M` and two ring
+homomorphisms `g` and `h`, then `h (det Q)` and `g (det Q)` are associated. -/
+theorem associated_map_det_of_mul_map_eq {R S κ : Type*} [CommRing R] [CommRing S] [Fintype κ]
+    [DecidableEq κ] {g h : R →+* S} {M : Matrix κ κ S} (hM : IsUnit M) {Q : Matrix κ κ R}
+    (hQ : M * Q.map g = Q.map h) : Associated (h Q.det) (g Q.det) := by
+  rw [h.map_det, g.map_det, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, ← hQ, det_mul]
+  exact associated_unit_mul_left _ _ ((isUnit_iff_isUnit_det M).1 hM)
 
 end Matrix
 

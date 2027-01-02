@@ -208,7 +208,7 @@ private theorem norm_teichmullerMonomial_zpow_mul_pow_le {ha : 0 < a} {hb : 0 < 
 
 /-- The estimate for the error on the boundary circle. The bound contains the inverse of the norm of
 `[β]⁻¹` on the annulus with exponents in `[a, b]`, for `β = v ^ (k q ^ 3)`. -/
-private theorem norm_map_boundaryRestrict_sub_le (ha : 0 < a) (hb : 0 < b) (hL : 0 ≤ L)
+private theorem norm_map_boundaryRestrict_sub_le (hb : 0 < b) (hL : 0 ≤ L)
     (hv : ∀ j : ℤ, f ((v ^ j : Aˣ) : A) = c ^ (L * j)) (haq : a ≤ q * r) (hbq : b ≤ q * r)
     (hμ : 0 ≤ μ) (h₁ : n + μ ≤ L * (k * q ^ 3) * a * (q - 1))
     (h₂ : L * (k * q ^ 3) * b * (1 - (q : ℝ)⁻¹) ≤ n - μ) (G : Fin 7 → Matrix κ κ B₁) :
@@ -240,8 +240,8 @@ private theorem norm_map_boundaryRestrict_sub_le (ha : 0 < a) (hb : 0 < b) (hL :
       linarith
   · have h₄ : 3 * (L * (k * q ^ 3) * a * (q - 1)) ≤
         (q + 1) * (L * (k * q ^ 3) * (q * r) * (q - 1)) := by
-      gcongr
-      linarith
+      calc _ ≤ 3 * (L * (k * q ^ 3) * (q * r) * (q - 1)) := by gcongr
+        _ ≤ _ := by gcongr; linarith
     refine hρ 6 (norm_teichmullerMonomial_le_rpow (hx _).le ?_ ?_) <;>
     · push_cast
       linarith
@@ -309,7 +309,7 @@ private theorem norm_smul_map_sum_add_sub_one_lt [DecidableEq κ] {ha : 0 < a} {
         simpa using norm_intervalRingRestrict_le _ _ _)).trans
           ((one_mul _).trans_le (norm_le_pi_norm G _))
     · refine (norm_teichmullerMonomial_zpow_smul_map_le hL hv hra hab hbq
-        (hX.trans ((mul_le_mul_of_nonneg_left (norm_map_boundaryRestrict_sub_le ha hb hL hv
+        (hX.trans ((mul_le_mul_of_nonneg_left (norm_map_boundaryRestrict_sub_le hb hL hv
           (hab.trans hbq) hbq hμ h₁ h₂ G) hC).trans_eq ?_))).trans_lt hCK
       rw [Real.rpow_add hc0]
       ring

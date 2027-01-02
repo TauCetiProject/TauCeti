@@ -12,7 +12,7 @@ import TauCeti.Algebra.Category.FrobeniusModuleCat.FreeCover
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Defs
-import TauCeti.LinearAlgebra.Matrix.MulVec.Solution
+import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.InvariantMatrix
 import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.FrobeniusEquation
@@ -113,7 +113,7 @@ private theorem span_range_det_eq_top_of_map_eq_top (hr : 0 < r) {ι : Type*} [F
     ?_ h
   rw [Ideal.map_span, Ideal.span_le, ← Set.range_comp, Set.range_subset_iff]
   exact fun i ↦ Ideal.mem_of_dvd _
-    (puncturedDiscRestrict_det_dvd_puncturedDiscFrobenius_det hr hM (hQ i))
+    (Matrix.associated_map_det_of_mul_map_eq hM (by simpa using hQ i)).dvd
     (Ideal.mem_map_of_mem _ (Ideal.subset_span (Set.mem_range_self i)))
 
 /-- **Two invariant matrices whose determinants generate the unit ideal.** Let `G 0, …, G 6` be
@@ -201,8 +201,9 @@ private theorem exists_lift_iterate (U : GL κ R) :
   have hinj {t : ℝ} (ht : 0 < t) := Matrix.map_injective (m := κ) (n := κ) (of_injective
     (hpow := hpow) (hπ := hπ) (hc := hc) ht)
   have hU : (G 4).map (of hpow hπ hc hr) = U.val := by
-    refine (hG 4).trans ((Function.iterate_succ_apply' Ψ 3 M).trans ?_)
-    simp [hM, Ψ]
+    have h : (G 4).map (of hpow hπ hc hr) = Ψ^[3 + 1] M := by simpa using hG 4
+    rw [h, Function.iterate_succ_apply', hM]
+    simp [Ψ]
   refine ⟨r, hr₀, G, hinj hr ?_, hU, fun i ↦ hinj hr₀ ?_⟩
   · simpa using (hG 3).trans hM
   · have h := hG i.succ
@@ -279,14 +280,11 @@ theorem exists_forall_exists_finset_span_twist_eq_top (M : FrobeniusModuleCat φ
   refine ⟨Finset.univ.image fun p ↦ ℓ (x p), ?_, ?_⟩
   · simp only [Finset.mem_image, Finset.mem_univ, true_and]
     rintro _ ⟨p, rfl⟩
-    rw [twist_frobenius, LinearMap.smul_apply]
-    calc _ = ((uniformizer hpow hπ hc ^ (-n) : Rˣ) : R) •
-          g.hom.f (P.frobenius (b.equivFun.symm (x p))) :=
-        congrArg (_ • ·) (FrobeniusModuleCat.map_frobenius g _).symm
-      _ = ℓ (uniformizer hpow hπ hc ^ (-n) • (P.systemMatrix b)⁻¹.val *ᵥ
-          (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc ∘ x p)) := by
-        rw [frobenius_equivFun_symm, RingHom.coe_coe, Units.smul_def, map_smul, hℓ]
-      _ = ℓ (x p) := by rw [hx]
+    have h := congrArg ℓ (hx p)
+    simp only [hℓ, Units.smul_def, map_smul] at h
+    rw [twist_frobenius, LinearMap.smul_apply, hℓ, ← FrobeniusModuleCat.map_frobenius,
+      frobenius_equivFun_symm, RingHom.coe_coe]
+    exact h
   · have hsurj : Function.Surjective ℓ := fun m ↦
       (hg.comp b.equivFun.symm.surjective m).imp fun w hw ↦ (hℓ w).trans hw
     simp only [Finset.coe_image, Finset.coe_univ, Set.image_univ, Set.range_comp' ℓ x,

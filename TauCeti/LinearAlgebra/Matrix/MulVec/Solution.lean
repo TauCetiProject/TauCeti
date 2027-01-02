@@ -22,14 +22,8 @@ This file establishes commutative-algebraic tools for solutions of matrix-vector
 `U *ᵥ y = c • (algebraMap A B ∘ x)` over a tower of commutative rings `S → A → B` with an
 intermediate `S`-subalgebra `SB ⊆ B`.
 
-It also writes a matrix equation `M * g(X) - h(X) = Y`, where `g` and `h` are applied to the
-entries, as the family of the equations `M *ᵥ g(x) - h(x) = y` for the columns. For instance, `g`
-can be a Frobenius and `h` the identity or a restriction map.
-
 ## Main results
 
-* `Matrix.mul_map_sub_map_eq_iff`: the equation `M * g(X) - h(X) = Y` holds if and only if it holds
-  for every column.
 * `TauCeti.exists_mulVec_eq_smul_of_map_mulVec`: Frobenius scalar-factor descent for
   `U *ᵥ y' = e • x'`.
 * `TauCeti.exists_eq_smul_of_mem_subalgebra_of_smul_eq_smul`: `(z, p)`-saturation of the solution
@@ -52,14 +46,6 @@ arbitrary commutative rings and subalgebras.
 public section
 
 open Matrix Finset
-
-/-- A matrix equation `M * g(X) - h(X) = Y`, where `g` and `h` are applied to the entries of `X`, is
-the family of these equations for the columns of `X` and `Y`. -/
-theorem Matrix.mul_map_sub_map_eq_iff {m n J R S : Type*} [Fintype n] [NonUnitalNonAssocRing S]
-    {M : Matrix m n S} {X : Matrix n J R} {Y : Matrix m J S} {X' : Matrix m J R} {g h : R → S} :
-    M * X.map g - X'.map h = Y ↔ ∀ j, M *ᵥ (g ∘ X.col j) - h ∘ X'.col j = Y.col j := by
-  rw [← Matrix.col_inj, funext_iff]
-  simp only [Matrix.col_sub, Pi.sub_apply, Matrix.col_mul_eq_mulVec_col, Matrix.col_map]
 
 namespace TauCeti
 

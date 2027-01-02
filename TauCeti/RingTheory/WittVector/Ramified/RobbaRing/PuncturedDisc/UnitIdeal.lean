@@ -10,7 +10,7 @@ public import TauCeti.SetTheory.Cardinal.NatCard
 
 import TauCeti.Algebra.Category.ModuleCat.Tower.Normed
 import TauCeti.Algebra.Order.Archimedean.Dilation
-import TauCeti.RingTheory.Ideal.Prod
+import TauCeti.RingTheory.Ideal.Descent
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 
 /-!
