@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Semisimple.BaseChange
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.BaseChange
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Chain.Basic
+import TauCeti.RingTheory.Jacobson.BaseChange
 
 /-!
 # Scalar extension of heredity chains
@@ -43,39 +44,12 @@ theorem IsHeredityStep.map_includeRight_of_ne [Module.Flat k K] {I J : TwoSidedI
     IsHeredityStep (I.map ι) (J.map ι) := by
   rw [isHeredityStep_iff]
   refine ⟨lt_of_le_of_ne (map_mono _ h.lt.le) hne, ?_⟩
-  let B := A ⧸ I
-  let f := Quotient.mkₐ k I
-  have : RingHomSurjective f.toRingHom := ⟨Quotient.mkₐ_surjective (R := k) I⟩
-  let g := Ideal.quotientMapₐ (Ring.jacobson B) f (Ring.le_comap_jacobson f.toRingHom)
-  have hg : Function.Surjective g :=
-    Ideal.quotientMap_surjective (H := Ring.le_comap_jacobson f.toRingHom)
-      (Quotient.mkₐ_surjective (R := k) I)
-  have : IsSemisimpleRing (K ⊗[k] (B ⧸ Ring.jacobson B)) :=
-    (Algebra.TensorProduct.map (AlgHom.id k K) g).toRingHom.isSemisimpleRing_of_surjective
-      (Algebra.TensorProduct.map_surjective _ _ Function.surjective_id hg)
-  -- Compare the quotient by the extended ideal with the extension of the quotient.
-  let q := Algebra.TensorProduct.map (AlgHom.id k K) (Ideal.Quotient.mkₐ k I.asIdeal)
-  have hk : (I.map ι).asIdeal = RingHom.ker q.toRingHom := by
-    rw [asIdeal_map_includeRight]
-    exact (Ideal.ker_tensorProduct_map_id_quotient I.asIdeal).symm
-  have hq : Function.Surjective q.toRingHom :=
-    Algebra.TensorProduct.map_surjective _ _ Function.surjective_id
-      (Ideal.Quotient.mkₐ_surjective k I.asIdeal)
-  let e := (Ideal.quotEquivOfEq hk).trans (RingHom.quotientKerEquivOfSurjective hq)
-  have he (a : A) : e (Ideal.Quotient.mk _ (ι a)) =
-      (1 : K) ⊗ₜ[k] Ideal.Quotient.mk I.asIdeal a := by
-    rw [RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
-      RingHom.quotientKerEquivOfSurjective_apply_mk]
-    simp [q]
-  -- The quotient by a two-sided ideal agrees with the quotient by its underlying left ideal.
-  let e' : (K ⊗[k] A) ⧸ (I.map ι) ≃+* K ⊗[k] B := e
-  rw [← e'.isLeftHeredity_map_equiv_iff, map_map_eq_span_image ι, map_span, Set.image_image]
-  have hJ := h.isLeftHeredity_map_mk.map_includeRight k K (IsSemisimpleRing.jacobson_eq_bot _)
-  rw [map_map_eq_span_image] at hJ
-  refine Eq.mpr (congrArg IsLeftHeredity ?_) hJ
-  refine congrArg span (Set.image_congr fun a _ ↦ ?_)
-  rw [← Quotient.idealQuotientMk_asIdeal_eq_mk, ← Quotient.idealQuotientMk_asIdeal_eq_mk]
-  exact he a
+  have : IsSemisimpleRing (K ⊗[k] ((A ⧸ I) ⧸ Ring.jacobson (A ⧸ I))) :=
+    TauCeti.isSemisimpleRing_tensorProduct_quotient_jacobson_of_surjective K (Quotient.mkₐ k I)
+      (Quotient.mkₐ_surjective I)
+  rw [← (tensorQuotientEquiv k k K I).symm.toRingEquiv.isLeftHeredity_map_equiv_iff,
+    map_tensorQuotientEquiv_symm]
+  exact h.isLeftHeredity_map_mk.map_includeRight k K (IsSemisimpleRing.jacobson_eq_bot _)
 
 /-- Faithfully flat scalar extension preserves every heredity step when the
 extended radical quotient is semisimple. -/
@@ -111,9 +85,9 @@ theorem _root_.TauCeti.HasHeredityChain.baseChange [Module.Flat k K]
   obtain ⟨t, ht, ht'⟩ := s.exists_baseChange k K
   refine TauCeti.hasHeredityChain_iff.mpr ⟨t, ?_, ?_⟩
   · rw [ht, hs, ← asIdeal_eq_bot, asIdeal_map_includeRight, bot_asIdeal,
-      Ideal.rightTensorIdeal_def, Ideal.map_bot]
+      Ideal.rightTensorIdeal_bot]
   · rw [ht', hs', ← asIdeal_eq_top, asIdeal_map_includeRight, top_asIdeal,
-      Ideal.rightTensorIdeal_def, Ideal.map_top]
+      Ideal.rightTensorIdeal_top]
 
 end TwoSidedIdeal
 

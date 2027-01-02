@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Ideals in tensor products of algebras
@@ -18,8 +19,9 @@ under `includeRight`. They represent the images of `I ⊗[R] B` and `A ⊗[R] J`
 `R`-submodule, `J.rightTensorIdeal R A` is the base change of `J` to `A`
 (`Ideal.restrictScalars_rightTensorIdeal_eq_baseChange`).
 
-The constructions preserve joins and arbitrary suprema and commute with tensor-product
-maps; for commutative algebras they also commute with powers of ideals. Over a commutative
+The constructions preserve the bottom and top ideals, joins, arbitrary suprema, and products.
+They commute with tensor-product maps, and for commutative algebras they also commute with
+powers of ideals. Over a commutative
 ring, tensoring a quotient map has the corresponding tensor ideal as its kernel; tensoring two
 surjective algebra maps, for instance two quotient maps, has the sum of the two tensor ideals
 as its kernel. Quotients of a noncommutative algebra require a
@@ -93,6 +95,16 @@ theorem leftTensorIdeal_le_iff {I : Ideal A} {J : Ideal (A ⊗[R] B)} :
 theorem leftTensorIdeal_mono {I J : Ideal A} (hIJ : I ≤ J) :
     leftTensorIdeal R B I ≤ leftTensorIdeal R B J :=
   map_mono hIJ
+
+/-- The extension of the zero ideal into the tensor product is zero. -/
+@[simp] theorem leftTensorIdeal_bot :
+    leftTensorIdeal R B (⊥ : Ideal A) = ⊥ := by
+  rw [leftTensorIdeal_def, Ideal.map_bot]
+
+/-- The extension of the unit ideal into the tensor product is the unit ideal. -/
+@[simp] theorem leftTensorIdeal_top :
+    leftTensorIdeal R B (⊤ : Ideal A) = ⊤ := by
+  rw [leftTensorIdeal_def, Ideal.map_top]
 
 /-- The construction `I ↦ I ⊗ B` distributes over arbitrary suprema of ideals. -/
 @[simp]
@@ -168,6 +180,16 @@ theorem rightTensorIdeal_mono {I J : Ideal B} (hIJ : I ≤ J) :
     rightTensorIdeal R A I ≤ rightTensorIdeal R A J :=
   map_mono hIJ
 
+/-- The extension of the zero ideal into the tensor product is zero. -/
+@[simp] theorem rightTensorIdeal_bot :
+    rightTensorIdeal R A (⊥ : Ideal B) = ⊥ := by
+  rw [rightTensorIdeal_def, Ideal.map_bot]
+
+/-- The extension of the unit ideal into the tensor product is the unit ideal. -/
+@[simp] theorem rightTensorIdeal_top :
+    rightTensorIdeal R A (⊤ : Ideal B) = ⊤ := by
+  rw [rightTensorIdeal_def, Ideal.map_top]
+
 /-- The construction `I ↦ A ⊗ I` distributes over arbitrary suprema of ideals. -/
 @[simp]
 theorem rightTensorIdeal_iSup {ι : Sort*} (I : ι → Ideal B) :
@@ -182,7 +204,44 @@ theorem rightTensorIdeal_sup (I J : Ideal B) :
   map_sup I J
     (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)).toRingHom
 
+/-- Extending left ideals along the right tensor inclusion preserves their products, even
+when neither tensor factor is commutative. -/
+@[simp]
+theorem rightTensorIdeal_mul (I J : Ideal B) :
+    rightTensorIdeal R A (I * J) = rightTensorIdeal R A I * rightTensorIdeal R A J := by
+  apply le_antisymm
+  · rw [rightTensorIdeal_le_iff, Ideal.mul_le]
+    intro x hx y hy
+    rw [mem_comap, _root_.map_mul]
+    exact mul_mem_mul (includeRight_mem_rightTensorIdeal R A hx)
+      (includeRight_mem_rightTensorIdeal R A hy)
+  · rw [Ideal.mul_le]
+    intro x hx y hy
+    obtain ⟨u, rfl⟩ := (mem_rightTensorIdeal_iff R A).mp hx
+    obtain ⟨v, rfl⟩ := (mem_rightTensorIdeal_iff R A).mp hy
+    clear hx hy
+    induction u with
+    | add a b ha hb => rw [map_add, add_mul]; exact add_mem ha hb
+    | tmul s i =>
+      induction v with
+      | add a b ha hb => rw [map_add, mul_add]; exact add_mem ha hb
+      | tmul t j =>
+        rw [LinearMap.lTensor_tmul, LinearMap.lTensor_tmul, Algebra.TensorProduct.tmul_mul_tmul]
+        exact tmul_mem_rightTensorIdeal R A _ (mul_mem_mul i.property j.property)
+
 end Right
+
+/-- The left tensor inclusion also preserves ideal products. -/
+@[simp] theorem leftTensorIdeal_mul (R : Type u) {A : Type v} (B : Type w)
+    [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] (I J : Ideal A) :
+    leftTensorIdeal R B (I * J) = leftTensorIdeal R B I * leftTensorIdeal R B J := by
+  let e := (Algebra.TensorProduct.comm R B A).toRingEquiv
+  have he (K : Ideal A) : (rightTensorIdeal R B K).map e.toRingHom = leftTensorIdeal R B K := by
+    rw [rightTensorIdeal_def, leftTensorIdeal_def, Ideal.map_map]
+    -- Swapping the factors turns the right inclusion into the left inclusion.
+    congr 1
+  rw [← he (I * J), rightTensorIdeal_mul, Ideal.map_mul_of_surjective (f := e.toRingHom)
+    e.surjective, he, he]
 
 section Pow
 

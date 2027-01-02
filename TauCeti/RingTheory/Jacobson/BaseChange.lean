@@ -36,7 +36,7 @@ The proof compares both sides with the kernel of `L ⊗[k] A → L ⊗[k] (A ⧸
 * The quotient `A ⧸ rad A` is a finite-dimensional semisimple algebra, so its base change
   `L ⊗[k] (A ⧸ rad A)` is semisimple because `k` is perfect
   (`TauCeti.isSemisimpleRing_tensorProduct_of_perfectField`). The radical lies in every two-sided
-  ideal with semisimple quotient (`Ring.jacobson_le_of_eq_bot`).
+  ideal with zero radical in the quotient (`TauCeti.jacobson_tensorProduct_le_rightTensorIdeal`).
 
 Apart from the semisimplicity of `L ⊗[k] (A ⧸ rad A)`, the argument only needs `rad A` to be
 nilpotent, so the intermediate results are stated for semiprimary rings `A` over a commutative
@@ -51,6 +51,8 @@ a Weil cohomology, where traces are available, and the radical must be computed 
 
 ## Main results
 
+* `TauCeti.isSemisimpleRing_tensorProduct_quotient_jacobson_of_surjective`: semisimplicity of the
+  extended radical quotient descends along a surjective algebra map.
 * `TauCeti.restrictScalars_jacobson_tensorProduct_eq_baseChange_of_isSemisimpleRing`: the
   equality `rad(L ⊗[k] A) = L ⊗[k] rad(A)` for a semiprimary `k`-algebra `A` whenever
   `L ⊗[k] (A ⧸ rad A)` is semisimple, for instance when `A ⧸ rad A` is a product of matrix
@@ -84,6 +86,34 @@ open Algebra
 
 namespace TauCeti
 
+/-- The radical of a tensor product is contained in the extended radical of the right
+factor if the extended radical quotient has zero Jacobson radical. -/
+theorem jacobson_tensorProduct_le_rightTensorIdeal {k A : Type*} [CommRing k] [Ring A]
+    [Algebra k A] (L : Type*) [Ring L] [Algebra k L]
+    (h : Ring.jacobson (L ⊗[k] (A ⧸ Ring.jacobson A)) = ⊥) :
+    Ring.jacobson (L ⊗[k] A) ≤ Ideal.rightTensorIdeal k L (Ring.jacobson A) := by
+  rw [← Ideal.ker_tensorProduct_map_id_quotient]
+  let f := Algebra.TensorProduct.map (AlgHom.id k L) (Ideal.Quotient.mkₐ k (Ring.jacobson A))
+  have : RingHomSurjective f.toRingHom :=
+    ⟨Algebra.TensorProduct.map_surjective _ _ Function.surjective_id
+      (Ideal.Quotient.mkₐ_surjective k _)⟩
+  have hle := Ring.le_comap_jacobson f.toRingHom
+  rw [h, ← RingHom.ker_eq_comap_bot] at hle
+  exact hle
+
+/-- Semisimplicity of the extended radical quotient descends along a surjective algebra map. -/
+theorem isSemisimpleRing_tensorProduct_quotient_jacobson_of_surjective
+    {k A B : Type*} [CommRing k] [Ring A] [Ring B] [Algebra k A] [Algebra k B]
+    (L : Type*) [Ring L] [Algebra k L] [IsSemisimpleRing (L ⊗[k] (A ⧸ Ring.jacobson A))]
+    (f : A →ₐ[k] B) (hf : Function.Surjective f) :
+    IsSemisimpleRing (L ⊗[k] (B ⧸ Ring.jacobson B)) := by
+  have : RingHomSurjective f.toRingHom := ⟨hf⟩
+  let g := Ideal.quotientMapₐ (Ring.jacobson B) f (Ring.le_comap_jacobson f.toRingHom)
+  have hg : Function.Surjective g :=
+    Ideal.quotientMap_surjective (H := Ring.le_comap_jacobson f.toRingHom) hf
+  exact (Algebra.TensorProduct.map (AlgHom.id k L) g).toRingHom.isSemisimpleRing_of_surjective
+    (Algebra.TensorProduct.map_surjective _ _ Function.surjective_id hg)
+
 section Semiprimary
 
 variable {k A : Type*} [CommRing k] [Ring A] [Algebra k A] [IsSemiprimaryRing A] (L : Type*)
@@ -98,19 +128,14 @@ theorem jacobson_tensorProduct_eq_ker_map_quotient_of_isSemisimpleRing
     Ring.jacobson (L ⊗[k] A) =
       RingHom.ker (Algebra.TensorProduct.map (AlgHom.id k L)
         (Ideal.Quotient.mkₐ k (Ring.jacobson A)) : L ⊗[k] A →+* L ⊗[k] (A ⧸ Ring.jacobson A)) := by
-  set φ := Algebra.TensorProduct.map (AlgHom.id k L) (Ideal.Quotient.mkₐ k (Ring.jacobson A))
-  refine le_antisymm (Ring.jacobson_le_of_eq_bot ?_) fun x hx ↦ ?_
-  · have hφ : Function.Surjective φ :=
-      Algebra.TensorProduct.map_surjective _ _ Function.surjective_id
-        (Ideal.Quotient.mkₐ_surjective k _)
-    have := (Ideal.quotientKerAlgEquivOfSurjective hφ).symm.toRingEquiv.isSemisimpleRing
-    exact IsSemisimpleRing.jacobson_eq_bot _
+  refine le_antisymm ?_ fun x hx ↦ ?_
+  · rw [Ideal.ker_tensorProduct_map_id_quotient]
+    exact jacobson_tensorProduct_le_rightTensorIdeal L (IsSemisimpleRing.jacobson_eq_bot _)
   · refine Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦ ?_
-    have hyx : y * x ∈
-        (RingHom.ker (φ : L ⊗[k] A →+* L ⊗[k] (A ⧸ Ring.jacobson A))).restrictScalars k :=
+    rw [Ideal.ker_tensorProduct_map_id_quotient] at hx
+    have hyx : y * x ∈ (Ideal.rightTensorIdeal k L (Ring.jacobson A)).restrictScalars k :=
       Ideal.mul_mem_left _ y hx
-    rw [Ideal.ker_tensorProduct_map_id_quotient,
-      Ideal.restrictScalars_rightTensorIdeal_eq_baseChange] at hyx
+    rw [Ideal.restrictScalars_rightTensorIdeal_eq_baseChange] at hyx
     exact Ideal.isNilpotent_of_mem_baseChange L IsSemiprimaryRing.isNilpotent hyx
 
 /-- **The Jacobson radical commutes with extension of scalars when the semisimple quotient stays
