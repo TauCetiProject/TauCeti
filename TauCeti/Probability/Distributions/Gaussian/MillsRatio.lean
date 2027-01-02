@@ -34,6 +34,8 @@ shape theorems below:
 * the hazard rate has derivative `λ(x)(λ(x) − x)`, which lies strictly between `0` and `1`;
 * consequently `1 − Φ` and `Φ` are strictly log-concave on `ℝ`.
 
+The sharper lower bound `λ(x) > (3x + √(x² + 8))/4` gives strict convexity of the hazard rate.
+
 Gordon's bound only gives `1 − x R(x) > 0`. The rational upper bound
 `x R(x) < (x² + 2)/(x² + 3)`, from DLMF 7.8.5 at `x/√2`, gives `1 − x R(x) > 1/(x² + 3)`, which
 has the true order `1/x²` as `x → ∞`.
@@ -61,6 +63,7 @@ has the true order `1/x²` as `x → ∞`.
   lower bound `(3x + √(x² + 8))/4 < λ(x)` (DLMF 7.8.4).
 * `TauCeti.Probability.hasDerivAt_gaussianHazard`, `TauCeti.Probability.gaussianHazard_mul_sub_pos`,
   `TauCeti.Probability.gaussianHazard_mul_sub_lt_one` — `λ′ = λ(λ − x) ∈ (0, 1)`.
+* `TauCeti.Probability.strictConvexOn_gaussianHazard` — the hazard rate is strictly convex.
 * `TauCeti.Probability.strictConcaveOn_log_one_sub_cdf_gaussianReal`,
   `TauCeti.Probability.strictConcaveOn_log_cdf_gaussianReal` — strict log-concavity of `1 − Φ`
   and `Φ`.
@@ -484,6 +487,21 @@ theorem gaussianHazard_mul_sub_lt_one (x : ℝ) :
 /-- The hazard rate of the standard normal law is strictly increasing. -/
 theorem strictMono_gaussianHazard : StrictMono gaussianHazard :=
   strictMono_of_hasDerivAt_pos hasDerivAt_gaussianHazard gaussianHazard_mul_sub_pos
+
+/-- The hazard rate of the standard normal law is strictly convex on `ℝ`: its second derivative is
+`λ(x)(2λ(x)² − 3xλ(x) + x² − 1)`, and the second factor is positive because `λ(x)` exceeds its
+larger root `(3x + √(x² + 8))/4`. -/
+theorem strictConvexOn_gaussianHazard : StrictConvexOn ℝ univ gaussianHazard := by
+  refine StrictMono.strictConvexOn_univ_of_deriv
+    (continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_gaussianHazard x).continuousAt) ?_
+  rw [funext fun x ↦ (hasDerivAt_gaussianHazard x).deriv]
+  refine strictMono_of_hasDerivAt_pos (fun x ↦ (hasDerivAt_gaussianHazard x).fun_mul
+    ((hasDerivAt_gaussianHazard x).sub (hasDerivAt_id' x))) fun x ↦ ?_
+  have h1 := three_mul_add_sqrt_sq_add_eight_div_four_lt_gaussianHazard x
+  have h2 : √(x ^ 2 + 8) ^ 2 = x ^ 2 + 8 := sq_sqrt (by positivity)
+  have h3 : 0 < 2 * gaussianHazard x ^ 2 - 3 * x * gaussianHazard x + x ^ 2 - 1 := by
+    nlinarith [sqrt_nonneg (x ^ 2 + 8)]
+  linear_combination mul_pos (gaussianHazard_pos x) h3
 
 /-- The standard normal upper tail `1 − Φ` is strictly log-concave on `ℝ`: the derivative of
 `log (1 − Φ)` is `−λ`, which is strictly decreasing. -/
