@@ -43,6 +43,8 @@ mean width.
 * `Convex.exists_widthFunction_eq_zero_of_interior_eq_empty`: a convex set with empty interior in a
   nontrivial finite-dimensional space has width zero in some unit direction.
 * `Set.widthFunction_segment`: the segment `[x, y]` has width `|⟪x - y, u⟫|` in direction `u`.
+* `Set.widthFunction_triple`, `Set.widthFunction_quadrilateral`: the width of a triangle, or of a
+  quadrilateral whose diagonals meet, is half the sum of the widths of its sides.
 
 ## References
 
@@ -187,6 +189,38 @@ theorem widthFunction_le_diam_mul_norm (hK : IsBounded K) (u : E) :
     rw [max_neg_neg, ← sub_eq_add_neg, max_sub_min_eq_abs']
   rw [widthFunction_def, realSupportFunction_segment, realSupportFunction_segment,
     inner_neg_right, inner_neg_right, h, inner_sub_left]
+
+/-- **The width of a convex quadrilateral.** If the diagonals `[a, c]` and `[b, d]` meet, the width
+of `{a, b, c, d}` in the direction `u` is half the sum of the widths `|⟪a - b, u⟫|`, `|⟪b - c, u⟫|`,
+`|⟪c - d, u⟫|` and `|⟪d - a, u⟫|` of the four sides. -/
+theorem widthFunction_quadrilateral {a b c d : E}
+    (h : (segment ℝ a c ∩ segment ℝ b d).Nonempty) (u : E) :
+    widthFunction {a, b, c, d} u =
+      (|⟪a - b, u⟫| + |⟪b - c, u⟫| + |⟪c - d, u⟫| + |⟪d - a, u⟫|) / 2 := by
+  have hins (v : E) : realSupportFunction {a, b, c, d} v =
+      max ⟪a, v⟫ (max ⟪b, v⟫ (max ⟪c, v⟫ ⟪d, v⟫)) := by
+    rw [realSupportFunction_insert _ (insert_nonempty _ _) ((toFinite _).image _).bddAbove,
+      realSupportFunction_insert _ (insert_nonempty _ _) ((toFinite _).image _).bddAbove,
+      realSupportFunction_pair]
+  -- At a common point `p` of the diagonals, `⟪·, u⟫` lies between its values at `a` and `c`, and
+  -- between its values at `b` and `d`.
+  obtain ⟨p, hac, hbd⟩ := h
+  have hmem {x y : E} (hp : p ∈ segment ℝ x y) : ⟪p, u⟫ ∈ segment ℝ ⟪x, u⟫ ⟪y, u⟫ := by
+    obtain ⟨s, t, hs, ht, hst, rfl⟩ := hp
+    exact ⟨s, t, hs, ht, hst, by simp [inner_add_left, real_inner_smul_left]⟩
+  have hac' := hmem hac
+  have hbd' := hmem hbd
+  rw [segment_eq_uIcc, mem_uIcc] at hac' hbd'
+  simp only [widthFunction_def, hins, inner_neg_right, inner_sub_left]
+  grind
+
+/-- **The width of a triangle** in the direction `u` is half the sum of the widths `|⟪a - b, u⟫|`,
+`|⟪b - c, u⟫|` and `|⟪c - a, u⟫|` of its sides. -/
+theorem widthFunction_triple (a b c u : E) :
+    widthFunction {a, b, c} u = (|⟪a - b, u⟫| + |⟪b - c, u⟫| + |⟪c - a, u⟫|) / 2 := by
+  have h := widthFunction_quadrilateral (a := a) (b := b) (c := c) (d := c)
+    ⟨c, right_mem_segment ℝ a c, right_mem_segment ℝ b c⟩ u
+  simpa using h
 
 end Set
 

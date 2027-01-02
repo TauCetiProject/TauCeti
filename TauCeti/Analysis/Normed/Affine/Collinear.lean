@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Real
@@ -21,12 +22,14 @@ unit vector. A set with at most one point lies on a line in every direction, so 
 has to be nontrivial.
 
 A nonempty compact convex collinear set is a segment, between two of its points at the greatest
-distance.
+distance. In a plane, the convex sets that are not collinear are those with nonempty interior.
 
 ## Main results
 
 * `Collinear.exists_norm_eq_one_and_forall_eq_smul_vadd`: the unit direction of a collinear set.
 * `Collinear.exists_eq_segment`: a nonempty compact convex collinear set is a segment.
+* `Convex.interior_nonempty_iff_not_collinear`: a convex set in a plane has nonempty interior
+  exactly when it is not collinear.
 -/
 
 public section
@@ -64,3 +67,17 @@ theorem Collinear.exists_eq_segment {V : Type*} [NormedAddCommGroup V] [NormedSp
   · exact h.symm
   · obtain rfl : z = x := dist_le_zero.1 (by linarith [h.dist_add_dist, hd hz hy])
     exact wbtw_self_left ℝ _ _
+
+/-- In a two-dimensional real normed space, a convex set has nonempty interior exactly when it is
+not collinear. -/
+theorem Convex.interior_nonempty_iff_not_collinear {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {s : Set V} (hs : Convex ℝ s) (hV : Module.finrank ℝ V = 2) :
+    (interior s).Nonempty ↔ ¬Collinear ℝ s := by
+  have : FiniteDimensional ℝ V := .of_finrank_pos (by omega)
+  have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  rw [hs.interior_nonempty_iff_affineSpan_eq_top,
+    AffineSubspace.affineSpan_eq_top_iff_vectorSpan_eq_top_of_nontrivial,
+    collinear_iff_finrank_le_one, not_le]
+  refine ⟨fun h ↦ by rw [h, finrank_top]; omega, fun h ↦ Submodule.eq_top_of_finrank_eq ?_⟩
+  have := Submodule.finrank_le (vectorSpan ℝ s)
+  omega

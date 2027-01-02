@@ -74,7 +74,8 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   continuous (`Set.continuous_realSupportFunction`); it is then also convex
   (`Bornology.IsBounded.convexOn_realSupportFunction`). It transforms under
   linear isometries by `Set.realSupportFunction_image_linearIsometryEquiv`, and the support
-  function of a closed ball is `Set.realSupportFunction_closedBall`. The support function of a
+  function of a closed ball is `Set.realSupportFunction_closedBall`. Adding a point to a set
+  takes the maximum with its value (`Set.realSupportFunction_insert`), so the support function of a
   pair of points and of a segment is the larger of the two endpoint values
   (`Set.realSupportFunction_pair`, `Set.realSupportFunction_segment`), and the support function
   of the cube `{x | ∀ j, |⟪b j, x⟫| ≤ 1}` of an orthonormal basis `b` is `u ↦ ∑ j, |⟪b j, u⟫|`
@@ -593,6 +594,14 @@ theorem realSupportFunction_closedBall (c u : E) {r : ℝ} (hr : 0 ≤ r) :
       have h := le_realSupportFunction hx hb
       have hr' : r / ‖u‖ * ‖u‖ ^ 2 = r * ‖u‖ := by field_simp
       rwa [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hr'] at h
+
+/-- Adding a point `x` to a nonempty set whose inner products with `u` are bounded above replaces
+the real support function in the direction `u` by its maximum with `⟪x, u⟫`. -/
+theorem realSupportFunction_insert (x : E) {u : E} (hK : K.Nonempty)
+    (hb : BddAbove ((fun y ↦ ⟪y, u⟫) '' K)) :
+    realSupportFunction (insert x K) u = max ⟪x, u⟫ (realSupportFunction K u) := by
+  rw [realSupportFunction_eq_sSup, image_insert_eq, csSup_insert hb (hK.image _),
+    realSupportFunction_eq_sSup]
 
 /-- The real support function of a pair of points is the larger of their inner products with the
 direction. -/
