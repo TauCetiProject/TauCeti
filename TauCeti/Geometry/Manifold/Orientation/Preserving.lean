@@ -27,7 +27,9 @@ injective between tangent spaces of the same dimension, the equivalence is the o
 point either preserves or reverses orientations there
 (`IsLocalDiffeomorphAt.isOrientationPreservingAt_or_isOrientationReversingAt`), so it fails to
 preserve them exactly when it reverses them
-(`IsLocalDiffeomorphAt.not_isOrientationPreservingAt_iff`).
+(`IsLocalDiffeomorphAt.not_isOrientationPreservingAt_iff`). Preservation and reversal at a point
+depend only on the germ of the map there (`Filter.EventuallyEq.isOrientationPreservingAt_iff`,
+`Filter.EventuallyEq.isOrientationReversingAt_iff`).
 The inverse of a diffeomorphism `e` of nonzero regularity preserves or reverses orientations at
 `y` when `e` does so at `e.symm y` (`IsOrientationPreservingAt.diffeomorph_symm`,
 `IsOrientationReversingAt.diffeomorph_symm`). A diffeomorphism of `M` preserving an orientation
@@ -396,6 +398,30 @@ theorem _root_.IsLocalDiffeomorphAt.not_isOrientationPreservingAt_iff
   ⟨(hf.isOrientationPreservingAt_or_isOrientationReversingAt hn o o').resolve_left,
     fun h h' ↦ not_isOrientationPreservingAt_and_isOrientationReversingAt o o' f x ⟨h', h⟩⟩
 
+/-- Of two maps which agree near `x`, one preserves orientation at `x` exactly when the other
+does. -/
+theorem _root_.Filter.EventuallyEq.isOrientationPreservingAt_iff [IsManifold I 1 M]
+    [IsManifold I' 1 M'] {o : Manifold.Orientation I M ι} {o' : Manifold.Orientation I' M' ι}
+    {f g : M → M'} {x : M} (h : f =ᶠ[𝓝 x] g) :
+    IsOrientationPreservingAt o o' f x ↔ IsOrientationPreservingAt o o' g x := by
+  suffices key : ∀ {f g : M → M'}, f =ᶠ[𝓝 x] g → IsOrientationPreservingAt o o' f x →
+    IsOrientationPreservingAt o o' g x from ⟨key h, key h.symm⟩
+  rintro f g h ⟨e, he, ho⟩
+  -- The tangent spaces at `f x` and at `g x` are both the model space `E'`.
+  refine ⟨(e : E ≃L[ℝ] E'), ContinuousLinearMap.ext fun v ↦ ?_, ho.trans ?_⟩
+  · -- `EventuallyEq.mfderiv_eq` composes the derivative of `g` with the cast from the tangent space
+    -- at `g x` to that at `f x`. On vectors this cast is by definition the identity.
+    exact (DFunLike.congr_fun he v).trans (DFunLike.congr_fun h.mfderiv_eq v)
+  exact congrArg (β := _root_.Orientation ℝ E' ι) (fun y ↦ o'.orientationAt y) h.self_of_nhds
+
+/-- Of two maps which agree near `x`, one reverses orientation at `x` exactly when the other
+does. -/
+theorem _root_.Filter.EventuallyEq.isOrientationReversingAt_iff [IsManifold I 1 M]
+    [IsManifold I' 1 M'] {o : Manifold.Orientation I M ι} {o' : Manifold.Orientation I' M' ι}
+    {f g : M → M'} {x : M} (h : f =ᶠ[𝓝 x] g) :
+    IsOrientationReversingAt o o' f x ↔ IsOrientationReversingAt o o' g x := by
+  simp_rw [← isOrientationPreservingAt_neg_right, h.isOrientationPreservingAt_iff]
+
 /-- A self-map fixing `x` whose derivative at `x` is the identity preserves every manifold
 orientation at `x`. -/
 theorem isOrientationPreservingAt_of_apply_eq_of_mfderiv_eq_id [IsManifold I 1 M]
@@ -565,13 +591,9 @@ theorem IsOrientationPreservingAt.partialDiffeomorph_symm [IsManifold I 1 M]
     {n : WithTop ℕ∞} {Φ : PartialDiffeomorph I I' M M' n} {y : M'} (hy : y ∈ Φ.target)
     (h : IsOrientationPreservingAt o o' Φ (Φ.symm y)) (hn : n ≠ 0) :
     IsOrientationPreservingAt o' o Φ.symm y := by
-  refine h.of_comp (isOrientationPreservingAt_of_apply_eq_of_mfderiv_eq_id o'
-    (Φ.toPartialEquiv.right_inv hy) ?_) (Φ.symm.mdifferentiableAt hn hy)
   have heq : ⇑Φ ∘ ⇑Φ.symm =ᶠ[𝓝 y] id := Φ.toOpenPartialHomeomorph.eventually_right_inverse hy
-  rw [heq.mfderiv_eq, mfderiv_id]
-  -- `EventuallyEq.mfderiv_eq` composes with `tangentSpaceCast`, the identification of the
-  -- tangent spaces at `y` and `Φ (Φ.symm y)`, which is the identity map.
-  exact ContinuousLinearMap.ext fun _ ↦ rfl
+  exact h.of_comp (heq.isOrientationPreservingAt_iff.2 (isOrientationPreservingAt_id o' y))
+    (Φ.symm.mdifferentiableAt hn hy)
 
 /-- If a `C^n` diffeomorphism `φ` of `M`, `n ≠ 0`, preserves an orientation `o` at every point,
 then so does each of its integer powers `φ ^ k`. -/
