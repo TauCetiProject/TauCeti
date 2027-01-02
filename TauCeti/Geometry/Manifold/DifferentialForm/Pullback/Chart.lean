@@ -307,7 +307,9 @@ theorem inChartAt_mpullback_apply_basis_eq_det_mul (φ : RoughForm J N ℝ k)
   have hgα : f ((extChartAt I β).symm (extChartAt I β x)) ∈ (extChartAt J α).source := by
     simpa only [(extChartAt I β).left_inv hx] using hfx
   rw [inChartAt_mpullback_eq_compContinuousLinearMap φ β α hz hfz hgα,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply_basis_map _ _ _ C]
-  simp only [(extChartAt I β).left_inv hx]
+    ContinuousAlternatingMap.compContinuousLinearMap_apply_basis_map _ _ _ C.toLinearEquiv,
+    smul_eq_mul, (extChartAt I β).left_inv hx, ContinuousLinearMap.det,
+    ContinuousLinearMap.toLinearMap_comp, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
+    ContinuousLinearEquiv.toLinearEquiv_symm]
 
 end TauCeti.RoughForm

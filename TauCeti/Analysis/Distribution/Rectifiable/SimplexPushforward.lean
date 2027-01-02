@@ -106,8 +106,8 @@ private theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent_of_lipsc
       (fderiv ℝ f x).det • g (f x) := by
     have h := ContinuousAlternatingMap.compContinuousLinearMap_apply_basis (ω (f x)) b.toBasis
       (fderiv ℝ f x)
-    rwa [ContinuousAlternatingMap.compContinuousLinearMap_apply, OrthonormalBasis.coe_toBasis,
-      ← smul_eq_mul] at h
+    rwa [ContinuousAlternatingMap.compContinuousLinearMap_apply,
+      OrthonormalBasis.coe_toBasis] at h
   simp_rw [heq]
   exact setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul hs
     hg.aestronglyMeasurable (hf.lipschitzOnWith.integrableOn_det_fderiv_smul_comp_of_bound

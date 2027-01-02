@@ -20,9 +20,9 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 # Wedges with a covector
 
 Let `a` be a real covector on a space `E` of dimension `l + 1`, let `N` be its kernel, and let
-`a(r) = 1`. For a real `l`-form `ψ`, inserting `r` into `a ∧ ψ` and restricting to `N` gives
+`a(r) ≠ 0`. For a real `l`-form `ψ`, inserting `r` into `a ∧ ψ` and restricting to `N` gives
 
-`ι_r (a ∧ ψ) = a(r) ψ = ψ` on `N`,
+`ι_r (a ∧ ψ) = a(r) ψ` on `N`,
 
 because `a` vanishes on `N`. A top-degree form is determined by this restriction
 (`AlternatingMap.curryLeft_compLinearMap_subtype_eq_zero_iff`), so `a ∧ ψ` vanishes exactly when
@@ -74,11 +74,11 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   {l : ℕ}
 
 /-- **A wedge with a covector vanishes exactly on its kernel.** On a real vector space of
-dimension `l + 1`, let `N` be the kernel of a covector `a` and let `a(r) = 1`. An `l`-form `ψ`
+dimension `l + 1`, let `N` be the kernel of a covector `a` and let `a(r) ≠ 0`. An `l`-form `ψ`
 satisfies `a ∧ ψ = 0` exactly when `ψ` vanishes on `N`. -/
 theorem pairedWedge_eq_zero_iff_compContinuousLinearMap_subtypeL_eq_zero
     (hn : finrank ℝ E = l + 1) (a : E [⋀^Fin 1]→L[ℝ] ℝ) (ψ : E [⋀^Fin l]→L[ℝ] ℝ)
-    {N : Submodule ℝ E} (hN : ∀ u, u ∈ N ↔ a ![u] = 0) {r : E} (hr : a ![r] = 1) :
+    {N : Submodule ℝ E} (hN : ∀ u, u ∈ N ↔ a ![u] = 0) {r : E} (hr : a ![r] ≠ 0) :
     pairedWedge (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂ a ψ = 0 ↔
       ψ.compContinuousLinearMap N.subtypeL = 0 := by
   -- The covector `a` as a linear functional `f`, whose kernel is `N`.
@@ -88,11 +88,11 @@ theorem pairedWedge_eq_zero_iff_compContinuousLinearMap_subtypeL_eq_zero
   obtain rfl : N = LinearMap.ker f := by
     ext u
     rw [hN, LinearMap.mem_ker, hf]
-  -- The interior product of `a ∧ ψ` with `r`, restricted to `N`, is `a(r) ψ = ψ` on `N`.
+  -- The interior product of `a ∧ ψ` with `r`, restricted to `N`, is `a(r) ψ` on `N`.
   have hι : (((pairedWedge (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂
       a ψ).toAlternatingMap.domDomCongr (finCongr (Nat.add_comm 1 l))).curryLeft r
       ).compLinearMap (LinearMap.ker f).subtype =
-        (ψ.compContinuousLinearMap (LinearMap.ker f).subtypeL).toAlternatingMap := by
+        a ![r] • (ψ.compContinuousLinearMap (LinearMap.ker f).subtypeL).toAlternatingMap := by
     ext w
     have hw (i : Fin l) : a ![(w i : E)] = 0 := (hN _).1 (w i).property
     have hcast : (Matrix.vecCons r fun i ↦ (w i : E)) ∘ ⇑(finCongr (Nat.add_comm 1 l)) =
@@ -101,13 +101,14 @@ theorem pairedWedge_eq_zero_iff_compContinuousLinearMap_subtypeL_eq_zero
       simp
     simp only [AlternatingMap.compLinearMap_apply, AlternatingMap.curryLeft_apply_apply,
       AlternatingMap.domDomCongr_apply, coe_toAlternatingMap, Submodule.coe_subtype,
-      compContinuousLinearMap_apply, Submodule.coe_subtypeL]
-    rw [hcast, pairedWedge_apply_vecCons_of_forall _ _ _ _ r _ hw, hr,
-      ContinuousLinearMap.mul_apply', one_mul, Function.comp_def]
+      compContinuousLinearMap_apply, Submodule.coe_subtypeL, _root_.smul_apply]
+    rw [hcast, pairedWedge_apply_vecCons_of_forall _ _ _ _ r _ hw,
+      ContinuousLinearMap.mul_apply', smul_eq_mul, Function.comp_def]
   -- A top-degree form vanishes exactly when this restricted interior product does.
   rw [← toAlternatingMap_injective.eq_iff, toAlternatingMap_zero,
     ← AlternatingMap.domDomCongr_eq_zero_iff (finCongr (Nat.add_comm 1 l)),
-    ← AlternatingMap.curryLeft_compLinearMap_subtype_eq_zero_iff hn _ ((hf r).trans hr), hι,
+    ← AlternatingMap.curryLeft_compLinearMap_subtype_eq_zero_iff hn _
+      (hf r ▸ (IsUnit.mk0 _ hr).isSMulRegular ℝ), hι, smul_eq_zero_iff_right hr,
     ← toAlternatingMap_zero, toAlternatingMap_injective.eq_iff]
 
 /-- **A wedge with a covector kills the forms vanishing on its kernel.** Let `N` be the kernel of a
@@ -133,14 +134,8 @@ theorem pairedWedge_eq_zero_of_compContinuousLinearMap_subtypeL_eq_zero
   have hW : finrank ℝ W = l + 1 := by
     rw [finrank_span_eq_card hli, Fintype.card_fin, Nat.add_comm]
   let w : Fin (1 + l) → W := fun i ↦ ⟨v i, Submodule.subset_span (Set.mem_range_self i)⟩
-  -- The vector `a(v j)⁻¹ v j` of `W`, computed through the linear functional of `a`.
-  have hf := ofSubsingleton_symm_apply_apply ℝ E ℝ (0 : Fin 1) a
-  have hr : a.compContinuousLinearMap W.subtypeL ![(a ![v j])⁻¹ • w j] = 1 := by
-    simp only [Matrix.vec_single_eq_const, ← hf] at hj
-    simp only [compContinuousLinearMap_apply, Function.comp_def, Matrix.vec_single_eq_const,
-      Submodule.coe_subtypeL, Submodule.coe_subtype, SetLike.val_smul, ← hf, map_smul,
-      smul_eq_mul]
-    exact inv_mul_cancel₀ hj
+  have hr : a.compContinuousLinearMap W.subtypeL ![w j] ≠ 0 := by
+    simpa [Function.comp_def, Matrix.vec_single_eq_const, w] using hj
   have key := (pairedWedge_eq_zero_iff_compContinuousLinearMap_subtypeL_eq_zero hW
     (a.compContinuousLinearMap W.subtypeL) (ψ.compContinuousLinearMap W.subtypeL)
     (N := N.comap W.subtype) (fun u ↦ by simp [hN, Function.comp_def, Matrix.vec_single_eq_const])

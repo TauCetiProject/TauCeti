@@ -153,12 +153,13 @@ private theorem wedgePow_fst_add_snd_apply_append_of_finrank (hn : finrank ℝ V
     (fun i j ↦ by simpa [hω, s₁, s₂] using hd.apply_fst_fst i j)
     (fun i j ↦ by simpa [hω, s₁, s₂] using hd.apply_fst_snd i j)
   rw [← Basis.coe_reindex_finProdFinEquiv _ (Nat.mul_comm _ 2)] at hv₁ hv₂ hv
-  have hB : ⇑(d.reindex (finProdFinEquiv.trans (finCongr (Nat.mul_comm (n + m) 2)))) = _ :=
-    Basis.coe_reindex_prod_finProdFinEquiv d₁ d₂ (Nat.mul_comm n 2) (Nat.mul_comm m 2) _
-      (Nat.mul_add 2 n m)
-  have key := apply_append_eq_mul_of_apply_basis (Nat.mul_add 2 n m)
+  rw [Basis.coe_reindex_prod_finProdFinEquiv d₁ d₂ (Nat.mul_comm n 2) (Nat.mul_comm m 2) _
+    (Nat.mul_add 2 n m)] at hv
+  have key := apply_append_eq_smul_of_apply_basis (Nat.mul_add 2 n m)
     (((n + m).factorial : ℝ)⁻¹ • ω.wedgePow (n + m)) (((n.factorial : ℝ)⁻¹ • ω₁.wedgePow n))
-    (((m.factorial : ℝ)⁻¹ • ω₂.wedgePow m)) _ _ _ hB
+    (((m.factorial : ℝ)⁻¹ • ω₂.wedgePow m))
+    (d₁.reindex (finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2))))
+    (d₂.reindex (finProdFinEquiv.trans (finCongr (Nat.mul_comm m 2))))
     (by
       simp only [_root_.smul_apply, hv₁, hv₂, hv, smul_eq_mul]
       field_simp) u w

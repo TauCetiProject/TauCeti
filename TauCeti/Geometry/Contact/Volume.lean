@@ -146,7 +146,7 @@ theorem pairedWedge_wedgePow_ne_zero_iff (hn : finrank ℝ E = 2 * n + 1)
   obtain ⟨r, hr⟩ := LinearMap.surjective_iff_ne_zero.2 hf₀ 1
   -- `a ∧ Bⁿ ≠ 0` exactly when `(B|_N)ⁿ ≠ 0`, that is, when `B|_N` is nondegenerate.
   rw [Ne, pairedWedge_eq_zero_iff_compContinuousLinearMap_subtypeL_eq_zero hn a _ hN
-      ((hf r).symm.trans hr), wedgePow_compContinuousLinearMap, ← Ne,
+      (by rw [← hf, hr]; exact one_ne_zero), wedgePow_compContinuousLinearMap, ← Ne,
     wedgePow_ne_zero_iff hNrank]
   simp only [ha, ne_eq, not_false_eq_true, true_and, compContinuousLinearMap_subtypeL_apply_fin_two,
     Matrix.cons_val_zero, Matrix.cons_val_one]

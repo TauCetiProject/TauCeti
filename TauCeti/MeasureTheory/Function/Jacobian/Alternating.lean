@@ -44,7 +44,7 @@ theorem integral_image_signed_apply_basis_eq_integral_pullback
   apply setIntegral_congr_fun hs
   intro x hx
   dsimp only
-  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply_basis, smul_eq_mul,
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply_basis, smul_eq_mul, smul_eq_mul,
     ← mul_assoc, ← mul_assoc, hσ x hx]
 
 /-- Genuine integrability of signed top-form coefficients transports with the chart signs,
@@ -64,7 +64,7 @@ theorem integrableOn_image_signed_apply_basis_iff_pullback
   apply integrableOn_congr_fun _ hs
   intro x hx
   dsimp only
-  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply_basis, smul_eq_mul,
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply_basis, smul_eq_mul, smul_eq_mul,
     ← mul_assoc, ← mul_assoc, hσ x hx]
 
 end MeasureTheory

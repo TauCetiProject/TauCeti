@@ -152,7 +152,8 @@ private theorem det_fderiv_radialChart_mul (p : D[k + 1])
     (ω (lineMap p (f u) t)).compContinuousLinearMap_apply_basis e[k + 1].toBasis
       (fderiv ℝ (radialChart p f) x)
   rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, OrthonormalBasis.coe_toBasis,
-    ← ContinuousLinearMap.det, fderiv_radialChart_basis p (by simpa [x] using hfu)] at hpoly
+    ← ContinuousLinearMap.det, fderiv_radialChart_basis p (by simpa [x] using hfu),
+    smul_eq_mul] at hpoly
   rw [← hpoly]
   simp only [x, ContinuousLinearEquiv.symm_apply_apply, EuclideanSpace.consEquivL_apply_zero,
     ← ContinuousAlternatingMap.curryLeft_apply_apply]

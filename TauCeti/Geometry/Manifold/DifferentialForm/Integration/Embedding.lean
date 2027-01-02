@@ -112,9 +112,10 @@ theorem signedInChartAt_mpullback_eq_abs_det (l : Manifold.OrientationLift I M (
   have he : ((ω (f x)).compContinuousLinearMap
       ((NormedSpace.fromTangentSpace (f x)).symm.toContinuousLinearMap.comp D)) b =
       D.det * ω (f x) (fun i ↦ (NormedSpace.fromTangentSpace (f x)).symm (b i)) := by
-    exact ContinuousAlternatingMap.compContinuousLinearMap_apply_basis
+    exact (ContinuousAlternatingMap.compContinuousLinearMap_apply_basis
       ((ω (f x)).compContinuousLinearMap
-        (NormedSpace.fromTangentSpace (f x)).symm.toContinuousLinearMap) b D
+        (NormedSpace.fromTangentSpace (f x)).symm.toContinuousLinearMap) b D).trans
+      (smul_eq_mul _ _)
   rw [he, ← mul_assoc, ← mul_assoc, l.sign_mul_det_embedding b F hF ho α hx]
 
 

@@ -104,8 +104,9 @@ theorem Compatible.pairedWedge_wedgePow_wedgePow_eq_esymm_relEigenvalueFunction_
         (relEigenvalueFunction E κ α 0 x) (MvPolynomial.esymm (Fin (finrank ℂ E)) ℝ k)) *
         (κ.val x).wedgePow (finrank ℂ E) v := by
   obtain ⟨B, hvol, hval⟩ := mixedPower_eigenbasis hκ hα
-  apply apply_comp_fin_cast_eq_mul_of_apply_basis (by omega) _ _ B
-  rw [hval k l hkl, hvol]
+  refine (apply_comp_fin_cast_eq_smul_of_apply_basis (by omega) _ _ B _ ?_ v).trans
+    (smul_eq_mul _ _)
+  rw [smul_eq_mul, hval k l hkl, hvol]
   have hf : ((finrank ℂ E).factorial : ℝ) ≠ 0 := by positivity
   field_simp
 
