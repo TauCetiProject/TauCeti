@@ -134,6 +134,8 @@ theorem exists_braidedEquivalence_of_generators (φ : FusionBasis R S N)
   have : E₁.IsMonoidal :=
     letI := E₁.inverseMonoidal
     inferInstanceAs E₁.toAdjunction.IsMonoidal
+  -- The functor of `E₁.symm.trans E₂` is `E₁.inverse ⋙ E₂.functor` by definition, so the instances
+  -- of this composite and `congrIso_map_comp` apply to it.
   exact ⟨E₁.symm.trans E₂, inferInstanceAs (E₁.inverse ⋙ E₂.functor).Braided,
     inferInstanceAs (E₁.inverse ⋙ E₂.functor).Additive,
     inferInstanceAs ((E₁.inverse ⋙ E₂.functor).Linear R), _,

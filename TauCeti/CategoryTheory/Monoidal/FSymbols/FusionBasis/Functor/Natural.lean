@@ -94,12 +94,15 @@ theorem congrIso_map_inverse (E : C ≌ D) [E.functor.Additive] [E.functor.Linea
     {e : ∀ a, E.functor.obj (S a) ≅ T a} (h : (φ.map E.functor).congrIso e = ψ) :
     (ψ.map E.inverse).congrIso
       (fun a ↦ (E.inverse.mapIso (e a)).symm ≪≫ E.unitIso.symm.app (S a)) = φ := by
+  -- By definition `E.unit` is `E.unitIso.hom`, and `E.unitIso.symm.hom` is `E.unitIso.inv`.
   have : NatTrans.IsMonoidal E.unitIso.hom := inferInstanceAs (NatTrans.IsMonoidal E.unit)
   have : NatTrans.IsMonoidal E.unitIso.symm.hom :=
     inferInstanceAs (NatTrans.IsMonoidal E.unitIso.inv)
+  -- By definition `(𝟭 C).obj (S a)` is `S a`, so `E.unitIso.symm.app (S a)` ends at `S a`.
   have h' := φ.congrIso_map_comp E.functor E.inverse (U := S) h
     (e' := fun a ↦ (E.inverse.mapIso (e a)).symm ≪≫ E.unitIso.symm.app (S a)) rfl
   simp only [Iso.self_symm_id_assoc] at h'
+  -- For the same reason `φ.map (𝟭 C)` is a fusion basis of the family `S`, as in `map_id`.
   exact h'.symm.trans ((φ.congrIso_map_of_isMonoidal E.unitIso.symm).trans φ.map_id)
 
 variable [HasFiniteBiproducts C] [MonoidalPreadditive D]
