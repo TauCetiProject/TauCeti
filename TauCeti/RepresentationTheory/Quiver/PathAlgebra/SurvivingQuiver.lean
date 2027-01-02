@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Quiver.Embedding
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Map
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basic
 import TauCeti.Algebra.Group.Hom.Defs
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 
 /-!
 # Removing zero vertices and arrows from a quiver presentation
@@ -82,11 +82,6 @@ theorem ofArrow_notMem {i j : SurvivingQuiver I} (a : i ⟶ j) :
   rw [inclusion_map]
   exact a.property
 
-private theorem inclusion_mapTotalPath_injective :
-    Function.Injective (inclusion I).toPrefunctor.mapTotalPath :=
-  (inclusion I).toPrefunctor.mapTotalPath_injective (inclusion I).obj_injective
-    (inclusion I).star_injective
-
 variable [I.IsTwoSided]
 
 /-- Every path outside the ideal lifts to the surviving quiver. -/
@@ -147,7 +142,7 @@ theorem push_ofArrow {i j : SurvivingQuiver I} (a : i ⟶ j) :
 /-- Distinct linear combinations of surviving paths have distinct images. -/
 theorem push_injective : Function.Injective (push I) := by
   rw [push]
-  exact mapNonUnitalAlgHom_injective k _ _ (inclusion_mapTotalPath_injective I)
+  exact mapNonUnitalAlgHom_injective k _ _ (inclusion I).mapTotalPath_injective
 
 /-- The coefficient of an included path is unchanged. -/
 @[simp]
@@ -155,7 +150,7 @@ theorem repr_push (x : pathAlgebra k (SurvivingQuiver I))
     (p : Quiver.TotalPath (SurvivingQuiver I)) :
     (pathAlgebraBasis k Q).repr (push I x) ((inclusion I).toPrefunctor.mapTotalPath p) =
       (pathAlgebraBasis k (SurvivingQuiver I)).repr x p := by
-  rw [push, repr_mapNonUnitalAlgHom k _ _ (inclusion_mapTotalPath_injective I)]
+  rw [push, repr_mapNonUnitalAlgHom k _ _ (inclusion I).mapTotalPath_injective]
 
 end
 
@@ -192,9 +187,13 @@ noncomputable def presentation :
     pathAlgebra k (SurvivingQuiver I) →ₐ[k] pathAlgebra k Q ⧸ I :=
   AlgHom.ofLinearMap ((Ideal.Quotient.mkₐ k I).toLinearMap.comp (push I).toLinearMap) (by
     rw [mk_comp_push_apply]
-    exact (MulHomClass.map_one_iff_one_mem_range
-      ((Ideal.Quotient.mkₐ k I).toNonUnitalAlgHom.comp (push I))).mpr
-        (mk_comp_push_surjective I 1)) (by
+    let F := (Ideal.Quotient.mkₐ k I).toNonUnitalAlgHom.comp (push I)
+    have hF (x) : F x = Ideal.Quotient.mk I (push I x) := by
+      rw [NonUnitalAlgHom.comp_apply, AlgHom.toNonUnitalAlgHom_eq_coe,
+        AlgHom.coe_toNonUnitalAlgHom, Ideal.Quotient.mkₐ_eq_mk]
+    rw [← hF, MulHomClass.map_one_iff_one_mem_range]
+    obtain ⟨x, hx⟩ := mk_comp_push_surjective I 1
+    exact ⟨x, (hF x).trans hx⟩) (by
     intro x y
     -- Expand the linear composite to use multiplicativity of the quotient map.
     simp only [mk_comp_push_apply, map_mul])
@@ -220,14 +219,17 @@ instance : (ideal I).IsTwoSided := by
   infer_instance
 
 /-- The surviving relations are the kernel of the presentation. -/
-theorem ker_presentation : RingHom.ker (presentation I).toRingHom = ideal I := by rfl
+theorem ker_presentation :
+    RingHom.ker (presentation I : pathAlgebra k (SurvivingQuiver I) →+* pathAlgebra k Q ⧸ I) =
+      ideal I := by
+  rw [ideal, AlgHom.toRingHom_eq_coe]
 
 /-- Relations can be tested after inclusion in the original path algebra. -/
 @[simp]
 theorem mem_ideal {x : pathAlgebra k (SurvivingQuiver I)} :
     x ∈ ideal I ↔ push I x ∈ I := by
-  rw [← ker_presentation, RingHom.mem_ker, AlgHom.toRingHom_eq_coe,
-    AlgHom.coe_toRingHom, presentation_apply, Ideal.Quotient.eq_zero_iff_mem]
+  rw [← ker_presentation, RingHom.mem_ker, AlgHom.coe_toRingHom, presentation_apply,
+    Ideal.Quotient.eq_zero_iff_mem]
 
 theorem ofPath_mem_ideal {p : Quiver.TotalPath (SurvivingQuiver I)} :
     ofPath p ∈ ideal I ↔ ofPath ((inclusion I).toPrefunctor.mapTotalPath p) ∈ I := by
@@ -236,13 +238,14 @@ theorem ofPath_mem_ideal {p : Quiver.TotalPath (SurvivingQuiver I)} :
 /-- Removing zero generators leaves the presented algebra unchanged. -/
 noncomputable def quotientEquiv :
     (pathAlgebra k (SurvivingQuiver I) ⧸ ideal I) ≃ₐ[k] pathAlgebra k Q ⧸ I :=
-  Ideal.quotientKerAlgEquivOfSurjective (f := presentation I) (presentation_surjective I)
+  TauCeti.Ideal.quotientAlgEquivOfKerEq (presentation_surjective I) (ker_presentation I)
 
 @[simp]
 theorem quotientEquiv_mk (x : pathAlgebra k (SurvivingQuiver I)) :
     quotientEquiv I (Ideal.Quotient.mk (ideal I) x) = Ideal.Quotient.mk I (push I x) := by
-  rw [← presentation_apply]
-  exact Ideal.quotientKerAlgEquivOfSurjective_mk (f := presentation I) _ x
+  rw [quotientEquiv]
+  exact (TauCeti.Ideal.quotientAlgEquivOfKerEq_mk (presentation_surjective I)
+    (ker_presentation I) x).trans (presentation_apply I x)
 
 @[simp]
 theorem quotientEquiv_symm_mk_push (x : pathAlgebra k (SurvivingQuiver I)) :

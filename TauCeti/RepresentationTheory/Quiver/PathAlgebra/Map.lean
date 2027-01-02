@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Quiver.Covering
+public import TauCeti.Combinatorics.Quiver.Embedding
 public import TauCeti.Combinatorics.Quiver.Prefunctor
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Grading
 
@@ -121,6 +121,12 @@ theorem mapTotalPath_comp_apply (φ : Q ⥤q R) (ψ : R ⥤q S) (x : TauCeti.Qui
 end Prefunctor
 
 namespace TauCeti
+
+/-- A quiver embedding is injective on paths with their endpoints. -/
+theorem QuiverEmbedding.mapTotalPath_injective {Q : Type u} {R : Type u'}
+    [Quiver.{v} Q] [Quiver.{v'} R] (φ : QuiverEmbedding Q R) :
+    Function.Injective φ.toPrefunctor.mapTotalPath :=
+  φ.toPrefunctor.mapTotalPath_injective φ.obj_injective φ.star_injective
 
 namespace PathAlgebra
 

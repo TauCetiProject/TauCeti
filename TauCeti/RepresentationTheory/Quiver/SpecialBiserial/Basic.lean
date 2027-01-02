@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Quiver.Embedding
 public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Basic
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basis
 import TauCeti.Combinatorics.Quiver.Star
@@ -50,6 +51,12 @@ structure HasTwoBranches (Q : Type u) [Quiver.{v} Q] : Prop where
   incoming : ∀ i : Q, ENat.card (Σ j : Q, j ⟶ i) ≤ 2
 
 variable {k : Type w} {Q : Type u} [Quiver.{v} Q]
+
+/-- Both incidence bounds pass to an embedded subquiver, including parallel arrows. -/
+theorem HasTwoBranches.of_quiverEmbedding {Q' : Type*} [Quiver Q'] (h : HasTwoBranches Q)
+    (φ : QuiverEmbedding Q' Q) : HasTwoBranches Q' where
+  outgoing i := (ENat.card_le_card_of_injective (φ.star_injective i)).trans (h.outgoing (φ.obj i))
+  incoming i := (ENat.card_le_card_of_injective (φ.costar_injective i)).trans (h.incoming (φ.obj i))
 
 /-- The branch bound ensures finiteness of each arrow type. -/
 theorem HasTwoBranches.finite_hom (h : HasTwoBranches Q) (i j : Q) : Finite (i ⟶ j) := by
