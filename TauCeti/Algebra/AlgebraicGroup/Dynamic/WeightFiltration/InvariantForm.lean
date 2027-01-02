@@ -32,11 +32,13 @@ pairing, which determines `det (1 - m | V₋)` from the action on `V₊`. The re
 
 `det (m | V₊) * det (1 - m | V / V₀) = (-1) ^ dim V₊ * det (1 - m | V₊) ^ 2`.
 
-The second factor on the left depends on `V₀` only, and not on the choice of `V₊`. So if a point `g`
-carries the weight-zero space of `l` to that of a second cocharacter `l'`, the quotient
-`det (1 - m | V₊) ^ 2 / det (m | V₊)` does not change when `l` and `m` are replaced by `l'` and
-`g m g⁻¹`. For the adjoint representation this compares the parabolic subgroups with a given Levi
-subgroup.
+The second factor on the left depends on `V₀` only, and not on the choice of `V₊`. Let `l'` be a
+second cocharacter and `g` a point that carries the weight-zero space of `l` to that of `l'`, and
+suppose that `g m g⁻¹` is a point of `Z(l')`. Then the quotient `det (1 - m | V₊) ^ 2 / det (m |
+V₊)` does not change when `l` and `m` are replaced by `l'` and `g m g⁻¹`. The last condition is not
+implied by that on `g`, and without it `g m g⁻¹` need not preserve the sum of the weight spaces of
+positive weight for `l'`. For the adjoint representation this compares the parabolic subgroups with
+a given Levi subgroup.
 
 The condition on the radical cannot be dropped: for `B = 0` nothing is said about the weights, and
 `𝔾ₘ` acting on a line with weight one, with `l` the identity and `l'` its inverse, violates the
@@ -145,17 +147,10 @@ theorem apply_eq_zero_of_mem_cocharacterWeightSpace_of_add_ne_zero
   by_contra hxy
   exact hs (by simpa [hxy, add_comm] using h)
 
-end Orthogonal
-
-section Form
-
-variable [Infinite kˣ] {B : LinearMap.BilinForm k V}
-  (hB : Representation.IsInvariantForm (Comodule.basePointsRepresentation (H := H) V) B)
-include hB
-
 /-- Let `B` be an invariant form whose left radical has weight zero. A vector of the positive part
 that is orthogonal to the negative part is zero. -/
 theorem eq_zero_of_forall_mem_weightFiltration_oppositeCocharacter
+    (hB : Representation.IsInvariantForm (Comodule.basePointsRepresentation (H := H) V) B)
     (hker : LinearMap.ker B ≤ l.cocharacterWeightSpace V 0) {x : V}
     (hx : x ∈ l.weightFiltration V 1)
     (h : ∀ y ∈ l.oppositeCocharacter.weightFiltration V 1, B x y = 0) : x = 0 := by
@@ -175,6 +170,14 @@ theorem eq_zero_of_forall_mem_weightFiltration_oppositeCocharacter
         · simpa [hx] using hy
   rw [← l.cocharacterWeightProj_of_mem (hker hxk)]
   exact l.mem_weightFiltration_iff.mp hx 0 zero_lt_one
+
+end Orthogonal
+
+section Form
+
+variable [Infinite kˣ] {B : LinearMap.BilinForm k V}
+  (hB : Representation.IsInvariantForm (Comodule.basePointsRepresentation (H := H) V) B)
+include hB
 
 /-- **Duality of the positive and the negative part.** An invariant form whose left radical has
 weight zero restricts to a perfect pairing of the sum of the weight spaces of positive weight with
