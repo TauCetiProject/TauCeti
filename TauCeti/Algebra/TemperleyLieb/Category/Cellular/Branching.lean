@@ -12,7 +12,7 @@ import TauCeti.Algebra.TemperleyLieb.Category.Cellular.Restrict
 import TauCeti.Algebra.TemperleyLieb.Category.CornerDrag
 import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.ClebschGordan
 import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Coefficients
-import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.Last.Arc
+import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.DragRight
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 import TauCeti.QuantumGroups.QuantumInteger.Indeterminate
 import Mathlib.RingTheory.Localization.FractionRing
