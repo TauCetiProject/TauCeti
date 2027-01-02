@@ -13,6 +13,7 @@ public import TauCeti.Combinatorics.Graph.Serre.CyclicallyReduced
 public import TauCeti.Combinatorics.Graph.Serre.Tree
 public import TauCeti.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Backtracking
+import all TauCeti.Combinatorics.Graph.Serre.Dist
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.List.Chain
@@ -265,6 +266,12 @@ def Walk.serrePathEquiv (u v : V) : G.Walk u v ≃ G.toSerreGraph.Path u v where
 @[simp] theorem length_serrePathToWalk {u v : V} (p : G.toSerreGraph.Path u v) :
     (G.serrePathToWalk p).length = p.length := by
   rw [← Walk.length_toSerrePath, toSerrePath_serrePathToWalk]
+
+/-- Passing to the Serre graph preserves distances, including the value zero for vertices
+in different components. -/
+@[simp] theorem toSerreGraph_dist (u v : V) : G.toSerreGraph.dist u v = G.dist u v := by
+  simp only [SerreGraph.dist, SimpleGraph.dist_eq_sInf, sInf_range]
+  exact (Walk.serrePathEquiv G u v).symm.iInf_congr (fun q ↦ G.length_serrePathToWalk q)
 
 /-- The vertices visited by the free reduction of a walk form a sublist of the walk's support. -/
 theorem support_serrePathToWalk_reduce_sublist {u v : V} (p : G.Walk u v) :
