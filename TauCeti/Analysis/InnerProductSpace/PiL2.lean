@@ -868,6 +868,14 @@ theorem norm_fst_sumComplEquivProd_sq_add_norm_snd_sq (x : EuclideanSpace 𝕜 �
   rw [norm_fst_sumComplEquivProd_sq, norm_snd_sumComplEquivProd_sq,
     Finset.sum_filter_add_sum_filter_not, EuclideanSpace.norm_sq_eq]
 
+/-- Fixing the first block of coordinates embeds the complementary block isometrically. -/
+theorem isometry_sumComplEquivProd_symm_prodMk (y : EuclideanSpace 𝕜 {i // p i}) :
+    Isometry fun x ↦ (sumComplEquivProd 𝕜 p).symm (y, x) := by
+  refine Isometry.of_dist_eq fun x x' ↦ ?_
+  rw [dist_eq_norm, dist_eq_norm, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
+    ← norm_fst_sumComplEquivProd_sq_add_norm_snd_sq (p := p)]
+  simp
+
 /-- Scaling the second component of the splitting along `p` by `s` scales the coordinates not
 satisfying `p` by `s`. -/
 theorem sumComplEquivProd_symm_smul_snd (x : EuclideanSpace 𝕜 ι) (s : 𝕜) :

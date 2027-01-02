@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.Rotation
 public import TauCeti.Geometry.Euclidean.Volume.UnitBall
 public import TauCeti.Topology.Algebra.Group.Shear
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The invariant measure on rigid motions
@@ -99,6 +100,29 @@ theorem motion_inv_neg_motion (g : Matrix.orthogonalGroup (Fin d) ℝ)
 theorem isometry_motion (g : Matrix.orthogonalGroup (Fin d) ℝ) (t : EuclideanSpace ℝ (Fin d)) :
     Isometry (motion g t) :=
   (isometry_add_right t).comp (toLinearIsometryEquiv g).isometry
+
+/-- A rigid motion is a rotation followed by a translation. -/
+theorem image_motion_eq (M : Set (EuclideanSpace ℝ (Fin d)))
+    (g : Matrix.orthogonalGroup (Fin d) ℝ) (t : EuclideanSpace ℝ (Fin d)) :
+    motion g t '' M = (· + t) '' (toLinearIsometryEquiv g '' M) := by
+  simp only [image_image, motion_def]
+
+/-- The image of a measurable set under a rigid motion is measurable. -/
+theorem _root_.MeasurableSet.image_motion {M : Set (EuclideanSpace ℝ (Fin d))}
+    (hM : MeasurableSet M)
+    (g : Matrix.orthogonalGroup (Fin d) ℝ) (t : EuclideanSpace ℝ (Fin d)) :
+    MeasurableSet (motion g t '' M) := by
+  rw [image_motion_eq]
+  exact (measurableEmbedding_addRight t).measurableSet_image.2
+    ((toLinearIsometryEquiv g).toHomeomorph.measurableEmbedding.measurableSet_image.2 hM)
+
+/-- A rigid motion does not change the volume of a set. -/
+@[simp]
+theorem volume_image_motion (M : Set (EuclideanSpace ℝ (Fin d)))
+    (g : Matrix.orthogonalGroup (Fin d) ℝ) (t : EuclideanSpace ℝ (Fin d)) :
+    volume (motion g t '' M) = volume M := by
+  rw [image_motion_eq, image_add_right, measure_preimage_add_right]
+  exact (toLinearIsometryEquiv g).toAffineIsometryEquiv.addHaar_image volume M
 
 /-- The rigid motion `ϑ x + t` is jointly continuous in `ϑ`, `t` and `x`. -/
 theorem continuous_motion :

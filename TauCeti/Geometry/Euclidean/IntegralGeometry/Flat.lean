@@ -103,6 +103,12 @@ theorem mem_standardFlat {y : {i : Fin d // k ≤ i.val} → ℝ} {x : Euclidean
     x ∈ standardFlat k y ↔ ∀ i, x.ofLp i.val = y i := by
   rw [standardFlat_def, mem_ofPred_eq]
 
+/-- For `k ≥ d` the coordinate flat imposes no constraints. -/
+@[simp]
+theorem standardFlat_eq_univ (hk : d ≤ k) (y : {i : Fin d // k ≤ i.val} → ℝ) :
+    standardFlat k y = univ :=
+  eq_univ_of_forall fun _ ↦ mem_standardFlat.2 fun i ↦ absurd i.property (by lia)
+
 /-- Translating the coordinate flat `L_k + y` by a vector `v` gives the coordinate flat through
 `y` plus the coordinates `i ≥ k` of `v`. -/
 theorem image_add_right_standardFlat (y : {i : Fin d // k ≤ i.val} → ℝ)
@@ -132,6 +138,13 @@ theorem mem_affineFlat {g : Matrix.orthogonalGroup (Fin d) ℝ}
     x ∈ affineFlat k g y ↔ ∀ i, ((toLinearIsometryEquiv g).symm x).ofLp i.val = y i := by
   rw [affineFlat_def, LinearIsometryEquiv.image_eq_preimage_symm,
     mem_preimage, mem_standardFlat]
+
+/-- For `k ≥ d` there are no coordinates `i ≥ k`, and every flat is the whole space. -/
+@[simp]
+theorem affineFlat_eq_univ (hk : d ≤ k) (g : Matrix.orthogonalGroup (Fin d) ℝ)
+    (y : {i : Fin d // k ≤ i.val} → ℝ) : affineFlat k g y = univ := by
+  rw [affineFlat_def, standardFlat_eq_univ hk, image_univ,
+    (toLinearIsometryEquiv g).surjective.range_eq]
 
 /-- The affine flat with rotation `1` is the coordinate flat. -/
 @[simp]
