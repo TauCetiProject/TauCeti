@@ -29,9 +29,8 @@ from those for real bundles.
 
 ## Main declarations
 
-* `TauCeti.BundleDistribution.sectionKernelOperator_realKernelCLM`,
-  `TauCeti.BundleDistribution.dsupport_realKernelCLM`: a complex kernel and its real kernel have the
-  same operator and the same support.
+* `TauCeti.BundleDistribution.dsupport_realKernelCLM`: a complex kernel and its real kernel have the
+  same support.
 * `TauCeti.BundleDistribution.sectionKernelOperatorComplex_smulLeftDualCLM_mulProd_apply`: cut-offs
   of a kernel in the two variables cut off its operator.
 * `TauCeti.BundleDistribution.isVanishingOn_prod_iff_isVanishingOn_sectionKernelOperatorComplex`,
@@ -43,6 +42,8 @@ from those for real bundles.
   `forall_isCompact_dsupport_inter_univ_prod_iff_dsupport_sectionKernelOperatorComplex_subset`, and
   over `M`,
   `forall_isCompact_dsupport_inter_prod_univ_iff_disjoint_dsupport_sectionKernelOperatorComplex`.
+* `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_eq_smulLeftDualCLM_mulProd`: the
+  complex kernel of a cut-off operator between bundle tests.
 * `ContinuousLinearMap.dsupport_sectionSchwartzKernelDistributionComplex`: the complex kernel of a
   complex-linear operator between bundle tests has the support of its real kernel, with the same
   consequences for restriction and proper support.
@@ -89,16 +90,7 @@ local notation "PKC" => ProjectiveTensor ℂ F (ComplexDualModel G)
 
 namespace TauCeti.BundleDistribution
 
-/-! ### The real kernel of a complex kernel -/
-
-/-- **A complex kernel and its real kernel have the same operator.** -/
-theorem sectionKernelOperator_realKernelCLM [T2Space N] [LindelofSpace N]
-    (K : BundleDistribution (I.prod J) (M × N) PKC KerC) :
-    sectionKernelOperator (realKernelCLM I J F V G W K) =
-      (sectionKernelOperatorComplex I J F V G W K).toLinearMap :=
-  sectionKernelOperator_eq_iff.2 fun φ t ↦ by
-    rw [realKernelCLM_dualDensityProd, ContinuousLinearMap.coe_coe,
-      sectionKernelOperatorComplex_apply]
+/-! ### The support of the real kernel -/
 
 omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
 /-- **A complex kernel and its real kernel have the same support.** -/
@@ -107,23 +99,13 @@ theorem dsupport_realKernelCLM (K : BundleDistribution (I.prod J) (M × N) PKC K
     dsupport (realKernelCLM I J F V G W K) = dsupport K := by
   -- The comparison maps between the tests of the two coefficient bundles are actions of bundle
   -- maps, whose transposes do not enlarge supports.
-  have h : K = (2⁻¹ : ℝ) • (ofKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ
-      (realKernelCLM I J F V G W K) := by
-    ext τ
-    rw [_root_.smul_apply, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
-      realKernelCLM_apply, toKernelCoeffComplexCLM_ofKernelCoeffComplexCLM, smul_eq_mul,
-      inv_mul_cancel_left₀ two_ne_zero]
   refine Subset.antisymm ?_ ?_
-  · have h' : realKernelCLM I J F V G W K =
-        (2 : ℝ) • (toKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ K := by
-      ext τ
-      rw [realKernelCLM_apply, _root_.smul_apply,
-        ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, smul_eq_mul]
-    rw [h', FunLike.coe_smul, toKernelCoeffComplexCLM_eq_precompCLM, precompCLM_eq_mapCLM]
+  · rw [realKernelCLM_eq_smul_precompCompactConvergenceCLM, FunLike.coe_smul,
+      toKernelCoeffComplexCLM_eq_precompCLM, precompCLM_eq_mapCLM]
     exact (dsupport_smul_subset _ _).trans
       (dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ K)
-  · conv_lhs => rw [h, FunLike.coe_smul, ofKernelCoeffComplexCLM_eq_precompCLM,
-      precompCLM_eq_mapCLM]
+  · conv_lhs => rw [eq_smul_precompCompactConvergenceCLM_realKernelCLM K, FunLike.coe_smul,
+      ofKernelCoeffComplexCLM_eq_precompCLM, precompCLM_eq_mapCLM]
     exact (dsupport_smul_subset _ _).trans
       (dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ _)
 
@@ -258,17 +240,6 @@ variable [I.Boundaryless] [SigmaCompactSpace M] [T2Space M] [J.Boundaryless]
   [SigmaCompactSpace N] [T2Space N] [MeasurableSpace E] [BorelSpace E]
   (B : BundleTest J G W →L[ℂ] BundleTest I F V)
 
-/-- The real kernel of the complex Schwartz kernel of a complex-linear map `B` between bundle tests
-is the Schwartz kernel of `B` as a real-linear map. -/
-@[simp]
-theorem realKernelCLM_sectionSchwartzKernelDistributionComplex :
-    realKernelCLM I J F V G W B.sectionSchwartzKernelDistributionComplex =
-      (B.restrictScalars ℝ).sectionSchwartzKernelDistribution := by
-  refine sectionKernelOperator_injective (LinearMap.ext fun t ↦ ?_)
-  rw [sectionKernelOperator_realKernelCLM, ContinuousLinearMap.coe_coe,
-    sectionKernelOperatorComplex_sectionSchwartzKernelDistributionComplex_apply,
-    sectionKernelOperator_sectionSchwartzKernelDistribution_apply, coe_restrictScalars']
-
 /-- **The complex and the real Schwartz kernel have the same support.** For a complex-linear map
 `B` between bundle tests, the support of its complex kernel is that of the kernel of `B` as a
 real-linear map (`ContinuousLinearMap.sectionSchwartzKernel`). -/
@@ -277,6 +248,20 @@ theorem dsupport_sectionSchwartzKernelDistributionComplex :
       dsupport (B.restrictScalars ℝ).sectionSchwartzKernel := by
   rw [← dsupport_realKernelCLM, realKernelCLM_sectionSchwartzKernelDistributionComplex,
     dsupport_sectionSchwartzKernelDistribution]
+
+/-- **The complex kernel of a cut-off operator between bundle tests.** If the complex-linear map `C`
+is `t ↦ f · B (g t)`, for smooth real functions `f` and `g`, then its complex Schwartz kernel is
+that of `B` multiplied by `(x, y) ↦ f x * g y`. -/
+theorem sectionSchwartzKernelDistributionComplex_eq_smulLeftDualCLM_mulProd
+    {B C : BundleTest J G W →L[ℂ] BundleTest I F V} {f : C^∞⟮I, M; ℝ⟯} {g : C^∞⟮J, N; ℝ⟯}
+    (hC : C.restrictScalars ℝ = smulLeftCLM f ∘L B.restrictScalars ℝ ∘L smulLeftCLM g) :
+    C.sectionSchwartzKernelDistributionComplex =
+      smulLeftDualCLM (f.mulProd g) B.sectionSchwartzKernelDistributionComplex := by
+  rw [eq_smul_mapCLM_realKernelCLM C.sectionSchwartzKernelDistributionComplex,
+    realKernelCLM_sectionSchwartzKernelDistributionComplex, hC,
+    sectionSchwartzKernelDistribution_smulLeftCLM_comp_comp_smulLeftCLM, mapCLM_smulLeftDualCLM,
+    ← map_smul, ← realKernelCLM_sectionSchwartzKernelDistributionComplex,
+    ← eq_smul_mapCLM_realKernelCLM]
 
 end Kernel
 

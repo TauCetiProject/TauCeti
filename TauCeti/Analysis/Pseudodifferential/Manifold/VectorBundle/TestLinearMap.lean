@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Cutoff
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 
 /-!
 # Properly supported operators between bundles on bundle tests
@@ -28,6 +29,8 @@ continuous for the test topologies, which is
 * `TauCeti.IsSectionProperlySupported.toSection_testLinearMap`: it is the action of the operator on
   the underlying sections, with the composed form
   `TauCeti.IsSectionProperlySupported.toSection_comp_testLinearMap`.
+* `TauCeti.IsSectionProperlySupported.eq_of_comp_toSection_eq`: a properly supported operator is
+  determined by its values on compactly supported sections.
 * `TauCeti.testLinearMap_id`, `TauCeti.IsSectionProperlySupported.testLinearMap_add`,
   `TauCeti.IsSectionProperlySupported.testLinearMap_smul`,
   `TauCeti.IsSectionProperlySupported.testLinearMap_comp`: the action on bundle tests respects the
@@ -94,6 +97,25 @@ theorem IsSectionProperlySupported.toSection_comp_testLinearMap
     (hP : IsSectionProperlySupported P) :
     BundleTest.toSection ℂ _ W F ∘ₗ hP.testLinearMap = P ∘ₗ BundleTest.toSection ℂ _ V E :=
   LinearMap.ext hP.toSection_testLinearMap
+
+/-- A properly supported operator between bundles is determined by its values on compactly supported
+sections. -/
+theorem IsSectionProperlySupported.eq_of_comp_toSection_eq [T2Space M]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : IsSectionProperlySupported P) (hQ : IsSectionProperlySupported Q)
+    (h : P ∘ₗ BundleTest.toSection ℂ _ V E = Q ∘ₗ BundleTest.toSection ℂ _ V E) : P = Q := by
+  refine LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_
+  obtain ⟨K₁, hK₁, hP₁⟩ := hP.exists_isCompact_forall_eqOn (isCompact_singleton (x := x))
+  obtain ⟨K₂, hK₂, hQ₂⟩ := hQ.exists_isCompact_forall_eqOn (isCompact_singleton (x := x))
+  obtain ⟨χ, hχ, hχ1⟩ :=
+    (hK₁.union hK₂).exists_contMDiffMap_complex_one_nhds_hasCompactSupport
+      𝓘(ℝ, CoordinateSpace n)
+  have hs (y : M) (hy : y ∈ K₁ ∪ K₂) : s y = (χ • s) y := by simp [hχ1.self_of_nhdsSet y hy]
+  rw [hP₁ s (χ • s) (fun y hy ↦ hs y (.inl hy)) x rfl,
+    hQ₂ s (χ • s) (fun y hy ↦ hs y (.inr hy)) x rfl]
+  simpa using congrArg (fun u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ ↦ u x)
+    (LinearMap.congr_fun h (BundleTest.cutoff V E χ hχ s))
 
 /-- The identity acts on bundle tests as the identity. -/
 @[simp]

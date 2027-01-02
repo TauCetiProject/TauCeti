@@ -25,7 +25,8 @@ locally integrable sections with the same distributional section have readings a
 everywhere in every preferred chart
 (`TauCeti.BundleDistribution.localRep_ae_eq_of_ofSection_eq`,
 `TauCeti.BundleDistribution.ofSection_eq_ofSection_iff`), since `Distribution.ofFun` is injective
-on locally integrable functions modulo null sets. On continuous sections `ofSection` is injective
+on locally integrable functions modulo null sets. This holds over every finite-dimensional normed
+model space, in particular over product manifolds. On continuous sections `ofSection` is injective
 (`TauCeti.BundleDistribution.ofSection_injective_of_continuous`): the chart readings of a
 continuous section are continuous on their domain (`Continuous.continuousOn_localRep`), which
 is precisely the chart target (`TauCeti.baseSetChart_target_dualDensity`).
@@ -39,6 +40,8 @@ open Bundle Set MeasureTheory
 open scoped Manifold ContDiff Distributions
 
 namespace TauCeti
+
+section InnerProductSpace
 
 variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -75,6 +78,20 @@ theorem chartComponent_ofSection (hcα : ∀ x ∈ c.source, c x = extChartAt I 
     ← integral_complex_ofReal]
   simp [Complex.real_smul]
 
+end InnerProductSpace
+
+section NormedSpace
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
+  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
+  {u : (x : M) → W x}
+
 /-- **A locally integrable section is determined almost everywhere by its distributional
 section.** If two locally integrable sections `u` and `v` have the same distributional section,
 their readings in the preferred chart and trivialization at every point `α` agree almost
@@ -94,26 +111,27 @@ theorem BundleDistribution.localRep_ae_eq_of_ofSection_eq {v : (x : M) → W x}
   have hdα := eqOn_baseSetChart_extChartAt (F := G →L[ℝ] ℝ) (I := I) V α
   have ht := baseSetChart_target_dualDensity (I := I) (G := G) (W := W) α
   let b := Module.finBasis ℝ G
+  have hs := hdt.trans (baseSet_trivializationAt_dualDensity _).le
   -- Every coordinate of the two readings agrees almost everywhere on the target of `d`, since the
-  -- chart components of the two distributional sections are the regular distributions of these
+  -- local representatives of the two distributional sections integrate test functions against these
   -- coordinates.
   have hcoord (j : Fin (Module.finrank ℝ G)) :
-      (fun y ↦ (b.coord j (FirstJetBundle.localRep I G u α y) : ℂ))
+      (fun y ↦ b.coord j (FirstJetBundle.localRep I G u α y))
         =ᵐ[(Module.finBasis ℝ E).addHaar.restrict d.target]
-          fun y ↦ (b.coord j (FirstJetBundle.localRep I G v α y) : ℂ) := by
+          fun y ↦ b.coord j (FirstJetBundle.localRep I G v α y) := by
     let a : G →L[ℝ] ℝ := (b.coord j).toContinuousLinearMap
-    have heq := congrArg (fun T ↦ (trivializationAt (G →L[ℝ] ℝ) V α).chartComponent
-      d hd hdt T a) h
-    rw [chartComponent_ofSection d hd hdt hdα hu, chartComponent_ofSection d hd hdt hdα hv] at heq
-    have hs := hdt.trans (baseSet_trivializationAt_dualDensity _).le
-    exact Distribution.ofFun_injective
-      ((Complex.ofRealCLM.comp a).locallyIntegrableOn_comp
-        (hu.locallyIntegrableOn_target d.toPartialEquiv hs hdα))
-      ((Complex.ofRealCLM.comp a).locallyIntegrableOn_comp
-        (hv.locallyIntegrableOn_target d.toPartialEquiv hs hdα))
-      heq
+    have hua := a.locallyIntegrableOn_comp (hu.locallyIntegrableOn_target d.toPartialEquiv hs hdα)
+    have hva := a.locallyIntegrableOn_comp (hv.locallyIntegrableOn_target d.toPartialEquiv hs hdα)
+    refine Distribution.ofFun_injective (Ω := ⟨d.target, d.open_target⟩) (n := ⊤)
+      (f := fun y ↦ a (FirstJetBundle.localRep I G u α y))
+      (f' := fun y ↦ a (FirstJetBundle.localRep I G v α y)) hua hva ?_
+    ext φ
+    rw [Distribution.ofFun_apply hua, Distribution.ofFun_apply hva]
+    simpa only [chartDistributionCLM_ofSection_apply_apply d hd hdt hdα hu,
+      chartDistributionCLM_ofSection_apply_apply d hd hdt hdα hv, smul_eq_mul] using
+      congrArg (fun T ↦ (trivializationAt (G →L[ℝ] ℝ) V α).chartDistributionCLM d hd hdt T φ a) h
   filter_upwards [ae_restrict_of_ae_restrict_of_subset ht.ge (ae_all_iff.2 hcoord)] with y hy
-  exact b.ext_elem fun j ↦ Complex.ofReal_injective (hy j)
+  exact b.ext_elem hy
 
 /-- The native distributional section determines a continuous section pointwise. -/
 theorem BundleDistribution.ofSection_injective_of_continuous {v : (x : M) → W x}
@@ -150,5 +168,7 @@ theorem BundleDistribution.ofSection_eq_ofSection_iff {v : (x : M) → W x}
         ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)]
         FirstJetBundle.localRep I G v α :=
   ⟨BundleDistribution.localRep_ae_eq_of_ofSection_eq hu hv, BundleDistribution.ofSection_congr_ae⟩
+
+end NormedSpace
 
 end TauCeti

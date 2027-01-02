@@ -29,7 +29,8 @@ vanishes on an open set `U` containing `x`, then for a cutoff `ρ` supported in 
 
 Multiplication by a smooth function `f` preserves agreement near a point with a smooth section
 (`TauCeti.BundleDistribution.notMem_dsupport_smulLeftDualCLM_sub_ofSection`), since
-`f · ofSection u = ofSection (f u)`.
+`f · ofSection u = ofSection (f u)`. So does multiplication by a real number
+(`TauCeti.BundleDistribution.exists_notMem_dsupport_smul_sub_ofSection`).
 
 The description of the support is the bundle form of the scalar statements
 `Distribution.dsupport_ofFun_subset_tsupport` and
@@ -46,8 +47,6 @@ open Bundle Set
 open scoped Manifold ContDiff
 
 namespace TauCeti.BundleDistribution
-
-section NormedSpace
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -89,19 +88,15 @@ theorem notMem_dsupport_smulLeftDualCLM_sub_ofSection {T : BundleDistribution I 
   rw [← smulLeftDualCLM_ofSection, ← map_sub]
   exact fun h ↦ hx (dsupport_smulLeftDualCLM_subset f _ h).1
 
-end NormedSpace
-
-section InnerProductSpace
-
-variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
-  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
-  {u : (x : M) → W x}
+omit [FiniteDimensional ℝ G] in
+/-- Real multiples preserve smoothness near a point: if `T` agrees near `x` with the distributional
+section of a smooth section, then so does `a T`. -/
+theorem exists_notMem_dsupport_smul_sub_ofSection (a : ℝ) {T : BundleDistribution I M G W} {x : M}
+    (hT : ∃ u : Cₛ^∞⟮I; G, W⟯, x ∉ dsupport ⇑(T - ofSection I G u)) :
+    ∃ u : Cₛ^∞⟮I; G, W⟯, x ∉ dsupport ⇑(a • T - ofSection I G u) := by
+  obtain ⟨u, hu⟩ := hT
+  refine ⟨a • u, fun h ↦ hu (dsupport_smul_subset a _ ?_)⟩
+  rwa [ContMDiffSection.coe_smul, ofSection_smul, ← smul_sub, FunLike.coe_smul] at h
 
 /-- A continuous section vanishes at every point outside the support of its distributional
 section. -/
@@ -119,7 +114,7 @@ theorem eq_zero_of_notMem_dsupport_ofSection (hu : Continuous fun x ↦ TotalSpa
     rw [← smulLeftDualCLM_ofSection_of_locallyIntegrableSection ρ'
       (hu.locallyIntegrableSection I), ofSection_zero]
     ext φ
-    rw [BundleTest.smulLeftDualCLM_apply, zero_apply]
+    rw [BundleTest.smulLeftDualCLM_apply, _root_.zero_apply]
     exact BundleTest.isVanishingOn_iff.1 hUu (BundleTest.smulLeftCLM ρ' φ)
       (((BundleTest.tsupport_smulLeftCLM_subset ρ' φ).trans inter_subset_left).trans hρU)
   have h := congrFun (ofSection_injective_of_continuous hρu
@@ -133,7 +128,5 @@ theorem dsupport_ofSection (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) 
   (dsupport_ofSection_subset_tsupport u).antisymm <| closure_minimal
     (fun _ hx ↦ not_not.1 fun hx' ↦ hx (eq_zero_of_notMem_dsupport_ofSection hu hx'))
     (BundleTest.isClosed_dsupport _)
-
-end InnerProductSpace
 
 end TauCeti.BundleDistribution

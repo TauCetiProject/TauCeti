@@ -49,6 +49,13 @@ any topological vector space `U`, for instance `ℂ`; the action commutes with c
 of the values (`TauCeti.BundleDistribution.mapCLM_postcomp`) and with scalars acting on them
 (`TauCeti.BundleDistribution.mapCLM_smul`).
 
+The action is local: the support of `A T` lies in the support of `T`
+(`TauCeti.BundleDistribution.dsupport_mapCLM_subset`). So if `T` agrees with a section `u` near a
+point, then `A T` agrees with `A u` near that point
+(`TauCeti.BundleDistribution.notMem_dsupport_mapCLM_sub_ofSection`), and bundle maps preserve the
+points near which a distributional section is smooth
+(`TauCeti.BundleDistribution.exists_notMem_dsupport_mapCLM_sub_ofSection`).
+
 The same maps act on plain tests, without density factor: a smooth section `s` of `V` multiplies
 compactly supported smooth functions `φ` into tests `φ s` of `V`
 (`TauCeti.BundleTest.smulSectionCLM`), and so contracts a functional `T` on the tests of `V`, for
@@ -462,6 +469,13 @@ theorem mapCLM_eq_localOperatorDualCLM :
         ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq _ _ :=
   (rfl)
 
+/-- The distributional section `A T`, for a smooth bundle map `A`, is supported in the support of
+`T`. -/
+theorem dsupport_mapCLM_subset (T : BundleDistribution I M F V U) :
+    dsupport ⇑(mapCLM hA T) ⊆ dsupport ⇑T := by
+  rw [mapCLM_eq_localOperatorDualCLM, ← precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM]
+  exact dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ T
+
 @[simp]
 theorem mapCLM_apply (T : BundleDistribution I M F V U) (τ : DualDensityTest I M G W) :
     mapCLM hA T τ = T (precompCLM hA τ) := by
@@ -593,6 +607,27 @@ theorem mapCLM_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactSpace M
   congr 1
   ext x
   simp
+
+/-- If a distributional section `T` agrees near `x` with the distributional section of the locally
+integrable section `u`, then `A T`, for a smooth bundle map `A`, agrees near `x` with that of
+`y ↦ A y (u y)`. -/
+theorem notMem_dsupport_mapCLM_sub_ofSection [MeasurableSpace E] [BorelSpace E]
+    [SigmaCompactSpace M] {T : BundleDistribution I M F V} {x : M} {u : (x : M) → V x}
+    (hu : LocallyIntegrableSection I F u) (hx : x ∉ dsupport ⇑(T - ofSection I F u)) :
+    x ∉ dsupport ⇑(mapCLM hA T - ofSection I G fun y ↦ A y (u y)) := by
+  rw [← mapCLM_ofSection hA hu, ← map_sub]
+  exact fun h ↦ hx (dsupport_mapCLM_subset hA _ h)
+
+/-- **Bundle maps preserve smoothness near a point.** If a distributional section `T` agrees near
+`x` with the distributional section of a smooth section of `V`, then `A T`, for a smooth bundle map
+`A`, agrees near `x` with the distributional section of a smooth section of `W`. -/
+theorem exists_notMem_dsupport_mapCLM_sub_ofSection [MeasurableSpace E] [BorelSpace E]
+    [SigmaCompactSpace M] {T : BundleDistribution I M F V} {x : M}
+    (hT : ∃ u : Cₛ^∞⟮I; F, V⟯, x ∉ dsupport ⇑(T - ofSection I F u)) :
+    ∃ w : Cₛ^∞⟮I; G, W⟯, x ∉ dsupport ⇑(mapCLM hA T - ofSection I G w) := by
+  obtain ⟨u, hu⟩ := hT
+  exact ⟨⟨_, hA.clm_bundle_apply u.contMDiff⟩, notMem_dsupport_mapCLM_sub_ofSection hA
+    (u.contMDiff.continuous.locallyIntegrableSection I) hu⟩
 
 /-- The contraction of a smooth section `u` of `V`, viewed as a distributional section, with a
 smooth covector field `α` is the distribution of the smooth function `α (u)`
