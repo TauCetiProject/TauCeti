@@ -19,6 +19,8 @@ For a function `f` that is nonnegative on the quasispectrum of `a` and `ε ≥ 0
 In particular, for a positive element `a` of a (possibly nonunital) C⋆-algebra, the cutdown
 `(a - ε)₊ = cfcₙ (fun t ↦ max (t - ε) 0) a` lies within `ε` of `a`
 (`TauCeti.norm_sub_cfcₙ_max_sub_zero_le`).
+Hence `a` is a norm limit of elements `0 ≤ cfcₙ f a ≤ a` with `f` vanishing near `0`
+(`TauCeti.mem_closure_setOf_cfcₙ_eventuallyEq_zero`).
 
 For a positive `b` and a function `μ` with `μ 0 = 0`, `0 ≤ μ ≤ 1` on the quasispectrum of `b` and
 `μ = 1` on `[η, ∞)`, the element `m = cfcₙ μ b` acts as a right unit on `b` up to `η`:
@@ -47,7 +49,7 @@ For a positive element `b` of a unital C⋆-algebra and `δ > 0`, there is an el
 
 public section
 
-open scoped NNReal
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -159,6 +161,21 @@ theorem norm_sub_cfcₙ_max_sub_zero_le {a : A} (ha : 0 ≤ a) {ε : ℝ} (hε :
     ‖a - cfcₙ (fun t : ℝ ↦ max (t - ε) 0) a‖ ≤ ε := by
   simpa only [cfcₙ_id' ℝ a] using norm_cfcₙ_sub_cfcₙ_max_sub_zero_le (f := fun t ↦ t)
     (fun t ht ↦ NonnegSpectrumClass.nonneg_of_mem_quasispectrum ha ht) hε
+
+/-- Every positive `a` is a norm limit of elements `0 ≤ cfcₙ f a ≤ a` with `f` vanishing near `0`,
+namely of `cfcₙ (fun t ↦ max (t - ε) 0) a` as `ε → 0`. -/
+theorem mem_closure_setOf_cfcₙ_eventuallyEq_zero {a : A} (ha : 0 ≤ a) :
+    a ∈ closure {x : A | ∃ f : ℝ → ℝ, (0 ≤ x ∧ x ≤ a) ∧ f =ᶠ[𝓝 0] 0 ∧ cfcₙ f a = x} := by
+  refine Metric.mem_closure_iff.mpr fun ε hε => ?_
+  have hf : (fun t : ℝ ↦ max (t - ε / 2) 0) =ᶠ[𝓝 0] 0 := by
+    filter_upwards [Iio_mem_nhds (half_pos hε)] with t ht
+    simp [sub_nonpos.mpr ht.le]
+  refine ⟨_, ⟨_, ⟨cfcₙ_nonneg fun _ _ => le_max_right _ _, ?_⟩, hf, rfl⟩,
+    (dist_eq_norm a _).trans_lt
+      ((norm_sub_cfcₙ_max_sub_zero_le ha (half_pos hε).le).trans_lt (half_lt_self hε))⟩
+  refine (cfcₙ_mono (hf0 := by simp [(half_pos hε).le]) fun t ht => ?_).trans_eq (cfcₙ_id' ℝ a)
+  have := NonnegSpectrumClass.nonneg_of_mem_quasispectrum ha ht
+  exact max_le (by linarith) this
 
 /-- Let `b` be positive and let `μ` satisfy `μ 0 = 0`, be continuous with `0 ≤ μ ≤ 1` on the
 quasispectrum of `b`, and equal `1` on the part of the quasispectrum in `[η, ∞)`, where `η ≥ 0`.

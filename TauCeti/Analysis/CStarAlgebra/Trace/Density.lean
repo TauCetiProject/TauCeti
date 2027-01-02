@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Trace.Domain
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.LeftIdeal
 import TauCeti.Analysis.CStarAlgebra.PedersenIdeal
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Density of the domain of a trace and semifiniteness
@@ -153,16 +154,15 @@ pp. 227–228): `τ(x) = sup{τ(y) : y ∈ B₊, y ≤ x, τ(y) < ∞}` for ever
 theorem isSemifinite_of_isDenselyDefined (hτ : IsTrace τ)
     (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) (hd : IsDenselyDefined τ) : IsSemifinite τ := by
   refine isSemifinite_iff.2 fun x hx ↦ ?_
-  refine le_antisymm (le_of_forall_lt fun t ht ↦ ?_) (iSup₂_le fun _ hy ↦ hτ.mono hy.1 hy.2.1)
-  -- Minorants of `x` in `𝔪_τ⁺` accumulate at `x`, where `τ > t` nearby by lower semicontinuity.
-  have hcl := hτ.mem_closure_finitePart_inter_Iic (hτ.dense_sqIntegrable_of_isDenselyDefined hd) hx
-  rw [mem_closure_iff_nhdsWithin_neBot] at hcl
-  have hev : ∀ᶠ y in 𝓝[finitePart τ ∩ Set.Iic x] x, t < τ y :=
-    (hlsc x hx t ht).filter_mono <| nhdsWithin_mono _ fun y (hy : y ∈ finitePart τ ∩ _) ↦
-      (mem_finitePart.1 hy.1).1
-  obtain ⟨y, hy, hty⟩ := (eventually_mem_nhdsWithin.and hev).exists
-  exact hty.trans_le (le_iSup₂_of_le y
-    ⟨(mem_finitePart.1 hy.1).1, hy.2, (mem_finitePart.1 hy.1).2⟩ le_rfl)
+  -- Minorants of `x` in `𝔪_τ⁺` accumulate at `x`.
+  refine (LowerSemicontinuousWithinAt.eq_biSup_of_mem_closure
+    (t := finitePart τ ∩ Set.Iic x) (hlsc x hx)
+    (fun _ hy ↦ (mem_finitePart.1 hy.1).1)
+    (hτ.mem_closure_finitePart_inter_Iic (hτ.dense_sqIntegrable_of_isDenselyDefined hd) hx)
+    fun _ hy ↦ hτ.mono (mem_finitePart.1 hy.1).1 hy.2).trans ?_
+  refine iSup_congr fun y ↦ iSup_congr_Prop ?_ fun _ ↦ rfl
+  rw [Set.mem_inter_iff, mem_finitePart, Set.mem_Iic]
+  tauto
 
 end IsTrace
 

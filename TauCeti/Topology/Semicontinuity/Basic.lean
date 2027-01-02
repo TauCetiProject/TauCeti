@@ -52,6 +52,11 @@ bounded above there by a real number (`UpperSemicontinuousOn.exists_forall_le_co
 attains its supremum. On a compact space, an upper semicontinuous function into a
 nonempty linear order has range bounded above (`UpperSemicontinuous.bddAbove_range`).
 
+If a function is lower semicontinuous within a set at a point `x` in the closure of a subset `t`,
+then its value at `x` is approximated from below on `t`
+(`LowerSemicontinuousWithinAt.exists_lt_of_mem_closure`), and is the supremum of its values on `t`
+if these do not exceed it (`LowerSemicontinuousWithinAt.eq_biSup_of_mem_closure`).
+
 If `f` is upper semicontinuous at `x` and the sets `s i` shrink to `x`, eventually containing it,
 then the suprema of `f` over the `s i` tend to `f x`
 (`UpperSemicontinuousAt.tendsto_ciSup_of_tendsto_smallSets`).
@@ -69,6 +74,29 @@ theorem UpperSemicontinuous.isOpen_lt {X β : Type*} [TopologicalSpace X] [Linea
   refine isOpen_iff_eventually.2 fun x hx ↦ ?_
   obtain ⟨a, ha, b, hb, hlt⟩ := (Set.mem_ofPred.1 hx).exists_disjoint_Iio_Ioi
   filter_upwards [hf x a ha, hg x b hb] with y hy hy' using hlt _ hy _ hy'
+
+section Closure
+
+variable {X α : Type*} [TopologicalSpace X] {f : X → α} {s t : Set X} {x : X}
+
+/-- If `f` is lower semicontinuous within `s` at a point `x` of the closure of a subset `t` of `s`,
+then every `c < f x` is less than `f y` for some `y` in `t`. -/
+theorem LowerSemicontinuousWithinAt.exists_lt_of_mem_closure [Preorder α]
+    (hf : LowerSemicontinuousWithinAt f s x) (hts : t ⊆ s) (hx : x ∈ closure t) {c : α}
+    (hc : c < f x) : ∃ y ∈ t, c < f y := by
+  rw [mem_closure_iff_nhdsWithin_neBot] at hx
+  exact (eventually_mem_nhdsWithin.and (hf.mono hts c hc)).exists
+
+/-- If `f` is lower semicontinuous within `s` at a point `x` of the closure of a subset `t` of `s`,
+and `f ≤ f x` on `t`, then `f x` is the supremum of `f` over `t`. -/
+theorem LowerSemicontinuousWithinAt.eq_biSup_of_mem_closure [CompleteLinearOrder α]
+    (hf : LowerSemicontinuousWithinAt f s x) (hts : t ⊆ s) (hx : x ∈ closure t)
+    (hle : ∀ y ∈ t, f y ≤ f x) : f x = ⨆ y ∈ t, f y :=
+  le_antisymm (le_of_forall_lt fun _ hc ↦
+    let ⟨y, hy, hcy⟩ := hf.exists_lt_of_mem_closure hts hx hc
+    hcy.trans_le (le_iSup₂ (f := fun y _ ↦ f y) y hy)) (iSup₂_le hle)
+
+end Closure
 
 /-- If `y` specializes to `x`, so that `y` lies in every neighbourhood of `x`, then a function with
 values in a linear order which is lower semicontinuous at `x` satisfies `f x ≤ f y`. -/
