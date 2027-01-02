@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
-public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Generalized
+public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Generalized.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Asymptotics.Expansion.LogCoordinate
-import TauCeti.Analysis.Asymptotics.Expansion.Subsequence
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
-import TauCeti.Analysis.SpecialFunctions.Pow.Sector
+import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -49,7 +49,8 @@ expansion for large argument in the sector `|ph| ≤ 3π/2 − δ` gives the exp
   `TauCeti.generalizedSinIntegralAuxG_sub_I_mul_auxF`: the relation with `Γ(a, ·)` above.
 * `TauCeti.generalizedSinIntegralAuxF_one_left`, `TauCeti.generalizedSinIntegralAuxG_one_left` and
   `TauCeti.generalizedSinIntegralAuxF_zero_left`, `TauCeti.generalizedSinIntegralAuxG_zero_left`:
-  the values at `a = 1`, which are `1` and `0`, and at `a = 0`, in terms of `Ci(z)` and `si(z)`.
+  for `z ≠ 0`, the values at `a = 1`, which are `1` and `0`, and at `a = 0`, in terms of `Ci(z)`
+  and `si(z)`. At `z = 0` the tails inherit the convention `log 0 = 0`.
 * `TauCeti.tendsto_integral_sin_mul_add_cpow_generalizedSinIntegralAuxF`,
   `TauCeti.tendsto_integral_cos_mul_add_cpow_generalizedSinIntegralAuxG`: DLMF 8.21.22–8.21.23,
   `f(a, z) = ∫₀^∞ sin t (t + z)^{a−1} dt` and `g(a, z) = ∫₀^∞ cos t (t + z)^{a−1} dt` as improper
@@ -146,6 +147,7 @@ theorem generalizedSinIntegralAuxG_sub_I_mul_auxF (a z : ℂ) :
 /-! ### The orders `0` and `1` -/
 
 /-- `f(1, z) = 1` for `z ≠ 0`. -/
+@[simp]
 theorem generalizedSinIntegralAuxF_one_left {z : ℂ} (hz : z ≠ 0) :
     generalizedSinIntegralAuxF 1 z = 1 := by
   rw [generalizedSinIntegralAuxF_def, generalizedSinIntegralTail_one_left hz,
@@ -153,6 +155,7 @@ theorem generalizedSinIntegralAuxF_one_left {z : ℂ} (hz : z ≠ 0) :
   linear_combination Complex.sin_sq_add_cos_sq z
 
 /-- `g(1, z) = 0` for `z ≠ 0`. -/
+@[simp]
 theorem generalizedSinIntegralAuxG_one_left {z : ℂ} (hz : z ≠ 0) :
     generalizedSinIntegralAuxG 1 z = 0 := by
   rw [generalizedSinIntegralAuxG_def, generalizedSinIntegralTail_one_left hz,
@@ -161,6 +164,7 @@ theorem generalizedSinIntegralAuxG_one_left {z : ℂ} (hz : z ≠ 0) :
 
 /-- `f(0, z) = Ci(z) sin z − si(z) cos z` for `z ≠ 0`: at `a = 0`, `f(a, z)` is the auxiliary
 function `f(z)` of the sine and cosine integrals (DLMF 6.2.17). -/
+@[simp]
 theorem generalizedSinIntegralAuxF_zero_left {z : ℂ} (hz : z ≠ 0) :
     generalizedSinIntegralAuxF 0 z =
       cosIntegral z * Complex.sin z - sinIntegralTail z * Complex.cos z := by
@@ -170,6 +174,7 @@ theorem generalizedSinIntegralAuxF_zero_left {z : ℂ} (hz : z ≠ 0) :
 
 /-- `g(0, z) = −Ci(z) cos z − si(z) sin z` for `z ≠ 0`: at `a = 0`, `g(a, z)` is the auxiliary
 function `g(z)` of the sine and cosine integrals (DLMF 6.2.18). -/
+@[simp]
 theorem generalizedSinIntegralAuxG_zero_left {z : ℂ} (hz : z ≠ 0) :
     generalizedSinIntegralAuxG 0 z =
       -(cosIntegral z * Complex.cos z) - sinIntegralTail z * Complex.sin z := by
@@ -208,12 +213,11 @@ private theorem auxG_add_sign_mul_auxF {s : ℝ} (hs : s = 1 ∨ s = -1) (a z : 
       cexp (-(s * I * z)) *
         (cexp (a * (s * (π / 2 * I))) * upperIncompleteGammaLog a (rotatedLog s z)) := by
   rcases hs with rfl | rfl
-  · have h := generalizedSinIntegralAuxG_add_I_mul_auxF a z
-    rw [rotatedLog]
-    convert h using 3 <;> (try congr 1) <;> push_cast <;> ring
-  · have h := generalizedSinIntegralAuxG_sub_I_mul_auxF a z
-    rw [rotatedLog]
-    convert h using 3 <;> (try congr 1) <;> push_cast <;> ring
+  · rw [rotatedLog, ofReal_one, one_mul, generalizedSinIntegralAuxG_add_I_mul_auxF]
+    ring_nf
+  · rw [rotatedLog, ofReal_neg, ofReal_one, neg_mul, one_mul, neg_mul, ← sub_eq_add_neg,
+      generalizedSinIntegralAuxG_sub_I_mul_auxF]
+    ring_nf
 
 /-- `g + s i f = s i z^{a−1} (e^{(1−a)w + e^w} Γ(a, e^w))` at `w = log z − s πi/2`. -/
 private theorem auxG_add_sign_mul_auxF_eq_cpow_mul {s : ℝ} (hs : s = 1 ∨ s = -1) (a : ℂ) {z : ℂ}
@@ -316,17 +320,8 @@ private theorem tendsto_upperIncompleteGammaLog_rotatedLog {s : ℝ} (hs : s = 1
       rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
     linear_combination cexp (s * I * (t + z)) * h -
       cexp (a * (s * (π / 2 * I))) * upperIncompleteGammaLog a (rotatedLog s (t + z)) * he
-  rw [hP, norm_mul (cexp _ * _), norm_mul (cexp _), norm_mul (s : ℂ), norm_I, norm_real,
-    Real.norm_eq_abs, abs_sign hs, norm_exp]
-  simp [mul_assoc]
-
-/-- The integrand `e^{sit} (t + z)^{a−1}` is integrable on bounded intervals. -/
-private theorem intervalIntegrable_exp_mul_add_cpow (s : ℝ) (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane)
-    {R : ℝ} (hR : 0 ≤ R) :
-    IntervalIntegrable (fun t : ℝ ↦ cexp (s * I * t) * (t + z) ^ (a - 1)) volume 0 R := by
-  refine ContinuousOn.intervalIntegrable fun t ht ↦ ContinuousAt.continuousWithinAt ?_
-  exact ContinuousAt.mul (by fun_prop) (ContinuousAt.cpow (by fun_prop) continuousAt_const
-    (ofReal_add_mem_slitPlane hz ((uIcc_of_le hR).le ht).1))
+  rw [hP]
+  simp [norm_exp, abs_sign hs, mul_assoc]
 
 /-- `∫₀^∞ e^{sit} (t + z)^{a−1} dt = g(a, z) + s i f(a, z)` as an improper integral, for
 `z ∈ slitPlane` and `Re a < 1`. -/
@@ -395,22 +390,6 @@ theorem tendsto_integral_cos_mul_add_cpow_generalizedSinIntegralAuxG {a z : ℂ}
 
 /-! ### Laplace integrals -/
 
-/-- For `Re z > 0`, `e^{−zt} (1 + s i t)^{a−1}` is integrable on `(0, ∞)`. -/
-private theorem integrableOn_exp_neg_mul_one_add_cpow {s : ℝ} (hs : s = 1 ∨ s = -1) (a : ℂ) {z : ℂ}
-    (hz : 0 < z.re) :
-    IntegrableOn (fun t : ℝ ↦ cexp (-(z * t)) * (1 + s * I * t) ^ (a - 1)) (Ioi 0) := by
-  have hθ := abs_sign_mul_pi_div_two_lt hs
-  have hrot : cexp ((s * (π / 2) : ℝ) * I) = s * I := by
-    push_cast
-    exact exp_sign_mul_pi_div_two_mul_I hs
-  have hz' : -(s * I * z) * (s * I) = z := by
-    linear_combination (-z * (s * s)) * I_sq + z * sign_mul_self hs
-  refine (integrableOn_exp_neg_mul_mul_exp_mul_I_mul_pow_mul_one_add_cpow_Ioi 0 (a - 1)
-    (z := -(s * I * z)) hθ (by rwa [hrot, hz'])).congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
-  simp only [hrot, pow_zero, mul_one]
-  rw [show - -(s * I * z) * (t * (s * I)) = -(z * t) by linear_combination (-(t : ℂ)) * hz',
-    mul_comm (t : ℂ)]
-
 /-- `g(a, z) + s i f(a, z) = s i z^a ∫₀^∞ e^{−zt} (1 + s i t)^{a−1} dt` for `Re z > 0`. -/
 private theorem auxG_add_sign_mul_auxF_eq_integral {s : ℝ} (hs : s = 1 ∨ s = -1) (a : ℂ) {z : ℂ}
     (hz : 0 < z.re) :
@@ -449,8 +428,8 @@ theorem generalizedSinIntegralAuxF_eq_integral (a : ℂ) {z : ℂ} (hz : 0 < z.r
         ((1 + I * t) ^ (a - 1) + (1 - I * t) ^ (a - 1)) * cexp (-(z * t)) := by
   have h₁ := auxG_add_sign_mul_auxF_eq_integral (.inl rfl) a hz
   have h₂ := auxG_add_sign_mul_auxF_eq_integral (.inr rfl) a hz
-  have hint := integral_add (integrableOn_exp_neg_mul_one_add_cpow (.inl rfl) a hz)
-    (integrableOn_exp_neg_mul_one_add_cpow (.inr rfl) a hz)
+  have hint := integral_add (integrableOn_exp_neg_mul_one_add_cpow 1 a hz)
+    (integrableOn_exp_neg_mul_one_add_cpow (-1) a hz)
   have hcongr : ∫ t in Ioi (0 : ℝ),
       ((1 + I * t) ^ (a - 1) + (1 - I * t) ^ (a - 1)) * cexp (-(z * t)) =
       ∫ t in Ioi (0 : ℝ), (cexp (-(z * t)) * (1 + (1 : ℝ) * I * t) ^ (a - 1) +
@@ -472,8 +451,8 @@ theorem generalizedSinIntegralAuxG_eq_integral (a : ℂ) {z : ℂ} (hz : 0 < z.r
         ((1 - I * t) ^ (a - 1) - (1 + I * t) ^ (a - 1)) * cexp (-(z * t)) := by
   have h₁ := auxG_add_sign_mul_auxF_eq_integral (.inl rfl) a hz
   have h₂ := auxG_add_sign_mul_auxF_eq_integral (.inr rfl) a hz
-  have hint := integral_sub (integrableOn_exp_neg_mul_one_add_cpow (.inr rfl) a hz)
-    (integrableOn_exp_neg_mul_one_add_cpow (.inl rfl) a hz)
+  have hint := integral_sub (integrableOn_exp_neg_mul_one_add_cpow (-1) a hz)
+    (integrableOn_exp_neg_mul_one_add_cpow 1 a hz)
   have hcongr : ∫ t in Ioi (0 : ℝ),
       ((1 - I * t) ^ (a - 1) - (1 + I * t) ^ (a - 1)) * cexp (-(z * t)) =
       ∫ t in Ioi (0 : ℝ), (cexp (-(z * t)) * (1 + (-1 : ℝ) * I * t) ^ (a - 1) -
