@@ -431,6 +431,12 @@ theorem extendOfIsLocalization_restrictOfAlgebra (E : differentialOperators R B 
     extendOfIsLocalization S B fM (restrictOfAlgebra B fM m E) = E :=
   (extendOfIsLocalizationEquiv S B fM m).apply_symm_apply E
 
+/-- Two differential operators on `M` have the same extension to `M_S` iff they are equal. -/
+@[simp]
+theorem extendOfIsLocalization_inj {D₁ D₂ : differentialOperators R A M N m} :
+    extendOfIsLocalization S B fM D₁ = extendOfIsLocalization S B fM D₂ ↔ D₁ = D₂ :=
+  (extendOfIsLocalizationEquiv S B fM m).injective.eq_iff
+
 end Extend
 
 section ExtendRing
