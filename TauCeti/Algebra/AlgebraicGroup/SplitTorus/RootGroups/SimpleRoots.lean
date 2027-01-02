@@ -178,7 +178,8 @@ variable (b) in
 /-- **Every root is conjugate to a simple root by a rational point in `simpleRootTorusSubgroup`**,
 over a nonzero ring. For every root `α_i` there are a rational point `n` in
 `simpleRootTorusSubgroup`, a member `j` of the base, and an endomorphism `w` of the character
-lattice with `w α_j = α_i`, such that `n⁻¹` acts on `T` through `w`. So `n x_j n⁻¹` is a root group of `α_i`. -/
+lattice with `w α_j = α_i`, such that `n⁻¹` acts on `T` through `w`. So `n x_j n⁻¹` is a root group
+of `α_i`. -/
 theorem exists_conjugatesBy_of_base [Nontrivial R] (i : ι) :
     ∃ n ∈ D.simpleRootTorusSubgroup b R, ∃ j ∈ b.support,
       ∃ w : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ),
