@@ -33,8 +33,8 @@ exchange identity between products of determinants.
 * `TauCeti.variableMinor_eq_det`: the minor as a determinant of variables.
 * `TauCeti.rename_variableMinor`: renaming the blocks, rows and columns of the variables of a minor
   gives the minor in the renamed block, rows and columns.
-* `TauCeti.variableMinor_ne_zero`: over a nontrivial ring, a minor with injective row and column
-  maps is nonzero.
+* `TauCeti.variableMinor_ne_zero_iff`: over a nontrivial ring, a minor is nonzero exactly when
+  its row and column maps are injective.
 * `TauCeti.familyMvPolynomialSubst_variableMinor_id`,
   `TauCeti.familyMvPolynomialSubst_prod_variableMinor_pow`: substituting `X_σ ↦ A σ * X_σ * B σ`
   in every block multiplies the determinant of the block `τ` by `det (A τ) * det (B τ)`, and a
@@ -146,13 +146,20 @@ theorem rename_variableMinor {Φ' N' L' : Type*} [Fintype l] [DecidableEq l] (g 
   ext
   simp
 
+/-- A minor of one variable block is nonzero over a nontrivial ring exactly when the row and column
+lists have no repetitions. Renaming the variables into the block preserves nonvanishing. -/
+theorem variableMinor_ne_zero_iff [Nontrivial R] [Fintype l] [DecidableEq l] (τ : Φ)
+    {i : l → N} {i' : l → L} :
+    (variableMinor τ i i' : MvPolynomial (Φ × N × L) R) ≠ 0 ↔ i.Injective ∧ i'.Injective := by
+  rw [variableMinor_def, map_ne_zero_iff _ (rename_injective _ (Prod.mk_right_injective τ)),
+    mvPolynomialMinor_ne_zero_iff]
+
 /-- Over a nontrivial ring, a minor of the variable matrix with injective row map `i` and
 injective column map `i'` is a nonzero polynomial. -/
 theorem variableMinor_ne_zero [Nontrivial R] [Fintype l] [DecidableEq l] (τ : Φ) {i : l → N}
     {i' : l → L} (hi : i.Injective) (hi' : i'.Injective) :
-    (variableMinor τ i i' : MvPolynomial (Φ × N × L) R) ≠ 0 := by
-  rw [variableMinor_def, map_ne_zero_iff _ (rename_injective _ (Prod.mk_right_injective τ))]
-  exact mvPolynomialMinor_ne_zero hi hi'
+    (variableMinor τ i i' : MvPolynomial (Φ × N × L) R) ≠ 0 :=
+  (variableMinor_ne_zero_iff τ).2 ⟨hi, hi'⟩
 
 /-- Mapping coefficients of `variableMinor τ i i'` along `φ` gives the same minor over `S`. -/
 @[simp]
