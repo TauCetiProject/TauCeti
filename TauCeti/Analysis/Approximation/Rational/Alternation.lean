@@ -27,10 +27,10 @@ points (`TauCeti.Equioscillates`). The best approximation is unique.
 * `TauCeti.exists_mem_rationalSet_norm_sub_lt`: if a polynomial of degree at most `m + n - d` has
   the sign of `f - g` at every extremal point of `f - g`, some rational function of type `(m, n)`
   approximates `f` strictly better than `g`.
-* `TauCeti.equioscillates_of_norm_sub_eq_infDist_rationalSet`: the best approximation
-  equioscillates between `m + n + 2 - d` extreme points.
-* `TauCeti.norm_sub_eq_infDist_rationalSet_of_equioscillates`: conversely, equioscillation between
-  `m + n + 2 - d` extreme points makes `g` a best approximation.
+* `TauCeti.equioscillates_of_norm_sub_eq_infDist_rationalSet`: if `g` is a best approximation,
+  the error `f - g` equioscillates between `m + n + 2 - d` extreme points.
+* `TauCeti.norm_sub_eq_infDist_rationalSet_of_equioscillates`: conversely, equioscillation of
+  `f - g` between `m + n + 2 - d` extreme points makes `g` a best approximation.
 * `TauCeti.norm_sub_eq_infDist_rationalSet_iff`: **the alternation theorem with defect**.
 * `TauCeti.eq_of_norm_sub_eq_infDist_rationalSet`: **uniqueness** of the best rational
   approximation of type `(m, n)` on `[a, b]`.

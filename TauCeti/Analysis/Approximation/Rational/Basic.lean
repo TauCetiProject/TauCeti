@@ -125,12 +125,9 @@ theorem exists_eq_div_forall_eval_pos_of_mem_rationalSet {g : C(Icc a b, ℝ)}
   obtain ⟨p, q, hp, hq, hq₀, hpq⟩ := mem_rationalSet_iff_exists_polynomial.1 hg
   have ha : a ∈ Icc a b := left_mem_Icc.2 hab
   -- Having no zero on `[a, b]`, `q` has the sign of `q a` there.
-  have hpos (x : ℝ) (hx : x ∈ Icc a b) : 0 < q.eval a * q.eval x := by
-    by_contra! h
-    obtain ⟨z, -, hz⟩ := (q.continuous.comp continuous_subtypeVal :
-      Continuous fun y : Icc a b ↦ q.eval (y : ℝ)).exists_mem_Icc_eq_zero_of_mul_nonpos
-      (show (⟨a, ha⟩ : Icc a b) ≤ ⟨x, hx⟩ from hx.1) h
-    exact hq₀ z z.property hz
+  have hpos : ∀ x ∈ Icc a b, 0 < q.eval a * q.eval x :=
+    isPreconnected_Icc.forall_lt_of_lt continuousOn_const (by fun_prop)
+      (.inr fun x hx ↦ (mul_ne_zero (hq₀ a ha) (hq₀ x hx)).symm) ha (mul_self_pos.2 (hq₀ a ha))
   refine ⟨C (q.eval a) * p, C (q.eval a) * q, (natDegree_C_mul_le _ _).trans hp,
     (natDegree_C_mul_le _ _).trans hq, fun x hx ↦ by simpa using hpos x hx, fun x ↦ ?_⟩
   rw [hpq x, eval_mul, eval_mul, eval_C, mul_div_mul_left _ _ (hq₀ a ha)]
