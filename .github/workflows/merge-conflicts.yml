@@ -1,6 +1,8 @@
 name: Merge conflicts
 
 # Label a PR that has stopped merging into its base branch, and tell its author once.
+# The sweep also checks clean merges for imports of modules moved or removed
+# on main. It can warn authors and request repairs for authors on the allowlist.
 #
 # This is the one PR transition nothing else here can see. Every other trigger in
 # this repository is scoped to the PR — pull_request_target, a pr-build / Review
@@ -48,10 +50,11 @@ on:
         type: boolean
         default: false
 
-# The default GITHUB_TOKEN is used only to check out the trusted base script; every
-# write goes through the scoped App token below.
+# The default GITHUB_TOKEN reads the trusted base, main comparisons and prior sweep artifacts.
+# All PR writes go through the scoped App token below.
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: merge-conflicts
@@ -64,6 +67,41 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      # Never unpack a branch-wide Actions cache in a job with App credentials.
+      # Only automatic main sweeps publish hints. Failed sweeps can still have
+      # recorded module moves before an unrelated label or comment failed.
+      - name: Restore dependency hints
+        if: github.ref == 'refs/heads/main' && !inputs.dry-run
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          ids=$(gh api "repos/$repo/actions/artifacts?name=import-index-v1&per_page=10" \
+            --jq '.artifacts | sort_by(.created_at) | reverse | .[] |
+              select(.expired == false and .name == "import-index-v1") | .workflow_run.id')
+          for id in $ids; do
+            [[ "$id" =~ ^[0-9]+$ ]] || continue
+            # Only attempt 1 publishes. A later rerun can change the run's
+            # overall conclusion without changing the producing attempt.
+            trusted=$(gh api "repos/$repo/actions/runs/$id/attempts/1" --jq '
+              .run_attempt == 1 and
+              .repository.full_name == "TauCetiProject/TauCeti" and
+              .head_repository.full_name == "TauCetiProject/TauCeti" and
+              .path == ".github/workflows/merge-conflicts.yml" and .head_branch == "main" and
+              (.event == "push" or .event == "schedule") and
+              (.conclusion == "success" or .conclusion == "failure")') || continue
+            [[ "$trusted" == true ]] || continue
+            dir=$(mktemp -d "$RUNNER_TEMP/import-hints.XXXXXXXX")
+            gh run download "$id" -R "$repo" -n import-index-v1 -D "$dir" || continue
+            index="$dir/import-index.json"
+            [[ -f "$index" && ! -L "$index" ]] || continue
+            mv "$index" "$RUNNER_TEMP/import-index.json"
+            break
+          done
+
       # Pinned to a full SHA, not a floating major tag: this step receives the App
       # private key, so it is the most sensitive one here.
       - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
@@ -93,8 +131,30 @@ jobs:
           tools-repository: TauCetiProject/TauCetiTools
           project-directory: .
       - name: Label conflicting PRs
+        id: sweep
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
+          STALE_IMPORT_INDEX: ${{ runner.temp }}/import-index.json
+          STALE_IMPORT_READ_TOKEN: ${{ github.token }}
+          # Comma-separated GitHub logins. An empty list disables new repair
+          # requests and leaves outstanding requests in place.
+          STALE_IMPORT_REPAIR_AUTHORS: ${{ vars.STALE_IMPORT_REPAIR_AUTHORS }}
           DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
         run: python3 scripts/pr_status/conflicts.py sweep $DRY_RUN
+
+      # Reruns share a run ID and may replay an old push. Never replace the
+      # original hints or promote a replayed cursor over newer sweeps.
+      - name: Save dependency hints even after a partial sweep
+        if: >-
+          always() && github.run_attempt == 1 && github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'schedule') &&
+          (steps.sweep.outcome == 'success' || steps.sweep.outcome == 'failure')
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: import-index-v1
+          path: ${{ runner.temp }}/import-index.json
+          if-no-files-found: ignore
+          retention-days: 1
