@@ -41,12 +41,6 @@ composite, and commutes with monoidal natural isomorphisms. It is the comparison
 braided functor preserves Drinfeld isomorphisms and a pivotal functor preserves pivotal
 structures.
 
-Consequently, if `Y` has a left dual `X` and both `Y` and `F.obj Y` are closed, then the
-internal Hom comparison `F.obj (Y ⟶[C] B) ⟶ (F.obj Y ⟶[D] F.obj B)` of `F` is an isomorphism
-(`CategoryTheory.Functor.ihomComparison_isIso_of_exactPairing`): `TauCeti.ihomIsoTensorLeft`
-identifies its source with `F.obj (X ⊗ B)` through the pairing in `C`, and its target with
-`F.obj X ⊗ F.obj B` through the image pairing in `D`.
-
 A strong monoidal functor also carries the dual-tensor comparison
 `TauCeti.dualTensorIhom Y : (Y ⟶[C] 𝟙_ C) ⊗ Z ⟶ (Y ⟶[C] Z)` to the dual-tensor comparison of
 `F.obj Y`, up to its internal Hom comparisons
@@ -139,8 +133,6 @@ equivalence.
   `CategoryTheory.Functor.mapDoubleRightDualIso_comp`;
 * `CategoryTheory.Functor.mapDoubleRightDualNatIso`: the bidual comparisons as a natural
   isomorphism `doubleRightDualFunctor C ⋙ F ≅ F ⋙ doubleRightDualFunctor D`;
-* `CategoryTheory.Functor.ihomComparison_isIso_of_exactPairing`: the internal Hom comparison of
-  a strong monoidal functor is invertible at an object with a left dual;
 * `CategoryTheory.Functor.map_dualTensorIhom_app_comp_ihomComparison` and
   `CategoryTheory.Functor.isIso_map_dualTensorIhom_app`: the dual-tensor comparison under a
   strong monoidal functor;
@@ -606,28 +598,6 @@ theorem mapLeftDualIso_comp {E : Type*} [Category* E] [MonoidalCategory E]
 /-! ### Internal Hom comparisons -/
 
 variable (F)
-
-/-- A strong monoidal functor inverts the internal Hom comparison at an object `Y` with a left
-dual `X`: both `F.obj (Y ⟶[C] B)` and `F.obj Y ⟶[D] F.obj B` are identified with
-`F.obj X ⊗ F.obj B`, through the pairing and its image. -/
-theorem ihomComparison_isIso_of_exactPairing (X Y : C) [ExactPairing X Y] [Closed Y]
-    [Closed (F.obj Y)] :
-    IsIso (F.ihomComparison Y) := by
-  rw [NatTrans.isIso_iff_isIso_app]
-  intro B
-  let := F.mapExactPairing X Y
-  refine ihomComparison_isIso_of_tensor_comparison F Y B
-    ((TauCeti.ihomIsoTensorLeft (F.obj X) (F.obj Y)).app (F.obj B))
-    (F.mapIso ((TauCeti.ihomIsoTensorLeft X Y).app B) ≪≫ (μIso F X B).symm) ?_
-  -- Both evaluations are the evaluation of a pairing, in `C` and in `D`; expand the image of the
-  -- former through the comparisons of `F`.
-  rw [← TauCeti.whiskerLeft_ihomIsoTensorLeft_hom_app_comp_evaluation (D := X) (Y := Y) B]
-  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Iso.symm_hom, μIso_inv, Iso.app_inv,
-    MonoidalCategory.whiskerLeft_comp, Category.assoc,
-    TauCeti.whiskerLeft_ihomIsoTensorLeft_inv_app_comp_ev, mapExactPairing_evaluation,
-    MonoidalCategory.comp_whiskerRight, Functor.map_comp, map_whiskerLeft, map_associator_inv,
-    map_whiskerRight, μ_δ_assoc, curriedTensor_obj_obj, LaxMonoidal.left_unitality,
-    whiskerRight_η_ε_assoc]
 
 /-- A strong monoidal functor carries the dual-tensor comparison of `Y` to that of `F.obj Y`: after
 the internal Hom comparison, the image of `(Y ⟶[C] 𝟙_ C) ⊗ Z ⟶ (Y ⟶[C] Z)` is the dual-tensor

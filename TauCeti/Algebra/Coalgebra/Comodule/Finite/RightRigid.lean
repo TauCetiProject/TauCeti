@@ -33,6 +33,8 @@ antipode need not be bijective.
 * `TauCeti.FGComoduleCat.dualCoevaluation`: coevaluation as a finite-comodule morphism.
 * `TauCeti.FGComoduleCat.instExactPairingDual`: the exact pairing of a finite projective comodule
   with its dual.
+* `TauCeti.FGComoduleCat.rightMate_dual`: for these pairings, the right mate of a morphism is its
+  transpose.
 * `TauCeti.FGComoduleCat.instHasRightDual`: a finite projective comodule has a right dual.
 * `TauCeti.FGComoduleCat.instRightRigidCategory`: finite-dimensional comodules form a
   right rigid monoidal category.
@@ -188,6 +190,19 @@ theorem apply_leftMate_dual {M N : FGComoduleCat.{u, v, u} k H}
   simp only [ConcreteCategory.comp_apply, whiskerLeft_tmul, whiskerRight_tmul] at he
   exact (dualEvaluation_apply k H N φ _).symm.trans
     (he.trans (dualEvaluation_apply k H M (f φ) m))
+
+-- Not `simp`: it turns a mate into a transpose, and then the `simp` lemmas that cancel two mates no
+-- longer apply. Use it to rewrite.
+variable {k H} in
+open ExactPairing in
+/-- The right mate of a morphism of finite projective comodules is its transpose `dualMap f`. -/
+theorem rightMate_dual {M N : FGComoduleCat.{u, v, u} k H}
+    [Module.Projective k M] [Module.Projective k N] (f : M ⟶ N) :
+    rightMate (instExactPairingDual k H M) (instExactPairingDual k H N) f = dualMap f := by
+  have h := leftMate_rightMate (instExactPairingDual k H M) (instExactPairingDual k H N) f
+  ext φ m
+  exact (apply_leftMate_dual _ φ m).symm.trans
+    ((congrArg (fun g : M ⟶ N ↦ φ (g m)) h).trans (dualMap_apply f φ m).symm)
 
 /-- Every finite projective comodule has the antipode-twisted linear dual as a right dual. -/
 noncomputable instance instHasRightDual (M : FGComoduleCat.{u, v, u} k H) [Module.Projective k M] :

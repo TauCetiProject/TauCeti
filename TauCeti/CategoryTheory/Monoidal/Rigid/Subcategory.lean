@@ -7,8 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.OfEquivalence
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
-import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
 # Duality in full monoidal subcategories
@@ -18,6 +18,8 @@ subcategory containing both objects: it is pulled back along the fully faithful 
 inclusion by `CategoryTheory.ExactPairing.ofFullyFaithful`. Its evaluation and coevaluation are
 the ambient ones on underlying objects. Consequently an object and a chosen dual that both
 satisfy a monoidal property remain dual to one another after imposing that property.
+Conversely, the inclusion carries an exact pairing in the subcategory to one in the ambient
+category, again with the same evaluation and coevaluation.
 
 If the ambient category is rigid and the property is closed under right and left duals, then the
 full subcategory is rigid, with the ambient duals, evaluations and coevaluations.
@@ -29,6 +31,9 @@ has the property, then the full subcategory is right rigid, for a choice of such
 
 * `CategoryTheory.ObjectProperty.exactPairingFullSubcategory`: an ambient exact pairing induces
   one in a full monoidal subcategory.
+* `CategoryTheory.ObjectProperty.ι_mapExactPairing_evaluation` and
+  `CategoryTheory.ObjectProperty.ι_mapExactPairing_coevaluation`: the image under the inclusion of
+  an exact pairing in the subcategory has the same evaluation and coevaluation.
 * `CategoryTheory.ObjectProperty.rightRigidCategoryOfExists`: the full subcategory on a monoidal
   property is right rigid if each of its objects has a right dual in it.
 * `CategoryTheory.ObjectProperty.rightMate_hom` and `CategoryTheory.ObjectProperty.leftMate_hom`
@@ -96,6 +101,24 @@ theorem exactPairingFullSubcategory_evaluation_hom (X Y : P.FullSubcategory)
     [ExactPairing X.obj Y.obj] : (ε_ X Y).hom = ε_ X.obj Y.obj :=
   -- As above, the evaluation is by definition a preimage under `P.ι`.
   (P.ι.map_preimage _).trans (by simp)
+
+-- The next two lemmas are not `simp` lemmas: they would rewrite the left sides of the `simp` lemmas
+-- `ExactPairing.coevaluation_evaluation` and `ExactPairing.evaluation_coevaluation`.
+variable (P) in
+/-- The evaluation of the image under the inclusion `P.ι` of an exact pairing in a full monoidal
+subcategory is the underlying morphism of the original evaluation. -/
+theorem ι_mapExactPairing_evaluation (X Y : P.FullSubcategory) [ExactPairing X Y] :
+    @ExactPairing.evaluation C _ _ X.obj Y.obj (P.ι.mapExactPairing X Y) = (ε_ X Y).hom :=
+  -- The comparisons of `P.ι` are identities.
+  (Functor.mapExactPairing_evaluation (F := P.ι) X Y).trans (by simp)
+
+variable (P) in
+/-- The coevaluation of the image under the inclusion `P.ι` of an exact pairing in a full monoidal
+subcategory is the underlying morphism of the original coevaluation. -/
+theorem ι_mapExactPairing_coevaluation (X Y : P.FullSubcategory) [ExactPairing X Y] :
+    @ExactPairing.coevaluation C _ _ X.obj Y.obj (P.ι.mapExactPairing X Y) = (η_ X Y).hom :=
+  -- As above, the comparisons of `P.ι` are identities.
+  (Functor.mapExactPairing_coevaluation (F := P.ι) X Y).trans (by simp)
 
 /-- Taking the right mate for two restricted exact pairings gives the ambient right mate
 on underlying morphisms. -/

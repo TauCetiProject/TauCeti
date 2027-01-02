@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Closed
 
 /-!
 # Pullback of internal Hom from a finite locally free sheaf
