@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Topology.Algebra.Constructions
+public import Mathlib.Topology.Algebra.Group.Defs
+public import Mathlib.Topology.Algebra.IsOpenUnits
+import Mathlib.Topology.Algebra.Group.Units
 
 /-!
 # The subspace topology on units
@@ -14,6 +17,10 @@ public import Mathlib.Topology.Algebra.Constructions
 The topology on `Mˣ` records both a unit and its inverse. For a monoid with zero,
 `Units.isEmbedding_val_iff_continuousOn_inverse` characterizes when the value alone
 determines this topology, without any continuity assumption on multiplication.
+
+In a monoid with continuous multiplication and open units the value does determine the topology, and
+every group that embeds in the monoid is a topological group
+(`Topology.IsInducing.isTopologicalGroup_of_isOpenUnits`).
 -/
 
 public section
@@ -34,3 +41,13 @@ theorem isEmbedding_val_iff_continuousOn_inverse {M₀ : Type*} [MonoidWithZero 
   simpa only [Function.comp_def, Ring.inverse_unit] using continuous_coe_inv.continuousOn
 
 end Units
+
+/-- A group whose topology is induced by a homomorphism to a monoid with continuous multiplication
+and open units is a topological group: inversion is continuous on the units of the monoid. -/
+theorem Topology.IsInducing.isTopologicalGroup_of_isOpenUnits {G M : Type*} [Group G]
+    [TopologicalSpace G] [Monoid M] [TopologicalSpace M] [ContinuousMul M] [IsOpenUnits M]
+    {f : G →* M} (hf : IsInducing f) : IsTopologicalGroup G :=
+  have hval : Units.val ∘ f.toHomUnits = f := funext f.coe_toHomUnits
+  have h : IsInducing f.toHomUnits :=
+    (IsOpenUnits.isOpenEmbedding_unitsVal (M := M)).isInducing.of_comp_iff.1 (hval.symm ▸ hf)
+  h.isTopologicalGroup _

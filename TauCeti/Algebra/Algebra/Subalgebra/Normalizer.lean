@@ -10,8 +10,7 @@ public import Mathlib.Algebra.Field.IsField
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Algebra.Ring.Action.ConjAct
-import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
+public import TauCeti.Algebra.Group.Units.Conjugation
 
 /-!
 # Units of a subalgebra normalizing it
@@ -20,17 +19,19 @@ Let `C` be a subalgebra of a `k`-algebra `A`. A unit `x` of `A` may *normalize* 
 that `x c x⁻¹ ∈ C` for every `c ∈ C`, or it may normalize the group `C.toSubmonoid.units` of the
 units of `A` which lie in `C` together with their inverses. This file compares the two notions.
 
-When `C` is finite-dimensional over a field `k`, conjugation by `x` maps `C` into itself exactly
-when it stabilizes `C` (`Submodule.mem_stabilizer_iff_forall_smul_mem`, for the conjugation action
-of `ConjAct Aˣ`), so conjugation by `x⁻¹` then maps `C` into itself as well. When moreover `C` is a
-field, its nonzero elements are its units, and `x` normalizes `C` exactly when it normalizes the
-group of units of `C` (`Subalgebra.mem_normalizer_units_iff`). This is the comparison between a
+If conjugation by `x` stabilizes `C`, then `x` normalizes the group of units of `C`. When `C` is
+finite-dimensional over a field `k`, conjugation by `x` stabilizes `C` as soon as it maps `C` into
+itself (`Submodule.mem_conjStabilizer_iff_forall_mul_mul_inv_mem`). When moreover `C` is a field,
+its nonzero elements are its units, and `x` normalizes `C` exactly when it normalizes the group of
+units of `C` (`Subalgebra.mem_normalizer_units_iff`). This is the comparison between a
 nonsplit Cartan subalgebra of `End_k V` and the corresponding nonsplit Cartan subgroup of
 `GL_k(V)`, as in Serre's study of the Galois images of elliptic curves. It does not apply to split
 Cartan subalgebras, which are not fields.
 
 ## Main results
 
+* `Subalgebra.conjStabilizer_le_normalizer_units`: a unit that stabilizes a subalgebra under
+  conjugation normalizes its units.
 * `Subalgebra.mem_normalizer_units_iff`: a unit normalizes a finite-dimensional field subalgebra
   exactly when it normalizes its units.
 
@@ -45,6 +46,22 @@ public section
 open Pointwise
 
 namespace Subalgebra
+
+/-- A unit that stabilizes a subalgebra `S` under conjugation normalizes the group of units of
+`S`. -/
+theorem conjStabilizer_le_normalizer_units {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (S : Subalgebra R A) :
+    (toSubmodule S).conjStabilizer ≤ Subgroup.normalizer (S.toSubmonoid.units : Set Aˣ) := by
+  intro x hx
+  have h := Submodule.mem_conjStabilizer_iff.1 hx
+  simp only [Units.conjLinear_apply, mem_toSubmodule] at h
+  refine Subgroup.mem_normalizer_iff.2 fun u ↦ ?_
+  simp only [Submonoid.mem_units_iff, Units.val_mul, mul_inv_rev, inv_inv]
+  refine ⟨fun hu ↦ ⟨?_, ?_⟩, fun hu ↦ ⟨?_, ?_⟩⟩
+  · simpa [mul_assoc] using h.1 _ hu.1
+  · simpa [mul_assoc] using h.1 _ hu.2
+  · simpa [mul_assoc] using h.2 _ hu.1
+  · simpa [mul_assoc] using h.2 _ hu.2
 
 variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
 
@@ -65,21 +82,7 @@ theorem mem_normalizer_units_iff {C : Subalgebra k A} (hC : IsField C) [FiniteDi
       simpa [hcd] using congrArg Subtype.val (hC.mul_comm d ⟨c, hc⟩)
     let u : Aˣ := ⟨c, d, hcd, hdc⟩
     exact ((Subgroup.mem_normalizer_iff.mp hx u).mp ⟨hc, d.property⟩).1
-  · intro h
-    -- conjugation by `x` maps the finite-dimensional `C` into, hence onto, itself; so it stabilizes
-    -- `C`, and conjugation by `x⁻¹` maps `C` into itself too
-    have hx : ConjAct.toConjAct x ∈ MulAction.stabilizer (ConjAct Aˣ) (toSubmodule C) :=
-      Submodule.mem_stabilizer_iff_forall_smul_mem.mpr fun c hc ↦ by
-        simpa [ConjAct.units_smul_def] using h c hc
-    have hinv (c : A) (hc : c ∈ C) : ↑x⁻¹ * c * x ∈ C := by
-      simpa [ConjAct.units_smul_def] using
-        Submodule.mem_stabilizer_iff_forall_smul_mem.mp (inv_mem hx) c hc
-    refine Subgroup.mem_normalizer_iff.mpr fun u ↦ ?_
-    simp only [Submonoid.mem_units_iff, Units.val_mul, mul_inv_rev, inv_inv]
-    refine ⟨fun hu ↦ ⟨?_, ?_⟩, fun hu ↦ ⟨?_, ?_⟩⟩
-    · simpa [mul_assoc] using h _ hu.1
-    · simpa [mul_assoc] using h _ hu.2
-    · simpa [mul_assoc] using hinv _ hu.1
-    · simpa [mul_assoc] using hinv _ hu.2
+  · exact fun h ↦ C.conjStabilizer_le_normalizer_units
+      (Submodule.mem_conjStabilizer_iff_forall_mul_mul_inv_mem.2 h)
 
 end Subalgebra

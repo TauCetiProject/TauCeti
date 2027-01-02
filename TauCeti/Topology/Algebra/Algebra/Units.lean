@@ -13,12 +13,14 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+public import TauCeti.Algebra.Algebra.Subalgebra.Units
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Algebra.Units.BaseChange
 import TauCeti.Topology.Algebra.Algebra.Norm.Basic
 import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Group.Strict
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
 import TauCeti.Topology.Algebra.IsOpenUnits
 import TauCeti.Topology.Algebra.Module.ModuleTopology
@@ -43,6 +45,11 @@ its base change to a commutative topological `K`-algebra `R` that contains `K` a
 for instance to the adeles of a number field, then the group `Dˣ Rˣ` of the products of a unit of
 `D` and a scalar unit is closed in `Aˣ`.
 
+If a subalgebra `E` of any topological algebra has open units, then the group of the units of the
+algebra that lie in `E` with their inverse is openly embedded in `E`. This applies to every
+subalgebra of a finite-dimensional algebra over a topological field with open units. If the field is
+Hausdorff, this group is closed in the group of units of the algebra.
+
 ## Main results
 
 * `IsModuleTopology.isOpenUnits`: a finite algebra over a commutative ring with open units has open
@@ -60,6 +67,10 @@ for instance to the adeles of a number field, then the group `Dˣ Rˣ` of the pr
   `IsModuleTopology.continuous_centralizerUnitsCongr`: the same for the isomorphism between the
   centralizers of two units given by an isomorphism between their centralizers in the algebras.
 * `IsBaseChange.isClosed_range_unitsMap_sup_range_algebraMap`: `Dˣ Rˣ` is closed in `Aˣ`.
+* `Subalgebra.isOpenEmbedding_unitsHom`: the group of units of a subalgebra with open units is
+  openly embedded in it.
+* `Subalgebra.isClosed_units`: over a Hausdorff field, the group of units of the subalgebra is
+  closed in that of the algebra.
 -/
 
 public section
@@ -246,3 +257,26 @@ theorem IsBaseChange.isClosed_range_unitsMap_sup_range_algebraMap {K R D A : Typ
   rw [heq]
   exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ hK.preimage
     (((h i).comp Units.continuous_val).mul ((h j).comp Units.continuous_coe_inv))
+
+namespace Subalgebra
+
+/-- The group of the units of an algebra that lie in a subalgebra `E` together with their inverse is
+openly embedded in `E` if `E` has open units. -/
+theorem isOpenEmbedding_unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [TopologicalSpace A] (E : Subalgebra R A) [IsOpenUnits E] : IsOpenEmbedding E.unitsHom := by
+  have h : ⇑E.unitsHom = Units.val ∘ E.toSubmonoid.unitsEquivUnitsType :=
+    funext fun t ↦ (E.val_unitsEquivUnitsType_eq_unitsHom t).symm
+  -- `E` and `E.toSubmonoid` are the same topological monoid by definition.
+  exact h ▸ (IsOpenUnits.isOpenEmbedding_unitsVal (M := E)).comp
+    E.toSubmonoid.isHomeomorph_unitsEquivUnitsType.isOpenEmbedding
+
+/-- The group of units of a subalgebra of an algebra over a Hausdorff topological field is closed in
+the group of units of the algebra, for the module topology. -/
+theorem isClosed_units {K A : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K]
+    [T2Space K] [Ring A] [Algebra K A] [TopologicalSpace A] [IsModuleTopology K A]
+    (E : Subalgebra K A) : IsClosed (E.toSubmonoid.units : Set Aˣ) :=
+  Submonoid.isClosed_units (S := E.toSubmonoid) <| by
+    rw [E.coe_toSubmonoid, E.coe_toSubsemiring, ← E.coe_toSubmodule]
+    exact E.toSubmodule.isClosed_of_isModuleTopology
+
+end Subalgebra

@@ -53,6 +53,9 @@ file records consequences of that definition.
 * `Units.instSecondCountableTopology`: the units of a second-countable monoid are second
   countable.
 * `Units.instPolishSpace`: the units of a Polish monoid with continuous multiplication are Polish.
+* `Submonoid.isHomeomorph_unitsEquivUnitsType`: the group of the units of `M` that lie in a
+  submonoid `S` with their inverse is homeomorphic to `Sˣ`.
+* `Submonoid.isClosed_units`: the units of a closed submonoid are closed in the group of units.
 * `Submonoid.isClosed_units_centralizer`: the units of the centralizer of a set in a Hausdorff
   monoid form a closed subgroup.
 * `IsPreconnected.preimage_units_val`: preconnected sets of nonzero elements pull back to
@@ -209,16 +212,49 @@ end Topology
 
 namespace Submonoid
 
+/-- The units of a monoid that lie in a submonoid `S` together with their inverse, as a subspace of
+the group of units, are homeomorphic to the group of units of `S`. -/
+@[to_additive /-- The additive units of an additive monoid that lie in an additive submonoid `S`
+together with their negative, as a subspace of the group of additive units, are homeomorphic to the
+group of additive units of `S`. -/]
+theorem isHomeomorph_unitsEquivUnitsType {M : Type*} [Monoid M] [TopologicalSpace M]
+    (S : Submonoid M) : IsHomeomorph S.unitsEquivUnitsType := by
+  refine isHomeomorph_iff_exists_inverse.2 ⟨Units.continuous_iff.2 ⟨?_, ?_⟩,
+    S.unitsEquivUnitsType.symm, S.unitsEquivUnitsType.left_inv, S.unitsEquivUnitsType.right_inv,
+    continuous_induced_rng.2 (Units.continuous_iff.2 ⟨?_, ?_⟩)⟩
+  · refine continuous_induced_rng.2 ((Units.continuous_val.comp continuous_subtypeVal).congr
+      fun x ↦ ?_)
+    rw [Function.comp_apply, Function.comp_apply, Function.comp_apply,
+      val_unitsEquivUnitsType_apply_coe, Units.coeHom_apply]
+  · refine continuous_induced_rng.2 ((Units.continuous_coe_inv.comp continuous_subtypeVal).congr
+      fun x ↦ ?_)
+    rw [Function.comp_apply, Function.comp_apply, val_inv_unitsEquivUnitsType_apply_coe,
+      Units.coeHom_apply]
+  · refine (continuous_subtypeVal.comp Units.continuous_val).congr fun x ↦ ?_
+    rw [Function.comp_apply, Function.comp_apply, Function.comp_apply,
+      val_unitsEquivUnitsType_symm_apply_coe]
+  · refine (continuous_subtypeVal.comp Units.continuous_coe_inv).congr fun x ↦ ?_
+    rw [Function.comp_apply, Function.comp_apply, val_inv_unitsEquivUnitsType_symm_apply_coe]
+
+/-- The units that lie in a closed submonoid together with their inverse form a closed subgroup of
+the group of units. -/
+@[to_additive /-- The additive units that lie in a closed additive submonoid together with their
+negative form a closed subgroup of the group of additive units. -/]
+theorem isClosed_units {M : Type*} [Monoid M] [TopologicalSpace M] {S : Submonoid M}
+    (hS : IsClosed (S : Set M)) : IsClosed (S.units : Set Mˣ) := by
+  have h : (S.units : Set Mˣ) =
+      Units.val ⁻¹' (S : Set M) ∩ (fun x : Mˣ ↦ (x⁻¹ : Mˣ).val) ⁻¹' (S : Set M) :=
+    Set.ext S.mem_units_iff
+  rw [h]
+  exact (hS.preimage Units.continuous_val).inter (hS.preimage Units.continuous_coe_inv)
+
 /-- In a Hausdorff monoid with separately continuous multiplication, the units of the centralizer
 of a set `S`, that is the units commuting with every element of `S`, form a closed subgroup of the
 group of units. -/
 theorem isClosed_units_centralizer {M : Type*} [Monoid M] [TopologicalSpace M]
     [SeparatelyContinuousMul M] [T2Space M] (S : Set M) :
-    IsClosed ((centralizer S).units : Set Mˣ) := by
-  convert (Set.isClosed_centralizer S).preimage Units.continuous_val using 1
-  ext g
-  rw [SetLike.mem_coe, mem_units_centralizer_iff, Set.mem_preimage, ← coe_centralizer,
-    SetLike.mem_coe]
+    IsClosed ((centralizer S).units : Set Mˣ) :=
+  isClosed_units (by simpa only [coe_centralizer] using Set.isClosed_centralizer S)
 
 end Submonoid
 
