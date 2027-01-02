@@ -19,10 +19,10 @@ Let `B` be the inverse limit of a sequence `A n` of commutative topological `Γ`
 `H²(Γ, B)` is determined by its images in the groups `H²(Γ, A n)`. The term `lim¹` is trivial if the
 transitions are surjective (`TauCeti.GroupTower.subsingleton_limOne_of_surjective`).
 
-For discrete coefficient modules and the cohomology of homogeneous continuous cochains,
-`TauCeti.ContinuousCohomology.milnorShortComplex_shortExact` gives the complete sequence
-`0 → lim¹ Hⁿ → Hⁿ⁺¹(lim) → lim Hⁿ⁺¹ → 0`. Here the groups `A n` are not assumed discrete, and the
-cocycles are explicit.
+For towers of discrete coefficient modules with surjective transitions, and the cohomology of
+homogeneous continuous cochains, `TauCeti.ContinuousCohomology.milnorShortComplex_shortExact` gives
+the complete sequence `0 → lim¹ Hⁿ → Hⁿ⁺¹(lim) → lim Hⁿ⁺¹ → 0`. Here the groups `A n` are not
+assumed discrete, the transitions need only have trivial `lim¹`, and the cocycles are explicit.
 
 ## Main results
 
