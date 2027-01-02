@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.AbsConvex
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 import TauCeti.Analysis.LocallyConvex.Bipolar
+import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 
 /-!
@@ -32,6 +33,12 @@ Passing from a family `S` of operators `X →L[𝕜] Y` to a hull does not chang
   replacing each operator by such a multiple cannot increase the bound.
 * `TauCeti.RBounded.familyBound_convexHull`: passing to the convex hull does not change the bound,
   for every coefficient law.
+* `TauCeti.RBounded.familyBound_setOf_egauge_le`: if `S` is balanced and has finite bound, then the
+  operators of extended gauge at most `M < ∞` with respect to `S` have bound at most `M` times that
+  of `S`, for every coefficient law and pair of moments and over every densely normed field.
+* `TauCeti.RBounded.familyBound_setOf_egauge_absConvexHull_le`: if `S` has finite bound, then the
+  operators of extended gauge at most `M < ∞` with respect to the absolutely convex hull of `S`
+  have bound at most `M` times that of `S`, for a field-symmetric probability law.
 
 The hull may be taken separately at each input: the absolutely convex combinations approximating
 `F x` can depend on `x`. Fix a finite test and all but one entry of the tuple of outputs. The
@@ -50,10 +57,40 @@ by operators of `S` then reduces each test for `T` to tests for `S`.
 
 public noncomputable section
 
-open MeasureTheory MeasureTheory.Measure Set
-open scoped ENNReal NNReal ComplexOrder
+open Filter MeasureTheory MeasureTheory.Measure Set Topology
+open scoped ENNReal NNReal ComplexOrder Pointwise
 
 namespace TauCeti.RBounded
+
+section DenselyNormedField
+
+variable {𝕜 : Type*} [DenselyNormedField 𝕜] [MeasurableSpace 𝕜]
+  {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  {ν : Measure 𝕜} {p q : ℝ≥0∞} {S : Set (X →L[𝕜] Y)}
+
+/-- Let `S` be a balanced family with finite bound. The operators whose extended gauge with respect
+to `S` is at most `M` have bound at most `M` times that of `S`, for every coefficient law and pair
+of moments. The infimum defining the gauge need not be attained. -/
+theorem familyBound_setOf_egauge_le (hS : Balanced 𝕜 S) (hfin : familyBound ν p q S ≠ ∞)
+    (M : ℝ≥0) : familyBound ν p q {T | egauge 𝕜 S T ≤ M} ≤ M * familyBound ν p q S := by
+  -- For `M < r` these operators lie in a dilate of `S` by a scalar of norm between `M` and `r`.
+  have key (r : ℝ≥0) (hr : M < r) :
+      familyBound ν p q {T | egauge 𝕜 S T ≤ M} ≤ r * familyBound ν p q S := by
+    obtain ⟨c, hMc, hcr⟩ := NormedField.exists_lt_nnNorm_lt 𝕜 hr
+    have hsub : {T | egauge 𝕜 S T ≤ M} ⊆ c • S := fun T (hT : egauge 𝕜 S T ≤ M) ↦
+      mem_smul_of_egauge_lt hS (hT.trans_lt (by exact_mod_cast hMc))
+    refine (familyBound_mono hsub).trans ?_
+    rw [familyBound_smul]
+    gcongr
+    exact_mod_cast hcr.le
+  have hlim : Tendsto (fun r : ℝ≥0 ↦ (r : ℝ≥0∞) * familyBound ν p q S) (𝓝[>] M)
+      (𝓝 (M * familyBound ν p q S)) :=
+    (((ENNReal.continuous_mul_const hfin).comp ENNReal.continuous_coe).tendsto M).mono_left
+      nhdsWithin_le_nhds
+  exact ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono key)
+
+end DenselyNormedField
 
 variable {𝕜 : Type*} [RCLike 𝕜]
   {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
@@ -234,5 +271,14 @@ theorem familyBound_absConvexHull [IsProbabilityMeasure ν] (hν : SymmetricLaw 
     familyBound ν p q (absConvexHull 𝕜 S) = familyBound ν p q S := by
   rw [absConvexHull_eq_convexHull_balancedHull, familyBound_convexHull hp,
     familyBound_balancedHull hν hp]
+
+/-- For a field-symmetric probability law and `1 ≤ p`, let `S` be a family with finite bound. The
+operators whose extended gauge with respect to the absolutely convex hull of `S` is at most `M` have
+bound at most `M` times that of `S`. The infimum defining the gauge need not be attained. -/
+theorem familyBound_setOf_egauge_absConvexHull_le [IsProbabilityMeasure ν]
+    (hν : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) (hS : familyBound ν p q S ≠ ∞) (M : ℝ≥0) :
+    familyBound ν p q {T | egauge 𝕜 (absConvexHull 𝕜 S) T ≤ M} ≤ M * familyBound ν p q S := by
+  rw [← familyBound_absConvexHull hν hp S] at hS ⊢
+  exact familyBound_setOf_egauge_le balanced_absConvexHull hS M
 
 end TauCeti.RBounded
