@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.SumError
+public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.TiesToEven
 
 /-!
-# Fast2Sum in binary and ternary arithmetic
+# Fast2Sum and its radix restriction
 
-Fast2Sum recovers the rounding error of an addition in two further operations when
-the first summand has the larger exponent (or the exponents agree), and more generally when the
-first summand is an integer multiple of the quantum of the second. This allows
+In binary and ternary arithmetic, Fast2Sum recovers the rounding error of an addition in two further
+operations when the first summand has the larger exponent (or the exponents agree), and more
+generally when the first summand is an integer multiple of the quantum of the second. This allows
 compensated summation to retain the low part of a sum.
 
 The only possible obstruction is an inexact subtraction of the first summand from
@@ -21,6 +22,11 @@ is at most that of the second, with room for a carry. In radix two or three, eve
 within one unit of a multiple of the radix. Thus rounding changes the sum by at most
 one quantum of the second summand, and the reconstructed summand still fits, possibly as a radix
 power.
+
+With ties to even, Fast2Sum recovers all sums with `|b| ≤ |a|` exactly when `β ≤ 3`
+(`forall_fastTwoSum_add_iff_radix_le_three`). Equal summands already give counterexamples
+for `β ≥ 4` with ties to even (`fastTwoSum_value_self_of_isTiesToEven`) and for `β ≥ 5`
+with every rounding to nearest (`fastTwoSum_value_self`).
 
 ## References
 
@@ -186,6 +192,170 @@ theorem fastTwoSum_add (h : F.IsRoundToNearest rnd) (hβ : F.radix ≤ 3)
     (he : a = 0 ∨ b = 0 ∨ F.exponent b ≤ F.exponent a) :
     (fastTwoSum rnd a b).1 + (fastTwoSum rnd a b).2 = a + b :=
   fastTwoSum_add_of_eq_mul_quantum h hβ ha hb (IsRoundToNearest.exists_eq_mul_quantum ha he)
+
+/-! ### Counterexamples in larger radices -/
+
+variable {e : ℤ}
+
+private theorem value_self_add (F : FloatingPointFormat) (e : ℤ) :
+    F.value ((F.radix : ℤ) ^ F.precision - 1) e + F.value ((F.radix : ℤ) ^ F.precision - 1) e =
+      F.value (2 * (F.radix : ℤ) ^ F.precision - 2) e := by
+  rw [← value_add]
+  congr 1
+  ring
+
+-- Express the half-unit test at the next exponent in integer units at `e`.
+private theorem round_value_eq (h : F.IsRoundToNearest rnd) (he : F.emin ≤ e + 1)
+    (he' : e < F.emax) {m k : ℤ} (hm : (F.radix : ℤ) ^ F.precision ≤ |m|)
+    (hk : |k| < (F.radix : ℤ) ^ F.precision) (hkm : 2 * |k * F.radix - m| < F.radix) :
+    rnd (F.value m e) = F.value (k * F.radix) e := by
+  rw [value_mul_radix]
+  apply h.round_eq_value he he' _ hk
+  · rw [← value_mul_radix, ← value_mul_radix, ← value_sub, abs_value, two_mul,
+      ← value_add, value_lt_value, one_mul, ← two_mul]
+    exact hkm
+  · rwa [← value_radix_pow_precision, abs_value, value_le_value]
+
+-- Fast2Sum of `a = (β ^ p - 1) q` with itself when the sum is rounded up.
+private theorem fastTwoSum_value_self_of_round_eq (h : F.IsRoundToNearest rnd)
+    (he : F.emin ≤ e)
+    (hs : rnd (F.value ((F.radix : ℤ) ^ F.precision - 1) e +
+      F.value ((F.radix : ℤ) ^ F.precision - 1) e) =
+        F.value (2 * (F.radix : ℤ) ^ F.precision) e) :
+    fastTwoSum rnd (F.value ((F.radix : ℤ) ^ F.precision - 1) e)
+      (F.value ((F.radix : ℤ) ^ F.precision - 1) e) =
+        (F.value (2 * (F.radix : ℤ) ^ F.precision) e, -F.value 1 e) := by
+  have hP := F.one_lt_significand_bound
+  have he' : e < F.emax := by
+    have hu := (F.abs_le_maxFinite (hs ▸ h.mem_numbers _ :
+      F.value (2 * (F.radix : ℤ) ^ F.precision) e ∈ F.numbers)).trans_lt
+        maxFinite_lt_radix_zpow_emax_add_one
+    have hl : (F.radix : ℝ) ^ (e + 1) ≤ F.value (2 * (F.radix : ℤ) ^ F.precision) e := by
+      rw [← value_radix_pow_precision, value_le_value]
+      omega
+    have := (zpow_lt_zpow_iff_right₀ F.one_lt_radix).1 (hl.trans_lt ((le_abs_self _).trans_lt hu))
+    omega
+  have hP' : (0 : ℤ) < (F.radix : ℤ) ^ (F.precision - 1) :=
+    pow_pos (by exact_mod_cast F.radix_pos) _
+  -- In radix two the sum is a number, so it is not rounded.
+  have hβ : 3 ≤ F.radix := by
+    by_contra! hlt
+    have h2 : (F.radix : ℤ) = 2 := by have := F.two_le_radix; omega
+    have hmem := F.value_mem_numbers
+      (valid_radix_pow_precision_sub_one (F := F) (e := e + 1) (by omega) he')
+    have heq : 2 * (F.radix : ℤ) ^ F.precision - 2 =
+        ((F.radix : ℤ) ^ F.precision - 1) * F.radix := by
+      rw [sub_mul, one_mul, h2]
+      ring
+    rw [value_self_add, heq, value_mul_radix, h.eq_of_mem hmem, ← value_mul_radix,
+      value_inj, h2] at hs
+    omega
+  -- The first subtraction has the exact result `(β ^ p + 1) q`, which is rounded to `β ^ p q`.
+  have hd : rnd (F.value ((F.radix : ℤ) ^ F.precision + 1) e) =
+      F.value ((F.radix : ℤ) ^ F.precision) e := by
+    rw [round_value_eq h (by omega) he' (k := (F.radix : ℤ) ^ (F.precision - 1))
+      (le_abs.mpr (.inl (by omega))) ?_ ?_,
+      radix_pow_precision_sub_one_mul]
+    · rw [abs_of_pos hP', ← radix_pow_precision_sub_one_mul]
+      exact lt_mul_of_one_lt_right hP' (by omega)
+    · rw [radix_pow_precision_sub_one_mul, sub_add_cancel_left, abs_neg, abs_one]
+      omega
+  ext
+  · rw [fastTwoSum_fst, hs]
+  · rw [fastTwoSum_snd, hs, ← value_sub, show 2 * (F.radix : ℤ) ^ F.precision -
+      ((F.radix : ℤ) ^ F.precision - 1) = (F.radix : ℤ) ^ F.precision + 1 by ring, hd,
+      ← value_sub, sub_sub_cancel_left, value_neg]
+    exact h.eq_of_mem (F.neg_mem_numbers_iff.2 (F.value_mem_numbers
+      (F.valid_iff.2 ⟨by simpa using hP, he, he'.le⟩)))
+
+private theorem abs_two_mul_radix_pow_lt (hβ : 3 ≤ F.radix) :
+    |2 * (F.radix : ℤ) ^ (F.precision - 1)| < (F.radix : ℤ) ^ F.precision := by
+  have hP' : (0 : ℤ) < (F.radix : ℤ) ^ (F.precision - 1) :=
+    pow_pos (by exact_mod_cast F.radix_pos) _
+  rw [abs_of_pos (by omega), ← radix_pow_precision_sub_one_mul, mul_comm]
+  exact mul_lt_mul_of_pos_left (by omega) hP'
+
+/-- **Fast2Sum fails in every radix `β ≥ 5`**, for every rounding to nearest. If `a` is the number
+with the largest significand `β ^ p - 1` at an exponent below the greatest one, and `q` is its unit
+in the last place, then Fast2Sum of `a` and `a` returns `2 β ^ p q` and `-q`, whereas
+`2 a = 2 β ^ p q - 2 q`. -/
+theorem fastTwoSum_value_self (h : F.IsRoundToNearest rnd) (hβ : 5 ≤ F.radix) (he : F.emin ≤ e)
+    (he' : e < F.emax) :
+    fastTwoSum rnd (F.value ((F.radix : ℤ) ^ F.precision - 1) e)
+      (F.value ((F.radix : ℤ) ^ F.precision - 1) e) =
+        (F.value (2 * (F.radix : ℤ) ^ F.precision) e, -F.value 1 e) := by
+  have hP := F.one_lt_significand_bound
+  refine fastTwoSum_value_self_of_round_eq h he ?_
+  rw [value_self_add, round_value_eq h (by omega) he' (k := 2 * (F.radix : ℤ) ^ (F.precision - 1))
+    (le_abs.mpr (.inl (by omega))) (abs_two_mul_radix_pow_lt (by omega)) ?_, mul_assoc,
+    radix_pow_precision_sub_one_mul]
+  rw [mul_assoc, radix_pow_precision_sub_one_mul, sub_sub_cancel, abs_two]
+  omega
+
+/-- **Fast2Sum fails in every radix `β ≥ 4`** for rounding to nearest with ties to even, on the same
+numbers as in `fastTwoSum_value_self`. In radix four the sum `a + a` is a tie. -/
+theorem fastTwoSum_value_self_of_isTiesToEven (h : F.IsTiesToEven rnd) (hβ : 4 ≤ F.radix)
+    (he : F.emin ≤ e) (he' : e < F.emax) :
+    fastTwoSum rnd (F.value ((F.radix : ℤ) ^ F.precision - 1) e)
+      (F.value ((F.radix : ℤ) ^ F.precision - 1) e) =
+        (F.value (2 * (F.radix : ℤ) ^ F.precision) e, -F.value 1 e) := by
+  obtain hβ | hβ := hβ.lt_or_eq'
+  · exact fastTwoSum_value_self h.isRoundToNearest hβ he he'
+  have hP := F.one_lt_significand_bound
+  have hk := abs_two_mul_radix_pow_lt (F := F) (by omega)
+  have h4 : (F.radix : ℤ) = 4 := by exact_mod_cast hβ
+  have hPP' := F.radix_pow_precision_sub_one_mul.symm.trans (congrArg _ h4)
+  refine fastTwoSum_value_self_of_round_eq h.isRoundToNearest he ?_
+  rw [value_self_add]
+  set P' := (F.radix : ℤ) ^ (F.precision - 1)
+  have hmem : F.value (2 * P') (e + 1) ∈ F.numbers := F.value_mem_numbers
+    (F.valid_iff.2 ⟨hk, by omega, he'⟩)
+  have hx : (F.radix : ℝ) ^ (e + 1) ≤ |F.value (2 * (F.radix : ℤ) ^ F.precision - 2) e| := by
+    rw [← value_radix_pow_precision, abs_value, value_le_value]
+    exact le_abs.mpr (.inl (by omega))
+  obtain ⟨j, hj⟩ := mem_zmultiples_value_one_iff.1
+    (h.isRoundToNearest.round_mem_zmultiples_value_one_of_le_abs he' hx)
+  have hj2 := h.isRoundToNearest.abs_sub_le (F.value (2 * (F.radix : ℤ) ^ F.precision - 2) e) hmem
+  simp only [← hj, ← value_mul_radix, ← value_sub, abs_value, value_le_value] at hj2
+  -- The sum lies halfway between `2 β ^ p` and `2 β ^ p - 4`.
+  have hj' : j = 2 * P' ∨ j = 2 * P' - 1 := by
+    rw [hPP', h4, show 2 * P' * 4 - (2 * (P' * 4) - 2) = 2 by ring, abs_two,
+      abs_le] at hj2
+    omega
+  obtain rfl | rfl := hj'
+  · rw [← hj, ← value_mul_radix, hPP', h4, mul_assoc]
+  -- The lower candidate has the odd significand `2 β ^ (p - 1) - 1`.
+  have heven := h.even_integralSignificand (F.value (2 * (F.radix : ℤ) ^ F.precision - 2) e)
+    ⟨_, hmem, ?_, ?_⟩
+  · rw [← hj, integralSignificand_value (by omega)
+      (.inr (by rw [abs_of_pos] <;> omega)) (by rw [abs_of_pos] <;> omega)] at heven
+    exact absurd heven (by simp)
+  · rw [← hj, Ne, value_inj]
+    omega
+  · simp only [← hj, ← value_mul_radix, ← value_sub, abs_value, value_inj, abs_eq_abs]
+    right
+    rw [hPP', h4]
+    ring
+
+/-- In rounding to nearest with ties to even, Fast2Sum recovers the exact sum of all pairs of
+numbers `a`, `b` with `|b| ≤ |a|` if and only if the radix is at most three. -/
+theorem forall_fastTwoSum_add_iff_radix_le_three (h : F.IsTiesToEven rnd) :
+    (∀ a ∈ F.numbers, ∀ b ∈ F.numbers, |b| ≤ |a| →
+      (fastTwoSum rnd a b).1 + (fastTwoSum rnd a b).2 = a + b) ↔ F.radix ≤ 3 := by
+  refine ⟨fun H ↦ ?_, fun hβ a ha b hb hab ↦ ?_⟩
+  · by_contra! hβ
+    have ha := F.value_mem_numbers
+      (valid_radix_pow_precision_sub_one (F := F) le_rfl F.emin_lt_emax.le)
+    have := H _ ha _ ha le_rfl
+    rw [fastTwoSum_value_self_of_isTiesToEven h hβ le_rfl F.emin_lt_emax, value_self_add,
+      ← value_neg] at this
+    simp only [value_def, ← add_mul, mul_left_inj' (zpow_pos F.radix_pos _).ne'] at this
+    push_cast at this
+    linarith
+  · refine fastTwoSum_add h.isRoundToNearest hβ ha hb ?_
+    obtain rfl | hb0 := eq_or_ne b 0
+    · exact .inr (.inl rfl)
+    · exact .inr (.inr (F.exponent_mono hb0 hab))
 
 end FloatingPointFormat
 

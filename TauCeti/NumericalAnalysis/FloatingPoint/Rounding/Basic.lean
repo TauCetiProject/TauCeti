@@ -53,6 +53,9 @@ onto a nearest point of the finite set `F.numbers`, with an arbitrary tie rule; 
 * `IsRounding.down_eq_up_iff`: `RD x = RU x` exactly when `x` is a number of the format.
 * `IsRoundToNearest.round_mem_zmultiples_value_one`: rounding to nearest preserves the multiples
   of the unit in the last place at each exponent `e ≤ emax`.
+* `IsRoundToNearest.round_mem_zmultiples_value_one_of_le_abs`, `IsRoundToNearest.round_eq_value`:
+  for `e ≤ emax` and `β ^ e ≤ |x|`, rounding gives a multiple of the unit at `e`. If `emin ≤ e`,
+  a valid value at that exponent within strictly half a unit of `x` is the rounded result.
 * `IsRounding.exists_adjacent`: the two neighbours of a real that is not a number, with the
   rounded value among them.
 
@@ -845,6 +848,17 @@ theorem IsRoundToNearest.min_exponent_emax_le {rnd : ℝ → ℝ} (h : F.IsRound
   exact (Int.zpow_le_iff_le_log F.one_lt_radix_nat (F.maxFinite_pos.trans_le hr)).1
     ((F.isGreatest_numbers.2 hm).trans hr)
 
+/-- When `β ^ e ≤ |x|` and `e ≤ emax`, rounding to nearest gives a multiple of the unit
+in the last place at `e`, even when the result saturates. -/
+theorem IsRoundToNearest.round_mem_zmultiples_value_one_of_le_abs {rnd : ℝ → ℝ}
+    (h : F.IsRoundToNearest rnd) {e : ℤ} (he : e ≤ F.emax) {x : ℝ} (hx : (F.radix : ℝ) ^ e ≤ |x|) :
+    rnd x ∈ AddSubgroup.zmultiples (F.value 1 e) := by
+  refine mem_zmultiples_value_one_of_le_exponent (h.mem_numbers x) fun _ ↦ ?_
+  have hexp := (zpow_lt_zpow_iff_right₀ F.one_lt_radix).1
+    (hx.trans_lt (F.abs_lt_radix_zpow_exponent_add_one x))
+  have hmin := h.min_exponent_emax_le x
+  omega
+
 /-- Rounding to nearest maps an integer multiple of the unit in the last place `β ^ (e - p + 1)` at
 an exponent `e ≤ emax` to an integer multiple of the same unit, even when it saturates. -/
 theorem IsRoundToNearest.round_mem_zmultiples_value_one {rnd : ℝ → ℝ} (h : F.IsRoundToNearest rnd)
@@ -855,11 +869,24 @@ theorem IsRoundToNearest.round_mem_zmultiples_value_one {rnd : ℝ → ℝ} (h :
       hlo.le.trans (F.emin_le_exponent _)
   rcases lt_or_ge |x| ((F.radix : ℝ) ^ (e + 1)) with hlt | hge
   · rwa [h.eq_of_mem (mem_numbers_of_mem_zmultiples_value_one hlo he hx hlt)]
-  refine mem_zmultiples_value_one_of_le_exponent (h.mem_numbers x) fun _ ↦ ?_
-  have hexp := (zpow_lt_zpow_iff_right₀ F.one_lt_radix).1
-    (hge.trans_lt (F.abs_lt_radix_zpow_exponent_add_one x))
-  have hmin := h.min_exponent_emax_le x
-  omega
+  exact h.round_mem_zmultiples_value_one_of_le_abs he
+    ((zpow_le_zpow_right₀ F.one_le_radix (by omega : e ≤ e + 1)).trans hge)
+
+/-- For `emin ≤ e ≤ emax` and `β ^ e ≤ |x|`, a valid value at exponent `e` strictly less
+than half a unit in the last place from `x` is its rounding to nearest. -/
+theorem IsRoundToNearest.round_eq_value {rnd : ℝ → ℝ} (h : F.IsRoundToNearest rnd) {e : ℤ}
+    (he : F.emin ≤ e) (he' : e ≤ F.emax) {x : ℝ} {k : ℤ} (hx : (F.radix : ℝ) ^ e ≤ |x|)
+    (hk : |k| < (F.radix : ℤ) ^ F.precision) (hkx : 2 * |F.value k e - x| < F.value 1 e) :
+    rnd x = F.value k e := by
+  obtain ⟨j, hj⟩ := mem_zmultiples_value_one_iff.1
+    (h.round_mem_zmultiples_value_one_of_le_abs he' hx)
+  have hnear := h.abs_sub_le x (F.value_mem_numbers (F.valid_iff.2 ⟨hk, he, he'⟩))
+  have hjk : |rnd x - F.value k e| < F.value 1 e := by
+    have := _root_.abs_sub_le (rnd x) x (F.value k e)
+    rw [abs_sub_comm x] at this
+    linarith
+  rw [← hj, ← value_sub, abs_value, value_lt_value, Int.abs_lt_one_iff, sub_eq_zero] at hjk
+  rw [← hj, hjk]
 
 end FloatingPointFormat
 
