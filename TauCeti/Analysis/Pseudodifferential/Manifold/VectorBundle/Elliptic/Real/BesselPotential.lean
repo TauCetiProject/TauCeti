@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.BesselPotential.Real
+import Mathlib.Analysis.Normed.Module.Complemented
 import TauCeti.Algebra.Module.LinearMap.Index.Bijective
 import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Analysis.Fredholm.Compatibility
@@ -16,7 +17,6 @@ import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.BundleDistribution
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.Cokernel
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Duality
 import TauCeti.LinearAlgebra.LinearMap.DomRestrict
 
 /-!
@@ -46,8 +46,14 @@ on the smooth solutions of `D v = 0`, for instance the inclusion into a space `H
 **Solvability.** For `f ∈ H^{t,p}(W)`, the equation `D u = f` has a solution `u ∈ H^{s,p}(V)`
 exactly when `f` vanishes at the dual-density tests `φ` of `W` with `Dᵗ φ = 0`. If `M` and the
 bundles carry Riemannian metrics and `D'` is a formal adjoint of `D`, this says that
-`∫ ⟪w, f⟫ dV = 0` for every smooth `w` with `D' w = 0`, and `H^{t,p}(W) = D H^{s,p}(V) ⊕ ker D'`.
-Nothing is assumed of `D'` beyond being a formal adjoint.
+`∫ ⟪w, f⟫ dV = 0` for every smooth `w` with `D' w = 0`.
+
+**The Fredholm alternative.** A complement of `D Γ(V)` in `Γ(W)` is also one of `D H^{s,p}(V)` in
+`H^{t,p}(W)`. For a finite measure on `M` with a smooth positive density and a formal adjoint `D'`
+of `D` for this measure and smooth Riemannian metrics on `V` and `W`, the splitting
+`Γ(W) = D Γ(V) ⊕ ker D'` of
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.Cokernel` thus gives
+`H^{t,p}(W) = D H^{s,p}(V) ⊕ ker D'`. Nothing is assumed of `D'` beyond being a formal adjoint.
 
 For differential operators, on manifolds of any dimension, these results are in
 `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.BesselPotential` and
@@ -67,6 +73,8 @@ All results are in the namespace `TauCeti.IsSectionClassicalElliptic`.
   elliptic estimates.
 * `mem_range_besselPotentialRealSectionPseudodifferentialCLM_iff`,
   `mem_range_besselPotentialRealSectionPseudodifferentialCLM_iff_of_isFormalAdjoint`: solvability.
+* `isTopCompl_range_besselPotentialRealSectionPseudodifferentialCLM_map`: a complement of the range
+  of `D` on smooth sections is one on the spaces `H^{s,p}`.
 * `isTopCompl_range_besselPotentialRealSectionPseudodifferentialCLM`: the Fredholm alternative.
 * `existsUnique_besselPotentialRealSectionPseudodifferentialCLM_eq`: the solution orthogonal to the
   kernel.
@@ -266,6 +274,27 @@ theorem index_besselPotentialRealSectionPseudodifferentialCLM (h : t + m = s) :
       h)).symm
 
 include hDe in
+/-- **A complement of the smooth range is one of the range on `H^{s,p}`.** Let `1 < p < ∞`. If a
+space `K` of smooth sections is a complement of the range of the elliptic operator `D` on smooth
+sections, then its image is a topological complement of the range of
+`D : H^{t + m,p}(V) → H^{t,p}(W)`. The space `K` is finite-dimensional, as the cokernel of `D` is.
+No measure or metric is involved. -/
+theorem isTopCompl_range_besselPotentialRealSectionPseudodifferentialCLM_map (h : t + m = s)
+    {K : Submodule ℝ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯} (hK : IsCompl (LinearMap.range D) K) :
+    (A.besselPotentialRealSectionPseudodifferentialCLM B hp hp_top hD h.le).range.IsTopCompl
+      (K.map (B.besselPotentialOfContMDiffSection t hp hp_top)) := by
+  have := hDe.finiteDimensional_coker_of_complexifyLinearMap hD
+  have : FiniteDimensional ℝ K := (Submodule.quotientEquivOfIsCompl _ _ hK).finiteDimensional
+  have hcl := (hDe.isFredholm_besselPotentialRealSectionPseudodifferentialCLM A B hD hp hp_top
+    h).isClosed_range
+  refine Submodule.IsCompl.isTopCompl_of_isClosed ?_ hcl (Submodule.isClosed_of_finiteDimensional _)
+  exact ContinuousLinearMap.isCompl_range_map_of_regularity
+    (T' := D) (i := A.besselPotentialOfContMDiffSection s hp hp_top) hcl (fun u ↦ by simp)
+    (B.besselPotentialOfContMDiffSection_injective t hp hp_top)
+    (B.denseRange_besselPotentialOfContMDiffSection t hp hp_top)
+    (hDe.forall_exists_besselPotentialOfContMDiffSection_eq A B hD hp hp_top h.le) hK
+
+include hDe in
 /-- **Lower-order perturbations do not change the index.** Let `1 < p < ∞`. If `D` is elliptic of
 order `m` and `D'` differs from `D` by an operator of order `m' < m`, then `D'` and `D` have the
 same index as operators `H^{t + m,p}(V) → H^{t,p}(W)`, since they differ by a compact operator. -/
@@ -357,6 +386,8 @@ theorem mem_range_besselPotentialRealSectionPseudodifferentialCLM_iff (h : t + m
 end Fredholm
 
 /-! ### The orthogonal complement of the kernel -/
+
+section Orthogonal
 
 -- A smooth Riemannian metric on `M` is continuous.
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
@@ -511,40 +542,68 @@ theorem existsUnique_besselPotentialRealSectionPseudodifferentialCLM_eq (h : t +
     ((hDe.mem_range_besselPotentialRealSectionPseudodifferentialCLM_iff_of_isFormalAdjoint A B gW
       hgW hD hDD' hp hp_top h).2 hf)
 
-variable [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ G W]
+end FormalAdjoint
 
-include hDe hDD' in
-/-- **The Fredholm alternative on `H^{s,p}`.** Let `D : Γ(V) → Γ(W)` be a real elliptic
-pseudodifferential operator of order `m` with formal adjoint `D'`. Then
-`H^{t,p}(W) = D H^{t + m,p}(V) ⊕ ker D'` topologically, for `1 < p < ∞` and every real `t`, where
-`ker D'` consists of smooth sections. -/
+end Orthogonal
+
+/-! ### The Fredholm alternative -/
+
+section FredholmAlternative
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+  {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
+  [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, NormedAddCommGroup (W x)]
+  [∀ x, InnerProductSpace ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ G W]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] W x)] [∀ x, IsComplexificationTopology (W x)]
+  {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯}
+  {D' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯}
+  (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] ℝ)
+    (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+  (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (G →L[ℝ] ℝ)
+    (fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+  {m s t : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+  (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+  (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
+  (hDD' : D.IsFormalAdjoint D' μ) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+
+include hμ hDe hDD' in
+/-- **The Fredholm alternative on `H^{s,p}`.** On a compact manifold with a finite measure `μ`
+having a smooth positive density, let `D : Γ(V) → Γ(W)` be a real elliptic pseudodifferential
+operator of order `m` between bundles with smooth Riemannian metrics, and `D'` a formal adjoint of
+`D`. Then `H^{t,p}(W) = D H^{t + m,p}(V) ⊕ ker D'` topologically, for `1 < p < ∞` and every real
+`t`, where `ker D'` consists of smooth sections. On smooth sections this is
+`isCompl_range_ker_of_isFormalAdjoint_of_complexifyLinearMap`. -/
 theorem isTopCompl_range_besselPotentialRealSectionPseudodifferentialCLM (h : t + m = s) :
     (A.besselPotentialRealSectionPseudodifferentialCLM B hp hp_top hD h.le).range.IsTopCompl
-      ((LinearMap.ker D').map (B.besselPotentialOfContMDiffSection t hp hp_top)) := by
-  let gW := ContMDiffRiemannianMetric.ofInnerProductSpace 𝓘(ℝ, CoordinateSpace n) ∞ G W
-  have := hDe.finiteDimensional_ker_of_isFormalAdjoint_of_complexifyLinearMap hD hDD'
-  rw [hDe.range_besselPotentialRealSectionPseudodifferentialCLM_eq_iInf_ker A B gW
-    ContMDiffRiemannianMetric.ofInnerProductSpace_inner hD hDD' hp hp_top h]
-  exact (isTopCompl_map_iInf_ker
-    fun _ _ hv ↦ (B.besselPotentialMetricPairing_self_eq_zero_iff gW hp hp_top).1 hv).symm
+      ((LinearMap.ker D').map (B.besselPotentialOfContMDiffSection t hp hp_top)) :=
+  hDe.isTopCompl_range_besselPotentialRealSectionPseudodifferentialCLM_map A B hD hp hp_top h
+    (hDe.isCompl_range_ker_of_isFormalAdjoint_of_complexifyLinearMap hμ hD hDD')
 
-include hDe hDD' in
+include hμ hDe hDD' in
 /-- **The index of a real elliptic operator on `H^{s,p}`** is `dim ker D - dim ker D'`, for the
-kernels on smooth sections and a formal adjoint `D'` of `D`. Both kernels are finite-dimensional
+kernels on smooth sections and a formal adjoint `D'` of `D` for a finite measure with a smooth
+positive density. Both kernels are finite-dimensional
 (`finiteDimensional_ker_of_complexifyLinearMap`,
 `finiteDimensional_ker_of_isFormalAdjoint_of_complexifyLinearMap`). -/
 theorem index_besselPotentialRealSectionPseudodifferentialCLM_eq_finrank_sub (h : t + m = s) :
     (A.besselPotentialRealSectionPseudodifferentialCLM B hp hp_top hD h.le).index =
-      (Module.finrank ℝ (LinearMap.ker D) : ℤ) - Module.finrank ℝ (LinearMap.ker D') := by
-  rw [ContinuousLinearMap.index_def, LinearMap.index_eq_finrank_sub_of_isCompl _
-    (hDe.isTopCompl_range_besselPotentialRealSectionPseudodifferentialCLM A B hD hDD' hp hp_top
-      h).isCompl,
-    hDe.ker_besselPotentialRealSectionPseudodifferentialCLM A B hD hp hp_top h.le,
-    ← (Submodule.equivMapOfInjective _
-      (A.besselPotentialOfContMDiffSection_injective s hp hp_top) _).finrank_eq,
-    ← (Submodule.equivMapOfInjective _
-      (B.besselPotentialOfContMDiffSection_injective t hp hp_top) _).finrank_eq]
+      (Module.finrank ℝ (LinearMap.ker D) : ℤ) - Module.finrank ℝ (LinearMap.ker D') :=
+  (hDe.index_besselPotentialRealSectionPseudodifferentialCLM A B hD hp hp_top h).trans
+    (LinearMap.index_eq_finrank_sub_of_isCompl D
+      (hDe.isCompl_range_ker_of_isFormalAdjoint_of_complexifyLinearMap hμ hD hDD'))
 
-end FormalAdjoint
+end FredholmAlternative
 
 end TauCeti.IsSectionClassicalElliptic
