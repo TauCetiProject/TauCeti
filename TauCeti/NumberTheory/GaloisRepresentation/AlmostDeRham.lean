@@ -102,9 +102,9 @@ theorem coe_pdRMonodromy_pow_apply (n : ℕ) (x : ρ.periodInvariants (BPdR p) E
 /-- **The inclusion of de Rham periods into almost de Rham periods**
 `D_dR(V) → D_pdR(V)`, induced by `B_dR ⊆ B_pdR`. -/
 def deRhamToPdR : ρ.periodInvariants BdR E →ₗ[E] ρ.periodInvariants (BPdR p) E :=
-  periodInvariantsMap ρ (IsScalarTower.toAlgHom ℚ_[p] BdR (BPdR p))
+  periodInvariantsMap ρ (IsScalarTower.toAlgHom ℚ_[p] BdR (BPdR p)).toLinearMap
     (fun g b ↦ BPdR.smul_algebraMap g b) (RingHom.id E)
-    (fun e ↦ (IsScalarTower.algebraMap_apply E BdR (BPdR p) e).symm)
+    (Algebra.linearMap BdR (BPdR p)).map_smul_of_tower
 
 /-- The inclusion `D_dR(V) → D_pdR(V)` is induced by `B_dR → B_pdR`. -/
 @[simp]
@@ -148,17 +148,13 @@ theorem periodInvariants.map_pdRMonodromy {V₂ : Type*}
 
 /-- **Naturality of the inclusion of de Rham periods**: `D_dR(V) → D_pdR(V)` commutes with the maps
 induced by an intertwining map `f : V → V₂`. -/
-theorem periodInvariants.map_deRhamToPdR [SMulCommClass ℚ_[p] E BdR] {V₂ : Type*}
+theorem periodInvariants.map_deRhamToPdR {V₂ : Type*}
     [AddCommGroup V₂] [Module ℚ_[p] V₂]
     {ρ₂ : Representation ℚ_[p] (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) V₂}
     (f : ρ.IntertwiningMap ρ₂) (x : ρ.periodInvariants BdR E) :
     periodInvariants.map (BPdR p) E f (ρ.deRhamToPdR E x) =
-      ρ₂.deRhamToPdR E (periodInvariants.map BdR E f x) := by
-  refine Subtype.ext ?_
-  simp only [periodInvariants.coe_map, coe_deRhamToPdR_apply]
-  induction (x : BdR ⊗[ℚ_[p]] V) using TensorProduct.inductionOn with
-  | tmul b v => simp
-  | add y z hy hz => simp only [map_add, hy, hz]
+      ρ₂.deRhamToPdR E (periodInvariants.map BdR E f x) :=
+  periodInvariants.map_periodInvariantsMap ρ _ _ _ _ f x
 
 section FiniteDimensional
 
@@ -200,7 +196,7 @@ theorem isDeRham_iff_periodComparison_bPdR_surjective_and_pdRMonodromy_eq_zero :
     ((BPdR.monodromy p : BPdR p →ₗ[BdR] BPdR p).restrictScalars ℚ_[p]) BPdR.monodromy_smul
     (BPdR.monodromy p).map_smul_of_tower (BPdR.isRegularPeriodRing hK)
     (IsScalarTower.toAlgHom ℚ_[p] BdR (BPdR p)) (fun g b ↦ BPdR.smul_algebraMap g b)
-    (fun e ↦ (IsScalarTower.algebraMap_apply K BdR (BPdR p) e).symm)
+    (Algebra.linearMap BdR (BPdR p)).map_smul_of_tower
     (fun x ↦ by simpa [eq_comm] using BPdR.monodromy_eq_zero_iff (x := x)) ev
     (AlgHom.ext fun b ↦ by simp [ev])]
   have h := ρ.periodInvariantsRTensor_pow_eq_zero_congr_scalars

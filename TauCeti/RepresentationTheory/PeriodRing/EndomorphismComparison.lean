@@ -85,13 +85,14 @@ theorem periodComparison_bijective_iff_of_range_subset (E₀ E : Type*) [Field E
 end RangeSubset
 
 section InvariantsBijective
+-- `hι` and `hιE` are stated for `ι.toLinearMap`, the form `periodInvariantsMap` takes, so that its
+-- simp lemmas apply to these maps.
 variable (E₀ : Type*) [Field E₀]
-  [Algebra E₀ B₀] [SMulCommClass F E₀ B₀] [SMulCommClass G E₀ B₀]
-  [Algebra E₀ B] [SMulCommClass F E₀ B] [SMulCommClass G E₀ B]
+  [Algebra E₀ B₀] [SMulCommClass G E₀ B₀] [Algebra E₀ B] [SMulCommClass G E₀ B]
   (ρ : Representation F G V) [Module.Finite E₀ (ρ.periodInvariants B₀ E₀)]
   (ι : B₀ →ₐ[F] B) (hι_inj : Function.Injective ι)
-  (hι : ∀ (g : G) (b₀ : B₀), g • ι b₀ = ι (g • b₀))
-  (hιE : ∀ e : E₀, ι (algebraMap E₀ B₀ e) = algebraMap E₀ B e) (σ : E₀ →+* E₀)
+  (hι : ∀ (g : G) (b₀ : B₀), g • ι.toLinearMap b₀ = ι.toLinearMap (g • b₀))
+  (hιE : ∀ (e : E₀) (b₀ : B₀), ι.toLinearMap (e • b₀) = e • ι.toLinearMap b₀) (σ : E₀ →+* E₀)
   [RingHomSurjective σ]
 include hι_inj
 
@@ -101,48 +102,49 @@ and `ρ.periodInvariants B₀ E₀` is finite-dimensional over `E₀`, then `per
 bijective. -/
 theorem periodInvariantsMap_bijective_of_algHom_semilinear (ψ : B →ₐ[F] B₀)
     (hψ_inj : Function.Injective ψ) (hψ : ∀ (g : G) (b : B), g • ψ b = ψ (g • b))
-    (hψσ : ∀ e : E₀, ψ (algebraMap E₀ B e) = algebraMap E₀ B₀ (σ e)) :
-    Function.Bijective (periodInvariantsMap ρ ι hι (RingHom.id E₀) hιE) :=
+    (hψσ : ∀ (e : E₀) (b : B), ψ (e • b) = σ e • ψ b) :
+    Function.Bijective (periodInvariantsMap ρ ι.toLinearMap hι (RingHom.id E₀) hιE) :=
   LinearMap.bijective_of_injective_of_injectiveₛₗ
     (M := ρ.periodInvariants B₀ E₀) (N := ρ.periodInvariants B E₀)
-    (periodInvariantsMap ρ ι hι (RingHom.id E₀) hιE)
-    (periodInvariantsMap_injective ρ ι hι (RingHom.id E₀) hιE hι_inj)
-    (periodInvariantsMap ρ ψ hψ σ hψσ)
-    (periodInvariantsMap_injective ρ ψ hψ σ hψσ hψ_inj)
+    (periodInvariantsMap ρ ι.toLinearMap hι (RingHom.id E₀) hιE)
+    (periodInvariantsMap_injective ρ ι.toLinearMap hι (RingHom.id E₀) hιE hι_inj)
+    (periodInvariantsMap ρ ψ.toLinearMap hψ σ hψσ)
+    (periodInvariantsMap_injective ρ ψ.toLinearMap hψ σ hψσ hψ_inj)
 
 /-- Range-factoring form of `periodInvariantsMap_bijective_of_algHom_semilinear`: an injective
 `G`-equivariant `σ`-semilinear endomorphism `φ : B →ₐ[F] B` with `Set.range φ ⊆ Set.range ι`
 makes `periodInvariantsMap` bijective. -/
 theorem periodInvariantsMap_bijective_of_range_subset (φ : B →ₐ[F] B)
     (hφ_inj : Function.Injective φ) (hφ : ∀ (g : G) (b : B), g • φ b = φ (g • b))
-    (hφσ : ∀ e : E₀, φ (algebraMap E₀ B e) = algebraMap E₀ B (σ e))
+    (hφσ : ∀ (e : E₀) (b : B), φ (e • b) = σ e • φ b)
     (hrange : Set.range φ ⊆ Set.range ι) :
-    Function.Bijective (periodInvariantsMap ρ ι hι (RingHom.id E₀) hιE) := by
+    Function.Bijective (periodInvariantsMap ρ ι.toLinearMap hι (RingHom.id E₀) hιE) := by
   obtain ⟨ψ, hιψ, hψ⟩ := AlgHom.exists_comp_eq_of_range_subset ι hι_inj hι φ hφ hrange
   exact periodInvariantsMap_bijective_of_algHom_semilinear E₀ ρ ι hι_inj hι hιE σ ψ
     (fun _ _ h ↦ hφ_inj (by rw [← hιψ, ← hιψ, h])) hψ
-    (fun e ↦ hι_inj (by rw [hιψ, hφσ, hιE]))
+    (fun e b ↦ hι_inj (by rw [hιψ, hφσ, ← AlgHom.toLinearMap_apply ι, hιE,
+      AlgHom.toLinearMap_apply, hιψ]))
 
 /-- The `E₀`-linear equivalence `ρ.periodInvariants B₀ E₀ ≃ₗ[E₀] ρ.periodInvariants B E₀` induced
 by an injective `E₀`-linear `ι` and an injective `σ`-semilinear endomorphism `φ` with
 `Set.range φ ⊆ Set.range ι`. -/
 noncomputable def periodInvariantsEquivOfRangeSubset (φ : B →ₐ[F] B)
     (hφ_inj : Function.Injective φ) (hφ : ∀ (g : G) (b : B), g • φ b = φ (g • b))
-    (hφσ : ∀ e : E₀, φ (algebraMap E₀ B e) = algebraMap E₀ B (σ e))
+    (hφσ : ∀ (e : E₀) (b : B), φ (e • b) = σ e • φ b)
     (hrange : Set.range φ ⊆ Set.range ι) :
     ρ.periodInvariants B₀ E₀ ≃ₗ[E₀] ρ.periodInvariants B E₀ :=
-  LinearEquiv.ofBijective (periodInvariantsMap ρ ι hι (RingHom.id E₀) hιE)
+  LinearEquiv.ofBijective (periodInvariantsMap ρ ι.toLinearMap hι (RingHom.id E₀) hιE)
     (periodInvariantsMap_bijective_of_range_subset E₀ ρ ι hι_inj hι hιE σ φ hφ_inj hφ hφσ hrange)
 
 /-- Underlying value of `periodInvariantsEquivOfRangeSubset`. -/
 @[simp]
 theorem coe_periodInvariantsEquivOfRangeSubset (φ : B →ₐ[F] B)
     (hφ_inj : Function.Injective φ) (hφ : ∀ (g : G) (b : B), g • φ b = φ (g • b))
-    (hφσ : ∀ e : E₀, φ (algebraMap E₀ B e) = algebraMap E₀ B (σ e))
+    (hφσ : ∀ (e : E₀) (b : B), φ (e • b) = σ e • φ b)
     (hrange : Set.range φ ⊆ Set.range ι) (x : ρ.periodInvariants B₀ E₀) :
     (periodInvariantsEquivOfRangeSubset E₀ ρ ι hι_inj hι hιE σ φ hφ_inj hφ hφσ hrange x :
       B ⊗[F] V) = ι.toLinearMap.rTensor V x.val :=
-  coe_periodInvariantsMap ρ ι hι (RingHom.id E₀) hιE x
+  coe_periodInvariantsMap ρ ι.toLinearMap hι (RingHom.id E₀) hιE x
 
 end InvariantsBijective
 
