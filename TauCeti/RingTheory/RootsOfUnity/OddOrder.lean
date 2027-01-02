@@ -374,12 +374,19 @@ theorem eigenspace_aeval_cyclicReflectionPoly_neg_one :
   rw [mem_eigenspace_iff, neg_one_smul, aeval_cyclicReflectionPoly_apply_eq_neg_iff,
     LinearMap.mem_ker]
 
+/-- The `1`-eigenvectors of the cyclic reflection of `σ` are the vectors fixed by the cyclic average
+`e(σ)`, for every endomorphism `σ` and every `n`. -/
+theorem aeval_cyclicReflectionPoly_apply_eq_self_iff_aeval_cyclicAveragePoly :
+    aeval σ (cyclicReflectionPoly n) v = v ↔ aeval σ (cyclicAveragePoly n) v = v := by
+  rw [aeval_cyclicReflectionPoly_apply, sub_eq_iff_eq_add, ← two_smul ℝ v,
+    smul_right_inj two_ne_zero]
+
 /-- **The `1`-eigenvectors of the cyclic reflection** of `σ` with `σ ^ n = 1`, `n ≠ 0`, are the
 vectors fixed by `σ`. -/
 theorem aeval_cyclicReflectionPoly_apply_eq_self_iff (hn : n ≠ 0) (hσ : σ ^ n = 1) :
     aeval σ (cyclicReflectionPoly n) v = v ↔ σ v = v := by
-  rw [aeval_cyclicReflectionPoly_apply, sub_eq_iff_eq_add, ← two_smul ℝ v,
-    smul_right_inj two_ne_zero, aeval_cyclicAveragePoly_apply_eq_self_iff hn hσ]
+  rw [aeval_cyclicReflectionPoly_apply_eq_self_iff_aeval_cyclicAveragePoly,
+    aeval_cyclicAveragePoly_apply_eq_self_iff hn hσ]
 
 /-- The `1`-eigenspace of the cyclic reflection of `σ` with `σ ^ n = 1`, `n ≠ 0`, is the kernel
 of `σ - 1`, the subspace of vectors fixed by `σ`. -/
@@ -429,6 +436,20 @@ theorem aeval_cyclicComplexStructurePoly_apply_apply (hn : Odd n) (hσ : σ ^ n 
     exact aeval_cyclicReflectionPoly_apply_eq_neg_iff.1 hx
   rw [← mul_apply_eq_comp, ← sq, aeval_cyclicComplexStructurePoly_sq hn hσ,
     sub_apply, he, one_apply_eq_self, zero_sub]
+
+/-- Let `C` intertwine the continuous linear endomorphisms `σ` and `σ'`. If `x` is fixed by the
+cyclic reflection of `σ`, then `C x` is fixed by the cyclic average `e(σ')`. -/
+theorem aeval_cyclicAveragePoly_apply_apply_of_comp_eq_of_mem_eigenspace {W : Type*}
+    [TopologicalSpace W] [AddCommGroup W] [Module ℝ W] [IsTopologicalAddGroup W]
+    [ContinuousConstSMul ℝ W] {σ' : W →L[ℝ] W} {C : V →L[ℝ] W} (hC : C.comp σ = σ'.comp C) {x : V}
+    (hx : x ∈ eigenspace ((aeval σ (cyclicReflectionPoly n) : V →L[ℝ] V) : Module.End ℝ V) 1) :
+    aeval σ' (cyclicAveragePoly n) (C x) = C x := by
+  have he : aeval σ (cyclicAveragePoly n) x = x := by
+    rw [mem_eigenspace_iff, one_smul, ContinuousLinearMap.toLinearMap_aeval] at hx
+    rw [← ContinuousLinearMap.coe_coe, ContinuousLinearMap.toLinearMap_aeval]
+    exact aeval_cyclicReflectionPoly_apply_eq_self_iff_aeval_cyclicAveragePoly.1 hx
+  rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_aeval_eq_aeval_comp hC,
+    ContinuousLinearMap.comp_apply, he]
 
 end ContinuousLinearMap
 
