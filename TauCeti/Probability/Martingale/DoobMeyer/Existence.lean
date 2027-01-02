@@ -58,8 +58,9 @@ reduced to submartingales of class D by localization.
 * `ProbabilityTheory.IsLocalSubmartingale.exists_doob_meyer`: the decomposition of a local
   submartingale.
 * `ProbabilityTheory.IsLocalSubmartingale.predictablePart_indist_of_isLocalMartingale`: the
-  predictable part is the only strongly predictable process of finite variation, almost surely `0`
-  at `⊥`, which differs from `X` by a local martingale, up to indistinguishability.
+  predictable part is the only strongly predictable process with paths of locally bounded variation,
+  almost surely `0` at `⊥`, which differs from `X` by a local martingale, up to
+  indistinguishability.
 * `ProbabilityTheory.IsLocalSubmartingale.isPredictableCompensator_predictablePart`,
   `ProbabilityTheory.IsLocalSubmartingale.compensator_indist_predictablePart`: the predictable part
   is a compensator, and is indistinguishable from the chosen compensator.
@@ -220,13 +221,14 @@ theorem exists_doob_meyer [MeasurableSpace ι] [BorelSpace ι] (hX : IsLocalSubm
 
 section Parts
 
-variable [MeasurableSpace ι] [BorelSpace ι] (X) (hX : IsLocalSubmartingale X ℱ P)
-  (hXc : ∀ ω, IsCadlag (X · ω))
+variable (X) (hX : IsLocalSubmartingale X ℱ P) (hXc : ∀ ω, IsCadlag (X · ω))
 
 /-- The **predictable part** of the Doob–Meyer decomposition of a local submartingale `X` with
 càdlàg paths, chosen once and for all among the processes of
 `ProbabilityTheory.IsLocalSubmartingale.exists_doob_meyer`. -/
 noncomputable def predictablePart : ι → Ω → ℝ :=
+  letI := borel ι
+  haveI : BorelSpace ι := ⟨rfl⟩
   (hX.exists_doob_meyer hXc).choose_spec.choose
 
 /-- The **martingale part** of the Doob–Meyer decomposition of a local submartingale `X` with
@@ -240,35 +242,42 @@ theorem martingalePart_add_predictablePart :
     martingalePart X hX hXc + predictablePart X hX hXc = X :=
   sub_add_cancel _ _
 
-private theorem martingalePart_eq_choose :
-    martingalePart X hX hXc = (hX.exists_doob_meyer hXc).choose :=
-  sub_eq_of_eq_add (hX.exists_doob_meyer hXc).choose_spec.choose_spec.1
+/-- The properties of the two parts which come from their choice, with the Borel σ-algebra on the
+time index. -/
+private theorem parts_spec :
+    letI := borel ι
+    IsLocalMartingale (martingalePart X hX hXc) ℱ P ∧
+      (∀ ω, IsCadlag (martingalePart X hX hXc · ω)) ∧
+      IsStronglyPredictable ℱ (predictablePart X hX hXc) ∧
+      (∀ ω, IsCadlag (predictablePart X hX hXc · ω)) ∧
+      (∀ ω, Monotone (predictablePart X hX hXc · ω)) ∧ predictablePart X hX hXc ⊥ = 0 ∧
+      TauCeti.HasLocallyIntegrableSup (predictablePart X hX hXc) ℱ P := by
+  borelize ι
+  obtain ⟨hXMA, h⟩ := (hX.exists_doob_meyer hXc).choose_spec.choose_spec
+  have hM : martingalePart X hX hXc = (hX.exists_doob_meyer hXc).choose := sub_eq_of_eq_add hXMA
+  rw [hM]
+  exact h
 
 /-- The martingale part of a local submartingale is a local martingale. -/
 theorem isLocalMartingale_martingalePart : IsLocalMartingale (martingalePart X hX hXc) ℱ P := by
-  rw [martingalePart_eq_choose]
-  exact (hX.exists_doob_meyer hXc).choose_spec.choose_spec.2.1
+  exact (parts_spec X hX hXc).1
 
 /-- The martingale part of a local submartingale has càdlàg paths. -/
 theorem isCadlag_martingalePart (ω : Ω) : IsCadlag (martingalePart X hX hXc · ω) := by
-  rw [martingalePart_eq_choose]
-  exact (hX.exists_doob_meyer hXc).choose_spec.choose_spec.2.2.1 ω
+  exact (parts_spec X hX hXc).2.1 ω
 
 /-- The predictable part of a local submartingale is strongly predictable. -/
 theorem isStronglyPredictable_predictablePart :
     IsStronglyPredictable ℱ (predictablePart X hX hXc) := by
-  obtain ⟨-, -, -, h, -⟩ := (hX.exists_doob_meyer hXc).choose_spec.choose_spec
-  exact h
+  exact (parts_spec X hX hXc).2.2.1
 
 /-- The predictable part of a local submartingale has càdlàg paths. -/
 theorem isCadlag_predictablePart (ω : Ω) : IsCadlag (predictablePart X hX hXc · ω) := by
-  obtain ⟨-, -, -, -, h, -⟩ := (hX.exists_doob_meyer hXc).choose_spec.choose_spec
-  exact h ω
+  exact (parts_spec X hX hXc).2.2.2.1 ω
 
 /-- The predictable part of a local submartingale has nondecreasing paths. -/
 theorem monotone_predictablePart (ω : Ω) : Monotone (predictablePart X hX hXc · ω) := by
-  obtain ⟨-, -, -, -, -, h, -⟩ := (hX.exists_doob_meyer hXc).choose_spec.choose_spec
-  exact h ω
+  exact (parts_spec X hX hXc).2.2.2.2.1 ω
 
 /-- The predictable part of a local submartingale has finite variation. -/
 theorem hasFiniteVariation_predictablePart :
@@ -279,38 +288,43 @@ theorem hasFiniteVariation_predictablePart :
 /-- The predictable part of a local submartingale vanishes at `⊥`. -/
 @[simp]
 theorem predictablePart_bot : predictablePart X hX hXc ⊥ = 0 := by
-  obtain ⟨-, -, -, -, -, -, h, -⟩ := (hX.exists_doob_meyer hXc).choose_spec.choose_spec
-  exact h
+  exact (parts_spec X hX hXc).2.2.2.2.2.1
+
+/-- The martingale part of a local submartingale has the same initial value as the process. -/
+@[simp]
+theorem martingalePart_bot : martingalePart X hX hXc ⊥ = X ⊥ := by
+  rw [martingalePart, Pi.sub_apply, predictablePart_bot, sub_zero]
 
 /-- The predictable part of a local submartingale has locally integrable supremum. -/
-theorem hasLocallyIntegrableSup_predictablePart :
+theorem hasLocallyIntegrableSup_predictablePart [MeasurableSpace ι] [BorelSpace ι] :
     TauCeti.HasLocallyIntegrableSup (predictablePart X hX hXc) ℱ P := by
-  obtain ⟨-, -, -, -, -, -, -, h⟩ := (hX.exists_doob_meyer hXc).choose_spec.choose_spec
-  exact h
+  obtain rfl := ‹BorelSpace ι›.measurable_eq
+  exact (parts_spec X hX hXc).2.2.2.2.2.2
 
 /-- The predictable part of a local submartingale is a compensator of it. -/
 theorem isPredictableCompensator_predictablePart :
     IsPredictableCompensator X (predictablePart X hX hXc) ℱ P := by
+  borelize ι
   have hA := isStronglyPredictable_predictablePart X hX hXc
   have hAfv := hasFiniteVariation_predictablePart X hX hXc
   exact ⟨hA, hAfv, (hasLocallyIntegrableSup_predictablePart X hX hXc).hasLocallyIntegrableVariation
     hA.stronglyAdapted hAfv, predictablePart_bot X hX hXc,
     isLocalMartingale_martingalePart X hX hXc⟩
 
-/-- **Characterization of the predictable part**: a strongly predictable process `A` of finite
-variation, almost surely `0` at `⊥`, such that `X - A` is a local martingale, is indistinguishable
-from the predictable part of `X`. In particular this applies to `A` with right-continuous
+/-- **Characterization of the predictable part**: a strongly predictable process `A` whose paths
+have locally bounded variation, almost surely `0` at `⊥`, such that `X - A` is a local martingale,
+is indistinguishable from the predictable part of `X`. In particular this applies to `A` with
 nondecreasing paths. -/
 theorem predictablePart_indist_of_isLocalMartingale {A : ι → Ω → ℝ} (hA : IsStronglyPredictable ℱ A)
-    (hAfv : TauCeti.HasFiniteVariation A) (hA0 : A ⊥ =ᵐ[P] 0)
+    (hAbv : ∀ ω, LocallyBoundedVariationOn (A · ω) univ) (hA0 : A ⊥ =ᵐ[P] 0)
     (hXA : IsLocalMartingale (X - A) ℱ P) : predictablePart X hX hXc ≡ᵐ[P] A := by
-  have hAfv' := hasFiniteVariation_predictablePart X hX hXc
-  refine (doob_meyer_unique_of_isLocalMartingale (.of_forall fun ω t ↦ ?_)
-    (isLocalMartingale_martingalePart X hX hXc) hXA
-    (isStronglyPredictable_predictablePart X hX hXc) hAfv'.isRightContinuous
-    hAfv'.locallyBoundedVariationOn hA hAfv.isRightContinuous hAfv.locallyBoundedVariationOn
-    (by simpa only [predictablePart_bot] using hA0.symm)).1
-  rw [martingalePart_add_predictablePart, sub_add_cancel]
+  -- `predictablePart X - A` is the difference of `X - A` and of the martingale part of `X`
+  have hsub := hXA.sub (isLocalMartingale_martingalePart X hX hXc)
+  rw [martingalePart, sub_sub_sub_cancel_left] at hsub
+  exact hsub.indist_of_isStronglyPredictable_sub
+    ((isStronglyPredictable_predictablePart X hX hXc).sub hA)
+    (hasFiniteVariation_predictablePart X hX hXc).locallyBoundedVariationOn hAbv
+    (by simpa only [predictablePart_bot] using hA0.symm)
 
 end Parts
 
@@ -329,7 +343,6 @@ private theorem exists_isCadlag_isLocalMartingale_sub (hX : IsLocalSubmartingale
 /-- A real local submartingale has a compensator, under the usual conditions. -/
 theorem isPredictableCompensator_compensator (hX : IsLocalSubmartingale X ℱ P) :
     IsPredictableCompensator X (compensator X ℱ P) ℱ P := by
-  borelize ι
   obtain ⟨Y, hY, hYc, hXY⟩ := hX.exists_isCadlag_isLocalMartingale_sub
   refine isPredictableCompensator_compensator_of_exists ⟨predictablePart Y hY hYc, ?_⟩
   simpa only [add_sub_cancel] using
@@ -339,24 +352,24 @@ theorem isPredictableCompensator_compensator (hX : IsLocalSubmartingale X ℱ P)
 usual conditions. -/
 theorem ae_monotone_compensator (hX : IsLocalSubmartingale X ℱ P) :
     ∀ᵐ ω ∂P, Monotone (compensator X ℱ P · ω) := by
-  borelize ι
   obtain ⟨Y, hY, hYc, hXY⟩ := hX.exists_isCadlag_isLocalMartingale_sub
   -- the compensator of `X` differs from `Y` by a local martingale
   have hC := hX.isPredictableCompensator_compensator
   have hYC : IsLocalMartingale (Y - compensator X ℱ P) ℱ P := by
     simpa only [sub_sub_sub_cancel_left] using hC.isLocalMartingale_sub.sub hXY
   filter_upwards [predictablePart_indist_of_isLocalMartingale Y hY hYc hC.isStronglyPredictable
-    hC.hasFiniteVariation (by rw [hC.bot_eq_zero]) hYC] with ω hω
+    hC.hasFiniteVariation.locallyBoundedVariationOn (by rw [hC.bot_eq_zero]) hYC] with ω hω
   simpa only [← hω] using monotone_predictablePart Y hY hYc ω
 
 /-- The compensator of a local submartingale with càdlàg paths is indistinguishable from its
 predictable part. -/
-theorem compensator_indist_predictablePart [MeasurableSpace ι] [BorelSpace ι]
+theorem compensator_indist_predictablePart
     (hX : IsLocalSubmartingale X ℱ P) (hXc : ∀ ω, IsCadlag (X · ω)) :
     compensator X ℱ P ≡ᵐ[P] predictablePart X hX hXc := by
   have hC := hX.isPredictableCompensator_compensator
   filter_upwards [predictablePart_indist_of_isLocalMartingale X hX hXc hC.isStronglyPredictable
-    hC.hasFiniteVariation (by rw [hC.bot_eq_zero]) hC.isLocalMartingale_sub] with ω hω t
+    hC.hasFiniteVariation.locallyBoundedVariationOn (by rw [hC.bot_eq_zero])
+    hC.isLocalMartingale_sub] with ω hω t
   exact (hω t).symm
 
 end ProbabilityTheory.IsLocalSubmartingale

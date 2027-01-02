@@ -52,6 +52,11 @@ likewise for right-continuous paths (`ProbabilityTheory.Locally.ae_isRightContin
 a process with càdlàg paths, adding the càdlàg property of all paths to a local property does not
 change it (`ProbabilityTheory.locally_and_isCadlag_iff`).
 
+On a complete filtration, if a local property implies adaptedness, then on some event of full
+measure in the initial σ-algebra the restriction of the process is adapted, and its paths have any
+given property which holds almost surely
+(`ProbabilityTheory.Locally.exists_measurableSet_bot_stronglyAdapted_indicator`).
+
 Monotonicity of the paths needs no topology: the processes with almost surely nondecreasing paths
 form a stable class (`MeasureTheory.Filtration.isStable_ae_monotone`), and the paths are almost
 surely nondecreasing locally iff they are (`ProbabilityTheory.locally_ae_monotone_iff`).
@@ -227,6 +232,25 @@ theorem locally_isCadlag_iff_locally_ae [𝓕.IsComplete P] :
   simp_rw [TauCeti.isCadlag_iff_forall]
   exact (locally_ae_iff_ae
     TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT).symm
+
+/-- For a complete filtration, let `X` locally have a property which implies adaptedness, and let
+almost every path of `X` have a property `q`. Then there is an event of full measure in `𝓕 ⊥` on
+which the paths of `X` have `q` and to which the restriction of `X` is adapted. -/
+theorem Locally.exists_measurableSet_bot_stronglyAdapted_indicator
+    [TopologicalSpace.PseudoMetrizableSpace E] [𝓕.IsComplete P] {p : (ι → Ω → E) → Prop}
+    {q : (ι → E) → Prop} (hX : Locally p 𝓕 X P) (hp : ∀ Y, p Y → StronglyAdapted 𝓕 Y)
+    (hq : ∀ᵐ ω ∂P, q (X · ω)) :
+    ∃ G : Set Ω, MeasurableSet[𝓕 ⊥] G ∧ (∀ᵐ ω ∂P, ω ∈ G) ∧ (∀ ω ∈ G, q (X · ω)) ∧
+      StronglyAdapted 𝓕 fun t ↦ G.indicator (X t) := by
+  obtain ⟨Z, hZ, hZX⟩ := hX.exists_stronglyAdapted_ae_eq hp
+  -- `X` has `q` and equals its adapted version `Z` on an event `G` of the initial σ-algebra.
+  let G : Set Ω := {ω | q (X · ω) ∧ ∀ t, Z t ω = X t ω}
+  have hGae : ∀ᵐ ω ∂P, ω ∈ G := hq.and hZX
+  have hG : MeasurableSet[𝓕 ⊥] G :=
+    Filtration.IsComplete.measurableSet_of_ae_eq MeasurableSet.univ (eventuallyEqSet_univ.2 hGae)
+  refine ⟨G, hG, hGae, fun _ hω ↦ hω.1, fun t ↦ ?_⟩
+  have hXZ : G.indicator (X t) = G.indicator (Z t) := indicator_congr fun ω hω ↦ (hω.2 t).symm
+  simpa only [hXZ] using (hZ t).indicator (𝓕.mono bot_le _ hG)
 
 end Locality
 
