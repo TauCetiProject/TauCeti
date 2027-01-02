@@ -28,7 +28,7 @@ second moment `L₀ x = ∫_{[-x, x]} y² dμ` is slowly varying, the same expan
 This is the input of the central limit theorem for summands of infinite variance.
 
 For a square-integrable random variable `X` there is also a bound at a fixed frequency: the second
-moment truncated to `|X| ≥ ε` is at most `t² E[X²] / 2 - (1 - Re φ(t))` when `t² = 2 + 4 / ε²`.
+moment truncated to `|X| ≥ ε` is at most `t² E[X²] / 2 - (1 - Re φ(t))` when `t² ≥ 2 + 4 / ε²`.
 Summed over the variables of a row, it bounds the Lindeberg sums of a triangular array by
 characteristic functions.
 
@@ -216,12 +216,12 @@ theorem _root_.Filter.Tendsto.charFun_sub_div_log [IsFiniteMeasure μ] {c : ℝ}
 end TauCeti
 
 /-- Let `X` be a square-integrable random variable on a probability space, with characteristic
-function `φ`, and let `ε > 0`. If `t² = 2 + 4 / ε²`, then
+function `φ`, and let `ε > 0`. If `t² ≥ 2 + 4 / ε²`, then
 `E[X²; ε ≤ |X|] ≤ t² / 2 * E[X²] - (1 - Re φ(t))`. -/
 theorem MeasureTheory.MemLp.integral_indicator_sq_le_sub_one_sub_re_charFun
     {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ}
     (hX : MemLp X 2 P) {ε t : ℝ} (hε : 0 < ε)
-    (ht : t ^ 2 = 2 + 4 / ε ^ 2) :
+    (ht : 2 + 4 / ε ^ 2 ≤ t ^ 2) :
     ∫ ω, {ω | ε ≤ |X ω|}.indicator (fun ω ↦ X ω ^ 2) ω ∂P ≤
       t ^ 2 / 2 * ∫ ω, X ω ^ 2 ∂P - (1 - (charFun (P.map X) t).re) := by
   have hm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
@@ -243,7 +243,10 @@ theorem MeasureTheory.MemLp.integral_indicator_sq_le_sub_one_sub_re_charFun
       rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
       linarith
     have := Real.neg_one_le_cos (t * X ω)
-    have hsplit : t ^ 2 / 2 * X ω ^ 2 = X ω ^ 2 + 2 / ε ^ 2 * X ω ^ 2 := by rw [ht]; ring
+    have hsplit : X ω ^ 2 + 2 / ε ^ 2 * X ω ^ 2 ≤ t ^ 2 / 2 * X ω ^ 2 := by
+      calc
+        _ = (2 + 4 / ε ^ 2) / 2 * X ω ^ 2 := by ring
+        _ ≤ _ := by gcongr
     linarith
   · rw [Set.indicator_of_notMem (s := {ω | ε ≤ |X ω|}) hω]
     have := Real.one_sub_sq_div_two_le_cos (x := t * X ω)

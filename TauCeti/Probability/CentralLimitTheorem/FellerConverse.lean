@@ -99,7 +99,8 @@ theorem ProbabilityTheory.HasLaw.tendstoInDistribution_sum_iff_lindeberg
     · have hchar := h.tendsto_charFun t
       simp only [(hindep _).charFun_map_fun_sum_eq_prod (hm _), Finset.prod_apply, hY.map_eq,
         charFun_gaussianReal] at hchar
-      convert hchar using 2
+      rw [← Real.norm_of_nonneg (Real.exp_pos _).le, ← Complex.norm_real]
+      convert hchar.norm using 3
       push_cast
       ring_nf
     · filter_upwards [hvar.eventually_le_const (lt_add_one (v : ℝ))] with n hn
@@ -119,7 +120,7 @@ theorem ProbabilityTheory.HasLaw.tendstoInDistribution_sum_iff_lindeberg
   rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   rw [hσ]
-  exact (hL2 n i).integral_indicator_sq_le_sub_one_sub_re_charFun hε ht
+  exact (hL2 n i).integral_indicator_sq_le_sub_one_sub_re_charFun hε ht.ge
 
 /-- **Feller's converse to Lindeberg's theorem.** Let the rows of the triangular array `X n i`,
 `i : ι n`, be independent, centred and square integrable, with `∑ i, Var[X n i] → v` and

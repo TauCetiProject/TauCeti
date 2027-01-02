@@ -17,16 +17,16 @@ with `‖uₖ - 1‖ ≤ 1/2`, it bounds `∑ₖ log uₖ`, a logarithm of `∏�
 is the estimate that places an `m`-th root `exp ((∑ₖ log uₖ) / m)` of such a product near `1`.
 
 The real part of `log u` is `-(1 - Re u)` up to an error of order `‖u - 1‖²`. For rows of factors
-that tend uniformly to `1`, with `∑ₖ ‖uₖ - 1‖` bounded, a limit `exp (-c)` of the products therefore
-gives the limit `c` of the sums `∑ₖ (1 - Re uₖ)`. Applied to characteristic functions, this passes
-from the law of a sum of independent variables to a sum over the individual variables.
+that tend uniformly to `1`, with `∑ₖ ‖uₖ - 1‖` bounded, convergence of the product norms to
+`exp (-c)` gives the limit `c` of the sums `∑ₖ (1 - Re uₖ)`. Applied to characteristic functions,
+this passes from the law of a sum of independent variables to a sum over the individual variables.
 
 ## Main results
 
 * `Complex.norm_sum_log_le_sum_norm_sub_one`: if `‖uₖ - 1‖ ≤ 1/2` for `k ∈ s`, then
   `‖∑ k ∈ s, log uₖ‖ ≤ 3/2 ∑ k ∈ s, ‖uₖ - 1‖`.
 * `Filter.Tendsto.sum_one_sub_re_of_prod`: if `φ n i → 1` uniformly in `i`, with
-  `∑ i, ‖φ n i - 1‖` bounded, and `∏ i, φ n i → exp (-c)`, then `∑ i, (1 - Re (φ n i)) → c`.
+  `∑ i, ‖φ n i - 1‖` bounded, and `‖∏ i, φ n i‖ → exp (-c)`, then `∑ i, (1 - Re (φ n i)) → c`.
 -/
 
 public section
@@ -51,13 +51,14 @@ open Filter
 open scoped Topology
 
 /-- If the factors `φ n i` tend to `1` uniformly in `i` and `∑ i, ‖φ n i - 1‖` is bounded, then
-`∏ i, φ n i → exp (-c)` implies `∑ i, (1 - Re (φ n i)) → c`. -/
-theorem Filter.Tendsto.sum_one_sub_re_of_prod {ι : ℕ → Type*} [∀ n, Fintype (ι n)]
+`‖∏ i, φ n i‖ → exp (-c)` implies `∑ i, (1 - Re (φ n i)) → c`. -/
+theorem Filter.Tendsto.sum_one_sub_re_of_prod {α : Type*} {l : Filter α}
+    {ι : α → Type*} [∀ n, Fintype (ι n)]
     {φ : ∀ n, ι n → ℂ} {M c : ℝ}
-    (hprod : Tendsto (fun n ↦ ∏ i, φ n i) atTop (𝓝 (Real.exp (-c) : ℂ)))
-    (hM : ∀ᶠ n in atTop, ∑ i, ‖φ n i - 1‖ ≤ M)
-    (hsup : ∀ δ > 0, ∀ᶠ n in atTop, ∀ i, ‖φ n i - 1‖ ≤ δ) :
-    Tendsto (fun n ↦ ∑ i, (1 - (φ n i).re)) atTop (𝓝 c) := by
+    (hprod : Tendsto (fun n ↦ ‖∏ i, φ n i‖) l (𝓝 (Real.exp (-c))))
+    (hM : ∀ᶠ n in l, ∑ i, ‖φ n i - 1‖ ≤ M)
+    (hsup : ∀ δ > 0, ∀ᶠ n in l, ∀ i, ‖φ n i - 1‖ ≤ δ) :
+    Tendsto (fun n ↦ ∑ i, (1 - (φ n i).re)) l (𝓝 c) := by
   have hlog {z : ℂ} (hz : ‖z - 1‖ ≤ 1 / 2) : |Real.log ‖z‖ + (1 - z.re)| ≤ ‖z - 1‖ ^ 2 := by
     have h := Complex.norm_neg_log_one_sub_sub_le (z := 1 - z) (by rwa [norm_sub_rev])
     rw [sub_sub_cancel, norm_sub_rev (1 : ℂ) z] at h
@@ -65,7 +66,7 @@ theorem Filter.Tendsto.sum_one_sub_re_of_prod {ι : ℕ → Type*} [∀ n, Finty
     rw [Complex.sub_re, Complex.neg_re, Complex.log_re, Complex.sub_re, Complex.one_re,
       sub_eq_add_neg, ← neg_add, abs_neg] at hr
     exact hr
-  have hdiff : Tendsto (fun n ↦ ∑ i, (Real.log ‖φ n i‖ + (1 - (φ n i).re))) atTop (𝓝 0) := by
+  have hdiff : Tendsto (fun n ↦ ∑ i, (Real.log ‖φ n i‖ + (1 - (φ n i).re))) l (𝓝 0) := by
     refine Metric.tendsto_nhds.2 fun η hη ↦ ?_
     have hδ : 0 < min (1 / 2) (η / (|M| + 1)) := by positivity
     filter_upwards [hM, hsup _ hδ] with n hMn hn
@@ -84,9 +85,7 @@ theorem Filter.Tendsto.sum_one_sub_re_of_prod {ι : ℕ → Type*} [∀ n, Finty
       _ < η := by
           rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
           linarith
-  have hnorm := hprod.norm
-  rw [Complex.norm_real, Real.norm_eq_abs, Real.abs_exp] at hnorm
-  have hlim := hdiff.sub (hnorm.log (Real.exp_pos _).ne')
+  have hlim := hdiff.sub (hprod.log (Real.exp_pos _).ne')
   rw [Real.log_exp, zero_sub, neg_neg] at hlim
   refine hlim.congr' ?_
   filter_upwards [hsup (1 / 2) one_half_pos] with n hn
