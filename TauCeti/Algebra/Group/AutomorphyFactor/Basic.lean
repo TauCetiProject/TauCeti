@@ -264,6 +264,13 @@ def changeFrame (J : AutomorphyFactor G X H) (u : X → H) : AutomorphyFactor G 
 theorem changeFrame_apply (J : AutomorphyFactor G X H) (u : X → H) (g : G) (x : X) :
     J.changeFrame u g x = u (g • x) * J g x * (u x)⁻¹ := (rfl)
 
+/-- A frame change conjugates the action of each point stabilizer, so it cannot remove
+a nontrivial stabilizer action on the fibre. -/
+theorem changeFrame_eq_one_iff_of_smul_eq (J : AutomorphyFactor G X H) (u : X → H)
+    {g : G} {x : X} (hg : g • x = x) :
+    J.changeFrame u g x = 1 ↔ J g x = 1 := by
+  rw [changeFrame_apply, hg, conj_eq_one_iff]
+
 /-- Changing frame by the constant identity frame does nothing. -/
 @[simp]
 theorem changeFrame_one (J : AutomorphyFactor G X H) : J.changeFrame 1 = J := by

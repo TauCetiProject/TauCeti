@@ -11,6 +11,7 @@ public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 public import TauCeti.RingTheory.Invariant.Localization
 public import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX.Basic
 public import TauCeti.RingTheory.MvPolynomial.Localization.Rename
+public import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
@@ -51,6 +52,8 @@ theorem these invariants form the centre of the affine Hecke algebra of `GL_N` (
 
 ## Main results
 
+* `TauCeti.forall_mem_laurentRenameEquiv_eq_iff_exists`: a Laurent polynomial is fixed by a group
+  of permutations exactly when its numerator over a power of `∏ i, X i` is.
 * `TauCeti.mem_symmetricLaurentSubalgebra_iff_exists`: a Laurent polynomial is symmetric exactly
   when its numerator over a power of `∏ i, X i` is a symmetric polynomial.
 * `TauCeti.mem_symmetricLaurentSubalgebra_iff_rename_adjacent_swap_eq`: symmetry of Laurent
@@ -106,6 +109,28 @@ theorem laurentRenameEquiv_laurentRing (e : Equiv.Perm σ) :
   rw [localizationRenameEquiv_algebraMap]
   simp
 
+/-- **Invariant Laurent polynomials have invariant numerators.** A Laurent polynomial is fixed by a
+group `G` of permutations of the variables exactly when it is a `G`-invariant polynomial divided by
+a power of the product of all the variables. -/
+theorem forall_mem_laurentRenameEquiv_eq_iff_exists {G : Subgroup (Equiv.Perm σ)} {x : S} :
+    (∀ g ∈ G, laurentRenameEquiv R S g x = x) ↔
+      ∃ n : ℕ, ∃ p ∈ TauCeti.MvPolynomial.permInvariants R G,
+        x * algebraMap (MvPolynomial σ R) S (∏ i, X i) ^ n =
+          algebraMap (MvPolynomial σ R) S p := by
+  constructor
+  · intro hx
+    obtain ⟨n, p, hp⟩ := IsLocalization.Away.surj (∏ i, X i : MvPolynomial σ R) x
+    refine ⟨n, p, TauCeti.MvPolynomial.mem_permInvariants.2 fun g hg ↦
+      algebraMap_injective_of_isLocalizationAway_prod_X S Finset.univ ?_, hp⟩
+    rw [← localizationRenameEquiv_algebraMap (map_renameEquiv_powers_prod_X R), ← hp, map_mul,
+      map_pow, laurentRenameEquiv_algebraMap_prod_X, hx g hg]
+  · rintro ⟨n, p, hp, hx⟩ g hg
+    refine ((IsLocalization.Away.algebraMap_isUnit (∏ i, X i : MvPolynomial σ R)
+      (S := S)).pow n).mul_left_injective ?_
+    have := congrArg (laurentRenameEquiv R S g) hx
+    rwa [map_mul, map_pow, laurentRenameEquiv_algebraMap_prod_X, localizationRenameEquiv_algebraMap,
+      TauCeti.MvPolynomial.mem_permInvariants.1 hp g hg, ← hx] at this
+
 variable (σ R S) in
 /-- The symmetric Laurent polynomials: the elements of the Laurent polynomial ring `S` fixed by
 every permutation of the variables. -/
@@ -137,20 +162,8 @@ theorem mem_symmetricLaurentSubalgebra_iff_exists {x : S} :
       ∃ (n : ℕ) (p : MvPolynomial σ R), p.IsSymmetric ∧
         x * algebraMap (MvPolynomial σ R) S (∏ i, X i) ^ n =
           algebraMap (MvPolynomial σ R) S p := by
-  constructor
-  · intro hx
-    obtain ⟨n, p, hp⟩ := IsLocalization.Away.surj (∏ i, X i : MvPolynomial σ R) x
-    refine ⟨n, p, ?_, hp⟩
-    rw [← algebraMap_mem_symmetricLaurentSubalgebra_iff (S := S), ← hp]
-    exact mul_mem hx (pow_mem ((algebraMap_mem_symmetricLaurentSubalgebra_iff (S := S)).2
-      (isSymmetric_prod_X σ R)) n)
-  · rintro ⟨n, p, hp, hx⟩ e
-    have hu := (IsLocalization.Away.algebraMap_isUnit (∏ i, X i : MvPolynomial σ R)
-      (S := S)).pow n
-    apply hu.mul_left_injective
-    have := congrArg (laurentRenameEquiv R S e) hx
-    rwa [map_mul, map_pow, laurentRenameEquiv_algebraMap_prod_X, localizationRenameEquiv_algebraMap,
-      hp e, ← hx] at this
+  rw [mem_symmetricLaurentSubalgebra]
+  simpa using forall_mem_laurentRenameEquiv_eq_iff_exists (G := ⊤) (x := x)
 
 /-! ### The symmetric Laurent polynomials as a localization -/
 

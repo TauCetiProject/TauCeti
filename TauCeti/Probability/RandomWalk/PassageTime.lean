@@ -91,12 +91,12 @@ private theorem setOf_hittingAfter_ae_eq (h : IsSimpleRandomWalk P ξ) (n m : �
   filter_upwards [ae_all_iff.2 h.ae_neg_one_le_neg] with ω hω
   have hsum (s : ℕ) : ∑ i ∈ range s, (-ξ) i ω = -partialSum ξ s ω := by
     simp [partialSum_apply]
-  rw [hittingAfter_singleton_eq_iff_of_le_succ (by simp)]
+  rw [Nat.cast_withTop, hittingAfter_singleton_eq_iff_of_le_succ (by simp)]
   · simp only [zero_le, true_and, Set.mem_Ico, and_comm (a := partialSum ξ m ω = n), hsum,
       ← sub_eq_add_neg, sub_pos, sub_eq_zero, eq_comm (a := (n : ℤ))]
   · intro i _
     have := hω i
-    rw [partialSum_succ, Order.succ_eq_add_one]
+    rw [Order.succ_eq_add_one, partialSum_succ, Order.succ_eq_add_one]
     simp only [Pi.neg_apply] at this
     omega
 

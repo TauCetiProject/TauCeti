@@ -14,6 +14,7 @@ import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.Growth
 import TauCeti.Geometry.Lie.Exponential.LocalInverse
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
+import TauCeti.RepresentationTheory.Continuous.EnvelopingAction
 import TauCeti.RepresentationTheory.Continuous.SmoothOrbit
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
@@ -123,6 +124,13 @@ theorem toSmooth_contRepresentation (g : G) (f : UniformGrowthStage I H Γ J N) 
       adelicSmoothFunctions.rightTranslate I G D (g, 1) (toSmooth I H Γ J N f) :=
   toSmooth_translateCLM g f
 
+/-- The action of `g` is right translation by `(g, 1)`, followed by the inclusion which identifies
+the level `1 J 1⁻¹` of the translate with `J`. -/
+theorem contRepresentation_apply (g : G) (f : UniformGrowthStage I H Γ J N) :
+    contRepresentation I H Γ J N g f = inclusion le_rfl (by simp) (isBigO_refl _ _)
+      (UniformGrowthStage.rightTranslate (g, 1) f) :=
+  ext <| by rw [toSmooth_contRepresentation, toSmooth_inclusion, toSmooth_rightTranslate]
+
 /-- `R(u) R(g) = R(g) R(Ad(g⁻¹) u)` for `u` in the enveloping algebra. -/
 theorem representation_contRepresentation (g : G)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
@@ -146,22 +154,6 @@ theorem inclusion_contRepresentation (hΓ : Γ' ≤ Γ)
 end Representation
 
 /-! ### The model in bounded functions -/
-
-variable (I H Γ J N) in
-/-- The derived action of the real Lie algebra, as a function of the Lie algebra element. -/
-private def lieDeriv (f : UniformGrowthStage I H Γ J N) :
-    GroupLieAlgebra I G →ₗ[ℝ] UniformGrowthStage I H Γ J N where
-  toFun X := UniformGrowthStage.representation I H Γ J N
-    (UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ[ℝ] X)) f
-  map_add' X Y := by simp [TensorProduct.tmul_add]
-  map_smul' c X := by
-    have h : (1 : ℂ) ⊗ₜ[ℝ] (c • X) = (c : ℂ) • ((1 : ℂ) ⊗ₜ[ℝ] X) := by
-      rw [← TensorProduct.smul_tmul, TensorProduct.smul_tmul', Complex.coe_smul]
-    rw [h, map_smul, map_smul, smul_apply, Complex.coe_smul, RingHom.id_apply]
-
-private theorem lieDeriv_apply (f : UniformGrowthStage I H Γ J N)
-    (X : GroupLieAlgebra I G) : lieDeriv I H Γ J N f X = UniformGrowthStage.representation I H Γ J N
-      (UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ[ℝ] X)) f := rfl
 
 /-- The weighted derivative `x ↦ R(u) f x / H x ^ N`, a bounded function whose norm is `p_u(f)`. -/
 private def weighted (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
@@ -205,23 +197,14 @@ private theorem weighted_smul (c : ℂ)
 variable [ContinuousConstSMul (ConjAct D) D]
 
 /-- `R(Y) R(g) = R(g) R(Ad(g⁻¹) Y)` for `Y` in the real Lie algebra. -/
-private theorem lieDeriv_contRepresentation (g : G) (f : UniformGrowthStage I H Γ J N)
+private theorem derivedActionₗ_contRepresentation (g : G) (f : UniformGrowthStage I H Γ J N)
     (Y : GroupLieAlgebra I G) :
-    lieDeriv I H Γ J N (contRepresentation I H Γ J N g f) Y =
-      contRepresentation I H Γ J N g (lieDeriv I H Γ J N f (Lie.tangentAd (I := I) g⁻¹ Y)) := by
-  rw [lieDeriv_apply, representation_contRepresentation, lieDeriv_apply]
+    derivedActionₗ (UniformGrowthStage.representation I H Γ J N)
+        (contRepresentation I H Γ J N g f) Y =
+      contRepresentation I H Γ J N g (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f
+        (Lie.tangentAd (I := I) g⁻¹ Y)) := by
+  rw [derivedActionₗ_apply, representation_contRepresentation, derivedActionₗ_apply]
   simp
-
-omit [ContinuousConstSMul (ConjAct D) D] in
-/-- `R(X) R(Y) + R([Y, X]) = R(Y) R(X)`. -/
-private theorem lieDeriv_bracket (f : UniformGrowthStage I H Γ J N) (X Y : GroupLieAlgebra I G) :
-    UniformGrowthStage.representation I H Γ J N (UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ[ℝ] X))
-        (lieDeriv I H Γ J N f Y) + lieDeriv I H Γ J N f ⁅Y, X⁆ =
-      UniformGrowthStage.representation I H Γ J N (UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ[ℝ] Y))
-        (lieDeriv I H Γ J N f X) := by
-  have h : (1 : ℂ) ⊗ₜ[ℝ] ⁅Y, X⁆ = ⁅(1 : ℂ) ⊗ₜ[ℝ] Y, (1 : ℂ) ⊗ₜ[ℝ] X⁆ := by simp
-  simp only [lieDeriv_apply, h, LieHom.map_lie, LieRing.of_associative_ring_bracket, map_sub,
-    map_mul, mul_apply_eq_comp, sub_apply, add_sub_cancel]
 
 /-- `R(u Y) R(g) f = ∑ j, c_j R(u) R(g) R(b_j) f` for a basis `(b_j)` of the Lie algebra, where the
 `c_j` are the coordinates of `Ad(g⁻¹) Y`. -/
@@ -231,8 +214,9 @@ private theorem weighted_mul_ι_contRepresentation {ι : Type*} [Fintype ι]
     (g : G) (f : UniformGrowthStage I H Γ J N) :
     weighted (u * UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ[ℝ] Y)) (contRepresentation I H Γ J N g f) =
       ∑ j, b.repr (Lie.tangentAd (I := I) g⁻¹ Y) j •
-        weighted u (contRepresentation I H Γ J N g (lieDeriv I H Γ J N f (b j))) := by
-  rw [weighted_mul, ← lieDeriv_apply, lieDeriv_contRepresentation]
+        weighted u (contRepresentation I H Γ J N g
+          (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f (b j))) := by
+  rw [weighted_mul, ← derivedActionₗ_apply, derivedActionₗ_contRepresentation]
   conv_lhs => rw [← b.sum_repr (Lie.tangentAd (I := I) g⁻¹ Y)]
   simp only [map_sum, map_smul, ← Complex.coe_smul]
 
@@ -264,20 +248,24 @@ private theorem exists_seminorm_mul_ι_le_pow {S : Type*} {a : S → G} {A : S �
   let r : Seminorm ℂ (UniformGrowthStage I H Γ J N) := ∑ j, (C j).toNNReal • q.comp
     (UniformGrowthStage.representation I H Γ J N
       (UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ[ℝ] b j))).toLinearMap
-  have hr (f) : r f = ∑ j, C j * q (lieDeriv I H Γ J N f (b j)) := by
-    simp [r, sum_apply, NNReal.smul_def, hC₀, lieDeriv_apply]
+  have hr (f) : r f =
+      ∑ j, C j * q (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f (b j)) := by
+    simp [r, sum_apply, NNReal.smul_def, hC₀, derivedActionₗ_apply]
   refine ⟨r, ?_, n + ∑ j, m j, fun s f ↦ ?_⟩
-  · simp only [funext hr]
+  · simp only [funext hr, derivedActionₗ_apply]
     exact continuous_finsetSum _ fun j _ ↦ continuous_const.mul
       (hq.comp (UniformGrowthStage.representation I H Γ J N _).continuous)
   rw [← norm_weighted, weighted_mul_ι_contRepresentation b, hr, Finset.mul_sum]
   refine norm_sum_le_of_le _ fun j _ ↦ ?_
   rw [norm_smul, norm_weighted]
-  calc _ ≤ (C j * A s ^ m j) * (A s ^ n * q (lieDeriv I H Γ J N f (b j))) :=
+  calc _ ≤ (C j * A s ^ m j) *
+          (A s ^ n * q (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f (b j))) :=
         mul_le_mul (hC j s) (h s _) (apply_nonneg _ _)
           (mul_nonneg (hC₀ j) (pow_nonneg (hA₀ s) _))
-    _ ≤ (C j * A s ^ ∑ j, m j) * (A s ^ n * q (lieDeriv I H Γ J N f (b j))) := by
-        have := apply_nonneg q (lieDeriv I H Γ J N f (b j))
+    _ ≤ (C j * A s ^ ∑ j, m j) *
+          (A s ^ n * q (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f (b j))) := by
+        have := apply_nonneg q
+          (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f (b j))
         have := hA₀ s
         have := hC₀ j
         gcongr
@@ -337,10 +325,10 @@ omit [ContinuousConstSMul (ConjAct D) D] in
 private theorem hasDerivAt_toSmooth_mul_mulInvariantExp [T2Space G]
     (f : UniformGrowthStage I H Γ J N) (X : GroupLieAlgebra I G) (x : G × D) (s : ℝ) :
     HasDerivAt (fun s : ℝ ↦ (toSmooth I H Γ J N f).val (x * (mulInvariantExp (I := I) (s • X), 1)))
-      ((toSmooth I H Γ J N (lieDeriv I H Γ J N f X)).val
+      ((toSmooth I H Γ J N (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X)).val
         (x * (mulInvariantExp (I := I) (s • X), 1))) s := by
   have h := hasDerivAt_apply_mul_mulInvariantExp_smul X (toSmooth I H Γ J N f) x.1 x.2 s
-  simpa only [Prod.mul_def, mul_one, lieDeriv_apply, toSmooth_representation,
+  simpa only [Prod.mul_def, mul_one, derivedActionₗ_apply, toSmooth_representation,
     representation_ι_apply, lie_eq_derivedAction] using h
 
 /-- The values of a translate: `(R(g) f) x = f (x * (g, 1))`. -/
@@ -384,7 +372,8 @@ private theorem continuousAt_weighted_one (f : UniformGrowthStage I H Γ J N) :
   rw [← he, eventually_map] at hH
   obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 hH
   rw [ContinuousAt, ← he, tendsto_map'_iff, tendsto_iff_norm_sub_tendsto_zero]
-  let L : E →ₗ[ℝ] UniformGrowthStage I H Γ J N := lieDeriv I H Γ J N f
+  let L : E →ₗ[ℝ] UniformGrowthStage I H Γ J N :=
+    derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f
   have hL : Tendsto (fun v ↦ C * (H 1 + 1) ^ m * seminorm 1 (L v)) (𝓝 0) (𝓝 0) := by
     have h := ((continuous_seminorm (I := I) (H := H) (Γ := Γ) (J := J) (N := N) 1).comp
       (LinearMap.continuous_of_finiteDimensional L)).const_mul (C * (H 1 + 1) ^ m)
@@ -395,22 +384,26 @@ private theorem continuousAt_weighted_one (f : UniformGrowthStage I H Γ J N) :
   refine lp.norm_le_of_forall_le (by positivity) fun x ↦ ?_
   let X : GroupLieAlgebra I G := v
   have hbound (s : ℝ) (hs : s ∈ Set.Ico (0 : ℝ) 1) :
-      ‖(toSmooth I H Γ J N (lieDeriv I H Γ J N f X)).val
+      ‖(toSmooth I H Γ J N (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X)).val
         (x * (mulInvariantExp (I := I) (s • X), 1))‖ ≤
         C * (H 1 + 1) ^ m * seminorm 1 (L v) * H x ^ N := by
     have hsv : s • v ∈ Metric.ball (0 : E) r := by
       rw [mem_ball_zero_iff] at hv ⊢
       rw [norm_smul, Real.norm_of_nonneg hs.1]
       exact (mul_le_of_le_one_left (norm_nonneg v) hs.2.le).trans_lt hv
-    have h₁ := norm_representation_le 1 (lieDeriv I H Γ J N f X)
+    have h₁ := norm_representation_le 1
+      (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X)
       (x * (mulInvariantExp (I := I) (s • X), 1))
     have h₂ : H (mulInvariantExp (I := I) (s • X), 1) ≤ H 1 + 1 := (hball _ hsv).le
     have h₃ := H.nonneg (mulInvariantExp (I := I) (s • X), 1)
     have h₄ := Real.rpow_nonneg (H.nonneg x) N
     rw [map_one, one_apply_eq_self] at h₁
     refine h₁.trans ((mul_le_mul_of_nonneg_left (hmul _ _) (apply_nonneg _ _)).trans ?_)
-    calc _ ≤ seminorm 1 (lieDeriv I H Γ J N f X) * (C * (H x ^ N * (H 1 + 1) ^ m)) := by gcongr
-      _ = C * (H 1 + 1) ^ m * seminorm 1 (lieDeriv I H Γ J N f X) * H x ^ N := by ring
+    calc _ ≤ seminorm 1 (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X) *
+          (C * (H x ^ N * (H 1 + 1) ^ m)) := by gcongr
+      _ = C * (H 1 + 1) ^ m *
+          seminorm 1 (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X) *
+            H x ^ N := by ring
   have h := norm_image_sub_le_of_norm_deriv_le_segment_01'
     (fun s _ ↦ (hasDerivAt_toSmooth_mul_mulInvariantExp f X x s).hasDerivWithinAt) hbound
   rw [one_smul, zero_smul, mulInvariantExp_zero, ← Prod.one_eq_mk, mul_one] at h
@@ -436,14 +429,17 @@ private theorem continuousAt_weighted
 private theorem hasDerivAt_weighted_one [T2Space G] (f : UniformGrowthStage I H Γ J N)
     (X : GroupLieAlgebra I G) :
     HasDerivAt (fun t : ℝ ↦ weighted 1 (contRepresentation I H Γ J N
-      (mulInvariantExp (I := I) (t • X)) f)) (weighted 1 (lieDeriv I H Γ J N f X)) 0 := by
+      (mulInvariantExp (I := I) (t • X)) f))
+      (weighted 1 (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X)) 0 := by
   rw [hasDerivAt_iff_isLittleO_nhds_zero, isLittleO_iff]
   intro c hc
   -- The derivative at `s` is close to the derivative at `0`, uniformly in the point.
   have hcont : ContinuousAt (fun s : ℝ ↦ weighted 1 (contRepresentation I H Γ J N
-      (mulInvariantExp (I := I) (s • X)) (lieDeriv I H Γ J N f X))) 0 := by
+      (mulInvariantExp (I := I) (s • X))
+        (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X))) 0 := by
     refine ContinuousAt.comp (f := fun s : ℝ ↦ mulInvariantExp (I := I) (s • X))
-      (g := fun g ↦ weighted 1 (contRepresentation I H Γ J N g (lieDeriv I H Γ J N f X))) ?_
+      (g := fun g ↦ weighted 1 (contRepresentation I H Γ J N g
+        (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X))) ?_
       (GroupLieAlgebra.continuous_mulInvariantExp_smul X).continuousAt
     rw [zero_smul, mulInvariantExp_zero]
     exact continuousAt_weighted_one _
@@ -452,7 +448,7 @@ private theorem hasDerivAt_weighted_one [T2Space G] (f : UniformGrowthStage I H 
   filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hδ] with t ht
   refine lp.norm_le_of_forall_le (by positivity) fun x ↦ ?_
   let F := toSmooth I H Γ J N f
-  let F' := toSmooth I H Γ J N (lieDeriv I H Γ J N f X)
+  let F' := toSmooth I H Γ J N (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X)
   have hd (s : ℝ) : HasDerivAt
       (fun s : ℝ ↦ F.val (x * (mulInvariantExp (I := I) (s • X), 1)) - s • F'.val x)
       (F'.val (x * (mulInvariantExp (I := I) (s • X), 1)) - F'.val x) s :=
@@ -467,15 +463,16 @@ private theorem hasDerivAt_weighted_one [T2Space G] (f : UniformGrowthStage I H 
     (fun s _ ↦ (hd s).hasDerivWithinAt) hbound (Metric.mem_ball_self hδ) ht
   simp only [zero_smul, mulInvariantExp_zero, ← Prod.one_eq_mk, mul_one, sub_zero] at h
   -- The linear approximation is the value of `f + t • R(X) f`.
-  have hval : (toSmooth I H Γ J N (f + t • lieDeriv I H Γ J N f X)).val x =
+  have hval : (toSmooth I H Γ J N
+      (f + t • derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X)).val x =
       F.val x + t • F'.val x := by
     simp only [F, F', map_add, LinearMap.map_smul_of_tower, Subalgebra.coe_add, Pi.add_apply,
       Subalgebra.coe_smul, Pi.smul_apply]
   have hsub : weighted 1 (contRepresentation I H Γ J N (mulInvariantExp (I := I) ((0 + t) • X)) f) -
       weighted 1 (contRepresentation I H Γ J N (mulInvariantExp (I := I) ((0 : ℝ) • X)) f) -
-        t • weighted 1 (lieDeriv I H Γ J N f X) =
+        t • weighted 1 (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X) =
       weighted 1 (contRepresentation I H Γ J N (mulInvariantExp (I := I) (t • X)) f) -
-        weighted 1 (f + t • lieDeriv I H Γ J N f X) := by
+        weighted 1 (f + t • derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X) := by
     simp only [zero_add, contRepresentation_mulInvariantExp_zero_smul, map_add,
       LinearMap.map_smul_of_tower, sub_sub]
   rw [hsub, norm_weighted_one_sub_apply_le_iff, hval, sub_add_eq_sub_sub_swap]
@@ -487,7 +484,8 @@ private theorem hasDerivAt_weighted [T2Space G]
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (f : UniformGrowthStage I H Γ J N) (X : GroupLieAlgebra I G) :
     HasDerivAt (fun t : ℝ ↦ weighted u (contRepresentation I H Γ J N
-      (mulInvariantExp (I := I) (t • X)) f)) (weighted u (lieDeriv I H Γ J N f X)) 0 := by
+      (mulInvariantExp (I := I) (t • X)) f))
+      (weighted u (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f X)) 0 := by
   induction u using UniversalEnvelopingAlgebra.baseChange_induction generalizing f with
   | one => exact hasDerivAt_weighted_one f X
   | add u v hu hv => simpa only [weighted_add] using (hu f).fun_add (hv f)
@@ -501,15 +499,18 @@ private theorem hasDerivAt_weighted [T2Space G]
         Lie.hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul_zero (b.coord j) (-X) Y
       simpa only [smul_neg, mulInvariantExp_neg, neg_lie, lie_skew, Module.Basis.coord_apply]
         using h
-    refine (HasDerivAt.fun_sum fun j _ ↦ (hc j).fun_smul (hu (lieDeriv I H Γ J N f (b j))))
+    refine (HasDerivAt.fun_sum fun j _ ↦ (hc j).fun_smul
+        (hu (derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f (b j))))
       |>.congr_deriv ?_
     -- The derivative is `R(X) R(Y) f + R([Y, X]) f = R(Y) R(X) f`, expanded in the basis.
     have hsum (Z : GroupLieAlgebra I G) :
-        lieDeriv I H Γ J N f Z = ∑ j, b.repr Z j • lieDeriv I H Γ J N f (b j) := by
+        derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f Z =
+          ∑ j, b.repr Z j •
+            derivedActionₗ (UniformGrowthStage.representation I H Γ J N) f (b j) := by
       simp only [← map_smul, ← map_sum, b.sum_repr]
-    rw [weighted_mul, ← lieDeriv_bracket, hsum Y, hsum ⁅Y, X⁆]
+    rw [weighted_mul, sub_eq_iff_eq_add'.1 (derivedActionₗ_lie _ f Y X).symm, hsum Y, hsum ⁅Y, X⁆]
     simp only [zero_smul, mulInvariantExp_zero, inv_one, map_one, one_apply_eq_self,
-      Module.Basis.coord_apply, Finset.sum_add_distrib, lieDeriv_apply, map_add, map_sum,
+      Module.Basis.coord_apply, Finset.sum_add_distrib, derivedActionₗ_apply, map_add, map_sum,
       ← Complex.coe_smul, map_smul]
 
 variable (I H Γ J N) in
@@ -624,7 +625,7 @@ theorem tendsto_slope_contRepresentation [T2Space G] (f : UniformGrowthStage I H
   have h := tendsto_iff_norm_sub_tendsto_zero.1 (hasDerivAt_weighted u f X).tendsto_slope_zero
   refine h.congr fun t ↦ ?_
   simp only [zero_add, contRepresentation_mulInvariantExp_zero_smul, seminormFamily_apply,
-    ← norm_weighted, map_sub, LinearMap.map_smul_of_tower, lieDeriv_apply]
+    ← norm_weighted, map_sub, LinearMap.map_smul_of_tower, derivedActionₗ_apply]
 
 /-- **Orbit maps are smooth**: for every `f` in the stage and every continuous real linear map `T`
 from the stage to a normed space, `g ↦ T (R(g) f)` is smooth on `G`. Here `T` may for instance be
@@ -634,10 +635,11 @@ theorem contMDiff_comp_contRepresentation {F : Type*} [NormedAddCommGroup F]
     (f : UniformGrowthStage I H Γ J N) :
     ContMDiff I 𝓘(ℝ, F) ∞ fun g ↦ T (contRepresentation I H Γ J N g f) := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  refine ContRepresentation.contMDiff_comp_orbit (D := lieDeriv I H Γ J N)
+  refine ContRepresentation.contMDiff_comp_orbit
+    (D := derivedActionₗ (UniformGrowthStage.representation I H Γ J N))
     (ContRepresentation.continuous_apply_of_continuous_apply_prod continuous_contRepresentation)
     (fun f X ↦ ?_) T f
-  rw [lieDeriv_apply]
+  rw [derivedActionₗ_apply]
   exact tendsto_slope_contRepresentation f X
 
 end Orbit

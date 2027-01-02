@@ -27,6 +27,10 @@ loop that arises when `u` and `v` are adjacent is discarded and parallel edges a
 * `SimpleGraph.contract_adj`: adjacency in the contraction.
 * `SimpleGraph.contract_adj_left`: adjacency at the merged vertex.
 * `SimpleGraph.contract_adj_of_ne`: adjacencies between vertices other than `u` are those of `G`.
+* `SimpleGraph.collapse_eq_iff`, `SimpleGraph.collapse_eq_collapse_iff`: the fibres of the
+  collapsing map are `{u, v}` and singletons.
+* `SimpleGraph.Adj.contract_collapse`: the collapsing map sends every edge of `G`, other than an
+  edge joining `u` and `v`, to an edge of the contraction.
 * `SimpleGraph.natCard_connectedComponent_contract`: contracting two distinct vertices joined by
   a walk keeps the number of connected components.
 
@@ -100,6 +104,22 @@ noncomputable def collapse (huv : u ≠ v) (x : V) : {w // w ≠ v} :=
 @[simp] theorem collapse_of_ne (huv : u ≠ v) {x : V} (hx : x ≠ v) : collapse huv x = ⟨x, hx⟩ :=
   dite_eq_right hx
 
+/-- A vertex `y` is sent to `x` exactly when it is `x`, or `x` is the merged vertex `u` and `y` is
+the removed vertex `v`. -/
+theorem collapse_eq_iff (huv : u ≠ v) {y : V} {x : {x // x ≠ v}} :
+    collapse huv y = x ↔ y = x ∨ (x : V) = u ∧ y = v := by
+  rcases eq_or_ne y v with rfl | hy
+  · simp [Subtype.ext_iff, x.property.symm, eq_comm]
+  · simp [Subtype.ext_iff, hy]
+
+/-- Two vertices are sent to the same vertex exactly when they are equal or are `u` and `v`. -/
+theorem collapse_eq_collapse_iff (huv : u ≠ v) {x y : V} :
+    collapse huv x = collapse huv y ↔ x = y ∨ s(x, y) = s(u, v) := by
+  rcases eq_or_ne y v with rfl | hy
+  · simp [collapse_eq_iff, huv.symm, or_comm]
+  · rw [collapse_of_ne huv hy, collapse_eq_iff, Sym2.eq_iff]
+    simp [hy, and_comm]
+
 variable (G) in
 /-- The canonical homomorphism from `G - uv` to `G / uv`, sending `v` to `u`. -/
 noncomputable def contractHom (huv : u ≠ v) : G.deleteEdges {s(u, v)} →g G.contract u v where
@@ -124,6 +144,12 @@ noncomputable def contractHom (huv : u ≠ v) : G.deleteEdges {s(u, v)} →g G.c
 @[simp] theorem contractHom_apply (huv : u ≠ v) (x : V) :
     G.contractHom huv x = collapse huv x := (rfl)
 
+/-- The collapsing map sends the ends of an edge of `G`, other than an edge joining `u` and `v`,
+to adjacent vertices of the contraction. -/
+theorem Adj.contract_collapse (huv : u ≠ v) {x y : V} (h : G.Adj x y) (hne : s(x, y) ≠ s(u, v)) :
+    (G.contract u v).Adj (collapse huv x) (collapse huv y) := by
+  simpa only [contractHom_apply] using (G.contractHom huv).map_adj ((deleteEdges_adj ..).2 ⟨h, hne⟩)
+
 /-- Contracting two distinct vertices `u`, `v` that are joined by a walk keeps the number of
 connected components. -/
 theorem natCard_connectedComponent_contract (huv : u ≠ v) (h : G.Reachable u v) :
@@ -137,7 +163,7 @@ theorem natCard_connectedComponent_contract (huv : u ≠ v) (h : G.Reachable u v
     · -- both ends of the contracted edge go to the merged vertex
       rcases Sym2.eq_iff.1 he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
         simp only [collapse_self, collapse_of_ne huv huv, Reachable.refl]
-    · exact ((G.contractHom huv).map_adj ((deleteEdges_adj ..).2 ⟨hab, he⟩)).reachable
+    · exact (hab.contract_collapse huv he).reachable
   have hbwd {x y : {x // x ≠ v}} (hxy : (G.contract u v).Reachable x y) :
       G.Reachable x y := by
     rw [reachable_iff_reflTransGen] at hxy ⊢

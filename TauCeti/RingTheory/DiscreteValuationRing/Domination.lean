@@ -46,6 +46,8 @@ case applies to `Q`.
 
 * `TauCeti.exists_isCenteredAt_isDiscreteValuationRing`: every nonzero prime of `R` is the
   centre of a discrete valuation ring of `L`.
+* `TauCeti.exists_isCenteredAt_isDiscreteValuationRing_of_ker_lt`: the same for a Noetherian ring
+  `R` with a map to `L`, not assumed injective, and a prime strictly containing the kernel.
 * `TauCeti.exists_isCenteredAt_isNoetherianRing`: every prime of `R` is the centre of a
   Noetherian valuation subring of `L`.
 
@@ -159,6 +161,28 @@ theorem exists_isCenteredAt_isDiscreteValuationRing {P : Ideal R} [P.IsPrime] (h
   obtain ⟨V, hV, hV'⟩ := exists_isCenteredAt_of_height_le_one (L := L) hQ0
     (height_le_one_of_isPrincipal_of_mem_minimalPrimes _ _ hQ)
   exact ⟨V, hQP ▸ hV.under, hV'⟩
+
+omit [FaithfulSMul R L] in
+/-- **Existence of a discrete valuation with a given centre, for a ring mapping to a field.** Let
+`R` be a Noetherian ring and `L` a field finitely generated as a field over the image of `R`. Every
+prime `P` of `R` strictly containing the kernel of `R → L` is the centre on `R` of a discrete
+valuation ring of `L`. This is `TauCeti.exists_isCenteredAt_isDiscreteValuationRing` for the image
+of `R` in `L`. -/
+theorem exists_isCenteredAt_isDiscreteValuationRing_of_ker_lt {P : Ideal R} [P.IsPrime]
+    (hP : RingHom.ker (algebraMap R L) < P) :
+    ∃ V : ValuationSubring L, V.IsCenteredAt P ∧ IsDiscreteValuationRing V := by
+  let I := RingHom.ker (algebraMap R L)
+  let : Algebra (R ⧸ I) L := (RingHom.kerLift (algebraMap R L)).toAlgebra
+  have : IsScalarTower R (R ⧸ I) L := .of_algebraMap_eq fun _ ↦ rfl
+  have : FaithfulSMul (R ⧸ I) L := (faithfulSMul_iff_algebraMap_injective _ _).mpr
+    (RingHom.kerLift_injective _)
+  have : Algebra.EssFiniteType (R ⧸ I) L := .of_comp R _ _
+  have := Ideal.isPrime_map_quotientMk_of_isPrime hP.le
+  have hunder : (P.map (Ideal.Quotient.mk I)).under R = P := Ideal.comap_map_mk hP.le
+  obtain ⟨V, hV, hV'⟩ := exists_isCenteredAt_isDiscreteValuationRing L
+    (P := P.map (Ideal.Quotient.mk I)) fun h ↦
+      hP.not_ge ((map_eq_bot_iff_le_ker _).mp h |>.trans Ideal.mk_ker.le)
+  exact ⟨V, hunder ▸ hV.under, hV'⟩
 
 variable (L) in
 /-- **Existence of a Noetherian valuation with a given centre.** Let `R` be a Noetherian subring of

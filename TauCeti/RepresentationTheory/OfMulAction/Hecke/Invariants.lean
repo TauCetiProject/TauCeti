@@ -43,8 +43,8 @@ tensor-hom adjunction for the `(G, H(G, U; A))`-bimodule `A[G ⧸ U]`: through
   scalars to `A`, it is the functor of `U`-invariants.
 * `TauCeti.HeckeAlgebraLevel.tensorRep A U M`: the representation of `G` on
   `M ⊗_{H(G, U; A)} A[G ⧸ U]`, functorial in `M` (`TauCeti.HeckeAlgebraLevel.tensorRepMap`).
-* `TauCeti.HeckeAlgebraLevel.tensorRepHomEquiv`: its universal property, `G`-maps
-  `M ⊗_{H(G, U; A)} A[G ⧸ U] → V` are `H(G, U; A)`-linear maps `M → V^U`.
+* `TauCeti.HeckeAlgebraLevel.tensorRepHomEquiv`: the `A`-linear equivalence between `G`-maps
+  `M ⊗_{H(G, U; A)} A[G ⧸ U] → V` and `H(G, U; A)`-linear maps `M → V^U`.
 * `TauCeti.HeckeAlgebraLevel.tensorRepUnit A U M`: the `H(G, U; A)`-linear map
   `M → (M ⊗_{H(G, U; A)} A[G ⧸ U])^U`, `m ↦ m ⊗ [U]`; the vectors `m ⊗ [U]` generate
   `M ⊗_{H(G, U; A)} A[G ⧸ U]` (`TauCeti.HeckeAlgebraLevel.eq_top_of_forall_tmul_single_one_mem`),
@@ -270,9 +270,9 @@ private theorem tensorRepLift_tmul
   simp [tensorRepLift]
 
 /-- **The universal property of `M ⊗_{H(G, U; A)} A[G ⧸ U]`.** Intertwining maps
-`f : M ⊗_{H(G, U; A)} A[G ⧸ U] → V` correspond to `H(G, U; A)`-linear maps `M → V^U`, `f` going to
-`m ↦ f(m ⊗ [U])`, where `[U]` is the basis vector of the coset `U`. -/
-def tensorRepHomEquiv : (tensorRep A U M).IntertwiningMap ρ ≃
+`f : M ⊗_{H(G, U; A)} A[G ⧸ U] → V` correspond `A`-linearly to `H(G, U; A)`-linear maps `M → V^U`
+via `f ↦ (m ↦ f(m ⊗ [U]))`, where `[U]` is the basis vector of the coset `U`. -/
+def tensorRepHomEquiv : (tensorRep A U M).IntertwiningMap ρ ≃ₗ[A]
     (M →ₗ[(HeckeAlgebraLevel G U A)ᵐᵒᵖ] invariants (ρ.comp U.subtype)) where
   toFun f :=
     { toFun m := ρ.ofMulActionQuotientMapEquiv U (f.comp (tmulIntertwiningMap U m))
@@ -285,6 +285,8 @@ def tensorRepHomEquiv : (tensorRep A U M).IntertwiningMap ρ ≃
         simp [smul_def, ofMulActionQuotientMapEquiv_symm_rightAction_apply,
           PermutationHecke.smul_def, BalancedTensorProduct.balance] }
   invFun := tensorRepLift ρ
+  map_add' _ _ := LinearMap.ext fun _ ↦ Subtype.ext <| by simp
+  map_smul' _ _ := LinearMap.ext fun _ ↦ Subtype.ext <| by simp
   left_inv f := IntertwiningMap.ext <| BalancedTensorProduct.hom_ext fun m x ↦ by
     simp [tensorRepLift_tmul, IntertwiningMap.comp_apply]
   right_inv ψ := LinearMap.ext fun m ↦ Subtype.ext <| by
@@ -377,7 +379,7 @@ sending a `G`-map `f` to `m ↦ f(m ⊗ [U])`. -/
 def tensorAdjunction :
     tensorFunctor A U ⊣ (invariantsFunctor A U : Rep.{max u v w} A G ⥤ _) :=
   Adjunction.mkOfHomEquiv
-    { homEquiv M V := Rep.homEquiv.trans ((tensorRepHomEquiv V.ρ).trans
+    { homEquiv M V := Rep.homEquiv.trans ((tensorRepHomEquiv V.ρ).toEquiv.trans
         (ModuleCat.homEquiv (M := M) (N := (invariantsFunctor A U).obj V)).symm)
       homEquiv_naturality_left_symm f g := Rep.hom_ext (tensorRepHomEquiv_symm_comp _ g.hom f.hom)
       homEquiv_naturality_right f g := ModuleCat.hom_ext (tensorRepHomEquiv_comp _ g.hom f.hom) }
