@@ -23,7 +23,7 @@ idempotent `∑ i with c i = μ, P i` (`CompleteOrthogonalIdempotents.eigenspace
 family need not be self-adjoint in any sense, and the same scalar may occur several times. This is
 how the multiplicities of the eigenvalues of `f` are read off from the ranks of the `P i`. If
 several such combinations `f j = ∑ i, c i j • P i` separate the members of the family, then the
-range of each `P i` is a common eigenspace of the `f j`
+range of each `P i` is a common eigenspace of the `f j`, for a torsion-free module over a domain
 (`CompleteOrthogonalIdempotents.range_eq_iInf_eigenspace_sum_smul`). On a finite free module over
 a commutative ring whose summands `range (P i)` are free, the ranges of the `P i` decompose the
 module, so the characteristic polynomial of `f` is `∏ i, (X - c i) ^ rank (P i)`
@@ -111,15 +111,22 @@ theorem hasEigenvalue_sum_smul_iff_of_ne_zero (hP : CompleteOrthogonalIdempotent
     Module.End.HasEigenvalue (∑ i, c i • P i) μ ↔ μ ∈ Set.range c := by
   simp [hP.hasEigenvalue_sum_smul_iff, hP₀]
 
+end Field
+
+section CommRing
+
+variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Fintype ι]
+  {P : ι → Module.End R V}
+
 /-- **Joint eigenspaces of an idempotent decomposition.** Let `P` be a complete orthogonal family
-of idempotent endomorphisms and `f j = ∑ l, c l j • P l`. If the coefficient rows `c i` are pairwise
-distinct, then the range of `P i` is the space of the common eigenvectors of the `f j` for the
-eigenvalues `c i j`. -/
-theorem range_eq_iInf_eigenspace_sum_smul {κ : Type*} (hP : CompleteOrthogonalIdempotents P)
-    {c : ι → κ → K} (hc : Function.Injective c) (i : ι) :
+of idempotent endomorphisms of a torsion-free module over a domain, and `f j = ∑ l, c l j • P l`. If
+the coefficient rows `c i` are pairwise distinct, then the range of `P i` is the space of the common
+eigenvectors of the `f j` for the eigenvalues `c i j`. -/
+theorem range_eq_iInf_eigenspace_sum_smul [IsDomain R] [Module.IsTorsionFree R V] {κ : Type*}
+    (hP : CompleteOrthogonalIdempotents P) {c : ι → κ → R} (hc : Function.Injective c) (i : ι) :
     LinearMap.range (P i) = ⨅ j, Module.End.eigenspace (∑ l, c l j • P l) (c i j) := by
   classical
-  -- The ranges of the `P l` span the space and consist of common eigenvectors.
+  -- The ranges of the `P l` span the module and consist of common eigenvectors.
   refine (TauCeti.iInf_eigenspace_eq_of_iSup_eq_top (fun j ↦ ∑ l, c l j • P l)
     (W := fun l ↦ LinearMap.range (P l)) (fun l ↦ ?_) ?_ hc i).symm
   · rintro _ ⟨w, rfl⟩
@@ -128,14 +135,7 @@ theorem range_eq_iInf_eigenspace_sum_smul {κ : Type*} (hP : CompleteOrthogonalI
       simp [Finset.sum_mul, hP.mul_eq]
     rw [Module.End.mem_eigenspace_iff, ← mul_apply_eq_comp, hmul, LinearMap.smul_apply]
   · simpa only [Module.End.smul_top_eq_range] using
-      TauCeti.iSup_smul_top_eq_top_of_sum_eq_one (S := K) (M := V) hP.complete
-
-end Field
-
-section CommRing
-
-variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Fintype ι]
-  {P : ι → Module.End R V}
+      TauCeti.iSup_smul_top_eq_top_of_sum_eq_one (S := R) (M := V) hP.complete
 
 open Polynomial in
 /-- **The characteristic polynomial of an idempotent decomposition.** For a complete orthogonal

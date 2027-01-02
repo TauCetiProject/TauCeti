@@ -46,7 +46,7 @@ The intersection matrix `L_i`, with entries `p^k_(i,j)`, is defined in
   `∏_i (X - P_ij)`.
 * `TauCeti.mul_adjMat_eq_eigenmatrix_smul`: `E_i A_j = P_ij E_i`, without assuming the scheme
   axioms that make the algebra commutative.
-* `TauCeti.eigenmatrix_injective`: distinct primitive idempotents have distinct rows in `P`.
+* `TauCeti.eigenmatrix_row_injective`: distinct primitive idempotents have distinct rows in `P`.
 * `TauCeti.IsPrimitiveIdempotents.range_mulVecLin_eq_iInf_eigenspace`: the column space of `E_i`
   is the common eigenspace of the `A_j` for the eigenvalues `P_ij`.
 * `TauCeti.charpoly_adjMat`, `TauCeti.spectrum_adjMat`: the characteristic polynomial of `A_j` is
@@ -421,8 +421,8 @@ theorem charpoly_intersectionMatrix {rel : X → X → Fin (d + 1)} (h : IsAssoc
 /-- Distinct primitive idempotents have distinct rows in the first eigenmatrix: for `i ≠ l` some
 `A_j` has different eigenvalues `P_ij ≠ P_lj` on the column spaces of `E_i` and `E_l`. The rows of
 `P` are linearly independent, as `P` is invertible with inverse `|X|⁻¹ Q`. -/
-theorem eigenmatrix_injective {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
-    (hE : IsPrimitiveIdempotents rel E) : Function.Injective (eigenmatrix rel E) :=
+theorem eigenmatrix_row_injective {rel : X → X → Fin (d + 1)} {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) : Function.Injective (eigenmatrix rel E).row :=
   (Matrix.linearIndependent_rows_of_isUnit
     (IsUnit.of_mul_eq_one _ (eigenmatrix_mul_inv_card_smul_dualEigenmatrix hE))).injective
 
@@ -437,8 +437,8 @@ theorem IsPrimitiveIdempotents.range_mulVecLin_eq_iInf_eigenspace {rel : X → X
       (adjMat rel j).mulVecLin = ∑ l, eigenmatrix rel E l j • (E l).mulVecLin := by
     rw [adjMat_eq_sum_eigenmatrix_smul hE j]
     simp only [map_sum, map_smul]
-  simp only [hA]
-  exact hE.complete.mulVecLin.range_eq_iInf_eigenspace_sum_smul (eigenmatrix_injective hE) i
+  simpa only [hA, Matrix.row_apply] using
+    hE.complete.mulVecLin.range_eq_iInf_eigenspace_sum_smul (eigenmatrix_row_injective hE) i
 
 /-- **The eigenvalues of an adjacency matrix and their multiplicities.** The characteristic
 polynomial of `A_j` is `∏_i (X - P_ij) ^ m_i`, where `m_i` is the rank of `E_i`, which is also its
