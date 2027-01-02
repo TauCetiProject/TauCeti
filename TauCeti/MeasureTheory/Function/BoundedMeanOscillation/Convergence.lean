@@ -68,13 +68,8 @@ theorem bmoSeminorm_le_liminf {l : Filter ι} {f : ι → X → F} {g : X → F}
   rw [← ENNReal.liminf_add_of_right_tendsto_zero hlim]
   refine le_liminf_of_le (by isBoundedDefault) ?_
   filter_upwards [hf c r] with i hfi
-  have hadd := setLAverage_enorm_add_sub_le hfi ((hg c r).sub hfi)
-  simp only [Pi.sub_apply, add_sub_cancel] at hadd
-  refine hadd.trans
-    (add_le_add (setLAverage_enorm_sub_setAverage_le_bmoSeminorm (f i) μ c r) ?_)
-  simp only [setLAverage_eq, ← mul_div_assoc]
-  gcongr
-  exact setLIntegral_enorm_sub_setAverage_le_two_mul_setLIntegral μ (fun y => g y - f i y) _
+  exact (setLAverage_enorm_sub_setAverage_le_add_two_mul hfi (hg c r)).trans
+    (add_le_add (setLAverage_enorm_sub_setAverage_le_bmoSeminorm (f i) μ c r) le_rfl)
 
 /-- On a ball `t` of finite measure containing a ball `s` of positive measure, the `L¹` norm of
 `f - f_s` is bounded by the BMO seminorm of `f`. -/
