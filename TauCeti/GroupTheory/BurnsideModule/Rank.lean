@@ -77,7 +77,7 @@ section Subsingleton
 
 variable [Subsingleton G]
 
-/-- For trivial `G` there is only one transitive biset, the group `H` itself. -/
+/-- For trivial `G` every transitive right-free biset is isomorphic to the group `H` itself. -/
 instance OrbitIndex.subsingleton : Subsingleton (OrbitIndex G H) where
   allEq c d := by
     induction c using OrbitIndex.ind with | h K φ => ?_

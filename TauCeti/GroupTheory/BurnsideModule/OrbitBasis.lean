@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.OrbitType
 public import TauCeti.GroupTheory.BurnsideModule.Basic
+import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
 
 /-!
@@ -24,10 +27,12 @@ from its class.
 
 * `TauCeti.BurnsideModule.OrbitIndex G H`: the index set, conjugacy classes of homomorphisms
   `φ : K →* H` with `K` of finite index in `G`. Equality of two indices is described by
-  `TauCeti.BurnsideModule.OrbitIndex.mk_eq_mk_iff`.
+  `TauCeti.BurnsideModule.OrbitIndex.mk_eq_mk_iff`, and functions on the index set are defined by
+  `TauCeti.BurnsideModule.OrbitIndex.lift`. The index set is finite when `G` and `H` are finite.
 * `TauCeti.BurnsideModule.orbitBasis`: the basis of `A(G, H)` over `ℤ`. Its elements are computed by
   `TauCeti.BurnsideModule.orbitBasis_mk`, and the coordinates of a biset, which count its orbits of
-  each type, by `TauCeti.BurnsideModule.orbitBasis_repr_mk`.
+  each type, by `TauCeti.BurnsideModule.orbitBasis_repr_mk`. So `A(G, H)` is a free `ℤ`-module, of
+  finite rank when the index set is finite.
 * `TauCeti.BurnsideModule.mk_eq_mk_iff`: two bisets have the same class exactly when they are
   isomorphic.
 
@@ -84,10 +89,48 @@ theorem mk_eq_mk_iff {φ : K →* H} {ψ : L →* H} [K.FiniteIndex] [L.FiniteIn
       ∀ x : L, φ ⟨g * x.val * g⁻¹, (hg _).mpr x.property⟩ = h * ψ x * h⁻¹ :=
   mk_eq_mk_iff_exists_equiv.trans (φ.exists_equiv_quotient_partialGraph_iff ψ)
 
+section lift
+
+variable {α : Type*} (f : ∀ K : Subgroup G, (K →* H) → [K.FiniteIndex] → α)
+  (hf : ∀ (K L : Subgroup G) (φ : K →* H) (ψ : L →* H) [K.FiniteIndex] [L.FiniteIndex]
+    (g : G) (h : H) (hg : ∀ x : G, g * x * g⁻¹ ∈ K ↔ x ∈ L),
+    (∀ x : L, φ ⟨g * x.val * g⁻¹, (hg _).mpr x.property⟩ = h * ψ x * h⁻¹) → f K φ = f L ψ)
+
+include hf in
+private theorem exists_forall_mk_eq (c : OrbitIndex G H) :
+    ∃ a : α, ∀ (K : Subgroup G) (φ : K →* H) [K.FiniteIndex], mk φ = c → f K φ = a := by
+  induction c using ind with
+  | h L ψ =>
+    refine ⟨f L ψ, fun K φ _ h ↦ ?_⟩
+    obtain ⟨g, k, hg, hφ⟩ := mk_eq_mk_iff.mp h
+    exact hf K L φ ψ g k hg hφ
+
+/-- A function of homomorphisms to `H` from subgroups of finite index in `G` that is invariant
+under conjugation in `G` and `H` descends to the index set. -/
+noncomputable def lift (c : OrbitIndex G H) : α :=
+  (exists_forall_mk_eq f hf c).choose
+
+@[simp]
+theorem lift_mk (φ : K →* H) [K.FiniteIndex] : lift f hf (mk φ) = f K φ :=
+  ((exists_forall_mk_eq f hf (mk φ)).choose_spec K φ rfl).symm
+
+/-- A function on the index set is the one induced by `f` exactly when it sends the index of every
+homomorphism `φ : K →* H` to `f K φ`. -/
+theorem eq_lift_iff {g : OrbitIndex G H → α} :
+    g = lift f hf ↔ ∀ (K : Subgroup G) (φ : K →* H) [K.FiniteIndex], g (mk φ) = f K φ := by
+  refine ⟨fun h K φ _ ↦ by rw [h, lift_mk], fun h ↦ funext fun c ↦ ?_⟩
+  induction c using ind with
+  | h K φ => rw [h, lift_mk]
+
+end lift
+
+instance [Finite G] [Finite H] : Finite (OrbitIndex G H) :=
+  inferInstanceAs (Finite (Subtype _))
+
 section ofOrbit
 
-variable {X Y : Type*} [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X]
-  [MulAction (G × H) Y] [IsFiniteRightFreeBiset G H Y]
+variable {X Y : Type*} [MulAction (G × H) X] [IsRightFreeBisetWithFiniteRightOrbits G H X]
+  [MulAction (G × H) Y] [IsRightFreeBisetWithFiniteRightOrbits G H Y]
 
 /-- The index of an orbit of a biset. It records the conjugacy class of the stabilizers of the
 points of the orbit. -/
@@ -95,8 +138,8 @@ noncomputable def ofOrbit (ω : orbitRel.Quotient (G × H) X) : OrbitIndex G H :
   ⟨ω.orbitType, by
     induction ω using Quotient.inductionOn with
     | h x =>
-      obtain ⟨K, φ, hK, hφ⟩ := IsFiniteRightFreeBiset.exists_stabilizer_eq_partialGraph (G := G)
-        (H := H) x
+      obtain ⟨K, φ, hK, hφ⟩ :=
+        IsRightFreeBisetWithFiniteRightOrbits.exists_stabilizer_eq_partialGraph (G := G) (H := H) x
       exact ⟨K, φ, hK, by rw [orbitRel.Quotient.orbitType_mk, hφ]⟩⟩
 
 /-- Two orbits have the same index exactly when they have the same orbit type. -/
@@ -112,49 +155,50 @@ theorem ofOrbit_mk_eq {φ : K →* H} [K.FiniteIndex] {x : X}
 
 /-- Injective equivariant maps preserve the index of an orbit. -/
 @[simp]
-theorem ofOrbit_orbitRelQuotientMap (f : X →[G × H] Y) (hf : Function.Injective f)
-    (ω : orbitRel.Quotient (G × H) X) : ofOrbit (f.orbitRelQuotientMap ω) = ofOrbit ω :=
-  ofOrbit_eq_ofOrbit_iff.mpr (orbitRel.Quotient.orbitType_orbitRelQuotientMap f hf ω)
+theorem _root_.MulActionHom.orbitIndex_ofOrbit_orbitRelQuotientMap (f : X →[G × H] Y)
+    (hf : Function.Injective f) (ω : orbitRel.Quotient (G × H) X) :
+    ofOrbit (f.orbitRelQuotientMap ω) = ofOrbit ω :=
+  ofOrbit_eq_ofOrbit_iff.mpr (f.orbitType_orbitRelQuotientMap hf ω)
 
 end ofOrbit
 
 end OrbitIndex
 
-attribute [local instance] IsFiniteRightFreeBiset.finite_orbitRelQuotient
+attribute [local instance] BisetRightOrbits.finite_orbitRelQuotient
 
 variable {G H}
 
 /-- The class of the transitive biset with a given index. -/
-private noncomputable def orbitClass (c : OrbitIndex G H) : BurnsideModule G H :=
-  have := c.property.choose_spec.choose_spec.1
-  BurnsideModule.mk G H ((G × H) ⧸ c.property.choose_spec.choose.partialGraph)
+private noncomputable def orbitClass : OrbitIndex G H → BurnsideModule G H :=
+  OrbitIndex.lift (fun _ φ ↦ BurnsideModule.mk G H ((G × H) ⧸ φ.partialGraph))
+    fun _ _ φ ψ _ _ g h hg hφ ↦
+      let ⟨e, he⟩ := (φ.exists_equiv_quotient_partialGraph_iff ψ).mpr ⟨g, h, hg, hφ⟩
+      mk_congr e he
 
 private theorem orbitClass_mk {K : Subgroup G} (φ : K →* H) [K.FiniteIndex] :
     orbitClass (OrbitIndex.mk φ) = BurnsideModule.mk G H ((G × H) ⧸ φ.partialGraph) := by
-  have h := (OrbitIndex.mk φ).property.choose_spec.choose_spec
-  have := h.1
-  obtain ⟨e, he⟩ := OrbitIndex.mk_eq_mk_iff_exists_equiv.mp (Subtype.ext h.2 :
-    OrbitIndex.mk (OrbitIndex.mk φ).property.choose_spec.choose = OrbitIndex.mk φ)
-  exact mk_congr e he
+  rw [orbitClass, OrbitIndex.lift_mk]
 
 private theorem mk_quotient_eq_orbitClass {K : Subgroup G} (φ : K →* H) [K.FiniteIndex]
-    {S : Subgroup (G × H)} (hS : S = φ.partialGraph) [IsFiniteRightFreeBiset G H ((G × H) ⧸ S)] :
+    {S : Subgroup (G × H)} (hS : S = φ.partialGraph)
+    [IsRightFreeBisetWithFiniteRightOrbits G H ((G × H) ⧸ S)] :
     BurnsideModule.mk G H ((G × H) ⧸ S) = orbitClass (OrbitIndex.mk φ) := by
   subst hS
   exact (orbitClass_mk φ).symm
 
 /-- A biset is the disjoint union of its orbits. -/
 private theorem mk_eq_sum_orbitClass (X : Type*) [MulAction (G × H) X]
-    [IsFiniteRightFreeBiset G H X] [Fintype (orbitRel.Quotient (G × H) X)] :
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] [Fintype (orbitRel.Quotient (G × H) X)] :
     BurnsideModule.mk G H X =
       ∑ ω : orbitRel.Quotient (G × H) X, orbitClass (OrbitIndex.ofOrbit ω) := by
   have hx : Function.Bijective fun ω : orbitRel.Quotient (G × H) X ↦
       (Quotient.mk'' ω.out : orbitRel.Quotient (G × H) X) :=
     Function.bijective_iff_has_inverse.mpr ⟨id, Quotient.out_eq', Quotient.out_eq'⟩
   choose K φ hK hφ using fun ω : orbitRel.Quotient (G × H) X ↦
-    IsFiniteRightFreeBiset.exists_stabilizer_eq_partialGraph (G := G) (H := H) ω.out
+    IsRightFreeBisetWithFiniteRightOrbits.exists_stabilizer_eq_partialGraph (G := G) (H := H) ω.out
   have hS (ω : orbitRel.Quotient (G × H) X) :
-      IsFiniteRightFreeBiset G H ((G × H) ⧸ stabilizer (G × H) ω.out) := hφ ω ▸ inferInstance
+      IsRightFreeBisetWithFiniteRightOrbits G H ((G × H) ⧸ stabilizer (G × H) ω.out) :=
+    hφ ω ▸ inferInstance
   rw [← mk_congr (MulAction.sigmaQuotientStabilizerEquiv (G × H) hx)
     (MulAction.sigmaQuotientStabilizerEquiv_smul (G × H) hx), mk_sigma]
   refine Finset.sum_congr rfl fun ω _ ↦ ?_
@@ -162,30 +206,29 @@ private theorem mk_eq_sum_orbitClass (X : Type*) [MulAction (G × H) X]
 
 /-- The formal sum of the indices of the orbits of a biset. -/
 private noncomputable def orbitSum (X : Type*) [MulAction (G × H) X]
-    [IsFiniteRightFreeBiset G H X] : OrbitIndex G H →₀ ℤ :=
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] : OrbitIndex G H →₀ ℤ :=
   letI := Fintype.ofFinite (orbitRel.Quotient (G × H) X)
   ∑ ω : orbitRel.Quotient (G × H) X, Finsupp.single (OrbitIndex.ofOrbit ω) 1
 
-private theorem orbitSum_eq (X : Type*) [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X]
-    [Fintype (orbitRel.Quotient (G × H) X)] : orbitSum X =
-      ∑ ω : orbitRel.Quotient (G × H) X, Finsupp.single (OrbitIndex.ofOrbit ω) 1 := by
+private theorem orbitSum_eq (X : Type*) [MulAction (G × H) X]
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] [Fintype (orbitRel.Quotient (G × H) X)] :
+    orbitSum X = ∑ ω : orbitRel.Quotient (G × H) X, Finsupp.single (OrbitIndex.ofOrbit ω) 1 := by
   rw [orbitSum]
   congr!
 
 private theorem orbitSum_congr {X Y : Type*} [MulAction (G × H) X] [MulAction (G × H) Y]
-    [IsFiniteRightFreeBiset G H X] [IsFiniteRightFreeBiset G H Y] (e : X ≃ Y)
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] [IsRightFreeBisetWithFiniteRightOrbits G H Y]
+    (e : X ≃ Y)
     (he : ∀ (a : G × H) x, e (a • x) = a • e x) : orbitSum (G := G) (H := H) X = orbitSum Y := by
   let := Fintype.ofFinite (orbitRel.Quotient (G × H) X)
   let := Fintype.ofFinite (orbitRel.Quotient (G × H) Y)
-  let f : X →[G × H] Y := ⟨e, he⟩
+  obtain ⟨σ, hσ⟩ := orbitRel.Quotient.exists_equiv_iff_exists_orbitType_eq.mp ⟨e, he⟩
   rw [orbitSum_eq, orbitSum_eq]
-  exact Fintype.sum_bijective f.orbitRelQuotientMap
-    ⟨f.orbitRelQuotientMap_injective e.injective Function.surjective_id,
-      f.orbitRelQuotientMap_surjective e.surjective⟩ _ _
-    fun ω ↦ by rw [OrbitIndex.ofOrbit_orbitRelQuotientMap f e.injective]
+  exact Fintype.sum_equiv σ _ _
+    fun ω ↦ by rw [OrbitIndex.ofOrbit_eq_ofOrbit_iff.mpr (hσ ω)]
 
 private theorem orbitSum_sum (X Y : Type*) [MulAction (G × H) X] [MulAction (G × H) Y]
-    [IsFiniteRightFreeBiset G H X] [IsFiniteRightFreeBiset G H Y] :
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] [IsRightFreeBisetWithFiniteRightOrbits G H Y] :
     orbitSum (G := G) (H := H) (X ⊕ Y) = orbitSum X + orbitSum Y := by
   let := Fintype.ofFinite (orbitRel.Quotient (G × H) X)
   let := Fintype.ofFinite (orbitRel.Quotient (G × H) Y)
@@ -206,8 +249,8 @@ private theorem orbitSum_sum (X Y : Type*) [MulAction (G × H) X] [MulAction (G 
     | h y =>
       exact (MulAction.orbitRelQuotientSumEquiv_symm_inr_mk y).trans
         (j.orbitRelQuotientMap_mk y).symm
-  simp only [hi, hj, OrbitIndex.ofOrbit_orbitRelQuotientMap i Sum.inl_injective,
-    OrbitIndex.ofOrbit_orbitRelQuotientMap j Sum.inr_injective]
+  simp only [hi, hj, i.orbitIndex_ofOrbit_orbitRelQuotientMap Sum.inl_injective,
+    j.orbitIndex_ofOrbit_orbitRelQuotientMap Sum.inr_injective]
 
 private theorem orbitSum_quotient {K : Subgroup G} (φ : K →* H) [K.FiniteIndex] :
     orbitSum ((G × H) ⧸ φ.partialGraph) = Finsupp.single (OrbitIndex.mk φ) 1 := by
@@ -235,8 +278,8 @@ private theorem orbitHom_orbitClass (c : OrbitIndex G H) :
     orbitHom G H (orbitClass c) = Finsupp.single c 1 := by
   induction c using OrbitIndex.ind with
   | h K φ =>
-    obtain ⟨Y, _, _, e, he⟩ :=
-      exists_equiv_type (G := G) (H := H) ((G × H) ⧸ φ.partialGraph)
+    obtain ⟨n, _, _, e, he⟩ :=
+      IsRightFreeBisetWithFiniteRightOrbits.exists_equiv_fin_prod G H ((G × H) ⧸ φ.partialGraph)
     rw [orbitClass_mk, mk_congr e he, orbitHom, lift_mk, ← orbitSum_congr e he,
       orbitSum_quotient]
 
@@ -269,25 +312,40 @@ theorem orbitBasis_mk {K : Subgroup G} (φ : K →* H) [K.FiniteIndex] :
     orbitBasis G H (.mk φ) = BurnsideModule.mk G H ((G × H) ⧸ φ.partialGraph) := by
   rw [orbitBasis_eq_orbitClass, orbitClass_mk]
 
+/-- The coordinates of the class of `(G × H) ⧸ φ.partialGraph`. -/
+@[simp]
+theorem orbitBasis_repr_mk_partialGraph {K : Subgroup G} (φ : K →* H) [K.FiniteIndex] :
+    (orbitBasis G H).repr (BurnsideModule.mk G H ((G × H) ⧸ φ.partialGraph)) =
+      Finsupp.single (.mk φ) 1 := by
+  rw [← orbitBasis_mk, Module.Basis.repr_self]
+
+instance : Module.Free ℤ (BurnsideModule G H) :=
+  .of_basis (orbitBasis G H)
+
+instance [Finite (OrbitIndex G H)] : Module.Finite ℤ (BurnsideModule G H) :=
+  .of_basis (orbitBasis G H)
+
 /-- The class of a biset is the sum of the basis elements of its orbits. -/
-theorem mk_eq_sum_orbitBasis (X : Type*) [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X]
-    [Fintype (orbitRel.Quotient (G × H) X)] :
+theorem mk_eq_sum_orbitBasis (X : Type*) [MulAction (G × H) X]
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] [Fintype (orbitRel.Quotient (G × H) X)] :
     BurnsideModule.mk G H X =
       ∑ ω : orbitRel.Quotient (G × H) X, orbitBasis G H (OrbitIndex.ofOrbit ω) := by
   simp only [orbitBasis_eq_orbitClass, mk_eq_sum_orbitClass]
 
 /-- The coordinate of a biset at an index is the number of its orbits with that index. -/
-theorem orbitBasis_repr_mk (X : Type*) [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X]
-    (c : OrbitIndex G H) : (orbitBasis G H).repr (BurnsideModule.mk G H X) c =
+theorem orbitBasis_repr_mk (X : Type*) [MulAction (G × H) X]
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] (c : OrbitIndex G H) :
+    (orbitBasis G H).repr (BurnsideModule.mk G H X) c =
       Nat.card {ω : orbitRel.Quotient (G × H) X // OrbitIndex.ofOrbit ω = c} := by
   classical
   let := Fintype.ofFinite (orbitRel.Quotient (G × H) X)
   rw [mk_eq_sum_orbitBasis, map_sum, sum_apply]
   simp [Finsupp.single_apply, Fintype.card_subtype, eq_comm]
 
-/-- **Cancellation.** Two bisets have the same class exactly when they are isomorphic. -/
-theorem mk_eq_mk_iff {X Y : Type*} [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X]
-    [MulAction (G × H) Y] [IsFiniteRightFreeBiset G H Y] :
+/-- **Cancellation.** Two right-free bisets with finitely many right orbits have the same class
+exactly when they are isomorphic. -/
+theorem mk_eq_mk_iff {X Y : Type*} [MulAction (G × H) X] [MulAction (G × H) Y]
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] [IsRightFreeBisetWithFiniteRightOrbits G H Y] :
     BurnsideModule.mk G H X = BurnsideModule.mk G H Y ↔
       ∃ e : X ≃ Y, ∀ (a : G × H) x, e (a • x) = a • e x := by
   refine ⟨fun h ↦ orbitRel.Quotient.exists_equiv_iff_exists_orbitType_eq.mpr ?_,

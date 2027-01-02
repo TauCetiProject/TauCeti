@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.GroupAction.RightFreeBiset
 public import TauCeti.GroupTheory.MonoidLocalization.GrothendieckGroup
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.Group.Action.TransferInstance
 
 /-!
 # The Burnside module of two groups
@@ -22,7 +21,8 @@ This is how `A(G, H)` describes stable maps between classifying spaces.
 
 As in `TauCeti.GroupTheory.GroupAction.RightFreeBiset`, a biset is a set with an action of
 `G × H`, where `(g, h)` acts as `x ↦ g x h⁻¹`. Only the number of right orbits is required to be
-finite, so that the definition also has content for infinite `H`.
+finite, so that the definition also has content for infinite `H`. The construction does not use
+inverses in `G`, and is stated for a monoid `G`.
 
 ## Main definitions and results
 
@@ -48,19 +48,19 @@ namespace TauCeti
 
 universe u v w w'
 
-variable (G : Type u) (H : Type v) [Group G] [Group H]
+variable (G : Type u) (H : Type v) [Monoid G] [Group H]
 
 namespace BurnsideModule
 
 /-- A biset carried by one of the standard sets `Fin n × H`. Every right-free biset with finitely
 many right orbits is isomorphic to one of these, whatever its universe. -/
 private structure Model where
-  /-- The number of right orbits. -/
+  /-- The parameter `n` of the standard set `Fin n × H`. -/
   rank : ℕ
   /-- The action on the standard set. -/
   [action : MulAction (G × H) (Fin rank × H)]
   /-- The action is right-free with finitely many right orbits. -/
-  [isFinite : IsFiniteRightFreeBiset G H (Fin rank × H)]
+  [isFinite : IsRightFreeBisetWithFiniteRightOrbits G H (Fin rank × H)]
 
 attribute [local instance] Model.action Model.isFinite
 
@@ -75,26 +75,22 @@ private instance Model.setoid : Setoid (Model G H) where
 /-- Isomorphism classes of right-free bisets with finitely many right orbits. -/
 private def IsoClass : Type (max u v) := Quotient (Model.setoid G H)
 
-private theorem exists_model (X : Type w) [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X] :
+private theorem exists_model (X : Type w) [MulAction (G × H) X]
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] :
     ∃ (P : Model G H) (e : X ≃ Fin P.rank × H), ∀ (a : G × H) x, e (a • x) = a • e x := by
-  obtain ⟨e⟩ := IsFiniteRightFreeBiset.nonempty_equiv_prod (G := G) (H := H) (X := X)
-  obtain ⟨n, ⟨f⟩⟩ := Finite.exists_equiv_fin (BisetRightOrbits G H X)
-  let t := e.trans (f.prodCongr (.refl H))
-  let := t.symm.mulAction (G × H)
-  have ht (a : G × H) (x : X) : t (a • x) = a • t x := by simp [Equiv.smul_def]
-  have := IsFiniteRightFreeBiset.of_injective (G := G) (H := H) (X := Fin n × H)
-    (Y := X) ⟨t.symm, fun a x ↦ t.symm_apply_eq.mpr (by simp [ht])⟩ t.symm.injective
-  exact ⟨⟨n⟩, t, ht⟩
+  obtain ⟨n, _, _, e, he⟩ := IsRightFreeBisetWithFiniteRightOrbits.exists_equiv_fin_prod G H X
+  exact ⟨⟨n⟩, e, he⟩
 
 /-- The isomorphism class of a biset in any universe. -/
 private noncomputable def isoClass (X : Type w) [MulAction (G × H) X]
-    [IsFiniteRightFreeBiset G H X] : IsoClass G H :=
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] : IsoClass G H :=
   Quotient.mk _ (exists_model G H X).choose
 
 variable {G H}
 
 private theorem isoClass_congr {X : Type w} {Y : Type w'} [MulAction (G × H) X]
-    [MulAction (G × H) Y] [IsFiniteRightFreeBiset G H X] [IsFiniteRightFreeBiset G H Y]
+    [MulAction (G × H) Y] [IsRightFreeBisetWithFiniteRightOrbits G H X]
+    [IsRightFreeBisetWithFiniteRightOrbits G H Y]
     (e : X ≃ Y) (he : ∀ (a : G × H) x, e (a • x) = a • e x) :
     isoClass G H X = isoClass G H Y := by
   obtain ⟨f, hf⟩ := (exists_model G H X).choose_spec
@@ -110,7 +106,7 @@ private theorem mk_eq_isoClass (P : Model G H) :
 
 /-- Every isomorphism class is represented in the universe of `H`. -/
 private theorem IsoClass.ind {p : IsoClass G H → Prop}
-    (h : ∀ (X : Type v) [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X],
+    (h : ∀ (X : Type v) [MulAction (G × H) X] [IsRightFreeBisetWithFiniteRightOrbits G H X],
       p (isoClass G H X)) (c : IsoClass G H) : p c := by
   induction c using Quotient.inductionOn with
   | h P => exact mk_eq_isoClass P ▸ h _
@@ -122,7 +118,8 @@ private noncomputable instance : Add (IsoClass G H) where
       cases x <;> simp [he, hf]
 
 private theorem isoClass_sum (X : Type w) (Y : Type w') [MulAction (G × H) X]
-    [MulAction (G × H) Y] [IsFiniteRightFreeBiset G H X] [IsFiniteRightFreeBiset G H Y] :
+    [MulAction (G × H) Y] [IsRightFreeBisetWithFiniteRightOrbits G H X]
+    [IsRightFreeBisetWithFiniteRightOrbits G H Y] :
     isoClass G H (X ⊕ Y) = isoClass G H X + isoClass G H Y := by
   obtain ⟨e, he⟩ := (exists_model G H X).choose_spec
   obtain ⟨f, hf⟩ := (exists_model G H Y).choose_spec
@@ -163,7 +160,7 @@ end BurnsideModule
 
 /-- The Burnside module `A(G, H)`: the Grothendieck group, under disjoint union, of the
 isomorphism classes of right-free `(G, H)`-bisets with finitely many right orbits. -/
-def BurnsideModule (G : Type u) (H : Type v) [Group G] [Group H] : Type (max u v) :=
+def BurnsideModule (G : Type u) (H : Type v) [Monoid G] [Group H] : Type (max u v) :=
   Algebra.GrothendieckAddGroup (BurnsideModule.IsoClass G H)
 
 namespace BurnsideModule
@@ -182,14 +179,14 @@ private noncomputable def ofIsoClass : IsoClass G H →+ BurnsideModule G H :=
 
 variable (G H) in
 /-- The class in the Burnside module of a right-free biset with finitely many right orbits. -/
-noncomputable def mk (X : Type w) [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X] :
-    BurnsideModule G H :=
+noncomputable def mk (X : Type w) [MulAction (G × H) X]
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] : BurnsideModule G H :=
   ofIsoClass (isoClass G H X)
 
 section mk
 
 variable {X : Type w} {Y : Type w'} [MulAction (G × H) X] [MulAction (G × H) Y]
-  [IsFiniteRightFreeBiset G H X] [IsFiniteRightFreeBiset G H Y]
+  [IsRightFreeBisetWithFiniteRightOrbits G H X] [IsRightFreeBisetWithFiniteRightOrbits G H Y]
 
 /-- Isomorphic bisets have the same class. -/
 theorem mk_congr (e : X ≃ Y) (he : ∀ (a : G × H) x, e (a • x) = a • e x) :
@@ -202,19 +199,20 @@ variable (X Y) in
 theorem mk_sum : mk G H (X ⊕ Y) = mk G H X + mk G H Y :=
   (congrArg _ (isoClass_sum X Y)).trans (map_add _ _ _)
 
+end mk
+
 /-- The class of the empty biset is zero. -/
 @[simp]
-theorem mk_of_isEmpty [IsEmpty X] : mk G H X = 0 :=
+theorem mk_of_isEmpty {X : Type w} [MulAction (G × H) X] [IsEmpty X] : mk G H X = 0 :=
   (congrArg _ (isoClass_of_isEmpty X)).trans (map_zero _)
-
-end mk
 
 /-- The class of a finite disjoint union is the sum of the classes. -/
 @[simp]
 theorem mk_sigma {ι : Type*} [Fintype ι] (Z : ι → Type w) [∀ i, MulAction (G × H) (Z i)]
-    [∀ i, IsFiniteRightFreeBiset G H (Z i)] : mk G H (Σ i, Z i) = ∑ i, mk G H (Z i) := by
+    [∀ i, IsRightFreeBisetWithFiniteRightOrbits G H (Z i)] :
+    mk G H (Σ i, Z i) = ∑ i, mk G H (Z i) := by
   refine Fintype.induction_empty_option (P := fun ι _ ↦ ∀ (Z : ι → Type w)
-    [∀ i, MulAction (G × H) (Z i)] [∀ i, IsFiniteRightFreeBiset G H (Z i)],
+    [∀ i, MulAction (G × H) (Z i)] [∀ i, IsRightFreeBisetWithFiniteRightOrbits G H (Z i)],
     mk G H (Σ i, Z i) = ∑ i, mk G H (Z i)) ?_ ?_ ?_ ι Z
   · intro α β _ e ih Z _ _
     let := Fintype.ofEquiv β e.symm
@@ -222,24 +220,20 @@ theorem mk_sigma {ι : Type*} [Fintype ι] (Z : ι → Type w) [∀ i, MulAction
     exact (mk_congr (.sigmaCongrLeft e) fun _ _ ↦ rfl).symm
   · simp
   · intro α _ ih Z _ _
-    let e : (Σ i, Z i) ≃ Z none ⊕ Σ i, Z (some i) :=
-      { toFun := fun | ⟨none, z⟩ => .inl z | ⟨some i, z⟩ => .inr ⟨i, z⟩
-        invFun := Sum.elim (Sigma.mk none) fun z ↦ ⟨some z.1, z.2⟩
-        left_inv := by rintro ⟨_ | i, z⟩ <;> rfl
-        right_inv := by rintro (z | z) <;> rfl }
-    rw [mk_congr e (by rintro a ⟨_ | i, z⟩ <;> rfl), mk_sum, ih, Fintype.sum_option]
-
-/-- Every biset is isomorphic to one in the universe of `H`. -/
-theorem exists_equiv_type (X : Type w) [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X] :
-    ∃ (Y : Type v) (_ : MulAction (G × H) Y) (_ : IsFiniteRightFreeBiset G H Y) (e : X ≃ Y),
-      ∀ (a : G × H) x, e (a • x) = a • e x :=
-  let ⟨P, e, he⟩ := exists_model G H X
-  ⟨Fin P.rank × H, P.action, P.isFinite, e, he⟩
+    -- Write `Option α` as `α ⊕ PUnit` and distribute the disjoint union over the sum.
+    let e : (Σ i, Z i) ≃ (Σ i, Z (some i)) ⊕ Σ _ : PUnit, Z none :=
+      (Equiv.sigmaCongrLeft (β := Z) (Equiv.optionEquivSumPUnit.{0} α).symm).symm.trans
+        (Equiv.sumSigmaDistrib _)
+    have he (a : G × H) (z : Σ i, Z i) : e (a • z) = a • e z := by
+      obtain ⟨_ | i, z⟩ := z <;> rfl
+    rw [mk_congr e he, mk_sum, ih, mk_congr (Equiv.uniqueSigma _) fun _ _ ↦ rfl,
+      Fintype.sum_option, add_comm]
 
 /-- Every element of the Burnside module is a difference of classes of bisets. -/
 theorem exists_eq_mk_sub_mk (a : BurnsideModule G H) :
     ∃ (X Y : Type v) (_ : MulAction (G × H) X) (_ : MulAction (G × H) Y)
-      (_ : IsFiniteRightFreeBiset G H X) (_ : IsFiniteRightFreeBiset G H Y),
+      (_ : IsRightFreeBisetWithFiniteRightOrbits G H X)
+      (_ : IsRightFreeBisetWithFiniteRightOrbits G H Y),
       a = mk G H X - mk G H Y := by
   obtain ⟨b, c, h⟩ := Algebra.GrothendieckAddGroup.exists_add_of_eq_of a
   induction b using IsoClass.ind with | h X => ?_
@@ -248,26 +242,27 @@ theorem exists_eq_mk_sub_mk (a : BurnsideModule G H) :
   change a + mk G H Y = mk G H X at h
   exact ⟨X, Y, _, _, _, _, eq_sub_of_add_eq h⟩
 
-section lift
-
-variable {A : Type*} [AddCommGroup A]
-
 /-- Homomorphisms out of the Burnside module agree if they agree on classes of bisets. -/
 @[ext]
-theorem hom_ext {f g : BurnsideModule G H →+ A}
-    (h : ∀ (X : Type v) [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X],
+theorem hom_ext {A : Type*} [AddMonoid A] {f g : BurnsideModule G H →+ A}
+    (h : ∀ (X : Type v) [MulAction (G × H) X] [IsRightFreeBisetWithFiniteRightOrbits G H X],
       f (mk G H X) = g (mk G H X)) : f = g := by
   refine DFunLike.ext _ _ fun a ↦ ?_
   obtain ⟨X, Y, _, _, _, _, rfl⟩ := exists_eq_mk_sub_mk a
-  rw [map_sub, map_sub, h, h]
+  have hY := (AddGroup.isAddUnit (mk G H Y)).map f
+  refine hY.add_right_cancel ?_
+  rw [← map_add, sub_add_cancel, h, h Y, ← map_add, sub_add_cancel]
 
-variable
-    (f : ∀ (X : Type v) [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X], A)
+section lift
+
+variable {A : Type*} [AddCommGroup A]
+    (f : ∀ (X : Type v) [MulAction (G × H) X] [IsRightFreeBisetWithFiniteRightOrbits G H X], A)
     (hcongr : ∀ (X Y : Type v) [MulAction (G × H) X] [MulAction (G × H) Y]
-      [IsFiniteRightFreeBiset G H X] [IsFiniteRightFreeBiset G H Y] (e : X ≃ Y),
+      [IsRightFreeBisetWithFiniteRightOrbits G H X]
+      [IsRightFreeBisetWithFiniteRightOrbits G H Y] (e : X ≃ Y),
       (∀ (a : G × H) x, e (a • x) = a • e x) → f X = f Y)
     (hadd : ∀ (X Y : Type v) [MulAction (G × H) X] [MulAction (G × H) Y]
-      [IsFiniteRightFreeBiset G H X] [IsFiniteRightFreeBiset G H Y],
+      [IsRightFreeBisetWithFiniteRightOrbits G H X] [IsRightFreeBisetWithFiniteRightOrbits G H Y],
       f (X ⊕ Y) = f X + f Y)
 
 /-- The value of an invariant on isomorphism classes, before additivity is used. -/
@@ -277,7 +272,8 @@ private def isoClassValue (c : IsoClass G H) : A :=
 
 omit [AddCommGroup A] in
 private theorem isoClassValue_isoClass (X : Type v) [MulAction (G × H) X]
-    [IsFiniteRightFreeBiset G H X] : isoClassValue f hcongr (isoClass G H X) = f X := by
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] :
+    isoClassValue f hcongr (isoClass G H X) = f X := by
   obtain ⟨e, he⟩ := (exists_model G H X).choose_spec
   exact (hcongr _ _ e he).symm
 
@@ -298,7 +294,7 @@ noncomputable def lift : BurnsideModule G H →+ A :=
 
 /-- The lifted homomorphism has the prescribed values. -/
 @[simp]
-theorem lift_mk (X : Type v) [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X] :
+theorem lift_mk (X : Type v) [MulAction (G × H) X] [IsRightFreeBisetWithFiniteRightOrbits G H X] :
     lift f hcongr hadd (mk G H X) = f X :=
   (Algebra.GrothendieckAddGroup.lift_of _ _).trans (isoClassValue_isoClass f hcongr X)
 
@@ -309,15 +305,17 @@ variable (G H) in
 of sheets of the covering of `BG` given by a biset. -/
 noncomputable def augmentation : BurnsideModule G H →+ ℤ :=
   lift (fun X _ _ ↦ (Nat.card (BisetRightOrbits G H X) : ℤ))
-    (fun _ _ _ _ _ _ e he ↦ congrArg _ (Nat.card_congr (BisetRightOrbits.congr e he)))
+    (fun _ _ _ _ _ _ e he ↦
+      congrArg _ (Nat.card_congr (BisetRightOrbits.congr e fun h ↦ he (1, h))))
     (fun _ _ _ _ _ _ ↦ by rw [Nat.card_congr BisetRightOrbits.sumEquiv, Nat.card_sum, Nat.cast_add])
 
 @[simp]
-theorem augmentation_mk (X : Type w) [MulAction (G × H) X] [IsFiniteRightFreeBiset G H X] :
+theorem augmentation_mk (X : Type w) [MulAction (G × H) X]
+    [IsRightFreeBisetWithFiniteRightOrbits G H X] :
     augmentation G H (mk G H X) = Nat.card (BisetRightOrbits G H X) := by
-  obtain ⟨Y, _, _, e, he⟩ := exists_equiv_type (G := G) (H := H) X
-  rw [mk_congr e he, Nat.card_congr (BisetRightOrbits.congr e he)]
-  exact lift_mk _ _ _ Y
+  obtain ⟨n, _, _, e, he⟩ := IsRightFreeBisetWithFiniteRightOrbits.exists_equiv_fin_prod G H X
+  rw [mk_congr e he, Nat.card_congr (BisetRightOrbits.congr e fun h ↦ he (1, h))]
+  exact lift_mk _ _ _ (Fin n × H)
 
 end BurnsideModule
 

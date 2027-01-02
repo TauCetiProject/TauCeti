@@ -188,7 +188,7 @@ theorem orbitType_mk_eq_orbitType_mk_iff {Y : Type*} [MulAction G Y] {x : X} {y 
 
 /-- An injective equivariant map preserves orbit types. -/
 @[simp]
-theorem orbitType_orbitRelQuotientMap {Y : Type*} [MulAction G Y] (f : X →[G] Y)
+theorem _root_.MulActionHom.orbitType_orbitRelQuotientMap {Y : Type*} [MulAction G Y] (f : X →[G] Y)
     (hf : Function.Injective f) (q : orbitRel.Quotient G X) :
     orbitType (f.orbitRelQuotientMap q) = orbitType q := by
   induction q using Quotient.inductionOn with
@@ -221,7 +221,8 @@ theorem exists_equiv_iff_exists_orbitType_eq {Y : Type*} [MulAction G Y] :
     let f : X →[G] Y := ⟨e, he⟩
     exact ⟨.ofBijective f.orbitRelQuotientMap
       ⟨f.orbitRelQuotientMap_injective e.injective Function.surjective_id,
-        f.orbitRelQuotientMap_surjective e.surjective⟩, orbitType_orbitRelQuotientMap f e.injective⟩
+        f.orbitRelQuotientMap_surjective e.surjective⟩,
+      f.orbitType_orbitRelQuotientMap e.injective⟩
   · rintro ⟨σ, hσ⟩
     have hE (ω : orbitRel.Quotient G X) :
         ∃ e : G ⧸ stabilizer G ω.out ≃ G ⧸ stabilizer G (σ ω).out,
