@@ -378,14 +378,18 @@ theorem dartEquiv_symm {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
 @[simp]
 theorem dartEquiv_refl {G : SimpleGraph V} : (Iso.refl : G ≃g G).dartEquiv = Equiv.refl _ :=
   Equiv.ext fun d ↦ by
-    have h : (Iso.refl : G ≃g G).toHom = Hom.id := (rfl)
+    have h : (Iso.refl : G ≃g G).toHom = Hom.id := by
+      ext v
+      simp
     rw [dartEquiv_apply, h, Hom.mapDart_id, Equiv.refl_apply]
 
 @[simp]
 theorem dartEquiv_comp {X : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {I : SimpleGraph X}
     (e : G ≃g H) (f : H ≃g I) : (f.comp e).dartEquiv = e.dartEquiv.trans f.dartEquiv :=
   Equiv.ext fun d ↦ by
-    have h : (f.comp e).toHom = f.toHom.comp e.toHom := (rfl)
+    have h : (f.comp e).toHom = f.toHom.comp e.toHom := by
+      ext v
+      simp
     rw [dartEquiv_apply, h, Hom.mapDart_comp, Equiv.trans_apply, dartEquiv_apply, dartEquiv_apply]
 
 /-- The tail of the image of a dart under an isomorphism. -/

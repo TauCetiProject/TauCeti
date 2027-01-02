@@ -214,8 +214,8 @@ private theorem sum_dart_nonadj_add_two_mul_sum_degree_sq (hG : G.CliqueFree 3) 
     rw [hconst, sum_const, smul_eq_mul, G.dart_fst_fiber_card_eq_degree, sq]
   have hsum_snd : ∑ d : G.Dart, G.degree d.snd = ∑ v : V, G.degree v ^ 2 := by
     rw [← Equiv.sum_comp G.dartReversal]
-    simp only [dartReversal_apply]
-    exact hsum_fst
+    refine (sum_congr rfl fun d _ ↦ ?_).trans hsum_fst
+    rw [dartReversal_apply, ← Dart.fst_symm, Dart.symm_symm]
   have htot := sum_congr (s₁ := (univ : Finset G.Dart)) rfl fun d _ ↦ hfiber d
   rw [sum_add_distrib, sum_add_distrib, hsum_fst, hsum_snd, sum_const, card_univ, smul_eq_mul,
     G.dart_card_eq_twice_card_edges, ← two_mul] at htot

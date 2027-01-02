@@ -347,17 +347,17 @@ def toSerreGraphAut : (G ≃g G) →* G.toSerreGraph.Aut where
         rw [toSerreGraph_rev, toSerreGraph_rev, Iso.dartEquiv_apply, Iso.dartEquiv_apply,
           Hom.mapDart_symm] }
   map_one' := by
-    have h : (1 : G ≃g G) = Iso.refl := rfl
+    have h : (1 : G ≃g G) = Iso.refl := RelIso.one_def
     refine SerreGraph.Iso.ext (fun v => ?_) fun e => ?_
-    · rw [SerreGraph.Aut.one_equivV, h]
-      rfl
+    · rw [SerreGraph.Aut.one_equivV]
+      exact RelIso.one_apply (r := G.Adj) v
     · rw [SerreGraph.Aut.one_equivE, h]
       exact DFunLike.congr_fun Iso.dartEquiv_refl e
   map_mul' φ ψ := by
-    have h : φ * ψ = φ.comp ψ := rfl
+    have h : φ * ψ = φ.comp ψ := RelIso.mul_def φ ψ
     refine SerreGraph.Iso.ext (fun v => ?_) fun e => ?_
-    · rw [SerreGraph.Aut.mul_equivV, h]
-      rfl
+    · rw [SerreGraph.Aut.mul_equivV]
+      exact RelIso.mul_apply φ ψ v
     · rw [SerreGraph.Aut.mul_equivE, h]
       exact DFunLike.congr_fun (Iso.dartEquiv_comp ψ φ) e
 

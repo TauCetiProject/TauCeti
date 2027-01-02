@@ -121,11 +121,11 @@ theorem dartReversal_apply_ne (d : G.Dart) : G.dartReversal d ≠ d :=
 
 @[simp]
 theorem dartReversal_symm : G.dartReversal.symm = G.dartReversal :=
-  rfl
+  Function.Involutive.toPerm_symm _
 
 @[simp]
-theorem dartReversal_inv : G.dartReversal⁻¹ = G.dartReversal :=
-  rfl
+theorem dartReversal_inv : G.dartReversal⁻¹ = G.dartReversal := by
+  rw [Equiv.Perm.inv_def, dartReversal_symm]
 
 /-- Two consecutive darts have different edges exactly when the second is not the reverse of the
 first. -/
