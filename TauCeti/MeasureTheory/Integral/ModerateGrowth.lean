@@ -86,20 +86,20 @@ theorem analyticOnNhd_integral_smul_of_moderateGrowth {V : Type*} [NormedAddComm
         rw [abs_mul, norm_smul, Real.norm_eq_abs]
         ring
 
-/-- If `H ^ N • F` is integrable for every `N`, and `G s` are measurable functions which are entire
-in `s ∈ ℂ` and of moderate growth with respect to `H` uniformly for `s` in vertical strips, then
-`∫ F • G s ∂μ` is an entire function of `s`. -/
+/-- If `H ^ N • F` is integrable for every `N`, and `G s` are measurable functions which are, almost
+everywhere on `X`, entire in `s ∈ ℂ` and of moderate growth with respect to `H` uniformly for `s` in
+vertical strips, then `∫ F • G s ∂μ` is an entire function of `s`. -/
 theorem differentiable_integral_smul_of_moderateGrowth {G : ℂ → X → E}
     (hF : ∀ N : ℕ, Integrable (fun x ↦ H x ^ N • F x) μ)
     (hGm : ∀ s, AEStronglyMeasurable (G s) μ)
-    (hG : ∀ a b : ℝ, ∃ (C : ℝ) (N : ℕ), ∀ s : ℂ, s.re ∈ Set.Icc a b → ∀ x,
+    (hG : ∀ a b : ℝ, ∃ (C : ℝ) (N : ℕ), ∀ᵐ x ∂μ, ∀ s : ℂ, s.re ∈ Set.Icc a b →
       ‖G s x‖ ≤ C * H x ^ N)
-    (hd : ∀ x, Differentiable ℂ (G · x)) :
+    (hd : ∀ᵐ x ∂μ, Differentiable ℂ (G · x)) :
     Differentiable ℂ fun s ↦ ∫ x, F x • G s x ∂μ := by
   refine fun s ↦ (analyticOnNhd_integral_smul_of_moderateGrowth isOpen_univ hF (fun s _ ↦ hGm s)
-    (fun s _ ↦ ?_) (.of_forall fun x ↦ (hd x).differentiableOn) s trivial).differentiableAt
+    (fun s _ ↦ ?_) (hd.mono fun x hx ↦ hx.differentiableOn) s trivial).differentiableAt
   obtain ⟨C, N, h⟩ := hG (s.re - 1) (s.re + 1)
   exact ⟨Complex.re ⁻¹' Set.Icc (s.re - 1) (s.re + 1), Complex.continuous_re.continuousAt
-    (Icc_mem_nhds (by linarith) (by linarith)), C, N, .of_forall fun x t ht ↦ h t ht x⟩
+    (Icc_mem_nhds (by linarith) (by linarith)), C, N, h.mono fun x hx t ht ↦ hx t ht⟩
 
 end TauCeti

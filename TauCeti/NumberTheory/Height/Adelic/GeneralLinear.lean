@@ -238,12 +238,9 @@ theorem hasModerateGrowth_ideleNorm_det_rpow (r : ℝ) :
     refine (HasModerateGrowth.iff_nat one_le_dualAugmentedHeight).2 ⟨C, p.totalDegree, fun g ↦ ?_⟩
     rw [Real.norm_of_nonneg (NNReal.coe_nonneg _)]
     refine (coe_ideleNorm_le_adelicTupleHeight (i := ()) ?_).trans (hC g.entriesAndInv)
-    have hm : (Matrix.mvPolynomialX ι ι K).map
-        (MvPolynomial.aeval (g.entriesAndInv ∘ Sum.inl) : MvPolynomial (ι × ι) K →ₐ[K] 𝔸[K]) =
-          (g : Matrix ι ι 𝔸[K]) := by
-      ext i j
-      simp [Matrix.mvPolynomialX_apply]
-    rw [MvPolynomial.aeval_rename, AlgHom.map_det, AlgHom.mapMatrix_apply, hm,
+    have he : g.entriesAndInv ∘ Sum.inl = fun p ↦ (g : Matrix ι ι 𝔸[K]) p.1 p.2 :=
+      funext (entriesAndInv_inl g)
+    rw [MvPolynomial.aeval_rename, he, AlgHom.map_det, Matrix.mvPolynomialX_mapMatrix_aeval,
       val_det_apply]
   obtain hr | hr := le_total 0 r
   · exact h1.rpow_const h0 hr

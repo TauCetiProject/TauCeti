@@ -43,6 +43,9 @@ vertical strips.
 
 * `TauCeti.GlobalNumberFields.mirabolicEisensteinContinuation_eq_tail_add_tail_add`: the
   decomposition of `E`.
+* `TauCeti.GlobalNumberFields.mirabolicEisensteinTail_mul`,
+  `TauCeti.GlobalNumberFields.mirabolicEisensteinTail_map_mul`: right translation of `T`, and its
+  left invariance under `GL_ι(K)`.
 * `TauCeti.GlobalNumberFields.differentiable_mirabolicEisensteinTail`,
   `TauCeti.GlobalNumberFields.continuous_mirabolicEisensteinTail`,
   `TauCeti.GlobalNumberFields.exists_forall_norm_mirabolicEisensteinTail_le`: `T` is entire in `s`,
@@ -94,6 +97,54 @@ theorem mirabolicEisensteinTail_def (ν : Measure (IdeleClassGroup (𝓞 K) K))
           (η * normPow K (Fintype.card ι * s)) :=
   (rfl)
 
+section Algebra
+
+variable (ν : Measure (IdeleClassGroup (𝓞 K) K)) (η : HeckeCharacter K) (Φ : (ι → 𝔸[K]) → ℂ)
+  (s : ℂ)
+
+/-- The part over `‖c‖ ≥ 1` is homogeneous in `Φ`. -/
+theorem mirabolicEisensteinTail_const_mul (r : ℂ) (g : GL ι 𝔸[K]) :
+    mirabolicEisensteinTail ν η (fun x ↦ r * Φ x) s g = r * mirabolicEisensteinTail ν η Φ s g := by
+  simp only [mirabolicEisensteinTail_def]
+  rw [adelePiThetaMellinTail_const_mul ν r fun x ↦ Φ (x ᵥ* (g : Matrix ι ι 𝔸[K])), mul_left_comm]
+
+/-- The part over `‖c‖ ≥ 1` for `Φ = 0` is `0`. -/
+@[simp]
+theorem mirabolicEisensteinTail_zero :
+    mirabolicEisensteinTail ν η (0 : (ι → 𝔸[K]) → ℂ) s = 0 := by
+  ext g
+  simp [mirabolicEisensteinTail_def]
+
+/-- The parts over `‖c‖ ≥ 1` for `Φ` and `x ↦ Φ (-x)` agree. -/
+@[simp]
+theorem mirabolicEisensteinTail_comp_neg :
+    mirabolicEisensteinTail ν η (fun x ↦ Φ (-x)) s = mirabolicEisensteinTail ν η Φ s := by
+  ext g
+  simp only [mirabolicEisensteinTail_def, adelePiThetaMellinTail_def, ← neg_vecMul]
+  rw [adelePiTheta_comp_neg fun x ↦ Φ (x ᵥ* (g : Matrix ι ι 𝔸[K]))]
+
+/-- **Right translation of the part over `‖c‖ ≥ 1`**: its value at `g h` for `Φ` is `|det h| ^ s`
+times its value at `g` for `x ↦ Φ (x h)`. -/
+theorem mirabolicEisensteinTail_mul (g h : GL ι 𝔸[K]) :
+    mirabolicEisensteinTail ν η Φ s (g * h) =
+      (((ideleNorm (det h) : ℝ≥0) : ℝ) : ℂ) ^ s *
+        mirabolicEisensteinTail ν η (fun x ↦ Φ (x ᵥ* (h : Matrix ι ι 𝔸[K]))) s g := by
+  simp only [mirabolicEisensteinTail_def, ideleNorm_det_mul_cpow, Units.val_mul, vecMul_vecMul]
+  ring
+
+/-- **The part over `‖c‖ ≥ 1` is left invariant under `GL_ι(K)`.** -/
+@[simp]
+theorem mirabolicEisensteinTail_map_mul (γ : GL ι K) (g : GL ι 𝔸[K]) :
+    mirabolicEisensteinTail ν η Φ s (γ.map (algebraMap K 𝔸[K]) * g) =
+      mirabolicEisensteinTail ν η Φ s g := by
+  have h := adelePiTheta_comp_vecMul_map (fun x ↦ Φ (x ᵥ* (g : Matrix ι ι 𝔸[K]))) γ
+  simp only [vecMul_vecMul] at h
+  simp only [mirabolicEisensteinTail_def, adelePiThetaMellinTail_def, ideleNorm_det_mul_cpow,
+    ideleNorm_det_map, Units.val_mul, h, Units.val_one, NNReal.coe_one, Complex.ofReal_one,
+    Complex.one_cpow, one_mul]
+
+end Algebra
+
 /-- **The polar decomposition of the mirabolic Eisenstein series.** With `n = #ι`, the series is the
 sum of its part over `‖c‖ ≥ 1`, of the same part of the series for `𝓕 Φ` and `η⁻¹` at `ᵗg⁻¹` and
 `1 - s`, and of the two polar terms. -/
@@ -133,6 +184,16 @@ variable [BorelSpace (IdeleClassGroup (𝓞 K) K)]
   {Φ : (ι → 𝔸[K]) → ℂ}
 
 /-! ### The part over `‖c‖ ≥ 1` -/
+
+/-- The part over `‖c‖ ≥ 1` is additive in `Φ ∈ S(𝔸^ι)`. -/
+theorem mirabolicEisensteinTail_add {Φ' : (ι → 𝔸[K]) → ℂ} (hΦ : Φ ∈ adelePiSchwartzBruhat K ι)
+    (hΦ' : Φ' ∈ adelePiSchwartzBruhat K ι) (s : ℂ) (g : GL ι 𝔸[K]) :
+    mirabolicEisensteinTail ν η (Φ + Φ') s g =
+      mirabolicEisensteinTail ν η Φ s g + mirabolicEisensteinTail ν η Φ' s g := by
+  have h := adelePiThetaMellinTail_add ν (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ)
+    (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ') (η * normPow K (Fintype.card ι * s))
+  rw [Pi.add_def] at h
+  simp only [mirabolicEisensteinTail_def, Pi.add_apply, h, mul_add]
 
 /-- The part of the mirabolic Eisenstein series over `‖c‖ ≥ 1` is an entire function of `s`. -/
 theorem differentiable_mirabolicEisensteinTail (hΦ : Φ ∈ adelePiSchwartzBruhat K ι)

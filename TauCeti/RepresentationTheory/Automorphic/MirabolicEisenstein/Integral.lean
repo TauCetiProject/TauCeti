@@ -8,11 +8,10 @@ module
 public import Mathlib.Analysis.Meromorphic.Order
 public import TauCeti.NumberTheory.Height.Adelic.GeneralLinear
 public import TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Continuation
-import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Contour.Residue.Quotient
 import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.MeasureTheory.Integral.ModerateGrowth
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
+import TauCeti.NumberTheory.Height.Adelic.Integral
 import TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Growth
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.InverseTranspose
 
@@ -50,9 +49,6 @@ contragredient of `π'`.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.integrable_mul_ideleNorm_det_cpow`,
-  `Matrix.GeneralLinearGroup.differentiable_integral_mul_ideleNorm_det_cpow`: the periods
-  `∫ F |det| ^ s dμ` converge for every `s` and are an entire function of `s`.
 * `TauCeti.GlobalNumberFields.integrable_mul_mirabolicEisensteinContinuation`: absolute convergence
   for every `s`.
 * `TauCeti.GlobalNumberFields.mirabolicEisensteinIntegral_add_left`,
@@ -60,6 +56,7 @@ contragredient of `π'`.
 * `TauCeti.GlobalNumberFields.mirabolicEisensteinIntegral_eq_integral_mul_mirabolicEisenstein`:
   where the Eisenstein series converges, the integral is the integral of `F` against that series.
   The case of unitary `η` and `Re s > 1` has the same name with the ending `_of_unitary`.
+* `TauCeti.GlobalNumberFields.mirabolicEisensteinIntegral_map_mul_right`: right translation.
 * `TauCeti.GlobalNumberFields.mirabolicEisensteinIntegral_inverseTranspose`: the functional
   equation.
 * `TauCeti.GlobalNumberFields.differentiable_mirabolicEisensteinIntegral_sub`,
@@ -88,43 +85,6 @@ noncomputable section
 
 open Filter Matrix Matrix.GeneralLinearGroup MeasureTheory NumberField
 open scoped NumberField.AdeleRing NNReal MatrixGroups Topology
-
-/-! ### Integrals against powers of the determinant -/
-
-namespace Matrix.GeneralLinearGroup
-
-open TauCeti TauCeti.GlobalNumberFields
-
-variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι] [DecidableEq ι]
-  [MeasurableSpace (GL ι 𝔸[K])] [BorelSpace (GL ι 𝔸[K])] {μ : Measure (GL ι 𝔸[K])}
-  {F : GL ι 𝔸[K] → ℂ}
-
-/-- If `F` times every power of the height is integrable, then `F |det| ^ s` is integrable for
-every `s`. -/
-theorem integrable_mul_ideleNorm_det_cpow
-    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) (s : ℂ) :
-    Integrable (fun g ↦ F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s) μ := by
-  have h : HasModerateGrowth (dualAugmentedHeight : GL ι 𝔸[K] → ℝ)
-      fun g ↦ (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s :=
-    (hasModerateGrowth_ideleNorm_det_rpow s.re).of_norm_le fun g ↦ by
-      rw [Complex.norm_cpow_eq_rpow_re_of_pos (coe_ideleNorm_pos _)]
-      exact Real.le_norm_self _
-  simpa only [smul_eq_mul] using
-    h.integrable_smul (continuous_ideleNorm_det_cpow s).aestronglyMeasurable hF
-
-/-- If `F` times every power of the height is integrable, then `∫ F |det| ^ s dμ` is an entire
-function of `s`. -/
-theorem differentiable_integral_mul_ideleNorm_det_cpow
-    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) :
-    Differentiable ℂ fun s : ℂ ↦ ∫ g, F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s ∂μ := by
-  have h (σ : ℝ) : Integrable
-      (fun g ↦ F g * ((((ideleNorm (det g) : ℝ≥0) : ℝ) ^ σ : ℝ) : ℂ)) μ := by
-    simpa only [Complex.ofReal_cpow (NNReal.coe_nonneg _)] using
-      integrable_mul_ideleNorm_det_cpow hF σ
-  exact (integrable_and_differentiable_integral_mul_cpow (fun g ↦ coe_ideleNorm_pos (det g))
-    (.of_forall h) (.of_forall h)).2
-
-end Matrix.GeneralLinearGroup
 
 namespace TauCeti.GlobalNumberFields
 
@@ -178,9 +138,30 @@ theorem mirabolicEisensteinIntegral_const_mul_right (r : ℂ) :
       r * mirabolicEisensteinIntegral ν μ η Φ F s := by
   simp only [mirabolicEisensteinIntegral_def, mul_assoc, integral_const_mul]
 
+/-- The integrals for `Φ` and `x ↦ Φ (-x)` agree. -/
+@[simp]
+theorem mirabolicEisensteinIntegral_comp_neg :
+    mirabolicEisensteinIntegral ν μ η (fun x ↦ Φ (-x)) F s =
+      mirabolicEisensteinIntegral ν μ η Φ F s := by
+  simp only [mirabolicEisensteinIntegral_def, mirabolicEisensteinContinuation_comp_neg]
+
 end Linear
 
 variable [BorelSpace (GL ι 𝔸[K])]
+
+/-- **Right translation**: the integral of `F` with respect to the image of `μ` under `g ↦ g h` is
+`|det h| ^ s` times the integral of `g ↦ F (g h)` with respect to `μ`, for `x ↦ Φ (x h)`. If `μ` is
+right invariant, this is the equivariance of the integral in `Φ` and `F`. -/
+theorem mirabolicEisensteinIntegral_map_mul_right (ν : Measure (IdeleClassGroup (𝓞 K) K))
+    (μ : Measure (GL ι 𝔸[K])) (η : HeckeCharacter K) (Φ : (ι → 𝔸[K]) → ℂ) (F : GL ι 𝔸[K] → ℂ)
+    (s : ℂ) (h : GL ι 𝔸[K]) :
+    mirabolicEisensteinIntegral ν (μ.map (· * h)) η Φ F s =
+      (((ideleNorm (det h) : ℝ≥0) : ℝ) : ℂ) ^ s *
+        mirabolicEisensteinIntegral ν μ η (fun x ↦ Φ (x ᵥ* (h : Matrix ι ι 𝔸[K])))
+          (fun g ↦ F (g * h)) s := by
+  rw [mirabolicEisensteinIntegral_def, mirabolicEisensteinIntegral_def,
+    (measurableEmbedding_mulRight h).integral_map, ← integral_const_mul]
+  simp only [mirabolicEisensteinContinuation_mul, mul_left_comm]
 
 /-- **The functional equation** of the integrals against mirabolic Eisenstein series: replacing `F`
 by `g ↦ F(ᵗg⁻¹)`, `μ` by its image under `g ↦ ᵗg⁻¹`, `Φ` by its self-dual Fourier transform, `η` by
@@ -192,9 +173,8 @@ theorem mirabolicEisensteinIntegral_inverseTranspose (ν : Measure (IdeleClassGr
         (F ∘ inverseTranspose) (1 - s) =
       mirabolicEisensteinIntegral ν μ η Φ F s := by
   have he : MeasurableEmbedding (inverseTranspose : GL ι 𝔸[K] → GL ι 𝔸[K]) :=
-    (isHomeomorph_iff_exists_inverse.2 ⟨continuous_inverseTranspose, inverseTranspose,
-      inverseTranspose_inverseTranspose, inverseTranspose_inverseTranspose,
-      continuous_inverseTranspose⟩).isClosedEmbedding.measurableEmbedding
+    (MeasurableEquiv.ofInvolutive _ inverseTranspose_inverseTranspose
+      continuous_inverseTranspose.measurable).measurableEmbedding
   rw [mirabolicEisensteinIntegral_def, mirabolicEisensteinIntegral_def, he.integral_map]
   simp only [Function.comp_apply, inverseTranspose_inverseTranspose,
     mirabolicEisensteinContinuation_inverseTranspose ν η s hΦ]
@@ -282,10 +262,10 @@ theorem differentiable_mirabolicEisensteinIntegral_sub (η : HeckeCharacter K)
     (fun s ↦ ((hT s).add (hT' s)).aestronglyMeasurable)
     (fun a b ↦ by
       obtain ⟨C, N, -, h⟩ := exists_forall_norm_mirabolicEisensteinTail_add_tail_le ν η hΦ a b
-      exact ⟨C, N, h⟩)
-    fun g ↦ (differentiable_mirabolicEisensteinTail ν η hΦ g).add
+      exact ⟨C, N, .of_forall fun g s hs ↦ h s hs g⟩)
+    (.of_forall fun g ↦ (differentiable_mirabolicEisensteinTail ν η hΦ g).add
       ((differentiable_mirabolicEisensteinTail ν η⁻¹ hΦ' (inverseTranspose g)).fun_comp
-        (by fun_prop : Differentiable ℂ fun s : ℂ ↦ 1 - s))
+        (by fun_prop : Differentiable ℂ fun s : ℂ ↦ 1 - s)))
   simp only [smul_eq_mul] at h
   convert h using 1
   funext s
