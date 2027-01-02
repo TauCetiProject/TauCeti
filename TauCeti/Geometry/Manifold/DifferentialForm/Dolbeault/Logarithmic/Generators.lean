@@ -73,6 +73,7 @@ def smoothLogFormsOf (u : N → ℂ) (hu : MDifferentiable 𝓘(ℂ, E') 𝓘(�
       (SmoothForm.mlogDeriv u hu.contMDiff_real hu₀))}
 
 /-- The elements of `smoothLogFormsOf` are `log |u|²`, `dlog u` and `conj (dlog u)`. -/
+@[simp]
 theorem mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, ℂ) u} {hu₀ : ∀ x, u x ≠ 0}
     {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} : x ∈ smoothLogFormsOf u hu hu₀ ↔
       x = DirectSum.of _ 0 (logNormSq u hu.contMDiff_real hu₀) ∨
