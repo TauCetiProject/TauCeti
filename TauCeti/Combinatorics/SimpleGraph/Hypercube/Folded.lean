@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Cayley.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Cayley.Hamming
-import TauCeti.Algebra.Module.ZMod.Sign
 
 /-!
 # Folded cubes
@@ -129,7 +128,7 @@ and drops it. Its kernel consists of the zero and the all-ones vector
 (`TauCeti.foldCube_eq_zero_iff`). -/
 def foldCube (d : ℕ) : (Fin (d + 1) → ZMod 2) →+ (Fin d → ZMod 2) where
   toFun x i := x i.castSucc + x (Fin.last d)
-  map_zero' := rfl
+  map_zero' := funext fun _ ↦ by simp
   map_add' x y := funext fun i ↦ by simp only [Pi.add_apply]; ring
 
 /-- The coordinate `i` of the folding of `x` is `x i + x d`. -/
@@ -182,8 +181,7 @@ theorem foldCube_eq_zero_iff {x : Fin (d + 1) → ZMod 2} : foldCube d x = 0 ↔
 when they are equal or differ by the all-ones vector. -/
 theorem foldCube_eq_foldCube_iff {x y : Fin (d + 1) → ZMod 2} :
     foldCube d x = foldCube d y ↔ y = x ∨ y = x + 1 := by
-  rw [← sub_eq_zero, ← map_sub, foldCube_eq_zero_iff, sub_eq_zero, eq_comm (a := x),
-    ZModModule.sub_eq_add, add_comm x y, ZModModule.add_eq_iff_eq_add, add_comm 1 x]
+  rw [eq_comm, ← sub_eq_zero, ← map_sub, foldCube_eq_zero_iff, sub_eq_zero, sub_eq_iff_eq_add']
 
 /-- Folding sends every standard basis vector to the all-ones vector or to a standard basis
 vector. -/
@@ -235,8 +233,11 @@ theorem foldedCubeHom_apply [NeZero d] (x : Fin (d + 1) → Bool) (i : Fin d) :
   simp [foldedCubeHom_eq_foldCube]
 
 /-- Folding the hypercube is surjective on vertices. -/
-theorem foldedCubeHom_surjective [NeZero d] : Function.Surjective (foldedCubeHom d) :=
-  foldCube_surjective.comp (hypercubeIsoAddCayley (d + 1)).surjective
+theorem foldedCubeHom_surjective [NeZero d] : Function.Surjective (foldedCubeHom d) := by
+  intro u
+  obtain ⟨x, rfl⟩ := foldCube_surjective u
+  exact ⟨(hypercubeIsoAddCayley (d + 1)).symm x, by
+    rw [foldedCubeHom_eq_foldCube, RelIso.apply_symm_apply]⟩
 
 /-- **Folding identifies exactly the antipodal pairs** of the hypercube: two words have the same
 image exactly when they are equal or differ in every letter. -/
