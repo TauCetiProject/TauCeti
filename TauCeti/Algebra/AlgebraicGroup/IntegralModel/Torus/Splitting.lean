@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Torus
+public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Torus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.RingTheory.Henselian.Strict
 import Mathlib.RingTheory.DedekindDomain.Dvr

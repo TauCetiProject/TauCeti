@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
-public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Torus
+public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Torus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Torus.Character
