@@ -6,10 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Basic
+import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Horizontal
 
 /-!
-# Distant vertical integrals in Perron inversion
+# Vertical integrals in Perron inversion
+
+Shifting a finite vertical segment between two positive abscissae incurs only the
+two horizontal integrals. The resulting bound can be combined with a logarithmic
+estimate on the new vertical edge.
 
 In the subtracted Perron contour for an interval `(a, b]`, the distant left edge vanishes
 when both endpoints are at least one and the multiplier is sublinear on the edge.
@@ -31,6 +37,44 @@ open Complex Filter MeasureTheory Set
 open scoped Interval NNReal Topology
 
 namespace TauCeti
+
+/-- Shift a Perron integral between two positive abscissae. Only the horizontal
+edges are charged, so the bound has no factor measuring the length of the vertical
+edges. The right endpoint supplies the power of `x`. -/
+theorem norm_integral_mul_perronIntegrand_sub_integral_le_of_differentiableOn
+    {F : ℂ → ℂ} {x σ c T M : ℝ} (hx : 1 < x) (hσ : 0 < σ) (hσc : σ ≤ c) (hT : 0 < T)
+    (hd : DifferentiableOn ℂ F (Icc σ c ×ℂ Icc (-T) T))
+    (hM : ∀ s : ℂ, s.re ∈ Icc σ c → |s.im| = T → ‖F s‖ ≤ M) :
+    ‖(∫ t in -T..T, F (c + t * I) * perronIntegrand x c t) -
+      ∫ t in -T..T, F (σ + t * I) * perronIntegrand x σ t‖ ≤
+      2 * (M / T * (x ^ c * ((Real.log x)⁻¹ + (Real.log x)⁻¹ ^ 2))) := by
+  let G (s : ℂ) := F s * ((x : ℂ) ^ s / s)
+  have hdG : DifferentiableOn ℂ G (Icc σ c ×ℂ Icc (-T) T) := by
+    have hp := differentiable_id.const_cpow
+      (Or.inl (ofReal_ne_zero.mpr (zero_lt_one.trans hx).ne'))
+    refine hd.mul (hp.differentiableOn.div differentiableOn_id fun s hs he ↦ ?_)
+    exact hσ.not_ge ((mem_reProdIm.mp hs).1.1.trans_eq (by simp [he]))
+  have hb {t : ℝ} (ht : |t| = T) :
+      ‖∫ u in σ..c, G (u + t * I)‖ ≤
+        M / T * (x ^ c * ((Real.log x)⁻¹ + (Real.log x)⁻¹ ^ 2)) := by
+    refine norm_intervalIntegral_mul_cpow_div_le (f := F) hx hσc fun u hu ↦ ?_
+    let s := (u : ℂ) + t * I
+    have hs : |s.im| = T := by simpa [s] using ht
+    have h := hM s (by simpa [s] using hu) hs
+    rw [norm_div]
+    exact (div_le_div₀ ((norm_nonneg _).trans h) h hT
+      (hs.symm.le.trans (abs_im_le_norm s))).trans
+        (le_mul_of_one_le_right (div_nonneg ((norm_nonneg _).trans h) hT.le) (by linarith [hu.2]))
+  have hrect := integral_boundary_rect_eq_zero_of_differentiableOn G ⟨σ, -T⟩ ⟨c, T⟩
+    (by simpa [uIcc_of_le hσc, uIcc_of_le (neg_le_self hT.le)] using hdG)
+  have he : I * ((∫ t in -T..T, G (c + t * I)) - ∫ t in -T..T, G (σ + t * I)) =
+      (∫ u in σ..c, G (u + T * I)) - ∫ u in σ..c, G (u + (-T) * I) := by
+    simp only [smul_eq_mul, ofReal_neg] at hrect
+    linear_combination hrect
+  simp_rw [perronIntegrand_def]
+  rw [← one_mul ‖_‖, ← norm_I, ← norm_mul, he, two_mul]
+  exact (norm_sub_le ..).trans (add_le_add (hb (abs_of_pos hT))
+    (by simpa only [ofReal_neg] using hb (t := -T) (by rw [abs_neg, abs_of_pos hT])))
 
 /-- Let `x ≥ 0` and `0 < T ≤ H`, let the product of `F` and the Perron integrand on the line
 `Re s = c` be interval integrable over `(-H)..H`, and let `F` be bounded by `B` in modulus at

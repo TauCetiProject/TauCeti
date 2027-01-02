@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Chebyshev.CharacterExpansion
+public import TauCeti.NumberTheory.Chebyshev.Character.Expansion
 import TauCeti.NumberTheory.Chebyshev.LinnikError
 import TauCeti.NumberTheory.LFunctions.Zeros.Counting.Linnik
 import TauCeti.NumberTheory.LSeries.Quadratic.RealZero
-import TauCeti.NumberTheory.PrimeFactors.Bounds
 
 /-!
 # From primitive explicit formulas to relative Chebyshev errors
@@ -41,21 +40,9 @@ private theorem abs_psiAP_sub_exceptional_le_of_individual_errors {q : ℕ} [NeZ
         ((if χ = 1 then (x : ℂ) else 0) - (if χ = χ₁ then (E : ℂ) else 0))‖ ≤ R + Z χ) :
     |psiAP q a x - (x - (χ₁ a).re * E) / q.totient| ≤
       R + (∑ χ, Z χ) / (q.totient : ℝ) + 2 * log q * log x := by
-  have hφ : 0 < (q.totient : ℝ) := Nat.cast_pos.mpr (Nat.totient_pos.mpr (NeZero.pos q))
-  have hcard : (#q.primeFactors : ℝ) ≤ 2 * log q := by
-    have hlog : (1 / 2 : ℝ) ≤ log 2 := by linarith [log_two_gt_d9]
-    linarith [Nat.card_primeFactors_mul_log_two_le q,
-      mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg (#q.primeFactors))]
-  refine (abs_psiAP_sub_exceptional_le_mean_primitiveCharacter_error_add ha x χ₁ E).trans ?_
-  rw [max_eq_left hx]
-  calc
-    _ ≤ (∑ χ, (R + Z χ)) / (q.totient : ℝ) + 2 * log q * log x :=
-      add_le_add (div_le_div_of_nonneg_right (sum_le_sum fun χ _ ↦ h χ) hφ.le)
-        (mul_le_mul_of_nonneg_right hcard (log_nonneg hx))
-    _ = _ := by
-      have hcardχ : (Fintype.card (DirichletCharacter ℂ q) : ℝ) = q.totient := by
-        rw [← Nat.card_eq_fintype_card, DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity]
-      simp [sum_add_distrib, hcardχ, add_div, hφ.ne']
+  exact (abs_psiAP_sub_exceptional_le_norm ha x χ₁ E).trans
+    (norm_psiAP_sub_le_of_primitiveCharacter_errors a hx
+      (fun χ ↦ (if χ = 1 then (x : ℂ) else 0) - (if χ = χ₁ then (E : ℂ) else 0)) R Z h)
 
 -- The effective real-zero gap pays for the smaller Chebyshev main term, also when the
 -- character is imprimitive. The `none` branch uses a zero coefficient, not a zero of L.

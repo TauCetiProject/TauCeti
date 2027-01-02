@@ -8,9 +8,12 @@ module
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 public import Mathlib.NumberTheory.LSeries.Basic
+import TauCeti.Analysis.MellinTransform.EdgeBounds
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Endpoint
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.HalfInterval
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Increment
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Vertical
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 import Mathlib.Analysis.Real.Pi.Bounds
 
@@ -21,6 +24,10 @@ For coefficients dominated by von Mangoldt, the error bound at a half-integer tr
 truncated Perron integral at the actual real cutoff, with the right edge held fixed. This allows
 a contour shift at the original cutoff: the residue terms need no change of argument. The sum
 is inclusive even at an integer cutoff.
+
+For a holomorphic continuation bounded by `M` up to height `x`, move the line to
+`σ ∈ [1/2, 1]`. The vertical integral of the absolute kernel is logarithmic in the
+height, giving the bound `O(log² x + M x^σ log x)` for the sharp sum.
 
 The truncation scale is the one used in Davenport, *Multiplicative Number Theory*, 3rd ed., §17.
 -/
@@ -177,5 +184,93 @@ theorem exists_norm_truncatedPerron_LSeries_sub_sum_Ioc_floor_le :
       · exact div_le_div_of_nonneg_right
           (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hxy hE) (sq_nonneg A)) hT.le
     _ = _ := by ring
+
+private theorem norm_integral_mul_perronIntegrand_left_le {F : ℂ → ℂ} {x σ M : ℝ}
+    (hx : 3 ≤ x) (hσ : 1 / 2 ≤ σ) (hM : 0 ≤ M)
+    (hF : ∀ t ∈ Icc (-x) x, ‖F (σ + t * I)‖ ≤ M) :
+    ‖∫ t in -x..x, F (σ + t * I) * perronIntegrand x σ t‖ ≤
+      8 * M * x ^ σ * Real.log x := by
+  have hx₀ : 0 < x := by linarith
+  have hσ₀ : 0 < σ := by linarith
+  simp_rw [perronIntegrand_def]
+  refine (norm_intervalIntegral_vertical_le (f := fun s ↦ F s * ((x : ℂ) ^ s / s))
+    (K := M * x ^ σ) hσ₀ hx₀.le ?_).trans ?_
+  · intro t ht
+    rw [norm_mul, norm_div, Complex.norm_cpow_eq_rpow_re_of_pos hx₀, ← mul_div_assoc]
+    simp only [add_re, ofReal_re, mul_I_re, ofReal_im, neg_zero, add_zero]
+    exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (hF t ht)
+      (by positivity)) (norm_nonneg _)
+  · have hd : x / σ ≤ 2 * x := (div_le_iff₀ hσ₀).mpr (by nlinarith)
+    have he := Real.log_le_log (show 0 < 1 + x / σ by positivity)
+      (show 1 + x / σ ≤ x ^ 2 by nlinarith)
+    rw [Real.log_pow, Nat.cast_ofNat] at he
+    linarith only [mul_le_mul_of_nonneg_left he (show 0 ≤ M * x ^ σ by positivity)]
+
+-- At full height the horizontal edges cost only O(M), while the left edge
+-- costs O(M x^σ log x). The multiplier need only be controlled up to height x.
+private theorem norm_integral_mul_perronIntegrand_le_at_height_self {F : ℂ → ℂ}
+    {x σ c M : ℝ} (hx : 3 ≤ x) (hσ : 1 / 2 ≤ σ) (hσc : σ ≤ c)
+    (hpow : x ^ c ≤ x * Real.exp 1)
+    (hF : ∀ s : ℂ, σ ≤ s.re → |s.im| ≤ x → DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ M) :
+    ‖∫ t in -x..x, F (c + t * I) * perronIntegrand x c t‖ ≤
+      (8 + 4 * Real.exp 1) * M * x ^ σ * Real.log x := by
+  have hx₁ : 1 < x := by linarith
+  have hx₀ := zero_lt_one.trans hx₁
+  have hσ₀ : 0 < σ := by linarith
+  have hM : 0 ≤ M := (norm_nonneg _).trans (hF σ (by simp) (by simpa using hx₀.le)).2
+  have hlog := (Real.one_lt_log_of_three_le hx).le
+  have hedges := norm_integral_mul_perronIntegrand_sub_integral_le_of_differentiableOn
+    (F := F) hx₁ hσ₀ hσc hx₀ (fun s hs ↦ ((hF s (mem_reProdIm.mp hs).1.1
+      (abs_le.mpr (mem_reProdIm.mp hs).2)).1).differentiableWithinAt)
+    (fun s hs ht ↦ (hF s hs.1 ht.le).2)
+  have hleft := norm_integral_mul_perronIntegrand_left_le (F := F) hx hσ hM
+    (fun t ht ↦ (hF _ (by simp) (by simpa using abs_le.mpr ht)).2)
+  have hinv := inv_le_one_of_one_le₀ hlog
+  have hsum : (Real.log x)⁻¹ + (Real.log x)⁻¹ ^ 2 ≤ 2 := by
+    nlinarith [inv_nonneg.mpr (zero_le_one.trans hlog)]
+  refine (norm_le_norm_sub_add ..).trans ((add_le_add hedges hleft).trans ?_)
+  calc
+    _ ≤ 2 * (M / x * (x * Real.exp 1 * 2)) + 8 * M * x ^ σ * Real.log x := by
+      gcongr
+    _ = 4 * Real.exp 1 * M + 8 * M * x ^ σ * Real.log x := by field_simp; ring
+    _ ≤ _ := by
+      have hp := one_le_mul_of_one_le_of_one_le (Real.one_le_rpow hx₁.le hσ₀.le) hlog
+      linarith [mul_le_mul_of_nonneg_left hp (show 0 ≤ 4 * Real.exp 1 * M by positivity)]
+
+/-- Suppose `‖f n‖ ≤ Λ n` for positive n, and F continues the Dirichlet series of f
+holomorphically with `‖F‖ ≤ M` on `σ ≤ Re s`, `|Im s| ≤ x`, where `1/2 ≤ σ ≤ 1` and
+`3 ≤ x`. Then the sum through `⌊x⌋₊` has norm at most
+`C log² x + (8 + 4e) M x^σ log x`, with C uniform in f, F, σ and M. -/
+theorem exists_norm_sum_Ioc_floor_le_of_eq_LSeries_of_differentiableAt :
+    ∃ C > (0 : ℝ), ∀ (f : ℕ → ℂ), (∀ n, 0 < n → ‖f n‖ ≤ Λ n) →
+      ∀ (F : ℂ → ℂ), (∀ s : ℂ, 1 < s.re → LSeries f s = F s) →
+      ∀ {x σ M : ℝ}, 3 ≤ x → 1 / 2 ≤ σ → σ ≤ 1 →
+        (∀ s : ℂ, σ ≤ s.re → |s.im| ≤ x → DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ M) →
+        ‖∑ n ∈ Ioc 0 ⌊x⌋₊, f n‖ ≤
+          C * Real.log x ^ 2 + (8 + 4 * Real.exp 1) * M * x ^ σ * Real.log x := by
+  obtain ⟨C, hC, hperron⟩ := exists_norm_truncatedPerron_LSeries_sub_sum_Ioc_floor_le
+  refine ⟨25 * C, by positivity, fun f hf F he {x σ M} hx hσ hσ₁ hF ↦ ?_⟩
+  have hx₀ : 0 < x := by linarith
+  let A := 1 + Real.log (2 * ((⌊x⌋₊ : ℝ) + 1 / 2))
+  let c := 1 + A⁻¹
+  obtain ⟨hA, hA₅, hpow⟩ := perron_midpoint_bounds (show 2 ≤ x by linarith)
+  have hc : 1 < c := lt_add_of_pos_right _ (inv_pos.mpr (zero_lt_one.trans_le hA))
+  have ht := hperron f hf (show 1 ≤ x by linarith) hx₀ le_rfl
+  have he' (t : ℝ) : LSeries f (c + t * I) = F (c + t * I) := he _ (by simpa using hc)
+  dsimp only [c, A] at he'
+  simp only [he'] at ht
+  have hcont := norm_integral_mul_perronIntegrand_le_at_height_self hx hσ (hσ₁.trans hc.le)
+    hpow hF
+  have hnorm : ‖(((2 * π : ℝ) : ℂ)⁻¹)‖ ≤ 1 := by
+    rw [norm_inv, Complex.norm_of_nonneg (by positivity)]
+    exact inv_le_one_of_one_le₀ (by linarith [Real.pi_gt_three])
+  rw [norm_sub_rev] at ht
+  refine (norm_le_norm_sub_add ..).trans (add_le_add (ht.trans ?_) ?_)
+  · rw [mul_right_comm C, mul_div_cancel_right₀ _ hx₀.ne']
+    calc
+      _ ≤ C * (5 * Real.log x) ^ 2 := by gcongr
+      _ = _ := by ring
+  · rw [norm_mul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) hnorm).trans hcont
 
 end TauCeti
