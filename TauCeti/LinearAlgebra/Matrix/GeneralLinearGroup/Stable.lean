@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Colimit.CommonStage
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.RingTheory.LocalRing.RingHom.Matrix
 
@@ -995,11 +996,8 @@ theorem map_mk (f : A →+* B) (n : ℕ) (u : GL (Fin n) A) :
 
 /-- A surjective ring homomorphism that reflects units induces a surjection on algebraic `K₁`. -/
 theorem map_surjective (f : A →+* B) [IsLocalHom f] (hf : Function.Surjective f) :
-    Function.Surjective (map f) := by
-  intro x
-  obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective x
-  obtain ⟨y, rfl⟩ := StableGeneralLinearGroup.map_surjective f hf x
-  exact ⟨Group.Abelianization.of y, map_of f y⟩
+    Function.Surjective (map f) :=
+  Group.Abelianization.map_surjective (StableGeneralLinearGroup.map_surjective f hf)
 
 /-- The identity ring homomorphism induces the identity of algebraic `K₁`. -/
 @[simp]

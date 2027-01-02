@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LocalRing.Pullback
 public import TauCeti.RingTheory.Jacobson.Basic
 public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The double of a ring along a two-sided ideal
@@ -231,20 +232,13 @@ of the elements `(0, v)` with `v ∈ I`. -/
 theorem isNilpotent_ker_doubleFst (hI : IsNilpotent I.asIdeal) :
     IsNilpotent (RingHom.ker I.doubleFst) := by
   obtain ⟨k, hk⟩ := hI
-  have hle : ∀ k, RingHom.ker I.doubleFst ^ k ≤ (I.asIdeal ^ k).comap I.doubleSnd := by
-    intro k
-    induction k with
-    | zero => simp [Submodule.pow_zero, Ideal.one_eq_top]
-    | succ k ih =>
-      rw [Submodule.pow_succ, Submodule.pow_succ]
-      refine Ideal.mul_le.2 fun p hp q hq ↦ ?_
-      rw [Ideal.mem_comap, map_mul]
-      refine Ideal.mul_mem_mul (ih hp) (mem_asIdeal.2 ?_)
-      simpa [RingHom.mem_ker.1 hq] using I.doubleSnd_sub_doubleFst_mem q
-  refine ⟨k + 1, le_bot_iff.1 fun p hp ↦ I.doubleFst_prod_doubleSnd_injective ?_⟩
-  have h₁ : I.doubleFst p = 0 := Ideal.pow_le_self k.succ_ne_zero hp
+  have hle : RingHom.ker I.doubleFst ≤ I.asIdeal.comap I.doubleSnd := fun q hq ↦
+    mem_asIdeal.2 (by simpa [RingHom.mem_ker.1 hq] using I.doubleSnd_sub_doubleFst_mem q)
+  refine ⟨k + 1, le_bot_iff.1 fun p hp ↦
+    Ideal.mem_bot.2 (I.doubleFst_prod_doubleSnd_injective ?_)⟩
+  have h₁ : I.doubleFst p = 0 := RingHom.mem_ker.1 (Ideal.pow_le_self k.succ_ne_zero hp)
   have h₂ : I.doubleSnd p = 0 := by
-    simpa [hk] using Ideal.mem_comap.1 (hle k (Ideal.pow_le_pow_right k.le_succ hp))
+    simpa [hk] using Ideal.map_mem_pow_of_le_comap _ hle (Ideal.pow_le_pow_right k.le_succ hp)
   simp [h₁, h₂]
 
 /-- `(r, 0) (0, s) = (0, r s)` in `R ⊕ I`. -/

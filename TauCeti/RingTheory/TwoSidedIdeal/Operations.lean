@@ -203,7 +203,7 @@ theorem asIdeal_map_of_surjective {A B F : Type*} [Ring A] [Ring B]
 /-- The left ideal underlying the kernel of a ring homomorphism, as a two-sided ideal, is its
 kernel as a left ideal. -/
 @[simp]
-theorem asIdeal_ker {A B : Type*} [Ring A] [Ring B] (f : A →+* B) :
+theorem asIdeal_ker {A B : Type*} [Ring A] [Semiring B] (f : A →+* B) :
     (TwoSidedIdeal.ker f).asIdeal = RingHom.ker f := by
   ext x
   rw [mem_asIdeal, mem_ker, RingHom.mem_ker]

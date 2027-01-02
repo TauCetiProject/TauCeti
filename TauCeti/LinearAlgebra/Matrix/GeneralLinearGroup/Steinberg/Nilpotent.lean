@@ -66,9 +66,10 @@ private noncomputable def kerToCongruenceSubgroup (f : R →+* S) :
 
 private theorem ker_kerToCongruenceSubgroup_le_center (f : R →+* S) :
     (kerToCongruenceSubgroup f).ker ≤ Subgroup.center _ := fun z hz ↦ by
-  have hz : toStableGL R (z : SteinbergGroup R) = 1 := congrArg Subtype.val (MonoidHom.mem_ker.1 hz)
+  have hz : (z : SteinbergGroup R) ∈ (toStableGL R).ker := by
+    simpa [kerToCongruenceSubgroup, MonoidHom.ker_codRestrict] using hz
   exact Subgroup.mem_center_iff.2 fun y ↦ Subtype.ext
-    (Subgroup.mem_center_iff.1 (ker_toStableGL_le_center (MonoidHom.mem_ker.2 hz)) y)
+    (Subgroup.mem_center_iff.1 (ker_toStableGL_le_center hz) y)
 
 /-- **The kernel of `St(R) → St(S)` is a `p`-group** for a surjective ring homomorphism
 `f : R →+* S` with nilpotent kernel, when `p` is nilpotent in `R`. -/
@@ -100,8 +101,9 @@ theorem isLocallyFinite_ker_map (hf : Function.Surjective f) (hker : IsNilpotent
     Group.IsLocallyFinite (IndexedSteinbergGroup.map (ι := ℕ) f).ker := by
   have := StableGeneralLinearGroup.isLocallyFinite_congruenceSubgroup
     (I := TwoSidedIdeal.ker f) (by rwa [asIdeal_ker]) hp₀ hp
-  refine .of_ker_le_center (fun z ↦ ?_) (kerToCongruenceSubgroup f)
-    (ker_kerToCongruenceSubgroup_le_center f)
+  have : IsMulCommutative (kerToCongruenceSubgroup f).ker := ⟨⟨fun x y ↦ Subtype.ext
+    (Subgroup.mem_center_iff.1 (ker_kerToCongruenceSubgroup_le_center f y.property) x)⟩⟩
+  refine .of_isMulTorsion_ker (kerToCongruenceSubgroup f) (IsMulTorsion.subgroup (fun z ↦ ?_) _)
   obtain ⟨k, hk⟩ := isPGroup_ker_map hf hker hp z
   exact isOfFinOrder_iff_pow_eq_one.2 ⟨p ^ k, pow_pos (Nat.pos_of_ne_zero hp₀) k, hk⟩
 

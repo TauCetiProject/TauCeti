@@ -272,7 +272,8 @@ theorem _root_.Ideal.isNilpotent_matrix [Semiring S] [Fintype n] [DecidableEq n]
     | zero => simp [Submodule.pow_zero, Ideal.one_eq_top]
     | succ k ih =>
       rw [Submodule.pow_succ, Submodule.pow_succ]
-      exact Ideal.mul_le.2 fun A hA B hB ↦ mul_apply_mem_mul (ih hA) hB
+      exact Ideal.mul_le.2 fun A hA B hB ↦ (Ideal.mem_matrix _ _ _).2
+        (mul_apply_mem_mul ((Ideal.mem_matrix _ _ _).1 (ih hA)) ((Ideal.mem_matrix _ _ _).1 hB))
   obtain ⟨k, hk⟩ := hI
   refine ⟨k, le_bot_iff.1 ((hle k).trans ?_)⟩
   rw [hk, Ideal.zero_eq_bot, Ideal.matrix_bot]

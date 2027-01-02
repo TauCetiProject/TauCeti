@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Noetherian.Nilpotent
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.RingTheory.Ideal.PrincipalUnitGroup.LocallyFinite
 
 /-!
 # Kernels of reduction on `GL_n` are `p`-groups
