@@ -22,8 +22,9 @@ regular.
 
 The file also gives the basic categorical laws for `Filter.Germ.compTendsto'`
 (`Filter.Germ.Tendsto.compTendsto'`, `Filter.Germ.compTendsto'_id`,
-`Filter.Germ.compTendsto'_assoc`, `Filter.Germ.eq_of_compTendsto'_eq_id`) and the equality
-criterion for Mathlib's reduced product `Filter.Product`
+`Filter.Germ.compTendsto'_assoc`, `Filter.Germ.eq_of_compTendsto'_eq_id`), the monoid
+`Filter.Germ.End l` of germs along `l` of self-maps tending to `l` under composition, the
+equality criterion for Mathlib's reduced product `Filter.Product`
 (`Filter.productSetoid_apply`, `Filter.Product.coe_eq_coe`), and the analogous equivalence
 relation on families defined on a set of the filter (`Filter.partialSectionSetoid`).
 -/
@@ -128,6 +129,50 @@ theorem eq_of_compTendsto'_eq_id {f : Germ l₁ β} {g₁ g₂ : Germ l₂ α}
     _ = g₂ := by simp only [coe_compTendsto', map_id, id_eq]
 
 end CompTendsto
+
+section SelfMap
+
+variable {α : Type*} {l : Filter α}
+
+/-- The **germs of self-maps** along `l` that tend to `l`, the germ analogue of Mathlib's
+`Function.End`: a monoid under composition, `f * g` being the germ of `f ∘ g`
+(`Filter.Germ.End.germ_mul`). For `l = 𝓝 x` in a `T₁` space these are the germs at `x` of maps
+fixing `x` and continuous at `x`, and the units are the germs at `x` that have an inverse germ. -/
+@[ext]
+structure End (l : Filter α) where
+  /-- The underlying germ of a self-map. -/
+  germ : Germ l α
+  /-- The germ tends to `l`, so that it can be composed with germs along `l`. -/
+  tendsto : germ.Tendsto l
+
+namespace End
+
+instance : One (End l) :=
+  ⟨⟨((id : α → α) : Germ l α), tendsto_id.germ_tendsto⟩⟩
+
+instance : Mul (End l) :=
+  ⟨fun f g ↦ ⟨f.germ.compTendsto' g.germ g.tendsto, f.tendsto.compTendsto' g.tendsto⟩⟩
+
+/-- The identity of `Filter.Germ.End l` is the germ of the identity map. -/
+@[simp]
+theorem germ_one : (1 : End l).germ = ((id : α → α) : Germ l α) :=
+  (rfl)
+
+/-- The product `f * g` in `Filter.Germ.End l` is the composite germ `f ∘ g`. -/
+@[simp]
+theorem germ_mul (f g : End l) : (f * g).germ = f.germ.compTendsto' g.germ g.tendsto :=
+  (rfl)
+
+/-- The germs of self-maps along `l` tending to `l` form a monoid under composition. -/
+instance : Monoid (End l) where
+  mul_assoc f g h := End.ext (compTendsto'_assoc f.germ h.tendsto g.tendsto)
+  one_mul f := End.ext <| by
+    rw [germ_mul, germ_one, coe_compTendsto', map_id, id_eq]
+  mul_one f := End.ext (compTendsto'_id f.germ)
+
+end End
+
+end SelfMap
 
 end Filter.Germ
 
