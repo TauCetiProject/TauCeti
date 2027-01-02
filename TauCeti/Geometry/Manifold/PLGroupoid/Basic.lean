@@ -110,6 +110,14 @@ theorem mem_PLGroupoid_iff {e : OpenPartialHomeomorph H H} :
       IsPLOn (I ∘ e.symm ∘ I.symm) (I.symm ⁻¹' e.target ∩ range I) :=
   mem_groupoid_of_pregroupoid
 
+/-- A charted space has a PL atlas as soon as every chart transition is PL when read in the model:
+the inverse of a transition is again a transition. -/
+theorem hasGroupoid_PLGroupoid_of_isPLOn {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    (h : ∀ {e e' : OpenPartialHomeomorph M H}, e ∈ atlas H M → e' ∈ atlas H M →
+      IsPLOn (I ∘ (e.symm ≫ₕ e') ∘ I.symm) (I.symm ⁻¹' (e.symm ≫ₕ e').source ∩ range I)) :
+    HasGroupoid M (PLGroupoid I) :=
+  hasGroupoid_of_pregroupoid (PLPregroupoid I) h
+
 /-- A PL structure refines the topological structure groupoid. -/
 theorem PLGroupoid_le_continuousGroupoid : PLGroupoid I ≤ continuousGroupoid H :=
   le_top
