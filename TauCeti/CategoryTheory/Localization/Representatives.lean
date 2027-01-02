@@ -64,9 +64,10 @@ namespace Representatives
 variable {F Y}
 
 -- The bodies of `mk` and `homMk` are exposed because types depend on the underlying object of
--- `mk N e` and on the underlying morphism of `homMk f w`.
+-- `mk N e` and on the underlying morphism of `homMk f w`. As for `CostructuredArrow.mk`, the
+-- attribute `implicit_reducible` of `mk` allows rewriting with `mk_obj_hom` in such types.
 /-- The representative of `Y` given by an isomorphism `F N ≅ Y`. -/
-@[expose, simps! obj_left obj_hom]
+@[expose, implicit_reducible, simps! obj_left obj_hom]
 def mk (N : C) (e : F.obj N ≅ Y) : Representatives F Y :=
   ⟨CostructuredArrow.mk e.hom, (MorphismProperty.costructuredArrowObj_iff _ _).2
     ((MorphismProperty.isomorphisms.iff _).2 e.isIso_hom)⟩
@@ -198,15 +199,13 @@ theorem isFiltered : IsFiltered (Representatives F Y) where
     have h : F.map φ.f = R.iso.hom ≫ S.iso.inv ≫ e.hom := by
       rw [Localization.isoOfHom_hom, ← φ.map_comp_map_s F (Localization.inverts F W), ← hφ,
         Category.assoc]
-    have h₁ : F.map φ.f ≫ (e.symm ≪≫ S.iso).hom = R.iso.hom := by simp [h]
-    have h₂ : F.map φ.s ≫ (e.symm ≪≫ S.iso).hom = S.iso.hom := by simp [e]
-    exact ⟨mk φ.Y' (e.symm ≪≫ S.iso), homMk φ.f h₁, homMk φ.s h₂, trivial⟩
+    exact ⟨mk φ.Y' (e.symm ≪≫ S.iso), homMk φ.f (by simp [h]), homMk φ.s (by simp [e]), trivial⟩
   cocone_maps R S f g := by
     obtain ⟨Z, s, hs, h⟩ := (MorphismProperty.map_eq_iff_postcomp F W f.hom.left g.hom.left).1
       ((cancel_mono S.obj.hom).1 ((w f).trans (w g).symm))
     let e := Localization.isoOfHom F W s hs
-    have hs' : F.map s ≫ (e.symm ≪≫ S.iso).hom = S.iso.hom := by simp [e]
-    exact ⟨mk Z (e.symm ≪≫ S.iso), homMk s hs', hom_ext h⟩
+    exact ⟨mk Z (e.symm ≪≫ S.iso), homMk s (by simp [e]),
+      hom_ext (by simpa only [comp_hom_left, homMk_hom_left] using h)⟩
 
 end Localization
 

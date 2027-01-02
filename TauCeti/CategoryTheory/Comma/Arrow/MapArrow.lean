@@ -56,6 +56,6 @@ theorem exists_functor_mapArrow_obj_eq {C D : Type*} [Category* C] [Category* D]
            map_id X := Arrow.mk_injective _ _ ((hm _ _ _).symm.trans (hid X))
            map_comp f g := Arrow.mk_injective _ _
              ((hm _ _ _).symm.trans (hcomp f g _ _ (hm _ _ f) (hm _ _ g))) },
-    fun f ↦ (hm _ _ f.hom).symm⟩
+    fun f ↦ by rw [Functor.mapArrow_obj, ← hm, Arrow.mk_eq]⟩
 
 end CategoryTheory.Arrow

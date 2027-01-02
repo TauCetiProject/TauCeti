@@ -47,10 +47,13 @@ theorem Cat.nonempty_isColimit_of_exists_lift {J : Type w} [Category.{w'} J] {D 
         (c.ι.app j).toFunctor.mapArrow.obj (.mk g') = .mk g) :
     Nonempty (IsColimit c) := by
   choose j₀ g₀ h₀ t₀ using hinit
+  have hmap {A B B' : Cat.{v, u}} (F : A ⟶ B) (G : B ⟶ B') (g : Arrow A) :
+      (F ≫ G).toFunctor.mapArrow.obj g =
+        G.toFunctor.mapArrow.obj (F.toFunctor.mapArrow.obj g) := by
+    simp only [Cat.Hom.comp_toFunctor, Functor.mapArrow_obj, Functor.comp_map, Arrow.mk_hom]
   have hnat (s : Cocone D) {j k : J} (t : j ⟶ k) (g : Arrow (D.obj j)) :
       (s.ι.app k).toFunctor.mapArrow.obj ((D.map t).toFunctor.mapArrow.obj g) =
-        (s.ι.app j).toFunctor.mapArrow.obj g :=
-    congr(($(s.w t)).toFunctor.mapArrow.obj g)
+        (s.ι.app j).toFunctor.mapArrow.obj g := by rw [← hmap, s.w]
   have key (s : Cocone D) : ∃ G : c.pt ⥤ s.pt, ∀ (k : J) (g : Arrow (D.obj k)),
       G.mapArrow.obj ((c.ι.app k).toFunctor.mapArrow.obj g) =
         (s.ι.app k).toFunctor.mapArrow.obj g := by
@@ -63,26 +66,27 @@ theorem Cat.nonempty_isColimit_of_exists_lift {J : Type w} [Category.{w'} J] {D 
         .mk (𝟙 ((s.ι.app k).toFunctor.obj x)) := by
       simpa using hφ k (.mk (𝟙 x))
     have hobj (k : J) (x : D.obj k) : (φ (.mk (𝟙 ((c.ι.app k).toFunctor.obj x)))).left =
-        (s.ι.app k).toFunctor.obj x := congr(($(hφid k x)).left)
+        (s.ι.app k).toFunctor.obj x := by simp only [hφid, Arrow.mk_left]
     refine (Arrow.exists_functor_mapArrow_obj_eq φ (fun X ↦ (φ (.mk (𝟙 X))).left) (fun X ↦ ?_)
       (fun f ↦ ?_) (fun f ↦ ?_) fun f g f' g' hf hg ↦ ?_).imp
         fun G hG k g ↦ (hG _).trans (hφ k g)
     · obtain ⟨j, x, rfl⟩ : ∃ (j : J) (x : D.obj j), (c.ι.app j).toFunctor.obj x = X :=
-        ⟨_, _, congr(($(h₀ (.mk (𝟙 X)))).left)⟩
+        ⟨_, _, by simpa only [Functor.mapArrow_obj, Arrow.mk_left] using
+          congr(($(h₀ (.mk (𝟙 X)))).left)⟩
       rw [hobj, hφid]
     · rw [← h₀ f, hφ]
-      exact (hobj _ _).symm
+      simpa only [Functor.mapArrow_obj, Arrow.mk_left] using (hobj _ _).symm
     · rw [← h₀ f, hφ]
-      exact (hobj _ _).symm
+      simpa only [Functor.mapArrow_obj, Arrow.mk_right] using (hobj _ _).symm
     · obtain ⟨j, x, y, z, a, b, ha, hb⟩ := hcomp f g
       rw [← Arrow.mk_comp_congr (hφ j (.mk a) |>.symm.trans (ha ▸ hf))
         (hφ j (.mk b) |>.symm.trans (hb ▸ hg)), ← Arrow.mk_comp_congr ha hb]
       simpa using hφ j (.mk (a ≫ b))
   choose G hG using key
   refine ⟨⟨fun s ↦ (G s).toCatHom, fun s k ↦ ?_, fun s m hm ↦ ?_⟩⟩
-  · exact Cat.ext (Arrow.functor_ext fun _ _ f ↦ hG s k (.mk f))
   · refine Cat.ext (Arrow.functor_ext fun _ _ f ↦ ?_)
-    rw [← h₀ (.mk f)]
-    exact congr(($(hm _)).toFunctor.mapArrow.obj _).trans (hG s _ _).symm
+    rw [hmap, Functor.toCatHom_toFunctor, hG]
+  · refine Cat.ext (Arrow.functor_ext fun _ _ f ↦ ?_)
+    rw [← h₀ (.mk f), ← hmap, hm, Functor.toCatHom_toFunctor, hG]
 
 end CategoryTheory

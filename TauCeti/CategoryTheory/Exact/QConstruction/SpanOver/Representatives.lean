@@ -195,9 +195,11 @@ by composition with the morphisms of representatives. -/
 noncomputable def representativesDiagram : F.Representatives V ⥤ Cat.{max u v, max u v} where
   obj R := Cat.of (SpanOver E W R.obj.left)
   map g := (map g.hom.left (prop_comp_hom_left hW g)).toCatHom
-  map_id R := Cat.ext (map_id (prop_comp_hom_left hW (𝟙 R)))
-  map_comp f g := Cat.ext (map_comp _ (prop_comp_hom_left hW f) _ (prop_comp_hom_left hW g)
-    (prop_comp_hom_left hW (f ≫ g)))
+  map_id R := Cat.ext (by simp)
+  map_comp f g := Cat.ext (by
+    simp only [Functor.Representatives.comp_hom_left, Functor.toCatHom_toFunctor,
+      Cat.Hom.comp_toFunctor]
+    exact map_comp _ _ _ _ _)
 
 end Diagram
 
@@ -242,17 +244,16 @@ theorem exists_isOver_of_isOver_map {X Y : C} {f : QConstruction.mk E X ⟶ QCon
   have : Mono (F.map p ≫ φ.hom) := by rw [hf]; infer_instance
   have : Mono (F.map p) := mono_of_mono _ φ.hom
   have : IsIso (F.map p) := isIso_of_mono_of_strongEpi _
-  -- By definition, `mk N e` is the object `N` with the morphism `e.hom`. The types of `p'` and `i'`
-  -- already need this, so that `rfl` and `hf.symm` cannot be replaced by rewriting with
-  -- `mk_obj_hom`.
   let p' : Functor.Representatives.mk M (asIso (F.map p) ≪≫ φ) ⟶ .mk X φ :=
-    Functor.Representatives.homMk p rfl
+    Functor.Representatives.homMk p (by simp)
   let i' : Functor.Representatives.mk M (asIso (F.map p) ≪≫ φ) ⟶ .mk Y ψ :=
-    Functor.Representatives.homMk i hf.symm
+    Functor.Representatives.homMk i (by simpa using hf.symm)
   obtain ⟨R, a, b, sq, sq'⟩ := hF.exists_isPushout_representatives p' i' hi
   refine ⟨R, a, b, isOver_homMk_iff.2 sq'.w, MorphismProperty.of_isPushout sq' hi,
     fun S a' b' h ↦ ?_⟩
-  have h' : p' ≫ a' = i' ≫ b' := Functor.Representatives.hom_ext (isOver_homMk_iff.1 h)
+  have h' : p' ≫ a' = i' ≫ b' := Functor.Representatives.hom_ext (by
+    simpa only [Functor.Representatives.comp_hom_left, p', i',
+      Functor.Representatives.homMk_hom_left] using isOver_homMk_iff.1 h)
   exact ⟨sq.desc a' b' h', sq.inl_desc _ _ _, sq.inr_desc _ _ _⟩
 
 /-- The object `X ⟶ N` of `SpanOver E W N` given by a morphism of representatives. -/
@@ -287,7 +288,7 @@ private theorem mapArrow_toIsoUnder_mk
     (toIsoUnder hF hW.le R.iso).mapArrow.obj
       (.mk (⟨f.hom.right, h⟩ : ofHom (E := E) hW a ⟶ ofHom hW b)) = .mk f :=
   ObjectProperty.arrow_mk_homMk_structuredArrow f
-    ((ofDeflation_inj.2 (R.iso_hom ▸ Functor.Representatives.w a)).trans hφ)
+    ((ofDeflation_inj.2 (by simp)).trans hφ)
     (ofDeflation_comp_map_hom hF hW.le R.iso
       (⟨f.hom.right, h⟩ : ofHom (E := E) hW a ⟶ ofHom hW b))
     ((toIsoUnder hF hW.le R.iso).obj (ofHom hW a)).property
@@ -315,10 +316,14 @@ private theorem exists_eq_mk_of_mapArrow_toIsoUnder_eq
   rw [Functor.Representatives.iso_hom] at hA hB
   have h := g.isOver
   rw [← toIsoUnder_map_hom_right hF hW.le S.iso g] at h
+  -- The sources of `φ` and `ψ` are `F.obj A.left` and `F.obj B.left` by the definition of
+  -- `toIsoUnder`, so that `hA` and `hB` are composed with `mk_obj_hom` instead of rewritten.
   -- The last component is `rfl`, as the objects `A` and `B` and the morphism `g` are equal to the
   -- structures formed from their fields.
-  exact ⟨Functor.Representatives.homMk A.hom hA.symm, Functor.Representatives.homMk B.hom hB.symm,
-    h, rfl⟩
+  exact ⟨Functor.Representatives.homMk A.hom
+      (hA.symm.trans (Functor.Representatives.mk_obj_hom _ φ).symm),
+    Functor.Representatives.homMk B.hom
+      (hB.symm.trans (Functor.Representatives.mk_obj_hom _ ψ).symm), h, rfl⟩
 
 end
 
@@ -340,6 +345,9 @@ noncomputable def representativesCocone : Cocone (representativesDiagram E hW V)
     (QConstruction.map hF) (X := QConstruction.mk E' V)).FullSubcategory
   ι :=
     { app R := (toIsoUnder hF hW.le R.iso).toCatHom
+      -- By definition, composition in `Cat` is composition of functors. Rewriting with
+      -- `Cat.Hom.comp_toFunctor` is not possible, because the sources and targets are values of
+      -- `representativesDiagram` and of the constant functor only by unfolding these.
       naturality R S g := Cat.ext
         (map_comp_toIsoUnder hF hW.le hW.le g.hom.left
           (prop_comp_hom_left hW g) R.iso S.iso

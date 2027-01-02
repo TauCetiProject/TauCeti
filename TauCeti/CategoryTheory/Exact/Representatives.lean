@@ -26,6 +26,7 @@ again a representative.
 public section
 
 open CategoryTheory Limits
+open Functor.Representatives (comp_hom_left hom_ext homMk homMk_hom_left mk_obj_hom w)
 
 namespace TauCeti.ExactStructure.IsConflationExact
 
@@ -48,26 +49,28 @@ theorem exists_isPushout_representatives (hF : E.IsConflationExact E' F)
   let e := (asIso (F.map (pushout.inl i.hom.left p.hom.left))).symm ≪≫ Y.iso
   have hb : F.map (pushout.inl i.hom.left p.hom.left) ≫ e.hom = Y.obj.hom := by simp [e]
   have ha : F.map (pushout.inr i.hom.left p.hom.left) ≫ e.hom = X.obj.hom := by
-    rw [← cancel_epi (F.map p.hom.left), ← reassoc_of% sq'.w, hb,
-      Functor.Representatives.w, Functor.Representatives.w]
+    rw [← cancel_epi (F.map p.hom.left), ← reassoc_of% sq'.w, hb, w, w]
   have he (S : F.Representatives V) (d : pushout i.hom.left p.hom.left ⟶ S.obj.left)
       (hd : F.map (pushout.inl i.hom.left p.hom.left ≫ d) ≫ S.obj.hom = Y.obj.hom) :
       F.map d ≫ S.obj.hom = e.hom := by
     rw [← cancel_epi (F.map (pushout.inl i.hom.left p.hom.left)), ← F.map_comp_assoc, hd, hb]
-  -- By definition, the object of `C` underlying `mk N e` is `N`, and composites are formed in `C`.
-  -- So the equations between morphisms of representatives below are those of the pushout square
-  -- in `C`.
-  refine ⟨.mk _ e, Functor.Representatives.homMk _ ha, Functor.Representatives.homMk _ hb,
-    ⟨⟨Functor.Representatives.hom_ext sq.w.symm⟩, ⟨PushoutCocone.IsColimit.mk _
-      (fun s ↦ Functor.Representatives.homMk (sq.flip.desc s.inl.hom.left s.inr.hom.left
-        congr(($(s.condition)).hom.left)) ?_)
-      (fun s ↦ Functor.Representatives.hom_ext (sq.flip.inl_desc _ _ _))
-      (fun s ↦ Functor.Representatives.hom_ext (sq.flip.inr_desc _ _ _))
-      fun s m h₁ h₂ ↦ Functor.Representatives.hom_ext (sq.flip.hom_ext ?_ ?_)⟩⟩, sq.flip⟩
-  · refine he _ _ ?_
+  -- The equations between morphisms of representatives below are those of the square in `C`.
+  have hs (s : PushoutCocone p i) :
+      p.hom.left ≫ s.inl.hom.left = i.hom.left ≫ s.inr.hom.left := by
+    rw [← comp_hom_left, ← comp_hom_left, s.condition]
+  refine ⟨.mk _ e, homMk (pushout.inr _ _) (by simpa using ha),
+    homMk (pushout.inl _ _) (by simpa using hb),
+    ⟨⟨hom_ext ?_⟩, ⟨PushoutCocone.IsColimit.mk _
+      (fun s ↦ homMk (sq.flip.desc s.inl.hom.left s.inr.hom.left (hs s)) ?_)
+      (fun s ↦ hom_ext ?_) (fun s ↦ hom_ext ?_)
+      fun s m h₁ h₂ ↦ hom_ext (sq.flip.hom_ext ?_ ?_)⟩⟩, sq.flip⟩
+  · simpa only [comp_hom_left, homMk_hom_left] using sq.w.symm
+  · refine (he _ _ ?_).trans (mk_obj_hom _ e).symm
     rw [sq.flip.inr_desc]
-    exact Functor.Representatives.w s.inr
-  · exact congr(($h₁).hom.left).trans (sq.flip.inl_desc _ _ _).symm
-  · exact congr(($h₂).hom.left).trans (sq.flip.inr_desc _ _ _).symm
+    exact w s.inr
+  · simpa only [comp_hom_left, homMk_hom_left] using sq.flip.inl_desc _ _ _
+  · simpa only [comp_hom_left, homMk_hom_left] using sq.flip.inr_desc _ _ _
+  · simp [← h₁]
+  · simp [← h₂]
 
 end TauCeti.ExactStructure.IsConflationExact
