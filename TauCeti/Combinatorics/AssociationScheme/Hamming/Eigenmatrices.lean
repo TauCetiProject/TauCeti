@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.AssociationScheme.Hamming.Basic
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
 public import TauCeti.InformationTheory.Coding.Krawtchouk.Basic
+public import TauCeti.InformationTheory.Hamming.Ball
 public import TauCeti.InformationTheory.Hamming.Junta
 import TauCeti.InformationTheory.Coding.Krawtchouk.Kernel
 import TauCeti.Data.Fintype.BigOperators
@@ -176,13 +177,14 @@ theorem trace_hammingIdempotent [Nonempty α] (j : Fin (Fintype.card ι + 1)) :
   push_cast [Nat.cast_pred Fintype.card_pos]
   rw [mul_inv_cancel_left₀ hq, mul_comm]
 
-/-- The multiplicities of the Hamming idempotents of index at most `t` add up to
-`∑_(j ≤ t) C(n, j) (q - 1)^j`, the number of words of weight at most `t`. -/
+/-- The multiplicities of the Hamming idempotents of index at most `t` add up to the volume
+`V_q(n, t) = ∑_(j ≤ t) C(n, j) (q - 1)^j` of a Hamming ball of radius `t`, the number of words of
+weight at most `t`. -/
 theorem sum_filter_trace_hammingIdempotent [Nonempty α] (t : ℕ) :
     ∑ j ∈ univ.filter (fun j : Fin (Fintype.card ι + 1) ↦ (j : ℕ) ≤ t),
         (hammingIdempotent (ι := ι) (α := α) j).trace =
-      (∑ j ∈ range (t + 1), (Fintype.card ι).choose j * (Fintype.card α - 1) ^ j : ℕ) := by
-  simp only [trace_hammingIdempotent, ← Nat.cast_sum]
+      ((Fintype.card α).hammingBallVolume (Fintype.card ι) t : ℝ) := by
+  simp only [Nat.hammingBallVolume_def, trace_hammingIdempotent, ← Nat.cast_sum]
   rw [sum_filter, Fin.sum_univ_eq_sum_range
     (fun j ↦ if j ≤ t then (Fintype.card ι).choose j * (Fintype.card α - 1) ^ j else 0),
     ← sum_filter]
