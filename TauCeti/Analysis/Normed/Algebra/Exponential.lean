@@ -12,7 +12,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.Commute
-import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
+import TauCeti.Algebra.Ring.Idempotent.Basic
+import TauCeti.RingTheory.Idempotents.Combination
+import TauCeti.Analysis.Normed.Algebra.PowerSeries.Truncation
 import TauCeti.Topology.Algebra.Field
 
 /-!
@@ -51,6 +53,8 @@ Baker--Campbell--Hausdorff expansion.
   particular `exp (2πi • e) = 1` (`IsIdempotentElem.exp_two_pi_I_smul`).
 * `IsIdempotentElem.map_exp_two_pi_I_smul`: in a complete algebra, a ring homomorphism which maps
   `x` to an idempotent maps `exp (2πi • x)` to `1`.
+* `NormedSpace.exp_sum_smul_of_pairwise_mul_eq_zero_of_sum_eq_one`: for a finite family `(eᵢ)`
+  with pairwise zero products summing to `1`, `exp (∑ i ∈ s, c i • e i) = ∑ i ∈ s, exp (c i) • e i`.
 * `NormedSpace.exp_smul_of_mul_self_eq_smul`: if `x * x = c • x` with `c ≠ 0`, then
   `exp (z • x) = 1 + ((exp (c * z) - 1) / c) • x`.
 * `NormedSpace.exp_smul_of_mul_mul_self_eq_self`: if `x * x * x = x`, then
@@ -314,6 +318,29 @@ theorem _root_.IsIdempotentElem.exp_smul {𝕂 : Type*} [NontriviallyNormedField
     [ContinuousSMul ℚ 𝕂] [CompleteSpace 𝕂] [NormedAlgebra 𝕂 𝔸] {e : 𝔸}
     (he : IsIdempotentElem e) (z : 𝕂) : exp (z • e) = exp z • e + (1 - e) :=
   (congrFun (exp_eq_tsum 𝕂) (z • e)).trans (he.hasSum_exp_series_smul z).tsum_eq
+
+/-- For a finite family `(eᵢ)` with pairwise zero products summing to `1`, the exponential of a
+linear combination acts on each component:
+`exp (∑ i ∈ s, c i • e i) = ∑ i ∈ s, exp (c i) • e i`. -/
+theorem _root_.NormedSpace.exp_sum_smul_of_pairwise_mul_eq_zero_of_sum_eq_one
+    {𝕂 : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂] [ContinuousSMul ℚ 𝕂]
+    [CompleteSpace 𝕂] [NormedAlgebra 𝕂 𝔸] {ι : Type*} {s : Finset ι} {e : ι → 𝔸}
+    (he : (s : Set ι).Pairwise fun i j ↦ e i * e j = 0) (h1 : ∑ i ∈ s, e i = 1) (c : ι → 𝕂) :
+    exp (∑ i ∈ s, c i • e i) = ∑ i ∈ s, exp (c i) • e i := by
+  have hpow (n : ℕ) : (∑ i ∈ s, c i • e i) ^ n = ∑ i ∈ s, c i ^ n • e i := by
+    have hP := completeOrthogonalIdempotents_of_pairwise_mul_eq_zero_of_sum_eq_one he h1
+    have h := hP.aeval_sum_smul (fun i : s ↦ c i) (Polynomial.X ^ n)
+    simpa only [Polynomial.eval_pow, Polynomial.eval_X, map_pow, Polynomial.aeval_X,
+      Finset.sum_coe_sort s (fun i ↦ c i • e i), Finset.sum_coe_sort s (fun i ↦ c i ^ n • e i)]
+      using h
+  have hsum : HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • (∑ i ∈ s, c i • e i) ^ n)
+      (∑ i ∈ s, exp (c i) • e i) := by
+    refine (hasSum_sum fun i _ ↦ (exp_series_hasSum_exp' (𝕂 := 𝕂) (c i)).smul_const
+      (e i)).congr_fun fun n ↦ ?_
+    rw [hpow, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [smul_eq_mul, smul_smul]
+  exact (congrFun (exp_eq_tsum 𝕂) _).trans hsum.tsum_eq
 
 /-- If `x * x = c • x` for a nonzero scalar `c`, then
 `exp (z • x) = 1 + ((exp (c * z) - 1) / c) • x` for every scalar `z`. The element `c⁻¹ • x` is

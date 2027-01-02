@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Rep.Iso
 public import TauCeti.Algebra.Module.FiniteFreeResolution.Basic
 public import TauCeti.Algebra.Module.PseudoCoherent.ProjectiveResolution
+import Mathlib.RepresentationTheory.Homological.Resolution
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -39,7 +40,7 @@ This file defines the three types, proves the implications `FL ⇒ FP ⇒ FP_∞
 `m ≤ n`, their invariance under isomorphisms of groups, and the characterization of type `FP` by
 type `FP_∞` and finite projective dimension. It also gives the basic examples: the trivial group,
 every group over the zero ring, and an infinite cyclic group are of type `FL`; a finite group is of
-type `FP_∞` over every noetherian ring, and of type `FP` over every ring in which its order is
+type `FP_∞` over every commutative ring, and of type `FP` over every ring in which its order is
 invertible.
 
 ## Main definitions
@@ -67,7 +68,7 @@ invertible.
   `TauCeti.isOfTypeFL_of_forall_mem_zpowers`: the trivial group, every group over the zero ring,
   and an infinite cyclic group are of type `FL`; in particular `ℤ` is, over every ring `R : Type`
   (`TauCeti.isOfTypeFL_multiplicative_int`).
-* `TauCeti.isOfTypeFPn_top_of_finite`: a finite group is of type `FP_∞` over a noetherian ring.
+* `TauCeti.isOfTypeFPn_top_of_finite`: every finite group is of type `FP_∞` over `R`.
 * `TauCeti.isOfTypeFP_of_invertible`: a finite group whose order is invertible in `R` is of type
   `FP` over `R`.
 
@@ -259,13 +260,6 @@ theorem isOfTypeFL_multiplicative_int (R : Type) [CommRing R] : IsOfTypeFL R (Mu
     (fun x ↦ ⟨x.toAdd, by simp [← ofAdd_zsmul]⟩)
     (by simp [isOfFinOrder_iff_pow_eq_one, ← ofAdd_nsmul])
 
-/-- **A finite group is of type `FP_∞` over a noetherian ring**, since its group ring is then
-noetherian. -/
-theorem isOfTypeFPn_top_of_finite [IsNoetherianRing R] [Finite G] : IsOfTypeFPn R G ⊤ :=
-  have : IsNoetherianRing (MonoidAlgebra R G) := .of_finite R _
-  have := Huber.IsPseudoCoherentOver.zero_iff.mp (isOfTypeFPn_zero R G)
-  Huber.IsPseudoCoherentOver.of_isNoetherianRing
-
 /-- **A finite group whose order is invertible in `R` is of type `FP` over `R`**: the trivial module
 is a direct summand of `R[G]`, split by `r ↦ r • average`, where `average = |G|⁻¹ ∑_g g` is
 `GroupAlgebra.average`. So it is finitely generated projective, with a resolution of length `0`. -/
@@ -320,3 +314,16 @@ theorem isOfTypeFPn (P : ProjectiveResolution (Rep.trivial R G R))
     (Rep.toModuleMonoidAlgebra.mapProjectiveResolution P).isPseudoCoherentOver hP
 
 end CategoryTheory.ProjectiveResolution
+
+namespace TauCeti
+
+universe u
+
+/-- **A finite group is of type `FP_∞` over every commutative ring**: in degree `i` the bar
+resolution is free over `R[G]` on the finite set of `i`-tuples of elements of `G`. -/
+theorem isOfTypeFPn_top_of_finite {R G : Type u} [CommRing R] [Group G] [Finite G] :
+    IsOfTypeFPn R G ⊤ :=
+  (Rep.barResolution R G).isOfTypeFPn fun i _ ↦
+    Module.Finite.of_basis (Representation.freeAsModuleBasis R G (Fin i → G))
+
+end TauCeti

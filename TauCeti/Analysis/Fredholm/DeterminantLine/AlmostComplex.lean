@@ -117,6 +117,8 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
   along compact perturbations of such operators preserves canonical orientations.
 * `TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_congr`: the canonical orientation does
   not depend on the complex-linear reference.
+* `TauCeti.IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation`: it is carried along
+  equalities of operators.
 * `TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`: the canonical
   orientation is natural under isomorphisms intertwining the almost complex structures.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_congr`: so is its
@@ -125,6 +127,9 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
   structures the construction is `ContinuousLinearMap.IsFredholm.canonicalDetLineOrientation`.
 * `TauCeti.IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap`: the
   canonical orientation of a direct sum is the normalized direct sum of the canonical orientations.
+* `TauCeti.IsComplexLinearMap.`
+  `map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap_complexDetLine`: for a direct sum with
+  a complex-linear operator, no sign is needed.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_prodMap`: the determinant
   sign of the canonical orientation of a direct sum is the product of the determinant signs.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_piMap`: the determinant
@@ -506,6 +511,16 @@ variable {E' F' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteS
   [NormedAddCommGroup F'] [NormedSpace ℝ F'] [CompleteSpace F']
   {J₁ : AlmostComplexStructure E'} {J₁' : AlmostComplexStructure F'} {A' B' : E' →L[ℝ] F'}
 
+/-- The canonical orientation of `B` is carried to that of `B'` along an equality `B = B'`. -/
+theorem IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm) {B₁ : E →L[ℝ] F}
+    (hK : IsCompactOperator ⇑(B - A)) (hK₁ : IsCompactOperator ⇑(B₁ - A)) (h : B = B₁) :
+    Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ h))
+        (hA.canonicalDetLineOrientation hAF hK) =
+      hA.canonicalDetLineOrientation hAF hK₁ := by
+  subst h
+  rw [LinearMap.detLineCongrOfEq_rfl, Module.Ray.map_refl, Equiv.refl_apply]
+
 /-- **The canonical orientation is natural.** Let `e₁` and `e₂` be isomorphisms intertwining the
 almost complex structures, which conjugate a complex-linear Fredholm operator `A` to `A'` and its
 compact perturbation `B` to `B'`: `A' ∘ e₁ = e₂ ∘ A` and `B' ∘ e₁ = e₂ ∘ B`. Then the transport of
@@ -741,6 +756,38 @@ theorem IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prod
       (hPc.prod_mapL ℝ hP'c) (fun t ht ↦ (hPF t ht).prodMap (hP'F t ht)), hstart,
     LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq, ← hend]
   exact congrArg _ hsplit
+
+/-- **The canonical orientation of a direct sum with a complex-linear operator.** Let `A` and `A'`
+be Fredholm operators intertwining almost complex structures, and `B` an operator with `B - A`
+compact. If `u` lies in the canonical orientation of the determinant line of `B`, built from `A`,
+and `z ≠ 0` is a complex positive element of the determinant line of `A'`, then the canonical
+orientation of `B ⊕ A'`, built from `A ⊕ A'`, is that of the direct sum of `u` and `z`
+(`LinearMap.detLineProdMapEquiv`). The sign `(-1) ^ (dim coker B * dim coker A')` of
+`TauCeti.IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap` is `1`, since
+the cokernel of `A'` has even dimension. -/
+theorem IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap_complexDetLine
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hA' : IsComplexLinearMap J₁ J₁' (A' : E' →ₗ[ℝ] F'))
+    (hA'F : A'.IsFredholm) (hKA : IsCompactOperator ⇑(B.prodMap A' - A.prodMap A'))
+    [FiniteDimensional ℝ (LinearMap.ker (B : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (F ⧸ LinearMap.range (B : E →ₗ[ℝ] F))]
+    [FiniteDimensional ℝ (LinearMap.ker (A' : E' →ₗ[ℝ] F'))]
+    [FiniteDimensional ℝ (F' ⧸ LinearMap.range (A' : E' →ₗ[ℝ] F'))]
+    {u : (B : E →ₗ[ℝ] F).detLine} (hu : u ≠ 0)
+    (hou : rayOfNeZero ℝ u hu = hA.canonicalDetLineOrientation hAF hK)
+    {z : (A' : E' →ₗ[ℝ] F').detLine} (hz : hA'.IsComplexPositiveDetLine z) (hz₀ : z ≠ 0) :
+    Module.Ray.map (LinearMap.detLineCongrOfEq (ContinuousLinearMap.coe_prodMap B A'))
+        ((hA.prodMap hA').canonicalDetLineOrientation (hAF.prodMap hA'F) hKA) =
+      rayOfNeZero ℝ
+        ((LinearMap.detLineProdMapEquiv (B : E →ₗ[ℝ] F) (A' : E' →ₗ[ℝ] F')).symm (u ⊗ₜ z))
+        (LinearMap.detLineProdMapEquiv_symm_tmul_ne_zero _ _ hu hz₀) := by
+  have hA'A' : IsCompactOperator ⇑(A' - A') := by
+    rw [sub_self]
+    exact isCompactOperator_zero
+  have h := hA.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap hAF hK hA' hA'F hA'A' hu
+    hz₀ hou (by
+      rw [hA'.canonicalDetLineOrientation_self hA'F, hA'.complexDetLineOrientation_eq hz hz₀])
+  simpa only [(hA'.even_finrank_quotient_range.mul_left _).neg_one_pow, one_smul] using h
 
 /-- **Determinant signs multiply over direct sums.** Let `A` and `A'` be Fredholm operators
 intertwining almost complex structures, and `B`, `B'` operators with `B - A` and `B' - A'`

@@ -29,6 +29,8 @@ cancellativity hypothesis is used.
 ## Main definitions
 
 * `Algebra.GrothendieckAddGroup.liftAddEquiv`: Mathlib's `lift` as an additive isomorphism.
+* `Algebra.GrothendieckAddGroup.lift₂`: the extension of a biadditive map `M → N → G` to the
+  Grothendieck groups of `M` and `N`.
 * `Algebra.GrothendieckAddGroup.prodEquiv`, `Algebra.GrothendieckAddGroup.piEquiv`: the
   Grothendieck group of a product, binary or of an arbitrary family, is the product of the
   Grothendieck groups.
@@ -137,6 +139,23 @@ noncomputable def liftAddEquiv : (M →+ G) ≃+ (GrothendieckAddGroup M →+ G)
 @[simp]
 theorem coe_liftAddEquiv : ⇑(liftAddEquiv : (M →+ G) ≃+ _) = lift := (rfl)
 
+/-- **The universal property for biadditive maps.** A biadditive map `f : M → N → G` into an
+abelian group extends to the Grothendieck groups of `M` and `N`. -/
+noncomputable def lift₂ (f : M →+ N →+ G) :
+    GrothendieckAddGroup M →+ GrothendieckAddGroup N →+ G :=
+  lift (liftAddEquiv.toAddMonoidHom.comp f)
+
+/-- The extension `lift₂ f` of a biadditive map `f` restricts to `f` on the monoids. -/
+theorem lift₂_of_of (f : M →+ N →+ G) (a : M) (b : N) : lift₂ f (of a) (of b) = f a b := by
+  rw [lift₂, lift_of, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, coe_liftAddEquiv,
+    lift_of]
+
+/-- **Uniqueness for biadditive maps.** Two biadditive maps out of Grothendieck groups agree as soon
+as they agree on the images of the monoids. -/
+theorem addHom_ext₂ {F₁ F₂ : GrothendieckAddGroup M →+ GrothendieckAddGroup N →+ G}
+    (h : ∀ (a : M) (b : N), F₁ (of a) (of b) = F₂ (of a) (of b)) : F₁ = F₂ :=
+  addHom_ext fun a ↦ addHom_ext (h a)
+
 /-! ### Products -/
 
 section Prod
@@ -230,16 +249,16 @@ section NonUnitalNonAssoc
 
 variable {S : Type*} [NonUnitalNonAssocSemiring S]
 
-/-- Multiplication on the Grothendieck ring of a semiring: the universal property extends
-`fun a b => of (a * b)` first in `b`, then in `a`. -/
+/-- Multiplication on the Grothendieck ring of a semiring: the extension of the biadditive map
+`fun a b => of (a * b)`. -/
 noncomputable instance instMul : Mul (GrothendieckAddGroup S) :=
-  ⟨fun x y => lift (liftAddEquiv.toAddMonoidHom.comp (AddMonoidHom.mul.compr₂ of)) x y⟩
+  ⟨fun x y => lift₂ (AddMonoidHom.mul.compr₂ of) x y⟩
 
 /-- The canonical map into the Grothendieck ring is multiplicative. -/
 theorem of_mul_of (a b : S) : (of a : GrothendieckAddGroup S) * of b = of (a * b) :=
-  -- By the definition of `instMul`, `of a * of b` is the double extension evaluated at `of a`
-  -- and `of b`; `lift_of` evaluates the outer and then the inner extension.
-  (DFunLike.congr_fun (lift_of _ a) (of b)).trans (lift_of _ b)
+  -- By the definition of `instMul`, `of a * of b` is the biadditive extension evaluated at `of a`
+  -- and `of b`.
+  lift₂_of_of _ a b
 
 /-- The Grothendieck group of a non-unital non-associative semiring is a non-unital
 non-associative ring for the induced multiplication. -/
@@ -247,7 +266,7 @@ noncomputable instance instNonUnitalNonAssocRing :
     NonUnitalNonAssocRing (GrothendieckAddGroup S) :=
   -- The multiplication is, by definition, evaluation of this biadditive map.
   let mulHom : GrothendieckAddGroup S →+ GrothendieckAddGroup S →+ GrothendieckAddGroup S :=
-    lift (liftAddEquiv.toAddMonoidHom.comp (AddMonoidHom.mul.compr₂ of))
+    lift₂ (AddMonoidHom.mul.compr₂ of)
   { left_distrib x := map_add (mulHom x)
     right_distrib x y := DFunLike.congr_fun (map_add mulHom x y)
     zero_mul := DFunLike.congr_fun (map_zero mulHom)

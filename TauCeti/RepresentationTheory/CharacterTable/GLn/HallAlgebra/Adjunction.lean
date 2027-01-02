@@ -39,6 +39,9 @@ the inner product in rank `n`. For `f` and `d`, the function `∂_{d,f} A : a �
 
 ## Main results
 
+* `TauCeti.HallAlgebra.rankInner_eq_of_rankPart_eq_left`,
+  `TauCeti.HallAlgebra.rankInner_eq_of_rankPart_eq_right`: `⟨A, A′⟩_n` depends only on the parts of
+  rank `n` of `A` and `A′`.
 * `TauCeti.HallAlgebra.rankInner_mul_eq_sum_mulAdjoint`:
   `⟨A ∗ B, X⟩_n = Σ_{p + q = n} ⟨A, ∂_{q,B} X⟩_p`. The pairs `(g, U)` of an invertible `g` and a
   `g`-invariant subspace `U` are counted by `U` first: the subspaces of one dimension form one
@@ -380,6 +383,18 @@ otherwise. -/
 theorem rankInner_rankPart_left (n m : ℕ) (F H : HallAlgebra k) :
     rankInner n (rankPart m F) H = if n = m then rankInner n F H else 0 := by
   rw [← conj_rankInner, rankInner_rankPart_right, apply_ite conj, conj_rankInner, map_zero]
+
+/-- The inner product in rank `n` depends only on the part of rank `n` of its left argument. -/
+theorem rankInner_eq_of_rankPart_eq_left {n : ℕ} {F F' : HallAlgebra k}
+    (h : rankPart n F = rankPart n F') (G : HallAlgebra k) :
+    rankInner n F G = rankInner n F' G := by
+  simpa using congrArg (rankInner n · G) h
+
+/-- The inner product in rank `n` depends only on the part of rank `n` of its right argument. -/
+theorem rankInner_eq_of_rankPart_eq_right {n : ℕ} {G G' : HallAlgebra k}
+    (h : rankPart n G = rankPart n G') (F : HallAlgebra k) :
+    rankInner n F G = rankInner n F G' := by
+  simpa using congrArg (rankInner n F ·) h
 
 /-- `∂_{d, f|_m} F` equals `∂_{d, f} F` if `d = m` and `0` otherwise. -/
 @[simp]

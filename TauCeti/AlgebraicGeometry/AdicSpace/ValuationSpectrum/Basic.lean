@@ -54,7 +54,8 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
   point whose basic open neighbourhoods all contain it.
 * `TauCeti.ValuationSpectrum.vle_of_specializes` and
   `TauCeti.ValuationSpectrum.vlt_of_specializes` : comparisons `w(f) ≤ w(s) ≠ 0` at a
-  specialization `w` of `v` hold at `v`, and strict comparisons at `v` persist at `w`.
+  specialization `w` of `v` hold at `v`, and strict comparisons `v(s) < v(f)` persist at `w` unless
+  `w(f) = w(s) = 0`.
 * `TauCeti.ValuationSpectrum.valuation_le_one_of_specializes` : a generization of a point bounded
   by `1` is bounded by `1`.
 * `TauCeti.ValuationSpectrum.quotientLift 𝔞 h` : Lift the implicitly inferred point `v` with
@@ -404,6 +405,13 @@ lemma valuation_le_iff (v : Spv A) (x y : A) :
     v.valuation x ≤ v.valuation y ↔ v.toValuativeRel.vle x y :=
   let := v.toValuativeRel
   ((ValuativeRel.valuation A).vle_iff_le (x := x) (y := y)).symm
+
+/-- Comparison at a point of the valuation spectrum is unchanged by taking equal positive powers. -/
+@[simp]
+lemma vle_pow_pow_iff (v : Spv A) (x y : A) {n : ℕ} (hn : n ≠ 0) :
+    v.toValuativeRel.vle (x ^ n) (y ^ n) ↔ v.toValuativeRel.vle x y := by
+  rw [← valuation_le_iff, ← valuation_le_iff, map_pow, map_pow,
+    pow_le_pow_iff_left₀ zero_le zero_le hn]
 
 /-- Strict comparison under the canonical valuation of a point is the point's strict valuative
 relation — the strict sibling of `valuation_le_iff`, and the direct bridge between strict

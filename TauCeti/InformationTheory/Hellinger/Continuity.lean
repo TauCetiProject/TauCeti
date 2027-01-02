@@ -7,10 +7,16 @@ module
 
 public import TauCeti.InformationTheory.Hellinger.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.NhdsLTOne
 
 /-!
-# The Hellinger integral near the orders zero and one
+# Continuity of the Hellinger integral in the order
+
+The Hellinger integral of σ-finite measures is continuous on the set of real orders at which it is
+finite, up to the end points that belong to this set, except at the order one when the first measure
+is not absolutely continuous with respect to the second, and at the order zero when the second is
+not absolutely continuous with respect to the first.
 
 As the order increases to one, the Hellinger integral tends to the total mass of the part
 of the first measure absolutely continuous with respect to the second. In particular, for
@@ -26,6 +32,12 @@ As the order decreases to zero, the Hellinger integral of finite measures tends 
 in general smaller than the integral of order zero, which is `Q(X)`: the convention `0 ^ 0 = 1`
 makes the latter count the points where `dP/dQ = 0`. This limit is the reason why the Rényi
 divergence of order zero is defined from `Q {dP/dQ > 0}`.
+
+## Main results
+
+* `TauCeti.continuousOn_hellingerIntegral`: continuity in the order.
+* `TauCeti.tendsto_hellingerIntegral_nhdsLT_one`: the left limit at order one.
+* `TauCeti.tendsto_hellingerIntegral_nhdsGT_zero`: the right limit at order zero.
 
 ## References
 
@@ -80,5 +92,48 @@ theorem tendsto_hellingerIntegral_nhdsGT_zero {P Q : Measure X} [IsFiniteMeasure
   refine hlim.congr' ?_
   filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with α hα
   exact (hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl hα.2)).symm
+
+/-- Continuity of the Hellinger integral at the positive orders. The other orders reduce to these by
+the skew symmetry `hellingerIntegral_one_sub`. -/
+private lemma continuousOn_hellingerIntegral_of_pos {P Q : Measure X} [SigmaFinite P]
+    [SigmaFinite Q] :
+    ContinuousOn (fun α : ℝ ↦ hellingerIntegral α P Q)
+      {α : ℝ | 0 < α ∧ (α ≠ 1 ∨ P ≪ Q) ∧ hellingerIntegral α P Q ≠ ∞} := by
+  have heq : EqOn (fun α : ℝ ↦ hellingerIntegral α P Q) (fun α ↦ ∫⁻ x, P.rnDeriv Q x ^ α ∂Q)
+      {α : ℝ | 0 < α ∧ (α ≠ 1 ∨ P ≪ Q) ∧ hellingerIntegral α P Q ≠ ∞} := by
+    rintro α ⟨-, h, hfin⟩
+    refine hellingerIntegral_eq_lintegral_rnDeriv_rpow ?_
+    by_contra! hn
+    exact hfin (hellingerIntegral_eq_top_of_not_absolutelyContinuous
+      (hn.1.lt_of_ne' (h.resolve_right hn.2)) hn.2)
+  refine ContinuousOn.congr ?_ heq
+  exact (P.measurable_rnDeriv Q).aemeasurable.continuousOn_lintegral_rpow.mono
+    fun α hα ↦ ⟨hα.1, (heq hα).symm.trans_ne hα.2.2⟩
+
+/-- The Hellinger integral is a continuous function of the order on the set of real orders at which
+it is finite, the order `1` being excluded unless `P ≪ Q` and the order `0` unless `Q ≪ P`. If `Q`
+is finite, the left limit at `1` is the mass of the part of `P` absolutely continuous with respect
+to `Q` (`TauCeti.tendsto_hellingerIntegral_nhdsLT_one`), while the value at `1` is the mass of
+`P`. -/
+theorem continuousOn_hellingerIntegral {P Q : Measure X} [SigmaFinite P] [SigmaFinite Q] :
+    ContinuousOn (fun α : ℝ ↦ hellingerIntegral α P Q)
+      {α : ℝ | (α ≠ 0 ∨ Q ≪ P) ∧ (α ≠ 1 ∨ P ≪ Q) ∧ hellingerIntegral α P Q ≠ ∞} := by
+  intro α hα
+  rcases lt_or_ge 0 α with hα₀ | hα₀
+  · refine (continuousOn_hellingerIntegral_of_pos α ⟨hα₀, hα.2⟩).mono_of_mem_nhdsWithin ?_
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Ioi_mem_nhds hα₀)] with β hβ hβ₀
+      using ⟨hβ₀, hβ.2⟩
+  · -- At the orders below `1`, use the positive orders `1 - β` for the exchanged measures.
+    have hcont : ContinuousOn (fun β : ℝ ↦ hellingerIntegral β P Q)
+        {β : ℝ | β < 1 ∧ (β ≠ 0 ∨ Q ≪ P) ∧ hellingerIntegral β P Q ≠ ∞} := by
+      refine ((continuousOn_hellingerIntegral_of_pos (P := Q) (Q := P)).comp
+        (continuousOn_const.sub continuousOn_id) fun β hβ ↦ ?_).congr
+          fun β _ ↦ (hellingerIntegral_one_sub β Q P).symm
+      exact ⟨sub_pos.mpr hβ.1, hβ.2.1.imp_left fun h ↦ by simpa using h,
+        (hellingerIntegral_one_sub β Q P).trans_ne hβ.2.2⟩
+    have hα₁ : α < 1 := hα₀.trans_lt zero_lt_one
+    refine (hcont α ⟨hα₁, hα.1, hα.2.2⟩).mono_of_mem_nhdsWithin ?_
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hα₁)] with β hβ hβ₁
+      using ⟨hβ₁, hβ.1, hβ.2.2⟩
 
 end TauCeti

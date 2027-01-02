@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Pushforward.BaseCh
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Coordinate
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-import TauCeti.AlgebraicGeometry.Scheme.HomExt
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Base change of the Hopf-ideal locus of a group scheme
@@ -52,7 +52,7 @@ coordinate comparison for an iterated base change (`CategoryTheory.Over.pullback
 The compatibility of the universal family over `L` with base change is
 `CategoryTheory.Over.isPullback_pullbackGrassmannianHopfIdealLocusFamilyMap`; that of the
 universal subgroup over `L` (`CategoryTheory.Over.grassmannianUniversalSubgroup`), with its group
-structure, is not treated here.
+structure, is `CategoryTheory.Over.grassmannianUniversalSubgroup_pullback_eq_mapIso_baseChange`.
 
 ## Main definitions
 

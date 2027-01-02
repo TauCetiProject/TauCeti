@@ -8,9 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.Quasiregular.InnerDistortion
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Measure.Opens
+import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Riemannian.Restriction.Orientation
 import TauCeti.Geometry.Manifold.Sobolev.Map.Opens
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Restriction and locality of quasiregular maps
@@ -39,17 +42,24 @@ local: the shear `(x, y) ↦ (x, y + x³/3)` of `ℝ²` is quasiregular on every
 
 ## Main results
 
+* `TauCeti.Manifold.weakMFDerivDistortion_comp_subtypeVal_le`,
+  `TauCeti.Manifold.weakMFDerivDistortion_le_iff_of_iSup_eq_top`: restriction and locality for the
+  distortion measured by any pointwise quantity that agrees on `U` and on `M`.
 * `TauCeti.Manifold.Orientation.outerDistortion_comp_subtypeVal_le`,
   `TauCeti.Manifold.Orientation.innerDistortion_comp_subtypeVal_le`,
   `TauCeti.Manifold.Orientation.maximalDistortion_comp_subtypeVal_le`: restriction does not increase
   the distortions.
+* `ContMDiffOn.outerDistortion_comp_subtypeVal_le_iff`: the outer distortion on `U` of a map that is
+  `C¹` on `U` is the least bound, at least one, of its pointwise outer distortions on `U`.
+* `ContMDiffOn.innerDistortion_comp_subtypeVal_le_iff`: the same for the inner distortion, when the
+  map is quasiregular on `U`.
 * `TauCeti.IsKQuasiregularMap.comp_subtypeVal`, `TauCeti.IsQuasiregularMap.comp_subtypeVal`: the
   restriction of a quasiregular map is quasiregular, with the same constant.
 * `TauCeti.Manifold.Orientation.outerDistortion_le_iff_of_iSup_eq_top`,
   `TauCeti.Manifold.Orientation.outerDistortion_eq_max_one_iSup_of_iSup_eq_top`: the outer
   distortion is computed on an open cover.
 * `TauCeti.isKQuasiregularMap_iff_of_iSup_eq_top`,
-  `TauCeti.isKQuasiregularMap_of_forall_exists_opens`: `K`-quasiregularity is local.
+  `TauCeti.isKQuasiregularMap_iff_forall_exists_opens`: `K`-quasiregularity is local.
 
 ## References
 
@@ -75,6 +85,74 @@ variable {E H M F G N : Type*}
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   {n : ℕ} {oM : Manifold.Orientation I M (Fin n)}
   {oN : Manifold.Orientation J N (Fin n)} {K : ℝ} {f : M → N}
+
+namespace Manifold
+
+/-! ### Distortions measured by a pointwise quantity -/
+
+section WeakMFDerivDistortion
+
+variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+  {q : ∀ x, (TangentSpace I x →ₗ[ℝ] TangentSpace J (f x)) → ℝ≥0∞}
+
+omit [FiniteDimensional ℝ F] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] in
+/-- **Restriction does not increase a distortion.** Let `q` and `qU` be pointwise quantities of
+linear maps on the tangent spaces of `M` and of an open set `U`, which agree under the
+identification of the tangent spaces. The distortion of `f|_U` measured by `qU` is at most that of
+`f` measured by `q`. -/
+theorem weakMFDerivDistortion_comp_subtypeVal_le {U : Opens M}
+    {qU : ∀ x : U, (TangentSpace I x →ₗ[ℝ] TangentSpace J (f x)) → ℝ≥0∞}
+    (hq : ∀ (x : U) (A : TangentSpace I (x : M) →L[ℝ] TangentSpace J (f x)),
+      qU x (A.comp (mfderiv I I ((↑) : U → M) x)).toLinearMap = q x A.toLinearMap) :
+    weakMFDerivDistortion I J n (f ∘ ((↑) : U → M)) qU ≤ weakMFDerivDistortion I J n f q := by
+  by_cases h : IsSobolevMap I J n f ∧ ∃ Df, HasWeakMFDerivMap I J f Df
+  swap
+  · rw [weakMFDerivDistortion_eq_top h]
+    exact le_top
+  obtain ⟨hf, Df, hDf⟩ := h
+  refine (weakMFDerivDistortion_le_iff (hf.comp_subtypeVal U) (hDf.comp_subtypeVal U)).2
+    ⟨one_le_weakMFDerivDistortion, ?_⟩
+  filter_upwards [tendsto_subtypeVal_ae U ((weakMFDerivDistortion_le_iff hf hDf).1 le_rfl).2]
+    with x hx
+  exact (hq x (Df x)).le.trans hx
+
+omit [FiniteDimensional ℝ F] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] in
+/-- **A distortion on an open cover.** Between boundaryless manifolds, let the open sets `U i` cover
+`M`, and let `q` and `qU i` be pointwise quantities of linear maps on the tangent spaces of `M` and
+of `U i`, which agree under the identification of the tangent spaces. The distortion of `f` measured
+by `q` is at most `C` exactly when `1 ≤ C` and the distortion of each `f|_{U i}` measured by `qU i`
+is at most `C`. -/
+theorem weakMFDerivDistortion_le_iff_of_iSup_eq_top [I.Boundaryless] [J.Boundaryless]
+    {ι : Type*} {U : ι → Opens M} (hU : iSup U = ⊤)
+    {qU : ∀ i, ∀ x : U i, (TangentSpace I x →ₗ[ℝ] TangentSpace J (f x)) → ℝ≥0∞}
+    (hq : ∀ i, ∀ (x : U i) (A : TangentSpace I (x : M) →L[ℝ] TangentSpace J (f x)),
+      qU i x (A.comp (mfderiv I I ((↑) : U i → M) x)).toLinearMap = q x A.toLinearMap)
+    {C : ℝ≥0∞} :
+    weakMFDerivDistortion I J n f q ≤ C ↔
+      1 ≤ C ∧ ∀ i, weakMFDerivDistortion I J n (f ∘ ((↑) : U i → M)) (qU i) ≤ C := by
+  refine ⟨fun h ↦ ⟨one_le_weakMFDerivDistortion.trans h,
+    fun i ↦ (weakMFDerivDistortion_comp_subtypeVal_le (hq i)).trans h⟩, fun ⟨hC, h⟩ ↦ ?_⟩
+  rcases eq_or_ne C ⊤ with rfl | hCtop
+  · exact le_top
+  -- Each restriction has finite distortion, so it is Sobolev and has a weak differential.
+  have hS (i : ι) : IsSobolevMap I J n (f ∘ ((↑) : U i → M)) ∧
+      ∃ D, HasWeakMFDerivMap I J (f ∘ ((↑) : U i → M)) D := by
+    by_contra hi
+    exact hCtop (top_le_iff.1 ((weakMFDerivDistortion_eq_top hi).ge.trans (h i)))
+  choose hSi D hD using hS
+  have hf : IsSobolevMap I J n f := (isSobolevMap_iff_of_iSup_eq_top hU).2 hSi
+  -- The weak differentials of the restrictions glue to one of `f`.
+  obtain ⟨Df, hDf, hae⟩ := exists_hasWeakMFDerivMap_of_iSup_eq_top hf.continuous hU hD
+  refine (weakMFDerivDistortion_le_iff hf hDf).2 ⟨hC, (ae_iff_of_iSup_eq_top hU).2 fun i ↦ ?_⟩
+  filter_upwards [hae i, ((weakMFDerivDistortion_le_iff (hSi i) (hD i)).1 (h i)).2] with x hx hxC
+  rw [← hx] at hxC
+  exact (hq i x (Df x)).ge.trans hxC
+
+end WeakMFDerivDistortion
+
+end Manifold
 
 namespace Manifold.Orientation
 
@@ -130,16 +208,8 @@ variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 `U ⊆ M`, with the restricted metric and orientation on `U`. -/
 theorem outerDistortion_comp_subtypeVal_le (U : Opens M) :
     (oM.restrict U).outerDistortion oN (f ∘ ((↑) : U → M)) ≤ oM.outerDistortion oN f := by
-  by_cases h : IsSobolevMap I J n f ∧ ∃ Df, HasWeakMFDerivMap I J f Df
-  swap
-  · rw [outerDistortion_eq_top_of_not_isSobolevMap_and_exists_hasWeakMFDerivMap h]
-    exact le_top
-  obtain ⟨hf, Df, hDf⟩ := h
-  refine (outerDistortion_le_iff (hf.comp_subtypeVal U) (hDf.comp_subtypeVal U)).2
-    ⟨one_le_outerDistortion, ?_⟩
-  filter_upwards [Manifold.tendsto_subtypeVal_ae U ((outerDistortion_le_iff hf hDf).1 le_rfl).2]
-    with x hx
-  exact (outerDistortion_comp_mfderiv_subtypeVal x (Df x)).le.trans hx
+  rw [outerDistortion_def, outerDistortion_def]
+  exact weakMFDerivDistortion_comp_subtypeVal_le outerDistortion_comp_mfderiv_subtypeVal
 
 end Manifold.Orientation
 
@@ -172,12 +242,10 @@ theorem innerDistortion_comp_subtypeVal_le (U : Opens M) :
   swap
   · rw [innerDistortion_eq_top_of_not_isQuasiregularMap hf]
     exact le_top
-  obtain ⟨Df, hDf⟩ := hf.exists_hasWeakMFDerivMap
-  refine ((hf.comp_subtypeVal U).innerDistortion_le_iff (hDf.comp_subtypeVal U)).2
-    ⟨one_le_innerDistortion, ?_⟩
-  filter_upwards [Manifold.tendsto_subtypeVal_ae U ((hf.innerDistortion_le_iff hDf).1 le_rfl).2]
-    with x hx
-  exact (ENNReal.ofReal_le_ofReal (innerDistortion_comp_mfderiv_subtypeVal x (Df x)).le).trans hx
+  rw [hf.innerDistortion_eq_weakMFDerivDistortion,
+    (hf.comp_subtypeVal U).innerDistortion_eq_weakMFDerivDistortion]
+  exact weakMFDerivDistortion_comp_subtypeVal_le fun x A ↦
+    congrArg ENNReal.ofReal (innerDistortion_comp_mfderiv_subtypeVal x A)
 
 /-- **Restriction does not increase the maximal distortion.** `K(f|_U) ≤ K(f)` for every open
 `U ⊆ M`, with the restricted metric and orientation on `U`. -/
@@ -185,6 +253,39 @@ theorem maximalDistortion_comp_subtypeVal_le (U : Opens M) :
     (oM.restrict U).maximalDistortion oN (f ∘ ((↑) : U → M)) ≤ oM.maximalDistortion oN f := by
   rw [maximalDistortion_def, maximalDistortion_def]
   exact max_le_max (outerDistortion_comp_subtypeVal_le U) (innerDistortion_comp_subtypeVal_le U)
+
+/-- For a map `f` that is `C¹` on an open set `U`, the outer distortion of `f|_U` is at most `C`
+exactly when `1 ≤ C` and the pointwise outer distortion of `df_x` is at most `C` at every point `x`
+of `U`. -/
+theorem _root_.ContMDiffOn.outerDistortion_comp_subtypeVal_le_iff
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)] {U : Opens M}
+    (hf : ContMDiffOn I J 1 f U) {C : ℝ≥0∞} :
+    (oM.restrict U).outerDistortion oN (f ∘ ((↑) : U → M)) ≤ C ↔ 1 ≤ C ∧ ∀ x ∈ U,
+      letI := oM.fact_finrank_tangentSpace x
+      letI := oN.fact_finrank_tangentSpace (f x)
+      (oM.orientationAt x).outerDistortion (oN.orientationAt (f x))
+        (mfderiv I J f x).toLinearMap ≤ C := by
+  rw [(hf.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property).outerDistortion_le_iff]
+  simp only [mfderiv_comp_subtype_val, Function.comp_apply,
+    outerDistortion_comp_mfderiv_subtypeVal, Subtype.forall]
+
+/-- For a map `f` that is `C¹` on an open set `U` and quasiregular there, the inner distortion of
+`f|_U` is at most `C` exactly when `1 ≤ C` and the pointwise inner distortion of `df_x` is at most
+`C` at every point `x` of `U`. -/
+theorem _root_.ContMDiffOn.innerDistortion_comp_subtypeVal_le_iff
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)] {U : Opens M}
+    (hf : ContMDiffOn I J 1 f U)
+    (hfK : IsQuasiregularMap (oM.restrict U) oN (f ∘ ((↑) : U → M))) {C : ℝ≥0∞} :
+    (oM.restrict U).innerDistortion oN (f ∘ ((↑) : U → M)) ≤ C ↔ 1 ≤ C ∧ ∀ x ∈ U,
+      letI := oM.fact_finrank_tangentSpace x
+      letI := oN.fact_finrank_tangentSpace (f x)
+      ENNReal.ofReal ((oM.orientationAt x).innerDistortion (oN.orientationAt (f x))
+        (mfderiv I J f x).toLinearMap) ≤ C := by
+  rw [(hf.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property).innerDistortion_le_iff hfK]
+  simp only [mfderiv_comp_subtype_val, Function.comp_apply,
+    innerDistortion_comp_mfderiv_subtypeVal, Subtype.forall]
 
 /-! ### Locality -/
 
@@ -196,26 +297,9 @@ theorem outerDistortion_le_iff_of_iSup_eq_top {ι : Type*} {U : ι → Opens M} 
     {C : ℝ≥0∞} :
     oM.outerDistortion oN f ≤ C ↔
       1 ≤ C ∧ ∀ i, (oM.restrict (U i)).outerDistortion oN (f ∘ ((↑) : U i → M)) ≤ C := by
-  refine ⟨fun h ↦ ⟨one_le_outerDistortion.trans h,
-    fun i ↦ (outerDistortion_comp_subtypeVal_le (U i)).trans h⟩, fun ⟨hC, h⟩ ↦ ?_⟩
-  rcases eq_or_ne C ⊤ with rfl | hCtop
-  · exact le_top
-  -- Each restriction has finite outer distortion, so it is Sobolev and has a weak differential.
-  have hS (i : ι) : IsSobolevMap I J n (f ∘ ((↑) : U i → M)) ∧
-      ∃ D, HasWeakMFDerivMap I J (f ∘ ((↑) : U i → M)) D := by
-    by_contra hi
-    refine hCtop (top_le_iff.1 ?_)
-    rw [← outerDistortion_eq_top_of_not_isSobolevMap_and_exists_hasWeakMFDerivMap
-      (oM := oM.restrict (U i)) (oN := oN) hi]
-    exact h i
-  choose hSi D hD using hS
-  have hf : IsSobolevMap I J n f := (isSobolevMap_iff_of_iSup_eq_top hU).2 hSi
-  -- The weak differentials of the restrictions glue to one of `f`.
-  obtain ⟨Df, hDf, hae⟩ := exists_hasWeakMFDerivMap_of_iSup_eq_top hf.continuous hU hD
-  refine (outerDistortion_le_iff hf hDf).2 ⟨hC, (Manifold.ae_iff_of_iSup_eq_top hU).2 fun i ↦ ?_⟩
-  filter_upwards [hae i, ((outerDistortion_le_iff (hSi i) (hD i)).1 (h i)).2] with x hx hxC
-  rw [← hx] at hxC
-  exact (outerDistortion_comp_mfderiv_subtypeVal x (Df x)).symm.le.trans hxC
+  simp only [outerDistortion_def]
+  exact weakMFDerivDistortion_le_iff_of_iSup_eq_top hU
+    fun i ↦ outerDistortion_comp_mfderiv_subtypeVal
 
 /-- **The outer distortion is computed on an open cover.** Between boundaryless manifolds, for open
 sets `U i` covering `M`, `K_O(f) = max(1, sup_i K_O(f|_{U i}))`. The maximum with one matters only
@@ -240,15 +324,16 @@ theorem isKQuasiregularMap_iff_of_iSup_eq_top {ι : Type*} {U : ι → Opens M} 
   simp only [isKQuasiregularMap_iff_outerDistortion_le_ofReal,
     outerDistortion_le_iff_of_iSup_eq_top hU, ENNReal.one_le_ofReal]
 
-/-- **Locality.** Between boundaryless manifolds, for `1 ≤ K`, a map is `K`-quasiregular when every
-point has an open neighbourhood `U` on which its restriction, with the restricted metric and
+/-- **Locality.** Between boundaryless manifolds, a map is `K`-quasiregular exactly when `1 ≤ K` and
+every point has an open neighbourhood `U` on which its restriction, with the restricted metric and
 orientation, is `K`-quasiregular. -/
-theorem isKQuasiregularMap_of_forall_exists_opens (hK : 1 ≤ K)
-    (h : ∀ x : M, ∃ U : Opens M, x ∈ U ∧
-      IsKQuasiregularMap (oM.restrict U) oN K (f ∘ ((↑) : U → M))) :
-    IsKQuasiregularMap oM oN K f := by
+theorem isKQuasiregularMap_iff_forall_exists_opens :
+    IsKQuasiregularMap oM oN K f ↔ 1 ≤ K ∧ ∀ x : M, ∃ U : Opens M, x ∈ U ∧
+      IsKQuasiregularMap (oM.restrict U) oN K (f ∘ ((↑) : U → M)) := by
+  refine ⟨fun hf ↦ ⟨hf.one_le, fun x ↦ ⟨⊤, Opens.mem_top x, hf.comp_subtypeVal ⊤⟩⟩,
+    fun ⟨hK, h⟩ ↦ ?_⟩
   choose U hxU hU using h
-  refine (isKQuasiregularMap_iff_of_iSup_eq_top (U := U) ?_).2 ⟨hK, hU⟩
-  exact top_le_iff.1 fun x _ ↦ Opens.mem_iSup.2 ⟨x, hxU x⟩
+  exact (isKQuasiregularMap_iff_of_iSup_eq_top
+    (IsOpenCover.of_forall_exists_mem fun x ↦ ⟨x, hxU x⟩).iSup_eq_top).2 ⟨hK, hU⟩
 
 end TauCeti

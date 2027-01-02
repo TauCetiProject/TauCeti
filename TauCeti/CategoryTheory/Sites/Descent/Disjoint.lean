@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Pi.Basic
 public import Mathlib.CategoryTheory.Sites.Descent.DescentData
+import TauCeti.CategoryTheory.Pi.Basic
+import TauCeti.CategoryTheory.Sites.Descent.DescentData
 
 /-!
 # Descent along disjoint families of monomorphisms
@@ -79,8 +81,8 @@ theorem isEquivalence_toDescentData_of_isEquivalence_pi' [∀ i, Mono (f i)]
     [hΦ : (Functor.pi' fun i ↦ (F.map (f i).op.toLoc).toFunctor).IsEquivalence] :
     (F.toDescentData f).IsEquivalence := by
   let Φ := Functor.pi' fun i ↦ (F.map (f i).op.toLoc).toFunctor
-  have : (F.toDescentData f).Faithful := ⟨fun {_ _} φ ψ h ↦
-    Φ.map_injective (funext fun i ↦ congrArg (fun g ↦ DescentData.Hom.hom g i) h)⟩
+  have : (F.toDescentData f).Faithful :=
+    (F.faithful_toDescentData_iff f).2 ((Functor.faithful_pi'_iff _).1 hΦ.faithful)
   have : (F.toDescentData f).Full := ⟨fun {_ _} g ↦
     ⟨Φ.preimage g.hom, by ext i; exact congrFun (Φ.map_preimage g.hom) i⟩⟩
   have : (F.toDescentData f).EssSurj := ⟨fun D ↦ ⟨Φ.objPreimage D.obj, ⟨

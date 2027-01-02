@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Space
 public import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Basic
+import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Specialization
 import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -35,6 +37,8 @@ of nonnegative combinations `Σ tᵢ [Cᵢ]` of classes of curves over `S`.
 
 * `LineBundleClass.RelCurve f`: the curves over `S`, integral closed curves in fibres of `f` over
   closed points, with `LineBundleClass.RelCurve.degree` their degree pairing with `N¹(X/S)`;
+* `LineBundleClass.relNumericallyTrivial_iff_forall_relCurve`: over a locally Noetherian base, a
+  class is relatively numerically trivial exactly when it has degree zero on every curve over `S`;
 * `LineBundleClass.relCyclePairing f`: the pairing of `N¹(X/S)` with real 1-cycles;
 * `LineBundleClass.RelRealCurveClasses f`: the space `N₁(X/S)`, its right numerical quotient,
   with the class `LineBundleClass.relCycleClass` of a real 1-cycle and the class
@@ -182,6 +186,21 @@ theorem degree_ofClosedImmersion_tmul {s : S} (hs : IsClosed ({s} : Set S)) {C :
 end RelCurve
 
 variable [IsProper f] {f}
+
+/-- **Numerical triviality is detected by curves over the base.** For a proper morphism `f : X ⟶ S`
+to a locally Noetherian scheme, a line-bundle class is numerically trivial over `S`, that is, on all
+fibres of `f`, exactly when it has degree zero on every curve over `S`. In other words `Pic^τ(X/S)`
+is the kernel of the degree pairing of `Pic(X)` with the curves in the fibres over closed points. -/
+theorem relNumericallyTrivial_iff_forall_relCurve [IsLocallyNoetherian S] {a : LineBundleClass X} :
+    RelNumericallyTrivial f a ↔ ∀ γ : RelCurve f,
+      intersectionNumber (S.residueField γ.point) γ.ideal.subschemeι
+        (pullback (f.fiberι γ.point) a) = 0 := by
+  refine ⟨fun ha γ ↦ ((relNumericallyTrivial_iff f a).mp ha γ.point).intersectionNumber_eq_zero _
+    γ.over_eq γ.dim_eq, fun h ↦ relNumericallyTrivial_iff_forall_isClosed.mpr fun s hs ↦
+      (numericallyTrivial_iff _ _ _).mpr fun C _ _ i _ hi hC ↦ ?_⟩
+  have hγ := RelCurve.degree_ofClosedImmersion_tmul hs i hi hC 1 a
+  rw [RelCurve.degree_tmul, one_mul, one_mul, h, Int.cast_zero] at hγ
+  exact_mod_cast hγ.symm
 
 section Cycles
 

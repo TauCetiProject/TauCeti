@@ -112,6 +112,8 @@ bounded below by `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`.
 * `TauCeti.mongeAmpereMeasure_ite_eq_restrict` and
   `TauCeti.mongeAmpereMeasure_ite_toReal_eq_restrict` — the measure is local: restricting a convex
   function to an open convex subset restricts its Monge–Ampère measure;
+* `MeasureTheory.Measure.mongeAmpereMeasure_ite_interior` — restricting a convex function to the
+  interior of its domain does not change its Monge–Ampère measure;
 * `TauCeti.withDensity_restrict_le_mongeAmpereMeasure` and
   `TauCeti.mongeAmpereMeasure_le_withDensity_restrict` — comparison of a density with the
   Monge–Ampère measure on an open convex subset;
@@ -120,9 +122,11 @@ bounded below by `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`.
 * `TauCeti.withDensity_image_gradient_eq_setLIntegral` — the change of variables formula
   `∫_{∇F(t)} g dμ = ∫_t det (H x) g (∇F x) dμ` along the gradient of a convex function, on a set
   `t` where the subdifferential is the single gradient with positive derivative `H x`;
-* `TauCeti.mongeAmpereMeasure_eq_withDensity_det` and
+* `TauCeti.mongeAmpereMeasure_eq_withDensity_det`,
+  `MeasureTheory.Measure.mongeAmpereMeasure_coe_eq_withDensity_det` and
   `TauCeti.mongeAmpereMeasure_ite_eq_withDensity_det` — for a twice differentiable convex function,
-  the Aleksandrov measure is `det (D²f) dx` on the interior of the effective domain;
+  the Aleksandrov measure is `det (D²f) dx` on the interior of the effective domain, which is all
+  of `E` for a real function convex on `E`;
 * `TauCeti.ofReal_neg_pow_mul_addHaar_ball_le_mul_mongeAmpereMeasure` — **the Aleksandrov
   maximum principle**.
 
@@ -578,6 +582,18 @@ theorem mongeAmpereMeasure_ite_eq_restrict {U : Set E} [DecidablePred (· ∈ U)
       simpa only [LinearMap.flip_apply, innerₗ_apply_apply] using h x' hx')
   · exact fun h x' hx' => h x' (hUΩ hx')
 
+/-- The Monge–Ampère measure of a function `u` convex on `Ω` (extended by `⊤` off `Ω`) is that of
+its restriction to the interior of `Ω`. If `u` is convex only on the interior, the left-hand side
+can be nonzero while the right-hand side is `0` by definition. -/
+theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_ite_interior
+    [DecidablePred (· ∈ interior Ω)] (hu : ConvexOn ℝ Ω u) :
+    mongeAmpereMeasure μ (fun x => if x ∈ interior Ω then (u x : EReal) else ⊤) =
+      mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) := by
+  rw [mongeAmpereMeasure_ite_eq_restrict μ isOpen_interior hu.1.interior interior_subset hu]
+  have h := mongeAmpereMeasure_compl_interior μ (f := fun x => if x ∈ Ω then (u x : EReal) else ⊤)
+  rw [setOf_ite_ne_top] at h
+  exact Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 h)
+
 /-- **Density below an Aleksandrov subsolution on an open convex set.** Let `u` be convex on a set
 `Ω` and `U ⊆ Ω` open and convex. If `f dμ ≤ MA_u^Ω` on `Ω`, where `MA_u^Ω` is the
 Monge–Ampère measure of `u` extended by `⊤` off `Ω`, then every density `g ≤ f` on `U` satisfies
@@ -768,6 +784,19 @@ theorem mongeAmpereMeasure_eq_withDensity_det (hf : Convex ℝ {p : E × ℝ | f
   rw [himage]
   simpa [withDensity_one] using
     withDensity_image_gradient_eq_setLIntegral μ hf (hS.inter hN) (fun x hx => hP x hx.2) 1
+
+/-- **The Monge–Ampère measure of a twice differentiable convex function on the whole space.** If
+`u : E → ℝ` is convex, and `u` and its gradient are differentiable, then the Aleksandrov
+Monge–Ampère measure of `u` has density `det (D(∇ u))` with respect to `μ`, for every additive Haar
+measure `μ`. -/
+theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_coe_eq_withDensity_det {u : E → ℝ}
+    (hu : ConvexOn ℝ univ u) (hd : Differentiable ℝ u) (hd₂ : Differentiable ℝ (∇ u)) :
+    mongeAmpereMeasure μ (fun x => (u x : EReal)) =
+      μ.withDensity fun x => ENNReal.ofReal (fderiv ℝ (∇ u) x).det := by
+  rw [mongeAmpereMeasure_eq_withDensity_det μ hu.convex_epigraph_coe
+    (fun _ => EReal.coe_ne_bot _) (fun x _ => by simpa using hd x)
+    fun x _ => by simpa using hd₂ x]
+  simp
 
 /-- **The Monge–Ampère measure of a twice differentiable convex function on an open set.** If `u`
 is convex on an open set `Ω`, and `u` and its gradient are differentiable on `Ω`, then the

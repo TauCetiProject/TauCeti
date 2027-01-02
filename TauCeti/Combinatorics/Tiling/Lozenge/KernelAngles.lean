@@ -32,8 +32,9 @@ takes explicit values along the row `d₂ = −1` and the column `d₁ = 1`, giv
 Each angle lies in `[0, π]` (`TauCeti.lozengeTriangleAngle_mem_Icc`), in `(0, π)` for a
 nondegenerate triangle (`TauCeti.lozengeTriangleAngle_mem_Ioo`), and satisfies the law of cosines
 (`TauCeti.cos_lozengeTriangleAngle`); the law of sines holds for liquid weights
-(`TauCeti.IsLiquidWeights.mul_sin_lozengeTriangleAngle`). The angles sum to `π`
-(`TauCeti.lozengeTriangleAngle_add_add_eq_pi`), and `θ₁ = π − θ₀`,
+(`TauCeti.IsLiquidWeights.mul_sin_lozengeTriangleAngle`), and a triangle whose sides are the sines
+of angles with sum `π` has these angles (`TauCeti.lozengeTriangleAngle_sin_of_add_add_eq_pi`). The
+angles sum to `π` (`TauCeti.lozengeTriangleAngle_add_add_eq_pi`), and `θ₁ = π − θ₀`,
 `θ₂ = π − φ₀` for the zero angles `θ₀`, `φ₀` (`TauCeti.lozengeZeroAngleFst`,
 `TauCeti.lozengeZeroAngleSnd`). When one weight is at least the sum of the other two, the angle
 opposite it is `π` and the other two are `0`, matching the frozen value `w₃ G_w(0) = 1` of the
@@ -227,6 +228,20 @@ theorem IsLiquidWeights.mul_sin_lozengeTriangleAngle (hw : IsLiquidWeights w₁ 
   rw [lozengeTriangleAngle_eq_pi_sub_lozengeZeroAngleFst,
     lozengeTriangleAngle_eq_pi_sub_lozengeZeroAngleSnd, Real.sin_pi_sub, Real.sin_pi_sub,
     hw.mul_sin_lozengeZeroAngleFst]
+
+/-- **The angle opposite the side `sin a`** in the triangle with sides `sin a`, `sin b`, `sin c` is
+`a`, for angles `a ≥ 0`, `b > 0`, `c > 0` with sum `π`. -/
+theorem lozengeTriangleAngle_sin_of_add_add_eq_pi {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 < b)
+    (hc : 0 < c) (h : a + b + c = π) :
+    lozengeTriangleAngle (Real.sin a) (Real.sin b) (Real.sin c) = a := by
+  have hsb : 0 < Real.sin b := Real.sin_pos_of_pos_of_lt_pi hb (by linarith)
+  have hsc : 0 < Real.sin c := Real.sin_pos_of_pos_of_lt_pi hc (by linarith)
+  rw [lozengeTriangleAngle_def]
+  refine Real.arccos_eq_of_eq_cos ha (by linarith) ?_
+  rw [div_eq_iff (mul_pos (mul_pos two_pos hsb) hsc).ne', show a = π - (b + c) by linarith,
+    Real.sin_pi_sub, Real.cos_pi_sub, Real.sin_add, Real.cos_add]
+  linear_combination -(Real.sin b) ^ 2 * Real.sin_sq_add_cos_sq c -
+    (Real.sin c) ^ 2 * Real.sin_sq_add_cos_sq b
 
 /-! ### The inner integrals
 

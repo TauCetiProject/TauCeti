@@ -24,6 +24,8 @@ many terms of a Følner sequence along `atTop`.
 * `IsFoelner.congr'` and `Filter.EventuallyEq.isFoelner_iff`: a family that agrees eventually
   along `l` with a Følner family is a Følner family, with the additive versions
   `IsAddFoelner.congr'` and `Filter.EventuallyEq.isAddFoelner_iff`.
+* `IsFoelner.eventually_nonempty` and `IsAddFoelner.eventually_nonempty`: the sets of a Følner
+  family are eventually nonempty.
 -/
 
 public section
@@ -46,3 +48,8 @@ additive Følner families along `l` together. -/]
 theorem Filter.EventuallyEq.isFoelner_iff (h : F =ᶠ[l] F') :
     IsFoelner G μ l F ↔ IsFoelner G μ l F' :=
   ⟨fun hF ↦ hF.congr' h, fun hF ↦ hF.congr' h.symm⟩
+
+/-- The sets of a Følner family are eventually nonempty. -/
+@[to_additive /-- The sets of an additive Følner family are eventually nonempty. -/]
+theorem IsFoelner.eventually_nonempty (hF : IsFoelner G μ l F) : ∀ᶠ i in l, (F i).Nonempty :=
+  hF.eventually_meas_ne_zero.mono fun _ h ↦ MeasureTheory.nonempty_of_measure_ne_zero h

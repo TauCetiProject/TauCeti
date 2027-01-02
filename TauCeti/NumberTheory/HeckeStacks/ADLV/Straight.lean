@@ -11,10 +11,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.WittVector.FractionRing
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.Fundamental
-import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
-import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.ResidueField
 
@@ -57,8 +56,9 @@ unramified extension of a nonarchimedean local field `E` of any characteristic.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_wittVector_of_isStraight`,
   `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_wittVector_of_isStraight`,
   `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_breve_of_isStraight` and
-  `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_breve_of_isStraight`: the first and the
-  third result over the fraction field of the Witt vectors, and over `Breve E`.
+  `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_breve_of_isStraight`: the statement
+  about `I m I` and the nonemptiness criterion over the fraction field of the Witt vectors, and over
+  `Breve E`.
 
 ## References
 
@@ -109,9 +109,8 @@ theorem exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight {x : GL (Fin (n
     ∃ g ∈ I, (GeneralLinearGroup.map σ).twistedConjugate x g = iwahoriWeylLift u w := by
   have := (diagonalRootDatum.{v} (n + 1)).finite_weylGroup_of_base (diagonalRootBase n)
   -- `y` is a positive multiple of the Newton point of `w`
-  obtain ⟨m, y, h⟩ := RootPairing.exists_isNormTranslation <|
-    mk_mem_periodicPts one_pos (IsFixedPt.isPeriodicPt
-      (f := MonoidHom.id (diagonalRootDatum.{v} (n + 1)).extendedAffineWeylGroup) rfl 1)
+  obtain ⟨m, y, h⟩ := RootPairing.exists_isNormTranslation (σ := .id _)
+    (w := diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) (by simp)
   exact exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le hσ hf hφ hπ hφπ hu
     (ν := fun i ↦ y (.up i)) (fun i j ↦ by simp [apply_up_right_apply_eq_of_isNormTranslation h])
     ((isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff h).1 hw) hx
@@ -208,13 +207,10 @@ theorem exists_twistedConjugate_eq_iwahoriWeylLift_breve_of_isStraight
     {x : GL (Fin (n + 1)) (Breve E)}
     (hx : x ∈ DoubleCoset.doubleCoset (iwahoriWeylLift u w) I I) :
     ∃ g ∈ I, (Φ).twistedConjugate x g = iwahoriWeylLift u w := by
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Algebra.algebraMap_ofSubsemiring_apply] at hu
-  exact exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight hw (O := 𝒪[Breve E])
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ hπ.algebraMap_integer_breve (by simp)
-    hu hx
+  refine of_integer_breve (E := E) fun hσ hf hφ h ↦ ?_
+  obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
+  exact exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight hw hσ hf hφ hϖ hφϖ
+    (hu.trans hϖπ.symm) hx
 
 /-- **Nonemptiness for straight elements over `Breve E`**: the affine Deligne–Lusztig set of `b` and
 a straight element `w` at Iwahori level is nonempty if and only if `b` is `σ`-conjugate to `m`. -/

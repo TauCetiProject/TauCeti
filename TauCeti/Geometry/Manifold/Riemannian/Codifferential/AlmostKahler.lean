@@ -110,8 +110,6 @@ endomorphisms through the metric commutes with the Levi-Civita connection.
   `dω = 0` and `d(J₁ a) = 0`.
 * `TauCeti.SmoothAlmostComplexStructure.covectorComplexStructure_mextDerivₗ_ofFunction_apply_vec`:
   `(J₁ df)(w) = ⟪J grad f, w⟫` when `J` is fibrewise orthogonal.
-* `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.hodgeStar_kahlerTwoForm`:
-  `⋆ω = ω`.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.codifferential_kahlerTwoForm`:
   `d*ω = 0` when `dω = 0`.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
@@ -253,18 +251,6 @@ theorem codifferential_eq_zero_of_mextDeriv_covectorComplexStructure_eq_zero
   rw [hJo.codifferential_eq_neg_innerZeroForm hω, ha, _root_.map_zero, neg_zero]
 
 /-! ### The codifferential of multiples of the Kähler form -/
-
-/-- **The Kähler form is self-dual**: on an oriented Riemannian four-manifold with a compatible
-almost complex structure `J`, the Kähler form satisfies `⋆ω = ω`. -/
-theorem hodgeStar_kahlerTwoForm (hJo : J.IsCompatibleOrientation o) :
-    SmoothForm.hodgeStar o (show 2 + 2 = 2 + 2 from rfl) (J.kahlerTwoForm hJo.inner_apply_apply) =
-      J.kahlerTwoForm hJo.inner_apply_apply := by
-  refine Subtype.ext (funext fun x ↦ ?_)
-  let _ := o.fact_finrank_tangentSpace x
-  obtain ⟨e, he, h₀, h₂⟩ := hJo.exists_frame x
-  rw [SmoothForm.coe_hodgeStar, RoughForm.hodgeStar_apply, kahlerTwoForm_apply,
-    Orientation.formHodgeStar_alternatingFormEquiv,
-    AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂ _ he]
 
 /-- **A closed Kähler form is coclosed**: on an oriented Riemannian four-manifold with a
 compatible almost complex structure `J` whose Kähler form `ω` is closed, `d*ω = 0`, since `ω` is

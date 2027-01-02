@@ -20,6 +20,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 -- `Mathlib.LinearAlgebra.QuadraticForm.Radical` is imported publicly for
 -- `QuadraticMap.Nondegenerate`.
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Complex
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
@@ -62,6 +63,9 @@ question about `⟨1, -a, -b, ab⟩`.
   is the norm of a unit exactly when it is a value of the norm form, and
   `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed`: over an
   algebraically closed field every nonzero element is the norm of a unit.
+* `TauCeti.QuaternionAlgebra.mem_ker_units_map_normFormMonoidHom_iff`: the units in the kernel of
+  the norm are those of norm one, and `TauCeti.QuaternionAlgebra.exists_star_mul_eq`: Hilbert's
+  Theorem 90 for them.
 * `QuaternionAlgebra.isDomain_iff_anisotropic_normForm`: over a domain, a quaternion algebra has no
   zero divisors exactly when its norm form is anisotropic.
 * `QuaternionAlgebra.equivalent_normForm_weightedSumSquares`: the norm form of `ℍ[R,a,b]` is the
@@ -177,6 +181,19 @@ theorem isUnit_iff_normForm_isUnit (x : ℍ[R,c₁,c₂,c₃]) :
     · rw [mul_assoc, coe_commutes, ← mul_assoc, star_mul_self, ← hn, ← coe_mul, Units.mul_inv,
         coe_one]
 
+/-- Quaternion inversion is conjugation scaled by the inverse reduced norm.
+With `Ring.inverse` the formula also holds at nonunits, where both sides vanish. -/
+theorem ringInverse_eq_smul_star (x : ℍ[R,c₁,c₂,c₃]) :
+    Ring.inverse x = Ring.inverse (normForm c₁ c₂ c₃ x) • star x := by
+  by_cases hx : IsUnit x
+  · have hn := (isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mp hx
+    obtain ⟨u, rfl⟩ := hx
+    rw [Ring.inverse_unit]
+    apply Units.inv_eq_of_mul_eq_one_right
+    rw [Algebra.mul_smul_comm, self_mul_star, smul_coe, Ring.inverse_mul_cancel _ hn, coe_one]
+  · have hn := mt (isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mpr hx
+    rw [Ring.inverse_non_unit _ hx, Ring.inverse_non_unit _ hn, zero_smul]
+
 /-- A unit of `R` is the norm of a unit of the quaternion algebra exactly when it is a value of the
 norm form. -/
 theorem _root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff {u : Rˣ} :
@@ -189,6 +206,34 @@ theorem _root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_i
     Set.mem_range, _root_.QuaternionAlgebra.normFormMonoidHom_apply] using
     (TauCeti.mem_range_iff_exists_units_map_eq
       (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃) u).symm
+
+/-- A unit of the quaternion algebra lies in the kernel of the norm exactly when its norm form is
+one. -/
+theorem _root_.TauCeti.QuaternionAlgebra.mem_ker_units_map_normFormMonoidHom_iff
+    {x : ℍ[R,c₁,c₂,c₃]ˣ} :
+    x ∈ (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃)).ker ↔
+      _root_.QuaternionAlgebra.normForm c₁ c₂ c₃ (x : ℍ[R,c₁,c₂,c₃]) = 1 := by
+  rw [Units.mem_ker_map, _root_.QuaternionAlgebra.normFormMonoidHom_apply]
+
+variable {c₁ c₂ c₃} in
+/-- **Hilbert's Theorem 90** for a quaternion `x` of norm one: there is a nonzero `y` with
+`star y * x = y`. -/
+theorem _root_.TauCeti.QuaternionAlgebra.exists_star_mul_eq [Nontrivial R] {x : ℍ[R,c₁,c₂,c₃]}
+    (hx : _root_.QuaternionAlgebra.normForm c₁ c₂ c₃ x = 1) :
+    ∃ y, y ≠ 0 ∧ star y * x = y := by
+  -- Take `y = 1` for `x = 1`, `y = i - star i` for `x = -1 ≠ 1`, and `y = 1 + x` otherwise.
+  rcases eq_or_ne x 1 with rfl | hx1
+  · exact ⟨1, one_ne_zero, by simp⟩
+  by_cases h : 1 + x = 0
+  · obtain rfl : x = -1 := (neg_eq_of_add_eq_zero_right h).symm
+    let i : ℍ[R,c₁,c₂,c₃] := ⟨0, 1, 0, 0⟩
+    refine ⟨i - star i, fun h0 ↦ hx1 ?_, by simp⟩
+    have h2 : (2 : R) = 0 := by simpa [i, one_add_one_eq_two] using congrArg imI h0
+    refine neg_eq_of_add_eq_zero_right ?_
+    rw [one_add_one_eq_two, ← coe_ofNat, h2, coe_zero]
+  · refine ⟨1 + x, h, ?_⟩
+    rw [star_add, star_one, add_mul, _root_.QuaternionAlgebra.star_mul_self, hx]
+    simp [add_comm]
 
 /-- Over an algebraically closed field every nonzero element is the norm of a unit of a quaternion
 algebra. -/

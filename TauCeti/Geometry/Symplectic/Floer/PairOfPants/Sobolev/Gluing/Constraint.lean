@@ -24,9 +24,10 @@ pair of pants and a regular Floer cylinder of index one. Then `D'` is onto but n
 this file completes it by one scalar condition. For a point `z₀` of the cylinder and a functional
 `l` on `V`, the **end constraint** of a section `ξ` is the number `l (ξ (φ'_q(z₀ + (2R, 0))))`
 (`TauCeti.Floer.endConstraint`), where `φ'_q` is the positive end chart: the point is where the
-glued cylinder has its point `z₀`. If `l` does not vanish at `z₀` on the kernel of `D_N`, then for
-`2 < p < ∞` the operator `(D', end constraint)` onto `Lᵖ(S, W) × ℝ` has an inverse bounded
-independently of `R`
+glued cylinder has its point `z₀`. It depends continuously on `R` in the operator norm
+(`TauCeti.Floer.continuousOn_endConstraint`). If `l` does not vanish at `z₀` on the kernel of
+`D_N`, then for `2 < p < ∞` the operator `(D', end constraint)` onto `Lᵖ(S, W) × ℝ` has an inverse
+bounded independently of `R`
 (`TauCeti.Floer.exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint`).
 
 This is the gluing theorem with one constraint of any conformal band chart
@@ -77,6 +78,16 @@ theorem endConstraint_apply (q : Puncture) (z₀ : ℝ × ℝ) (l : V →L[ℝ] 
       l (ConformalSobolev.continuousValue p hasBoundedGeometry_cylindricalWeight ξ
         (positiveEndChart q (z₀ + (2 * R, 0)))) := by
   rw [endConstraint_def, ConformalBandChart.endConstraint_apply, positiveEndBandChart_chart]
+
+/-- **The end constraint is continuous in the gluing parameter.** For `2 < p < ∞` the end
+constraints depend continuously on `R` in the operator norm, as long as the point `z₀ + (2R, 0)`
+lies on the end. -/
+theorem continuousOn_endConstraint (hp : 2 < p) (hpt : p ≠ ∞) (q : Puncture) (z₀ : ℝ × ℝ)
+    (l : V →L[ℝ] ℝ) : ContinuousOn (endConstraint q p z₀ l) {R | 0 < z₀.1 + 2 * R} :=
+  ((positiveEndBandChart q).continuousOn_endConstraint hasBoundedGeometry_cylindricalWeight hp hpt
+    z₀ l).mono fun R hR ↦ by
+      rw [mem_ofPred_eq, positiveEndBandChart_chart]
+      exact positiveEndChart_mem_thricePuncturedSphereReal hR
 
 /-- **Gluing a cylinder operator with a one-dimensional kernel into an end, with one constraint.**
 Let `2 < p < ∞`, and let the operators `D` on `S`, with coefficient field `M`, and `D_N` on the
@@ -134,7 +145,6 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
             (ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).prod
               (endConstraint q p z₀ l R)) = ContinuousLinearMap.id ℝ _ ∧
         ‖S‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
   simpa only [endConstraint_def, positiveEndBandChart_chart, positiveEndBandChart_bandCoord,
     endBandCoord_apply] using
     (positiveEndBandChart q).exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint
@@ -146,7 +156,6 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
           y (one_add_one_eq_two.symm.trans_le hζ)])
       (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
       (memLp_areaTransferCoeff_endCutoff q hp.le le_rfl)
-      (fun ζ ↦ (norm_areaTransferCoeff_positiveEndBandChart_le q hp.le _ ζ).trans (hτ 1 le_rfl ζ))
       (fun _ hζ ↦ areaTransferCoeff_endCutoff_of_add_one_le hζ)
       (by rwa [positiveEndBandChart_chart]) hNG hQ₁ hinj hQ₂ hker hy hl B
 

@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
-import TauCeti.AlgebraicGeometry.Scheme.HomExt
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Sites.Big.Module
 import TauCeti.RingTheory.Flat.IsBaseChange
 
@@ -30,10 +30,9 @@ the fibre of `M` at `s · x` with its fibre at `x`, subject to
 * the unit condition: along `x ↦ (π x, x)`, where both `D.act` and `pr₂` restrict to the
   identity of `X`, the isomorphism `φ` restricts to the identity of `M`.
 
-As for linearisations (`TauCeti.SchemeAction.Linearization`), the restrictions of `φ` are
-Mathlib's `Pseudofunctor.LocallyDiscreteOpToCat.pullHom` for the pseudofunctor of sheaves of
-modules, so both conditions are plain equations of morphisms of sheaves of modules. The structure
-sheaf carries the trivial datum `D.act^* 𝒪_X ≅ 𝒪 ≅ pr₂^* 𝒪_X`
+The restrictions of `φ` are Mathlib's `Pseudofunctor.LocallyDiscreteOpToCat.pullHom` for the
+pseudofunctor of sheaves of modules, so both conditions are equations in its categories of sheaves
+of modules. The structure sheaf carries the trivial datum `D.act^* 𝒪_X ≅ 𝒪 ≅ pr₂^* 𝒪_X`
 (`TauCeti.DescentDatum.ModuleDatum.trivial`). Tensor products and tensor powers preserve compatible
 descent data (`TauCeti.DescentDatum.ModuleDatum.tensor`,
 `TauCeti.DescentDatum.ModuleDatum.tensorPow`), including both the cocycle and unit conditions.

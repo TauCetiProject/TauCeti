@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Killing
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 
+import TauCeti.Algebra.Lie.InvariantForm.DualBasis
 import TauCeti.Algebra.Lie.Killing.Perfect
 
 /-!
@@ -71,19 +72,13 @@ theorem sum_killingForm_lie_killingDualBasis_eq_zero {ι : Type*} [DecidableEq �
   exact LieSubmodule.mem_top x
 
 /-- **The element `∑ᵢ xᵢ ⊗ yᵢ` is invariant under the adjoint action.**  Read through a bilinear
-map `f`, the Leibniz expansion of the adjoint action of `z` vanishes: `ad z` and `-ad z` are an
-adjoint pair for the Killing form by its invariance, so the two sums are negatives of each other. -/
+map `f`, the Leibniz expansion of the adjoint action of `z` vanishes. This is the case of the
+Killing form of `LinearMap.BilinForm.lieInvariant.sum_apply_lie_dualBasis_add_eq_zero`. -/
 theorem sum_apply_lie_killingDualBasis_add_eq_zero {W : Type w} [AddCommGroup W] [Module K W]
     (f : L →ₗ[K] L →ₗ[K] W) {ι : Type*} [DecidableEq ι] [Fintype ι] (b : Module.Basis ι K L)
     (z : L) :
-    ∑ i, f ⁅z, b i⁆ (killingDualBasis b i) + ∑ i, f (b i) ⁅z, killingDualBasis b i⁆ = 0 := by
-  have hpq : LinearMap.IsAdjointPair (killingForm K L) (killingForm K L) (ad K L z) ⇑(-ad K L z) :=
-    fun x y ↦ by
-      rw [LinearMap.neg_apply, ad_apply, ad_apply, map_neg]
-      exact LieModule.traceForm_apply_lie_apply' K L L z x y
-  have h := f.sum_apply_dualBasis_of_isAdjointPair (IsKilling.killingForm_nondegenerate K L) b hpq
-  simp only [LinearMap.neg_apply, ad_apply, map_neg, Finset.sum_neg_distrib] at h
-  rw [← h, add_neg_cancel]
+    ∑ i, f ⁅z, b i⁆ (killingDualBasis b i) + ∑ i, f (b i) ⁅z, killingDualBasis b i⁆ = 0 :=
+  (LieModule.traceForm_lieInvariant K L L).sum_apply_lie_dualBasis_add_eq_zero _ f b z
 
 /-- **The bracket of `∑ᵢ xᵢ ⊗ yᵢ` vanishes**: `∑ᵢ ⁅xᵢ, yᵢ⁆ = 0` for a basis `x` and its Killing
 dual `y`. -/

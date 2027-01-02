@@ -135,6 +135,14 @@ theorem IsSimple.restrict {ξ : PointMeasure S} (h : ξ.IsSimple) (A : Set S) :
     simpa only [toMeasure_restrict] using
       (Measure.restrict_apply_le A {x}).trans (isSimple_def.1 h x)
 
+/-- A point measure is simple iff its restrictions to all members of a cover are simple. -/
+theorem isSimple_iff_forall_restrict {ι : Sort*} {K : ι → Set S} (hK : ⋃ i, K i = univ)
+    {ξ : PointMeasure S} : ξ.IsSimple ↔ ∀ i, (ξ.restrict (K i)).IsSimple := by
+  refine ⟨fun h i ↦ h.restrict _, fun h ↦ isSimple_def.2 fun x ↦ ?_⟩
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hK ▸ mem_univ x)
+  have hx := isSimple_def.1 (h i) x
+  rwa [toMeasure_restrict, Measure.restrict_eq_self _ (singleton_subset_iff.2 hi)] at hx
+
 /-- Restriction to a measurable set is a measurable operation on point measures. -/
 @[fun_prop]
 theorem measurable_restrict {A : Set S} (hA : MeasurableSet A) :

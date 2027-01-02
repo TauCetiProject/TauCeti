@@ -59,7 +59,8 @@ program uniformly in the oracle.
   primitive recursive on numbers of programs.
 * `TauCeti.Oracle.Single.Code.encode_lt_pair` and its neighbours: the components of a compound
   program have smaller numbers.
-* `TauCeti.Oracle.Single.Code.primrec_casesOn`: case analysis on programs is primitive recursive.
+* `TauCeti.Oracle.Single.Code.primrec_casesOn`, `TauCeti.Oracle.Single.Code.primrec_recOn`: case
+  analysis and structural recursion on programs are primitive recursive.
 * `TauCeti.Oracle.Single.Code.mem_eval_pair`, `TauCeti.Oracle.Single.Code.mem_eval_rfind'`: the
   values of a pairing, and one step of a search.
 * `TauCeti.Oracle.Single.Code.eval_toSingleOracleCode`: a query-free program computes the same
@@ -92,7 +93,9 @@ program uniformly in the oracle.
 * M. Carneiro, *Formalizing computability theory via partial recursive functions*, ITP 2019. The
   numbering, the evaluation and the adequacy proof follow Mathlib's `Nat.Partrec.Code`,
   `Nat.Partrec.Code.eval` and `Nat.Partrec.Code.exists_code`, extended by the oracle instruction.
-  Parameter specialization follows Mathlib's `Nat.Partrec.Code.curry`.
+  Parameter specialization follows Mathlib's `Nat.Partrec.Code.curry`. Structural recursion
+  (`primrec_recOn`) follows Mathlib's `Nat.Partrec.Code.primrec_recOn'` via
+  `Primrec.nat_strong_rec`.
 * The namespace and constructors follow the shape of the single-oracle code proposed by Edwin Park
   in Mathlib pull request 38973.
 -/
@@ -380,6 +383,64 @@ theorem primrec_casesOn {α σ : Type*} [Primcodable α] [Primcodable σ] {c : �
       hrf.comp .id ((Primrec.ofNat Code).comp hq)
   refine h.of_eq fun a => ?_
   cases c a <;> simp [encodeCode_eq, encodeCode, comps, ofNatCode_eq, Nat.add_mod, Nat.mul_add_div]
+
+private theorem primrec_recOn_bin {α σ : Type*} [Primcodable α] [Primcodable σ]
+    (op : α → Code × Code × σ × σ → σ) (hop : Primrec₂ op) :
+    Primrec₂ fun (p : α × List σ) (cs : Code × Code) =>
+      p.2[encode cs.1]?.bind fun hf =>
+        p.2[encode cs.2]?.map fun hg => op p.1 (cs.1, cs.2, hf, hg) :=
+  (option_bind (list_getElem?.comp (snd.comp fst) (encode_iff.2 (fst.comp snd))) <|
+    (option_map (list_getElem?.comp (snd.comp (fst.comp fst))
+        (encode_iff.2 (snd.comp (snd.comp fst)))) <|
+      (hop.comp (fst.comp (fst.comp (fst.comp fst))) <|
+        (fst.comp (snd.comp (fst.comp fst))).pair <|
+          (snd.comp (snd.comp (fst.comp fst))).pair <|
+            (snd.comp fst).pair snd).to₂).to₂).to₂
+
+-- The proof uses Mathlib's `Primrec.nat_strong_rec`. The recursion table is analogous to the
+-- one in `Nat.Partrec.Code.primrec_recOn'` for ordinary programs.
+/-- **Structural recursion on programs is primitive recursive**, uniformly in a parameter. -/
+theorem primrec_recOn {α σ : Type*} [Primcodable α] [Primcodable σ] {c : α → Code}
+    (hc : Primrec c) {z s l r o : α → σ} (hz : Primrec z) (hs : Primrec s) (hl : Primrec l)
+    (hr : Primrec r) (ho : Primrec o)
+    {pr co pc : α → Code × Code × σ × σ → σ} (hpr : Primrec₂ pr) (hco : Primrec₂ co)
+    (hpc : Primrec₂ pc) {rf : α → Code × σ → σ} (hrf : Primrec₂ rf) :
+    Primrec fun a => Code.recOn (motive := fun _ => σ) (c a) (z a) (s a) (l a) (r a) (o a)
+      (fun cf cg hf hg => pr a (cf, cg, hf, hg))
+      (fun cf cg hf hg => co a (cf, cg, hf, hg))
+      (fun cf cg hf hg => pc a (cf, cg, hf, hg))
+      (fun cf hf => rf a (cf, hf)) := by
+  let F (a : α) (d : Code) : σ := Code.recOn d (z a) (s a) (l a) (r a) (o a)
+    (fun cf cg hf hg => pr a (cf, cg, hf, hg)) (fun cf cg hf hg => co a (cf, cg, hf, hg))
+    (fun cf cg hf hg => pc a (cf, cg, hf, hg)) (fun cf hf => rf a (cf, hf))
+  let step (p : α × List σ) : Option σ :=
+    Code.casesOn (ofNat Code p.2.length)
+      (some (z p.1)) (some (s p.1)) (some (l p.1)) (some (r p.1)) (some (o p.1))
+      (fun cf cg => p.2[encode cf]?.bind fun hf =>
+        p.2[encode cg]?.map fun hg => pr p.1 (cf, cg, hf, hg))
+      (fun cf cg => p.2[encode cf]?.bind fun hf =>
+        p.2[encode cg]?.map fun hg => co p.1 (cf, cg, hf, hg))
+      (fun cf cg => p.2[encode cf]?.bind fun hf =>
+        p.2[encode cg]?.map fun hg => pc p.1 (cf, cg, hf, hg))
+      (fun cf => p.2[encode cf]?.map fun hf => rf p.1 (cf, hf))
+  have hstep : Primrec step :=
+    primrec_casesOn ((Primrec.ofNat Code).comp (list_length.comp snd))
+      (option_some.comp (hz.comp fst)) (option_some.comp (hs.comp fst))
+      (option_some.comp (hl.comp fst)) (option_some.comp (hr.comp fst))
+      (option_some.comp (ho.comp fst))
+      (primrec_recOn_bin pr hpr) (primrec_recOn_bin co hco) (primrec_recOn_bin pc hpc)
+      (option_map (list_getElem?.comp (snd.comp fst) (encode_iff.2 snd))
+        (hrf.comp (fst.comp (fst.comp fst)) ((snd.comp fst).pair snd)).to₂).to₂
+  have h := nat_strong_rec (fun a n => F a (ofNat Code n)) hstep.to₂ fun a n => by
+    have hencode : Function.Surjective (encode : Code → ℕ) := (Denumerable.eqv Code).surjective
+    obtain ⟨d, rfl⟩ := hencode n
+    cases d with
+    | zero | succ | left | right | oracle => simp [step, F]
+    | pair cf cg => simp [step, F, (encode_lt_pair cf cg).1, (encode_lt_pair cf cg).2]
+    | comp cf cg => simp [step, F, (encode_lt_comp cf cg).1, (encode_lt_comp cf cg).2]
+    | prec cf cg => simp [step, F, (encode_lt_prec cf cg).1, (encode_lt_prec cf cg).2]
+    | rfind' cf => simp [step, F, encode_lt_rfind']
+  exact (h.comp .id (encode_iff.2 hc)).of_eq fun a => by simp [F]
 
 end Primrec
 
@@ -875,7 +936,7 @@ theorem curry_def (c : Code) (a : ℕ) :
 @[simp]
 theorem eval_curry (O : ℕ →. ℕ) (c : Code) (a x : ℕ) :
     eval O (curry c a) x = eval O c (Nat.pair a x) := by
-  simp [curry, Nat.Partrec.Code.eval_const, Seq.seq, PFun.some_bind]
+  simp [curry, Nat.Partrec.Code.eval_const, Seq.seq]
 
 /-- The parameter compiler is primitive recursive on programs and parameters. -/
 theorem primrec₂_curry : Primrec₂ curry :=
@@ -1040,54 +1101,34 @@ theorem eval_toPartrecCode_zero (c : Code) :
     c.toPartrecCode.eval = eval (((fun _ : ℕ => 0) : ℕ → ℕ) : ℕ →. ℕ) c :=
   (eval_toPartrecCode (fun n => PFun.coe_val (fun _ : ℕ => 0) n) c).symm
 
-/-- One strong-recursion step for `toPartrecCode`, building the ordinary code of
-`ofNat Code L.length` from the table `L` of already-translated smaller codes. -/
-private def toPartrecCodeStep (L : List Nat.Partrec.Code) : Nat.Partrec.Code :=
-  let lup (c : Code) : Nat.Partrec.Code := (L[encode c]?).getD .zero
-  Code.casesOn (motive := fun _ => Nat.Partrec.Code) (ofNat Code L.length)
-    .zero .succ .left .right .zero
-    (fun cf cg => .pair (lup cf) (lup cg))
-    (fun cf cg => .comp (lup cf) (lup cg))
-    (fun cf cg => .prec (lup cf) (lup cg))
-    (fun cf => .rfind' (lup cf))
-
-private theorem primrec_toPartrecCodeStep : Primrec toPartrecCodeStep := by
-  open Primrec in
-  let lup (L : List Nat.Partrec.Code) (c : Code) : Nat.Partrec.Code :=
-    (L[encode c]?).getD .zero
-  have hlup {β : Type} [Primcodable β] {L : β → List Nat.Partrec.Code} {c : β → Code}
-      (hL : Primrec L) (hc : Primrec c) : Primrec fun b => lup (L b) (c b) :=
-    option_getD.comp (list_getElem?.comp hL (encode_iff.2 hc)) (const Nat.Partrec.Code.zero)
-  have hL : Primrec fun x : List Nat.Partrec.Code × Code × Code => x.1 := fst
-  have hcf : Primrec fun x : List Nat.Partrec.Code × Code × Code => x.2.1 := fst.comp snd
-  have hcg : Primrec fun x : List Nat.Partrec.Code × Code × Code => x.2.2 := snd.comp snd
-  exact primrec_casesOn ((Primrec.ofNat Code).comp list_length)
-    (const Nat.Partrec.Code.zero) (const Nat.Partrec.Code.succ) (const Nat.Partrec.Code.left)
-    (const Nat.Partrec.Code.right) (const Nat.Partrec.Code.zero)
-    (pr := fun L cs => .pair (lup L cs.1) (lup L cs.2))
-    (Primrec₂.mk (Nat.Partrec.Code.primrec₂_pair.comp (hlup hL hcf) (hlup hL hcg)))
-    (co := fun L cs => .comp (lup L cs.1) (lup L cs.2))
-    (Primrec₂.mk (Nat.Partrec.Code.primrec₂_comp.comp (hlup hL hcf) (hlup hL hcg)))
-    (pc := fun L cs => .prec (lup L cs.1) (lup L cs.2))
-    (Primrec₂.mk (Nat.Partrec.Code.primrec₂_prec.comp (hlup hL hcf) (hlup hL hcg)))
-    (rf := fun L cf => .rfind' (lup L cf))
-    (Primrec₂.mk (Nat.Partrec.Code.primrec_rfind'.comp (hlup fst snd)))
-
 /-- Specializing oracle programs to ordinary Mathlib codes is primitive recursive. -/
 theorem primrec_toPartrecCode : Primrec toPartrecCode := by
-  open Primrec in
-  have hstep : Primrec₂ fun (_ : Unit) (L : List Nat.Partrec.Code) => some (toPartrecCodeStep L) :=
-    option_some.comp (primrec_toPartrecCodeStep.comp snd)
-  have hrec : Primrec₂ fun (_ : Unit) n => (ofNat Code n).toPartrecCode := by
-    refine nat_strong_rec (fun (_ : Unit) n => (ofNat Code n).toPartrecCode) hstep fun _ n => ?_
-    set c := ofNat Code n
-    have hn : n = encode c := (encode_ofNat n).symm
-    cases hc : c with
-    | zero | succ | left | right | oracle => simp [toPartrecCodeStep, hn, hc, toPartrecCode]
-    | pair cf cg => simp [toPartrecCodeStep, hn, hc, toPartrecCode, encode_lt_pair]
-    | comp cf cg => simp [toPartrecCodeStep, hn, hc, toPartrecCode, encode_lt_comp]
-    | prec cf cg => simp [toPartrecCodeStep, hn, hc, toPartrecCode, encode_lt_prec]
-    | rfind' cf => simp [toPartrecCodeStep, hn, hc, toPartrecCode, encode_lt_rfind']
-  exact (hrec.comp (Primrec.const ()) (Primrec.encode_iff.2 Primrec.id)).of_eq fun c => by simp
+  have hbin {f : Nat.Partrec.Code → Nat.Partrec.Code → Nat.Partrec.Code} (hf : Primrec₂ f) :
+      Primrec₂ fun (_ : Code) (p : Code × Code × Nat.Partrec.Code × Nat.Partrec.Code) =>
+        f p.2.2.1 p.2.2.2 :=
+    (hf.comp (Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)))
+      (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)))).to₂
+  refine (primrec_recOn (c := id) Primrec.id
+    (Primrec.const .zero) (Primrec.const .succ) (Primrec.const .left)
+    (Primrec.const .right) (Primrec.const .zero)
+    (hbin Nat.Partrec.Code.primrec₂_pair) (hbin Nat.Partrec.Code.primrec₂_comp)
+    (hbin Nat.Partrec.Code.primrec₂_prec)
+    (Nat.Partrec.Code.primrec_rfind'.comp (Primrec.snd.comp Primrec.snd)).to₂).of_eq fun c => ?_
+  induction c <;> simp_all
 
 end TauCeti.Oracle.Single.Code
+
+namespace ComputableIn
+
+/-- A function between primitive-codable types computable in a single oracle `O` is computed on
+encoded inputs by some oracle program relative to `O`. -/
+theorem exists_code {α β : Type*} [Primcodable α] [Primcodable β] {O : ℕ →. ℕ} {f : α → β}
+    (hf : ComputableIn {O} f) :
+    ∃ c : TauCeti.Oracle.Single.Code,
+      ∀ a, TauCeti.Oracle.Single.Code.eval O c (Encodable.encode a) =
+        Part.some (Encodable.encode (f a)) := by
+  unfold ComputableIn RecursiveIn at hf
+  obtain ⟨c, hc⟩ := TauCeti.Oracle.Single.Code.exists_code.1 hf
+  exact ⟨c, fun a => by simpa [Encodable.encodek] using congrFun hc (Encodable.encode a)⟩
+
+end ComputableIn

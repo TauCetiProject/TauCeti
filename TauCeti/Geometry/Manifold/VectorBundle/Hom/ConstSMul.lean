@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
 # Multiplication by a constant as a bundle endomorphism
@@ -21,6 +22,8 @@ constant `c : 𝕜` on the fibres is a real-linear bundle endomorphism
 
 * `TauCeti.fiberSMulCLM`: multiplication by a constant on the fibres, as real-linear maps.
 * `TauCeti.contMDiff_fiberSMulCLM`: multiplication by a constant is a smooth bundle map.
+* `TauCeti.contMDiff_distribSMul_toLinearMap`: multiplication by a constant is a smooth map of
+  total spaces.
 -/
 
 public section
@@ -61,5 +64,15 @@ theorem contMDiff_fiberSMulCLM (c : 𝕜) {n : ℕ∞ω} :
   have (x : M) := VectorBundle.continuousSMul 𝕜 F V x
   exact contMDiffOn_univ.1 (Manifold.contMDiffOn_hom_const_smul c
     (contMDiff_id_endomorphism (𝕜 := ℝ) (I := I) (F₁ := F) (V := V)).contMDiffOn)
+
+variable (I) in
+omit [IsScalarTower ℝ 𝕜 F] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul ℝ (V x)] [VectorBundle ℝ F V] in
+/-- Multiplication by a constant `c` on the fibres, as a family of real-linear maps, is a smooth
+bundle map. -/
+theorem contMDiff_distribSMul_toLinearMap (c : 𝕜) :
+    ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) ∞ fun p : TotalSpace F V ↦
+      (⟨p.proj, DistribSMul.toLinearMap ℝ (V p.proj) c p.snd⟩ : TotalSpace F V) :=
+  (contMDiff_const (c := c)).smul_totalSpace contMDiff_id
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.CategoryTheory.Subfunctor.Basic
+import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 
 /-!
 # Ranges and preimages of subfunctors
@@ -15,8 +16,10 @@ A subfunctor equal to the range of a monomorphism is isomorphic to its source
 (`CategoryTheory.Subfunctor.isoOfRangeEq`); in particular pulling a subfunctor `U` back to a
 subfunctor `G` gives `G ⊓ U` (`CategoryTheory.Subfunctor.preimageιIso`), and the preimage of a
 subfunctor along an isomorphism is isomorphic to it. The range of the inclusion of two subfunctors
-is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Image and preimage form a Galois
-connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are monotone
+is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`), and so is the range of a map corestricted
+to a subfunctor (`CategoryTheory.Subfunctor.range_lift`). Along a monomorphism the preimage of an
+image is the subfunctor itself (`CategoryTheory.Subfunctor.preimage_image_eq`). Image and preimage
+form a Galois connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are monotone
 (`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections and unions
 (`CategoryTheory.Subfunctor.preimage_inf`, `CategoryTheory.Subfunctor.preimage_sup`), the
 preimage of a subfunctor under its own inclusion is everything
@@ -28,7 +31,9 @@ Restriction along a functor `G` preserves inclusions into a preimage and into a 
 preimages (`CategoryTheory.Subfunctor.whiskerLeft_le_preimage_whiskerLeft`,
 `CategoryTheory.Subfunctor.whiskerLeft_le_preimage_sup_preimage`). A subfunctor inside the union
 of the preimages of `U` along `a` and of `W` along `b` lies in the preimage of `U × X ∪ V × W`
-along `(a, b)` (`CategoryTheory.Subfunctor.le_preimage_prodLift_of_le_sup`).
+along `(a, b)` (`CategoryTheory.Subfunctor.le_preimage_prodLift_of_le_sup`). The range of a product
+`p × q` of two maps consists of the pairs with components in the ranges of `p` and `q`
+(`CategoryTheory.Subfunctor.range_prodMap`).
 
 Maps into a subfunctor `B` of `Y` are the maps into `Y` whose range is contained in `B`
 (`CategoryTheory.Subfunctor.homEquiv`).
@@ -67,6 +72,13 @@ theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : rang
     (isoOfRangeEq p h).hom ≫ G.ι = p := by
   simp [isoOfRangeEq, homOfLe_ι, toRange_ι]
 
+/-- The inverse of `isoOfRangeEq` followed by the monomorphism is the inclusion of the
+subfunctor. -/
+@[reassoc (attr := simp)]
+theorem isoOfRangeEq_inv_comp (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
+    (isoOfRangeEq p h).inv ≫ p = G.ι := by
+  rw [Iso.inv_comp_eq, isoOfRangeEq_hom_ι]
+
 /-- The image of the preimage of `G` along `p` is the part of `G` inside the range of `p`. -/
 theorem image_preimage_eq_range_inf (G : Subfunctor F) (p : F' ⟶ F) :
     (G.preimage p).image p = range p ⊓ G := by
@@ -74,6 +86,23 @@ theorem image_preimage_eq_range_inf (G : Subfunctor F) (p : F' ⟶ F) :
   simp only [image_obj, preimage_obj, min_obj, range_obj, Set.mem_image, Set.mem_preimage,
     Set.mem_inter_iff, Set.mem_range]
   exact ⟨fun ⟨y, hy, hyx⟩ ↦ ⟨⟨y, hyx⟩, hyx ▸ hy⟩, fun ⟨⟨y, hyx⟩, hx⟩ ↦ ⟨y, hyx ▸ hx, hyx⟩⟩
+
+/-- Along a monomorphism `p`, the preimage of the image of `G` is `G`. -/
+@[simp]
+theorem preimage_image_eq (G : Subfunctor F') (p : F' ⟶ F) [Mono p] :
+    (G.image p).preimage p = G :=
+  Subfunctor.ext (funext fun X ↦ Set.preimage_image_eq _
+    ((mono_iff_injective (p.app X)).1 inferInstance))
+
+/-- A monomorphism `p : F' ⟶ F` identifies `F'` with the subfunctor `range p` of `F`. If a
+subfunctor `G` of `F'` is regarded in this way as a subfunctor of `range p`, its image in `F` is the
+image of `G` along `p`. -/
+theorem image_ι_preimage_inv_toRange (G : Subfunctor F') (p : F' ⟶ F) [Mono p] :
+    (G.preimage (inv (toRange p))).image (range p).ι = G.image p := by
+  have h : G.preimage (inv (toRange p)) = G.image (toRange p) := by
+    conv_lhs => rw [← preimage_image_eq G (toRange p), ← preimage_comp, IsIso.inv_hom_id,
+      preimage_id]
+  rw [h, ← image_comp, toRange_ι]
 
 /-- Pulling a subfunctor `U` back to a subfunctor `G` gives the subfunctor `G ⊓ U`, up to
 isomorphism. -/
@@ -104,6 +133,12 @@ instance isIso_fromPreimage (G : Subfunctor F) (p : F' ⟶ F) [IsIso p] :
     exact Set.restrictPreimage_bijective (G.obj X) (asIso (p.app X)).toEquiv.bijective
   exact NatIso.isIso_of_isIso_app _
 
+/-- A point of `B` lies in the preimage of `A` in `B` if and only if its underlying point of `F`
+lies in `A`. -/
+theorem mem_preimage_ι_obj_iff {A B : Subfunctor F} {X : C} (x : B.toFunctor.obj X) :
+    x ∈ (A.preimage B.ι).obj X ↔ x.val ∈ A.obj X := by
+  rw [preimage_obj, Set.mem_preimage, ι_app, TypeCat.ofHom_apply]
+
 /-- The range of the inclusion `A ⟶ B` of two subfunctors of `F` is the preimage of `A` in `B`. -/
 @[simp]
 theorem range_homOfLe {A B : Subfunctor F} (h : A ≤ B) : range (homOfLe h) = A.preimage B.ι := by
@@ -111,6 +146,14 @@ theorem range_homOfLe {A B : Subfunctor F} (h : A ≤ B) : range (homOfLe h) = A
   refine ⟨fun ⟨a, ha⟩ ↦ ?_, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩
   subst ha
   exact a.prop
+
+/-- The range of the map `F' ⟶ B` corresponding to a map `p : F' ⟶ F` with range in `B` is the
+preimage in `B` of the range of `p`. -/
+@[simp]
+theorem range_lift {B : Subfunctor F} (p : F' ⟶ F) (h : range p ≤ B) :
+    range (lift p h) = (range p).preimage B.ι := by
+  ext d x
+  exact ⟨fun ⟨y, hy⟩ ↦ ⟨y, congrArg Subtype.val hy⟩, fun ⟨y, hy⟩ ↦ ⟨y, Subtype.ext hy⟩⟩
 
 /-- The preimage of an intersection is the intersection of the preimages. -/
 @[simp]
@@ -131,6 +174,27 @@ lemma le_preimage_prodLift_of_le_sup {V' V X : C ⥤ Type w} {U' : Subfunctor V'
     U' ≤ (U.preimage (prod.fst : V ⨯ X ⟶ V) ⊔ W.preimage (prod.snd : V ⨯ X ⟶ X)).preimage
       (prod.lift a b) := by
   simpa only [preimage_sup, ← preimage_comp, prod.lift_fst, prod.lift_snd] using h
+
+/-- The range of `p × q` consists of the pairs whose components lie in the ranges of `p` and of
+`q`. -/
+@[simp]
+theorem range_prodMap {G G' : C ⥤ Type w} (p : F' ⟶ F) (q : G' ⟶ G) :
+    range (prod.map p q) = (range p).preimage (prod.fst : F ⨯ G ⟶ F) ⊓
+      (range q).preimage (prod.snd : F ⨯ G ⟶ G) := by
+  have h₁ {c : C} (y) : (prod.fst : F ⨯ G ⟶ F).app c ((prod.map p q).app c y) =
+      p.app c ((prod.fst : F' ⨯ G' ⟶ F').app c y) :=
+    ConcreteCategory.congr_hom (congr_app (prod.map_fst p q) c) y
+  have h₂ {c : C} (y) : (prod.snd : F ⨯ G ⟶ G).app c ((prod.map p q).app c y) =
+      q.app c ((prod.snd : F' ⨯ G' ⟶ G').app c y) :=
+    ConcreteCategory.congr_hom (congr_app (prod.map_snd p q) c) y
+  ext c x
+  refine ⟨?_, ?_⟩
+  · rintro ⟨y, rfl⟩
+    exact ⟨⟨_, (h₁ y).symm⟩, ⟨_, (h₂ y).symm⟩⟩
+  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
+    refine ⟨FunctorToTypes.prodMk a b, FunctorToTypes.prod_ext' _ _ _ _ _ ?_ ?_⟩
+    · rw [h₁, FunctorToTypes.prodMk_fst, ha]
+    · rw [h₂, FunctorToTypes.prodMk_snd, hb]
 
 /-- Image and preimage of subfunctors along `p : F' ⟶ F` form a Galois connection. -/
 theorem gc_image_preimage (p : F' ⟶ F) :

@@ -78,6 +78,8 @@ such a family of affine pieces.
   piecewise-linear curve is two segments from the image of the point, meeting only there.
 * `TauCeti.isPLOn_abs` and `TauCeti.not_exists_continuousAffineMap_eq_abs`: the absolute value is
   piecewise linear and is not affine, so the predicate is strictly weaker than affineness.
+* `TauCeti.IsPLOn.exists_eqOn_initial_interval` gives a continuous affine piece on an interval
+  `[0, ε]` with `0 < ε ≤ r` for a piecewise-linear map on `[0, r]` with `0 < r`.
 
 The piecewise-linear groupoid built from it lives in
 `TauCeti/Geometry/Manifold/PLGroupoid/Basic.lean`.
@@ -462,24 +464,12 @@ affineness rather than a roundabout way of saying it. -/
 piecewise linear. -/
 theorem isPLOn_of_eqOn_Iic_of_eqOn_Ici {h : ℝ → ℝ} {A B : ℝ →ᴬ[ℝ] ℝ} (hA : EqOn h A (Iic 0))
     (hB : EqOn h B (Ici 0)) (s : Set ℝ) : IsPLOn h s := by
-  have hIic : IsConvexPolyhedron (Iic (0 : ℝ)) := by
-    have hset : Iic (0 : ℝ) = {x : ℝ | (ContinuousAffineMap.id ℝ ℝ) x ≤ 0} := by
-      ext x
-      simp
-    rw [hset]
-    exact isConvexPolyhedron_setOf_le (ContinuousAffineMap.id ℝ ℝ)
-  have hIci : IsConvexPolyhedron (Ici (0 : ℝ)) := by
-    have hset : Ici (0 : ℝ) = {x : ℝ | (-(ContinuousAffineMap.id ℝ ℝ)) x ≤ 0} := by
-      ext x
-      simp
-    rw [hset]
-    exact isConvexPolyhedron_setOf_le (-(ContinuousAffineMap.id ℝ ℝ))
   refine (isPiecewiseAffineOn_of_finite (ι := Bool) (f := h) (V := univ)
     (C := fun b => cond b (Iic (0 : ℝ)) (Ici (0 : ℝ))) (A := fun b => cond b A B)
     ?_ ?_ ?_).isPLOn.mono (subset_univ s)
   · rintro (_ | _)
-    · exact hIci
-    · exact hIic
+    · exact isConvexPolyhedron_Ici 0
+    · exact isConvexPolyhedron_Iic 0
   · intro x _
     rcases le_total x 0 with hx | hx
     · exact mem_iUnion.2 ⟨true, hx⟩
@@ -575,6 +565,22 @@ theorem isPLOn_abs (s : Set ℝ) : IsPLOn (fun x : ℝ => |x|) s := by
     (B := ContinuousAffineMap.id ℝ ℝ)
     (fun x hx => by simp [abs_of_nonpos (mem_Iic.1 hx)])
     (fun x hx => by simp [abs_of_nonneg (mem_Ici.1 hx)]) s
+
+/-- A piecewise-linear map on `[0, r]` with `0 < r` agrees with a continuous affine map
+on `[0, ε]` for some `0 < ε ≤ r`. -/
+theorem IsPLOn.exists_eqOn_initial_interval
+    {g : ℝ → F} {r : ℝ} (hg : IsPLOn g (Icc 0 r)) (hr : 0 < r) :
+    ∃ ε > 0, ε ≤ r ∧ ∃ B : ℝ →ᴬ[ℝ] F, EqOn g B (Icc 0 ε) := by
+  have h_abs : MapsTo (fun x : ℝ => |x|) (Icc (-r) r) (Icc 0 r) :=
+    fun x hx => ⟨abs_nonneg x, abs_le.mpr hx⟩
+  obtain ⟨ε, hε, -, B, -, hB⟩ :=
+    (hg.comp (isPLOn_abs _) h_abs.subset_preimage).exists_eqOn_Icc
+      (Icc_mem_nhds (neg_lt_zero.mpr hr) hr)
+  rw [zero_add] at hB
+  refine ⟨min ε r, lt_min hε hr, min_le_right _ _, B, ?_⟩
+  intro x hx
+  simpa only [Function.comp_apply, abs_of_nonneg hx.1]
+    using hB.mono (Icc_subset_Icc_right (min_le_left ε r)) hx
 
 /-- The absolute value on `ℝ` is not affine, so the piecewise-linear maps are strictly more than
 the affine ones. -/

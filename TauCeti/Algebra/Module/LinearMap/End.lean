@@ -10,7 +10,9 @@ public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Ring.Units
+import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
 # Module endomorphisms
@@ -23,6 +25,8 @@ Supplements to `Mathlib.Algebra.Module.LinearMap.End`.
   function, multiplication by `s`.
 * `DistribSMul.toLinearMap_prod`: the scalar action on `M × N` is the product of the scalar
   actions on `M` and `N`.
+* `DistribSMul.toLinearMap_pow_apply`: the `n`-th power of `DistribSMul.toLinearMap R M s` is
+  multiplication by `s ^ n`.
 * `SMulCommClass.of_compatibleSMul`: a distributive action commuting with the `S`-scalars
   commutes with any action that commutes with every `S`-linear endomorphism.
 * `LinearEquiv.isUnit_apply_one`: a linear automorphism of the free module `A` of rank one sends
@@ -52,6 +56,15 @@ theorem toLinearMap_prod {N : Type*} [AddCommMonoid N] [Module R N] [DistribSMul
     [SMulCommClass S R N] (s : S) :
     toLinearMap R (M × N) s = (toLinearMap R M s).prodMap (toLinearMap R N s) :=
   LinearMap.ext fun _ ↦ Prod.smul_def _ _
+
+/-- The `n`-th power of the endomorphism `DistribSMul.toLinearMap R M s` is multiplication by
+`s ^ n`. -/
+@[simp]
+theorem toLinearMap_pow_apply {R M S : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [Monoid S] [DistribMulAction S M] [SMulCommClass S R M] (s : S) (n : ℕ) (x : M) :
+    (toLinearMap R M s ^ n) x = s ^ n • x := by
+  rw [← DistribMulAction.toModuleEnd_apply, ← map_pow, DistribMulAction.toModuleEnd_apply,
+    toLinearMap_apply]
 
 end DistribSMul
 
@@ -111,6 +124,33 @@ theorem Module.End.sub_one_bijective_of_pow_sub_one_bijective
     obtain ⟨x, hx⟩ := h.2 y
     rw [← mul_geom_sum T r, mul_apply_eq_comp] at hx
     exact ⟨(∑ i ∈ Finset.range r, T ^ i) x, hx⟩
+
+namespace Module.End
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] (T : Module.End R M)
+  {S : Submodule R M}
+
+/-- If a power of an endomorphism minus the identity is bijective on an invariant
+submodule, then so is the endomorphism minus the identity. -/
+theorem bijOn_sub_one_of_pow_sub_one (hS : ∀ x ∈ S, T x ∈ S) {r : ℕ}
+    (h : Set.BijOn ⇑(T ^ r - 1) (S : Set M) S) :
+    Set.BijOn ⇑(T - 1) (S : Set M) S := by
+  have hm : ∀ x ∈ S, (T - 1) x ∈ S := fun x hx ↦ S.sub_mem (hS x hx) hx
+  have hS' := pow_apply_mem_of_forall_mem r hS
+  have hm' : ∀ x ∈ S, (T ^ r - 1) x ∈ S := fun x hx ↦ S.sub_mem (hS' x hx) hx
+  have h₁ := LinearMap.restrict_eq_one_of_forall_apply_eq
+    (F := (1 : Module.End R M)) (D := S) (fun _ _ ↦ rfl)
+  have hsub {U : Module.End R M} (hU : ∀ x ∈ S, U x ∈ S) (hU' : ∀ x ∈ S, (U - 1) x ∈ S) :
+      (U - 1).restrict hU' = (U.restrict hU : Module.End R S) - 1 := by
+    rw [← h₁, LinearMap.restrict_sub (f := U) (g := (1 : Module.End R M))
+      (p := S) (q := S) hU (fun _ hx ↦ hx) hU']
+  refine (LinearMap.bijective_restrict_iff (f := T - 1) (p := S) (q := S) hm).mp ?_
+  rw [hsub hS hm]
+  apply sub_one_bijective_of_pow_sub_one_bijective _ (r := r)
+  rw [pow_restrict, ← hsub hS' hm']
+  exact (LinearMap.bijective_restrict_iff (f := T ^ r - 1) (p := S) (q := S) hm').mpr h
+
+end Module.End
 
 namespace Module
 

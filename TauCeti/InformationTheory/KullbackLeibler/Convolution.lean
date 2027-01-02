@@ -17,9 +17,9 @@ import TauCeti.Probability.MarkovChain.RandomWalk
 
 The convolution `μ ∗ ν` is the mixture of the translates `ν.map (x + ·)` over `x ∼ μ`, that is,
 the composition of `μ` with the kernel `MeasureTheory.Measure.additiveWalk ν`. Convexity of
-relative entropy along a mixture (`TauCeti.klDiv_comp_le_lintegral`) therefore bounds the relative
-entropy of `μ ∗ ν` against a fixed finite measure by the average of the relative entropies of the
-translates.
+relative entropy along a mixture (`MeasureTheory.Measure.klDiv_comp_le_lintegral`) therefore bounds
+the relative entropy of `μ ∗ ν` against a fixed finite measure by the average of the relative
+entropies of the translates.
 
 ## Main statements
 
@@ -43,6 +43,6 @@ theorem klDiv_conv_le_lintegral {M : Type*} [MeasurableSpace M] [AddMonoid M] [M
     rw [funext (Measure.additiveWalk_apply ν)]
     simpa only [id_eq, Measure.map_id] using Measure.bind_map_add_eq_conv μ ν measurable_id
   simpa only [hκμ, Measure.additiveWalk_apply] using
-    klDiv_comp_le_lintegral (κ := Measure.additiveWalk ν) (μ := μ) ρ
+    ρ.klDiv_comp_le_lintegral (κ := Measure.additiveWalk ν) (μ := μ)
 
 end TauCeti

@@ -10,7 +10,9 @@ public import TauCeti.InformationTheory.RenyiDivergence.Basic
 import Mathlib.InformationTheory.KullbackLeibler.ChainRule
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.InformationTheory.Hellinger.DataProcessing
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.RenyiDivergence.Limit
+import TauCeti.Probability.Kernel.Composition.LebesgueDecomposition
 
 /-!
 # Data processing for the Rényi divergence
@@ -40,6 +42,8 @@ divergence is that of `P` and `Q`.
   almost everywhere measurable for `P` and `Q`.
 * `TauCeti.renyiDiv_compProd_left`: `D_α(P ⊗ₘ κ ‖ Q ⊗ₘ κ) = D_α(P ‖ Q)` for a Markov kernel `κ`.
 * `TauCeti.renyiDiv_comp_right_le`: `D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)` for a Markov kernel `κ`.
+* `MeasurableEmbedding.renyiDiv_map`: a measurable embedding preserves the Rényi divergence of
+  σ-finite measures.
 
 ## References
 
@@ -96,6 +100,11 @@ private theorem renyiDiv_map_le_of_ne {α : ℝ} (hα₀ : α ≠ 0) (hα₁ : �
       (Real.log_le_log (ENNReal.toReal_pos h0' htop') (ENNReal.toReal_mono htop hle))
       (by linarith))
 
+/-- The normalization of the image of a measure is the image of its normalization. -/
+private lemma inv_measure_univ_smul_map (P : Measure X) {g : X → Y} (hg : AEMeasurable g P) :
+    ((P.map g) univ)⁻¹ • P.map g = ((P univ)⁻¹ • P).map g := by
+  rw [Measure.map_smul _ hg, Measure.map_apply_of_aemeasurable hg .univ, preimage_univ]
+
 /-- **Data processing inequality** for the Rényi divergence and a map: for finite measures `P` and
 `Q` and a map `g` that is almost everywhere measurable for `P` and `Q`,
 `D_α(P.map g ‖ Q.map g) ≤ D_α(P ‖ Q)`. For `α ≥ 0` this is the data processing inequality of van
@@ -103,10 +112,8 @@ Erven and Harremoës; for `α < 0` see the module docstring. -/
 theorem renyiDiv_map_le (α : ℝ) (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q]
     {g : X → Y} (hgP : AEMeasurable g P) (hgQ : AEMeasurable g Q) :
     renyiDiv α (P.map g) (Q.map g) ≤ renyiDiv α P Q := by
-  have hP : ((P.map g) univ)⁻¹ • P.map g = ((P univ)⁻¹ • P).map g := by
-    rw [Measure.map_smul _ hgP, Measure.map_apply_of_aemeasurable hgP .univ, preimage_univ]
-  have hQ : ((Q.map g) univ)⁻¹ • Q.map g = ((Q univ)⁻¹ • Q).map g := by
-    rw [Measure.map_smul _ hgQ, Measure.map_apply_of_aemeasurable hgQ .univ, preimage_univ]
+  have hP := inv_measure_univ_smul_map P hgP
+  have hQ := inv_measure_univ_smul_map Q hgQ
   rcases eq_or_ne α 1 with rfl | hα₁
   · -- Replace `g` by a measurable map that agrees with it almost everywhere for `P + Q`.
     obtain ⟨g', hg', hgg'⟩ := hgP.add_measure hgQ
@@ -130,26 +137,32 @@ theorem renyiDiv_map_le (α : ℝ) (P Q : Measure X) [IsFiniteMeasure P] [IsFini
     exact renyiDiv_map_le_of_ne hβ.1.ne' hβ.2.ne _ _ hgP' hgQ'
   · exact renyiDiv_map_le_of_ne hα₀ hα₁ _ _ hgP' hgQ'
 
-/-- For finite measures `P` and `Q` and a Markov kernel `κ`, the joint laws `P ⊗ₘ κ` and
+/-- For σ-finite measures `P` and `Q` and a Markov kernel `κ`, the joint laws `P ⊗ₘ κ` and
 `Q ⊗ₘ κ` have the Rényi divergence of `P` and `Q`, for every order `α`. -/
 @[simp]
-theorem renyiDiv_compProd_left (α : ℝ) (P Q : Measure X) [IsFiniteMeasure P]
-    [IsFiniteMeasure Q] (κ : Kernel X Y) [IsMarkovKernel κ] :
+theorem renyiDiv_compProd_left (α : ℝ) (P Q : Measure X) [SigmaFinite P]
+    [SigmaFinite Q] (κ : Kernel X Y) [IsMarkovKernel κ] :
     renyiDiv α (P ⊗ₘ κ) (Q ⊗ₘ κ) = renyiDiv α P Q := by
-  have h (R : Measure X) [IsFiniteMeasure R] :
+  have h (R : Measure X) [SFinite R] :
       ((R ⊗ₘ κ) univ)⁻¹ • (R ⊗ₘ κ) = ((R univ)⁻¹ • R) ⊗ₘ κ := by
     rw [Measure.compProd_smul_left, Measure.compProd_apply_univ]
-  have key {β : ℝ} (hβ₀ : β ≠ 0) (hβ₁ : β ≠ 1) :
-      renyiDiv β (P ⊗ₘ κ) (Q ⊗ₘ κ) = renyiDiv β P Q := by
-    rw [renyiDiv_def_of_ne hβ₀ hβ₁, renyiDiv_def_of_ne hβ₀ hβ₁, h, h,
-      hellingerIntegral_compProd_left]
   rcases eq_or_ne α 0 with rfl | hα₀
-  · refine tendsto_nhds_unique (tendsto_renyiDiv_nhdsGT_zero _ _)
-      ((tendsto_renyiDiv_nhdsGT_zero P Q).congr' ?_)
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with β hβ using (key hβ.1.ne' hβ.2.ne).symm
+  · -- The density of `P ⊗ₘ κ` with respect to `Q ⊗ₘ κ` is that of `P` with respect to `Q`.
+    have hs : (((Q univ)⁻¹ • Q) ⊗ₘ κ) {z | 0 < (P ⊗ₘ κ).rnDeriv (Q ⊗ₘ κ) z} =
+        ((Q univ)⁻¹ • Q) {x | 0 < P.rnDeriv Q x} := by
+      have hae : {z | 0 < (P ⊗ₘ κ).rnDeriv (Q ⊗ₘ κ) z} =ᵐ[((Q univ)⁻¹ • Q) ⊗ₘ κ]
+          Prod.fst ⁻¹' {x | 0 < P.rnDeriv Q x} := by
+        refine (Measure.smul_absolutelyContinuous.compProd_left κ).ae_le
+          (Filter.eventuallyEqSet_iff.mpr ?_)
+        filter_upwards [Measure.rnDeriv_compProd_left P Q κ] with z hz
+        simp only [mem_ofPred_eq, mem_preimage, hz]
+      rw [measure_congr hae, ← Measure.fst_apply
+        (measurableSet_lt measurable_const (P.measurable_rnDeriv Q)), Measure.fst_compProd]
+    rw [renyiDiv_zero_def, renyiDiv_zero_def, h, hs]
   rcases eq_or_ne α 1 with rfl | hα₁
   · rw [renyiDiv_one_def, renyiDiv_one_def, h, h, klDiv_compProd_left]
-  · exact key hα₀ hα₁
+  · rw [renyiDiv_def_of_ne hα₀ hα₁, renyiDiv_def_of_ne hα₀ hα₁, h, h,
+      hellingerIntegral_compProd_left]
 
 /-- **Data processing inequality** for the Rényi divergence and a Markov kernel: for finite
 measures `P` and `Q`, `D_α(κ ∘ₘ P ‖ κ ∘ₘ Q) ≤ D_α(P ‖ Q)`. For `α ≥ 0` this is the data processing
@@ -162,3 +175,33 @@ theorem renyiDiv_comp_right_le (α : ℝ) (P Q : Measure X) [IsFiniteMeasure P]
   exact renyiDiv_map_le α _ _ measurable_snd.aemeasurable measurable_snd.aemeasurable
 
 end TauCeti
+
+namespace MeasurableEmbedding
+
+open TauCeti
+
+variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {g : X → Y}
+
+/-- Pushing two σ-finite measures forward along a measurable embedding preserves their Rényi
+divergence, for every order. -/
+theorem renyiDiv_map (hg : MeasurableEmbedding g) (α : ℝ) (P Q : Measure X) [SigmaFinite P]
+    [SigmaFinite Q] : renyiDiv α (P.map g) (Q.map g) = renyiDiv α P Q := by
+  have hnorm (R : Measure X) : ((R.map g) univ)⁻¹ • R.map g = ((R univ)⁻¹ • R).map g := by
+    rw [Measure.map_smul _ hg.measurable.aemeasurable, hg.map_apply, preimage_univ]
+  rcases eq_or_ne α 0 with rfl | hα₀
+  · have hae : g ⁻¹' {y | 0 < (P.map g).rnDeriv (Q.map g) y} =ᵐ[(Q univ)⁻¹ • Q]
+        {x | 0 < P.rnDeriv Q x} := by
+      refine Measure.smul_absolutelyContinuous.ae_le (Filter.eventuallyEqSet_iff.mpr ?_)
+      filter_upwards [hg.rnDeriv_map P Q] with x hx
+      simp only [mem_preimage, mem_ofPred_eq, hx]
+    rw [renyiDiv_zero_def, renyiDiv_zero_def, hnorm, hg.map_apply, measure_congr hae]
+  rcases eq_or_ne α 1 with rfl | hα₁
+  · rw [renyiDiv_one_def, renyiDiv_one_def, hnorm, hnorm]
+    rcases isEmpty_or_nonempty X with _ | _
+    · simp [Measure.eq_zero_of_isEmpty P, Measure.eq_zero_of_isEmpty Q]
+    obtain ⟨f, hf, hfg⟩ := hg.exists_measurable_extend measurable_id fun _ ↦ ‹Nonempty X›
+    exact Measure.klDiv_map_of_leftInverse _ _ hg.measurable hf (congrFun hfg)
+  · rw [renyiDiv_def_of_ne hα₀ hα₁, renyiDiv_def_of_ne hα₀ hα₁, hnorm, hnorm,
+      hg.hellingerIntegral_map]
+
+end MeasurableEmbedding

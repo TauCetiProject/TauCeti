@@ -7,7 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
@@ -18,6 +19,7 @@ base change of the subquotient `p / q` (`Submodule.Subquotient`) in two cases.
 
 * If `A' ⊗[A] p → A' ⊗[A] M` is injective for an `A`-algebra `A'`, and one of `p` and `q` contains
   the other, then `A' ⊗[A] (p / q)` is the subquotient of the `A'`-span of `p` by that of `q`.
+  If `A'` is flat over `A`, this holds for all `p` and `q`.
 * If an ideal `I` satisfies `I • p ≤ q`, then `(A ⧸ I) ⊗[A] (p / q)` is `p / q` itself.
 
 ## Main definitions
@@ -26,6 +28,8 @@ base change of the subquotient `p / q` (`Submodule.Subquotient`) in two cases.
   `A' ⊗[A] (p / q)`, if `A' ⊗[A] p → A' ⊗[A] M` is injective.
 * `Submodule.baseChangeSubquotientEquiv`: the resulting equivalence of `A' ⊗[A] (p / q)` with the
   subquotient of the `A'`-span of `p` by that of `q`.
+* `Submodule.baseChangeSubquotientEquivOfFlat`: the same equivalence for flat `A'` and arbitrary `p`
+  and `q`.
 
 ## Main results
 
@@ -147,5 +151,45 @@ theorem baseChangeSubquotientEquiv_tmul_mk (h : q ≤ p ∨ p ≤ q) (r : A') (x
       Quotient.mk ⟨r ⊗ₜ[A] (x : M), tmul_mem_baseChange_of_mem r x.property⟩ := by
   rw [← LinearEquiv.eq_symm_apply, baseChangeSubquotientEquiv_symm_mk,
     baseChangeSubquotientMap_tmul]
+
+variable (A' p q) in
+/-- **The flat base change of a subquotient.** If `A'` is flat over `A`, the base change
+`A' ⊗[A] (p / q)` is the subquotient of the `A'`-span of `p` by the `A'`-span of `q`, for any two
+submodules `p` and `q`. For comparable `p` and `q`, `Submodule.baseChangeSubquotientEquiv` needs
+only the injectivity of `A' ⊗[A] p → A' ⊗[A] M`. -/
+noncomputable def baseChangeSubquotientEquivOfFlat [Module.Flat A A'] :
+    letI : AddCommGroup (A' ⊗[A] M) := TensorProduct.addCommGroup
+    A' ⊗[A] p.Subquotient q ≃ₗ[A'] (p.baseChange A').Subquotient (q.baseChange A') :=
+  -- The subquotient depends only on `p` and `p ⊓ q`, and flat base change commutes with `⊓`.
+  (quotEquivOfEq _ ((p ⊓ q).comap p.subtype) (by simp)).baseChange A A' _ _ ≪≫ₗ
+    baseChangeSubquotientEquiv (Module.Flat.lTensor_preserves_injective_linearMap _
+      p.injective_subtype) (.inl inf_le_left) ≪≫ₗ
+    quotEquivOfEq _ _ (by simp [baseChange_inf_of_flat])
+
+/-- The equivalence `Submodule.baseChangeSubquotientEquivOfFlat` sends `r ⊗ [x]` to `[r ⊗ x]`. -/
+@[simp]
+theorem baseChangeSubquotientEquivOfFlat_tmul_mk [Module.Flat A A'] (r : A') (x : p) :
+    baseChangeSubquotientEquivOfFlat A' p q (r ⊗ₜ[A] Quotient.mk x) =
+      Quotient.mk ⟨r ⊗ₜ[A] (x : M), tmul_mem_baseChange_of_mem r x.property⟩ := by
+  rw [baseChangeSubquotientEquivOfFlat, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.baseChange_tmul, quotEquivOfEq_mk, baseChangeSubquotientEquiv_tmul_mk,
+    quotEquivOfEq_mk]
+
+/-- The inverse of `Submodule.baseChangeSubquotientEquivOfFlat` is induced by
+`Submodule.baseChangeSubquotientMap`. -/
+@[simp]
+theorem baseChangeSubquotientEquivOfFlat_symm_mk [Module.Flat A A'] (y : p.baseChange A') :
+    (baseChangeSubquotientEquivOfFlat A' p q).symm (Quotient.mk y) =
+      baseChangeSubquotientMap
+        (Module.Flat.lTensor_preserves_injective_linearMap _ p.injective_subtype) q y := by
+  obtain ⟨y, rfl⟩ := (p.baseChangeEquivOfInjective
+    (Module.Flat.lTensor_preserves_injective_linearMap _ p.injective_subtype)).surjective y
+  rw [LinearEquiv.symm_apply_eq]
+  induction y with
+  | add y z hy hz => simp only [map_add, Quotient.mk_add, hy, hz]
+  | tmul r x =>
+    rw [baseChangeSubquotientMap_baseChangeEquivOfInjective, LinearMap.lTensor_tmul, mkQ_apply,
+      baseChangeSubquotientEquivOfFlat_tmul_mk]
+    exact congrArg _ (Subtype.ext (by simp))
 
 end Submodule

@@ -46,6 +46,8 @@ values. The one-variable counterpart is `Polynomial.l1Norm`.
 * `MvPolynomial.norm_eval_le_l1Norm_mul_max_one_pow`: the evaluation bound
   `‖p(l)‖ ≤ ℓ(p) max(1, ‖l‖) ^ deg p` for the sup norm on a finite product, and its weakening
   `MvPolynomial.norm_eval_le_l1Norm_mul_one_add_norm_pow` with weight `1 + ‖l‖`.
+* `MvPolynomial.norm_aeval_le_aeval_norm`: for a polynomial with coefficients in `ℕ`, the norm of a
+  value is at most the value at the norms.
 -/
 
 public section
@@ -164,6 +166,13 @@ theorem l1Norm_sum_le {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ R
     rw [sum_insert ha, sum_insert ha]
     exact (l1Norm_add_le _ _).trans (add_le_add le_rfl ih)
 
+/-- Identifying variables can only decrease the coefficient length. -/
+theorem l1Norm_rename_le (f : σ → τ) (p : MvPolynomial σ R) :
+    (rename f p).l1Norm ≤ p.l1Norm := by
+  conv_lhs => rw [p.as_sum, map_sum]
+  simpa only [rename_monomial, l1Norm_monomial, l1Norm_def p] using
+    l1Norm_sum_le p.support (fun m ↦ rename f (monomial m (p.coeff m)))
+
 /-- A linear form `∑ k ∈ s, c k X (f k)` has length at most `∑ k ∈ s, ‖c k‖`. -/
 theorem l1Norm_sum_C_mul_X_le {ι : Type*} (s : Finset ι) (c : ι → R) (f : ι → σ) :
     (∑ k ∈ s, C (c k) * X (f k) : MvPolynomial σ R).l1Norm ≤ ∑ k ∈ s, ‖c k‖ := by
@@ -242,5 +251,15 @@ theorem norm_eval_le_l1Norm_mul_one_add_norm_pow [Fintype σ] (p : MvPolynomial 
     mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
       (max_le (le_add_of_nonneg_right (norm_nonneg l)) (le_add_of_nonneg_left zero_le_one)) _)
       (l1Norm_nonneg p)
+
+/-- The value of a polynomial with coefficients in `ℕ` at elements `xᵢ` has norm at most its value
+at the `‖xᵢ‖`. -/
+theorem norm_aeval_le_aeval_norm {A : Type*} [SeminormedCommRing A] [NormOneClass A]
+    (p : MvPolynomial σ ℕ) (x : σ → A) : ‖aeval x p‖ ≤ aeval (fun i ↦ ‖x i‖) p := by
+  simp only [aeval_def, eval₂_eq, ← Finsupp.prod.eq_def]
+  refine norm_sum_le_of_le _ fun d _ ↦
+    (Finsupp.norm_mul_prod_pow_le (fun _ ↦ le_rfl) d _).trans <|
+      mul_le_mul_of_nonneg_right ?_ (Finset.prod_nonneg fun _ _ ↦ by positivity)
+  simpa using Nat.norm_cast_le (α := A) (p.coeff d)
 
 end MvPolynomial

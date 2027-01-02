@@ -92,6 +92,17 @@ private theorem injOn_mkQ_waldschmidtPoint {n : ℕ} {R : Type*} [CommRing R] [N
   exact injOn_waldschmidtPoint (h2 ▸ hb) hs ht
     (by simpa [hU, Submodule.Quotient.eq, sub_eq_zero] using hst)
 
+/-- The setup of the rank argument: if `c < d · #S` then `S` is finite and nonempty, and if moreover
+`4 |s_i| < T₀` for all `s ∈ S` and all `i` then `T₀ > 0`. -/
+theorem finite_and_nonempty_and_pos_of_lt_mul_ncard {ι : Type*} [Nonempty ι] {S : Set (ι → ℤ)}
+    {T₀ c d : ℕ} (hS : ∀ s ∈ S, ∀ i, 4 * |s i| < T₀) (hcard : c < d * S.ncard) :
+    S.Finite ∧ S.Nonempty ∧ 0 < T₀ := by
+  have hpos : S.ncard ≠ 0 := fun h ↦ by simp [h] at hcard
+  obtain ⟨s₀, hs₀⟩ := nonempty_of_ncard_ne_zero hpos
+  have := hS s₀ hs₀ (Classical.arbitrary ι)
+  have := abs_nonneg (s₀ (Classical.arbitrary ι))
+  exact ⟨finite_of_ncard_ne_zero hpos, ⟨s₀, hs₀⟩, by omega⟩
+
 variable {n : ℕ} {K : Type*} [Field K]
 
 /-- The residual count in the form `(d + 1) T₀^d ≤ (d' + 1) T₀^(d') #π_{W'}(Σ₀ · y)`, for every
@@ -260,14 +271,9 @@ theorem mul_pow_mul_lt_add_one_mul_ncard_image_mul_pow [CharZero K] (b : Fin (n 
         ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V})).ncard * T₀ ^ finrank K U := by
   set A := (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}
   set g := fun s ↦ (U.mkQ (waldschmidtPoint b s), ∏ j, α j ^ s j)
-  have hpos : 0 < S.ncard := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard
   have hA := mul_pow_mul_lt_mul_ncard_sub_inter (S := S) (T₀ := T₀) (V := V)
     (by rw [Fintype.card_fin]; exact hV) (by rw [Fintype.card_fin]; exact hcard)
-  obtain ⟨s₀, hs₀⟩ := (ncard_pos (finite_of_ncard_pos hpos)).mp hpos
-  have hT₀ : 0 < T₀ := by
-    have := hS s₀ hs₀ 0
-    have := abs_nonneg (s₀ 0)
-    omega
+  obtain ⟨-, -, hT₀⟩ := finite_and_nonempty_and_pos_of_lt_mul_ncard hS hcard
   rcases (finrank K U).eq_zero_or_pos with hU | hU
   · -- For `U = 0` the classes are single points, as the grid point map is injective on `A`.
     have hinj : InjOn g A := fun s hs t ht hst ↦

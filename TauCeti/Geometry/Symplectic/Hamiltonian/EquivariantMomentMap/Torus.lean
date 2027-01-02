@@ -223,13 +223,9 @@ since the moment map is invariant. -/
 theorem eval₂_fundamentalVectorField_fundamentalVectorField
     (h : σ.HamiltonianTorusData μ) (ξ η : GroupLieAlgebra I G) (z : M) :
     SmoothBundleForm.eval₂ σ z (fundamentalVectorField I' ξ z)
-      (fundamentalVectorField I' η z) = 0 := by
-  rw [← InfinitesimalAction.fundamental_apply (I := I) (G := G) (I' := I') (M := M) ξ]
-  refine ((isHamiltonianVectorField_iff.1 (h.isHamiltonianVectorField ξ)) z _).trans ?_
-  exact mvfderiv_fundamentalVectorField_eq_zero_of_smul_invariant
-    ((h.contMDiff ξ).mdifferentiableAt (by simp))
-    ((ContMDiffSMul.contMDiff_smul_const (I := I) (n := 1) z).mdifferentiableAt one_ne_zero)
-    (fun g ↦ by rw [h.apply_smul_eq]) η
+      (fundamentalVectorField I' η z) = 0 :=
+  h.toIsMomentMap.eval₂_fundamentalVectorField_eq_zero_of_apply_smul_eq
+    (fun g ↦ h.apply_smul_eq g z) ξ η
 
 /-- **Uniqueness of torus moment maps.** On a preconnected manifold, the moment maps of a
 Hamiltonian torus action are exactly the shifts `x ↦ μ x + ν` of any one of them `μ` by constants

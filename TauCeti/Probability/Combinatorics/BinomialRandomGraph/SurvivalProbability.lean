@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.ComponentSize
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import Mathlib.Probability.Distributions.Poisson.Basic
@@ -61,7 +62,8 @@ lower bound has no error term besides the change of the mean.
 
 public section
 
-open Filter MeasureTheory Measure ProbabilityTheory Real TauCeti.Probability unitInterval
+open Filter MeasureTheory Measure ProbabilityTheory Real TauCeti.Probability
+  TauCeti.RandomGraph unitInterval
 open scoped NNReal Topology
 
 namespace SimpleGraph
@@ -145,7 +147,7 @@ private theorem exists_binomialRandom_real_le_componentSize_sub_le {c : ℝ≥0}
   have hIc : 0 < (c : ℝ) - 1 - log c := by
     have := log_le_sub_one_of_pos (NNReal.coe_pos.2 hc)
     exact (sub_nonneg.2 this).lt_of_ne fun h ↦ by simp [← h] at hK; linarith
-  refine ⟨4 * (c + 1) ^ 2 + exp (c - log c), ?_⟩
+  refine ⟨2 * (c + 1) ^ 2 + exp (c - log c), ?_⟩
   filter_upwards [(tendsto_zero_of_tendsto_mul_atTop hp).eventually_le_const one_half_pos,
     eventually_gt_atTop 0,
     hp.eventually_le_const (lt_add_one (c : ℝ)), (hI.const_mul K).eventually_const_lt hK,
@@ -159,7 +161,7 @@ private theorem exists_binomialRandom_real_le_componentSize_sub_le {c : ℝ≥0}
     (m := n) (by simp) t
   -- The change of the mean from `c` to `n r_n`.
   have hlip : (poissonMeasure c).extinctionProb - (poissonMeasure (n * r n)).extinctionProb ≤
-      2 * (|n * (p n : ℝ) - c| + 2 * ((c + 1) ^ 2 / n)) := by
+      2 * (|n * (p n : ℝ) - c| + (c + 1) ^ 2 / n) := by
     refine (le_abs_self _).trans ((abs_extinctionProb_poissonMeasure_sub_le c (n * r n)).trans ?_)
     rw [abs_sub_comm, NNReal.coe_mul, NNReal.coe_natCast, coe_toNNReal_neg_log_one_sub]
     gcongr
@@ -174,12 +176,12 @@ private theorem exists_binomialRandom_real_le_componentSize_sub_le {c : ℝ≥0}
   have hq1 := extinctionProb_le_one (ν := poissonMeasure (n * r n))
   have hmul := mul_le_of_le_one_left (exp_pos (-(t * (n * r n - 1 - log (n * r n))))).le hq1
   have hk1 : 1 / (n : ℝ) ≤ (t + 1 : ℕ) / n := by gcongr; exact_mod_cast hk
-  have hC : (4 * (c + 1) ^ 2 + exp (c - log c)) * (1 / n) ≤
-      (4 * (c + 1) ^ 2 + exp (c - log c)) * ((t + 1 : ℕ) / n) := by gcongr
-  calc _ ≤ 2 * (|n * (p n : ℝ) - c| + 2 * ((c + 1) ^ 2 / n)) + exp (c - log c) / n := by
+  have hC : (2 * (c + 1) ^ 2 + exp (c - log c)) * (1 / n) ≤
+      (2 * (c + 1) ^ 2 + exp (c - log c)) * ((t + 1 : ℕ) / n) := by gcongr
+  calc _ ≤ 2 * (|n * (p n : ℝ) - c| + (c + 1) ^ 2 / n) + exp (c - log c) / n := by
         simp only [Nat.succ_le_iff]
         linarith
-    _ = 2 * |n * (p n : ℝ) - c| + (4 * (c + 1) ^ 2 + exp (c - log c)) * (1 / n) := by ring
+    _ = 2 * |n * (p n : ℝ) - c| + (2 * (c + 1) ^ 2 + exp (c - log c)) * (1 / n) := by ring
     _ ≤ _ := by gcongr
 
 /-- **Large components are as likely as survival.** Let `n p_n → c > 0` and let
@@ -228,28 +230,21 @@ theorem exists_abs_binomialRandom_real_le_componentSize_sub_le {c : ℝ≥0} (hc
   · linarith
   · linarith [hC k hk hKk v]
 
-/-- **Large components of `G(n, c / n)`.** Let `c > 1`, let `ζ > 0` solve `1 - ζ = e^(-cζ)`, and let
-`K (c - 1 - log c) > 1`. In `G(n, c / n)`, with `c / n` clipped to `[0, 1]`, the component of a
-vertex has at least `k` vertices with probability `ζ + O(k / n)`, uniformly in the vertex and in
-`k ≥ K log n`. -/
+/-- **Large components of `G(n, c / n)`.** Let `ζ > 0` solve `1 - ζ = e^(-cζ)`, which forces
+`c > 1`, and let `K (c - 1 - log c) > 1`. In `G(n, c / n)`, with `c / n` clipped to `[0, 1]`, the
+component of a vertex has at least `k` vertices with probability `ζ + O(k / n)`, uniformly in the
+vertex and in `k ≥ K log n`. -/
 theorem exists_abs_binomialRandom_real_le_componentSize_sub_le_of_one_sub_eq_exp {c ζ K : ℝ}
-    (hc : 1 < c) (hζ0 : 0 < ζ) (hζ : 1 - ζ = exp (-(c * ζ))) (hK : 1 < K * (c - 1 - log c)) :
+    (hζ0 : 0 < ζ) (hζ : 1 - ζ = exp (-(c * ζ))) (hK : 1 < K * (c - 1 - log c)) :
     ∃ C : ℝ, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ, K * log n ≤ k → ∀ v : Fin n,
-      |G(Fin n, Set.projIcc 0 1 zero_le_one (c / n)).real {G | k ≤ G.componentSize v} - ζ| ≤
+      |G(Fin n, edgeProb c n).real {G | k ≤ G.componentSize v} - ζ| ≤
         C * (k / n) := by
-  lift c to ℝ≥0 using by linarith
-  have hsurv := ((pos_and_one_sub_eq_exp_neg_mul_iff c).1 ⟨hζ0, hζ⟩).2
+  lift c to ℝ≥0 using (one_pos.trans (one_lt_of_one_sub_eq_exp_neg_mul hζ0 hζ)).le
+  obtain ⟨hc, hsurv⟩ := (pos_and_one_sub_eq_exp_neg_mul_iff c).1 ⟨hζ0, hζ⟩
   -- For `n ≥ c` nothing is clipped, and `n p_n = c`.
-  have hp : ∀ᶠ n : ℕ in atTop,
-      n * (Set.projIcc (0 : ℝ) 1 zero_le_one (c / n) : ℝ) = c := by
-    filter_upwards [eventually_ge_atTop ⌈c⌉₊, eventually_gt_atTop 0] with n hn hn0
-    have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn0
-    have hcn : (c : ℝ) ≤ n := by exact_mod_cast Nat.ceil_le.1 hn
-    rw [Set.projIcc_of_mem _ ⟨by positivity, (div_le_one hn').2 hcn⟩]
-    exact mul_div_cancel₀ _ hn'.ne'
+  have hp := eventually_natCast_mul_edgeProb_eq c.coe_nonneg
   obtain ⟨C, hC⟩ := exists_abs_binomialRandom_real_le_componentSize_sub_le
-    (zero_lt_one.trans (by exact_mod_cast hc)) hK
-    (tendsto_const_nhds.congr' (hp.mono fun _ h ↦ h.symm))
+    (one_pos.trans hc) hK (tendsto_natCast_mul_edgeProb c.coe_nonneg)
   refine ⟨C, ?_⟩
   filter_upwards [hC, hp] with n hC hp k hk v
   simpa [hp, hsurv] using hC k hk v

@@ -76,6 +76,16 @@ theorem mem_sortingCell {e : ι ≃ Fin n} {f : ι → ℝ} :
 theorem sortingCell_subset_Icc (e : ι ≃ Fin n) : sortingCell e ⊆ Icc 0 1 :=
   inter_subset_left
 
+/-- On a sorting cell, the last element of a nonempty set in the listing attains the
+supremum of zero and the values on that set. -/
+theorem sSup_insert_zero_image_eq_of_mem_sortingCell {e : ι ≃ Fin n} {f : ι → ℝ}
+    (hf : f ∈ sortingCell e) {s : Set ι} {y : ι} (hy : y ∈ s) (hmax : ∀ z ∈ s, e z ≤ e y) :
+    sSup (insert 0 (f '' s)) = f y := by
+  refine IsGreatest.csSup_eq ⟨mem_insert_of_mem _ ⟨y, hy, rfl⟩, ?_⟩
+  rintro _ (rfl | ⟨z, hz, rfl⟩)
+  · exact hf.1.1 y
+  · simpa using hf.2 (hmax z hz)
+
 /-- Relabelling the coordinates along `σ : κ ≃ ι` carries the sorting cell of `e` to the sorting
 cell of `σ.trans e`. -/
 theorem comp_mem_sortingCell_trans_iff {κ : Type*} (σ : κ ≃ ι) (e : ι ≃ Fin n) {f : ι → ℝ} :
@@ -207,10 +217,7 @@ theorem exists_det_eq_one_eqOn_transfer_sortingCell {P : Type*} [PartialOrder P]
     obtain ⟨hyx, hmax⟩ := hq x y hqx
     have hsum : ∑ z, N x z * f z = f y := by simp [N, hqx]
     rw [hsum]
-    refine IsGreatest.csSup_eq ⟨Set.mem_insert_of_mem _ ⟨y, hyx, rfl⟩, ?_⟩
-    rintro _ (rfl | ⟨z, hz, rfl⟩)
-    · exact hf.1.1 y
-    · simpa using hf.2 (hmax z hz)
+    exact sSup_insert_zero_image_eq_of_mem_sortingCell hf hyx hmax
 
 section PartialOrder
 
@@ -226,6 +233,13 @@ theorem iUnion_sortingCell_subtype_monotone :
   · simpa using hf.2 (e.property hxy)
   · obtain ⟨e, he, hfe⟩ := hf.2.exists_monotone_equiv_fin_monotone_comp_symm
     exact mem_iUnion.2 ⟨⟨e, he⟩, hf.1, hfe⟩
+
+/-- The transfer images of the sorting cells of the linear extensions cover the chain polytope. -/
+theorem iUnion_image_transfer_sortingCell_subtype_monotone :
+    ⋃ e : {e : P ≃ Fin (Fintype.card P) // Monotone e}, transfer '' sortingCell e.val =
+      chainPolytope P := by
+  rw [← image_iUnion, iUnion_sortingCell_subtype_monotone,
+    ← orderPolytope_eq_Icc_inter_setOf_monotone, image_transfer_orderPolytope]
 
 /-- **The volume of the order polytope**: the monotone functions `P → ℝ` with values in `[0, 1]`
 have volume `e(P) / n!`, where `e(P)` is the number of linear extensions of `P`, the monotone
@@ -251,8 +265,7 @@ theorem volume_chainPolytope : volume (chainPolytope P) = volume (orderPolytope 
   -- Transfer maps the cell of each linear extension `e` linearly onto a piece of the chain
   -- polytope; the pieces overlap only in the images of the null overlaps of the cells.
   have hunion : chainPolytope P = ⋃ e, L e '' sortingCell e.val := by
-    rw [← image_transfer_orderPolytope, orderPolytope_eq_Icc_inter_setOf_monotone,
-      ← iUnion_sortingCell_subtype_monotone, image_iUnion]
+    rw [← iUnion_image_transfer_sortingCell_subtype_monotone]
     exact iUnion_congr fun e ↦ image_congr (hL e)
   have hdisj : Pairwise fun e e' : {e : P ≃ Fin (Fintype.card P) // Monotone e} ↦
       AEDisjoint volume (sortingCell e.val) (sortingCell e'.val) :=

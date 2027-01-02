@@ -9,9 +9,8 @@ public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Quotient
-import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Reduced
-import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Torsion
 import TauCeti.RingTheory.AdjoinRoot.FaithfullyFlat
 
@@ -29,7 +28,7 @@ this file proves:
   morphism is injective, that is, `SLₙ → PGLₙ` is schematically dominant.
 
 Over a field these give the three conditions of `TauCeti.CommHopfAlgCat.IsCentralIsogeny`:
-faithful flatness follows from injectivity and geometric reducedness of `PGLₙ`.
+faithful flatness follows from injectivity of the coordinate morphism.
 
 ## Main declarations
 
@@ -37,6 +36,8 @@ faithful flatness follows from injectivity and geometric reducedness of `PGLₙ`
   finite.
 * `TauCeti.SpecialLinear.isCentral_kernelHopfIdeal_conjugationMap`: the kernel of `SLₙ → PGLₙ`
   is central.
+* `TauCeti.SpecialLinear.pow_eq_one_of_kernelHopfIdeal_conjugationMap`: the kernel of
+  `SLₙ → PGLₙ` is killed by `n`.
 * `TauCeti.SpecialLinear.algebraFormallyUnramified_quotient_kernelHopfIdeal_conjugationMap`: the
   kernel of `SLₙ → PGLₙ` is formally unramified if `n` is invertible in the base ring.
 * `TauCeti.SpecialLinear.exists_lift_conjugationMap`: points of `PGLₙ` lift to `SLₙ`
@@ -129,16 +130,12 @@ theorem isCentral_kernelHopfIdeal_conjugationMap :
 
 end Ring
 
-/-- **The kernel of `SLₙ → PGLₙ` is formally unramified** if `n` is invertible in the base ring: it
-is killed by `n`, because the `n`-th power of a scalar matrix of determinant one is trivial. -/
-theorem algebraFormallyUnramified_quotient_kernelHopfIdeal_conjugationMap {n : ℕ} {R : Type u}
-    [CommRing R] (hn : IsUnit (n : R)) :
-    Algebra.FormallyUnramified R (coordinateHopfAlgebra R n ⧸
-      (CommHopfAlgCat.kernelHopfIdeal (conjugationMap n R)).toIdeal) := by
+/-- **The kernel of `SLₙ → PGLₙ` is killed by `n`**: the `n`-th power of each of its points is
+trivial, because the `n`-th power of a scalar matrix of determinant one is trivial. -/
+theorem pow_eq_one_of_kernelHopfIdeal_conjugationMap {n : ℕ} {R : Type u} [CommRing R]
+    (A : CommAlgCat.{v} R) (x : HopfAlgebra.points (R := R) (H := CommHopfAlgCat.quotient _
+      (CommHopfAlgCat.kernelHopfIdeal (conjugationMap n R))) A) : x ^ n = 1 := by
   let I := CommHopfAlgCat.kernelHopfIdeal (conjugationMap n R)
-  let A := CommAlgCat.of R (coordinateHopfAlgebra R n ⧸ I.toIdeal)
-  -- The universal point `x` of the kernel is a central matrix of determinant one.
-  let x : HopfAlgebra.points (R := R) (H := CommHopfAlgCat.quotient _ I) A := toConv (AlgHom.id R _)
   let e := pointsMulEquiv (R := R) (A := A) n
   have hpow : e (CommHopfAlgCat.quotientPointsHom _ I A x) ^ n = 1 := by
     obtain ⟨r, hr, h⟩ := Matrix.SpecialLinearGroup.mem_center_iff.1
@@ -148,9 +145,18 @@ theorem algebraFormallyUnramified_quotient_kernelHopfIdeal_conjugationMap {n : �
     refine Subtype.ext ?_
     rw [Matrix.SpecialLinearGroup.coe_pow, ← h, ← map_pow, hr, map_one,
       Matrix.SpecialLinearGroup.coe_one]
-  have hx : x ^ n = 1 := CommHopfAlgCat.quotientPointsHom_injective _ I A <| e.injective <| by
+  exact CommHopfAlgCat.quotientPointsHom_injective _ I A <| e.injective <| by
     rw [map_pow, map_pow, hpow, map_one, map_one]
-  exact HopfAlgebra.formallyUnramified_of_convPow_id_eq_one hn hx
+
+/-- **The kernel of `SLₙ → PGLₙ` is formally unramified** if `n` is invertible in the base ring: it
+is killed by `n`. -/
+theorem algebraFormallyUnramified_quotient_kernelHopfIdeal_conjugationMap {n : ℕ} {R : Type u}
+    [CommRing R] (hn : IsUnit (n : R)) :
+    Algebra.FormallyUnramified R (coordinateHopfAlgebra R n ⧸
+      (CommHopfAlgCat.kernelHopfIdeal (conjugationMap n R)).toIdeal) :=
+  -- Apply `pow_eq_one_of_kernelHopfIdeal_conjugationMap` to the universal point of the kernel.
+  HopfAlgebra.formallyUnramified_of_convPow_id_eq_one hn <|
+    pow_eq_one_of_kernelHopfIdeal_conjugationMap (.of R _) (toConv (AlgHom.id R _))
 
 section Lift
 
@@ -256,13 +262,12 @@ theorem injective_conjugationMap : Function.Injective (conjugationMap n R).hom :
 end Lift
 
 /-- **`SLₙ → PGLₙ` is a central isogeny** over a field, in every rank: it is finite with central
-kernel, and faithfully flat because it is schematically dominant and `PGLₙ` is geometrically
-reduced. -/
+kernel, and faithfully flat because it is schematically dominant. -/
 theorem isCentralIsogeny_conjugationMap (k : Type u) [Field k] :
     CommHopfAlgCat.IsCentralIsogeny (conjugationMap n k) := by
   have hinj := injective_conjugationMap n k
   exact (CommHopfAlgCat.isCentralIsogeny_iff _).mpr ⟨finite_conjugationMap n k,
-    (CommHopfAlgCat.faithfullyFlat_iff_injective_of_isGeometricallyReduced
+    (CommHopfAlgCat.Hom.faithfullyFlat_iff_injective
       (conjugationMap n k)).mpr hinj,
     isCentral_kernelHopfIdeal_conjugationMap n k⟩
 

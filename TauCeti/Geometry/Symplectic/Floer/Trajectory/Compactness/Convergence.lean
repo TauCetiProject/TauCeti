@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.EnergyCount
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Geometry.Symplectic.Floer.Breaking.Levels
+import TauCeti.Topology.Sequences.Levels
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.WeaklyExact
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.EndAction
@@ -78,7 +78,7 @@ in a symplectic vector space (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Conv
   limit starts at `x₀` and the last one ends at `x₁` (`tendstoUniformlyOn_atBot_of_isWeaklyExact`,
   `tendstoUniformlyOn_atTop_of_isWeaklyExact`).
 * **Levels.** Keeping one limit out of each run of translates gives the levels
-  (`TauCeti.Floer.exists_levels_of_translate_or_neck`), whose junctions record both the loop and
+  (`TauCeti.exists_levels_of_translate_or_neck`), whose junctions record both the loop and
   the action there. The first level starts at the action `a₀` and the last one ends at `a₁`
   (`tendsto_contractibleLoopAction_atBot_of_isWeaklyExact`,
   `tendsto_contractibleLoopAction_atTop_of_isWeaklyExact`), and two levels meeting across a neck
@@ -508,7 +508,7 @@ private theorem exists_levels_of_isWeaklyExact
   -- Keep one limit out of each run of translates, recording at each junction its loop and the
   -- critical value of the action there.
   obtain ⟨ℓ, r, y, hy0, hyl, hyΛ, hends, hdiv, -⟩ :=
-    Floer.exists_levels_of_translate_or_neck (β := (ℝ → F) × ℝ)
+    exists_levels_of_translate_or_neck (β := (ℝ → F) × ℝ)
       (P := fun y ↦ y.2 ∈ contractibleLoopAction ω.val H ''
         {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x})
       (S := fun g y ↦ TendstoUniformlyOn (fun s t ↦ e (g (s, t))) y.1 atBot (Icc 0 1) ∧

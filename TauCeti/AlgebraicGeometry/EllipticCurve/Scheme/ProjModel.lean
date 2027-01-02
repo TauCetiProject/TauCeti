@@ -44,6 +44,8 @@ homogeneous coordinate rings `WeierstrassCurve.Projective.variableChangeEquiv W 
 
 * `WeierstrassCurve.isProper_projModelOver`: the projective Weierstrass model is proper over the
   base.
+* `WeierstrassCurve.projModelOver_eq_toSpecCoeff`: the structure morphism is the coefficient map
+  `Proj.toSpecCoeff` of the homogeneous coordinate ring.
 * `WeierstrassCurve.isSeparated_projModel` and
   `WeierstrassCurve.valuativeCriterionExistence_projModel`: as a proper scheme over `Spec R`, the
   projective Weierstrass model is separated and satisfies the existence part of the valuative
@@ -124,6 +126,15 @@ noncomputable instance : W.projModel.Over (Spec (.of R)) where
 theorem over_projModel : W.projModel ↘ Spec (.of R) = W.projModelOver :=
   (rfl)
 
+/-- The structure morphism of the projective Weierstrass model is the coefficient structure map
+`Proj.toSpecCoeff` of its homogeneous coordinate ring, an algebra over `R`. -/
+theorem projModelOver_eq_toSpecCoeff :
+    W.projModelOver = Proj.toSpecCoeff W.toProjective.grading := by
+  rw [projModelOver, Proj.toSpecCoeff_def]
+  congr 2
+  ext r
+  simp
+
 /-- The projective Weierstrass model is proper over `Spec R`, as a scheme over `Spec R`. -/
 instance isProper_over_projModel : IsProper (W.projModel ↘ Spec (.of R)) :=
   inferInstanceAs (IsProper W.projModelOver)
@@ -191,6 +202,11 @@ theorem projModelZero_projModelOver : W.projModelZero ≫ W.projModelOver = 𝟙
   congr 1
   ext r
   simp [awayYEvalZero, ← HomogeneousLocalization.algebraMap_eq]
+
+/-- The origin of the projective model of a Weierstrass curve `W` over a commutative ring `R` is a
+section of its structure morphism to `Spec R`. -/
+theorem projModelZero_over : W.projModelZero ≫ (W.projModel ↘ Spec (.of R)) = 𝟙 _ := by
+  rw [over_projModel, projModelZero_projModelOver]
 
 -- Not `@[simp]`: `simp` proves it with `eqToHom_naturality`.
 /-- The zero sections of equal Weierstrass curves agree through the identification of their

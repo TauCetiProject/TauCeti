@@ -31,9 +31,10 @@ full subcategory is therefore abelian. Intersecting with `discreteModules A` giv
 `discreteCentralCharacterModules χ`, the strict character fiber in the category of discrete
 modules over a topological algebra. For a continuous character, membership of a discrete module
 can be checked on topological generators of the center
-(`centralCharacterModules_iff_of_dense_adjoin`). This fiber is also abelian, with exact inclusion
-into `ModuleCat A`. No closure under arbitrary ambient extensions is asserted: a self-extension
-can have a nonzero off-diagonal central action.
+(`centralCharacterModules_iff_of_dense_adjoin`,
+`discreteCentralCharacterModules_iff_of_dense_adjoin_range`). This fiber is also abelian, with
+exact inclusion into `ModuleCat A`. No closure under arbitrary ambient extensions is asserted: a
+self-extension can have a nonzero off-diagonal central action.
 
 ## References
 
@@ -117,13 +118,22 @@ instance : (centralCharacterModules.{v} χ).ContainsZero where
 instance : (centralCharacterModules.{v} χ).IsClosedUnderFiniteLimits where
   isClosedUnderLimitsOfShape _ _ _ := inferInstance
 
+/-- Every morphism between modules with central characters `χ` and `χ'` is zero, if the values of
+`χ` and `χ'` at some central element differ by a unit. -/
+theorem eq_zero_of_centralCharacterModules {χ χ' : Subalgebra.center R A →ₐ[R] R}
+    {M N : ModuleCat.{v} A} (hM : centralCharacterModules χ M) (hN : centralCharacterModules χ' N)
+    {z : Subalgebra.center R A} (hz : IsUnit (χ z - χ' z)) (f : M ⟶ N) : f = 0 := by
+  ext m
+  rw [ModuleCat.hom_zero, LinearMap.zero_apply, ← (hz.map (algebraMap R A)).smul_eq_zero, map_sub,
+    sub_smul, ← hN, ← map_smul, ← map_smul, ← hM, sub_self]
+
 /-- Two central characters whose values at some central element differ by a unit have only the zero
 modules in common. -/
 theorem subsingleton_of_centralCharacterModules {χ χ' : Subalgebra.center R A →ₐ[R] R}
     {M : ModuleCat.{v} A} (hM : centralCharacterModules χ M) (hM' : centralCharacterModules χ' M)
-    {z : Subalgebra.center R A} (hz : IsUnit (χ z - χ' z)) : Subsingleton M := by
-  refine subsingleton_of_forall_eq 0 fun m ↦ ?_
-  rw [← (hz.map (algebraMap R A)).smul_eq_zero, map_sub, sub_smul, ← hM, ← hM', sub_self]
+    {z : Subalgebra.center R A} (hz : IsUnit (χ z - χ' z)) : Subsingleton M :=
+  ModuleCat.subsingleton_of_isZero
+    ((IsZero.iff_id_eq_zero M).2 (eq_zero_of_centralCharacterModules hM hM' hz (𝟙 M)))
 
 section Discrete
 
@@ -166,10 +176,28 @@ theorem centralCharacterModules_iff_of_dense_adjoin [TopologicalSpace R] [Discre
       ((isOpen_discrete _).preimage hχ)) ⟨z, rfl, rfl⟩
   rw [← hwz, hadjoin w hw m, hwχ]
 
+/-- **The fiber of a continuous character in terms of topological generators of the center.** A
+discrete module lies in the strict fiber of `χ` exactly when each member `s k` of a family
+generating a dense subalgebra of the center acts by the scalar `χ (s k)`. -/
+theorem discreteCentralCharacterModules_iff_of_dense_adjoin_range [TopologicalSpace R]
+    [DiscreteTopology R] {χ : Subalgebra.center R A →ₐ[R] R} (hχ : Continuous χ) {κ : Type*}
+    {s : κ → Subalgebra.center R A}
+    (hs : Dense (Algebra.adjoin R (Set.range s) : Set (Subalgebra.center R A)))
+    {M : ModuleCat.{v} A} (hM : discreteModules A M) :
+    discreteCentralCharacterModules χ M ↔
+      ∀ (k : κ) (m : M), (s k : A) • m = algebraMap R A (χ (s k)) • m := by
+  rw [discreteCentralCharacterModules_iff, and_iff_right hM,
+    centralCharacterModules_iff_of_dense_adjoin hχ hs hM, Set.forall_mem_range]
+
 /-- Discrete modules with a strict central character are discrete. -/
 theorem discreteCentralCharacterModules_le_discreteModules :
     discreteCentralCharacterModules.{v} χ ≤ discreteModules A :=
   inf_le_left
+
+/-- Discrete modules with a strict central character have that central character. -/
+theorem discreteCentralCharacterModules_le_centralCharacterModules :
+    discreteCentralCharacterModules.{v} χ ≤ centralCharacterModules χ :=
+  inf_le_right
 
 /-- Discrete strict-character modules are closed under subobjects. -/
 instance : (discreteCentralCharacterModules.{v} χ).IsClosedUnderSubobjects :=

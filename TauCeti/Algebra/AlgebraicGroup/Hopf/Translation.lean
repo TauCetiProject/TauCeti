@@ -44,17 +44,20 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
   with the comultiplication on the second factor, `(ρ_g f)(x y) = f(x (y g))`.
 * `TauCeti.HopfAlgebra.comul_rightTranslationAlgHom`: the same commutation on elements,
   `Δ (ρ_g x) = (id ⊗ ρ_g) (Δ x)`.
-* `TauCeti.HopfAlgebra.comap_rightTranslationAlgAut_augmentationPoint`: the translated counit
-  point is the given point.
-* `TauCeti.HopfAlgebra.rightTranslationHomeomorph`: right translation on the prime spectrum.
-* `TauCeti.HopfAlgebra.height_kernel_eq_height_augmentation`: translation preserves the height
-  of the augmentation ideal.
+* `TauCeti.HopfAlgebra.comap_rightTranslationAlgAut_augmentationPoint`: over a domain, the
+  translated counit point is the given point.
+* `TauCeti.HopfAlgebra.rightTranslationHomeomorph`: over a commutative ring, right translation on
+  the prime spectrum.
+* `TauCeti.HopfAlgebra.height_kernel_eq_height_augmentation`: over a commutative ring, the ideal of
+  a rational point has the same height as the augmentation ideal.
 * `exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_convolutionAction` in
   `TauCeti.HopfAlgebra`: if the functionals vanishing at `1` act locally nilpotently on the
   regular representation, every point is locally unipotent.
 * `exists_pow_rightTranslationAlgHom_pow_sub_one_apply_eq_zero` and
   `exists_pow_rightTranslationAlgHom_inv_sub_one_apply_eq_zero` in `TauCeti.HopfAlgebra`: powers
   and inverses of locally unipotent points are locally unipotent.
+* `BialgHom.mapValue_rightTranslationAlgHom`: a homomorphism `f` from an affine group to an affine
+  monoid, after right translation by `g`, is `x ↦ f(x) f(g)`.
 * `BialgHom.exists_pow_rightTranslationAlgHom_mapDomain_sub_one_apply_eq_zero`: a homomorphism of
   affine groups carries locally unipotent points to locally unipotent points.
 * `BialgHom.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_surjective`: a point of a
@@ -63,7 +66,8 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Proposition 2.37.
+* J. S. Milne, *Algebraic Groups* (2017), Section 4.d, p. 87 (the right regular representation,
+  `(g f)(x) = f(x g)`).
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, Section 6.7.
 -/
 
@@ -365,7 +369,8 @@ section IsDomain
 variable {k : Type u} [CommRing k] [IsDomain k]
 variable {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
 
-/-- Contraction of the augmentation point along right translation gives the translating point. -/
+/-- Over a domain, contraction of the augmentation point along right translation gives the
+translating point. -/
 @[simp]
 theorem comap_rightTranslationAlgAut_augmentationPoint
     (g : WithConv (H →ₐ[k] k)) :
@@ -399,6 +404,17 @@ theorem comp_rightTranslationAlgHom (f : H →ₐc[R] K) (g : WithConv (K →ₐ
     _root_.AlgHom.comp_convMul_distrib, _root_.AlgHom.convMul_comp_bialgHom_distrib,
     _root_.AlgHom.comp_id, _root_.AlgHom.id_comp,
     BialgHom.mapDomain_apply, ← _root_.AlgHom.comp_assoc, Algebra.comp_ofId]
+
+/-- **Right translation of a homomorphism to an affine monoid.** In terms of points: right
+translation by `g`, followed by the homomorphism `f`, is `x ↦ f(x) f(g)`. Only the source of `f`, on
+points, has to be a group. -/
+theorem mapValue_rightTranslationAlgHom {H : Type*} [Semiring H] [Bialgebra R H] (f : H →ₐc[R] K)
+    (g : WithConv (K →ₐ[R] R)) :
+    AlgHom.mapValue (TauCeti.HopfAlgebra.rightTranslationAlgHom g) (toConv f.toAlgHom) =
+      toConv f.toAlgHom * AlgHom.mapValue (Algebra.ofId R K) (BialgHom.mapDomain f g) := by
+  rw [← BialgHom.mapDomain_mapValue_apply, ← BialgHom.mapDomain_toConv,
+    TauCeti.HopfAlgebra.toConv_rightTranslationAlgHom, map_mul, BialgHom.mapDomain_toConv,
+    AlgHom.mapValue_id, MonoidHom.id_apply]
 
 /-- A homomorphism of affine groups intertwines right translation by the image of a point with
 right translation by the point: `f ∘ ρ_{f(g)} = ρ_g ∘ f`, pointwise. -/

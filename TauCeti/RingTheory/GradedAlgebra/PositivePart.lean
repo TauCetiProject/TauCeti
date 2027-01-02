@@ -65,6 +65,11 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
 * `TauCeti.map_positivePart_le`, `TauCeti.map_positivePart_mul_positivePart_le`: maps raising
   degrees carry `A⁺` into `B⁺`, and algebra maps carrying `A⁺` into `B⁺` carry `A⁺ · A⁺` into
   `B⁺ · B⁺`, the two hypotheses of `TauCeti.Indecomposables.map`.
+* `TauCeti.iSup_ge_mul_iSup_ge_le`, `TauCeti.positivePart_pow_le`: for a family closed under
+  multiplication, the pieces of degree at least `i` times those of degree at least `n` lie in the
+  pieces of degree at least `i + n`, so `(A⁺)ⁿ` lies in degrees at least `n`;
+  `TauCeti.positivePart_pow_eq_bot`, `TauCeti.isNilpotent_positivePart`: if `A` vanishes above
+  some degree, then `A⁺` is nilpotent.
 * `GradedAlgHom.map_positivePart_le`, `GradedAlgHom.map_positivePart_mul_positivePart_le`: a
   degree-preserving algebra map discharges both hypotheses, so it induces a map on
   indecomposables.
@@ -78,6 +83,8 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
   `A⁰ = R · 1`, every element is a scalar modulo `A⁺`.
 * `AlgHom.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq`: an augmentation `ε` satisfies
   `a - algebraMap R A (ε a) ∈ A⁺` for every `a` exactly when its kernel is `A⁺`;
+  `AlgHom.ker_eq_positivePart`: this holds if `A` vanishes in negative degrees, `A⁰ = R · 1`, and
+  `ε` vanishes in positive degrees;
   `LinearMap.map_mul_eq_zero_of_mem_positivePart`: for an `ε` vanishing on `A⁺`, a linear map
   satisfying the augmentation Leibniz rule kills `A⁺ · A⁺`.
 * `TauCeti.Indecomposables.map_id`, `TauCeti.Indecomposables.map_comp`: functoriality of the
@@ -128,6 +135,10 @@ def positivePart : Submodule R A :=
 
 variable {𝒜}
 
+/-- For any family of submodules the positive part is the sum of the positive pieces. -/
+theorem positivePart_eq_iSup : positivePart 𝒜 = ⨆ (p : ℤ) (_ : 0 < p), 𝒜 p :=
+  (rfl)
+
 /-- A homogeneous element of positive degree lies in the positive part. -/
 theorem mem_positivePart_of_mem {p : ℤ} (hp : 0 < p) {a : A} (ha : a ∈ 𝒜 p) :
     a ∈ positivePart 𝒜 :=
@@ -167,6 +178,44 @@ theorem map_positivePart_mul_positivePart_le {B : Type*} [Semiring B] [Algebra R
     (positivePart 𝒜 * positivePart 𝒜).map f.toLinearMap ≤ positivePart ℬ * positivePart ℬ := by
   rw [Submodule.map_mul]
   exact mul_le_mul' hf hf
+
+/-- For a family closed under multiplication, the product of the pieces of degree at least `i`
+and the pieces of degree at least `n` lies in the pieces of degree at least `i + n`. -/
+theorem iSup_ge_mul_iSup_ge_le [SetLike.GradedMul 𝒜] (i n : ℤ) :
+    (⨆ (j : ℤ) (_ : i ≤ j), 𝒜 j) * (⨆ (j : ℤ) (_ : n ≤ j), 𝒜 j) ≤
+      ⨆ (j : ℤ) (_ : i + n ≤ j), 𝒜 j := by
+  simp_rw [Submodule.iSup_mul, Submodule.mul_iSup]
+  refine iSup₂_le fun j hj => iSup₂_le fun j' hj' => Submodule.mul_le.mpr fun a ha b hb => ?_
+  exact Submodule.mem_iSup_of_mem (j + j')
+    (Submodule.mem_iSup_of_mem (by omega) (SetLike.GradedMul.mul_mem ha hb))
+
+/-- For a family closed under multiplication, a positive power `(A⁺)ⁿ` lies in the pieces of
+degree at least `n`. -/
+theorem positivePart_pow_le [SetLike.GradedMul 𝒜] {n : ℕ} (hn : n ≠ 0) :
+    positivePart 𝒜 ^ n ≤ ⨆ (j : ℤ) (_ : (n : ℤ) ≤ j), 𝒜 j := by
+  have h₁ : positivePart 𝒜 ≤ ⨆ (j : ℤ) (_ : 1 ≤ j), 𝒜 j :=
+    positivePart_le_iff.2 fun p hp => le_iSup₂_of_le p (by omega) le_rfl
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+  induction n with
+  | zero => simpa using h₁
+  | succ n ih =>
+    rw [pow_succ]
+    refine (mul_le_mul' (ih n.succ_ne_zero) h₁).trans
+      ((iSup_ge_mul_iSup_ge_le _ 1).trans (iSup₂_le fun j hj => le_iSup₂_of_le j ?_ le_rfl))
+    push_cast at hj ⊢
+    omega
+
+/-- **The positive part of an algebra of finite degree is nilpotent**: if the pieces of a family
+closed under multiplication vanish above degree `e`, then `(A⁺)ⁿ = ⊥` for every `n > e` with
+`n ≠ 0`. -/
+theorem positivePart_pow_eq_bot [SetLike.GradedMul 𝒜] {e : ℤ} (h𝒜 : ∀ i, e < i → 𝒜 i = ⊥)
+    {n : ℕ} (hn : n ≠ 0) (hen : e < n) : positivePart 𝒜 ^ n = ⊥ :=
+  eq_bot_iff.2 <| (positivePart_pow_le hn).trans <| (iSup₂_eq_bot.2 fun j hj => h𝒜 j (by omega)).le
+
+/-- The positive part of an algebra of finite degree is nilpotent. -/
+theorem isNilpotent_positivePart [SetLike.GradedMul 𝒜] {e : ℤ} (h𝒜 : ∀ i, e < i → 𝒜 i = ⊥) :
+    IsNilpotent (positivePart 𝒜) :=
+  ⟨(e + 1).toNat + 1, positivePart_pow_eq_bot h𝒜 (Nat.succ_ne_zero _) (by omega)⟩
 
 end Semiring
 
@@ -319,6 +368,18 @@ theorem _root_.AlgHom.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq (�
   · intro hker a
     rw [← hker, LinearMap.mem_ker]
     simp
+
+/-- **The augmentation ideal of a connected graded algebra is its positive part**: if `A` vanishes
+in negative degrees and its degree-zero piece is `R · 1`, then the kernel of an augmentation which
+vanishes in positive degrees is `A⁺`. -/
+theorem _root_.AlgHom.ker_eq_positivePart (ε : A →ₐ[R] R) (hneg : ∀ p < 0, 𝒜 p = ⊥)
+    (h₀ : 𝒜 0 ≤ R ∙ (1 : A)) (hε : ∀ p, 0 < p → ∀ a ∈ 𝒜 p, ε a = 0) :
+    LinearMap.ker ε.toLinearMap = positivePart 𝒜 := by
+  have h : positivePart 𝒜 ≤ LinearMap.ker ε.toLinearMap := positivePart_le_iff.2 hε
+  refine ε.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq.1 fun a ↦ ?_
+  obtain ⟨c, hc⟩ := exists_sub_algebraMap_mem_positivePart hneg h₀ a
+  have hεa : ε a = c := by simpa [sub_eq_zero] using h hc
+  rwa [hεa]
 
 omit [GradedAlgebra 𝒜] in
 /-- For an augmentation vanishing on the positive part, a linear map satisfying the augmentation

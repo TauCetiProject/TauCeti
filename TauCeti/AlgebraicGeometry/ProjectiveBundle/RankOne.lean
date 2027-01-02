@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Map
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
+public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
 import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
 import TauCeti.AlgebraicGeometry.Modules.Tensor.HomExt
@@ -32,6 +34,7 @@ The convention is that of quotients: `P(L) = Proj_S (Sym L)` parametrizes invert
 ## Main declarations
 
 * `isIso_projection_of_isInvertible` and `rankOne`: the projection `P(L) ⟶ S` is an isomorphism.
+* `rankOne_inv_comp_mapOfEpi`: its inverse is natural in `L` along isomorphisms.
 * `universalQuotientIso`: the tautological quotient as an isomorphism `π^* L ≅ 𝒪(1)`.
 * `tensorZPowPullbackIsoTwistingSheaf`: `(π^* L)^{⊗ n} ≅ 𝒪(n)` for every `n ∈ ℤ`, compatible with
   multiplication by `π^* L ≅ 𝒪(1)`.
@@ -44,6 +47,9 @@ The convention is that of quotients: `P(L) = Proj_S (Sym L)` parametrizes invert
   morphisms of sheaves this is `tensorPowToGradedSymmetricAlgebra_comp_relativeProjToTwistingSheaf`,
   and for the inverse it is
   `pullbackTensorZPowIsoTwistingSheaf_natCast_inv_app_relativeProjToTwistingSheaf`.
+* `relativeProjBasicOpen_tensorPowToGradedSymmetricAlgebra_app`: the standard open of `P(L)`
+  attached to the image `s` in `Symⁿ L` of a section `t` of `L^{⊗ n}` is the preimage of the
+  nonvanishing locus of `t`.
 
 ## References
 
@@ -119,6 +125,21 @@ theorem rankOne_hom (L : InvertibleSheaf S) : (rankOne L).hom = projection S L.o
 theorem rankOne_inv_projection (L : InvertibleSheaf S) :
     (rankOne L).inv ≫ projection S L.obj = 𝟙 S := by
   rw [← rankOne_hom, Iso.inv_hom_id]
+
+/-- **The rank-one comparison is natural in the invertible sheaf.** An isomorphism `e : L ≅ M`
+induces the isomorphism `mapOfEpi e : P(M) ⟶ P(L)` of projective bundles over `S`, which carries
+the inverse of `P(M) ≅ S` to the inverse of `P(L) ≅ S`. -/
+@[reassoc]
+theorem rankOne_inv_comp_mapOfEpi {L M : InvertibleSheaf S} (e : L ≅ M) :
+    (rankOne M).inv ≫ mapOfEpi ((InvertibleSheaf.toQuasicoherent S).map e.hom).hom =
+      (rankOne L).inv := by
+  refine (cancel_mono (rankOne L).hom).mp ?_
+  rw [Category.assoc, Iso.inv_hom_id, rankOne_hom]
+  -- `projection S L.obj` is the projection of `P(F)` for `F` the quasicoherent sheaf underlying
+  -- `L` only after unfolding `InvertibleSheaf.toQuasicoherent`, so the step is a term.
+  exact (congrArg ((rankOne M).inv ≫ ·)
+    (mapOfEpi_projection ((InvertibleSheaf.toQuasicoherent S).map e.hom).hom)).trans
+      (rankOne_inv_projection M)
 
 /-- On the projective bundle of a line bundle, the tautological quotient is the isomorphism
 from its pullback to `𝒪(1)`. -/
@@ -450,6 +471,38 @@ theorem pullbackTensorZPowIsoTwistingSheaf_natCast_inv_app_relativeProjToTwistin
     (pullbackTensorZPowIsoTwistingSheaf L n)).modules_hom_inv_id_app_apply _ _)).trans ?_
   -- the remaining transport is between two presentations of the same module
   rfl
+
+/-- **Standard opens of the projective bundle of a line bundle.** Let `t` be a section of
+`L^{⊗ n}` over `U` and `s` its image under the multiplication `L^{⊗ n} ⟶ Symⁿ L`. The standard open
+`D₊(s)` of `P(L) = Proj_S(Sym L)` is the preimage under `π : P(L) ≅ S` of the nonvanishing locus of
+`t`: by `CommMon.nonvanishingLocus_relativeProjToTwistingSheaf_app` it is the nonvanishing locus of
+`s / 1`, which `π^* (L^{⊗ n}) ≅ 𝒪(n)` identifies with the pullback of `t`. -/
+theorem relativeProjBasicOpen_tensorPowToGradedSymmetricAlgebra_app (n : ℕ) (U : S.Opens)
+    (t : Γ(TauCeti.tensorPow L.obj n, U)) :
+    (symAlg S L.obj).relativeProjBasicOpen (DirectSum.of (fun k ↦ Γ((symAlg S L.obj).X k, U)) n
+        ((tensorPowToGradedSymmetricAlgebra ⟨L.obj, inferInstance⟩ n).app U t)) =
+      π ⁻¹ᵁ (TauCeti.tensorPow L.obj n).nonvanishingLocus t := by
+  -- the source of the module isomorphism underlying `π^* (L^{⊗ n}) ≅ 𝒪(n)` is invertible
+  have : SheafOfModules.isInvertible _
+      ((ObjectProperty.ι _).obj ((InvertibleSheaf.pullback π).obj (L.tensorZPow n))) :=
+    ((InvertibleSheaf.pullback π).obj (L.tensorZPow n)).property
+  have : SheafOfModules.isInvertible _ ((ObjectProperty.ι _).obj (twistingSheaf S L.obj n)) :=
+    (twistingSheaf S L.obj n).property
+  have : SheafOfModules.isInvertible _ ((ObjectProperty.ι _).obj (L.tensorZPow n)) :=
+    (L.tensorZPow n).property
+  have : SheafOfModules.isInvertible _ ((ObjectProperty.ι _).obj (L.objTensorPow n)) :=
+    (L.objTensorPow n).property
+  -- `P(L)` is the relative `Proj` of `Sym L` only up to unfolding, so the steps are chained with
+  -- `Eq.trans` rather than `calc`
+  refine (CommMon.nonvanishingLocus_relativeProjToTwistingSheaf_app _
+    (iSup_basicOpen_symAlg_eq_top S L.obj) _).symm.trans ?_
+  refine (congrArg (twistingSheaf S L.obj n).obj.nonvanishingLocus
+    (pullbackTensorZPowIsoTwistingSheaf_natCast_hom_hom_app_pullbackSections L n U t).symm).trans ?_
+  refine (Scheme.Modules.nonvanishingLocus_hom_app
+    ((ObjectProperty.ι _).mapIso (pullbackTensorZPowIsoTwistingSheaf L n)) _).trans ?_
+  refine (Scheme.Hom.nonvanishingLocus_pullbackSections π _).trans ?_
+  exact congrArg (π ⁻¹ᵁ ·)
+    (Scheme.Modules.nonvanishingLocus_hom_app ((ObjectProperty.ι _).mapIso (L.objTensorPowIso n)) t)
 
 end TensorPower
 

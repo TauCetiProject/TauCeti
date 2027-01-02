@@ -30,8 +30,13 @@ product space `E`, let `V → M` be a smooth real vector bundle with finite-dime
 `W^{k,p}(V)` of `TauCeti.SobolevSection A μ p k`
 (`TauCeti.SobolevSection.dense_ofContMDiffSection_contMDiff`,
 `TauCeti.SobolevSection.denseRange_ofContMDiffSection_comp_ofLE`), and hence so are the `Cᵏ`
-sections (`TauCeti.SobolevSection.denseRange_ofContMDiffSection`). The exponent must be finite:
-smooth functions are not dense in `W^{1,∞}`, as `|x|` on an interval shows.
+sections (`TauCeti.SobolevSection.denseRange_ofContMDiffSection`). The exponent must be finite: the
+closure of the smooth sections in `W^{k,∞}(V)` consists of the `Cᵏ` sections
+(`TauCeti.SobolevSection.closure_range_ofContMDiffSection_comp_ofLE_top`), which, if `M` is
+nonempty of positive dimension and `F ≠ 0`, are not all of `W^{k,∞}(V)`
+(`TauCeti.SobolevSection.range_ofContMDiffSection_top_ne_univ`): extending by zero from one chart a
+function whose derivative of order `k` jumps across a hyperplane gives an element of `W^{k,∞}(V)`
+that is not a `Cᵏ` section.
 
 The argument localizes with a smooth partition of unity `χ` subordinate to the chart domains of
 `A`: every `w` is the finite sum of the products `χ i • w`
@@ -124,9 +129,7 @@ theorem mem_range_ofContMDiffSection_comp_ofLE_iff {w : SobolevSection A μ p k}
       (ContMDiffSection.ofLE (I := 𝓘(ℝ, E)) (F := F) (V := V) ENat.LEInfty.out)) ↔
       ∃ s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯, ∀ i,
         A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s := by
-  have h (s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) (i : Fin A.n) := chartValueL_ofContMDiffSection_ae A μ p k
-    (ContMDiffSection.ofLE ENat.LEInfty.out s) i
-  simp only [ContMDiffSection.coe_ofLE] at h
+  have h := represents_ofContMDiffSection_ofLE (F := F) (V := V) A μ p (k := k) ENat.LEInfty.out
   refine ⟨?_, fun ⟨s, hs⟩ ↦ ⟨s, eq_of_ae_eq_coord (h s) hs⟩⟩
   rintro ⟨s, rfl⟩
   exact ⟨s, h s⟩
