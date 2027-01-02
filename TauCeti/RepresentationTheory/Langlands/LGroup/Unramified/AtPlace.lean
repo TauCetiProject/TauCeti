@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Subgroup.RangeConj
 public import TauCeti.RepresentationTheory.Langlands.LGroup.ConjClass
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 
 /-!
 # Conjugacy classes of an L-group at an unramified place
@@ -17,19 +18,24 @@ the dual group of a reductive group. Let `ι : W' → W` be a homomorphism and `
 trivially on `G`, then `W' ⧸ I` acts on `G`. The parameter at `v` of a representation of the
 reductive group that is spherical at `v` is a `G(K)`-conjugacy class of `G(K) ⋊ (W' ⧸ I)`.
 
-This file defines this action and compares the classes for different choices of `ι`. If `ι` is
-replaced by its conjugate by `u ∈ W`, then the action of `u` identifies the classes for the two
-maps. The classes for a pull-back of the action along `W → Q` are those for the composite `W' → Q`.
-Sets of classes are transported accordingly.
+This file defines this action and compares the classes for different choices of `G` and `ι`. An
+isomorphism `G ≅ G'` that intertwines the actions of `W'` identifies the classes for `G` and `G'`.
+This applies to two choices of the dual group of a reductive group. There are two special cases. If
+`ι` is replaced by its conjugate by `u ∈ W`, then the action of `u` identifies the classes for the
+two maps. The classes for a pull-back of the action along `W → Q` are those for the composite
+`W' → Q`. Sets of classes are transported accordingly.
 
 ## Main definitions
 
 * `TauCeti.Langlands.LGroup.unramifiedAction`: the action of `W' ⧸ I`.
+* `TauCeti.Langlands.LGroup.ConjClass.unramifiedCongr`: the bijection between the classes over
+  `W' ⧸ I` for two isomorphic affine groups.
 * `TauCeti.Langlands.LGroup.ConjClass.unramifiedConjEquiv`: the bijection between the classes over
   `W' ⧸ I` for two conjugate homomorphisms `W' → W`.
 * `TauCeti.Langlands.LGroup.ConjClass.unramifiedComapEquiv`: the bijection between the classes over
   `W' ⧸ I` for an action and for its pull-back along a homomorphism `W → Q`.
-* `TauCeti.Langlands.LGroup.LocalClasses`: sets of local classes at a place, with the transports
+* `TauCeti.Langlands.LGroup.LocalClasses`: sets of local classes at a place, with the transport
+  `TauCeti.Langlands.LGroup.LocalClasses.congr` and its special cases
   `TauCeti.Langlands.LGroup.LocalClasses.conj` and `TauCeti.Langlands.LGroup.LocalClasses.comap`.
 
 ## References
@@ -81,6 +87,100 @@ instance [Finite σ.range] (h : I ≤ (σ.comp ι).ker) : Finite (unramifiedActi
 
 variable {σ ι ι' I} {u : W}
 
+section Congr
+
+variable {H' H'' : _root_.CommHopfAlgCat.{u} k} {Q Q' : Type*} [Group Q] [Group Q']
+  {σ' : Q →* Aut H'} {σ'' : Q' →* Aut H''} {κ : W' →* Q} {κ' : W' →* Q'} (e : H ≅ H')
+  (he : ∀ w, (σ (ι w)).asIso.hom ≫ e.hom = e.hom ≫ (σ' (κ w)).asIso.hom) (e' : H' ≅ H'')
+  (he' : ∀ w, (σ' (κ w)).asIso.hom ≫ e'.hom = e'.hom ≫ (σ'' (κ' w)).asIso.hom)
+
+include he in
+/-- If an isomorphism of affine groups intertwines two actions of `W'`, then the same elements of
+`W'` act trivially. -/
+theorem ker_comp_eq_of_iso : (σ'.comp κ).ker = (σ.comp ι).ker := by
+  ext w
+  have h : σ' (κ w) = e.conjAut (σ (ι w)) := Aut.ext <| Iso.ext <| by
+    simpa [Iso.conjAut_apply, Iso.eq_inv_comp] using (he w).symm
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.comp_apply, h,
+    map_eq_one_iff _ e.conjAut.injective]
+
+variable (h : I ≤ (σ.comp ι).ker) (h' : I ≤ (σ'.comp κ).ker) (h'' : I ≤ (σ''.comp κ').ker)
+  (K : Type*) [CommRing K] [Algebra k K]
+
+include he in
+/-- An isomorphism of affine groups that intertwines two actions of `W'` intertwines the actions of
+`W' ⧸ I`. -/
+theorem unramifiedAction_comp_iso (q : W' ⧸ I) :
+    (unramifiedAction σ ι I h q).asIso.hom ≫ e.hom =
+      e.hom ≫ (unramifiedAction σ' κ I h' q).asIso.hom := by
+  induction q using QuotientGroup.induction_on with | H w =>
+  rw [unramifiedAction_mk, unramifiedAction_mk, he]
+
+/-- **Change of the affine group.** Let `W'` act on `G` through `ι : W' → W` and on `G'` through
+`κ : W' → Q`. An isomorphism `G ≅ G'` that intertwines these actions gives a bijection between the
+classes at the place. For example, `G` and `G'` can be two choices of the dual group of a reductive
+group over a number field, or its dual group and that of its base change to a completion. As in
+`TauCeti.Langlands.LGroup.congr`, the isomorphism is given on coordinate rings. -/
+def ConjClass.unramifiedCongr :
+    ConjClass (unramifiedAction σ ι I h) K ≃ ConjClass (unramifiedAction σ' κ I h') K :=
+  ConjClass.congr e (.refl _) (fun q ↦ by
+    rw [MulEquiv.refl_apply, unramifiedAction_comp_iso e he h h']) K
+
+/-- The bijection at a place is a case of the bijection of classes for isomorphic actions. So the
+results on `TauCeti.Langlands.LGroup.ConjClass.congr` apply to it. -/
+theorem ConjClass.unramifiedCongr_eq_congr : unramifiedCongr e he h h' K =
+    ConjClass.congr e (.refl _) (fun q ↦ by
+      rw [MulEquiv.refl_apply, unramifiedAction_comp_iso e he h h']) K :=
+  (rfl)
+
+@[simp]
+theorem ConjClass.unramifiedCongr_mk (x : LGroup (unramifiedAction σ ι I h) K) :
+    unramifiedCongr e he h h' K (.mk x) =
+      .mk ⟨BialgHom.mapDomain e.inv.hom x.left, x.right⟩ := by
+  rw [unramifiedCongr, ConjClass.congr_mk]
+  exact congrArg _ (SemidirectProduct.ext (by simp) (by simp))
+
+/-- The bijection for a change of the affine group lies over `W' ⧸ I`. -/
+@[simp]
+theorem ConjClass.right_unramifiedCongr (c : ConjClass (unramifiedAction σ ι I h) K) :
+    (unramifiedCongr e he h h' K c).right = c.right := by
+  simp [unramifiedCongr]
+
+@[simp]
+theorem ConjClass.unramifiedCongr_symm_mk (x : LGroup (unramifiedAction σ' κ I h') K) :
+    (unramifiedCongr e he h h' K).symm (.mk x) =
+      .mk ⟨BialgHom.mapDomain e.hom.hom x.left, x.right⟩ := by
+  rw [Equiv.symm_apply_eq, unramifiedCongr_mk]
+  exact congrArg _ (SemidirectProduct.ext (mapDomain_inv_mapDomain_hom e _).symm rfl)
+
+/-- The inverse of the bijection for a change of the affine group lies over `W' ⧸ I`. -/
+@[simp]
+theorem ConjClass.right_unramifiedCongr_symm (c : ConjClass (unramifiedAction σ' κ I h') K) :
+    ((unramifiedCongr e he h h' K).symm c).right = c.right := by
+  simp [unramifiedCongr]
+
+/-- The inverse of the bijection is the bijection for the inverse isomorphism. This is not a simp
+lemma, because it would prevent the cancellation of the bijection with its inverse. -/
+theorem ConjClass.unramifiedCongr_symm : (unramifiedCongr e he h h' K).symm =
+    unramifiedCongr e.symm (fun w ↦ (CommSq.mk (he w).symm).horiz_inv.w.symm) h' h K :=
+  ConjClass.congr_symm ..
+
+/-- The identity gives the identity. -/
+@[simp]
+theorem ConjClass.unramifiedCongr_refl (he : ∀ w, (σ (ι w)).asIso.hom ≫ (Iso.refl H).hom =
+    (Iso.refl H).hom ≫ (σ (ι w)).asIso.hom) :
+    unramifiedCongr (.refl H) he h h K = .refl _ :=
+  ConjClass.congr_refl K
+
+/-- The bijections for changes of the affine group compose. -/
+@[simp]
+theorem ConjClass.unramifiedCongr_trans :
+    (unramifiedCongr e he h h' K).trans (unramifiedCongr e' he' h' h'' K) =
+      unramifiedCongr (e ≪≫ e') (fun w ↦ by simp [reassoc_of% (he w), he']) h h'' K :=
+  ConjClass.congr_trans ..
+
+end Congr
+
 section Conj
 
 variable (hι : ∀ w, ι' w = u * ι w * u⁻¹) (h : I ≤ (σ.comp ι).ker) (h' : I ≤ (σ.comp ι').ker)
@@ -88,21 +188,31 @@ variable (hι : ∀ w, ι' w = u * ι w * u⁻¹) (h : I ≤ (σ.comp ι).ker) (
 
 include hι in
 /-- If `ι'` is the conjugate of `ι` by `u`, then the action of `u` intertwines the two actions of
+`W'`. -/
+theorem comp_asIso_of_conj (w : W') :
+    (σ (ι w)).asIso.hom ≫ (σ u).asIso.hom = (σ u).asIso.hom ≫ (σ (ι' w)).asIso.hom := by
+  simp [hι]
+
+include hι in
+/-- If `ι'` is the conjugate of `ι` by `u`, then the action of `u` intertwines the two actions of
 `W' ⧸ I`. -/
 theorem unramifiedAction_comp_asIso (q : W' ⧸ I) :
     (unramifiedAction σ ι I h q).asIso.hom ≫ (σ u).asIso.hom =
-      (σ u).asIso.hom ≫ (unramifiedAction σ ι' I h' q).asIso.hom := by
-  induction q using QuotientGroup.induction_on with | H w =>
-  rw [unramifiedAction_mk, unramifiedAction_mk, hι]
-  simp
+      (σ u).asIso.hom ≫ (unramifiedAction σ ι' I h' q).asIso.hom :=
+  unramifiedAction_comp_iso _ (comp_asIso_of_conj hι) h h' q
 
 /-- **Change of the homomorphism in its conjugacy class.** If `ι'` is the conjugate of `ι` by `u`,
 then the class of `(g, q)` for `ι` corresponds to the class of `(u(g), q)` for `ι'`. For local Weil
 maps this transports the identification of the local dual group with the global one. -/
 def ConjClass.unramifiedConjEquiv :
     ConjClass (unramifiedAction σ ι I h) K ≃ ConjClass (unramifiedAction σ ι' I h') K :=
-  ConjClass.congr (σ u).asIso (.refl _) (fun q ↦ by
-      rw [MulEquiv.refl_apply, unramifiedAction_comp_asIso hι h h']) K
+  unramifiedCongr (σ u).asIso (comp_asIso_of_conj hι) h h' K
+
+/-- The identification of classes for conjugate homomorphisms is the case of the isomorphism `σ u`
+of the bijection for a change of the affine group. -/
+theorem ConjClass.unramifiedConjEquiv_eq_unramifiedCongr : unramifiedConjEquiv hι h h' K =
+    unramifiedCongr (σ u).asIso (comp_asIso_of_conj hι) h h' K :=
+  (rfl)
 
 /-- The identification of classes for conjugate homomorphisms is the bijection of classes given by
 the action of `u`. -/
@@ -114,7 +224,7 @@ theorem ConjClass.unramifiedConjEquiv_eq_congr : unramifiedConjEquiv hι h h' K 
 @[simp]
 theorem ConjClass.unramifiedConjEquiv_mk (x : LGroup (unramifiedAction σ ι I h) K) :
     unramifiedConjEquiv hι h h' K (.mk x) = .mk ⟨pointsAction σ K u x.left, x.right⟩ := by
-  rw [unramifiedConjEquiv, ConjClass.congr_mk]
+  rw [unramifiedConjEquiv, unramifiedCongr_mk]
   exact congrArg _ (SemidirectProduct.ext (by simp [pointsAction_apply]) (by simp))
 
 /-- The identification of classes for conjugate homomorphisms lies over `W' ⧸ I`. -/
@@ -177,7 +287,13 @@ along `κ : W → Q` and for `ι : W' → W` are the classes for the action of `
 def ConjClass.unramifiedComapEquiv :
     ConjClass (unramifiedAction σ ι' I h) K ≃
       ConjClass (unramifiedAction (σ.comp κ) ι I h') K :=
-  ConjClass.congr (.refl H) (.refl _) (fun q ↦ by simp [unramifiedAction_comp hι h h']) K
+  unramifiedCongr (.refl H) (fun w ↦ by simp [hι]) h h' K
+
+/-- The identification of classes for a pull-back is the case of the identity of `G` of the
+bijection for a change of the affine group. -/
+theorem ConjClass.unramifiedComapEquiv_eq_unramifiedCongr : unramifiedComapEquiv K hι h h' =
+    unramifiedCongr (.refl H) (fun w ↦ by simp [hι]) h h' K :=
+  (rfl)
 
 /-- The identification of classes for a pull-back is the bijection of classes given by the
 identity. -/
@@ -188,7 +304,7 @@ theorem ConjClass.unramifiedComapEquiv_eq_congr : unramifiedComapEquiv K hι h h
 @[simp]
 theorem ConjClass.unramifiedComapEquiv_mk (x : LGroup (unramifiedAction σ ι' I h) K) :
     unramifiedComapEquiv K hι h h' (.mk x) = .mk ⟨x.left, x.right⟩ := by
-  rw [unramifiedComapEquiv, ConjClass.congr_mk]
+  rw [unramifiedComapEquiv, unramifiedCongr_mk]
   exact congrArg _ (SemidirectProduct.ext (by simp) (by simp))
 
 /-- The identification of classes for a pull-back lies over `W' ⧸ I`. -/
@@ -247,12 +363,72 @@ The spherical parameters at a place of a representation are such a set. -/
 abbrev LocalClasses : Type _ :=
   ∀ h : I ≤ (σ.comp ι).ker, Set (ConjClass (unramifiedAction σ ι I h) K)
 
+section Congr
+
+variable {H' H'' : _root_.CommHopfAlgCat.{u} k} {Q Q' : Type*} [Group Q] [Group Q']
+  {σ' : Q →* Aut H'} {σ'' : Q' →* Aut H''} {κ : W' →* Q} {κ' : W' →* Q'} (e : H ≅ H')
+  (he : ∀ w, (σ (ι w)).asIso.hom ≫ e.hom = e.hom ≫ (σ' (κ w)).asIso.hom) (e' : H' ≅ H'')
+  (he' : ∀ w, (σ' (κ w)).asIso.hom ≫ e'.hom = e'.hom ≫ (σ'' (κ' w)).asIso.hom)
+
+/-- **Transport of local classes along a change of the affine group.** An isomorphism `G ≅ G'` that
+intertwines the actions of `W'` through `ι : W' → W` and through `κ : W' → Q` gives a bijection
+between the sets of local classes for `G` and for `G'`. -/
+def LocalClasses.congr : LocalClasses σ ι I K ≃ LocalClasses σ' κ I K :=
+  .piCongr (.ofIff (by rw [ker_comp_eq_of_iso e he])) fun h ↦
+    Equiv.setCongr (ConjClass.unramifiedCongr e he h ((ker_comp_eq_of_iso e he).symm ▸ h) K)
+
+theorem LocalClasses.congr_apply (c : LocalClasses σ ι I K) (h : I ≤ (σ.comp ι).ker)
+    (h' : I ≤ (σ'.comp κ).ker) :
+    LocalClasses.congr e he c h' = ConjClass.unramifiedCongr e he h h' K '' c h :=
+  (rfl)
+
+@[simp]
+theorem LocalClasses.mem_congr_iff (c : LocalClasses σ ι I K) {h' : I ≤ (σ'.comp κ).ker}
+    {x : ConjClass (unramifiedAction σ' κ I h') K} :
+    x ∈ LocalClasses.congr e he c h' ↔ (ConjClass.unramifiedCongr e he
+      (h'.trans (ker_comp_eq_of_iso e he).le) h' K).symm x ∈ c _ := by
+  rw [LocalClasses.congr_apply e he c (h'.trans (ker_comp_eq_of_iso e he).le), Set.mem_image_equiv]
+
+/-- The inverse of the transport is the transport along the inverse isomorphism. This is not a simp
+lemma, because it would prevent the cancellation of the transport with its inverse. -/
+theorem LocalClasses.congr_symm : (LocalClasses.congr (I := I) (K := K) e he).symm =
+    LocalClasses.congr e.symm (fun w ↦ (CommSq.mk (he w).symm).horiz_inv.w.symm) :=
+  Equiv.ext fun c ↦ (Equiv.symm_apply_eq _).2 <| funext fun h ↦ Set.ext fun x ↦ by
+    rw [mem_congr_iff, mem_congr_iff, ← ConjClass.unramifiedCongr_symm e he, Equiv.symm_symm,
+      Equiv.apply_symm_apply]
+
+/-- Transport along the identity is the identity. -/
+@[simp]
+theorem LocalClasses.congr_refl (he : ∀ w, (σ (ι w)).asIso.hom ≫ (Iso.refl H).hom =
+    (Iso.refl H).hom ≫ (σ (ι w)).asIso.hom) :
+    LocalClasses.congr (I := I) (K := K) (.refl H) he = .refl _ :=
+  Equiv.ext fun c ↦ funext fun h ↦ Set.ext fun x ↦ by simp
+
+/-- Transports along changes of the affine group compose. -/
+@[simp]
+theorem LocalClasses.congr_trans :
+    (LocalClasses.congr (I := I) (K := K) e he).trans (LocalClasses.congr e' he') =
+      LocalClasses.congr (e ≪≫ e') fun w ↦ by simp [reassoc_of% (he w), he'] :=
+  Equiv.ext fun c ↦ funext fun h'' ↦ by
+    have h' := h''.trans (ker_comp_eq_of_iso e' he').le
+    have h := h'.trans (ker_comp_eq_of_iso e he).le
+    rw [Equiv.trans_apply, LocalClasses.congr_apply e' he' _ h', LocalClasses.congr_apply e he c h,
+      LocalClasses.congr_apply _ _ c h, ← Set.image_comp, ← Equiv.coe_trans,
+      ConjClass.unramifiedCongr_trans]
+
+end Congr
+
 /-- **Transport of local classes** to the conjugate `ι'` of `ι` by `u`, by the action of `u` on the
 points of `G`. -/
 def LocalClasses.conj (c : LocalClasses σ ι I K) (hι : ∀ w, ι' w = u * ι w * u⁻¹) :
-    LocalClasses σ ι' I K := fun h' ↦
-  have h := h'.trans (MonoidHom.ker_comp_eq_of_conj hι σ).le
-  ConjClass.unramifiedConjEquiv hι h h' K '' c h
+    LocalClasses σ ι' I K :=
+  LocalClasses.congr (σ u).asIso (comp_asIso_of_conj hι) c
+
+/-- Transport to a conjugate of `ι` is a case of the transport along a change of the affine group.
+-/
+theorem LocalClasses.conj_eq_congr (c : LocalClasses σ ι I K) (hι : ∀ w, ι' w = u * ι w * u⁻¹) :
+    c.conj hι = LocalClasses.congr (σ u).asIso (comp_asIso_of_conj hι) c :=
+  (rfl)
 
 theorem LocalClasses.conj_apply (c : LocalClasses σ ι I K) (hι : ∀ w, ι' w = u * ι w * u⁻¹)
     (h : I ≤ (σ.comp ι).ker) (h' : I ≤ (σ.comp ι').ker) :
@@ -287,19 +463,20 @@ theorem LocalClasses.conj_conj (c : LocalClasses σ ι I K) (hι : ∀ w, ι' w 
 classes for `ι`. -/
 theorem LocalClasses.conj_bijective (hι : ∀ w, ι' w = u * ι w * u⁻¹) :
     Function.Bijective fun c : LocalClasses σ ι I K ↦ c.conj hι :=
-  Function.bijective_iff_has_inverse.2
-    ⟨fun d h ↦ ConjClass.unramifiedConjEquiv hι h
-        (h.trans (MonoidHom.ker_comp_eq_of_conj hι σ).ge) K ⁻¹' d _,
-      fun c ↦ by ext; simp, fun d ↦ by ext; simp⟩
+  (LocalClasses.congr (σ u).asIso (comp_asIso_of_conj hι)).bijective
 
 /-- **Transport of local classes along a pull-back**: a set of local classes for an action of `Q`
 and `ι' = κ ∘ ι`, as a set of local classes for the pull-back of the action along `κ : W → Q` and
 `ι`. -/
 def LocalClasses.comap {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ : W →* Q} {ι' : W' →* Q}
     (c : LocalClasses σ ι' I K) (hι : ∀ w, ι' w = κ (ι w)) : LocalClasses (σ.comp κ) ι I K :=
-  fun h' ↦
-    have h : I ≤ (σ.comp ι').ker := fun w hw ↦ by simpa [MonoidHom.mem_ker, hι] using h' hw
-    ConjClass.unramifiedComapEquiv K hι h h' '' c h
+  LocalClasses.congr (.refl H) (fun w ↦ by simp [hι]) c
+
+/-- Transport along a pull-back is a case of the transport along a change of the affine group. -/
+theorem LocalClasses.comap_eq_congr {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ : W →* Q}
+    {ι' : W' →* Q} (c : LocalClasses σ ι' I K) (hι : ∀ w, ι' w = κ (ι w)) :
+    c.comap hι = LocalClasses.congr (.refl H) (fun w ↦ by simp [hι]) c :=
+  (rfl)
 
 theorem LocalClasses.comap_apply {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ : W →* Q}
     {ι' : W' →* Q} (c : LocalClasses σ ι' I K) (hι : ∀ w, ι' w = κ (ι w))
@@ -356,10 +533,7 @@ theorem LocalClasses.conj_comap {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ : 
 theorem LocalClasses.comap_bijective {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ : W →* Q}
     {ι' : W' →* Q} (hι : ∀ w, ι' w = κ (ι w)) :
     Function.Bijective fun c : LocalClasses σ ι' I K ↦ c.comap hι :=
-  Function.bijective_iff_has_inverse.2
-    ⟨fun d h ↦ ConjClass.unramifiedComapEquiv K hι h
-        (fun w hw ↦ by simpa [MonoidHom.mem_ker, hι] using h hw) ⁻¹' d _,
-      fun c ↦ by ext; simp, fun d ↦ by ext; simp⟩
+  (LocalClasses.congr (.refl H) fun w ↦ by simp [hι]).bijective
 
 end LocalClasses
 

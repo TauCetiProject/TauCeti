@@ -23,7 +23,8 @@ The bijection is a case of `TauCeti.Langlands.LHom.congr`, by
 `TauCeti.Langlands.LHom.changeOfPinning_eq_congr` and `TauCeti.Langlands.LHom.outerCongr_eq_congr`.
 So it is compatible with composition,
 conjugation, pull-back and the map on conjugacy classes, and it preserves ramification and
-admissibility. Weak lifts, which the principle of functoriality is about, are not treated here.
+admissibility. Weak transfer, which the principle of functoriality is about, is treated in
+`TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.ChangeOfPinning`.
 
 There are two forms, as for L-groups.
 
