@@ -324,12 +324,7 @@ instance IsAdmissible.pi {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, Add
     IsAdmissible (Representation.pi ρ) := by
   refine ⟨fun U hU ↦ ?_⟩
   have := fun i ↦ IsAdmissible.finite_invariants (ρ := ρ i) U hU
-  have h : invariants ((Representation.pi ρ).comp (U : Subgroup G).subtype) =
-      Submodule.pi Set.univ fun i ↦ invariants ((ρ i).comp (U : Subgroup G).subtype) := by
-    ext x
-    rw [pi_comp, Submodule.mem_pi]
-    simpa only [Set.mem_univ, true_implies] using mem_invariants_pi_iff _
-  rw [Module.Finite.iff_fg, h]
+  rw [Module.Finite.iff_fg, pi_comp, invariants_pi]
   exact Submodule.fg_pi fun i ↦ Module.Finite.iff_fg.1 (this i)
 
 /-- A representation on a module with at most one vector, such as the zero representation, is

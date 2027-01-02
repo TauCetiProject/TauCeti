@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RepresentationTheory.Smooth.TensorTorsion
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Map
+import TauCeti.RingTheory.AdicCompletion.Reduction
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 
 /-!
@@ -124,24 +125,6 @@ theorem completedTensor_apply_of_tmul (ρ : Representation A G V) (I : Ideal A) 
       AdicCompletion.of I _ (ρ g v ⊗ₜ x) := by
   rw [completedTensor_apply, AdicCompletion.map_of, LinearMap.rTensor_tmul]
 
-variable (V) in
-/-- The linear equivalence `V ⊗ (X ⧸ s X) ≃ (V ⊗̂ X) ⧸ s` underlying
-`Representation.completedTensorQuotSMulTopEquiv`. -/
-private noncomputable def completedTensorQuotSMulTopLinearEquiv (ϖ : A) (X : Type*)
-    [AddCommGroup X] [Module A X] {s : A} {n : ℕ} (hs : Ideal.span {s} = Ideal.span {ϖ} ^ n) :
-    V ⊗[A] QuotSMulTop s X ≃ₗ[A] QuotSMulTop s (AdicCompletion (Ideal.span {ϖ}) (V ⊗[A] X)) :=
-  (Submodule.quotEquivOfEq _ _ (by rw [← hs, Submodule.ideal_span_singleton_smul])).lTensor V ≪≫ₗ
-    tensorQuotSMulTopEquiv V X _ ≪≫ₗ
-    (AdicCompletion.evalQuotientEquiv
-      (show (Ideal.span {ϖ}).FG from Submodule.fg_span_singleton ϖ) (V ⊗[A] X) n).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ (by rw [← hs, Submodule.ideal_span_singleton_smul])
-
-private theorem completedTensorQuotSMulTopLinearEquiv_tmul_mk (ϖ : A) {s : A} {n : ℕ}
-    (hs : Ideal.span {s} = Ideal.span {ϖ} ^ n) (v : V) (x : X) :
-    completedTensorQuotSMulTopLinearEquiv V ϖ X hs (v ⊗ₜ Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (AdicCompletion.of (Ideal.span {ϖ}) _ (v ⊗ₜ x)) := by
-  simp [completedTensorQuotSMulTopLinearEquiv]
-
 /-- **Reductions of a completed tensor product.** Reducing the `ϖ`-adically completed tensor
 product `V ⊗̂ X` modulo a generator `s` of `(ϖ)ⁿ`, such as `ϖⁿ`, gives `V ⊗ (X ⧸ s X)`, as
 representations: the class of the image of `v ⊗ x` corresponds to `v ⊗ [x]`
@@ -150,12 +133,19 @@ noncomputable def completedTensorQuotSMulTopEquiv (ρ : Representation A G V) (�
     [AddCommGroup X] [Module A X] {s : A} {n : ℕ} (hs : Ideal.span {s} = Ideal.span {ϖ} ^ n) :
     ((ρ.completedTensor (Ideal.span {ϖ}) X).quotSMulTop s).Equiv
       (ρ.tprod (trivial A G (QuotSMulTop s X))) :=
-  (Equiv.mk (completedTensorQuotSMulTopLinearEquiv V ϖ X hs) fun g ↦
+  (Equiv.mk
+    ((Submodule.quotEquivOfEq _ _ (by rw [Submodule.ideal_span_singleton_smul])).lTensor V ≪≫ₗ
+      tensorQuotSMulTopEquiv V X (Ideal.span {s}) ≪≫ₗ
+      Submodule.quotEquivOfEq _ _ (by rw [Submodule.ideal_span_singleton_smul]) ≪≫ₗ
+      (AdicCompletion.evalQuotSMulTopEquiv
+        (show (Ideal.span {ϖ}).FG from Submodule.fg_span_singleton ϖ) _ hs).symm) fun g ↦
     TensorProduct.ext' fun v y ↦ by
       obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
       simp only [LinearMap.comp_apply, tprod_apply, TensorProduct.map_tmul, trivial_apply,
-        LinearEquiv.coe_toLinearMap, completedTensorQuotSMulTopLinearEquiv_tmul_mk,
-        quotSMulTop_apply_mk, completedTensor_apply_of_tmul]).symm
+        LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.lTensor_tmul,
+        Submodule.quotEquivOfEq_mk, tensorQuotSMulTopEquiv_tmul_mk,
+        AdicCompletion.evalQuotSMulTopEquiv_symm_mk, quotSMulTop_apply_mk,
+        completedTensor_apply_of_tmul]).symm
 
 /-- The inverse of `Representation.completedTensorQuotSMulTopEquiv` sends `v ⊗ [x]` to the class of
 the image of `v ⊗ x`. -/
@@ -165,7 +155,9 @@ theorem completedTensorQuotSMulTopEquiv_symm_tmul_mk (ρ : Representation A G V)
     (ρ.completedTensorQuotSMulTopEquiv ϖ X hs).symm (v ⊗ₜ Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (AdicCompletion.of (Ideal.span {ϖ}) _ (v ⊗ₜ x)) := by
   simp only [completedTensorQuotSMulTopEquiv, Equiv.mk_symm, Equiv.mk_apply,
-    LinearEquiv.symm_symm, completedTensorQuotSMulTopLinearEquiv_tmul_mk]
+    LinearEquiv.symm_symm, LinearEquiv.trans_apply, LinearEquiv.lTensor_tmul,
+    Submodule.quotEquivOfEq_mk, tensorQuotSMulTopEquiv_tmul_mk,
+    AdicCompletion.evalQuotSMulTopEquiv_symm_mk]
 
 /-- `Representation.completedTensorQuotSMulTopEquiv` sends the class of the image of `v ⊗ x` to
 `v ⊗ [x]`. -/
