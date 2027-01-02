@@ -150,19 +150,6 @@ end Span
 
 section Inverse
 
-/-- If the quotients of `P` by the submodules `N₀` and `N₁` are torsion-free, then the quotient of
-`N₁` by its intersection with `N₀` is finitely generated and projective. -/
-theorem finiteProjectiveModules_quotient_submoduleOf (N₀ N₁ : Submodule R P.obj)
-    [Module.IsTorsionFree R (P.obj ⧸ N₀)] [Module.IsTorsionFree R (P.obj ⧸ N₁)] :
-    finiteProjectiveModules R (.of R (N₁ ⧸ N₀.submoduleOf N₁)) := by
-  obtain ⟨N, hN⟩ := N₁.isComplemented_of_projective_quotient
-  have := Module.Finite.of_isCompl hN
-  have : Module.IsTorsionFree R (N₁ ⧸ N₀.submoduleOf N₁) := by
-    rw [Submodule.submoduleOf]
-    exact Submodule.isTorsionFree_quotient_comap _ _
-  exact finiteProjectiveModules_iff.2 ⟨inferInstanceAs (Module.Finite R (N₁ ⧸ _)),
-    inferInstanceAs (Module.Projective R (N₁ ⧸ _))⟩
-
 variable {K} (I : NonemptyInterval (Submodule K V))
 
 /-- The quotient `(W₁ ∩ P) / (W₀ ∩ P)` of subspaces `W₀ ≤ W₁` of `V = K ⊗ P`, as a finitely
