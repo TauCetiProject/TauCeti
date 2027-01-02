@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology
+public import TauCeti.Geometry.Manifold.Morse.DG.Fibration.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.DGComplex
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IntegralRepresenting
@@ -40,13 +40,13 @@ degree `n`, with `d + k = -n`. For `d = -m`, the shifted Morse grading that matc
 the source, and `k = -j`, this is `n = j + m`. As `n` is a natural number, only the degrees with
 `j + m ≥ 0` are covered.
 
-The isomorphism is a composite of three. The DG Floer complex is the shifted DG Morse complex with
+The isomorphism is a composite of two. The DG Floer complex is the shifted DG Morse complex with
 coefficients in the restriction of the local system to the constant loops
 (`dgFloerHomologyOfMorseIso`). The DG local system of the restricted fibration `W|_M`, again the
 chains of the fibre of its Moore-path replacement, maps to this restriction by a quasi-isomorphism
-(`isQuasiIso_fibrationLocalSystemPullbackSndMap`). And DG Morse homology with coefficients in the DG
-local system of a fibration is the homology of its total space
-(`IsAdaptedPseudoGradient.dgMorseFibrationHomologyIso`).
+(`isQuasiIso_fibrationLocalSystemPullbackSndMap`), so DG Morse homology with coefficients in the
+restriction is the homology of the total space `W|_M`
+(`IsAdaptedPseudoGradient.dgMorseSquareFibrationHomologyIso`).
 
 As in `TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.DGComplex`, the isomorphism
 is first built for collapse maps `θ : 𝓛M → Y` of the loop space and `θ₀ : M → Z` of `M`, with `Z`
@@ -150,12 +150,9 @@ def dgFloerFibrationHomologyIso (q : C(W, Y)) (hq : IsHurewiczFibration.{0} q) (
     ((hti.dgFloerComplexFunctorOfMorse hJ hωe hε hXH hX hf hnd hc hdense hind hθ₀ hψ hcomp S).obj
         (fibrationLocalSystem R q y₀)).homology k ≅
       ((normalizedCubicalChainComplex R).obj (TopCat.of {x : Z × W // ψ x.1 = q x.2})).homology n :=
-  haveI := hX.quasiIso_dgMorseComplexFunctor_map hf hdense hθ₀ hc S
-    (isQuasiIso_fibrationLocalSystemPullbackSndMap (R := R) hq ψ hψ)
   hti.dgFloerHomologyOfMorseIso hJ hωe hε hXH hX hf hnd hc hdense hind hθ₀ hψ hcomp S _ k (-n) hk ≪≫
-    (isoOfQuasiIsoAt ((hX.dgMorseComplexFunctor hf hdense hθ₀ hc S).map
-      (fibrationLocalSystemPullbackSndMap R q ψ hψ)) (-n)).symm ≪≫
-    hX.dgMorseFibrationHomologyIso hf hdense hθ₀ hc hN _ n
+    hX.dgMorseSquareFibrationHomologyIso hf hdense hθ₀ hc hN
+      (isQuasiIso_fibrationLocalSystemPullbackSndMap hq ψ hψ) n
 
 /-- **The defining property of `dgFloerFibrationHomologyIso`.** On the DG Morse homology of `-H`
 with coefficients in the DG local system of the restricted fibration, the chains of the fibre over
@@ -173,13 +170,11 @@ theorem homologyMap_fibrationLocalSystemPullbackSndMap_dgFloerFibrationHomologyI
           k n hk).hom =
       (hX.dgMorseFibrationHomologyIso hf hdense hθ₀ hc hN
         (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom q)).hom n).hom := by
-  have := hX.quasiIso_dgMorseComplexFunctor_map hf hdense hθ₀ hc S
-    (isQuasiIso_fibrationLocalSystemPullbackSndMap (R := R) hq ψ hψ)
   -- The objects of `dgMorseComplexFunctor` are the DG Morse complexes only up to unfolding, so the
-  -- cancellations are pasted as terms.
+  -- cancellation is pasted as a term.
   exact (whisker_eq _ (Iso.inv_hom_id_assoc _ _)).trans
-    ((isoOfQuasiIsoAt ((hX.dgMorseComplexFunctor hf hdense hθ₀ hc S).map
-      (fibrationLocalSystemPullbackSndMap R q ψ hψ)) (-n)).hom_inv_id_assoc _)
+    (hX.homologyMap_dgMorseComplexFunctor_map_dgMorseSquareFibrationHomologyIso_hom hf hdense hθ₀ hc
+      hN _ n)
 
 /-- **The isomorphism of DG Floer homology with the homology of the total space is natural in the
 fibration**: a map `l : V → W` over `Y` induces on DG Floer homology the map induced by `l` on the
@@ -197,36 +192,21 @@ theorem dgFloerFibrationHomologyIso_hom_naturality (q : C(W, Y)) (hq : IsHurewic
         homologyMap ((normalizedCubicalChainComplex R).map
           (TopCat.pullbackMapOfCompEq (p := TopCat.ofHom r) (p' := TopCat.ofHom q)
             (f := TopCat.ofHom l) (TopCat.ofHom ψ) (by rw [← TopCat.ofHom_comp, hl]))) n := by
-  have := hX.quasiIso_dgMorseComplexFunctor_map hf hdense hθ₀ hc S
-    (isQuasiIso_fibrationLocalSystemPullbackSndMap (R := R) hq ψ hψ)
-  have := hX.quasiIso_dgMorseComplexFunctor_map hf hdense hθ₀ hc S
-    (isQuasiIso_fibrationLocalSystemPullbackSndMap (R := R) hr ψ hψ)
   have hl' : TopCat.ofHom l ≫ TopCat.ofHom q = TopCat.ofHom r := by rw [← TopCat.ofHom_comp, hl]
   let t := TopCat.pullbackMapOfCompEq (TopCat.ofHom ψ) hl'
-  have ht : (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom q)).hom.comp t.hom =
-      (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom r)).hom :=
-    congrArg TopCat.Hom.hom (TopCat.pullbackMapOfCompEq_comp_pullbackFst (TopCat.ofHom ψ) hl')
   have h₁ := CommSq.mk (hti.dgFloerHomologyOfMorseIso_hom_naturality hJ hωe hε hXH hX hf hnd hc
     hdense hind hθ₀ hψ hcomp S (fibrationLocalSystemMap R l hl) k (-n) hk)
-  have h₂ := ((CommSq.mk (fibrationLocalSystemSquareMap_comp_pullback_map R _ ψ
-    (TopCat.comp_pullbackSnd_eq_comp_pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom r)) hψ _
-    (TopCat.comp_pullbackSnd_eq_comp_pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom q)) t.hom ht l hl
-    (congrArg TopCat.Hom.hom (TopCat.pullbackMapOfCompEq_comp_pullbackSnd (TopCat.ofHom ψ)
-      hl')))).map (hX.dgMorseComplexFunctor hf hdense hθ₀ hc S)).map
-      (homologyFunctor (ModuleCat R) _ (-(n : ℤ)))
-  have h₃ := CommSq.mk (hX.homologyMap_dgMorseComplexFunctor_map_dgMorseFibrationHomologyIso_hom hf
-    hdense hθ₀ hc hN t.hom ht n)
-  -- The three squares are pasted as terms, and the pasting closes the goal only by unfolding:
-  -- `dgFloerFibrationHomologyIso` composes isomorphisms between the homology of the objects of
-  -- `dgMorseComplexFunctor` and of the DG Morse complexes, which agree only by definition, so
-  -- `Iso.trans_hom` does not split it; `(homologyFunctor _ _ _).map` is `homologyMap` by
-  -- definition; and the composites are regrouped by the definitional associativity of composition
-  -- in `ModuleCat`.
-  exact ((h₁.vert_comp (CommSq.vert_inv
-    (g := isoOfQuasiIsoAt ((hX.dgMorseComplexFunctor hf hdense hθ₀ hc S).map
-      (fibrationLocalSystemPullbackSndMap R r ψ hψ)) (-(n : ℤ)))
-    (h := isoOfQuasiIsoAt ((hX.dgMorseComplexFunctor hf hdense hθ₀ hc S).map
-      (fibrationLocalSystemPullbackSndMap R q ψ hψ)) (-(n : ℤ))) h₂.flip)).vert_comp h₃).w
+  have h₂ := CommSq.mk
+    (hX.homologyMap_dgMorseComplexFunctor_map_pullback_map_dgMorseSquareFibrationHomologyIso_hom hf
+      hdense hθ₀ hc hN (isQuasiIso_fibrationLocalSystemPullbackSndMap hr ψ hψ)
+      (isQuasiIso_fibrationLocalSystemPullbackSndMap hq ψ hψ) t.hom
+      (congrArg TopCat.Hom.hom (TopCat.pullbackMapOfCompEq_comp_pullbackFst (TopCat.ofHom ψ) hl'))
+      l hl
+      (congrArg TopCat.Hom.hom (TopCat.pullbackMapOfCompEq_comp_pullbackSnd (TopCat.ofHom ψ) hl'))
+      n)
+  -- The two squares are pasted as a term, since the homology of the objects of
+  -- `dgMorseComplexFunctor` and of the DG Morse complexes agree only up to unfolding.
+  exact (h₁.vert_comp h₂).w
 
 /-- **DG Floer homology with coefficients in a trivial fibration.** With coefficients in the DG
 local system of the trivial fibration `Y × W → Y`, the chains of the fibre over `y₀` of its
