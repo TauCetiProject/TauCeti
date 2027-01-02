@@ -71,6 +71,8 @@ the target of `c.extend I`, and its inverse is `C^n` on the target of `c.extendT
   `e x = 0` (`OpenPartialHomeomorph.exists_mem_maximalAtlas_apply_eq_zero`).
 * `ContMDiffAt.contDiffAt_extChartAt_comp`: a `C^n` map from a normed space into a manifold is
   `C^n` when read in an extended chart whose source contains its value.
+* `TauCeti.exists_convex_coordinates`: every neighbourhood of a point contains an open neighbourhood
+  with `C^n` coordinates onto a convex set, also at boundary and corner points.
 * `Homeomorph.contMDiffOn_liftCodTransition` and `Homeomorph.liftCodTransition_mem_maximalAtlas`:
   `Homeomorph.liftCodTransition` preserves `C^n` regularity and maximal-atlas membership when
   `L` and `L.symm` are `C^n` on the relevant sets.
@@ -588,5 +590,31 @@ theorem _root_.ContMDiffAt.contDiffAt_extChartAt_comp [IsManifold I n M] {f : E'
     ContDiffAt 𝕜 n (extChartAt I a ∘ f) t :=
   contMDiffAt_iff_contDiffAt.mp
     ((contMDiffAt_extChartAt' (by rwa [← extChartAt_source I])).comp t hf)
+
+/-- **Convex coordinate neighbourhoods.** Every neighbourhood `W` of a point of a `C^n` manifold
+contains an open neighbourhood `V` with `C^n` coordinates `φ` onto a convex set `C`, whose inverse
+`ψ` is `C^n` on `C`. When the manifold has boundary or corners, `C` need not be open. -/
+theorem exists_convex_coordinates [NormedSpace ℝ E] [IsManifold I n M] {x : M} {W : Set M}
+    (hW : W ∈ 𝓝 x) :
+    ∃ V ⊆ W, IsOpen V ∧ x ∈ V ∧ ∃ (C : Set E) (φ : M → E) (ψ : E → M), Convex ℝ C ∧
+      MapsTo φ V C ∧ MapsTo ψ C V ∧ LeftInvOn ψ φ V ∧ RightInvOn ψ φ C ∧
+      ContMDiffOn I 𝓘(𝕜, E) n φ V ∧ ContMDiffOn 𝓘(𝕜, E) I n ψ C := by
+  set φ := extChartAt I x
+  obtain ⟨r, hr, hrW⟩ := exists_ball_inter_range_subset_extChartAt (I := I) hW
+  obtain ⟨hC, -, hx⟩ := convex_uniqueDiffOn_ball_inter_range_extChartAt (I := I) x hr
+  have hV {y : M} (hy : y ∈ φ.source ∩ φ ⁻¹' Metric.ball (φ x) r) :
+      φ y ∈ Metric.ball (φ x) r ∩ range I :=
+    ⟨hy.2, extChartAt_target_subset_range x (φ.map_source hy.1)⟩
+  refine ⟨φ.source ∩ φ ⁻¹' Metric.ball (φ x) r, fun y hy ↦ ?_,
+    isOpen_extChartAt_preimage' x Metric.isOpen_ball, ⟨mem_extChartAt_source x, hx.1⟩,
+    Metric.ball (φ x) r ∩ range I, φ, φ.symm, hC, fun y hy ↦ hV hy,
+    fun v hv ↦ ⟨φ.map_target (hrW hv).1, ?_⟩, fun y hy ↦ φ.left_inv hy.1,
+    fun v hv ↦ φ.right_inv (hrW hv).1,
+    contMDiffOn_extChartAt.mono fun y hy ↦ extChartAt_source I x ▸ hy.1,
+    (contMDiffOn_extChartAt_symm x).mono fun v hv ↦ (hrW hv).1⟩
+  · have h := (hrW (hV hy)).2
+    rwa [mem_preimage, φ.left_inv hy.1] at h
+  · rw [mem_preimage, φ.right_inv (hrW hv).1]
+    exact hv.1
 
 end TauCeti
