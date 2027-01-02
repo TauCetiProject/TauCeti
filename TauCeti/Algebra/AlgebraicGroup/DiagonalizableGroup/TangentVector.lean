@@ -66,6 +66,8 @@ homomorphism `D(X) → G` is determined by its tangent vectors. Hence a rational
 * `BialgHom.eq_of_isSl2Triple_tangentVector`: a reflection in the normalizer
   determines the semisimple element of an `sl₂`-triple in the weight spaces of `α` and `-α`, over a
   domain in which `2 ≠ 0`.
+* `TauCeti.DiagonalizableGroup.injective_algEquivSelf_apply_single`: the tangent vectors of a torus
+  separate its characters, in characteristic zero.
 * `BialgHom.eq_of_tangentVector_eq`: a homomorphism from a torus is determined by its tangent
   vectors, in characteristic zero.
 * `BialgHom.conjugatesBy_iff_basePointsRepresentation_tangentVector`: the action of a rational point
@@ -199,6 +201,33 @@ section Torus
 variable {k H X : Type*} [Field k] [CharZero k] [CommRing H] [AddCommGroup X]
   [Module.IsTorsionFree ℤ X]
 
+variable (k X) in
+/-- **The tangent vectors of a torus separate its characters**, over a field of characteristic zero.
+This is the hypothesis of
+`TauCeti.DiagonalizableGroup.weightSpace_eq_iInf_eigenspace_differential`. -/
+theorem _root_.TauCeti.DiagonalizableGroup.injective_algEquivSelf_apply_single :
+    Function.Injective fun (x : Multiplicative X)
+      (d : Derivation k (MonoidAlgebra k (Multiplicative X))
+        (Bialgebra.CounitAlgebra k (MonoidAlgebra k (Multiplicative X)) k)) ↦
+        Bialgebra.CounitAlgebra.algEquivSelf k (MonoidAlgebra k (Multiplicative X)) k
+          (d (MonoidAlgebra.single x 1)) := fun x y h ↦ by
+  by_contra hxy
+  have hne : y.toAdd - x.toAdd ≠ 0 := sub_ne_zero.mpr fun h ↦ hxy h.symm
+  -- As `k` is divisible, `ℤ → k` extends along the injection `n ↦ n • (y - x)` of `ℤ` into `X`.
+  obtain ⟨c, hc⟩ := (Module.Baer.of_isDivisibleBy k).extension_property
+    (LinearMap.toSpanSingleton ℤ X (y.toAdd - x.toAdd)) (smul_left_injective ℤ hne)
+    (Algebra.linearMap ℤ k)
+  have e (z : Multiplicative X) := algEquivSelf_tangentLinearEquiv_symm_single (R := k) c z.toAdd
+  have h' := congrFun h ((tangentLinearEquiv k X k).symm c)
+  simp only [ofAdd_toAdd] at e h'
+  rw [e, e] at h'
+  -- The extension `c` takes the value `1` at `y - x`, but it agrees at `x` and `y`.
+  have h1 : c (y.toAdd - x.toAdd) = 1 := by
+    simpa only [LinearMap.comp_apply, LinearMap.toSpanSingleton_apply, one_smul,
+      Algebra.linearMap_apply, map_one] using LinearMap.congr_fun hc 1
+  rw [map_sub, h', sub_self] at h1
+  exact zero_ne_one h1
+
 /-- **A homomorphism from a torus is determined by its tangent vectors**, over a field of
 characteristic zero. The character group `X` has to be torsion-free: a finite group `D(X)` has no
 nonzero tangent vectors. -/
@@ -208,22 +237,7 @@ theorem eq_of_tangentVector_eq [Bialgebra k H] {π π' : H →ₐc[k] MonoidAlge
     obtain ⟨c, rfl⟩ := (tangentLinearEquiv k X k).symm.surjective d
     simpa only [cotangentLinearEquiv_tangentVector] using
       congrArg (Derivation.cotangentLinearEquiv (B := k)) (LinearMap.congr_fun h c)
-  -- The tangent vectors separate characters. Let `x ≠ y`. As `k` is divisible, `ℤ → k` extends
-  -- along the injection `n ↦ n • (y - x)` of `ℤ` into `X`.
-  have hX : Function.Injective fun (x : Multiplicative X)
-      (d : Derivation k (MonoidAlgebra k (Multiplicative X))
-        (Bialgebra.CounitAlgebra k (MonoidAlgebra k (Multiplicative X)) k)) ↦
-        Bialgebra.CounitAlgebra.algEquivSelf k (MonoidAlgebra k (Multiplicative X)) k
-          (d (MonoidAlgebra.single x 1)) := fun x y h ↦ by
-    by_contra hxy
-    obtain ⟨c, hc⟩ := (Module.Baer.of_isDivisibleBy k).extension_property
-      (LinearMap.toSpanSingleton ℤ X (y.toAdd - x.toAdd))
-      (smul_left_injective ℤ (sub_ne_zero.mpr fun h ↦ hxy h.symm)) (Algebra.linearMap ℤ k)
-    have e (z : Multiplicative X) := algEquivSelf_tangentLinearEquiv_symm_single (R := k) c z.toAdd
-    have h' := congrFun h ((tangentLinearEquiv k X k).symm c)
-    simp only [ofAdd_toAdd] at e h'
-    rw [e, e] at h'
-    simpa [h'] using LinearMap.congr_fun hc 1
+  have hX := injective_algEquivSelf_apply_single k X
   have hπ : π.toCoalgHom = π'.toCoalgHom := eq_of_forall_weightSpace_self_eq fun x ↦ by
     rw [weightSpace_eq_iInf_eigenspace_differential H π hX,
       weightSpace_eq_iInf_eigenspace_differential H π' hX]

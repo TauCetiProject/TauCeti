@@ -10,13 +10,12 @@ public import TauCeti.Algebra.Lie.Sl2.Weyl.WeightOne
 import Mathlib.Algebra.Ring.Action.ConjAct
 
 /-!
-# Weyl braid relations for Serre operators at orthogonal nodes and single bonds
+# Single-bond Weyl braid relations for Serre operators
 
 In an associative rational algebra, the pinned Weyl units of a nilpotent Serre system
 satisfy the length-three braid relation at every single bond. This is an equality of units,
 not merely of their conjugation actions or their images modulo a torus. It supplies the
 rational operator identity from which integral lattice identities can be transported.
-At two nodes with Cartan entry zero the Weyl units commute.
 
 The root-string formulas come from `IsSl2Triple.weylUnit_conj_of_lie_h_eq_neg` and its
 highest-weight counterpart. The Serre system's bracket relations then identify the conjugated
@@ -73,28 +72,6 @@ theorem weylUnit_conj_F_of_cartan_eq_neg_one (hs : IsSerreSystem ℚ CM H E F)
   have hne : i ≠ j := by intro h; subst j; omega
   exact ht.weylUnit_conj_of_lie_h_eq_self hE hF hw
     (hs.lie_E_F_of_ne i j hne)
-
-/-- At two nodes with Cartan entry zero the pinned Weyl units commute: if the nodes are distinct,
-then the raising and lowering operators of one commute with those of the other. -/
-theorem commute_weylUnit_of_cartan_eq_zero (hs : IsSerreSystem ℚ CM H E F) {i j : B}
-    (hij : CM i j = 0) (hEi : IsNilpotent (E i)) (hFi : IsNilpotent (F i))
-    (hEj : IsNilpotent (E j)) (hFj : IsNilpotent (F j)) :
-    Commute (weylUnit hEi hFi) (weylUnit hEj hFj) := by
-  rcases eq_or_ne i j with rfl | hne
-  · exact .refl _
-  have h {x : A} (hE : Commute x (E j)) (hF : Commute x (F j)) :
-      Commute (weylUnit hEj hFj : A) x := by
-    rw [coe_weylUnit]
-    exact ((hE.nilpotentExp_right.mul_right hF.neg_right.nilpotentExp_right).mul_right
-      hE.nilpotentExp_right).symm
-  have hE := h (commute_iff_lie_eq.mpr (hs.lie_E_E_of_eq_zero hij))
-    (commute_iff_lie_eq.mpr (hs.lie_E_F_of_ne i j hne))
-  have hF := h (commute_iff_lie_eq.mpr (hs.lie_E_F_of_ne j i hne.symm)).symm
-    (commute_iff_lie_eq.mpr (hs.lie_F_F_of_eq_zero hij))
-  refine (Commute.units_of_val ?_).symm
-  rw [coe_weylUnit hEi hFi]
-  exact (hE.nilpotentExp_right.mul_right hF.neg_right.nilpotentExp_right).mul_right
-    hE.nilpotentExp_right
 
 /-- At a single bond the pinned Weyl units satisfy the length-three braid relation in the
 unit group of the associative rational algebra. Only the four root operators at the two

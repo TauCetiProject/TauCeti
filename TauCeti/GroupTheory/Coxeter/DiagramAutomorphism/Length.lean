@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.GroupTheory.Coxeter.Restriction
-import TauCeti.GroupTheory.Coxeter.Matsumoto
 
 /-!
 # Diagram automorphisms preserve lengths and standard parabolic subgroups
@@ -33,14 +32,6 @@ construction of the twisted groups of Lie type, where `e` is a symmetry of a Dyn
   the automorphism carries the minimal coset representatives for `J` to those for `e '' J`.
 * `CoxeterSystem.exists_eq_diagramAut_of_forall_length_eq`: conversely, every automorphism of `W`
   that preserves lengths is induced by a diagram automorphism.
-* `CoxeterSystem.map_prod_map_eq_self_of_diagramAut_eq_self`: if a family in a monoid satisfies the
-  braid relations and an endomorphism permutes it through `e`, then this endomorphism fixes the
-  product of the family along every reduced word of an element fixed by `cs.diagramAut e he`.
-
-## References
-
-The last result is the argument of J. Tits, *Normalisateurs de tores. I. Groupes de Coxeter
-étendus*, J. Algebra 4 (1966), 96–116, for the representatives of the Weyl group in a normalizer.
 -/
 
 public section
@@ -120,21 +111,5 @@ theorem minimalCosetRep_diagramAut (J : Set B) (w : W) :
   · exact (cs.isMinimalCosetRep_diagramAut_iff e he).mpr (cs.isMinimalCosetRep_minimalCosetRep J w)
   · rw [← map_inv, ← map_mul, diagramAut_mem_parabolic_image_iff]
     exact cs.inv_mul_minimalCosetRep_mem J w
-
-/-- **Lifts of the fixed elements along reduced words are fixed.** Let `f` be a family in a monoid
-`G` that satisfies the braid relations of `M`, and let `φ` be an endomorphism of `G` with
-`φ (f i) = f (e i)`. If the element with reduced word `l` is fixed by the automorphism that `e`
-induces, then `φ` fixes the product of `f` along `l`. Indeed `φ` carries this product to the one
-along `e(l)`, which is another reduced word of the same element, so that Matsumoto's theorem
-applies. -/
-theorem map_prod_map_eq_self_of_diagramAut_eq_self {G F : Type*} [Monoid G] [FunLike F G G]
-    [MonoidHomClass F G G] {f : B → G} (hf : ∀ i j, ((braidWord M i j).map f).prod =
-      ((braidWord M j i).map f).prod) {φ : F} (hφ : ∀ i, φ (f i) = f (e i)) {l : List B}
-    (hl : cs.IsReduced l) (h : cs.diagramAut e he (cs.wordProd l) = cs.wordProd l) :
-    φ (l.map f).prod = (l.map f).prod := by
-  have h' : cs.wordProd (l.map e) = cs.wordProd l := by rwa [← cs.diagramAut_wordProd e he]
-  have hl' : cs.IsReduced (l.map e) := by rw [IsReduced, h', hl.eq, List.length_map]
-  rw [map_list_prod, List.map_map, ← TauCeti.matsumoto cs f hf hl' hl h', List.map_map]
-  exact congrArg List.prod (List.map_congr_left fun i _ ↦ hφ i)
 
 end CoxeterSystem

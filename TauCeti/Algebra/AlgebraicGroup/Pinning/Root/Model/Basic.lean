@@ -219,7 +219,7 @@ theorem characterAut_coe (w : P.weylGroup) :
     M.characterAut w = (M.weylGroupEquiv.symm w).val := by
   ext1 x
   obtain ⟨x, rfl⟩ := (Multiplicative.ofAdd.surjective.comp M.characterEquiv.surjective) x
-  rw [Function.comp_apply, characterAut_apply, LinearEquiv.symm_apply_apply]
+  rw [Function.comp_apply, characterAut_apply, LinearEquiv.symm_apply_apply, ← Subgroup.smul_def]
   exact (M.weylGroupEquiv_symm_apply w x).symm
 
 /-- Every element of the Weyl group of the torus is the action of an element of the Weyl group of

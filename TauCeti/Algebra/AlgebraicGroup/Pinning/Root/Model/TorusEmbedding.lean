@@ -211,14 +211,15 @@ theorem pairing_characterEquiv_cocharacterEquiv (x : X) (y : Y) :
   simp [M.cocharacterEquiv_apply]
 
 /-- **A based automorphism fixes a regular cocharacter of the torus.** If an automorphism of the
-root datum preserves the base, then it fixes the sum `2ρ^∨` of the positive coroots, and no root
-vanishes on this cocharacter. -/
+root datum preserves the base, then the torus has a cocharacter that it fixes and on which no root
+vanishes. -/
 theorem exists_cocharacter_comp_characterAut_eq {g : P.Aut} (hg : g ∈ b.basedAut) :
     ∃ ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ,
       ψ.comp (M.characterAut g).toMonoidHom = ψ ∧
         ∀ α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom,
           DiagonalizableGroup.pairing α ψ ≠ 0 := by
   have := M.finite_index
+  -- The sum `2ρ^∨` of the positive coroots has both properties.
   let ψ := (M.cocharacterEquiv (twoWeylVector P.flip b.flip)).toAddMonoidHom.toMultiplicative
   have hψ (x : X) : DiagonalizableGroup.pairing (.ofAdd (M.characterEquiv x)) ψ =
       DiagonalizableGroup.pairing (.ofAdd x) (P.twoWeylCocharacter b) := by

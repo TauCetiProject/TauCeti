@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Fixe
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.WeylPoint
-import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
+import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.FixedSubgroup
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.BasedAut
 
 /-!

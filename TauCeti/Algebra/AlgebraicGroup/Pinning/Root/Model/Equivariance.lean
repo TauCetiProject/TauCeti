@@ -39,6 +39,8 @@ with the central points.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.isPinnedIso_coordinate` and
   `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.isPinnedIso_coordinate_inv`: the values of a
   lift and their inverses are pinned isomorphisms.
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.coordinateMap_comp_coordinate_inv`: the
+  restriction of a lift to the torus.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.subsingleton`: uniqueness of the lift.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.conjAut_coordinate` and
   `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.coordinate_hom_comp`: pinned isomorphisms are
@@ -93,6 +95,15 @@ inverse of the automorphism of `q`. -/
 theorem PinnedAction.isPinnedIso_coordinate_inv (L : M.PinnedAction a) (q : Q) :
     M.IsPinnedIso M (a q : P.Aut)⁻¹ ((L.coordinate q)⁻¹).asIso :=
   (L.isPinnedIso_coordinate q).symm
+
+/-- **The automorphism by which `q` acts restricts to the torus as the based action.** The action on
+points is composition with the inverse of the coordinate automorphism of `q`, and this acts on the
+characters of the torus through the inverse of `a q`. -/
+theorem PinnedAction.coordinateMap_comp_coordinate_inv (L : M.PinnedAction a) (q : Q) :
+    p.torus.coordinateMap.hom.comp ((L.coordinate q)⁻¹).asIso.hom.hom =
+      (MonoidAlgebra.mapDomainBialgHom k
+        (M.characterAut (a q : P.Aut)⁻¹).toMonoidHom).comp p.torus.coordinateMap.hom :=
+  (L.isPinnedIso_coordinate_inv q).coordinateMap_comp_hom
 
 /-- A lift of a based action acts by automorphisms which are pinned in the sense of
 `TauCeti.Pinning.pinnedAut`. -/

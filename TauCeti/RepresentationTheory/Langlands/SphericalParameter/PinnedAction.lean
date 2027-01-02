@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
 public import TauCeti.RepresentationTheory.Langlands.SphericalParameter.Basic
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.FixedWeylGroup
-import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Levi
 
 /-!
 # Spherical parameters for an action that preserves a pinning
@@ -58,22 +58,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field 
   {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} {M : p.torus.RootModel p.borel b}
 
-variable (M) in
-/-- **A based automorphism fixes a cocharacter with centralizer the torus.** If an automorphism `g`
-of the root datum preserves the base, then the torus of the pinning has a cocharacter that `g` fixes
-and whose centralizer is the torus. -/
-theorem exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal {g : P.Aut}
-    (hg : g ∈ b.basedAut) :
-    ∃ ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ,
-      ψ.comp (M.characterAut g).toMonoidHom = ψ ∧
-        ∀ h, p.torus.coordinateMap.hom h = 0 →
-          h ∈ leviDefiningHopfIdeal (p.torus.coordinateMap.hom.cocharacter ψ) := by
-  obtain ⟨ψ, hψg, hψ⟩ := M.exists_cocharacter_comp_characterAut_eq hg
-  refine ⟨ψ, hψg, fun h hh ↦ ?_⟩
-  rw [leviDefiningHopfIdeal_cocharacter_eq_definingIdeal p.reductive.reductiveCommHopfAlgProperty
-    _ hψ]
-  exact (p.torus.mem_definingIdeal h).mpr hh
-
 namespace PinnedAction
 
 variable [IsAlgClosed k]
@@ -94,7 +78,8 @@ theorem sphericalParameter_injective :
     Function.Injective (Langlands.sphericalParameter p.torus.surjective
       (L.coordinateMap_comp_coordinate_inv q) hc) :=
   have ⟨_, hψq, hψ⟩ :=
-    M.exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal (inv_mem (a q).property)
+    M.exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal
+      p.reductive.reductiveCommHopfAlgProperty (inv_mem (a q).property)
   Langlands.sphericalParameter_injective _ _ hc hψq hψ
     fun _ hw h ↦ (L.mem_weylGroupOfFixedPoints_iff q).mpr ⟨hw, h⟩
 
@@ -106,12 +91,12 @@ noncomputable def sphericalParameterEquiv : (c.monoidAlgebraInvariants →ₐ[k]
       (((L.coordinate q)⁻¹).asIso.hom.hom.mapDomain (A := k))
       (p.torus.coordinateMap.hom.mapDomain t) :=
   have h :=
-    M.exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal (inv_mem (a q).property)
+    M.exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal
+      p.reductive.reductiveCommHopfAlgProperty (inv_mem (a q).property)
   Langlands.sphericalParameterEquiv _ _ hc h.choose_spec.1 h.choose_spec.2
     fun _ hw h ↦ (L.mem_weylGroupOfFixedPoints_iff q).mpr ⟨hw, h⟩
 
 /-- The class that `sphericalParameterEquiv` assigns to a character is its parameter. -/
-@[simp]
 theorem coe_sphericalParameterEquiv_apply (θ : c.monoidAlgebraInvariants →ₐ[k] k) :
     (L.sphericalParameterEquiv q hc θ : TwistedConjClasses _) =
       letI := finite_weylGroupOfFixedPoints ((L.coordinate q)⁻¹).asIso.hom.hom p.torus.surjective
@@ -122,7 +107,6 @@ theorem coe_sphericalParameterEquiv_apply (θ : c.monoidAlgebraInvariants →ₐ
 /-- The character whose parameter is the class of the point `χ` of the torus is the evaluation at
 the point `d * χ` of the twisted invariants. The image of `χ` in `G` is written as in
 `TauCeti.Langlands.sphericalParameterEquiv_symm_mk_point`. -/
-@[simp]
 theorem sphericalParameterEquiv_symm_mk_point
     (χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* kˣ)
     (h : TwistedConjClasses.mk (((L.coordinate q)⁻¹).asIso.hom.hom.mapDomain (A := k))
@@ -150,7 +134,8 @@ theorem lGroup_sphericalParameter_injective {W : Type*} [Group W] {a : W →* b.
     Function.Injective (Langlands.LGroup.sphericalParameter p.torus.surjective
       (L.coordinateMap_comp_coordinate_inv w) hc) :=
   have ⟨_, hψw, hψ⟩ :=
-    M.exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal (inv_mem (a w).property)
+    M.exists_cocharacter_comp_eq_and_mem_leviDefiningHopfIdeal
+      p.reductive.reductiveCommHopfAlgProperty (inv_mem (a w).property)
   Langlands.LGroup.sphericalParameter_injective _ _ hc hψw hψ
     fun _ hv h ↦ (L.mem_weylGroupOfFixedPoints_iff w).mpr ⟨hv, h⟩
 
