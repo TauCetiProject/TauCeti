@@ -87,6 +87,11 @@ namespace IsAdicComplete
 
 variable {R S : Type*} [CommRing R] [Ring S] [Algebra R S] (I : Ideal R)
 
+/-- The first step of the filtration by the powers of the extended ideal `I S` is `I • S`. -/
+private theorem mem_algFiltration_ideal_one_iff {x : S} :
+    x ∈ (I.map (algebraMap R S)).algFiltration.ideal 1 ↔ x ∈ I • (⊤ : Submodule R S) := by
+  rw [Ideal.algFiltration_ideal, Submodule.pow_one, Ideal.mem_map_algebraMap_iff]
+
 /-- An element of an `I`-adically complete, possibly noncommutative `R`-algebra that is
 idempotent modulo `I • S` is congruent modulo `I • S` to an idempotent `e`, which for given `c`
 and `d` with `c * x₀ = x₀` and `x₀ * d = x₀` satisfies `c * e = e` and `e * d = e`. For an
@@ -94,11 +99,10 @@ idempotent `c = d` these equations say that `x₀` and `e` lie in the corner rin
 theorem exists_isIdempotentElem_sub_mem_of_mul_eq [IsAdicComplete I S] {x₀ c d : S}
     (hx₀ : x₀ * x₀ - x₀ ∈ I • (⊤ : Submodule R S)) (hc : c * x₀ = x₀) (hd : x₀ * d = x₀) :
     ∃ e : S, IsIdempotentElem e ∧ e - x₀ ∈ I • (⊤ : Submodule R S) ∧ c * e = e ∧ e * d = e := by
-  have hmem (x : S) : x ∈ (I.map (algebraMap R S)).algFiltration.ideal 1 ↔
-      x ∈ I • (⊤ : Submodule R S) := by
-    rw [Ideal.algFiltration_ideal, Submodule.pow_one, Ideal.mem_map_algebraMap_iff]
-  simpa only [hmem] using TauCeti.AlgFiltration.exists_isIdempotentElem_sub_mem_of_mul_eq
-    (Ideal.isCompleteFiltration_algFiltration_map (A := S) I) ((hmem _).2 hx₀) hc hd
+  simpa only [mem_algFiltration_ideal_one_iff] using
+    TauCeti.AlgFiltration.exists_isIdempotentElem_sub_mem_of_mul_eq
+      (Ideal.isCompleteFiltration_algFiltration_map (A := S) I)
+      ((mem_algFiltration_ideal_one_iff I).2 hx₀) hc hd
 
 /-- An element of an `I`-adically complete, possibly noncommutative `R`-algebra that is
 idempotent modulo `I • S` is congruent modulo `I • S` to an idempotent. -/
@@ -118,9 +122,8 @@ kernel to be nil instead. -/
 theorem exists_isIdempotentElem_eq [IsAdicComplete I S] {T : Type*} [NonAssocRing T]
     (f : S →+* T) (hf : ∀ x, f x = 0 ↔ x ∈ I • (⊤ : Submodule R S)) {e : T} (he : e ∈ f.range)
     (he' : IsIdempotentElem e) : ∃ e' : S, IsIdempotentElem e' ∧ f e' = e := by
-  obtain ⟨x, rfl⟩ := he
-  obtain ⟨e', he', hx⟩ := exists_isIdempotentElem_sub_mem I (x₀ := x)
-    ((hf _).mp (by simp [he'.eq]))
-  exact ⟨e', he', sub_eq_zero.mp (by simpa using (hf _).mpr hx)⟩
+  refine TauCeti.AlgFiltration.exists_isIdempotentElem_eq
+    (Ideal.isCompleteFiltration_algFiltration_map (A := S) I) (m := 1) f (fun x ↦ ?_) he he'
+  rw [hf, mem_algFiltration_ideal_one_iff]
 
 end IsAdicComplete

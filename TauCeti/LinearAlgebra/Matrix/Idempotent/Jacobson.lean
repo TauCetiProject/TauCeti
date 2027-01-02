@@ -105,14 +105,19 @@ theorem map_injective_of_ker_le_jacobson (hf : Function.Surjective f)
   exact mk_eq_mk ((idempotentEquivalent_map_iff_of_ker_le_jacobson hf hJ he hg).1 h)
 
 /-- **`V(R) → V(S)` is bijective when idempotent matrices lift modulo the radical.** Here
-`f : R →+* S` is surjective, its kernel lies in the Jacobson radical of `R`, and every idempotent
-matrix over `S` is the image of one over `R`. -/
-theorem map_bijective_of_surjOn (hf : Function.Surjective f)
-    (hJ : RingHom.ker f ≤ Ring.jacobson R)
+the kernel of `f : R →+* S` lies in the Jacobson radical of `R`, and every idempotent matrix over
+`S` is the image of one over `R`. In particular `f` is surjective. -/
+theorem map_bijective_of_surjOn (hJ : RingHom.ker f ≤ Ring.jacobson R)
     (hlift : ∀ n : ℕ, Set.SurjOn (f.mapMatrix : Matrix (Fin n) (Fin n) R →+* _)
       {e | IsIdempotentElem e} {e | IsIdempotentElem e}) :
-    Function.Bijective (map f.toNonUnitalRingHom) :=
-  ⟨map_injective_of_ker_le_jacobson hf hJ, map_surjective_of_surjOn hlift⟩
+    Function.Bijective (map f.toNonUnitalRingHom) := by
+  refine ⟨map_injective_of_ker_le_jacobson (fun s ↦ ?_) hJ, map_surjective_of_surjOn hlift⟩
+  -- The element `s` is an entry of an idempotent matrix, which lifts.
+  have hs : IsIdempotentElem !![1, s; 0, 0] := by
+    rw [IsIdempotentElem, Matrix.mul_fin_two]
+    simp
+  obtain ⟨M, -, hM⟩ := hlift 2 hs
+  exact ⟨M 0 1, by simpa using Matrix.ext_iff.2 hM 0 1⟩
 
 /-- **`V(R)` is insensitive to complete ideals.** If `R` is complete and separated for a filtration
 by two-sided ideals, and `f : R →+* S` is surjective with kernel a step `Fᵐ`, `m ≠ 0`, of the
@@ -120,7 +125,7 @@ filtration, then `V(R) → V(S)` is bijective. -/
 theorem map_bijective_of_isCompleteFiltration {F : AlgFiltration R}
     (hF : IsCompleteFiltration F.ideal) {m : ℕ} (hm : m ≠ 0) (hf : Function.Surjective f)
     (hker : RingHom.ker f = F.ideal m) : Function.Bijective (map f.toNonUnitalRingHom) :=
-  map_bijective_of_surjOn hf (hker.trans_le (AlgFiltration.ideal_le_jacobson hF hm)) fun n ↦
+  map_bijective_of_surjOn (hker.trans_le (AlgFiltration.ideal_le_jacobson hF hm)) fun n ↦
     AlgFiltration.surjOn_isIdempotentElem_mapMatrix (Fin n) hF hf hker
 
 /-- **`V(R)` is insensitive to nilpotent ideals.** If `f : R →+* S` is surjective with nilpotent

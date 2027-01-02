@@ -80,10 +80,10 @@ theorem surjOn_isIdempotentElem_mapMatrix (hF : IsCompleteFiltration F.ideal) {m
     (hker : RingHom.ker f = F.ideal m) :
     Set.SurjOn (f.mapMatrix : Matrix n n A →+* Matrix n n B) {e | IsIdempotentElem e}
       {e | IsIdempotentElem e} := by
-  refine surjOn_isIdempotentElem (isCompleteFiltration_matrix n hF) (m := m)
-    (Matrix.map_surjective hf) ?_
-  ext M
-  rw [matrix_ideal, Ideal.mem_matrix, ← hker, RingHom.mem_ker, RingHom.mapMatrix_apply]
+  intro e he
+  refine exists_isIdempotentElem_eq (isCompleteFiltration_matrix n hF) (m := m) f.mapMatrix
+    (fun M ↦ ?_) (Matrix.map_surjective hf e) he
+  rw [matrix_ideal, Ideal.mem_matrix, ← hker, RingHom.mapMatrix_apply]
   exact (Matrix.forall_mem_ker_iff_map_eq_zero (f := f) (D := M)).symm
 
 end TauCeti.AlgFiltration

@@ -39,8 +39,8 @@ element of `cAd` can be chosen in `cAd`.
 * `TauCeti.AlgFiltration.exists_isIdempotentElem_sub_mem_of_mul_eq`: lifting of an element
   idempotent modulo `Fᵐ` to an idempotent, inside a given corner.
 * `TauCeti.AlgFiltration.exists_isIdempotentElem_sub_mem`: the same without the corner.
-* `TauCeti.AlgFiltration.surjOn_isIdempotentElem`: idempotents lift along a surjective ring
-  homomorphism with kernel `Fᵐ`.
+* `TauCeti.AlgFiltration.exists_isIdempotentElem_eq`: idempotents in the range of a ring
+  homomorphism with kernel `Fᵐ` lift.
 
 ## References
 
@@ -158,17 +158,16 @@ theorem exists_isIdempotentElem_sub_mem (hF : IsCompleteFiltration F.ideal) {m :
   (exists_isIdempotentElem_sub_mem_of_mul_eq hF hx₀ (one_mul x₀) (mul_one x₀)).imp
     fun _ h ↦ ⟨h.1, h.2.1⟩
 
-/-- **Idempotents lift along a surjection with kernel a step of a complete filtration.** If `A` is
-complete and separated for the filtration `F`, and `f` is a surjective ring homomorphism out of `A`
-with kernel `Fᵐ`, then every idempotent of the target is the image of an idempotent of `A`. -/
-theorem surjOn_isIdempotentElem (hF : IsCompleteFiltration F.ideal) {m : ℕ}
-    {B : Type*} [Ring B] {f : A →+* B} (hf : Function.Surjective f)
-    (hker : RingHom.ker f = F.ideal m) :
-    Set.SurjOn f {e | IsIdempotentElem e} {e | IsIdempotentElem e} := by
-  intro e he
-  obtain ⟨x, rfl⟩ := hf e
-  obtain ⟨e', he', hx⟩ := exists_isIdempotentElem_sub_mem hF (x₀ := x) (by
-    rw [← hker, RingHom.sub_mem_ker_iff, map_mul, he.eq])
-  exact ⟨e', he', (RingHom.sub_mem_ker_iff f).1 (hker ▸ hx)⟩
+/-- **Idempotents lift along a homomorphism with kernel a step of a complete filtration.** Let `A`
+be complete and separated for the filtration `F`, and let `f` be a ring homomorphism out of `A` with
+kernel `Fᵐ`. Every idempotent of the target in the range of `f` is the image of an idempotent of
+`A`. The target need not be associative. -/
+theorem exists_isIdempotentElem_eq (hF : IsCompleteFiltration F.ideal) {m : ℕ} {B : Type*}
+    [NonAssocRing B] (f : A →+* B) (hf : ∀ x, f x = 0 ↔ x ∈ F.ideal m) {e : B} (he : e ∈ f.range)
+    (he' : IsIdempotentElem e) : ∃ e' : A, IsIdempotentElem e' ∧ f e' = e := by
+  obtain ⟨x, rfl⟩ := he
+  obtain ⟨e', he', hx⟩ := exists_isIdempotentElem_sub_mem hF (x₀ := x)
+    ((hf _).1 (by simp [he'.eq]))
+  exact ⟨e', he', sub_eq_zero.1 (by simpa using (hf _).2 hx)⟩
 
 end TauCeti.AlgFiltration
