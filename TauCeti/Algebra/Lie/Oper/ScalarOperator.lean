@@ -35,10 +35,10 @@ compares it with the Drinfeld–Sokolov normal form.
   (`IsSl2Triple.bijOn_slScalarOperator`).
 * **Factorization.** For `u ∈ B ⊗ H` with diagonal entries `u₀, …, uₘ`, the scalar operator of the
   Miura transform of `u` is the product `(X + u₀) (X + u₁) ⋯ (X + uₘ)`
-  (`IsSl2Triple.slScalarOperator_miura_eq_prod`). By the classification this determines the Miura
-  transform (`IsSl2Triple.miura_eq_iff_slScalarOperator_eq_prod`): in type `A`, the solutions `u` of
-  the equation `t.miura δ u = q` are the factorizations of the operator of `δ + f + q`. This is the
-  description of the Miura transformation by Kupershmidt and Wilson.
+  (`IsSl2Triple.slScalarOperator_one_tmul_f_add_miura_eq_prod`). By the classification this
+  determines the Miura transform (`IsSl2Triple.miura_eq_iff_slScalarOperator_eq_prod`): in type `A`,
+  the solutions `u` of the equation `t.miura δ u = q` are the factorizations of the operator of
+  `δ + f + q`. This is the description of the Miura transformation by Kupershmidt and Wilson.
 
 ## Main definitions
 
@@ -60,8 +60,9 @@ compares it with the Drinfeld–Sokolov normal form.
   equivalence classes.
 * `IsSl2Triple.slScalarOperator_normalForm`, `IsSl2Triple.slScalarOperator_eq_iff_normalForm_eq` and
   `IsSl2Triple.bijOn_slScalarOperator`: the scalar operator and the normal form.
-* `IsSl2Triple.slScalarOperator_miura_eq_prod`, `IsSl2Triple.miura_eq_iff_slScalarOperator_eq_prod`
-  and `IsSl2Triple.miura_eq_miura_iff_prod_eq`: the Kupershmidt–Wilson factorization.
+* `IsSl2Triple.slScalarOperator_one_tmul_f_add_miura_eq_prod`,
+  `IsSl2Triple.miura_eq_iff_slScalarOperator_eq_prod` and
+  `IsSl2Triple.miura_eq_miura_iff_prod_eq`: the Kupershmidt–Wilson factorization.
 
 ## References
 
@@ -342,7 +343,7 @@ theorem slScalarOperator_one_tmul_f_add_baseChange_incl :
 /-- **The Kupershmidt–Wilson factorization.** For `u ∈ B ⊗ H` with diagonal entries `u₀, …, uₘ`, the
 scalar operator of the Miura transform of `u` is the product `(X + u₀) (X + u₁) ⋯ (X + uₘ)`. -/
 @[simp]
-theorem slScalarOperator_miura_eq_prod :
+theorem slScalarOperator_one_tmul_f_add_miura_eq_prod :
     δ.slScalarOperator (1 ⊗ₜ f +
         t.miura δ ((specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B u)) =
       (List.ofFn fun i ↦ (X + C (slDiagonalEntries K B m u i) : δ.OperatorRing)).prod := by
@@ -357,7 +358,7 @@ theorem miura_eq_iff_slScalarOperator_eq_prod {q : B ⊗[K] sl (Fin (m + 1)) K}
     t.miura δ ((specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B u) = q ↔
       δ.slScalarOperator (1 ⊗ₜ f + q) =
         (List.ofFn fun i ↦ (X + C (slDiagonalEntries K B m u i) : δ.OperatorRing)).prod := by
-  rw [← t.slScalarOperator_miura_eq_prod hf δ u, eq_comm]
+  rw [← t.slScalarOperator_one_tmul_f_add_miura_eq_prod hf δ u, eq_comm]
   exact ((t.bijOn_slScalarOperator hf δ).injOn.eq_iff hq (t.miura_mem_ker_ad_e δ
     (baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ u))).symm
 
@@ -396,7 +397,8 @@ theorem miura_eq_miura_iff_prod_eq :
     t.extendScalars_map_miura t' (δ := δ) (δ' := δ) (.id K B) (by simp) φ (by simp) (by simp)
       (baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ v)
   simp only [hfix] at hmiura
-  rw [← t'.slScalarOperator_miura_eq_prod hφf, ← t'.miura_eq_iff_slScalarOperator_eq_prod hφf δ u'
+  rw [← t'.slScalarOperator_one_tmul_f_add_miura_eq_prod hφf,
+    ← t'.miura_eq_iff_slScalarOperator_eq_prod hφf δ u'
     (t'.miura_mem_ker_ad_e δ
       (baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ u)),
     ← hmiura, ← hmiura, eq_comm]
@@ -485,7 +487,7 @@ theorem slScalarOperatorEquiv_normalFormCoordinates
 operator are those of `(X + u₀) (X + u₁) ⋯ (X + uₘ)`. -/
 -- The priority is above that of `slScalarOperatorEquiv_apply`, which also matches the value at `i`.
 @[simp high]
-theorem slScalarOperatorEquiv_normalFormCoordinates_baseChange_incl
+theorem slScalarOperatorEquiv_normalFormCoordinates_one_tmul_f_add_baseChange_incl
     (u : B ⊗[K] specialLinearDiagonalCartan m K) :
     t.slScalarOperatorEquiv hf δ p (t.normalFormCoordinates δ p
         (1 ⊗ₜ f + (specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B u)) =

@@ -235,7 +235,7 @@ theorem miuraHom_scalarOperatorEquiv (u : LaurentCoordinateAlgebra (Fin m) K) :
   refine ext_of_forall_evalConnection_eq a (hκ.bijective_compl₁₂_incl hκb) fun A ↦ ?_
   rw [evalConnection_miuraHom c a hκ hκb t p, eval_scalarOperatorEquiv,
     evalConnection_kupershmidtWilsonHom]
-  simp only [t.slScalarOperatorEquiv_normalFormCoordinates_baseChange_incl hf]
+  simp only [t.slScalarOperatorEquiv_normalFormCoordinates_one_tmul_f_add_baseChange_incl hf]
 
 /-- **The Drinfeld–Sokolov bracket on functions of scalar operators**: the Poisson bracket on the
 functions of the coefficients of scalar operators which corresponds to the bracket
