@@ -94,6 +94,7 @@ theorem isotropicConstant_cond_ball [Nontrivial E] (c : E) {r : ℝ} (hr : 0 < r
   field_simp
 
 /-- A closed ball has the isotropic constant of the open one. -/
+@[simp]
 theorem isotropicConstant_cond_closedBall (c : E) (r : ℝ) :
     (volume[|closedBall c r]).isotropicConstant = (volume[|ball c r]).isotropicConstant := by
   rcases subsingleton_or_nontrivial E with hE | hE
@@ -176,15 +177,14 @@ theorem isotropicConstant_cond_ball_le_cond {K : Set E} (h0 : volume K ≠ 0)
   rw [essSup_rnDeriv_cond h0]
   exact ENNReal.inv_ne_top.2 h0
 
-/-- **The Euclidean ball minimizes the isotropic constant of convex bodies**: `L_B ≤ L_K` for the
-closed unit ball `B` and every convex body `K` with nonempty interior. -/
+/-- **Euclidean balls minimize the isotropic constant of convex bodies**: `L_B ≤ L_K` for every
+closed ball `B` of positive radius and every convex body `K` with nonempty interior. -/
 theorem _root_.ConvexBody.isotropicConstant_cond_closedBall_le (K : ConvexBody E)
-    (hK : (interior (K : Set E)).Nonempty) :
-    (volume[|closedBall (0 : E) 1]).isotropicConstant ≤
-      (volume[|(K : Set E)]).isotropicConstant := by
+    (hK : (interior (K : Set E)).Nonempty) (c : E) {r : ℝ} (hr : 0 < r) :
+    (volume[|closedBall c r]).isotropicConstant ≤ (volume[|(K : Set E)]).isotropicConstant := by
   rw [isotropicConstant_cond_closedBall]
   exact isotropicConstant_cond_ball_le_cond (Measure.measure_pos_of_nonempty_interior volume hK).ne'
-    (continuous_id.memLp_restrict_of_isBounded K.isBounded 2) 0 one_pos
+    (continuous_id.memLp_restrict_of_isBounded K.isBounded 2) c hr
 
 /-! ### The universal lower bound -/
 

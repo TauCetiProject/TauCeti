@@ -19,13 +19,14 @@ the measure. To bound the increase from one set to another it suffices that the 
 lies in the ball (`TauCeti.lintegral_norm_pow_le_add_of_sdiff_subset_closedBall`).
 
 In a pseudometric space, a ball of finite measure minimizes the integral of any increasing
-radial weight among sets of at least that measure (`TauCeti.setLIntegral_ball_le`). For strictly
-increasing weights and measurable open sets, a null-measurable competitor of equal measure
-attains the minimum exactly when it agrees with the ball almost everywhere
-(`TauCeti.setLIntegral_ball_eq_iff`). For positive radius `r`, the boundary value `φ r` serves
-as the threshold in the bathtub principle of Lieb and Loss (*Analysis*, Theorem 1.14).
-Strict increase puts every point of the open ball strictly below that threshold, even when
-the boundary sphere has positive measure.
+radial weight among sets of at least that measure (`TauCeti.setLIntegral_ball_le`), and more
+generally among the measures of at least that mass which the given measure dominates on the ball
+(`TauCeti.setLIntegral_ball_le_lintegral_of_restrict_le`). For strictly increasing weights and
+measurable open sets, a null-measurable competitor of equal measure attains the minimum exactly when
+it agrees with the ball almost everywhere (`TauCeti.setLIntegral_ball_eq_iff`). For positive radius
+`r`, the boundary value `φ r` serves as the threshold in the bathtub principle of Lieb and Loss
+(*Analysis*, Theorem 1.14). Strict increase puts every point of the open ball strictly below that
+threshold, even when the boundary sphere has positive measure.
 -/
 
 public section
@@ -79,18 +80,29 @@ section MetricBall
 
 variable {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E] {μ : Measure E}
 
+/-- A ball of finite `ν`-measure minimizes the integral of `φ (dist x x₀)` among the measures `μ`
+that are dominated by `ν` on the ball and have at least the mass `ν (ball x₀ r)`, when `φ` is
+monotone on `[0, ∞)`. The function `φ` need not be measurable. -/
+theorem setLIntegral_ball_le_lintegral_of_restrict_le {ν : Measure E} {x₀ : E} {r : ℝ}
+    (hfin : ν (Metric.ball x₀ r) ≠ ∞)
+    (hμν : μ.restrict (Metric.ball x₀ r) ≤ ν.restrict (Metric.ball x₀ r))
+    (hmass : ν (Metric.ball x₀ r) ≤ μ univ) {φ : ℝ → ℝ≥0∞} (hφ : MonotoneOn φ (Ici 0)) :
+    ∫⁻ x in Metric.ball x₀ r, φ (dist x x₀) ∂ν ≤ ∫⁻ x, φ (dist x x₀) ∂μ := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [Metric.ball_eq_empty.2 hr]
+  · exact setLIntegral_le_lintegral_of_restrict_le hfin hμν hmass (c := φ r)
+      (Filter.Eventually.of_forall fun x hx ↦ hφ dist_nonneg hr.le (Metric.mem_ball.1 hx).le)
+      (Filter.Eventually.of_forall fun x hx ↦
+        hφ hr.le dist_nonneg (not_lt.1 (Metric.mem_ball.not.1 hx)))
+
 /-- A ball of finite measure minimizes the integral of `φ (dist x x₀)` among sets of at least
 that measure when `φ` is monotone on `[0, ∞)`. Neither `φ` nor `s` needs to be measurable. -/
 theorem setLIntegral_ball_le {x₀ : E} {r : ℝ} {s : Set E}
     (hfin : μ (Metric.ball x₀ r) ≠ ∞) (hmass : μ (Metric.ball x₀ r) ≤ μ s)
     {φ : ℝ → ℝ≥0∞} (hφ : MonotoneOn φ (Ici 0)) :
-    ∫⁻ x in Metric.ball x₀ r, φ (dist x x₀) ∂μ ≤ ∫⁻ x in s, φ (dist x x₀) ∂μ := by
-  rcases le_or_gt r 0 with hr | hr
-  · simp [Metric.ball_eq_empty.2 hr]
-  · exact setLIntegral_le_of_measure_le hfin hmass (c := φ r)
-      (Filter.Eventually.of_forall fun x hx ↦ hφ dist_nonneg hr.le (Metric.mem_ball.1 hx).le)
-      (Filter.Eventually.of_forall fun x hx ↦
-        hφ hr.le dist_nonneg (not_lt.1 (Metric.mem_ball.not.1 hx)))
+    ∫⁻ x in Metric.ball x₀ r, φ (dist x x₀) ∂μ ≤ ∫⁻ x in s, φ (dist x x₀) ∂μ :=
+  setLIntegral_ball_le_lintegral_of_restrict_le hfin
+    (Measure.restrict_mono_measure Measure.restrict_le_self _) (by simpa using hmass) hφ
 
 /-- Equality in `setLIntegral_ball_le` for a strictly monotone radial weight on `[0, ∞)` and a
 null-measurable set of equal finite measure characterizes the ball up to null sets. -/

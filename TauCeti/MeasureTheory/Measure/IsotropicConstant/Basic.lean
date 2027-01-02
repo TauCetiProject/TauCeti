@@ -41,6 +41,9 @@ Whether `L_K` is bounded above independently of the dimension is the slicing pro
 
 * `OrthonormalBasis.isotropicConstant_eq_det_covarianceBilin`: `L_μ` in terms of the covariance
   matrix in an orthonormal basis.
+* `MeasureTheory.Measure.isotropicConstant_of_essSup_eq_top` and
+  `MeasureTheory.Measure.isotropicConstant_of_not_memLp`: in positive dimension, `L_μ = 0` when the
+  density is not essentially bounded or the second moment is infinite.
 * `MeasureTheory.Measure.isotropicConstant_map_affineEquiv`: affine invariance, also between
   different spaces; `AffineEquiv.isotropicConstant_cond_image` is the case of uniform measures.
 * `TauCeti.IsCenteredWithCovariance.isotropicConstant_eq` and
@@ -122,6 +125,19 @@ theorem isotropicConstant_zero [Nontrivial E] : (0 : Measure E).isotropicConstan
   have h0 : essSup ((0 : Measure E).rnDeriv volume) volume = 0 :=
     ENNReal.essSup_eq_zero_iff.2 (rnDeriv_zero _)
   simp [isotropicConstant_def, h0, finrank_pos.ne']
+
+/-- In positive dimension the isotropic constant of a measure whose density is not essentially
+bounded is `0`. -/
+theorem isotropicConstant_of_essSup_eq_top [Nontrivial E] {μ : Measure E}
+    (h : essSup (μ.rnDeriv volume) volume = ∞) : μ.isotropicConstant = 0 := by
+  simp [isotropicConstant_def, h, finrank_pos.ne']
+
+/-- In positive dimension the isotropic constant of a measure with an infinite second moment is
+`0`. -/
+theorem isotropicConstant_of_not_memLp [Nontrivial E] {μ : Measure E} (h : ¬ MemLp id 2 μ) :
+    μ.isotropicConstant = 0 := by
+  simp [isotropicConstant_def, centeredCovariance_of_not_memLp μ aemeasurable_id h,
+    finrank_pos.ne']
 
 /-! ### Affine invariance -/
 

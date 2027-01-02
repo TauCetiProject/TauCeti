@@ -48,6 +48,7 @@ theorem essSup_uniformPDF {α : Type*} [MeasurableSpace α] {s : Set α} {μ : M
 /-- The density of the conditional measure `μ[|s]` on a set `s` of nonzero measure has essential
 supremum `(μ s)⁻¹`. For `μ s < ∞`, this is the uniform probability measure on `s`; for `μ s = ∞`
 both `μ[|s]` and `(μ s)⁻¹` are zero. The set `s` need not be measurable. -/
+@[simp]
 theorem _root_.ProbabilityTheory.essSup_rnDeriv_cond {α : Type*} [MeasurableSpace α] {s : Set α}
     {μ : Measure α} (hμs : μ s ≠ 0) : essSup (μ[|s].rnDeriv μ) μ = (μ s)⁻¹ := by
   have h := pdf.uniformPDF_eq_pdf (measurableSet_toMeasurable μ s)

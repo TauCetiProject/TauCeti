@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Body.IsotropicPosition
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Uniform.Pi
 
 /-!
@@ -42,9 +43,11 @@ theorem isInIsotropicPosition_cube :
       (MeasurableEquiv.toLp 2 (ι → ℝ)).measurableEmbedding, hpre, volume_pi_pi]
     norm_num
   refine ⟨hvol, by positivity, ?_⟩
-  rw [← one_smul ENNReal (volume.restrict _), ← inv_one, ← hvol, ← ProbabilityTheory.cond,
-    Probability.cond_euclideanSpace_forall_mem_Icc, isCenteredWithCovariance_id_map_iff
-      hmeas.aemeasurable]
+  -- The cube has volume `1`, so restricting to it is conditioning on it.
+  have hcond := measure_smul_cond (hvol.trans_ne ENNReal.one_ne_top)
+  rw [hvol, one_smul] at hcond
+  rw [← hcond, Probability.cond_euclideanSpace_forall_mem_Icc,
+    isCenteredWithCovariance_id_map_iff hmeas.aemeasurable]
   have heval (i : ι) := measurePreserving_eval (fun _ : ι ↦ ν) i
   have hmem (i : ι) : MemLp (fun ω : ι → ℝ ↦ ω i) 2 (Measure.pi fun _ ↦ ν) :=
     (Probability.memLp_id_uniformMeasure 2).comp_measurePreserving (heval i)

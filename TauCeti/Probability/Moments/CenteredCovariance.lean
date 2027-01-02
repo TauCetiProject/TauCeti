@@ -209,18 +209,29 @@ theorem _root_.MeasureTheory.Measure.centeredCovariance_cle_comp {H' : Type*}
     simp only [Y, B.integral_comp_comm, map_sub]
   rw [centeredCovariance_def, centeredCovariance_def, hBY]
   by_cases h2 : MemLp Y 2 μ
-  · refine ContinuousLinearMap.ext fun x ↦ ext_inner_right ℝ fun y ↦ ?_
-    have h2' : MemLp (fun ω ↦ B (Y ω)) 2 μ := (B : H →L[ℝ] H').comp_memLp' h2
-    rw [h2'.covarianceOperator_map_inner, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.adjoint_inner_right,
-      h2.covarianceOperator_map_inner]
-    simp_rw [ContinuousLinearMap.adjoint_inner_left, ContinuousLinearEquiv.coe_coe]
+  · exact h2.covarianceOperator_map_clm_comp (B : H →L[ℝ] H')
   have h2' : ¬ MemLp (fun ω ↦ B (Y ω)) 2 μ := fun h ↦ h2 <| by
     simpa [Function.comp_def] using (B.symm : H' →L[ℝ] H).comp_memLp' h
   have hY : AEMeasurable Y μ := hX.sub_const _
   have hBYm : AEMeasurable (fun ω ↦ B (Y ω)) μ := B.continuous.measurable.comp_aemeasurable hY
   rw [hY.covarianceOperator_map_of_not_memLp h2, hBYm.covarianceOperator_map_of_not_memLp h2']
   simp
+
+omit [TopologicalSpace.SeparableSpace H] in
+/-- Scaling a random element by `a` scales its centered covariance operator by `a²`. -/
+theorem centeredCovariance_const_smul {X : Ω → H} (hm : AEMeasurable X μ) (a : ℝ) :
+    centeredCovariance μ (fun ω ↦ a • X ω) = a ^ 2 • centeredCovariance μ X := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · have h := (MemLp.zero (μ := μ) (p := 2) (ε := H)).covarianceOperator_map_clm_comp
+      (0 : H →L[ℝ] H)
+    simpa [centeredCovariance_def] using h
+  let B : H ≃L[ℝ] H := .smulLeft (Units.mk0 a ha)
+  have hB : (B : H →L[ℝ] H) = a • .id ℝ H := by
+    ext x
+    simp [B, Units.smul_def]
+  have h := μ.centeredCovariance_cle_comp hm B
+  rw [hB] at h
+  simpa [B, Units.smul_def, smul_smul, ← sq] using h
 
 variable [IsFiniteMeasure μ]
 
@@ -257,12 +268,10 @@ theorem _root_.MeasureTheory.Measure.centeredCovariance_clm_comp {H' : Type*}
     [NormedAddCommGroup H'] [InnerProductSpace ℝ H'] [CompleteSpace H'] [MeasurableSpace H']
     [BorelSpace H'] {X : Ω → H} (hX : MemLp X 2 μ) (B : H →L[ℝ] H') :
     centeredCovariance μ (fun ω ↦ B (X ω)) = B ∘L centeredCovariance μ X ∘L B.adjoint := by
-  refine ContinuousLinearMap.ext fun x ↦ ext_inner_right ℝ fun y ↦ ?_
-  rw [inner_centeredCovariance_apply μ (X := fun ω ↦ B (X ω)) (B.comp_memLp' hX),
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    ← ContinuousLinearMap.adjoint_inner_right, inner_centeredCovariance_apply μ hX,
-    B.integral_comp_comm (hX.integrable one_le_two)]
-  simp_rw [← map_sub, ContinuousLinearMap.adjoint_inner_right]
+  rw [centeredCovariance_def, centeredCovariance_def,
+    B.integral_comp_comm (hX.integrable one_le_two),
+    ← hX.sub_integral.covarianceOperator_map_clm_comp B]
+  simp_rw [map_sub]
 
 /-- The centered covariance operator maps `x` to `E ⟪X - m, x⟫ (X - m)`. -/
 theorem centeredCovariance_apply {X : Ω → H} (hX : MemLp X 2 μ) (x : H) :
@@ -285,25 +294,6 @@ theorem integral_rankOne_sub_integral {X : Ω → H} (hX : MemLp X 2 μ) :
   ext1 x
   rw [ContinuousLinearMap.integral_apply hint, centeredCovariance_apply μ hX]
   simp only [InnerProductSpace.rankOne_apply]
-
-/-- Scaling a random element by `a` scales its centered covariance operator by `a²`. -/
-theorem centeredCovariance_const_smul {X : Ω → H} (hm : AEMeasurable X μ) (a : ℝ) :
-    centeredCovariance μ (fun ω ↦ a • X ω) = a ^ 2 • centeredCovariance μ X := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · ext x
-    simp [centeredCovariance_apply μ (memLp_const (0 : H))]
-  by_cases hX : MemLp X 2 μ
-  swap
-  · rw [centeredCovariance_of_not_memLp μ hm hX, smul_zero,
-      centeredCovariance_of_not_memLp μ (X := fun ω ↦ a • X ω) (hm.const_smul a) fun h ↦ hX ?_]
-    simpa [Pi.smul_def, smul_smul, inv_mul_cancel₀ ha] using h.const_smul a⁻¹
-  refine ContinuousLinearMap.ext fun x ↦ ext_inner_right ℝ fun y ↦ ?_
-  rw [inner_centeredCovariance_apply μ (X := fun ω ↦ a • X ω) (hX.const_smul a),
-    smul_apply, real_inner_smul_left, inner_centeredCovariance_apply μ hX,
-    ← integral_const_mul, integral_smul]
-  refine integral_congr_ae (.of_forall fun ω ↦ ?_)
-  simp only [← smul_sub, real_inner_smul_left]
-  ring
 
 omit [TopologicalSpace.SeparableSpace H] in
 /-- The diagonal of the centered covariance operator in direction `x` is the variance

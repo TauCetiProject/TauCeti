@@ -7,16 +7,17 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Ball.Basic
 public import TauCeti.Probability.Moments.SecondOrder
-import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedMeasure
+import TauCeti.MeasureTheory.Integral.Lebesgue.Radial
 
 /-!
 # Second moments of the uniform measure of a ball
 
 Among the probability measures `μ` with a finite second moment and `μ ≤ (ν B)⁻¹ • ν`, the uniform
 measure `ν[|B]` of a ball `B` centred at `c` minimizes the second moment `∫ ‖x - c‖ ^ 2`
-(`MeasureTheory.MemLp.integral_norm_sub_sq_cond_ball_le`). This is an instance of the bathtub
-principle, and holds for any reference measure `ν`. In particular it applies to the uniform measure
-of a set of the same `ν`-measure as `B`, when that measure has a finite second moment.
+(`MeasureTheory.MemLp.integral_norm_sub_sq_cond_ball_le`). This is the bathtub principle for the
+radial weight `‖x - c‖ ^ 2` (`TauCeti.setLIntegral_ball_le_lintegral_of_restrict_le`), and holds for
+any reference measure `ν`. In particular it applies to the uniform measure of a set of the same
+`ν`-measure as `B`, when that measure has a finite second moment.
 
 For Lebesgue measure and a ball of radius `r > 0` centred at the origin, the covariance of the
 uniform measure is `(r ^ 2 / (n + 2)) • id`, where `n` is the dimension
@@ -52,17 +53,11 @@ theorem MeasureTheory.MemLp.integral_norm_sub_sq_cond_ball_le {E : Type*} [Norme
     (h2.sub (memLp_const c)).integrable_norm_pow two_ne_zero
   have hunit : ((ν (ball c r))⁻¹ • ν) (ball c r) = 1 := by
     simp [ENNReal.inv_mul_cancel h0 htop]
-  have key := TauCeti.setLIntegral_le_lintegral_of_restrict_le (μ := μ)
-    (c := ENNReal.ofReal (r ^ 2)) (f := fun x ↦ ENNReal.ofReal (‖x - c‖ ^ 2))
-    (hunit.trans_ne ENNReal.one_ne_top) (Measure.restrict_mono_measure hμ _)
-    (by rw [hunit, measure_univ])
-    (.of_forall fun x hx ↦ by
-      have := (mem_ball_iff_norm.1 hx).le
-      gcongr)
-    (.of_forall fun x hx ↦ by
-      have hx' := not_lt.1 (mem_ball_iff_norm.not.1 hx)
-      have hr : 0 ≤ r := (nonempty_ball.1 (nonempty_of_measure_ne_zero h0)).le
-      gcongr)
+  have key := TauCeti.setLIntegral_ball_le_lintegral_of_restrict_le (μ := μ)
+    (φ := fun t ↦ ENNReal.ofReal (t ^ 2)) (hunit.trans_ne ENNReal.one_ne_top)
+    (Measure.restrict_mono_measure hμ _) (by rw [hunit, measure_univ])
+    fun s hs t _ hst ↦ ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ hs hst 2)
+  simp only [dist_eq_norm] at key
   have hmeas : Measurable fun x : E ↦ ‖x - c‖ ^ 2 := by fun_prop
   rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ by positivity)
       hmeas.aestronglyMeasurable,
