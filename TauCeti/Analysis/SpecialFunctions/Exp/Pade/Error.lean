@@ -36,6 +36,8 @@ polynomials `p`, `q` of degrees at most `k` and `m` with `p(z) - e^z q(z) = O(z^
 * `TauCeti.expPade_degrees_and_error`: the degrees and the leading error term.
 * `TauCeti.eq_C_mul_padeNum_and_eq_C_mul_padeDen`: uniqueness up to a factor, for the formal
   order condition.
+* `Polynomial.isBigO_eval_sub_exp_mul_eval_iff_X_pow_dvd`: the analytic order condition
+  `P(z) - e^z Q(z) = O(zⁿ)` is the formal one.
 * `TauCeti.eq_smul_expPade_of_isBigO`: uniqueness up to a factor, for the analytic order condition.
 
 ## References
@@ -160,16 +162,24 @@ theorem eq_C_mul_padeNum_and_eq_C_mul_padeDen {k m : ℕ} {p q : ℂ[X]}
   obtain ⟨hnum, hden⟩ := hpair.eq_padeNum_and_eq_padeDen
   exact ⟨sub_eq_zero.1 (add_eq_left.1 hnum), sub_eq_zero.1 (add_eq_left.1 hden)⟩
 
+/-- `P(z) - e^z Q(z) = O(zⁿ)` at `0` exactly when `Xⁿ` divides the formal power series
+`P - exp · Q`. -/
+theorem _root_.Polynomial.isBigO_eval_sub_exp_mul_eval_iff_X_pow_dvd (P Q : ℂ[X]) (n : ℕ) :
+    (fun z ↦ P.eval z - exp z * Q.eval z) =O[𝓝 0] (fun z ↦ z ^ n) ↔
+      PowerSeries.X ^ n ∣ (P : PowerSeries ℂ) - PowerSeries.exp ℂ * (Q : PowerSeries ℂ) := by
+  rw [← natCast_le_analyticOrderAt_iff_X_pow_dvd,
+    (analyticAt_eval_mul_exp_sub_eval P Q 0).natCast_le_analyticOrderAt_iff_isBigO,
+    ← isBigO_neg_left]
+  simp only [neg_sub, sub_zero, mul_comm (exp _)]
+
 /-- **Uniqueness up to a factor**: if `deg P ≤ k`, `deg Q ≤ m` and
 `P(z) - e^z Q(z) = O(z^(k+m+1))` at `0`, then `P = Q(0) p_km` and `Q = Q(0) q_km`. -/
 theorem eq_smul_expPade_of_isBigO {k m : ℕ} {P Q : ℂ[X]} (hP : P.natDegree ≤ k)
     (hQ : Q.natDegree ≤ m)
     (h : (fun z ↦ P.eval z - exp z * Q.eval z) =O[𝓝 0] fun z ↦ z ^ (k + m + 1)) :
-    P = C (Q.eval 0) * padeNum k m ∧ Q = C (Q.eval 0) * padeDen k m := by
-  refine eq_C_mul_padeNum_and_eq_C_mul_padeDen hP hQ
-    ((natCast_le_analyticOrderAt_iff_X_pow_dvd P Q _).1 ?_)
-  refine (analyticAt_eval_mul_exp_sub_eval P Q 0).natCast_le_analyticOrderAt_iff_isBigO.2 ?_
-  exact h.neg_left.congr (fun z ↦ by ring) fun z ↦ by rw [sub_zero]
+    P = C (Q.eval 0) * padeNum k m ∧ Q = C (Q.eval 0) * padeDen k m :=
+  eq_C_mul_padeNum_and_eq_C_mul_padeDen hP hQ
+    ((isBigO_eval_sub_exp_mul_eval_iff_X_pow_dvd P Q _).1 h)
 
 /-- The numerator and denominator of any Padé approximant of the exponential have
 no common complex zero. -/
