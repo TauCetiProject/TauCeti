@@ -24,11 +24,11 @@ bundle. The set of these one-forms, the *derived curvature slice*, and its linea
 of harmonic one-forms with values in `𝔨_ss`, are defined here as subsets of the Sobolev space
 `H^s(T^*M ⊗ ad P)`.
 
-The main result compares gauge equivalence on the slice near `Θ` with the action of the stabilizer
-of `Θ`. A gauge transformation carries a connection `Θ + η` of the slice near `Θ` to a connection
-`Θ + η'` of the slice near `Θ` exactly when it fixes `Θ` and carries `η` to `η'`. This holds on
-arbitrarily small open neighbourhoods of `0` in `H^s(T^*M ⊗ ad P)` whose intersections with the
-slice are invariant under the stabilizer of `Θ`.
+The main result, for which `M` is assumed to be connected, compares gauge equivalence on the slice
+near `Θ` with the action of the stabilizer of `Θ`. A gauge transformation carries a connection
+`Θ + η` of the slice near `Θ` to a connection `Θ + η'` of the slice near `Θ` exactly when it fixes
+`Θ` and carries `η` to `η'`. This holds on arbitrarily small open neighbourhoods of `0` in
+`H^s(T^*M ⊗ ad P)` whose intersections with the slice are invariant under the stabilizer of `Θ`.
 
 ## Main definitions
 
@@ -41,10 +41,11 @@ slice are invariant under the stabilizer of `Θ`.
 * `TauCeti.AssociatedBundle.sobolevGaugeTransform_mem_sobolevDerivedCurvatureSlice`: the stabilizer
   of `Θ` preserves the derived curvature slice.
 * `TauCeti.AssociatedBundle.exists_isOpen_subset_forall_mem_sobolevDerivedCurvatureSlice_smul_add_eq_iff`:
-  the comparison of gauge equivalence on the slice with the action of the stabilizer of `Θ`.
+  over a connected base, the comparison of gauge equivalence on the slice with the action of the
+  stabilizer of `Θ`.
 * `eventually_exists_mem_sobolevDerivedCurvatureSlice_and_mpullback_gaugeMap_eq`, in the namespace
   `TauCeti.AssociatedBundle`: the slice is complete, up to gauge transformations `exp ξ` for
-  sections `ξ` with values in `𝔨_ss`.
+  sections `ξ` with values in `𝔨_ss`. The base need not be connected.
 
 ## References
 

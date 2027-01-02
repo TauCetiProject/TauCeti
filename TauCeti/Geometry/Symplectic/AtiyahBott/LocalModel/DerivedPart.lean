@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.R
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.LocalModel.DerivedSlice
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Sobolev
 public import TauCeti.Geometry.Symplectic.Manifold.SubspaceChart
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CenterProjection
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.LocalModel.CentralPart
 import TauCeti.Geometry.Symplectic.AtiyahBott.Harmonic
 import TauCeti.Geometry.Symplectic.AtiyahBott.RegularLevel
@@ -24,16 +23,18 @@ curvature and the central part of `Θ`, `p_𝔷 η = 0`, in Coulomb gauge relati
 symplectic manifold. Its model is the space of harmonic one-forms with values in `𝔨_ss`, and its
 symplectic form is the restriction of the Atiyah–Bott form `Ω(a, b) = ∫_Σ κ(a ∧ b)`.
 
-Indeed `Ω` is block diagonal for the splitting of `𝔨`, so it is nondegenerate on the harmonic
-one-forms with values in `𝔨_ss`, and a local homeomorphism tangent to the identity maps the slice
-to this space (`exists_openPartialHomeomorph_adCenterProjection_of_range_adCovariantExtDeriv_eq`, in
-the namespace `TauCeti.AssociatedBundle`).
+Indeed `Ω` is nondegenerate on the harmonic one-forms with values in `𝔨_ss`
+(`nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms_inf_ker_adCenterProjection`), and a local
+homeomorphism tangent to the identity maps the slice to this space
+(`exists_openPartialHomeomorph_adCenterProjection_of_range_adCovariantExtDeriv_eq`), both in the
+namespace `TauCeti.AssociatedBundle`.
 
-The chart describes gauge equivalence near `Θ`. On an open part of it, two connections `Θ + η` and
-`Θ + η'` are related by a gauge transformation exactly when it fixes `Θ` and carries `η` to `η'`.
-Every connection near `Θ` with the curvature and the central part of `Θ` is moved into this part by
-`exp ξ` for a section `ξ` with values in `𝔨_ss`. If only the ineffective kernel of the gauge action
-fixes `Θ`, then distinct points of the chart near `Θ` are not gauge equivalent.
+If `Σ` is connected, the chart describes gauge equivalence near `Θ`. On an open part of it, two
+connections `Θ + η` and `Θ + η'` are related by a gauge transformation exactly when it fixes `Θ` and
+carries `η` to `η'`. If moreover only the ineffective kernel of the gauge action fixes `Θ`, then
+distinct points of the chart near `Θ` are not gauge equivalent. Every connection near `Θ` with the
+curvature and the central part of `Θ` is moved into the slice near `Θ` by `exp ξ` for a section `ξ`
+with values in `𝔨_ss`; this does not need `Σ` to be connected.
 
 For a unitary bundle this is the local model with fixed determinant connection; see
 `TauCeti.Geometry.Symplectic.AtiyahBott.LocalModel.FixedDeterminant`.
@@ -46,13 +47,12 @@ For a unitary bundle this is the local model with fixed determinant connection; 
 
 All in the namespace `TauCeti.AssociatedBundle`.
 
-* `nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms_inf_ker_adCenterProjection`: the
-  Atiyah–Bott form is nondegenerate on the harmonic one-forms with values in `𝔨_ss`.
 * `nonempty_derivedSymplecticChart`: existence of symplectic charts.
-* `DerivedSymplecticChart.exists_isOpen_forall_smul_add_eq_iff`: gauge equivalence in a chart, and
-  completeness of the chart.
-* `DerivedSymplecticChart.exists_isOpen_forall_eq_of_mem_orbit`: at a connection with the smallest
-  possible stabilizer, distinct points of a chart near `0` are not gauge equivalent.
+* `DerivedSymplecticChart.exists_isOpen_forall_smul_add_eq_iff`: over a connected surface, gauge
+  equivalence in a chart, and completeness of the chart.
+* `DerivedSymplecticChart.exists_isOpen_forall_eq_of_mem_orbit`: over a connected surface, at a
+  connection with the smallest possible stabilizer, distinct points of a chart near `0` are not
+  gauge equivalent.
 
 ## References
 
@@ -104,33 +104,6 @@ variable {ι : Type*} [Fintype ι]
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-/-! ### The symplectic vector space -/
-
-include hκs in
-/-- **The harmonic one-forms with values in `𝔨_ss` are a symplectic vector space.** For a connection
-form `Θ` on a principal bundle with compact structure group over a closed oriented surface, and a
-symmetric nondegenerate `κ`, the restriction of the Atiyah–Bott form to the harmonic one-forms
-without central part is nondegenerate. -/
-theorem nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms_inf_ker_adCenterProjection
-    (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) :
-    ((atiyahBottForm (P := P) hκ o).restrict
-      (adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) ⊓
-        LinearMap.ker (adCenterProjection G P I₀ IG 1))).Nondegenerate := by
-  refine ((atiyahBottForm_isAlt hκ o
-    hκs).isRefl.domRestrict _).nondegenerate_iff_separatingLeft.2 fun ⟨a, ha, hap⟩ h ↦ ?_
-  have h0 := (nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms (P := P) o hΘ hκ hκs
-    hκ').1 ⟨a, ha⟩ fun ⟨b, hb⟩ ↦ ?_
-  · have ha0 : a = 0 := congrArg Subtype.val h0
-    exact Subtype.ext ha0
-  -- The central part of `b` is orthogonal to `a`, and the rest of `b` has values in `𝔨_ss`.
-  have h₁ : atiyahBottForm hκ o a (adCenterProjection G P I₀ IG 1 b) = 0 := by
-    rw [atiyahBottForm_swap hκ o hκs, atiyahBottForm_adCenterProjection_left_eq_zero hκ o b hap,
-      neg_zero]
-  have h₂ : atiyahBottForm hκ o a (b - adCenterProjection G P I₀ IG 1 b) = 0 :=
-    h ⟨_, sub_mem hb (adCenterProjection_mem_adHarmonicOneForms hΘ _ hb), LinearMap.mem_ker.2 <| by
-      rw [map_sub, adCenterProjection_adCenterProjection, sub_self]⟩
-  rwa [map_sub, h₁, sub_zero] at h₂
-
 /-! ### The charts -/
 
 variable (B : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n)
@@ -175,7 +148,7 @@ theorem nonempty_derivedSymplecticChart (hs : finrank ℝ (CoordinateSpace n) < 
   refine SymplecticSubspaceChart.nonempty_of_openPartialHomeomorph _ φ (fun a ha ↦ ?_)
     (sobolevAtiyahBottForm_self hκ o B hs hκs)
     (eq_zero_of_forall_mem_sobolevAtiyahBottForm_eq_zero hκ o B hs
-      (nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms_inf_ker_adCenterProjection hΘ hκ o
+      (nondegenerate_restrict_atiyahBottForm_adHarmonicOneForms_inf_ker_adCenterProjection o hΘ hκ
         hκs hκ') fun _ ↦ (mem_sobolevDerivedHarmonicOneForms hΘ B).trans
           (exists_congr fun _ ↦ and_assoc.symm)) h0 hφ0
     hφ'.hasFDerivAt (hφ.of_le le_top).contDiffOn (hφs.of_le le_top)
@@ -189,8 +162,9 @@ variable {hΘ hκ o B} {hs : finrank ℝ (CoordinateSpace n) < 2 * s}
 
 include hβ in
 /-- **Gauge equivalence in a symplectic chart with fixed central part.** Let `D` be a symplectic
-chart at a connection form `Θ` with central curvature. There is an open neighbourhood `W` of `0` in
-`H^s` with the following properties.
+chart at a connection form `Θ` with central curvature on a principal bundle over a closed connected
+oriented Riemannian surface. There is an open neighbourhood `W` of `0` in `H^s` with the following
+properties.
 
 * The points of the slice in `W` are in the range of the chart `D`, and the stabilizer of `Θ`
   preserves them.
@@ -236,10 +210,11 @@ theorem exists_isOpen_forall_smul_add_eq_iff
       (hW.mem_nhds hW0)⟩
 
 /-- **At a connection with the smallest possible stabilizer, the chart is injective into gauge
-classes near `Θ`.** Suppose that the stabilizer of `Θ` consists of the ineffective kernel, the gauge
-transformations that fix every connection, as at an irreducible unitary connection. Then distinct
-points of the slice near `Θ` are not gauge equivalent. So the map from a neighbourhood of `0` in the
-symplectic chart to the set of gauge equivalence classes is injective. -/
+classes near `Θ`.** Let `Θ` be a connection form on a principal bundle over a closed connected
+oriented Riemannian surface. Suppose that the stabilizer of `Θ` consists of the ineffective kernel,
+the gauge transformations that fix every connection, as at an irreducible unitary connection. Then
+distinct points of the slice near `Θ` are not gauge equivalent. So the map from a neighbourhood of
+`0` in the symplectic chart to the set of gauge equivalence classes is injective. -/
 theorem exists_isOpen_forall_eq_of_mem_orbit
     (hΘI : gaugeStabilizer Θ ≤ gaugeIneffectiveKernel G P I₀ IG) :
     ∃ W : Set (B.sobolevSpace s), IsOpen W ∧ 0 ∈ W ∧

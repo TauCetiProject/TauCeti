@@ -135,26 +135,6 @@ section Slice
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (ℋ : Submodule ℝ X)
   (φ : OpenPartialHomeomorph X X)
 
-/-- If `φ` straightens `S` onto `ℋ` on its source and `φ 0 = 0`, then the image under `φ⁻¹` of a
-neighbourhood of `0` in `ℋ` is `S` near `0`. -/
-private theorem exists_mem_nhds_range_eq {S : Set X} (hS : ∀ a ∈ φ.source, a ∈ S ↔ φ a ∈ ℋ)
-    (h0 : 0 ∈ φ.source) (hφ0 : φ 0 = 0) {U : Opens ℋ} (hU0 : 0 ∈ U)
-    (hUt : ∀ y ∈ (U : Set ℋ), (y : X) ∈ φ.target) :
-    ∃ N ∈ 𝓝 (0 : X), range ((φ.symm ∘ ℋ.subtypeL) ∘ (Subtype.val : U → ℋ)) = N ∩ S := by
-  have hψ0 : φ.symm 0 = 0 := by simpa [hφ0] using φ.left_inv h0
-  obtain ⟨N, hN, hrange⟩ :=
-    φ.exists_isOpen_range_symm_comp_val_comp_val_eq (S := ℋ) U.isOpen hUt
-  have hN0 : (0 : X) ∈ N := by
-    have h : (φ.symm ∘ ℋ.subtypeL) ((⟨0, hU0⟩ : U) : ℋ) ∈ N ∩ φ ⁻¹' ℋ := hrange ▸ ⟨⟨0, hU0⟩, rfl⟩
-    simpa [hψ0] using h.1
-  -- The range is in the source of `φ`, where `S` and `φ⁻¹(ℋ)` agree.
-  refine ⟨N ∩ φ.source, inter_mem (hN.mem_nhds hN0) (φ.open_source.mem_nhds h0),
-    Subset.antisymm ?_ fun a ha ↦ hrange.ge ⟨ha.1.1, (hS a ha.1.2).1 ha.2⟩⟩
-  rintro _ ⟨y, rfl⟩
-  have hy := φ.map_target (hUt y y.property)
-  have h := hrange.le ⟨y, rfl⟩
-  exact ⟨⟨h.1, hy⟩, (hS _ hy).2 h.2⟩
-
 /-- **Existence of symplectic charts.** Let `φ` be a smooth local homeomorphism of `X`, tangent to
 the identity at `0`, and let the continuous alternating form `Ω` be nondegenerate on the
 finite-dimensional subspace `ℋ`. If `φ` straightens the subset `S` onto `ℋ` on its source, then `S`
@@ -189,7 +169,12 @@ theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X �
     form := SmoothForm.mpullback _ hj (SmoothTwoForm.const Ω)
     contMDiff_toFun := hj
     isEmbedding_toFun := φ.isEmbedding_symm_comp_val_comp_val (S := ℋ) hUt
-    exists_range_eq := exists_mem_nhds_range_eq ℋ φ hS h0 hφ0 hU0 hUt
+    exists_range_eq := by
+      obtain ⟨N, hN, hrange⟩ :=
+        OpenPartialHomeomorph.exists_isOpen_range_symm_comp_val_comp_val_eq (φ := φ) (S := ℋ)
+          (fun a ha ↦ (hS a ha).symm) U.isOpen hUt
+      have h : (φ.symm ∘ ℋ.subtypeL) ((⟨0, hU0⟩ : U) : ℋ) ∈ N ∩ S := hrange ▸ ⟨⟨0, hU0⟩, rfl⟩
+      exact ⟨N, hN.mem_nhds (by simpa [hψ0] using h.1), hrange⟩
     map_zero' := by simp [hψ0]
     mfderiv_zero_apply := fun v ↦ (hmf _ v).trans (by
       rw [hψ'.fderiv, Submodule.subtypeL_apply])
