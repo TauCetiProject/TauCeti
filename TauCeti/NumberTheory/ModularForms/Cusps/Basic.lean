@@ -21,7 +21,9 @@ first `Subgroup.integerCuspWidth 𝒢` powers of `T` are pairwise distinct in `�
 the integer cusp width is a positive integer multiple of the strict width at `∞`, equal to it for
 subgroups of `SL(2, ℤ)`.
 If the group is irregular at `∞`, the negative shift by the projective width lies in it;
-its slash action gives the weight-parity sign under translation.
+its slash action gives the weight-parity sign under translation. Likewise, if a subgroup `Γ` of
+`SL(2, ℤ)` contains the conjugate `g Tʰ g⁻¹` (respectively `g (-Tʰ) g⁻¹`) of a translation, the
+translate `f ∣[k] g` of a `Γ`-invariant function has period `h` (respectively `2h`).
 
 ## Main declarations
 
@@ -47,6 +49,9 @@ its slash action gives the weight-parity sign under translation.
   belonging to the group when it is irregular at `∞`.
 * `TauCeti.SlashInvariantForm.vadd_apply_of_neg_upperRightHom_mem`: a negative
   shift in the group gives translation by the weight-parity sign.
+* `TauCeti.slash_vadd_eq_of_conj_neg_T_pow_mem`,
+  `TauCeti.periodic_slash_comp_ofComplex_two_mul_of_conj_neg_T_pow_mem`: if `Γ` contains
+  `g (-Tʰ) g⁻¹`, then `F = f ∣[k] g` satisfies `F (h + τ) = (-1)ᵏ F τ` and has period `2h`.
 * `TauCeti.natCast_mem_strictPeriods_conjAct_of_Gamma_le`: a level `N` with `Γ(N) ≤ Γ` is a
   strict period of `Γ` at every cusp.
 
@@ -121,6 +126,37 @@ theorem SlashInvariantForm.vadd_apply_of_neg_upperRightHom_mem
     ModularForm.slash_upperRightHom_apply] at hs
   simpa only [← _root_.inv_zpow, inv_neg_one] using
     (eq_inv_mul_iff_mul_eq₀ (zpow_ne_zero k (by norm_num : (-1 : ℂ) ≠ 0))).mpr hs
+
+section ConjTranslation
+
+/-! ### Translations conjugate into a subgroup of `SL(2, ℤ)` -/
+
+variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {f : ℍ → ℂ} {g : SL(2, ℤ)} {h : ℕ}
+
+/-- **Central action and translation.** If `Γ` contains `g (-Tʰ) g⁻¹`, then the translate
+`F = f ∣[k] g` of a `Γ`-invariant function satisfies `F (h + τ) = (-1)ᵏ F τ`. -/
+theorem slash_vadd_eq_of_conj_neg_T_pow_mem (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
+    (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) (τ : ℍ) :
+    (f ∣[k] g) ((h : ℝ) +ᵥ τ) = (-1 : ℂ) ^ k * (f ∣[k] g) τ := by
+  rw [mul_neg] at hΓ
+  have hc := SlashAction.slash_eq_of_rightCoset_eq k hf ((rightCoset_eq_iff Γ).mpr hΓ)
+  rw [ModularForm.SL_slash_neg] at hc
+  have hT := ModularForm.slash_T_zpow_apply k h (f ∣[k] g) τ
+  rw [zpow_natCast, Int.cast_natCast] at hT
+  rw [← hT, ← SlashAction.slash_mul, hc, Pi.smul_apply, smul_eq_mul, ← mul_assoc, ← mul_zpow,
+    neg_one_mul, neg_neg, _root_.one_zpow, one_mul]
+
+/-- If `Γ` contains `g (-Tʰ) g⁻¹`, the translate `f ∣[k] g` of a `Γ`-invariant function has
+period `2h`, in any weight. -/
+theorem periodic_slash_comp_ofComplex_two_mul_of_conj_neg_T_pow_mem
+    (hf : ∀ γ ∈ Γ, f ∣[k] γ = f) (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) :
+    Function.Periodic ((f ∣[k] g) ∘ ofComplex) ((2 * (h : ℝ) : ℝ) : ℂ) :=
+  UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
+    rw [two_mul, add_vadd, slash_vadd_eq_of_conj_neg_T_pow_mem hf hΓ,
+      slash_vadd_eq_of_conj_neg_T_pow_mem hf hΓ, ← mul_assoc, ← mul_zpow, neg_one_mul, neg_neg,
+      _root_.one_zpow, one_mul]
+
+end ConjTranslation
 
 section IntegerCuspWidth
 
