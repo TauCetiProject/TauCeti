@@ -229,17 +229,18 @@ theorem constantTerm_integral_mul [MeasurableSpace (AdelicPoints (𝓞 K) K G)]
   have hinv' : ∀ γ ∈ Γ ⊓ unipotentRadicalPointsOfInfinitePlacesFinite P, ∀ x,
       (ψ ∘ (κ).symm) (γ * x) = (ψ ∘ (κ).symm) x := by
     intro γ hγ x
-    obtain ⟨hγ, hγP⟩ := Subgroup.mem_inf.1 hγ
-    rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite] at hγ
-    obtain ⟨_, ⟨δ, rfl⟩, rfl⟩ := hγ
-    rw [mem_unipotentRadicalPointsOfInfinitePlacesFinite_iff,
-      ContinuousMulEquiv.symm_apply_apply, diagonal_mem_unipotentRadicalPoints_iff] at hγP
-    simp only [Function.comp_apply, map_mul, ContinuousMulEquiv.symm_apply_apply, hinv δ hγP]
+    rw [rationalSubgroupOfInfinitePlacesFinite_def,
+      unipotentRadicalPointsOfInfinitePlacesFinite_def, ← Subgroup.map_inf _ _ _ (κ).injective,
+      inf_comm, unipotentRadicalPoints_inf_range_diagonal, Subgroup.map_map] at hγ
+    obtain ⟨δ, hδ, rfl⟩ := hγ
+    simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, Function.comp_apply, map_mul,
+      ContinuousMulEquiv.symm_apply_apply, hinv δ hδ]
   have h := AdelicSchwartzFunction.constantTerm_smoothing_apply
     d.hasIntegrableInvPow_restrictFst_groupHeight Φ ⟨_, hmem⟩ hmeas hinv' (κ x)
   rw [constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
-    (adelicSmoothFunctions.continuous _).borel_measurable fun γ hγ x ↦ by
-      simp only [AdelicSchwartzFunction.smoothing_apply, mul_assoc, hinv' γ hγ]] at h
+    (adelicSmoothFunctions.continuous _).borel_measurable <|
+      adelicSmoothFunctions.mem_leftInvariant_iff.1 <|
+        AdelicSchwartzFunction.smoothing_mem_leftInvariant _ _ _ hinv'] at h
   simp only [d.smoothing_comp_symm_apply Φ hρ hmem] at h
   have hψ' : Measurable[borel _, borel ℂ] (ψ ∘ (κ).symm) := by
     rwa [← BorelSpace.measurable_eq, ← BorelSpace.measurable_eq]

@@ -151,17 +151,18 @@ variable (I H Γ N) in
 /-- The functions of uniform moderate growth that are **cuspidal** for the family `N`: those whose
 constant term along every `N i` vanishes. Each `Γ ∩ N i` is discrete and cocompact in `N i`. -/
 def cuspidal : Submodule ℂ (UniformModerateGrowth I H Γ) :=
-  ⨅ i, (constantTerm I H Γ (N i)).ker
-
-@[simp]
-theorem mem_cuspidal_iff {f : UniformModerateGrowth I H Γ} :
-    f ∈ cuspidal I H Γ N ↔ ∀ i, constantTerm I H Γ (N i) f = 0 := by
-  simp [cuspidal]
+  (cuspidalFunctions I Γ N).comap (toLeftInvariant I H Γ)
 
 /-- Cuspidality in terms of the underlying left invariant function. -/
 theorem toLeftInvariant_mem_cuspidalFunctions_iff {f : UniformModerateGrowth I H Γ} :
     toLeftInvariant I H Γ f ∈ cuspidalFunctions I Γ N ↔ f ∈ cuspidal I H Γ N := by
-  simp [mem_cuspidalFunctions_iff, UniformModerateGrowth.ext_iff]
+  rw [cuspidal, Submodule.mem_comap]
+
+/-- Cuspidality in terms of the constant terms in the spaces of uniform moderate growth. -/
+@[simp]
+theorem mem_cuspidal_iff {f : UniformModerateGrowth I H Γ} :
+    f ∈ cuspidal I H Γ N ↔ ∀ i, constantTerm I H Γ (N i) f = 0 := by
+  simp [← toLeftInvariant_mem_cuspidalFunctions_iff, UniformModerateGrowth.ext_iff]
 
 /-- An element of a stage is cuspidal in the stage exactly when it is cuspidal in the whole
 space. -/
@@ -176,7 +177,10 @@ variable (I H Γ N) in
 /-- **The cuspidal functions form a closed subspace** of the functions of uniform moderate
 growth. -/
 theorem isClosed_cuspidal : IsClosed (cuspidal I H Γ N : Set (UniformModerateGrowth I H Γ)) := by
-  simp only [cuspidal, Submodule.coe_iInf]
+  have h : cuspidal I H Γ N = ⨅ i, (constantTerm I H Γ (N i)).ker := by
+    ext f
+    simp
+  rw [h, Submodule.coe_iInf]
   exact isClosed_iInter fun i ↦ ContinuousLinearMap.isClosed_ker _
 
 /-- The inclusion for a larger height preserves and reflects cuspidality. -/
@@ -190,22 +194,25 @@ variable {f : UniformModerateGrowth I H Γ}
 /-- The cuspidal functions are stable under the enveloping algebra. -/
 theorem representation_mem_cuspidal (hf : f ∈ cuspidal I H Γ N)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
-    UniformModerateGrowth.representation I H Γ u f ∈ cuspidal I H Γ N :=
-  mem_cuspidal_iff.2 fun i ↦ by
-    rw [constantTerm_representation, mem_cuspidal_iff.1 hf i, map_zero]
+    UniformModerateGrowth.representation I H Γ u f ∈ cuspidal I H Γ N := by
+  rw [← toLeftInvariant_mem_cuspidalFunctions_iff] at hf ⊢
+  convert representation_mem_cuspidalFunctions hf u
+  simp
 
 /-- The cuspidal functions are stable under right translation by `G × D`. -/
 theorem contRepresentation_mem_cuspidal (hf : f ∈ cuspidal I H Γ N) (y : G × D) :
-    contRepresentation I H Γ y f ∈ cuspidal I H Γ N :=
-  mem_cuspidal_iff.2 fun i ↦ by
-    rw [constantTerm_contRepresentation, mem_cuspidal_iff.1 hf i, map_zero]
+    contRepresentation I H Γ y f ∈ cuspidal I H Γ N := by
+  rw [← toLeftInvariant_mem_cuspidalFunctions_iff] at hf ⊢
+  convert rightTranslate_mem_cuspidalFunctions hf y
+  simp
 
 /-- The cuspidal functions are stable under the finite Hecke operators. -/
 theorem finiteHecke_mem_cuspidal [T2Space D] (hf : f ∈ cuspidal I H Γ N)
     (ν : HaarMeasureWithValues ℂ D) (a : compactlySupported ℂ D ℂ) :
-    finiteHecke ν a f ∈ cuspidal I H Γ N :=
-  mem_cuspidal_iff.2 fun i ↦ by
-    rw [constantTerm_finiteHecke, mem_cuspidal_iff.1 hf i, map_zero]
+    finiteHecke ν a f ∈ cuspidal I H Γ N := by
+  rw [← toLeftInvariant_mem_cuspidalFunctions_iff] at hf ⊢
+  convert integratedAction_mem_cuspidalFunctions hf ν a
+  simp
 
 end Cuspidal
 

@@ -84,8 +84,6 @@ theorem constantTerm_smoothing_apply (Φ : AdelicSchwartzFunction I K.restrictFs
   obtain ⟨C, ρ, hC, _, hρC, hρ⟩ := Γ.exists_isProbabilityMeasure_constantTerm_eq_integral N
   have hφ' : Measurable[borel (G × Gf), borel ℂ] φ.val := by
     rwa [← BorelSpace.measurable_eq, ← BorelSpace.measurable_eq]
-  have hinv' : ∀ γ ∈ Γ ⊓ N, ∀ x, (smoothing hK Φ φ).val (γ * x) = (smoothing hK Φ φ).val x :=
-    fun γ hγ x ↦ by simp only [smoothing_apply, mul_assoc, hinv γ hγ]
   obtain ⟨r, -, A, hA, hN⟩ :=
     hasModerateGrowth_iff.1 (GroupHeight.mem_moderateGrowthSubmodule.1 φ.property).2
   obtain ⟨c, hc, hcmul⟩ :=
@@ -110,7 +108,8 @@ theorem constantTerm_smoothing_apply (Φ : AdelicSchwartzFunction I K.restrictFs
             gcongr
             exact hmul x z.2
         _ = A * (c * (c' * K x ^ r)) * (K z.2 ^ k * ‖Φ z.2‖) := by ring
-  rw [hρ (adelicSmoothFunctions.continuous _).borel_measurable hinv']
+  rw [hρ (adelicSmoothFunctions.continuous _).borel_measurable
+    (mem_leftInvariant_iff.1 (smoothing_mem_leftInvariant hK Φ φ hinv))]
   simp only [smoothing_apply, hρ hφ' hinv, ← integral_const_mul]
   rw [integral_integral_swap hint]
   simp only [mul_assoc]

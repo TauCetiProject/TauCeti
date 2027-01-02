@@ -334,12 +334,11 @@ theorem exists_isHaarMeasure_eq_prod {G H : Type*} [TopologicalSpace G] [Group G
     simpa [Prod.mul_def] using map_mul_left_eq_self ρ (a, 1)
   obtain ⟨ν, _, hν⟩ := exists_eq_prod_of_map_mul_fst_eq η ρ hρ
   refine ⟨ν, { map_mul_left_eq_self := fun b ↦ ?_, open_pos := fun U hU hne h0 ↦ ?_ }, hν⟩
-  · refine (existsUnique_eq_prod_of_map_mul_fst_eq η ρ hρ).unique ⟨inferInstance, ?_⟩
-      ⟨inferInstance, hν⟩
-    have h := map_prod_map η ν measurable_id (measurable_const_mul b)
-    rw [map_id, ← hν] at h
-    rw [h]
-    simpa [Prod.mul_def, Prod.map_def] using (map_mul_left_eq_self ρ (1, b)).symm
+  · obtain ⟨C, hC, hC0⟩ := η.exists_isCompact_measure_ne_zero (NeZero.ne η)
+    refine map_eq_self_of_prod_map_right (measurable_const_mul b).aemeasurable
+      ⟨C, hC0, hC.measure_ne_top⟩ ?_
+    rw [← hν]
+    simpa [Prod.mul_def, Prod.map_def] using map_mul_left_eq_self ρ (1, b)
   · refine (isOpen_univ.prod hU).measure_ne_zero ρ (Set.univ_nonempty.prod hne) ?_
     rw [hν, prod_prod, h0, mul_zero]
 
