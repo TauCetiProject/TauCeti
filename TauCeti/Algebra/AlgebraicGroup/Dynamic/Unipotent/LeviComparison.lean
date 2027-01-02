@@ -12,10 +12,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.RepresentationTheory.InvariantForm
 public import Mathlib.Algebra.Lie.Killing
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Points
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.InvariantForm
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.FormStabilizer
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.RingTheory.LocalRing.Card
@@ -30,7 +31,7 @@ with parabolic subgroup `P(λ) = Z(λ) ⋉ U(λ)`. This file studies two functio
 `m` of the Levi subgroup `Z(λ)`:
 
 `δ(m) = det(Ad(m) | Lie U(λ))`, which is `BialgHom.unipotentAdjointDet`, and
-`Δ(m) = det(1 - Ad(m⁻¹) | Lie U(λ))`, which is `BialgHom.unipotentAdjointDisc`.
+`Δ(m) = det(1 - Ad(m⁻¹) | Lie U(λ))`, which is `BialgHom.unipotentAdjointDetOneSubInv`.
 
 Over a nonarchimedean local field, and if `U(λ)` is smooth, as it is for smooth `G`, `|δ|` is the
 modulus character of `P(λ)`, and `|Δ(m)|` is the Jacobian of the map `n ↦ m⁻¹ n⁻¹ m n` on `U(λ)`,
@@ -64,16 +65,19 @@ as `k` is infinite.
 
 ## Main definitions
 
-* `BialgHom.unipotentAdjointDisc`: the function `p ↦ det(1 - Ad(p⁻¹) | Lie U(λ))` on `P(λ)(k)`.
+* `BialgHom.unipotentAdjointDetOneSubInv`: the function `p ↦ det(1 - Ad(p⁻¹) | Lie U(λ))` on
+  `P(λ)(k)`.
 
 ## Main results
 
-* `BialgHom.unipotentAdjointDisc_sq_mul_unipotentAdjointDet`: the displayed identity, over a field
-  with infinitely many units.
-* `BialgHom.finite_setOf_unipotentAdjointDisc_mul_pointsHom_eq_zero`: `Δ(m λ(s))` vanishes for
-  finitely many `s` only.
+* `BialgHom.unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet`: the displayed identity, over a
+  field with infinitely many units.
+* `BialgHom.unipotentAdjointDetOneSubInv_eq_zero_iff_of_conjugate`: `Δ'(g m g⁻¹)` vanishes exactly
+  when `Δ(m)` does.
+* `BialgHom.finite_setOf_unipotentAdjointDetOneSubInv_mul_pointsHom_eq_zero`: `Δ(m λ(s))` vanishes
+  for finitely many `s` only.
 * `BialgHom.isSquare_unipotentAdjointDet_div`: `δ'(g m g⁻¹) / δ(m)` is a square.
-* `TauCeti.reductiveCommHopfAlgProperty.unipotentAdjointDisc_sq_mul_unipotentAdjointDet` and
+* `TauCeti.reductiveCommHopfAlgProperty.unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet` and
   `TauCeti.reductiveCommHopfAlgProperty.isSquare_unipotentAdjointDet_div`: the case of a reductive
   group in characteristic zero.
 
@@ -100,21 +104,70 @@ variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   (l : H →ₐc[R] LaurentPolynomial R)
 
 /-- The determinant `det(1 - Ad(p⁻¹) | Lie U(λ))`, for a rational point `p` of the dynamic parabolic
-`P(λ)`. Over a field it vanishes exactly when `Ad(p)` fixes a nonzero vector of `Lie U(λ)`; see
-`BialgHom.unipotentAdjointDisc_eq_zero_iff`. As for `LinearMap.det`, the value is `1` if `Lie U(λ)`
-has no finite basis. -/
-noncomputable def unipotentAdjointDisc (p : parabolic R l) : R :=
+`P(λ)`. Over a field, and if the cotangent space of `G` at the identity is finite-dimensional, it
+vanishes exactly when `Ad(p)` fixes a nonzero vector of `Lie U(λ)`; see
+`BialgHom.unipotentAdjointDetOneSubInv_eq_zero_iff`. As for `LinearMap.det`, the value is `1` if
+`Lie U(λ)` has no finite basis. -/
+noncomputable def unipotentAdjointDetOneSubInv (p : parabolic R l) : R :=
   LinearMap.det (1 - l.unipotentDefiningHopfIdeal.stabilizerAdjointRepresentation (B := R)
     (Subgroup.inclusion l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal p⁻¹))
 
-/-- `unipotentAdjointDisc` in terms of the adjoint representation
+/-- `unipotentAdjointDetOneSubInv` in terms of the adjoint representation
 `TauCeti.HopfIdeal.stabilizerAdjointRepresentation` of the closed subgroup `U(λ)`. -/
-theorem unipotentAdjointDisc_def (p : parabolic R l) :
-    l.unipotentAdjointDisc p =
+theorem unipotentAdjointDetOneSubInv_def (p : parabolic R l) :
+    l.unipotentAdjointDetOneSubInv p =
       LinearMap.det (1 - l.unipotentDefiningHopfIdeal.stabilizerAdjointRepresentation (B := R)
         ⟨(p : WithConv (H →ₐ[R] R))⁻¹,
           l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal (inv_mem p.property)⟩) :=
   (rfl)
+
+/-- `det(1 - Ad(p⁻¹) | Lie U(λ))` is invariant under conjugation in `P(λ)`. -/
+@[simp]
+theorem unipotentAdjointDetOneSubInv_conj (q p : parabolic R l) :
+    l.unipotentAdjointDetOneSubInv (q * p * q⁻¹) = l.unipotentAdjointDetOneSubInv p := by
+  let ρ := (l.unipotentDefiningHopfIdeal.stabilizerAdjointRepresentation (B := R)).comp
+    (Subgroup.inclusion l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal)
+  have h : 1 - ρ (q * p * q⁻¹)⁻¹ = ρ q * (1 - ρ p⁻¹) * ρ q⁻¹ := by
+    rw [mul_sub, sub_mul, mul_one, ← map_mul, ← map_mul, ← map_mul, mul_inv_cancel, map_one]
+    simp only [mul_inv_rev, inv_inv, mul_assoc]
+  -- the left side is the definition, with `ρ` unfolded
+  calc LinearMap.det (1 - ρ (q * p * q⁻¹)⁻¹) = LinearMap.det (1 - ρ p⁻¹) := by
+        rw [h, map_mul, map_mul, mul_right_comm, ← map_mul LinearMap.det, ← map_mul ρ,
+          mul_inv_cancel, map_one, map_one, one_mul]
+
+/-- `unipotentAdjointDet` as a determinant, for the form of the point used in
+`unipotentAdjointDetOneSubInv`. -/
+private theorem coe_unipotentAdjointDet_eq_det
+    [Module.Free R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))]
+    [Module.Finite R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))] (p : parabolic R l) :
+    (l.unipotentAdjointDet p : R) =
+      LinearMap.det (l.unipotentDefiningHopfIdeal.stabilizerAdjointRepresentation (B := R)
+        (Subgroup.inclusion l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal p)) := by
+  have hp : Subgroup.inclusion l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal p =
+      ⟨p, l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal p.property⟩ :=
+    Subtype.ext (Subgroup.coe_inclusion _ p)
+  rw [unipotentAdjointDet_apply, HopfIdeal.val_stabilizerAdjointDet_apply,
+    LinearMap.projectiveDet_eq_det, hp]
+
+/-- The determinants for `p⁻¹` and `p`:
+`det(1 - Ad(p)) = (-1) ^ dim Lie U(λ) * det(Ad(p)) * det(1 - Ad(p⁻¹))` on `Lie U(λ)`. -/
+theorem unipotentAdjointDetOneSubInv_inv
+    [Module.Free R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))]
+    [Module.Finite R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))] (p : parabolic R l) :
+    l.unipotentAdjointDetOneSubInv p⁻¹ =
+      (-1) ^ Module.finrank R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R)) *
+        l.unipotentAdjointDet p * l.unipotentAdjointDetOneSubInv p := by
+  let ρ := (l.unipotentDefiningHopfIdeal.stabilizerAdjointRepresentation (B := R)).comp
+    (Subgroup.inclusion l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal)
+  have h : 1 - ρ p⁻¹⁻¹ = (-1 : R) • (ρ p * (1 - ρ p⁻¹)) := by
+    rw [mul_sub, ← map_mul, mul_inv_cancel, map_one, inv_inv, mul_one]
+    module
+  rw [coe_unipotentAdjointDet_eq_det, mul_assoc]
+  -- both sides are the definitions, with `ρ` unfolded
+  calc LinearMap.det (1 - ρ p⁻¹⁻¹)
+      _ = (-1) ^ Module.finrank R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R)) *
+          (LinearMap.det (ρ p) * LinearMap.det (1 - ρ p⁻¹)) := by
+        rw [h, LinearMap.det_smul, map_mul]
 
 end Def
 
@@ -124,8 +177,8 @@ variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
 
 /-- The determinant `det(1 - Ad(p⁻¹) | Lie U(λ))` vanishes exactly when `Ad(p)` fixes a nonzero
 vector of `Lie U(λ)`. -/
-theorem unipotentAdjointDisc_eq_zero_iff {p : parabolic k l} :
-    l.unipotentAdjointDisc p = 0 ↔
+theorem unipotentAdjointDetOneSubInv_eq_zero_iff {p : parabolic k l} :
+    l.unipotentAdjointDetOneSubInv p = 0 ↔
       ∃ d ∈ l.unipotentDefiningHopfIdeal.lieSubalgebra (B := k), d ≠ 0 ∧
         Derivation.adjointRepresentation k H k (p : WithConv (H →ₐ[k] k)) d = d := by
   have h (d : l.unipotentDefiningHopfIdeal.lieSubalgebra (B := k)) :
@@ -134,9 +187,9 @@ theorem unipotentAdjointDisc_eq_zero_iff {p : parabolic k l} :
       Derivation.adjointRepresentation k H k (p : WithConv (H →ₐ[k] k)) d = d := by
     rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero, eq_comm, map_inv,
       Representation.inv_apply_eq_iff, eq_comm, Subtype.ext_iff,
-      HopfIdeal.coe_stabilizerAdjointRepresentation_apply, Algebra.ofId_self, AlgHom.mapValue_id]
-    rfl
-  rw [unipotentAdjointDisc, LinearMap.det_eq_zero_iff_ker_ne_bot, Submodule.ne_bot_iff]
+      HopfIdeal.coe_stabilizerAdjointRepresentation_apply, Algebra.ofId_self, AlgHom.mapValue_id,
+      MonoidHom.id_apply, Subgroup.coe_inclusion]
+  rw [unipotentAdjointDetOneSubInv, LinearMap.det_eq_zero_iff_ker_ne_bot, Submodule.ne_bot_iff]
   simp only [h, Subtype.exists, ne_eq, ← ZeroMemClass.coe_eq_zero, exists_and_left, exists_prop]
   exact exists_congr fun d ↦ by tauto
 
@@ -178,10 +231,11 @@ private theorem exists_conj_restrict_eq (l : H →ₐc[k] LaurentPolynomial k) :
   obtain ⟨x, rfl⟩ := e.surjective x
   rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
   have he (y) : (e y : Derivation k H (Bialgebra.CounitAlgebra k H k)) =
-    Derivation.cotangentLinearEquiv (B := k) y.val := rfl
+    Derivation.cotangentLinearEquiv (B := k) y.val :=
+    LinearEquiv.ofSubmodules_apply _ _ y
   rw [he, LinearMap.restrict_apply, Derivation.cotangentLinearEquiv_basePointsRepresentation,
-    HopfIdeal.coe_stabilizerAdjointRepresentation_apply, he, Algebra.ofId_self, AlgHom.mapValue_id]
-  rfl
+    HopfIdeal.coe_stabilizerAdjointRepresentation_apply, he, Algebra.ofId_self, AlgHom.mapValue_id,
+    MonoidHom.id_apply, Subgroup.coe_inclusion]
 
 /-- `unipotentAdjointDet` in the cotangent-dual model of the Lie algebra. -/
 private theorem det_restrict_basePointsRepresentation (p : parabolic k l) :
@@ -190,20 +244,18 @@ private theorem det_restrict_basePointsRepresentation (p : parabolic k l) :
           (basePointsRepresentation_mem_weightFiltration p.property)) =
       (l.unipotentAdjointDet p : k) := by
   obtain ⟨e, he⟩ := exists_conj_restrict_eq l
-  rw [unipotentAdjointDet_apply, HopfIdeal.val_stabilizerAdjointDet_apply,
-    LinearMap.projectiveDet_eq_det]
-  rw [← LinearMap.det_conj' _ e, he]
-  rfl
+  rw [← LinearMap.det_conj' _ e, he, coe_unipotentAdjointDet_eq_det]
 
-/-- `unipotentAdjointDisc` in the cotangent-dual model of the Lie algebra. -/
+/-- `unipotentAdjointDetOneSubInv` in the cotangent-dual model of the Lie algebra. -/
 private theorem det_one_sub_restrict_basePointsRepresentation (p : parabolic k l) :
     LinearMap.det (1 - (Comodule.basePointsRepresentation (Dual k (Bialgebra.CotangentSpace k H))
         ((p⁻¹ : parabolic k l) : WithConv (H →ₐ[k] k))).restrict
           (basePointsRepresentation_mem_weightFiltration (p⁻¹).property)) =
-      l.unipotentAdjointDisc p := by
+      l.unipotentAdjointDetOneSubInv p := by
   obtain ⟨e, he⟩ := exists_conj_restrict_eq l
   rw [← LinearMap.det_conj' _ e]
-  exact congrArg LinearMap.det ((map_sub e.conj _ _).trans (congrArg₂ _ e.conj_id (he p⁻¹)))
+  refine congrArg LinearMap.det ((map_sub e.conj _ _).trans ?_)
+  rw [he, Module.End.one_eq_id, e.conj_id, Module.End.one_eq_id]
 
 /-- The Lie algebra of `Z(λ)` is the weight-zero space of `λ` on the Lie algebra of `G`. -/
 private theorem mem_cocharacterWeightSpace_zero_iff (l : H →ₐc[k] LaurentPolynomial k)
@@ -234,13 +286,22 @@ private theorem map_cocharacterWeightSpace_zero {g : WithConv (H →ₐ[k] k)}
     ⟨_, hAd (g := g⁻¹) ?_ x hx, Representation.self_inv_apply _ g x⟩
   rw [← hg, HopfIdeal.conjugate_inv_conjugate]
 
+omit [Module.Finite k (Bialgebra.CotangentSpace k H)] in
+/-- If `Z(λ')` is the `g`-conjugate of `Z(λ)`, conjugation by `g` carries the rational points of
+`Z(λ)` to points of `Z(λ')`. -/
+private theorem conj_mem_levi {g x : WithConv (H →ₐ[k] k)}
+    (hg : (leviDefiningHopfIdeal l).conjugate g = leviDefiningHopfIdeal l') (hx : x ∈ levi k l) :
+    g * x * g⁻¹ ∈ levi k l' := by
+  simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] using
+    (conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq hg).mpr hx
+
 /-- **Comparison of parabolic subgroups with conjugate Levi subgroups.** Suppose that `k` has
 infinitely many units, and let the Lie algebra of `G` carry a bilinear form that is invariant under
 the rational points of `G` and whose left radical lies in `Lie Z(λ)`. Let `g` conjugate the Levi
-subgroup `Z(λ)` to `Z(λ')`, and let `m ∈ Z(λ)(k)` and `m' = g m g⁻¹`. Write `Δ(m) = det(1 - Ad(m⁻¹)
-| Lie U(λ))` and `δ(m) = det(Ad(m) | Lie U(λ))`, and `Δ'`, `δ'` for the same functions of `λ'`. Then
-`Δ'(m')² δ'(m') = Δ(m)² δ(m)`. -/
-theorem unipotentAdjointDisc_sq_mul_unipotentAdjointDet [Infinite kˣ]
+subgroup `Z(λ)` to `Z(λ')`, and let `m ∈ Z(λ)(k)` and `m' = g m g⁻¹`. Write
+`Δ(m) = det(1 - Ad(m⁻¹) | Lie U(λ))` and `δ(m) = det(Ad(m) | Lie U(λ))`, and `Δ'`, `δ'` for the same
+functions of `λ'`. Then `Δ'(m')² δ'(m') = Δ(m)² δ(m)`. -/
+theorem unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet [Infinite kˣ]
     {B : LinearMap.BilinForm k (Derivation k H (Bialgebra.CounitAlgebra k H k))}
     (hB : Representation.IsInvariantForm (Derivation.adjointRepresentation k H k) B)
     (hker : LinearMap.ker B ≤ ((leviDefiningHopfIdeal l).lieSubalgebra (B := k)).toSubmodule)
@@ -248,8 +309,8 @@ theorem unipotentAdjointDisc_sq_mul_unipotentAdjointDet [Infinite kˣ]
     (hg : (leviDefiningHopfIdeal l).conjugate g = leviDefiningHopfIdeal l')
     {m : parabolic k l} {m' : parabolic k l'} (hm : (m : WithConv (H →ₐ[k] k)) ∈ levi k l)
     (hgm : (m' : WithConv (H →ₐ[k] k)) = g * m * g⁻¹) :
-    l'.unipotentAdjointDisc m' ^ 2 * (l'.unipotentAdjointDet m' : k) =
-      l.unipotentAdjointDisc m ^ 2 * (l.unipotentAdjointDet m : k) := by
+    l'.unipotentAdjointDetOneSubInv m' ^ 2 * (l'.unipotentAdjointDet m' : k) =
+      l.unipotentAdjointDetOneSubInv m ^ 2 * (l.unipotentAdjointDet m : k) := by
   let e := Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)
   have hB' : Representation.IsInvariantForm (Comodule.basePointsRepresentation (H := H)
       (Dual k (Bialgebra.CotangentSpace k H))) (B.compl₁₂ e.toLinearMap e.toLinearMap) :=
@@ -257,7 +318,7 @@ theorem unipotentAdjointDisc_sq_mul_unipotentAdjointDet [Infinite kˣ]
       simpa [e, Derivation.cotangentLinearEquiv_basePointsRepresentation] using
         hB.apply g (e x) (e y)
   have hm' : (m' : WithConv (H →ₐ[k] k)) ∈ levi k l' :=
-    hgm ▸ (conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq hg).mpr hm
+    hgm ▸ conj_mem_levi hg hm
   have h := det_restrict_mul_det_one_sub_restrict_sq (m := ((m⁻¹ : parabolic k l) : _))
     (m' := ((m'⁻¹ : parabolic k l') : _)) hB'
     (fun x hx ↦ (mem_cocharacterWeightSpace_zero_iff l x).mpr <| hker <|
@@ -276,14 +337,29 @@ theorem unipotentAdjointDisc_sq_mul_unipotentAdjointDet [Infinite kˣ]
   field_simp at h
   linear_combination h
 
+/-- Under the hypotheses of `BialgHom.unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet`, the
+determinant `det(1 - Ad(g m⁻¹ g⁻¹) | Lie U(λ'))` vanishes exactly when `det(1 - Ad(m⁻¹) | Lie U(λ))`
+does. -/
+theorem unipotentAdjointDetOneSubInv_eq_zero_iff_of_conjugate [Infinite kˣ]
+    {B : LinearMap.BilinForm k (Derivation k H (Bialgebra.CounitAlgebra k H k))}
+    (hB : Representation.IsInvariantForm (Derivation.adjointRepresentation k H k) B)
+    (hker : LinearMap.ker B ≤ ((leviDefiningHopfIdeal l).lieSubalgebra (B := k)).toSubmodule)
+    {g : WithConv (H →ₐ[k] k)}
+    (hg : (leviDefiningHopfIdeal l).conjugate g = leviDefiningHopfIdeal l')
+    {m : parabolic k l} {m' : parabolic k l'} (hm : (m : WithConv (H →ₐ[k] k)) ∈ levi k l)
+    (hgm : (m' : WithConv (H →ₐ[k] k)) = g * m * g⁻¹) :
+    l'.unipotentAdjointDetOneSubInv m' = 0 ↔ l.unipotentAdjointDetOneSubInv m = 0 := by
+  have h := unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet hB hker hg hm hgm
+  simpa using congr($h = 0)
+
 /-- For a rational point `p` of `P(λ)`, the function `s ↦ det(1 - Ad((p λ(s))⁻¹) | Lie U(λ))` has
 finitely many zeros. -/
-theorem finite_setOf_unipotentAdjointDisc_mul_pointsHom_eq_zero (p : parabolic k l) :
-    {s : kˣ | l.unipotentAdjointDisc
+theorem finite_setOf_unipotentAdjointDetOneSubInv_mul_pointsHom_eq_zero (p : parabolic k l) :
+    {s : kˣ | l.unipotentAdjointDetOneSubInv
       (p * ⟨pointsHom k l s, levi_le_parabolic (pointsHom_mem_levi s)⟩) = 0}.Finite := by
   refine (finite_setOf_exists_basePointsRepresentation_mul_pointsHom_eq_self
     (V := Dual k (Bialgebra.CotangentSpace k H)) l p).subset fun s hs ↦ ?_
-  obtain ⟨d, hd, hd₀, hfix⟩ := unipotentAdjointDisc_eq_zero_iff.mp hs
+  obtain ⟨d, hd, hd₀, hfix⟩ := unipotentAdjointDetOneSubInv_eq_zero_iff.mp hs
   rw [← LieSubalgebra.mem_toSubmodule, ← map_weightFiltration_one] at hd
   obtain ⟨x, hx, rfl⟩ := hd
   refine ⟨x, hx, fun h ↦ hd₀ (by simp [h]),
@@ -303,24 +379,25 @@ theorem isSquare_unipotentAdjointDet_div [Infinite kˣ]
     {m : parabolic k l} {m' : parabolic k l'} (hm : (m : WithConv (H →ₐ[k] k)) ∈ levi k l)
     (hgm : (m' : WithConv (H →ₐ[k] k)) = g * m * g⁻¹) :
     IsSquare (l'.unipotentAdjointDet m' / l.unipotentAdjointDet m) := by
-  -- at points where the discriminant does not vanish, the ratio is a square by the comparison
+  -- at points where `Δ` does not vanish, the ratio is a square by the comparison
   have key {m : parabolic k l} {m' : parabolic k l'} (hm : (m : WithConv (H →ₐ[k] k)) ∈ levi k l)
-      (hgm : (m' : WithConv (H →ₐ[k] k)) = g * m * g⁻¹) (h₀ : l.unipotentAdjointDisc m ≠ 0) :
+      (hgm : (m' : WithConv (H →ₐ[k] k)) = g * m * g⁻¹)
+      (h₀ : l.unipotentAdjointDetOneSubInv m ≠ 0) :
       IsSquare (l'.unipotentAdjointDet m' / l.unipotentAdjointDet m) := by
-    have h := unipotentAdjointDisc_sq_mul_unipotentAdjointDet hB hker hg hm hgm
-    have h₁ : l'.unipotentAdjointDisc m' ≠ 0 := fun h₁ ↦ by simp [h₁, h₀] at h
+    have h := unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet hB hker hg hm hgm
+    have h₁ := mt (unipotentAdjointDetOneSubInv_eq_zero_iff_of_conjugate hB hker hg hm hgm).mp h₀
     refine ⟨Units.mk0 _ h₀ / Units.mk0 _ h₁, Units.ext ?_⟩
     simp only [Units.val_div_eq_div_val, Units.val_mul, Units.val_mk0]
     field_simp
     linear_combination h
   -- choose `s` such that it does not vanish at `m λ(s)` and at `λ(s)`
-  obtain ⟨s, hs⟩ := ((finite_setOf_unipotentAdjointDisc_mul_pointsHom_eq_zero m).union
-    (finite_setOf_unipotentAdjointDisc_mul_pointsHom_eq_zero (1 : parabolic k l))).exists_notMem
+  obtain ⟨s, hs⟩ := ((finite_setOf_unipotentAdjointDetOneSubInv_mul_pointsHom_eq_zero m).union
+    (finite_setOf_unipotentAdjointDetOneSubInv_mul_pointsHom_eq_zero
+      (1 : parabolic k l))).exists_notMem
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, one_mul] at hs
   let z : parabolic k l := ⟨pointsHom k l s, levi_le_parabolic (pointsHom_mem_levi s)⟩
   have hz : (z : WithConv (H →ₐ[k] k)) ∈ levi k l := pointsHom_mem_levi s
-  let z' : parabolic k l' := ⟨g * z * g⁻¹, levi_le_parabolic <|
-    (conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq hg).mpr hz⟩
+  let z' : parabolic k l' := ⟨g * z * g⁻¹, levi_le_parabolic (conj_mem_levi hg hz)⟩
   have h := (key (mul_mem hm hz) (m' := m' * z') (by simp [z', z, hgm, mul_assoc]) hs.left).div
     (key hz (m' := z') rfl hs.right)
   rwa [map_mul, map_mul, mul_div_mul_comm, mul_div_cancel_right] at h
@@ -328,21 +405,6 @@ theorem isSquare_unipotentAdjointDet_div [Infinite kˣ]
 end Transfer
 
 end BialgHom
-
-section Killing
-
-variable (k H : Type*) [CommRing k] [CommRing H] [HopfAlgebra k H]
-
-/-- The Killing form of the Lie algebra of an affine group is invariant under the adjoint action of
-the rational points. -/
-theorem Derivation.isInvariantForm_killingForm :
-    Representation.IsInvariantForm (Derivation.adjointRepresentation k H k)
-      (killingForm k (Derivation k H (Bialgebra.CounitAlgebra k H k))) :=
-  Representation.isInvariantForm_iff.mpr fun g x y ↦ by
-    rw [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra,
-      ← Derivation.adDerivationLieEquiv_pointInCounitAlgebra, LieAlgebra.killingForm_of_equiv_apply]
-
-end Killing
 
 namespace TauCeti.reductiveCommHopfAlgProperty
 
@@ -357,9 +419,8 @@ theorem ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal
   have := hH.hasCentralRadical_lieAlgebra
   intro x hx
   have hx' : x ∈ LieAlgebra.center k (Derivation k H.obj (Bialgebra.CounitAlgebra k H.obj k)) := by
-    rw [← killingCompl_top_eq_center, LieIdeal.mem_killingCompl]
-    intro y _
-    rw [LieModule.traceForm_comm, LinearMap.mem_ker.mp hx, LinearMap.zero_apply]
+    rw [← killingCompl_top_eq_center]
+    exact (LieIdeal.coe_killingCompl_top k _).ge hx
   rw [l.lieSubalgebra_leviDefiningHopfIdeal_eq_eigenspace, Module.End.mem_eigenspace_iff, zero_smul]
   exact (LieModule.mem_maxTrivSubmodule _ _ _ x).mp hx' _
 
@@ -371,11 +432,21 @@ variable (hH : reductiveCommHopfAlgProperty k H) {l l' : H.obj →ₐc[k] Lauren
 include hH hg hm hgm
 
 /-- **Comparison of parabolic subgroups with conjugate Levi subgroups**, for a reductive group over
-a field of characteristic zero. See `BialgHom.unipotentAdjointDisc_sq_mul_unipotentAdjointDet`. -/
-theorem unipotentAdjointDisc_sq_mul_unipotentAdjointDet :
-    l'.unipotentAdjointDisc m' ^ 2 * (l'.unipotentAdjointDet m' : k) =
-      l.unipotentAdjointDisc m ^ 2 * (l.unipotentAdjointDet m : k) :=
-  BialgHom.unipotentAdjointDisc_sq_mul_unipotentAdjointDet
+a field of characteristic zero. See
+`BialgHom.unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet`. -/
+theorem unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet :
+    l'.unipotentAdjointDetOneSubInv m' ^ 2 * (l'.unipotentAdjointDet m' : k) =
+      l.unipotentAdjointDetOneSubInv m ^ 2 * (l.unipotentAdjointDet m : k) :=
+  BialgHom.unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet
+    (Derivation.isInvariantForm_killingForm k H.obj)
+    (hH.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal l) hg hm hgm
+
+/-- The determinants `det(1 - Ad(g m⁻¹ g⁻¹) | Lie U(λ'))` and `det(1 - Ad(m⁻¹) | Lie U(λ))` vanish
+together, for a reductive group over a field of characteristic zero. See
+`BialgHom.unipotentAdjointDetOneSubInv_eq_zero_iff_of_conjugate`. -/
+theorem unipotentAdjointDetOneSubInv_eq_zero_iff_of_conjugate :
+    l'.unipotentAdjointDetOneSubInv m' = 0 ↔ l.unipotentAdjointDetOneSubInv m = 0 :=
+  BialgHom.unipotentAdjointDetOneSubInv_eq_zero_iff_of_conjugate
     (Derivation.isInvariantForm_killingForm k H.obj)
     (hH.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal l) hg hm hgm
 

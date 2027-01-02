@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.LeviComparison
 public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
-import TauCeti.RingTheory.LocalRing.Card
+public import TauCeti.RingTheory.LocalRing.Card
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.FormStabilizer
 
 /-!
 # Evenness of the difference of two modulus exponents
@@ -46,14 +47,15 @@ If `U(λ)` and `U(λ')` are smooth:
 
 * `BialgHom.parabolicModulusChar_eq_mul_zpow`: the comparison of the two modulus characters for a
   unit `r` by an integral power of `r ^ 2`.
-* `BialgHom.parabolicModulusChar_mul_zpow_unipotentAdjointDisc`: invariance of `|Δ| δ^{1/2}`.
+* `BialgHom.parabolicModulusChar_mul_zpow_unipotentAdjointDetOneSubInv`: invariance of
+  `|Δ| δ^{1/2}`.
 
 For a reductive group in characteristic zero, which is smooth:
 
 * `TauCeti.reductiveCommHopfAlgProperty.even_normalizedValuation_unipotentAdjointDet_sub`,
   `TauCeti.reductiveCommHopfAlgProperty.parabolicModulusChar_eq_mul_zpow` and
-  `TauCeti.reductiveCommHopfAlgProperty.parabolicModulusChar_mul_zpow_unipotentAdjointDisc`: the
-  same three statements.
+  `TauCeti.reductiveCommHopfAlgProperty.parabolicModulusChar_mul_zpow_unipotentAdjointDetOneSubInv`:
+  the same three statements.
 
 ## References
 
@@ -99,10 +101,10 @@ variable [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
 
 /-- **Comparison of the modulus characters by an integral power.** Let `U(λ)` and `U(λ')` be smooth,
 as they are for smooth `G`, and let the Lie algebra of `G` carry an invariant bilinear form whose
-left radical lies in `Lie Z(λ)`. For a unit `r` of a monoid, the modulus characters of `P(λ')` at `g
-m g⁻¹` and of `P(λ)` at `m` for `r` differ by a power of `r ^ 2`. For `r` a square root of `q`, this
-expresses the ratio of `δ_{P(λ')}^{1/2}(g m g⁻¹)` and `δ_{P(λ)}^{1/2}(m)` as an integral power of
-`q`. -/
+left radical lies in `Lie Z(λ)`. For a unit `r` of a monoid, the modulus characters of `P(λ')` at
+`g m g⁻¹` and of `P(λ)` at `m` for `r` differ by a power of `r ^ 2`. For `r` a square root of `q`,
+this expresses the ratio of `δ_{P(λ')}^{1/2}(g m g⁻¹)` and `δ_{P(λ)}^{1/2}(m)` as an integral power
+of `q`. -/
 theorem parabolicModulusChar_eq_mul_zpow :
     l'.parabolicModulusChar r m' = l.parabolicModulusChar r m *
       (r ^ 2) ^ (((normalizedValuation K (l.unipotentAdjointDet m)).toAdd -
@@ -115,20 +117,23 @@ theorem parabolicModulusChar_eq_mul_zpow :
   lia
 
 /-- **Invariance of `|Δ| δ^{1/2}`.** Let `U(λ)` and `U(λ')` be smooth, and let the Lie algebra of
-`G` carry an invariant bilinear form whose left radical lies in `Lie Z(λ)`. Let `Δ(m) = det(1 -
-Ad(m⁻¹) | Lie U(λ))` be nonzero, and let `Δ'` be the same function of `λ'`. For a unit `r` of a
-monoid, the product of the modulus character for `r` and `(r ^ 2) ^ (-v(Δ))` has the same value at
-`m` for `λ` and at `g m g⁻¹` for `λ'`. For `r` a square root of `q`, this is the product `δ^{1/2}
-|Δ|`. -/
-theorem parabolicModulusChar_mul_zpow_unipotentAdjointDisc
-    (h : l.unipotentAdjointDisc m ≠ 0) (h' : l'.unipotentAdjointDisc m' ≠ 0) :
+`G` carry an invariant bilinear form whose left radical lies in `Lie Z(λ)`. Let
+`Δ(m) = det(1 - Ad(m⁻¹) | Lie U(λ))` be nonzero, and let `Δ'` be the same function of `λ'`. For a
+unit `r` of a monoid, the product of the modulus character for `r` and `(r ^ 2) ^ (-v(Δ))` has the
+same value at `m` for `λ` and at `g m g⁻¹` for `λ'`. For `r` a square root of `q`, this is the
+product `δ^{1/2} |Δ|`. -/
+theorem parabolicModulusChar_mul_zpow_unipotentAdjointDetOneSubInv
+    (h : l.unipotentAdjointDetOneSubInv m ≠ 0) :
     l'.parabolicModulusChar r m' *
-        (r ^ 2) ^ (-(normalizedValuation K (Units.mk0 _ h')).toAdd) =
+        (r ^ 2) ^ (-(normalizedValuation K (Units.mk0 _ <| mt
+          (unipotentAdjointDetOneSubInv_eq_zero_iff_of_conjugate hB hker hg hm hgm).mp h)).toAdd) =
       l.parabolicModulusChar r m *
         (r ^ 2) ^ (-(normalizedValuation K (Units.mk0 _ h)).toAdd) := by
+  have h' := mt (unipotentAdjointDetOneSubInv_eq_zero_iff_of_conjugate hB hker hg hm hgm).mp h
   have hu : Units.mk0 _ h' ^ 2 * l'.unipotentAdjointDet m' =
       Units.mk0 _ h ^ 2 * l.unipotentAdjointDet m :=
-    Units.ext (by simpa using unipotentAdjointDisc_sq_mul_unipotentAdjointDet hB hker hg hm hgm)
+    Units.ext <| by
+      simpa using unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet hB hker hg hm hgm
   have hv := congr((normalizedValuation K $hu).toAdd)
   simp only [map_mul, map_pow, toAdd_mul, toAdd_pow] at hv
   rw [parabolicModulusChar_apply, parabolicModulusChar_apply, ← zpow_natCast, ← zpow_mul,
@@ -156,7 +161,6 @@ zero. See `BialgHom.even_normalizedValuation_unipotentAdjointDet_sub`. -/
 theorem even_normalizedValuation_unipotentAdjointDet_sub :
     Even ((normalizedValuation K (l'.unipotentAdjointDet m')).toAdd -
       (normalizedValuation K (l.unipotentAdjointDet m)).toAdd) :=
-  have := hH.smooth
   BialgHom.even_normalizedValuation_unipotentAdjointDet_sub
     (Derivation.isInvariantForm_killingForm K H.obj)
     (hH.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal l) hg hm hgm
@@ -172,21 +176,20 @@ theorem parabolicModulusChar_eq_mul_zpow :
     l'.parabolicModulusChar r m' = l.parabolicModulusChar r m *
       (r ^ 2) ^ (((normalizedValuation K (l.unipotentAdjointDet m)).toAdd -
         (normalizedValuation K (l'.unipotentAdjointDet m')).toAdd) / 2) :=
-  have := hH.smooth
   BialgHom.parabolicModulusChar_eq_mul_zpow (Derivation.isInvariantForm_killingForm K H.obj)
     (hH.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal l) hg hm hgm r
 
 /-- **Invariance of `|Δ| δ^{1/2}`**, for a reductive group in characteristic zero. See
-`BialgHom.parabolicModulusChar_mul_zpow_unipotentAdjointDisc`. -/
-theorem parabolicModulusChar_mul_zpow_unipotentAdjointDisc
-    (h : l.unipotentAdjointDisc m ≠ 0) (h' : l'.unipotentAdjointDisc m' ≠ 0) :
+`BialgHom.parabolicModulusChar_mul_zpow_unipotentAdjointDetOneSubInv`. -/
+theorem parabolicModulusChar_mul_zpow_unipotentAdjointDetOneSubInv
+    (h : l.unipotentAdjointDetOneSubInv m ≠ 0) :
     l'.parabolicModulusChar r m' *
-        (r ^ 2) ^ (-(normalizedValuation K (Units.mk0 _ h')).toAdd) =
+        (r ^ 2) ^ (-(normalizedValuation K (Units.mk0 _ <| mt
+          (hH.unipotentAdjointDetOneSubInv_eq_zero_iff_of_conjugate hg hm hgm).mp h)).toAdd) =
       l.parabolicModulusChar r m *
         (r ^ 2) ^ (-(normalizedValuation K (Units.mk0 _ h)).toAdd) :=
-  have := hH.smooth
-  BialgHom.parabolicModulusChar_mul_zpow_unipotentAdjointDisc
+  BialgHom.parabolicModulusChar_mul_zpow_unipotentAdjointDetOneSubInv
     (Derivation.isInvariantForm_killingForm K H.obj)
-    (hH.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal l) hg hm hgm r h h'
+    (hH.ker_killingForm_le_lieSubalgebra_leviDefiningHopfIdeal l) hg hm hgm r h
 
 end TauCeti.reductiveCommHopfAlgProperty

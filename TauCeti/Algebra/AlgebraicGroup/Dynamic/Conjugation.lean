@@ -561,17 +561,17 @@ theorem leviDefiningHopfIdeal_conjCocharacter (l : H →ₐc[R] LaurentPolynomia
     exact conj_mem_levi_conjCocharacter_iff l g x
 
 /-- If the closed subgroup `Z(l')` is the `g`-conjugate of `Z(l)`, conjugation by `g` carries the
-rational points of `Z(l)` to those of `Z(l')`. -/
-theorem conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq
-    {l l' : H →ₐc[R] LaurentPolynomial R}
-    {g : WithConv (H →ₐ[R] R)}
+points of `Z(l)` to those of `Z(l')`, over every commutative algebra. -/
+theorem conj_mem_levi_iff_of_conjugate_leviDefiningHopfIdeal_eq {A : Type*} [CommRing A]
+    [Algebra R A] {l l' : H →ₐc[R] LaurentPolynomial R} {g : WithConv (H →ₐ[R] R)}
     (hg : (leviDefiningHopfIdeal l).conjugate g = leviDefiningHopfIdeal l')
-    {x : WithConv (H →ₐ[R] R)} : g * x * g⁻¹ ∈ levi R l' ↔ x ∈ levi R l := by
+    {x : WithConv (H →ₐ[R] A)} :
+    AlgHom.mapValue (H := H) (Algebra.ofId R A) g * x *
+          (AlgHom.mapValue (H := H) (Algebra.ofId R A) g)⁻¹ ∈ levi A l' ↔ x ∈ levi A l := by
   have h := CommHopfAlgCat.pointConjugation_mem_conjugate_iff (leviDefiningHopfIdeal l) g
-    (CommAlgCat.of R R) x
+    (CommAlgCat.of R A) x
   rwa [hg, quotientPointsSubgroup_leviDefiningHopfIdeal,
-    quotientPointsSubgroup_leviDefiningHopfIdeal, Algebra.ofId_self, AlgHom.mapValue_id,
-    MonoidHom.id_apply] at h
+    quotientPointsSubgroup_leviDefiningHopfIdeal] at h
 
 /-- The defining Hopf ideal of `U(gλg⁻¹)` is the `g`-conjugate of that of `U(λ)`. -/
 theorem unipotentDefiningHopfIdeal_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)

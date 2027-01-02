@@ -15,7 +15,6 @@ import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.LinearAlgebra.Charpoly.Pairing
 import TauCeti.LinearAlgebra.Determinant.InvariantSum
 import TauCeti.LinearAlgebra.Determinant.Quotient
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # Invariant forms and the weights of a cocharacter
@@ -34,11 +33,11 @@ pairing, which determines `det (1 - m | V₋)` from the action on `V₊`. The re
 
 The second factor on the left depends on `V₀` only, and not on the choice of `V₊`. Let `l'` be a
 second cocharacter and `g` a point that carries the weight-zero space of `l` to that of `l'`, and
-suppose that `g m g⁻¹` is a point of `Z(l')`. Then the quotient `det (1 - m | V₊) ^ 2 / det (m |
-V₊)` does not change when `l` and `m` are replaced by `l'` and `g m g⁻¹`. The last condition is not
-implied by that on `g`, and without it `g m g⁻¹` need not preserve the sum of the weight spaces of
-positive weight for `l'`. For the adjoint representation this compares the parabolic subgroups with
-a given Levi subgroup.
+suppose that `g m g⁻¹` is a point of `Z(l')`. Then the quotient
+`det (1 - m | V₊) ^ 2 / det (m | V₊)` does not change when `l` and `m` are replaced by `l'` and
+`g m g⁻¹`. The last condition is not implied by that on `g`, and without it `g m g⁻¹` need not
+preserve the sum of the weight spaces of positive weight for `l'`. For the adjoint representation
+this compares the parabolic subgroups with a given Levi subgroup.
 
 The condition on the radical cannot be dropped: for `B = 0` nothing is said about the weights, and
 `𝔾ₘ` acting on a line with weight one, with `l` the identity and `l'` its inverse, violates the
@@ -53,8 +52,6 @@ and every form is invariant.
   weight zero pairs `V₊` and `V₋` perfectly.
 * `BialgHom.det_restrict_mul_det_mapQ_one_sub`: the displayed identity.
 * `BialgHom.det_restrict_mul_det_one_sub_restrict_sq`: the comparison of two cocharacters.
-* `BialgHom.finite_setOf_exists_basePointsRepresentation_mul_pointsHom_eq_self`: for a point
-  `m` of `G`, the point `m l(s)` has a nonzero fixed vector in `V₊` for finitely many `s` only.
 
 ## References
 
@@ -71,61 +68,6 @@ namespace BialgHom
 
 variable {k H V : Type*} [Field k] [CommRing H] [HopfAlgebra k H] [AddCommGroup V] [Module k V]
   [Comodule k H V] {l l' : H →ₐc[k] LaurentPolynomial k} {m m' g : WithConv (H →ₐ[k] k)}
-
-/-- On the sum of the weight spaces of positive weight, `l(s)` acts as the finite sum of the
-`s ^ n • pₙ`, for `pₙ` the projection to the weight space of a weight `n > 0`. -/
-private theorem basePointsRepresentation_pointsHom_eq_sum [FiniteDimensional k V] {v : V}
-    (hv : v ∈ l.weightFiltration V 1) (s : kˣ) :
-    Comodule.basePointsRepresentation V (pointsHom k l s) v =
-      ∑ n ∈ (l.finite_setOf_cocharacterWeightSpace_ne_bot V).toFinset with 0 < n,
-        (s : k) ^ n.toNat • l.cocharacterWeightProj V n v := by
-  refine l.weightFiltration_induction_on hv (fun i hi v hv ↦ ?_) fun v w hv hw ↦ ?_
-  · rw [l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace s hv,
-      Finset.sum_eq_single i (fun n _ hn ↦ by
-        rw [l.cocharacterWeightProj_of_mem_of_ne hn hv, smul_zero]) fun h ↦ ?_,
-      l.cocharacterWeightProj_of_mem hv]
-    · lift i to ℕ using by lia
-      simp
-    · have hbot : l.cocharacterWeightSpace V i = ⊥ := by
-        by_contra hi'
-        exact h (by simp [hi', show 0 < i by lia])
-      rw [hbot, Submodule.mem_bot] at hv
-      simp [hv]
-  · simp only [map_add, hv, hw, smul_add, Finset.sum_add_distrib]
-
-/-- Let `m` be a rational point of `G`. Then `m l(s)` has a nonzero fixed vector in the sum of the
-weight spaces of positive weight for only finitely many `s`. Such an `s` is a zero of the polynomial
-`det (1 - ∑ₙ Xⁿ • m pₙ)`, where `pₙ` is the projection to the weight space of a weight `n > 0`, and
-the value of this polynomial at `0` is `1`. -/
-theorem finite_setOf_exists_basePointsRepresentation_mul_pointsHom_eq_self [FiniteDimensional k V]
-    (l : H →ₐc[k] LaurentPolynomial k) (m : WithConv (H →ₐ[k] k)) :
-    {s : kˣ | ∃ v ∈ l.weightFiltration V 1, v ≠ 0 ∧
-      Comodule.basePointsRepresentation V (m * pointsHom k l s) v = v}.Finite := by
-  classical
-  let b := Module.finBasis k V
-  let S := {n ∈ (l.finite_setOf_cocharacterWeightSpace_ne_bot V).toFinset | 0 < n}
-  let A (n : ℤ) : Module.End k V :=
-    Comodule.basePointsRepresentation V m * l.cocharacterWeightProj V n
-  let P : Matrix _ _ (Polynomial k) :=
-    1 - ∑ n ∈ S, (Polynomial.X ^ n.toNat : Polynomial k) • (LinearMap.toMatrix b b (A n)).map
-      Polynomial.C
-  have hP (c : k) : P.det.eval c = LinearMap.det (1 - ∑ n ∈ S, c ^ n.toNat • A n) := by
-    rw [← LinearMap.det_toMatrix b, ← Polynomial.coe_evalRingHom, RingHom.map_det]
-    refine congrArg _ (Matrix.ext fun i j ↦ ?_)
-    simpa [P, Matrix.sum_apply, Matrix.one_apply, apply_ite (Polynomial.eval c),
-      Polynomial.eval_finsetSum, LinearMap.toMatrix_one] using
-      Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-  have hP₀ : P.det ≠ 0 := fun h ↦ by
-    have h₁ := hP 0
-    rw [h, Finset.sum_eq_zero fun n hn ↦ by
-      rw [zero_pow (by have := (Finset.mem_filter.mp hn).right; lia), zero_smul]] at h₁
-    simp at h₁
-  refine ((Polynomial.finite_setOfPred_isRoot hP₀).preimage Units.val_injective.injOn).subset ?_
-  rintro s ⟨v, hv, hv₀, hfix⟩
-  refine (hP s).trans (LinearMap.det_eq_zero_iff_ker_ne_bot.mpr
-    ((Submodule.ne_bot_iff _).mpr ⟨v, ?_, hv₀⟩))
-  rw [map_mul, mul_apply_eq_comp, basePointsRepresentation_pointsHom_eq_sum hv s] at hfix
-  simpa [A, S, sub_eq_zero, LinearMap.sum_apply, map_sum] using hfix.symm
 
 section Orthogonal
 
@@ -235,14 +177,12 @@ theorem det_restrict_mul_det_mapQ_one_sub [FiniteDimensional k V]
     (fun x hx ↦ sub_mem hx (h₁ x hx)) (fun x hx ↦ sub_mem hx (h₂ x hx)) h₀
     (l.disjoint_weightFiltration_oppositeCocharacter V (by lia))
     (l.isCompl_cocharacterWeightSpace_zero V)]
-  have h₃ : (1 - Comodule.basePointsRepresentation V m).restrict
-      (fun x hx ↦ sub_mem hx (h₁ x hx)) =
-      1 - (Comodule.basePointsRepresentation V m).restrict h₁ := rfl
-  have h₄ : (1 - Comodule.basePointsRepresentation V m).restrict
-      (fun x hx ↦ sub_mem hx (h₂ x hx)) =
-      1 - (Comodule.basePointsRepresentation V m).restrict h₂ := rfl
+  have hr {W : Submodule k V} (hW : ∀ x ∈ W, Comodule.basePointsRepresentation V m x ∈ W) :
+      (1 - Comodule.basePointsRepresentation V m).restrict (fun x hx ↦ sub_mem hx (hW x hx)) =
+        1 - (Comodule.basePointsRepresentation V m).restrict hW := by
+    ext; simp
   rw [one_smul] at h
-  rw [h₃, h₄, mul_left_comm, h]
+  rw [hr h₁, hr h₂, mul_left_comm, h]
   ring
 
 /-- If an invariant form has left radical of weight zero, the sum of the weight spaces of positive
