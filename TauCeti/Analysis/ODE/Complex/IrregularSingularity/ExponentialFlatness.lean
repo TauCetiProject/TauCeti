@@ -11,7 +11,7 @@ public import TauCeti.Analysis.ODE.Complex.IrregularSingularity.FundamentalSolut
 public import Mathlib.RingTheory.LocalRing.Defs
 import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Rotation
 

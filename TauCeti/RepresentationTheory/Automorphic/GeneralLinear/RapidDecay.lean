@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Domain
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.GeneralLinear
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.RapidDecay
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Contraction
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel

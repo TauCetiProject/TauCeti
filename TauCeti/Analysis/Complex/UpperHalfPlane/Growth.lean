@@ -16,7 +16,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 
 /-!
 # Growth bounds on the upper half-plane

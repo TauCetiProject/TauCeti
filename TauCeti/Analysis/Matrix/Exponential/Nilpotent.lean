@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.LinearAlgebra.Matrix.Exponential.Truncated
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 
 /-!
 # Truncated exponentials of nilpotent matrices

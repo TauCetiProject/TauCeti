@@ -82,6 +82,14 @@ theorem pow_eq_zero_of_charpoly_eq_X_pow {ι R : Type*} [Fintype ι] [DecidableE
     {A : Matrix ι ι R} {n : ℕ} (h : A.charpoly = X ^ n) : A ^ n = 0 := by
   simpa [h] using A.aeval_self_charpoly
 
+/-- A nilpotent square matrix over a reduced commutative ring vanishes when
+raised to the number of rows. -/
+theorem pow_card_eq_zero_of_isNilpotent {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommRing R] [IsReduced R] {A : Matrix ι ι R} (h : IsNilpotent A) :
+    A ^ Fintype.card ι = 0 :=
+  pow_eq_zero_of_charpoly_eq_X_pow
+    (sub_eq_zero.mp (isNilpotent_charpoly_sub_pow_of_isNilpotent h).eq_zero)
+
 /-- Over a reduced commutative ring, a scalar `a` minus a nilpotent matrix has determinant
 `a ^ card ι`. Reducedness is needed: over `K[ε]/(ε²)` the nilpotent `1 × 1` matrix `ε` gives
 `det (a • 1 - ε) = a - ε`. -/

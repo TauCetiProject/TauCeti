@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Units
-public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
 
 /-!
@@ -63,7 +63,6 @@ theorem mem_of_log_mem_linearLieAlgebra [CompleteSpace R] (K : Subgroup Rˣ)
   have he : TauCeti.expUnit (IsNilpotent.log u.val) = u := by
     apply Units.ext
     rw [TauCeti.expUnit_coe, hu.isNilpotent_log.normedSpace_exp_eq_exp, hu.exp_log]
-  have hm := Subgroup.mem_linearLieAlgebra_iff.mp h 1
-  rwa [one_smul, he] at hm
+  exact he ▸ expUnit_mem_of_mem_linearLieAlgebra h
 
 end Subgroup

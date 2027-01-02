@@ -31,6 +31,8 @@ of the sum on `c` is that of the first summand, so it is nilpotent, and Engel's 
 ## Main results
 
 * `LieSubalgebra.exists_filtration_of_forall_isNilpotent`: the filtration.
+* `LieSubalgebra.exists_lowering_filtration`: left multiplication by elements of a Lie
+  subalgebra of nilpotent elements lowers a finite filtration of the ambient algebra.
 * `LieSubalgebra.isNilpotent_of_forall_exists_isNilpotent_toEnd_sub`: the nilpotency criterion.
 -/
 
@@ -72,6 +74,33 @@ theorem exists_filtration_of_forall_isNilpotent (𝔫 : LieSubalgebra R (End R V
   have hFm : F m = ⊤ := by
     simp only [F, hm, LieSubmodule.top_toSubmodule]
   exact ⟨F, hF0, hFs, hFmono, m, hFm⟩
+
+variable {K S : Type*} [CommRing K] [Ring S] [Algebra K S]
+
+/-- A Lie subalgebra of nilpotent elements of an associative algebra
+lowers a finite filtration under left multiplication. -/
+theorem exists_lowering_filtration [IsNoetherian K S] (L : LieSubalgebra K S)
+    (hn : ∀ x ∈ L, IsNilpotent x) :
+    ∃ (F : ℕ → Submodule K S) (d : ℕ), F 0 = ⊤ ∧ F d = ⊥ ∧ Antitone F ∧
+      ∀ x ∈ L, ∀ k, ∀ y ∈ F k, x * y ∈ F (k + 1) := by
+  let A := Algebra.lmul K S
+  have hnil : ∀ x ∈ L.map A.toLieHom, IsNilpotent x := by
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := (LieSubalgebra.mem_map _ _ _).mp hx
+    exact (hn y hy).map A
+  obtain ⟨F, h0, hs, hmono, d, hd⟩ :=
+    exists_filtration_of_forall_isNilpotent (L.map A.toLieHom) hnil
+  refine ⟨fun k ↦ F (d - k), d, hd, ?_, fun _ _ h ↦ hmono (Nat.sub_le_sub_left h d), ?_⟩
+  · simp only [Nat.sub_self, h0]
+  intro x hx k y hy
+  dsimp only at hy
+  by_cases h : k < d
+  · rw [show d - k = d - (k + 1) + 1 by omega] at hy
+    have ha : A x ∈ L.map A.toLieHom := (LieSubalgebra.mem_map _ _ _).mpr ⟨x, hx, rfl⟩
+    simpa only [A, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply'] using hs.mp hy (A x) ha
+  · rw [Nat.sub_eq_zero_of_le (le_of_not_gt h), h0, Submodule.mem_bot] at hy
+    rw [hy, mul_zero]
+    exact Submodule.zero_mem _
 
 end Filtration
 

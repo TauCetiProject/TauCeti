@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.TwoStateGenerator
 
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 
 /-!
 # The transition matrices of the two-state chain

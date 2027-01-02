@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Control.GramianSteering
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.Analysis.ODE.Inhomogeneous
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 

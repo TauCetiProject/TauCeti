@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 import TauCeti.Analysis.Matrix.Exponential.Rotation
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.GeneralLinearGroup
 import TauCeti.Geometry.Lie.Subgroup.Countable.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary

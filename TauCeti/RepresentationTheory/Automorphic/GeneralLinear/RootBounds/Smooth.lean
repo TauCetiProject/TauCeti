@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.RootBounds.Basic
 public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Basic
 import Mathlib.Topology.Instances.RealVectorSpace
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Conj

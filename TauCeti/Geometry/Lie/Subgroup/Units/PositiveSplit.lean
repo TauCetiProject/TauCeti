@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.LinearAlgebra.Eigenspace.PositiveEigenbasis
 public import TauCeti.Topology.Algebra.Group.Connected
 import Mathlib.Algebra.Group.Commute.Units
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.Geometry.Lie.Subgroup.Units
 import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 import TauCeti.LinearAlgebra.Eigenspace.EigenPart.Basic

@@ -105,10 +105,7 @@ theorem Continuous.isPolynomialPath_uncurry_of_unipotent_flow
     TauCeti.Polynomial.IsPolynomialPath (Fintype.card ι - 1) (fun t ↦ Function.uncurry (u t)) := by
   refine ⟨?_⟩
   rintro ⟨i, j⟩
-  have hd : (u 1 - 1) ^ Fintype.card ι = 0 := by
-    have he := sub_eq_zero.mp
-      (Matrix.isNilpotent_charpoly_sub_pow_of_isNilpotent (hn 1)).eq_zero
-    exact Matrix.pow_eq_zero_of_charpoly_eq_X_pow he
+  have hd := Matrix.pow_card_eq_zero_of_isNilpotent (hn 1)
   let f := Matrix.entryAddMonoidHom ℝ i j
   exact ⟨_, natDegree_newtonPolyPow_le _ (u 1) f,
     eval_newtonPolyPow_flow hm hn hd f (hc.matrix_elem i j)⟩

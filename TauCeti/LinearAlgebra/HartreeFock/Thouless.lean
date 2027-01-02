@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.HartreeFock.OrbitalDensity
 public import TauCeti.LinearAlgebra.HartreeFock.Slater
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.DotProduct
