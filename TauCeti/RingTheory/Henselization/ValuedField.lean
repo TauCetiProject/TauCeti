@@ -59,8 +59,10 @@ exactly when `K → Kʰ` is an isomorphism.
 * `ValuationSubring.henselianLocalRing_iff_bijective_algebraMap`: `V` is henselian exactly when
   `K → Kʰ` is bijective.
 
-* `ValuationSubring.exists_root_henselizationField_of_eval_mem_nonunits`: Hensel's lemma in
-  `Kʰ`, stated with the valuation subring of the base field.
+* `ValuationSubring.exists_root_henselizationField_of_eval_mem_nonunits`: root existence
+  in `Kʰ` from an approximate simple root over the base valuation ring.
+* `ValuationSubring.nonempty_algHom_henselizationField_iff_forall_nonempty_algHom`:
+  embeddings into the henselization are characterized by all compatible henselian extensions.
 
 ## References
 
@@ -176,7 +178,7 @@ instance henselianLocalRing_henselization : HenselianLocalRing V.henselization :
   V.henselizationEquiv.henselianLocalRing
 
 open Polynomial in
-/-- **Hensel's lemma in the henselization.** Let `W` be a valuation subring of the field `K`.
+/-- **Root existence in the henselization.** Let `W` be a valuation subring of the field `K`.
 If a polynomial with coefficients in `W` has a point `x ∈ W` at which its value lies in the
 maximal ideal of `W` and its derivative has multiplicative valuation one, then it has a root
 in the henselization of `K` at `W`. -/
@@ -460,5 +462,23 @@ theorem henselianLocalRing_iff_bijective_algebraMap :
     have := e'.henselianLocalRing
     rwa [show (e : K →+* V.HenselizationField) = algebraMap K _ from
       RingHom.ext (RingEquiv.ofBijective_apply _ h), comap_henselization] at this
+
+universe uEmbedding vEmbedding
+
+/-- An extension `E/K` embeds into the henselization at `V` if and only if it embeds into every
+extension `L/K` in the universe of `K` equipped with a henselian valuation subring `W` whose
+comap along `algebraMap K L` is `V`. -/
+theorem nonempty_algHom_henselizationField_iff_forall_nonempty_algHom
+    {K : Type uEmbedding} [Field K] (V : ValuationSubring K)
+    {E : Type vEmbedding} [Field E] [Algebra K E] :
+    Nonempty (E →ₐ[K] V.HenselizationField) ↔
+      ∀ (L : Type uEmbedding) [Field L] [Algebra K L] (W : ValuationSubring L),
+        HenselianLocalRing W → W.comap (algebraMap K L) = V →
+          Nonempty (E →ₐ[K] L) := by
+  constructor
+  · rintro ⟨e⟩ L _ _ W _ hW
+    exact ⟨(ValuationSubring.henselizationLiftAlgHom hW).comp e⟩
+  · intro h
+    exact h _ _ inferInstance (ValuationSubring.comap_henselization V)
 
 end ValuationSubring

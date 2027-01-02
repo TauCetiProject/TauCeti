@@ -8,8 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.PatchPresentation
 public import TauCeti.RingTheory.Henselization.Separable
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-import TauCeti.RingTheory.Henselization.SimpleRoot
+import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.PatchPolynomial
 import TauCeti.FieldTheory.Minpoly.TorsionFree
+import TauCeti.RingTheory.Henselization.SimpleRoot
 
 /-!
 # Embedding loci in the henselizations of valued fields
@@ -26,12 +27,10 @@ choice of henselization.
 
 * `TauCeti.ValuationSpectrum.isOpen_patchTopology_setOf_nonempty_algHom_henselizationField`:
   the embedding locus is patch open.
-* `isClopen_patchTopology_setOf_eval_mem_nonunits_and_valuation_eval_derivative_eq_one`:
-  the approximate simple-root conditions are patch clopen.
 * `TauCeti.ValuationSpectrum.setOf_nonempty_algHom_henselizationField_eq_empty_of_not_isSeparable`:
   the embedding locus of an inseparable extension is empty.
-* `TauCeti.ValuationSpectrum.nonempty_algHom_henselizationField_iff`: independence of the choice
-  of henselization.
+* `ValuationSubring.nonempty_algHom_henselizationField_iff_forall_nonempty_algHom`
+  gives independence of the henselization at a fixed valuation.
 
 ## References
 
@@ -51,42 +50,6 @@ variable {F : Type u} [Field F]
 
 variable {E : Type v} [Field E] [Algebra F E]
 
-/-- For a polynomial `p` over the field `F` and a point `x : F`, the valuations of `F`
-at which `p` has integral coefficients, `x` is integral, `p(x)` lies in the maximal ideal,
-and `p′(x)` has valuation one form a patch clopen set in the valuation spectrum. -/
-theorem isClopen_patchTopology_setOf_eval_mem_nonunits_and_valuation_eval_derivative_eq_one
-    (p : F[X]) (x : F) :
-    @IsClopen (Spv F) (patchTopology F)
-      {w : Spv F | (∀ n, p.coeff n ∈ w.valuation.valuationSubring) ∧
-        x ∈ w.valuation.valuationSubring ∧
-        p.eval x ∈ w.valuation.valuationSubring.nonunits ∧
-        w.valuation.valuationSubring.valuation ((derivative p).eval x) = 1} := by
-  let _ := patchTopology F
-  have hset : {w : Spv F | (∀ n, p.coeff n ∈ w.valuation.valuationSubring) ∧
-        x ∈ w.valuation.valuationSubring ∧
-        p.eval x ∈ w.valuation.valuationSubring.nonunits ∧
-        w.valuation.valuationSubring.valuation ((derivative p).eval x) = 1} =
-      (⋂ n ∈ p.support, {w : Spv F | p.coeff n ∈ w.valuation.valuationSubring}) ∩
-        {w : Spv F | x ∈ w.valuation.valuationSubring} ∩
-        {w : Spv F | p.eval x ∈ w.valuation.valuationSubring.nonunits} ∩
-        {w : Spv F | w.valuation.valuationSubring.valuation ((derivative p).eval x) = 1} := by
-    ext w
-    have hc : (∀ n ∈ p.support, p.coeff n ∈ w.valuation.valuationSubring) ↔
-        ∀ n, p.coeff n ∈ w.valuation.valuationSubring := by
-      refine ⟨fun h n ↦ ?_, fun h n _ ↦ h n⟩
-      by_cases hn : n ∈ p.support
-      · exact h n hn
-      · rw [Polynomial.notMem_support_iff.mp hn]
-        exact Subring.zero_mem _
-    simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter, and_assoc, hc]
-  rw [hset]
-  refine ((IsClopen.inter ?_ ?_).inter ?_).inter ?_
-  · exact Set.Finite.isClopen_biInter p.support.finite_toSet fun n _ ↦
-      isClopen_patchTopology_setOf_mem_valuationSubring _
-  · exact isClopen_patchTopology_setOf_mem_valuationSubring _
-  · exact isClopen_patchTopology_setOf_mem_nonunits _
-  · exact isClopen_patchTopology_setOf_valuation_eq_one _
-
 /-- **The embedding locus is patch open** (Dittmann–Pop, Lemma 3.9(1)). For a finite extension
 `E/F`, the valuations `w` of `F` such that `E` embeds into the henselization of `F` at `w` form an
 open set in the patch topology. -/
@@ -99,14 +62,16 @@ theorem isOpen_patchTopology_setOf_nonempty_algHom_henselizationField [FiniteDim
   let V := w.valuation.valuationSubring
   let b := Module.finBasis F E
   obtain ⟨η, f, hf, h0, hd, hb⟩ :=
-    V.exists_monic_aeval_eq_zero_isUnit_aeval_derivative_forall_mem_adjoin (fun i ↦ e (b i))
+    V.exists_forall_mem_adjoin (fun i ↦ e (b i))
   let η' := algebraMap _ V.HenselizationField η
   let K : IntermediateField F V.HenselizationField := F⟮η'⟯
   have hK : K.toSubalgebra.toSubmodule.comap e.toLinearMap = ⊤ :=
-    (Submodule.eq_top_iff_forall_basis_mem b).mpr hb
-  let eK : E →ₐ[F] K := e.codRestrict K.toSubalgebra fun a ↦
-    -- Express the codomain condition in the comap so hK rewrites it to membership in ⊤.
-    show a ∈ K.toSubalgebra.toSubmodule.comap e.toLinearMap by simp [hK]
+    (Submodule.eq_top_iff_forall_basis_mem b).mpr fun i ↦ by
+      simpa only [Submodule.mem_comap, AlgHom.toLinearMap_apply, Subalgebra.mem_toSubmodule,
+        IntermediateField.mem_toSubalgebra] using hb i
+  let eK : E →ₐ[F] K := e.codRestrict K.toSubalgebra fun a ↦ by
+    simpa only [Submodule.mem_comap, AlgHom.toLinearMap_apply, Subalgebra.mem_toSubmodule]
+      using (hK ▸ Submodule.mem_top : a ∈ K.toSubalgebra.toSubmodule.comap e.toLinearMap)
   have hint : IsIntegral V η := ⟨f, hf, h0⟩
   have hη : IsIntegral F η' :=
     (hint.map (IsScalarTower.toAlgHom V _ V.HenselizationField)).tower_top
@@ -149,19 +114,5 @@ theorem setOf_nonempty_algHom_henselizationField_eq_empty_of_not_isSeparable
   simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_nonempty_iff]
   exact ⟨fun e ↦ hE (Algebra.IsSeparable.of_algHom F
     (E' := w.valuation.valuationSubring.HenselizationField) e)⟩
-
-/-- **Independence of the henselization.** The `F`-extension `E` embeds into the
-henselization at `w` if and only if it embeds into every `F`-extension `L` in the universe
-of `F` whose henselian valuation subring has comap equal to the valuation subring of `w`. -/
-theorem nonempty_algHom_henselizationField_iff (w : Spv F) :
-    Nonempty (E →ₐ[F] w.valuation.valuationSubring.HenselizationField) ↔
-      ∀ (L : Type u) [Field L] [Algebra F L] (W : ValuationSubring L),
-        HenselianLocalRing W → W.comap (algebraMap F L) = w.valuation.valuationSubring →
-          Nonempty (E →ₐ[F] L) := by
-  constructor
-  · rintro ⟨e⟩ L _ _ W _ hW
-    exact ⟨(ValuationSubring.henselizationLiftAlgHom hW).comp e⟩
-  · intro h
-    exact h _ _ inferInstance (ValuationSubring.comap_henselization _)
 
 end TauCeti.ValuationSpectrum

@@ -13,6 +13,9 @@ import TauCeti.RingTheory.Henselization.Residue
 /-!
 # Approximate simple roots from the henselization
 
+The henselization induces an isomorphism on residue fields. Thus testing for vanishing
+and for a unit derivative at a residue class can be done over the original local ring.
+
 * `TauCeti.Henselization.exists_eval_mem_maximalIdeal_and_isUnit_eval_derivative`:
   an approximate simple root over the henselization of a local ring gives one over the
   original local ring.
@@ -24,7 +27,7 @@ open IsLocalRing Polynomial
 
 namespace TauCeti.Henselization
 
-/-- Given a polynomial `p` over a local ring `R` and an element `η` of its henselization
+/-- Given a polynomial `p` over a commutative local ring `R` and an element `η` of its henselization
 where `p` takes a value in the maximal ideal and its derivative is a unit, there is a point
 `x` over `R` satisfying the same two conditions. -/
 theorem exists_eval_mem_maximalIdeal_and_isUnit_eval_derivative
@@ -48,8 +51,9 @@ theorem exists_eval_mem_maximalIdeal_and_isUnit_eval_derivative
     rw [mem_maximalIdeal] at h ⊢
     exact (map_mem_nonunits_iff (algebraMap R H) _).mp h
   · have heq : residue H (aeval η (derivative p)) =
-        residue H (algebraMap R H ((derivative p).eval x)) :=
-      Ideal.Quotient.eq.mpr (hcong (derivative p))
+        residue H (algebraMap R H ((derivative p).eval x)) := by
+      rw [IsLocalRing.residue]
+      exact Ideal.Quotient.eq.mpr (hcong (derivative p))
     apply (isUnit_map_iff (algebraMap R H) _).mp
     apply (isUnit_map_iff (residue H) _).mp
     exact heq ▸ IsUnit.map (residue H) hd
