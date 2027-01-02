@@ -17,6 +17,7 @@ import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCente
 import TauCeti.RepresentationTheory.Smooth.FiniteDimensional
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.Topology.Algebra.Algebra.Units
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # The unit group of a division algebra over a local field
@@ -80,10 +81,9 @@ theorem exists_mem_center_compactSpace_units_quotient_zpowers :
 
 /-- The unit group of a finite-dimensional division algebra over a nonarchimedean local field is
 compact modulo its centre. -/
-theorem compactSpace_units_quotient_center : CompactSpace (Dˣ ⧸ Subgroup.center Dˣ) := by
-  obtain ⟨y, hy0, hy1⟩ := Valuation.IsNontrivial.exists_lt_one (v := ValuativeRel.valuation K)
-  exact IsModuleTopology.compactSpace_units_quotient_center K D
-    (t := Units.mk0 y (by simpa using hy0)) (isTopologicallyNilpotent_of_valuation_lt_one hy1)
+theorem compactSpace_units_quotient_center : CompactSpace (Dˣ ⧸ Subgroup.center Dˣ) :=
+  have ⟨_, hz, _⟩ := exists_mem_center_compactSpace_units_quotient_zpowers K D
+  Subgroup.compactSpace_quotient_of_le (Subgroup.zpowers_le.2 hz)
 
 end TauCeti
 

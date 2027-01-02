@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.HamiltonUnits.SymmetricPower
 import TauCeti.Algebra.Central.Quaternion
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Ring.Subring.Center
 import TauCeti.RepresentationTheory.Continuous.Unitary.CentralCharacter
 import TauCeti.RepresentationTheory.Continuous.Unitary.CompactModCenter
@@ -70,15 +71,11 @@ theorem hasIotaUnitaryCentralCharacter_hamiltonSymPower_iff {n : ℕ} {s : ℂ} 
     have h2 := hnorm t
     rw [hct, ← RingHom.id_apply c, hc] at h2
     exact (Real.rpow_right_inj two_pos (by norm_num)).1 (by simpa [t] using h2.symm)
-  · obtain ⟨t, ht⟩ := (Units.mem_center_iff_mem_range_algebraMap ℝ).1 z.property
-    have ht0 : t ≠ 0 := by
-      rintro rfl
-      exact z.val.ne_zero (by rw [← ht, map_zero])
-    have hz : Units.map (algebraMap ℝ ℍ[ℝ]) (Units.mk0 t ht0) = (z : ℍ[ℝ]ˣ) :=
-      Units.ext (by simpa using ht)
-    exact ⟨realUnitsCharacter (n + 2 * s) n (Units.mk0 t ht0),
+  · obtain ⟨t, ht⟩ := (mem_range_iff_exists_units_map_eq (algebraMap ℝ ℍ[ℝ]) z.val).1
+      ((Units.mem_center_iff_mem_range_algebraMap ℝ).1 z.property)
+    exact ⟨realUnitsCharacter (n + 2 * s) n t,
       by rw [RingHom.id_apply, hnorm, h, Real.rpow_zero], fun v ↦ by
-        rw [Subgroup.subtype_apply, ← hz, hamiltonSymPower_map_algebraMap_apply]⟩
+        rw [Subgroup.subtype_apply, ← ht, hamiltonSymPower_map_algebraMap_apply]⟩
 
 /-- **The unitary representations among the `Symⁿ ⊗ Nrdˢ`.** The representation `Symⁿ ⊗ Nrdˢ` of
 `ℍˣ` is equivalent to a continuous unitary representation if and only if `Re (n + 2s) = 0`. -/
