@@ -38,8 +38,8 @@ variable {F : Type*} [Field F] {V : Type*} [AddCommGroup V] {k : Type*} [CommSem
   [Module k V] (σ : Representation k (GL (Fin 2) F) V) [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F]
 
-/-- In a smooth representation of `GL₂(F)` on a torsion-free group, a matrix `n = !![1, y; 0, 1]`
-with `(n - 1)² = 0` acts trivially. -/
+/-- Let `σ` be a smooth representation of `GL₂(F)` on a torsion-free group and
+`n = !![1, y; 0, 1]`. If `(σ(n) - 1)² = 0`, then `σ(n) = 1`. -/
 theorem apply_upperRightHom_eq_one_of_sub_one_sq_eq_zero [HasUniqueDiv V] [IsSmooth σ] {y : F}
     (h : (σ (upperRightHom y) - 1) ^ 2 = 0) : σ (upperRightHom y) = 1 := by
   refine LinearMap.ext fun v ↦ ?_
