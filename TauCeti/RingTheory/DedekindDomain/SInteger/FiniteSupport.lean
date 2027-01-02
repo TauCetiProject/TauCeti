@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.DedekindDomain.SInteger
+public import Mathlib.RingTheory.Ideal.Over
 import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 
@@ -16,6 +18,10 @@ Every finite subset of the fraction field `K` of a Dedekind domain `R` lies in t
 for all `S` containing a suitable finite set of places
 (`Finset.exists_finset_forall_subset_integer`), since each element of `K` is integral away from
 finitely many places (`IsDedekindDomain.HeightOneSpectrum.Support.finite`).
+
+If the Dedekind domain `B` is an algebra over a ring `A`, a finite subset of the fraction field of
+`B` is integral at all the places of `B` above `v`, for almost all height one primes `v` of `A`
+(`Finset.eventually_forall_liesOver_valuation_le_one`).
 -/
 
 public section
@@ -38,5 +44,25 @@ theorem exists_finset_forall_subset_integer (F : Finset K) :
   intro v hv
   by_contra h
   exact hv (hS (Finset.mem_biUnion.mpr ⟨f, hf, by simpa [HeightOneSpectrum.Support] using h⟩))
+
+/-- Let `B` be a Dedekind domain with fraction field `L`, and let `A` be a ring over which `B` is an
+algebra. For all but finitely many height one primes `v` of `A`, the elements of a finite subset of
+`L` are integral at every place of `B` above `v`. -/
+theorem eventually_forall_liesOver_valuation_le_one {A B L : Type*} [CommRing A] [CommRing B]
+    [IsDedekindDomain B] [Algebra A B] [Field L] [Algebra B L] [IsFractionRing B L]
+    (F : Finset L) :
+    ∀ᶠ v : HeightOneSpectrum A in Filter.cofinite, ∀ w : HeightOneSpectrum B,
+      w.asIdeal.LiesOver v.asIdeal → ∀ x ∈ F, w.valuation L x ≤ 1 := by
+  have h (x : L) : ∀ᶠ v : HeightOneSpectrum A in Filter.cofinite, ∀ w : HeightOneSpectrum B,
+      w.asIdeal.LiesOver v.asIdeal → w.valuation L x ≤ 1 := by
+    -- An exceptional `v` is determined by one of the finitely many places where `x` has a pole.
+    refine Filter.eventually_cofinite.2 <|
+      (((HeightOneSpectrum.Support.finite B x).image fun w ↦ w.asIdeal.under A).preimage
+        fun _ _ _ _ ↦ HeightOneSpectrum.ext).subset fun v hv ↦ ?_
+    simp only [Set.mem_ofPred_eq, not_forall, not_le] at hv
+    obtain ⟨w, hw, hx⟩ := hv
+    exact ⟨w, hx, hw.over.symm⟩
+  exact ((Filter.eventually_all_finset F).2 fun x _ ↦ h x).mono
+    fun v hv w hw x hx ↦ hv x hx w hw
 
 end Finset

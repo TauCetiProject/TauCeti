@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
+public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import TauCeti.Topology.VectorBundle.Subbundle
 import TauCeti.Analysis.Calculus.FDeriv.Submodule
 import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Smul
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Tangent distributions and involutivity
@@ -60,6 +63,8 @@ while its regularity and involutivity are predicates on that family.
   pairwise Lie brackets at `x` in a subspace `D` of the tangent space there, then so does the Lie
   bracket of any two of their combinations with coefficients differentiable at `x`. This is the
   computation behind the frame criterion for involutivity.
+* `TauCeti.isInvolutiveDistribution_of_finrank_eq_one`: every family of lines in the tangent spaces
+  is involutive. The pointwise statement is `TauCeti.mlieBracket_mem_of_finrank_eq_one`.
 * `TauCeti.isContMDiffDistribution_span_singleton`: a nowhere vanishing `C^n` vector field spans a
   `C^n` distribution of rank one. Conversely
   (`TauCeti.IsContMDiffDistribution.exists_span_singleton_eq`), a `C^n` distribution of rank one is
@@ -502,6 +507,60 @@ theorem mlieBracket_sum_smul_mem [IsManifold I 2 M] [CompleteSpace E]
   exact left s subset_rfl
 
 end Combination
+
+/-! ### Line fields -/
+
+section LineField
+
+variable [IsManifold I 2 M] [CompleteSpace E] [SeparatingDual 𝕜 E]
+  {V W : Π x : M, TangentSpace I x} {x : M}
+
+private theorem mlieBracket_mem_of_finrank_eq_one_of_ne_zero
+    (hD : ∀ᶠ y in 𝓝 x, finrank 𝕜 (D y) = 1) (hV : MDiffAt (T% V) x) (hW : MDiffAt (T% W) x)
+    (hVD : ∀ᶠ y in 𝓝 x, V y ∈ D y) (hWD : ∀ᶠ y in 𝓝 x, W y ∈ D y) (hVx : V x ≠ 0) :
+    mlieBracket I V W x ∈ D x := by
+  -- Near `x`, the field `W` is a multiple of `V`, with a factor differentiable at `x`.
+  have hWV : ∀ᶠ y in 𝓝 x, ∃ c : 𝕜, W y = c • V y := by
+    filter_upwards [hD, hVD, hWD, hV.continuousAt.eventually_section_ne_zero 𝕜 hVx]
+      with y hy hyV hyW hy0
+    rw [eq_span_singleton_of_mem_of_finrank_eq_one hy hyV hy0] at hyW
+    exact (Submodule.mem_span_singleton.1 hyW).imp fun _ h ↦ h.symm
+  obtain ⟨c, hc⟩ := hWV.choice
+  have hx := FiberBundle.mem_baseSet_trivializationAt' (F := E) (E := TangentSpace I) x
+  have hcx : MDifferentiableAt I 𝓘(𝕜, 𝕜) c x :=
+    Manifold.mdifferentiableAt_of_eventually_eq_smul_sectionAlong (F := E) (γ := id)
+      (Manifold.mdifferentiableAt_sectionCoord id V hV hx)
+      (Manifold.mdifferentiableAt_sectionCoord id W hW hx) hc hVx
+  have hWc : W =ᶠ[𝓝 x] c • V := hc
+  rw [EventuallyEq.rfl.mlieBracket_vectorField_eq hWc, mlieBracket_smul_right hcx hV,
+    mlieBracket_self, Pi.zero_apply, smul_zero, add_zero]
+  exact Submodule.smul_mem _ _ hVD.self_of_nhds
+
+/-- Let the subspaces `D y` be lines for `y` near `x`, and let two vector fields be differentiable
+at `x` and tangent to `D` near `x`. Then their Lie bracket at `x` lies in `D x`. The family `D` need
+not be continuous. -/
+theorem mlieBracket_mem_of_finrank_eq_one (hD : ∀ᶠ y in 𝓝 x, finrank 𝕜 (D y) = 1)
+    (hV : MDiffAt (T% V) x) (hW : MDiffAt (T% W) x) (hVD : ∀ᶠ y in 𝓝 x, V y ∈ D y)
+    (hWD : ∀ᶠ y in 𝓝 x, W y ∈ D y) : mlieBracket I V W x ∈ D x := by
+  by_cases hV0 : V x = 0
+  · by_cases hW0 : W x = 0
+    · rw [mlieBracket_eq_zero_of_eq_zero hV0 hW0]
+      exact Submodule.zero_mem _
+    · rw [mlieBracket_swap_apply]
+      exact Submodule.neg_mem _
+        (mlieBracket_mem_of_finrank_eq_one_of_ne_zero hD hW hV hWD hVD hW0)
+  · exact mlieBracket_mem_of_finrank_eq_one_of_ne_zero hD hV hW hVD hWD hV0
+
+/-- **Line fields are involutive.** A family of lines in the tangent spaces is involutive. It need
+not be continuous. -/
+theorem isInvolutiveDistribution_of_finrank_eq_one (hD : ∀ x, finrank 𝕜 (D x) = 1) :
+    IsInvolutiveDistribution I D :=
+  isInvolutiveDistribution_iff.mpr fun _ hU _ _ hV hW hVD hWD x hx ↦
+    have hUx := hU.mem_nhds hx
+    mlieBracket_mem_of_finrank_eq_one (.of_forall hD) ((hV x hx).mdifferentiableAt hUx)
+      ((hW x hx).mdifferentiableAt hUx) (eventually_of_mem hUx hVD) (eventually_of_mem hUx hWD)
+
+end LineField
 
 end Involutive
 

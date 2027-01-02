@@ -9,8 +9,12 @@ public import TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Basic
 public import TauCeti.Algebra.Lie.Cohomology.StandardComplex.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Complement
 import TauCeti.Algebra.Lie.Cohomology.StandardComplex.Exact
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basis
 import TauCeti.Algebra.Lie.Quotient
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.FreeModule.LinearOrder
 
 /-!
 # Exactness of the relative standard complex
@@ -32,10 +36,13 @@ standard complex of `N` to the relative differential
 (`TauCeti.LieAlgebra.relativeStandardComplex.equivOfIsCompl_d`). In other words, restricted to
 `U(N)`, the relative standard complex of `(L, H)` is the standard complex of `N`. The latter is
 exact in positive degrees (`TauCeti.LieAlgebra.standardComplex.exact_d`), hence so is the former.
+With exactness in degree zero (`TauCeti.LieAlgebra.relativeStandardComplex.exact_d_zero_ε`), the
+augmented relative standard complex is then a resolution of the trivial module `R`.
 
 The relative standard complex of `(𝔤, 𝔟)`, tensored with a finite-dimensional irreducible module, is
 the standard resolution from which the weak Bernstein–Gelfand–Gelfand resolution is cut out by its
-central character.
+central character (`TauCeti.Algebra.Lie.HighestWeight.Verma.WeakBGG`); the tensor product is formed
+in `TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Tensor`.
 
 ## Main definitions
 
@@ -44,10 +51,14 @@ central character.
 
 ## Main results
 
+* `TauCeti.LieAlgebra.relativeStandardComplex.free_of_isCompl`: the terms of the relative standard
+  complex are free `R`-modules.
 * `TauCeti.LieAlgebra.relativeStandardComplex.equivOfIsCompl_d`: the identification carries the
   differential of the standard complex of `N` to the differential of the relative standard complex.
 * `TauCeti.LieAlgebra.relativeStandardComplex.exact_d`: the differentials of the relative standard
   complex are exact.
+* `TauCeti.LieAlgebra.relativeStandardComplex.isComplemented_range_d`: their images are direct
+  summands over `R`, so the augmented complex splits over `R`.
 * `TauCeti.LieAlgebra.relativeStandardComplex_exactAt`: **the relative standard complex is exact
   in positive degrees**.
 
@@ -114,6 +125,18 @@ theorem equivOfIsCompl_tmul_ιMulti (hNH : IsCompl N.toSubmodule H.toSubmodule) 
   exact
     LieSubmodule.quotientEquivOfIsCompl_symm_apply H.toLieSubmodule N.toSubmodule hNH.symm (v i)
 
+variable (H) in
+/-- **The terms of the relative standard complex are free `R`-modules** when `H` has a complement in
+`L` which is a Lie subalgebra, both free as `R`-modules: they are identified with `U(N) ⊗ ⋀ᵏ N`, and
+`U(N)` is free by the Poincaré–Birkhoff–Witt theorem. -/
+theorem free_of_isCompl (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
+    Module.Free R
+      (BalancedExtension (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R H.incl))
+        (⋀[R]^k (Q H))) := by
+  obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R N
+  have : Module.Free R (_root_.UniversalEnvelopingAlgebra R N) := .of_basis b.pbwBasis
+  exact .of_equiv ((equivOfIsCompl hNH k).restrictScalars R)
+
 /-- **The identification commutes with the differentials.** Through `equivOfIsCompl`, the
 differential of the standard complex of a complement `N` of `H` is the differential of the relative
 standard complex of `(L, H)`. -/
@@ -163,6 +186,25 @@ theorem exact_d (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
     (g₁₂ := (d R H (k + 1)).restrictScalars R) (g₂₃ := (d R H k).restrictScalars R)
     (LinearMap.ext fun t ↦ (equivOfIsCompl_d hNH (k + 1) t).symm)
     (LinearMap.ext fun t ↦ (equivOfIsCompl_d hNH k t).symm)).2 (standardComplex.exact_d k)
+
+/-- **The relative standard complex splits over `R`.** The image of each differential of the
+relative standard complex is a direct summand of the `R`-module it lies in, when `H` has a
+complement in `L` which is a Lie subalgebra, both free as `R`-modules: the augmented complex is an
+exact complex of free modules resolving `R`. -/
+theorem isComplemented_range_d (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
+    IsComplemented (LinearMap.range ((d R H k).restrictScalars R)) := by
+  induction k with
+  | zero =>
+    -- The image of `d 0` is the kernel of the augmentation, a surjection onto `R`.
+    rw [(exact_d_zero_ε R H).linearMap_ker_eq.symm]
+    exact LinearMap.isComplemented_ker_of_surjective _ (ε_surjective R H)
+  | succ k ih =>
+    -- The image of `d (k + 1)` is the kernel of `d k` onto its image, a summand of a free module.
+    have := free_of_isCompl H hNH k
+    have := Module.Projective.of_isCompl ih.choose_spec
+    rw [((exact_d hNH k).rangeRestrict (f := (d R H (k + 1)).restrictScalars R)
+      (g := (d R H k).restrictScalars R)).linearMap_ker_eq.symm]
+    exact LinearMap.isComplemented_ker_of_surjective _ (LinearMap.surjective_rangeRestrict _)
 
 end relativeStandardComplex
 

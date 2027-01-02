@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Vertex.Zhu.Algebra
+public import TauCeti.Algebra.Vertex.Zhu.Map
 public import TauCeti.Algebra.Vertex.Module.ZeroMode
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -17,7 +17,8 @@ For a vertex operator algebra `V` and a weak `V`-module `M`, the zero modes and 
 `Ω_n(M)` are defined in `TauCeti.Algebra.Vertex.Module.ZeroMode`. On `Ω₀(M)` one has
 `o(u * v) = o(u) o(v)`, `o(1) = 1`, and `o(x) = 0` for `x ∈ O(V)`. Thus `u ↦ o(u)` descends to
 an algebra homomorphism from Zhu's algebra `A(V)` to the endomorphisms of `Ω₀(M)`, natural in
-weak-module morphisms.
+weak-module morphisms, and compatible with the homomorphism `A(V) → A(W)` induced by a
+weight-preserving morphism `V → W` when a `W`-module is pulled back to `V`.
 
 The product law comes from the module Jacobi identity at `(m, n, r) = (wt u, -1, wt v - 1)`:
 its left side is `o(u * v) w`, and on `w ∈ Ω₀(M)` its right side reduces to `o(u) o(v) w`.
@@ -31,7 +32,10 @@ used.
 * `TauCeti.FormalVertexAxioms.WeakModule.zeroMode_apply_eq_zero_of_mem_zhuCircleSpan`: annihilation
   of `O(V)` on `Ω₀(M)`.
 * `TauCeti.FormalVertexAxioms.WeakModule.zhuAction`: the action `A(V) → End(Ω₀(M))`.
-* `TauCeti.FormalVertexAxioms.WeakModule.Hom.map_zhuAction_apply`: naturality of the action.
+* `TauCeti.FormalVertexAxioms.WeakModule.Hom.map_zhuAction_apply`: naturality of the action in the
+  module.
+* `TauCeti.FormalVertexAxioms.WeakModule.coe_zhuAction_pullback_apply`: naturality of the action in
+  the vertex operator algebra, through `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.map`.
 
 ## References
 
@@ -144,5 +148,19 @@ theorem Hom.map_zhuAction_apply (f : Hom B C) (x : A.ZhuAlgebra) (w : B.omegaSpa
     f (B.zhuAction x w) = C.zhuAction x ⟨f w, f.map_mem_omegaSpace w.property⟩ := by
   induction x using VertexOperatorAlgebraAxioms.ZhuAlgebra.induction_on with | h u =>
   simp
+
+/-! ### Change of vertex operator algebra -/
+
+variable {W : Type*} [AddCommGroup W] [Module K W] {A' : VertexOperatorAlgebraAxioms K W}
+
+/-- **Naturality in the vertex operator algebra**: along a morphism `f : V → W` sending each weight
+space `V_d` into `W_d`, a class `x ∈ A(V)` acts on `Ω₀(M)` through the pullback of `M` as its
+image in `A(W)` acts on `Ω₀(M)`. -/
+theorem coe_zhuAction_pullback_apply (E : A'.WeakModule M) (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : ∀ d u, u ∈ A.grading d → f u ∈ A'.grading d) (x : A.ZhuAlgebra) (w : E.omegaSpace 0) :
+    ((E.pullback f).zhuAction x ⟨w, E.omegaSpace_le_omegaSpace_pullback f hf 0 w.property⟩ : M) =
+      E.zhuAction (VertexOperatorAlgebraAxioms.ZhuAlgebra.map f hf x) w := by
+  induction x using VertexOperatorAlgebraAxioms.ZhuAlgebra.induction_on with | h u =>
+  simp [E.zeroMode_pullback f hf]
 
 end TauCeti.FormalVertexAxioms.WeakModule

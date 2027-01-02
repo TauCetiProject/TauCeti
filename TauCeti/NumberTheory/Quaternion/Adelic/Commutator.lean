@@ -9,10 +9,10 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
-import Mathlib.GroupTheory.Abelianization.Defs
 import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Quaternion.Commutator
+import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Idempotent
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.Topology.Algebra.Algebra.Idempotent.Cut
@@ -102,9 +102,8 @@ theorem map_eq_one_of_normForm_eq_one_adeleRing {M : Type*} [CommMonoid M] [Topo
     {x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ}
     (hx : normForm _ 0 _ (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) = 1) :
     π x = 1 := by
-  have hle : commutator ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ≤ π.toMonoidHom.ker := by
-    rw [← MonoidHom.ker_toHomUnits]
-    exact Group.Abelianization.commutator_le_ker _
+  have hle : commutator ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ≤ π.toMonoidHom.ker :=
+    π.toMonoidHom.commutator_le_ker
   have hx' : x ∈
       (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b))).ker :=
     (mem_ker_units_map_normFormMonoidHom_iff _ _ _).mpr hx

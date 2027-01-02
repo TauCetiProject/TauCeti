@@ -33,6 +33,8 @@ that the two definitions agree.
   `G(A)`.
 * `TauCeti.LParameter.map`: change of coefficients.
 * `TauCeti.LParameter.comap`: restriction along a continuous homomorphism.
+* `TauCeti.LParameter.equivCrossedCocycle`: the L-parameters are the crossed cocycles that are
+  condensed families.
 * `TauCeti.LParameter.semidirectHomEquiv`: the L-parameters are the lifts of `η` to homomorphisms
   `Γ → G(A) ⋊ Q` whose first coordinate is a condensed family.
 * `TauCeti.LParameter.splittingEquiv`: they are also the splittings of `G(A) ⋊ Γ → Γ` with this
@@ -133,6 +135,26 @@ theorem toCrossedCocycle_one : (1 : LParameter ρ η A).toCrossedCocycle = 1 := 
 
 @[simp]
 theorem one_apply (γ : Γ) : (1 : LParameter ρ η A) γ = 1 := (rfl)
+
+/-- L-parameters are the crossed cocycles that are condensed families of points. -/
+def equivCrossedCocycle : LParameter ρ η A ≃
+    {c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)) // IsCondensedFamily c} where
+  toFun φ := ⟨φ.toCrossedCocycle, φ.isCondensedFamily'⟩
+  invFun c := ⟨c.val, c.property⟩
+
+@[simp]
+theorem coe_equivCrossedCocycle_apply (φ : LParameter ρ η A) :
+    (equivCrossedCocycle φ).val = φ.toCrossedCocycle := (rfl)
+
+@[simp]
+theorem toCrossedCocycle_equivCrossedCocycle_symm
+    (c : {c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)) // IsCondensedFamily c}) :
+    (equivCrossedCocycle.symm c).toCrossedCocycle = c.val := (rfl)
+
+@[simp]
+theorem equivCrossedCocycle_symm_apply
+    (c : {c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)) // IsCondensedFamily c})
+    (γ : Γ) : equivCrossedCocycle.symm c γ = c.val γ := (rfl)
 
 /-! ### Change of coefficients -/
 
@@ -336,6 +358,15 @@ theorem map_smul (f : A →ₐ[R] B) (g : WithConv (H →ₐ[R] A)) (φ : LParam
 @[simp]
 theorem comap_smul (f : Δ →ₜ* Γ) (g : WithConv (H →ₐ[R] A)) (φ : LParameter ρ η A) :
     (g • φ).comap f = g • φ.comap f := ext fun _ ↦ by simp
+
+/-- Two L-parameters of `Γ` are gauge equivalent if and only if their restrictions along a
+surjective homomorphism `f` are. -/
+theorem orbitRel_comap_iff {f : Δ →ₜ* Γ} (hf : Function.Surjective f) {φ ψ : LParameter ρ η A} :
+    MulAction.orbitRel (WithConv (H →ₐ[R] A)) _ (φ.comap f) (ψ.comap f) ↔
+      MulAction.orbitRel (WithConv (H →ₐ[R] A)) _ φ ψ := by
+  simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, ← comap_smul]
+  exact exists_congr fun g ↦ ⟨fun h ↦ ext <| hf.forall.2 fun δ ↦ by
+    simpa only [comap_apply] using DFunLike.congr_fun h δ, fun h ↦ by rw [h]⟩
 
 end LParameter
 

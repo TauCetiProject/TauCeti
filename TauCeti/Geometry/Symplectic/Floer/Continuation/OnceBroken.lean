@@ -19,7 +19,8 @@ differentials to the counts of these solutions.
 
 * `TauCeti.SymplecticForm.OnceBrokenSpace` is the space of once-broken configurations from `x` to
   `z`: a connecting trajectory of one of the two ends, modulo translation, together with an element
-  of `S` that starts or ends where the trajectory does.
+  of `S` that starts or ends where the trajectory does. Every configuration has a representative
+  trajectory (`TauCeti.SymplecticForm.OnceBrokenSpace.induction`).
 * Let `S` have expected degree `d`: the matrix `M` over `ZMod 2` counts `S x z` if
   `deg z = deg x + d`, where `S x z` is finite, and is zero otherwise, and `S x z` is empty if
   `deg z < deg x + d`. If the data of the two ends are regular and `deg z = deg x + d + 1`, there
@@ -69,6 +70,22 @@ abbrev OnceBrokenSpace (ω : SymplecticForm V) (Jm Jp : ℝ → V → AlmostComp
   (Σ y : {y : ω.periodicOrbitsIn Hm B // y ≠ x},
       ω.ConnectingModuliSpace Hm Jm B x y.val × S y z) ⊕
     Σ y : {y : ω.periodicOrbitsIn Hp B // y ≠ z}, S x y × ω.ConnectingModuliSpace Hp Jp B y.val z
+
+/-- **Induction on once-broken configurations.** Every once-broken configuration is given by a
+connecting trajectory `g` at `-∞` and a solution `v`, or by a solution `v` and a connecting
+trajectory `g` at `+∞`. -/
+@[elab_as_elim]
+theorem OnceBrokenSpace.induction {ω : SymplecticForm V} {Jm Jp : ℝ → V → AlmostComplexStructure V}
+    {Hm Hp : ℝ → V → ℝ} {B : Set V} {S : ω.periodicOrbitsIn Hm B → ω.periodicOrbitsIn Hp B → Type*}
+    {x : ω.periodicOrbitsIn Hm B} {z : ω.periodicOrbitsIn Hp B}
+    {P : ω.OnceBrokenSpace Jm Jp S x z → Prop}
+    (inl : ∀ y g v, P (.inl ⟨y, Quotient.mk _ g, v⟩))
+    (inr : ∀ y v g, P (.inr ⟨y, v, Quotient.mk _ g⟩)) (b) : P b := by
+  obtain ⟨y, g, v⟩ | ⟨y, v, g⟩ := b
+  · obtain ⟨g, rfl⟩ := Quotient.exists_rep g
+    exact inl y g v
+  · obtain ⟨g, rfl⟩ := Quotient.exists_rep g
+    exact inr y v g
 
 /-- A nonzero entry of `∂₋ M` or of `M ∂₊` raises the degree by `d + 1` if the nonzero entries of
 `M` raise it by `d`. So both products vanish at `(x, z)` if `deg z ≠ deg x + d + 1`. -/

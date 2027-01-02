@@ -117,6 +117,10 @@ theorem IsInvertible.of_iso (e : M ≅ N) [h : IsInvertible M] : IsInvertible N 
   obtain ⟨q, hq⟩ := h.exists_isInvertible
   exact ⟨SheafOfModules.LocalGeneratorsData.ofIso q e, hq.ofIso e⟩
 
+/-- Being invertible, as a property of objects, is closed under isomorphisms. -/
+instance : ObjectProperty.IsClosedUnderIsomorphisms (C := SheafOfModules.{u} R) IsInvertible where
+  of_iso e hM := IsInvertible.of_iso e (h := hM)
+
 section
 
 variable [J.WEqualsLocallyBijective AddCommGrpCat.{u}] [HasSheafify J AddCommGrpCat.{u}]
