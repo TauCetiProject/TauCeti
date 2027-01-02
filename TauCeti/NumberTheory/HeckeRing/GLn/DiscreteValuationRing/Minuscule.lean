@@ -55,7 +55,8 @@ orbit-stabilizer theorem is the number of `(n - j)`-dimensional subspaces of `k�
 
 * `HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`: the integral points of `η_j GL_n(R) η_j⁻¹`.
 * `HeckeRing.GLn.relIndex_conjAct_minusculeDiag`: `[K : K ∩ η_j K η_j⁻¹]` is the index of the
-  stabilizer of `S_j` in `GL_n(k)`.
+  stabilizer of `S_j` in `GL_n(k)`; it is finite if `k` is
+  (`HeckeRing.GLn.isFiniteRelIndex_conjAct_minusculeDiag`).
 * `HeckeRing.GLn.exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag`: scaling the inverse
   of an element of `K η_j K` by `ϖ` yields an integral matrix.
 * `HeckeRing.GLn.cartanExponents_minusculeDiag`: the Cartan exponents of `η_j`.
@@ -388,6 +389,58 @@ theorem relIndex_conjAct_minusculeDiag (hϖ : Irreducible ϖ) (hπ : algebraMap 
   rw [← Subgroup.inf_relIndex_right, integralGL, hmap, MonoidHom.range_eq_map,
     Subgroup.relIndex_map_map_of_injective _ _ hφ,
     Subgroup.relIndex_top_right, hcomap, Subgroup.index_comap_of_surjective _ hρ]
+
+/-- Over a finite residue field `K ∩ η_j K η_j⁻¹` has finite index in `K = GL_n(R)`, so the double
+coset `K η_j K` has finitely many left cosets of `K`. Here `π` can be the image of any element of
+`R`, not only of a uniformizer. -/
+theorem isFiniteRelIndex_conjAct_minusculeDiag [Finite (ResidueField R)]
+    (hπ : algebraMap R K ϖ = π) (j : ℕ) :
+    (ConjAct.toConjAct (minusculeDiag π n j) • integralGL R K (Fin n)).IsFiniteRelIndex
+      (integralGL R K (Fin n)) := by
+  set K₀ := integralGL R K (Fin n)
+  obtain ⟨ϖ₀, hϖ₀⟩ := IsDiscreteValuationRing.exists_irreducible R
+  have hϖ : ϖ ≠ 0 := by
+    rintro rfl
+    exact π.ne_zero (by rw [← hπ, map_zero])
+  obtain ⟨k, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hϖ hϖ₀
+  -- the statement is multiplicative in `π`
+  have hmul (a b : Kˣ)
+      (ha : (ConjAct.toConjAct (minusculeDiag a n j) • K₀).IsFiniteRelIndex K₀)
+      (hb : (ConjAct.toConjAct (minusculeDiag b n j) • K₀).IsFiniteRelIndex K₀) :
+      (ConjAct.toConjAct (minusculeDiag (a * b) n j) • K₀).IsFiniteRelIndex K₀ := by
+    rw [minusculeDiag_mul, map_mul, mul_smul]
+    refine Subgroup.IsFiniteRelIndex.trans ?_ ha
+    rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero] at hb ⊢
+    rwa [Subgroup.relIndex_pointwise_smul]
+  -- it holds for the units of `R`, as then `η_j ∈ K`
+  have hu : (ConjAct.toConjAct (minusculeDiag (Units.map (algebraMap R K : R →* K) u) n j) •
+      K₀).IsFiniteRelIndex K₀ := by
+    rw [Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.le_normalizer ?_)]
+    · infer_instance
+    · refine MonoidHom.mem_range.mpr
+        ⟨GeneralLinearGroup.diagonal fun i ↦ if (i : ℕ) < j then u else 1, ?_⟩
+      rw [minusculeDiag, map_diagGL]
+      congr 1
+      funext i
+      split_ifs <;> simp
+  rcases eq_or_ne k 0 with rfl | hk
+  · convert hu
+    exact Units.ext (by simp [← hπ])
+  -- it holds for the uniformizer, by the formula for the index
+  have hu₀ : IsUnit (algebraMap R K ϖ₀) :=
+    (isUnit_pow_iff hk).mp (isUnit_of_mul_isUnit_right (x := algebraMap R K u)
+      (by simpa only [← map_pow, ← map_mul, hπ] using π.isUnit))
+  have h₀ : (ConjAct.toConjAct (minusculeDiag hu₀.unit n j) • K₀).IsFiniteRelIndex K₀ := by
+    rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, relIndex_conjAct_minusculeDiag hϖ₀ rfl]
+    exact Subgroup.FiniteIndex.index_ne_zero
+  have hpow (m : ℕ) :
+      (ConjAct.toConjAct (minusculeDiag (hu₀.unit ^ (m + 1)) n j) • K₀).IsFiniteRelIndex K₀ := by
+    induction m with
+    | zero => simpa using h₀
+    | succ m ih => exact pow_succ hu₀.unit (m + 1) ▸ hmul _ _ ih h₀
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  convert hmul _ _ hu (hpow m)
+  exact Units.ext (by simp [← hπ])
 
 /-- **`K η_j K` does not depend on the uniformizer.** For uniformizers `ϖ, ϖ'` of `R` with images
 `π, π'` in `K`, the double cosets of `η_j = diag(π^{(j)}, 1^{(n - j)})` and of

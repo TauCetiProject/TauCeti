@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Basis.Semilinear
 public import TauCeti.Order.ProperPart
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.PrefixCount
+import TauCeti.Data.Fin.StrictMono
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Recursion
 import TauCeti.LinearAlgebra.Span.Flag
@@ -83,10 +84,16 @@ construct the Schubert cells or their closures as schemes.
   every subspace lies in exactly one Schubert cell.
 * `Module.Basis.existsUnique_flagEchelon`, `Module.Basis.span_flagEchelon`: existence and
   uniqueness of the reduced echelon basis.
+* `Module.Basis.mem_iff_forall_repr_eq_sum_flagEchelon`: the equations of a subspace given by its
+  reduced echelon basis.
 * `StrictMono.card_echelonFreeEntries_image`: the number of free entries of a cell is
   `∑ k, (p_k - k)`. This is `r (n - r) - |λ|` by `StrictMono.sum_sub_add_sum_sub_eq_mul`, and
   `λ_k = n - r + k - p_k` is a partition by `StrictMono.antitone_sub_sub`; both are in
   `TauCeti.Data.Fin.StrictMono`.
+* `Finset.card_echelonFreeEntries_add_choose_two`: a cell with pivot set `S` has
+  `∑ s ∈ S, s - (#S).choose 2` free entries.
+* `Module.Basis.sum_flagPivots_eq_sum_powersetCard`: a sum over the `r`-dimensional subspaces of a
+  function of the pivot set, cell by cell.
 
 ## References
 
@@ -153,6 +160,34 @@ theorem card_echelonFreeEntries_image (hp : StrictMono p) :
   omega
 
 end StrictMono
+
+namespace Finset
+
+variable {n : ℕ}
+
+/-- A cell with pivot set `S` has `∑ s ∈ S, s - (#S).choose 2` free entries. -/
+theorem card_echelonFreeEntries_add_choose_two (S : Finset (Fin n)) :
+    #S.echelonFreeEntries + (#S).choose 2 = ∑ s ∈ S, (s : ℕ) := by
+  have hp := (S.orderEmbOfFin rfl).strictMono
+  have hS : univ.image (S.orderEmbOfFin rfl) = S := by
+    rw [← coe_inj, coe_image, coe_univ, Set.image_univ, range_orderEmbOfFin]
+  have hcard := hp.card_echelonFreeEntries_image
+  have hsum : ∑ s ∈ S, (s : ℕ) = ∑ i, (S.orderEmbOfFin rfl i : ℕ) := by
+    conv_lhs => rw [← hS]
+    exact sum_image hp.injective.injOn
+  rw [hS] at hcard
+  rw [hcard, hsum, Nat.choose_two_right, ← sum_range_id, ← Fin.sum_univ_eq_sum_range (fun i ↦ i),
+    ← sum_add_distrib]
+  exact sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hp.val_le_val_apply i)
+
+/-- The free entries of the cell whose pivot set is the reversal of `S` are counted by the pairs
+`a < b` with `a ∈ S` and `b ∉ S`. -/
+theorem card_echelonFreeEntries_map_revPerm (S : Finset (Fin n)) :
+    #(S.map Fin.revPerm.toEmbedding).echelonFreeEntries = #{x ∈ S ×ˢ Sᶜ | x.1 < x.2} := by
+  refine card_equiv (Fin.revPerm.prodCongr Fin.revPerm) fun x ↦ ?_
+  simp [and_left_comm, and_comm, Fin.lt_rev_iff]
+
+end Finset
 
 namespace Module.Basis
 
@@ -625,6 +660,39 @@ theorem eq_flagEchelon {i : Fin n} {x : V} (hx : x ∈ W)
 theorem flagEchelon_of_notMem {i : Fin n} (hi : i ∉ b.flagPivots W) : b.flagEchelon W i = 0 :=
   Eq.symm <| eq_flagEchelon (zero_mem W) fun _ hj ↦ by simp [hj.ne_of_notMem hi]
 
+/-- The coordinate at a pivot `j` of a combination of the reduced echelon basis is the coefficient
+of the basis vector of `j`. -/
+theorem repr_sum_smul_flagEchelon (c : Fin n → K) {j : Fin n} (hj : j ∈ b.flagPivots W) :
+    b.repr (∑ i ∈ b.flagPivots W, c i • b.flagEchelon W i) j = c j := by
+  simp only [map_sum, map_smul, _root_.sum_apply, smul_apply, repr_flagEchelon _ hj, smul_eq_mul]
+  rw [sum_eq_single_of_mem j hj fun i _ hij ↦ by rw [Finsupp.single_eq_of_ne hij.symm, mul_zero],
+    Finsupp.single_eq_same, mul_one]
+
+/-- A vector of `W` is the combination of the reduced echelon basis whose coefficients are its
+coordinates at the pivots. -/
+theorem sum_repr_smul_flagEchelon {x : V} (hx : x ∈ W) :
+    ∑ i ∈ b.flagPivots W, b.repr x i • b.flagEchelon W i = x :=
+  sub_eq_zero.mp <| b.eq_zero_of_repr_flagPivots_eq_zero (W.sub_mem
+    (W.sum_mem fun i _ ↦ W.smul_mem _ (b.flagEchelon_mem W i)) hx) fun j hj ↦ by
+      rw [map_sub, sub_apply, repr_sum_smul_flagEchelon _ hj, sub_self]
+
+/-- The equations of `W` given by its reduced echelon basis: a vector lies in `W` exactly when its
+coordinates at the non-pivots are the combinations of its coordinates at the pivots given by the
+entries of the reduced echelon basis. -/
+theorem mem_iff_forall_repr_eq_sum_flagEchelon {x : V} :
+    x ∈ W ↔ ∀ j ∉ b.flagPivots W,
+      b.repr x j = ∑ i ∈ b.flagPivots W, b.repr x i * b.repr (b.flagEchelon W i) j := by
+  have hrepr (j : Fin n) : b.repr (∑ i ∈ b.flagPivots W, b.repr x i • b.flagEchelon W i) j =
+      ∑ i ∈ b.flagPivots W, b.repr x i * b.repr (b.flagEchelon W i) j := by
+    simp only [map_sum, map_smul, _root_.sum_apply, smul_apply, smul_eq_mul]
+  refine ⟨fun hx j _ ↦ by rw [← hrepr, sum_repr_smul_flagEchelon hx], fun h ↦ ?_⟩
+  have hx : ∑ i ∈ b.flagPivots W, b.repr x i • b.flagEchelon W i = x :=
+    b.repr.injective <| Finsupp.ext fun j ↦ by
+      by_cases hj : j ∈ b.flagPivots W
+      · exact repr_sum_smul_flagEchelon _ hj
+      · rw [hrepr, h j hj]
+  exact hx ▸ W.sum_mem fun i _ ↦ W.smul_mem _ (b.flagEchelon_mem W i)
+
 variable (b W) in
 theorem linearIndependent_flagEchelon :
     LinearIndependent K fun i : b.flagPivots W ↦ b.flagEchelon W i :=
@@ -737,6 +805,31 @@ theorem coe_flagCellEquiv_symm_apply (S : Finset (Fin n)) (a : S.echelonFreeEntr
     ((b.flagCellEquiv S).symm a : Submodule K V) =
       span K (Set.range fun s : S ↦ b.echelonRow S a s) :=
   (rfl)
+
+/-- A sum over the `r`-dimensional subspaces of a function of their pivot sets is the sum over the
+`r`-element sets `S` of indices, each weighted by the number of points of the Schubert cell of `S`,
+which is an affine space of dimension `#S.echelonFreeEntries`. -/
+theorem sum_flagPivots_eq_sum_powersetCard {A : Type*} [Semiring A] {r : ℕ}
+    [Fintype {W : Submodule K V // finrank K W = r}] (f : Finset (Fin n) → A) :
+    ∑ W : {W : Submodule K V // finrank K W = r}, f (b.flagPivots W) =
+      ∑ S ∈ powersetCard r univ, (Nat.card K : A) ^ #S.echelonFreeEntries * f S := by
+  classical
+  have hmaps (W : {W : Submodule K V // finrank K W = r}) :
+      b.flagPivots W ∈ powersetCard r univ :=
+    mem_powersetCard_univ.mpr (by rw [card_flagPivots, W.property])
+  rw [← sum_fiberwise_of_maps_to fun W _ ↦ hmaps W]
+  refine sum_congr rfl fun S hS ↦ ?_
+  rw [sum_congr rfl fun W hW ↦ congrArg f (mem_filter.mp hW).2, sum_const, nsmul_eq_mul]
+  congr 1
+  -- The fibre over `S` is the whole Schubert cell of `S`.
+  let e : {W : {W : Submodule K V // finrank K W = r} // b.flagPivots W = S} ≃
+      {W : Submodule K V // b.flagPivots W = S} :=
+    Equiv.subtypeSubtypeEquivSubtype (p := fun W : Submodule K V ↦ finrank K W = r)
+      (q := fun W ↦ b.flagPivots W = S) fun {W} hW ↦ by
+        rw [← b.card_flagPivots W, hW, mem_powersetCard_univ.mp hS]
+  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, Nat.card_congr (e.trans
+    (b.flagCellEquiv S)), Nat.card_fun, Nat.card_eq_fintype_card (α := S.echelonFreeEntries),
+    Fintype.card_coe, Nat.cast_pow]
 
 end DivisionRing
 
