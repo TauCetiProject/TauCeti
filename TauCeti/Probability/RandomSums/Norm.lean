@@ -69,6 +69,13 @@ theorem lawNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι → E) :
     lawNorm ν s x = eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) s
       (Measure.pi fun _ : ι ↦ ν) := (rfl)
 
+/-- The random norm of a weighted tuple is the norm of the random sum with the weights as
+coefficients of the summands `z i • x i`. -/
+theorem lawNorm_smul_eq_eLpNorm_sum_smul (a : ι → 𝕜) (x : ι → E) :
+    lawNorm ν s (a • x) = eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, a i • z i • x i) s
+      (Measure.pi fun _ : ι ↦ ν) := by
+  simp only [lawNorm_def, Pi.smul_apply', smul_comm (a _)]
+
 /-- Keeping the entries of one fiber of a map `σ : ι → κ` and replacing the others by zero
 leaves the random sum over that fiber. -/
 theorem lawNorm_ite_eq_eLpNorm_sum_fiber {κ : Type*} [DecidableEq κ] (σ : ι → κ) (y : ι → E)

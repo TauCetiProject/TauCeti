@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Asymptotics.SecondOrder
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Rpow
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.Probability.Distributions.Steinhaus.Holomorphic
 import TauCeti.RingTheory.Binomial
 
@@ -24,6 +25,10 @@ complex normed space, the dilation `x + z • y ↦ x + ρ z • y` is contracti
 (`TauCeti.Probability.eLpNorm_add_mul_smul_phaseLaw_le`) is the contractivity of dilations of
 holomorphic functions on the unit disc, applied to `x + z • y`. The rest of the file proves the
 necessity.
+
+The case `p = q` extends to random vectors `Y` and `N` that need not be independent. If the `Lᵖ`
+norm of `Y + c • N` depends only on `‖c‖`, then it is nondecreasing in `‖c‖`
+(`MeasureTheory.AEStronglyMeasurable.eLpNorm_add_smul_mono_of_phase_invariant`).
 
 On the complex line through a unit vector the affine function `1 + t z` has moments
 `𝔼 |1 + t z| ^ p = 1 + p ^ 2 / 4 * t ^ 2 + O(t ^ 3)`
@@ -216,5 +221,42 @@ theorem forall_eLpNorm_add_mul_smul_phaseLaw_le_iff {E : Type*} [SeminormedAddCo
   · rw [← ofReal_norm, Complex.norm_real, Real.norm_eq_abs, ← ENNReal.ofReal_pow (abs_nonneg ρ),
       sq_abs, ← ENNReal.ofReal_mul (hp.le.trans hpq), mul_comm]
     exact ENNReal.ofReal_le_ofReal h
+
+/-- **Monotonicity in the modulus of a coefficient.** Let `Y` and `N` be random vectors in a complex
+seminormed space, which need not be independent. If multiplying the coefficient `c` by a complex
+number of modulus one never changes the `Lᵖ` norm of `Y + c • N`, then this norm is nondecreasing in
+`‖c‖`. Every exponent `p` is allowed, and the norms may be infinite. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.eLpNorm_add_smul_mono_of_phase_invariant
+    {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [SFinite μ] [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] {Y N : Ω → E}
+    (hY : AEStronglyMeasurable Y μ) (hN : AEStronglyMeasurable N μ) {p : ENNReal}
+    (hphase : ∀ c z : ℂ, ‖z‖ = 1 →
+      eLpNorm (fun ω ↦ Y ω + (z * c) • N ω) p μ = eLpNorm (fun ω ↦ Y ω + c • N ω) p μ)
+    {a b : ℂ} (hab : ‖a‖ ≤ ‖b‖) :
+    eLpNorm (fun ω ↦ Y ω + a • N ω) p μ ≤ eLpNorm (fun ω ↦ Y ω + b • N ω) p μ := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · have hm : AEStronglyMeasurable (fun ω ↦ Y ω + a • N ω) μ := hY.add (hN.const_smul a)
+    rw [eLpNorm_exponent_zero hm]
+    exact zero_le
+  have hF (c : ℂ) : AEStronglyMeasurable (fun q : ℂ × Ω ↦ Y q.2 + (q.1 * c) • N q.2)
+      (phaseLaw.prod μ) :=
+    hY.comp_snd.add ((measurable_fst.mul_const c).aestronglyMeasurable.smul hN.comp_snd)
+  -- Averaging over the phase of `c` does not change the norm.
+  have havg (c : ℂ) : eLpNorm (fun ω ↦ Y ω + c • N ω) p μ =
+      eLpNorm (fun ω ↦ eLpNorm (fun z : ℂ ↦ Y ω + (z * c) • N ω) p phaseLaw) p μ := by
+    rw [← eLpNorm_prod_eq_eLpNorm_eLpNorm_left (hF c), eLpNorm_prod_eq_eLpNorm_eLpNorm (hF c),
+      eLpNorm_congr_ae (ae_norm_eq_one_phaseLaw.mono fun z hz ↦ hphase c z hz)]
+    simpa using (eLpNorm_const (eLpNorm (fun ω ↦ Y ω + c • N ω) p μ) hp
+      (IsProbabilityMeasure.ne_zero phaseLaw)).symm
+  obtain ⟨c, hc, rfl⟩ : ∃ c : ℂ, ‖c‖ ≤ 1 ∧ c * b = a := by
+    by_cases hb : b = 0
+    · exact ⟨0, by simp, by simpa [hb, eq_comm] using hab⟩
+    · exact ⟨a / b, by simpa using div_le_one_of_le₀ hab (norm_nonneg _), div_mul_cancel₀ a hb⟩
+  rw [havg, havg]
+  refine eLpNorm_mono_eNorm (hF (c * b)).eLpNorm_prod_left fun ω ↦ ?_
+  simpa [smul_smul, mul_assoc, mul_left_comm c] using
+    eLpNorm_add_mul_smul_phaseLaw_le hp hc
+      (mul_le_of_le_one_right' (pow_le_one₀ zero_le (by simpa [← ofReal_norm] using hc)))
+      (Y ω) (b • N ω)
 
 end TauCeti.Probability

@@ -24,6 +24,10 @@ may depend on one another, so this includes a single common random phase.
 in the joint law. Both statements allow almost everywhere measurable representatives and
 measurable vector spaces with measurable scalar multiplication.
 
+Field symmetry passes to the coordinates of a product law (`TauCeti.SymmetricLaw.eval_pi`) and
+from a random scalar to its multiples of a fixed vector (`TauCeti.SymmetricLaw.smul_const`). Hence
+the summands of a random sum `∑ i, z i • x i` with field-symmetric coefficients are field-symmetric.
+
 The product-law argument generalizes the sign-randomization construction in
 `ProbabilityTheory.IndepFun.map_fun_mul_sub_eq_of_identDistrib` and its fixed-sign
 counterpart `ProbabilityTheory.iIndepFun.map_fun_mul_sub_eq_of_identDistrib` in
@@ -88,6 +92,18 @@ theorem SymmetricLaw.of_identDistrib [MeasurableConstSMul 𝕜 E] {Ω' : Type*} 
     {P' : Measure Ω'} {Z : Ω → E} {Z' : Ω' → E} (h : IdentDistrib Z Z' P P')
     (h' : SymmetricLaw 𝕜 Z' P') : SymmetricLaw 𝕜 Z P := fun a ha ↦
   ((h.comp (measurable_const_smul a)).trans (h' a ha)).trans h.symm
+
+/-- The coordinates are field-symmetric under the product of copies of a field-symmetric law. -/
+theorem SymmetricLaw.eval_pi [Fintype ι] {ν : Measure E} [IsProbabilityMeasure ν]
+    (hν : SymmetricLaw 𝕜 (id : E → E) ν) (i : ι) :
+    SymmetricLaw 𝕜 (fun z : ι → E ↦ z i) (Measure.pi fun _ : ι ↦ ν) := fun a ha ↦
+  have h := (measurePreserving_eval (fun _ : ι ↦ ν) i).hasLaw
+  (((hν a ha).symm.hasLaw (MeasurePreserving.id ν).hasLaw).comp h).identDistrib h
+
+/-- The multiples of a fixed vector by a field-symmetric random scalar are field-symmetric. -/
+theorem SymmetricLaw.smul_const [MeasurableSMul 𝕜 E] {Z : Ω → 𝕜} (hZ : SymmetricLaw 𝕜 Z P)
+    (x : E) : SymmetricLaw 𝕜 (fun ω ↦ Z ω • x) P := fun a ha ↦ by
+  simpa only [Function.comp_def, smul_assoc] using (hZ a ha).comp (measurable_smul_const x)
 
 /-- A field-symmetric law, such as a unit law or a standard Gaussian law on the scalars, is
 invariant under negation. -/
