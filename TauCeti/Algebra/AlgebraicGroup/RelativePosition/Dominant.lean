@@ -69,46 +69,55 @@ universe u
 
 namespace BialgHom
 
-variable {H X O K : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [CommRing H]
-  [HopfAlgebra O H] [Algebra.Smooth O H] [Field K] [Algebra O K] [IsFractionRing O K]
-  [ConnectedSpace (PrimeSpectrum (K ⊗[O] H))] [CommGroup X] {π : H →ₐc[O] MonoidAlgebra O X}
-  {ψ φ φ' : X →* Multiplicative ℤ} {g : WithConv (H →ₐ[O] K)}
+variable {R H X O K : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [Algebra.Smooth R H]
+  [Field K] [Algebra R K] [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))] [CommGroup X]
+  {π : H →ₐc[R] MonoidAlgebra R X} {ψ φ φ' : X →* Multiplicative ℤ}
 
 /-- **Uniqueness of the dominant relative position** for cocharacters of a diagonalizable group
-`D(X)` with a homomorphism `D(X) → G`, where `G` is smooth over `O` with connected generic fibre.
-Let `φ` and `φ'` be cocharacters of `D(X)` which are positive only on those nontrivial adjoint
-weights on which `ψ` is positive. If a point of `G(K)` has the relative positions given by `φ` and
+`D(X)` with a homomorphism `D(X) → G`, where `G` is smooth over `R` with `G_K` connected. Let `φ`
+and `φ'` be cocharacters of `D(X)` which are positive only on those nontrivial adjoint weights on
+which `ψ` is positive. If a point of `G(K)` has the relative positions given by `φ` and
 by `φ'`, then `φ` and `φ'` induce the same cocharacter of `G`. -/
-theorem cocharacter_eq_of_hasRelativePosition
+theorem cocharacter_eq_of_hasRelativePosition [CommRing O] [IsDomain O]
+    [IsDiscreteValuationRing O] [Algebra R O] [FaithfulSMul R O] [Algebra O K] [IsScalarTower R O K]
+    [IsFractionRing O K] {g : WithConv (H →ₐ[R] K)}
     (hφ : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 < pairing χ φ → 0 < pairing χ ψ)
     (hφ' : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 < pairing χ φ' → 0 < pairing χ ψ)
     (h : HasRelativePosition O (π.cocharacter φ) g)
     (h' : HasRelativePosition O (π.cocharacter φ') g) :
     π.cocharacter φ = π.cocharacter φ' := by
+  have : ConnectedSpace (PrimeSpectrum (K ⊗[O] (O ⊗[R] H))) :=
+    PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mpr inferInstance
+  -- Pass to the group `G_O` over `O`, which has the same adjoint weights and relative positions.
+  let πO := π.monoidAlgebraBaseChange O
+  rw [← Derivation.nontrivialAdjointWeights_baseChange π πO (by simp [πO])] at hφ hφ'
+  rw [← hasRelativePosition_baseChangeCocharacter_iff O, ← cocharacter_monoidAlgebraBaseChange]
+    at h h'
   -- By dominance, `⟨x, φ⟩` is the largest Cartan exponent of `g` at a highest weight `x`.
   have hle {φ₁ φ₂ : X →* Multiplicative ℤ}
-      (hφ₂ : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 < pairing χ φ₂ → 0 < pairing χ ψ)
-      (h₁ : HasRelativePosition O (π.cocharacter φ₁) g)
-      (h₂ : HasRelativePosition O (π.cocharacter φ₂) g)
-      {V : Type u} [AddCommGroup V] [Module K V] [Comodule K (K ⊗[O] H) V] {x : X}
-      (hx : (π.monoidAlgebraBaseChange K).IsHighestWeight ψ V x) :
+      (hφ₂ : ∀ χ ∈ Derivation.nontrivialAdjointWeights πO, 0 < pairing χ φ₂ → 0 < pairing χ ψ)
+      (h₁ : HasRelativePosition O (πO.cocharacter φ₁) (AlgHom.baseChangePointsMulEquiv g))
+      (h₂ : HasRelativePosition O (πO.cocharacter φ₂) (AlgHom.baseChangePointsMulEquiv g))
+      {V : Type u} [AddCommGroup V] [Module K V] [Comodule K (K ⊗[O] (O ⊗[R] H)) V] {x : X}
+      (hx : (πO.monoidAlgebraBaseChange K).IsHighestWeight ψ V x) :
       pairing x φ₁ ≤ pairing x φ₂ := by
-    simpa using hx.pairing_le_sum_of_hasRelativePosition_list_prod (gs := [g]) (ψs := [φ₂])
+    simpa using hx.pairing_le_sum_of_hasRelativePosition_list_prod (ψs := [φ₂])
       (.cons ⟨h₂, hφ₂⟩ .nil) (by simpa using h₁)
-  have hK := (π.monoidAlgebraBaseChange K).cocharacter_eq_of_forall_isHighestWeight (ψ := ψ)
+  have hK := (πO.monoidAlgebraBaseChange K).cocharacter_eq_of_forall_isHighestWeight (ψ := ψ)
     (φ := φ) (φ' := φ') fun _ _ _ _ _ _ hx ↦ (hle hφ' h h' hx).antisymm (hle hφ h' h hx)
-  rw [cocharacter_monoidAlgebraBaseChange, cocharacter_monoidAlgebraBaseChange] at hK
-  exact baseChangeCocharacter_injective K (FaithfulSMul.algebraMap_injective O K) hK
+  simp only [πO, cocharacter_monoidAlgebraBaseChange] at hK
+  exact baseChangeCocharacter_injective O (FaithfulSMul.algebraMap_injective R O) <|
+    baseChangeCocharacter_injective K (FaithfulSMul.algebraMap_injective O K) hK
 
 variable (K) in
 include K in
 /-- If `P(-l) ⊆ P(-m)` for the cocharacters `l` and `m` of `G` given by `ψ` and `φ`, then `φ` is
 positive only on those nontrivial adjoint weights on which `ψ` is positive. -/
-private theorem pairing_pos_of_parabolicDefiningHopfIdeal_le
+private theorem pairing_pos_of_parabolicDefiningHopfIdeal_le [FaithfulSMul R K]
     (h : parabolicDefiningHopfIdeal (π.cocharacter φ).oppositeCocharacter ≤
       parabolicDefiningHopfIdeal (π.cocharacter ψ).oppositeCocharacter) :
     ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 < pairing χ φ → 0 < pairing χ ψ := by
-  let G : FiniteTypeCommHopfAlgCat K := .of K (K ⊗[O] H)
+  let G : FiniteTypeCommHopfAlgCat K := .of K (K ⊗[R] H)
   have hK := parabolicDefiningHopfIdeal_baseChangeCocharacter_le K h
   rw [← oppositeCocharacter_baseChangeCocharacter, ← oppositeCocharacter_baseChangeCocharacter,
     ← cocharacter_monoidAlgebraBaseChange, ← cocharacter_monoidAlgebraBaseChange] at hK
@@ -119,36 +128,10 @@ end BialgHom
 
 namespace TauCeti.Cocharacter
 
-variable {R H O K : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [CommRing H]
-  [Field K] [Algebra O K] [IsFractionRing O K]
-
-/-- The case `R = O` of
-`TauCeti.Cocharacter.HasRelativePosition.eq_of_parabolicDefiningHopfIdeal_le`, where the three
-cocharacters come from one diagonalizable group over `O`. -/
-private theorem HasRelativePosition.eq_of_parabolicDefiningHopfIdeal_le_self [HopfAlgebra O H]
-    [Algebra.Smooth O H] [ConnectedSpace (PrimeSpectrum (K ⊗[O] H))]
-    {l m m' : H →ₐc[O] LaurentPolynomial O} {g : WithConv (H →ₐ[O] K)}
-    (h : HasRelativePosition O m g) (h' : HasRelativePosition O m' g)
-    (hm : parabolicDefiningHopfIdeal m ≤ parabolicDefiningHopfIdeal l)
-    (hm₀ : parabolicDefiningHopfIdeal m.oppositeCocharacter ≤
-      parabolicDefiningHopfIdeal l.oppositeCocharacter)
-    (hm' : parabolicDefiningHopfIdeal m' ≤ parabolicDefiningHopfIdeal l)
-    (hm'₀ : parabolicDefiningHopfIdeal m'.oppositeCocharacter ≤
-      parabolicDefiningHopfIdeal l.oppositeCocharacter) : m = m' := by
-  obtain ⟨X, _, π, ψ, φ, rfl, hφ⟩ := BialgHom.exists_cocharacter_eq_of_leviDefiningHopfIdeal_le
-    (l := l) (m := fun i : Bool ↦ cond i m m') fun i ↦ by
-      cases i with
-      | false => simpa [leviDefiningHopfIdeal_def] using sup_le_sup hm' hm'₀
-      | true => simpa [leviDefiningHopfIdeal_def] using sup_le_sup hm hm₀
-  obtain rfl : π.cocharacter (φ true) = m := hφ true
-  obtain rfl : π.cocharacter (φ false) = m' := hφ false
-  exact BialgHom.cocharacter_eq_of_hasRelativePosition
-    (BialgHom.pairing_pos_of_parabolicDefiningHopfIdeal_le K hm₀)
-    (BialgHom.pairing_pos_of_parabolicDefiningHopfIdeal_le K hm'₀) h h'
-
-variable [CommRing R] [HopfAlgebra R H] [Algebra.Smooth R H] [Algebra R O] [FaithfulSMul R O]
-  [Algebra R K] [IsScalarTower R O K] [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
-  {l m m' : H →ₐc[R] LaurentPolynomial R}
+variable {R H O K : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [Algebra.Smooth R H]
+  [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Algebra R O] [FaithfulSMul R O] [Field K]
+  [Algebra R K] [Algebra O K] [IsScalarTower R O K] [IsFractionRing O K]
+  [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))] {l m m' : H →ₐc[R] LaurentPolynomial R}
 
 /-- **Uniqueness of the dominant relative position.** Let `G` be a smooth affine group over `R` with
 connected `G_K`, and let `l` be a cocharacter of `G`. Let `m` and `m'` be cocharacters which are
@@ -163,20 +146,16 @@ theorem HasRelativePosition.eq_of_parabolicDefiningHopfIdeal_le {g : WithConv (H
     (hm' : parabolicDefiningHopfIdeal m' ≤ parabolicDefiningHopfIdeal l)
     (hm'₀ : parabolicDefiningHopfIdeal m'.oppositeCocharacter ≤
       parabolicDefiningHopfIdeal l.oppositeCocharacter) : m = m' := by
-  have : ConnectedSpace (PrimeSpectrum (K ⊗[O] (O ⊗[R] H))) :=
-    PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mpr inferInstance
-  have hO {m : H →ₐc[R] LaurentPolynomial R}
-      (h : parabolicDefiningHopfIdeal m.oppositeCocharacter ≤
-        parabolicDefiningHopfIdeal l.oppositeCocharacter) :
-      parabolicDefiningHopfIdeal (m.baseChangeCocharacter O).oppositeCocharacter ≤
-        parabolicDefiningHopfIdeal (l.baseChangeCocharacter O).oppositeCocharacter := by
-    simpa only [BialgHom.oppositeCocharacter_baseChangeCocharacter] using
-      parabolicDefiningHopfIdeal_baseChangeCocharacter_le O h
-  exact BialgHom.baseChangeCocharacter_injective O (FaithfulSMul.algebraMap_injective R O) <|
-    HasRelativePosition.eq_of_parabolicDefiningHopfIdeal_le_self
-      ((hasRelativePosition_baseChangeCocharacter_iff O).mpr h)
-      ((hasRelativePosition_baseChangeCocharacter_iff O).mpr h')
-      (parabolicDefiningHopfIdeal_baseChangeCocharacter_le O hm) (hO hm₀)
-      (parabolicDefiningHopfIdeal_baseChangeCocharacter_le O hm') (hO hm'₀)
+  have : FaithfulSMul R K := .trans R O K
+  obtain ⟨X, _, π, ψ, φ, rfl, hφ⟩ := BialgHom.exists_cocharacter_eq_of_leviDefiningHopfIdeal_le
+    (l := l) (m := fun i : Bool ↦ cond i m m') fun i ↦ by
+      cases i with
+      | false => simpa [leviDefiningHopfIdeal_def] using sup_le_sup hm' hm'₀
+      | true => simpa [leviDefiningHopfIdeal_def] using sup_le_sup hm hm₀
+  obtain rfl : π.cocharacter (φ true) = m := hφ true
+  obtain rfl : π.cocharacter (φ false) = m' := hφ false
+  exact BialgHom.cocharacter_eq_of_hasRelativePosition
+    (BialgHom.pairing_pos_of_parabolicDefiningHopfIdeal_le K hm₀)
+    (BialgHom.pairing_pos_of_parabolicDefiningHopfIdeal_le K hm'₀) h h'
 
 end TauCeti.Cocharacter

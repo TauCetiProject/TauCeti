@@ -187,10 +187,9 @@ theorem baseChangeCocharacter_tower_injective (K : Type*) [CommSemiring K] [Alge
       (l.baseChangeCocharacter S).comp
         (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom := by
   intro l l' h
-  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-  ext n
-  apply hK
-  simpa [Algebra.ofId_apply] using congrArg (fun p ↦ p.coeff n) (DFunLike.congr_fun h (1 ⊗ₜ x))
+  refine baseChangeCocharacter_injective S hK (BialgHom.ext fun x ↦ ?_)
+  simpa using DFunLike.congr_fun h
+    (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S x)
 
 /-- **Base change in a tower is compatible with homomorphisms.** For a homomorphism of bialgebras
 `f` over `R` and a cocharacter `l` of `Spec (K ⊗[R] H)`, the composite of the base change of `l` to

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
 
@@ -58,30 +59,15 @@ theorem exists_monoidAlgebra_prod_of_leviDefiningHopfIdeal_le_ker {X : Type w} [
       ∀ I : HopfIdeal R H, I.toIdeal ≤ RingHom.ker π.toAlgHom.toRingHom →
         I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom →
           I.toIdeal ≤ RingHom.ker π'.toAlgHom.toRingHom := by
-  let E := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
-  let ρ := E.toBialgHom.comp l
-  -- Every point of `D(X)` lies in `Z(l)`, so it commutes with the values of `l`.
-  have hcomm {A : Type (max u w)} [CommRing A] [Algebra R A]
-      (y : WithConv (MonoidAlgebra R X →ₐ[R] A))
-      (z : WithConv (MonoidAlgebra R (Multiplicative ℤ) →ₐ[R] A)) :
-      Commute (mapDomain π y) (mapDomain ρ z) := by
-    have hy : mapDomain π y ∈ levi A l := by
-      rw [mem_levi_iff_toIdeal_le_ker]
-      intro x hx
-      have hx' : π x = 0 := h hx
-      simp [mapDomain_apply, hx']
-    have hz : mapDomain ρ z =
-        pointsHom A l (MultiplicativeGroup.pointsMulEquiv (mapDomain E.toBialgHom z)) := by
-      rw [pointsHom_apply, ← MultiplicativeGroup.pointsMulEquiv_symm_apply,
-        MulEquiv.symm_apply_apply, mapDomain_comp, MonoidHom.comp_apply]
-    rw [hz]
-    exact l.commute_pointsHom_of_mem_levi hy _
+  let ρ := (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l
+  -- `Z(l)` is the centralizer of `l`, so `D(X)` commutes with the values of `l`.
+  have hcomm := ρ.commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker
+    (g := toConv π.toAlgHom) (l.leviDefiningHopfIdeal_eq_centralizerHopfIdeal ▸ h)
+    (includeLeft (R := R) (H₂ := MonoidAlgebra R (Multiplicative ℤ))).toAlgHom
+    (toConv (includeRight (R := R) (H₁ := MonoidAlgebra R X)).toAlgHom)
+  rw [← BialgHom.mapDomain_toConv] at hcomm
   obtain ⟨φ, ⟨hφ₁, hφ₂⟩, -⟩ :=
-    AffineGroup.Product.existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq
-      (hcomm (toConv (includeLeft (R := R) (H₁ := MonoidAlgebra R X)
-          (H₂ := MonoidAlgebra R (Multiplicative ℤ))).toAlgHom)
-        (toConv (includeRight (R := R) (H₁ := MonoidAlgebra R X)
-          (H₂ := MonoidAlgebra R (Multiplicative ℤ))).toAlgHom))
+    AffineGroup.Product.existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq hcomm
   let e := TauCeti.MonoidAlgebra.prodTensorBialgEquiv R (G := X) (H := Multiplicative ℤ)
   refine ⟨e.symm.toBialgHom.comp φ, ?_, ?_, fun I hπ hl x hx ↦ ?_⟩
   · rw [← BialgHom.comp_assoc, MonoidAlgebra.mapDomainBialgHom_fst_comp_prodTensorBialgEquiv_symm,

@@ -22,16 +22,16 @@ sets that overlap and one weight function, it is enough to compare the weights o
 the sets do not share (`Finset.sum_lt_sum_of_card_eq`). The corresponding statements for the weak
 inequality are `TauCeti.sum_le_sum_of_forall_le` and `Finset.sum_le_sum_of_card_eq`.
 
-`TauCeti.sum_lt_sum_image_sdiff` is the form in which the comparison is used. A map `σ` that
+`TauCeti.sum_lt_sum_image_sdiff` applies the comparison to a map of a finite set. A map `σ` that
 permutes a finite set `X` but does not map a part `A` of it to itself must move some point of `A`
 out of `A`; if `A` carries the larger weights, the image of the complementary part `X \ A`
 therefore weighs strictly more than `X \ A` itself.
 
-The weights take values in an additive commutative monoid preordered so that addition is strictly
-monotone. This is weaker than the ordered cancellative monoids of Mathlib's
-`Finset.sum_lt_sum_of_nonempty` and `Finset.sum_sdiff_lt_sum_sdiff`, and it suffices both to
-compare two sums of the same length termwise and to compare two sums through the parts on which
-they differ.
+The weights take values in a preordered additive commutative monoid. For the weak inequalities
+addition has to be monotone, and for the strict ones strictly monotone. The latter is weaker than
+the ordered cancellative monoids of Mathlib's `Finset.sum_lt_sum_of_nonempty` and
+`Finset.sum_sdiff_lt_sum_sdiff`, and it suffices both to compare two sums of the same length
+termwise and to compare two sums through the parts on which they differ.
 -/
 
 public section
