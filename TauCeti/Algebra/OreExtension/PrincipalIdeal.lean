@@ -85,6 +85,23 @@ namespace TauCeti.OreExtension
 
 variable {k R : Type*} [CommSemiring k]
 
+section Semiring
+
+variable [Semiring R] [Algebra k R] {σ : R →ₐ[k] R} {δ : SigmaDerivation σ}
+
+/-- The coefficients in degree `n` of the elements of a left ideal `I` of `R[X; σ, δ]` of degree at
+most `n` form a left ideal of `R`. -/
+private def coeffIdeal (I : Ideal (OreExtension σ δ)) (n : ℕ) : Ideal R :=
+  (I.restrictScalars R ⊓ (Finsupp.supported R R (Set.Iic n)).comap
+    leftCoeffLinearEquiv.toLinearMap).map (monomialBasis.coord n)
+
+private theorem mem_coeffIdeal {I : Ideal (OreExtension σ δ)} {n : ℕ} {a : R} :
+    a ∈ coeffIdeal I n ↔ ∃ f ∈ I, f.natDegree ≤ n ∧ coeff f n = a := by
+  simp [coeffIdeal, Finsupp.mem_supported', natDegree_le_iff, leftCoeffLinearEquiv_apply,
+    monomialBasis_repr, coeff_def, and_assoc]
+
+end Semiring
+
 section Ring
 
 variable [Ring R] [Algebra k R] {σ : R →ₐ[k] R} {δ : SigmaDerivation σ}
@@ -130,17 +147,6 @@ theorem span_singleton_eq_of_isUnit_leadingCoeff {I : Ideal (OreExtension σ δ)
   refine span_singleton_eq_of_coeff_mem_span_singleton hgI le_rfl hmin (hg.map σ) fun f _ _ ↦ ?_
   rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_span_singleton_self _) hg]
   exact Submodule.mem_top
-
-/-- The coefficients in degree `n` of the elements of a left ideal `I` of `R[X; σ, δ]` of degree at
-most `n` form a left ideal of `R`. -/
-private def coeffIdeal (I : Ideal (OreExtension σ δ)) (n : ℕ) : Ideal R :=
-  (I.restrictScalars R ⊓ (Finsupp.supported R R (Set.Iic n)).comap
-    leftCoeffLinearEquiv.toLinearMap).map (monomialBasis.coord n)
-
-private theorem mem_coeffIdeal {I : Ideal (OreExtension σ δ)} {n : ℕ} {a : R} :
-    a ∈ coeffIdeal I n ↔ ∃ f ∈ I, f.natDegree ≤ n ∧ coeff f n = a := by
-  simp [coeffIdeal, Finsupp.mem_supported', natDegree_le_iff, leftCoeffLinearEquiv_apply,
-    monomialBasis_repr, coeff_def, and_assoc]
 
 /-- If every left ideal of `R` is principal and `σ` sends every nonzero element of `R` to a unit,
 then every left ideal of `R[X; σ, δ]` is principal. This is the sufficiency direction of
