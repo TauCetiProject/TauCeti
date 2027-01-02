@@ -60,9 +60,10 @@ data are pairs in `X × Bool`, and real scores are read against a Boolean label 
 * `TauCeti.coe_labelUnit`, `TauCeti.labelUnit_smul`, `TauCeti.expect_comp_labelUnit`: the unit
   sign is the real sign, acts as it on real vector spaces, and transports averages over the sign
   cube `ι → ℤˣ` to averages over sign vectors `ι → Bool`.
-* `TauCeti.zeroOneLoss_mem_Icc`, `TauCeti.measurable_zeroOneLoss`,
-  `TauCeti.integrable_zeroOneLoss`: the `0`–`1` loss of a classifier takes values in `[0, 1]`,
-  and that of a measurable classifier is measurable, and integrable under a finite measure.
+* `TauCeti.classificationLoss_mem_Icc`, `Measurable.classificationLoss`,
+  `MeasureTheory.Measure.integrable_classificationLoss`: the `0`–`1` loss of a classifier takes
+  values in `[0, 1]`, and that of a measurable classifier is measurable, and integrable under a
+  finite measure.
 * `TauCeti.classificationError_eq_integral`: the error mass of a measurable classifier as the
   integral of the `0`–`1` loss.
 * `TauCeti.measurable_classificationError`: under an s-finite measure, the error mass of a
@@ -266,7 +267,7 @@ private theorem measurableSet_errorSet {h : X → Bool} (hh : Measurable h) :
 
 omit [MeasurableSpace X] in
 /-- The `0`–`1` loss is the indicator of the error set. -/
-private theorem zeroOneLoss_eq_indicator (h : X → Bool) :
+private theorem classificationLoss_eq_indicator (h : X → Bool) :
     (fun w : X × Bool ↦ if h w.1 = w.2 then (0 : ℝ) else 1) =
       {z : X × Bool | h z.1 ≠ z.2}.indicator 1 := by
   ext w
@@ -274,29 +275,29 @@ private theorem zeroOneLoss_eq_indicator (h : X → Bool) :
 
 omit [MeasurableSpace X] in
 /-- The `0`–`1` loss of a classifier takes values in `[0, 1]`. -/
-theorem zeroOneLoss_mem_Icc (h : X → Bool) (w : X × Bool) :
+theorem classificationLoss_mem_Icc (h : X → Bool) (w : X × Bool) :
     (if h w.1 = w.2 then (0 : ℝ) else 1) ∈ Set.Icc 0 1 := by
   split_ifs <;> simp
 
 /-- The `0`–`1` loss of a measurable classifier is measurable. -/
 @[fun_prop]
-theorem measurable_zeroOneLoss {h : X → Bool} (hh : Measurable h) :
+theorem _root_.Measurable.classificationLoss {h : X → Bool} (hh : Measurable h) :
     Measurable fun w : X × Bool ↦ if h w.1 = w.2 then (0 : ℝ) else 1 := by
-  rw [zeroOneLoss_eq_indicator]
+  rw [classificationLoss_eq_indicator]
   exact measurable_const.indicator (measurableSet_errorSet hh)
 
 /-- The `0`–`1` loss of a measurable classifier is integrable under a finite measure. -/
-theorem integrable_zeroOneLoss (P : Measure (X × Bool)) [IsFiniteMeasure P]
-    {h : X → Bool} (hh : Measurable h) :
+theorem _root_.MeasureTheory.Measure.integrable_classificationLoss (P : Measure (X × Bool))
+    [IsFiniteMeasure P] {h : X → Bool} (hh : Measurable h) :
     Integrable (fun w : X × Bool ↦ if h w.1 = w.2 then (0 : ℝ) else 1) P := by
-  rw [zeroOneLoss_eq_indicator]
+  rw [classificationLoss_eq_indicator]
   exact (integrable_const (1 : ℝ)).indicator (measurableSet_errorSet hh)
 
 /-- The error mass of a measurable classifier is the integral of the `0`–`1` loss. -/
 theorem classificationError_eq_integral (P : Measure (X × Bool)) {h : X → Bool}
     (hh : Measurable h) :
     classificationError P h = ∫ z, (if h z.1 = z.2 then 0 else 1) ∂P := by
-  rw [classificationError_def, zeroOneLoss_eq_indicator,
+  rw [classificationError_def, classificationLoss_eq_indicator,
     integral_indicator_one (measurableSet_errorSet hh)]
 
 /-- Under an s-finite measure `P`, if the classifier `H s` depends jointly measurably on a
@@ -440,7 +441,7 @@ variable [MeasurableSpace X]
 theorem measurable_empiricalError {h : X → Bool} (hh : Measurable h) :
     Measurable fun z : Fin n → X × Bool ↦ empiricalError h z := by
   simp only [empiricalError_eq_empiricalMean]
-  exact measurable_empiricalMean (measurable_zeroOneLoss hh)
+  exact measurable_empiricalMean hh.classificationLoss
 
 /-- For a finite measure `P` and a measurable classifier, the empirical error is integrable under
 the product measure `Measure.pi fun _ ↦ P`. -/
@@ -448,7 +449,7 @@ theorem integrable_empiricalError (P : Measure (X × Bool)) [IsFiniteMeasure P] 
     (hh : Measurable h) :
     Integrable (fun z : Fin n → X × Bool ↦ empiricalError h z) (Measure.pi fun _ ↦ P) := by
   simp only [empiricalError_eq_empiricalMean]
-  exact integrable_empiricalMean P (integrable_zeroOneLoss P hh)
+  exact integrable_empiricalMean P (P.integrable_classificationLoss hh)
 
 /-- The empirical error is unbiased: under an i.i.d. sample of size `n ≠ 0` from a probability
 measure `P`, the mean empirical error of a measurable classifier is its misclassification
@@ -458,7 +459,8 @@ theorem integral_empiricalError [NeZero n] (P : Measure (X × Bool))
     [IsZeroOrProbabilityMeasure P] {h : X → Bool} (hh : Measurable h) :
     ∫ z, empiricalError h z ∂(Measure.pi fun _ : Fin n ↦ P) = classificationError P h := by
   simp only [empiricalError_eq_empiricalMean]
-  rw [integral_empiricalMean P (integrable_zeroOneLoss P hh), classificationError_eq_integral P hh]
+  rw [integral_empiricalMean P (P.integrable_classificationLoss hh),
+    classificationError_eq_integral P hh]
 
 end EmpiricalError
 

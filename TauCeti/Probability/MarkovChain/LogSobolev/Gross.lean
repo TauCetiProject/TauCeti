@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
-import TauCeti.MeasureTheory.Measure.Bool
+import TauCeti.MeasureTheory.Measure.Bool.Basic
 import TauCeti.Probability.MarkovChain.LogSobolev.TwoPoint
 
 /-!

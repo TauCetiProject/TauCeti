@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Data.Fintype.Pi
 import TauCeti.InformationTheory.KullbackLeibler.Finite
-import TauCeti.MeasureTheory.Measure.Bool
+import TauCeti.MeasureTheory.Measure.Bool.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.MarkovChain.Dobrushin

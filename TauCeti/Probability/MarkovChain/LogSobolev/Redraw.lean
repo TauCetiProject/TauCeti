@@ -10,7 +10,7 @@ public import TauCeti.Probability.MarkovChain.LogSobolev.TwoPoint
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Convex.Deriv
 import TauCeti.MeasureTheory.Integral.Bochner.Markov
-import TauCeti.MeasureTheory.Measure.Bool
+import TauCeti.MeasureTheory.Measure.Bool.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.MarkovChain.LogSobolev.Comparison
 import TauCeti.Probability.Moments.Basic

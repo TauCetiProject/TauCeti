@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import TauCeti.MeasureTheory.Measure.Bool
+import TauCeti.MeasureTheory.Measure.Bool.Basic
 
 /-!
 # Integrals of indicators valued in `Bool`

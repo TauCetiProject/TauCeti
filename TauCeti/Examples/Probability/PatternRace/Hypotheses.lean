@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.PatternRace.ConwayReply
 public import TauCeti.Probability.PatternRace.Winner
-import TauCeti.MeasureTheory.Measure.Bool
+import TauCeti.MeasureTheory.Measure.Bool.Basic
 import TauCeti.Probability.PatternRace.Termination
 import TauCeti.Probability.PatternRace.TwoPatterns
 

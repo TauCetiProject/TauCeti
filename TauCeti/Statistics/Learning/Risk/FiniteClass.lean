@@ -101,8 +101,8 @@ theorem measureReal_exists_abs_empiricalError_sub_classificationError_ge_le [Fin
   have herr j := classificationError_eq_integral P (hφ j)
   simpa only [empiricalError_eq_empiricalMean, herr] using
     measureReal_exists_abs_empiricalMean_sub_integral_ge_le (P := P)
-      (fun j ↦ (measurable_zeroOneLoss (hφ j)).aemeasurable)
-      (fun j ↦ ae_of_all _ (zeroOneLoss_mem_Icc (φ j))) hε
+      (fun j ↦ (hφ j).classificationLoss.aemeasurable)
+      (fun j ↦ ae_of_all _ (classificationLoss_mem_Icc (φ j))) hε
 
 /-- **Hold-out selection.** Let `φ j`, for `j` in a finite type of cardinality `N`, be measurable
 classifiers fixed in advance, and let `sel z` pick one of smallest empirical error on each
@@ -121,8 +121,8 @@ theorem measureReal_exists_classificationError_add_sqrt_lt_classificationError_l
   have herr j := classificationError_eq_integral P (hφ j)
   simpa only [herr] using
     measureReal_exists_integral_add_sqrt_lt_integral_le (P := P) hl
-      (fun j ↦ (measurable_zeroOneLoss (hφ j)).aemeasurable)
-      (fun j ↦ ae_of_all _ (zeroOneLoss_mem_Icc (φ j))) sel hsel hδ
+      (fun j ↦ (hφ j).classificationLoss.aemeasurable)
+      (fun j ↦ ae_of_all _ (classificationLoss_mem_Icc (φ j))) sel hsel hδ
 
 end Classifiers
 

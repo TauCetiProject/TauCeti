@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.PatternRace.Winner
 import TauCeti.Examples.Probability.PatternRace.Hypotheses
-import TauCeti.MeasureTheory.Measure.Bool
+import TauCeti.MeasureTheory.Measure.Bool.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.PatternRace.TwoPatterns
 

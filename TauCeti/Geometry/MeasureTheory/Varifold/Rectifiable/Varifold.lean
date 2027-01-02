@@ -384,8 +384,7 @@ theorem rectifiableVarifold_smul_of_aemeasurable (hθ : AEMeasurable θ (μHE[k]
     (c : ℝ≥0∞) : rectifiableVarifold k W S (c • θ) = c • rectifiableVarifold k W S θ := by
   simp only [rectifiableVarifold]
   split_ifs with h
-  · rw [withDensity_congr_ae (hθ.ae_eq_mk.const_smul c), withDensity_smul c hθ.measurable_mk,
-      withDensity_congr_ae hθ.ae_eq_mk.symm, Measure.comap_smul,
+  · rw [withDensity_smul₀ c hθ, Measure.comap_smul,
       graphPlan_smul _ (h.choose_spec.1.comp measurable_subtypeVal).aemeasurable]
   · rw [smul_zero]
 

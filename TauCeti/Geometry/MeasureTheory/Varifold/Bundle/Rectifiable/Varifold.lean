@@ -108,8 +108,7 @@ theorem rectifiableVarifold_smul_of_aemeasurable (hθ : AEMeasurable θ (μHE[k]
     (c : ℝ≥0∞) : rectifiableVarifold I k S (c • θ) = c • rectifiableVarifold I k S θ := by
   simp only [rectifiableVarifold]
   split_ifs with h
-  · rw [withDensity_congr_ae (hθ.ae_eq_mk.const_smul c), withDensity_smul c hθ.measurable_mk,
-      withDensity_congr_ae hθ.ae_eq_mk.symm, Measure.map_smul _ h.choose_spec.1.aemeasurable]
+  · rw [withDensity_smul₀ c hθ, Measure.map_smul _ h.choose_spec.1.aemeasurable]
   · rw [smul_zero]
 
 /-! ### Bound for the weight -/
