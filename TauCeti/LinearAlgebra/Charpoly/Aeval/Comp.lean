@@ -7,24 +7,23 @@ module
 
 public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.LinearAlgebra.Eigenspace.Zero
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.RingTheory.PolynomialLaw.Determinant.Integral
 
 /-!
 # The characteristic polynomial of a polynomial in a matrix
 
 For a square matrix `Y` over a commutative ring and a polynomial `q`, the characteristic
-polynomial of `Y` divides `χ ∘ q`, where `χ` is the characteristic polynomial of `q(Y)`: in
-matrices over `R[X]` the matrix `X - Y` divides `q(X) - q(Y)`, and determinants are
-multiplicative. In particular, if `q(f)` is nilpotent then the characteristic polynomial of `f`
-divides `q ^ rank`. As a consequence, an endomorphism `f` of a finite-dimensional vector space with
-`P(f)` nilpotent, for an irreducible monic `P`, has characteristic polynomial a power of `P`. This
-remains true when `P` has coefficients in a subfield `K` of the field of scalars `L`, provided the
-characteristic polynomial of `f` also has coefficients in `K`: over `L` the polynomial `P` may
-factor, but then all of its factors occur with the same multiplicity.
+polynomial of `Y` divides `χ ∘ q`, where `χ` is the characteristic polynomial of `q(Y)`. This is
+`TauCeti.Determinant.charpoly_dvd_charpoly_aeval_comp` for the determinant of matrices. In
+particular, if `q(f)` is nilpotent then the characteristic polynomial of `f` divides `q ^ rank`. As
+a consequence, an endomorphism `f` of a finite-dimensional vector space with `P(f)` nilpotent, for
+an irreducible monic `P`, has characteristic polynomial a power of `P`. This remains true when `P`
+has coefficients in a subfield `K` of the field of scalars `L`, provided the characteristic
+polynomial of `f` also has coefficients in `K`: over `L` the polynomial `P` may factor, but then all
+of its factors occur with the same multiplicity.
 
 ## Main results
 
@@ -41,8 +40,8 @@ factor, but then all of its factors occur with the same multiplicity.
 
 * Adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
   Anthropic PBC): `New.charpoly_dvd_charpoly_aeval_comp` in
-  `src/Lib/General/LinearAlgebra/MatrixPolynomials.lean` (with Mathlib's
-  `Polynomial.map_aeval_eq_aeval_map` in place of `New.map_aeval_matrix`), and
+  `src/Lib/General/LinearAlgebra/MatrixPolynomials.lean` (its proof is followed in
+  `TauCeti.RingTheory.PolynomialLaw.Determinant.Integral`), and
   `New.charpoly_eq_pow_of_isNilpotent` in `src/Lib/LocalGL/Green/CuspidalFunctions.lean`.
 -/
 
@@ -58,19 +57,9 @@ variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 of `q(Y)`. -/
 theorem charpoly_dvd_charpoly_aeval_comp (Y : Matrix n n R) (q : R[X]) :
     Y.charpoly ∣ (aeval Y q).charpoly.comp q := by
-  -- In `R[X][X]` the polynomial `C X - X` divides `C q - q.map C`. Evaluate the outer variable at
-  -- `Y`: as matrices over `R[X]`, `X - Y` divides `q(X) - q(Y)`; take determinants.
-  have h_poly : (C X - X : R[X][X]) ∣ C q - q.map C := by
-    simpa [eval_map] using ((q.map C).map C).sub_dvd_eval_sub (C X) X
-  have h_map : (aeval Y q).map C = aeval (Y.map C) (q.map C) :=
-    map_aeval_eq_aeval_map (ψ := (C : R →+* R[X]).mapMatrix)
-      (RingHom.ext fun r ↦ by simp [algebraMap_eq_diagonal, Pi.algebraMap_def]) q Y
-  have h_mat : charmatrix Y ∣ scalar n q - (aeval Y q).map C := by
-    simpa [charmatrix, h_map, algebraMap_eq_diagonal, Pi.algebraMap_def] using
-      aeval_dvd (x := Y.map C) h_poly
-  have h_det : det (scalar n q - (aeval Y q).map C) = (aeval Y q).charpoly.comp q := by
-    rw [← eval_charpoly, charpoly_map, eval_map, Polynomial.comp]
-  simpa only [coe_detMonoidHom, h_det, ← charpoly.eq_def] using map_dvd detMonoidHom h_mat
+  simpa only [TauCeti.Determinant.charpoly_algHomDet, AlgHom.id_apply] using
+    (TauCeti.Determinant.algHomDet (AlgHom.id R (Matrix n n R))).charpoly_dvd_charpoly_aeval_comp
+      Y q
 
 end Matrix
 
