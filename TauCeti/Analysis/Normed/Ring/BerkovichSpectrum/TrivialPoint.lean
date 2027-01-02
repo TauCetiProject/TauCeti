@@ -20,7 +20,8 @@ at least `1`. Its kernel is `p` (`Ideal.ker_toMulRingSeminorm_trivialSpectrumPoi
 
 * `Ideal.trivialSpectrumPoint`: the point that is `0` on a prime ideal `p` and `1` off it.
 * `Ideal.trivialSpectrumPoint_apply_of_mem`, `Ideal.trivialSpectrumPoint_apply_of_notMem`,
-  `Ideal.trivialSpectrumPoint_apply_eq_zero_iff`: its values.
+  `Ideal.trivialSpectrumPoint_apply_eq_zero_iff`, `Ideal.trivialSpectrumPoint_apply_eq_one_iff`:
+  its values.
 * `Ideal.ker_toMulRingSeminorm_trivialSpectrumPoint`: its kernel is `p`.
 
 ## References
@@ -69,6 +70,11 @@ theorem trivialSpectrumPoint_apply_of_notMem (ha : a ∉ p) : p.trivialSpectrumP
 @[simp]
 theorem trivialSpectrumPoint_apply_eq_zero_iff : p.trivialSpectrumPoint hp a = 0 ↔ a ∈ p :=
   ⟨fun h ↦ by_contra fun ha ↦ by simp [ha] at h, trivialSpectrumPoint_apply_of_mem⟩
+
+/-- The trivial point at `p` is `1` exactly off `p`. -/
+@[simp]
+theorem trivialSpectrumPoint_apply_eq_one_iff : p.trivialSpectrumPoint hp a = 1 ↔ a ∉ p :=
+  ⟨fun h ha ↦ by simp [ha] at h, trivialSpectrumPoint_apply_of_notMem⟩
 
 /-- The kernel of the trivial point at `p` is `p`. -/
 @[simp]

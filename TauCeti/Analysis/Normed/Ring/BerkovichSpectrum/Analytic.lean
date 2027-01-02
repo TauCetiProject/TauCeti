@@ -115,14 +115,7 @@ theorem isAnalyticRing_iff_forall_exists_one_lt_norm_residueField :
   · by_contra hA
     obtain ⟨x, -, hx⟩ := exists_spectrum_forall_apply_eq_zero_or_eq_one_of_not_isAnalyticRing hA
     obtain ⟨z, hz⟩ := h x
-    -- The norms of the dense quotients `a / b` lie in the closed set `{0, 1}`, hence so do all
-    -- norms of `ℋ(x)`.
-    have hz01 : ‖z‖ = 0 ∨ ‖z‖ = 1 := by
-      refine x.toMulRingSeminorm.denseRange_residueMap_div.induction_on z
-        ((isClosed_eq continuous_norm continuous_const).union
-          (isClosed_eq continuous_norm continuous_const)) fun c ↦ ?_
-      simp only [norm_div, MulRingSeminorm.norm_residueMap, Spectrum.coe_toMulRingSeminorm]
-      rcases hx c.1 with h1 | h1 <;> rcases hx c.2 with h2 | h2 <;> simp [h1, h2]
+    have hz01 := x.toMulRingSeminorm.norm_residueField_eq_zero_or_eq_one (by simpa using hx) z
     rcases hz01 with h0 | h0 <;> linarith
 
 end TauCeti
