@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Bilinear
-public import TauCeti.CategoryTheory.Sites.Canonical
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.CentralExtension
 
 /-!
 # Strongly alternating pairings
@@ -27,7 +26,8 @@ skew symmetry for bilinear `e` (`TauCeti.CategoryTheory.IsAlternating.isSkewSymm
 
 Over an object `U` of `C`, the base change of `A` to `C/U` has the same points as `A`: a point of
 it over `V → U` is a morphism `V ⟶ A`. So an extension over `U`
-(`TauCeti.CategoryTheory.CommutatorExtension`) is a sheaf of groups `E` on `C/U` for the induced
+(`TauCeti.CategoryTheory.CommutatorExtension`, which extends
+`TauCeti.CategoryTheory.CentralExtension`) is a sheaf of groups `E` on `C/U` for the induced
 topology `J.over U`, with morphisms `inl : M ⟶ E` and `rightHom : E ⟶ A` of presheaves of groups
 on `C/U` (evaluated at `V → U`, they are maps between `V ⟶ M`, `E(V)` and `V ⟶ A`), such that
 `inl` is injective with central image equal to the kernel of `rightHom`, `rightHom` is locally
@@ -70,6 +70,8 @@ surjective.
 
 * `TauCeti.CategoryTheory.CommutatorExtension J e U`: a central extension of `A` by `M` over
   `U`, as a sheaf of groups on `C/U`, whose commutator pairing is `e`.
+* `TauCeti.CategoryTheory.CentralExtension.toCommutatorExtension`: a central extension over the
+  terminal object, as an extension with its commutator pairing.
 * `TauCeti.CategoryTheory.IsStronglyAlternating J e`: such extensions exist over the members of
   a family covering the terminal object.
 * `TauCeti.CategoryTheory.CommutatorExtension.pullback`: for subcanonical `J`, the pullback of an
@@ -88,6 +90,8 @@ surjective.
   extension over `U` is alternating and bilinear on points over `U`.
 * `TauCeti.CategoryTheory.CommutatorExtension.isStronglyAlternating`: an extension over the
   terminal object makes `e` strongly alternating.
+* `TauCeti.CategoryTheory.CentralExtension.isStronglyAlternating_commutatorPairing`: the commutator
+  pairing of a central extension is strongly alternating.
 * `TauCeti.CategoryTheory.IsStronglyAlternating.isAlternating`,
   `TauCeti.CategoryTheory.IsStronglyAlternating.isBilinear` and
   `TauCeti.CategoryTheory.IsStronglyAlternating.isSkewSymmetric`: for subcanonical `J`, a
@@ -121,30 +125,9 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
   (J : GrothendieckTopology C) {A M : C} [GrpObj A] [GrpObj M]
 
 /-- A central extension `1 → M → E → A → 1` over `U` whose commutator pairing is
-`e : A ⊗ A ⟶ M`. Here `E` is a sheaf of groups on `C/U` for the topology `J.over U`, and `A`
-and `M` enter through their points: over `V → U`, `inl` maps `V ⟶ M` to `E(V)` and `rightHom`
-maps `E(V)` to `V ⟶ A`. The map `inl` is injective with central image equal to the kernel of
-`rightHom`, the map `rightHom` is locally surjective, and the commutator
-`⁅u, v⁆ = u * v * u⁻¹ * v⁻¹` is `inl (e (rightHom u, rightHom v))` for all sections `u`, `v` of
-`E`. -/
-structure CommutatorExtension (e : A ⊗ A ⟶ M) (U : C) where
-  /-- The middle term `E` of the extension, a presheaf of groups on `C/U`. -/
-  middle : (Over U)ᵒᵖ ⥤ GrpCat.{v}
-  /-- The middle term is a sheaf for the induced topology `J.over U`. -/
-  isSheaf : Presheaf.IsSheaf (J.over U) middle
-  /-- The inclusion of `M`, on points over `U`. -/
-  inl : (Over.forget U).op ⋙ yonedaGrpObj M ⟶ middle
-  /-- The projection to `A`, on points over `U`. -/
-  rightHom : middle ⟶ (Over.forget U).op ⋙ yonedaGrpObj A
-  /-- The inclusion of `M` is injective. -/
-  inl_injective (V : (Over U)ᵒᵖ) : Function.Injective (inl.app V).hom
-  /-- The image of `M` is the kernel of the projection. -/
-  range_inl_eq_ker_rightHom (V : (Over U)ᵒᵖ) : (inl.app V).hom.range = (rightHom.app V).hom.ker
-  /-- The image of `M` is central. -/
-  commute_inl (V : (Over U)ᵒᵖ) (m : V.unop.left ⟶ M) (u : middle.obj V) :
-    Commute ((inl.app V).hom m) u
-  /-- The projection is locally surjective: points of `A` lift locally. -/
-  isLocallySurjective_rightHom : Presheaf.IsLocallySurjective (J.over U) rightHom
+`e : A ⊗ A ⟶ M`: a `CentralExtension J A M U` in which the commutator `⁅u, v⁆ = u * v * u⁻¹ * v⁻¹`
+is `inl (e (rightHom u, rightHom v))` for all sections `u`, `v` of `E`. -/
+structure CommutatorExtension (e : A ⊗ A ⟶ M) (U : C) extends CentralExtension J A M U where
   /-- The commutator of two sections is the value of `e` on their images. -/
   commutatorElement_eq (V : (Over U)ᵒᵖ) (u v : middle.obj V) :
     ⁅u, v⁆ = (inl.app V).hom (lift ((rightHom.app V).hom u) ((rightHom.app V).hom v) ≫ e)
@@ -170,28 +153,6 @@ variable {J}
 namespace CommutatorExtension
 
 variable {e : A ⊗ A ⟶ M} {U : C} (W : CommutatorExtension J e U)
-
-/-- Every point `x` of `A` over `V` lifts to the extension locally: its image sieve, of the
-morphisms to `V` along which `x` lifts, is covering. -/
-private lemma imageSieve_mem {V : Over U} (x : V.left ⟶ A) :
-    Presheaf.imageSieve W.rightHom x ∈ J.over U V :=
-  have := W.isLocallySurjective_rightHom
-  Presheaf.imageSieve_mem (J.over U) W.rightHom (U := op V) x
-
-/-- Restricting a point `x : V.left ⟶ X` of a group object `X` along `g : V' ⟶ V` in `C/U`
-precomposes it with `g.left`. This holds by `rfl`: `yonedaGrpObj X` sends a morphism to
-precomposition by it, wrapped in `GrpCat.ofHom`, and `Over.forget U` sends `g` to `g.left`. -/
-private lemma map_yonedaGrpObj_apply {X : C} [GrpObj X] {V V' : Over U} (g : V' ⟶ V)
-    (x : V.left ⟶ X) : (((Over.forget U).op ⋙ yonedaGrpObj X).map g.op).hom x = g.left ≫ x :=
-  (rfl)
-
-/-- A member `g : V' ⟶ V` of the image sieve of a point `x` of `A` over `V` gives a section of
-the extension over `V'` lifting `g.left ≫ x`. -/
-private lemma exists_rightHom_eq {V V' : Over U} {x : V.left ⟶ A} {g : V' ⟶ V}
-    (hg : Presheaf.imageSieve W.rightHom x g) :
-    ∃ u : W.middle.obj (op V'), (W.rightHom.app _).hom u = g.left ≫ x := by
-  obtain ⟨u, hu⟩ := hg
-  exact ⟨u, hu.trans (map_yonedaGrpObj_apply g x)⟩
 
 /-- The inclusion of `M` sends the unit point to the unit. The statement is the instance of
 `map_one` with the unit taken in the group of points `V.left ⟶ M`. -/
@@ -221,8 +182,7 @@ private lemma eq_of_forall_left_comp_eq {V : Over U} {m m' : V.left ⟶ M} {S : 
     m = m' := by
   apply W.inl_injective (op V)
   refine W.isSheaf.isSeparated _ S hS _ _ fun V' g hg ↦ ?_
-  rw [← NatTrans.naturality_apply W.inl g.op m, ← NatTrans.naturality_apply W.inl g.op m',
-    map_yonedaGrpObj_apply, map_yonedaGrpObj_apply, h g hg]
+  rw [W.map_inl_apply, W.map_inl_apply, h g hg]
 
 include W in
 /-- Points `m`, `m'` of `M` over `V` are equal if, for three points `x₁`, `x₂`, `x₃` of `A` over
@@ -234,12 +194,13 @@ private lemma eq_of_forall_rightHom_eq₃ {V : Over U} {m m' : V.left ⟶ M} (x�
       (W.rightHom.app _).hom u₃ = g.left ≫ x₃ → g.left ≫ m = g.left ≫ m') :
     m = m' := by
   have hS := (J.over U).intersection_covering
-    ((J.over U).intersection_covering (W.imageSieve_mem x₁) (W.imageSieve_mem x₂))
-    (W.imageSieve_mem x₃)
+    ((J.over U).intersection_covering (Presheaf.imageSieve_mem _ W.rightHom x₁)
+      (Presheaf.imageSieve_mem _ W.rightHom x₂))
+    (Presheaf.imageSieve_mem _ W.rightHom x₃)
   refine W.eq_of_forall_left_comp_eq hS fun V' g ⟨⟨hg₁, hg₂⟩, hg₃⟩ ↦ ?_
-  obtain ⟨u₁, hu₁⟩ := W.exists_rightHom_eq hg₁
-  obtain ⟨u₂, hu₂⟩ := W.exists_rightHom_eq hg₂
-  obtain ⟨u₃, hu₃⟩ := W.exists_rightHom_eq hg₃
+  obtain ⟨u₁, hu₁⟩ := W.imageSieve_rightHom_apply_iff.1 hg₁
+  obtain ⟨u₂, hu₂⟩ := W.imageSieve_rightHom_apply_iff.1 hg₂
+  obtain ⟨u₃, hu₃⟩ := W.imageSieve_rightHom_apply_iff.1 hg₃
   exact h g u₁ u₂ u₃ hu₁ hu₂ hu₃
 
 /-- `e` vanishes on the image of a point `x` of `A` over `U` whenever `x` lifts to the
@@ -254,8 +215,8 @@ include W in
 of `x` commutes with itself, so `e(x, x) = 1` locally, hence everywhere. -/
 theorem lift_self_comp_eq_one {V : Over U} (x : V.left ⟶ A) :
     lift x x ≫ e = 1 := by
-  refine W.eq_of_forall_left_comp_eq (W.imageSieve_mem x) fun V' g hg ↦ ?_
-  obtain ⟨u, hu⟩ := W.exists_rightHom_eq hg
+  refine W.eq_of_forall_left_comp_eq (Presheaf.imageSieve_mem _ W.rightHom x) fun V' g hg ↦ ?_
+  obtain ⟨u, hu⟩ := W.imageSieve_rightHom_apply_iff.1 hg
   rw [comp_one, comp_lift_assoc, W.lift_self_comp_eq_one_of_rightHom_eq u hu]
 
 /-- `e` is multiplicative in the first variable on points of `A` over `U` that lift to the
@@ -446,9 +407,10 @@ a locally surjective projection. -/
   commute_inl V m p :=
     Subtype.ext (Prod.ext (Commute.one_left p.val.1).eq (W.commute_inl V m p.val.2).eq)
   isLocallySurjective_rightHom := ⟨fun {V} b ↦ by
-    refine (J.over U).superset_covering ?_ (W.imageSieve_mem (b ≫ f))
+    let x : V.left ⟶ A := b ≫ f
+    refine (J.over U).superset_covering ?_ (Presheaf.imageSieve_mem _ W.rightHom x)
     intro V' g hg
-    obtain ⟨u, hu⟩ := W.exists_rightHom_eq hg
+    obtain ⟨u, hu⟩ := W.imageSieve_rightHom_apply_iff.1 hg
     exact ⟨⟨(g.left ≫ b, u), (Category.assoc _ _ _).trans hu.symm⟩, rfl⟩⟩
   commutatorElement_eq V p q := by
     refine Subtype.ext (Prod.ext ?_ ?_)
@@ -601,5 +563,37 @@ theorem inv [BraidedCategory C] [IsCommMonObj M] (he : IsStronglyAlternating J e
   he.comp_iso ⟨ι[M], ι[M], GrpObj.inv_comp_inv M, GrpObj.inv_comp_inv M⟩
 
 end IsStronglyAlternating
+
+namespace CentralExtension
+
+variable [BraidedCategory C] [IsCommMonObj A] [J.Subcanonical]
+  (W : CentralExtension J A M (𝟙_ C))
+
+/-- A central extension, as an extension with its commutator pairing. -/
+noncomputable def toCommutatorExtension :
+    CommutatorExtension J W.commutatorPairing (𝟙_ C) where
+  toCentralExtension := W
+  commutatorElement_eq := W.commutatorElement_eq
+
+/-- The central extension underlying `toCommutatorExtension`. -/
+@[simp]
+theorem toCommutatorExtension_toCentralExtension :
+    W.toCommutatorExtension.toCentralExtension = W :=
+  (rfl)
+
+/-- **The commutator pairing of a central extension is strongly alternating.** -/
+theorem isStronglyAlternating_commutatorPairing :
+    IsStronglyAlternating J W.commutatorPairing :=
+  W.toCommutatorExtension.isStronglyAlternating
+
+end CentralExtension
+
+/-- The pairing of a commutator extension over the terminal object is the commutator pairing of the
+underlying central extension. -/
+@[simp]
+theorem CommutatorExtension.commutatorPairing_toCentralExtension [BraidedCategory C]
+    [IsCommMonObj A] [J.Subcanonical] {e : A ⊗ A ⟶ M} (W : CommutatorExtension J e (𝟙_ C)) :
+    W.toCentralExtension.commutatorPairing = e :=
+  (W.toCentralExtension.eq_commutatorPairing W.commutatorElement_eq).symm
 
 end TauCeti.CategoryTheory

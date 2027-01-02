@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
-public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.UnitsAction
 public import TauCeti.CategoryTheory.Core
 
 /-!
@@ -51,7 +51,9 @@ still act on the rigidified bundle.
 * `Scheme.Modules.existsUnique_eq_inv_comp_globalSectionsSmul_comp_hom`: through trivializations,
   every morphism between trivial sheaves is multiplication by a unique global function;
 * `Scheme.Modules.globalSectionsActionRingEquiv`: the ring isomorphism `Γ(X, 𝒪_X) ≃+* End M`;
-* `Scheme.Modules.unitsGlobalSectionsMulEquivAut`: the group isomorphism `Γ(X, 𝒪_X)ˣ ≃* Aut M`;
+* `Scheme.Modules.unitsGlobalSectionsMulEquivAut`: the group isomorphism `Γ(X, 𝒪_X)ˣ ≃* Aut M`,
+  which is the action `Scheme.Modules.unitsToAut` of the global units
+  (`Scheme.Modules.toMonoidHom_unitsGlobalSectionsMulEquivAut`);
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.unitsGlobalSectionsMulEquivCoreAut`: the same
   isomorphism for the automorphisms of `M` in the core of the category of invertible sheaves.
 
@@ -282,6 +284,12 @@ lemma unitsGlobalSectionsMulEquivAut_apply_inv (u : Γ(X, ⊤)ˣ) :
   have h : (unitsGlobalSectionsMulEquivAut M u).asIso.inv =
       (globalSectionsActionRingEquiv M ↑u⁻¹).asHom := rfl
   rw [h, globalSectionsActionRingEquiv_apply]
+
+/-- For an invertible sheaf, the isomorphism of the global units with the automorphism group is the
+action of global units. -/
+theorem toMonoidHom_unitsGlobalSectionsMulEquivAut :
+    (unitsGlobalSectionsMulEquivAut M : Γ(X, ⊤)ˣ →* Aut M) = M.unitsToAut :=
+  MonoidHom.ext fun u ↦ Aut.ext (Iso.ext (by simp))
 
 /-- An automorphism of an invertible sheaf is multiplication by the global unit corresponding to
 it. -/

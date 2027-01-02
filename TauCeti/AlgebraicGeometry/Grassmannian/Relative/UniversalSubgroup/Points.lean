@@ -8,11 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.UniversalSubgroup.Section
 
-import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback.Points
 
 /-!
 # The Hopf-ideal locus represents finite locally free subgroup schemes of rank `k`
@@ -115,11 +114,13 @@ private theorem pullbackMap_mul :
       pullback.map _ _ _ _ (pullback.map G.hom g G.hom _ (𝟙 _) f (𝟙 _) (by simp) (by simp [hf]))
         (pullback.map G.hom g G.hom _ (𝟙 _) f (𝟙 _) (by simp) (by simp [hf])) f
         (pullbackMap_w f hf).symm (pullbackMap_w f hf).symm ≫
-        μ[(G.grassmannianHopfIdealLocusGrp k).X].left :=
-  mul_left_comp_of_mul_left_comp_comp (M := G) pullback.condition
-    (TauCeti.GroupScheme.pullback_mul_left_fst (G := G) _) (fun h₁ h₂ ↦ pullback.hom_ext h₁ h₂)
-    (pullbackMap_w f hf) ((pullback.lift_fst _ _ _).trans (Category.comp_id _)) pullback.condition
-    (TauCeti.GroupScheme.pullback_mul_left_fst (G := G) g)
+        μ[(G.grassmannianHopfIdealLocusGrp k).X].left := by
+  have h := mul_left_comp_mapSnd (G := G) (T' := Over.mk g)
+    (T := Over.mk ((G.grassmannianHopfIdealLocus k).subschemeι ≫
+      Scheme.Modules.grassmannianToBase _ k)) (Over.homMk f hf)
+  simp only [pullback.mapSnd_def] at h
+  -- `(G.grassmannianHopfIdealLocusGrp k).X` is `(Over.pullback _).obj G` by definition.
+  exact h
 
 /-- **The subgroup scheme classified by a morphism to the Hopf-ideal locus.** For a morphism
 `f : T ⟶ L` over `X` to the Hopf-ideal locus `L`, the inverse image of the universal family over

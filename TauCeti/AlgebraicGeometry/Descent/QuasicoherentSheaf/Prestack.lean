@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Big.FullyFaithful
 public import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
+import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # Descent of morphisms of quasi-coherent modules along fpqc coverings
@@ -37,6 +38,8 @@ the `m_Z`; uniqueness follows from the uniqueness of the glued sections.
 * `TauCeti.AlgebraicGeometry.Descent.existsUnique_pullback_map_eq_of_mem_fpqcTopology`: a
   compatible family of morphisms from the pullbacks of an `𝒪_S`-module `M` to those of a
   quasi-coherent `N` over an fpqc covering sieve comes from a unique morphism `M ⟶ N`.
+* `TauCeti.AlgebraicGeometry.Descent.isSheafFor_presheafHom_of_mem_fpqcTopology`: the same
+  statement as a sheaf condition for the presheaf `Z ↦ Hom(Z^* M, Z^* N)`.
 * `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_isPrestack_fpqcTopology`:
   `qcohPseudofunctor` is a prestack for `Scheme.fpqcTopology`.
 * `TauCeti.AlgebraicGeometry.Descent.existsUnique_iso_pullback_map_hom_eq_of_mem_fpqcTopology`: two
@@ -246,6 +249,30 @@ theorem existsUnique_pullback_map_eq_of_mem_fpqcTopology [N.IsQuasicoherent]
       (Scheme.Modules.pullback Z.hom).map φ = m g hg :=
   existsUnique_pullback_map_eq hR hm
 
+variable (M N) in
+/-- The gluing of morphisms into a quasi-coherent module
+(`existsUnique_pullback_map_eq_of_mem_fpqcTopology`) as a sheaf condition: for an fpqc covering
+sieve `R` of `S`, an `𝒪_S`-module `M` and a quasi-coherent `𝒪_S`-module `N`, the presheaf
+`Z ↦ Hom(Z^* M, Z^* N)` on `Over S` satisfies the sheaf condition for `R`, viewed as a sieve on the
+terminal object of `Over S`. -/
+theorem isSheafFor_presheafHom_of_mem_fpqcTopology [N.IsQuasicoherent] {R : Sieve S}
+    (hR : R ∈ Scheme.fpqcTopology S) :
+    Presieve.IsSheafFor (modulesPseudofunctor.presheafHom M N)
+      ((Sieve.overEquiv (Over.mk (𝟙 S))).symm R).arrows := by
+  intro x hx
+  have hR' : (Sieve.overEquiv (Over.mk (𝟙 S))).symm R ∈
+      (Scheme.fpqcTopology.over S) (Over.mk (𝟙 S)) := by
+    rwa [GrothendieckTopology.mem_over_iff, OrderIso.apply_symm_apply]
+  let e := modulesPseudofunctor.presheafHomObjHomEquiv (M := M) (N := N)
+  -- Here and below, `modulesPseudofunctor.map Z.hom.op.toLoc` has underlying functor
+  -- `Scheme.Modules.pullback Z.hom` by definition (`modulesPseudofunctor_map_toFunctor`). So `x` is
+  -- a family of morphisms `Z^* M ⟶ Z^* N`, and `Z^* φ` is the image of `φ` under this functor.
+  obtain ⟨φ, hφ, huniq⟩ := existsUnique_pullback_map_eq_of_mem_fpqcTopology (M := M) (N := N) hR'
+    (fun _ g hg ↦ x g hg) fun _ _ f g hg ↦ hx.to_sieveCompatible g f hg
+  refine ⟨e φ, Pseudofunctor.isAmalgamation_presheafHomObjHomEquiv_iff.2 hφ, fun y hy ↦ ?_⟩
+  obtain ⟨ψ, rfl⟩ := e.surjective y
+  exact congrArg e (huniq ψ (Pseudofunctor.isAmalgamation_presheafHomObjHomEquiv_iff.1 hy))
+
 /-- **Descent of morphisms of quasi-coherent modules along fpqc coverings.** The pseudofunctor
 `T ↦ QCoh(T)` is a prestack for the fpqc topology: for an fpqc covering of `S`, morphisms of
 quasi-coherent modules on `S` are the families of morphisms between their pullbacks to the members
@@ -254,26 +281,14 @@ instance qcohPseudofunctor_isPrestack_fpqcTopology :
     qcohPseudofunctor.{u}.IsPrestack Scheme.fpqcTopology :=
   Pseudofunctor.IsPrestack.of_isPrestackFor fun S R hR ↦ by
     rw [Pseudofunctor.isPrestackFor_iff_isSheafFor]
-    intro M N x hx
-    have : ((isQuasicoherent.prop ⟨op S⟩).ι.obj N).IsQuasicoherent := N.property
-    have hR' : (Sieve.overEquiv _).symm R ∈ (Scheme.fpqcTopology.over S) (Over.mk (𝟙 S)) := by
-      rwa [GrothendieckTopology.mem_over_iff, OrderIso.apply_symm_apply]
-    let e := qcohPseudofunctor.presheafHomObjHomEquiv (M := M) (N := N)
-    -- An element of the presheaf of morphisms over the terminal object is an amalgamation of `x`
-    -- when the pullbacks of the corresponding morphism `M ⟶ N` are the members of `x`.
-    have key (ψ : M ⟶ N) : x.IsAmalgamation (e ψ) ↔
-        ∀ ⦃Z : Over S⦄ (g : Z ⟶ Over.mk (𝟙 S)) (hg : _),
-          (Scheme.Modules.pullback Z.hom).map ψ.hom = (x g hg).hom :=
-      forall_congr' fun _ ↦ forall_congr' fun g ↦ forall_congr' fun _ ↦ by
-        rw [Pseudofunctor.presheafHom_map_presheafHomObjHomEquiv]
-        exact ⟨fun h ↦ congrArg (·.hom) h, fun h ↦ ObjectProperty.hom_ext _ h⟩
-    obtain ⟨φ, hφ, huniq⟩ := existsUnique_pullback_map_eq_of_mem_fpqcTopology hR'
-      (fun _ g hg ↦ (x g hg).hom) fun _ _ f g hg ↦
-        (congrArg (·.hom) (hx.to_sieveCompatible g f hg)).trans
-          (qcohPseudofunctor_pullHom_hom (M₁ := M) (M₂ := N) _ _ _ _ _ _)
-    refine ⟨e (ObjectProperty.homMk φ), (key _).2 hφ, fun y hy ↦ ?_⟩
-    obtain ⟨ψ, rfl⟩ := e.surjective y
-    exact congrArg e (ObjectProperty.hom_ext _ (huniq ψ.hom ((key ψ).1 hy)))
+    intro M N
+    -- The objects of `qcohPseudofunctor` over `S` are the quasi-coherent modules on `S`, with
+    -- underlying module `N.obj`, and its maps are those of `modulesPseudofunctor`, by definition.
+    have hN : SheafOfModules.IsQuasicoherent (R := S.ringCatSheaf) N.obj := N.property
+    exact (Presieve.isSheafFor_iff_of_iso
+      ((Pseudofunctor.ObjectProperty.ι isQuasicoherent).presheafHomIsoOfFullyFaithful
+        (fun _ ↦ (isQuasicoherent.prop _).fullyFaithfulι) M N)).2
+      (isSheafFor_presheafHom_of_mem_fpqcTopology (S := S) M.obj N.obj hR)
 
 /-- **Uniqueness of the descended module.** Let the family `d` generate a covering sieve of the fpqc
 topology on `T`. Two quasi-coherent modules `E` and `F` on `T` whose canonical descent data along

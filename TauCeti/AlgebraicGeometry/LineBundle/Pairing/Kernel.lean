@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Basic
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback.Points
 
 /-!
 # The kernel of the pairing of a line bundle class on a group scheme
@@ -53,6 +54,8 @@ represented by a closed subgroup scheme of `G`; this is proved in
   in `K(cⁿ)`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mem_pairingKernel_pullback_fst_iff`: the formation
   of the kernel commutes with arbitrary base change of `G`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.sectionsMulEquivPoints_mem_pairingKernel_iff`: the
+  kernel on `T`-points, in terms of the sections of `G ×_S T` over `T`.
 
 ## References
 
@@ -286,6 +289,21 @@ lemma mem_pairingKernel_pullback_fst_iff {c : LineBundleClass G.left} {T : Over 
     ext
     simp [i, y₁]
   rw [← hx, ← hy, ← pullback_pairing, h₁, pullback_one]
+
+/-- A section of `G ×_S T` over `T` lies in the kernel of the pairing of the pullback of `c` exactly
+when the corresponding `T`-point of `G` lies in the kernel of the pairing of `c`. -/
+lemma sectionsMulEquivPoints_mem_pairingKernel_iff {c : LineBundleClass G.left} {T : Over S}
+    {x : 𝟙_ (Over T.left) ⟶ (Over.pullback T.hom).obj G} :
+    Over.sectionsMulEquivPoints G T x ∈ pairingKernel c T ↔
+      x ∈ pairingKernel (pullback (Limits.pullback.fst G.hom T.hom) c) (𝟙_ (Over T.left)) := by
+  let j : (Over.map T.hom).obj (𝟙_ (Over T.left)) ≅ T := Over.isoMk (Iso.refl _)
+  have hj : ((Over.mapPullbackAdj T.hom).homEquiv _ G).symm x =
+      j.hom ≫ Over.sectionsMulEquivPoints G T x := by
+    ext
+    simp [j]
+  rw [mem_pairingKernel_pullback_fst_iff, hj]
+  exact ⟨fun h ↦ comp_mem_pairingKernel h _, fun h ↦ by
+    simpa using comp_mem_pairingKernel h j.inv⟩
 
 end BaseChange
 

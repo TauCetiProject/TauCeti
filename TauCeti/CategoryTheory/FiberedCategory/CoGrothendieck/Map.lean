@@ -27,10 +27,13 @@ transformation it induces between the pseudofunctors of cleavages commutes with
 
 The file also records basic facts about morphisms of `∫ᶜ F`. A morphism is an isomorphism iff its
 base and fibre components are (`CoGrothendieck.isIso_fiber`,
-`CoGrothendieck.isIso_of_isIso_base_of_isIso_fiber`), and the fibre inclusion `CoGrothendieck.ι` is
-faithful (`CoGrothendieck.faithful_ι`). A morphism of `∫ᶜ F` intertwines the images under `ι` of
-two fibre endomorphisms when its fibre component intertwines them
-(`CoGrothendieck.ι_map_comp_eq_comp_ι_map`).
+`CoGrothendieck.isIso_of_isIso_base_of_isIso_fiber`). The morphisms whose fibre component is an
+isomorphism are stable under composition (`CoGrothendieck.isIso_comp_fiber`) and satisfy a
+cancellation property (`CoGrothendieck.isIso_fiber_of_isIso_comp_fiber`), and a morphism is
+determined by its base and its composite with one of them (`CoGrothendieck.hom_ext_of_isIso_fiber`).
+The fibre inclusion `CoGrothendieck.ι` is faithful (`CoGrothendieck.faithful_ι`). A morphism of
+`∫ᶜ F` intertwines the images under `ι` of two fibre endomorphisms when its fibre component
+intertwines them (`CoGrothendieck.ι_map_comp_eq_comp_ι_map`).
 
 ## References
 
@@ -124,6 +127,33 @@ lemma isIso_of_isIso_base_of_isIso_fiber {a b : ∫ᶜ F} (φ : a ⟶ b) [IsIso 
     [IsIso φ.fiber] : IsIso φ :=
   have := isStronglyCartesian_of_isIso_fiber φ
   IsStronglyCartesian.isIso_of_base_isIso (forget F) φ.base φ
+
+/-- Two morphisms with the same base are equal if their composites with a morphism `q` agree, when
+the fibre component of `q` is an isomorphism. -/
+theorem hom_ext_of_isIso_fiber {x y z : ∫ᶜ F} (q : x ⟶ y) [IsIso q.fiber] {φ ψ : z ⟶ x}
+    (hb : φ.base = ψ.base) (h : φ ≫ q = ψ ≫ q) : φ = ψ := by
+  have := isStronglyCartesian_of_isIso_fiber q
+  have h₁ : IsHomLift (forget F) φ.base φ := IsHomLift.map (forget F) φ
+  have h₂ : IsHomLift (forget F) φ.base ψ := hb ▸ IsHomLift.map (forget F) ψ
+  exact IsStronglyCartesian.ext (forget F) q.base q φ.base h
+
+/-- If the fibre components of `φ` and `ψ` are isomorphisms, so is that of `φ ≫ ψ`. -/
+instance isIso_comp_fiber {x y z : ∫ᶜ F} (φ : x ⟶ y) (ψ : y ⟶ z) [IsIso φ.fiber] [IsIso ψ.fiber] :
+    IsIso (φ ≫ ψ).fiber := by
+  have h₁ := isStronglyCartesian_of_isIso_fiber φ
+  have h₂ := isStronglyCartesian_of_isIso_fiber ψ
+  have : IsStronglyCartesian (forget F) (φ ≫ ψ).base (φ ≫ ψ) := .comp (p := forget F)
+  exact isIso_fiber_of_isStronglyCartesian (φ ≫ ψ)
+
+/-- If the fibre components of `q` and of `φ ≫ q` are isomorphisms, so is that of `φ`. -/
+theorem isIso_fiber_of_isIso_comp_fiber {x y z : ∫ᶜ F} (φ : z ⟶ x) (q : x ⟶ y) [IsIso q.fiber]
+    [IsIso (φ ≫ q).fiber] : IsIso φ.fiber := by
+  have h₁ := isStronglyCartesian_of_isIso_fiber q
+  have h₂ : IsStronglyCartesian (forget F) (φ.base ≫ q.base) (φ ≫ q) :=
+    isStronglyCartesian_of_isIso_fiber (φ ≫ q)
+  have h₃ : IsHomLift (forget F) φ.base φ := IsHomLift.map (forget F) φ
+  have : IsStronglyCartesian (forget F) φ.base φ := .of_comp (p := forget F) (g := q.base) (ψ := q)
+  exact isIso_fiber_of_isStronglyCartesian φ
 
 /-- The fibre inclusion `ι F S` is faithful: its fibre component is the morphism itself followed by
 an isomorphism. -/
