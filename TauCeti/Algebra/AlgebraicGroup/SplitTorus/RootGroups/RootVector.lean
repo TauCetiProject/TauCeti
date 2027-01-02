@@ -28,6 +28,8 @@ expresses `H_i` through root vectors and one conjugate of a root vector.
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootVector`: the root vector `X_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.dualCotangentMap_rootVector_of_mapDomain_rootPoints`: a
+  homomorphism which carries a root group to a root group does the same to the root vectors.
 * `TauCeti.SplitMaximalTorus.RootGroups.coe_rootSpaceEquiv_apply`: the equivalence `rootSpaceEquiv`
   in terms of `X_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.cotangentLinearEquiv_symm_rootVector_mem`:
@@ -110,6 +112,30 @@ theorem adDerivation_opposite_rootPoints_rootVector {A : Type*} [CommRing A] [Al
 theorem rootVector_mem_lieSubalgebra_of_forall_eq_zero {B : HopfIdeal R H} {i : ι}
     (h : ∀ x ∈ B, (D.rootHom i).hom x = 0) : D.rootVector i ∈ B.lieSubalgebra :=
   HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero h _
+
+/-- **Homomorphisms which carry a root group to a root group carry the root vector to the root
+vector.** Let `φ` be a homomorphism from `G` to a group `G'` with a system of root groups. If it
+sends the point `x_i(a)` to `x'_j(a)`, for `a` in every `R`-algebra, then its differential sends
+`X_i` to `X'_j`. -/
+theorem dualCotangentMap_rootVector_of_mapDomain_rootPoints {H' : CommHopfAlgCat.{u} R}
+    [Algebra.FiniteType R H'] {r' : ℕ} {ι' Y' : Type*} [AddCommGroup Y']
+    {T' : SplitMaximalTorus R H' r'} {P' : RootDatum ι' (ULift.{u} (Fin r') →₀ ℤ) Y'}
+    (D' : T'.RootGroups P') {φ : H' →ₐc[R] H} {i : ι} {j : ι'}
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A] (a : Multiplicative A),
+      φ.mapDomain (D.rootPoints i a) = D'.rootPoints j a) :
+    Derivation.dualCotangentMap φ (Derivation.cotangentLinearEquiv.symm (D.rootVector i)) =
+      Derivation.cotangentLinearEquiv.symm (D'.rootVector j) := by
+  have hφ : (D.rootHom i).hom.comp φ = (D'.rootHom j).hom := by
+    -- Compare the values at the universal point of the additive group.
+    refine BialgHom.ext fun x ↦ ?_
+    have hu := h (SymmetricAlgebra R R) (gaPointsMulEquiv (WithConv.toConv (AlgHom.id R _)))
+    rw [← ofAdd_toAdd (gaPointsMulEquiv _), rootPoints_ofAdd, rootPoints_ofAdd, ofAdd_toAdd,
+      MulEquiv.symm_apply_apply] at hu
+    have hx := DFunLike.congr_fun (congrArg WithConv.ofConv hu) x
+    rwa [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply,
+      BialgHom.mapDomain_apply_apply] at hx
+  rw [Derivation.dualCotangentMap_cotangentLinearEquiv_symm, rootVector_def, rootVector_def,
+    ← LinearMap.comp_apply, ← derivationComp_comp, hφ]
 
 /-- The linear coefficient of a function at `x_i` is the value of the root vector `X_i` at it. -/
 @[simp]

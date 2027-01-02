@@ -77,6 +77,16 @@ theorem coe_baseChangePointsMulEquiv_symm_apply
   ext i j
   rw [Matrix.map_apply, Matrix.map_apply, baseChangePointsMulEquiv_apply_tmul, one_smul]
 
+/-- The matrix of a `B`-point `x` of the group scheme over `ℤ` corresponds to the `K`-linear
+extension of `x`. -/
+-- Plain `simp` does not apply this lemma, because it visits the subterms of the left side first.
+@[simp↓]
+theorem baseChangePointsMulEquiv_mulEquiv (x : WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] B)) :
+    D.baseChangePointsMulEquiv K B
+        ((D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B) x) =
+      AlgHom.baseChangePointsMulEquiv x := by
+  rw [baseChangePointsMulEquiv, MulEquiv.trans_apply, MulEquiv.symm_apply_apply]
+
 /-- **Naturality in the coefficients**: a map of `K`-algebras acts on the points of the base change
 as it acts on matrices. -/
 theorem mapValue_baseChangePointsMulEquiv {C : Type*} [CommRing C] [Algebra K C] (φ : B →ₐ[K] C)
