@@ -43,6 +43,8 @@ from those for real bundles.
   `forall_isCompact_dsupport_inter_univ_prod_iff_dsupport_sectionKernelOperatorComplex_subset`, and
   over `M`,
   `forall_isCompact_dsupport_inter_prod_univ_iff_disjoint_dsupport_sectionKernelOperatorComplex`.
+* `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_eq_smulLeftDualCLM_mulProd`: the
+  complex kernel of a cut-off operator between bundle tests.
 * `ContinuousLinearMap.dsupport_sectionSchwartzKernelDistributionComplex`: the complex kernel of a
   complex-linear operator between bundle tests has the support of its real kernel, with the same
   consequences for restriction and proper support.
@@ -277,6 +279,20 @@ theorem dsupport_sectionSchwartzKernelDistributionComplex :
       dsupport (B.restrictScalars ℝ).sectionSchwartzKernel := by
   rw [← dsupport_realKernelCLM, realKernelCLM_sectionSchwartzKernelDistributionComplex,
     dsupport_sectionSchwartzKernelDistribution]
+
+/-- **The complex kernel of a cut-off operator between bundle tests.** If the complex-linear map `C`
+is `t ↦ f · B (g t)`, for smooth real functions `f` and `g`, then its complex Schwartz kernel is
+that of `B` multiplied by `(x, y) ↦ f x * g y`. -/
+theorem sectionSchwartzKernelDistributionComplex_eq_smulLeftDualCLM_mulProd
+    {B C : BundleTest J G W →L[ℂ] BundleTest I F V} {f : C^∞⟮I, M; ℝ⟯} {g : C^∞⟮J, N; ℝ⟯}
+    (hC : C.restrictScalars ℝ = smulLeftCLM f ∘L B.restrictScalars ℝ ∘L smulLeftCLM g) :
+    C.sectionSchwartzKernelDistributionComplex =
+      smulLeftDualCLM (f.mulProd g) B.sectionSchwartzKernelDistributionComplex := by
+  rw [eq_smul_mapCLM_realKernelCLM C.sectionSchwartzKernelDistributionComplex,
+    realKernelCLM_sectionSchwartzKernelDistributionComplex, hC,
+    sectionSchwartzKernelDistribution_smulLeftCLM_comp_comp_smulLeftCLM, mapCLM_smulLeftDualCLM,
+    ← map_smul, ← realKernelCLM_sectionSchwartzKernelDistributionComplex,
+    ← eq_smul_mapCLM_realKernelCLM]
 
 end Kernel
 

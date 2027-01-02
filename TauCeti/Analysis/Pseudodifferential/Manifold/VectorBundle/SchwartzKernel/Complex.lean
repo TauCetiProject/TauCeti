@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Bund
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.Decomposition
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SchwartzKernel.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.BundleDistribution.Complex.Smooth
-import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Localization
+import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.BundleDistribution.Complex.Support
 
 /-!
 # Complex Schwartz kernels of pseudodifferential operators between complex bundles
@@ -32,7 +32,7 @@ The kernel of the underlying real-linear operator
 bundle `F ⊠ Hom_ℝ(E, |Λ|)`, which also contains the kernels of conjugate-linear operators. In the
 complex bundle there are only kernels of complex-linear operators, and `P ↦ K_P` is complex-linear
 (`TauCeti.BundleTest.sectionPseudodifferentialKernelDistributionComplex_smul`) and injective
-(`TauCeti.BundleTest.sectionPseudodifferentialKernelDistributionComplex_eq_iff`).
+(`TauCeti.BundleTest.sectionPseudodifferentialKernelDistributionComplex_inj`).
 
 The two kernels have the same support
 (`TauCeti.BundleTest.dsupport_sectionPseudodifferentialKernelDistributionComplex`) and are smooth
@@ -43,6 +43,9 @@ kernels holds for `K_P`:
 
 * `K_P` is properly supported, and it is supported on the diagonal when `P` is local, as
   differential operators are;
+
+and, when `M` has positive dimension,
+
 * `K_P` is smooth off the diagonal;
 * the operators of order `-∞` are the properly supported operators with smooth kernel;
 * the classical operators of order `m` are the properly supported operators whose kernel is smooth
@@ -58,8 +61,13 @@ kernels holds for `K_P`:
   products, which determine it (`eq_sectionPseudodifferentialKernelDistributionComplex_iff`).
 * `TauCeti.BundleTest.sectionPseudodifferentialKernelDistributionComplex_smul_comp_smul`: the kernel
   of `f P g` is `K_P` multiplied by `(x, y) ↦ f x * g y`.
+* `TauCeti.BundleTest.dsupport_sectionPseudodifferentialKernelDistributionComplex`: the complex
+  kernel has the support of the real one.
 * `TauCeti.BundleTest.dsupport_sectionPseudodifferentialKernelDistributionComplex_subset_diagonal`:
   the kernel of a local operator is supported on the diagonal.
+
+In positive dimension:
+
 * `exists_notMem_dsupport_sectionPseudodifferentialKernelDistributionComplex_sub`, in
   `TauCeti.BundleTest`: the kernel is smooth off the diagonal.
 * `mem_sectionSmoothingPseudodifferentialOperators_iff_sectionSchwartzKernelDistributionComplex`, in
@@ -74,6 +82,8 @@ kernels holds for `K_P`:
   and densities).
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Springer, 1985, §18.1
   (Definition 18.1.20, pseudolocality, and operators of order `-∞` as those with smooth kernels).
+* R. Melrose, *Introduction to Microlocal Analysis*, §5.3, Proposition 5.1 (the classical class
+  through a kernel smooth off the diagonal and chart compressions in one covering family).
 -/
 
 public section
@@ -164,6 +174,31 @@ theorem sectionPseudodifferentialComplexCLM_smul (c : ℂ) {m' : ℝ}
   ext
   simp
 
+/-- The zero operator acts on bundle tests as zero. -/
+@[simp]
+theorem sectionPseudodifferentialComplexCLM_zero
+    (h : (0 : Cₛ^∞⟮I₀; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I₀; W, F⟯) ∈
+      sectionClassicalPseudodifferentialOperators m := zero_mem _) :
+    sectionPseudodifferentialComplexCLM 0 h = 0 := by
+  ext
+  simp
+
+/-- The complex-linear action on bundle tests of a composite is the composite of the actions. -/
+theorem sectionPseudodifferentialComplexCLM_comp {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℂ U] {G : M → Type*} [TopologicalSpace (TotalSpace U G)] [∀ x, AddCommGroup (G x)]
+    [∀ x, Module ℝ (G x)] [∀ x, Module ℂ (G x)] [∀ x, IsScalarTower ℝ ℂ (G x)]
+    [∀ x, TopologicalSpace (G x)] [FiberBundle U G] [VectorBundle ℝ U G] [VectorBundle ℂ U G]
+    [ContMDiffVectorBundle ∞ U G I₀] [FiniteDimensional ℂ U] {m' : ℝ}
+    {R : Cₛ^∞⟮I₀; W, F⟯ →ₗ[ℂ] Cₛ^∞⟮I₀; U, G⟯}
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hRP : R ∘ₗ P ∈ sectionClassicalPseudodifferentialOperators (m' + m) :=
+      comp_mem_sectionClassicalPseudodifferentialOperators (P := P) (R := R) hR hP) :
+    sectionPseudodifferentialComplexCLM (R ∘ₗ P) hRP =
+      (sectionPseudodifferentialComplexCLM R hR).comp (sectionPseudodifferentialComplexCLM P hP) :=
+  -- Both sides have the same underlying functions as in the real-linear statement.
+  ContinuousLinearMap.ext fun s ↦ DFunLike.congr_fun (sectionPseudodifferentialCLM_comp hR hP hRP) s
+
 /-- The identity acts on bundle tests as the identity. -/
 @[simp]
 theorem sectionPseudodifferentialComplexCLM_id
@@ -226,7 +261,7 @@ theorem eq_sectionPseudodifferentialKernelDistributionComplex_iff
 /-- **The complex kernel determines the operator.** Two classical pseudodifferential operators,
 taken at any orders, have the same complex kernel exactly when they are equal. In particular the
 complex kernel of `P` does not depend on the order at which `P` is taken. -/
-theorem sectionPseudodifferentialKernelDistributionComplex_eq_iff {m' : ℝ}
+theorem sectionPseudodifferentialKernelDistributionComplex_inj {m' : ℝ}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m') :
     sectionPseudodifferentialKernelDistributionComplex hP =
@@ -283,11 +318,9 @@ theorem sectionPseudodifferentialKernelDistributionComplex_smul (c : ℂ) {m' : 
 theorem sectionPseudodifferentialKernelDistributionComplex_zero
     (h : (0 : Cₛ^∞⟮I₀; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I₀; W, F⟯) ∈
       sectionClassicalPseudodifferentialOperators m := zero_mem _) :
-    sectionPseudodifferentialKernelDistributionComplex h = 0 :=
-  ((eq_sectionPseudodifferentialKernelDistributionComplex_iff h).2 fun φ s ↦ by
-    rw [show ⇑(sectionPseudodifferentialComplexCLM 0 h s) = fun _ ↦ 0 from
-      funext fun x ↦ by simp, ofSection_zero]
-    rfl).symm
+    sectionPseudodifferentialKernelDistributionComplex h = 0 := by
+  rw [sectionPseudodifferentialKernelDistributionComplex, sectionPseudodifferentialComplexCLM_zero,
+    ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_zero]
 
 /-- **The complex kernel of the identity** is the delta section along the diagonal: on `φ ⊗ s` it is
 the pairing `∫ φ (s)` of `φ` with the values of `s` on the diagonal. -/
@@ -326,46 +359,38 @@ theorem sectionPseudodifferentialKernelDistributionComplex_apply
   rw [← sectionSchwartzKernelDistribution_restrictScalars_complexCLM hP]
   exact ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_apply _ τ
 
-/-- The kernel of the real-linear operator underlying `P`, on a test `τ`, is twice the complex
-kernel of `P` on the image of `τ` in the tests of the complex coefficient bundle
-(`TauCeti.BundleTest.toKernelCoeffComplexCLM`). -/
-theorem sectionPseudodifferentialKernelDistribution_eq_two_mul
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (τ : DualDensityTest I₀₂ (M × M) (ProjectiveTensor ℝ W (V →L[ℝ] ℝ))
-      (DensityBundle.KernelCoeff I₀ F E)) :
-    sectionPseudodifferentialKernelDistribution hP τ =
-      2 * sectionPseudodifferentialKernelDistributionComplex hP
-        (toKernelCoeffComplexCLM I₀ I₀ W F V E τ) := by
+/-- The real kernel (`TauCeti.BundleDistribution.realKernelCLM`) of the complex kernel of `P` is the
+kernel of the real-linear operator underlying `P`. -/
+@[simp]
+theorem realKernelCLM_sectionPseudodifferentialKernelDistributionComplex
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    realKernelCLM I₀ I₀ W F V E (sectionPseudodifferentialKernelDistributionComplex hP) =
+      sectionPseudodifferentialKernelDistribution hP := by
   rw [← sectionSchwartzKernelDistribution_restrictScalars_complexCLM hP]
-  exact ContinuousLinearMap.sectionSchwartzKernelDistribution_restrictScalars_apply _ τ
+  exact ContinuousLinearMap.realKernelCLM_sectionSchwartzKernelDistributionComplex _
 
 /-- **The complex kernel has the support of the Schwartz kernel**
 `TauCeti.BundleTest.sectionPseudodifferentialKernel` of the underlying real-linear operator. So it
-is supported on the diagonal when `P` is local
-(`TauCeti.BundleTest.dsupport_sectionPseudodifferentialKernel_subset_diagonal`) and has proper
-support (`TauCeti.BundleTest.isCompact_dsupport_sectionPseudodifferentialKernel_inter_univ_prod`,
+has proper support
+(`TauCeti.BundleTest.isCompact_dsupport_sectionPseudodifferentialKernel_inter_univ_prod`,
 `TauCeti.BundleTest.isCompact_dsupport_sectionPseudodifferentialKernel_inter_prod_univ`). -/
 @[simp]
 theorem dsupport_sectionPseudodifferentialKernelDistributionComplex
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     dsupport (sectionPseudodifferentialKernelDistributionComplex hP) =
       dsupport (sectionPseudodifferentialKernel hP) := by
-  rw [← dsupport_sectionPseudodifferentialKernelDistribution]
-  refine Subset.antisymm ?_ ?_
-  · rw [show ⇑(sectionPseudodifferentialKernelDistributionComplex hP) =
-      (2⁻¹ : ℝ) • (⇑(sectionPseudodifferentialKernelDistribution hP) ∘
-        ⇑(ofKernelCoeffComplexCLM I₀ I₀ W F V E)) from
-          funext (sectionPseudodifferentialKernelDistributionComplex_apply hP)]
-    exact (dsupport_smul_subset _ _).trans <| dsupport_comp_subset_dsupport _ fun τ ↦
-      closure_mono fun p hp h ↦ hp <| by
-        rw [ofKernelCoeffComplexCLM_apply, h, ContinuousLinearMap.zero_comp]
-  · rw [show ⇑(sectionPseudodifferentialKernelDistribution hP) =
-      (2 : ℝ) • (⇑(sectionPseudodifferentialKernelDistributionComplex hP) ∘
-        ⇑(toKernelCoeffComplexCLM I₀ I₀ W F V E)) from
-          funext (sectionPseudodifferentialKernelDistribution_eq_two_mul hP)]
-    exact (dsupport_smul_subset _ _).trans <| dsupport_comp_subset_dsupport _ fun τ ↦
-      closure_mono fun p hp h ↦ hp <| by
-        rw [toKernelCoeffComplexCLM_apply, h, ContinuousLinearMap.zero_comp]
+  rw [← dsupport_realKernelCLM, realKernelCLM_sectionPseudodifferentialKernelDistributionComplex,
+    dsupport_sectionPseudodifferentialKernelDistribution]
+
+/-- **The complex kernel of a local operator is supported on the diagonal.** If `P` is local, as
+differential operators are, so that `P s` vanishes at every point near which `s` vanishes, then the
+complex kernel of `P` vanishes on the tests supported off the diagonal of `M × M`. -/
+theorem dsupport_sectionPseudodifferentialKernelDistributionComplex_subset_diagonal
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hloc : ∀ (s : Cₛ^∞⟮I₀; V, E⟯) (x : M), (∀ᶠ y in 𝓝 x, s y = 0) → P s x = 0) :
+    dsupport (sectionPseudodifferentialKernelDistributionComplex hP) ⊆ diagonal M := by
+  rw [dsupport_sectionPseudodifferentialKernelDistributionComplex]
+  exact dsupport_sectionPseudodifferentialKernel_subset_diagonal hP hloc
 
 /-- **The complex kernel of a cut-off operator.** The complex kernel of `f P g`, for smooth real
 functions `f` and `g`, is the complex kernel of `P` multiplied by `(x, y) ↦ f x * g y`. -/
@@ -374,20 +399,11 @@ theorem sectionPseudodifferentialKernelDistributionComplex_smul_comp_smul
     (hQ : ContMDiffMap.ofReal f • (P ∘ₗ (ContMDiffMap.ofReal g • LinearMap.id)) ∈
       sectionClassicalPseudodifferentialOperators m') :
     sectionPseudodifferentialKernelDistributionComplex hQ =
-      smulLeftDualCLM (f.mulProd g) (sectionPseudodifferentialKernelDistributionComplex hP) := by
-  ext τ
-  have h : ofKernelCoeffComplexCLM I₀ I₀ W F V E (smulLeftCLM (f.mulProd g) τ) =
-      smulLeftCLM (f.mulProd g) (ofKernelCoeffComplexCLM I₀ I₀ W F V E τ) :=
-    BundleTest.ext fun p ↦ by
-      rw [ofKernelCoeffComplexCLM_apply, smulLeftCLM_apply, smulLeftCLM_apply,
-        ofKernelCoeffComplexCLM_apply, ContinuousLinearMap.smul_comp]
-  rw [smulLeftDualCLM_apply, sectionPseudodifferentialKernelDistributionComplex_apply,
-    sectionPseudodifferentialKernelDistributionComplex_apply, h,
-    sectionPseudodifferentialKernelDistribution_eq_sectionSchwartzKernelDistribution,
-    sectionPseudodifferentialCLM_smul_comp_smul hP,
-    ContinuousLinearMap.sectionSchwartzKernelDistribution_smulLeftCLM_comp_comp_smulLeftCLM,
-    smulLeftDualCLM_apply,
-    sectionPseudodifferentialKernelDistribution_eq_sectionSchwartzKernelDistribution]
+      smulLeftDualCLM (f.mulProd g) (sectionPseudodifferentialKernelDistributionComplex hP) :=
+  ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_eq_smulLeftDualCLM_mulProd <| by
+    rw [restrictScalars_sectionPseudodifferentialComplexCLM,
+      restrictScalars_sectionPseudodifferentialComplexCLM,
+      sectionPseudodifferentialCLM_smul_comp_smul hP]
 
 /-! ### Smoothness -/
 

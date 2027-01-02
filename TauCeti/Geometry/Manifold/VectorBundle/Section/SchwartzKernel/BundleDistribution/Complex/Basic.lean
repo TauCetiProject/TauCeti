@@ -41,7 +41,9 @@ the same value when `A` is complex-linear.
 ## Main declarations
 
 * `TauCeti.BundleDistribution.realKernelCLM`: the real kernel of a complex kernel, a distributional
-  section of `V ⊠ Hom_ℝ(W, |Λ|_N)` with the same operator.
+  section of `V ⊠ Hom_ℝ(W, |Λ|_N)` with the same operator. The two kernels are obtained from each
+  other by smooth bundle maps (`TauCeti.BundleDistribution.realKernelCLM_eq_smul_mapCLM`,
+  `TauCeti.BundleDistribution.eq_smul_mapCLM_realKernelCLM`).
 * `TauCeti.BundleDistribution.sectionKernelOperatorComplex`: the operator with a given kernel. It is
   complex-linear (`TauCeti.BundleDistribution.sectionKernelOperatorComplex_apply_smul`) and depends
   complex-linearly on the kernel
@@ -127,6 +129,37 @@ theorem realKernelCLM_dualDensityProd (K : BundleDistribution (I.prod J) (M × N
     (φ : DualDensityTest I M F V) (t : BundleTest J G W) :
     realKernelCLM I J F V G W K (φ.dualDensityProd t) = K (φ.dualDensityProdComplex t) := by
   rw [realKernelCLM_apply, dualDensityProdComplex_eq_smul, map_smul, smul_eq_mul]
+
+section BundleMap
+
+variable [I.Boundaryless] [T2Space M] [J.Boundaryless] [T2Space N] [LindelofSpace (M × N)]
+
+omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
+/-- The real kernel of `K` is twice the image of `K` under the smooth bundle map
+`TauCeti.DensityBundle.kernelCoeffOfComplexCLM` from the complex to the real coefficient bundle. -/
+theorem realKernelCLM_eq_smul_mapCLM (K : BundleDistribution (I.prod J) (M × N) PKC KerC) :
+    realKernelCLM I J F V G W K =
+      (2 : ℝ) • mapCLM (I := I.prod J) (F := PKC) (V := KerC) (G := PK) (W := KerB)
+        (A := kernelCoeffOfComplexCLM J V W)
+        ((contMDiff_hom_bundle_iff _).2 contMDiff_kernelCoeffOfComplexCLM) K := by
+  ext τ
+  rw [realKernelCLM_apply, _root_.smul_apply, mapCLM_apply, toKernelCoeffComplexCLM_eq_precompCLM,
+    smul_eq_mul]
+
+omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
+/-- A complex kernel is half the image of its real kernel under the quotient map
+`TauCeti.DensityBundle.kernelCoeffToComplexCLM` from the real to the complex coefficient bundle. -/
+theorem eq_smul_mapCLM_realKernelCLM (K : BundleDistribution (I.prod J) (M × N) PKC KerC) :
+    K = (2⁻¹ : ℝ) • mapCLM (I := I.prod J) (F := PK) (V := KerB) (G := PKC) (W := KerC)
+      (A := kernelCoeffToComplexCLM J V W)
+      ((contMDiff_hom_bundle_iff _).2 contMDiff_kernelCoeffToComplexCLM)
+      (realKernelCLM I J F V G W K) := by
+  ext τ
+  rw [_root_.smul_apply, mapCLM_apply, ← ofKernelCoeffComplexCLM_eq_precompCLM,
+    realKernelCLM_apply, toKernelCoeffComplexCLM_ofKernelCoeffComplexCLM, smul_eq_mul,
+    inv_mul_cancel_left₀ two_ne_zero]
+
+end BundleMap
 
 /-! ### The operator with a given kernel -/
 

@@ -8,39 +8,40 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.BundleDistribution.Complex.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Gluing
+import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.BundleDistribution.Complex.Support
 
 /-!
-# Smoothness of Schwartz kernels of complex-linear operators
+# Smoothness of Schwartz kernels of complex bundles
 
-Let `V → M` and `W → N` be smooth complex vector bundles and `B` a continuous complex-linear map
-from the tests of `W` to the tests of `V`. It has two Schwartz kernels over `M × N`: the kernel
-`K_ℝ` of `B` as a real-linear map, a distributional section of `V ⊠ Hom_ℝ(W, |Λ|_N)`
-(`ContinuousLinearMap.sectionSchwartzKernelDistribution`), and the kernel `K_ℂ` of `B` as a
-complex-linear map, a distributional section of the complex bundle `V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)`
-(`ContinuousLinearMap.sectionSchwartzKernelDistributionComplex`).
+Let `V → M` and `W → N` be smooth complex vector bundles. A complex Schwartz kernel `K`, a
+distributional section of the complex bundle `V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)` over `M × N`, has a real
+kernel `K_ℝ`, a distributional section of `V ⊠ Hom_ℝ(W, |Λ|_N)` with the same operator
+(`TauCeti.BundleDistribution.realKernelCLM`).
 
 The two determine each other by smooth bundle maps. For the quotient map
 `q : V ⊠ Hom_ℝ(W, |Λ|_N) → V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)`
 (`TauCeti.DensityBundle.kernelCoeffToComplexCLM`) and its right inverse `σ`
 (`TauCeti.DensityBundle.kernelCoeffOfComplexCLM`),
 
-`K_ℂ = ½ q K_ℝ` and `K_ℝ = 2 σ K_ℂ`.
+`K = ½ q K_ℝ` and `K_ℝ = 2 σ K`
 
-The second identity uses that `B` is complex-linear: the image of `σ` consists of the kernels of
-complex-linear maps. Smooth bundle maps send smooth sections to smooth sections, so the two kernels
-are smooth near the same points of `M × N`, and `K_ℂ` is a smooth section exactly when `K_ℝ` is.
-This carries every description of an operator by the smoothness of its real kernel over to the
-complex kernel.
+(`TauCeti.BundleDistribution.eq_smul_mapCLM_realKernelCLM`,
+`TauCeti.BundleDistribution.realKernelCLM_eq_smul_mapCLM`). Smooth bundle maps send smooth sections
+to smooth sections, so the two kernels are smooth near the same points of `M × N`, and `K` is a
+smooth section exactly when `K_ℝ` is. For the kernels of a continuous complex-linear map `B` from
+the tests of `W` to the tests of `V`, this carries every description of `B` by the smoothness of its
+real kernel (`ContinuousLinearMap.sectionSchwartzKernelDistribution`) over to the complex kernel
+(`ContinuousLinearMap.sectionSchwartzKernelDistributionComplex`).
 
 ## Main results
 
-* `ContinuousLinearMap.sectionSchwartzKernelDistribution_restrictScalars_apply`: the real kernel in
-  terms of the complex one, the converse of
-  `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_apply`.
-* `exists_notMem_dsupport_sectionSchwartzKernelDistributionComplex_sub_ofSection_iff`, in
-  `ContinuousLinearMap`: the two kernels are smooth near the same points.
-* `ContinuousLinearMap.exists_sectionSchwartzKernelDistributionComplex_eq_ofSection_iff`: one kernel
-  is the distributional section of a smooth section exactly when the other is.
+* `TauCeti.BundleDistribution.exists_notMem_dsupport_realKernelCLM_sub_ofSection_iff`: a complex
+  kernel and its real kernel are smooth near the same points.
+* `TauCeti.BundleDistribution.exists_realKernelCLM_eq_ofSection_iff`: one of them is the
+  distributional section of a smooth section exactly when the other is.
+* `exists_notMem_dsupport_sectionSchwartzKernelDistributionComplex_sub_ofSection_iff` and
+  `exists_sectionSchwartzKernelDistributionComplex_eq_ofSection_iff`, in `ContinuousLinearMap`: the
+  same for the two kernels of a complex-linear map between bundle tests.
 
 ## References
 
@@ -58,16 +59,16 @@ open scoped Manifold ContDiff CompactConvergenceCLM
 
 open TauCeti TauCeti.DensityBundle TauCeti.BundleTest TauCeti.BundleDistribution
 
-namespace ContinuousLinearMap
+namespace TauCeti.BundleDistribution
 
-/-- Let `S = a (T ∘ L)`, where `L` is the precomposition of dual-density tests with a smooth bundle
-map `A`. If `T` agrees near `x` with a smooth section, then so does `S`. -/
-private theorem exists_notMem_dsupport_sub_ofSection_of_comp
+/-- If a distributional section `T` agrees near `x` with a smooth section, then so does `a (A T)`,
+for a smooth bundle map `A` and a real number `a`. -/
+private theorem exists_notMem_dsupport_smul_mapCLM_sub_ofSection
     {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
     [IsManifold I ∞ M] [I.Boundaryless] [SigmaCompactSpace M] [T2Space M]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
     [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
     [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
@@ -77,23 +78,19 @@ private theorem exists_notMem_dsupport_sub_ofSection_of_comp
     [TopologicalSpace (TotalSpace G W)]
     [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
     {A : ∀ x, V x →L[ℝ] W x}
-    (hA : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
-      (fun q : TotalSpace F V ↦ TotalSpace.mk' G (E := W) q.proj (A q.proj q.snd)))
-    {L : DualDensityTest I M G W →L[ℝ] DualDensityTest I M F V}
-    (hL : ∀ τ x, L τ x = (τ x).comp (A x)) {T : BundleDistribution I M F V}
-    {S : BundleDistribution I M G W} (a : ℝ) (hS : ∀ τ, S τ = a * T (L τ)) {x : M}
-    {u : Cₛ^∞⟮I; F, V⟯} (hx : x ∉ dsupport ⇑(T - ofSection I F u)) :
-    ∃ w : Cₛ^∞⟮I; G, W⟯, x ∉ dsupport ⇑(S - ofSection I G w) := by
-  have hA' := (contMDiff_hom_bundle_iff A).2 hA
-  have hST : S = a • BundleDistribution.mapCLM hA' T := by
-    ext τ
-    rw [hS, _root_.smul_apply, BundleDistribution.mapCLM_apply, smul_eq_mul,
-      show L τ = precompCLM hA' τ from BundleTest.ext fun y ↦ by rw [hL, precompCLM_apply]]
-  refine ⟨a • ⟨_, hA'.clm_bundle_apply u.contMDiff⟩, fun h ↦
-    notMem_dsupport_mapCLM_sub_ofSection hA'
-      (u.contMDiff.continuous.locallyIntegrableSection I) hx ?_⟩
-  rw [hST, ContMDiffSection.coe_smul, ofSection_smul, ← smul_sub, FunLike.coe_smul] at h
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x (A x)))
+    (a : ℝ) {T : BundleDistribution I M F V} {x : M}
+    (hT : ∃ u : Cₛ^∞⟮I; F, V⟯, x ∉ dsupport ⇑(T - ofSection I F u)) :
+    ∃ w : Cₛ^∞⟮I; G, W⟯, x ∉ dsupport ⇑(a • mapCLM hA T - ofSection I G w) := by
+  obtain ⟨u, hu⟩ := hT
+  refine ⟨a • ⟨_, hA.clm_bundle_apply u.contMDiff⟩, fun h ↦
+    notMem_dsupport_mapCLM_sub_ofSection hA
+      (u.contMDiff.continuous.locallyIntegrableSection I) hu ?_⟩
+  rw [ContMDiffSection.coe_smul, ofSection_smul, ← smul_sub, FunLike.coe_smul] at h
   exact dsupport_smul_subset a _ h
+
+end TauCeti.BundleDistribution
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -120,23 +117,40 @@ local notation "KerC" => KernelCoeffComplex J V W
 local notation "PK" => ProjectiveTensor ℝ F (G →L[ℝ] ℝ)
 local notation "PKC" => ProjectiveTensor ℂ F (ComplexDualModel G)
 
-/-- The real Schwartz kernel of a complex-linear map `B`, on a test `τ` of the real coefficient
-bundle, is twice the complex Schwartz kernel of `B` on the image of `τ` in the tests of the complex
-coefficient bundle (`TauCeti.BundleTest.toKernelCoeffComplexCLM`). -/
-theorem sectionSchwartzKernelDistribution_restrictScalars_apply
-    (B : BundleTest J G W →L[ℂ] BundleTest I F V) (τ : DualDensityTest (I.prod J) (M × N) PK KerB) :
-    (B.restrictScalars ℝ).sectionSchwartzKernelDistribution τ =
-      2 * B.sectionSchwartzKernelDistributionComplex (toKernelCoeffComplexCLM I J F V G W τ) := by
-  have h : (2 : ℝ) • (toKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ
-      B.sectionSchwartzKernelDistributionComplex =
-        (B.restrictScalars ℝ).sectionSchwartzKernelDistribution := by
-    refine eq_sectionSchwartzKernelDistribution_iff.2 fun φ t ↦ ?_
-    rw [_root_.smul_apply, precompCompactConvergenceCLM_apply_apply, ← map_smul,
-      ← dualDensityProdComplex_eq_smul,
-      sectionSchwartzKernelDistributionComplex_dualDensityProdComplex, coe_restrictScalars']
-  rw [← h, _root_.smul_apply, precompCompactConvergenceCLM_apply_apply, smul_eq_mul]
-
 variable [MeasurableSpace E'] [BorelSpace E']
+
+namespace TauCeti.BundleDistribution
+
+omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
+/-- **A complex kernel and its real kernel are smooth near the same points.** The real kernel of `K`
+agrees near `p` with the distributional section of a smooth section of `V ⊠ Hom_ℝ(W, |Λ|_N)` exactly
+when `K` agrees near `p` with that of a smooth section of `V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)`. -/
+theorem exists_notMem_dsupport_realKernelCLM_sub_ofSection_iff
+    {K : BundleDistribution (I.prod J) (M × N) PKC KerC} {p : M × N} :
+    (∃ k : Cₛ^∞⟮I.prod J; PK, KerB⟯, p ∉ dsupport
+      ⇑(realKernelCLM I J F V G W K - ofSection (I.prod J) PK k)) ↔
+    ∃ k : Cₛ^∞⟮I.prod J; PKC, KerC⟯, p ∉ dsupport ⇑(K - ofSection (I.prod J) PKC k) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [eq_smul_mapCLM_realKernelCLM K]
+    exact exists_notMem_dsupport_smul_mapCLM_sub_ofSection _ _ h
+  · rw [realKernelCLM_eq_smul_mapCLM]
+    exact exists_notMem_dsupport_smul_mapCLM_sub_ofSection _ _ h
+
+omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
+/-- **A complex kernel is smooth exactly when its real kernel is.** The real kernel of `K` is the
+distributional section of a smooth section of `V ⊠ Hom_ℝ(W, |Λ|_N)` exactly when `K` is that of a
+smooth section of `V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)`. -/
+theorem exists_realKernelCLM_eq_ofSection_iff
+    {K : BundleDistribution (I.prod J) (M × N) PKC KerC} :
+    (∃ k : Cₛ^∞⟮I.prod J; PK, KerB⟯,
+      realKernelCLM I J F V G W K = ofSection (I.prod J) PK k) ↔
+    ∃ k : Cₛ^∞⟮I.prod J; PKC, KerC⟯, K = ofSection (I.prod J) PKC k := by
+  simp only [exists_eq_ofSection_iff_forall_exists_notMem_dsupport_sub,
+    exists_notMem_dsupport_realKernelCLM_sub_ofSection_iff]
+
+end TauCeti.BundleDistribution
+
+namespace ContinuousLinearMap
 
 /-- **The complex and the real Schwartz kernel are smooth near the same points.** The complex
 Schwartz kernel of `B` agrees near `p` with the distributional section of a smooth section of
@@ -148,19 +162,8 @@ theorem exists_notMem_dsupport_sectionSchwartzKernelDistributionComplex_sub_ofSe
       ⇑(B.sectionSchwartzKernelDistributionComplex - ofSection (I.prod J) PKC k)) ↔
     ∃ k : Cₛ^∞⟮I.prod J; PK, KerB⟯, p ∉ dsupport
       ⇑((B.restrictScalars ℝ).sectionSchwartzKernelDistribution - ofSection (I.prod J) PK k) := by
-  constructor
-  · rintro ⟨k, hk⟩
-    exact exists_notMem_dsupport_sub_ofSection_of_comp (V := KerC) (W := KerB)
-      (A := kernelCoeffOfComplexCLM J V W)
-      (contMDiff_kernelCoeffOfComplexCLM (I := I) (J := J) (F := F) (V := V) (G := G) (W := W))
-      (L := toKernelCoeffComplexCLM I J F V G W) toKernelCoeffComplexCLM_apply 2
-      (sectionSchwartzKernelDistribution_restrictScalars_apply B) hk
-  · rintro ⟨k, hk⟩
-    exact exists_notMem_dsupport_sub_ofSection_of_comp (V := KerB) (W := KerC)
-      (A := kernelCoeffToComplexCLM J V W)
-      (contMDiff_kernelCoeffToComplexCLM (I := I) (J := J) (F := F) (V := V) (G := G) (W := W))
-      (L := ofKernelCoeffComplexCLM I J F V G W) ofKernelCoeffComplexCLM_apply 2⁻¹
-      (sectionSchwartzKernelDistributionComplex_apply B) hk
+  rw [← realKernelCLM_sectionSchwartzKernelDistributionComplex,
+    exists_notMem_dsupport_realKernelCLM_sub_ofSection_iff]
 
 /-- **The complex Schwartz kernel is smooth exactly when the real one is.** The complex Schwartz
 kernel of `B` is the distributional section of a smooth section of `V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)` exactly
@@ -172,7 +175,7 @@ theorem exists_sectionSchwartzKernelDistributionComplex_eq_ofSection_iff
       B.sectionSchwartzKernelDistributionComplex = ofSection (I.prod J) PKC k) ↔
     ∃ k : Cₛ^∞⟮I.prod J; PK, KerB⟯,
       (B.restrictScalars ℝ).sectionSchwartzKernelDistribution = ofSection (I.prod J) PK k := by
-  simp only [exists_eq_ofSection_iff_forall_exists_notMem_dsupport_sub,
-    exists_notMem_dsupport_sectionSchwartzKernelDistributionComplex_sub_ofSection_iff]
+  rw [← realKernelCLM_sectionSchwartzKernelDistributionComplex,
+    exists_realKernelCLM_eq_ofSection_iff]
 
 end ContinuousLinearMap
