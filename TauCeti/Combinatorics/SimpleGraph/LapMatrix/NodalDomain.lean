@@ -12,8 +12,7 @@ import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -21,8 +20,8 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 This file proves three bounds on the number of nodal domains of an eigenvector of the Laplacian
 of a finite simple graph: the strong and the weak nodal domain theorems of Davies, Gladwell,
-Leydold and Stadler, and Fiedler's nodal domain theorem. The strong nodal domain theorem is proved
-for every generalized Laplacian of the graph.
+Leydold and Stadler, and Fiedler's nodal domain theorem. The strong and the weak nodal domain
+theorems are proved for every generalized Laplacian of the graph.
 
 ## The strong nodal domain theorem
 
@@ -69,30 +68,39 @@ components are below `θ`.
 
 ## The weak nodal domain theorem
 
-A *weak nodal domain* of `ψ` is a vertex set that is maximal among the sets inducing a connected
-subgraph on which `ψ x ψ y ≥ 0` for all `x` and `y` (`SimpleGraph.IsWeakNodalDomain`). Two
-distinct weak nodal domains meet only at vertices where `ψ` vanishes, and on a connected graph
-every weak nodal domain of a nonzero `ψ` contains a vertex where `ψ` does not vanish. The weak
-nodal domain theorem
-of Davies, Gladwell, Leydold and Stadler says that if `L ψ = θ ψ` on a connected graph, then `ψ`
-has at most `1 + m` weak nodal domains, where `m` is the number of Laplacian eigenvalues less than
-`θ`, counted with multiplicity (`SimpleGraph.ncard_weakNodalDomains_le`). Connectedness is needed:
-on two disjoint copies of `K₂`, the vector `(1, -1, 1, -1)` is an eigenvector for `2` with four weak
-nodal domains, while only two eigenvalues are less than `2`.
+The *weak nodal domains* of `ψ` counted by `SimpleGraph.weakNodalDomainCount` are the connected
+components of the subgraph induced on `{ψ ≥ 0}` that contain a vertex where `ψ` is positive, and
+those of the subgraph induced on `{ψ ≤ 0}` that contain a vertex where `ψ` is negative (the
+numbers `N^≥(ψ)` and `N^≤(ψ)` of Brouwer and Haemers). The weak nodal domain theorem of Davies,
+Gladwell, Leydold and Stadler says that if `M ψ = θ ψ` for a generalized Laplacian `M` of `G`, then
+`ψ` has at most `m + c` weak nodal domains, where `m` is the number of eigenvalues of `M` less than
+`θ`, counted with multiplicity, and `c` is the number of connected components of `G`
+(`SimpleGraph.IsGeneralizedLaplacian.weakNodalDomainCount_le`). The term `c` is needed: on two
+disjoint copies of `K₂`, the vector `(1, -1, 1, -1)` is an eigenvector of the Laplacian for `2`
+with four weak nodal domains, while only two eigenvalues are less than `2`. Neither `ψ ≠ 0` nor
+connectedness is assumed.
 
-For `ψ ≠ 0` the restrictions of `ψ` to its weak nodal domains span a space `W` whose dimension is
-their number, and as for strong nodal domains the Laplacian form is at most `θ` times the squared
-norm on `W`. Hence the dimension of `W` is at most `m` plus the dimension of the eigenvectors for
-`θ` in `W` (`Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt_add_finrank_inf_eigenspace`). For
-`a` constant on each domain, the Laplacian form at `a ψ` is `θ ‖a ψ‖²` plus the remainder
-`∑_{xy ∈ E} (a_x - a_y)² ψ_x ψ_y` (`SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul`). An
-eigenvector `a ψ` for `θ` in `W` makes this remainder vanish, so `a` agrees at the ends of every
-edge along which `ψ` changes sign. At a vertex `z` where `ψ` vanishes, the neighbours where `ψ` is
-positive lie in one domain and those where it is negative lie in another, and comparing the
-equations of `ψ` and of `a ψ` at `z` shows that the two domains carry the same coefficient
-(Lemma 2 of Davies, Gladwell, Leydold and Stadler). On a connected graph `a` is therefore
-constant, the eigenvectors for `θ` in `W` are the multiples of `ψ`, and the dimension of `W` is at
-most `1 + m`.
+The restrictions of `ψ` to its weak nodal domains span a space `W` whose dimension is their
+number, and as for strong nodal domains the form of `M` is at most `θ` times the squared norm on
+`W`. Hence the dimension of `W` is at most `m` plus the dimension of the eigenvectors for `θ` in
+`W` (`Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt_add_finrank_inf_eigenspace`). Let `a ψ`,
+with `a` constant on each domain, be such an eigenvector. In the equality case of the Duval–Reiner
+identity `a` agrees at the ends of every edge along which `ψ` changes sign
+(`SimpleGraph.IsGeneralizedLaplacian.eq_of_adj_of_mul_neg`). At a vertex `z` where `ψ` vanishes,
+the neighbours where `ψ` is positive lie in one domain in `{ψ ≥ 0}` and those where it is negative
+lie in one domain in `{ψ ≤ 0}`; comparing the equations of `ψ` and of `a ψ` at `z`, and using that
+the entries of `M` at edges are negative, shows that the two domains carry the same coefficient
+when `z` has a neighbour where `ψ` is negative (Lemma 2 of Davies, Gladwell, Leydold and Stadler).
+With a suitable choice of `a` where `ψ` vanishes, `a` is therefore constant along every edge, so
+`a ψ` is a multiple of `ψ` on each connected component, and these vectors form a space of
+dimension at most `c`.
+
+A *weak nodal domain* in the sense of `SimpleGraph.IsWeakNodalDomain` is a vertex set that is
+maximal among the sets inducing a connected subgraph on which `ψ x ψ y ≥ 0` for all `x` and `y`.
+Two distinct weak nodal domains meet only at vertices where `ψ` vanishes. On a connected graph and
+for `ψ ≠ 0` these sets are exactly the domains counted by `SimpleGraph.weakNodalDomainCount`
+(`SimpleGraph.ncard_weakNodalDomains_eq_weakNodalDomainCount`), so for the Laplacian of a connected
+graph `ψ` has at most `1 + m` of them (`SimpleGraph.ncard_weakNodalDomains_le`).
 
 ## References
 
@@ -101,7 +109,10 @@ most `1 + m`.
   numbered as in the preprint of Davies, Leydold and Stadler,
   [arXiv:math/0009120v1](https://arxiv.org/abs/math/0009120v1).
 * K. Naderi and K. Pankrashkin, *Introduction to Spectral Graph Theory*, Compact Textbooks in
-  Mathematics, Birkhäuser, 2025, Definition 3.2.1 and Theorem 3.3.5.
+  Mathematics, Birkhäuser, 2025, Definitions 3.2.1 and 3.2.3, Proposition 3.2.4 and
+  Theorem 3.3.5.
+* A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer, 2012, §5.3, Proposition 5.3.1,
+  pp. 86–87.
 * M. Fiedler, *A property of eigenvectors of nonnegative symmetric matrices and its application
   to graph theory*, Czechoslovak Math. J. 25 (1975), 619–633.
 * D. A. Spielman, *Spectral and Algebraic Graph Theory*, draft of April 2, 2025, Theorem 24.5.1
@@ -150,107 +161,81 @@ theorem strongNodalDomainCount_neg (f : V → ℝ) :
 private abbrev StrongNodalDomain (ψ : V → ℝ) : Type _ :=
   (G.induce {v | 0 < ψ v}).ConnectedComponent ⊕ (G.induce {v | ψ v < 0}).ConnectedComponent
 
-/-- The coefficient vector that is `α d` on the strong nodal domain `d` and `0` where `ψ`
-vanishes. -/
-private noncomputable def domainCoeff (ψ : V → ℝ) (α : G.StrongNodalDomain ψ → ℝ) (v : V) : ℝ :=
-  if h : 0 < ψ v then α (.inl ((G.induce _).connectedComponentMk ⟨v, h⟩))
-  else if h' : ψ v < 0 then α (.inr ((G.induce _).connectedComponentMk ⟨v, h'⟩))
-  else 0
+/-- The coefficient vector that is `α d` at the vertices `v` with `dom v = some d`, and `0` where
+`dom v = none`. Here `dom` assigns nodal domains to vertices. -/
+private noncomputable def domainCoeff {D : Type*} (dom : V → Option D) : (D → ℝ) →ₗ[ℝ] V → ℝ :=
+  LinearMap.funLeft ℝ ℝ dom ∘ₗ Function.ExtendByZero.linearMap ℝ ℝ some
 
-/-- Where `ψ` is positive, the coefficient is that of the positive domain of the vertex. -/
-private theorem domainCoeff_of_pos {ψ : V → ℝ} (α : G.StrongNodalDomain ψ → ℝ) {v : V}
-    (h : 0 < ψ v) :
-    G.domainCoeff ψ α v = α (.inl ((G.induce _).connectedComponentMk ⟨v, h⟩)) :=
+/-- The coefficient at a vertex of the domain `d` is `α d`. -/
+private theorem domainCoeff_of_eq_some {D : Type*} {dom : V → Option D} (α : D → ℝ) {v : V} {d : D}
+    (h : dom v = some d) : domainCoeff dom α v = α d := by
+  rw [domainCoeff, LinearMap.comp_apply, LinearMap.funLeft_apply, h,
+    Function.ExtendByZero.linearMap_apply, (Option.some_injective D).extend_apply]
+
+/-- Vertices of the same domain carry the same coefficient. -/
+private theorem domainCoeff_congr {D : Type*} {dom : V → Option D} (α : D → ℝ) {x y : V}
+    (h : dom x = dom y) : domainCoeff dom α x = domainCoeff dom α y := by
+  rw [domainCoeff, LinearMap.comp_apply, LinearMap.funLeft_apply, LinearMap.funLeft_apply, h]
+
+/-- The span of the restrictions of `ψ` to the domains assigned by `dom`, as the image of the
+coefficients of the domains. -/
+private noncomputable def domainSpan {D : Type*} (dom : V → Option D) (ψ : V → ℝ) :
+    (D → ℝ) →ₗ[ℝ] V → ℝ :=
+  LinearMap.mulRight ℝ ψ ∘ₗ domainCoeff dom
+
+private theorem domainSpan_apply {D : Type*} (dom : V → Option D) (ψ : V → ℝ) (α : D → ℝ) :
+    domainSpan dom ψ α = domainCoeff dom α * ψ := by
+  rw [domainSpan, LinearMap.comp_apply, LinearMap.mulRight_apply]
+
+/-- If every domain contains a vertex where `ψ` does not vanish, then the coefficients are
+determined by the vector they span. -/
+private theorem domainSpan_injective {D : Type*} {dom : V → Option D} {ψ : V → ℝ}
+    (hdom : ∀ d, ∃ v, ψ v ≠ 0 ∧ dom v = some d) : Function.Injective (domainSpan dom ψ) := by
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  intro α hα
+  ext d
+  obtain ⟨v, hv, hd⟩ := hdom d
+  have h := congrFun hα v
+  rw [domainSpan_apply, Pi.mul_apply, domainCoeff_of_eq_some α hd, Pi.zero_apply] at h
+  exact (mul_eq_zero.mp h).resolve_right hv
+
+/-- The strong nodal domain of a vertex, if `ψ` does not vanish there. -/
+private noncomputable def strongDomainOf (ψ : V → ℝ) (v : V) : Option (G.StrongNodalDomain ψ) :=
+  if h : 0 < ψ v then some (.inl ((G.induce _).connectedComponentMk ⟨v, h⟩))
+  else if h' : ψ v < 0 then some (.inr ((G.induce _).connectedComponentMk ⟨v, h'⟩))
+  else none
+
+private theorem strongDomainOf_of_pos {ψ : V → ℝ} {v : V} (h : 0 < ψ v) :
+    G.strongDomainOf ψ v = some (.inl ((G.induce _).connectedComponentMk ⟨v, h⟩)) :=
   dite_eq_left h
 
-/-- Where `ψ` is negative, the coefficient is that of the negative domain of the vertex. -/
-private theorem domainCoeff_of_neg {ψ : V → ℝ} (α : G.StrongNodalDomain ψ → ℝ) {v : V}
-    (h : ψ v < 0) :
-    G.domainCoeff ψ α v = α (.inr ((G.induce _).connectedComponentMk ⟨v, h⟩)) :=
+private theorem strongDomainOf_of_neg {ψ : V → ℝ} {v : V} (h : ψ v < 0) :
+    G.strongDomainOf ψ v = some (.inr ((G.induce _).connectedComponentMk ⟨v, h⟩)) :=
   (dite_eq_right h.not_gt).trans (dite_eq_left h)
 
-/-- The span of the restrictions of `ψ` to its strong nodal domains, as the image of the
-coefficients of the domains. -/
-private noncomputable def domainSpan (ψ : V → ℝ) : (G.StrongNodalDomain ψ → ℝ) →ₗ[ℝ] V → ℝ where
-  toFun α := G.domainCoeff ψ α * ψ
-  map_add' α β := by
-    ext v
-    simp only [domainCoeff, Pi.add_apply, Pi.mul_apply]
-    split_ifs <;> ring
-  map_smul' c α := by
-    ext v
-    simp only [domainCoeff, Pi.smul_apply, Pi.mul_apply, smul_eq_mul, RingHom.id_apply]
-    split_ifs <;> ring
-
-private theorem domainSpan_apply (ψ : V → ℝ) (α : G.StrongNodalDomain ψ → ℝ) :
-    G.domainSpan ψ α = G.domainCoeff ψ α * ψ := (rfl)
-
-/-- Adjacent vertices at which `ψ` has the same strict sign lie in one strong nodal domain, so
-every coefficient vector takes the same value at them. -/
-private theorem domainCoeff_eq_of_adj {ψ : V → ℝ} (α : G.StrongNodalDomain ψ → ℝ) {x y : V}
-    (hxy : G.Adj x y) (hψ : 0 < ψ x * ψ y) : G.domainCoeff ψ α x = G.domainCoeff ψ α y := by
+/-- Adjacent vertices at which `ψ` has the same strict sign lie in one strong nodal domain. -/
+private theorem strongDomainOf_eq_of_adj {ψ : V → ℝ} {x y : V} (hxy : G.Adj x y)
+    (hψ : 0 < ψ x * ψ y) : G.strongDomainOf ψ x = G.strongDomainOf ψ y := by
   rcases pos_and_pos_or_neg_and_neg_of_mul_pos hψ with ⟨hx, hy⟩ | ⟨hx, hy⟩
   · have hc : (G.induce {v | 0 < ψ v}).connectedComponentMk ⟨x, hx⟩ =
         (G.induce _).connectedComponentMk ⟨y, hy⟩ :=
       ConnectedComponent.eq.mpr (induce_adj.mpr hxy).reachable
-    rw [domainCoeff_of_pos G α hx, domainCoeff_of_pos G α hy, hc]
+    rw [strongDomainOf_of_pos G hx, strongDomainOf_of_pos G hy, hc]
   · have hc : (G.induce {v | ψ v < 0}).connectedComponentMk ⟨x, hx⟩ =
         (G.induce _).connectedComponentMk ⟨y, hy⟩ :=
       ConnectedComponent.eq.mpr (induce_adj.mpr hxy).reachable
-    rw [domainCoeff_of_neg G α hx, domainCoeff_of_neg G α hy, hc]
+    rw [strongDomainOf_of_neg G hx, strongDomainOf_of_neg G hy, hc]
 
-/-- A strong nodal domain contains a vertex where `ψ` does not vanish, so the coefficients are
-determined by the vector they span. -/
-private theorem domainSpan_injective (ψ : V → ℝ) : Function.Injective (G.domainSpan ψ) := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro α hα
-  ext d
-  have h (v : V) : G.domainCoeff ψ α v * ψ v = 0 := by
-    simpa only [domainSpan_apply, Pi.mul_apply, Pi.zero_apply] using congrFun hα v
-  rcases d with c | c
-  · obtain ⟨⟨v, hv⟩, rfl⟩ := c.exists_rep
-    have hv : 0 < ψ v := hv
-    have h := h v
-    rw [domainCoeff_of_pos G α hv] at h
-    exact (mul_eq_zero.mp h).resolve_right hv.ne'
-  · obtain ⟨⟨v, hv⟩, rfl⟩ := c.exists_rep
-    have hv : ψ v < 0 := hv
-    have h := h v
-    rw [domainCoeff_of_neg G α hv] at h
-    exact (mul_eq_zero.mp h).resolve_right hv.ne
+/-- Every strong nodal domain contains a vertex where `ψ` does not vanish. -/
+private theorem exists_strongDomainOf_eq_some (ψ : V → ℝ) (d : G.StrongNodalDomain ψ) :
+    ∃ v, ψ v ≠ 0 ∧ G.strongDomainOf ψ v = some d := by
+  rcases d with c | c <;> obtain ⟨⟨v, hv⟩, rfl⟩ := c.exists_rep
+  · exact ⟨v, ne_of_gt hv, strongDomainOf_of_pos G hv⟩
+  · exact ⟨v, ne_of_lt hv, strongDomainOf_of_neg G hv⟩
 
 section Spectral
 
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
-
-omit [DecidableEq V] in
-variable {G} in
-/-- If `a` takes equal values at adjacent vertices where `ψ` has the same strict sign, then every
-term `(a_x - a_y)² ψ_x ψ_y` of the remainder is nonpositive. -/
-private theorem lift_sq_mul_nonpos {ψ a : V → ℝ}
-    (ha : ∀ ⦃x y⦄, G.Adj x y → 0 < ψ x * ψ y → a x = a y) {e : Sym2 V} (he : e ∈ G.edgeFinset) :
-    Sym2.lift ⟨fun x y ↦ (a x - a y) ^ 2 * (ψ x * ψ y), fun _ _ ↦ by dsimp only; ring⟩ e ≤ 0 := by
-  induction e using Sym2.ind with | _ x y =>
-  simp only [Sym2.lift_mk]
-  by_cases hp : 0 < ψ x * ψ y
-  · simp [ha (G.mem_edgeFinset.mp he) hp]
-  · exact mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) (not_lt.mp hp)
-
-variable {G} in
-/-- Let `L ψ = θ ψ`, and let `a` take equal values at adjacent vertices where `ψ` has the same
-strict sign. If the Laplacian form at `a ψ` equals `θ` times its squared norm, then every term of
-the remainder vanishes, so `a` also takes equal values at adjacent vertices where `ψ` changes
-sign. -/
-private theorem eq_of_adj_of_mul_neg {ψ a : V → ℝ} {θ : ℝ} (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ)
-    (ha : ∀ ⦃x y⦄, G.Adj x y → 0 < ψ x * ψ y → a x = a y)
-    (heq : (a * ψ) ⬝ᵥ (G.lapMatrix ℝ *ᵥ (a * ψ)) = θ * ((a * ψ) ⬝ᵥ (a * ψ))) {x y : V}
-    (hxy : G.Adj x y) (hψxy : ψ x * ψ y < 0) : a x = a y := by
-  rw [mul_dotProduct_mulVec_lapMatrix_mul_of_lapMatrix_mulVec_eq_smul hψ, add_eq_left] at heq
-  have h := (sum_eq_zero_iff_of_nonpos fun e he ↦ lift_sq_mul_nonpos ha he).mp heq s(x, y)
-    (G.mem_edgeFinset.mpr hxy)
-  simp only [Sym2.lift_mk, mul_eq_zero, hψxy.ne, or_false, pow_eq_zero_iff two_ne_zero,
-    sub_eq_zero] at h
-  exact h
 
 omit [DecidableRel G.Adj] in
 variable {G} in
@@ -264,14 +249,15 @@ theorem IsGeneralizedLaplacian.strongNodalDomainCount_le {M : Matrix V V ℝ}
   -- The span of the restrictions of `ψ` to its strong nodal domains has dimension their number,
   -- and the form of `M` is at most `θ` times the squared norm on it.
   have h := hM.isHermitian.finrank_le_card_eigenvalues₀_le
-    (W := LinearMap.range (G.domainSpan ψ)) (θ := θ) ?_
+    (W := LinearMap.range (domainSpan (G.strongDomainOf ψ) ψ)) (θ := θ) ?_
   · rw [strongNodalDomainCount_def]
-    rwa [LinearMap.finrank_range_of_inj (G.domainSpan_injective ψ),
+    rwa [LinearMap.finrank_range_of_inj (domainSpan_injective (G.exists_strongDomainOf_eq_some ψ)),
       Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card, Nat.card_sum,
       ← hM.isHermitian.card_eigenvalues_eq_card_eigenvalues₀ (· ≤ θ), Fintype.card_subtype] at h
   · rintro _ ⟨α, rfl⟩
     simpa only [star_trivial, RCLike.re_to_real, domainSpan_apply] using
-      hM.mul_dotProduct_mulVec_mul_le hψ fun _ _ hxy hp ↦ G.domainCoeff_eq_of_adj α hxy hp
+      hM.mul_dotProduct_mulVec_mul_le hψ fun _ _ hxy hp ↦
+        domainCoeff_congr α (G.strongDomainOf_eq_of_adj hxy hp)
 
 /-- **The strong nodal domain theorem** (Davies, Gladwell, Leydold and Stadler). If `L ψ = θ ψ`
 for the Laplacian `L` of `G`, then the number of strong nodal domains of `ψ`, the connected
@@ -620,194 +606,374 @@ theorem IsWeakNodalDomain.eq_univ_of_eq_zero (hD : G.IsWeakNodalDomain ψ D) (hG
     ((induceUnivIso G).connected_iff.mpr hG) ⟨u, hu, trivial⟩ fun x _ y _ ↦ ?_)
   simp [hψ]
 
-variable (G ψ) in
-/-- The weak nodal domains of `ψ`. -/
-private abbrev WeakNodalDomain : Type _ := {D : Set V | G.IsWeakNodalDomain ψ D}
+/-! ### Counting weak nodal domains -/
+
+variable (G) in
+/-- The number of **weak nodal domains** of `f`: the connected components of the subgraph induced
+on `{x | 0 ≤ f x}` that contain a vertex where `f` is positive, together with the connected
+components of the subgraph induced on `{x | f x ≤ 0}` that contain a vertex where `f` is negative.
+On a connected graph and for `f ≠ 0` these are the weak nodal domains of `f`
+(`SimpleGraph.ncard_weakNodalDomains_eq_weakNodalDomainCount`). -/
+noncomputable def weakNodalDomainCount (f : V → ℝ) : ℕ :=
+  {c : (G.induce {x | 0 ≤ f x}).ConnectedComponent | ∃ v ∈ c.supp, 0 < f v}.ncard +
+    {c : (G.induce {x | f x ≤ 0}).ConnectedComponent | ∃ v ∈ c.supp, f v < 0}.ncard
+
+variable (G) in
+theorem weakNodalDomainCount_def (f : V → ℝ) :
+    G.weakNodalDomainCount f =
+      {c : (G.induce {x | 0 ≤ f x}).ConnectedComponent | ∃ v ∈ c.supp, 0 < f v}.ncard +
+        {c : (G.induce {x | f x ≤ 0}).ConnectedComponent | ∃ v ∈ c.supp, f v < 0}.ncard :=
+  (rfl)
+
+variable (G) in
+/-- The zero function has no weak nodal domain. -/
+@[simp]
+theorem weakNodalDomainCount_zero : G.weakNodalDomainCount 0 = 0 := by
+  simp [weakNodalDomainCount_def]
+
+variable (G) in
+/-- Negation exchanges the weak nodal domains in `{f ≥ 0}` and those in `{f ≤ 0}`. -/
+@[simp]
+theorem weakNodalDomainCount_neg (f : V → ℝ) :
+    G.weakNodalDomainCount (-f) = G.weakNodalDomainCount f := by
+  rw [weakNodalDomainCount_def, weakNodalDomainCount_def, add_comm,
+    show {x | 0 ≤ (-f) x} = {x | f x ≤ 0} by ext; simp,
+    show {x | (-f) x ≤ 0} = {x | 0 ≤ f x} by ext; simp]
+  simp only [Pi.neg_apply, neg_pos, neg_lt_zero]
 
 variable (G ψ) in
-/-- A choice of a weak nodal domain containing a vertex. -/
-private noncomputable def weakDomainOf (v : V) : G.WeakNodalDomain ψ :=
-  ⟨_, (G.exists_isWeakNodalDomain_mem ψ v).choose_spec.1⟩
+/-- The weak nodal domains counted by `weakNodalDomainCount`. -/
+private abbrev WeakDomain : Type _ :=
+  ↥{c : (G.induce {x | 0 ≤ ψ x}).ConnectedComponent | ∃ v ∈ c.supp, 0 < ψ v} ⊕
+    ↥{c : (G.induce {x | ψ x ≤ 0}).ConnectedComponent | ∃ v ∈ c.supp, ψ v < 0}
 
-private theorem mem_weakDomainOf (v : V) : v ∈ (G.weakDomainOf ψ v : Set V) :=
-  (G.exists_isWeakNodalDomain_mem ψ v).choose_spec.2
+private theorem natCard_weakDomain [Finite V] :
+    Nat.card (G.WeakDomain ψ) = G.weakNodalDomainCount ψ := by
+  rw [Nat.card_sum, Nat.card_coe_set_eq, Nat.card_coe_set_eq, weakNodalDomainCount_def]
 
-/-- A vertex where `ψ` does not vanish lies in only one weak nodal domain. -/
-private theorem weakDomainOf_eq {D : G.WeakNodalDomain ψ} {v : V} (hv : v ∈ (D : Set V))
-    (hψv : ψ v ≠ 0) : G.weakDomainOf ψ v = D :=
-  Subtype.ext ((G.weakDomainOf ψ v).property.eq_of_mem D.property (mem_weakDomainOf v) hv hψv)
+variable (G ψ) in
+/-- The weak nodal domain of a vertex where `ψ` does not vanish: its component in `{ψ ≥ 0}` if
+`ψ` is positive there, and its component in `{ψ ≤ 0}` otherwise. -/
+private noncomputable def weakDomainOfNe (v : V) (hv : ψ v ≠ 0) : G.WeakDomain ψ :=
+  if h : 0 < ψ v then
+    .inl ⟨(G.induce _).connectedComponentMk ⟨v, h.le⟩, ⟨v, h.le⟩, rfl, h⟩
+  else
+    .inr ⟨(G.induce _).connectedComponentMk ⟨v, not_lt.mp h⟩, ⟨v, not_lt.mp h⟩, rfl,
+      (not_lt.mp h).lt_of_ne hv⟩
 
-/-- Adjacent vertices where `ψ` has the same strict sign lie in one weak nodal domain. -/
-private theorem weakDomainOf_eq_of_adj {x y : V} (hxy : G.Adj x y) (hψ : 0 < ψ x * ψ y) :
+/-- Every weak nodal domain is the weak nodal domain of one of its vertices. -/
+private theorem exists_weakDomainOfNe_eq (d : G.WeakDomain ψ) :
+    ∃ v, ∃ hv : ψ v ≠ 0, G.weakDomainOfNe ψ v hv = d := by
+  rcases d with ⟨c, ⟨v, hv⟩, rfl, h⟩ | ⟨c, ⟨v, hv⟩, rfl, h⟩
+  · exact ⟨v, h.ne', by simp [weakDomainOfNe, h]⟩
+  · exact ⟨v, h.ne, by simp [weakDomainOfNe, h.not_gt]⟩
+
+/-- A weak nodal domain of `ψ` through `x` lies in the set `s` of the vertices where `ψ` has the
+sign of `ψ x`. -/
+private theorem IsWeakNodalDomain.subset_of_forall_mem_iff {s : Set V} {x : V}
+    (hs : ∀ y, y ∈ s ↔ 0 ≤ ψ y * ψ x) (hD : G.IsWeakNodalDomain ψ D) (hx : x ∈ D) : D ⊆ s :=
+  fun y hy ↦ (hs y).mpr (hD.mul_nonneg_of_mem hy hx)
+
+/-- Let `s` be the set of vertices where `ψ` has the sign of `ψ x`, for `x` in a weak nodal domain
+`D` of `ψ` with `ψ x ≠ 0`. Then the component of `x` in the subgraph induced on `s` lies in `D`. -/
+private theorem IsWeakNodalDomain.image_val_supp_subset {s : Set V} {x : V} (hψx : ψ x ≠ 0)
+    (hs : ∀ y, y ∈ s ↔ 0 ≤ ψ y * ψ x) (hD : G.IsWeakNodalDomain ψ D) (hx : x ∈ D)
+    (hxs : x ∈ s) :
+    Subtype.val '' ((G.induce s).connectedComponentMk ⟨x, hxs⟩).supp ⊆ D := by
+  set c := (G.induce s).connectedComponentMk ⟨x, hxs⟩
+  have hsign : ∀ y ∈ D ∪ Subtype.val '' c.supp, 0 ≤ ψ y * ψ x := by
+    rintro y (hy | ⟨y, -, rfl⟩)
+    exacts [hD.mul_nonneg_of_mem hy hx, (hs y).mp y.property]
+  exact hD.subset_of_connected
+    (((Embedding.induce s).isoInduceImage c.supp).connected_iff.mp c.connected_toSimpleGraph)
+    ⟨x, hx, ⟨x, hxs⟩, rfl, rfl⟩ fun y hy z hz ↦
+      TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg (hsign y hy)
+        (mul_comm (ψ z) (ψ x) ▸ hsign z hz) hψx
+
+/-- Two vertices of a weak nodal domain where `ψ` does not vanish have the same weak nodal domain
+in the sense of `weakNodalDomainCount`. -/
+private theorem IsWeakNodalDomain.weakDomainOfNe_eq (hD : G.IsWeakNodalDomain ψ D) {x y : V}
+    (hx : x ∈ D) (hy : y ∈ D) (hψx : ψ x ≠ 0) (hψy : ψ y ≠ 0) :
+    G.weakDomainOfNe ψ x hψx = G.weakDomainOfNe ψ y hψy := by
+  have hxy : 0 < ψ x * ψ y := (hD.mul_nonneg_of_mem hx hy).lt_of_ne (mul_ne_zero hψx hψy).symm
+  -- `D` lies in the set `s` where `ψ` has the sign of `ψ x`, so `x` and `y` are joined in `s`.
+  have hreach {s : Set V} (hs : ∀ z, z ∈ s ↔ 0 ≤ ψ z * ψ x) (hxs : x ∈ s) (hys : y ∈ s) :
+      (G.induce s).connectedComponentMk ⟨x, hxs⟩ = (G.induce s).connectedComponentMk ⟨y, hys⟩ :=
+    ConnectedComponent.eq.mpr ((hD.connected.preconnected ⟨x, hx⟩ ⟨y, hy⟩).map
+      (G.induceHomOfLE (hD.subset_of_forall_mem_iff hs hx)).toHom)
+  rcases pos_and_pos_or_neg_and_neg_of_mul_pos hxy with ⟨hx', hy'⟩ | ⟨hx', hy'⟩
+  · simp only [weakDomainOfNe, hx', hy', ↓reduceDIte, Sum.inl.injEq, Subtype.mk.injEq]
+    exact hreach (fun z ↦ (mul_nonneg_iff_of_pos_right hx').symm) _ _
+  · simp only [weakDomainOfNe, hx'.not_gt, hy'.not_gt, ↓reduceDIte, Sum.inr.injEq,
+      Subtype.mk.injEq]
+    exact hreach (fun z ↦ by
+      rw [Set.mem_ofPred_eq, ← neg_nonneg, ← mul_nonneg_iff_of_pos_right (neg_pos.mpr hx'),
+        neg_mul_neg]) _ _
+
+/-- Two weak nodal domains with vertices where `ψ` does not vanish and which have the same weak
+nodal domain in the sense of `weakNodalDomainCount` are equal. -/
+private theorem IsWeakNodalDomain.eq_of_weakDomainOfNe_eq (hD : G.IsWeakNodalDomain ψ D)
+    (hD' : G.IsWeakNodalDomain ψ D') {x y : V} (hx : x ∈ D) (hy : y ∈ D') (hψx : ψ x ≠ 0)
+    (hψy : ψ y ≠ 0) (h : G.weakDomainOfNe ψ x hψx = G.weakDomainOfNe ψ y hψy) : D = D' := by
+  -- `y` lies in the component of `x` in the set where `ψ` has the sign of `ψ x`, hence in `D`.
+  suffices hyD : y ∈ D from hD.eq_of_mem hD' hyD hy hψy
+  rcases hψx.lt_or_gt with hx' | hx'
+  · have hy' : ψ y < 0 := by
+      by_contra hy'
+      simp [weakDomainOfNe, hx'.not_gt, hψy.lt_or_gt.resolve_left hy'] at h
+    simp only [weakDomainOfNe, hx'.not_gt, hy'.not_gt, ↓reduceDIte, Sum.inr.injEq,
+      Subtype.mk.injEq] at h
+    exact hD.image_val_supp_subset hψx (fun z ↦ by
+      rw [Set.mem_ofPred_eq, ← neg_nonneg, ← mul_nonneg_iff_of_pos_right (neg_pos.mpr hx'),
+        neg_mul_neg]) hx hx'.le ⟨⟨y, hy'.le⟩, h.symm, rfl⟩
+  · have hy' : 0 < ψ y := by
+      by_contra hy'
+      simp [weakDomainOfNe, hx', hy'] at h
+    simp only [weakDomainOfNe, hx', hy', ↓reduceDIte, Sum.inl.injEq, Subtype.mk.injEq] at h
+    exact hD.image_val_supp_subset hψx (fun z ↦ (mul_nonneg_iff_of_pos_right hx').symm) hx hx'.le
+      ⟨⟨y, hy'.le⟩, h.symm, rfl⟩
+
+/-- On a connected graph and for `ψ ≠ 0`, the weak nodal domains of `ψ` are the components of the
+subgraph induced on `{ψ ≥ 0}` that contain a vertex where `ψ` is positive, and those of the
+subgraph induced on `{ψ ≤ 0}` that contain a vertex where `ψ` is negative; so
+`weakNodalDomainCount` counts them. -/
+theorem ncard_weakNodalDomains_eq_weakNodalDomainCount [Finite V] (hG : G.Connected)
+    (hψ : ψ ≠ 0) : {D | G.IsWeakNodalDomain ψ D}.ncard = G.weakNodalDomainCount ψ := by
+  choose x hxD hx using fun D : {D | G.IsWeakNodalDomain ψ D} ↦ D.property.exists_ne_zero hG hψ
+  rw [← natCard_weakDomain, ← Nat.card_coe_set_eq]
+  refine Nat.card_eq_of_bijective (fun D ↦ G.weakDomainOfNe ψ (x D) (hx D))
+    ⟨fun D D' h ↦ Subtype.ext
+      (D.property.eq_of_weakDomainOfNe_eq D'.property (hxD D) (hxD D') _ _ h), fun d ↦ ?_⟩
+  obtain ⟨v, hv, rfl⟩ := exists_weakDomainOfNe_eq d
+  obtain ⟨D, hD, hvD⟩ := G.exists_isWeakNodalDomain_mem ψ v
+  exact ⟨⟨D, hD⟩, hD.weakDomainOfNe_eq (hxD ⟨D, hD⟩) hvD _ _⟩
+
+/-! ### The weak nodal domain theorem -/
+
+open Classical in
+variable (G ψ) in
+/-- The weak nodal domain given by a component `c` of the subgraph induced on `{ψ ≥ 0}`, if `c`
+contains a vertex where `ψ` is positive. -/
+private noncomputable def posDomain (c : (G.induce {x | 0 ≤ ψ x}).ConnectedComponent) :
+    Option (G.WeakDomain ψ) :=
+  if hc : ∃ v ∈ c.supp, 0 < ψ v then some (.inl ⟨c, hc⟩) else none
+
+variable (G ψ) in
+/-- The weak nodal domain assigned to a vertex `v`: the component of `v` in `{ψ ≤ 0}` if `ψ v < 0`,
+and otherwise `posDomain` of the component of `v` in `{ψ ≥ 0}`. Where `ψ` vanishes, any choice
+would give the same vectors `a ψ`; this one makes `a` constant along the edges in the equality
+case. -/
+private noncomputable def weakDomainOf (v : V) : Option (G.WeakDomain ψ) :=
+  if h : ψ v < 0 then
+    some (.inr ⟨(G.induce _).connectedComponentMk ⟨v, h.le⟩, ⟨v, h.le⟩, rfl, h⟩)
+  else G.posDomain ψ ((G.induce {x | 0 ≤ ψ x}).connectedComponentMk ⟨v, not_lt.mp h⟩)
+
+private theorem weakDomainOf_of_neg {v : V} (h : ψ v < 0) :
+    G.weakDomainOf ψ v =
+      some (.inr ⟨(G.induce _).connectedComponentMk ⟨v, h.le⟩, ⟨v, h.le⟩, rfl, h⟩) :=
+  dite_eq_left h
+
+private theorem weakDomainOf_of_nonneg {v : V} (h : 0 ≤ ψ v) :
+    G.weakDomainOf ψ v =
+      G.posDomain ψ ((G.induce {x | 0 ≤ ψ x}).connectedComponentMk ⟨v, h⟩) :=
+  dite_eq_right h.not_gt
+
+/-- Where `ψ` does not vanish, `weakDomainOf` is the weak nodal domain of the vertex. -/
+private theorem weakDomainOf_of_ne {v : V} (h : ψ v ≠ 0) :
+    G.weakDomainOf ψ v = some (G.weakDomainOfNe ψ v h) := by
+  rcases h.lt_or_gt with h | h
+  · rw [weakDomainOf_of_neg h, weakDomainOfNe, dite_eq_right h.not_gt]
+  · rw [weakDomainOf_of_nonneg h.le, weakDomainOfNe, dite_eq_left h, posDomain,
+      dite_eq_left ⟨⟨v, h.le⟩, rfl, h⟩]
+
+/-- Every weak nodal domain contains a vertex where `ψ` does not vanish. -/
+private theorem exists_weakDomainOf_eq_some (d : G.WeakDomain ψ) :
+    ∃ v, ψ v ≠ 0 ∧ G.weakDomainOf ψ v = some d := by
+  obtain ⟨v, hv, rfl⟩ := exists_weakDomainOfNe_eq d
+  exact ⟨v, hv, weakDomainOf_of_ne hv⟩
+
+/-- Adjacent vertices where `ψ` is nonnegative are assigned the same weak nodal domain. -/
+private theorem weakDomainOf_eq_of_adj_of_nonneg {x y : V} (hxy : G.Adj x y) (hx : 0 ≤ ψ x)
+    (hy : 0 ≤ ψ y) : G.weakDomainOf ψ x = G.weakDomainOf ψ y := by
+  have hc : (G.induce {x | 0 ≤ ψ x}).connectedComponentMk ⟨x, hx⟩ =
+      (G.induce _).connectedComponentMk ⟨y, hy⟩ :=
+    ConnectedComponent.eq.mpr (induce_adj.mpr hxy).reachable
+  rw [weakDomainOf_of_nonneg hx, weakDomainOf_of_nonneg hy, hc]
+
+/-- Vertices where `ψ` is negative that are joined inside `{ψ ≤ 0}` are assigned the same weak
+nodal domain. -/
+private theorem weakDomainOf_eq_of_reachable_of_neg {x y : V} (hx : ψ x < 0) (hy : ψ y < 0)
+    (hxy : (G.induce {x | ψ x ≤ 0}).Reachable ⟨x, hx.le⟩ ⟨y, hy.le⟩) :
     G.weakDomainOf ψ x = G.weakDomainOf ψ y := by
-  have hy := (G.weakDomainOf ψ x).property.mem_of_adj (mem_weakDomainOf x) hxy fun z hz ↦
-    TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg
-      ((G.weakDomainOf ψ x).property.mul_nonneg_of_mem hz (mem_weakDomainOf x)) hψ.le
-      (left_ne_zero_of_mul hψ.ne')
-  exact (weakDomainOf_eq hy (right_ne_zero_of_mul hψ.ne')).symm
+  rw [weakDomainOf_of_neg hx, weakDomainOf_of_neg hy]
+  congr 3
+  exact ConnectedComponent.eq.mpr hxy
+
+/-- Adjacent vertices where `ψ` has the same strict sign are assigned the same weak nodal
+domain. -/
+private theorem weakDomainOf_eq_of_adj_of_mul_pos {x y : V} (hxy : G.Adj x y)
+    (h : 0 < ψ x * ψ y) : G.weakDomainOf ψ x = G.weakDomainOf ψ y := by
+  rcases pos_and_pos_or_neg_and_neg_of_mul_pos h with ⟨hx, hy⟩ | ⟨hx, hy⟩
+  · exact weakDomainOf_eq_of_adj_of_nonneg hxy hx.le hy.le
+  · exact weakDomainOf_eq_of_reachable_of_neg hx hy (induce_adj.mpr hxy).reachable
+
+variable {M : Matrix V V ℝ} {θ : ℝ}
+
+/-- Let `ψ` vanish at `z`, and let `x` be a neighbour of `z` where `ψ` is negative. A vertex `u`
+with `M z u ≠ 0` and `ψ u ≠ 0`, for a generalized Laplacian `M`, is a neighbour of `z`, so it
+carries the coefficient of `z` if `ψ u > 0` and that of `x` if `ψ u < 0`. -/
+private theorem mul_domainCoeff_mul_eq (hM : G.IsGeneralizedLaplacian M)
+    (α : G.WeakDomain ψ → ℝ) {z x : V} (hz : ψ z = 0) (hx : ψ x < 0) (hzx : G.Adj z x) (u : V) :
+    M z u * (domainCoeff (G.weakDomainOf ψ) α u * ψ u) =
+      domainCoeff (G.weakDomainOf ψ) α z * (M z u * ψ⁺ u) -
+        domainCoeff (G.weakDomainOf ψ) α x * (M z u * ψ⁻ u) := by
+  have hadj (hu : ψ u ≠ 0) (hMu : M z u ≠ 0) : G.Adj z u := by
+    by_contra h
+    exact hMu (hM.eq_zero_of_not_adj (fun hzu ↦ hu (hzu ▸ hz)) h)
+  by_cases hMu : M z u = 0
+  · simp [hMu]
+  rw [Pi.posPart_apply, Pi.negPart_apply]
+  rcases lt_trichotomy (ψ u) 0 with hu | hu | hu
+  · -- Both `u` and `x` are joined to `z` inside `{ψ ≤ 0}`.
+    have hzu : (G.induce {x | ψ x ≤ 0}).Adj ⟨z, hz.le⟩ ⟨u, hu.le⟩ :=
+      induce_adj.mpr (hadj hu.ne hMu)
+    have hzx' : (G.induce {x | ψ x ≤ 0}).Adj ⟨z, hz.le⟩ ⟨x, hx.le⟩ := induce_adj.mpr hzx
+    rw [domainCoeff_congr α (weakDomainOf_eq_of_reachable_of_neg hu hx
+      (hzu.reachable.symm.trans hzx'.reachable)), posPart_of_nonpos hu.le, negPart_of_nonpos hu.le]
+    ring
+  · simp [hu]
+  · rw [domainCoeff_congr α (weakDomainOf_eq_of_adj_of_nonneg (hadj hu.ne' hMu) hz.ge hu.le),
+      posPart_of_nonneg hu.le, negPart_of_nonneg hu.le]
+    ring
+
+/-- **Lemma 2 of Davies, Gladwell, Leydold and Stadler, for generalized Laplacians.** Let `a ψ`,
+with `a` the coefficients of the weak nodal domains, be an eigenvector for `θ` of a generalized
+Laplacian `M` like `ψ`. At a vertex `z` where `ψ` vanishes with a neighbour `x` where `ψ` is
+negative, the coefficients agree. -/
+private theorem domainCoeff_eq_of_adj_of_eq_zero [Fintype V] (hM : G.IsGeneralizedLaplacian M)
+    (hψ : M *ᵥ ψ = θ • ψ) {α : G.WeakDomain ψ → ℝ}
+    (hα : M *ᵥ domainSpan (G.weakDomainOf ψ) ψ α = θ • domainSpan (G.weakDomainOf ψ) ψ α)
+    {z x : V} (hz : ψ z = 0) (hx : ψ x < 0) (hzx : G.Adj z x) :
+    domainCoeff (G.weakDomainOf ψ) α z = domainCoeff (G.weakDomainOf ψ) α x := by
+  set a := domainCoeff (G.weakDomainOf ψ) α
+  -- Both `ψ` and `a ψ` vanish at `z`, so their images under `M` vanish at `z`.
+  have h₁ : (M *ᵥ ψ⁺) z - (M *ᵥ ψ⁻) z = 0 := by
+    rw [← Pi.sub_apply, ← mulVec_sub, posPart_sub_negPart, hψ, Pi.smul_apply, hz, smul_zero]
+  have h₂ : a z * (M *ᵥ ψ⁺) z - a x * (M *ᵥ ψ⁻) z = 0 := by
+    have h : (M *ᵥ (a * ψ)) z = 0 := by
+      rw [← domainSpan_apply, hα, domainSpan_apply, Pi.smul_apply, Pi.mul_apply, hz, mul_zero,
+        smul_zero]
+    rw [← h]
+    simp only [mulVec, dotProduct, mul_sum, ← sum_sub_distrib]
+    exact sum_congr rfl fun u _ ↦ (mul_domainCoeff_mul_eq hM α hz hx hzx u).symm
+  -- The neighbours where `ψ` is negative, `x` among them, contribute a negative sum.
+  have hneg : (M *ᵥ ψ⁻) z < 0 := by
+    simp only [mulVec, dotProduct]
+    refine sum_neg' (fun u _ ↦ ?_) ⟨x, mem_univ x, ?_⟩
+    · rcases eq_or_ne z u with rfl | hu
+      · simp [hz]
+      · exact mul_nonpos_of_nonpos_of_nonneg (hM.apply_nonpos_of_ne hu) (negPart_nonneg ψ u)
+    · exact mul_neg_of_neg_of_pos (hM.neg_of_adj hzx) (negPart_pos hx)
+  have h : (a z - a x) * (M *ᵥ ψ⁻) z = 0 := by linear_combination h₂ - a z * h₁
+  exact sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_right hneg.ne)
+
+/-- If `a ψ`, with `a` the coefficients of the weak nodal domains, is an eigenvector for `θ` of a
+generalized Laplacian `M` like `ψ`, then `a` is constant along the edges of `G`. -/
+private theorem domainCoeff_eq_of_adj [Fintype V] (hM : G.IsGeneralizedLaplacian M)
+    (hψ : M *ᵥ ψ = θ • ψ) {α : G.WeakDomain ψ → ℝ}
+    (hα : M *ᵥ domainSpan (G.weakDomainOf ψ) ψ α = θ • domainSpan (G.weakDomainOf ψ) ψ α)
+    {x y : V} (hxy : G.Adj x y) :
+    domainCoeff (G.weakDomainOf ψ) α x = domainCoeff (G.weakDomainOf ψ) α y := by
+  set a := domainCoeff (G.weakDomainOf ψ) α
+  have hform : (a * ψ) ⬝ᵥ (M *ᵥ (a * ψ)) = θ * ((a * ψ) ⬝ᵥ (a * ψ)) := by
+    rw [← domainSpan_apply, hα, dotProduct_smul, smul_eq_mul]
+  have hsame {x y : V} (hxy : G.Adj x y) (h : 0 < ψ x * ψ y) : a x = a y :=
+    domainCoeff_congr α (weakDomainOf_eq_of_adj_of_mul_pos hxy h)
+  have hmixed {x y : V} (hxy : G.Adj x y) (h : ψ x * ψ y < 0) : a x = a y :=
+    hM.eq_of_adj_of_mul_neg hψ (fun _ _ ↦ hsame) hform hxy h
+  rcases lt_or_ge (ψ x) 0 with hx | hx <;> rcases lt_or_ge (ψ y) 0 with hy | hy
+  · exact hsame hxy (mul_pos_of_neg_of_neg hx hy)
+  · rcases hy.eq_or_lt with hy | hy
+    · exact (domainCoeff_eq_of_adj_of_eq_zero hM hψ hα hy.symm hx hxy.symm).symm
+    · exact hmixed hxy (mul_neg_of_neg_of_pos hx hy)
+  · rcases hx.eq_or_lt with hx | hx
+    · exact domainCoeff_eq_of_adj_of_eq_zero hM hψ hα hx.symm hy hxy
+    · exact hmixed hxy (mul_neg_of_pos_of_neg hx hy)
+  · exact domainCoeff_congr α (weakDomainOf_eq_of_adj_of_nonneg hxy hx hy)
 
 variable (G ψ) in
-/-- The span of the restrictions of `ψ` to its weak nodal domains, as the image of the
-coefficients of the domains: the vector `a ψ`, where `a` is the coefficient of the chosen weak
-nodal domain of each vertex. Where `ψ` does not vanish, the choice is forced. -/
-private noncomputable def weakDomainSpan : (G.WeakNodalDomain ψ → ℝ) →ₗ[ℝ] V → ℝ :=
-  LinearMap.mulRight ℝ ψ ∘ₗ LinearMap.funLeft ℝ ℝ (G.weakDomainOf ψ)
+/-- The multiples of `ψ` by functions constant on the connected components of `G`. -/
+private noncomputable def componentSpan : (G.ConnectedComponent → ℝ) →ₗ[ℝ] V → ℝ :=
+  LinearMap.mulRight ℝ ψ ∘ₗ LinearMap.funLeft ℝ ℝ G.connectedComponentMk
 
-private theorem weakDomainSpan_apply (α : G.WeakNodalDomain ψ → ℝ) :
-    G.weakDomainSpan ψ α = (α ∘ G.weakDomainOf ψ) * ψ := (rfl)
+private theorem componentSpan_apply (β : G.ConnectedComponent → ℝ) :
+    G.componentSpan ψ β = (β ∘ G.connectedComponentMk) * ψ := by
+  ext v
+  rw [componentSpan, LinearMap.comp_apply, LinearMap.mulRight_apply, Pi.mul_apply, Pi.mul_apply,
+    LinearMap.funLeft_apply, Function.comp_apply]
 
-/-- On a connected graph, the coefficients of the weak nodal domains of a nonzero `ψ` are
-determined by the vector they span. -/
-private theorem weakDomainSpan_injective (hG : G.Connected) (hψ : ψ ≠ 0) :
-    Function.Injective (G.weakDomainSpan ψ) := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro α hα
-  ext D
-  obtain ⟨x, hx, hψx⟩ := D.property.exists_ne_zero hG hψ
-  have h := congrFun hα x
-  rw [weakDomainSpan_apply, Pi.mul_apply, Function.comp_apply, weakDomainOf_eq hx hψx,
-    Pi.zero_apply] at h
-  exact (mul_eq_zero.mp h).resolve_right hψx
+/-- If `a ψ`, with `a` the coefficients of the weak nodal domains, is an eigenvector for `θ` of a
+generalized Laplacian `M` like `ψ`, then it is a multiple of `ψ` on each connected component. -/
+private theorem domainSpan_mem_range_componentSpan [Fintype V]
+    (hM : G.IsGeneralizedLaplacian M) (hψ : M *ᵥ ψ = θ • ψ) {α : G.WeakDomain ψ → ℝ}
+    (hα : M *ᵥ domainSpan (G.weakDomainOf ψ) ψ α = θ • domainSpan (G.weakDomainOf ψ) ψ α) :
+    domainSpan (G.weakDomainOf ψ) ψ α ∈ LinearMap.range (G.componentSpan ψ) := by
+  -- The coefficients are constant along edges, so they descend to the connected components.
+  refine ⟨(ConnectedComponent.funEquiv G ℝ).symm
+    ⟨domainCoeff (G.weakDomainOf ψ) α, fun _ _ ↦ domainCoeff_eq_of_adj hM hψ hα⟩, ?_⟩
+  ext v
+  rw [componentSpan_apply, domainSpan_apply, Pi.mul_apply, Pi.mul_apply, Function.comp_apply,
+    ConnectedComponent.funEquiv_symm_apply_mk]
 
-variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj] {θ : ℝ}
-
-/-- On the span of the restrictions of an eigenvector `ψ` for `θ` to its weak nodal domains, the
-Laplacian form is at most `θ` times the squared norm. -/
-private theorem dotProduct_mulVec_lapMatrix_weakDomainSpan_le (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ)
-    (α : G.WeakNodalDomain ψ → ℝ) :
-    G.weakDomainSpan ψ α ⬝ᵥ (G.lapMatrix ℝ *ᵥ G.weakDomainSpan ψ α) ≤
-      θ * (G.weakDomainSpan ψ α ⬝ᵥ G.weakDomainSpan ψ α) := by
-  rw [weakDomainSpan_apply]
-  exact G.isGeneralizedLaplacian_lapMatrix.mul_dotProduct_mulVec_mul_le hψ fun _ _ hxy hp ↦ by
-    simp only [Function.comp_apply, weakDomainOf_eq_of_adj hxy hp]
-
-/-- **Lemma 2 of Davies, Gladwell, Leydold and Stadler, at a vertex.** Let `a ψ`, with `a` the
-coefficients of the weak nodal domains, be an eigenvector for `θ` like `ψ`, and let `z`, with
-`ψ z = 0`, lie in two distinct weak nodal domains `D` and `D'`. If `z` has a neighbour `w` in `D`
-with `ψ w ≠ 0`, then `D` and `D'` carry the same coefficient. -/
-private theorem eq_of_mem_of_adj (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) {α : G.WeakNodalDomain ψ → ℝ}
-    (hα : G.lapMatrix ℝ *ᵥ G.weakDomainSpan ψ α = θ • G.weakDomainSpan ψ α)
-    {D D' : G.WeakNodalDomain ψ} (hDD' : D ≠ D') {z w : V} (hzD : z ∈ (D : Set V))
-    (hzD' : z ∈ (D' : Set V)) (hz : ψ z = 0) (hwD : w ∈ (D : Set V)) (hzw : G.Adj z w)
-    (hw : ψ w ≠ 0) : α D = α D' := by
-  have hD' : ∀ x ∈ (D' : Set V), ψ x * ψ w ≤ 0 := fun _ hx ↦
-    D.property.mul_nonpos_of_ne D'.property (Subtype.coe_injective.ne hDD') hzD hzD' hwD hx
-  -- Each neighbour `u` of `z` with `ψ u ≠ 0` lies in `D` or in `D'`, by the sign of `ψ u`.
-  have hterm : ∀ u ∈ G.neighborFinset z, (α ∘ G.weakDomainOf ψ) u * ψ u =
-      α D' * ψ u + (α D - α D') * (if 0 < ψ u * ψ w then ψ u else 0) := fun u hu ↦ by
-    have hzu := (G.mem_neighborFinset z u).mp hu
-    rcases lt_trichotomy (ψ u * ψ w) 0 with h | h | h
-    · have huD' := D'.property.mem_of_adj hzD' hzu fun x hx ↦
-        TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg (b := -ψ w) (by linarith [hD' x hx])
-          (by linarith) (neg_ne_zero.mpr hw)
-      simp only [Function.comp_apply, weakDomainOf_eq huD' (left_ne_zero_of_mul h.ne),
-        h.not_gt, ↓reduceIte, mul_zero, add_zero]
-    · simp [(mul_eq_zero.mp h).resolve_right hw]
-    · have huD := D.property.mem_of_adj hzD hzu fun x hx ↦
-        TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg (D.property.mul_nonneg_of_mem hx hwD)
-          (mul_comm (ψ u) (ψ w) ▸ h.le) hw
-      simp only [Function.comp_apply, weakDomainOf_eq huD (left_ne_zero_of_mul h.ne'), h,
-        ↓reduceIte]
-      ring
-  -- Both `ψ` and `a ψ` vanish at `z`, so they sum to `0` over its neighbours.
-  have hsum := sum_neighborFinset_eq_zero_of_lapMatrix_mulVec_eq_smul hα (z := z)
-    (by rw [weakDomainSpan_apply, Pi.mul_apply, hz, mul_zero])
-  simp only [weakDomainSpan_apply, Pi.mul_apply] at hsum
-  rw [sum_congr rfl hterm, sum_add_distrib, ← mul_sum,
-    sum_neighborFinset_eq_zero_of_lapMatrix_mulVec_eq_smul hψ hz, mul_zero, zero_add,
-    ← mul_sum] at hsum
-  -- The neighbours where `ψ` has the sign of `ψ w`, `w` among them, contribute a nonzero sum.
-  have hpos : 0 < (∑ u ∈ G.neighborFinset z, if 0 < ψ u * ψ w then ψ u else 0) * ψ w := by
-    rw [sum_mul]
-    refine sum_pos' (fun u _ ↦ ?_) ⟨w, (G.mem_neighborFinset z w).mpr hzw, ?_⟩
-    · split_ifs with h
-      exacts [h.le, (zero_mul _).ge]
-    · simp only [mul_self_pos.mpr hw, ↓reduceIte]
-  linarith [(mul_eq_zero.mp hsum).resolve_right fun h ↦ by simp [h] at hpos]
-
-/-- **Lemma 2 of Davies, Gladwell, Leydold and Stadler.** On a connected graph, if `a ψ`, with
-`a` the coefficients of the weak nodal domains of a nonzero `ψ`, is an eigenvector for `θ` like
-`ψ`, then two weak nodal domains that meet carry the same coefficient. -/
-private theorem eq_of_mem_of_mem (hG : G.Connected) (hψ0 : ψ ≠ 0)
-    (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) {α : G.WeakNodalDomain ψ → ℝ}
-    (hα : G.lapMatrix ℝ *ᵥ G.weakDomainSpan ψ α = θ • G.weakDomainSpan ψ α)
-    {D D' : G.WeakNodalDomain ψ} {v : V} (hvD : v ∈ (D : Set V)) (hvD' : v ∈ (D' : Set V)) :
-    α D = α D' := by
-  by_cases hDD' : D = D'
-  · rw [hDD']
-  have hv : ψ v = 0 := by_contra fun h ↦
-    hDD' (Subtype.ext (D.property.eq_of_mem D'.property hvD hvD' h))
-  -- A walk in `D` from `v` to a vertex `p` with `ψ p ≠ 0` leaves the vertices of `D ∩ D'` where
-  -- `ψ` vanishes along an edge `zw`; then `ψ w ≠ 0`, as otherwise `w` would lie in `D'`.
-  obtain ⟨p, hpD, hp⟩ := D.property.exists_ne_zero hG hψ0
-  obtain ⟨d, -, ⟨hz, hzD'⟩, hd₂⟩ := (D.property.connected.preconnected ⟨v, hvD⟩ ⟨p, hpD⟩).some
-    |>.exists_boundary_dart {x | ψ x = 0 ∧ x.val ∈ (D' : Set V)} ⟨hv, hvD'⟩ fun h ↦ hp h.1
-  have hzw : G.Adj d.fst d.snd := induce_adj.mp d.adj
-  refine eq_of_mem_of_adj hψ hα hDD' d.fst.property hzD' hz d.snd.property hzw fun hw ↦ hd₂ ⟨hw, ?_⟩
-  exact D'.property.mem_of_adj hzD' hzw fun x _ ↦ by rw [hw, mul_zero]
-
-/-- On a connected graph, if `a ψ`, with `a` the coefficients of the weak nodal domains of a
-nonzero `ψ`, is an eigenvector for `θ` like `ψ`, then `a` is constant, so `a ψ` is a multiple
-of `ψ`. -/
-private theorem weakDomainSpan_mem_span (hG : G.Connected) (hψ0 : ψ ≠ 0)
-    (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) {α : G.WeakNodalDomain ψ → ℝ}
-    (hα : G.lapMatrix ℝ *ᵥ G.weakDomainSpan ψ α = θ • G.weakDomainSpan ψ α) :
-    G.weakDomainSpan ψ α ∈ Submodule.span ℝ {ψ} := by
-  set a := α ∘ G.weakDomainOf ψ
-  have ha : ∀ ⦃x y⦄, G.Adj x y → 0 < ψ x * ψ y → a x = a y := fun x y hxy hp ↦ by
-    simp only [a, Function.comp_apply, weakDomainOf_eq_of_adj hxy hp]
-  have hform : (a * ψ) ⬝ᵥ (G.lapMatrix ℝ *ᵥ (a * ψ)) = θ * ((a * ψ) ⬝ᵥ (a * ψ)) := by
-    rw [← weakDomainSpan_apply, hα, dotProduct_smul, smul_eq_mul]
-  -- `a` is constant along every edge `xy`: by `ha` or by the vanishing of the remainder when
-  -- `ψ x ψ y ≠ 0`, and by `eq_of_mem_of_mem` when one end, say `x`, has `ψ x = 0`, since then
-  -- `x` also lies in the weak nodal domain chosen for `y`.
-  have hedge : ∀ ⦃x y⦄, G.Adj x y → a x = a y := fun x y hxy ↦ by
-    rcases lt_trichotomy (ψ x * ψ y) 0 with h | h | h
-    · exact eq_of_adj_of_mul_neg hψ ha hform hxy h
-    · rcases mul_eq_zero.mp h with hx | hy
-      · exact eq_of_mem_of_mem hG hψ0 hψ hα (mem_weakDomainOf x)
-          ((G.weakDomainOf ψ y).property.mem_of_adj (mem_weakDomainOf y) hxy.symm fun z _ ↦ by
-            rw [hx, mul_zero])
-      · exact eq_of_mem_of_mem hG hψ0 hψ hα
-          ((G.weakDomainOf ψ x).property.mem_of_adj (mem_weakDomainOf x) hxy fun z _ ↦ by
-            rw [hy, mul_zero]) (mem_weakDomainOf y)
-    · exact ha hxy h
-  obtain ⟨v₀⟩ := hG.nonempty
-  refine Submodule.mem_span_singleton.mpr ⟨a v₀, funext fun v ↦ ?_⟩
-  rw [weakDomainSpan_apply, Pi.smul_apply, smul_eq_mul, Pi.mul_apply,
-    ← Reachable.apply_eq_apply hedge (hG.preconnected v v₀)]
+/-- **The weak nodal domain theorem for generalized Laplacians** (Davies, Gladwell, Leydold and
+Stadler). If `M ψ = θ ψ` for a generalized Laplacian `M` of `G`, then the number of weak nodal
+domains of `ψ` is at most the number of eigenvalues of `M` less than `θ`, counted with
+multiplicity, plus the number of connected components of `G`. -/
+theorem IsGeneralizedLaplacian.weakNodalDomainCount_le [Fintype V] [DecidableEq V]
+    (hM : G.IsGeneralizedLaplacian M) (hψ : M *ᵥ ψ = θ • ψ) :
+    G.weakNodalDomainCount ψ ≤
+      #{i | hM.isHermitian.eigenvalues i < θ} + Nat.card G.ConnectedComponent := by
+  classical
+  have := Fintype.ofFinite (G.WeakDomain ψ)
+  -- The span `W` of the restrictions of `ψ` to the weak nodal domains has the dimension of their
+  -- number, and the form of `M` is at most `θ` times the squared norm on it.
+  set W := LinearMap.range (domainSpan (G.weakDomainOf ψ) ψ)
+  have h := hM.isHermitian.finrank_le_card_eigenvalues₀_lt_add_finrank_inf_eigenspace
+    (W := W) (θ := θ) (by
+      rintro _ ⟨α, rfl⟩
+      simpa only [star_trivial, RCLike.re_to_real, domainSpan_apply] using
+        hM.mul_dotProduct_mulVec_mul_le hψ fun _ _ hxy hp ↦
+          domainCoeff_congr α (weakDomainOf_eq_of_adj_of_mul_pos hxy hp))
+  -- The eigenvectors for `θ` in `W` are multiples of `ψ` on each component of `G`.
+  have hker : W ⊓ Module.End.eigenspace (toLin' M) (θ : ℝ) ≤
+      LinearMap.range (G.componentSpan ψ) := by
+    rintro _ ⟨⟨α, rfl⟩, hα⟩
+    have hα := Module.End.mem_eigenspace_iff.mp hα
+    rw [toLin'_apply', mulVecLin_apply] at hα
+    exact domainSpan_mem_range_componentSpan hM hψ (by simpa using hα)
+  have hc := (Submodule.finrank_mono hker).trans (LinearMap.finrank_range_le _)
+  rw [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card] at hc
+  rw [LinearMap.finrank_range_of_inj (domainSpan_injective exists_weakDomainOf_eq_some),
+    Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card, natCard_weakDomain,
+    ← hM.isHermitian.card_eigenvalues_eq_card_eigenvalues₀ (· < θ), Fintype.card_subtype] at h
+  simp only [RCLike.ofReal_real_eq_id, id] at h
+  omega
 
 /-- **The weak nodal domain theorem** (Davies, Gladwell, Leydold and Stadler). If `L ψ = θ ψ`
 for the Laplacian `L` of a connected graph `G`, then `ψ` has at most `1 + m` weak nodal domains,
 where `m` is the number of Laplacian eigenvalues less than `θ`, counted with multiplicity. -/
-theorem ncard_weakNodalDomains_le (hG : G.Connected) (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) :
+theorem ncard_weakNodalDomains_le [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+    (hG : G.Connected) (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) :
     {D | G.IsWeakNodalDomain ψ D}.ncard ≤ 1 + #{i | G.lapEigenvalues i < θ} := by
   by_cases hψ0 : ψ = 0
   · have h : {D | G.IsWeakNodalDomain ψ D}.ncard ≤ 1 := (Set.ncard_le_one).mpr fun D hD D' hD' ↦
       (hD.eq_univ_of_eq_zero hG hψ0).trans (hD'.eq_univ_of_eq_zero hG hψ0).symm
     omega
-  have := Fintype.ofFinite (G.WeakNodalDomain ψ)
-  -- The span `W` of the restrictions of `ψ` to the weak nodal domains has the dimension of their
-  -- number; the form is at most `θ` on it, and its eigenvectors for `θ` are multiples of `ψ`.
-  set W := LinearMap.range (G.weakDomainSpan ψ)
-  have h := (G.isHermitian_lapMatrix ℝ).finrank_le_card_eigenvalues₀_lt_add_finrank_inf_eigenspace
-    (W := W) (θ := θ) (by
-      rintro _ ⟨α, rfl⟩
-      simpa only [star_trivial, RCLike.re_to_real] using
-        dotProduct_mulVec_lapMatrix_weakDomainSpan_le hψ α)
-  have hker : W ⊓ Module.End.eigenspace (toLin' (G.lapMatrix ℝ)) (θ : ℝ) ≤
-      Submodule.span ℝ {ψ} := by
-    rintro _ ⟨⟨α, rfl⟩, hα⟩
-    have hα := Module.End.mem_eigenspace_iff.mp hα
-    rw [toLin'_apply', mulVecLin_apply] at hα
-    exact weakDomainSpan_mem_span hG hψ0 hψ (by simpa using hα)
-  have hspan := (Submodule.finrank_mono hker).trans_eq (finrank_span_singleton hψ0)
-  rw [LinearMap.finrank_range_of_inj (weakDomainSpan_injective hG hψ0),
-    Module.finrank_fintype_fun_eq_card, ← lapEigenvalues_def] at h
-  simp only [RCLike.ofReal_real_eq_id, id] at h
-  have hcard : {D | G.IsWeakNodalDomain ψ D}.ncard = Fintype.card (G.WeakNodalDomain ψ) := by
-    rw [← Nat.card_coe_set_eq, ← Nat.card_eq_fintype_card]
-  omega
+  have h := G.isGeneralizedLaplacian_lapMatrix.weakNodalDomainCount_le hψ
+  rwa [← ncard_weakNodalDomains_eq_weakNodalDomainCount hG hψ0,
+    card_connectedComponent_eq_one_iff.mpr hG, ← Fintype.card_subtype,
+    IsHermitian.card_eigenvalues_eq_card_eigenvalues₀ _ (· < θ), ← lapEigenvalues_def,
+    add_comm] at h
 
 end Weak
 
