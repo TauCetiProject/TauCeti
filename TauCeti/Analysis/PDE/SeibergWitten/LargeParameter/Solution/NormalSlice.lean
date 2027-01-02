@@ -98,7 +98,7 @@ variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Fact (fin
   {cov : _root_.CovariantDerivative I F V} {covL : _root_.CovariantDerivative I F' L}
   {j : SmoothAlmostComplexStructure I M} {oM : Manifold.Orientation I M (Fin (2 + 2))}
 
-/-! ### The curvature -/
+/-! ### The standing hypotheses -/
 
 variable [CompactSpace M] [I.Boundaryless] [IsRiemannianManifold I M]
   [ContMDiffCovariantDerivative cov ∞]

@@ -26,8 +26,8 @@ discs `a ↦ Ψ(a s)`, for `s` a unit normal class:
 The second statement follows from the joint continuity of `d/da Ψ(a s)` in `s` and `a`
 (`ContMDiffOn.continuousOn_mk_mfderiv_smul`) and the compactness of the set of unit normal classes
 (`TauCeti.SmoothEmbedding.isCompact_setOf_norm_normalRepresentative_fiberEquiv_eq_one`).
-It says that the disc of radius `a` in each normal direction has area `O(a²)`, uniformly over the
-submanifold.
+So the directional energy `∫ |∂ₛ|²` of the disc of radius `ε ≤ R'` in each normal direction is
+`O(ε²)`, uniformly over the submanifold.
 
 ## Main results
 
@@ -99,10 +99,10 @@ theorem contMDiffOn_smul [I'.Boundaryless]
     (h.isLocalDiffeomorphOn.contMDiffOn.comp hline.contMDiffOn
       fun a ha ↦ (mk_smul_mem_normalDiscBundle_iff hJg hs).2 ha)
 
-/-- **The normal discs have uniformly bounded derivative.** For a continuous Riemannian metric for
-which `J` is orthogonal along `f`, a tube of normal discs of radius `R` around an embedded compact
-manifold and `R' < R`, there is a constant `L ≥ 0` that bounds the derivative `∂ₛ` of every disc
-`a ↦ Ψ(a s)`, `s` a unit normal class, on `|a| ≤ R'`. -/
+/-- **The derivatives `∂ₛ` of the normal discs are uniformly bounded.** For a continuous Riemannian
+metric for which `J` is orthogonal along `f`, a tube of normal discs of radius `R` around an
+embedded compact manifold and `R' < R`, there is a constant `L ≥ 0` that bounds the derivative `∂ₛ`
+(in the direction `1`) of every disc `a ↦ Ψ(a s)`, `s` a unit normal class, on `|a| ≤ R'`. -/
 theorem exists_forall_norm_mfderiv_smul_le [CompactSpace S]
     [IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y)]
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim
