@@ -9,10 +9,12 @@ public import TauCeti.Probability.GaltonWatson.Survival.Slack
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 /-!
 # Extinction at the stable scale
-For an offspring law whose Łukasiewicz walk has the spectrally positive `α`-stable limit with
-Laplace exponent `λ ^ α` (`1 < α < 2`) along a norming `B`, at time scale `k n ∼ δ n / B n` with
-`δ > 0`, `B n * (1 - f^[k n] 0) → ((α - 1) δ) ^ (-1 / (α - 1))`; criticality follows from the
-limit hypotheses, and the time-scale limit forces eventual positivity of `B`.
+Let `ν` be an offspring law with generating function `f = pgf id ν`; the probability that the
+Galton–Watson process with offspring law `ν` is alive at generation `j` is `1 - f^[j] 0`. For an
+offspring law whose Łukasiewicz walk has the spectrally positive `α`-stable limit with Laplace
+exponent `λ ^ α` (`1 < α < 2`) along a norming `B`, at time scale `k n ∼ δ n / B n` with `δ > 0`,
+`B n * (1 - f^[k n] 0) → ((α - 1) δ) ^ (-1 / (α - 1))`; criticality follows from the limit
+hypotheses, and the time-scale limit forces eventual positivity of `B`.
 ## References
 * T. Duquesne and J.-F. Le Gall, *Random trees, Lévy processes and spatial branching processes*,
   Astérisque 281, Société Mathématique de France, 2002, Theorem 2.3.2;
@@ -59,10 +61,9 @@ private theorem pgfDefectRatioInv_div_eq {ν : Measure ℕ} {n B sn : ℝ} (hBn 
   have hsnpos : 0 < sn := inv_pos.mp (lt_of_lt_of_le zero_lt_one hsn)
   rw [pgfDefectRatioInv_eq_of_one_le (ν := ν) hBn, pgfDefectRatioInv_eq_of_one_le (ν := ν) hsn]
   field_simp [hBnpos.ne', hsnpos.ne', hn]
-private theorem tendsto_atTop_of_tendsto_mul_div_natCast {k : ℕ → ℕ} {B : ℕ → ℝ} {δ : ℝ}
-    (hB : ∀ᶠ n : ℕ in atTop, 0 < B n) (hδ : 0 < δ)
-    (hndivB : Tendsto (fun n : ℕ => (n : ℝ) / B n) atTop atTop)
-    (hk : Tendsto (fun n : ℕ => (k n : ℝ) * B n / n) atTop (𝓝 δ)) :
+private theorem tendsto_atTop_of_tendsto_mul_div_natCast {k : ℕ → ℕ} {B : ℕ → ℝ} {δ : ℝ} (hB : ∀ᶠ n
+  : ℕ in atTop, 0 < B n) (hδ : 0 < δ) (hndivB : Tendsto (fun n : ℕ => (n : ℝ) / B n) atTop atTop)
+  (hk : Tendsto (fun n : ℕ => (k n : ℝ) * B n / n) atTop (𝓝 δ)) :
     Tendsto k atTop atTop := by
   have hdiv : Tendsto (fun n : ℕ => (k n : ℝ) / (δ * ((n : ℝ) / B n))) atTop (𝓝 1) := by
     have h := hk.div_const δ; rw [div_self hδ.ne'] at h
@@ -130,9 +131,8 @@ private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProba
   (𝓝 δ)) : Tendsto (fun n : ℕ => B n * (1 - (pgf id ν)^[k n] 0)) atTop (𝓝 (((α - 1) *
   δ) ^ (-1 / (α - 1)))) := by
   -- Stage 1: consequences of convergence in distribution for the defect.
-  have hDvar : ∀ c : ℝ, 0 < c → Tendsto (fun u : ℝ => ν.pgfDefect (c * u) / ν.pgfDefect u)
-      (𝓝[>] (0 : ℝ)) (𝓝 (c ^ α)) := fun c hc =>
-    hBtop.pgfDefect_mul_div_nhdsGT_zero hDlim hc
+  have hDvar : ∀ c : ℝ, 0 < c → Tendsto (fun u : ℝ => ν.pgfDefect (c * u) / ν.pgfDefect u) (𝓝[>] (0
+    : ℝ)) (𝓝 (c ^ α)) := fun c hc => hBtop.pgfDefect_mul_div_nhdsGT_zero hDlim hc
   have hcrit := offspringMean_eq_one_of_tendsto_pgfDefect_mul_div hα hDvar
   have h1 := measure_singleton_one_ne_one_of_tendsto_pgfDefect_mul_div hDvar
   have hk_tendsto : Tendsto k atTop atTop := by
@@ -146,8 +146,7 @@ private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProba
   -- Stage 2: the defect relation `n D (s (k n)) / t n → 1 / ((α - 1) δ)`.
   have hRel : Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (s (k n)) / t n) atTop
       (𝓝 (1 / ((α - 1) * δ))) := by
-    simpa only [s, t] using
-      tendsto_natCast_mul_pgfDefect_iterate_div hα hδ hDvar hk_tendsto hk
+    simpa only [s, t] using tendsto_natCast_mul_pgfDefect_iterate_div hα hδ hDvar hk_tendsto hk
   let L : ℝ := ((α - 1) * δ) ^ (-1 / (α - 1))
   have hαmne : α - 1 ≠ 0 := by linarith [hα]
   have hApos : 0 < (α - 1) * δ := mul_pos (by linarith [hα]) hδ
@@ -175,8 +174,10 @@ private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProba
   have ht_tendsto : Tendsto t atTop (𝓝 L) := by
     refine ht_inv.congr' ?_; filter_upwards with n; dsimp only [t]; rw [div_inv_eq_mul]
   simpa only [L, t, s] using ht_tendsto
-/-- **Extinction at the stable scale.** If the Łukasiewicz walk divided by `B n` converges to
-`S₀(α, 1, s_α, m_α)` (`1 < α < 2`) and `k n * B n / n → δ > 0`, then
+/-- **Extinction at the stable scale.** Let `f = pgf id ν`, so `1 - f^[j] 0` is the probability
+that the Galton–Watson process with offspring law `ν` is alive at generation `j`. If the
+Łukasiewicz walk divided by `B n` converges in distribution to `S₀(α, 1, s_α, m_α)`
+(`1 < α < 2`) and `k n * B n / n → δ > 0`, then
 `B n * (1 - f^[k n] 0) → ((α - 1) δ) ^ (-1 / (α - 1))`. -/
 theorem tendsto_mul_one_sub_pgf_iterate {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ} {B : ℕ → ℝ}
   (hα : α ∈ Ioo 1 2) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x

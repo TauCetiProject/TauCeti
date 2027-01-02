@@ -224,9 +224,8 @@ private theorem map_mul_inv_and_tendsto_and_levyMeasure {Ω : Type*} [Measurable
     have hkey (n : ℕ) (ω : Ω) : c⁻¹ • ((∑ i ∈ Finset.range n, X i ω - b n) / a n) =
         (∑ i ∈ Finset.range n, X i ω - b n) / (c * a n) := by
       rw [smul_eq_mul, div_eq_mul_inv, div_eq_mul_inv, mul_inv]; ring
-    have hY : ∀ n, AEMeasurable
-        (fun ω => (∑ i ∈ Finset.range n, X i ω - b n) / (c * a n)) P := fun n =>
-      (h.forall_aemeasurable n).congr (Eventually.of_forall fun ω => hkey n ω)
+    have hY : ∀ n, AEMeasurable (fun ω => (∑ i ∈ Finset.range n, X i ω - b n) / (c * a n)) P := fun
+      n => (h.forall_aemeasurable n).congr (Eventually.of_forall fun ω => hkey n ω)
     refine h.congr_map hY aemeasurable_id ?_ ?_
     · filter_upwards with n
       apply Measure.map_congr; filter_upwards with ω; exact hkey n ω
@@ -380,10 +379,9 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_sub_div {Ω : Type*} [Me
   (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id (fun _ : ℕ => P) ν) {c : ℝ} (hc : 0 < c) :
   Tendsto (fun n : ℕ => (n * ∫ ω, Real.truncate (c * |a n|) (X 0 ω) ∂P - b n) / a n) atTop (𝓝 (c *
   (T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).drift)) :=
-  hindep.tendsto_natCast_mul_integral_truncate_const_mul_sub_div_of_tendsto_centering
-    hident hT hconv
-    (hindep.tendsto_centering_div_natCast_mul_norming hident hν.not_isDegenerate hconv)
-    hc (hν.levyMeasure_setOf_abs_eq hT c)
+  hindep.tendsto_natCast_mul_integral_truncate_const_mul_sub_div_of_tendsto_centering hident hT
+  hconv (hindep.tendsto_centering_div_natCast_mul_norming hident hν.not_isDegenerate hconv) hc
+  (hν.levyMeasure_setOf_abs_eq hT c)
 /-- **Scaled truncated second moments.** Let `X 0, X 1, …` be independent identically distributed
 real random variables with sums `S n`. If the uncentered sums `S n / B n` converge in distribution
 to a stable law `ν` with triplet `T`, and `c > 0`, then `n` times the integral of

@@ -18,21 +18,19 @@ open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
 /-- For shifted sums with stable limit of index `α > 1` and `B > 0` eventually, `n / B n → ∞`. -/
 theorem tendsto_natCast_div_norming_atTop_of_forall_integral_tendsto {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ}
-    (hQ : IsStableLawWithIndex α Q) (hα : 1 < α) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
-    (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
-      ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
-        ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) :
+  [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ} (hQ : IsStableLawWithIndex α Q) (hα :
+  1 < α) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i
+  ∈ Finset.range n, ((x i : ℝ) - 1)) / B n) ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y
+  ∂Q))) :
     Tendsto (fun n : ℕ => (n : ℝ) / B n) atTop atTop := by
   let : IsProbabilityMeasure Q := hQ.isProbabilityMeasure
-  have hhiid := isIndependentIdenticallyDistributed_sub_one_infinitePi (ν := ν)
-  have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q) hconv
-  have hX0int := ProbabilityTheory.iIndepFun.integrable_of_tendstoInDistribution (a := B)
-    (b := fun _ : ℕ => (0 : ℝ)) hhiid.iIndepFun (fun i => hhiid.identDistrib i 0)
-    hQ hα hconvQ 0
-  exact Pairwise.tendsto_natCast_div_norming_atTop
-    (fun _ _ hij => hhiid.iIndepFun.indepFun hij) (fun i => hhiid.identDistrib i 0)
-    hX0int hB hQ.not_isDegenerate hconvQ
+  have hhiid := isIndependentIdenticallyDistributed_sub_one_eval_infinitePi (ν := ν)
+  have hconvQ := tendstoInDistribution_sum_sub_one_eval_infinitePi_of_forall_integral_tendsto (ν :=
+    ν) (Q := Q) hconv
+  have hX0int := ProbabilityTheory.iIndepFun.integrable_of_tendstoInDistribution (a := B) (b := fun
+    _ : ℕ => (0 : ℝ)) hhiid.iIndepFun (fun i => hhiid.identDistrib i 0) hQ hα hconvQ 0
+  exact Pairwise.tendsto_natCast_div_norming_atTop (fun _ _ hij => hhiid.iIndepFun.indepFun hij)
+    (fun i => hhiid.identDistrib i 0) hX0int hB hQ.not_isDegenerate hconvQ
 /-- Convergence of shifted sums to a stable law with `α > 1` gives `ν.offspringMean = 1`. -/
 theorem offspringMean_eq_one_of_forall_integral_tendsto {ν : Measure ℕ} [IsProbabilityMeasure ν]
   {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ} (hQ : IsStableLawWithIndex α Q) (hα : 1 < α)
@@ -40,12 +38,12 @@ theorem offspringMean_eq_one_of_forall_integral_tendsto {ν : Measure ℕ} [IsPr
     ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n) ∂(Measure.infinitePi fun _ : ℕ => ν))
     atTop (𝓝 (∫ y, F y ∂Q))) : ν.offspringMean = 1 := by
   let : IsProbabilityMeasure Q := hQ.isProbabilityMeasure
-  have hhiid := isIndependentIdenticallyDistributed_sub_one_infinitePi (ν := ν)
-  have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q) hconv
+  have hhiid := isIndependentIdenticallyDistributed_sub_one_eval_infinitePi (ν := ν)
+  have hconvQ := tendstoInDistribution_sum_sub_one_eval_infinitePi_of_forall_integral_tendsto (ν :=
+    ν) (Q := Q) hconv
   have hX0int : Integrable (fun ω : ℕ → ℕ => (ω 0 : ℝ) - 1) (Measure.infinitePi fun _ : ℕ => ν) :=
-    ProbabilityTheory.iIndepFun.integrable_of_tendstoInDistribution (a := B)
-      (b := fun _ : ℕ => (0 : ℝ)) hhiid.iIndepFun (fun i => hhiid.identDistrib i 0)
-      hQ hα hconvQ 0
+    ProbabilityTheory.iIndepFun.integrable_of_tendstoInDistribution (a := B) (b := fun _ : ℕ => (0 :
+    ℝ)) hhiid.iIndepFun (fun i => hhiid.identDistrib i 0) hQ hα hconvQ 0
   have hX0mean : ∫ ω : ℕ → ℕ, ((ω 0 : ℝ) - 1) ∂(Measure.infinitePi fun _ : ℕ => ν) = 0 :=
     Pairwise.integral_eq_zero_of_tendstoInDistribution
       (fun _ _ hij => hhiid.iIndepFun.indepFun hij) (fun i => hhiid.identDistrib i 0)

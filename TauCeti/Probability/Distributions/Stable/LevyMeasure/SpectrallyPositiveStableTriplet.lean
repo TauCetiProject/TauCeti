@@ -78,11 +78,10 @@ theorem spectrallyPositiveStableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 
     (spectrallyPositiveStableTriplet α hα).drift =
       -∫ r in Ioi (1 : ℝ), r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure := by
   let T := spectrallyPositiveStableTriplet α hα
-  have hrel : Tendsto (fun y : ℝ => tripletLogLaplace T y / y) (𝓝[>] (0 : ℝ))
-      (𝓝 (-(T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure))) :=
-    TauCeti.LevyTriplet.tendsto_tripletLogLaplace_div T
-      (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα)
-      (integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos)
+  have hrel : Tendsto (fun y : ℝ => tripletLogLaplace T y / y) (𝓝[>] (0 : ℝ)) (𝓝 (-(T.drift + ∫ r in
+    Ioi (1 : ℝ), r ∂T.levyMeasure))) := TauCeti.LevyTriplet.tendsto_tripletLogLaplace_div T
+    (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα)
+    (integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos)
   have hpow : Tendsto (fun y : ℝ => tripletLogLaplace T y / y) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
     have hy : Tendsto (fun y : ℝ => y ^ (α - 1)) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
       TauCeti.tendsto_rpow_nhdsGT_zero (by linarith [hα.1])

@@ -9,8 +9,9 @@ public import TauCeti.Probability.GaltonWatson.Survival.Ratio
 import TauCeti.Analysis.SpecificLimits.Averaging
 /-!
 # Slack's survival estimate
-For an offspring law whose defect `D u = f (1 - u) - (1 - u)` is regularly varying at `0` with index
-`α > 1`, the law is critical and `j * D (s j) / s j → 1 / (α - 1)` for `s j = 1 - f^[j] 0`.
+For an offspring law with generating function `f = pgf id ν`, defect `D = ν.pgfDefect` and survival
+probabilities `s j = 1 - f^[j] 0`, if `D` is regularly varying at `0` with index `α > 1`, the law is
+critical and `j * D (s j) / s j → 1 / (α - 1)`.
 The fixed-scale defect limit along a divergent norming sequence is handled by
 `Filter.Tendsto.pgfDefect_mul_div_nhdsGT_zero` in `Defect/RegularVariation.lean`.
 ## References
@@ -99,8 +100,7 @@ private theorem tendsto_integral_inv_pgfDefect_div_natCast {ν : Measure ℕ} [I
     have hs_ratio : Tendsto (fun j : ℕ => s (j + 1) / s j) atTop (𝓝 1) := by
       have h := tendsto_one_sub_iterate_pgf_zero_succ_div hcrit.le
       rw [hcrit, ENNReal.toReal_one] at h; simpa only [s] using h
-    have h := tendsto_pgfDefect_div_of_tendsto_div hcrit.le hDvar hs_nhds
-      hs_ratio one_pos
+    have h := tendsto_pgfDefect_div_of_tendsto_div hcrit.le hDvar hs_nhds hs_ratio one_pos
     simpa only [Real.one_rpow] using h
   have hinc_tendsto : Tendsto (fun j : ℕ => F (s (j + 1)) - F (s j)) atTop (𝓝 1) := by
     have hinv : Tendsto (fun j : ℕ => ν.pgfDefect (s j) / ν.pgfDefect (s (j + 1))) atTop (𝓝 1) := by
@@ -117,8 +117,10 @@ private theorem tendsto_integral_inv_pgfDefect_div_natCast {ν : Measure ℕ} [I
       (Eventually.of_forall fun k => by ring)
     simpa only [zero_div, add_zero, div_one] using h
   simpa only [s, F] using hFoverk
-/-- **Slack's estimate:** if `D` is regularly varying of index `α > 1` at `0`, and
-`s j = 1 - f^[j] 0`, then `j * D (s j) / s j → 1 / (α - 1)`. -/
+/-- **Slack's estimate:** let `f = pgf id ν` and `D = ν.pgfDefect`, so
+`s j = 1 - f^[j] 0` is the probability that the Galton–Watson process with offspring law `ν` is
+alive at generation `j`. If `D` is regularly varying of index `α > 1` at `0`, then
+`j * D (s j) / s j → 1 / (α - 1)`. -/
 theorem tendsto_natCast_mul_pgfDefect_one_sub_iterate_pgf_zero_div {ν : Measure ℕ}
   [IsProbabilityMeasure ν] {α : ℝ} (hα : 1 < α) (hDvar : ∀ c : ℝ, 0 < c → Tendsto (fun u : ℝ =>
   ν.pgfDefect (c * u) / ν.pgfDefect u) (𝓝[>] (0 : ℝ)) (𝓝 (c ^ α))) : Tendsto (fun j : ℕ => (j : ℝ) *

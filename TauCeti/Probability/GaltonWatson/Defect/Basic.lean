@@ -10,9 +10,9 @@ public import TauCeti.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.GeneratingFunction.Defect
 /-!
 # The generating-function defect
-For an offspring law with `ν.offspringMean ≤ 1`, the defect `D u = f (1 - u) - (1 - u)` is
-nonnegative, positive on `(0, 1]` unless `ν = δ₁`, its reciprocal is interval integrable on every
-`[a, b] ⊆ (0, 1]`, and `D u / u → 1 - m` for finite mean. -/
+Let `f = pgf id ν` and let the defect be `D u = f (1 - u) - (1 - u)`. For an offspring law with
+`ν.offspringMean ≤ 1`, `D` is nonnegative, positive on `(0, 1]` unless `ν = δ₁`, its reciprocal is
+interval integrable on every `[a, b] ⊆ (0, 1]`, and `D u / u → 1 - m` for finite mean. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -130,9 +130,8 @@ theorem tendsto_pgfDefect_div_nhdsGT_zero {ν : Measure ℕ} [IsProbabilityMeasu
       simpa [sub_zero] using (tendsto_const_nhds (x := (1 : ℝ))).sub hid
     · filter_upwards [self_mem_nhdsWithin] with u hu
       exact sub_lt_self 1 hu
-  have hcomp : Tendsto (fun u : ℝ => 1 - (pgf id ν 1 - pgf id ν (1 - u)) / (1 - (1 - u)))
-      (𝓝[>] (0 : ℝ)) (𝓝 (1 - ν.offspringMean.toReal)) :=
-    (tendsto_const_nhds (x := (1 : ℝ))).sub (hsec.comp hmap)
+  have hcomp : Tendsto (fun u : ℝ => 1 - (pgf id ν 1 - pgf id ν (1 - u)) / (1 - (1 - u))) (𝓝[>] (0 :
+    ℝ)) (𝓝 (1 - ν.offspringMean.toReal)) := (tendsto_const_nhds (x := (1 : ℝ))).sub (hsec.comp hmap)
   refine hcomp.congr' ?_; filter_upwards [self_mem_nhdsWithin] with u hu
   have h1 : pgf id ν 1 = 1 := by rw [pgf_one, probReal_univ]
   rw [MeasureTheory.Measure.pgfDefect_def, h1]; field_simp [ne_of_gt hu]; ring

@@ -111,9 +111,8 @@ theorem self_le_pgf_of_offspringMean_le_one {ν : Measure ℕ} [IsProbabilityMea
   linarith [hprod, htan']
 /-- For a subcritical or critical offspring law with nonzero mean, the reciprocal difference
 `(1 - f s)⁻¹ - (1 - s)⁻¹` is nonnegative on `(-1, 1]`. -/
-theorem inv_one_sub_pgf_sub_inv_one_sub_nonneg {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] (hm0 : ν.offspringMean ≠ 0) (hmean : ν.offspringMean ≤ 1)
-    {s : ℝ} (hs : s ∈ Ioc (-1 : ℝ) 1) :
+theorem inv_one_sub_pgf_sub_inv_one_sub_nonneg {ν : Measure ℕ} [IsProbabilityMeasure ν] (hm0 :
+  ν.offspringMean ≠ 0) (hmean : ν.offspringMean ≤ 1) {s : ℝ} (hs : s ∈ Ioc (-1 : ℝ) 1) :
     0 ≤ (1 - pgf id ν s)⁻¹ - (1 - s)⁻¹ := by
   rcases hs.2.lt_or_eq with hs' | rfl
   · have hpos := pgf_lt_one_of_offspringMean_ne_zero hm0

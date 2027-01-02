@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
-public import TauCeti.MeasureTheory.Integral.TruncatedMoment
+public import TauCeti.Data.Real.Truncation
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
@@ -93,7 +93,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Complex Filter Topology Set
+open MeasureTheory Complex Filter Topology
 open scoped ENNReal NNReal
 
 namespace TauCeti

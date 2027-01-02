@@ -40,8 +40,7 @@ private theorem abs_levyLaplaceIntegrand_div_le_of_nonneg {r y : ℝ} (hr : 0 �
       rw [Real.truncate_of_lt_abs]; rw [abs_of_nonneg hr]; exact hrgt
     rw [levyLaplaceIntegrand_def, htr, mul_zero, add_zero, abs_div, abs_of_pos hy0]
     have h0 : 0 ≤ Real.expNegRemainder y r := Real.expNegRemainder_nonneg y r
-    have h1 : Real.expNegRemainder y r ≤ y * r :=
-      Real.expNegRemainder_le_mul (mul_nonneg hy0.le hr)
+    have h1 : Real.expNegRemainder y r ≤ y * r := Real.expNegRemainder_le_mul (mul_nonneg hy0.le hr)
     rw [Real.expNegRemainder_def] at h0 h1
     have hdiv : |Real.exp ((-y) * r) - 1| / y ≤ r := by
       refine div_le_iff₀ hy0 |>.2 ?_; rw [abs_le]
@@ -131,11 +130,10 @@ theorem tendsto_tripletLogLaplace_div (T : LevyTriplet) (hν : ∀ᵐ r ∂T.lev
         -(T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure) := by ring
     rw [hlim_eq] at h; refine h.congr' ?_; filter_upwards with y; ring
   refine hrel0.congr' ?_; exact htriplet.mono fun y hy => hy.symm
-private theorem expNegRemainder_ae_eq_levyLaplaceIntegrand_add (T : LevyTriplet)
-    (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r) (y : ℝ) :
-    (fun r => Real.expNegRemainder y r) =ᵐ[T.levyMeasure]
-      fun r => levyLaplaceIntegrand y r + y * ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) :=
-  hν.mono fun _ hr => expNegRemainder_eq_levyLaplaceIntegrand_add hr y
+private theorem expNegRemainder_ae_eq_levyLaplaceIntegrand_add (T : LevyTriplet) (hν : ∀ᵐ r
+  ∂T.levyMeasure, 0 ≤ r) (y : ℝ) : (fun r => Real.expNegRemainder y r) =ᵐ[T.levyMeasure] fun r =>
+  levyLaplaceIntegrand y r + y * ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) := hν.mono fun _ hr =>
+  expNegRemainder_eq_levyLaplaceIntegrand_add hr y
 /-- For `y ≥ 0`, the exponential remainder is integrable for `ν` on `[0, ∞)` with `∫_{>1} x < ∞`. -/
 theorem integrable_expNegRemainder (T : LevyTriplet) (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
     (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) {y : ℝ} (hy : 0 ≤ y) :

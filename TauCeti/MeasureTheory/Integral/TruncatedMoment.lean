@@ -48,7 +48,9 @@ may be infinite. Without that hypothesis it still tends to the second moment whe
   `L₀ x + x² μ {|y| > x} = ∫_0^x 2 t μ {|y| > t} dt`.
 * `TauCeti.truncSecondMoment_map_sub`: the truncated second moment of a translate.
 * `TauCeti.truncSecondMoment_map_mul`: the truncated second moment of a dilation.
-* `TauCeti.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` for every measure.
+* `TauCeti.tendsto_truncSecondMoment_nhdsGT_zero`: it tends to `0` at `0⁺` for every measure; if
+  `y²` is not integrable on any `[-r, r]` with `r > 0`, the truncated second moment is `0` near
+  `0⁺` by the convention for non-integrable functions.
 -/
 
 public section
@@ -323,7 +325,9 @@ theorem truncSecondMoment_map_mul (μ : Measure ℝ) (a x : ℝ) :
         rwa [← mul_assoc, mul_inv_cancel₀ hapos.ne', one_mul] at h2
     rw [hpre, show (fun y : ℝ => (a * y) ^ 2) = fun y => a ^ 2 * y ^ 2 by funext y; ring,
       integral_const_mul]
-/-- The truncated second moment tends to `0` at `0⁺`. -/
+/-- The truncated second moment tends to `0` at `0⁺`. If `y²` is not integrable on any `[-r, r]`
+with `r > 0`, the truncated second moment is `0` near `0⁺` by the convention for non-integrable
+functions. -/
 theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ) :
     Tendsto (fun c : ℝ => truncSecondMoment μ c) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
   by_cases h : ∃ r : ℝ, 0 < r ∧ IntegrableOn (fun y : ℝ => y ^ 2) (Icc (-r) r) μ
@@ -343,9 +347,8 @@ theorem tendsto_truncSecondMoment_nhdsGT_zero (μ : Measure ℝ) :
         (eventually_lt_nhds hr)] with c hc
       have hc' : c < r := hc
       exact fun x hx => ⟨by linarith [hx.1, hc'], by linarith [hx.2, hc']⟩
-    have h := hint.tendsto_setIntegral_of_eventually_mem_iff (l := 𝓝[>] (0 : ℝ))
-      measurableSet_Icc (Eventually.of_forall fun _ => measurableSet_Icc)
-      (measurableSet_singleton 0) hmem hsub
+    have h := hint.tendsto_setIntegral_of_eventually_mem_iff (l := 𝓝[>] (0 : ℝ)) measurableSet_Icc
+      (Eventually.of_forall fun _ => measurableSet_Icc) (measurableSet_singleton 0) hmem hsub
     simpa only [integral_singleton, sq, zero_mul, smul_zero] using h
   · have hev : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), truncSecondMoment μ c = (0 : ℝ) := by
       filter_upwards [self_mem_nhdsWithin] with c hc

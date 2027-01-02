@@ -11,10 +11,10 @@ import TauCeti.Topology.Order.Monotone.JointContinuity
 import TauCeti.Topology.Algebra.Order.Field
 /-!
 # Regular variation of the generating-function defect
-For a probability offspring law whose defect `D u = f (1 - u) - (1 - u)` is regularly varying at
-`0` with index `α > 1`, the law is critical and `t ↦ D (t⁻¹)` is regularly varying; a fixed-scale
-defect limit along a divergent norming gives this regular variation, and `∫ 1 / D` has the Karamata
-asymptotic. -/
+Let `f = pgf id ν` and let the defect be `D u = f (1 - u) - (1 - u)`. For a probability offspring
+law whose defect `D` is regularly varying at `0` with index `α > 1`, the law is critical and
+`t ↦ D (t⁻¹)` is regularly varying; a fixed-scale defect limit along a divergent norming gives this
+regular variation, and `∫ 1 / D` has the Karamata asymptotic. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -289,21 +289,18 @@ private theorem tendsto_natCast_mul_pgfDefect_of_scale {ν : Measure ℕ} [IsPro
   simp only [f]
   have harg : B (nidx k) * u k / B (nidx k) = u k := by field_simp [hBk'.ne']
   rw [harg]
-private theorem pgfDefect_div_bounds_of_mem_Ioc {ν : Measure ℕ} [IsProbabilityMeasure ν]
-    {u v : ℝ} (hu : u ∈ Ioc (0 : ℝ) 1) (hv : v ∈ Ioc (0 : ℝ) 1)
-    (hDv : 0 < ν.pgfDefect v) :
-    min (1 : ℝ) (ν.pgfDefect u / ν.pgfDefect v) ≤ u / v ∧
+private theorem pgfDefect_div_bounds_of_mem_Ioc {ν : Measure ℕ} [IsProbabilityMeasure ν] {u v : ℝ}
+  (hu : u ∈ Ioc (0 : ℝ) 1) (hv : v ∈ Ioc (0 : ℝ) 1) (hDv : 0 < ν.pgfDefect v) : min (1 : ℝ)
+  (ν.pgfDefect u / ν.pgfDefect v) ≤ u / v ∧
       u / v ≤ max (1 : ℝ) (ν.pgfDefect u / ν.pgfDefect v) := by
-  have hu_pos : 0 < u := hu.1
-  have hv_pos : 0 < v := hv.1
+  have hu_pos : 0 < u := hu.1; have hv_pos : 0 < v := hv.1
   by_cases huv : u ≤ v
   · have h := ν.monotoneOn_pgfDefect_div hu hv huv
     simp only at h
     rw [div_le_div_iff₀ hu_pos hv_pos] at h
     have hle : ν.pgfDefect u / ν.pgfDefect v ≤ u / v :=
       (div_le_div_iff₀ hDv hv_pos).2 (by simpa only [mul_comm] using h)
-    exact ⟨le_trans (min_le_right _ _) hle,
-      le_trans ((div_le_one hv_pos).2 huv) (le_max_left _ _)⟩
+    exact ⟨le_trans (min_le_right _ _) hle, le_trans ((div_le_one hv_pos).2 huv) (le_max_left _ _)⟩
   · have hvu : v < u := lt_of_not_ge huv
     have h := ν.monotoneOn_pgfDefect_div hv hu hvu.le
     simp only at h
@@ -336,9 +333,8 @@ private theorem tendsto_succ_div_of_tendsto_natCast_mul_pgfDefect {ν : Measure 
     exact ⟨pos_of_mul_pos_right (by linarith) (Nat.cast_nonneg n),
       pos_of_mul_pos_right (by linarith) (Nat.cast_nonneg n)⟩
   -- Stage 2: monotonicity of `D u / u` compares the reciprocal normings with their defect ratio.
-  have hbounds : ∀ᶠ n : ℕ in atTop,
-      min (1 : ℝ) (ν.pgfDefect (1 / B n) / ν.pgfDefect (1 / B (n + 1))) ≤ B (n + 1) / B n ∧
-      B (n + 1) / B n ≤ max (1 : ℝ) (ν.pgfDefect (1 / B n) /
+  have hbounds : ∀ᶠ n : ℕ in atTop, min (1 : ℝ) (ν.pgfDefect (1 / B n) / ν.pgfDefect (1 / B (n +
+    1))) ≤ B (n + 1) / B n ∧ B (n + 1) / B n ≤ max (1 : ℝ) (ν.pgfDefect (1 / B n) /
         ν.pgfDefect (1 / B (n + 1))) := by
     filter_upwards [hB1, hB1s, hDpos] with n hBn hBsn hDn
     have hBnpos : 0 < B n := by linarith

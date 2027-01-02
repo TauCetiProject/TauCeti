@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Probability.InfinitelyDivisible.Affine
+public import TauCeti.MeasureTheory.Integral.TruncatedMoment
 import TauCeti.Probability.InfinitelyDivisible.Existence
 
 /-!

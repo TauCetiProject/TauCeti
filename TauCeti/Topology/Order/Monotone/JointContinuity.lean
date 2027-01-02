@@ -134,11 +134,10 @@ theorem tendsto_uncurry_nhds_prod_of_antitoneOn_of_tendsto {ι : Type*} {l : Fil
     {F : α → ι → β} {g : α → β} (hI : I ∈ 𝓝 t) (hanti : ∀ᶠ y in l, AntitoneOn (F · y) I)
     (hg : ContinuousAt g t) (hpoint : ∀ᶠ s in 𝓝 t, Tendsto (F s) l (𝓝 (g s))) :
     Tendsto (uncurry F) (𝓝 t ×ˢ l) (𝓝 (g t)) := by
-  exact (continuous_ofDual.tendsto _).comp <|
-    tendsto_uncurry_nhds_prod_of_monotoneOn_of_tendsto
-      (F := fun s y => toDual (F s y)) hI (hanti.mono fun _ h => h.dual_right)
-      (continuous_toDual.continuousAt.comp hg)
-      (hpoint.mono fun _ h => (continuous_toDual.tendsto _).comp h)
+  exact (continuous_ofDual.tendsto _).comp <| tendsto_uncurry_nhds_prod_of_monotoneOn_of_tendsto (F
+    := fun s y => toDual (F s y)) hI (hanti.mono fun _ h => h.dual_right)
+    (continuous_toDual.continuousAt.comp hg) (hpoint.mono fun _ h => (continuous_toDual.tendsto
+    _).comp h)
 
 /-- If monotone functions `F i` converge at every point to a function `g` that is continuous at `t`,
 then `F i s → g t` as `i` tends along the filter and `s → t`, jointly. The point `t` may be isolated
@@ -147,9 +146,8 @@ theorem _root_.Filter.Eventually.tendsto_prod_nhds_of_monotone {ι : Type*} {l :
     {F : ι → α → β} {g : α → β} (hmono : ∀ᶠ i in l, Monotone (F i))
     (hF : ∀ s, Tendsto (fun i ↦ F i s) l (𝓝 (g s))) (hg : ContinuousAt g t) :
     Tendsto (fun p : ι × α ↦ F p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 (g t)) := by
-  have h := tendsto_uncurry_nhds_prod_of_monotoneOn_of_tendsto
-    (F := fun s i ↦ F i s) (g := g) (I := univ) univ_mem
-    (hmono.mono fun _ h ↦ h.monotoneOn univ) hg (Eventually.of_forall hF)
+  have h := tendsto_uncurry_nhds_prod_of_monotoneOn_of_tendsto (F := fun s i ↦ F i s) (g := g) (I :=
+    univ) univ_mem (hmono.mono fun _ h ↦ h.monotoneOn univ) hg (Eventually.of_forall hF)
   simpa only [uncurry, Function.comp_def, Prod.swap] using
     h.comp (Filter.tendsto_prod_swap (f := l) (g := 𝓝 t))
 

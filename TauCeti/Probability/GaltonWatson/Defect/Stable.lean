@@ -7,13 +7,14 @@ module
 public import TauCeti.Probability.GaltonWatson.Defect.Basic
 public import TauCeti.Probability.GaltonWatson.OffspringSum.Stable
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Laplace
-import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.ScaledRoot
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Uncentered
 public import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Topology.Order.Monotone.JointContinuity
 /-!
 # The generating-function defect and its Laplace limit
-If the shifted Łukasiewicz walk divided by a norming `B n` converges to `S₀(α, 1, s_α, m_α)` with
-`1 < α < 2`, then `D u = f (1 - u) - (1 - u)` satisfies `n D (y / B n) → y ^ α` for `y > 0`.
+Let `f = pgf id ν`. If the Łukasiewicz walk `∑ i < n, (x i - 1)` divided by a norming `B n`
+converges in distribution to `S₀(α, 1, s_α, m_α)` with `1 < α < 2`, then
+`D u = f (1 - u) - (1 - u)` satisfies `n D (y / B n) → y ^ α` for `y > 0`.
 ## References
 * I. Kortchemski, *random-trees-lean*, theorem `Survival.tendsto_realGF_expansion`. -/
 public section
@@ -33,9 +34,8 @@ private theorem pgfDefect_eq_mul_integral_infinitePi {ν : Measure ℕ} [IsProba
   have hD := ν.pgfDefect_eq_mul_integral hcrit hu0 hu1
   have hp : (∫ ω : ℕ → ℕ, Real.expNegRemainder (-Real.log (1 - u)) (X 0 ω) ∂P) =
       ∫ k : ℕ, Real.expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
-    have h := hIIDeval.integral_comp
-      (f := fun k : ℕ => Real.expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1))
-      (Measurable.of_discrete.aestronglyMeasurable)
+    have h := hIIDeval.integral_comp (f := fun k : ℕ => Real.expNegRemainder (-Real.log (1 - u)) ((k
+      : ℝ) - 1)) (Measurable.of_discrete.aestronglyMeasurable)
     simpa [Function.comp_def, P, X] using h
   have hscale : (∫ ω : ℕ → ℕ, Real.expNegRemainder (-B * Real.log (1 - u)) (X 0 ω / B) ∂P) =
       ∫ k : ℕ, Real.expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
@@ -43,8 +43,24 @@ private theorem pgfDefect_eq_mul_integral_infinitePi {ν : Measure ℕ} [IsProba
     filter_upwards with ω; rw [show -B * Real.log (1 - u) = B * (-Real.log (1 - u)) by ring,
       Real.expNegRemainder_mul_div _ _ B hB]
   rw [hD, hscale]
-/-- **Fixed-scale defect limit:** if the shifted Łukasiewicz walk divided by `B n` converges to
-`S₀(α, 1, s_α, m_α)` (`1 < α < 2`), then `n D (y / B n) → y ^ α` for `y > 0`. -/
+private theorem tendsto_one_sub_div_mul_change_of_variable {α y : ℝ} {T : ℕ → ℝ → ℝ} {B : ℕ → ℝ}
+  (hBtop : Tendsto B atTop atTop) (hy : 0 < y) (hTmono : ∀ᶠ n : ℕ in atTop, MonotoneOn (T n)
+  (Set.Ioi (0 : ℝ))) (hphi : ∀ z : ℝ, 0 < z → Tendsto (fun n : ℕ => T n z) atTop (𝓝 (z ^ α))) :
+  Tendsto (fun n : ℕ => (1 - y / B n) * T n (-B n * Real.log (1 - y / B n))) atTop
+      (𝓝 (y ^ α)) := by
+  have hu0 : Tendsto (fun n : ℕ => y / B n) atTop (𝓝 0) := tendsto_const_nhds.div_atTop hBtop
+  have hzlim : Tendsto (fun n : ℕ => -B n * Real.log (1 - y / B n)) atTop (𝓝 y) :=
+    hBtop.neg_mul_log_one_sub_div
+  have hTz : Tendsto (fun n : ℕ => T n (-B n * Real.log (1 - y / B n))) atTop (𝓝 (y ^ α)) :=
+    TauCeti.tendsto_comp_nhds_of_monotoneOn (t := y) (g := fun s : ℝ => s ^ α) (F := fun z n => T n
+    z) (I := Set.Ioi (0 : ℝ)) (Ioi_mem_nhds hy) hTmono (Real.continuousAt_rpow_const y α (Or.inl
+    hy.ne')) ((eventually_gt_nhds hy).mono fun z hz => hphi z hz) hzlim tendsto_id
+  have h1 : Tendsto (fun n : ℕ => 1 - y / B n) atTop (𝓝 1) := by
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hu0
+  simpa using h1.mul hTz
+/-- **Fixed-scale defect limit:** if the Łukasiewicz walk `∑ i < n, (x i - 1)` divided by `B n`
+converges in distribution to `S₀(α, 1, s_α, m_α)` (`1 < α < 2`), then `n D (y / B n) → y ^ α`
+for `y > 0`. -/
 theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ} {B : ℕ →
   ℝ} (hα : α ∈ Ioo 1 2) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ
   ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n) ∂(Measure.infinitePi fun _ : ℕ ↦ ν))
@@ -58,12 +74,13 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hQstable : IsStableLawWithIndex α Q := by
     simpa only [Q] using isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩
   let : IsProbabilityMeasure Q := hQstable.isProbabilityMeasure
-  have hhiid := isIndependentIdenticallyDistributed_sub_one_infinitePi (ν := ν)
+  have hhiid := isIndependentIdenticallyDistributed_sub_one_eval_infinitePi (ν := ν)
   have hindep : iIndepFun X P := by simpa only [P, X] using hhiid.iIndepFun
   have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => by
     simpa only [P, X] using hhiid.identDistrib i 0
-  have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q)
-    (by simpa only [Q] using hconv)
+  have hconvQ :=
+    tendstoInDistribution_sum_sub_one_eval_infinitePi_of_forall_integral_tendsto (ν := ν)
+      (Q := Q) (by simpa only [Q] using hconv)
   have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω := ae_of_all _ fun ω => by
       simp only [X]; have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _; linarith
   have hB : ∀ᶠ n : ℕ in atTop, 0 < B n :=
@@ -72,9 +89,8 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hBtop : Tendsto B atTop atTop :=
     tendsto_norming_atTop_of_forall_integral_tendsto hQstable.not_isDegenerate hB
       (by simpa only [Q] using hconv)
-  have hX0int : Integrable (X 0) P :=
-    iIndepFun.integrable_of_tendstoInDistribution (a := B) (b := fun _ : ℕ => (0 : ℝ))
-      hindep hident hQstable hα.1 hconvQ 0
+  have hX0int : Integrable (X 0) P := iIndepFun.integrable_of_tendstoInDistribution (a := B) (b :=
+    fun _ : ℕ => (0 : ℝ)) hindep hident hQstable hα.1 hconvQ 0
   have hcrit : ν.offspringMean = 1 :=
     offspringMean_eq_one_of_forall_integral_tendsto hQstable hα.1 hconv
   -- Stage 2: the exponential-remainder integral `T n z` and its monotonicity in the scale variable.
@@ -94,25 +110,15 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hu_event : ∀ᶠ n : ℕ in atTop, 0 < y / B n ∧ y / B n < 1 := by
     filter_upwards [hBtop.eventually_gt_atTop y] with n hn; have hBn : 0 < B n := lt_trans hy hn
     exact ⟨div_pos hy hBn, (div_lt_one hBn).2 hn⟩
-  have hu0 : Tendsto (fun n : ℕ => y / B n) atTop (𝓝 0) := tendsto_const_nhds.div_atTop hBtop
-  let z : ℕ → ℝ := fun n => -B n * Real.log (1 - y / B n)
-  have hzlim : Tendsto z atTop (𝓝 y) := hBtop.neg_mul_log_one_sub_div
-  have hTz : Tendsto (fun n : ℕ => T n (z n)) atTop (𝓝 (y ^ α)) := by
-    exact TauCeti.tendsto_comp_nhds_of_monotoneOn (t := y) (g := fun s : ℝ => s ^ α)
-      (F := fun z n => T n z) (I := Set.Ioi (0 : ℝ)) (Ioi_mem_nhds hy) hTmono
-      (Real.continuousAt_rpow_const y α (Or.inl hy.ne'))
-      ((eventually_gt_nhds hy).mono fun z hz => hphi z hz) hzlim tendsto_id
-  have hDeq : ∀ᶠ n : ℕ in atTop, (n : ℝ) * ν.pgfDefect (y / B n) = (1 - y / B n) * T n (z n) := by
+  have hlim_mul : Tendsto (fun n : ℕ => (1 - y / B n) * T n (-B n * Real.log (1 - y / B n))) atTop
+    (𝓝 (y ^ α)) := tendsto_one_sub_div_mul_change_of_variable hBtop hy hTmono hphi
+  have hDeq : ∀ᶠ n : ℕ in atTop, (n : ℝ) * ν.pgfDefect (y / B n) =
+      (1 - y / B n) * T n (-B n * Real.log (1 - y / B n)) := by
     filter_upwards [hu_event, hB] with n hn hBpos
     have h := pgfDefect_eq_mul_integral_infinitePi hcrit hBpos.ne' (div_pos hy hBpos) hn.2
     have h' : ν.pgfDefect (y / B n) = (1 - y / B n) *
-        ∫ ω, Real.expNegRemainder (z n) (X 0 ω / B n) ∂P := by
-      have hz_eq : z n = -B n * Real.log (1 - y / B n) := by dsimp only [z]
-      rw [hz_eq]; simpa only [P, X] using h
+        ∫ ω, Real.expNegRemainder (-B n * Real.log (1 - y / B n)) (X 0 ω / B n) ∂P := by
+      simpa only [P, X] using h
     rw [h']; dsimp only [T]; ring
-  have hlim_mul : Tendsto (fun n : ℕ => (1 - y / B n) * T n (z n)) atTop (𝓝 (y ^ α)) := by
-    have h1 : Tendsto (fun n : ℕ => 1 - y / B n) atTop (𝓝 1) := by
-      simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hu0
-    simpa using h1.mul hTz
   refine hlim_mul.congr' ?_; filter_upwards [hDeq] with n hn; exact hn.symm
 end TauCeti.Probability

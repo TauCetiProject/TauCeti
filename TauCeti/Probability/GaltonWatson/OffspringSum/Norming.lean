@@ -8,8 +8,8 @@ public import TauCeti.Probability.GaltonWatson.OffspringSum.Basic
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 /-!
 # Norming consequences for shifted offspring sums
-For the shifted coordinates `ω i - 1` of the infinite product walk, convergence to a nondegenerate
-law forces the norming constants to diverge and the law not to be the point mass at `1`. -/
+For the shifted coordinates `ω i - 1`, convergence to a nondegenerate law forces the law not to be
+the point mass at `1` and, when `B n > 0` eventually, forces `B n → ∞`. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -23,8 +23,9 @@ theorem tendsto_norming_atTop_of_forall_integral_tendsto {ν : Measure ℕ} [IsP
     (hB : ∀ᶠ n : ℕ in atTop, 0 < B n) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
       ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
         ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) : Tendsto B atTop atTop := by
-  have hhiid := isIndependentIdenticallyDistributed_sub_one_infinitePi (ν := ν)
-  have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q) hconv
+  have hhiid := isIndependentIdenticallyDistributed_sub_one_eval_infinitePi (ν := ν)
+  have hconvQ := tendstoInDistribution_sum_sub_one_eval_infinitePi_of_forall_integral_tendsto (ν :=
+    ν) (Q := Q) hconv
   exact ProbabilityTheory.iIndepFun.tendsto_norming_atTop hhiid.iIndepFun
     (b := fun _ : ℕ => (0 : ℝ)) (fun i => hhiid.identDistrib i 0) hB hQ hconvQ
 /-- If the shifted sums of `ν` have a nondegenerate limit, then `ν ≠ δ₁`. -/
@@ -33,8 +34,9 @@ theorem measure_singleton_one_ne_one_of_forall_integral_tendsto {ν : Measure �
   (hQ : ¬ IsDegenerate Q) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
     ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1)) / B n)
       ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) : ν {1} ≠ 1 := by
-  intro h1eq; have hhiid := isIndependentIdenticallyDistributed_sub_one_infinitePi (ν := ν)
-  have hconvQ := tendstoInDistribution_sum_sub_one_infinitePi (ν := ν) (Q := Q) hconv
+  intro h1eq; have hhiid := isIndependentIdenticallyDistributed_sub_one_eval_infinitePi (ν := ν)
+  have hconvQ := tendstoInDistribution_sum_sub_one_eval_infinitePi_of_forall_integral_tendsto (ν :=
+    ν) (Q := Q) hconv
   have hndegMap := hconvQ.not_isDegenerate_map (b := fun _ : ℕ => (0 : ℝ))
     (fun i => hhiid.identDistrib i 0) hQ
   have hdeg : IsDegenerate ((Measure.infinitePi fun _ : ℕ => ν).map
