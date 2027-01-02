@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Basic
-public import TauCeti.RepresentationTheory.ClassicalGroups.ExteriorPower
+public import TauCeti.RepresentationTheory.ClassicalGroups.Exterior.Power
 public import TauCeti.RepresentationTheory.ClassicalGroups.Restriction
 
 /-!

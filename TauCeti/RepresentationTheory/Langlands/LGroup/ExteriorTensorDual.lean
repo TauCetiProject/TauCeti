@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.ClassicalGroups.ExteriorTensorDual
+public import TauCeti.RepresentationTheory.ClassicalGroups.Exterior.TensorDual
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Unitary
 
 /-!
@@ -14,9 +14,10 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.Unitary
 The L-group of the quasi-split unitary group in `n + 1` variables is `GL_{n+1}(A) ⋊ W`, by
 `TauCeti.Langlands.LGroup.unitaryMulEquiv`. This file transports the representation
 `TauCeti.extPowerTensorDualRep`, the extension of `⋀ᵈ ⊗ (⋀ᵈ)*` by the pinned swap, to the L-group,
-and computes its trace at the elements over a Frobenius element, which has `ε w = -1`. At an element
-of the dual torus the trace is an explicit invariant Laurent polynomial in the coordinates of the
-relative lattice.
+and computes its trace at the elements over `w` with `ε w = -1`. At an element of the dual torus the
+trace is an explicit invariant Laurent polynomial in the coordinates of the relative lattice. If `ε`
+is the quadratic character of an unramified quadratic extension, the Frobenius elements have
+`ε w = -1`, so these are the traces over Frobenius.
 
 ## Main definitions
 
@@ -66,8 +67,8 @@ theorem unitaryExtPowerTensorDualRep_apply
 
 variable {n ε A}
 
-/-- **The trace at an element over Frobenius** is the trace of `⋀ᵈ` at `g θ(g)`, for the matrix `g`
-of the element and the pinned graph automorphism `θ`. -/
+/-- **The trace at an element over `w` with `ε w = -1`** is the trace of `⋀ᵈ` at `g θ(g)`, for the
+matrix `g` of the element and the pinned graph automorphism `θ`. -/
 theorem trace_unitaryExtPowerTensorDualRep
     {x : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A} (hx : ε x.right = -1) :
     LinearMap.trace A _ (unitaryExtPowerTensorDualRep R n d ε A x) =
@@ -76,8 +77,8 @@ theorem trace_unitaryExtPowerTensorDualRep
   rw [unitaryExtPowerTensorDualRep_apply, trace_extPowerTensorDualRep (by simpa using hx),
     unitaryMulEquiv_left]
 
-/-- **The trace at an element of the dual torus over Frobenius** is the value of the invariant
-Laurent polynomial `TauCeti.reversalEsymm` at the ratios `t i / t i.rev`. Equivalently, by
+/-- **The trace at an element of the dual torus over `w` with `ε w = -1`** is the value of the
+invariant Laurent polynomial `TauCeti.reversalEsymm` at the ratios `t i / t i.rev`. Equivalently, by
 `TauCeti.aeval_reversalEsymm`, it is the sum of the products of these ratios over the subsets of
 cardinality `d`. -/
 theorem trace_unitaryExtPowerTensorDualRep_diagonal

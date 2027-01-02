@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Weight
-public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
+public import TauCeti.LinearAlgebra.Finsupp.SignReversal
+import TauCeti.Data.Finsupp.MapRange
+import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Laurent polynomials invariant under signed permutations of the variables
@@ -27,8 +28,6 @@ in [LTXZZ, Remark B.1.1].
 
 ## Main definitions
 
-* `TauCeti.LaurentRing.signReflection`: the reflection of the exponent lattice that changes the sign
-  of one coordinate.
 * `TauCeti.LaurentRing.invertVar`: the automorphism of the Laurent ring that inverts one variable.
 * `TauCeti.LaurentRing.reciprocalSum`: the element `X i + (X i)⁻¹`.
 * `TauCeti.LaurentRing.signedPermInvariants`: the subalgebra fixed by all signed permutations.
@@ -51,7 +50,7 @@ The proof compares coefficients. Among the exponents `a` with `∑ |a i| ≥ ∑
 So the `μ`-monomials of a given total degree have independent leading terms, which gives the
 algebraic independence, and subtracting leading terms gives the surjectivity.
 
-`TauCeti.SymplecticSimilitude` treats the invariants of the Weyl group of `GSp` on its cocharacter
+`TauCeti.SymplecticSimilitude` treats the invariants of the Weyl group of `GSp` on its character
 lattice over `ℤ`, where the two letters of a pair multiply to the multiplier instead of to one.
 
 ## References
@@ -69,33 +68,6 @@ open AddMonoidAlgebra
 namespace TauCeti.LaurentRing
 
 variable {R K : Type*}
-
-/-! ### Inverting one variable -/
-
-/-- The reflection of the exponent lattice `K →₀ ℤ` that changes the sign of coordinate `i`. -/
-def signReflection (i : K) : (K →₀ ℤ) ≃ₗ[ℤ] (K →₀ ℤ) :=
-  Module.reflection (x := Finsupp.single i 1)
-    (f := (2 : ℤ) • FunLike.evalLinearMap ℤ (K →₀ ℤ) i) (by simp)
-
-/-- The reflection subtracts twice the coordinate `i`. -/
-theorem signReflection_apply (i : K) (a : K →₀ ℤ) :
-    signReflection i a = a - Finsupp.single i (2 * a i) := by
-  simp [signReflection, Module.reflection_apply]
-
-/-- The reflection is its own inverse. -/
-@[simp]
-theorem signReflection_symm (i : K) : (signReflection i).symm = signReflection i :=
-  Module.reflection_symm _
-
-/-- The reflection changes the sign of the coordinate `i`. -/
-@[simp]
-theorem signReflection_apply_self (i : K) (a : K →₀ ℤ) : signReflection i a i = -a i := by
-  simp [signReflection_apply]; ring
-
-/-- The reflection fixes the coordinates other than `i`. -/
-theorem signReflection_apply_of_ne {i j : K} (h : j ≠ i) (a : K →₀ ℤ) :
-    signReflection i a j = a j := by
-  simp [signReflection_apply, h]
 
 /-! ### The sums `X i + (X i)⁻¹` -/
 
@@ -126,56 +98,57 @@ section CommSemiring
 
 variable [CommSemiring R]
 
+open scoped Classical in
 variable (R) in
-/-- The involution of the Laurent ring that inverts the variable `X i` and fixes the others. -/
+/-- The involution of the Laurent ring that inverts the variable `X i` and fixes the others. On
+exponents it is the sign reversal of the coordinate `i`. -/
 def invertVar (i : K) : LaurentRing R K ≃ₐ[R] LaurentRing R K :=
-  domCongr R R (signReflection i).toAddEquiv
+  domCongr R R (Finsupp.signReversal ℤ {i}).toAddEquiv
 
+open scoped Classical in
 /-- The coefficients of the image are the coefficients at the reflected exponents. -/
 @[simp]
 theorem coeff_invertVar (i : K) (p : LaurentRing R K) (a : K →₀ ℤ) :
-    (invertVar R i p).coeff a = p.coeff (signReflection i a) := by
+    (invertVar R i p).coeff a = p.coeff (Finsupp.signReversal ℤ {i} a) := by
   simp [invertVar]
 
+open scoped Classical in
 /-- The image of a monomial is the monomial of the reflected exponent. -/
 @[simp]
 theorem invertVar_single (i : K) (a : K →₀ ℤ) (r : R) :
-    invertVar R i (single a r) = single (signReflection i a) r := by
+    invertVar R i (single a r) = single (Finsupp.signReversal ℤ {i} a) r := by
   simp [invertVar]
 
 /-- The automorphism `invertVar R i` inverts the variable `X i`. -/
+@[simp]
 theorem invertVar_X_self (i : K) :
     invertVar R i (X i) = ((unitX i)⁻¹ : (LaurentRing R K)ˣ) := by
-  rw [X_def, invertVar_single, val_inv_unitX]
-  congr 1
-  ext j
-  by_cases h : j = i <;> simp [signReflection_apply, h]
+  simp [X_def]
 
 /-- The automorphism `invertVar R i` fixes the variables other than `X i`. -/
+@[simp]
 theorem invertVar_X_of_ne {i j : K} (h : j ≠ i) : invertVar R i (X j) = X j := by
-  simp [X_def, signReflection_apply, h]
+  simp [X_def, h]
 
 /-- Inverting a variable twice is the identity. -/
+@[simp↓]
 theorem invertVar_invertVar (i : K) (p : LaurentRing R K) :
     invertVar R i (invertVar R i p) = p := by
   ext a
-  rw [coeff_invertVar, coeff_invertVar]
-  congr 1
-  simpa using (signReflection i).symm_apply_apply a
+  simp only [coeff_invertVar, Finsupp.signReversal_signReversal]
 
 /-- Evaluation at units `x` sends `X i + (X i)⁻¹` to `x i + (x i)⁻¹`. -/
 @[simp]
 theorem aeval_reciprocalSum {A : Type*} [CommSemiring A] [Algebra R A] (x : K → Aˣ) (i : K) :
     aeval (R := R) x (reciprocalSum i) = x i + ((x i)⁻¹ : Aˣ) := by
-  rw [reciprocalSum, map_add, aeval_X, val_inv_unitX, aeval_single,
-    Finsupp.prod_single_index (zpow_zero _), one_smul, zpow_neg_one]
+  rw [reciprocalSum, map_add, aeval_X, ← map_aeval_unitX (R := R) x i, Units.coe_map_inv,
+    MonoidHom.coe_ofClass]
 
 /-- Renaming the variables renames the elements `X i + (X i)⁻¹`. -/
 @[simp]
 theorem rename_reciprocalSum {K' : Type*} (f : K → K') (i : K) :
     rename f (reciprocalSum i : LaurentRing R K) = reciprocalSum (f i) := by
-  rw [reciprocalSum, reciprocalSum, map_add, val_inv_unitX, val_inv_unitX, rename_X,
-    rename_single, Finsupp.mapDomain_single]
+  rw [reciprocalSum, reciprocalSum, map_add, rename_X, rename_inv_unitX]
 
 /-- Inverting a variable fixes all elements `X j + (X j)⁻¹`. -/
 @[simp]
@@ -183,8 +156,11 @@ theorem invertVar_reciprocalSum (i j : K) :
     invertVar R i (reciprocalSum j) = reciprocalSum j := by
   obtain rfl | h := eq_or_ne j i
   · rw [reciprocalSum, map_add, ← invertVar_X_self, invertVar_invertVar, add_comm]
-  · simp only [reciprocalSum, map_add, invertVar_X_of_ne h, val_inv_unitX, invertVar_single,
-      signReflection_apply, Finsupp.single_eq_of_ne h.symm, mul_zero, Finsupp.single_zero, sub_zero]
+  · have hj : Units.map (invertVar R i : LaurentRing R K →* LaurentRing R K) (unitX j) = unitX j :=
+      Units.ext (by simp [h])
+    have hj' := Units.coe_map_inv (invertVar R i : LaurentRing R K →* LaurentRing R K) (unitX j)
+    rw [hj, MonoidHom.coe_ofClass] at hj'
+    rw [reciprocalSum, map_add, invertVar_X_of_ne h, ← hj']
 
 /-! ### Signed permutations -/
 
@@ -217,117 +193,91 @@ theorem X_notMem_signedPermInvariants [Nontrivial R] (i : K) :
 
 /-! ### Coefficients of polynomials in the `X i + (X i)⁻¹` -/
 
-/-- The coordinatewise absolute value of an integral exponent. -/
-private def absExponent (a : K →₀ ℤ) : K →₀ ℕ := a.mapRange Int.natAbs rfl
-
-private theorem absExponent_apply (a : K →₀ ℤ) (i : K) : absExponent a i = (a i).natAbs := by
-  simp [absExponent]
-
-private theorem absExponent_add_single_of_nonneg {a : K →₀ ℤ} {i : K} (h : 0 ≤ a i) :
-    absExponent (a + Finsupp.single i 1) = absExponent a + Finsupp.single i 1 := by
-  classical
-  ext j
-  by_cases hj : j = i
-  · subst hj; simp [absExponent_apply]; omega
-  · simp [absExponent_apply, hj]
-
-private theorem absExponent_sub_single_of_nonpos {a : K →₀ ℤ} {i : K} (h : a i ≤ 0) :
-    absExponent (a - Finsupp.single i 1) = absExponent a + Finsupp.single i 1 := by
-  classical
-  ext j
-  by_cases hj : j = i
-  · subst hj; simp [absExponent_apply]; omega
-  · simp [absExponent_apply, hj]
-
-private theorem exists_eq_add_single_of_degree_eq_succ {n : ℕ} {b : K →₀ ℕ}
-    (hb : b.degree = n + 1) :
-    ∃ (c : K →₀ ℕ) (i : K), c.degree = n ∧ b = c + Finsupp.single i 1 := by
-  obtain ⟨i, hi⟩ : ∃ i, b i ≠ 0 := by
-    by_contra! h
-    simp [show b = 0 from Finsupp.ext h] at hb
-  have h : b = b - Finsupp.single i 1 + Finsupp.single i 1 :=
-    (tsub_add_cancel_of_le (by simpa using Nat.one_le_iff_ne_zero.2 hi)).symm
-  refine ⟨b - Finsupp.single i 1, i, ?_, h⟩
-  rw [h] at hb
-  simpa using hb
-
 open Classical in
 /-- The leading-coefficient computation behind everything below: among exponents `a` of total
 absolute value at least `∑ b i`, the only monomials of `∏ i, (X i + (X i)⁻¹) ^ b i` are those with
 `|a i| = b i` for all `i`, and they have coefficient one. -/
-private theorem coeff_aeval_reciprocalSum_monomial (n : ℕ) : ∀ (b : K →₀ ℕ) (a : K →₀ ℤ),
-    b.degree = n → n ≤ (absExponent a).degree →
+private theorem coeff_aeval_reciprocalSum_monomial (b : K →₀ ℕ) : ∀ a : K →₀ ℤ,
+    b.degree ≤ (a.mapRange Int.natAbs Int.natAbs_zero).degree →
     (MvPolynomial.aeval (reciprocalSum (R := R)) (MvPolynomial.monomial b (1 : R))).coeff a =
-      if absExponent a = b then 1 else 0 := by
-  induction n with
+      if a.mapRange Int.natAbs Int.natAbs_zero = b then 1 else 0 := by
+  induction b using Finsupp.induction_add_single_one with
   | zero =>
-    intro b a hb _
-    obtain rfl := (Finsupp.degree_eq_zero_iff b).1 hb
-    have h : absExponent a = 0 ↔ a = 0 := by
-      simp [DFunLike.ext_iff, absExponent_apply]
+    intro a _
+    have h : a.mapRange Int.natAbs Int.natAbs_zero = 0 ↔ a = 0 := by simp [DFunLike.ext_iff]
     rw [MvPolynomial.monomial_zero', map_one, map_one, one_def, coeff_single,
       Finsupp.single_apply]
     simp only [h]
-  | succ n ih =>
-    intro b a hb ha
-    obtain ⟨b, i, hb', rfl⟩ := exists_eq_add_single_of_degree_eq_succ hb
+  | add_single_one i b ih =>
+    intro a ha
+    rw [map_add, Finsupp.degree_single] at ha
     rw [show MvPolynomial.monomial (b + Finsupp.single i 1) (1 : R) =
         MvPolynomial.monomial b 1 * MvPolynomial.X i by simp [MvPolynomial.X], map_mul,
       MvPolynomial.aeval_X, coeff_mul_reciprocalSum]
     -- Of the two exponents `a ∓ eᵢ`, one moves away from zero and is too large to contribute.
-    have big (c : K →₀ ℤ) (h : absExponent c = absExponent a + Finsupp.single i 1) :
+    have big (c : K →₀ ℤ) (h : c.mapRange Int.natAbs Int.natAbs_zero =
+        a.mapRange Int.natAbs Int.natAbs_zero + Finsupp.single i 1) :
         (MvPolynomial.aeval (reciprocalSum (R := R))
           (MvPolynomial.monomial b (1 : R))).coeff c = 0 := by
-      have hc : (absExponent c).degree = (absExponent a).degree + 1 := by simp [h]
-      rw [ih b c hb' (by omega), ite_eq_right]
+      have hc := congrArg Finsupp.degree h
+      rw [map_add, Finsupp.degree_single] at hc
+      rw [ih c (by omega), ite_eq_right]
       rintro rfl
       omega
-    have small (c : K →₀ ℤ) (h : absExponent a = absExponent c + Finsupp.single i 1) :
+    have small (c : K →₀ ℤ) (h : a.mapRange Int.natAbs Int.natAbs_zero =
+        c.mapRange Int.natAbs Int.natAbs_zero + Finsupp.single i 1) :
         (MvPolynomial.aeval (reciprocalSum (R := R))
           (MvPolynomial.monomial b (1 : R))).coeff c =
-            if absExponent a = b + Finsupp.single i 1 then 1 else 0 := by
-      have hc : (absExponent a).degree = (absExponent c).degree + 1 := by simp [h]
-      rw [ih b c hb' (by omega), h]
+            if a.mapRange Int.natAbs Int.natAbs_zero = b + Finsupp.single i 1 then 1 else 0 := by
+      have hc := congrArg Finsupp.degree h
+      rw [map_add, Finsupp.degree_single] at hc
+      rw [ih c (by omega), h]
       simp only [add_left_inj]
     obtain h | h | h := lt_trichotomy (a i) 0
-    · rw [big _ (absExponent_sub_single_of_nonpos h.le), zero_add, small]
-      have := absExponent_sub_single_of_nonpos (a := a + Finsupp.single i 1) (i := i)
-        (by simp; omega)
-      rwa [add_sub_cancel_right] at this
-    · rw [big _ (absExponent_sub_single_of_nonpos h.le),
-        big _ (absExponent_add_single_of_nonneg h.ge), ite_eq_right, add_zero]
+    · rw [big (a - Finsupp.single i 1) (by simpa using Finsupp.mapRange_natAbs_sub_single h.le 1),
+        zero_add, small]
+      have := Finsupp.mapRange_natAbs_sub_single (a := a + Finsupp.single i 1) (i := i)
+        (by simpa using Int.add_one_le_iff.2 h) 1
+      rwa [Nat.cast_one, add_sub_cancel_right] at this
+    · rw [big (a - Finsupp.single i 1) (by simpa using Finsupp.mapRange_natAbs_sub_single h.le 1),
+        big (a + Finsupp.single i 1) (by simpa using Finsupp.mapRange_natAbs_add_single h.ge 1),
+        ite_eq_right, add_zero]
       intro h'
-      simpa [absExponent_apply, h] using DFunLike.congr_fun h' i
-    · rw [big _ (absExponent_add_single_of_nonneg h.le), add_zero, small]
-      have := absExponent_add_single_of_nonneg (a := a - Finsupp.single i 1) (i := i)
-        (by simp; omega)
-      rwa [sub_add_cancel] at this
+      simpa [h] using DFunLike.congr_fun h' i
+    · rw [big (a + Finsupp.single i 1) (by simpa using Finsupp.mapRange_natAbs_add_single h.le 1),
+        add_zero, small]
+      have := Finsupp.mapRange_natAbs_add_single (a := a - Finsupp.single i 1) (i := i)
+        (by simpa using Int.add_one_le_iff.2 h) 1
+      rwa [Nat.cast_one, sub_add_cancel] at this
 
 /-- At an exponent `a` of total absolute value at least the total degree of `q`, the coefficient of
 `q(X i + (X i)⁻¹)` is the coefficient of `q` at the absolute value of `a`. -/
 private theorem coeff_aeval_reciprocalSum (q : MvPolynomial K R) (a : K →₀ ℤ)
-    (h : ∀ b ∈ q.support, b.degree ≤ (absExponent a).degree) :
-    (MvPolynomial.aeval (reciprocalSum (R := R)) q).coeff a = q.coeff (absExponent a) := by
+    (h : ∀ b ∈ q.support, b.degree ≤ (a.mapRange Int.natAbs Int.natAbs_zero).degree) :
+    (MvPolynomial.aeval (reciprocalSum (R := R)) q).coeff a =
+      q.coeff (a.mapRange Int.natAbs Int.natAbs_zero) := by
   classical
   have hq (b : K →₀ ℕ) (hb : b ∈ q.support) :
       (MvPolynomial.aeval (reciprocalSum (R := R))
         (MvPolynomial.monomial b (q.coeff b))).coeff a =
-      if b = absExponent a then q.coeff b else 0 := by
+      if b = a.mapRange Int.natAbs Int.natAbs_zero then q.coeff b else 0 := by
     rw [← mul_one (q.coeff b), ← smul_eq_mul, ← MvPolynomial.smul_monomial, map_smul,
-      coeff_smul_apply, coeff_aeval_reciprocalSum_monomial _ b a rfl (h b hb)]
+      coeff_smul_apply, coeff_aeval_reciprocalSum_monomial b a (h b hb)]
     simp [eq_comm]
   conv_lhs => rw [q.as_sum, map_sum, coeff_sum, sum_apply]
   rw [Finset.sum_congr rfl hq, Finset.sum_ite_eq']
   simp [eq_comm]
 
+open scoped Classical in
 /-- A Laurent polynomial fixed by all inversions of variables has the same coefficient at an
 exponent and at its coordinatewise absolute value. -/
-private theorem coeff_natCast_absExponent {p : LaurentRing R K} (hp : ∀ i, invertVar R i p = p)
-    (a : K →₀ ℤ) : p.coeff ((absExponent a).mapRange Nat.cast rfl) = p.coeff a := by
-  classical
+private theorem coeff_natCast_natAbs {p : LaurentRing R K} (hp : ∀ i, invertVar R i p = p)
+    (a : K →₀ ℤ) : p.coeff ((a.mapRange Int.natAbs Int.natAbs_zero).mapRange Nat.cast
+      Nat.cast_zero) = p.coeff a := by
   -- Induct on a finite set of coordinates outside which `a` is nonnegative.
   suffices H : ∀ (s : Finset K) (a : K →₀ ℤ), (∀ i ∉ s, 0 ≤ a i) →
-      p.coeff ((absExponent a).mapRange Nat.cast rfl) = p.coeff a from
+      p.coeff ((a.mapRange Int.natAbs Int.natAbs_zero).mapRange Nat.cast Nat.cast_zero) =
+        p.coeff a from
     H a.support a fun i hi ↦ by simp [Finsupp.notMem_support_iff.1 hi]
   intro s
   induction s using Finset.induction_on with
@@ -335,21 +285,21 @@ private theorem coeff_natCast_absExponent {p : LaurentRing R K} (hp : ∀ i, inv
     intro a ha
     congr 1
     ext i
-    simpa [absExponent_apply] using ha i
+    simpa using ha i
   | insert i s _ ih =>
     intro a ha
     obtain h | h := le_total 0 (a i)
     · refine ih a fun j hj ↦ ?_
       obtain rfl | hji := eq_or_ne j i
       exacts [h, ha j (by simp [hj, hji])]
-    · have habs : absExponent (signReflection i a) = absExponent a := by
+    · have habs : (Finsupp.signReversal ℤ {i} a).mapRange Int.natAbs Int.natAbs_zero =
+          a.mapRange Int.natAbs Int.natAbs_zero := by
         ext j
-        obtain rfl | hji := eq_or_ne j i <;>
-          simp [absExponent_apply, signReflection_apply_of_ne, *]
-      rw [← habs, ih (signReflection i a) fun j hj ↦ ?_, ← coeff_invertVar, hp]
+        obtain rfl | hji := eq_or_ne j i <;> simp [*]
+      rw [← habs, ih (Finsupp.signReversal ℤ {i} a) fun j hj ↦ ?_, ← coeff_invertVar, hp]
       obtain rfl | hji := eq_or_ne j i
       · simpa using h
-      · simpa [signReflection_apply_of_ne hji] using ha j (by simp [hj, hji])
+      · simpa [hji] using ha j (by simp [hj, hji])
 
 end CommSemiring
 
@@ -365,10 +315,9 @@ theorem aeval_reciprocalSum_injective : Function.Injective
   by_contra hne
   obtain ⟨b, hb, hmax⟩ := q.support.exists_max_image Finsupp.degree
     (MvPolynomial.support_nonempty.2 hne)
-  have habs : absExponent (b.mapRange Nat.cast rfl : K →₀ ℤ) = b := by
-    ext; simp [absExponent_apply]
-  have := coeff_aeval_reciprocalSum q (b.mapRange Nat.cast rfl) (by simpa [habs] using hmax)
-  rw [hq, habs] at this
+  have := coeff_aeval_reciprocalSum q (b.mapRange Nat.cast Nat.cast_zero)
+    (by rwa [Finsupp.mapRange_natAbs_mapRange_natCast])
+  rw [hq, Finsupp.mapRange_natAbs_mapRange_natCast] at this
   exact MvPolynomial.mem_support_iff.1 hb (by simpa using this.symm)
 
 /-- A polynomial in the elements `X j + (X j)⁻¹` is fixed by the inversion of each variable. -/
@@ -385,11 +334,11 @@ elements `X i + (X i)⁻¹` exactly when it is fixed by the inversion of each va
 theorem mem_range_aeval_reciprocalSum_iff {p : LaurentRing R K} :
     p ∈ (MvPolynomial.aeval (R := R) (reciprocalSum (R := R) (K := K))).range ↔
       ∀ i, invertVar R i p = p := by
-  classical
   refine ⟨fun hp i ↦ invertVar_of_mem_range i hp, fun hp ↦ ?_⟩
-  · obtain ⟨n, hn⟩ : ∃ n, ∀ a ∈ p.coeff.support, (absExponent a).degree < n :=
-      ⟨p.coeff.support.sup (fun a ↦ (absExponent a).degree) + 1, fun a ha ↦
-        Nat.lt_succ_of_le (Finset.le_sup (f := fun a ↦ (absExponent a).degree) ha)⟩
+  · obtain ⟨n, hn⟩ : ∃ n, ∀ a ∈ p.coeff.support,
+        (a.mapRange Int.natAbs Int.natAbs_zero).degree < n :=
+      ⟨_, fun a ha ↦ Nat.lt_succ_of_le (Finset.le_sup
+        (f := fun a ↦ (a.mapRange Int.natAbs Int.natAbs_zero).degree) ha)⟩
     induction n generalizing p with
     | zero =>
       have : p = 0 := by
@@ -399,22 +348,17 @@ theorem mem_range_aeval_reciprocalSum_iff {p : LaurentRing R K} :
       exact this ▸ zero_mem _
     | succ n ih =>
       -- Subtract the combination of products of the `X i + (X i)⁻¹` with the same leading terms.
-      let q : MvPolynomial K R := ∑ b ∈ p.coeff.support.image absExponent,
-        MvPolynomial.monomial b (p.coeff (b.mapRange Nat.cast rfl))
-      have hq (a : K →₀ ℤ) : q.coeff (absExponent a) = p.coeff a := by
-        rw [MvPolynomial.coeff_sum, Finset.sum_eq_single (absExponent a),
-          MvPolynomial.coeff_monomial, ite_eq_left rfl, coeff_natCast_absExponent hp]
-        · intro b _ hb
-          rw [MvPolynomial.coeff_monomial, ite_eq_right hb.symm]
-        · intro h
-          rw [MvPolynomial.coeff_monomial, ite_eq_left rfl, coeff_natCast_absExponent hp]
-          by_contra h'
-          exact h (Finset.mem_image_of_mem _ (Finsupp.mem_support_iff.2 h'))
+      -- Its coefficients are those of `p` at the natural exponents.
+      let q : MvPolynomial K R := AddMonoidAlgebra.comapDomain
+        (Finsupp.mapRange Nat.cast Nat.cast_zero : (K →₀ ℕ) → K →₀ ℤ)
+        (Finsupp.mapRange_injective _ _ Nat.cast_injective) p
+      have hqc (b : K →₀ ℕ) : q.coeff b = p.coeff (b.mapRange Nat.cast Nat.cast_zero) := by
+        rw [coeff_comapDomain, Finsupp.comapDomain_apply]
+      have hq (a : K →₀ ℤ) : q.coeff (a.mapRange Int.natAbs Int.natAbs_zero) = p.coeff a := by
+        rw [hqc, coeff_natCast_natAbs hp]
       have hqs (b : K →₀ ℕ) (hb : b ∈ q.support) : b.degree < n + 1 := by
-        obtain ⟨c, hc, hbc⟩ := Finset.mem_biUnion.1 (MvPolynomial.support_sum hb)
-        obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hc
-        obtain rfl := Finset.mem_singleton.1 (MvPolynomial.support_monomial_subset hbc)
-        exact hn a ha
+        rw [MvPolynomial.mem_support_iff, hqc, ← Finsupp.mem_support_iff] at hb
+        simpa only [Finsupp.mapRange_natAbs_mapRange_natCast] using hn _ hb
       have hinv : MvPolynomial.aeval (reciprocalSum (R := R)) q ∈
           (MvPolynomial.aeval (R := R) (reciprocalSum (R := R) (K := K))).range := ⟨q, rfl⟩
       rw [← sub_add_cancel p (MvPolynomial.aeval (reciprocalSum (R := R)) q)]

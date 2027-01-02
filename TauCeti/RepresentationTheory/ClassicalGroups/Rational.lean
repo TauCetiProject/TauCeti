@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunction
 -- closure under quotients, duals, tensor products, and tensor and exterior powers.
 public import TauCeti.RepresentationTheory.HasCoefficientsIn
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
-public import TauCeti.RepresentationTheory.ClassicalGroups.ExteriorPower
+public import TauCeti.RepresentationTheory.ClassicalGroups.Exterior.Power
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.TensorPower.Basic
 import Mathlib.LinearAlgebra.DirectSum.Finite

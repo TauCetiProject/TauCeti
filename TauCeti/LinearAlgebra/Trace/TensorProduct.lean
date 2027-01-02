@@ -17,7 +17,8 @@ of arbitrary rank over a commutative semiring. For nonzero factors, finiteness o
 product implies finiteness of both factors, so in infinite rank both sides vanish.
 
 `LinearMap.trace_tensorProduct_map_comp_comm` computes the trace of an endomorphism of `M ⊗ N` that
-exchanges the two factors, `m ⊗ n ↦ f n ⊗ g m`, as the trace of `f ∘ g` on `M`.
+exchanges the two factors, `m ⊗ n ↦ f n ⊗ g m`, as the trace of `f ∘ g` on `M`. Both modules are
+free, `M` may have arbitrary rank, and `N` has to be finite if `M` is.
 -/
 
 public section
@@ -50,12 +51,12 @@ theorem trace_tensorProduct_map {R M N : Type*} [CommSemiring R]
   · simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hM]
 
 /-- The trace of the endomorphism `m ⊗ n ↦ f n ⊗ g m` of a tensor product, which exchanges the
-factors along `f : N → M` and `g : M → N`, is the trace of `f ∘ g`. If `M` has infinite rank, both
-sides vanish. -/
+factors along `f : N → M` and `g : M → N`, is the trace of `f ∘ g`. Here `M` and `N` are free, and
+`N` is finite if `M` is. If `M` has infinite rank, both sides vanish. -/
 theorem trace_tensorProduct_map_comp_comm {R M N : Type*} [CommSemiring R]
     [AddCommMonoid M] [Module R M] [Module.Free R M]
-    [AddCommMonoid N] [Module R N] [Module.Free R N] [Module.Finite R N]
-    (f : N →ₗ[R] M) (g : M →ₗ[R] N) :
+    [AddCommMonoid N] [Module R N] [Module.Free R N]
+    (hN : Module.Finite R M → Module.Finite R N) (f : N →ₗ[R] M) (g : M →ₗ[R] N) :
     trace R (M ⊗[R] N) (TensorProduct.map f g ∘ₗ (TensorProduct.comm R M N).toLinearMap) =
       trace R M (f ∘ₗ g) := by
   classical
@@ -65,6 +66,7 @@ theorem trace_tensorProduct_map_comp_comm {R M N : Type*} [CommSemiring R]
   · have h : ¬Module.Finite R (M ⊗[R] N) := fun _ ↦ hM (.of_tensorProduct_left (N := N) ‹_›)
     simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hM,
       TauCeti.LinearMap.trace_eq_zero_of_not_finite h]
+  have := hN hM
   let b := Module.Free.chooseBasis R M
   let c := Module.Free.chooseBasis R N
   rw [trace_eq_matrix_trace R (b.tensorProduct c), trace_eq_matrix_trace R b,

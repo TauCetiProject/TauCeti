@@ -51,6 +51,8 @@ wedges of basis vectors are such pairings.
 * `exteriorPower.pairingDualEquiv`: the resulting isomorphism `⋀ⁿ (M^*) ≃ₗ[R] (⋀ⁿ M)^*`.
 * `IsBaseChange.exteriorPowerDualEquiv`: the isomorphism `⋀ⁿ (N^*) ≃ₗ[S] (⋀ⁿ M →ₗ[R] S)` for an
   extension of scalars `N` of `M` to `S`.
+* `LinearEquiv.exteriorPowerDual`: the isomorphism `⋀ⁿ M ≃ₗ[R] (⋀ⁿ M)^*` induced by an isomorphism
+  `M ≃ₗ[R] M^*`.
 * `exteriorPower.toDualAlternatingEquiv`: `⋀ⁿ M` is equivalent to the alternating forms of degree
   `n` on the dual of a finite projective module `M`, naturally in `M`
   (`exteriorPower.toDualAlternatingEquiv_map`).
@@ -301,3 +303,28 @@ theorem exteriorPowerDualEquiv_ιMulti_ιMulti (h : IsBaseChange S f) {n : ℕ}
     exteriorPowerEquiv_tmul_ιMulti, one_smul, exteriorPower.pairingDualEquiv_ιMulti_ιMulti]
 
 end IsBaseChange
+
+namespace LinearEquiv
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Finite R M]
+  [Module.Projective R M]
+
+/-- The equivalence `⋀ᵈ M ≃ (⋀ᵈ M)*` induced by an equivalence `B : M ≃ M*`. -/
+def exteriorPowerDual (B : M ≃ₗ[R] Dual R M) (d : ℕ) : (⋀[R]^d M) ≃ₗ[R] Dual R (⋀[R]^d M) :=
+  (B.exteriorPower d).trans (exteriorPower.pairingDualEquiv R M d)
+
+/-- The induced equivalence applies `B` to each factor and pairs the result with `⋀ᵈ M`. -/
+theorem exteriorPowerDual_apply (B : M ≃ₗ[R] Dual R M) (d : ℕ) (x : ⋀[R]^d M) :
+    B.exteriorPowerDual d x =
+      exteriorPower.pairingDual R M d (exteriorPower.map d B.toLinearMap x) := by
+  rw [exteriorPowerDual, trans_apply, exteriorPower.coe_pairingDualEquiv,
+    ← exteriorPower_toLinearMap, coe_toLinearMap]
+
+/-- On pure wedges, the induced form is a determinant. -/
+@[simp]
+theorem exteriorPowerDual_ιMulti_ιMulti (B : M ≃ₗ[R] Dual R M) (d : ℕ) (v w : Fin d → M) :
+    B.exteriorPowerDual d (exteriorPower.ιMulti R d v) (exteriorPower.ιMulti R d w) =
+      (Matrix.of fun i j ↦ B (v j) (w i)).det := by
+  simp [exteriorPowerDual_apply]
+
+end LinearEquiv

@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Dual
 public import TauCeti.Algebra.MvPolynomial.Laurent.ReversalPair
 public import TauCeti.LinearAlgebra.Matrix.Compound
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GraphAutomorphism
-public import TauCeti.RepresentationTheory.ClassicalGroups.ExteriorPower
+public import TauCeti.RepresentationTheory.ClassicalGroups.Exterior.Power
+public import TauCeti.RepresentationTheory.ClassicalGroups.GraphAutomorphism
 public import TauCeti.RepresentationTheory.Tensor.DualExtension
 
 /-!
@@ -29,13 +28,10 @@ indices exchanged by the reversal, and it is invariant under the signed permutat
 
 ## Main definitions
 
-* `TauCeti.typeAGraphForm`: the equivalence of `A^{n+1}` with its dual given by `Q`.
 * `TauCeti.extPowerTensorDualRep`: the extended exterior-power tensor-dual representation.
 
 ## Main results
 
-* `TauCeti.typeAGraphForm_stdRep`: the equivalence carries the standard representation to the dual
-  of its twist by `θ`.
 * `TauCeti.toMatrix_extPowerTensorDualRep_inl`: the matrix entries are products of minors of `g` and
   `g⁻¹`.
 * `TauCeti.trace_extPowerTensorDualRep`: the trace at `(g, w)` for `ε w = -1`.
@@ -63,46 +59,6 @@ universe u
 
 variable (n d : ℕ) (A : Type u) [CommRing A] {W : Type*} [Group W]
 
-section Form
-
-/-- The equivalence of `A ^ (n + 1)` with its dual given by the signed reversal matrix `Q`:
-`v ↦ (u ↦ (Q v) ⬝ᵥ u)`. -/
-def typeAGraphForm : (Fin (n + 1) → A) ≃ₗ[A] Module.Dual A (Fin (n + 1) → A) :=
-  (GeneralLinearGroup.toLin (typeAGraphConjugator n A)).toLinearEquiv.trans
-    (dotProductEquiv A (Fin (n + 1)))
-
-variable {n A}
-
-/-- The form pairs `v` and `u` to `(Q v) ⬝ᵥ u`. -/
-theorem typeAGraphForm_apply_apply (v u : Fin (n + 1) → A) :
-    typeAGraphForm n A v u =
-      ((typeAGraphConjugator n A : Matrix (Fin (n + 1)) (Fin (n + 1)) A) *ᵥ v) ⬝ᵥ u := by
-  simp [typeAGraphForm]
-
-/-- The form carries the standard representation to the dual of its twist by the pinned graph
-automorphism. -/
-theorem typeAGraphForm_stdRep (g : GL (Fin (n + 1)) A) (v : Fin (n + 1) → A) :
-    typeAGraphForm n A (stdRep A (n + 1) g v) =
-      (stdRep A (n + 1)).dual (typeAGraphAutomorphism n A g) (typeAGraphForm n A v) := by
-  refine LinearMap.ext fun u ↦ ?_
-  have hQ : ((typeAGraphConjugator n A)⁻¹ : GL (Fin (n + 1)) A).val =
-      (typeAGraphConjugator n A : Matrix (Fin (n + 1)) (Fin (n + 1)) A)ᵀ := by
-    rw [GeneralLinearGroup.coe_inv, typeAGraphConjugator_inv_eq_transpose]
-  have hQQ : (typeAGraphConjugator n A : Matrix (Fin (n + 1)) (Fin (n + 1)) A)ᵀ *
-      (typeAGraphConjugator n A : Matrix (Fin (n + 1)) (Fin (n + 1)) A) = 1 := by
-    rw [← hQ, Units.inv_mul]
-  have hθ : ((typeAGraphAutomorphism n A g)⁻¹ : GL (Fin (n + 1)) A).val =
-      (typeAGraphConjugator n A).val * g.valᵀ * (typeAGraphConjugator n A).valᵀ := by
-    rw [typeAGraphAutomorphism_apply, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv,
-      ← map_inv, Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_inverseTranspose, inv_inv, hQ,
-      mul_assoc]
-  rw [typeAGraphForm_apply_apply, Representation.dual_apply, Module.Dual.transpose_apply,
-    LinearMap.comp_apply, typeAGraphForm_apply_apply, stdRep_apply_apply, stdRep_apply_apply, hθ,
-    dotProduct_mulVec, ← mulVec_transpose, transpose_mul, transpose_mul, transpose_transpose,
-    transpose_transpose, mulVec_mulVec, mulVec_mulVec, mul_assoc, mul_assoc, hQQ, mul_one]
-
-end Form
-
 section Extension
 
 variable (ε : W →* ℤˣ)
@@ -128,10 +84,16 @@ theorem extPowerTensorDualRep_inl (g : GL (Fin (n + 1)) A) :
       (extPowerRep A (n + 1) d).tprod (extPowerRep A (n + 1) d).dual g :=
   Representation.tprodDualExtension_inl _ g
 
+/-- An element `w` with `ε w = 1` acts trivially. -/
+theorem extPowerTensorDualRep_inr_of_eq_one {w : W} (hw : ε w = 1) :
+    extPowerTensorDualRep n d A ε (.inr w) = 1 := by
+  rw [extPowerTensorDualRep, Representation.tprodDualExtension_apply_of_eq_one _ (by simpa),
+    SemidirectProduct.left_inr, map_one]
+
 /-- An element `w` with `ε w = -1` acts by the swap. -/
 theorem extPowerTensorDualRep_inr_of_eq_neg_one {w : W} (hw : ε w = -1) :
     extPowerTensorDualRep n d A ε (.inr w) =
-      (Representation.dualSwap ((typeAGraphForm n A).exteriorPowerDual d)).toLinearMap := by
+      ((typeAGraphForm n A).exteriorPowerDual d).tensorSwap.toLinearMap := by
   rw [extPowerTensorDualRep, Representation.tprodDualExtension_apply_of_eq_neg_one _ (by simpa),
     SemidirectProduct.left_inr, map_one, Module.End.one_eq_id, LinearMap.id_comp]
 
@@ -165,14 +127,15 @@ theorem extPowerTensorDualRep_inl_scalar (u : Aˣ) :
 
 /-- For `d = 0`, the representation is trivial. In particular every `w` acts with sign `1`. -/
 theorem extPowerTensorDualRep_zero : extPowerTensorDualRep n 0 A ε = 1 :=
-  Representation.tprodDualExtension_eq_one _ (exteriorPower.zeroEquiv A _)
+  have := Module.Invertible.congr (exteriorPower.zeroEquiv A (Fin (n + 1) → A)).symm
+  Representation.tprodDualExtension_eq_one _
 
 /-- In the top degree, the representation is trivial: the determinant cancels its inverse. -/
 theorem extPowerTensorDualRep_top : extPowerTensorDualRep n (n + 1) A ε = 1 :=
+  have := Module.Invertible.congr (Pi.basisFun A (Fin (n + 1))).exteriorPowerTopEquiv.symm
   Representation.tprodDualExtension_eq_one _
-    (Pi.basisFun A (Fin (n + 1))).exteriorPowerTopEquiv
 
-/-- **The trace on the component of Frobenius**: if `ε w = -1`, the trace at `(g, w)` is the trace
+/-- **The trace on the nontrivial component**: if `ε w = -1`, the trace at `(g, w)` is the trace
 of `⋀ᵈ` at `g θ(g)`, for the pinned graph automorphism `θ`. -/
 theorem trace_extPowerTensorDualRep {x : GL (Fin (n + 1)) A ⋊[(typeAGraphMulAut n A).comp ε] W}
     (hx : ε x.right = -1) : LinearMap.trace A _ (extPowerTensorDualRep n d A ε x) =
@@ -180,8 +143,8 @@ theorem trace_extPowerTensorDualRep {x : GL (Fin (n + 1)) A ⋊[(typeAGraphMulAu
   rw [← typeAGraphMulAut_neg_one]
   exact Representation.character_tprodDualExtension_of_eq_neg_one _ hx
 
-/-- **The trace on the component of Frobenius at a diagonal matrix** is the sum of the products of
-the ratios `t i / t i.rev` over the subsets of cardinality `d`. -/
+/-- **The trace on the nontrivial component at a diagonal matrix**, for `ε w = -1`, is the sum of
+the products of the ratios `t i / t i.rev` over the subsets of cardinality `d`. -/
 theorem trace_extPowerTensorDualRep_diagonal (t : Fin (n + 1) → Aˣ) {w : W} (hw : ε w = -1) :
     LinearMap.trace A _ (extPowerTensorDualRep n d A ε ⟨GeneralLinearGroup.diagonal t, w⟩) =
       ∑ S ∈ Finset.powersetCard d Finset.univ, ∏ i ∈ S, ((t i / t i.rev : Aˣ) : A) := by
@@ -201,7 +164,7 @@ theorem trace_extPowerTensorDualRep_diagonal_eq_aeval (t : Fin (n + 1) → Aˣ) 
 end Extension
 
 -- Check: in rank two, the swap sends `e₀ ⊗ e₀*` to `-(e₁ ⊗ e₁*)`, with the sign of the pinning.
-example : Representation.dualSwap (typeAGraphForm 1 A)
+example : (typeAGraphForm 1 A).tensorSwap
     ((Pi.single 0 1 : Fin 2 → A) ⊗ₜ dotProductEquiv A (Fin 2) (Pi.single 0 1)) =
       -((Pi.single 1 1 : Fin 2 → A) ⊗ₜ dotProductEquiv A (Fin 2) (Pi.single 1 1)) := by
   have h₀ : typeAGraphForm 1 A (Pi.single 0 1) = -dotProductEquiv A (Fin 2) (Pi.single 1 1) := by
@@ -210,6 +173,6 @@ example : Representation.dualSwap (typeAGraphForm 1 A)
   have h₁ : typeAGraphForm 1 A (Pi.single 1 1) = dotProductEquiv A (Fin 2) (Pi.single 0 1) := by
     ext i
     fin_cases i <;> simp [typeAGraphForm_apply_apply]
-  rw [Representation.dualSwap_tmul, h₀, ← h₁, LinearEquiv.symm_apply_apply, TensorProduct.tmul_neg]
+  rw [LinearEquiv.tensorSwap_tmul, h₀, ← h₁, LinearEquiv.symm_apply_apply, TensorProduct.tmul_neg]
 
 end TauCeti

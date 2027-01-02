@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Rev
+public import Mathlib.LinearAlgebra.Matrix.Dual
 public import TauCeti.GroupTheory.GroupAction.Involution
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
@@ -38,6 +39,7 @@ carrier.
 
 * `Matrix.GeneralLinearGroup.inverseTranspose`: the automorphism `g ↦ (g⁻¹)ᵀ`.
 * `TauCeti.typeAGraphConjugator`: the signed reversal matrix `Q`.
+* `TauCeti.typeAGraphForm`: the equivalence of `A ^ (r + 1)` with its dual given by `Q`.
 * `TauCeti.typeAGraphAutomorphism`: the pinned graph automorphism `g ↦ Q (g⁻¹)ᵀ Q⁻¹`.
 * `TauCeti.typeAGraphMulAut`: the action of `{1, -1}` in which `-1` acts by this automorphism.
 
@@ -269,6 +271,19 @@ theorem map_coe_typeAGraphConjugator {B : Type*} [Ring B] (f : A →+* B) (r : �
 end Ring
 
 variable [CommRing A]
+
+/-- The equivalence of `A ^ (r + 1)` with its dual given by the signed reversal matrix `Q`:
+`v ↦ (u ↦ (Q v) ⬝ᵥ u)`. -/
+def typeAGraphForm (r : ℕ) (A : Type u) [CommRing A] :
+    (Fin (r + 1) → A) ≃ₗ[A] Module.Dual A (Fin (r + 1) → A) :=
+  (GeneralLinearGroup.toLin (typeAGraphConjugator r A)).toLinearEquiv.trans
+    (dotProductEquiv A (Fin (r + 1)))
+
+/-- The form pairs `v` and `u` to `(Q v) ⬝ᵥ u`. -/
+theorem typeAGraphForm_apply_apply (r : ℕ) (v u : Fin (r + 1) → A) :
+    typeAGraphForm r A v u =
+      ((typeAGraphConjugator r A : Matrix (Fin (r + 1)) (Fin (r + 1)) A) *ᵥ v) ⬝ᵥ u := by
+  simp [typeAGraphForm]
 
 /-- **The pinned graph automorphism of the type-`A_r` matrix group.** It is signed reverse
 inverse transpose, `g ↦ Q (g⁻¹)ᵀ Q⁻¹`. -/
