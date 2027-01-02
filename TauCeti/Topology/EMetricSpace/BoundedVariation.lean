@@ -99,8 +99,9 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
   element.
 * `BoundedVariationOn.comp_min_const_of_Iic`: a function of bounded variation up to a point has
   bounded variation once stopped at that point.
-* `LocallyBoundedVariationOn.boundedVariationOn_comp_min_of_Iic`: in the latter case it is enough
-  that the function has locally bounded variation up to that point.
+* `LocallyBoundedVariationOn.boundedVariationOn_comp_min_of_Iic`: if the order has a bottom
+  element, a function of locally bounded variation up to a point has bounded variation once stopped
+  at that point.
 * `LipschitzOnWith.eVariationOn_Icc_le`: a `C`-Lipschitz map on `[a, b]` has total variation at
   most `C * (b - a)` there.
 * `eVariationOn.Icc_add_Icc_add_Icc`: for `a ≤ s ≤ t ≤ b`, the variation on `[a, b]` splits at `s`
