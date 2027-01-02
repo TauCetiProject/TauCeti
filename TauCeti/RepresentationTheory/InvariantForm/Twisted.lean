@@ -89,6 +89,19 @@ private def toTwistedDual {k G W W' : Type*} [CommSemiring k] [Group G] [AddComm
   ⟨β, fun g ↦ LinearMap.ext₂ fun w w' ↦ by
     simpa [Module.Dual.transpose_apply] using hβ g w (σ' (τ g)⁻¹ w')⟩
 
+/-- The linear map underlying `toTwistedDual` is the pairing itself. This unfolds the definition. -/
+private theorem toLinearMap_toTwistedDual {k G W W' : Type*} [CommSemiring k] [Group G]
+    [AddCommMonoid W] [Module k W] [AddCommMonoid W'] [Module k W'] {τ : G ≃* G}
+    {σ : Representation k G W} {σ' : Representation k G W'} {β : W →ₗ[k] W' →ₗ[k] k}
+    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') : (toTwistedDual hβ).toLinearMap = β :=
+  rfl
+
+private theorem coe_toTwistedDual {k G W W' : Type*} [CommSemiring k] [Group G]
+    [AddCommMonoid W] [Module k W] [AddCommMonoid W'] [Module k W'] {τ : G ≃* G}
+    {σ : Representation k G W} {σ' : Representation k G W'} {β : W →ₗ[k] W' →ₗ[k] k}
+    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') : ⇑(toTwistedDual hβ) = β := by
+  rw [← IntertwiningMap.coe_toLinearMap, toLinearMap_toTwistedDual]
+
 /-- **Factoring `τ`-invariant pairings**: if `β` is a `τ`-invariant pairing between `σ` and `σ'`
 that identifies the space of `σ'` with the dual of that of `σ`, then every `τ`-invariant pairing
 between `σ` and `σ''` is `(w, w'') ↦ β w (T w'')` for an equivariant map `T : σ'' → σ'`. The
@@ -102,9 +115,12 @@ theorem exists_intertwiningMap_of_bijective_flip {k G W W' W'' : Type*} [CommSem
     (hb : Function.Bijective β.flip) (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w')
     (hγ : ∀ g w w'', γ (σ g w) (σ'' (τ g) w'') = γ w w'') :
     ∃ T : IntertwiningMap σ'' σ', ∀ w w'', γ w w'' = β w (T w'') := by
-  let e := (toTwistedDual (flip_apply_symm_apply hβ)).ofBijective hb
-  exact ⟨e.symm.toIntertwiningMap.comp (toTwistedDual (flip_apply_symm_apply hγ)), fun w w'' ↦
-    (LinearMap.congr_fun (e.apply_symm_apply (γ.flip w'')) w).symm⟩
+  let e := (toTwistedDual (flip_apply_symm_apply hβ)).ofBijective (by rwa [coe_toTwistedDual])
+  have he (w') : e w' = β.flip w' := by
+    rw [IntertwiningMap.coe_ofBijective, coe_toTwistedDual]
+  refine ⟨e.symm.toIntertwiningMap.comp (toTwistedDual (flip_apply_symm_apply hγ)), fun w w'' ↦ ?_⟩
+  rw [IntertwiningMap.comp_apply, coe_toTwistedDual, Equiv.coe_toIntertwiningMap,
+    ← LinearMap.flip_apply β, ← he, Equiv.apply_symm_apply, LinearMap.flip_apply]
 
 /-- **A representation is paired with at most one irreducible representation**: if `β` is a
 `τ`-invariant pairing between `σ` and the irreducible `σ'` that identifies the space of `σ'` with
@@ -147,11 +163,11 @@ theorem IsAbsolutelyIrreducible.exists_eq_smul_of_nondegenerate {γ : W →ₗ[k
 
 /-- A nonzero `τ`-invariant pairing whose left factor is irreducible is left-separating. -/
 theorem IsIrreducible.separatingLeft_of_ne_zero (hσ : σ.IsIrreducible)
-    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (h0 : β ≠ 0) : β.SeparatingLeft :=
+    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (h0 : β ≠ 0) : β.SeparatingLeft := by
   have := hσ
-  LinearMap.separatingLeft_iff_injective.2 <|
-    (IsIrreducible.injective_or_eq_zero (toTwistedDual hβ)).resolve_right fun h ↦
-      h0 (congrArg IntertwiningMap.toLinearMap h)
+  rw [LinearMap.separatingLeft_iff_injective, ← coe_toTwistedDual hβ]
+  refine (IsIrreducible.injective_or_eq_zero (toTwistedDual hβ)).resolve_right fun h ↦ h0 ?_
+  rw [← toLinearMap_toTwistedDual hβ, h, IntertwiningMap.zero_toLinearMap]
 
 /-- **A nonzero `τ`-invariant pairing of irreducible representations is nondegenerate.** -/
 theorem IsIrreducible.nondegenerate_of_ne_zero (hσ : σ.IsIrreducible) (hσ' : σ'.IsIrreducible)
@@ -166,7 +182,10 @@ theorem IsIrreducible.of_nondegenerate [FiniteDimensional k W'] (hσ' : σ'.IsIr
     (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (hnd : β.Nondegenerate) :
     σ.IsIrreducible := by
   have : β.IsPerfPair := .of_injective' hnd.1.injective hnd.2.flip_injective
-  exact ((toTwistedDual hβ).ofBijective (LinearMap.IsPerfPair.bijective_left β)).symm.isIrreducible
+  have hb : Function.Bijective (toTwistedDual hβ) := by
+    rw [coe_toTwistedDual]
+    exact LinearMap.IsPerfPair.bijective_left β
+  exact ((toTwistedDual hβ).ofBijective hb).symm.isIrreducible
     ((τ.isIrreducible_comp_equiv_iff σ').2 hσ').dual
 
 /-! ### Restriction to constituents -/

@@ -48,7 +48,10 @@ private theorem centralizer_range_asGroupHom :
     Subgroup.centralizer (Set.range ρ.asGroupHom) =
       (Subalgebra.centralizer k (Set.range ρ.asAlgebraHom)).toSubmonoid.units := by
   have h : (Subalgebra.centralizer k (Set.range ρ.asAlgebraHom)).toSubmonoid =
-      Submonoid.centralizer (Set.range ρ.asAlgebraHom) := rfl
+      Submonoid.centralizer (Set.range ρ.asAlgebraHom) := by
+    ext T
+    rw [Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring,
+      Subalgebra.mem_centralizer_iff, Submonoid.mem_centralizer_iff]
   ext u
   rw [h, Submonoid.mem_units_centralizer_iff, Subgroup.mem_centralizer_iff, Set.forall_mem_range]
   refine .trans (forall_congr' fun g ↦ ?_) ρ.mem_centralizer_range_asAlgebraHom_iff.symm

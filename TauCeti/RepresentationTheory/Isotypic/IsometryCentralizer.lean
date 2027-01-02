@@ -136,23 +136,23 @@ private theorem apply_apply_eq_of_forall [ρ.IsSemisimpleRepresentation]
       (f' : IntertwiningMap (σ l) ρ) (w w') : Φ (T (f w)) (T (f' w')) = Φ (f w) (f' w') :=
     have := hne hl
     have h0 := apply_apply_eq_zero_of_isEmpty_equiv_right hΦ (hperf hγn).bijective_right hγ
-    (h0 (T.comp f) (T.comp f') w w').trans (h0 f f' w w').symm
+    by rw [← IntertwiningMap.comp_apply, ← IntertwiningMap.comp_apply, h0, h0]
   have hl {x y l} {γ : W x →ₗ[k] W y →ₗ[k] k} (hγ : ∀ g w w', γ (σ x g w) (σ y (τ g) w') = γ w w')
       (hγn : γ.Nondegenerate) (hl : l ≠ x) (f : IntertwiningMap (σ l) ρ)
       (f' : IntertwiningMap (σ y) ρ) (w w') : Φ (T (f w)) (T (f' w')) = Φ (f w) (f' w') :=
     have := hne hl
     have h0 := apply_apply_eq_zero_of_isEmpty_equiv_left hΦ (hperf hγn).bijective_left hγ
-    (h0 (T.comp f) (T.comp f') w w').trans (h0 f f' w w').symm
+    by rw [← IntertwiningMap.comp_apply, ← IntertwiningMap.comp_apply, h0, h0]
   have hpq (l y) (f : IntertwiningMap (σ (.inr (.inl l))) ρ) (f' : IntertwiningMap (σ y) ρ)
       (w w') : Φ (T (f w)) (T (f' w')) = Φ (f w) (f' w') := by
     obtain rfl | hy := eq_or_ne y (.inr (.inr l))
     · have := multiplicityPairing_mul_apply hΦ (hperf (hnd' l)).bijective_right (hend _) (hβ' l)
-      exact (this (T.comp f) (T.comp f') w w').symm.trans (by rw [h', this])
+      rw [← IntertwiningMap.comp_apply, ← IntertwiningMap.comp_apply, ← this, h', this]
     · exact hr (hβ' l) (hnd' l) hy f f' w w'
   rintro (i | l | l) y f f' w w'
   · obtain rfl | hy := eq_or_ne y (.inl i)
     · have := multiplicityPairing_mul_apply hΦ (hperf (hnd i)).bijective_right (hend _) (hβ i)
-      exact (this (T.comp f) (T.comp f') w w').symm.trans (by rw [h, this])
+      rw [← IntertwiningMap.comp_apply, ← IntertwiningMap.comp_apply, ← this, h, this]
     · exact hr (hβ i) (hnd i) hy f f' w w'
   · exact hpq l y f f' w w'
   · obtain i | l' | l' := y
@@ -231,8 +231,10 @@ private theorem generalLinearEquiv_centralizerEquivPi_inr_inr
         (hF.centralizerEquivPi (Subgroup.inclusion inf_le_left u) (.inr (.inr l))) =
       LinearMap.pairingContragredient _ (hbij l)
         (LinearMap.GeneralLinearGroup.generalLinearEquiv k _ ((isometryCentralizerHom hF u).2 l)) :=
-  (LinearMap.eq_pairingContragredient_iff _ (hbij l) _ _).2 fun f f' ↦
-    multiplicityPairing_centralizerEquiv hF u.property (β' l) f f'
+  (LinearMap.eq_pairingContragredient_iff _ (hbij l) _ _).2 fun f f' ↦ by
+    rw [isometryCentralizerHom_snd, LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
+      LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv]
+    exact multiplicityPairing_centralizerEquiv hF u.property (β' l) f f'
 
 include hbij in
 private theorem isometryCentralizerHom_injective :

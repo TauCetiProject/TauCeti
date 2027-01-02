@@ -139,7 +139,8 @@ noncomputable def centralizerEquiv (hσ : ∀ i, (σ i).IsIrreducible)
     Subgroup.centralizer (Set.range ρ.asGroupHom) ≃*
       ∀ i, LinearMap.GeneralLinearGroup k (IntertwiningMap (σ i) ρ) :=
   (ρ.centralizerEquivUnits.trans
-    (Units.mapEquiv (ρ.commutantEquiv hσ hEnd hσσ hρ).toMulEquiv)).trans MulEquiv.piUnits
+    (Units.mapEquiv (ρ.commutantEquiv hσ hEnd hσσ hρ :
+      _ ≃* ∀ i, Module.End k (IntertwiningMap (σ i) ρ)))).trans MulEquiv.piUnits
 
 @[simp]
 theorem centralizerEquiv_apply_apply (hσ : ∀ i, (σ i).IsIrreducible)
@@ -148,8 +149,9 @@ theorem centralizerEquiv_apply_apply (hσ : ∀ i, (σ i).IsIrreducible)
     (hρ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
       ∃ i, Nonempty (U.toRepresentation.Equiv (σ i)))
     (u : Subgroup.centralizer (Set.range ρ.asGroupHom)) (i : ι) (f : IntertwiningMap (σ i) ρ) :
-    (ρ.centralizerEquiv hσ hEnd hσσ hρ u i).val f = (ρ.centralizerEquivUnits u).val.comp f :=
-  commutantEquiv_apply_apply hσ hEnd hσσ hρ (ρ.centralizerEquivUnits u).val i f
+    (ρ.centralizerEquiv hσ hEnd hσσ hρ u i).val f = (ρ.centralizerEquivUnits u).val.comp f := by
+  rw [centralizerEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, MulEquiv.val_piUnits_apply,
+    Units.coe_mapEquiv, MulEquiv.coe_toMulEquiv, commutantEquiv_apply_apply]
 
 /-- The invertible operator commuting with `ρ` with given actions `a i` on the multiplicity spaces
 sends `f w`, for an equivariant map `f : σ i → ρ`, to `a i f w`. -/

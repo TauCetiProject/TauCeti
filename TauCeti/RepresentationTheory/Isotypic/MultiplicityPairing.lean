@@ -123,7 +123,10 @@ theorem exists_forall_multiplicityPairing_apply (h : ∃ w w', β w w' = 1) :
     ∃ w w', β w w' = 1 ∧ ∀ (f : IntertwiningMap σ ρ) (f' : IntertwiningMap σ' ρ'),
       multiplicityPairing ρ ρ' σ σ' Φ β f f' = Φ (f w) (f' w') :=
   have h' : ∃ p : W × W', β p.fst p.snd = 1 := Prod.exists.2 h
-  ⟨_, _, h'.choose_spec, fun f f' ↦ by rw [multiplicityPairing, dite_eq_left h']; rfl⟩
+  ⟨_, _, h'.choose_spec, fun f f' ↦ by
+    rw [multiplicityPairing, dite_eq_left h', LinearMap.compl₁₂_apply, LinearMap.flip_apply,
+      LinearMap.flip_apply, IntertwiningMap.toLinearMapl_apply, IntertwiningMap.toLinearMapl_apply,
+      IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply]⟩
 
 /-- The pairing of multiplicity spaces is zero if `β` does not take the value one. -/
 theorem multiplicityPairing_eq_zero (h : ¬ ∃ w w', β w w' = 1) :
@@ -157,8 +160,7 @@ theorem multiplicityPairing_comp_comp {T : IntertwiningMap ρ ρ} {T' : Intertwi
   by_cases h : ∃ w w', β w w' = 1
   · obtain ⟨w, w', -, hh⟩ := exists_forall_multiplicityPairing_apply (ρ := ρ) (ρ' := ρ') (Φ := Φ)
       (σ := σ) (σ' := σ') h
-    rw [hh, hh]
-    exact hT _ _
+    rw [hh, hh, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply, hT]
   · simp [multiplicityPairing_eq_zero h]
 
 end Definition
