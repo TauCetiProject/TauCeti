@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.OrderOfElement
-public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
@@ -14,7 +14,9 @@ public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.TensorProduct.Lift
 import Mathlib.Tactic.LinearCombination
 import TauCeti.GroupTheory.Divisible.Basic
 import TauCeti.Topology.Algebra.Module.Finite
@@ -32,8 +34,8 @@ a_G = Hom_ℤ(X*_k(G), ℝ)
 takes its values: an element `a ∈ a_G` pairs with a character `χ` to the real number `a χ`, and
 the pairing is additive in `χ`. It carries the module topology, the finest topology making it a
 topological real vector space. When `X*_k(G)` is finitely generated, `a_G` is finite-dimensional
-and this is its topology as a finite-dimensional real vector space; when `X*_k(G)` is moreover
-free, the dimension of `a_G` is the rank of `X*_k(G)`.
+and this is its topology as a finite-dimensional real vector space. The dimension of `a_G` is the
+rank of `X*_k(G)`.
 
 A bialgebra map `φ : H' → H`, the coordinate map of a homomorphism `G → G'`, pulls characters of
 `G'` back to characters of `G`; precomposition with this pullback is the linear map
@@ -60,8 +62,7 @@ left inverse of it is continuous.
   character, when the characters are finitely generated; `a_G` is then finite-dimensional.
 * `TauCeti.RealCharacterSpace.forall_apply_eq_zero_iff`: every element of `a_G` vanishes on a
   character exactly when the character has finite order.
-* `TauCeti.RealCharacterSpace.finrank_eq`: `a_G` has dimension the rank of `X*_k(G)`, when the
-  characters form a free abelian group of finite rank.
+* `TauCeti.RealCharacterSpace.finrank_eq`: `a_G` has dimension the rank of `X*_k(G)`.
 
 ## References
 
@@ -357,20 +358,15 @@ theorem forall_apply_eq_zero_iff {χ : GroupLike k H} :
     rw [hχ, apply_one, eq_comm, mul_eq_zero] at this
     exact this.resolve_left (Nat.cast_ne_zero.2 hn.ne')
 
-variable [Module.Free ℤ (Additive (GroupLike k H))] [Module.Finite ℤ (Additive (GroupLike k H))]
-
-/-- A basis of the free abelian group `X*_k(G)` identifies `a_G` with the real functions on its
-index set. -/
-private def equivFun :
-    RealCharacterSpace k H ≃ₗ[ℝ] (Free.ChooseBasisIndex ℤ (Additive (GroupLike k H)) → ℝ) :=
-  (linearEquiv k H).trans ((addMonoidHomLequivInt ℝ).trans
-    ((Free.chooseBasis ℤ (Additive (GroupLike k H))).constr ℝ).symm)
-
-/-- **The dimension of `a_G`.** When the characters `X*_k(G)` form a free abelian group of finite
-rank, `a_G` is a real vector space of dimension that rank. -/
+variable (k H) in
+/-- **The dimension of `a_G`** is the rank of the group of characters `X*_k(G)`. If the rank is
+infinite, both sides are zero. -/
 theorem finrank_eq :
-    finrank ℝ (RealCharacterSpace k H) = finrank ℤ (Additive (GroupLike k H)) := by
-  rw [equivFun.finrank_eq, Module.finrank_pi, finrank_eq_card_chooseBasisIndex]
+    finrank ℝ (RealCharacterSpace k H) = finrank ℤ (Additive (GroupLike k H)) :=
+  -- `a_G` is the dual of the real vector space `ℝ ⊗ X*_k(G)`.
+  ((linearEquiv k H).trans <| (addMonoidHomLequivInt ℝ).trans <|
+    LinearMap.liftBaseChangeEquiv ℝ).finrank_eq.trans <|
+      (Subspace.dual_finrank_eq ..).trans (TensorProduct.isBaseChange ℤ _ ℝ).finrank_eq
 
 end finrank
 
