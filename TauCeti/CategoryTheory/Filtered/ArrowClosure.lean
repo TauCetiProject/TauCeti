@@ -241,6 +241,44 @@ theorem cofilteredArrowClosure_empty : (∅ : Set (Arrow C)).cofilteredArrowClos
   apply eq_empty_of_subset_empty
   apply cofilteredArrowClosure_subset <;> simp
 
+/-- Cofiltered arrow closure commutes with unions of families whose closures are directed. -/
+theorem cofilteredArrowClosure_iUnion_eq_iUnion {ι : Sort*} {s : ι → Set (Arrow C)}
+    (hs : Directed (· ⊆ ·) fun i ↦ (s i).cofilteredArrowClosure) :
+    (⋃ i, s i).cofilteredArrowClosure = ⋃ i, (s i).cofilteredArrowClosure := by
+  have common {f g : Arrow C} (hf : f ∈ ⋃ i, (s i).cofilteredArrowClosure)
+      (hg : g ∈ ⋃ i, (s i).cofilteredArrowClosure) :
+      ∃ k, f ∈ (s k).cofilteredArrowClosure ∧ g ∈ (s k).cofilteredArrowClosure := by
+    obtain ⟨i, hi⟩ := mem_iUnion.1 hf
+    obtain ⟨j, hj⟩ := mem_iUnion.1 hg
+    obtain ⟨k, hik, hjk⟩ := hs i j
+    exact ⟨k, hik hi, hjk hj⟩
+  refine Subset.antisymm
+    (cofilteredArrowClosure_subset (iUnion_mono fun _ ↦ subset_cofilteredArrowClosure)
+      ?_ ?_ ?_ ?_ ?_)
+    (iUnion_subset fun i ↦ cofilteredArrowClosure_mono (subset_iUnion s i))
+  · rintro a ha
+    obtain ⟨i, hi⟩ := mem_iUnion.1 ha
+    exact mem_iUnion.2 ⟨i, id_right_mem_cofilteredArrowClosure hi⟩
+  · rintro _ _ _ f g hf hg
+    obtain ⟨k, hk, hk'⟩ := common hf hg
+    exact mem_iUnion.2 ⟨k, comp_mem_cofilteredArrowClosure hk hk'⟩
+  · rintro X Y hf hg
+    obtain ⟨k, hk, hk'⟩ := common hf hg
+    exact mem_iUnion.2 ⟨k, minToLeft_mem_cofilteredArrowClosure hk hk'⟩
+  · rintro X Y hf hg
+    obtain ⟨k, hk, hk'⟩ := common hf hg
+    exact mem_iUnion.2 ⟨k, minToRight_mem_cofilteredArrowClosure hk hk'⟩
+  · rintro _ _ f g hf hg
+    obtain ⟨k, hk, hk'⟩ := common hf hg
+    exact mem_iUnion.2 ⟨k, eqHom_mem_cofilteredArrowClosure hk hk'⟩
+
+/-- A directed union of cofiltered arrow closures is closed. -/
+theorem cofilteredArrowClosure_iUnion_cofilteredArrowClosure {ι : Sort*} {s : ι → Set (Arrow C)}
+    (hs : Directed (· ⊆ ·) fun i ↦ (s i).cofilteredArrowClosure) :
+    (⋃ i, (s i).cofilteredArrowClosure).cofilteredArrowClosure =
+      ⋃ i, (s i).cofilteredArrowClosure := by
+  rw [← cofilteredArrowClosure_iUnion_eq_iUnion hs, cofilteredArrowClosure_idem]
+
 /-- Closing a set of arrows under the chosen cofiltered operations takes at most
 `max ℵ₀ #s` arrows. -/
 theorem mk_cofilteredArrowClosure_le (s : Set (Arrow C)) :

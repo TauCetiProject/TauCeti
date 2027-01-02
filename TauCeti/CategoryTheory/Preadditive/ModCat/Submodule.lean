@@ -773,6 +773,13 @@ theorem cokernel_π_app_eq_zero_iff {X : Cᵒᵖ} (x : F.obj.obj X) :
 
 end Submodule
 
+/-- A monomorphism in `ModCat C` is injective at every object. -/
+theorem injective_hom_app_of_mono {M N : ModCat.{w} C} (f : M ⟶ N) [Mono f] (Y : Cᵒᵖ) :
+    Function.Injective (f.hom.app Y) := by
+  let E := (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation _ _).obj Y
+  have : Mono (E.map f) := E.map_mono f
+  exact (AddCommGrpCat.mono_iff_injective _).1 this
+
 /-- An epimorphism of modules is surjective at every object. -/
 theorem surjective_hom_app_of_epi {E F : ModCat.{w} C} (p : E ⟶ F) [Epi p] (X : Cᵒᵖ) :
     Function.Surjective (p.hom.app X) := fun y ↦ by

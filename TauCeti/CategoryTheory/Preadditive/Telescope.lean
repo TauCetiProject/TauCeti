@@ -29,7 +29,9 @@ The telescope map determines the components of a map to the coproduct one after 
 map with a map `p : ∐ D.obj ⟶ H` is zero, then the components of `p` are compatible with all
 transition maps of `D` (`CategoryTheory.Functor.map_comp_ι_comp_of_telescopeMap_comp_eq_zero`).
 
-When `c` is a colimit cocone the telescope is short exact in many categories: for modules this is
+When `c` is a colimit cocone in an abelian category with exact sequential colimits, the telescope
+is short exact (`CategoryTheory.Functor.shortExact_telescopeShortComplex_of_exact` in
+`TauCeti.CategoryTheory.Abelian.Telescope`). The module case is also available as
 `ModuleCat.shortExact_telescopeShortComplex`, and it transfers along additive functors to modules
 that preserve the relevant colimits (`CategoryTheory.Functor.shortExact_map_telescopeShortComplex`).
 This is the sequence used to pass from the stages to their colimit in a triangulated category, as
