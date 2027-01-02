@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Moyal
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
-import Mathlib.Analysis.InnerProductSpace.GramMatrix
+import TauCeti.Analysis.InnerProductSpace.RangeProjection
 
 /-!
 # The STFT range and its reproducing kernel
@@ -93,13 +93,13 @@ theorem coe_stftColumn (g : H) (w : E × E) :
     (stftColumn g w : K) = (⟪g, g⟫_ℂ)⁻¹ • analysis g (shift w g) := by rfl
 
 /-- Pairing with a kernel column gives the continuous STFT representative. -/
-theorem inner_stftColumn_analysis (g f : H) (w : E × E) :
+@[simp] theorem inner_stftColumn_analysis (g f : H) (w : E × E) :
     ⟪(stftColumn g w : K), analysis g f⟫_ℂ = stft g f w := by
   rw [coe_stftColumn]
   by_cases hg : g = 0
   · simp [hg]
-  rw [inner_smul_left, inner_analysis, map_inv₀, inner_conj_symm, mul_comm, mul_assoc,
-    mul_inv_cancel₀ (inner_self_ne_zero.mpr hg), mul_one, stft_apply]
+  simp only [inner_smul_left, inner_analysis, map_inv₀, inner_conj_symm, stft_apply]
+  rw [mul_comm, mul_inv_cancel_right₀ (inner_self_ne_zero.mpr hg)]
 
 /-- Pointwise evaluation on the range recovers its underlying L² class. -/
 private theorem ae_eq_inner_stftColumn (g : H) (F : stftRange g) :
@@ -119,9 +119,17 @@ instance (g : H) : RKHS ℂ (stftRange g) (E × E) ℂ where
     exact (ae_eq_inner_stftColumn g F).trans
       ((Filter.EventuallyEq.of_eq h).trans (ae_eq_inner_stftColumn g G).symm)
 
+-- High priority, so that `simp` evaluates before `Submodule.coe_inner` passes to the ambient space.
 /-- The kernel columns reproduce the range functions. -/
-theorem inner_stftColumn (g : H) (w : E × E) (F : stftRange g) :
+@[simp high] theorem inner_stftColumn (g : H) (w : E × E) (F : stftRange g) :
     ⟪stftColumn g w, F⟫_ℂ = F w := by rfl
+
+/-- For a nonzero window, normalized analysis evaluates at every point to the STFT divided by the
+window norm. -/
+@[simp] theorem analysisUnitary_apply (g : H) (hg : g ≠ 0) (f : H) (z : E × E) :
+    analysisUnitary g hg f z = (‖g‖ : ℂ)⁻¹ * stft g f z := by
+  rw [← inner_stftColumn, Submodule.coe_inner, coe_analysisUnitary, inner_smul_right,
+    inner_stftColumn_analysis]
 
 /-- The pointwise representative agrees with the L² class. -/
 theorem coeFn_stftRange {g : H} (F : stftRange g) : ⇑(F : K) =ᵐ[volume] ⇑F :=
@@ -146,18 +154,23 @@ def stftKernel (g : H) (z w : E × E) : ℂ :=
 theorem stftKernel_def (g : H) (z w : E × E) :
     stftKernel g z w = ⟪shift z g, shift w g⟫_ℂ / (‖g‖ : ℂ) ^ 2 := by rfl
 
-/-- The phase is determined by the translating coordinate of the second argument. -/
+/-- The kernel is the STFT of the window at `z - w`, divided by the squared window norm, times
+a phase: the Fourier character at the negative pairing of the translation coordinate of `w` with
+the frequency difference `(z - w).2`. -/
 theorem stftKernel_eq_stft (g : H) (z w : E × E) :
     stftKernel g z w =
       (Real.fourierChar (-⟪w.1, (z - w).2⟫_ℝ) : ℂ) *
         stft g g (z - w) / (‖g‖ : ℂ) ^ 2 := by
   rw [← stft_shift, stftKernel, stft_apply]
 
+@[simp] theorem stftKernel_zero (z w : E × E) : stftKernel (0 : H) z w = 0 := by
+  simp [stftKernel]
+
 @[simp] theorem stftKernel_self {g : H} (hg : g ≠ 0) (z : E × E) :
     stftKernel g z z = 1 := by
   simp [stftKernel, inner_self_eq_norm_sq_to_K, hg]
 
-theorem stftKernel_smul {c : ℂ} (hc : c ≠ 0) (g : H) (z w : E × E) :
+@[simp] theorem stftKernel_smul {c : ℂ} (hc : c ≠ 0) (g : H) (z w : E × E) :
     stftKernel (c • g) z w = stftKernel g z w := by
   simp only [stftKernel, map_smul, inner_smul_left, inner_smul_right, norm_smul,
     Complex.ofReal_mul, mul_pow, ← mul_assoc]
@@ -175,13 +188,12 @@ theorem continuous_stftKernel (g : H) :
 
 @[simp] theorem stftColumn_apply (g : H) (w z : E × E) :
     stftColumn g w z = stftKernel g z w := by
-  rw [← inner_stftColumn, Submodule.coe_inner]
-  rw [coe_stftColumn g w]
-  rw [inner_smul_right, inner_stftColumn_analysis, stft_apply, stftKernel,
-    inner_self_eq_norm_sq_to_K, div_eq_mul_inv, mul_comm]
-  rfl
+  rw [← inner_stftColumn, Submodule.coe_inner, coe_stftColumn g w, inner_smul_right,
+    inner_stftColumn_analysis]
+  simp only [stft_apply, stftKernel, inner_self_eq_norm_sq_to_K,
+    RCLike.ofReal_eq_complex_ofReal, div_eq_mul_inv, mul_comm]
 
-/-- The scalar kernel is the Gram matrix of the evaluation vectors. -/
+/-- The scalar STFT kernel is positive semidefinite. -/
 theorem posSemidef_stftKernel (g : H) : (Matrix.of (stftKernel g)).PosSemidef := by
   convert Matrix.posSemidef_gram ℂ (stftColumn g) using 1
   ext z w
@@ -189,17 +201,17 @@ theorem posSemidef_stftKernel (g : H) : (Matrix.of (stftKernel g)).PosSemidef :=
 
 theorem kerFun_stftRange (g : H) (w : E × E) (c : ℂ) :
     RKHS.kerFun (stftRange g) w c = c • stftColumn g w := by
-  have h : RKHS.kerFun (stftRange g) w 1 = stftColumn g w := by
-    apply ext_inner_right ℂ
-    intro F
-    rw [RKHS.kerFun_inner, inner_stftColumn, RCLike.inner_apply, map_one, mul_one]
-  rw [← h, ← map_smul, smul_eq_mul, mul_one]
+  have h : RKHS.eval (stftRange g) w = innerSL ℂ (stftColumn g w) := by
+    ext F
+    rw [RKHS.eval_apply, innerSL_apply_apply, inner_stftColumn]
+  rw [RKHS.kerFun_eq_adjoint_eval, h, ContinuousLinearMap.adjoint_innerSL_apply,
+    ContinuousLinearMap.toSpanSingleton_apply]
 
 /-- The operator-valued kernel acts by scalar multiplication. -/
-theorem kernel_stftRange (g : H) (z w : E × E) (c : ℂ) :
+@[simp] theorem kernel_stftRange (g : H) (z w : E × E) (c : ℂ) :
     RKHS.kernel (stftRange g) z w c = stftKernel g z w * c := by
-  rw [← RKHS.kerFun_apply, kerFun_stftRange, ← RKHS.eval_apply, map_smul,
-    RKHS.eval_apply, stftColumn_apply, smul_eq_mul, mul_comm]
+  rw [← RKHS.kerFun_apply, kerFun_stftRange]
+  simp [RKHS.coe_smul (stftColumn g w) c, mul_comm]
 
 theorem topologicalClosure_span_stftColumn (g : H) :
     (Submodule.span ℂ (Set.range (stftColumn g))).topologicalClosure = ⊤ := by
@@ -211,22 +223,21 @@ theorem topologicalClosure_span_stftColumn (g : H) :
   rw [kerFun_stftRange]
   exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))
 
-/-- Orthogonal projection onto the STFT range is normalized analysis after synthesis. -/
+/-- Orthogonal projection onto the STFT range is analysis after synthesis, scaled by the inverse
+of the squared window norm. -/
 theorem starProjection_stftRange (g : H) :
     (stftRange g).starProjection =
       ((‖g‖ : ℂ) ^ 2)⁻¹ • (analysis g).comp (analysis g).adjoint := by
-  ext F : 1
-  apply Lp.ext
-  refine (coeFn_stftRange ((stftRange g).orthogonalProjectionOnto F)).trans ?_
-  rw [smul_apply, ContinuousLinearMap.comp_apply]
-  filter_upwards [Lp.coeFn_smul (((‖g‖ : ℂ) ^ 2)⁻¹) (analysis g ((analysis g).adjoint F)),
-    coeFn_analysis g ((analysis g).adjoint F)] with z hs ha
-  rw [hs, Pi.smul_apply, ha, ← inner_stftColumn,
-    Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left]
-  rw [coe_stftColumn]
-  rw [inner_smul_left, map_inv₀, inner_conj_symm, inner_self_eq_norm_sq_to_K,
-    ← ContinuousLinearMap.adjoint_inner_right, smul_eq_mul, stft_apply]
-  rfl
+  by_cases hg : g = 0
+  · simp [hg]
+  have h : (analysis g).adjoint ∘L analysis g ∘L
+      (((‖g‖ : ℂ) ^ 2)⁻¹ • ContinuousLinearMap.id ℂ H) ∘L (analysis g).adjoint =
+        (analysis g).adjoint := by
+    ext F : 1
+    simp [adjoint_analysis_analysis, inner_self_eq_norm_sq_to_K, smul_smul, hg]
+  simp only [stftRange_def]
+  rw [ContinuousLinearMap.starProjection_range_eq_comp_comp_adjoint h]
+  simp
 
 private theorem ae_eq_stftKernel_mul (g : H) (F : K) (z : E × E) :
     (fun w ↦ stftKernel g z w * F w) =ᵐ[volume]
