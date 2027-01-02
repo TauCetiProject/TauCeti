@@ -73,7 +73,7 @@ fibre of `b` contributes a point).
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.2 (the strata of the compactified spaces of broken
+  pseudoholomorphic curves)*, 2002, §2.3 (the strata of the compactified spaces of broken
   trajectories).
 -/
 
