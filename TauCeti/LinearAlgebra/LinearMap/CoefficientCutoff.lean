@@ -21,7 +21,9 @@ such that the coefficients with `0 < n ≤ L`, together with `P`, separate all v
 
 The map `positiveCoefficientKey` bundles these data as a linear map.
 `exists_positiveCoefficientKey_injective` gives an injective key at some cutoff. The key has
-finitely many coefficient coordinates when the component type is finite.
+finitely many coefficient coordinates when the component type is finite. At an injective cutoff,
+the retained coefficients of any linearly independent family in the kernel, such as a basis, are
+linearly independent (`linearIndependent_of_positiveCoefficientKey_injective`).
 `finiteDimensional_and_finrank_le_of_positiveCoefficientKey_injective` gives the dimension bound
 at a specified injective cutoff when the principal target is finite-dimensional and the component
 type is finite.
@@ -118,6 +120,31 @@ theorem exists_positiveCoefficientKey_injective
   refine ⟨L, fun F G hFG ↦ ?_⟩
   obtain ⟨hP, hC⟩ := (P.positiveCoefficientKey_eq_iff C L).mp hFG
   exact hL F G hP hC
+
+/-- If the key at cutoff `L` is injective, then for every linearly independent family `v` in the
+kernel of `P`, for instance a basis, the columns `b ↦ (C j (n + 1) (v b))_(j, n < L)` are linearly
+independent: the matrix of retained coefficients of a kernel basis has full column rank. -/
+theorem linearIndependent_of_positiveCoefficientKey_injective
+    {𝕜 V U ι β : Type*} [Semiring 𝕜]
+    [AddCommMonoid V] [Module 𝕜 V]
+    [AddCommMonoid U] [Module 𝕜 U]
+    (P : V →ₗ[𝕜] U) (C : ι → ℕ → V →ₗ[𝕜] 𝕜) {L : ℕ}
+    (hL : Function.Injective (P.positiveCoefficientKey C L))
+    {v : β → LinearMap.ker P} (hv : LinearIndependent 𝕜 v) :
+    LinearIndependent 𝕜 fun b j (n : Fin L) ↦ C j ((n : ℕ) + 1) (v b) := by
+  let f : LinearMap.ker P →ₗ[𝕜] ι → Fin L → 𝕜 :=
+    LinearMap.snd 𝕜 U _ ∘ₗ P.positiveCoefficientKey C L ∘ₗ (LinearMap.ker P).subtype
+  -- On the kernel the principal coordinate vanishes, so `f` carries all of the key.
+  have hf : Function.Injective f := fun G G' h ↦
+    Subtype.ext <| hL <| Prod.ext
+      (by simp [LinearMap.mem_ker.mp G.property, LinearMap.mem_ker.mp G'.property])
+      (by simpa [f] using h)
+  -- The images `f (v b)` are exactly the stated coefficient columns.
+  have hfv : f ∘ v = fun b j (n : Fin L) ↦ C j ((n : ℕ) + 1) (v b) := by
+    funext b
+    simp [f]
+  rw [← hfv]
+  exact hv.map_injOn f hf.injOn
 
 /-- If the positive coefficient key at cutoff `L` is injective, the principal target is
 finite-dimensional, and the component type is finite, then the source is finite-dimensional.

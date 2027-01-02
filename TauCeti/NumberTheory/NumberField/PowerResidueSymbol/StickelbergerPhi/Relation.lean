@@ -14,6 +14,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import Mathlib.NumberTheory.RamificationInertia.Galois
 import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 import Mathlib.RingTheory.Ideal.Int
+import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.NumberTheory.GaussSum.Stickelberger
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
@@ -225,11 +226,9 @@ theorem intValuation_smul_stickelbergerPhi (hm : 2 ≤ m) {p : ℕ} [Fact p.Prim
   set n := p * (q - 1)
   have : NeZero n := ⟨Nat.mul_ne_zero hp.ne_zero (by omega)⟩
   let L := CyclotomicField n K
-  have : IsCyclotomicExtension {n} ℚ L := by
-    have := IsCyclotomicExtension.trans ℚ K L (algebraMap K L).injective (S := {m}) (T := {n})
-    rw [Set.union_comm] at this
-    exact (IsCyclotomicExtension.iff_union_of_dvd ℚ L
-      ⟨n, rfl, NeZero.ne n, (dvd_absNorm_sub_one (P := v.asIdeal) hPm).mul_left p⟩).2 this
+  have : IsCyclotomicExtension {n} ℚ L :=
+    IsCyclotomicExtension.trans_of_dvd ((dvd_absNorm_sub_one (P := v.asIdeal) hPm).mul_left p)
+      (NeZero.ne n) ℚ K L
   -- `𝓞 L` contains a primitive `p`-th root of unity `ζ` and the `(q - 1)`-th roots of unity.
   have hζn := (IsCyclotomicExtension.zeta_spec n ℚ L).toInteger_isPrimitiveRoot
   have : NeZero (q - 1) := ⟨by omega⟩

@@ -7,13 +7,17 @@ module
 public import Mathlib.Algebra.QuadraticAlgebra.Discriminant
 import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.QuadraticDiscriminant
 
 /-!
 # Discriminants, nonnegative norms, and units in quadratic algebras
 
 A ring map commutes with the discriminant (`QuadraticAlgebra.map_discr`). Over an ordered ring,
 a nonpositive discriminant makes the norm nonnegative
-(`QuadraticAlgebra.norm_nonneg_of_discr_nonpos`), as for `ℚ(√d)` with `d < 0`. Over `ℤ`, a
+(`QuadraticAlgebra.norm_nonneg_of_discr_nonpos`), as for `ℚ(√d)` with `d < 0`; a negative
+discriminant makes the norm of a nonzero element positive
+(`QuadraticAlgebra.norm_pos_of_discr_neg`) and leaves the algebra without algebra maps to the base
+ring (`QuadraticAlgebra.isEmpty_algHom_of_discr_neg`). Over `ℤ`, a
 nonpositive discriminant forces every unit to have norm `1`
 (`QuadraticAlgebra.norm_eq_one_of_discr_nonpos`), a negative discriminant forces every unit to be
 `±1` or have `im = ±1` (`QuadraticAlgebra.units_re_or_im_of_discr_lt_zero`). Mathlib's
@@ -37,6 +41,33 @@ theorem norm_nonneg_of_discr_nonpos {R : Type*} [CommRing R] [LinearOrder R]
     0 ≤ norm z := by
   have := im_sq_mul_discr z
   nlinarith [mul_nonpos_of_nonneg_of_nonpos (sq_nonneg z.im) h, sq_nonneg (trace z)]
+
+/-- **The norm is positive when the discriminant is negative.** Over an ordered ring, if
+`b² + 4a < 0` then every nonzero element of `QuadraticAlgebra R a b` has positive norm. -/
+theorem norm_pos_of_discr_neg {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b : R} (h : discr a b < 0) {z : QuadraticAlgebra R a b}
+    (hz : z ≠ 0) : 0 < norm z := by
+  have hd : discrim 1 b (-a) < 0 := by
+    rw [discr_def] at h
+    rw [discrim]
+    linarith
+  have hz' : z.re ≠ 0 ∨ z.im ≠ 0 := by
+    contrapose! hz
+    exact QuadraticAlgebra.ext hz.1 hz.2
+  have := pos_of_discrim_lt_zero one_pos hd hz'
+  rw [norm_def]
+  linarith
+
+/-- **No root in the base ring when the discriminant is negative.** Over an ordered ring `R`, if
+`b² + 4a < 0` then there is no `R`-algebra map `QuadraticAlgebra R a b → R`: the discriminant is a
+square in `QuadraticAlgebra R a b`, so such a map would make it a square in `R`. -/
+theorem isEmpty_algHom_of_discr_neg {R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {a b : R} (h : discr a b < 0) :
+    IsEmpty (QuadraticAlgebra R a b →ₐ[R] R) := by
+  refine ⟨fun φ ↦ h.not_ge ?_⟩
+  have hφ := congrArg φ (algebraMap_discr a b)
+  rw [AlgHom.commutes, Algebra.algebraMap_self_apply, map_pow] at hφ
+  exact hφ ▸ sq_nonneg _
 
 /-- **Units of a nonpositive-discriminant integral quadratic algebra have norm `1`.** -/
 theorem norm_eq_one_of_discr_nonpos {a b : ℤ} (hd : discr a b ≤ 0)

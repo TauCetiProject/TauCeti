@@ -66,6 +66,8 @@ Unlike the normal case, `(B ⧸ i(A))ᴳ` carries no group structure, and only `
 
 * `TauCeti.NonabelianH1.mk_connecting_eq_mk_connecting_iff`: two connecting cocycles are
   cohomologous exactly when their lifts satisfy `b' = t * b * i a` with `t` fixed by `G`.
+* `TauCeti.NonabelianH1.mk_eq_one_iff_exists_mul_mem_fixedPoints`: a cocycle of `A` that becomes
+  the coboundary of `b` in `B` has trivial class exactly when `b i(A)` contains a fixed point.
 * `TauCeti.NonabelianH1.mk_connecting_eq_one_iff`: a connecting class is the base point exactly
   when the coset `b i(A)` contains a fixed point of `B`.
 * `TauCeti.NonabelianH1.map_eq_one_iff_exists_connecting`: a class of `H¹(G, A)` is killed in
@@ -194,6 +196,19 @@ taken by `TauCeti.NonabelianH1.map`. -/
 protected theorem map_smul (g : G) (a : A) : i (g • a) = g • i a := by
   simpa using h g a
 
+include h in
+/-- Let `c` be a cocycle of `A` whose image in `B` is the coboundary `g ↦ b⁻¹ * g • b`. Its class is
+the base point exactly when the coset `b i(A)` contains a fixed point of `B`. The action on `B` need
+not be continuous. -/
+theorem mk_eq_one_iff_exists_mul_mem_fixedPoints (hi : Function.Injective i) {c : Cocycle G A}
+    {b : B} (hc : ∀ g, i (c g) = b⁻¹ * g • b) :
+    mk c = 1 ↔ ∃ a : A, b * i a ∈ FixedPoints.subgroup G B := by
+  rw [mk_eq_one_iff, (Equiv.inv A).exists_congr_left]
+  refine exists_congr fun a ↦ forall_congr' fun g ↦ ?_
+  rw [← hi.eq_iff, hc]
+  simp [NonabelianH1.map_smul h, smul_mul', smul_inv', inv_mul_eq_iff_eq_mul, mul_assoc,
+    eq_mul_inv_iff_mul_eq]
+
 variable [ContinuousMul B] [ContinuousSMul G B]
 
 namespace Cocycle
@@ -281,12 +296,7 @@ theorem mk_connecting_eq_mk_connecting_iff {b' : B}
 coset `b i(A)` contains a fixed point of `B`. -/
 theorem mk_connecting_eq_one_iff :
     mk (Cocycle.connecting h hi b hb) = 1 ↔ ∃ a : A, b * i a ∈ FixedPoints.subgroup G B := by
-  -- The base point is the connecting class of `1`, so this is the fibre of the class of `1`.
-  have h1 : ∀ g : G, (1 : B)⁻¹ * g • (1 : B) ∈ Set.range i := fun g ↦ ⟨1, by simp⟩
-  rw [← mk_one, ← Cocycle.connecting_eq_one h hi h1 (one_mem _), eq_comm,
-    mk_connecting_eq_mk_connecting_iff]
-  refine ⟨fun ⟨t, ht, a, hb⟩ ↦ ⟨a⁻¹, by simpa [hb, mul_assoc] using ht⟩,
-    fun ⟨a, ha⟩ ↦ ⟨_, ha, a⁻¹, by simp [mul_assoc]⟩⟩
+  exact mk_eq_one_iff_exists_mul_mem_fixedPoints h hi.injective (Cocycle.apply_connecting h hi hb)
 
 /-- **The kernel of `H¹(G, A) → H¹(G, B)`**: a class is killed in `H¹(G, B)` exactly when it is the
 class of a connecting cocycle. -/

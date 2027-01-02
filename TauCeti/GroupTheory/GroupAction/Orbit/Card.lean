@@ -21,6 +21,7 @@ import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.ZMod.QuotientGroup
 import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Multiset.Fintype
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
@@ -434,3 +435,24 @@ theorem map_card_orbit_eq_of_orbit_eq {G G' X : Type*} [Group G] [Group G'] [Mul
     rw [Equiv.coe_refl, Set.image_id, h, id_eq]
 
 end TauCeti
+
+/-- An invariant multiset supported on the orbit of `x` has cardinality equal to the
+orbit size times the multiplicity at `x`. -/
+theorem Multiset.card_eq_ncard_orbit_mul_count {G X : Type*} [Group G] [MulAction G X]
+    [DecidableEq X] (s : Multiset X) (x : X) (hinv : ∀ g : G, s.map (g • ·) = s)
+    (h : ∀ y ∈ s, y ∈ MulAction.orbit G x) :
+    s.card = (MulAction.orbit G x).ncard * s.count x := by
+  calc
+    _ = ∑ᶠ y, s.count y := by
+      simpa only [Nat.cast_id] using (Multiset.finsum_count_eq_card (R := ℕ) s).symm
+    _ = ∑ᶠ y ∈ MulAction.orbit G x, s.count y := by
+      rw [← finsum_mem_univ]
+      apply finsum_mem_inter_support_eq'
+      exact fun y hy ↦ iff_of_true (Set.mem_univ y) (h y (Multiset.count_ne_zero.mp hy))
+    _ = ∑ᶠ _y ∈ MulAction.orbit G x, s.count x := by
+      apply finsum_mem_congr rfl
+      intro y hy
+      obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.mp hy
+      exact (congrArg (Multiset.count (g • x)) (hinv g).symm).trans
+        (Multiset.count_map_eq_count' _ _ (MulAction.injective g) x)
+    _ = _ := by rw [Set.finsum_mem_const, smul_eq_mul]

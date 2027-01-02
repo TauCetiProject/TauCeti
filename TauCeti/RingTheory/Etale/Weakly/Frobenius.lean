@@ -6,29 +6,39 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsPerfectClosure
+public import TauCeti.Algebra.CharP.Frobenius.Relative
 public import TauCeti.RingTheory.Etale.Weakly.Basic
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.Pure
-import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 import TauCeti.RingTheory.RootsOfUnity.Closeness
 import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.Unramified.Differentials
 
 /-!
 # The relative Frobenius of a weakly étale algebra
 
-For a weakly étale algebra `B` over a ring `A` of prime characteristic `p`, the square formed
-by the Frobenius maps of `A` and `B` is a pushout, that is, the relative Frobenius
-`B ⊗[A, Frob] A → B` is an isomorphism. In particular a weakly étale algebra over a perfect ring
-is perfect.
+Let `p` be a prime which vanishes in the commutative ring `k`. For a weakly étale `k`-algebra `A`
+the relative Frobenius `k ⊗[k, Frob] A → A`, `c ⊗ a ↦ c • a ^ p`, is an isomorphism; in other words
+the square formed by the Frobenius maps of `k` and `A` is a pushout. In particular a weakly étale
+algebra over a perfect ring is perfect.
 
-The argument: a weakly étale `p`-radical ring map is bijective if `p = 0` in the source.
+Conversely, a flat algebra of finite presentation whose relative Frobenius is surjective is étale:
+every element of `A` is then a `k`-linear combination of `p`-th powers, whose differentials vanish.
+So for such algebras the relative Frobenius detects étaleness.
+
+The argument for the first statement: a weakly étale `p`-radical ring map is bijective if `p = 0` in
+the source.
 
 ## Main results
 
 * `Algebra.WeaklyEtale.bijective_algebraMap_of_isPRadical`: the criterion for bijectivity.
-* `Algebra.WeaklyEtale.isPushout_frobenius`: the relative Frobenius is an isomorphism.
+* `TauCeti.relativeFrobeniusAlgHom_bijective`: the relative Frobenius of a weakly étale algebra is
+  an isomorphism.
+* `TauCeti.etale_iff_relativeFrobeniusAlgHom_surjective`: a flat algebra of finite presentation is
+  étale if and only if its relative Frobenius is surjective.
+* `Algebra.WeaklyEtale.isPushout_frobenius`: the first statement as a pushout square.
 * `Algebra.WeaklyEtale.perfectRing`: weakly étale algebras over a perfect ring in which `p = 0`
   are perfect.
 
@@ -39,9 +49,10 @@ The argument: a weakly étale `p`-radical ring map is bijective if `p = 0` in th
 
 public section
 
-open CategoryTheory CategoryTheory.Limits TensorProduct
+open CategoryTheory
+open scoped TensorProduct
 
-universe u v
+universe u
 
 namespace Algebra.WeaklyEtale
 
@@ -80,89 +91,95 @@ theorem bijective_algebraMap_of_isPRadical {R S : Type*} [CommRing R] [CommRing 
     (Algebra.IsEffective.of_faithfullyFlat R S s).1
       (by simp [(Algebra.isEpi_iff_forall_one_tmul_eq R S).1 inferInstance s])⟩
 
-section
+end Algebra.WeaklyEtale
 
-variable (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] [WeaklyEtale A B]
-  (p : ℕ) [Fact p.Prime]
+namespace TauCeti
+
+open TensorAlong
+
+variable {k : Type*} [CommRing k] {p : ℕ} [Fact p.Prime] (hk : (p : k) = 0)
+  (A : Type*) [CommRing A] [Algebra k A]
+
+/-- **The relative Frobenius of a weakly étale algebra is an isomorphism.** -/
+theorem relativeFrobeniusAlgHom_bijective [Algebra.WeaklyEtale k A] :
+    Function.Bijective (relativeFrobeniusAlgHom hk A) := by
+  let := (relativeFrobeniusAlgHom hk A).toRingHom.toAlgebra
+  have : IsScalarTower k (TensorAlong (powRingHom k p hk) A) A :=
+    .of_algebraMap_eq fun c ↦ by
+      simp [RingHom.algebraMap_toAlgebra, Algebra.algebraMap_eq_smul_one]
+  have : Algebra.WeaklyEtale (TensorAlong (powRingHom k p hk) A) A :=
+    .of_restrictScalars k _ A (Algebra.WeaklyEtale.flat_lmul' k _)
+  have : IsPRadical (algebraMap (TensorAlong (powRingHom k p hk) A) A) p := by
+    refine ⟨fun a ↦ ⟨1, tmul 1 a, ?_⟩, fun x hx ↦ mem_pNilradical.2 ⟨1, ?_⟩⟩
+    · simp [RingHom.algebraMap_toAlgebra]
+    · have h : relativeFrobeniusAlgHom hk A x = 0 := by
+        simpa [RingHom.algebraMap_toAlgebra] using hx
+      rw [pow_one, ← one_tmul_relativeFrobeniusAlgHom, h, tmul_zero]
+  simpa [RingHom.algebraMap_toAlgebra] using
+    Algebra.WeaklyEtale.bijective_algebraMap_of_isPRadical (S := A) p
+      (natCast_eq_zero_of_algebra hk (TensorAlong (powRingHom k p hk) A))
+
+variable {A}
+
+/-- An algebra whose relative Frobenius is surjective is formally unramified. -/
+theorem formallyUnramified_of_relativeFrobeniusAlgHom_surjective
+    (h : Function.Surjective (relativeFrobeniusAlgHom hk A)) :
+    Algebra.FormallyUnramified k A := by
+  refine Algebra.FormallyUnramified.iff_forall_D_eq_zero.2 fun a ↦ ?_
+  obtain ⟨x, rfl⟩ := h a
+  induction x using TensorAlong.inductionOn with
+  | tmul c a =>
+    simp [Derivation.leibniz_pow, natCast_eq_zero_of_algebra hk A, ← Nat.cast_smul_eq_nsmul A]
+  | add x y hx hy => simp [hx, hy]
+
+/-- **Étale algebras are detected by the relative Frobenius**: a flat algebra of finite presentation
+over a ring in which the prime `p` vanishes is étale if and only if its relative Frobenius is
+surjective, in which case it is bijective by `TauCeti.relativeFrobeniusAlgHom_bijective`. -/
+theorem etale_iff_relativeFrobeniusAlgHom_surjective [Module.Flat k A]
+    [Algebra.FinitePresentation k A] :
+    Algebra.Etale k A ↔ Function.Surjective (relativeFrobeniusAlgHom hk A) :=
+  ⟨fun _ ↦ (relativeFrobeniusAlgHom_bijective hk A).2, fun h ↦
+    have := formallyUnramified_of_relativeFrobeniusAlgHom_surjective hk h
+    .of_formallyUnramified_of_flat⟩
+
+end TauCeti
+
+namespace Algebra.WeaklyEtale
+
+open TauCeti
 
 /-- **The relative Frobenius of a weakly étale algebra is an isomorphism**: the square formed by
 the Frobenius maps of `A` and `B` is a pushout. -/
 @[stacks 0F6W]
-theorem isPushout_frobenius [CharP A p] [CharP B p] :
+theorem isPushout_frobenius (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] [WeaklyEtale A B]
+    (p : ℕ) [Fact p.Prime] [CharP A p] [CharP B p] :
     CategoryTheory.IsPushout (CommRingCat.ofHom (frobenius A p))
       (CommRingCat.ofHom (algebraMap A B))
       (CommRingCat.ofHom (algebraMap A B)) (CommRingCat.ofHom (frobenius B p)) := by
-  have w : CommRingCat.ofHom (frobenius A p) ≫ CommRingCat.ofHom (algebraMap A B) =
-      CommRingCat.ofHom (algebraMap A B) ≫ CommRingCat.ofHom (frobenius B p) :=
-    CommRingCat.hom_ext (RingHom.ext (RingHom.map_frobenius _ p))
-  have h := CategoryTheory.IsPushout.of_hasPushout (CommRingCat.ofHom (frobenius A p))
-    (CommRingCat.ofHom (algebraMap A B))
-  set P := pushout (CommRingCat.ofHom (frobenius A p)) (CommRingCat.ofHom (algebraMap A B))
-  let d : P ⟶ .of B := h.desc _ _ w
-  let := (pushout.inl _ _ : CommRingCat.of A ⟶ P).hom.toAlgebra
-  have : WeaklyEtale A P := by
-    let := (frobenius A p).toAlgebra
-    exact of_commRingCat_isPushout (R := A) (S := B) (T := A) h
-  let := d.hom.toAlgebra
-  have : IsScalarTower A P B := .of_algebraMap_eq fun a ↦
-    (ConcreteCategory.congr_hom (h.inl_desc _ _ w) a).symm
-  have : WeaklyEtale P B := of_restrictScalars A P B (WeaklyEtale.flat_lmul' A P)
-  have hd' : algebraMap P B = d.hom := RingHom.algebraMap_toAlgebra _
-  have hp0 : (p : P) = 0 := TauCeti.natCast_eq_zero_of_algebra (CharP.cast_eq_zero A p) P
-  have hd : Function.Bijective d.hom := by
-    have hinl : pushout.inl _ _ ≫ d = CommRingCat.ofHom (algebraMap A B) := h.inl_desc _ _ w
-    have hinr : pushout.inr _ _ ≫ d = CommRingCat.ofHom (frobenius B p) := h.inr_desc _ _ w
-    have : IsPRadical (algebraMap P B) p := by
-      refine ⟨fun s ↦ ⟨1, (pushout.inr _ _ : CommRingCat.of B ⟶ P).hom s, ?_⟩,
-        fun x hx ↦ mem_pNilradical.2 ⟨1, ?_⟩⟩
-      · rw [pow_one, hd', ← frobenius_def]
-        exact ConcreteCategory.congr_hom hinr s
-      rw [pow_one]
-      rcases TauCeti.subsingleton_or_charP_of_natCast_eq_zero (Fact.out : p.Prime) hp0 with _ | _
-      · exact Subsingleton.elim _ _
-      -- The relative Frobenius followed by the second coprojection is the Frobenius of `P`.
-      have hP : d ≫ pushout.inr _ _ = CommRingCat.ofHom (frobenius P p) := by
-        refine h.hom_ext ?_ ?_
-        · rw [reassoc_of% hinl, ← h.w]
-          exact CommRingCat.hom_ext (RingHom.ext (RingHom.map_frobenius _ p))
-        · rw [reassoc_of% hinr]
-          exact CommRingCat.hom_ext (RingHom.ext (RingHom.map_frobenius _ p))
-      have := ConcreteCategory.congr_hom hP x
-      simp only [CommRingCat.comp_apply] at this
-      rw [RingHom.mem_ker, hd'] at hx
-      rw [hx, map_zero] at this
-      exact this.symm
-    rw [← hd']
-    exact bijective_algebraMap_of_isPRadical p hp0
-  have : IsIso d := (ConcreteCategory.isIso_iff_bijective d).2 hd
-  exact h.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) (asIso d) (by simp) (by simp)
-    (by simp [d]) (by simp [d])
+  have hA : (p : A) = 0 := CharP.cast_eq_zero A p
+  have h {C : Type u} [CommRing C] (f : A →+* C) :
+      CategoryTheory.IsPushout (CommRingCat.ofHom f) (CommRingCat.ofHom (algebraMap A B))
+        (CommRingCat.ofHom (algebraMap C (TensorAlong f B)))
+        (CommRingCat.ofHom (TensorAlong.includeRightRingHom f B)) := by
+    let := f.toAlgebra
+    have key : TensorAlong.includeRightRingHom f B =
+        (Algebra.TensorProduct.includeRight : B →ₐ[A] C ⊗[A] B).toRingHom :=
+      RingHom.ext fun x ↦ (TensorAlong.includeRightRingHom_apply x).trans (TensorAlong.tmul_def 1 x)
+    rw [key]
+    -- By definition, `TensorAlong f B` is `C ⊗[A] B`, with `includeLeftRingHom` as algebra map.
+    exact CommRingCat.isPushout_tensorProduct A C B
+  refine (h (powRingHom A p hA)).of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (RingEquiv.ofBijective _ (relativeFrobeniusAlgHom_bijective hA B)).toCommRingCatIso ?_ ?_ ?_ ?_
+  all_goals ext; simp [frobenius_def, Algebra.algebraMap_eq_smul_one]
 
-/-- The common-universe case of `Algebra.WeaklyEtale.perfectRing`. -/
-private theorem perfectRing_aux [CharP A p] [PerfectRing A p] : PerfectRing B p := by
-  rcases subsingleton_or_nontrivial B with _ | _
-  · exact PerfectRing.of_subsingleton B p
-  have : CharP B p := TauCeti.charP_of_ringHom_of_prime (algebraMap A B) p
-  have : IsIso (CommRingCat.ofHom (frobenius A p)) :=
-    (frobeniusEquiv A p).toCommRingCatIso.isIso_hom
-  have := (isPushout_frobenius A B p).isIso_inr_of_isIso
-  exact ⟨ConcreteCategory.bijective_of_isIso (CommRingCat.ofHom (frobenius B p))⟩
-
-end
-
-attribute [local instance] ULift.algebra' in
 /-- **A weakly étale algebra over a perfect ring in which `p = 0` is perfect.** This applies in
 particular to étale algebras. -/
-theorem perfectRing (A : Type u) (B : Type v) [CommRing A] [CommRing B] [Algebra A B]
-    [WeaklyEtale A B] (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0) [PerfectRing A p] :
-    PerfectRing B p := by
-  rcases TauCeti.subsingleton_or_charP_of_natCast_eq_zero (Fact.out : p.Prime) hA with _ | _
-  · have : Subsingleton B := Module.subsingleton A B
-    exact PerfectRing.of_subsingleton B p
-  -- Lift both rings to a common universe, where the pushout square is available.
-  have : WeaklyEtale (ULift.{v} A) (ULift.{u} B) := ulift_iff.2 inferInstance
-  have := (ULift.ringEquiv : ULift.{v} A ≃+* A).symm.toMulEquiv.perfectRing p
-  have := perfectRing_aux (ULift.{v} A) (ULift.{u} B) p
-  exact (ULift.ringEquiv : ULift.{u} B ≃+* B).toMulEquiv.perfectRing p
+theorem perfectRing (A B : Type*) [CommRing A] [CommRing B] [Algebra A B] [WeaklyEtale A B]
+    (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0) [PerfectRing A p] : PerfectRing B p := by
+  have hf : Function.Bijective (powRingHom A p hA) := by
+    simpa only [← powRingHom_apply hA] using PerfectRing.bijective_frobenius (R := A) (p := p)
+  refine ⟨?_⟩
+  convert (relativeFrobeniusAlgHom_bijective hA B).comp (TensorAlong.includeRight_bijective hf)
+  simp
 
 end Algebra.WeaklyEtale

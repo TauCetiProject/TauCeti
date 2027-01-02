@@ -13,6 +13,9 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.ConditionalProbability
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Distributions.Exponential.PDF
+import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Probability.Distributions.Gamma.CharFun
 import TauCeti.Probability.Moments.Basic
 -- Non-public: the finite-extrema CDF formulas are used only inside proofs.
@@ -52,6 +55,8 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
 * `integral_id_expMeasure`, `integral_sq_expMeasure` — the mean and the second moment;
 * `variance_id_expMeasure` — the variance `(r ^ 2)⁻¹`;
 * `memLp_id_expMeasure` — the identity is square-integrable, for `0 < r`;
+* `integral_id_withDensity_exponentialPDF_add_inv` — the exponential density translated by its mean
+  has barycenter `0`;
 * `memLp_log_expMeasure`, `integrable_log_expMeasure`, `integral_log_expMeasure` — finite moments,
   integrability, and the mean of the logarithm under a positive-rate exponential law;
 * `integrable_exp_mul_expMeasure_iff` — exact exponential integrability threshold `t < r`;
@@ -115,13 +120,8 @@ namespace ProbabilityTheory
 /-- The exponential measure is zero when its rate is nonpositive. -/
 @[simp]
 theorem expMeasure_of_nonpos {r : ℝ} (hr : r ≤ 0) : expMeasure r = 0 := by
-  have hpdf : exponentialPDF r = 0 := by
-    funext x
-    rw [exponentialPDF_eq, Pi.zero_apply, ENNReal.ofReal_eq_zero]
-    split_ifs
-    · exact mul_nonpos_of_nonpos_of_nonneg hr (Real.exp_nonneg _)
-    · exact le_rfl
-  rw [TauCeti.Probability.expMeasure_eq_withDensity, hpdf, withDensity_zero]
+  rw [TauCeti.Probability.expMeasure_eq_withDensity,
+    TauCeti.Probability.exponentialPDF_eq_zero_of_nonpos hr, withDensity_zero]
 
 end ProbabilityTheory
 
@@ -291,6 +291,23 @@ theorem variance_id_expMeasure (hr : 0 < r) : Var[id; expMeasure r] = (r ^ 2)⁻
 theorem memLp_id_expMeasure (hr : 0 < r) : MemLp id 2 (expMeasure r) := by
   rw [expMeasure]
   exact memLp_id_gammaMeasure one_pos hr
+
+/-- The exponential density of rate `r > 0` translated to its barycenter,
+`x ↦ r e^{-(r x + 1)}` on `[-r⁻¹, ∞)`, has barycenter `0`. For `r ≤ 0` the density is `0`. -/
+@[simp]
+theorem integral_id_withDensity_exponentialPDF_add_inv (r : ℝ) :
+    ∫ x, x ∂volume.withDensity (fun x ↦ exponentialPDF r (x + r⁻¹)) = 0 := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [hr]
+  have hmap : volume.withDensity (fun x ↦ exponentialPDF r (x + r⁻¹)) =
+      (expMeasure r).map (· + -r⁻¹) := by
+    simp [expMeasure_eq_withDensity]
+  have := isProbabilityMeasure_expMeasure hr
+  have hint : Integrable (fun x : ℝ ↦ x) (expMeasure r) :=
+    (memLp_id_expMeasure hr).integrable one_le_two
+  rw [hmap, integral_map (by fun_prop) (by fun_prop),
+    integral_add hint (integrable_const _), integral_id_expMeasure hr]
+  simp
 
 /-- The logarithm belongs to every finite `Lᵖ` space under a positive-rate exponential law. -/
 theorem memLp_log_expMeasure (hr : 0 < r) (p : ℝ≥0) : MemLp log p (expMeasure r) := by
@@ -671,13 +688,8 @@ theorem lintegral_coe_nnrealExpMeasure (r : ℝ) :
 @[simp]
 theorem nnrealExpMeasure_map_coe (r : ℝ) :
     (nnrealExpMeasure r).map ((↑) : ℝ≥0 → ℝ) = expMeasure r := by
-  rw [nnrealExpMeasure_def, Measure.map_map measurable_coe_nnreal_real measurable_real_toNNReal]
-  calc
-    (expMeasure r).map (((↑) : ℝ≥0 → ℝ) ∘ Real.toNNReal) = (expMeasure r).map id := by
-      apply Measure.map_congr
-      filter_upwards [ae_pos_expMeasure r] with x hx
-      exact Real.coe_toNNReal x hx.le
-    _ = expMeasure r := Measure.map_id
+  rw [nnrealExpMeasure_def,
+    Measure.map_coe_map_toNNReal_of_ae_nonneg ((ae_pos_expMeasure r).mono fun _ hx ↦ hx.le)]
 
 /-- The tail probability of the exponential law of positive rate on `ℝ≥0`, above a real
 threshold: it is the tail `measure_Ioi_expMeasure` of the exponential law on `ℝ`. -/

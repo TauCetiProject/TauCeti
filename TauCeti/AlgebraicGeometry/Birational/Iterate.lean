@@ -20,6 +20,11 @@ rational self-map `f : X ⤏ X` of an irreducible scheme are defined when `f` is
 Composition of rational maps out of an irreducible scheme is associative, so `f^{m+n} = f^n ∘ f^m`,
 and in particular `f^{n+1} = f ∘ f^n`. An `S`-rational map has `S`-rational iterates.
 
+If `f` is defined everywhere, so are its iterates. For `X` reduced and separated, `f` is then the
+rational map of a morphism `φ : X ⟶ X`, and `f^n` is the rational map of `φ^n`. A single iterate
+`f^n` with `n ≥ 2` can be defined everywhere although `f` is not: the square of the Cremona map of
+the plane is the identity, but the Cremona map has base points.
+
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.RationalMap.iterate`: the `n`-th iterate `f^n` of a dominant rational
@@ -36,6 +41,10 @@ and in particular `f^{n+1} = f ∘ f^n`. An `S`-rational map has `S`-rational it
 * `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_iterate`: `e(f^n) = e(f)^n`.
 * `AlgebraicGeometry.Scheme.Hom.iterate_toRationalMap`: the iterates of the rational map of a
   dominant morphism `φ : X ⟶ X` are the rational maps of the powers of `φ`.
+* `AlgebraicGeometry.Scheme.RationalMap.domain_iterate_eq_top`: the iterates of a rational map
+  defined everywhere are defined everywhere.
+* `AlgebraicGeometry.Scheme.RationalMap.toHom_iterate`: for `X` reduced and separated, the morphism
+  of `f^n` is the `n`-th power of the morphism of `f`.
 -/
 
 public section
@@ -99,6 +108,13 @@ theorem iterate_id (n : ℕ) : (RationalMap.id X).iterate n = RationalMap.id X :
   | zero => rw [iterate_zero]
   | succ n ih => rw [iterate_succ, ih, id_comp]
 
+/-- If a dominant rational self-map is defined everywhere, so are its iterates. -/
+theorem domain_iterate_eq_top {f : X ⤏ X} [f.IsDominant] (hf : f.domain = ⊤) (n : ℕ) :
+    (f.iterate n).domain = ⊤ := by
+  induction n with
+  | zero => rw [iterate_zero, Hom.domain_toRationalMap]
+  | succ n ih => rw [iterate_succ, domain_comp_eq_top hf ih]
+
 /-- **The topological degree of an iterate** of a dominant rational self-map of an integral scheme
 is `e(f^n) = e(f)^n`. -/
 @[simp]
@@ -121,5 +137,15 @@ theorem Hom.iterate_toRationalMap {X : Scheme.{u}} [IrreducibleSpace X] (φ : X 
   | zero => rw [RationalMap.iterate_zero, pow_zero, End.one_asHom]
   | succ n ih =>
     rw [RationalMap.iterate_succ, ih, ← Hom.toRationalMap_comp, pow_succ, End.mul_asHom]
+
+/-- **Iterates of a rational map defined everywhere.** The morphism of the `n`-th iterate of a
+dominant rational self-map defined everywhere is the `n`-th power of its morphism. -/
+@[simp]
+theorem RationalMap.toHom_iterate {X : Scheme.{u}} [IrreducibleSpace X] [IsReduced X]
+    [X.IsSeparated] {f : X ⤏ X} [f.IsDominant] (hf : f.domain = ⊤) (n : ℕ) :
+    (f.iterate n).toHom (domain_iterate_eq_top hf n) = (End.of (f.toHom hf) ^ n).asHom := by
+  obtain ⟨φ, rfl⟩ := f.domain_eq_top_iff.mp hf
+  have : IsDominant φ := φ.isDominant_toRationalMap_iff.mp ‹_›
+  rw [toHom_eq_iff, φ.iterate_toRationalMap, φ.toHom_toRationalMap]
 
 end AlgebraicGeometry.Scheme

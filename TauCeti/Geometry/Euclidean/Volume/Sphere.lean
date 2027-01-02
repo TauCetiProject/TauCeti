@@ -83,11 +83,13 @@ lower bound on the dimension is needed: in dimension one, both measures count po
   particular this measure is finite. The sphere of radius `r > 0` has measure `r ^ n |Sⁿ|`
   (`TauCeti.euclideanHausdorffMeasure_sphere_eq_ofReal_pow_mul_roundSphereVolume`).
 * `TauCeti.finrank_mul_volume_real_ball_eq_roundSphereVolume`: in dimension `n ≥ 1`, `n` times
-  the volume of the unit ball is `|Sⁿ⁻¹|`.
+  the volume of the unit ball is `|Sⁿ⁻¹|`, which is also the total mass of `Measure.toSphere volume`
+  (`TauCeti.toSphere_volume_apply_univ_eq_ofReal_roundSphereVolume`).
 * `TauCeti.roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma`, `TauCeti.roundSphereVolume_pos`: the
   value `|Sⁿ| = 2 π ^ ((n + 1) / 2) / Γ((n + 1) / 2)` and the positivity of `|Sⁿ|`.
 * `TauCeti.roundSphereVolume_zero`, `TauCeti.roundSphereVolume_one`,
-  `TauCeti.roundSphereVolume_two`: `|S⁰| = 2`, `|S¹| = 2π` and `|S²| = 4π`.
+  `TauCeti.roundSphereVolume_two`, `TauCeti.roundSphereVolume_three`: `|S⁰| = 2`, `|S¹| = 2π`,
+  `|S²| = 4π` and `|S³| = 2π²`.
 * `TauCeti.sq_integral_sphere_norm_mul_le`: Cauchy–Schwarz for functions continuous on
   `sphere c r`, against the sphere's Hausdorff measure.
 * `TauCeti.eventually_integrableOn_sphere_of_isBigO_one`: in dimension `d + 1`, a function that
@@ -645,6 +647,13 @@ theorem roundSphereVolume_two : roundSphereVolume 2 = 4 * Real.pi := by
   field_simp
   ring
 
+/-- `|S³| = 2π²`: the volume of the unit sphere of `ℝ⁴`. -/
+@[simp]
+theorem roundSphereVolume_three : roundSphereVolume 3 = 2 * Real.pi ^ 2 := by
+  have h4 : ((3 : ℕ) + 1 : ℝ) / 2 = (1 : ℕ) + 1 := by norm_num
+  rw [roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma, h4, Real.Gamma_nat_eq_factorial]
+  norm_num
+
 omit [FiniteDimensional ℝ E] in
 /-- The unit sphere of every real inner product space of dimension `n + 1` has normalized
 `n`-dimensional Hausdorff measure `|Sⁿ|`. In particular, this measure is finite. -/
@@ -663,6 +672,14 @@ theorem finrank_mul_volume_real_ball_eq_roundSphereVolume [Nontrivial E] :
     (Nat.sub_add_cancel finrank_pos).symm] at h
   rw [measureReal_def, ← ENNReal.toReal_natCast, ← ENNReal.toReal_mul, ← h,
     ENNReal.toReal_ofReal (roundSphereVolume_pos _).le]
+
+/-- **The surface area of the unit sphere** is `|Sⁿ⁻¹|`: on a nontrivial real inner product space of
+dimension `n`, Mathlib's surface measure `Measure.toSphere volume` has total mass `|Sⁿ⁻¹|`. -/
+theorem toSphere_volume_apply_univ_eq_ofReal_roundSphereVolume [Nontrivial E] :
+    (volume : Measure E).toSphere univ = ENNReal.ofReal (roundSphereVolume (finrank ℝ E - 1)) := by
+  rw [toSphere_apply_univ, ← euclideanHausdorffMeasure_sphere_zero_one,
+    euclideanHausdorffMeasure_sphere_eq_ofReal_roundSphereVolume
+      (Nat.sub_add_cancel finrank_pos).symm]
 
 omit [FiniteDimensional ℝ E] in
 /-- A sphere of radius `r > 0` in a real inner product space of dimension `n + 1` has normalized

@@ -19,8 +19,8 @@ contains no smaller one. In this file it is expressed with Mathlib's `Minimal`, 
 * `IsCompact.exists_minimal_isInvariant`: a nonempty compact invariant set of a Hausdorff space
   contains a minimal set.
 * `Flow.mapClusterPt_of_minimal`: every point of a compact minimal set of a flow is recurrent, that
-  is, a cluster point of its own orbit along every translation-invariant filter of times, such as
-  `atTop` and `atBot` for a flow of `ℝ`.
+  is, a cluster point of its own orbit along every nontrivial translation-invariant filter of times,
+  such as `atTop` and `atBot` for a flow of `ℝ`.
 
 ## References
 
@@ -54,7 +54,7 @@ theorem IsCompact.exists_minimal_isInvariant {τ X : Type*} [TopologicalSpace X]
   exact ⟨M, hMK, hM.prop.2, fun S hS hSM ↦ hM.le_of_le ⟨hSM.trans hMK, hS⟩ hSM⟩
 
 /-- Every point of a compact minimal set of a flow is recurrent: it is a cluster point of its own
-orbit, along every filter of times which is invariant under translations. -/
+orbit, along every nontrivial filter of times which is invariant under translations. -/
 theorem Flow.mapClusterPt_of_minimal {τ X : Type*} [AddMonoid τ] [TopologicalSpace τ]
     [TopologicalSpace X] {φ : Flow τ X} {f : Filter τ} [NeBot f]
     (hf : ∀ t, Tendsto (t + ·) f f) {M : Set X} (hMc : IsCompact M)

@@ -79,6 +79,7 @@ constant.
 * `TauCeti.ESubharmonicOn`: upper semicontinuous functions `E → EReal`, never `⊤`, with the
   sub-mean-value inequality on spheres.
 * `TauCeti.eSubharmonicOn_bot`: the constant `⊥` is subharmonic.
+* `TauCeti.ESubharmonicOn.sup`: the maximum of two subharmonic functions is subharmonic.
 * `TauCeti.ESubharmonicOn.union_of_isOpen_of_disjoint`: subharmonicity on two disjoint open sets
   gives subharmonicity on their union.
 * `TauCeti.SubharmonicOn.eSubharmonicOn`: a continuous subharmonic function is subharmonic in this
@@ -97,11 +98,20 @@ constant.
 * `TauCeti.le_erealIntegral_toSphere_of_forall_harmonicOnNhd`: a lower bound for the values at the
   centre of the harmonic majorants of `u` on a sphere, times the surface measure of the unit sphere,
   bounds the integral of `u` over that sphere.
+* `TauCeti.mul_le_erealIntegral_toSphere_of_forall_le_of_harmonicOnNhd`: an upper semicontinuous
+  function, never `⊤` on a sphere, that lies at the centre below every harmonic function dominating
+  it on the sphere satisfies the sub-mean-value inequality on that sphere.
 * `UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere`: the
   sub-mean-value inequality on the spheres of arbitrarily small radius about each interior point
   suffices for subharmonicity, and
   `TauCeti.eSubharmonicOn_iff_frequently_mul_le_erealIntegral_toSphere` characterizes
   subharmonicity on open sets this way.
+* `UpperSemicontinuousOn.eSubharmonicOn_of_frequently_forall_le` and
+  `TauCeti.subharmonicOn_of_frequently_forall_le`: a function lying below its harmonic majorants on
+  arbitrarily small spheres about each interior point is subharmonic, for upper semicontinuous
+  functions with values in `[-∞, ∞)` and for continuous real-valued functions on open sets.
+* `TauCeti.subharmonicOn_of_forall_le`: a continuous function on an open set that lies below its
+  harmonic majorants on every sphere whose closed ball lies in the set is subharmonic.
 * `TauCeti.ESubharmonicOn.mul_le_erealIntegral_ball`: the sub-mean-value inequality on every ball
   whose closure lies in `U`, for the extended-real integral over the ball.
 * `TauCeti.ESubharmonicOn.tendsto_erealIntegral_toSphere`: the integrals of `u` over the spheres
@@ -177,6 +187,19 @@ theorem eSubharmonicOn_const {c : EReal} (hc : c ≠ ⊤) : ESubharmonicOn (fun 
 /-- The constant `⊥` is subharmonic. -/
 theorem eSubharmonicOn_bot : ESubharmonicOn (fun _ : E ↦ (⊥ : EReal)) U :=
   eSubharmonicOn_const bot_ne_top
+
+/-- The pointwise maximum of two subharmonic functions is subharmonic. -/
+theorem ESubharmonicOn.sup {v : E → EReal} (hu : ESubharmonicOn u U) (hv : ESubharmonicOn v U) :
+    ESubharmonicOn (u ⊔ v) U := by
+  refine ⟨hu.upperSemicontinuousOn.sup hv.upperSemicontinuousOn, fun x hx ↦
+    (sup_lt_iff.2 ⟨(hu.ne_top x hx).lt_top, (hv.ne_top x hx).lt_top⟩).ne, fun x r hr hxr ↦ ?_⟩
+  rcases le_total (u x) (v x) with h | h
+  · rw [Pi.sup_apply, sup_eq_right.2 h]
+    exact (hv.mul_le_erealIntegral_toSphere x r hr hxr).trans
+      (erealIntegral_mono fun _ ↦ le_sup_right)
+  · rw [Pi.sup_apply, sup_eq_left.2 h]
+    exact (hu.mul_le_erealIntegral_toSphere x r hr hxr).trans
+      (erealIntegral_mono fun _ ↦ le_sup_left)
 
 /-- A function subharmonic on each of two disjoint open sets is subharmonic on their union: a
 closed ball in the union is connected, so it lies in one of the two sets. -/
@@ -443,6 +466,20 @@ theorem le_erealIntegral_toSphere_of_forall_harmonicOnNhd {x : E} {r : ℝ} (hr 
   · rw [← smul_eq_mul, ← hh.integral_toSphere_eq_of_continuousOn hhc hr]
     simp_rw [hhθ]
 
+/-- **The sub-mean-value inequality on a sphere from harmonic majorants.** Let `u : E → EReal` be
+upper semicontinuous on `sphere x r`, `0 < r`, and never `⊤` there. If `u x ≤ h x` for every
+function `h` harmonic on `ball x r` and continuous on `closedBall x r` that dominates `u` on the
+sphere, then `u` satisfies the sub-mean-value inequality on the sphere of radius `r` about `x`. -/
+theorem mul_le_erealIntegral_toSphere_of_forall_le_of_harmonicOnNhd {x : E} {r : ℝ} (hr : 0 < r)
+    (hu : UpperSemicontinuousOn u (sphere x r)) (htop : ∀ y ∈ sphere x r, u y ≠ ⊤)
+    (hcomp : ∀ h : E → ℝ, HarmonicOnNhd h (ball x r) → ContinuousOn h (closedBall x r) →
+      (∀ y ∈ sphere x r, u y ≤ h y) → u x ≤ h x) :
+    ((volume : Measure E).toSphere.real univ : EReal) * u x ≤
+      erealIntegral (volume : Measure E).toSphere fun θ ↦ u (x + r • (θ : E)) :=
+  le_erealIntegral_toSphere_of_forall_harmonicOnNhd hr hu htop fun h hh hhc hle ↦ by
+    rw [EReal.coe_mul]
+    exact mul_le_mul_of_nonneg_left (hcomp h hh hhc hle) (EReal.coe_nonneg.2 measureReal_nonneg)
+
 /-- **The local criterion for subharmonicity on spheres.** An upper semicontinuous function
 `u : E → EReal`, never `⊤` on `U`, that satisfies at every interior point `x` of `U` the
 sub-mean-value inequality on the spheres about `x` of arbitrarily small radius, is subharmonic on
@@ -480,6 +517,55 @@ theorem eSubharmonicOn_iff_frequently_mul_le_erealIntegral_toSphere (hU : IsOpen
       (hu.eventually_mul_le_erealIntegral_toSphere (hU.mem_nhds hx)).frequently⟩,
     fun ⟨hu, htop, hmean⟩ ↦ hu.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere htop
       fun x hx ↦ hmean x (interior_subset hx)⟩
+
+/-- **Subharmonicity from the comparison principle on small balls.** An upper semicontinuous
+function `u : E → EReal`, never `⊤` on `U`, that at every interior point `x` of `U` and for
+arbitrarily small `r > 0` lies at `x` below every function harmonic on `ball x r`, continuous on
+`closedBall x r` and dominating it on `sphere x r`, is subharmonic on `U`. This is the converse of
+`TauCeti.ESubharmonicOn.le_of_le_sphere`. -/
+theorem _root_.UpperSemicontinuousOn.eSubharmonicOn_of_frequently_forall_le
+    (hu : UpperSemicontinuousOn u U) (htop : ∀ x ∈ U, u x ≠ ⊤)
+    (h : ∀ x ∈ interior U, ∃ᶠ r in 𝓝[>] (0 : ℝ), ∀ k : E → ℝ, HarmonicOnNhd k (ball x r) →
+      ContinuousOn k (closedBall x r) → (∀ y ∈ sphere x r, u y ≤ k y) → u x ≤ k x) :
+    ESubharmonicOn u U := by
+  refine hu.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere htop fun x hx ↦ ?_
+  obtain ⟨ε, hε, hεU⟩ := nhds_basis_closedBall.mem_iff.1 (mem_interior_iff_mem_nhds.1 hx)
+  refine ((h x hx).and_eventually (Ioo_mem_nhdsGT hε)).mono fun r ⟨hr, hrε⟩ ↦ ?_
+  have hsU : sphere x r ⊆ U :=
+    sphere_subset_closedBall.trans ((closedBall_subset_closedBall hrε.2.le).trans hεU)
+  exact mul_le_erealIntegral_toSphere_of_forall_le_of_harmonicOnNhd hrε.1 (hu.mono hsU)
+    (fun y hy ↦ htop y (hsU hy)) hr
+
+/-- **Subharmonicity from the comparison principle on small balls**, for continuous real-valued
+functions. A function continuous on an open set `U` that, at every `x ∈ U` and for arbitrarily small
+`r > 0`, lies at `x` below every function harmonic on `ball x r`, continuous on `closedBall x r` and
+dominating it on `sphere x r`, is subharmonic on `U`. This is the converse of
+`TauCeti.SubharmonicOn.le_of_le_sphere`. Unlike the sub-mean-value inequality, the hypothesis
+involves no averages, only comparison with harmonic functions. -/
+theorem subharmonicOn_of_frequently_forall_le {u : E → ℝ} (hc : ContinuousOn u U) (hU : IsOpen U)
+    (h : ∀ x ∈ U, ∃ᶠ r in 𝓝[>] (0 : ℝ), ∀ k : E → ℝ, HarmonicOnNhd k (ball x r) →
+      ContinuousOn k (closedBall x r) → (∀ y ∈ sphere x r, u y ≤ k y) → u x ≤ k x) :
+    SubharmonicOn u U := by
+  have husc : UpperSemicontinuousOn (fun x ↦ (u x : EReal)) U :=
+    (continuous_coe_real_ereal.comp_continuousOn hc).upperSemicontinuousOn
+  refine (husc.eSubharmonicOn_of_frequently_forall_le (fun _ _ ↦ EReal.coe_ne_top _)
+    fun x hx ↦ (h x (interior_subset hx)).mono fun r hr k hk hkc hle ↦ ?_).subharmonicOn hc hU
+  exact EReal.coe_le_coe_iff.2 (hr k hk hkc fun y hy ↦ EReal.coe_le_coe_iff.1 (hle y hy))
+
+/-- **Subharmonicity from the comparison principle on closed balls.** A function continuous on an
+open set `U` that, for every closed ball `closedBall x r ⊆ U` with `0 < r`, lies at `x` below every
+function harmonic on `ball x r`, continuous on `closedBall x r` and dominating it on `sphere x r`,
+is subharmonic on `U`. This is the form of the definition of subharmonic functions by the
+comparison principle, and the converse of `TauCeti.SubharmonicOn.le_of_le_sphere`. -/
+theorem subharmonicOn_of_forall_le {u : E → ℝ} (hc : ContinuousOn u U) (hU : IsOpen U)
+    (h : ∀ x r, 0 < r → closedBall x r ⊆ U → ∀ k : E → ℝ, HarmonicOnNhd k (ball x r) →
+      ContinuousOn k (closedBall x r) → (∀ y ∈ sphere x r, u y ≤ k y) → u x ≤ k x) :
+    SubharmonicOn u U := by
+  refine subharmonicOn_of_frequently_forall_le hc hU fun x hx ↦ ?_
+  obtain ⟨ε, hε, hεU⟩ := nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds hx)
+  refine Eventually.frequently ?_
+  filter_upwards [Ioo_mem_nhdsGT hε] with r hr
+  exact h x r hr.1 ((closedBall_subset_closedBall hr.2.le).trans hεU)
 
 section MeanValue
 

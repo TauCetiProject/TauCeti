@@ -21,6 +21,8 @@ automorphisms of root pairings.
 
 * `RootPairing.Base.supportPerm` is the permutation of `b.support` induced by an automorphism
   stabilizing `b.support`.
+* `RootPairing.Hom.supportEquiv` is the bijection of simple roots induced by a homomorphism of root
+  pairings which maps the simple roots of one base to simple roots of another.
 
 ## Main results
 
@@ -34,10 +36,16 @@ automorphisms of root pairings.
   by its values on the simple roots.
 * `RootPairing.Base.map_id` and `RootPairing.Base.map_comp`: transport of bases along equivalences
   is functorial.
+* `RootPairing.Base.map_symm_map` and `RootPairing.Base.map_map_symm`: transport along an
+  equivalence and transport along its inverse undo each other.
 * `RootPairing.Base.map_one` and `RootPairing.Base.map_mul`: transporting bases is an action of the
   automorphism group. `RootPairing.Base.map_eq_of_forall_mem_support` says an automorphism
   permuting the simple roots fixes the base, and `RootPairing.Base.mem_support_indexEquiv_iff` says
   it preserves simple-root membership in both directions.
+* `RootPairing.Base.map_eq_of_indexEquiv_apply`: an equivalence of root pairings that matches the
+  simple roots of two bases carries one base to the other.
+* `RootPairing.Hom.mem_support_indexEquiv_iff`: a homomorphism of root pairings that maps simple
+  roots to simple roots maps no other root to a simple root.
 -/
 
 public section
@@ -97,6 +105,21 @@ protected theorem map_id (b : P.Base) : b.map (RootPairing.Equiv.id P) = b := by
   ext i
   simp
 
+/-- Transporting a base along an equivalence and then along its inverse returns the base. -/
+@[simp]
+theorem map_symm_map {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂]
+    [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} (b : P.Base) (e : P.Equiv Q) :
+    (b.map e).map (RootPairing.Equiv.symm P Q e) = b := by
+  rw [← Base.map_comp, Equiv.symm_comp_self, Base.map_id]
+
+/-- Transporting a base along the inverse of an equivalence and then along the equivalence returns
+the base. -/
+@[simp]
+theorem map_map_symm {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂]
+    [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} (c : Q.Base) (e : P.Equiv Q) :
+    (c.map (RootPairing.Equiv.symm P Q e)).map e = c := by
+  rw [← Base.map_comp, Equiv.self_comp_symm, Base.map_id]
+
 /-- Transporting a base along the identity automorphism does nothing. -/
 @[simp]
 protected theorem map_one (b : P.Base) : b.map (1 : P.Aut) = b := by
@@ -117,6 +140,22 @@ theorem indexEquiv_mem_support_of_apply_eq {b : P.Base} {σ : P.Aut}
   have hij : (d i : ι) = j := congrArg Subtype.val hi
   rw [← hij, hπ]
   exact (d (π i)).property
+
+/-- An equivalence of root pairings that restricts to a bijection from the simple roots of `b` to
+those of `c` carries `b` to `c`. -/
+theorem map_eq_of_indexEquiv_apply {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} {b : P.Base} {c : Q.Base}
+    {e : P.Equiv Q} (σ : b.support ≃ c.support) (h : ∀ i : b.support, e.indexEquiv i = σ i) :
+    b.map e = c := by
+  classical
+  refine ext ?_
+  rw [support_map_eq]
+  ext j
+  rw [Finset.mem_image]
+  refine ⟨?_, fun hj ↦ ⟨σ.symm ⟨j, hj⟩, (σ.symm ⟨j, hj⟩).property, by simp [h]⟩⟩
+  rintro ⟨i, hi, rfl⟩
+  rw [h ⟨i, hi⟩]
+  exact (σ ⟨i, hi⟩).property
 
 /-- An automorphism carrying every simple root of `b` to a simple root fixes `b`. -/
 theorem map_eq_of_forall_mem_support {b : P.Base} {u : P.Aut}
@@ -160,6 +199,47 @@ the same cycle of `σ`. -/
     rw [← Subtype.coe_inj, supportPerm, Equiv.Perm.subtypePerm_zpow, Equiv.Perm.subtypePerm_apply]
 
 end Base
+
+namespace Hom
+
+variable [Nontrivial R] {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂]
+  [Module R N₂] {P : RootPairing ι R M N} {P₂ : RootPairing ι₂ R M₂ N₂} (f : P.Hom P₂) {b : P.Base}
+  {b₂ : P₂.Base} (hf : ∀ i ∈ b.support, f.indexEquiv i ∈ b₂.support)
+
+include hf in
+/-- A homomorphism of root pairings that maps the simple roots of `b` to simple roots of `b₂` maps a
+root to a simple root only if the root is simple: the image of every root is a combination of the
+images of the simple roots, and the simple roots of `b₂` are linearly independent. -/
+theorem mem_support_indexEquiv_iff (i : ι) : f.indexEquiv i ∈ b₂.support ↔ i ∈ b.support := by
+  refine ⟨fun hi ↦ by_contra fun hi' ↦ ?_, hf i⟩
+  have hspan : P.root i ∈ Submodule.span R (P.root '' b.support) := by
+    rw [b.span_root_support]
+    exact Submodule.subset_span (Set.mem_range_self i)
+  refine (b₂.linearIndepOn_root.mono (t := insert (f.indexEquiv i) (f.indexEquiv '' b.support))
+    ?_).notMem_span_of_insert (by simpa using hi') ?_
+  · exact Set.insert_subset hi (Set.image_subset_iff.mpr hf)
+  · have h := Submodule.mem_map_of_mem (f := f.weightMap) hspan
+    rw [Submodule.map_span, ← Set.image_comp, f.root_weightMap, Set.image_comp] at h
+    rwa [← f.root_weightMap_apply]
+
+/-- The bijection of simple roots given by a homomorphism of root pairings which maps the simple
+roots of one base to simple roots of another. -/
+def supportEquiv : b.support ≃ b₂.support :=
+  f.indexEquiv.subtypeEquiv fun i ↦ (f.mem_support_indexEquiv_iff hf i).symm
+
+/-- The bijection of simple roots acts on indices as the index bijection. -/
+@[simp]
+theorem coe_supportEquiv_apply (i : b.support) : (f.supportEquiv hf i : ι₂) = f.indexEquiv i := by
+  simp [supportEquiv]
+
+/-- The inverse of the bijection of simple roots acts on indices as the inverse of the index
+bijection. -/
+@[simp]
+theorem coe_supportEquiv_symm_apply (j : b₂.support) :
+    ((f.supportEquiv hf).symm j : ι) = f.indexEquiv.symm j := by
+  simp [supportEquiv]
+
+end Hom
 
 /-- **Characters of the root lattice are prescribed freely on the simple roots.** Let `P` be a
 root pairing with a base over a ring of characteristic zero. If the roots span the lattice `M` over

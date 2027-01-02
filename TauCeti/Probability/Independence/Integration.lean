@@ -48,6 +48,9 @@ integrable then so is `exp (c Y²)` for every `c < b`
 (`ProbabilityTheory.IndepFun.integrable_exp_mul_sq_left_of_add`).
 A variable of mean zero is uncorrelated with every function of an independent variable
 (`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`).
+For a measurable function that sends addition to multiplication, its expectation at `U`
+factors when `U - V` and `V` are independent and its value at `V` is a.e. strongly measurable
+(`ProbabilityTheory.IndepFun.integral_comp_eq_integral_comp_sub_mul`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
 and integrable, vanishing mixed second moments
 (or pairwise independent mean-zero square-integrable coordinates), and `A : Matrix ι ι 𝕜`,
@@ -70,6 +73,9 @@ The probability of an event of two independent variables is the mean, over the f
 the probability of its section (`ProbabilityTheory.IndepFun.measureReal_preimage_eq_integral`).
 Independent sections also transfer probability bounds to an independent random parameter
 (`ProbabilityTheory.IndepFun.measureReal_preimage_le`).
+If a parameter has two values and is independent of `Y`, the expectation of a function of the
+parameter and of `Y` is the mixture of the expectations at the two values
+(`ProbabilityTheory.IndepFun.integral_comp_eq_add_of_ae_eq_or_eq`).
 
 For an independent family `Y`, the expectation of a finite product of functions of members of
 `Y`, several factors possibly reading the same member, is the product over the members of the
@@ -362,6 +368,30 @@ theorem integral_mul_comp_eq_zero {Ω β 𝕜 : Type*} [MeasurableSpace Ω] [Mea
   refine (h.integral_fun_comp_mul_comp (f := id) hX hY aestronglyMeasurable_id hg).trans ?_
   simp only [id, h0, zero_mul]
 
+/-- If `U - V` is independent of `V`, `f` is measurable and sends addition to multiplication,
+and `f ∘ V` is a.e. strongly measurable, then `E[f U] = E[f (U - V)] E[f V]`.
+This includes `f = 0` and uses the Bochner integral convention for nonintegrable functions.
+Subtraction on `E` may be nonmeasurable. -/
+theorem integral_comp_eq_integral_comp_sub_mul {Ω E 𝕜 : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [RCLike 𝕜] [AddGroup E] [MeasurableSpace E] {U V : Ω → E}
+    (hUV : IndepFun (U - V) V μ) {f : E → 𝕜} (hf : Measurable f)
+    (hadd : ∀ x y, f (x + y) = f x * f y)
+    (hV : AEStronglyMeasurable (fun ω ↦ f (V ω)) μ) :
+    ∫ ω, f (U ω) ∂μ = (∫ ω, f (U ω - V ω) ∂μ) * ∫ ω, f (V ω) ∂μ := by
+  have hmul (ω : Ω) : f (U ω) = f (U ω - V ω) * f (V ω) := by rw [← hadd, sub_add_cancel]
+  by_cases h0 : ∃ y, f y = 0
+  · obtain ⟨y, hy⟩ := h0
+    have hz (x : E) : f x = 0 := by rw [← sub_add_cancel x y, hadd, hy, mul_zero]
+    simp [hz]
+  by_cases hinc : AEStronglyMeasurable (fun ω ↦ f (U ω - V ω)) μ
+  · exact (integral_congr_ae (.of_forall hmul)).trans <|
+      (hUV.comp hf hf).integral_fun_mul_eq_mul_integral hinc hV
+  have hdiv : (fun ω ↦ f (U ω) / f (V ω)) = fun ω ↦ f (U ω - V ω) :=
+    funext fun ω ↦ (div_eq_iff fun h ↦ h0 ⟨_, h⟩).2 (hmul ω)
+  have hU : ¬Integrable (fun ω ↦ f (U ω)) μ :=
+    fun h ↦ hinc (hdiv ▸ (h.aemeasurable.div hV.aemeasurable).aestronglyMeasurable)
+  rw [integral_undef hU, integral_undef (fun h ↦ hinc h.aestronglyMeasurable), zero_mul]
+
 /-- Suppose the sections are integrable for almost every first coordinate under its law.
 An integrable bound on their mean norms then bounds the mean norm of the integrable joint
 evaluation at the two independent variables. -/
@@ -556,6 +586,43 @@ theorem measure_preimage_prodMk_le_of_forall
     exact h a
   exact (lintegral_mono hsection).trans_eq (by
     simp [Measure.map_apply_of_aemeasurable hX MeasurableSet.univ])
+
+/-- **Expectation over an independent parameter with two values.** Let the random parameter `X` be
+almost surely `x` or `y`, two different points, and let it be independent of `Y`. If `H x (Y ω)`
+and `H y (Y ω)` are integrable, the expectation of `H (X ω) (Y ω)` is the mixture of their
+expectations with the weights `P(X = x)` and `P(X = y)`. -/
+theorem integral_comp_eq_add_of_ae_eq_or_eq {Ω α β E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSpace β] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] {P : Measure Ω} {X : Ω → α} {Y : Ω → β}
+    {x y : α} (hXY : X ⟂ᵢ[P] Y) (hX : AEMeasurable X P) (hxy : x ≠ y)
+    (hX' : ∀ᵐ ω ∂P, X ω = x ∨ X ω = y) {H : α → β → E} (hHx : Measurable (H x))
+    (hHy : Measurable (H y)) (hx : Integrable (fun ω ↦ H x (Y ω)) P)
+    (hy : Integrable (fun ω ↦ H y (Y ω)) P) :
+    ∫ ω, H (X ω) (Y ω) ∂P = P.real {ω | X ω = x} • ∫ ω, H x (Y ω) ∂P +
+      P.real {ω | X ω = y} • ∫ ω, H y (Y ω) ∂P := by
+  have hind (z : α) : Measurable (Set.indicator {z} (1 : α → ℝ)) :=
+    measurable_one.indicator (measurableSet_singleton z)
+  have hint (z : α) (hz : Integrable (fun ω ↦ H z (Y ω)) P) :
+      Integrable (fun ω ↦ Set.indicator {z} (1 : α → ℝ) (X ω) • H z (Y ω)) P :=
+    hz.bdd_smul 1 ((hind z).comp_aemeasurable hX).aestronglyMeasurable
+      (.of_forall fun ω ↦ by by_cases h : X ω = z <;> simp [h])
+  have hterm (z : α) (hHz : Measurable (H z)) (hz : Integrable (fun ω ↦ H z (Y ω)) P) :
+      ∫ ω, Set.indicator {z} (1 : α → ℝ) (X ω) • H z (Y ω) ∂P =
+        P.real {ω | X ω = z} • ∫ ω, H z (Y ω) ∂P := by
+    refine ((hXY.comp (hind z) hHz).integral_fun_smul_eq_smul_integral
+      ((hind z).comp_aemeasurable hX).aestronglyMeasurable hz.aestronglyMeasurable).trans ?_
+    congr 1
+    simp only [Function.comp_apply]
+    rw [← integral_map (f := Set.indicator {z} (1 : α → ℝ)) hX (hind z).aestronglyMeasurable,
+      integral_indicator_one (measurableSet_singleton z),
+      map_measureReal_apply_of_aemeasurable hX (measurableSet_singleton z)]
+    simp only [Set.preimage, Set.mem_singleton_iff]
+  rw [← hterm x hHx hx, ← hterm y hHy hy, ← integral_add (hint x hx) (hint y hy)]
+  refine integral_congr_ae ?_
+  filter_upwards [hX'] with ω hω
+  rcases hω with h | h
+  · simp [h, hxy]
+  · simp [h, hxy.symm]
 
 end ProbabilityTheory.IndepFun
 

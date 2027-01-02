@@ -18,7 +18,7 @@ import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
 import Mathlib.Algebra.GroupWithZero.Action.Regular
-import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.CohomFp
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Character
 
 /-!
 # The torsion subgroup of a topologically finitely generated abelian pro-`p` group

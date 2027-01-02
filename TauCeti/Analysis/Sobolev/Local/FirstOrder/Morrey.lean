@@ -78,9 +78,9 @@ of constant maps to `ℓ²`, bounded in `W^{1,p}` of every ball, with no converg
   inequality for smooth functions, extended by smooth approximation. The proofs here follow this
   route.
 * W. Arendt, M. Kreuter, [*Mapping theorems for Sobolev-spaces of vector-valued
-  functions*](https://arxiv.org/abs/1611.06161), Studia Math. 240 (2018), 275–299, Theorem 6.2:
-  Hölder estimates for vector-valued functions, by a different route (transferring the scalar
-  estimates by functionals) that this file does not follow.
+  functions*](https://arxiv.org/abs/1611.06161), Studia Math. 240 (2018), 275–299, Theorem 5.2
+  (Theorem 6.2 in the arXiv version): Hölder estimates for vector-valued functions, by a different
+  route (transferring the scalar estimates by functionals) that this file does not follow.
 -/
 
 public section
@@ -99,17 +99,6 @@ section Mollification
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {u : E → F} {Du : E → E →L[ℝ] F}
 
-/-- Two points of `B(z, r)` lie in `B(z, r - 2 / (k + 1))` for some `k`. -/
-private theorem exists_mem_ball_sub_two_mul_one_div {X : Type*} [PseudoMetricSpace X] {z x y : X}
-    {r : ℝ} (hx : x ∈ ball z r) (hy : y ∈ ball z r) :
-    ∃ k : ℕ, x ∈ ball z (r - 2 * (1 / ((k : ℝ) + 1))) ∧
-      y ∈ ball z (r - 2 * (1 / ((k : ℝ) + 1))) := by
-  have hlim : Tendsto (fun k : ℕ => r - 2 * (1 / ((k : ℝ) + 1))) atTop (𝓝 (r - 2 * 0)) :=
-    (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul 2).const_sub r
-  rw [mul_zero, sub_zero] at hlim
-  obtain ⟨k, hk⟩ := (hlim.eventually (lt_mem_nhds (max_lt hx hy))).exists
-  exact ⟨k, (le_max_left _ _).trans_lt hk, (le_max_right _ _).trans_lt hk⟩
-
 /-- Morrey's inequality on a ball at a finite exponent, for almost all pairs of points. -/
 private theorem ae_ae_enorm_sub_le (h : HasWeakFDerivOn μ Ω u Du) {z : E} {r : ℝ}
     (hz : ball z r ⊆ Ω) {q : ℝ≥0} (hq1 : 1 ≤ q) (hq : (finrank ℝ E : ℝ≥0) < q) :
@@ -121,53 +110,28 @@ private theorem ae_ae_enorm_sub_le (h : HasWeakFDerivOn μ Ω u Du) {z : E} {r :
   rcases le_or_gt r 0 with hr | _
   · simp [ball_eq_empty.2 hr]
   have := h.completeSpace
-  let ρ : ℕ → ContDiffBump (0 : E) := ContDiffBump.shrinking one_pos
-  have hρ : Tendsto (fun i => (ρ i).rOut) atTop (𝓝 0) := ContDiffBump.tendsto_rOut_shrinking one_pos
-  let δ : ℕ → ℝ := fun k => 1 / ((k : ℝ) + 1)
-  have hδ : ∀ k, 0 < δ k := fun k => Nat.one_div_pos_of_nat
-  have hclosed : ∀ k, closedBall z (r - 2 * δ k + δ k) ⊆ (Ω : Set E) := fun k =>
-    (closedBall_subset_ball (by linarith [hδ k])).trans hz
-  have hloc : ∀ k, LocallyIntegrable ((ball z (r - 2 * δ k + δ k)).indicator u) μ := fun k =>
-    ((integrable_indicator_iff measurableSet_ball).2
-      ((h.locallyIntegrableOn.integrableOn_compact_subset (hclosed k)
-        (isCompact_closedBall _ _)).mono_set ball_subset_closedBall)).locallyIntegrable
-  -- Almost everywhere, the mollifications of all the truncations of `u` converge.
-  have hconv : ∀ᵐ x ∂μ, ∀ k : ℕ, Tendsto (fun i => ((ρ i).normed μ
-      ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] (ball z (r - 2 * δ k + δ k)).indicator u) x) atTop
-        (𝓝 ((ball z (r - 2 * δ k + δ k)).indicator u x)) :=
-    ae_all_iff.2 fun k => ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable hρ
-      (.of_forall fun i => (ContDiffBump.rOut_shrinking_eq_two_mul_rIn one_pos i).le) (hloc k)
-  have hgood := (ae_restrict_of_ae hconv).and (ae_restrict_mem (μ := μ) (s := ball z r)
-    measurableSet_ball)
-  filter_upwards [hgood] with x ⟨hx, hxr⟩
-  filter_upwards [hgood] with y ⟨hy, hyr⟩
-  obtain ⟨k, hxk, hyk⟩ := exists_mem_ball_sub_two_mul_one_div hxr hyr
-  have hsub : ball z (r - 2 * δ k) ⊆ ball z (r - 2 * δ k + δ k) :=
-    ball_subset_ball (by linarith [hδ k])
-  have hxy := ((hx k).sub (hy k)).eNorm
-  rw [indicator_of_mem (hsub hxk), indicator_of_mem (hsub hyk)] at hxy
-  refine le_of_tendsto hxy ?_
-  filter_upwards [hρ.eventually (ge_mem_nhds (hδ k))] with i hi
-  have hsmooth : ContDiff ℝ 1 ((ρ i).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
-      (ball z (r - 2 * δ k + δ k)).indicator u) :=
-    (ρ i).contDiff_normed_convolution (n := 1) (hloc k)
-  refine (enorm_sub_le_of_mem_ball_of_finrank_lt (μ := μ) hsmooth.contDiffOn hxk hyk hq).trans ?_
+  refine h.locallyIntegrableOn.ae_ae_eNorm_sub_le_of_forall_normed_convolution hz
+    fun ψ t hψ hloc x hxt y hyt => ?_
+  have hψ0 := ψ.rOut_pos
+  have hsmooth : ContDiff ℝ 1 (ψ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
+      (ball z ((r + t) / 2)).indicator u) :=
+    ψ.contDiff_normed_convolution (n := 1) hloc
+  refine (enorm_sub_le_of_mem_ball_of_finrank_lt (μ := μ) hsmooth.contDiffOn hxt hyt hq).trans ?_
   have hq1' : (0 : ℝ) ≤ q - 1 := sub_nonneg.2 (mod_cast hq1)
   have hq' : (0 : ℝ) < q - finrank ℝ E := sub_pos.2 (mod_cast hq)
   have hexp : 0 ≤ 1 - finrank ℝ E / (q : ℝ) :=
     sub_nonneg.2 (div_le_one_of_le₀ (by linarith) q.coe_nonneg)
-  have hD : eLpNorm (fderiv ℝ ((ρ i).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
-      (ball z (r - 2 * δ k + δ k)).indicator u)) q (μ.restrict (ball z (r - 2 * δ k))) ≤
+  have hD : eLpNorm (fderiv ℝ (ψ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
+      (ball z ((r + t) / 2)).indicator u)) q (μ.restrict (ball z t)) ≤
         eLpNorm Du q (μ.restrict (ball z r)) :=
-    (((h.mono (Ω' := ⟨_, isOpen_ball⟩) (ball_subset_closedBall.trans (hclosed k))).congr_ae
-      (ae_restrict_of_forall_mem measurableSet_ball fun w hw =>
-        (indicator_of_mem hw u).symm)).eLpNorm_fderiv_normed_convolution_ball_le (ρ i) subset_rfl
-          (mod_cast hq1) (by linarith)).trans
+    ((h.indicator_of_le (Ω' := ⟨_, isOpen_ball⟩)
+      ((ball_subset_ball (by linarith)).trans hz)).eLpNorm_fderiv_normed_convolution_ball_le ψ
+        subset_rfl (mod_cast hq1) (by linarith)).trans
       (eLpNorm_mono_measure _ (Measure.restrict_mono
-        (ball_subset_ball (by linarith [hδ k])) le_rfl))
-  have hpos : 0 ≤ r - 2 * δ k := dist_nonneg.trans hxk.le
+        (ball_subset_ball (by linarith)) le_rfl))
+  have hpos : 0 ≤ t := dist_nonneg.trans hxt.le
   gcongr
-  linarith [hδ k]
+  linarith
 
 /-- The powers of the radius `r` in Morrey's inequality at a finite exponent, with
 `e = 1 - n / q`, and in Hölder's inequality on a ball, where they are `r ^ c` times a constant `ω`,
@@ -496,8 +460,9 @@ theorem MemW1pLoc.exists_lipschitzOnWith_preciseRepresentative_of_isCompact
   simp only [ENNReal.div_top, tsub_zero, ENNReal.toNNReal_one] at hC
   exact ⟨C, holderOnWith_one.1 hC⟩
 
-/-- **Continuity of maps in `W^{1,p}_loc` for `p` above the dimension.** The precise representative
-of a map in `W^{1,p}_loc(Ω; F)`, which agrees with the map almost everywhere on `Ω`
+/-- **Continuity of maps in `W^{1,p}_loc` for `p` above the dimension.** If `p` exceeds the
+dimension of `E`, the precise representative of a map in `W^{1,p}_loc(Ω; F)`, for a real Banach
+space `F`, which agrees with the map almost everywhere on `Ω`
 (`TauCeti.MeasureTheory.ae_eq_restrict_preciseRepresentative`), is continuous on `Ω`. -/
 theorem MemW1pLoc.continuousOn_preciseRepresentative
     (hp : (finrank ℝ E : ℝ≥0∞) < p) (hu : MemW1pLoc p Ω u μ) :

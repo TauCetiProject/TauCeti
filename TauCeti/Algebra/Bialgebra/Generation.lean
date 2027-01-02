@@ -106,11 +106,12 @@ theorem Submonoid.exists_isLeast_isPrime_containsBasicOpenPoints
       J ≤ RingHom.ker (Bialgebra.counitAlgHom k H : H →+* k) ∧
         (S : Set (WithConv (H →ₐ[k] k))).ContainsBasicOpenPoints J} P := by
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
+  have hε := RingHom.ker_isPrime (Bialgebra.counitAlgHom k H : H →+* k)
   -- The augmentation ideal itself is such an ideal; choose one of least height.
   obtain ⟨P, ⟨hPp, hPε, hPS⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
     (fun J : Ideal H ↦ J.IsPrime ∧ J ≤ RingHom.ker (Bialgebra.counitAlgHom k H : H →+* k) ∧
       (S : Set (WithConv (H →ₐ[k] k))).ContainsBasicOpenPoints J) Ideal.height
-    ⟨_, RingHom.ker_isPrime _, le_rfl, (Bialgebra.counitAlgHom k H).containsBasicOpenPoints_ker
+    ⟨_, hε, le_rfl, (Bialgebra.counitAlgHom k H).containsBasicOpenPoints_ker
       (Bialgebra.counitAlgHom k H).finitePresentation_of_isNoetherianRing fun b ↦ by
         rw [Subsingleton.elim b (Algebra.ofId k k), ← AlgHom.convOne_def]
         exact S.one_mem⟩

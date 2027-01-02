@@ -104,10 +104,8 @@ theorem _root_.ModuleCat.hasProjectiveDimensionLT_of_subsingleton_ext_finite
       apply ih S.X₁
       intro L hL
       have : Subsingleton (Abelian.Ext M L (n + 2)) := h L hL
-      refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-      obtain ⟨y, hy⟩ := Abelian.Ext.contravariant_sequence_exact₁ hS L x
-        (n₁ := n + 2) (by omega) (Subsingleton.eq_zero _)
-      simpa [y.eq_zero_of_projective] using hy.symm
+      exact subsingleton_of_forall_eq 0
+        (hS.ext_X₁_eq_zero Abelian.Ext.eq_zero_of_projective Subsingleton.eq_zero)
 
 /-- The standard free presentation of a module of projective dimension at most one
 has projective kernel, so it is a projective resolution of length one. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.NewtonDecrement
+public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Newton.Decrement
 import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
