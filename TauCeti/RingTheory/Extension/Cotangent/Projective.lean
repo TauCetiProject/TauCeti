@@ -11,8 +11,8 @@ public import TauCeti.RingTheory.Syntomic.Basic
 import Mathlib.RingTheory.Extension.ExtendScalars
 import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
 import TauCeti.RingTheory.Extension.Cotangent.Basic
-import TauCeti.RingTheory.Extension.Cotangent.Coefficients
 import TauCeti.RingTheory.Extension.Cotangent.FlatLift
+import TauCeti.RingTheory.Extension.Cotangent.Rank
 import TauCeti.RingTheory.Extension.Cotangent.Smooth
 import TauCeti.RingTheory.Extension.Smooth
 import TauCeti.RingTheory.Finiteness.Projective

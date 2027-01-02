@@ -65,9 +65,8 @@ The coefficients `N` are a module over an `S`-algebra `T`, and the homology is a
 * `Algebra.Extension.coeffH1Cotangent.map_eq`: the map induced by a homomorphism of presentations
   does not depend on the homomorphism.
 * `Algebra.Extension.coeffH1Cotangent.map_bijective_of_smooth`: invariance under smooth maps.
-* `Algebra.Extension.finrank_tensor_cotangent_add_finrank_tensor_cotangentSpace`: at a field-valued
-  point, the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` have the same difference of dimensions for
-  formally smooth presentations of `S` and of an étale `S`-algebra.
+* `Algebra.Extension.finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace`: at a field-valued
+  point, the Euler characteristic of the naive cotangent complex.
 
 ## References
 
@@ -608,49 +607,6 @@ theorem finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace (P : Extensio
   rw [LinearMap.range_eq_top.mpr hp, finrank_top, hdp] at h₂
   have h₃ : P.coeffH1Cotangent F F = LinearMap.ker d := P.coeffH1Cotangent_eq_ker
   rw [h₃]
-  lia
-
-/-- **Fibres of conormal modules of two presentations.** Let `S'` be étale over `S`, for
-instance `S` itself or a localization `S[1/g]`. At a field-valued point of `S'`, the difference of
-the dimensions of the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` is the same for a formally smooth
-presentation `P₁` of `S` and a formally smooth presentation `P₂` of `S'`. It is sufficient that the
-fibre of the differentials for `P₁` and that of the conormal module for `P₂` are finite-dimensional:
-then all four fibres are. -/
-theorem finrank_tensor_cotangent_add_finrank_tensor_cotangentSpace {S' : Type*} [CommRing S']
-    [Algebra R S'] [Algebra S S'] [IsScalarTower R S S'] [Etale S S'] [Algebra S' F]
-    [IsScalarTower S S' F] (P₁ : Extension.{w} R S) (P₂ : Extension.{w'} R S')
-    [FormallySmooth R P₁.Ring] [FormallySmooth R P₂.Ring]
-    [Module.Finite F (F ⊗[S] P₁.CotangentSpace)] [Module.Finite F (F ⊗[S'] P₂.Cotangent)] :
-    finrank F (F ⊗[S] P₁.Cotangent) + finrank F (F ⊗[S'] P₂.CotangentSpace) =
-      finrank F (F ⊗[S'] P₂.Cotangent) + finrank F (F ⊗[S] P₁.CotangentSpace) := by
-  obtain ⟨Q, f, hf⟩ := P₁.exists_hom_smooth (T := S')
-  have := f.formallySmooth_ring hf.formallySmooth
-  let e : P₁.coeffH1Cotangent F F ≃ₗ[F] P₂.coeffH1Cotangent F F :=
-    .ofBijective _ (coeffH1Cotangent.map_bijective_of_smooth F (N := F) f) ≪≫ₗ
-      coeffH1Cotangent.equivOfFormallySmooth F F Q P₂
-  let eΩ : F ⊗[S] Ω[S⁄R] ≃ₗ[F] F ⊗[S'] Ω[S'⁄R] :=
-    (AlgebraTensorModule.cancelBaseChange S S' F F Ω[S⁄R]).symm ≪≫ₗ
-      AlgebraTensorModule.congr (.refl F F) (tensorKaehlerEquivOfFormallyEtale R S S')
-  -- The first homology and the fibres of the differentials of `S` and `S'` are finite-dimensional.
-  -- So both conormal fibres are, and both fibres of `S ⊗[P] Ω[P⁄R]`.
-  let d := AlgebraTensorModule.lTensor F F P₁.cotangentComplex
-  have : Module.Finite F (LinearMap.ker d) :=
-    .equiv (e.symm ≪≫ₗ .ofEq _ _ P₁.coeffH1Cotangent_eq_ker)
-  have : Module.Finite F ((F ⊗[S] P₁.Cotangent) ⧸ LinearMap.ker d) :=
-    .equiv d.quotKerEquivRange.symm
-  have : Module.Finite F (F ⊗[S] P₁.Cotangent) := .of_submodule_quotient (LinearMap.ker d)
-  have : Module.Finite F (F ⊗[S] Ω[S⁄R]) :=
-    .of_surjective (AlgebraTensorModule.lTensor F F P₁.toKaehler)
-      (LinearMap.lTensor_surjective F P₁.toKaehler_surjective)
-  have : Module.Finite F (F ⊗[S'] Ω[S'⁄R]) := .equiv eΩ
-  have : Module.Finite F (F ⊗[S'] P₂.CotangentSpace) :=
-    .of_exact (f := AlgebraTensorModule.lTensor F F P₂.cotangentComplex)
-      (g := AlgebraTensorModule.lTensor F F P₂.toKaehler)
-      (lTensor_exact F P₂.exact_cotangentComplex_toKaehler P₂.toKaehler_surjective)
-      (LinearMap.lTensor_surjective F P₂.toKaehler_surjective)
-  have h₁ := P₁.finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace F
-  have h₂ := P₂.finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace F
-  rw [e.finrank_eq, eΩ.finrank_eq] at h₁
   lia
 
 end Finrank
