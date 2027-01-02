@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
+import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact.Range
 import TauCeti.Analysis.CStarAlgebra.Module.Factorization
 
 /-!
@@ -276,15 +277,16 @@ variable (A) in
 operators on its right self-module. -/
 noncomputable def compactOperatorMulOppositeStarAlgEquiv :
     A ≃⋆ₐ[ℂ] compactOperatorIdeal Aᵐᵒᵖ A :=
-  (compactOperatorIdeal Aᵐᵒᵖ A).equivOfInjective (mulLeftStarHom A)
-    isometry_mulLeftStarHom.injective fun T => by
-      rw [mem_compactOperatorIdeal, mem_compactOperator_mulOpposite_iff]
-      simp only [mulLeftStarHom_apply]
+  compactOperatorIdealEquivOfInjective (mulLeftStarHom A) isometry_mulLeftStarHom.injective
+    (fun a ↦ by
+      rw [mulLeftStarHom_apply]
+      exact mulLeft_mem_compactOperator a)
+    fun a b ↦ ⟨a * star b, by simp [rankOne_eq_mulLeft]⟩
 
 @[simp]
 theorem coe_compactOperatorMulOppositeStarAlgEquiv_apply (a : A) :
     (compactOperatorMulOppositeStarAlgEquiv A a : AdjointableMap Aᵐᵒᵖ A A) = mulLeft A a :=
-  (TwoSidedIdeal.coe_equivOfInjective_apply ..).trans (mulLeftStarHom_apply a)
+  (coe_compactOperatorIdealEquivOfInjective_apply ..).trans (mulLeftStarHom_apply a)
 
 /-- The inverse of `compactOperatorMulOppositeStarAlgEquiv` sends `θ_{a,b}` to `a * star b`. -/
 @[simp]
