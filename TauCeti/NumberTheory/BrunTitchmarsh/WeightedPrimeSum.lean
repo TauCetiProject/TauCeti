@@ -45,8 +45,9 @@ factor. It remains to choose `z` with one of these below `2 Y / log Y`.
 
 ## Main results
 
-* `TauCeti.butheRho`: Büthe's functional `ρ_I(f)`, with `TauCeti.butheRho_const_mul`,
-  `TauCeti.butheRho_const`, `TauCeti.butheRho_le` and `TauCeti.butheRho_pos_iff`.
+* `TauCeti.butheRho`: Büthe's functional `ρ_I(f)`, with `TauCeti.butheRho_congr`,
+  `TauCeti.butheRho_const_mul`, `TauCeti.butheRho_const`, `TauCeti.butheRho_le` and
+  `TauCeti.butheRho_pos_iff`.
 * `TauCeti.exists_div_add_sq_div_add_primeCounting_lt`: the choice of `z` for `Y > 4 · 10¹⁸`.
 * `AbsolutelyContinuousOnInterval.sum_filter_prime_lt_two_mul_integral_div_log_butheRho`:
   Büthe's weighted prime count, under `TauCeti.ButheSmallRangeVerified` and
@@ -81,6 +82,20 @@ theorem butheRho_def (f : ℝ → ℝ) (x y : ℝ) :
     butheRho f x y = (∫ t in x..x + y, |f t|) /
       (sSup ((fun t ↦ |f t|) '' Set.Icc x (x + y)) + ∫ t in x..x + y, |deriv f t|) := by
   rw [butheRho]
+
+/-- Büthe's functional depends only on the weight on `I = [x, x + y]`: weights that agree there
+have the same `ρ_I`, since their derivatives agree on the interior of `I`. -/
+theorem butheRho_congr {f g : ℝ → ℝ} {x y : ℝ} (h : Set.EqOn f g (Set.uIcc x (x + y))) :
+    butheRho f x y = butheRho g x y := by
+  have hderiv : ∀ᵐ t ∂MeasureTheory.volume, t ∈ Set.uIoc x (x + y) → |deriv f t| = |deriv g t| := by
+    filter_upwards [MeasureTheory.Measure.ae_ne _ (max x (x + y))] with t hne ht
+    have ht' : t ∈ Set.Ioo (min x (x + y)) (max x (x + y)) := ⟨ht.1, ht.2.lt_of_ne hne⟩
+    rw [Filter.EventuallyEq.deriv_eq (Filter.eventually_of_mem (isOpen_Ioo.mem_nhds ht')
+      fun s hs ↦ h (Set.Ioo_subset_Icc_self hs))]
+  rw [butheRho_def, butheRho_def,
+    intervalIntegral.integral_congr fun t ht ↦ congrArg abs (h ht),
+    Set.image_congr fun t ht ↦ congrArg abs (h (Set.Icc_subset_uIcc ht)),
+    intervalIntegral.integral_congr_ae hderiv]
 
 /-- Büthe's functional is invariant under scaling: `ρ_I(c f) = ρ_I(f)` for `c ≠ 0`, since all
 three norms scale by `|c|`. -/
@@ -220,25 +235,15 @@ theorem butheMediumRangeVerified_def :
 
 /-! ### The large range -/
 
-/-- From `10⁹` on, `(log z + 1.289)² < 0.0425 z`, since `z = exp (log z) ≥ (log z)⁵ / 5!` and
-`log z ≥ 20`. -/
+/-- From `10⁹` on, `(log z + 1.289)² < 0.0425 z`, since `(log z)² ≤ 4 √z` by
+`Real.sq_log_mul_exp_one_le_sixteen_mul_sqrt`, and `z = (√z)² ≥ 10⁹`. -/
 private theorem sq_log_add_lt {z : ℝ} (hz : 10 ^ 9 ≤ z) :
     (Real.log z + 1.289) ^ 2 < 0.0425 * z := by
-  have hz0 : 0 < z := by linarith
-  have hℓ : 20 ≤ Real.log z := by
-    have h10 : Real.log (10 ^ 9) = 9 * Real.log 10 := by
-      rw [Real.log_pow]
-      norm_num
-    linarith [Real.log_le_log (by norm_num) hz, lt_log_ten]
-  have hzℓ : Real.log z ^ 5 / 120 ≤ z := by
-    have h := Real.pow_div_factorial_le_exp (Real.log z) (by linarith) 5
-    rwa [Real.exp_log hz0, show (5 ! : ℝ) = 120 by norm_num [Nat.factorial]] at h
-  have h8000 : 8000 * Real.log z ^ 2 ≤ Real.log z ^ 5 := by
-    have h3 : (20 : ℝ) ^ 3 ≤ Real.log z ^ 3 := pow_le_pow_left₀ (by norm_num) hℓ 3
-    nlinarith
-  have hS₀ℓ : (Real.log z + 1.289) ^ 2 ≤ (1.07 * Real.log z) ^ 2 :=
-    pow_le_pow_left₀ (by linarith) (by linarith) 2
-  nlinarith
+  have h := Real.sq_log_mul_exp_one_le_sixteen_mul_sqrt (by linarith : (1 : ℝ) ≤ z)
+  have he : (4 : ℝ) ≤ Real.exp 1 ^ 2 := by nlinarith [Real.exp_one_gt_d9]
+  have hL : Real.log z ^ 2 ≤ 4 * √z := by nlinarith [sq_nonneg (Real.log z)]
+  have hsz : √z ^ 2 = z := Real.sq_sqrt (by linarith)
+  nlinarith [sq_nonneg (Real.log z - 1.289)]
 
 /-- The Selberg bound at `z ≥ 10⁹` with `S(z)` replaced by `log z + 1.289` and `H₁(z)` by `1.53 z`
 is below `2 Y / log Y` for `Y = 4 z²`. -/

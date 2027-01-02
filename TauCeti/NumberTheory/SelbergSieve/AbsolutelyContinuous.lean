@@ -218,28 +218,16 @@ private theorem sum_filter_prime_modEq_le_sum_filter_coprime_add (ha : 0 ≤ a) 
       ∑ n ∈ Icc ⌈a⌉₊ ⌊b⌋₊ with
           n ≡ ℓ [MOD k] ∧ (∏ p ∈ Nat.primesLE ⌊z⌋₊ with ¬p ∣ k, p).Coprime n, f n +
         M * Nat.primeCounting ⌊z⌋₊ := by
-  have hmem (n : ℕ) (hn : n ∈ Icc ⌈a⌉₊ ⌊b⌋₊) : (n : ℝ) ∈ Set.Icc a b :=
-    (Nat.cast_mem_Icc_iff (ha.trans hab)).2 hn
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM a (Set.left_mem_Icc.2 hab))
-  set A := (Icc ⌈a⌉₊ ⌊b⌋₊).filter (· ≡ ℓ [MOD k]) with hA
-  set P := ∏ p ∈ Nat.primesLE ⌊z⌋₊ with ¬p ∣ k, p with hP
-  have hsub : A.filter Nat.Prime \ A.filter P.Coprime ⊆ Nat.primesLE ⌊z⌋₊ :=
-    sdiff_le_iff.2 <| A.filter_prime_subset_filter_coprime_union fun p hp hdvd ↦ by
-      rw [hP, Nat.Prime.dvd_prod_iff_mem
-        (fun q hq ↦ (Nat.mem_primesLE.1 (mem_filter.1 hq).1).2) hp] at hdvd
-      exact (Nat.mem_primesLE.1 (mem_filter.1 hdvd).1).1
-  have hmemA (n : ℕ) (hn : n ∈ A) : (n : ℝ) ∈ Set.Icc a b := hmem n (mem_filter.1 hn).1
-  rw [← filter_filter, filter_comm, ← hA, ← filter_filter, ← hA,
-    ← sum_inter_add_sum_sdiff (A.filter Nat.Prime) (A.filter P.Coprime)]
-  refine add_le_add (sum_le_sum_of_subset_of_nonneg inter_subset_right fun n hn _ ↦
-    hf0 _ (hmemA n (mem_filter.1 hn).1)) ?_
-  calc ∑ p ∈ A.filter Nat.Prime \ A.filter P.Coprime, f p
-      ≤ #(A.filter Nat.Prime \ A.filter P.Coprime) • M :=
-        sum_le_card_nsmul _ _ _ fun p hp ↦ (le_abs_self _).trans
-          (hM _ (hmemA p (mem_filter.1 (mem_sdiff.1 hp).1).1))
-    _ ≤ M * Nat.primeCounting ⌊z⌋₊ := by
-      rw [nsmul_eq_mul, mul_comm, ← Nat.primesLE_card_eq_primeCounting]
-      exact mul_le_mul_of_nonneg_left (by exact_mod_cast card_le_card hsub) hM0
+  have hmem (n : ℕ) (hn : n ∈ (Icc ⌈a⌉₊ ⌊b⌋₊).filter (· ≡ ℓ [MOD k])) : (n : ℝ) ∈ Set.Icc a b :=
+    (Nat.cast_mem_Icc_iff (ha.trans hab)).2 (mem_filter.1 hn).1
+  rw [← filter_filter, filter_comm, ← filter_filter]
+  refine ((Icc ⌈a⌉₊ ⌊b⌋₊).filter (· ≡ ℓ [MOD k])).sum_filter_prime_le_sum_filter_coprime_add
+    (fun p hp hdvd ↦ ?_) (fun n hn ↦ hf0 _ (hmem n hn))
+    (fun n hn ↦ (le_abs_self _).trans (hM _ (hmem n hn)))
+    ((abs_nonneg _).trans (hM a (Set.left_mem_Icc.2 hab)))
+  rw [Nat.Prime.dvd_prod_iff_mem (fun q hq ↦ (Nat.mem_primesLE.1 (mem_filter.1 hq).1).2) hp]
+    at hdvd
+  exact (Nat.mem_primesLE.1 (mem_filter.1 hdvd).1).1
 
 /-- **The weighted Selberg sieve for primes in a progression.** Let `f ≥ 0` be absolutely
 continuous on `[a, b] ⊂ [0, ∞)` with `|f| ≤ M` there, and let `z ≥ 1`. Then the sum of `f` over
