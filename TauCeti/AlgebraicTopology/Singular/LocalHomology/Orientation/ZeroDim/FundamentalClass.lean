@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.ZeroDim.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
+import TauCeti.Geometry.Manifold.Orientation.Sum
 
 /-!
 # The signed fundamental class of a zero-dimensional point manifold
@@ -72,15 +73,18 @@ private abbrev PointModel := Fin 0 → ℝ
 private def positivePointOrientation : Manifold.Orientation 𝓘(ℝ, PointModel) PointModel (Fin 0) :=
   Manifold.Orientation.model positiveOrientation (by simp [PointModel])
 
+private theorem orientationAt_positivePointOrientation :
+    positivePointOrientation.orientationAt (0 : PointModel) = positiveOrientation :=
+  Manifold.Orientation.orientationAt_model (I := 𝓘(ℝ, PointModel))
+    positiveOrientation (by simp [PointModel]) 0
+
 /-- The positively oriented point gives its actual absolute singular point generator. -/
 private theorem point_fundamentalClass_positive :
     positivePointOrientation.toHomologicalOrientationOfZeroDim.fundamentalClass
         (by simp [PointModel]) =
       singularHomology₀Section (ModuleCat.of ℤ (ULift.{0} ℤ))
         (X := TopCat.of PointModel) (0 : PointModel) 1 := by
-  have hp : positivePointOrientation.orientationAt (0 : PointModel) = positiveOrientation :=
-    Manifold.Orientation.orientationAt_model (I := 𝓘(ℝ, PointModel))
-      positiveOrientation (by simp [PointModel]) 0
+  have hp := orientationAt_positivePointOrientation
   simpa only [hp, ↓reduceIte] using
     Manifold.Orientation.fundamentalClass_toHomologicalOrientationOfZeroDim_of_subsingleton
       positivePointOrientation (0 : PointModel)
@@ -94,24 +98,6 @@ example : (-positivePointOrientation).toHomologicalOrientationOfZeroDim.fundamen
     HomologicalOrientation.fundamentalClass_neg]
   exact congrArg Neg.neg point_fundamentalClass_positive
 
-private def mixedVectorOrientation :
-    VectorBundleOrientation PointModel (TangentSpace 𝓘(ℝ, PointModel) :
-      PointModel ⊕ PointModel → Type) (Fin 0) where
-  toFun x := match x with
-    | .inl _ => positiveOrientation
-    | .inr _ => -positiveOrientation
-  eventually_mapOrientation_eq' b := by
-    simp [nhds_discrete]
-
-private def mixedOrientation :
-    Manifold.Orientation 𝓘(ℝ, PointModel) (PointModel ⊕ PointModel) (Fin 0) :=
-  Manifold.Orientation.ofVectorBundleOrientation positiveOrientation (by simp [PointModel])
-    mixedVectorOrientation
-
-private theorem orientationAt_mixedOrientation (x : PointModel ⊕ PointModel) :
-    mixedOrientation.orientationAt x = mixedVectorOrientation x := by
-  rw [mixedOrientation, Manifold.Orientation.orientationAt_ofVectorBundleOrientation]
-
 /-- The native two-point manifold has an actual smooth orientation whose two components give
 opposite signed local point generators. -/
 example : ∃ o : Manifold.Orientation 𝓘(ℝ, PointModel) (PointModel ⊕ PointModel) (Fin 0),
@@ -121,20 +107,14 @@ example : ∃ o : Manifold.Orientation 𝓘(ℝ, PointModel) (PointModel ⊕ Poi
       (o.toHomologicalOrientationOfZeroDim (.inr 0)).val =
         -(localHomologyPointClass (M := PointModel ⊕ PointModel)
           (ModuleCat.of ℤ (ULift.{0} ℤ)) {(.inr 0)} (.inr 0) 1) := by
-  refine ⟨mixedOrientation, ?_, ?_⟩
-  · have hp : mixedOrientation.orientationAt (.inl (0 : PointModel)) = positiveOrientation := by
-      exact orientationAt_mixedOrientation (.inl 0)
+  refine ⟨positivePointOrientation.sum (-positivePointOrientation), ?_, ?_⟩ <;>
     rw [Manifold.Orientation.toHomologicalOrientationOfZeroDim_apply,
       Manifold.Orientation.localOrientationOfZeroDim_coe]
-    simp only [hp, ↓reduceIte]
-  · have hp : mixedOrientation.orientationAt (.inr (0 : PointModel)) = -positiveOrientation := by
-      exact orientationAt_mixedOrientation (.inr 0)
-    rw [Manifold.Orientation.toHomologicalOrientationOfZeroDim_apply,
-      Manifold.Orientation.localOrientationOfZeroDim_coe]
-    have hn : -(positiveOrientation :
-        _root_.Orientation ℝ (TangentSpace 𝓘(ℝ, PointModel)
-          (Sum.inr (0 : PointModel) : PointModel ⊕ PointModel)) (Fin 0)) ≠
-        positiveOrientation := (Module.Ray.ne_neg_self _).symm
-    simp only [hp, hn, ↓reduceIte]
+  · exact ite_eq_left ((Manifold.Orientation.orientationAt_sum_inl _ _ _).trans
+      orientationAt_positivePointOrientation)
+  · have h := (Manifold.Orientation.orientationAt_sum_inr positivePointOrientation
+      (-positivePointOrientation) 0).trans ((Manifold.Orientation.orientationAt_neg _ _).trans
+        (congrArg Neg.neg orientationAt_positivePointOrientation))
+    exact ite_eq_right (h.trans_ne (Module.Ray.ne_neg_self _).symm)
 
 end TauCeti
