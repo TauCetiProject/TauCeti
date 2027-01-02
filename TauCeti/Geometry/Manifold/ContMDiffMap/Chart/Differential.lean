@@ -36,10 +36,11 @@ compact chart `C²` seminorm of `K`, as in the neighbourhoods of the strong Whit
 controls both on `K`.
 
 For `1 ≤ n` and a point `x` of `M`, taking the derivative at `x` of vector-valued `C^n` maps is
-therefore a continuous linear map `h ↦ dh_x : C^n(M, F) →L T_x M →L F` for the weak Whitney
-topology (`ContMDiffMap.mvfderivCLM`). This holds on manifolds with boundary or corners and in any
-regularity `n ≥ 1`, including the finite orders `C^k` on which the Banach space structure of a
-compact manifold lives.
+therefore a continuous linear map `h ↦ dh_x : C^n(M, F) →L T_x M →L F` for the weak Whitney topology
+(`ContMDiffMap.mvfderivCLM`). For maps between normed spaces this says that `h ↦ fderiv 𝕜 h x` is
+continuous (`ContMDiffMap.continuous_fderiv_manifoldWeakWhitney`). It holds on manifolds with
+boundary or corners and in any regularity `n ≥ 1`, including the finite orders `C^k` on which the
+Banach space structure of a compact manifold lives.
 -/
 
 public section
@@ -201,6 +202,17 @@ noncomputable def mvfderivCLM (hn : 1 ≤ n) (x : M) :
 theorem mvfderivCLM_apply (hn : 1 ≤ n) (x : M) (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) :
     mvfderivCLM hn x f = mvfderiv I f x :=
   (rfl)
+
+/-- For `1 ≤ n` and a fixed point `x`, the map `f ↦ fderiv 𝕜 f x` on the `C^n` maps between normed
+spaces is continuous, from the weak Whitney topology to the operator norm. -/
+theorem continuous_fderiv_manifoldWeakWhitney (hn : 1 ≤ n) (x : E) :
+    Continuous fun f : C^n⟮𝓘(𝕜, E), E; 𝓘(𝕜, F), F⟯ ↦ fderiv 𝕜 f x := by
+  -- `mvfderivCLM hn x f` is an operator on `TangentSpace 𝓘(𝕜, E) x`, which is by definition `E`.
+  refine Continuous.congr (f := fun f ↦ (mvfderivCLM (I := 𝓘(𝕜, E)) (F := F) hn x f : E →L[𝕜] F))
+    (mvfderivCLM (I := 𝓘(𝕜, E)) (F := F) hn x).continuous fun f ↦ ?_
+  ext v
+  rw [mvfderivCLM_apply]
+  exact TauCeti.mvfderiv_eq_fderiv_apply f x v
 
 /-- On a compact coordinate set `K`, the first coordinate derivatives of two `C^n` maps differ at
 most by the first-order derivative seminorm on `K` of their difference. -/
