@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
+public import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+public import TauCeti.AlgebraicGeometry.Morphisms.AbstractBlowupSquare
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 public import TauCeti.AlgebraicGeometry.Morphisms.Small
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
@@ -35,6 +37,10 @@ of finite type on affines, so that the blowup is proper, the blowup is a modific
 On an irreducible scheme the interior condition says only that `V(I)` is not everything
 (`IdealSheafData.isModification_blowupToBase_of_irreducibleSpace`).
 
+Without any condition on the support, a proper blowup, its centre `V(I)` and its exceptional
+divisor form an abstract blowup square
+(`IdealSheafData.isAbstractBlowupSquare_blowupToBase`).
+
 If `X` is locally Noetherian and `V(I)` has codimension at least two at one of its points, the
 blowup is divisorial: a component of the exceptional divisor through a point over the given one has
 codimension one, and its generic point lies over a point of codimension at least two
@@ -48,6 +54,8 @@ codimension one, and its generic point lies over a point of codimension at least
   sheaf of finite type whose support has empty interior is a modification.
 * `AlgebraicGeometry.Scheme.IdealSheafData.centre_blowupToBase_subset`: its centre lies in the
   support of `I`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isAbstractBlowupSquare_blowupToBase`: a proper blowup,
+  its centre and its exceptional divisor form an abstract blowup square.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isDivisorial_blowupToBase`: the blowup of a locally
   Noetherian scheme along a closed subscheme which has codimension at least two at one of its points
   is divisorial.
@@ -106,6 +114,21 @@ theorem centre_blowupToBase_subset : I.blowupToBase.centre ⊆ I.support := by
   intro x hx
   by_contra hxI
   exact (I.blowupToBase.mem_centre_iff.1 hx) I.support.compl hxI inferInstance
+
+/-- **The blowup square is an abstract blowup square.** For an ideal sheaf `I` whose blowup
+`Bl_I X ⟶ X` is proper, the blowup, the closed immersion `V(I) ⟶ X` and the exceptional divisor
+`V(I 𝒪_{Bl_I X})` form an abstract blowup square. The blowup is proper when `I` is finitely
+generated on every affine open (`isProper_blowupToBase`), in particular for every ideal sheaf on a
+locally Noetherian scheme. By `IsAbstractBlowupSquare.of_range_subset`, the centre may be replaced
+by any closed immersion whose image contains the support of `I`. -/
+theorem isAbstractBlowupSquare_blowupToBase [IsProper I.blowupToBase] :
+    IsAbstractBlowupSquare (I.comap I.blowupToBase).subschemeι
+      (subschemeMap (I.comap I.blowupToBase) I I.blowupToBase (I.le_map_comap I.blowupToBase))
+      I.blowupToBase I.subschemeι where
+  isPullback := I.isPullback_comap_subschemeι I.blowupToBase
+  isClosedImmersion := inferInstance
+  isProper := inferInstance
+  centre_subset_range := I.range_subschemeι ▸ centre_blowupToBase_subset
 
 /-- On an irreducible locally Noetherian scheme, the blowup along an ideal sheaf whose support is
 not everything is a modification. -/
