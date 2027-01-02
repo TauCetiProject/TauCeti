@@ -29,6 +29,8 @@ consists of pure tensors.
   the right factor are contractions against its coordinate functionals.
 * `TensorProduct.tensor_eq_of_forall_tensorComponent_eq`: contractions against a projective right
   factor detect equality.
+* `TauCeti.tensor_eq_of_forall_tensorComponent_family_eq`: contractions against a separating
+  family on the right detect equality when the left factor is projective.
 * `TensorProduct.tensor_eq_of_forall_dualDistrib_eq`: pure duals of two projective factors
   detect equality of tensors with values in any module.
 * `Submodule.tensor_mem_range_iff_forall_tensorComponent_mem`: contractions against a projective
@@ -138,6 +140,28 @@ theorem tensor_eq_of_forall_tensorComponent_eq [Module.Projective R N] {x y : M 
   have := congrArg (map LinearMap.id (Finsupp.linearCombination R id)) hmap
   simpa only [map_map, LinearMap.id_comp, hs, map_id,
     LinearMap.id_apply] using this
+
+/-- A jointly separating family of functionals on the right factor detects equality of tensors
+when the left factor is projective. -/
+theorem _root_.TauCeti.tensor_eq_of_forall_tensorComponent_family_eq
+    [Module.Projective R M]
+    {ι : Type*} (φ : ι → Module.Dual R N)
+    (hφ : ∀ {x y : N}, (∀ i, φ i x = φ i y) → x = y) {x y : M ⊗[R] N}
+    (h : ∀ i, _root_.LinearMap.tensorComponent (φ i) x =
+      _root_.LinearMap.tensorComponent (φ i) y) : x = y := by
+  apply (TensorProduct.comm R M N).injective
+  apply tensor_eq_of_forall_tensorComponent_eq
+  intro ψ
+  apply hφ
+  intro i
+  have hswap (z : M ⊗[R] N) :
+      φ i (_root_.LinearMap.tensorComponent ψ (TensorProduct.comm R M N z)) =
+        ψ (_root_.LinearMap.tensorComponent (φ i) z) := by
+    rw [← LinearMap.comp_apply ψ, _root_.LinearMap.comp_tensorComponent,
+      _root_.LinearMap.tensorComponent_def]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor_comm,
+      TensorProduct.rid_comm]
+  rw [hswap, hswap, h i]
 
 /-- Pure duals of two projective modules jointly detect equality of tensors with values
 in any module. No projectivity is required of the value module. -/

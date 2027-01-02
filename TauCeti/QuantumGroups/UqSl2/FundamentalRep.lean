@@ -128,6 +128,46 @@ theorem fundamentalRep_k : fundamentalRep q hq β (k q) = !![q, 0; 0, q⁻¹] :=
 theorem fundamentalRep_kInv : fundamentalRep q hq β (kInv q) = !![q⁻¹, 0; 0, q] := by
   simp [fundamentalRep, fundamentalTuple]
 
+/-- The fundamental representation is diagonal on products of powers of `K` and `K⁻¹`. -/
+theorem fundamentalRep_k_pow_mul_kInv_pow (a b : ℕ) :
+    fundamentalRep q hq β (k q ^ a * kInv q ^ b) =
+      Matrix.diagonal ![q ^ a * q⁻¹ ^ b, q⁻¹ ^ a * q ^ b] := by
+  rw [map_mul, map_pow, map_pow, fundamentalRep_k, fundamentalRep_kInv,
+    ← Matrix.diagonal_vec2, ← Matrix.diagonal_vec2, Matrix.diagonal_pow,
+    Matrix.diagonal_pow, Matrix.diagonal_mul_diagonal]
+  congr 1
+  ext i
+  fin_cases i <;> simp
+
+/-- The powers of an element with zero square: `x ^ n` is `1`, `x` or `0` according as `n` is
+`0`, `1` or at least `2`. -/
+private theorem pow_eq_ite_of_sq_eq_zero {M : Type*} [MonoidWithZero M] {x : M} (hx : x ^ 2 = 0)
+    (n : ℕ) : x ^ n = if n = 0 then 1 else if n = 1 then x else 0 := by
+  rcases n with _ | _ | n
+  · simp
+  · simp
+  · simp [pow_eq_zero_of_le (by omega : 2 ≤ n + 2) hx]
+
+/-- Powers of `E` in the fundamental representation. -/
+theorem fundamentalRep_e_pow (r : ℕ) :
+    fundamentalRep q hq β (e q ^ r) =
+      if r = 0 then 1 else if r = 1 then !![0, (β : ℂ); 0, 0] else 0 := by
+  rw [map_pow, fundamentalRep_e]
+  refine pow_eq_ite_of_sq_eq_zero ?_ r
+  rw [sq, Matrix.mul_fin_two]
+  simp only [mul_zero, zero_mul, add_zero]
+  exact (Matrix.eta_fin_two 0).symm
+
+/-- Powers of `F` in the fundamental representation. -/
+theorem fundamentalRep_f_pow (s : ℕ) :
+    fundamentalRep q hq β (f q ^ s) =
+      if s = 0 then 1 else if s = 1 then !![0, 0; ((β⁻¹ : ℂˣ) : ℂ), 0] else 0 := by
+  rw [map_pow, fundamentalRep_f]
+  refine pow_eq_ite_of_sq_eq_zero ?_ s
+  rw [sq, Matrix.mul_fin_two]
+  simp only [mul_zero, zero_mul, add_zero]
+  exact (Matrix.eta_fin_two 0).symm
+
 section BasisVectors
 
 variable {q : ℂ} (hq : q - q⁻¹ ≠ 0) (β : ℂˣ)

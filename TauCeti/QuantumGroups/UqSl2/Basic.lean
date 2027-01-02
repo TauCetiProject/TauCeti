@@ -207,6 +207,20 @@ theorem kInv_mul_kUnit_zpow (b : ℤ) :
       ((kUnit q ^ (b - 1) : (UqSl2 q)ˣ) : UqSl2 q) := by
   rw [← val_inv_kUnit, ← Units.val_mul, ← zpow_neg_one, ← zpow_add, neg_add_eq_sub]
 
+/-- An integer power of `K` is a product of natural powers of `K` and `K⁻¹`. -/
+theorem exists_kUnit_zpow_eq_k_pow_mul_kInv_pow (z : ℤ) :
+    ∃ a b : ℕ, ((kUnit q ^ z : (UqSl2 q)ˣ) : UqSl2 q) = k q ^ a * kInv q ^ b := by
+  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg z
+  · exact ⟨m, 0, by simp [Units.val_pow_eq_pow_val, val_kUnit]⟩
+  · exact ⟨0, m, by simp [zpow_neg, ← inv_pow, Units.val_pow_eq_pow_val, val_inv_kUnit]⟩
+
+/-- Moving `K⁻¹ ^ n` past `K ^ a` in a monomial `K ^ a * K⁻¹ ^ b` adds `n` to the exponent
+of `K⁻¹`. -/
+theorem kInv_pow_mul_k_pow_mul_kInv_pow (n a b : ℕ) :
+    kInv q ^ n * (k q ^ a * kInv q ^ b) = k q ^ a * kInv q ^ (n + b) := by
+  rw [← mul_assoc, (Commute.pow_pow (kInv_mul_k.trans k_mul_kInv.symm) n a).eq, mul_assoc,
+    ← pow_add]
+
 /-- At `q = 0` the relation `K E = 0 • E K` forces `E = 0`. -/
 @[simp]
 theorem e_zero : e (0 : ℂ) = 0 := by

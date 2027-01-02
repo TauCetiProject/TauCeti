@@ -38,9 +38,9 @@ over the algebra of distributions. They are the analogues for the distributions 
 criteria for the full dual of a projective module,
 `TensorProduct.tensor_eq_of_forall_tensorComponent_eq` and
 `Submodule.tensor_mem_range_iff_forall_tensorComponent_mem`, and they are the cases of the
-family of distributions of `TauCeti.tensor_eq_zero_of_forall_tensorComponent_eq_zero` and
+family of distributions of `TauCeti.tensor_eq_of_forall_tensorComponent_family_eq` and
 `Submodule.tensor_mem_range_iff_forall_tensorComponent_mem_of_forall_apply_eq_zero`, which hold
-for every family of linear functionals detecting zero.
+for jointly separating families of linear functionals.
 
 ## Main results
 
@@ -104,7 +104,7 @@ theorem eq_zero_of_forall_mem_distributionAlgebra_ofConv_apply_eq_zero
 
 end Projective
 
-variable {M : Type*} [AddCommGroup M] [Module R M]
+variable {M : Type*} [AddCommMonoid M] [Module R M]
 
 /-- If the distributions separate the functions, then two tensors in `M ⊗ A`, with `M`
 projective, having the same contractions against all distributions are equal. This is the
@@ -114,12 +114,11 @@ theorem tensor_eq_of_forall_mem_distributionAlgebra_tensorComponent_eq [Module.P
     (hxy : ∀ μ ∈ distributionAlgebra R A,
       LinearMap.tensorComponent μ.ofConv x = LinearMap.tensorComponent μ.ofConv y) :
     x = y := by
-  rw [← sub_eq_zero]
-  refine tensor_eq_zero_of_forall_tensorComponent_eq_zero
-    (fun μ : distributionAlgebra R A ↦ (μ : ConvolutionDual R A).ofConv)
-    (fun a ha ↦ hsep a fun μ hμ ↦ ha ⟨μ, hμ⟩) _ fun μ ↦ ?_
-  rw [map_sub, sub_eq_zero]
-  exact hxy μ μ.property
+  exact tensor_eq_of_forall_tensorComponent_family_eq
+    (fun μ : distributionAlgebra R A => (μ : ConvolutionDual R A).ofConv)
+    (fun {a b} h => sub_eq_zero.mp (hsep (a - b) fun μ hμ => by
+      rw [map_sub, h ⟨μ, hμ⟩, sub_self]))
+    (fun μ => hxy μ μ.property)
 
 end Bialgebra
 
