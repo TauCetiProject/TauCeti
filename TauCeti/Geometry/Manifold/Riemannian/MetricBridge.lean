@@ -556,6 +556,25 @@ theorem exists_open_edist_le_mul_edist_extChartAt_tangentSpace [IsRiemannianMani
     simp only [univ_inter, Real.volume_Icc, sub_zero, ENNReal.ofReal_one, mul_one]
     rw [map_sub, ← eDist_eq_eNorm_sub, edist_comm]
 
+/-- A map that is `C¹` within a convex subset of a real normed space is Lipschitz for the
+Riemannian distance on some relative neighborhood of the point. -/
+theorem _root_.ContMDiffWithinAt.exists_lipschitzOnWith [IsRiemannianManifold I M]
+    [IsContinuousRiemannianBundle E (fun y : M ↦ TangentSpace I y)]
+    {S : Set F} {f : F → M} {x : F} (hf : ContMDiffWithinAt 𝓘(ℝ, F) I 1 f S x)
+    (hs : Convex ℝ S) : ∃ L : ℝ≥0, ∃ U ∈ 𝓝[S] x, LipschitzOnWith L f U := by
+  let d := extChartAt I (f x)
+  let T := (trivializationAt E (fun y : M ↦ TangentSpace I y) (f x)).symmL ℝ (f x)
+  have hc : ContDiffWithinAt ℝ 1 (d ∘ f) S x :=
+    ((contMDiffWithinAt_iff_target.mp hf).2).contDiffWithinAt
+  obtain ⟨K, U, hU, hK⟩ := hc.exists_lipschitzOnWith hs
+  obtain ⟨W, hW, hxW, hWdist⟩ :=
+    exists_open_edist_le_mul_edist_extChartAt_tangentSpace (I := I) (f x) one_lt_two
+  refine ⟨2 * (‖T‖₊ * K), U ∩ f ⁻¹' W,
+    inter_mem hU (hf.continuousWithinAt (hW.mem_nhds hxW)), fun y hy z hz ↦ ?_⟩
+  refine (hWdist _ hy.2 _ hz.2).trans ?_
+  rw [ENNReal.coe_mul, mul_assoc]
+  exact mul_le_mul_right (T.lipschitzWith.comp_lipschitzOnWith hK hy.1 hz.1) _
+
 /-- The inverse of an extended chart is locally Lipschitz on the chart target, from the norm
 distance of the model space to the extended Riemannian distance. As for the chart itself
 (`TauCeti.Manifold.locallyLipschitzOn_extChartAt`), this holds for any model with corners, including
@@ -564,23 +583,9 @@ theorem locallyLipschitzOn_extChartAt_symm [IsRiemannianManifold I M]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (x : M) :
     LocallyLipschitzOn (extChartAt I x).target (extChartAt I x).symm := by
   intro z hz
-  let q := (extChartAt I x).symm z
-  -- Near `q` the distance is controlled by the coordinates at `q`, which are a `C¹` function of
-  -- those at `x`.
-  obtain ⟨U, hU, hqU, h⟩ :=
-    exists_open_edist_le_mul_edist_extChartAt_tangentSpace (I := I) q one_lt_two
-  let T := (trivializationAt E (fun w : M ↦ TangentSpace I w) q).symmL ℝ q
-  have he : ContDiffWithinAt ℝ 1 (extChartAt I q ∘ (extChartAt I x).symm) (range I) z :=
-    contDiffWithinAt_ext_coord_change q x (by
-      rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
-      exact ⟨hz, mem_extChartAt_source q⟩)
-  obtain ⟨L, W, hW, hL⟩ := he.exists_lipschitzOnWith I.convex_range
-  refine ⟨2 * (‖T‖₊ * L), (extChartAt I x).symm ⁻¹' U ∩ W,
-    inter_mem ((continuousOn_extChartAt_symm x z hz) (hU.mem_nhds hqU))
-      (nhdsWithin_mono z (extChartAt_target_subset_range x) hW), fun a ha b hb ↦ ?_⟩
-  refine (h _ ha.1 _ hb.1).trans ?_
-  rw [ENNReal.coe_mul, mul_assoc]
-  exact mul_le_mul_right (T.lipschitzWith.comp_lipschitzOnWith hL ha.2 hb.2) _
+  obtain ⟨L, U, hU, hL⟩ :=
+    (contMDiffWithinAt_extChartAt_symm_range x hz).exists_lipschitzOnWith I.convex_range
+  exact ⟨L, U, nhdsWithin_mono z (extChartAt_target_subset_range x) hU, hL⟩
 
 /-- For every `r > 1`, on an open neighborhood of the chart center inside the chart source, the
 chart taking values in the tangent space at the center is `r`-Lipschitz, and it has a left inverse
@@ -749,34 +754,22 @@ variable {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
 neighbourhood of each point at which it is `C¹`. This holds at boundary and corner points too. -/
 theorem _root_.ContMDiffAt.exists_lipschitzOnWith {x : M} (hf : ContMDiffAt I J 1 f x) :
     ∃ K, ∃ t ∈ 𝓝 x, LipschitzOnWith K f t := by
-  set c := extChartAt I x
-  set d := extChartAt J (f x)
-  -- Near `x`, `f` is read in the charts `c` at `x` and `d` at `f x` as the `C¹` map
-  -- `h = d ∘ f ∘ c.symm` on the convex set `range I`. The chart `c` is Lipschitz near `x`, `h` is
-  -- Lipschitz near `c x` within `range I`, and distances near `f x` are bounded by those of their
-  -- images under `d`, read in the tangent norm at `f x`.
-  have hh : ContDiffWithinAt ℝ 1 (d ∘ f ∘ c.symm) (range I) (c x) := (contMDiffAt_iff.1 hf).2
-  obtain ⟨L, t, ht, hL⟩ := hh.exists_lipschitzOnWith I.convex_range
-  have ht' : c ⁻¹' t ∈ 𝓝 x := Filter.mem_map.1 (by rwa [map_extChartAt_nhds])
+  let c := extChartAt I x
+  have hfx : ContMDiffAt I J 1 f (c.symm (c x)) := by
+    simpa only [c, (extChartAt I x).left_inv (mem_extChartAt_source x)] using hf
+  have hg : ContMDiffWithinAt 𝓘(ℝ, E) J 1 (f ∘ c.symm) (range I) (c x) :=
+    hfx.comp_contMDiffWithinAt _ (contMDiffWithinAt_extChartAt_symm_range_self x)
+  obtain ⟨L, U, hU, hL⟩ := hg.exists_lipschitzOnWith I.convex_range
+  have hU' : c ⁻¹' U ∈ 𝓝 x := Filter.mem_map.1 (by rwa [map_extChartAt_nhds])
   obtain ⟨K, V, hV, hK⟩ := locallyLipschitzOn_extChartAt (I := I) x (mem_extChartAt_source x)
   rw [nhdsWithin_eq_nhds.2 (extChartAt_source_mem_nhds x)] at hV
-  obtain ⟨U, hU, hfxU, hUd⟩ :=
-    exists_open_edist_le_mul_edist_extChartAt_tangentSpace (I := J) (f x) one_lt_two
-  set T := (trivializationAt E' (fun y : N ↦ TangentSpace J y) (f x)).symmL ℝ (f x)
-  have hfc : ContinuousAt f x := hf.continuousAt
-  refine ⟨2 * ‖T‖₊ * L * K, V ∩ c.source ∩ c ⁻¹' t ∩ f ⁻¹' U,
-    inter_mem (inter_mem (inter_mem hV (extChartAt_source_mem_nhds x)) ht')
-      (hfc.preimage_mem_nhds (hU.mem_nhds hfxU)), ?_⟩
-  rintro y ⟨⟨⟨hyV, hyc⟩, hyt⟩, hyU⟩ z ⟨⟨⟨hzV, hzc⟩, hzt⟩, hzU⟩
-  have hdh (w : M) (hw : w ∈ c.source) : d (f w) = (d ∘ f ∘ c.symm) (c w) := by
-    simp only [Function.comp_apply, c.left_inv hw]
-  calc edist (f y) (f z) ≤ 2 * edist (T (d (f y))) (T (d (f z))) := hUd _ hyU _ hzU
-    _ ≤ 2 * (‖T‖₊ * edist (d (f y)) (d (f z))) := by gcongr; exact T.lipschitzWith _ _
-    _ ≤ 2 * (‖T‖₊ * (L * (K * edist y z))) := by
-        rw [hdh y hyc, hdh z hzc]
-        gcongr
-        exact hL.edist_le_mul_of_le hyt hzt (hK hyV hzV)
-    _ = (2 * ‖T‖₊ * L * K : ℝ≥0) * edist y z := by push_cast; ring
+  refine ⟨L * K, V ∩ c.source ∩ c ⁻¹' U,
+    inter_mem (inter_mem hV (extChartAt_source_mem_nhds x)) hU', ?_⟩
+  have hm : MapsTo c (V ∩ c.source ∩ c ⁻¹' U) U := fun _ hy ↦ hy.2
+  have h : LipschitzOnWith (L * K) ((f ∘ c.symm) ∘ c) (V ∩ c.source ∩ c ⁻¹' U) :=
+    hL.comp (hK.mono (inter_subset_left.trans inter_subset_left)) hm
+  intro y hy z hz
+  simpa only [Function.comp_apply, c.left_inv hy.1.2, c.left_inv hz.1.2] using h hy hz
 
 /-- A `C¹` map between Riemannian manifolds is locally Lipschitz for the Riemannian
 distances. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.Homotopy.Basic
@@ -50,6 +51,8 @@ vanish somewhere and is continuous wherever they do not.
   endpoint directions gives a loop in `Circle`.
 * `Circle.ne_zero_of_coe_eq_div_norm`: a point of the circle equal to `w / ‖w‖` forces `w ≠ 0`.
 * `Circle.norm_ofReal_mul_coe`: for `0 ≤ R` and `u` on the circle, `‖(R : ℂ) * u‖ = R`.
+* `Complex.coe_circleDirection_eq_normalize`: the complex coordinate of the direction of a
+  nonzero complex number is its normalization.
 * `Complex.coe_circleDirection`, `Complex.circleDirection_zero`,
   `Complex.circleDirection_eq_exp_arg`, `Complex.ofReal_norm_mul_circleDirection`: the direction
   of `z ≠ 0` is `z / ‖z‖`, that of `0` is `1`, it is `exp (i arg z)`, and `z = ‖z‖ ·` its
@@ -172,10 +175,14 @@ theorem circleDirection_zero : circleDirection 0 = 1 := by
   ext1
   rw [coe_circleDirection_eq, TauCeti.sphereDirection_zero, Circle.coe_one]
 
+/-- For nonzero `z`, the complex coordinate of its circle direction is its normalization. -/
+theorem coe_circleDirection_eq_normalize {z : ℂ} (hz : z ≠ 0) :
+    (circleDirection z : ℂ) = NormedSpace.normalize z := by
+  rw [coe_circleDirection_eq, TauCeti.coe_sphereDirection_of_ne_zero _ hz]
+
 /-- Away from `0`, the direction of `z` is `z / ‖z‖`. -/
 theorem coe_circleDirection {z : ℂ} (hz : z ≠ 0) : (circleDirection z : ℂ) = z / ‖z‖ := by
-  rw [coe_circleDirection_eq, TauCeti.coe_sphereDirection_of_ne_zero _ hz, NormedSpace.normalize,
-    real_smul, div_eq_inv_mul, ofReal_inv]
+  exact (coe_circleDirection_eq_normalize hz).trans (NormedSpace.normalize_eq_div_norm z)
 
 /-- The direction of `z` is the point `exp (i arg z)` of the circle. -/
 theorem circleDirection_eq_exp_arg (z : ℂ) : circleDirection z = Circle.exp (arg z) := by

@@ -492,6 +492,31 @@ variable
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
+/-- The Riemannian norm of the within-set differential of a `C¹` map is jointly continuous
+in the base point and vector on a set with unique derivatives. -/
+theorem ContMDiffOn.continuousOn_norm_mfderivWithin_apply
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    {f : F → M} {S : Set F} {n : ℕ∞ω}
+    (hf : ContMDiffOn 𝓘(ℝ, F) I n f S) (hn : 1 ≤ n) (hS : UniqueMDiffOn 𝓘(ℝ, F) S) :
+    ContinuousOn (fun z : F × F ↦ ‖mfderivWithin 𝓘(ℝ, F) I f S z.1 z.2‖) (S ×ˢ Set.univ) := by
+  have hm : Set.MapsTo (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, F)).symm
+      (S ×ˢ Set.univ) (π F (TangentSpace 𝓘(ℝ, F)) ⁻¹' S) :=
+    fun _ hz ↦ hz.1
+  exact (TauCeti.continuous_norm_bundle E (fun x : M ↦ TangentSpace I x)).comp_continuousOn
+    ((hf.continuousOn_tangentMapWithin hn hS).comp
+      (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, F)).symm.continuous.continuousOn hm)
+
+/-- On a set with unique derivatives, the norm of the within-set differential of a `C¹` map
+at a fixed vector depends continuously on the base point. -/
+theorem ContMDiffOn.continuousOn_norm_mfderivWithin
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    {f : F → M} {S : Set F} {n : ℕ∞ω}
+    (hf : ContMDiffOn 𝓘(ℝ, F) I n f S) (hn : 1 ≤ n) (hS : UniqueMDiffOn 𝓘(ℝ, F) S) (ξ : F) :
+    ContinuousOn (fun z ↦ ‖mfderivWithin 𝓘(ℝ, F) I f S z ξ‖) S :=
+  (hf.continuousOn_norm_mfderivWithin_apply hn hS).comp
+    (continuous_id.prodMk (continuous_const (y := ξ))).continuousOn
+    (fun _ hz ↦ ⟨hz, Set.mem_univ _⟩)
+
 /-- The Riemannian norm of the differential of a `C¹` map on an open subset of a normed
 space is jointly continuous in the base point and the tangent vector. -/
 theorem ContMDiffOn.continuousOn_norm_mfderiv_apply
@@ -499,13 +524,9 @@ theorem ContMDiffOn.continuousOn_norm_mfderiv_apply
     {f : F → M} {U : Set F} {n : ℕ∞ω}
     (hf : ContMDiffOn 𝓘(ℝ, F) I n f U) (hn : 1 ≤ n) (hU : IsOpen U) :
     ContinuousOn (fun z : F × F ↦ ‖mfderiv 𝓘(ℝ, F) I f z.1 z.2‖) (U ×ˢ Set.univ) := by
+  refine (hf.continuousOn_norm_mfderivWithin_apply hn hU.uniqueMDiffOn).congr ?_
   intro z hz
-  have hmap : ContinuousAt (tangentMap 𝓘(ℝ, F) I f)
-      ((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, F)).symm z) :=
-    (hf.contMDiffAt (hU.mem_nhds hz.1)).continuousAt_tangentMap hn
-  have h := hmap.comp (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, F)).symm.continuous.continuousAt
-  exact ((TauCeti.continuous_norm_bundle E (fun x : M ↦ TangentSpace I x)).continuousAt.comp
-    h).continuousWithinAt
+  simp only [mfderivWithin_of_mem_nhds (hU.mem_nhds hz.1)]
 
 /-- Let `f` be a `C^n` map, `1 ≤ n`, from an open subset `U` of a real normed space to a manifold
 whose tangent spaces carry a continuous Riemannian metric. For each fixed vector `ξ`, the
@@ -514,10 +535,10 @@ theorem ContMDiffOn.continuousOn_norm_mfderiv
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     {f : F → M} {U : Set F} {n : ℕ∞ω}
     (hf : ContMDiffOn 𝓘(ℝ, F) I n f U) (hn : 1 ≤ n) (hU : IsOpen U) (ξ : F) :
-    ContinuousOn (fun z ↦ ‖mfderiv 𝓘(ℝ, F) I f z ξ‖) U :=
-  (hf.continuousOn_norm_mfderiv_apply hn hU).comp
-    (continuous_id.prodMk (continuous_const (y := ξ))).continuousOn
-    (fun _ hz ↦ ⟨hz, Set.mem_univ _⟩)
+    ContinuousOn (fun z ↦ ‖mfderiv 𝓘(ℝ, F) I f z ξ‖) U := by
+  refine (hf.continuousOn_norm_mfderivWithin hn hU.uniqueMDiffOn ξ).congr ?_
+  intro z hz
+  simp only [mfderivWithin_of_mem_nhds (hU.mem_nhds hz)]
 
 /-- For a `C^n` map `f`, `1 ≤ n`, between manifolds whose tangent spaces carry continuous
 Riemannian metrics, and a real `c`, the tangent vectors `v` with `‖df v‖ ≤ c‖v‖` form a closed
