@@ -71,6 +71,25 @@ theorem arrivalTime_mono {W' : Set (E × ℝ)} (h : W ⊆ W') (x : E) :
     W.arrivalTime x ≤ W'.arrivalTime x :=
   arrivalTime_le_iff.mpr fun _ ht _ => ofReal_le_arrivalTime_of_mem (h ht)
 
+/-- The empty track has arrival time zero. -/
+@[simp]
+theorem arrivalTime_empty (x : E) : (∅ : Set (E × ℝ)).arrivalTime x = 0 := by
+  simp [arrivalTime_def]
+
+/-- The arrival time of a union of tracks is the supremum of their arrival times. -/
+@[simp]
+theorem arrivalTime_sUnion (S : Set (Set (E × ℝ))) (x : E) :
+    (⋃₀ S).arrivalTime x = ⨆ W ∈ S, W.arrivalTime x := by
+  refine eq_of_forall_lt_iff fun a => ?_
+  simp only [lt_arrivalTime_iff, lt_iSup_iff, mem_sUnion]
+  tauto
+
+/-- The arrival time of a union of two tracks is the later of their arrival times. -/
+@[simp]
+theorem arrivalTime_union (W W' : Set (E × ℝ)) (x : E) :
+    (W ∪ W').arrivalTime x = max (W.arrivalTime x) (W'.arrivalTime x) := by
+  rw [← sUnion_pair, arrivalTime_sUnion, iSup_pair]
+
 /-- The shrinking solid ball has the quadratic arrival profile truncated at zero.
 In a metric space its value at the centre is the extinction time. -/
 theorem arrivalTime_shrinkingBall [Dist E] (c x : E) (R : ℝ) {n : ℕ} (hn : 0 < n) :
