@@ -129,10 +129,7 @@ private theorem isBaseChange_specialLinearDiagonalCartan :
     ((specialLinearDiagonalCartanBasis m B).map
       (Submodule.restrictScalarsEquiv R B _ (specialLinearDiagonalCartan m B).toSubmodule).symm) _
     fun i ↦ Subtype.ext <| Subtype.ext <| by
-      -- On elements, `Submodule.restrictScalarsEquiv` is the identity by definition.
-      have h (x) : (((Submodule.restrictScalarsEquiv R B _
-          (specialLinearDiagonalCartan m B).toSubmodule).symm x : sl (Fin (m + 1)) B)) = x := rfl
-      rw [Module.Basis.map_apply, h]
+      rw [Module.Basis.map_apply, Submodule.restrictScalarsEquiv_symm_apply]
       simp [-coe_map, coe_map_ofId, val_singleSubSingle, Matrix.map_sub]
 
 variable (R B m) in

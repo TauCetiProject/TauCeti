@@ -235,10 +235,12 @@ theorem _root_.IsSl2Triple.coe_f_apply_succ_ne_zero {e f : sl (Fin (r + 1)) K}
   obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one
     (finrank_rootSpace_eq_one _ (specialLinearRoot_isNonZero _)) hy ⟨x, hx⟩
   have hcx : c • single k.castSucc k.succ Fin.castSucc_lt_succ.ne 1 = x := congrArg Subtype.val hc
-  intro h0
-  have h := congrArg (fun z : sl (Fin (r + 1)) K ↦ z.val k.castSucc k.castSucc) hxf
-  simp [← hcx, h0, Ring.lie_def, Matrix.mul_apply, Matrix.single_apply, val_singleSubSingle,
-    (Fin.castSucc_lt_succ (i := k)).ne'] at h
+  -- The entry of `⁅x, f⁆ = αₖ^∨` in position `(k, k)`.
+  have h : c * f.val k.succ k.castSucc = 1 := by
+    simpa [← hcx, Ring.lie_def, Matrix.mul_apply, Matrix.single_apply, val_singleSubSingle,
+      (Fin.castSucc_lt_succ (i := k)).ne'] using
+        congrArg (fun z : sl (Fin (r + 1)) K ↦ z.val k.castSucc k.castSucc) hxf
+  exact right_ne_zero_of_mul_eq_one h
 
 /-- **Normalization of the principal triple.** For every `sl₂` triple `(2ρ^∨, e, f)` in
 `sl (Fin (r + 1)) K` there is an automorphism of `sl (Fin (r + 1)) K` which fixes every element of

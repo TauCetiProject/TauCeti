@@ -334,7 +334,7 @@ theorem slScalarOperator_one_tmul_f_add_baseChange_incl :
         (1 ⊗ₜ f + (specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B u) =
       (List.ofFn fun i ↦ (X + C (slDiagonalEntries K B m u i) : δ.OperatorRing)).prod := by
   refine δ.slScalarOperator_add_baseChange_incl (fun i j hij ↦ ?_) u
-  have hij' : i ≤ j := hij -- the order dual in `Matrix.IsStrictlyLowerTriangular`
+  have hij' : i ≤ j := OrderDual.toDual_le_toDual.1 hij
   simp [t.coe_f_apply_of_ne_succ (i := i) (j := j) (by omega)]
 
 /-- **The Kupershmidt–Wilson factorization.** For `u ∈ B ⊗ H` with diagonal entries `u₀, …, uₘ`, the
