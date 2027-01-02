@@ -16,6 +16,7 @@ public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import Mathlib.CategoryTheory.Sites.Whiskering
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
+import TauCeti.CategoryTheory.Limits.Types.Products
 
 /-!
 # Limits and the functor induced on sheaves
@@ -50,9 +51,11 @@ any sections `a` of `F` and `b` of `G` over `W` are the projections of a section
 product of morphisms, the braiding and the associator of the cartesian monoidal structure act
 componentwise (`CategoryTheory.Sheaf.tensorObj_map_apply`,
 `CategoryTheory.Sheaf.tensorHom_hom_app_apply`, `CategoryTheory.Sheaf.braiding_hom_app_apply`,
-`CategoryTheory.Sheaf.associator_hom_app_apply`). For sheaves of abelian groups, the sections of the
-point of a limit fan over `U` are the families of sections of the factors over `U`, through the
-projections of the fan (`CategoryTheory.Sheaf.fanSectionsAddEquiv`).
+`CategoryTheory.Sheaf.associator_hom_app_apply`). For concrete coefficients, when evaluation
+followed by forgetting preserves the product, the sections of a limit fan are families of
+sections of its factors, via the
+projections of the fan (`CategoryTheory.Sheaf.fanSectionsEquiv` and
+`CategoryTheory.Sheaf.fanSectionsAddEquiv`).
 -/
 
 public section
@@ -238,6 +241,13 @@ lemma tensorObj_map_apply (F K : Sheaf J (Type w)) {U V : Cᵒᵖ} (f : U ⟶ V)
     (F ⊗ K).obj.map f x = (F.obj.map f x.1, K.obj.map f x.2) :=
   rfl
 
+/-- Pairing two morphisms of sheaves of sets pairs their values on each section. -/
+lemma lift_hom_app_apply (f : F ⟶ K) (g : F ⟶ L) {U : Cᵒᵖ} (x : F.obj.obj U) :
+    (lift f g).hom.app U x = (f.hom.app U x, g.hom.app U x) := by
+  apply Prod.ext
+  · exact congrArg (fun k ↦ k.hom.app U x) (lift_fst f g)
+  · exact congrArg (fun k ↦ k.hom.app U x) (lift_snd f g)
+
 /-- A tensor product of morphisms of sheaves of sets acts componentwise on sections. -/
 lemma tensorHom_hom_app_apply (f : F ⟶ F') (g : K ⟶ K') {U : Cᵒᵖ}
     (x : (F ⊗ K).obj.obj U) :
@@ -265,6 +275,39 @@ lemma associator_hom_app_apply (F K L : Sheaf J (Type w)) {U : Cᵒᵖ}
 
 end CartesianSections
 
+section concreteFanSections
+
+variable {J} {I : Type*} {A : Type*} [Category* A] {FA : A → A → Type*}
+  {CA : A → Type w} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA]
+  {F : I → Sheaf J A} {c : Fan F} (hc : IsLimit c) (U : Cᵒᵖ)
+  [PreservesLimit (Discrete.functor F) (sheafToPresheaf J A ⋙ (evaluation _ _).obj U ⋙ forget A)]
+
+/-- Evaluating a limiting fan of sheaves at `U` identifies sections of its point
+with tuples of sections of its factors if evaluation followed by forgetting preserves the limit. -/
+noncomputable def fanSectionsEquiv :
+    ToType (c.pt.obj.obj U) ≃ ∀ i, ToType ((F i).obj.obj U) :=
+  Equiv.ofBijective (fun s i ↦ (c.proj i).hom.app U s) (by
+    let E := sheafToPresheaf J A ⋙ (evaluation _ _).obj U ⋙ forget A
+    -- The mapped fan projects by the underlying functions of (c.proj i).hom.app U.
+    exact (Types.nonempty_isLimit_fan_iff_bijective _).mp
+      ⟨Fan.isLimitMapConeEquiv E F c (isLimitOfPreserves E hc)⟩)
+
+/-- Each component is the image under the corresponding projection. -/
+@[simp]
+lemma fanSectionsEquiv_apply
+    (s : ToType (c.pt.obj.obj U)) (i : I) :
+    fanSectionsEquiv hc U s i = (c.proj i).hom.app U s :=
+  (rfl)
+
+/-- Projecting the assembled section recovers the given component. -/
+@[simp]
+lemma proj_app_fanSectionsEquiv_symm
+    (a : ∀ i, ToType ((F i).obj.obj U))
+    (i : I) : (c.proj i).hom.app U ((fanSectionsEquiv hc U).symm a) = a i := by
+  rw [← fanSectionsEquiv_apply, Equiv.apply_symm_apply]
+
+end concreteFanSections
+
 section fanSections
 
 variable {J} {I : Type w} {A : I → Sheaf J AddCommGrpCat.{max w t}} {c : Fan A}
@@ -274,16 +317,14 @@ families of sections of the factors over `U`: a section goes to the family of it
 projections of `c`. -/
 noncomputable def fanSectionsAddEquiv (hc : IsLimit c) (U : Cᵒᵖ) :
     c.pt.obj.obj U ≃+ ∀ i, (A i).obj.obj U :=
-  AddEquiv.ofBijective (AddMonoidHom.pi fun i ↦ ((c.proj i).hom.app U).hom) (by
-    -- Evaluation at `U` preserves the limit and the forgetful functor of `AddCommGrpCat` preserves
-    -- limits, so the projections are jointly injective, and every family of sections is the image
-    -- of the section lifted from the cone on the product of the sections.
-    let hU := isLimitOfPreserves (sheafToPresheaf J _ ⋙ (evaluation _ _).obj U) hc
-    refine ⟨fun s s' h ↦ Concrete.isLimit_ext _ hU s s' fun ⟨i⟩ ↦ congrFun h i, fun a ↦ ?_⟩
-    let P : Cone (Discrete.functor A ⋙ sheafToPresheaf J _ ⋙ (evaluation _ _).obj U) :=
-      ⟨AddCommGrpCat.of (∀ i, (A i).obj.obj U),
-        Discrete.natTrans fun i ↦ AddCommGrpCat.ofHom (Pi.evalAddMonoidHom _ i.as)⟩
-    exact ⟨hU.lift P a, funext fun i ↦ ConcreteCategory.congr_hom (hU.fac P ⟨i⟩) a⟩)
+  AddEquiv.ofBijective (AddMonoidHom.pi fun i ↦ ((c.proj i).hom.app U).hom)
+    (by
+      have h : ⇑(AddMonoidHom.pi fun i ↦ ((c.proj i).hom.app U).hom) =
+          ⇑(fanSectionsEquiv hc U) := by
+        funext s i
+        exact (fanSectionsEquiv_apply hc U s i).symm
+      rw [h]
+      exact (fanSectionsEquiv hc U).bijective)
 
 /-- The components of the family of sections of a section are its projections. -/
 @[simp]

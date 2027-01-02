@@ -174,6 +174,26 @@ theorem convolutionGrassmannianIso_hom :
       lift (convolutionGrassmannianFst k H) (convolutionGrassmannianMul k H) := by
   simp [convolutionGrassmannianFst, convolutionGrassmannianMul]
 
+/-- The first projection recovers the intermediate position of the inverse image. -/
+@[reassoc (attr := simp)]
+theorem convolutionGrassmannianIso_inv_fst :
+    (convolutionGrassmannianIso k H).inv ≫ convolutionGrassmannianFst k H = fst _ _ := by
+  rw [Iso.inv_comp_eq, convolutionGrassmannianIso_hom, lift_fst]
+
+/-- Convolution recovers the final position of the inverse image. -/
+@[reassoc (attr := simp)]
+theorem convolutionGrassmannianIso_inv_mul :
+    (convolutionGrassmannianIso k H).inv ≫ convolutionGrassmannianMul k H = snd _ _ := by
+  rw [Iso.inv_comp_eq, convolutionGrassmannianIso_hom, lift_snd]
+
+/-- A twisted pair is determined by its intermediate and final positions. -/
+theorem convolutionGrassmannian_ext {T : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))}
+    {a b : T ⟶ convolutionGrassmannian k H}
+    (hf : a ≫ convolutionGrassmannianFst k H = b ≫ convolutionGrassmannianFst k H)
+    (hm : a ≫ convolutionGrassmannianMul k H = b ≫ convolutionGrassmannianMul k H) : a = b := by
+  rw [← cancel_mono (convolutionGrassmannianIso k H).hom, convolutionGrassmannianIso_hom]
+  simp [hf, hm]
+
 /-- The quotient map from loops paired with sections of the Grassmannian. -/
 def convolutionGrassmannianProjection :
     (((unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H) ⋙ forget GrpCat) ⋙ uliftFunctor.{u + 1}) ⊗
