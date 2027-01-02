@@ -246,26 +246,12 @@ lemma cellApp_comp_modApp_of_universal
     cellApp β.hom r ≫ modApp M (G.t.app a.as r) =
       modApp M (G.s.app a.as r) ≫ cellApp β'.hom r := by
   have := isEquivalence_sectionEvaluation.{w'} H hR
-  let m₁ := β.hom ≫ _ ◁ M
-  let m₂ := _ ◁ M ≫ β'.hom
-  -- The components of `m₁` and `m₂`. After `cellApp_def` both sides agree by definition: `modApp`
-  -- of a vertical composite and of a whiskering unfolds by `homCategory_comp_as_app`,
-  -- `whiskerLeft_as_app`, `Cat.Hom₂.comp_app` and `Cat.whiskerLeft_app`. These lemmas cannot be
-  -- used with `rw`, since the components of `ofPresheafMap G.t ≫ h` are composites in `Cat` only
-  -- after unfolding, so the goal is not type-correct for `rw` after the first two of them.
-  have hm₁ {b : LocallyDiscrete Cᵒᵖ} (r : G.R.obj b.as) :
-      modApp m₁ r = cellApp β.hom r ≫ modApp M (G.t.app b.as r) := by
-    rw [cellApp_def]
-    rfl
-  have hm₂ {b : LocallyDiscrete Cᵒᵖ} (r : G.R.obj b.as) :
-      modApp m₂ r = modApp M (G.s.app b.as r) ≫ cellApp β'.hom r := by
-    rw [cellApp_def]
-    rfl
   -- The two modifications agree at the universal arrow, hence at every arrow.
-  have key : m₁ = m₂ :=
+  have key : β.hom ≫ (precomp H (ofPresheafMap.{w'} G.t)).map M =
+      (precomp H (ofPresheafMap.{w'} G.s)).map M ≫ β'.hom :=
     (sectionEvaluation.{w'} H (a := .mk (op V)) (hR.homEquiv (𝟙 V))).map_injective
-      ((hm₁ _).trans (hM.trans (hm₂ _).symm))
-  rw [← hm₁, ← hm₂, key]
+      ((modApp_comp_precomp_map _ _ _).trans (hM.trans (modApp_precomp_map_comp _ _ _).symm))
+  exact (comp_precomp_map_eq_iff _ _ _).1 key r
 
 end OfCells
 
@@ -299,7 +285,7 @@ lemma descentIso_comp_map_modApp_iff :
           modApp M (a := .mk (op V)) (G.t.app _ (hR.homEquiv (𝟙 V))) =
         modApp M (a := .mk (op V)) (G.s.app _ (hR.homEquiv (𝟙 V))) ≫
           cellApp c'.iso.hom (a := .mk (op V)) (hR.homEquiv (𝟙 V)) := by
-  rw [← arrowApp_comp_modApp_iff M (a := .mk (op V)) (hR.homEquiv (𝟙 V))
+  rw [← arrowApp_comp_modApp_iff _ M _ (a := .mk (op V)) (hR.homEquiv (𝟙 V))
       (homEquiv_sourceHom hX hR).symm (homEquiv_targetHom hX hR).symm,
     ← cancel_epi (hX.objAppIso c.hom (sourceHom hX hR)).hom, descentIso_hom, descentIso_hom]
   simp only [Category.assoc, Iso.hom_inv_id_assoc]

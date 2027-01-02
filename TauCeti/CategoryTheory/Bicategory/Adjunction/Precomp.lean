@@ -7,6 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Mate
 public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Limits.Preserves.Basic
+
+import Mathlib.CategoryTheory.Adjunction.Limits
 
 /-!
 # Precomposition adjunctions and equivalences on hom-categories
@@ -18,7 +21,8 @@ left adjoint. The hom-set equivalence is the inverse of Mathlib's
 
 Precomposition with the 1-cell of an equivalence `e : a ≌ b` is an equivalence of categories
 `(b ⟶ c) ≌ (a ⟶ c)`, with inverse precomposition with `e.inv`
-(`Bicategory.Equivalence.precompEquivalence`).
+(`Bicategory.Equivalence.precompEquivalence`). So precomposition with `e.hom ≫ s` preserves the
+limits which precomposition with `s` preserves (`Bicategory.Equivalence.preservesLimit_precomp`).
 -/
 
 public section
@@ -96,5 +100,15 @@ categories. -/
 theorem isEquivalence_precomp (e : Bicategory.Equivalence a b) (c : B) :
     (precomp c e.hom).IsEquivalence :=
   (e.precompEquivalence c).isEquivalence_functor
+
+/-- If a 1-cell `t` is isomorphic to the composite `e.hom ≫ s` of an equivalence `e` and a 1-cell
+`s`, then precomposition with `t` preserves the limits which precomposition with `s` preserves. -/
+theorem preservesLimit_precomp (e : Bicategory.Equivalence a b) {c d : B} {s : b ⟶ c} {t : a ⟶ c}
+    (i : e.hom ≫ s ≅ t) {J : Type*} [Category* J] (K : J ⥤ (c ⟶ d))
+    [Limits.PreservesLimit K (precomp d s)] : Limits.PreservesLimit K (precomp d t) :=
+  have := e.isEquivalence_precomp d
+  let φ : precomp d s ⋙ precomp d e.hom ≅ precomp d t :=
+    (associatorNatIsoRight e.hom s d).symm ≪≫ (precomposing a c d).mapIso i
+  Limits.preservesLimit_of_natIso K φ
 
 end CategoryTheory.Bicategory.Equivalence

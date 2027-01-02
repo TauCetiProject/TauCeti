@@ -22,6 +22,8 @@ alone.
 
 * `TauCeti.CategoryTheory.GroupoidObject.Cocone.Hom`: morphisms of cocones, the modifications
   compatible with the two invertible modifications.
+* `TauCeti.CategoryTheory.GroupoidObject.Cocone.forget G H`: the functor from cocones to their
+  underlying strong transformations. It is faithful and reflects isomorphisms.
 * `TauCeti.CategoryTheory.GroupoidObject.Cocone.ofStrongTransFunctor G H`: the functor from strong
   transformations to cocones, an equivalence of categories by `isEquivalence_ofStrongTransFunctor`.
 * `TauCeti.CategoryTheory.GroupoidObject.Cocone.ofObjectsCompToStrongTransIso`: the strong
@@ -77,22 +79,12 @@ variable {c c' : Cocone.{w'} G H}
 lemma hom_ext {f g : c ⟶ c'} (h : f.hom = g.hom) : f = g :=
   Hom.ext h
 
-/-- Compatibility of a modification with the images of an arrow `r`, regarded as an arrow between
-given sections, is compatibility with the components at `r`. -/
-lemma arrowApp_comp_modApp_iff (M : c.hom ⟶ c'.hom) {a : LocallyDiscrete Cᵒᵖ} (r : G.R.obj a.as)
-    {x y : G.X.obj a.as} (hs : G.s.app a.as r = x) (ht : G.t.app a.as r = y) :
-    arrowApp c.iso.hom r hs ht ≫ modApp M y = modApp M x ≫ arrowApp c'.iso.hom r hs ht ↔
-      cellApp c.iso.hom r ≫ modApp M (G.t.app a.as r) =
-        modApp M (G.s.app a.as r) ≫ cellApp c'.iso.hom r := by
-  subst hs ht
-  rw [arrowApp_rfl, arrowApp_rfl]
-
 /-- Morphisms of cocones are compatible with the images of arrows. -/
 lemma arrowApp_comp_modApp (m : c ⟶ c') {a : LocallyDiscrete Cᵒᵖ} (r : G.R.obj a.as)
     {x y : G.X.obj a.as} (hs : G.s.app a.as r = x) (ht : G.t.app a.as r = y) :
     arrowApp c.iso.hom r hs ht ≫ modApp m.hom y =
       modApp m.hom x ≫ arrowApp c'.iso.hom r hs ht :=
-  (arrowApp_comp_modApp_iff m.hom r hs ht).2 (m.comm r)
+  (arrowApp_comp_modApp_iff _ m.hom _ r hs ht).2 (m.comm r)
 
 /-- Build an isomorphism of cocones from an invertible modification whose components are compatible
 with the invertible modifications of the cocones. -/
@@ -118,6 +110,24 @@ def isoMk (e : c.hom ≅ c'.hom) (comm : ∀ {a : LocallyDiscrete Cᵒᵖ} (r : 
         exact h.symm }
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
+
+variable (G H) in
+/-- The functor sending a cocone to its underlying strong transformation. -/
+@[expose, simps]
+def forget : Cocone.{w'} G H ⥤ (ofPresheaf.{w'} G.X ⟶ H) where
+  obj c := c.hom
+  map f := f.hom
+
+/-- A morphism of cocones is determined by the underlying modification. -/
+instance faithful_forget : (forget.{w'} G H).Faithful where
+  map_injective h := hom_ext h
+
+/-- A morphism of cocones is an isomorphism if the underlying modification is. -/
+instance reflectsIsomorphisms_forget : (forget.{w'} G H).ReflectsIsomorphisms where
+  reflects {c c'} f _ := by
+    have : IsIso f.hom := ‹IsIso ((forget.{w'} G H).map f)›
+    have h : f = (isoMk (asIso f.hom) f.comm).hom := hom_ext rfl
+    exact h ▸ inferInstance
 
 section ofStrongTrans
 

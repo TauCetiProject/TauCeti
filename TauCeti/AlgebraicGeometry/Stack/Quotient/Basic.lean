@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.AlgebraicGeometry.Stack.OfSheaf
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.TwoFiberProduct
+import TauCeti.AlgebraicGeometry.AlgebraicSpace.AtlasRelation
 import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 
 /-!
@@ -26,6 +28,8 @@ projection `X ⟶ [X/R]` has sections locally for the fppf topology, and `X ×_[
 
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient`: the quotient stack `[X/R]`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.π`: the projection `X ⟶ [X/R]`.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.isAlgebraicSpace_R`: if `X` is an fppf sheaf
+  and `s` has a property étale locally, for example if `s` is flat, then `R` is an algebraic space.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.arrowIso`: the 2-cell `π ∘ s ≅ π ∘ t`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.quotient.toTwoFiberProduct`: the comparison
   `R ⟶ X ×_[X/R] X` given by `s`, `t` and `arrowIso`, an equivalence on fibres
@@ -98,6 +102,15 @@ pseudofunctor of `𝒢` is a prestack. -/
 lemma isSheaf_R : Presheaf.IsSheaf Scheme.fppfTopology 𝒢.R :=
   (isSheaf_iff_isSheaf_of_type _ _).2
     (GroupoidObject.isSheaf_R.{u + 1} ((isSheaf_iff_isSheaf_of_type _ _).1 hX))
+
+include hX in
+/-- The presheaf of arrows of `𝒢` is an algebraic space if the presheaf of objects is an fppf sheaf
+and the source has some property `Q` of morphisms of schemes étale locally, for example if it is
+flat: it is a sheaf by `isSheaf_R`, and it has an étale atlas by the definition of `EtaleLocal`. -/
+theorem isAlgebraicSpace_R {Q : MorphismProperty Scheme.{u}} (hs : Spaces.EtaleLocal Q 𝒢.s) :
+    Spaces.IsAlgebraicSpace 𝒢.R :=
+  have ⟨_, _, ha⟩ := hs.exists_etaleAtlas
+  .of_etaleAtlas (isSheaf_R hX) ha
 
 section TwoFiberProduct
 

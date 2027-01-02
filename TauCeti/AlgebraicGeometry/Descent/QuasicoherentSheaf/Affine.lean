@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Coalgebra
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Basic
 
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pullback.Flat
+
 /-!
 # Faithfully flat descent of quasi-coherent modules on affine schemes
 
@@ -87,7 +89,8 @@ Mathlib's `comonadicExtendScalars` transported along `tildeEquiv`. -/
 @[instance_reducible]
 def comonadicPullbackSpecMap (hφ : φ.hom.FaithfullyFlat) :
     ComonadicLeftAdjoint (pullback (Spec.map φ)) := by
-  have := preservesFiniteLimits_pullback_specMap φ hφ.flat
+  have : Flat (Spec.map φ) := Flat.SpecMap_iff.2 hφ.flat
+  have := preservesFiniteLimits_pullback_of_flat (Spec.map φ)
   have := reflectsIsomorphisms_pullback_specMap φ hφ
   have : Comonad.HasEqualizerOfIsCosplitPair (pullback (Spec.map φ)) :=
     ⟨fun _ _ _ ↦ inferInstance⟩
@@ -168,8 +171,9 @@ theorem isEquivalence_comparison_qcohPseudofunctorMapSpecMapAdjunction
   -- instance search does not see.
   have : HasEqualizers (qcohPseudofunctor.obj ⟨.op (Spec R)⟩) :=
     inferInstanceAs (HasEqualizers (QuasicoherentSheaf (Spec R)))
+  have : Flat (Spec.map φ) := Flat.SpecMap_iff.2 hφ.flat
   have : PreservesFiniteLimits (qcohPseudofunctor.map (Spec.map φ).op.toLoc).toFunctor :=
-    hL ▸ QuasicoherentSheaf.preservesFiniteLimits_pullback_specMap φ hφ.flat
+    hL ▸ QuasicoherentSheaf.preservesFiniteLimits_pullback_of_flat (Spec.map φ)
   have : (qcohPseudofunctor.map (Spec.map φ).op.toLoc).toFunctor.ReflectsIsomorphisms :=
     hL ▸ QuasicoherentSheaf.reflectsIsomorphisms_pullback_specMap φ hφ
   have : Comonad.HasEqualizerOfIsCosplitPair

@@ -72,6 +72,9 @@ corepresented by its algebra.
   `uliftYoneda.obj X` and for `yoneda.obj X` agree through Mathlib's `uliftYonedaIsoYoneda`.
 * `CategoryTheory.Functor.RepresentableBy.ofIso_homEquiv_apply`: transporting a representation
   along an isomorphism `e` of presheaves applies `e` to its classifying elements.
+* `CategoryTheory.Functor.RepresentableBy.toIso_hom_app_apply` and
+  `CategoryTheory.Functor.RepresentableBy.yonedaEquiv_toIso_hom`: the isomorphism `yoneda.obj Y ≅ F`
+  of a representation, on points and under the Yoneda lemma.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between two
   representing objects classifies the universal element of the first.
 * `CategoryTheory.Functor.RepresentableBy.ofIsoObj_uniqueUpToIso`: transport along that
@@ -229,6 +232,20 @@ noncomputable def ofIsTerminal {C : Type u} [Category.{v} C] (F : Cᵒᵖ ⥤ Ty
   homEquiv_comp _ _ := Subsingleton.elim _ _
 
 variable {C : Type u} [Category.{v} C] {F : Cᵒᵖ ⥤ Type w} {Y : C} (R : F.RepresentableBy Y)
+
+/-- The isomorphism `yoneda.obj Y ≅ F` of a representation sends a morphism to the element it
+classifies. -/
+@[simp]
+theorem toIso_hom_app_apply {F : Cᵒᵖ ⥤ Type v} (R : F.RepresentableBy Y) {T : C} (f : T ⟶ Y) :
+    R.toIso.hom.app (op T) f = R.homEquiv f := by
+  simp [toIso, representableByEquiv]
+
+/-- Under the Yoneda lemma, the isomorphism `yoneda.obj Y ≅ F` of a representation corresponds to
+the universal element of `F`. -/
+@[simp]
+theorem yonedaEquiv_toIso_hom {F : Cᵒᵖ ⥤ Type v} (R : F.RepresentableBy Y) :
+    yonedaEquiv R.toIso.hom = R.homEquiv (𝟙 Y) := by
+  rw [yonedaEquiv_apply, toIso_hom_app_apply]
 
 /-- A representation of `F`, viewed as a representation of the universe-lifted presheaf, classifies
 a morphism by the universe lift of its class. Not `@[simp]`: `simp` first unfolds the left-hand side
