@@ -8,14 +8,12 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
-import TauCeti.Algebra.AlgebraicGroup.Connected.Extension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.NormalSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
-import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.AffineQuotient
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Extension
 import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
@@ -80,26 +78,23 @@ theorem of_isShortExact_of_torus {Q G N : FiniteTypeCommHopfAlgCat.{u, u} k}
   have hker : torusCommHopfAlgProperty K (quotient GK (CommHopfAlgCat.kernelHopfIdeal q)) :=
     (hN.baseChange K).quotient_kernelHopfIdeal (G := GK)
       (N := FiniteTypeCommHopfAlgCat.baseChange (K := K) N) hK
-  obtain ⟨hu, hU⟩ := (smoothUnipotentCommHopfAlgProperty_iff _ _).1 hu
-  have hU := (geometricallyUnipotentPointsCommHopfAlgProperty_iff K (quotient QK I).obj).2 hU
-  have hE' : torusCommHopfAlgProperty K (quotient GK E) := by
-    have hkerE := hker.quotient_kernelHopfIdeal (G := quotient GK E) hE
-    have : Coalgebra.IsCocomm K (CommHopfAlgCat.quotient (quotient GK E).obj
-        (CommHopfAlgCat.kernelHopfIdeal
-          (CommHopfAlgCat.quotientMap I (I.map q.hom) q le_rfl))) := hkerE.isCocomm K _
-    refine ((hG.baseChange (K := K)).quotient_of_isNormal E (hI.map q.hom) ?_ ?_)
-      |>.torus_of_geometricallySolvable ?_
-    · exact CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal _
-        hE.faithfullyFlat ((smoothCommHopfAlgProperty_iff _).1 (hkerE.smooth K _))
-    · exact .of_kernel hc _ hE.faithfullyFlat (hkerE.geometricallyConnected K _)
-    · exact geometricallySolvablePointsCommHopfAlgProperty_of_kernel K
-        (CommHopfAlgCat.quotientMap I (I.map q.hom) q le_rfl)
-        (geometricallyUnipotentPointsCommHopfAlgProperty.geometricallySolvable hU)
-        (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm K _)
+  have hcand : HopfIdeal.IsSolvableRadicalCandidate GK E :=
+    have : Coalgebra.IsCocomm K (quotient GK (CommHopfAlgCat.kernelHopfIdeal q)).obj :=
+      hker.isCocomm K _
+    (HopfIdeal.IsUnipotentRadicalCandidate.mk hI hc hu).isSolvableRadicalCandidate.map
+      (Q := QK) (G := GK) q hK.faithfullyFlat
+      (.mk (CommHopfAlgCat.isNormal_kernelHopfIdeal q) (hker.geometricallyConnected K _)
+        ((smoothCommHopfAlgProperty_iff _).1 (hker.smooth K _))
+        (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm K _))
+  have hE' : torusCommHopfAlgProperty K (quotient GK E) :=
+    ((hG.baseChange (K := K)).quotient_of_isNormal E hcand.isNormal hcand.smooth
+      hcand.geometricallyConnected).torus_of_geometricallySolvable hcand.geometricallySolvable
   -- So `U` is a torus too, and a unipotent torus is trivial.
   have hT : torusCommHopfAlgProperty K (quotient QK I) :=
     hE'.of_injective (ObjectProperty.homMk (CommHopfAlgCat.quotientMap I (I.map q.hom) q le_rfl))
       hE.faithfullyFlat.injective
+  obtain ⟨hu, hU⟩ := (smoothUnipotentCommHopfAlgProperty_iff _ _).1 hu
+  have hU := (geometricallyUnipotentPointsCommHopfAlgProperty_iff K (quotient QK I).obj).2 hU
   have : IsReduced (quotient QK I) := isReduced_of_smooth K _
   exact eq_augmentation_of_geometricallySemisimple_of_geometricallyUnipotent QK I
     ((torusCommHopfAlgProperty_iff_isCocomm_and_geometricallySemisimplePoints _ hc).1 hT).2 hU

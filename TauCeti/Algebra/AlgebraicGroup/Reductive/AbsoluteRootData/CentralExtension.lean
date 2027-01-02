@@ -275,35 +275,26 @@ noncomputable def descendHom : (D.descend hf hker hJ).rootDatum.Hom D.rootDatum 
   D.rootDatum.comapWeightHom _ (D.characterPullback_injective hf hJ) _
     fun i ↦ (D.exists_characterPullback_eq_root hf hker hJ i).choose_spec
 
-/-- The components of `descendHom`, which are those of `RootPairing.comapWeightHom`. -/
-private theorem descendHom_spec :
-    (D.descendHom hf hker hJ).weightMap = D.characterPullback hJ.le ∧
-      (D.descendHom hf hker hJ).coweightMap =
-        (D.characterPullback hJ.le).dualMap ∘ₗ D.rootDatum.toLinearMap.flip ∧
-      (D.descendHom hf hker hJ).indexEquiv = .refl ι :=
-  have hT := (D.isMaximalTorus_baseChange_of_map_eq hf hker hJ).of_baseChange_of_isAlgebraic.torus
-  have := hT.hasUniqueDiv_additiveCharacterGroup
-  have := hT.isReflexive_additiveCharacterGroup
-  have := D.finite_index
-  ⟨comapWeightHom_weightMap .., comapWeightHom_coweightMap .., comapWeightHom_indexEquiv ..⟩
+-- The components of `descendHom` are those of `comapWeightHom`. The instance arguments of these
+-- lemmas are found by unification with the goal.
 
 /-- The morphism from the descended root datum to `D` is the pullback of characters on weights. -/
 @[simp]
 theorem descendHom_weightMap :
-    (D.descendHom hf hker hJ).weightMap = D.characterPullback hJ.le :=
-  (D.descendHom_spec hf hker hJ).1
+    (D.descendHom hf hker hJ).weightMap = D.characterPullback hJ.le := by
+  apply (synthAssignedInstances := false) comapWeightHom_weightMap
 
 /-- The morphism from the descended root datum to `D` restricts coweights, as linear forms on the
 characters of `Tt`, to the characters of `T`. -/
 @[simp]
 theorem descendHom_coweightMap : (D.descendHom hf hker hJ).coweightMap =
-    (D.characterPullback hJ.le).dualMap ∘ₗ D.rootDatum.toLinearMap.flip :=
-  (D.descendHom_spec hf hker hJ).2.1
+    (D.characterPullback hJ.le).dualMap ∘ₗ D.rootDatum.toLinearMap.flip := by
+  apply (synthAssignedInstances := false) comapWeightHom_coweightMap
 
 /-- The descended root datum has the same index set as `D`. -/
 @[simp]
-theorem descendHom_indexEquiv : (D.descendHom hf hker hJ).indexEquiv = .refl ι :=
-  (D.descendHom_spec hf hker hJ).2.2
+theorem descendHom_indexEquiv : (D.descendHom hf hker hJ).indexEquiv = .refl ι := by
+  apply (synthAssignedInstances := false) comapWeightHom_indexEquiv
 
 /-- The roots of the descended absolute root datum pull back to those of `D`. -/
 @[simp]
@@ -312,39 +303,29 @@ theorem characterPullback_root_descend (i : ι) :
       D.rootDatum.root i := by
   simpa using (D.descendHom hf hker hJ).root_weightMap_apply _ _ i
 
-/-- The values of `RootPairing.comapWeight` on the root datum of `descend`. -/
-private theorem descend_spec :
-    (D.descend hf hker hJ).rootDatum.toLinearMap = Module.Dual.eval ℤ _ ∧
-      (∀ i, (D.descend hf hker hJ).rootDatum.coroot i =
-        D.rootDatum.coroot' i ∘ₗ D.characterPullback hJ.le) ∧
-      ∀ i j, (D.descend hf hker hJ).rootDatum.pairing i j = D.rootDatum.pairing i j :=
-  have hT := (D.isMaximalTorus_baseChange_of_map_eq hf hker hJ).of_baseChange_of_isAlgebraic.torus
-  have := hT.hasUniqueDiv_additiveCharacterGroup
-  have := hT.isReflexive_additiveCharacterGroup
-  have := D.finite_index
-  -- The root datum of `descend` is `comapWeight` by definition.
-  ⟨comapWeight_toLinearMap .., fun _ ↦ comapWeight_coroot .., fun _ _ ↦ comapWeight_pairing ..⟩
+-- The root datum of `descend` is `comapWeight` by definition. So the next three statements are the
+-- `comapWeight` lemmas, whose instance arguments are found by unification with the goal.
 
 /-- The coroots of the descended absolute root datum are those of `D`, as linear forms on the
 characters of `Tt`, restricted to the characters of `T`. -/
 @[simp]
 theorem coroot_descend (i : ι) :
     (D.descend hf hker hJ).rootDatum.coroot i =
-      D.rootDatum.coroot' i ∘ₗ D.characterPullback hJ.le :=
-  (D.descend_spec hf hker hJ).2.1 i
+      D.rootDatum.coroot' i ∘ₗ D.characterPullback hJ.le := by
+  apply (synthAssignedInstances := false) comapWeight_coroot
 
 /-- The root datum of the descended absolute root datum pairs the characters of `T` with the linear
 forms on them by evaluation. -/
 @[simp]
 theorem toLinearMap_descend :
-    (D.descend hf hker hJ).rootDatum.toLinearMap = Module.Dual.eval ℤ _ :=
-  (D.descend_spec hf hker hJ).1
+    (D.descend hf hker hJ).rootDatum.toLinearMap = Module.Dual.eval ℤ _ := by
+  apply (synthAssignedInstances := false) comapWeight_toLinearMap
 
 /-- The pairings of the roots and coroots of the descended absolute root datum are those of `D`. -/
 @[simp]
 theorem pairing_descend (i j : ι) :
-    (D.descend hf hker hJ).rootDatum.pairing i j = D.rootDatum.pairing i j :=
-  (D.descend_spec hf hker hJ).2.2 i j
+    (D.descend hf hker hJ).rootDatum.pairing i j = D.rootDatum.pairing i j := by
+  apply (synthAssignedInstances := false) comapWeight_pairing
 
 end Descent
 
@@ -485,14 +466,14 @@ theorem bijOn_cocharacterMap_range_coroot :
         (D.cocharacterEquiv (D.rootDatum.coroot i)) = D'.cocharacterEquiv
           (D'.rootDatum.coroot ((D.torusExtensionHom hf hker D' h).indexEquiv.symm i)) := by
     rw [← cocharacterEquiv_torusExtensionHom_coweightMap hf hker, Hom.coroot_coweightMap_apply]
-  refine ⟨?_, ?_, ?_⟩
-  · rintro _ ⟨i, rfl⟩
-    exact ⟨_, (hmap i).symm⟩
-  · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
-    simp only [hmap, EmbeddingLike.apply_eq_iff_eq] at hij
-    rw [hij]
-  · rintro _ ⟨i, rfl⟩
-    exact ⟨_, ⟨(D.torusExtensionHom hf hker D' h).indexEquiv i, rfl⟩, by rw [hmap]; simp⟩
+  rw [← Set.image_univ, ← Set.image_univ]
+  refine Set.bijOn_image_image (fun i ↦ (hmap i).symm)
+    (D.torusExtensionHom hf hker D' h).indexEquiv.symm.bijective.bijOn_univ ?_
+  rw [Set.image_univ]
+  refine Function.Injective.injOn_range ?_
+  rw [show _ ∘ _ = _ from funext hmap]
+  exact D'.cocharacterEquiv.injective.comp <| D'.rootDatum.coroot.injective.comp <|
+    (D.torusExtensionHom hf hker D' h).indexEquiv.symm.injective
 
 /-! ### The algebraic fundamental groups -/
 
@@ -554,12 +535,12 @@ private theorem extensionKernelToFundamentalGroup_eq : D.extensionKernelToFundam
 private theorem exact_coweightMap : Function.Exact
     (D.cocharacterEquiv.symm.toLinearMap ∘ₗ MultiplicativeTypeCommHopfAlgCat.cocharacterMap
       (TorusCommHopfAlgCat.toMultiplicativeTypeMap (D.extensionKernelι hf hker)))
-    (D.torusExtensionHom hf hker D' h).coweightMap := fun y ↦ by
-  have hex := (D.cocharacterMap_shortExact hf hker D' h).2.1 (D.cocharacterEquiv y)
-  rw [← D.cocharacterEquiv_torusExtensionHom_coweightMap hf hker D' h,
-    LinearEquiv.map_eq_zero_iff] at hex
-  rw [hex]
-  simp [LinearEquiv.symm_apply_eq]
+    (D.torusExtensionHom hf hker D' h).coweightMap :=
+  .of_ladder_linearEquiv_of_exact (e₁ := .refl ℤ _) (e₂ := D.cocharacterEquiv.symm)
+    (e₃ := D'.cocharacterEquiv.symm) (LinearMap.ext fun _ ↦ rfl)
+    (LinearMap.ext fun y ↦ by
+      simp [LinearEquiv.eq_symm_apply, cocharacterEquiv_torusExtensionHom_coweightMap])
+    (D.cocharacterMap_shortExact hf hker D' h).2.1
 
 /-- **The sequence `X_*(Z) → π₁(Gt) → π₁(G)` is exact.** -/
 theorem exact_extensionKernelToFundamentalGroup :

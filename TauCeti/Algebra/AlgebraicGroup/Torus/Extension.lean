@@ -103,10 +103,7 @@ theorem isShortExact_quotientMap_quotientMapOfLe (h : J.map f.hom.hom = I) :
     CommHopfAlgCat.IsShortExact (quotientMap hJ hI h.le).hom.hom
       (quotientMapOfLe hI hker (CommHopfAlgCat.le_kernelHopfIdeal_of_le_map h.ge)).hom.hom := by
   rw [hom_hom_quotientMap, hom_hom_quotientMapOfLe]
-  refine (congrArg (CommHopfAlgCat.IsShortExact _) ?_).mpr
-    (CommHopfAlgCat.isShortExact_quotientMap_of_map_eq hf h)
-  apply CommHopfAlgCat.mkQuotient_hom_ext
-  rw [CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe, CommHopfAlgCat.mkQuotient_comp_liftQuotient]
+  exact CommHopfAlgCat.isShortExact_quotientMap_of_map_eq hf h
 
 end TorusCommHopfAlgCat
 

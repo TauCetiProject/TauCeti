@@ -85,28 +85,20 @@ out by the extension of `J`, is an extension `1 → N → E → M → 1`. -/
 theorem isShortExact_quotientMap {Q G : _root_.CommHopfAlgCat.{v} R} (π : Q ⟶ G)
     (hπ : π.hom.toAlgHom.toRingHom.FaithfullyFlat) (J : HopfIdeal R Q) :
     IsShortExact (quotientMap J (J.map π.hom) π le_rfl)
-      (liftQuotient (J.map π.hom) (mkQuotient G (kernelHopfIdeal π))
-        (by rw [mkQuotient_ker]; exact le_kernelHopfIdeal_of_le_map le_rfl)) := by
-  refine ⟨?_, liftQuotient_surjective_of_surjective _ _ _ (mkQuotient_surjective _ _), ?_⟩
+      (quotientMapOfLe G (le_kernelHopfIdeal_of_le_map (π := π) (J := J) le_rfl)) := by
+  refine ⟨?_, quotientMapOfLe_surjective _ _, ?_⟩
   · exact quotientMap_property_of_eq_map RingHom.FaithfullyFlat.isStableUnderBaseChange
       J (J.map π.hom) π rfl hπ
   · rw [← kernelHopfIdeal_comp_of_surjective _ (mkQuotient_surjective Q J),
-      mkQuotient_comp_quotientMap, kernelHopfIdeal_comp]
-    refine le_antisymm (fun x hx ↦ ?_) ?_
-    · obtain ⟨y, rfl⟩ := mkQuotient_surjective G _ x
-      exact HopfIdeal.mem_map_of_mem _ ((mkQuotient_eq_zero_iff G _ _).mp
-        ((liftQuotient_mk (J.map π.hom) (mkQuotient G (kernelHopfIdeal π)) _ y).symm.trans hx))
-    · rw [HopfIdeal.map_toIdeal, Ideal.map_le_iff_le_comap]
-      exact fun y hy ↦ (liftQuotient_mk (J.map π.hom) (mkQuotient G (kernelHopfIdeal π)) _ y).trans
-        ((mkQuotient_eq_zero_iff G _ _).mpr hy)
+      mkQuotient_comp_quotientMap, kernelHopfIdeal_comp, quotientMapOfLe_ker]
 
 /-- The extension `TauCeti.CommHopfAlgCat.isShortExact_quotientMap` of a closed subgroup of `Spec Q`
 by the kernel, for a Hopf ideal `I` which is known to cut out the inverse image. -/
 theorem isShortExact_quotientMap_of_map_eq {Q G : _root_.CommHopfAlgCat.{v} R} {π : Q ⟶ G}
     (hπ : π.hom.toAlgHom.toRingHom.FaithfullyFlat) {J : HopfIdeal R Q} {I : HopfIdeal R G}
     (h : J.map π.hom = I) :
-    IsShortExact (quotientMap J I π h.le) (liftQuotient I (mkQuotient G (kernelHopfIdeal π))
-      (by rw [mkQuotient_ker]; exact le_kernelHopfIdeal_of_le_map h.ge)) := by
+    IsShortExact (quotientMap J I π h.le)
+      (quotientMapOfLe G (le_kernelHopfIdeal_of_le_map h.ge)) := by
   subst h
   exact isShortExact_quotientMap π hπ J
 

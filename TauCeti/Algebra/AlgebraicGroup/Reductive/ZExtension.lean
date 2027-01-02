@@ -120,12 +120,6 @@ variable {f : G ⟶ Gt} (h : IsZExtension f)
 noncomputable def kernelTorus : TorusCommHopfAlgCat k :=
   .ofHopfIdeal h.exists_isInduced_kernel.choose
 
-/-- The kernel of a z-extension is the kernel of the underlying homomorphism, as a torus. -/
-theorem kernelTorus_eq_ofHopfIdeal (hker : torusCommHopfAlgProperty k
-    (FiniteTypeCommHopfAlgCat.quotient Gt (CommHopfAlgCat.kernelHopfIdeal f.hom))) :
-    h.kernelTorus = .ofHopfIdeal hker :=
-  (rfl)
-
 /-- The coordinate Hopf algebra of the kernel of a z-extension is the quotient by the kernel Hopf
 ideal. -/
 @[simp]

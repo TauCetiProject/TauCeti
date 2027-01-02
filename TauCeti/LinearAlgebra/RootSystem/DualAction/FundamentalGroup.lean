@@ -155,16 +155,17 @@ theorem fundamentalGroupMap_mk (y : N₂) :
 
 /-- The identity morphism induces the identity on the algebraic fundamental group. -/
 @[simp]
-theorem fundamentalGroupMap_id : (Hom.id P).fundamentalGroupMap = LinearMap.id :=
-  Submodule.linearMap_qext _ <| LinearMap.ext fun _ ↦ by simp [Hom.id]
+theorem fundamentalGroupMap_id : (Hom.id P).fundamentalGroupMap = LinearMap.id := by
+  simp only [fundamentalGroupMap, Hom.id, Submodule.mapQ_id]
 
 /-- The map of algebraic fundamental groups induced by a composite is the composite of the induced
 maps, in the opposite order. -/
 @[simp]
 theorem fundamentalGroupMap_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] [Module R M₃]
     [AddCommGroup N₃] [Module R N₃] {S : RootPairing ι₃ R M₃ N₃} (g : Q.Hom S) (f : P.Hom Q) :
-    (g.comp f).fundamentalGroupMap = f.fundamentalGroupMap ∘ₗ g.fundamentalGroupMap :=
-  Submodule.linearMap_qext _ <| LinearMap.ext fun _ ↦ by simp [Hom.comp]
+    (g.comp f).fundamentalGroupMap = f.fundamentalGroupMap ∘ₗ g.fundamentalGroupMap := by
+  simp only [fundamentalGroupMap, Hom.comp]
+  exact Submodule.mapQ_comp ..
 
 /-- A morphism which is surjective on coweights is surjective on algebraic fundamental groups. -/
 theorem fundamentalGroupMap_surjective (hf : Function.Surjective f.coweightMap) :
@@ -200,10 +201,9 @@ the coweight map of a morphism remains injective after the projection to the alg
 group. -/
 theorem mkQ_comp_injective [Finite ι₂] [HasUniqueDiv N₂] (hj : Function.Injective j)
     (h : ∀ x, f.coweightMap (j x) = 0) : Function.Injective ((Q.corootSpan R).mkQ ∘ₗ j) := by
-  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ hj ?_
-  rw [map_zero]
-  exact Submodule.disjoint_def.mp f.disjoint_ker_coweightMap_corootSpan _ (h x)
-    ((Submodule.Quotient.mk_eq_zero _).mp hx)
+  have hd := f.disjoint_ker_coweightMap_corootSpan
+  rw [← (Q.corootSpan R).ker_mkQ, LinearMap.disjoint_ker_iff_injOn] at hd
+  exact fun x y hxy ↦ hj (hd (h x) (h y) hxy)
 
 /-- A morphism which intertwines two actions on weights induces a map of algebraic fundamental
 groups which intertwines the induced actions. -/
