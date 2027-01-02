@@ -58,7 +58,9 @@ products of the increments of two right-continuous real functions is right-conti
 (`IsRightContinuous.of_sq_dist_le`).
 
 Stopping a right-continuous path at a deterministic horizon preserves right continuity
-(`IsRightContinuous.comp_min_const`).
+(`IsRightContinuous.comp_min_const`), and the running supremum of a right-continuous function with
+values in a conditionally complete linear order is right-continuous
+(`IsRightContinuous.sSup_image_Iic`).
 
 A function is càdlàg iff it is right-continuous and has a left limit at every point
 (`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
@@ -71,7 +73,8 @@ on each coordinate (`TauCeti.isCadlag_pi_iff`), and a pair of càdlàg functions
 
 A càdlàg path into a seminormed group is bounded in norm on compact sets
 (`IsCadlag.exists_norm_le_of_isCompact`). In particular its norm is bounded on every `[⊥, t]`, on a
-domain with a bottom element and compact intervals (`IsCadlag.bddAbove_norm_image_Iic`).
+domain with a bottom element and compact intervals (`IsCadlag.bddAbove_norm_image_Iic`), where the
+running supremum of its extended norm is finite (`IsCadlag.biSup_eNorm_lt_top`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
 there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`). A uniform bound on the
@@ -375,6 +378,54 @@ theorem IsRightContinuous.of_dist_le_sub {α E : Type*} [Preorder α] [Topologic
     exact h a x (le_of_lt hx)
   · simpa using (hg a).tendsto.sub_const (g a)
 
+/-- The running supremum `t ↦ sSup (f '' Iic t)` of a right-continuous function with values in a
+conditionally complete linear order is right-continuous. In a complete linear order this is the
+supremum `⨆ s ≤ t, f s`. No bound on `f` is needed: where `f` is unbounded above on `Iic t`, the
+supremum takes the junk value `sSup ∅` from `t` on. -/
+theorem IsRightContinuous.sSup_image_Iic {ι β : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [ConditionallyCompleteLinearOrder β] [TopologicalSpace β] [OrderTopology β]
+    {f : ι → β} (hf : IsRightContinuous f) : IsRightContinuous fun t ↦ sSup (f '' Iic t) := by
+  refine isRightContinuous_iff_continuousWithinAt_Ici.2 fun t ↦ ?_
+  by_cases hbdd : BddAbove (f '' Iic t)
+  swap
+  · -- The supremum takes the junk value from `t` on.
+    exact (continuousWithinAt_const (b := sSup (∅ : Set β))).congr
+      (fun v hv ↦ csSup_of_not_bddAbove fun h ↦
+        hbdd (h.mono (image_mono (Iic_subset_Iic.2 hv))))
+      (csSup_of_not_bddAbove hbdd)
+  -- Just after `t`, the function stays below every bound which it satisfies strictly at `t`.
+  have h (c : β) (hc : f t < c) : ∀ᶠ v in 𝓝[≥] t, ∀ s ∈ Icc t v, f s < c :=
+    ((tendsto_const_nhdsWithin (l := 𝓝[≥] t) (self_mem_Ici (a := t))).Icc tendsto_id).eventually
+      (eventually_smallSets_forall.2 <|
+        (isRightContinuous_iff_continuousWithinAt_Ici.1 hf t).eventually_lt_const hc)
+  have hft : f t ≤ sSup (f '' Iic t) := le_csSup hbdd (mem_image_of_mem f self_mem_Iic)
+  -- Just after `t`, the function is still bounded above on the initial segments.
+  have hbdd' : ∀ᶠ v in 𝓝[≥] t, BddAbove (f '' Iic v) := by
+    obtain ⟨M, hM⟩ := hbdd
+    by_cases htop : ∃ c, f t < c
+    · obtain ⟨c, hc⟩ := htop
+      filter_upwards [h c hc] with v hv
+      exact ⟨max M c, forall_mem_image.2 fun s hs ↦ (le_total s t).elim
+        (fun hst ↦ (hM (mem_image_of_mem f hst)).trans (le_max_left _ _))
+        fun hts ↦ (hv s ⟨hts, hs⟩).le.trans (le_max_right _ _)⟩
+    · exact .of_forall fun v ↦
+        ⟨f t, forall_mem_image.2 fun s _ ↦ not_lt.1 fun hs ↦ htop ⟨f s, hs⟩⟩
+  have hsup (v : ι) (c : β) (hc : sSup (f '' Iic t) ≤ c) (hv : ∀ s ∈ Icc t v, f s ≤ c) :
+      sSup (f '' Iic v) ≤ c :=
+    csSup_le (nonempty_Iic.image f) <| forall_mem_image.2 fun s hs ↦ (le_total s t).elim
+      (fun hst ↦ (le_csSup hbdd (mem_image_of_mem f hst)).trans hc) fun hts ↦ hv s ⟨hts, hs⟩
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
+  · filter_upwards [hbdd', self_mem_nhdsWithin] with v hv htv
+    exact ha.trans_le <|
+      csSup_le_csSup hv (nonempty_Iic.image f) (image_mono (Iic_subset_Iic.2 htv))
+  by_cases hbetween : ∃ c, sSup (f '' Iic t) < c ∧ c < b
+  · obtain ⟨c, htc, hcb⟩ := hbetween
+    filter_upwards [h c (hft.trans_lt htc)] with v hv
+    exact (hsup v c htc.le fun s hs ↦ (hv s hs).le).trans_lt hcb
+  · filter_upwards [h b (hft.trans_lt hb)] with v hv
+    refine (hsup v _ le_rfl fun s hs ↦ ?_).trans_lt hb
+    exact not_lt.1 fun hlt ↦ hbetween ⟨f s, hlt, hv s hs⟩
+
 namespace IsCadlag
 
 /-- A pair of càdlàg functions is càdlàg. -/
@@ -509,6 +560,17 @@ theorem bddAbove_norm_image_Iic {X E : Type*} [LinearOrder X] [OrderBot X] [Topo
     BddAbove ((fun s ↦ ‖f s‖) '' Iic t) :=
   let ⟨C, hC⟩ := hf.exists_norm_le_of_isCompact TauCeti.isCompact_Iic
   ⟨C, forall_mem_image.2 hC⟩
+
+/-- The running supremum of the extended norm of a càdlàg function is finite, if the intervals
+`[⊥, t]` are compact. -/
+theorem biSup_eNorm_lt_top {X E : Type*} [LinearOrder X] [OrderBot X] [TopologicalSpace X]
+    [CompactIccSpace X] [SeminormedAddGroup E] {f : X → E} (hf : IsCadlag f) (t : X) :
+    ⨆ s ≤ t, ‖f s‖ₑ < ⊤ := by
+  obtain ⟨C, hC⟩ := (isBounded_image_of_isCadlag_of_isCompact hf
+    (TauCeti.isCompact_Iic (a := t))).exists_norm_le
+  refine (iSup₂_le fun s hs ↦ ?_).trans_lt (ENNReal.ofReal_lt_top (r := C))
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal (hC _ (mem_image_of_mem f hs))
 
 /-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
 function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of
