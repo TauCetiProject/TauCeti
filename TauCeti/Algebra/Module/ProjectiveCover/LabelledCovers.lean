@@ -406,7 +406,8 @@ theorem map_projection (e : ModuleCat.{v} R ≌ ModuleCat.{v'} S) (i : I) :
 theorem simpleClassesEquiv_map (e : ModuleCat.{v} R ≌ ModuleCat.{v'} S) :
     (D.map e).simpleClassesEquiv = D.simpleClassesEquiv.trans (SimpleClasses.equiv e) := by
   ext i
-  simp only [simpleClassesEquiv_apply, Equiv.trans_apply, map_L, SimpleClasses.equiv_apply_classOf]
+  simp only [simpleClassesEquiv_apply, Equiv.trans_apply, map_L, SimpleClasses.equiv_apply,
+    SimpleClasses.map_classOf]
 
 /-- Transporting two families along the same equivalence preserves their matching of labels. -/
 @[simp]
