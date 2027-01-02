@@ -126,7 +126,7 @@ theorem preglueAffineEnd_eventuallyEq_of_lt_two_mul {c a : ι → ℂ} {i : ι} 
   rw [preglueAffineEnd_eq_preglueEndChart]
   exact preglueEndChart_of_le_two_mul (isEndChart_realChart_add_mul_comp_positiveEndChart zero ha)
     hT₀ hux hvx hR
-    (by rw [movingEndCoord_some_eq_fst_positiveEndCoord, fst_positiveEndCoord] at h₁; exact h₁.le)
+    (by rw [movingEndCoord_some_eq_fst_positiveEndCoord] at h₁; exact h₁.le)
 
 /-- **The pre-glued map at an input end is smooth off the centers.** If `u` is `Cⁿ` on the sphere
 minus the centers, `v` is `Cⁿ` and of period one in `t` and equal to the loop `x` for `s ≤ 0`, and

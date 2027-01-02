@@ -103,9 +103,7 @@ coordinates. -/
 theorem isEndChart_realChart_add_mul_comp_positiveEndChart (q : Puncture) {c a : ℂ}
     (ha : a ≠ 0) :
     IsEndChart (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q)
-      ((fun z ↦ (q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re,
-        q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im)) ∘
-          realChart fun w ↦ (w - c) / a) :=
+      (positiveEndCoord q ∘ realChart fun w ↦ (w - c) / a) :=
   (isEndChart_positiveEndChart q).comp_left (realChart_add_mul_realChart_sub_div ha)
     (realChart_sub_div_realChart_add_mul ha)
 
@@ -117,17 +115,13 @@ pair of pants of `u ∘ (w ↦ c + a w)` read through `w ↦ (w - c) / a`
 noncomputable def preglueAffineEnd (c a : ℂ) (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V)
     (R : ℝ) : ℝ × ℝ → V :=
   preglueEndChart (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q)
-    ((fun z ↦ (q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re,
-      q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im)) ∘
-        realChart fun w ↦ (w - c) / a) x u v R
+    (positiveEndCoord q ∘ realChart fun w ↦ (w - c) / a) x u v R
 
 theorem preglueAffineEnd_eq_preglueEndChart (c a : ℂ) (q : Puncture) (x : ℝ → V)
     (u v : ℝ × ℝ → V) (R : ℝ) :
     preglueAffineEnd c a q x u v R =
       preglueEndChart (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q)
-        ((fun z ↦ (q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re,
-          q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im)) ∘
-            realChart fun w ↦ (w - c) / a) x u v R :=
+        (positiveEndCoord q ∘ realChart fun w ↦ (w - c) / a) x u v R :=
   (rfl)
 
 variable {c a : ℂ} {q : Puncture} {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ} {z : ℝ × ℝ}
