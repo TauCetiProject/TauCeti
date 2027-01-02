@@ -25,8 +25,7 @@ N × Q → G,   (n, g) ↦ ν(n) · s(g).
 
 On coordinate algebras it is the algebra map `(i ⊗ s) ∘ Δ : O(G) → O(N) ⊗ O(Q)`. The name comes from
 the case where `N` is the kernel of a quotient map `G → Q` and `s` is a regular section of it; then
-the morphism is an isomorphism
-(`TauCeti.CommHopfAlgCat.IsShortExact.sectionProductAlgEquiv`).
+the morphism is an isomorphism (`CommHopfAlgCat.Hom.sectionProductAlgEquiv`).
 
 ## Main declarations
 
@@ -38,6 +37,9 @@ the morphism is an isomorphism
   components of `(i ⊗ s) ∘ Δ` are `i`, provided that `s` is a homomorphism, and `s`.
 * `CommHopfAlgCat.Hom.map_sectionProductAlgHom`: it is natural.
 * `CommHopfAlgCat.Hom.toConv_productMap_comp_sectionProductAlgHom`: its effect on points.
+* `CommHopfAlgCat.Hom.mapDomain_mapDomain_mul_toConv_comp` and
+  `CommHopfAlgCat.Hom.sectionProductAlgHom_comp_toAlgHom`: if `s` is a section of a homomorphism
+  `G → Q` which is trivial on `N`, then the image of `ν(n) · s(g)` in `Q` is `g`.
 * `CommHopfAlgCat.Hom.exists_comp_sectionProductAlgHom_eq_iff`: its specializations are the products
   `ν(n) · s(g)`.
 * `CommHopfAlgCat.Hom.sectionProductAlgHom_surjective`: a criterion for the morphism to be a closed
@@ -154,6 +156,40 @@ theorem toConv_comp_sectionProductAlgHom (i : G ⟶ N) (s : G →ₐ[R] Q) (f : 
         toConv ((f.comp Algebra.TensorProduct.includeRight).comp s) := by
   rw [← toConv_productMap_comp_sectionProductAlgHom,
     AlgHom.productMap_comp_includeLeft_includeRight]
+
+/-- Let `G → Q` be a homomorphism to an affine monoid scheme, with coordinate map `p`, which is
+trivial on `N`, and let `s` be a section of it. Then the image of the point `ν(n) · s(g)` in `Q` is
+`g`. -/
+theorem mapDomain_mapDomain_mul_toConv_comp {Q : Type*} [CommRing Q] [Bialgebra R Q] (i : G ⟶ N)
+    (s : G →ₐ[R] Q) {p : Q →ₐc[R] G} (hp : ∀ x, i.hom (p x) = algebraMap R N (Coalgebra.counit x))
+    (hs : s.comp p.toAlgHom = AlgHom.id R Q) (n : WithConv (N →ₐ[R] A))
+    (g : WithConv (Q →ₐ[R] A)) :
+    BialgHom.mapDomain p (BialgHom.mapDomain i.hom n * toConv (g.ofConv.comp s)) = g := by
+  rw [map_mul, BialgHom.mapDomain_mapDomain_eq_one hp, one_mul]
+  simp only [BialgHom.mapDomain_apply, AlgHom.comp_assoc, hs, AlgHom.comp_id, toConv_ofConv]
+
+/-- If `G → Q` is a homomorphism which is trivial on `N` and `s` is a section of it, then the
+coordinate map of `(n, g) ↦ ν(n) · s(g)` sends a function pulled back from `Q` to the same function
+of the second coordinate. -/
+theorem sectionProductAlgHom_comp_toAlgHom {Q : Type*} [CommRing Q] [Bialgebra R Q] (i : G ⟶ N)
+    (s : G →ₐ[R] Q) {p : Q →ₐc[R] G} (hp : ∀ x, i.hom (p x) = algebraMap R N (Coalgebra.counit x))
+    (hs : s.comp p.toAlgHom = AlgHom.id R Q) :
+    (i.sectionProductAlgHom s).comp p.toAlgHom = Algebra.TensorProduct.includeRight := by
+  have hid := i.toConv_comp_sectionProductAlgHom s (AlgHom.id R (N ⊗[R] Q))
+  rw [AlgHom.id_comp, AlgHom.id_comp, AlgHom.id_comp] at hid
+  have h := i.mapDomain_mapDomain_mul_toConv_comp s hp hs (A := N ⊗[R] Q)
+    (toConv Algebra.TensorProduct.includeLeft) (toConv Algebra.TensorProduct.includeRight)
+  rw [ofConv_toConv, ← hid, BialgHom.mapDomain_apply, ofConv_toConv] at h
+  exact toConv_injective h
+
+/-- The coordinate map of `(n, g) ↦ ν(n) · s(g)` sends a function `x` pulled back from `Q` to
+`1 ⊗ x`, if `G → Q` is a homomorphism which is trivial on `N` and `s` is a section of it. -/
+theorem sectionProductAlgHom_apply_apply {Q : Type*} [CommRing Q] [Bialgebra R Q] (i : G ⟶ N)
+    (s : G →ₐ[R] Q) {p : Q →ₐc[R] G} (hp : ∀ x, i.hom (p x) = algebraMap R N (Coalgebra.counit x))
+    (hs : s.comp p.toAlgHom = AlgHom.id R Q) (x : Q) :
+    i.sectionProductAlgHom s (p x) = 1 ⊗ₜ[R] x := by
+  simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, Algebra.TensorProduct.includeRight_apply]
+    using DFunLike.congr_fun (i.sectionProductAlgHom_comp_toAlgHom s hp hs) x
 
 /-- The specializations of `i.sectionProductAlgHom s` are the products `ν(n) · s(g)` of the
 images of a point `n` of `N` and a point `g` of `Q`. -/
