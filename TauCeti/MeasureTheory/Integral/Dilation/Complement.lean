@@ -27,7 +27,8 @@ tends to zero as `R → ∞`. Nothing is assumed about the boundary of `s`.
 
 * `MeasureTheory.NullMeasurableSet.memLp_top_measureReal_symmDiff_vadd` and
   `MeasureTheory.Integrable.measureReal_symmDiff_vadd_smul`: the weight `μ.real (s ∆ (u +ᵥ s))`
-  is bounded and measurable, so its product with an integrable function is integrable.
+  is bounded and measurable, so its product with an integrable function is integrable. Both hold for
+  any measurable action that preserves `μ`.
 * `MeasureTheory.Integrable.two_smul_setIntegral_setIntegral_compl_comp_sub`: the double integral
   as a weighted integral of the kernel.
 * `MeasureTheory.Integrable.inv_abs_pow_smul_two_smul_setIntegral_setIntegral_compl_comp_sub`:
@@ -45,28 +46,29 @@ namespace MeasureTheory
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-section Group
+section Weight
 
-variable {α G : Type*} [MeasurableSpace α] {ν : Measure α} [AddGroup G] [MeasurableSpace G]
-  [MeasurableAdd₂ G] {μ : Measure G} [μ.IsAddLeftInvariant] {s : Set G}
+variable {α G X : Type*} [MeasurableSpace α] {ν : Measure α} [AddGroup G] [MeasurableSpace G]
+  [MeasurableSpace X] [AddAction G X] [MeasurableVAdd₂ G X] {μ : Measure X}
+  [VAddInvariantMeasure G X μ] {s : Set X}
 
 /-- The symmetric difference of `s` and a translate has twice the measure of the part of `s` that
 the translation moves out of `s`. -/
 private theorem measureReal_symmDiff_vadd_eq (hs : NullMeasurableSet s μ) (hfin : μ s ≠ ∞) (v : G) :
     μ.real (s ∆ (v +ᵥ s)) = 2 * μ.real (s \ (-v +ᵥ s)) := by
-  have hv : NullMeasurableSet (v +ᵥ s) μ := hs.vadd v
-  have h : μ (s \ (v +ᵥ s)) = μ ((v +ᵥ s) \ s) := measure_sdiff_symm hs hv
-    (measure_vadd μ v s).symm (measure_ne_top_of_subset inter_subset_left hfin)
-  rw [measureReal_def, measure_symmDiff_eq hs hv, h, ← measure_sdiff_neg_vadd, ← two_mul,
-    ENNReal.toReal_mul, ENNReal.toReal_ofNat, measureReal_def]
+  rw [measureReal_def, symmDiff_comm, ← measure_symmDiff_neg_vadd,
+    hs.measure_symmDiff_vadd_eq_two_mul hfin, ENNReal.toReal_mul, ENNReal.toReal_ofNat,
+    measureReal_def]
 
+omit [MeasurableSpace G] [MeasurableVAdd₂ G X] in
 /-- Replacing `s` by a measurable hull does not change the measure of `s ∆ (v +ᵥ s)`. -/
 private theorem measureReal_symmDiff_vadd_toMeasurable (hs : NullMeasurableSet s μ) (v : G) :
     μ.real (toMeasurable μ s ∆ (v +ᵥ toMeasurable μ s)) = μ.real (s ∆ (v +ᵥ s)) :=
   measureReal_congr (hs.toMeasurable_ae_eq.symmDiff ((vadd_set_ae_eq v).2 hs.toMeasurable_ae_eq))
 
-/-- For a null measurable set `s` of finite measure and an almost everywhere measurable family of
-translations `f`, the measure of `s ∆ (f a +ᵥ s)` is an essentially bounded function of `a`. -/
+/-- Let an additive group act and preserve `μ`. For a null measurable set `s` of finite measure and
+an almost everywhere measurable family of translations `f`, the measure of `s ∆ (f a +ᵥ s)` is an
+essentially bounded function of `a`. -/
 theorem NullMeasurableSet.memLp_top_measureReal_symmDiff_vadd {f : α → G}
     (hs : NullMeasurableSet s μ) (hfin : μ s ≠ ∞) (hf : AEMeasurable f ν) :
     MemLp (fun a ↦ μ.real (s ∆ (f a +ᵥ s))) ∞ ν := by
@@ -74,6 +76,8 @@ theorem NullMeasurableSet.memLp_top_measureReal_symmDiff_vadd {f : α → G}
   · simpa only [measureReal_symmDiff_vadd_toMeasurable hs] using
       this (measurableSet_toMeasurable μ s).nullMeasurableSet (by rwa [measure_toMeasurable])
         (measurableSet_toMeasurable μ s)
+  -- `univ ∆ P` is the complement of `P`, and `μ.restrict s` is finite, so the measurability lemma
+  -- for symmetric differences applies although `μ` need not be s-finite.
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.mpr hfin
   have h (v : G) : μ.real (s ∆ (v +ᵥ s)) = 2 * (μ.restrict s).real (univ ∆ ((v +ᵥ ·) ⁻¹' s)) := by
     rw [measureReal_symmDiff_vadd_eq hs hfin, ← top_eq_univ, top_symmDiff, hnot_eq_compl,
@@ -81,20 +85,27 @@ theorem NullMeasurableSet.memLp_top_measureReal_symmDiff_vadd {f : α → G}
       preimage_vadd]
   have hm : Measurable fun v : G ↦ μ.real (s ∆ (v +ᵥ s)) := by
     simp only [h]
-    exact (measurable_measure_symmDiff_preimage_vadd univ hsm).ennreal_toReal.const_mul 2
+    exact (measurable_measure_symmDiff_preimage_vadd (M := G) univ hsm).ennreal_toReal.const_mul 2
   refine memLp_top_of_bound (hm.comp_aemeasurable hf).aestronglyMeasurable (2 * μ.real s)
     (.of_forall fun a ↦ ?_)
   rw [Real.norm_of_nonneg measureReal_nonneg, measureReal_symmDiff_vadd_eq hs hfin]
   gcongr
   exact sdiff_subset
 
-/-- For a null measurable set `s` of finite measure and an almost everywhere measurable family of
-translations `f`, weighting an integrable function by the measure of `s ∆ (f a +ᵥ s)` keeps it
-integrable. -/
+/-- Let an additive group act and preserve `μ`. For a null measurable set `s` of finite measure and
+an almost everywhere measurable family of translations `f`, weighting an integrable function by the
+measure of `s ∆ (f a +ᵥ s)` keeps it integrable. -/
 theorem Integrable.measureReal_symmDiff_vadd_smul {f : α → G} {κ : α → V}
     (hκ : Integrable κ ν) (hs : NullMeasurableSet s μ) (hfin : μ s ≠ ∞) (hf : AEMeasurable f ν) :
     Integrable (fun a ↦ μ.real (s ∆ (f a +ᵥ s)) • κ a) ν :=
   hκ.smul_of_top_right (hs.memLp_top_measureReal_symmDiff_vadd hfin hf)
+
+end Weight
+
+section Group
+
+variable {G : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G] {μ : Measure G}
+  [μ.IsAddLeftInvariant] {s : Set G}
 
 /-- Let `μ` be a measure invariant under left and right translations, let `κ` be integrable and let
 `s` be a null measurable set of finite measure. Twice the integral of `κ (w - z)` over `z ∈ s` and

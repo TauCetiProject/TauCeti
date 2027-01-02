@@ -20,6 +20,8 @@ gives continuity in measure of the preimage `g ↦ (g • ·) ⁻¹' A` at every
 For a group action, `NullMeasurableSet.continuous_measure_symmDiff_smul` deduces continuity of
 `g ↦ μ (B ∆ (g • A))` for every set `B`, and
 `NullMeasurableSet.continuous_measureReal_symmDiff_smul` is the version for the real measure.
+For an invariant measure and no topology, `NullMeasurableSet.measure_symmDiff_smul_eq_two_mul` says
+that `A ∆ (g • A)` has twice the measure of `A \ g • A`.
 -/
 
 public section
@@ -28,6 +30,20 @@ open Filter
 open scoped Pointwise Topology symmDiff
 
 namespace MeasureTheory
+
+/-- For an invariant measure and a null measurable set `A` of finite measure, the symmetric
+difference of `A` and a translate has twice the measure of the part of `A` outside the translate. -/
+@[to_additive measure_symmDiff_vadd_eq_two_mul
+  /-- For an invariant measure and a null measurable set `A` of finite measure, the symmetric
+  difference of `A` and an additive translate has twice the measure of the part of `A` outside the
+  translate. -/]
+theorem NullMeasurableSet.measure_symmDiff_smul_eq_two_mul {G X : Type*} [Group G] [MulAction G X]
+    [MeasurableSpace X] [MeasurableConstSMul G X] {μ : Measure X} [SMulInvariantMeasure G X μ]
+    {A : Set X} (hA : NullMeasurableSet A μ) (hf : μ A ≠ ⊤) (g : G) :
+    μ (A ∆ (g • A)) = 2 * μ (A \ g • A) := by
+  have hg : NullMeasurableSet (g • A) μ := hA.smul g
+  rw [measure_symmDiff_eq hA hg, ← measure_sdiff_symm hA hg (measure_smul μ g A).symm
+    (measure_ne_top_of_subset Set.inter_subset_left hf), two_mul]
 
 section
 
