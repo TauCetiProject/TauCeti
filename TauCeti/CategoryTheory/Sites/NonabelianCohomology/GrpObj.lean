@@ -502,6 +502,12 @@ namespace IsTorsor
 variable {G : Grp C} {X Y : C} [ModObj G.X X] [ModObj G.X Y]
 
 omit [J.Subcanonical] in
+/-- A torsor for a topology is a torsor for every finer topology. -/
+lemma mono (h : J.IsTorsor G X) {K : GrothendieckTopology C} (hJK : J ≤ K) :
+    K.IsTorsor G X :=
+  ⟨h.isIso_leftSMul, fun T ↦ hJK _ (h.coversTop T)⟩
+
+omit [J.Subcanonical] in
 /-- On a torsor, any point is carried to any other point by a unique point of `G`. -/
 lemma existsUnique_smul_eq (h : J.IsTorsor G X) {T : C} (x y : T ⟶ X) :
     ∃! g : T ⟶ G.X, g • x = y :=

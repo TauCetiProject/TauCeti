@@ -64,8 +64,7 @@ theorem isTorsor_etaleTopology_iff_isTorsor [Smooth G.X.hom]
     {J : GrothendieckTopology Scheme.{u}} (h₁ : Scheme.etaleTopology ≤ J)
     (h₂ : J ≤ Scheme.fpqcTopology) :
     (Scheme.etaleTopology.over S).IsTorsor G X ↔ (J.over S).IsTorsor G X := by
-  refine ⟨fun h ↦ ⟨h.isIso_leftSMul, fun T ↦
-    GrothendieckTopology.over_mono h₁ S _ (h.coversTop T)⟩,
+  exact ⟨fun h ↦ h.mono (GrothendieckTopology.over_mono h₁ S),
     isTorsor_etaleTopology_of_isTorsor h₂⟩
 
 end TauCeti.GroupScheme
@@ -82,7 +81,8 @@ between étale and fpqc. Both functors retain the underlying scheme, action and 
 In particular this compares the categories of étale, fppf and fpqc scheme torsors. -/
 -- Expose the body so that the map lemmas compare morphisms with their original source and
 -- target, without transports along the object equalities.
-@[expose, simps! functor_obj_obj functor_map_hom inverse_obj_obj inverse_map_hom]
+@[expose, simps! functor_obj_obj functor_map_hom inverse_obj_obj inverse_map_hom
+  unitIso_hom_app_hom unitIso_inv_app_hom counitIso_hom_app_hom counitIso_inv_app_hom]
 noncomputable def smoothTorsorEquivalence :
     ((J.over S).torsorProperty G).FullSubcategory ≌
       ((K.over S).torsorProperty G).FullSubcategory :=
@@ -91,12 +91,14 @@ noncomputable def smoothTorsorEquivalence :
       (TauCeti.GroupScheme.isTorsor_etaleTopology_iff_isTorsor hK₁ hK₂)))
 
 /-- The forward comparison commutes with forgetting the torsor condition, on objects and maps. -/
+@[simp]
 theorem smoothTorsorEquivalence_functor_comp_ι :
     (smoothTorsorEquivalence J K hJ₁ hJ₂ hK₁ hK₂ G).functor ⋙ ((K.over S).torsorProperty G).ι =
       ((J.over S).torsorProperty G).ι :=
   (rfl)
 
 /-- The inverse comparison commutes with forgetting the torsor condition, on objects and maps. -/
+@[simp]
 theorem smoothTorsorEquivalence_inverse_comp_ι :
     (smoothTorsorEquivalence J K hJ₁ hJ₂ hK₁ hK₂ G).inverse ⋙ ((J.over S).torsorProperty G).ι =
       ((K.over S).torsorProperty G).ι :=
