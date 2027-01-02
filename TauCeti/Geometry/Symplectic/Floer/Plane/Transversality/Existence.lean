@@ -36,10 +36,9 @@ In the namespace `TauCeti.SymplecticForm`:
   one `h` serves for solutions with all end orbits, all energies and all indices.
 * `exists_perturbation_forall_surjective_floerConformalSobolevOperator_plane_negative`: existence,
   for an output end. For any nonempty open set `O ⊆ ℂ` there are regular data `(J, K')` with the
-  same end, where `K' - K` is smooth with compact support in `O × F`.
-* `exists_perturbation_forall_finite_floerPlaneSpace`: if the end satisfies the second condition,
-  then for such a `K'` there are finitely many Floer planes in `B` with output `x`, for every orbit
-  `x` of degree `dim_ℂ F`.
+  same end, where `K' - K` is smooth with compact support in `O × F`. If the end satisfies the
+  second condition, then for these data there are finitely many Floer planes in `B` with output
+  `x`, for every orbit `x` in `B` of degree `dim_ℂ F`.
 
 The corresponding results for the pair of pants are in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Existence`.
@@ -141,8 +140,13 @@ compatible with `ω = Im ⟪·, ·⟫`, the suspended Hamiltonian vector field o
 Lipschitz, and the one-periodic orbits of `H` in the compact set `B` are nondegenerate. Then for
 every nonempty open set `O ⊆ ℂ` there is a perturbation `K' = K + h ds`, for a smooth function `h`
 with compact support in `O × F`, which satisfies the same assumptions, with the same `H` and a
-larger height `T₁`, and for which the linearized operator on `W^{1,2}` of every Floer plane in `B`
-for `(J, K')` is onto. -/
+height `T₁ ≥ T₀`, and for which the linearized operator on `W^{1,2}` of every Floer plane in `B`
+for `(J, K')` is onto.
+
+Suppose also that the end is regular: the linearized operator of every nonstationary connecting
+trajectory in `B` for `(H, J_e)` is onto. Then for the same `K'` there are only finitely many Floer
+planes in `B` with output `x`, for every orbit `x` in `B` of degree `dim_ℂ F`, so the coefficients
+of `TauCeti.SymplecticForm.planeUnitChain` for `(J, K')` are true counts. -/
 theorem exists_perturbation_forall_surjective_floerConformalSobolevOperator_plane_negative
     {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) :
     ∃ (K' : ℂ → F → ℂ →L[ℝ] ℝ) (h : (ℝ × ℝ) × F → ℝ) (T₁ : ℝ),
@@ -152,11 +156,18 @@ theorem exists_perturbation_forall_surjective_floerConformalSobolevOperator_plan
         K' w x = H (negative.endCoord w).im x • negative.endAngularForm w) ∧
       ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1) ∧
       ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I) ∧
-      ∀ y u, ω.IsFloerPlane K' J B y u →
+      (∀ y u, ω.IsFloerPlane K' J B y u →
         Surjective (ω.floerConformalSobolevOperator univ cylindricalWeight
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
           (fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I) u) := by
+          (fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I) u)) ∧
+      ((∀ y₀ y₁ v, ω.IsConnectingTrajectory H Je B y₀ y₁ v →
+          (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
+            (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+            (fun w ↦ H w.2) v)) →
+        ∀ (hHs : ContDiff ℝ 2 (uncurry H)) (x : ω.periodicOrbitsIn H B),
+          floerDegree hHs x = Module.finrank ℂ F →
+            Finite (ω.floerPlaneSpace K' J B fun t ↦ x.val (-t))) := by
   obtain ⟨z₀, hz₀⟩ := hOne
   obtain ⟨ε, hε, hεO⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hO.mem_nhds hz₀)
   obtain ⟨R, hR⟩ := hB.isBounded.subset_ball 0
@@ -190,40 +201,14 @@ theorem exists_perturbation_forall_surjective_floerConformalSobolevOperator_plan
   have hKs₁' := hKs₁.contDiff_slice (mem_univ 0)
   have hKt₁' := hKt₁.contDiff_slice (mem_univ 0)
   -- The planes asymptotic to loops have bounded energy, so they are regular.
+  have hJeq₁ (ζ : ℝ × ℝ) (hζ : ζ.1 ≤ -T₁) := hJeq ζ (hζ.trans (neg_le_neg hT))
   obtain ⟨-, -, -, -, E, hE⟩ := endData_comp_neg_and_exists_forall_mem_floerPlanes hKH₁' hH hB hJt
-    (fun ζ hζ ↦ hJeq ζ (hζ.trans (neg_le_neg hT))) (hKs₁'.of_le (by simp)) (hKt₁'.of_le (by simp))
-    (hJ.of_le (by simp))
-  exact ⟨_, h, T₁, fun _ _ ↦ rfl, h.contDiff, h.hasCompactSupport, h.tsupport_subset.trans hCO, hT,
-    hKH₁', hKs₁', hKt₁', fun y u hu ↦ by simpa using hh E _ u (hE y u hu)⟩
-
-/-- **The coefficients of the unit chain are counts after a perturbation.** Let the data be as in
-`exists_perturbation_forall_surjective_floerConformalSobolevOperator_plane_negative`, and suppose
-that the end is regular: the linearized operator of every nonstationary connecting trajectory in `B`
-for `(H, J_e)` is surjective. Then for every nonempty open set `O ⊆ ℂ` there is a perturbation `K'`,
-equal to `K` over the complement of a compact subset of `O`, for which there are only finitely many
-Floer planes in `B` with output `x`, for every orbit `x` in `B` of degree `dim_ℂ F`. -/
-theorem exists_perturbation_forall_finite_floerPlaneSpace
-    (hregEnd : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H Je B y₀ y₁ v →
-      (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
-        (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w ↦ H w.2) v))
-    {hHs : ContDiff ℝ 2 (uncurry H)} {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) :
-    ∃ K' : ℂ → F → ℂ →L[ℝ] ℝ,
-      (∃ C ⊆ O, IsCompact C ∧ ∀ z ∉ C, K' (Complex.equivRealProdCLM.symm z) =
-        K (Complex.equivRealProdCLM.symm z)) ∧
-      ∀ x : ω.periodicOrbitsIn H B, floerDegree hHs x = Module.finrank ℂ F →
-        Finite (ω.floerPlaneSpace K' J B fun t ↦ x.val (-t)) := by
-  obtain ⟨K', h, T₁, hK', -, hhc, hhO, hT, hKH', hKs', hKt', hreg⟩ :=
-    exists_perturbation_forall_surjective_floerConformalSobolevOperator_plane_negative hω hH hB hL
-      hnd hKs hKt hJ hJc hKH hJeq hO hOne
-  refine ⟨K', ⟨Prod.fst '' tsupport h, ?_, hhc.isCompact.image continuous_fst, fun z hz ↦ ?_⟩,
-    fun x hx ↦ finite_floerPlaneSpace_of_floerDegree_eq (hHs := hHs) hω hKH' hH hB
-      (fun ζ hζ ↦ hJeq ζ (hζ.trans (neg_le_neg hT))) hL hnd hJc hKs' hKt' hJ hreg hregEnd hx⟩
-  · rintro _ ⟨p, hp, rfl⟩
-    exact (hhO hp).1
-  · ext1 x
-    have h0 : h (z, x) = 0 := image_eq_zero_of_notMem_tsupport fun h' ↦ hz ⟨_, h', rfl⟩
-    rw [hK', perturbationOfComponents_eq (L := 0) (by simpa using h0) (by simp), add_zero]
+    hJeq₁ (hKs₁'.of_le (by simp)) (hKt₁'.of_le (by simp)) (hJ.of_le (by simp))
+  refine ⟨_, h, T₁, fun _ _ ↦ rfl, h.contDiff, h.hasCompactSupport, h.tsupport_subset.trans hCO, hT,
+    hKH₁', hKs₁', hKt₁', ?_⟩
+  rw [and_iff_left_of_imp fun hreg hregEnd hHs x hx ↦ finite_floerPlaneSpace_of_floerDegree_eq
+    (hHs := hHs) hω hKH₁' hH hB hJeq₁ hL hnd hJc hKs₁' hKt₁' hJ hreg hregEnd hx]
+  exact fun y u hu ↦ by simpa using hh E _ u (hE y u hu)
 
 end Existence
 

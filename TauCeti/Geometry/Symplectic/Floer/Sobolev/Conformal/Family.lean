@@ -70,10 +70,10 @@ In the namespace `TauCeti.SymplecticForm`:
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `IsCompactlyVaryingFloerFamily.of_isUniformlyContDiffOn`: smooth data that vary over a compact
-  set only form such a family of every order when the base data are bounded in `J` and uniformly
-  `C¹` in the target point.
-
+* `IsCompactlyVaryingFloerFamily.of_isUniformlyContDiffOn`: data that are smooth on `O × U × V` and
+  vary over a compact subset of `U` only form such a family of every order, if the base data vanish
+  off `U`, `J_a` is bounded, and `J_a` and the zeroth-order term of its Floer operator are uniformly
+  `C¹` in the target point over `U`.
 * `IsCompactlyVaryingFloerFamily.hasFDerivAt_floerOperator`: the Floer operator is
   differentiable in the parameter.
 * `IsCompactlyVaryingFloerFamily.contDiffAt_floerConformalFamilySection`: `Ψ` is `C^m` at `(ξ, q)`,
@@ -141,8 +141,12 @@ structure IsCompactlyVaryingFloerFamily : Prop where
   exists_lipschitzWith_zerothOrder : ∃ L : ℝ≥0, ∀ z,
     LipschitzWith L (ω.floerConformalZerothOrder ρ (J a) (Ks a) (Kt a) z)
 
-/-- A family of data that varies over a compact set only, is bounded in `J` at the base parameter
-and is uniformly `C¹` in the target there, is a compactly varying family of every order. -/
+/-- **Smooth families with uniformly `C¹` base data vary compactly.** Let the data
+`(J_q, K_{s,q}, K_{t,q})` be smooth on `O × U × V`, for an open set `O` of parameters, and over the
+points of `U` off a compact set `Z ⊆ U` let them agree with the data at the base parameter `a ∈ O`.
+Suppose that the data at `a` vanish at the points off `U`, that `J_a` is bounded, and that `J_a` and
+the zeroth-order term `ρ^(-1/2) G_a` of the Floer operator in the orthonormal frame are uniformly
+`C¹` in the point of `V` over `U`. Then the family is a compactly varying family of every order. -/
 theorem IsCompactlyVaryingFloerFamily.of_isUniformlyContDiffOn (hO : IsOpen O) (ha : a ∈ O)
     (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry J)) ((O ×ˢ U) ×ˢ univ))
     (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Ks)) ((O ×ˢ U) ×ˢ univ))
