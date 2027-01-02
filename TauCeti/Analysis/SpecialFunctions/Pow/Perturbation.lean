@@ -13,9 +13,9 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 For `c > 1` the power `x ↦ x ^ c` is not uniformly continuous on `[0, ∞)`, but a perturbation of
 the base by a small absolute amount changes the power by a small multiple of `1 + y ^ c`
-(`Real.exists_pos_forall_abs_rpow_sub_rpow_le`). So if functions `f n` converge uniformly to `g ≥ 0`
-and `g ^ c` lies in an `Lᵖ` space of a finite measure, then `f n ^ c` converges to `g ^ c` in that
-space.
+(`Real.exists_pos_forall_abs_rpow_sub_rpow_le`). If measurable functions `f n` converge uniformly
+to `g ≥ 0` and `g ^ c` lies in an `Lᵖ` space of a finite measure, then `f n ^ c` converges
+to `g ^ c` in that space.
 -/
 
 public section

@@ -246,15 +246,16 @@ theorem contrast_le_two_mul_add {S : Θ → ℝ → ℝ} {c t₀ t₁ : ℝ} (ht
   nlinarith [sq_nonneg (Shat r ^ c - S θ₀ r ^ c + (Shat r ^ c - S θ r ^ c))]
 
 /-- If `t₁ < t₀` and every sequence in `T` that satisfies a condition almost everywhere on the empty
-interval `[t₀, t₁]` converges to `θ₀`, then every family in `T` converges to `θ₀`. -/
+interval `[t₀, t₁]` converges to `θ₀`, then every family eventually in `T` converges to `θ₀`. -/
 private theorem tendsto_of_forall_seq_of_lt [TopologicalSpace Θ] {ι : Type*} {l : Filter ι}
     {S : Θ → ℝ → ℝ} {T : Set Θ} {t₀ t₁ : ℝ} (ht : t₁ < t₀) {θ₀ : Θ}
     (hsep : ∀ u : ℕ → Θ, (∀ n, u n ∈ T) →
       (∀ᵐ r ∂volume.restrict (Icc t₀ t₁), Tendsto (fun n ↦ S (u n) r) atTop (𝓝 (S θ₀ r))) →
-      Tendsto u atTop (𝓝 θ₀)) {θhat : ι → Θ} (hθhat : ∀ n, θhat n ∈ T) :
+      Tendsto u atTop (𝓝 θ₀)) {θhat : ι → Θ} (hθhat : ∀ᶠ n in l, θhat n ∈ T) :
     Tendsto θhat l (𝓝 θ₀) := by
-  refine tendsto_iff_forall_eventually_mem.2 fun U hU ↦ .of_forall fun n ↦ ?_
-  have h := hsep (fun _ ↦ θhat n) (fun _ ↦ hθhat n) (by simp [Icc_eq_empty_of_lt ht])
+  refine tendsto_iff_forall_eventually_mem.2 fun U hU ↦ ?_
+  filter_upwards [hθhat] with n hn
+  have h := hsep (fun _ ↦ θhat n) (fun _ ↦ hn) (by simp [Icc_eq_empty_of_lt ht])
   exact (h.eventually hU).exists.choose_spec
 
 /-- **Consistency of minimum contrast estimates for mean square convergence**, over a set `T` of
@@ -273,21 +274,24 @@ theorem tendsto_minimumContrast_of_tendsto_contrast [TopologicalSpace Θ] {ι : 
     {Shat : ι → ℝ → ℝ}
     (hShat : ∀ᶠ n in l, MemLp (fun r ↦ Shat n r ^ c) 2 (volume.restrict (Icc t₀ t₁)))
     (hlim : Tendsto (fun n ↦ contrast (Shat n) S c t₀ t₁ θ₀) l (𝓝 0)) {θhat : ι → Θ}
-    (hθhat : ∀ n, θhat n ∈ T)
-    (hmin : ∀ n, IsMinOn (contrast (Shat n) S c t₀ t₁) T (θhat n)) :
+    (hθhat : ∀ᶠ n in l, θhat n ∈ T)
+    (hmin : ∀ᶠ n in l, IsMinOn (contrast (Shat n) S c t₀ t₁) T (θhat n)) :
     Tendsto θhat l (𝓝 θ₀) := by
   rcases lt_or_ge t₁ t₀ with ht | ht
   · exact tendsto_of_forall_seq_of_lt ht hsep hθhat
   let D : T → ℝ := fun θ ↦ contrast (S θ₀) S c t₀ t₁ θ
-  have hD : Tendsto (D ∘ fun n ↦ ⟨θhat n, hθhat n⟩) l (𝓝 0) := by
+  have hD : Tendsto (fun n ↦ contrast (S θ₀) S c t₀ t₁ (θhat n)) l (𝓝 0) := by
     refine squeeze_zero' (.of_forall fun n ↦ contrast_nonneg _ _ _ ht _) ?_
       (by simpa using hlim.const_mul 4)
-    filter_upwards [hShat] with n hn
-    have h := contrast_le_two_mul_add ht hn (hS θ₀ hθ₀) (hS _ (hθhat n))
-    dsimp only [D, comp_apply]
-    linarith [isMinOn_iff.1 (hmin n) θ₀ hθ₀]
+    filter_upwards [hShat, hθhat, hmin] with n hn hmem hmn
+    have h := contrast_le_two_mul_add ht hn (hS θ₀ hθ₀) (hS _ hmem)
+    linarith [isMinOn_iff.1 hmn θ₀ hθ₀]
   -- it suffices that parameters in `T` with small contrast to `S(θ₀, ·)` are close to `θ₀`
-  suffices h : Tendsto ((↑) : T → Θ) (comap D (𝓝 0)) (𝓝 θ₀) from h.comp (tendsto_comap_iff.2 hD)
+  suffices h : Tendsto ((↑) : T → Θ) (comap D (𝓝 0)) (𝓝 θ₀) by
+    refine tendsto_iff_forall_eventually_mem.2 fun U hU ↦ ?_
+    obtain ⟨V, hV, hsub⟩ := h hU
+    filter_upwards [hθhat, hD.eventually hV] with n hn hnv
+    exact @hsub ⟨θhat n, hn⟩ hnv
   refine tendsto_of_seq_tendsto fun u hu ↦ tendsto_of_subseq_tendsto fun ns hns ↦ ?_
   have hDu : Tendsto (fun k ↦ D (u (ns k))) atTop (𝓝 0) := (tendsto_comap_iff.1 hu).comp hns
   -- along a subsequence, `S(u n, ·)^c` converges to `S(θ₀, ·)^c` almost everywhere on `[t₀, t₁]`
@@ -317,10 +321,11 @@ theorem tendsto_minimumContrast_of_tendstoUniformlyOn [TopologicalSpace Θ] {ι 
     (hsep : ∀ u : ℕ → Θ, (∀ n, u n ∈ T) →
       (∀ᵐ r ∂volume.restrict (Icc t₀ t₁), Tendsto (fun n ↦ S (u n) r) atTop (𝓝 (S θ₀ r))) →
       Tendsto u atTop (𝓝 θ₀))
-    {Shat : ι → ℝ → ℝ} (hShatm : ∀ n, AEStronglyMeasurable (Shat n) (volume.restrict (Icc t₀ t₁)))
+    {Shat : ι → ℝ → ℝ}
+    (hShatm : ∀ᶠ n in l, AEStronglyMeasurable (Shat n) (volume.restrict (Icc t₀ t₁)))
     (hunif : TendstoUniformlyOn Shat (S θ₀) l (Icc t₀ t₁)) {θhat : ι → Θ}
-    (hθhat : ∀ n, θhat n ∈ T)
-    (hmin : ∀ n, IsMinOn (contrast (Shat n) S c t₀ t₁) T (θhat n)) :
+    (hθhat : ∀ᶠ n in l, θhat n ∈ T)
+    (hmin : ∀ᶠ n in l, IsMinOn (contrast (Shat n) S c t₀ t₁) T (θhat n)) :
     Tendsto θhat l (𝓝 θ₀) := by
   rcases lt_or_ge t₁ t₀ with ht | ht
   · exact tendsto_of_forall_seq_of_lt ht hsep hθhat
@@ -337,8 +342,8 @@ theorem tendsto_minimumContrast_of_tendstoUniformlyOn [TopologicalSpace Θ] {ι 
     exact (hn r hr).le
   have hdiff : ∀ᶠ n in l, MemLp (fun r ↦ Shat n r ^ c - S θ₀ r ^ c) 2
       (volume.restrict (Icc t₀ t₁)) := by
-    filter_upwards [hbound 1 one_pos] with n hn
-    refine (hG.const_mul 1).mono' (((hShatm n).aemeasurable.pow_const c).aestronglyMeasurable.sub
+    filter_upwards [hbound 1 one_pos, hShatm] with n hn hm
+    refine (hG.const_mul 1).mono' ((hm.aemeasurable.pow_const c).aestronglyMeasurable.sub
       (hS θ₀ hθ₀).aestronglyMeasurable) (ae_restrict_of_forall_mem measurableSet_Icc hn)
   refine tendsto_minimumContrast_of_tendsto_contrast hc hS hS0 hθ₀ hsep ?_ ?_ hθhat hmin
   · filter_upwards [hdiff] with n hn
@@ -375,7 +380,7 @@ theorem tendsto_minimumContrast [TopologicalSpace Θ] [CompactSpace Θ] {ι : Ty
   refine tendsto_minimumContrast_of_tendstoUniformlyOn (T := univ) hc (fun θ _ ↦
     ((Real.continuous_rpow_const hc.le).comp_continuousOn (hθ θ)).memLp_restrict_Icc 2)
     (fun θ _ ↦ hS0 θ) (mem_univ θ₀) (fun u _ hu ↦ ?_)
-    hShatm hunif (fun _ ↦ mem_univ _) fun n θ _ ↦ hmin n θ
+    (.of_forall hShatm) hunif (.of_forall fun _ ↦ mem_univ _) (.of_forall fun n θ _ ↦ hmin n θ)
   -- a cluster point of `u` gives the same summary function as `θ₀`
   refine tendsto_nhds_of_unique_mapClusterPt fun θ hcl ↦ hident θ ?_
   refine Measure.eqOn_Icc_of_ae_eq volume ht.ne ?_ (hθ θ) (hθ θ₀)
