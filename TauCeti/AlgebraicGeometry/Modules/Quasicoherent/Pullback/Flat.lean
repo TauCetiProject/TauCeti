@@ -6,22 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Basic
 
-import TauCeti.CategoryTheory.ObjectProperty.Extensions
-import TauCeti.CategoryTheory.ObjectProperty.Kernels
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Limits
 
 /-!
-# Flat pullback of quasi-coherent modules is exact
+# Flat pullback of quasi-coherent modules preserves finite limits
 
-Quasi-coherent modules on a scheme are closed under finite limits in all modules, so their category
-has finite limits and the inclusion into all modules preserves them. Pullback of modules along a
-flat morphism of schemes preserves finite limits, hence so does pullback of quasi-coherent modules.
+Pullback of modules along a flat morphism of schemes preserves finite limits, and so does the
+inclusion of quasi-coherent modules into all modules. Hence pullback of quasi-coherent modules along
+a flat morphism preserves finite limits.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.hasFiniteLimits` and
-  `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.preservesFiniteLimits_toModules`.
 * `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.preservesFiniteLimits_pullback_of_flat`: pullback of
   quasi-coherent modules along a flat morphism of schemes is left exact.
 -/
@@ -35,15 +32,6 @@ namespace TauCeti.AlgebraicGeometry.QuasicoherentSheaf
 open _root_.AlgebraicGeometry
 
 universe u
-
-/-- The category of quasi-coherent modules on a scheme has finite limits. -/
-instance hasFiniteLimits (X : Scheme.{u}) : HasFiniteLimits (QuasicoherentSheaf X) :=
-  have : HasEqualizers (QuasicoherentSheaf X) := Preadditive.hasEqualizers_of_hasKernels
-  hasFiniteLimits_of_hasEqualizers_and_finite_products
-
-/-- The inclusion of quasi-coherent modules into all modules preserves finite limits. -/
-instance preservesFiniteLimits_toModules (X : Scheme.{u}) : PreservesFiniteLimits (toModules X) :=
-  inferInstanceAs (PreservesFiniteLimits (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf).ι)
 
 /-- Pullback of quasi-coherent modules along a flat morphism of schemes preserves finite limits. -/
 instance preservesFiniteLimits_pullback_of_flat {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f] :

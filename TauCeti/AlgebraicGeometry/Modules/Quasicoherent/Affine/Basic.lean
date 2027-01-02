@@ -20,8 +20,7 @@ injectives. Pullback along `X.isoSpec` and Mathlib's tilde equivalence identify 
 `ModuleCat Γ(X, ⊤)`. These are the category theoretic inputs for deriving exact global sections.
 
 Under the tilde equivalence, pullback along `Spec φ` for a ring map `φ : R ⟶ S` is extension of
-scalars along `φ` (`tildeEquivFunctorCompPullbackIso`). Hence pullback along `Spec φ` preserves
-finite limits when `φ` is flat (`preservesFiniteLimits_pullback_specMap`) and reflects
+scalars along `φ` (`tildeEquivFunctorCompPullbackIso`). Hence pullback along `Spec φ` reflects
 isomorphisms when `φ` is faithfully flat (`reflectsIsomorphisms_pullback_specMap`).
 -/
 
@@ -134,13 +133,6 @@ private noncomputable def extendScalarsConjIso :
   Functor.isoWhiskerLeft _ (tildeEquivFunctorCompPullbackIso φ).symm ≪≫
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (tildeEquiv (R := R)).counitIso _ ≪≫ Functor.leftUnitor _
-
-/-- For a flat ring map `φ`, pullback of quasi-coherent modules along `Spec φ` preserves finite
-limits, as extension of scalars along `φ` does. -/
-theorem preservesFiniteLimits_pullback_specMap (hφ : φ.hom.Flat) :
-    Limits.PreservesFiniteLimits (pullback (Spec.map φ)) := by
-  have := ModuleCat.preservesFiniteLimits_extendScalars_of_flat hφ
-  exact Limits.preservesFiniteLimits_of_natIso (extendScalarsConjIso φ)
 
 /-- For a faithfully flat ring map `φ`, pullback of quasi-coherent modules along `Spec φ` reflects
 isomorphisms, as extension of scalars along `φ` does. -/

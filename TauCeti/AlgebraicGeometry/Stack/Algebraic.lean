@@ -111,6 +111,10 @@ theorem SmoothAtlas.smoothSpace (ha : SmoothAtlas a) :
     RepresentableProperty Spaces.SmoothSpace a :=
   Spaces.smoothSpace_def ▸ ha.smooth
 
+/-- A smooth atlas is flat. -/
+theorem SmoothAtlas.flatSpace (ha : SmoothAtlas a) : RepresentableProperty Spaces.FlatSpace a :=
+  ha.smoothSpace.of_le fun _ _ _ h ↦ h.flatSpace
+
 /-- A smooth atlas is locally of finite type. -/
 theorem SmoothAtlas.locallyOfFiniteTypeSpace (ha : SmoothAtlas a) :
     RepresentableProperty Spaces.LocallyOfFiniteTypeSpace a :=

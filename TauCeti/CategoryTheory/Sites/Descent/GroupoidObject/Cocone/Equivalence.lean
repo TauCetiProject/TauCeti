@@ -22,6 +22,8 @@ alone.
 
 * `TauCeti.CategoryTheory.GroupoidObject.Cocone.Hom`: morphisms of cocones, the modifications
   compatible with the two invertible modifications.
+* `TauCeti.CategoryTheory.GroupoidObject.Cocone.forget G H`: the functor from cocones to their
+  underlying strong transformations. It is faithful and reflects isomorphisms.
 * `TauCeti.CategoryTheory.GroupoidObject.Cocone.ofStrongTransFunctor G H`: the functor from strong
   transformations to cocones, an equivalence of categories by `isEquivalence_ofStrongTransFunctor`.
 * `TauCeti.CategoryTheory.GroupoidObject.Cocone.ofObjectsCompToStrongTransIso`: the strong
@@ -118,6 +120,24 @@ def isoMk (e : c.hom ≅ c'.hom) (comm : ∀ {a : LocallyDiscrete Cᵒᵖ} (r : 
         exact h.symm }
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
+
+variable (G H) in
+/-- The functor sending a cocone to its underlying strong transformation. -/
+@[expose, simps]
+def forget : Cocone.{w'} G H ⥤ (ofPresheaf.{w'} G.X ⟶ H) where
+  obj c := c.hom
+  map f := f.hom
+
+/-- A morphism of cocones is determined by the underlying modification. -/
+instance faithful_forget : (forget.{w'} G H).Faithful where
+  map_injective h := hom_ext h
+
+/-- A morphism of cocones is an isomorphism if the underlying modification is. -/
+instance reflectsIsomorphisms_forget : (forget.{w'} G H).ReflectsIsomorphisms where
+  reflects {c c'} f _ := by
+    have : IsIso f.hom := ‹IsIso ((forget.{w'} G H).map f)›
+    have h : f = (isoMk (asIso f.hom) f.comm).hom := hom_ext rfl
+    exact h ▸ inferInstance
 
 section ofStrongTrans
 

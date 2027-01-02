@@ -28,7 +28,6 @@ For quasi-coherent modules the conditions hold for finite limits when `s` and `t
 
 In the namespace `TauCeti.CategoryTheory.GroupoidObject.Cocone`:
 
-* `forget G H`: the functor from cocones to strong transformations.
 * `limitCone hs ht hpq hq` and `isLimitLimitCone`: the limit of a diagram of cocones.
 * `hasLimit_of_preservesLimit` and `preservesLimit_forget`: limits of cocones exist and are
   preserved by `forget`.
@@ -50,24 +49,6 @@ namespace Cocone
 
 variable {G : GroupoidObject.{w} C} {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}}
 
-variable (G H) in
-/-- The functor sending a cocone to its underlying strong transformation. -/
-@[expose, simps]
-def forget : Cocone.{w'} G H ⥤ (ofPresheaf.{w'} G.X ⟶ H) where
-  obj c := c.hom
-  map f := f.hom
-
-/-- A morphism of cocones is determined by the underlying modification. -/
-instance faithful_forget : (forget.{w'} G H).Faithful where
-  map_injective h := hom_ext h
-
-/-- A morphism of cocones is an isomorphism if the underlying modification is. -/
-instance reflectsIsomorphisms_forget : (forget.{w'} G H).ReflectsIsomorphisms where
-  reflects {c c'} f _ := by
-    have : IsIso f.hom := ‹IsIso ((forget.{w'} G H).map f)›
-    have h : f = (isoMk (asIso f.hom) f.comm).hom := hom_ext rfl
-    exact h ▸ inferInstance
-
 section Limit
 
 variable {J : Type u₁} [Category.{v₁} J] {D : J ⥤ Cocone.{w'} G H} {c : Cone (D ⋙ forget.{w'} G H)}
@@ -78,116 +59,119 @@ variable (D) in
 /-- The isomorphisms of the cocones of a diagram, as an isomorphism of functors. -/
 private def isoNatIso : (D ⋙ forget.{w'} G H) ⋙ precomp H (ofPresheafMap.{w'} G.s) ≅
     (D ⋙ forget.{w'} G H) ⋙ precomp H (ofPresheafMap.{w'} G.t) :=
-  NatIso.ofComponents (fun j ↦ (D.obj j).iso) fun {i j} f ↦ by
-    ext a r
-    have := (D.map f).comm (a := a) (ofPresheaf.objEquiv a.as r)
-    rw [cellApp_def, cellApp_def] at this
-    exact this.symm
+  NatIso.ofComponents (fun j ↦ (D.obj j).iso) fun f ↦
+    ((comp_precomp_map_eq_iff _ _ _).2 fun _ r ↦ (D.map f).comm r).symm
 
 /-- The isomorphism between the two pullbacks of a limit of cocones. -/
 private noncomputable def limitIso :
     ofPresheafMap.{w'} G.s ≫ c.pt ≅ ofPresheafMap.{w'} G.t ≫ c.pt :=
   hs.conePointsIsoOfNatIso ht (isoNatIso D)
 
-/-- The components of the projections of a limit of cocones are compatible with the
-isomorphisms. -/
-private lemma cellApp_limitIso_comp (j : J) {a : LocallyDiscrete Cᵒᵖ} (r : G.R.obj a.as) :
-    cellApp (limitIso hs ht).hom r ≫ modApp (c.π.app j) (G.t.app a.as r) =
-      modApp (c.π.app j) (G.s.app a.as r) ≫ cellApp (D.obj j).iso.hom r := by
-  have h := congrArg (fun m ↦ (sectionEvaluation.{w'} H r).map m)
-    (hs.conePointsIsoOfNatIso_hom_comp ht (isoNatIso D) j)
-  rw [cellApp_def, cellApp_def]
-  exact h
-
-private lemma arrowApp_limitIso_comp (j : J) {a : LocallyDiscrete Cᵒᵖ} (r : G.R.obj a.as)
-    {x y : G.X.obj a.as} (hr : G.s.app a.as r = x) (hr' : G.t.app a.as r = y) :
-    arrowApp (limitIso hs ht).hom r hr hr' ≫ modApp (c.π.app j) y =
-      modApp (c.π.app j) x ≫ arrowApp (D.obj j).iso.hom r hr hr' := by
-  subst hr hr'
-  rw [arrowApp_rfl, arrowApp_rfl]
-  exact cellApp_limitIso_comp hs ht j r
-
-/-- The values of a composite of morphisms of presheaves. -/
-private lemma app_app_of_comp_eq {P Q R : Cᵒᵖ ⥤ Type w} {ρ : P ⟶ Q} {σ : Q ⟶ R} {τ : P ⟶ R}
-    (h : ρ ≫ σ = τ) {U : Cᵒᵖ} (x : P.obj U) : σ.app U (ρ.app U x) = τ.app U x := by
-  rw [← h]
-  rfl
+/-- The projections of a limit of cocones are compatible with the isomorphisms. -/
+private lemma limitIso_hom_comp (j : J) :
+    (limitIso hs ht).hom ≫ (precomp H (ofPresheafMap.{w'} G.t)).map (c.π.app j) =
+      (precomp H (ofPresheafMap.{w'} G.s)).map (c.π.app j) ≫ (D.obj j).iso.hom :=
+  hs.conePointsIsoOfNatIso_hom_comp ht (isoNatIso D) j
 
 section Pull
 
 -- The binders of this section are variables, so that their universe levels are determined before
 -- the statements are elaborated.
-variable {h : ofPresheaf.{w'} G.X ⟶ H}
-  (β : ofPresheafMap.{w'} G.s ≫ h ≅ ofPresheafMap.{w'} G.t ≫ h) {Q : Cᵒᵖ ⥤ Type w}
-  (ρ : Q ⟶ G.R) {s' t' : Q ⟶ G.X} (hs' : ρ ≫ G.s = s') (ht' : ρ ≫ G.t = t')
+variable {h h' : ofPresheaf.{w'} G.X ⟶ H}
+  (β : ofPresheafMap.{w'} G.s ≫ h ≅ ofPresheafMap.{w'} G.t ≫ h)
+  (β' : ofPresheafMap.{w'} G.s ≫ h' ≅ ofPresheafMap.{w'} G.t ≫ h') {l : h ⟶ h'}
+  {Q : Cᵒᵖ ⥤ Type w} (ρ : Q ⟶ G.R) {s' t' : Q ⟶ G.X} (hs' : ρ ≫ G.s = s') (ht' : ρ ≫ G.t = t')
 
 /-- The isomorphism between the pullbacks of `h` along `ρ ≫ G.s` and `ρ ≫ G.t` induced by an
 isomorphism between its pullbacks along `G.s` and `G.t`. -/
 private noncomputable def pullIso : ofPresheafMap.{w'} s' ≫ h ≅ ofPresheafMap.{w'} t' ≫ h :=
-  isoOfCells h (fun a r ↦ asIso (arrowApp β.hom (ρ.app a.as r) (app_app_of_comp_eq hs' r)
-    (app_app_of_comp_eq ht' r))) fun a b f r ↦ by
-      have h₁ := arrowApp_map β.hom f (ρ.app a.as r) (app_app_of_comp_eq hs' r)
-        (app_app_of_comp_eq ht' r)
-      rw [asIso_hom, asIso_hom, arrowApp_comp_objAppMap_assoc, ← h₁,
-        objAppMap_comp_arrowApp_assoc]
-      exact congrArg (· ≫ _) (arrowApp_congr β.hom (NatTrans.naturality_apply ρ f.as r) _ _)
+  isoOfCells h (fun a r ↦ asIso (arrowApp β.hom (ρ.app a.as r)
+    (ConcreteCategory.congr_hom (congr_app hs' a.as) r)
+    (ConcreteCategory.congr_hom (congr_app ht' a.as) r))) fun a b f r ↦ by
+      rw [asIso_hom, asIso_hom, arrowApp_comp_objAppMap_assoc,
+        ← arrowApp_map β.hom f (ρ.app a.as r) (ConcreteCategory.congr_hom (congr_app hs' a.as) r)
+          (ConcreteCategory.congr_hom (congr_app ht' a.as) r), objAppMap_comp_arrowApp_assoc,
+        arrowApp_congr β.hom (NatTrans.naturality_apply ρ f.as r)]
 
-private lemma pullIso_hom_as_app {a : LocallyDiscrete Cᵒᵖ} (r : Q.obj a.as) :
-    ((pullIso β ρ hs' ht').hom.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm r) =
-      arrowApp β.hom (ρ.app a.as r) (app_app_of_comp_eq hs' r) (app_app_of_comp_eq ht' r) :=
-  (cellApp_def _ _).symm.trans (cellApp_isoOfCells_hom h _ _ r)
+private lemma cellApp_pullIso_hom {a : LocallyDiscrete Cᵒᵖ} (r : Q.obj a.as) :
+    cellApp (pullIso β ρ hs' ht').hom r =
+      arrowApp β.hom (ρ.app a.as r) (ConcreteCategory.congr_hom (congr_app hs' a.as) r)
+        (ConcreteCategory.congr_hom (congr_app ht' a.as) r) :=
+  cellApp_isoOfCells_hom h _ _ r
+
+variable {β β'} in
+/-- The isomorphisms `pullIso` are natural for the modifications compatible with the given
+isomorphisms. -/
+private lemma pullIso_hom_comp
+    (w : β.hom ≫ (precomp H (ofPresheafMap.{w'} G.t)).map l =
+      (precomp H (ofPresheafMap.{w'} G.s)).map l ≫ β'.hom) :
+    (pullIso β ρ hs' ht').hom ≫ (precomp H (ofPresheafMap.{w'} t')).map l =
+      (precomp H (ofPresheafMap.{w'} s')).map l ≫ (pullIso β' ρ hs' ht').hom := by
+  refine (comp_precomp_map_eq_iff _ _ _).2 fun a r ↦ ?_
+  have key {x y : G.X.obj a.as} (hx : G.s.app a.as (ρ.app a.as r) = x)
+      (hy : G.t.app a.as (ρ.app a.as r) = y) :
+      arrowApp β.hom _ hx hy ≫ modApp l y = modApp l x ≫ arrowApp β'.hom _ hx hy := by
+    subst hx hy
+    rw [arrowApp_rfl, arrowApp_rfl]
+    exact (comp_precomp_map_eq_iff _ _ _).1 w _
+  rw [cellApp_pullIso_hom, cellApp_pullIso_hom]
+  exact key _ _
+
+variable {p q : Q ⟶ G.R} (w : p ≫ G.t = q ≫ G.s)
+
+/-- The cocycle condition for the pairs of arrows which come from `Q`, as an equation between
+modifications. -/
+private lemma pullIso_compArrows_hom_eq_iff :
+    (pullIso β (G.compArrows p q w) (G.compArrows_comp_s p q w) (G.compArrows_comp_t p q w)).hom =
+        (pullIso β p rfl w).hom ≫ (pullIso β q rfl rfl).hom ↔
+      ∀ ⦃a : LocallyDiscrete Cᵒᵖ⦄ (x : Q.obj a.as),
+        arrowApp β.hom (G.c (p.app a.as x) (q.app a.as x)
+            (ConcreteCategory.congr_hom (congr_app w a.as) x)) (G.s_c _ _ _) (G.t_c _ _ _) =
+          arrowApp β.hom (p.app a.as x) rfl (ConcreteCategory.congr_hom (congr_app w a.as) x) ≫
+            arrowApp β.hom (q.app a.as x) rfl rfl := by
+  have h₁ ⦃a : LocallyDiscrete Cᵒᵖ⦄ (x : Q.obj a.as) :=
+    (cellApp_pullIso_hom β (G.compArrows p q w) (G.compArrows_comp_s p q w)
+      (G.compArrows_comp_t p q w) x).trans
+        (arrowApp_congr β.hom (G.compArrows_app_apply p q w x) _ _)
+  have h₂ ⦃a : LocallyDiscrete Cᵒᵖ⦄ (x : Q.obj a.as) :=
+    (cellApp_comp (pullIso β p rfl w).hom (pullIso β q rfl rfl).hom x).trans
+      (congrArg₂ (· ≫ ·) (cellApp_pullIso_hom β p rfl w x) (cellApp_pullIso_hom β q rfl rfl x))
+  exact ⟨fun e a x ↦ (h₁ x).symm.trans ((congrArg (cellApp · x) e).trans (h₂ x)),
+    fun e ↦ hom_ext_cellApp fun a x ↦ (h₁ x).trans ((e x).trans (h₂ x).symm)⟩
 
 end Pull
 
-/-- The two arrows given by an element of a presheaf of composable pairs are composable. -/
-private lemma app_app_eq {Q : Cᵒᵖ ⥤ Type w} {p q : Q ⟶ G.R} (w : p ≫ G.t = q ≫ G.s) {U : Cᵒᵖ}
-    (x : Q.obj U) : G.t.app U (p.app U x) = G.s.app U (q.app U x) :=
-  (app_app_of_comp_eq w x).trans (app_app_of_comp_eq rfl x).symm
+/-- Two commuting squares paste to a square along composites: if `k ≫ π₃ = π₁ ≫ k'` and `k'` is the
+composite `f' ≫ g'`, then `k` and `f ≫ g` agree after composition with `π₃`. -/
+private lemma comp_eq_comp_comp_of_paste {E : Type*} [Category* E] {A₁ A₂ A₃ B₁ B₂ B₃ : E}
+    {f : A₁ ⟶ A₂} {g : A₂ ⟶ A₃} {k : A₁ ⟶ A₃} {f' : B₁ ⟶ B₂} {g' : B₂ ⟶ B₃} {k' : B₁ ⟶ B₃}
+    {π₁ : A₁ ⟶ B₁} {π₂ : A₂ ⟶ B₂} {π₃ : A₃ ⟶ B₃} (hk : k ≫ π₃ = π₁ ≫ k') (hk' : k' = f' ≫ g')
+    (hf : f ≫ π₂ = π₁ ≫ f') (hg : g ≫ π₃ = π₂ ≫ g') : k ≫ π₃ = (f ≫ g) ≫ π₃ := by
+  rw [hk, hk', Category.assoc, hg, reassoc_of% hf]
 
 variable {Q : Cᵒᵖ ⥤ Type w} {p q : Q ⟶ G.R} (w : p ≫ G.t = q ≫ G.s)
 
 include w in
 /-- The isomorphism of a limit of cocones satisfies the cocycle condition, for the pairs of arrows
-which come from `Q`. -/
+which come from `Q`. The condition is an equation between modifications to the pullback of the limit
+along `q ≫ G.t`, which holds after each projection since the cocones `D.obj j` satisfy it. -/
 private lemma arrowApp_limitIso_c
     (hq : IsLimit ((precomp H (ofPresheafMap.{w'} (q ≫ G.t))).mapCone c))
     {a : LocallyDiscrete Cᵒᵖ} (x : Q.obj a.as) :
-    arrowApp (limitIso hs ht).hom (G.c (p.app a.as x) (q.app a.as x) (app_app_eq w x))
-        (G.s_c _ _ _) (G.t_c _ _ _) =
-      arrowApp (limitIso hs ht).hom (p.app a.as x) rfl (app_app_eq w x) ≫
+    arrowApp (limitIso hs ht).hom (G.c (p.app a.as x) (q.app a.as x)
+        (ConcreteCategory.congr_hom (congr_app w a.as) x)) (G.s_c _ _ _) (G.t_c _ _ _) =
+      arrowApp (limitIso hs ht).hom (p.app a.as x) rfl
+          (ConcreteCategory.congr_hom (congr_app w a.as) x) ≫
         arrowApp (limitIso hs ht).hom (q.app a.as x) rfl rfl := by
-  let β := limitIso hs ht
-  let m := (pullIso β (G.compArrows p q w) (G.compArrows_comp_s p q w)
-    (G.compArrows_comp_t p q w)).hom
-  let n := (pullIso β p (s' := p ≫ G.s) rfl w).hom ≫
-    (pullIso β q (t' := q ≫ G.t) rfl rfl).hom
-  have hm {b : LocallyDiscrete Cᵒᵖ} (y : Q.obj b.as) :=
-    (pullIso_hom_as_app β (G.compArrows p q w) (G.compArrows_comp_s p q w)
-      (G.compArrows_comp_t p q w) y).trans
-        (arrowApp_congr β.hom (G.compArrows_app_apply p q w y) _ _)
-  have key : m = n := hq.hom_ext fun j ↦ by
-    ext b y
-    have hp := pullIso_hom_as_app β p (s' := p ≫ G.s) rfl w (ofPresheaf.objEquiv b.as y)
-    have hq' := pullIso_hom_as_app β q (t' := q ≫ G.t) rfl rfl (ofPresheaf.objEquiv b.as y)
-    have h₁ := arrowApp_limitIso_comp hs ht j (a := b)
-      (G.c (p.app b.as (ofPresheaf.objEquiv b.as y)) (q.app b.as (ofPresheaf.objEquiv b.as y))
-        (app_app_eq w (ofPresheaf.objEquiv b.as y))) (G.s_c _ _ _) (G.t_c _ _ _)
-    have h₂ := arrowApp_limitIso_comp hs ht j (a := b) (p.app b.as (ofPresheaf.objEquiv b.as y))
-      rfl (app_app_eq w (ofPresheaf.objEquiv b.as y))
-    have h₃ := arrowApp_limitIso_comp hs ht j (a := b) (q.app b.as (ofPresheaf.objEquiv b.as y))
-      rfl rfl
-    have h₄ := (D.obj j).arrowApp_c (a := b) (r := p.app b.as (ofPresheaf.objEquiv b.as y))
-      (r' := q.app b.as (ofPresheaf.objEquiv b.as y)) rfl
-      (app_app_eq w (ofPresheaf.objEquiv b.as y)) rfl rfl (G.s_c _ _ _) (G.t_c _ _ _) rfl
-    have h₅ := h₁.trans ((congrArg (_ ≫ ·) h₄).trans ((Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ _) h₂.symm).trans ((Category.assoc _ _ _).trans
-        ((congrArg (_ ≫ ·) h₃.symm).trans (Category.assoc _ _ _).symm)))))
-    exact (congrArg (· ≫ _) (hm (ofPresheaf.objEquiv b.as y))).trans (h₅.trans (congrArg (· ≫ _)
-      (congrArg₂ (· ≫ ·) hp.symm hq'.symm)))
-  have h := congrArg (fun m ↦ (sectionEvaluation.{w'} H x).map m) key
-  exact (hm x).symm.trans
-    (h.trans (congrArg₂ (· ≫ ·) (pullIso_hom_as_app β p (s' := p ≫ G.s) rfl w x)
-      (pullIso_hom_as_app β q (t' := q ≫ G.t) rfl rfl x)))
+  -- The projections carry the three isomorphisms `pullIso` of the limit to those of `D.obj j`. The
+  -- pasting is a lemma because the objects of the diagram are `ofPresheafMap σ ≫ h` on one side and
+  -- `(precomp H (ofPresheafMap σ)).obj h` on the other, which `rw` does not identify.
+  refine (pullIso_compArrows_hom_eq_iff (limitIso hs ht) w).1 (hq.hom_ext fun j ↦ ?_) x
+  have hj := (pullIso_compArrows_hom_eq_iff (D.obj j).iso w).2 fun _ _ ↦
+    (D.obj j).arrowApp_c _ _ _ _ _ _ rfl
+  have hπ := limitIso_hom_comp hs ht j
+  exact comp_eq_comp_comp_of_paste (pullIso_hom_comp _ _ _ hπ) hj (pullIso_hom_comp _ _ _ hπ)
+    (pullIso_hom_comp _ _ _ hπ)
 
 variable (hpq : IsPullback p q G.t G.s)
   (hq : IsLimit ((precomp H (ofPresheafMap.{w'} (q ≫ G.t))).mapCone c))
@@ -197,11 +181,10 @@ private noncomputable def limitPt : Cocone.{w'} G H where
   hom := c.pt
   iso := limitIso hs ht
   cellApp_c {a} r r' h := by
-    obtain ⟨x, rfl, rfl⟩ := Types.exists_of_isPullback
-      (hpq.map ((CategoryTheory.evaluation _ _).obj a.as)) r r' h
-    refine (arrowApp_limitIso_c hs ht hpq.w hq x).trans ?_
-    rw [arrowApp_def, arrowApp_rfl, objAppMap_rfl, Category.id_comp, Category.assoc]
-    rfl
+    obtain ⟨x, rfl, rfl⟩ : ∃ x : Q.obj a.as, p.app a.as x = r ∧ q.app a.as x = r' :=
+      Types.exists_of_isPullback (hpq.map ((CategoryTheory.evaluation _ _).obj a.as)) r r' h
+    rw [arrowApp_limitIso_c hs ht hpq.w hq x, arrowApp_def, arrowApp_rfl, objAppMap_rfl,
+      Category.id_comp, Category.assoc]
 
 /-- The cone of cocones on a limit `c` of the strong transformations underlying a diagram `D` of
 cocones, if precomposition with the source and the target of the arrows, and with the target of the
@@ -209,7 +192,9 @@ second arrow of a composable pair, preserves the limit `c`. -/
 noncomputable def limitCone : Cone D where
   pt := limitPt hs ht hpq hq
   π :=
-    { app j := { hom := c.π.app j, comm r := cellApp_limitIso_comp hs ht j r }
+    { app j :=
+        { hom := c.π.app j
+          comm r := (comp_precomp_map_eq_iff _ _ _).1 (limitIso_hom_comp hs ht j) r }
       naturality _ _ f := hom_ext (c.π.naturality f) }
 
 /-- The underlying strong transformations of `limitCone` are the given limit cone. -/
@@ -217,50 +202,31 @@ noncomputable def limitCone : Cone D where
 lemma forget_mapCone_limitCone : (forget.{w'} G H).mapCone (limitCone hs ht hpq hq) = c :=
   (rfl)
 
-/-- The diagram chase behind `comp_precomp_map_eq_of_isLimit`. -/
-private lemma comp_comp_eq_of_fac {D : Type*} [Category* D] {A A' A'' B B' B'' : D} {f : A ⟶ B}
+section Lift
+
+-- As above, the binders are variables to determine their universe levels first.
+variable {e : ofPresheaf.{w'} G.X ⟶ H} {β : ofPresheafMap.{w'} G.s ≫ e ≅ ofPresheafMap.{w'} G.t ≫ e}
+  {l : e ⟶ c.pt} {m : ∀ j, e ⟶ (D.obj j).hom}
+
+/-- The diagram chase behind `comp_precomp_map_eq_of_isLimit`: two morphisms to the source of `π'`
+agree after composition with `π'`. -/
+private lemma comp_comp_eq_of_fac {E : Type*} [Category* E] {A A' A'' B B' B'' : E} {f : A ⟶ B}
     {f' : A' ⟶ B'} {f'' : A'' ⟶ B''} {l : A ⟶ A'} {l' : B ⟶ B'} {π : A' ⟶ A''} {π' : B' ⟶ B''}
     {m : A ⟶ A''} {m' : B ⟶ B''} (h : l ≫ π = m) (h' : l' ≫ π' = m')
     (hm : f ≫ m' = m ≫ f'') (hπ : f' ≫ π' = π ≫ f'') : (f ≫ l') ≫ π' = (l ≫ f') ≫ π' := by
   rw [Category.assoc, h', hm, ← h, Category.assoc, Category.assoc, hπ]
 
-section Lift
-
--- As above, the binders are variables to determine their universe levels first.
-variable {e e' e'' : ofPresheaf.{w'} G.X ⟶ H}
-  {β : ofPresheafMap.{w'} G.s ≫ e ≅ ofPresheafMap.{w'} G.t ≫ e}
-  {β' : ofPresheafMap.{w'} G.s ≫ e' ≅ ofPresheafMap.{w'} G.t ≫ e'} {l : e ⟶ e'}
-
-private lemma modApp_comp_modApp {l' : e' ⟶ e''} {m : e ⟶ e''} (h : l ≫ l' = m)
-    {a : LocallyDiscrete Cᵒᵖ} (x : G.X.obj a.as) : modApp l x ≫ modApp l' x = modApp m x :=
-  congrArg (fun t ↦ (sectionEvaluation.{w'} H x).map t) h
-
-private lemma cellApp_comp_modApp_of_eq
-    (h : β.hom ≫ (precomp H (ofPresheafMap.{w'} G.t)).map l =
-      (precomp H (ofPresheafMap.{w'} G.s)).map l ≫ β'.hom)
-    {a : LocallyDiscrete Cᵒᵖ} (r : G.R.obj a.as) :
-    cellApp β.hom r ≫ modApp l (G.t.app a.as r) =
-      modApp l (G.s.app a.as r) ≫ cellApp β'.hom r := by
-  rw [cellApp_def, cellApp_def]
-  exact congrArg (fun t ↦ (sectionEvaluation.{w'} H r).map t) h
-
-variable {l : e ⟶ c.pt} {m : ∀ j, e ⟶ (D.obj j).hom}
-
 /-- A morphism of strong transformations to a limit of cocones is compatible with the isomorphisms
 if its composites with the projections are. -/
 private lemma comp_precomp_map_eq_of_isLimit (hm : ∀ j, l ≫ c.π.app j = m j)
-    (comm : ∀ (j : J) {a : LocallyDiscrete Cᵒᵖ} (r : G.R.obj a.as),
-      cellApp β.hom r ≫ modApp (m j) (G.t.app a.as r) =
-        modApp (m j) (G.s.app a.as r) ≫ cellApp (D.obj j).iso.hom r) :
+    (comm : ∀ j, β.hom ≫ (precomp H (ofPresheafMap.{w'} G.t)).map (m j) =
+      (precomp H (ofPresheafMap.{w'} G.s)).map (m j) ≫ (D.obj j).iso.hom) :
     β.hom ≫ (precomp H (ofPresheafMap.{w'} G.t)).map l =
       (precomp H (ofPresheafMap.{w'} G.s)).map l ≫ (limitIso hs ht).hom :=
-  ht.hom_ext fun j ↦ by
-    ext b y
-    have h := comp_comp_eq_of_fac (modApp_comp_modApp (hm j) _) (modApp_comp_modApp (hm j) _)
-      (comm j (ofPresheaf.objEquiv b.as y))
-      (cellApp_limitIso_comp hs ht j (a := b) (ofPresheaf.objEquiv b.as y))
-    rw [cellApp_def, cellApp_def] at h
-    exact h
+  ht.hom_ext fun j ↦ comp_comp_eq_of_fac
+    (((precomp H (ofPresheafMap.{w'} G.s)).map_comp _ _).symm.trans (congrArg _ (hm j)))
+    (((precomp H (ofPresheafMap.{w'} G.t)).map_comp _ _).symm.trans (congrArg _ (hm j)))
+    (comm j) (limitIso_hom_comp hs ht j)
 
 end Lift
 
@@ -268,9 +234,9 @@ end Lift
 noncomputable def isLimitLimitCone (hc : IsLimit c) : IsLimit (limitCone hs ht hpq hq) where
   lift s :=
     { hom := hc.lift ((forget.{w'} G H).mapCone s)
-      comm := cellApp_comp_modApp_of_eq <| comp_precomp_map_eq_of_isLimit hs ht
-        (m := fun j ↦ (s.π.app j).hom) (hc.fac ((forget.{w'} G H).mapCone s))
-          fun j ↦ (s.π.app j).comm }
+      comm {_} r := (comp_precomp_map_eq_iff _ _ _).1 (comp_precomp_map_eq_of_isLimit hs ht
+        (β := s.pt.iso) (m := fun j ↦ (s.π.app j).hom) (hc.fac ((forget.{w'} G H).mapCone s))
+          fun j ↦ (comp_precomp_map_eq_iff _ _ _).2 fun _ r ↦ (s.π.app j).comm r) r }
   fac s j := hom_ext (hc.fac ((forget.{w'} G H).mapCone s) j)
   uniq s m hm := hom_ext <| hc.uniq ((forget.{w'} G H).mapCone s) m.hom fun j ↦
     congrArg Hom.hom (hm j)

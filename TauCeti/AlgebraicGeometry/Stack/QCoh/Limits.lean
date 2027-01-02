@@ -9,9 +9,9 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Flat
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.QCoh.Cover
 
-import TauCeti.AlgebraicGeometry.AlgebraicSpace.AtlasRelation
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Smooth
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Limits
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 import TauCeti.AlgebraicGeometry.Stack.IsomGroupoid.Property
@@ -20,17 +20,19 @@ import TauCeti.AlgebraicGeometry.Stack.Quotient.Basic
 import TauCeti.CategoryTheory.Sites.Descent.Discrete.LocallyBijective
 import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Cocone.Limits
 import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Isom.KernelPair
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Finite limits of quasi-coherent modules on an algebraic stack
 
 Let `X` be a stack in groupoids over schemes with a presentation `X ≃ [U/R]` by a groupoid `(U, R)`
-in algebraic spaces whose source and target `s t : R ⟶ U` are flat, where `U` is a scheme. Then
-quasi-coherent modules on `X` have finite limits, and these are computed on `U`: evaluation at the
-object of `X(U)` given by `U ⟶ X` preserves them. In particular the kernel of a morphism has as
-value on `U` the kernel of the value on `U`. This applies to every algebraic stack and every smooth
-atlas, and to every morphism `x : U ⟶ X` from a scheme which is representable by algebraic spaces,
-flat, and through which every object of `X` factors fppf locally.
+in algebraic spaces whose source `s : R ⟶ U` is flat, where `U` is a scheme. Its target `t : R ⟶ U`
+is then flat too, since inversion exchanges `s` and `t`. Then quasi-coherent modules on `X` have
+finite limits, and these are computed on `U`: evaluation at the object of `X(U)` given by `U ⟶ X`
+preserves them. In particular the kernel of a morphism has as value on `U` the kernel of the value
+on `U`. This applies to every algebraic stack and every smooth atlas, and to every morphism
+`x : U ⟶ X` from a scheme which is representable by algebraic spaces, flat, and through which every
+object of `X` factors fppf locally.
 
 Evaluation at an object `x` of `X(T)` for which `T ⟶ X` is not flat does not preserve kernels. On
 the stack of `Spec ℤ` the kernel of multiplication by `2` on the structure sheaf is zero, but the
@@ -53,8 +55,7 @@ space, and then for a stack.
 In the namespace `TauCeti.AlgebraicGeometry.Stacks.QCoh`:
 
 * `hasFiniteLimits_of_presentation` and `preservesFiniteLimits_evaluation_of_presentation`: finite
-  limits for a presentation with flat source and target, and
-  `reflectsIsomorphisms_evaluation_of_presentation`.
+  limits for a presentation with flat source, and `reflectsIsomorphisms_evaluation_of_presentation`.
 * `hasFiniteLimits_of_flat` and `preservesFiniteLimits_evaluation_of_flat`: finite limits for a flat
   covering `x : U ⟶ X` by a scheme, and `reflectsIsomorphisms_evaluation`.
 * `hasFiniteLimits_of_isAlgebraicStack`, `preservesFiniteLimits_evaluation_of_smoothAtlas` and
@@ -98,16 +99,11 @@ private structure IsExactAtlas {W : Scheme.{u}} (w : yoneda.obj W ⟶ P) : Prop 
   preservesFiniteLimits : PreservesFiniteLimits (eval w)
   reflectsIsomorphisms : (eval w).ReflectsIsomorphisms
 
-/-- The section given by the isomorphism of a representation is the universal section. -/
-private lemma yonedaEquiv_toIso_hom {U : Scheme.{u}} (hP : P.RepresentableBy U) :
-    yonedaEquiv hP.toIso.hom = hP.homEquiv (𝟙 U) := by
-  simp [yonedaEquiv_apply, Functor.RepresentableBy.toIso, Functor.representableByEquiv]
-
 /-- A scheme which represents a presheaf is an exact atlas of it. -/
 private lemma IsExactAtlas.of_representableBy {U : Scheme.{u}} (hP : P.RepresentableBy U) :
     IsExactAtlas hP.toIso.hom := by
   have h := StrongTrans.isEquivalence_sectionEvaluation.{u + 1} qcohPseudofunctor.{u} hP
-  rw [← yonedaEquiv_toIso_hom] at h
+  rw [← hP.yonedaEquiv_toIso_hom] at h
   have : (eval hP.toIso.hom).IsEquivalence := h
   exact
     { etaleAtlas := .of_isIso _
@@ -126,8 +122,7 @@ private lemma IsExactAtlas.preservesFiniteLimits_precomp {W V : Scheme.{u}}
   have hf : α.app (op W) (yonedaEquiv w) = hQ.homEquiv f := (Equiv.apply_symm_apply _ _).symm
   have hwf : w ≫ α = yoneda.map f ≫ hQ.toIso.hom := by
     refine yonedaEquiv.injective ?_
-    rw [yonedaEquiv_comp, hf, yonedaEquiv_comp, yonedaEquiv_yoneda_map]
-    simp [Functor.RepresentableBy.toIso, Functor.representableByEquiv]
+    rw [yonedaEquiv_comp, hf, yonedaEquiv_comp, yonedaEquiv_yoneda_map, hQ.toIso_hom_app_apply]
   have : Flat f := (FlatSpace.iff_of_etaleAtlas hw.etaleAtlas
     (EtaleAtlas.of_isIso hQ.toIso.hom).etale hwf).1 hα
   have := hw.hasFiniteLimits
@@ -135,7 +130,7 @@ private lemma IsExactAtlas.preservesFiniteLimits_precomp {W V : Scheme.{u}}
   have := hw.reflectsIsomorphisms
   have hV := (IsExactAtlas.of_representableBy hQ).preservesFiniteLimits
   have hfV : hQ.homEquiv f = Q.map f.op (yonedaEquiv hQ.toIso.hom) := by
-    rw [yonedaEquiv_toIso_hom]
+    rw [hQ.yonedaEquiv_toIso_hom]
     exact hQ.homEquiv_eq f
   have : PreservesFiniteLimits (qcohPseudofunctor.{u}.map f.op.toLoc).toFunctor := by
     rw [Descent.qcohPseudofunctor_map_toFunctor]
@@ -167,16 +162,20 @@ private lemma reflectsIsomorphisms_coconeEval {𝒢 : GroupoidObject.{u} Scheme.
   have := (IsExactAtlas.of_representableBy hX).reflectsIsomorphisms
   reflectsIsomorphisms_comp _ _
 
-/-- Finite limits of quasi-coherent modules on a groupoid with flat source and target are computed
-on the scheme of objects, if finite limits on the presheaves of arrows and of composable pairs of
-arrows are computed on étale atlases. -/
+/-- Finite limits of quasi-coherent modules on a groupoid with flat source are computed on the
+scheme of objects, if finite limits on the presheaves of arrows and of composable pairs of arrows
+are computed on étale atlases. -/
 private lemma exact_cocone {𝒢 : GroupoidObject.{u} Scheme.{u}} {U : Scheme.{u}}
     (hX : 𝒢.X.RepresentableBy U) {V Z : Scheme.{u}} {v : yoneda.obj V ⟶ 𝒢.R}
     (hv : IsExactAtlas v) {E : SchemePresheaf.{u}} {p q : E ⟶ 𝒢.R}
     (hpq : IsPullback p q 𝒢.t 𝒢.s) {z : yoneda.obj Z ⟶ E} (hz : IsExactAtlas z)
-    (hs : FlatSpace 𝒢.s) (ht : FlatSpace 𝒢.t) :
+    (hs : FlatSpace 𝒢.s) :
     HasFiniteLimits (GroupoidObject.Cocone.{u + 1} 𝒢 qcohPseudofunctor.{u}) ∧
       PreservesFiniteLimits (coconeEval hX) := by
+  -- The target is the source composed with the inverse, which is an isomorphism.
+  have ht : FlatSpace 𝒢.t := by
+    rw [← 𝒢.i_comp_s]
+    exact (FlatSpace.cancel_left_of_respectsIso _ _).2 hs
   have := hv.preservesFiniteLimits_precomp hX hs
   have := hv.preservesFiniteLimits_precomp hX ht
   have := hz.preservesFiniteLimits_precomp hX
@@ -204,8 +203,14 @@ private lemma quotientEquiv_functor_comp_coconeEval :
     (quotientEquiv p).functor ⋙ coconeEval hX =
       evaluation (((Stack.quotient.π Scheme.fppfTopology 𝒢 ≫ p).app (.mk (op U))).toFunctor.obj
         ((ofPresheaf.objEquiv.{u + 1} (op U)).symm (hX.homEquiv (𝟙 U)))) := by
-  rw [← yonedaEquiv_toIso_hom, quotientEquiv_functor, Stack.quotient.π_def]
-  rfl
+  rw [← hX.yonedaEquiv_toIso_hom, quotientEquiv_functor, Stack.quotient.π_def]
+  -- The underlying strong transformation of `ofStrongTrans ψ` is `ofObjects 𝒢 ≫ ψ` by definition,
+  -- so `ofStrongTransFunctor` followed by `forget` is precomposition with `ofObjects 𝒢`. Each of
+  -- the three precompositions applies a strong transformation to the object of the evaluation.
+  exact (congrArg (precomp _ p ⋙ precomp _ (Stack.quotient.unit Scheme.fppfTopology 𝒢) ⋙ ·)
+      (StrongTrans.precomp_comp_evaluation _ (GroupoidObject.ofObjects.{u + 1} 𝒢) _)).trans <|
+    (congrArg (precomp _ p ⋙ ·) (StrongTrans.precomp_comp_evaluation _ _ _)).trans <|
+      StrongTrans.precomp_comp_evaluation _ p _
 
 /-- Isomorphisms of quasi-coherent modules on `X ≃ [U/R]` are detected on `U`. No flatness is
 needed. -/
@@ -251,6 +256,14 @@ private lemma isEquivalence_coverDesc_app (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
   Stack.quotient.isEquivalence_isomDesc_app (P := (Scheme.fppfTopology.yoneda.obj U).obj)
     Scheme.fppfTopology x T
 
+/-- The object of the stack of `U` given by the identity of `U` is the universal section of the
+presheaf `yoneda.obj U`. The two sides are objects of the same category because the stack of `U` is
+by definition the discrete pseudofunctor of this presheaf
+(`ofScheme.objEquiv_eq_ofPresheaf_objEquiv`). -/
+private lemma objEquiv_symm_id (U : Scheme.{u}) : (ofScheme.objEquiv U U).symm (𝟙 U) =
+    (ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj U) (op U)).symm (𝟙 U) :=
+  congrArg (fun e ↦ e.symm (𝟙 U)) (ofScheme.objEquiv_eq_ofPresheaf_objEquiv U U)
+
 /-- The object of `X(U)` given by the presentation `coverDesc x` is the one given by `x`. -/
 private noncomputable def coverDescObjIso :
     ((Stack.quotient.π Scheme.fppfTopology
@@ -260,8 +273,7 @@ private noncomputable def coverDescObjIso :
       (x.app (.mk (op U))).toFunctor.obj ((ofScheme.objEquiv U U).symm (𝟙 U)) :=
   have h : (ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj U) (op U)).symm
       ((isomGroupoidRepresentableBy x).homEquiv (𝟙 U)) = (ofScheme.objEquiv U U).symm (𝟙 U) := by
-    rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv, isomGroupoidRepresentableBy_homEquiv]
-    rfl
+    rw [objEquiv_symm_id, isomGroupoidRepresentableBy_homEquiv]
   eqToIso (congrArg ((Stack.quotient.π Scheme.fppfTopology
     (isomGroupoid (U := Scheme.fppfTopology.yoneda.obj U) x) ≫
       coverDesc x).app (.mk (op U))).toFunctor.obj h) ≪≫ coverObjIso x
@@ -313,7 +325,6 @@ private lemma exists_isExactAtlas {P : SchemePresheaf.{u}} (hP : IsAlgebraicSpac
     ⟨W, 𝟙 _, .of_isIso _⟩
   have hwflat : FlatSpace w := (IsEtaleSpace.of_etale hw.etale).smoothSpace.flatSpace
   have hs : FlatSpace (isomGroupoid x).s := hwflat.of_isPullback hsq.flip hW
-  have ht : FlatSpace (isomGroupoid x).t := hwflat.of_isPullback hsq hW
   have : (isomGroupoid x).X.IsRepresentable := (isomGroupoidRepresentableBy x).isRepresentable
   have hR : (isomGroupoid x).R.IsRepresentable :=
     hw.relativelyRepresentable.isRepresentable_of_isPullback hsq
@@ -323,21 +334,17 @@ private lemma exists_isExactAtlas {P : SchemePresheaf.{u}} (hP : IsAlgebraicSpac
   obtain ⟨h₁, h₂⟩ := exact_cover_of_exact_cocone x (exact_cocone (isomGroupoidRepresentableBy x)
     (.of_representableBy (isomGroupoid x).R.representableBy) hpq
     (.of_representableBy (Limits.pullback (isomGroupoid x).t (isomGroupoid x).s).representableBy)
-    hs ht)
+    hs)
   have h₃ := reflectsIsomorphisms_evaluation x
-  have e : (ofScheme.objEquiv W W).symm (𝟙 W) =
-      (ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj W) (op W)).symm (𝟙 W) := by
-    rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv]
-    rfl
-  rw [e] at h₂ h₃
+  rw [objEquiv_symm_id] at h₂ h₃
   -- The object of the stack of `P` given by `x` is the section of `P` given by `w`, by definition.
   exact ⟨hw, h₁, h₂, h₃⟩
 
-/-- Finite limits of quasi-coherent modules on a groupoid in algebraic spaces with flat source and
-target are computed on the scheme of objects. -/
+/-- Finite limits of quasi-coherent modules on a groupoid in algebraic spaces with flat source are
+computed on the scheme of objects. -/
 private lemma exact_cocone_of_isAlgebraicSpace {𝒢 : GroupoidObject.{u} Scheme.{u}}
     {U : Scheme.{u}} (hX : 𝒢.X.RepresentableBy U) (hR : IsAlgebraicSpace 𝒢.R)
-    (hs : FlatSpace 𝒢.s) (ht : FlatSpace 𝒢.t) :
+    (hs : FlatSpace 𝒢.s) :
     HasFiniteLimits (GroupoidObject.Cocone.{u + 1} 𝒢 qcohPseudofunctor.{u}) ∧
       PreservesFiniteLimits (coconeEval hX) := by
   have hU : IsAlgebraicSpace 𝒢.X := (IsAlgebraicSpace.yoneda_obj U).of_iso hX.toIso
@@ -345,7 +352,7 @@ private lemma exact_cocone_of_isAlgebraicSpace {𝒢 : GroupoidObject.{u} Scheme
   obtain ⟨_, _, hv⟩ := exists_isExactAtlas hR
   obtain ⟨_, _, hz⟩ := exists_isExactAtlas
     (isAlgebraicSpace_of_isPullback hpq hR hR hU.isSheaf hU.representableDiagonal)
-  exact exact_cocone hX hv hpq hz hs ht
+  exact exact_cocone hX hv hpq hz hs
 
 end AlgebraicSpace
 
@@ -361,7 +368,7 @@ private lemma exact_of_flat (hflat : RepresentableProperty FlatSpace x) :
   exact_cover_of_exact_cocone x <| exact_cocone_of_isAlgebraicSpace (isomGroupoidRepresentableBy x)
     (isAlgebraicSpace_isomGroupoid_R (U := Scheme.fppfTopology.yoneda.obj U)
       hflat.isRepresentableBySpaces (IsAlgebraicSpace.yoneda_obj U))
-    (prop_isomGroupoid_s hflat) (prop_isomGroupoid_t hflat)
+    (prop_isomGroupoid_s hflat)
 
 /-- **Quasi-coherent modules on a stack with a flat covering have finite limits**: here
 `x : U ⟶ X` is a morphism from a scheme which is representable by algebraic spaces and flat, and
@@ -384,13 +391,10 @@ section Algebraic
 variable {X : StackInGroupoids.{u}} {U : Scheme.{u}}
   {a : (ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudofunctor}
 
-private lemma flatSpace_of_smoothAtlas (ha : SmoothAtlas a) : RepresentableProperty FlatSpace a :=
-  ha.smoothSpace.of_le fun _ _ _ h ↦ h.flatSpace
-
 /-- Quasi-coherent modules on a stack with a smooth atlas have finite limits. -/
 theorem hasFiniteLimits_of_smoothAtlas (ha : SmoothAtlas a) : HasFiniteLimits (QCoh X) :=
   have := ha.isLocallyEssSurj
-  hasFiniteLimits_of_flat a (flatSpace_of_smoothAtlas ha)
+  hasFiniteLimits_of_flat a ha.flatSpace
 
 /-- **Quasi-coherent modules on an algebraic stack have finite limits** (Stacks,
 Lemma 96.15.1 (06WV)). -/
@@ -404,7 +408,7 @@ theorem preservesFiniteLimits_evaluation_of_smoothAtlas (ha : SmoothAtlas a) :
     PreservesFiniteLimits
       (evaluation ((a.app (.mk (op U))).toFunctor.obj ((ofScheme.objEquiv U U).symm (𝟙 U)))) :=
   have := ha.isLocallyEssSurj
-  preservesFiniteLimits_evaluation_of_flat a (flatSpace_of_smoothAtlas ha)
+  preservesFiniteLimits_evaluation_of_flat a ha.flatSpace
 
 /-- Isomorphisms of quasi-coherent modules on a stack are detected on a smooth atlas. -/
 theorem reflectsIsomorphisms_evaluation_of_smoothAtlas (ha : SmoothAtlas a) :
@@ -422,34 +426,32 @@ variable {𝒢 : GroupoidObject.{u} Scheme.{u}}
   (p : Stack.quotient Scheme.fppfTopology 𝒢 ⟶ X.toSchPseudofunctor)
   [∀ T, (p.app T).toFunctor.IsEquivalence] {U : Scheme.{u}} (hX : 𝒢.X.RepresentableBy U)
 
-include hX in
-/-- The presheaf of arrows is an algebraic space: it is a sheaf because `𝒢` defines a prestack, and
-it has an étale atlas by the definition of flat morphisms. -/
-private lemma isAlgebraicSpace_R (hs : FlatSpace 𝒢.s) : IsAlgebraicSpace 𝒢.R := by
-  obtain ⟨_, _, ha⟩ := EtaleLocal.exists_etaleAtlas (flatSpace_def ▸ hs)
+/-- Finite limits for a presentation with flat source, as used in the next two theorems. -/
+private lemma exact_of_presentation (hs : FlatSpace 𝒢.s) :
+    HasFiniteLimits (QCoh X) ∧ PreservesFiniteLimits
+      (evaluation (((Stack.quotient.π Scheme.fppfTopology 𝒢 ≫ p).app (.mk (op U))).toFunctor.obj
+        ((ofPresheaf.objEquiv.{u + 1} (op U)).symm (hX.homEquiv (𝟙 U))))) :=
   have hU := ((IsAlgebraicSpace.yoneda_obj U).of_iso hX.toIso).isSheaf
-  exact .of_etaleAtlas (StackInGroupoids.quotient.isSheaf_R hU) ha
+  exact_of_exact_cocone p hX
+    (exact_cocone_of_isAlgebraicSpace hX (quotient.isAlgebraicSpace_R hU hs) hs)
 
 include p hX in
 /-- **Quasi-coherent modules on a stack with a flat presentation have finite limits**: here
-`X ≃ [U/R]` for a groupoid `𝒢 = (U, R)` with `U` a scheme and with flat source and target. The
-flatness includes that `R` has an étale atlas, so `R` is an algebraic space. -/
-theorem hasFiniteLimits_of_presentation (hs : FlatSpace 𝒢.s) (ht : FlatSpace 𝒢.t) :
-    HasFiniteLimits (QCoh X) :=
-  (exact_of_exact_cocone p hX
-    (exact_cocone_of_isAlgebraicSpace hX (isAlgebraicSpace_R hX hs) hs ht)).1
+`X ≃ [U/R]` for a groupoid `𝒢 = (U, R)` with `U` a scheme and with flat source. Then the target is
+flat too, being the source composed with the inverse. The flatness includes that `R` has an étale
+atlas, so `R` is an algebraic space. -/
+theorem hasFiniteLimits_of_presentation (hs : FlatSpace 𝒢.s) : HasFiniteLimits (QCoh X) :=
+  (exact_of_presentation p hX hs).1
 
-/-- **Finite limits of quasi-coherent modules on `X ≃ [U/R]` are computed on `U`** if the source and
-target of the groupoid are flat: evaluation at the object of `X(U)` given by `U ⟶ [U/R] ≃ X`
-preserves them. This functor is the one of
+/-- **Finite limits of quasi-coherent modules on `X ≃ [U/R]` are computed on `U`** if the source of
+the groupoid is flat: evaluation at the object of `X(U)` given by `U ⟶ [U/R] ≃ X` preserves them.
+This functor is the one of
 `TauCeti.AlgebraicGeometry.Stacks.QCoh.presentationEquiv_functor_comp_forget`. -/
-theorem preservesFiniteLimits_evaluation_of_presentation (hs : FlatSpace 𝒢.s)
-    (ht : FlatSpace 𝒢.t) :
+theorem preservesFiniteLimits_evaluation_of_presentation (hs : FlatSpace 𝒢.s) :
     PreservesFiniteLimits
       (evaluation (((Stack.quotient.π Scheme.fppfTopology 𝒢 ≫ p).app (.mk (op U))).toFunctor.obj
         ((ofPresheaf.objEquiv.{u + 1} (op U)).symm (hX.homEquiv (𝟙 U))))) :=
-  (exact_of_exact_cocone p hX
-    (exact_cocone_of_isAlgebraicSpace hX (isAlgebraicSpace_R hX hs) hs ht)).2
+  (exact_of_presentation p hX hs).2
 
 end Presentation
 

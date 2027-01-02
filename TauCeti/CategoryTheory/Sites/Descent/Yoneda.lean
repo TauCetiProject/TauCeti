@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.StrongTrans
 
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # The 2-Yoneda lemma for representable presheaves
@@ -471,9 +472,7 @@ theorem StrongTrans.isEquivalence_sectionEvaluation {P : Cᵒᵖ ⥤ Type v} {U 
   have : (precomp H i).IsEquivalence := i.equivalenceOfIsEquivalence.isEquivalence_precomp H
   have : (sectionEvaluation.{w'} H (P := yoneda.obj U) (a := .mk (op U)) (𝟙 U)).IsEquivalence :=
     yonedaEquiv_functor H U ▸ (yonedaEquiv H U).isEquivalence_functor
-  have hi : hP.toIso.hom.app (op U) (𝟙 U) = hP.homEquiv (𝟙 U) := by
-    simp [Functor.RepresentableBy.toIso, Functor.representableByEquiv]
-  rw [← hi]
+  rw [← hP.toIso_hom_app_apply]
   -- By definition of `ofPresheafMap`, the component of `i` at `U` sends the object of the section
   -- `𝟙 U` to that of its image under `hP.toIso.hom`.
   exact Functor.isEquivalence_of_iso (eqToIso (precomp_comp_evaluation H i
