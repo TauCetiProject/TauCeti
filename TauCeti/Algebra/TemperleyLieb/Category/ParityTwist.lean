@@ -33,6 +33,8 @@ identity functor. When `2` is invertible, `parityTwist` is the twist
   category, with its monoidal and linear structure.
 * `TauCeti.TLCat.signTwistEquivalenceOfAddEqZero`: the monoidal equivalence it gives.
 * `TauCeti.TLCat.parityTwist_eq_ofInvolution`: the twist by the parity.
+* `CategoryTheory.Functor.monoidalMapParityTwist`: an additive monoidal functor that sends the
+  parity to a monoidal involution is monoidal between the twists.
 
 ## References
 
@@ -46,7 +48,7 @@ open CategoryTheory MonoidalCategory
 
 namespace TauCeti.TLCat
 
-universe u
+universe w v u
 
 variable {R : Type u} [CommRing R] {δ δ' : R}
 
@@ -245,6 +247,18 @@ theorem signTwistFunctorOfAddEqZero_μ (X Y : TLCat R δ) :
       TLDiagram.tensorSign X.as Y.as •
         𝟙 ((signFunctorOfAddEqZero h).obj X ⊗ (signFunctorOfAddEqZero h).obj Y) := (rfl)
 
+/-- The tensor comparison of the sign functor is the identity for one strand with itself, since
+`Nat.choose 1 2 = 0`. -/
+theorem signTwistFunctorOfAddEqZero_μ_one_one :
+    (parityTwist R δ').ofTwisted.map
+        (Functor.LaxMonoidal.μ (signTwistFunctorOfAddEqZero h) (of 1) (of 1)) =
+      𝟙 ((of 1 : TLCat R δ') ⊗ of 1) := by
+  rw [signTwistFunctorOfAddEqZero_μ,
+    show TLDiagram.tensorSign (of 1 : TLCat R δ).as (of 1 : TLCat R δ).as = 1 by
+      simp [TLDiagram.tensorSign_def], one_smul]
+  -- The sign functor sends `of 1` to `of 1` (`signFunctorOfAddEqZero_obj_of`).
+  rfl
+
 @[simp]
 theorem signTwistFunctorOfAddEqZero_δ (X Y : TLCat R δ) :
     (parityTwist R δ').ofTwisted.map (Functor.OplaxMonoidal.δ (signTwistFunctorOfAddEqZero h) X Y) =
@@ -336,3 +350,67 @@ theorem parityTwist_eq_ofInvolution [Invertible (2 : R)] :
     (parity_app_of_odd hX) (parity_app_of_odd hY) (parity_app_of_odd hZ)).symm
 
 end TauCeti.TLCat
+
+/-! ### Functors between the twists -/
+
+namespace CategoryTheory.Functor
+
+open TauCeti TauCeti.TLCat TauCeti.AssociatorTwist Functor.LaxMonoidal Functor.OplaxMonoidal
+
+variable {R : Type w} [CommRing R] [Invertible (2 : R)] {δ : R} {C : Type u} [Category.{v} C]
+  [Preadditive C] [CategoryTheory.Linear R C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [MonoidalLinear R C] {z : 𝟭 C ⟶ 𝟭 C} [NatTrans.IsMonoidal z] (hz : z ≫ z = 𝟙 _)
+
+variable (F : TLCat R δ ⥤ C)
+
+section Lax
+
+variable [F.LaxMonoidal] [F.Additive]
+  (hF : ∀ X : TLCat R δ, F.map ((parity R δ).app X) = z.app (F.obj X))
+
+include hF in
+private theorem parityTwist_app_hom_comp_μ (X Y Z : TLCat R δ) :
+    ((ofInvolution R z hz).app (F.obj X) (F.obj Y) (F.obj Z)).hom ≫
+        F.obj X ◁ μ F Y Z ≫ μ F X (Y ⊗ Z) =
+      F.obj X ◁ μ F Y Z ≫ μ F X (Y ⊗ Z) ≫ F.map ((parityTwist R δ).app X Y Z).hom := by
+  rw [parityTwist_eq_ofInvolution]
+  exact ofInvolution_app_hom_comp_μ R parity_comp_parity hz F hF X Y Z
+
+end Lax
+
+variable [F.Monoidal] [F.Additive]
+  (hF : ∀ X : TLCat R δ, F.map ((parity R δ).app X) = z.app (F.obj X))
+
+/-- **An additive monoidal functor that sends the parity to an involution `z` is monoidal from the
+parity twist to the twist by `z`**, with the same structure morphisms. -/
+@[implicit_reducible]
+noncomputable def monoidalMapParityTwist :
+    (mapTwisted (parityTwist R δ) (ofInvolution R z hz) F).Monoidal :=
+  F.monoidalMapTwisted (parityTwist_app_hom_comp_μ hz F hF)
+
+/-- The unit comparison of the functor between the twists is that of `F`. -/
+theorem monoidalMapParityTwist_ε :
+    letI := F.monoidalMapParityTwist hz hF
+    ε (mapTwisted (parityTwist R δ) (ofInvolution R z hz) F) = ε F :=
+  F.monoidalMapTwisted_ε (parityTwist_app_hom_comp_μ hz F hF)
+
+/-- The tensor comparison of the functor between the twists is that of `F`. -/
+theorem monoidalMapParityTwist_μ (X Y : TLCat R δ) :
+    letI := F.monoidalMapParityTwist hz hF
+    μ (mapTwisted (parityTwist R δ) (ofInvolution R z hz) F) X Y = μ F X Y :=
+  F.monoidalMapTwisted_μ (parityTwist_app_hom_comp_μ hz F hF) X Y
+
+/-- The inverse unit comparison of the functor between the twists is that of `F`. -/
+theorem monoidalMapParityTwist_η :
+    letI := F.monoidalMapParityTwist hz hF
+    η (mapTwisted (parityTwist R δ) (ofInvolution R z hz) F) = η F :=
+  F.monoidalMapTwisted_η (parityTwist_app_hom_comp_μ hz F hF)
+
+/-- The inverse tensor comparison of the functor between the twists is that of `F`. -/
+theorem monoidalMapParityTwist_δ (X Y : TLCat R δ) :
+    letI := F.monoidalMapParityTwist hz hF
+    Functor.OplaxMonoidal.δ (mapTwisted (parityTwist R δ) (ofInvolution R z hz) F) X Y =
+      Functor.OplaxMonoidal.δ F X Y :=
+  F.monoidalMapTwisted_δ (parityTwist_app_hom_comp_μ hz F hF) X Y
+
+end CategoryTheory.Functor

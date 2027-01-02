@@ -42,6 +42,8 @@ hypothesis on the closed circle is needed, unlike for the diagram category
   self-duality with closed circle `δ` evaluates each closed circle of a diagram to `δ`.
 * `TauCeti.TLCat.lift_sendsSelfDuality`: `lift R δ V hδ` sends the self-duality of a single
   boundary point to that of `V`.
+* `TauCeti.SendsSelfDuality.exists_iso`: two additive `R`-linear strong monoidal functors that send
+  the self-duality of a single boundary point to that of `V` are monoidally isomorphic.
 * `TauCeti.TLCat.lift_unique`: every additive `R`-linear strong monoidal functor with this property
   is monoidally isomorphic to `lift R δ V hδ`.
 * `TauCeti.TLCat.coevaluation_comp_evaluation_of_sendsSelfDuality`: the closed circle of a
@@ -146,6 +148,42 @@ theorem lift_sendsSelfDuality : SendsSelfDuality (lift R δ V hδ) V (liftObjIso
 
 /-! ### Uniqueness -/
 
+variable {R δ V} in
+omit [MonoidalPreadditive C] [MonoidalLinear R C] in
+/-- **Two interpretations with the same self-duality are isomorphic**: if two additive `R`-linear
+strong monoidal functors out of `TLCat R δ` send the self-duality of a single boundary point to that
+of `V`, then they are monoidally naturally isomorphic, compatibly with the identifications of the
+images of the boundary point with `V`. The tensor product of `C` need not be additive. -/
+theorem _root_.TauCeti.SendsSelfDuality.exists_iso {G G' : TLCat R δ ⥤ C} [G.Monoidal] [G.Additive]
+    [G.Linear R] [G'.Monoidal] [G'.Additive] [G'.Linear R] {e : G.obj (of 1) ≅ V}
+    {e' : G'.obj (of 1) ≅ V} (he : SendsSelfDuality G V e) (he' : SendsSelfDuality G' V e') :
+    ∃ i : G ≅ G', NatTrans.IsMonoidal i.hom ∧ i.hom.app (of 1) = e.hom ≫ e'.inv := by
+  -- Restrict both along linearization and compare them there with the functor out of `TLDiagCat`.
+  have hG := (linearize_sendsSelfDuality (R := R) (δ := δ) (TLDiagCat.of 1)).comp he
+  have hG' := (linearize_sendsSelfDuality (R := R) (δ := δ) (TLDiagCat.of 1)).comp he'
+  have hc := TLDiagCat.circlesCommuteAt_of_sendsSelfDuality _ hG
+  obtain ⟨i, hi, hi'⟩ := TLDiagCat.lift_unique V hc _ _ hG
+  obtain ⟨j, hj, hj'⟩ := TLDiagCat.lift_unique V hc _ _ hG'
+  let α := i ≪≫ j.symm
+  have : NatTrans.IsMonoidal α.hom := by
+    dsimp only [α, Iso.trans_hom, Iso.symm_hom]
+    infer_instance
+  refine ⟨functorIsoOfLinearizeIso α, isMonoidal_functorIsoOfLinearizeIso_hom α, ?_⟩
+  -- The identifications in `hi'` and `hj'` start with the image of an identity. It is the identity
+  -- of `G.obj ((linearize R δ).obj (TLDiagCat.of 1))`, which is `G.obj (of 1)` only up to unfolding
+  -- `linearize`, so `simp` cannot remove it.
+  have hi₁ : i.hom.app (TLDiagCat.of 1) = e.hom ≫ (TLDiagCat.liftObjIso V hc).inv :=
+    hi'.trans (congrArg (· ≫ (TLDiagCat.liftObjIso V hc).inv)
+      ((congrArg (· ≫ e.hom) (G.map_id _)).trans (Category.id_comp _)))
+  have hj₁ : j.hom.app (TLDiagCat.of 1) = e'.hom ≫ (TLDiagCat.liftObjIso V hc).inv :=
+    hj'.trans (congrArg (· ≫ (TLDiagCat.liftObjIso V hc).inv)
+      ((congrArg (· ≫ e'.hom) (G'.map_id _)).trans (Category.id_comp _)))
+  have key : e.hom ≫ (TLDiagCat.liftObjIso V hc).inv =
+      (e.hom ≫ e'.inv) ≫ e'.hom ≫ (TLDiagCat.liftObjIso V hc).inv := by
+    rw [Category.assoc, Iso.inv_hom_id_assoc]
+  exact (functorIsoOfLinearizeIso_hom_app α (of 1)).trans ((Iso.comp_inv_eq (j.app _)).mpr
+    (hi₁.trans (key.trans (congrArg ((e.hom ≫ e'.inv) ≫ ·) hj₁.symm))))
+
 /-- **Uniqueness of the interpretation**: an additive `R`-linear strong monoidal functor out of
 `TLCat R δ` sending the self-duality of a single boundary point to that of `V` is monoidally
 naturally isomorphic to `lift R δ V hδ`, compatibly with the identifications of the images of the
@@ -153,23 +191,8 @@ boundary point with `V`. -/
 theorem lift_unique (G : TLCat R δ ⥤ C) [G.Monoidal] [G.Additive] [G.Linear R]
     (e : G.obj (of 1) ≅ V) (he : SendsSelfDuality G V e) :
     ∃ i : G ≅ lift R δ V hδ, NatTrans.IsMonoidal i.hom ∧
-      i.hom.app (of 1) = e.hom ≫ (liftObjIso R δ V hδ).inv := by
-  have hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V := hδ ▸ circlesCommuteAt_smul_id δ V
-  -- Restrict `G` along linearization and compare it there with the functor out of `TLDiagCat`.
-  obtain ⟨i, hi, hi'⟩ := TLDiagCat.lift_unique V hc (linearize R δ ⋙ G) _
-    ((linearize_sendsSelfDuality (TLDiagCat.of 1)).comp he)
-  let α := i ≪≫ (linearizeLiftDiagIso _ (TLDiagCat.lift_map_mk_succ hc hδ)).symm
-  have : NatTrans.IsMonoidal α.hom := by
-    dsimp only [α, Iso.trans_hom, Iso.symm_hom]
-    infer_instance
-  refine ⟨functorIsoOfLinearizeIso α, isMonoidal_functorIsoOfLinearizeIso_hom α, ?_⟩
-  refine (functorIsoOfLinearizeIso_hom_app α (of 1)).trans ?_
-  simp only [α, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, linearizeLiftDiagIso_inv_app,
-    Category.comp_id, hi', Functor.mapIso_hom, Iso.refl_hom, CategoryTheory.Functor.map_id]
-  -- The identity is that of `G.obj ((linearize R δ).obj (TLDiagCat.of 1))`, which is `G.obj (of 1)`
-  -- only up to unfolding `linearize`, so `simp` cannot remove it. The isomorphism
-  -- `liftObjIso R δ V hδ` is by definition `TLDiagCat.liftObjIso V hc`.
-  exact (congrArg (· ≫ (TLDiagCat.liftObjIso V hc).inv) (Category.id_comp e.hom)).trans (rfl)
+      i.hom.app (of 1) = e.hom ≫ (liftObjIso R δ V hδ).inv :=
+  he.exists_iso (lift_sendsSelfDuality R δ V hδ)
 
 /-! ### Necessity of the closed circle `δ` -/
 

@@ -52,7 +52,9 @@ self-duality, and monoidal functors out of `TLCat R δ`.
   as a morphism from the tensor square of the image of one point to the unit object.
 * `TauCeti.TLCat.parity`: the parity `(-1) ^ n` of `of n`, as a monoidal endomorphism of the
   identity functor, with square the identity (`TauCeti.TLCat.parity_comp_parity`). A linear functor
-  sends it to the scalar `(-1) ^ n` (`TauCeti.TLCat.map_parity_app`).
+  sends it to the scalar `(-1) ^ n` (`TauCeti.TLCat.map_parity_app`). An additive monoidal functor
+  sends it to every monoidal endomorphism of the identity functor of the target that is `-1` on the
+  image of one point (`CategoryTheory.Functor.map_parity_app_eq_app_obj`).
 * `TauCeti.TLCat.parityAut`: the parity as an element of the group of monoidal automorphisms of the
   identity functor. It is trivial if and only if `2 = 0` in `R`
   (`TauCeti.TLCat.parityAut_eq_one_iff`).
@@ -757,6 +759,25 @@ theorem map_parity_app {D : Type*} [Category* D] [Preadditive D] [CategoryTheory
     F.map ((parity R δ).app X) = ((-1 : R) ^ X.as) • 𝟙 (F.obj X) := by
   rw [parity_app_eq_smul_id]
   simp
+
+/-- **A functor sends the parity to an endomorphism `z` of the identity functor** of its target if
+`z` acts by `-1` on the image of one strand. Here `z` is monoidal, and the functor `F` is additive
+and lax monoidal with epimorphisms as unit comparison `ε F` and tensor comparisons
+`μ F (of n) (of 1)`, for instance strong monoidal. No statement is made on `z` at objects outside
+the image of `F`. -/
+theorem _root_.CategoryTheory.Functor.map_parity_app_eq_app_obj {D : Type*} [Category* D]
+    [Preadditive D] [MonoidalCategory D] {z : 𝟭 D ⟶ 𝟭 D} [NatTrans.IsMonoidal z]
+    (F : TLCat R δ ⥤ D) [F.LaxMonoidal] [F.Additive] [Epi (Functor.LaxMonoidal.ε F)]
+    [∀ n : ℕ, Epi (Functor.LaxMonoidal.μ F (of n) (of 1))]
+    (hz : z.app (F.obj (of 1)) = -𝟙 (F.obj (of 1))) (X : TLCat R δ) :
+    F.map ((parity R δ).app X) = z.app (F.obj X) := by
+  have h₁ : F.map ((parity R δ).app (of 1)) = z.app (F.obj (of 1)) := by
+    rw [parity_app_of_odd (by simp), F.map_neg, hz]
+    exact congrArg Neg.neg (F.map_id _)
+  have h : F.leftUnitor.inv ≫ Functor.whiskerRight (parity R δ) F ≫ F.leftUnitor.hom =
+      F.rightUnitor.inv ≫ Functor.whiskerLeft F z ≫ F.rightUnitor.hom :=
+    natTrans_ext (by simpa using h₁)
+  simpa using NatTrans.congr_app h X
 
 variable (R δ) in
 /-- **The parity as a monoidal automorphism of the identity functor** of the Temperley–Lieb
