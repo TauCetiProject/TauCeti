@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
-public import TauCeti.RepresentationTheory.Smooth.UniversalTwist.Basic
+public import TauCeti.RepresentationTheory.Smooth.Twist.Universal.Basic
 import TauCeti.CategoryTheory.ConcreteCategory.Basic
 import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.Admissible
 import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.CoefficientChange
