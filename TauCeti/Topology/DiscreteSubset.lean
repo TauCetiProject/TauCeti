@@ -9,6 +9,7 @@ public import Mathlib.Topology.Compactness.LocallyCompact
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.Separation.Hausdorff
+public import Mathlib.Topology.Order.OrderClosed
 
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Maps.OpenQuotient
@@ -159,5 +160,24 @@ theorem isClosed_and_isDiscrete_iff_forall_finite_inter {X : Type*} [Topological
     rintro ⟨U, hU, hfin⟩
     exact mem_of_superset (nhdsNE_of_nhdsNE_sdiff_finite (mem_nhdsWithin_of_mem_nhds hU)
       hfin.to_subtype) fun y hy hys ↦ hy.2 ⟨hys, hy.1⟩
+
+/-- Finite lower sections make a set closed, discrete and bounded below. -/
+theorem isClosed_isDiscrete_bddBelow_of_finite_inter_Iio {α : Type*} [LinearOrder α]
+    [TopologicalSpace α] [OrderClosedTopology α] [Nonempty α]
+    {S : Set α} (hf : ∀ x, (S ∩ Iio x).Finite) : IsClosed S ∧ IsDiscrete S ∧ BddBelow S := by
+  have h := (isClosed_and_isDiscrete_iff_forall_finite_inter (s := S)).2 fun x ↦ by
+    by_cases hx : ∃ y, x < y
+    · obtain ⟨y, hy⟩ := hx
+      exact ⟨Iio y, Iio_mem_nhds hy, hf y⟩
+    refine ⟨univ, univ_mem, ((hf x).insert x).subset fun y hy ↦ ?_⟩
+    rcases (le_of_not_gt fun h ↦ hx ⟨y, h⟩ : y ≤ x).eq_or_lt with h | h
+    · exact Or.inl h
+    · exact Or.inr ⟨hy.1, h⟩
+  obtain ⟨a⟩ := ‹Nonempty α›
+  obtain ⟨b, hb⟩ := (hf a).bddBelow
+  refine ⟨h.1, h.2, min b a, fun x hx ↦ ?_⟩
+  rcases lt_or_ge x a with h | h
+  · exact min_le_of_left_le (hb ⟨hx, h⟩)
+  · exact min_le_of_right_le h
 
 end TauCeti

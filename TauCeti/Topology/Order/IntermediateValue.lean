@@ -26,6 +26,8 @@ import TauCeti.Topology.Separation.InvFunOn
 Consequences of the intermediate value theorem on a preconnected set `s`, phrased as
 uniform order statements:
 
+* `Continuous.frequently_atTop_eq`: a level crossed arbitrarily far out is attained arbitrarily
+  far out.
 * `IsPreconnected.forall_lt_or_forall_lt`: two continuous functions which never agree on `s` are
   strictly ordered on all of `s`, one way or the other.
 * `IsPreconnected.forall_le_or_forall_lt`, `IsPreconnected.forall_lt_of_lt`: the same for two
@@ -907,3 +909,20 @@ theorem exists_eq_intCast_of_slope_mem_Icc {G : ℝ → ℝ} {μ P : ℝ} (hμ :
   exact this
 
 end TauCeti
+
+open Filter Set
+
+/-- A continuous function that is at most `c` at arbitrarily large points, and at least `c` at
+arbitrarily large points, takes the value `c` at arbitrarily large points. -/
+theorem Continuous.frequently_atTop_eq {X Y : Type*} [ConditionallyCompleteLinearOrder X]
+    [TopologicalSpace X] [OrderTopology X] [DenselyOrdered X] [LinearOrder Y] [TopologicalSpace Y]
+    [OrderClosedTopology Y] {f : X → Y} (hf : Continuous f) {c : Y}
+    (hle : ∃ᶠ x in atTop, f x ≤ c) (hge : ∃ᶠ x in atTop, c ≤ f x) :
+    ∃ᶠ x in atTop, f x = c := by
+  have : Nonempty X := hle.exists.nonempty
+  refine frequently_atTop.2 fun b ↦ ?_
+  obtain ⟨x, hbx, hx⟩ := frequently_atTop.1 hle b
+  obtain ⟨y, hby, hy⟩ := frequently_atTop.1 hge b
+  obtain ⟨z, hz, hfz⟩ :=
+    intermediate_value_uIcc hf.continuousOn (Icc_subset_uIcc (mem_Icc.2 ⟨hx, hy⟩))
+  exact ⟨z, (le_inf hbx hby).trans hz.1, hfz⟩

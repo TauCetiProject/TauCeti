@@ -155,9 +155,15 @@ end Exponents
 
 /-! ### Mathieu's equation on the real line as a Hill equation -/
 
-private theorem continuous_mathieuPotential (q : ℝ) :
+/-- The real potential of Mathieu's equation is continuous. -/
+theorem continuous_mathieuPotential (q : ℝ) :
     Continuous fun x : ℝ ↦ -2 * q * Real.cos (2 * x) := by
   fun_prop
+
+/-- The real Mathieu potential has period π. -/
+theorem periodic_mathieuPotential (q : ℝ) :
+    Function.Periodic (fun x : ℝ ↦ -2 * q * Real.cos (2 * x)) π := fun x ↦ by
+  simp only [mul_add, Real.cos_add_two_pi]
 
 /-- For real `q`, the restriction to `ℝ` of a solution of Mathieu's equation solves Hill's equation
 `w'' + (a + Q(x)) w = 0` with `Q(x) = -2q cos 2x`. -/
@@ -224,8 +230,7 @@ theorem forall_mathieuSolution_isBounded_range_iff (a q : ℝ) :
     (∀ w, IsMathieuSolution a q w → IsBounded (range fun x : ℝ ↦ w x)) ↔
       ‖mathieuWI a q π‖ < 1 ∨ q = 0 ∧ 0 < a := by
   have hQ := continuous_mathieuPotential q
-  have hper : Function.Periodic (fun x : ℝ ↦ -2 * q * Real.cos (2 * x)) π := fun x ↦ by
-    simp only [mul_add, Real.cos_add_two_pi]
+  have hper := periodic_mathieuPotential q
   have hnorm : ‖hillDiscriminant (fun x : ℝ ↦ -2 * q * Real.cos (2 * x)) a‖ < 2 ↔
       ‖mathieuWI a q π‖ < 1 := by
     rw [hillDiscriminant_mathieu, norm_mul, norm_ofNat]
