@@ -26,6 +26,8 @@ induction, and that it is transitive.
   `GL m F` to the Levi subgroup of `b`.
 * `TauCeti.SmoothRep.normalizedJacquetFunctorLevi A h r`: for a ranking `b'` finer than `b`, the
   normalized Jacquet functor from the Levi subgroup of `b` to that of `b'`.
+* `TauCeti.SmoothRep.normalizedJacquetFunctorGLEquiv`: the module of the normalized Jacquet module
+  is that of the coinvariants of the block upper unitriangular matrices.
 * `TauCeti.SmoothRep.normalizedJacquetAdjunctionGL`: normalized Frobenius reciprocity.
 * `TauCeti.SmoothRep.normalizedJacquetFunctorGLTransIso`: transitivity.
 
@@ -101,6 +103,37 @@ theorem normalizedJacquetFunctorGL_obj_obj_ρ_apply_mk (V : SmoothRep.{w} A (GL 
     (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r
     (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
     ((resBlockTriangular A b).obj V) g v
+
+/-- The module of the normalized Jacquet module of a smooth representation `V` of `GL m F` is that
+of the coinvariants of the block upper unitriangular matrices in `V`. The classes of a vector of `V`
+correspond to each other, see `normalizedJacquetFunctorGLEquiv_mk`. -/
+noncomputable def normalizedJacquetFunctorGLEquiv (V : SmoothRep.{w} A (GL m F)) :
+    Coinvariants (V.obj.ρ.comp (unitriangularSubgroup b F).subtype) ≃ₗ[A]
+      ((normalizedJacquetFunctorGL A b r).obj V).obj :=
+  -- By unfolding `jacquetFunctor`, `twist` and `resFunctor`, the right side is the module of
+  -- coinvariants of the same matrices as elements of the parabolic subgroup.
+  Submodule.quotEquivOfEq _ _ (coinvariantsKer_comp_subtype_subgroupOf V.obj.ρ
+    (unitriangularSubgroup_le_blockTriangularGroup b)).symm
+
+/-- The equivalence `normalizedJacquetFunctorGLEquiv` keeps representatives. -/
+theorem normalizedJacquetFunctorGLEquiv_mk (V : SmoothRep.{w} A (GL m F)) (v : V.obj) :
+    normalizedJacquetFunctorGLEquiv r V
+        (Coinvariants.mk (V.obj.ρ.comp (unitriangularSubgroup b F).subtype) v) =
+      Coinvariants.mk (((resBlockTriangular A b).obj V).obj.ρ.comp
+        ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b)).subtype) v :=
+  (rfl)
+
+/-- A block diagonal matrix `g` acts on the normalized Jacquet module, seen as the coinvariants of
+the block upper unitriangular matrices, by `δ_P^{-1/2}(g)` times its action on representatives. -/
+theorem normalizedJacquetFunctorGL_obj_obj_ρ_apply_equiv_mk (V : SmoothRep.{w} A (GL m F))
+    (g : leviSubgroup b F) (v : V.obj) :
+    ((normalizedJacquetFunctorGL A b r).obj V).obj.ρ g (normalizedJacquetFunctorGLEquiv r V
+        (Coinvariants.mk (V.obj.ρ.comp (unitriangularSubgroup b F).subtype) v)) =
+      (blockModulusChar F b r (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup g))⁻¹ •
+        normalizedJacquetFunctorGLEquiv r V
+          (Coinvariants.mk (V.obj.ρ.comp (unitriangularSubgroup b F).subtype) (V.obj.ρ g v)) := by
+  rw [normalizedJacquetFunctorGLEquiv_mk, normalizedJacquetFunctorGLEquiv_mk]
+  exact normalizedJacquetFunctorGL_obj_obj_ρ_apply_mk r V g v
 
 variable (A b) in
 /-- **Normalized Frobenius reciprocity for `GL m F`**: the normalized Jacquet functor of the

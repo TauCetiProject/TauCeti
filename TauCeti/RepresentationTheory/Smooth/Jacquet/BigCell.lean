@@ -54,6 +54,9 @@ vanishes and the sequence splits. If `M` is commutative, this holds over a field
   `TauCeti.SmoothRep.shortExact_normalizedBigCellHom_counit`: the exact sequences.
 * `TauCeti.SmoothRep.finrank_normalizedJacquetFunctor_normalizedParabolicInd_of_hasOpenBigCell`: if
   `W` is free over a nontrivial ring, then the rank of `r_P(i_P^G W)` is twice the rank of `W`.
+* `TauCeti.SmoothRep.nonempty_whittakerCoinvariants_normalizedParabolicInd_linearEquiv_of_hasOpenBigCell`:
+  for a smooth character `ψ` of `N` such that `ψ n - 1` is a unit for some `n`, the Whittaker
+  coinvariants of `i_P^G W` are a copy of the module of `W`.
 * `TauCeti.SmoothRep.shortExact_normalizedBigCellHom_counit_smoothRep`: the exact sequence for a
   smooth character of `M`.
 * `TauCeti.SmoothRep.nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_isUnit_sub`,
@@ -268,7 +271,7 @@ theorem shortExact_twistedBigCellHom_counit [CompactSpace (G ⧸ P)] (W : Smooth
       hmod ha hδ α hα hχ hχδ hN hδN W x
   · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
     have hx' := (hcell x).symm.trans (hx.trans (map_zero mk[V.obj.ρ, P, N]).symm)
-    exact (coinvariantsMk_cellSection_eq_zero_iff h hK hNK hKo hKc hKA hUN ho hc).1 <|
+    exact (coinvariantsMk_cellSection_eq_zero_iff h hK hNK hKc hKA hUN ho hc).1 <|
       ((Coinvariants.mk_comp_subtype_subgroupOf_eq_iff V.obj.ρ h.le).1 hx').trans (map_zero _)
   · exact ⟨_, (hcounit (V.obj.ρ w _)).trans (ρ_weyl_cellSection_apply_one
       (X := (twist δ hδ).obj ((resFunctor A φ).obj W)) h hUN ho hc x)⟩
@@ -389,6 +392,45 @@ theorem shortExact_normalizedBigCellHom_counit [CompactSpace (G ⧸ P)]
       (normalizedJacquetAdjunction_def A φ ι hι hN hP hmodN hq hmod r)).trans
         (Category.comp_id _).symm)
 
+omit [(N.subgroupOf P).Normal] [SeparatelyContinuousMul M] in
+include hK hNK hKo hKc in
+/-- If `φ` is trivial on `N`, then so is the twist by the square root of the modulus character of
+the representation `W ∘ φ` of `P`. -/
+private theorem twist_modulusChar_obj_resFunctor_obj_ρ_eq_one
+    (hφ : N.subgroupOf P ≤ (φ : P →* M).ker) (W : SmoothRep.{max v w'} A M) (p : P)
+    (hp : (p : G) ∈ N) :
+    ((twist _ (Subgroup.isSmoothCharacter_modulusChar hP hq hmod r)).obj
+      ((resFunctor A φ).obj W)).obj.ρ p = 1 := LinearMap.ext fun x ↦ by
+  obtain ⟨i, hi⟩ := (Subgroup.mem_iSup_of_directed hK).1 (hNK ▸ hp)
+  have hφp : φ p = 1 := MonoidHom.mem_ker.1 (hφ (Subgroup.mem_subgroupOf.2 hp))
+  have h₁ (y : W.obj) : N.modulusChar hP hq hmod r p • W.obj.ρ (φ p) y = y := by
+    rw [Subgroup.modulusChar_apply_eq_one_of_mem hP hq hmod r (hNK ▸ le_iSup K i) (hKo i) (hKc i)
+      hi, one_smul, hφp, map_one, one_apply_eq_self]
+  -- The module of the twist is that of `W` by unfolding `twist` and `resFunctor`, so the equations
+  -- are composed as terms and not by `rw`.
+  exact ((twist_obj_resFunctor_obj_ρ_apply _ φ W p x).trans (h₁ x)).trans
+    (one_apply_eq_self x).symm
+
+omit [(N.subgroupOf P).Normal] [SeparatelyContinuousMul M] in
+include h hK hNK hKo hKc hKA in
+/-- **The Whittaker coinvariants of a normalized induced representation.** Let `ψ` be a smooth
+character of `N` such that `ψ n - 1` is a unit for some `n`. Then the Whittaker coinvariants of
+`i_P^G W` for `ψ` are, as a module, a copy of the module of `W`, if `P` has the open big cell
+`P w N`, `G ⧸ P` is compact, `φ` is trivial on `N`, and `N` is a directed union of compact open
+subgroups of invertible pro-order. This holds for every unit `r`, for instance for unnormalized
+induction with `r = 1`. -/
+theorem nonempty_whittakerCoinvariants_normalizedParabolicInd_linearEquiv_of_hasOpenBigCell
+    [CompactSpace (G ⧸ P)] (hφ : N.subgroupOf P ≤ (φ : P →* M).ker) {ψ : N →* Aˣ}
+    (hψ : IsSmoothCharacter ψ) {n : N} (hn : IsUnit ((ψ n : A) - 1))
+    (W : SmoothRep.{max v w'} A M) :
+    Nonempty (WhittakerCoinvariants
+      (((normalizedParabolicInd.{u, v, v', w'} A φ hP hq hmod r).obj W).obj.ρ.comp N.subtype) ψ
+        ≃ₗ[A] W.obj) :=
+  -- `normalizedParabolicInd` is an abbreviation for the composition of `resFunctor`, `twist` and
+  -- `indFunctor`, and by unfolding the first two functors the module of the twist is that of `W`.
+  nonempty_whittakerCoinvariants_indFunctor_linearEquiv_of_hasOpenBigCell.{u, v, w'} h hK hNK hKo
+    hKc hKA hψ (twist_modulusChar_obj_resFunctor_obj_ρ_eq_one φ hP hq hmod hK hNK hKo hKc hφ W) hn
+
 include h hK hNK hKo hKc hKA in
 /-- The normalized Jacquet module of `i_P^G W` is, as a module, the sum of two copies of the module
 of `W`, if `P` has the open big cell `P w N`, `G ⧸ P` is compact, `φ` is trivial on `N`, and `N` is
@@ -401,20 +443,11 @@ theorem nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_pro
       ((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
         ((normalizedParabolicInd.{u, v, v', w'} A φ hP hq hmod r).obj W))).obj ≃ₗ[A]
           W.obj × W.obj) := by
-  have hδ := Subgroup.isSmoothCharacter_modulusChar hP hq hmod r
-  let X := (twist _ hδ).obj ((resFunctor A φ).obj W)
-  -- On `N` the character is trivial and `φ` is `1`. The module of `X` is that of `W` by unfolding
-  -- `twist` and `resFunctor`, so the equations are composed as terms and not by `rw`.
-  have hX (p : P) (hp : (p : G) ∈ N) : X.obj.ρ p = 1 := LinearMap.ext fun x ↦ by
-    obtain ⟨i, hi⟩ := (Subgroup.mem_iSup_of_directed hK).1 (hNK ▸ hp)
-    have hφp : φ p = 1 := MonoidHom.mem_ker.1 (hφ (Subgroup.mem_subgroupOf.2 hp))
-    have h₁ (y : W.obj) : N.modulusChar hP hq hmod r p • W.obj.ρ (φ p) y = y := by
-      rw [Subgroup.modulusChar_apply_eq_one_of_mem hP hq hmod r (hNK ▸ le_iSup K i) (hKo i) (hKc i)
-        hi, one_smul, hφp, map_one, one_apply_eq_self]
-    exact ((twist_obj_resFunctor_obj_ρ_apply hδ φ W p x).trans (h₁ x)).trans
-      (one_apply_eq_self x).symm
+  let X := (twist _ (Subgroup.isSmoothCharacter_modulusChar hP hq hmod r)).obj
+    ((resFunctor A φ).obj W)
   obtain ⟨e⟩ := nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell.{u, v, w'} h hK
-    hNK hKo hKc hKA hX
+    hNK hKo hKc hKA (X := X)
+      (twist_modulusChar_obj_resFunctor_obj_ρ_eq_one φ hP hq hmod hK hNK hKo hKc hφ W)
   -- By unfolding the functors, the module of the Jacquet module is that of the coinvariants of
   -- `N.subgroupOf P`, and the module of `X` is that of `W`.
   exact ⟨(Submodule.quotEquivOfEq _ _ (coinvariantsKer_comp_subtype_subgroupOf

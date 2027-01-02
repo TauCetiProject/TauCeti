@@ -7,9 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Smooth.Induction
-public import TauCeti.RepresentationTheory.Smooth.Coinvariants.Exact
+public import TauCeti.RepresentationTheory.Smooth.Coinvariants.Whittaker
 public import TauCeti.Topology.Algebra.Group.BigCell
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
+import TauCeti.Algebra.Group.Subgroup.SubgroupOf
 import TauCeti.Logic.Function.Extend
 import TauCeti.Data.Nat.Cast.Field
 import TauCeti.RepresentationTheory.EquivariantExtension
@@ -33,6 +34,10 @@ class of `f_{V,x}` in the coinvariants is `[V : U]` times the class of `f_{U,x}`
 Suppose that `N` is a directed union of compact open subgroups whose pro-orders are invertible in
 the commutative coefficient ring `A`. Then for fixed `U` the map `x ↦ [f_{U,x}]` is an isomorphism
 of `X` with the space of classes of vectors `f` with `f 1 = 0` and with compact support modulo `P`.
+The same holds in the Whittaker coinvariants `(Ind_P^G X)_{N,ψ}` of a smooth character `ψ` of `N`
+that is trivial on `U`. If `ψ n - 1` is a unit in `A` for some `n`, and `N` acts trivially on `X`,
+then every class has a representative with `f 1 = 0`, because `n f - f` has this property and the
+class `(ψ n - 1) [f]`.
 
 Let `m` be an element of `G` that normalizes `N`, with `m' = w m w⁻¹ ∈ P`. If conjugation by `m` on
 `N` has modulus `q ^ k` for a natural number `q` that is a unit in `A`, then
@@ -66,6 +71,12 @@ measure, so that the coefficients can be any commutative ring.
   `f` with `f 1 = 0` and with compact support modulo `P`. For such an `f` the function
   `n ↦ f (w * n)` has compact support, by
   `TauCeti.SmoothRep.isCompact_setOf_apply_weyl_mul_ne_zero_of_hasOpenBigCell`.
+* `TauCeti.SmoothRep.whittakerCoinvariantsMk_cellSection_eq_zero_iff`,
+  `TauCeti.SmoothRep.exists_whittakerCoinvariantsMk_cellSection_eq`: the same two statements for the
+  Whittaker coinvariants of a smooth character of `N`.
+* `TauCeti.SmoothRep.nonempty_whittakerCoinvariants_indFunctor_linearEquiv_of_hasOpenBigCell`: if
+  `N` acts trivially on `X`, `G ⧸ P` is compact and `ψ` is a nontrivial smooth character of `N`, in
+  the sense that `ψ n - 1` is a unit for some `n`, then `(Ind_P^G X)_{N,ψ}` is a copy of `X`.
 * `TauCeti.SmoothRep.nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell`: if `N`
   acts trivially on `X` and `G ⧸ P` is compact, then `(Ind_P^G X)_N` is, as a module, the sum of two
   copies of `X`.
@@ -74,6 +85,8 @@ measure, so that the coefficients can be any commutative ring.
 
 * C. J. Bushnell and G. Henniart, *The Local Langlands Conjecture for `GL(2)`*, Grundlehren der
   mathematischen Wissenschaften 335, Springer, 2006, §9.3.
+* W. Casselman and J. Shalika, *The unramified principal series of `p`-adic groups II. The Whittaker
+  function*, Compositio Math. 41 (1980), 207–231, §1.
 -/
 
 public section
@@ -346,61 +359,6 @@ theorem relNorm_cellSection (hUV : U ≤ V) (hVN : V ≤ N) (hVo : IsOpen (V.sub
 
 end CellSection
 
-/-! ### Averages -/
-
-section Average
-
-variable {A : Type u} [CommRing A] {X : SmoothRep.{max v w'} A P} (h : P.HasOpenBigCell N w)
-  (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
-
-include h in
-/-- If `f` vanishes at `1` and on `w (N \ U)`, then its average over `U` is a cell section. -/
-private theorem smoothAverage_eq_cellSection [CompactSpace U] (hU : HasUnitProOrder A U)
-    {f : ((indFunctor.{u, v, w'} A P).obj X).obj} (hf : f.val.val 1 = 0)
-    (hfU : ∀ n ∈ N, n ∉ U → f.val.val (w * n) = 0) :
-    smoothAverage (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp U.subtype) hU f =
-      cellSection h hUN ho hc ((smoothAverage
-        (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp U.subtype) hU f).val.val w) := by
-  set ρ := ((indFunctor.{u, v, w'} A P).obj X).obj.ρ
-  set F := smoothAverage (ρ.comp U.subtype) hU f
-  -- If evaluation at a point is constant on the orbit of `f`, it does not see the average.
-  have key (g : G) (hg : ∀ u : U, f.val.val (g * u) = f.val.val g) : F.val.val g = f.val.val g := by
-    rw [← indEval_apply, ← indEval_apply]
-    refine map_smoothAverage_of_forall_apply_eq (ρ.comp U.subtype) hU (indEval P X g) fun u ↦ ?_
-    rw [indEval_apply, indEval_apply, MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val]
-    exact hg u
-  refine indFunctor_obj_ext_of_hasOpenBigCell h ?_ fun n hn ↦ ?_
-  · rw [cellSection_apply_one, key 1 fun u ↦ by
-      rw [one_mul, indFunctor_obj_apply_eq_zero_of_mem hf (h.le (hUN u.property)), hf], hf]
-  · by_cases hnU : n ∈ U
-    · rw [cellSection_apply_weyl_mul_of_mem h _ _ _ _ hnU, ← indFunctor_obj_ρ_apply_val_val X n F w]
-      exact congrArg (fun k ↦ k.val.val w)
-        (apply_smoothAverage_apply (ρ.comp U.subtype) hU ⟨n, hnU⟩ f)
-    · rw [cellSection_apply_weyl_mul_of_notMem h _ _ _ _ hn hnU, key _ fun u ↦ ?_, hfU n hn hnU]
-      rw [hfU n hn hnU, mul_assoc]
-      exact hfU _ (N.mul_mem hn (hUN u.property))
-        fun hnu ↦ hnU ((U.mul_mem_cancel_right u.property).1 hnu)
-
-/-- The average of `f_{U,x}` over a larger compact open subgroup `V` is `f_{V, x / [V : U]}`. -/
-private theorem smoothAverage_cellSection [CompactSpace V] (hUV : U ≤ V) (hVN : V ≤ N)
-    (hVo : IsOpen (V.subgroupOf N : Set N)) (hVc : IsCompact (V : Set G))
-    (hV : HasUnitProOrder A V) (x : X.obj) :
-    smoothAverage (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp V.subtype) hV
-        (cellSection h (hUV.trans hVN) ho hc x) =
-      cellSection h hVN hVo hVc (Ring.inverse (U.relIndex V : A) • x) := by
-  have hH : IsOpen (U.subgroupOf V : Set V) := ho.preimage (Subgroup.continuous_inclusion hVN)
-  have := (U.subgroupOf V).quotient_finite_of_isOpen hH
-  have := Fintype.ofFinite (V ⧸ U.subgroupOf V)
-  have hs : U.subgroupOf V ≤ stabilizer
-      (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp V.subtype)
-        (cellSection h (hUV.trans hVN) ho hc x) := fun u hu ↦ by
-    rw [mem_stabilizer, MonoidHom.comp_apply, Subgroup.subtype_apply]
-    exact mem_stabilizer.1 (le_stabilizer_cellSection h _ ho hc x (Subgroup.mem_subgroupOf.1 hu))
-  rw [smoothAverage_apply_eq_relNorm _ hV hH hs,
-    relNorm_cellSection h ho hc x hUV hVN hVo hVc, map_smul, Subgroup.relIndex]
-
-end Average
-
 /-! ### Classes in the coinvariants -/
 
 section Coinvariants
@@ -499,32 +457,107 @@ variable {κ : Type*} {K : κ → Subgroup G} (hK : Directed (· ≤ ·) K) (hN 
   (hKo : ∀ i, IsOpen ((K i).subgroupOf N : Set N)) (hKc : ∀ i, IsCompact (K i : Set G))
   (hKA : ∀ i, HasUnitProOrder A (K i)) [Nonempty κ]
 
-include hK hN hKo hKc hKA in
+omit [IsTopologicalGroup G] [Nonempty κ] in
+include hK hN hKc hKA in
+/-- The exhaustion of `N` by the subgroups `K i` of `G`, as an exhaustion by subgroups of `N`. -/
+private theorem exhaustion_subgroupOf :
+    (∀ i, CompactSpace ((K i).subgroupOf N)) ∧ Directed (· ≤ ·) (fun i ↦ (K i).subgroupOf N) ∧
+      ⨆ i, (K i).subgroupOf N = ⊤ ∧ ∀ i, HasUnitProOrder A ((K i).subgroupOf N) := by
+  have hKN (i : κ) : K i ≤ N := hN ▸ le_iSup K i
+  refine ⟨fun i ↦ isCompact_iff_compactSpace.1 <|
+      IsInducing.subtypeVal.isCompact_preimage' (hKc i) (by simpa using hKN i),
+    hK.mono_comp _ fun _ _ ↦ Subgroup.subgroupOf_mono N, ?_,
+    fun i ↦ (Subgroup.hasUnitProOrder_subgroupOf_iff (hKN i)).2 (hKA i)⟩
+  rw [← Subgroup.subgroupOf_iSup hKN, ← hN, Subgroup.subgroupOf_self]
+
+private theorem indEval_weyl_ρ_apply (f : ((indFunctor.{u, v, w'} A P).obj X).obj) (n : N) :
+    indEval P X w ((((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) n f) =
+      f.val.val (w * n) := by
+  rw [indEval_apply, MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val, Subgroup.subtype_apply]
+
+/-- Evaluation at `w` and the cell sections for `U` satisfy the hypotheses on `e` and `s` in
+`WhittakerCoinvariants.mk_section_eq_zero_iff`. -/
+private theorem indEval_weyl_cellSection (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N))
+    (hc : IsCompact (U : Set G)) :
+    (∀ x : X.obj, U.subgroupOf N ≤ stabilizer
+      (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) (cellSection h hUN ho hc x)) ∧
+    (∀ x : X.obj, indEval P X w (cellSection h hUN ho hc x) = x) ∧
+    ∀ x : X.obj, ∀ n ∉ U.subgroupOf N, indEval P X w
+      ((((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) n
+        (cellSection h hUN ho hc x)) = 0 := by
+  refine ⟨fun x ↦ ?_, fun x ↦ ?_, fun x n hn ↦ ?_⟩
+  · rw [stabilizer_comp]
+    exact Subgroup.subgroupOf_mono N (le_stabilizer_cellSection h hUN ho hc x)
+  · rw [indEval_apply, cellSection_apply_weyl]
+  · rw [indEval_weyl_ρ_apply, cellSection_apply_weyl_mul_of_notMem h hUN ho hc x n.property hn]
+
+omit [IsTopologicalGroup G] in
+include h in
+/-- If `N` acts trivially on `X`, then evaluation at `1` on `Ind_P^G X` is invariant under `N`. -/
+private theorem ρ_apply_val_val_one [SeparatelyContinuousMul G]
+    (hX : ∀ p : P, (p : G) ∈ N → X.obj.ρ p = 1) (n : N)
+    (f : ((indFunctor.{u, v, w'} A P).obj X).obj) :
+    ((((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) n f).val.val 1 = f.val.val 1 := by
+  have h1 := indFunctor_obj_apply_mul X f ⟨n, h.le n.property⟩ 1
+  rw [mul_one, hX _ n.property, one_apply_eq_self] at h1
+  rw [MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val, one_mul]
+  exact h1
+
+variable {ψ : N →* Aˣ} (hψ : IsSmoothCharacter ψ)
+
+include hK hN hKc hKA hψ in
+/-- **The Whittaker class of a cell section determines the vector**: if `N` is a directed union of
+compact subgroups of invertible pro-order, and the smooth character `ψ` of `N` is trivial on
+`U`, then `f_{U,x}` has class `0` in the Whittaker coinvariants `(Ind_P^G X)_{N,ψ}` only for
+`x = 0`. -/
+theorem whittakerCoinvariantsMk_cellSection_eq_zero_iff (hUN : U ≤ N)
+    (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
+    (hUψ : U.subgroupOf N ≤ ψ.ker) {x : X.obj} :
+    WhittakerCoinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) ψ
+      (cellSection h hUN ho hc x) = 0 ↔ x = 0 := by
+  obtain ⟨_, hd, htop, hA⟩ := exhaustion_subgroupOf hK hN hKc hKA
+  obtain ⟨hsU, hs, hs0⟩ := indEval_weyl_cellSection (X := X) h hUN ho hc
+  exact WhittakerCoinvariants.mk_section_eq_zero_iff hψ ho hUψ hsU hs hs0 hd htop hA
+
+include hK hN hKo hKc hKA hψ in
+/-- **The Whittaker classes of cell sections exhaust the big cell**: if `N` is a directed union of
+compact open subgroups of invertible pro-order, and the smooth character `ψ` of `N` is trivial on
+`U`, then every vector `f` with `f 1 = 0` and with compact support modulo `P` has the class of some
+`f_{U,x}` in the Whittaker coinvariants `(Ind_P^G X)_{N,ψ}`. -/
+theorem exists_whittakerCoinvariantsMk_cellSection_eq (hUN : U ≤ N)
+    (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
+    (hUψ : U.subgroupOf N ≤ ψ.ker) {f : ((indFunctor.{u, v, w'} A P).obj X).obj}
+    (hfc : IsCompact (coindSupport f.val)) (hf : f.val.val 1 = 0) : ∃ x : X.obj,
+      WhittakerCoinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) ψ
+        (cellSection h hUN ho hc x) =
+      WhittakerCoinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) ψ f := by
+  obtain ⟨_, hd, htop, hA⟩ := exhaustion_subgroupOf hK hN hKc hKA
+  obtain ⟨hsU, hs, hs0⟩ := indEval_weyl_cellSection (X := X) h hUN ho hc
+  -- The vectors `f` with `f 1 = 0` are the kernel of the `P`-map `f ↦ f 1`.
+  let D := (indEvalOne P X).hom.ker.res (Subgroup.inclusion h.le)
+  have hD {f : ((indFunctor.{u, v, w'} A P).obj X).obj} : f ∈ D ↔ f.val.val 1 = 0 := by
+    rw [Subrepresentation.mem_res, IntertwiningMap.mem_ker, indEvalOne_hom_apply]
+  obtain ⟨i, hi⟩ := Subgroup.exists_subset_of_isCompact hK hN hKo hc hUN
+  obtain ⟨j, hj⟩ := Subgroup.exists_subset_of_isCompact hK hN hKo
+    ((isCompact_setOf_apply_weyl_mul_ne_zero_of_hasOpenBigCell h hfc hf).image
+      continuous_subtypeVal) (Subtype.coe_image_subset _ _)
+  exact WhittakerCoinvariants.exists_mk_section_eq hψ ho hUψ hsU hs hs0 hd htop hA D
+    (fun x ↦ hD.2 (cellSection_apply_one h hUN ho hc x))
+    (fun f hf hfw ↦ indFunctor_obj_ext_of_hasOpenBigCell h (hD.1 hf) fun n hn ↦
+      (indEval_weyl_ρ_apply f ⟨n, hn⟩).symm.trans (hfw ⟨n, hn⟩))
+    ⟨i, Subgroup.subgroupOf_mono N hi⟩ (hD.2 hf) ⟨j, fun n hn ↦
+      (indEval_weyl_ρ_apply f n).trans (of_not_not fun hne ↦ hn (hj ⟨n, hne, rfl⟩))⟩
+
+include hK hN hKc hKA in
 /-- **The class of a cell section determines the vector**: if `N` is a directed union of compact
-open subgroups of invertible pro-order, then `[f_{U,x}] = 0` only for `x = 0`. -/
+subgroups of invertible pro-order, then `[f_{U,x}] = 0` only for `x = 0`. -/
 theorem coinvariantsMk_cellSection_eq_zero_iff (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N))
     (hc : IsCompact (U : Set G)) {x : X.obj} :
     Coinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype)
       (cellSection h hUN ho hc x) = 0 ↔ x = 0 := by
-  refine ⟨fun hx ↦ ?_, fun hx ↦ by rw [hx, map_zero, map_zero]⟩
-  have (i : κ) : CompactSpace (K i) := isCompact_iff_compactSpace.1 (hKc i)
-  set ρ := ((indFunctor.{u, v, w'} A P).obj X).obj.ρ
-  obtain ⟨i, hi⟩ := (ρ.mem_coinvariantsKer_comp_subtype_iff_exists_smoothAverage_eq_zero hK hN
-    hKA).1 ((Coinvariants.mk_eq_zero _).1 hx)
-  -- Enlarge `K i` so that it contains `U`.
-  obtain ⟨j, hj⟩ := Subgroup.exists_subset_of_isCompact hK hN hKo hc hUN
-  obtain ⟨l, hil, hjl⟩ := hK i j
-  have hUl : U ≤ K l := le_trans hj hjl
-  have hl : smoothAverage (ρ.comp (K l).subtype) (hKA l) (cellSection h hUN ho hc x) = 0 := by
-    rw [← LinearMap.mem_ker, ker_smoothAverage] at hi ⊢
-    exact coinvariantsKer_comp_le (ρ.comp (K l).subtype) (Subgroup.inclusion hil) hi
-  have hlN : K l ≤ N := hN ▸ le_iSup K l
-  rw [smoothAverage_cellSection h ho hc hUl hlN (hKo l) (hKc l) (hKA l)] at hl
-  have hw := congrArg (indEval P X w) hl
-  rw [indEval_apply, cellSection_apply_weyl, map_zero] at hw
-  have hu : IsUnit (U.relIndex (K l) : A) :=
-    (hKA l).isUnit_index (H := U.subgroupOf (K l)) (ho.preimage (Subgroup.continuous_inclusion hlN))
-  exact hu.ringInverse.smul_eq_zero.1 hw
+  rw [← whittakerCoinvariantsMk_cellSection_eq_zero_iff h hK hN hKc hKA (ψ := 1)
+      isSmoothCharacter_one hUN ho hc (by simp), ← map_zero (WhittakerCoinvariants.mk _ _),
+    WhittakerCoinvariants.mk_one_eq_mk_one_iff, map_zero]
 
 include hK hN hKo hKc hKA in
 /-- **The classes of cell sections exhaust the big cell**: if `N` is a directed union of compact
@@ -538,20 +571,72 @@ theorem exists_coinvariantsMk_cellSection_eq (hUN : U ≤ N)
       Coinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype)
         (cellSection h hUN ho hc x) =
       Coinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) f := by
-  have (i : κ) : CompactSpace (K i) := isCompact_iff_compactSpace.1 (hKc i)
-  -- Some `K l` contains `U` and the support of `n ↦ f (w * n)`.
-  obtain ⟨l, hl⟩ := Subgroup.exists_subset_of_isCompact hK hN hKo
-    (hc.union ((isCompact_setOf_apply_weyl_mul_ne_zero_of_hasOpenBigCell h hfc hf).image
-      continuous_subtypeVal))
-    (Set.union_subset hUN (Subtype.coe_image_subset _ _))
-  have hUl : U ≤ K l := Set.subset_union_left.trans hl
-  have hlN : K l ≤ N := hN ▸ le_iSup K l
-  have hav := smoothAverage_eq_cellSection h hlN (hKo l) (hKc l) (hKA l) hf fun n hn hnl ↦
-    of_not_not fun hne ↦ hnl (hl (.inr ⟨⟨n, hn⟩, hne, rfl⟩))
-  refine ⟨(U.relIndex (K l) : A) • ((smoothAverage (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp
-    (K l).subtype) (hKA l) f).val.val w), ?_⟩
-  rw [map_smul, map_smul, ← coinvariantsMk_cellSection_eq_relIndex_smul h hUl hlN ho hc (hKo l)
-    (hKc l), ← hav, coinvariantsMk_smoothAverage _ (hKA l) hlN]
+  obtain ⟨x, hx⟩ := exists_whittakerCoinvariantsMk_cellSection_eq h hK hN hKo hKc hKA (ψ := 1)
+    isSmoothCharacter_one hUN ho hc (by simp) hfc hf
+  exact ⟨x, WhittakerCoinvariants.mk_one_eq_mk_one_iff.1 hx⟩
+
+include hK hN hKo hKc hKA hψ in
+/-- **The Whittaker coinvariants of an induced representation.** Suppose that `P` has the open big
+cell `P w N`, that `G ⧸ P` is compact, and that `N` is a directed union of compact open subgroups of
+pro-order invertible in the coefficient ring. Let `ψ` be a smooth character of `N` such that
+`ψ n - 1` is a unit for some `n`. If `N` acts trivially on `X`, then `x ↦ [f_{U,x}]` is a bijection
+of `X` with the Whittaker coinvariants `(Ind_P^G X)_{N,ψ}`, for every compact open subgroup `U` of
+`N` contained in the kernel of `ψ`. -/
+theorem bijective_whittakerCoinvariantsMk_cellSection [CompactSpace (G ⧸ P)]
+    (hX : ∀ p : P, (p : G) ∈ N → X.obj.ρ p = 1) {n : N} (hn : IsUnit ((ψ n : A) - 1))
+    (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
+    (hUψ : U.subgroupOf N ≤ ψ.ker) :
+    Bijective fun x : X.obj ↦
+      WhittakerCoinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) ψ
+        (cellSection h hUN ho hc x) := by
+  set ρ := ((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype
+  constructor
+  · exact (injective_iff_map_eq_zero (WhittakerCoinvariants.mk ρ ψ ∘ₗ cellSection h hUN ho hc)).2
+      fun x ↦ (whittakerCoinvariantsMk_cellSection_eq_zero_iff h hK hN hKc hKA hψ hUN ho hc
+        hUψ).1
+  -- The class of `f` is a multiple of the one of `n f - f`, and this function vanishes at `1`.
+  refine fun y ↦ ?_
+  obtain ⟨f, rfl⟩ := Coinvariants.mk_surjective _ y
+  have hf : (ρ n f - f).val.val 1 = 0 := by
+    rw [← indEval_apply]
+    refine (map_sub (indEval P X 1) (ρ n f) f).trans ?_
+    rw [indEval_apply, indEval_apply, ρ_apply_val_val_one h hX, sub_self]
+  obtain ⟨x, hx⟩ := exists_whittakerCoinvariantsMk_cellSection_eq h hK hN hKo hKc hKA hψ hUN ho hc
+    hUψ (isClosed_coindSupport_of_mem_smoothVectors (ρ n f - f).property).isCompact hf
+  refine ⟨Ring.inverse ((ψ n : A) - 1) • x, ?_⟩
+  calc WhittakerCoinvariants.mk ρ ψ (cellSection h hUN ho hc (Ring.inverse ((ψ n : A) - 1) • x))
+    _ = Ring.inverse ((ψ n : A) - 1) • WhittakerCoinvariants.mk ρ ψ (ρ n f - f) := by
+      rw [map_smul, map_smul, hx]
+    _ = WhittakerCoinvariants.mk ρ ψ f := by
+      rw [WhittakerCoinvariants.mk_self_apply_sub, smul_smul, Ring.inverse_mul_cancel _ hn,
+        one_smul]
+
+include h hK hN hKo hKc hKA hψ in
+/-- Suppose that `P` has the open big cell `P w N`, that `G ⧸ P` is compact, and that `N` is a
+directed union of compact open subgroups of pro-order invertible in the coefficient ring. Let `ψ` be
+a smooth character of `N` such that `ψ n - 1` is a unit for some `n`. If `N` acts trivially on `X`,
+then the Whittaker coinvariants `(Ind_P^G X)_{N,ψ}` are, as a module, a copy of `X`. -/
+theorem nonempty_whittakerCoinvariants_indFunctor_linearEquiv_of_hasOpenBigCell
+    [CompactSpace (G ⧸ P)] (hX : ∀ p : P, (p : G) ∈ N → X.obj.ρ p = 1) {n : N}
+    (hn : IsUnit ((ψ n : A) - 1)) :
+    Nonempty (WhittakerCoinvariants (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) ψ
+      ≃ₗ[A] X.obj) := by
+  obtain ⟨i⟩ := ‹Nonempty κ›
+  have hKN : K i ≤ N := hN ▸ le_iSup K i
+  have : CompactSpace (K i) := isCompact_iff_compactSpace.1 (hKc i)
+  -- Shrink `K i` to a subgroup of the kernel of `ψ`.
+  let U : Subgroup G := K i ⊓ ψ.ker.map N.subtype
+  have hU : U.subgroupOf N = (K i).subgroupOf N ⊓ ψ.ker := by
+    rw [Subgroup.subgroupOf, Subgroup.comap_inf, Subgroup.comap_map_eq_self_of_injective
+      N.subtype_injective, Subgroup.subgroupOf]
+  have ho : IsOpen (U.subgroupOf N : Set N) := hU ▸ (hKo i).inter (isSmoothCharacter_iff.1 hψ)
+  have hc : IsCompact (U : Set G) := isCompact_iff_compactSpace.2 <|
+    Subgroup.compactSpace_of_le_of_isOpen_subgroupOf inf_le_left
+      (ho.preimage (Subgroup.continuous_inclusion hKN))
+  exact ⟨(LinearEquiv.ofBijective (WhittakerCoinvariants.mk _ ψ ∘ₗ
+    cellSection h (inf_le_left.trans hKN) ho hc) <|
+      bijective_whittakerCoinvariantsMk_cellSection h hK hN hKo hKc hKA hψ hX hn _ ho hc
+        (hU ▸ inf_le_right)).symm⟩
 
 include h hK hN hKo hKc hKA in
 /-- Suppose that `P` has the open big cell `P w N`, that `G ⧸ P` is compact, and that `N` is a
@@ -571,14 +656,11 @@ theorem nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell [Com
   -- Evaluation at `1` is invariant under `N`, so it descends to the coinvariants.
   have hinv (n : N) : indEval P X 1 ∘ₗ (ρ.comp N.subtype) n = indEval P X 1 := by
     ext k
-    have hk := indFunctor_obj_apply_mul X k ⟨n, h.le n.property⟩ 1
-    rw [mul_one, hX _ n.property, one_apply_eq_self] at hk
-    rw [LinearMap.comp_apply, indEval_apply, indEval_apply, MonoidHom.comp_apply,
-      indFunctor_obj_ρ_apply_val_val, one_mul]
-    exact hk
+    rw [LinearMap.comp_apply, indEval_apply, indEval_apply]
+    exact ρ_apply_val_val_one h hX n k
   let g := Coinvariants.lift (ρ.comp N.subtype) (indEval P X 1) hinv
   have hf : Injective f := (injective_iff_map_eq_zero f).2 fun x ↦
-    (coinvariantsMk_cellSection_eq_zero_iff h hK hN hKo hKc hKA hUN (hKo i) (hKc i)).1
+    (coinvariantsMk_cellSection_eq_zero_iff h hK hN hKc hKA hUN (hKo i) (hKc i)).1
   have hex : Exact f g := fun y ↦ by
     obtain ⟨k, rfl⟩ := Coinvariants.mk_surjective _ y
     rw [Coinvariants.lift_mk, indEval_apply]
