@@ -274,9 +274,7 @@ theorem wittAction_teichmuller_ofNilpotent (r : R) {ν : Matrix ι ι A} (hν : 
 /-- The unit of the big Witt vectors acts as the identity. -/
 @[simp]
 theorem wittAction_one : wittAction R A 1 = 1 := by
-  ext z
-  obtain ⟨z, rfl⟩ := Additive.ofMul.surjective z
-  obtain ⟨k, ν, hν, rfl⟩ := exists_ofNilpotent_eq z
+  ext n ν hν : 1
   rw [← map_one (BigWittVector.teichmuller ⊤), wittAction_teichmuller_ofNilpotent]
   simp
 

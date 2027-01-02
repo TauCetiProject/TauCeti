@@ -35,8 +35,9 @@ written multiplicatively.
 ## Main results
 
 * `TauCeti.algebraicNK1.exists_ofNilpotent_eq`: every class of `NK₁(A)` is a symbol `[1 - νX]`.
-* `TauCeti.algebraicNK1.hom_ext`, `TauCeti.algebraicNK1.addMonoidHom_ext`: homomorphisms out of
-  `NK₁(A)`, written multiplicatively or additively, which agree on symbols are equal.
+* `TauCeti.algebraicNK1.hom_ext`, `TauCeti.algebraicNK1.addMonoidHom_ext`,
+  `TauCeti.algebraicNK1.addMonoidEnd_ext`: homomorphisms out of `NK₁(A)`, written multiplicatively
+  or additively, and endomorphisms of the additive group, which agree on symbols are equal.
 * `TauCeti.algebraicNK1.ofNilpotent_submatrix`,
   `TauCeti.algebraicNK1.ofNilpotent_fromBlocks_zero₂₁`: the symbol is invariant under relabelling,
   and the symbol of a block upper triangular matrix is the product of those of its diagonal
@@ -278,6 +279,15 @@ theorem addMonoidHom_ext {G : Type*} [AddZeroClass G] {f g : Additive (algebraic
     (h : ∀ (n : ℕ) (ν : Matrix (Fin n) (Fin n) A) (hν : IsNilpotent ν),
       f (.ofMul (ofNilpotent ν hν)) = g (.ofMul (ofNilpotent ν hν))) : f = g :=
   AddMonoidHom.toMultiplicativeRight.injective (hom_ext fun n ν hν ↦ by simp [h])
+
+/-- Endomorphisms of the additive group `NK₁(A)` are determined by their values on the symbols
+`[1 - νX]`. -/
+@[ext high]
+theorem addMonoidEnd_ext {f g : AddMonoid.End (Additive (algebraicNK1 A))}
+    (h : ∀ (n : ℕ) (ν : Matrix (Fin n) (Fin n) A) (hν : IsNilpotent ν),
+      f (.ofMul (ofNilpotent ν hν)) = g (.ofMul (ofNilpotent ν hν))) : f = g :=
+  -- `AddMonoid.End M` is by definition the type `M →+ M`.
+  addMonoidHom_ext h
 
 end Symbol
 
