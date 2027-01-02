@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Ba
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.GroupTheory.Abelianization.Exponent
 import TauCeti.GroupTheory.IsPerfect
-import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Word
 import TauCeti.GroupTheory.Subgroup.NormalGeneration
 
 /-!
@@ -59,7 +58,15 @@ presented group, through a surjection that is not available for `Fi₂₃`; here
 model. And there the kernel computes the power of the normal generator at every point. Here that
 would take `23 · 31671` images under a word of `32` letters `a` and `b`, so the kernel checks the
 certificate `Nat.markCycles` instead: it walks along the cycles of the element on the numbers of
-the points, with `23` steps for each cycle instead of each point.
+the points, with `23` steps for each cycle instead of each point. The module
+`TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Basic` checks the order of `a * b`
+in the same way.
+
+The word itself is evaluated through its repeated parts. With `x = a * b` and `y = a * b⁻¹` the
+normal generator is `q * y * x ^ 2 * y * x * q`, where `q = y ^ 2 * x ^ 2`. The image functions of
+`x`, `y` and `q` each reduce the number of the point to a numeral before they use it (`Nat.force`).
+In the check of the certificate the kernel therefore meets the same terms again when an image is
+needed again, at another place in the word or on another walk, and it reuses their values.
 
 ## References
 
@@ -96,74 +103,58 @@ by `Fi23.conjugator`. -/
 theorem normalGenerator_def : normalGenerator = a * (conjugator * b * conjugator⁻¹) :=
   (rfl)
 
-/-! ### The words of the conjugator and of the normal generator
-
-The conjugator and its inverse are each given as the list of their letters, in the form of the
-module `TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Word`: `false` for `a` and
-`true` for `b`, the inverse of `b` spelled `b * b`. Membership in the model
-(`Fi23.prod_map_letter_mem`) and the images of the numbers of the points (`Fi23.wordImage`) are
-read from these lists. -/
-
-/-- The word of `Fi23.conjugator`: the `15` letters of
-`b⁻¹ * a * b⁻¹ * a * b * a * b * a * b⁻¹ * a * b * a`. -/
-private def conjugatorWord : List Bool :=
-  [true, true, false, true, true, false, true, false, true, false, true, true, false, true, false]
-
-/-- The word of the inverse of `Fi23.conjugator`: the `15` letters of
-`a * b⁻¹ * a * b * a * b⁻¹ * a * b⁻¹ * a * b * a * b`. -/
-private def conjugatorInvWord : List Bool :=
-  [false, true, true, false, true, false, true, true, false, true, true, false, true, false, true]
-
-/-- The word of `Fi23.normalGenerator`: the letter `a`, the word of `Fi23.conjugator`, the letter
-`b` and the word of the inverse of `Fi23.conjugator`, `32` letters in all. -/
-private def normalGeneratorWord : List Bool :=
-  false :: (conjugatorWord ++ true :: conjugatorInvWord)
-
-/-- The element `Fi23.conjugator` is the product of the letters of its word. -/
-private theorem conjugator_eq_prod : conjugator = (conjugatorWord.map letter).prod := by
-  simp only [conjugator_def, conjugatorWord, List.map_cons, List.map_nil, List.prod_cons,
-    List.prod_nil, letter_false, letter_true, b_inv, pow_two, mul_one, mul_assoc]
-
-/-- The inverse of `Fi23.conjugator` is the product of the letters of its word. -/
-private theorem conjugator_inv_eq_prod :
-    conjugator⁻¹ = (conjugatorInvWord.map letter).prod := by
-  -- The inverse as a word in `a`, `b` and `b⁻¹` first: `b_inv` would rewrite inside `b⁻¹⁻¹`.
-  rw [conjugator_def]
-  simp only [mul_inv_rev, inv_inv, a_inv]
-  simp only [conjugatorInvWord, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil,
-    letter_false, letter_true, b_inv, pow_two, mul_one, mul_assoc]
-
-/-- The element `Fi23.normalGenerator` is the product of the letters of its word. -/
-private theorem normalGenerator_eq_prod :
-    normalGenerator = (normalGeneratorWord.map letter).prod := by
-  rw [normalGeneratorWord, List.map_cons, List.map_append, List.map_cons, List.prod_cons,
-    List.prod_append, List.prod_cons, letter_false, letter_true, ← conjugator_eq_prod,
-    ← conjugator_inv_eq_prod, normalGenerator_def, mul_assoc]
-
 /-- The word `Fi23.conjugator` lies in the model. -/
 @[simp]
-theorem conjugator_mem : conjugator ∈ Fi23 :=
-  conjugator_eq_prod ▸ prod_map_letter_mem conjugatorWord
+theorem conjugator_mem : conjugator ∈ Fi23 := by
+  rw [conjugator_def]
+  -- With reducible transparency the lemmas are not compared with the unfolded generators.
+  apply_rules (transparency := .reducible) [Fi23.mul_mem, Fi23.inv_mem, a_mem, b_mem]
 
 /-- The element `Fi23.normalGenerator` lies in the model. -/
 @[simp]
-theorem normalGenerator_mem : normalGenerator ∈ Fi23 :=
-  normalGenerator_eq_prod ▸ prod_map_letter_mem normalGeneratorWord
+theorem normalGenerator_mem : normalGenerator ∈ Fi23 := by
+  rw [normalGenerator_def]
+  exact Fi23.mul_mem a_mem
+    (Fi23.mul_mem (Fi23.mul_mem conjugator_mem b_mem) (Fi23.inv_mem conjugator_mem))
 
-/-- Taking the number of a point carries `Fi23.normalGenerator` to the image function of its word
-on the natural numbers. -/
+/-! ### Images of the numbers of the points
+
+Write `x = a * b`, `y = a * b⁻¹` and `q = y ^ 2 * x ^ 2`. As a word in `a`, `b` and `b⁻¹`, the
+element `Fi23.normalGenerator` is `q * y * x ^ 2 * y * x * q`. The functions below are the images of
+`x`, `y`, `q` and `Fi23.normalGenerator` on the numbers of the points, in the form the kernel
+evaluates, built from `Fi23.aImage` and `Fi23.bImage`. -/
+
+/-- The image of the number `m` of a point under `x = a * b`. -/
+private def mulImage (m : ℕ) : ℕ := Nat.force m fun m ↦ aImage (bImage m)
+
+/-- The image of the number `m` of a point under `y = a * b⁻¹`, which is `a * b * b`. -/
+private def mulInvImage (m : ℕ) : ℕ := Nat.force m fun m ↦ mulImage (bImage m)
+
+/-- The image of the number `m` of a point under `q = y ^ 2 * x ^ 2`, the word with which
+`Fi23.normalGenerator` begins and ends. -/
+private def endImage (m : ℕ) : ℕ :=
+  Nat.force m fun m ↦ mulInvImage (mulInvImage (mulImage (mulImage m)))
+
+/-- The image of the number `m` of a point under `Fi23.normalGenerator`. -/
+private def normalGeneratorImage (m : ℕ) : ℕ :=
+  endImage (mulInvImage (mulImage (mulImage (mulInvImage (mulImage (endImage m))))))
+
+/-- Taking the number of a point carries `Fi23.normalGenerator` to `normalGeneratorImage`. -/
 private theorem semiconj_normalGenerator :
-    Function.Semiconj Fin.val normalGenerator (wordImage normalGeneratorWord) := fun x ↦ by
-  rw [normalGenerator_eq_prod, prod_map_letter_apply_val]
+    Function.Semiconj Fin.val normalGenerator normalGeneratorImage := fun x ↦ by
+  rw [normalGenerator_def, conjugator_def]
+  -- The element as a word in `a`, `b` and `b⁻¹` first: `b_inv` would rewrite inside `b⁻¹⁻¹`.
+  simp only [mul_inv_rev, inv_inv, a_inv]
+  simp only [b_inv, pow_two, Equiv.Perm.mul_apply, a_apply_val, b_apply_val, normalGeneratorImage,
+    endImage, mulInvImage, mulImage, Nat.force_eq]
 
 /-! ### The order of the normal generator -/
 
-/-- The walks of `Nat.markCycles` along the image function of the word of `Fi23.normalGenerator`,
-each of `23` steps, mark all the `31671` numbers of the points. The cycles are walked on the
-numbers of the points: on a permutation the kernel takes, and keeps, several times as many
-reduction steps for each image. -/
-private theorem markCycles_wordImage_normalGeneratorWord :
-    Nat.markCycles (wordImage normalGeneratorWord) 23 31671 0 + 1 = 2 ^ 31671 := by
+/-- The walks of `Nat.markCycles` along `normalGeneratorImage`, each of `23` steps, mark all the
+`31671` numbers of the points. The cycles are walked on the numbers of the points: on a
+permutation the kernel takes, and keeps, several times as many reduction steps for each image. -/
+private theorem markCycles_normalGeneratorImage :
+    Nat.markCycles normalGeneratorImage 23 31671 0 + 1 = 2 ^ 31671 := by
   decide +kernel
 
 /-- The twenty-third power of `Fi23.normalGenerator` is the identity. -/
@@ -171,7 +162,7 @@ theorem normalGenerator_pow_twenty_three : normalGenerator ^ 23 = 1 := by
   refine Equiv.ext fun x ↦ ?_
   rw [← Equiv.Perm.iterate_eq_pow, Equiv.Perm.one_apply]
   exact (semiconj_normalGenerator.isPeriodicPt_of_markCycles_add_one_eq_two_pow
-    markCycles_wordImage_normalGeneratorWord x).eq
+    markCycles_normalGeneratorImage x).eq
 
 /-- The element `Fi23.normalGenerator` has order twenty-three. -/
 theorem orderOf_normalGenerator : orderOf normalGenerator = 23 :=
