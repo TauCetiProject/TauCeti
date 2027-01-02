@@ -16,7 +16,7 @@ import TauCeti.RepresentationTheory.Smooth.Basic
 /-!
 # The space of functions of uniform moderate growth is barrelled
 
-Let `G` be a finite-dimensional real Lie group over a boundaryless model, `D` a topological group,
+Let `G` be a finite-dimensional real Lie group, `D` a topological group,
 `H` a height on `G × D` and `Γ` a subgroup of `G × D`. The space `UniformModerateGrowth I H Γ` is a
 locally convex inductive limit of Fréchet spaces, the stages of fixed open level and fixed exponent.
 Hence it is barrelled, and the Banach–Steinhaus theorem applies to continuous linear maps out of it.
@@ -62,7 +62,7 @@ namespace UniformModerateGrowth
 /-- **The space of functions of uniform moderate growth is barrelled**, being a locally convex
 inductive limit of Fréchet spaces: a pointwise bounded family of continuous linear maps out of it is
 equicontinuous. -/
-instance instBarrelledSpace [FiniteDimensional ℝ E] [I.Boundaryless] :
+instance instBarrelledSpace [FiniteDimensional ℝ E] :
     BarrelledSpace ℂ (UniformModerateGrowth I H Γ) := by
   have (i : OpenSubgroup D × ℝ) :
       BarrelledSpace ℝ (UniformGrowthStage I H Γ i.1.toSubgroup i.2) := by
@@ -87,7 +87,7 @@ theorem isLocallyConstant_contRepresentation_one_mk [CompleteSpace E]
 
 /-- **A locally compact group `D` acts jointly continuously** by right translation on the space of
 functions of uniform moderate growth. -/
-theorem continuous_contRepresentation_one_mk [FiniteDimensional ℝ E] [I.Boundaryless]
+theorem continuous_contRepresentation_one_mk [FiniteDimensional ℝ E]
     [WeaklyLocallyCompactSpace D] :
     Continuous fun p : D × UniformModerateGrowth I H Γ ↦
       contRepresentation I H Γ (1, p.1) p.2 :=

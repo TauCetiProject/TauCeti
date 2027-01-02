@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.Haar
-import TauCeti.Geometry.Manifold.Riemannian.LieGroup.LeftInvariant
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 
 /-!
@@ -48,17 +47,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 positive multiple of the Riemannian volume of a left-invariant metric. -/
 theorem hasSmoothPositiveDensity_of_isHaarMeasure (μ : Measure G) [μ.IsHaarMeasure] :
     HasSmoothPositiveDensity E μ := by
-  have : IsManifold 𝓘(ℝ, E) 1 G := .of_le (n := ∞) (by simp)
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup 𝓘(ℝ, E) ∞
   have : LocallyCompactSpace G := ChartedSpace.locallyCompactSpace E G
-  obtain ⟨g, hg⟩ := exists_leftInvariantMetric (I := 𝓘(ℝ, E)) (G := G) (m := ∞) (n := ∞) le_rfl
-  let : RiemannianBundle (fun x : G ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
-  let : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : G ↦ TangentSpace 𝓘(ℝ, E) x) :=
-    Bundle.instIsContMDiffRiemannianBundle g
-  have : IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace 𝓘(ℝ, E) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
-  have : (riemannianVolume 𝓘(ℝ, E) G).IsHaarMeasure :=
-    isHaarMeasure_riemannianVolume_of_inner_mfderiv_mul_left hg
+  obtain ⟨_, _, _, _, _⟩ := exists_riemannianBundle_isHaarMeasure_riemannianVolume
+    (I := 𝓘(ℝ, E)) (G := G) (m := ∞) (n := ∞) le_rfl
   have h := (hasSmoothPositiveDensity_riemannianVolume (E := E) (M := G)).withDensity
     (w := fun _ ↦ (μ.haarScalarFactor (riemannianVolume 𝓘(ℝ, E) G) : ℝ)) contMDiff_const
     fun _ ↦ Measure.haarScalarFactor_pos_of_isHaarMeasure _ _

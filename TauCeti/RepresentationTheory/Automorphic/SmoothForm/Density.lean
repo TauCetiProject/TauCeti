@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.KFinite
 public import TauCeti.RepresentationTheory.Continuous.KFinite
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.RepresentationTheory.Compact.LocallyConvex.GFiniteDensity
+import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
+import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
 
 /-!
 # Automorphic forms are dense in the smooth automorphic forms
@@ -20,11 +22,11 @@ the group of finite adelic points, `Γ` a subgroup of `G × D` and `H` a height 
 automorphic forms of level `J` and exponent `N` which are annihilated by an ideal `𝔞` of the centre
 of the enveloping algebra form a topological vector space `smoothAutomorphicStage I H Γ J N 𝔞`. This
 file proves that, for `𝔞` of finite codimension, the automorphic forms are dense in it if the level
-`J` is open and the model with corners is boundaryless.
+`J` is open.
 
 If `𝔞` is stable under the adjoint action, `G` acts on the stage by right translation, and the
-automorphic forms are the `K`-finite vectors of this representation. So for an open level and a
-boundaryless model the stage is a smooth representation of `G` on a Fréchet space, whose `K`-finite
+automorphic forms are the `K`-finite vectors of this representation. So for an open level
+the stage is a smooth representation of `G` on a Fréchet space, whose `K`-finite
 vectors are the automorphic forms of level `J` and exponent `N` annihilated by `𝔞`. It has moderate
 growth if the adjoint representation has moderate growth for the height
 (`TauCeti.UniformGrowthStage.exists_seminorm_smoothAutomorphicStageContRepresentation_le_pow`). No
@@ -127,7 +129,7 @@ theorem kFiniteSubmodule_smoothAutomorphicStageContRepresentation :
 
 end Finite
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] {𝔞 : Ideal (Subalgebra.center ℂ
+variable [FiniteDimensional ℝ E] {𝔞 : Ideal (Subalgebra.center ℂ
   (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))} [Module.Finite ℂ (_ ⧸ 𝔞)]
 
 /-- **The automorphic forms for a compact subgroup `K` are dense in the stage** of an open level and
@@ -140,10 +142,6 @@ theorem dense_automorphicForms_smoothAutomorphicStage (hK : IsCompact (K : Set G
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := isCompact_iff_compactSpace.1 hK
   have := completeSpace_smoothAutomorphicStage (H := H) (Γ := Γ) (N := N) (𝔞 := 𝔞) hJ
-  have : IsUniformAddGroup (smoothAutomorphicStage I H Γ J N 𝔞) :=
-    (smoothAutomorphicStage I H Γ J N 𝔞).toAddSubgroup.isUniformAddGroup
-  have : LocallyConvexSpace ℝ (smoothAutomorphicStage I H Γ J N 𝔞) :=
-    .induced ((smoothAutomorphicStage I H Γ J N 𝔞).subtype.restrictScalars ℝ)
   -- The elements of `K` in the identity component of `G` form a compact group `S` of finite index
   -- in `K`. It acts trivially on the centre, so it acts on the stage, and `S`-finite vectors are
   -- `K`-finite.
@@ -155,28 +153,21 @@ theorem dense_automorphicForms_smoothAutomorphicStage (hK : IsCompact (K : Set G
   have : Finite (K ⧸ S) := S.quotient_finite_of_isOpen hS
   have : S.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   let θ : S →* G := K.subtype.comp S.subtype
-  have hstable (s : S) (f) (hf : f ∈ smoothAutomorphicStage I H Γ J N 𝔞) :
-      (contRepresentation I H Γ J N).restrict θ s f ∈ smoothAutomorphicStage I H Γ J N 𝔞 := by
-    have h : Lie.centerAd I G (θ s)⁻¹ = 1 := MonoidHom.mem_ker.1 <| inv_mem <|
-      Lie.connectedComponentOfOne_le_ker_centerAd I G s.property
-    rw [ContRepresentation.restrict_apply_apply]
-    exact contRepresentation_mem_smoothAutomorphicStage (by
-      rw [h, AlgEquiv.aut_one, AlgEquiv.refl_toRingHom, Ideal.map_id]) hf
-  let π := ((contRepresentation I H Γ J N).restrict θ).subrepresentation _ hstable
-  have hπ s f : (π s f : UniformGrowthStage I H Γ J N) = contRepresentation I H Γ J N (θ s) f := by
-    simp only [π, ContRepresentation.coe_subrepresentation_apply,
-      ContRepresentation.restrict_apply_apply]
-  refine (ContRepresentation.dense_gFiniteSubmodule_of_locallyConvexSpace π fun f ↦ ?_).mono
-    fun f hf ↦ ?_
-  · simp only [IsInducing.subtypeVal.continuous_iff, comp_def, hπ]
-    exact continuous_contRepresentation.comp
-      ((continuous_subtypeVal.comp continuous_subtypeVal).prodMk continuous_const)
-  · rw [SetLike.mem_coe, Submodule.mem_comap, mem_automorphicForms, LinearMap.comp_apply,
-      Submodule.subtype_apply,
-      isAutomorphicForm_iff_isGFinite (toSmooth_mem_smoothAutomorphicForms f.property),
-      ← Representation.isGFinite_comp_subtype_iff (H := S), MonoidHom.comp_assoc,
-      MonoidHom.comp_assoc]
-    exact (isGFinite_iff_isGFinite_toSmooth hπ).1 ((Representation.mem_gFiniteSubmodule _).1 hf)
+  have hstable (s : S) : 𝔞.map (Lie.centerAd I G (θ s)) ≤ 𝔞 :=
+    (Lie.map_centerAd_eq_of_mem_connectedComponent_one s.property 𝔞).le
+  let π := smoothAutomorphicStageContRepresentationOfHom H Γ J N θ hstable
+  have hπ s f : (π s f : UniformGrowthStage I H Γ J N) = contRepresentation I H Γ J N (θ s) f :=
+    coe_smoothAutomorphicStageContRepresentationOfHom θ hstable s f
+  have hθ : Continuous θ := continuous_subtypeVal.comp continuous_subtypeVal
+  refine (ContRepresentation.dense_gFiniteSubmodule_of_locallyConvexSpace π <|
+    ContRepresentation.continuous_apply_of_continuous_apply_prod <|
+      continuous_smoothAutomorphicStageContRepresentationOfHom hθ hstable).mono fun f hf ↦ ?_
+  rw [SetLike.mem_coe, Submodule.mem_comap, mem_automorphicForms, LinearMap.comp_apply,
+    Submodule.subtype_apply,
+    isAutomorphicForm_iff_isGFinite (toSmooth_mem_smoothAutomorphicForms f.property),
+    ← Representation.isGFinite_comp_subtype_iff (H := S), MonoidHom.comp_assoc,
+    MonoidHom.comp_assoc]
+  exact (isGFinite_iff_isGFinite_toSmooth hπ).1 ((Representation.mem_gFiniteSubmodule _).1 hf)
 
 /-- **Every smooth automorphic form is a limit of automorphic forms** for the compact subgroup `K`,
 of the same level and exponent, in the space of functions of uniform moderate growth. -/
@@ -201,7 +192,7 @@ open UniformGrowthStage
 of `G`, every smooth automorphic form has an open level `J` and an exponent `N` for which it is a
 limit of automorphic forms of level `J` and exponent `N`, in the topology of the seminorms
 `sup_x ‖R(u) f x‖ / H x ^ N`. -/
-theorem exists_mem_topologicalClosure_automorphicForms [FiniteDimensional ℝ E] [I.Boundaryless]
+theorem exists_mem_topologicalClosure_automorphicForms [FiniteDimensional ℝ E]
     (hK : IsCompact (K : Set G)) {f : adelicSmoothFunctions I G D}
     (hf : f ∈ smoothAutomorphicForms I H Γ) :
     ∃ (J : OpenSubgroup D) (N : ℝ) (g : UniformGrowthStage I H Γ J.toSubgroup N),

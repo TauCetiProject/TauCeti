@@ -26,6 +26,9 @@ continuous is itself continuous, then the same holds for every `σ`-semilinear m
 polynormable `𝕜₂`-space, for a seminormed ring `𝕜` and an isometric `σ : 𝕜 →+* 𝕜₂`
 (`TauCeti.continuous_of_continuous_comp_seminorm`).
 
+The topology of a first countable polynormable space is given by a sequence of seminorms
+(`PolynormableSpace.exists_withSeminorms_nat`).
+
 In a complete space whose topology is given by a family of seminorms, a series converges as soon
 as it is absolutely summable for every seminorm of the family
 (`WithSeminorms.summable_of_summable_seminorm`). This is the locally convex analogue of
@@ -125,6 +128,20 @@ theorem exists_continuous_forall_comp_le {𝕜 𝕜₂ E F X : Type*} [NormedFie
     exact le_ciSup (f := fun x : K ↦ p.comp (T x) v) (Seminorm.bddAbove_range_iff.1 hb v) ⟨x, hx⟩
 
 end Seminorm
+
+/-- A polynormable space whose topology is first countable has a sequence of seminorms defining its
+topology. -/
+theorem PolynormableSpace.exists_withSeminorms_nat (𝕜 E : Type*) [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [PolynormableSpace 𝕜 E]
+    [FirstCountableTopology E] : ∃ p : SeminormFamily 𝕜 E ℕ, WithSeminorms p := by
+  have := PolynormableSpace.isTopologicalAddGroup 𝕜 E
+  obtain ⟨p, hp, hbasis⟩ := (PolynormableSpace.hasBasis_zero_ball 𝕜 E).exists_antitone_subbasis
+  refine ⟨p, (SeminormFamily.withSeminorms_iff_nhds_eq_iInf _).2
+    (le_antisymm (le_iInf fun n ↦ ?_) fun s hs ↦ ?_)⟩
+  · exact ((hp n).tendsto' 0 0 (map_zero _)).le_comap
+  · obtain ⟨n, -, hn⟩ := hbasis.toHasBasis.mem_iff.1 hs
+    refine mem_iInf_of_mem n ⟨Set.Iio 1, Iio_mem_nhds one_pos, fun x hx ↦ hn ?_⟩
+    simpa using hx
 
 namespace WithSeminorms
 

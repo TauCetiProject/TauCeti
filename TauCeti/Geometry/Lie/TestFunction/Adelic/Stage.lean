@@ -24,9 +24,8 @@ the product of copies of `LieTestFunction_C(G)` indexed by `Gf`
 (`TauCeti.isClosed_biInvariantSupportedIn`). Since `φ` is determined by finitely many of its values,
 the topology of a stage is induced by evaluation at finitely many points
 (`TauCeti.biInvariantSupportedIn.exists_finset_isInducing`). If `G` is finite-dimensional, then a
-stage is metrizable (`TauCeti.biInvariantSupportedIn.metrizableSpace`), and if moreover `I` is
-boundaryless, it is complete (`TauCeti.biInvariantSupportedIn.instCompleteSpace`), as
-`LieTestFunction_C(G)` is.
+stage is metrizable (`TauCeti.biInvariantSupportedIn.metrizableSpace`) and complete
+(`TauCeti.biInvariantSupportedIn.instCompleteSpace`), as `LieTestFunction_C(G)` is.
 
 The space of adelic test functions is the union of the stages, and its topology is the locally
 convex inductive limit of theirs. The limit may be taken over any cofinal family of supports and

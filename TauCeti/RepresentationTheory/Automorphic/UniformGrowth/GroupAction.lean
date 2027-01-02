@@ -29,7 +29,7 @@ derivatives are bounded by multiples of `H ^ N` carries the topology of the semi
 `G × {1}` preserves it. This file proves that this action of `G` is jointly continuous and that its
 orbit maps are smooth, with the derived action given by the enveloping algebra. It also proves that
 the action has moderate growth if the adjoint representation of `G` has moderate growth for the
-height. For an open level and a boundaryless model with corners the stage is a Fréchet space
+height. For an open level the stage is a Fréchet space
 (`TauCeti.UniformGrowthStage.completeSpace`), so in that case it is a smooth Fréchet representation
 of `G`, and it is of moderate growth under the same condition on the adjoint representation.
 

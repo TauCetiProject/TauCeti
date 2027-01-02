@@ -25,8 +25,9 @@ ordered product of curves.
 * `lieExpProd_zero` and `lieExpProd_single`: evaluation at zero and on a coordinate axis.
 * `contMDiff_lieExpProd`: the product is smooth for any ordered family.
 * `mfderiv_lieExpProd_zero_apply`: its differential at zero sends `t` to `∑ i, t i • v i`.
-* `Module.Basis.isLocalDiffeomorphAt_lieExpProd_zero`: for a basis the product is a local
-  diffeomorphism at zero.
+* `Module.Basis.isLocalDiffeomorphAt_curveProd_mulInvariantExp_zero` and
+  `Module.Basis.isLocalDiffeomorphAt_lieExpProd_zero`: for a basis the product is a local
+  diffeomorphism at zero, for the Lie algebra as tangent space and as left-invariant derivations.
 
 ## References
 
@@ -109,17 +110,30 @@ theorem mfderiv_lieExpProd_zero_apply (v : ι → LeftInvariantDerivation I G) (
     (fun i ↦ (v i).hasMFDerivAt_lieExp_smul_zero) t).trans ?_
   exact ((map_sum _ _ _).trans (Finset.sum_congr rfl fun i _ ↦ map_smul _ (t i) (v i))).symm
 
+omit [FiniteDimensional ℝ E] [T2Space G] in
+/-- **Coordinates of the second kind.** Let `X` be an ordered basis of the Lie algebra, seen as the
+tangent space at the identity. The ordered product `exp (t i₁ • X i₁) * ⋯ * exp (t iₙ • X iₙ)` of
+its one-parameter subgroups is a local diffeomorphism at `t = 0`. -/
+theorem _root_.Module.Basis.isLocalDiffeomorphAt_curveProd_mulInvariantExp_zero [CompleteSpace E]
+    (X : Module.Basis ι ℝ (GroupLieAlgebra I G)) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    IsLocalDiffeomorphAt 𝓘(ℝ, ι → ℝ) I ∞
+      (curveProd fun i (s : ℝ) ↦ mulInvariantExp (I := I) (s • X i)) 0 :=
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  isLocalDiffeomorphAt_curveProd_zero (by simp) X (fun i ↦ by simp [mulInvariantExp_zero])
+    (fun i ↦ contMDiff_mulInvariantExp_smul (X i))
+    fun i ↦ hasMFDerivAt_mulInvariantExp_smul_zero (X i)
+
+omit [T2Space G] in
 /-- An ordered basis of the Lie algebra gives local coordinates of the second kind at the
 identity: the ordered exponential product of the basis is a local diffeomorphism at zero. -/
 theorem _root_.Module.Basis.isLocalDiffeomorphAt_lieExpProd_zero
     (v : Module.Basis ι ℝ (LeftInvariantDerivation I G)) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
     IsLocalDiffeomorphAt 𝓘(ℝ, ι → ℝ) I ∞ (lieExpProd v) 0 := by
-  rw [lieExpProd_eq_curveProd]
-  refine isLocalDiffeomorphAt_curveProd_zero (by simp)
+  intro _
+  simpa only [lieExpProd_eq_curveProd, lieExp_smul_eq_mulInvariantExp, Module.Basis.map_apply] using
     (v.map (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-      BoundarylessManifold.isInteriorPoint))
-    (fun i ↦ by simp) (fun i ↦ (v i).contMDiff_lieExp_smul) fun i ↦ ?_
-  rw [Module.Basis.map_apply]
-  exact (v i).hasMFDerivAt_lieExp_smul_zero
+      BoundarylessManifold.isInteriorPoint)).isLocalDiffeomorphAt_curveProd_mulInvariantExp_zero
 
 end TauCeti

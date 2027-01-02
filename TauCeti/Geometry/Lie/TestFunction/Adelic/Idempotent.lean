@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.FiniteConvolution
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Involution
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution.NormalizedIndicator
+import TauCeti.Geometry.Lie.TestFunction.Adelic.Integral
 
 /-!
 # Finite idempotents acting on adelic test functions
@@ -197,20 +198,12 @@ theorem integral_levelTestFunction_smul [IsTopologicalGroup Gf] [T2Space Gf] [Me
     (hm : IsUnit (HaarMeasureWithValues.ofMeasureRCLike ℂ m (J.toCompactOpens hJ)))
     (a : LieTestFunction I G) {Φ : G × Gf → V} (hΦ : ∀ g, ∀ u ∈ J, Φ (g, u) = Φ (g, 1)) :
     ∫ p, toFunction I G Gf (levelTestFunction hm a) p • Φ p ∂μ.prod m = ∫ g, a g • Φ (g, 1) ∂μ := by
-  set e := (HeckeAlgebra.normalizedIndicator _ J hJ hm).toCompactlySupported
-  have he : ∫ t, (e : LocallyConstant Gf ℂ) t ∂m = 1 := by
-    rw [← HaarMeasureWithValues.integral_ofMeasureRCLike]
-    exact HeckeAlgebra.integral_normalizedIndicator hm
-  have hpt (p : Gf × G) : toFunction I G Gf (levelTestFunction hm a) p.swap • Φ p.swap =
-      (e : LocallyConstant Gf ℂ) p.1 • a p.2 • Φ (p.2, 1) := by
-    rw [toFunction_levelTestFunction, mul_comm, mul_smul, Prod.fst_swap, Prod.snd_swap]
-    by_cases hp : p.1 ∈ J
-    · rw [← hΦ _ _ hp, Prod.swap]
-    · simp [e, hp]
-  rw [← integral_prod_swap]
-  simp_rw [hpt]
-  rw [integral_prod_smul (fun t ↦ (e : LocallyConstant Gf ℂ) t) (fun g ↦ a g • Φ (g, 1)), he,
+  rw [levelTestFunction_eq_tmul,
+    integral_toFunction_tmul_smul μ a _ (φ := fun g ↦ Φ (g, 1)) fun g u hu ↦ hΦ g u ?_,
+    ← HaarMeasureWithValues.integral_ofMeasureRCLike, HeckeAlgebra.integral_normalizedIndicator,
     one_smul]
+  by_contra h
+  exact hu (by simp [h])
 
 end LevelTestFunction
 

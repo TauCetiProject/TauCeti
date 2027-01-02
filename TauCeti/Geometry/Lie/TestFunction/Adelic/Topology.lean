@@ -166,7 +166,7 @@ instance instT2Space : T2Space (AdelicTestFunction I G Gf) := by
 /-- **The space of adelic test functions is barrelled**, being a locally convex inductive limit of
 Fréchet spaces: a pointwise bounded family of continuous linear maps out of it is
 equicontinuous. -/
-instance instBarrelledSpace [I.Boundaryless] : BarrelledSpace ℂ (AdelicTestFunction I G Gf) := by
+instance instBarrelledSpace : BarrelledSpace ℂ (AdelicTestFunction I G Gf) := by
   obtain _ | _ := LieTestFunction.subsingleton_or_finiteDimensional I G
   · exact ⟨fun _ _ ↦ continuous_of_const fun _ _ ↦ congrArg _ (Subsingleton.elim _ _)⟩
   have (i : Compacts G × compactlySupported ℂ Gf ℂ) :

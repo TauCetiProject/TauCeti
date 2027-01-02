@@ -59,11 +59,8 @@ private theorem norm_sub_sub_le {ι : Type*} [Fintype ι]
   let φ (t : ℝ) : F := f (g * mulInvariantExp (I := I) (t • X)) - t • f' g X
   have hφ (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       HasDerivAt φ (f' (g * mulInvariantExp (I := I) (t • X)) X - f' g X) t := by
-    have h := hf t ht
-    rw [← sub_self t] at h
-    refine ((h.comp_sub_const t t).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)).sub ?_
-    · simp only [mul_assoc, ← mulInvariantExp_add_smul, add_sub_cancel]
-    · simpa using (hasDerivAt_id t).smul_const (f' g X)
+    refine (HasDerivAt.comp_mul_mulInvariantExp_smul_of_zero (hf t ht)).sub ?_
+    simpa using (hasDerivAt_id t).smul_const (f' g X)
   have hbound (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       ‖f' (g * mulInvariantExp (I := I) (t • X)) X - f' g X‖ ≤ δ * ∑ j, ‖b.repr X j‖ := by
     have h := b.norm_apply_le_mul_sum_norm_repr

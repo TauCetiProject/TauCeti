@@ -7,15 +7,16 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.BasisChange
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
+import TauCeti.Geometry.Lie.InvariantVectorField.Frame
+import TauCeti.Geometry.Manifold.VectorField.Frame.Complete
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Closed
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Orbit
 
 /-!
 # The smooth vectors are complete
 
-Let `π` be a strongly continuous representation of a real Lie group `G` on a Banach space `V`:
-every orbit map `g ↦ π g v` is continuous. For a basis `b` of the Lie algebra, the smooth
+Let `π` be a representation of a real Lie group `G` by continuous operators on a Banach space `V`.
+It need not be strongly continuous. For a basis `b` of the Lie algebra, the smooth
 vectors with the topology of the word seminorms `P_k(v) = ∑_{|w| ≤ k} ‖dπ(b_w) v‖`
 (`ContRepresentation.LieSmoothSpace I π b`) form a complete space
 (`ContRepresentation.LieSmoothSpace.completeSpace_basis`). When `[NormedAlgebra ℝ 𝕜]` and
@@ -31,12 +32,11 @@ in `V`, say to `z_w`, and we put `v = z_[]`.
 
 * *The limit `v` is smooth.* The orbit maps `φₙ = (g ↦ π g uₙ)` are smooth, and their iterated
   derivatives along the left-invariant vector fields of `X` are the orbit maps of the
-  `dπ(X_w) uₙ`. Baire category on the group gives a compact bound for the action.
-  The distance estimate `exists_dist_iteratedFDerivWithin_orbit_le` then gives uniform
-  Cauchy convergence of the coordinate derivatives on compact chart targets. By the
-  completeness of the weak Whitney topology
-  (`ContMDiffMap.exists_chartIteratedFDeriv_eq_of_tendstoLocallyUniformlyOn`) their limit is a
-  smooth map, which is the orbit map of `v`.
+  `dπ(X_w) uₙ`. On the smooth vectors the action is bounded on compact sets
+  (`ContRepresentation.exists_norm_apply_le_of_mem_closure_isLieSmoothVector`), so
+  these are uniformly Cauchy on compact sets. Hence the `φₙ` converge to a smooth map
+  (`IsLocalFrameOn.exists_contMDiff_tendstoUniformlyOn_frameDerivWord`), which is
+  the orbit map of `v`.
 * *The derived actions pass to the limit.* If smooth vectors `vₙ → v` and `dπ(Y) vₙ → z` in `V`,
   then `lieDerivative π Y v = z`: along the one-parameter subgroup `t ↦ exp(tY)` the derivatives
   `π(exp tY) dπ(Y) vₙ` converge locally uniformly to `π(exp tY) z`, so the limit
@@ -45,8 +45,8 @@ in `V`, say to `z_w`, and we put `v = z_[]`.
 
 ## Main results
 
-* `ContRepresentation.LieSmoothSpace.completeSpace_basis`: for a strongly continuous
-  representation on a Banach space and a basis `b` of the Lie algebra, `LieSmoothSpace I π b` is
+* `ContRepresentation.LieSmoothSpace.completeSpace_basis`: for a representation by continuous
+  operators on a Banach space and a basis `b` of the Lie algebra, `LieSmoothSpace I π b` is
   complete.
 * `ContRepresentation.LieSmoothSpace.completeSpace`: the same for any finite family `X` spanning
   the Lie algebra, when `[NormedAlgebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 V]`.
@@ -78,80 +78,50 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {ι : Type*}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+  ContMDiffMul.boundarylessManifold
 
 /-! ### Completeness -/
 
 namespace LieSmoothSpace
 
-/-- For a sequence that is Cauchy for every word seminorm of a basis, the coordinate derivatives
-of the orbit maps are uniformly Cauchy on compact subsets of every chart target. -/
-private theorem uniformCauchySeqOn_iteratedFDerivWithin_orbit [I.Boundaryless]
-    [Fintype ι] (hπ : ∀ v, Continuous fun g ↦ π g v)
-    (b : Module.Basis ι ℝ (LeftInvariantDerivation I G)) (u : ℕ → LieSmoothSpace I π b)
-    (hu : ∀ k, ∀ ε > 0, ∃ N, ∀ m ≥ N, ∀ n ≥ N, seminormFamily I π b k (u m - u n) < ε)
-    (x : G) (m : ℕ) {K : Set E} (hK : IsCompact K) (hKT : K ⊆ (extChartAt I x).target) :
-    UniformCauchySeqOn (fun n y ↦ iteratedFDerivWithin ℝ m
-      ((fun g ↦ π g ((u n).toSmooth : V)) ∘ (extChartAt I x).symm)
-      (extChartAt I x).target y) atTop K := by
-  obtain ⟨Q, hQ, hbd⟩ := exists_dist_iteratedFDerivWithin_orbit_le hπ b.span_eq x m hK hKT
-  rw [Metric.uniformCauchySeqOn_iff]
-  intro ε hε
-  obtain ⟨δ, hδ, hQδ⟩ := exists_pos_mul_lt hε Q
-  obtain ⟨N, hN⟩ := hu m δ hδ
-  refine ⟨N, fun n hn n' hn' y hy ↦ ?_⟩
-  have hP := hN n hn n' hn'
-  rw [seminormFamily_apply, toSmooth_sub] at hP
-  calc _ ≤ Q * wordSeminorm I π b m ((u n).toSmooth - (u n').toSmooth) := hbd _ _ y hy
-    _ ≤ Q * δ := mul_le_mul_of_nonneg_left hP.le hQ
-    _ < ε := hQδ
-
-/-- The limit of a sequence that is Cauchy for every word seminorm of a basis is a smooth
-vector. -/
-private theorem isLieSmoothVector_of_cauchy [I.Boundaryless] [CompleteSpace V] [Fintype ι]
-    (hπ : ∀ v, Continuous fun g ↦ π g v) (b : Module.Basis ι ℝ (LeftInvariantDerivation I G))
-    (u : ℕ → LieSmoothSpace I π b)
-    (hu : ∀ k, ∀ ε > 0, ∃ N, ∀ m ≥ N, ∀ n ≥ N, seminormFamily I π b k (u m - u n) < ε)
-    {v : V} (hv : Tendsto (fun n ↦ ((u n).toSmooth : V)) atTop (𝓝 v)) :
-    IsLieSmoothVector I π v := by
-  let f (n : ℕ) : C^∞⟮I, G; 𝓘(ℝ, V), V⟯ :=
-    ⟨fun g ↦ π g ((u n).toSmooth : V),
-      (isLieSmoothVector_iff I π).1 ((mem_lieSmoothVectors I π).1 (u n).toSmooth.property)⟩
-  let D (x : G) (m : ℕ) (n : ℕ) (y : E) : E [×m]→L[ℝ] V :=
-    iteratedFDerivWithin ℝ m (f n ∘ (extChartAt I x).symm) (extChartAt I x).target y
-  have hUC (x : G) (m : ℕ) {K : Set E} (hK : IsCompact K) (hKT : K ⊆ (extChartAt I x).target) :
-      UniformCauchySeqOn (D x m) atTop K :=
-    uniformCauchySeqOn_iteratedFDerivWithin_orbit hπ b u hu x m hK hKT
-  let q (x : G) (y : E) : FormalMultilinearSeries ℝ E V := fun m ↦
-    limUnder atTop fun n ↦ D x m n y
-  have hq (x : G) (m : ℕ) (_ : (m : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω)) :
-      TendstoLocallyUniformlyOn (fun n y ↦ D x m n y) (fun y ↦ q x y m) atTop
-        (extChartAt I x).target := by
-    rw [tendstoLocallyUniformlyOn_iff_forall_isCompact (isOpen_extChartAt_target x)]
-    intro K hKT hK
-    exact (hUC x m hK hKT).tendstoUniformlyOn_of_tendsto fun y hy ↦
-      tendsto_nhds_limUnder (cauchySeq_tendsto_of_complete ((hUC x m hK hKT).cauchySeq hy))
-  obtain ⟨h, hh⟩ :=
-    ContMDiffMap.exists_chartIteratedFDeriv_eq_of_tendstoLocallyUniformlyOn (r := ⊤) (f := f) hq
-  have heq : (fun g ↦ π g v) = h := by
-    funext g
-    have hz : extChartAt I g g ∈ (extChartAt I g).target := mem_extChartAt_target g
-    have h1 := (congrArg (fun L ↦ L Fin.elim0) (hh g 0 (by simp) ⟨_, hz⟩)).symm.trans
-      (ContMDiffMap.chartIteratedFDeriv_zero_apply h g ⟨_, hz⟩ Fin.elim0)
-    simp only [extChartAt_to_inv] at h1
-    have h2 : Tendsto (fun n ↦ D g 0 n (extChartAt I g g) Fin.elim0) atTop
-        (𝓝 (q g (extChartAt I g g) 0 Fin.elim0)) :=
-      ((continuous_eval_const Fin.elim0).tendsto _).comp ((hq g 0 (by simp)).tendsto_at hz)
-    simp only [D, iteratedFDerivWithin_zero_apply, Function.comp_apply, extChartAt_to_inv] at h2
-    rw [← h1]
-    exact tendsto_nhds_unique (((π g).continuous.tendsto v).comp hv) h2
+/-- Let `uₙ` be smooth vectors such that `dπ(b_w) uₙ` is Cauchy in `V` for every word `w` in a
+basis `b` of the Lie algebra. If `uₙ → v` in `V`, then `v` is a smooth vector. -/
+private theorem isLieSmoothVector_of_cauchySeq [Finite ι] [CompleteSpace V]
+    (b : Module.Basis ι ℝ (LeftInvariantDerivation I G)) {u : ℕ → lieSmoothVectors I π}
+    (hu : ∀ w : List ι, CauchySeq fun n ↦ (wordAction I π b w (u n) : V)) {v : V}
+    (hv : Tendsto (fun n ↦ (u n : V)) atTop (𝓝 v)) : IsLieSmoothVector I π v := by
+  let b' := b.map (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint)
+  have hword (w : List ι) (n : ℕ) :
+      frameDerivWord I (fun j ↦ mulInvariantVectorField (b' j)) w (fun g ↦ π g (u n : V)) =
+        fun g ↦ π g (wordAction I π b w (u n) : V) := by
+    simpa only [b', Module.Basis.map_apply] using frameDerivWord_orbit b w (u n)
+  obtain ⟨h, hh, hlim⟩ := (isLocalFrameOn_mulInvariantVectorField b')
+    |>.exists_contMDiff_tendstoUniformlyOn_frameDerivWord (l := atTop)
+      (f := fun n g ↦ π g (u n : V))
+      (fun n ↦ (isLieSmoothVector_iff I π).1 ((mem_lieSmoothVectors I π).1 (u n).property))
+      fun w K hK ↦ by
+        simp only [hword]
+        have hsub := cauchySeq_iff_tendsto.1 (hu w)
+        rw [uniformity_eq_comap_nhds_zero, tendsto_comap_iff, ← prod_atTop_atTop_eq] at hsub
+        rw [SeminormedAddGroup.uniformCauchySeqOn_iff_tendstoUniformlyOn_zero]
+        simpa only [map_sub, Submodule.coe_sub, neg_add_eq_sub] using
+          tendstoUniformlyOn_apply_zero_of_mem_closure_isLieSmoothVector (I := I) (π := π)
+            (u := fun p : ℕ × ℕ ↦ ((wordAction I π b w (u p.2) - wordAction I π b w (u p.1) :
+              lieSmoothVectors I π) : V))
+            (.of_forall fun p ↦ subset_closure ((mem_lieSmoothVectors I π).1 (Subtype.property _)))
+            (by simpa [Function.comp_def] using hsub) hK
+  have heq : (fun g ↦ π g v) = h := funext fun g ↦
+    tendsto_nhds_unique (((π g).continuous.tendsto v).comp hv) <| by
+      simpa [Function.comp_def] using (hlim [] {g} isCompact_singleton).tendsto_at (mem_singleton g)
   rw [isLieSmoothVector_iff, heq]
-  exact h.contMDiff
+  exact hh
 
-/-- **The smooth vectors are complete, for a basis.** For a strongly continuous
-representation of a real Lie group on a Banach space and a basis `b` of the Lie algebra, the
+/-- **The smooth vectors are complete, for a basis.** For a representation of a
+real Lie group by continuous operators on a Banach space and a basis `b` of the Lie algebra, the
 smooth vectors with the topology of the word seminorms of `b` are complete. -/
-theorem completeSpace_basis [I.Boundaryless] [CompleteSpace V] [Fintype ι]
-    (hπ : ∀ v, Continuous fun g ↦ π g v) (b : Module.Basis ι ℝ (LeftInvariantDerivation I G)) :
+theorem completeSpace_basis [CompleteSpace V] [Fintype ι]
+    (b : Module.Basis ι ℝ (LeftInvariantDerivation I G)) :
     CompleteSpace (LieSmoothSpace I π b) := by
   rw [(withSeminorms I π b).completeSpace_iff]
   intro u hu
@@ -167,7 +137,7 @@ theorem completeSpace_basis [I.Boundaryless] [CompleteSpace V] [Fintype ι]
   choose z hz using fun w ↦ cauchySeq_tendsto_of_complete (hcau w)
   have hv : Tendsto (fun n ↦ ((u n).toSmooth : V)) atTop (𝓝 (z [])) := by
     simpa only [wordAction_nil, one_apply_eq_self] using hz []
-  have hvs := isLieSmoothVector_of_cauchy hπ b u hu hv
+  have hvs := isLieSmoothVector_of_cauchySeq b hcau hv
   have hw (w : List ι) :
       (wordAction I π b w ⟨z [], (mem_lieSmoothVectors I π).2 hvs⟩ : V) = z w := by
     induction w with
@@ -175,7 +145,7 @@ theorem completeSpace_basis [I.Boundaryless] [CompleteSpace V] [Fintype ι]
       rw [wordAction_nil, one_apply_eq_self]
     | cons j w ih =>
       rw [wordAction_cons, mul_apply_eq_comp, coe_lieSmoothVectorsDerivative_apply]
-      exact lieDerivative_eq_of_tendsto hπ (b j)
+      exact lieDerivative_eq_of_tendsto (b j)
         (fun n ↦ (mem_lieSmoothVectors I π).1 (wordAction I π b w (u n).toSmooth).property)
         (ih ▸ hz w) (by
           simpa only [wordAction_cons, mul_apply_eq_comp, coe_lieSmoothVectorsDerivative_apply]
@@ -186,17 +156,17 @@ theorem completeSpace_basis [I.Boundaryless] [CompleteSpace V] [Fintype ι]
   rw [hv, hw]
   exact hz w
 
-/-- **The smooth vectors are complete.** For a strongly continuous representation of a real Lie
-group on a Banach space and a family `X` of left-invariant derivations spanning the Lie algebra,
+/-- **The smooth vectors are complete.** For a representation of a real Lie group by continuous
+operators on a Banach space and a family `X` of left-invariant derivations spanning the Lie algebra,
 the smooth vectors with the topology of the word seminorms of `X` are complete. Since
 `LieSmoothSpace I π X` is metrizable and, under these hypotheses, locally convex over `ℝ`, it is a
 Fréchet space. -/
-theorem completeSpace [I.Boundaryless] [CompleteSpace V] [Fintype ι] [NormedAlgebra ℝ 𝕜]
-    [IsScalarTower ℝ 𝕜 V] (hπ : ∀ v, Continuous fun g ↦ π g v)
-    {X : ι → LeftInvariantDerivation I G} (hX : Submodule.span ℝ (range X) = ⊤) :
+theorem completeSpace [CompleteSpace V] [Fintype ι] [NormedAlgebra ℝ 𝕜]
+    [IsScalarTower ℝ 𝕜 V] {X : ι → LeftInvariantDerivation I G}
+    (hX : Submodule.span ℝ (range X) = ⊤) :
     CompleteSpace (LieSmoothSpace I π X) := by
   let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
-  have := completeSpace_basis hπ b
+  have := completeSpace_basis (π := π) b
   let e := changeFamilyCLE I π (X := X) (Y := ⇑b) (by rw [hX, b.span_eq])
   exact (completeSpace_congr (e := e.toEquiv) e.isUniformEmbedding).2 this
 

@@ -54,6 +54,8 @@ calculation supplies reusable chain rules for functions along translated exponen
   line at zero for maps to manifolds and normed spaces respectively.
 * `HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul_zero`: the chain rule after left
   translation at zero.
+* `HasDerivAt.comp_mul_mulInvariantExp_smul_of_zero`: a derivative along an exponential line
+  starting at a point of the line is the derivative along the line at that point.
 * `HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul`: the chain rule after left translation
   at every time.
 * `HasMFDerivAt.hasDerivAt_comp_mulInvariantExp_smul_mul_zero`: the chain rule after right
@@ -222,6 +224,17 @@ theorem HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul_zero {f : G → F}
   convert h using 1
   exact ContinuousLinearMap.comp_apply _ _ _
 
+/-- **Shifting the time along an exponential line.** If `s ↦ f (g * exp (t • Y) * exp (s • Y))` has
+derivative `d` at `0`, then `s ↦ f (g * exp (s • Y))` has derivative `d` at `t`. -/
+theorem HasDerivAt.comp_mul_mulInvariantExp_smul_of_zero {f : G → F} {g : G}
+    {Y : GroupLieAlgebra I G} {t : ℝ} {d : F}
+    (h : HasDerivAt (fun s : ℝ ↦
+      f (g * mulInvariantExp (I := I) (t • Y) * mulInvariantExp (I := I) (s • Y))) d 0) :
+    HasDerivAt (fun s : ℝ ↦ f (g * mulInvariantExp (I := I) (s • Y))) d t := by
+  rw [← sub_self t] at h
+  refine (h.comp_sub_const t t).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
+  simp only [mul_assoc, ← mulInvariantExp_add_smul, add_sub_cancel]
+
 /-- Differentiating a function after left multiplication along an exponential line, at every time
 `t`, gives its left-invariant directional derivative at the current point. -/
 theorem HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul {f : G → F} {g : G}
@@ -230,11 +243,9 @@ theorem HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul {f : G → F} {g :
     (hf : HasMFDerivAt I 𝓘(ℝ, F) f (g * mulInvariantExp (I := I) (G := G) (t • Y)) f') :
     HasDerivAt
       (fun s : ℝ => f (g * mulInvariantExp (I := I) (G := G) (s • Y)))
-      (f' (mulInvariantVectorField Y (g * mulInvariantExp (I := I) (G := G) (t • Y)))) t := by
-  have h := hf.hasDerivAt_comp_mul_mulInvariantExp_smul_zero Y
-  rw [← sub_self t] at h
-  refine (h.comp_sub_const t t).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
-  simp only [mul_assoc, ← mulInvariantExp_add_smul, add_sub_cancel]
+      (f' (mulInvariantVectorField Y (g * mulInvariantExp (I := I) (G := G) (t • Y)))) t :=
+  HasDerivAt.comp_mul_mulInvariantExp_smul_of_zero
+    (hf.hasDerivAt_comp_mul_mulInvariantExp_smul_zero Y)
 
 /-- Differentiating a function after right multiplication along an exponential line gives
 its right-invariant directional derivative. -/

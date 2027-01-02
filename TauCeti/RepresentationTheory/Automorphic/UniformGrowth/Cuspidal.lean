@@ -15,10 +15,9 @@ Let `G` be the archimedean group, `D` the group of finite adelic points, `H` a h
 `Γ` a subgroup of `G × D`. A function in the space `UniformGrowthStage I H Γ J r` of functions of
 level `J` and exponent `r` is *cuspidal* for a family `N` of subgroups of `G × D` if its constant
 terms along all `N i` vanish. Since the constant terms are continuous, the cuspidal functions form a
-closed subspace. If `J` is open and `G` is finite-dimensional over a boundaryless model with
-corners, it is therefore again a Fréchet space. It is stable under the enveloping algebra and the
-finite Hecke operators, and right translation maps it to the cuspidal functions of the conjugate
-level.
+closed subspace. If `J` is open and `G` is finite-dimensional, it is therefore again a Fréchet
+space. It is stable under the enveloping algebra and the finite Hecke operators, and right
+translation maps it to the cuspidal functions of the conjugate level.
 
 If `Γ` is the group of rational points of a reductive group and the `N i` are the groups of adelic
 points of the unipotent radicals of its proper parabolic subgroups, these are the cuspidal functions
@@ -32,7 +31,7 @@ of uniform moderate growth in the usual sense, of fixed level and exponent.
 
 * `TauCeti.UniformGrowthStage.isClosed_cuspidal`,
   `TauCeti.UniformGrowthStage.completeSpace_cuspidal`: it is closed, and complete for an open
-  level if `G` is finite-dimensional over a boundaryless model with corners.
+  level if `G` is finite-dimensional.
 * `TauCeti.UniformGrowthStage.representation_mem_cuspidal`,
   `TauCeti.UniformGrowthStage.rightTranslate_mem_cuspidal`,
   `TauCeti.UniformGrowthStage.finiteHecke_mem_cuspidal`,
@@ -157,10 +156,10 @@ end CompleteSpace
 /-! ### Completeness -/
 
 /-- **The space of cuspidal functions of fixed open level and fixed exponent is complete**, for a
-finite-dimensional Lie group over a boundaryless model with corners. As a subspace of a metrizable
+finite-dimensional Lie group. As a subspace of a metrizable
 locally convex space it is then a Fréchet space. -/
-theorem completeSpace_cuspidal [FiniteDimensional ℝ E] [I.Boundaryless]
-    (hJ : IsOpen (J : Set D)) : CompleteSpace (cuspidal I H Γ J r N) :=
+theorem completeSpace_cuspidal [FiniteDimensional ℝ E] (hJ : IsOpen (J : Set D)) :
+    CompleteSpace (cuspidal I H Γ J r N) :=
   have := completeSpace (I := I) (H := H) (Γ := Γ) (N := r) hJ
   (isClosed_cuspidal I H Γ J r N).completeSpace_coe
 

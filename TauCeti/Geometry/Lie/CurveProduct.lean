@@ -34,7 +34,10 @@ span the Lie algebra.
 
 * `TauCeti.curveProd_zero` and `TauCeti.curveProd_single`: evaluation at zero and on a coordinate
   axis.
-* `TauCeti.contMDiff_curveProd` and `TauCeti.mdifferentiableAt_curveProd`: regularity.
+* `TauCeti.curveProd_of_isEmpty` and `TauCeti.curveProd_succ`: the empty product, and the first
+  factor of an ordered product indexed by `Fin (n + 1)`.
+* `TauCeti.continuous_curveProd`, `TauCeti.contMDiff_curveProd` and
+  `TauCeti.mdifferentiableAt_curveProd`: regularity.
 * `TauCeti.mfderiv_curveProd_zero_apply`: the differential at zero.
 * `TauCeti.isLocalDiffeomorphAt_curveProd_zero`: when the initial velocities of `C^n` curves,
   `1 ≤ n`, form a basis of the Lie algebra, the product is a `C^n` local diffeomorphism at zero.
@@ -72,6 +75,18 @@ theorem curveProd_def [Monoid G] (c : ι → R → G) (t : ι → R) :
     curveProd c t = ((Finset.univ.sort (· ≤ ·)).map fun i ↦ c i (t i)).prod :=
   (rfl)
 
+/-- The ordered product of an empty family of curves is `1`. -/
+@[simp]
+theorem curveProd_of_isEmpty [Monoid G] [IsEmpty ι] (c : ι → R → G) (t : ι → R) :
+    curveProd c t = 1 := by
+  simp [curveProd_def]
+
+/-- The ordered product of `n + 1` curves is the first factor times the ordered product of the
+others. -/
+theorem curveProd_succ [Monoid G] {n : ℕ} (c : Fin (n + 1) → R → G) (t : Fin (n + 1) → R) :
+    curveProd c t = c 0 (t 0) * curveProd (fun i : Fin n ↦ c i.succ) fun i ↦ t i.succ := by
+  simp [curveProd_def, Fin.sort_univ, List.finRange_succ, Function.comp_def]
+
 /-- A submonoid containing each factor `c i (t i)` contains their ordered product. -/
 theorem curveProd_mem [Monoid G] {S : Type*} [SetLike S G] [SubmonoidClass S G] {s : S}
     {c : ι → R → G} {t : ι → R} (h : ∀ i, c i (t i) ∈ s) : curveProd c t ∈ s := by
@@ -96,6 +111,12 @@ theorem curveProd_single [Monoid G] [Zero R] {c : ι → R → G} (h₀ : ∀ i,
   · simp
   · intro j hj _
     simp [hj, h₀]
+
+/-- The ordered product of continuous curves is continuous in the time coordinates. -/
+theorem continuous_curveProd [Monoid G] [TopologicalSpace G] [ContinuousMul G] [TopologicalSpace R]
+    {c : ι → R → G} (hc : ∀ i, Continuous (c i)) : Continuous (curveProd c) := by
+  rw [funext (curveProd_def c)]
+  exact continuous_list_prod _ fun i _ ↦ (hc i).comp (continuous_apply i)
 
 end Product
 

@@ -41,6 +41,8 @@ continuous representations.
   strongly continuous.
 * `ContRepresentation.continuousAt_apply_prod_zero_of_withSeminorms`: if the operators are
   equicontinuous near `g₀` for the seminorms of the space, the action is continuous at `(g₀, 0)`.
+* `ContRepresentation.continuous_apply_of_continuousAt`: an orbit map of a representation of a group
+  is continuous if it is continuous at `1`.
 * `ContRepresentation.continuous_apply_prod_of_continuousAt`: a representation of a group acts
   jointly continuously if the action is continuous at `(1, 0)` and the orbit maps are continuous
   at `1`.
@@ -62,6 +64,8 @@ continuous representations.
   strongly continuous representation to a finite-dimensional invariant subspace is continuous.
 * `ContRepresentation.exists_norm_apply_le_of_isCompact_of_baire`: the application bound
   over a Baire topological group with a possibly incomplete normed target.
+* `ContRepresentation.exists_norm_apply_le_of_isCompact_of_mem_closure`: over a Baire group, the
+  application bound for the vectors in the closure of a set of vectors with continuous orbits.
 * `ContRepresentation.exists_norm_apply_le_of_isCompact_of_dense` and
   `ContRepresentation.continuous_apply_of_dense`: over a Baire group, the application bound follows
   from the continuity of the orbits of a dense set of vectors, and over a locally compact group so
@@ -152,6 +156,16 @@ section JointContinuityAtOne
 variable {R G V : Type*} [Ring R] [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
   [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
   {π : ContRepresentation R G V}
+
+/-- **Continuity of an orbit map from continuity at the identity**: an orbit map of a representation
+of a group is continuous if it is continuous at `1`. -/
+theorem continuous_apply_of_continuousAt {v : V} (h : ContinuousAt (fun g ↦ π g v) 1) :
+    Continuous fun g ↦ π g v := by
+  refine continuous_iff_continuousAt.2 fun g ↦ ?_
+  have hg : ContinuousAt (fun x ↦ g⁻¹ • x) g := (continuous_id.const_smul g⁻¹).continuousAt
+  refine ((π g).continuous.continuousAt.comp
+    (ContinuousAt.comp (g := fun x ↦ π x v) (by simpa using h) hg)).congr (.of_forall fun x ↦ ?_)
+  simp [← mul_apply_eq_comp, ← map_mul]
 
 open Filter Topology in
 /-- **Joint continuity from continuity at the identity.** A representation of a group acts jointly
@@ -306,31 +320,28 @@ variable {𝕜 G V : Type*} [NormedField 𝕜] [Group G] [TopologicalSpace G]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V]
   {π : ContRepresentation 𝕜 G V}
 
-/-- **Local uniform boundedness from a dense set of continuous orbits.** The operators of a
-representation of a Baire group are uniformly bounded on compact sets as soon as the orbits
-`g ↦ π g v` are continuous for `v` in a dense set. The space `V` need not be complete. -/
-theorem exists_norm_apply_le_of_isCompact_of_dense {D : Set V} (hD : Dense D)
+/-- **Local uniform boundedness on the vectors with continuous orbits.** Let `D` be a set of vectors
+of a representation of a Baire group whose orbits `g ↦ π g v` are continuous. On every compact set
+of `g` the bound `‖π g v‖ ≤ C * ‖v‖` holds uniformly for `v` in the closure of `D`. The space `V`
+need not be complete. -/
+theorem exists_norm_apply_le_of_isCompact_of_mem_closure {D : Set V}
     (hπ : ∀ v ∈ D, Continuous fun g ↦ π g v) {K : Set G} (hK : IsCompact K) :
-    ∃ C, 0 ≤ C ∧ ∀ g ∈ K, ∀ v, ‖π g v‖ ≤ C * ‖v‖ := by
+    ∃ C, 0 ≤ C ∧ ∀ g ∈ K, ∀ v ∈ closure D, ‖π g v‖ ≤ C * ‖v‖ := by
   classical
   let L (g : G) : V →L[ℝ] V :=
     (π g).toLinearMap.toAddMonoidHom.toRealLinearMap (by simpa using (π g).continuous)
   have hL (g : G) (v : V) : L g v = π g v := by simp [L]
-  let A (n : ℕ) := {g : G | ∀ v, ‖π g v‖ ≤ n * ‖v‖}
+  let A (n : ℕ) := {g : G | ∀ v ∈ D, ‖π g v‖ ≤ n * ‖v‖}
   have hclosed (n : ℕ) : IsClosed (A n) := by
-    -- By density, the bound defining `A n` only needs to be checked on `D`.
     have hA : A n = ⋂ v ∈ D, {g : G | ‖π g v‖ ≤ n * ‖v‖} := by
       ext g
       simp only [A, mem_ofPred_eq, mem_iInter]
-      refine ⟨fun h v _ ↦ h v, fun h v ↦ ?_⟩
-      exact hD.induction (P := fun v ↦ ‖π g v‖ ≤ n * ‖v‖) h
-        (isClosed_le (π g).continuous.norm (continuous_const.mul continuous_norm)) v
     rw [hA]
     exact isClosed_biInter fun v hv ↦ isClosed_le (hπ v hv).norm continuous_const
   have hcover : ⋃ n, A n = univ := by
     refine eq_univ_of_forall fun g ↦ ?_
     obtain ⟨n, hn⟩ := exists_nat_ge ‖L g‖
-    refine mem_iUnion.2 ⟨n, fun v ↦ ?_⟩
+    refine mem_iUnion.2 ⟨n, fun v _ ↦ ?_⟩
     rw [← hL]
     exact (L g).le_opNorm v |>.trans (mul_le_mul_of_nonneg_right hn (norm_nonneg v))
   obtain ⟨n, x, hx⟩ := nonempty_interior_of_iUnion_of_closed hclosed hcover
@@ -342,7 +353,10 @@ theorem exists_norm_apply_le_of_isCompact_of_dense {D : Set V} (hD : Dense D)
     (fun g _ ↦ mem_iUnion.2 ⟨g, hself g⟩)
   let C (g : G) := ‖L (g * x⁻¹)‖ * (n : ℝ)
   have hc (g : G) : 0 ≤ C g := by dsimp [C]; positivity
-  refine ⟨∑ g ∈ S, C g, Finset.sum_nonneg fun g _ ↦ hc g, fun y hy v ↦ ?_⟩
+  refine ⟨∑ g ∈ S, C g, Finset.sum_nonneg fun g _ ↦ hc g, fun y hy v hv ↦ ?_⟩
+  -- By continuity of `π y`, the bound only needs to be checked on `D`.
+  refine closure_minimal (t := {v | ‖π y v‖ ≤ (∑ g ∈ S, C g) * ‖v‖}) (fun v hv ↦ ?_)
+    (isClosed_le (π y).continuous.norm (continuous_const.mul continuous_norm)) hv
   obtain ⟨g, hg, hyU⟩ := mem_iUnion₂.1 (hS hy)
   have hA : x * g⁻¹ * y ∈ A n := interior_subset hyU
   have hmul : (g * x⁻¹) * (x * g⁻¹ * y) = y := by simp [mul_assoc]
@@ -351,10 +365,19 @@ theorem exists_norm_apply_le_of_isCompact_of_dense {D : Set V} (hD : Dense D)
       rw [hL, ← mul_apply_eq_comp, ← map_mul, hmul]
     _ ≤ ‖L (g * x⁻¹)‖ * ‖π (x * g⁻¹ * y) v‖ := (L _).le_opNorm _
     _ ≤ ‖L (g * x⁻¹)‖ * ((n : ℝ) * ‖v‖) :=
-      mul_le_mul_of_nonneg_left (hA v) (norm_nonneg (L (g * x⁻¹)))
+      mul_le_mul_of_nonneg_left (hA v hv) (norm_nonneg (L (g * x⁻¹)))
     _ = C g * ‖v‖ := (mul_assoc _ _ _).symm
     _ ≤ (∑ g ∈ S, C g) * ‖v‖ := mul_le_mul_of_nonneg_right
       (Finset.single_le_sum (fun z _ ↦ hc z) hg) (norm_nonneg v)
+
+/-- **Local uniform boundedness from a dense set of continuous orbits.** The operators of a
+representation of a Baire group are uniformly bounded on compact sets as soon as the orbits
+`g ↦ π g v` are continuous for `v` in a dense set. The space `V` need not be complete. -/
+theorem exists_norm_apply_le_of_isCompact_of_dense {D : Set V} (hD : Dense D)
+    (hπ : ∀ v ∈ D, Continuous fun g ↦ π g v) {K : Set G} (hK : IsCompact K) :
+    ∃ C, 0 ≤ C ∧ ∀ g ∈ K, ∀ v, ‖π g v‖ ≤ C * ‖v‖ := by
+  simpa only [hD.closure_eq, mem_univ, true_imp_iff] using
+    exists_norm_apply_le_of_isCompact_of_mem_closure hπ hK
 
 /-- Strongly continuous group representations are norm-bounded on compact sets when the
 group is Baire. This uses the topology of the group and also applies to incomplete targets. -/

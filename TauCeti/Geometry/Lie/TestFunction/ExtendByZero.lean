@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Lie.TestFunction.Basic
 public import Mathlib.Geometry.Manifold.ContMDiff.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Topology.Algebra.Support
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Extension by zero of test functions from an open subset
@@ -30,13 +32,15 @@ closure lies in `U` restricts to a test function on `U`, and the two operations 
 
 * `TauCeti.LieTestFunction.tsupport_extendByZero`: the support closure of `extendByZero U a` is
   the image of that of `a`.
+* `TauCeti.LieTestFunction.integral_extendByZero_smul`: integrals against `extendByZero U a` are
+  integrals over `U`.
 * `TauCeti.LieTestFunction.extendByZero_restrict`, `restrict_extendByZero`: extension by zero and
   restriction are inverse to each other.
 -/
 
 public section
 
-open Function Set TopologicalSpace
+open Function MeasureTheory Set TopologicalSpace
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -91,6 +95,18 @@ theorem tsupport_extendByZero_subset (a : LieTestFunction I U) :
 
 theorem extendByZero_injective : Injective (extendByZero (I := I) U) :=
   fun a b h ↦ ext fun x ↦ by simpa using congr($h x)
+
+/-- Integrating a function on `G` against the extension by zero of `a` is integrating its
+restriction to `U` against `a`, for the restriction of the measure to `U`. -/
+theorem integral_extendByZero_smul [MeasurableSpace G] (hU : MeasurableSet (U : Set G))
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [SMulWithZero ℂ V] (μ : Measure G)
+    (a : LieTestFunction I U) (f : G → V) :
+    ∫ x, extendByZero U a x • f x ∂μ = ∫ x : U, a x • f x ∂μ.comap (↑) := by
+  have h (x : U) : a x • f x = extendByZero U a x • f x := by rw [extendByZero_apply_coe]
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := U) fun x hx ↦ by
+    rw [extendByZero_apply_of_notMem U a hx, zero_smul]]
+  simp only [h]
+  exact (integral_subtype_comap hU fun x ↦ extendByZero U a x • f x).symm
 
 end ExtendByZero
 
