@@ -22,8 +22,9 @@ sending `(x ⊗ y) ⊗ (x' ⊗ y')` to `(x ⊗ x') ⊗ (y ⊗ y')`.
 
 ## Main declarations
 
-* `TauCeti.ExternalTensorProduct.leftAction φ φ'`: the left action of `B ⊗min B'` on `F ⊗ F'`.
-* `TauCeti.ExternalTensorProduct.interchange`: the interchange unitary, with `interchange_tmul`.
+* `TauCeti.ExternalTensorProduct.interchange`: the interchange unitary, with `interchange_tmul` and
+  `interchange_symm_tmul`. The left action of `B ⊗min B'` on `F ⊗ F'` is
+  `TauCeti.ExternalTensorProduct.leftAction φ φ'`.
 
 ## References
 
@@ -53,24 +54,8 @@ variable {B B' C C' E E' F F' : Type*}
   [PartialOrder (MinTensorProduct B B')] [StarOrderedRing (MinTensorProduct B B')]
   [PartialOrder (MinTensorProduct C C')] [StarOrderedRing (MinTensorProduct C C')]
 
-/-- The left action of `B ⊗min B'` on the external tensor product `F ⊗ F'` of a `B`–`C`
-correspondence `(F, φ)` and a `B'`–`C'` correspondence `(F', φ')`. -/
-noncomputable def leftAction (φ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F F)
-    (φ' : B' →⋆ₙₐ[ℂ] AdjointableMap C'ᵐᵒᵖ F' F') :
-    MinTensorProduct B B' →⋆ₙₐ[ℂ] AdjointableMap (MinTensorProduct C C')ᵐᵒᵖ
-      (ExternalTensorProduct C C' F F') (ExternalTensorProduct C C' F F') :=
-  (endStarHom C C' F F').comp (MinTensorProduct.map φ φ')
-
 variable {φ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F F}
   {φ' : B' →⋆ₙₐ[ℂ] AdjointableMap C'ᵐᵒᵖ F' F'}
-
-omit [PartialOrder B] [StarOrderedRing B] [PartialOrder B'] [StarOrderedRing B']
-  [PartialOrder (MinTensorProduct B B')] [StarOrderedRing (MinTensorProduct B B')] in
-theorem leftAction_of_tmul (b : B) (b' : B') :
-    leftAction φ φ' (CStarTensorProduct.of (minCStarTensorNorm B B') (b ⊗ₜ b')) =
-      map (φ b) (φ' b') := by
-  rw [leftAction, NonUnitalStarAlgHom.comp_apply, MinTensorProduct.map_of_tmul,
-    endStarHom_of_tmul]
 
 variable (E E' φ φ') in
 /-- `(x ⊗ y) ⊗ (x' ⊗ y') ↦ (x ⊗ x') ⊗ (y ⊗ y')` on the algebraic tensor products. -/
@@ -114,127 +99,67 @@ private theorem inner_shuffle (s t : E ⊗[ℂ] F) (s' t' : E' ⊗[ℂ] F') :
         | add t₁ t₂ h₁ h₂ =>
           simp only [TensorProduct.tmul_add, map_add,
             PosSemidefCStarModule.inner_add_right, h₁, h₂, unop_add, op_add]
-        | tmul u' v' =>
-          rw [shuffle_tmul, shuffle_tmul, InteriorTensorProduct.inner_tmul_tmul,
-            inner_tmul_tmul, unop_op, leftAction_of_tmul, map_tmul, inner_tmul_tmul,
-            InteriorTensorProduct.ofTensor_tmul, InteriorTensorProduct.ofTensor_tmul,
-            InteriorTensorProduct.ofTensor_tmul, InteriorTensorProduct.ofTensor_tmul,
-            InteriorTensorProduct.inner_tmul_tmul, InteriorTensorProduct.inner_tmul_tmul]
+        | tmul u' v' => simp [shuffle_tmul, InteriorTensorProduct.inner_tmul_tmul]
 
 private theorem norm_shuffle (s : E ⊗[ℂ] F) (s' : E' ⊗[ℂ] F') :
     ‖shuffle E E' φ φ' (s ⊗ₜ s')‖ =
       ‖InteriorTensorProduct.ofTensor E φ s‖ * ‖InteriorTensorProduct.ofTensor E' φ' s'‖ := by
-  refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).mp ?_
-  have h (X : InteriorTensorProduct E φ) : ‖inner Cᵐᵒᵖ X X‖ = ‖X‖ ^ 2 :=
-    (CStarModule.norm_sq_eq Cᵐᵒᵖ (x := X)).symm
-  have h' (X : InteriorTensorProduct E' φ') : ‖inner C'ᵐᵒᵖ X X‖ = ‖X‖ ^ 2 :=
-    (CStarModule.norm_sq_eq C'ᵐᵒᵖ (x := X)).symm
-  rw [CStarModule.norm_sq_eq (MinTensorProduct C C')ᵐᵒᵖ, inner_shuffle, norm_op,
-    MinTensorProduct.norm_of_tmul, norm_unop, norm_unop, mul_pow, h, h']
+  rw [← norm_tmul (B := C) (B' := C')]
+  exact CStarModule.norm_eq_of_inner_self_eq (A := (MinTensorProduct C C')ᵐᵒᵖ)
+    (by rw [inner_shuffle, inner_tmul_tmul])
 
 variable (E E' φ φ') in
-/-- The shuffle map, extended in its first argument. -/
-private noncomputable def shuffleRight :
-    E' ⊗[ℂ] F' →ₗ[ℂ] InteriorTensorProduct E φ →L[ℂ]
+/-- The shuffle map as a bounded bilinear map of the algebraic interior tensor products. -/
+private noncomputable def shufflePre :
+    InteriorTensor.Pre E φ →L[ℂ] InteriorTensor.Pre E' φ' →L[ℂ]
       InteriorTensorProduct (ExternalTensorProduct B B' E E') (leftAction φ φ') :=
-  let g (s' : E' ⊗[ℂ] F') := (shuffle E E' φ φ').comp
-    ((TensorProduct.mk ℂ (E ⊗[ℂ] F) (E' ⊗[ℂ] F')).flip s')
-  let e := InteriorTensorProduct.ofTensor E φ
-  have hd : DenseRange e := InteriorTensorProduct.denseRange_ofTensor E φ
-  have hb (s' : E' ⊗[ℂ] F') : ∃ c : ℝ, ∀ s, ‖g s' s‖ ≤ c * ‖e s‖ :=
-    ⟨‖InteriorTensorProduct.ofTensor E' φ' s'‖, fun s => by
-      rw [mul_comm]
-      exact (norm_shuffle s s').le⟩
-  have happ (s' : E' ⊗[ℂ] F') (s : E ⊗[ℂ] F) :
-      (g s').extendOfNorm e (e s) = shuffle E E' φ φ' (s ⊗ₜ s') :=
-    LinearMap.extendOfNorm_eq hd (hb s') s
-  { toFun := fun s' => (g s').extendOfNorm e
-    map_add' := fun a b => ContinuousLinearMap.coeFn_injective <|
-      hd.equalizer (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <|
-        funext fun s => by
-          simp only [Function.comp_apply, add_apply, happ,
-            TensorProduct.tmul_add, map_add]
-    map_smul' := fun c a => ContinuousLinearMap.coeFn_injective <|
-      hd.equalizer (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) <|
-        funext fun s => by
-          simp only [Function.comp_apply, RingHom.id_apply, smul_apply, happ,
-            TensorProduct.tmul_smul, map_smul] }
-
-private theorem shuffleRight_apply (s : E ⊗[ℂ] F) (s' : E' ⊗[ℂ] F') :
-    shuffleRight E E' φ φ' s' (InteriorTensorProduct.ofTensor E φ s) =
-      shuffle E E' φ φ' (s ⊗ₜ s') :=
-  LinearMap.extendOfNorm_eq (InteriorTensorProduct.denseRange_ofTensor E φ)
-    ⟨‖InteriorTensorProduct.ofTensor E' φ' s'‖, fun t => by
-      rw [mul_comm]
-      exact (norm_shuffle t s').le⟩ s
-
-private theorem norm_shuffleRight_le (s' : E' ⊗[ℂ] F') :
-    ‖shuffleRight E E' φ φ' s'‖ ≤ 1 * ‖InteriorTensorProduct.ofTensor E' φ' s'‖ := by
-  rw [one_mul]
-  exact LinearMap.opNorm_extendOfNorm_le (InteriorTensorProduct.denseRange_ofTensor E φ)
-    (norm_nonneg _) fun t => by
-      rw [mul_comm]
-      exact (norm_shuffle t s').le
+  LinearMap.mkContinuous₂ ((TensorProduct.curry (shuffle E E' φ φ')).compl₁₂
+      (InteriorTensor.Pre.linearEquivTensor E φ).toLinearMap
+      (InteriorTensor.Pre.linearEquivTensor E' φ').toLinearMap) 1
+    fun ⟨s⟩ ⟨s'⟩ => by simp [norm_shuffle, InteriorTensorProduct.norm_ofTensor]
 
 variable (E E' φ φ') in
 /-- The shuffle map as a continuous bilinear map of the interior tensor products. -/
 private noncomputable def shuffleCLM :
     InteriorTensorProduct E' φ' →L[ℂ] InteriorTensorProduct E φ →L[ℂ]
       InteriorTensorProduct (ExternalTensorProduct B B' E E') (leftAction φ φ') :=
-  (shuffleRight E E' φ φ').extendOfNorm (InteriorTensorProduct.ofTensor E' φ')
+  InteriorTensorProduct.liftCLM (InteriorTensorProduct.liftCLM (shufflePre E E' φ φ')).flip
 
 private theorem shuffleCLM_ofTensor (s : E ⊗[ℂ] F) (s' : E' ⊗[ℂ] F') :
     shuffleCLM E E' φ φ' (InteriorTensorProduct.ofTensor E' φ' s')
       (InteriorTensorProduct.ofTensor E φ s) = shuffle E E' φ φ' (s ⊗ₜ s') := by
-  have h : ∃ c : ℝ, ∀ t', ‖shuffleRight E E' φ φ' t'‖ ≤
-      c * ‖InteriorTensorProduct.ofTensor E' φ' t'‖ :=
-    ⟨1, fun t' => norm_shuffleRight_le (E := E) (φ := φ) t'⟩
-  rw [shuffleCLM, LinearMap.extendOfNorm_eq
-    (InteriorTensorProduct.denseRange_ofTensor E' φ') h, shuffleRight_apply]
+  simp [shuffleCLM, shufflePre]
 
 private theorem inner_shuffleCLM (z w : InteriorTensorProduct E φ)
     (z' w' : InteriorTensorProduct E' φ') :
     inner (MinTensorProduct C C')ᵐᵒᵖ (shuffleCLM E E' φ φ' z' z) (shuffleCLM E E' φ φ' w' w) =
       inner (MinTensorProduct C C')ᵐᵒᵖ (tmul C C' z z') (tmul C C' w w') := by
-  have hG := CStarModule.continuous_inner (A := (MinTensorProduct C C')ᵐᵒᵖ)
-    (E := InteriorTensorProduct (ExternalTensorProduct B B' E E') (leftAction φ φ'))
-  have hX := CStarModule.continuous_inner (A := (MinTensorProduct C C')ᵐᵒᵖ)
-    (E := ExternalTensorProduct C C' (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ'))
-  have hS₁ (a : InteriorTensorProduct E' φ') :
-      Continuous fun b => shuffleCLM E E' φ φ' a b :=
-    (shuffleCLM E E' φ φ' a).continuous
-  have hS₂ (b : InteriorTensorProduct E φ) : Continuous fun a => shuffleCLM E E' φ φ' a b :=
-    ((shuffleCLM E E' φ φ').flip b).continuous
-  have hT₁ (a : InteriorTensorProduct E' φ') : Continuous fun b : InteriorTensorProduct E φ =>
-      tmul C C' b a :=
-    ((tmulCLM C C' (InteriorTensorProduct E φ)
-        (InteriorTensorProduct E' φ')).flip a).continuous.congr fun b => by
-      rw [ContinuousLinearMap.flip_apply, tmulCLM_apply]
-  have hT₂ (b : InteriorTensorProduct E φ) : Continuous fun a : InteriorTensorProduct E' φ' =>
-      tmul C C' b a :=
-    (tmulCLM C C' (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ') b).continuous.congr
-      fun a => tmulCLM_apply b a
-  refine InteriorTensorProduct.induction_on z (isClosed_eq
-    (hG.comp ((hS₁ z').prodMk continuous_const))
-    (hX.comp ((hT₁ z').prodMk continuous_const))) fun s => ?_
-  refine InteriorTensorProduct.induction_on w (isClosed_eq
-    (hG.comp (continuous_const.prodMk (hS₁ w')))
-    (hX.comp (continuous_const.prodMk (hT₁ w')))) fun t => ?_
-  refine InteriorTensorProduct.induction_on z' (isClosed_eq
-    (hG.comp ((hS₂ _).prodMk continuous_const))
-    (hX.comp ((hT₂ _).prodMk continuous_const))) fun s' => ?_
-  refine InteriorTensorProduct.induction_on w' (isClosed_eq
-    (hG.comp (continuous_const.prodMk (hS₂ _)))
-    (hX.comp (continuous_const.prodMk (hT₂ _)))) fun t' => ?_
-  rw [shuffleCLM_ofTensor, shuffleCLM_ofTensor, inner_shuffle, inner_tmul_tmul]
+  have hS : Continuous fun q : InteriorTensorProduct E φ × InteriorTensorProduct E' φ' =>
+      shuffleCLM E E' φ φ' q.2 q.1 :=
+    (shuffleCLM E E' φ φ').flip.continuous₂.congr fun _ => ContinuousLinearMap.flip_apply _ _ _
+  have hT : Continuous fun q : InteriorTensorProduct E φ × InteriorTensorProduct E' φ' =>
+      tmul C C' q.1 q.2 :=
+    (tmulCLM C C' _ _).continuous₂.congr fun _ => tmulCLM_apply _ _
+  refine ((InteriorTensorProduct.denseRange_ofTensor E φ).prodMap
+    (InteriorTensorProduct.denseRange_ofTensor E' φ')).induction_on₂
+    (p := fun q q' : InteriorTensorProduct E φ × InteriorTensorProduct E' φ' =>
+      inner (MinTensorProduct C C')ᵐᵒᵖ (shuffleCLM E E' φ φ' q.2 q.1)
+        (shuffleCLM E E' φ φ' q'.2 q'.1) =
+      inner (MinTensorProduct C C')ᵐᵒᵖ (tmul C C' q.1 q.2) (tmul C C' q'.1 q'.2))
+    (isClosed_eq
+      ((CStarModule.continuous_inner (A := (MinTensorProduct C C')ᵐᵒᵖ)).comp
+        ((hS.comp continuous_fst).prodMk (hS.comp continuous_snd)))
+      ((CStarModule.continuous_inner (A := (MinTensorProduct C C')ᵐᵒᵖ)).comp
+        ((hT.comp continuous_fst).prodMk (hT.comp continuous_snd))))
+    (fun ⟨s, s'⟩ ⟨t, t'⟩ => ?_) (z, z') (w, w')
+  simp only [Prod.map_apply, shuffleCLM_ofTensor, inner_shuffle, inner_tmul_tmul]
 
 variable (E E' φ φ') in
 /-- The shuffle map on the algebraic tensor product of the interior tensor products. -/
 private noncomputable def interchangeAlg :
     InteriorTensorProduct E φ ⊗[ℂ] InteriorTensorProduct E' φ' →ₗ[ℂ]
       InteriorTensorProduct (ExternalTensorProduct B B' E E') (leftAction φ φ') :=
-  TensorProduct.lift <| LinearMap.mk₂ ℂ (fun z z' => shuffleCLM E E' φ φ' z' z)
-    (fun _ _ _ => by simp) (fun _ _ _ => by simp) (fun _ _ _ => by simp) (fun _ _ _ => by simp)
+  TensorProduct.lift (shuffleCLM E E' φ φ').toLinearMap₁₂.flip
 
 private theorem interchangeAlg_tmul (z : InteriorTensorProduct E φ)
     (z' : InteriorTensorProduct E' φ') :
@@ -247,15 +172,14 @@ private theorem denseRange_interchangeAlg : DenseRange (interchangeAlg E E' φ �
   let T : ExternalTensorProduct B B' E E' →L[ℂ] ExternalTensorProduct C C' F F' →L[ℂ]
       InteriorTensorProduct (ExternalTensorProduct B B' E E') (leftAction φ φ') :=
     LinearMap.mkContinuous₂
-      (LinearMap.mk₂ ℂ (InteriorTensorProduct.tmul (ExternalTensorProduct B B' E E')
-          (leftAction φ φ'))
-        InteriorTensorProduct.add_tmul
-        (fun c z w => (InteriorTensorProduct.smul_tmul' c z w).symm)
-        InteriorTensorProduct.tmul_add
-        (fun c z w => InteriorTensorProduct.tmul_smul c z w))
-      1 fun z w => by simpa using InteriorTensorProduct.norm_tmul_le z w
+      (TensorProduct.curry (InteriorTensorProduct.ofTensor _ (leftAction φ φ'))) 1
+      fun z w => by simpa using InteriorTensorProduct.norm_tmul_le z w
+  have hT (z : ExternalTensorProduct B B' E E') (w : ExternalTensorProduct C C' F F') :
+      T z w = InteriorTensorProduct.tmul _ (leftAction φ φ') z w := by
+    simp [T]
   have h₀ (x : E) (x' : E') (y : F) (y' : F') : T (tmul B B' x x') (tmul C C' y y') ∈ p := by
     have h := hrange (InteriorTensorProduct.tmul E φ x y ⊗ₜ InteriorTensorProduct.tmul E' φ' x' y')
+    rw [hT]
     rwa [interchangeAlg_tmul, ← InteriorTensorProduct.ofTensor_tmul,
       ← InteriorTensorProduct.ofTensor_tmul, shuffleCLM_ofTensor, shuffle_tmul] at h
   have h₁ (y : F) (y' : F') (z : ExternalTensorProduct B B' E E') :
@@ -274,7 +198,7 @@ private theorem denseRange_interchangeAlg : DenseRange (interchangeAlg E E' φ �
     (ExternalTensorProduct B B' E E') (leftAction φ φ')]
   refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.mpr ?_) hp
   rintro _ ⟨⟨z, w⟩, rfl⟩
-  exact h₂ z w
+  simpa only [hT, SetLike.mem_coe] using h₂ z w
 
 variable (E E' φ φ') in
 /-- **The interchange unitary**
@@ -287,6 +211,8 @@ noncomputable def interchange :
     (fun z w z' w' => by rw [interchangeAlg_tmul, interchangeAlg_tmul, inner_shuffleCLM])
     denseRange_interchangeAlg
 
+/-- The interchange unitary regroups an elementary tensor by module:
+`(x ⊗ y) ⊗ (x' ⊗ y') ↦ (x ⊗ x') ⊗ (y ⊗ y')`. -/
 @[simp] theorem interchange_tmul (x : E) (y : F) (x' : E') (y' : F') :
     interchange E E' φ φ'
         (tmul C C' (InteriorTensorProduct.tmul E φ x y)
@@ -296,6 +222,14 @@ noncomputable def interchange :
   rw [interchange, unitaryOfInner_tmul, interchangeAlg_tmul,
     ← InteriorTensorProduct.ofTensor_tmul, ← InteriorTensorProduct.ofTensor_tmul,
     shuffleCLM_ofTensor, shuffle_tmul]
+
+/-- The inverse of the interchange unitary: `(x ⊗ x') ⊗ (y ⊗ y') ↦ (x ⊗ y) ⊗ (x' ⊗ y')`. -/
+@[simp] theorem interchange_symm_tmul (x : E) (y : F) (x' : E') (y' : F') :
+    (interchange E E' φ φ').symm
+        (InteriorTensorProduct.tmul (ExternalTensorProduct B B' E E') (leftAction φ φ')
+          (tmul B B' x x') (tmul C C' y y')) =
+      tmul C C' (InteriorTensorProduct.tmul E φ x y) (InteriorTensorProduct.tmul E' φ' x' y') := by
+  rw [CStarModuleUnitary.symm_apply_eq, interchange_tmul]
 
 end ExternalTensorProduct
 
