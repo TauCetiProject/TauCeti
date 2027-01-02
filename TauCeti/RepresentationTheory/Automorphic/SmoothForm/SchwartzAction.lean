@@ -99,16 +99,17 @@ theorem integrable_schwartz_mul_smoothAutomorphicForm [CompleteSpace E]
     {f : adelicSmoothFunctions I G D} (hf : f ∈ smoothAutomorphicForms I H Γ) (x : G × D) :
     Integrable (fun g ↦ Φ g * f.val (x * (g, 1))) μ := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have h₁ : HasModerateGrowth H.restrictFst fun g : G ↦ H (g, 1) :=
-    (HasModerateGrowth.iff_nat H.restrictFst.one_le).2 ⟨1, 1, fun g ↦ by
-      simp [abs_of_nonneg (H.nonneg (g, 1))]⟩
+  have h₁ : HasModerateGrowth H.restrictFst fun g : G ↦ H (g, 1) := by
+    simpa only [← GroupHeight.restrictFst_apply] using .height H.restrictFst.nonneg
   have h₂ : HasModerateGrowth H.restrictFst fun g : G ↦ H (x * (g, 1)) :=
     (H.hasModerateGrowth_self_comp_mul_left x).comp (φ := fun g ↦ (g, 1)) h₁
       H.restrictFst.nonneg
-  refine Φ.integrable_mul_of_hasModerateGrowth hμ ?_
-    ((hasModerateGrowth_of_mem_smoothAutomorphicForms H.one_le hf).comp h₂ H.restrictFst.nonneg)
-  simp only [Prod.mul_def, mul_one]
-  exact ((contMDiff_slice f x.2).continuous.comp (continuous_const_mul x.1)).aestronglyMeasurable
+  have hf' : Continuous fun g : G ↦ f.val (x * (g, 1)) := by
+    simpa only [Prod.mul_def, mul_one, Function.comp_def] using
+      (contMDiff_slice f x.2).continuous.comp (continuous_const_mul x.1)
+  simpa only [smul_eq_mul] using
+    Φ.integrable_smul_of_hasModerateGrowth hμ hf'.aestronglyMeasurable
+      ((hasModerateGrowth_of_mem_smoothAutomorphicForms H.one_le hf).comp h₂ H.restrictFst.nonneg)
 
 variable [I.Boundaryless] [IsTopologicalGroup G] [Finite (G ⧸ Subgroup.connectedComponentOfOne G)]
   [SecondCountableTopology G]

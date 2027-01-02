@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 public import TauCeti.Topology.Algebra.Group.Height
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
@@ -27,6 +28,8 @@ topological vector space `V` has *moderate growth* relative to `H` if for every 
 
 ## Main results
 
+* `WithSeminorms.isOfModerateGrowth_iff`: it suffices to bound the seminorms of a family which
+  defines the topology, and the bounds may contain a constant factor.
 * `ContRepresentation.IsOfModerateGrowth.of_hasModerateGrowth`: the condition depends on the height
   only up to polynomial equivalence.
 * `ContRepresentation.IsOfModerateGrowth.of_isInducing`,
@@ -124,6 +127,22 @@ end IsOfModerateGrowth
 
 end Defs
 
+section WithSeminorms
+
+/-- **Moderate growth can be checked on a family of seminorms which defines the topology**, and the
+bounds may contain a constant factor. -/
+theorem _root_.WithSeminorms.isOfModerateGrowth_iff {𝕜 G V ι : Type*} [NontriviallyNormedField 𝕜]
+    [Group G] [TopologicalSpace G] [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [Module 𝕜 V] {p : SeminormFamily 𝕜 V ι} (hp : WithSeminorms p) {π : ContRepresentation 𝕜 G V}
+    {H : GroupHeight G} :
+    π.IsOfModerateGrowth H ↔ ∀ i, ∃ q : Seminorm 𝕜 V, Continuous q ∧ ∃ (C : ℝ) (n : ℕ),
+      ∀ g v, p i (π g v) ≤ C * H g ^ n * q v := by
+  refine ⟨fun h i ↦ ?_, fun h r hr ↦ hp.exists_seminorm_le_pow_mul H.one_le h hr⟩
+  obtain ⟨q, hq, n, hle⟩ := h (hp.continuous_seminorm i)
+  exact ⟨q, hq, 1, n, by simpa using hle⟩
+
+end WithSeminorms
+
 section Induced
 
 variable {𝕜 G V : Type*} [NontriviallyNormedField 𝕜] [Group G] [TopologicalSpace G]
@@ -161,24 +180,18 @@ theorem isOfModerateGrowth_iff_hasModerateGrowth :
   rw [HasModerateGrowth.iff_nat H.one_le]
   constructor
   · intro h
-    obtain ⟨q, hq, n, hle⟩ := h (p := normSeminorm 𝕜 V) continuous_norm
+    obtain ⟨q, hq, n, hle⟩ := h (p := normSeminorm 𝕜 V)
+      (by simpa only [coe_normSeminorm] using continuous_norm)
+    simp only [coe_normSeminorm] at hle
     obtain ⟨C, hC, hqC⟩ := q.bound_of_continuous_normedSpace hq
     refine ⟨C, n, fun g ↦ (π g : V →L[𝕜] V).opNorm_le_bound
       (mul_nonneg hC.le (pow_nonneg (H.nonneg g) n)) fun v ↦ (hle g v).trans ?_⟩
     rw [mul_right_comm, mul_comm]
     exact mul_le_mul_of_nonneg_right (hqC v) (pow_nonneg (H.nonneg g) n)
-  · rintro ⟨C, n, h⟩ p hp
-    obtain ⟨D, hD, hpD⟩ := p.bound_of_continuous_normedSpace hp
-    refine ⟨(D * C).toNNReal • normSeminorm 𝕜 V, continuous_norm.const_smul (D * C).toNNReal, n,
-      fun g v ↦ ?_⟩
-    calc p (π g v) ≤ D * ‖π g v‖ := hpD _
-      _ ≤ D * (C * H g ^ n * ‖v‖) := by
-        gcongr
-        exact (π g : V →L[𝕜] V).le_of_opNorm_le (h g) v
-      _ = H g ^ n * (D * C * ‖v‖) := by ring
-      _ ≤ H g ^ n * ((D * C).toNNReal • normSeminorm 𝕜 V) v :=
-        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal _)
-          (norm_nonneg v)) (pow_nonneg (H.nonneg g) n)
+  · rintro ⟨C, n, h⟩
+    refine (norm_withSeminorms 𝕜 V).isOfModerateGrowth_iff.2 fun _ ↦
+      ⟨normSeminorm 𝕜 V, by simpa only [coe_normSeminorm] using continuous_norm, C, n, fun g v ↦ ?_⟩
+    simpa only [coe_normSeminorm] using (π g : V →L[𝕜] V).le_of_opNorm_le (h g) v
 
 end Normed
 

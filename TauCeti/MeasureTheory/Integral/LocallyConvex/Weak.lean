@@ -7,10 +7,12 @@ module
 
 public import TauCeti.MeasureTheory.Integral.LocallyConvex.CompactSupport
 public import TauCeti.MeasureTheory.Integral.Pettis.Basic
+import Mathlib.Analysis.LocallyConvex.WeakDual
 import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Analysis.LocallyConvex.Polynormable
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
+import TauCeti.MeasureTheory.Integral.StrongDual
 import TauCeti.Topology.Algebra.Module.OpenQuotient
 
 /-!
@@ -39,8 +41,8 @@ acts on a Fréchet space with at most polynomial growth, where `f g = Φ g • �
 * `TauCeti.HasWeakIntegral.map`, `TauCeti.HasWeakIntegral.apply_eq_integral`: continuous linear maps
   commute with the weak integral.
 * `TauCeti.HasWeakIntegral.seminorm_le`: `p v ≤ ∫ p (f x) dμ`.
-* `TauCeti.HasWeakIntegral.mem`: a closed subspace which contains the values of `f` contains the
-  weak integral.
+* `TauCeti.HasWeakIntegral.mem`: a closed subspace which contains almost all values of `f` contains
+  the weak integral.
 * `MeasureTheory.Integrable.hasWeakIntegral`, `TauCeti.PettisIntegrable.hasWeakIntegral`,
   `ContinuousMap.hasWeakIntegral_compactSupportIntegral`: the Bochner integral, the Pettis integral
   and the integral of a continuous map with compact support are weak integrals.
@@ -88,6 +90,16 @@ theorem _root_.ContinuousMap.hasWeakIntegral_compactSupportIntegral [Topological
 namespace HasWeakIntegral
 
 variable {f f' : X → E} {v v' : E}
+
+/-- The weak integral depends only on the function up to equality almost everywhere. -/
+protected theorem congr (h : HasWeakIntegral f μ v) (hf : f =ᵐ[μ] f') : HasWeakIntegral f' μ v :=
+  fun ℓ ↦ by
+    have hℓ : (fun x ↦ ℓ (f x)) =ᵐ[μ] fun x ↦ ℓ (f' x) := hf.fun_comp ℓ
+    exact ⟨(h ℓ).1.congr hℓ, (integral_congr_ae hℓ).symm.trans (h ℓ).2⟩
+
+theorem _root_.TauCeti.hasWeakIntegral_congr (hf : f =ᵐ[μ] f') :
+    HasWeakIntegral f μ v ↔ HasWeakIntegral f' μ v :=
+  ⟨fun h ↦ h.congr hf, fun h ↦ h.congr hf.symm⟩
 
 protected theorem zero : HasWeakIntegral (0 : X → E) μ 0 := fun ℓ ↦ by simp
 
@@ -141,13 +153,12 @@ variable {𝕜 : Type*} [RCLike 𝕜] [Module 𝕜 E] [IsScalarTower ℝ 𝕜 E]
 function to an integrable one. -/
 theorem integrable_apply (h : HasWeakIntegral f μ v) (ℓ : StrongDual 𝕜 E) :
     Integrable (fun x ↦ ℓ (f x)) μ :=
-  Integrable.re_im_iff.1 ⟨(h (RCLike.reCLM ∘L ℓ.restrictScalars ℝ)).1,
-    (h (RCLike.imCLM ∘L ℓ.restrictScalars ℝ)).1⟩
+  integrable_strongDual_apply_of_real (fun ℓ ↦ (h ℓ).1) ℓ
 
 /-- The weak integral is characterized by the functionals linear over `𝕜 = ℝ` or `𝕜 = ℂ`. -/
 theorem integral_apply (h : HasWeakIntegral f μ v) (ℓ : StrongDual 𝕜 E) :
     ∫ x, ℓ (f x) ∂μ = ℓ v :=
-  (h.apply_eq_integral ℓ (h.integrable_apply ℓ)).symm
+  (strongDual_apply_eq_integral_of_real (fun ℓ ↦ (h ℓ).1) (fun ℓ ↦ (h ℓ).2.symm) ℓ).symm
 
 variable (𝕜) in
 /-- The weak integral is unique if the continuous functionals linear over `𝕜 = ℝ` or `𝕜 = ℂ`
@@ -162,10 +173,10 @@ variable (𝕜) in
 real functional is the real part of such a functional. -/
 theorem _root_.TauCeti.hasWeakIntegral_iff_forall_strongDual [ContinuousConstSMul 𝕜 E] :
     HasWeakIntegral f μ v ↔
-      ∀ ℓ : StrongDual 𝕜 E, Integrable (fun x ↦ ℓ (f x)) μ ∧ ∫ x, ℓ (f x) ∂μ = ℓ v := by
-  refine ⟨fun h ℓ ↦ ⟨h.integrable_apply ℓ, h.integral_apply ℓ⟩, fun h ℓ ↦ ?_⟩
-  obtain ⟨hi, hv⟩ := h (StrongDual.extendRCLike ℓ)
-  exact ⟨by simpa using hi.re, by simpa [← integral_re hi] using congrArg RCLike.re hv⟩
+      ∀ ℓ : StrongDual 𝕜 E, Integrable (fun x ↦ ℓ (f x)) μ ∧ ∫ x, ℓ (f x) ∂μ = ℓ v :=
+  ⟨fun h ℓ ↦ ⟨h.integrable_apply ℓ, h.integral_apply ℓ⟩, fun h ℓ ↦
+    ⟨integrable_strongDual_real_apply (fun ℓ ↦ (h ℓ).1) ℓ,
+      (strongDual_real_apply_eq_integral (fun ℓ ↦ (h ℓ).1) (fun ℓ ↦ (h ℓ).2.symm) ℓ).symm⟩⟩
 
 /-- **The triangle inequality**: `p v ≤ ∫ p (f x) dμ` for a continuous seminorm `p`. -/
 theorem seminorm_le [IsTopologicalAddGroup E] (h : HasWeakIntegral f μ v) {p : Seminorm 𝕜 E}
@@ -177,18 +188,16 @@ theorem seminorm_le [IsTopologicalAddGroup E] (h : HasWeakIntegral f μ v) {p : 
     _ = ‖∫ x, ℓ (f x) ∂μ‖ := congrArg norm (h.integral_apply ℓ).symm
     _ ≤ ∫ x, p (f x) ∂μ := norm_integral_le_of_norm_le hpf (.of_forall fun x ↦ hle (f x))
 
-/-- **A closed subspace which contains the values of `f` contains the weak integral.** -/
+/-- **A closed subspace which contains almost all values of `f` contains the weak integral.** -/
 theorem mem [PolynormableSpace 𝕜 E] (h : HasWeakIntegral f μ v) {W : Submodule 𝕜 E}
-    (hW : IsClosed (W : Set E)) (hf : ∀ x, f x ∈ W) : v ∈ W := by
+    (hW : IsClosed (W : Set E)) (hf : ∀ᵐ x ∂μ, f x ∈ W) : v ∈ W := by
   have := PolynormableSpace.isTopologicalAddGroup (𝕜 := 𝕜) (E := E)
   have := (PolynormableSpace.withSeminorms 𝕜 E).toLocallyConvexSpace
   have := IsScalarTower.continuousSMul (M := ℝ) (α := E) 𝕜
   have : IsClosed (W.restrictScalars ℝ : Set E) := hW
-  have h0 : HasWeakIntegral (fun x ↦ (W.restrictScalars ℝ).mkQL (f x)) μ 0 := by
-    convert! HasWeakIntegral.zero (E := E ⧸ W.restrictScalars ℝ) (μ := μ) using 1
-    exact funext fun x ↦ (Submodule.Quotient.mk_eq_zero _).2 (hf x)
-  exact (Submodule.Quotient.mk_eq_zero (W.restrictScalars ℝ)).1
-    ((h.map (W.restrictScalars ℝ).mkQL).unique ℝ h0)
+  have h0 : (fun x ↦ (W.restrictScalars ℝ).mkQL (f x)) =ᵐ[μ] 0 :=
+    hf.mono fun x hx ↦ by simpa using hx
+  simpa using ((h.map (W.restrictScalars ℝ).mkQL).congr h0).unique ℝ .zero
 
 end RCLike
 
@@ -267,14 +276,15 @@ theorem exists_hasWeakIntegral (𝕜 : Type*) [RCLike 𝕜] [TopologicalSpace X]
           exact norm_sub_le _ _
       _ < ε := by linarith [hu' hle hm, hu' hle hn]
   obtain ⟨v, hv⟩ := cauchySeq_tendsto_of_complete hcauchy
-  refine ⟨v, (hasWeakIntegral_iff_forall_strongDual 𝕜).2 fun ℓ ↦ ⟨?_, ?_⟩⟩
-  · exact (integrable_norm_iff (ℓ.continuous.comp hf).aestronglyMeasurable).1
-      (hi ((normSeminorm 𝕜 𝕜).comp ℓ.toLinearMap) ℓ.continuous.norm)
-  · refine tendsto_nhds_unique ?_ ((ℓ.continuous.tendsto v).comp hv)
-    refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
-    obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
-    refine ⟨(⟨(normSeminorm 𝕜 𝕜).comp ℓ.toLinearMap, ℓ.continuous.norm⟩, k), fun m hm ↦ ?_⟩
-    rw [dist_eq_norm]
-    exact (hu' (ℓ := ℓ.toLinearMap) (fun y ↦ le_rfl) hm).trans_lt hk
+  refine ⟨v, (hasWeakIntegral_iff_forall_strongDual 𝕜).2 fun ℓ ↦ ?_⟩
+  have hℓ : Continuous ℓ.toLinearMap.toSeminorm := by
+    simpa only [LinearMap.coe_toSeminorm, ContinuousLinearMap.coe_coe] using ℓ.continuous.norm
+  refine ⟨(integrable_norm_iff (ℓ.continuous.comp hf).aestronglyMeasurable).1
+    (by simpa using hi _ hℓ), tendsto_nhds_unique ?_ ((ℓ.continuous.tendsto v).comp hv)⟩
+  refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
+  refine ⟨(⟨_, hℓ⟩, k), fun m hm ↦ ?_⟩
+  rw [dist_eq_norm]
+  exact (hu' (ℓ := ℓ.toLinearMap) (fun y ↦ LinearMap.toSeminorm_apply.ge) hm).trans_lt hk
 
 end TauCeti

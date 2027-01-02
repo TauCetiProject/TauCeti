@@ -523,23 +523,9 @@ private theorem exists_seminorm_le_pow {S : Type*} {a : S → G}
     {p : Seminorm ℂ (UniformGrowthStage I H Γ J N)} (hp : Continuous p) :
     ∃ q : Seminorm ℂ (UniformGrowthStage I H Γ J N), Continuous q ∧ ∃ n : ℕ, ∀ s f,
       p (contRepresentation I H Γ J N (a s) f) ≤ A s ^ n * q f := by
-  obtain ⟨t, C, -, hpt⟩ := Seminorm.bound_of_continuous (withSeminorms I H Γ J N) p hp
-  choose q hq n h using exists_forall_seminorm_le_pow (Γ := Γ) (J := J) (N := N) hA hH hAd
-  have hr (f) : (C • ∑ u ∈ t, q u) f = C * ∑ u ∈ t, q u f := by
-    simp [sum_apply, NNReal.smul_def]
-  refine ⟨C • ∑ u ∈ t, q u, ?_, ∑ u ∈ t, n u, fun s f ↦ (hpt _).trans ?_⟩
-  · simp only [funext hr]
-    exact continuous_const.mul (continuous_finsetSum t fun u _ ↦ hq u)
-  have hA₀ := zero_le_one.trans (hA s)
-  rw [hr, mul_left_comm, smul_apply, NNReal.smul_def, smul_eq_mul]
-  refine mul_le_mul_of_nonneg_left (Seminorm.finset_sup_apply_le
-    (mul_nonneg (pow_nonneg hA₀ _) (Finset.sum_nonneg fun _ _ ↦ apply_nonneg _ _))
-    fun u hu ↦ ?_) C.val_nonneg
-  rw [seminormFamily_apply]
-  exact (h u s f).trans (mul_le_mul
-    (pow_le_pow_right₀ (hA s) (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hu))
-    (Finset.single_le_sum (f := fun u ↦ q u f) (fun _ _ ↦ apply_nonneg _ _) hu)
-    (apply_nonneg _ _) (pow_nonneg hA₀ _))
+  refine (withSeminorms I H Γ J N).exists_seminorm_le_pow_mul hA (fun u ↦ ?_) hp
+  obtain ⟨q, hq, n, h⟩ := exists_forall_seminorm_le_pow (Γ := Γ) (J := J) (N := N) hA hH hAd u
+  exact ⟨q, hq, 1, n, by simpa only [one_mul, seminormFamily_apply] using h⟩
 
 /-- **The action is equicontinuous on compact sets**: for a compact set `K` and a continuous
 seminorm `p` of the stage there is a continuous seminorm `q` with `p (R(g) f) ≤ q f` for all `g` in

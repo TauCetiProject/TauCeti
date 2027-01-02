@@ -456,18 +456,6 @@ theorem Integrable.mconvolution_integrand_mul (hf : Integrable f ν) (hg : Integ
   (hf.mconvolution_integrand hg).mul_bdd
     (hh.comp_quasiMeasurePreserving quasiMeasurePreserving_fst) (quasiMeasurePreserving_fst.ae hC)
 
-/-- The integral of a convolution of integrable functions is the product of their integrals. -/
-theorem integral_mconvolution (hf : Integrable f ν) (hg : Integrable g μ) :
-    ∫ x, (f ⋆ₘ[ν] g) x ∂μ = (∫ y, f y ∂ν) * ∫ x, g x ∂μ := by
-  have hshear := measurePreserving_prod_inv_mul_swap μ ν
-  have hfg : AEStronglyMeasurable (fun p : G × G ↦ f p.1 * g p.2)
-      ((μ.prod ν).map fun p ↦ (p.2, p.2⁻¹ * p.1)) := by
-    rw [hshear.map_eq]
-    exact (hf.mul_prod hg).aestronglyMeasurable
-  simp only [mconvolution_def]
-  rw [integral_integral (hf.mconvolution_integrand hg), ← integral_prod_mul, ← hshear.map_eq,
-    integral_map hshear.aemeasurable hfg]
-
 /-- **Integrating against a convolution**, for a function `F` with values in a normed space:
 `∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν`, for an s-finite measure `ν`
 and a left-invariant s-finite measure `μ`, if the integrand on `G × G` is integrable. The proof
@@ -482,6 +470,13 @@ theorem integral_mconvolution_smul {E : Type*} [NormedAddCommGroup E] [NormedSpa
     simpa only [Function.comp_def, mul_inv_cancel_left, Function.uncurry_def] using
       (measurePreserving_prod_inv_mul_swap μ ν).integrable_comp_of_integrable hint
   exact integral_mconvolution_smul_of_integral_swap (integral_integral_swap hs)
+
+/-- The integral of a convolution of integrable functions is the product of their integrals. -/
+theorem integral_mconvolution (hf : Integrable f ν) (hg : Integrable g μ) :
+    ∫ x, (f ⋆ₘ[ν] g) x ∂μ = (∫ y, f y ∂ν) * ∫ x, g x ∂μ := by
+  simpa [integral_mul_const] using
+    integral_mconvolution_smul (f := f) (g := g) (μ := μ) (ν := ν) (F := fun _ ↦ (1 : 𝕜))
+      (by simpa using hf.mul_prod hg)
 
 /-- Pointwise associativity of convolution: for an s-finite measure `ν` on the first factor and
 a left-invariant s-finite measure `μ` on the second, under integrability of the triple product

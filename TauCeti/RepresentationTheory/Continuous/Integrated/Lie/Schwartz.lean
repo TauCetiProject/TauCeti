@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.SchwartzFunction.Convolution
 public import TauCeti.MeasureTheory.Integral.LocallyConvex.Weak
 public import TauCeti.RepresentationTheory.Continuous.Integrated.Lie.Basic
 public import TauCeti.RepresentationTheory.Continuous.ModerateGrowth
+import Mathlib.Analysis.LocallyConvex.WeakDual
 import TauCeti.Analysis.LocallyConvex.Polynormable
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
 
@@ -110,9 +111,9 @@ theorem IsOfModerateGrowth.exists_seminorm_integral_smul_le (hm : π.IsOfModerat
       gcongr
       simpa using integral_pow_mul_invariantDeriv_le hN n [] [] Φ
     _ ≤ seminorm (n + N) [] [] Φ * ((∫ g, (H g ^ N)⁻¹ ∂μ).toNNReal • q) v := by
-      rw [mul_assoc]
+      rw [mul_assoc, smul_apply, NNReal.smul_def, smul_eq_mul]
       gcongr
-      exact mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal _) (apply_nonneg q v)
+      exact Real.le_coe_toNNReal _
 
 /-- For a Schwartz function `Φ` the orbit map `g ↦ Φ g • π g v` has a weak integral. -/
 theorem IsOfModerateGrowth.exists_hasWeakIntegral_smul [SecondCountableTopology G]
@@ -169,8 +170,10 @@ def schwartzIntegratedOperator : LieSchwartzFunction I H →ₗ[ℂ] V →L[ℂ]
     refine (PolynormableSpace.withSeminorms ℂ V).continuous_of_continuous_comp _ fun p ↦ ?_
     obtain ⟨q, hq, n, h⟩ := exists_seminorm_schwartzAction_le (I := I) hm hπ hH p.property
     exact Seminorm.continuous_of_le (q := (seminorm n [] [] Φ).toNNReal • q)
-      (hq.const_smul (seminorm n [] [] Φ).toNNReal) fun v ↦ (h Φ v).trans <|
-        mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal _) (apply_nonneg q v)⟩
+      (hq.const_smul (seminorm n [] [] Φ).toNNReal) fun v ↦ (h Φ v).trans <| by
+        rw [smul_apply, NNReal.smul_def, smul_eq_mul]
+        gcongr
+        exact Real.le_coe_toNNReal _⟩
   map_add' Φ Ψ := ContinuousLinearMap.ext fun v ↦ by simp
   map_smul' c Φ := ContinuousLinearMap.ext fun v ↦ by simp
 
@@ -218,8 +221,8 @@ theorem map_schwartzIntegratedOperator {W : Type*} [AddCommGroup W] [Module ℂ 
 theorem schwartzIntegratedOperator_mem {W : Submodule ℂ V} (hW : IsClosed (W : Set V))
     (hinv : ∀ g, ∀ v ∈ W, π g v ∈ W) (Φ : LieSchwartzFunction I H) {v : V} (hv : v ∈ W) :
     schwartzIntegratedOperator hm hπ hH Φ v ∈ W :=
-  (hasWeakIntegral_schwartzIntegratedOperator hm hπ hH Φ v).mem hW fun g ↦
-    W.smul_mem _ (hinv g v hv)
+  (hasWeakIntegral_schwartzIntegratedOperator hm hπ hH Φ v).mem hW <|
+    .of_forall fun g ↦ W.smul_mem _ (hinv g v hv)
 
 /-- On an invariant vector a Schwartz function acts by its integral. -/
 theorem schwartzIntegratedOperator_apply_of_forall_eq (Φ : LieSchwartzFunction I H) {v : V}
@@ -269,8 +272,9 @@ private theorem integrable_mul_smul_strongDual
     Integrable (fun x : G × G ↦ (Φ x.1 * Ψ x.2) • ℓ (π (x.1 * x.2) v)) (μ.prod μ) := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have := hH.sigmaFinite
-  obtain ⟨q, hq, n, hn⟩ := isOfModerateGrowth_iff.1 hm
-    (p := (normSeminorm ℂ ℂ).comp ℓ.toLinearMap) ℓ.continuous.norm
+  obtain ⟨q, hq, n, hn⟩ := isOfModerateGrowth_iff.1 hm (p := ℓ.toLinearMap.toSeminorm)
+    (by simpa only [LinearMap.coe_toSeminorm, ContinuousLinearMap.coe_coe] using ℓ.continuous.norm)
+  simp only [LinearMap.toSeminorm_apply, ContinuousLinearMap.coe_coe] at hn
   obtain ⟨q', -, k, hk⟩ := isOfModerateGrowth_iff.1 hm hq
   have hi (Θ : LieSchwartzFunction I H) (r : ℕ) : Integrable (fun g ↦ H g ^ r * ‖Θ g‖) μ := by
     simpa using integrable_pow_mul_invariantDeriv hH r [] [] Θ
@@ -321,11 +325,11 @@ theorem schwartzIntegratedOperator_apply [OpensMeasurableSpace G]
     (hσ : ∀ w, Continuous fun g ↦ σ g w) (hH : H.HasIntegrableInvPow μ)
     (Φ : LieSchwartzFunction I H) (w : W) :
     schwartzIntegratedOperator hm hσ hH Φ w = ∫ g, Φ g • σ g w ∂μ := by
-  obtain ⟨_, -, _, h⟩ :=
-    hm.exists_seminorm_integral_smul_le (I := I) hσ hH (p := normSeminorm ℂ W) continuous_norm
+  have h : HasModerateGrowth H fun g ↦ σ g w :=
+    .of_norm_le_mul (isOfModerateGrowth_iff_hasModerateGrowth.1 hm)
+      (.of_bounded (f := fun _ ↦ w) fun _ ↦ le_rfl) H.nonneg fun g ↦ (σ g : W →L[ℂ] W).le_opNorm w
   exact (hasWeakIntegral_schwartzIntegratedOperator hm hσ hH Φ w).unique ℂ
-    ((integrable_norm_iff (Φ.continuous.smul (hσ w)).aestronglyMeasurable).1
-      (h Φ w).1).hasWeakIntegral
+    (Φ.integrable_smul_of_hasModerateGrowth hH (hσ w).aestronglyMeasurable h).hasWeakIntegral
 
 /-- On a Banach space the operator of a test function is
 `ContRepresentation.lieIntegratedOperator`. -/
