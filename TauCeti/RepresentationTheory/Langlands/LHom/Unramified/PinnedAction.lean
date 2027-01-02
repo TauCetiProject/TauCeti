@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PinnedAction
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Archimedean.DecompositionMap
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Archimedean.Absolute
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Decomposition
 public import TauCeti.RepresentationTheory.Langlands.LHom.Unramified.WeilGroup
 import TauCeti.Analysis.Normed.Group.Int

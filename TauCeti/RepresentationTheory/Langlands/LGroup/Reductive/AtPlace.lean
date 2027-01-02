@@ -33,8 +33,8 @@ group of the place.
 
 All in the namespace `TauCeti.AbsoluteRootData`:
 
-* `lGroupMapAtPlace N A j`: the homomorphism from the L-group at a finite place to the L-group over
-  `W_F`.
+* `lGroupMapAtFinitePlace N A j`: the homomorphism from the L-group at a finite place to the L-group
+  over `W_F`.
 * `lGroupMapAtRealPlace N A hτ`: the homomorphism from the L-group at a real place to the L-group
   over `W_F`.
 
@@ -42,10 +42,10 @@ All in the namespace `TauCeti.AbsoluteRootData`:
 
 In the same namespace:
 
-* `lGroupMapAtPlace_injective` and `lGroupMapAtRealPlace_injective`: the homomorphisms from the
-  L-groups at the places are injective.
-* `exists_forall_lGroupMapAtPlace_eq_conj` and `exists_forall_lGroupMapAtRealPlace_eq_conj`: the
-  dependence on the embedding of the algebraic closures or in `ℂ`.
+* `lGroupMapAtFinitePlace_injective` and `lGroupMapAtRealPlace_injective`: the homomorphisms from
+  the L-groups at the places are injective.
+* `exists_forall_lGroupMapAtFinitePlace_eq_conj` and `exists_forall_lGroupMapAtRealPlace_eq_conj`:
+  the dependence on the embedding of the algebraic closures or in `ℂ`.
 
 ## References
 
@@ -87,28 +87,28 @@ algebraic closures. This is the homomorphism `(g, w) ↦ (g, ι_j w)` from the L
 to the Weil form of the L-group of `G`, for the local Weil map `ι_j : W_{F_v} → W_F`. By
 `TauCeti.AbsoluteRootData.range_lGroupMap` its image is the inverse image of `ι_j (W_{F_v})`. It is
 continuous, by `TauCeti.Langlands.LGroup.continuous_map`. -/
-abbrev lGroupMapAtPlace : D.LGroup N j.localWeilToAbsoluteGaloisGroup A →*
+abbrev lGroupMapAtFinitePlace : D.LGroup N j.localWeilToAbsoluteGaloisGroup A →*
     D.LGroup N (globalWeilToAbsoluteGaloisGroup F : GlobalWeilGroup F →* _) A :=
   D.lGroupMap N A (j.restrictSeparableClosure.localWeilMap : _ →* GlobalWeilGroup F)
     j.globalWeilToAbsoluteGaloisGroup_comp_localWeilMap_restrictSeparableClosure
 
 /-- **The homomorphism from the L-group at a finite place to the L-group over `W_F` is
 injective.** -/
-theorem lGroupMapAtPlace_injective : Function.Injective (D.lGroupMapAtPlace N A j) :=
+theorem lGroupMapAtFinitePlace_injective : Function.Injective (D.lGroupMapAtFinitePlace N A j) :=
   D.lGroupMap_injective N _ A _ j.restrictSeparableClosure.localWeilMap_injective
 
 /-- **The L-group at a finite place and the embedding of algebraic closures.** For two embeddings
 `j` and `j'` of `Fᵃˡᵍ` in `(F_v)ᵃˡᵍ` there is an element `z` of `W_F` with `j = j' ∘ z` such that
 the homomorphism for `j'` maps `(z(g), w)` to the conjugate by `z` of the image of `(g, w)` under
 the homomorphism for `j`. -/
-theorem exists_forall_lGroupMapAtPlace_eq_conj
+theorem exists_forall_lGroupMapAtFinitePlace_eq_conj
     (j j' : AlgebraicClosure F →ₐ[F] AlgebraicClosure (v.adicCompletion F)) :
     ∃ z : GlobalWeilGroup F,
       (∀ x, j' (toAlgEquiv (globalWeilToAbsoluteGaloisGroup F z) x) = j x) ∧
         ∀ (g : WithConv (H →ₐ[K] A)) (w : WeilGroup (v.adicCompletion F)),
-          D.lGroupMapAtPlace N A j' ⟨CommHopfAlgCat.pointsAction (D.dualGroupAction N
+          D.lGroupMapAtFinitePlace N A j' ⟨CommHopfAlgCat.pointsAction (D.dualGroupAction N
               (globalWeilToAbsoluteGaloisGroup F : GlobalWeilGroup F →* _)).coordinate A z g, w⟩ =
-            inr z * D.lGroupMapAtPlace N A j ⟨g, w⟩ * (inr z)⁻¹ := by
+            inr z * D.lGroupMapAtFinitePlace N A j ⟨g, w⟩ * (inr z)⁻¹ := by
   obtain ⟨z, hz, h⟩ :=
     AlgHom.exists_forall_localWeilMap_restrictSeparableClosure_eq_conj j j'
   exact ⟨z, hz, fun g w ↦ SemidirectProduct.ext (by simp) (by simp [h])⟩

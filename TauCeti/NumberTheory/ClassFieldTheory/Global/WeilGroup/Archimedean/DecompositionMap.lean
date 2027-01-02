@@ -9,17 +9,14 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Archimedean
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Galois
 
 /-!
-# The local Weil maps at the infinite places and the absolute Galois group
+# The decomposition map at a real place
 
-Let `K` be a number field with separable closure `Kˢ`, and let `τ : Kˢ → ℂ` be a complex embedding.
-This file describes the composites of the local Weil maps of `τ` with the homomorphism
-`W_K → Gal(Kᵃˡᵍ/K)`.
-
-* The composite `W_ℂ → W_K → Gal(Kᵃˡᵍ/K)` is trivial.
-* If `τ` is real on `K`, then the composite `W_ℝ → W_K → Gal(Kᵃˡᵍ/K)` factors through the projection
-  `W_ℝ → Gal(ℂ/ℝ)`. The resulting homomorphism `Gal(ℂ/ℝ) → Gal(Kᵃˡᵍ/K)` is the decomposition map
-  at the real place of `τ`: an automorphism of `ℂ` over `ℝ` is mapped to the automorphism that it
-  induces on `Kˢ` through `τ`. It is injective.
+Let `K` be a number field with separable closure `Kˢ`, and let `τ : Kˢ → ℂ` be a complex embedding
+that is real on `K`. The composite `W_ℝ → W_K → Gal(Kᵃˡᵍ/K)` of the local Weil map of `τ` with the
+homomorphism from `W_K` to the absolute Galois group factors through the projection
+`W_ℝ → Gal(ℂ/ℝ)`. The resulting homomorphism `Gal(ℂ/ℝ) → Gal(Kᵃˡᵍ/K)` is the decomposition map at
+the real place of `τ`: an automorphism of `ℂ` over `ℝ` is mapped to the automorphism that it induces
+on `Kˢ` through `τ`. It is injective.
 
 ## Main definitions
 
@@ -50,12 +47,6 @@ namespace TauCeti.ClassFieldTheory
 open WeilGroupReal
 
 variable {K : Type} [Field K] [NumberField K] {τ : SeparableClosure K →+* ℂ}
-
-/-- The local Weil map of a complex embedding has trivial image in the absolute Galois group. -/
-@[simp]
-theorem globalWeilToAbsoluteGaloisGroup_globalComplexWeilMap (τ : SeparableClosure K →+* ℂ)
-    (z : WeilGroupComplex) : globalWeilToAbsoluteGaloisGroup K (globalComplexWeilMap τ z) = 1 := by
-  rw [globalWeilToAbsoluteGaloisGroup_apply, globalWeilToAbsolute_globalComplexWeilMap, map_one]
 
 variable (hτ : ComplexEmbedding.IsReal (τ.comp (algebraMap K (SeparableClosure K))))
 

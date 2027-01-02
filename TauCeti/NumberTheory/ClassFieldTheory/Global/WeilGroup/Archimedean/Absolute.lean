@@ -57,6 +57,9 @@ In the namespace `TauCeti.ClassFieldTheory`:
 * `eq_globalComplexWeilMap_iff` and `exists_eq_conj_globalRealWeilMap`: uniqueness.
 * `mul_globalComplexWeilMap_mul_inv` and `exists_globalRealWeilMap_eq_conj`: the change of `τ` by
   the image of an element of `W_K`.
+* `globalWeilToAbsolute_globalComplexWeilMap` and
+  `globalWeilToAbsoluteGaloisGroup_globalComplexWeilMap`: the local Weil map of a complex embedding
+  has trivial image in the absolute Galois group.
 * `apply_globalWeilToAbsolute_globalRealWeilMap` and
   `map_globalWeilToAbsolute_range_globalRealWeilMap`: the local Weil map at a real place lies over
   the homomorphism `Gal(ℂ/ℝ) → Gal(Kˢ/K)`, whose image is the decomposition group of the place
@@ -145,6 +148,13 @@ theorem globalWeilToAbsolute_globalComplexWeilMap (τ : SeparableClosure K →+*
     (z : WeilGroupComplex) : globalWeilToAbsolute K (globalComplexWeilMap τ z) = 1 :=
   (globalWeilToAbsolute_eq_iff K).2 fun L ↦ by
     rw [AlgHom.globalWeilToRelative_globalComplexWeilMap, rightHom_relativeComplexWeilMap, map_one]
+
+/-- The local Weil map of a complex embedding has trivial image in the absolute Galois group
+`Gal(Kᵃˡᵍ/K)`. -/
+@[simp]
+theorem globalWeilToAbsoluteGaloisGroup_globalComplexWeilMap (τ : SeparableClosure K →+* ℂ)
+    (z : WeilGroupComplex) : globalWeilToAbsoluteGaloisGroup K (globalComplexWeilMap τ z) = 1 := by
+  rw [globalWeilToAbsoluteGaloisGroup_apply, globalWeilToAbsolute_globalComplexWeilMap, map_one]
 
 /-- **Conjugation in `W_K` permutes the local Weil maps**: conjugation by an element with image `σ`
 in the absolute Galois group takes the local Weil map of `τ` to that of `τ ∘ σ⁻¹`. -/
