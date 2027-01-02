@@ -24,7 +24,8 @@ cuts the number of degree-`d` coefficient vectors over `R` by a factor of at lea
 `(#S) ^ (#σ)` when `d > 0`. Indeed, adding a variable linear form times a fixed form
 taking value one at the point gives that many disjoint translates. Counting incidences
 and using all unit multiples of each witness then saves a factor of `#Sˣ` even when
-the point varies.
+the point varies. In degree zero this last bound holds because a constant form with a zero
+over `S` vanishes over `S`.
 
 Taking `R = ℤ/p^r` and `S = ℤ/p^e` bounds the number of forms having a primitive zero
 with gradient valuation at least `e`. This controls the large valuations that occur
@@ -42,11 +43,11 @@ open Finset MvPolynomial
 
 namespace TauCeti.FormDensity
 
-variable {σ R S : Type*} [Fintype σ] [DecidableEq σ] [CommRing R] [CommRing S] {d : ℕ}
+variable {σ R S : Type*} [Fintype σ] [DecidableEq σ] [NonAssocRing R] {d : ℕ}
 
 -- Recover the linear factor from the value and first derivatives of the product.
-private theorem exists_separating_forms {x : σ → S} (hx : Module.IsUnimodular S x)
-    (hd : d ≠ 0) :
+private theorem exists_separating_forms [CommSemiring S] [IsLeftCancelAdd S] {x : σ → S}
+    (hx : Module.IsUnimodular S x) (hd : d ≠ 0) :
     ∃ b : (σ → S) → Monomials σ d → S, ∀ v w,
       eval x (form (b v)) = eval x (form (b w)) →
       (∀ i, eval x (pderiv i (form (b v))) = eval x (pderiv i (form (b w)))) → v = w := by
@@ -66,14 +67,19 @@ private theorem exists_separating_forms {x : σ → S} (hx : Module.IsUnimodular
   simpa only [form_coeff (hdeg _), pderiv_mul, hD, map_add, map_mul, eval_C,
     hc', hv, one_mul, add_right_inj] using hgrad i
 
-/-- At a prescribed primitive point over a quotient ring, simultaneous vanishing of the
-form and all its partial derivatives costs a factor of at least `(#S) ^ (#σ)`. -/
-theorem card_mul_le_of_singular_at [Fintype R] [Fintype S] {φ : R →+* S}
+/-- At a prescribed primitive point over a commutative quotient `S` of a finite ring `R`, which need
+not be commutative or associative, simultaneous vanishing of a form of degree `d ≠ 0` and all its
+partial derivatives costs a factor of at least `(#S) ^ (#σ)`. -/
+theorem card_mul_le_of_singular_at [CommSemiring S] [Fintype R] [Fintype S] {φ : R →+* S}
     (hφ : Function.Surjective φ) (hd : d ≠ 0) {x : σ → S} (hx : Module.IsUnimodular S x)
     {t : Finset (Monomials σ d → R)}
     (ht : ∀ a ∈ t, eval x (form (φ ∘ a)) = 0 ∧
       ∀ i, eval x (pderiv i (form (φ ∘ a))) = 0) :
     #t * Fintype.card (σ → S) ≤ Fintype.card (Monomials σ d → R) := by
+  -- As a quotient of `R`, the semiring `S` has negatives, so addition in it is cancellative.
+  have : IsLeftCancelAdd S := ⟨fun a b c h ↦ by
+    obtain ⟨a, rfl⟩ := hφ a
+    simpa [← add_assoc, ← map_add] using congrArg (φ (-a) + ·) h⟩
   obtain ⟨b, hb⟩ := exists_separating_forms hx hd
   choose lift hlift using fun v ↦ hφ.comp_left (b v)
   let f : t × (σ → S) → Monomials σ d → R := fun z ↦ z.1.val + lift z.2
@@ -95,15 +101,41 @@ theorem card_mul_le_of_singular_at [Fintype R] [Fintype S] {φ : R →+* S}
   subst w
   exact Prod.ext (Subtype.ext (add_right_cancel heq)) rfl
 
+-- A form of degree zero is constant, so a zero forces its coefficient into the kernel of `φ`, and
+-- adding a lift of each element of `S` gives `#S` disjoint translates.
+private theorem card_mul_card_le_of_exists_eval_eq_zero [CommSemiring S] [Fintype R] [Fintype S]
+    {φ : R →+* S} (hφ : Function.Surjective φ) {t : Finset (Monomials σ 0 → R)}
+    (ht : ∀ a ∈ t, ∃ x : σ → S, eval x (form (φ ∘ a)) = 0) :
+    #t * Fintype.card S ≤ Fintype.card (Monomials σ 0 → R) := by
+  let m₀ : Monomials σ 0 := ⟨0, by simp⟩
+  have hzero (a) (ha : a ∈ t) : φ (a m₀) = 0 := by
+    obtain ⟨x, hx⟩ := ht a ha
+    rwa [totalDegree_eq_zero_iff_eq_C.mp
+      ((totalDegree_zero_iff_isHomogeneous _).mpr (form_isHomogeneous _)), eval_C,
+      coeff_form_coe (φ ∘ a) m₀] at hx
+  choose lift hlift using hφ
+  let f : t × S → Monomials σ 0 → R := fun z ↦ z.1.val + Function.const _ (lift z.2)
+  suffices Function.Injective f by
+    simpa only [Fintype.card_prod, Fintype.card_coe] using Fintype.card_le_of_injective f this
+  rintro ⟨a, u⟩ ⟨a', v⟩ heq
+  obtain rfl : u = v := by
+    simpa [f, hlift, hzero a a.property, hzero a' a'.property] using congrArg φ (congrFun heq m₀)
+  exact Prod.ext (Subtype.ext (add_right_cancel heq)) rfl
+
 /-- If every form in a family has a singular primitive zero after reduction to `S`,
 the family has size at most the total number of coefficient vectors divided by `#Sˣ`. -/
-theorem card_mul_card_units_le_of_exists_singular [Fintype R] [Fintype S] [Fintype Sˣ]
-    {φ : R →+* S} (hφ : Function.Surjective φ) (hd : d ≠ 0)
+theorem card_mul_card_units_le_of_exists_singular [CommRing S] [Fintype R] [Fintype S] [Fintype Sˣ]
+    {φ : R →+* S} (hφ : Function.Surjective φ)
     {t : Finset (Monomials σ d → R)}
     (ht : ∀ a ∈ t, ∃ x ∈ primitiveZeros (φ ∘ a),
       ∀ i, eval x (pderiv i (form (φ ∘ a))) = 0) :
     #t * Fintype.card Sˣ ≤ Fintype.card (Monomials σ d → R) := by
   classical
+  rcases eq_or_ne d 0 with rfl | hd
+  · refine (Nat.mul_le_mul_left _ (Fintype.card_le_of_injective _ Units.val_injective)).trans
+      (card_mul_card_le_of_exists_eval_eq_zero hφ fun a ha ↦ ?_)
+    obtain ⟨x, hx, -⟩ := ht a ha
+    exact ⟨x, (mem_primitiveZeros.mp hx).2⟩
   let rel (a : Monomials σ d → R) (x : σ → S) :=
     eval x (form (φ ∘ a)) = 0 ∧ ∀ i, eval x (pderiv i (form (φ ∘ a))) = 0
   let pts := primitiveVectors σ S
@@ -134,7 +166,7 @@ theorem card_mul_card_units_le_of_exists_singular [Fintype R] [Fintype S] [Finty
 /-- **High gradient stratum count** (Browning–Le Boudec–Sawin, Lemma 5.6).
 The bound holds for the entire tail of gradient valuations witnessed at primitive zeros,
 even allowing imprimitive coefficients. -/
-theorem card_le_of_le_cappedValuation_pderiv {p r e : ℕ} [Fact p.Prime] (hd : d ≠ 0)
+theorem card_le_of_le_cappedValuation_pderiv {p r e : ℕ} [Fact p.Prime]
     {t : Finset (Monomials σ d → ZMod (p ^ r))}
     (ht : ∀ a ∈ t, ∃ x ∈ primitiveZeros a,
       e ≤ ZMod.cappedValuation (fun i ↦ eval x (pderiv i (form a)))) :
@@ -153,7 +185,7 @@ theorem card_le_of_le_cappedValuation_pderiv {p r e : ℕ} [Fact p.Prime] (hd : 
         exact (ZMod.castHom_eq_zero_iff_dvd_val _ _).mpr
           (((ZMod.le_cappedValuation_iff _).mp hg).2 i)
     have h := card_mul_card_units_le_of_exists_singular
-      (ZMod.castHom_surjective (pow_dvd_pow p her)) hd hred
+      (ZMod.castHom_surjective (pow_dvd_pow p her)) hred
     rw [ZMod.card_units_eq_totient, Fintype.card_fun, Fintype.card_coe, ZMod.card, ← pow_mul] at h
     have hu : p ^ e ≤ 2 * (p ^ e).totient := by
       cases e with
