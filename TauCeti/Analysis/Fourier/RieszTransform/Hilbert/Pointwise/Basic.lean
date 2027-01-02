@@ -423,6 +423,18 @@ theorem HasHilbertTransformAt.sub (hfL : HasHilbertTransformAt f L x)
   filter_upwards [hf, hg] with ε hfε hgε
   exact (hilbertTruncated_sub hfε hgε).symm
 
+/-- The principal value of a finite sum of functions whose truncated integrals at `x` converge
+absolutely for all small `ε > 0` is the sum of the principal values. -/
+theorem HasHilbertTransformAt.sum {ι : Type*} {s : Finset ι} {f : ι → ℝ → E} {L : ι → E}
+    (h : ∀ i ∈ s, HasHilbertTransformAt (f i) (L i) x)
+    (hf : ∀ i ∈ s, ∀ᶠ ε in 𝓝[>] 0,
+      IntegrableOn (fun y ↦ (x - y)⁻¹ • f i y) {y : ℝ | ε < |x - y|}) :
+    HasHilbertTransformAt (∑ i ∈ s, f i) (∑ i ∈ s, L i) x := by
+  rw [hasHilbertTransformAt_iff_tendsto]
+  refine (tendsto_finsetSum s fun i hi ↦ hasHilbertTransformAt_iff_tendsto.1 (h i hi)).congr' ?_
+  filter_upwards [(Filter.eventually_all_finset s).2 hf] with ε hε
+  simp only [hilbertTruncated_def, Finset.sum_apply, Finset.smul_sum, integral_finsetSum s hε]
+
 /-- The maximal truncation is subadditive on functions whose truncated integrals at `x` converge
 absolutely for all `ε > 0`. -/
 theorem maximalHilbertTransform_add_le
