@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Operator.Dense.Basic
 public import TauCeti.Analysis.Semigroups.Resolvent.Identity
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.DomainPow
+import TauCeti.Analysis.Normed.Operator.LinearPMap.Yosida
 
 /-!
 # The iterated generator domains of a strongly continuous semigroup are dense
@@ -71,16 +72,10 @@ theorem realOperator_mem_domainPow {t : ℝ} {n : ℕ} {x : X}
 
 /-! ## Strong convergence of the scaled resolvents -/
 
-/-- On the generator domain the scaled resolvent differs from the identity by the resolvent of
-`A x`: `lambda R(lambda) x - x = R(lambda) (A x)`. -/
-private theorem smul_resolventFun_sub_self (hb : S.HasGrowthBound omega M) {lambda : ℝ}
-    (hlt : omega < lambda) {x : X} (hxd : x ∈ S.generator.domain) :
-    lambda • S.resolventFun hb lambda x - x = S.resolventFun hb lambda (S.generator ⟨x, hxd⟩) := by
-  have hres : lambda ∈ LinearPMap.continuousResolventSet S.generator :=
-    S.mem_continuousResolventSet_generator hb hlt
-  have heq : LinearPMap.resolvent S.generator lambda = S.resolventFun hb lambda := by
-    rw [S.generator_resolvent_eq hb hlt, S.resolventFun_of_lt hb hlt]
-  rw [← heq, S.generator.resolvent_apply_comm lambda ⟨x, hxd⟩, LinearPMap.apply_resolvent hres x]
+/-- Beyond the growth exponent the resolvent of the generator is `S.resolventFun`. -/
+private theorem resolvent_generator_eq_resolventFun (hb : S.HasGrowthBound omega M) {lambda : ℝ}
+    (hlt : omega < lambda) : S.generator.resolvent lambda = S.resolventFun hb lambda := by
+  rw [S.generator_resolvent_eq hb hlt, S.resolventFun_of_lt hb hlt]
 
 omit [CompleteSpace X] in
 /-- Beyond `2 |omega| + 1` the scaled resolvent `lambda R(lambda)` is bounded by `2 M`. The
@@ -104,39 +99,29 @@ private theorem norm_smul_resolventFun_le (hb : S.HasGrowthBound omega M) {lambd
         rw [mul_div_assoc', div_le_iff₀ hd]
         nlinarith [mul_le_mul_of_nonneg_right hhalf hM]
 
-private theorem tendsto_smul_resolventFun_apply_of_mem (hb : S.HasGrowthBound omega M)
-    {x : X} (hxd : x ∈ S.generator.domain) :
-    Tendsto (fun lambda : ℝ => lambda • S.resolventFun hb lambda x) atTop (nhds x) := by
-  have hbnd : ∀ᶠ lambda : ℝ in atTop, ‖lambda • S.resolventFun hb lambda x - x‖
-      ≤ M / (lambda - omega) * ‖S.generator ⟨x, hxd⟩‖ := by
-    filter_upwards [eventually_gt_atTop omega] with lambda hlt
-    rw [S.smul_resolventFun_sub_self hb hlt hxd]
-    refine ((S.resolventFun hb lambda).le_opNorm _).trans ?_
-    gcongr
-    exact S.resolventFun_norm_le hb hlt
-  have hzero : Tendsto
-      (fun lambda : ℝ => M / (lambda - omega) * ‖S.generator ⟨x, hxd⟩‖) atTop (nhds 0) := by
-    have hshift : Tendsto (fun lambda : ℝ => lambda - omega) atTop atTop := by
-      simpa [sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-omega) tendsto_id
-    have hdiv : Tendsto (fun lambda : ℝ => M / (lambda - omega)) atTop (nhds 0) :=
-      tendsto_const_nhds.div_atTop hshift
-    simpa using hdiv.mul_const ‖S.generator ⟨x, hxd⟩‖
-  simpa using (squeeze_zero_norm' hbnd hzero).add_const x
-
 /-- **The scaled resolvents converge strongly to the identity.** For a C₀-semigroup with growth
 bound `(omega, M)`, `lambda R(lambda) x → x` as `lambda → ∞`, for every `x`. -/
 theorem tendsto_smul_resolventFun_apply (hb : S.HasGrowthBound omega M) (x : X) :
     Tendsto (fun lambda : ℝ => lambda • S.resolventFun hb lambda x) atTop (nhds x) := by
-  have hbound : ∀ᶠ lambda : ℝ in atTop, ‖lambda • S.resolventFun hb lambda‖ ≤ 2 * M := by
-    filter_upwards [eventually_ge_atTop (2 * |omega| + 1)] with lambda hlambda
+  have heq : ∀ᶠ lambda : ℝ in atTop,
+      S.generator.resolvent lambda = S.resolventFun hb lambda := by
+    filter_upwards [eventually_gt_atTop omega] with lambda hlt
+    exact S.resolvent_generator_eq_resolventFun hb hlt
+  have hzero : Tendsto (fun lambda : ℝ => ‖S.generator.resolvent lambda‖) atTop (nhds 0) := by
+    have hdiv : Tendsto (fun lambda : ℝ => M / (lambda - omega)) atTop (nhds 0) :=
+      tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right atTop (-omega) tendsto_id)
+    refine squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_ hdiv
+    filter_upwards [heq, eventually_gt_atTop omega] with lambda h hlt
+    rw [h]
+    exact S.resolventFun_norm_le hb hlt
+  have hbound : ∀ᶠ lambda : ℝ in atTop, ‖lambda • S.generator.resolvent lambda‖ ≤ 2 * M := by
+    filter_upwards [heq, eventually_ge_atTop (2 * |omega| + 1)] with lambda h hlambda
+    rw [h]
     exact S.norm_smul_resolventFun_le hb hlambda
-  have htend : ∀ y ∈ (S.generator.domain : Set X),
-      Tendsto (fun lambda : ℝ => (lambda • S.resolventFun hb lambda) y) atTop
-        (nhds ((1 : X →L[ℝ] X) y)) := fun y hy => by
-    simpa using S.tendsto_smul_resolventFun_apply_of_mem hb hy
-  simpa using ContinuousLinearMap.tendsto_apply_of_dense (𝕜 := ℝ) (l := atTop)
-    (f := fun lambda : ℝ => lambda • S.resolventFun hb lambda) (g := 1) (C := 2 * M)
-    S.dense_generator_domain hbound htend x
+  refine (LinearPMap.tendsto_smul_resolvent_apply ?_ hzero hbound S.dense_generator_domain
+    x).congr' (heq.mono fun lambda h => by rw [h])
+  filter_upwards [eventually_gt_atTop omega] with lambda hlt
+  exact S.mem_continuousResolventSet_generator hb hlt
 
 /-- If `f lambda → x`, then applying the scaled resolvent along the way does not change the
 limit. This is the induction step behind the convergence of `lambdaⁿ R(lambda)ⁿ`. -/
@@ -169,9 +154,7 @@ private theorem dense_domainPow_of (hb : S.HasGrowthBound omega M) (n : ℕ) :
   refine mem_closure_of_tendsto (S.tendsto_pow_smul_resolventFun_pow_apply hb n x) ?_
   filter_upwards [eventually_gt_atTop omega] with lambda hlt
   refine Submodule.smul_mem _ _ ?_
-  have heq : S.resolventFun hb lambda = LinearPMap.resolvent S.generator lambda := by
-    rw [S.generator_resolvent_eq hb hlt, S.resolventFun_of_lt hb hlt]
-  rw [heq]
+  rw [← S.resolvent_generator_eq_resolventFun hb hlt]
   exact S.generator.resolvent_pow_mem_domainPow lambda n x
 
 /-- **The iterated generator domains are dense.** For every `n`, the domain `D(Aⁿ)` of the

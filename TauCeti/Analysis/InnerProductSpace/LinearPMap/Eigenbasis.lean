@@ -143,19 +143,8 @@ theorem IsFormalAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompa
     rw [_root_.map_sub, map_inv₀,
       hs.conj_eigenvalue_eq_self (Module.End.hasEigenvalue_of_hasEigenvector (hev x)),
       RCLike.conj_eq_iff_im.2 him]
-  -- Dividing the pair `(R(z) x, z R(z) x - x)` on the graph by `ν` gives `(x, (z - ν⁻¹) x)`.
-  have hRx : A.resolvent z x = nu x • (x : E) := by
-    simpa only [ContinuousLinearMap.coe_coe] using (hev x).apply_eq_smul
-  have hgraph : ((x : E), (z - (nu x)⁻¹) • (x : E)) ∈ A.graph := by
-    have hx := A.graph.smul_mem (nu x)⁻¹
-      ((isResolventAt_iff_forall_mem_graph.1 (isResolventAt_resolvent hz)).1 (x : E))
-    rw [hRx] at hx
-    convert hx using 1
-    ext
-    · exact (inv_smul_smul₀ (hnu x) (x : E)).symm
-    · rw [Prod.smul_snd, smul_sub, smul_comm _ z, inv_smul_smul₀ (hnu x), sub_smul]
-  rw [A.exists_apply_eq_iff_mem_graph, congrFun hb x, hreal]
-  exact hgraph
+  rw [congrFun hb x, hreal]
+  exact exists_apply_eq_smul_of_resolvent_apply_eq_smul (hnu x) (hev x).apply_eq_smul
 
 /-- **Orthonormal eigenbasis of a symmetric operator with compact resolvent.** A symmetric partial
 linear map `A` with compact resolvent on a Hilbert space over `ℝ` or `ℂ` has a Hilbert basis

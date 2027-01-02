@@ -65,7 +65,6 @@ theorem SylvesterEquation.resolvent_mul_sub_mul_resolvent
   by_cases hz : z ∈ A.continuousResolventSet
   · simpa only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_assoc] using
       hXC.resolvent_comp_sub_comp_resolvent hz hz
-  · rw [resolvent_of_notMem_continuousResolventSet hz, zero_mul, mul_zero, zero_mul, zero_mul,
-      sub_zero]
+  · simp [hz]
 
 end LinearPMap

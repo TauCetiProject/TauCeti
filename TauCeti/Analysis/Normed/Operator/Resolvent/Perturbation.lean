@@ -102,7 +102,8 @@ theorem _root_.ContinuousLinearMap.norm_resolvent_vadd_le
     exact div_nonneg hrnonneg hden.le
   refine ContinuousLinearMap.opNorm_le_bound _ (div_nonneg hrnonneg hden.le) fun y => ?_
   set x : X := ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda y
-  have hx : x = A.resolvent lambda (y + B x) := B.resolvent_vadd_apply_eq h hp y
+  have hx : x = A.resolvent lambda (y + B x) :=
+    (B : X →ₗ[𝕜] X).resolvent_vadd_apply_eq h hp y
   have hbound : ‖x‖ ≤ r * (‖y‖ + ‖B‖ * ‖x‖) := by
     calc ‖x‖ = ‖A.resolvent lambda (y + B x)‖ := by rw [← hx]
       _ ≤ ‖A.resolvent lambda‖ * ‖y + B x‖ :=

@@ -253,10 +253,8 @@ private theorem norm_bjMulRes_commutator_le (hA : IsSelfAdjoint A) {T C : H →L
         A.resolvent (-Complex.I * bjShift r) * C * A.resolvent (-Complex.I * bjShift r)) := by
     have hlin (X : H →L[ℂ] H) : X * T - T * X = (-(T.sylvester T)) X := by
       rw [_root_.neg_apply, ← ContinuousLinearMap.mul_sub_mul_eq_sylvester, neg_sub]
-    rw [hlin, bjMulRes, ContinuousLinearMap.map_smul, ContinuousLinearMap.map_add,
-      ← hlin, ← hlin,
-      hTC.resolvent_mul_sub_mul_resolvent (Complex.I * bjShift r),
-      hTC.resolvent_mul_sub_mul_resolvent (-Complex.I * bjShift r)]
+    rw [hlin, bjMulRes, ContinuousLinearMap.map_smul, ContinuousLinearMap.map_add]
+    simp only [← hlin, hTC.resolvent_mul_sub_mul_resolvent]
   have hs0 : bjShift r ≠ 0 := (bjShift_pos r).ne'
   have hs2 : bjShift r ^ 2 = 1 + r := sq_bjShift_of_nonneg hr
   have hn_pos : ‖A.resolvent (Complex.I * bjShift r)‖ ≤ (bjShift r)⁻¹ := by

@@ -52,8 +52,9 @@ injective compact resolvent is compact with dense range.
   an operator with compact resolvent admits an orthogonal projection.
 * `LinearPMap.HasCompactResolvent.separableSpace`: a Hilbert space over `ℝ` or `ℂ` carrying an
   operator with compact resolvent is separable.
-* `IsSelfAdjoint.orthogonalComplement_iSup_eigenspaces_invOneAddSq_eq_bot`: for compact
-  resolvent, the eigenspaces of `(1 + D²)⁻¹` for nonzero eigenvalues span a dense subspace.
+* `LinearPMap.IsFormalAdjoint.orthogonalComplement_iSup_eigenspaces_invOneAddSq_eq_bot`: for a
+  symmetric operator with compact resolvent, the eigenspaces of `(1 + D²)⁻¹` for nonzero eigenvalues
+  span a dense subspace.
 
 ## References
 
@@ -146,12 +147,17 @@ theorem _root_.IsSelfAdjoint.isPositive_invOneAddSq (hA : IsSelfAdjoint A) :
   rw [hA.invOneAddSq_eq_adjoint_comp]
   exact ContinuousLinearMap.isPositive_adjoint_comp_self _
 
-/-- For a self-adjoint operator `A` with compact resolvent, the eigenspaces of the compact positive
+/-- For a symmetric operator `A` with compact resolvent, the eigenspaces of the compact positive
 injective operator `(1 + A²)⁻¹` for nonzero eigenvalues span a dense subspace: their orthogonal
 complement is zero. -/
-theorem _root_.IsSelfAdjoint.orthogonalComplement_iSup_eigenspaces_invOneAddSq_eq_bot
-    (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
+theorem _root_.LinearPMap.IsFormalAdjoint.orthogonalComplement_iSup_eigenspaces_invOneAddSq_eq_bot
+    (hsymm : A.IsFormalAdjoint A) (h : A.HasCompactResolvent) :
     (⨆ (μ : ℂ) (_ : μ ≠ 0), eigenspace (A.invOneAddSq : End ℂ H) μ)ᗮ = ⊥ := by
+  -- There is a real resolvent point, so `A` is self-adjoint.
+  obtain ⟨t, -, ht⟩ := h.exists_mem_Ioo_ofReal_mem_continuousResolventSet one_pos
+  have hA : IsSelfAdjoint A :=
+    hsymm.isSelfAdjoint_of_surjective_smul_sub (RCLike.ofReal_im t)
+      (smul_sub_bijective ht).surjective
   have h0 := eigenspace_invOneAddSq_zero_eq_bot hA.I_mem_continuousResolventSet
     hA.neg_I_mem_continuousResolventSet
   have hsup := iSup_split_single (fun μ => eigenspace (A.invOneAddSq : End ℂ H) μ) 0

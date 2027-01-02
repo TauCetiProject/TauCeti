@@ -44,15 +44,16 @@ R_A(z) = R_{A+V}(z) V R_A(z)` (`LinearPMap.resolvent_add_sub_apply`). The bundle
 identity for continuous linear maps (`LinearPMap.resolvent_sub_resolvent`) holds at any pair of
 resolvent points over any ring with `[SMulCommClass 𝕜 𝕜 X]`, `[IsTopologicalAddGroup X]`, and
 `[ContinuousConstSMul 𝕜 X]`. Over division rings, at a resolvent point `lambda`, the resolvent acts
-on an eigenvector for the eigenvalue `c` as multiplication by `(lambda - c)⁻¹`. For topological
+on an eigenvector for the eigenvalue `c` as multiplication by `(lambda - c)⁻¹`, and an eigenvector
+of the resolvent for an eigenvalue `c ≠ 0` is one of `A` for `lambda - c⁻¹`. For topological
 additive groups and `lambda` in the resolvent set of `A`, `lambda` lies in the resolvent set of `B +
 A` exactly when `1 - B R_A(lambda)` is invertible
 (`ContinuousLinearMap.mem_continuousResolventSet_vadd_iff_isUnit`), and the resolvent is then
 `R_A(lambda) (1 - B R_A(lambda))⁻¹` (`ContinuousLinearMap.resolvent_vadd`). Both resolvents are
 related by the fixed-point identity `R_{B+A}(lambda) y = R_A(lambda) (y + B R_{B+A}(lambda) y)`
-(`ContinuousLinearMap.resolvent_vadd_apply_eq`). Over commutative rings with continuous scalar
-multiplication by constants, the resolvent set, spectrum, and resolvent of an everywhere defined
-continuous linear operator agree with Mathlib's algebraic ones.
+(`LinearMap.resolvent_vadd_apply_eq`), which needs no continuity of `B`. Over commutative rings with
+continuous scalar multiplication by constants, the resolvent set, spectrum, and resolvent of an
+everywhere defined continuous linear operator agree with Mathlib's algebraic ones.
 
 On normed spaces over nontrivially normed fields the continuous linear inverse is bounded;
 Neumann perturbations and openness of the resolvent set are developed in
@@ -428,6 +429,21 @@ theorem resolvent_apply_of_apply_eq_smul (h : lambda ∈ A.continuousResolventSe
           (inv_smul_smul₀ hc _).symm
       _ = (lambda - c)⁻¹ • (x : X) := by rw [hx']
 
+/-- An eigenvector of the resolvent for a nonzero eigenvalue `c` lies in the domain of `A`, and is
+an eigenvector of `A` for the eigenvalue `lambda - c⁻¹`. Off the resolvent set the resolvent is `0`,
+so the eigenvector is zero. -/
+theorem exists_apply_eq_smul_of_resolvent_apply_eq_smul {c : 𝕜} (hc : c ≠ 0) {x : X}
+    (hx : A.resolvent lambda x = c • x) :
+    ∃ hx' : x ∈ A.domain, A ⟨x, hx'⟩ = (lambda - c⁻¹) • x := by
+  have hR : A.resolvent lambda (c⁻¹ • x) = x := by
+    rw [ContinuousLinearMap.map_smul, hx, inv_smul_smul₀ hc]
+  refine ⟨hR ▸ A.resolvent_mem_domain lambda _, ?_⟩
+  by_cases h : lambda ∈ A.continuousResolventSet
+  · simpa only [hR, sub_smul] using apply_resolvent h (c⁻¹ • x)
+  · obtain rfl : x = 0 := by
+      rw [← hR, resolvent_of_notMem_continuousResolventSet h, _root_.zero_apply]
+    exact A.map_zero.trans (smul_zero _).symm
+
 end DivisionRing
 
 /-! ## Invertible perturbations -/
@@ -437,15 +453,16 @@ section Perturbation
 variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
 variable {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
 
-/-- The resolvent of a bounded perturbation `B + A` as a fixed point: at a common resolvent point
-`lambda` of `A` and `B + A`, `R(lambda, B + A) y = R(lambda, A) (y + B R(lambda, B + A) y)`. -/
-theorem _root_.ContinuousLinearMap.resolvent_vadd_apply_eq (B : X →L[𝕜] X)
-    (h : lambda ∈ A.continuousResolventSet)
-    (h' : lambda ∈ ((B : X →ₗ[𝕜] X) +ᵥ A).continuousResolventSet) (y : X) :
-    ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda y =
-      A.resolvent lambda (y + B (((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda y)) := by
-  have hy := resolvent_sub_resolvent_apply_of_domain_le (vadd_domain (B : X →ₗ[𝕜] X) A).le h' h y
-  rw [vadd_apply, ContinuousLinearMap.coe_coe, sub_add_cancel_right, _root_.map_neg] at hy
+/-- The resolvent of an everywhere defined perturbation `B + A` as a fixed point: at a common
+resolvent point `lambda` of `A` and `B + A`,
+`R(lambda, B + A) y = R(lambda, A) (y + B R(lambda, B + A) y)`. The linear map `B` need not be
+continuous. -/
+theorem _root_.LinearMap.resolvent_vadd_apply_eq (B : X →ₗ[𝕜] X)
+    (h : lambda ∈ A.continuousResolventSet) (h' : lambda ∈ (B +ᵥ A).continuousResolventSet)
+    (y : X) :
+    (B +ᵥ A).resolvent lambda y = A.resolvent lambda (y + B ((B +ᵥ A).resolvent lambda y)) := by
+  have hy := resolvent_sub_resolvent_apply_of_domain_le (vadd_domain B A).le h' h y
+  rw [vadd_apply, sub_add_cancel_right, _root_.map_neg] at hy
   rw [ContinuousLinearMap.map_add, sub_eq_iff_eq_add.mp hy]
   abel
 
@@ -499,7 +516,7 @@ theorem _root_.ContinuousLinearMap.mem_continuousResolventSet_vadd_iff_isUnit (B
   set S := ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda
   -- The inverse of `1 - B R(lambda, A)` is `1 + B S`, for the resolvent `S` of `B + A`.
   have hS (y : X) : A.resolvent lambda (y + B (S y)) = S y :=
-    (B.resolvent_vadd_apply_eq h h' y).symm
+    ((B : X →ₗ[𝕜] X).resolvent_vadd_apply_eq h h' y).symm
   have hR (y : X) : S (y - B (A.resolvent lambda y)) = A.resolvent lambda y := by
     have hy := resolvent_sub_resolvent_apply_of_domain_le
       (vadd_domain (B : X →ₗ[𝕜] X) A).ge h h' y
@@ -521,6 +538,18 @@ theorem _root_.ContinuousLinearMap.resolvent_vadd (B : X →L[𝕜] X)
   · exact resolvent_eq_of_isResolventAt (B.isResolventAt_vadd_of_isUnit_one_sub_mul_resolvent h hB)
   · rw [Ring.inverse_non_unit _ hB, mul_zero, resolvent_of_notMem_continuousResolventSet
       (mt (B.mem_continuousResolventSet_vadd_iff_isUnit h).mp hB)]
+
+/-- At a common resolvent point `lambda` of `A` and `B + A`, the inverse of `I - B R(lambda, A)` is
+`I + B R(lambda, B + A)`. -/
+theorem _root_.ContinuousLinearMap.inverse_one_sub_mul_resolvent (B : X →L[𝕜] X)
+    (h : lambda ∈ A.continuousResolventSet)
+    (h' : lambda ∈ ((B : X →ₗ[𝕜] X) +ᵥ A).continuousResolventSet) :
+    Ring.inverse (1 - B * A.resolvent lambda) =
+      1 + B * ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda := by
+  have hcancel :=
+    Ring.mul_inverse_cancel _ ((B.mem_continuousResolventSet_vadd_iff_isUnit h).mp h')
+  rw [sub_mul, one_mul, mul_assoc, ← B.resolvent_vadd h] at hcancel
+  exact sub_eq_iff_eq_add.mp hcancel
 
 end Perturbation
 

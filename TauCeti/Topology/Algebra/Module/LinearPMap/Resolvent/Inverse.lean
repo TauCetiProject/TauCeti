@@ -174,6 +174,44 @@ theorem mem_graph_inverse_toPMap_top_iff (T : X →L[𝕜] X) (hT : Function.Inj
 
 end Domain
 
+section Zero
+
+variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
+  [IsTopologicalAddGroup X]
+
+/-- The inverse `A` of an injective `T` satisfies `(0 - A)⁻¹ = -T`. -/
+theorem isResolventAt_inverse_toPMap_top_zero (T : X →L[𝕜] X) (hT : Function.Injective T) :
+    LinearPMap.IsResolventAt ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse 0 (-T) := by
+  have hmem (y : X) : (-T) y ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain := by
+    rw [neg_apply, ← map_neg]
+    exact apply_mem_domain_inverse_toPMap_top T _
+  refine ⟨hmem, fun y ↦ ?_, fun x ↦ ?_⟩
+  · simp_rw [neg_apply, ← map_neg]
+    rw [inverse_toPMap_top_apply T hT, zero_smul, zero_sub, neg_neg]
+  · rw [zero_smul, zero_sub, neg_apply, map_neg, neg_neg, apply_inverse_toPMap_top T hT]
+
+/-- `0` is a resolvent point of the inverse of an injective `T`. -/
+theorem zero_mem_continuousResolventSet_inverse_toPMap_top (T : X →L[𝕜] X)
+    (hT : Function.Injective T) :
+    (0 : 𝕜) ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.continuousResolventSet :=
+  (isResolventAt_inverse_toPMap_top_zero T hT).mem_continuousResolventSet
+
+/-- The resolvent of the inverse of `T` at `0` is `-T`. -/
+@[simp]
+theorem resolvent_inverse_toPMap_top_zero (T : X →L[𝕜] X) (hT : Function.Injective T) :
+    ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.resolvent 0 = -T :=
+  LinearPMap.resolvent_eq_of_isResolventAt (isResolventAt_inverse_toPMap_top_zero T hT)
+
+/-- **The inverse of an injective compact operator has compact resolvent.** -/
+theorem hasCompactResolvent_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T)
+    (hc : IsCompactOperator T) : ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.HasCompactResolvent := by
+  refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent
+    (zero_mem_continuousResolventSet_inverse_toPMap_top T hT) ?_
+  rw [resolvent_inverse_toPMap_top_zero T hT, FunLike.coe_neg]
+  exact hc.neg
+
+end Zero
+
 section Inverse
 
 variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
@@ -203,20 +241,6 @@ theorem isResolventAt_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Inj
       neg_neg]
     exact congr(T $hz)
 
-/-- `0` is a resolvent point of the inverse of an injective `T`. -/
-theorem zero_mem_continuousResolventSet_inverse_toPMap_top (T : X →L[𝕜] X)
-    (hT : Function.Injective T) :
-    (0 : 𝕜) ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.continuousResolventSet :=
-  (isResolventAt_inverse_toPMap_top (U := 1) T hT (by simp) (by simp)).mem_continuousResolventSet
-
-/-- The resolvent of the inverse of `T` at `0` is `-T`. -/
-@[simp]
-theorem resolvent_inverse_toPMap_top_zero (T : X →L[𝕜] X) (hT : Function.Injective T) :
-    ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.resolvent 0 = -T :=
-  LinearPMap.resolvent_eq_of_isResolventAt <| by
-    simpa using isResolventAt_inverse_toPMap_top (lambda := (0 : 𝕜)) (U := 1) T hT (by simp)
-      (by simp)
-
 /-- **The resolvent set of the inverse.** `lambda` lies in the resolvent set of the inverse of an
 injective `T` exactly when `1 - lambda • T` is invertible. This is the change of parameter from the
 resolvent point `0`. -/
@@ -237,14 +261,6 @@ theorem resolvent_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injecti
   rw [LinearPMap.resolvent_eq_mul_inverse_one_sub_smul_resolvent
       (zero_mem_continuousResolventSet_inverse_toPMap_top T hT),
     resolvent_inverse_toPMap_top_zero T hT, zero_sub, neg_smul_neg, neg_mul]
-
-/-- **The inverse of an injective compact operator has compact resolvent.** -/
-theorem hasCompactResolvent_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T)
-    (hc : IsCompactOperator T) : ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.HasCompactResolvent := by
-  refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent
-    (zero_mem_continuousResolventSet_inverse_toPMap_top T hT) ?_
-  rw [resolvent_inverse_toPMap_top_zero T hT, FunLike.coe_neg]
-  exact hc.neg
 
 end Inverse
 

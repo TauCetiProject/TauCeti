@@ -82,11 +82,13 @@ theorem resolvent_eq_mul_inverse_one_sub_smul_resolvent (hz : z ∈ A.continuous
 theorem inverse_one_sub_smul_resolvent (hz : z ∈ A.continuousResolventSet)
     (hw : w ∈ A.continuousResolventSet) :
     Ring.inverse (1 - (z - w) • A.resolvent z) = 1 + (z - w) • A.resolvent w := by
-  have h := (mem_continuousResolventSet_iff_isUnit_one_sub_smul_resolvent hz).mp hw
-  have hcancel := Ring.mul_inverse_cancel _ h
-  rw [sub_mul, one_mul, smul_mul_assoc,
-    ← resolvent_eq_mul_inverse_one_sub_smul_resolvent hz w] at hcancel
-  exact sub_eq_iff_eq_add.mp hcancel
+  have hshift : (((z - w) • 1 : X →L[𝕜] X) : X →ₗ[𝕜] X) +ᵥ A = subScalar A (w - z) := by
+    rw [smul_one_vadd_eq_subScalar, neg_sub]
+  have hw' : z ∈ ((((z - w) • 1 : X →L[𝕜] X) : X →ₗ[𝕜] X) +ᵥ A).continuousResolventSet := by
+    rwa [hshift, mem_continuousResolventSet_subScalar_iff, add_sub_cancel]
+  rw [← smul_one_mul (z - w) (A.resolvent z),
+    ContinuousLinearMap.inverse_one_sub_mul_resolvent _ hz hw', hshift, resolvent_subScalar,
+    add_sub_cancel, smul_one_mul]
 
 /-- **Resolvent spectral mapping** for a unit over a commutative ring: `↑u` lies
 outside the spectrum of `R(z)` exactly when `z - ↑u⁻¹` is a resolvent point of `A`. -/
