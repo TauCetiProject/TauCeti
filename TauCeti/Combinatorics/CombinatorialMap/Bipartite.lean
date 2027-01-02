@@ -51,6 +51,7 @@ and the sum along the boundary of a face is the degree of the face modulo `2`.
   `TauCeti.CombinatorialMap.IsPlanar.vertexCount_eq_of_isQuadrangulation`: a planar quadrangulation
   with `n` faces is bipartite and has `2 n` edges and `n + 2` vertices.
 * `TauCeti.CombinatorialMap.IsQuadrangulation.facePerm_iterate_four`,
+  `TauCeti.CombinatorialMap.IsQuadrangulation.facePerm_facePerm_iterate_three`,
   `TauCeti.CombinatorialMap.IsQuadrangulation.facePerm_iterate_ne_self`: the face permutation of a
   quadrangulation has period `4` on every dart.
 * `TauCeti.CombinatorialMap.isBipartite_mirror_iff`,
@@ -235,6 +236,11 @@ theorem IsQuadrangulation.faceDegree_eq (hM : M.IsQuadrangulation) (d : D) :
 theorem IsQuadrangulation.facePerm_iterate_four (hM : M.IsQuadrangulation) (d : D) :
     M.facePerm^[4] d = d := by
   simpa only [hM.faceDegree_eq d] using M.iterate_facePerm_faceDegree d
+
+/-- The fourth dart of a face of a quadrangulation is followed by the first one. -/
+theorem IsQuadrangulation.facePerm_facePerm_iterate_three (hM : M.IsQuadrangulation) (d : D) :
+    M.facePerm (M.facePerm^[3] d) = d := by
+  rw [← iterate_succ_apply' M.facePerm, hM.facePerm_iterate_four]
 
 /-- The first three iterates of the face permutation of a quadrangulation differ from the
 starting dart. -/

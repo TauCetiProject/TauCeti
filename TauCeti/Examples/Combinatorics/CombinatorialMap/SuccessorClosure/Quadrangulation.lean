@@ -69,6 +69,22 @@ example : cherryClosure.faceCount = 2 ∧
 
 /-! ### The face of an edge -/
 
+/-- The labels `0` at the root and `-1` at the leaves of the cherry are constant around the
+vertices. -/
+theorem cherry_neg_label_σ (d : Fin (2 * 2)) :
+    (![0, -1, 0, -1] : Fin (2 * 2) → ℤ) (cherry.σ d) = ![0, -1, 0, -1] d := by
+  rw [cherry_σ]
+  revert d
+  decide
+
+/-- The labels `0` at the root and `-1` at the leaves of the cherry change by at most `1` along the
+edges. -/
+theorem abs_cherry_neg_label_α_sub_le_one (d : Fin (2 * 2)) :
+    |(![0, -1, 0, -1] : Fin (2 * 2) → ℤ) (cherry.α d) - ![0, -1, 0, -1] d| ≤ 1 := by
+  rw [cherry_α]
+  revert d
+  decide
+
 /-- The cherry with labels `0` at the root and `-1` at the two leaves. The leaf of the dart `1` is a
 corner where the label goes up along the edge, so the face of the closed map that contains this edge
 has the darts `(1, false)`, `(0, false)`, `(2, true)` and `(3, true)`, in this order. -/
@@ -78,10 +94,8 @@ example (h : Bijective (cherry.closureRotation ![0, -1, 0, -1] univ)) :
       φ (⟨0, mem_univ _⟩, false) = (⟨2, mem_univ _⟩, true) ∧
       φ (⟨2, mem_univ _⟩, true) = (⟨3, mem_univ _⟩, true) ∧
       φ (⟨3, mem_univ _⟩, true) = (⟨1, mem_univ _⟩, false) := by
-  have hσ (d) : (![0, -1, 0, -1] : Fin (2 * 2) → ℤ) (cherry.σ d) = ![0, -1, 0, -1] d := by
-    rw [cherry_σ]; revert d; decide
-  have hα (d) : |(![0, -1, 0, -1] : Fin (2 * 2) → ℤ) (cherry.α d) - ![0, -1, 0, -1] d| ≤ 1 := by
-    rw [cherry_α]; revert d; decide
+  have hσ := cherry_neg_label_σ
+  have hα := abs_cherry_neg_label_α_sub_le_one
   have hα1 : cherry.α 1 = 0 := by rw [cherry_α]; decide
   have hσ0 : cherry.σ 0 = 2 := by rw [cherry_σ]; decide
   have hφ1 : cherry.facePerm 1 = 2 := by rw [facePerm_apply, hα1, hσ0]

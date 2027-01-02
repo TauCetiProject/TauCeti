@@ -26,7 +26,8 @@ first-return map `TauCeti.inducedMap T A x` with the points that never come to `
 * `TauCeti.nextVisit_eq_some_inducedMap_of_mem_periodicPts`: a periodic point in `A` has a next
   visit to `A`, which is its first return.
 * `TauCeti.nextVisit_iterate`: the next visits to `A` from `x` and from `T^[n] x` agree if `A` is
-  not visited at the times `1, …, n`.
+  not visited at the times `1, …, n`. `TauCeti.nextVisit_apply_of_apply_notMem` is the case `n = 1`.
+* `Function.Semiconj.nextVisit_apply`: a semiconjugacy carries next visits to next visits.
 * `TauCeti.nextVisit_eq_of_subset`: if `A ⊆ B` and the next visit to `B`, when there is one, lies
   in `A`, then the next visits to `A` and to `B` agree.
 -/
@@ -127,6 +128,20 @@ theorem nextVisit_iterate {n : ℕ} (h : ∀ i, 0 < i → i ≤ n → T^[i] x �
     have hnm : n < m := not_le.1 fun hmn ↦ h m hm hmn hmem
     exact ⟨m - n, by omega, by rw [Nat.sub_add_cancel hnm.le], hmem,
       fun i hi him ↦ hlt _ (by omega) (by omega)⟩
+
+/-- If `T x` is not in `A`, then the next visits to `A` from `x` and from `T x` agree. The point `x`
+itself can be in `A`. -/
+theorem nextVisit_apply_of_apply_notMem (h : T x ∉ A) : nextVisit T A (T x) = nextVisit T A x :=
+  nextVisit_iterate (n := 1) fun i hi hi' ↦ by rwa [Nat.le_antisymm hi' hi, iterate_one]
+
+/-- **Next visits under a semiconjugacy.** If `e` carries `g` to `T`, that is, `e ∘ g = T ∘ e`, then
+it carries the next visit of `g` to the preimage of `A` to the next visit of `T` to `A`. Either both
+exist or neither does. -/
+theorem _root_.Function.Semiconj.nextVisit_apply {Y : Type*} {e : Y → X} {g : Y → Y}
+    (h : Semiconj e g T) (A : Set X) (y : Y) :
+    nextVisit T A (e y) = (nextVisit g (e ⁻¹' A) y).map e := by
+  rw [nextVisit_def, nextVisit_def, h.positiveReturnTime_apply]
+  cases positiveReturnTime g (e ⁻¹' A) y <;> simp [(h.iterate_right _).eq]
 
 /-- If `A ⊆ B` and the next visit to `B`, when there is one, lies in `A`, then the next visits to
 `A` and to `B` agree. -/

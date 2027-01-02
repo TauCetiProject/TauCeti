@@ -113,6 +113,10 @@ theorem transport_α : (M.transport e).α = e.permCongr M.α := (rfl)
 theorem facePerm_transport : (M.transport e).facePerm = e.permCongr M.facePerm := by
   simp [facePerm_def, permCongr_mul]
 
+/-- The bijection `e` carries the face permutation of `M` to that of its transport. -/
+theorem semiconj_facePerm_transport :
+    Function.Semiconj e M.facePerm (M.transport e).facePerm := fun d ↦ by simp
+
 /-- Transport along the identity does nothing. -/
 @[simp]
 theorem transport_refl : M.transport (Equiv.refl D) = M := by

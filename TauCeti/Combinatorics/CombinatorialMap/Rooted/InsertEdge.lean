@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.CombinatorialMap.InsertEdge
 public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Basic
+import TauCeti.Data.Finite.Equiv
 
 /-!
 # Inserting the root edge of a rooted map
@@ -238,9 +239,8 @@ theorem natCard_rootedClass_faceOf_ne_rootFaceDegree_eq_add_one {D' : Type*} [Fi
       Nat.card {c : RootedClass (fun M : CombinatorialMap D ↦ M.IsPlanar) r //
         j ≤ c.rootFaceDegree} := by
   classical
-  obtain ⟨e₀⟩ := (Finite.card_eq (α := D ⊕ Bool) (β := D')).1 (by simp [hD, Nat.card_sum])
   obtain ⟨e, rfl⟩ : ∃ e : D ⊕ Bool ≃ D', e (inr true) = r' :=
-    ⟨e₀.setValue (inr true) r', e₀.setValue_eq _ _⟩
+    Nat.exists_equiv_apply_eq (by simp [hD, Nat.card_sum]) _ _
   -- Cut off all but `j` darts of the root face.
   let f : {c : RootedClass (fun M : CombinatorialMap D ↦ M.IsPlanar) r // j ≤ c.rootFaceDegree} ≃
       {x : Σ c : RootedClass (fun M : CombinatorialMap D ↦ M.IsPlanar) r,

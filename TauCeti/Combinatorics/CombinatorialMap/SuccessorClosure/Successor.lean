@@ -38,7 +38,11 @@ by at most `1`. Then labels cannot jump over a value on their way down, so
   (`TauCeti.CombinatorialMap.IsUnitDrop.closureSucc_eq_none_iff_forall_le`);
 * the arcs from the corners to their successors do not cross: an active corner met on the way from
   an active corner `d` to its successor has its own successor on the rest of this way
-  (`TauCeti.CombinatorialMap.IsUnitDrop.closureSuccTime_iterate_add_le`).
+  (`TauCeti.CombinatorialMap.IsUnitDrop.closureSuccTime_iterate_add_le`), at a smaller distance
+  (`TauCeti.CombinatorialMap.IsUnitDrop.closureSuccTime_iterate_lt`);
+* if the label goes up by `1` from `d` to the next corner `φ d`, both active, then the successor of
+  `d` is that of the successor of `φ d`
+  (`TauCeti.CombinatorialMap.IsUnitDrop.exists_closureSucc_facePerm_of_label_eq_add_one`).
 
 That the face of `d` is finite is the hypothesis `d ∈ Function.periodicPts M.facePerm`. On finitely
 many darts it always holds, by `Function.Injective.mem_periodicPts`.
@@ -354,6 +358,57 @@ theorem closureSuccTime_iterate_add_le (h : M.IsUnitDrop ℓ A) {i : ℕ} (hd : 
           rw [closureSuccTime_def]
           exact positiveReturnTime_le_of_mem hk ⟨hkA, hkℓ⟩
       _ ≤ n := by exact_mod_cast (by omega : k + i ≤ n)
+
+/-- Under the unit-drop condition, let the active corner `d` have a successor, and let `φⁱ d`, with
+`i > 0`, be an active corner met on the way to it, other than the successor itself. Then `φⁱ d` is
+closer to its own successor than `d`. -/
+theorem closureSuccTime_iterate_lt (h : M.IsUnitDrop ℓ A) {i : ℕ} (hi₀ : 0 < i) (hd : d ∈ A)
+    (hdj : M.closureSucc ℓ A d = some j) (hi : (i : ℕ∞) ≤ M.closureSuccTime ℓ A d)
+    (he : M.facePerm^[i] d ∈ A) (hℓ : ℓ (M.facePerm^[i] d) ≠ ℓ d - 1) :
+    M.closureSuccTime ℓ A (M.facePerm^[i] d) < M.closureSuccTime ℓ A d := by
+  obtain ⟨n, hn, -⟩ := closureSucc_eq_some_iff_closureSuccTime.1 hdj
+  have hne : (i : ℕ∞) ≠ M.closureSuccTime ℓ A d := fun hin ↦
+    hℓ (closureSuccTime_eq_coe_iff.1 hin.symm).1.2
+  have hle := h.closureSuccTime_iterate_add_le hd (hi.lt_of_ne hne) he
+  rw [hn] at hle ⊢
+  cases ht : M.closureSuccTime ℓ A (M.facePerm^[i] d) with
+  | top => simp [ht] at hle
+  | coe t =>
+    rw [ht] at hle
+    norm_cast at hle ⊢
+    omega
+
+/-- Under the unit-drop condition, let the label go up by `1` from the active corner `d` to the next
+corner `φ d`, which is active. If `d` has the successor `j`, then `φ d` has a successor `k`, and `j`
+is the successor of `k`. Both `φ d` and `k` are closer to their successors than `d`. -/
+theorem exists_closureSucc_facePerm_of_label_eq_add_one (h : M.IsUnitDrop ℓ A) (hd : d ∈ A)
+    (hφ : M.facePerm d ∈ A) (hℓ : ℓ (M.facePerm d) = ℓ d + 1)
+    (hdj : M.closureSucc ℓ A d = some j) :
+    ∃ k, M.closureSucc ℓ A (M.facePerm d) = some k ∧ M.closureSucc ℓ A k = some j ∧
+      M.closureSuccTime ℓ A (M.facePerm d) < M.closureSuccTime ℓ A d ∧
+      M.closureSuccTime ℓ A k < M.closureSuccTime ℓ A d := by
+  -- The corner `j` is the first active corner after `φ d` with a label smaller by `2`.
+  have h₂ := h.iterate_closureSucc hφ 1
+  have hj : nextVisit M.facePerm {y | y ∈ A ∧ ℓ y = ℓ (M.facePerm d) - ((1 : ℕ) + 1)}
+      (M.facePerm d) = some j := by
+    rw [← hdj, closureSucc_def, show ℓ (M.facePerm d) - ((1 : ℕ) + 1) = ℓ d - 1 by push_cast; omega]
+    exact nextVisit_apply_of_apply_notMem fun hmem ↦ by have := hmem.2; omega
+  rw [hj] at h₂
+  obtain ⟨k, hk, hkj⟩ : ∃ k, M.closureSucc ℓ A (M.facePerm d) = some k ∧
+      M.closureSucc ℓ A k = some j := by
+    simpa [flip, Option.bind_eq_some_iff] using h₂
+  have hone : ((1 : ℕ) : ℕ∞) ≤ M.closureSuccTime ℓ A d :=
+    mod_cast Order.one_le_iff_pos.2 (pos_iff_ne_zero.2 closureSuccTime_ne_zero)
+  have hlt := h.closureSuccTime_iterate_lt one_pos hd hdj hone hφ (by rw [iterate_one]; omega)
+  rw [iterate_one] at hlt
+  obtain ⟨t, ht, rfl⟩ := closureSucc_eq_some_iff_closureSuccTime.1 hk
+  refine ⟨_, hk, hkj, hlt, ?_⟩
+  have hkℓ := label_eq_of_closureSucc_eq_some hk
+  rw [← iterate_succ_apply] at hk hkℓ ⊢
+  refine h.closureSuccTime_iterate_lt t.succ_pos hd hdj ?_ (mem_of_closureSucc_eq_some hk)
+    (by omega)
+  rw [ht] at hlt
+  exact_mod_cast Order.add_one_le_of_lt hlt
 
 /-- **The length of the chain of successors.** Under the unit-drop condition, an active corner `d`
 whose face is finite has no `j`-th successor exactly when every active corner of its face has a

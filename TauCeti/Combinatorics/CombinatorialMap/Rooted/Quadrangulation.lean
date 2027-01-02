@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.CombinatorialMap.Quadrangulation
 public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Basic
+import TauCeti.Data.Finite.Equiv
 
 /-!
 # Tutte's bijection between rooted planar maps and rooted planar quadrangulations
@@ -160,15 +161,12 @@ theorem natCard_rootedClass_isPlanar_eq_isQuadrangulation_of_natCard_eq {D' : Ty
     [Finite D] [Finite D'] (hD : Nat.card D' = 2 * Nat.card D) (r : D) (r' : D') :
     Nat.card (RootedClass (D := D) (fun M ↦ M.IsPlanar) r) =
       Nat.card (RootedClass (D := D') (fun M ↦ M.IsPlanar ∧ M.IsQuadrangulation) r') := by
-  classical
   obtain ⟨f, -⟩ := exists_rootedClass_equiv_quadrangulation (D := D) (r := r)
   rw [Nat.card_congr f]
   have hcard : Nat.card (D × Bool) = Nat.card D' := by
     have hbool : Nat.card Bool = 2 := by simp
     rw [Nat.card_prod, hbool, mul_comm, ← hD]
-  obtain ⟨e₀⟩ := (Finite.card_eq (α := D × Bool) (β := D')).1 hcard
-  let e := e₀.setValue (r, true) r'
-  have he : e (r, true) = r' := Equiv.setValue_eq e₀ (r, true) r'
+  obtain ⟨e, he⟩ := Nat.exists_equiv_apply_eq hcard (r, true) r'
   have hQ : ∀ M : CombinatorialMap (D × Bool),
       (M.IsPlanar ∧ M.IsQuadrangulation) ↔
         ((M.transport e).IsPlanar ∧ (M.transport e).IsQuadrangulation) := by

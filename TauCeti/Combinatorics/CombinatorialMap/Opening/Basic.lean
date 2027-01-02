@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.Bipartite
+public import TauCeti.Dynamics.Ergodic.InducedMap.NextVisit
 public import TauCeti.Dynamics.Ergodic.InducedMap.PeriodicPts
 import TauCeti.Logic.Equiv.Prod
 import TauCeti.Logic.Equiv.Set
@@ -40,6 +41,10 @@ of the opening are constant around its vertices and change by at most `1` along 
   ascending itself. `TauCeti.CombinatorialMap.image_α_openingDarts` says this for the sets of darts.
 * `TauCeti.CombinatorialMap.notMem_openingDarts_iff`: under `hα`, the label goes down by `1` along
   the darts that are not ascending.
+* `TauCeti.CombinatorialMap.label_facePerm`,
+  `TauCeti.CombinatorialMap.label_eq_label_facePerm_add_one`,
+  `TauCeti.CombinatorialMap.nextVisit_σ_α_of_facePerm_notMem`: the label of the next dart along a
+  face, and the place of this dart around its vertex if it is not ascending.
 * `TauCeti.CombinatorialMap.existsUnique_facePerm_iterate_mem_openingDarts`: after an ascending
   dart, exactly one of the three other darts of its face is ascending.
 * `TauCeti.CombinatorialMap.coe_cvsOpening_α_apply`,
@@ -47,6 +52,12 @@ of the opening are constant around its vertices and change by at most `1` along 
   opening.
 * `TauCeti.CombinatorialMap.coe_cvsOpening_α_apply_of_facePerm_iterate_mem`: the edge
   involution of the opening sends a dart to the other ascending dart of its face.
+* `TauCeti.CombinatorialMap.cvsOpening_α_apply_eq_iff`: the two darts of an edge of the opening are
+  the two ascending darts of a face.
+* `TauCeti.CombinatorialMap.nextVisit_σ_α_eq_some_cvsOpening_σ`: the rotation of the opening in
+  terms of the next descending dart.
+* `TauCeti.CombinatorialMap.cvsOpening_transport`: the opening commutes with transport along a
+  bijection of the darts.
 * `TauCeti.CombinatorialMap.natCard_openingDarts`: each edge has exactly one ascending dart.
 * `TauCeti.CombinatorialMap.edgeCount_cvsOpening`: the opening has as many edges as the
   quadrangulation has faces.
@@ -85,20 +96,22 @@ def openingDarts : Set D := {x | ℓ (Q.α x) = ℓ x + 1}
 theorem mem_openingDarts_iff (x : D) :
     x ∈ openingDarts Q ℓ ↔ ℓ (Q.α x) = ℓ x + 1 := Iff.rfl
 
-private lemma face_perm_apply_label (hσ : ∀ x, ℓ (Q.σ x) = ℓ x) (x : D) :
+/-- If the labels are constant around each vertex, then the next dart along a face has the label of
+the opposite dart. -/
+theorem label_facePerm (hσ : ∀ x, ℓ (Q.σ x) = ℓ x) (x : D) :
     ℓ (Q.facePerm x) = ℓ (Q.α x) := by
   rw [facePerm_apply]
   exact hσ (Q.α x)
 
 private lemma mem_openingDarts_iff_step (hσ : ∀ x, ℓ (Q.σ x) = ℓ x) (x : D) :
     x ∈ openingDarts Q ℓ ↔ ℓ (Q.facePerm x) - ℓ x = 1 := by
-  rw [mem_openingDarts_iff, face_perm_apply_label Q ℓ hσ x]
+  rw [mem_openingDarts_iff, label_facePerm Q ℓ hσ x]
   omega
 
 private lemma openingDarts_step_pm_one (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
     (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) (x : D) :
     ℓ (Q.facePerm x) - ℓ x = 1 ∨ ℓ (Q.facePerm x) - ℓ x = -1 := by
-  rw [face_perm_apply_label Q ℓ hσ x]
+  rw [label_facePerm Q ℓ hσ x]
   exact (abs_eq (zero_le_one' ℤ)).1 (hα x)
 
 /-- A dart lies in the image under `α` of the ascending darts iff its label is one more than the
@@ -126,6 +139,20 @@ theorem notMem_openingDarts_iff (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) (x : D
     x ∉ openingDarts Q ℓ ↔ ℓ x = ℓ (Q.α x) + 1 := by
   rw [← α_mem_openingDarts_iff Q ℓ hα, mem_openingDarts_iff, Q.α_α]
 
+/-- If the labels are constant around each vertex, then under `hα` the label goes down by `1` from a
+dart that is not ascending to the next dart of its face. -/
+theorem label_eq_label_facePerm_add_one (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
+    (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) {x : D} (hx : x ∉ openingDarts Q ℓ) :
+    ℓ x = ℓ (Q.facePerm x) + 1 := by
+  rw [label_facePerm Q ℓ hσ, (notMem_openingDarts_iff Q ℓ hα x).1 hx]
+
+/-- If the dart after `x` in its face is not ascending, then it is the first such dart after `Q.α x`
+around its vertex. -/
+theorem nextVisit_σ_α_of_facePerm_notMem {x : D} (hx : Q.facePerm x ∉ openingDarts Q ℓ) :
+    nextVisit Q.σ (openingDarts Q ℓ)ᶜ (Q.α x) = some (Q.facePerm x) := by
+  rw [facePerm_apply] at hx ⊢
+  exact nextVisit_of_apply_mem hx
+
 private lemma mem_facePerm_iterate_iff (hσ : ∀ x, ℓ (Q.σ x) = ℓ x) (x : D) (k : ℕ) :
     Q.facePerm^[k] x ∈ openingDarts Q ℓ ↔
       ℓ (Q.facePerm^[k + 1] x) - ℓ (Q.facePerm^[k] x) = 1 := by
@@ -135,9 +162,7 @@ private lemma mem_facePerm_iterate_iff (hσ : ∀ x, ℓ (Q.σ x) = ℓ x) (x : 
 private lemma face_step_eq_neg_one_of_notMem (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
     (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) {x : D} (hx : x ∉ openingDarts Q ℓ) :
     ℓ (Q.facePerm x) - ℓ x = -1 := by
-  have h := openingDarts_step_pm_one Q ℓ hσ hα x
-  have hne : ℓ (Q.facePerm x) - ℓ x ≠ 1 :=
-    fun h' ↦ hx ((mem_openingDarts_iff_step Q ℓ hσ x).2 h')
+  have := label_eq_label_facePerm_add_one Q ℓ hσ hα hx
   omega
 
 private lemma face_step_iterate_pm_one (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
@@ -414,6 +439,38 @@ theorem coe_cvsOpening_σ_apply (hQ : Q.IsQuadrangulation)
       Q.α (inducedMap Q.σ (Q.α '' openingDarts Q ℓ) (Q.α x)) := by
   rw [cvsOpening, coe_openingSigma_apply Q ℓ x]
 
+/-- Two darts `x` and `y` of the opening are the two darts of an edge iff they are different and lie
+in the same face of the quadrangulation. -/
+theorem cvsOpening_α_apply_eq_iff (hQ : Q.IsQuadrangulation) (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
+    (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) {x y : {x // x ∈ openingDarts Q ℓ}} :
+    (Q.cvsOpening ℓ hQ hσ hα).α x = y ↔ y ≠ x ∧ Q.faceOf y = Q.faceOf x := by
+  constructor
+  · rintro rfl
+    refine ⟨CombinatorialMap.α_free _ x, ?_⟩
+    rw [coe_cvsOpening_α_apply]
+    exact apply_inducedMap_of_comp_eq Q.faceOf_facePerm _ _
+  · rintro ⟨hne, hf⟩
+    obtain ⟨n, -, hn⟩ :=
+      (Q.faceOf_eq_faceOf_iff_exists_iterate (Q.facePerm.injective.mem_periodicPts _)).1 hf
+    rw [← iterate_mod_minimalPeriod_eq, ← faceDegree_def, hQ.faceDegree_eq] at hn
+    have hpos : 0 < n % 4 := Nat.pos_of_ne_zero fun h0 ↦ by
+      rw [h0, iterate_zero_apply] at hn
+      exact hne (Subtype.ext hn).symm
+    apply Subtype.ext
+    rw [coe_cvsOpening_α_apply_of_facePerm_iterate_mem Q ℓ hQ hσ hα x hpos
+      (Nat.mod_lt _ (by decide)) (hn ▸ y.property), hn]
+
+/-- The first descending dart after `Q.α x` around the upper end of the ascending dart `x` is
+opposite to the image of `x` under the rotation of the opening. -/
+theorem nextVisit_σ_α_eq_some_cvsOpening_σ (hQ : Q.IsQuadrangulation) (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
+    (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) (x : {x // x ∈ openingDarts Q ℓ}) :
+    nextVisit Q.σ (openingDarts Q ℓ)ᶜ (Q.α x) =
+      some (Q.α ((Q.cvsOpening ℓ hQ hσ hα).σ x)) := by
+  have hmem : Q.α x ∈ (openingDarts Q ℓ)ᶜ := fun h ↦
+    (α_mem_openingDarts_iff Q ℓ hα x).1 h x.property
+  rw [nextVisit_eq_some_inducedMap_of_mem_periodicPts (Q.σ.injective.mem_periodicPts _) hmem,
+    coe_cvsOpening_σ_apply, image_α_openingDarts Q ℓ hα, Q.α_α]
+
 /-- **The opening has as many edges as the quadrangulation has faces.** -/
 @[simp]
 theorem edgeCount_cvsOpening (hQ : Q.IsQuadrangulation)
@@ -471,7 +528,7 @@ theorem abs_cvsOpeningLabel_α_sub_le_one (hQ : Q.IsQuadrangulation)
   rw [cvsOpeningLabel_apply, cvsOpeningLabel_apply, coe_cvsOpening_α_apply]
   have hxU : ℓ (Q.α x.val) = ℓ x.val + 1 := (mem_openingDarts_iff Q ℓ x.val).1 x.property
   have hxlabel : ℓ (Q.facePerm x.val) = ℓ x.val + 1 := by
-    rw [face_perm_apply_label Q ℓ hσ x.val, hxU]
+    rw [label_facePerm Q ℓ hσ x.val, hxU]
   rcases opening_face_cases Q ℓ hQ hσ hα x.val x.property with ⟨h1, hi, -⟩ |
     ⟨hnot1, h2, hi, -⟩ | ⟨hnot1, hnot2, h3, hi, -⟩
   · rw [hi, abs_le]
@@ -498,6 +555,44 @@ theorem abs_cvsOpeningLabel_α_sub_le_one (hQ : Q.IsQuadrangulation)
     omega
 
 end Finite
+
+/-! ### Transport along a bijection of the darts -/
+
+section Transport
+
+variable {D' : Type*} {Q ℓ} {Q' : CombinatorialMap D'} {ℓ' : D' → ℤ} {e : D ≃ D'}
+
+/-- Let `e` carry the map `Q` with the labels `ℓ` to the map `Q'` with the labels `ℓ'`. Then a dart
+`x` is ascending iff `e x` is. -/
+theorem mem_openingDarts_iff_of_transport_eq (he : Q.transport e = Q') (hℓ : ∀ x, ℓ' (e x) = ℓ x)
+    (x : D) : x ∈ openingDarts Q ℓ ↔ e x ∈ openingDarts Q' ℓ' := by
+  rw [mem_openingDarts_iff, mem_openingDarts_iff, ← ((transport_eq_iff.1 he) x).2, hℓ, hℓ]
+
+/-- **The opening commutes with transport along a bijection of the darts.** Let `e` carry the
+quadrangulation `Q` to the map `Q'`, and the ascending darts for the labels `ℓ` to the ascending
+darts for the labels `ℓ'`. This is the case if `ℓ'` read through `e` is `ℓ`, up to a constant. Then
+the restriction of `e` to the ascending darts carries the opening of `Q` to the opening of `Q'`. -/
+theorem cvsOpening_transport [Finite D] [Finite D'] (he : Q.transport e = Q')
+    (hO : ∀ x, x ∈ openingDarts Q ℓ ↔ e x ∈ openingDarts Q' ℓ') (hQ : Q.IsQuadrangulation)
+    (hσ : ∀ x, ℓ (Q.σ x) = ℓ x) (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) (hQ' : Q'.IsQuadrangulation)
+    (hσ' : ∀ x, ℓ' (Q'.σ x) = ℓ' x) (hα' : ∀ x, |ℓ' (Q'.α x) - ℓ' x| = 1) :
+    (Q.cvsOpening ℓ hQ hσ hα).transport (e.subtypeEquiv hO) = Q'.cvsOpening ℓ' hQ' hσ' hα' := by
+  have hσe (x : D) : e (Q.σ x) = Q'.σ (e x) := ((transport_eq_iff.1 he) x).1
+  have hαe (x : D) : e (Q.α x) = Q'.α (e x) := ((transport_eq_iff.1 he) x).2
+  have hpre : e ⁻¹' openingDarts Q' ℓ' = openingDarts Q ℓ :=
+    Set.ext fun x ↦ (hO x).symm
+  refine transport_eq_iff.2 fun x ↦ ⟨Subtype.ext ?_, Subtype.ext ?_⟩
+  · have h := Semiconj.semiconj_inducedMap hσe (openingDarts Q' ℓ')ᶜ (Q.α x)
+    rw [preimage_compl, hpre] at h
+    simp only [subtypeEquiv_apply]
+    rw [coe_cvsOpening_σ_apply, coe_cvsOpening_σ_apply, image_α_openingDarts _ _ hα,
+      image_α_openingDarts _ _ hα', hαe, h, hαe]
+  · have h := (he ▸ Q.semiconj_facePerm_transport e).semiconj_inducedMap (openingDarts Q' ℓ') x
+    rw [hpre] at h
+    simp only [subtypeEquiv_apply]
+    rw [coe_cvsOpening_α_apply, coe_cvsOpening_α_apply, h]
+
+end Transport
 
 end CombinatorialMap
 
