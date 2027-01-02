@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.CartanInvolution.Spectral
+import TauCeti.Algebra.Lie.Derivation.NormedExp.Diagonalizable
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 
 /-!
@@ -43,21 +44,11 @@ theorem Ad_lieExp_eq_one_iff_of_differential_add_mem_center {X : LeftInvariantDe
   rw [← TauCeti.LieAlgebra.ad_eq_zero_iff]
   constructor
   · intro h
-    have hker : ⊤ ≤ LinearMap.ker (ad ℝ (LeftInvariantDerivation I G) X) := by
-      have hs := C.isReductiveCartanInvolution_differential.iSup_eigenspace_ad_eq_top hX
-      rw [← hs]
-      refine iSup_le fun μ Y hY ↦ ?_
-      rw [Module.End.mem_eigenspace_iff] at hY
-      rw [LinearMap.mem_ker, hY]
-      by_cases h0 : Y = 0
-      · simp [h0]
-      have he : Real.exp μ • Y = Y := by
-        rw [← Ad_lieExp_apply_of_lie_eq_smul (I := I) (X := X) (by rw [← ad_apply ℝ, hY]), h]
-        rfl
-      have hμ := (Real.exp_eq_one_iff μ).mp
-        (smul_left_injective ℝ h0 (he.trans (one_smul ℝ Y).symm))
-      rw [hμ, zero_smul]
-    exact LinearMap.ker_eq_top.mp (top_unique hker)
+    have hs := C.isReductiveCartanInvolution_differential.iSup_eigenspace_ad_eq_top hX
+    rw [← LieDerivation.coe_ad_apply_eq_ad_apply] at hs
+    refine LinearMap.ext fun Y ↦ ?_
+    simpa using (LieDerivation.normedExp_apply_eq_self_iff (x := Y) hs).mp
+      (by rw [← X.Ad_lieExp_eq_normedExp, h, one_apply_eq_self])
   · intro h
     refine LieEquiv.ext fun Y ↦ Ad_lieExp_apply_eq_self_of_lie_eq_zero ?_
     rw [← ad_apply ℝ, h, LinearMap.zero_apply]

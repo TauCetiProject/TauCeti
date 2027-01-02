@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Algebra.Lie.CartanInvolution.Basic
-public import TauCeti.Algebra.Lie.Derivation.NormedExp
+public import TauCeti.Algebra.Lie.Derivation.NormedExp.Basic
 import Mathlib.Algebra.Lie.Derivation.Killing
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
