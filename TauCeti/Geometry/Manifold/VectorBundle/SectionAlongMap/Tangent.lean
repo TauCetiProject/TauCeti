@@ -26,6 +26,8 @@ wherever the map lies in both base sets.
 
 * `TauCeti.Manifold.sectionCoord_const_self`: a tangent field along the constant map with value `x`,
   read in the trivialization at `x`, is the field itself.
+* `TauCeti.Manifold.sectionCoord_model_space`: a field along a map into a normed space is its own
+  coordinate reading in every tangent trivialization.
 * `TauCeti.Manifold.sectionCoord_coordChange`: two chart readings of a tangent field along a map
   differ by the tangent coordinate change.
 * `TauCeti.Manifold.sectionCoord_eventuallyEq_coordChange`: the same relation near a parameter
@@ -64,6 +66,16 @@ variable
   {HP : Type*} [TopologicalSpace HP] {K : ModelWithCorners 𝕜 G HP}
   {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
   {f : M → N} {n : WithTop ℕ∞} {γ : P → M} {V : ∀ p, TangentSpace I (γ p)}
+
+/-- For a map into the model space `F`, the coordinate reading of a field along the map in any
+tangent trivialization of `F` is the field itself, as an `F`-valued map. -/
+@[simp]
+theorem sectionCoord_model_space {X : Type*} (f : X → F)
+    (V : Π y, TangentSpace 𝓘(𝕜, F) (f y)) (a : F) :
+    sectionCoord 𝕜 (F := F) f V a = fun y ↦ (V y : F) := by
+  funext t
+  rw [sectionCoord_apply, TangentBundle.continuousLinearMapAt_model_space]
+  exact one_apply_eq_self (F := F →L[𝕜] F) (V t : F)
 
 section CoordChange
 

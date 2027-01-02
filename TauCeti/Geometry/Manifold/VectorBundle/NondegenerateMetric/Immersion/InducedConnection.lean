@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Torsi
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
+import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
@@ -55,6 +56,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `alongMap_mfderiv_eq_mfderiv_inducedConnection_add_secondFundamentalForm`,
   `IsLeviCivitaConnection.alongMap_mfderiv_eq_mfderiv_add_secondFundamentalForm`: the Gauss formula.
 * `contMDiffCovariantDerivative_inducedConnection`: regularity of the induced connection.
+* `IsLeviCivitaConnection.contMDiffAt_apply_of_eventually_eq_inducedFormL`,
+  `IsLeviCivitaConnection.mdifferentiableAt_apply_of_eventually_eq_inducedFormL`: regularity at a
+  point of a Levi-Civita connection of a metric which is the induced one near the point.
 
 ## References
 
@@ -304,6 +308,68 @@ theorem IsLeviCivitaConnection.alongMap_mfderiv_eq_mfderiv_add_secondFundamental
     isInvertible_inducedFormL_of_apply_eq hgM.self_of_nhds
   rw [hM.apply_eq_tangentialPart_alongMap hcov hk hf hgM hY,
     secondFundamentalForm_apply hf hx hY, mfderiv_tangentialPart_add_normalPart]
+
+/-- Near `x`, `∇^M_Y Z` is the tangential part of `∇_Y (df Z)`. -/
+private theorem eventually_apply_eq_tangentialPart_alongMap
+    (hM : gM.IsLeviCivitaConnection covM) (hcov : g.IsLeviCivitaConnection cov)
+    (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x) (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y)
+    {Z : Π y : M, TangentSpace I y} (hZ : ∀ᶠ y in 𝓝 x, MDiffAt (T% Z) y)
+    (Y : Π y : M, TangentSpace I y) :
+    ∀ᶠ y in 𝓝 x, covM Z y (Y y) =
+      g.tangentialPart I f y (cov.alongMap I f (fun y ↦ mfderiv I J f y (Z y)) y (Y y)) := by
+  have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
+  have : IsManifold I 2 M := .of_le (n := ∞) (by norm_cast)
+  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (n := 2) (by simp)).1 hf,
+    eventually_eventually_nhds.2 hgM, hZ] with y hfy hgy hZy
+  exact hM.apply_eq_tangentialPart_alongMap hcov hk hfy hgy hZy (Y y)
+
+/-- **Regularity of the Levi-Civita connection of the induced metric.** Let `f` be `C^{n+2}` at `x`,
+let `g` have class at least `C¹` and `C^n`, let `gM` be a nondegenerate metric on `M` given near `x`
+by the forms induced from `g`, and let `∇^M` and `∇` be Levi-Civita connections of `gM` and `g`,
+with `∇` of class `C^n`. Then `∇^M_Y Z` is `C^n` at `x` for a `C^n` vector field `Y` and a `C^{n+1}`
+vector field `Z`. -/
+theorem IsLeviCivitaConnection.contMDiffAt_apply_of_eventually_eq_inducedFormL [T2Space N]
+    {n : ℕ∞ω} [ENat.LEInfty n] [ContMDiffCovariantDerivative cov n]
+    (hM : gM.IsLeviCivitaConnection covM) (hcov : g.IsLeviCivitaConnection cov)
+    (hk : k ≠ 0) (hnk : n ≤ k) (hf : ContMDiffAt I J (n + 1 + 1) f x)
+    (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y) {Y Z : Π y : M, TangentSpace I y}
+    (hY : CMDiffAt n (T% Y) x) (hZ : CMDiffAt (n + 1) (T% Z) x) :
+    CMDiffAt n (T% fun y ↦ covM Z y (Y y)) x := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by norm_cast)
+  have hdZ : ContMDiffAt I J.tangent (n + 1)
+      (fun y ↦ TotalSpace.mk' F (f y) (mfderiv I J f y (Z y))) x := by
+    simpa only [id_eq] using hf.mfderiv_apply_sectionAlong (b := id) hZ le_rfl
+  have h2 : (2 : ℕ∞ω) ≤ n + 1 + 1 := by
+    rw [← one_add_one_eq_two]; gcongr; exact le_add_self
+  exact (contMDiffAt_tangentialPart_apply (hf.of_le le_self_add) hnk le_rfl
+    (isInvertible_inducedFormL_of_apply_eq hgM.self_of_nhds)
+    (cov.contMDiffAt_alongMap_apply hdZ hY)).congr_of_eventuallyEq
+      ((eventually_apply_eq_tangentialPart_alongMap hM hcov hk (hf.of_le h2) hgM
+        ((hZ.of_le le_add_self).eventually_mdifferentiableAt one_ne_zero) Y).mono
+          fun y hy ↦ congrArg (TotalSpace.mk' E y) hy)
+
+/-- **Differentiability of the Levi-Civita connection of the induced metric.** Let `f` be `C³` at
+`x`, let `g` have class at least `C¹`, let `gM` be a nondegenerate metric on `M` given near `x` by
+the forms induced from `g`, and let `∇^M` and `∇` be Levi-Civita connections of `gM` and `g`, with
+`∇` of class `C¹`. Then `∇^M_Y Z` is differentiable at `x` for a vector field `Y` differentiable at
+`x` and a vector field `Z` of class `C²` at `x`. -/
+theorem IsLeviCivitaConnection.mdifferentiableAt_apply_of_eventually_eq_inducedFormL [T2Space N]
+    [ContMDiffCovariantDerivative cov 1]
+    (hM : gM.IsLeviCivitaConnection covM) (hcov : g.IsLeviCivitaConnection cov)
+    (hk : k ≠ 0) (hf : ContMDiffAt I J 3 f x) (hgM : ∀ᶠ y in 𝓝 x, gM y = g.inducedFormL I f y)
+    {Y Z : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (hZ : CMDiffAt 2 (T% Z) x) :
+    MDiffAt (T% fun y ↦ covM Z y (Y y)) x := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by norm_cast)
+  have hf2 : ContMDiffAt I J 2 f x := hf.of_le (by norm_num)
+  have hdZ : ContMDiffAt I J.tangent 2
+      (fun y ↦ TotalSpace.mk' F (f y) (mfderiv I J f y (Z y))) x :=
+    hf.mfderiv_apply_sectionAlong (b := id) hZ (by norm_num)
+  exact (mdifferentiableAt_tangentialPart_apply hk hf2
+    (isInvertible_inducedFormL_of_apply_eq hgM.self_of_nhds)
+    (cov.mdifferentiableAt_alongMap_apply le_rfl hdZ hY)).congr_of_eventuallyEq
+      ((eventually_apply_eq_tangentialPart_alongMap hM hcov hk hf2 hgM
+        (hZ.eventually_mdifferentiableAt two_ne_zero) Y).mono
+          fun y hy ↦ congrArg (TotalSpace.mk' E y) hy)
 
 end Local
 
