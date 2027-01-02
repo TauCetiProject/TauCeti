@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.TemperleyLieb.Category.Algebra.Basic
 public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
 import TauCeti.CategoryTheory.Linear.Endomorphism
+import TauCeti.Combinatorics.PlanarMatching.Tower
 
 /-!
 # The tower of Temperley–Lieb diagram algebras
@@ -31,6 +32,10 @@ the right of a diagram on `k` strands, `x ↦ 𝟙_a ⊗ x ⊗ 𝟙_b`. It shift
 by `a` (`TauCeti.TLAlg.inclMid_e`). As equations of morphisms, straight strands on the right keep
 the index of a generator and straight strands on the left shift it
 (`TauCeti.TLAlg.asHom_e_whiskerRight`, `TauCeti.TLAlg.whiskerLeft_asHom_e`).
+
+A diagram with more top points than bottom points ends with a cup on two adjacent points. This gives
+an induction principle for the morphisms `of n ⟶ of m` with `n < m`
+(`TauCeti.TLCat.hom_cup_induction`).
 -/
 
 public section
@@ -183,3 +188,45 @@ theorem toTLAlg_strandIncl {n : ℕ} (x : TemperleyLieb R δ (n + 1)) :
   exact DFunLike.congr_fun h x
 
 end TauCeti.TemperleyLieb
+
+namespace TauCeti.TLCat
+
+universe u
+
+variable {R : Type u} [CommRing R] {δ : R} {n m : ℕ}
+
+/-- **Induction on morphisms to more points than they start from**: to prove a property of all
+morphisms `of n ⟶ of m` with `n < m`, it is enough to prove that it is closed under linear
+combinations, and that it holds for a morphism to two points fewer followed by a cup on two adjacent
+points, with straight strands on both sides. -/
+@[elab_as_elim]
+theorem hom_cup_induction (hnm : n < m) {motive : ((of n : TLCat R δ) ⟶ of m) → Prop}
+    (zero : motive 0) (add : ∀ f g, motive f → motive g → motive (f + g))
+    (smul : ∀ (r : R) f, motive f → motive (r • f))
+    (cup : ∀ (a b : ℕ) (h : a + 2 + b = m) (g : (of n : TLCat R δ) ⟶ of (a + b)),
+      motive (g ≫ ((of a ◁ cup : (of a : TLCat R δ) ⟶ of (a + 2)) ▷ of b :
+        (of (a + b) : TLCat R δ) ⟶ of (a + 2 + b)) ≫ eqToHom (congrArg of h)))
+    (f : (of n : TLCat R δ) ⟶ of m) : motive f := by
+  induction f using hom_induction with
+  | zero => exact zero
+  | add f g hf hg => exact add f g hf hg
+  | smul r f hf => exact smul r f hf
+  | basis x =>
+    obtain ⟨a, b, rfl, g, hg⟩ :=
+      TLDiagram.exists_eq_comp_tensor_cup_of_through_ne (⟨x, 0⟩ : TLDiagram n m)
+        ((TLDiagram.through_le_bottom _).trans_lt hnm).ne
+    rw [TLDiagram.cast_refl, Equiv.refl_apply] at hg
+    have h := cup a b rfl ((linearize R δ).map (TLDiagCat.Hom.mk g : TLDiagCat.of n ⟶ .of (a + b)))
+    rw [eqToHom_refl, Category.comp_id, ← linearize_map_cup] at h
+    have hc : diagBasis (of n) (of (a + 2 + b)) x = (linearize R δ).map
+        ((TLDiagCat.Hom.mk g : TLDiagCat.of n ⟶ .of (a + b)) ≫
+          (TLDiagCat.of a ◁ TLDiagCat.cup) ▷ TLDiagCat.of b) := by
+      rw [diagBasis_eq_linearize_map]
+      refine congrArg _ (TLDiagCat.hom_ext (hg.trans ?_))
+      rw [TLDiagCat.diagram_comp, TLDiagCat.diagram_whiskerRight, TLDiagCat.diagram_whiskerLeft,
+        TLDiagCat.diagram_cup]
+    rw [hc, Functor.map_comp, linearize_map_whiskerRight, linearize_map_whiskerLeft]
+    -- Linearization does not change the numbers of points, by definition (`linearize_obj_of`).
+    exact h
+
+end TauCeti.TLCat

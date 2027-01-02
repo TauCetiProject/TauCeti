@@ -26,6 +26,10 @@ reverses composition by `TauCeti.TLCat.verticalReflectHom_comp`.
   vertical reflection preserves tensor products, in the same order, so it is a contravariant
   monoidal involution.
 
+* `TauCeti.TLCat.dagger_whiskerLeft_cup_whiskerRight`,
+  `TauCeti.TLCat.dagger_whiskerLeft_cap_whiskerRight`: vertical reflection exchanges the cup and the
+  cap with straight strands on both sides.
+
 * `TauCeti.TLCat.dagger_diagBasis_glue`, `TauCeti.TLCat.star_of_diagBasis_glue`: turning the
   diagram glued from two half-diagrams upside down exchanges the two halves.
 
@@ -121,6 +125,25 @@ instance instDaggerMonoidalCategory : DaggerMonoidalCategory (TLCat R δ) where
   isUnitary_associator _ _ _ := by rw [associator_hom]; exact isUnitary_eqToHom _
   isUnitary_leftUnitor _ := by rw [leftUnitor_hom]; exact isUnitary_eqToHom _
   isUnitary_rightUnitor _ := by rw [rightUnitor_hom]; exact isUnitary_eqToHom _
+
+/-- A cup with straight strands on both sides, turned upside down, is the cap with the same straight
+strands. The morphisms are between objects `of _` of sums, which agree with the tensor products by
+definition (`TauCeti.TLCat.tensorObj_of`). -/
+theorem dagger_whiskerLeft_cup_whiskerRight (a b : ℕ) :
+    dagger ((of a ◁ cup : (of a : TLCat R δ) ⟶ of (a + 2)) ▷ of b :
+        (of (a + b) : TLCat R δ) ⟶ of (a + 2 + b)) =
+      ((of a ◁ cap : (of (a + 2) : TLCat R δ) ⟶ of a) ▷ of b :
+        (of (a + 2 + b) : TLCat R δ) ⟶ of (a + b)) :=
+  (dagger_whiskerRight _ _).trans (by simp)
+
+/-- A cap with straight strands on both sides, turned upside down, is the cup with the same straight
+strands. -/
+theorem dagger_whiskerLeft_cap_whiskerRight (a b : ℕ) :
+    dagger ((of a ◁ cap : (of (a + 2) : TLCat R δ) ⟶ of a) ▷ of b :
+        (of (a + 2 + b) : TLCat R δ) ⟶ of (a + b)) =
+      ((of a ◁ cup : (of a : TLCat R δ) ⟶ of (a + 2)) ▷ of b :
+        (of (a + b) : TLCat R δ) ⟶ of (a + 2 + b)) := by
+  rw [← dagger_whiskerLeft_cup_whiskerRight, dagger_dagger]
 
 /-! ### Diagrams glued from half-diagrams -/
 

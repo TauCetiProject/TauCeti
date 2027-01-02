@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Reflect
 public import TauCeti.Algebra.TemperleyLieb.Category.MiddleCap
+public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Basic
 
 /-!
 # Cups and caps between two Jones–Wenzl projections
@@ -39,13 +40,21 @@ and unit laws are therefore applied as terms, not by rewriting.
 
 ## Main results
 
+* `TauCeti.TLCat.dagger_fusionCapMid`, `TauCeti.TLCat.dagger_fusionCupMid`: vertical reflection
+  exchanges `P` and `I`.
 * `TauCeti.TLCat.fusionCupMid_comp_fusionCapMid_zero_left`,
   `TauCeti.TLCat.fusionCupMid_comp_fusionCapMid_zero_right`,
   `TauCeti.TLCat.fusionCupMid_comp_fusionCapMid_succ_succ`: the recursion for `I ≫ P`, when
   `[1], …, [a + 1]` and `[1], …, [b + 1]` are units.
-* `TauCeti.TLCat.comp_asHom_e_eq_zero_of_comp_fusionCapMid_eq_zero`: a morphism that absorbs
-  `f_(a+1) ⊗ f_(b+1)` and is killed by `P` is killed by every generator, under the same
-  hypotheses.
+* `TauCeti.TLCat.exists_tensorHom_jonesWenzlHom_comp_asHom_e_eq`: `f_(a+1) ⊗ f_(b+1)` followed by a
+  generator factors through `P`, under the same hypotheses.
+  `TauCeti.TLCat.comp_asHom_e_mem_of_comp_fusionCapMid_mem`: so, for a morphism that absorbs
+  `f_(a+1) ⊗ f_(b+1)`, a morphism ideal contains the composites with the generators if it contains
+  the composite with `P`. `TauCeti.TLCat.comp_asHom_e_eq_zero_of_comp_fusionCapMid_eq_zero` is the
+  case of the zero ideal.
+* `TauCeti.TLCat.exists_comp_tensorHom_jonesWenzlHom_eq`: a morphism from fewer than `a + b + 2`
+  points followed by `f_(a+1) ⊗ f_(b+1)` factors through `I`, under the same hypotheses.
+  `TauCeti.TLCat.exists_tensorHom_jonesWenzlHom_comp_eq` is its mirror image, with `P`.
 -/
 
 public section
@@ -91,6 +100,31 @@ theorem fusionCupMid_def (a b : ℕ) :
       of (a + 1) ◁ eqToHom (congrArg of (Nat.add_comm 1 b)) ≫
         (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) :=
   (rfl)
+
+/-- Vertical reflection turns `P` into `I`. -/
+theorem dagger_fusionCapMid (a b : ℕ) : dagger (fusionCapMid δ a b) = fusionCupMid δ a b := by
+  rw [fusionCapMid_def, fusionCupMid_def, dagger_comp, dagger_comp, dagger_capMid,
+    dagger_tensorHom_jonesWenzlHom, dagger_whiskerLeft, dagger_eqToHom, Category.assoc]
+
+/-- Vertical reflection turns `I` into `P`. -/
+theorem dagger_fusionCupMid (a b : ℕ) : dagger (fusionCupMid δ a b) = fusionCapMid δ a b := by
+  rw [← dagger_fusionCapMid, dagger_dagger]
+
+/-- Vertical reflection turns `P` into `I`. This is `dagger_fusionCapMid` for `verticalReflectHom`,
+to which `simp` rewrites the dagger. -/
+@[simp]
+theorem verticalReflectHom_fusionCapMid (a b : ℕ) :
+    verticalReflectHom (a + 1 + (b + 1)) (a + b) (fusionCapMid δ a b) =
+      fusionCupMid δ a b :=
+  (dagger_eq_verticalReflectHom _).symm.trans (dagger_fusionCapMid a b)
+
+/-- Vertical reflection turns `I` into `P`. This is `dagger_fusionCupMid` for `verticalReflectHom`,
+to which `simp` rewrites the dagger. -/
+@[simp]
+theorem verticalReflectHom_fusionCupMid (a b : ℕ) :
+    verticalReflectHom (a + b) (a + 1 + (b + 1)) (fusionCupMid δ a b) =
+      fusionCapMid δ a b :=
+  (dagger_eq_verticalReflectHom _).symm.trans (dagger_fusionCupMid a b)
 
 /-! ### No strand beyond the cap on the right -/
 
@@ -348,7 +382,100 @@ theorem fusionCupMid_comp_fusionCapMid_succ_succ
           qInt R δ (a + 1) * Ring.inverse (qInt R δ (a + 2)) * hB
   · ring
 
+/-! ### Morphisms between `f_(a+1) ⊗ f_(b+1)` and fewer points -/
+
+/-- A cup joining the last of `a + 1` points to the first of `b + 1`, followed by
+`f_(a+1) ⊗ f_(b+1)`, is `I` up to transport. -/
+private theorem cup_mid_comp_tensorHom_jonesWenzlHom (h : a + 2 + b = a + 1 + (b + 1)) :
+    ((of a ◁ cup : (of a : TLCat R δ) ⟶ of (a + 2)) ▷ of b :
+        (of (a + b) : TLCat R δ) ⟶ of (a + 2 + b)) ≫ eqToHom (congrArg of h) ≫
+      (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1) :
+        (of (a + 1 + (b + 1)) : TLCat R δ) ⟶ of (a + 1) ⊗ of (b + 1)) = fusionCupMid δ a b := by
+  rw [fusionCupMid_def, cupMid_eq]
+  simp only [whiskerLeft_eqToHom, Category.assoc, eqToHom_trans_assoc]
+
+/-- **A morphism from fewer points followed by `f_(a+1) ⊗ f_(b+1)` factors through `I`**, when
+`[1], …, [a + 1]` and `[1], …, [b + 1]` are units. -/
+theorem exists_comp_tensorHom_jonesWenzlHom_eq {c : ℕ} (hc : c < a + 1 + (b + 1))
+    (ha : ∀ k ∈ Finset.Icc 1 (a + 1), IsUnit (qInt R δ k))
+    (hb : ∀ k ∈ Finset.Icc 1 (b + 1), IsUnit (qInt R δ k))
+    (g : (of c : TLCat R δ) ⟶ of (a + 1 + (b + 1))) :
+    ∃ y : (of c : TLCat R δ) ⟶ of a ⊗ of b,
+      g ≫ (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) = y ≫ fusionCupMid δ a b := by
+  -- It is enough to consider a morphism that ends with a cup. The cup is killed by `f_(a+1)` or by
+  -- `f_(b+1)`, unless it joins the two factors.
+  induction g using hom_cup_induction hc with
+  | zero => exact ⟨0, by rw [Limits.zero_comp, Limits.zero_comp]⟩
+  | add g g' hg hg' =>
+    obtain ⟨y, hy⟩ := hg
+    obtain ⟨y', hy'⟩ := hg'
+    exact ⟨y + y', by rw [Preadditive.add_comp, Preadditive.add_comp, hy, hy']⟩
+  | smul r g hg =>
+    obtain ⟨y, hy⟩ := hg
+    exact ⟨r • y, by rw [Linear.smul_comp, Linear.smul_comp, hy]⟩
+  | cup i j h g =>
+    simp only [Category.assoc]
+    obtain hlt | rfl | hgt := lt_trichotomy i a
+    · exact ⟨0, by rw [cup_comp_jonesWenzlHom_tensorHom_eq_zero h (by omega) ha, Limits.comp_zero,
+        Limits.zero_comp]⟩
+    · obtain rfl : j = b := by omega
+      exact ⟨g, by rw [cup_mid_comp_tensorHom_jonesWenzlHom h]⟩
+    · exact ⟨0, by rw [cup_comp_tensorHom_jonesWenzlHom_eq_zero h hgt hb, Limits.comp_zero,
+        Limits.zero_comp]⟩
+
+/-- **`f_(a+1) ⊗ f_(b+1)` followed by a morphism to fewer points factors through `P`**, when
+`[1], …, [a + 1]` and `[1], …, [b + 1]` are units. This is `exists_comp_tensorHom_jonesWenzlHom_eq`
+upside down. -/
+theorem exists_tensorHom_jonesWenzlHom_comp_eq {c : ℕ} (hc : c < a + 1 + (b + 1))
+    (ha : ∀ k ∈ Finset.Icc 1 (a + 1), IsUnit (qInt R δ k))
+    (hb : ∀ k ∈ Finset.Icc 1 (b + 1), IsUnit (qInt R δ k))
+    (g : (of (a + 1 + (b + 1)) : TLCat R δ) ⟶ of c) :
+    ∃ y : (of a ⊗ of b : TLCat R δ) ⟶ of c,
+      (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) ≫ g = fusionCapMid δ a b ≫ y := by
+  obtain ⟨y, hy⟩ := exists_comp_tensorHom_jonesWenzlHom_eq hc ha hb (dagger g)
+  have h := congrArg dagger hy
+  rw [dagger_comp, dagger_comp, dagger_fusionCupMid, dagger_dagger] at h
+  exact ⟨dagger y, (congrArg (· ≫ g) (dagger_tensorHom_jonesWenzlHom _ _).symm).trans h⟩
+
 /-! ### Generators -/
+
+/-- `f_(a+1) ⊗ f_(b+1)` followed by a generator factors through `P`, when `[1], …, [a + 1]` and
+`[1], …, [b + 1]` are units. -/
+theorem exists_tensorHom_jonesWenzlHom_comp_asHom_e_eq
+    (ha : ∀ k ∈ Finset.Icc 1 (a + 1), IsUnit (qInt R δ k))
+    (hb : ∀ k ∈ Finset.Icc 1 (b + 1), IsUnit (qInt R δ k)) (i : Fin (a + 1 + (b + 1) - 1)) :
+    ∃ y : (of a ⊗ of b : TLCat R δ) ⟶ of (a + 1 + (b + 1)),
+      (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) ≫ (TLAlg.e R δ i).asHom =
+        fusionCapMid δ a b ≫ y := by
+  obtain ⟨i, hi⟩ := i
+  obtain ⟨k, hk⟩ : ∃ k, i + k = a + b := ⟨a + b - i, by omega⟩
+  have hc : a + 1 + (b + 1) = i + 1 + (1 + k) := by omega
+  -- The generator is a middle cap followed by a middle cup, up to transport.
+  have he : (TLAlg.e R δ (⟨i, hi⟩ : Fin (a + 1 + (b + 1) - 1))).asHom =
+      (eqToHom (congrArg of hc) ≫ capMid (of 1) (of 1) (of i) (of k)) ≫
+        cupMid (of 1) (of 1) (of i) (of k) ≫ eqToHom (congrArg of hc.symm) := by
+    rw [Category.assoc, capMid_comp_cupMid_assoc,
+      ← TLAlg.asHom_e_comp_eqToHom_assoc R δ _ hc ⟨i, hi⟩, eqToHom_trans, eqToHom_refl,
+      Category.comp_id]
+  obtain ⟨y, hy⟩ := exists_tensorHom_jonesWenzlHom_comp_eq (c := i + k) (by omega) ha hb
+    (eqToHom (congrArg of hc) ≫ capMid (of 1) (of 1) (of i) (of k))
+  refine ⟨y ≫ cupMid (of 1) (of 1) (of i) (of k) ≫ eqToHom (congrArg of hc.symm), ?_⟩
+  rw [he]
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hy).trans (Category.assoc _ _ _))
+
+/-- If a morphism `g` absorbs `f_(a+1) ⊗ f_(b+1)` and a morphism ideal contains `g ≫ P`, then it
+contains the composites of `g` with the generators, when `[1], …, [a + 1]` and `[1], …, [b + 1]` are
+units. -/
+theorem comp_asHom_e_mem_of_comp_fusionCapMid_mem {J : MorphismIdeal (TLCat R δ)}
+    (ha : ∀ k ∈ Finset.Icc 1 (a + 1), IsUnit (qInt R δ k))
+    (hb : ∀ k ∈ Finset.Icc 1 (b + 1), IsUnit (qInt R δ k))
+    {X : TLCat R δ} {g : X ⟶ of (a + 1) ⊗ of (b + 1)}
+    (hg : g ≫ (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) = g)
+    (hP : g ≫ fusionCapMid δ a b ∈ J.hom X (of a ⊗ of b)) (i : Fin (a + 1 + (b + 1) - 1)) :
+    g ≫ (TLAlg.e R δ i).asHom ∈ J.hom X (of (a + 1 + (b + 1))) := by
+  obtain ⟨y, hy⟩ := exists_tensorHom_jonesWenzlHom_comp_asHom_e_eq ha hb i
+  rw [← hg, Category.assoc, hy, ← Category.assoc]
+  exact J.comp_mem_right y hP
 
 /-- A morphism that absorbs `f_(a+1) ⊗ f_(b+1)` and is killed by `P` is killed by every generator,
 when `[1], …, [a + 1]` and `[1], …, [b + 1]` are units. -/
@@ -358,42 +485,8 @@ theorem comp_asHom_e_eq_zero_of_comp_fusionCapMid_eq_zero
     {X : TLCat R δ} {g : X ⟶ of (a + 1) ⊗ of (b + 1)}
     (hg : g ≫ (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) = g)
     (hP : g ≫ fusionCapMid δ a b = 0) (i : Fin (a + 1 + (b + 1) - 1)) :
-    g ≫ (TLAlg.e R δ i).asHom = 0 := by
-  suffices (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) ≫ (TLAlg.e R δ i).asHom = 0 ∨
-      ∃ y : (of a ⊗ of b : TLCat R δ) ⟶ of (a + 1 + (b + 1)),
-        (jonesWenzlHom δ (a + 1) ⊗ₘ jonesWenzlHom δ (b + 1)) ≫ (TLAlg.e R δ i).asHom =
-          fusionCapMid δ a b ≫ y by
-    rw [← hg, Category.assoc]
-    obtain h | ⟨y, h⟩ := this
-    · rw [h, Limits.comp_zero]
-    · rw [h, ← Category.assoc, hP, Limits.zero_comp]
-  obtain ⟨i, hi⟩ := i
-  obtain hlt | rfl | hgt := lt_trichotomy i a
-  · left
-    have he := TLAlg.asHom_e_whiskerRight (R := R) (δ := δ) (n := a + 1) (b + 1) ⟨i, by omega⟩
-    rw [← he, ← tensorHom_id]
-    refine (tensorHom_comp_tensorHom _ _ _ _).trans ?_
-    rw [jonesWenzlHom_comp_asHom_e ha]
-    exact MonoidalPreadditive.zero_tensor _
-  · right
-    refine ⟨cupMid (of 1) (of 1) (of i) (of b) ≫
-      of (i + 1) ◁ eqToHom (congrArg of (Nat.add_comm 1 b)), ?_⟩
-    have hc : i + 1 + (b + 1) = i + 1 + (1 + b) := by omega
-    rw [fusionCapMid_def]
-    simp only [Category.assoc, reassoc_of% (capMid_comp_cupMid (R := R) (δ := δ) i b),
-      whiskerLeft_eqToHom]
-    refine congrArg (_ ≫ ·) ?_
-    have hcast := TLAlg.asHom_e_comp_eqToHom R δ _ hc ⟨i, by omega⟩
-    refine .trans ?_ ((congrArg (· ≫ _) hcast).trans (Category.assoc _ _ _))
-    rw [Category.assoc, eqToHom_trans, eqToHom_refl]
-    exact (Category.comp_id _).symm
-  · left
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hgt
-    have he := TLAlg.whiskerLeft_asHom_e (R := R) (δ := δ) (a + 1) (k := b + 1) ⟨j, by omega⟩
-    simp only [show a + j + 1 = a + 1 + j by omega]
-    rw [← he, ← id_tensorHom]
-    refine (tensorHom_comp_tensorHom _ _ _ _).trans ?_
-    rw [jonesWenzlHom_comp_asHom_e hb]
-    exact MonoidalPreadditive.tensor_zero _
+    g ≫ (TLAlg.e R δ i).asHom = 0 :=
+  MorphismIdeal.mem_bot.1 <|
+    comp_asHom_e_mem_of_comp_fusionCapMid_mem ha hb hg (MorphismIdeal.mem_bot.2 hP) i
 
 end TauCeti.TLCat

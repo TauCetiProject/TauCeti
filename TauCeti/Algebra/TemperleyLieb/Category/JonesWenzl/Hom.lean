@@ -34,6 +34,8 @@ killed by the last cap. Here `a ≥ 2`, so `δ = [2]` is a unit.
 
 ## Main results
 
+* `TauCeti.TLCat.verticalReflectHom_jonesWenzlHom`: vertical reflection fixes `f_n`. No unit
+  hypothesis is needed.
 * `TauCeti.TLCat.jonesWenzlHom_comp_tensorHom_jonesWenzlHom`,
   `TauCeti.TLCat.tensorHom_jonesWenzlHom_comp_jonesWenzlHom`: `f_(a+b)` absorbs `f_a ⊗ f_b` when
   `[1], …, [a + b]` are units.
@@ -44,6 +46,12 @@ killed by the last cap. Here `a ≥ 2`, so `δ = [2]` is a unit.
 * `TauCeti.TLCat.jonesWenzlHom_comp_eq_zero`, `TauCeti.TLCat.comp_jonesWenzlHom_eq_zero`: the
   vanishing of `f_a` followed by a morphism to fewer points when `[1], …, [a]` are units, and its
   mirror image.
+* `TauCeti.TLCat.cup_comp_jonesWenzlHom_tensorHom_eq_zero`,
+  `TauCeti.TLCat.cup_comp_tensorHom_jonesWenzlHom_eq_zero`: a cup on two adjacent points of one
+  tensor factor is killed by the projection `f_n` on that factor, when `[1], …, [n]` are units,
+  whatever the morphism on the other factor is. The mirror images, for caps, are
+  `TauCeti.TLCat.jonesWenzlHom_tensorHom_comp_cap_eq_zero` and
+  `TauCeti.TLCat.tensorHom_jonesWenzlHom_comp_cap_eq_zero`.
 * `TauCeti.TLCat.comp_map_jonesWenzlHom`, `TauCeti.TLCat.map_jonesWenzlHom_comp`: a morphism killed
   by the generators is fixed by `f_n`, also after a linear functor.
 * `TauCeti.TLCat.jonesWenzlObj_hom_eq_zero`: `Hom(X_a, X_b) = 0` for `a ≠ b`.
@@ -92,6 +100,22 @@ theorem jonesWenzlHom_zero : jonesWenzlHom δ 0 = 𝟙 (of 0) := by
 @[simp]
 theorem jonesWenzlHom_one : jonesWenzlHom δ 1 = 𝟙 (of 1) := by
   simp [← asHom_toTLAlg_jonesWenzl]
+
+/-- **Vertical reflection fixes `f_n`**. No unit hypothesis is needed. -/
+@[simp]
+theorem verticalReflectHom_jonesWenzlHom (n : ℕ) :
+    verticalReflectHom n n (jonesWenzlHom δ n) = jonesWenzlHom δ n := by
+  have h := congrArg End.asHom (star_toTLAlg_jonesWenzl (R := R) (δ := δ) n)
+  rwa [End.star_asHom, asHom_toTLAlg_jonesWenzl, dagger_eq_verticalReflectHom] at h
+
+/-- The dagger of `f_n` is `f_n`. No unit hypothesis is needed. -/
+theorem dagger_jonesWenzlHom (n : ℕ) : dagger (jonesWenzlHom δ n) = jonesWenzlHom δ n := by
+  rw [dagger_eq_verticalReflectHom, verticalReflectHom_jonesWenzlHom]
+
+/-- Vertical reflection fixes `f_a ⊗ f_b`. No unit hypothesis is needed. -/
+theorem dagger_tensorHom_jonesWenzlHom (a b : ℕ) :
+    dagger (jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b) = jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b := by
+  rw [dagger_tensorHom, dagger_jonesWenzlHom, dagger_jonesWenzlHom]
 
 /-- `f_n` followed by an endomorphism `g` is `f_n` multiplied by the augmentation of `g`, when
 `[1], …, [n]` are units. -/
@@ -389,6 +413,92 @@ theorem comp_jonesWenzlHom_eq_zero {a b : ℕ} (h : ∀ k ∈ Finset.Icc 1 b, Is
   · rw [comp_jonesWenzlHom h, Linear.comp_smul, whiskerLeft_cup_comp_jonesWenzlHom h, smul_zero]
   · rw [comp_jonesWenzlHom_eq_zero h hlt, Limits.comp_zero]
 termination_by b - a
+
+/-! ### Cups and caps on one factor of a tensor product
+
+The cup or cap is on two adjacent points, with `i` straight strands on its left and `j` on its
+right. The transport is along the equality of `i + 2 + j` and `A + B`. As in the section on
+absorption, `of A ⊗ of B` and `of (A + B)` agree by definition (`TauCeti.TLCat.tensorObj_of`), so
+the laws are applied as terms where a composite passes through both forms. -/
+
+/-- A cup on two adjacent points among the first `A` of `A + B` is killed by `f_A ⊗ z`, when
+`[1], …, [A]` are units. -/
+@[reassoc]
+theorem cup_comp_jonesWenzlHom_tensorHom_eq_zero {A B C i j : ℕ} (h : i + 2 + j = A + B)
+    (hi : i + 2 ≤ A) (hA : ∀ k ∈ Finset.Icc 1 A, IsUnit (qInt R δ k))
+    (z : (of B : TLCat R δ) ⟶ of C) :
+    ((of i ◁ cup : (of i : TLCat R δ) ⟶ of (i + 2)) ▷ of j :
+        (of (i + j) : TLCat R δ) ⟶ of (i + 2 + j)) ≫ eqToHom (congrArg of h) ≫
+      (jonesWenzlHom δ A ⊗ₘ z : (of (A + B) : TLCat R δ) ⟶ of A ⊗ of C) = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hi
+  obtain rfl : j = k + B := by omega
+  have hw := whiskerRight_tensor (of i ◁ cup : (of i : TLCat R δ) ⟶ of (i + 2)) (of k) (of B)
+  have h0 : ((of i ◁ cup : (of i : TLCat R δ) ⟶ of (i + 2)) ▷ of k) ▷ of B ≫
+      (jonesWenzlHom δ (i + 2 + k) ⊗ₘ z) = 0 := by
+    have hz := comp_jonesWenzlHom_eq_zero (a := i + k) hA (by omega)
+      ((of i ◁ cup : (of i : TLCat R δ) ⟶ of (i + 2)) ▷ of k)
+    exact (whiskerRight_comp_tensorHom _ _ _).trans
+      ((congrArg (· ⊗ₘ _) hz).trans (MonoidalPreadditive.zero_tensor _))
+  rw [associator_hom, associator_inv] at hw
+  refine (congrArg (· ≫ _) hw).trans ?_
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  exact (congrArg (_ ≫ ·) h0).trans Limits.comp_zero
+
+/-- A cup on two adjacent points among the last `B` of `A + B` is killed by `z ⊗ f_B`, when
+`[1], …, [B]` are units. -/
+@[reassoc]
+theorem cup_comp_tensorHom_jonesWenzlHom_eq_zero {A B C i j : ℕ} (h : i + 2 + j = A + B)
+    (hi : A ≤ i) (hB : ∀ k ∈ Finset.Icc 1 B, IsUnit (qInt R δ k))
+    (z : (of A : TLCat R δ) ⟶ of C) :
+    ((of i ◁ cup : (of i : TLCat R δ) ⟶ of (i + 2)) ▷ of j :
+        (of (i + j) : TLCat R δ) ⟶ of (i + 2 + j)) ≫ eqToHom (congrArg of h) ≫
+      (z ⊗ₘ jonesWenzlHom δ B : (of (A + B) : TLCat R δ) ⟶ of C ⊗ of B) = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hi
+  obtain rfl : B = k + 2 + j := by omega
+  have hw : (of (A + k) ◁ (cup : (of 0 : TLCat R δ) ⟶ of 2)) ▷ of j = ((α_ _ _ _).hom ▷ _ ≫
+      (α_ _ _ _).hom) ≫ of A ◁ ((of k ◁ cup) ▷ of j) ≫ (α_ _ _ _).inv ≫ (α_ _ _ _).inv ▷ _ := by
+    rw [whiskerLeft_of_add]
+    monoidal
+  have h0 : of A ◁ ((of k ◁ cup : (of k : TLCat R δ) ⟶ of (k + 2)) ▷ of j) ≫
+      (z ⊗ₘ jonesWenzlHom δ (k + 2 + j)) = 0 := by
+    have hz := comp_jonesWenzlHom_eq_zero (a := k + j) hB (by omega)
+      ((of k ◁ cup : (of k : TLCat R δ) ⟶ of (k + 2)) ▷ of j)
+    exact (whiskerLeft_comp_tensorHom _ _ _).trans
+      ((congrArg (_ ⊗ₘ ·) hz).trans (MonoidalPreadditive.tensor_zero _))
+  simp only [associator_hom, associator_inv, eqToHom_whiskerRight, eqToHom_trans] at hw
+  refine (congrArg (· ≫ _) hw).trans ?_
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  exact (congrArg (_ ≫ ·) h0).trans Limits.comp_zero
+
+/-- `f_A ⊗ z` followed by a cap on two adjacent points among the first `A` of `A + B` is zero, when
+`[1], …, [A]` are units. -/
+@[reassoc]
+theorem jonesWenzlHom_tensorHom_comp_cap_eq_zero {A B C i j : ℕ} (h : A + B = i + 2 + j)
+    (hi : i + 2 ≤ A) (hA : ∀ k ∈ Finset.Icc 1 A, IsUnit (qInt R δ k))
+    (z : (of C : TLCat R δ) ⟶ of B) :
+    (jonesWenzlHom δ A ⊗ₘ z : of A ⊗ of C ⟶ (of (A + B) : TLCat R δ)) ≫ eqToHom (congrArg of h) ≫
+      ((of i ◁ cap : (of (i + 2) : TLCat R δ) ⟶ of i) ▷ of j :
+        (of (i + 2 + j) : TLCat R δ) ⟶ of (i + j)) = 0 := by
+  have h0 := congrArg dagger (cup_comp_jonesWenzlHom_tensorHom_eq_zero h.symm hi hA (dagger z))
+  rw [dagger_zero, dagger_comp, dagger_comp, dagger_eqToHom, dagger_whiskerLeft_cup_whiskerRight,
+    Category.assoc] at h0
+  refine .trans (congrArg (· ≫ _) ?_) h0
+  exact .trans (by simp) (dagger_tensorHom _ _).symm
+
+/-- `z ⊗ f_B` followed by a cap on two adjacent points among the last `B` of `A + B` is zero, when
+`[1], …, [B]` are units. -/
+@[reassoc]
+theorem tensorHom_jonesWenzlHom_comp_cap_eq_zero {A B C i j : ℕ} (h : A + B = i + 2 + j)
+    (hi : A ≤ i) (hB : ∀ k ∈ Finset.Icc 1 B, IsUnit (qInt R δ k))
+    (z : (of C : TLCat R δ) ⟶ of A) :
+    (z ⊗ₘ jonesWenzlHom δ B : of C ⊗ of B ⟶ (of (A + B) : TLCat R δ)) ≫ eqToHom (congrArg of h) ≫
+      ((of i ◁ cap : (of (i + 2) : TLCat R δ) ⟶ of i) ▷ of j :
+        (of (i + 2 + j) : TLCat R δ) ⟶ of (i + j)) = 0 := by
+  have h0 := congrArg dagger (cup_comp_tensorHom_jonesWenzlHom_eq_zero h.symm hi hB (dagger z))
+  rw [dagger_zero, dagger_comp, dagger_comp, dagger_eqToHom, dagger_whiskerLeft_cup_whiskerRight,
+    Category.assoc] at h0
+  refine .trans (congrArg (· ≫ _) ?_) h0
+  exact .trans (by simp) (dagger_tensorHom _ _).symm
 
 /-! ### The objects of the idempotent completion -/
 

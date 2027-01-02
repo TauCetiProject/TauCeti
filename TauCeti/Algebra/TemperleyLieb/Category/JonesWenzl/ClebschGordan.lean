@@ -99,6 +99,31 @@ theorem fusionCup_def (n : ℕ) :
       (of n ◁ cup : (of n : TLCat R δ) ⟶ of (n + 2)) ≫ jonesWenzlHom δ (n + 1) ▷ of 1 :=
   (rfl)
 
+/-- Vertical reflection turns `p` into `i`. -/
+theorem dagger_fusionCap (n : ℕ) : dagger (fusionCap δ n) = fusionCup δ n := by
+  have hcap : dagger (of n ◁ cap : (of (n + 2) : TLCat R δ) ⟶ of n) =
+      (of n ◁ cup : (of n : TLCat R δ) ⟶ of (n + 2)) :=
+    (dagger_whiskerLeft (of n) cap).trans (by simp)
+  rw [fusionCap_def, fusionCup_def, dagger_comp, hcap, dagger_whiskerRight, dagger_jonesWenzlHom]
+
+/-- Vertical reflection turns `i` into `p`. -/
+theorem dagger_fusionCup (n : ℕ) : dagger (fusionCup δ n) = fusionCap δ n := by
+  rw [← dagger_fusionCap, dagger_dagger]
+
+/-- Vertical reflection turns `p` into `i`. This is `dagger_fusionCap` for `verticalReflectHom`, to
+which `simp` rewrites the dagger. -/
+@[simp]
+theorem verticalReflectHom_fusionCap (n : ℕ) :
+    verticalReflectHom (n + 1 + 1) n (fusionCap δ n) = fusionCup δ n :=
+  (dagger_eq_verticalReflectHom _).symm.trans (dagger_fusionCap n)
+
+/-- Vertical reflection turns `i` into `p`. This is `dagger_fusionCup` for `verticalReflectHom`, to
+which `simp` rewrites the dagger. -/
+@[simp]
+theorem verticalReflectHom_fusionCup (n : ℕ) :
+    verticalReflectHom n (n + 1 + 1) (fusionCup δ n) = fusionCap δ n :=
+  (dagger_eq_verticalReflectHom _).symm.trans (dagger_fusionCup n)
+
 /-- **Wenzl's recursion as a splitting**: `f_(n+1) ⊗ 1 = ([n + 1] / [n + 2]) p ≫ i + f_(n+2)`,
 over every commutative ring. -/
 theorem jonesWenzlHom_whiskerRight_eq_add (n : ℕ) :

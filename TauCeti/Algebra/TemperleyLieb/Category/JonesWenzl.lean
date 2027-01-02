@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TemperleyLieb.Category.Dagger
 public import TauCeti.Algebra.TemperleyLieb.Category.Presentation
 public import TauCeti.Algebra.TemperleyLieb.Category.Trace
 public import TauCeti.Algebra.TemperleyLieb.JonesWenzl
+import TauCeti.Algebra.TemperleyLieb.Category.Adjoint
 
 /-!
-# Jones–Wenzl projections in the diagram algebras: partial trace and absorption
+# Jones–Wenzl projections in the diagram algebras: reflection, partial trace and absorption
 
 Suppose the quantum integers `[1]` through `[n + 1]` are units. In the diagram algebra,
 closing the last strand of the Jones–Wenzl projection on `n + 1` strands gives the projection
@@ -23,8 +25,11 @@ Write `f_n` for the Jones–Wenzl projection in the diagram algebra on `n` stran
 Indeed `f_(a + k + b)` multiplies every element as its augmentation, and adding straight strands
 preserves the augmentation, which is `1` on `f_k`.
 
+Vertical reflection fixes `f_n`, without any unit hypothesis.
+
 ## Main results
 
+* `TauCeti.TemperleyLieb.star_toTLAlg_jonesWenzl`: invariance under vertical reflection.
 * `TauCeti.TemperleyLieb.condExp_toTLAlg_jonesWenzl`: the partial trace.
 * `TauCeti.TemperleyLieb.toTLAlg_jonesWenzl_mul_inclMid_toTLAlg_jonesWenzl`,
   `TauCeti.TemperleyLieb.inclMid_toTLAlg_jonesWenzl_mul_toTLAlg_jonesWenzl`: absorption.
@@ -41,6 +46,20 @@ public section
 namespace TauCeti.TemperleyLieb
 
 variable {R : Type*} [CommRing R] {δ : R} {n : ℕ}
+
+/-- **Vertical reflection fixes the Jones–Wenzl projection** in the diagram algebra. The star here
+is vertical reflection, which fixes the coefficients. No unit hypothesis is needed. -/
+@[simp]
+theorem star_toTLAlg_jonesWenzl (n : ℕ) :
+    star (toTLAlg R δ n (jonesWenzl δ n)) = toTLAlg R δ n (jonesWenzl δ n) := by
+  -- For the trivial star on `R`, vertical reflection is the analytic adjoint. For this star
+  -- `star δ` is `δ` by definition (`starRingOfComm`), so `δ` is self-adjoint by `rfl`.
+  let : StarRing R := starRingOfComm
+  have : Fact (IsSelfAdjoint δ) := ⟨rfl⟩
+  have h := toTLAlg_star (jonesWenzl δ n)
+  rw [star_jonesWenzl, TLAlg.adjoint_eq_star_conjEquivOfStarEq, ← toTLAlg_conjEquivOfStarEq,
+    conjEquivOfStarEq_jonesWenzl] at h
+  exact h.symm
 
 /-- Closing the rightmost strand multiplies the preceding Jones–Wenzl projection by
 the ratio of successive quantum dimensions. -/
