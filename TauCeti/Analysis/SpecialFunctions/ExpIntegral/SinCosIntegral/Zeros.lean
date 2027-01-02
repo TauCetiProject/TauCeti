@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Basic
-import TauCeti.Analysis.SpecialFunctions.ExpIntegral.IntegralRepresentations
+import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Auxiliary
 import TauCeti.Order.Northcott.Enumeration
 
 /-!
@@ -26,9 +26,9 @@ interval `(0, π/2)` contains a zero of `Ci` because `Ci(e⁻¹) ≤ γ − 1 < 
 
 ## Main results
 
-* `TauCeti.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg`,
-  `TauCeti.neg_one_pow_mul_re_cosIntegral_pos`: the signs of `si(nπ)` and of `Ci((n + 1/2)π)`.
-* `TauCeti.existsUnique_sinIntegralTail_eq_zero`, `TauCeti.existsUnique_cosIntegral_eq_zero`:
+* `Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg`,
+  `Nat.neg_one_pow_mul_re_cosIntegral_pos`: the signs of `si(nπ)` and of `Ci((n + 1/2)π)`.
+* `Nat.existsUnique_sinIntegralTail_eq_zero`, `Nat.existsUnique_cosIntegral_eq_zero`:
   `si` has exactly one zero in `(nπ, (n + 1)π)`, and `Ci` has exactly one zero in
   `((n − 1/2)π, (n + 1/2)π)`, for every `n : ℕ`.
 * `TauCeti.pos_of_sinIntegralTail_eq_zero`, `TauCeti.pos_of_cosIntegral_eq_zero`: all real zeros
@@ -51,66 +51,34 @@ public section
 
 noncomputable section
 
-open Complex MeasureTheory Set
+open Complex Set
 open scoped Real
 
 namespace TauCeti
 
 /-! ### Signs at the extrema -/
 
-/-- `Ci(x) sin x − si(x) cos x = ∫₀^∞ e^{−xt}/(1 + t²) dt` for `x > 0`. -/
-private theorem re_cosIntegral_mul_sin_sub_eq_integral {x : ℝ} (hx : 0 < x) :
-    (cosIntegral x).re * Real.sin x - (Real.sineIntegral x - π / 2) * Real.cos x =
-      ∫ t in Ioi (0 : ℝ), Real.exp (-(x * t)) / (1 + t ^ 2) := by
-  have h₁ (t : ℝ) : (x : ℂ) * (t + 1 * I) ∈ slitPlane := .inr (by simp [hx.ne'])
-  have h₂ (t : ℝ) : (x : ℂ) * (t - 1 * I) ∈ slitPlane := .inr (by simp [hx.ne'])
-  have h := integral_exp_neg_mul_div_sq_add_sq (c := x) (a := 1) (x := 0) (by simpa using hx.le)
-    one_ne_zero (fun t _ ↦ h₁ t) fun t _ ↦ h₂ t
-  apply Complex.ofReal_injective
-  rw [← integral_complex_ofReal]
-  push_cast
-  rw [ofReal_re_cosIntegral hx.le]
-  have hsi : (Real.sineIntegral x : ℂ) - π / 2 =
-      I / 2 * (expIntegralE 1 (-I * x) - expIntegralE 1 (I * x)) := by
-    rw [← sinIntegral_ofReal, sinIntegral_eq_expIntegralE (by simpa using hx), add_sub_cancel_right]
-  rw [hsi, cosIntegral_eq_expIntegralE (by simpa using hx), Complex.sin, Complex.cos]
-  simp only [one_pow, one_mul, mul_one, ofReal_zero, zero_sub, zero_add] at h
-  rw [h, show (x : ℂ) * -I = -I * x by ring, show (x : ℂ) * I = I * x by ring,
-    show -(x : ℂ) * I = -(I * x) by ring, div_eq_mul_inv _ (2 * I), mul_inv, inv_I]
-  ring
-
-/-- `Ci(x) sin x − si(x) cos x > 0` for `x ≥ 0`. -/
-private theorem re_cosIntegral_mul_sin_sub_pos {x : ℝ} (hx : 0 ≤ x) :
-    0 < (cosIntegral x).re * Real.sin x - (Real.sineIntegral x - π / 2) * Real.cos x := by
-  rcases hx.eq_or_lt with rfl | hx
-  · simp [Real.pi_pos]
-  have hpos (t : ℝ) : 0 < Real.exp (-(x * t)) / (1 + t ^ 2) := by positivity
-  rw [re_cosIntegral_mul_sin_sub_eq_integral hx, setIntegral_pos_iff_support_of_nonneg_ae
-    (.of_forall fun t ↦ (hpos t).le)]
-  · rw [Function.support_eq_univ fun t ↦ (hpos t).ne']
-    simp
-  · refine integrable_inv_one_add_sq.integrableOn.mono'
-      (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-    rw [Real.norm_of_nonneg (hpos t).le, div_eq_mul_inv]
-    exact mul_le_of_le_one_left (by positivity) (Real.exp_le_one_iff.2 (by nlinarith))
-
 /-- `(−1)ⁿ si(nπ) < 0` for every `n : ℕ`, where `si(x) = Si(x) − π/2`: the extrema of `si` have
 alternating signs. -/
-theorem neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg (n : ℕ) :
+theorem _root_.Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg (n : ℕ) :
     (-1) ^ n * (Real.sineIntegral (n * π) - π / 2) < 0 := by
-  have h := re_cosIntegral_mul_sin_sub_pos (x := n * π) (by positivity)
-  rw [Real.sin_nat_mul_pi, Real.cos_nat_mul_pi] at h
-  linarith
+  have h := sinIntegralAuxF_ofReal_re_pos (x := n * π) (by positivity)
+  rw [sinIntegralAuxF_def, ← ofReal_sin, ← ofReal_cos, sinIntegralTail_ofReal,
+    Real.sin_nat_mul_pi, Real.cos_nat_mul_pi] at h
+  simp only [ofReal_zero, mul_zero, zero_sub, neg_re, sub_zero, mul_re, ofReal_re, ofReal_im,
+    neg_pos] at h
+  rwa [mul_comm]
 
 /-- `(−1)ⁿ Ci((n + 1/2)π) > 0` for every `n : ℕ`: the extrema of `Ci` have alternating signs. -/
-theorem neg_one_pow_mul_re_cosIntegral_pos (n : ℕ) :
+theorem _root_.Nat.neg_one_pow_mul_re_cosIntegral_pos (n : ℕ) :
     0 < (-1) ^ n * (cosIntegral (((n + 1 / 2) * π : ℝ) : ℂ)).re := by
-  have h := re_cosIntegral_mul_sin_sub_pos (x := (n + 1 / 2) * π) (by positivity)
+  have h := sinIntegralAuxF_ofReal_re_pos (x := (n + 1 / 2) * π) (by positivity)
   have hx : ((n : ℝ) + 1 / 2) * π = π / 2 + n * π := by ring
-  rw [hx, Real.sin_add_nat_mul_pi, Real.cos_add_nat_mul_pi, Real.sin_pi_div_two,
+  rw [sinIntegralAuxF_def, ← ofReal_sin, ← ofReal_cos, hx, Real.sin_add_nat_mul_pi,
+    Real.cos_add_nat_mul_pi, Real.sin_pi_div_two,
     Real.cos_pi_div_two, ← hx] at h
-  linarith
+  simp only [mul_zero, mul_one, ofReal_zero, sub_zero, mul_re, ofReal_re, ofReal_im] at h
+  rwa [mul_comm]
 
 /-! ### Zeros of the tail sine integral -/
 
@@ -141,25 +109,26 @@ private theorem strictMonoOn_neg_one_pow_mul_sineIntegral_sub (n : ℕ) :
   exact div_pos (Real.sin_pos_of_pos_of_lt_pi (by linarith [hx.1]) (by linarith [hx.2])) hx0
 
 /-- **DLMF §6.13.** `si` has exactly one zero in `(nπ, (n + 1)π)`, for every `n : ℕ`. -/
-theorem existsUnique_sinIntegralTail_eq_zero (n : ℕ) :
+theorem _root_.Nat.existsUnique_sinIntegralTail_eq_zero (n : ℕ) :
     ∃! x : ℝ, x ∈ Ioo (n * π) ((n + 1) * π) ∧ sinIntegralTail x = 0 := by
   have hmono := strictMonoOn_neg_one_pow_mul_sineIntegral_sub n
   have hzero (x : ℝ) : sinIntegralTail x = 0 ↔
       (-1) ^ n * (Real.sineIntegral x - π / 2) = 0 := by
     rw [sinIntegralTail_ofReal_eq_zero_iff]
     simp [sub_eq_zero]
-  have hr := neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg (n + 1)
+  have hr := Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg (n + 1)
   rw [pow_succ, mul_neg_one, neg_mul, neg_lt_zero, Nat.cast_add_one] at hr
   obtain ⟨x, hx, hx0⟩ := intermediate_value_Ioo (by nlinarith [Real.pi_pos])
     (continuous_const.mul (Real.continuous_sineIntegral.sub continuous_const)).continuousOn
-    ⟨neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg n, hr⟩
+    ⟨Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg n, hr⟩
   exact ⟨x, ⟨hx, (hzero x).2 hx0⟩, fun y ⟨hy, hy0⟩ ↦ hmono.injOn (Ioo_subset_Icc_self hy)
     (Ioo_subset_Icc_self hx) (((hzero y).1 hy0).trans hx0.symm)⟩
 
 /-- `si(nπ) ≠ 0` for every `n : ℕ`. -/
-theorem sinIntegralTail_nat_mul_pi_ne_zero (n : ℕ) : sinIntegralTail ((n * π : ℝ) : ℂ) ≠ 0 := by
+theorem _root_.Nat.sinIntegralTail_nat_mul_pi_ne_zero (n : ℕ) :
+    sinIntegralTail ((n * π : ℝ) : ℂ) ≠ 0 := by
   intro h
-  have := neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg n
+  have := Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg n
   simp [sinIntegralTail_ofReal_eq_zero_iff.1 h] at this
 
 /-- **DLMF §6.13.** Every real zero of `si` is simple. -/
@@ -171,7 +140,8 @@ theorem deriv_sinIntegralTail_ne_zero_of_eq_zero {x : ℝ} (h : sinIntegralTail 
   refine div_ne_zero (fun hsin ↦ ?_) hx0
   obtain ⟨n, rfl⟩ := Real.sin_eq_zero_iff.1 (by exact_mod_cast hsin)
   lift n to ℕ using by exact_mod_cast (pos_of_mul_pos_left hx Real.pi_pos.le).le
-  exact sinIntegralTail_nat_mul_pi_ne_zero n h
+  rw [Int.cast_natCast] at h
+  exact Nat.sinIntegralTail_nat_mul_pi_ne_zero n h
 
 /-- **DLMF §6.13.** The real zeros of `si` are the values of a strictly increasing sequence
 `s : ℕ → ℝ`, with `s n` in `(nπ, (n + 1)π)`. -/
@@ -182,8 +152,8 @@ theorem exists_strictMono_range_eq_setOf_sinIntegralTail_eq_zero :
     (S := {x : ℝ | sinIntegralTail x = 0}) (t := fun n : ℕ ↦ n * π)
     (fun x hx ↦ by simpa using pos_of_sinIntegralTail_eq_zero hx)
     (fun x _ ↦ (exists_nat_gt (x / π)).imp fun n hn ↦ (div_lt_iff₀ Real.pi_pos).1 hn)
-    sinIntegralTail_nat_mul_pi_ne_zero
-    (fun n ↦ by simpa using existsUnique_sinIntegralTail_eq_zero n)
+    Nat.sinIntegralTail_nat_mul_pi_ne_zero
+    (fun n ↦ by simpa using Nat.existsUnique_sinIntegralTail_eq_zero n)
   simpa using h
 
 /-! ### Zeros of the cosine integral -/
@@ -201,7 +171,7 @@ theorem pos_of_cosIntegral_eq_zero {x : ℝ} (h : cosIntegral x = 0) : 0 < x := 
     simp [cosIntegral_def, log_im, arg_ofReal_of_neg hx, Real.pi_ne_zero] at him
 
 /-- For `x ≥ 0`, `Ci(x) = 0` holds when the real part vanishes. -/
-private theorem cosIntegral_ofReal_eq_zero_iff {x : ℝ} (hx : 0 ≤ x) :
+theorem cosIntegral_ofReal_eq_zero_iff {x : ℝ} (hx : 0 ≤ x) :
     cosIntegral x = 0 ↔ (cosIntegral x).re = 0 := by
   rw [← ofReal_eq_zero, ofReal_re_cosIntegral hx]
 
@@ -243,13 +213,13 @@ private theorem exists_neg_one_pow_mul_re_cosIntegral_neg (n : ℕ) :
     refine ⟨Real.exp (-1), hexp, ⟨?_, ?_⟩, by simpa using re_cosIntegral_exp_neg_one_neg⟩ <;>
       rw [Nat.cast_zero] <;> linarith [Real.two_le_pi]
   | succ m =>
-    have h := neg_one_pow_mul_re_cosIntegral_pos m
+    have h := Nat.neg_one_pow_mul_re_cosIntegral_pos m
     refine ⟨(m + 1 / 2) * π, by positivity, ⟨?_, ?_⟩, by rw [pow_succ]; linarith⟩ <;>
       rw [Nat.cast_add_one] <;> nlinarith [Real.pi_pos]
 
 /-- **DLMF §6.13.** `Ci` has exactly one real zero in `((n − 1/2)π, (n + 1/2)π)`, for every
 `n : ℕ`. For `n = 0` it lies in `(0, π/2)`, by `TauCeti.pos_of_cosIntegral_eq_zero`. -/
-theorem existsUnique_cosIntegral_eq_zero (n : ℕ) :
+theorem _root_.Nat.existsUnique_cosIntegral_eq_zero (n : ℕ) :
     ∃! x : ℝ, x ∈ Ioo ((n - 1 / 2) * π) ((n + 1 / 2) * π) ∧ cosIntegral x = 0 := by
   have hmono := strictMonoOn_neg_one_pow_mul_re_cosIntegral n
   have hzero {x : ℝ} (hx : 0 < x) :
@@ -259,7 +229,7 @@ theorem existsUnique_cosIntegral_eq_zero (n : ℕ) :
   obtain ⟨x, hx, hx0⟩ := intermediate_value_Ioo ha.2.le
     (fun y hy ↦ ((hasDerivAt_re_cosIntegral (ha0.trans_le hy.1).ne').const_mul
       ((-1 : ℝ) ^ n)).continuousAt.continuousWithinAt)
-    ⟨hneg, neg_one_pow_mul_re_cosIntegral_pos n⟩
+    ⟨hneg, Nat.neg_one_pow_mul_re_cosIntegral_pos n⟩
   have hxpos : 0 < x := ha0.trans hx.1
   have hxI := Ioo_subset_Ioo_left ha.1 hx
   refine ⟨x, ⟨hxI, (hzero hxpos).2 hx0⟩, fun y ⟨hy, hy0⟩ ↦ ?_⟩
@@ -268,10 +238,10 @@ theorem existsUnique_cosIntegral_eq_zero (n : ℕ) :
     (((hzero hypos).1 hy0).trans hx0.symm)
 
 /-- `Ci((n + 1/2)π) ≠ 0` for every `n : ℕ`. -/
-theorem cosIntegral_nat_add_half_mul_pi_ne_zero (n : ℕ) :
+theorem _root_.Nat.cosIntegral_nat_add_half_mul_pi_ne_zero (n : ℕ) :
     cosIntegral (((n + 1 / 2) * π : ℝ) : ℂ) ≠ 0 := by
   intro h
-  have := neg_one_pow_mul_re_cosIntegral_pos n
+  have := Nat.neg_one_pow_mul_re_cosIntegral_pos n
   simp only [h, zero_re, mul_zero, lt_irrefl] at this
 
 /-- **DLMF §6.13.** Every real zero of `Ci` is simple. -/
@@ -288,7 +258,7 @@ theorem deriv_cosIntegral_ne_zero_of_eq_zero {x : ℝ} (h : cosIntegral x = 0) :
     have : 0 < 2 * n + 1 := by exact_mod_cast this
     omega
   lift n to ℕ using hn0
-  refine cosIntegral_nat_add_half_mul_pi_ne_zero n ?_
+  refine Nat.cosIntegral_nat_add_half_mul_pi_ne_zero n ?_
   rwa [show ((n : ℝ) + 1 / 2) * π = x by rw [hn]; push_cast; ring]
 
 /-- **DLMF §6.13.** The real zeros of `Ci` are the values of a strictly increasing sequence
@@ -311,8 +281,8 @@ theorem exists_strictMono_range_eq_setOf_cosIntegral_eq_zero :
         linarith [Real.pi_pos]
       | succ n =>
         rw [hsucc] at hn
-        exact cosIntegral_nat_add_half_mul_pi_ne_zero n hn)
-    (fun n ↦ by simpa only [hsucc, mem_ofPred_eq] using existsUnique_cosIntegral_eq_zero n)
+        exact Nat.cosIntegral_nat_add_half_mul_pi_ne_zero n hn)
+    (fun n ↦ by simpa only [hsucc, mem_ofPred_eq] using Nat.existsUnique_cosIntegral_eq_zero n)
   simpa only [hsucc] using h
 
 end TauCeti

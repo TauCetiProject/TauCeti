@@ -101,20 +101,19 @@ theorem tendsto_comp_atTop_of_finite_setOf_le {ι α : Type*} [LinearOrder α] {
 /-- **Enumeration by separating points.** Let `S` have exactly one point in each interval
 `(t n, t (n + 1))`, and suppose that no `t n` lies in `S`, that all points of `S` are larger than
 `t 0` and that each of them is smaller than some `t n`. Then a strictly increasing sequence lists
-`S`, and its term number `n` lies in `(t n, t (n + 1))`. -/
+`S`, and its term number `n` lies in `(t n, t (n + 1))`.
+
+Adapted from B. Braams, `lean-DLMF`, `DLMFMathlib/Topology/Order/ZeroEnumeration.lean`. -/
 theorem exists_strictMono_range_eq_of_existsUnique_mem_Ioo {α : Type*} [LinearOrder α] {S : Set α}
     {t : ℕ → α} (h₀ : ∀ x ∈ S, t 0 < x) (ht : ∀ x ∈ S, ∃ n, x < t n) (hS : ∀ n, t n ∉ S)
     (hu : ∀ n, ∃! x, x ∈ Ioo (t n) (t (n + 1)) ∧ x ∈ S) :
     ∃ e : ℕ → α, StrictMono e ∧ (∀ n, e n ∈ Ioo (t n) (t (n + 1))) ∧ range e = S := by
-  classical
   choose e he heu using hu
   refine ⟨e, strictMono_nat_of_lt_succ fun n ↦ (he n).1.2.trans (he (n + 1)).1.1,
     fun n ↦ (he n).1, Subset.antisymm (range_subset_iff.2 fun n ↦ (he n).2) fun x hx ↦ ?_⟩
-  -- the first `t n` above `x` is not `t 0`, and its predecessor is below `x`
-  obtain ⟨n, hn⟩ : ∃ n, Nat.find (ht x hx) = n + 1 :=
-    Nat.exists_eq_succ_of_ne_zero fun h ↦ (h₀ x hx).not_gt (h ▸ Nat.find_spec (ht x hx))
-  have hlt : t n < x := lt_of_le_of_ne (not_lt.1 (Nat.find_min (ht x hx) (by omega)))
-    fun h ↦ hS n (h ▸ hx)
-  exact ⟨n, (heu n x ⟨⟨hlt, hn ▸ Nat.find_spec (ht x hx)⟩, hx⟩).symm⟩
+  obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun n ↦ x < t n) (h₀ x hx).not_gt (ht x hx)
+  have hlt : t n < x := lt_of_le_of_ne (not_lt.mp hn) fun h ↦ hS n (h ▸ hx)
+  exact ⟨n, (heu n x ⟨⟨hlt, hn'⟩, hx⟩).symm⟩
 
 end TauCeti
