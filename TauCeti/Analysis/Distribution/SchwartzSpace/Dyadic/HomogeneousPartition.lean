@@ -80,23 +80,39 @@ private theorem exists_seminorm_smulLeftCLM_le_of_nonneg (hψ : IsHomogeneousDya
     (f : 𝓢(E, F)) (k n : ℕ) : ∃ C : ℝ, ∀ j : ℤ, 0 ≤ j →
       (SchwartzMap.smulLeftCLM F (ψ j) f).seminorm ℝ k n ≤ C * 2⁻¹ ^ j.natAbs := by
   choose B hB using hψ.exists_norm_iteratedFDeriv_le
-  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  obtain ⟨a, ha, h0⟩ := hψ.exists_forall_eq_zero_of_norm_lt
   set K := ∑ i ∈ Finset.range (n + 1),
     (n.choose i : ℝ) * |B i| * SchwartzMap.seminorm ℝ (k + 1) (n - i) f
   refine ⟨K / a, fun j hj ↦ ?_⟩
   lift j to ℕ using hj
   have h1 : (1 : ℝ) ≤ 2 ^ j := one_le_pow₀ one_le_two
   refine (SchwartzMap.seminorm_le_of_eq_smul_of_eq_zero (hψ.contDiff j) (B := fun i ↦ |B i|)
-    (fun i y ↦ (hB i j y).trans ?_) (ρ := 2 ^ j * a) (by positivity) (fun y hy ↦ ?_)
+    (fun i y ↦ (hB i j y).trans ?_) (ρ := 2 ^ j * a) (by positivity)
+    (fun y hy ↦ h0 j y (by simpa using hy))
     (fun y ↦ SchwartzMap.smulLeftCLM_apply_apply (hψ.hasTemperateGrowth j) f y) k n).trans_eq ?_
   · rw [zpow_natCast]
     exact (div_le_div_of_nonneg_right (le_abs_self _) (by positivity)).trans
       (div_le_self (abs_nonneg _) (one_le_pow₀ h1))
-  · by_contra h
-    exact hy.not_ge (by simpa using (hab j y h).2)
   · simp only [K]
     rw [Int.natAbs_natCast, inv_pow]
     field_simp
+
+/-- The derivatives of `ψⱼ` of order `l ≤ N` are bounded by `c (2^j b)^{-l}`, with one constant `c`
+for all these orders and all `j`. This is the form of the bound for a cutoff at scale `2^j b`. -/
+private theorem exists_norm_iteratedFDeriv_le_inv_pow_mul (hψ : IsHomogeneousDyadicFamily ψ)
+    (N : ℕ) {b : ℝ} (hb : 0 < b) : ∃ c : ℝ, 0 ≤ c ∧ ∀ l ≤ N, ∀ (j : ℤ) (z : E),
+      ‖iteratedFDeriv ℝ l (ψ j) z‖ ≤ (2 ^ j * b)⁻¹ ^ l * c := by
+  choose B hB using hψ.exists_norm_iteratedFDeriv_le
+  refine ⟨∑ l ∈ Finset.range (N + 1), |B l| * b ^ l, by positivity, fun l hl j z ↦ ?_⟩
+  calc ‖iteratedFDeriv ℝ l (ψ j) z‖ ≤ |B l| / (2 ^ j) ^ l :=
+        (hB l j z).trans (by gcongr; exact le_abs_self _)
+    _ = (2 ^ j * b)⁻¹ ^ l * (|B l| * b ^ l) := by
+        rw [inv_pow, mul_pow]
+        field_simp
+    _ ≤ (2 ^ j * b)⁻¹ ^ l * ∑ l ∈ Finset.range (N + 1), |B l| * b ^ l := by
+        gcongr
+        exact Finset.single_le_sum (f := fun l ↦ |B l| * b ^ l) (fun _ _ ↦ by positivity)
+          (Finset.mem_range_succ_iff.2 hl)
 
 /-- **Low frequencies.** If `f` is flat to order `N` at the origin, then the seminorms of `ψⱼ f`,
 `j ≤ 0`, of order at most `N` are `O(2^j)`. -/
@@ -104,18 +120,18 @@ private theorem exists_seminorm_smulLeftCLM_le_of_nonpos (hψ : IsHomogeneousDya
     {f : 𝓢(E, F)} {N : ℕ} (hf : ∀ i ≤ N, iteratedFDeriv ℝ i f 0 = 0) (k : ℕ) {n : ℕ}
     (hn : n ≤ N) : ∃ C : ℝ, ∀ j : ℤ, j ≤ 0 →
       (SchwartzMap.smulLeftCLM F (ψ j) f).seminorm ℝ k n ≤ C * 2⁻¹ ^ j.natAbs := by
-  choose B hB using hψ.exists_norm_iteratedFDeriv_le
   obtain ⟨a, b₀, -, hab⟩ := hψ.exists_norm_le_and_le_norm
   -- Every `ψⱼ` is supported in the ball of radius `2^j b`, with `b ≥ 1`.
   set b := max b₀ 1
-  set c := ∑ l ∈ Finset.range (N + 1), |B l| * b ^ l
+  have hb : 0 < b := by positivity
+  obtain ⟨c, hc, hψc⟩ := hψ.exists_norm_iteratedFDeriv_le_inv_pow_mul N hb
   set M := SchwartzMap.seminorm ℝ 0 (N + 1) f
   have hM : 0 ≤ M := apply_nonneg _ _
   refine ⟨b ^ k * (2 ^ N * c * M * b ^ (N + 1 - n)), fun j hj ↦ ?_⟩
   have h2 : (0 : ℝ) < 2 ^ j := by positivity
   have h1 : (2 : ℝ) ^ j ≤ 1 := zpow_le_one_of_nonpos₀ one_le_two hj
   have hpow : (2⁻¹ : ℝ) ^ j.natAbs = 2 ^ j := by
-    rw [← zpow_natCast, Int.natCast_natAbs, abs_of_nonpos hj, inv_zpow, zpow_neg, inv_inv]
+    simp [← zpow_natCast, abs_of_nonpos hj]
   have hsupp : tsupport (ψ j) ⊆ closedBall 0 (2 ^ j * b) :=
     closure_minimal (fun ξ hξ ↦ mem_closedBall_zero_iff.2 <| (hab j ξ hξ).1.trans <| by
       gcongr; exact le_max_left _ _) isClosed_closedBall
@@ -131,27 +147,19 @@ private theorem exists_seminorm_smulLeftCLM_le_of_nonpos (hψ : IsHomogeneousDya
   have key := norm_iteratedFDeriv_smul_le_of_iteratedFDeriv_eq_zero (χ := ψ j) (u := f)
     (A := {0}) (r := N) (ε := 2 ^ j * b) (c := c) (M := M) (by positivity)
     ((hψ.contDiff j).of_le (mod_cast le_top)) (fun z hz ↦ ⟨0, rfl, hsupp hz⟩)
-    (fun l hl z ↦ (hB l j z).trans ?_) (f.smooth _) (by simpa using hf)
+    (fun l hl ↦ hψc l hl j) (f.smooth _) (by simpa using hf)
     (fun _ _ z _ ↦ f.norm_iteratedFDeriv_le_seminorm ℝ (N + 1) z) hn y
-  · rw [abs_of_nonneg hM] at key
-    have hp : (2 ^ j * b) ^ (N + 1 - n) ≤ 2 ^ j * b ^ (N + 1 - n) := by
-      rw [mul_pow]
-      gcongr
-      exact pow_le_of_le_one h2.le h1 (by omega)
-    calc ‖y‖ ^ k * ‖iteratedFDeriv ℝ n (fun y ↦ ψ j y • f y) y‖
-        ≤ b ^ k * (2 ^ N * c * M * (2 ^ j * b ^ (N + 1 - n))) := by
-          gcongr
-          · exact (mem_closedBall_zero_iff.1 (hsupp hy)).trans hε
-          · exact key.trans (by gcongr)
-      _ = _ := by ring
-  · calc B l / (2 ^ j) ^ l ≤ |B l| / (2 ^ j) ^ l := by gcongr; exact le_abs_self _
-      _ = (2 ^ j * b)⁻¹ ^ l * (|B l| * b ^ l) := by
-          rw [← mul_assoc, mul_comm _ |B l|, mul_assoc, ← mul_pow, mul_inv, inv_mul_cancel_right₀
-            (by positivity), inv_pow, div_eq_mul_inv]
-      _ ≤ (2 ^ j * b)⁻¹ ^ l * c := by
-          gcongr
-          exact Finset.single_le_sum (f := fun l ↦ |B l| * b ^ l) (fun _ _ ↦ by positivity)
-            (Finset.mem_range_succ_iff.2 hl)
+  rw [abs_of_nonneg hM] at key
+  have hp : (2 ^ j * b) ^ (N + 1 - n) ≤ 2 ^ j * b ^ (N + 1 - n) := by
+    rw [mul_pow]
+    gcongr
+    exact pow_le_of_le_one h2.le h1 (by omega)
+  calc ‖y‖ ^ k * ‖iteratedFDeriv ℝ n (fun y ↦ ψ j y • f y) y‖
+      ≤ b ^ k * (2 ^ N * c * M * (2 ^ j * b ^ (N + 1 - n))) := by
+        gcongr
+        · exact (mem_closedBall_zero_iff.1 (hsupp hy)).trans hε
+        · exact key.trans (by gcongr)
+    _ = _ := by ring
 
 /-- **The terms `ψⱼ f` decay geometrically at both ends.** If the derivatives of order at most `N`
 of a Schwartz function `f` vanish at the origin, then each Schwartz seminorm of `ψⱼ f` of order
@@ -181,13 +189,9 @@ private theorem hasSum_iteratedFDeriv_smul (hψ : IsHomogeneousDyadicPartition �
   · -- At the origin everything vanishes, since each `ψⱼ` vanishes near it.
     rw [hf n hn]
     convert hasSum_zero with j
-    obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
     have h0 : ⇑(SchwartzMap.smulLeftCLM F (ψ j) f) =ᶠ[𝓝 0] 0 := by
-      filter_upwards [ball_mem_nhds (0 : E) (by positivity : 0 < (2 : ℝ) ^ j * a)] with y hy
-      have : ψ j y = 0 := by
-        by_contra h
-        exact (mem_ball_zero_iff.1 hy).not_ge (hab j y h).2
-      simp [hψ.coe_smulLeftCLM, this]
+      filter_upwards [hψ.eventuallyEq_zero j] with y hy
+      simp [hψ.coe_smulLeftCLM, hy]
     rw [(h0.iteratedFDeriv ℝ n).eq_of_nhds, iteratedFDeriv_zero, Pi.zero_apply]
   · obtain ⟨s, hs⟩ := hψ.exists_finset_eventually_eq_zero hξ
     have hsum : (fun y ↦ ∑ j ∈ s, SchwartzMap.smulLeftCLM F (ψ j) f y) =ᶠ[𝓝 ξ] f := by

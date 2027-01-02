@@ -37,6 +37,8 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
   dyadic family.
 * `TauCeti.IsHomogeneousDyadicPartition`: the predicate that `ψ` is a smooth homogeneous dyadic
   partition.
+* `TauCeti.IsHomogeneousDyadicFamily.exists_forall_eq_zero_of_norm_lt`: the `j`-th piece vanishes on
+  a ball about the origin of radius comparable to `2^j`.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
   products with the nearby pieces of a partition.
@@ -87,13 +89,22 @@ namespace IsHomogeneousDyadicFamily
 
 variable {ψ ψ' : ℤ → E → ℝ}
 
+/-- The `j`-th piece of a homogeneous dyadic family vanishes on the ball of radius `2^j a` about the
+origin, for some `a > 0` independent of `j`. -/
+theorem exists_forall_eq_zero_of_norm_lt (hψ : IsHomogeneousDyadicFamily ψ) :
+    ∃ a : ℝ, 0 < a ∧ ∀ (j : ℤ) (ξ : E), ‖ξ‖ < 2 ^ j * a → ψ j ξ = 0 := by
+  obtain ⟨a, _, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  exact ⟨a, ha, fun j ξ hξ ↦ not_not.1 fun h ↦ hξ.not_ge (hab j ξ h).2⟩
+
+/-- The pieces of a homogeneous dyadic family vanish near the origin. -/
+theorem eventuallyEq_zero (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) : ψ j =ᶠ[𝓝 0] 0 := by
+  obtain ⟨a, ha, h0⟩ := hψ.exists_forall_eq_zero_of_norm_lt
+  filter_upwards [ball_mem_nhds (0 : E) (by positivity : 0 < (2 : ℝ) ^ j * a)] with ξ hξ
+  exact h0 j ξ (mem_ball_zero_iff.1 hξ)
+
 /-- The pieces of a homogeneous dyadic family vanish at the origin. -/
-theorem apply_zero (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) : ψ j 0 = 0 := by
-  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
-  by_contra h
-  have := (hab j 0 h).2
-  rw [norm_zero] at this
-  exact this.not_gt (by positivity)
+theorem apply_zero (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) : ψ j 0 = 0 :=
+  (hψ.eventuallyEq_zero j).eq_of_nhds
 
 /-- The pieces of a homogeneous dyadic family are compactly supported. -/
 theorem hasCompactSupport [ProperSpace E] (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :

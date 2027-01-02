@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.Polynomial
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.HomogeneousPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
-import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.HomogeneousDyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 
@@ -90,14 +89,9 @@ theorem IsHomogeneousDyadicFamily.fourierMultiplierCLM_eq_zero_of_mem_polynomial
     fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u = 0 := by
   refine fourierMultiplierCLM_eq_zero_of_isVanishingOn
     (isVanishingOn_fourier_compl_zero_iff_mem_polynomialFunctions.2 hu) ?_
-  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
-  have hsupp : tsupport (fun ξ ↦ (ψ j ξ : ℂ)) ⊆ {ξ | 2 ^ j * a ≤ ‖ξ‖} :=
-    closure_minimal (fun ξ hξ ↦ (hab j ξ fun h ↦ hξ (by simp [h])).2)
-      (isClosed_le continuous_const continuous_norm)
-  rintro ξ hξ rfl
-  have h := hsupp hξ
-  rw [Set.mem_ofPred_eq, norm_zero] at h
-  exact h.not_gt (by positivity)
+  rw [Set.subset_compl_singleton_iff, notMem_tsupport_iff_eventuallyEq]
+  filter_upwards [hψ.eventuallyEq_zero j] with ξ hξ
+  simp [hξ]
 
 namespace IsHomogeneousDyadicPartition
 
@@ -132,6 +126,26 @@ private theorem hasSum_fourierMultiplierCLM_of_eventuallyEq_zero
   rw [fourierMultiplierCLM_fourierMultiplierCLM_comm, fourierMultiplierCLM_apply_apply,
     hψ.fourierMultiplierCLM_apply_eq, Function.comp_apply]
 
+/-- If `θ` is a bump function about the origin, then `u - θ(D) u` is the sum of its blocks. -/
+private theorem hasSum_fourierMultiplierCLM_sub_bump (hψ : IsHomogeneousDyadicPartition ψ)
+    (θ : ContDiffBump (0 : E)) (u : 𝓢'(E, F)) :
+    HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ))
+      (u - fourierMultiplierCLM F (fun ξ ↦ (θ ξ : ℂ)) u))
+      (u - fourierMultiplierCLM F (fun ξ ↦ (θ ξ : ℂ)) u) := by
+  have hθ : (fun ξ ↦ (θ ξ : ℂ)).HasTemperateGrowth := Complex.hasTemperateGrowth_ofReal.comp <|
+    θ.hasCompactSupport.hasTemperateGrowth θ.contDiff
+  have hθ' : (fun ξ ↦ 1 - (θ ξ : ℂ)).HasTemperateGrowth :=
+    (Function.HasTemperateGrowth.const 1).sub hθ
+  have hsub : fourierMultiplierCLM F (fun ξ ↦ 1 - (θ ξ : ℂ)) u =
+      u - fourierMultiplierCLM F (fun ξ ↦ (θ ξ : ℂ)) u := by
+    have h1 : (fun ξ ↦ 1 - (θ ξ : ℂ)) + (fun ξ ↦ (θ ξ : ℂ)) = fun _ ↦ 1 := by ext; simp
+    rw [eq_sub_iff_add_eq, ← _root_.add_apply, ← fourierMultiplierCLM_add hθ' hθ, h1]
+    simp
+  rw [← hsub]
+  refine hψ.hasSum_fourierMultiplierCLM_of_eventuallyEq_zero hθ' ?_ u
+  filter_upwards [θ.eventuallyEq_one] with ξ hξ
+  simp [hξ]
+
 /-- **Distributions without low frequencies are the sums of their blocks.** If the Fourier transform
 of `u` vanishes on a ball about the origin, then `u = ∑_{j ∈ ℤ} ψⱼ(D) u`, unconditionally in
 `𝓢'(E, F)`. -/
@@ -139,18 +153,12 @@ theorem hasSum_fourierMultiplierCLM_of_isVanishingOn_ball (hψ : IsHomogeneousDy
     {u : 𝓢'(E, F)} {r : ℝ} (hr : 0 < r) (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (ball 0 r)) :
     HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u) u := by
   let θ : ContDiffBump (0 : E) := ⟨r / 4, r / 2, by positivity, by linarith⟩
-  have hg : (fun ξ ↦ 1 - (θ ξ : ℂ)).HasTemperateGrowth :=
-    (Function.HasTemperateGrowth.const 1).sub <| Complex.hasTemperateGrowth_ofReal.comp <|
-      θ.hasCompactSupport.hasTemperateGrowth θ.contDiff
-  have hgu : fourierMultiplierCLM F (fun ξ ↦ 1 - (θ ξ : ℂ)) u = u := by
-    refine fourierMultiplierCLM_eq_self_of_isVanishingOn hu hg ?_
+  have hθu : fourierMultiplierCLM F (fun ξ ↦ (θ ξ : ℂ)) u = 0 := by
+    refine fourierMultiplierCLM_eq_zero_of_isVanishingOn hu ?_
     refine (closure_mono fun ξ hξ ↦ ?_).trans
       (θ.tsupport_eq.trans_subset (closedBall_subset_ball (by simp [θ, hr])))
     exact fun h ↦ hξ (by simp [h])
-  have h := hψ.hasSum_fourierMultiplierCLM_of_eventuallyEq_zero hg (by
-    filter_upwards [θ.eventuallyEq_one] with ξ hξ
-    simp [hξ]) u
-  rwa [hgu] at h
+  simpa only [hθu, sub_zero] using hψ.hasSum_fourierMultiplierCLM_sub_bump θ u
 
 /-- For each `u` there is a continuous linear map `R` on `𝓢'(E, F)`, with polynomials as values,
 such that the blocks of `u`, each corrected by its image under `R`, sum to `u - R u`. -/
@@ -180,35 +188,26 @@ theorem exists_hasSum_fourierMultiplierCLM_add (hψ : IsHomogeneousDyadicPartiti
     (u : 𝓢'(E, F)) : ∃ q : ℤ → 𝓢'(E, F), (∀ j, q j ∈ polynomialFunctions E F) ∧
       (∀ j, 0 < j → q j = 0) ∧
         HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u + q j) u := by
-  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  obtain ⟨a, ha, h0⟩ := hψ.exists_forall_eq_zero_of_norm_lt
   -- Split `u = w + (u - w)`, where `w = θ(D) u` has its spectrum in the ball of radius `a`.
   let θ : ContDiffBump (0 : E) := ⟨a / 2, a, by positivity, by linarith⟩
   have hθ : (fun ξ ↦ (θ ξ : ℂ)).HasTemperateGrowth := Complex.hasTemperateGrowth_ofReal.comp <|
     θ.hasCompactSupport.hasTemperateGrowth θ.contDiff
-  have hθ' : (fun ξ ↦ 1 - (θ ξ : ℂ)).HasTemperateGrowth :=
-    (Function.HasTemperateGrowth.const 1).sub hθ
   set w := fourierMultiplierCLM F (fun ξ ↦ (θ ξ : ℂ)) u
-  have huw : w + fourierMultiplierCLM F (fun ξ ↦ 1 - (θ ξ : ℂ)) u = u := by
-    rw [← _root_.add_apply, ← fourierMultiplierCLM_add hθ hθ']
-    have : (fun ξ ↦ (θ ξ : ℂ)) + (fun ξ ↦ 1 - (θ ξ : ℂ)) = fun _ ↦ 1 := by ext; simp
-    rw [this]
-    simp
-  have hhigh := hψ.hasSum_fourierMultiplierCLM_of_eventuallyEq_zero hθ' (by
-    filter_upwards [θ.eventuallyEq_one] with ξ hξ
-    simp [hξ]) u
+  have hhigh : HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (u - w)) (u - w) :=
+    hψ.hasSum_fourierMultiplierCLM_sub_bump θ u
   obtain ⟨R, hR, hlow⟩ := hψ.exists_hasSum_fourierMultiplierCLM_sub w
   -- The blocks of `w` with `j > 0` vanish, since `2^j a > a`.
   have hw (j : ℤ) (hj : 0 < j) : fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) w = 0 := by
     rw [fourierMultiplierCLM_fourierMultiplierCLM_apply hθ (hψ.hasTemperateGrowth_ofReal j)]
     have : (fun ξ ↦ (θ ξ : ℂ)) * (fun ξ ↦ (ψ j ξ : ℂ)) = fun _ ↦ 0 := by
       ext ξ
-      by_cases h : ψ j ξ = 0
-      · simp [h]
-      have h2 : (1 : ℝ) ≤ 2 ^ j := one_le_zpow₀ one_le_two hj.le
-      have : a ≤ dist ξ 0 := by
-        rw [dist_zero_right]
-        exact (le_mul_of_one_le_left ha.le h2).trans (hab j ξ h).2
-      simp [θ.zero_of_le_dist this]
+      rcases lt_or_ge ‖ξ‖ (2 ^ j * a) with h | h
+      · simp [h0 j ξ h]
+      · have h2 : a ≤ dist ξ 0 := by
+          rw [dist_zero_right]
+          exact (le_mul_of_one_le_left ha.le (one_le_zpow₀ one_le_two hj.le)).trans h
+        simp [θ.zero_of_le_dist h2]
     rw [this]
     simp
   refine ⟨fun j ↦ (if j = 0 then R w else 0) - R (fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) w),
@@ -217,10 +216,9 @@ theorem exists_hasSum_fourierMultiplierCLM_add (hψ : IsHomogeneousDyadicPartiti
     exacts [hR w, zero_mem _]
   · convert (hlow.add hhigh).add (hasSum_ite_eq (0 : ℤ) (R w)) using 1
     · ext1 j
-      conv_lhs => rw [← huw, map_add]
-      dsimp only
+      simp only [map_sub]
       abel
-    · rw [add_right_comm, sub_add_cancel, huw]
+    · abel
 
 /-- **`∑_{j ∈ ℤ} ψⱼ(D) = I` modulo polynomials.** For a smooth homogeneous dyadic partition `ψ`,
 every tempered distribution is the unconditional sum of its frequency blocks in the quotient of
