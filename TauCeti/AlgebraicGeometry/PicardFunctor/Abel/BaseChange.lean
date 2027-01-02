@@ -5,8 +5,11 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Hilbert.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.BaseChange
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
 /-!
 # Base change of the Abel–Jacobi morphism
@@ -14,6 +17,8 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.BaseChange
 The graph of a point over the new base corresponds to the graph of the same point over the
 original base. This identifies the normalized line-bundle classes in the relative Picard
 presheaves and then in the degree-zero Picard fppf sheaves.
+The unnormalized Abel class of a degree divisor also commutes with base change under
+the comparison of degree-divisor functors.
 -/
 
 public section
@@ -29,6 +34,47 @@ universe u
 noncomputable section
 
 variable {S S' X : Scheme.{u}} (f : X ⟶ S) (g : S' ⟶ S)
+
+section DegreeDivisor
+
+variable [IsProper f] [SmoothOfRelativeDimension 1 f] (n : ℕ) (T : Over S')
+
+local notation "q" => pullback.fst g f
+local notation "Tₛ" => Functor.obj (Over.map g) T
+local notation "α" => pullbackRightPullbackFstIso g f T.hom
+local notation "D" =>
+  Functor.obj (Subfunctor.toFunctor (relativeEffectiveCartierDegreeSubfunctor q n)) (op T)
+
+/-- The ambient pullback comparison transports the class of the divisor line bundle. -/
+theorem pullback_divisorBundleClass_eq_forgetBase (E : D) :
+    LineBundleClass.pullback (α).inv (divisorBundleClass q E.val) =
+      divisorBundleClass f ((divisorBaseChangeIso f g n).hom.app (op T) E).val := by
+  let F := divisorBaseChangeIso f g n
+  have h := divisorBaseChangeIso_hom_app_val f g n T E
+  rw [divisorBundleClass_def, divisorBundleClass_def, LineBundleClass.pullback_inv]
+  congr 1
+  have hE :=
+    ((mem_relativeEffectiveCartierSubfunctor_obj_iff q).mp E.val.property).isEffectiveCartier
+  have hF := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
+    (F.hom.app (op T) E).val.property).isEffectiveCartier
+  exact (hE.pullback_mk_toInvertibleSheaf (h ▸ hF)).trans
+    (LineBundleClass.mk_toInvertibleSheaf_congr _ hF h.symm)
+
+/-- The unnormalized fppf Abel class of a degree divisor commutes with base change. -/
+theorem relativePicardFppfSheafBaseChangeIso_hom_app_abelMap_of_degreeDivisor
+    (E : D) :
+    (relativePicardFppfSheafBaseChangeIso f g).hom.hom.app (op T)
+      ((relativePicardToFppfSheafOfMul q).app (op T) ((abelMap q).app (op T) (ULift.up E.val))) =
+    (relativePicardToFppfSheafOfMul f).app (op Tₛ)
+      ((abelMap f).app (op Tₛ) (ULift.up ((divisorBaseChangeIso f g n).hom.app (op T) E).val)) := by
+  rw [abelMap_app_apply, abelMap_app_apply, relativePicardToFppfSheafOfMul_app_mk,
+    relativePicardToFppfSheafOfMul_app_mk,
+    relativePicardFppfSheafBaseChangeIso_hom_app_toFppfSheaf_mk,
+    pullback_divisorBundleClass_eq_forgetBase]
+  -- The remaining expressions use the same test object `(Over.map g).obj T`.
+  rfl
+
+end DegreeDivisor
 
 private theorem abelMap_graph_baseChange [IsSeparated f] [SmoothOfRelativeDimension 1 f]
     {T : Over S'} (x : T ⟶ Over.mk (pullback.fst g f)) :

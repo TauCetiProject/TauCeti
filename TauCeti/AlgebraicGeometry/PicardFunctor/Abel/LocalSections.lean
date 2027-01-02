@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.HighDegree
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.HighDegree.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
 import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.AtPoint
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange

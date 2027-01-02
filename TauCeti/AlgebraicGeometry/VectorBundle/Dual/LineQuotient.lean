@@ -86,6 +86,21 @@ theorem exists_epi_pre_app_eq_of_forall_pullback_map_fromSpecResidueField_ne_zer
     ← reassoc_of% (doubleDualMap_naturality a),
     doubleDualMap_comp_pre_doubleDualMap, Category.comp_id]
 
+/-- The pullback of a finite locally free sheaf is the dual of its pulled-back dual. -/
+noncomputable def pullbackBidualIso {S T : Scheme.{u}} (E : FiniteLocallyFreeSheaf S) (b : T ⟶ S) :
+    (Scheme.Modules.pullback b).obj E.obj ≅
+      (ihom ((Scheme.Modules.pullback b).obj (dual E).obj)).obj (𝟙_ T.Modules) :=
+  (Scheme.Modules.pullback b).mapIso ((ObjectProperty.ι _).mapIso (evalIso E) ≪≫
+    eqToIso (dual_obj (dual E))) ≪≫ pullbackInternalDualIso b (dual E)
+
+/-- The hom of the pulled-back bidual comparison is evaluation followed by dual comparison. -/
+theorem pullbackBidualIso_hom {S T : Scheme.{u}} (E : FiniteLocallyFreeSheaf S) (b : T ⟶ S) :
+    (pullbackBidualIso E b).hom =
+      (Scheme.Modules.pullback b).map ((evalIso E).hom.hom ≫ eqToHom (dual_obj (dual E))) ≫
+        b.pullbackInternalDualComparison (dual E).obj := by
+  simp only [pullbackBidualIso, Iso.trans_hom, Functor.mapIso_hom, ObjectProperty.ι_map,
+    eqToIso.hom, pullbackInternalDualIso_hom]
+
 /-- A fibrewise nonzero line in a pulled-back bundle gives a quotient of its pulled-back dual. -/
 theorem exists_epi_pullback_dual_of_forall_pullback_map_fromSpecResidueField_ne_zero
     {S T : Scheme.{u}} (E : FiniteLocallyFreeSheaf S) (b : T ⟶ S) (N : InvertibleSheaf T)
@@ -105,10 +120,7 @@ theorem exists_epi_pullback_dual_of_forall_pullback_map_fromSpecResidueField_ne_
   let G := Scheme.Modules.pullback b
   let R : FiniteLocallyFreeSheaf T := ⟨G.obj (FiniteLocallyFreeSheaf.dual E).obj,
     Scheme.Modules.isFiniteLocallyFree_pullback b (FiniteLocallyFreeSheaf.dual E).property⟩
-  let j : G.obj E.obj ≅ (ihom R.obj).obj (𝟙_ T.Modules) :=
-    G.mapIso ((ObjectProperty.ι _).mapIso (FiniteLocallyFreeSheaf.evalIso E) ≪≫
-      eqToIso (FiniteLocallyFreeSheaf.dual_obj (FiniteLocallyFreeSheaf.dual E))) ≪≫
-      FiniteLocallyFreeSheaf.pullbackInternalDualIso b (FiniteLocallyFreeSheaf.dual E)
+  let j : G.obj E.obj ≅ (ihom R.obj).obj (𝟙_ T.Modules) := pullbackBidualIso E b
   let a' : N.obj ⟶ (FiniteLocallyFreeSheaf.dual R).obj :=
     a ≫ j.hom ≫ eqToHom (FiniteLocallyFreeSheaf.dual_obj R).symm
   have ha' : ∀ t : T, (Scheme.Modules.pullback (T.fromSpecResidueField t)).map a' ≠ 0 := by
@@ -132,7 +144,6 @@ theorem exists_epi_pullback_dual_of_forall_pullback_map_fromSpecResidueField_ne_
       congrArg (fun k ↦ h.hom ≫ (pre (C := T.Modules) k).app (𝟙_ T.Modules)) hcanc
     _ = a' := hh
     _ = _ := ?_
-  simp only [a', j, G, Iso.trans_hom, Functor.mapIso_hom, ObjectProperty.ι_map, eqToIso.hom,
-    FiniteLocallyFreeSheaf.pullbackInternalDualIso_hom, eqToHom_refl, Category.comp_id]
+  simp only [a', j, pullbackBidualIso_hom, eqToHom_refl, Category.comp_id]
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

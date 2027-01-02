@@ -178,6 +178,31 @@ theorem isIso_unit_app_of_isIso_app (hf : ∀ U, IsIso (f.app U)) {E : Y.Modules
   have h := f.pushforwardPullbackIsoOfIsIsoApp_hom hf ⟨E, hE⟩
   exact .of_isIso_fac_right h.symm
 
+open Scheme.Modules in
+/-- Transport an isomorphism of pulled-back line bundles through the adjunction unit. -/
+theorem exists_iso_comp_eq_of_pullback_comp_eq {X T : Scheme.{u}}
+    (q : X ⟶ T) (hq : ∀ U, IsIso (q.app U)) (N N' : InvertibleSheaf T) (B : X.Modules)
+    (a : (Scheme.Modules.pullback q).obj N.obj ⟶ B)
+    (a' : (Scheme.Modules.pullback q).obj N'.obj ⟶ B)
+    (j : (Scheme.Modules.pullback q).obj N.obj ≅ (Scheme.Modules.pullback q).obj N'.obj)
+    (hj : j.hom ≫ a' = a) :
+    ∃ t : N.obj ≅ N'.obj, t.hom ≫ (pullbackPushforwardAdjunction q).homEquiv _ _ a' =
+      (pullbackPushforwardAdjunction q).homEquiv _ _ a := by
+  let adj := pullbackPushforwardAdjunction q
+  have : IsIso (adj.unit.app N.obj) := q.isIso_unit_app_of_isIso_app hq
+    ((InvertibleSheaf.toFiniteLocallyFree T).obj N).property
+  have : IsIso (adj.unit.app N'.obj) := q.isIso_unit_app_of_isIso_app hq
+    ((InvertibleSheaf.toFiniteLocallyFree T).obj N').property
+  let t := asIso (adj.unit.app N.obj) ≪≫ (pushforward q).mapIso j ≪≫
+    (asIso (adj.unit.app N'.obj)).symm
+  refine ⟨t, ?_⟩
+  rw [adj.homEquiv_unit, adj.homEquiv_unit, ← hj]
+  have hc := (asIso (adj.unit.app N'.obj)).inv_hom_id_assoc ((pushforward q).map a')
+  simp only [asIso_hom] at hc
+  simp only [t, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, asIso_hom, Category.assoc,
+    Functor.map_comp]
+  rw [hc]
+
 end
 
 end AlgebraicGeometry.Scheme.Hom

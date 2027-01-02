@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.QuotientOfMap.ClassifyingMap
+import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Invertible
 
 /-!
 # The tautological evaluation of a complete linear system
@@ -123,9 +124,10 @@ theorem pullback_map_completeLinearSystemEvaluation_classifyingMap_eq (N : Inver
     (ψ : (Scheme.Modules.pullback qT).obj N.obj ⟶ (Lt).obj)
     (hψ : (pullbackPushforwardAdjunction qT).homEquiv _ _ ψ =
       l ≫ (Scheme.Modules.pullback b).map e.hom ≫ sectionsBC)
+    {M : InvertibleSheaf T}
     (r : ((QuasicoherentSheaf.pullback b).obj
-      ((toQuasicoherent S).obj (dual E))).obj ⟶ N.dual.obj) [Epi r]
-    (h : N.obj ≅ (ihom N.dual.obj).obj (𝟙_ T.Modules))
+      ((toQuasicoherent S).obj (dual E))).obj ⟶ M.obj) [Epi r]
+    (h : N.obj ≅ (ihom M.obj).obj (𝟙_ T.Modules))
     (hquot : h.hom ≫ (pre (C := T.Modules) (eqToHom
       (QuasicoherentSheaf.pullback_obj_obj b ((toQuasicoherent S).obj (dual E))).symm ≫ r)).app
       (𝟙_ T.Modules) = l ≫ (Scheme.Modules.pullback b).map
@@ -133,23 +135,23 @@ theorem pullback_map_completeLinearSystemEvaluation_classifyingMap_eq (N : Inver
       b.pullbackInternalDualComparison (dual E).obj)
     {i : Limits.pullback b f ⟶ Limits.pullback f π} (hi : i ≫ p = pT)
     (hw : CommSq i qT q
-      (projectiveBundle.classifyingMap b ((toQuasicoherent S).obj (dual E)) N.dual r)) :
-    let t := projectiveBundle.classifyingMapDualTwistIso (dual E) b N.dual r
+      (projectiveBundle.classifyingMap b ((toQuasicoherent S).obj (dual E)) M r)) :
+    let t := projectiveBundle.classifyingMapDualTwistIso (dual E) b M r
     let s := (Scheme.Modules.pullback qT).mapIso (h ≪≫ t.symm) ≪≫
       (Scheme.Modules.pullbackCompIsoOfCommSq hw.flip).app (InvertibleSheaf.dual 𝒯).obj
     let v := (Scheme.Modules.pullbackComp i p).app L.obj ≪≫
       (Scheme.Modules.pullbackCongr hi).app L.obj
     s.hom ≫ (Scheme.Modules.pullback i).map (completeLinearSystemEvaluation E f L e) ≫
       v.hom = ψ := by
-  let g := projectiveBundle.classifyingMap b ((toQuasicoherent S).obj (dual E)) N.dual r
+  let g := projectiveBundle.classifyingMap b ((toQuasicoherent S).obj (dual E)) M r
   have hg : g ≫ π = b := projectiveBundle.classifyingMap_projection b _ _ r
-  let t := projectiveBundle.classifyingMapDualTwistIso (dual E) b N.dual r
+  let t := projectiveBundle.classifyingMapDualTwistIso (dual E) b M r
   let Q := Scheme.Modules.pullback qT
   let J := Scheme.Modules.pullback i
   let β := completeLinearSystemEvaluation E f L e
   apply ((pullbackPushforwardAdjunction qT).homEquiv _ _).injective
   have hcomp := homEquiv_pullback_completeLinearSystemEvaluation_classifyingMap
-    E f L e b N.dual r hw
+    E f L e b M r hw
   have hbc := pushforwardBaseChange_congr (hw.horiz_comp w₀)
     (IsPullback.toCommSq (IsPullback.flip (IsPullback.of_hasPullback b f))) hg hi L.obj
   let c := (Scheme.Modules.pullbackCompIsoOfCommSq hw.flip).hom.app (InvertibleSheaf.dual 𝒯).obj
@@ -170,7 +172,7 @@ theorem pullback_map_completeLinearSystemEvaluation_classifyingMap_eq (N : Inver
   simp only [Category.assoc]
   -- Recover the given line from the dual quotient via biduality.
   rw [projectiveBundle.pre_app_comp_classifyingMapDualSourceIso_inv_comp_map_evalIso_inv_assoc
-    E b N.dual r h hquot]
+    E b M r h hquot]
   refine Eq.trans ?_ hψ.symm
   -- Move the sections isomorphism through the pullback transports, then identify the
   -- resulting base-change map with the one for the test family.
@@ -319,5 +321,70 @@ theorem isEffectiveCartier_comap_completeLinearSystemZeroIdealSheaf
     ((completeLinearSystemZeroIdealSheaf E f L e).comap i).IsEffectiveCartier := by
   have := mono_completeLinearSystemSectionMap E f L e w
   exact isEffectiveCartier_comap_completeLinearSystemZeroIdealSheaf_of_mono_sectionMap E f L e w
+
+end TauCeti.AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry Scheme.Modules
+
+universe u
+section
+
+open FiniteLocallyFreeSheaf ProjectiveBundles
+
+variable {S X : Scheme.{u}} (E : FiniteLocallyFreeSheaf S)
+variable (f : X ⟶ S) (L : InvertibleSheaf X) (e : E.obj ≅ (pushforward f).obj L.obj)
+variable (T : Over S)
+
+local notation "π" => projectiveBundle.projection S (ObjectProperty.FullSubcategory.obj (dual E))
+local notation "q" => pullback.fst T.hom f
+local notation "p" => pullback.snd T.hom f
+local notation "q₀" => pullback.snd f π
+local notation "p₀" => pullback.fst f π
+local notation "𝒯" =>
+  projectiveBundle.twistingSheaf S (ObjectProperty.FullSubcategory.obj (dual E)) 1
+local notation "B" => Functor.obj (InvertibleSheaf.pullback p) L
+local notation "BC" => NatTrans.app (pushforwardBaseChange
+  (IsPullback.toCommSq (IsPullback.flip (IsPullback.of_hasPullback T.hom f)))) L.obj
+
+/-- The zero ideal of a section is the pullback of the universal zero ideal along the family
+map of the quotient that classifies its adjoint line. -/
+theorem comap_completeLinearSystemZeroIdealSheaf_classifyingMap_eq (N : InvertibleSheaf T.left)
+    (l : N.obj ⟶ (Scheme.Modules.pullback T.hom).obj E.obj)
+    (ψ : (Scheme.Modules.pullback q).obj N.obj ⟶ (B).obj)
+    (hψ : (pullbackPushforwardAdjunction q).homEquiv _ _ ψ =
+      l ≫ (Scheme.Modules.pullback T.hom).map e.hom ≫ BC)
+    {M : InvertibleSheaf T.left}
+    (r : ((QuasicoherentSheaf.pullback T.hom).obj
+      ((toQuasicoherent S).obj (dual E))).obj ⟶ M.obj) [Epi r]
+    (h : N.obj ≅ (ihom M.obj).obj (𝟙_ T.left.Modules))
+    (hquot : h.hom ≫ (pre (C := T.left.Modules) (eqToHom
+      (QuasicoherentSheaf.pullback_obj_obj T.hom ((toQuasicoherent S).obj (dual E))).symm ≫ r)).app
+      (𝟙_ T.left.Modules) = l ≫ (Scheme.Modules.pullback T.hom).map
+        ((evalIso E).hom.hom ≫ eqToHom (dual_obj (dual E))) ≫
+      T.hom.pullbackInternalDualComparison (dual E).obj)
+    {i : Limits.pullback T.hom f ⟶ Limits.pullback f π} (hi : i ≫ p₀ = p)
+    (hw : CommSq i q q₀
+      (projectiveBundle.classifyingMap T.hom ((toQuasicoherent S).obj (dual E)) M r)) :
+    (completeLinearSystemZeroIdealSheaf E f L e).comap i =
+      (InvertibleSheaf.twistedToUnit ((InvertibleSheaf.pullback q).obj N) B ψ).imageIdealSheaf := by
+  let t := projectiveBundle.classifyingMapDualTwistIso (dual E) T.hom M r
+  let A' := (InvertibleSheaf.pullback i).obj ((InvertibleSheaf.pullback q₀).obj (𝒯).dual)
+  let B' := (InvertibleSheaf.pullback i).obj ((InvertibleSheaf.pullback p₀).obj L)
+  let s := (Scheme.Modules.pullback q).mapIso (h ≪≫ t.symm) ≪≫
+    (Scheme.Modules.pullbackCompIsoOfCommSq hw.flip).app (𝒯).dual.obj
+  let v := (Scheme.Modules.pullbackComp i p₀).app L.obj ≪≫
+    (Scheme.Modules.pullbackCongr hi).app L.obj
+  let z := (Scheme.Modules.pullback i).map (completeLinearSystemEvaluation E f L e)
+  have hsection : s.hom ≫ z ≫ v.hom = ψ :=
+    pullback_map_completeLinearSystemEvaluation_classifyingMap_eq
+      E f L e T.hom N l ψ hψ r h hquot hi hw
+  rw [comap_completeLinearSystemZeroIdealSheaf]
+  exact (InvertibleSheaf.imageIdealSheaf_twistedToUnit_congr
+    ((InvertibleSheaf.pullback q).obj N) B A' B' ψ z s v.symm
+    (v.comp_inv_eq.mpr (hsection.symm.trans (Category.assoc _ _ _).symm))).symm
+
+end
 
 end TauCeti.AlgebraicGeometry

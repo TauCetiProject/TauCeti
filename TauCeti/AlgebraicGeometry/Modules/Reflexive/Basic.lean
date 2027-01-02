@@ -183,6 +183,28 @@ theorem reflexiveHullLift_comp {F G H : X.Modules} [G.IsReflexive] [H.IsReflexiv
   simp only [reflexiveHullLift_comp_doubleDualMap_assoc, reflexiveHullLift_comp_doubleDualMap,
     pre_map, NatTrans.comp_app]
 
+/-- Reflexivity lifts an isomorphism compatible with two dual maps to the original maps. -/
+theorem eq_of_dual_quotient_comp_iso {T : Scheme.{u}} {F A B : T.Modules}
+    [IsReflexive A] [IsReflexive B] (r : F ⟶ A) (s : F ⟶ B)
+    (j : (ihom A).obj (𝟙_ T.Modules) ≅ (ihom B).obj (𝟙_ T.Modules))
+    (hj : j.hom ≫ (pre s).app (𝟙_ T.Modules) = (pre r).app (𝟙_ T.Modules)) :
+    ∃ t : A ≅ B, r ≫ t.hom = s := by
+  let t := IsReflexive.doubleDualIso A ≪≫ j.ihomCongrLeft.app (𝟙_ T.Modules) ≪≫
+    (IsReflexive.doubleDualIso B).symm
+  refine ⟨t, (cancel_mono (IsReflexive.doubleDualIso B).hom).mp ?_⟩
+  have hj'' : (pre ((pre r).app (𝟙_ T.Modules))).app (𝟙_ T.Modules) ≫
+      (pre j.inv).app (𝟙_ T.Modules) = (pre ((pre s).app (𝟙_ T.Modules))).app (𝟙_ T.Modules) := by
+    have h : j.inv ≫ (pre r).app (𝟙_ T.Modules) = (pre s).app (𝟙_ T.Modules) := by
+      rw [← hj, j.inv_hom_id_assoc]
+    rw [← NatTrans.comp_app, ← pre_map, h]
+  have hc : t.hom ≫ (IsReflexive.doubleDualIso B).hom =
+      doubleDualMap A ≫ (pre j.inv).app (𝟙_ T.Modules) := by
+    simp only [t, Iso.trans_hom, Iso.app_hom, Iso.ihomCongrLeft_hom, Iso.symm_hom,
+      Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    rw [IsReflexive.doubleDualIso_hom]
+  rw [Category.assoc, hc, ← Category.assoc, doubleDualMap_naturality r,
+    IsReflexive.doubleDualIso_hom, doubleDualMap_naturality s, Category.assoc, hj'']
+
 end
 
 end AlgebraicGeometry.Scheme.Modules

@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Hilbert.RelativeDivisor
 public import TauCeti.AlgebraicGeometry.Hilbert.UniversalFamily
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Functor.BaseChange
 import TauCeti.CategoryTheory.Adjunction.Representable
@@ -84,6 +85,36 @@ theorem hilbertFunctorBaseChangeIso_inv_app_val (T : Over S')
       I.val.comap (pullbackRightPullbackFstIso g f T.hom).hom := by
   rw [hilbertFunctorBaseChangeIso, Subfunctor.compIso_inv_app_val,
     baseChangeIdealSheafFunctorIso_inv_app]
+
+section RelativeDivisor
+
+variable [IsProper f] [SmoothOfRelativeDimension 1 f]
+
+/-- Base change of the degree-`d` relative effective Cartier divisor functor of a proper
+smooth relative curve. -/
+def divisorBaseChangeIso :
+    (relativeEffectiveCartierDegreeSubfunctor (pullback.fst g f) d).toFunctor ≅
+      (Over.map g).op ⋙ (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor :=
+  (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor (pullback.fst g f) d).symm ≪≫
+    hilbertFunctorBaseChangeIso f g d ≪≫
+    Functor.isoWhiskerLeft (Over.map g).op
+      (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f d)
+
+/-- The base change comparison acts by comap on the underlying divisor ideal. -/
+theorem divisorBaseChangeIso_hom_app_val (T : Over S')
+    (D : (relativeEffectiveCartierDegreeSubfunctor (pullback.fst g f) d).toFunctor.obj (op T)) :
+    ((divisorBaseChangeIso f g d).hom.app (op T) D).val.val =
+      D.val.val.comap (pullbackRightPullbackFstIso g f T.hom).inv := by
+  let I := (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor (pullback.fst g f) d).inv.app
+    (op T) D
+  exact (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor_hom_app_val f d
+    (T := op ((Over.map g).obj T)) ((hilbertFunctorBaseChangeIso f g d).hom.app (op T) I)).trans
+      ((hilbertFunctorBaseChangeIso_hom_app_val f g d T I).trans
+        (congrArg (fun J ↦ J.comap (pullbackRightPullbackFstIso g f T.hom).inv)
+          (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor_inv_app_val
+            (pullback.fst g f) d D)))
+
+end RelativeDivisor
 
 end TauCeti.AlgebraicGeometry
 
