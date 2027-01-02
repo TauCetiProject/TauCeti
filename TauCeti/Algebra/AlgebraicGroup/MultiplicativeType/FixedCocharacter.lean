@@ -17,12 +17,18 @@ import TauCeti.LinearAlgebra.Basis.Basic
 Let `L` be a domain over a commutative ring `k`, let `σ` be an automorphism of `L` over `k`, and let
 `T = Spec H` be an affine group over `k` which becomes diagonalizable over `L`, with character group
 `X` over `L`; assume that `L ⊗[k] H` is torsion-free over `L`, which is automatic if `L` is a field.
-Let `o : Lˣ → ℤ` be a `σ`-invariant homomorphism, for instance a normalized valuation.
-The cocharacter `χ ↦ o (χ(t))` of a point `t` in `T(k)` is fixed by `σ`. This file studies the
-resulting homomorphism from `T(k)` to the group `Hom(X, ℤ)^σ` of fixed cocharacters.
+Let `A` be an `L`-algebra with an automorphism `φ` which extends `σ`, and let `F` be a `k`-algebra
+over which `φ` is linear. Let `o : Aˣ → ℤ` be a `φ`-invariant homomorphism, for instance a
+normalized valuation. The cocharacter `χ ↦ o (χ(t))` of a point `t` in `T(F)` is fixed by `σ`. This
+file studies the resulting homomorphism from `T(F)` to the group `Hom(X, ℤ)^σ` of fixed
+cocharacters.
 
-If `k` is the fixed ring of `σ` and `u` in `kˣ` satisfies `o u = 1`, then for a fixed cocharacter
-`λ` the point `λ(u)` is rational, and `λ ↦ λ(u)` is a section of this homomorphism.
+If `F` is the fixed ring of `φ` and `u` in `Fˣ` satisfies `o u = 1`, then for a fixed cocharacter
+`λ` the point `λ(u)` is rational over `F`, and `λ ↦ λ(u)` is a section of this homomorphism.
+
+The simplest case is `F = k`, `A = L` and `φ = σ`. In another case `L` is a finite Galois extension
+of a number field `k`, `F` is a completion of `k` at a place which is unramified in `L`, and `φ` is
+the Frobenius of an unramified extension `A` of `F` which contains `L`.
 
 The group of fixed cocharacters is written multiplicatively, because it is the character group of a
 diagonalizable group. If `T` is a torus, this is the group scheme of coinvariants of `σ` on the dual
@@ -33,7 +39,7 @@ of `y ↦ y / σ(y)`.
 
 * `TauCeti.MultiplicativeType.fixedCocharacters`: the group of cocharacters fixed by `σ`.
 * `BialgHom.fixedCocharactersMap`: functoriality in the group.
-* `TauCeti.MultiplicativeType.fixedCocharacterOfPoint`: the homomorphism from `T(k)` to the group of
+* `TauCeti.MultiplicativeType.fixedCocharacterOfPoint`: the homomorphism from `T(F)` to the group of
   fixed cocharacters given by `o`.
 * `TauCeti.MultiplicativeType.pointOfFixedCocharacter`: the rational point `λ(u)`.
 
@@ -222,105 +228,122 @@ end Fixed
 
 section Points
 
-variable {k L H : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] [CommRing H]
-  [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
-  (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L} {o : Lˣ →* Multiplicative ℤ}
-  (ho : o.comp (Units.map (σ : L →* L)) = o)
+variable {k L H F A : Type*} [CommSemiring k] [CommRing L] [NoZeroDivisors L] [Algebra k L]
+  [CommSemiring H] [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
+  [CommSemiring F] [Algebra k F] [CommSemiring A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
+  [Algebra F A] [IsScalarTower k F A]
+  (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L} {φ : A ≃ₐ[F] A}
+  (hφ : ∀ x, φ (algebraMap L A x) = algebraMap L A (σ x))
 
-/-- **The fixed cocharacter of a rational point.** For a `σ`-invariant homomorphism `o : Lˣ → ℤ`,
-the cocharacter `χ ↦ o (χ(t))` of a point `t` of `T(k)` is fixed by `σ`. -/
-noncomputable def fixedCocharacterOfPoint : WithConv (H →ₐ[k] k) →* fixedCocharacters H σ :=
-  ((cocharacterOfPoint hsplit o).comp (AlgHom.mapValue (Algebra.ofId k L))).codRestrict _ fun t ↦ by
-    have h := toAdd_cocharacterOfPoint_mapValue hsplit ho (AlgHom.mapValue (Algebra.ofId k L) t)
-    rw [AlgHom.mapValue_mapValue_ofId] at h
+section FixedCocharacterOfPoint
+
+variable {o : Aˣ →* Multiplicative ℤ} (ho : o.comp (Units.map (φ : A →* A)) = o)
+
+/-- **The fixed cocharacter of a rational point.** Let `φ` be an automorphism over `F` of an
+`L`-algebra `A` which is semilinear over `σ`. For a `φ`-invariant homomorphism `o : Aˣ → ℤ`, the
+cocharacter `χ ↦ o (χ(t))` of a point `t` of `T(F)` is fixed by `σ`. -/
+noncomputable def fixedCocharacterOfPoint : WithConv (H →ₐ[k] F) →* fixedCocharacters H σ :=
+  ((cocharacterOfPoint hsplit o).comp
+    (AlgHom.mapValue (IsScalarTower.toAlgHom k F A))).codRestrict _ fun t ↦ by
+    have h := toAdd_cocharacterOfPoint_mapValue_semilinear hsplit
+      (f := (φ : A →ₐ[F] A).restrictScalars k) hφ ho
+      (AlgHom.mapValue (IsScalarTower.toAlgHom k F A) t)
+    have hcomp : ((φ : A →ₐ[F] A).restrictScalars k).comp (IsScalarTower.toAlgHom k F A) =
+        IsScalarTower.toAlgHom k F A := AlgHom.ext fun x ↦ by simp
+    rw [AlgHom.mapValue_mapValue, hcomp] at h
     exact mem_fixedCocharacters_iff.mpr h.symm
 
 @[simp]
-theorem coe_fixedCocharacterOfPoint (t : WithConv (H →ₐ[k] k)) :
-    (fixedCocharacterOfPoint hsplit ho t : Multiplicative (CocharacterGroup k L H)) =
-      cocharacterOfPoint hsplit o (AlgHom.mapValue (Algebra.ofId k L) t) := by
+theorem coe_fixedCocharacterOfPoint (t : WithConv (H →ₐ[k] F)) :
+    (fixedCocharacterOfPoint hsplit hφ ho t : Multiplicative (CocharacterGroup k L H)) =
+      cocharacterOfPoint hsplit o (AlgHom.mapValue (IsScalarTower.toAlgHom k F A) t) := by
   simp only [fixedCocharacterOfPoint, MonoidHom.codRestrict_apply, MonoidHom.comp_apply]
 
 /-- The fixed cocharacter of a rational point `t` is trivial exactly when `o (χ(t)) = 0` for every
 character `χ`. -/
-theorem fixedCocharacterOfPoint_eq_one_iff {t : WithConv (H →ₐ[k] k)} :
-    fixedCocharacterOfPoint hsplit ho t = 1 ↔ ∀ χ : CharacterGroup k L H,
-      o (splitPointsMulEquiv L hsplit (AlgHom.mapValue (Algebra.ofId k L) t) χ) = 1 := by
+theorem fixedCocharacterOfPoint_eq_one_iff {t : WithConv (H →ₐ[k] F)} :
+    fixedCocharacterOfPoint hsplit hφ ho t = 1 ↔ ∀ χ : CharacterGroup k L H,
+      o (splitPointsMulEquiv A hsplit
+        (AlgHom.mapValue (IsScalarTower.toAlgHom k F A) t) χ) = 1 := by
   rw [← OneMemClass.coe_eq_one, coe_fixedCocharacterOfPoint, cocharacterOfPoint_apply,
     ← MonoidHom.mem_ker, MonoidHom.mem_ker_toIntDual, MonoidHom.range_le_ker_iff]
   simp [MonoidHom.ext_iff]
 
 /-- **Naturality of the fixed cocharacter of a rational point** in the group. -/
-theorem fixedCocharacterOfPoint_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra k H']
-    [Module.IsTorsionFree L (L ⊗[k] H')] (hsplit' : SplitsOver k L H') (φ : H →ₐc[k] H')
-    (t : WithConv (H' →ₐ[k] k)) :
-    fixedCocharacterOfPoint hsplit ho (BialgHom.mapDomain φ t) =
-      φ.fixedCocharactersMap σ (fixedCocharacterOfPoint hsplit' ho t) := by
+theorem fixedCocharacterOfPoint_mapDomain {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']
+    [Module.IsTorsionFree L (L ⊗[k] H')] (hsplit' : SplitsOver k L H') (ψ : H →ₐc[k] H')
+    (t : WithConv (H' →ₐ[k] F)) :
+    fixedCocharacterOfPoint hsplit hφ ho (BialgHom.mapDomain ψ t) =
+      ψ.fixedCocharactersMap σ (fixedCocharacterOfPoint hsplit' hφ ho t) := by
   refine Subtype.ext (Multiplicative.toAdd.injective ?_)
   rw [coe_fixedCocharacterOfPoint, ← BialgHom.mapDomain_mapValue_apply,
     toAdd_cocharacterOfPoint_mapDomain hsplit hsplit', BialgHom.toAdd_coe_fixedCocharactersMap,
     coe_fixedCocharacterOfPoint]
 
+end FixedCocharacterOfPoint
+
 section RightInverse
 
-variable [FaithfulSMul k L] (hσ : {x : L | σ x = x} = Set.range (algebraMap k L))
+variable [FaithfulSMul F A] (hF : {x : A | φ x = x} = Set.range (algebraMap F A))
 
-include hσ in
-/-- For a cocharacter `λ` fixed by `σ` and a unit `u` of the fixed ring of `σ`, the point `λ(u)` is
-rational. -/
-theorem pointOfCocharacter_mem_range_mapValue (u : kˣ) (l : fixedCocharacters H σ) :
-    pointOfCocharacter hsplit (Units.map (algebraMap k L : k →* L) u) l ∈
-      Set.range (AlgHom.mapValue (H := H) (Algebra.ofId k L)) := by
-  refine (AlgHom.mem_mrange_mapValue_iff_mapValue_eq (φ := Algebra.ofId k L)
-    (τ := (σ : L →ₐ[k] L)) (FaithfulSMul.algebraMap_injective k L)
-    (by simpa [Set.ext_iff, Algebra.ofId_apply] using hσ)).mpr ?_
-  have hu : Units.map (σ : L →* L) (Units.map (algebraMap k L : k →* L) u) =
-      Units.map (algebraMap k L : k →* L) u := Units.ext (σ.commutes u)
-  rw [← ofAdd_toAdd l.val, mapValue_pointOfCocharacter, hu,
+include hφ hF in
+/-- For a cocharacter `λ` fixed by `σ` and a unit `u` of the fixed ring `F` of `φ`, the point `λ(u)`
+is rational over `F`. -/
+theorem pointOfCocharacter_mem_range_mapValue (u : Fˣ) (l : fixedCocharacters H σ) :
+    pointOfCocharacter hsplit (Units.map (algebraMap F A : F →* A) u) l ∈
+      Set.range (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom k F A)) := by
+  refine (AlgHom.mem_mrange_mapValue_iff_mapValue_eq (φ := IsScalarTower.toAlgHom k F A)
+    (τ := (φ : A →ₐ[F] A).restrictScalars k) (FaithfulSMul.algebraMap_injective F A)
+    (by simpa [Set.ext_iff] using hF)).mpr ?_
+  have hu : Units.map ((φ : A →ₐ[F] A).restrictScalars k : A →* A)
+      (Units.map (algebraMap F A : F →* A) u) = Units.map (algebraMap F A : F →* A) u :=
+    Units.ext (by simp)
+  rw [← ofAdd_toAdd l.val, mapValue_pointOfCocharacter_semilinear hsplit hφ, hu,
     mem_fixedCocharacters_iff.mp l.property]
 
 /-- **The rational point `λ(u)`** for a cocharacter `λ` fixed by `σ` and a unit `u` of the fixed
-ring `k` of `σ`. -/
-noncomputable def pointOfFixedCocharacter (u : kˣ) :
-    fixedCocharacters H σ →* WithConv (H →ₐ[k] k) :=
-  ((pointOfCocharacter hsplit (Units.map (algebraMap k L : k →* L) u)).comp
-    (fixedCocharacters H σ).subtype).codLift (AlgHom.mapValue (Algebra.ofId k L))
-    (AlgHom.mapValue_injective (FaithfulSMul.algebraMap_injective k L))
+ring `F` of `φ`. -/
+noncomputable def pointOfFixedCocharacter (u : Fˣ) :
+    fixedCocharacters H σ →* WithConv (H →ₐ[k] F) :=
+  ((pointOfCocharacter hsplit (Units.map (algebraMap F A : F →* A) u)).comp
+    (fixedCocharacters H σ).subtype).codLift (AlgHom.mapValue (IsScalarTower.toAlgHom k F A))
+    (AlgHom.mapValue_injective (FaithfulSMul.algebraMap_injective F A))
     fun l ↦ by
       rw [MonoidHom.comp_apply, Subgroup.coe_subtype]
-      exact pointOfCocharacter_mem_range_mapValue hsplit hσ u l
+      exact pointOfCocharacter_mem_range_mapValue hsplit hφ hF u l
 
-/-- Over `L`, the rational point `λ(u)` is the point `λ(u)` of `T(L)`. -/
+/-- Over `A`, the rational point `λ(u)` is the point `λ(u)` of `T(A)`. -/
 -- `simp↓`: rewrite before `AlgHom.mapValue_apply` expands the left-hand side.
 @[simp↓]
-theorem mapValue_pointOfFixedCocharacter (u : kˣ) (l : fixedCocharacters H σ) :
-    AlgHom.mapValue (Algebra.ofId k L) (pointOfFixedCocharacter hsplit hσ u l) =
-      pointOfCocharacter hsplit (Units.map (algebraMap k L : k →* L) u) l := by
+theorem mapValue_pointOfFixedCocharacter (u : Fˣ) (l : fixedCocharacters H σ) :
+    AlgHom.mapValue (IsScalarTower.toAlgHom k F A) (pointOfFixedCocharacter hsplit hφ hF u l) =
+      pointOfCocharacter hsplit (Units.map (algebraMap F A : F →* A) u) l := by
   rw [pointOfFixedCocharacter, MonoidHom.comp_codLift_apply, MonoidHom.comp_apply,
     Subgroup.coe_subtype]
 
 /-- **The section.** If `o u = 1`, the fixed cocharacter of the rational point `λ(u)` is `λ`. -/
 @[simp]
-theorem fixedCocharacterOfPoint_pointOfFixedCocharacter {u : kˣ}
-    (hu : o (Units.map (algebraMap k L : k →* L) u) = .ofAdd 1) (l : fixedCocharacters H σ) :
-    fixedCocharacterOfPoint hsplit ho (pointOfFixedCocharacter hsplit hσ u l) = l :=
+theorem fixedCocharacterOfPoint_pointOfFixedCocharacter {o : Aˣ →* Multiplicative ℤ}
+    (ho : o.comp (Units.map (φ : A →* A)) = o) {u : Fˣ}
+    (hu : o (Units.map (algebraMap F A : F →* A) u) = .ofAdd 1) (l : fixedCocharacters H σ) :
+    fixedCocharacterOfPoint hsplit hφ ho (pointOfFixedCocharacter hsplit hφ hF u l) = l :=
   Subtype.ext <| by
     rw [coe_fixedCocharacterOfPoint, mapValue_pointOfFixedCocharacter,
       cocharacterOfPoint_pointOfCocharacter hsplit hu]
 
 /-- **Naturality of the rational point `λ(u)`** in the group: the image of `λ(u)` under a morphism
 of affine groups is `λ'(u)`, for the image `λ'` of `λ`. -/
-theorem mapDomain_pointOfFixedCocharacter {H' : Type*} [CommRing H'] [HopfAlgebra k H']
-    [Module.IsTorsionFree L (L ⊗[k] H')] (hsplit' : SplitsOver k L H') (φ : H →ₐc[k] H') (u : kˣ)
+theorem mapDomain_pointOfFixedCocharacter {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']
+    [Module.IsTorsionFree L (L ⊗[k] H')] (hsplit' : SplitsOver k L H') (ψ : H →ₐc[k] H') (u : Fˣ)
     (l : fixedCocharacters H' σ) :
-    BialgHom.mapDomain φ (pointOfFixedCocharacter hsplit' hσ u l) =
-      pointOfFixedCocharacter hsplit hσ u (φ.fixedCocharactersMap σ l) := by
-  apply AlgHom.mapValue_injective (H := H) (φ := Algebra.ofId k L)
-    (FaithfulSMul.algebraMap_injective k L)
+    BialgHom.mapDomain ψ (pointOfFixedCocharacter hsplit' hφ hF u l) =
+      pointOfFixedCocharacter hsplit hφ hF u (ψ.fixedCocharactersMap σ l) := by
+  apply AlgHom.mapValue_injective (H := H) (φ := IsScalarTower.toAlgHom k F A)
+    (FaithfulSMul.algebraMap_injective F A)
   rw [← BialgHom.mapDomain_mapValue_apply, mapValue_pointOfFixedCocharacter,
     mapValue_pointOfFixedCocharacter]
   simpa only [ofAdd_toAdd, ← BialgHom.toAdd_coe_fixedCocharactersMap] using
-    mapDomain_pointOfCocharacter hsplit hsplit' φ (Units.map (algebraMap k L : k →* L) u)
+    mapDomain_pointOfCocharacter hsplit hsplit' ψ (Units.map (algebraMap F A : F →* A) u)
       l.val.toAdd
 
 end RightInverse

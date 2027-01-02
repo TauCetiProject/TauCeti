@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.RingTheory.TensorProduct.Maps
+public import Mathlib.RingTheory.Valuation.Extension
+public import Mathlib.Topology.Algebra.ValuativeRel.ValuativeTopology
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import Mathlib.Topology.MetricSpace.ProperSpace
+import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 
 /-!
 # Relatively compact sets of points
@@ -32,6 +36,8 @@ of a point have compact closure, into estimates on the values of coordinate func
   compact exactly when every evaluation is bounded on it.
 * `TauCeti.PointTopology.isCompact_closure_withConv_iff_forall_isBounded`: the same criterion on
   the convolution type carrying the group of points of an affine group scheme.
+* `IsCompact.exists_forall_valuation_liftEquiv_le`: over a field with a valuative topology, a
+  function with coefficients in an extension has bounded valuation on a compact set of points.
 
 ## References
 
@@ -101,5 +107,40 @@ theorem isCompact_closure_withConv_iff_forall_isBounded {S : Set (WithConv (A �
   rw [he.isClosedEmbedding.isCompact_iff, ← he.isClosedEmbedding.closure_image_eq,
     isCompact_closure_iff_forall_isBounded]
   simp only [← Set.image_comp, Function.comp_def]
+
+section Valuation
+
+open WithConv
+open scoped TensorProduct
+
+variable {k L H E A Γ₀ : Type*} [CommRing k] [CommRing L] [Algebra k L] [CommRing H] [Algebra k H]
+  [Field E] [ValuativeRel E] [TopologicalSpace E] [IsValuativeTopology E] [Algebra k E]
+  [CommRing A] [Algebra L A] [Algebra k A] [IsScalarTower k L A] [Algebra E A] [IsScalarTower k E A]
+  [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation A Γ₀)
+  [(ValuativeRel.valuation E).HasExtension v]
+
+/-- Let `E` be a field with a valuative topology, and let `v` be a valuation of an `E`-algebra `A`
+which extends the valuation of `E`. On a compact set of `E`-points of a `k`-algebra `H`, every
+function with coefficients in a `k`-algebra `L` which maps to `A` has bounded valuation. -/
+theorem _root_.IsCompact.exists_forall_valuation_liftEquiv_le {C : Set (WithConv (H →ₐ[k] E))}
+    (hC : IsCompact C) (z : L ⊗[k] H) :
+    ∃ γ : Γ₀, ∀ t ∈ C, v (AlgHom.liftEquiv k L H A
+      ((IsScalarTower.toAlgHom k E A).comp t.ofConv) z) ≤ γ := by
+  induction z with
+  | tmul l f =>
+    obtain ⟨d, -, hd⟩ := (hC.image
+      (continuous_eval_ofConv (k := k) (R := E) f)).exists_ne_zero_forall_valuation_le
+    refine ⟨v (algebraMap L A l) * v (algebraMap E A d), fun t ht ↦ ?_⟩
+    have hle := (Valuation.HasExtension.val_map_le_iff (ValuativeRel.valuation E) v _ _).mpr
+      (hd _ ⟨t, ht, rfl⟩)
+    simpa [Algebra.smul_def] using mul_le_mul_right hle (v (algebraMap L A l))
+  | add x y hx hy =>
+    obtain ⟨γ, hγ⟩ := hx
+    obtain ⟨δ, hδ⟩ := hy
+    refine ⟨max γ δ, fun t ht ↦ ?_⟩
+    rw [map_add]
+    exact (v.map_add _ _).trans (max_le_max (hγ t ht) (hδ t ht))
+
+end Valuation
 
 end TauCeti.PointTopology

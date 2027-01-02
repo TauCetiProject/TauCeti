@@ -10,8 +10,10 @@ public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basi
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
+import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Embedding
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
+import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
 
 /-!
 # Global fields in the completed maximal unramified extension of a completion
@@ -20,7 +22,7 @@ Let `L/K` be an extension of number fields, let `v` be a finite place of `K`, an
 the completion of the maximal unramified extension of `K_v`, with its Frobenius `φ`. If `v` is
 unramified in `L`, then `L` embeds into `Breve K_v` over `K`. If `L/K` is Galois, then `φ` preserves
 the image of `L` under every such embedding, and acts on it by an element `σ` of `Gal(L/K)`
-(`AlgHom.restrictNormalHom`).
+(`AlgHom.exists_frobenius_breve_comp_eq`).
 
 Every embedding `ι` of `L` into `Breve K_v` over `K` determines a place `w` of `L` above `v`, by the
 restriction of the valuation of `Breve K_v`. In particular the elements of `L` which are integral at
@@ -38,8 +40,12 @@ expressed by a Frobenius element of `Gal(L/K)`.
   by an embedding.
 * `TauCeti.apply_mem_integer_breve_iff_of_isEquiv_comap`: the elements of `L` with integral image
   are those which are integral at `w`.
+* `TauCeti.eventually_nonempty_algHom_breve_and_forall_apply_mem_integer`: at almost all places `L`
+  embeds into `Breve K_v`, and all embeddings are integral on a given finite subset of `L`.
 * `TauCeti.isArithFrobAt_of_frobenius_comp_eq`: the automorphism by which `φ` acts on `L` is an
   arithmetic Frobenius element at `w`.
+* `TauCeti.exists_algHom_breve_of_isArithFrobAt`: for `L/K` Galois, every Frobenius element at a
+  place above an unramified `v` arises in this way.
 
 ## References
 
@@ -152,5 +158,47 @@ theorem isArithFrobAt_of_frobenius_comp_eq {ι : L →ₐ[K] Breve (v.adicComple
     exact Nat.card_congr (v.residueFieldEquivAdicCompletion (K := K)).toEquiv
   rw [hcard, ← w.valuation_lt_one_iff_mem (K := L), hw.lt_one_iff_lt_one]
   simpa [← hσ] using frobenius_congr hx
+
+/-- Let `t` be a finite subset of `L`. For almost all finite places `v` of `K` there is an embedding
+of `L` over `K` into the completed maximal unramified extension of `K_v`, and every such embedding
+maps `t` to integral elements. -/
+theorem eventually_nonempty_algHom_breve_and_forall_apply_mem_integer (t : Finset L) :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 K) in Filter.cofinite,
+      Nonempty (L →ₐ[K] Breve (v.adicCompletion K)) ∧
+        ∀ ι : L →ₐ[K] Breve (v.adicCompletion K), ∀ l ∈ t, ι l ∈ 𝒪[Breve (v.adicCompletion K)] := by
+  filter_upwards [t.eventually_forall_liesOver_valuation_le_one (A := 𝓞 K) (B := 𝓞 L),
+    (TauCeti.NumberField.ramifiedSupport K L).finite_toSet.compl_mem_cofinite] with v hvt hvr
+  refine ⟨nonempty_algHom_breve_of_notMem_ramifiedSupport hvr, fun ι l hl ↦ ?_⟩
+  obtain ⟨w, hw, hwι⟩ := ι.exists_heightOneSpectrum_isEquiv_comap_valuation_breve
+  exact (apply_mem_integer_breve_iff_of_isEquiv_comap hwι).mpr (hvt w hw l hl)
+
+/-- **Every Frobenius element at an unramified place comes from an embedding.** Let `L/K` be a
+finite Galois extension of number fields, let `v` be a finite place of `K` which is unramified in
+`L`, and let `σ` be an arithmetic Frobenius element at a place `w` of `L` above `v`. There is an
+embedding of `L` over `K` into the completed maximal unramified extension of `K_v` such that the
+valuation of `Breve K_v` restricts to the place `w` and the Frobenius of `Breve K_v` acts on `L` by
+`σ`. -/
+theorem exists_algHom_breve_of_isArithFrobAt [IsGalois K L]
+    (hv : v ∉ TauCeti.NumberField.ramifiedSupport K L) (w : HeightOneSpectrum (𝓞 L))
+    [w.asIdeal.LiesOver v.asIdeal] {σ : L ≃ₐ[K] L} (hσ : IsArithFrobAt (𝓞 K) σ w.asIdeal) :
+    ∃ ι : L →ₐ[K] Breve (v.adicCompletion K),
+      (w.valuation L).IsEquiv ((valuation (Breve (v.adicCompletion K))).comap ι.toRingHom) ∧
+        ∀ x, MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (ι x) = ι (σ x) := by
+  obtain ⟨ι₀⟩ := nonempty_algHom_breve_of_notMem_ramifiedSupport (L := L) hv
+  obtain ⟨w₀, hw₀, hι₀⟩ := ι₀.exists_heightOneSpectrum_isEquiv_comap_valuation_breve
+  -- The Galois group permutes the places above `v` transitively, so `ι₀` can be moved to `w`.
+  obtain ⟨τ, hτ⟩ := Ideal.exists_smul_eq_of_isGaloisGroup v.asIdeal w₀.asIdeal w.asIdeal Gal(L/K)
+  let ι : L →ₐ[K] Breve (v.adicCompletion K) := ι₀.comp (τ⁻¹ : L ≃ₐ[K] L).toAlgHom
+  have hι : (w.valuation L).IsEquiv
+      ((valuation (Breve (v.adicCompletion K))).comap ι.toRingHom) := fun x y ↦ by
+    have h (z : L) : w.valuation L z = w₀.valuation L (τ⁻¹ z) := by
+      rw [← HeightOneSpectrum.valuation_apply_eq_of_asIdeal_eq_smul τ hτ.symm, ← AlgEquiv.mul_apply,
+        mul_inv_cancel, AlgEquiv.one_apply]
+    simpa [h, ι] using hι₀ (τ⁻¹ x) (τ⁻¹ y)
+  obtain ⟨σ', hσ'⟩ := ι.exists_frobenius_breve_comp_eq
+  have := TauCeti.NumberField.isUnramifiedAway_ramifiedSupport v hv w.asIdeal
+  obtain rfl := NumberField.isArithFrobAt_eq_of_isUnramifiedAt
+    (isArithFrobAt_of_frobenius_comp_eq hι hσ') hσ
+  exact ⟨ι, hι, hσ'⟩
 
 end TauCeti

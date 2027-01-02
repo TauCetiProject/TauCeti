@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Torus.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Torus.Character
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
+import TauCeti.NumberTheory.LocalField.MultiplicativeType
 
 /-!
 # Examples of unramified characters of unramified tori
@@ -52,9 +53,10 @@ example (hsplit : SplitsOver E (Breve E) H) (χ : GroupLike E H)
       (.ofMul (groupLikeBaseChange χ)) = 1)
     (s : WithConv (MonoidAlgebra A (fixedCocharacters H (frobenius E)) →ₐ[A] A))
     (t : WithConv (H →ₐ[E] E)) :
-    (torusUnramifiedCharactersEquiv hsplit s : WithConv (H →ₐ[E] E) →* Aˣ) t =
+    (torusUnramifiedCharactersEquiv (E := E) hsplit (fun _ ↦ rfl) s :
+        WithConv (H →ₐ[E] E) →* Aˣ) t =
       DiagonalizableGroup.pointsMulEquiv s l ^ (characterValuation E H E t χ).toAdd := by
-  have h : torusValuation hsplit t = l ^ (characterValuation E H E t χ).toAdd :=
+  have h : torusValuation hsplit (fun _ ↦ rfl) t = l ^ (characterValuation E H E t χ).toAdd :=
     Subtype.ext <| intDual_eq_of_eqOn_dense (X := CharacterGroup E (Breve E) H) hχ <| by
       rintro _ rfl
       simp [hl]
@@ -70,13 +72,13 @@ variable (hsplit : SplitsOver E (Breve E) H)
 include hinv hsplit
 
 example : generatedByCompactSubgroups (WithConv (H →ₐ[E] E)) = ⊤ := by
-  rw [generatedByCompactSubgroups_eq_ker_torusValuation hsplit]
-  exact eq_top_iff.mpr fun t _ ↦ torusValuation_eq_one_of_smul_eq_inv hsplit hinv t
+  rw [generatedByCompactSubgroups_eq_ker_torusValuation hsplit (fun _ ↦ rfl)]
+  exact eq_top_iff.mpr fun t _ ↦ torusValuation_eq_one_of_smul_eq_inv hsplit (fun _ ↦ rfl) hinv t
 
 example : unramifiedCharacters (WithConv (H →ₐ[E] E)) Aˣ = ⊥ :=
   (Subgroup.eq_bot_iff_forall _).mpr fun _ hθ ↦ MonoidHom.ext fun t ↦
-    apply_eq_one_of_mem_unramifiedCharacters_of_torusValuation_eq_one hsplit hθ
-      (torusValuation_eq_one_of_smul_eq_inv hsplit hinv t)
+    apply_eq_one_of_mem_unramifiedCharacters_of_torusValuation_eq_one hsplit (fun _ ↦ rfl) hθ
+      (torusValuation_eq_one_of_smul_eq_inv hsplit (fun _ ↦ rfl) hinv t)
 
 end Inversion
 
@@ -95,7 +97,7 @@ noncomputable example (hsplit : SplitsOver E (Breve E) H)
   have hswap : (Equiv.swap (0 : Fin 2) 1).IsCycleOn Set.univ := by
     rw [show (Set.univ : Set (Fin 2)) = {0, 1} by ext i; fin_cases i <;> simp]
     exact Equiv.Perm.isCycleOn_swap
-  (torusUnramifiedCharactersEquiv (R := A) hsplit).symm.trans <|
+  (torusUnramifiedCharactersEquiv (R := A) hsplit (fun _ ↦ rfl)).symm.trans <|
     DiagonalizableGroup.pointsMulEquiv.trans <|
       (b.fixedCocharactersMulEquivOfIsCycleOn hswap (by simp [Fin.forall_fin_two, h₀, h₁])
         0).monoidHomCongrLeft.trans (zpowersMulHom Aˣ).symm
