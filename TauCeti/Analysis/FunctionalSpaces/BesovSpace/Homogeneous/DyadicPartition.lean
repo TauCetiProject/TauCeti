@@ -40,6 +40,9 @@ over `ℤ` such window sums are bounded on `ℓ^q`.
   homogeneous dyadic partition; applied both ways, two partitions give comparable norms.
 * `TemperedDistribution.memHomogeneousBesov_iff_of_isHomogeneousDyadicPartition`: membership in
   `\dot B^s_{p,q}` is read off from the blocks of any homogeneous dyadic partition.
+* `TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_and_memℓp`: weighted `ℓ^q`
+  bounds on the blocks for a homogeneous dyadic partition give the same bounds for any homogeneous
+  dyadic family.
 * `TemperedDistribution.MemHomogeneousBesov.exists_fourierMultiplierCLM_eq_and_memℓp`: the
   blocks of an element of `\dot B^s_{p,q}` for any homogeneous dyadic family are `Lᵖ` functions with
   weighted norms in `ℓ^q`.
@@ -210,9 +213,11 @@ namespace TemperedDistribution
 
 variable {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- If the blocks `ψⱼ(D) u` for a homogeneous dyadic partition are `Lᵖ` functions whose norms,
-weighted by `2^{js}`, lie in `ℓ^q`, then so are the blocks for any homogeneous dyadic family. -/
-private theorem exists_fourierMultiplierCLM_eq_and_memℓp
+/-- **Weighted block norms transfer from a homogeneous dyadic partition to any homogeneous dyadic
+family.** If the blocks `ψⱼ(D) u` for a smooth homogeneous dyadic partition `ψ` are `Lᵖ` functions
+whose norms, weighted by `2^{js}`, lie in `ℓ^q`, then so are the blocks `ψ'ⱼ(D) u` for any smooth
+homogeneous dyadic family `ψ'`. -/
+theorem _root_.TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_and_memℓp
     (hψ : TauCeti.IsHomogeneousDyadicPartition ψ) (hψ' : TauCeti.IsHomogeneousDyadicFamily ψ')
     {u : 𝓢'(E, F)} {f : ℤ → Lp F p (volume : Measure E)}
     (hf : ∀ j, fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u = f j)
@@ -240,8 +245,8 @@ theorem MemHomogeneousBesov.exists_fourierMultiplierCLM_eq_and_memℓp {u : 𝓢
   rw [memHomogeneousBesov_iff] at hu
   simp_rw [homogeneousLittlewoodPaleyBlock_apply] at hu
   obtain ⟨f, hf, hmem⟩ := hu
-  exact TemperedDistribution.exists_fourierMultiplierCLM_eq_and_memℓp
-    φ.isHomogeneousDyadicPartition_littlewoodPaley hψ hf hmem
+  exact φ.isHomogeneousDyadicPartition_littlewoodPaley.exists_fourierMultiplierCLM_eq_and_memℓp hψ
+    hf hmem
 
 /-- **Homogeneous Besov membership through any homogeneous dyadic partition.** For every smooth
 homogeneous dyadic partition `ψ`, a tempered distribution `u` lies in `\dot B^s_{p,q}` exactly when
@@ -256,7 +261,7 @@ theorem memHomogeneousBesov_iff_of_isHomogeneousDyadicPartition
     fun ⟨f, hf, hmem⟩ ↦ ?_⟩
   rw [memHomogeneousBesov_iff]
   simp_rw [homogeneousLittlewoodPaleyBlock_apply]
-  exact exists_fourierMultiplierCLM_eq_and_memℓp hψ
+  exact hψ.exists_fourierMultiplierCLM_eq_and_memℓp
     φ.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily hf hmem
 
 /-- **The blocks of a homogeneous Besov distribution are bounded functions.** By the Bernstein

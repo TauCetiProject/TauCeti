@@ -80,7 +80,7 @@ theorem tendsto_sum_Ioc_of_homogeneousLittlewoodPaleyBlock_eq [Nontrivial E] (hp
 end TemperedDistribution
 
 open TemperedDistribution in
-/-- **Every `Lᵖ` function, `p < ∞`, is the sum of its blocks.** Let `ψ` be a smooth homogeneous
+/-- **Every `Lᵖ` function, `1 ≤ p < ∞`, is the sum of its blocks.** Let `ψ` be a smooth homogeneous
 dyadic partition of a nontrivial space and `1 ≤ p < ∞`. Then `f = ∑_{j ∈ ℤ} ψⱼ(D) f`,
 unconditionally in the tempered distributions, for every `f ∈ Lᵖ`. At `p = ∞` this fails for a
 nonzero constant function, all of whose blocks vanish. -/

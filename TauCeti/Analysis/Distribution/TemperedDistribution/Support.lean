@@ -85,6 +85,8 @@ in Tate's local theory at the archimedean places.
 * `TemperedDistribution.exists_isVanishingOn_fourier_compl_singleton_and_sub_apply_eq`: every
   tempered distribution has a correction with spectrum at `x`, depending continuously and linearly
   on it, after which it only tests functions whose inverse Fourier transform is flat at `x`.
+* `TemperedDistribution.isVanishingOn_fourier_of_hasSum`: if the Fourier transforms of the terms of
+  a convergent series vanish on a common set, so does that of its sum.
 
 ## References
 
@@ -398,5 +400,17 @@ theorem exists_isVanishingOn_fourier_compl_singleton_and_sub_apply_eq {F : Type*
     simp
   · rw [_root_.sub_apply, hR, FourierTransform.fourier_sub, map_sub,
       fourier_fourierInv_eq]
+
+/-- **Summation preserves Fourier vanishing on a common set.** If the Fourier transforms of the
+terms `f i` of a series vanish on `s`, so does that of its sum `v` in `𝓢'(E, F)`. -/
+theorem isVanishingOn_fourier_of_hasSum {F : Type*} [AddCommGroup F] [Module ℂ F]
+    [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousConstSMul ℂ F] [T1Space F]
+    {ι : Type*} {f : ι → 𝓢'(E, F)} {v : 𝓢'(E, F)} {s : Set E}
+    (hf : ∀ i, Distribution.IsVanishingOn (𝓕 (f i) : 𝓢'(E, F)) s) (hv : HasSum f v) :
+    Distribution.IsVanishingOn (𝓕 v : 𝓢'(E, F)) s :=
+  .of_hasSum hf fun ψ ↦ by
+    simp only [fourier_apply]
+    exact hv.map (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) F (𝓕 ψ))
+      (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) F (𝓕 ψ)).continuous
 
 end TemperedDistribution

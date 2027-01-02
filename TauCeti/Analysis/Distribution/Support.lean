@@ -139,10 +139,11 @@ theorem IsVanishingOn.smul [Zero V] [SMulZeroClass R V] {f : 𝓕 → V} {s : Se
   simp [hf φ hφ]
 
 /-- The pointwise sum of a series of maps vanishing on a set vanishes on it. -/
-theorem IsVanishingOn.of_hasSum [AddCommMonoid V] [TopologicalSpace V] [T2Space V] {ι : Type*}
+theorem IsVanishingOn.of_hasSum [AddCommMonoid V] [TopologicalSpace V] [T1Space V] {ι : Type*}
     {f : ι → 𝓕 → V} {g : 𝓕 → V} {s : Set α} (hf : ∀ i, IsVanishingOn (f i) s)
     (hg : ∀ φ, HasSum (fun i ↦ f i φ) (g φ)) : IsVanishingOn g s := fun φ hφ ↦
-  (hg φ).unique (hasSum_zero.congr_fun fun i ↦ hf i φ hφ)
+  isClosed_singleton.mem_of_tendsto (hg φ) <| .of_forall fun _ ↦
+    Finset.sum_eq_zero fun i _ ↦ hf i φ hφ
 
 /-- The distributional support of the zero map is empty. -/
 @[simp]

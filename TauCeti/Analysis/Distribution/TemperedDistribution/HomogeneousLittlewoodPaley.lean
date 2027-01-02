@@ -69,8 +69,8 @@ part is flat to order `N` at the origin, so its products with the shrinking cuto
 tend to zero in the seminorms of order at most `N`. The second part defines `Qₐ`, which only sees
 the jet of `𝓕⁻ ψ` at the origin and so has spectrum `{0}`.
 
-The main class of distributions that the decomposition does reconstruct is `Lᵖ`, `p < ∞`, on a
-nontrivial space. The truncation `Sₐ f` of `f ∈ Lᵖ` has spectrum in the ball of radius
+The main class of distributions that the decomposition does reconstruct is `Lᵖ`, `1 ≤ p < ∞`, on
+a nontrivial space. The truncation `Sₐ f` of `f ∈ Lᵖ` has spectrum in the ball of radius
 `2^a φ.rOut` and `Lᵖ` norm at most `‖𝓕⁻ φ‖₁ ‖f‖_p`, so Bernstein's inequality bounds it in `L^∞`
 by a constant times `2^{a n / p} ‖f‖_p`, where `n ≥ 1` is the dimension
 (`TemperedDistribution.exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le_mul_rpow`). This tends

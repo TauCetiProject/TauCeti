@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 public import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 
 /-!
 # Reconstruction from the blocks of a smooth homogeneous dyadic partition
@@ -18,26 +19,28 @@ Let `ψⱼ`, `j ∈ ℤ`, be a smooth homogeneous dyadic partition
 `ψⱼ(D) u = 𝓕⁻ (ψⱼ 𝓕 u)` be the frequency blocks of a tempered distribution `u`. The pieces sum to
 `1` only away from the origin, so the series `∑_{j ∈ ℤ} ψⱼ(D) u` can recover `u` only modulo
 distributions with spectrum at the origin, the polynomials, and it need not converge. This file
-proves that it converges as soon as its low-frequency half converges absolutely in `Lᵖ`.
+proves that it converges as soon as its low-frequency half converges unconditionally in `Lᵖ`.
 
 * The high-frequency half `∑_{j ≥ 1} ψⱼ(D) u` converges unconditionally in `𝓢'` for every tempered
   distribution `u`, because `ψ₁, ψ₂, …` belong to an inhomogeneous dyadic partition.
-* If the blocks `ψⱼ(D) u`, `j ≤ 0`, are `Lᵖ` functions with summable norms, for some `1 ≤ p ≤ ∞`,
-  then the whole series converges unconditionally in `𝓢'`. Its sum `v` differs from `u` by a
-  distribution with spectrum at the origin and lies in the space `𝓢'_h` of distributions vanishing
-  at low frequencies (`TemperedDistribution.vanishingAtLowFrequencies`) of every bump function.
+* If the blocks `ψⱼ(D) u`, `j ≤ 0`, are `Lᵖ` functions forming a summable series in `Lᵖ`, for some
+  `1 ≤ p ≤ ∞`, then the whole series converges unconditionally in `𝓢'`. Its sum `v` differs from
+  `u` by a distribution with spectrum at the origin and lies in the space `𝓢'_h` of distributions
+  vanishing at low frequencies (`TemperedDistribution.vanishingAtLowFrequencies`) of every bump
+  function.
 
-These two properties determine `v`, so the sum does not depend on the partition. In particular
-`u = ∑_{j ∈ ℤ} ψⱼ(D) u` when `u` itself lies in `𝓢'_h`.
+These two properties determine `v`, so the sum does not depend on the partition. In particular, if
+`u` itself lies in `𝓢'_h` and its blocks `ψⱼ(D) u`, `j ≤ 0`, form a summable series in `Lᵖ`, then
+`u = ∑_{j ∈ ℤ} ψⱼ(D) u`.
 
 ## Main declarations
 
 * `TauCeti.IsHomogeneousDyadicPartition.summable_fourierMultiplierCLM_natCast_add_one`: the
   high-frequency blocks of a tempered distribution are summable.
 * `TauCeti.IsHomogeneousDyadicPartition.exists_hasSum_fourierMultiplierCLM_of_summable`:
-  reconstruction modulo spectrum at the origin from summable low-frequency blocks.
+  reconstruction modulo spectrum at the origin from low-frequency blocks summable in `Lᵖ`.
 * `TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM_of_summable`: reconstruction
-  of an element of `𝓢'_h`.
+  of an element of `𝓢'_h` whose low-frequency blocks are summable in `Lᵖ`.
 
 ## References
 
@@ -63,7 +66,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 theorem summable_fourierMultiplierCLM_natCast_add_one (hψ : IsHomogeneousDyadicPartition ψ)
     (u : 𝓢'(E, F)) :
     Summable fun j : ℕ ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ (j + 1) ξ : ℂ)) u := by
-  obtain ⟨Ψ, hΨ, hΨψ⟩ := hψ.exists_isDyadicPartition
+  obtain ⟨Ψ, hΨ, hΨψ, -⟩ := hψ.exists_isDyadicPartition
   simpa only [hΨψ] using (summable_nat_add_iff 1).2 (hΨ.hasSum_fourierMultiplierCLM u).summable
 
 /-- The sum of a series of blocks `∑ⱼ ψⱼ(D) u` differs from `u` by a distribution with spectrum at
@@ -86,14 +89,15 @@ variable [CompleteSpace F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Reconstruction modulo spectrum at the origin from summable low frequencies.** Let `ψ` be a
 smooth homogeneous dyadic partition. If the blocks `ψ₋ₖ(D) u`, `k ∈ ℕ`, of nonpositive index are
-`Lᵖ` functions `gₖ`, `1 ≤ p ≤ ∞`, with `∑ₖ ‖gₖ‖_p < ∞`, then the series `∑_{j ∈ ℤ} ψⱼ(D) u`
+`Lᵖ` functions `gₖ`, `1 ≤ p ≤ ∞`, whose series `∑ₖ gₖ` converges in `Lᵖ`, for instance because
+`∑ₖ ‖gₖ‖_p < ∞`, then the series `∑_{j ∈ ℤ} ψⱼ(D) u`
 converges unconditionally in `𝓢'(E, F)`. Its sum `v` is such that the Fourier transform of `u - v`
 vanishes on `E \ {0}`, and it lies in the space `𝓢'_h` of every bump function. By
 `TemperedDistribution.eq_of_mem_vanishingAtLowFrequencies` these properties determine `v`. -/
 theorem exists_hasSum_fourierMultiplierCLM_of_summable (hψ : IsHomogeneousDyadicPartition ψ)
     {u : 𝓢'(E, F)} {g : ℕ → Lp F p (volume : Measure E)}
     (hg : ∀ k : ℕ, fourierMultiplierCLM F (fun ξ ↦ (ψ (-k) ξ : ℂ)) u = g k)
-    (hsum : Summable fun k ↦ ‖g k‖) :
+    (hsum : Summable g) :
     ∃ v : 𝓢'(E, F), HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u) v ∧
       IsVanishingOn (𝓕 (u - v) : 𝓢'(E, F)) {0}ᶜ ∧
         ∀ φ : ContDiffBump (0 : E), v ∈ vanishingAtLowFrequencies F φ := by
@@ -105,7 +109,7 @@ theorem exists_hasSum_fourierMultiplierCLM_of_summable (hψ : IsHomogeneousDyadi
       by_contra h
       exact ((hab j ξ h).2.trans_lt (mem_ball_zero_iff.1 hξ)).false) u
   -- The low-frequency half converges to `w` in `Lᵖ`, the high-frequency half to `v` in `𝓢'`.
-  obtain ⟨w, hw⟩ := hsum.of_norm
+  obtain ⟨w, hw⟩ := hsum
   obtain ⟨v, hv⟩ := hψ.summable_fourierMultiplierCLM_natCast_add_one u
   have hlow : HasSum (fun k : ℕ ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ (-k) ξ : ℂ)) u)
       (w : 𝓢'(E, F)) := by
@@ -130,13 +134,13 @@ theorem exists_hasSum_fourierMultiplierCLM_of_summable (hψ : IsHomogeneousDyadi
 
 /-- **Reconstruction of a distribution vanishing at low frequencies.** Let `ψ` be a smooth
 homogeneous dyadic partition and let `u` lie in the space `𝓢'_h` of some bump function. If the
-blocks `ψ₋ₖ(D) u`, `k ∈ ℕ`, are `Lᵖ` functions with summable norms, `1 ≤ p ≤ ∞`, then
+blocks `ψ₋ₖ(D) u`, `k ∈ ℕ`, are `Lᵖ` functions whose series converges in `Lᵖ`, `1 ≤ p ≤ ∞`, then
 `u = ∑_{j ∈ ℤ} ψⱼ(D) u`, unconditionally in `𝓢'(E, F)`. -/
 theorem hasSum_fourierMultiplierCLM_of_summable (hψ : IsHomogeneousDyadicPartition ψ)
     {φ : ContDiffBump (0 : E)} {u : 𝓢'(E, F)} (hu : u ∈ vanishingAtLowFrequencies F φ)
     {g : ℕ → Lp F p (volume : Measure E)}
     (hg : ∀ k : ℕ, fourierMultiplierCLM F (fun ξ ↦ (ψ (-k) ξ : ℂ)) u = g k)
-    (hsum : Summable fun k ↦ ‖g k‖) :
+    (hsum : Summable g) :
     HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u) u := by
   obtain ⟨v, hv, huv, hmem⟩ := hψ.exists_hasSum_fourierMultiplierCLM_of_summable hg hsum
   exact (eq_of_mem_vanishingAtLowFrequencies φ hu (hmem φ) huv).symm ▸ hv

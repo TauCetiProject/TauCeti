@@ -164,7 +164,7 @@ theorem IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM_fourierMultipli
   have hfar {k : ℤ} (hk : k ∉ Finset.Ioo (j - L) (j + L)) (ξ : E) : ψ' j ξ * ψ k ξ = 0 :=
     hL j k (by rw [Finset.mem_Ioo] at hk; omega) ξ
   have hnear (ξ : E) : ψ' j ξ = ∑ k ∈ Finset.Ioo (j - L) (j + L), ψ' j ξ * ψ k ξ :=
-    (hψ'.hasSum_mul hψ j ξ).unique (hasSum_sum_of_ne_finset_zero fun k hk ↦ hfar hk ξ)
+    (hψ.hasSum_mul (hψ'.apply_zero j) ξ).unique (hasSum_sum_of_ne_finset_zero fun k hk ↦ hfar hk ξ)
   rw [fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul
     (fun k _ ↦ hψ.hasTemperateGrowth_ofReal k) (fun ξ ↦ by exact_mod_cast hnear ξ) u]
   refine hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_

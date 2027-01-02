@@ -47,6 +47,9 @@ built. The realisation lies in the space `𝓢'_h` of every bump function
 
 ## Main declarations
 
+* `TemperedDistribution.MemHomogeneousBesov.exists_fourierMultiplierCLM_eq_and_summable`: below the
+  critical regularity, the blocks `ψⱼ(D) u`, `j ≤ 0`, for any smooth homogeneous dyadic family are
+  bounded functions with summable `L^∞` norms.
 * `TemperedDistribution.MemHomogeneousBesov.exists_hasSum_fourierMultiplierCLM`: below the critical
   regularity, the reconstruction modulo distributions with spectrum at the origin from the blocks of
   any smooth homogeneous dyadic partition, and
@@ -85,10 +88,10 @@ variable {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p
 /-- **The low-frequency blocks are summable in `L^∞`, below the critical regularity.** Let
 `u ∈ \dot B^s_{p,q}` with `s < n / p`, or `s = n / p` and `q ≤ 1`. For every smooth homogeneous
 dyadic family `ψ`, the blocks `ψ₋ₖ(D) u`, `k ∈ ℕ`, are bounded functions with summable norms. -/
-private theorem MemHomogeneousBesov.exists_fourierMultiplierCLM_eq_and_summable {ψ : ℤ → E → ℝ}
-    (hψ : TauCeti.IsHomogeneousDyadicFamily ψ) {u : 𝓢'(E, F)}
+theorem MemHomogeneousBesov.exists_fourierMultiplierCLM_eq_and_summable {u : 𝓢'(E, F)}
     (hu : u.MemHomogeneousBesov φ s p q)
-    (hs : s < Module.finrank ℝ E * p.toReal⁻¹ ∨ (s = Module.finrank ℝ E * p.toReal⁻¹ ∧ q ≤ 1)) :
+    (hs : s < Module.finrank ℝ E * p.toReal⁻¹ ∨ (s = Module.finrank ℝ E * p.toReal⁻¹ ∧ q ≤ 1))
+    {ψ : ℤ → E → ℝ} (hψ : TauCeti.IsHomogeneousDyadicFamily ψ) :
     ∃ g : ℕ → Lp F ∞ (volume : Measure E),
       (∀ k : ℕ, fourierMultiplierCLM F (fun ξ ↦ (ψ (-k) ξ : ℂ)) u = g k) ∧
         Summable fun k ↦ ‖g k‖ := by
@@ -111,9 +114,9 @@ theorem MemHomogeneousBesov.exists_hasSum_fourierMultiplierCLM {u : 𝓢'(E, F)}
     ∃ v : 𝓢'(E, F), HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u) v ∧
       IsVanishingOn (𝓕 (u - v) : 𝓢'(E, F)) {0}ᶜ ∧
         ∀ φ' : ContDiffBump (0 : E), v ∈ vanishingAtLowFrequencies F φ' :=
-  have ⟨_, hg, hsum⟩ := hu.exists_fourierMultiplierCLM_eq_and_summable
-    hψ.toIsHomogeneousDyadicFamily hs
-  hψ.exists_hasSum_fourierMultiplierCLM_of_summable hg hsum
+  have ⟨_, hg, hsum⟩ := hu.exists_fourierMultiplierCLM_eq_and_summable hs
+    hψ.toIsHomogeneousDyadicFamily
+  hψ.exists_hasSum_fourierMultiplierCLM_of_summable hg hsum.of_norm
 
 /-- **Reconstruction in `𝓢'_h`, below the critical regularity.** Let `u ∈ \dot B^s_{p,q}` with
 `s < n / p`, or `s = n / p` and `q ≤ 1`, where `n` is the dimension of `E` and `1/∞ = 0`. If `u`
@@ -125,9 +128,9 @@ theorem MemHomogeneousBesov.hasSum_fourierMultiplierCLM {u : 𝓢'(E, F)}
     {φ' : ContDiffBump (0 : E)} (hu' : u ∈ vanishingAtLowFrequencies F φ')
     {ψ : ℤ → E → ℝ} (hψ : TauCeti.IsHomogeneousDyadicPartition ψ) :
     HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u) u :=
-  have ⟨_, hg, hsum⟩ := hu.exists_fourierMultiplierCLM_eq_and_summable
-    hψ.toIsHomogeneousDyadicFamily hs
-  hψ.hasSum_fourierMultiplierCLM_of_summable hu' hg hsum
+  have ⟨_, hg, hsum⟩ := hu.exists_fourierMultiplierCLM_eq_and_summable hs
+    hψ.toIsHomogeneousDyadicFamily
+  hψ.hasSum_fourierMultiplierCLM_of_summable hu' hg hsum.of_norm
 
 /-- **The realisation of a homogeneous Besov class.** Let `u ∈ \dot B^s_{p,q}` with `s < n / p`, or
 `s = n / p` and `q ≤ 1`, where `n` is the dimension of `E` and `1/∞ = 0`. Then there is exactly one
