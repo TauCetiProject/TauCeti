@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
@@ -205,6 +206,23 @@ theorem ker_characterAction :
 end CharacterAction
 
 section Inner
+
+/-- A conjugation identifying two parametrized tori up to reindexing induces that
+reindexing on their character groups. -/
+theorem isConjugationEquiv_of_comapOfIso
+    (T S : SplitMaximalTorus R H r) (g : WithConv (H →ₐ[R] R))
+    (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ))
+    (hT : T.comapOfIso (H.innerConjugationIso g) = S.reindex φ) :
+    S.coordinateMap.hom.IsConjugationEquiv T.coordinateMap.hom (φ.toMultiplicative) := by
+  rw [BialgHom.isConjugationEquiv_iff]
+  refine ⟨g, ?_⟩
+  have h := congrArg (fun U ↦ U.coordinateMap.hom.toAlgHom) hT
+  rw [SplitMaximalTorus.comapOfIso_coordinateMap, SplitMaximalTorus.reindex_coordinateMap,
+    _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp,
+    SplitTorus.hom_characterCoordinateRingIso_hom, BialgHom.comp_toAlgHom,
+    BialgHom.comp_toAlgHom, _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom,
+    MonoidAlgebra.domCongrBialgEquiv_toAlgHom] at h
+  exact h
 
 /-- **Conjugation by a rational point preserves `T`** exactly when the point normalizes `T`. -/
 theorem innerAut_mem_stabilizerAut_iff {g : WithConv (H →ₐ[R] R)} :

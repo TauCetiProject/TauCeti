@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
@@ -208,6 +209,49 @@ theorem scalarConj_comapOfIso {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k 
   rw [scalarConj_eq_comapOfIso_baseChange, scalarConj_eq_comapOfIso_baseChange,
     baseChange_comapOfIso, comapOfIso_comapOfIso, comapOfIso_comapOfIso,
     CommHopfAlgCat.baseChangeTowerIso_symm_trans_mapIso]
+
+open TauCeti.CommHopfAlgCat in
+/-- If an identification of the characters is realized by conjugation to a split maximal
+torus, transporting the source characters gives such an identification for the scalar
+conjugate of the torus. -/
+theorem scalarConj_isConjugationEquiv
+    (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r)
+    {X : Type*} [CommMonoid X] {π : CommHopfAlgCat.baseChange (K := L) H →ₐc[L] MonoidAlgebra L X}
+    {u : X ≃* Multiplicative (ULift.{u} (Fin r) →₀ ℤ)}
+    (h : π.IsConjugationEquiv T.coordinateMap.hom u)
+    (σ : L ≃ₐ[k] L) (a : X ≃* X)
+    (ha : ∀ x, π (σ • x) =
+      MonoidAlgebra.domCongr L L a (MonoidAlgebra.mapAlgHom _ (σ : L →ₐ[k] L) (π x))) :
+    π.IsConjugationEquiv (T.scalarConj σ).coordinateMap.hom (a.symm.trans u) := by
+  rw [BialgHom.isConjugationEquiv_iff] at h ⊢
+  obtain ⟨g, hg⟩ := h
+  refine ⟨(SemilinearAut.standard H σ).toPointsAut g, ?_⟩
+  have eq (x : L ⊗[k] H) :
+      (T.comapOfIso
+        ((CommHopfAlgCat.baseChange (K := L) H).innerConjugationIso g)).coordinateMap.hom x =
+        MonoidAlgebra.domCongr L L u (π x) := by
+    rw [SplitMaximalTorus.comapOfIso_coordinateMap, _root_.CommHopfAlgCat.hom_comp,
+      BialgHom.comp_apply, ← BialgHom.coe_toAlgHom
+        ((CommHopfAlgCat.baseChange (K := L) H).innerConjugationIso g).hom.hom,
+      _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
+    exact DFunLike.congr_fun hg x
+  apply AlgHom.ext
+  intro z
+  obtain ⟨x, rfl⟩ := MulAction.surjective σ z
+  have he := SplitMaximalTorus.hom_scalarConj_coordinateMap_smul σ
+    (T.comapOfIso ((CommHopfAlgCat.baseChange (K := L) H).innerConjugationIso g)) x
+  rw [SplitMaximalTorus.scalarConj_comapOfIso, scalarConjIso_inner,
+    SplitMaximalTorus.comapOfIso_coordinateMap, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.comp_apply, eq x] at he
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, BialgHom.coe_toAlgHom,
+    BialgHom.coe_toAlgHom, ha, ← _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom
+      (CommHopfAlgCat.baseChange (K := L) H)]
+  refine he.trans ?_
+  generalize π x = y
+  induction y using MonoidAlgebra.induction_linear with
+  | zero => simp only [map_zero]
+  | add c d hc hd => simp only [map_add, hc, hd]
+  | single χ c => simp [MonoidAlgebra.domCongr_single]
 
 /-- **The root spaces of the conjugate torus** are the conjugates of the root spaces: the action of
 `σ` on the first factor of `L ⊗[k] Lie G` carries the vectors of weight `α` for `T` to those of

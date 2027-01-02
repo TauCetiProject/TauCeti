@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Borel.Reduction
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Reduction
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.BaseChange
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -239,5 +241,35 @@ theorem isBorelOver_iff_isBorelOverAlgClosed [IsAlgClosed k] :
     (isBorelOverAlgClosed_baseChangeHopfIdeal_iff (H := FiniteTypeCommHopfAlgCat.of k H) I)
 
 end Field
+
+section Transport
+
+open TauCeti.CommHopfAlgCat
+
+variable {k K L : Type u} [Field k] [Field K] [Field L] [Algebra k K] [Algebra k L]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  {B : HopfIdeal K (TauCeti.CommHopfAlgCat.baseChange (K := K) H)}
+
+/-- A base field isomorphism over the ground field transports Borel subgroups. -/
+theorem IsBorelOver.mapBaseChangeHopfIdeal
+    (hB : IsBorelOver K (CommHopfAlgCat.baseChange (K := K) H) B)
+    (e : K ≃ₐ[k] L) :
+    IsBorelOver L (CommHopfAlgCat.baseChange (K := L) H)
+      (CommHopfAlgCat.mapBaseChangeHopfIdeal e B) := by
+  let _ : Algebra K L := (e : K →ₐ[k] L).toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom (e : K →ₐ[k] L)
+  rw [mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso e
+    (e : K →ₐ[k] L).algebraMap_toAlgebra_apply]
+  exact (hB.baseChange L).comapOfIso (baseChangeTowerIso k L H).symm
+
+/-- Changing the extension field by an isomorphism preserves and reflects being a Borel. -/
+theorem isBorelOver_mapBaseChangeHopfIdeal_iff (e : K ≃ₐ[k] L) :
+    (mapBaseChangeHopfIdeal e B).IsBorelOver L (baseChange (K := L) H) ↔
+      B.IsBorelOver K (baseChange (K := K) H) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.mapBaseChangeHopfIdeal e⟩
+  simpa only [mapBaseChangeHopfIdeal_symm_mapBaseChangeHopfIdeal] using
+    h.mapBaseChangeHopfIdeal e.symm
+
+end Transport
 
 end TauCeti.HopfIdeal

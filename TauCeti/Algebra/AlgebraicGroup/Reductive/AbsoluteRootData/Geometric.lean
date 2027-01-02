@@ -16,6 +16,8 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Pinning.ScalarConjugation
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.ScalarConjugation
 import TauCeti.Algebra.MonoidAlgebra.CharEval.Basic
 
 /-!
@@ -56,129 +58,6 @@ namespace TauCeti
 variable {k : Type u} [Field k]
 
 open scoped TensorProduct
-
-section Characters
-
-variable {K H A : Type u} [Field K] [Algebra k K] [CommRing H] [HopfAlgebra k H]
-  [CommRing A] [HopfAlgebra k A]
-
--- Scalar conjugation changes the coefficients and the labels at the same time.
-private theorem characterRestriction_smul (f : H →ₐc[k] A)
-    (hK : Submodule.span K (Set.range (GroupLike.val (R := K) (A := K ⊗[k] A))) = ⊤)
-    (σ : K ≃ₐ[k] K) (x : K ⊗[k] H) :
-    f.characterRestriction hK (σ • x) = MonoidAlgebra.domCongr K K
-      (MulDistribMulAction.toMulAut _ _ σ : MulAut (GroupLike K (K ⊗[k] A)))
-      (MonoidAlgebra.mapAlgHom _ (σ : K →ₐ[k] K) (f.characterRestriction hK x)) := by
-  let _ : Algebra K K := (σ : K →ₐ[k] K).toRingHom.toAlgebra
-  have := IsScalarTower.of_algHom (σ : K →ₐ[k] K)
-  have hs : IsScalarTower.toAlgHom k K K = σ.toAlgHom := AlgHom.ext fun _ ↦ rfl
-  rw [← ScalarAut.algebraTensorProductMap_eq_smul, ← hs,
-    BialgHom.characterRestriction_baseChange f hK hK]
-  generalize f.characterRestriction hK x = y
-  induction y using MonoidAlgebra.induction_linear with
-  | zero => simp only [map_zero]
-  | add a b ha hb => simp only [map_add, ha, hb]
-  | single χ c =>
-    have he : groupLikeScalarTowerEquiv hK χ = σ • χ := by
-      apply GroupLike.val_injective
-      rw [val_groupLikeScalarTowerEquiv, hs, ScalarAut.val_smul,
-        ScalarAut.algebraTensorProductMap_eq_smul]
-    simp only [MonoidAlgebra.mapAlgHom_single, MonoidAlgebra.domCongr_single, he,
-      MulDistribMulAction.toMulAut_apply]
-    rfl
-
-end Characters
-
-section Conjugation
-
-variable {K : Type u} [Field K] [Algebra k K] {H : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] {r : ℕ}
-
-open TauCeti.CommHopfAlgCat
-
-omit [Algebra.FiniteType k H] in
-private theorem scalarConjIso_inner (σ : K ≃ₐ[k] K)
-    (g : WithConv (baseChange (K := K) H →ₐ[K] K)) :
-    scalarConjIso σ ((baseChange (K := K) H).innerConjugationIso g) =
-      (baseChange (K := K) H).innerConjugationIso ((SemilinearAut.standard H σ).toPointsAut g) := by
-  obtain ⟨p, rfl⟩ := (GaloisPoints.baseChangeEquiv k K H).surjective g
-  apply Iso.ext
-  rw [_root_.CommHopfAlgCat.hom_ext_iff, scalarConjIso_hom, _root_.CommHopfAlgCat.hom_ofHom,
-    GaloisPoints.toPointsAut_standard_baseChangeEquiv, ← GaloisPoints.conjIso_def,
-    ← GaloisPoints.conjIso_def, GaloisPoints.scalarConj_conjIso]
-
-private theorem scalarConj_isConjugationEquiv
-    (T : SplitMaximalTorus K (baseChange (K := K) H) r)
-    {X : Type*} [CommMonoid X] {π : baseChange (K := K) H →ₐc[K] MonoidAlgebra K X}
-    {u : X ≃* Multiplicative (ULift.{u} (Fin r) →₀ ℤ)}
-    (h : π.IsConjugationEquiv T.coordinateMap.hom u)
-    (σ : K ≃ₐ[k] K) (a : X ≃* X)
-    (ha : ∀ x, π (σ • x) =
-      MonoidAlgebra.domCongr K K a (MonoidAlgebra.mapAlgHom _ (σ : K →ₐ[k] K) (π x))) :
-    π.IsConjugationEquiv (T.scalarConj σ).coordinateMap.hom (a.symm.trans u) := by
-  rw [BialgHom.isConjugationEquiv_iff] at h ⊢
-  obtain ⟨g, hg⟩ := h
-  refine ⟨(SemilinearAut.standard H σ).toPointsAut g, ?_⟩
-  have eq (x : K ⊗[k] H) :
-      (T.comapOfIso ((baseChange (K := K) H).innerConjugationIso g)).coordinateMap.hom x =
-        MonoidAlgebra.domCongr K K u (π x) := by
-    rw [SplitMaximalTorus.comapOfIso_coordinateMap, _root_.CommHopfAlgCat.hom_comp,
-      BialgHom.comp_apply, ← BialgHom.coe_toAlgHom
-        ((baseChange (K := K) H).innerConjugationIso g).hom.hom,
-      _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
-    exact DFunLike.congr_fun hg x
-  apply AlgHom.ext
-  intro z
-  obtain ⟨x, rfl⟩ := MulAction.surjective σ z
-  have he := SplitMaximalTorus.hom_scalarConj_coordinateMap_smul σ
-    (T.comapOfIso ((baseChange (K := K) H).innerConjugationIso g)) x
-  rw [SplitMaximalTorus.scalarConj_comapOfIso, scalarConjIso_inner,
-    SplitMaximalTorus.comapOfIso_coordinateMap, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.comp_apply, eq x] at he
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, BialgHom.coe_toAlgHom,
-    BialgHom.coe_toAlgHom, ha, ← _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom
-      (baseChange (K := K) H)]
-  refine he.trans ?_
-  generalize π x = y
-  induction y using MonoidAlgebra.induction_linear with
-  | zero => simp only [map_zero]
-  | add c d hc hd => simp only [map_add, hc, hd]
-  | single χ c => simp [MonoidAlgebra.domCongr_single]
-
-private theorem isBorelOver_scalarConj
-    {B : HopfIdeal K (baseChange (K := K) H)}
-    (hB : B.IsBorelOver K (baseChange (K := K) H)) (σ : K ≃ₐ[k] K) :
-    (mapBaseChangeHopfIdeal σ B).IsBorelOver K (baseChange (K := K) H) := by
-  let _ : Algebra K K := (σ : K →ₐ[k] K).toRingHom.toAlgebra
-  have := IsScalarTower.of_algHom (σ : K →ₐ[k] K)
-  rw [mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso σ
-    (σ : K →ₐ[k] K).algebraMap_toAlgebra_apply]
-  exact (hB.baseChange K).comapOfIso (baseChangeTowerIso k K H).symm
-
-end Conjugation
-
-section BorelPair
-
-variable {K : Type u} [Field K] [IsAlgClosed K] {H : _root_.CommHopfAlgCat.{u} K}
-    [Algebra.FiniteType K H] {r : ℕ}
-
-omit [IsAlgClosed K] in
-private theorem isConjugationEquiv_of_comapOfIso
-    (T S : SplitMaximalTorus K H r) (g : WithConv (H →ₐ[K] K))
-    (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ))
-    (hT : T.comapOfIso (H.innerConjugationIso g) = S.reindex φ) :
-    S.coordinateMap.hom.IsConjugationEquiv T.coordinateMap.hom (φ.toMultiplicative) := by
-  rw [BialgHom.isConjugationEquiv_iff]
-  refine ⟨g, ?_⟩
-  have h := congrArg (fun U ↦ U.coordinateMap.hom.toAlgHom) hT
-  rw [SplitMaximalTorus.comapOfIso_coordinateMap, SplitMaximalTorus.reindex_coordinateMap,
-    _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp,
-    SplitTorus.hom_characterCoordinateRingIso_hom, BialgHom.comp_toAlgHom,
-    BialgHom.comp_toAlgHom, _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom,
-    MonoidAlgebra.domCongrBialgEquiv_toAlgHom] at h
-  exact h
-
-end BorelPair
 
 /-- The coordinate algebra of a reductive group is smooth over its base field. -/
 instance ReductiveCommHopfAlgCat.smooth (G : ReductiveCommHopfAlgCat.{u} k) :
@@ -253,10 +132,10 @@ private theorem isConjugationEquiv_torusGaloisAction (σ : Field.absoluteGaloisG
     (A.standardTorus.scalarConj (toAlgEquiv σ)).coordinateMap.hom.IsConjugationEquiv
       A.standardTorus.coordinateMap.hom (A.model.characterAut (A.datum.torusGaloisAction σ)) := by
   have h := A.standardTorus_conjugation
-  have h' := scalarConj_isConjugationEquiv A.standardTorus h (toAlgEquiv σ)
+  have h' := A.standardTorus.scalarConj_isConjugationEquiv h (toAlgEquiv σ)
     (MulDistribMulAction.toMulAut _ _ (toAlgEquiv σ)) (fun x ↦ by
       rw [AbsoluteRootData.torusRestriction_def]
-      exact characterRestriction_smul _ _ _ _)
+      exact BialgHom.characterRestriction_smul _ _ _ _)
   convert h'.symm.trans h using 1
   apply MulEquiv.ext
   intro x
@@ -268,17 +147,6 @@ private theorem isConjugationEquiv_torusGaloisAction (σ : Field.absoluteGaloisG
       (σ • A.datum.characterEquiv (A.model.characterEquiv.symm (A.model.characterEquiv z)))))
   rw [LinearEquiv.symm_apply_apply, ← A.datum.characterEquiv_torusGaloisAction_smul,
     LinearEquiv.symm_apply_apply]
-
-private theorem characterAut_weylGroup
-    (n : BialgHom.weylGroup A.torus.coordinateMap.hom A.torus.surjective) :
-    A.model.characterAut (A.model.weylGroupEquiv n).val = n.val := by
-  apply MulEquiv.ext
-  intro x
-  obtain ⟨y, rfl⟩ := Multiplicative.ofAdd.surjective x
-  obtain ⟨z, rfl⟩ := A.model.characterEquiv.surjective y
-  rw [A.model.characterAut_apply, LinearEquiv.symm_apply_apply]
-  apply Multiplicative.toAdd.injective
-  exact A.model.weylGroupEquiv_apply n z
 
 -- The conjugation found using the Borels and the one coming from the rational torus
 -- differ, on characters, by a Weyl element.
@@ -298,7 +166,7 @@ private theorem characterAut_eq_of_conj (σ : Field.absoluteGaloisGroup k)
     _root_.CommHopfAlgCat.hom_comp, Iso.symm_hom, BialgHom.comp_assoc, hi, BialgHom.comp_id] at h'
   let n := (BialgHom.isConjugationEquiv_self_iff A.torus.surjective).mp h'
   refine ⟨A.model.weylGroupEquiv ⟨_, n⟩, ?_⟩
-  rw [map_mul, A.characterAut_weylGroup]
+  rw [map_mul, A.model.characterAut_weylGroupEquiv]
   apply MulEquiv.ext
   intro x
   exact congrArg (φ.toMultiplicative)
@@ -332,7 +200,7 @@ private theorem permutation_eq (σ : Field.absoluteGaloisGroup k)
         (ConcreteCategory.bijective_of_isIso ((F).innerConjugationIso g).hom).2) :
     A.model.characterCongr A.model (A.datum.galoisAction σ) = φ := by
   obtain ⟨w, hw⟩ := A.characterAut_eq_of_conj σ φ
-    (isConjugationEquiv_of_comapOfIso _ _ g φ hT)
+    (SplitMaximalTorus.isConjugationEquiv_of_comapOfIso _ _ g φ hT)
   have he : φ = A.model.characterCongr A.model (w.val * A.datum.torusGaloisAction σ) := by
     refine (A.model.eq_characterCongr_iff A.model).mpr fun x ↦ ?_
     have h := A.model.characterAut_apply (w.val * A.datum.torusGaloisAction σ)
@@ -363,7 +231,8 @@ private theorem exists_inner (σ : Field.absoluteGaloisGroup k) :
     rw [standardTorus, SplitMaximalTorus.definingIdeal_comapOfIso]
     exact HopfIdeal.comapOfSurjective_mono _ _ A.borel_le_torus
   obtain ⟨g, φ, hg, hconj⟩ := A.standardTorus.exists_conjugate_borel_pair
-    (A.standardTorus.scalarConj (toAlgEquiv σ)) hB hBT (isBorelOver_scalarConj hB (toAlgEquiv σ))
+    (A.standardTorus.scalarConj (toAlgEquiv σ)) hB hBT
+      (hB.mapBaseChangeHopfIdeal (toAlgEquiv σ))
     (by
       rw [SplitMaximalTorus.definingIdeal_scalarConj]
       exact CommHopfAlgCat.mapBaseChangeHopfIdeal_mono _ hBT)
@@ -384,15 +253,10 @@ private theorem onStandard_smul (σ : Field.absoluteGaloisGroup k)
     (x : WithConv (A.fiber.obj →ₐ[C] C)) (a : C ⊗[k] G.obj.obj) :
     (A.onStandard (A.fiber.identify.geometricAction σ x)).ofConv (toAlgEquiv σ • a) =
       toAlgEquiv σ ((A.onStandard x).ofConv a) := by
-  have h : A.onStandard (A.fiber.identify.geometricAction σ x) =
-      (SemilinearAut.standard G.obj.obj (toAlgEquiv σ)).toPointsAut (A.onStandard x) := by
-    rw [SemilinearAut.toPointsAut_standard_eq_scalarActionOnPoints, Iso.geometricAction_def,
-      MonoidHom.comp_apply]
-    exact BialgEquiv.mapDomainMulEquiv_scalarActionOnPoints
-      (BialgEquiv.refl C (C ⊗[k] G.obj.obj)) (_root_.CommHopfAlgCat.ofIso A.fiber.identify.symm)
-      (toAlgEquiv σ) x
-  rw [h, ← SemilinearAut.standard_apply, SemilinearAut.toPointsAut_apply_apply]
-  rfl
+  simp only [onStandard, BialgEquiv.mapDomainMulEquiv_apply, BialgHom.mapDomain_apply_apply,
+    BialgEquiv.coe_toBialgHom]
+  -- The bialgebra equivalence of the inverse identification evaluates by its inverse map.
+  exact A.fiber.identify.geometricAction_apply_smul σ x a
 
 private theorem onStandard_mem_iff (x : WithConv (A.fiber.obj →ₐ[C] C)) :
     x ∈ CommHopfAlgCat.quotientPointsSubgroup A.fiber.obj A.borel (CommAlgCat.of C C) ↔

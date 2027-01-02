@@ -209,6 +209,30 @@ theorem mem_nontrivialAdjointWeights_iff_of_val_eq_map (φ : K →ₐ[k] L)
 
 end Tower
 
+/-- Applying a scalar automorphism before restriction acts on both coefficients and
+character labels in the group algebra of the splitting field. -/
+theorem characterRestriction_smul (σ : K ≃ₐ[k] K) (x : K ⊗[k] H) :
+    f.characterRestriction hK (σ • x) = MonoidAlgebra.domCongr K K
+      (MulDistribMulAction.toMulAut _ _ σ : MulAut (GroupLike K (K ⊗[k] A)))
+      (MonoidAlgebra.mapAlgHom _ (σ : K →ₐ[k] K) (f.characterRestriction hK x)) := by
+  let _ : Algebra K K := (σ : K →ₐ[k] K).toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom (σ : K →ₐ[k] K)
+  have hs : IsScalarTower.toAlgHom k K K = σ.toAlgHom := AlgHom.ext fun _ ↦ rfl
+  rw [← ScalarAut.algebraTensorProductMap_eq_smul, ← hs,
+    BialgHom.characterRestriction_baseChange f hK hK]
+  generalize f.characterRestriction hK x = y
+  induction y using MonoidAlgebra.induction_linear with
+  | zero => simp only [map_zero]
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | single χ c =>
+    have he : groupLikeScalarTowerEquiv hK χ = σ • χ := by
+      apply GroupLike.val_injective
+      rw [val_groupLikeScalarTowerEquiv, hs, ScalarAut.val_smul,
+        ScalarAut.algebraTensorProductMap_eq_smul]
+    simp only [MonoidAlgebra.mapAlgHom_single, MonoidAlgebra.domCongr_single, he,
+      MulDistribMulAction.toMulAut_apply]
+    rfl
+
 /-- **The automorphisms of the splitting field permute the nontrivial adjoint weights.** -/
 theorem smul_mem_nontrivialAdjointWeights_iff [Algebra.FiniteType k H] (σ : K ≃ₐ[k] K)
     (χ : GroupLike K (K ⊗[k] A)) :
