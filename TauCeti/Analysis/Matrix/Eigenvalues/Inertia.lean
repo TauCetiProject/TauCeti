@@ -59,6 +59,11 @@ of `W` and `W'` add up to at least the size of `G`, then either `G` is singular 
 * `Matrix.IsHermitian.neg_one_pow_finrank_mul_re_det_nonneg`: the sign of the determinant.
 * `Matrix.IsHermitian.card_neg_eigenvalues_le_rank`: there are at most as many negative
   eigenvalues as the rank.
+* `Matrix.IsHermitian.card_neg_eigenvalues_le_of_re_dotProduct_le`: if the form of `H` at `v` is at
+  least the form of `G` at `C v`, for a linear map `C`, then `H` has at most as many negative
+  eigenvalues as `G`.
+* `Matrix.IsHermitian.card_neg_eigenvalues_conjTranspose_mul_mul`: **Sylvester's law of inertia**,
+  `Bᴴ * G * B` has as many negative eigenvalues as `G` if `B` is invertible.
 * `Matrix.IsHermitian.one_le_card_neg_eigenvalues_of_diag_neg`: a negative diagonal entry gives a
   negative eigenvalue.
 * `Matrix.IsHermitian.card_le_card_pos_eigenvalues_add_one`: if the form is positive at the
@@ -185,18 +190,24 @@ theorem card_pos_eigenvalues₀_mul_diagonal_mul_conjTranspose_le {m : Type*} [F
   rw [finrank_fintype_fun_eq_card] at hdim
   omega
 
+private theorem re_dotProduct_neg_eigenColumns (hG : G.IsHermitian)
+    {c : {i // hG.eigenvalues i < 0} → 𝕜} (hc : c ≠ 0) :
+    RCLike.re (star (hG.eigenColumns (hG.eigenvalues · < 0) *ᵥ c) ⬝ᵥ
+      G *ᵥ (hG.eigenColumns (hG.eigenvalues · < 0) *ᵥ c)) < 0 := by
+  rw [re_star_dotProduct_mulVec_eigenColumns]
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
+  exact Finset.sum_neg' (fun j _ => mul_nonpos_of_nonpos_of_nonneg j.property.le (sq_nonneg _))
+    ⟨i, Finset.mem_univ _,
+      mul_neg_of_neg_of_pos i.property (pow_pos (norm_pos_iff.2 (by simpa using hi)) 2)⟩
+
 /-- **Negative eigenvalues against nonnegative subspaces.** If the form of the Hermitian matrix
 `G` is nonnegative on a subspace `W`, then the number of negative eigenvalues of `G` plus the
 dimension of `W` is at most the size of `G`. -/
 theorem card_neg_eigenvalues_add_finrank_le (hG : G.IsHermitian) {W : Submodule 𝕜 (ι → 𝕜)}
     (hW : ∀ v ∈ W, 0 ≤ RCLike.re (star v ⬝ᵥ G *ᵥ v)) :
     Fintype.card {i // hG.eigenvalues i < 0} + finrank 𝕜 W ≤ Fintype.card ι := by
-  refine hG.card_add_finrank_le _ fun c hc hcW => (hW _ hcW).not_gt ?_
-  rw [re_star_dotProduct_mulVec_eigenColumns]
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
-  exact Finset.sum_neg' (fun j _ => mul_nonpos_of_nonpos_of_nonneg j.property.le (sq_nonneg _))
-    ⟨i, Finset.mem_univ _,
-      mul_neg_of_neg_of_pos i.property (pow_pos (norm_pos_iff.2 (by simpa using hi)) 2)⟩
+  exact hG.card_add_finrank_le _ fun c hc hcW =>
+    (hW _ hcW).not_gt (hG.re_dotProduct_neg_eigenColumns hc)
 
 open Finset in
 /-- **Eigenvalues below a bound against subspaces.** If the form of the Hermitian matrix `G` is at
@@ -365,6 +376,52 @@ theorem card_neg_eigenvalues_le_rank (hG : G.IsHermitian) :
     #{i | hG.eigenvalues i < 0} ≤ G.rank := by
   rw [hG.rank_eq_card_non_zero_eigs, Fintype.card_subtype]
   exact card_le_card (monotone_filter_right _ fun _ _ ↦ ne_of_lt)
+
+section Comparison
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+open Finset in
+/-- **Comparison of negative indices.** If the form of the Hermitian matrix `H` at every vector `v`
+is at least the form of the Hermitian matrix `G` at `C v`, where `C` is a linear map, then `H` has
+at most as many negative eigenvalues as `G`. The map `C` need not be injective. -/
+theorem card_neg_eigenvalues_le_of_re_dotProduct_le {H : Matrix κ κ 𝕜} (hH : H.IsHermitian)
+    (hG : G.IsHermitian) (C : (κ → 𝕜) →ₗ[𝕜] ι → 𝕜)
+    (h : ∀ v, RCLike.re (star (C v) ⬝ᵥ G *ᵥ C v) ≤ RCLike.re (star v ⬝ᵥ H *ᵥ v)) :
+    #{i | hH.eigenvalues i < 0} ≤ #{i | hG.eigenvalues i < 0} := by
+  -- `T` maps coordinates in the negative eigenvectors of `H` to vectors where `G` is negative
+  let T := C ∘ₗ (hH.eigenColumns (hH.eigenvalues · < 0)).mulVecLin
+  have hTc (c) : T c = C (hH.eigenColumns (hH.eigenvalues · < 0) *ᵥ c) := by simp [T]
+  have hneg (c) (hc : c ≠ 0) : RCLike.re (star (T c) ⬝ᵥ G *ᵥ T c) < 0 := by
+    rw [hTc]
+    exact (h _).trans_lt (hH.re_dotProduct_neg_eigenColumns hc)
+  have hT : Function.Injective T := LinearMap.ker_eq_bot.1 <| LinearMap.ker_eq_bot'.2 fun c hc ↦ by
+    by_contra h0
+    simpa [hc] using hneg c h0
+  have hW := hG.finrank_le_card_eigenvalues₀_lt (θ := 0) (W := LinearMap.range T) <| by
+    rintro _ ⟨c, rfl⟩ hc
+    simpa using hneg c fun h0 ↦ hc (by rw [h0, map_zero])
+  rw [LinearMap.finrank_range_of_inj hT, finrank_fintype_fun_eq_card,
+    ← hG.card_eigenvalues_eq_card_eigenvalues₀ (· < 0)] at hW
+  simpa only [Fintype.card_subtype] using hW
+
+open Finset in
+/-- **Sylvester's law of inertia** for the negative index: for an invertible matrix `B`, the
+Hermitian matrices `Bᴴ * G * B` and `G` have the same number of negative eigenvalues. -/
+theorem card_neg_eigenvalues_conjTranspose_mul_mul (hG : G.IsHermitian) {B : Matrix ι ι 𝕜}
+    (hB : IsUnit B) :
+    #{i | (isHermitian_conjTranspose_mul_mul B hG).eigenvalues i < 0} =
+      #{i | hG.eigenvalues i < 0} := by
+  have hform (v : ι → 𝕜) :
+      star (B *ᵥ v) ⬝ᵥ G *ᵥ (B *ᵥ v) = star v ⬝ᵥ (Bᴴ * G * B) *ᵥ v :=
+    (star_dotProduct_conjTranspose_mul_mul_mulVec B G B v v).symm
+  refine le_antisymm (card_neg_eigenvalues_le_of_re_dotProduct_le _ hG B.mulVecLin fun v ↦ ?_)
+    (card_neg_eigenvalues_le_of_re_dotProduct_le hG _ B⁻¹.mulVecLin fun v ↦ ?_)
+  · rw [mulVecLin_apply, hform]
+  · rw [mulVecLin_apply, ← hform, mulVec_mulVec, B.mul_nonsing_inv ((isUnit_iff_isUnit_det B).1 hB),
+      one_mulVec]
+
+end Comparison
 
 open Finset in
 /-- A negative value of the Hermitian form guarantees a negative eigenvalue. -/
