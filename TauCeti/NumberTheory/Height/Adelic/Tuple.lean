@@ -63,6 +63,8 @@ points.
   denominator at the finite places which is a natural number at most its height.
 * `TauCeti.GlobalNumberFields.exists_adelicTupleHeight_algebraMap_le`: on tuples of elements of `K`
   the height is at most a constant times the affine height `Height.mulHeightAff`.
+* `TauCeti.GlobalNumberFields.exists_adelicTupleHeight_uncurry_le`: the height of a finite family
+  of tuples is at most a constant times the product of their heights.
 * `TauCeti.GlobalNumberFields.exists_adelicTupleHeight_aeval_le`: the polynomial bound.
 
 ## References
@@ -333,6 +335,13 @@ theorem finite_setOf_adelicTupleHeight_le (t : ℝ) :
 
 /-! ### Comparison with the affine height -/
 
+-- This bounds the sum of `card ι` squares, each at most `M ^ 2`.
+private theorem card_mul_sq_le (ι : Type*) [Fintype ι] (M : ℝ) :
+    Fintype.card ι * M ^ 2 ≤ ((1 + Fintype.card ι) * M) ^ 2 := by
+  rw [mul_pow]
+  gcongr
+  nlinarith [(Nat.cast_nonneg (Fintype.card ι) : (0 : ℝ) ≤ _)]
+
 variable (K ι) in
 /-- The height of a tuple of elements of `K`, seen in the adeles, is at most a constant times its
 affine height. -/
@@ -361,11 +370,51 @@ theorem exists_adelicTupleHeight_algebraMap_le :
   calc ∑ i, ‖(algebraMap K 𝔸[K] (x i)).1 w‖ ^ 2 ≤ ∑ _i : ι, M ^ 2 :=
         Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hb i) 2
     _ = Fintype.card ι * M ^ 2 := by simp
-    _ ≤ (c * M) ^ 2 := by
-        rw [mul_pow]
-        gcongr
-        simp only [c]
-        nlinarith [(Nat.cast_nonneg (Fintype.card ι) : (0 : ℝ) ≤ _)]
+    _ ≤ (c * M) ^ 2 := card_mul_sq_le ι _
+
+/-! ### Families of tuples -/
+
+variable (K ι κ) in
+/-- The height of the tuple formed by all the coordinates of a finite family of tuples `x i` is at
+most a constant times the product of the heights of the `x i`. -/
+theorem exists_adelicTupleHeight_uncurry_le :
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ x : ι → κ → 𝔸[K],
+      adelicTupleHeight (fun p : ι × κ ↦ x p.1 p.2) ≤ C * ∏ i, adelicTupleHeight (x i) := by
+  let c : ℝ := 1 + Fintype.card ι
+  have hc : 1 ≤ c := le_add_of_nonneg_right (Nat.cast_nonneg _)
+  refine ⟨∏ w : InfinitePlace K, c ^ w.mult, Finset.one_le_prod₀ fun _ _ ↦ one_le_pow₀ hc,
+    fun x ↦ ?_⟩
+  have hs (i : ι) := hasFiniteMulSupport_supLocalHeight fun k ↦ (x i k).2
+  have hprod : ∏ i, adelicTupleHeight (x i) =
+      (∏ w : InfinitePlace K, ∏ i, euclideanLocalHeight (fun k ↦ (x i k).1 w) ^ w.mult) *
+        ∏ᶠ v : HeightOneSpectrum (𝓞 K), ∏ i, supLocalHeight fun k ↦ (x i k).2 v := by
+    simp_rw [finprod_prod_comm _ _ fun i _ ↦ hs i, adelicTupleHeight_def]
+    rw [Finset.prod_comm, ← Finset.prod_mul_distrib]
+  have hle {f : ι → ℝ} (hf : ∀ i, 1 ≤ f i) (i : ι) : f i ≤ ∏ i, f i := by
+    simpa using Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ {i})
+      (fun i _ ↦ zero_le_one.trans (hf i)) fun i _ _ ↦ hf i
+  rw [hprod, ← mul_one (∏ w, c ^ _), ← finprod_one (α := HeightOneSpectrum (𝓞 K))]
+  refine adelicTupleHeight_le_mul (by simp [HasFiniteMulSupport])
+    (Filter.eventually_cofinite.1 ?_) (fun w ↦ ?_) fun v ↦ ?_
+  · refine (Filter.eventually_all.2 fun i ↦ Filter.eventually_cofinite.2 (hs i)).mono fun v hv ↦ ?_
+    exact Finset.prod_eq_one fun i _ ↦ hv i
+  · let P := ∏ i, euclideanLocalHeight fun k ↦ (x i k).1 w
+    have hP : 1 ≤ P := Finset.one_le_prod₀ fun _ _ ↦ one_le_euclideanLocalHeight _
+    rw [Finset.prod_pow, ← mul_pow]
+    refine pow_le_pow_left₀ (euclideanLocalHeight_pos _).le
+      ((euclideanLocalHeight_le_iff (one_le_mul_of_one_le_of_one_le hc hP)).2 ?_) _
+    calc ∑ p : ι × κ, ‖(x p.1 p.2).1 w‖ ^ 2 = ∑ i, ∑ k, ‖(x i k).1 w‖ ^ 2 :=
+          Fintype.sum_prod_type _
+      _ ≤ ∑ _i : ι, P ^ 2 := Finset.sum_le_sum fun i _ ↦
+          (sum_norm_sq_le_euclideanLocalHeight_sq _).trans <| pow_le_pow_left₀
+            (euclideanLocalHeight_pos _).le
+              (hle (f := fun i ↦ euclideanLocalHeight fun k ↦ (x i k).1 w)
+                (fun _ ↦ one_le_euclideanLocalHeight _) i) 2
+      _ = Fintype.card ι * P ^ 2 := by simp
+      _ ≤ (c * P) ^ 2 := card_mul_sq_le ι _
+  · rw [one_mul, supLocalHeight_le_iff (Finset.one_le_prod₀ fun _ _ ↦ one_le_supLocalHeight _)]
+    exact fun p ↦ (norm_apply_le_supLocalHeight (fun k ↦ (x p.1 k).2 v) p.2).trans
+      (hle (f := fun i ↦ supLocalHeight fun k ↦ (x i k).2 v) (fun _ ↦ one_le_supLocalHeight _) p.1)
 
 /-! ### Polynomial maps -/
 

@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.FieldTheory.Minpoly.Basic
+public import Mathlib.FieldTheory.Separable
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.FieldTheory.PrimitiveElement
 
 /-!
 # Invertibility of the matrix of conjugates of a basis
@@ -22,6 +25,10 @@ invertible, for every family `c` of units of `L`.
 The second statement applies this to the powers `φ ^ j`, `j < k`, of an automorphism `φ` of `L`
 that fixes `K`, after one map `M → L`, and then applies a ring homomorphism `ψ` to every entry.
 
+If `M / K` is a finite separable extension of fields and `L` splits the minimal polynomials of its
+elements, there are `[M : K]` such maps, so they form a basis of the `K`-linear maps `M → L`. In
+particular every `K`-linear map `M → L` is a linear combination of the embeddings of `M`.
+
 ## Main results
 
 * `Module.Basis.isUnit_det_units_mul_apply`: the matrix `(c j * g j (b i))` has a unit
@@ -29,6 +36,8 @@ that fixes `K`, after one map `M → L`, and then applies a ring homomorphism `�
 * `Module.Basis.isUnit_det_map_mul_pow_apply`: for a `K`-algebra map `f : M → L`, the matrix
   `(ψ (c j * (φ ^ j) (f (b i))))` has a unit determinant when the maps `φ ^ j ∘ f`, `j < k`, are
   pairwise distinct.
+* `LinearMap.exists_forall_apply_eq_sum_mul_algHom`: for a finite separable extension `M / K` that
+  splits in `L`, every `K`-linear map `M → L` is a linear combination of the embeddings `M → L`.
 
 ## References
 
@@ -83,3 +92,18 @@ theorem isUnit_det_map_mul_pow_apply {L' : Type*} [CommRing L'] {k : ℕ} (b : B
   exact h
 
 end Module.Basis
+
+/-- **Linear maps are combinations of embeddings.** Let `M / K` be a finite separable extension
+of fields and let `L` be an extension of `K` in which the minimal polynomial of every element of `M`
+splits. For every `K`-linear map `f : M → L` there are coefficients `c σ` in `L`, indexed by the
+embeddings `σ : M → L`, with `f x = ∑ σ, c σ * σ x`. -/
+theorem LinearMap.exists_forall_apply_eq_sum_mul_algHom {K M L : Type*} [Field K] [Field M]
+    [Field L] [Algebra K M] [Algebra K L] [FiniteDimensional K M] [Algebra.IsSeparable K M]
+    (hL : ∀ x : M, ((minpoly K x).map (algebraMap K L)).Splits) (f : M →ₗ[K] L) :
+    ∃ c : (M →ₐ[K] L) → L, ∀ x, f x = ∑ σ, c σ * σ x := by
+  have hf : f ∈ Submodule.span L (Set.range (AlgHom.toLinearMap : (M →ₐ[K] L) → M →ₗ[K] L)) := by
+    rw [(linearIndependent_algHom_toLinearMap K M L).span_eq_top_of_card_eq_finrank'
+      (by rw [AlgHom.card_of_splits K M L hL, Module.finrank_linearMap_self])]
+    exact Submodule.mem_top
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun L).1 hf
+  exact ⟨c, fun x ↦ by simpa using (LinearMap.congr_fun hc x).symm⟩
