@@ -39,6 +39,8 @@ formalization in the DividedPowers project.
 * `PolynomialLaw.coeff_apply`: the coefficient of `Xᵏ`, extracted by `MvPolynomial.lcoeff`.
 * `PolynomialLaw.toFun_sum_tmul_eq_coeff_sum`: the value of a law on any finite sum of pure
   tensors, in terms of its coefficients.
+* `PolynomialLaw.ground_sum_smul_eq_coeff_sum`: the value of the ground map on a finite linear
+  combination, in terms of the coefficients of the law.
 * `PolynomialLaw.coeff_eq_sum_of_sum_tmul_eq`: change of variables for coefficients, and
   `PolynomialLaw.coeff_eq_smul_of_sum_tmul_eq`, its form when a single monomial survives.
 * `PolynomialLaw.coeff_comp_equiv`, `PolynomialLaw.coeff_optionElim_zero`,
@@ -129,6 +131,15 @@ theorem toFun_sum_tmul_eq_coeff_sum (m : ι → M) (f : M →ₚₗ[R] N) {S : T
   rw [hs, ← isCompat_apply, toFun_sum_X_tmul, map_finsuppSum]
   refine Finsupp.sum_congr fun k _ ↦ ?_
   simp [aeval_monomial, Finsupp.prod_fintype]
+
+/-- The value of the ground map of a polynomial law on a finite linear combination, in terms of its
+coefficients: `f (∑ⱼ rⱼ mⱼ) = ∑ₖ (∏ⱼ rⱼ ^ kⱼ) • coeff m f k`. -/
+theorem ground_sum_smul_eq_coeff_sum (m : ι → M) (f : M →ₚₗ[R] N) (r : ι → R) :
+    f.ground (∑ j, r j • m j) = (coeff R N m f).sum fun k n ↦ (∏ j, r j ^ k j) • n := by
+  have h : (1 : R) ⊗ₜ[R] ∑ j, r j • m j = ∑ j, r j ⊗ₜ m j := by
+    simp [tmul_sum, ← smul_tmul (R' := R)]
+  rw [ground_apply, toFun'_eq_toFun, h, toFun_sum_tmul_eq_coeff_sum]
+  simp [map_finsuppSum]
 
 /-- Change of variables for coefficients: if the generic combination of `m'` is obtained from
 `∑ⱼ sⱼ ⊗ mⱼ` for polynomials `sⱼ`, then each coefficient of `f` at `m'` is a combination of the

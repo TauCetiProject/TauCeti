@@ -8,14 +8,17 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
-import Mathlib.RingTheory.Polynomial.IsIntegral
-import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+import Mathlib.RingTheory.Polynomial.Tower
+import TauCeti.RingTheory.PolynomialLaw.Determinant.Integral
 
 /-!
 # Integrality of a matrix and of its characteristic polynomial
 
 Let `A` be a commutative algebra over a commutative ring `O`. A square matrix over `A` is integral
-over `O` exactly when the coefficients of its characteristic polynomial are integral over `O`.
+over `O` exactly when the coefficients of its characteristic polynomial are integral over `O`. The
+direct implication is `TauCeti.Determinant.isIntegral_coeff_charpoly` for the determinant of
+matrices.
 
 ## Main results
 
@@ -36,10 +39,8 @@ variable {O A n : Type*} [CommRing O] [CommRing A] [Algebra O A] [Fintype n] [De
 /-- The coefficients of the characteristic polynomial of an integral matrix are integral. -/
 theorem isIntegral_charpoly_coeff (M : Matrix n n A) (hM : IsIntegral O M) (i : ℕ) :
     IsIntegral O (M.charpoly.coeff i) := by
-  obtain ⟨f, hf, hfM⟩ := hM
-  refine isIntegral_coeff_of_dvd (f ^ Fintype.card n) _ (hf.pow _) M.charpoly_monic ?_ i
-  have h0 : aeval M (f.map (algebraMap O A)) = 0 := by rw [aeval_map_algebraMap, aeval_def, hfM]
-  simpa [h0] using M.charpoly_dvd_charpoly_aeval_comp (f.map (algebraMap O A))
+  simpa only [TauCeti.Determinant.charpoly_algHomDet, AlgHom.id_apply] using
+    (TauCeti.Determinant.algHomDet (AlgHom.id A (Matrix n n A))).isIntegral_coeff_charpoly hM i
 
 /-- A matrix is integral if the coefficients of its characteristic polynomial are
 integral. -/

@@ -15,10 +15,10 @@ import TauCeti.RingTheory.PolynomialLaw.Determinant
 
 Scaling a matrix or an endomorphism by `c` scales the roots of its characteristic polynomial by
 `c`: `χ(c • M) = χ(M).scaleRoots c` for every scalar `c : R`. Integrally, substituting `c X` for
-`X` in `χ(c M)` gives `cⁿ χ(M)`, since `c X - c M = c (X - M)`; for the general scalar-multiple
-identity without requiring `c` to be a unit, we deduce the coefficient formula directly from the
-determinant-law lemma `TauCeti.Determinant.coeff_charpoly_smul`, and when `c` is a unit the
-integral identity also yields `χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
+`X` in `χ(c M)` gives `cⁿ χ(M)`, since `c X - c M = c (X - M)`; the general scalar-multiple
+identity, without requiring `c` to be a unit, is the determinant-law lemma
+`TauCeti.Determinant.charpoly_smul_eq_scaleRoots` for the determinant of matrices, and when `c` is
+a unit the integral identity also yields `χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
 
 ## Main results
 
@@ -77,12 +77,8 @@ theorem charpoly_smul_comp_C_mul_X (M : Matrix n n R) (c : R) :
 `(c • M).charpoly = M.charpoly.scaleRoots c` for every scalar `c : R`. -/
 theorem charpoly_smul_eq_scaleRoots (M : Matrix n n R) (c : R) :
     (c • M).charpoly = M.charpoly.scaleRoots c := by
-  nontriviality R
-  ext j
-  have h := TauCeti.Determinant.coeff_charpoly_smul
-    (TauCeti.Determinant.algHomDet (AlgHom.id R (Matrix n n R))) c M j
-  simp only [TauCeti.Determinant.charpoly_algHomDet, AlgHom.id_apply] at h
-  rw [h, coeff_scaleRoots, charpoly_natDegree_eq_dim, mul_comm]
+  simpa only [TauCeti.Determinant.charpoly_algHomDet, AlgHom.id_apply] using
+    (TauCeti.Determinant.algHomDet (AlgHom.id R (Matrix n n R))).charpoly_smul_eq_scaleRoots c M
 
 /-- Scaling a family of matrices `M : S → Matrix n n A` by a scalar `c : R` preserves membership
 of the `i`-th coefficient of the characteristic polynomial in any `R`-submodule of `S → A`: the
