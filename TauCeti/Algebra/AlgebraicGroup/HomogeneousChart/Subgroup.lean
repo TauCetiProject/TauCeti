@@ -33,6 +33,8 @@ The example of interest is the big cell of a cocharacter, in
 * `LieSubalgebra.IsHomogeneousChart.vectorField_dualCotangentMap` and
   `LieSubalgebra.IsHomogeneousChart.correction_dualCotangentMap`: on such a chart, `Lie N` acts by
   left-invariant derivations, with zero correction.
+* `BialgHom.mapValue_mapValue_toConv_eq_one`: in coordinates centred at the identity of `N`, the
+  point `N → G` has the value `1` at the origin.
 * `TauCeti.HopfIdeal.isHomogeneousChart_mkBialgHom`: the inclusion of a closed subgroup with
   projective cotangent space is a chart for every Lie subalgebra complementary to its Lie algebra.
 
@@ -93,6 +95,23 @@ theorem BialgHom.isHomogeneousChart_toConv [Module.Projective R (Bialgebra.Cotan
       TensorProduct.lTensor_coprod_prodRight_symm]
   rw [LieSubalgebra.isHomogeneousChart_iff, he]
   exact e.bijective
+
+/-- In coordinates `e` of `N` centred at the identity, the point of `G` given by a homomorphism
+`N → G` has the value `1` at the origin. -/
+theorem BialgHom.mapValue_mapValue_toConv_eq_one {ι R H K : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] [CommSemiring K] [Bialgebra R K] (φ : H →ₐc[R] K) (e : K ≃ₐ[R] MvPolynomial ι R)
+    (he : ∀ i, Coalgebra.counit (R := R) (e.symm (MvPolynomial.X i)) = 0) :
+    AlgHom.mapValue (MvPolynomial.aeval (0 : ι → R)) (AlgHom.mapValue
+      (e : K →ₐ[R] MvPolynomial ι R) (toConv (φ : H →ₐ[R] K))) = 1 := by
+  have h : (MvPolynomial.aeval (0 : ι → R)).comp (e : K →ₐ[R] MvPolynomial ι R) =
+      Bialgebra.counitAlgHom R K := by
+    have h' : MvPolynomial.aeval (0 : ι → R) = (Bialgebra.counitAlgHom R K).comp
+        (e.symm : MvPolynomial ι R →ₐ[R] K) :=
+      MvPolynomial.algHom_ext fun i ↦ by simpa using (he i).symm
+    rw [h', AlgHom.comp_assoc]
+    ext; simp
+  refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
+  simpa [AlgHom.convOne_def] using DFunLike.congr_fun h (φ x)
 
 namespace LieSubalgebra.IsHomogeneousChart
 

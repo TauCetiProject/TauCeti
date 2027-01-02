@@ -64,6 +64,9 @@ the base change map of even Clifford algebras sends `z` to `z`.
   `TauCeti.isIdempotentElem_coe_splitEvenCentralIdempotent`: so is its image in `C(q)`.
 * `TauCeti.ι_mul_splitEvenCentralIdempotent`: `v z = (1 - z) v` for every vector `v`, and
   `TauCeti.ι_mul_one_sub_splitEvenCentralIdempotent`: `v (1 - z) = z v`.
+* `TauCeti.commute_splitEvenCentralIdempotent_of_mem_evenOdd_zero`: `z` commutes with every even
+  element, and `TauCeti.semiconjBy_splitEvenCentralIdempotent_of_mem_evenOdd_one`:
+  `y z = (1 - z) y` for every odd element `y`.
 * `TauCeti.splitEvenCentralIdempotent_mem_center`: `z` is central in `C₀(q)`.
 * `TauCeti.spinAction_splitEvenCentralIdempotent_one`,
   `TauCeti.spinAction_one_sub_splitEvenCentralIdempotent_one`: `z` kills the vacuum `1 ∈ ⋀ Rⁿ` of
@@ -378,7 +381,7 @@ theorem ι_mul_one_sub_splitEvenCentralIdempotent (v : SplitEvenSpace R n) :
     SemiconjBy.sub_right (Commute.one_right (ι q v)) (ι_mul_splitEvenCentralIdempotent v)
 
 /-- Every even element commutes with `z`. -/
-private theorem commute_splitEvenCentralIdempotent_of_mem_evenOdd {y : CliffordAlgebra q}
+theorem commute_splitEvenCentralIdempotent_of_mem_evenOdd_zero {y : CliffordAlgebra q}
     (hy : y ∈ evenOdd q 0) : Commute y (splitEvenCentralIdempotent R n : CliffordAlgebra q) := by
   induction y, hy using even_induction with
   | algebraMap r => exact Algebra.commute_algebraMap_left r _
@@ -387,13 +390,25 @@ private theorem commute_splitEvenCentralIdempotent_of_mem_evenOdd {y : CliffordA
     exact (SemiconjBy.mul_left (ι_mul_one_sub_splitEvenCentralIdempotent m₁)
       (ι_mul_splitEvenCentralIdempotent m₂)).mul_left hx
 
+/-- Every odd element exchanges `z` with its complement: `y z = (1 - z) y`. -/
+theorem semiconjBy_splitEvenCentralIdempotent_of_mem_evenOdd_one {y : CliffordAlgebra q}
+    (hy : y ∈ evenOdd q 1) :
+    SemiconjBy y (splitEvenCentralIdempotent R n : CliffordAlgebra q)
+      (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) := by
+  induction y, hy using odd_induction with
+  | ι v => exact ι_mul_splitEvenCentralIdempotent v
+  | add x y _ _ hx hy => exact hx.add_left hy
+  | ι_mul_ι_mul m₁ m₂ x _ hx =>
+    exact (SemiconjBy.mul_left (ι_mul_splitEvenCentralIdempotent m₁)
+      (ι_mul_one_sub_splitEvenCentralIdempotent m₂)).mul_left hx
+
 /-- **The idempotent `z` is central in the even Clifford algebra.** -/
 theorem splitEvenCentralIdempotent_mem_center :
     splitEvenCentralIdempotent R n ∈ Subalgebra.center R (even q) := by
   rw [Subalgebra.mem_center_iff]
   rintro ⟨y, hy⟩
   rw [← Subalgebra.mem_toSubmodule, even_toSubmodule] at hy
-  exact Subtype.ext (commute_splitEvenCentralIdempotent_of_mem_evenOdd hy).eq
+  exact Subtype.ext (commute_splitEvenCentralIdempotent_of_mem_evenOdd_zero hy).eq
 
 /-! ### The Fock action on the vacuum -/
 

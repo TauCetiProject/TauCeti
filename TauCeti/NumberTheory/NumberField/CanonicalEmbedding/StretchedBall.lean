@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
+public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Group.GeometryOfNumbers
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MulVolume
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
@@ -69,6 +70,11 @@ In the namespace `TauCeti.NumberField.mixedEmbedding`:
 * `convex_convexBodySumSq`, `isCompact_convexBodySumSq`, `neg_mem_convexBodySumSq`: they are
   convex, compact and symmetric.
 * `norm_le_of_mem_convexBodySumSq`: the bound for the norm on `ξ B_t`.
+* `convexBodySumSq_one_subset_convexBodySum`: the ball `B_t` lies in Mathlib's `convexBodySum` with
+  the bound `n * t ^ (1 / n)`.
+* `norm_mul_sub_mul_le_of_mem_convexBodySumSq`: the norm of a difference of two products of points
+  of `ξ B_t` and `ξ' B_t'` is at most `2 ^ n * (T * T')`, where `T = t * |∏ w, ξ w ^ [K_w : ℝ]|` and
+  `T' = t' * |∏ w, ξ' w ^ [K_w : ℝ]|`.
 * `volume_real_convexBodySumSq` and
   `volume_real_convexBodySumSq_eq_two_pow_mul_covolume_mul`: the volume of `ξ B_t`.
 * `exists_ne_zero_mem_ideal_mem_convexBodySumSq`: Minkowski's theorem for a fractional ideal and
@@ -78,7 +84,8 @@ In the namespace `TauCeti.NumberField.mixedEmbedding`:
 ## References
 
 * R. P. Groenewegen, *Bounds for computing the tame kernel*, Math. Comp. **73** (2004),
-  1443–1458, Lemma 6 (these balls, their stretches and the constant `d_K`).
+  1443–1458, Lemma 6 (these balls, their stretches and the constant `d_K`) and Proposition 10 (the
+  cross-difference).
 -/
 
 public section
@@ -88,7 +95,7 @@ open NumberField.mixedEmbedding
 
 namespace TauCeti.NumberField.mixedEmbedding
 
-variable {K : Type*} [Field K] [NumberField K] {ξ : InfinitePlace K → ℝ} {t : ℝ}
+variable {K : Type*} [Field K] [NumberField K] {ξ ξ' : InfinitePlace K → ℝ} {t t' : ℝ}
 
 /-! ### The stretched balls -/
 
@@ -116,6 +123,12 @@ theorem mem_convexBodySumSq_iff_sum_le (ht : 0 ≤ t) {x : mixedSpace K} :
 theorem convexBodySumSq_eq_empty_of_neg (ht : t < 0) : convexBodySumSq ξ t = ∅ :=
   Set.eq_empty_of_forall_notMem fun _ hx ↦ (ht.trans_le (by positivity)).not_ge hx
 
+/-- Only the stretched balls with `0 ≤ t` have points. -/
+theorem nonneg_of_mem_convexBodySumSq {x : mixedSpace K} (hx : x ∈ convexBodySumSq ξ t) :
+    0 ≤ t := by
+  by_contra! ht
+  simp [convexBodySumSq_eq_empty_of_neg ht] at hx
+
 /-- The stretched balls are symmetric about the origin. -/
 theorem neg_mem_convexBodySumSq {x : mixedSpace K} (hx : x ∈ convexBodySumSq ξ t) :
     -x ∈ convexBodySumSq ξ t := by
@@ -141,13 +154,20 @@ theorem zero_mem_convexBodySumSq (ht : 0 ≤ t) : (0 : mixedSpace K) ∈ convexB
     div_ne_zero (Nat.cast_ne_zero.2 finrank_pos.ne') two_ne_zero
   simpa [mem_convexBodySumSq, Real.zero_rpow hn] using ht
 
+/-- The unit ball `B_t`, without a stretch, contains `1` exactly when `1 ≤ t`. -/
+@[simp]
+theorem one_mem_convexBodySumSq_one_iff : (1 : mixedSpace K) ∈ convexBodySumSq 1 t ↔ 1 ≤ t := by
+  have hn : (finrank ℚ K : ℝ) ≠ 0 := by exact_mod_cast finrank_pos.ne'
+  have hsum : ∑ w : InfinitePlace K, (mult w : ℝ) = finrank ℚ K := by exact_mod_cast sum_mult_eq
+  simp [mem_convexBodySumSq, hsum, hn]
+
 /-- The stretched balls grow with `t`. -/
-theorem convexBodySumSq_mono_right {t' : ℝ} (h : t ≤ t') :
+theorem convexBodySumSq_mono_right (h : t ≤ t') :
     convexBodySumSq ξ t ⊆ convexBodySumSq ξ t' :=
   fun _ hx ↦ mem_convexBodySumSq.2 ((mem_convexBodySumSq.1 hx).trans h)
 
 /-- The stretched balls grow with the absolute values of the nonzero stretching factors. -/
-theorem convexBodySumSq_mono_left {ξ' : InfinitePlace K → ℝ} (hξ : ∀ w, ξ w ≠ 0)
+theorem convexBodySumSq_mono_left (hξ : ∀ w, ξ w ≠ 0)
     (h : ∀ w, |ξ w| ≤ |ξ' w|) : convexBodySumSq ξ t ⊆ convexBodySumSq ξ' t := by
   rw [← convexBodySumSq_abs ξ, ← convexBodySumSq_abs ξ']
   intro x hx
@@ -217,6 +237,80 @@ theorem norm_le_of_mem_convexBodySumSq (hξ : ∀ w, ξ w ≠ 0) {x : mixedSpace
     _ ≤ ((∑ w, mult w * (normAtPlace w x / ξ w) ^ 2) / finrank ℚ K) ^
           ((finrank ℚ K : ℝ) / 2) := by gcongr
     _ ≤ t := mem_convexBodySumSq.1 hx
+
+/-- The product of a point of `ξ B_t` and a point of `ξ' B_t'`, scaled back by `ξ ξ'`, has weighted
+sum of absolute values at most `n * (t * t') ^ (1 / n)`, by the Cauchy–Schwarz inequality. -/
+private theorem convexBodySumFun_scale_mul_le {x y : mixedSpace K}
+    (hx : x ∈ convexBodySumSq ξ t) (hy : y ∈ convexBodySumSq ξ' t') :
+    convexBodySumFun (mixedSpaceOfRealSpace (fun w ↦ (ξ w * ξ' w)⁻¹) * (x * y)) ≤
+      finrank ℚ K * (t * t') ^ (finrank ℚ K : ℝ)⁻¹ := by
+  have ht := nonneg_of_mem_convexBodySumSq hx
+  have ht' := nonneg_of_mem_convexBodySumSq hy
+  rw [mem_convexBodySumSq_iff_sum_le ht] at hx
+  rw [mem_convexBodySumSq_iff_sum_le ht'] at hy
+  have hpow {s : ℝ} (hs : 0 ≤ s) :
+      s ^ (2 / (finrank ℚ K : ℝ)) = (s ^ (finrank ℚ K : ℝ)⁻¹) ^ 2 := by
+    rw [← Real.rpow_mul_natCast hs]
+    congr 1
+    push_cast
+    ring
+  calc convexBodySumFun (mixedSpaceOfRealSpace (fun w ↦ (ξ w * ξ' w)⁻¹) * (x * y))
+      = ∑ w, (√(mult w) * (normAtPlace w x / |ξ w|)) *
+          (√(mult w) * (normAtPlace w y / |ξ' w|)) := by
+        refine Finset.sum_congr rfl fun w _ ↦ ?_
+        rw [map_mul, map_mul, normAtPlace_mixedSpaceOfRealSpace_eq_abs, abs_inv, abs_mul,
+          mul_mul_mul_comm, Real.mul_self_sqrt (Nat.cast_nonneg _), mul_inv]
+        ring
+    _ ≤ √(∑ w, (√(mult w) * (normAtPlace w x / |ξ w|)) ^ 2) *
+          √(∑ w, (√(mult w) * (normAtPlace w y / |ξ' w|)) ^ 2) :=
+        Real.sum_mul_le_sqrt_mul_sqrt _ _ _
+    _ ≤ √(finrank ℚ K * (t ^ (finrank ℚ K : ℝ)⁻¹) ^ 2) *
+          √(finrank ℚ K * (t' ^ (finrank ℚ K : ℝ)⁻¹) ^ 2) := by
+        simp_rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), div_pow, sq_abs, ← div_pow]
+        rw [← hpow ht, ← hpow ht']
+        gcongr
+    _ = finrank ℚ K * (t * t') ^ (finrank ℚ K : ℝ)⁻¹ := by
+        rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_mul (Nat.cast_nonneg _),
+          Real.sqrt_sq (by positivity), Real.sqrt_sq (by positivity), mul_mul_mul_comm,
+          Real.mul_self_sqrt (Nat.cast_nonneg _), Real.mul_rpow ht ht']
+
+/-- The ball `B_t`, without a stretch, lies in the convex body of the points `x` with
+`∑ w, mult w * |x_w| ≤ n * t ^ (1 / n)`, where `n = [K : ℚ]`. -/
+theorem convexBodySumSq_one_subset_convexBodySum :
+    convexBodySumSq 1 t ⊆ convexBodySum K (finrank ℚ K * t ^ (finrank ℚ K : ℝ)⁻¹) := fun x hx ↦ by
+  have h := convexBodySumFun_scale_mul_le hx (one_mem_convexBodySumSq_one_iff.2 le_rfl)
+  simpa [convexBodySumFun_apply, normAtPlace_mixedSpaceOfRealSpace_eq_abs] using h
+
+/-- **The norm of a cross-difference.** For `x₁, x₂ ∈ ξ B_t` and `y₁, y₂ ∈ ξ' B_t'` the norm of
+`x₁ * y₁ - x₂ * y₂` is at most `2 ^ n * (t * |∏ w, ξ w ^ mult w|) * (t' * |∏ w, ξ' w ^ mult w|)`,
+where `n = [K : ℚ]`. So if two fractions `x₁ / x₂` and `y₂ / y₁` of small numbers are congruent
+modulo an ideal of large norm, they are equal or their cross-difference has few prime factors. -/
+theorem norm_mul_sub_mul_le_of_mem_convexBodySumSq (hξ : ∀ w, ξ w ≠ 0) (hξ' : ∀ w, ξ' w ≠ 0)
+    {x₁ x₂ y₁ y₂ : mixedSpace K} (hx₁ : x₁ ∈ convexBodySumSq ξ t) (hx₂ : x₂ ∈ convexBodySumSq ξ t)
+    (hy₁ : y₁ ∈ convexBodySumSq ξ' t') (hy₂ : y₂ ∈ convexBodySumSq ξ' t') :
+    mixedEmbedding.norm (x₁ * y₁ - x₂ * y₂) ≤
+      2 ^ finrank ℚ K * ((t * |∏ w, ξ w ^ mult w|) * (t' * |∏ w, ξ' w ^ mult w|)) := by
+  have hn : (0 : ℝ) < finrank ℚ K := by exact_mod_cast finrank_pos
+  have htt := mul_nonneg (nonneg_of_mem_convexBodySumSq hx₁) (nonneg_of_mem_convexBodySumSq hy₁)
+  have hP : 0 < |∏ w, ξ w ^ mult w| := abs_pos.2 (prod_pow_mult_ne_zero_iff.2 hξ)
+  have hP' : 0 < |∏ w, ξ' w ^ mult w| := abs_pos.2 (prod_pow_mult_ne_zero_iff.2 hξ')
+  set c : mixedSpace K := mixedSpaceOfRealSpace fun w ↦ (ξ w * ξ' w)⁻¹ with hc
+  have hcN : mixedEmbedding.norm c = (|∏ w, ξ w ^ mult w| * |∏ w, ξ' w ^ mult w|)⁻¹ := by
+    simp_rw [hc, norm_mixedSpaceOfRealSpace, inv_pow, mul_pow, Finset.prod_inv_distrib,
+      Finset.prod_mul_distrib, abs_inv, abs_mul]
+  have h : convexBodySumFun (c * (x₁ * y₁ - x₂ * y₂)) ≤
+      2 * (finrank ℚ K * (t * t') ^ (finrank ℚ K : ℝ)⁻¹) := by
+    rw [mul_sub, sub_eq_add_neg, two_mul]
+    refine (convexBodySumFun_add_le _ _).trans (add_le_add
+      (convexBodySumFun_scale_mul_le hx₁ hy₁) ?_)
+    rw [convexBodySumFun_neg]
+    exact convexBodySumFun_scale_mul_le hx₂ hy₂
+  have h' := (norm_le_convexBodySumFun_div_pow _).trans (pow_le_pow_left₀
+    (div_nonneg (convexBodySumFun_nonneg _) hn.le) ((div_le_iff₀ hn).2
+      (h.trans_eq (by ring : _ = (2 * (t * t') ^ (finrank ℚ K : ℝ)⁻¹) * finrank ℚ K))) _)
+  rw [map_mul, hcN, mul_pow, Real.rpow_inv_natCast_pow htt finrank_pos.ne',
+    inv_mul_le_iff₀ (by positivity)] at h'
+  exact h'.trans_eq (by ring)
 
 open scoped Classical in
 /-- For `0 ≤ t` the stretched ball is the preimage of a ball of Mathlib's Euclidean model of the

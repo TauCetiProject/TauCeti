@@ -36,7 +36,8 @@ extension with its quadratic subextension: the third lower group of `ℚ₂(√2
 ## Main results
 
 * `TauCeti.DyadicSqrtTwo.sqrtTwo_sq` and `TauCeti.DyadicSqrtTwo.minpoly_sqrtTwo`:
-  the generator equation and minimal polynomial.
+  the generator equation and minimal polynomial; `TauCeti.DyadicSqrtTwo.isSquare_two`: `2` is a
+  square.
 * `TauCeti.DyadicSqrtTwo.adjoin_sqrtTwo_eq_top` and
   `TauCeti.DyadicSqrtTwo.adjoin_integerSqrtTwo_eq_top`: field and integral generation.
 * `TauCeti.DyadicSqrtTwo.irreducible_integerSqrtTwo`: the generator is a uniformizer.
@@ -119,6 +120,10 @@ def sqrtTwo : DyadicSqrtTwo := AdjoinRoot.root (X ^ 2 - C 2 : ℚ_[2][X])
 @[simp]
 theorem sqrtTwo_sq : sqrtTwo ^ 2 = 2 :=
   (AdjoinRoot.root_X_pow_sub_C_pow 2 (2 : ℚ_[2])).trans (map_ofNat _ 2)
+
+/-- `2` is a square in `ℚ₂(√2)`. -/
+theorem isSquare_two : IsSquare (2 : DyadicSqrtTwo) :=
+  ⟨sqrtTwo, by rw [← sq, sqrtTwo_sq]⟩
 
 /-- The minimal polynomial of `√2` over `ℚ₂` is `X² - 2`. -/
 @[simp]

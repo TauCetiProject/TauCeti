@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
-public import TauCeti.Algebra.Jordan.Spectral
+public import TauCeti.Algebra.Jordan.Spectral.Basic
 import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 
 /-!

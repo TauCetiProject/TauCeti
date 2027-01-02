@@ -588,3 +588,21 @@ theorem det_map_eq_one {ι R S : Type*} [Fintype ι] [DecidableEq ι] [CommRing 
   rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, hdet, map_one]
 
 end RingHom
+
+namespace Matrix
+
+/-- If every row of a matrix except row `i` is the corresponding row of the identity, its
+determinant is its diagonal entry in row `i`. -/
+theorem det_eq_apply_of_forall_ne_row_eq_one {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] {H : Matrix n n R} {i : n}
+    (h : ∀ k ≠ i, H k = (1 : Matrix n n R) k) : H.det = H i i := by
+  have hH : H = (1 : Matrix n n R).updateRow i (H i) := by
+    ext k j
+    by_cases hk : k = i
+    · subst hk
+      simp
+    · simp [hk, h k hk]
+  calc H.det = ((1 : Matrix n n R).updateRow i (H i)).det := congrArg det hH
+    _ = H i i := det_updateRow_one i (H i)
+
+end Matrix

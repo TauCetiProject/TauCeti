@@ -25,6 +25,8 @@ diagrams. This file develops the structure these functors form:
 * `Functor.LeftLinear.ofLaxLeftLinear`: a lax left-linear functor with invertible lineators is
   left-linear, and `Functor.RightLinear.ofLaxRightLinear` is the same statement for right
   actions;
+* `Functor.LeftLinear.ofIso`: a functor with coherent natural isomorphisms `F (c ⊙ₗ d) ≅ c ⊙ₗ F d`
+  is left-linear;
 * `NatTrans.IsLeftLinear`: a natural transformation between lax left-linear functors is
   left-linear (equivariant) when it commutes with the lineators. These are closed under
   identities, vertical and horizontal composition, whiskering and inverses (of isomorphisms and of
@@ -208,6 +210,72 @@ lemma ofOplaxLeftLinear_μₗ (F : D ⥤ D') [F.OplaxLeftLinear C]
 lemma ofOplaxLeftLinear_toOplaxLeftLinear (F : D ⥤ D') [inst : F.OplaxLeftLinear C]
     [∀ (c : C) (d : D), IsIso (δₗ F c d)] :
     (ofOplaxLeftLinear (C := C) F).toOplaxLeftLinear = inst :=
+  (rfl)
+
+/-- A functor `F` with isomorphisms `F (c ⊙ₗ d) ≅ c ⊙ₗ F d` is left-linear if these are natural and
+compatible with the associativity and unit isomorphisms of the actions. They are the oplax
+lineators, and their inverses are the lax ones. -/
+@[instance_reducible]
+def ofIso (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) ≅ c ⊙ₗ F.obj d)
+    (naturality_left : ∀ ⦃c c' : C⦄ (f : c ⟶ c') (d : D),
+      F.map (f ⊵ₗ d) ≫ (e c' d).hom = (e c d).hom ≫ f ⊵ₗ F.obj d)
+    (naturality_right : ∀ (c : C) ⦃d d' : D⦄ (f : d ⟶ d'),
+      F.map (c ⊴ₗ f) ≫ (e c d').hom = (e c d).hom ≫ c ⊴ₗ F.map f)
+    (associativity : ∀ (c c' : C) (d : D),
+      (e (c ⊗ c') d).hom ≫ (αₗ c c' (F.obj d)).hom =
+        F.map (αₗ c c' d).hom ≫ (e c (c' ⊙ₗ d)).hom ≫ c ⊴ₗ (e c' d).hom)
+    (unitality : ∀ d : D, (e (𝟙_ C) d).hom ≫ (λₗ (F.obj d)).hom = F.map (λₗ d).hom) :
+    F.LeftLinear C where
+  δₗ c d := (e c d).hom
+  δₗ_naturality_left f d := naturality_left f d
+  δₗ_naturality_right c _ _ f := naturality_right c f
+  δₗ_associativity := associativity
+  δₗ_unitality_inv d := by
+    rw [← cancel_mono (λₗ (F.obj d)).hom, Category.assoc, unitality, ← F.map_comp]
+    simp
+  μₗ c d := (e c d).inv
+  μₗ_naturality_left f d := by
+    rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, naturality_left]
+  μₗ_naturality_right c _ _ f := by
+    rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, naturality_right]
+  μₗ_associativity c c' d := by
+    rw [Iso.inv_comp_eq, reassoc_of% (associativity c c' d)]
+    simp [← actionHomRight_comp_assoc]
+  μₗ_unitality d := by rw [Iso.eq_inv_comp, unitality]
+  μₗ_comp_δₗ c d := (e c d).inv_hom_id
+  δₗ_comp_μₗ c d := (e c d).hom_inv_id
+
+/-! The next two lemmas are not `simp` lemmas. A functor for which the instance is given by `ofIso`
+has its own lemmas on the lineators, and these two would rewrite the left-hand sides of those. -/
+
+/-- The oplax lineators of `ofIso` are the given isomorphisms. -/
+lemma ofIso_δₗ (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) ≅ c ⊙ₗ F.obj d)
+    (naturality_left : ∀ ⦃c c' : C⦄ (f : c ⟶ c') (d : D),
+      F.map (f ⊵ₗ d) ≫ (e c' d).hom = (e c d).hom ≫ f ⊵ₗ F.obj d)
+    (naturality_right : ∀ (c : C) ⦃d d' : D⦄ (f : d ⟶ d'),
+      F.map (c ⊴ₗ f) ≫ (e c d').hom = (e c d).hom ≫ c ⊴ₗ F.map f)
+    (associativity : ∀ (c c' : C) (d : D),
+      (e (c ⊗ c') d).hom ≫ (αₗ c c' (F.obj d)).hom =
+        F.map (αₗ c c' d).hom ≫ (e c (c' ⊙ₗ d)).hom ≫ c ⊴ₗ (e c' d).hom)
+    (unitality : ∀ d : D, (e (𝟙_ C) d).hom ≫ (λₗ (F.obj d)).hom = F.map (λₗ d).hom)
+    (c : C) (d : D) :
+    letI := ofIso F e naturality_left naturality_right associativity unitality
+    δₗ F c d = (e c d).hom :=
+  (rfl)
+
+/-- The lax lineators of `ofIso` are the inverses of the given isomorphisms. -/
+lemma ofIso_μₗ (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) ≅ c ⊙ₗ F.obj d)
+    (naturality_left : ∀ ⦃c c' : C⦄ (f : c ⟶ c') (d : D),
+      F.map (f ⊵ₗ d) ≫ (e c' d).hom = (e c d).hom ≫ f ⊵ₗ F.obj d)
+    (naturality_right : ∀ (c : C) ⦃d d' : D⦄ (f : d ⟶ d'),
+      F.map (c ⊴ₗ f) ≫ (e c d').hom = (e c d).hom ≫ c ⊴ₗ F.map f)
+    (associativity : ∀ (c c' : C) (d : D),
+      (e (c ⊗ c') d).hom ≫ (αₗ c c' (F.obj d)).hom =
+        F.map (αₗ c c' d).hom ≫ (e c (c' ⊙ₗ d)).hom ≫ c ⊴ₗ (e c' d).hom)
+    (unitality : ∀ d : D, (e (𝟙_ C) d).hom ≫ (λₗ (F.obj d)).hom = F.map (λₗ d).hom)
+    (c : C) (d : D) :
+    letI := ofIso F e naturality_left naturality_right associativity unitality
+    μₗ F c d = (e c d).inv :=
   (rfl)
 
 section comp

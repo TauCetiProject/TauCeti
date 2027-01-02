@@ -44,7 +44,8 @@ parities, so exactly half of the `totient(g) totient(N / g)` pairs have parity `
 At the levels `1`, `2` and `4` the count is direct. Modulo `1` and `2` the only character is
 trivial and even, so a pair of such characters has parity `(-1)^k` exactly when `k` is even. There
 are `1`, `2` and `3` indices in even weight, and `0`, `0` and `2` in odd weight. In odd weight the
-level-`4` count is one less than the three cusps of `Γ₁(4)`, matching its irregular cusp.
+level-`4` count is one less than the three cusps of `Γ₁(4)`, since one cusp is irregular.
+Thus for every `N > 2` the odd-weight indices count exactly the regular cusps of `Γ₁(N)`.
 
 ## Main results
 
@@ -55,6 +56,8 @@ level-`4` count is one less than the three cusps of `Γ₁(4)`, matching its irr
   `2 · #CharIndex N k = ∑_{g ∣ N} totient(g) totient(N / g)` for `N ∉ {1, 2, 4}`.
 * `TauCeti.EisensteinSeries.CharIndex.card_eq_card_cuspOrbit_Gamma1`: for `N ∉ {1, 2, 4}`, the
   indices are as many as the cusps of `Γ₁(N)`.
+* `TauCeti.EisensteinSeries.CharIndex.card_eq_card_isRegular_cuspOrbit_Gamma1`: for `N > 2`
+  and odd `k`, the number of indices equals the number of regular cusps of `Γ₁(N)`.
 * `TauCeti.EisensteinSeries.CharIndex.card_one`, `TauCeti.EisensteinSeries.CharIndex.card_two`,
   `TauCeti.EisensteinSeries.CharIndex.card_four`: the counts at the levels `1`, `2` and `4`.
 
@@ -252,5 +255,17 @@ theorem card_four : Nat.card (CharIndex 4 k) = if Even k then 3 else 2 := by
     (by norm_num)]
   simp only [zpow_natCast, neg_one_pow_eq_one_iff_even (R := ℂ) (by norm_num)] at h₁ h₄ ⊢
   split_ifs <;> omega
+
+/-- In odd weight at levels greater than two, the Eisenstein indices count the regular
+cusps of `Γ₁(N)`. At level four this excludes the cusp `1/2`. -/
+theorem card_eq_card_isRegular_cuspOrbit_Gamma1 (hN : 2 < N) (hk : Odd k) :
+    Nat.card (CharIndex N k) =
+      Nat.card {C : ((Gamma1 N).map sl2zToPSL2R).CuspOrbit //
+        C.IsRegular ((Gamma1 N).map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))} := by
+  by_cases h : N = 4
+  · subst N
+    rw [card_four, ite_eq_right (Nat.not_even_iff_odd.mpr hk),
+      card_isRegular_cuspOrbit_Gamma1_four]
+  rw [card_isRegular_cuspOrbit_Gamma1 h, card_eq_card_cuspOrbit_Gamma1 hN h]
 
 end TauCeti.EisensteinSeries.CharIndex

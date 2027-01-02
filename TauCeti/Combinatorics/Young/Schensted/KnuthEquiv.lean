@@ -571,6 +571,30 @@ theorem knuthEquiv_iff_robinsonSchensted_fst_eq {u v : List α} :
     KnuthEquiv u v ↔ (robinsonSchensted u).1 = (robinsonSchensted v).1 :=
   ⟨KnuthEquiv.robinsonSchensted_fst_eq, knuthEquiv_of_robinsonSchensted_fst_eq⟩
 
+/-- **Knuth equivalence is preserved by a monotone relabelling** `f` of the letters, as long as the
+letters of each fibre of `f` occur in weakly increasing order in one of the two words, and hence in
+both (`List.KnuthEquiv.pairwise_iff`). Without that condition it fails: `0 2 1` and `2 0 1` are
+Knuth equivalent, while `0 1 1` and `1 0 1` are not. -/
+theorem _root_.List.KnuthEquiv.map_of_pairwise {β : Type*} [PartialOrder β] {f : α → β}
+    (hf : Monotone f) {u v : List α} (hv : v.Pairwise fun a b => f a = f b → a ≤ b)
+    (h : KnuthEquiv u v) : KnuthEquiv (u.map f) (v.map f) := by
+  classical
+  -- The image of `f` is a chain, to which the comparison of insertion tableaux applies.
+  let : LinearOrder (Set.range f) := IsChain.linearOrder fun _ ⟨a, ha⟩ _ ⟨b, hb⟩ hne => by
+    subst ha hb
+    exact (le_total a b).imp (hf · |>.lt_of_ne hne) (hf · |>.lt_of_ne hne.symm)
+  let g : α → Set.range f := fun a => ⟨f a, a, rfl⟩
+  have hg : Monotone g := fun _ _ hab => hf hab
+  have hgv : v.Pairwise fun a b => g a = g b → a ≤ b :=
+    hv.imp fun hab he => hab (congrArg Subtype.val he)
+  have key : KnuthEquiv (u.map g) (v.map g) := by
+    rw [knuthEquiv_iff_robinsonSchensted_fst_eq,
+      robinsonSchensted_map hg ((h.pairwise_iff hg).mpr hgv), robinsonSchensted_map hg hgv,
+      h.robinsonSchensted_fst_eq]
+  have := key.map (f := Subtype.val) fun _ _ hab => hab
+  rw [map_map, map_map] at this
+  exact this
+
 /-- **The Knuth class of a tableau**: a word is Knuth equivalent to the reading word of a tableau
 exactly when that tableau is its insertion tableau. -/
 theorem _root_.List.IsTableauRows.knuthEquiv_rowsKnuthReadingWord_iff {rows : List (List α)}

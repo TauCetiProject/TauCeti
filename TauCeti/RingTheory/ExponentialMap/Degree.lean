@@ -300,6 +300,19 @@ theorem isFactoriallyClosed_invariants : φ.invariants.toSubring.IsFactoriallyCl
     (fun _ _ hab hb ↦ natDegree_le_of_dvd (map_dvd φ hab) ((map_ne_zero_iff φ φ.injective).mpr hb))
     fun _ ↦ by rw [Subalgebra.mem_toSubring, Nat.le_zero, natDegree_eq_zero_iff]
 
+/-- The invariants of an exponential map on a unique factorisation domain form a unique
+factorisation domain. -/
+instance uniqueFactorizationMonoid_invariants [UniqueFactorizationMonoid A] :
+    UniqueFactorizationMonoid φ.invariants := by
+  have h := φ.isFactoriallyClosed_invariants.uniqueFactorizationMonoid
+  let e : φ.invariants.toSubring ≃* φ.invariants :=
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl
+      map_mul' := fun _ _ ↦ rfl }
+  exact e.uniqueFactorizationMonoid h
+
 /-- **If `A` has no zero divisors, the ring of invariants is algebraically closed in `A`.** -/
 theorem mem_invariants_of_isAlgebraic {a : A} (ha : IsAlgebraic φ.invariants a) :
     a ∈ φ.invariants :=

@@ -243,6 +243,19 @@ theorem mulEquiv_symm_mul (h : IsCompl (A : Submodule R L) (B : Submodule R L))
       a ⊗ₜ b := by
   rw [← mulEquiv_tmul A B h, LinearEquiv.symm_apply_apply]
 
+/-- Linear maps out of the ambient enveloping algebra are determined by their values on products of
+elements of the two factors of the relative PBW decomposition, for free Lie subalgebras `A` and `B`
+which complement each other as modules. -/
+theorem linearMap_ext_mul (h : IsCompl (A : Submodule R L) (B : Submodule R L))
+    [Module.Free R A] [Module.Free R B] {P : Type*} [AddCommMonoid P] [Module R P] {f g : U →ₗ[R] P}
+    (hfg : ∀ (a : UniversalEnvelopingAlgebra R A) (b : UniversalEnvelopingAlgebra R B),
+      f (UniversalEnvelopingAlgebra.map R A.incl a * UniversalEnvelopingAlgebra.map R B.incl b) =
+        g (UniversalEnvelopingAlgebra.map R A.incl a * UniversalEnvelopingAlgebra.map R B.incl b)) :
+    f = g := by
+  have key : f ∘ₗ (mulEquiv A B h).toLinearMap = g ∘ₗ (mulEquiv A B h).toLinearMap :=
+    TensorProduct.ext' fun a b ↦ by simpa using hfg a b
+  exact (LinearMap.cancel_right (mulEquiv A B h).surjective).mp key
+
 /-- The relative PBW decomposition in terms of Mathlib's `IsTensorProduct`: when two free Lie
 subalgebras complement each other as modules, the ambient enveloping algebra is the tensor product
 of their enveloping algebras through multiplication. -/

@@ -10,13 +10,14 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.LocalRing.FixedPoints.Basic
+public import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 import Mathlib.RingTheory.Invariant.Basic
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.FixedPoint
 import TauCeti.RingTheory.Invariant.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Integral
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
-import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 
 /-!
 # Residue-field separability for fixed-point subalgebras of local rings
@@ -27,7 +28,9 @@ Separability of `ResidueField B / ResidueField A` along a local homomorphism `A 
 When `G` is finite, `ResidueField B / ResidueField B^G` is integral
 (`isIntegral_residueField_fixedPoints_subalgebra`), and when `ResidueField B` also has
 characteristic zero it is automatically separable
-(`isSeparable_residueField_fixedPoints_subalgebra_of_charZero`).
+(`isSeparable_residueField_fixedPoints_subalgebra_of_charZero`). If `B` is integral over `A` and
+`ResidueField A` is perfect, then `ResidueField B^G / ResidueField A` is separable
+(`isSeparable_residueField_fixedPoints_subalgebra_of_perfectField`).
 
 If the residue field is perfect and `G` is finite, then every residue class fixed by `G` contains an
 invariant (`isInvariant_residueField_of_perfectField`). If `G` acts trivially on the residue field,
@@ -80,17 +83,22 @@ theorem isIntegral_residueField_fixedPoints_subalgebra (A B G : Type*)
     [MulSemiringAction G B] [SMulCommClass G A B] :
     Algebra.IsIntegral (IsLocalRing.ResidueField (FixedPoints.subalgebra A B G))
       (IsLocalRing.ResidueField B) := by
-  let R := FixedPoints.subalgebra A B G
-  have : Algebra.IsIntegral R B := Algebra.IsInvariant.isIntegral R B G
-  have : Algebra.IsIntegral B (IsLocalRing.ResidueField B) :=
-    .of_surjective (Algebra.ofId B (IsLocalRing.ResidueField B)) IsLocalRing.residue_surjective
-  have : Algebra.IsIntegral R (IsLocalRing.ResidueField B) := .trans B
-  have : IsScalarTower R (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField B) := by
-    refine .of_algebraMap_eq fun x ↦ ?_
-    rw [IsLocalRing.ResidueField.algebraMap_eq, IsLocalRing.ResidueField.algebraMap_residue,
-      IsScalarTower.algebraMap_apply R B (IsLocalRing.ResidueField B),
-      IsLocalRing.ResidueField.algebraMap_eq]
-  exact .tower_top R
+  have : Algebra.IsIntegral (FixedPoints.subalgebra A B G) B :=
+    Algebra.IsInvariant.isIntegral _ B G
+  exact isIntegral_residueField _ B
+
+/-- If a local ring `B` is integral over a local ring `A` with perfect residue field, then for any
+action on `B` over `A` the residue extension of `A → B^G` is separable. When `A` is the ring of
+invariants of a finite group acting on `B`, integrality is `Algebra.IsInvariant.isIntegral`, and
+this applies to every subgroup of that group. -/
+theorem isSeparable_residueField_fixedPoints_subalgebra_of_perfectField (A B G : Type*)
+    [CommRing A] [IsLocalRing A] [CommRing B] [IsLocalRing B] [Algebra A B]
+    [IsLocalHom (algebraMap A B)] [Monoid G] [MulSemiringAction G B] [SMulCommClass G A B]
+    [Algebra.IsIntegral A B] [PerfectField (IsLocalRing.ResidueField A)] :
+    Algebra.IsSeparable (IsLocalRing.ResidueField A)
+      (IsLocalRing.ResidueField (FixedPoints.subalgebra A B G)) :=
+  have := isIntegral_residueField A (FixedPoints.subalgebra A B G)
+  inferInstance
 
 /-- If a finite group `G` acts on a local ring `B` over `A` and `ResidueField B` has
 characteristic zero, then the residue extension of `B^G → B` is separable. -/

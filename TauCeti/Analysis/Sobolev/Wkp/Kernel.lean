@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.Analysis.Sobolev.Wkp.Classical
-import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.MvPolynomial.Poincare
@@ -276,95 +275,8 @@ example :
     (nonempty_ball.2 zero_lt_one) (hval.symm.trans hvq)
   exact hg1 (hgq ▸ hq)
 
--- `IsPreconnected` cannot be omitted in `Wkp.iteratedGradient_eq_zero_iff`: on the disconnected
--- open set `Ω = B(-2 e₀, 1) ∪ B(2 e₀, 1) ⊆ ℝ¹`, the locally constant function equal to `0` on the
--- negative half-line and `1` on the positive half-line defines an element of `W^{1,2}(Ω)` with
--- vanishing weak gradient that agrees almost everywhere with no single polynomial in
--- `polynomialsDegLE (Fin 1) 0`.
-example :
-    ∃ (Omega : Opens (EuclideanSpace ℝ (Fin 1))) (u : Wkp volume Omega 2 1),
-      Wkp.iteratedGradient 0 u = 0 ∧
-        ¬ ∃ q ∈ polynomialsDegLE (Fin 1) 0,
-          (Wkp.value 1 u : EuclideanSpace ℝ (Fin 1) → ℝ) =ᵐ[volume.restrict Omega] q := by
-  let c₀ : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 (-2)
-  let c₁ : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 2
-  let Omega : Opens (EuclideanSpace ℝ (Fin 1)) :=
-    ⟨ball c₀ 1 ∪ ball c₁ 1, isOpen_ball.union isOpen_ball⟩
-  let Uneg : Set (EuclideanSpace ℝ (Fin 1)) := {x | x 0 < 0}
-  let Upos : Set (EuclideanSpace ℝ (Fin 1)) := {x | 0 < x 0}
-  have hUneg : IsOpen Uneg := isOpen_lt (PiLp.continuous_apply 2 _ 0) continuous_const
-  have hUpos : IsOpen Upos := isOpen_lt continuous_const (PiLp.continuous_apply 2 _ 0)
-  let f : EuclideanSpace ℝ (Fin 1) → ℝ := fun x ↦ if 0 < x 0 then 1 else 0
-  have hf_neg : ∀ x ∈ Uneg, f =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := fun x hx ↦ by
-    filter_upwards [hUneg.mem_nhds hx] with y hy
-    have hy0 : ¬ 0 < y 0 := not_lt.2 (le_of_lt hy)
-    simp [f, hy0]
-  have hf_pos : ∀ x ∈ Upos, f =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := fun x hx ↦ by
-    filter_upwards [hUpos.mem_nhds hx] with y hy
-    have hy0 : 0 < y 0 := hy
-    simp [f, hy0]
-  have hf_diff : ContDiffOn ℝ 1 f (Uneg ∪ Upos) := by
-    rintro x (hx | hx)
-    · exact ((contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
-        (hf_neg x hx)).contDiffWithinAt
-    · exact ((contDiffAt_const (c := (1 : ℝ))).congr_of_eventuallyEq
-        (hf_pos x hx)).contDiffWithinAt
-  have hΩK : (Omega : Set (EuclideanSpace ℝ (Fin 1))) ⊆ closedBall c₀ 1 ∪ closedBall c₁ 1 :=
-    union_subset_union ball_subset_closedBall ball_subset_closedBall
-  have hB₀ : closedBall c₀ 1 ⊆ Uneg := fun x hx ↦ by
-    have hle : |x 0 - (-2)| ≤ 1 := by
-      have h1 : ‖(x - c₀) 0‖ ≤ ‖x - c₀‖ := PiLp.norm_apply_le (x - c₀) 0
-      have h2 : ‖x - c₀‖ ≤ 1 := by simpa only [mem_closedBall, dist_eq_norm] using hx
-      simpa [c₀, Real.norm_eq_abs] using h1.trans h2
-    have hlt : x 0 < 0 := by linarith [(abs_le.mp hle).2]
-    exact hlt
-  have hB₁ : closedBall c₁ 1 ⊆ Upos := fun x hx ↦ by
-    have hle : |x 0 - 2| ≤ 1 := by
-      have h1 : ‖(x - c₁) 0‖ ≤ ‖x - c₁‖ := PiLp.norm_apply_le (x - c₁) 0
-      have h2 : ‖x - c₁‖ ≤ 1 := by simpa only [mem_closedBall, dist_eq_norm] using hx
-      simpa [c₁, Real.norm_eq_abs] using h1.trans h2
-    have hlt : 0 < x 0 := by linarith [(abs_le.mp hle).1]
-    exact hlt
-  have hKU : closedBall c₀ 1 ∪ closedBall c₁ 1 ⊆ Uneg ∪ Upos := union_subset_union hB₀ hB₁
-  obtain ⟨u₁, hu₁val, hu₁grad⟩ :=
-    W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := volume) (Omega := Omega)
-      (p := 2) (hUneg.union hUpos) hf_diff
-      ((isCompact_closedBall c₀ 1).union (isCompact_closedBall c₁ 1)) hΩK hKU
-  let u : Wkp volume Omega 2 1 := u₁
-  refine ⟨Omega, u, ?_, ?_⟩
-  · rw [Wkp.iteratedGradient_zero u]
-    apply Lp.ext
-    refine hu₁grad.trans ?_
-    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet,
-      Lp.coeFn_zero (EuclideanSpace ℝ (Fin 1)) 2
-        (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin 1))))] with x hx h0
-    rw [h0]
-    apply (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin 1))).injective
-    rcases hKU (hΩK hx) with hx' | hx'
-    · simp [toDual_gradient, (hf_neg x hx').fderiv_eq]
-    · simp [toDual_gradient, (hf_pos x hx').fderiv_eq]
-  · rintro ⟨q, hq, huq⟩
-    obtain ⟨c, rfl⟩ := (mem_polynomialsDegLE_zero_iff (Fin 1)).mp hq
-    rw [Wkp.value_one u] at huq
-    have hfq : f =ᵐ[volume.restrict Omega] fun _ ↦ c := hu₁val.symm.trans huq
-    have hc0 : (0 : ℝ) = c := by
-      have hae0 : (fun _ : EuclideanSpace ℝ (Fin 1) ↦ (0 : ℝ)) =ᵐ[volume.restrict (ball c₀ 1)]
-          fun _ ↦ c := by
-        filter_upwards [ae_restrict_mem isOpen_ball.measurableSet,
-          ae_restrict_of_ae_restrict_of_subset subset_union_left hfq] with x hx hfx
-        have hx0 : ¬ 0 < x 0 := not_lt.2 (le_of_lt (hB₀ (ball_subset_closedBall hx)))
-        simpa [f, hx0] using hfx
-      exact Measure.eqOn_open_of_ae_eq hae0 isOpen_ball continuousOn_const continuousOn_const
-        (mem_ball_self zero_lt_one)
-    have hc1 : (1 : ℝ) = c := by
-      have hae1 : (fun _ : EuclideanSpace ℝ (Fin 1) ↦ (1 : ℝ)) =ᵐ[volume.restrict (ball c₁ 1)]
-          fun _ ↦ c := by
-        filter_upwards [ae_restrict_mem isOpen_ball.measurableSet,
-          ae_restrict_of_ae_restrict_of_subset subset_union_right hfq] with x hx hfx
-        have hx1 : 0 < x 0 := hB₁ (ball_subset_closedBall hx)
-        simpa [f, hx1] using hfx
-      exact Measure.eqOn_open_of_ae_eq hae1 isOpen_ball continuousOn_const continuousOn_const
-        (mem_ball_self zero_lt_one)
-    linarith
+-- `IsPreconnected` cannot be omitted in `Wkp.iteratedGradient_eq_zero_iff`, for any `m`: see
+-- `TauCeti.Wkp.exists_seminorm_top_eq_zero_and_notMem_polynomialClasses_of_not_isPreconnected`
+-- and the worked example on two intervals, `TauCeti.Examples.TwoIntervalsStep.stepClass`.
 
 end TauCeti

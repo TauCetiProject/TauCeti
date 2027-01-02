@@ -36,6 +36,10 @@ where `⟨D, E⟩ = tr (J_D J_E)` and `α(D, E) = tr (dJ_D · J_E)`. They follow
 the one-forms `tr (N · dM)` of matrices over any commutative algebra (`Derivation.traceDerivForm`
 for the universal derivation).
 
+Both anomalies vanish on derivations which are strictly triangular for a common weight of the
+variables (`Derivation.doubleContraction_eq_zero_of_triangular`,
+`Derivation.doubleContractionForm_eq_zero_of_triangular`).
+
 ## Main definitions
 
 * `Derivation.jacobianMatrix`: the Jacobian matrix of a polynomial derivation.
@@ -150,6 +154,29 @@ theorem doubleContractionForm_add_swap (D E : 𝒟) :
   classical
   rw [doubleContraction_apply, ← traceDerivForm_one_left, traceDerivForm_mul_right, one_mul,
     mul_one, add_comm, doubleContractionForm_apply, doubleContractionForm_apply]
+
+/-- The double contraction of two derivations which are strictly triangular for a common weight `w`
+of the variables, so that the partial derivatives of `D x_i` and `E x_i` by `x_j` are zero unless
+the weight of `x_j` is less than that of `x_i`, is zero. -/
+theorem doubleContraction_eq_zero_of_triangular {α : Type*} [LinearOrder α] (w : ι → α) {D E : 𝒟}
+    (hD : ∀ i j, w i ≤ w j → pderiv j (D (X i)) = 0)
+    (hE : ∀ i j, w i ≤ w j → pderiv j (E (X i)) = 0) : doubleContraction D E = 0 := by
+  rw [doubleContraction_eq_sum]
+  refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ ?_
+  rcases le_total (w i) (w j) with h | h
+  · rw [hD i j h, zero_mul]
+  · rw [hE j i h, mul_zero]
+
+/-- The one-form of the double contraction of two derivations which are strictly triangular for a
+common weight `w` of the variables is zero. -/
+theorem doubleContractionForm_eq_zero_of_triangular {α : Type*} [LinearOrder α] (w : ι → α)
+    {D E : 𝒟} (hD : ∀ i j, w i ≤ w j → pderiv j (D (X i)) = 0)
+    (hE : ∀ i j, w i ≤ w j → pderiv j (E (X i)) = 0) : doubleContractionForm D E = 0 := by
+  rw [doubleContractionForm_eq_sum]
+  refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ ?_
+  rcases le_total (w i) (w j) with h | h
+  · rw [hD i j h, map_zero, smul_zero]
+  · rw [hE j i h, zero_smul]
 
 /-- The double contraction is invariant under derivations up to contractions of its one-form. -/
 theorem apply_doubleContraction (A D E : 𝒟) :

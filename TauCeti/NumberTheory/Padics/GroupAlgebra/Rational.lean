@@ -13,43 +13,27 @@ public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.Algebra.Module.Projective
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Projective.LinearMap
-import TauCeti.Algebra.Module.Projective.Reduction.Basic
 import TauCeti.LinearAlgebra.Dimension.Localization
-import TauCeti.LinearAlgebra.Submodule.Quotient
-import TauCeti.NumberTheory.Padics.GroupAlgebra.Projective
-import TauCeti.RingTheory.Jacobson.Semiprimary
-import TauCeti.RingTheory.Noetherian.LinearMap
 import TauCeti.RingTheory.Semisimple.Multiplicity
 
 /-!
-# Projective `ℤ_p[G]`-modules with isomorphic rationalizations
+# Maps from projective `ℤ_p[G]`-modules into reductions of lattices
 
-Let `G` be a finite group. Swan's theorem (NSW (5.6.10)(ii)) says that a finitely generated
-projective `ℤ_p[G]`-module `P` is determined up to isomorphism by its rationalization
-`P ⊗ ℚ_p`. This file proves the comparison of hom counts that relates rationalizations to
-reductions modulo `p`, and deduces Swan's theorem when `p` does not divide `|G|`.
-
-For lattices `M` and `N` (finitely generated `ℤ_p[G]`-modules, torsion-free over `ℤ_p`) with
-isomorphic rationalizations, clearing denominators gives injective `ℤ_p[G]`-linear maps `M → N`
-and `N → M`. Hence the free `ℤ_p`-modules `Hom(P, M)` and `Hom(P, N)` have the same rank for
-every finitely generated `P`. When `P` is projective, the maps from `P` into `M ⧸ p • M` are the
-reductions modulo `p` of `Hom(P, M)`. Therefore `P` has as many maps into `M ⧸ p • M` as into
-`N ⧸ p • N`: the number of maps from a projective module into the reduction of a lattice depends
-only on the rationalization of the lattice (compare Serre's identity `⟨P, d(E)⟩ = ⟨P ⊗ ℚ_p, E⟩`
-between the Cartan and decomposition maps, which also computes this number).
-
-When `p ∤ |G|`, the ideal `(p)` is the Jacobson radical of `ℤ_p[G]`, so the reductions of `M` and
-`N` are semisimple. Comparing the numbers of maps between these finite semisimple modules
-identifies them, and projective covers lift the identification to `M ≃ N`. For general `G` the
-reduction `M ⧸ p • M` need not be semisimple, and this last step does not apply.
+Let `G` be a finite monoid. For lattices `M` and `N` (finitely generated `ℤ_p[G]`-modules,
+torsion-free over `ℤ_p`) with isomorphic rationalizations, clearing denominators gives injective
+`ℤ_p[G]`-linear maps `M → N` and `N → M`. Hence the free `ℤ_p`-modules `Hom(P, M)` and `Hom(P, N)`
+have the same rank for every finitely generated `P`. When `P` is projective, the maps from `P` into
+`M ⧸ p • M` are the reductions modulo `p` of `Hom(P, M)`. Therefore `P` has as many maps into
+`M ⧸ p • M` as into `N ⧸ p • N`: the number of maps from a projective module into the reduction of a
+lattice depends only on the rationalization of the lattice. Compare Serre's identity
+`⟨P, d(E)⟩ = ⟨P ⊗ ℚ_p, E⟩` between the Cartan and decomposition maps, which also computes this
+number. The lattices `M` and `N` need not be projective, and need not be isomorphic.
 
 ## Main results
 
 * `TauCeti.natCard_linearMap_quotient_eq_of_tensorRat`: a finitely generated projective
   `ℤ_p[G]`-module has equally many maps into the reductions modulo `p` of two lattices with
   isomorphic rationalizations.
-* `TauCeti.nonempty_linearEquiv_of_projective_of_tensorRat_of_not_dvd`: for `p ∤ |G|`, finitely
-  generated projective `ℤ_p[G]`-modules with isomorphic rationalizations are isomorphic.
 
 ## References
 
@@ -114,51 +98,5 @@ theorem natCard_linearMap_quotient_eq_of_tensorRat (P : Type v) [AddCommGroup P]
   rw [Submodule.map_pointwise_smul, Submodule.map_top, LinearEquiv.range]
 
 end Lattice
-
-section Coprime
-
-variable (p : ℕ) [Fact p.Prime] {G : Type u} [Group G] [Finite G]
-
-local notation "A" => MonoidAlgebra ℤ_[p] G
-
-/-- **Projective `ℤ_p[G]`-modules are detected rationally when `p ∤ |G|`** (Swan's theorem
-NSW (5.6.10)(ii) for a finite group of order prime to `p`). Two finitely generated projective
-`ℤ_p[G]`-modules with `ℤ_p[G]`-isomorphic rationalizations are isomorphic.
-
-The reductions `M ⧸ p • M` and `N ⧸ p • N` are semisimple, because `p` generates the Jacobson
-radical of `ℤ_p[G]`, and by `TauCeti.natCard_linearMap_quotient_eq_of_tensorRat` there are as many
-maps from `M` (or from `N`) into either reduction. Finite semisimple modules with these counts are
-isomorphic, and the isomorphism of reductions lifts to `M ≃ N` because `M` and `N` are projective.
--/
-theorem nonempty_linearEquiv_of_projective_of_tensorRat_of_not_dvd (hG : ¬p ∣ Nat.card G)
-    (M : Type v) (N : Type w) [AddCommGroup M] [Module ℤ_[p] M] [Module A M]
-    [IsScalarTower ℤ_[p] A M] [Module.Finite A M] [Module.Projective A M]
-    [AddCommGroup N] [Module ℤ_[p] N] [Module A N] [IsScalarTower ℤ_[p] A N]
-    [Module.Finite A N] [Module.Projective A N]
-    (h : Nonempty ((M ⊗[ℤ_[p]] ℚ_[p]) ≃ₗ[A] (N ⊗[ℤ_[p]] ℚ_[p]))) :
-    Nonempty (M ≃ₗ[A] N) := by
-  -- Projective `ℤ_p[G]`-modules are projective, hence torsion-free, over `ℤ_p`.
-  have : Module.Projective ℤ_[p] M := .trans ℤ_[p] A M
-  have : Module.Projective ℤ_[p] N := .trans ℤ_[p] A N
-  -- Work with the radical quotients, which are finite and semisimple; the radical is `(p)`.
-  have hJ := jacobson_padicInt_monoidAlgebra_eq_span_p p hG
-  have : IsArtinianRing (A ⧸ Ring.jacobson A) := isArtinian_of_finite
-  have : IsSemisimpleRing (A ⧸ Ring.jacobson A) :=
-    IsArtinianRing.isSemisimpleRing_iff_jacobson.mpr (Ring.jacobson_quotient_jacobson A)
-  have := isSemisimpleModule_quotient_smul_top A (Ring.jacobson A) M
-  have := isSemisimpleModule_quotient_smul_top A (Ring.jacobson A) N
-  have := finite_quotient_jacobson_smul_top (R := A) M
-  have := finite_quotient_jacobson_smul_top (R := A) N
-  refine (Ring.jacobson A).nonempty_linearEquiv_of_quotient_smul_top M N le_rfl
-    (IsSemisimpleModule.nonempty_linearEquiv_of_natCard_linearMap_mul_eq _ _ ?_)
-  -- Maps out of a radical quotient are maps out of the module itself.
-  simp only [Nat.card_congr
-      (linearMapQuotientSMulTopEquiv ℕ M (IsSemisimpleModule.jacobson_le_annihilator A _)).toEquiv,
-    Nat.card_congr
-      (linearMapQuotientSMulTopEquiv ℕ N (IsSemisimpleModule.jacobson_le_annihilator A _)).toEquiv]
-  rw [hJ, natCard_linearMap_quotient_eq_of_tensorRat M M N h,
-    natCard_linearMap_quotient_eq_of_tensorRat N M N h, mul_comm]
-
-end Coprime
 
 end TauCeti

@@ -654,16 +654,14 @@ theorem map_mem_superbasicStratum_iff (f : S ⟶ T)
     (perfectAlgebraWittLatticeFunctor p h k).map f Λ ∈ (superbasicStratum r d E k).obj T ↔
       Set.range (PrimeSpectrum.comap (f.hom.hom : S.obj →+* T.obj)) ⊆
         superbasicStratumSet r d E Λ := by
-  let A (S : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory) :
-      (isReducedFpAlgebra.{w} p).FullSubcategory :=
-    ⟨CommRingCat.of S.obj, isReducedFpAlgebra_iff.mpr ⟨inferInstance, S.property.natCast_eq_zero⟩⟩
   rw [mem_superbasicStratum, perfectAlgebraWittLatticeFunctor_map_apply, ← Set.preimage_eq_univ_iff,
-    ← superbasicStratumSet_awayNatCastBaseChange (A := A S) (A' := A T), Set.eq_univ_iff_forall]
+    ← superbasicStratumSet_awayNatCastBaseChange (A := reducedFpAlgebraOfPerfect S)
+      (A' := reducedFpAlgebraOfPerfect T), Set.eq_univ_iff_forall]
   refine ⟨fun h x ↦ ?_, fun h K _ _ _ φ ↦
-    (comap_bot_mem_superbasicStratumSet_iff (A := A T) φ).mp (h _)⟩
+    (comap_bot_mem_superbasicStratumSet_iff (A := reducedFpAlgebraOfPerfect T) φ).mp (h _)⟩
   obtain ⟨K, _, _, _, φ, rfl⟩ :=
     x.exists_ringHom_perfectField_comap_bot_eq T.property.natCast_eq_zero
-  exact (comap_bot_mem_superbasicStratumSet_iff (A := A T) φ).mpr (h φ)
+  exact (comap_bot_mem_superbasicStratumSet_iff (A := reducedFpAlgebraOfPerfect T) φ).mpr (h φ)
 
 /-- **The points of the stratum over a perfect field** `K` are the lattices over `W(K)` with label
 `E` in degree `d`. -/
@@ -672,8 +670,7 @@ theorem mem_superbasicStratum_field_iff {K : Type w} [Field K] [CharP K p]
     {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
       (Fin h → Localization.Away (p : 𝕎 K))} :
     Λ ∈ (superbasicStratum r d E k).obj ⟨CommAlgCat.of k K, hK⟩ ↔ HasSuperbasicLabel r d E Λ := by
-  let A : (isReducedFpAlgebra.{w} p).FullSubcategory :=
-    ⟨CommRingCat.of K, isReducedFpAlgebra_iff.mpr ⟨inferInstance, CharP.cast_eq_zero K p⟩⟩
+  let A := reducedFpAlgebraOfPerfect ⟨CommAlgCat.of k K, hK⟩
   have hid : Λ.awayNatCastBaseChange (WittVector.map (RingHom.id K)) = Λ := by
     rw [WittVector.map_id, awayNatCastBaseChange_id]
   rw [mem_superbasicStratum]

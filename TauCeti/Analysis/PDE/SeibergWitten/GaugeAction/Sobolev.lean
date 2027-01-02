@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Operator.AffineExponential
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian.Sobolev
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Series
+import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Differential
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.PointwiseLimit
 
 /-!
@@ -25,7 +26,8 @@ For `n < 2 s` it is defined here for `f ∈ H^(s + 1)` and `(a, ψ) ∈ H^s(T*M)
 `e^{i f}` is the exponential of the bounded operator `χ ↦ f · i χ` of `H^s(W)`; on smooth data it is
 the fibrewise multiplication by `e^{i f(x)}`. This is an action of the additive group `H^(s + 1)`,
 analytic in `f` and the configuration together, and its derivative at `f = 0` is the infinitesimal
-action `d₀ f = (-2 df, f · i ψ)`.
+action `d₀ f = (-2 df, f · i ψ)`. If `e^{i f}` maps a configuration with smooth one-form to another
+one, then `2 df` is the difference of the two one-forms, so `f` is smooth by elliptic regularity.
 
 Local slices for this action are constructed in
 `TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian.NonlinearSlice`.
@@ -42,6 +44,8 @@ Local slices for this action are constructed in
 * `TauCeti.SeibergWitten.contDiff_sobolevGaugeTransform`,
   `TauCeti.SeibergWitten.hasFDerivAt_sobolevGaugeTransform_zero`: joint analyticity, and the
   derivative at `f = 0`.
+* `TauCeti.SeibergWitten.exists_smoothToSobolev_eq_of_sobolevGaugeTransform_eq`: a gauge
+  transformation between configurations with smooth one-forms is smooth.
 
 ## References
 
@@ -273,5 +277,22 @@ theorem hasFDerivAt_sobolevGaugeTransform_zero (hs : finrank ℝ (CoordinateSpac
   exact hasFDerivAt_sub_affineExp _
     (sobolevPhaseGenerator A C hs ∘L A.inclusion (lt_add_one s).le) fun f ↦ by
       rw [sobolevGaugeDirection_apply, ContinuousLinearMap.comp_apply, sobolevPhaseGenerator_apply]
+
+/-! ### Regularity -/
+
+/-- **Regularity of gauge transformations.** If `e^{i f} · p = p₀` for `f ∈ H^(s + 1)`, and the
+one-forms of `p` and `p₀` are smooth, then `f` is smooth. The spinors need not be smooth. -/
+theorem exists_smoothToSobolev_eq_of_sobolevGaugeTransform_eq
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {f : A.sobolevSpace (s + 1)}
+    {p p₀ : B.sobolevSpace s × C.sobolevSpace s} (h : sobolevGaugeTransform A B C hs f p = p₀)
+    (hp : p.1 ∈ Set.range (B.ofContMDiffSection s))
+    (hp₀ : p₀.1 ∈ Set.range (B.ofContMDiffSection s)) :
+    ∃ g : C^∞⟮I₀, M; ℝ⟯, smoothToSobolev A (s + 1) g = f := by
+  obtain ⟨η, hη⟩ := hp
+  obtain ⟨η₀, hη₀⟩ := hp₀
+  refine exists_smoothToSobolev_eq_of_sobolevCovariantDerivativeCLM_eq A B le_rfl
+    (η := (2⁻¹ : ℝ) • (η - η₀)) ?_
+  rw [map_smul, map_sub, hη, hη₀, ← h, sobolevGaugeTransform_apply, sub_sub_cancel,
+    inv_smul_smul₀ two_ne_zero]
 
 end TauCeti.SeibergWitten

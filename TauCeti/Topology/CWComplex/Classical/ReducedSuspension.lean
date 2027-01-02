@@ -296,6 +296,15 @@ def cellEquiv (n : ℕ) :
   letI := cylinderRelCWComplex X x₀
   ((quotientCellEquiv (n + 1)).trans (Equiv.emptySum _ _)).trans (cylinderCellEquiv X x₀ n)
 
+/-- The cell of the reduced suspension over an `n`-cell `c` of `X` comes from the cell of the
+relative cylinder over `c`. -/
+private theorem cellEquiv_symm_apply {n : ℕ}
+    (c : {c : cell (univ : Set X) n // x₀ ∉ openCell n c}) :
+    (cellEquiv X x₀ n).symm c = (quotientCellEquiv (n + 1)).symm
+      (.inr (letI := cylinderRelCWComplex X x₀; (cylinderCellEquiv X x₀ n).symm c)) := by
+  rw [Equiv.symm_apply_eq]
+  simp [cellEquiv]
+
 /-- On the closed unit ball, the characteristic map of the cell of the reduced suspension over an
 `n`-cell `c` of `X` is that of the cell of the relative cylinder over `c`, followed by the
 projection onto the reduced suspension. -/
@@ -304,9 +313,9 @@ private theorem cwComplex_map_cellEquiv_symm_eq {n : ℕ}
     (hy : y ∈ closedBall (0 : Fin (n + 1) → ℝ) 1) :
     RelCWComplex.map (n + 1) ((cellEquiv X x₀ n).symm c) y =
       mk (@RelCWComplex.map (X × I) _ _ _ (cylinderRelCWComplex X x₀) (n + 1)
-        ((cylinderCellEquiv X x₀ n).symm c) y) :=
-  (map_quotientCellEquiv_symm (.inr ((cylinderCellEquiv X x₀ n).symm c)) y).trans <|
-    (congrArg _ (ordinaryPairQuotientCWComplex_map_inr (hB := cylinderRelCWComplex X x₀)
+        ((cylinderCellEquiv X x₀ n).symm c) y) := by
+  rw [cellEquiv_symm_apply, map_quotientCellEquiv_symm]
+  exact (congrArg _ (ordinaryPairQuotientCWComplex_map_inr (hB := cylinderRelCWComplex X x₀)
       ((cylinderCellEquiv X x₀ n).symm c) ⟨y, hy⟩)).trans (homeomorphOrdinaryPairQuotient_symm_π _)
 
 /-- **The cells of the reduced suspension are suspensions.** The characteristic map of the
@@ -385,6 +394,7 @@ instance finite_cwComplex [RelCWComplex.Finite (univ : Set X)] :
   have : RelCWComplex.Finite (univ : Set (reducedSuspensionPair X x₀).ordinaryPairQuotient) :=
     @finite_ordinaryPairQuotientCWComplex (X × I) _ _ _ (cylinderRelCWComplex X x₀)
       finite_cylinderRelCWComplex
+  -- `cwComplex` is by definition the structure transported along `quotientHomeomorph`.
   exact (quotientHomeomorph X x₀).isClosedEmbedding.finite_relCWComplex (C := univ) (D := ∅)
     (C' := univ) (D' := ∅) (quotientHomeomorph_image_univ X x₀) (image_empty _)
 
