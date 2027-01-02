@@ -483,19 +483,8 @@ theorem fiberOrientation_map {F' : Type*} {E' : X → Type w}
     (hΦ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' E'))
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
     fiberOrientation (s.map Φ hΦ) o x =
-      Orientation.map (Fin n) (Φ x).toLinearEquiv (s.fiberOrientation o x) := by
-  obtain ⟨p⟩ := s.nonempty_P x
-  obtain ⟨φ, hfr⟩ := s.exists_toFrame_eq_mk ⟨x, p⟩
-  have hmap : (s.map Φ hΦ).toFrame ⟨x, p⟩ = OrthonormalFrameBundle.map Φ ⟨x, φ⟩ :=
-    (s.toFrame_map ⟨x, p⟩).trans (congrArg _ hfr)
-  have h₁ := toOrientationCover_toFrame (s.map Φ hΦ) o ⟨x, p⟩
-  rw [hmap, OrthonormalFrameBundle.map_mk,
-    OrthonormalFrameBundle.toOrientationCover_eq_mk,
-    VectorBundleOrientationCover.mk_eq_mk_iff] at h₁
-  have h₂ := s.toOrientationCover_toFrame o ⟨x, p⟩
-  rw [hfr, OrthonormalFrameBundle.toOrientationCover_eq_mk,
-    VectorBundleOrientationCover.mk_eq_mk_iff] at h₂
-  rw [← h₁, ← h₂, LinearIsometryEquiv.toLinearEquiv_trans, Orientation.map_trans]
+      Orientation.map (Fin n) (Φ x).toLinearEquiv (s.fiberOrientation o x) :=
+  OrthonormalFrameLift.fiberOrientation_map s det_spinToSpecialOrthogonal_pos hΦ o x
 
 end EquivarianceAndFibers
 

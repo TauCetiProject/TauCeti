@@ -30,6 +30,11 @@ orientation of the fibres of `E` induced by a class.
 
 * `TauCeti.OrthonormalFrameLift.IsoClass.mk_eq_mk_iff`: two lifts have the same class exactly when
   they are isomorphic.
+* `TauCeti.OrthonormalFrameLift.IsoClass.fiberOrientation_pullback`,
+  `TauCeti.OrthonormalFrameLift.IsoClass.fiberOrientation_map`: the orientations induced by the
+  pullback and by the transport of a class.
+* `TauCeti.OrthonormalFrameLift.IsoClass.map_refl`, `TauCeti.OrthonormalFrameLift.IsoClass.map_map`:
+  transport of classes is functorial in the fibrewise isometries.
 -/
 
 public section
@@ -152,6 +157,8 @@ variable {E₁ E₂ : X → Type w} [TopologicalSpace (TotalSpace F E₁)]
   [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace ℝ (E₁ x)]
   {F' : Type*} [TopologicalSpace (TotalSpace F' E₂)]
   [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace ℝ (E₂ x)]
+  {F'' : Type*} {E₃ : X → Type w} [TopologicalSpace (TotalSpace F'' E₃)]
+  [∀ x, NormedAddCommGroup (E₃ x)] [∀ x, InnerProductSpace ℝ (E₃ x)]
 
 /-- The **transport of a class of lifts** along fibrewise isometries `Φ x : E₁ x ≃ₗᵢ[ℝ] E₂ x`
 forming a continuous map of total spaces, the class of the transports of its members
@@ -167,6 +174,37 @@ theorem map_mk (s : OrthonormalFrameLift F E₁ n G ρ) (Φ : ∀ x, E₁ x ≃�
     (hΦ : Continuous fun v : TotalSpace F E₁ ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' E₂)) :
     (mk s).map Φ hΦ = mk (s.map Φ hΦ) :=
   lift_mk _ _ s
+
+/-- Transport of classes along the identity isometries is the identity. -/
+@[simp]
+theorem map_refl (c : IsoClass F E₁ n G ρ) :
+    c.map (fun x ↦ LinearIsometryEquiv.refl ℝ (E₁ x)) continuous_id = c := by
+  obtain ⟨s, rfl⟩ := mk_surjective c
+  exact (map_mk s _ _).trans (congrArg mk s.map_refl)
+
+/-- Successive transports of a class compose as the families of isometries do. -/
+@[simp]
+theorem map_map (c : IsoClass F E₁ n G ρ) {Φ : ∀ x, E₁ x ≃ₗᵢ[ℝ] E₂ x}
+    (hΦ : Continuous fun v : TotalSpace F E₁ ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' E₂))
+    {Ψ : ∀ x, E₂ x ≃ₗᵢ[ℝ] E₃ x}
+    (hΨ : Continuous fun v : TotalSpace F' E₂ ↦ (⟨v.proj, Ψ v.proj v.snd⟩ : TotalSpace F'' E₃)) :
+    (c.map Φ hΦ).map Ψ hΨ = c.map (fun x ↦ (Φ x).trans (Ψ x)) (hΨ.comp hΦ) := by
+  obtain ⟨s, rfl⟩ := mk_surjective c
+  rw [map_mk, map_mk, OrthonormalFrameLift.map_map]
+  exact (map_mk s _ _).symm
+
+/-- The orientation induced by the transport of a class along fibrewise isometries `Φ` is the
+transport along `Φ` of the orientation induced by the class. -/
+@[simp]
+theorem fiberOrientation_map (c : IsoClass F E₁ n G ρ)
+    (hρ : ∀ g, 0 < (LinearEquiv.det (ρ g) : ℝ)) {Φ : ∀ x, E₁ x ≃ₗᵢ[ℝ] E₂ x}
+    (hΦ : Continuous fun v : TotalSpace F E₁ ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' E₂))
+    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
+    (c.map Φ hΦ).fiberOrientation hρ o x =
+      Orientation.map (Fin n) (Φ x).toLinearEquiv (c.fiberOrientation hρ o x) := by
+  obtain ⟨s, rfl⟩ := mk_surjective c
+  rw [map_mk, fiberOrientation_mk, fiberOrientation_mk]
+  exact s.fiberOrientation_map hρ hΦ o x
 
 end Map
 
