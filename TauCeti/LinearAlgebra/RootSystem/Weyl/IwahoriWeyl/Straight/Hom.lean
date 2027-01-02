@@ -66,10 +66,10 @@ variable {ι ι₂ M N M₂ N₂ Γ : Type*} [AddCommGroup M] [AddCommGroup N] [
 
 /-- **Lifting a straight class.** Let `g` be a straight element of `N ⋊ W(P)` whose Kottwitz class
 is that of the image of a cocharacter `y` of `Q`. Then there is a straight element `w` of
-`N₂ ⋊ W(Q)` with Kottwitz class `y^♯` whose image is `σ`-conjugate to `g`. Here `Γ` acts on `P`
-through the powers of `φ`, the endomorphism `σ` acts on translation parts modulo the coroot lattice
-as `φ` and does not increase lengths, and the map of Iwahori–Weyl groups intertwines `τ` and `σ`.
--/
+`N₂ ⋊ W(Q)` with Kottwitz class `y^♯` whose image is `σ`-conjugate to `g`. Here `f` carries simple
+roots to simple roots, `Γ` acts on `P` through the powers of `φ`, the endomorphism `σ` acts on
+translation parts modulo the coroot lattice as `φ` and does not increase lengths, and the map of
+Iwahori–Weyl groups intertwines `τ` and `σ`. -/
 theorem exists_isStraight_mk_extendedAffineWeylGroupMap_eq [Monoid Γ] {μ : Γ →* P.Aut}
     {μ' : Γ →* Q.Aut} {φ : Γ} (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support)
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))

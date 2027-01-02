@@ -143,6 +143,32 @@ theorem Hom.fundamentalGroupIntertwiningMap_mk {ι₂ M₂ N₂ : Type*} [AddCom
       Submodule.Quotient.mk (f.coweightMap y) :=
   (rfl)
 
+/-- The identity morphism induces the identity of the algebraic fundamental group. -/
+@[simp]
+theorem Hom.fundamentalGroupIntertwiningMap_id
+    (h : ∀ γ, (Hom.id P).coweightMap ∘ₗ P.dualGaloisRepresentation μ γ =
+      P.dualGaloisRepresentation μ γ ∘ₗ (Hom.id P).coweightMap) :
+    (Hom.id P).fundamentalGroupIntertwiningMap h =
+      IntertwiningMap.id (P.fundamentalGroupRepresentation μ) :=
+  IntertwiningMap.ext <| Submodule.linearMap_qext _ <| LinearMap.ext fun y ↦ by simp
+
+/-- A composite of morphisms induces the composite of the maps of algebraic fundamental groups, in
+the opposite order. -/
+@[simp]
+theorem Hom.fundamentalGroupIntertwiningMap_comp {ι₂ M₂ N₂ ι₃ M₃ N₃ : Type*} [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup N₂] [Module R N₂] [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃]
+    [Module R N₃] {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃} {μ' : Γ →* Q.Aut}
+    {μ'' : Γ →* S.Aut} (g : Q.Hom S) (f : P.Hom Q)
+    (hg : ∀ γ, g.coweightMap ∘ₗ S.dualGaloisRepresentation μ'' γ =
+      Q.dualGaloisRepresentation μ' γ ∘ₗ g.coweightMap)
+    (hf : ∀ γ, f.coweightMap ∘ₗ Q.dualGaloisRepresentation μ' γ =
+      P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap)
+    (h : ∀ γ, (g.comp f).coweightMap ∘ₗ S.dualGaloisRepresentation μ'' γ =
+      P.dualGaloisRepresentation μ γ ∘ₗ (g.comp f).coweightMap) :
+    (g.comp f).fundamentalGroupIntertwiningMap h =
+      (f.fundamentalGroupIntertwiningMap hf).comp (g.fundamentalGroupIntertwiningMap hg) :=
+  IntertwiningMap.ext <| Submodule.linearMap_qext _ <| LinearMap.ext fun y ↦ by simp
+
 end
 
 variable {P : RootPairing ι ℤ M N}

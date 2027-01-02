@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants.Hom
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Hom
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Acceptable
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
+import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
 
 /-!
 # Iwahori–Weyl groups and acceptable Newton points along a morphism of root data
@@ -35,8 +35,6 @@ lifts an element `g` of `N ⋊ W(P)` whose Kottwitz class is that of `f(y)`. The
 
 ## Main results
 
-* `RootPairing.Hom.extendedAffineWeylGroupMap_comp_eq`: the map of Iwahori–Weyl groups intertwines
-  the conjugations by automorphisms of `Q` and `P` which are compatible with `f`.
 * `RootPairing.Hom.iwahoriWeylLength_extendedAffineWeylGroupMap`: lengths are preserved.
 * `RootPairing.Hom.isStraight_extendedAffineWeylGroupMap_iff`: straightness is preserved and
   reflected.
@@ -73,18 +71,6 @@ variable {ι ι₂ M N M₂ N₂ : Type*} [AddCommGroup M] [AddCommGroup N] [Add
   {b : P.Base} {c : Q.Base} {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
   {τ : Q.extendedAffineWeylGroup →* Q.extendedAffineWeylGroup}
 
-/-- **The map of Iwahori–Weyl groups intertwines the conjugations by compatible automorphisms**: if
-the coweight map intertwines the automorphisms `g'` of `Q` and `g` of `P`, and `τ` and `σ` are the
-conjugations by `g'` and `g`, then the map intertwines `τ` and `σ`. -/
-theorem extendedAffineWeylGroupMap_comp_eq {g : P.Aut} {g' : Q.Aut}
-    (hg : ∀ y, f.coweightMap (g'.coweightEquiv.symm y) = g.coweightEquiv.symm (f.coweightMap y))
-    (hσ : ∀ u, σ u = P.conjExtendedAffineWeylGroup g u)
-    (hτ : ∀ u, τ u = Q.conjExtendedAffineWeylGroup g' u) :
-    f.extendedAffineWeylGroupMap.comp τ = σ.comp f.extendedAffineWeylGroupMap :=
-  MonoidHom.ext fun w ↦ by
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hσ, hτ,
-      f.extendedAffineWeylGroupMap_conjExtendedAffineWeylGroup hg]
-
 /-! ### Lengths and straight elements -/
 
 section Length
@@ -102,16 +88,13 @@ theorem iwahoriWeylLength_extendedAffineWeylGroupMap
   classical
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite ι₂
-  have hpos {i : ι} (hi : b.IsPos i) : c.IsPos (f.indexEquiv i) := by
-    refine hi.induction_on_add (p := fun i ↦ c.IsPos (f.indexEquiv i))
-      (fun j hj ↦ Base.isPos_of_mem_support (hbase j hj)) fun i j k hk h hj ↦ ?_
-    refine h.add (Base.isPos_of_mem_support (hbase j hj)) ?_
-    rw [← root_weightMap_apply, hk, map_add, root_weightMap_apply, root_weightMap_apply]
-  have hpos' (i : ι) : c.IsPos (f.indexEquiv i) ↔ b.IsPos i := by
-    refine ⟨fun hi ↦ by_contra fun hi' ↦ ?_, hpos⟩
-    have hneg := hpos ((Base.IsPos.neg_iff_not b i).mpr hi')
-    rw [indexNeg_neg, indexEquiv_reflectionPerm, ← indexNeg_neg, Base.IsPos.neg_iff_not] at hneg
-    exact hneg hi
+  -- The base `c` is the image of `b`, so `f` preserves and reflects positive roots.
+  have he := f.pairingIn_indexEquiv ℤ
+  have hc : b.mapOfPairingIn f.indexEquiv he = c := Base.ext <| Finset.ext fun j ↦ by
+    obtain ⟨j, rfl⟩ := f.indexEquiv.surjective j
+    simp [f.mem_support_indexEquiv_iff hbase]
+  have hpos (i : ι) : c.IsPos (f.indexEquiv i) ↔ b.IsPos i :=
+    hc ▸ b.isPos_mapOfPairingIn_iff f.indexEquiv he i
   rw [b.iwahoriWeylLength_eq_sum_toNat _
       (P.root'_linear_extendedAffineWeylGroup (f.extendedAffineWeylGroupMap w)),
     c.iwahoriWeylLength_eq_sum_toNat _ (Q.root'_linear_extendedAffineWeylGroup w)]
@@ -119,7 +102,7 @@ theorem iwahoriWeylLength_extendedAffineWeylGroupMap
   obtain ⟨j, rfl⟩ := (P.weylGroupToPerm
     (P.extendedAffineWeylGroupToWeylGroup (f.extendedAffineWeylGroupMap w))).surjective i
   rw [extendedAffineWeylGroupMap_apply_zero, root'_coweightMap, _root_.Equiv.symm_apply_apply,
-    ← hpos' j, ← hpos', f.indexEquiv_weylGroupToPerm_extendedAffineWeylGroupMap,
+    ← hpos j, ← hpos, f.indexEquiv_weylGroupToPerm_extendedAffineWeylGroupMap,
     _root_.Equiv.symm_apply_apply]
 
 /-- **Straightness is preserved and reflected.** Let `f` carry simple roots to simple roots, and let
@@ -138,8 +121,9 @@ end Length
 
 /-! ### Newton points -/
 
-/-- If a twisted norm of `w` with an admissible exponent is the translation by `y`, then the twisted
-norm of the image of `w` with the same exponent is the translation by the image of `y`. -/
+/-- Let the map of Iwahori–Weyl groups intertwine `τ` and `σ`. If a twisted norm of `w` with an
+admissible exponent is the translation by `y`, then the twisted norm of the image of `w` with the
+same exponent is the translation by the image of `y`. -/
 theorem isNormTranslation_extendedAffineWeylGroupMap
     (hστ : ∀ w, f.extendedAffineWeylGroupMap (τ w) = σ (f.extendedAffineWeylGroupMap w))
     {w : Q.extendedAffineWeylGroup} {n : ℕ} {y : N₂}
@@ -211,27 +195,16 @@ theorem exists_forall_exists_extendedAffineWeylGroupMap_eq {Γ : Type*} [Monoid 
   obtain ⟨z, hz⟩ := (P.hodgeSharp_eq_hodgeSharp_iff_exists_mem_corootSpan μ hφ).mp hg
   refine ⟨z, fun u hu ↦ ?_⟩
   -- The translation part of `u g σ(u)⁻¹` agrees with `f y` modulo the coroot lattice of `P`.
-  have hmul (v w : P.extendedAffineWeylGroup) :
-      (v * w).val 0 - (v.val 0 + w.val 0) ∈ P.corootSpan ℤ := by
-    have h := map_mul P.extendedAffineWeylGroupToQuotient v w
-    simpa only [extendedAffineWeylGroupToQuotient_apply, ← ofAdd_add, ← Submodule.Quotient.mk_add,
-      Multiplicative.ofAdd.injective.eq_iff, Submodule.Quotient.eq, Submodule.mem_comap, map_sub,
-      map_add, Submodule.subtype_apply] using h
   have hu' : (μ φ).coweightEquiv.symm (u.val 0 - z) ∈ P.corootSpan ℤ :=
     (μ φ).coweightEquiv_symm_apply_mem_corootSpan hu
   have hspan : (u * g * (σ u)⁻¹).val 0 - f.coweightMap y ∈ P.corootSpan ℤ := by
-    have h := hmul (u * g * (σ u)⁻¹) (σ u)
+    have h := P.mul_apply_zero_sub_add_mem_corootSpan (u * g * (σ u)⁻¹) (σ u)
     rw [inv_mul_cancel_right] at h
     rw [map_sub] at hu'
-    convert add_mem (add_mem (sub_mem (hmul u g) h) hz) (sub_mem hu (add_mem hu' (hσ u))) using 1
+    convert add_mem (add_mem (sub_mem (P.mul_apply_zero_sub_add_mem_corootSpan u g) h) hz)
+      (sub_mem hu (add_mem hu' (hσ u))) using 1
     abel
-  obtain ⟨q, hq, hqy⟩ : ∃ q ∈ Q.corootSpan ℤ, f.coweightMap q =
-      (u * g * (σ u)⁻¹).val 0 - f.coweightMap y := by
-    have hle : P.corootSpan ℤ ≤ (Q.corootSpan ℤ).map f.coweightMap := Submodule.span_le.mpr <| by
-      rintro _ ⟨i, rfl⟩
-      exact ⟨Q.coroot (f.indexEquiv i), Submodule.subset_span ⟨_, rfl⟩,
-        by simp [coroot_coweightMap_apply]⟩
-    exact hle hspan
+  obtain ⟨q, hq, hqy⟩ := f.mem_corootSpan_iff_exists_coweightMap_eq.mp hspan
   obtain ⟨w, hw, hwq⟩ := (f.existsUnique_extendedAffineWeylGroupMap_eq
     (g := u * g * (σ u)⁻¹) (y := q + y) (by rw [map_add, hqy, sub_add_cancel])).exists
   exact ⟨w, hw, by rwa [hwq, add_sub_cancel_right]⟩
@@ -292,11 +265,8 @@ theorem dominantNewtonPoint_extendedAffineWeylGroupMap_eq_hodgeDiamond_iff
   refine ⟨fun heq ↦ ?_, fun heq ↦ by rw [← hν, heq, hy]⟩
   have hle := (f.rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff hf hbase hφ' hτ hστ
     hw hκ).mp (heq ▸ rootConeLE_refl _ _ _)
-  refine (Q.flip.baseChange ℚ).rootConeLE_antisymm _ hle
-    ((f.rootConeLE_baseChange_coweightMap_iff hbase
-      (sub_mem_comm_iff.mp (sub_mem_rootSpan_of_rootConeLE _ _ hle))).mp ?_)
-  rw [hν, heq, hy]
-  exact rootConeLE_refl _ _ _
+  exact (f.eq_of_baseChange_coweightMap_eq ℚ (sub_mem_rootSpan_of_rootConeLE _ _ hle)
+    (by rw [hy, hν, heq])).symm
 
 include hf hbase hφ' hτ hστ in
 /-- **Acceptable Newton points do not change along a morphism of root data.** The extension to `ℚ`
@@ -327,14 +297,9 @@ theorem bijOn_acceptableNewtonPoints (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (
   · intro ν hν ν' hν' heq
     replace hν := (Base.mem_acceptableNewtonPoints.mp hν).1
     replace hν' := (Base.mem_acceptableNewtonPoints.mp hν').1
-    have hspan : ν' - ν ∈ (Q.flip.baseChange ℚ).rootSpan ℚ := by
-      rw [← sub_sub_sub_cancel_left _ _ (c.hodgeDiamond μ' y)]
-      exact sub_mem (sub_mem_rootSpan_of_rootConeLE _ _ hν) (sub_mem_rootSpan_of_rootConeLE _ _ hν')
-    -- Both vectors are comparable with each other, as their images agree.
-    exact (Q.flip.baseChange ℚ).rootConeLE_antisymm (c.flip.baseChange ℚ)
-      ((f.rootConeLE_baseChange_coweightMap_iff hbase hspan).mp (heq ▸ rootConeLE_refl _ _ _))
-      ((f.rootConeLE_baseChange_coweightMap_iff hbase (sub_mem_comm_iff.mp hspan)).mp
-        (heq ▸ rootConeLE_refl _ _ _))
+    refine f.eq_of_baseChange_coweightMap_eq ℚ ?_ heq
+    rw [← sub_sub_sub_cancel_left _ _ (c.hodgeDiamond μ' y)]
+    exact sub_mem (sub_mem_rootSpan_of_rootConeLE _ _ hν') (sub_mem_rootSpan_of_rootConeLE _ _ hν)
   · intro ν hν
     obtain ⟨hν, g, hg, rfl⟩ := Base.mem_acceptableNewtonPoints.mp hν
     obtain ⟨z, hz⟩ := f.exists_forall_exists_extendedAffineWeylGroupMap_eq hφ hσ hg

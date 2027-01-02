@@ -36,6 +36,8 @@ lifts to a cocharacter of `Q`, and the lift is determined by that of the transla
   `RootPairing.Hom.extendedAffineWeylGroupMap_comp`: functoriality.
 * `RootPairing.Hom.extendedAffineWeylGroupMap_conjExtendedAffineWeylGroup`: equivariance for
   automorphisms of `P` and `Q` which are compatible with `f`.
+* `RootPairing.Hom.extendedAffineWeylGroupMap_comp_eq`: the map of Iwahori–Weyl groups intertwines
+  the conjugations by automorphisms of `Q` and `P` which are compatible with `f`.
 * `RootPairing.Hom.indexEquiv_weylGroupToPerm_extendedAffineWeylGroupMap`: an element and its image
   act on the roots in the same way.
 * `RootPairing.Hom.existsUnique_extendedAffineWeylGroupMap_eq`: **lifting**. The lifts of `g`
@@ -84,7 +86,8 @@ theorem eq_of_forall_apply_coweightMap_eq {g h : P.extendedAffineWeylGroup}
 omit [Finite ι] in
 /-- For every element `w` of `N₂ ⋊ W(Q)` there is an element of `N ⋊ W(P)` such that the coweight
 map intertwines both. -/
-theorem exists_extendedAffineWeylGroup_forall_apply_coweightMap (w : Q.extendedAffineWeylGroup) :
+private theorem exists_extendedAffineWeylGroup_forall_apply_coweightMap
+    (w : Q.extendedAffineWeylGroup) :
     ∃ g : P.extendedAffineWeylGroup, ∀ y, g.val (f.coweightMap y) = f.coweightMap (w.val y) := by
   obtain ⟨v, hv⟩ := f.flip.exists_weylGroup_smul_weightMap
     (weylGroupFlipEquiv Q (Q.extendedAffineWeylGroupToWeylGroup w))
@@ -168,6 +171,20 @@ theorem extendedAffineWeylGroupMap_conjExtendedAffineWeylGroup {g : P.Aut} {g' :
     rw [conjExtendedAffineWeylGroup_apply_coweightEquiv_symm, hg, hg,
       conjExtendedAffineWeylGroup_apply_coweightEquiv_symm,
       extendedAffineWeylGroupMap_apply_coweightMap]
+
+/-- **The map of Iwahori–Weyl groups intertwines the conjugations by compatible automorphisms**: if
+the coweight map intertwines the automorphisms `g'` of `Q` and `g` of `P`, and `τ` and `σ` are the
+conjugations by `g'` and `g`, then the map intertwines `τ` and `σ`. -/
+theorem extendedAffineWeylGroupMap_comp_eq {g : P.Aut} {g' : Q.Aut}
+    {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
+    {τ : Q.extendedAffineWeylGroup →* Q.extendedAffineWeylGroup}
+    (hg : ∀ y, f.coweightMap (g'.coweightEquiv.symm y) = g.coweightEquiv.symm (f.coweightMap y))
+    (hσ : ∀ u, σ u = P.conjExtendedAffineWeylGroup g u)
+    (hτ : ∀ u, τ u = Q.conjExtendedAffineWeylGroup g' u) :
+    f.extendedAffineWeylGroupMap.comp τ = σ.comp f.extendedAffineWeylGroupMap :=
+  MonoidHom.ext fun w ↦ by
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hσ, hτ,
+      f.extendedAffineWeylGroupMap_conjExtendedAffineWeylGroup hg]
 
 /-- **An element and its image permute the roots in the same way**, under the bijection of roots
 given by `f`. -/
