@@ -49,7 +49,7 @@ namespace TauCeti
 
 universe w v u
 
-variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] {M : Type v} [CommMonoid M]
+variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] {M : Type v} [Monoid M]
   {α : M →* R}
 
 namespace LogWittComplex
@@ -80,10 +80,16 @@ private noncomputable instance (n : ℕ) : Ring (FamilyCarrier X n) :=
 private noncomputable def proj (i : ι) (n : ℕ) : FamilyCarrier X n →+* (X i).carrier n :=
   (Pi.evalRingHom _ i).comp (RingHom.kerLift (familyEval X n))
 
+/-- The quotient map from the free ring. -/
+private noncomputable def quotientMap (n : ℕ) :
+    FreeAlgebra ℤ (TruncatedWittVector p n R ⊕ TruncatedWittVector p n R ⊕ Additive M) →ₐ[ℤ]
+      FamilyCarrier X n :=
+  RingHom.toIntAlgHom (Ideal.Quotient.mk (RingHom.ker (familyEval X n)))
+
 /-- The class of a symbol. -/
-private noncomputable def symb (n : ℕ)
-    (s : TruncatedWittVector p n R ⊕ TruncatedWittVector p n R ⊕ Additive M) : FamilyCarrier X n :=
-  Ideal.Quotient.mk _ (FreeAlgebra.ι ℤ s)
+private noncomputable def symb (n : ℕ) :
+    TruncatedWittVector p n R ⊕ TruncatedWittVector p n R ⊕ Additive M → FamilyCarrier X n :=
+  quotientMap X n ∘ FreeAlgebra.ι ℤ
 
 variable {X}
 
@@ -115,15 +121,9 @@ private theorem proj_symb_dlog (i : ι) (n : ℕ) (m : Additive M) :
     proj X i n (symb X n (.inr (.inr m))) = (X i).dlog n m := proj_symb _ _ _
 
 private theorem adjoin_range_symb (n : ℕ) : Algebra.adjoin ℤ (Set.range (symb X n)) = ⊤ := by
-  have h : (FreeAlgebra.lift ℤ (symb X n)).toRingHom =
-      Ideal.Quotient.mk (RingHom.ker (familyEval X n)) :=
-    congrArg AlgHom.toRingHom (FreeAlgebra.hom_ext (f := FreeAlgebra.lift ℤ (symb X n))
-      (g := (Ideal.Quotient.mk (RingHom.ker (familyEval X n))).toIntAlgHom) (by
-        ext s; exact FreeAlgebra.lift_ι_apply _ s))
-  rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift]
-  refine Algebra.eq_top_iff.mpr fun x ↦ ?_
-  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
-  exact ⟨z, DFunLike.congr_fun h z⟩
+  rw [symb, Algebra.adjoin_range_eq_range_freeAlgebra_lift, FreeAlgebra.lift_comp_ι,
+    AlgHom.range_eq_top]
+  exact Ideal.Quotient.mk_surjective
 
 /-- An additive subgroup of a level which contains `1` and is stable under left multiplication by
 the symbols is everything. -/
@@ -137,22 +137,23 @@ private theorem mem_of_symb_mul_mem {n : ℕ} {S : Submodule ℤ (FamilyCarrier 
 
 /-- The elements of a level of `ofFamily X` whose image under a family of linear maps comes from
 `ofFamily X`. -/
-private def liftable {n m : ℕ} (T : ∀ i, (X i).carrier n →ₗ[ℤ] (X i).carrier m) :
-    Submodule ℤ (FamilyCarrier X n) where
-  carrier := {x | ∃ y, ∀ i, proj X i m y = T i (proj X i n x)}
-  zero_mem' := ⟨0, by simp⟩
-  add_mem' := by
-    rintro _ _ ⟨y, hy⟩ ⟨y', hy'⟩
-    exact ⟨y + y', by simp [hy, hy']⟩
-  smul_mem' := by
-    rintro c _ ⟨y, hy⟩
-    exact ⟨c • y, fun i ↦ by rw [map_zsmul, hy, map_zsmul, map_zsmul]⟩
+private noncomputable def liftable {n m : ℕ} (T : ∀ i, (X i).carrier n →ₗ[ℤ] (X i).carrier m) :
+    Submodule ℤ (FamilyCarrier X n) :=
+  (LinearMap.pi fun i ↦ (proj X i m).toAddMonoidHom.toIntLinearMap).range.comap
+    (LinearMap.pi fun i ↦ T i ∘ₗ (proj X i n).toAddMonoidHom.toIntLinearMap)
+
+private theorem mem_liftable {n m : ℕ} {T : ∀ i, (X i).carrier n →ₗ[ℤ] (X i).carrier m}
+    {x : FamilyCarrier X n} :
+    x ∈ liftable T ↔ ∃ y, ∀ i, proj X i m y = T i (proj X i n x) := by
+  simp [liftable, funext_iff]
 
 private theorem exists_proj_eq_d (n : ℕ) (x : FamilyCarrier X n) :
     ∃ y, ∀ i, proj X i n y = (X i).d n (proj X i n x) := by
-  refine mem_of_symb_mul_mem (S := liftable fun i ↦ (X i).d n)
-    ⟨0, fun i ↦ by simp [((X i).isDGAlgebra n).map_one_eq_zero]⟩ ?_ x
-  rintro (a | a | m) x ⟨y, hy⟩
+  refine mem_liftable.mp (mem_of_symb_mul_mem (S := liftable fun i ↦ (X i).d n)
+    (mem_liftable.mpr ⟨0, fun i ↦ by simp [((X i).isDGAlgebra n).map_one_eq_zero]⟩)
+    (fun s x hx ↦ mem_liftable.mpr ?_) x)
+  obtain ⟨y, hy⟩ := mem_liftable.mp hx
+  obtain a | a | m := s
   · exact ⟨symb X n (.inr (.inl a)) * x + symb X n (.inl a) * y, fun i ↦ by
       simpa [hy] using ((X i).d_mul_of_mem_zero ((X i).witt_mem n a) _).symm⟩
   · exact ⟨-(symb X n (.inr (.inl a)) * y), fun i ↦ by
@@ -162,10 +163,11 @@ private theorem exists_proj_eq_d (n : ℕ) (x : FamilyCarrier X n) :
 
 private theorem exists_proj_eq_res (n : ℕ) (x : FamilyCarrier X (n + 1)) :
     ∃ y, ∀ i, proj X i n y = (X i).res n (proj X i (n + 1) x) := by
-  refine mem_of_symb_mul_mem
+  refine mem_liftable.mp (mem_of_symb_mul_mem
     (S := liftable fun i ↦ ((X i).res n).toGradedAlgHom.toAlgHom.toLinearMap)
-    ⟨1, fun i ↦ by simp⟩ ?_ x
-  rintro (a | a | m) x ⟨y, hy⟩
+    (mem_liftable.mpr ⟨1, fun i ↦ by simp⟩) (fun s x hx ↦ mem_liftable.mpr ?_) x)
+  obtain ⟨y, hy⟩ := mem_liftable.mp hx
+  obtain a | a | m := s
   · exact ⟨symb X n (.inl (truncate n.le_succ a)) * y, fun i ↦ by simp [hy]⟩
   · exact ⟨symb X n (.inr (.inl (truncate n.le_succ a))) * y, fun i ↦ by
       simp [hy, ← DGAlgHom.map_d]⟩
@@ -173,9 +175,11 @@ private theorem exists_proj_eq_res (n : ℕ) (x : FamilyCarrier X (n + 1)) :
 
 private theorem exists_proj_eq_frob (n : ℕ) (x : FamilyCarrier X (n + 1)) :
     ∃ y, ∀ i, proj X i n y = (X i).frob n (proj X i (n + 1) x) := by
-  refine mem_of_symb_mul_mem (S := liftable fun i ↦ ((X i).frob n).toAlgHom.toLinearMap)
-    ⟨1, fun i ↦ by simp⟩ ?_ x
-  rintro (a | a | m) x ⟨y, hy⟩
+  refine mem_liftable.mp (mem_of_symb_mul_mem
+    (S := liftable fun i ↦ ((X i).frob n).toAlgHom.toLinearMap)
+    (mem_liftable.mpr ⟨1, fun i ↦ by simp⟩) (fun s x hx ↦ mem_liftable.mpr ?_) x)
+  obtain ⟨y, hy⟩ := mem_liftable.mp hx
+  obtain a | a | m := s
   · exact ⟨symb X n (.inl (frobenius n a)) * y, fun i ↦ by simp [hy]⟩
   · obtain ⟨b, hb⟩ := exists_teichmuller_add_verschiebung p n a
     refine ⟨(symb X n (.inl (teichmuller p n (a.coeff 0))) ^ (p - 1) *
@@ -191,19 +195,19 @@ private theorem exists_proj_eq_ver (n : ℕ) (x : FamilyCarrier X n) :
   -- We prove the statement for all `λ(a) x`: this is stable under `x ↦ λ(b) x`.
   have key := mem_of_symb_mul_mem (X := X) (n := n)
     (S := ⨅ a, liftable fun i ↦ (X i).ver n ∘ₗ LinearMap.mulLeft ℤ ((X i).witt n a)) ?_ ?_ x
-  · obtain ⟨y, hy⟩ := (Submodule.mem_iInf _).mp key 1
+  · obtain ⟨y, hy⟩ := mem_liftable.mp ((Submodule.mem_iInf _).mp key 1)
     exact ⟨y, fun i ↦ by simpa using hy i⟩
-  · exact (Submodule.mem_iInf _).mpr fun a ↦
+  · exact (Submodule.mem_iInf _).mpr fun a ↦ mem_liftable.mpr
       ⟨symb X (n + 1) (.inl (verschiebung n a)), fun i ↦ by simp⟩
   · intro s x hx
-    refine (Submodule.mem_iInf _).mpr fun a ↦ ?_
+    refine (Submodule.mem_iInf _).mpr fun a ↦ mem_liftable.mpr ?_
     obtain b | b | m := s
-    · obtain ⟨y, hy⟩ := (Submodule.mem_iInf _).mp hx (a * b)
+    · obtain ⟨y, hy⟩ := mem_liftable.mp ((Submodule.mem_iInf _).mp hx (a * b))
       exact ⟨y, fun i ↦ by simpa [mul_assoc] using hy i⟩
-    · obtain ⟨y, hy⟩ := (Submodule.mem_iInf _).mp hx a
+    · obtain ⟨y, hy⟩ := mem_liftable.mp ((Submodule.mem_iInf _).mp hx a)
       exact ⟨symb X (n + 1) (.inr (.inl (verschiebung n b))) * y, fun i ↦ by
         simpa [hy] using ((X i).ver_witt_mul_d_mul n a b _).symm⟩
-    · obtain ⟨y, hy⟩ := (Submodule.mem_iInf _).mp hx a
+    · obtain ⟨y, hy⟩ := mem_liftable.mp ((Submodule.mem_iInf _).mp hx a)
       exact ⟨symb X (n + 1) (.inr (.inr m)) * y, fun i ↦ by
         simpa [hy] using ((X i).ver_witt_mul_dlog_mul n a m _).symm⟩
 
@@ -285,15 +289,17 @@ private theorem proj_coeLinearMap (n : ℕ) (x : DirectSum ℤ fun k ↦ piece X
 
 variable (X) in
 private theorem isInternal_piece (n : ℕ) : DirectSum.IsInternal (piece X n) := by
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun x ↦ ?_⟩
+  have hcoe : DirectSum.coeAddMonoidHom (piece X n) =
+      (DirectSum.coeLinearMap (piece X n)).toAddMonoidHom :=
+    DirectSum.addHom_ext fun k x ↦ by simp [DirectSum.coeLinearMap_of]
+  rw [DirectSum.IsInternal, hcoe]
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, ?_⟩
   · ext k
     refine ext_proj fun i ↦ ?_
     rw [← proj_coeLinearMap]
-    have hx' : DirectSum.coeLinearMap (piece X n) x = 0 := hx
+    have hx' : DirectSum.coeLinearMap (piece X n) x = 0 := by simpa using hx
     simp [hx']
-  · have h : x ∈ (DirectSum.coeLinearMap (piece X n)).range := by
-      rw [DirectSum.range_coeLinearMap, iSup_piece]; exact Submodule.mem_top
-    exact h
+  · exact LinearMap.range_eq_top.mp (DirectSum.range_coeLinearMap.trans (iSup_piece X n))
 
 private noncomputable instance (n : ℕ) : GradedAlgebra (piece X n) :=
   (isInternal_piece X n).gradedAlgebra
@@ -377,8 +383,8 @@ noncomputable def ofFamily : LogWittComplex.{max u v} p α where
   d_witt_teichmuller n m := ext_proj fun i ↦ by simp [(X i).d_witt_teichmuller]
   res_witt n a := ext_proj fun i ↦ by simp
   res_dlog n m := ext_proj fun i ↦ by simp
-  res_frob n x := ext_proj fun i ↦ by simp [(X i).res_frob]
-  res_ver n x := ext_proj fun i ↦ by simp [(X i).res_ver]
+  res_frob n x := ext_proj fun i ↦ by simp
+  res_ver n x := ext_proj fun i ↦ by simp
   frob_witt n a := ext_proj fun i ↦ by simp
   frob_dlog n m := ext_proj fun i ↦ by simp
   frob_d_witt_teichmuller n a := ext_proj fun i ↦ by simp
@@ -408,19 +414,17 @@ theorem ofFamily_ext {n : ℕ} {x y : (ofFamily X).carrier n}
 
 variable (X) in
 /-- The complex `ofFamily X` is generated by the forms `λ(a)`, `d λ(a)` and `dlog m`. -/
-theorem isGenerated_ofFamily : (ofFamily X).IsGenerated := by
-  refine (isGenerated_iff _).mpr fun n ↦ top_unique <|
+theorem isGenerated_ofFamily (n : ℕ) : (ofFamily X).IsGenerated n := by
+  refine (isGenerated_iff _ n).mpr <| top_unique <|
     (adjoin_range_symb (X := X) n).ge.trans (Algebra.adjoin_mono (Set.range_subset_iff.mpr ?_))
-  have h := ((ofFamily X).forall_mem_generators n (P := (· ∈ (ofFamily X).generators n))).mp
-    fun _ ↦ id
   rintro (a | a | m)
-  · exact h.1 a
+  · exact (ofFamily X).witt_mem_generators n a
   · have hs : symb X n (.inr (.inl a)) = (ofFamily X).d n ((ofFamily X).witt n a) :=
       ofFamily_ext X fun i ↦ by
         rw [← DGAlgHom.map_d, Hom.map_witt]
         exact proj_symb_d i n a
-    exact hs ▸ h.2.1 a
-  · exact h.2.2 m
+    exact hs ▸ (ofFamily X).d_witt_mem_generators n a
+  · exact (ofFamily X).dlog_mem_generators n m
 
 end Family
 

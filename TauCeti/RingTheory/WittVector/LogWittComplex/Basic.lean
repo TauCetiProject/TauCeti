@@ -15,9 +15,9 @@ import TauCeti.RingTheory.WittVector.Truncated.Units
 # Logarithmic Witt complexes
 
 Let `p` be a prime and `α : M →* R` a prelog ring: a commutative ring `R` with a homomorphism from
-a commutative monoid to the multiplicative monoid of `R`. A *logarithmic Witt complex* over
-`(R, M)` is a tower `⋯ → E₂ → E₁ → E₀` of graded commutative differential graded rings in
-nonnegative degrees, with
+a commutative monoid to the multiplicative monoid of `R`. The commutativity of `M` is never used, so
+`M` is an arbitrary monoid below. A *logarithmic Witt complex* over `(R, M)` is a tower
+`⋯ → E₂ → E₁ → E₀` of graded commutative differential graded rings in nonnegative degrees, with
 
 * ring homomorphisms `λ : W_n(R) → E_n⁰` and homomorphisms `dlog : M → E_n¹` with `d ∘ dlog = 0`
   and `d λ[α m] = λ[α m] dlog m`, where `[a]` is the Teichmüller representative;
@@ -30,9 +30,11 @@ The maps `F`, `V` and the transition maps `R : E_{n+1} → E_n` are compatible w
 `F V = p`, `F d V = d`, `F d λ[a] = λ[a] ^ (p - 1) d λ[a]`.
 
 The differential is *absolute*: it is not required to vanish on the image of any base ring. The
-universal example is the absolute logarithmic de Rham–Witt complex of `(R, M)`. For odd `p`, the
-homotopy groups of the fixed points of topological Hochschild homology give another one, and this
-is how the complexes enter the computation of the `K`-theory of local fields.
+universal example is the absolute logarithmic de Rham–Witt complex of `(R, M)`. For odd `p`, another
+example comes from a complete discrete valuation ring `A` of mixed characteristic `(0, p)` with
+fraction field `K`, with the prelog structure given by the inclusion of the nonzero elements of `A`:
+the homotopy groups of the fixed points of the *logarithmic* topological Hochschild spectrum
+`T(A|K)`. This is how the complexes enter the computation of the `K`-theory of local fields.
 
 This is the definition of Hesselholt and Madsen for odd `p`. The definition makes sense for `p = 2`,
 and the results of this file hold for it, but the notion in use for `p = 2` has the weaker
@@ -70,14 +72,14 @@ namespace TauCeti
 
 universe w v u
 
-variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] {M : Type v} [CommMonoid M]
+variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] {M : Type v} [Monoid M]
 
 /-- A **logarithmic Witt complex** over the prelog ring `α : M →* R`: a tower of graded commutative
 differential graded rings `E_n` in nonnegative degrees, with ring homomorphisms
 `W_n(R) → E_n⁰`, logarithmic differentials `M → E_n¹`, a Frobenius `F : E_{n+1} → E_n` and a
 Verschiebung `V : E_n → E_{n+1}`, subject to the relations of Hesselholt and Madsen. -/
 structure LogWittComplex (p : ℕ) [Fact p.Prime] {R : Type u} [CommRing R] {M : Type v}
-    [CommMonoid M] (α : M →* R) where
+    [Monoid M] (α : M →* R) where
   /-- The underlying ring `E_n` of the `n`-th level. -/
   carrier : ℕ → Type w
   /-- Each level is a ring. -/
@@ -150,7 +152,7 @@ namespace LogWittComplex
 attribute [instance] instRing instGradedAlgebra
 
 attribute [simp] d_dlog res_witt res_dlog frob_witt frob_dlog frob_d_witt_teichmuller ver_witt
-  frob_ver frob_d_ver witt_mem dlog_mem
+  frob_ver frob_d_ver witt_mem dlog_mem res_frob res_ver
 
 variable {α : M →* R} (E : LogWittComplex.{w} p α)
 
@@ -199,14 +201,6 @@ theorem d_mul_of_mem_one {n : ℕ} {x : E.carrier n} (hx : x ∈ E.grading n 1) 
     E.d n (x * y) = E.d n x * y - x * E.d n y := by
   rw [(E.isDGAlgebra n).leibniz hx, Int.negOnePow_one, Units.neg_smul, one_smul, sub_eq_add_neg]
 
-/-- The differential of a natural multiple. -/
-theorem d_natCast_mul (n k : ℕ) (x : E.carrier n) : E.d n (k * x) = k * E.d n x := by
-  rw [← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]
-
-/-- The Verschiebung of a natural multiple. -/
-theorem ver_natCast_mul (n k : ℕ) (x : E.carrier n) : E.ver n (k * x) = k * E.ver n x := by
-  rw [← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]
-
 /-! ### Consequences of the relations -/
 
 /-- The projection formula with the Frobenius on the left: `V (F(x) y) = x V(y)`. -/
@@ -227,7 +221,8 @@ theorem ver_frob_mul (n : ℕ) (x : E.carrier (n + 1)) (y : E.carrier n) :
 /-- `V(x) V(y) = p V(x y)`. -/
 theorem ver_mul_ver (n : ℕ) (x y : E.carrier n) :
     E.ver n x * E.ver n y = p * E.ver n (x * y) := by
-  rw [← ver_mul_frob, frob_ver, (Nat.cast_commute p x).symm.left_comm, ver_natCast_mul]
+  rw [← ver_mul_frob, frob_ver, (Nat.cast_commute p x).symm.left_comm]
+  exact map_natCast_smul (E.ver n) (E.carrier n) (E.carrier (n + 1)) p (x * y)
 
 /-- `V(F(x)) = V(1) x`. -/
 theorem ver_frob (n : ℕ) (x : E.carrier (n + 1)) : E.ver n (E.frob n x) = E.ver n 1 * x := by
@@ -246,22 +241,20 @@ theorem ver_d_mul (n : ℕ) (x y : E.carrier n) :
 private theorem ver_one_mem (n : ℕ) : E.ver n 1 ∈ E.grading (n + 1) 0 :=
   E.ver_mem (SetLike.one_mem_graded _)
 
-private theorem frob_d_ver_one (n : ℕ) : E.frob n (E.d (n + 1) (E.ver n 1)) = 0 := by
-  rw [frob_d_ver, (E.isDGAlgebra n).map_one_eq_zero]
-
 /-- `d F = p F d`. -/
 theorem d_frob (n : ℕ) (x : E.carrier (n + 1)) :
     E.d n (E.frob n x) = p * E.frob n (E.d (n + 1) x) := by
-  rw [← E.frob_d_ver n (E.frob n x), ver_frob, E.d_mul_of_mem_zero (E.ver_one_mem n), map_add,
-    map_mul, map_mul, frob_d_ver_one, zero_mul, zero_add, frob_ver, mul_one]
+  rw [← E.frob_d_ver n (E.frob n x), ver_frob, E.d_mul_of_mem_zero (E.ver_one_mem n)]
+  simp [(E.isDGAlgebra n).map_one_eq_zero]
 
 /-- `V d = p d V`. -/
 theorem ver_d (n : ℕ) (x : E.carrier n) :
     E.ver n (E.d n x) = p * E.d (n + 1) (E.ver n x) := by
   have h : E.d (n + 1) (E.ver n 1 * E.ver n x) = E.ver n 1 * E.d (n + 1) (E.ver n x) := by
-    rw [E.d_mul_of_mem_zero (E.ver_one_mem n), ← E.ver_d_mul, (E.isDGAlgebra n).map_one_eq_zero,
-      zero_mul, map_zero, zero_add]
-  rw [← one_mul (E.d n x), ver_mul_d, ← h, ver_mul_ver, one_mul, d_natCast_mul]
+    rw [E.d_mul_of_mem_zero (E.ver_one_mem n), ← E.ver_d_mul]
+    simp [(E.isDGAlgebra n).map_one_eq_zero]
+  rw [← one_mul (E.d n x), ver_mul_d, ← h, ver_mul_ver, one_mul]
+  exact map_natCast_smul (E.d (n + 1)) (E.carrier (n + 1)) (E.carrier (n + 1)) p (E.ver n x)
 
 /-- The Frobenius of `dλ(a)`, for `a = [a₀] + V(b)`. -/
 theorem frob_d_witt (n : ℕ) (a : R) (b : TruncatedWittVector p n R) :
@@ -325,6 +318,11 @@ noncomputable def degreeZero : LogWittComplex.{u} p α where
 determines the restriction maps, the Frobenius and the Verschiebung. -/
 theorem bijective_witt_degreeZero (n : ℕ) : Function.Bijective ((degreeZero p α).witt n) :=
   Function.bijective_id
+
+/-- The complex concentrated in degree zero has the trivial grading. -/
+@[simp]
+theorem grading_degreeZero (n : ℕ) :
+    (degreeZero p α).grading n = trivialGrading ℤ ((degreeZero p α).carrier n) := (rfl)
 
 /-- The complex concentrated in degree zero has zero differential. -/
 @[simp]

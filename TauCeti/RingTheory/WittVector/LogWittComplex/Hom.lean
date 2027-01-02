@@ -39,9 +39,9 @@ namespace TauCeti
 
 namespace LogWittComplex
 
-universe w₃ w₂ w₁ w v u
+universe w₄ w₃ w₂ w₁ w v u
 
-variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] {M : Type v} [CommMonoid M]
+variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] {M : Type v} [Monoid M]
   {α : M →* R}
 
 /-- A morphism of logarithmic Witt complexes: morphisms of differential graded rings at every level
@@ -68,7 +68,7 @@ namespace Hom
 variable {E : LogWittComplex.{w₁} p α} {E' : LogWittComplex.{w₂} p α}
   {E'' : LogWittComplex.{w₃} p α}
 
-attribute [simp] map_witt map_dlog
+attribute [simp] map_res map_frob map_ver map_witt map_dlog
 
 /-- Two morphisms are equal if they agree at every level. -/
 @[ext]
@@ -94,15 +94,28 @@ theorem id_toDGAlgHom (n : ℕ) : (Hom.id E).toDGAlgHom n = DGAlgHom.id (E.isDGA
 /-- The composite of two morphisms. -/
 def comp (ψ : Hom E' E'') (φ : Hom E E') : Hom E E'' where
   toDGAlgHom n := (ψ.toDGAlgHom n).comp (φ.toDGAlgHom n)
-  map_res _ _ := by simp [map_res]
-  map_frob _ _ := by simp [map_frob]
-  map_ver _ _ := by simp [map_ver]
+  map_res _ _ := by simp
+  map_frob _ _ := by simp
+  map_ver _ _ := by simp
   map_witt _ _ := by simp
   map_dlog _ _ := by simp
 
 @[simp]
 theorem comp_toDGAlgHom (ψ : Hom E' E'') (φ : Hom E E') (n : ℕ) :
     (ψ.comp φ).toDGAlgHom n = (ψ.toDGAlgHom n).comp (φ.toDGAlgHom n) := (rfl)
+
+/-- The identity is a left unit for composition. -/
+@[simp]
+theorem id_comp (φ : Hom E E') : (Hom.id E').comp φ = φ := ext fun _ _ ↦ by simp
+
+/-- The identity is a right unit for composition. -/
+@[simp]
+theorem comp_id (φ : Hom E E') : φ.comp (Hom.id E) = φ := ext fun _ _ ↦ by simp
+
+/-- Composition of morphisms is associative. -/
+@[simp]
+theorem comp_assoc {E''' : LogWittComplex.{w₄} p α} (χ : Hom E'' E''') (ψ : Hom E' E'')
+    (φ : Hom E E') : (χ.comp ψ).comp φ = χ.comp (ψ.comp φ) := ext fun _ _ ↦ by simp
 
 end Hom
 
@@ -113,9 +126,9 @@ instance instCategory : Category (LogWittComplex.{w} p α) where
   Hom := Hom
   id := Hom.id
   comp φ ψ := ψ.comp φ
-  id_comp _ := Hom.ext fun _ _ ↦ by simp
-  comp_id _ := Hom.ext fun _ _ ↦ by simp
-  assoc _ _ _ := Hom.ext fun _ _ ↦ by simp
+  id_comp := Hom.comp_id
+  comp_id := Hom.id_comp
+  assoc φ ψ χ := (Hom.comp_assoc χ ψ φ).symm
 
 @[simp]
 theorem id_toDGAlgHom (E : LogWittComplex.{w} p α) (n : ℕ) :
@@ -129,7 +142,7 @@ theorem comp_toDGAlgHom {E E' E'' : LogWittComplex.{w} p α} (φ : E ⟶ E') (ψ
 
 section Comap
 
-variable {S : Type*} [CommRing S] {N : Type*} [CommMonoid N] {β : N →* S}
+variable {S : Type*} [CommRing S] {N : Type*} [Monoid N] {β : N →* S}
 
 /-- A morphism `(f, g)` of prelog rings from `α : M →* R` to `β : N →* S` turns a logarithmic Witt
 complex over `β` into one over `α` with the same underlying tower. The body is exposed because
