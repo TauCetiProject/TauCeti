@@ -43,6 +43,9 @@ The constructions follow `ClassFieldTheory/Cohomology/Functors/UpDown.lean` in
 * `Rep.dimensionShiftUpMap`, `Rep.dimensionShiftDownMap`: the maps a morphism of coefficients
   induces on the two shifts, and `Rep.dimensionShiftUpSESMap`, `Rep.dimensionShiftDownSESMap`: the
   morphisms it induces between the short complexes.
+* `CategoryTheory.ShortComplex.Exact.fromDimensionShiftDownSES`: the morphism from the downward
+  sequence of `M` to a short exact sequence `S` attached to a morphism `m : M ⟶ S.X₃` and a
+  `k`-linear lift of `m` to `S.X₂`.
 
 ## Main statements
 
@@ -55,6 +58,11 @@ The constructions follow `ClassFieldTheory/Cohomology/Functors/UpDown.lean` in
   `Rep.dimensionShiftDownSES_tensorLeft_shortExact`: the same for the downward sequence.
 * `Rep.dimensionShiftUpπ_naturality`, `Rep.dimensionShiftDownι_naturality`: the coefficient maps
   commute with the quotient projection and with the kernel inclusion.
+* `Rep.projective_dimensionShiftUp` (for a finite group), `Rep.projective_dimensionShiftDown`: the
+  two shifts preserve projectivity over `k`.
+* `CategoryTheory.ShortComplex.ShortExact.exists_dimensionShiftDownSES_hom_τ₃_eq`: if `M` is
+  projective over `k`, every morphism `M ⟶ S.X₃` extends to a morphism from the downward sequence
+  of `M` to `S`.
 
 ## References
 
@@ -130,6 +138,17 @@ theorem dimensionShiftUpSES_tensorLeft_shortExact (A M : Rep k G) :
   exact shortExact_map_tensorLeft_of_leftInverse (dimensionShiftUpSES_shortExact A).exact M
     (leftInverse_coindBotUnit A)
 
+/-- The upward dimension shift by a finite group preserves projectivity over `k`. -/
+instance projective_dimensionShiftUp [Finite G] (M : Rep k G) [Module.Projective k M.V] :
+    Module.Projective k (dimensionShiftUp M).V := by
+  have hD := dimensionShiftUpSES_shortExact M
+  have := hD.epi_g
+  obtain ⟨s, hs, -⟩ := hD.exact.rep_exists_rightInverse_of_leftInverse
+    (leftInverse_coindBotUnit M)
+  have : Module.Projective k (coindBot k G M.V).V := .of_equiv (coindBotEquivPi k G M.V).symm
+  exact Module.Projective.of_split (M := (coindBot k G M.V).V) s
+    (dimensionShiftUpπ M).hom.toLinearMap (LinearMap.ext hs)
+
 /-! ### The downward dimension shift -/
 
 /-- The kernel of the projection `Ind_⊥^G A ⟶ A`, so that
@@ -188,6 +207,69 @@ theorem dimensionShiftDownSES_tensorLeft_shortExact (A M : Rep k G) :
   have : Mono (dimensionShiftDownSES A).f := (dimensionShiftDownSES_shortExact A).mono_f
   exact shortExact_map_tensorLeft_of_rightInverse (dimensionShiftDownSES_shortExact A).exact M
     (rightInverse_indBotCounit A)
+
+/-- The downward dimension shift preserves projectivity over `k`. -/
+instance projective_dimensionShiftDown (M : Rep k G) [Module.Projective k M.V] :
+    Module.Projective k (dimensionShiftDown M).V := by
+  have hD := dimensionShiftDownSES_shortExact M
+  have := hD.mono_f
+  obtain ⟨r, hr, -⟩ := hD.exact.rep_exists_leftInverse_of_rightInverse
+    (rightInverse_indBotCounit M)
+  have : Module.Projective k (indBot k G M.V).V := .of_equiv (indBotEquivFinsupp k G M.V).symm
+  exact .of_split (dimensionShiftDownι M).hom.toLinearMap r (LinearMap.ext hr)
+
+/-! ### Morphisms from the downward sequence to a short exact sequence -/
+
+/-- The morphism from the downward dimension-shifting sequence of `M` to a short exact sequence `S`
+attached to a morphism `m : M ⟶ S.X₃` and a `k`-linear lift `s` of `m` to `S.X₂`: it is `m` on the
+last term, and `⟦g ⊗ₜ a⟧ ↦ g⁻¹ • s a` on the middle term. -/
+def _root_.CategoryTheory.ShortComplex.Exact.fromDimensionShiftDownSES {S : ShortComplex (Rep k G)}
+    (hS : S.Exact) [Mono S.f] {M : Rep k G} (m : M ⟶ S.X₃)
+    {s : M.V →ₗ[k] S.X₂.V} (hs : ∀ a, S.g.hom (s a) = m.hom a) :
+    dimensionShiftDownSES M ⟶ S :=
+  { τ₁ := hS.lift (dimensionShiftDownι M ≫ fromIndBot S.X₂ s)
+      (by rw [Category.assoc, fromIndBot_comp_eq S.g m hs,
+        dimensionShiftDownι_comp_indBotCounit_assoc, zero_comp])
+    τ₂ := fromIndBot S.X₂ s
+    τ₃ := m
+    comm₁₂ := hS.lift_f _ _
+    comm₂₃ := fromIndBot_comp_eq S.g m hs }
+
+/-- The first component of the morphism attached to `m` and `s`, followed by the inclusion of `S.X₁`
+into `S.X₂`. -/
+@[reassoc (attr := simp)]
+theorem _root_.CategoryTheory.ShortComplex.Exact.fromDimensionShiftDownSES_τ₁_f
+    {S : ShortComplex (Rep k G)} (hS : S.Exact) [Mono S.f] {M : Rep k G} (m : M ⟶ S.X₃)
+    {s : M.V →ₗ[k] S.X₂.V} (hs : ∀ a, S.g.hom (s a) = m.hom a) :
+    (hS.fromDimensionShiftDownSES m hs).τ₁ ≫ S.f = dimensionShiftDownι M ≫ fromIndBot S.X₂ s :=
+  hS.lift_f _ _
+
+/-- The middle component of the morphism attached to `m` and `s`. -/
+@[simp]
+theorem _root_.CategoryTheory.ShortComplex.Exact.fromDimensionShiftDownSES_τ₂
+    {S : ShortComplex (Rep k G)} (hS : S.Exact) [Mono S.f] {M : Rep k G} (m : M ⟶ S.X₃)
+    {s : M.V →ₗ[k] S.X₂.V} (hs : ∀ a, S.g.hom (s a) = m.hom a) :
+    (hS.fromDimensionShiftDownSES m hs).τ₂ = fromIndBot S.X₂ s := (rfl)
+
+/-- The last component of the morphism attached to `m` and `s`. -/
+@[simp]
+theorem _root_.CategoryTheory.ShortComplex.Exact.fromDimensionShiftDownSES_τ₃
+    {S : ShortComplex (Rep k G)} (hS : S.Exact) [Mono S.f] {M : Rep k G} (m : M ⟶ S.X₃)
+    {s : M.V →ₗ[k] S.X₂.V} (hs : ∀ a, S.g.hom (s a) = m.hom a) :
+    (hS.fromDimensionShiftDownSES m hs).τ₃ = m := (rfl)
+
+/-- A morphism `m : M ⟶ S.X₃` from a representation that is projective over `k` extends to a
+morphism from the downward dimension-shifting sequence of `M` to the short exact sequence `S`. -/
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.exists_dimensionShiftDownSES_hom_τ₃_eq
+    {S : ShortComplex (Rep k G)} (hS : S.ShortExact) {M : Rep k G} [Module.Projective k M.V]
+    (m : M ⟶ S.X₃) :
+    ∃ Φ : dimensionShiftDownSES M ⟶ S, Φ.τ₃ = m := by
+  have := hS.epi_g
+  have := hS.mono_f
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property S.g.hom.toLinearMap m.hom.toLinearMap
+    ((epi_iff_surjective S.g).1 inferInstance)
+  exact ⟨hS.exact.fromDimensionShiftDownSES m (LinearMap.congr_fun hs),
+    hS.exact.fromDimensionShiftDownSES_τ₃ m _⟩
 
 /-! ### Functoriality of the dimension-shifting sequences -/
 
