@@ -815,20 +815,21 @@ private theorem exists_isMIntegralCurveOn_eq_clock_const_on_uIcc [CompleteSpace 
     · rfl
     · exact (hub hu.2).elim
   · intro u hu
-    refine (Manifold.hasMFDerivAt_if_le (c := a)
-      (L := fun _ p ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X p))
-      (fun _ ↦ by rw [hfa, ite_eq_left hab])
-      (fun hua ↦ (hf.isMIntegralCurveAt
-        (Ioo_mem_nhds hu.1 (by linarith))).hasMFDerivAt.hasMFDerivWithinAt)
-      fun hau ↦ (Manifold.hasMFDerivAt_if_le (c := b)
-        (L := fun _ p ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X p))
-        (fun _ ↦ hgb.symm)
-        (fun hub ↦ (hasMFDerivAt_clock_prodMk (γ := fun _ ↦ x) (by
-          rw [hx u ⟨hau, hub⟩, ContinuousLinearMap.smulRight_zero]
-          exact hasMFDerivAt_const x u)).hasMFDerivWithinAt)
-        fun hbu ↦ (hg.isMIntegralCurveAt
-          (Ioo_mem_nhds (by linarith) hu.2)).hasMFDerivAt.hasMFDerivWithinAt
-        ).hasMFDerivWithinAt).hasMFDerivWithinAt
+    let L (_ : ℝ) (p : ℝ × M) := (1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X p)
+    -- Glue `f` to the rest of the curve at `a`, and the constant segment to `g` at `b`.
+    refine (Manifold.hasMFDerivAt_if_le (c := a) (L := L) ?_ ?_ ?_).hasMFDerivWithinAt
+    · exact fun _ ↦ by rw [hfa, ite_eq_left hab]
+    · intro hua
+      exact (hf.isMIntegralCurveAt (Ioo_mem_nhds hu.1 (by grind))).hasMFDerivAt.hasMFDerivWithinAt
+    · intro hau
+      refine (Manifold.hasMFDerivAt_if_le (L := L) (fun _ ↦ hgb.symm) ?_ ?_).hasMFDerivWithinAt
+      · intro hub
+        -- The constant curve at `x` solves the equation at time `u`, where the field vanishes.
+        refine (hasMFDerivAt_clock_prodMk (γ := fun _ ↦ x) ?_).hasMFDerivWithinAt
+        rw [hx u ⟨hau, hub⟩, ContinuousLinearMap.smulRight_zero]
+        exact hasMFDerivAt_const x u
+      · intro hbu
+        exact (hg.isMIntegralCurveAt (Ioo_mem_nhds (by grind) hu.2)).hasMFDerivAt.hasMFDerivWithinAt
 
 /-- A point where the field vanishes throughout the closed interval between `s` and `t` belongs
 to the domain of the time-dependent flow from `s` to `t`. No stationarity outside that interval

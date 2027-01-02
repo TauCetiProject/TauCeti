@@ -30,6 +30,9 @@ fields on a product manifold.
 
 * `TauCeti.mfderiv_comp_fst` and `TauCeti.mfderiv_comp_snd`: the derivative of a map that factors
   through a projection.
+* `TauCeti.mfderiv_comp_fst_apply_zero_mk` and `TauCeti.mfderiv_comp_snd_apply_mk_zero`: on a
+  product of normed spaces, the derivative of a function of one factor vanishes on the vectors
+  along the other factor.
 * `TauCeti.mfderiv_fst_apply` and `TauCeti.mfderiv_snd_apply`: the derivatives of the projections
   take the corresponding component of a tangent vector.
 * `TauCeti.mvfderiv_comp_fst_apply` and `TauCeti.mvfderiv_comp_snd_apply`: the same for
@@ -184,6 +187,33 @@ theorem mfderiv_comp_snd (g : N → M'') (p : M × N) :
     -- Both zeros live in the same space of linear maps, up to the index of the target tangent
     -- space.
     rfl
+
+/-- A map `(a, b) ↦ g b` on `E × E'`, which depends only on the second coordinate, has zero
+differential on any vector `(v, 0)` along the first factor. -/
+@[simp]
+theorem mfderiv_comp_snd_apply_mk_zero {g : E' → M''} {p : E × E'} {v : E} :
+    mfderiv 𝓘(𝕜, E × E') I'' (fun z : E × E' ↦ g z.2) p (v, 0) = 0 := by
+  -- Read `E × E'` as a product manifold, where `mfderiv_comp_snd` applies.
+  have h := mfderiv_comp_snd (I := 𝓘(𝕜, E)) (J := 𝓘(𝕜, E')) (I'' := I'') g p
+  rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
+  rw [← Function.comp_def g Prod.snd, h]
+  -- The composite acts on `TangentSpace 𝓘(𝕜, E) p.1 × TangentSpace 𝓘(𝕜, E') p.2`, the vector is in
+  -- `TangentSpace 𝓘(𝕜, E × E') p`: the same type only up to the `TangentSpace` synonym, so
+  -- `ContinuousLinearMap.comp_apply` does not rewrite and the evaluation is closed by unfolding.
+  exact map_zero (mfderiv 𝓘(𝕜, E') I'' g p.2)
+
+/-- A map `(a, b) ↦ g a` on `E × E'`, which depends only on the first coordinate, has zero
+differential on any vector `(0, v)` along the second factor. -/
+@[simp]
+theorem mfderiv_comp_fst_apply_zero_mk {g : E → M''} {p : E × E'} {v : E'} :
+    mfderiv 𝓘(𝕜, E × E') I'' (fun z : E × E' ↦ g z.1) p (0, v) = 0 := by
+  -- Read `E × E'` as a product manifold, where `mfderiv_comp_fst` applies.
+  have h := mfderiv_comp_fst (I := 𝓘(𝕜, E)) (J := 𝓘(𝕜, E')) (I'' := I'') g p
+  rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
+  rw [← Function.comp_def g Prod.fst, h]
+  -- As in `mfderiv_comp_snd_apply_mk_zero`, the evaluation is closed up to the `TangentSpace`
+  -- synonym.
+  exact map_zero (mfderiv 𝓘(𝕜, E) I'' g p.1)
 
 /-- The derivative of the first projection sends a tangent vector on a product to its first
 component. -/

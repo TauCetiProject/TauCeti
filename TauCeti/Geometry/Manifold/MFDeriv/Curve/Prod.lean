@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen, The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Velocity of a curve in a product manifold
@@ -46,7 +47,8 @@ theorem tangentSpaceProdEquiv_curveVelocityWithin {q : 𝕜 → M × N} {s : Set
     tangentSpaceProdEquiv (q t) (curveVelocityWithin (I.prod J) q s t) =
       (curveVelocityWithin I (Prod.fst ∘ q) s t, curveVelocityWithin J (Prod.snd ∘ q) s t) := by
   rw [tangentSpaceProdEquiv_apply, curveVelocityWithin_map mdifferentiableAt_fst hq,
-    curveVelocityWithin_map mdifferentiableAt_snd hq, mfderiv_fst, mfderiv_snd]
+    curveVelocityWithin_map mdifferentiableAt_snd hq, mfderiv_fst_apply, mfderiv_snd_apply]
+  -- What remains is `w = (w.1, w.2)` for the velocity `w`, a vector of `E × F` by definition.
   rfl
 
 /-- At a differentiable parameter, the velocity of a product curve splits into the velocities

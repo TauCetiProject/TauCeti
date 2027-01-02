@@ -163,10 +163,13 @@ theorem canonicalVariation_inner_of_mem_ker {x : M} {u : TangentSpace I x}
   have hz : mfderiv I J f x u = 0 := LinearMap.mem_ker.mp hu
   simp [hz]
 
+omit [FiniteDimensional ℝ F] in
 /-- A pairing with a horizontal vector is unchanged. -/
 theorem canonicalVariation_inner_of_mem_orthogonal_ker {x : M} {u : TangentSpace I x}
     (hu : u ∈ (mfderiv I J f x).kerᗮ) (v : TangentSpace I x) :
     (h.canonicalVariation hc).inner x u v = ⟪u, v⟫_ℝ := by
+  have : FiniteDimensional ℝ F := .of_surjective (mfderiv I J f x).toLinearMap
+    (h.isSubmersion.surjective_mfderiv (by simp) x)
   rw [canonicalVariation_inner, ← h.inner_horizontalLift_left,
     h.horizontalLift_mfderiv_of_mem x hu]
   ring
@@ -183,6 +186,7 @@ theorem mem_orthogonal_ker_canonicalVariation_iff (x : M) (v : TangentSpace I x)
   rw [(h.canonicalVariation hc).inner_eq, h.canonicalVariation_inner_of_mem_ker hc hu,
     mul_eq_zero, or_iff_right hc.ne']
 
+omit [FiniteDimensional ℝ F] in
 /-- The projection is a Riemannian submersion at every positive vertical scale. -/
 theorem isRiemannianSubmersion_canonicalVariation :
     letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
@@ -213,12 +217,15 @@ theorem horizontalLift_canonicalVariation (x : M) (v : TangentSpace J (f x)) :
     ⟨(h.canonicalVariation hc).toRiemannianMetric⟩
   exact ⟨h'.horizontalLift_mem_orthogonal_ker x v, h'.mfderiv_horizontalLift x v⟩
 
+omit [FiniteDimensional ℝ F] in
 /-- The vertical projection does not depend on the scale. -/
 @[simp]
 theorem starProjection_ker_canonicalVariation (x : M) (v : TangentSpace I x) :
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
         ⟨(h.canonicalVariation hc).toRiemannianMetric⟩;
       (mfderiv I J f x).ker.starProjection v) = (mfderiv I J f x).ker.starProjection v := by
+  have : FiniteDimensional ℝ F := .of_surjective (mfderiv I J f x).toLinearMap
+    (h.isSubmersion.surjective_mfderiv (by simp) x)
   have he := h.starProjection_ker_add_horizontalLift_mfderiv x v
   have hl := h.horizontalLift_canonicalVariation hc x (mfderiv I J f x v)
   let h' := h.isRiemannianSubmersion_canonicalVariation hc

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 public import TauCeti.Analysis.InnerProductSpace.PartialIsometry
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.Riemannian.TangentSpace
 
 /-!
 # Riemannian submersions and horizontal lifts
@@ -177,14 +178,6 @@ theorem range_horizontalLift (x : M) :
     exact h.horizontalLift_mem_orthogonal_ker x w
   · intro hv
     exact ⟨mfderiv I J f x v, h.horizontalLift_mfderiv_of_mem x hv⟩
-
-omit h [FiniteDimensional ℝ E] in
-/-- A tangent space over a complete model space is complete for its Riemannian norm. No smoothness
-of the atlas is needed, unlike for Mathlib's instance. -/
-private theorem completeSpace_tangentSpace [CompleteSpace E] (x : M) :
-    CompleteSpace (TangentSpace I x) :=
-  let e : E ≃L[ℝ] TangentSpace I x := ContinuousLinearEquiv.refl ℝ E
-  (completeSpace_congr (e := e.toEquiv) e.isUniformEmbedding).1 inferInstance
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- The differential of a Riemannian submersion decreases tangent-vector norms. -/

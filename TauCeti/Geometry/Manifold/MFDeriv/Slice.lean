@@ -21,6 +21,9 @@ differentiable, the differential involved is zero by convention.
   between manifolds.
 * `TauCeti.mvfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_zero`: the case of a function with
   values in a normed space vanishing on the slice.
+* `TauCeti.mfderiv_apply_mk_zero_eq_zero_of_apply_eq`: a map on a product of normed spaces that is
+  locally constant along a slice of the first factor has zero derivative in the directions of that
+  factor.
 -/
 
 public section
@@ -59,5 +62,17 @@ theorem mvfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_zero {F : Type*}
     (h0 : h ∘ ι =ᶠ[𝓝 s] 0) (w : TangentSpace J s) :
     mvfderiv I h (ι s) (mfderiv J I ι s w) = 0 :=
   mfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_const (K := 𝓘(𝕜, F)) h0 w
+
+/-- A map `w : E' × E → N` that is locally constant along the slice at height `t` near `u` has
+zero differential at `(u, t)` in the directions `(v, 0)` of the first factor. No differentiability
+is needed: the differential is zero where `w` is not differentiable. -/
+theorem mfderiv_apply_mk_zero_eq_zero_of_apply_eq {w : E' × E → N} {u v : E'} {t : E} {c : N}
+    (h : ∀ᶠ q in 𝓝 u, w (q, t) = c) :
+    mfderiv 𝓘(𝕜, E' × E) K w (u, t) (v, 0) = 0 := by
+  have hι : mfderiv 𝓘(𝕜, E') 𝓘(𝕜, E' × E) (fun q ↦ (q, t)) u v = (v, 0) := by
+    rw [mfderiv_eq_fderiv, (hasFDerivAt_prodMk_left u t).fderiv]
+    exact ContinuousLinearMap.inl_apply v
+  exact hι ▸ mfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_const (J := 𝓘(𝕜, E'))
+    (ι := fun q ↦ (q, t)) h v
 
 end TauCeti
