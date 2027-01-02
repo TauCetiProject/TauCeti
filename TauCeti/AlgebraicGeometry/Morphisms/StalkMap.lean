@@ -18,6 +18,7 @@ public import TauCeti.RingTheory.QuasiFinite.Localization
 public import TauCeti.RingTheory.Unramified.LocalRing
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.Algebra.Category.Ring.Arrow
 import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.Localization.AtPrime.Basic

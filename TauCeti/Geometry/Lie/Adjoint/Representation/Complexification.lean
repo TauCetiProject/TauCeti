@@ -54,6 +54,12 @@ def complexAd : @Representation ℂ G (ℂ ⊗[ℝ] GroupLieAlgebra I G) _ _
     LieRing.toAddCommGroup.toAddCommMonoid LieAlgebra.toModule :=
   Representation.baseChange ℂ (adjointRepresentation ℝ I G)
 
+/-- The complexified adjoint representation is the extension of scalars of the adjoint
+representation. -/
+theorem complexAd_def :
+    complexAd I G = Representation.baseChange ℂ (adjointRepresentation ℝ I G) :=
+  (rfl)
+
 @[simp]
 theorem complexAd_tmul (g : G) (c : ℂ) (Y : GroupLieAlgebra I G) :
     complexAd I G g (c ⊗ₜ Y) = c ⊗ₜ[ℝ] tangentAd (I := I) g Y :=

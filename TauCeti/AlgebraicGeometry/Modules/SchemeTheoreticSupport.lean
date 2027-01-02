@@ -57,6 +57,9 @@ not use that `M` is quasi-coherent. Conversely, functions in the ideal sheaf of 
   in the support of `Ann(M)` exactly when the stalk of `M` there is nonzero.
 * `AlgebraicGeometry.Scheme.Modules.isClosed_setOf_nontrivial_stalk`: the support of a
   quasi-coherent module of finite type is closed.
+* `AlgebraicGeometry.Scheme.Modules.exists_closeds_lt_of_subsingleton_stalk`: if the stalk at a
+  point of a closed subset `T` is zero, a quasi-coherent module of finite type supported in `T` is
+  supported in a smaller closed subset.
 * `Scheme.Modules.finite_setOf_nontrivial_stalk_of_subsingleton_stalk_genericPoint`:
   on a Noetherian irreducible scheme of dimension at most one, a quasi-coherent module of finite
   type whose stalk at the generic point vanishes has finite support.
@@ -146,6 +149,21 @@ theorem isClosed_setOf_nontrivial_stalk : IsClosed {x : X | Nontrivial (M.preshe
   convert (M.annihilator hM).support.isClosed using 1
   ext x
   exact (M.mem_support_annihilator_iff_nontrivial_stalk hM).symm
+
+include hM in
+/-- **The support becomes smaller where a stalk vanishes.** If a quasi-coherent module of finite
+type is supported in a closed subset `T` and its stalk at a point `ξ` of `T` is zero, then it is
+supported in a strictly smaller closed subset. -/
+theorem exists_closeds_lt_of_subsingleton_stalk {T : TopologicalSpace.Closeds X} {ξ : X}
+    (hξT : ξ ∈ T) (hMT : {x : X | Nontrivial (M.presheaf.stalk x)} ⊆ T)
+    (hξ : Subsingleton (M.presheaf.stalk ξ)) :
+    ∃ T' < T, {x : X | Nontrivial (M.presheaf.stalk x)} ⊆ (T' : Set X) := by
+  let T' : TopologicalSpace.Closeds X := ⟨_, M.isClosed_setOf_nontrivial_stalk hM⟩
+  have hT' : (T' : Set X) = {x : X | Nontrivial (M.presheaf.stalk x)} :=
+    TopologicalSpace.Closeds.coe_mk _ _
+  refine ⟨T', lt_of_le_of_ne (SetLike.coe_subset_coe.mp (hT'.trans_le hMT)) fun h ↦ ?_, hT'.ge⟩
+  rw [← h, ← SetLike.mem_coe, hT'] at hξT
+  exact not_nontrivial_iff_subsingleton.mpr hξ hξT
 
 include hM in
 /-- **Torsion sheaves on a curve have finite support.** On a Noetherian irreducible scheme of

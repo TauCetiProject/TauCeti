@@ -30,21 +30,22 @@ commutes with isomorphisms, so it passes to the isomorphism classes.
 * `TauCeti.CombinatorialClass.freeTrees`: trees.
 * `TauCeti.CombinatorialClass.edgeRootedTrees`: trees with a distinguished edge.
 * `TauCeti.CombinatorialClass.arcRootedTrees`: trees with a distinguished oriented edge.
-* `TauCeti.CombinatorialClass.mkRootedTree`, `TauCeti.CombinatorialClass.mkFreeTree`,
-  `TauCeti.CombinatorialClass.mkEdgeRootedTree` and `TauCeti.CombinatorialClass.mkArcRootedTree`:
-  the object given by a tree on any finite type with a distinguished vertex, with nothing
-  distinguished, with a distinguished edge or with a distinguished oriented edge.
+* `TauCeti.CombinatorialClass.rootedTrees.mk`: the class of a finite rooted tree on any vertex
+  type, characterized by `rootedTrees.mk_eq_mk_iff` and `rootedTrees.size_mk`; every class is of
+  this form by `rootedTrees.exists_mk_eq`.
+* `TauCeti.CombinatorialClass.freeTrees.mk`, `TauCeti.CombinatorialClass.edgeRootedTrees.mk` and
+  `TauCeti.CombinatorialClass.arcRootedTrees.mk`: the same for a finite tree with nothing
+  distinguished, with a distinguished edge and with a distinguished oriented edge.
 
 ## Main results
 
 * `TauCeti.CombinatorialClass.finiteSizes_rootedTrees` and its three analogues: each of the four
   classes has finitely many objects of each size.
-* `TauCeti.CombinatorialClass.mkRootedTree_eq_iff` and its analogues for `mkFreeTree`,
-  `mkEdgeRootedTree` and `mkArcRootedTree`: two trees give the same object exactly when they are
+* `TauCeti.CombinatorialClass.rootedTrees.mk_eq_mk_iff` and its analogues for `freeTrees`,
+  `edgeRootedTrees` and `arcRootedTrees`: two trees give the same class exactly when they are
   isomorphic by a map that takes one distinguished element, if there is one, to the other.
-* `TauCeti.CombinatorialClass.mk_eq_mkRootedTree_iff` and its three analogues: the same criterion
-  for the class of a tree on `Fin n`, written as an element of the sigma type, and the object given
-  by a tree on any finite type.
+* `TauCeti.CombinatorialClass.rootedTrees.mk_eq_mk_quot` and its three analogues: the class of a
+  tree on `Fin n`, written as an element of the sigma type.
 * `TauCeti.CombinatorialClass.count_rootedTrees_add_count_edgeRootedTrees`: the dissymmetry theorem.
 * `TauCeti.CombinatorialClass.ogf_rootedTrees_add_ogf_edgeRootedTrees`: the dissymmetry theorem for
   the ordinary generating functions.
@@ -244,72 +245,150 @@ theorem count_arcRootedTrees_zero : arcRootedTrees.count 0 = 0 := by
   have : IsEmpty (Quot (ArcRootedTreeRel 0)) := ⟨Quot.ind fun p ↦ p.val.2.1.elim0⟩
   rw [count_arcRootedTrees, Nat.card_of_isEmpty]
 
-/-! ### The class of a tree on a finite type -/
+/-! ### The class of a rooted tree on an arbitrary finite type -/
+
+private abbrev RT (n : ℕ) := {p : SimpleGraph (Fin n) × Fin n // p.1.IsTree}
+
+private def pack {n : ℕ} (p : RT n) : rootedTrees.Carrier := ⟨n, Quot.mk _ p⟩
+
+private noncomputable def rep (t : rootedTrees.Carrier) : RT t.1 := t.2.out
+
+private theorem pack_rep (t : rootedTrees.Carrier) : pack (rep t) = t := by
+  rcases t with ⟨n, t⟩
+  -- The carrier of rooted trees is the sigma type of the quotients at each size.
+  exact congrArg (fun x : Quot (RootedTreeRel n) ↦ (⟨n, x⟩ : rootedTrees.Carrier))
+    (Quot.out_eq t)
+
+private theorem pack_eq_of_iso {n m : ℕ} {p : RT n} {q : RT m}
+    (φ : p.val.1 ≃g q.val.1) (hφ : φ p.val.2 = q.val.2) : pack p = pack q := by
+  have h : n = m := by simpa using Nat.card_congr φ.toEquiv
+  subst h
+  exact congrArg (fun x : Quot (RootedTreeRel n) ↦ (⟨n, x⟩ : rootedTrees.Carrier))
+    (Quot.sound (rootedTreeRel_iff.2 ⟨φ, hφ⟩))
+
+private theorem iso_of_pack_eq {n m : ℕ} {p : RT n} {q : RT m} (h : pack p = pack q) :
+    ∃ φ : p.val.1 ≃g q.val.1, φ p.val.2 = q.val.2 := by
+  have hn : n = m := by
+    simpa only [pack, size_rootedTrees] using congrArg rootedTrees.size h
+  subst hn
+  unfold pack at h
+  have hq : Quot.mk (RootedTreeRel n) p = Quot.mk _ q :=
+    eq_of_heq (Sigma.mk.inj_iff.1 h).2
+  exact rootedTreeRel_iff.1 (((equivalence_rootedTreeRel n).quot_mk_eq_iff p q).1 hq)
+
+/-- The class `t` is realized by the rooted graph `(G, r)`. -/
+private def Realizes (t : rootedTrees.Carrier) {V : Type*} (G : SimpleGraph V) (r : V) : Prop :=
+  ∃ φ : G ≃g (rep t).val.1, φ r = (rep t).val.2
+
+private theorem Realizes.iso {t u : rootedTrees.Carrier} {V W : Type*}
+    {G : SimpleGraph V} {H : SimpleGraph W} {r : V} {s : W}
+    (ht : Realizes t G r) (hu : Realizes u H s) (h : t = u) :
+    ∃ φ : G ≃g H, φ r = s := by
+  subst h
+  obtain ⟨φ, hφ⟩ := ht
+  obtain ⟨ψ, hψ⟩ := hu
+  exact ⟨φ.trans ψ.symm, by simp [hφ, ← hψ]⟩
+
+private theorem Realizes.unique {t u : rootedTrees.Carrier} {V W : Type*}
+    {G : SimpleGraph V} {H : SimpleGraph W} {r : V} {s : W}
+    (ht : Realizes t G r) (hu : Realizes u H s) (φ : G ≃g H) (hφ : φ r = s) : t = u := by
+  obtain ⟨α, hα⟩ := ht
+  obtain ⟨β, hβ⟩ := hu
+  rw [← pack_rep t, ← pack_rep u]
+  refine pack_eq_of_iso ((α.symm.trans φ).trans β) ?_
+  simp [← hα, hφ, hβ]
+
+private theorem Realizes.card {t : rootedTrees.Carrier} {V : Type*}
+    {G : SimpleGraph V} {r : V} (ht : Realizes t G r) : rootedTrees.size t = Nat.card V := by
+  obtain ⟨φ, _⟩ := ht
+  have h : Nat.card V = t.1 := by simpa using Nat.card_congr φ.toEquiv
+  have hs : rootedTrees.size t = t.1 := size_rootedTrees t
+  exact hs.trans h.symm
+
+private theorem Realizes.trans {t : rootedTrees.Carrier} {V W : Type*}
+    {G : SimpleGraph V} {H : SimpleGraph W} {r : V} {s : W}
+    (ht : Realizes t H s) (φ : G ≃g H) (hφ : φ r = s) : Realizes t G r := by
+  obtain ⟨ψ, hψ⟩ := ht
+  exact ⟨φ.trans ψ, by simp [hφ, hψ]⟩
+
+private theorem realizes_pack {n : ℕ} (p : RT n) : Realizes (pack p) p.val.1 p.val.2 :=
+  iso_of_pack_eq (pack_rep (pack p)).symm
+
+private theorem exists_realizes {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree)
+    (r : V) : ∃ t, Realizes t G r := by
+  let e := Finite.equivFin V
+  let p : RT (Nat.card V) :=
+    ⟨(G.comap e.symm, e r), (Iso.comap e.symm G).isTree_iff.mpr hG⟩
+  refine ⟨pack p, (realizes_pack p).trans (Iso.comap e.symm G).symm ?_⟩
+  simp [p]
+
+/-- The isomorphism class of a finite tree G with distinguished root r. -/
+noncomputable def rootedTrees.mk {V : Type*} [Finite V] (G : SimpleGraph V) (r : V)
+    (hG : G.IsTree) : rootedTrees.Carrier := (exists_realizes hG r).choose
+
+private theorem realizes_rootedClass {V : Type*} [Finite V] {G : SimpleGraph V} {r : V}
+    (hG : G.IsTree) : Realizes (rootedTrees.mk G r hG) G r :=
+  (exists_realizes hG r).choose_spec
+
+private theorem rootedClass_eq {V W : Type*} [Finite V] {G : SimpleGraph V} {H : SimpleGraph W}
+    {r : V} {s : W} {hG : G.IsTree} {t : rootedTrees.Carrier}
+    (ht : Realizes t H s) (φ : G ≃g H) (hφ : φ r = s) : rootedTrees.mk G r hG = t :=
+  (realizes_rootedClass hG).unique ht φ hφ
+
+/-- Two finite rooted trees determine the same isomorphism class exactly when there is a graph
+isomorphism between them that sends root to root. -/
+theorem rootedTrees.mk_eq_mk_iff {V W : Type*} [Finite V] [Finite W]
+    {G : SimpleGraph V} {H : SimpleGraph W} {r : V} {s : W}
+    {hG : G.IsTree} {hH : H.IsTree} :
+    rootedTrees.mk G r hG = rootedTrees.mk H s hH ↔ ∃ φ : G ≃g H, φ r = s := by
+  constructor
+  · exact (realizes_rootedClass hG).iso (realizes_rootedClass hH)
+  · rintro ⟨φ, hφ⟩
+    exact (realizes_rootedClass hG).unique (realizes_rootedClass hH) φ hφ
+
+/-- The size of the class of a finite rooted tree is the number of its vertices. -/
+@[simp]
+theorem rootedTrees.size_mk {V : Type*} [Finite V] (G : SimpleGraph V) (r : V)
+    (hG : G.IsTree) : rootedTrees.size (rootedTrees.mk G r hG) = Nat.card V :=
+  (realizes_rootedClass hG).card
+
+/-- The class of a rooted tree on `Fin n` is the class of that representative. -/
+theorem rootedTrees.mk_eq_mk_quot {n : ℕ} (p : {p : SimpleGraph (Fin n) × Fin n // p.1.IsTree}) :
+    rootedTrees.mk p.val.1 p.val.2 p.property = ⟨n, Quot.mk _ p⟩ :=
+  rootedClass_eq (realizes_pack p) Iso.refl rfl
+
+private theorem rootedClass_rep (t : rootedTrees.Carrier) :
+    rootedTrees.mk (rep t).val.1 (rep t).val.2 (rep t).property = t :=
+  (rootedTrees.mk_eq_mk_quot _).trans (pack_rep t)
+
+/-- Every class of rooted trees is the class of a rooted tree on `Fin n` for some `n`. -/
+theorem rootedTrees.exists_mk_eq (t : rootedTrees.Carrier) :
+    ∃ n, ∃ p : {p : SimpleGraph (Fin n) × Fin n // p.1.IsTree},
+      rootedTrees.mk p.val.1 p.val.2 p.property = t :=
+  ⟨_, rep t, rootedClass_rep t⟩
+
+/-! ### The class of a free, edge-rooted or arc-rooted tree on an arbitrary finite type -/
 
 section OfTree
 
 variable {V W : Type*} [Finite V] [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
 
-/-- The rooted tree given by a tree `G` on any finite type and a vertex `v` as its root: the
-isomorphism class of a copy of `G` on `Fin n`, for `n` the number of vertices. -/
-noncomputable def mkRootedTree (G : SimpleGraph V) (hG : G.IsTree) (v : V) :
-    rootedTrees.Carrier :=
-  ⟨Nat.card V, Quot.mk _ ⟨(G.map (Finite.equivFin V), Finite.equivFin V v),
-    (Iso.map (Finite.equivFin V) G).isTree_iff.1 hG⟩⟩
-
-/-- The size of `mkRootedTree G hG v` is the number of vertices of `G`. -/
-@[simp]
-theorem size_mkRootedTree (hG : G.IsTree) (v : V) :
-    rootedTrees.size (mkRootedTree G hG v) = Nat.card V :=
-  (rfl)
-
-/-- The isomorphism class of a tree `K` on `Fin n` with root `k` is the rooted tree given by `G` and
-`v` exactly when an isomorphism takes `k` to `v`. -/
-theorem mk_eq_mkRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
-    (k : Fin n) (hG : G.IsTree) (v : V) :
-    (⟨n, Quot.mk _ ⟨(K, k), hK⟩⟩ : rootedTrees.Carrier) = mkRootedTree G hG v ↔
-      ∃ φ : K ≃g G, φ k = v := by
-  let e := Iso.map (Finite.equivFin V) G
-  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkRootedTree`, and
-  -- `RootedTreeRel` is by definition the existence of an isomorphism
-  refine (sigmaMk_quotMk_eq_iff equivalence_rootedTreeRel).trans ⟨?_, fun ⟨φ, h⟩ ↦ ?_⟩
-  · rintro ⟨rfl, φ, h⟩
-    exact ⟨φ.trans e.symm, by simp [e, h]⟩
-  · obtain rfl : n = Nat.card V := by simpa using Nat.card_congr φ.toEquiv
-    exact ⟨rfl, φ.trans e, by simp [e, h]⟩
-
-/-- Every rooted tree is given by a tree on some `Fin n` and a vertex. -/
-theorem exists_mkRootedTree_eq (t : rootedTrees.Carrier) :
-    ∃ (n : ℕ) (G : SimpleGraph (Fin n)) (hG : G.IsTree) (v : Fin n), mkRootedTree G hG v = t := by
-  obtain ⟨n, ⟨⟨⟨G, v⟩, hG⟩⟩⟩ := t
-  exact ⟨n, G, hG, v, ((mk_eq_mkRootedTree_iff hG v hG v).2 ⟨Iso.refl, rfl⟩).symm⟩
-
-/-- Two trees with a root give the same rooted tree exactly when an isomorphism takes root to
-root. -/
-theorem mkRootedTree_eq_iff {hG : G.IsTree} {hH : H.IsTree} {v : V} {w : W} :
-    mkRootedTree G hG v = mkRootedTree H hH w ↔ ∃ φ : G ≃g H, φ v = w := by
-  let e := Iso.map (Finite.equivFin V) G
-  -- the left-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkRootedTree`
-  exact (mk_eq_mkRootedTree_iff _ _ hH w).trans
-    ((RelIso.relIsoCongr e.symm (.refl _)).exists_congr fun φ ↦ by simp [e])
-
-/-- The free tree given by a tree `G` on any finite type: the isomorphism class of a copy of `G` on
-`Fin n`, for `n` the number of vertices. -/
-noncomputable def mkFreeTree (G : SimpleGraph V) (hG : G.IsTree) : freeTrees.Carrier :=
+/-- The isomorphism class of a finite tree `G`. -/
+noncomputable def freeTrees.mk (G : SimpleGraph V) (hG : G.IsTree) : freeTrees.Carrier :=
   ⟨Nat.card V, Quot.mk _ ⟨G.map (Finite.equivFin V),
     (Iso.map (Finite.equivFin V) G).isTree_iff.1 hG⟩⟩
 
-/-- The size of `mkFreeTree G hG` is the number of vertices of `G`. -/
+/-- The size of the class of a finite tree is the number of its vertices. -/
 @[simp]
-theorem size_mkFreeTree (hG : G.IsTree) : freeTrees.size (mkFreeTree G hG) = Nat.card V :=
+theorem freeTrees.size_mk (G : SimpleGraph V) (hG : G.IsTree) :
+    freeTrees.size (freeTrees.mk G hG) = Nat.card V :=
   (rfl)
 
-/-- The isomorphism class of a tree `K` on `Fin n` is the free tree given by `G` exactly when `K`
-and `G` are isomorphic. -/
-theorem mk_eq_mkFreeTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree) (hG : G.IsTree) :
-    (⟨n, Quot.mk _ ⟨K, hK⟩⟩ : freeTrees.Carrier) = mkFreeTree G hG ↔ Nonempty (K ≃g G) := by
+private theorem quot_eq_freeTrees_mk_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
+    (hG : G.IsTree) :
+    (⟨n, Quot.mk _ ⟨K, hK⟩⟩ : freeTrees.Carrier) = freeTrees.mk G hG ↔ Nonempty (K ≃g G) := by
   let e := Iso.map (Finite.equivFin V) G
-  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkFreeTree`, and
+  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `freeTrees.mk`, and
   -- `FreeTreeRel` is by definition the existence of an isomorphism
   refine (sigmaMk_quotMk_eq_iff equivalence_freeTreeRel).trans ⟨?_, fun ⟨φ⟩ ↦ ?_⟩
   · rintro ⟨rfl, ⟨φ⟩⟩
@@ -317,42 +396,45 @@ theorem mk_eq_mkFreeTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
   · obtain rfl : n = Nat.card V := by simpa using Nat.card_congr φ.toEquiv
     exact ⟨rfl, ⟨φ.trans e⟩⟩
 
-/-- Every free tree is given by a tree on some `Fin n`. -/
-theorem exists_mkFreeTree_eq (t : freeTrees.Carrier) :
-    ∃ (n : ℕ) (G : SimpleGraph (Fin n)) (hG : G.IsTree), mkFreeTree G hG = t := by
-  obtain ⟨n, ⟨⟨G, hG⟩⟩⟩ := t
-  exact ⟨n, G, hG, ((mk_eq_mkFreeTree_iff hG hG).2 ⟨Iso.refl⟩).symm⟩
-
-/-- Two trees give the same free tree exactly when they are isomorphic. -/
-theorem mkFreeTree_eq_iff {hG : G.IsTree} {hH : H.IsTree} :
-    mkFreeTree G hG = mkFreeTree H hH ↔ Nonempty (G ≃g H) :=
-  -- the left-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkFreeTree`
-  (mk_eq_mkFreeTree_iff _ hH).trans
+/-- Two finite trees determine the same isomorphism class exactly when they are isomorphic. -/
+theorem freeTrees.mk_eq_mk_iff {hG : G.IsTree} {hH : H.IsTree} :
+    freeTrees.mk G hG = freeTrees.mk H hH ↔ Nonempty (G ≃g H) :=
+  -- the left-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `freeTrees.mk`
+  (quot_eq_freeTrees_mk_iff _ hH).trans
     (RelIso.relIsoCongr (Iso.map (Finite.equivFin V) G).symm (.refl _)).nonempty_congr
 
-/-- The edge-rooted tree given by a tree `G` on any finite type and an edge `x` of `G`: the
-isomorphism class of a copy of `G` on `Fin n`, for `n` the number of vertices. -/
-noncomputable def mkEdgeRootedTree (G : SimpleGraph V) (hG : G.IsTree) (x : Sym2 V)
+/-- The class of a tree on `Fin n` is the class of that representative. -/
+theorem freeTrees.mk_eq_mk_quot {n : ℕ} (p : {G : SimpleGraph (Fin n) // G.IsTree}) :
+    freeTrees.mk p.val p.property = ⟨n, Quot.mk _ p⟩ :=
+  ((quot_eq_freeTrees_mk_iff p.property p.property).2 ⟨Iso.refl⟩).symm
+
+/-- Every class of trees is the class of a tree on `Fin n` for some `n`. -/
+theorem freeTrees.exists_mk_eq (t : freeTrees.Carrier) :
+    ∃ n, ∃ p : {G : SimpleGraph (Fin n) // G.IsTree}, freeTrees.mk p.val p.property = t := by
+  obtain ⟨n, ⟨p⟩⟩ := t
+  exact ⟨n, p, freeTrees.mk_eq_mk_quot p⟩
+
+/-- The isomorphism class of a finite tree `G` with distinguished edge `x`. -/
+noncomputable def edgeRootedTrees.mk (G : SimpleGraph V) (x : Sym2 V) (hG : G.IsTree)
     (hx : x ∈ G.edgeSet) : edgeRootedTrees.Carrier :=
   ⟨Nat.card V, Quot.mk _ ⟨(G.map (Finite.equivFin V), x.map (Finite.equivFin V)),
     (Iso.map (Finite.equivFin V) G).isTree_iff.1 hG,
     (Iso.map (Finite.equivFin V) G).map_mem_edgeSet_iff.2 hx⟩⟩
 
-/-- The size of `mkEdgeRootedTree G hG x hx` is the number of vertices of `G`. -/
+/-- The size of the class of a finite tree with a distinguished edge is the number of its
+vertices. -/
 @[simp]
-theorem size_mkEdgeRootedTree (hG : G.IsTree) {x : Sym2 V} (hx : x ∈ G.edgeSet) :
-    edgeRootedTrees.size (mkEdgeRootedTree G hG x hx) = Nat.card V :=
+theorem edgeRootedTrees.size_mk (G : SimpleGraph V) (x : Sym2 V) (hG : G.IsTree)
+    (hx : x ∈ G.edgeSet) : edgeRootedTrees.size (edgeRootedTrees.mk G x hG hx) = Nat.card V :=
   (rfl)
 
-/-- The isomorphism class of a tree `K` on `Fin n` with distinguished edge `k` is the edge-rooted
-tree given by `G` and `x` exactly when an isomorphism takes `k` to `x`. -/
-theorem mk_eq_mkEdgeRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
+private theorem quot_eq_edgeRootedTrees_mk_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
     {k : Sym2 (Fin n)} (hk : k ∈ K.edgeSet) (hG : G.IsTree) {x : Sym2 V} (hx : x ∈ G.edgeSet) :
-    (⟨n, Quot.mk _ ⟨(K, k), hK, hk⟩⟩ : edgeRootedTrees.Carrier) = mkEdgeRootedTree G hG x hx ↔
+    (⟨n, Quot.mk _ ⟨(K, k), hK, hk⟩⟩ : edgeRootedTrees.Carrier) = edgeRootedTrees.mk G x hG hx ↔
       ∃ φ : K ≃g G, k.map φ = x := by
   let e := Iso.map (Finite.equivFin V) G
-  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkEdgeRootedTree`, and
-  -- `EdgeRootedTreeRel` is by definition the existence of an isomorphism
+  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `edgeRootedTrees.mk`,
+  -- and `EdgeRootedTreeRel` is by definition the existence of an isomorphism
   refine (sigmaMk_quotMk_eq_iff equivalence_edgeRootedTreeRel).trans ⟨?_, fun ⟨φ, h⟩ ↦ ?_⟩
   · rintro ⟨rfl, φ, h⟩
     exact ⟨φ.trans e.symm, by
@@ -360,85 +442,100 @@ theorem mk_eq_mkEdgeRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.I
   · obtain rfl : n = Nat.card V := by simpa using Nat.card_congr φ.toEquiv
     exact ⟨rfl, φ.trans e, by simp [e, ← h, Sym2.map_map, Function.comp_def]⟩
 
-/-- Every edge-rooted tree is given by a tree on some `Fin n` and an edge. -/
-theorem exists_mkEdgeRootedTree_eq (t : edgeRootedTrees.Carrier) :
-    ∃ (n : ℕ) (G : SimpleGraph (Fin n)) (hG : G.IsTree) (x : Sym2 (Fin n)) (hx : x ∈ G.edgeSet),
-      mkEdgeRootedTree G hG x hx = t := by
-  obtain ⟨n, ⟨⟨⟨G, x⟩, hG, hx⟩⟩⟩ := t
-  exact ⟨n, G, hG, x, hx,
-    ((mk_eq_mkEdgeRootedTree_iff hG hx hG hx).2 ⟨Iso.refl, congrFun Sym2.map_id _⟩).symm⟩
-
-/-- Two trees with a distinguished edge give the same edge-rooted tree exactly when an isomorphism
-takes one edge to the other. -/
-theorem mkEdgeRootedTree_eq_iff {hG : G.IsTree} {hH : H.IsTree} {x : Sym2 V} {y : Sym2 W}
+/-- Two finite trees with a distinguished edge determine the same isomorphism class exactly when
+there is a graph isomorphism between them that sends one edge to the other. -/
+theorem edgeRootedTrees.mk_eq_mk_iff {x : Sym2 V} {y : Sym2 W} {hG : G.IsTree} {hH : H.IsTree}
     {hx : x ∈ G.edgeSet} {hy : y ∈ H.edgeSet} :
-    mkEdgeRootedTree G hG x hx = mkEdgeRootedTree H hH y hy ↔ ∃ φ : G ≃g H, x.map φ = y := by
+    edgeRootedTrees.mk G x hG hx = edgeRootedTrees.mk H y hH hy ↔ ∃ φ : G ≃g H, x.map φ = y := by
   let e := Iso.map (Finite.equivFin V) G
-  -- the left-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkEdgeRootedTree`
-  exact (mk_eq_mkEdgeRootedTree_iff (e.isTree_iff.1 hG) (e.map_mem_edgeSet_iff.2 hx) hH hy).trans
-    ((RelIso.relIsoCongr e.symm (.refl _)).exists_congr fun φ ↦ by
+  -- the left-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `edgeRootedTrees.mk`
+  exact (quot_eq_edgeRootedTrees_mk_iff (e.isTree_iff.1 hG) (e.map_mem_edgeSet_iff.2 hx) hH
+    hy).trans ((RelIso.relIsoCongr e.symm (.refl _)).exists_congr fun φ ↦ by
       simp [e, Sym2.map_map, Function.comp_def])
 
-/-- The arc-rooted tree given by a tree `G` on any finite type and an edge of `G`, oriented from `a`
-to `b`: the isomorphism class of a copy of `G` on `Fin n`, for `n` the number of vertices. -/
-noncomputable def mkArcRootedTree (G : SimpleGraph V) (hG : G.IsTree) (a b : V)
+/-- The class of a tree on `Fin n` with a distinguished edge is the class of that
+representative. -/
+theorem edgeRootedTrees.mk_eq_mk_quot {n : ℕ}
+    (p : {p : SimpleGraph (Fin n) × Sym2 (Fin n) // p.1.IsTree ∧ p.2 ∈ p.1.edgeSet}) :
+    edgeRootedTrees.mk p.val.1 p.val.2 p.property.1 p.property.2 = ⟨n, Quot.mk _ p⟩ :=
+  ((quot_eq_edgeRootedTrees_mk_iff p.property.1 p.property.2 p.property.1 p.property.2).2
+    ⟨Iso.refl, congrFun Sym2.map_id _⟩).symm
+
+/-- Every class of edge-rooted trees is the class of a tree on `Fin n` with a distinguished edge for
+some `n`. -/
+theorem edgeRootedTrees.exists_mk_eq (t : edgeRootedTrees.Carrier) :
+    ∃ n, ∃ p : {p : SimpleGraph (Fin n) × Sym2 (Fin n) // p.1.IsTree ∧ p.2 ∈ p.1.edgeSet},
+      edgeRootedTrees.mk p.val.1 p.val.2 p.property.1 p.property.2 = t := by
+  obtain ⟨n, ⟨p⟩⟩ := t
+  exact ⟨n, p, edgeRootedTrees.mk_eq_mk_quot p⟩
+
+/-- The isomorphism class of a finite tree `G` with a distinguished edge, oriented from `a` to
+`b`. -/
+noncomputable def arcRootedTrees.mk (G : SimpleGraph V) (a b : V) (hG : G.IsTree)
     (hab : G.Adj a b) : arcRootedTrees.Carrier :=
   ⟨Nat.card V, Quot.mk _
     ⟨(G.map (Finite.equivFin V), Finite.equivFin V a, Finite.equivFin V b),
       (Iso.map (Finite.equivFin V) G).isTree_iff.1 hG,
       (Iso.map (Finite.equivFin V) G).map_adj_iff.2 hab⟩⟩
 
-/-- The size of `mkArcRootedTree G hG a b hab` is the number of vertices of `G`. -/
+/-- The size of the class of a finite tree with a distinguished oriented edge is the number of its
+vertices. -/
 @[simp]
-theorem size_mkArcRootedTree (hG : G.IsTree) {a b : V} (hab : G.Adj a b) :
-    arcRootedTrees.size (mkArcRootedTree G hG a b hab) = Nat.card V :=
+theorem arcRootedTrees.size_mk (G : SimpleGraph V) (a b : V) (hG : G.IsTree) (hab : G.Adj a b) :
+    arcRootedTrees.size (arcRootedTrees.mk G a b hG hab) = Nat.card V :=
   (rfl)
 
-/-- The isomorphism class of a tree `K` on `Fin n` with an edge oriented from `k` to `l` is the
-arc-rooted tree given by `G` and its edge from `a` to `b` exactly when an isomorphism takes `k` to
-`a` and `l` to `b`. -/
-theorem mk_eq_mkArcRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
+private theorem quot_eq_arcRootedTrees_mk_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK : K.IsTree)
     {k l : Fin n} (hkl : K.Adj k l) (hG : G.IsTree) {a b : V} (hab : G.Adj a b) :
     (⟨n, Quot.mk _ ⟨(K, k, l), hK, hkl⟩⟩ : arcRootedTrees.Carrier) =
-      mkArcRootedTree G hG a b hab ↔ ∃ φ : K ≃g G, φ k = a ∧ φ l = b := by
+      arcRootedTrees.mk G a b hG hab ↔ ∃ φ : K ≃g G, φ k = a ∧ φ l = b := by
   let e := Iso.map (Finite.equivFin V) G
-  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkArcRootedTree`, and
-  -- `ArcRootedTreeRel` is by definition the existence of an isomorphism
+  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `arcRootedTrees.mk`,
+  -- and `ArcRootedTreeRel` is by definition the existence of an isomorphism
   refine (sigmaMk_quotMk_eq_iff equivalence_arcRootedTreeRel).trans ⟨?_, fun ⟨φ, h, h'⟩ ↦ ?_⟩
   · rintro ⟨rfl, φ, h, h'⟩
     exact ⟨φ.trans e.symm, by simp [e, h], by simp [e, h']⟩
   · obtain rfl : n = Nat.card V := by simpa using Nat.card_congr φ.toEquiv
     exact ⟨rfl, φ.trans e, by simp [e, h], by simp [e, h']⟩
 
-/-- Every arc-rooted tree is given by a tree on some `Fin n` and an oriented edge. -/
-theorem exists_mkArcRootedTree_eq (t : arcRootedTrees.Carrier) :
-    ∃ (n : ℕ) (G : SimpleGraph (Fin n)) (hG : G.IsTree) (a b : Fin n) (hab : G.Adj a b),
-      mkArcRootedTree G hG a b hab = t := by
-  obtain ⟨n, ⟨⟨⟨G, a, b⟩, hG, hab⟩⟩⟩ := t
-  exact ⟨n, G, hG, a, b, hab,
-    ((mk_eq_mkArcRootedTree_iff hG hab hG hab).2 ⟨Iso.refl, rfl, rfl⟩).symm⟩
-
-/-- Two trees with a distinguished oriented edge give the same arc-rooted tree exactly when an
-isomorphism takes source to source and target to target. -/
-theorem mkArcRootedTree_eq_iff {hG : G.IsTree} {hH : H.IsTree} {a b : V} {c d : W}
+/-- Two finite trees with a distinguished oriented edge determine the same isomorphism class exactly
+when there is a graph isomorphism between them that sends source to source and target to target. -/
+theorem arcRootedTrees.mk_eq_mk_iff {a b : V} {c d : W} {hG : G.IsTree} {hH : H.IsTree}
     {hab : G.Adj a b} {hcd : H.Adj c d} :
-    mkArcRootedTree G hG a b hab = mkArcRootedTree H hH c d hcd ↔
+    arcRootedTrees.mk G a b hG hab = arcRootedTrees.mk H c d hH hcd ↔
       ∃ φ : G ≃g H, φ a = c ∧ φ b = d := by
   let e := Iso.map (Finite.equivFin V) G
-  -- the left-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkArcRootedTree`
-  exact (mk_eq_mkArcRootedTree_iff (e.isTree_iff.1 hG) (e.map_adj_iff.2 hab) hH hcd).trans
+  -- the left-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `arcRootedTrees.mk`
+  exact (quot_eq_arcRootedTrees_mk_iff (e.isTree_iff.1 hG) (e.map_adj_iff.2 hab) hH hcd).trans
     ((RelIso.relIsoCongr e.symm (.refl _)).exists_congr fun φ ↦ by simp [e])
+
+/-- The class of a tree on `Fin n` with a distinguished oriented edge is the class of that
+representative. -/
+theorem arcRootedTrees.mk_eq_mk_quot {n : ℕ}
+    (p : {p : SimpleGraph (Fin n) × (Fin n × Fin n) // p.1.IsTree ∧ p.1.Adj p.2.1 p.2.2}) :
+    arcRootedTrees.mk p.val.1 p.val.2.1 p.val.2.2 p.property.1 p.property.2 = ⟨n, Quot.mk _ p⟩ :=
+  ((quot_eq_arcRootedTrees_mk_iff p.property.1 p.property.2 p.property.1 p.property.2).2
+    ⟨Iso.refl, rfl, rfl⟩).symm
+
+/-- Every class of arc-rooted trees is the class of a tree on `Fin n` with a distinguished oriented
+edge for some `n`. -/
+theorem arcRootedTrees.exists_mk_eq (t : arcRootedTrees.Carrier) :
+    ∃ n, ∃ p : {p : SimpleGraph (Fin n) × (Fin n × Fin n) // p.1.IsTree ∧ p.1.Adj p.2.1 p.2.2},
+      arcRootedTrees.mk p.val.1 p.val.2.1 p.val.2.2 p.property.1 p.property.2 = t := by
+  obtain ⟨n, ⟨p⟩⟩ := t
+  exact ⟨n, p, arcRootedTrees.mk_eq_mk_quot p⟩
 
 /-- Two trees with distinguished edges `ab` and `cd` give the same edge-rooted tree exactly when the
 arc-rooted tree with the edge oriented from `a` to `b` is that with the edge oriented from `c` to
 `d` or that with the edge oriented from `d` to `c`. -/
-theorem mkEdgeRootedTree_eq_iff_mkArcRootedTree_eq {hG : G.IsTree} {hH : H.IsTree} {a b : V}
+theorem edgeRootedTrees.mk_eq_mk_iff_arcRootedTrees_mk_eq {hG : G.IsTree} {hH : H.IsTree} {a b : V}
     {c d : W} (hab : G.Adj a b) (hcd : H.Adj c d) :
-    mkEdgeRootedTree G hG s(a, b) (G.mem_edgeSet.2 hab) =
-        mkEdgeRootedTree H hH s(c, d) (H.mem_edgeSet.2 hcd) ↔
-      mkArcRootedTree G hG a b hab = mkArcRootedTree H hH c d hcd ∨
-        mkArcRootedTree G hG a b hab = mkArcRootedTree H hH d c hcd.symm := by
-  simp only [mkEdgeRootedTree_eq_iff, mkArcRootedTree_eq_iff, Sym2.map_mk, Sym2.eq_iff, exists_or]
+    edgeRootedTrees.mk G s(a, b) hG (G.mem_edgeSet.2 hab) =
+        edgeRootedTrees.mk H s(c, d) hH (H.mem_edgeSet.2 hcd) ↔
+      arcRootedTrees.mk G a b hG hab = arcRootedTrees.mk H c d hH hcd ∨
+        arcRootedTrees.mk G a b hG hab = arcRootedTrees.mk H d c hH hcd.symm := by
+  simp only [edgeRootedTrees.mk_eq_mk_iff, arcRootedTrees.mk_eq_mk_iff, Sym2.map_mk, Sym2.eq_iff,
+    exists_or]
 
 end OfTree
 

@@ -95,12 +95,12 @@ private theorem homOf_comp {X Y Z : Free R C} (f : obj X ⟶ obj Y) (g : obj Y �
 private theorem homOf_id (X : Free R C) : homOf (𝟙 (obj X)) = 𝟙 X :=
   (embedding R C).map_id _
 
-/-- `CategoryTheory.Free.hom_induction` for morphisms between objects of `Free R C`, with the
+/-- `CategoryTheory.Free.hom_induction_on` for morphisms between objects of `Free R C`, with the
 base case stated through `homOf`. -/
 private theorem homOf_induction {X Y : Free R C} {P : (X ⟶ Y) → Prop}
     (zero : P 0) (add : ∀ f g, P f → P g → P (f + g)) (smul : ∀ (r : R) f, P f → P (r • f))
     (homOf : ∀ f : obj X ⟶ obj Y, P (homOf f)) (f : X ⟶ Y) : P f :=
-  hom_induction (X := obj X) (Y := obj Y) (P := P) zero add smul homOf f
+  hom_induction_on R (X := obj X) (Y := obj Y) (P := P) f zero homOf add smul
 
 /-! ### The tensor product -/
 

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Lift
 import TauCeti.Algebra.Bialgebra.FaithfullyFlat
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Smoothness of the symplectic group
@@ -89,6 +90,11 @@ theorem smoothCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra :
     smoothCommHopfAlgProperty R (finiteTypeCoordinateHopfAlgebra R m).obj := by
   rw [smoothCommHopfAlgProperty_iff, finiteTypeCoordinateHopfAlgebra_obj]
   infer_instance
+
+/-- The coordinate algebra of `Sp_{2m}` over a field is reduced, being smooth. -/
+instance instIsReducedCoordinateHopfAlgebra (k : Type u) [Field k] :
+    IsReduced (coordinateHopfAlgebra k m) :=
+  isReduced_of_smooth k _
 
 end
 

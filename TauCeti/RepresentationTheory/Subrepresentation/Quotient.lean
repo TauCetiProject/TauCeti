@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Subrepresentation
+public import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
@@ -14,7 +14,10 @@ import TauCeti.LinearAlgebra.LinearMap.Ker
 Mathlib's `Subrepresentation.quotient` is the representation a subrepresentation `W'` of `ρ`
 induces on the quotient `W ⧸ W'`. The quotient map `Subrepresentation.mkQ` is an intertwining map
 from `ρ` onto it, the analogue of `Submodule.mkQ`; it is surjective and, with the inclusion
-`Subrepresentation.subtype`, forms the short exact sequence `0 → W' → W → W ⧸ W' → 0`.
+`Subrepresentation.subtype`, forms the short exact sequence `0 → W' → W → W ⧸ W' → 0`. An
+intertwining map vanishing on `W'` descends to the quotient (`Subrepresentation.liftQ`). For
+subrepresentations `S ≤ T` of `ρ`, the subquotient `T ⧸ S` is `(S.comap T.subtype).quotient`; it
+is irreducible when `T` covers `S`, that is, when `S < T` and nothing lies strictly between them.
 
 ## The quotient by a subrepresentation with a complement
 
@@ -45,6 +48,10 @@ complement.
 
 ## Main results
 
+* `Subrepresentation.mkQ_comap_subtype_eq_zero_iff`: a vector of `T` has zero class in the
+  subquotient `T ⧸ (S ⊓ T)` exactly when it lies in `S`.
+* `Subrepresentation.isSimpleOrder_quotient_comap_subtype_of_covBy`: if `T` covers `S`, then the
+  subquotient `T ⧸ S` is nonzero and has no proper nonzero subrepresentation.
 * `Subrepresentation.quotient_hom_ext`: maps out of a quotient are determined by their composites
   with the quotient map.
 * `Subrepresentation.ker_le_ker_quotient`: elements acting trivially also act trivially on each
@@ -145,6 +152,44 @@ theorem liftQ_unique (g : ρ'.quotient.IntertwiningMap σ) (hg : g.comp ρ'.mkQ 
   quotient_hom_ext ρ' (hg.trans (liftQ_comp_mkQ ρ' f h).symm)
 
 end liftQ
+
+/-- The class in the subquotient `T ⧸ (S ⊓ T)` of a vector of `T` is zero exactly when the vector
+lies in `S`. -/
+theorem mkQ_comap_subtype_eq_zero_iff {S T : Subrepresentation ρ} (x : T.toSubmodule) :
+    (S.comap T.subtype).mkQ x = 0 ↔ (x : W) ∈ S := by
+  rw [coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_toSubmodule, mem_comap,
+    coe_subtype]
+
+/-- **Consecutive subrepresentations have an irreducible subquotient.** If `T` covers `S` in the
+lattice of subrepresentations, then `T ⧸ S` is nonzero without proper nonzero subrepresentations.
+Over a field the conclusion is `Representation.IsIrreducible`. -/
+theorem isSimpleOrder_quotient_comap_subtype_of_covBy {S T : Subrepresentation ρ} (h : S ⋖ T) :
+    IsSimpleOrder (Subrepresentation (S.comap T.subtype).quotient) := by
+  let q := (S.comap T.subtype).mkQ
+  have hq (x : T.toSubmodule) : q x = 0 ↔ (x : W) ∈ S := mkQ_comap_subtype_eq_zero_iff x
+  obtain ⟨x, hxT, hxS⟩ := exists_mem_notMem_of_lt h.lt
+  have : Nontrivial (T.toSubmodule ⧸ (S.comap T.subtype).toSubmodule) :=
+    ⟨q ⟨x, hxT⟩, 0, fun h0 ↦ hxS ((hq _).1 h0)⟩
+  refine ⟨fun U ↦ ?_⟩
+  -- `R` is the inverse image of `U` in `T`, a subrepresentation between `S` and `T`.
+  let R := (T.subtype.comp (U.comap q).subtype).range
+  have hR (y : T.toSubmodule) : (y : W) ∈ R ↔ q y ∈ U := by
+    rw [Representation.IntertwiningMap.mem_range]
+    refine ⟨?_, fun hy ↦ ⟨⟨y, mem_comap.2 hy⟩, by simp⟩⟩
+    rintro ⟨z, hz⟩
+    obtain rfl : (z : T.toSubmodule) = y := Subtype.ext (by simpa using hz)
+    exact mem_comap.1 z.property
+  have hSR : S ≤ R := fun s hs ↦
+    (hR ⟨s, h.le hs⟩).2 ((hq ⟨s, h.le hs⟩).2 hs ▸ U.toSubmodule.zero_mem)
+  have hRT : R ≤ T := by
+    rintro _ ⟨z, rfl⟩
+    simp
+  refine (h.eq_or_eq hSR hRT).imp (fun hRS ↦ eq_bot_iff.2 fun u hu ↦ ?_)
+    fun hRT ↦ eq_top_iff.2 fun u _ ↦ ?_
+  · obtain ⟨y, rfl⟩ := (S.comap T.subtype).mkQ_surjective u
+    exact mem_bot.2 ((hq y).2 (hRS ▸ (hR y).2 hu))
+  · obtain ⟨y, rfl⟩ := (S.comap T.subtype).mkQ_surjective u
+    exact (hR y).1 (hRT.symm ▸ y.property)
 
 /-- **The quotient by a subrepresentation is equivalent to any complement of it.** If `ρ₁` and
 `ρ₂` are complementary subrepresentations of `ρ`, the representation `ρ₁.quotient` on `W ⧸ ρ₁` is
