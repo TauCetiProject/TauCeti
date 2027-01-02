@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 
