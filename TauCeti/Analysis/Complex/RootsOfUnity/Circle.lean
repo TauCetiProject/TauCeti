@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Roots of unity in the circle
@@ -27,6 +29,8 @@ spaces.
   fixes a nonzero complex number only for `k = 0`, so `ℤ/n` acts freely on `ℂ \ {0}` this way.
 * `ZMod.exists_toCircle_pow_eq_toCircle`: for `n` coprime to `b`, every `n`-th root of unity
   `toCircle j` is the `b`-th power of an `n`-th root of unity.
+* `Circle.natCard_ker_zpowGroupHom`: an integer-power kernel has cardinality `|q|`,
+  with `Nat.card = 0` for the infinite zero-power kernel.
 * `ZMod.natCard_toCircle_pow_eq_one`: for arbitrary `b`, exactly `gcd(n, b)` elements `k` have
   `toCircle k ^ b = 1`, so the kernel of this action of `ℤ/n` has order `gcd(n, b)`.
 -/
@@ -89,3 +93,22 @@ theorem natCard_toCircle_pow_eq_one (b : ℕ) :
   rw [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, toCircle_pow_eq_one_iff]
 
 end ZMod
+
+namespace Circle
+
+/-- The integer-power kernel in the circle has `Nat.card = |q|`, including `q = 0`,
+when the kernel is infinite and `Nat.card` is zero. -/
+theorem natCard_ker_zpowGroupHom (q : ℤ) :
+    Nat.card (zpowGroupHom (α := Circle) q).ker = q.natAbs := by
+  have hker : (zpowGroupHom (α := Circle) q).ker = (powMonoidHom q.natAbs).ker := by
+    ext t
+    simp only [MonoidHom.mem_ker, zpowGroupHom_apply, powMonoidHom_apply,
+      pow_natAbs_eq_one]
+  rw [hker]
+  by_cases hq : q = 0
+  · subst q
+    simp [Nat.card_eq_zero_of_infinite]
+  · have : NeZero q.natAbs := ⟨Int.natAbs_ne_zero.mpr hq⟩
+    exact TauCeti.natCard_powMonoidHom_ker Circle q.natAbs
+
+end Circle
