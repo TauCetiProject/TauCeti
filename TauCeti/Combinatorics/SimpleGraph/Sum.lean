@@ -46,6 +46,11 @@ The supremum of graphs mapped by `Function.Embedding.sigmaMk` gives an indexed d
 union. Its adjacency is the original adjacency within each fiber, and there are no edges
 between different fibers. This form supports decompositions such as deletion of a path-tree root.
 
+Joining the two summands by an edge `s(inl v, inr w)` gives the graph
+`(G ⊕g H) ⊔ edge (inl v) (inr w)`, which Mathlib shows is connected when `G` and `H` are. An
+isomorphism of such joined graphs that matches the ends of the joining edges restricts, for
+connected summands, to isomorphisms of the summands matching those ends.
+
 Adjacency in Mathlib's complete bipartite graph `completeBipartiteGraph V W` is decidable by
 `SimpleGraph.instDecidableRelCompleteBipartiteGraphAdj`, so its degrees and adjacency matrix are
 defined without further instances, and `SimpleGraph.Iso.completeBipartiteGraphComm` exchanges its
@@ -74,6 +79,13 @@ two sides. The supremum of the two graphs is the join of `G` and `H`.
   have no other neighbours splits off as a copy of `K₂`.
 * `SimpleGraph.Preconnected.nonempty_iso_top_fin_two_of_adj` — a preconnected graph with an edge
   whose ends have no other neighbours is `K₂`.
+* `SimpleGraph.Iso.sumSupEdgeCongr`, `SimpleGraph.Iso.sumSupEdgeComm` — isomorphisms of the
+  summands matching the ends of the joining edges give an isomorphism of the graphs
+  `(G ⊕g H) ⊔ edge (inl v) (inr w)` obtained by joining the summands by an edge, and the two
+  summands of such a graph may be exchanged.
+* `SimpleGraph.Iso.exists_iso_left_of_sumSupEdge`, `SimpleGraph.Iso.exists_iso_right_of_sumSupEdge`
+  — connected graphs joined by an edge are determined, up to isomorphism, by the joined graph and
+  the joining edge.
 -/
 
 public section
@@ -337,5 +349,133 @@ theorem Preconnected.nonempty_iso_top_fin_two_of_adj {G : SimpleGraph V} (hG : G
   have : IsEmpty ({a, b}ᶜ : Set V) :=
     not_nonempty_iff.1 fun _ ↦ not_preconnected_sum ((Iso.preconnected_iff e).1 hG)
   exact ⟨e.trans (Iso.sumEmpty _ _)⟩
+
+/-! ### Joining two graphs by an edge -/
+
+section SumSupEdge
+
+variable {G : SimpleGraph V} {H : SimpleGraph W} {V' W' : Type*} {G' : SimpleGraph V'}
+  {H' : SimpleGraph W'}
+
+/-- Isomorphisms of the summands that match the ends of the joining edges give an isomorphism of
+the graphs obtained by joining the summands by an edge. -/
+def Iso.sumSupEdgeCongr (φ : G ≃g G') (ψ : H ≃g H') {v : V} {w : W} {v' : V'} {w' : W'}
+    (hv : φ v = v') (hw : ψ w = w') :
+    (G ⊕g H) ⊔ edge (.inl v) (.inr w) ≃g (G' ⊕g H') ⊔ edge (.inl v') (.inr w') where
+  toEquiv := Equiv.sumCongr φ.toEquiv ψ.toEquiv
+  map_rel_iff' {a b} := by
+    subst hv hw
+    rcases a with a | a <;> rcases b with b | b <;> simp [edge_adj, Iso.map_adj_iff]
+
+/-- The isomorphism induced by isomorphisms of the summands acts on the left summand by the first
+isomorphism. -/
+@[simp]
+theorem Iso.sumSupEdgeCongr_inl (φ : G ≃g G') (ψ : H ≃g H') {v : V} {w : W} {v' : V'}
+    {w' : W'} (hv : φ v = v') (hw : ψ w = w') (x : V) :
+    Iso.sumSupEdgeCongr φ ψ hv hw (.inl x) = .inl (φ x) :=
+  (rfl)
+
+/-- The isomorphism induced by isomorphisms of the summands acts on the right summand by the second
+isomorphism. -/
+@[simp]
+theorem Iso.sumSupEdgeCongr_inr (φ : G ≃g G') (ψ : H ≃g H') {v : V} {w : W} {v' : V'}
+    {w' : W'} (hv : φ v = v') (hw : ψ w = w') (y : W) :
+    Iso.sumSupEdgeCongr φ ψ hv hw (.inr y) = .inr (ψ y) :=
+  (rfl)
+
+/-- The two summands of a graph obtained by joining them by an edge may be exchanged. -/
+def Iso.sumSupEdgeComm (v : V) (w : W) :
+    (G ⊕g H) ⊔ edge (.inl v) (.inr w) ≃g (H ⊕g G) ⊔ edge (.inl w) (.inr v) where
+  toEquiv := Equiv.sumComm V W
+  map_rel_iff' {a b} := by
+    rcases a with a | a <;> rcases b with b | b <;> simp [edge_adj, and_comm]
+
+/-- Exchanging the summands sends the left summand to the right one. -/
+@[simp]
+theorem Iso.sumSupEdgeComm_inl (v : V) (w : W) (x : V) :
+    Iso.sumSupEdgeComm (G := G) (H := H) v w (.inl x) = .inr x :=
+  (rfl)
+
+/-- Exchanging the summands sends the right summand to the left one. -/
+@[simp]
+theorem Iso.sumSupEdgeComm_inr (v : V) (w : W) (y : W) :
+    Iso.sumSupEdgeComm (G := G) (H := H) v w (.inr y) = .inl y :=
+  (rfl)
+
+/-- Exchanging the summands back is the inverse of exchanging them. -/
+@[simp]
+theorem Iso.sumSupEdgeComm_symm (v : V) (w : W) :
+    (Iso.sumSupEdgeComm (G := G) (H := H) v w).symm = Iso.sumSupEdgeComm w v := by
+  ext x
+  rcases x with x | x <;> rfl
+
+/-- Vertices reachable from a left vertex of a disjoint sum are left vertices. -/
+theorem exists_eq_inl_of_reachable_sum {a : V} {z : V ⊕ W}
+    (h : (G ⊕g H).Reachable (.inl a) z) : ∃ x, z = .inl x := by
+  rcases z with x | y
+  · exact ⟨x, rfl⟩
+  · exact (not_reachable_sum_inl_inr a y h).elim
+
+/-- Vertices reachable from a right vertex of a disjoint sum are right vertices. -/
+theorem exists_eq_inr_of_reachable_sum {b : W} {z : V ⊕ W}
+    (h : (G ⊕g H).Reachable (.inr b) z) : ∃ y, z = .inr y := by
+  rcases z with x | y
+  · exact (not_reachable_sum_inl_inr x b h.symm).elim
+  · exact ⟨y, rfl⟩
+
+/-- The edges of the disjoint sum are the edges of the graph obtained by joining the summands by an
+edge, other than the joining edge. -/
+theorem sum_adj_iff_sup_edge_adj {v : V} {w : W} {x y : V ⊕ W} :
+    (G ⊕g H).Adj x y ↔
+      ((G ⊕g H) ⊔ edge (.inl v) (.inr w)).Adj x y ∧ ¬(edge (.inl v) (.inr w)).Adj x y := by
+  rcases x with x | x <;> rcases y with y | y <;> simp [edge_adj]
+
+/-- An isomorphism between two graphs obtained by joining connected graphs by an edge, which
+matches the ends of the joining edges, restricts to an isomorphism of the left summands that
+matches their ends of the joining edges. -/
+theorem Iso.exists_iso_left_of_sumSupEdge (hG : G.Preconnected) (hG' : G'.Preconnected)
+    {v : V} {w : W} {v' : V'} {w' : W'}
+    (φ : (G ⊕g H) ⊔ edge (.inl v) (.inr w) ≃g (G' ⊕g H') ⊔ edge (.inl v') (.inr w'))
+    (hv : φ (.inl v) = .inl v') (hw : φ (.inr w) = .inr w') : ∃ ψ : G ≃g G', ψ v = v' := by
+  -- The isomorphism matches the joining edges, so it is also an isomorphism of the sums.
+  have hedge (a b : V ⊕ W) :
+      (edge (.inl v') (.inr w')).Adj (φ a) (φ b) ↔ (edge (.inl v) (.inr w)).Adj a b := by
+    simp only [edge_adj, ← hv, ← hw, φ.injective.eq_iff, ne_eq]
+  let σ : G ⊕g H ≃g G' ⊕g H' :=
+    ⟨φ.toEquiv, fun {a b} ↦ by
+      rw [sum_adj_iff_sup_edge_adj, sum_adj_iff_sup_edge_adj]
+      exact and_congr φ.map_rel_iff (not_congr (hedge a b))⟩
+  have hσ (x : V ⊕ W) : σ x = φ x := rfl
+  -- The isomorphism of the sums preserves the left summands, which are connected.
+  have hf (x : V) : ∃ x', σ (.inl x) = .inl x' := by
+    refine exists_eq_inl_of_reachable_sum (G := G') (H := H') (a := v') ?_
+    rw [← hv, ← hσ, Iso.reachable_iff]
+    exact (hG v x).map Embedding.sumInl.toHom
+  have hg (x' : V') : ∃ x, σ.symm (.inl x') = .inl x := by
+    refine exists_eq_inl_of_reachable_sum (G := G) (H := H) (a := v) ?_
+    have hv' : σ.symm (.inl v') = .inl v := σ.symm_apply_eq.2 hv.symm
+    rw [← hv', Iso.reachable_iff]
+    exact (hG' v' x').map Embedding.sumInl.toHom
+  choose f hf using hf
+  choose g hg using hg
+  have hgf (x : V) : g (f x) = x :=
+    Sum.inl_injective ((hg (f x)).symm.trans (σ.symm_apply_eq.2 (hf x).symm))
+  have hfg (x' : V') : f (g x') = x' :=
+    Sum.inl_injective ((hf (g x')).symm.trans ((σ.symm_apply_eq.1 (hg x')).symm))
+  refine ⟨⟨⟨f, g, hgf, hfg⟩, fun {a b} ↦ ?_⟩, Sum.inl_injective ((hf v).symm.trans hv)⟩
+  rw [Equiv.coe_fn_mk, ← sum_adj_inl (H := H'), ← hf, ← hf, σ.map_rel_iff, sum_adj_inl]
+
+/-- An isomorphism between two graphs obtained by joining connected graphs by an edge, which
+matches the ends of the joining edges, restricts to an isomorphism of the right summands that
+matches their ends of the joining edges. -/
+theorem Iso.exists_iso_right_of_sumSupEdge (hH : H.Preconnected) (hH' : H'.Preconnected)
+    {v : V} {w : W} {v' : V'} {w' : W'}
+    (φ : (G ⊕g H) ⊔ edge (.inl v) (.inr w) ≃g (G' ⊕g H') ⊔ edge (.inl v') (.inr w'))
+    (hv : φ (.inl v) = .inl v') (hw : φ (.inr w) = .inr w') : ∃ χ : H ≃g H', χ w = w' :=
+  Iso.exists_iso_left_of_sumSupEdge hH hH'
+    (((Iso.sumSupEdgeComm v w).symm.trans φ).trans (Iso.sumSupEdgeComm v' w'))
+    (by simp [hw]) (by simp [hv])
+
+end SumSupEdge
 
 end SimpleGraph
