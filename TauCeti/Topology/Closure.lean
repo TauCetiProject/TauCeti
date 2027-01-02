@@ -47,6 +47,8 @@ read back into `S` are records, form an open set, and surround every point of th
 
 ## Main declarations
 
+* `Disjoint.compl_eq_closure_union_of_compl_eq_union`: if the complement of `c` is the union of `a`
+  and `b`, and `b` does not meet the closure of `a`, then `bᶜ = closure a ∪ c`.
 * `TauCeti.interior_compl_union_interior_eq_univ_iff`: the interiors of `sᶜ` and `t` cover the
   space if and only if `closure s ⊆ interior t`.
 * `TauCeti.interior_compl_singleton_union_interior_eq_univ`: the interiors of the complement of a
@@ -109,6 +111,16 @@ theorem IsClosed.eq_of_inter_nonempty_iff {X : Type*} [TopologicalSpace X] {s t 
   simp only [mem_closure_iff]
   exact forall_congr' fun U ↦ forall_congr' fun hU ↦ forall_congr' fun _ ↦ by
     simpa only [inter_comm U] using h U hU
+
+/-- Let the complement of `c` be the union of two sets `a` and `b` such that `b` does not meet the
+closure of `a`. Then the complement of `b` is the union of `closure a` and `c`. -/
+theorem Disjoint.compl_eq_closure_union_of_compl_eq_union {X : Type*} [TopologicalSpace X]
+    {a b c : Set X} (hab : Disjoint (closure a) b) (h : cᶜ = a ∪ b) : bᶜ = closure a ∪ c := by
+  ext z
+  have hz := Set.ext_iff.1 h z
+  have hd : z ∈ closure a → z ∉ b := (disjoint_left.1 hab ·)
+  have hcl : z ∈ a → z ∈ closure a := (subset_closure ·)
+  grind
 
 namespace TauCeti
 
