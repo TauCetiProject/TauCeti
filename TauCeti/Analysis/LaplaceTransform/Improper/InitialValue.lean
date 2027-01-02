@@ -10,7 +10,6 @@ public import TauCeti.Analysis.LaplaceTransform.Improper.Basic
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.LaplaceTransform.Improper.Decay
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
@@ -85,7 +84,9 @@ private theorem ImproperLaplaceConvergent.isLittleO_improperLaplace_sector_of_ne
   have hfη (t : ℝ) (ht : t ∈ Ioc 0 η) : ‖‖f t‖‖ ≤ c / (2 * K) * t ^ (a + 1 - 1) := by
     have h : ‖f t‖ ≤ c / (2 * K) * ‖t ^ a‖ := hη ht
     rwa [norm_norm, add_sub_cancel_right, ← Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le a)]
-  filter_upwards [(hf.isLittleO_sub_truncation_sector hδ hη0 (-(a + 1))).bound (half_pos hc),
+  have htail := hf.isLittleO_improperLaplace_sub_intervalIntegral_sector 0 hδ hη0 (-(a + 1))
+  simp only [sub_zero] at htail
+  filter_upwards [htail.bound (half_pos hc),
     mem_inf_of_left (isCompact_singleton (x := (0 : ℂ))).compl_mem_cocompact,
     mem_inf_of_right (mem_principal_self _)] with s htail hs0 hsδ
   have hs : 0 < ‖s‖ := norm_pos_iff.mpr hs0
@@ -144,9 +145,7 @@ private theorem _root_.MeasureTheory.LocallyIntegrableOn.hasImproperLaplace_cpow
     HasImproperLaplace (fun t : ℝ ↦ (t : ℂ) ^ ν • A) s
       ((Gamma (ν + 1) * s ^ (-(ν + 1))) • A) := by
   rcases lt_or_ge (-1) ν.re with hν | hν
-  · have hν' : 0 < (ν + 1).re := by simpa using neg_lt_iff_pos_add.mp hν
-    simpa using (((ContinuousLinearMap.id ℂ ℂ).smulRight A).hasLaplace
-      (hasLaplace_cpow_sub_one hν' hs)).hasImproperLaplace
+  · exact (hasLaplace_cpow_smul_const hν hs A).hasImproperLaplace
   · obtain rfl := ((hf 0 self_mem_Ici).filter_mono
       (nhdsWithin_mono 0 Ioi_subset_Ici_self)).eq_zero_of_tendsto_cpow_neg_smul hν hA
     simpa [Pi.zero_def] using (hasLaplace_zero (E := E) s).hasImproperLaplace
