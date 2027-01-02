@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Preadditive
-public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-public import Mathlib.CategoryTheory.Preadditive.Opposite
+public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.CategoryTheory.Sites.SheafHom
 public import TauCeti.CategoryTheory.InvolutiveDual
 import Mathlib.Algebra.Category.Grp.Limits
+import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 
 /-!
 # The internal Hom of sheaves with values in a preadditive category
@@ -55,10 +54,11 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 
 -- The bodies of the three definitions of the internal Hom are exposed because the statements below
 -- apply its sections as natural transformations.
+
 -- This is a separate definition, so that Lean can compare the types of the evaluation maps below
 -- without unfolding them to presheaves of morphisms. With these fields written directly in
--- `preadditivePresheafHom`, the statement of `preadditiveSheafHomEval_app_hom` is very slow to
--- check.
+-- `preadditivePresheafHom`, the statement of `preadditiveSheafHomEval_app_hom` exceeds the default
+-- heartbeat limit.
 /-- The presheaf of abelian groups `U ↦ (F|_U ⟶ G|_U)`, for two presheaves `F` and `G`. This is the
 value of the functor `preadditivePresheafHom`, see `preadditivePresheafHom_obj_obj`. -/
 @[expose]
@@ -72,36 +72,34 @@ def preadditivePresheafHomObj (F G : Cᵒᵖ ⥤ A) : Cᵒᵖ ⥤ AddCommGrpCat.
 
 /-- The presheaf of abelian groups which sends `U` to the group of morphisms `F|_U ⟶ G|_U` between
 the restrictions to `Over U`, as a functor of the presheaves `F` and `G`. Its underlying presheaf
-of types is `presheafHom F G`. -/
+of types is `presheafHom F G`, and over each `U` it acts on morphisms by `preadditiveCoyoneda`. -/
 @[expose, simps! obj_obj_obj]
 def preadditivePresheafHom :
     (Cᵒᵖ ⥤ A)ᵒᵖ ⥤ (Cᵒᵖ ⥤ A) ⥤ Cᵒᵖ ⥤ AddCommGrpCat.{max u v v'} where
   obj F :=
     { obj G := preadditivePresheafHomObj F.unop G
       map β :=
-        { app _ := AddCommGrpCat.ofHom (AddMonoidHom.mk' (· ≫ Functor.whiskerLeft _ β)
-            fun _ _ ↦ Preadditive.add_comp ..)
+        { app U := (preadditiveCoyoneda.obj (op ((Over.forget U.unop).op ⋙ F.unop))).map
+            (Functor.whiskerLeft _ β)
           naturality _ _ _ := rfl }
-      map_id _ := NatTrans.ext <| funext fun _ ↦ AddCommGrpCat.hom_ext <|
-        AddMonoidHom.ext fun φ : (Over.forget _).op ⋙ F.unop ⟶ _ ↦ Category.comp_id φ
-      map_comp β γ := NatTrans.ext <| funext fun _ ↦ AddCommGrpCat.hom_ext <|
-        AddMonoidHom.ext fun φ : (Over.forget _).op ⋙ F.unop ⟶ _ ↦
-          (Category.assoc φ (Functor.whiskerLeft _ β) (Functor.whiskerLeft _ γ)).symm }
+      map_id _ := NatTrans.ext <| funext fun _ ↦ (preadditiveCoyoneda.obj _).map_id _
+      map_comp β γ := NatTrans.ext <| funext fun _ ↦
+        (preadditiveCoyoneda.obj _).map_comp (Functor.whiskerLeft _ β) (Functor.whiskerLeft _ γ) }
   map α :=
-    { app _ :=
-        { app _ := AddCommGrpCat.ofHom (AddMonoidHom.mk' (Functor.whiskerLeft _ α.unop ≫ ·)
-            fun _ _ ↦ Preadditive.comp_add ..)
+    { app G :=
+        { app U := (preadditiveCoyoneda.map
+            (Functor.whiskerLeft (Over.forget U.unop).op α.unop).op).app (_ ⋙ G)
           naturality _ _ _ := rfl }
-      naturality G _ β := NatTrans.ext <| funext fun U ↦ AddCommGrpCat.hom_ext <|
-        AddMonoidHom.ext fun φ : (Over.forget U.unop).op ⋙ _ ⟶ (Over.forget U.unop).op ⋙ G ↦
-          (Category.assoc (Functor.whiskerLeft _ α.unop) φ (Functor.whiskerLeft _ β)).symm }
-  map_id F := NatTrans.ext <| funext fun G ↦ NatTrans.ext <| funext fun U ↦
-    AddCommGrpCat.hom_ext <| AddMonoidHom.ext
-      fun φ : (Over.forget U.unop).op ⋙ F.unop ⟶ (Over.forget U.unop).op ⋙ G ↦ Category.id_comp φ
+      naturality _ _ β := NatTrans.ext <| funext fun _ ↦
+        (preadditiveCoyoneda.map (Functor.whiskerLeft _ α.unop).op).naturality
+          (Functor.whiskerLeft _ β) }
+  map_id _ := NatTrans.ext <| funext fun _ ↦ NatTrans.ext <| funext fun _ ↦
+    congr_app (preadditiveCoyoneda.map_id _) _
   map_comp α γ := NatTrans.ext <| funext fun _ ↦ NatTrans.ext <| funext fun _ ↦
-    AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun φ ↦
-      Category.assoc (Functor.whiskerLeft _ γ.unop) (Functor.whiskerLeft _ α.unop) φ
+    congr_app (preadditiveCoyoneda.map_comp (Functor.whiskerLeft _ α.unop).op
+      (Functor.whiskerLeft _ γ.unop).op) _
 
+-- This is not a simp lemma, because the simp lemmas below are stated for the values of the functor.
 /-- The values of the functor `preadditivePresheafHom` are the presheaves
 `preadditivePresheafHomObj`. -/
 theorem preadditivePresheafHom_obj_obj (F : (Cᵒᵖ ⥤ A)ᵒᵖ) (G : Cᵒᵖ ⥤ A) :
@@ -137,20 +135,17 @@ theorem preadditivePresheafHom_map_app_app_apply {F F' : (Cᵒᵖ ⥤ A)ᵒᵖ} 
       Functor.whiskerLeft (Over.forget U.unop).op α.unop ≫ φ :=
   (rfl)
 
-instance (F : (Cᵒᵖ ⥤ A)ᵒᵖ) : (preadditivePresheafHom.obj F).Additive where
-  map_add {G G' β β'} := NatTrans.ext <| funext fun U ↦ ConcreteCategory.hom_ext _ _ fun φ ↦ by
-    rw [NatTrans.app_add, AddCommGrpCat.hom_add_apply, preadditivePresheafHom_obj_map_app_apply,
-      preadditivePresheafHom_obj_map_app_apply, preadditivePresheafHom_obj_map_app_apply]
-    exact Preadditive.comp_add _ _ _ φ (Functor.whiskerLeft _ β) (Functor.whiskerLeft _ β')
+instance (F : (Cᵒᵖ ⥤ A)ᵒᵖ) : (preadditivePresheafHom.obj F).Additive :=
+  have (U : Cᵒᵖ) : ((preadditivePresheafHom.obj F).flip.obj U).Additive :=
+    inferInstanceAs ((Functor.whiskeringLeft _ _ A).obj (Over.forget U.unop).op ⋙
+      preadditiveCoyoneda.obj (op ((Over.forget U.unop).op ⋙ F.unop))).Additive
+  Functor.additive_of_flip_obj _
 
-instance (G : Cᵒᵖ ⥤ A) : (preadditivePresheafHom.flip.obj G).Additive where
-  map_add {F F' α α'} := NatTrans.ext <| funext fun U ↦ ConcreteCategory.hom_ext _ _
-    fun φ : ((preadditivePresheafHom.obj F).obj G).obj U ↦ by
-      rw [NatTrans.app_add, AddCommGrpCat.hom_add_apply]
-      simp only [Functor.flip_obj_obj, Functor.flip_obj_map,
-        preadditivePresheafHom_map_app_app_apply]
-      exact Preadditive.add_comp _ _ _ (Functor.whiskerLeft _ α.unop)
-        (Functor.whiskerLeft _ α'.unop) φ
+instance (G : Cᵒᵖ ⥤ A) : (preadditivePresheafHom.flip.obj G).Additive :=
+  have (U : Cᵒᵖ) : ((preadditivePresheafHom.flip.obj G).flip.obj U).Additive :=
+    inferInstanceAs (((Functor.whiskeringLeft _ _ A).obj (Over.forget U.unop).op).op ⋙
+      preadditiveYoneda.obj ((Over.forget U.unop).op ⋙ G)).Additive
+  Functor.additive_of_flip_obj _
 
 /-- The internal Hom into a sheaf is a sheaf. -/
 theorem Presheaf.IsSheaf.preadditivePresheafHom (F : Cᵒᵖ ⥤ A) {G : Cᵒᵖ ⥤ A}
@@ -190,11 +185,12 @@ theorem preadditiveSheafHom_map_app_hom {F F' : (Sheaf J A)ᵒᵖ} (α : F ⟶ F
       (preadditivePresheafHom.map α.unop.hom.op).app G.obj :=
   (rfl)
 
--- This is not a simp lemma, because `simp` rewrites the type of its left side.
+-- The value formula is tried before `simp` rewrites the type of its left side.
 omit [Preadditive A] in
 /-- Mathlib's isomorphism from the presheaf of types underlying `sheafHom F G` to `presheafHom F G`,
 which underlies `preadditiveSheafHom`, sends a morphism of restricted sheaves to that of restricted
 presheaves. -/
+@[simp↓]
 theorem sheafHom'Iso_hom_app_apply (F G : Sheaf J A) (U : Cᵒᵖ)
     (φ : (J.overPullback A U.unop).obj F ⟶ (J.overPullback A U.unop).obj G) :
     (sheafHom'Iso F G).hom.app U φ = φ.hom :=
@@ -298,12 +294,12 @@ def preadditivePresheafHomEval (T : Cᵒᵖ ⥤ AddCommGrpCat.{max u v w}) :
     AddMonoidHom.ext (evalSection_naturality α)
 
 -- The functors `F` and `G` of `NatTrans.app` are given in the form that `simp` keeps, so that the
--- lemma applies after other simp lemmas.
--- This is not a simp lemma, because `simp` rewrites the types in its left side. After
--- `NatTrans.ext`, `simp only` with this lemma works.
+-- lemma applies after other simp lemmas. It is tried before `simp` rewrites the types in its left
+-- side.
 /-- The value of the evaluation map: for a section `s` over `U` and an object `W : V ⟶ U` of
 `Over U`, the evaluation at `s` sends `φ : F|_V ⟶ T|_V` to the value of `φ` at the restriction of
 `s` to `V`. -/
+@[simp↓]
 theorem preadditivePresheafHomEval_app_app_apply (F T : Cᵒᵖ ⥤ AddCommGrpCat.{max u v w})
     {U : Cᵒᵖ} (s : F.obj U) (W : (Over U.unop)ᵒᵖ)
     (φ : ((preadditivePresheafHom.obj (op F)).obj T).obj (op W.unop.left)) :
@@ -328,11 +324,13 @@ theorem preadditiveSheafHomEval_app_hom (F T : Sheaf J AddCommGrpCat.{max u v w}
   unfold preadditiveSheafHomEval
   exact ObjectProperty.restrictDoubleDual_app_hom ..
 
--- This is not a simp lemma, because `preadditiveSheafHomEval_app_hom` rewrites its left side.
+-- This formula is tried before `preadditiveSheafHomEval_app_hom` rewrites its left side. Here `φ`
+-- is a section of the internal Hom of sheaves, because this is its type after `NatTrans.ext`.
 /-- The value of the evaluation map of sheaves, as in `preadditivePresheafHomEval_app_app_apply`. -/
+@[simp↓]
 theorem preadditiveSheafHomEval_app_hom_app_apply (F T : Sheaf J AddCommGrpCat.{max u v w})
     {U : Cᵒᵖ} (s : F.obj.obj U) (W : (Over U.unop)ᵒᵖ)
-    (φ : ((preadditivePresheafHom.obj (op F.obj)).obj T.obj).obj (op W.unop.left)) :
+    (φ : ((preadditiveSheafHom.obj (op F)).obj T).obj.obj (op W.unop.left)) :
     NatTrans.app (((preadditiveSheafHomEval T).app F).hom.app U s) W φ =
       NatTrans.app φ (op (Over.mk (𝟙 W.unop.left))) (F.obj.map W.unop.hom.op s) := by
   rw [preadditiveSheafHomEval_app_hom]
