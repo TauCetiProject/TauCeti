@@ -9,12 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.LinearAlgebra.LinearPMap.Restrict
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
-import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.CompactResolvent
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
-import TauCeti.Analysis.Normed.Operator.Compact.Basic
-import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -55,8 +53,6 @@ dense span, hence a Hilbert basis. This assembly follows the bounded compact sym
   of eigenvectors with real eigenvalues, indexed by a type in `Type`.
 * `LinearPMap.IsFormalAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent`:
   the same, with a basis indexed by a set of vectors.
-* `LinearPMap.HasCompactResolvent.separableSpace`: a Hilbert space over `ℝ` or `ℂ` carrying an
-  operator with compact resolvent is separable.
 
 ## References
 
@@ -160,20 +156,6 @@ theorem IsFormalAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompa
     · rw [Prod.smul_snd, smul_sub, smul_comm _ z, inv_smul_smul₀ (hnu x), sub_smul]
   rw [A.exists_apply_eq_iff_mem_graph, congrFun hb x, hreal]
   exact hgraph
-
-/-- A Hilbert space over `ℝ` or `ℂ` carrying a partial linear map with compact resolvent is
-separable. Neither symmetry nor a dense domain is assumed. -/
-theorem HasCompactResolvent.separableSpace {A : E →ₗ.[𝕜] E} (h : A.HasCompactResolvent) :
-    TopologicalSpace.SeparableSpace E := by
-  -- The adjoint of an injective compact resolvent is compact and has dense range.
-  obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 h
-  have hR : DenseRange (A.resolvent z).adjoint := by
-    rw [← ContinuousLinearMap.adjoint_injective_iff_denseRange, ContinuousLinearMap.adjoint_adjoint]
-    exact resolvent_injective hz
-  exact IsCompactOperator.separableSpace_of_denseRange
-    (f := ((A.resolvent z).adjoint : E →ₗ[𝕜] E))
-    (by simpa only [ContinuousLinearMap.coe_coe] using hc.adjoint)
-    (by rwa [ContinuousLinearMap.coe_coe])
 
 /-- **Orthonormal eigenbasis of a symmetric operator with compact resolvent.** A symmetric partial
 linear map `A` with compact resolvent on a Hilbert space over `ℝ` or `ℂ` has a Hilbert basis

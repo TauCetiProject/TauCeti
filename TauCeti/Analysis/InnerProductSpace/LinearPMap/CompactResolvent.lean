@@ -10,6 +10,9 @@ public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.OneAddSq
+import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 
 /-!
 # Self-adjoint operators with compact resolvent
@@ -30,6 +33,10 @@ and is invariant under `D` (`LinearPMap.eigenspace_invOneAddSq_le_domainPow`,
 orthonormal eigenbasis of `D` itself is constructed from the resolvent at one real point in
 `TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis`.
 
+Two consequences of compact resolvent need no self-adjointness: the kernel is finite-dimensional, so
+it admits an orthogonal projection, and the Hilbert space is separable, because the adjoint of an
+injective compact resolvent is compact with dense range.
+
 ## Main results
 
 * `IsSelfAdjoint.hasCompactResolvent_iff_isCompactOperator_resolvent`: a self-adjoint operator
@@ -43,6 +50,8 @@ orthonormal eigenbasis of `D` itself is constructed from the resolvent at one re
 * `IsSelfAdjoint.isPositive_invOneAddSq`: `(1 + D²)⁻¹` is a positive operator.
 * `LinearPMap.HasCompactResolvent.hasOrthogonalProjection_ker`: the finite-dimensional kernel of
   an operator with compact resolvent admits an orthogonal projection.
+* `LinearPMap.HasCompactResolvent.separableSpace`: a Hilbert space over `ℝ` or `ℂ` carrying an
+  operator with compact resolvent is separable.
 * `IsSelfAdjoint.orthogonalComplement_iSup_eigenspaces_invOneAddSq_eq_bot`: for compact
   resolvent, the eigenspaces of `(1 + D²)⁻¹` for nonzero eigenvalues span a dense subspace.
 
@@ -91,6 +100,20 @@ theorem _root_.LinearPMap.HasCompactResolvent.hasOrthogonalProjection_ker {F : T
     A.ker.HasOrthogonalProjection := by
   have := h.finiteDimensional_ker
   infer_instance
+
+/-- A Hilbert space over `ℝ` or `ℂ` carrying a partial linear map with compact resolvent is
+separable. Neither symmetry nor a dense domain is assumed. -/
+theorem _root_.LinearPMap.HasCompactResolvent.separableSpace (h : A.HasCompactResolvent) :
+    TopologicalSpace.SeparableSpace E := by
+  -- The adjoint of an injective compact resolvent is compact and has dense range.
+  obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 h
+  have hR : DenseRange (A.resolvent z).adjoint := by
+    rw [← ContinuousLinearMap.adjoint_injective_iff_denseRange, ContinuousLinearMap.adjoint_adjoint]
+    exact resolvent_injective hz
+  exact IsCompactOperator.separableSpace_of_denseRange
+    (f := ((A.resolvent z).adjoint : E →ₗ[𝕜] E))
+    (by simpa only [ContinuousLinearMap.coe_coe] using hc.adjoint)
+    (by rwa [ContinuousLinearMap.coe_coe])
 
 end RCLike
 

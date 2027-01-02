@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CompactResolvent
 public import TauCeti.Topology.Algebra.Module.LinearPMap.CommutatorDomain
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommutatorDomain
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 
 /-!
 # Spectral triples
