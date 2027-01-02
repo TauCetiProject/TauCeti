@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 public import TauCeti.Geometry.Symplectic.Hamiltonian.OrbitRotation
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
-import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
 # Rotating the time origin of the Floer differential
@@ -69,16 +69,17 @@ theorem IsConnectingTrajectory.comp_rotate {x₀ x₁ : ℝ → V} {u : ℝ × �
     have := h.isComplexLinearMap (z + (0, a))
     rwa [← ω.perturbedFDeriv_comp_add_right] at this
   lintegral_floerEnergyDensity_ne_top := by
-    -- The strip `ℝ × [a, a + 1]` is covered by three periods of the energy density.
+    -- The strip `ℝ × [a, a + 1]` is one period of the energy density.
     set g : ℝ × ℝ → ENNReal := fun z ↦
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)
-    have hg : Periodic g ((0 : ℝ), (1 : ℝ)) := fun z ↦
-      congrArg ENNReal.ofReal (ω.periodic_floerEnergyDensity (Ks := fun _ _ ↦ 0)
-        (Kt := fun w ↦ H w.2) (u := u) (v := (0, 1)) (fun _ ↦ rfl) (fun w ↦ hH w.2)
+    have hg (z : ℝ × ℝ) : g (z.1, z.2 + 1) = g z := by
+      simpa [g, Prod.add_def] using congrArg ENNReal.ofReal (ω.periodic_floerEnergyDensity
+        (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2) (u := u) (v := (0, 1)) (fun _ ↦ rfl)
+        (fun w ↦ hH w.2)
         (fun ⟨s, t⟩ ↦ by simpa using h.periodic s t) z)
-    have hsub : Icc a (a + 1) ⊆ Ico (⌊a⌋ : ℝ) (⌊a⌋ + (3 : ℕ)) := fun t ht ↦
-      ⟨(Int.floor_le a).trans ht.1, by push_cast; linarith [Int.lt_floor_add_one a, ht.2]⟩
-    have hle := hg.setLIntegral_prod_le_natCast_mul_of_subset_Ico MeasurableSet.univ hsub
+    have hstrip := setLIntegral_prod_Icc_add_eq_of_periodic (μ := volume) (S := univ) (c := 1)
+      (.of_forall hg) a 0
+    rw [zero_add] at hstrip
     have hE := ω.constSmooth.lintegral_floerEnergyDensity_comp_add_right (fun _ _ ↦ 0)
       (fun w ↦ H w.2) u (0, a) (univ ×ˢ Icc a (a + 1))
     have hpre : (· + ((0, a) : ℝ × ℝ)) ⁻¹' ((univ : Set ℝ) ×ˢ Icc a (a + 1)) =
@@ -87,8 +88,7 @@ theorem IsConnectingTrajectory.comp_rotate {x₀ x₁ : ℝ → V} {u : ℝ × �
       simp [add_comm a]
     simp only [floerEnergyDensity_constSmooth, hpre, Prod.snd_add] at hE
     rw [hE]
-    exact ne_top_of_le_ne_top
-      (ENNReal.mul_ne_top (ENNReal.natCast_ne_top 3) h.lintegral_floerEnergyDensity_ne_top) hle
+    exact hstrip.trans_ne h.lintegral_floerEnergyDensity_ne_top
   tendstoUniformly_atBot := by
     simpa [comp_def] using h.tendstoUniformly_atBot.comp (· + a)
   tendstoUniformly_atTop := by

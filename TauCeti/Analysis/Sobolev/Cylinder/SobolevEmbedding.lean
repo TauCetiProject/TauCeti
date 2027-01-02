@@ -134,8 +134,8 @@ private theorem exists_setLIntegral_window_le {p q : ℝ≥0} (hp : 1 ≤ p) (hl
     _ ≤ C ^ (q : ℝ) * (3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)) ^
           ((q : ℝ) / p) := by
         gcongr
-        exact setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦ ‖jet ξ z‖ₑ ^ (p : ℝ))
-          (fun s t ↦ by rw [jet_add_one_of_periodic hper]) c
+        exact (setLIntegral_reProdIm_Ioo_comp_add (g := fun z ↦ ‖jet ξ z‖ₑ ^ (p : ℝ))
+          (.of_forall fun z ↦ by rw [jet_add_one_of_periodic hper])).le
     _ = _ := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← mul_assoc, ENNReal.coe_mul,
           ENNReal.coe_rpow_of_nonneg _ q.coe_nonneg, ENNReal.coe_rpow_of_nonneg _ (by positivity),
@@ -157,9 +157,6 @@ theorem exists_eLpNorm_le_mul_eLpNorm_jet {p q : ℝ≥0} (hp : 1 ≤ p) (hle : 
   set I := ∫⁻ z, ‖ξ z‖ₑ ^ (q : ℝ) ∂stripMeasure
   set J := ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure
   set X : ℝ → ℝ≥0∞ := fun c ↦ ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)
-  have hξm : Measurable fun z ↦ ‖ξ z‖ₑ ^ (q : ℝ) := hξ.continuous.eNorm.measurable.pow_const _
-  have hjm : Measurable fun z ↦ ‖jet ξ z‖ₑ ^ (p : ℝ) :=
-    (continuous_jet hξ).eNorm.measurable.pow_const _
   -- One factor `X c` of the window inequality is integrated over `c`, the others are at most `J`.
   have hX (c : ℝ) : X c ^ ((q : ℝ) / p) ≤ J ^ ((q : ℝ) / p - 1) * X c := by
     have hXJ : X c ≤ J := lintegral_mono_set (prod_mono (subset_univ _) le_rfl)
@@ -168,14 +165,13 @@ theorem exists_eLpNorm_le_mul_eLpNorm_jet {p q : ℝ≥0} (hp : 1 ≤ p) (hle : 
       _ ≤ _ := by rw [ENNReal.rpow_one]; gcongr
   have hI : 2 * I ≤ C * (J ^ ((q : ℝ) / p - 1) * (4 * J)) := by
     calc 2 * I = ∫⁻ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (q : ℝ) := by
-          rw [lintegral_setLIntegral_Ioo_sub_add_prod hξm 1 (Icc 0 1), mul_one,
-            ENNReal.ofReal_ofNat]
+          rw [lintegral_setLIntegral_Ioo_sub_add_prod, mul_one, ENNReal.ofReal_ofNat]
       _ ≤ ∫⁻ c, C * (J ^ ((q : ℝ) / p - 1) * X c) :=
           lintegral_mono fun c ↦ (hC ξ hξ hper c).trans (by gcongr; exact hX c)
       _ = _ := by
-          have hXm : Measurable X := measurable_setLIntegral_Ioo_sub_add_prod hjm 2 (Icc 0 1)
+          have hXm : Measurable X := measurable_setLIntegral_Ioo_sub_add_prod _ _ 2 (Icc 0 1)
           rw [lintegral_const_mul _ (hXm.const_mul _), lintegral_const_mul _ hXm,
-            lintegral_setLIntegral_Ioo_sub_add_prod hjm 2 (Icc 0 1),
+            lintegral_setLIntegral_Ioo_sub_add_prod,
             show (2 : ℝ) * 2 = 4 by norm_num, ENNReal.ofReal_ofNat]
   have hIJ : I ≤ C * 4 * J ^ ((q : ℝ) / p) :=
     calc I ≤ 2 * I := by rw [two_mul]; exact le_self_add

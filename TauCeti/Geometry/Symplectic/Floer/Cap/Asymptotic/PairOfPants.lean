@@ -666,7 +666,7 @@ theorem RawCap.area_transportAlong_pairOfPantsOutputHomotopy (hφ : IsSmoothForm
             mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart .inf (-z.1, z.2))) z (0, 1)] := by
   have h₀₁ := IsSmoothBasedCap.exists_collaredTrans h₀ h₁
   have e := tendsto_nhds_unique ((tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod tendsto_id
-    measurableSet_Icc hint).congr' ?_)
+    hint).congr' ?_)
     (RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy hφ hdφ hu hγ hg
       h₀₁ h₀ h₁ h D₀ D₁)
   · rw [e]
@@ -736,7 +736,7 @@ theorem RawCap.area_transportAlong_pairOfPantsInputHomotopy (hφ : IsSmoothForm 
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart q) z (1, 0),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart q) z (0, 1)] := by
   have e := tendsto_nhds_unique ((tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod tendsto_id
-    measurableSet_Icc hint).congr' ?_)
+    hint).congr' ?_)
     (RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy hφ hdφ hu hq hγ hg
       h h' D)
   · rw [e]

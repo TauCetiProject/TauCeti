@@ -228,7 +228,7 @@ theorem setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_tends
           (isCompact_Icc.prod isCompact_Icc))
         (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc)
           fun z _ ↦ ω.floerEnergyDensity_nonneg (hJt z) (hgeq z))]
-  exact setLIntegral_univ_prod_eq_ofReal_of_tendsto hE
+  exact setLIntegral_univ_prod_eq_ofReal_of_tendsto (.of_forall hE)
     (ω.tendsto_hamiltonianAction_slice_of_tendstoUniformly hH1.continuous hg hgper hgL hx₀ hx₀per
       hbot)
     (ω.tendsto_hamiltonianAction_slice_of_tendstoUniformly hH1.continuous hg hgper hgL hx₁ hx₁per

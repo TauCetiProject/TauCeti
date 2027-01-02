@@ -261,7 +261,7 @@ theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_sub_integra
     (((tendsto_lagrangianPathAction_of_eventually_eq hf₀ hf₁ hH hu
       (hH₀ a le_rfl) (eventually_le_atBot a |>.mono hH₀) hlim₀ hp₀ hp₁).comp
         (tendsto_neg_atTop_atBot.comp hn)).sub
-      (tendsto_setIntegral_Icc_neg_prod measurableSet_Icc
+      (tendsto_setIntegral_Icc_neg_prod
         (Floer.integrableOn_univ_prod_fderiv hH (hu.of_le one_le_two) hH₀ hH₁))) fun n ↦ ?_
   exact hω.lagrangianPathAction_le_lagrangianPathAction_sub_integral hα hH hu hi₀ hf₀ hL₀ hc₀ hi₁
     hf₁ hL₁ hc₁ (neg_le_self n.cast_nonneg) (fun s _ ↦ hu₀ s) (fun s _ ↦ hu₁ s) J

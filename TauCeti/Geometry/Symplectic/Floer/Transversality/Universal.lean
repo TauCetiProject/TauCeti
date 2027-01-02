@@ -116,10 +116,12 @@ theorem eq_zero_of_forall_inner_floerSobolevOperator_eq_zero (ω : SymplecticFor
     (fun _ ↦ (hJ1.comp (hg2.of_le one_le_two)).contDiffAt) (fun _ ↦ contDiffAt_const)
     (fun _ ↦ ((hH.of_le (by norm_num)).comp hg2).contDiffAt) (hu.of_le one_le_two)
   -- The periodic extension `g` of `η` is a locally `L²` weak annihilator of `D_u` on the plane.
-  obtain ⟨g, hg, hgper, hgη⟩ := exists_stronglyMeasurable_periodic_ae_eq η
+  obtain ⟨g, hg, hgper, hgη⟩ := exists_stronglyMeasurable_periodic_ae_eq
+    (Lp.aestronglyMeasurable η)
   set ηc : ℝ × ℝ → V →L[ℝ] ℝ := fun z ↦ innerSL ℝ (g z)
   have hηc : MemLpLoc ((2 : ℝ≥0) : ℝ≥0∞) univ ηc :=
-    (memLpLoc_univ_of_periodic hg hgper one_le_two ((Lp.memLp η).ae_eq hgη.symm)).of_le
+    (memLpLoc_univ_of_periodic (.of_forall fun z ↦ hgper z.1 z.2)
+      ((Lp.memLp η).ae_eq hgη.symm)).of_le
       ((innerSL ℝ).continuous.comp_stronglyMeasurable hg).aestronglyMeasurable
       (ae_of_all _ fun z ↦ by simp [ηc, innerSL_apply_norm])
   have hD' : ∀ ξ : ℝ × ℝ → V, ContDiff ℝ (⊤ : ℕ∞) ξ → HasCompactSupport ξ →
@@ -130,8 +132,8 @@ theorem eq_zero_of_forall_inner_floerSobolevOperator_eq_zero (ω : SymplecticFor
       (ω.floerJetCoeff_add_snd_of_periodic
         (J := fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap)
         (fun t ↦ funext fun y ↦ by simp only [hJper]) hHper huper)
-      (fun x hx ↦ by simpa [floerSobolevOperator_def] using hD ⟨x, hx⟩) hg hgper hgη
-      (hξ.of_le (WithTop.coe_le_coe.2 le_top)) hξc
+      (fun x hx ↦ by simpa [floerSobolevOperator_def] using hD ⟨x, hx⟩)
+      (.of_forall fun z ↦ hgper z.1 z.2) hgη (hξ.of_le (WithTop.coe_le_coe.2 le_top)) hξc
   -- It also annihilates the variations of the Floer operator along `J + τ Y`.
   have hY' : ∀ Y : ℝ × V → V →L[ℝ] V, ContDiff ℝ n Y → (∀ t x, Y (t + 1, x) = Y (t, x)) →
       (∀ᶠ p in comap Prod.snd (cocompact V), Y p = 0) →

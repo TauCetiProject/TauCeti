@@ -252,7 +252,7 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contracti
     exact hω.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH hu hper
       (neg_le_self n.cast_nonneg) (exists_isCap_of_exists_isCap hu hper hcap n).choose_spec J
       (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩
-  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto hE h₀.neg h₁.neg, neg_sub_neg]
+  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto (.of_forall hE) h₀.neg h₁.neg, neg_sub_neg]
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **The energy of a Floer cylinder as an integral.** Under the hypotheses of
@@ -325,7 +325,8 @@ theorem IsNondegenerate.setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_contra
     exact hω.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH hu hper
       (sub_le_self b n.cast_nonneg) (exists_isCap_of_exists_isCap hu hper hcap b).choose_spec J
       (fun z hz ↦ hJ z ⟨hz.1.2, hz.2⟩) fun z hz ↦ hfloer z ⟨hz.1.2, hz.2⟩
-  rw [setLIntegral_Iic_prod_eq_ofReal_of_tendsto hE hL.neg, sub_neg_eq_add, neg_add_eq_sub]
+  rw [setLIntegral_Iic_prod_eq_ofReal_of_tendsto (.of_forall hE) hL.neg, sub_neg_eq_add,
+    neg_add_eq_sub]
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **The energy of a Floer cylinder above a height is the drop to the limit of the action.**
@@ -358,7 +359,8 @@ theorem IsNondegenerate.setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_contra
       (le_add_of_nonneg_right n.cast_nonneg)
       (exists_isCap_of_exists_isCap hu hper hcap (b + n)).choose_spec J
       (fun z hz ↦ hJ z ⟨hz.1.1, hz.2⟩) fun z hz ↦ hfloer z ⟨hz.1.1, hz.2⟩
-  rw [setLIntegral_Ici_prod_eq_ofReal_of_tendsto hE hL.neg, sub_neg_eq_add, neg_add_eq_sub]
+  rw [setLIntegral_Ici_prod_eq_ofReal_of_tendsto (.of_forall hE) hL.neg, sub_neg_eq_add,
+    neg_add_eq_sub]
 
 /-- **The energy identity of a Floer cylinder for a weakly exact form.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.IsNondegenerate.contractibleLoopAction_le_of_tendsto`, the energy of `u` is

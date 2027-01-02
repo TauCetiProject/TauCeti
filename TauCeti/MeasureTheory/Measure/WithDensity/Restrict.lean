@@ -21,6 +21,10 @@ reference measure to the set where the density is nonzero.
 A density with a positive lower bound almost everywhere on a set gives a measure which dominates
 the reference measure there, up to a finite factor
 (`MeasureTheory.Measure.exists_restrict_le_smul_withDensity`).
+If `φ` is almost everywhere measurable for `μ.restrict D`, the image under `φ` of the measure with
+density `g` with respect to `μ.restrict D` gives a measurable set `A` the integral of `g` over
+`φ ⁻¹' A ∩ D`, for any `g` and `D`
+(`MeasureTheory.Measure.map_withDensity_restrict_apply`).
 
 ## References
 
@@ -84,6 +88,17 @@ theorem restrict_withDensity_of_ne_top {α : Type*} [MeasurableSpace α] {μ : M
   ext t ht
   rw [Measure.restrict_apply ht, withDensity_apply _ ht, Measure.restrict_restrict ht,
     withDensity_apply_of_ne_top _ (ne_top_of_le_ne_top hs (measure_mono Set.inter_subset_right))]
+
+/-- If `φ` is almost everywhere measurable for `μ.restrict D`, then the image under `φ` of the
+measure with density `g` with respect to `μ.restrict D` gives a measurable set `A` the integral of
+`g` over the part of `D` that `φ` maps to `A`. No measurability of `g` or `D` is assumed. -/
+theorem Measure.map_withDensity_restrict_apply {X Y : Type*} [MeasurableSpace X]
+    [MeasurableSpace Y] (μ : Measure X) (g : X → ℝ≥0∞) (D : Set X) {φ : X → Y}
+    (hφ : AEMeasurable φ (μ.restrict D)) {A : Set Y} (hA : MeasurableSet A) :
+    ((μ.restrict D).withDensity g).map φ A = ∫⁻ x in φ ⁻¹' A ∩ D, g x ∂μ := by
+  have h := hφ.nullMeasurableSet_preimage hA
+  rw [Measure.map_apply_of_aemeasurable (hφ.mono_ac (withDensity_absolutelyContinuous _ g)) hA,
+    withDensity_apply₀ g h, Measure.restrict_restrict₀ h]
 
 /-- **A weight bounded below dominates the reference measure.** If `w` is at least `c ≠ 0` almost
 everywhere for `ν` restricted to `K`, then this restriction is at most a finite multiple of `ν` with

@@ -185,7 +185,7 @@ theorem area_transportAlong_cylinderLoopHomotopy_eq_add_setIntegral
       area hσ hdσ hω₁ hc₁ q + ∫ z in univ ×ˢ Icc 0 1, σ (u z)
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   have e := tendsto_nhds_unique ((tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id
-    measurableSet_Icc hint).congr' ?_)
+    hint).congr' ?_)
     (tendsto_rectangleIntegral_area_transportAlong_sub_area hu hup h₀ h₁ hg₀ hg₁ hω₀ hω₁ hc₀ hc₁ q)
   · rw [e]
     abel

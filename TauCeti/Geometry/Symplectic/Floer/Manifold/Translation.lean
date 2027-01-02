@@ -11,6 +11,7 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import Mathlib.MeasureTheory.Group.MeasurableEquiv
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
 # Translations preserve the curvature allowance and the energy, for a manifold target
@@ -43,6 +44,9 @@ measure, they preserve the integrated quantities.
 * `SmoothTwoForm.integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic`: for such data
   and a map of period one in `t`, the energy density is integrable over `T × [-1, 1)` as soon as
   it is integrable over one period `T × [0, 1)`.
+* `SmoothTwoForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`: a map of finite energy over the
+  strip `ℝ × [0, 1]` which is invariant under a nontrivial translation along `s` has zero energy, by
+  `TauCeti.setLIntegral_univ_prod_Icc_eq_zero_of_periodic`.
 
 For a constant form, `SymplecticForm.floerEnergyDensity_constSmooth` turns these into the
 statements for a symplectic vector space.
@@ -180,5 +184,25 @@ theorem integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic
     (ω.floerEnergyDensity_add_one_of_periodic hKsper hKtper hper) (by rwa [zero_add])
   rw [zero_sub, zero_add] at h
   exact h
+
+/-- **Translation-invariant maps have zero energy.** Suppose that `u` has finite energy over the
+strip `ℝ × [0, 1]` for the cylindrical perturbation `K = H_t dt`, and is invariant on the open strip
+`ℝ × (0, 1)` under the translation `(s, t) ↦ (s + c, t)` for some `c ≠ 0`. Then the energy of `u`
+vanishes. No Floer equation, regularity of `u` or `H`, or nondegeneracy of `ω` is needed. -/
+theorem lintegral_floerEnergyDensity_eq_zero_of_periodic (ω : SmoothTwoForm I M) {H : ℝ → M → ℝ}
+    {u : ℝ × ℝ → M} (hfin : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
+    {c : ℝ} (hc : c ≠ 0) (hper : ∀ s, ∀ t ∈ Ioo (0 : ℝ) 1, u (s + c, t) = u (s, t)) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 := by
+  refine setLIntegral_univ_prod_Icc_eq_zero_of_periodic hc
+    ((ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioo)).mono fun ⟨s, t⟩ hz ↦ ?_) hfin
+  -- On the open strip the translate agrees with `u` nearby, so the energy densities agree.
+  have hev : (fun w ↦ u (w + (c, 0))) =ᶠ[𝓝 (s, t)] u :=
+    Filter.mem_of_superset ((isOpen_univ.prod isOpen_Ioo).mem_nhds hz)
+      fun ⟨a, b⟩ hw ↦ by simpa using hper a b hw.2
+  have h := ω.floerEnergyDensity_cylindrical_comp_add_right H u c (s, t)
+  rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ hev, Prod.mk_add_mk, add_zero] at h
+  simp only [← h]
 
 end TauCeti.SmoothTwoForm

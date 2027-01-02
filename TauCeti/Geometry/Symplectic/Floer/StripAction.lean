@@ -477,13 +477,13 @@ theorem
   have hn : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   have hg : Tendsto (fun n : ℕ ↦ ∫ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1, g z) atTop
       (𝓝 (∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, g z)) :=
-    tendsto_setIntegral_Icc_neg_prod measurableSet_Icc hint
+    tendsto_setIntegral_Icc_neg_prod hint
   have hG : Tendsto G atTop (𝓝 ((∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, g z) -
       ((∫ s, K₀ s) - ∫ s, K₁ s))) :=
     hg.sub ((intervalIntegral_tendsto_integral hK₀ (tendsto_neg_atTop_atBot.comp hn) hn).sub
       (intervalIntegral_tendsto_integral hK₁ (tendsto_neg_atTop_atBot.comp hn) hn))
   -- With `F = -A`, the identity on rectangles reads `F(n) - F(-n) - G(n)`.
-  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub hE hbot.neg htop.neg hG]
+  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub (.of_forall hE) hbot.neg htop.neg hG]
   congr 1
   ring
 

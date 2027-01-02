@@ -281,13 +281,12 @@ theorem _root_.TauCeti.IsContDiffCylinderOn.omegaEnergy_restrict_Icc_add
     ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict (univ ×ˢ Icc τ (τ + 1))) =
       ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict (univ ×ˢ Icc 0 1)) := by
   rw [omegaEnergy_def, omegaEnergy_def, Measure.volume_eq_prod]
-  refine setLIntegral_univ_prod_Icc_add_eq_of_periodic one_pos
-    (ENNReal.continuous_ofReal.comp (continuous_omegaEnergyDensity_cylinderMapDeriv ω a
-      (hu.contMDiff_snd.of_le one_le_two))).measurable (fun s t ↦ ?_) τ
-  have hω := hu.function_periodic_snd.mpullback_apply ω.val ![(1, 0), (0, 1)] (s, t)
-  rw [Prod.mk_add_mk, add_zero] at hω
-  simp only [Function.comp_apply, omegaEnergyDensity_cylinderMapDeriv_eq_mpullback]
-  exact congrArg ENNReal.ofReal hω
+  simpa only [zero_add] using setLIntegral_prod_Icc_add_eq_of_periodic (c := 1)
+    (.of_forall fun ⟨s, t⟩ ↦ by
+      have hω := hu.function_periodic_snd.mpullback_apply ω.val ![(1, 0), (0, 1)] (s, t)
+      rw [Prod.mk_add_mk, add_zero] at hω
+      simp only [omegaEnergyDensity_cylinderMapDeriv_eq_mpullback]
+      exact congrArg ENNReal.ofReal hω) τ 0
 
 /-- **The end energy of a cylinder does not depend on the choice of a period.** -/
 theorem _root_.TauCeti.IsContDiffCylinderOn.endEnergy_restrict_Icc_add
@@ -295,18 +294,16 @@ theorem _root_.TauCeti.IsContDiffCylinderOn.endEnergy_restrict_Icc_add
     α.endEnergy f (cylinderMapDeriv I a f) a (volume.restrict (univ ×ˢ Icc τ (τ + 1))) =
       α.endEnergy f (cylinderMapDeriv I a f) a (volume.restrict (univ ×ˢ Icc 0 1)) := by
   rw [endEnergy_def, endEnergy_def, Measure.volume_eq_prod]
-  refine biSup_congr fun φ hφ ↦ setLIntegral_univ_prod_Icc_add_eq_of_periodic one_pos
-    (ENNReal.continuous_ofReal.comp
-      (((mem_endEnergyTestFunctions.1 hφ).1.continuous.comp hu.contDiff_fst.continuous).mul
-        (continuous_endEnergyDensity_cylinderMapDeriv α hu.contDiff_fst
-          (hu.contMDiff_snd.of_le one_le_two)))).measurable (fun s t ↦ ?_) τ
-  have hα (v : ℝ × ℝ) : α.val (f (s, t + 1)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f (s, t + 1) v] =
-      α.val (f (s, t)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f (s, t) v] := by
-    have h := hu.function_periodic_snd.apply_mfderiv (α := α.val) v (s, t)
-    rwa [Prod.mk_add_mk, add_zero] at h
-  simp only [Pi.mul_apply, Function.comp_apply, endEnergyDensity_cylinderMapDeriv, hα,
-    fderiv_add_snd_of_periodic_snd (𝕜 := ℝ) (fun s t ↦ hu.periodic_fst s (mem_univ _) t) s t,
-    hu.periodic_fst s (mem_univ _) t]
+  refine biSup_congr fun φ _ ↦ by
+    simpa only [zero_add] using setLIntegral_prod_Icc_add_eq_of_periodic (c := 1)
+      (.of_forall fun ⟨s, t⟩ ↦ by
+        have hα (v : ℝ × ℝ) : α.val (f (s, t + 1)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f (s, t + 1) v] =
+            α.val (f (s, t)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f (s, t) v] := by
+          have h := hu.function_periodic_snd.apply_mfderiv (α := α.val) v (s, t)
+          rwa [Prod.mk_add_mk, add_zero] at h
+        simp only [endEnergyDensity_cylinderMapDeriv, hα,
+          fderiv_add_snd_of_periodic_snd (𝕜 := ℝ) (fun s t ↦ hu.periodic_fst s (mem_univ _) t) s t,
+          hu.periodic_fst s (mem_univ _) t]) τ 0
 
 /-! ### The Cauchy–Riemann equations -/
 

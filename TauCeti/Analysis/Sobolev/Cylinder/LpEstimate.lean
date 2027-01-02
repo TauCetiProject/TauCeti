@@ -219,14 +219,15 @@ private theorem exists_setLIntegral_jet_le {p : ℝ≥0} (hp : 1 < p) :
             ‖fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1)‖ₑ ^ (p : ℝ)) +
           3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (p : ℝ))) := by
         gcongr
-        · refine (lintegral_mono hcr).trans (setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦
-            ‖fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1)‖ₑ ^ (p : ℝ)) (fun s t ↦ ?_) c)
-          have h := jet_add_one_of_periodic hper s t
+        · refine (lintegral_mono hcr).trans (setLIntegral_reProdIm_Ioo_comp_add (g := fun z ↦
+            ‖fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1)‖ₑ ^ (p : ℝ))
+            (.of_forall fun z ↦ ?_)).le
+          have h := jet_add_one_of_periodic hper z.1 z.2
           simp only [jet_apply, Prod.mk.injEq] at h
           rw [h.2.1, h.2.2]
         · simp only [u, Function.comp_apply, translateChart_apply]
-          exact setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦ ‖ξ z‖ₑ ^ (p : ℝ))
-            (fun s t ↦ by rw [hper]) c
+          exact (setLIntegral_reProdIm_Ioo_comp_add (g := fun z ↦ ‖ξ z‖ₑ ^ (p : ℝ))
+            (.of_forall fun z ↦ by rw [hper])).le
     _ = _ := by ring
 
 /-- **Morrey's estimate on windows of the cylinder.** For `p > 2` there is a constant `A` such that
@@ -240,18 +241,18 @@ private theorem exists_enorm_rpow_le_setLIntegral_jet {p : ℝ≥0} (hp : 2 < p)
   have hq : 0 ≤ q := p.coe_nonneg
   have hp0 : p ≠ 0 := (zero_lt_two.trans hp).ne'
   obtain ⟨C, hC⟩ := exists_enorm_le_mul_eLpNorm_jet_restrict_ball (V := F) hp
-  refine ⟨(C : ℝ≥0∞) ^ q * 3, ENNReal.mul_ne_top
+  refine ⟨(C : ℝ≥0∞) ^ q * 2, ENNReal.mul_ne_top
     (ENNReal.rpow_ne_top_of_nonneg hq ENNReal.coe_ne_top) (by simp), fun ξ hξ hper z ↦ ?_⟩
-  have hball := setLIntegral_ball_le_three_mul_setLIntegral_Ioo_prod_of_periodic
-    (g := fun y ↦ ‖jet ξ y‖ₑ ^ q) (fun a b ↦ by simp only [jet_add_one_of_periodic hper a b]) z
+  have hball := setLIntegral_ball_le_two_mul_setLIntegral_Ioo_prod_of_periodic (z := z)
+    (g := fun y ↦ ‖jet ξ y‖ₑ ^ q) (.of_forall fun y ↦ by rw [jet_add_one_of_periodic hper])
   calc ‖ξ z‖ₑ ^ q ≤ ((C : ℝ≥0∞) * eLpNorm (jet ξ) p (volume.restrict (ball z 1))) ^ q :=
         ENNReal.rpow_le_rpow (hC hξ z) hq
     _ = (C : ℝ≥0∞) ^ q * ∫⁻ y in ball z 1, ‖jet ξ y‖ₑ ^ q := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ hq,
           eLpNorm_nnreal_pow_eq_lintegral hp0 (continuous_jet hξ).aestronglyMeasurable]
-    _ ≤ (C : ℝ≥0∞) ^ q * (3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1,
+    _ ≤ (C : ℝ≥0∞) ^ q * (2 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1,
           ‖jet ξ y‖ₑ ^ q) := by gcongr
-    _ = (C : ℝ≥0∞) ^ q * 3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1,
+    _ = (C : ℝ≥0∞) ^ q * 2 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1,
           ‖jet ξ y‖ₑ ^ q := by ring
 
 /-! ### A weighted `W^{1,2}` estimate -/
@@ -611,18 +612,31 @@ private theorem setLIntegral_window_jet_le {p : ℝ≥0} (hp : 1 < p)
           _ ≤ (a + b) * Dw + (a + b) * U := by gcongr <;> simp
     _ = A * (a + b) * (Dw + U) := by ring
 
-/-- **Averaging the weight over the centre.** For a measurable `g`, integrating
-`∫ w(s - c)² g` over the centre `c` gives `(∫ w²) ∫ g`. -/
-private theorem lintegral_lintegral_weight_mul {δ : ℝ} {g : ℝ × ℝ → ℝ≥0∞} (hg : Measurable g) :
+/-- If `g` is a.e. measurable on the strip, the integrand `w(s - c)² g` is a.e. measurable jointly
+in the centre `c` and the point. -/
+private theorem aemeasurable_weight_mul {δ : ℝ} {g : ℝ × ℝ → ℝ≥0∞}
+    (hg : AEMeasurable g stripMeasure) :
+    AEMeasurable (fun x : ℝ × (ℝ × ℝ) ↦ ENNReal.ofReal (slowWeight δ (x.2.1 - x.1) ^ 2) * g x.2)
+      (volume.prod stripMeasure) :=
+  ((((continuous_slowWeight δ).comp (continuous_fst.comp continuous_snd |>.sub
+    continuous_fst)).pow 2).measurable.ennreal_ofReal).aemeasurable.mul hg.comp_snd
+
+/-- If `g` is a.e. measurable on the strip, the weighted integral `∫ w(s - c)² g` over the strip is
+a.e. measurable in the centre `c`. -/
+private theorem aemeasurable_lintegral_weight_mul {δ : ℝ} {g : ℝ × ℝ → ℝ≥0∞}
+    (hg : AEMeasurable g stripMeasure) :
+    AEMeasurable fun c ↦ ∫⁻ z, ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * g z ∂stripMeasure :=
+  (aemeasurable_weight_mul hg).lintegral_prod_right'
+
+/-- **Averaging the weight over the centre.** If `g` is a.e. measurable on the
+strip, integrating `∫ w(s - c)² g` over the centre `c` gives `(∫ w²) ∫ g`. -/
+private theorem lintegral_lintegral_weight_mul {δ : ℝ} {g : ℝ × ℝ → ℝ≥0∞}
+    (hg : AEMeasurable g stripMeasure) :
     ∫⁻ c, ∫⁻ z, ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * g z ∂stripMeasure =
       (∫⁻ u, ENNReal.ofReal (slowWeight δ u ^ 2)) * ∫⁻ z, g z ∂stripMeasure := by
-  have hwm : Measurable fun x : ℝ × (ℝ × ℝ) ↦
-      ENNReal.ofReal (slowWeight δ (x.2.1 - x.1) ^ 2) * g x.2 :=
-    ((((continuous_slowWeight δ).comp (continuous_fst.comp continuous_snd |>.sub
-      continuous_fst)).pow 2).measurable.ennreal_ofReal).mul (hg.comp measurable_snd)
   rw [lintegral_lintegral_swap (μ := volume) (ν := stripMeasure)
-    (f := fun c z ↦ ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * g z) hwm.aemeasurable,
-    ← lintegral_const_mul _ hg]
+    (f := fun c z ↦ ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * g z)
+    (aemeasurable_weight_mul hg), ← lintegral_const_mul'' _ hg]
   refine lintegral_congr fun z ↦ ?_
   rw [lintegral_mul_const (g z) (f := fun c ↦ ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2))
     (((continuous_slowWeight δ).comp (continuous_const.sub continuous_id)).pow 2
@@ -632,42 +646,46 @@ private theorem lintegral_lintegral_weight_mul {δ : ℝ} {g : ℝ × ℝ → �
 
 /-! ### The estimate on the cylinder -/
 
-omit [FiniteDimensional ℂ F] in
-/-- **Integrating the window estimates over the centre.** Let `J = ∫ ‖jet ξ‖ᵖ` be finite and
-`N = ∫ ‖f‖ᵖ`, and suppose that for every centre `c` the window estimates hold: `jet ξ` on the window
-of radius `1` is controlled by `f` and `ξ` on the window of radius `2`, the `Lᵖ` norm of `ξ` there
-by `ε` times that of the jet on the window of radius `3` plus a power of the `L²` norm of `ξ`, and
-that power by `∫ w_c² ‖f‖ᵖ`. Integrating over `c` turns windows of radius `r` into `2 r` times the
-whole strip and `∫ w_c²` into `∫ w²`, and if `6 A ε A' ≤ 1` the jet term on the right is absorbed:
-`J ≤ (4 A + A E K I) N`. -/
-private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ → F}
-    (hξ : ContDiff ℝ 1 ξ) (hf : Continuous f) {δ : ℝ} {A A' ε E K I : ℝ≥0∞}
-    (hA : A ≠ ∞) (hE : E ≠ ∞) (hK : K ≠ ∞) (hεA : A * (ε * A') * 6 ≤ 1)
+omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
+/-- **Integrating the window estimates over the centre.** Let `‖f‖ᵖ` be a.e. measurable on the
+strip, let `w_c = w(s - c)` be the translated weight and `I = ∫ w²`, and let `∫ ‖jet ξ‖ᵖ` over the
+strip be finite. Write `W_r(c) = (c - r, c + r) × [0, 1]`. Suppose that, for almost every `c`,
+
+`∫_{W₁(c)} ‖jet ξ‖ᵖ ≤ A (∫_{W₂(c)} ‖f‖ᵖ + ∫_{W₂(c)} ‖ξ‖ᵖ)` and
+`∫_{W₂(c)} ‖ξ‖ᵖ ≤ ε A' ∫_{W₃(c)} ‖jet ξ‖ᵖ + E K ∫ w_c² ‖f‖ᵖ`.
+
+If `6 A ε A' ≤ 1`, then `∫ ‖jet ξ‖ᵖ ≤ (4 A + A E K I) ∫ ‖f‖ᵖ` over the strip. -/
+private theorem lintegral_jet_rpow_le_of_window [NormedSpace ℝ F] {p : ℝ≥0} {ξ : ℝ × ℝ → F}
+    {G : Type*} [ENorm G] {f : ℝ × ℝ → G}
+    (hfm : AEMeasurable (fun z ↦ ‖f z‖ₑ ^ (p : ℝ)) stripMeasure) {δ : ℝ} {A A' ε E K I : ℝ≥0∞}
+    (hεA : A * (ε * A') * 6 ≤ 1)
     (hI : ∫⁻ u, ENNReal.ofReal (slowWeight δ u ^ 2) = I)
     (hJ : ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure ≠ ∞)
-    (h₁ : ∀ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) ≤
+    (h₁ : ∀ᵐ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) ≤
       A * ((∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖f z‖ₑ ^ (p : ℝ)) +
         ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (p : ℝ)))
-    (h₂ : ∀ c, ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (p : ℝ) ≤
+    (h₂ : ∀ᵐ c, ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (p : ℝ) ≤
       ε * A' * (∫⁻ z in Ioo (c - 3) (c + 3) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)) +
         E * K *
           ∫⁻ z, ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure) :
     ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure ≤
       (A * 4 + A * E * K * I) * ∫⁻ z, ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure := by
+  -- Integrating over `c` turns windows of radius `r` into `2 r` times the whole strip and
+  -- `∫ w_c²` into `∫ w²`. The jet term on the right is then absorbed.
   set J := ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure
   set N := ∫⁻ z, ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure
-  have hjm : Measurable fun z ↦ ‖jet ξ z‖ₑ ^ (p : ℝ) :=
-    (continuous_jet hξ).eNorm.measurable.pow_const _
-  have hfm : Measurable fun z ↦ ‖f z‖ₑ ^ (p : ℝ) := hf.eNorm.measurable.pow_const _
   have hR := lintegral_lintegral_weight_mul (δ := δ) hfm
   rw [hI] at hR
+  have hW := aemeasurable_lintegral_weight_mul (δ := δ) hfm
+  have hw (r : ℝ) (g : ℝ × ℝ → ℝ≥0∞) :=
+    measurable_setLIntegral_Ioo_sub_add_prod volume g r (Icc 0 1)
   have hJ₁ : ∫⁻ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) = 2 * J := by
-    rw [lintegral_setLIntegral_Ioo_sub_add_prod hjm 1 (Icc 0 1), mul_one, ENNReal.ofReal_ofNat]
+    rw [lintegral_setLIntegral_Ioo_sub_add_prod, mul_one, ENNReal.ofReal_ofNat]
   have hJ₃ : ∫⁻ c, ∫⁻ z in Ioo (c - 3) (c + 3) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) = 6 * J := by
-    rw [lintegral_setLIntegral_Ioo_sub_add_prod hjm 3 (Icc 0 1),
+    rw [lintegral_setLIntegral_Ioo_sub_add_prod,
       show (2 : ℝ) * 3 = 6 by norm_num, ENNReal.ofReal_ofNat]
   have hN₂ : ∫⁻ c, ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖f z‖ₑ ^ (p : ℝ) = 4 * N := by
-    rw [lintegral_setLIntegral_Ioo_sub_add_prod hfm 2 (Icc 0 1),
+    rw [lintegral_setLIntegral_Ioo_sub_add_prod,
       show (2 : ℝ) * 2 = 4 by norm_num, ENNReal.ofReal_ofNat]
   have hsum : 2 * J ≤ A * (4 * N + (ε * A' * (6 * J) + E * K * (I * N))) := by
     calc 2 * J = ∫⁻ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) := hJ₁.symm
@@ -675,15 +693,13 @@ private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ
             (ε * A' * (∫⁻ z in Ioo (c - 3) (c + 3) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)) +
               E * K * ∫⁻ z, ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ)
                 ∂stripMeasure)) :=
-          lintegral_mono fun c ↦ (h₁ c).trans (by gcongr; exact h₂ c)
+          lintegral_mono_ae (h₁.mp (h₂.mono fun c h₂ h₁ ↦ h₁.trans (by gcongr)))
       _ = A * (4 * N + (ε * A' * (6 * J) + E * K * (I * N))) := by
-          rw [lintegral_const_mul' _ _ hA, lintegral_add_left
-            (measurable_setLIntegral_Ioo_sub_add_prod (μ := volume) hfm 2 (Icc 0 1)),
-            lintegral_add_left ((measurable_setLIntegral_Ioo_sub_add_prod (μ := volume) hjm 3
-              (Icc 0 1)).const_mul _),
-            lintegral_const_mul _ (measurable_setLIntegral_Ioo_sub_add_prod (μ := volume) hjm 3
-              (Icc 0 1)),
-            lintegral_const_mul' _ _ (ENNReal.mul_ne_top hE hK), hR, hN₂, hJ₃]
+          refine (lintegral_const_mul'' _ ?_).trans ?_
+          · exact (hw 2 _).aemeasurable.add
+              (((hw 3 _).aemeasurable.const_mul _).add (hW.const_mul _))
+          rw [lintegral_add_left (hw 2 _), lintegral_add_left ((hw 3 _).const_mul _),
+            lintegral_const_mul _ (hw 3 _), lintegral_const_mul'' _ hW, hR, hN₂, hJ₃]
   have habs : J + J ≤ J + (A * 4 + A * E * K * I) * N := by
     calc J + J = 2 * J := (two_mul J).symm
       _ ≤ A * (4 * N + (ε * A' * (6 * J) + E * K * (I * N))) := hsum
@@ -741,14 +757,15 @@ theorem exists_eLpNorm_jet_le_mul_eLpNorm_of_two_lt {M : ℝ × ℝ → F × F �
   have hJ : ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure ≠ ∞ := by
     rw [← eLpNorm_nnreal_pow_eq_lintegral hp0 (continuous_jet hξ1).aestronglyMeasurable]
     exact ENNReal.rpow_ne_top_of_nonneg hq0.le (memLp_jet hξ p).eLpNorm_ne_top
-  have hmain := lintegral_jet_rpow_le_of_window hξ1 hf hA₂ hE hK₃ hεA rfl hJ
-    (setLIntegral_window_jet_le hp1 hMc hM hBK hCZ hξ1 hper) fun c ↦
+  have hmain := lintegral_jet_rpow_le_of_window (hf.eNorm.measurable.pow_const _).aemeasurable
+    hεA rfl hJ
+    (.of_forall (setLIntegral_window_jet_le hp1 hMc hM hBK hCZ hξ1 hper)) (.of_forall fun c ↦
       (setLIntegral_window_rpow_le hp hξ1.continuous (hMor ξ hξ1 hper) hε0 hεt c).trans (by
         gcongr
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), mul_assoc]
         gcongr
         exact rpow_setLIntegral_window_sq_le hp hξ1 hf c
-          (eLpNorm_weight_smul_jet_le hM0 h2 hξ c))
+          (eLpNorm_weight_smul_jet_le hM0 h2 hξ c)))
   refine eLpNorm_le_of_lintegral_rpow_le (by exact_mod_cast hp0) ENNReal.coe_ne_top
     (continuous_jet hξ1).aestronglyMeasurable ?_
   rwa [ENNReal.coe_toReal, ENNReal.mul_rpow_of_nonneg _ _ hq0.le,

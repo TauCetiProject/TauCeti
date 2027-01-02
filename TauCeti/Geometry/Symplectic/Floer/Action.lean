@@ -448,7 +448,7 @@ theorem lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integra
         (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc)
           fun z hz ↦ ω.floerEnergyDensity_zero_left_nonneg (hJ z (hRsub n hz))
             (hfloer z (hRsub n hz)))]
-  exact setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral measurableSet_Icc hint hE hbot htop
+  exact setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral hint (.of_forall hE) hbot htop
 
 /-- **The energy of a continuation cylinder.** Let `H_{(s, t)}` be a `C¹` family of Hamiltonians
 and let `u` be `C²` on an open neighbourhood `U` of `ℝ × [0, 1]`, with `u(s, 1) = u(s, 0)` for all
@@ -779,7 +779,7 @@ theorem setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction_of_i
     Set.prod_mono (fun s h ↦ hb.trans_le h.1) le_rfl
   -- Exhaust the half-strip by the rectangles `[b, b + n] × [0, 1]`, on which the energy is the
   -- change of action.
-  exact setLIntegral_Ici_prod_eq_ofReal_of_tendsto (fun n ↦
+  exact setLIntegral_Ici_prod_eq_ofReal_of_tendsto (Eventually.of_forall fun n ↦
     ω.setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_integral_eq
       (fun z hz ↦ hJ z (hRsub n hz)) hH (isOpen_Ioi.prod isOpen_univ) hu
       (le_add_of_nonneg_right n.cast_nonneg)

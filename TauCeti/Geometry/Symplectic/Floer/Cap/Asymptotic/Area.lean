@@ -103,7 +103,7 @@ theorem RawCap.area_transportAlong_eq_sub_setIntegral (hφ : IsSmoothForm I 1 φ
       ∫ z in Ici 0 ×ˢ Icc 0 1, φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   have h := tendsto_nhds_unique ((tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod tendsto_id
-    measurableSet_Icc hint).congr' ?_)
+    hint).congr' ?_)
     (RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hφ hdφ hu hup hg
       F hF h₀ h₁ D)
   · rw [h, sub_sub_cancel]

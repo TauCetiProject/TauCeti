@@ -336,7 +336,7 @@ theorem stdComplexLineEnergy_eq_of_tendsto_cotangentAction
     prod_mono (subset_univ _) le_rfl
   rw [SymplecticForm.stdComplexLineEnergy_def, ← neg_sub_neg]
   refine setLIntegral_univ_prod_eq_ofReal_of_tendsto (F := fun s ↦
-    -cotangentAction h₀ h₁ (fun t ↦ u (s, t))) (fun n ↦ ?_) hbot.neg htop.neg
+    -cotangentAction h₀ h₁ (fun t ↦ u (s, t))) (Eventually.of_forall fun n ↦ ?_) hbot.neg htop.neg
   rw [neg_sub_neg, ← SymplecticForm.stdComplexLineEnergy_def]
   exact stdComplexLineEnergy_eq_cotangentAction_sub hω (neg_le_self n.cast_nonneg)
     (fun z hz ↦ hu z (hRsub n hz)) (fun z hz ↦ hJ z (hRsub n hz)) (fun s _ ↦ hh₀ s)

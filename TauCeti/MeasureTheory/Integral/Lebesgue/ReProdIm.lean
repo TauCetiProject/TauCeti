@@ -12,7 +12,6 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.Analysis.Complex.RealChart
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Integral.Lebesgue.Map
-import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
@@ -29,12 +28,10 @@ periodic functions on half-strips.
 
 * For a function periodic under `z ↦ z + I`, translating the band `t` vertically by an integer
   does not change the integral (`Function.Periodic.setLIntegral_reProdIm_preimage_add_intCast`),
-  so its integral over a band of `k` periods is `k` times its integral over one period
-  (`Function.Periodic.setLIntegral_reProdIm_Ico_intCast_add_natCast`). The same holds on
-  `ℝ × ℝ` for a function periodic under `z ↦ z + (0, 1)`
-  (`Function.Periodic.setLIntegral_prod_Ico_intCast_add_natCast`), so its integral over `s × t`
-  for `t` inside `k` periods is at most `k` times its integral over `s × [0, 1]`
-  (`Function.Periodic.setLIntegral_prod_le_natCast_mul_of_subset_Ico`). A disc of radius at most
+  and its integral over a band of `k` periods is `k` times its integral over one period
+  (`Function.Periodic.setLIntegral_reProdIm_Ico_add_natCast`). For functions on `ℝ × ℝ` see
+  `TauCeti.setLIntegral_prod_Icc_add_natCast_mul_eq_of_periodic`, and for sets inside `k` periods
+  `TauCeti.setLIntegral_prod_le_natCast_mul_of_periodic_one`. A disc of radius at most
   `1/2` lies in two periods, so the integral over it is at most twice the integral over one period
   of the vertical strip of the same width
   (`Function.Periodic.setLIntegral_ball_le_two_mul_setLIntegral_reProdIm_Ioo`). The Bochner
@@ -52,8 +49,8 @@ periodic functions on half-strips.
   (`TauCeti.setLIntegral_reProdIm_comp_add`). For the windows of the cylinder used by interior
   estimates, the rectangle `[-1, 1] × [0, 1]` reads the window `[c - 1, c + 1] × [0, 1]`
   (`TauCeti.setLIntegral_reProdIm_Icc_comp_add`), and for `g` of period one in `t` the integral
-  over the rectangle `(-2, 2) × (-1, 2)` is at most three times that over the window
-  `(c - 2, c + 2) × [0, 1]` (`TauCeti.setLIntegral_reProdIm_Ioo_comp_add_le`).
+  over the rectangle `(-2, 2) × (-1, 2)` is three times that over the window
+  `(c - 2, c + 2) × [0, 1]` (`TauCeti.setLIntegral_reProdIm_Ioo_comp_add`).
 * The integral over `s ×ℂ t` is the integral over `s ×ˢ t` in `ℝ × ℝ`, read through
   `Complex.measurableEquivRealProd` (`TauCeti.setLIntegral_reProdIm_eq_setLIntegral_prod`).
 * **Tonelli on a band.** The integral of `f` over `s ×ℂ t` is that of `(x, y) ↦ f(x + iy)`
@@ -96,60 +93,25 @@ theorem setLIntegral_reProdIm_preimage_add_intCast (hf : Periodic f I) (s t : Se
   simp_rw [hf.int_mul n _]
 
 /-- For a function periodic under `z ↦ z + I`, its integral over `k` consecutive periods
-`s ×ℂ [n, n + k)` is `k` times its integral over the period `s ×ℂ [0, 1)`. -/
-theorem setLIntegral_reProdIm_Ico_intCast_add_natCast (hf : Periodic f I) {s : Set ℝ}
-    (hs : MeasurableSet s) (n : ℤ) (k : ℕ) :
-    ∫⁻ z in s ×ℂ Ico (n : ℝ) (n + k), f z = k * ∫⁻ z in s ×ℂ Ico 0 1, f z := by
-  induction k with
-  | zero => simp [reProdIm]
-  | succ k ih =>
-    have hunion : s ×ℂ Ico (n : ℝ) (n + (k + 1 : ℕ)) =
-        s ×ℂ Ico (n : ℝ) (n + k) ∪ s ×ℂ Ico ((n : ℝ) + k) (n + k + 1) := by
-      rw [← reProdIm_union_right, Ico_union_Ico_eq_Ico
-        (le_add_of_nonneg_right (Nat.cast_nonneg k)) (by linarith)]
-      push_cast
-      rw [add_assoc]
-    have hdisj : Disjoint (s ×ℂ Ico (n : ℝ) (n + k)) (s ×ℂ Ico ((n : ℝ) + k) (n + k + 1)) :=
-      Set.disjoint_left.2 fun z hz hz' ↦ by
-        simp only [mem_reProdIm, mem_Ico] at hz hz'
-        linarith [hz.2.2, hz'.2.1]
-    have hshift : ∫⁻ z in s ×ℂ Ico ((n : ℝ) + k) (n + k + 1), f z =
-        ∫⁻ z in s ×ℂ Ico 0 1, f z := by
-      rw [← hf.setLIntegral_reProdIm_preimage_add_intCast s (Ico 0 1) (-(n + k)),
-        preimage_add_const_Ico]
-      push_cast
-      ring_nf
-    rw [hunion, lintegral_union (hs.reProdIm measurableSet_Ico) hdisj, ih, hshift]
-    push_cast
-    ring
-
-/-- For a function on `ℝ × ℝ` periodic under `z ↦ z + (0, 1)`, its integral over `k` consecutive
-periods `s × [n, n + k)` is `k` times its integral over the period `s × [0, 1)`. This is
-`Function.Periodic.setLIntegral_reProdIm_Ico_intCast_add_natCast` read through `ℂ ≃ ℝ × ℝ`. -/
-theorem setLIntegral_prod_Ico_intCast_add_natCast {g : ℝ × ℝ → ℝ≥0∞}
-    (hg : Periodic g ((0 : ℝ), (1 : ℝ))) {s : Set ℝ} (hs : MeasurableSet s) (n : ℤ) (k : ℕ) :
-    ∫⁻ z in s ×ˢ Ico (n : ℝ) (n + k), g z = k * ∫⁻ z in s ×ˢ Ico 0 1, g z := by
-  have h (t : Set ℝ) : ∫⁻ z in s ×ˢ t, g z = ∫⁻ w in s ×ℂ t, g (measurableEquivRealProd w) := by
-    simp only [TauCeti.setLIntegral_reProdIm_eq_setLIntegral_prod,
-      MeasurableEquiv.apply_symm_apply]
-  have hgI : Periodic (fun w ↦ g (measurableEquivRealProd w)) I := fun w ↦ by
-    simpa [measurableEquivRealProd, equivRealProd_apply, Prod.ext_iff] using
-      hg (measurableEquivRealProd w)
-  rw [h, h, hgI.setLIntegral_reProdIm_Ico_intCast_add_natCast hs]
-
-/-- For a function on `ℝ × ℝ` periodic under `z ↦ z + (0, 1)`, its integral over `s × t` for a
-set `t` inside `k` consecutive periods `[n, n + k)` is at most `k` times its integral over the
-period `s × [0, 1]`. -/
-theorem setLIntegral_prod_le_natCast_mul_of_subset_Ico {g : ℝ × ℝ → ℝ≥0∞}
-    (hg : Periodic g ((0 : ℝ), (1 : ℝ))) {s t : Set ℝ} (hs : MeasurableSet s) {n : ℤ} {k : ℕ}
-    (ht : t ⊆ Ico (n : ℝ) (n + k)) :
-    ∫⁻ z in s ×ˢ t, g z ≤ k * ∫⁻ z in s ×ˢ Icc 0 1, g z := by
-  calc ∫⁻ z in s ×ˢ t, g z ≤ ∫⁻ z in s ×ˢ Ico (n : ℝ) (n + k), g z :=
-        lintegral_mono_set (prod_mono le_rfl ht)
-    _ = k * ∫⁻ z in s ×ˢ Ico 0 1, g z := hg.setLIntegral_prod_Ico_intCast_add_natCast hs n k
-    _ ≤ k * ∫⁻ z in s ×ˢ Icc 0 1, g z := by
-        gcongr
-        exact Ico_subset_Icc_self
+`s ×ℂ [τ, τ + k)` is `k` times its integral over the period `s ×ℂ [0, 1)`. No measurability of `f`
+or `s` is assumed. This is `TauCeti.setLIntegral_prod_Icc_add_natCast_mul_eq_of_periodic` read
+through `ℂ ≃ ℝ × ℝ`. -/
+theorem setLIntegral_reProdIm_Ico_add_natCast (hf : Periodic f I) (s : Set ℝ) (τ : ℝ) (k : ℕ) :
+    ∫⁻ z in s ×ℂ Ico τ (τ + k), f z = k * ∫⁻ z in s ×ℂ Ico 0 1, f z := by
+  have hper (z : ℝ × ℝ) :
+      f (measurableEquivRealProd.symm (z.1, z.2 + 1)) = f (measurableEquivRealProd.symm z) := by
+    rw [← hf (measurableEquivRealProd.symm z)]
+    congr 1
+    apply Complex.ext <;> simp
+  have hIco (a b : ℝ) : ∫⁻ p in s ×ˢ Ico a b, f (measurableEquivRealProd.symm p) =
+      ∫⁻ p in s ×ˢ Icc a b, f (measurableEquivRealProd.symm p) := by
+    rw [Measure.volume_eq_prod]
+    exact setLIntegral_congr (Measure.set_prod_ae_eq .rfl Ico_ae_eq_Icc)
+  rw [TauCeti.setLIntegral_reProdIm_eq_setLIntegral_prod,
+    TauCeti.setLIntegral_reProdIm_eq_setLIntegral_prod, hIco, hIco]
+  simpa [Measure.volume_eq_prod] using
+    TauCeti.setLIntegral_prod_Icc_add_natCast_mul_eq_of_periodic (μ := volume) (c := 1)
+      (S := s) (.of_forall hper) τ 0 k
 
 /-- For a function periodic under `z ↦ z + I`, its integral over a disc of radius `r ≤ 1/2` about
 `z₀` is at most twice its integral over one period `(z₀.re - r, z₀.re + r) ×ℂ [0, 1]` of the
@@ -174,7 +136,7 @@ theorem setLIntegral_ball_le_two_mul_setLIntegral_reProdIm_Ioo (hf : Periodic f 
       ≤ ∫⁻ y in Ioo (z₀.re - r) (z₀.re + r) ×ℂ Ico (n : ℝ) (n + (2 : ℕ)), f y :=
         lintegral_mono_set hsub
     _ = 2 * ∫⁻ y in Ioo (z₀.re - r) (z₀.re + r) ×ℂ Ico 0 1, f y := by
-        rw [hf.setLIntegral_reProdIm_Ico_intCast_add_natCast measurableSet_Ioo]
+        rw [hf.setLIntegral_reProdIm_Ico_add_natCast]
         norm_num
     _ ≤ 2 * ∫⁻ y in Ioo (z₀.re - r) (z₀.re + r) ×ℂ Icc 0 1, f y := by
         gcongr
@@ -235,24 +197,19 @@ theorem setLIntegral_reProdIm_Icc_comp_add (g : ℝ × ℝ → ℝ≥0∞) (c : 
   have h := setLIntegral_reProdIm_comp_add g c (Icc (c - 1) (c + 1)) (Icc 0 1)
   rwa [preimage_add_const_Icc, sub_sub_cancel_left, add_sub_cancel_left] at h
 
-/-- For `g` of period one in `t`, the integral over the rectangle `(-2, 2) × (-1, 2)` of `ℂ` of
-`g (w.re + c, w.im)` is at most three times the integral of `g` over the window
-`(c - 2, c + 2) × [0, 1]` of the strip. -/
-theorem setLIntegral_reProdIm_Ioo_comp_add_le {g : ℝ × ℝ → ℝ≥0∞}
-    (hg : ∀ s t, g (s, t + 1) = g (s, t)) (c : ℝ) :
-    ∫⁻ w in Ioo (-2) 2 ×ℂ Ioo (-1) 2, g (w.re + c, w.im) ≤
+/-- If `g` has period one in `t` almost everywhere on the band `(c - 2, c + 2) × ℝ`, the integral
+over the rectangle `(-2, 2) × (-1, 2)` of `ℂ` of `g (w.re + c, w.im)` is three times the
+integral of `g` over the window `(c - 2, c + 2) × [0, 1]` of the strip. -/
+theorem setLIntegral_reProdIm_Ioo_comp_add {g : ℝ × ℝ → ℝ≥0∞} {c : ℝ}
+    (hg : ∀ᵐ z ∂volume.restrict (Ioo (c - 2) (c + 2) ×ˢ univ), g (z.1, z.2 + 1) = g z) :
+    ∫⁻ w in Ioo (-2) 2 ×ℂ Ioo (-1) 2, g (w.re + c, w.im) =
       3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, g z := by
   have h := setLIntegral_reProdIm_comp_add g c (Ioo (c - 2) (c + 2)) (Ioo (-1) 2)
   rw [preimage_add_const_Ioo, sub_sub_cancel_left, add_sub_cancel_left] at h
-  have hper : Periodic g ((0 : ℝ), (1 : ℝ)) := fun z ↦ by
-    obtain ⟨a, b⟩ := z
-    simpa using hg a b
-  have hsub : Ioo (-1 : ℝ) 2 ⊆ Ico (((-1 : ℤ) : ℝ)) ((-1 : ℤ) + (3 : ℕ)) := fun t ht ↦ by
-    push_cast
-    exact ⟨ht.1.le, by linarith [ht.2]⟩
-  refine h.trans_le ((hper.setLIntegral_prod_le_natCast_mul_of_subset_Ico measurableSet_Ioo
-    hsub).trans_eq ?_)
-  norm_num
+  rw [h, Measure.volume_eq_prod, setLIntegral_congr (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Icc)]
+  have h3 := setLIntegral_prod_Icc_add_natCast_mul_eq_of_periodic (μ := volume) hg (-1) 0 3
+  norm_num at h3
+  exact h3
 
 /-- **Integrals over far-out half-strips tend to zero.** If the integral of `f` over the
 half-strip `(a, ∞) ×ℂ t` is finite, then its integral over `(R, ∞) ×ℂ t` tends to zero as

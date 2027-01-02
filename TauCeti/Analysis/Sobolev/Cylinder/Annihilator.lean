@@ -42,7 +42,7 @@ and is handled by Hilbert space methods, then applies to `η`.
   bootstraps the integrability of the solution), the `L²` norm of `η` on the window
   `[c - 1, c + 1] × [0, 1]` is at most a constant `C`, independent of `c`, times the `Lᵠ` norm of
   `η` on the rectangle `(c - 2, c + 2) × (-1, 2)`; by periodicity the latter is controlled by the
-  window `(c - 2, c + 2) × [0, 1]` (`TauCeti.setLIntegral_reProdIm_Ioo_comp_add_le`).
+  window `(c - 2, c + 2) × [0, 1]` (`TauCeti.setLIntegral_reProdIm_Ioo_comp_add`).
 * **Summation.** Write `W(c)` for `∫ ‖η‖ᵠ` over that window, and `N` for the integral over the
   whole strip. Since `q ≤ 2`, the `(2 / q)`-th power of `W(c)` is at most `W(c)` times
   `N^((2 - q) / q)`, and integrating the window estimates over the centre `c`
@@ -241,25 +241,24 @@ private theorem setLIntegral_Ioo_rpow_two_le {g : ℝ × ℝ → V} (hgm : Stron
   refine rpow_two_le_of_le_mul (by positivity) (by exact_mod_cast hq2) (hC c) ?_
     (lintegral_mono_set (Set.prod_mono (subset_univ _) le_rfl))
   rw [hq']
-  exact setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦ ‖g z‖ₑ ^ (q : ℝ))
-    (fun s t ↦ by simp only [hgper]) c
+  exact (setLIntegral_reProdIm_Ioo_comp_add (g := fun z ↦ ‖g z‖ₑ ^ (q : ℝ))
+    (.of_forall fun z ↦ by simp only [hgper])).le
 
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- **Summing the window estimates.** If `∫ ‖g‖²` over every window `(c - 1, c + 1) × [0, 1]` is
-at most `A` times three times `∫ ‖g‖ᵠ` over `(c - 2, c + 2) × [0, 1]`, with `A` finite and `∫ ‖g‖ᵠ`
-finite over the strip, then `∫ ‖g‖²` is finite over the strip: integrating over the centre `c`
-turns each window of radius `r` into `2 r` times the strip. -/
-private theorem lintegral_rpow_two_ne_top_of_forall_window {g : ℝ × ℝ → V}
-    (hgm : StronglyMeasurable g) {q : ℝ} {A : ℝ≥0∞} (hA : A ≠ ∞)
+/-- **Summing the window estimates.** If, for almost every `c`, `∫ ‖g‖²` over the window
+`(c - 1, c + 1) × [0, 1]` is at most `A` times three times `∫ ‖g‖ᵠ` over
+`(c - 2, c + 2) × [0, 1]`, with `A` finite and `∫ ‖g‖ᵠ` finite over the strip, then `∫ ‖g‖²` is
+finite over the strip. No measurability is assumed. -/
+private theorem lintegral_rpow_two_ne_top_of_ae_window {W : Type*} [ENorm W] {g : ℝ × ℝ → W}
+    {q : ℝ} {A : ℝ≥0∞} (hA : A ≠ ∞)
     (hN : ∫⁻ z, ‖g z‖ₑ ^ q ∂stripMeasure ≠ ∞)
-    (hwin : ∀ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖g z‖ₑ ^ (2 : ℝ) ≤
+    (hwin : ∀ᵐ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖g z‖ₑ ^ (2 : ℝ) ≤
       A * (3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖g z‖ₑ ^ q)) :
     ∫⁻ z, ‖g z‖ₑ ^ (2 : ℝ) ∂stripMeasure ≠ ∞ := by
-  borelize V
-  have h1 := lintegral_setLIntegral_Ioo_sub_add_prod (μ := volume)
-    (hgm.measurable.eNorm.pow_const (2 : ℝ)) 1 (Icc 0 1)
-  have h2 := lintegral_setLIntegral_Ioo_sub_add_prod (μ := volume)
-    (hgm.measurable.eNorm.pow_const q) 2 (Icc 0 1)
+  -- Integrating over the centre `c` turns each window of radius `r` into `2 r` times the strip.
+  have h1 := lintegral_setLIntegral_Ioo_sub_add_prod volume
+    (fun z ↦ ‖g z‖ₑ ^ (2 : ℝ)) 1 (Icc 0 1)
+  have h2 := lintegral_setLIntegral_Ioo_sub_add_prod volume
+    (fun z ↦ ‖g z‖ₑ ^ q) 2 (Icc 0 1)
   rw [mul_one, ENNReal.ofReal_ofNat] at h1
   rw [show (2 : ℝ) * 2 = 4 by norm_num, ENNReal.ofReal_ofNat] at h2
   have hint : 2 * ∫⁻ z, ‖g z‖ₑ ^ (2 : ℝ) ∂stripMeasure ≤
@@ -267,7 +266,7 @@ private theorem lintegral_rpow_two_ne_top_of_forall_window {g : ℝ × ℝ → V
     calc 2 * ∫⁻ z, ‖g z‖ₑ ^ (2 : ℝ) ∂stripMeasure
         = ∫⁻ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖g z‖ₑ ^ (2 : ℝ) := h1.symm
       _ ≤ ∫⁻ c, A * (3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖g z‖ₑ ^ q) :=
-        lintegral_mono hwin
+        lintegral_mono_ae hwin
       _ = A * (3 * (4 * ∫⁻ z, ‖g z‖ₑ ^ q ∂stripMeasure)) := by
         rw [lintegral_const_mul' _ _ hA, lintegral_const_mul' _ _ (by norm_num), h2]
   intro htop
@@ -290,10 +289,10 @@ theorem memLp_two_of_forall_integral_inner_firstOrderJetCoeff_eq_zero {J₀ : V 
   borelize V
   have hq0 : q ≠ 0 := (zero_lt_one.trans hq).ne'
   -- A strongly measurable representative `g` of `η` of period one in `t`.
-  obtain ⟨g, hgm, hgper, hgη⟩ := exists_stronglyMeasurable_periodic_ae_eq (hη.toLp η)
-  have hgη' : g =ᵐ[stripMeasure] η := hgη.trans hη.coeFn_toLp
-  have hgq : MemLp g q stripMeasure := hη.ae_eq hgη'.symm
-  have hgloc : MemLpLoc q univ g := memLpLoc_univ_of_periodic hgm hgper hq.le hgq
+  obtain ⟨g, hgm, hgper, hgη⟩ := exists_stronglyMeasurable_periodic_ae_eq hη.aestronglyMeasurable
+  have hgq : MemLp g q stripMeasure := hη.ae_eq hgη.symm
+  have hgloc : MemLpLoc q univ g := memLpLoc_univ_of_periodic
+    (.of_forall fun z ↦ hgper z.1 z.2) hgq
   have hMc : Continuous fun z : ℝ × ℝ ↦ firstOrderJetCoeff J₀ (B z.2) := by
     have hM : (fun z : ℝ × ℝ ↦ firstOrderJetCoeff J₀ (B z.2)) = fun z ↦
         firstOrderJetCoeff J₀ 0 + (B z.2).comp (ContinuousLinearMap.fst ℝ V (V × V)) :=
@@ -305,23 +304,23 @@ theorem memLp_two_of_forall_integral_inner_firstOrderJetCoeff_eq_zero {J₀ : V 
     fun ξ hξ hξc ↦ integral_inner_jet_eq_zero_of_forall_testSection hMc
       (fun s t ↦ by simp [hBper])
       (locallyIntegrableOn_univ.1 (hgloc.locallyIntegrableOn (by exact_mod_cast hq.le)
-        isOpen_univ.isLocallyClosed)) hgper
-      (fun P hP ↦ (integral_congr_ae (hgη'.mono fun z hz ↦ by rw [hz])).trans (h P hP)) hξ hξc
+        isOpen_univ.isLocallyClosed)) (.of_forall fun z ↦ hgper z.1 z.2)
+      (fun P hP ↦ (integral_congr_ae (hgη.mono fun z hz ↦ by rw [hz])).trans (h P hP)) hξ hξc
   obtain ⟨C, hC⟩ := exists_eLpNorm_two_le_of_isWeakCRSolution hJ₀ hB hBper hq
   have hN : ∫⁻ z, ‖g z‖ₑ ^ (q : ℝ) ∂stripMeasure ≠ ∞ := by
     rw [← eLpNorm_nnreal_pow_eq_lintegral hq0 hgm.aestronglyMeasurable]
     exact ENNReal.rpow_ne_top_of_nonneg (by positivity) hgq.eLpNorm_ne_top
-  have hfin := lintegral_rpow_two_ne_top_of_forall_window hgm (ENNReal.mul_ne_top
+  have hfin := lintegral_rpow_two_ne_top_of_ae_window (ENNReal.mul_ne_top
     (ENNReal.rpow_ne_top_of_nonneg (by norm_num) ENNReal.coe_ne_top)
     (ENNReal.rpow_ne_top_of_nonneg (div_nonneg (by
       have : (q : ℝ) ≤ 2 := by exact_mod_cast hq2
       linarith) (by positivity)) (ENNReal.mul_ne_top (by norm_num) hN))) hN
-    (setLIntegral_Ioo_rpow_two_le hgm hgper hq hq2 fun c ↦ hC _ (hweak c))
+    (.of_forall (setLIntegral_Ioo_rpow_two_le hgm hgper hq hq2 fun c ↦ hC _ (hweak c)))
   have h2 := eLpNorm_nnreal_pow_eq_lintegral (f := g) (μ := stripMeasure) (p := 2) two_ne_zero
     hgm.aestronglyMeasurable
   simp only [ENNReal.coe_ofNat, NNReal.coe_ofNat] at h2
   refine ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
-    (lt_top_iff_ne_top.2 fun htop ↦ hfin ?_)).ae_eq hgη'
+    (lt_top_iff_ne_top.2 fun htop ↦ hfin ?_)).ae_eq hgη
   rw [← h2, htop, ENNReal.top_rpow_of_pos (by norm_num)]
 
 end TauCeti.CylinderSobolev

@@ -316,7 +316,8 @@ theorem lintegral_floerEnergyDensity_eq_of_tendsto_cotangentHamiltonianAction
     (SymplecticForm.contDiff_uncurry_cylindrical hH).contDiffOn
   rw [← neg_sub_neg]
   refine setLIntegral_univ_prod_eq_ofReal_of_tendsto (F := fun s ↦
-    -cotangentHamiltonianAction h₀ h₁ H (fun t ↦ u (s, t))) (fun n ↦ ?_) hbot.neg htop.neg
+    -cotangentHamiltonianAction h₀ h₁ H (fun t ↦ u (s, t))) (Eventually.of_forall fun n ↦ ?_)
+    hbot.neg htop.neg
   rw [neg_sub_neg, ← integral_floerEnergyDensity_eq_cotangentHamiltonianAction_sub hH hU hu
       (neg_le_self n.cast_nonneg) ((hRsub n).trans hRU) (fun s _ ↦ hh₀ s) (fun s _ ↦ hh₁ s)
       (fun s _ ↦ hu₀ s) (fun s _ ↦ hu₁ s),

@@ -59,7 +59,7 @@ the equation, nor the energy, nor the gradient along such a cylinder.
   sequence of solutions with unbounded derivative at the centre would have to bubble, at the cost
   of energy at least `2δ`. Translating a cylinder, every such square lies in a horizontal strip
   of width one, over which the energy of the cylinder is its total energy
-  (`TauCeti.setLIntegral_univ_prod_Icc_add_eq_of_periodic`).
+  (`TauCeti.setLIntegral_prod_Icc_add_eq_of_periodic`).
 
 So for `|ε|` small the energy of every cylinder of `εH` in `K` is below `δ`, its derivative is
 bounded by `M` everywhere, and the slice-energy argument applies.
@@ -224,9 +224,9 @@ section Main
 
 /-- The energy of a cylinder over the square of side one centred at any point is at most its energy
 over the strip `ℝ × [0, 1]`. -/
-private theorem setLIntegral_ball_floerEnergyDensity_le (hH : ContDiff ℝ 3 H) {ε : ℝ}
-    {u : ℝ × ℝ → V} (hu : ContDiff ℝ 3 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
-    (z₀ : ℝ × ℝ) :
+private theorem setLIntegral_ball_floerEnergyDensity_le {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V} {H : V → ℝ} {ε : ℝ}
+    {u : ℝ × ℝ → V} (hper : ∀ s t, u (s, t + 1) = u (s, t)) (z₀ : ℝ × ℝ) :
     ∫⁻ z in ball (0 : ℝ × ℝ) (1 / 2), ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun _ y ↦ ε * H y) (fun w ↦ u (w + z₀)) z) ≤
       ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
@@ -245,20 +245,14 @@ private theorem setLIntegral_ball_floerEnergyDensity_le (hH : ContDiff ℝ 3 H) 
     have h := (mem_ball'.1 hz).le.trans_eq' (dist_comm _ _)
     rw [Prod.dist_eq, max_le_iff, Real.dist_eq] at h
     exact ⟨mem_univ _, by linarith [abs_le.1 h.2], by linarith [abs_le.1 h.2]⟩
-  have hden := ω.continuousOn_floerEnergyDensity (Ks := fun _ _ ↦ 0)
-    (Kt := fun _ y ↦ ε * H y) isOpen_univ (hu.of_le (by norm_num)).contDiffOn contDiffOn_const
-    (contDiff_const_mul_comp_snd hH ε).contDiffOn
-  have hmeas : Measurable fun z ↦
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ y ↦ ε * H y) u z) :=
-    ENNReal.measurable_ofReal.comp (continuousOn_univ.1 hden).measurable
   have hdper (s t : ℝ) : ENNReal.ofReal
       (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ y ↦ ε * H y) u (s, t + 1)) =
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ y ↦ ε * H y) u (s, t)) := by
     simp only [floerEnergyDensity_def, perturbedFDeriv_apply_stdComplexLineReal,
       perturbedFDeriv_apply_stdComplexLineImag, fderiv_add_snd_of_periodic_snd hper, hper]
   exact (lintegral_mono_set hsub).trans_eq
-    (by simpa only [Measure.volume_eq_prod] using
-      setLIntegral_univ_prod_Icc_add_eq_of_periodic one_pos hmeas hdper _)
+    (by simpa only [Measure.volume_eq_prod, zero_add] using
+      setLIntegral_prod_Icc_add_eq_of_periodic (.of_forall fun z ↦ hdper z.1 z.2) _ 0)
 
 /-- **A uniform bound on the derivative.** There are `ε₀ > 0` and `M` such that for `|ε| < ε₀`
 every finite-energy Floer cylinder `u` of `εH` with image in `K` has `‖du‖ ≤ M` everywhere, and
@@ -304,7 +298,7 @@ private theorem exists_pos_forall_norm_fderiv_le (hg : ∀ v w, ω v (J w) = ⟪
       have := hfl (z + z₀)
       rwa [← ω.perturbedFDeriv_comp_add_right] at this)
     (fun z ↦ huK _)
-    ((setLIntegral_ball_floerEnergyDensity_le hH hu hper z₀).trans
+    ((setLIntegral_ball_floerEnergyDensity_le hper z₀).trans
       (hEle.trans (ENNReal.ofReal_le_ofReal hεδ')))
   rw [fderiv_comp_add_right, zero_add] at h
   exact h.trans (le_abs_self M)

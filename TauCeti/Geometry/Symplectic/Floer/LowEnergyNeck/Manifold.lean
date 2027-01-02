@@ -14,7 +14,6 @@ import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
-import TauCeti.MeasureTheory.Integral.Rectangle
 
 /-!
 # Floer cylinders of small energy in a closed manifold stay near a single orbit
@@ -196,18 +195,13 @@ private theorem lintegral_ball_floerEnergyDensity_comp_add_le (hHper : Periodic 
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) := by
   set g : ℝ × ℝ → ℝ≥0∞ := fun z ↦
     ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)
-  have hmeas : MeasurableSet (Ioo a b ×ˢ (univ : Set ℝ)) :=
-    measurableSet_Ioo.prod MeasurableSet.univ
   have htr := ω.lintegral_floerEnergyDensity_comp_add_right (fun _ _ ↦ 0) (fun w ↦ H w.2) u
     (s₀, 0) (Ioo a b ×ˢ Icc (-1) 2)
   simp only [Prod.snd_add, add_zero] at htr
-  -- Restricted to `(a, b) × ℝ`, the energy density is still of period one in `t`.
-  have hgper (s t : ℝ) : (Ioo a b ×ˢ univ).indicator g (s, t + 1) =
-      (Ioo a b ×ˢ univ).indicator g (s, t) := by
-    by_cases hs : s ∈ Ioo a b
-    · simp only [indicator, mem_prod, mem_univ, and_true, hs, ite_true, g,
-        ω.floerEnergyDensity_add_one_of_isOpen hHper isOpen_Ioo hper hs]
-    · simp only [indicator, mem_prod, mem_univ, and_true, hs, ite_false]
+  -- On `(a, b) × ℝ`, the energy density has period one in `t`.
+  have hgper : ∀ᵐ z ∂volume.restrict (Ioo a b ×ˢ (univ : Set ℝ)), g (z.1, z.2 + 1) = g z :=
+    ae_restrict_of_forall_mem (measurableSet_Ioo.prod MeasurableSet.univ) fun z hz ↦ by
+      simp only [g, ω.floerEnergyDensity_add_one_of_isOpen hHper isOpen_Ioo hper hz.1]
   -- The window, translated by `(s₀, 0)`, lies in `(a, b) × [-1, 2]`.
   calc ∫⁻ w in ball ((0 : ℝ), (1 / 2 : ℝ)) 1, ENNReal.ofReal (ω.floerEnergyDensity
           (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w)
@@ -215,12 +209,9 @@ private theorem lintegral_ball_floerEnergyDensity_comp_add_le (hHper : Periodic 
           (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w) :=
         lintegral_mono_set (mapsTo_add_ball hs₀)
     _ = ∫⁻ z in Ioo a b ×ˢ Icc (-1) 2, g z := htr
-    _ = ∫⁻ z in univ ×ˢ Icc (-1) 2, (Ioo a b ×ˢ univ).indicator g z := by
-        rw [setLIntegral_indicator hmeas, prod_inter_prod, univ_inter, inter_univ]
-    _ ≤ 3 * ∫⁻ z in univ ×ˢ Icc 0 1, (Ioo a b ×ˢ univ).indicator g z :=
-        setLIntegral_univ_prod_Icc_neg_one_two_le hgper
-    _ = 3 * ∫⁻ z in Ioo a b ×ˢ Icc 0 1, g z := by
-        rw [setLIntegral_indicator hmeas, prod_inter_prod, univ_inter, inter_univ]
+    _ ≤ 3 * ∫⁻ z in Ioo a b ×ˢ Icc 0 1, g z :=
+        setLIntegral_prod_le_natCast_mul_of_periodic_one (μ := volume) (τ := -1) (k := 3)
+          hgper (by norm_num)
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- The translate `w ↦ u(w + (s₀, 0))` of a `C³` Floer cylinder `u` on `(a, b) × ℝ`, with

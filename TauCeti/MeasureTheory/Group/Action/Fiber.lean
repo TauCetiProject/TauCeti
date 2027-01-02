@@ -26,6 +26,8 @@ namespace MeasureTheory
 
 /-- The integral over `μ` of the `ν`-measure of parameters in `D` that send `x` into `S`
 equals `μ S * ν D` if each parameter preserves `μ`. -/
+@[to_additive /-- The integral over `μ` of the `ν`-measure of parameters in `D` that send `x` into
+`S` equals `μ S * ν D` if each parameter preserves `μ`. -/]
 theorem lintegral_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ] {f : Z → G}
     {S : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})

@@ -15,11 +15,14 @@ public import TauCeti.Analysis.Sobolev.Strip.Operator
 import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Periodization
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
-import TauCeti.MeasureTheory.Integral.Rectangle
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Topology.Compactness.Normed
 
@@ -46,6 +49,20 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   of invertible maps depending on `t` alone is an isomorphism of `Lᵖ`
   (`TauCeti.CylinderSobolev.isInvertible_operatorMultiplication_comp_snd`), in particular onto
   `Lᵖ` (`TauCeti.CylinderSobolev.surjective_operatorMultiplication_comp_snd`).
+* A function that is almost everywhere strongly measurable on the strip agrees almost everywhere for
+  `stripMeasure` with a strongly measurable function of period one in `t`
+  (`TauCeti.CylinderSobolev.exists_stronglyMeasurable_periodic_ae_eq`). A property which, for almost
+  every point of the plane, does not change under `t ↦ t + 1`, and which holds almost everywhere on
+  the strip, holds almost everywhere on the plane
+  (`TauCeti.CylinderSobolev.ae_of_ae_stripMeasure_of_periodic`). Hence a function with period one in
+  `t` almost everywhere on the plane, and almost everywhere strongly measurable on the strip, agrees
+  almost everywhere on the plane with a strongly measurable function of period one in `t`
+  (`TauCeti.CylinderSobolev.exists_stronglyMeasurable_periodic_ae_eq_of_periodic`). Over a set
+  inside `k` consecutive periods `ℝ × [τ, τ + k]`, its `Lᵖ` norm is at most `k ^ (1 / p)` times the
+  `Lᵖ` norm on the strip
+  (`TauCeti.CylinderSobolev.eLpNorm_restrict_le_natCast_rpow_mul_of_periodic`), and at most `k`
+  times that norm if `p ≥ 1`
+  (`TauCeti.CylinderSobolev.eLpNorm_restrict_le_natCast_mul_of_periodic`).
 * **Test sections** (`TauCeti.CylinderSobolev.testSection`) are the `C²` maps of period one in
   `t` that vanish for `|s|` large.
 * The **jet** of a section is `jet ξ = (ξ, ∂s ξ, ∂t ξ)` (`TauCeti.StripSobolev.jet`). The jet of
@@ -103,8 +120,8 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   `‖x‖ ≤ K ‖D x‖` on `H1`
   (`TauCeti.CylinderSobolev.exists_forall_norm_le_mul_norm_jetOperator_comp_subtypeL`), so
   it is injective (`TauCeti.CylinderSobolev.ker_jetOperator_comp_subtypeL_eq_bot`).
-* Integrals of functions of period one in `t` over `ℝ × [-1, 2]` are controlled by those over the
-  strip (`TauCeti.setLIntegral_univ_prod_Icc_neg_one_two_le`), and the smooth cutoff comes from
+* The smooth cutoff is supported in `ℝ × [-1, 2]`, which consists of three periods, so the `Lᵖ` norm
+  of a jet there is at most three times its norm on the strip. The cutoff comes from
   `IsCompact.exists_contDiff_cutoff_eventuallyEq_one`.
 
 ## References
@@ -155,6 +172,105 @@ theorem toLp_eq_toLp_comp_snd {f : ℝ × ℝ → V} (hc : Continuous fun t ↦ 
     (hf : ∀ z, f z = f (0, z.2)) :
     (memLp_top_of_eq_comp_snd hc hf).toLp f = (memLp_top_comp_snd hc).toLp _ :=
   MemLp.toLp_congr _ _ (ae_of_all _ hf)
+
+/-- **Periodic extension from the strip.** Every function that is almost everywhere strongly
+measurable on the strip `ℝ × [0, 1]` agrees almost everywhere there with a strongly measurable
+function of period one in `t`. -/
+theorem exists_stronglyMeasurable_periodic_ae_eq {X : Type*} [TopologicalSpace X] {f : ℝ × ℝ → X}
+    (hf : AEStronglyMeasurable f stripMeasure) :
+    ∃ g : ℝ × ℝ → X, StronglyMeasurable g ∧ (∀ s t, g (s, t + 1) = g (s, t)) ∧
+      g =ᵐ[stripMeasure] f := by
+  refine ⟨fun z ↦ hf.mk f (z.1, Int.fract z.2), hf.stronglyMeasurable_mk.comp_measurable
+    (measurable_fst.prodMk (measurable_fract.comp measurable_snd)), fun s t ↦ by simp, ?_⟩
+  have hmem : ∀ᵐ z ∂stripMeasure, z ∈ (univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1 := by
+    rw [stripMeasure_eq_restrict_univ_prod_Ico]
+    exact ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ico)
+  filter_upwards [hmem, hf.ae_eq_mk] with z hz hfz
+  rw [hfz, Int.fract_eq_self.2 hz.2]
+
+/-- **Periodic statements on the strip hold on the plane.** A property of the points of the plane
+that does not change under `t ↦ t + 1`, almost everywhere, and holds almost everywhere on the strip
+`ℝ × [0, 1]` holds almost everywhere on `ℝ × ℝ`. No measurability of the property is assumed. -/
+theorem ae_of_ae_stripMeasure_of_periodic {P : ℝ × ℝ → Prop}
+    (hP : ∀ᵐ z : ℝ × ℝ, P (z.1, z.2 + 1) ↔ P z) (h : ∀ᵐ z ∂stripMeasure, P z) :
+    ∀ᵐ z ∂(volume : Measure (ℝ × ℝ)), P z := by
+  -- The integer translates of the strip cover the plane, and translation preserves null sets.
+  have hφ (n : ℤ) := (measurePreserving_add_right (volume : Measure (ℝ × ℝ))
+    ((0 : ℝ), (n : ℝ))).quasiMeasurePreserving
+  rw [ae_restrict_iff' (MeasurableSet.univ.prod measurableSet_Icc)] at h
+  filter_upwards [ae_all_iff.2 fun n ↦ (hφ n).ae hP, ae_all_iff.2 fun n ↦ (hφ n).ae h] with z hz hs
+  have hstep (n : ℤ) : P (z + (0, ((n + 1 : ℤ) : ℝ))) ↔ P (z + (0, (n : ℝ))) := by
+    simpa [Prod.add_def, add_assoc] using hz n
+  have hper : Function.Periodic (fun n : ℤ ↦ P (z + (0, (n : ℝ)))) 1 := fun n ↦ propext (hstep n)
+  have hall (n : ℤ) : P (z + (0, (n : ℝ))) ↔ P z := by
+    simpa [Prod.add_def] using (hper.int_mul_eq n).to_iff
+  -- The translate of `z` by `-⌊z.2⌋` lies in the strip.
+  refine (hall (-⌊z.2⌋)).1 (hs _ ⟨mem_univ _, ?_, ?_⟩)
+  · simpa using Int.floor_le z.2
+  · simpa [add_comm] using (Int.lt_floor_add_one z.2).le
+
+/-- **Periodic representatives on the plane.** If `f` has period one in `t` almost everywhere on the
+plane and is almost everywhere strongly measurable on the strip, then it agrees almost everywhere on
+the plane with a strongly measurable function of period one in `t`. -/
+theorem exists_stronglyMeasurable_periodic_ae_eq_of_periodic {X : Type*} [TopologicalSpace X]
+    {f : ℝ × ℝ → X} (hf : AEStronglyMeasurable f stripMeasure)
+    (hper : ∀ᵐ z : ℝ × ℝ, f (z.1, z.2 + 1) = f z) :
+    ∃ g : ℝ × ℝ → X, StronglyMeasurable g ∧ (∀ s t, g (s, t + 1) = g (s, t)) ∧ g =ᵐ[volume] f := by
+  obtain ⟨g, hg, hgper, hgf⟩ := exists_stronglyMeasurable_periodic_ae_eq hf
+  exact ⟨g, hg, hgper,
+    ae_of_ae_stripMeasure_of_periodic (hper.mono fun z hz ↦ by rw [hz, hgper]) hgf⟩
+
+/-- **`Lᵖ` norms over several periods.** If `f` has period one in `t` almost everywhere on the plane
+and `B` lies in `k` consecutive periods `ℝ × [τ, τ + k]`, the `Lᵖ` norm of `f` over `B` is at most
+`k ^ (1 / p)` times its `Lᵖ` norm on the strip, for `0 < p < ∞`. For `p = 0` and `p = ∞` the factor
+is one. No measurability is assumed. -/
+theorem eLpNorm_restrict_le_natCast_rpow_mul_of_periodic {F : Type*} [TopologicalSpace F] [ENorm F]
+    {f : ℝ × ℝ → F} (hper : ∀ᵐ z : ℝ × ℝ, f (z.1, z.2 + 1) = f z) (p : ℝ≥0∞) {B : Set (ℝ × ℝ)}
+    {τ : ℝ} {k : ℕ} (hB : B ⊆ univ ×ˢ Icc τ (τ + k)) :
+    eLpNorm f p (volume.restrict B) ≤ k ^ (1 / p.toReal) * eLpNorm f p stripMeasure := by
+  -- For `k = 0` the set `B` is null.
+  rcases eq_or_ne k 0 with rfl | hk
+  · have hnull : volume B = 0 := measure_mono_null hB (by simp [Measure.volume_eq_prod])
+    simp [Measure.restrict_eq_zero.2 hnull]
+  -- If `f` is not almost everywhere strongly measurable on the strip, the right side is infinite.
+  by_cases hs : AEStronglyMeasurable f stripMeasure
+  swap
+  · simp [eLpNorm_of_not_aestronglyMeasurable hs, ENNReal.mul_top, hk]
+  have hf : AEStronglyMeasurable f volume := by
+    obtain ⟨g, hg, -, hgf⟩ := exists_stronglyMeasurable_periodic_ae_eq_of_periodic hs hper
+    exact ⟨g, hg, hgf.symm⟩
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp [eLpNorm_exponent_zero hf.restrict]
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · have hbound : ∀ᵐ z : ℝ × ℝ, ‖f z‖ₑ ≤ eLpNorm f ∞ stripMeasure :=
+      ae_of_ae_stripMeasure_of_periodic (hper.mono fun z hz ↦ by rw [hz]) (by
+        rw [eLpNorm_exponent_top hs]
+        exact ae_le_eLpNormEssSup)
+    rw [eLpNorm_exponent_top hf.restrict]
+    exact (essSup_le_of_ae_le _ (ae_restrict_of_ae hbound)).trans (by simp)
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hf.restrict,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hs,
+    ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
+  gcongr
+  exact (lintegral_mono_set hB).trans (setLIntegral_prod_le_natCast_mul_of_periodic_one
+    (μ := volume) (ae_restrict_of_ae (hper.mono fun z hz ↦ by rw [hz])) subset_rfl)
+
+/-- **`Lᵖ` norms over several periods, for `p ≥ 1`.** If `f` has period one in `t` almost everywhere
+on the plane, `1 ≤ p ≤ ∞` and `B` lies in `k` consecutive periods `ℝ × [τ, τ + k]`, the `Lᵖ` norm of
+`f` over `B` is at most `k` times its `Lᵖ` norm on the strip. No measurability is assumed. For the
+exponents `p < 1`, see
+`TauCeti.CylinderSobolev.eLpNorm_restrict_le_natCast_rpow_mul_of_periodic`. -/
+theorem eLpNorm_restrict_le_natCast_mul_of_periodic {F : Type*} [TopologicalSpace F] [ENorm F]
+    {f : ℝ × ℝ → F} (hper : ∀ᵐ z : ℝ × ℝ, f (z.1, z.2 + 1) = f z) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {B : Set (ℝ × ℝ)} {τ : ℝ} {k : ℕ} (hB : B ⊆ univ ×ˢ Icc τ (τ + k)) :
+    eLpNorm f p (volume.restrict B) ≤ k * eLpNorm f p stripMeasure := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · have hnull : volume B = 0 := measure_mono_null hB (by simp [Measure.volume_eq_prod])
+    simp [Measure.restrict_eq_zero.2 hnull]
+  refine (eLpNorm_restrict_le_natCast_rpow_mul_of_periodic hper p hB).trans ?_
+  gcongr
+  exact ENNReal.rpow_le_self_of_one_le (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk)
+    (sub_nonneg.1 (ENNReal.one_sub_one_div_toReal_nonneg hp))
 
 variable (V) in
 /-- The test sections of the trivial bundle with fibre `V` over the cylinder: `C²` maps
@@ -424,7 +540,7 @@ private theorem exists_cutoff (T : ℝ) : ∃ χ : ℝ × ℝ → ℝ, ContDiff 
   · exact (hχ.continuous_fderiv (by simp)).bounded_above_of_compact_support
       (hχc.fderiv (𝕜 := ℝ))
 
-private theorem cutoff_estimates {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞) (T : ℝ) :
+private theorem cutoff_estimates {p : ℝ≥0∞} (hp : 1 ≤ p) (T : ℝ) :
     ∃ (χ : ℝ × ℝ → ℝ) (A : ℝ),
     (∀ z ∈ Icc (-T) T ×ˢ Icc (0 : ℝ) 1, χ z = 1) ∧
     (∀ z, χ z ≠ 0 → z ∈ Icc (-(|T| + 2)) (|T| + 2) ×ˢ Icc (-1 : ℝ) 2) ∧
@@ -437,9 +553,9 @@ private theorem cutoff_estimates {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ �
   set P : Set (ℝ × ℝ) := univ ×ˢ Icc (-1 : ℝ) 2
   have hP : MeasurableSet P := MeasurableSet.univ.prod measurableSet_Icc
   have hξ2 := (mem_testSection_iff.1 hξ).1
-  have hjm : AEStronglyMeasurable (jet ξ) volume :=
-    (continuous_jet (hξ2.of_le (by norm_num))).aestronglyMeasurable
-  have hper := TauCeti.eLpNorm_restrict_univ_prod_Icc_neg_one_two_le hp hp' hjm (jet_add_one hξ)
+  have hper : eLpNorm (jet ξ) p (volume.restrict P) ≤ 3 * eLpNorm (jet ξ) p stripMeasure :=
+    eLpNorm_restrict_le_natCast_mul_of_periodic (k := 3) (τ := -1)
+      (.of_forall fun z ↦ jet_add_one hξ z.1 z.2) hp (by norm_num [P])
   have hf : ContDiff ℝ 2 (fun z ↦ χ z • ξ z) := hχ.smul hξ2
   refine ⟨hf, ?_, ?_⟩
   · have hsub : Function.support (fun z ↦ χ z • ξ z) ⊆ P := fun z hz ↦
@@ -485,7 +601,7 @@ private theorem mem_closure_image_jetLp (x : W1p V p) (hx : ‖x‖ < 2) :
 `[-T, T] × [0, 1]` is a compact operator from `W^{1,p}(ℝ × S¹, V)` to `Lᵖ`. -/
 theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V] (hp : p ≠ ∞)
     (T : ℝ) : IsCompactOperator ((restrictValue (V := V) p T).comp (W1p V p).subtypeL) := by
-  obtain ⟨χ, A, hχT, hχB, hest⟩ := cutoff_estimates (V := V) Fact.out hp T
+  obtain ⟨χ, A, hχT, hχB, hest⟩ := cutoff_estimates (V := V) (p := p) Fact.out T
   set rect : Set (ℝ × ℝ) := Icc (-T) T ×ˢ Icc 0 1
   set S := {f : Lp V p (volume : Measure (ℝ × ℝ)) | ∃ ξ ∈ testSection V,
       eLpNorm (jet ξ) p stripMeasure ≤ 2 ∧ f =ᵐ[volume] fun z ↦ χ z • ξ z}
