@@ -71,10 +71,10 @@ private theorem exists_natDegree_le_add_one_and_mkOfFintype_eq {ι : Type*} [Fin
     · simpa using hX i j
     · rw [fromBlocks_apply₂₂, Matrix.one_apply]
       split_ifs <;> simp
-  · rw [map_mul, map_mul, elementarySubgroup_le_ker_mkOfFintype
-        (upperBlockGL_mem_elementarySubgroup _), elementarySubgroup_le_ker_mkOfFintype
-        (lowerBlockGL_mem_elementarySubgroup _), mkOfFintype_fromBlocksGL, map_one, one_mul,
-      mul_one, mul_one]
+  · rw [map_mul, map_mul, MonoidHom.mem_ker.1 (elementarySubgroup_le_ker_mkOfFintype
+        (upperBlockGL_mem_elementarySubgroup _)), MonoidHom.mem_ker.1
+        (elementarySubgroup_le_ker_mkOfFintype (lowerBlockGL_mem_elementarySubgroup _)),
+      mkOfFintype_fromBlocksGL, map_one, one_mul, mul_one, mul_one]
 
 /-- **Higman's linearization.** An invertible matrix over `B` which is the image of a polynomial
 matrix under a ring homomorphism `φ : A[X] →+* B` has the same class in `K₁(B)` as the image of a

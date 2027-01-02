@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.Linearization
-import TauCeti.Algebra.Group.Subgroup.SplitKernel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal.Split
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
@@ -25,6 +25,8 @@ written multiplicatively.
 ## Main definitions
 
 * `TauCeti.algebraicNK1`: the group `NK₁(A)`, a subgroup of `K₁(A[X])`.
+* `TauCeti.algebraicNK1.idealAlgebraicK1Equiv`: the isomorphism of `NK₁(A)` with the relative group
+  `K₁(A[X], I)` of the ideal `I` of polynomials with vanishing constant coefficient.
 * `TauCeti.algebraicNK1.splitting`: the isomorphism `K₁(A[X]) ≃* NK₁(A) × K₁(A)`.
 * `TauCeti.algebraicNK1.map`: the homomorphism `NK₁(A) →* NK₁(B)` induced by a ring homomorphism.
 * `TauCeti.algebraicNK1.ofNilpotent`: the symbol `[1 - νX]` of a nilpotent matrix `ν`.
@@ -67,11 +69,6 @@ theorem mem_algebraicNK1_iff {x : AlgebraicK1 A[X]} :
     x ∈ algebraicNK1 A ↔ AlgebraicK1.map (constantCoeff (R := A)) x = 1 :=
   MonoidHom.mem_ker
 
-/-- The inclusion of constants splits the evaluation `K₁(A[X]) → K₁(A)` at `X = 0`. -/
-theorem AlgebraicK1.map_constantCoeff_map_C (x : AlgebraicK1 A) :
-    AlgebraicK1.map (constantCoeff (R := A)) (AlgebraicK1.map (Polynomial.C (R := A)) x) = x :=
-  AlgebraicK1.map_map_of_comp_eq_id (RingHom.ext fun _ ↦ by simp) x
-
 /-- An invertible polynomial matrix which is the identity at `X = 0` has class in `NK₁(A)`. -/
 theorem AlgebraicK1.mkOfFintype_mem_algebraicNK1 {ι : Type*} [Fintype ι] [DecidableEq ι]
     {u : GL ι A[X]} (hu : (u : Matrix ι ι A[X]).map constantCoeff = 1) :
@@ -82,36 +79,58 @@ theorem AlgebraicK1.mkOfFintype_mem_algebraicNK1 {ι : Type*} [Fintype ι] [Deci
 
 namespace algebraicNK1
 
-/-! ### The splitting of `K₁(A[X])` -/
+/-! ### Comparison with relative `K₁`, and the splitting of `K₁(A[X])` -/
+
+variable (A) in
+/-- `NK₁(A)` is the relative group `K₁(A[X], I)` of the ideal `I` of polynomials with vanishing
+constant coefficient. The isomorphism is the forgetful map `K₁(A[X], I) → K₁(A[X])`. -/
+def idealAlgebraicK1Equiv :
+    idealAlgebraicK1 (TwoSidedIdeal.ker (constantCoeff (R := A))) ≃* algebraicNK1 A :=
+  (MonoidHom.ofInjective (idealAlgebraicK1.toAlgebraicK1_injective_of_comp_eq_id
+    (s := Polynomial.C) (RingHom.ext fun _ ↦ by simp))).trans
+      (MulEquiv.subgroupCongr (idealAlgebraicK1.mulExact_toAlgebraicK1_map
+        fun a ↦ ⟨Polynomial.C a, by simp⟩).monoidHom_ker_eq.symm)
+
+/-- The isomorphism from relative `K₁` to `NK₁(A)` is the forgetful map. -/
+@[simp]
+theorem coe_idealAlgebraicK1Equiv_apply
+    (x : idealAlgebraicK1 (TwoSidedIdeal.ker (constantCoeff (R := A)))) :
+    (idealAlgebraicK1Equiv A x : AlgebraicK1 A[X]) = idealAlgebraicK1.toAlgebraicK1 _ x :=
+  (rfl)
+
+/-- The forgetful map recovers a class of `NK₁(A)` from the corresponding class of relative
+`K₁`. -/
+@[simp]
+theorem toAlgebraicK1_idealAlgebraicK1Equiv_symm_apply (x : algebraicNK1 A) :
+    idealAlgebraicK1.toAlgebraicK1 _ ((idealAlgebraicK1Equiv A).symm x) = x := by
+  rw [← coe_idealAlgebraicK1Equiv_apply, MulEquiv.apply_symm_apply]
 
 variable (A) in
 /-- The **splitting** `K₁(A[X]) ≃* NK₁(A) × K₁(A)` of the evaluation at `X = 0` by the inclusion
 of constants: a class `x` has components `x · [C x(0)]⁻¹` and `x(0)`. -/
 def splitting : AlgebraicK1 A[X] ≃* algebraicNK1 A × AlgebraicK1 A :=
-  (AlgebraicK1.map (constantCoeff (R := A))).mulEquivKerProdOfRightInverse
-    (AlgebraicK1.map (Polynomial.C (R := A))) AlgebraicK1.map_constantCoeff_map_C
-    fun _ _ ↦ Commute.all _ _
+  (AlgebraicK1.equivProdIdealAlgebraicK1 (s := Polynomial.C) (RingHom.ext fun _ ↦ by simp)).trans <|
+    MulEquiv.prodComm.trans <| .prodCongr (idealAlgebraicK1Equiv A) (.refl _)
 
 /-- The second component of the splitting of `K₁(A[X])` is evaluation at `X = 0`. -/
 @[simp]
 theorem splitting_apply_snd (x : AlgebraicK1 A[X]) :
-    (splitting A x).2 = AlgebraicK1.map (constantCoeff (R := A)) x :=
-  MonoidHom.mulEquivKerProdOfRightInverse_snd ..
+    (splitting A x).2 = AlgebraicK1.map (constantCoeff (R := A)) x := by
+  simp [splitting, MulEquiv.prodCongr]
 
 /-- The first component of the splitting of `K₁(A[X])` is `x · [C x(0)]⁻¹`. -/
 @[simp]
 theorem coe_splitting_apply_fst (x : AlgebraicK1 A[X]) :
     ((splitting A x).1 : AlgebraicK1 A[X]) =
       x * (AlgebraicK1.map ((Polynomial.C (R := A)).comp constantCoeff) x)⁻¹ := by
-  rw [← AlgebraicK1.map_map]
-  exact MonoidHom.coe_mulEquivKerProdOfRightInverse_fst ..
+  simp [splitting, MulEquiv.prodCongr]
 
 /-- The inverse of the splitting of `K₁(A[X])` multiplies a class of `NK₁(A)` with a constant
 class. -/
 @[simp]
 theorem splitting_symm_apply (p : algebraicNK1 A × AlgebraicK1 A) :
-    (splitting A).symm p = p.1 * AlgebraicK1.map (Polynomial.C (R := A)) p.2 :=
-  MonoidHom.mulEquivKerProdOfRightInverse_symm_apply ..
+    (splitting A).symm p = p.1 * AlgebraicK1.map (Polynomial.C (R := A)) p.2 := by
+  simp [splitting, MulEquiv.prodCongr, mul_comm]
 
 /-! ### Functoriality -/
 

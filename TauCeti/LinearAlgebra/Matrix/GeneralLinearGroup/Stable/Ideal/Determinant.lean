@@ -61,8 +61,8 @@ relative determinant is an isomorphism `K₁(R, I) ≃* U(R, I)`, and `K₁(R, I
 * `TauCeti.idealAlgebraicK1.toAlgebraicK1_injective_of_specialIdealAlgebraicK1_eq_bot`,
   `TauCeti.idealAlgebraicK1.toAlgebraicK1_injective_of_le_jacobson`: `K₁(R, I) → K₁(R)` is
   injective when `SK₁(R, I)` is trivial, in particular when `I` lies in the Jacobson radical.
-* `TauCeti.AlgebraicK1.ofUnits_det_of_map_mk'_eq_one`: when `I` lies in the Jacobson radical, a
-  class of `K₁(R)` which becomes trivial in `K₁(R ⧸ I)` is the class of its determinant.
+* `TauCeti.AlgebraicK1.ofUnits_det_of_map_mk'_eq_one`: if `SK₁(R, I)` is trivial, a class of
+  `K₁(R)` which becomes trivial in `K₁(R ⧸ I)` is the class of its determinant.
 
 ## Implementation notes
 
@@ -335,13 +335,13 @@ theorem idealAlgebraicK1.toAlgebraicK1_injective_of_le_jacobson
   toAlgebraicK1_injective_of_specialIdealAlgebraicK1_eq_bot
     (specialIdealAlgebraicK1_eq_bot_of_le_jacobson hI)
 
-/-- For an ideal `I` in the Jacobson radical of a commutative ring `R`, a class of `K₁(R)` which
-becomes trivial in `K₁(R ⧸ I)` is the class of its determinant. -/
-theorem AlgebraicK1.ofUnits_det_of_map_mk'_eq_one (hI : I.asIdeal ≤ Ring.jacobson R)
+/-- If `SK₁(R, I)` is trivial, for instance for an ideal `I` in the Jacobson radical, a class of
+`K₁(R)` which becomes trivial in `K₁(R ⧸ I)` is the class of its determinant. -/
+theorem AlgebraicK1.ofUnits_det_of_map_mk'_eq_one (h : specialIdealAlgebraicK1 I = ⊥)
     {x : AlgebraicK1 R} (hx : AlgebraicK1.map I.ringCon.mk' x = 1) :
     AlgebraicK1.ofUnits R (AlgebraicK1.det R x) = x := by
   obtain ⟨y, rfl⟩ := (mulExact_toAlgebraicK1_map_mk' (I := I) x).1 hx
-  obtain ⟨u, rfl⟩ := ofUnits_surjective_of_le_jacobson hI y
+  obtain ⟨u, rfl⟩ := specialIdealAlgebraicK1_eq_bot_iff_ofUnits_surjective.1 h y
   rw [toAlgebraicK1_ofUnits, AlgebraicK1.det_ofUnits]
 
 end TauCeti

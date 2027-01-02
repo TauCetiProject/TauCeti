@@ -172,7 +172,7 @@ theorem coe_matrixOperator_ofNilpotent (f : Matrix κ κ R) {ν : Matrix ι ι A
       simp only [w, coe_compGL_symm, Equiv.coe_reindexGL, hv]
       obtain rfl | hkl := eq_or_ne k l
       · simp [Matrix.one_apply, ← Algebra.smul_def]
-      · simp [hkl, ← Algebra.smul_def]) hu
+      · simp [hkl, ← Algebra.smul_def]) (by rw [hu, charpolyRev])
   rw [← AlgebraicK1.matrixEquiv_ofUnits u, ← key, AlgebraicK1.matrixEquiv_mkOfFintype,
     MulEquiv.apply_symm_apply, AlgebraicK1.mkOfFintype_reindexGL]
 
@@ -194,7 +194,7 @@ theorem matrixOperator_matrixOperator {μ : Type*} [Fintype μ] [DecidableEq μ]
   have h : kroneckerMap (fun a r ↦ r • a) (kroneckerMap (fun a r ↦ r • a) ν f) g =
       (kroneckerMap (fun a r ↦ r • a) ν (f.kronecker g)).submatrix (Equiv.prodAssoc (Fin n) κ μ)
         (Equiv.prodAssoc (Fin n) κ μ) := by
-    ext ⟨⟨i, k⟩, m⟩ ⟨⟨j, l⟩, n⟩
+    ext ⟨⟨i, k⟩, m⟩ ⟨⟨j, l⟩, m'⟩
     simp [smul_smul, mul_comm]
   simp only [matrixOperator_ofNilpotent, h]
   exact ofNilpotent_submatrix ..
