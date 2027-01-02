@@ -190,6 +190,33 @@ theorem mem_level_iff_slice_mul {J : Subgroup D} {f : adelicSmoothFunctions I G 
       fun x u hu ↦ mem_rightTranslationStabilizer.mpr fun t ↦ ?_⟩
     rw [← slice_apply, ← slice_apply, h t u hu]
 
+section OfSlices
+
+variable [DiscreteTopology D]
+
+/-- Over a discrete group `D`, every family of smooth functions on `G` indexed by `D` is the family
+of slices of a smooth function on `G × D`. -/
+def ofSlices (u : D → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) : adelicSmoothFunctions I G D :=
+  ⟨fun p ↦ u p.2 p.1, mem_iff.2 ⟨⟨⊥, isOpen_discrete _⟩, mem_level_iff.2
+    ⟨fun t ↦ (u t).contMDiff, fun _ ↦ bot_le⟩⟩⟩
+
+@[simp]
+theorem ofSlices_apply (u : D → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (p : G × D) :
+    (ofSlices u).val p = u p.2 p.1 := by rfl
+
+@[simp]
+theorem slice_ofSlices (u : D → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (t : D) :
+    slice I G t (ofSlices u) = u t := by
+  ext x
+  rw [slice_apply, ofSlices_apply]
+
+@[simp]
+theorem ofSlices_slice (f : adelicSmoothFunctions I G D) :
+    ofSlices (fun t ↦ slice I G t f) = f :=
+  ext fun t ↦ slice_ofSlices _ t
+
+end OfSlices
+
 section Continuity
 
 variable [ContinuousConstSMul D D]

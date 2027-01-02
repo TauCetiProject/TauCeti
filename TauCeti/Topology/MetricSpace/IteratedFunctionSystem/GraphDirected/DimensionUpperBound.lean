@@ -26,8 +26,10 @@ Hausdorff dimension at most `s` (`TauCeti.GraphIFS.IsAttractor.dimH_le`).
 The hypothesis says that `h` is a positive vector with `A h ≤ h` for the matrix `A` whose `(v, w)`
 entry is the sum of `G.ratio e ^ s` over the edges `e` from `v` to `w`. If the graph is strongly
 connected and `A` has spectral radius `1`, the Perron–Frobenius theorem provides such a vector, with
-equality; this is the case treated by Mauldin and Williams. The graph need not be strongly connected
-here. For one vertex and `h = 1` the hypothesis is `∑ e, G.ratio e ^ s ≤ 1`.
+equality; this is the case treated by Mauldin and Williams, and it is
+`TauCeti.GraphIFS.IsAttractor.hausdorffMeasure_lt_top_of_perronRoot_le_one` in the file
+`GraphDirected/MauldinWilliams.lean`. The graph need not be strongly connected here. For one vertex
+and `h = 1` the hypothesis is `∑ e, G.ratio e ^ s ≤ 1`.
 
 The proof covers `K v` by the images of the sets `K w` under the composites along the walks of
 length `n` from `v`. The weights bound the sum of the `s`-th powers of the diameters independently

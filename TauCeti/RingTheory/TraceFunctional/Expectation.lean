@@ -55,6 +55,8 @@ depend on the quasi-basis.
 * `LinearMap.eq_traceExpectation`: uniqueness among right `B`-linear trace-preserving maps.
 * `Subalgebra.traceExpectation_eq_iff`: the expectation onto `C` is characterized by pairing
   against `C`.
+* `Subalgebra.subsingleton_of_traceExpectation_eq_zero`: the expectation onto `C` vanishes only when
+  `A` is trivial.
 * `Subalgebra.apply_mul_traceExpectation`: self-adjointness for a tracial functional.
 * `Subalgebra.traceExpectation_traceExpectation_of_le`: the tower property.
 * `Subalgebra.nondegenerate_map_iff`: nondegeneracy of the trace pairing transports along
@@ -256,6 +258,12 @@ theorem traceExpectation_traceExpectation (a : A) :
 /-- The expectation onto `C` is unital. -/
 theorem traceExpectation_one : C.traceExpectation τ 1 = 1 :=
   traceExpectation_of_mem hC C.one_mem
+
+/-- On a finite-dimensional subalgebra with nondegenerate trace pairing, the expectation vanishes
+only when `A` is trivial, because it is unital. -/
+theorem subsingleton_of_traceExpectation_eq_zero (h : C.traceExpectation τ = 0) :
+    Subsingleton A :=
+  subsingleton_of_zero_eq_one <| by rw [← traceExpectation_one hC, h, LinearMap.zero_apply]
 
 /-- The expectation onto `C` preserves `τ`. -/
 theorem apply_traceExpectation (a : A) : τ (C.traceExpectation τ a) = τ a := by

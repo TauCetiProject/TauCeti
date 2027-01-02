@@ -45,8 +45,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   rows are linearly independent exactly when some maximal minor is nonzero.
 * `LinearIndependent.exists_subset_range_det_submatrix_ne_zero`: over a nontrivial commutative ring,
   for finitely many independent rows, independent columns are part of a nonzero maximal minor.
-* `Matrix.linearIndependent_row_of_map`: row independence over a domain lifts along every ring
-  homomorphism of domains, such as a reduction `ℤ → ZMod ℓ`.
+* `Matrix.linearIndependent_row_of_map`: row independence lifts along ring homomorphisms from a
+  domain to a nontrivial commutative ring, such as a reduction `ℤ → ZMod ℓ`.
 * `Matrix.le_rank_iff_exists_det_submatrix_ne_zero` and
   `Matrix.rank_le_iff_forall_det_submatrix_eq_zero`: over a field, the rank is at least `p`
   exactly when some `p × p` minor is nonzero, and at most `p` exactly when every
@@ -72,6 +72,10 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   exactly when its determinant is nonzero.
 * `Matrix.rank_mul_eq_left_of_mul_mul_eq_self`: for an inner inverse `D` of `A` (`A D A = A`),
   the product `A D` has the rank of `A`.
+* `Matrix.isUnit_conjTranspose_mul_self_iff_rank_eq_card`,
+  `Matrix.isUnit_mul_conjTranspose_self_iff_rank_eq_card`: over a star-ordered field, `Fᴴ * F` is
+  invertible exactly when `F` has full column rank, and `G * Gᴴ` exactly when `G` has full row
+  rank.
 * `Matrix.le_rank_map_intCast_of_isUnit_submatrix`: an integer matrix with a square submatrix of
   size `t` invertible over some field, such as `ZMod p`, has rank at least `t` over every field of
   characteristic zero.
@@ -130,6 +134,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `Matrix.OrthogonalIdempotents.rank_sum`: over a field, the ranks of `e` and `1 - e` add up to
   the size of the matrix, and the rank of a sum of orthogonal idempotent matrices is the sum of
   their ranks.
+* `Matrix.OrthogonalIdempotents.card_le_card`: there are at most `n` nonzero orthogonal idempotents
+  in the `n × n` matrices over a field.
 * `Matrix.OrthogonalIdempotents.rank_sum_smul`: over a field, the rank of a linear combination of
   orthogonal idempotent matrices is the sum of the ranks of those with nonzero coefficient.
 * `Matrix.rank_conjTranspose_of_field` and
@@ -294,24 +300,20 @@ theorem linearIndependent_map_algebraMap_row_iff {S : Type*} [CommRing R] [CommR
   -- The rows of `A.map (algebraMap R S)` are the rows of `A` mapped entrywise (`row_map`).
   linearIndependent_algebraMap_comp_iff
 
-/-- Over an integral domain, the rows of a matrix are linearly independent exactly when some
-maximal minor is nonzero. -/
+omit [Finite n] in
+/-- Over an integral domain, finitely many rows are linearly independent exactly when
+some maximal minor is nonzero. The column index type can be infinite. -/
 theorem linearIndependent_row_iff_exists_det_submatrix_ne_zero [CommRing R] [IsDomain R]
     {A : Matrix m n R} :
     LinearIndependent R A.row ↔ ∃ e : m ↪ n, (A.submatrix id e).det ≠ 0 := by
   refine ⟨fun h ↦ h.exists_det_submatrix_ne_zero, fun ⟨e, he⟩ ↦ ?_⟩
-  -- Over the fraction field, the selected columns restrict the rows to an invertible matrix.
-  let K := FractionRing R
-  let B := A.map (algebraMap R K)
-  have hdet : (B.submatrix id e).det ≠ 0 :=
-    (det_submatrix_map_ne_zero_iff (IsFractionRing.injective R K)).mpr he
-  have hrow : LinearMap.funLeft K K e ∘ B.row = (B.submatrix id e).row := by
-    ext i j
-    simp
-  apply (linearIndependent_map_algebraMap_row_iff (S := K)).mp
-  apply LinearIndependent.of_comp (LinearMap.funLeft K K e)
+  have hrow : LinearMap.funLeft R R e ∘ A.row = (A.submatrix id e).row := by
+    funext i j
+    rw [Function.comp_apply, LinearMap.funLeft_apply, row_submatrix_eq_comp, Function.comp_apply,
+      id_eq]
+  apply LinearIndependent.of_comp (LinearMap.funLeft R R e)
   rw [hrow]
-  exact linearIndependent_rows_of_det_ne_zero hdet
+  exact linearIndependent_rows_of_det_ne_zero he
 
 /-- **Column extension.** For a matrix with finitely many rows, linearly independent over a
 nontrivial commutative ring, every linearly independent set of columns lies among the columns of a
@@ -340,19 +342,25 @@ theorem _root_.LinearIndependent.exists_subset_range_det_submatrix_ne_zero {m n 
       ⟨l, Function.update_self ..⟩ fun j hj ↦ (hse hj).imp fun a ha ↦
         (Function.update_of_ne (fun hal ↦ hl (by rwa [← hal, ha])) ..).trans ha, hu⟩
 
-omit [Fintype m] [DecidableEq m] in
-/-- **Row independence lifts along a ring homomorphism of domains.** If the rows of `A.map f` are
-linearly independent over `S`, then the rows of `A` are linearly independent over `R`, for every
-ring homomorphism `f`, injective or not (for instance the reduction `ℤ → ZMod ℓ`): a nonzero
-maximal minor of `A.map f` lifts to a nonzero maximal minor of `A` on the same columns.
-`Matrix.linearIndependent_map_algebraMap_row_iff` is the converse for a faithful scalar extension
-to a domain. -/
-theorem linearIndependent_row_of_map {S : Type*} [Finite m] [CommRing R] [IsDomain R]
-    [CommRing S] [IsDomain S] (f : R →+* S) {A : Matrix m n R}
+omit [Fintype m] [DecidableEq m] [Finite n] in
+/-- **Row independence lifts along a ring homomorphism.** Let `R` be an integral domain and
+`S` a nontrivial commutative ring. If the rows of `A.map f` are independent over `S`, then
+the rows of `A` are independent over `R`. The map `f` need not be injective.
+For each finite set of rows, a nonzero minor lifts on the same columns. -/
+theorem linearIndependent_row_of_map {S : Type*} [CommRing R] [IsDomain R]
+    [CommRing S] [Nontrivial S] (f : R →+* S) {A : Matrix m n R}
     (h : LinearIndependent S (A.map f).row) : LinearIndependent R A.row := by
-  have := Fintype.ofFinite m
   classical
-  obtain ⟨e, he⟩ := linearIndependent_row_iff_exists_det_submatrix_ne_zero.1 h
+  refine linearIndependent_iff_linearIndepOn_finset.mpr fun s ↦ ?_
+  let B := A.submatrix (Subtype.val : s → m) id
+  have hs : LinearIndependent S (B.map f).row := by
+    have he : (B.map f).row = (A.map f).row ∘ (Subtype.val : s → m) := by
+      ext i j
+      simp [B]
+    rw [he]
+    exact h.comp _ Subtype.val_injective
+  obtain ⟨e, he⟩ := hs.exists_det_submatrix_ne_zero
+  change LinearIndependent R B.row
   exact linearIndependent_row_iff_exists_det_submatrix_ne_zero.2
     ⟨e, det_submatrix_ne_zero_of_map f he⟩
 
@@ -1016,6 +1024,16 @@ theorem OrthogonalIdempotents.rank_sum [Fintype m] [DecidableEq m] {I : Type*}
     exact IsIdempotentElem.rank_add (he.idem a) he.isIdempotentElem_sum
       (he.mul_sum_of_notMem ha) hqp
 
+/-- There are at most `n` nonzero orthogonal idempotents in the `n × n` matrices over a field. -/
+theorem OrthogonalIdempotents.card_le_card [Fintype m] [DecidableEq m] {I : Type*} [Fintype I]
+    {e : I → Matrix m m K} (he : OrthogonalIdempotents e) (h0 : ∀ i, e i ≠ 0) :
+    Fintype.card I ≤ Fintype.card m :=
+  calc Fintype.card I = ∑ _i : I, 1 := by simp
+    _ ≤ ∑ i, (e i).rank :=
+      Finset.sum_le_sum fun i _ ↦ Nat.one_le_iff_ne_zero.2 fun h ↦ h0 i (rank_eq_zero_iff.1 h)
+    _ = (∑ i, e i).rank := (OrthogonalIdempotents.rank_sum he _).symm
+    _ ≤ _ := rank_le_card_width _
+
 /-- The rank of a linear combination of orthogonal idempotent matrices over a field is the sum of
 the ranks of those with nonzero coefficient. -/
 theorem OrthogonalIdempotents.rank_sum_smul [DecidableEq K] [Fintype m] [DecidableEq m] {I : Type*}
@@ -1186,6 +1204,18 @@ theorem isCompl_iInf_ker_mulVecLin_iSup_range_mulVecLin_conjTranspose {ι : Type
       simp
   rw [← hker, ← hrange]
   exact B.isCompl_ker_mulVecLin_range_mulVecLin_conjTranspose
+
+/-- The Gram matrix `Fᴴ * F` is invertible exactly when `F` has full column rank. -/
+theorem isUnit_conjTranspose_mul_self_iff_rank_eq_card [DecidableEq n] (F : Matrix m n R) :
+    IsUnit (Fᴴ * F) ↔ F.rank = Fintype.card n := by
+  rw [← mulVec_injective_iff_isUnit, ← rank_eq_card_iff_mulVec_injective,
+    rank_conjTranspose_mul_self]
+
+/-- The Gram matrix `G * Gᴴ` is invertible exactly when `G` has full row rank. -/
+theorem isUnit_mul_conjTranspose_self_iff_rank_eq_card [DecidableEq m] (G : Matrix m n R) :
+    IsUnit (G * Gᴴ) ↔ G.rank = Fintype.card m := by
+  rw [← mulVec_injective_iff_isUnit, ← rank_eq_card_iff_mulVec_injective,
+    rank_self_mul_conjTranspose]
 
 end StarOrderedField
 

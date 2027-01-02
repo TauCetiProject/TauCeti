@@ -8,9 +8,6 @@ module
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Braided
 public import TauCeti.Algebra.Category.HopfModuleCat.RMatrixEquiv
 
-import TauCeti.CategoryTheory.Monoidal.Ext
-import TauCeti.CategoryTheory.Monoidal.Subcategory.Braided
-
 /-!
 # Braidings on finite-dimensional modules over a finite-dimensional bialgebra
 
@@ -66,11 +63,10 @@ def rMatrixEquivBraidedCategory : RMatrix k H ≃ BraidedCategory (FiniteHopfMod
 /-- The braiding of an R-matrix `r` under `rMatrixEquivBraidedCategory` is `braidedCategory r`. -/
 @[simp]
 theorem rMatrixEquivBraidedCategory_apply (r : RMatrix k H) :
-    rMatrixEquivBraidedCategory k H r = braidedCategory r := by
-  refine (HopfModuleCat.rMatrixEquivBraidedCategoryFullSubcategory_apply _ r).trans <|
-    BraidedCategory.ext fun M N => ObjectProperty.hom_ext _ <| HopfModuleCat.hom_ext ?_
-  rw [ObjectProperty.fullBraidedSubcategory_braiding_hom_hom, braidedCategory_braiding_hom_hom,
-    HopfModuleCat.braidedCategory_braiding_hom_hom]
+    rMatrixEquivBraidedCategory k H r = braidedCategory r :=
+  -- `braidedCategory r` is by definition the restriction of `HopfModuleCat.braidedCategory r` to
+  -- the full monoidal subcategory of finite-dimensional modules.
+  HopfModuleCat.rMatrixEquivBraidedCategoryFullSubcategory_apply _ r
 
 /-- The R-matrix of a braiding `β` on finite-dimensional modules is the flip of `β (1 ⊗ 1)`,
 computed on any copy of the regular module. -/

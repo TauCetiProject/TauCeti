@@ -9,7 +9,9 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Positivity
+import TauCeti.Data.Nat.Interval
 
 /-!
 # Harmonic mass of selected integers
@@ -58,6 +60,22 @@ theorem harmonicMass_mono {f g : ℕ → Bool} {m n : ℕ} (hmn : m ≤ n)
   · simp [hf, hfg k hk hf]
   · simp only [ite_eq_right hf]
     split <;> positivity
+
+open Finset in
+/-- Removing the multiples of an integer subtracts the reciprocal mass
+of the pulled-back indicator, divided by that integer. -/
+theorem harmonicMass_not_dvd (f : ℕ → Bool) (m r : ℕ) :
+    harmonicMass (fun k ↦ decide (f k ∧ ¬ r ∣ k)) m =
+      harmonicMass f m - (r : ℝ)⁻¹ * harmonicMass (fun j ↦ f (j * r)) (m / r) := by
+  let w (k : ℕ) := if f k then (k : ℝ)⁻¹ else 0
+  have hd : (r : ℝ)⁻¹ * harmonicMass (fun j ↦ f (j * r)) (m / r) =
+      ∑ k ∈ (Icc 1 m).filter (r ∣ ·), w k := by
+    rw [harmonicMass_def, mul_sum, Nat.sum_Icc_filter_dvd_eq]
+    refine sum_congr rfl fun j _ ↦ ?_
+    simp [w, mul_ite, mul_comm]
+  rw [hd, harmonicMass_def, harmonicMass_def, sum_filter, ← sum_sub_distrib]
+  refine sum_congr rfl fun k _ ↦ ?_
+  by_cases hk : r ∣ k <;> simp [hk, w]
 
 end
 

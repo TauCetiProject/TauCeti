@@ -188,6 +188,27 @@ theorem comp_isOpenEmbedding {e : P → N} (he : IsOpenEmbedding e) :
     IsCollar (f ∘ e) (c ∘ Prod.map e id) :=
   ⟨h.isOpenEmbedding.comp (he.prodMap .id), fun x => h.apply_zero (e x)⟩
 
+/-- A collar restricted along a map of base spaces meets the original boundary in the image of
+the restricted base. -/
+theorem range_comp_prodMap_inter_range {A : Type*} (e : A → N) :
+    range (c ∘ Prod.map e id) ∩ range f = range (f ∘ e) := by
+  ext x
+  constructor
+  · rintro ⟨⟨⟨a, t⟩, rfl⟩, hx⟩
+    have ht : t = ⟨0, by norm_num⟩ := Subtype.ext (h.apply_mem_range_iff.mp hx)
+    subst t
+    exact ⟨a, (h.apply_zero (e a)).symm⟩
+  · rintro ⟨a, rfl⟩
+    exact ⟨⟨(a, ⟨0, by norm_num⟩), h.apply_zero (e a)⟩, mem_range_self _⟩
+
+/-- Restrictions of the same collar along maps with disjoint base images have disjoint
+images. -/
+theorem disjoint_range_comp_prodMap {A B : Type*} {e : A → N} {e' : B → N}
+    (he : Disjoint (range e) (range e')) :
+    Disjoint (range (c ∘ Prod.map e id)) (range (c ∘ Prod.map e' id)) := by
+  simp only [range_comp, range_prodMap, range_id]
+  exact (Set.disjoint_image_iff h.isOpenEmbedding.injective).mpr (disjoint_prod.mpr (Or.inl he))
+
 /-- Reparametrizing the depth coordinate by an open embedding that fixes zero preserves a
 collar. -/
 theorem reparam_isOpenEmbedding {e : Ico (0 : ℝ) 1 → Ico (0 : ℝ) 1}
