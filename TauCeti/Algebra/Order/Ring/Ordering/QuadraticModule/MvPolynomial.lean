@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.Generated
+import Mathlib.Algebra.MvPolynomial.Variables
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.Ring.Semireal
 
@@ -41,6 +42,8 @@ follows from `TauCeti.isCompact_of_isArchimedeanCone`; this holds for any set of
 * `TauCeti.isCompact_of_isArchimedeanCone`: a closed set on which every element of an
   Archimedean set is nonnegative is compact.
 * `TauCeti.isCompact_basicClosedSet`: `K(g)` is compact when `Q(g)` is Archimedean.
+* `TauCeti.IsArchimedeanCone.finite_of_nonempty_basicClosedSet`: if moreover `K(g)` is nonempty,
+  there are only finitely many variables.
 
 The compactness argument is adapted from B. Braams, `lean-POLY`,
 <https://github.com/bjbraams/lean-POLY>, file `POLY/Positivity/Archimedean.lean`.
@@ -135,6 +138,26 @@ theorem isCompact_basicClosedSet (h : IsArchimedeanCone (quadraticModuleOf g)) :
     IsCompact (basicClosedSet g) :=
   isCompact_of_isArchimedeanCone h
     (isClosed_basicClosedSet g) fun _ hx _ hp => eval_nonneg_of_mem_quadraticModuleOf hx hp
+
+/-- If `Q(g)` is Archimedean and `K(g)` is nonempty, there are only finitely many variables. -/
+theorem IsArchimedeanCone.finite_of_nonempty_basicClosedSet
+    (h : IsArchimedeanCone (quadraticModuleOf g)) (hne : (basicClosedSet g).Nonempty) :
+    Finite ι := by
+  classical
+  by_contra hι
+  rw [not_finite_iff_infinite] at hι
+  obtain ⟨x, hx⟩ := hne
+  -- a variable that occurs in none of the generators is bounded on `K(g)`, but also arbitrary
+  obtain ⟨i, hi⟩ := Infinite.exists_notMem_finset (Finset.univ.biUnion fun j ↦ (g j).vars)
+  obtain ⟨N, hN⟩ := isArchimedeanCone_def.1 h (X i ^ 2)
+  have hy : Function.update x i (|N| + 1) ∈ basicClosedSet g := fun j ↦ by
+    have hij : i ∉ (g j).vars := fun hj ↦ hi (Finset.mem_biUnion.2 ⟨j, Finset.mem_univ j, hj⟩)
+    have : eval (Function.update x i (|N| + 1)) (g j) = eval x (g j) :=
+      eval₂Hom_congr' rfl (fun l hl _ ↦ Function.update_of_ne (ne_of_mem_of_not_mem hl hij) _ _) rfl
+    exact this ▸ hx j
+  have hle : (|N| + 1) ^ 2 ≤ N := by
+    simpa [sub_nonneg] using eval_nonneg_of_mem_quadraticModuleOf hy hN
+  nlinarith [abs_nonneg N, le_abs_self N]
 
 variable [Fintype ι]
 
