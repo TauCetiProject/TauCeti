@@ -51,8 +51,10 @@ The coordinates also give:
 * the action of the longest element on characters, which reverses the coordinates
   (`TauCeti.GeneralLinear.longestElement_smul_apply`);
 * the shift of the standard alcove along a root
-  (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`), and the criterion
-  for all these shifts to be nonzero, for an element `x t_λ y` in dominant normal form
+  (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`), the sign of this
+  shift for an inverse
+  (`TauCeti.GeneralLinear.alcoveShift_inv_diagonalExtendedAffineWeylGroupMulEquiv_nonneg_iff`), and
+  the criterion for all these shifts to be nonzero, for an element `x t_λ y` in dominant normal form
   (`TauCeti.GeneralLinear.forall_alcoveShift_inr_mul_inl_mul_inr_ne_zero_iff`);
 * the criterion for straight elements
   (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`), that
@@ -396,6 +398,24 @@ theorem alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv (n : ℕ)
     weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_symm_apply]
   simp [diagonalRootBase_isPos_iff, diagonalRootDatum_root'_apply,
     SplitTorus.coordinatePermRootIndex_coe, Equiv.permCongr_apply]
+
+/-- For `w = (a, r)`, the shift of the fundamental alcove by `w⁻¹` along the root `e_i - e_j` is
+nonnegative exactly when `[r j < r i] ≤ [j < i] + a (r j) - a (r i)`. This is the condition on the
+entry `(i, j)` of a matrix in
+`iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup_of_ite_le`. -/
+theorem alcoveShift_inv_diagonalExtendedAffineWeylGroupMulEquiv_nonneg_iff
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)))
+    (p : DiagonalRootIndex.{u} (n + 1)) :
+    0 ≤ (diagonalRootBase n).alcoveShift (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w)⁻¹ p ↔
+      (if w.right p.val.2.down < w.right p.val.1.down then 1 else 0) ≤
+        (if p.val.2.down < p.val.1.down then 1 else 0) +
+          (w.left (w.right p.val.2.down)).toAdd - (w.left (w.right p.val.1.down)).toAdd := by
+  have hne : p.val.1.down ≠ p.val.2.down := ULift.down_injective.ne p.property
+  have hne' := w.right.injective.ne hne
+  have hinv (m : Fin (n + 1)) : (w⁻¹.left m).toAdd = -(w.left (w.right m)).toAdd := by simp
+  rw [← map_inv, alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv]
+  simp only [SemidirectProduct.inv_right, ← Perm.inv_def, inv_inv, hinv]
+  split_ifs <;> first | order | omega
 
 /-- **Shrunken elements in coordinates.** Let `λ` be nonincreasing and not constant on the
 inversions of `y⁻¹`, so that `x t_λ y` is in dominant normal form. All shifts of the fundamental

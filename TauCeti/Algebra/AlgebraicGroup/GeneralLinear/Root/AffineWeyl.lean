@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.DemazureProduct
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.HighestRoot
@@ -49,6 +48,8 @@ reflection is conjugate to an adjacent transposition by an element of length zer
 
 * `TauCeti.GeneralLinear.coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff`: the
   affine Weyl group consists of the pairs `(a, w)` with `∑ i, a i = 0`.
+* `TauCeti.GeneralLinear.iwahoriWeylLift_mul_affineSimpleTransvection_mul_apply_snd`: one row of a
+  matrix after multiplication by an element of this root subgroup and by the lift of the reflection.
 * `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection`: for `n ≠ 0` the simple
   reflections have length one.
 * `TauCeti.GeneralLinear.mem_range_componentAffineWeylCoxeterSystem_simple_iff`: these are the
@@ -163,6 +164,23 @@ theorem affineSimpleRootIndex_fst_add_one_eq_snd_or (n : ℕ) (s : Option (Fin n
     ((affineSimpleRootIndex n s).1 : ℕ) + 1 = (affineSimpleRootIndex n s).2 ∨
       ((affineSimpleRootIndex n s).1 : ℕ) = n ∧ ((affineSimpleRootIndex n s).2 : ℕ) = 0 := by
   cases s <;> simp
+
+/-- Let `(a, b)` be the position of a simple affine root. The difference of the indicators of
+`a < k` and `a < l` is at most the one for some index `i ≠ a` in place of `a`, unless
+`(l, k) = (a, b)`. -/
+theorem exists_ne_affineSimpleRootIndex_fst_ite_lt_sub_ite_lt_le {t : Option (Fin n)}
+    {k l : Fin (n + 1)}
+    (h : ¬(l = (affineSimpleRootIndex n t).1 ∧ k = (affineSimpleRootIndex n t).2)) :
+    ∃ i ≠ (affineSimpleRootIndex n t).1,
+      (if (affineSimpleRootIndex n t).1 < k then 1 else 0 : ℤ) -
+          (if (affineSimpleRootIndex n t).1 < l then 1 else 0) ≤
+        (if i < k then 1 else 0) - if i < l then 1 else 0 := by
+  have hn : n ≠ 0 := by rintro rfl; exact h ⟨Fin.ext (by omega), Fin.ext (by omega)⟩
+  have hab := affineSimpleRootIndex_fst_ne_snd hn t
+  have := affineSimpleRootIndex_fst_add_one_eq_snd_or n t
+  refine ⟨if l = (affineSimpleRootIndex n t).1 then (affineSimpleRootIndex n t).2 else l,
+    by split_ifs with h; exacts [hab.symm, h], ?_⟩
+  split_ifs <;> omega
 
 /-- The permutation of a simple reflection exchanges the two indices of its affine root. -/
 theorem affineSimpleReflection_right (s : Option (Fin n)) :
@@ -334,6 +352,28 @@ theorem affineSimpleTransvection_mem_upperTriangularCongruenceSubgroup :
   · exact (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2
       (.inr (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self ϖ)))
   · exact one_mem _
+
+/-- Let `(a, b)` be the position of the affine root of the node `s`, let `m` be the lift of its
+simple reflection for the unit `u`, and let `y` be the element of its root subgroup with parameter
+`c`. Then the row `b` of `m y x` is the row `a` of `y x`, multiplied by `u⁻¹` for the affine node.
+-/
+theorem iwahoriWeylLift_mul_affineSimpleTransvection_mul_apply_snd {κ : Type*} (hn : n ≠ 0)
+    (u : Oˣ) (x : Matrix (Fin (n + 1)) κ O) (j : κ) :
+    ((iwahoriWeylLift u (affineSimpleReflection n s)).val *
+        ((affineSimpleTransvection s ϖ c).val * x)) (affineSimpleRootIndex n s).2 j =
+      (u ^ (if (affineSimpleRootIndex n s).2 < (affineSimpleRootIndex n s).1
+          then -1 else 0 : ℤ) : Oˣ) *
+        (x (affineSimpleRootIndex n s).1 j +
+          (if (affineSimpleRootIndex n s).1 < (affineSimpleRootIndex n s).2 then c else ϖ * c) *
+            x (affineSimpleRootIndex n s).2 j) := by
+  have hab := affineSimpleRootIndex_fst_ne_snd hn s
+  rw [← Matrix.col_apply (_ * _)]
+  simp only [Matrix.col_mul_eq_mulVec_col, iwahoriWeylLift_mulVec_apply,
+    affineSimpleTransvection_of_ne_zero _ _ _ hn, transvectionUnit_mulVec]
+  -- The simple reflection moves the row `a` to the row `b`.
+  simp only [affineSimpleReflection_right, swap_inv, swap_apply_right, Function.update_self,
+    toAdd_affineSimpleReflection_left, Matrix.col_apply]
+  obtain hlt | hlt := hab.lt_or_gt <;> simp [hlt, hlt.not_gt, hab.symm]
 
 end AffineSimpleTransvection
 

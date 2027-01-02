@@ -90,12 +90,8 @@ theorem
     fun i j h ↦ ?_
   obtain rfl | hij := eq_or_ne i j
   · simp
-  have h := hw ⟨(.up i, .up j), by simpa using hij⟩ h
-  rw [← map_inv, alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv] at h
-  have hinv (m : Fin (n + 1)) : (w⁻¹.left m).toAdd = -(w.left (w.right m)).toAdd := by simp
-  simp only [SemidirectProduct.inv_right, ← Perm.inv_def, inv_inv, hinv] at h
-  have := w.right.injective.ne hij
-  split_ifs at h ⊢ <;> first | order | omega
+  exact (alcoveShift_inv_diagonalExtendedAffineWeylGroupMulEquiv_nonneg_iff w _).1
+    (hw ⟨(.up i, .up j), by simpa using hij⟩ h)
 
 variable [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
 

@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.Panel
-public import Mathlib.FieldTheory.Perfect
-public import Mathlib.RingTheory.WittVector.Teichmuller
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Incidence
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Minors
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
