@@ -42,6 +42,8 @@ On a seminormed group, as `‖s‖ → ∞`:
   `x ^ a = O(x ^ b)` holds uniformly for `a ≤ b` and `0 < t₀`
   (`TauCeti.isBigO_rpow_rpow_Ici`), and `(x ^ 2 - 1)⁻¹ = O(x ^ (-2))` for `1 < t₀`
   (`TauCeti.isBigO_inv_sq_sub_one_Ici`);
+* `x ^ a` is `O(x ^ a + x ^ b)` for real `x → ∞`, for all real `a` and `b`
+  (`TauCeti.isBigO_rpow_rpow_add_rpow`);
 * if `‖s‖ = O(‖ψ s‖)`, then `ψ s` tends to infinity (`TauCeti.tendsto_cobounded_of_isBigO_id`),
   as it does when `ψ s - s = o(‖s‖)` (`TauCeti.tendsto_cobounded_of_isLittleO_sub`), and
   `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
@@ -517,6 +519,14 @@ theorem isBigO_rpow_rpow_atTop_of_le {a b : ℝ} (hab : a ≤ b) :
   rcases eq_or_lt_of_le hab with rfl | hlt
   · exact isBigO_refl _ _
   · exact (isLittleO_rpow_rpow_atTop hlt).isBigO
+
+/-- The real power `x ^ u` is `O(x ^ u + x ^ v)` as `x → ∞`, for all real `u` and `v`. -/
+theorem isBigO_rpow_rpow_add_rpow (u v : ℝ) :
+    (fun x : ℝ ↦ x ^ u) =O[atTop] fun x ↦ x ^ u + x ^ v := by
+  refine Eventually.isBigO ?_
+  filter_upwards [eventually_ge_atTop 0] with x hx
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hx u)]
+  exact le_add_of_nonneg_right (Real.rpow_nonneg hx v)
 
 /-- On a half-line `[t₀, ∞)` with `0 < t₀`, the real power `t ^ a` is `O(t ^ b)` whenever
 `a ≤ b`. -/

@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -135,11 +136,8 @@ private theorem LSeriesConverges_of_sum_isBigO_aux (hf : f 0 = 0) {r : ℝ}
     (hs : r < s.re) : LSeriesConverges f s := by
   set g : ℝ → ℂ := fun t ↦ (t : ℂ) ^ (-s) with hg
   -- The multiplier is differentiable away from the origin, with the expected derivative.
-  have hderiv : ∀ t : ℝ, t ≠ 0 → HasDerivAt g (-s * (t : ℂ) ^ (-s - 1)) t := by
-    intro t ht
-    rcases eq_or_ne s 0 with rfl | hs0
-    · simpa [hg] using hasDerivAt_const (x := t) (c := (1 : ℂ))
-    · exact hasDerivAt_ofReal_cpow_const ht (neg_ne_zero.mpr hs0)
+  have hderiv : ∀ t : ℝ, t ≠ 0 → HasDerivAt g (-s * (t : ℂ) ^ (-s - 1)) t :=
+    fun t ht ↦ hasDerivAt_ofReal_cpow_const_of_ne_zero ht (-s)
   have hg_int : LocallyIntegrableOn (deriv g) (Set.Ici 1) := by
     refine ContinuousOn.locallyIntegrableOn ?_ measurableSet_Ici
     refine ContinuousOn.congr (f := fun t : ℝ ↦ -s * (t : ℂ) ^ (-s - 1)) ?_

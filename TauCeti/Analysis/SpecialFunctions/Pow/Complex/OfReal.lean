@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
 # Principal powers of real bases
@@ -20,9 +22,14 @@ On a ray, `x ≥ 0` and `-π < θ ≤ π` give `(x e^{iθ}) ^ s = x ^ s e^{iθs}
 For `x > 0`, two exponents with the same imaginary part give scalar actions whose
 difference has norm independent of that imaginary part.
 
+As a function of the real variable `x ≠ 0`, the power `x ^ r` has derivative `r x ^ (r - 1)` for
+every complex `r`, also on the negative axis, which is the branch cut.
+
 ## Main results
 
 * `Complex.norm_ofReal_cpow_smul_sub_cpow_smul` computes this norm for `x > 0`.
+* `Complex.hasDerivAt_ofReal_cpow_const_of_ne_zero`: derivative of `y ↦ (y : ℂ) ^ r` for any
+  `r : ℂ`, including `r = 0`, and real `x ≠ 0`.
 * `TauCeti.ofReal_cpow_ofReal_of_nonpos`: `x ^ r = e^{iπr} |x| ^ r` for real `x ≤ 0` and real `r`.
 * `TauCeti.ofReal_mul_exp_mul_I_cpow`: `(x e^{iθ}) ^ s = x ^ s e^{iθs}` for `x ≥ 0` and
   `-π < θ ≤ π`.
@@ -43,6 +50,14 @@ theorem Complex.norm_ofReal_cpow_smul_sub_cpow_smul {E : Type*} [NormedAddCommGr
   have hx' := ofReal_ne_zero.mpr hx.ne'
   rw [cpow_add _ _ hx', cpow_add _ _ hx', ← sub_smul, ← sub_mul, norm_smul, norm_mul]
   simp [← ofReal_cpow hx.le, ← ofReal_sub, norm_cpow_eq_rpow_re_of_pos hx]
+
+/-- For any complex exponent `r` and nonzero `x : ℝ`, the derivative of `y ↦ (y : ℂ) ^ r` at `x` is
+`r * (x : ℂ) ^ (r - 1)`. Unlike `hasDerivAt_ofReal_cpow_const`, this includes `r = 0`. -/
+theorem Complex.hasDerivAt_ofReal_cpow_const_of_ne_zero {x : ℝ} (hx : x ≠ 0) (r : ℂ) :
+    HasDerivAt (fun y : ℝ ↦ (y : ℂ) ^ r) (r * (x : ℂ) ^ (r - 1)) x := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simpa only [cpow_zero, zero_mul] using hasDerivAt_const x (1 : ℂ)
+  · exact hasDerivAt_ofReal_cpow_const hx hr
 
 namespace TauCeti
 

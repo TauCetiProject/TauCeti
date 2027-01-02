@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 
 /-!
 # Derivatives of iterated derivatives within a set
@@ -39,6 +40,8 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
 * `ContDiffOn.iteratedDerivWithin_eq_of_subset`: for a function smooth on a uniquely
   differentiable set `t`, the iterated derivatives within a uniquely differentiable subset `s ⊆ t`
   agree with those within `t` on `s`.
+* `IsOpen.eqOn_iteratedDerivWithin_of_hasDerivAt`: on an open set, a family of successive
+  derivatives consists of the iterated derivatives of its first member within the set.
 * `UniqueDiffOn.iteratedDeriv_eq_of_eqOn`: functions that are `C^k` at a point of a uniquely
   differentiable set and agree on the set have the same `k`-th derivative at that point.
 * `ContDiffOn.hasDerivWithinAt_pow_smul_iteratedDerivWithin_add_smul`: one-step `𝕜`-derivative of
@@ -125,6 +128,14 @@ theorem UniqueDiffOn.iteratedDeriv_eq_of_eqOn {f : 𝕜 → E} (hs : UniqueDiffO
     iteratedDeriv k f x = iteratedDeriv k g x := by
   rw [← iteratedDerivWithin_eq_iteratedDeriv hs hf hx, iteratedDerivWithin_congr h hx,
     iteratedDerivWithin_eq_iteratedDeriv hs hg hx]
+
+/-- If `G (k + 1)` is the derivative of `G k` on an open set `s` for every `k`, then `G k` is the
+`k`-th iterated derivative of `G 0` within `s`. -/
+theorem IsOpen.eqOn_iteratedDerivWithin_of_hasDerivAt {G : ℕ → 𝕜 → E} (hs : IsOpen s)
+    (hG : ∀ k, ∀ x ∈ s, HasDerivAt (G k) (G (k + 1) x) x) (k : ℕ) :
+    EqOn (iteratedDerivWithin k (G 0) s) (G k) s := fun _ hx =>
+  (iteratedDerivWithin_of_isOpen hs hx).trans
+    (TauCeti.iteratedDeriv_eqOn_of_derivative_tower hs (fun j _ => hG j) hx)
 
 end Interior
 
