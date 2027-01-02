@@ -39,9 +39,8 @@ example (f : MvPolynomial (Fin 1) R) (hf : ∀ x, 0 ≤ eval x f) :
 /-- The Motzkin polynomial is a sum of four squares of rational functions. -/
 example : ∃ v : Fin 4 → FractionRing (MvPolynomial (Fin 2) R),
     algebraMap _ (FractionRing (MvPolynomial (Fin 2) R)) (TauCeti.motzkin R) = ∑ i, v i ^ 2 := by
-  refine (TauCeti.motzkin R).exists_eq_sum_sq_of_forall_eval_nonneg (n := 2) (by simp) fun x ↦ ?_
-  rw [← TauCeti.dehomogenize_motzkinForm, TauCeti.eval_dehomogenize]
-  exact TauCeti.eval_motzkinForm_nonneg _
+  exact (TauCeti.motzkin R).exists_eq_sum_sq_of_forall_eval_nonneg (n := 2) (by simp)
+    TauCeti.eval_motzkin_nonneg
 
 /-- In `ℚ` the number `2` is a sum of squares and not a square. -/
 example : IsSumSq (2 : ℚ) ∧ ¬ IsSquare (2 : ℚ) :=

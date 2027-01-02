@@ -39,6 +39,8 @@ when endomorphisms are identified with tensors, without adding an instance on th
 * `LinearMap.sesqTmul`: the tensor product of two sesquilinear forms, Hermitian when both
   factors are (`LinearMap.IsSymm.sesqTmul`) and positive definite when both factors are
   (`LinearMap.sesqTmul_apply_self_pos`).
+* `LinearMap.mul'_map_sq_pos`: the tensor product of two functionals on commutative real algebras
+  that are positive on nonzero squares is positive on nonzero squares.
 * `TensorProduct.instCompleteSpaceOfFiniteDimensional`: the tensor product of two
   finite-dimensional inner product spaces is complete, which discharges completeness hypotheses
   on tensor products in adjoint statements for finite-dimensional factors.
@@ -180,6 +182,26 @@ theorem sesqTmul_apply_self_pos (hh₁ : h₁.IsSymm) (hh₂ : h₂.IsSymm)
     (hpos₁ : ∀ x, x ≠ 0 → 0 < h₁ x x) (hpos₂ : ∀ x, x ≠ 0 → 0 < h₂ x x) {x : W₁ ⊗[𝕜] W₂}
     (hx : x ≠ 0) : 0 < h₁.sesqTmul h₂ x x :=
   TauCeti.apply_self_pos_of_apply_tmul_tmul (sesqTmul_tmul_tmul h₁ h₂) hh₁ hh₂ hpos₁ hpos₂ hx
+
+/-- If the linear functionals `L₁` and `L₂` on two commutative real algebras are positive on nonzero
+squares, then so is the functional `a ⊗ b ↦ L₁ a * L₂ b` on the tensor product of the algebras. -/
+theorem mul'_map_sq_pos {A B : Type*} [CommRing A] [Algebra ℝ A] [CommRing B] [Algebra ℝ B]
+    {L₁ : A →ₗ[ℝ] ℝ} {L₂ : B →ₗ[ℝ] ℝ} (h₁ : ∀ a, a ≠ 0 → 0 < L₁ (a ^ 2))
+    (h₂ : ∀ b, b ≠ 0 → 0 < L₂ (b ^ 2)) {z : A ⊗[ℝ] B} (hz : z ≠ 0) :
+    0 < mul' ℝ ℝ (TensorProduct.map L₁ L₂ (z ^ 2)) := by
+  let h : A →ₗ⋆[ℝ] A →ₗ[ℝ] ℝ :=
+    .mk₂'ₛₗ _ _ (fun a b ↦ L₁ (a * b)) (by simp [add_mul]) (by simp) (by simp [mul_add]) (by simp)
+  let k : B →ₗ⋆[ℝ] B →ₗ[ℝ] ℝ :=
+    .mk₂'ₛₗ _ _ (fun a b ↦ L₂ (a * b)) (by simp [add_mul]) (by simp) (by simp [mul_add]) (by simp)
+  let H : A ⊗[ℝ] B →ₗ⋆[ℝ] A ⊗[ℝ] B →ₗ[ℝ] ℝ :=
+    .mk₂'ₛₗ _ _ (fun x y ↦ mul' ℝ ℝ (TensorProduct.map L₁ L₂ (x * y)))
+      (by simp [add_mul]) (by simp) (by simp [mul_add]) (by simp)
+  have hH := TauCeti.apply_self_pos_of_apply_tmul_tmul (h₁ := h) (h₂ := k) (H := H)
+    (fun a b c d ↦ by simp [h, k, H]) ⟨fun a b ↦ by simp [h, mul_comm]⟩
+    ⟨fun a b ↦ by simp [k, mul_comm]⟩
+    (fun a ha ↦ RCLike.pos_iff.2 (by simpa [h, sq] using h₁ a ha))
+    (fun b hb ↦ RCLike.pos_iff.2 (by simpa [k, sq] using h₂ b hb)) hz
+  simpa [H, sq] using (RCLike.pos_iff.1 hH).1
 
 end LinearMap
 

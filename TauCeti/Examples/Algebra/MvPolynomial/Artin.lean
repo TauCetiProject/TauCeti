@@ -59,9 +59,7 @@ end OrderedField
 polynomials. -/
 example : IsSumSq (algebraMap (MvPolynomial (Fin 2) ℝ) (FractionRing (MvPolynomial (Fin 2) ℝ))
     (motzkin ℝ)) ∧ ¬ IsSumSq (motzkin ℝ) := by
-  refine ⟨isSumSq_algebraMap_fractionRing_iff.2 fun x ↦ ?_, not_isSumSq_motzkin⟩
-  rw [← dehomogenize_motzkinForm, eval_dehomogenize]
-  exact eval_motzkinForm_nonneg _
+  exact ⟨isSumSq_algebraMap_fractionRing_iff.2 eval_motzkin_nonneg, not_isSumSq_motzkin⟩
 
 open _root_.IntermediateField in
 /-- In `ℚ(√2) ⊆ ℝ` the constant `√2` is positive, and it is not a sum of squares of rational
