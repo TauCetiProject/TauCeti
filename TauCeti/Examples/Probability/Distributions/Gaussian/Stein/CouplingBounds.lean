@@ -31,7 +31,9 @@ that the first bound needs the integrability of `W`.
 * **One random sign.** The distance is `0.5354`. The bound from the pair that replaces the sign by
   an independent copy is `4/3`.
 * **Four fair coins.** The distance from the law of the number of heads minus `2` is `0.2571`. The
-  bound from the size-bias coupling is `√(2/π) / 2 + 1 = 1.3989…`.
+  coupling that forces one uniformly chosen coin to show heads gives the bound
+  `√(2/π) / 2 + 1 = 1.3989…`, the case `n = 4`, `p = 1/2` of
+  `TauCeti.Probability.wassersteinEDist_map_sum_bernoulli_const_le_sqrt_add`.
 * **Integrability of `W`.** For `W′ = W` without a first moment, `E[W′ | W] = (1 - a) W` holds with
   `a = 1`, since the conditional expectation of a non-integrable function is `0` by convention. The
   bound would be `√(2/π)`, but the distance is infinite.
@@ -48,6 +50,7 @@ function `Φ` and the density `φ` of the standard normal law. Each decimal valu
 -/
 
 open Finset MeasureTheory ProbabilityTheory Real Set TauCeti TauCeti.Probability
+open scoped NNReal
 
 public section
 
@@ -76,6 +79,22 @@ private theorem cdf_lt_five_sixteenths_lt_cdf :
     (by norm_num) (by norm_num [sum_range_succ, Nat.factorial])
   rw [cdf_gaussianReal_zero_one_neg, cdf_gaussianReal_zero_one_neg]
   constructor <;> linarith
+
+/-- The point where `Φ` is `1/16` is between `-1.53413` and `-1.534115`. -/
+private theorem mem_Icc_of_cdf_eq_one_sixteenth {q : ℝ}
+    (hq : cdf (gaussianReal 0 1) q = 1 / 16) : q ∈ Set.Icc (-1.53413) (-1.534115) := by
+  have hmono := strictMono_cdf_gaussianReal 0 one_ne_zero
+  obtain ⟨h1, h2⟩ := cdf_lt_one_sixteenth_lt_cdf
+  rw [← hq] at h1 h2
+  exact ⟨(hmono.lt_iff_lt.1 h1).le, (hmono.lt_iff_lt.1 h2).le⟩
+
+/-- The point where `Φ` is `5/16` is between `-0.48879` and `-0.48877`. -/
+private theorem mem_Icc_of_cdf_eq_five_sixteenths {r : ℝ}
+    (hr : cdf (gaussianReal 0 1) r = 5 / 16) : r ∈ Set.Icc (-0.48879) (-0.48877) := by
+  have hmono := strictMono_cdf_gaussianReal 0 one_ne_zero
+  obtain ⟨h1, h2⟩ := cdf_lt_five_sixteenths_lt_cdf
+  rw [← hr] at h1 h2
+  exact ⟨(hmono.lt_iff_lt.1 h1).le, (hmono.lt_iff_lt.1 h2).le⟩
 
 /-- `0.122980 < φ(-1.53413)` and `φ(-1.534115) < 0.122986`. -/
 private theorem gaussianPDFReal_bounds :
@@ -134,7 +153,8 @@ private theorem gaussianPDFReal_mem_Ioo_of_mem_Icc_five_sixteenths {q : ℝ}
 /-! ### Exact distances -/
 
 /-- **One random sign.** The `1`-Wasserstein distance from the law of a random sign to the standard
-normal law is `0.5354`, to four decimal places. The bound of the exchangeable pair is `4/3`. -/
+normal law is `0.5354`, to four decimal places. The exchangeable pair that replaces the sign by an
+independent copy gives the bound `4/3`. -/
 theorem abs_toReal_wassersteinEDist_rademacherMeasure_sub_lt :
     |(wassersteinEDist 1 rademacherMeasure (gaussianReal 0 1)).toReal - 0.5354| < 5e-5 := by
   obtain ⟨h1, h1'⟩ := cdf_gaussianReal_zero_one_one_mem_Ioo
@@ -182,12 +202,13 @@ private theorem cdf_coinLaw_eq {x : ℝ} {n : ℕ} (h : ∀ k : ℕ, (k : ℝ) -
 /-- The distance from the centred number of heads in four fair tosses to the standard normal law,
 in terms of the points `q` and `r` where `Φ` takes the values `1/16` and `5/16`. -/
 private theorem wassersteinEDist_coinLaw {q r : ℝ} (hq : cdf (gaussianReal 0 1) q = 1 / 16)
-    (hr : cdf (gaussianReal 0 1) r = 5 / 16) (hq₁ : -2 ≤ q) (hq₂ : q ≤ -1) (hr₁ : -1 ≤ r)
-    (hr₂ : r ≤ 0) :
+    (hr : cdf (gaussianReal 0 1) r = 5 / 16) :
     wassersteinEDist 1 coinLaw (gaussianReal 0 1) =
       ENNReal.ofReal (4 * (gaussianPDFReal 0 1 2 - 2 * (1 - cdf (gaussianReal 0 1) 2)) +
         4 * (gaussianPDFReal 0 1 1 - (1 - cdf (gaussianReal 0 1) 1)) + 2 * gaussianPDFReal 0 1 0 +
           1 - 4 * gaussianPDFReal 0 1 q - 4 * gaussianPDFReal 0 1 r) := by
+  obtain ⟨hq₁, hq₂⟩ := mem_Icc_of_cdf_eq_one_sixteenth hq
+  obtain ⟨hr₁, hr₂⟩ := mem_Icc_of_cdf_eq_five_sixteenths hr
   -- the number of heads is at most `x + 2` with probability `0`, `1/16` and `5/16`
   have h0 (x : ℝ) (hx : x ∈ Set.Iio (-2 : ℝ)) : cdf coinLaw x = 0 := by
     rw [cdf_coinLaw_eq (n := 0) fun k ↦ ?_, Finset.sum_range_zero]
@@ -207,39 +228,39 @@ private theorem wassersteinEDist_coinLaw {q r : ℝ} (hq : cdf (gaussianReal 0 1
     · have : (k : ℝ) ≤ 1 := by exact_mod_cast Nat.le_of_lt_succ h
       linarith [hx.1]
   have i0 : IntegrableOn (fun x ↦ cdf coinLaw x - cdf (gaussianReal 0 1) x) (Set.Iio (-2)) :=
-    ((integrableOn_Iic_cdf_gaussianReal (-2)).mono_set Set.Iio_subset_Iic_self).neg.congr_fun
+    ((integrableOn_Iic_cdf_gaussianReal 0 1 (-2)).mono_set Set.Iio_subset_Iic_self).neg.congr_fun
       (fun x hx ↦ by simp [h0 x hx]) measurableSet_Iio
   have v0 : ∫ x in Set.Iio (-2), ‖cdf coinLaw x - cdf (gaussianReal 0 1) x‖ =
-      -2 * cdf (gaussianReal 0 1) (-2) + gaussianPDFReal 0 1 (-2) := by
+      (-2 - 0) * cdf (gaussianReal 0 1) (-2) + (1 : ℝ≥0) * gaussianPDFReal 0 1 (-2) := by
     rw [← integral_Iic_cdf_gaussianReal, integral_Iic_eq_integral_Iio]
     refine setIntegral_congr_fun measurableSet_Iio fun x hx ↦ ?_
     simp [h0 x hx, abs_of_nonneg (cdf_nonneg (gaussianReal 0 1) x)]
-  have hi (a b : ℝ) :
-      IntegrableOn (fun x ↦ cdf coinLaw x - cdf (gaussianReal 0 1) x) (Set.Ico a b) :=
-    ((monotone_cdf _).locallyIntegrable.sub (monotone_cdf _).locallyIntegrable)
-      |>.integrableOn_isCompact isCompact_Icc |>.mono_set Set.Ico_subset_Icc_self
-  have hU : Set.Iio (0 : ℝ) = (Set.Iio (-2) ∪ Set.Ico (-2) (-1)) ∪ Set.Ico (-1) 0 := by
-    rw [Set.Iio_union_Ico_eq_Iio (by norm_num), Set.Iio_union_Ico_eq_Iio (by norm_num)]
-  have hd1 : Disjoint (Set.Iio (-2 : ℝ)) (Set.Ico (-2) (-1)) :=
-    Set.disjoint_left.2 fun x hx hx' ↦ not_le.2 hx hx'.1
-  have hd2 : Disjoint (Set.Iio (-2 : ℝ) ∪ Set.Ico (-2) (-1)) (Set.Ico (-1) 0) := by
-    rw [Set.Iio_union_Ico_eq_Iio (by norm_num)]
-    exact Set.disjoint_left.2 fun x hx hx' ↦ not_le.2 hx hx'.1
-  rw [wassersteinEDist_one_eq_two_mul_setLIntegral_Iic, ← restrict_Iio_eq_restrict_Iic, hU,
-    ← ofReal_integral_norm_eq_lintegral_eNorm ((i0.union (hi _ _)).union (hi _ _)),
-    setIntegral_union hd2 measurableSet_Ico (i0.union (hi _ _)).norm (hi _ _).norm,
-    setIntegral_union hd1 measurableSet_Ico i0.norm (hi _ _).norm, v0]
+  have hi : IntegrableOn (fun x ↦ cdf coinLaw x - cdf (gaussianReal 0 1) x) (Set.Iio 0) := by
+    rw [← Set.Iio_union_Ico_eq_Iio (show (-2 : ℝ) ≤ 0 by norm_num)]
+    exact i0.union (((monotone_cdf _).locallyIntegrable.sub (monotone_cdf _).locallyIntegrable)
+      |>.integrableOn_isCompact isCompact_Icc |>.mono_set Set.Ico_subset_Icc_self)
+  -- split the half-line at `-1` and at `-2`
+  have s1 := intervalIntegral.integral_Iio_sub_Iio hi.norm (show (-1 : ℝ) ≤ 0 by norm_num)
+  have s2 := intervalIntegral.integral_Iio_sub_Iio
+    (hi.mono_set (Set.Iio_subset_Iio (by norm_num))).norm (show (-2 : ℝ) ≤ -1 by norm_num)
+  simp only [Real.norm_eq_abs] at v0 s1 s2
+  rw [setIntegral_Ico_abs_sub_cdf_gaussianReal (by linarith) (by linarith) (.of_forall h2), hr]
+    at s1
+  rw [setIntegral_Ico_abs_sub_cdf_gaussianReal (by linarith) (by linarith) (.of_forall h1), hq, v0]
+    at s2
+  rw [wassersteinEDist_one_eq_two_mul_setLIntegral_Iic, ← restrict_Iio_eq_restrict_Iic,
+    ← ofReal_integral_norm_eq_lintegral_eNorm hi, ← ENNReal.ofReal_ofNat 2,
+    ← ENNReal.ofReal_mul (by norm_num)]
   simp only [Real.norm_eq_abs]
-  rw [setIntegral_Ico_abs_sub_cdf_gaussianReal hq₁ hq₂ h1,
-    setIntegral_Ico_abs_sub_cdf_gaussianReal hr₁ hr₂ h2, hq, hr,
-    ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num)]
   congr 1
-  simp only [cdf_gaussianReal_zero_one_neg, gaussianPDFReal_zero_neg]
-  ring
+  simp only [cdf_gaussianReal_zero_one_neg, gaussianPDFReal_zero_neg, NNReal.coe_one] at s1 s2 ⊢
+  linarith
 
 /-- **Four fair coins.** The `1`-Wasserstein distance from the law of the centred number of heads in
 four fair coin tosses, which has variance `1`, to the standard normal law is `0.2571`, to four
-decimal places. The bound of the size-bias coupling is `√(2/π) / 2 + 1 = 1.3989…`. -/
+decimal places. The size-bias coupling that forces one uniformly chosen coin to show heads gives the
+bound `√(2/π) / 2 + 1 = 1.3989…`, by
+`TauCeti.Probability.wassersteinEDist_map_sum_bernoulli_const_le_sqrt_add`. -/
 theorem abs_toReal_wassersteinEDist_binomial_four_half_sub_lt :
     |(wassersteinEDist 1 (Bin(ℝ, 4, unitInterval.half).map (· - 2))
       (gaussianReal 0 1)).toReal - 0.2571| < 5e-5 := by
@@ -256,8 +277,8 @@ theorem abs_toReal_wassersteinEDist_binomial_four_half_sub_lt :
   obtain ⟨h5, h5'⟩ := gaussianPDFReal_zero_one_zero_mem_Ioo
   obtain ⟨h6, h6'⟩ := gaussianPDFReal_mem_Ioo_of_mem_Icc_one_sixteenth hq
   obtain ⟨h7, h7'⟩ := gaussianPDFReal_mem_Ioo_of_mem_Icc_five_sixteenths hr
-  rw [← coinLaw, wassersteinEDist_coinLaw hΦq hΦr (by linarith [hq.1]) (by linarith [hq.2])
-    (by linarith [hr.1]) (by linarith [hr.2]), ENNReal.toReal_ofReal (by linarith), abs_sub_lt_iff]
+  rw [← coinLaw, wassersteinEDist_coinLaw hΦq hΦr, ENNReal.toReal_ofReal (by linarith),
+    abs_sub_lt_iff]
   constructor <;> linarith
 
 /-! ### Integrability in the bound from exchangeable pairs -/

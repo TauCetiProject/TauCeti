@@ -8,9 +8,9 @@ module
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Quantile.Basic
 public import TauCeti.MeasureTheory.Integral.LayerCake
 
-import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.OuterMeasure.SymmDiff
+import TauCeti.Probability.Cdf.Reflection
 
 /-!
 # The Wasserstein distance of two real laws at exponent one
@@ -143,18 +143,13 @@ between their cumulative distribution functions over `(-∞, 0]`. -/
 theorem wassersteinEDist_one_eq_two_mul_setLIntegral_Iic (μ ν : Measure ℝ)
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] [μ.IsNegInvariant] [ν.IsNegInvariant] :
     wassersteinEDist 1 μ ν = 2 * ∫⁻ s in Iic 0, ‖cdf μ s - cdf ν s‖ₑ := by
-  -- away from the atoms, `cdf ρ (-s) = 1 - cdf ρ s`
-  have hneg (ρ : Measure ℝ) [IsProbabilityMeasure ρ] [ρ.IsNegInvariant] :
-      ∀ᵐ s, cdf ρ (-s) = 1 - cdf ρ s := by
-    filter_upwards [MeasureTheory.Measure.ae_measure_singleton_eq_zero (μ := volume) ρ] with s hs
-    have h := Measure.cdf_neg_of_measure_singleton_eq_zero (μ := ρ) (x := -s) (by rwa [neg_neg])
-    rwa [neg_neg, Measure.neg_eq_self] at h
   have hsymm : ∫⁻ s in Ioi 0, ‖cdf μ s - cdf ν s‖ₑ = ∫⁻ s in Iic 0, ‖cdf μ s - cdf ν s‖ₑ := by
     rw [← (Measure.measurePreserving_neg volume).setLIntegral_comp_preimage_emb
       (Homeomorph.neg ℝ).measurableEmbedding, neg_preimage, Set.neg_Ioi, neg_zero,
       restrict_Iio_eq_restrict_Iic]
     refine lintegral_congr_ae (ae_restrict_of_ae ?_)
-    filter_upwards [hneg μ, hneg ν] with s hμ hν
+    filter_upwards [Measure.ae_cdf_apply_neg_of_isNegInvariant μ,
+      Measure.ae_cdf_apply_neg_of_isNegInvariant ν] with s hμ hν
     rw [hμ, hν, sub_sub_sub_cancel_left, eNorm_sub_rev]
   rw [wassersteinEDist_one_eq_lintegral_enorm_cdf_sub,
     ← lintegral_add_compl _ (measurableSet_Iic (a := (0 : ℝ))), compl_Iic, hsymm, two_mul]
