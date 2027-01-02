@@ -23,7 +23,8 @@ homogeneous tuples with the same quotients `xⱼ⁻¹ * xᵢ` differ by a left t
 realizations, sending a simplex of the base to the orbit of its normalized homogeneous lift is a
 well-defined inverse to the projection from the orbit space. So the projection is an open quotient
 map, and it identifies the orbit space with the thin classifying space of `G`, in their colimit and
-quotient topologies. No hypothesis on `G` is needed.
+quotient topologies. No hypothesis on the topological group `G` is needed beyond continuity of
+its group operations; in particular, no compactness or local compactness.
 
 ## Main results
 

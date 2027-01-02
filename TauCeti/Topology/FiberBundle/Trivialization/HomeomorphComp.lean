@@ -15,9 +15,6 @@ Mathlib's `Bundle.Trivialization.homeomorphComp` transports a trivialization `e`
 lemmas about it. This file records its base set and its value, so that users need not unfold the
 definition.
 
-These lemmas are kept apart from `TauCeti.Topology.FiberBundle.Trivialization`, which has many
-transitive importers, so that adding them does not rebuild all of those.
-
 ## Main results
 
 * `Bundle.Trivialization.homeomorphComp_baseSet`: the base set of `e.homeomorphComp h` is the
