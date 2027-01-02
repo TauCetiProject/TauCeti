@@ -12,7 +12,7 @@ import TauCeti.Probability.BrownianMotion.Vector.Exit.Kernel
 import TauCeti.Probability.BrownianMotion.Vector.Law
 import TauCeti.Probability.Distributions.Uniform.Sphere.Rotation
 import TauCeti.Probability.Process.HittingTime
-import TauCeti.Probability.Process.PathLaw.Continuous
+import TauCeti.Probability.Process.PathLaw.Continuous.Basic
 import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!

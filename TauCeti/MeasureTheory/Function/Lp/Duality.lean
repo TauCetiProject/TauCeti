@@ -45,6 +45,8 @@ is `∞` outside the almost everywhere strongly measurable functions.
 ## Main declarations
 
 * `TauCeti.enorm_integral_mul_le`: Hölder's inequality `‖∫ u v‖ ≤ ‖u‖_p ‖v‖_q` for an integral.
+* `TauCeti.eNorm_integral_mul_sq_le`: the Cauchy–Schwarz inequality
+  `‖∫ u v‖² ≤ (∫⁻ ‖u‖²) (∫⁻ ‖v‖²)`.
 * `MeasureTheory.Lp.exists_norm_le_one_integral_mul_eq`,
   `MeasureTheory.Lp.exists_ae_sum_norm_sq_le_one_sum_integral_mul_eq`: exact norming of elements
   and finite `ℓ²(L¹)` families in `L¹(μ)` by `L∞(μ)` test functions on any measure space.
@@ -97,6 +99,13 @@ theorem enorm_integral_mul_le {𝕜 : Type*} [NonUnitalNormedRing 𝕜] [NormedS
     {p q : ℝ≥0∞} [p.HolderConjugate q] {u v : α → 𝕜} :
     ‖∫ x, u x * v x ∂μ‖ₑ ≤ eLpNorm u p μ * eLpNorm v q μ := by
   simpa only [smul_eq_mul] using enorm_integral_smul_le (μ := μ) (p := p) (a := u) (f := v)
+
+/-- **Cauchy–Schwarz inequality** for the integral of a product, in squared form:
+`‖∫ u v‖² ≤ (∫⁻ ‖u‖²) (∫⁻ ‖v‖²)`. Only the first factor is required to be measurable. -/
+theorem eNorm_integral_mul_sq_le {𝕜 : Type*} [NonUnitalNormedRing 𝕜] [NormedSpace ℝ 𝕜]
+    {u v : α → 𝕜} (hu : AEStronglyMeasurable u μ) :
+    ‖∫ x, u x * v x ∂μ‖ₑ ^ 2 ≤ (∫⁻ x, ‖u x‖ₑ ^ 2 ∂μ) * ∫⁻ x, ‖v x‖ₑ ^ 2 ∂μ := by
+  simpa only [smul_eq_mul] using eNorm_integral_smul_sq_le (f := v) hu
 
 /-- **Hölder's inequality** for the integral of an inner product: `‖∫ ⟪u, v⟫‖ ≤ ‖u‖_p ‖v‖_q` for
 Hölder conjugate exponents `p` and `q`. -/

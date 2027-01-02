@@ -21,7 +21,7 @@ import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Moments.Covariance.Basic
-import TauCeti.Probability.Process.PathLaw.Continuous
+import TauCeti.Probability.Process.PathLaw.Continuous.Basic
 
 /-!
 # Coordinate vector Brownian motion

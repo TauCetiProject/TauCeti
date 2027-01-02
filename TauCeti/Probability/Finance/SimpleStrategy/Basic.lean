@@ -94,6 +94,7 @@ public section
 noncomputable section
 
 open MeasureTheory Finset
+open scoped ENNReal
 
 namespace TauCeti.Finance
 
@@ -389,6 +390,15 @@ theorem measurable_simpleHolding [MeasurableSpace ι]
   simp only [simpleHolding_def]
   exact Finset.measurable_sum _ fun j hj ↦
     measurable_const.indicator (hI j (Finset.mem_range.mp hj))
+
+/-- For every sample `ω`, a simple holding with measurable trading intervals is in every `Lᵖ` space
+of a finite measure on the times. -/
+theorem memLp_simpleHolding [MeasurableSpace ι] {μ : Measure ι} [IsFiniteMeasure μ]
+    (hI : ∀ j < n, MeasurableSet (Set.Ioc (τ j) (τ (j + 1)))) (p : ℝ≥0∞) (ω : Ω) :
+    MemLp (fun t ↦ simpleHolding τ n a t ω) p μ := by
+  simp only [simpleHolding_def]
+  exact memLp_finsetSum _ fun j hj ↦
+    (memLp_const _).indicator (hI j (Finset.mem_range.mp hj)).nullMeasurableSet
 
 /-- The gains of a simple strategy over a partition monotone up to `n`, with each position chosen
 at the start of its interval, are adapted when the price is. -/

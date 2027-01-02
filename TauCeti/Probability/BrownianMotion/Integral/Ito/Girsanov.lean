@@ -37,6 +37,8 @@ to the same filtration.
 * `TauCeti.Probability.IsItoIntegral.isFilteredPreBrownianReal_sub_integral`: under the new measure
   `W t - ∫ s in (0, min t T], H s` has the Gaussian increments of a Brownian motion, independent of
   the past.
+* `TauCeti.Probability.IsItoIntegral.isFilteredPreBrownianReal_add_integral`: the same for the
+  integrand `-H`, which removes the drift `H`.
 * `TauCeti.Probability.IsItoIntegral.isBrownianReal_sub_integral`: if the paths of `W` are almost
   surely continuous, then under the new measure this process is a Brownian motion, also with almost
   surely continuous paths.
@@ -205,6 +207,19 @@ theorem isFilteredPreBrownianReal_sub_integral (hI : IsItoIntegral ℱ P W H I)
   refine (tsub_zero t ▸ (key (zero_le (a := t))).1).congr ?_
   filter_upwards [hQP.ae_le hW.eval_zero_ae_eq_zero] with ω hω
   simp [X, hω]
+
+/-- **Girsanov's theorem for the removal of a bounded drift.** Under the measure with density
+`exp (-I T - 1/2 ∫ s in (0, T], H s ^ 2)` the process `W t + ∫ s in (0, min t T], H s` is a
+pre-Brownian motion for the same filtration. This is
+`TauCeti.Probability.IsItoIntegral.isFilteredPreBrownianReal_sub_integral` for the integrand
+`-H`. -/
+theorem isFilteredPreBrownianReal_add_integral (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
+    IsFilteredPreBrownianReal ℱ (fun t ω ↦ W t ω + ∫ s, H s ω ∂timeMeasure (min t T))
+      (P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential (-I) (-H) T ω)) := by
+  simpa only [Pi.neg_apply, integral_neg, sub_neg_eq_add] using
+    hI.neg.isFilteredPreBrownianReal_sub_integral hW
+      (hK.mono fun p hp ↦ by simpa only [Pi.neg_apply, abs_neg] using hp)
 
 /-- **Girsanov's theorem for a bounded integrand**, with continuous paths. Let `W` be a real
 Brownian motion for the filtration `ℱ` with almost surely continuous paths, and let `I` be an Itô

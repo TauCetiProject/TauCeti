@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.Order.Interval.Set.ProjIcc
+public import Mathlib.Topology.ContinuousMap.Algebra
 public import TauCeti.Topology.MappingSpace.Based
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.Topology.Metrizable.Urysohn
@@ -25,7 +26,8 @@ A random continuous map is a.e. measurable exactly when all its evaluations are 
 measurable under the same topological assumptions, and the evaluations at the points of a dense
 subset suffice (`ContinuousMap.aemeasurable_iff_eval_of_dense`). The evaluation criteria at all
 points and measurable finite-dimensional restrictions are also available for based continuous
-maps.
+maps. Translating a continuous map by a constant is jointly measurable in the two
+(`ContinuousMap.measurable_const_fst_add_snd`).
 Under the same assumptions the sigma algebra of based continuous maps is the pullback of the product
 sigma algebra (`TauCeti.BasedMap.measurableSpace_eq_comap_coe`).
 
@@ -92,6 +94,15 @@ theorem measurable_finsetRestrict {X Y : Type*} [TopologicalSpace X] [Topologica
     [MeasurableSpace Y] [BorelSpace Y] (I : Finset X) :
     Measurable (fun γ : C(X, Y) ↦ I.restrict (γ : X → Y)) :=
   (Finset.measurable_restrict I).comp measurable_coeFun
+
+/-- Translating a continuous map `f` to `y * f` is jointly measurable in the constant `y` and the
+map `f`. -/
+@[to_additive /-- Translating a continuous map `f` to `y + f` is jointly measurable in the constant
+`y` and the map `f`. -/]
+theorem measurable_const_fst_mul_snd {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [SecondCountableTopology Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] [Mul Y]
+    [ContinuousMul Y] : Measurable fun p : Y × C(X, Y) ↦ const X p.1 * p.2 :=
+  ((continuous_postcomp ⟨_, continuous_mul⟩).comp continuous_prodMk_const).measurable
 
 /-- For a second-countable locally compact domain and a second-countable regular Borel
 codomain, a random continuous map is a.e. measurable exactly when every evaluation is. -/

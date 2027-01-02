@@ -26,6 +26,7 @@ its disintegration along the conditioning function.
 ## Main results
 
 * `ProbabilityTheory.indepFun_map_iff_comp`
+* `ProbabilityTheory.indep_map_iff_comap`
 * `ProbabilityTheory.Indep.comap_of_hasLaw`
 * `ProbabilityTheory.condIndepFun_map_iff_comp`
 -/
@@ -57,18 +58,23 @@ theorem indepFun_map_iff_comp {m : Ω → Ω'} (hm : AEMeasurable m μ) {f : Ω'
         Set.preimage_inter, Set.preimage_comp, Set.preimage_comp]
     _ ↔ IndepFun (f ∘ m) (g ∘ m) μ := ⟨(·.congr hfm.symm hgm.symm), (·.congr hfm hgm)⟩
 
+/-- Two sub-σ-algebras are independent under the law of an almost everywhere measurable map `f` if
+and only if their pullbacks along `f` are independent. -/
+theorem indep_map_iff_comap {α : Type*} {m₁ m₂ mα : MeasurableSpace α} {f : Ω → α}
+    (hf : AEMeasurable f μ) (h₁ : m₁ ≤ mα) (h₂ : m₂ ≤ mα) :
+    Indep m₁ m₂ (μ.map f) ↔ Indep (m₁.comap f) (m₂.comap f) μ := by
+  have h := @indepFun_map_iff_comp Ω α α α _ mα m₁ m₂ μ f hf id id
+    (@Measurable.aemeasurable α α mα m₁ id _ (measurable_id'' h₁))
+    (@Measurable.aemeasurable α α mα m₂ id _ (measurable_id'' h₂))
+  simpa only [IndepFun_iff_Indep, MeasurableSpace.comap_id, Function.id_comp] using h
+
 /-- If two sub-σ-algebras of the measurable space carrying `ν` are independent under `ν`, and `ν` is
 the law of a random variable `f`, then their pullbacks along `f` are independent. The map `f` need
 only be almost everywhere measurable. -/
 theorem Indep.comap_of_hasLaw {α : Type*} {m₁ m₂ mα : MeasurableSpace α} {ν : Measure α}
     (h : Indep m₁ m₂ ν) (h₁ : m₁ ≤ mα) (h₂ : m₂ ≤ mα) {f : Ω → α} (hf : HasLaw f ν μ) :
-    Indep (m₁.comap f) (m₂.comap f) μ := by
-  have hid : @IndepFun α α α mα m₁ m₂ id id (μ.map f) := by
-    simpa only [hf.map_eq, IndepFun_iff_Indep, MeasurableSpace.comap_id] using h
-  have hcomp := (@indepFun_map_iff_comp Ω α α α _ mα m₁ m₂ μ f hf.aemeasurable id id
-    (@Measurable.aemeasurable α α mα m₁ id _ (measurable_id'' h₁))
-    (@Measurable.aemeasurable α α mα m₂ id _ (measurable_id'' h₂))).1 hid
-  simpa only [IndepFun_iff_Indep, Function.id_comp] using hcomp
+    Indep (m₁.comap f) (m₂.comap f) μ :=
+  (indep_map_iff_comap hf.aemeasurable h₁ h₂).1 (hf.map_eq ▸ h)
 
 section Conditional
 
