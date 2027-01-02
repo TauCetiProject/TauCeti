@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-public import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.MeasureTheory.Function.L1Space.Integrable
-import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
@@ -29,6 +27,8 @@ constant `exp (inf w)`. So a weighted `Lᵖ` condition `exp w • f ∈ Lᵖ` is
 
 * `MeasureTheory.MemLp.exp_sub_one`: if `f ∈ Lᵖ` and `|f| ≤ M` almost everywhere, then
   `exp f - 1 ∈ Lᵖ`.
+* `MeasureTheory.MemLp.isFiniteMeasure_of_integrable_exp_mul`: if `f ∈ Lᵖ`, `p ≠ 0`, and
+  `exp (t f)` is integrable for some real `t`, then the measure is finite.
 * `TauCeti.memLp_of_memLp_exp_smul`: if `w` is bounded below and `exp w • f ∈ Lᵖ`, then
   `f ∈ Lᵖ`.
 * `TauCeti.eq_zero_of_tendsto_of_memLp_exp_smul`: if `w` is bounded below, `exp w • f ∈ Lᵖ` for
@@ -55,6 +55,27 @@ theorem MemLp.exp_sub_one (hf : MemLp f p μ) {M : ℝ} (hM : ∀ᵐ x ∂μ, |f
   filter_upwards [hM] with x hx
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos M), mul_comm]
   exact (TauCeti.abs_exp_sub_one_le_mul_exp_abs (f x)).trans (by gcongr)
+
+/-- If `f ∈ Lᵖ` for some `p ≠ 0` and `exp (t f)` is integrable for some real `t`, then the measure
+is finite. -/
+theorem MemLp.isFiniteMeasure_of_integrable_exp_mul {t : ℝ} (hf : MemLp f p μ) (hp : p ≠ 0)
+    (hexp : Integrable (fun x ↦ Real.exp (t * f x)) μ) : IsFiniteMeasure μ where
+  -- Outside a set of finite measure `|f|` is bounded, so the exponential is bounded below.
+  measure_univ_lt_top := by
+    obtain ⟨C, hC⟩ : ∃ C : ℝ, μ {x | C < ‖f x‖} < ⊤ := by
+      rcases eq_or_ne p ⊤ with rfl | hp'
+      · exact ⟨lpNorm f ⊤ μ, (measure_eq_zero_iff_ae_notMem.2 <|
+          (ae_le_lpNorm_exponent_top hf).mono fun _ ↦ not_lt.2).trans_lt ENNReal.zero_lt_top⟩
+      · refine ⟨1, (measure_mono fun x hx ↦ ?_).trans_lt (hf.meas_ge_lt_top hp hp' one_ne_zero)⟩
+        rw [mem_ofPred, ← NNReal.coe_le_coe, NNReal.coe_one, coe_nnNorm]
+        exact (mem_ofPred.1 hx).le
+    refine (measure_mono fun x _ ↦ ?_).trans_lt ((measure_union_le _ _).trans_lt
+      (ENNReal.add_lt_top.2 ⟨hC, hexp.measure_norm_ge_lt_top (Real.exp_pos (-(|t| * C)))⟩))
+    rcases lt_or_ge C ‖f x‖ with h | h
+    · exact .inl h
+    · refine .inr ((Real.exp_le_exp.2 (neg_le_of_abs_le ?_)).trans (Real.le_norm_self _))
+      rw [abs_mul, ← Real.norm_eq_abs (f x)]
+      exact mul_le_mul_of_nonneg_left h (abs_nonneg t)
 
 end MeasureTheory
 

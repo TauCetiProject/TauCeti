@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.Probability.MarkovChain.MarkovProperty
-import TauCeti.Probability.Moments.Azuma
+import TauCeti.Probability.Moments.SubGaussian.Hoeffding
 
 /-!
 # Hoeffding's inequality for finite Markov chains
