@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 public import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
 public import Mathlib.Analysis.InnerProductSpace.Completion
-public import Mathlib.LinearAlgebra.TensorProduct.Map
-public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
+public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.AdjointableMap
 public import TauCeti.Analysis.CStarAlgebra.Module.KSGNS.Dilation
 public import TauCeti.Analysis.CStarAlgebra.Representation.Nondegenerate
 import Mathlib.Analysis.InnerProductSpace.Positive

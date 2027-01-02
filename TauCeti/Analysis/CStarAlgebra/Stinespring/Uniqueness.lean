@@ -128,8 +128,9 @@ private theorem adjointable_dilation_eq (a : A) :
 
 omit [PartialOrder A] [StarOrderedRing A] in
 include hmin in
-private theorem dense_span_compToAdjointableMap : Dense (Submodule.span ℂ (Set.range fun p : A × H =>
-    π.compToAdjointableMap p.1 (equivContinuousLinearMapComplex.symm V p.2)) : Set K) := by
+private theorem dense_span_compToAdjointableMap :
+    Dense (Submodule.span ℂ (Set.range fun p : A × H =>
+      π.compToAdjointableMap p.1 (equivContinuousLinearMapComplex.symm V p.2)) : Set K) := by
   have h : (Set.range fun p : A × H =>
       π.compToAdjointableMap p.1 (equivContinuousLinearMapComplex.symm V p.2)) =
         {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)} := by

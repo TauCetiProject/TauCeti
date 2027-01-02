@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
-public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
-public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex.Basic
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Completely positive maps into adjointable operators
@@ -24,8 +24,6 @@ sense when `F` is not complete, and it holds for every `⋆`-homomorphism.
   quadratic forms, with instances for `⋆`-homomorphisms and, for complete `F`, for the completely
   positive maps of Mathlib. `TauCeti.AdjointableMap.isCompletelyPositive_iff` compares the two for
   complete `F`.
-* `CompletelyPositiveMap.compToAdjointableMap`: a completely positive map into `B(H)`, for a complex
-  Hilbert space `H`, as a completely positive map into the adjointable operators on `H`.
 
 ## References
 
@@ -60,8 +58,8 @@ instance [NonUnitalAlgHomClass Φ ℂ B (AdjointableMap A F F)]
   sum_inner_nonneg' hM y := CStarMatrix.sum_inner_map_nonneg φ hM y
 
 omit [StarOrderedRing A] in
-/-- For a completely positive `φ : B → L_A(F)` and a positive matrix `(bᵢⱼ)` over `B`, with any finite
-index type, the sums `∑ᵢ ∑ⱼ ⟨yᵢ, φ bᵢⱼ yⱼ⟩_A` are positive. -/
+/-- For a completely positive `φ : B → L_A(F)` and a positive matrix `(bᵢⱼ)` over `B`, with any
+finite index type, the sums `∑ᵢ ∑ⱼ ⟨yᵢ, φ bᵢⱼ yⱼ⟩_A` are positive. -/
 theorem IsCompletelyPositive.sum_inner_nonneg (φ : Φ) [IsCompletelyPositive φ] {n : Type*}
     [Fintype n] {M : CStarMatrix n n B} (hM : 0 ≤ M) (y : n → F) :
     0 ≤ ∑ i, ∑ j, inner A (y i) (φ (M i j) (y j)) := by
@@ -84,30 +82,3 @@ instance [CompleteSpace F] [CompletelyPositiveMapClass Φ B (AdjointableMap A F 
   isCompletelyPositive_iff.mpr (CompletelyPositiveMapClass.map_cstarMatrix_nonneg' φ)
 
 end TauCeti.AdjointableMap
-
-namespace CompletelyPositiveMap
-
-open scoped CStarAlgebra ComplexOrder WithCStarModule
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  (φ : B →CP (H →L[ℂ] H))
-
-/-- A completely positive map into the bounded operators on a complex Hilbert space `H`, with its
-values read as adjointable operators on the Hilbert C⋆-module `H` over `ℂ`. -/
-noncomputable def compToAdjointableMap : B →CP AdjointableMap ℂ H H :=
-  (CompletelyPositiveMap.ofClass
-    (AdjointableMap.starAlgEquivContinuousLinearMapComplex (H := H)).symm).comp φ
-
-@[simp]
-theorem compToAdjointableMap_apply (b : B) (x : H) : φ.compToAdjointableMap b x = φ b x := by
-  simp [compToAdjointableMap]
-
-@[simp]
-theorem norm_toContinuousLinearMap_compToAdjointableMap :
-    ‖φ.compToAdjointableMap.toContinuousLinearMap‖ = ‖φ.toContinuousLinearMap‖ := by
-  have h : φ.compToAdjointableMap.toContinuousLinearMap =
-      AdjointableMap.equivContinuousLinearMapComplex.symm.toLinearIsometry.toContinuousLinearMap ∘L
-        φ.toContinuousLinearMap := by ext b x; simp
-  rw [h, LinearIsometry.norm_toContinuousLinearMap_comp]
-
-end CompletelyPositiveMap

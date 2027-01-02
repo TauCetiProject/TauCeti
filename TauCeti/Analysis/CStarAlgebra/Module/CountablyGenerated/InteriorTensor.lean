@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Basic
 import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.TmulLeft
-import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Countable generation of interior tensor products
@@ -46,27 +45,11 @@ tensors of the generators. -/
 theorem IsCountablyGenerated.interiorTensorProduct (hE : IsCountablyGenerated Bᵐᵒᵖ E)
     (hF : IsCountablyGenerated A F) : IsCountablyGenerated A (InteriorTensorProduct E φ) := by
   obtain ⟨s, hs, hsd⟩ := isCountablyGenerated_iff.1 hE
-  obtain ⟨t, ht, htd⟩ := isCountablyGenerated_iff.1 hF
-  refine isCountablyGenerated_of_topologicalClosure_eq_top
-    (hs.image2 ht (tmul E φ)) (eq_top_iff.2 ?_)
-  set P := (Submodule.span ℂ {z | ∃ a : A, ∃ x ∈ Set.image2 (tmul E φ) s t,
-    a • x = z}).topologicalClosure
-  have hPc : IsClosed (P : Set (InteriorTensorProduct E φ)) :=
-    Submodule.isClosed_topologicalClosure _
-  -- first `x ⊗ y ∈ P` for a generator `x` and every `y`, then for every `x`
-  have h₁ (x : E) (hx : x ∈ s) (y : F) : tmul E φ x y ∈ P := by
-    rw [← tmulLeft_apply]
-    exact apply_mem_topologicalClosure_span_smul (tmulLeft φ x) (tmulLeft φ x).map_smul_coeff htd
-      (fun y hy ↦ by simpa using Set.mem_image2_of_mem hx hy) y
-  have h₂ (x : E) (y : F) : tmul E φ x y ∈ P := by
-    rw [← tmulRight_apply]
-    refine (tmulRight E φ y).continuous.apply_mem_of_dense_span hsd hPc ?_ x
-    rintro _ ⟨b, x, hx, rfl⟩
-    rw [tmulRight_apply, ← op_unop b, op_smul_tmul]
-    exact h₁ x hx _
-  rw [← topologicalClosure_span_range_tmul E φ]
-  refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) hPc
-  rintro _ ⟨⟨x, y⟩, rfl⟩
-  exact h₂ x y
+  refine hF.of_denseRange_tensorProduct (denseRange_ofTensor E φ)
+    (fun y ↦ (tmulRight E φ y).continuous.congr fun _ ↦ by simp)
+    (fun x ↦ (tmulLeft φ x).continuous.congr fun _ ↦ by simp)
+    (fun x a y ↦ by simp) hs hsd ?_
+  rintro _ ⟨b, x, hx, rfl⟩ y
+  exact ⟨x, hx, φ (unop b) y, by simpa using op_smul_tmul (φ := φ) (unop b) x y⟩
 
 end CStarModule
