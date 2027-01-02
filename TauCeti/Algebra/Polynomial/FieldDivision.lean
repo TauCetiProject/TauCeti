@@ -22,7 +22,9 @@ whose larger degree is `d`, Bézout's identity holds with degree bounds: every p
 at most `2 d` is `a q - p b` with `deg a ≤ d` and `deg b ≤ d`
 (`Polynomial.exists_mul_sub_mul_eq_of_isCoprime`). In other words the linear map
 `(a, b) ↦ a q - p b` from pairs of polynomials of degree at most `d` onto the polynomials of degree
-at most `2 d` is surjective.
+at most `2 d` is surjective. More generally, for `p ≠ 0` and `deg q ≤ m`, every polynomial of
+degree at most `m + deg p` is `a q - p b` with `deg a ≤ deg p` and `deg b ≤ m`
+(`Polynomial.exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_le`).
 
 For `q ≠ 0`, the Euclidean quotient `p / q` is the only polynomial `s` for which `p - s * q` has
 degree less than that of `q` (`Polynomial.div_eq_iff_degree_sub_mul_lt`), and it only depends on
@@ -144,12 +146,12 @@ theorem mod_eq_of_associated (p : K[X]) {q q' : K[X]} (h : Associated q q') :
   rw [← hu, mul_comm, mod_C_mul ha.ne_zero]
 
 omit [DecidableEq K] in
-/-- The core of `Polynomial.exists_mul_sub_mul_eq_of_isCoprime`, when `p ≠ 0` has the larger
-degree `d`. -/
-private theorem exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_eq {p q N : K[X]}
-    (hpq : IsCoprime p q) (hp : p ≠ 0) {d : ℕ} (hpd : p.natDegree = d) (hqd : q.natDegree ≤ d)
-    (hN : N.natDegree ≤ 2 * d) :
-    ∃ a b : K[X], a.natDegree ≤ d ∧ b.natDegree ≤ d ∧ a * q - p * b = N := by
+/-- **Bézout's identity with degree bounds.** If `p ≠ 0` and `q` are coprime and `q` has degree at
+most `m`, every polynomial of degree at most `m + deg p` is `a q - p b` for polynomials `a` of
+degree at most `deg p` and `b` of degree at most `m`. -/
+theorem exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_le {p q N : K[X]} (hpq : IsCoprime p q)
+    (hp : p ≠ 0) {m : ℕ} (hq : q.natDegree ≤ m) (hN : N.natDegree ≤ m + p.natDegree) :
+    ∃ a b : K[X], a.natDegree ≤ p.natDegree ∧ b.natDegree ≤ m ∧ a * q - p * b = N := by
   obtain ⟨u, v, huv⟩ := hpq
   -- Divide `N v` by `p`; with `u p + v q = 1`, the remainder `a` and `b = -(N u + (N v / p) q)`
   -- satisfy `a q - p b = N`.
@@ -157,21 +159,20 @@ private theorem exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_eq {p q N : K[X]
   set a := N * v % p
   set b := -(N * u + N * v / p * q)
   have hab : a * q - p * b = N := by linear_combination q * hdiv + N * huv
-  have ha : a.natDegree ≤ d :=
-    natDegree_le_of_degree_le ((degree_mod_lt _ hp).le.trans (hpd ▸ degree_le_natDegree))
+  have ha : a.natDegree ≤ p.natDegree := natDegree_le_natDegree (degree_mod_lt _ hp).le
   refine ⟨a, b, ha, ?_, hab⟩
   rcases eq_or_ne b 0 with hb | hb
   · simp [hb]
-  have hpb : (p * b).natDegree ≤ 2 * d := by
+  have hpb : (p * b).natDegree ≤ m + p.natDegree := by
     rw [show p * b = a * q - N by linear_combination -hab]
     exact (natDegree_sub_le _ _).trans (max_le (natDegree_mul_le.trans (by omega)) hN)
   rw [natDegree_mul hp hb] at hpb
   omega
 
 omit [DecidableEq K] in
-/-- **Bézout's identity with degree bounds.** If `p` and `q` are coprime and `d` is the larger of
-their degrees, every polynomial of degree at most `2 d` is `a q - p b` for polynomials `a` and `b`
-of degree at most `d`. -/
+/-- **Bézout's identity with symmetric degree bounds.** If `p` and `q` are coprime and `d` is the
+larger of their degrees, every polynomial of degree at most `2 d` is `a q - p b` for polynomials
+`a` and `b` of degree at most `d`. -/
 theorem exists_mul_sub_mul_eq_of_isCoprime {p q N : K[X]} (hpq : IsCoprime p q)
     (hN : N.natDegree ≤ 2 * max p.natDegree q.natDegree) :
     ∃ a b : K[X], a.natDegree ≤ max p.natDegree q.natDegree ∧
@@ -188,10 +189,12 @@ theorem exists_mul_sub_mul_eq_of_isCoprime {p q N : K[X]} (hpq : IsCoprime p q)
         · exact .inl ⟨hp, by simp⟩
         · exact .inr ⟨hq, (max_eq_right h).symm⟩
   rcases key with ⟨hp, hpd⟩ | ⟨hq, hqd⟩
-  · exact exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_eq hpq hp hpd (le_max_right _ _) hN
+  · obtain ⟨a, b, ha, hb, hab⟩ := exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_le hpq hp
+      (le_max_right p.natDegree q.natDegree) (N := N) (by omega)
+    exact ⟨a, b, hpd ▸ ha, hb, hab⟩
   · -- Exchange the roles of `p` and `q`, and replace `N` by `-N`.
-    obtain ⟨a, b, ha, hb, hab⟩ := exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_eq hpq.symm hq
-      hqd (le_max_left _ _) (by rwa [natDegree_neg])
-    exact ⟨b, a, hb, ha, by linear_combination -hab⟩
+    obtain ⟨a, b, ha, hb, hab⟩ := exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_le hpq.symm hq
+      (le_max_left p.natDegree q.natDegree) (N := -N) (by rw [natDegree_neg]; omega)
+    exact ⟨b, a, hb, hqd ▸ ha, by linear_combination -hab⟩
 
 end Polynomial
