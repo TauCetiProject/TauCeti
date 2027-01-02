@@ -325,7 +325,7 @@ theorem ghirlandaGuerra_iff_forall_integral_monomial {ρ : Measure (ℕ × ℕ �
   · have key := (hiff (fun p ↦ m p) k).1 (by rw [h])
     simpa only [hprod] using key
   · refine Measure.ext_of_forall_integral_monomial_mul_pow_eq_of_support hK
-      (Measure.ae_smul_measure hleft _) hright fun m k ↦ (hiff m k).2 ?_
+      (ae_iff.mp (Measure.ae_smul_measure hleft _)) (ae_iff.mp hright) fun m k ↦ (hiff m k).2 ?_
     rcases k.eq_zero_or_pos with rfl | hk
     · -- The identity for `ψ = 1` holds because the total mass is `0` or `1`.
       rcases eq_zero_or_isProbabilityMeasure ρ with rfl | _

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Algebra.Group.Submonoid.Finsupp
 import Mathlib.LinearAlgebra.Vandermonde
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Ext
 
 /-!
@@ -162,24 +163,17 @@ theorem Measure.ext_of_forall_integral_monomial_mul_pow_eq_of_support [Fintype �
     (hmom : ∀ (n : ι → ℕ) (k : ℕ),
       ∫ x, (∏ i, x.1 i ^ n i) * x.2 ^ k ∂μ = ∫ x, (∏ i, x.1 i ^ n i) * x.2 ^ k ∂ν) :
     μ = ν := by
-  let e : (ι → ℝ) × ℝ → Option ι → ℝ := fun x o ↦ o.elim x.2 x.1
-  have he : Continuous e :=
-    continuous_pi fun o ↦ by cases o <;> simp only [e, Option.elim] <;> fun_prop
+  let e := (MeasurableEquiv.piOptionEquivProd fun _ : Option ι ↦ ℝ).symm
+  have he : Continuous e := continuous_pi fun o ↦ by
+    cases o <;> simp only [e, MeasurableEquiv.piOptionEquivProd_symm_apply_none,
+      MeasurableEquiv.piOptionEquivProd_symm_apply_some] <;> fun_prop
   have hsupp {ρ : Measure ((ι → ℝ) × ℝ)} (hρ : ρ Kᶜ = 0) : ρ.map e (e '' K)ᶜ = 0 := by
-    rw [Measure.map_apply he.measurable (hK.image he).measurableSet.compl]
-    exact measure_mono_null (t := Kᶜ) (fun x hx hxK ↦ hx (mem_image_of_mem e hxK)) hρ
-  have key : μ.map e = ν.map e := by
-    refine Measure.ext_of_forall_integral_monomial_eq_of_support (hK.image he) (hsupp hμ)
-      (hsupp hν) fun n ↦ ?_
-    have hmon : Continuous fun y : Option ι → ℝ ↦ ∏ o, y o ^ n o := by fun_prop
-    rw [integral_map he.aemeasurable hmon.aestronglyMeasurable,
-      integral_map he.aemeasurable hmon.aestronglyMeasurable]
-    simpa [e, Fintype.prod_option, mul_comm] using hmom (fun i ↦ n (some i)) (n none)
-  have hinv {ρ : Measure ((ι → ℝ) × ℝ)} :
-      (ρ.map e).map (fun y ↦ (fun i ↦ y (some i), y none)) = ρ := by
-    rw [Measure.map_map (by fun_prop) he.measurable]
-    simp [e, Function.comp_def]
-  rw [← hinv (ρ := μ), key, hinv]
+    rwa [e.map_apply, preimage_compl, e.injective.preimage_image]
+  refine e.map_measurableEquiv_injective <|
+    Measure.ext_of_forall_integral_monomial_eq_of_support (hK.image he) (hsupp hμ) (hsupp hν)
+      fun n ↦ ?_
+  rw [integral_map_equiv, integral_map_equiv]
+  simpa [e, Fintype.prod_option, mul_comm] using hmom (fun i ↦ n (some i)) (n none)
 
 /-- **Univariate moment determinacy on a compact set.** Two finite Borel measures on `ℝ` that are
 both supported on a common compact set `K` and have the same moments `∫ xⁿ` are equal.
