@@ -21,7 +21,7 @@ Weihrauch, computable, and `ω`-model reducibilities:
 * **`ω`-model equivalence (`kl_omegaModelEquivalent_tj`):** `Problem.kl ≡_ω Problem.tj`. Both
   problems characterize jump ideals among Turing ideals (`isJumpIdeal_iff_modelsProblem_kl` and
   `isJumpIdeal_iff_modelsProblem_tj`).
-* **Non-reducibility (`kl_not_computableReducible_tj`):** `¬ (Problem.kl ≤_c Problem.tj)`. For
+* **Non-reducibility (`not_kl_computableReducible_tj`):** `¬ (Problem.kl ≤_c Problem.tj)`. For
   every oracle `A`, lifting an infinite `A'`-computable binary tree `B` with no `A'`-computable
   infinite path along `witnessCodeTree` via `witnessCodeLiftTree` yields an `A`-computable
   infinite finitely branching tree whose every path computes a branch of `B`, and therefore is not
@@ -47,13 +47,13 @@ Weihrauch, computable, and `ω`-model reducibilities:
 * `TauCeti.ReverseMathematics.Problem.exists_mem_instances_kl_forall_not_turingReducible_jump`:
   relative to every set `A`, there is an `A`-computable `KL` instance with no `A'`-computable
   solution.
-* `TauCeti.ReverseMathematics.kl_not_computableReducible_tj`: `¬ (Problem.kl ≤_c Problem.tj)`.
+* `TauCeti.ReverseMathematics.not_kl_computableReducible_tj`: `¬ (Problem.kl ≤_c Problem.tj)`.
 
 ## References
 
 * D. D. Dzhafarov and C. Mummert, *Reverse Mathematics: Problems, Reductions, and Proofs*,
   Theory and Applications of Computability, Springer, 2022, Proposition 3.6.10 and Sections 4.2,
-  4.4, and 4.6. Note that `kl_not_computableReducible_tj` contradicts Proposition 4.2.9, which
+  4.4, and 4.6. Note that `not_kl_computableReducible_tj` contradicts Proposition 4.2.9, which
   asserts `KL ≡_c TJ`; only `TJ ≤_c KL` holds.
 * S. G. Simpson, *Subsystems of Second Order Arithmetic*, 2nd ed., Perspectives in Logic,
   Cambridge University Press, 2009, Lemma III.7.2.
@@ -292,7 +292,7 @@ end Problem
 
 /-- König's lemma is not computably reducible to the Turing jump. This contradicts
 Dzhafarov–Mummert, Proposition 4.2.9, which asserts `KL ≡_c TJ`; only `TJ ≤_c KL` holds. -/
-theorem kl_not_computableReducible_tj : ¬ (Problem.kl ≤_c Problem.tj) := by
+theorem not_kl_computableReducible_tj : ¬ (Problem.kl ≤_c Problem.tj) := by
   intro h
   obtain ⟨X, hX, hX0, hno⟩ := Problem.exists_mem_instances_kl_forall_not_turingReducible_jump ∅
   obtain ⟨X', -, hX'0, hback⟩ := h.exists_instance_of_turingReducible hX hX0
