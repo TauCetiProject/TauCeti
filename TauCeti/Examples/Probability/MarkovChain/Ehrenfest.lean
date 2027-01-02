@@ -44,7 +44,7 @@ example : (ehrenfestChain 2).lazyKernel.transitionMatrix =
 example : (markovChainLaw (Measure.dirac fun _ ↦ false) (hypercubeWalk 2)).map
       (fun ω k ↦ countTrue (ω k)) =
     markovChainLaw (Measure.dirac 0) (ehrenfestChain 2).lazyKernel := by
-  have h₀ : countTrue (fun _ : Fin 2 ↦ false) = 0 := Fin.ext (by simp)
+  have h₀ : countTrue (fun _ : Fin 2 ↦ false) = 0 := Fin.ext (by simp [oneMax_def])
   rw [(isLumping_hypercubeWalk_lazyKernel_ehrenfestChain 2).map_markovChainLaw .of_discrete,
     Measure.map_dirac' .of_discrete, h₀]
 

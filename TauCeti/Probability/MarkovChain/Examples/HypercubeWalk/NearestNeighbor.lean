@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Probability.MarkovChain.Examples.HypercubeWalk.Cutoff
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import TauCeti.Algebra.BigOperators.Ring.SignedSum
 import TauCeti.Analysis.Asymptotics.NatCeil
 import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 import TauCeti.Analysis.SpecialFunctions.Exp.OneAddExpNegPow
@@ -116,13 +117,10 @@ coefficient `1 - 2 #S / (n + 1)` at a set `S` of coordinates. -/
 @[simp]
 theorem integral_walsh_hypercubeNeighborLaw (n : ℕ) (S : Finset (Fin n)) :
     ∫ x, walsh S x ∂(hypercubeNeighborLaw n) = 1 - 2 * #S / (n + 1) := by
-  have hsum : ∑ j : Fin n, (if j ∈ S then -1 else 1 : ℝ) = n - 2 * #S := by
-    have h (j : Fin n) : (if j ∈ S then -1 else 1 : ℝ) = 1 - 2 * if j ∈ S then 1 else 0 := by
-      split_ifs <;> norm_num
-    simp [h, mul_comm]
   rw [hypercubeNeighborLaw_def, integral_smul_measure, integral_add_measure .of_finite .of_finite,
     integral_finsetSum_measure fun _ _ ↦ .of_finite]
-  simp only [integral_dirac, walsh_zero, walsh_single_one, hsum, ENNReal.toReal_inv, smul_eq_mul]
+  simp only [integral_dirac, walsh_zero, walsh_single_one, sum_ite_mem_neg, univ_inter,
+    card_univ, Fintype.card_fin, mul_one, ENNReal.toReal_inv, smul_eq_mul]
   rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one]
   field_simp
   ring

@@ -10,12 +10,12 @@ public import TauCeti.Combinatorics.Optimization.Qubit.Mixer
 public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.MarkovChain.Examples.HypercubeWalk
 public import TauCeti.Probability.MarkovChain.FundamentalMatrix
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.BigOperators.Field
-import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.Algebra.BigOperators.Ring.SignedSum
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.MarkovChain.KemenyConstant.Basic
+import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
 # The simple random walk on the hypercube
@@ -155,14 +155,10 @@ theorem transitionMatrix_hypercubeStep_mulVec_prod_spin {n : ℕ} [NeZero n] (S 
     (hypercubeStep n).transitionMatrix *ᵥ (fun x ↦ ∏ i ∈ S, spin x i) =
       (1 - 2 * #S / n : ℝ) • fun x ↦ ∏ i ∈ S, spin x i := by
   have hn := NeZero.ne (n : ℝ)
-  have hsum : ∑ i : Fin n, (if i ∈ S then -1 else 1 : ℝ) = n - 2 * #S := by
-    rw [← sum_add_sum_compl S, sum_congr rfl fun i hi ↦ ite_eq_left hi,
-      sum_congr rfl fun i hi ↦ ite_eq_right (mem_compl.1 hi)]
-    simp [card_compl, Nat.cast_sub (card_finset_fin_le S)]
-    ring
   ext x
   rw [transitionMatrix_hypercubeStep_mulVec]
-  simp only [prod_spin_bitFlip, ← sum_mul, hsum, Pi.smul_apply, smul_eq_mul]
+  simp only [prod_spin_bitFlip, ← sum_mul, sum_ite_mem_neg, univ_inter, card_univ,
+    Fintype.card_fin, mul_one, Pi.smul_apply, smul_eq_mul]
   field_simp
 
 /-- **The characteristic polynomial of the simple walk on the hypercube.** For `n ≥ 1`, the
@@ -173,17 +169,11 @@ theorem charpoly_transitionMatrix_hypercubeStep (n : ℕ) [NeZero n] :
       ∏ k ∈ range (n + 1), (X - C (1 - 2 * k / n : ℝ)) ^ n.choose k := by
   have hn := NeZero.ne (n : ℂ)
   refine map_injective _ (algebraMap ℝ ℂ).injective ?_
-  have heig (S : Finset (Fin n)) : ((n : ℂ)⁻¹ • mixer (Fin n)).mulVecLin (mixerEigenbasis _ S) =
-      (1 - 2 * #S / n : ℂ) • mixerEigenbasis (Fin n) S := by
-    rw [Matrix.mulVecLin_apply, Matrix.smul_mulVec, mixer_mulVec_mixerEigenbasis, smul_smul,
-      Fintype.card_fin]
-    congr 1
-    field_simp
-  rw [← Matrix.charpoly_map, map_transitionMatrix_hypercubeStep, ← Matrix.charpoly_mulVecLin,
-    LinearMap.charpoly_eq_prod_of_apply_eq_smul _ heig, ← powerset_univ, prod_powerset,
-    Polynomial.map_prod, card_univ, Fintype.card_fin]
+  rw [← Matrix.charpoly_map, map_transitionMatrix_hypercubeStep, Matrix.charpoly_smul_eq_scaleRoots,
+    charpoly_mixer, prod_scaleRoots, Polynomial.map_prod, Fintype.card_fin]
   refine prod_congr rfl fun k _ ↦ ?_
-  rw [prod_powersetCard k univ fun k ↦ X - C (1 - 2 * k / n : ℂ), card_univ, Fintype.card_fin]
+  have hk : ((n : ℂ) - 2 * k) * (n : ℂ)⁻¹ = 1 - 2 * k / n := by field_simp
+  rw [pow_scaleRoots_of_isReduced, X_sub_C_scaleRoots, hk]
   simp
 
 /-- **Kemeny's constant of the simple walk on the hypercube.** For `n ≥ 1` and any probability

@@ -7,11 +7,13 @@ module
 
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import TauCeti.InformationTheory.Coding.Krawtchouk.Basic
+public import TauCeti.Probability.EvolutionaryAlgorithm.ElitistKernel
 public import TauCeti.Probability.MarkovChain.Examples.HypercubeWalk.Step
 public import TauCeti.Probability.MarkovChain.Lumpability
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Data.Fintype.BoolFun
+import TauCeti.InformationTheory.Coding.Krawtchouk.Binary
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.MarkovChain.KemenyConstant.Basic
@@ -76,25 +78,21 @@ namespace TauCeti.Probability
 
 /-! ### The number of ones -/
 
-/-- The number of coordinates of a vertex of the hypercube `Fin n → Bool` that are equal to
-`true`, as an element of `{0, …, n}`. -/
+/-- The number of ones `TauCeti.oneMax x` of a vertex `x` of the hypercube `Fin n → Bool`, as an
+element of `{0, …, n}`. -/
 def countTrue {n : ℕ} (x : Fin n → Bool) : Fin (n + 1) :=
-  ⟨#{i | x i = true}, Nat.lt_succ_of_le (card_finset_fin_le _)⟩
+  ⟨oneMax x, Nat.lt_succ_of_le (oneMax_le x)⟩
 
-/-- The value of `countTrue x` is the number of coordinates of `x` equal to `true`. -/
+/-- The value of `countTrue x` is the number of ones of `x`. -/
 @[simp]
-theorem val_countTrue {n : ℕ} (x : Fin n → Bool) : (countTrue x : ℕ) = #{i | x i = true} := (rfl)
-
-/-- The numbers of ones and of zeros of a vertex of the hypercube add up to its dimension. -/
-private theorem val_countTrue_add_card_false {n : ℕ} (x : Fin n → Bool) :
-    (countTrue x : ℕ) + #{i | x i = false} = n := by
-  simpa using card_filter_add_card_filter_not (s := (univ : Finset (Fin n))) (x · = true)
+theorem val_countTrue {n : ℕ} (x : Fin n → Bool) : (countTrue x : ℕ) = oneMax x := (rfl)
 
 /-- Flipping a one lowers the number of ones by one. -/
 theorem countTrue_bitFlip_of_true {n : ℕ} {x : Fin n → Bool} {i : Fin n} (h : x i = true) :
     countTrue (bitFlip i x) = countTrue x - 1 := by
-  have h₁ := val_countTrue_add_card_false x
-  have h₂ := val_countTrue_add_card_false (bitFlip i x)
+  have h₁ := oneMax_add_card_eq_false x
+  have h₂ := oneMax_add_card_eq_false (bitFlip i x)
+  rw [← val_countTrue] at h₁ h₂
   rw [card_false_bitFlip_of_true i h] at h₂
   have h₀ : countTrue x ≠ 0 := fun h₀ ↦ by
     rw [h₀, Fin.val_zero] at h₁
@@ -111,7 +109,7 @@ theorem countTrue_bitFlip_of_false {n : ℕ} {x : Fin n → Bool} {i : Fin n} (h
 /-- There are `n.choose k` vertices of the hypercube with `k` ones. -/
 theorem card_filter_countTrue_eq {n : ℕ} (k : Fin (n + 1)) :
     #{x : Fin n → Bool | countTrue x = k} = n.choose k := by
-  simpa [Fin.ext_iff] using
+  simpa [Fin.ext_iff, oneMax_def] using
     Fintype.card_filter_card_eq_true_and_forall_mem (∅ : Finset (Fin n)) (Nat.zero_le k)
 
 /-- Every number in `{0, …, n}` is the number of ones of a vertex of the hypercube. -/
@@ -154,8 +152,10 @@ theorem isLumping_hypercubeStep_ehrenfestChain (n : ℕ) :
     (hypercubeStep n).IsLumping countTrue (ehrenfestChain n) := by
   refine Kernel.isLumping_def.2 fun x t ↦ ?_
   have hcard : #{i | ¬x i = true} = n - countTrue x := by
-    rw [val_countTrue, filter_not, card_sdiff_of_subset (filter_subset _ _), card_univ,
-      Fintype.card_fin]
+    have h := oneMax_add_card_eq_false x
+    rw [val_countTrue]
+    simp only [Bool.not_eq_true]
+    omega
   have hmeas (ν : Measure (Fin n → Bool)) : AEMeasurable countTrue ν :=
     Measurable.of_discrete.aemeasurable
   rw [← Measure.map_apply .of_discrete (measurableSet_singleton t), hypercubeStep_apply,
@@ -166,7 +166,7 @@ theorem isLumping_hypercubeStep_ehrenfestChain (n : ℕ) :
     split_ifs with h
     · rw [countTrue_bitFlip_of_true h]
     · rw [countTrue_bitFlip_of_false (by simpa using h)]
-  simp only [hmap, sum_ite, sum_const, hcard, ← val_countTrue, smul_add,
+  simp only [hmap, sum_ite, sum_const, hcard, ← oneMax_def, ← val_countTrue, smul_add,
     ← Nat.cast_smul_eq_nsmul ℝ≥0∞, smul_smul, ENNReal.div_eq_inv_mul]
 
 instance (n : ℕ) [NeZero n] : IsMarkovKernel (ehrenfestChain n) :=
@@ -228,18 +228,6 @@ theorem isReversible_ehrenfestChain (n : ℕ) :
 
 /-! ### The spectrum and Kemeny's constant -/
 
-/-- The sum of the products of `k` spins of a vertex of the hypercube is the value of the binary
-Krawtchouk polynomial of degree `k` at the number of ones. -/
-theorem sum_powersetCard_prod_spin {n : ℕ} (k : ℕ) (x : Fin n → Bool) :
-    ∑ S ∈ univ.powersetCard k, ∏ i ∈ S, spin x i = krawtchouk 2 n k (countTrue x) := by
-  have h := krawtchouk_hammingDist_eq_sum x (fun _ ↦ false) 2 k
-  rw [Fintype.card_fin] at h
-  have hdist : hammingDist x (fun _ ↦ false) = countTrue x := by simp [hammingDist]
-  rw [← hdist, h]
-  push_cast
-  refine sum_congr rfl fun S _ ↦ prod_congr rfl fun i _ ↦ ?_
-  cases hi : x i <;> norm_num [spin_def, hi]
-
 /-- **The eigenfunctions of the Ehrenfest chain.** One step of the Ehrenfest chain multiplies the
 binary Krawtchouk polynomial of degree `k` by `1 - 2k/n`. For `k ≤ n` this polynomial does not
 vanish at `0` (`TauCeti.krawtchouk_zero_right`), so it is an eigenfunction with eigenvalue
@@ -252,7 +240,9 @@ theorem transitionMatrix_ehrenfestChain_mulVec_krawtchouk (n k : ℕ) [NeZero n]
   have hcomp : (fun j : Fin (n + 1) ↦ (krawtchouk 2 n k j : ℝ)) ∘ countTrue =
       ∑ S ∈ univ.powersetCard k, fun x : Fin n → Bool ↦ ∏ i ∈ S, spin x i := by
     ext x
-    simp [← sum_powersetCard_prod_spin, -val_countTrue]
+    have h := sum_powersetCard_prod_spin k x
+    rw [Fintype.card_fin, ← oneMax_def, ← val_countTrue] at h
+    simp [← h, -val_countTrue]
   beta_reduce
   rw [← (isLumping_hypercubeStep_ehrenfestChain n).transitionMatrix_mulVec_comp, Pi.smul_comp,
     hcomp, Matrix.mulVec_sum, smul_sum]
