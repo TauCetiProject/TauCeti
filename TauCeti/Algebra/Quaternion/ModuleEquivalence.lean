@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.ConjLinearSpace
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Quaternion.ConjLinear
 public import TauCeti.Algebra.Quaternion.LinearMap
+public import TauCeti.CategoryTheory.Functor.LiftFaithful
 
 /-!
 # Complex spaces with a quaternionic structure
@@ -22,6 +23,10 @@ The value one gives involutions and minus one gives quaternionic structures.
 The fixed-space correspondence uses `TauCeti.Quaternion.conjLinearOfAction` and
 `TauCeti.Quaternion.actionOfConjLinear`. The inverse on morphisms uses
 `TauCeti.Quaternion.linearMapEquivCommuteJ`.
+
+In the other direction `TauCeti.QuaternionicSpace.toHamiltonFunctor` extends the operator to a
+Hamilton action on the same vectors and does not change the values of a morphism. It is the
+lift `CategoryTheory.Functor.liftOfFaithful` of the identity along restriction of scalars.
 -/
 
 public noncomputable section
@@ -246,6 +251,19 @@ def restrictHamiltonIso : restrictHamilton.obj X.toHamiltonModule ≅ X :=
     (eqToHom X.toHamiltonModule.restrictHamilton_space.symm (X.toHamilton x))).trans
       ((X.restrictHamiltonLinearIso_hom_apply _).trans (X.toHamilton.symm_apply_apply x))
 
+/-- A Hamilton-linear map whose restriction corresponds to an intertwining map has the values
+of that map. -/
+private theorem apply_toHamilton_of_comm {X Y : QuaternionicSpace.{u}}
+    {g : X.toHamiltonModule ⟶ Y.toHamiltonModule} {f : X ⟶ Y}
+    (h : restrictHamilton.map g ≫ Y.restrictHamiltonIso.hom = X.restrictHamiltonIso.hom ≫ f)
+    (x : X.space) : g (X.toHamilton x) = Y.toHamilton (ConjLinearSpace.hom f x) := by
+  obtain ⟨y, hy⟩ := Y.toHamilton.surjective (g (X.toHamilton x))
+  have hx := ConcreteCategory.congr_hom (congrArg ConjLinearSpace.hom h)
+    (eqToHom X.toHamiltonModule.restrictHamilton_space.symm (X.toHamilton x))
+  simp only [ConjLinearSpace.hom_comp, ModuleCat.comp_apply, Hom.restrictHamilton_map_apply,
+    ← hy, restrictHamiltonIso_hom_apply] at hx
+  exact hy.symm.trans (congrArg Y.toHamilton hx)
+
 end TauCeti.QuaternionicSpace
 
 namespace TauCeti
@@ -255,6 +273,61 @@ instance : restrictHamilton.{u}.IsEquivalence where
   faithful := ⟨fun {M N} ↦ (M.restrictHamiltonHomEquiv N).injective⟩
   full := ⟨fun {M N} ↦ (M.restrictHamiltonHomEquiv N).surjective⟩
   essSurj := ⟨fun X ↦ ⟨X.toHamiltonModule, ⟨X.restrictHamiltonIso⟩⟩⟩
+
+end TauCeti
+
+namespace TauCeti.QuaternionicSpace
+
+/-- Extend the operator to a Hamilton action, and view an intertwining map as a
+Hamilton-linear map with the same values. -/
+-- Exposed, because the value formula on maps uses that the object at X is X.toHamiltonModule.
+@[expose] def toHamiltonFunctor : QuaternionicSpace.{u} ⥤ ModuleCat.{u} ℍ :=
+  Functor.liftOfFaithful (𝟭 _) restrictHamilton toHamiltonModule restrictHamiltonIso
+    fun _ _ _ ↦ restrictHamilton.map_surjective _
+
+/-- The functor sends a quaternionic space to its extended module. -/
+@[simp] theorem toHamiltonFunctor_obj (X : QuaternionicSpace.{u}) :
+    toHamiltonFunctor.obj X = X.toHamiltonModule := (rfl)
+
+/-- The extended morphism has the values of the given intertwining map. -/
+@[simp] theorem toHamiltonFunctor_map_toHamilton {X Y : QuaternionicSpace.{u}} (f : X ⟶ Y)
+    (x : X.space) :
+    toHamiltonFunctor.map f (X.toHamilton x) = Y.toHamilton (ConjLinearSpace.hom f x) :=
+  apply_toHamilton_of_comm ((Iso.eq_comp_inv Y.restrictHamiltonIso).mp
+    ((Functor.map_liftOfFaithful_map (𝟭 _) restrictHamilton toHamiltonModule
+      restrictHamiltonIso _ f).trans (Category.assoc _ _ _).symm)) x
+
+/-- Extension followed by restriction is naturally the identity. -/
+def toHamiltonFunctorCompRestrictHamilton :
+    toHamiltonFunctor.{u} ⋙ restrictHamilton ≅ 𝟭 QuaternionicSpace.{u} :=
+  Functor.liftOfFaithfulCompIso (𝟭 _) restrictHamilton toHamiltonModule restrictHamiltonIso _
+
+/-- The forward components of the natural comparison are the comparison maps for each space. -/
+@[simp] theorem toHamiltonFunctorCompRestrictHamilton_hom_app (X : QuaternionicSpace.{u}) :
+    toHamiltonFunctorCompRestrictHamilton.hom.app X = X.restrictHamiltonIso.hom :=
+  Functor.liftOfFaithfulCompIso_hom_app (𝟭 _) restrictHamilton toHamiltonModule
+    restrictHamiltonIso _ X
+
+/-- The inverse components of the natural comparison are the inverse maps for each space. -/
+@[simp] theorem toHamiltonFunctorCompRestrictHamilton_inv_app (X : QuaternionicSpace.{u}) :
+    toHamiltonFunctorCompRestrictHamilton.inv.app X = X.restrictHamiltonIso.inv :=
+  Functor.liftOfFaithfulCompIso_inv_app (𝟭 _) restrictHamilton toHamiltonModule
+    restrictHamiltonIso _ X
+
+/-- The components of the natural comparison are the comparisons for each space. -/
+@[simp] theorem toHamiltonFunctorCompRestrictHamilton_app (X : QuaternionicSpace.{u}) :
+    toHamiltonFunctorCompRestrictHamilton.app X = X.restrictHamiltonIso :=
+  Iso.ext (toHamiltonFunctorCompRestrictHamilton_hom_app X)
+
+end TauCeti.QuaternionicSpace
+
+namespace TauCeti
+
+/-- Extension of the operator to a Hamilton action is an equivalence. -/
+instance : QuaternionicSpace.toHamiltonFunctor.{u}.IsEquivalence :=
+  have := Functor.isEquivalence_of_iso
+    QuaternionicSpace.toHamiltonFunctorCompRestrictHamilton.{u}.symm
+  Functor.isEquivalence_of_comp_right _ restrictHamilton
 
 end TauCeti
 
