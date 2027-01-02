@@ -10,8 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Do
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
-import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
@@ -148,45 +146,24 @@ theorem exists_mem_doubleCoset_diagGL_prod_pow_mul_center {m : Type*} [Fintype m
   have hg' := GeneralLinearGroup.reindex_mem_doubleCoset_diagonal e'.symm _ hg
   rw [← GeneralLinearGroup.symm_reindex, MulEquiv.symm_apply_apply] at hg'
   let b : Fin (n + 1) → ℤ := fun k ↦ a k.rev
-  have hb (j : Fin n) : 0 ≤ b j.castSucc - b j.succ :=
-    sub_nonneg.2 (ha (Fin.rev_le_rev.2 (Fin.castSucc_le_succ j)))
+  have hb : Antitone b := fun _ _ h ↦ ha (Fin.rev_le_rev.2 h)
   let c : Fin n → ℕ := fun j ↦ (b j.castSucc - b j.succ).toNat
   have hz : GeneralLinearGroup.scalar m (π ^ b (Fin.last n)) ∈ Subgroup.center (GL m K) :=
     GeneralLinearGroup.center_eq_range_scalar.ge ⟨_, rfl⟩
-  -- The differences of consecutive values of `b` from `k` onwards add up to `b k - b n`.
-  have hsum (k : Fin (n + 1)) :
-      ∑ j : Fin n, (if k ≤ j.castSucc then b j.castSucc - b j.succ else 0) =
-        b k - b (Fin.last n) := by
-    have h := Fin.sum_univ_castSucc_sub_succ fun i ↦ b (max k i)
-    rw [max_eq_left (Fin.zero_le k), max_eq_right (Fin.le_last k)] at h
-    rw [← h]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    split_ifs with hj
-    · rw [max_eq_right hj, max_eq_right (hj.trans (Fin.castSucc_le_succ j))]
-    · rw [max_eq_left (not_le.1 hj).le, max_eq_left (Fin.castSucc_lt_iff_succ_le.1 (not_le.1 hj)),
-        sub_self]
-  have hprod (k : Fin (n + 1)) :
-      (∏ j, stepTorus π j.succ ^ c j) k * π ^ b (Fin.last n) = π ^ b k := by
-    simp only [Finset.prod_apply, Pi.pow_apply, stepTorus_apply, ← Fin.le_castSucc_iff]
-    rw [← sub_add_cancel (b k) (b (Fin.last n)), _root_.zpow_add, ← hsum,
-      ← Finset.prod_zpow_eq_zpow_sum]
-    congr 1
-    refine Finset.prod_congr rfl fun j _ ↦ ?_
-    split_ifs
-    · rw [← zpow_natCast, Int.toNat_of_nonneg (hb j)]
-    · rw [one_pow, zpow_zero]
   have ht : GeneralLinearGroup.diagonal ((fun i ↦ π ^ a i) ∘ e'.symm.symm) =
       (GeneralLinearGroup.diagonal fun i ↦ (∏ j, stepTorus π j.succ ^ c j) (e i)) *
         GeneralLinearGroup.scalar m (π ^ b (Fin.last n)) := by
     have he' (i : m) : e' i = (e i).rev := by rw [Equiv.trans_apply, Fin.revPerm_apply]
     rw [← diagGL_const, ← map_mul]
     refine congrArg _ (funext fun i ↦ ?_)
-    rw [Function.comp_apply, Equiv.symm_symm, he', Pi.mul_apply, hprod]
+    rw [Function.comp_apply, Equiv.symm_symm, he', Pi.mul_apply,
+      prod_stepTorus_pow_toNat_apply_mul_zpow_last π hb]
   obtain ⟨k, hk, k', hk', h⟩ := mem_doubleCoset.1 hg'
   refine ⟨c, _, hz, k * _ * k', mem_doubleCoset.2 ⟨k, hk, k', hk', rfl⟩, ?_⟩
   rw [h, ht]
   simp only [mul_assoc]
   rw [Subgroup.mem_center_iff.1 hz]
+
 /-- Two diagonal elements `diag(π^a)` and `diag(π^b)` of `GLₙ(K)` with monotone exponents lie in the
 same `GLₙ(R)` double coset only if `a = b`. -/
 private theorem eq_of_monotone_of_diagGL_zpow_mem_doubleCoset (hϖ : Irreducible ϖ)

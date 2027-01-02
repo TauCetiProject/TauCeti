@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.SquareIntegrable.Basic
-public import TauCeti.RepresentationTheory.Smooth.Tempered.Basic
+public import TauCeti.RepresentationTheory.Smooth.Tempered.Embedding
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
+import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.Analysis.Normed.Algebra.CommutingPowers
 import TauCeti.GroupTheory.Perm.Parabolic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
@@ -18,6 +20,7 @@ import TauCeti.NumberTheory.LocalField.Haar.CongruenceIndex
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Exponent.Eigenvalue
 import TauCeti.RepresentationTheory.Smooth.SquareIntegrable.DoubleCoset
+import TauCeti.RepresentationTheory.Smooth.SquareIntegrable.Embedding
 import TauCeti.RepresentationTheory.Smooth.UOperator.MatrixCoefficients
 import TauCeti.RepresentationTheory.Smooth.UOperator.Positive
 import TauCeti.Topology.Algebra.InfiniteSum.Real
@@ -30,7 +33,9 @@ file proves **Casselman's criterion**: `ρ` is square-integrable modulo the cent
 (`Representation.IsIotaSquareIntegrableMod`) if and only if it is admissible with unitary central
 character and its exponents satisfy `|χ a| < δ_P(a) ^ (1/2)` on the negative cone, away from the
 elements which are compact modulo the centre
-(`Representation.SatisfiesStrictCasselmanCriterion`). Irreducibility is not needed.
+(`Representation.SatisfiesStrictCasselmanCriterion`). Irreducibility is not needed. For a
+representation over a field `E` and an embedding `ι : E →+* ℂ`, the same equivalence holds for the
+two conditions at `ι`, because both are conditions on `ℂ ⊗[E, ι] ρ`.
 
 Let `K_r` be the principal congruence subgroup of level `r ≥ 1`, and for a block-scalar matrix `t`
 in the negative cone let `U_t = e_{K_r} ∘ ρ(t)` on the finite-dimensional space `V ^ K_r`.
@@ -51,9 +56,11 @@ in the negative cone let `U_t = e_{K_r} ∘ ρ(t)` on the finite-dimensional spa
 ## Main results
 
 * `Representation.isIotaSquareIntegrableMod_center_iff_satisfiesStrictCasselmanCriterion`:
-  Casselman's criterion.
-* `Representation.IsIotaSquareIntegrableMod.isTempered`: representations which are square-integrable
-  modulo the centre are tempered.
+  Casselman's criterion for complex representations.
+* `Representation.isIotaSquareIntegrableMod_center_iff_satisfiesIotaStrictCasselmanCriterion`:
+  Casselman's criterion at an embedding `ι : E →+* ℂ` of the coefficient field.
+* `Representation.IsIotaSquareIntegrableMod.isIotaTempered`: representations which are
+  `ι`-square-integrable modulo the centre are `ι`-tempered.
 
 ## References
 
@@ -166,7 +173,7 @@ private theorem summable_norm_sq_apply_invariantsUOperator
         have h1 := ρ.invariantsUOperator_mul_of_mem_positiveSubmonoid (hasUnitProOrder_level r) hf
           (leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone (hcone c.toAdd) r)
           (leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone (hcone c'.toAdd) r)
-          fun _ ↦ inv_leviBlockScalar_mul_mul_mem _
+          (Subgroup.inv_mul_mul_mem_of_mem_center (leviBlockScalar_mem_center _))
         simp only [← map_mul, Subgroup.subtype_apply, coe_leviBlockScalar] at h1
         simp only [toAdd_mul, Pi.add_apply, pow_add, Finset.prod_mul_distrib, h1] }
   -- This is the definition of `Φ`.
@@ -221,7 +228,7 @@ private theorem IsIotaSquareIntegrableMod.satisfiesStrictCasselmanCriterion
       (q := (blockScalarModulus F b a : ℝ)⁻¹) (fun k ↦ ?_) ((one_lt_inv₀ hδ).2 hδ1) hvol fun k ↦ ?_
     · rwa [← div_eq_mul_inv, div_lt_one hδ] at hlt
     · have hk := ρ.invariantsUOperator_pow_of_mem_positiveSubmonoid (hasUnitProOrder_level r) hf
-        hpos (fun _ ↦ inv_leviBlockScalar_mul_mul_mem a) k
+        hpos (Subgroup.inv_mul_mul_mem_of_mem_center (leviBlockScalar_mem_center a)) k
       rw [map_pow, Subgroup.subtype_apply, coe_leviBlockScalar] at hk
       exact (LinearMap.congr_fun hk u).symm.trans (hu.pow_apply k)
     · have hk := congrArg ENNReal.toReal
@@ -337,10 +344,30 @@ theorem isIotaSquareIntegrableMod_center_iff_satisfiesStrictCasselmanCriterion :
   | inr _ =>
     exact hω.isIotaSquareIntegrableMod_iff.2 fun l hl v ↦ h.memLp_normCoeffMod hω hl v
 
-/-- A representation of `GL m F` which is square-integrable modulo the centre is tempered. -/
-theorem IsIotaSquareIntegrableMod.isTempered
-    (h : IsIotaSquareIntegrableMod (RingHom.id ℂ) ρ (Subgroup.center (GL m F)) μ) :
-    ρ.IsTempered :=
-  (isIotaSquareIntegrableMod_center_iff_satisfiesStrictCasselmanCriterion.1 h).isTempered
+section Embedding
+
+variable {E W : Type*} [Field E] [AddCommGroup W] [Module E W] {ι : E →+* ℂ}
+  {σ : Representation E (GL m F) W}
+
+/-- **Casselman's criterion at an embedding of the coefficient field.** A representation of `GL m F`
+over a field `E` is `ι`-square-integrable modulo the centre, for an embedding `ι : E →+* ℂ` and a
+Haar measure on the quotient by the centre, if and only if it satisfies Casselman's strict criterion
+at `ι`. -/
+theorem isIotaSquareIntegrableMod_center_iff_satisfiesIotaStrictCasselmanCriterion :
+    IsIotaSquareIntegrableMod ι σ (Subgroup.center (GL m F)) μ ↔
+      SatisfiesIotaStrictCasselmanCriterion ι σ := by
+  have := ι.charZero
+  rw [← isIotaSquareIntegrableMod_id_baseChangeAlong_iff
+      (GeneralLinear.hasCofinalUnitProOrder_of_charZero F m),
+    isIotaSquareIntegrableMod_center_iff_satisfiesStrictCasselmanCriterion,
+    satisfiesIotaStrictCasselmanCriterion_def]
+
+/-- A representation of `GL m F` which is `ι`-square-integrable modulo the centre is
+`ι`-tempered. -/
+theorem IsIotaSquareIntegrableMod.isIotaTempered
+    (h : IsIotaSquareIntegrableMod ι σ (Subgroup.center (GL m F)) μ) : IsIotaTempered ι σ :=
+  (isIotaSquareIntegrableMod_center_iff_satisfiesIotaStrictCasselmanCriterion.1 h).isIotaTempered
+
+end Embedding
 
 end Representation

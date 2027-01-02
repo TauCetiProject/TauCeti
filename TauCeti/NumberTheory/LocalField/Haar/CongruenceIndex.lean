@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.NumberTheory.LocalField.Haar.BlockScalarModulus
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume
 
 /-!
@@ -93,7 +94,8 @@ theorem blockScalarModulus_mul_relIndex_eq_one {K : Subgroup (GL m F)}
       rw [Subgroup.inf_subgroupOf_right, Subgroup.coe_subgroupOf, Subgroup.coe_subtype]
       exact hKo.preimage continuous_subtypeVal)
     hKc
-    (hf.subset_mul_conjAct_smul ha fun _ ↦ inv_leviBlockScalar_mul_mul_mem a)
+    (hf.subset_mul_conjAct_smul ha
+      (Subgroup.inv_mul_mul_mem_of_mem_center (leviBlockScalar_mem_center a)))
     (Subgroup.conjAct_smul_inf_le_of_mem_positiveSubmonoid ha) hmem
   have ht : (⟨leviBlockScalar b a, hmem⟩ :
       Subgroup.normalizer (unitriangularSubgroup b F : Set (GL m F))) =

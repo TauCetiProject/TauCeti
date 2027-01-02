@@ -8,8 +8,10 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.BlockExponent
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
+import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
+import TauCeti.LinearAlgebra.End.Stable
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
 
 /-!
@@ -130,11 +132,9 @@ theorem exists_isJacquetExponent_of_hasEigenvalue_invariantsUOperator [IsAlgClos
     refine pr.invariantsComap_surjective_of_eq_smul (L := (K ⊓ N' : Subgroup G))
       (ρ.jacquetMk_surjective N φ) hker.ge hK (Subgroup.exists_mem_eq_mul hf.exists_eq_mul) hconj
       (fun l hl ↦ (hpos.2 l hl).1) ha.exists_inv_pow_mul_mul_mem (one_smul k _).symm isUnit_one ?_
-    obtain ⟨n, hn⟩ := IsArtinian.monotone_stabilizes
-      (ρ.invariantsUOperator K hK (φ (ψ a))).iterateRange
-    refine ⟨n, ?_⟩
-    simpa only [LinearMap.iterateRange_coe, OrderDual.toDual_inj, MonoidHom.comp_apply,
-      Subgroup.subtype_apply] using (hn (n + 1) n.le_succ).symm
+    simpa only [MonoidHom.comp_apply, Subgroup.subtype_apply] using
+      (Module.End.isStable_of_isArtinian_of_isNoetherian
+        (ρ.invariantsUOperator K hK (φ (ψ a)))).exists_range_pow_succ_eq
   have hwS : pr u ∈ S := pr.coe_invariantsComap_apply K u ▸ (pr.invariantsComap K u).property
   have hJw : J (ψ a) (pr u) = c • pr u := by
     have h1 := pr.map_uOperator_apply_of_mem_positiveSubmonoid hker.ge hK hf
@@ -180,7 +180,8 @@ theorem IsBlockExponent.exists_isOpen_forall_hasEigenvalue_invariantsUOperator
   simp only [map_ker_diagBlocks, Subgroup.subtype_comp_inclusion, Subgroup.coe_inclusion,
     coe_leviBlockScalar] at h
   exact ⟨U, hU, fun K hKU _ _ hK hf a ha ↦
-    h K hKU hK _ hf a ha fun _ ↦ inv_leviBlockScalar_mul_mul_mem a⟩
+    h K hKU hK _ hf a ha
+      (Subgroup.inv_mul_mul_mem_of_mem_center (leviBlockScalar_mem_center a))⟩
 
 /-- **Nonzero eigenvalues of `U`-operators are values of exponents.** Let `ρ` be a smooth
 representation of `GL m F` over an algebraically closed field `k`, for a topological ring `F`. Let

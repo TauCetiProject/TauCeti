@@ -37,8 +37,6 @@ block-scalar matrix on the Lie algebra `𝔫` of the unipotent radical:
   subgroup; `TauCeti.BlockTriangularGroup.leviBlockScalar_mem_center`: they are central in it.
 * `TauCeti.BlockTriangularGroup.inclusion_comp_leviBlockScalar`: the comparison of `leviBlockScalar`
   with `blockScalar`.
-* `TauCeti.BlockTriangularGroup.inv_leviBlockScalar_mul_mul_mem`: conjugation by a block-scalar
-  matrix preserves every subgroup of the Levi subgroup.
 * `TauCeti.BlockTriangularGroup.reindex_blockScalar`: relabelling the indices carries block-scalar
   matrices to block-scalar matrices.
 * `TauCeti.blockRadicalAdDet_blockScalar`: the displayed formula.
@@ -131,12 +129,6 @@ theorem leviBlockScalar_mem_center (u : α → Rˣ) :
   Subgroup.mem_center_iff.2 fun C ↦ Subtype.ext <| by
     rw [Subgroup.coe_mul, Subgroup.coe_mul, coe_leviBlockScalar]
     exact (commute_blockScalar u C.property).eq.symm
-
-/-- Conjugation by a block-scalar matrix preserves every subgroup of the Levi subgroup. -/
-theorem inv_leviBlockScalar_mul_mul_mem (u : α → Rˣ) {K : Subgroup (leviSubgroup b R)}
-    {C : leviSubgroup b R} (hC : C ∈ K) : (leviBlockScalar b u)⁻¹ * C * leviBlockScalar b u ∈ K :=
-  (Subgroup.mem_normalizer_iff''.1
-    (Subgroup.center_le_normalizer _ (leviBlockScalar_mem_center u)) C).1 hC
 
 /-- The diagonal blocks of a block-scalar matrix are scalar. -/
 @[simp]

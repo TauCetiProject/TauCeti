@@ -62,6 +62,9 @@ diamond quotient `P(0, c) ⧸ P(b, c) ≃ GL_n(O ⧸ ϖ^b) × GL_n(O ⧸ ϖ^b)` 
   decomposition in `GL_m(R)`, with factors in the block unitriangular and Levi subgroups.
 * `TauCeti.mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup`: the block unitriangular
   elements of the image of a principal congruence subgroup, in terms of their entries.
+* `TauCeti.diagGL_mul_mul_inv_mem_map_ker`: conjugation by a diagonal matrix maps the block
+  upper unitriangular matrices of level `J` to matrices of level `J' J`, if the ratios of its
+  entries between any two blocks are images of elements of an ideal `J'`.
 * `TauCeti.mem_range_generalLinearGroupMap_iff_of_mem_unitriangularSubgroup`: a block unitriangular
   matrix lifts along a ring homomorphism exactly when its entries above the diagonal blocks do.
 * `TauCeti.mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup`: for a ring homomorphism
@@ -424,6 +427,24 @@ theorem mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup {S : Type*}
         obtain rfl | hij := eq_or_ne i j
         · simp [g]
         · simp [g, hij, h]
+
+/-- Let `S` be an `R`-algebra, and suppose that the ratios `c i / c j` with `lev i < lev j` are
+images of elements of an ideal `J'` of `R`. Then conjugation by the diagonal matrix of `c` maps the
+block unitriangular matrices of level `J` to matrices of level `J' J`. -/
+theorem diagGL_mul_mul_inv_mem_map_ker {S : Type*} [CommRing S] [Algebra R S] {c : m → Sˣ}
+    (hc : ∀ ⦃i j⦄, lev i < lev j → (c i : S) * ((c j)⁻¹ : Sˣ) ∈ algebraMap R S '' J') {u : GL m S}
+    (hu : u ∈ unitriangularSubgroup lev S)
+    (huJ : u ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk J)).ker.map
+      (GeneralLinearGroup.map (algebraMap R S))) :
+    GeneralLinearGroup.diagonal c * u * (GeneralLinearGroup.diagonal c)⁻¹ ∈
+      (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (J' * J))).ker.map
+        (GeneralLinearGroup.map (algebraMap R S)) := by
+  refine (mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup
+    (diagGL_mul_mul_inv_mem_unitriangularSubgroup c hu)).2 fun i j hij ↦ ?_
+  obtain ⟨x, hx, hxu⟩ := (mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup hu).1 huJ hij
+  obtain ⟨y, hy, hyc⟩ := hc hij
+  exact ⟨y * x, Ideal.mul_mem_mul hy hx, by
+    rw [map_mul, hxu, hyc, diagGL_mul_mul_inv_apply, mul_right_comm]⟩
 
 /-- Let `f : R → S` be a ring homomorphism. A block unitriangular matrix over `S` is the image of an
 invertible matrix over `R` if and only if its entries above the diagonal blocks lie in the image of
