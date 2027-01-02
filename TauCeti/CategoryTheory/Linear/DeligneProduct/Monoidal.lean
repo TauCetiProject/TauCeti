@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.Currying
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.Basic
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Linear
+import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 
 /-!
 # The monoidal structure on the Deligne tensor product
@@ -353,5 +354,145 @@ theorem uncurry_bifunctor_δ (P Q : C × D) :
   change Functor.OplaxMonoidal.δ
     (Functor.uncurry.obj (LinearTensor.bifunctor k C D) ⋙ Mat_.embedding _) P Q = _
   simp
+
+section Factors
+
+local instance unitConstMonoidal {A : Type*} [Category A] [MonoidalCategory A]
+    {B : Type*} [Category B] [MonoidalCategory B] :
+    ((Functor.const A).obj (𝟙_ B)).Monoidal :=
+  Functor.CoreMonoidal.toMonoidal
+    { εIso := Iso.refl _
+      μIso := fun _ _ ↦ λ_ _
+      μIso_hom_natural_left := fun _ _ ↦ by simp
+      μIso_hom_natural_right := fun _ _ ↦ by simp
+      associativity := fun _ _ _ ↦ by
+        simp only [Functor.const_obj_obj, whiskerRight_id, Functor.const_obj_map, Category.comp_id,
+          Category.assoc, id_whiskerLeft, Iso.hom_inv_id]
+        monoidal
+      left_unitality := fun _ ↦ by simp
+      right_unitality := fun _ ↦ by
+        simp only [Functor.const_obj_obj, Iso.refl_hom, whiskerLeft_id, Functor.const_obj_map,
+          Category.comp_id, Category.id_comp]
+        monoidal }
+
+variable (k C D) in
+/-- The first factor embedded into the Deligne product by pairing with the second tensor unit. -/
+@[expose] noncomputable def leftFactor : C ⥤ DeligneProduct k C D :=
+  (𝟭 C).prod' ((Functor.const C).obj (𝟙_ D)) ⋙ Functor.uncurry.obj (bifunctor k C D)
+
+variable (k C D) in
+/-- The second factor embedded into the Deligne product by pairing with the first tensor unit. -/
+@[expose] noncomputable def rightFactor : D ⥤ DeligneProduct k C D :=
+  ((Functor.const D).obj (𝟙_ C)).prod' (𝟭 D) ⋙ Functor.uncurry.obj (bifunctor k C D)
+
+noncomputable instance : (leftFactor k C D).Monoidal := by
+  unfold leftFactor
+  infer_instance
+
+noncomputable instance : (rightFactor k C D).Monoidal := by
+  unfold rightFactor
+  infer_instance
+
+omit [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear k C]
+  [MonoidalPreadditive D] [MonoidalLinear k D] in
+private theorem leftFactor_map {X Y : C} (f : X ⟶ Y) :
+    (leftFactor k C D).map f = ((bifunctor k C D).map f).app (𝟙_ D) := by
+  simp [leftFactor, Functor.uncurry]
+
+omit [MonoidalPreadditive C] [MonoidalLinear k C] [MonoidalCategory D]
+  [MonoidalPreadditive D] [MonoidalLinear k D] in
+private theorem rightFactor_map {X Y : D} (f : X ⟶ Y) :
+    (rightFactor k C D).map f = ((bifunctor k C D).obj (𝟙_ C)).map f := by
+  simp [rightFactor, Functor.uncurry]
+
+instance : (leftFactor k C D).Additive where
+  map_add := by
+    intro X Y f g
+    simp only [leftFactor_map, Functor.map_add, NatTrans.app_add]
+    rfl
+
+instance : (leftFactor k C D).Linear k where
+  map_smul := by
+    intro X Y f r
+    simp only [leftFactor_map, Functor.map_smul, NatTrans.app_smul]
+    rfl
+
+instance : (rightFactor k C D).Additive where
+  map_add := by
+    intro X Y f g
+    simp only [rightFactor_map, Functor.map_add]
+    rfl
+
+instance : (rightFactor k C D).Linear k where
+  map_smul := by
+    intro X Y f r
+    simp only [rightFactor_map, Functor.map_smul]
+    rfl
+
+/-- The first factor functor has the same unit comparison as the pair inclusion. -/
+theorem leftFactor_ε :
+    Functor.LaxMonoidal.ε (leftFactor k C D) =
+      (Mat_.embeddingUnitIso (C := LinearTensor k C D)).hom := by
+  unfold leftFactor
+  rw [Functor.LaxMonoidal.comp_ε]
+  have h : Functor.LaxMonoidal.ε ((𝟭 C).prod' ((Functor.const C).obj (𝟙_ D))) = 𝟙 _ := by
+    ext
+    · simp
+    · simp
+      rfl
+  rw [h, CategoryTheory.Functor.map_id, Category.comp_id]
+  exact uncurry_bifunctor_ε
+
+/-- The second factor functor has the same unit comparison as the pair inclusion. -/
+theorem rightFactor_ε :
+    Functor.LaxMonoidal.ε (rightFactor k C D) =
+      (Mat_.embeddingUnitIso (C := LinearTensor k C D)).hom := by
+  unfold rightFactor
+  rw [Functor.LaxMonoidal.comp_ε]
+  have h : Functor.LaxMonoidal.ε (((Functor.const D).obj (𝟙_ C)).prod' (𝟭 D)) = 𝟙 _ := by
+    ext
+    · simp
+      rfl
+    · simp
+  rw [h, CategoryTheory.Functor.map_id, Category.comp_id]
+  exact uncurry_bifunctor_ε
+
+/-- The first factor tensorator applies the second factor's unit multiplication after the
+pair tensor comparison. -/
+theorem leftFactor_μ (X Y : C) :
+    Functor.LaxMonoidal.μ (leftFactor k C D) X Y =
+      Functor.LaxMonoidal.μ (Functor.uncurry.obj (bifunctor k C D)) (X, 𝟙_ D) (Y, 𝟙_ D) ≫
+        (Functor.uncurry.obj (bifunctor k C D)).map
+          (show (X ⊗ Y, (𝟙_ D) ⊗ (𝟙_ D)) ⟶ (X ⊗ Y, 𝟙_ D) from (𝟙 _, (λ_ _).hom)) := by
+  let F := (𝟭 C).prod' ((Functor.const C).obj (𝟙_ D))
+  have h : Functor.LaxMonoidal.μ F X Y =
+      (show (X ⊗ Y, (𝟙_ D) ⊗ (𝟙_ D)) ⟶ (X ⊗ Y, 𝟙_ D) from (𝟙 _, (λ_ _).hom)) := by
+    ext
+    · simp [F]
+    · simp [F]
+      rfl
+  unfold leftFactor
+  rw [Functor.LaxMonoidal.comp_μ, h]
+  rfl
+
+/-- The second factor tensorator applies the first factor's unit multiplication after the
+pair tensor comparison. -/
+theorem rightFactor_μ (X Y : D) :
+    Functor.LaxMonoidal.μ (rightFactor k C D) X Y =
+      Functor.LaxMonoidal.μ (Functor.uncurry.obj (bifunctor k C D)) (𝟙_ C, X) (𝟙_ C, Y) ≫
+        (Functor.uncurry.obj (bifunctor k C D)).map
+          (show ((𝟙_ C) ⊗ (𝟙_ C), X ⊗ Y) ⟶ (𝟙_ C, X ⊗ Y) from ((λ_ _).hom, 𝟙 _)) := by
+  let F := ((Functor.const D).obj (𝟙_ C)).prod' (𝟭 D)
+  have h : Functor.LaxMonoidal.μ F X Y =
+      (show ((𝟙_ C) ⊗ (𝟙_ C), X ⊗ Y) ⟶ (𝟙_ C, X ⊗ Y) from ((λ_ _).hom, 𝟙 _)) := by
+    ext
+    · simp [F]
+      rfl
+    · simp [F]
+  unfold rightFactor
+  rw [Functor.LaxMonoidal.comp_μ, h]
+  rfl
+
+end Factors
 
 end TauCeti.DeligneProduct
