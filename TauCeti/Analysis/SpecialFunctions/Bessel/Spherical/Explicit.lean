@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Spherical.Recurrence
 public import TauCeti.Analysis.SpecialFunctions.SchlafliIntegral.Amplitude
-import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Ring.Parity
 
 /-!
@@ -106,7 +105,8 @@ private theorem sum_hankelCoeff_add_two (n : ℕ) (z : ℂ) :
 
 /-! ### The modified spherical Bessel function `k_n` -/
 
-/-- For `z ≠ 0`, `k₁(z) = (π/2) e^{−z} (1/z + 1/z²)` (DLMF 10.49.13). -/
+/-- `k₁(z) = (π/2) e^{−z} (1/z + 1/z²)` (DLMF 10.49.13), at every `z`;
+at `z = 0` both sides are `0`. -/
 @[simp] theorem modifiedSphericalBesselK_one_eq_exp_neg_mul (z : ℂ) :
     modifiedSphericalBesselK 1 z = π / 2 * cexp (-z) * (1 / z + 1 / z ^ 2) := by
   rcases eq_or_ne z 0 with rfl | hz
@@ -202,33 +202,20 @@ private theorem sum_zpow_mul_hankelCoeff_div {u : ℂ} (hu : u ^ 2 = -1) (n : �
           u * ∑ k ∈ range ((n + 1) / 2),
             (-1) ^ k * hankelCoeff ((n : ℂ) + 1 / 2) (2 * k + 1) / z ^ (2 * k + 2)) := by
   have hu0 : u ≠ 0 := by rintro rfl; norm_num at hu
-  have hpow (k : ℕ) : u ^ (2 * k) = (-1) ^ k := by rw [pow_mul, hu]
-  have hext : ∑ k ∈ range (2 * (n + 1)),
-      u ^ ((k : ℤ) - n - 1) * hankelCoeff ((n : ℂ) + 1 / 2) k / z ^ (k + 1) =
-        ∑ k ∈ range (n + 1),
-          u ^ ((k : ℤ) - n - 1) * hankelCoeff ((n : ℂ) + 1 / 2) k / z ^ (k + 1) :=
-    eventually_constant_sum (fun k hk => by
-      rw [one_div, hankelCoeff_natCast_add_inv_two_of_lt (by omega), mul_zero, zero_div]) (by omega)
-  have hE : ∑ k ∈ range (n + 1),
-      (-1) ^ k * hankelCoeff ((n : ℂ) + 1 / 2) (2 * k) / z ^ (2 * k + 1) =
-        ∑ k ∈ range (n / 2 + 1),
-          (-1) ^ k * hankelCoeff ((n : ℂ) + 1 / 2) (2 * k) / z ^ (2 * k + 1) :=
-    eventually_constant_sum (fun k hk => by
-      rw [one_div, hankelCoeff_natCast_add_inv_two_of_lt (by omega), mul_zero, zero_div]) (by omega)
-  have hO : ∑ k ∈ range (n + 1),
-      (-1) ^ k * hankelCoeff ((n : ℂ) + 1 / 2) (2 * k + 1) / z ^ (2 * k + 2) =
-        ∑ k ∈ range ((n + 1) / 2),
-          (-1) ^ k * hankelCoeff ((n : ℂ) + 1 / 2) (2 * k + 1) / z ^ (2 * k + 2) :=
-    eventually_constant_sum (fun k hk => by
-      rw [one_div, hankelCoeff_natCast_add_inv_two_of_lt (by omega), mul_zero, zero_div]) (by omega)
-  rw [← hext, sum_range_two_mul, ← hE, ← hO, mul_sum, mul_add, mul_sum, mul_sum]
-  congr 1 <;> refine sum_congr rfl fun k _ => ?_
-  · rw [show ((2 * k : ℕ) : ℤ) - n - 1 = (2 * k : ℕ) + (-(n : ℤ) - 1) by ring, zpow_add₀ hu0,
-      zpow_natCast, hpow]
-    ring
-  · rw [show ((2 * k + 1 : ℕ) : ℤ) - n - 1 = (2 * k + 1 : ℕ) + (-(n : ℤ) - 1) by ring,
-      zpow_add₀ hu0, zpow_natCast, pow_succ, hpow]
-    ring
+  have h := sum_pow_mul_hankelCoeff hu ((n : ℂ) + 1 / 2) z (n + 1)
+  rw [show (n + 1 + 1) / 2 = n / 2 + 1 by omega] at h
+  calc
+    _ = u ^ (-(n : ℤ) - 1) * (z⁻¹ *
+        ∑ k ∈ range (n + 1), u ^ k * hankelCoeff ((n : ℂ) + 1 / 2) k / z ^ k) := by
+      rw [mul_sum, mul_sum]
+      refine sum_congr rfl fun k _ => ?_
+      rw [show (k : ℤ) - n - 1 = k + (-(n : ℤ) - 1) by ring, zpow_add₀ hu0, zpow_natCast]
+      ring
+    _ = _ := by
+      rw [h, mul_add, mul_left_comm z⁻¹ u, mul_sum, mul_sum]
+      congr 2
+      · exact sum_congr rfl fun k _ => by ring
+      · exact congrArg _ (sum_congr rfl fun k _ => by ring)
 
 /-- For `z ≠ 0`, `h⁽¹⁾_n` in terms of the even and odd parts of its sum. -/
 private theorem sphericalHankelH1_eq_even_odd (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
@@ -279,9 +266,9 @@ theorem sphericalBesselJ_eq_sum (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     (-1) ^ k * hankelCoeff ((n : ℂ) + 1 / 2) (2 * k + 1) / z ^ (2 * k + 2)
   linear_combination (-1 / 2) * h - cos (z - n * π / 2) * O * I_sq
 
-/-- For `z ≠ 0`,
-`y_n(z) = −cos(z − nπ/2) ∑_{k ≤ n/2} (−1)^k a_{2k}(n + 1/2) / z^{2k+1}
-  + sin(z − nπ/2) ∑_{k ≤ (n−1)/2} (−1)^k a_{2k+1}(n + 1/2) / z^{2k+2}` (DLMF 10.49.4). -/
+/-- `y_n(z) = −cos(z − nπ/2) ∑_{k ≤ n/2} (−1)^k a_{2k}(n + 1/2) / z^{2k+1}
+  + sin(z − nπ/2) ∑_{k ≤ (n−1)/2} (−1)^k a_{2k+1}(n + 1/2) / z^{2k+2}` (DLMF 10.49.4), at every `z`;
+at `z = 0` both sides are `0`. -/
 theorem sphericalBesselY_eq_sum (n : ℕ) (z : ℂ) :
     sphericalBesselY n z =
       -cos (z - n * π / 2) * ∑ k ∈ range (n / 2 + 1),
@@ -347,9 +334,9 @@ theorem modifiedSphericalBesselI1_eq_sum (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
   linear_combination (modifiedSphericalBesselI1_add_modifiedSphericalBesselI2_eq_sum n hz +
     modifiedSphericalBesselI1_sub_modifiedSphericalBesselI2_eq_sum n hz) / 2
 
-/-- For `z ≠ 0`,
-`i⁽²⁾_n(z) = ½ e^z ∑_{k=0}^n (−1)^k a_k(n + 1/2) / z^{k+1}
-  + (−1)^n ½ e^{−z} ∑_{k=0}^n a_k(n + 1/2) / z^{k+1}` (DLMF 10.49.10). -/
+/-- `i⁽²⁾_n(z) = ½ e^z ∑_{k=0}^n (−1)^k a_k(n + 1/2) / z^{k+1}
+  + (−1)^n ½ e^{−z} ∑_{k=0}^n a_k(n + 1/2) / z^{k+1}` (DLMF 10.49.10), at every `z`;
+at `z = 0` both sides are `0`. -/
 theorem modifiedSphericalBesselI2_eq_sum (n : ℕ) (z : ℂ) :
     modifiedSphericalBesselI2 n z =
       1 / 2 * cexp z *
@@ -363,7 +350,7 @@ theorem modifiedSphericalBesselI2_eq_sum (n : ℕ) (z : ℂ) :
 
 /-! ### The cases `n = 1` and `n = 2` -/
 
-/-- For `z ≠ 0`, `j₁(z) = sin z / z² − cos z / z` (DLMF 10.49.3). -/
+/-- `j₁(z) = sin z / z² − cos z / z` (DLMF 10.49.3), at every `z`; at `z = 0` both sides are `0`. -/
 @[simp] theorem sphericalBesselJ_one_eq_sin_div_sq_sub_cos_div (z : ℂ) :
     sphericalBesselJ 1 z = sin z / z ^ 2 - cos z / z := by
   rcases eq_or_ne z 0 with rfl | hz
@@ -372,7 +359,8 @@ theorem modifiedSphericalBesselI2_eq_sum (n : ℕ) (z : ℂ) :
   simp [hankelCoeff_def, prod_range_succ, sin_sub_pi_div_two, cos_sub_pi_div_two]
   ring
 
-/-- For `z ≠ 0`, `j₂(z) = (−1/z + 3/z³) sin z − (3/z²) cos z` (DLMF 10.49.3). -/
+/-- `j₂(z) = (−1/z + 3/z³) sin z − (3/z²) cos z` (DLMF 10.49.3), at every `z`;
+at `z = 0` both sides are `0`. -/
 @[simp] theorem sphericalBesselJ_two_eq_mul_sin_sub_mul_cos (z : ℂ) :
     sphericalBesselJ 2 z = (-1 / z + 3 / z ^ 3) * sin z - 3 / z ^ 2 * cos z := by
   rcases eq_or_ne z 0 with rfl | hz
@@ -382,14 +370,16 @@ theorem modifiedSphericalBesselI2_eq_sum (n : ℕ) (z : ℂ) :
     show (2 : ℂ) * π / 2 = π by ring, sin_sub_pi, cos_sub_pi]
   ring
 
-/-- For `z ≠ 0`, `y₁(z) = −cos z / z² − sin z / z` (DLMF 10.49.5). -/
+/-- `y₁(z) = −cos z / z² − sin z / z` (DLMF 10.49.5), at every `z`;
+at `z = 0` both sides are `0`. -/
 @[simp] theorem sphericalBesselY_one_eq_neg_cos_div_sq_sub_sin_div (z : ℂ) :
     sphericalBesselY 1 z = -cos z / z ^ 2 - sin z / z := by
   rw [sphericalBesselY_eq_sum 1 z]
   simp [hankelCoeff_def, prod_range_succ, sin_sub_pi_div_two, cos_sub_pi_div_two]
   ring
 
-/-- For `z ≠ 0`, `y₂(z) = (1/z − 3/z³) cos z − (3/z²) sin z` (DLMF 10.49.5). -/
+/-- `y₂(z) = (1/z − 3/z³) cos z − (3/z²) sin z` (DLMF 10.49.5), at every `z`;
+at `z = 0` both sides are `0`. -/
 @[simp] theorem sphericalBesselY_two_eq_mul_cos_sub_mul_sin (z : ℂ) :
     sphericalBesselY 2 z = (1 / z - 3 / z ^ 3) * cos z - 3 / z ^ 2 * sin z := by
   rw [sphericalBesselY_eq_sum 2 z]
@@ -397,7 +387,8 @@ theorem modifiedSphericalBesselI2_eq_sum (n : ℕ) (z : ℂ) :
     show (2 : ℂ) * π / 2 = π by ring, sin_sub_pi, cos_sub_pi]
   ring
 
-/-- For `z ≠ 0`, `i⁽¹⁾₁(z) = −sinh z / z² + cosh z / z` (DLMF 10.49.9). -/
+/-- `i⁽¹⁾₁(z) = −sinh z / z² + cosh z / z` (DLMF 10.49.9), at every `z`;
+at `z = 0` both sides are `0`. -/
 @[simp] theorem modifiedSphericalBesselI1_one_eq_neg_sinh_div_sq_add_cosh_div (z : ℂ) :
     modifiedSphericalBesselI1 1 z = -sinh z / z ^ 2 + cosh z / z := by
   rcases eq_or_ne z 0 with rfl | hz
@@ -406,7 +397,8 @@ theorem modifiedSphericalBesselI2_eq_sum (n : ℕ) (z : ℂ) :
   simp [sum_range_succ, hankelCoeff_def]
   linear_combination (1 / (2 * z ^ 2)) * two_sinh z - (1 / (2 * z)) * two_cosh z
 
-/-- For `z ≠ 0`, `i⁽¹⁾₂(z) = (1/z + 3/z³) sinh z − (3/z²) cosh z` (DLMF 10.49.9). -/
+/-- `i⁽¹⁾₂(z) = (1/z + 3/z³) sinh z − (3/z²) cosh z` (DLMF 10.49.9), at every `z`;
+at `z = 0` both sides are `0`. -/
 @[simp] theorem modifiedSphericalBesselI1_two_eq_mul_sinh_sub_mul_cosh (z : ℂ) :
     modifiedSphericalBesselI1 2 z = (1 / z + 3 / z ^ 3) * sinh z - 3 / z ^ 2 * cosh z := by
   rcases eq_or_ne z 0 with rfl | hz
@@ -415,21 +407,24 @@ theorem modifiedSphericalBesselI2_eq_sum (n : ℕ) (z : ℂ) :
   simp [sum_range_succ, hankelCoeff_def, prod_range_succ]
   linear_combination (-(1 / z + 3 / z ^ 3) / 2) * two_sinh z + (3 / z ^ 2 / 2) * two_cosh z
 
-/-- For `z ≠ 0`, `i⁽²⁾₁(z) = −cosh z / z² + sinh z / z` (DLMF 10.49.11). -/
+/-- `i⁽²⁾₁(z) = −cosh z / z² + sinh z / z` (DLMF 10.49.11), at every `z`;
+at `z = 0` both sides are `0`. -/
 @[simp] theorem modifiedSphericalBesselI2_one_eq_neg_cosh_div_sq_add_sinh_div (z : ℂ) :
     modifiedSphericalBesselI2 1 z = -cosh z / z ^ 2 + sinh z / z := by
   rw [modifiedSphericalBesselI2_eq_sum 1 z]
   simp [sum_range_succ, hankelCoeff_def]
   linear_combination (-(1 / z) / 2) * two_sinh z + (1 / z ^ 2 / 2) * two_cosh z
 
-/-- For `z ≠ 0`, `i⁽²⁾₂(z) = (1/z + 3/z³) cosh z − (3/z²) sinh z` (DLMF 10.49.11). -/
+/-- `i⁽²⁾₂(z) = (1/z + 3/z³) cosh z − (3/z²) sinh z` (DLMF 10.49.11), at every `z`;
+at `z = 0` both sides are `0`. -/
 @[simp] theorem modifiedSphericalBesselI2_two_eq_mul_cosh_sub_mul_sinh (z : ℂ) :
     modifiedSphericalBesselI2 2 z = (1 / z + 3 / z ^ 3) * cosh z - 3 / z ^ 2 * sinh z := by
   rw [modifiedSphericalBesselI2_eq_sum 2 z]
   simp [sum_range_succ, hankelCoeff_def, prod_range_succ]
   linear_combination (3 / z ^ 2 / 2) * two_sinh z - ((1 / z + 3 / z ^ 3) / 2) * two_cosh z
 
-/-- For `z ≠ 0`, `k₂(z) = (π/2) e^{−z} (1/z + 3/z² + 3/z³)` (DLMF 10.49.13). -/
+/-- `k₂(z) = (π/2) e^{−z} (1/z + 3/z² + 3/z³)` (DLMF 10.49.13), at every `z`;
+at `z = 0` both sides are `0`. -/
 @[simp] theorem modifiedSphericalBesselK_two_eq_exp_neg_mul (z : ℂ) :
     modifiedSphericalBesselK 2 z = π / 2 * cexp (-z) * (1 / z + 3 / z ^ 2 + 3 / z ^ 3) := by
   rcases eq_or_ne z 0 with rfl | hz

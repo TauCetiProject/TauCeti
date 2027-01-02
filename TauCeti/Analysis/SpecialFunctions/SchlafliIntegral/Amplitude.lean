@@ -14,6 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 public import Mathlib.RingTheory.Binomial
 
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -71,6 +72,8 @@ of `hankelCoeff p k`.
 * `TauCeti.hankelCoeff_natCast_add_inv_two` and `TauCeti.hankelCoeff_add_two_succ`: Hankel's
   coefficients at the half-odd orders as ratios of factorials (DLMF 10.49.1), and their
   recurrence in the order.
+* `TauCeti.sum_pow_mul_hankelCoeff`: the split of a truncated Hankel sum with weights `uᵏ`,
+  `u² = -1`, into its even and odd coefficients.
 
 ## References
 
@@ -856,6 +859,21 @@ theorem hankelCoeff_natCast_add_inv_two {n k : ℕ} (hk : k ≤ n) :
     field_simp
     ring
 
+/-- Shifting the order of Hankel's coefficients by one shifts their index:
+`a_{k+1}(q + 1) = a_k(q) (q + k + 1/2) (q + k + 3/2) / (2 (k + 1))`. -/
+private theorem hankelCoeff_add_one_succ (q : ℂ) (k : ℕ) :
+    hankelCoeff (q + 1) (k + 1) =
+      hankelCoeff q k * (q + k + 1 / 2) * (q + k + 3 / 2) / (2 * (k + 1)) := by
+  induction k with
+  | zero => simp [hankelCoeff_one]; ring
+  | succ k ih =>
+    rw [hankelCoeff_succ, ih, hankelCoeff_succ q k]
+    have hk : (k : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero k
+    have hk' : (k : ℂ) + 1 + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (k + 1)
+    push_cast
+    field_simp
+    ring
+
 /-- Hankel's coefficients satisfy the recurrence in the order
 `a_{k+1}(p + 2) = a_{k+1}(p) + 2 (p + 1) a_k(p + 1)`. It is the coefficientwise form of the
 recurrence `K_{ν+1}(z) = K_{ν-1}(z) + (2ν/z) K_ν(z)` at `ν = p + 1` in Hankel's expansion of
@@ -863,39 +881,33 @@ recurrence `K_{ν+1}(z) = K_{ν-1}(z) + (2ν/z) K_ν(z)` at `ν = p + 1` in Hank
 theorem hankelCoeff_add_two_succ (p : ℂ) (k : ℕ) :
     hankelCoeff (p + 2) (k + 1) =
       hankelCoeff p (k + 1) + 2 * (p + 1) * hankelCoeff (p + 1) k := by
-  rw [Complex.hankelCoeff_eq_ascPochhammer, Complex.hankelCoeff_eq_ascPochhammer,
-    Complex.hankelCoeff_eq_ascPochhammer]
-  set U := (ascPochhammer ℂ k).eval (1 / 2 - (p + 1))
-  set V := (ascPochhammer ℂ k).eval (1 / 2 + (p + 1))
-  -- both products of Pochhammer symbols of length `k + 1` are multiples of `U V`
-  have h₁ : (ascPochhammer ℂ (k + 1)).eval (1 / 2 - (p + 2)) *
-      (ascPochhammer ℂ (k + 1)).eval (1 / 2 + (p + 2)) =
-        -(U * V * (p + k + 3 / 2) * (p + k + 5 / 2)) := by
-    have e₁ : (ascPochhammer ℂ (k + 1)).eval (1 / 2 - (p + 2)) = (1 / 2 - (p + 2)) * U := by
-      rw [ascPochhammer_succ_left, eval_mul, eval_X, eval_comp, eval_add, eval_X, eval_one,
-        show 1 / 2 - (p + 2) + 1 = 1 / 2 - (p + 1) by ring]
-    have e₂ := ascPochhammer_eval_succ (k + 1) (1 / 2 + (p + 1))
-    have e₃ := ascPochhammer_succ_eval k (1 / 2 + (p + 1))
-    rw [show 1 / 2 + (p + 1) + 1 = 1 / 2 + (p + 2) by ring] at e₂
-    push_cast at e₂ e₃
-    rw [e₁]
-    linear_combination (-U) * e₂ - U * (p + k + 5 / 2) * e₃
-  have h₂ : (ascPochhammer ℂ (k + 1)).eval (1 / 2 - p) *
-      (ascPochhammer ℂ (k + 1)).eval (1 / 2 + p) =
-        -(U * V * (k - p - 1 / 2) * (k - p + 1 / 2)) := by
-    have e₁ : (ascPochhammer ℂ (k + 1)).eval (1 / 2 + p) = (1 / 2 + p) * V := by
-      rw [ascPochhammer_succ_left, eval_mul, eval_X, eval_comp, eval_add, eval_X, eval_one,
-        show 1 / 2 + p + 1 = 1 / 2 + (p + 1) by ring]
-    have e₂ := ascPochhammer_eval_succ (k + 1) (1 / 2 - (p + 1))
-    have e₃ := ascPochhammer_succ_eval k (1 / 2 - (p + 1))
-    rw [show 1 / 2 - (p + 1) + 1 = 1 / 2 - p by ring] at e₂
-    push_cast at e₂ e₃
-    rw [e₁]
-    linear_combination (-V) * e₂ - V * (k - p + 1 / 2) * e₃
-  rw [h₁, h₂, Nat.factorial_succ, pow_succ]
-  push_cast
+  have h := hankelCoeff_add_one_succ (-(p + 1)) k
+  rw [show -(p + 1) + 1 = -p by ring, hankelCoeff_neg, hankelCoeff_neg] at h
+  rw [show p + 2 = p + 1 + 1 by ring, hankelCoeff_add_one_succ, h]
+  have hk : (k : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero k
   field_simp
   ring
+
+/-- The truncated Hankel sum with the weights `uᵏ`, `u² = -1`, splits into the even and the odd
+coefficients, `∑_{k < N} uᵏ a_k z^{-k} = ∑_{k < (N+1)/2} (-1)ᵏ a_{2k} z^{-2k}
++ u ∑_{k < N/2} (-1)ᵏ a_{2k+1} z^{-2k-1}`. -/
+theorem sum_pow_mul_hankelCoeff {u : ℂ} (hu : u ^ 2 = -1) (ν z : ℂ) (N : ℕ) :
+    ∑ k ∈ Finset.range N, u ^ k * hankelCoeff ν k / z ^ k =
+      ∑ k ∈ Finset.range ((N + 1) / 2), (-1) ^ k * hankelCoeff ν (2 * k) / z ^ (2 * k) +
+        u * ∑ k ∈ Finset.range (N / 2),
+          (-1) ^ k * hankelCoeff ν (2 * k + 1) / z ^ (2 * k + 1) := by
+  have hpow (k : ℕ) : u ^ (2 * k) = (-1) ^ k := by rw [pow_mul, hu]
+  obtain ⟨M, rfl | rfl⟩ := Nat.even_or_odd' N
+  · rw [Finset.sum_range_two_mul, show (2 * M + 1) / 2 = M by omega, show 2 * M / 2 = M by omega,
+      Finset.mul_sum]
+    simp only [hpow, pow_succ]
+    congr 1
+    exact Finset.sum_congr rfl fun k _ ↦ by ring
+  · rw [Finset.sum_range_two_mul_add_one, show (2 * M + 1 + 1) / 2 = M + 1 by omega,
+      show (2 * M + 1) / 2 = M by omega, Finset.mul_sum]
+    simp only [hpow, pow_succ]
+    congr 1
+    exact Finset.sum_congr rfl fun k _ ↦ by ring
 
 /-- The `k`-th Maclaurin coefficient `2 ^ (-1 / 2 : ℂ) * hankelCoeff p k / (1 / 2)_k` of
 `schlafliAmplitude p` at `w = 0`. -/
