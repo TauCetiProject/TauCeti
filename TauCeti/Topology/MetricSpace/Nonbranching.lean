@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.MetricSpace.GeodesicPath
+public import TauCeti.Topology.MetricSpace.Geodesic.Path
 
 /-!
 # Nonbranching families of geodesics

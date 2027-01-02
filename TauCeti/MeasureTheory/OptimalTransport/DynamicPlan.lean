@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import TauCeti.MeasureTheory.MeasurableSpace.Uniformization
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
-public import TauCeti.Topology.MetricSpace.GeodesicPath
+public import TauCeti.Topology.MetricSpace.Geodesic.Path
 import TauCeti.MeasureTheory.MeasurableSpace.Analytic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Infinity.Basic
 import TauCeti.Topology.ContinuousMap.Polish
