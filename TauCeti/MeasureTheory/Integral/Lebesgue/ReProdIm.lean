@@ -12,7 +12,6 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.Analysis.Complex.RealChart
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Integral.Lebesgue.Map
-import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic

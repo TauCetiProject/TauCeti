@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder.CauchyRiemann
 public import TauCeti.Analysis.Sobolev.Strip.CauchyRiemann
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
-import TauCeti.Analysis.Sobolev.Cylinder.Periodization
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
