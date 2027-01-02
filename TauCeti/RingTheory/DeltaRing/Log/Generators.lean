@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.FreeCommMonoidCharacter
 public import TauCeti.RingTheory.DeltaRing.Log.Basic
 
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 
 /-!
 # `δ_log`-structures on free commutative monoids
@@ -84,15 +85,13 @@ private theorem wittSection_eq_teichmuller_mul_wittLogGenerators (m : Multiplica
         wittLogGenerators p y m := by
   have h : ((wittSection p A).toMonoidHom.comp
         (freeCommMonoidCharEquiv.symm x)) =
-      ((WittVector.truncate (p := p) (R := A) 2).toMonoidHom.comp
-        ((WittVector.teichmuller p).comp (freeCommMonoidCharEquiv.symm x))) *
-          wittLogGenerators p y :=
+      (TruncatedWittVector.teichmuller p 2).comp (freeCommMonoidCharEquiv.symm x) *
+        wittLogGenerators p y :=
     freeCommMonoidCharEquiv.injective <| funext fun s ↦ by
       ext i
-      fin_cases i
-      · simp [wittLogGenerators]
-      · simp [wittLogGenerators, TruncatedWittVector.mul_coeff_one,
-          WittVector.teichmuller_coeff_pos p _ 1 one_pos, h]
+      fin_cases i <;>
+        simp [wittLogGenerators, TruncatedWittVector.teichmuller_mul_coeff, h]
+  rw [TruncatedWittVector.wittVector_truncate_teichmuller]
   exact DFunLike.congr_fun h m
 
 /-- The `δ_log`-structure on the prelog structure `s ↦ x s` from the free commutative monoid on `S`,

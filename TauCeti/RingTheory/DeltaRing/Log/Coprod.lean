@@ -13,8 +13,8 @@ public import TauCeti.RingTheory.DeltaRing.Log.Basic
 Two prelog structures `α : M →* A` and `β : N →* A` on the same ring have a sum
 `α.coprod β : M × N →* A`, `(m, n) ↦ α m * β n`. If `A` is a `δ`-ring and both carry
 `δ_log`-structures, so does their sum, with
-`δ_log (m, n) = δ_log m + δ_log n + p * δ_log m * δ_log n`. Equivalently, the correction factors
-`1 + p * δ_log` multiply.
+`δ_log (m, n) = δ_log m + δ_log n + p * δ_log m * δ_log n`. In particular, the correction factors
+`1 + p * δ_log` multiply (`TauCeti.DeltaLogStructure.correction_coprod`).
 
 It is the pushout of `(A, M)` and `(A, N)` over `A` with the trivial prelog structure: for `L`
 commutative, morphisms of `δ_log`-rings `(A, M × N) → (B, L)` are pairs of morphisms

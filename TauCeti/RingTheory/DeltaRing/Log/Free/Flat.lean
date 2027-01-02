@@ -8,11 +8,11 @@ module
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.RingTheory.DeltaRing.Log.Free.Basic
 
-import Mathlib.RingTheory.MvPolynomial.Localization
 import Mathlib.RingTheory.ZMod
 import TauCeti.RingTheory.Flat.Glueing
 import TauCeti.RingTheory.MvPolynomial.Expand
 import TauCeti.RingTheory.MvPolynomial.Flat
+import TauCeti.RingTheory.MvPolynomial.Localization.Basic
 import TauCeti.RingTheory.MvPolynomial.Triangular
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
@@ -110,8 +110,7 @@ private theorem faithfullyFlat_frobeniusSubst_int :
   have hp : (frobeniusSubst p S ℤ).toRingHom p = p := map_natCast _ p
   have hloc : IsLocalization.Away (p : MvPolynomial (S ⊕ S × ℕ) ℤ)
       (MvPolynomial (S ⊕ S × ℕ) Q) := by
-    have := MvPolynomial.isLocalization (σ := S ⊕ S × ℕ) (.powers (p : ℤ)) Q
-    rwa [Submonoid.map_powers, map_natCast] at this
+    simpa only [map_natCast] using isLocalization_away_C (σ := S ⊕ S × ℕ) (p : ℤ) Q
   have hker : RingHom.ker (MvPolynomial.map (σ := S ⊕ S × ℕ) (Int.castRingHom (ZMod p))) =
       Ideal.span {(p : MvPolynomial (S ⊕ S × ℕ) ℤ)} := by
     rw [MvPolynomial.ker_map, ZMod.ker_intCastRingHom, Ideal.map_span, Set.image_singleton,
