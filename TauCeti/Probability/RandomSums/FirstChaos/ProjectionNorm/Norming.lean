@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.RandomSums.FirstChaos.ProjectionNorm.Basic
 public import TauCeti.Probability.RandomSums.FiniteSpace
 import TauCeti.Data.ENNReal.Operations
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Projection norms on norming subspaces
@@ -64,11 +63,7 @@ theorem jointSumNorm_conj_le_enorm_truncation_mul_of_linearIsometry
     jointSumNorm (fun k ω ↦ conj (b (e k) ω)) p.conjExponent μ y ≤
       ‖h.truncation X t‖ₑ * jointDualNorm (fun k ↦ a (e k)) p μ
         (fun k ↦ inclusionInDoubleDual 𝕜 Y (y k)) := by
-  have he : jointSumNorm (fun k ω ↦ conj (b (e k) ω)) p.conjExponent μ (J ∘ y) =
-      jointSumNorm (fun k ω ↦ conj (b (e k) ω)) p.conjExponent μ y := by
-    simp only [jointSumNorm_def, Function.comp_apply, ← map_smul, ← map_sum]
-    exact J.eLpNorm_comp _ _ _
-  rw [← he]
+  rw [← J.jointSumNorm_comp]
   refine (h.jointSumNorm_conj_le_enorm_truncation_mul_jointDualNorm_of_equiv e hμ
     (J ∘ y)).trans (mul_le_mul' le_rfl ?_)
   have hcomp : J ∘ y = fun k ↦ (inclusionInDoubleDual 𝕜 Y (y k)).comp
@@ -114,12 +109,8 @@ theorem enorm_truncation_eq_iSup_of_norming (h : BiorthogonalAt a b p μ) (e : �
     (J : Y →ₗᵢ[𝕜] StrongDual 𝕜 X) (hJ : Isometry J.toContinuousLinearMap.flip) :
     ‖h.truncation X t‖ₑ = ⨆ y : κ → Y,
       jointSumNorm (fun k ω ↦ conj (b (e k) ω)) p.conjExponent μ y /
-        jointDualNorm (fun k ↦ a (e k)) p μ (fun k ↦ inclusionInDoubleDual 𝕜 Y (y k)) := by
-  classical
-  refine ENNReal.eq_iSup_div_of_le_iff (fun y ↦ ?_)
-    fun _ ↦ h.enorm_truncation_le_iff_of_norming e hμ J hJ
-  rw [← (h.comp_coe_equiv e).enorm_finiteDualEquiv_symm]
-  exact eNorm_ne_top
+        jointDualNorm (fun k ↦ a (e k)) p μ (fun k ↦ inclusionInDoubleDual 𝕜 Y (y k)) :=
+  ENNReal.eq_iSup_div_of_le_iff fun _ ↦ h.enorm_truncation_le_iff_of_norming e hμ J hJ
 
 /-- The coefficient norm of `x` is at most the truncation norm times the dual test
 restricted to the norming image of `J`. At the endpoints the measure is assumed semifinite. -/
@@ -151,8 +142,10 @@ theorem enorm_truncation_eq_iSup_lawNorm_of_norming (h : BiorthogonalAt a a p μ
     hi.jointSumNorm_conj_comp_eq_lawNorm e.injective (fun k ↦ ha (e k)), dual_def]
 
 /-- Suppose the coordinates are their own biorthogonal tests at `p` and those in `t` are
-independent with common law `ν`. The dual test can be restricted to any isometrically
-embedded norming subspace without increasing the optimal projection bound. -/
+independent with common law `ν`. Then the coefficient norm `ν.lawNorm p x` is at most the norm of
+the truncation on `X` times the supremum of `|∑ k, J (y k) (x k)|` over the tuples `y` in `Y` with
+`(ν.map star).lawNorm p' y ≤ 1`. Thus the dual test of `x` can be restricted to any isometrically
+embedded norming subspace `Y` of `X⋆`, with the norm of the truncation as the constant. -/
 theorem lawNorm_le_enorm_truncation_mul_of_norming (h : BiorthogonalAt a a p μ)
     (hi : iIndepFun (fun i : t ↦ a i) μ) (ha : ∀ i : t, HasLaw (a i) ν μ) (e : κ ≃ t)
     (J : Y →ₗᵢ[𝕜] StrongDual 𝕜 X) (hJ : Isometry J.toContinuousLinearMap.flip) (x : κ → X) :

@@ -12,7 +12,6 @@ import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
 import TauCeti.Analysis.Normed.Operator.HomogeneousBound
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
@@ -142,10 +141,10 @@ theorem BiorthogonalAt.jointDualNorm_inclusionInDoubleDual_le_jointSumNorm [Fact
     {b : ι → Ω → 𝕜} (h : BiorthogonalAt a b p μ) (x : ι → X) :
     jointDualNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ
         (fun i ↦ NormedSpace.inclusionInDoubleDual 𝕜 X (x i)) ≤ jointSumNorm a p μ x := by
-  refine (h.jointDualNorm_conj_le_jointSumNorm _).trans_eq ?_
-  -- The canonical embedding is an isometry and commutes with coefficient sums.
-  simp only [jointSumNorm_def, ← map_smul, ← map_sum]
-  exact LinearIsometry.eLpNorm_comp (NormedSpace.inclusionInDoubleDualLi 𝕜 (E := X)) _ p μ
+  have hi : Isometry (NormedSpace.inclusionInDoubleDual 𝕜 X) :=
+    (NormedSpace.inclusionInDoubleDualLi 𝕜 (E := X)).isometry
+  exact (h.jointDualNorm_conj_le_jointSumNorm _).trans_eq
+    (ContinuousLinearMap.jointSumNorm_comp_of_isometry _ hi x)
 
 /-- **The coefficient norm of a bidual tuple is a bidual norm.** For scalar coordinates
 `a i ∈ Lᵖ(μ)`, `1 ≤ p ≤ ∞`, on a σ-finite measure space, the coefficient norm
@@ -246,9 +245,12 @@ theorem BiorthogonalAt.jointSumNorm_le_mul_jointDualNorm_of_forall
   exact (enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (h.jointDualNorm_conj_ne_top z)
     (jointSumNorm_ne_top (fun i ↦ (h.memLp_right i).star) y)).trans (mul_le_mul' le_rfl (hK y))
 
-/-- Suppose evaluation embeds `X` isometrically into `Y⋆` and the conjugated coefficient sums
-on `Y` satisfy the dual test with constant `K`. Then the coefficient norm of `x` is at most `K`
-times its dual test restricted to the image of `J`. At `p = ∞` the measure is assumed semifinite. -/
+/-- Let `J : Y → X⋆` be a continuous linear map whose transpose `J.flip : X → Y⋆`, the evaluation
+`x ↦ (y ↦ J y x)`, is isometric. Suppose that the sums `∑ i, conj (b i) • y i` with vectors `y i`
+in `Y` satisfy the dual test with constant `K`. Then the coefficient norm of `x` is at most `K`
+times the supremum of `|∑ i, J (y i) (x i)|` over the tuples `y` in `Y` with
+`‖∑ i, conj (b i) • y i‖_{p'} ≤ 1`, where the norm is taken in `L^{p'}(μ; Y)`. The supremum is
+written as the joint dual norm of `J.flip ∘ x`. At `p = ∞` the measure is assumed semifinite. -/
 theorem BiorthogonalAt.jointSumNorm_le_mul_jointDualNorm_of_norming
     (h : BiorthogonalAt a b p μ)
     (hμ : p ≠ ∞ ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ u ⊆ s, MeasurableSet u ∧ μ u ≠ 0 ∧ μ u < ∞)
@@ -257,10 +259,7 @@ theorem BiorthogonalAt.jointSumNorm_le_mul_jointDualNorm_of_norming
       K * jointDualNorm a p μ (fun i ↦ inclusionInDoubleDual 𝕜 Y (y i))) (x : ι → X) :
     jointSumNorm a p μ x ≤ K * jointDualNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ
       (J.flip ∘ x) := by
-  have he : jointSumNorm a p μ (J.flip ∘ x) = jointSumNorm a p μ x := by
-    simp only [jointSumNorm_def, Function.comp_apply, ← map_smul, ← map_sum]
-    exact hJ.eLpNorm_comp_of_map_zero (map_zero _) _ _ _
-  rw [← he]
+  rw [← J.flip.jointSumNorm_comp_of_isometry hJ]
   exact h.jointSumNorm_le_mul_jointDualNorm_of_forall hμ hK _
 
 end Norming

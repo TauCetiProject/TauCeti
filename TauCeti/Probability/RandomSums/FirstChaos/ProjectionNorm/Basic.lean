@@ -49,10 +49,12 @@ condition concerns only the system whose truncation gives the upper bound. The b
 The tuples are indexed by any finite type `κ` with an equivalence `κ ≃ t`, such as `t` itself,
 `Fin t.card`, or the full index type if `t = Finset.univ`.
 
-For the upper bound, test the coefficient sum of `x` against a simple function `g` with values in
-the norming subspace. The pairing is `∑ i, y i (x i)` for the moments `y i = ∫ a i • g`. These lie
-in the subspace, and `∑ i, conj (b i) • y i` represents the functional `f ↦ ∫ g (P f)`, where `P` is
-the truncation, so its norm is at most `‖P‖ ‖g‖_{p'}`.
+For the upper bound, testing on the norming subspace reduces the estimate of `N x` to a bound for
+the pairings `∑ i, y i (x i)` with tuples `y` in the subspace by the joint dual norm of `y` for the
+coordinates `a i` (`TauCeti.jointSumNorm_le_of_forall_enorm_sum_apply_le`). The hypothesis bounds
+such a pairing by the norm of the dual sum `∑ i, conj (b i) • y i`, and this norm is at most `‖P‖`
+times the joint dual norm of `y`, where `P` is the truncation
+(`TauCeti.BiorthogonalAt.jointSumNorm_conj_le_enorm_truncation_mul_jointDualNorm_of_equiv`).
 
 ## References
 
@@ -86,8 +88,9 @@ theorem enorm_truncation_apply (h : BiorthogonalAt a b p μ) (e : κ ≃ t) (f :
   rw [← Finset.sum_coe_sort t, ← e.sum_comp]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [hω _ (e k).property]
 
-/-- The dual sum on a finite set of coordinates is bounded by the truncation norm
-times the joint dual norm. This is the reindexed form of
+/-- The norm of the dual sum `∑ k, conj (b (e k)) • f k` in `L^{p'}(μ; E⋆)` is at most the norm of
+the truncation of `Lᵖ(μ; E)` times the joint dual norm of `f` for the coordinates `a (e k)`. For
+`p = 1` the measure is assumed to be semifinite. This is the reindexed form of
 `TauCeti.BiorthogonalAt.jointSumNorm_conj_le_enorm_truncation_mul_jointDualNorm`. -/
 theorem jointSumNorm_conj_le_enorm_truncation_mul_jointDualNorm_of_equiv
     (h : BiorthogonalAt a b p μ) (e : κ ≃ t)
@@ -182,8 +185,8 @@ theorem enorm_truncation_eq_iSup (h : BiorthogonalAt a b p μ) (e : κ ≃ t)
     ‖h.truncation E t‖ₑ = ⨆ x : κ → E, jointSumNorm (fun k ↦ a (e k)) p μ x /
       jointDualNorm (fun k ω ↦ conj (b (e k) ω)) p.conjExponent μ
         (fun k ↦ NormedSpace.inclusionInDoubleDual 𝕜 E (x k)) := by
-  refine ENNReal.eq_iSup_div_of_le_iff (fun x ↦ (h.comp_coe_equiv e).jointDualNorm_conj_ne_top _)
-    fun K ↦ ⟨fun hK x ↦ ?_, h.enorm_truncation_le_of_forall_jointSumNorm_le e⟩
+  refine ENNReal.eq_iSup_div_of_le_iff fun K ↦
+    ⟨fun hK x ↦ ?_, h.enorm_truncation_le_of_forall_jointSumNorm_le e⟩
   exact (h.jointSumNorm_le_enorm_truncation_mul_jointDualNorm e hμ x).trans
     (mul_le_mul' hK le_rfl)
 
