@@ -51,9 +51,6 @@ contraction lowers the degree by one, and left multiplication by a generator rai
 * `TauCeti.ExteriorAlgebra.involute_of_mem_restrictScalarsIntegerGrading`,
   `TauCeti.ExteriorAlgebra.restrictScalarsIntegerGrading_natCast`: the restricted grading has the
   same pieces and the same signs.
-* `TauCeti.ExteriorAlgebra.algHom_mem_of_mem_restrictScalarsIntegerGrading`: an algebra
-  homomorphism from an exterior algebra to a `ℤ`-graded algebra preserves degrees if it does on
-  scalars and on a spanning family of generators.
 -/
 
 public section
@@ -247,44 +244,6 @@ theorem algebraMap_mem_restrictScalarsIntegerGrading_zero (r : R) :
 theorem ι_mem_restrictScalarsIntegerGrading_one (m : M) :
     ExteriorAlgebra.ι R m ∈ restrictScalarsIntegerGrading S R M 1 :=
   mem_restrictScalarsIntegerGrading_iff.mpr (ι_mem_integerGrading_one m)
-
-/-- A homomorphism of `S`-algebras from an exterior algebra to a `ℤ`-graded algebra preserves
-degrees as soon as it sends scalars to degree zero and the generators of a family spanning `M` to
-degree one. -/
-theorem algHom_mem_of_mem_restrictScalarsIntegerGrading {B ι : Type*} [Semiring B] [Algebra S B]
-    {ℬ : ℤ → Submodule S B} [SetLike.GradedMonoid ℬ] (F : ExteriorAlgebra R M →ₐ[S] B) {v : ι → M}
-    (hv : Submodule.span R (Set.range v) = ⊤) (h₀ : ∀ r, F (algebraMap R _ r) ∈ ℬ 0)
-    (h₁ : ∀ i, F (ExteriorAlgebra.ι R (v i)) ∈ ℬ 1) {p : ℤ} {x : ExteriorAlgebra R M}
-    (hx : x ∈ restrictScalarsIntegerGrading S R M p) : F x ∈ ℬ p := by
-  have hι (m : M) : F (ExteriorAlgebra.ι R m) ∈ ℬ 1 := by
-    induction (hv ▸ Submodule.mem_top : m ∈ Submodule.span R (Set.range v)) using
-      Submodule.span_induction with
-    | mem m hm =>
-      obtain ⟨i, rfl⟩ := hm
-      exact h₁ i
-    | zero => simp
-    | add x y _ _ hx hy =>
-      rw [map_add, map_add]
-      exact add_mem hx hy
-    | smul r x _ hx =>
-      rw [LinearMap.map_smul, Algebra.smul_def, map_mul]
-      simpa using SetLike.mul_mem_graded (h₀ r) hx
-  rcases lt_or_ge p 0 with hp | hp
-  · rw [restrictScalarsIntegerGrading_of_neg hp, Submodule.mem_bot] at hx
-    rw [hx, map_zero]
-    exact zero_mem _
-  · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hp
-    clear hp
-    rw [mem_restrictScalarsIntegerGrading_natCast] at hx
-    induction hx using Submodule.pow_induction_on_left' with
-    | algebraMap r => simpa using h₀ r
-    | add x y k _ _ ihx ihy =>
-      rw [map_add]
-      exact add_mem ihx ihy
-    | mem_mul m hm k x _ ih =>
-      obtain ⟨m, rfl⟩ := hm
-      rw [map_mul, Nat.cast_succ, add_comm]
-      exact SetLike.mul_mem_graded (hι m) ih
 
 end RestrictScalars
 

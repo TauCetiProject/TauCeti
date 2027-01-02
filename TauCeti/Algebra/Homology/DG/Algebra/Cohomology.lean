@@ -103,15 +103,6 @@ lemma mem_cycles (h : IsDGAlgebra 𝒜 d) {a : A} : a ∈ h.cycles ↔ d a = 0 :
 theorem map_mem_cycles (h : IsDGAlgebra 𝒜 d) (a : A) : d a ∈ h.cycles :=
   h.sq_zero a
 
-/-- If `a` commutes with a cycle `b` of degree one, then `d a` anticommutes with `b`: differentiate
-`a * b = b * a`. -/
-theorem map_mul_add_mul_map_of_commute (h : IsDGAlgebra 𝒜 d) {a b : A} (hb : b ∈ 𝒜 1)
-    (hdb : d b = 0) (hab : Commute a b) : d a * b + b * d a = 0 := by
-  have h' := congrArg d hab.eq
-  rw [h.toIsNonUnitalDGAlgebra.leibniz_of_map_eq_zero a hdb, h.leibniz hb, hdb, zero_mul, zero_add,
-    Int.negOnePow_one, Units.neg_smul, one_smul] at h'
-  exact eq_neg_iff_add_eq_zero.mp h'
-
 /-- The degree-`p` homogeneous cycles, as a submodule of the algebra of cycles: the grading
 `Subalgebra.grading` induced on the cycles by the ambient grading. -/
 @[expose] def cyclesDeg (h : IsDGAlgebra 𝒜 d) (p : ℤ) : Submodule R h.cycles :=

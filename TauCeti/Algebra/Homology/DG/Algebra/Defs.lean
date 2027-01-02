@@ -52,7 +52,10 @@ its degree alone.
   `TauCeti.IsNonUnitalDGAlgebra.map_mul_eq_zero_of_map_eq_zero` specialize the Leibniz rule
   when the right factor is a cycle.
 * `TauCeti.IsNonUnitalDGAlgebra.leibniz_of_mem_zero` specializes the Leibniz rule when the left
-  factor has degree zero.
+  factor has degree zero; `TauCeti.IsNonUnitalDGAlgebra.leibniz_of_mem_zero_of_commute` is the
+  symmetric form for a right factor commuting with the differential of the left one.
+* `TauCeti.IsNonUnitalDGAlgebra.map_mul_add_mul_map_of_commute`: if `a` commutes with a cycle `b` of
+  odd degree, then `d a` anticommutes with `b`.
 * `TauCeti.IsNonUnitalDGAlgebra.toIsDGAlgebra` and `TauCeti.IsDGAlgebra.toIsNonUnitalDGAlgebra`
   relate the two sets of axioms on a unital graded algebra.
 * `TauCeti.IsDGAlgebra.map_one_eq_zero` and `TauCeti.IsDGAlgebra.map_algebraMap`: the differential
@@ -132,6 +135,20 @@ theorem leibniz_of_map_eq_zero (h : IsNonUnitalDGAlgebra 𝒜 d) (a : A) {b : A}
 theorem leibniz_of_mem_zero (h : IsNonUnitalDGAlgebra 𝒜 d) {a : A} (ha : a ∈ 𝒜 0) (b : A) :
     d (a * b) = d a * b + a * d b := by
   simpa using h.leibniz ha b
+
+/-- The Leibniz rule for a left factor `a` of degree zero and a right factor commuting with `d a`:
+in this case `d` behaves as a derivation with values in a symmetric bimodule. -/
+theorem leibniz_of_mem_zero_of_commute (h : IsNonUnitalDGAlgebra 𝒜 d) {a b : A} (ha : a ∈ 𝒜 0)
+    (hab : Commute b (d a)) : d (a * b) = a * d b + b * d a := by
+  rw [h.leibniz_of_mem_zero ha, hab.eq, add_comm]
+
+/-- If `a` commutes with a cycle `b` of odd degree, then `d a` anticommutes with `b`: differentiate
+`a * b = b * a`. -/
+theorem map_mul_add_mul_map_of_commute (h : IsNonUnitalDGAlgebra 𝒜 d) {p : ℤ} {a b : A}
+    (hp : Odd p) (hb : b ∈ 𝒜 p) (hdb : d b = 0) (hab : Commute a b) :
+    d a * b + b * d a = 0 := by
+  rw [← h.leibniz_of_map_eq_zero a hdb, hab.eq, h.leibniz hb, hdb, Int.negOnePow_odd p hp]
+  simp
 
 /-- The product of two cycles in a nonunital DG algebra is a cycle. -/
 theorem map_mul_eq_zero_of_map_eq_zero (h : IsNonUnitalDGAlgebra 𝒜 d) {a b : A}

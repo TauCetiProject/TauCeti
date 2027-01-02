@@ -7,10 +7,6 @@ module
 
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 public import TauCeti.RingTheory.Kaehler.Logarithmic.Basic
-import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
-import TauCeti.RingTheory.Derivation.LogDeriv
 
 /-!
 # The logarithmic de Rham complex of a prelog ring
@@ -27,11 +23,12 @@ the characteristic is needed. The absolute complex of `(S, N)` is the case `R = 
 to a ring of Witt vectors with its Teichmüller prelog structure, it is the differential graded ring
 of which the logarithmic de Rham–Witt complex of Hesselholt and Madsen is a quotient.
 
-The complex is universal. A *logarithmic differential graded algebra* over `(S, N)` is a
-differential graded `R`-algebra `B` with a homomorphism `S → B⁰` and an additive map
-`dlog : N → B¹` with values in the cycles such that `d (β n) = β n * dlog n` (`LogDGStructure`), and
-these are the same as morphisms of differential graded algebras `ω* → B`
-(`LogDeRham.dgAlgHomEquiv`).
+The complex is universal. A *logarithmic differential graded algebra* over `(S, N)` relative to
+`(R, T)` is a differential graded `R`-algebra `B` with a homomorphism `S → B⁰` and an additive map
+`dlog : N → B¹` with values in the cycles, killing `T`, such that `d (β n) = β n * dlog n`. As `B`
+need not be graded commutative, it is also required that functions commute with the one-forms `d s`
+and `dlog n`, and that these one-forms square to zero (`LogDGStructure`). Such structures on `B` are
+the same as morphisms of differential graded algebras `ω* → B` (`LogDeRham.dgAlgHomEquiv`).
 
 ## Main definitions
 
@@ -50,11 +47,14 @@ these are the same as morphisms of differential graded algebras `ω* → B`
   algebra.
 * `TauCeti.LogDeRham.extDeriv_ι_dlog`, `TauCeti.LogDeRham.extDeriv_ιMulti_dlog`: the forms `dlog n`
   and their products are closed.
-* `TauCeti.LogDeRham.eq_extDeriv`: uniqueness of the exterior derivative.
+* `TauCeti.LogDeRham.extDeriv_unique`, `TauCeti.LogDeRham.extDeriv_unique_of_isExtDeriv`:
+  uniqueness of the exterior derivative.
 * `TauCeti.LogDeRham.dgAlgHomEquiv`: the universal property.
-* `TauCeti.LogDeRham.ofKaehlerDeRham_bijective`: for a prelog structure with values in the units
-  whose values on `T` are killed by `d`, in particular for the trivial log structure `N = Sˣ`, the
-  logarithmic de Rham complex is the ordinary one.
+* `TauCeti.LogDeRham.ofKaehlerDeRham_bijective_iff`: the logarithmic de Rham complex is the ordinary
+  one if and only if this holds in degree one.
+* `TauCeti.LogDeRham.ofKaehlerDeRham_bijective`: this is the case for a prelog structure with values
+  in the units whose values on `T` are killed by `d`, in particular for the trivial log structure
+  `N = Sˣ` with `T = ⊥`.
 
 ## Implementation notes
 
@@ -62,7 +62,7 @@ The exterior derivative on one-forms is additive but not `S`-linear, so it canno
 directly from the universal property of `ω¹`. Instead `ω ↦ (ω, dω)` is semilinear for the action
 `s • (ω, η) = (s • ω, s • η + ds ∧ ω)` of `S` on `ω¹ × ω*`, and it is the semilinear map attached to
 the logarithmic derivation `s ↦ (ds, 0)`, `n ↦ (dlog n, 0)`. The extension to all forms is
-`ExteriorAlgebra.liftTwistedDerivation`.
+`Derivation.extendOneForms`.
 
 ## References
 
@@ -191,68 +191,28 @@ private theorem extDerivOne_D (s : S) : extDerivOne R β T (D R β T s) = 0 := b
 private theorem extDerivOne_dlog (n : Additive N) : extDerivOne R β T (dlog R β T n) = 0 := by
   simp [extDerivOne, graphExtDerivOne]
 
+private theorem extDerivOne_sumElim (i : S ⊕ Additive N) :
+    extDerivOne R β T (Sum.elim (D R β T) (dlog R β T) i) = 0 :=
+  i.rec extDerivOne_D extDerivOne_dlog
+
 private theorem extDerivOne_mem_exteriorPower_two (ω : LogKaehlerDifferential R β T) :
-    extDerivOne R β T ω ∈ ⋀[S]^2 (LogKaehlerDifferential R β T) := by
-  induction ω using LogKaehlerDifferential.inductionOn with
-  | D s => simp [extDerivOne_D]
-  | dlog n => simp [extDerivOne_dlog]
-  | add x y hx hy => rw [map_add]; exact add_mem hx hy
-  | smul s x hx =>
-    rw [extDerivOne_smul]
-    exact add_mem
-      (SetLike.mul_mem_graded (ExteriorAlgebra.ι_mem_exteriorPower_one _)
-        (ExteriorAlgebra.ι_mem_exteriorPower_one _))
-      (Submodule.smul_mem _ s hx)
+    extDerivOne R β T ω ∈ ⋀[S]^2 (LogKaehlerDifferential R β T) :=
+  _root_.ExteriorAlgebra.map_mem_exteriorPower_two_of_span_eq_top extDerivOne_smul
+    (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T)
+    (fun i ↦ by rw [extDerivOne_sumElim]; exact zero_mem _) ω
 
 variable (R β T) in
 /-- **The exterior derivative of the logarithmic de Rham complex**: the `R`-linear endomorphism of
 `ω*` which is the universal derivation `S → ω¹` on functions, kills the one-forms `d s` and `dlog n`
 and satisfies the graded Leibniz rule `LogDeRham.extDeriv_mul`. -/
 def extDeriv : LogDeRham R β T →ₗ[R] LogDeRham R β T :=
-  ExteriorAlgebra.liftTwistedDerivation
-    (involute (Q := (0 : QuadraticForm S (LogKaehlerDifferential R β T))))
-    ((ExteriorAlgebra.ι S).compDer (D R β T))
-    (fun s ω ↦ by
-      simpa using ExteriorAlgebra.ι_mul_eq_involute_mul (D R β T s) (ExteriorAlgebra.ι S ω))
-    (extDerivOne R β T)
-    (fun s ω ↦ by simpa using extDerivOne_smul s ω)
-    (fun ω ↦ ExteriorAlgebra.mul_ι_add_involute_ι_mul_of_mem_exteriorPower even_two
-      (extDerivOne_mem_exteriorPower_two ω) ω)
-
-/-- On functions the exterior derivative is the universal derivation. -/
-@[simp]
-theorem extDeriv_algebraMap (s : S) :
-    extDeriv R β T (algebraMap S _ s) = ExteriorAlgebra.ι S (D R β T s) := by
-  simp [extDeriv]
-
-/-- The one-forms `d s` are closed. -/
-@[simp]
-theorem extDeriv_ι_D (s : S) : extDeriv R β T (ExteriorAlgebra.ι S (D R β T s)) = 0 := by
-  simp [extDeriv, extDerivOne_D]
-
-/-- The logarithmic differentials `dlog n` are closed. -/
-@[simp]
-theorem extDeriv_ι_dlog (n : Additive N) :
-    extDeriv R β T (ExteriorAlgebra.ι S (dlog R β T n)) = 0 := by
-  simp [extDeriv, extDerivOne_dlog]
+  (D R β T).extendOneForms (extDerivOne R β T) extDerivOne_smul extDerivOne_mem_exteriorPower_two
 
 variable (R β T) in
 /-- `extDeriv R β T` is an exterior derivative extending the universal derivation `S → ω¹`. -/
-theorem isExtDeriv_extDeriv : (D R β T).IsExtDeriv (extDeriv R β T) where
-  toIsDGAlgebra :=
-    have map_mem {n : ℕ} {x : LogDeRham R β T} (hx : x ∈ ⋀[S]^n (LogKaehlerDifferential R β T)) :
-        extDeriv R β T x ∈ ⋀[S]^(n + 1) (LogKaehlerDifferential R β T) :=
-      ExteriorAlgebra.liftTwistedDerivation_mem_exteriorPower _ _ _ _ _ _ (r := 1)
-        (fun ω ↦ by rw [involute_ι]; exact neg_mem (ExteriorAlgebra.ι_mem_exteriorPower_one ω))
-        (fun s ↦ ExteriorAlgebra.ι_mem_exteriorPower_one _)
-        extDerivOne_mem_exteriorPower_two hx
-    have leibniz := ExteriorAlgebra.liftTwistedDerivation_mul _ _ _ _ _ _
-    TauCeti.ExteriorAlgebra.isDGAlgebra_restrictScalarsIntegerGrading map_mem
-      (ExteriorAlgebra.map_map_eq_zero_of_span_eq_top
-        (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T) map_mem leibniz
-        (fun s ↦ by rw [extDeriv_algebraMap, extDeriv_ι_D])
-        (Sum.rec (fun s ↦ by simp) fun n ↦ by simp)) leibniz
-  map_algebraMap_eq_ι := extDeriv_algebraMap
+theorem isExtDeriv_extDeriv : (D R β T).IsExtDeriv (extDeriv R β T) :=
+  (D R β T).isExtDeriv_extendOneForms _ _ _ extDerivOne_D
+    (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T) extDerivOne_sumElim
 
 variable (R β T) in
 /-- **The logarithmic de Rham complex is a differential graded `R`-algebra.** -/
@@ -260,6 +220,23 @@ theorem isDGAlgebra :
     IsDGAlgebra (restrictScalarsIntegerGrading R S (LogKaehlerDifferential R β T))
       (extDeriv R β T) :=
   (isExtDeriv_extDeriv R β T).toIsDGAlgebra
+
+/-- On functions the exterior derivative is the universal derivation. -/
+@[simp]
+theorem extDeriv_algebraMap (s : S) :
+    extDeriv R β T (algebraMap S _ s) = ExteriorAlgebra.ι S (D R β T s) :=
+  (isExtDeriv_extDeriv R β T).map_algebraMap_eq_ι s
+
+/-- The one-forms `d s` are closed. -/
+@[simp]
+theorem extDeriv_ι_D (s : S) : extDeriv R β T (ExteriorAlgebra.ι S (D R β T s)) = 0 :=
+  (isExtDeriv_extDeriv R β T).map_ι_d s
+
+/-- The logarithmic differentials `dlog n` are closed. -/
+@[simp]
+theorem extDeriv_ι_dlog (n : Additive N) :
+    extDeriv R β T (ExteriorAlgebra.ι S (dlog R β T n)) = 0 := by
+  simp [extDeriv, extDerivOne_dlog]
 
 /-- The exterior derivative kills `1`. -/
 @[simp]
@@ -294,23 +271,33 @@ theorem extDeriv_extDeriv (x : LogDeRham R β T) : extDeriv R β T (extDeriv R �
 /-- Products of logarithmic differentials are closed. -/
 @[simp]
 theorem extDeriv_ιMulti_dlog {n : ℕ} (v : Fin n → Additive N) :
-    extDeriv R β T (ExteriorAlgebra.ιMulti S n fun i ↦ dlog R β T (v i)) = 0 := by
-  rw [ExteriorAlgebra.ιMulti_apply]
-  refine (isDGAlgebra R β T).mem_cycles.mp (Subalgebra.list_prod_mem _ fun w hw ↦ ?_)
-  obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hw
-  exact (isDGAlgebra R β T).mem_cycles.mpr (extDeriv_ι_dlog _)
+    extDeriv R β T (ExteriorAlgebra.ιMulti S n fun i ↦ dlog R β T (v i)) = 0 :=
+  (isExtDeriv_extDeriv R β T).map_ιMulti_eq_zero _ fun i ↦ extDeriv_ι_dlog (v i)
 
-/-- **Uniqueness of the exterior derivative**: `extDeriv R β T` is the only exterior derivative on
-`ω*` extending the universal derivation `S → ω¹` which kills the logarithmic differentials. -/
-theorem eq_extDeriv {d : LogDeRham R β T →ₗ[R] LogDeRham R β T} (hd : (D R β T).IsExtDeriv d)
-    (h : ∀ n : N, d (ExteriorAlgebra.ι S (dlog R β T (.ofMul n))) = 0) : d = extDeriv R β T := by
+/-- **Uniqueness of the exterior derivative**: an `R`-linear endomorphism of `ω*` which is the
+universal derivation `S → ω¹` on functions, kills the one-forms `d s` and `dlog n` and satisfies the
+graded Leibniz rule is `extDeriv R β T`. -/
+theorem extDeriv_unique {d : LogDeRham R β T →ₗ[R] LogDeRham R β T}
+    (h_algebraMap : ∀ s : S, d (algebraMap S _ s) = ExteriorAlgebra.ι S (D R β T s))
+    (h_ι_D : ∀ s : S, d (ExteriorAlgebra.ι S (D R β T s)) = 0)
+    (h_ι_dlog : ∀ n : N, d (ExteriorAlgebra.ι S (dlog R β T (.ofMul n))) = 0)
+    (h_mul : ∀ x y, d (x * y) = d x * y +
+      involute (Q := (0 : QuadraticForm S (LogKaehlerDifferential R β T))) x * d y) :
+    d = extDeriv R β T := by
   ext x
   induction x using inductionOn with
-  | algebraMap s => rw [hd.map_algebraMap_eq_ι, extDeriv_algebraMap]
-  | ι_D s => rw [hd.map_ι_d, extDeriv_ι_D]
-  | ι_dlog n => rw [h, extDeriv_ι_dlog]
-  | mul x y hx hy => rw [hd.leibniz_involute, extDeriv_mul, hx, hy]
+  | algebraMap s => rw [h_algebraMap, extDeriv_algebraMap]
+  | ι_D s => rw [h_ι_D, extDeriv_ι_D]
+  | ι_dlog n => rw [h_ι_dlog, extDeriv_ι_dlog]
+  | mul x y hx hy => rw [h_mul, extDeriv_mul, hx, hy]
   | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- `extDeriv R β T` is the only exterior derivative on `ω*` extending the universal derivation
+`S → ω¹` which kills the logarithmic differentials. -/
+theorem extDeriv_unique_of_isExtDeriv {d : LogDeRham R β T →ₗ[R] LogDeRham R β T}
+    (hd : (D R β T).IsExtDeriv d)
+    (h : ∀ n : N, d (ExteriorAlgebra.ι S (dlog R β T (.ofMul n))) = 0) : d = extDeriv R β T :=
+  extDeriv_unique hd.map_algebraMap_eq_ι hd.map_ι_d h hd.leibniz_involute
 
 end Construction
 
@@ -420,18 +407,13 @@ theorem comp_toAlgHom (hB : IsDGAlgebra ℬ dB) (hC : IsDGAlgebra 𝒞 dC) (Φ :
 theorem comp_dlog (hB : IsDGAlgebra ℬ dB) (hC : IsDGAlgebra 𝒞 dC) (Φ : DGAlgHom hB hC)
     (n : Additive N) : (δ.comp hB hC Φ).dlog n = Φ (δ.dlog n) := (rfl)
 
-/-- The Leibniz rule for a product of two functions. -/
-theorem d_toAlgHom_mul (hB : IsDGAlgebra ℬ dB) (s t : S) :
-    dB (δ.toAlgHom (s * t)) =
-      δ.toAlgHom s * dB (δ.toAlgHom t) + δ.toAlgHom t * dB (δ.toAlgHom s) := by
-  rw [map_mul, hB.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (δ.toAlgHom_mem s),
-    (δ.commute_d t s).eq, add_comm]
-
 /-- The map `ω¹ → B` with `d s ↦ d s` and `dlog n ↦ dlog n`, semilinear along `S → B`. -/
 private def oneForms (hB : IsDGAlgebra ℬ dB) :
     LogKaehlerDifferential R β T →ₛₗ[(δ.toAlgHom : S →+* B)] B :=
   LogKaehlerDifferential.liftSemilinear ((dB : B →+ B).comp (δ.toAlgHom : S →+ B)) δ.dlog
-    (fun s t ↦ by simpa using δ.d_toAlgHom_mul hB s t)
+    (fun s t ↦ by
+      simpa using hB.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero_of_commute (δ.toAlgHom_mem s)
+        (δ.commute_d t s))
     (fun r ↦ by simp [hB.map_algebraMap])
     (fun n ↦ by simpa using δ.d_eq_mul_dlog n) fun _ ht ↦ δ.dlog_of_mem ht
 
@@ -455,10 +437,10 @@ private theorem generator_mul_add_mul_swap (hB : IsDGAlgebra ℬ dB) (i j : S �
     δ.generator i * δ.generator j + δ.generator j * δ.generator i = 0 := by
   have hd (s : S) (n : Additive N) :
       dB (δ.toAlgHom s) * δ.dlog n + δ.dlog n * dB (δ.toAlgHom s) = 0 :=
-    hB.map_mul_add_mul_map_of_commute (δ.dlog_mem n.toMul)
+    hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_of_commute odd_one (δ.dlog_mem n.toMul)
       (δ.d_dlog n.toMul) (δ.commute_dlog s n.toMul)
   rcases i with s | m <;> rcases j with t | n <;> simp only [generator_inl, generator_inr]
-  · exact hB.map_mul_add_mul_map_of_commute
+  · exact hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_of_commute odd_one
       (by simpa using hB.map_mem (δ.toAlgHom_mem t)) (hB.sq_zero _) (δ.commute_d s t)
   · exact hd s n
   · rw [add_comm]
@@ -481,7 +463,7 @@ def liftLogDeRham (hB : IsDGAlgebra ℬ dB) : DGAlgHom (LogDeRham.isDGAlgebra R 
       (fun i ↦ by
         rw [oneForms_elim]
         exact i.rec δ.d_mul_self (δ.dlog_mul_self ·.toMul))
-      (fun i j ↦ by
+      (fun i j _ ↦ by
         rw [oneForms_elim, oneForms_elim]
         exact δ.generator_mul_add_mul_swap hB i j))
     (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T)
@@ -660,11 +642,13 @@ theorem map_comp (g : S' →ₐ[R] S'') (ψ : N' →* N'') (hψ : ∀ n, β'' (�
 
 /-- On one-forms, the map induced by a map of prelog rings is
 `TauCeti.LogKaehlerDifferential.map`. -/
+@[simp]
 theorem map_ι [Algebra S S'] [IsScalarTower R S S'] (φ : N →* N')
-    (hφ : ∀ n, β' (φ n) = algebraMap S S' (β n)) (hT : T ≤ T'.comap φ)
+    (hφ : ∀ n, β' (φ n) = IsScalarTower.toAlgHom R S S' (β n)) (hT : T ≤ T'.comap φ)
     (ω : LogKaehlerDifferential R β T) :
-    map (IsScalarTower.toAlgHom R S S') φ (by simpa using hφ) hT (ExteriorAlgebra.ι S ω) =
-      ExteriorAlgebra.ι S' (LogKaehlerDifferential.map R R φ hφ hT ω) := by
+    map (IsScalarTower.toAlgHom R S S') φ hφ hT (ExteriorAlgebra.ι S ω) =
+      ExteriorAlgebra.ι S' (LogKaehlerDifferential.map R R φ
+        (fun n ↦ (hφ n).trans (IsScalarTower.toAlgHom_apply R S S' (β n))) hT ω) := by
   induction ω using LogKaehlerDifferential.inductionOn with
   | D s => simp
   | dlog n => simp
@@ -722,30 +706,28 @@ theorem map_comp_ofKaehlerDeRham {S' N' : Type*} [CommRing S'] [Algebra R S'] [C
       (ofKaehlerDeRham R β' T').comp (KaehlerDeRham.map f) := by
   ext; simp
 
-/-- If the prelog structure has values in the units and `d` kills its values on `T`, the ordinary de
-Rham complex is a logarithmic differential graded algebra, with `dlog n = (β n)⁻¹ d (β n)`. -/
-private def unitLogDGStructure (hβ : ∀ n, IsUnit (β n))
-    (hT : ∀ t ∈ T, KaehlerDifferential.D R S (β t) = 0) :
-    LogDGStructure β T (restrictScalarsIntegerGrading R S Ω[S⁄R]) (KaehlerDeRham.extDeriv R S) where
-  toAlgHom := IsScalarTower.toAlgHom R S _
-  dlog := (ExteriorAlgebra.ι S).toAddMonoidHom.comp
-    ((KaehlerDifferential.D R S).logDeriv.comp (IsUnit.liftRight β hβ).toAdditive)
-  toAlgHom_mem := ExteriorAlgebra.algebraMap_mem_restrictScalarsIntegerGrading_zero
-  dlog_mem n := ExteriorAlgebra.ι_mem_restrictScalarsIntegerGrading_one _
-  d_eq_mul_dlog n := by
-    have h := (KaehlerDifferential.D R S).val_smul_logDeriv (IsUnit.liftRight β hβ n)
-    rw [IsUnit.coe_liftRight] at h
-    simp [← Algebra.smul_def, ← LinearMap.map_smul, -Derivation.logDeriv_apply, h]
-  d_dlog n := by
-    simpa using KaehlerDeRham.extDeriv_units_inv_smul_ι_D (IsUnit.liftRight β hβ n)
-  dlog_of_mem {t} ht := by
-    have h := ((KaehlerDifferential.D R S).logDeriv_eq_zero_iff (IsUnit.liftRight β hβ t)).2
-      (by rw [IsUnit.coe_liftRight]; exact hT t ht)
-    simp [-Derivation.logDeriv_apply, h]
-  commute_d s t := Algebra.commutes s _
-  commute_dlog s n := Algebra.commutes s _
-  d_mul_self s := by simp
-  dlog_mul_self n := by simp
+/-- The morphism from the ordinary to the logarithmic de Rham complex is the map of exterior
+algebras induced by `TauCeti.LogKaehlerDifferential.ofKaehlerDifferential`. -/
+theorem ofKaehlerDeRham_eq_map (x : ExteriorAlgebra S Ω[S⁄R]) :
+    ofKaehlerDeRham R β T x =
+      ExteriorAlgebra.map (LogKaehlerDifferential.ofKaehlerDifferential R β T) x := by
+  induction x using KaehlerDeRham.inductionOn with
+  | algebraMap s => simp
+  | ι_D s => simp
+  | mul x y hx hy => rw [map_mul, map_mul, hx, hy]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- The morphism from the ordinary to the logarithmic de Rham complex is bijective if and only if it
+is bijective on one-forms. -/
+theorem ofKaehlerDeRham_bijective_iff :
+    Function.Bijective (ofKaehlerDeRham R β T) ↔
+      Function.Bijective (LogKaehlerDifferential.ofKaehlerDifferential R β T) := by
+  rw [funext (ofKaehlerDeRham_eq_map (R := R) (β := β) (T := T))]
+  refine ⟨fun h ↦ ⟨fun x y hxy ↦ ?_, ExteriorAlgebra.map_surjective_iff.mp h.2⟩, fun h ↦
+    ⟨ExteriorAlgebra.map_injective ?_, ExteriorAlgebra.map_surjective_iff.mpr h.2⟩⟩
+  · exact (ExteriorAlgebra.ι_inj S x y).mp (h.1 (by simp [hxy]))
+  · let e := LinearEquiv.ofBijective _ h
+    exact ⟨e.symm.toLinearMap, LinearMap.ext e.symm_apply_apply⟩
 
 /-- **The logarithmic de Rham complex of a trivial log structure.** If the prelog structure takes
 values in the units of `S` and `d` kills its values on `T`, the canonical morphism from the ordinary
@@ -753,20 +735,9 @@ to the logarithmic de Rham complex is an isomorphism. -/
 theorem ofKaehlerDeRham_bijective (hβ : ∀ n, IsUnit (β n))
     (hT : ∀ t ∈ T, KaehlerDifferential.D R S (β t) = 0) :
     Function.Bijective (ofKaehlerDeRham R β T) := by
-  let Ψ := (unitLogDGStructure hβ hT).liftLogDeRham (KaehlerDeRham.isDGAlgebra R S)
-  have h₁ : Ψ.comp (ofKaehlerDeRham R β T) = .id _ := by
-    ext s
-    simp [Ψ, unitLogDGStructure]
-  have h₂ : (ofKaehlerDeRham R β T).comp Ψ = .id _ := by
-    ext n
-    · simp [Ψ, unitLogDGStructure]
-    · have hc : (↑(IsUnit.liftRight β hβ n)⁻¹ : S) * β n = 1 := by
-        rw [← IsUnit.coe_liftRight β hβ n, Units.inv_mul]
-      simp [Ψ, unitLogDGStructure, LogKaehlerDifferential.dlog_eq_smul_of_mul_eq_one R β T hc,
-        ← Algebra.smul_def]
-  exact Function.bijective_iff_has_inverse.mpr
-    ⟨Ψ, fun x ↦ by rw [← DGAlgHom.comp_apply, h₁, DGAlgHom.id_apply],
-      fun x ↦ by rw [← DGAlgHom.comp_apply, h₂, DGAlgHom.id_apply]⟩
+  rw [ofKaehlerDeRham_bijective_iff,
+    ← funext (LogKaehlerDifferential.ofKaehlerDifferentialEquiv_apply hβ hT)]
+  exact (LogKaehlerDifferential.ofKaehlerDifferentialEquiv R β T hβ hT).bijective
 
 end Ordinary
 

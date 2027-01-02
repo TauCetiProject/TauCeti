@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.IntegerGrading
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
+import TauCeti.Algebra.Homology.DG.Algebra.Hom.Adjoin
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Exterior derivatives extending a derivation
@@ -30,6 +33,8 @@ connection.
 ## Main definitions
 
 * `Derivation.IsExtDeriv d D`: `D` is an exterior derivative on `⋀Ω` extending `d`.
+* `Derivation.extendOneForms`: the extension to `⋀Ω` of a derivation `d : A → Ω` and an `R`-linear
+  map `d₁ : Ω → ⋀²Ω` with `d₁ (a • ω) = da ∧ ω + a • d₁ ω`.
 
 ## Main results
 
@@ -39,10 +44,15 @@ connection.
 * `ExteriorAlgebra.map_map_eq_zero_of_span_eq_top`: an endomorphism of `⋀Ω` raising the
   exterior degree by one and satisfying the graded Leibniz rule squares to zero as soon as its
   square kills functions and a spanning family of one-forms.
+* `ExteriorAlgebra.map_mem_exteriorPower_two_of_span_eq_top`: a derivative of one-forms takes values
+  in the two-forms as soon as it does on a spanning family.
+* `Derivation.isExtDeriv_extendOneForms`: the extension is an exterior derivative as soon as `d₁`
+  kills the exact one-forms and a spanning family of one-forms.
 * `Derivation.IsExtDeriv.leibniz_involute`: the graded Leibniz rule
   `D (x * y) = D x * y + involute x * D y` for all `x`, not only homogeneous ones.
 * `Derivation.IsExtDeriv.map_mem_exteriorPower`: `D` maps `⋀ⁿΩ` into `⋀ⁿ⁺¹Ω`.
 * `Derivation.IsExtDeriv.map_ι_d`: `D` kills the exact `1`-forms `d a`.
+* `Derivation.IsExtDeriv.map_ιMulti_eq_zero`: exterior products of closed one-forms are closed.
 * `Derivation.IsExtDeriv.leibniz_smul`: the Leibniz rule `D (a • x) = da ∧ x + a • D x` for a
   function `a`.
 * `Derivation.IsExtDeriv.apply_semilinearMap`: the map of forms `ExteriorAlgebra.semilinearMap φ`
@@ -104,6 +114,26 @@ theorem map_map_eq_zero_of_span_eq_top {ι : Type*} {v : ι → Ω}
     abel
   | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
 
+/-- Let `d₁ : Ω → ⋀Ω` be an additive map with `d₁ (a • ω) = da ∧ ω + a • d₁ ω` for a function
+`d : A → Ω`. Its values are two-forms as soon as those on a family spanning `Ω` are. -/
+theorem map_mem_exteriorPower_two_of_span_eq_top {F ι : Type*} [FunLike F Ω (ExteriorAlgebra A Ω)]
+    [AddMonoidHomClass F Ω (ExteriorAlgebra A Ω)] {d : A → Ω} {d₁ : F}
+    (hsmul : ∀ (a : A) (ω : Ω),
+      d₁ (a • ω) = ExteriorAlgebra.ι A (d a) * ExteriorAlgebra.ι A ω + a • d₁ ω)
+    {v : ι → Ω} (hv : Submodule.span A (Set.range v) = ⊤) (h : ∀ i, d₁ (v i) ∈ ⋀[A]^2 Ω) (ω : Ω) :
+    d₁ ω ∈ ⋀[A]^2 Ω := by
+  induction (hv ▸ Submodule.mem_top : ω ∈ Submodule.span A (Set.range v)) using
+    Submodule.span_induction with
+  | mem ω hω =>
+    obtain ⟨i, rfl⟩ := hω
+    exact h i
+  | zero => rw [map_zero]; exact zero_mem _
+  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
+  | smul a ω _ hω =>
+    rw [hsmul]
+    exact add_mem (SetLike.mul_mem_graded (ι_mem_exteriorPower_one _) (ι_mem_exteriorPower_one _))
+      (Submodule.smul_mem _ a hω)
+
 end ExteriorAlgebra
 
 namespace Derivation
@@ -117,6 +147,65 @@ structure IsExtDeriv (d : Derivation R A Ω)
   /-- On functions the exterior derivative is `d`. -/
   map_algebraMap_eq_ι (a : A) :
     D (algebraMap A (ExteriorAlgebra A Ω) a) = ExteriorAlgebra.ι A (d a)
+
+section Construction
+
+/-! ### Extending a derivation and a derivative of one-forms -/
+
+variable (d : Derivation R A Ω) (d₁ : Ω →ₗ[R] ExteriorAlgebra A Ω)
+  (hsmul : ∀ (a : A) (ω : Ω),
+    d₁ (a • ω) = ExteriorAlgebra.ι A (d a) * ExteriorAlgebra.ι A ω + a • d₁ ω)
+  (hmem : ∀ ω, d₁ ω ∈ ⋀[A]^2 Ω)
+
+/-- The extension to `⋀Ω` of a derivation `d : A → Ω` and an `R`-linear map `d₁ : Ω → ⋀²Ω` with
+`d₁ (a • ω) = da ∧ ω + a • d₁ ω`: the `R`-linear endomorphism which is `d` on functions and `d₁` on
+one-forms and satisfies the graded Leibniz rule `Derivation.extendOneForms_mul`. -/
+noncomputable def extendOneForms : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω :=
+  ExteriorAlgebra.liftTwistedDerivation (involute (Q := (0 : QuadraticForm A Ω)))
+    ((ExteriorAlgebra.ι A).compDer d)
+    (fun a ω ↦ by simpa using ExteriorAlgebra.ι_mul_eq_involute_mul (d a) (ExteriorAlgebra.ι A ω))
+    d₁ (fun a ω ↦ by simpa using hsmul a ω)
+    (fun ω ↦ ExteriorAlgebra.mul_ι_add_involute_ι_mul_of_mem_exteriorPower even_two (hmem ω) ω)
+
+/-- On functions the extension is `d`. -/
+@[simp]
+theorem extendOneForms_algebraMap (a : A) :
+    d.extendOneForms d₁ hsmul hmem (algebraMap A _ a) = ExteriorAlgebra.ι A (d a) := by
+  simp [extendOneForms]
+
+/-- On one-forms the extension is `d₁`. -/
+@[simp]
+theorem extendOneForms_ι (ω : Ω) :
+    d.extendOneForms d₁ hsmul hmem (ExteriorAlgebra.ι A ω) = d₁ ω := by
+  simp [extendOneForms]
+
+/-- The graded Leibniz rule for the extension, with the sign given by the grade involution. -/
+theorem extendOneForms_mul (x y : ExteriorAlgebra A Ω) :
+    d.extendOneForms d₁ hsmul hmem (x * y) = d.extendOneForms d₁ hsmul hmem x * y +
+      involute (Q := (0 : QuadraticForm A Ω)) x * d.extendOneForms d₁ hsmul hmem y :=
+  ExteriorAlgebra.liftTwistedDerivation_mul _ _ _ _ _ _ x y
+
+/-- The extension raises the exterior degree by one. -/
+theorem extendOneForms_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra A Ω} (hx : x ∈ ⋀[A]^n Ω) :
+    d.extendOneForms d₁ hsmul hmem x ∈ ⋀[A]^(n + 1) Ω :=
+  ExteriorAlgebra.liftTwistedDerivation_mem_exteriorPower _ _ _ _ _ _ (r := 1)
+    (fun ω ↦ by rw [involute_ι]; exact neg_mem (ι_mem_exteriorPower_one ω))
+    (fun _ ↦ ι_mem_exteriorPower_one _) hmem hx
+
+/-- The extension of `d` and `d₁` is an exterior derivative as soon as `d₁` kills the exact
+one-forms `d a` and the one-forms of a family spanning `Ω`. -/
+theorem isExtDeriv_extendOneForms (hd : ∀ a, d₁ (d a) = 0) {ι : Type*} {v : ι → Ω}
+    (hv : Submodule.span A (Set.range v) = ⊤) (h : ∀ i, d₁ (v i) = 0) :
+    d.IsExtDeriv (d.extendOneForms d₁ hsmul hmem) where
+  toIsDGAlgebra := isDGAlgebra_restrictScalarsIntegerGrading
+    (d.extendOneForms_mem_exteriorPower d₁ hsmul hmem)
+    (ExteriorAlgebra.map_map_eq_zero_of_span_eq_top hv
+      (d.extendOneForms_mem_exteriorPower d₁ hsmul hmem) (d.extendOneForms_mul d₁ hsmul hmem)
+      (fun a ↦ by simp [hd]) fun i ↦ by simp [h])
+    (d.extendOneForms_mul d₁ hsmul hmem)
+  map_algebraMap_eq_ι := d.extendOneForms_algebraMap d₁ hsmul hmem
+
+end Construction
 
 namespace IsExtDeriv
 
@@ -143,6 +232,15 @@ theorem map_mem_exteriorPower (hD : d.IsExtDeriv D) {n : ℕ} {x : ExteriorAlgeb
 theorem map_ι_d (hD : d.IsExtDeriv D) (a : A) : D (ExteriorAlgebra.ι A (d a)) = 0 := by
   rw [← hD.map_algebraMap_eq_ι, hD.sq_zero]
 
+/-- The exterior product of closed one-forms is closed. -/
+theorem map_ιMulti_eq_zero (hD : d.IsExtDeriv D) {n : ℕ} (v : Fin n → Ω)
+    (hv : ∀ i, D (ExteriorAlgebra.ι A (v i)) = 0) : D (ExteriorAlgebra.ιMulti A n v) = 0 := by
+  induction n with
+  | zero => rw [ExteriorAlgebra.ιMulti_zero_apply, hD.map_one_eq_zero]
+  | succ n ih =>
+    rw [ExteriorAlgebra.ιMulti_succ_apply]
+    exact hD.toIsNonUnitalDGAlgebra.map_mul_eq_zero_of_map_eq_zero (hv 0) (ih _ fun i ↦ hv i.succ)
+
 /-- The Leibniz rule for multiplication by a function: `D (a • x) = da ∧ x + a • D x`. -/
 theorem leibniz_smul (hD : d.IsExtDeriv D) (a : A) (x : ExteriorAlgebra A Ω) :
     D (a • x) = ExteriorAlgebra.ι A (d a) * x + a • D x := by
@@ -163,29 +261,12 @@ noncomputable def toDGAlgHom (hD : d.IsExtDeriv D) (hB : TauCeti.IsDGAlgebra ℬ
     (h₀ : ∀ a, F (algebraMap A _ a) ∈ ℬ 0) (h₁ : ∀ i, F (ExteriorAlgebra.ι A (v i)) ∈ ℬ 1)
     (hd₀ : ∀ a, dB (F (algebraMap A _ a)) = F (ExteriorAlgebra.ι A (d a)))
     (hd₁ : ∀ i, dB (F (ExteriorAlgebra.ι A (v i))) = F (D (ExteriorAlgebra.ι A (v i)))) :
-    TauCeti.DGAlgHom hD.toIsDGAlgebra hB where
-  toGradedAlgHom :=
-    { toAlgHom := F, map_mem := algHom_mem_of_mem_restrictScalarsIntegerGrading F hv h₀ h₁ }
-  map_d' x := by
-    have hmul (x y : ExteriorAlgebra A Ω) : dB (F x * F y) =
-        dB (F x) * F y + F (involute (Q := (0 : QuadraticForm A Ω)) x) * dB (F y) := by
-      induction x using DirectSum.Decomposition.inductionOn
-        (restrictScalarsIntegerGrading R A Ω) with
-      | zero => simp
-      | homogeneous x =>
-        rw [hB.leibniz (algHom_mem_of_mem_restrictScalarsIntegerGrading F hv h₀ h₁ x.property),
-          involute_of_mem_restrictScalarsIntegerGrading x.property, Units.smul_def,
-          Units.smul_def, map_zsmul, smul_mul_assoc]
-      | add x x' hx hx' =>
-        simp only [map_add, add_mul, hx, hx']
-        abel
-    -- The graded algebra homomorphism built here has underlying function `F`.
-    change dB (F x) = F (D x)
-    induction x using ExteriorAlgebra.induction_of_span_eq_top hv with
-    | algebraMap a => rw [hd₀, hD.map_algebraMap_eq_ι]
-    | ι i => exact hd₁ i
-    | mul x y hx hy => rw [map_mul, hmul, hx, hy, hD.leibniz_involute, map_add, map_mul, map_mul]
-    | add x y hx hy => simp only [map_add, hx, hy]
+    TauCeti.DGAlgHom hD.toIsDGAlgebra hB :=
+  TauCeti.DGAlgHom.ofAdjoinRangeEqTop (deg := Sum.elim (fun _ ↦ 0) fun _ ↦ 1) hD.toIsDGAlgebra hB F
+    (ExteriorAlgebra.adjoin_range_sumElim_eq_top_of_span_eq_top R hv)
+    (Sum.rec algebraMap_mem_restrictScalarsIntegerGrading_zero
+      fun i ↦ ι_mem_restrictScalarsIntegerGrading_one (v i))
+    (Sum.rec h₀ h₁) (Sum.rec (fun a ↦ by simp [hd₀, hD.map_algebraMap_eq_ι]) hd₁)
 
 /-- The morphism of differential graded algebras `hD.toDGAlgHom hB F` is `F` on elements. -/
 @[simp]
@@ -194,8 +275,8 @@ theorem toDGAlgHom_apply (hD : d.IsExtDeriv D) (hB : TauCeti.IsDGAlgebra ℬ dB)
     (h₀ : ∀ a, F (algebraMap A _ a) ∈ ℬ 0) (h₁ : ∀ i, F (ExteriorAlgebra.ι A (v i)) ∈ ℬ 1)
     (hd₀ : ∀ a, dB (F (algebraMap A _ a)) = F (ExteriorAlgebra.ι A (d a)))
     (hd₁ : ∀ i, dB (F (ExteriorAlgebra.ι A (v i))) = F (D (ExteriorAlgebra.ι A (v i))))
-    (x : ExteriorAlgebra A Ω) : hD.toDGAlgHom hB F hv h₀ h₁ hd₀ hd₁ x = F x :=
-  (rfl)
+    (x : ExteriorAlgebra A Ω) : hD.toDGAlgHom hB F hv h₀ h₁ hd₀ hd₁ x = F x := by
+  rw [toDGAlgHom, TauCeti.DGAlgHom.coe_ofAdjoinRangeEqTop]
 
 end DGAlgHom
 

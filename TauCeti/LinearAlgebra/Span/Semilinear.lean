@@ -25,9 +25,10 @@ For two maps `f` and `f'` which are semilinear along the same `σ`, the pair `(f
 the span of the pairs `(f y, f' y)` for `y ∈ s` if `x` lies in the span of `s`
 (`LinearMap.prodMk_mem_span_image_of_mem_span`).
 
-For a map `φ : M → B` into a ring which is semilinear along `f : S → B`, two properties of the
-values of `φ` can be checked on a family spanning `M`: that they commute with the values of `f`
-(`LinearMap.commute_of_span_range_eq_top`) and, in that case, that they square to zero
+Let `φ : M → B` be a map into a semiring which is semilinear along `f : S → B`. The values of `φ`
+commute with those of `f` as soon as they do on a family spanning `M`
+(`LinearMap.commute_of_span_range_eq_top`). They square to zero as soon as, on a family spanning
+`M`, they commute with the values of `f`, square to zero and pairwise anticommute
 (`LinearMap.mul_self_eq_zero_of_span_range_eq_top`).
 -/
 
@@ -86,11 +87,13 @@ theorem LinearMap.commute_of_span_range_eq_top [Semiring B] {f : S →+* B} (φ 
     exact ((Commute.all s t).map f).mul_right hx
 
 /-- The values of a semilinear map `φ : M →ₛₗ[f] B` into a semiring square to zero as soon as
-those on a family spanning `M` commute with the values of `f`, square to zero and anticommute. -/
+those on a family spanning `M` commute with the values of `f`, square to zero and pairwise
+anticommute. -/
 theorem LinearMap.mul_self_eq_zero_of_span_range_eq_top [Semiring B] {f : S →+* B}
     (φ : M →ₛₗ[f] B) (hv : Submodule.span S (Set.range v) = ⊤)
     (hcomm : ∀ s i, Commute (f s) (φ (v i))) (hsq : ∀ i, φ (v i) * φ (v i) = 0)
-    (hanti : ∀ i j, φ (v i) * φ (v j) + φ (v j) * φ (v i) = 0) (m : M) : φ m * φ m = 0 := by
+    (hanti : ∀ i j, i ≠ j → φ (v i) * φ (v j) + φ (v j) * φ (v i) = 0) (m : M) :
+    φ m * φ m = 0 := by
   have hmem (m : M) : m ∈ Submodule.span S (Set.range v) := hv ▸ Submodule.mem_top
   have hmul (s : S) (x y : M) : φ x * φ (s • y) = f s * (φ x * φ y) := by
     rw [map_smulₛₗ, smul_eq_mul, ← mul_assoc, ← (φ.commute_of_span_range_eq_top hv hcomm s x).eq,
@@ -102,7 +105,9 @@ theorem LinearMap.mul_self_eq_zero_of_span_range_eq_top [Semiring B] {f : S →+
     | mem_mem x y hx hy =>
       obtain ⟨i, rfl⟩ := hx
       obtain ⟨j, rfl⟩ := hy
-      exact hanti i j
+      obtain rfl | hij := eq_or_ne i j
+      · rw [hsq, add_zero]
+      · exact hanti i j hij
     | zero_left | zero_right => simp
     | add_left x y z _ _ _ hx hy | add_right z x y _ _ _ hx hy =>
       rw [map_add, mul_add, add_mul, add_add_add_comm, hx, hy, add_zero]
