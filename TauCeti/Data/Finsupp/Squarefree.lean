@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Colex
 public import Mathlib.Combinatorics.SetFamily.Shadow
 import TauCeti.Combinatorics.Colex
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.Data.Finsupp.UnitStep
 
 /-!
 # Squarefree monomials as sets of variables
@@ -31,8 +32,6 @@ Clements–Lindström theorem becomes the Kruskal–Katona theorem for upper sha
 
 ## Main results
 
-* `Finsupp.sum_support_single_one_eq_iff`: a monomial is the squarefree monomial of its support if
-  and only if its exponents are at most `1`.
 * `Finsupp.toLex_sum_single_one_lt_iff`: the lexicographic order on squarefree monomials.
 * `TauCeti.boxMonomials_two`: the monomials of degree `d` with exponents less than `2` are those of
   the `d`-element sets.
@@ -51,15 +50,6 @@ open scoped FinsetFamily
 namespace Finsupp
 
 variable {σ : Type*}
-
-/-- A monomial is the squarefree monomial of the set of its variables if and only if all its
-exponents are at most `1`. -/
-theorem sum_support_single_one_eq_iff {u : σ →₀ ℕ} :
-    ∑ i ∈ u.support, single i 1 = u ↔ ∀ i, u i ≤ 1 := by
-  classical
-  simp only [Finsupp.ext_iff, finsetSum_single_one_apply, mem_support_iff]
-  refine forall_congr' fun i ↦ ?_
-  split_ifs <;> omega
 
 /-- The squarefree monomial of `s` is lexicographically smaller than that of `t` if and only if `t`
 has an element `a ∉ s` such that `s` and `t` have the same elements less than `a`. For a linear
