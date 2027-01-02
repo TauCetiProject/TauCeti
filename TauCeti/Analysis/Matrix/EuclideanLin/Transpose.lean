@@ -20,6 +20,7 @@ product as `Lᴴ`: `⟪a, L u⟫ = ⟪Lᴴ a, u⟫`. For a real matrix `Lᴴ = L
 ## Main results
 
 * `Matrix.inner_toEuclideanLin_eq_inner_conjTranspose`: `⟪a, L u⟫ = ⟪Lᴴ a, u⟫`.
+* `Matrix.inner_transpose_toEuclideanLin`: transposition swaps the arguments up to conjugation.
 * `Matrix.inner_toEuclideanLin_eq_inner_transpose`: `⟪a, L u⟫ = ⟪Lᵀ a, u⟫` for a real matrix.
 * `Matrix.adjoint_toEuclideanLin_eq_toEuclideanLin_transpose`: the adjoint of the map of a real
   matrix `L` is the map of `Lᵀ`.
@@ -43,6 +44,14 @@ theorem inner_toEuclideanLin_eq_inner_conjTranspose (L : Matrix m n 𝕜)
     (a : EuclideanSpace 𝕜 m) (u : EuclideanSpace 𝕜 n) :
     ⟪a, L.toEuclideanLin u⟫_𝕜 = ⟪Lᴴ.toEuclideanLin a, u⟫_𝕜 := by
   rw [toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_left]
+
+/-- Transposition exchanges the two arguments of the inner product up to entrywise conjugation. -/
+theorem inner_transpose_toEuclideanLin
+    (A : Matrix m n 𝕜) (x : EuclideanSpace 𝕜 n) (y : EuclideanSpace 𝕜 m) :
+    ⟪x, Aᵀ.toEuclideanLin y⟫_𝕜 =
+      ⟪WithLp.toLp 2 (star y.ofLp), A.toEuclideanLin (WithLp.toLp 2 (star x.ofLp))⟫_𝕜 := by
+  simp only [EuclideanSpace.inner_eq_star_dotProduct, toLpLin_apply, star_star]
+  rw [dotProduct_comm, dotProduct_transpose_mulVec, dotProduct_comm]
 
 /-- A real matrix `L` moves across the inner product of Euclidean space as its transpose:
 `⟪a, L u⟫ = ⟪Lᵀ a, u⟫`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 
 /-!
 # Transposition on the unitary group
@@ -17,7 +18,6 @@ conjugation: `⟪x, Uᵀ y⟫ = ⟪conj y, U (conj x)⟫`.
 
 ## Main results
 
-* `Matrix.inner_transpose_toEuclideanLin`: the identity for any rectangular matrix.
 * `Matrix.UnitaryGroup.inner_transpose_smul`: `⟪x, Uᵀ y⟫ = ⟪conj y, U (conj x)⟫`.
 -/
 
@@ -26,15 +26,6 @@ public section
 open scoped InnerProductSpace
 
 namespace Matrix
-
-/-- Transposition exchanges the two arguments of the inner product up to entrywise conjugation. -/
-theorem inner_transpose_toEuclideanLin {m n 𝕜 : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] [RCLike 𝕜]
-    (A : Matrix m n 𝕜) (x : EuclideanSpace 𝕜 n) (y : EuclideanSpace 𝕜 m) :
-    ⟪x, Aᵀ.toEuclideanLin y⟫_𝕜 =
-      ⟪WithLp.toLp 2 (star y.ofLp), A.toEuclideanLin (WithLp.toLp 2 (star x.ofLp))⟫_𝕜 := by
-  simp only [EuclideanSpace.inner_eq_star_dotProduct, toLpLin_apply, star_star]
-  rw [dotProduct_comm, dotProduct_transpose_mulVec, dotProduct_comm]
 
 namespace UnitaryGroup
 
@@ -45,8 +36,9 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 theorem inner_transpose_smul {𝕜 : Type*} [RCLike 𝕜] (U : unitaryGroup n 𝕜)
     (x y : EuclideanSpace 𝕜 n) :
     ⟪x, UnitaryGroup.transpose U • y⟫_𝕜 =
-      ⟪WithLp.toLp 2 (star y.ofLp), U • WithLp.toLp 2 (star x.ofLp)⟫_𝕜 :=
-  inner_transpose_toEuclideanLin U.val x y
+      ⟪WithLp.toLp 2 (star y.ofLp), U • WithLp.toLp 2 (star x.ofLp)⟫_𝕜 := by
+  simpa only [Submonoid.smul_def, transpose_coe, toLpLin_apply, ← Matrix.smul_eq_mulVec,
+    WithLp.toLp_smul, WithLp.toLp_ofLp] using inner_transpose_toEuclideanLin U.val x y
 
 end UnitaryGroup
 
