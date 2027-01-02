@@ -97,13 +97,16 @@ In the same namespace:
 * `IsTiltedFloerHomotopy.isOpenEmbedding_continuationCylinderRecord`: the space of continuation
   cylinders is an open subspace, the complement of the boundary, under all of these conditions.
 * `IsFloerHomotopy.finite_setOf_mem_periodicSolutions_of_isFloerEnd`: an end has finitely many
-  one-periodic orbits in `Q` if these are nondegenerate. So compactness, the closed embeddings and
-  the closed boundary hold if the orbits in `Q` are nondegenerate at both ends. These are the
-  results of `IsTiltedFloerHomotopy` with the suffix `_of_isNondegenerateFixedPt`:
-  `isCompact_brokenContinuationSpace_of_isNondegenerateFixedPt`,
-  `isClosedEmbedding_brokenContinuationSpaceSourceComp_of_isNondegenerateFixedPt`,
-  `isClosedEmbedding_brokenContinuationSpaceTargetComp_of_isNondegenerateFixedPt` and
-  `isClosed_brokenContinuationSpaceBoundary_of_isNondegenerateFixedPt`.
+  one-periodic orbits in `Q` if these are nondegenerate.
+  In the results of `IsTiltedFloerHomotopy` with the suffix `_of_isNondegenerateFixedPt`,
+  nondegeneracy of the orbits in `Q` at both ends therefore replaces the finiteness hypothesis:
+  * `isCompact_brokenContinuationSpace_of_isNondegenerateFixedPt`,
+    `isClosedEmbedding_brokenContinuationSpaceSourceComp_of_isNondegenerateFixedPt`,
+    `isClosedEmbedding_brokenContinuationSpaceTargetComp_of_isNondegenerateFixedPt`: compactness
+    and the closed embeddings, if there are countably many levels.
+  * `isClosed_brokenContinuationSpaceBoundary_of_isNondegenerateFixedPt`: the boundary is closed,
+    if there are countably many levels and the levels of each end separate the actions of its
+    orbits in `Q`.
 
 ## References
 
@@ -613,7 +616,7 @@ theorem isCompact_brokenContinuationSpace_of_isNondegenerateFixedPt :
     (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd h.right h.isCompact hnd₁)
 
 /-- **The composition maps breaking over `-∞` are closed embeddings**, if the one-periodic orbits in
-`Q` are nondegenerate at both ends. -/
+`Q` are nondegenerate at both ends and there are countably many levels. -/
 theorem isClosedEmbedding_brokenContinuationSpaceSourceComp_of_isNondegenerateFixedPt
     (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z}) :
     IsClosedEmbedding (h.brokenContinuationSpaceSourceComp p z q) :=
@@ -622,7 +625,7 @@ theorem isClosedEmbedding_brokenContinuationSpaceSourceComp_of_isNondegenerateFi
     (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd h.right h.isCompact hnd₁) z
 
 /-- **The composition maps breaking over `+∞` are closed embeddings**, if the one-periodic orbits in
-`Q` are nondegenerate at both ends. -/
+`Q` are nondegenerate at both ends and there are countably many levels. -/
 theorem isClosedEmbedding_brokenContinuationSpaceTargetComp_of_isNondegenerateFixedPt
     (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z}) :
     IsClosedEmbedding (h.brokenContinuationSpaceTargetComp p z q) :=

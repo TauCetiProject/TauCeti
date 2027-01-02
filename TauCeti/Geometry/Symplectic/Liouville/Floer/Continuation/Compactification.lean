@@ -34,8 +34,10 @@ that there are finitely many. They are all one-periodic orbits if the slopes `a�
 periods of the Hamiltonian vector field `X_r` of the radial coordinate
 (`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_periodic`), but this is not
 assumed. Compactness, the closed embeddings of the composition maps and the closedness of the
-boundary need no condition at infinity: they hold for any compact `Q`, and are the results with the
-suffix `_of_isNondegenerateFixedPt` in the namespace
+boundary need no condition at infinity. For any compact `Q` whose orbits are nondegenerate at both
+ends, the first two hold if there are countably many levels, and the third if moreover the levels of
+each end separate the actions of its orbits in `Q`. These are the results with the suffix
+`_of_isNondegenerateFixedPt` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopy`, applied to `Q = {r ≤ R}`.
 
 The data of the construction are collected in
@@ -58,7 +60,9 @@ In the namespace `TauCeti.IsLiouvilleCompletion`:
 * `continuationCylinderSpace_setOf_liouvilleRadialCoordinate_le`: the continuation cylinders with
   values in `{r ≤ R}` are all continuation cylinders between two loops in `{r ≤ R}`.
 * `isOpenEmbedding_continuationCylinderRecord`: the space of all continuation cylinders is an open
-  subspace of the compactified moduli space.
+  subspace of the compactified moduli space, if the slope is nondecreasing in `s`, the orbits in
+  `{r ≤ R}` are nondegenerate at both ends, and there are countably many levels, which separate the
+  actions of these orbits.
 * `exists_isTiltedFloerHomotopy_continuationHomotopy`: for `R > 1`, the data exist for the
   continuation homotopy between smooth Hamiltonians whose orbits in `{r ≤ R}` are nondegenerate,
   given smooth tame families of almost complex structures of contact type on `{r > R}` at the ends.
@@ -138,10 +142,11 @@ variable {G : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → SmoothAlmostComplexS
 /-- **The moduli space of all continuation cylinders is an open subspace of its compactification.**
 Let `p` and `q` be stationary cylinders of the two ends in `{r ≤ R}`. On a Liouville completion, for
 Hamiltonians of slope nondecreasing in `s` and almost complex structures of contact type on
-`{r > R}`, if the one-periodic orbits in `{r ≤ R}` are nondegenerate at both ends and the levels
-separate their actions, the map from the space of all continuation cylinders from the loop of `p` to
-the loop of `q`, with no condition on their values, to the compactified space is an open embedding.
-Its image is the complement of the boundary, by `range_continuationCylinderRecord` in the namespace
+`{r > R}`, if the one-periodic orbits in `{r ≤ R}` are nondegenerate at both ends and there are
+countably many levels, which separate their actions, the map from the space of all continuation
+cylinders from the loop of `p` to the loop of `q`, with no condition on their values, to the
+compactified space is an open embedding. Its image is the complement of the boundary, by
+`range_continuationCylinderRecord` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopy`. -/
 theorem isOpenEmbedding_continuationCylinderRecord
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
