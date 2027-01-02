@@ -10,7 +10,7 @@ public import TauCeti.Data.Sym.Pi
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Fiber
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Polynomial
 import TauCeti.Analysis.Complex.AbsMax
-import TauCeti.Analysis.Complex.StripEnd
+import TauCeti.Analysis.Complex.Strip.End
 import TauCeti.Data.Sym.Pair
 import TauCeti.Geometry.Manifold.SymmetricPower.ConstantCoordinates
 import TauCeti.Geometry.Manifold.SymmetricPower.Strip

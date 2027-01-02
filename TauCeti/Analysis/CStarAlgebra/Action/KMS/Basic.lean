@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.Analytic
 public import TauCeti.Analysis.CStarAlgebra.Action.Hom
 public import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
+public import TauCeti.Analysis.Complex.Strip.Function
 import Mathlib.Analysis.Complex.Liouville
-import Mathlib.Analysis.Complex.PhragmenLindelof
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
 import TauCeti.Analysis.Complex.Conformal.Reflection.Principle
 
@@ -77,11 +77,9 @@ variable {A : Type*} [NonUnitalCStarAlgebra A]
 it is bounded and continuous on the closed strip between the real axis and the line
 `im z = β`, holomorphic on the open strip, and has the boundary values
 `F t = φ (a α_t(b))` and `F (t + iβ) = φ (α_t(b) a)`. -/
+@[mk_iff isKMSFunction_def]
 structure IsKMSFunction (α : CStarAction (Multiplicative ℝ) A) (β : ℝ) (φ : A →L[ℂ] ℂ)
-    (a b : A) (F : ℂ → ℂ) : Prop where
-  continuousOn : ContinuousOn F (im ⁻¹' uIcc 0 β)
-  differentiableOn : DifferentiableOn ℂ F (im ⁻¹' uIoo 0 β)
-  isBounded_image : Bornology.IsBounded (F '' (im ⁻¹' uIcc 0 β))
+    (a b : A) (F : ℂ → ℂ) : Prop extends IsStripFunction β F where
   apply_ofReal (t : ℝ) : F t = φ (a * α (Multiplicative.ofAdd t) b)
   apply_ofReal_add_mul_I (t : ℝ) : F (t + β * I) = φ (α (Multiplicative.ofAdd t) b * a)
 
@@ -95,27 +93,25 @@ strip, holomorphic on the open strip and has the same values on the real axis. -
 theorem eqOn_of_apply_ofReal (hF : α.IsKMSFunction β φ a b F)
     (hGc : ContinuousOn G (im ⁻¹' uIcc 0 β)) (hGd : DifferentiableOn ℂ G (im ⁻¹' uIoo 0 β))
     (hG : ∀ t : ℝ, G t = φ (a * α (Multiplicative.ofAdd t) b)) :
-    EqOn F G (im ⁻¹' uIcc 0 β) := fun _ hz =>
-  sub_eq_zero.mp <| eqOn_zero_im_preimage_uIcc_of_zero_on_real_axis (hF.continuousOn.sub hGc)
-    (hF.differentiableOn.sub hGd) (fun t => by simp [hF.apply_ofReal, hG]) hz
+    EqOn F G (im ⁻¹' uIcc 0 β) :=
+  eqOn_im_preimage_uIcc_of_eq_on_real_axis hF.continuousOn hF.differentiableOn hGc hGd
+    fun t => (hF.apply_ofReal t).trans (hG t).symm
 
 /-- **Uniqueness of KMS functions.** Two KMS functions of the same pair agree on the strip. -/
 theorem eqOn (hF : α.IsKMSFunction β φ a b F) (hG : α.IsKMSFunction β φ a b G) :
     EqOn F G (im ⁻¹' uIcc 0 β) :=
-  hF.eqOn_of_apply_ofReal hG.continuousOn hG.differentiableOn hG.apply_ofReal
+  hF.toIsStripFunction.eqOn hG.toIsStripFunction fun t =>
+    (hF.apply_ofReal t).trans (hG.apply_ofReal t).symm
 
 /-- Subtracting KMS functions with the same first coefficient subtracts the second
 coefficients. -/
 theorem sub_right {c : A} (hF : α.IsKMSFunction β φ a b F)
     (hG : α.IsKMSFunction β φ a c G) :
-    α.IsKMSFunction β φ a (b - c) (fun z => F z - G z) where
-  continuousOn := hF.continuousOn.sub hG.continuousOn
-  differentiableOn := hF.differentiableOn.sub hG.differentiableOn
-  isBounded_image := (hF.isBounded_image.sub hG.isBounded_image).subset
-    (image_subset_iff.mpr fun z hz => ⟨F z, mem_image_of_mem F hz,
-      G z, mem_image_of_mem G hz, rfl⟩)
-  apply_ofReal t := by simp [hF.apply_ofReal, hG.apply_ofReal, mul_sub]
-  apply_ofReal_add_mul_I t := by
+    α.IsKMSFunction β φ a (b - c) (fun z => F z - G z) := by
+  refine ⟨hF.toIsStripFunction.sub hG.toIsStripFunction, ?_, ?_⟩
+  · intro t
+    simp [hF.apply_ofReal, hG.apply_ofReal, mul_sub]
+  · intro t
     simp [hF.apply_ofReal_add_mul_I, hG.apply_ofReal_add_mul_I, sub_mul]
 
 /-- On the two boundary lines a KMS function is bounded by `‖φ‖ ‖a‖ ‖b‖`. -/
@@ -131,27 +127,10 @@ private theorem norm_le_of_im_eq (hF : α.IsKMSFunction β φ a b F) {z : ℂ}
 
 /-- **Norm bound.** A KMS function is bounded on the strip by `‖φ‖ ‖a‖ ‖b‖`. -/
 theorem norm_le (hF : α.IsKMSFunction β φ a b F) {z : ℂ} (hz : z ∈ im ⁻¹' uIcc 0 β) :
-    ‖F z‖ ≤ ‖φ‖ * ‖a‖ * ‖b‖ := by
-  rcases eq_or_ne β 0 with rfl | hβ
-  · exact hF.norm_le_of_im_eq (Or.inl (by simpa using hz))
-  -- apply the Phragmén–Lindelöf principle on the strip `0 ⊓ β < im z < 0 ⊔ β`
-  have hlt : 0 ⊓ β < 0 ⊔ β := inf_lt_sup.mpr hβ.symm
-  have hedge {z : ℂ} (hz : z.im = 0 ⊓ β ∨ z.im = 0 ⊔ β) : z.im = 0 ∨ z.im = β := by
-    rcases hz with hz | hz
-    · rcases min_choice 0 β with h | h <;> simp_all
-    · rcases max_choice 0 β with h | h <;> simp_all
-  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp hF.isBounded_image
-  refine PhragmenLindelof.horizontal_strip
-    ⟨hF.differentiableOn, hF.continuousOn.mono ?_⟩
-    ⟨0, div_pos Real.pi_pos (sub_pos.mpr hlt), 0, ?_⟩
-    (fun z hz => hF.norm_le_of_im_eq (hedge (Or.inl hz)))
-    (fun z hz => hF.norm_le_of_im_eq (hedge (Or.inr hz))) hz.1 hz.2
-  · rw [closure_preimage_im, closure_Ioo hlt.ne]
-    rfl
-  · simp only [zero_mul, Real.exp_zero]
-    refine Asymptotics.IsBigO.of_bound C (Filter.eventually_inf_principal.mpr <|
-      .of_forall fun z hz => ?_)
-    simpa using hC _ (mem_image_of_mem F (preimage_mono Ioo_subset_Icc_self hz))
+    ‖F z‖ ≤ ‖φ‖ * ‖a‖ * ‖b‖ :=
+  hF.toIsStripFunction.norm_le
+    (fun t => hF.norm_le_of_im_eq (Or.inl (ofReal_im t)))
+    (fun t => hF.norm_le_of_im_eq (Or.inr (by simp))) hz
 
 /-- For an entire analytic `b`, the KMS function of the pair `a, b` is `z ↦ φ (a α_z(b))`. -/
 theorem apply_eq_apply_mul_entireExtension (hF : α.IsKMSFunction β φ a b F)
@@ -176,11 +155,11 @@ theorem isKMSFunction_apply_mul_entireExtension_iff (hb : α.IsEntireAnalytic b)
     α.IsKMSFunction β φ a b (fun z => φ (a * α.entireExtension b z)) ↔
       ∀ t : ℝ, φ (a * α.entireExtension b (t + β * I)) =
         φ (α (Multiplicative.ofAdd t) b * a) := by
-  refine ⟨fun h => h.apply_ofReal_add_mul_I, fun h => ⟨?_, ?_, ?_, ?_, h⟩⟩
+  refine ⟨fun h => h.apply_ofReal_add_mul_I, fun h => ⟨⟨?_, ?_, ?_⟩, ?_, h⟩⟩
   · exact (differentiable_apply_mul_entireExtension α φ a b).continuous.continuousOn
-  · exact (differentiable_apply_mul_entireExtension α φ a b).differentiableOn
   · simpa [image_image] using (φ.comp (ContinuousLinearMap.mul ℂ A a)).lipschitzWith.isBounded_image
       (isBounded_image_entireExtension_im_preimage α b (s := uIcc 0 β) (Metric.isBounded_Icc _ _))
+  · exact (differentiable_apply_mul_entireExtension α φ a b).differentiableOn
   · exact fun t => by rw [hb.entireExtension_ofReal]
 
 section Pullback
@@ -195,10 +174,10 @@ theorem Hom.isKMSFunction_iff (π : Hom α γ) {φ : B →L[ℂ] ℂ} {ψ : A �
     α.IsKMSFunction β ψ a b F ↔ γ.IsKMSFunction β φ (π a) (π b) F := by
   have h₁ (t : ℝ) : ψ (a * α (.ofAdd t) b) = φ (π a * γ (.ofAdd t) (π b)) := by simp [hψ]
   have h₂ (t : ℝ) : ψ (α (.ofAdd t) b * a) = φ (γ (.ofAdd t) (π b) * π a) := by simp [hψ]
-  exact ⟨fun hF => ⟨hF.continuousOn, hF.differentiableOn, hF.isBounded_image,
+  exact ⟨fun hF => ⟨hF.toIsStripFunction,
       fun t => (hF.apply_ofReal t).trans (h₁ t),
       fun t => (hF.apply_ofReal_add_mul_I t).trans (h₂ t)⟩,
-    fun hF => ⟨hF.continuousOn, hF.differentiableOn, hF.isBounded_image,
+    fun hF => ⟨hF.toIsStripFunction,
       fun t => (hF.apply_ofReal t).trans (h₁ t).symm,
       fun t => (hF.apply_ofReal_add_mul_I t).trans (h₂ t).symm⟩⟩
 
@@ -233,17 +212,17 @@ theorem isKMSState_zero_iff :
   · obtain ⟨F, hF⟩ := hω.exists_isKMSFunction a b
     simpa [ofReal_zero ▸ hF.apply_ofReal 0] using hF.apply_ofReal_add_mul_I 0
   -- on the real axis the KMS function is `z ↦ ω (a α_{re z}(b))`
-  refine ⟨fun z => ω (a * α (Multiplicative.ofAdd z.re) b), ?_, ?_, ?_, fun t => by simp,
+  refine ⟨fun z => ω (a * α (Multiplicative.ofAdd z.re) b), ⟨?_, ?_, ?_⟩, fun t => by simp,
     fun t => by simp [htr]⟩
   · exact ((map_continuous ω).comp (continuous_const.mul (α.continuous_apply
       (continuous_ofAdd.comp continuous_re) continuous_const))).continuousOn
-  · rw [uIoo_self, preimage_empty]
-    exact differentiableOn_empty
   · refine isBounded_iff_forall_norm_le.mpr ⟨‖(ω : A →L[ℂ] ℂ)‖ * (‖a‖ * ‖b‖), ?_⟩
     rintro _ ⟨z, -, rfl⟩
     refine ((ω : A →L[ℂ] ℂ).le_opNorm _).trans ?_
     gcongr
     exact (norm_mul_le _ _).trans_eq (by rw [StarAlgEquiv.norm_map])
+  · rw [uIoo_self, preimage_empty]
+    exact differentiableOn_empty
 
 /-- On a commutative C⋆-algebra every state is a `0`-KMS state, for every dynamics. -/
 theorem isKMSState_zero_iff_of_comm {B : Type*} [NonUnitalCommCStarAlgebra B] [PartialOrder B]

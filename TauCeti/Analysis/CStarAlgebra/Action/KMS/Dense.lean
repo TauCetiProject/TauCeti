@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.KMS.Basic
-import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # The dense analytic criterion for KMS states
@@ -44,45 +44,19 @@ variable {A : Type*} [NonUnitalCStarAlgebra A]
 private theorem exists_isKMSFunction_of_tendsto {u : ℕ → A} {F : ℕ → ℂ → ℂ}
     (hu : Tendsto u atTop (𝓝 b)) (hF : ∀ n, α.IsKMSFunction β φ a (u n) (F n)) :
     ∃ G, α.IsKMSFunction β φ a b G := by
-  classical
-  -- The strip estimate converts norm convergence of coefficients to uniform Cauchy convergence.
-  have hC : UniformCauchySeqOn F atTop (im ⁻¹' uIcc 0 β) := by
-    rw [Metric.uniformCauchySeqOn_iff]
-    intro ε hε
-    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hu.cauchySeq
-      (ε / (‖φ‖ * ‖a‖ + 1)) (by positivity)
-    refine ⟨N, fun m hm n hn z hz => ?_⟩
-    have hnorm := ((hF m).sub_right (hF n)).norm_le hz
-    have hdist := hN m hm n hn
-    rw [dist_eq_norm] at hdist ⊢
-    calc
-      ‖F m z - F n z‖ ≤ ‖φ‖ * ‖a‖ * ‖u m - u n‖ := hnorm
-      _ ≤ (‖φ‖ * ‖a‖ + 1) * ‖u m - u n‖ :=
-        mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg _)
-      _ < ε := by
-        rw [lt_div_iff₀ (by positivity : 0 < ‖φ‖ * ‖a‖ + 1)] at hdist
-        simpa only [mul_comm] using hdist
-  let G : ℂ → ℂ := fun z => limUnder atTop (fun n => F n z)
-  have hlim (z : ℂ) (hz : z ∈ im ⁻¹' uIcc 0 β) :
-      Tendsto (fun n => F n z) atTop (𝓝 (G z)) :=
-    (hC.cauchySeq hz).tendsto_limUnder
-  have hU : TendstoUniformlyOn F G atTop (im ⁻¹' uIcc 0 β) :=
-    hC.tendstoUniformlyOn_of_tendsto hlim
-  refine ⟨G, hU.continuousOn (Frequently.of_forall fun n => (hF n).continuousOn),
-    ?_, ?_, ?_, ?_⟩
-  · exact ((hU.mono (preimage_mono Ioo_subset_Icc_self)).tendstoLocallyUniformlyOn).differentiableOn
-      (.of_forall fun n => (hF n).differentiableOn) (isOpen_Ioo.preimage continuous_im)
-  · refine isBounded_iff_forall_norm_le.mpr ⟨‖φ‖ * ‖a‖ * ‖b‖, ?_⟩
-    rintro _ ⟨z, hz, rfl⟩
-    exact le_of_tendsto_of_tendsto (hlim z hz |>.norm)
-      (tendsto_const_nhds.mul hu.norm) (.of_forall fun n => (hF n).norm_le hz)
+  have hC : UniformCauchySeqOn F atTop (im ⁻¹' uIcc 0 β) :=
+    uniformCauchySeqOn_of_dist_le_mul_dist hu (‖φ‖ * ‖a‖) (.of_forall fun p z hz => by
+      simpa only [dist_eq_norm] using ((hF p.1).sub_right (hF p.2)).norm_le hz)
+  obtain ⟨G, hG, hU⟩ := IsStripFunction.exists_tendstoUniformlyOn_of_uniformCauchySeqOn
+    (.of_forall fun n => (hF n).toIsStripFunction) hC
+  refine ⟨G, hG, ?_, ?_⟩
   · intro t
-    exact tendsto_nhds_unique (hlim t (by simp))
+    exact tendsto_nhds_unique (hU.tendsto_at (x := (t : ℂ)) (by simp))
       (((φ.continuous.comp (continuous_const.mul
         (StarAlgEquiv.isometry (α (Multiplicative.ofAdd t))).continuous)).tendsto b).comp hu
         |>.congr fun n => (hF n).apply_ofReal t |>.symm)
   · intro t
-    exact tendsto_nhds_unique (hlim (t + β * I) (by simp))
+    exact tendsto_nhds_unique (hU.tendsto_at (x := t + β * I) (by simp))
       (((φ.continuous.comp
         ((StarAlgEquiv.isometry (α (Multiplicative.ofAdd t))).continuous.mul
           continuous_const)).tendsto b).comp hu

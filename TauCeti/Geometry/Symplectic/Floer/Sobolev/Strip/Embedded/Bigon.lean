@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Conformal.AnalyticCorner
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.ConstantCoordinates
 import TauCeti.Analysis.Complex.Conformal.Strip.CornerAsymptotics
-import TauCeti.Analysis.Complex.StripEnd
+import TauCeti.Analysis.Complex.Strip.End
 
 /-!
 # Embedded bigons are regular
