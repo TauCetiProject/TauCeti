@@ -8,9 +8,9 @@ module
 public import Mathlib.Order.Filter.Extr
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 public import TauCeti.Statistics.EValue.Class
+public import TauCeti.Statistics.EValue.Numeraire.Basic
 public import TauCeti.Statistics.EValue.Utility.Basic
 import TauCeti.Data.EReal.Operations
-import TauCeti.Data.EReal.PosNegPart
 import TauCeti.Data.EReal.Sub
 import TauCeti.MeasureTheory.Function.Komlos
 import TauCeti.MeasureTheory.Integral.EReal.Linear
@@ -27,8 +27,9 @@ which contains `1` and is closed under the lower limit of sequences. An example 
 e-variables for a set of measures of mass at most `1`. This file proves that some `X ∈ 𝓔` maximizes
 the expected utility `∫ U(X) dP`, and that every maximizer satisfies the first-order condition of
 optimality: for all `Y ∈ 𝓔`, the integral of `U'(X) (Y - X)` with respect to `P` is at most `0`, and
-is not `-∞`. So `X` is a *numeraire* of `𝓔` for `U` and `P`. No dominating measure for the null
-hypothesis is required, and the expected utility of `Y` may be `-∞`.
+is not `-∞`. So `X` is a numeraire of `𝓔` for `U` and `P`, in the sense of
+`TauCeti.IsNumeraireFor`. No dominating measure for the null hypothesis is required, and the
+expected utility of `Y` may be `-∞`.
 
 The existence of a maximizer does not use the constant `1`: it holds for every nonempty convex set
 of `P`-almost everywhere measurable functions which is closed under lower limits, for example for
@@ -53,11 +54,8 @@ weight of `Y` tends to `0`.
   `TauCeti.EVarUtility.lintegral_deriv_mul_le_of_isMaxOn`: if `X` maximizes the expected utility in
   a convex set of `P`-almost everywhere measurable functions which contains `1`, then
   `∫⁻ U'(X) Y ≤ ∫⁻ U'(X) X < ∞` for every `Y` in the set.
-* `TauCeti.EVarUtility.erealIntegral_deriv_mul_sub_ne_bot_of_isMaxOn`,
-  `TauCeti.EVarUtility.erealIntegral_deriv_mul_sub_nonpos_of_isMaxOn`: the same condition, for the
-  extended integral of `U'(X) (Y - X)`, which is at most `0` and is not `-∞`.
-* `TauCeti.IsEVarClass.exists_forall_erealIntegral_deriv_mul_sub`: a class has an element which
-  satisfies the first-order condition.
+* `TauCeti.EVarUtility.isNumeraireFor_of_isMaxOn`: such a maximizer is a numeraire.
+* `TauCeti.IsEVarClass.exists_isNumeraireFor`: a class has a numeraire.
 
 ## References
 
@@ -352,20 +350,6 @@ private theorem lintegral_deriv_mul_tsub_le (hU : U ∞ ≠ ⊤) (h𝓔 : Convex
           hX_meas hY_meas hmin (ne_top_of_le_ne_top hYl (hmin Y hY)) (ha0 n) (hb n) (hab n)
     _ = ∫⁻ ω, (U.deriv (X ω)).toENNReal * (X ω - Y ω) ∂P := hint.liminf_eq
 
-/-- The derivative at `x` is bounded by the first-order term tested against `1`, up to a
-constant. -/
-private theorem toENNReal_deriv_le (U : EVarUtility) (x : ℝ≥0∞) :
-    (U.deriv x).toENNReal ≤ 2 * ((U.deriv x).toENNReal * (1 - x)) + (U.deriv 2⁻¹).toENNReal := by
-  rcases le_total x 2⁻¹ with hx | hx
-  · refine le_add_right ?_
-    have h : (1 : ℝ≥0∞) ≤ 2 * (1 - x) := by
-      rw [← ENNReal.inv_le_iff_le_mul (by simp) (by simp), ← ENNReal.one_sub_inv_two]
-      exact tsub_le_tsub_left hx 1
-    calc (U.deriv x).toENNReal = (U.deriv x).toENNReal * 1 := (mul_one _).symm
-      _ ≤ (U.deriv x).toENNReal * (2 * (1 - x)) := by gcongr
-      _ = 2 * ((U.deriv x).toENNReal * (1 - x)) := by ring
-  · exact le_add_left (EReal.toENNReal_le_toENNReal (U.antitone_deriv hx))
-
 /-! ### Maximizers of the expected utility -/
 
 /-- An element which maximizes the expected utility minimizes the expected loss. -/
@@ -383,32 +367,16 @@ theorem lintegral_deriv_mul_self_ne_top_of_isMaxOn [IsFiniteMeasure P] (hU : U �
     (hX : X ∈ 𝓔)
     (hmax : IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦ erealIntegral P fun ω ↦ U (Y ω)) 𝓔 X) :
     ∫⁻ ω, (U.deriv (X ω)).toENNReal * X ω ∂P ≠ ∞ := by
-  have hD : AEMeasurable (fun ω ↦ (U.deriv (X ω)).toENNReal) P :=
-    (U.continuous_deriv.measurable.comp_aemeasurable (h_meas hX)).ereal_toENNReal
   obtain ⟨hle, hfin⟩ := lintegral_deriv_mul_tsub_le hU h𝓔 hX h_one (h_meas hX) (h_meas h_one)
     (lintegral_loss_le_of_isMaxOn hU h_meas hX hmax)
     (lintegral_loss_ne_top hU one_ne_zero fun _ ↦ le_rfl)
   simp only [Pi.one_apply] at hle hfin
-  have hfin' := ne_top_of_le_ne_top hfin hle
-  have hU_half : (U.deriv 2⁻¹).toENNReal ≠ ∞ :=
-    EReal.toENNReal_ne_top_iff.2 (U.deriv_ne_top (by simp))
-  refine ne_top_of_le_ne_top (b := ∫⁻ ω, (U.deriv (X ω)).toENNReal * (X ω - 1) ∂P +
-    (2 * ∫⁻ ω, (U.deriv (X ω)).toENNReal * (1 - X ω) ∂P + (U.deriv 2⁻¹).toENNReal * P univ))
-    (by finiteness) ?_
-  have hmeas : AEMeasurable (fun ω ↦ (U.deriv (X ω)).toENNReal * (X ω - 1)) P :=
-    hD.mul ((h_meas hX).sub aemeasurable_const)
-  rw [← lintegral_const_mul' _ _ (by simp), ← lintegral_const, ← lintegral_add_right _
-    measurable_const, ← lintegral_add_left' hmeas]
-  refine lintegral_mono fun ω ↦ ?_
-  calc (U.deriv (X ω)).toENNReal * X ω
-      ≤ (U.deriv (X ω)).toENNReal * (X ω - 1 + 1) := by
-        gcongr
-        exact le_tsub_add
-    _ = (U.deriv (X ω)).toENNReal * (X ω - 1) + (U.deriv (X ω)).toENNReal := by
-        rw [mul_add, mul_one]
-    _ ≤ _ := by
-        gcongr
-        exact U.toENNReal_deriv_le (X ω)
+  -- Both parts of `U'(X) (1 - X)` have a finite integral.
+  refine U.lintegral_deriv_mul_self_ne_top (h_meas hX) ?_ ?_
+  · simpa only [Ne, erealIntegral_eq_bot_iff,
+      U.toENNReal_neg_deriv_mul_sub (.inl ENNReal.one_ne_top)]
+  · simp only [Ne, erealIntegral_eq_top_iff, U.toENNReal_deriv_mul_sub]
+    exact fun h ↦ ne_top_of_le_ne_top hfin hle h.1
 
 /-- The integrals of `U'(X) Y` and `U'(X) X` differ by the two parts of the first-order term. -/
 private theorem lintegral_deriv_mul_add (hX : AEMeasurable X P) (hY : AEMeasurable Y P) :
@@ -453,47 +421,18 @@ theorem lintegral_deriv_mul_le_of_isMaxOn [IsFiniteMeasure P] (hU : U ∞ ≠ �
   gcongr
   simp
 
-/-- The positive and negative parts of the first-order term, computed in `[0, ∞]`. -/
-private theorem toENNReal_deriv_mul_sub (hU : U ∞ ≠ ⊤) (x y : ℝ≥0∞) :
-    (U.deriv x * ((y : EReal) - x)).toENNReal = (U.deriv x).toENNReal * (y - x) ∧
-      (-(U.deriv x * ((y : EReal) - x))).toENNReal = (U.deriv x).toENNReal * (x - y) := by
-  rcases eq_or_ne x ∞ with rfl | hx
-  · simp [U.deriv_top_eq_zero hU]
-  · rw [← mul_neg, EReal.neg_coe_ennreal_sub_coe_ennreal (.inr hx)]
-    simp [EReal.toENNReal_mul (U.deriv_nonneg x),
-      EReal.toENNReal_sub (EReal.coe_ennreal_nonneg _)]
-
-/-- Let `X` maximize the expected utility in a convex set of `P`-almost everywhere measurable
-functions which contains `1`, for a utility which is finite at `∞` and a finite measure `P`. Then
-the integral of the first-order term `U'(X) (Y - X)` is not `-∞`. This holds for every function `Y`,
-also outside the set. -/
-theorem erealIntegral_deriv_mul_sub_ne_bot_of_isMaxOn [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤)
-    (h𝓔 : Convex ℝ≥0∞ 𝓔) (h_one : 1 ∈ 𝓔) (h_meas : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P)
-    (hX : X ∈ 𝓔)
-    (hmax : IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦ erealIntegral P fun ω ↦ U (Y ω)) 𝓔 X)
-    (Y : 𝓧 → ℝ≥0∞) :
-    erealIntegral P (fun ω ↦ U.deriv (X ω) * ((Y ω : EReal) - X ω)) ≠ ⊥ := by
-  simp_rw [Ne, erealIntegral_eq_bot_iff, (toENNReal_deriv_mul_sub hU _ _).2]
-  refine ne_top_of_le_ne_top
-    (lintegral_deriv_mul_self_ne_top_of_isMaxOn hU h𝓔 h_one h_meas hX hmax) ?_
-  gcongr
-  exact tsub_le_self
-
 /-- **The first-order condition for a bounded utility.** Let `X` maximize the expected utility in a
 convex set of `P`-almost everywhere measurable functions which contains `1`, for a utility which is
-finite at `∞` and a finite measure `P`. Then the integral of `U'(X) (Y - X)` is at most `0`, for
-every `Y` in the set. -/
-theorem erealIntegral_deriv_mul_sub_nonpos_of_isMaxOn [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤)
+finite at `∞` and a finite measure `P`. Then `X` is a numeraire of the set: for every `Y` in it, the
+integral of `U'(X) (Y - X)` is at most `0`, and it is not `-∞`. -/
+theorem isNumeraireFor_of_isMaxOn [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤)
     (h𝓔 : Convex ℝ≥0∞ 𝓔) (h_one : 1 ∈ 𝓔) (h_meas : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P)
     (hX : X ∈ 𝓔)
-    (hmax : IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦ erealIntegral P fun ω ↦ U (Y ω)) 𝓔 X) (hY : Y ∈ 𝓔) :
-    erealIntegral P (fun ω ↦ U.deriv (X ω) * ((Y ω : EReal) - X ω)) ≤ 0 := by
-  simp_rw [erealIntegral_def, EReal.sub_nonpos, EReal.coe_ennreal_le_coe_ennreal_iff,
-    (toENNReal_deriv_mul_sub hU _ _).1, (toENNReal_deriv_mul_sub hU _ _).2]
-  refine (ENNReal.add_le_add_iff_left
-    (lintegral_deriv_mul_self_ne_top_of_isMaxOn hU h𝓔 h_one h_meas hX hmax)).1 ?_
-  rw [← lintegral_deriv_mul_add (h_meas hX) (h_meas hY)]
-  exact add_le_add_left (lintegral_deriv_mul_le_of_isMaxOn hU h𝓔 h_one h_meas hX hmax hY) _
+    (hmax : IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦ erealIntegral P fun ω ↦ U (Y ω)) 𝓔 X) :
+    IsNumeraireFor U X 𝓔 P :=
+  (isNumeraireFor_iff_of_one_mem h_meas h_one).2
+    ⟨hX, lintegral_deriv_mul_self_ne_top_of_isMaxOn hU h𝓔 h_one h_meas hX hmax,
+      fun _ hY ↦ lintegral_deriv_mul_le_of_isMaxOn hU h𝓔 h_one h_meas hX hmax hY⟩
 
 /-- The expected loss is convex on a convex set of almost everywhere measurable functions. -/
 private theorem convexOn_lintegral_loss (hU : U ∞ ≠ ⊤) (h𝓔 : Convex ℝ≥0∞ 𝓔)
@@ -559,21 +498,14 @@ theorem exists_isMaxOn_erealIntegral (h𝓔 : IsEVarClass 𝓔) (hU : U ∞ ≠ 
     (fun _ hY ↦ (h𝓔.measurable hY).aemeasurable) h𝓔.liminf_mem
 
 /-- **Existence of a numeraire for a bounded utility** (Larsson–Ramdas–Ruf). For a utility `U` which
-is finite at `∞` and a finite measure `P`, a class `𝓔` has an element `X` which satisfies the
-first-order condition for the maximality of the expected utility: for every `Y ∈ 𝓔`, the integral of
-`U'(X) (Y - X)` is at most `0`, and it is not `-∞`. The hypothesis on `U` says that `U` is bounded
-above by a real number. The value `-∞` is excluded since it is also the value of the integral when
-both parts of the function have infinite integral. -/
-theorem exists_forall_erealIntegral_deriv_mul_sub (h𝓔 : IsEVarClass 𝓔) (hU : U ∞ ≠ ⊤)
+is finite at `∞` and a finite measure `P`, a class `𝓔` has a numeraire. The hypothesis on `U` says
+that `U` is bounded above by a real number. -/
+theorem exists_isNumeraireFor (h𝓔 : IsEVarClass 𝓔) (hU : U ∞ ≠ ⊤)
     (P : Measure 𝓧) [IsFiniteMeasure P] :
-    ∃ X ∈ 𝓔, ∀ Y ∈ 𝓔,
-      erealIntegral P (fun ω ↦ U.deriv (X ω) * ((Y ω : EReal) - X ω)) ≠ ⊥ ∧
-      erealIntegral P (fun ω ↦ U.deriv (X ω) * ((Y ω : EReal) - X ω)) ≤ 0 := by
+    ∃ X, IsNumeraireFor U X 𝓔 P := by
   obtain ⟨X, hX, hmax⟩ := h𝓔.exists_isMaxOn_erealIntegral hU P
-  have h_meas ⦃Y : 𝓧 → ℝ≥0∞⦄ (hY : Y ∈ 𝓔) : AEMeasurable Y P := (h𝓔.measurable hY).aemeasurable
-  exact ⟨X, hX, fun Y hY ↦
-    ⟨U.erealIntegral_deriv_mul_sub_ne_bot_of_isMaxOn hU h𝓔.convex h𝓔.one_mem h_meas hX hmax Y,
-      U.erealIntegral_deriv_mul_sub_nonpos_of_isMaxOn hU h𝓔.convex h𝓔.one_mem h_meas hX hmax hY⟩⟩
+  exact ⟨X, U.isNumeraireFor_of_isMaxOn hU h𝓔.convex h𝓔.one_mem
+    (fun _ hY ↦ (h𝓔.measurable hY).aemeasurable) hX hmax⟩
 
 end IsEVarClass
 
