@@ -12,7 +12,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Adjugate
 /-!
 # Inverse transpose on symmetric powers of the standard representation of `GL₂`
 
-In size two the inverse transpose is an inner automorphism up to the determinant:
+Over a commutative ring, the inverse transpose in size two is an inner automorphism up to the
+determinant:
 `(g⁻¹)ᵀ = det(g)⁻¹ · S⁻¹ g S` for the image `S = !![0, -1; 1, 0]` of `ModularGroup.S`, because
 `S adj(g)ᵀ = g S` (`Matrix.GeneralLinearGroup.mapGL_S_mul_adjugateTranspose`). On the `d`th
 symmetric power of the standard representation the scalar acts by its `d`th power, so `Symᵈ(S)`
@@ -31,7 +32,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable {k : Type} [CommRing k]
+variable {k : Type*} [CommRing k]
 
 /-- **Inverse transpose on `Symᵈ(k²)` is conjugation by `S`, up to the determinant**: for
 `S = !![0, -1; 1, 0]`, the image of `ModularGroup.S`, `Symᵈ(S) Symᵈ((g⁻¹)ᵀ) = det(g)^{-d} Symᵈ(g)
