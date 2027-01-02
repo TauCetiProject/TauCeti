@@ -21,6 +21,9 @@ public import Mathlib.RingTheory.Artinian.Defs
 -- module over such a ring is a generator, and generators have the double centralizer property.
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Module.Generator
+-- Non-public: `TauCeti.centerToCenterEnd` supplies the central action in the proof of
+-- `TauCeti.Algebra.isCentral_moduleEnd_of_bijective`.
+import TauCeti.RingTheory.Semisimple.CentralCharacter
 -- Non-public: the general simplicity theorem for endomorphism rings over simple Artinian rings is
 -- used only to supply the field-specific instance below. The dimension count
 -- `Module.finrank_linearMap` needs no import of its own: it arrives with
@@ -62,7 +65,8 @@ from `R` to the endomorphisms of `M` over `Module.End R M` is bijective. An elem
 central and hence a scalar. Thus `Module.End R M` is central over `K`. Every generator of the
 category of `R`-modules has the double centralizer property, and every nonzero module over a simple
 Artinian ring is a generator, so the result applies to each nonzero module over a
-finite-dimensional central simple algebra. The simplicity of `Module.End R M`, for a finite module,
+finite-dimensional central simple algebra; for the zero module it is immediate. The simplicity of
+`Module.End R M`, for a finite module,
 is `IsSimpleRing.moduleEnd`.
 
 ## Main results
@@ -79,7 +83,7 @@ is `IsSimpleRing.moduleEnd`.
   compared with a general central simple algebra of degree `d`.
 * `TauCeti.Algebra.isCentral_moduleEnd_of_bijective`: `Module.End R M` is central over `K` if `R` is
   central over `K` and `M` has the double centralizer property.
-* `TauCeti.Algebra.isCentral_moduleEnd`: `Module.End A M` is central over `K` for a nonzero module
+* `TauCeti.Algebra.isCentral_moduleEnd`: `Module.End A M` is central over `K` for a module
   `M` over a simple Artinian central `K`-algebra `A`.
 
 ## References
@@ -134,29 +138,27 @@ theorem Algebra.isCentral_moduleEnd_of_bijective (K R M : Type*) [CommSemiring K
     (h : Function.Bijective (Module.toModuleEnd (Module.End R M) M (S := R))) :
     Algebra.IsCentral K (Module.End R M) := by
   refine ⟨fun z hz ↦ ?_⟩
-  rw [Subalgebra.mem_center_iff] at hz
   -- The central element `z` is linear over `Module.End R M`, so it is the action of some `r : R`.
-  let f : Module.End (Module.End R M) M :=
-    { toFun := z
-      map_add' := map_add z
-      map_smul' := fun g m ↦ (LinearMap.congr_fun (hz g) m).symm }
-  obtain ⟨r, hr⟩ := h.2 f
-  have hr' (m : M) : r • m = z m := LinearMap.congr_fun hr m
-  -- Since `z` is `R`-linear, `r` is central in `R`, hence a scalar.
-  have hrc : r ∈ Subalgebra.center K R := Subalgebra.mem_center_iff.mpr fun b ↦
-    h.1 <| LinearMap.ext fun m ↦ by
-      change (b * r) • m = (r * b) • m
-      rw [mul_smul, mul_smul, hr', hr', map_smul]
+  let f := centerToCenterEnd K (Module.End R M) M ⟨z, hz⟩
+  obtain ⟨r, hr⟩ := h.2 f.val
+  have hr' (m : M) : r • m = z m := by simpa [f] using LinearMap.congr_fun hr m
+  -- The action of `r` is central and the action of `R` on `M` is faithful, so `r` is central in
+  -- `R`, hence a scalar.
+  have hrc : r ∈ Subalgebra.center K R :=
+    Set.preimage_center_subset h.1 (by rw [Set.mem_preimage, hr]; exact f.property)
   obtain ⟨c, hc⟩ := Algebra.mem_bot.mp (Algebra.IsCentral.out hrc)
   refine Algebra.mem_bot.mpr ⟨c, LinearMap.ext fun m ↦ ?_⟩
   rw [Module.algebraMap_end_apply, ← hr', ← hc, algebraMap_smul]
 
-/-- The endomorphism algebra of a nonzero module `M` over a simple Artinian central `K`-algebra `A`
+/-- The endomorphism algebra of a module `M` over a simple Artinian central `K`-algebra `A`
 is central over `K`. In particular this holds if `A` is a finite-dimensional central simple algebra
 over a field `K`. There is no finiteness hypothesis on `M`. -/
 theorem Algebra.isCentral_moduleEnd (K A M : Type*) [CommSemiring K] [Ring A] [Algebra K A]
     [Algebra.IsCentral K A] [IsSimpleRing A] [IsArtinianRing A] [AddCommGroup M] [Module K M]
-    [Module A M] [IsScalarTower K A M] [Nontrivial M] : Algebra.IsCentral K (Module.End A M) :=
-  isCentral_moduleEnd_of_bijective K A M (toModuleEnd_moduleEnd_bijective_of_isGenerator A M)
+    [Module A M] [IsScalarTower K A M] : Algebra.IsCentral K (Module.End A M) := by
+  cases subsingleton_or_nontrivial M
+  · exact ⟨fun z _ ↦ Algebra.mem_bot.mpr ⟨0, Subsingleton.elim _ _⟩⟩
+  · exact isCentral_moduleEnd_of_bijective K A M
+      (toModuleEnd_moduleEnd_bijective_of_isGenerator A M)
 
 end TauCeti

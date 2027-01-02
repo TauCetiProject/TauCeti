@@ -59,7 +59,8 @@ field.
   `deg K A * index K A`.
 * `TauCeti.Algebra.deg_moduleEnd_of_isSimpleModule`: the endomorphism algebra of the simple module
   has degree `index K A`.
-* `TauCeti.Algebra.deg_mul_index_dvd_finrank`: this number divides the dimension of every module.
+* `TauCeti.Algebra.deg_mul_index_dvd_finrank`: `deg K A * index K A` divides the dimension of
+  every module.
 
 ## References
 
