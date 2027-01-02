@@ -40,8 +40,9 @@ passes Lipschitz estimates for polynomials to Lipschitz functions.
 * `TauCeti.norm_bernsteinApproximation_sub_le`: Popoviciu's estimate.
 * `LipschitzWith.norm_bernsteinApproximation_sub_le`: `‖Bₙ f - f‖ ≤ K / (2√n)` for a
   `K`-Lipschitz `f`.
-* `TauCeti.bernstein_sub_apply_symm`, `TauCeti.bernsteinApproximation_apply_symm`: reflection
-  symmetry of the Bernstein basis and operator on `[0, 1]`.
+* `TauCeti.bernsteinApproximation_zero_apply`, `TauCeti.bernstein_sub_apply_symm`,
+  `TauCeti.bernsteinApproximation_apply_symm`: the degree-`0` formula and reflection symmetry of
+  the Bernstein basis and operator on `[0, 1]`.
 * `bernsteinPolynomial.eval_sum_smul_le_eval_sum_smul`: the Bernstein operators are monotone.
 * `bernsteinPolynomial.norm_sum_eval_smul_le`: on `[0, 1]` a Bernstein sum is bounded by the bound
   on its coefficients.
@@ -175,6 +176,14 @@ theorem TauCeti.bernstein_sub_apply_symm {n k : ℕ} (hk : k ≤ n) (x : I) :
   rw [TauCeti.bernstein_apply_eq_eval, TauCeti.bernstein_apply_eq_eval, unitInterval.coe_symm_eq,
     ← bernsteinPolynomial.flip ℝ n k hk, Polynomial.eval_comp]
   simp
+
+/-- The zeroth Bernstein approximation of `f` is the constant `f 0`. -/
+@[simp]
+theorem TauCeti.bernsteinApproximation_zero_apply {E : Type*} [AddCommGroup E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [Module ℝ E] [ContinuousSMul ℝ E] (f : C(I, E)) (x : I) :
+    bernsteinApproximation 0 f x = f 0 := by
+  rw [bernsteinApproximation.apply, Fin.sum_univ_one]
+  simp [bernstein_apply, bernstein.z]
 
 /-- Reflection equivariance of the Bernstein operator: for `n ≠ 0`,
 `(Bₙ f)(1 - x) = Bₙ (f ∘ (1 - ·))(x)`. -/

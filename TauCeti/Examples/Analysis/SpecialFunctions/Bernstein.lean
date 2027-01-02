@@ -123,11 +123,6 @@ theorem bernsteinApproximation_two_absSubHalf (x : I) :
 
 /-! ### Symmetry, lower bound, and maximum at `x = 1 / 2` -/
 
-private theorem bernsteinApproximation_zero_apply (f : C(I, ℝ)) (x : I) :
-    bernsteinApproximation 0 f x = f 0 := by
-  rw [bernsteinApproximation.apply, Fin.sum_univ_one]
-  simp [bernstein_apply, bernstein.z]
-
 /-- The Bernstein approximations of `x ↦ |x - 1 / 2|` are symmetric about `1 / 2`. -/
 theorem bernsteinApproximation_absSubHalf_symm (n : ℕ) (x : I) :
     bernsteinApproximation n absSubHalf (unitInterval.symm x) =
