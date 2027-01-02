@@ -374,8 +374,9 @@ variable [ContinuousMul G] (s : OrthonormalFrameLift F E n G ρ) {H : Type*} [Gr
 /-- **Twisting commutes with transport**: twisting by `Q` the transport of `s` along fibrewise
 isometries `Φ x : E x ≃ₗᵢ[ℝ] E' x` is transporting the twist of `s`. -/
 theorem twist_map :
-    (s.map Φ hΦ).twist Q μ hμ hρμ hρn hρc = (s.twist Q μ hμ hρμ hρn hρc).map Φ hΦ :=
-  (s.fiberProd H Q).extend_map μ hμ hρμ hρn hρc
+    (s.map Φ hΦ).twist Q μ hμ hρμ hρn hρc = (s.twist Q μ hμ hρμ hρn hρc).map Φ hΦ := by
+  rw [twist, twist, fiberProd_map]
+  exact (s.fiberProd H Q).extend_map μ hμ hρμ hρn hρc
 
 end Map
 

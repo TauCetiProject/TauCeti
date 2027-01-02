@@ -27,7 +27,8 @@ Extending the fibre product along a homomorphism `G × H →* K` combines the li
 Equivalences of lifts and equivalences of principal `H`-bundles (`TauCeti.PrincipalBundle.Equiv`)
 induce equivalences of fibre products (`TauCeti.OrthonormalFrameLift.Equiv.fiberProd`), and the
 fibre product commutes with pullback along a continuous map
-(`TauCeti.OrthonormalFrameLift.fiberProdPullbackEquiv`).
+(`TauCeti.OrthonormalFrameLift.fiberProdPullbackEquiv`) and with transport along fibrewise
+isometries of `E` (`TauCeti.OrthonormalFrameLift.fiberProd_map`).
 
 ## Main definitions
 
@@ -240,6 +241,24 @@ theorem fiberProdPullbackEquiv_toEquiv_mk (s : OrthonormalFrameLift F E n G ρ) 
   (rfl)
 
 end Pullback
+
+/-! ### Transport along fibrewise isometries -/
+
+section Map
+
+variable {F' : Type*} {E' : X → Type w} [TopologicalSpace (TotalSpace F' E')]
+  [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℝ (E' x)]
+
+/-- **The fibre product commutes with transport**: the fibre product with `Q` of the transport of
+`s` along fibrewise isometries `Φ x : E x ≃ₗᵢ[ℝ] E' x` is the transport of the fibre product. Both
+have the principal bundle `P ×_X Q`, and the frame of `(p, q)` is the frame of `p` composed with
+`Φ`. -/
+theorem fiberProd_map (s : OrthonormalFrameLift F E n G ρ) (Φ : ∀ x, E x ≃ₗᵢ[ℝ] E' x)
+    (hΦ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' E')) :
+    (s.map Φ hΦ).fiberProd H Q = (s.fiberProd H Q).map Φ hΦ :=
+  rfl
+
+end Map
 
 end OrthonormalFrameLift
 

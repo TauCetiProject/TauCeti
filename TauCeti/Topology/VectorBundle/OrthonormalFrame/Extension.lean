@@ -446,6 +446,10 @@ theorem extend_map (s : OrthonormalFrameLift F E n G ρ) (σ : G →* H) (hσ : 
     exact ((s.map Φ hΦ).toFrame_extend_mk σ hσ hσρ hρ'n hρ'c x p h v).trans
       ((OrthonormalFrameBundle.totalSpaceMk_map_frame Φ (s.toFrame ⟨x, p⟩) _).trans
         (h₁.symm.trans (OrthonormalFrameBundle.totalSpaceMk_map_frame Φ _ _).symm))
+  -- Both lifts have the principal bundle `Extend s.P σ hσ`: this holds by unfolding `extend` and
+  -- `map` (`extend_P`, `map_P`), which is how `h` typechecks. The frame maps are dependent on the
+  -- principal bundle, so the equality of lifts cannot be rewritten along `extend_P` and `map_P`;
+  -- instead unfold both structures and compare the frame maps pointwise.
   simp only [extend, map] at h ⊢
   congr 1
   exact funext h

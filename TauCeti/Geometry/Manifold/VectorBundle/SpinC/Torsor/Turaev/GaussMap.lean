@@ -37,8 +37,8 @@ vector field which has been modified near them to remove the zeros.
 
 ## Main results
 
-* `TauCeti.VectorFieldClass.singularCohomologyMap_vsub_eq_gaussClass`: the pullback of the
-  difference class is the difference of the pullbacks of the Gauss class.
+* `TauCeti.VectorFieldClass.singularCohomologyMap_vsub_eq_singularCohomologyMap_gaussClass_sub`:
+  the pullback of the difference class is the difference of the pullbacks of the Gauss class.
 * `TauCeti.VectorFieldClass.evalFundamentalClass_singularCohomologyMap_vsub`: on a closed oriented
   surface it evaluates to the difference of the degrees of the Gauss maps, up to a universal sign.
 
@@ -108,7 +108,7 @@ frame of `E` along `f`, carrying `o` to the orientation of `E`. Let `V` and `W` 
 sections of `E`, with Gauss maps `g` and `h` along `f`: `V (f y)` and `W (f y)` point in the
 directions of `b y (g y)` and `b y (h y)`. Then the difference class pulls back to the difference
 of the pullbacks of the Gauss class, `f^*([W] - [V]) = h^* κ - g^* κ` in `H²(N; ℤ)`. -/
-theorem singularCohomologyMap_vsub_eq_gaussClass (g h : C(N, S²))
+theorem singularCohomologyMap_vsub_eq_singularCohomologyMap_gaussClass_sub (g h : C(N, S²))
     (hg : ∀ y, SameRay ℝ (b y (g y)) (V (f y))) (hh : ∀ y, SameRay ℝ (b y (h y)) (W (f y))) :
     haveI : Nonempty (VectorFieldClass F E) := ⟨mk hV hV₀⟩
     haveI := IM.secondCountableTopology
@@ -198,8 +198,8 @@ theorem evalFundamentalClass_singularCohomologyMap_vsub (g h : C(N, S²))
   have := IM.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact HM M
   have := ChartedSpace.secondCountable_of_sigmaCompact X N
-  have hd := singularCohomologyMap_vsub_eq_gaussClass s o IM hEM hF (hV₀ := hV₀) (hW₀ := hW₀)
-    (hV := hV) (hW := hW) f hb hs g h hg hh
+  have hd := singularCohomologyMap_vsub_eq_singularCohomologyMap_gaussClass_sub s o IM hEM hF
+    (hV₀ := hV₀) (hW₀ := hW₀) (hV := hV) (hW := hW) f hb hs g h hg hh
   refine (congrArg (fun c ↦ (oN.evalFundamentalClass hX (ModuleCat.of ℤ (ULift.{0} ℤ))
     (ContinuousMap.id N) c).down)
       ((congrArg ((TopCat.of N).uliftIntCohomologyIso 2).inv hd).trans (map_sub _ _ _))).trans ?_

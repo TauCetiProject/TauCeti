@@ -59,6 +59,8 @@ oriented surface, `⟨g^* κ, [N]⟩` is the degree of `g` up to the universal s
 ## Main results
 
 * `TauCeti.SpinCStructure.gaussClass_vadd`: `κ` takes the constant field to the tautological field.
+* `TauCeti.SpinCStructure.singularCohomologyMap_gaussClass_vadd`: the pullback of `κ` along the
+  Gauss map of a section of a framed bundle takes the first frame vector to the section.
 * `TauCeti.SpinCStructure.singularCohomologyMap_gaussClass_sub_vadd`: the difference of the `Spinᶜ`
   structures of two sections of a framed bundle.
 * `TauCeti.SpinCStructure.evalFundamentalClass_gaussClass`: `⟨κ, [S²]⟩ = ε`.
@@ -181,9 +183,12 @@ private theorem mk_vectorFieldSpinCStructure_eq_of_homotopy [R1Space N] [Paracom
         fun x _ ↦ by simp, fun x _ ↦ by simp⟩)
 
 include hb hs in
-/-- The pullback of the Gauss class along the Gauss map of `V` takes the first vector `V₀` of the
-frame to `V`. -/
-private theorem singularCohomologyMap_gaussClass_vadd (g : C(N, S²)) {V V₀ : ∀ x, E x}
+/-- **The pullback of the Gauss class along a Gauss map.** Let `E` be an oriented rank-three bundle
+over a manifold `N` with a continuous frame `b x : ℝ³ ≃ₗᵢ[ℝ] E x` carrying `o` to the orientation
+of `E`, and let `V₀ = b e₀` be its first vector. Let `V` be a continuous nowhere vanishing section
+of `E` with Gauss map `g`, that is, `V x` points in the direction of `b x (g x)`. Then
+`g^* κ +ᵥ 𝔰(V₀) = 𝔰(V)`. -/
+theorem singularCohomologyMap_gaussClass_vadd (g : C(N, S²)) {V V₀ : ∀ x, E x}
     (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0)
     (hV' : Continuous fun x ↦ (⟨x, V₀ x⟩ : TotalSpace F E)) (hV₀' : ∀ x, V₀ x ≠ 0)
     (hVb : ∀ x, SameRay ℝ (b x (g x)) (V x)) (hV₀b : ∀ x, b x e₀ = V₀ x) :
