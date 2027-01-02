@@ -48,6 +48,9 @@ generic fibres then holds for their extensions too.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_existsUnique_bialgEquiv_enlarge_of_bialgEquiv`,
   `TauCeti.IntegralModel.SIntegerModel.exists_finset_existsUnique_bialgEquiv_enlarge`: isomorphisms
   extend, and two models of the same group become isomorphic.
+* `TauCeti.IntegralModel.SIntegerModel.exists_finset_exists_bialgHom_forall_localPoints_eq`: two
+  models can be replaced by models away from a common set of places, with the same integral points,
+  to which a given homomorphism extends.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_localPoints_eq`,
   `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_globalPoints_eq`: two models of the same
   group have the same integral points outside a finite set of places.
@@ -117,18 +120,12 @@ theorem exists_finset_flat_enlarge (M : SIntegerModel R K H S) :
         Module.Flat (T.integer K) (M.enlarge T).coord := by
   obtain ⟨r, hr, _⟩ := Module.exists_flat_localizedModule_away_of_finiteType
     (A := S.integer K) (B := M.coord) M.coord
-  obtain ⟨S₀, hS₀⟩ := Finset.exists_finset_forall_subset_integer (R := R) {(r : K)⁻¹}
+  obtain ⟨S₀, hS₀⟩ := exists_finset_forall_isUnit_algebraMap_integer (R := R) (K := K) hr
   -- By `enlarge_coord`, the coordinate algebra is the base change `𝒪_{K,T} ⊗ M.coord`.
   refine ⟨S₀, fun T hT _ _ ↦ .baseChange_of_isUnit_algebraMap (.powers r) (Localization.Away r)
     (LocalizedModule.mkLinearMap (.powers r) M.coord) (T.integer K) ?_⟩
-  -- `r` is a unit in the `T`-integers, as they contain `r⁻¹`.
-  have hu : IsUnit (algebraMap (S.integer K) (T.integer K) r) :=
-    .of_mul_eq_one ⟨(r : K)⁻¹, hS₀ T hT (by simp)⟩ <|
-      FaithfulSMul.algebraMap_injective (T.integer K) K <| by
-        rw [map_mul, ← IsScalarTower.algebraMap_apply]
-        simp [hr]
   rintro ⟨_, n, rfl⟩
-  simpa using hu.pow n
+  simpa using (hS₀ T hT).pow n
 
 /-- **Homomorphisms spread out.** Let `M` and `N` be integral models of `G` and `G'`. A homomorphism
 `G → G'` with coordinate map `φ` extends uniquely to a homomorphism between the enlargements of `M`
@@ -226,17 +223,23 @@ end Enlarge
 
 section Points
 
-/-- Let `M` and `N` be integral models of `G` and `G'`. A homomorphism `G → G'` with coordinate map
-`φ` carries the integral points of `M` to integral points of `N` at all places outside `S`, `S'` and
-a finite set. -/
-theorem exists_finset_forall_localPoints_le_comap (M : SIntegerModel R K H S)
+/-- **A homomorphism extends to models with the same integral points.** Let `M` and `N` be integral
+models of `G` and `G'` away from `S` and `S'`, and let `G → G'` be a homomorphism with coordinate
+map `φ`. There are a finite set `S₀` and integral models `M'` and `N'` of `G` and `G'` away from
+`S₀ ∪ (S ∪ S')`, with the same integral points as `M` and `N` at all places outside this set, such
+that `G → G'` extends to a homomorphism `M' → N'`. -/
+theorem exists_finset_exists_bialgHom_forall_localPoints_eq (M : SIntegerModel R K H S)
     (N : SIntegerModel R K H' S') (φ : H' →ₐc[K] H) :
-    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ v ∉ S₀, ∀ (hv : v ∉ S) (hv' : v ∉ S'),
-      M.localPoints v hv ≤ (N.localPoints v hv').comap (BialgHom.mapDomain φ) := by
+    ∃ (S₀ : Finset (HeightOneSpectrum R)) (M' : SIntegerModel R K H (S₀ ∪ (S ∪ S')))
+      (N' : SIntegerModel R K H' (S₀ ∪ (S ∪ S')))
+      (F : N'.coord →ₐc[((S₀ : Set (HeightOneSpectrum R)) ∪ (S ∪ S')).integer K] M'.coord),
+      (∀ a, M'.genericFiberEquiv (1 ⊗ₜ F a) = φ (N'.genericFiberEquiv (1 ⊗ₜ a))) ∧
+      (∀ (v : HeightOneSpectrum R) (hT : v ∉ (S₀ : Set (HeightOneSpectrum R)) ∪ (S ∪ S'))
+        (hv : v ∉ S), M'.localPoints v hT = M.localPoints v hv) ∧
+      ∀ (v : HeightOneSpectrum R) (hT : v ∉ (S₀ : Set (HeightOneSpectrum R)) ∪ (S ∪ S'))
+        (hv : v ∉ S'), N'.localPoints v hT = N.localPoints v hv := by
   obtain ⟨S₀, h⟩ := M.exists_finset_existsUnique_bialgHom_enlarge N φ
-  refine ⟨S₀, fun v hv₀ hv hv' ↦ ?_⟩
   let T : Set (HeightOneSpectrum R) := S₀ ∪ (S ∪ S')
-  have hT : v ∉ T := by simp [T, hv₀, hv, hv']
   have hS : S ⊆ T := Set.subset_union_left.trans Set.subset_union_right
   have hS' : S' ⊆ T := Set.subset_union_right.trans Set.subset_union_right
   let := (Subalgebra.inclusion (Set.integer_mono K hS)).toAlgebra
@@ -246,7 +249,19 @@ theorem exists_finset_forall_localPoints_le_comap (M : SIntegerModel R K H S)
   have : IsScalarTower (S'.integer K) (T.integer K) K :=
     Subalgebra.inclusion.isScalarTower_right (Set.integer_mono K hS') K
   obtain ⟨F, hF, -⟩ := h T Set.subset_union_left
-  rw [← M.localPoints_enlarge T v hT hv, ← N.localPoints_enlarge T v hT hv']
+  exact ⟨S₀, M.enlarge T, N.enlarge T, F, hF, M.localPoints_enlarge T, N.localPoints_enlarge T⟩
+
+/-- Let `M` and `N` be integral models of `G` and `G'`. A homomorphism `G → G'` with coordinate map
+`φ` carries the integral points of `M` to integral points of `N` at all places outside `S`, `S'` and
+a finite set. -/
+theorem exists_finset_forall_localPoints_le_comap (M : SIntegerModel R K H S)
+    (N : SIntegerModel R K H' S') (φ : H' →ₐc[K] H) :
+    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ v ∉ S₀, ∀ (hv : v ∉ S) (hv' : v ∉ S'),
+      M.localPoints v hv ≤ (N.localPoints v hv').comap (BialgHom.mapDomain φ) := by
+  obtain ⟨S₀, M', N', F, hF, hM, hN⟩ := M.exists_finset_exists_bialgHom_forall_localPoints_eq N φ
+  refine ⟨S₀, fun v hv₀ hv hv' ↦ ?_⟩
+  have hT : v ∉ (S₀ : Set (HeightOneSpectrum R)) ∪ (S ∪ S') := by simp [hv₀, hv, hv']
+  rw [← hM v hT hv, ← hN v hT hv']
   exact localPoints_le_comap _ _ hF v hT hT
 
 /-- For two integral models of the same affine group, the integral points of the first are contained

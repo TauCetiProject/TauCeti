@@ -17,7 +17,9 @@ import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 Every finite subset of the fraction field `K` of a Dedekind domain `R` lies in the `S`-integers
 for all `S` containing a suitable finite set of places
 (`Finset.exists_finset_forall_subset_integer`), since each element of `K` is integral away from
-finitely many places (`IsDedekindDomain.HeightOneSpectrum.Support.finite`).
+finitely many places (`IsDedekindDomain.HeightOneSpectrum.Support.finite`). Applied to the
+inverse of a nonzero `S`-integer `a`, this says that `a` is a unit in the `T`-integers for `T` large
+(`IsDedekindDomain.exists_finset_forall_isUnit_algebraMap_integer`).
 
 If the Dedekind domain `B` is an algebra over a ring `A`, a finite subset of the fraction field of
 `B` is integral at all the places of `B` above `v`, for almost all height one primes `v` of `A`
@@ -66,3 +68,22 @@ theorem eventually_forall_liesOver_valuation_le_one {A B L : Type*} [CommRing A]
     fun v hv w hw x hx ↦ hv x hx w hw
 
 end Finset
+
+namespace IsDedekindDomain
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K] {S : Set (HeightOneSpectrum R)}
+
+/-- A nonzero `S`-integer is a unit in the `T`-integers for all `T` containing a suitable finite set
+of places. -/
+theorem exists_finset_forall_isUnit_algebraMap_integer {a : S.integer K} (ha : a ≠ 0) :
+    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ T : Set (HeightOneSpectrum R), (S₀ : Set _) ⊆ T →
+      ∀ [Algebra (S.integer K) (T.integer K)] [IsScalarTower (S.integer K) (T.integer K) K],
+        IsUnit (algebraMap (S.integer K) (T.integer K) a) := by
+  obtain ⟨S₀, hS₀⟩ := Finset.exists_finset_forall_subset_integer (R := R) {(a : K)⁻¹}
+  refine ⟨S₀, fun T hT _ _ ↦ .of_mul_eq_one ⟨(a : K)⁻¹, hS₀ T hT (by simp)⟩ <|
+    FaithfulSMul.algebraMap_injective (T.integer K) K ?_⟩
+  rw [map_mul, ← IsScalarTower.algebraMap_apply]
+  simp [ha]
+
+end IsDedekindDomain
