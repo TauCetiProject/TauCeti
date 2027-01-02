@@ -18,7 +18,8 @@ principal congruence subgroups `Γ(2 + i)` and `Γ(3 + ω)`. Each group is built
 unspecified complex embedding of the corresponding field, chosen noncomputably from the number-field
 embedding instance.
 
-The index theorems `index_gammaGaussian` and `index_gammaEisenstein` specialize
+The index theorems `relIndex_gammaGaussian_bianchiGaussian` and
+`relIndex_gammaEisenstein_bianchiEisenstein` specialize
 `relIndex_bianchiGamma_span_two_add_bianchi` and `relIndex_bianchiGamma_span_three_add_bianchi`
 to the named roots `gaussianI` and `eisensteinOmega`. The indices `60 = |PSL(2, 𝔽₅)|` and
 `168 = |PSL(2, 𝔽₇)|` convert covolumes of the Bianchi groups into covolumes of these principal
@@ -58,7 +59,8 @@ theorem gammaGaussian_def :
   (rfl)
 
 /-- **The index of `Γ(2 + i)` in `PSL(2, ℤ[i])` is `60`.** -/
-theorem index_gammaGaussian : gammaGaussian.relIndex bianchiGaussian = 60 := by
+theorem relIndex_gammaGaussian_bianchiGaussian :
+    gammaGaussian.relIndex bianchiGaussian = 60 := by
   have hζ : IsPrimitiveRoot (gaussianI : GaussianField) 4 :=
     isPrimitiveRoot_gaussianI.map_of_injective NumberField.RingOfIntegers.coe_injective
   have h := relIndex_bianchiGamma_span_two_add_bianchi (K := GaussianField)
@@ -93,7 +95,8 @@ theorem gammaEisenstein_def :
   (rfl)
 
 /-- **The index of `Γ(3 + ω)` in `PSL(2, ℤ[ω])` is `168`.** -/
-theorem index_gammaEisenstein : gammaEisenstein.relIndex bianchiEisenstein = 168 := by
+theorem relIndex_gammaEisenstein_bianchiEisenstein :
+    gammaEisenstein.relIndex bianchiEisenstein = 168 := by
   have hζ : IsPrimitiveRoot (eisensteinOmega : EisensteinField) 3 :=
     isPrimitiveRoot_eisensteinOmega.map_of_injective NumberField.RingOfIntegers.coe_injective
   have h := relIndex_bianchiGamma_span_three_add_bianchi (K := EisensteinField)
