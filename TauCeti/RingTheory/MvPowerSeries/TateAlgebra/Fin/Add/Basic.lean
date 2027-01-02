@@ -8,6 +8,7 @@ module
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Map
 
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Finsupp.Fin
 import TauCeti.RingTheory.MvPowerSeries.Rename
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Polynomial
@@ -266,28 +267,18 @@ theorem restrictedFinAddEquiv_restrictedFinAddLastBlockAlgHom
     restrictedFinAddEquiv (restrictedFinAddLastBlockAlgHom g) =
       restrictedMap (algebraMap R (IsRestricted.subring (R := R) (r ∘ Fin.castAdd m))) (C := 1)
         (fun a ↦ by rw [norm_algebraMap_isRestrictedSubring, one_mul]) g := by
-  -- the first block of indices is disjoint from the image of the last block
-  have hne (i : Fin k) : Fin.castAdd m i ∉ Set.range (Fin.natAddEmb k) := by
-    rintro ⟨j, hj⟩
-    have := congrArg Fin.val hj
-    simp only [Fin.natAddEmb_apply, Fin.val_natAdd, Fin.val_castAdd] at this
-    omega
   refine Subtype.ext <| MvPowerSeries.ext fun a ↦ Subtype.ext <| MvPowerSeries.ext fun b ↦ ?_
   rw [coeff_coeff_restrictedFinAddEquiv, coeff_restrictedMap, coe_algebraMap_isRestrictedSubring,
     coeff_C, coe_restrictedFinAddLastBlockAlgHom]
   split_ifs with hb
   · subst hb
     have hexp : ((0 : Fin k →₀ ℕ).sumElim a).equivMapDomain finSumFinEquiv =
-        Finsupp.embDomain (Fin.natAddEmb k) a := by
-      ext l
-      refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) l
-      · rw [Finsupp.embDomain_of_notMem_range _ _ _ (hne i)]
-        simp [Finsupp.equivMapDomain_apply]
-      · rw [← Fin.natAddEmb_apply, Finsupp.embDomain_apply_self]
-        simp [Finsupp.equivMapDomain_apply]
+        Finsupp.embDomain (Fin.natAddEmb k) a :=
+      (Finsupp.blockExponent_apply (0, a)).symm.trans (Finsupp.blockExponent_zero_left a)
     rw [hexp, coeff_embDomain_rename]
   · obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hb
-    exact coeff_rename_eq_zero_of_apply_ne_zero (Fin.natAddEmb k) _ (hne i)
+    exact coeff_rename_eq_zero_of_apply_ne_zero (Fin.natAddEmb k) _ (j := Fin.castAdd m i)
+      (fun ⟨j, h⟩ ↦ Fin.castAdd_ne_natAdd i j h.symm)
       (by simpa [Finsupp.equivMapDomain_apply] using hi)
 
 end Map
