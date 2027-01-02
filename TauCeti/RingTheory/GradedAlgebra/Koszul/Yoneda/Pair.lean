@@ -67,11 +67,8 @@ The second functional is the first factor of the dual tensor. -/
 theorem apply_contractFirst_eq_tensorMap (φ ψ : D₁) (r : G.firstLetterStrand 1) :
     ψ (G.contractFirst φ r) = BimoduleRightDual.tensorMap k S₀ V₁ V₁
       (BalancedTensorProduct.tmul k S₀ ψ φ) r := by
-  induction r using BalancedTensorProduct.induction_on with
-  | ht v w =>
-    rw [BimoduleRightDual.tensorMap_tmul_tmul]
-    exact congrArg ψ (G.contractFirst_tmul φ v w)
-  | ha x y hx hy => simp only [map_add, hx, hy]
+  rw [contractFirst, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  exact BimoduleRightDual.apply_lid_rTensor_eq_tensorMap k S₀ V₁ V₁ φ ψ r
 
 /-- Fix the existing restricted action after projecting the regular module from its sequence. -/
 local instance shiftedRegularRight : Module S₀ᵐᵒᵖ ((T).X₂.shiftObj 1) :=

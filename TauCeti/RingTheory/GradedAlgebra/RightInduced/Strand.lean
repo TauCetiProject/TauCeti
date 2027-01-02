@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.LastFace
+public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Word
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
 
 /-!
@@ -40,29 +41,6 @@ attribute [local instance 100] BalancedTensorProduct.rightModule
 
 local notation "S₀" => G.piece 0
 local notation "V" => G.piece 1
-
-/-- A right coefficient module for iterated balanced tensoring over degree zero. -/
-structure Coefficient (k : Type v) (S : Type u) [CommRing k] [Ring S] [Algebra k S] where
-  /-- Ground module. -/
-  space : ModuleCat.{u} k
-  /-- Right scalar action. -/
-  [right : Module Sᵐᵒᵖ space]
-  /-- Ground scalars restrict along the base. -/
-  [tower : IsScalarTower k Sᵐᵒᵖ space]
-
-attribute [instance] Coefficient.right Coefficient.tower
-
-/-- Append a single letter on the right. -/
-abbrev snocLetter (B : Coefficient k S₀) : Coefficient k S₀ where
-  space := ModuleCat.of k (BalancedTensorProduct k S₀ B.space V)
-  right := BalancedTensorProduct.rightModule S₀ᵐᵒᵖ
-  tower := BalancedTensorProduct.rightIsScalarTower S₀ᵐᵒᵖ
-
--- The successor must reduce in types to a balanced tensor product for the face maps.
-/-- An ordinary tensor word, with a coefficient at the left endpoint. -/
-@[expose] def word (B : Coefficient k S₀) : ℕ → Coefficient k S₀
-  | 0 => B
-  | n + 1 => snocLetter G (word B n)
 
 /-- Left-associated quadratic strands with an arbitrary initial coefficient.
 For lengths at least two each new letter imposes its adjacent multiplication kernel. -/
@@ -117,6 +95,35 @@ def rightStrand (D : Coefficient k (G.piece 0)) (n : ℕ) :
 @[simp] theorem mem_rightStrand (D : Coefficient k (G.piece 0)) (n : ℕ)
     (x : (word G D n).space) :
     x ∈ rightStrand G D n ↔ x ∈ quadraticStrand G D n := Iff.rfl
+
+/-- Changing only the initial coefficient preserves every adjacent multiplication kernel. -/
+theorem wordMap_mem_rightStrand {B D : Coefficient k S₀} (a : B.space →ₗ[S₀ᵐᵒᵖ] D.space)
+    (n : ℕ) {x : (word G B n).space} (hx : x ∈ rightStrand G B n) :
+    wordMap G a n x ∈ rightStrand G D n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    cases n with
+    | zero => simp
+    | succ n =>
+      let P (C : Coefficient k S₀) :
+          Submodule k (BalancedTensorProduct k S₀ (word G C (n + 1)).space V) :=
+        Submodule.map₂ (BalancedTensorProduct.mk k S₀) (quadraticStrand G C (n + 1)) ⊤
+      rw [mem_rightStrand, quadraticStrand_succ_succ] at hx ⊢
+      -- Use the tensor presentation of the recursive word to expose the two constraints.
+      change x ∈ P B ∧ lastFace G (word G B n).space x = 0 at hx
+      change wordMap G a (n + 2) x ∈ P D ∧
+        lastFace G (word G D n).space (wordMap G a (n + 2) x) = 0
+      rw [wordMap_succ]
+      refine ⟨?_, ?_⟩
+      · have hP : P B ≤ (P D).comap (rTensor k V (wordMap G a (n + 1))) := by
+          refine Submodule.map₂_le.2 fun w hw v _ => ?_
+          rw [Submodule.mem_comap, mk_apply, rTensor_tmul, ← mk_apply]
+          exact Submodule.apply_mem_map₂ _ (ih hw) Submodule.mem_top
+        exact hP hx.1
+      · rw [wordMap_succ_eq]
+        exact (lastFace_natural G (wordMap G a n) x).trans
+          ((congrArg (rTensor k (G.piece 2) (wordMap G a n)) hx.2).trans (map_zero _))
 
 /-- Right-linear functionals on the strand with values in the degree-zero ring. -/
 abbrev strandDual (D : Coefficient k (G.piece 0)) (n : ℕ) :=

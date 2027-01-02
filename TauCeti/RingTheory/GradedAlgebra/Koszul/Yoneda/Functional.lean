@@ -53,9 +53,7 @@ def representativeEquiv (n : ℕ) : D n ≃ₗ[k] ((T n).obj ⟶ (H).shiftObj n)
     fun _ => (T n).generated.piece_eq_bot_of_lt G.opposite.piece
       (G.opposite_piece_eq_bot_of_neg hn)
   -- Shifting changes only the grading, so the same head coordinates work in every weight.
-  let e : S₀ ≃ₗ[S₀ᵐᵒᵖ] (H).shiftObj n :=
-    (G.rightHeadCoordinate hn).toAddEquiv.toLinearEquiv
-      (fun s a => G.rightHeadCoordinate_mul hn a s.unop)
+  let e : S₀ ≃ₗ[S₀ᵐᵒᵖ] (H).shiftObj n := G.rightHeadCoordinateRight hn
   let a : D n ≃+ ((T n).generators G →ₗ[S₀ᵐᵒᵖ] (H).shiftObj n) :=
     LinearEquiv.arrowCongrAddEquiv (.refl ..) e
   exact (a.toLinearEquiv (fun c φ => LinearMap.ext fun w =>
@@ -95,11 +93,26 @@ def liftGenerators (φ : D p) : (T (p + q)).generators G →ₗ[S₀ᵐᵒᵖ] (
   rightPieceMap G (p + q : ℕ) q p (by omega)
     (liftRepresentative G h p (representativeEquiv G h p φ) q)
 
+/-- Restrict the lifted representative to the generating component of its source. -/
+theorem liftGenerators_eq_rightPieceMap (φ : D p) :
+    liftGenerators G h p q φ = rightPieceMap G (p + q : ℕ) q p (by omega)
+      (liftRepresentative G h p (representativeEquiv G h p φ) q) := (rfl)
+
 /-- On underlying vectors the generator map is the iterated lift. -/
 @[simp] theorem liftGenerators_val (φ : D p) (w : (T (p + q)).generators G) :
     (liftGenerators G h p q φ w).val =
       (liftRepresentative G h p (representativeEquiv G h p φ) q).hom w.val := by
   rw [liftGenerators, rightPieceMap_val]
+
+/-- At stage zero the lifted map evaluates the functional in head coordinates. -/
+@[simp] theorem liftGenerators_zero (p : ℕ) (φ : generatorDual G h p) :
+    liftGenerators G h p 0 φ = (baseGenerator G h.piece_eq_bot_of_neg).toLinearMap.comp φ := by
+  refine LinearMap.ext fun w => Subtype.ext ?_
+  have hv := liftGenerators_val G h p 0 φ w
+  rw [liftRepresentative_zero] at hv
+  -- At stage zero the generator space is the degree-zero piece of the head.
+  exact (hv.trans (representativeEquiv_apply_val G h p φ w)).trans
+    (baseGenerator_val G h.piece_eq_bot_of_neg (φ w)).symm
 
 local notation "F" => shiftFunctor (𝒜 := G.opposite.piece) (p : ℤ)
 

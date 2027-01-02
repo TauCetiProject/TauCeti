@@ -407,6 +407,15 @@ theorem tensorMap_tmul_tmul (f : D W) (g : D V) (v : V) (w : W) :
   exact (uncurry_tmul k S V W (tensorHomMap k S V (D W) (tm f g)) v w).trans
     (by rw [tensorHomMap_tmul, op_smul_apply])
 
+open BalancedTensorProduct in
+/-- Contracting an arbitrary first factor and then evaluating the second is the ordered
+right-dual pairing. Only the second factor needs a bimodule structure. -/
+theorem apply_lid_rTensor_eq_tensorMap (g : D V) (f : D W) (x : T) :
+    f (lid k S W (rTensor k W g x)) = tensorMap k S V W (tm f g) x := by
+  induction x using BalancedTensorProduct.induction_on with
+  | ht v w => rw [rTensor_tmul, lid_tmul, tensorMap_tmul_tmul]
+  | ha x y hx hy => simp only [map_add, hx, hy]
+
 /-- The comparison preserves the outer left action. -/
 theorem tensorMap_smul (s : S) (z : U) :
     tensorMap k S V W (s • z) = s • tensorMap k S V W z := by

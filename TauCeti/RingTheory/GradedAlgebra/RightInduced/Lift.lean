@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Cover
+public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Kernel
 
 /-!
 # Lifting a graded map between induced presentations
@@ -68,14 +68,20 @@ def liftCover : term G W d ⟶ (term G V e).shiftObj p :=
   rw [liftCover, extendHom_tmul]
   exact smul_atUnit G V e a _
 
+/-- The underlying ground-linear map tensors the map on generators with the identity. -/
+theorem liftCover_restrictScalars :
+    (liftCover G d e p he f).hom.restrictScalars k =
+      rTensor k A (rightPieceMap G d e p he f) := by
+  refine BalancedTensorProduct.hom_ext fun w a => ?_
+  rw [LinearMap.restrictScalars_apply, liftCover_tmul, rTensor_tmul]
+
 /-- On a suffix of weight `i`, the lift tensors the map on generators with the identity. -/
-theorem liftCover_inclusion (i : ℤ)
+@[simp↓] theorem liftCover_inclusion (i : ℤ)
     (z : BalancedTensorProduct k S₀ (rightPiece G N d) (G.piece i)) :
     (liftCover G d e p he f).hom (inclusion G (rightPiece G N d) i z) =
       inclusion G (rightPiece G M e) i (rTensor k (G.piece i) (rightPieceMap G d e p he f) z) := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ht w a => rw [inclusion_tmul, liftCover_tmul, rTensor_tmul, inclusion_tmul]
-  | ha x y hx hy => simp only [map_add, hx, hy]
+  exact (LinearMap.congr_fun (liftCover_restrictScalars G d e p he f) _).trans
+    (rTensor_inclusion G W (U := V) (rightPieceMap G d e p he f) i z)
 
 /-- The lift lies over the original map. -/
 @[reassoc] theorem liftCover_comm :
@@ -106,5 +112,16 @@ def liftDiagram : presentation G N d ⟶ (presentation G M e).map F := by
   rw [liftDiagram_τ₂] at h
   -- The shift fixes the underlying linear map of the kernel inclusion.
   exact congrArg (fun t : kernelObj (cover G N d) ⟶ (term G V e).shiftObj p => t.hom x) h
+
+/-- Passing to the kernel of the cover commutes with lifting on every suffix degree. -/
+theorem kernelStrandEquiv_symm_liftDiagram (t : ℤ)
+    (x : rightPiece G (kernelObj (cover G N d)) (d + t)) :
+    ((kernelStrandEquiv G M e t).symm
+      (rightPieceMap G (d + t) (e + t) p (by omega) (liftDiagram G d e p he f).τ₁ x)).val =
+        rTensor k (G.piece t) (rightPieceMap G d e p he f)
+          ((kernelStrandEquiv G N d t).symm x).val := by
+  apply inclusion_injective G V t
+  rw [inclusion_kernelStrandEquiv_symm, rightPieceMap_val, liftDiagram_τ₁_hom_val,
+    ← liftCover_inclusion, inclusion_kernelStrandEquiv_symm]
 
 end TauCeti.InternalGrading.RightInduced

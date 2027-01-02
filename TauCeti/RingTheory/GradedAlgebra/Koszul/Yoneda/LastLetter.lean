@@ -50,6 +50,10 @@ def lastLetter : (T (n + 1)).generators G →ₗ[S₀ᵐᵒᵖ] BalancedTensorPr
   (strandAction G (T n).obj n 1).ker.subtype.comp
     (kernelStrandEquiv G (T n).obj n 1).symm.toLinearMap
 
+/-- The last-letter coordinate is the tensor in the kernel of the homogeneous action. -/
+theorem lastLetter_apply (w : (T (n + 1)).generators G) :
+    lastLetter G h n w = ((kernelStrandEquiv G (T n).obj n 1).symm w).val := (rfl)
+
 /-- The last-letter map retains the underlying element of the induced module. -/
 @[simp] theorem inclusion_lastLetter (w : (T (n + 1)).generators G) :
     inclusion G W 1 (lastLetter G h n w) = w.val.val :=

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Strand
-public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Word
 
 /-!
 # Prefix evaluation for right Yoneda multiplication
@@ -16,7 +15,8 @@ from `W(p + q)` to `W(q)` evaluates the initial generator and keeps the final `q
 order. Thus any extension of the second functional to the ambient word computes the
 product. The result uses the order of composition in `functionalProduct_yoneda`.
 
-Adapted from the unpublished KoszulInducedPrefix by The Tau Ceti contributors.
+Adapted from the unpublished KoszulInducedPrefix and KoszulReverseWordYoneda by
+The Tau Ceti contributors.
 For the comparison with the quadratic dual see Beilinson, Ginzburg and Soergel,
 *Koszul duality patterns in representation theory*, Theorem 2.10.1.
 -/
@@ -26,7 +26,7 @@ public noncomputable section
 namespace TauCeti.InternalGrading.RightInduced
 
 open GradedModuleCat BalancedTensorProduct
-open scoped DegreeZeroRight
+open scoped DegreeZeroRight BimoduleRightDual
 
 universe u v
 variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
@@ -39,50 +39,11 @@ attribute [local instance 100] BalancedTensorProduct.rightModule
 local notation "S₀" => G.piece 0
 local notation "V" => G.piece 1
 
-/-- A syzygy stage supplies an initial coefficient for words in the degree-one piece. -/
-abbrev Stage.coefficient {n : ℕ} (T : Stage G n) : Coefficient k S₀ where
-  space := ModuleCat.of k (T.generators G)
-  right := inferInstanceAs (Module S₀ᵐᵒᵖ (T.generators G))
-  tower := inferInstanceAs (IsScalarTower k S₀ᵐᵒᵖ (T.generators G))
-
 variable (h : G.IsRightKoszul) [IsSemisimpleRing (G.piece 0)] (p : ℕ)
 local notation "T" => tower G h
 local notation "Dₙ" => generatorDual G h
 local notation "B₀" => headCoefficient G
 local notation "P" => Stage.coefficient G (T p)
-
-/-- Passing to the next syzygy commutes with splitting off the final letter. -/
-theorem lastLetter_liftGenerators (q : ℕ) (φ : Dₙ p) (w : (T (p + (q + 1))).generators G) :
-    lastLetter G h q (liftGenerators G h p (q + 1) φ w) =
-      rTensor k V (liftGenerators G h p q φ) (lastLetter G h (p + q) w) := by
-  let a := liftRepresentative G h p (representativeEquiv G h p φ) q
-  have he : rightPieceMap G (p + q : ℕ) q p (by omega) a = liftGenerators G h p q φ := by
-    refine LinearMap.ext fun x => Subtype.ext ?_
-    rw [rightPieceMap_val, liftGenerators_val]
-  have ha := liftDiagram_τ₁_hom_val G (p + q : ℕ) q p (by omega) a w.val
-  rw [← inclusion_lastLetter G h (p + q) w, liftCover_inclusion, he] at ha
-  apply inclusion_injective G ((T q).generators G) 1
-  rw [inclusion_lastLetter, liftGenerators_val, liftRepresentative_succ]
-  exact ha
-
-/-- Retain the degree-`p` syzygy as an initial coefficient and split off `q` final letters. -/
-def splitPrefix : (q : ℕ) → (T (p + q)).generators G →ₗ[S₀ᵐᵒᵖ] (word G P q).space
-  | 0 => LinearMap.id
-  | q + 1 => (rTensorRight k V S₀ᵐᵒᵖ (splitPrefix q)).comp (lastLetter G h (p + q))
-
-@[simp] theorem splitPrefix_zero (w : (T p).generators G) : splitPrefix G h p 0 w = w := (rfl)
-
-/-- The successor step tensors the preceding prefix map with one more letter. -/
-theorem splitPrefix_succ_eq (q : ℕ) :
-    splitPrefix G h p (q + 1) =
-      (rTensorRight k V S₀ᵐᵒᵖ (splitPrefix G h p q)).comp (lastLetter G h (p + q)) := (rfl)
-
-/-- Split off the final letter before splitting the rest of the suffix. -/
-theorem splitPrefix_succ (q : ℕ) (w : (T (p + (q + 1))).generators G) :
-    splitPrefix G h p (q + 1) w =
-      rTensor k V (splitPrefix G h p q) (lastLetter G h (p + q) w) := by
-  rw [splitPrefix_succ_eq]
-  exact rTensorRight_apply k V S₀ᵐᵒᵖ (splitPrefix G h p q) (lastLetter G h (p + q) w)
 
 /-- In word coordinates, the iterated Yoneda lift acts only on the prefix. -/
 theorem wordInclusion_liftGenerators (q : ℕ) (φ : Dₙ p) (w : (T (p + q)).generators G) :
@@ -119,5 +80,47 @@ theorem functionalProduct_word (q : ℕ) (ψ : Dₙ q) (φ : Dₙ p)
     functionalProduct G h p q ψ φ w =
       g (wordMap G (B := P) (D := B₀) (liftGenerators G h p 0 φ) q (splitPrefix G h p q w)) := by
   rw [functionalProduct_apply, ← hg, wordInclusion_liftGenerators]
+
+/-- Multiplication on the left by a dual letter uses ordered evaluation on the last-letter
+inclusion. On a tensor `w ⊗ v`, the value is `ψ (φ w • v)`. -/
+theorem functionalProduct_letter (ψ : BimoduleRightDual S₀ V) (φ : generatorDual G h p)
+    (x : (T (p + 1)).generators G) :
+    functionalProduct G h p 1 (ψ.comp (oneGenerator G h.piece_eq_bot_of_neg).toLinearMap) φ x =
+      BimoduleRightDual.tensorMap k S₀ ((T p).generators G) V (tmul k S₀ ψ φ)
+        (lastLetter G h p x) := by
+  let hn := h.piece_eq_bot_of_neg
+  have hg (w : (T 1).generators G) :
+      ψ (oneWord G hn (wordInclusion G h 1 w)) =
+        ψ.comp (oneGenerator G hn).toLinearMap w :=
+    congrArg ψ (oneWord_wordInclusion_one G h w)
+  refine (functionalProduct_word G h p 1
+    (ψ.comp (oneGenerator G hn).toLinearMap) φ (fun w => ψ (oneWord G hn w)) hg x).trans ?_
+  have hid : splitPrefix G h p 0 = LinearMap.id := LinearMap.ext (splitPrefix_zero G h p)
+  have hs := splitPrefix_succ G h p 0 x
+  rw [hid] at hs
+  have hi := LinearMap.congr_fun (rTensor_id (M := (T p).generators G) (A := S₀)
+    (k := k) (N := V)) (lastLetter G h p x)
+  let a : (T p).generators G →ₗ[S₀ᵐᵒᵖ] rightPiece G G.rightAugmentationModule 0 :=
+    liftGenerators G h p 0 φ
+  have hz : wordMap G (B := P) (D := B₀) a 0 = a :=
+    LinearMap.ext (wordMap_zero G (B := P) (D := B₀) a)
+  have hw := wordMap_succ G (B := P) (D := B₀) a 0 (splitPrefix G h p 1 x)
+  rw [hz] at hw
+  have hb := congrArg (rTensor k V (A := S₀) (M := (T p).generators G)
+    (M' := rightPiece G G.rightAugmentationModule 0) a) (hs.trans hi)
+  refine (congrArg (fun z => ψ (oneWord G hn z)) (hw.trans hb)).trans ?_
+  rw [oneWord_apply]
+  have ha : (baseGenerator G hn).symm.toLinearMap.comp a = φ := by
+    refine LinearMap.ext fun w => ?_
+    exact (congrArg (baseGenerator G hn).symm
+      (LinearMap.congr_fun (liftGenerators_zero G h p φ) w)).trans
+        ((baseGenerator G hn).symm_apply_apply (φ w))
+  have ht := rTensor_comp (k := k) (N := V) (A := S₀) (M := (T p).generators G)
+    (M' := rightPiece G G.rightAugmentationModule 0) (M'' := S₀)
+    a (baseGenerator G hn).symm.toLinearMap
+  rw [ha] at ht
+  exact (congrArg (fun z => ψ (lid k S₀ V z))
+    (LinearMap.congr_fun ht (lastLetter G h p x)).symm).trans
+      (BimoduleRightDual.apply_lid_rTensor_eq_tensorMap k S₀ ((T p).generators G) V φ ψ _)
 
 end TauCeti.InternalGrading.RightInduced
