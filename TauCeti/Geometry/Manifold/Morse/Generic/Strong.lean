@@ -60,7 +60,7 @@ finite, no convergence of infinitely many perturbations or Baire category argume
   Chapter 2, §1, for the strong topology, and Chapter 6, §1, where Morse functions are shown to
   be dense in it.
 * J. Milnor, *Morse Theory*, Annals of Mathematics Studies 51, Princeton University Press, 1963,
-  §6, Corollary 6.8, for the existence of a Morse function with compact sublevels.
+  §6, Corollary 6.7, for the existence of a Morse function with compact sublevels.
 -/
 
 public section
