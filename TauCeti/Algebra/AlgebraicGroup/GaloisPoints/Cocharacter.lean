@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Hom.Action
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Central.Point
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
 /-!
@@ -34,6 +35,11 @@ Let `G` be an affine group over `k` with coordinate Hopf algebra `H`, and let `L
 * `TauCeti.GaloisPoints.scalarConjCocharacter_smul`: the Galois action on conjugate cocharacters.
 * `TauCeti.GaloisPoints.smul_scalarConjCocharacter_eq_self_iff`: the condition `Ad(g) ∘ σ(ν) = ν`
   in terms of the values of `ν`.
+* `TauCeti.GaloisPoints.isCentralPoint_ofCocharacter`: the values of a central cocharacter are
+  central.
+* `TauCeti.GaloisPoints.isCentralPoint_cocharacter_iff_forall_ofCocharacter`: if `L` is a domain
+  with infinitely many units and `L ⊗[k] H` is a torsion-free `L`-module, a cocharacter is central
+  exactly when its values are.
 -/
 
 public section
@@ -206,5 +212,31 @@ theorem smul_scalarConjCocharacter_eq_self_iff [CommRing L] [IsDomain L] [Infini
   · rw [smul_ofCocharacter, ← mul_inv_eq_iff_eq_mul, ← ofCocharacter_smul, h]
   · obtain ⟨z, rfl⟩ := MulAction.surjective σ z
     rw [ofCocharacter_smul, ← smul_ofCocharacter, h, mul_inv_cancel_right]
+
+section Central
+
+variable [CommRing L] [Algebra k L] [CommSemiring H] [HopfAlgebra k H]
+  {ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L}
+
+/-- The values of a central cocharacter are central. -/
+theorem isCentralPoint_ofCocharacter
+    (hν : HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom)) (z : Lˣ) :
+    HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H)
+      (baseChangeEquiv k L H (ofCocharacter ν z)) := by
+  rw [ofCocharacter_apply, MulEquiv.apply_symm_apply]
+  exact hν.pointsHom z
+
+/-- **A cocharacter is central exactly when its values are central**, if `L` is a domain with
+infinitely many units and the coordinate algebra `L ⊗[k] H` of `G_L` is a torsion-free `L`-module,
+for instance if `L` is an infinite field. -/
+theorem isCentralPoint_cocharacter_iff_forall_ofCocharacter [NoZeroDivisors L] [Infinite Lˣ]
+    [Module.IsTorsionFree L (L ⊗[k] H)] :
+    HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom) ↔
+      ∀ z : Lˣ, HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H)
+        (baseChangeEquiv k L H (ofCocharacter ν z)) := by
+  simp only [ofCocharacter_apply, MulEquiv.apply_symm_apply]
+  exact BialgHom.isCentralPoint_iff_forall_isCentralPoint_pointsHom Function.injective_id
+
+end Central
 
 end TauCeti.GaloisPoints

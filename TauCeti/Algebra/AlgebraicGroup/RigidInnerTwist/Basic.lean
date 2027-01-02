@@ -185,10 +185,8 @@ variable {P Q R : RigidInnerTwist H π Z}
 
 /-- An isomorphism `(f, g)` of rigid inner twists is determined by the point `g`. -/
 theorem Hom.ext_point {a b : Hom P Q} (h : a.point = b.point) : a = b := by
-  have hiso : a.iso = b.iso := by
-    apply Iso.ext
-    apply baseChangeMap_injective_hom (K := L) (algebraMap k L).injective
-    rw [← cancel_mono P.iso.hom, a.baseChangeMap_comp, b.baseChangeMap_comp, h]
+  have hiso : a.iso = b.iso := iso_eq_of_baseChangeMap_hom_comp_eq (algebraMap k L).injective
+    a.baseChangeMap_comp (h ▸ b.baseChangeMap_comp)
   cases a
   cases b
   cases h
@@ -201,17 +199,12 @@ noncomputable instance : CategoryStruct (RigidInnerTwist H π Z) where
   id P :=
     { iso := Iso.refl _
       point := 1
-      baseChangeMap_comp := by
-        rw [Iso.refl_hom, ← baseChangeFunctor_map, CategoryTheory.Functor.map_id, conjIso_one]
-        exact (Category.id_comp _).trans (Category.comp_id _).symm
+      baseChangeMap_comp := baseChangeMap_refl_hom_comp P.iso
       cocycle_eq := fun w ↦ by rw [smul_one, inv_one, one_mul, mul_one] }
   comp a b :=
     { iso := b.iso ≪≫ a.iso
       point := b.point * a.point
-      baseChangeMap_comp := by
-        rw [Iso.trans_hom, ← baseChangeFunctor_map, CategoryTheory.Functor.map_comp,
-          Category.assoc, baseChangeFunctor_map, baseChangeFunctor_map, a.baseChangeMap_comp,
-          b.baseChangeMap_comp_assoc, conjIso_mul, Iso.trans_hom]
+      baseChangeMap_comp := baseChangeMap_trans_hom_comp a.baseChangeMap_comp b.baseChangeMap_comp
       cocycle_eq := fun w ↦ by
         rw [b.cocycle_eq, a.cocycle_eq, smul_mul', mul_inv_rev]
         simp only [mul_assoc] }
@@ -250,11 +243,7 @@ noncomputable instance : Groupoid (RigidInnerTwist H π Z) where
   inv {P Q} a :=
     { iso := (Hom.iso a).symm
       point := (Hom.point a)⁻¹
-      baseChangeMap_comp := by
-        have h := Hom.baseChangeMap_comp a
-        rw [← baseChangeFunctor_map, ← CategoryTheory.Functor.mapIso_hom] at h ⊢
-        rw [CategoryTheory.Functor.mapIso_symm, Iso.symm_hom, Iso.inv_comp_eq, conjIso_inv,
-          Iso.symm_hom, reassoc_of% h, Iso.hom_inv_id, Category.comp_id]
+      baseChangeMap_comp := baseChangeMap_symm_hom_comp (Hom.baseChangeMap_comp a)
       cocycle_eq := fun w ↦ by
         rw [Hom.cocycle_eq a w, smul_inv']
         group }
