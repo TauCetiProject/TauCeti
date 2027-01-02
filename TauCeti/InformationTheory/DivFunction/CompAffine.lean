@@ -8,7 +8,6 @@ module
 public import TauCeti.InformationTheory.DivFunction.RealFun
 
 import Mathlib.Algebra.Order.Field.Pointwise
-import Mathlib.Analysis.Calculus.Deriv.CompMul
 import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
