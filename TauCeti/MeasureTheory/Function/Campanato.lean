@@ -11,6 +11,7 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Function.LocallyAEConst
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.InnerProduct
@@ -69,7 +70,9 @@ bounds between the Hölder constant and `[f]_{p,λ}^p` in both directions. For `
 Campanato space is the space of functions of bounded mean oscillation, which contains unbounded
 functions; the characterization needs `λ > n`, that is `α > 0`. The identification of
 `𝓛^{1,n}` on the whole space with the functions of bounded mean oscillation is in
-`TauCeti.MeasureTheory.Function.Campanato.BoundedMeanOscillation`.
+`TauCeti.MeasureTheory.Function.Campanato.BoundedMeanOscillation`. The Banach space
+`TauCeti.CampanatoSpace` of the functions in `Lᵖ(Ω)` of finite Campanato seminorm is in
+`TauCeti.MeasureTheory.Function.Campanato.Space`.
 
 ## The argument
 
@@ -144,9 +147,12 @@ All declarations are in the `TauCeti.MeasureTheory` namespace.
 * `campanatoSeminormPow_const`: constants have vanishing Campanato seminorm.
 * `campanatoSeminormPow_le_two_rpow_mul_of_subset`: for `p ≥ 1` the Campanato seminorm on a set
   is at most `2^p` times the one on a larger set.
-* `exists_ae_eq_const_iff_campanatoSeminormPow_ne_top`: for `α > 1`, that is `λ > n + p`, the
-  Campanato space on a preconnected open set with the measure density property consists of the
-  almost everywhere constant functions.
+* `exists_ball_subset_holderOnWith_preciseRepresentative_of_campanatoSeminormPow_ne_top`: for
+  `p ≥ 1` and `λ = n + p α` with `α > 0`, the precise representative of a locally integrable
+  function in `𝓛^{p,λ}(Ω)` on an open set `Ω` is `α`-Hölder on a ball around each point of `Ω`.
+* `exists_ae_eq_const_iff_campanatoSeminormPow_ne_top`: for `λ > n + p`, the Campanato space on a
+  preconnected open set consists of the almost everywhere constant functions. No measure density
+  property is needed here.
 
 ## References
 
@@ -1307,33 +1313,78 @@ theorem exists_holderOnWith_ae_eq_iff_campanatoSeminormPow_ne_top {α : ℝ≥0}
     rw [Real.coe_toNNReal _ (by positivity)]
     exact setAverage_norm_sub_le_of_campanatoSeminormPow_le hp hc hM hx hr (hdens x hx r hr hr')
 
-/-- **Campanato spaces beyond `λ = n + p`.** Let `α > 1`, `p ≥ 1` and `c > 0`, and let `Ω` be a
-preconnected open set with density at least `c` in every closed ball centred in `Ω` of radius
-`r > 0` at most twice the diameter of `Ω` (every radius, if `Ω` is unbounded):
-`c μ(B(x, r)) ≤ μ(B(x, r) ∩ Ω)`. A function `f` locally integrable for `μ.restrict Ω` belongs to
-the Campanato space `𝓛^{p,λ}(Ω)` for `λ = n + p α`, where `n` is the dimension, if and only if it
-is almost everywhere constant on `Ω`. So Campanato's characterization
+/-- **The local Hölder bound on an open set.** If `f` belongs to the Campanato space `𝓛^{p,λ}(Ω)`
+of an open set `Ω`, `λ = n + p α` with `α > 0` and `n` the dimension, then around every point of `Ω`
+its precise representative for `μ.restrict Ω` is `α`-Hölder continuous. The balls contained in `Ω`
+suffice, so `Ω` needs no measure density property. -/
+theorem exists_ball_subset_holderOnWith_preciseRepresentative_of_campanatoSeminormPow_ne_top
+    {α : ℝ≥0} (hα : 0 < α) (hp : 1 ≤ p) (hΩ : IsOpen Ω) (hf : LocallyIntegrable f (μ.restrict Ω))
+    (hfin : campanatoSeminormPow μ Ω p (finrank ℝ E + p * α) f ≠ ⊤) (hx : x ∈ Ω) :
+    ∃ ε > 0, ball x ε ⊆ Ω ∧
+      ∃ K : ℝ≥0, HolderOnWith K α (preciseRepresentative (μ.restrict Ω) f) (ball x ε) := by
+  obtain ⟨ε, hε, hεΩ⟩ := nhds_basis_closedBall.mem_iff.1 (hΩ.mem_nhds hx)
+  have hsub {y : E} (hy : y ∈ ball x (ε / 8)) {r : ℝ} (hr : r ≤ ε / 2) : closedBall y r ⊆ Ω :=
+    (closedBall_subset_closedBall' (by linarith [mem_ball.1 hy])).trans hεΩ
+  have hUΩ : ball x (ε / 8) ⊆ Ω := fun y hy ↦
+    hsub hy (half_pos hε).le (mem_closedBall_self le_rfl)
+  have hdens {y : E} (hy : y ∈ ball x (ε / 8)) {r : ℝ} (hr : r ≤ ε / 2) :
+      ((1 : ℝ≥0) : ℝ≥0∞) * μ (closedBall y r) ≤ μ (closedBall y r ∩ Ω) := by
+    rw [inter_eq_left.2 (hsub hy hr), ENNReal.coe_one, one_mul]
+  have hosc {y : E} (hy : y ∈ ball x (ε / 8)) {r : ℝ} (h0 : 0 < r) (hr : r ≤ ε / 2) :=
+    setAverage_norm_sub_le_of_campanatoSeminormPow_le hp one_pos (ENNReal.coe_toNNReal hfin).ge
+      (hUΩ hy) h0 (hdens hy hr)
+  have hg : HolderOnWith _ α (preciseRepresentative (μ.restrict Ω) f) (ball x (ε / 8)) :=
+    HolderOnWith.of_dist_le fun y hy z hz ↦ by
+      have hyz : 2 * dist y z ≤ ε / 2 := by
+        linarith [dist_triangle_right y z x, mem_ball.1 hy, mem_ball.1 hz]
+      have hyz' : dist y z ≤ ε / 2 := by linarith [dist_nonneg (x := y) (y := z)]
+      refine (dist_preciseRepresentative_restrict_le_of_setAverage_norm_sub_le
+        (NNReal.coe_pos.2 hα) one_pos (hf.integrableOn_isCompact (isCompact_closedBall _ _))
+        (fun r _ hr ↦ hdens hy (hr.trans hyz)) (fun r _ hr ↦ hdens hz (hr.trans hyz'))
+        (fun r h0 hr ↦ hosc hy h0 (hr.trans hyz))
+        (fun r h0 hr ↦ hosc hz h0 (hr.trans hyz'))).trans ?_
+      rw [← mul_assoc]
+      gcongr
+      exact Real.le_coe_toNNReal _
+  exact ⟨ε / 8, by positivity, hUΩ, _, hg⟩
+
+/-- **Campanato spaces beyond `λ = n + p`.** Let `p ≥ 1` and `λ > n + p`, where `n` is the
+dimension, and let `Ω` be a preconnected open set. A function `f` locally integrable for
+`μ.restrict Ω` belongs to the Campanato space `𝓛^{p,λ}(Ω)` if and only if it is almost everywhere
+constant on `Ω`. So Campanato's characterization
 `exists_holderOnWith_ae_eq_iff_campanatoSeminormPow_ne_top` carries information only for
-`n < λ ≤ n + p`. -/
-theorem exists_ae_eq_const_iff_campanatoSeminormPow_ne_top {α : ℝ≥0} (hα : 1 < α) (hp : 1 ≤ p)
-    (hc : 0 < c) (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω)
-    (hf : LocallyIntegrable f (μ.restrict Ω))
-    (hdens : ∀ x ∈ Ω, ∀ r : ℝ, 0 < r → ENNReal.ofReal r ≤ 2 * ediam Ω →
-      (c : ℝ≥0∞) * μ (closedBall x r) ≤ μ (closedBall x r ∩ Ω)) :
-    (∃ a : F, f =ᵐ[μ.restrict Ω] fun _ ↦ a) ↔
-      campanatoSeminormPow μ Ω p (finrank ℝ E + p * α) f ≠ ⊤ := by
+`n < λ ≤ n + p`. Unlike there, no measure density property is assumed. -/
+theorem exists_ae_eq_const_iff_campanatoSeminormPow_ne_top {lam : ℝ}
+    (hlam : finrank ℝ E + p < lam) (hp : 1 ≤ p) (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω)
+    (hf : LocallyIntegrable f (μ.restrict Ω)) :
+    (∃ a : F, f =ᵐ[μ.restrict Ω] fun _ ↦ a) ↔ campanatoSeminormPow μ Ω p lam f ≠ ⊤ := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
   constructor
   · rintro ⟨a, hfa⟩
-    rw [campanatoSeminormPow_congr_ae hfa, campanatoSeminormPow_const (zero_lt_one.trans_le hp)]
+    rw [campanatoSeminormPow_congr_ae hfa, campanatoSeminormPow_const hp0]
     exact ENNReal.zero_ne_top
-  · intro hfin
-    obtain ⟨K, g, hg, hfg⟩ := (exists_holderOnWith_ae_eq_iff_campanatoSeminormPow_ne_top
-      (zero_lt_one.trans hα) hp hc hΩ.nullMeasurableSet hf hdens).2 hfin
-    rcases Ω.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-    · exact ⟨0, by simp [Filter.EventuallyEq]⟩
-    · refine ⟨g x₀, ?_⟩
-      filter_upwards [hfg, ae_restrict_mem hΩ.measurableSet] with x hx hxΩ
-      rw [hx, hg.eq_of_one_lt hα hΩ hΩc hxΩ hx₀]
+  intro hfin
+  -- Write `λ = n + p α` with `α > 1`.
+  have hα1 : 1 < (lam - finrank ℝ E) / p := by
+    rw [one_lt_div hp0]
+    linarith
+  obtain ⟨α, hα⟩ : ∃ α : ℝ≥0, (α : ℝ) = (lam - finrank ℝ E) / p :=
+    ⟨⟨_, (zero_lt_one.trans hα1).le⟩, rfl⟩
+  have hα' : 1 < α := by exact_mod_cast hα ▸ hα1
+  obtain rfl : lam = finrank ℝ E + p * α := by
+    rw [hα, mul_div_cancel₀ _ hp0.ne']
+    ring
+  -- Around each point of `Ω`, the precise representative is Hölder of exponent `α > 1`.
+  refine hΩc.exists_ae_eq_const_of_forall_nhds (HereditarilyLindelofSpace.isLindelof Ω)
+    fun x hx ↦ ?_
+  obtain ⟨ε, hε, hεΩ, K, hg⟩ :=
+    exists_ball_subset_holderOnWith_preciseRepresentative_of_campanatoSeminormPow_ne_top
+      (zero_lt_one.trans hα') hp hΩ hf hfin hx
+  refine ⟨preciseRepresentative (μ.restrict Ω) f x, ball x ε, ball_mem_nhds x hε, ?_⟩
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hεΩ
+    (ae_eq_preciseRepresentative_of_hasBesicovitchCovering hf),
+    ae_restrict_mem measurableSet_ball] with y hy hyU
+  rw [hy, hg.eq_of_one_lt hα' isOpen_ball (convex_ball _ _).isPreconnected hyU (mem_ball_self hε)]
 
 end Characterization
 
