@@ -201,6 +201,13 @@ theorem quotientAlgEquiv_single_mk (g : (⊤ : Submonoid G)) (a : R) :
   -- the isomorphism from the image of `⊤` to `G ⧸ N` forgets the membership proof
   rfl
 
+/-- The inverse of `quotientAlgEquiv` sends the class of `g` to the double coset of `g`. -/
+@[simp]
+theorem quotientAlgEquiv_symm_single_mk (g : G) (a : R) :
+    (quotientAlgEquiv N R).symm (MonoidAlgebra.single (g : G ⧸ N) a) =
+      single R (HeckeCoset.mk N N ⟨g, Submonoid.mem_top g⟩) a :=
+  (AlgEquiv.symm_apply_eq _).2 (quotientAlgEquiv_single_mk N R ⟨g, Submonoid.mem_top g⟩ a).symm
+
 /-- The coefficient of `x` in the image of `f` under `quotientAlgEquiv` is the coefficient in `f` of
 the double coset corresponding to `x`. -/
 @[simp]

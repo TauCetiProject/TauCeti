@@ -39,6 +39,8 @@ Vendored from mathlib4 PR
   factors — stated for three subgroups and `mul`.
 * `HeckeCosetModule.mul_single_single_eq_single_of_mulMap_eq`: when every pair lands in
   `D₃`, the product of the unit basis elements is supported there with the cast multiplicity.
+* `HeckeCosetModule.mul_single_single_eq_single_of_mul_subset_doubleCoset`: the same formula when
+  the product of the double cosets of `g₁` and `g₂` is contained in the double coset of `g₃`.
 * `HeckeCosetModule.mul_single_single_of_mulMap_eq`: when the coset decomposition of `D₁ · D₂`
   multiplies into a single coset `D₃` with multiplicity at most one, `[D₁] · [D₂] = [D₃]` —
   stated for three subgroups and `mul`, so it covers the bimodule case, not only the ring.
@@ -195,6 +197,18 @@ lemma mul_single_single_eq_single_of_mulMap_eq [IsHeckeTriple Δ H₁ H₂] [IsH
   refine (sum_single R _).symm.trans ?_
   conv_lhs => rw [Finsupp.support_subset_singleton.mp hs]
   exact Finsupp.sum_single_index (single_zero R D₃)
+
+/-- If the product of `H₁ g₁ H₂` and `H₂ g₂ H₃` is contained in `H₁ g₃ H₃`, the convolution of the
+two unit basis elements is the single term at `H₁ g₃ H₃` with its multiplicity cast to `R`. -/
+lemma mul_single_single_eq_single_of_mul_subset_doubleCoset [IsHeckeTriple Δ H₁ H₂]
+    [IsHeckeTriple Δ H₂ H₃] {g₁ g₂ g₃ : Δ}
+    (h : doubleCoset (g₁ : G) H₁ H₂ * doubleCoset (g₂ : G) H₂ H₃ ⊆ doubleCoset (g₃ : G) H₁ H₃) :
+    mul R (single R (HeckeCoset.mk H₁ H₂ g₁) 1) (single R (HeckeCoset.mk H₂ H₃ g₂) 1) =
+      single R (HeckeCoset.mk H₁ H₃ g₃) (multiplicity H₁ H₂ H₃ ((HeckeCoset.mk H₁ H₂ g₁).rep : G)
+        (HeckeCoset.mk H₂ H₃ g₂).rep (HeckeCoset.mk H₁ H₃ g₃).rep : R) := by
+  refine mul_single_single_eq_single_of_mulMap_eq R _ _ _
+    (HeckeCoset.mulMap_eq_of_mul_subset_doubleCoset ?_)
+  simpa only [HeckeCoset.doubleCoset_rep_mk] using h
 
 /-- **The single-basis-element product criterion.** If every pair in the coset decomposition of
 `D₁ · D₂` multiplies into the single double coset `D₃`, and `D₃` occurs there with multiplicity
