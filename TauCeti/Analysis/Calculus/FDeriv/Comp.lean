@@ -466,7 +466,10 @@ theorem fderiv_uncurry_comp_add_apply (A : 𝕜 → F) (t x : 𝕜) (v : 𝕜 ×
     fderiv 𝕜 (Function.uncurry fun s y ↦ A (y + s)) (t, x) v = (v.1 + v.2) • deriv A (x + t) := by
   have h := (ContinuousLinearMap.snd 𝕜 𝕜 𝕜 + .fst 𝕜 𝕜 𝕜).fderiv_comp_right_of_rightInverse
     (.inr 𝕜 𝕜 𝕜) (fun _ ↦ by simp) A (t, x)
-  refine (DFunLike.congr_fun h v).trans ?_
+  have hfun : (Function.uncurry fun s y ↦ A (y + s)) = A ∘ ⇑(ContinuousLinearMap.snd 𝕜 𝕜 𝕜 +
+      .fst 𝕜 𝕜 𝕜) := by
+    ext ⟨s, y⟩; simp
+  rw [hfun, h]
   simp [fderiv_eq_smul_deriv, add_smul, add_comm]
 
 /-- The derivative of a right-moving wave `(t, x) ↦ A (x - t)` along `v` is
@@ -476,7 +479,10 @@ theorem fderiv_uncurry_comp_sub_apply (A : 𝕜 → F) (t x : 𝕜) (v : 𝕜 ×
     fderiv 𝕜 (Function.uncurry fun s y ↦ A (y - s)) (t, x) v = (v.2 - v.1) • deriv A (x - t) := by
   have h := (ContinuousLinearMap.snd 𝕜 𝕜 𝕜 - .fst 𝕜 𝕜 𝕜).fderiv_comp_right_of_rightInverse
     (.inr 𝕜 𝕜 𝕜) (fun _ ↦ by simp) A (t, x)
-  refine (DFunLike.congr_fun h v).trans ?_
+  have hfun : (Function.uncurry fun s y ↦ A (y - s)) = A ∘ ⇑(ContinuousLinearMap.snd 𝕜 𝕜 𝕜 -
+      .fst 𝕜 𝕜 𝕜) := by
+    ext ⟨s, y⟩; simp
+  rw [hfun, h]
   simp [fderiv_eq_smul_deriv, sub_smul]
 
 end TravellingWave

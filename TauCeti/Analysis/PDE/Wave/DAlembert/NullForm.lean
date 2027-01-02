@@ -107,6 +107,16 @@ private theorem continuous_leftProfile_rightProfile (hu : ContDiff ℝ 2 (uncurr
     (contDiff_deriv_slice_left (n := 1) hu 0).continuous
   exact ⟨by unfold leftProfile; fun_prop, by unfold rightProfile; fun_prop⟩
 
+/-- The derivatives of a `C²` free wave `u` in terms of its profiles:
+`∂ₜu = α(x + t) - β(x - t)` and `∂ₓu = α(x + t) + β(x - t)`. -/
+private theorem timeDeriv_eq_and_deriv_eq_profile (hu : ContDiff ℝ 2 (uncurry u))
+    (hPu : ∀ t x, waveOp u t x = 0) (t x : ℝ) :
+    timeDeriv u t x = leftProfile u (x + t) - rightProfile u (x - t) ∧
+      deriv (u t) x = leftProfile u (x + t) + rightProfile u (x - t) := by
+  simp only [timeDeriv_def, leftProfile, rightProfile]
+  exact deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hu
+    (fun t x ↦ waveOp_eq_zero_iff_deriv_deriv_eq.1 (hPu t x)) t x
+
 /-- The common step of the estimates for `Q₀` and `Q₀₁`: a function `Q` of `(t, x)` with
 `|Q| = |2| |α_φ(x + t) β_ψ(x - t) + α_ψ(x + t) b(x - t)|`, where `|b| = |β_φ|`, satisfies
 `∫∫ |Q|² ≤ (1 / 2) E(φ) E(ψ)`. -/
@@ -128,7 +138,7 @@ private theorem lintegral_lintegral_sq_le_of_eNorm_eq (hφ : ContDiff ℝ 2 (unc
   have hE {u : ℝ → ℝ → ℝ} (hu : ContDiff ℝ 2 (uncurry u)) (hPu : ∀ t x, waveOp u t x = 0) :
       ∫⁻ x, (‖timeDeriv u 0 x‖ₑ ^ 2 + ‖deriv (u 0) x‖ₑ ^ 2) =
         2 * ((∫⁻ z, ‖leftProfile u z‖ₑ ^ 2) + ∫⁻ z, ‖rightProfile u z‖ₑ ^ 2) := by
-    simp_rw [timeDeriv_def, mul_add]
+    simp only [timeDeriv_def, leftProfile, rightProfile, mul_add]
     exact lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq_two_mul hu
       (fun t x ↦ waveOp_eq_zero_iff_deriv_deriv_eq.1 (hPu t x)) 0
   simp only [hb] at h
@@ -151,16 +161,11 @@ theorem lintegral_lintegral_nullFormQ₀_sq_le (hφ : ContDiff ℝ 2 (uncurry φ
         ∫⁻ x, (‖timeDeriv ψ 0 x‖ₑ ^ 2 + ‖deriv (ψ 0) x‖ₑ ^ 2) := by
   refine lintegral_lintegral_sq_le_of_eNorm_eq hφ hψ hPφ hPψ
     (continuous_leftProfile_rightProfile hφ).2 (fun _ ↦ rfl) fun t x ↦ ?_
-  obtain ⟨hφt, hφx⟩ :=
-    deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hφ
-      (fun t x ↦ waveOp_eq_zero_iff_deriv_deriv_eq.1 (hPφ t x)) t x
-  obtain ⟨hψt, hψx⟩ :=
-    deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hψ
-      (fun t x ↦ waveOp_eq_zero_iff_deriv_deriv_eq.1 (hPψ t x)) t x
-  rw [nullFormQ₀_eq_timeDeriv_mul_sub_deriv_mul, timeDeriv_def, timeDeriv_def, hφt, hφx, hψt, hψx,
+  obtain ⟨hφt, hφx⟩ := timeDeriv_eq_and_deriv_eq_profile hφ hPφ t x
+  obtain ⟨hψt, hψx⟩ := timeDeriv_eq_and_deriv_eq_profile hψ hPψ t x
+  rw [nullFormQ₀_eq_timeDeriv_mul_sub_deriv_mul, hφt, hφx, hψt, hψx,
     show ∀ p q r s : ℝ, (p - q) * (r - s) - (p + q) * (r + s) = -2 * (p * s + r * q) from
       fun _ _ _ _ ↦ by ring, eNorm_mul, eNorm_neg]
-  rfl
 
 /-- **The Klainerman–Machedon estimate for `Q₀₁` in one space dimension.** For `C²` solutions
 `φ, ψ` of the free wave equation on the plane, the antisymmetric null form
@@ -175,18 +180,13 @@ theorem lintegral_lintegral_nullFormQ_mk_one_zero_mk_zero_sq_le (hφ : ContDiff 
         ∫⁻ x, (‖timeDeriv ψ 0 x‖ₑ ^ 2 + ‖deriv (ψ 0) x‖ₑ ^ 2) := by
   refine lintegral_lintegral_sq_le_of_eNorm_eq hφ hψ hPφ hPψ
     (continuous_leftProfile_rightProfile hφ).2.neg (fun _ ↦ eNorm_neg _) fun t x ↦ ?_
-  obtain ⟨hφt, hφx⟩ :=
-    deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hφ
-      (fun t x ↦ waveOp_eq_zero_iff_deriv_deriv_eq.1 (hPφ t x)) t x
-  obtain ⟨hψt, hψx⟩ :=
-    deriv_eq_sub_and_deriv_eq_add_of_deriv_deriv_eq hψ
-      (fun t x ↦ waveOp_eq_zero_iff_deriv_deriv_eq.1 (hPψ t x)) t x
+  obtain ⟨hφt, hφx⟩ := timeDeriv_eq_and_deriv_eq_profile hφ hPφ t x
+  obtain ⟨hψt, hψx⟩ := timeDeriv_eq_and_deriv_eq_profile hψ hPψ t x
   rw [nullFormQ_mk_one_zero_mk_zero ((hφ.differentiable two_ne_zero) _)
       ((hψ.differentiable two_ne_zero) _), fderiv_apply_one_eq_deriv, fderiv_apply_one_eq_deriv,
-    timeDeriv_def, timeDeriv_def, hφt, hφx, hψt, hψx,
+    hφt, hφx, hψt, hψx,
     show ∀ p q r s : ℝ, (p - q) * (r + s) - (p + q) * (r - s) = 2 * (p * s + r * -q) from
       fun _ _ _ _ ↦ by ring, eNorm_mul, Pi.neg_apply]
-  rfl
 
 end FreeWave
 
