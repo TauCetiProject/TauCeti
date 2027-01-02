@@ -41,7 +41,7 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
 * `MeasureTheory.Measure.doleansMeasureOfMono_apply`, `lintegral_doleansMeasureOfMono`,
   `integral_doleansMeasureOfMono`: the Doléans measure of a set, and the integral of a function for
   the Doléans measure, are iterated integrals. `setLIntegral_doleansMeasureOfMono` and
-  `setIntegral_doleansMeasureOfMono_prod` are the versions for the integral over a measurable
+  `setIntegral_doleansMeasureOfMono` are the versions for the integral over a measurable
   rectangle.
 * `AEMeasurable.lintegral_stieltjesMeasureOfMono`: the inner integrals of these iterated integrals
   are almost everywhere measurable functions of `ω`.
@@ -236,13 +236,13 @@ theorem integral_doleansMeasureOfMono {E : Type*} [NormedAddCommGroup E] [Normed
 /-- If `P` is s-finite and the Stieltjes measures of the paths of `A` depend measurably on `ω`, the
 integral over a measurable rectangle of a function which is integrable on it for the Doléans measure
 is the iterated integral `E[1_F ∫_s f(t, ω) dA_t(ω)]`. -/
-theorem setIntegral_doleansMeasureOfMono_prod {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem setIntegral_doleansMeasureOfMono {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : ι × Ω → E} {s : Set ι} {F : Set Ω} (hs : MeasurableSet s) (hF : MeasurableSet F)
     (hf : IntegrableOn f (s ×ˢ F) (P.doleansMeasureOfMono A)) :
     ∫ p in s ×ˢ F, f p ∂P.doleansMeasureOfMono A
       = ∫ ω in F, ∫ t in s, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
   rw [doleansMeasureOfMono] at hf ⊢
-  simp only [setIntegral_swapCompProd_prod hs hF hf, stieltjesKernelOfMono_apply hA]
+  simp only [setIntegral_swapCompProd hs hF hf, stieltjesKernelOfMono_apply hA]
 
 /-- If the closed intervals of `ι` are compact and `P` is s-finite, the total mass of the Doléans
 measure of a process with nondecreasing right-continuous paths, whose Stieltjes measures depend

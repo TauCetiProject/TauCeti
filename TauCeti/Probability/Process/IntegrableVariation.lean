@@ -58,8 +58,9 @@ finite constants, up to random variables with finite integrals
   second-countable, almost every path of a process of integrable variation with a.e. strongly
   measurable values has finite total variation.
 * `TauCeti.hasIntegrableVariation_setIntegral_Ioc`: the accumulated integral of a process over
-  `(a, t]`, against measures which may depend on the sample, has integrable variation if the
-  expectation of the integral of its norm over `(a, ∞)` is finite.
+  `(a, t]`, against measures which may depend on the sample, has integrable variation if every path
+  is integrable on every `(a, b]` and the expectation of the integral of its norm over `(a, ∞)` is
+  finite.
 * `TauCeti.HasIntegrableVariation.stopIndicator`: stopping at any random time preserves integrable
   variation.
 * `TauCeti.HasFiniteVariation.hasIntegrableVariation_stopIndicator_iff`: a process of finite

@@ -164,7 +164,7 @@ private lemma exists_predictable_density [SFinite P] [CompleteSpace F]
     (ae_of_all P fun ω h ↦ (hμ ω h).1)
   refine ⟨g, hg, hg_le, fun s t hst G hG ↦ ?_⟩
   have hG' : MeasurableSet G := 𝓕.le s G hG
-  rw [← Measure.setIntegral_doleansMeasureOfMono_prod (f := fun p ↦ g p.1 p.2) hW_meas
+  rw [← Measure.setIntegral_doleansMeasureOfMono (f := fun p ↦ g p.1 p.2) hW_meas
       measurableSet_Ioc hG' (Integrable.of_bound
         (hg.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable 1
           (ae_of_all _ fun p ↦ hg_le p.1 p.2)).integrableOn,

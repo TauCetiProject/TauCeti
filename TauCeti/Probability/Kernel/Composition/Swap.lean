@@ -37,7 +37,7 @@ composition of its second marginal and its conditional kernel.
 * `MeasureTheory.Integrable.integral_swapCompProd` and
   `MeasureTheory.Measure.integral_swapCompProd`: Fubini's theorem for the Bochner integral of a
   function integrable against `μ.swapCompProd κ`, with
-  `MeasureTheory.Measure.setIntegral_swapCompProd_prod` for the integral over a rectangle.
+  `MeasureTheory.Measure.setIntegral_swapCompProd` for the integral over a rectangle.
 * `MeasureTheory.Measure.swapCompProd_snd_condKernel`: every finite measure whose first
   coordinate is nonempty standard Borel is the `swapCompProd` of its second marginal and its
   conditional kernel, by disintegration.
@@ -134,7 +134,7 @@ theorem integral_swapCompProd {E : Type*} [NormedAddCommGroup E] [NormedSpace �
 a function which is integrable on it for the assembled measure is obtained by integrating over the
 first-coordinate side against the kernel, and then over the second-coordinate side against the base
 measure. -/
-theorem setIntegral_swapCompProd_prod {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem setIntegral_swapCompProd {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {μ : Measure V} [SFinite μ] {κ : Kernel V Ω} [IsSFiniteKernel κ] {f : Ω × V → E}
     {A : Set Ω} (hA : MeasurableSet A) {B : Set V} (hB : MeasurableSet B)
     (hf : IntegrableOn f (A ×ˢ B) (μ.swapCompProd κ)) :

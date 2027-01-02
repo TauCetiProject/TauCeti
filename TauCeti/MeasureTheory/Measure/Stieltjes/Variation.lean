@@ -16,8 +16,8 @@ import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 # Stieltjes measures and variation
 
 Throughout, the order topology of the linear order is second-countable and the order carries its
-Borel σ-algebra. The order may have gaps. Closed intervals are assumed compact, except in the two
-upper bounds by the total variation below.
+Borel σ-algebra. The order may have gaps. Closed intervals are assumed compact, except in the upper
+bounds by the total variation in the namespace `TauCeti` below.
 
 Let `f` be a right-continuous function of locally bounded variation on this order, with values in a
 pseudo-extended-metric space. Its cumulative variation
