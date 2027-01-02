@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.Algebra.Module.LinearMap.EndQuotient
+public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 public import TauCeti.RingTheory.QuotSMulTop
 
@@ -36,6 +38,7 @@ of `k`, and reductions modulo the powers `Iⁿ` describe its `I`-adic topology.
 * `Representation.quotientSMulTop`, `Representation.quotientSMulTopMkQ`,
   `Representation.IntertwiningMap.quotientSMulTop`: the reductions modulo an ideal `I`, on
   `V ⧸ I • V`, and the reduction map.
+* `Representation.reduceModIdeal`: the action on `V ⧸ I • V` over the quotient ring `k ⧸ I`.
 * `Representation.quotientSMulTopSpanSingletonEquiv`: reduction modulo the ideal `(r)` is
   reduction modulo `r`.
 * `Representation.quotSMulTopMulPow`, `Representation.quotSMulTopFactor`: multiplication by `xⁿ`
@@ -175,6 +178,32 @@ theorem quotientSMulTop_def (ρ : Representation k G V) (I : Ideal k) :
 theorem quotientSMulTop_apply_mk (ρ : Representation k G V) (I : Ideal k) (g : G) (x : V) :
     ρ.quotientSMulTop I g (Submodule.Quotient.mk x) = Submodule.Quotient.mk (ρ g x) :=
   (rfl)
+
+section Reduction
+
+variable (ρ : Representation k G V) (I : Ideal k)
+
+/-- The action on the quotient by `IV`, linear over the quotient ring. -/
+noncomputable def reduceModIdeal : Representation (k ⧸ I) G (V ⧸ I • (⊤ : Submodule k V)) :=
+  (I.endMapQuot V).toMonoidHom.comp ρ
+
+theorem reduceModIdeal_apply (g : G) :
+    ρ.reduceModIdeal I g = I.endMapQuot V (ρ g) :=
+  (rfl)
+
+@[simp]
+theorem reduceModIdeal_apply_mk (g : G) (v : V) :
+    ρ.reduceModIdeal I g (Submodule.Quotient.mk v) = Submodule.Quotient.mk (ρ g v) := by
+  simp [reduceModIdeal_apply, Ideal.endMapQuot_eq_mapQSMulTop]
+
+/-- Forgetting quotient-ring linearity recovers the quotient representation over `k`. -/
+@[simp]
+theorem restrictScalars_reduceModIdeal :
+    (ρ.reduceModIdeal I).restrictScalars k = ρ.quotientSMulTop I := by
+  ext g v
+  simp
+
+end Reduction
 
 /-- The reduction map `V → V ⧸ I • V`, as an intertwining map from `ρ` to `ρ.quotientSMulTop I`: the
 quotient map `Subrepresentation.mkQ` by the subrepresentation `I • V`. -/
