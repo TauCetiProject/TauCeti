@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FiniteJet.Dimension
 public import TauCeti.RingTheory.CohenMacaulay.Ring
-public import TauCeti.RingTheory.RegularLocalRing.Basic
 public import TauCeti.RingTheory.Syntomic.StandardSyntomic
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FiniteJet.Smooth
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Kernel
 import TauCeti.RingTheory.SerreCondition.Normal
@@ -46,7 +46,8 @@ so the locus is smooth there, and its local ring is regular. For `n = 0` the loc
   is `n² h - N`.
 * `TauCeti.AffineGrassmannian.isCohenMacaulay_detLocusModel`: it is Cohen–Macaulay.
 * `TauCeti.AffineGrassmannian.isRegularLocalRing_localization_detLocusModel`: it is regular at the
-  primes where the reduction of the universal matrix has corank at most one.
+  primes where the reduction of the universal matrix has corank at most one, over any regular base
+  ring of characteristic `p`.
 * `TauCeti.AffineGrassmannian.isDomain_and_isIntegrallyClosed_localization_detLocusModel`: it is
   normal.
 
@@ -74,15 +75,58 @@ private noncomputable def detLocusModelPresentation [CommRing k] :
   let P := (Algebra.Presentation.naive (R := k) (v := fun m : Fin N ↦
     (TruncatedWittVector.genericMatrix p h k ι ι id).det.coeff (m.castLE hNh.le))).ofAlgEquiv
       (Ideal.quotientEquivAlgOfEq k (J := detLocusIdeal p k ι N h) (by
-        rw [detLocusIdeal_def]
-        congr 1
-        ext x
-        simp only [Set.mem_range, Set.mem_image, Set.mem_ofPred_eq]
-        exact ⟨fun ⟨m, hm⟩ ↦ ⟨m.castLE hNh.le, m.isLt, hm⟩,
-          fun ⟨m, hm, hx⟩ ↦ ⟨m.castLT hm, hx⟩⟩))
+        rw [detLocusIdeal_def, ← Fin.range_castLE hNh.le, ← Set.range_comp,
+          Function.comp_def]))
   (Algebra.Presentation.localizationAway (DetLocusModel p k ι hNh)
     (Ideal.Quotient.mk (detLocusIdeal p k ι N h)
       ((TruncatedWittVector.genericMatrix p h k ι ι id).det.coeff ⟨N, hNh⟩))).comp P
+
+section Regular
+
+variable [CommRing k] [IsRegularRing k] [CharP k p]
+
+/-- The truncated determinant locus over a regular ring of characteristic `p`, for instance a field,
+is regular at every prime where the reduction of the universal matrix has corank at most one. -/
+theorem isRegularLocalRing_localization_detLocusModel (q : Ideal (DetLocusModel p k ι hNh))
+    [q.IsPrime] (hq : Fintype.card ι ≤ (detLocusResidueMatrix p k ι hNh q).rank + 1) :
+    IsRegularLocalRing (Localization.AtPrime q) := by
+  have : Algebra.FormallySmooth (DetLocusModel p k ι hNh) (Localization.AtPrime q) :=
+    .of_isLocalization q.primeCompl
+  have : Algebra.EssFiniteType k (Localization.AtPrime q) := .comp k (DetLocusModel p k ι hNh) _
+  have := (algebraMap (DetLocusModel p k ι hNh) q.ResidueField).domain_nontrivial
+  suffices Algebra.FormallySmooth k (Localization.AtPrime q) from
+    TauCeti.IsRegularLocalRing.of_formallySmooth (R := k)
+  refine formallySmooth_of_exists_isUnit_adjugate_detLocusMatrix_apply p k ι hNh _ ?_
+  rcases isEmpty_or_nonempty ι with _ | _
+  · left
+    simpa using le_card_sq_mul_of_nontrivial_detLocusModel p k ι hNh
+  right
+  obtain ⟨i, j, hij⟩ : ∃ i j, (detLocusResidueMatrix p k ι hNh q).adjugate i j ≠ 0 := by
+    by_contra! H
+    exact adjugate_ne_zero_of_card_le_rank_add_one hq (ext H)
+  refine ⟨i, j, ?_⟩
+  -- Units of `W_h` are detected by their zeroth coordinates in the residue field.
+  have : NeZero h := ⟨(N.zero_le.trans_lt hNh).ne'⟩
+  have : CharP q.ResidueField p := TauCeti.charP_of_ringHom_of_prime (algebraMap k _) p
+  let ρ := IsLocalRing.residue (Localization.AtPrime q)
+  let φ : TruncatedWittVector p h (Localization.AtPrime q) →+* q.ResidueField :=
+    TruncatedWittVector.constantCoeff.comp (TruncatedWittVector.map h ρ)
+  have hmap : detLocusResidueMatrix p k ι hNh q =
+      φ.mapMatrix ((detLocusMatrix p k ι hNh).map (TruncatedWittVector.map h
+        (algebraMap (DetLocusModel p k ι hNh) (Localization.AtPrime q)))) := by
+    ext a b
+    simp only [φ, ρ, detLocusResidueMatrix_apply, RingHom.mapMatrix_apply, Matrix.map_apply,
+      RingHom.comp_apply, TruncatedWittVector.constantCoeff_apply, TruncatedWittVector.map_coeff,
+      Fin.mk_zero']
+    rw [IsScalarTower.algebraMap_apply _ (Localization.AtPrime q) q.ResidueField,
+      IsLocalRing.ResidueField.algebraMap_eq]
+  rw [hmap, ← RingHom.map_adjugate, RingHom.mapMatrix_apply, Matrix.map_apply] at hij
+  refine isUnit_of_map_unit (TruncatedWittVector.map h ρ) _ ?_
+  rw [TruncatedWittVector.isUnit_iff_isUnit_coeff_zero, ← TruncatedWittVector.constantCoeff_apply,
+    ← RingHom.comp_apply]
+  exact hij.isUnit
+
+end Regular
 
 variable [Field k] [CharP k p]
 
@@ -114,47 +158,6 @@ theorem isCohenMacaulay_detLocusModel : Ring.IsCohenMacaulay (DetLocusModel p k 
   refine Ring.isCohenMacaulay_iff_forall_localization.2 fun q _ ↦ ?_
   exact Algebra.IsStandardSyntomicOfRelativeDimension.isCohenMacaulay_localization
     (hA := isStandardSyntomicOfRelativeDimension_detLocusModel p k ι hNh) q
-
-/-- The truncated determinant locus over a field of characteristic `p` is regular at every prime
-where the reduction of the universal matrix has corank at most one. -/
-theorem isRegularLocalRing_localization_detLocusModel (q : Ideal (DetLocusModel p k ι hNh))
-    [q.IsPrime] (hq : Fintype.card ι ≤ (detLocusResidueMatrix p k ι hNh q).rank + 1) :
-    IsRegularLocalRing (Localization.AtPrime q) := by
-  have : Algebra.FormallySmooth (DetLocusModel p k ι hNh) (Localization.AtPrime q) :=
-    .of_isLocalization q.primeCompl
-  have : Algebra.EssFiniteType k (Localization.AtPrime q) := .comp k (DetLocusModel p k ι hNh) _
-  have := (algebraMap (DetLocusModel p k ι hNh) q.ResidueField).domain_nontrivial
-  suffices Algebra.FormallySmooth k (Localization.AtPrime q) from
-    TauCeti.IsRegularLocalRing.of_formallySmooth (R := k)
-  refine formallySmooth_of_isUnit_adjugate_detLocusMatrix p k ι hNh _ ?_
-  rcases isEmpty_or_nonempty ι with _ | _
-  · left
-    simpa using le_card_sq_mul_of_nontrivial_detLocusModel p k ι hNh
-  right
-  obtain ⟨i, j, hij⟩ : ∃ i j, (detLocusResidueMatrix p k ι hNh q).adjugate i j ≠ 0 := by
-    by_contra! H
-    exact adjugate_ne_zero_of_card_le_rank_add_one hq (ext H)
-  refine ⟨i, j, ?_⟩
-  -- Units of `W_h` are detected by their zeroth coordinates in the residue field.
-  have : NeZero h := ⟨(N.zero_le.trans_lt hNh).ne'⟩
-  have : CharP q.ResidueField p := charP_of_injective_algebraMap (algebraMap k _).injective p
-  let ρ := IsLocalRing.residue (Localization.AtPrime q)
-  let φ : TruncatedWittVector p h (Localization.AtPrime q) →+* q.ResidueField :=
-    TruncatedWittVector.constantCoeff.comp (TruncatedWittVector.map h ρ)
-  have hmap : detLocusResidueMatrix p k ι hNh q =
-      φ.mapMatrix ((detLocusMatrix p k ι hNh).map (TruncatedWittVector.map h
-        (algebraMap (DetLocusModel p k ι hNh) (Localization.AtPrime q)))) := by
-    ext a b
-    simp only [φ, ρ, detLocusResidueMatrix_apply, RingHom.mapMatrix_apply, Matrix.map_apply,
-      RingHom.comp_apply, TruncatedWittVector.constantCoeff_apply, TruncatedWittVector.map_coeff,
-      Fin.mk_zero']
-    rw [IsScalarTower.algebraMap_apply _ (Localization.AtPrime q) q.ResidueField,
-      IsLocalRing.ResidueField.algebraMap_eq]
-  rw [hmap, ← RingHom.map_adjugate, RingHom.mapMatrix_apply, Matrix.map_apply] at hij
-  refine isUnit_of_map_unit (TruncatedWittVector.map h ρ) _ ?_
-  rw [TruncatedWittVector.isUnit_iff_isUnit_coeff_zero, ← TruncatedWittVector.constantCoeff_apply,
-    ← RingHom.comp_apply]
-  exact hij.isUnit
 
 /-- The primes of height at most one of the coordinate algebra of the truncated determinant locus
 have corank at most one: the primes of corank `c` have height at least `c (c - 1)`. -/

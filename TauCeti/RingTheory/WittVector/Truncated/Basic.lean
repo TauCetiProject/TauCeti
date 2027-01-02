@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.TowerLimit
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
-import Mathlib.RingTheory.WittVector.InitTail
 import TauCeti.RingTheory.Jacobson.Associated
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.MapEquiv

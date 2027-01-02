@@ -29,11 +29,11 @@ then subtracting `y c⁻¹` from that entry gives a matrix of determinant `z`, w
 
 ## Main results
 
-* `TauCeti.AffineGrassmannian.exists_map_eq_of_isUnit_adjugate`: points of the locus with an
-  invertible cofactor lift along surjections that reflect units.
-* `TauCeti.AffineGrassmannian.formallySmooth_of_isUnit_adjugate_detLocusMatrix`: a formally smooth
-  algebra over the coordinate algebra, over which an entry of the adjugate of the universal matrix
-  is invertible, is formally smooth over `k`.
+* `TauCeti.AffineGrassmannian.exists_map_eq_of_exists_isUnit_adjugate_apply`: points of the locus
+  with an invertible cofactor lift along surjections that reflect units.
+* `TauCeti.AffineGrassmannian.formallySmooth_of_exists_isUnit_adjugate_detLocusMatrix_apply`: a
+  formally smooth algebra over the coordinate algebra, over which an entry of the adjugate of the
+  universal matrix is invertible, is formally smooth over `k`.
 * `TauCeti.AffineGrassmannian.smooth_detLocusModel_zero`: for `N = 0` the locus is smooth.
 -/
 
@@ -47,9 +47,10 @@ namespace TauCeti.AffineGrassmannian
 reflects units and `M` a matrix over `W_h(B)` whose determinant has vanishing Witt coordinates below
 `N` and invertible `N`-th Witt coordinate. If `N = 0` or some entry of the adjugate of `M` is a
 unit, then `M` lifts to a matrix over `W_h(A)` with the same property. -/
-theorem exists_map_eq_of_isUnit_adjugate {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A]
-    [CommRing B] {ι : Type*} [Fintype ι] [DecidableEq ι] {N h : ℕ} (hNh : N < h) (f : A →+* B)
-    [IsLocalHom f] (hf : Function.Surjective f) (M : Matrix ι ι (TruncatedWittVector p h B))
+theorem exists_map_eq_of_exists_isUnit_adjugate_apply {p : ℕ} [Fact p.Prime] {A B : Type*}
+    [CommRing A] [CommRing B] {ι : Type*} [Fintype ι] [DecidableEq ι] {N h : ℕ} (hNh : N < h)
+    (f : A →+* B) [IsLocalHom f] (hf : Function.Surjective f)
+    (M : Matrix ι ι (TruncatedWittVector p h B))
     (h0 : ∀ m : Fin h, (m : ℕ) < N → M.det.coeff m = 0) (h1 : IsUnit (M.det.coeff ⟨N, hNh⟩))
     (hM : N = 0 ∨ ∃ i j, IsUnit (M.adjugate i j)) :
     ∃ M' : Matrix ι ι (TruncatedWittVector p h A), M'.map (TruncatedWittVector.map h f) = M ∧
@@ -89,8 +90,9 @@ variable (ι : Type*) [Fintype ι] [DecidableEq ι] (hNh : N < h)
 coordinate algebra of the locus, for instance a localization. If `N = 0`, or if some entry of the
 adjugate of the universal matrix becomes a unit in `W_h(L)`, then `L` is formally smooth over the
 base ring `k`. -/
-theorem formallySmooth_of_isUnit_adjugate_detLocusMatrix (L : Type*) [CommRing L] [Algebra k L]
-    [Algebra (DetLocusModel p k ι hNh) L] [IsScalarTower k (DetLocusModel p k ι hNh) L]
+theorem formallySmooth_of_exists_isUnit_adjugate_detLocusMatrix_apply (L : Type*) [CommRing L]
+    [Algebra k L] [Algebra (DetLocusModel p k ι hNh) L]
+    [IsScalarTower k (DetLocusModel p k ι hNh) L]
     [Algebra.FormallySmooth (DetLocusModel p k ι hNh) L]
     (hL : N = 0 ∨ ∃ i j, IsUnit (((detLocusMatrix p k ι hNh).map (TruncatedWittVector.map h
       (algebraMap (DetLocusModel p k ι hNh) L))).adjugate i j)) : Algebra.FormallySmooth k L := by
@@ -109,7 +111,7 @@ theorem formallySmooth_of_isUnit_adjugate_detLocusMatrix (L : Type*) [CommRing L
     ext
     simp [g]
   -- Lift the point `g` of the locus from `C ⧸ I` to a point `g'` over `C`.
-  obtain ⟨M, hM, hM'⟩ := exists_map_eq_of_isUnit_adjugate hNh (π : C →+* C ⧸ I) hπ _
+  obtain ⟨M, hM, hM'⟩ := exists_map_eq_of_exists_isUnit_adjugate_apply hNh (π : C →+* C ⧸ I) hπ _
     (E _ g).property.1 (E _ g).property.2 <| hL.imp_right fun ⟨i, j, hij⟩ ↦ ⟨i, j, by
       have := hij.map (TruncatedWittVector.map h (f : L →+* C ⧸ I))
       rwa [← Matrix.map_apply (f := TruncatedWittVector.map h (f : L →+* C ⧸ I)),
@@ -135,6 +137,7 @@ the invertible matrices over `W_h` (`TruncatedWittVector.isUnit_iff_isUnit_coeff
 base rings they need not be invertible if `h ≥ 2`: over `ℚ` the Witt vector `(1, -1/p)` of length
 two has ghost components `1` and `0`. -/
 theorem smooth_detLocusModel_zero (hh : 0 < h) : Algebra.Smooth k (DetLocusModel p k ι hh) where
-  formallySmooth := formallySmooth_of_isUnit_adjugate_detLocusMatrix p k ι hh _ (.inl rfl)
+  formallySmooth :=
+    formallySmooth_of_exists_isUnit_adjugate_detLocusMatrix_apply p k ι hh _ (.inl rfl)
 
 end TauCeti.AffineGrassmannian

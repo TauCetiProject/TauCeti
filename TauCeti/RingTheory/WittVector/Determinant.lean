@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.WittVector.Identities
 public import Mathlib.RingTheory.WittVector.Truncated
-import TauCeti.Data.Fin.Sum
 import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -131,7 +130,7 @@ private theorem exists_finset_of_schurCompl (hM : (M (.inl 0) (.inl 0)).coeff 0 
     (F.mem_toSubring _).2 <| hF.2 <| Finset.mem_coe.2 <|
       Finset.mem_image.2 ⟨(i, ⟨m, hm⟩), Finset.mem_univ _, rfl⟩
   have : IsLocalHom F.toSubring.subtype :=
-    ⟨fun x hx ↦ .of_mul_eq_one ⟨_, F.inv_mem x.property⟩ (Subtype.ext (mul_inv_cancel₀ hx.ne_zero))⟩
+    F.toSubring_subtype_eq_subtype ▸ inferInstanceAs (IsLocalHom F.subtype)
   have hinv : M.toBlocks₁₁⁻¹ 0 0 ∈ coeffSubring p F.toSubring h := by
     refine mem_coeffSubring_of_mul_eq_one ?_ (hr (.inl 0))
     have := congrFun₂ (mul_nonsing_inv _ (isUnit_det_toBlocks₁₁ hM)) 0 0
@@ -245,9 +244,7 @@ private theorem exists_finset_coeffSubring (n : ℕ) :
       · obtain ⟨C, rfl⟩ : ∃ C : Matrix _ _ (WittVector p K), A = C.map verschiebung := by
           refine ⟨A.map (·.shift 1), ?_⟩
           ext1 i j
-          have hij : (A i j).coeff 0 = 0 := by simpa using congrFun₂ hA i j
-          have := verschiebung_shift (A i j) 0 (by simpa using hij)
-          simpa [WittVector.ext_iff, shift_coeff] using this.symm
+          exact (verschiebung_shift_one_of_coeff_zero (by simpa using congrFun₂ hA i j)).symm
         rw [hA, rank_zero]
         exact exists_finset_of_map_verschiebung C hN h0 fun N hN h0 ↦
           (ihh N C hN h0).imp fun _ hs ↦ ⟨hs.1, hs.2.1⟩

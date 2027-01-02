@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
-public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
-import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 import TauCeti.RingTheory.WittVector.Units

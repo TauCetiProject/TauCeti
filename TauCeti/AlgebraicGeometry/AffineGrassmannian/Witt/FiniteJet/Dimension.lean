@@ -7,10 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FiniteJet.Model
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import Mathlib.RingTheory.AlgebraicIndependent.Defs
-public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.WittVector.Determinant
 
 /-!
@@ -64,6 +63,15 @@ noncomputable def detLocusResidueMatrix [CommRing k] (q : Ideal (DetLocusModel p
     [q.IsPrime] : Matrix ι ι q.ResidueField :=
   (detLocusMatrix p k ι hNh).map fun x ↦
     algebraMap _ q.ResidueField (x.coeff ⟨0, N.zero_le.trans_lt hNh⟩)
+
+/-- The reduction of the universal matrix at `q` is its image under the ring homomorphism
+`W_h(DetLocusModel p k ι hNh) → κ(q)` that takes the residue class of the zeroth Witt coordinate. -/
+theorem detLocusResidueMatrix_def [CommRing k] [NeZero h] (q : Ideal (DetLocusModel p k ι hNh))
+    [q.IsPrime] : detLocusResidueMatrix p k ι hNh q =
+      ((algebraMap _ q.ResidueField).comp TruncatedWittVector.constantCoeff).mapMatrix
+        (detLocusMatrix p k ι hNh) := by
+  ext i j
+  simp [detLocusResidueMatrix, TruncatedWittVector.constantCoeff_apply]
 
 /-- The entries of the reduction of the universal matrix at `q` are the residue classes of the
 zeroth Witt coordinates. -/
@@ -136,12 +144,10 @@ theorem toNat_trdeg_residueField_add_le (q : Ideal (DetLocusModel p k ι hNh)) [
       have := hs (IntermediateField.adjoin k (s : Set q.ResidueField)).toSubfield
         (IntermediateField.subset_adjoin k _) i j m m.isLt
       rwa [← TruncatedWittVector.coeff_out (A.val i j) m]
-    obtain ⟨x, y, -, rfl⟩ := IsFractionRing.div_surjective (A := DetLocusModel p k ι hNh ⧸ q) z
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [Ideal.algebraMap_quotient_residueField_mk, Ideal.algebraMap_quotient_residueField_mk,
-      ← IsScalarTower.toAlgHom_apply k, ← IsScalarTower.toAlgHom_apply k]
-    exact div_mem (hmem x) (hmem y)
+    obtain ⟨x, y, hy, hxy⟩ := Ideal.ResidueField.exists_mul_algebraMap_eq q z
+    rw [← eq_div_iff (Ideal.algebraMap_residueField_eq_zero.not.2 hy),
+      ← IsScalarTower.toAlgHom_apply k, ← IsScalarTower.toAlgHom_apply k] at hxy
+    exact hxy ▸ div_mem (hmem x) (hmem y)
   have htr : (Algebra.trdeg k q.ResidueField).toNat ≤ s.card := by
     have := trdeg_adjoin_le (F := k) (s : Set q.ResidueField)
     rw [htop, (IntermediateField.topEquiv (F := k) (E := q.ResidueField)).trdeg_eq] at this

@@ -625,6 +625,16 @@ theorem _root_.Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField {A : Type
     ringKrullDim (A ⧸ p) = (Algebra.trdeg k p.ResidueField).toNat :=
   ringKrullDim_eq_toNat_trdeg_of_isFractionRing k (A ⧸ p) p.ResidueField
 
+/-- For a prime `p` of a finitely generated algebra `A` over a field and a prime `q ≤ p`, the
+dimension formula in the domain `A ⧸ q` reads `ht (p ⧸ q) + dim (A ⧸ p) = dim (A ⧸ q)`. -/
+private theorem height_map_quotientMk_add_ringKrullDim_quotient (k : Type*) [Field k]
+    {A : Type*} [CommRing A] [Algebra k A] [Algebra.FiniteType k A] {p q : Ideal A} [p.IsPrime]
+    [q.IsPrime] (hqp : q ≤ p) :
+    (p.map (Ideal.Quotient.mk q)).height + ringKrullDim (A ⧸ p) = ringKrullDim (A ⧸ q) := by
+  have : (p.map (Ideal.Quotient.mk q)).IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hqp
+  rw [← Ideal.height_add_ringKrullDim_quotient_of_finiteType k (p.map (Ideal.Quotient.mk q)),
+    ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotOfLE hqp)]
+
 /-- **The dimension formula in pure dimension.** Let `A` be a finitely generated algebra over a
 field whose spectrum is pure of dimension `d`, for instance a global complete intersection. Then
 every prime `p` of `A` satisfies `ht p + dim (A ⧸ p) = d`. -/
@@ -636,10 +646,8 @@ theorem IsPureDimensional.height_add_ringKrullDim_quotient {A : Type*} [CommRing
   -- Use the formula in the domain `A ⧸ Q`, for a minimal prime `Q ≤ p` with `ht (p / Q) = ht p`.
   obtain ⟨Q, hQ, hQp, hht⟩ := p.exists_mem_minimalPrimes_height_map_quotientMk_eq
   have := hQ.1.1
-  have : (p.map (Ideal.Quotient.mk Q)).IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hQp
-  rw [← hht, ← isPureDimensional_primeSpectrum_iff.1 hA Q hQ,
-    ← Ideal.height_add_ringKrullDim_quotient_of_finiteType k (p.map (Ideal.Quotient.mk Q)),
-    ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotOfLE hQp)]
+  rw [← hht, height_map_quotientMk_add_ringKrullDim_quotient k hQp,
+    isPureDimensional_primeSpectrum_iff.1 hA Q hQ]
 
 /-- Let `A` be a finitely generated algebra over a field `k` whose spectrum is pure of dimension
 `d`. Then every prime `p` of `A` satisfies `ht p + trdeg_k κ(p) = d`. -/
@@ -679,24 +687,13 @@ theorem _root_.PrimeSpectrum.topologicalKrullDimAt_eq_height_add_ringKrullDim_qu
     topologicalKrullDimAt (PrimeSpectrum A) p =
       p.asIdeal.height + ringKrullDim (A ⧸ p.asIdeal) := by
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
-  -- For a minimal prime `q ≤ p`, the dimension formula in the domain `A ⧸ q` reads
-  -- `ht (p ⧸ q) + dim (A ⧸ p) = dim (A ⧸ q)`.
-  have hq (q : Ideal A) (hq : q ∈ minimalPrimes A) (hqp : q ≤ p.asIdeal) :
-      (p.asIdeal.map (Ideal.Quotient.mk q)).height + ringKrullDim (A ⧸ p.asIdeal) =
-        ringKrullDim (A ⧸ q) := by
-    have := hq.1.1
-    have : (p.asIdeal.map (Ideal.Quotient.mk q)).IsPrime :=
-      Ideal.isPrime_map_quotientMk_of_isPrime hqp
-    rw [← Ideal.height_add_ringKrullDim_quotient_of_finiteType k
-        (p.asIdeal.map (Ideal.Quotient.mk q)),
-      ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotOfLE hqp)]
   refine le_antisymm (p.topologicalKrullDimAt_le_iSup_ringKrullDim_quotient.trans
     (iSup₂_le fun q hq' ↦ iSup_le fun hqp ↦ ?_))
     ((topologicalKrullDimAt_eq_iInf p).ge.trans' (le_iInf fun U ↦ ?_))
   · -- Each component `V(q)` through `p` has dimension
     -- `ht (p ⧸ q) + dim (A ⧸ p) ≤ ht p + dim (A ⧸ p)`.
     have := hq'.1.1
-    rw [← hq q hq' hqp]
+    rw [← height_map_quotientMk_add_ringKrullDim_quotient k hqp]
     gcongr
     exact_mod_cast Ideal.height_map_quotientMk_le hqp
   · -- Some component `V(q)` through `p` has `ht (p ⧸ q) = ht p`, and its nonempty open part
@@ -705,7 +702,8 @@ theorem _root_.PrimeSpectrum.topologicalKrullDimAt_eq_height_add_ringKrullDim_qu
     have := hq'.1.1
     have hV : IsIrreducible (zeroLocus (q : Set A)) :=
       (isIrreducible_zeroLocus_iff q).2 (by rwa [this.radical])
-    rw [← hht, hq q hq' hqp, ← Ideal.topologicalKrullDim_zeroLocus,
+    rw [← hht, height_map_quotientMk_add_ringKrullDim_quotient k hqp,
+      ← Ideal.topologicalKrullDim_zeroLocus,
       ← topologicalKrullDim_inter_eq_of_finiteType k hV (isClosed_zeroLocus _) U.property.1
         ⟨p, (mem_zeroLocus _ _).2 hqp, U.property.2⟩]
     calc _ = topologicalKrullDim ↥((Subtype.val : U.val → _) ⁻¹' zeroLocus (q : Set A)) := by

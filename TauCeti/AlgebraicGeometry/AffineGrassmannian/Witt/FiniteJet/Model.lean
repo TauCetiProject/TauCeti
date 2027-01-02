@@ -178,12 +178,14 @@ theorem detLocusMatrix_map (g : DetLocusModel p k ι hNh →ₐ[k] S) :
   rw [detLocusMatrix, ← coe_detLocusModelAlgHomEquiv_comp, AlgHom.comp_id]
 
 /-- The Witt coordinates below `N` of the determinant of the universal matrix vanish. -/
+@[simp]
 theorem coeff_det_detLocusMatrix_of_lt {m : Fin h} (hm : (m : ℕ) < N) :
     (detLocusMatrix p k ι hNh).det.coeff m = 0 := by
   rw [detLocusMatrix]
   exact (detLocusModelAlgHomEquiv p k ι hNh _ (AlgHom.id k _)).property.1 m hm
 
 /-- The `N`-th Witt coordinate of the determinant of the universal matrix is invertible. -/
+@[simp]
 theorem isUnit_coeff_det_detLocusMatrix :
     IsUnit ((detLocusMatrix p k ι hNh).det.coeff ⟨N, hNh⟩) := by
   rw [detLocusMatrix]
