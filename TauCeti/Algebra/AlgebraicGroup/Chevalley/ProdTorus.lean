@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Cover
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cover
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Reductive
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.HasRootDatum
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 
 /-!

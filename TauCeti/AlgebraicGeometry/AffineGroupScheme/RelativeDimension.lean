@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Kaehler
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 
 /-!
 # The relative dimension of a smooth affine group scheme
