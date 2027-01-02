@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Exact.Pi
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.RingTheory.Ideal.TensorProduct
 
@@ -84,6 +85,8 @@ derived completeness for `Ideal.span s` may be tested on the generators in `s` (
   cross-ring successive approximation via the telescope map.
 * `TauCeti.IsDerivedComplete.of_isAdicComplete`: an `I`-adically complete module is derived
   `I`-complete.
+* `LinearMap.isAdicComplete_ker`: for a finitely generated ideal, the kernel of a linear map from
+  an adically complete module to a separated one is complete.
 * `TauCeti.IsDerivedComplete.subset_range_of_subset_range_add_smul`: successive approximation.
   For `u : M → N` between derived `I`-complete modules and `f ∈ I`, a set `S` with
   `S ⊆ range u + f • S` lies in the range of `u`.
@@ -742,6 +745,16 @@ theorem isAdicComplete_iff_isDerivedComplete_and_isHausdorff (hI : I.FG) :
     IsAdicComplete I M ↔ IsDerivedComplete I M ∧ IsHausdorff I M :=
   ⟨fun _ ↦ ⟨.of_isAdicComplete, inferInstance⟩, fun ⟨h, hH⟩ ↦
     { toIsHausdorff := hH, toIsPrecomplete := h.isPrecomplete hI }⟩
+
+/-- **The kernel of a linear map from a complete module to a separated one is complete**, for a
+finitely generated ideal. -/
+theorem _root_.LinearMap.isAdicComplete_ker {N : Type*} [AddCommGroup N] [Module R N]
+    {u : M →ₗ[R] N} (hI : I.FG) [IsAdicComplete I M] [IsHausdorff I N] :
+    IsAdicComplete I (LinearMap.ker u) :=
+  (isAdicComplete_iff_isDerivedComplete_and_isHausdorff hI).mpr
+    ⟨IsDerivedComplete.of_isAdicComplete.ker_of_telescope_injective (fun _ hf ↦
+      have := IsHausdorff.of_le (M := N) (I.span_singleton_le_iff_mem.mpr hf)
+      telescope_injective_of_isHausdorff) u, inferInstance⟩
 
 /-- Derived completeness is not closed under direct sums: if `f` is a non-zero-divisor and not a
 unit, the free module `⊕_ℕ R` is not derived `f`-complete. The sequence of basis vectors is not
