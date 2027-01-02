@@ -119,14 +119,21 @@ theorem exists_ofFramed_eq_of_det_mul_eq (ρ : ContinuousRep Γ A (n → A)) {u 
     (h : ∀ g, LinearMap.det (ρ g) * x g = u g) : ∃ r : Γ →ₜ* GL n A, ofFramed r = ρ := by
   have hρ : Continuous fun g ↦ LinearMap.toMatrix' (ρ g) := by
     simpa only [LinearMap.toMatrix_eq_toMatrix'] using ρ.continuous_toMatrix (Pi.basisFun A n)
+  have hdet (g : Γ) : (((u g)⁻¹ : Aˣ) * x g : A) * LinearMap.det (ρ g) = 1 := by
+    rw [mul_assoc, mul_comm (x g), h, Units.inv_mul]
   have hinv (g : Γ) : LinearMap.toMatrix' (ρ g) *
       ((((u g)⁻¹ : Aˣ) * x g : A) • (LinearMap.toMatrix' (ρ g)).adjugate) = 1 := by
-    rw [Matrix.mul_smul, mul_adjugate, smul_smul, LinearMap.det_toMatrix', mul_assoc,
-      mul_comm (x g), h, Units.inv_mul, one_smul]
-  let r : Γ →* GL n A := Units.liftRight
-    ((LinearMap.toMatrixAlgEquiv' : ((n → A) →ₗ[A] n → A) ≃ₐ[A] Matrix n n A).toMonoidHom.comp
-      ρ.toRepresentation) (fun g ↦ .mkOfMulEqOne _ _ (hinv g)) fun _ ↦ rfl
-  have hr (g : Γ) : (r g : Matrix n n A) = LinearMap.toMatrix' (ρ g) := Units.coe_liftRight _ g
+    rw [Matrix.mul_smul, mul_adjugate, LinearMap.det_toMatrix', smul_smul, hdet, one_smul]
+  let F : Γ →* Matrix n n A :=
+    (LinearMap.toMatrixAlgEquiv' : ((n → A) →ₗ[A] n → A) ≃ₐ[A] Matrix n n A).toMonoidHom.comp
+      ρ.toRepresentation
+  have hF (g : Γ) : F g = LinearMap.toMatrix' (ρ g) := by
+    ext i j
+    simp [F, LinearMap.toMatrixAlgEquiv'_apply, LinearMap.toMatrix'_apply]
+  let r : Γ →* GL n A := Units.liftRight F (fun g ↦ .mkOfMulEqOne _ _ (hinv g)) fun g ↦ by
+    rw [Units.val_mkOfMulEqOne, hF]
+  have hr (g : Γ) : (r g : Matrix n n A) = LinearMap.toMatrix' (ρ g) :=
+    (Units.coe_liftRight _ g).trans (hF g)
   have hr' (g : Γ) : ((r g)⁻¹ : GL n A).val =
       (((u g)⁻¹ : Aˣ) * x g : A) • (LinearMap.toMatrix' (ρ g)).adjugate :=
     Units.inv_eq_of_mul_eq_one_right (by rw [hr, hinv])

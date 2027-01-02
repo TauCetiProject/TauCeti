@@ -89,9 +89,8 @@ private theorem eq_zero_of_twist_eq {μ : G →* kˣ} (hμ : ¬ IsOfFinOrder μ)
   have h₁ := congrArg (fun P : k[X] ↦ P.coeff 0) (congrFun hn g)
   simp only [twist_apply, coeff_scaleRoots, LinearMap.charpoly_natDegree, finrank_fin_fun,
     tsub_zero] at h₁
-  have h₂ := mul_left_cancel₀ (h₀ g) (h₁.trans (mul_one _).symm)
-  rw [pow_apply] at h₂
-  rw [pow_apply, zpow_mul, zpow_natCast, Units.val_pow_eq_pow_val, h₂, one_apply, Units.val_one]
+  have h₂ : ((μ ^ n) g : k) ^ l = 1 := mul_left_cancel₀ (h₀ g) (h₁.trans (mul_one _).symm)
+  simpa [pow_apply, zpow_mul] using h₂
 
 /-- **Separation of a fixed and a twisted part.** Let `μ` be a character of infinite order and `M`
 an infinite set of integers. Let `ρ m`, for `m ∈ M`, be representations of the monoid `G` on `V` all
@@ -117,7 +116,9 @@ theorem exists_charpoly_eq_mul_charpoly_charTwist_zpow {μ : G →* kˣ} (hμ : 
     refine eq_zero_of_twist_eq hμ (hR m P hP) (fun g h ↦ ?_) hn
     refine LinearMap.isUnit_iff_coeff_zero_charpoly_ne_zero.mp (hunit m g) ?_
     obtain ⟨Q, hQ⟩ := Multiset.exists_cons_of_mem hP
-    rw [← congrFun (hRprod m) g, hQ, Multiset.prod_cons, Pi.mul_apply, mul_coeff_zero, h, zero_mul]
+    have hPQ : (ρ m g).charpoly = P g * Q.prod g := by
+      simpa only [hQ, Multiset.prod_cons, Pi.mul_apply] using (congrFun (hRprod m) g).symm
+    simp [hPQ, h]
   have hirr (m : M) (n : ℤ) (P) (hP : P ∈ (R m).map (twist (μ ^ n))) :
       P ∈ irreducibleCharpolys k G := by
     obtain ⟨Q, hQ, rfl⟩ := Multiset.mem_map.mp hP
@@ -151,7 +152,9 @@ theorem exists_charpoly_eq_mul_charpoly_charTwist_zpow {μ : G →* kˣ} (hμ : 
   obtain ⟨a, σ, hσ, hσX⟩ := X.exists_isSemisimpleRepresentation_charpoly_eq_prod hX
   obtain ⟨b, τ, hτ, hτY⟩ := Y.exists_isSemisimpleRepresentation_charpoly_eq_prod hY
   refine ⟨a, b, σ, τ, hσ, hτ, fun m g ↦ ?_⟩
-  rw [← congrFun (hRprod m) g, hXY, Multiset.prod_add, ← map_multiset_prod, ← hτY, twist_charpoly,
-    Pi.mul_apply, ← congrFun hσX g]
+  have hprod : (R m).prod = X.prod * twist (μ ^ (m : ℤ)) Y.prod := by
+    simp only [hXY, Multiset.prod_add, map_multiset_prod]
+  rw [hRprod, ← hσX, ← hτY, twist_charpoly] at hprod
+  exact congrFun hprod g
 
 end Representation

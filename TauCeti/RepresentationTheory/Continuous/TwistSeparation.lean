@@ -92,9 +92,8 @@ private theorem charpoly_smul_threeTerm [T2Space K] {a b : ℕ} {D : Set G} (hD 
     (ContinuousRep.ofFramed ⟨R m, hR m⟩).twist ⟨μ ^ n, continuous_coe_zpow hμ n⟩
   have hρ (n : ℤ) (m : M) (g : G) :
       (ρ m n g).charpoly = (((μ g ^ n : Kˣ) : K) • (R m g : Matrix ι ι K)).charpoly := by
-    rw [ContinuousRep.charpoly_twist_apply, ContinuousRep.charpoly_ofFramed_apply,
-      Matrix.charpoly_smul_eq_scaleRoots, ContinuousMonoidHom.coe_mk, ContinuousMonoidHom.coe_mk,
-      pow_apply]
+    simp only [ρ, ContinuousRep.charpoly_twist_apply, ContinuousRep.charpoly_ofFramed_apply,
+      Matrix.charpoly_smul_eq_scaleRoots, ContinuousMonoidHom.coe_mk, pow_apply]
   have hval (n : ℤ) (m : M) (g : D) : (((μ g ^ n : Kˣ) : K) • (R m g : Matrix ι ι K)).charpoly =
       (∏ i, (X - C (α g i * (μ g ^ n : Kˣ)))) * ∏ i, (X - C (β g i * (μ g ^ (m + n) : Kˣ))) := by
     simp only [Matrix.charpoly_smul_eq_scaleRoots, hpoly, mul_scaleRoots_of_noZeroDivisors,

@@ -113,7 +113,7 @@ theorem exists_multiset_prod_eq_charpoly (ρ : Representation k G V) :
     obtain ⟨t, ht, ht'⟩ := ih _ hlt (ρ.quotient τ.toSubmodule hτρ) rfl
     refine ⟨(fun g ↦ (τ.toRepresentation g).charpoly) ::ₘ t,
       Multiset.forall_mem_cons.mpr ⟨charpoly_mem_irreducibleCharpolys _, ht⟩, ?_⟩
-    rw [Multiset.prod_cons, ht']
+    rw [Multiset.prod_cons, ht', τ.toRepresentation_eq_subrepresentation]
     exact funext fun g ↦ (charpoly_apply_eq_subrepresentation_mul_quotient ρ _ hτρ g).symm
 
 /-- A factorization of the characteristic polynomial function of `ρ` into irreducible ones has at
