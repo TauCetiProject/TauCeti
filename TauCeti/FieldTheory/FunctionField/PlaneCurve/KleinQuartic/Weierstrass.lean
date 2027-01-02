@@ -68,7 +68,7 @@ private theorem isPoleNumber_three_of_ord_x_pos {P : Place k F} (hP : 0 < P.ord 
     P.IsPoleNumber 3 := by
   refine (P.isPoleNumber_iff 3).mpr ⟨x⁻¹, inv_ne_zero h.x_ne_zero, ?_, fun Q hQ ↦ ?_⟩
   · rw [P.ord_inv, h.ord_x_eq_three_of_ord_x_pos hP]
-    rfl
+    norm_num
   · rw [Q.ord_inv, neg_nonneg]
     exact not_lt.mp fun hQx ↦ hQ (h.existsUnique_ord_x_pos.unique hQx hP)
 
@@ -86,7 +86,7 @@ private theorem isPoleNumber_five_of_ord_x_pos {P : Place k F} (hP : 0 < P.ord x
   refine (P.isPoleNumber_iff 5).mpr
     ⟨y / x ^ 2, div_ne_zero hy (pow_ne_zero 2 hx), ?_, fun Q hQ ↦ ?_⟩
   · rw [hord, h.ord_y_eq_one_of_ord_x_pos hP, h.ord_x_eq_three_of_ord_x_pos hP]
-    rfl
+    norm_num
   · rw [hord]
     have hQx : Q.ord x ≤ 0 := not_lt.mp fun hQx ↦ hQ (h.existsUnique_ord_x_pos.unique hQx hP)
     by_cases hQy : Q.ord y < 0
@@ -114,7 +114,7 @@ theorem weierstrassGaps_eq_of_ord_x_pos (h7 : (7 : k) ≠ 0) {P : Place k F} (hP
     simp only [Finset.mem_insert, Finset.mem_singleton]
     omega
   · rw [P.card_weierstrassGaps h.isFunctionField (h.degree_eq_one_of_ord_x_pos hP), hg]
-    rfl
+    decide
 
 /-- **The zero of `x` has Weierstrass weight `1`** on the Klein quartic over a field with
 `7 ≠ 0`: its gaps `1, 2, 4` have weight `(1 - 1) + (2 - 2) + (4 - 3) = 1`. -/
@@ -122,8 +122,8 @@ theorem weierstrassWeight_eq_one_of_ord_x_pos (h7 : (7 : k) ≠ 0) {P : Place k 
     (hP : 0 < P.ord x) : P.weierstrassWeight = 1 := by
   have hsum := P.weierstrassWeight_add_card_add_one_choose_two
   rw [h.weierstrassGaps_eq_of_ord_x_pos h7 hP] at hsum
-  have hcard : (({1, 2, 4} : Finset ℕ).card + 1).choose 2 = 6 := rfl
-  have hgaps : ∑ n ∈ ({1, 2, 4} : Finset ℕ), n = 7 := rfl
+  have hcard : (({1, 2, 4} : Finset ℕ).card + 1).choose 2 = 6 := by decide
+  have hgaps : ∑ n ∈ ({1, 2, 4} : Finset ℕ), n = 7 := by decide
   omega
 
 /-- **The Weierstrass gaps of the Klein quartic at the pole of `y`** are `1, 2, 4`, over a field
