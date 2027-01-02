@@ -47,6 +47,8 @@ A map to an affine scheme is determined by the induced map to global sections.
 * `AlgebraicGeometry.Spec.map_algHom_comp_map_algebraMap`: `Spec f` followed by the structure
   morphism `Spec A ⟶ Spec R` is the structure morphism `Spec B ⟶ Spec R`, for any `f` in a type of
   `R`-algebra homomorphisms (such as `A →ₐ[R] B` or `A ≃ₐ[R] B`).
+* `AlgebraicGeometry.Spec.exists_algHom_eq_of_comp_map_algebraMap_eq_id`: conversely, a section
+  of the structure morphism `Spec A ⟶ Spec R` is `Spec` of an `R`-algebra homomorphism `A → R`.
 * `AlgebraicGeometry.Spec.algebraMap_comp_algebraMap`: for a scalar tower `R → S → T`, the
   structure morphisms compose, `Spec T ⟶ Spec S ⟶ Spec R` is `Spec T ⟶ Spec R`.
 * `AlgebraicGeometry.Spec.map_comp_algebraMap_eq`: a ring homomorphism `A → B` over `R → S` gives a
@@ -134,6 +136,19 @@ theorem map_algHom_comp_map_algebraMap_self {R A : Type u} [CommRing R] [CommRin
       Spec.map (CommRingCat.ofHom (algebraMap R A)) = 𝟙 _ := by
   simpa only [Algebra.algebraMap_self, CommRingCat.ofHom_id,
     Spec.map_id] using Spec.map_algHom_comp_map_algebraMap p
+
+/-- **A rational point of an affine scheme is the spectrum of a character.** A section
+`x : Spec R ⟶ Spec A` of the structure morphism of an `R`-algebra `A` is `Spec p` for an
+`R`-algebra homomorphism `p : A →ₐ[R] R`. This is the converse of
+`AlgebraicGeometry.Spec.map_algHom_comp_map_algebraMap_self`. -/
+theorem exists_algHom_eq_of_comp_map_algebraMap_eq_id {R A : Type u} [CommRing R] [CommRing A]
+    [Algebra R A] (x : Spec (.of R) ⟶ Spec (.of A))
+    (hx : x ≫ Spec.map (CommRingCat.ofHom (algebraMap R A)) = 𝟙 _) :
+    ∃ p : A →ₐ[R] R, x = Spec.map (CommRingCat.ofHom (p : A →+* R)) := by
+  obtain ⟨f, rfl⟩ := Spec.map_surjective x
+  have hf : CommRingCat.ofHom (algebraMap R A) ≫ f = 𝟙 _ :=
+    Spec.map_injective (by rw [Spec.map_comp, hx, Spec.map_id])
+  exact ⟨{ f.hom with commutes' := fun r ↦ congr($hf r) }, rfl⟩
 
 /-- For a scalar tower `R → S → T`, the morphism `Spec T ⟶ Spec S`, followed by
 `Spec S ⟶ Spec R`, is `Spec T ⟶ Spec R`. Applied to fields `K → L → Ω`, this says the geometric
