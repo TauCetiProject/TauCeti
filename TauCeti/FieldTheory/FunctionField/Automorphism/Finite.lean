@@ -28,10 +28,8 @@ subgroup of finite index, and rigidity at places of any degree
 (`TauCeti.eq_one_of_degree_lt_sum_degree`) shows that this subgroup is trivial once `r` is large.
 Hence **a function field over a finite field has finitely many automorphisms, in every genus and
 every characteristic** (`TauCeti.finite_algEquiv_of_finite`); the constants need not be exact,
-since the full constant field is finite. In genus at least two,
-`TauCeti.finite_algEquiv_of_two_le_genus_of_perfectField_of_ringChar_eq_zero_or_ge` covers perfect
-fields only in characteristic zero or large characteristic, while this theorem has no restriction
-on the characteristic.
+since the full constant field is finite. With exact constants and in genus at least two, this is
+also a case of the perfect-field theorem `TauCeti.finite_algEquiv_of_two_le_genus`.
 
 ## Main results
 

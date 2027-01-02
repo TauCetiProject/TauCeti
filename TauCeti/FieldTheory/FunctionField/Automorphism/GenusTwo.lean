@@ -16,24 +16,21 @@ public import TauCeti.FieldTheory.FunctionField.ConstantExtension.GenusTwo
 Rosenlicht's theorem bounds the automorphisms of a function field `F / k` with exact constants and
 genus `g ≥ 2` through the constant field extension `F' = F · K` by an algebraic closure `K` of `k`.
 Over an imperfect field `k` the genus of `F' / K` can be smaller than `g`, and the argument splits
-according to that genus. This file applies the large-characteristic branch and the
-geometric-genus-one branch to two fields of genus two over the imperfect field `𝔽₃(t)`
+according to that genus. This file applies the branch of geometric genus at least two and the
+branch of geometric genus one to two fields of genus two over the imperfect field `𝔽₃(t)`
 (`TauCeti.not_perfectField_ratFunc`), to which the perfect-field form of the theorem does not apply.
 
 * **No genus drop.** For the field `k(x, y)` of `y² = x⁵ - 1` over any field `k`, the field of the
   same equation over an extension `K / k` is the constant field extension `F · K`
   (`TauCeti.GenusTwo.constantCompositum_eq_top`), through the embedding sending `x` to `x` and `y`
   to `y` (`TauCeti.GenusTwo.baseChangeHom`). Away from characteristics two and five both fields
-  have genus two, because `x⁵ - 1` is squarefree over `K` as well as over `k`. In every remaining
-  characteristic `p` we have `p = 0` or `p ≥ 3 = 2 · 2 - 1`, so the Weierstrass gaps at each
-  place of `F · K` stay pairwise distinct in `K` (modulo `p` in positive characteristic), and the
-  large-characteristic branch
-  (`TauCeti.finite_algEquiv_of_two_le_genus_constantCompositum_of_ringChar_eq_zero_or_ge`) shows
-  that `F` has finitely many `k`-automorphisms (`TauCeti.GenusTwo.finite_algEquiv`), whether or not
-  `k` is perfect.
+  have genus two, because `x⁵ - 1` is squarefree over `K` as well as over `k`. So the branch of
+  geometric genus at least two (`TauCeti.finite_algEquiv_of_two_le_genus_constantCompositum`)
+  shows that `F` has finitely many `k`-automorphisms (`TauCeti.GenusTwo.finite_algEquiv`), whether
+  or not `k` is perfect.
 * **A drop to genus one.** For the field of `y² = (x³ - t)(x² - 1)` over `𝔽₃(t)`, the genus drops
   from two to one over `K` (`TauCeti.CharThreeGenusDrop.genus_extField_lt_genus_curveField`), so the
-  large-characteristic branch does not apply. The geometric-genus-one branch
+  branch of geometric genus at least two does not apply. The geometric-genus-one branch
   (`TauCeti.finite_algEquiv_of_two_le_genus_of_genus_constantCompositum_eq_one`) still gives a
   finite automorphism group (`TauCeti.CharThreeGenusDrop.finite_algEquiv_curveField`).
 
@@ -75,21 +72,12 @@ theorem finite_algEquiv (h2 : (2 : k) ≠ 0) (h5 : (5 : k) ≠ 0) :
   have := isScalarTower_baseChangeAlgebra k K
   have hK (n : ℕ) [n.AtLeastTwo] (hn : (OfNat.ofNat n : k) ≠ 0) : (OfNat.ofNat n : K) ≠ 0 := by
     rwa [← map_ofNat (algebraMap k K), _root_.map_ne_zero]
-  have hg := genus_eq_two K (hK 2 h2) (hK 5 h5)
-  refine finite_algEquiv_of_two_le_genus_constantCompositum_of_ringChar_eq_zero_or_ge
-    (isFunctionField k) (isIntegrallyClosedIn k) (constantCompositum_eq_top k K) hg.ge ?_
-  rw [hg]
-  rcases CharP.char_is_prime_or_zero k (ringChar k) with hp | hp
-  · -- a prime characteristic other than two is at least three
-    have hp2 : ringChar k ≠ 2 := fun h ↦ h2 <| by
-      simpa only [h, Nat.cast_ofNat] using ringChar.Nat.cast_ringChar (R := k)
-    have := hp.two_le
-    omega
-  · exact .inl hp
+  exact finite_algEquiv_of_two_le_genus_constantCompositum (isFunctionField k)
+    (isIntegrallyClosedIn k) (constantCompositum_eq_top k K) (genus_eq_two K (hK 2 h2) (hK 5 h5)).ge
 
 /-- **`y² = x⁵ - 1` has finitely many automorphisms over the imperfect field `𝔽₃(t)`**, by the
-large-characteristic branch of Rosenlicht's theorem. Here `x⁵ - 1` is separable, the genus stays
-two over an algebraic closure, and `p = 3` is exactly `2g - 1`; since `𝔽₃(t)` is not perfect
+branch of Rosenlicht's theorem where the geometric genus is at least two. Here `x⁵ - 1` is
+separable, so the genus stays two over an algebraic closure; since `𝔽₃(t)` is not perfect
 (`TauCeti.not_perfectField_ratFunc`), the perfect-field form of the theorem does not apply. -/
 theorem finite_algEquiv_ratFunc_zmod_three :
     Finite (FunctionField (RatFunc (ZMod 3)) ≃ₐ[RatFunc (ZMod 3)]

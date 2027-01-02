@@ -22,9 +22,10 @@ import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 Over an algebraically closed field `k`, a function field `F / k` of genus at least two has finitely
 many `k`-automorphisms, in every characteristic
 (`TauCeti.finite_algEquiv_of_two_le_genus_of_isAlgClosed`).
-Unlike `TauCeti.finite_algEquiv_of_two_le_genus`, no hypothesis on the Weierstrass gaps is needed,
-so this covers the non-classical curves of small positive characteristic, such as the Hermitian
-curve `y³ + y = x⁴` over the algebraic closure of `𝔽₃`.
+No hypothesis on the Weierstrass gaps is needed, so this covers the non-classical curves of small
+positive characteristic, such as the Hermitian curve `y³ + y = x⁴` over the algebraic closure of
+`𝔽₃`, where the Weierstrass-point proof of
+`TauCeti.finite_algEquiv_of_not_isHyperellipticFunctionField` does not apply.
 
 The proof is Rosenlicht's. Choose a function `z` whose pole divisor `D` lies in the tricanonical
 class and whose section ring is generated in degree one, so that the sections of `D` embed the
@@ -95,11 +96,8 @@ private theorem finite_algEquiv_of_two_le_genus_of_isAlgClosed_of_univ [IsAlgClo
   -- Embed the curve by a normally generated divisor `D = (z)_∞` of the tricanonical class, which
   -- every automorphism fixes.
   obtain ⟨ω, hmem, hω⟩ := (Submodule.ne_bot_iff _).mp (weilDifferentialSpace_ne_bot hF)
-  have : Infinite (Place k F) := Place.infinite hF
   have hrat : (genus k F : ℕ∞) ≤ {P : Place k F | P.degree = 1}.encard := by
-    have huniv : {P : Place k F | P.degree = 1} = Set.univ :=
-      Set.eq_univ_of_forall fun P ↦ P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF
-    rw [huniv, Set.encard_univ, ENat.card_eq_top_of_infinite]
+    rw [(Place.infinite_setOf_degree_eq_one hF).encard_eq]
     exact le_top
   obtain ⟨z, s, hzs, hgen⟩ := (isRiemannRochDivisor_weilDifferentialDivisor hF hex hmem
     hω).exists_poles_eq_three_nsmul_add_principal_and_le_pow hF hrat hg
