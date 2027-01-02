@@ -7,11 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
-public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Smash.Basic
 
 import Mathlib.AlgebraicTopology.SimplicialSet.Monomorphisms
--- The degreewise formulas below compute through the native undercategory presentation.
-import all TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Basic
 
 /-!
 # Adjoining a disjoint basepoint to a simplicial set
@@ -69,7 +67,7 @@ lemma addBasepoint_obj_right_obj (K : SSet.{u}) (n : SimplexCategoryᵒᵖ) :
 @[simp]
 lemma addBasepoint_obj_point (K : SSet.{u}) (n : SimplexCategoryᵒᵖ) :
     (addBasepoint.obj K).point n = none :=
-  (rfl)
+  point_mk (addBasepoint.obj K).hom n
 
 @[simp]
 lemma addBasepoint_obj_map_none (K : SSet.{u}) {n m : SimplexCategoryᵒᵖ} (f : n ⟶ m) :
@@ -116,7 +114,10 @@ def addBasepointHomEquiv (K : SSet.{u}) (X : PointedSSet.{u}) :
   left_inv f := by
     ext n x
     cases x with
-    | none => exact (app_point f n).symm
+    | none =>
+      have h := app_point f n
+      rw [addBasepoint_obj_point] at h
+      exact h.symm
     | some _ => rfl
   right_inv _ := rfl
 
@@ -228,5 +229,55 @@ lemma addBasepoint_map_right_mem (W : MorphismProperty SSet.{u})
 instance mono_addBasepoint_map_right {K L : SSet.{u}} (f : K ⟶ L) [Mono f] :
     Mono (addBasepoint.map f).right :=
   addBasepoint_map_right_mem (MorphismProperty.monomorphisms SSet.{u}) (.infer_property f)
+
+open MonoidalCategory
+open scoped Simplicial
+
+/-- Adjoining a disjoint basepoint to the zero-simplex gives the unit of the smash product. -/
+noncomputable def addBasepointZeroIso :
+    addBasepoint.obj (Δ[0] : SSet.{u}) ≅ 𝟙_ PointedSSet.{u} := by
+  let f : addBasepoint.obj (Δ[0] : SSet.{u}) ⟶ 𝟙_ PointedSSet.{u} :=
+    (addBasepointHomEquiv _ _).symm
+      { app := fun n ↦ ↾fun _ ↦ tensorUnitSimplex n
+        naturality := fun _ _ g ↦ by ext _; exact (map_tensorUnitSimplex g).symm }
+  have (n : SimplexCategoryᵒᵖ) : IsIso (f.right.app n) := by
+    rw [isIso_iff_bijective]
+    constructor
+    · intro a b h
+      cases a <;> cases b
+      · rfl
+      · have h' := h.symm
+        simp [f] at h'
+      · simp [f] at h
+      · congr 1
+        exact SSet.stdSimplex.objEquiv.injective (Subsingleton.elim _ _)
+    · intro y
+      rcases eq_point_or_eq_tensorUnitSimplex y with rfl | rfl
+      · exact ⟨none, by simp [f]⟩
+      · exact ⟨some (SSet.stdSimplex.const 0 0 n), by simp [f]⟩
+  -- Forgetting the basepoint sends an under-category morphism to its right component.
+  have : IsIso f := (isIso_iff_of_reflects_iso _ (Under.forget _)).1
+    (show IsIso f.right from NatIso.isIso_of_isIso_app _)
+  exact asIso f
+
+@[simp]
+lemma addBasepointZeroIso_hom_right_app_none (n : SimplexCategoryᵒᵖ) :
+    addBasepointZeroIso.{u}.hom.right.app n none = (𝟙_ PointedSSet.{u}).point n :=
+  by rfl
+
+@[simp]
+lemma addBasepointZeroIso_hom_right_app_some (n : SimplexCategoryᵒᵖ)
+    (x : (Δ[0] : SSet.{u}).obj n) :
+    addBasepointZeroIso.{u}.hom.right.app n (some x) = tensorUnitSimplex n :=
+  by rfl
+
+@[simp]
+lemma addBasepointZeroIso_inv_right_app_tensorUnitSimplex (n : SimplexCategoryᵒᵖ) :
+    addBasepointZeroIso.{u}.inv.right.app n (tensorUnitSimplex n) =
+      some (SSet.stdSimplex.const 0 0 n) := by
+  rw [← addBasepointZeroIso_hom_right_app_some n (SSet.stdSimplex.const 0 0 n)]
+  exact congr_hom
+    (NatTrans.congr_app (congrArg Under.Hom.right addBasepointZeroIso.{u}.hom_inv_id) n)
+    (some (SSet.stdSimplex.const 0 0 n) : Option ((Δ[0] : SSet.{u}).obj n))
 
 end TauCeti.PointedSSet
