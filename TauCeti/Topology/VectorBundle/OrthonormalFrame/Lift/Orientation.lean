@@ -40,6 +40,9 @@ chosen.
 * `TauCeti.OrthonormalFrameLift.fiberOrientation_pullback`: when the structure group acts by
   transformations of positive determinant, the pullback of a lift induces the pulled-back
   orientations.
+* `TauCeti.OrthonormalFrameLift.fiberOrientation_map`: when the structure group acts by
+  transformations of positive determinant, transporting a lift along fibrewise isometries transports
+  the induced orientations along them.
 
 ## References
 
@@ -145,5 +148,20 @@ theorem fiberOrientation_pullback {Y : Type*} [TopologicalSpace Y] {K : Type*} [
   rw [s.fiberOrientation_eq_map_frameAt hρ o p,
     (s.pullback f).fiberOrientation_eq_map_frameAt hρ o (x := y) p, frameAt_pullback]
   rfl
+
+/-- If `G` acts by transformations of positive determinant, **transporting a lift** along fibrewise
+isometries `Φ x : E x ≃ₗᵢ[ℝ] E' x` **transports the induced orientations** along `Φ`. -/
+theorem fiberOrientation_map {F' : Type*} {E' : X → Type w} [TopologicalSpace (TotalSpace F' E')]
+    [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℝ (E' x)]
+    (s : OrthonormalFrameLift F E n G ρ) (hρ : ∀ g, 0 < (LinearEquiv.det (ρ g) : ℝ))
+    {Φ : ∀ x, E x ≃ₗᵢ[ℝ] E' x}
+    (hΦ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' E'))
+    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
+    (s.map Φ hΦ).fiberOrientation o x =
+      Orientation.map (Fin n) (Φ x).toLinearEquiv (s.fiberOrientation o x) := by
+  obtain ⟨p⟩ := s.nonempty_P x
+  rw [s.fiberOrientation_eq_map_frameAt hρ o p,
+    (s.map Φ hΦ).fiberOrientation_eq_map_frameAt hρ o (x := x) p, frameAt_map,
+    LinearIsometryEquiv.toLinearEquiv_trans, Orientation.map_trans]
 
 end TauCeti.OrthonormalFrameLift
