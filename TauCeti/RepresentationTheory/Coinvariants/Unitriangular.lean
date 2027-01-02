@@ -156,8 +156,8 @@ theorem exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top [Preorder m
     ⟨fun _ ↦ x, monotone_const, by
       -- For a constant ranking, the block unitriangular subgroup is trivial.
       have : IsTrivial (ρ.comp (unitriangularSubgroup (fun _ : m ↦ x) R).subtype) := ⟨fun u ↦ by
-        have hu : u = 1 := Subtype.ext <| Units.ext <| Matrix.ext fun i j ↦
-          blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 u.property) i j le_rfl
+        have hu : u = 1 := Subtype.ext <|
+          Subgroup.mem_bot.1 ((unitriangularSubgroup_const x R).le u.property)
         rw [hu, map_one, Module.End.one_eq_id]⟩
       rw [coinvariantsKer_eq_bot]
       exact bot_ne_top⟩

@@ -19,7 +19,6 @@ import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Coinvariants.Unitriangular
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RepresentationTheory.Irreducible.Quotient
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
@@ -395,7 +394,7 @@ private theorem IsIrreducible.isAdmissible_of_linearOrder [IsAlgClosed k] [Uncou
   obtain ⟨T, hT, hWT⟩ := (eq_top_or_exists_le_coatom W).resolve_left fun h ↦
     hW (congrArg Subrepresentation.toSubmodule h)
   have hmk (v : V) : T.mkQ v = 0 ↔ v ∈ T := by simp [Submodule.Quotient.mk_eq_zero]
-  have : T.quotient.IsIrreducible := Subrepresentation.isIrreducible_quotient_iff_isCoatom.2 hT
+  have : T.quotient.IsIrreducible := Subrepresentation.isSimpleOrder_quotient_iff_isCoatom.2 hT
   have : IsAdmissible T.quotient := by
     refine IsIrreducible.isAdmissible_of_forall_coinvariantsKer_unitriangularSubgroup_eq_top
       hq hc (fun u hu ↦ ?_) fun c' hc' hcc' hij ↦ ?_

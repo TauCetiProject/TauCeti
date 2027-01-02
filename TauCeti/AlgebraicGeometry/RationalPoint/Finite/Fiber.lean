@@ -8,9 +8,11 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Fibers.Finite
+public import TauCeti.Topology.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Coproduct
 
 /-!
 # Finite fibres of field-valued points
@@ -27,8 +29,11 @@ is finite and flat, there are at most as many of them as the rank of `f` at the 
   finitely many `Ω`-valued points above each `Ω`-valued point of the target.
 * `AlgebraicGeometry.Scheme.Hom.natCard_comp_eq_le_finrank`: for a finite flat morphism, their
   number is at most the rank.
-* `CategoryTheory.Over.Hom.finite_rationalFiber`: the same for rational points of schemes over a
-  field.
+* `AlgebraicGeometry.Scheme.Hom.finite_overHom`: a separated, quasi-compact, locally quasi-finite
+  morphism also has finitely many points above each point of the target with values in a reduced
+  scheme with finitely many irreducible components, for example an integral scheme.
+* `CategoryTheory.Over.Hom.finite_rationalFiber`: a quasi-compact, locally quasi-finite morphism of
+  schemes over a field has finitely many rational points above each rational point.
 -/
 
 public section
@@ -81,6 +86,28 @@ theorem AlgebraicGeometry.Scheme.Hom.natCard_comp_eq_le_finrank [IsFinite f] [Fl
     ((g.natCard_le_finrank_of_field pt).trans_eq (f.finrank_pullback_snd y pt))
 
 end Fibre
+
+/-- **A separated, quasi-compact, locally quasi-finite morphism has, in each fibre, finitely many
+points with values in a reduced scheme with finitely many irreducible components.** For such an
+`f : X ⟶ Y`, such a scheme `T`, for example an integral scheme, and `y : T ⟶ Y`, there are finitely
+many morphisms `T ⟶ X` over `Y`: each of them is determined by its restrictions to the generic
+points of the components of `T`. -/
+instance AlgebraicGeometry.Scheme.Hom.finite_overHom {X Y T : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyQuasiFinite f] [QuasiCompact f] [IsSeparated f] [IsReduced T]
+    [Finite (irreducibleComponents T)] (y : T ⟶ Y) : Finite (Over.mk y ⟶ Over.mk f) := by
+  have : Finite (genericPoints T) :=
+    (genericPoints.finite (Set.toFinite (irreducibleComponents T))).to_subtype
+  have (η : genericPoints T) :
+      Finite {x : Spec (T.residueField η) ⟶ X // x ≫ f = T.fromSpecResidueField η ≫ y} :=
+    f.finite_comp_eq (Ω := T.residueField η) (T.fromSpecResidueField η ≫ y)
+  have hw (x : Over.mk y ⟶ Over.mk f) : x.left ≫ f = y := by simpa using Over.w x
+  refine .of_injective (fun x (η : genericPoints T) ↦
+    (⟨T.fromSpecResidueField η ≫ x.left, by rw [Category.assoc, hw]⟩ :
+      {x : Spec (T.residueField η) ⟶ X // x ≫ f = T.fromSpecResidueField η ≫ y}))
+    fun a b h ↦ Over.OverMorphism.ext ?_
+  refine ext_of_isDominant_of_isSeparated (X := T) f ((hw a).trans (hw b).symm)
+    T.fromGenericPointScheme (Sigma.hom_ext _ _ fun η ↦ ?_)
+  simpa only [Scheme.ι_fromGenericPointScheme_assoc] using congrArg Subtype.val (congrFun h η)
 
 /-- A quasi-compact, locally quasi-finite morphism of schemes over a field has finitely many
 rational lifts of a fixed rational point. -/
