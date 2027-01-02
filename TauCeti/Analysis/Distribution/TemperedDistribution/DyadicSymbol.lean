@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
+import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
@@ -111,9 +112,8 @@ theorem exists_mul_inhomogeneousLittlewoodPaley_eq (m : ℝ) :
   refine ⟨C, fun {g W} hg hgW j ↦ ?_⟩
   -- The symbol `σⱼ = Ψⱼ g`.
   set χ : E → ℝ := φ.enlargedLittlewoodPaley L j
-  set σ : 𝓢(E, ℂ) :=
-    ((hΨ.hasCompactSupport j).smul_right (f' := g)).toSchwartzMap ((hΨ.contDiff j).smul hg)
-  have hσ : ⇑σ = fun ξ ↦ χ ξ • g ξ := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
+  obtain ⟨σ, hσ⟩ : ∃ σ : 𝓢(E, ℂ), ⇑σ = fun ξ ↦ χ ξ • g ξ :=
+    hΨ.exists_schwartzMap_coe_eq_smul hg j
   refine ⟨σ, fun ξ ↦ ?_, ?_⟩
   · -- `Ψⱼ ψⱼ = ψⱼ`.
     have h : (χ ξ : ℂ) * φ.inhomogeneousLittlewoodPaley j ξ = φ.inhomogeneousLittlewoodPaley j ξ :=
