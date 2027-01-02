@@ -12,7 +12,10 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSyste
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
 # Compactness of the partial flag varieties of `GL m` over a nonarchimedean local field
@@ -31,6 +34,8 @@ parabolic induction from `P` is exact.
   Borel subgroup.
 * `TauCeti.exists_mem_integralGL_mk_eq`: `GL m 𝒪[F]` is transitive on `GL m F ⧸ P`.
 * `TauCeti.compactSpace_quotient_blockTriangularGroup`: `GL m F ⧸ P` is compact.
+* `TauCeti.compactSpace_quotient_blockTriangularGroup_subgroupOf`: `P ⧸ P'` is compact for standard
+  parabolic subgroups `P' ≤ P`.
 * `TauCeti.compactSpace_quotient_glTitsSystem_subgroupB`: the full flag variety, described by the
   standard Tits system of `GLₙ₊₁(F)`, is compact.
 -/
@@ -79,6 +84,19 @@ instance compactSpace_quotient_blockTriangularGroup {F : Type*} [Field F] [Valua
   refine Set.eq_univ_of_forall fun g ↦ ?_
   obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup 𝒪[F] b g
   exact Set.mul_mem_mul hk hp
+
+/-- For standard parabolic subgroups `P' ≤ P` of `GL m F`, where `F` is a nonarchimedean local
+field, the quotient `P ⧸ P'` is compact. -/
+theorem compactSpace_quotient_blockTriangularGroup_subgroupOf {F : Type*} [Field F]
+    [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] {m α β : Type*} [Fintype m]
+    [DecidableEq m] [LinearOrder α] [LinearOrder β] {b : m → α} {b' : m → β}
+    (h : blockTriangularGroup F b' ≤ blockTriangularGroup F b) :
+    CompactSpace (blockTriangularGroup F b ⧸
+      (blockTriangularGroup F b').subgroupOf (blockTriangularGroup F b)) :=
+  Subgroup.compactSpace_quotient_subgroupOf_of_subset_mul h isClosed_blockTriangularGroup
+    (isCompact_integralGL_integer F m) fun g _ ↦
+      let ⟨p, hp, k, hk, hg⟩ := exists_mem_blockTriangularGroup_mul_mem_integralGL b' g
+      Set.mem_mul.2 ⟨p, hp, k, hk, hg.symm⟩
 
 /-- The full flag variety `GLₙ₊₁(F) ⧸ B`, in its description by the Tits system, is compact. -/
 instance compactSpace_quotient_glTitsSystem_subgroupB {F : Type*} [Field F] [ValuativeRel F]

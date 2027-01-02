@@ -10,7 +10,6 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.UnitriangularP
-import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Coinvariants.Semisimple
 
 /-!
@@ -31,11 +30,12 @@ inflated from the residue field, the vanishing of its coinvariants can be checke
 field.
 
 It also compares the coinvariants of one representation under the unipotent radicals `N_c` of the
-standard parabolic subgroups `P_c = M_c N_c` of several rankings `c`. Every nonzero representation
-`V` has a minimal standard parabolic subgroup with `V ≠ V(N_c)`, where `V(N_c)` is the span of the
-vectors `n v - v` for `n ∈ N_c`: for all standard parabolic subgroups `P_{c'}` strictly contained in
-`P_c`, `V = V(N_{c'})`. For a representation of `P_c` that is trivial on `N_c`, the
-coinvariants under a unipotent radical are controlled by its intersection with `M_c`.
+standard parabolic subgroups `P_c = M_c N_c` of several rankings `c`. Let `V` be a representation of
+a subgroup `H`, and write `V(N)` for the span of the vectors `n v - v` with `n ∈ N`. Every standard
+parabolic subgroup with `V ≠ V(N_{c₀} ∩ H)` contains a minimal one, `P_c`: for all standard
+parabolic subgroups `P_{c'}` strictly contained in `P_c`, `V = V(N_{c'} ∩ H)`. For a representation
+of `P_c` that is trivial on `N_c`, the coinvariants under a unipotent radical are controlled by its
+intersection with `M_c`.
 
 ## Main results
 
@@ -48,8 +48,9 @@ coinvariants under a unipotent radical are controlled by its intersection with `
 * `Representation.coinvariantsKer_unitriangularSubgroup_subgroupOf_le`: for a representation of
   `P_c` trivial on `N_c`, a comparison of the coinvariant kernel of `N_{c'} ∩ P_c` with that of
   `N_e ∩ M_c`.
-* `Representation.exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top`: a monotone ranking
-  `c` with `V ≠ V(N_c)` such that `V = V(N_{c'})` for every strictly finer monotone ranking `c'`.
+* `Representation.exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top`: a monotone
+  refinement `c` of a given ranking with `V ≠ V(N_c ∩ H)` such that `V = V(N_{c'} ∩ H)` for every
+  strictly finer monotone ranking `c'`.
 -/
 
 public section
@@ -137,38 +138,35 @@ theorem coinvariantsKer_unitriangularSubgroup_subgroupOf_le {α β γ : Type*} [
   simpa [p, map_inclusion_leviProjection hN] using Coinvariants.sub_mem_ker
     (ρ := σ.comp ((unitriangularSubgroup e R ⊓ leviSubgroup c R).subgroupOf _).subtype) ⟨p, hp⟩ w
 
-/-- **A minimal standard parabolic subgroup with nonzero coinvariants.** For a nonzero
-representation `V` of `GL_m(R)` there is a monotone ranking `c` of the indices, with values in any
-given nonempty linear order `β`, such that the coinvariants of `V` under the block unitriangular
-subgroup of `c` are nonzero, while those for every strictly finer monotone ranking with values in
-`β` are zero. -/
-theorem exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top [Preorder m] [Nontrivial V]
-    (β : Type*) [LinearOrder β] [Nonempty β] (ρ : Representation A (GL m R) V) :
-    ∃ c : m → β, Monotone c ∧ Coinvariants.ker (ρ.comp (unitriangularSubgroup c R).subtype) ≠ ⊤ ∧
+/-- **A minimal standard parabolic subgroup with nonzero coinvariants.** Let `σ` be a representation
+of a subgroup `H` of `GL_m(R)`, and let `c₀` be a monotone ranking of the indices for which the
+coinvariants of `σ` under `N_{c₀} ∩ H` are nonzero, where `N_c` is the block unitriangular subgroup
+of `c`. Then `c₀` has a monotone refinement `c` with the same property such that the coinvariants
+under `N_{c'} ∩ H` are zero for every strictly finer monotone ranking `c'`. All rankings take values
+in the same linear order. -/
+theorem exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top [Preorder m] {β : Type*}
+    [LinearOrder β] {H : Subgroup (GL m R)} {σ : Representation A H V} {c₀ : m → β}
+    (hc₀ : Monotone c₀)
+    (h₀ : Coinvariants.ker (σ.comp ((unitriangularSubgroup c₀ R).subgroupOf H).subtype) ≠ ⊤) :
+    ∃ c : m → β, Monotone c ∧ (∀ i j, c₀ i < c₀ j → c i < c j) ∧
+      Coinvariants.ker (σ.comp ((unitriangularSubgroup c R).subgroupOf H).subtype) ≠ ⊤ ∧
       ∀ c' : m → β, Monotone c' → (∀ i j, c i < c j → c' i < c' j) →
         (∃ i j, c i = c j ∧ c' i < c' j) →
-        Coinvariants.ker (ρ.comp (unitriangularSubgroup c' R).subtype) = ⊤ := by
-  obtain ⟨x⟩ := ‹Nonempty β›
+        Coinvariants.ker (σ.comp ((unitriangularSubgroup c' R).subgroupOf H).subtype) = ⊤ := by
   -- Minimize the number of pairs `(i, j)` with `c j ≤ c i`.
-  obtain ⟨c, ⟨hc, hctop⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
-    (fun c : m → β ↦ Monotone c ∧ Coinvariants.ker (ρ.comp (unitriangularSubgroup c R).subtype) ≠ ⊤)
+  obtain ⟨c, ⟨hc, hc₀c, hctop⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
+    (fun c : m → β ↦ Monotone c ∧ (∀ i j, c₀ i < c₀ j → c i < c j) ∧
+      Coinvariants.ker (σ.comp ((unitriangularSubgroup c R).subgroupOf H).subtype) ≠ ⊤)
     (fun c ↦ (Finset.univ.filter fun p : m × m ↦ c p.2 ≤ c p.1).card)
-    ⟨fun _ ↦ x, monotone_const, by
-      -- For a constant ranking, the block unitriangular subgroup is trivial.
-      have : IsTrivial (ρ.comp (unitriangularSubgroup (fun _ : m ↦ x) R).subtype) := ⟨fun u ↦ by
-        have hu : u = 1 := Subtype.ext <|
-          Subgroup.mem_bot.1 ((unitriangularSubgroup_const x R).le u.property)
-        rw [hu, map_one, Module.End.one_eq_id]⟩
-      rw [coinvariantsKer_eq_bot]
-      exact bot_ne_top⟩
-  refine ⟨c, hc, hctop, fun c' hc' hcc' ⟨i, j, hij, hij'⟩ ↦ ?_⟩
+    ⟨c₀, hc₀, fun _ _ ↦ id, h₀⟩
+  refine ⟨c, hc, hc₀c, hctop, fun c' hc' hcc' ⟨i, j, hij, hij'⟩ ↦ ?_⟩
   by_contra h
   have hlt : (Finset.univ.filter fun p : m × m ↦ c' p.2 ≤ c' p.1).card <
       (Finset.univ.filter fun p : m × m ↦ c p.2 ≤ c p.1).card := by
     refine Finset.card_lt_card <| Finset.ssubset_iff_of_subset
       (Finset.monotone_filter_right _ fun p _ hp ↦ not_lt.1 fun h ↦ (hcc' _ _ h).not_ge hp) |>.2
       ⟨(i, j), by simp [hij], by simpa using hij'⟩
-  exact hlt.not_ge (hmin ⟨hc', h⟩ hlt.le)
+  exact hlt.not_ge (hmin ⟨hc', fun i j h ↦ hcc' i j (hc₀c i j h), h⟩ hlt.le)
 
 end Parabolic
 

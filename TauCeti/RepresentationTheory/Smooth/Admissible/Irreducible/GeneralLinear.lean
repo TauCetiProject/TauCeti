@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Levi
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
-import TauCeti.Order.Preorder.Finite
+import TauCeti.Order.Preorder.StrictRank
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Coinvariants.Unitriangular
@@ -36,19 +36,22 @@ import TauCeti.Topology.Instances.Matrix
 
 Let `F` be a nonarchimedean local field and `k` an uncountable algebraically closed field, such as
 `ℂ`, in which the order of the residue field of `F` is nonzero. This file proves that every
-irreducible smooth representation `V` of `GL_n(F)` over `k` is admissible: the vectors fixed by a
-compact open subgroup form a finite-dimensional space. Neither a central character nor a
-classification of the irreducible representations is assumed.
+irreducible smooth representation `V` of `GL_n(F)`, or of a standard Levi subgroup of `GL_n(F)`,
+over `k` is admissible: the vectors fixed by a compact open subgroup form a finite-dimensional
+space. Neither a central character nor a classification of the irreducible representations is
+assumed.
 
 ## The proof
 
-For a monotone ranking `c` of the indices let `P_c = M_c N_c` be the standard parabolic subgroup,
-its standard Levi subgroup and its unipotent radical, and let `V(N_c)` be the span of the vectors
-`ρ(n) v - v` with `n ∈ N_c`. Choose `c` with `V ≠ V(N_c)` and `N_c` as large as possible
-(`Representation.exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top`). As
-`GL_n(F) ⧸ P_c` is compact, `V` is finitely generated over `P_c`, so `V ⧸ V(N_c)` has an irreducible
-quotient `σ` over `P_c`. By `Representation.IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero`
-it suffices that `σ` is admissible.
+For a ranking `c` of the indices let `P_c = M_c N_c` be the standard parabolic subgroup, its
+standard Levi subgroup and its unipotent radical. A representation of `M_c` is treated as a
+representation `V` of `P_c` that is trivial on `N_c`; for constant `c` this is a representation of
+`GL_n(F)`. We may assume that `c` is monotone. For `P_b ≤ P_c` let `V(N_b)` be the span of the
+vectors `n v - v` with `n ∈ N_b`. Choose a monotone `b` with `P_b ≤ P_c`, `V ≠ V(N_b)` and `N_b` as
+large as possible (`Representation.exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top`).
+As `P_c ⧸ P_b` is compact, `V` is finitely generated over `P_b`, so `V ⧸ V(N_b)` has an irreducible
+quotient `σ` over `P_b`. By `Representation.IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero`
+it suffices that `σ` is admissible. Now write `c` for `b`.
 
 Let `C` be the trace on `P_c` of a small principal congruence subgroup, and for a diagonal matrix
 `t` with entries `ϖ ^ a i`, where `a` is antitone, let `U_t = e_C ∘ σ(t)` on `σ^C`. These operators
@@ -63,13 +66,11 @@ locally nilpotent.
 
 ## Main results
 
+* `Representation.IsIrreducible.isAdmissible_blockTriangularGroup`: irreducible smooth
+  representations of a standard parabolic subgroup that are trivial on its unipotent radical, that
+  is, of a standard Levi subgroup, are admissible.
 * `Representation.IsIrreducible.isAdmissible_generalLinearGroup`: irreducible smooth representations
   of `GL_n(F)` are admissible.
-* `Representation.IsIrreducible.isAdmissible_of_forall_coinvariantsKer_unitriangularSubgroup_eq_top`:
-  an irreducible smooth representation of a standard parabolic subgroup that is trivial on the
-  unipotent radical is admissible if it has no nonzero coinvariants under the unipotent radicals of
-  the smaller standard parabolic subgroups. These are the irreducible cuspidal representations of
-  the standard Levi subgroups.
 
 ## References
 
@@ -330,13 +331,10 @@ private theorem finite_invariants_of_forall_coinvariantsKer_eq_top [IsAlgClosed 
     exact isLocallyFinite_invariantsUOperator hc hN hσ hr hπ (Units.val_mk0 _).symm hA hC ha hta
   · simpa using IsIrreducible.span_range_apply_eq_top (ρ := σ) hv₀
 
-/-- **Irreducible cuspidal representations of standard Levi subgroups are admissible.** Let `c` be a
-monotone ranking of the indices by a linear order, with standard parabolic subgroup `P_c = M_c N_c`
-of `GL_n(F)`. Let `σ` be an irreducible smooth representation of `P_c` that is trivial on `N_c`,
-that is, inflated from `M_c`, over an uncountable algebraically closed field in which the order of
-the residue field of `F` is nonzero. If the coinvariants of `σ` under `N_{c'}` are zero for every
-standard parabolic subgroup `P_{c'}` strictly contained in `P_c`, then `σ` is admissible. -/
-theorem IsIrreducible.isAdmissible_of_forall_coinvariantsKer_unitriangularSubgroup_eq_top
+/-- **Irreducible cuspidal representations of standard Levi subgroups are admissible.** Let `σ` be
+an irreducible smooth representation of `P_c`, trivial on `N_c`, such that `σ = σ(N_{c'})` for every
+standard parabolic subgroup `P_{c'}` strictly contained in `P_c`. Then `σ` is admissible. -/
+private theorem isAdmissible_of_forall_coinvariantsKer_eq_top
     [IsAlgClosed k] [Uncountable k] [σ.IsIrreducible] [IsSmooth σ]
     (hq : IsUnit (Nat.card 𝓀[F] : k)) (hc : Monotone c)
     (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1)
@@ -367,53 +365,123 @@ theorem IsIrreducible.isAdmissible_of_forall_coinvariantsKer_unitriangularSubgro
       finite_invariants_of_forall_coinvariantsKer_eq_top hc hN hσ hr (hA.comap_subtype hKc _) rfl
     infer_instance
 
-end Parabolic
+omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
+/-- Let `σ` be a nonzero representation of `P_c`, trivial on `N_c`. Among the standard parabolic
+subgroups `P_{c'} ≤ P_c` with `σ ≠ σ(N_{c'})` there is a minimal one. -/
+private theorem exists_minimal_coinvariantsKer_ne_top [Nontrivial V] (hc : Monotone c)
+    (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1) :
+    ∃ c' : I → ℤ, Monotone c' ∧ (∀ i j, c i < c j → c' i < c' j) ∧
+      Coinvariants.ker (σ.comp ((unitriangularSubgroup c' F).subgroupOf
+        (blockTriangularGroup F c)).subtype) ≠ ⊤ ∧
+      ∀ c'' : I → ℤ, Monotone c'' → (∀ i j, c' i < c' j → c'' i < c'' j) →
+        (∃ i j, c' i = c' j ∧ c'' i < c'' j) →
+        Coinvariants.ker (σ.comp ((unitriangularSubgroup c'' F).subgroupOf
+          (blockTriangularGroup F c)).subtype) = ⊤ := by
+  -- Start from `c` itself, with its values replaced by integers.
+  have : IsTrivial (σ.comp ((unitriangularSubgroup (fun i ↦ (strictRank c i : ℤ)) F).subgroupOf
+      (blockTriangularGroup F c)).subtype) :=
+    ⟨fun u ↦ hN u <| unitriangularSubgroup_le_of_lt_imp_lt
+      (fun i j h ↦ strictRank_lt_strictRank_iff.1 (Int.ofNat_lt.1 h))
+        (Subgroup.mem_subgroupOf.1 u.property)⟩
+  obtain ⟨c', hc', hcc', h⟩ := exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top
+    (σ := σ) (c₀ := fun i ↦ (strictRank c i : ℤ))
+    (fun i j h ↦ Int.ofNat_le.2 (strictRank_le_strictRank_of_le (hc h)))
+    (coinvariantsKer_eq_bot.trans_ne bot_ne_top)
+  exact ⟨c', hc', fun i j h ↦ hcc' i j (Int.ofNat_lt.2 (strictRank_lt_strictRank_of_lt h)), h⟩
 
-/-! ### Irreducible representations of `GL_n(F)` -/
+omit [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
+/-- For subgroups `N ≤ K ≤ H`, the coinvariant kernel under `N` of a representation of `H` is that
+of its restriction to `K`, regarded as a subgroup of `H`. -/
+private theorem coinvariantsKer_comp_subtype_map_subgroupOf {G : Type*} [Group G]
+    {N K H : Subgroup G} (ρ : Representation k H V) (hNK : N ≤ K) (hKH : K ≤ H) :
+    Coinvariants.ker ((ρ.comp (K.subgroupOf H).subtype).comp
+        ((N.subgroupOf K).map (Subgroup.subgroupOfEquivOfLe hKH).symm.toMonoidHom).subtype) =
+      Coinvariants.ker (ρ.comp (N.subgroupOf H).subtype) := by
+  have h : ((N.subgroupOf K).map (Subgroup.subgroupOfEquivOfLe hKH).symm.toMonoidHom).map
+      (K.subgroupOf H).subtype = N.subgroupOf H := by
+    rw [Subgroup.map_equiv_eq_comap_symm', MulEquiv.symm_symm]
+    ext x
+    simp only [Subgroup.mem_map, Subgroup.mem_comap, Subgroup.mem_subgroupOf]
+    refine ⟨?_, fun hx ↦ ⟨⟨x, hNK hx⟩, by simpa using hx, rfl⟩⟩
+    rintro ⟨y, hy, rfl⟩
+    simpa using hy
+  rw [coinvariantsKer_comp_comp_subtype, h]
 
-/-- The case of a linearly ordered index type. -/
-private theorem IsIrreducible.isAdmissible_of_linearOrder [IsAlgClosed k] [Uncountable k]
-    {ρ : Representation k (GL I F) V} [ρ.IsIrreducible] [IsSmooth ρ]
-    (hq : IsUnit (Nat.card 𝓀[F] : k)) : IsAdmissible ρ := by
-  have := (inferInstance : ρ.IsIrreducible).nontrivial
-  obtain ⟨c, hc, hctop, hmax⟩ := exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top ℤ ρ
-  let P := blockTriangularGroup F c
-  let τ : Representation k P V := ρ.comp P.subtype
-  -- The `P_c`-stable subspace `V(N_c)` lies in a maximal one, `T`.
+/-- The case of a monotone ranking of a linearly ordered index type. -/
+private theorem isAdmissible_of_monotone [IsAlgClosed k] [Uncountable k] [σ.IsIrreducible]
+    [IsSmooth σ] (hq : IsUnit (Nat.card 𝓀[F] : k)) (hc : Monotone c)
+    (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1) :
+    IsAdmissible σ := by
+  have := (inferInstance : σ.IsIrreducible).nontrivial
+  obtain ⟨c', hc', hcc', hctop, hmax⟩ := exists_minimal_coinvariantsKer_ne_top hc hN
+  have hle := blockTriangularGroup_le_of_lt_imp_lt (R := F) hcc'
+  have := compactSpace_quotient_blockTriangularGroup_subgroupOf hle
+  -- We regard `P_{c'}` as a subgroup `P` of `P_c`, and `N_b` as a subgroup of `P`.
+  let P := (blockTriangularGroup F c').subgroupOf (blockTriangularGroup F c)
+  let e : blockTriangularGroup F c' ≃ₜ* P := (Subgroup.subgroupOfContinuousMulEquivOfLe hle).symm
+  let φ : blockTriangularGroup F c' →* P := (e : blockTriangularGroup F c' ≃* P)
+  let τ : Representation k P V := σ.comp P.subtype
+  let N (b : I → ℤ) := ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F c')).map φ
+  have hker {b : I → ℤ} (hb : unitriangularSubgroup b F ≤ blockTriangularGroup F c') :
+      Coinvariants.ker (τ.comp (N b).subtype) = Coinvariants.ker (σ.comp
+        ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F c)).subtype) :=
+    coinvariantsKer_comp_subtype_map_subgroupOf σ hb hle
+  -- The `P`-stable subspace `V(N_{c'})` lies in a maximal one, `T`.
   have : Module.Finite (MonoidAlgebra k P) τ.asModule :=
-    finite_asModule_comp_subtype_of_compactSpace_quotient (ρ := ρ) P
-  let N := (unitriangularSubgroup c F).subgroupOf P
+    finite_asModule_comp_subtype_of_compactSpace_quotient (ρ := σ) P
+  have : (N c').Normal := Subgroup.Normal.map inferInstance φ e.surjective
   let W : Subrepresentation τ :=
-    { toSubmodule := Coinvariants.ker (τ.comp N.subtype)
-      apply_mem_toSubmodule := fun g _ hv ↦ Coinvariants.le_comap_ker τ N g hv }
-  have hW : W.toSubmodule ≠ ⊤ := by
-    rwa [← coinvariantsKer_comp_subtype_subgroupOf ρ
-      (unitriangularSubgroup_le_blockTriangularGroup (lev := c) (R := F))] at hctop
+    { toSubmodule := Coinvariants.ker (τ.comp (N c').subtype)
+      apply_mem_toSubmodule := fun g _ hv ↦ Coinvariants.le_comap_ker τ (N c') g hv }
   obtain ⟨T, hT, hWT⟩ := (eq_top_or_exists_le_coatom W).resolve_left fun h ↦
-    hW (congrArg Subrepresentation.toSubmodule h)
+    hctop ((hker (unitriangularSubgroup_le_blockTriangularGroup c')).symm.trans
+      (congrArg Subrepresentation.toSubmodule h))
   have hmk (v : V) : T.mkQ v = 0 ↔ v ∈ T := by simp [Submodule.Quotient.mk_eq_zero]
   have : T.quotient.IsIrreducible := Subrepresentation.isSimpleOrder_quotient_iff_isCoatom.2 hT
-  have : IsAdmissible T.quotient := by
-    refine IsIrreducible.isAdmissible_of_forall_coinvariantsKer_unitriangularSubgroup_eq_top
-      hq hc (fun u hu ↦ ?_) fun c' hc' hcc' hij ↦ ?_
+  have : IsIrreducible (T.quotient.comp φ) :=
+    (MonoidHom.isIrreducible_comp_surjective_iff φ e.surjective _).2 this
+  have : IsSmooth (T.quotient.comp φ) := IsSmooth.comp e.continuous
+  have : IsAdmissible (T.quotient.comp φ) := by
+    refine isAdmissible_of_forall_coinvariantsKer_eq_top hq hc' (fun u hu ↦ ?_)
+      fun c'' hc'' hcc'' hij ↦ ?_
     · refine LinearMap.ext fun w ↦ ?_
       obtain ⟨v, rfl⟩ := T.mkQ_surjective w
-      rw [← T.mkQ.isIntertwining, one_apply_eq_self, ← sub_eq_zero, ← map_sub, hmk]
-      exact hWT <|
-        Coinvariants.sub_mem_ker (ρ := τ.comp N.subtype) ⟨u, hu⟩ v
-    · -- `N_{c'}` is larger than `N_c`, so `V = V(N_{c'})`, and this passes to the quotient.
-      have hle : unitriangularSubgroup c' F ≤ P :=
-        (unitriangularSubgroup_le_blockTriangularGroup c').trans
-          (blockTriangularGroup_le_of_lt_imp_lt hcc')
-      have htop := hmax c' hc' hcc' hij
-      rw [← coinvariantsKer_comp_subtype_subgroupOf ρ hle] at htop
-      rw [← IntertwiningMap.map_coinvariantsKer_of_surjective
-        (T.mkQ.res ((unitriangularSubgroup c' F).subgroupOf P).subtype)
-          (by simpa using T.mkQ_surjective), htop, Submodule.map_top]
+      rw [MonoidHom.comp_apply, ← T.mkQ.isIntertwining, one_apply_eq_self, ← sub_eq_zero,
+        ← map_sub, hmk]
+      exact hWT <| Coinvariants.sub_mem_ker (ρ := τ.comp (N c').subtype)
+        ⟨φ u, Subgroup.mem_map_of_mem φ hu⟩ v
+    · -- `V = V(N_{c''})` by the choice of `c'`, and this passes to the quotient.
+      have htop := hmax c'' hc'' hcc'' hij
+      rw [← hker ((unitriangularSubgroup_le_blockTriangularGroup c'').trans
+        (blockTriangularGroup_le_of_lt_imp_lt hcc''))] at htop
+      rw [coinvariantsKer_comp_comp_subtype, ← IntertwiningMap.map_coinvariantsKer_of_surjective
+        (T.mkQ.res (N c'').subtype) (by simpa using T.mkQ_surjective), htop, Submodule.map_top]
       exact LinearMap.range_eq_top.2 (by simpa using T.mkQ_surjective)
-  refine IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero isClosed_blockTriangularGroup
-    (f := T.mkQ) fun h ↦ hT.1 <| eq_top_iff.2 fun v _ ↦
-      (hmk v).1 (DFunLike.congr_fun h v)
+  have : IsAdmissible T.quotient := (isAdmissible_comp_continuousMulEquiv_iff e).1 this
+  exact IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero
+    (isClosed_blockTriangularGroup.preimage continuous_subtypeVal)
+    (f := T.mkQ) fun h ↦ hT.1 <| eq_top_iff.2 fun v _ ↦ (hmk v).1 (DFunLike.congr_fun h v)
+
+end Parabolic
+
+/-! ### Irreducible representations of standard Levi subgroups and of `GL_n(F)` -/
+
+/-- **Irreducible smooth representations of standard Levi subgroups are admissible.** Let `F` be a
+nonarchimedean local field and `k` an uncountable algebraically closed field in which the order of
+the residue field of `F` is nonzero. Let `c` be a ranking of the indices by a linear order, with
+standard parabolic subgroup `P_c = M_c N_c` of `GL_n(F)`. Then every irreducible smooth
+representation of `P_c` over `k` that is trivial on `N_c`, that is, inflated from `M_c`, is
+admissible. -/
+theorem IsIrreducible.isAdmissible_blockTriangularGroup {I α : Type*} [Fintype I] [DecidableEq I]
+    [LinearOrder α] {c : I → α} [IsAlgClosed k] [Uncountable k]
+    {σ : Representation k (blockTriangularGroup F c) V} [σ.IsIrreducible] [IsSmooth σ]
+    (hq : IsUnit (Nat.card 𝓀[F] : k))
+    (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1) :
+    IsAdmissible σ :=
+  -- Order the indices by their rank, breaking ties arbitrarily.
+  let _ : LinearOrder I := LinearOrder.lift' (fun i ↦ toLex (c i, Fintype.equivFin I i))
+    fun _ _ h ↦ (Fintype.equivFin I).injective (congrArg (fun x ↦ (ofLex x).2) h)
+  isAdmissible_of_monotone hq (fun _ _ h ↦ Prod.Lex.monotone_fst _ _ h) hN
 
 /-- **Irreducible smooth representations of `GL_n(F)` are admissible.** Let `F` be a nonarchimedean
 local field and `k` an uncountable algebraically closed field in which the order of the residue
@@ -421,8 +489,19 @@ field of `F` is nonzero. Then the space of vectors fixed by a compact open subgr
 an irreducible smooth representation over `k` is finite-dimensional. -/
 theorem IsIrreducible.isAdmissible_generalLinearGroup {I : Type*} [Fintype I] [DecidableEq I]
     [IsAlgClosed k] [Uncountable k] {ρ : Representation k (GL I F) V} [ρ.IsIrreducible]
-    [IsSmooth ρ] (hq : IsUnit (Nat.card 𝓀[F] : k)) : IsAdmissible ρ :=
-  let _ : LinearOrder I := LinearOrder.lift' (Fintype.equivFin I) (Fintype.equivFin I).injective
-  IsIrreducible.isAdmissible_of_linearOrder hq
+    [IsSmooth ρ] (hq : IsUnit (Nat.card 𝓀[F] : k)) : IsAdmissible ρ := by
+  have := (inferInstance : ρ.IsIrreducible).nontrivial
+  -- The whole group is the standard parabolic subgroup of a constant ranking.
+  let P := blockTriangularGroup F fun _ : I ↦ ()
+  have hP : P = ⊤ := blockTriangularGroup_const F ()
+  have : IsIrreducible (ρ.comp P.subtype) := (MonoidHom.isIrreducible_comp_surjective_iff
+    P.subtype (fun g ↦ ⟨⟨g, hP ▸ Subgroup.mem_top g⟩, rfl⟩) ρ).2 inferInstance
+  have : IsAdmissible (ρ.comp P.subtype) :=
+    IsIrreducible.isAdmissible_blockTriangularGroup hq fun u hu ↦ by
+      rw [unitriangularSubgroup_const, Subgroup.mem_bot] at hu
+      simp [hu]
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  exact IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero isClosed_blockTriangularGroup
+    (f := IntertwiningMap.id (ρ.comp P.subtype)) fun h ↦ hv (DFunLike.congr_fun h v)
 
 end Representation
