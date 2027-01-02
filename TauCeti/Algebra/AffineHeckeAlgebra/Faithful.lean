@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AffineHeckeAlgebra.Laurent
+public import TauCeti.Algebra.AffineHeckeAlgebra.ReducedWord
 public import TauCeti.GroupTheory.Perm.Coxeter
 
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
@@ -14,7 +15,6 @@ import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
 import TauCeti.Algebra.MvPolynomial.Laurent.IndependentRenaming
 import TauCeti.LinearAlgebra.LinearIndependent.RegularSpan
 import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent.Permutations
-import TauCeti.GroupTheory.Coxeter.Matsumoto
 
 /-!
 # Faithfulness of the affine Hecke Laurent representation
@@ -39,7 +39,7 @@ public section
 
 namespace TauCeti.AffineHeckeAlgebra
 
-open BraidGroup CoxeterSystem
+open BraidGroup
 
 variable {k : Type*} [CommRing k] {n : ℕ}
 
@@ -114,76 +114,9 @@ private theorem span_one_T_mul_range_laurentMap_le (i : Fin (n - 1)) :
   exact add_mem (Submodule.smul_mem _ _ (by simpa using Submodule.mul_mem_mul hgN hOne))
     (Submodule.smul_mem _ _ hTg)
 
-section ReducedWord
+section Spanning
 
 variable {W : Type*} [Group W] (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
-
-private theorem existsUnique_reducedWordLift_T (q : kˣ)
-    (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W) :
-    ∃! f : W → AffineHeckeAlgebra k q n,
-      ∀ ω, cs.IsReduced ω →
-        f (cs.wordProd ω) = (ω.map (T (q := q))).prod :=
-  existsUnique_reducedWordLift cs (T (q := q))
-    (prod_map_braidWord_coxeterMatrixA (T (q := q))
-      (fun h ↦ (commute_T h).eq) T_braid)
-
-/-- For a type-A Coxeter system `cs` on a group `W`, `Tw q cs w` is the product of the
-affine Hecke generators along any reduced word for `w`, as expressed by `Tw_wordProd`.
-The target is the rank-`n` affine Hecke algebra over the commutative ring `k` with unit
-parameter `q`. -/
-noncomputable def Tw (q : kˣ) (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W) :
-    W → AffineHeckeAlgebra k q n :=
-  (existsUnique_reducedWordLift_T q cs).exists.choose
-
-/-- For a word reduced in the type-A Coxeter system `cs`, the associated affine Hecke element over
-the commutative ring `k` at unit parameter `q` is the corresponding product of generators. -/
-theorem Tw_wordProd {ω : List (Fin (n - 1))} (hω : cs.IsReduced ω) :
-    Tw q cs (cs.wordProd ω) = (ω.map (T (q := q))).prod :=
-  (existsUnique_reducedWordLift_T q cs).exists.choose_spec ω hω
-
-/-- For unit parameter `q` over the commutative ring `k`, the identity of the type-A Coxeter
-system `cs` gives the unit of the rank-`n` affine Hecke algebra. -/
-@[simp] theorem Tw_one : Tw q cs 1 = 1 := by
-  simpa using Tw_wordProd cs (q := q) (ω := []) (by simp [CoxeterSystem.IsReduced])
-
-/-- In the rank-`n` affine Hecke algebra over the commutative ring `k` at unit parameter `q`,
-the element attached to a simple generator of the type-A Coxeter system `cs` is the
-corresponding generator. -/
-@[simp↓] theorem Tw_simple (i : Fin (n - 1)) :
-    Tw q cs (cs.simple i) = T i := by
-  simpa using Tw_wordProd cs (q := q) (ω := [i]) (by
-    rw [CoxeterSystem.IsReduced, wordProd_cons, wordProd_nil, mul_one,
-      cs.length_simple]
-    simp)
-
-/-- In the rank-`n` affine Hecke algebra over the commutative ring `k` at unit parameter `q`,
-left multiplication by a generator that is not a left descent in the type-A Coxeter system
-`cs` gives the element attached to the left product. -/
-theorem T_mul_Tw_of_not_isLeftDescent {w : W} {i : Fin (n - 1)}
-    (h : ¬cs.IsLeftDescent w i) :
-    T i * Tw q cs w = Tw q cs (cs.simple i * w) := by
-  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
-  simpa only [wordProd_cons, List.map_cons, List.prod_cons, Tw_wordProd cs hω] using
-    (Tw_wordProd cs (q := q)
-      (cs.isReduced_cons_of_not_isLeftDescent h hω rfl)).symm
-
-/-- In the rank-`n` affine Hecke algebra over the commutative ring `k` at unit parameter `q`,
-left multiplication at a left descent in the type-A Coxeter system `cs` gives the
-sum of `q - 1` times the original element and `q` times the element attached to the
-shorter Coxeter group element. -/
-theorem T_mul_Tw_of_isLeftDescent {w : W} {i : Fin (n - 1)}
-    (h : cs.IsLeftDescent w i) :
-    T i * Tw q cs w =
-      ((q : k) - 1) • Tw q cs w + (q : k) • Tw q cs (cs.simple i * w) := by
-  have hw : T i * Tw q cs (cs.simple i * w) = Tw q cs w := by
-    rw [T_mul_Tw_of_not_isLeftDescent cs
-      (cs.isLeftDescent_iff_not_isLeftDescent_mul.mp h),
-      cs.simple_mul_simple_cancel_left]
-  calc
-    _ = T i * (T i * Tw q cs (cs.simple i * w)) :=
-      congrArg (T i * ·) hw.symm
-    _ = _ := by
-      rw [← mul_assoc, T_mul_self, add_mul, smul_mul_assoc, hw, ← Algebra.smul_def]
 
 local notation "H" => Submodule.span k (Set.range (Tw q cs))
 
@@ -248,7 +181,7 @@ theorem range_laurentMap_mul_span_range_Tw_eq_top :
     simpa only [one_mul] using Submodule.mul_mem_mul hOneN hOne
   exact eq_top_iff.2 fun a _ ↦ by simpa only [mul_one] using hStable a 1 hOneNH
 
-end ReducedWord
+end Spanning
 
 private noncomputable def sumLaurentMulTw (q : kˣ) (n : ℕ) :
     (Equiv.Perm (Fin n) → LaurentRing k (Fin n)) →ₗ[k] AffineHeckeAlgebra k q n :=
