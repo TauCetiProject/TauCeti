@@ -48,8 +48,8 @@ weight-space vectors.
   the target central kernel.
 * `RootPairing.Equiv.coweightEquiv_symm_coroot`: the inverse of the coweight map of an equivalence
   carries coroots to the coroots matched by the index bijection.
-* `RootPairing.Hom.weightMap_injective_of_surjective_coweightMap`: the weight map is injective if the
-  coweight map is surjective.
+* `RootPairing.Hom.weightMap_injective_of_surjective_coweightMap`: the weight map is injective if
+  the coweight map is surjective.
 * `RootPairing.Hom.bijective_weightMap_iff_coweightMap`: the weight map is bijective exactly when
   the coweight map is.
 * `RootPairing.Hom.isValuedIn`: the target root pairing takes values in any coefficient ring in

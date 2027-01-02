@@ -218,8 +218,8 @@ theorem root_mem_or_neg_mem_closure_iff_of_pairingIn {s : Set ι} :
   · simpa using linearCombination_root_mem_closure_iff_of_pairingIn e he (z := .single i 1)
   · simpa using linearCombination_root_mem_closure_iff_of_pairingIn e he (z := .single i (-1))
 
-/-- A pairing-preserving bijection preserves and reflects linear independence of a set of roots, over
-the coefficient rings of the two root pairings. -/
+/-- A pairing-preserving bijection preserves and reflects linear independence of a set of roots,
+over the coefficient rings of the two root pairings. -/
 theorem linearIndepOn_root_image_iff_of_pairingIn {s : Set ι} :
     LinearIndepOn S P₂.root (e '' s) ↔ LinearIndepOn R P.root s := by
   have : Finite ι₂ := .of_equiv ι e

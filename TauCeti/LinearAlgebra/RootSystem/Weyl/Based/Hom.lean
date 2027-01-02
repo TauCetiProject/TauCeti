@@ -69,8 +69,8 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R] [IsDoma
   [Finite ι₂] (f : P.Hom Q) (b : P.Base) (c : Q.Base)
 
 /-- **Simple transitivity for morphisms.** Exactly one element `w` of the Weyl group of the target
-gives a composite `w ∘ f` which maps the simple roots of `b` to simple roots of `c`. For the identity
-morphism this is `RootPairing.Base.existsUnique_map_eq`. -/
+gives a composite `w ∘ f` which maps the simple roots of `b` to simple roots of `c`. For the
+identity morphism this is `RootPairing.Base.existsUnique_map_eq`. -/
 theorem existsUnique_weylGroup_indexEquiv_mem_support :
     ∃! w : Q.weylGroup, ∀ i ∈ b.support,
       ((w : Q.Aut).toHom.comp f).indexEquiv i ∈ c.support := by

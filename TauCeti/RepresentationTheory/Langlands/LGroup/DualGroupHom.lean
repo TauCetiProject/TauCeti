@@ -39,8 +39,8 @@ target, and `f` need not match the bases.
 ## Main results
 
 * `TauCeti.AbsoluteRootData.lGroupHom_inl_torusPoints`: the homomorphism on the dual tori.
-* `TauCeti.AbsoluteRootData.lGroupHom_eq_lGroupHom`: two morphisms of root data which agree up to the
-  Weyl group of the target give the same homomorphism.
+* `TauCeti.AbsoluteRootData.lGroupHom_eq_lGroupHom`: two morphisms of root data which agree up to
+  the Weyl group of the target give the same homomorphism.
 * `TauCeti.AbsoluteRootData.lGroupHom_id` and
   `TauCeti.AbsoluteRootData.lGroupHom_comp_lGroupHom`: functoriality.
 * `TauCeti.AbsoluteRootData.lGroupMap_lGroupHom` and
@@ -134,8 +134,8 @@ theorem lGroupHom_eq_lGroupHom {f' : D.rootDatum.Hom D'.rootDatum}
     (by rw [lGroupHom_left, lGroupHom_left, dualGroupHom_eq_dualGroupHom_iff.mpr h])
     (by rw [lGroupHom_right, lGroupHom_right])
 
-/-- The homomorphism of L-groups does not change on composing the morphism of root data with the Weyl
-group of the target. -/
+/-- The homomorphism of L-groups does not change on composing the morphism of root data with the
+Weyl group of the target. -/
 theorem lGroupHom_weylGroup_comp {w : D'.rootDatum.Aut} (hw : w ∈ D'.rootDatum.weylGroup) :
     lGroupHom N N' ((isGaloisEquivariant_weylGroup_comp_iff hw).mpr hf) q A =
       lGroupHom N N' hf q A :=
