@@ -21,11 +21,11 @@ Let `E` be a finite-dimensional real inner product space and `c ≥ 0`. The Gaus
 Fubini's theorem gives the Gaussian average of `φ_μ(√(2c) • ξ) · conj φ_ν(√(2c) • ξ)`, where `φ_μ`
 and `φ_ν` are the characteristic functions. Consequently the Gaussian kernel energy of `μ - ν`,
 the double integral of the kernel against `(μ - ν) ⊗ (μ - ν)`, is the Gaussian average of
-`‖φ_μ(√(2c) • ξ) - φ_ν(√(2c) • ξ)‖²`, and in particular it is nonnegative. For `c > 0` it vanishes
-only when `μ = ν`, since the standard Gaussian has full support and characteristic functions are
-continuous and determine finite measures. These identities are the strict positive-definiteness
-input of the Gaussian superposition arguments for the logarithmic kernel and the power kernels
-`‖x - y‖ ^ α` on `E`.
+`‖φ_μ(√(2c) • ξ) - φ_ν(√(2c) • ξ)‖²`, and in particular it is nonnegative. At a nonzero scale, in
+particular for `c > 0`, it vanishes only when `μ = ν`, since the standard Gaussian has full support
+and characteristic functions are continuous and determine finite measures. These identities are the
+strict positive-definiteness input of the Gaussian superposition arguments for the logarithmic
+kernel and the power kernels `‖x - y‖ ^ α` on `E`.
 
 ## Main results
 
@@ -35,8 +35,8 @@ input of the Gaussian superposition arguments for the logarithmic kernel and the
   `μ ⊗ ν` as a Gaussian average of `φ_μ · conj φ_ν`.
 * `TauCeti.integral_norm_charFun_sub_sq_stdGaussian`: the Gaussian kernel energy of `μ - ν` as a
   Gaussian average of `‖φ_μ - φ_ν‖²`.
-* `TauCeti.eq_of_integral_norm_charFun_sub_sq_stdGaussian_eq_zero`: a vanishing Gaussian kernel
-  energy of `μ - ν` forces `μ = ν`.
+* `TauCeti.eq_of_integral_norm_charFun_sub_sq_stdGaussian_eq_zero`: the Gaussian average of
+  `‖φ_μ - φ_ν‖²` at a nonzero scale vanishes only if `μ = ν`.
 -/
 
 public section
@@ -130,15 +130,13 @@ theorem integral_norm_charFun_sub_sq_stdGaussian [IsFiniteMeasure μ] [IsFiniteM
   · exact (h μ μ).add (h ν ν)
   · exact (h μ ν).add (h ν μ)
 
-/-- **A vanishing Gaussian kernel energy forces equal measures.** For finite measures `μ` and `ν`
-on `E` and `c > 0`, if the average of `‖φ_μ(√(2c) • ξ) - φ_ν(√(2c) • ξ)‖²` against the standard
-Gaussian measure vanishes, then `μ = ν`. -/
+/-- If the Gaussian average of `‖φ_μ(r • ξ) - φ_ν(r • ξ)‖²` vanishes at a scale `r ≠ 0`, then
+the finite measures `μ` and `ν` are equal. -/
 theorem eq_of_integral_norm_charFun_sub_sq_stdGaussian_eq_zero [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν] {c : ℝ} (hc : 0 < c)
-    (h : ∫ ξ, ‖charFun μ (√(2 * c) • ξ) - charFun ν (√(2 * c) • ξ)‖ ^ 2 ∂stdGaussian E = 0) :
-    μ = ν := by
-  set r := √(2 * c)
-  have hr : r ≠ 0 := by positivity
+    [IsFiniteMeasure ν] {r : ℝ} (hr : r ≠ 0)
+    (h : ∫ ξ, ‖charFun μ (r • ξ) - charFun ν (r • ξ)‖ ^ 2 ∂stdGaussian E = 0) : μ = ν := by
+  -- The characteristic functions agree at `r • ξ` for almost every, hence (by continuity and the
+  -- full support of the standard Gaussian) every, `ξ`.
   have hcont : Continuous fun ξ : E ↦ charFun μ (r • ξ) - charFun ν (r • ξ) :=
     (continuous_charFun_of_opensMeasurableSpace.comp (continuous_const_smul r)).sub
       (continuous_charFun_of_opensMeasurableSpace.comp (continuous_const_smul r))
@@ -146,7 +144,6 @@ theorem eq_of_integral_norm_charFun_sub_sq_stdGaussian_eq_zero [IsFiniteMeasure 
     (integrable_norm_charFun_sub_sq μ ν _).comp_measurable (measurable_const_smul r)
   have hae : (fun ξ ↦ ‖charFun μ (r • ξ) - charFun ν (r • ξ)‖ ^ 2) =ᵐ[stdGaussian E] 0 :=
     (integral_eq_zero_iff_of_nonneg (fun ξ ↦ sq_nonneg _) hint).1 h
-  -- The standard Gaussian has full support, so the continuous integrand vanishes everywhere.
   have hall : (fun ξ ↦ ‖charFun μ (r • ξ) - charFun ν (r • ξ)‖ ^ 2) = 0 :=
     (Continuous.ae_eq_iff_eq (stdGaussian E) (hcont.norm.pow 2) continuous_const).1 hae
   refine Measure.ext_of_charFun (funext fun t ↦ ?_)

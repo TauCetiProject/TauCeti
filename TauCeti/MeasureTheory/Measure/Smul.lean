@@ -8,12 +8,14 @@ module
 public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.MeasureTheory.Measure.CompleteLattice
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Scalar multiples of measures
 
 Equalities and bounds between scalar multiples of measures: moving a scalar to the other side,
-restricting to a smaller set, and comparing measures on a finite space.
+restricting to a smaller set, comparing measures on a finite space, and normalizing a finite measure
+to a probability measure.
 
 ## Main results
 
@@ -36,6 +38,8 @@ restricting to a smaller set, and comparing measures on a finite space.
   continuous with respect to a combination `a • μ + b • ν` in which they have a nonzero weight.
 * `MeasureTheory.Measure.AbsolutelyContinuous.exists_le_smul`: on a finite space, a finite measure
   is at most a multiple of any measure with respect to which it is absolutely continuous.
+* `MeasureTheory.Measure.exists_isProbabilityMeasure_eq_smul`: a nonzero finite measure and some
+  probability measure are multiples of each other.
 -/
 
 public section
@@ -123,6 +127,17 @@ theorem AbsolutelyContinuous.exists_le_smul {α : Type*} [MeasurableSpace α] [F
     ← ENNReal.div_le_iff_le_mul (.inr ENNReal.coe_ne_top) (.inr (by simp)), ENNReal.coe_add,
     ENNReal.coe_toNNReal htop]
   exact (hs₀ s).trans le_self_add
+
+/-- A nonzero finite measure and some probability measure are multiples of each other. This reduces
+statements that scale with the measure from finite measures to probability measures. -/
+theorem exists_isProbabilityMeasure_eq_smul {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    [IsFiniteMeasure μ] [NeZero μ] :
+    ∃ (c : ℝ≥0) (ν : Measure α), IsProbabilityMeasure ν ∧ μ = c • ν ∧ ν = c⁻¹ • μ := by
+  have hc : (μ univ).toNNReal ≠ 0 :=
+    ENNReal.toNNReal_ne_zero.2 ⟨NeZero.ne _, measure_ne_top μ _⟩
+  have hν : (μ univ)⁻¹ • μ = (μ univ).toNNReal⁻¹ • μ := by
+    rw [ENNReal.smul_def, ENNReal.coe_inv hc, ENNReal.coe_toNNReal (measure_ne_top μ _)]
+  exact ⟨_, _, inferInstance, by rw [hν, smul_inv_smul₀ hc], hν⟩
 
 end Measure
 

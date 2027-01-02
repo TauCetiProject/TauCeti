@@ -12,6 +12,7 @@ import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.PositiveDefinite.Kernel.GaussianEnergy
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Integrals.Frullani.Exp
+import TauCeti.Analysis.SpecialFunctions.Log.NormSub
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
@@ -58,7 +59,8 @@ Gaussian kernel inequality `2 G_s(μ, ν) ≤ G_s(μ, μ) + G_s(ν, ν)` with To
 `μ ⊗ ν` integral of this term by its `μ ⊗ μ` and `ν ⊗ ν` integrals.
 
 The Gaussian superposition of the logarithmic energy and the logarithmic moment bound use neither
-the inner product nor the finite dimension: they are stated on second-countable normed groups.
+the inner product nor the finite dimension: the former is stated on second-countable normed groups,
+the latter on seminormed groups.
 
 ## Main results
 
@@ -99,6 +101,30 @@ open Complex Filter MeasureTheory ProbabilityTheory Set
 open scoped ComplexConjugate ENNReal NNReal
 
 namespace TauCeti
+
+/-- **Logarithmic moments from the logarithmic energy.** A finite measure `μ` on `E` whose pair
+logarithm `log ‖x - y‖` is integrable against `μ ⊗ μ` integrates `log (1 + ‖x‖)`. -/
+theorem integrable_log_one_add_norm_of_integrable_log_norm_sub_prod {E : Type*}
+    [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
+    [IsFiniteMeasure μ] (hμ : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ)) :
+    Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · exact integrable_zero_measure
+  have : (ae μ).NeBot := ae_neBot.2 (NeZero.ne μ)
+  obtain ⟨x₀, hx₀⟩ := hμ.prod_right_ae.exists
+  refine ((integrable_const (Real.log (1 + ‖x₀‖) + Real.log 2)).add hx₀.norm).mono'
+    (Real.measurable_log.comp
+      (measurable_const.add continuous_norm.measurable)).aestronglyMeasurable
+    (Eventually.of_forall fun y ↦ ?_)
+  have h₀ : 1 ≤ 1 + ‖y‖ := by linarith [norm_nonneg y]
+  have hw := one_add_norm_add_le x₀ (y - x₀)
+  rw [add_sub_cancel, norm_sub_rev] at hw
+  have hlog := Real.log_le_log (by linarith) hw
+  rw [Real.log_mul (by positivity) (by positivity)] at hlog
+  have h₂ := Real.log_one_add_le_abs_log_add_log_two ‖x₀ - y‖
+  rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg h₀)]
+  simp only [Pi.add_apply, Real.norm_eq_abs]
+  linarith
 
 section Superposition
 
@@ -200,35 +226,7 @@ private theorem abs_log_norm_sub_le (a b : E) :
     have : Real.log (‖a - b‖ ^ 2)⁻¹ ≤ Real.log (1 + (‖a - b‖ ^ 2)⁻¹) :=
       Real.log_le_log hu (by linarith)
     linarith
-  · have hab' : ‖a - b‖ ≤ (1 + ‖a‖) * (1 + ‖b‖) := by
-      have := one_add_norm_add_le a (-b)
-      rw [← sub_eq_add_neg, norm_neg] at this
-      linarith
-    have := Real.log_le_log ht hab'
-    rw [Real.log_mul (by positivity) (by positivity)] at this
-    linarith
-
-/-- **Logarithmic moments from the logarithmic energy.** A finite measure `μ` on `E` whose pair
-logarithm `log ‖x - y‖` is integrable against `μ ⊗ μ` integrates `log (1 + ‖x‖)`. -/
-theorem integrable_log_one_add_norm_of_integrable_log_norm_sub_prod {μ : Measure E}
-    [IsFiniteMeasure μ] (hμ : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ)) :
-    Integrable (fun x ↦ Real.log (1 + ‖x‖)) μ := by
-  rcases eq_zero_or_neZero μ with rfl | _
-  · exact integrable_zero_measure
-  have : (ae μ).NeBot := ae_neBot.2 (NeZero.ne μ)
-  obtain ⟨x₀, hx₀⟩ := hμ.prod_right_ae.exists
-  refine ((integrable_const (Real.log (1 + ‖x₀‖) + Real.log 2)).add hx₀.norm).mono'
-    (by fun_prop : Measurable fun x : E ↦ Real.log (1 + ‖x‖)).aestronglyMeasurable
-    (Eventually.of_forall fun y ↦ ?_)
-  have h₀ : 1 ≤ 1 + ‖y‖ := by linarith [norm_nonneg y]
-  have hw := one_add_norm_add_le x₀ (y - x₀)
-  rw [add_sub_cancel, norm_sub_rev] at hw
-  have hlog := Real.log_le_log (by linarith) hw
-  rw [Real.log_mul (by positivity) (by positivity)] at hlog
-  have h₂ := Real.log_one_add_le_abs_log_add_log_two ‖x₀ - y‖
-  rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg h₀)]
-  simp only [Pi.add_apply, Real.norm_eq_abs]
-  linarith
+  · linarith [log_norm_sub_le a b]
 
 /-- The singular term `log (1 + ‖x - y‖⁻²)` is integrable against a finite measure on `E × E`
 under which the pair logarithm is integrable, since it is at most `log 2 + 2 |log ‖x - y‖|`. -/
@@ -466,7 +464,8 @@ theorem integral_log_norm_sub_add_eq_iff [IsFiniteMeasure μ]
   have hs : (0 : ℝ) < s := hs
   have hDs : D s = 0 := by
     simpa [(inv_pos.2 hs).ne'] using hs0
-  exact eq_of_integral_norm_charFun_sub_sq_stdGaussian_eq_zero hs (by simpa only [hD] using hDs)
+  exact eq_of_integral_norm_charFun_sub_sq_stdGaussian_eq_zero (r := √(2 * s)) (by positivity)
+    (by simpa only [hD] using hDs)
 
 /-- **Strict concavity of the logarithmic self-energy.** Fix a mass `m`. The finite measures on
 `E` of total mass `m` with null singletons and pair logarithm integrable against their square

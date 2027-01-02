@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
+import TauCeti.Analysis.SpecialFunctions.Log.NormSub
 import TauCeti.Data.EReal.Operations
 import TauCeti.Data.EReal.Quantale
 import TauCeti.MeasureTheory.Integral.EReal.Truncation
@@ -181,13 +182,8 @@ theorem coe_logarithmicConfinement_add_le_kernel (V : ℝ → ℝ) (z : ℝ × �
   by_cases h : x = y
   · simp [h]
   rw [logarithmicEnergyKernel_of_ne V h, EReal.coe_le_coe_iff]
-  have hx : 0 < 1 + |x| := by positivity
-  have hy : 0 < 1 + |y| := by positivity
-  have hdist : |x - y| ≤ (1 + |x|) * (1 + |y|) := by
-    have hprod := mul_nonneg (abs_nonneg x) (abs_nonneg y)
-    linarith [abs_sub x y]
-  have hlog := Real.log_le_log (abs_pos.mpr (sub_ne_zero.mpr h)) hdist
-  rw [Real.log_mul hx.ne' hy.ne'] at hlog
+  have hlog := TauCeti.log_norm_sub_le x y
+  simp only [Real.norm_eq_abs] at hlog
   simp only [logarithmicConfinement]
   linarith
 

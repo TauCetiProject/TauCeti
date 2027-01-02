@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.EReal.Operations
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -42,6 +43,8 @@ conditional strict negative definiteness of `‖x - y‖ ^ α`, `0 < α < 2`, fr
   homogeneous, `g(c • x) = ‖c‖ ^ (-s) * g(x)`.
 * `TauCeti.kappa_mul_gasKernel_add_le_gasKernel_sub`: for `s < 0`,
   `κ_s (g(x) + g(y)) ≤ g(x - y)`.
+* `TauCeti.toENNReal_gasKernel_of_pos`: for `0 < s`, the kernel as an extended nonnegative real is
+  `s⁻¹ ‖x‖ₑ ^ (-s)`, including at the pole.
 * `TauCeti.min_gasKernel_sub_log_two_le`: for `s = 0`, `min (g(x)) (g(y)) - log 2 ≤ g(x - y)`.
 * `TauCeti.integral_gasKernel_sub_nonneg`, `TauCeti.integral_gasKernel_sub_eq_zero_iff`: for
   `-2 < s < 0`, `∫∫ g(x - y) d(μ - ν)(x) d(μ - ν)(y) ≥ 0`, with equality only for
@@ -58,6 +61,8 @@ conditional strict negative definiteness of `‖x - y‖ ^ α`, `0 < α < 2`, fr
 public section
 
 noncomputable section
+
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -143,6 +148,13 @@ theorem toReal_gasKernel_smul {𝕜 : Type*} [SeminormedAddGroup 𝕜] [SMul �
   · rw [gasKernel_zero_apply_of_ne_zero hx, EReal.toReal_coe]
   · rw [gasKernel_of_ne_zero hs hx, EReal.toReal_coe]
 
+/-- For positive exponents the gas kernel is nonnegative. -/
+theorem gasKernel_nonneg {s : ℝ} (hs : 0 < s) (x : E) : 0 ≤ gasKernel s x := by
+  by_cases hx : x = 0
+  · simp [hx, hs.le]
+  rw [gasKernel_of_ne_zero hs.ne' hx]
+  exact EReal.coe_nonneg.mpr (div_nonneg (Real.rpow_nonneg (norm_nonneg _) _) hs.le)
+
 /-- The gas kernel is even, including at the pole. -/
 @[simp] theorem gasKernel_neg (s : ℝ) (x : E) : gasKernel s (-x) = gasKernel s x := by
   by_cases hx : x = 0
@@ -213,6 +225,18 @@ end Seminormed
 section Normed
 
 variable {E : Type*} [NormedAddGroup E]
+
+/-- For `0 < s`, the kernel as an extended nonnegative real is `s⁻¹ ‖x‖ₑ ^ (-s)` at every point,
+including the pole, where both sides are `∞`. -/
+theorem toENNReal_gasKernel_of_pos {s : ℝ} (hs : 0 < s) (x : E) :
+    (gasKernel s x).toENNReal = ENNReal.ofReal s⁻¹ * ‖x‖ₑ ^ (-s) := by
+  by_cases hx : x = 0
+  · subst x
+    simp [hs.le, hs]
+  rw [gasKernel_of_ne_zero hs.ne' hx, EReal.toENNReal_of_ne_top (EReal.coe_ne_top _),
+    EReal.toReal_coe, ← ofReal_norm x,
+    ENNReal.ofReal_rpow_of_pos (norm_pos_iff.mpr hx), ENNReal.ofReal_div_of_pos hs,
+    ENNReal.ofReal_inv_of_pos hs, ENNReal.div_eq_inv_mul]
 
 /-- **Lower bound of the logarithmic kernel**: `min (g(x)) (g(y)) - log 2 ≤ g(x - y)` for
 `s = 0`. -/

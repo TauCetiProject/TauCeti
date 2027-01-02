@@ -63,7 +63,8 @@ finite dimension: they are stated on second-countable seminormed groups.
   2019, Theorem 4.4.7 (the kernels `-‖x‖ ^ α`, `0 < α < 2`, through the complete monotonicity of
   the derivative of `r ↦ r ^ (α / 2)`) and Theorem 4.4.8, p. 158.
 * The Gaussian superposition argument and its organisation follow
-  `TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic`, which treats the logarithmic kernel.
+  `TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic`, which treats the logarithmic kernel
+  `log ‖x - y‖` on finite-dimensional real inner product spaces, and its specialization to `ℝ`.
 -/
 
 public section
@@ -299,6 +300,6 @@ theorem integral_norm_sub_rpow_add_eq_iff [IsFiniteMeasure μ] (hmass : μ univ 
   have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
   obtain ⟨u, hu, hDu⟩ := exists_pos_gaussianEnergy_eq_zero hmass hα0 hα2 hμ hν
     (fun u _ ↦ integral_norm_charFun_sub_sq_stdGaussian (sq_nonneg u)) heq
-  exact eq_of_integral_norm_charFun_sub_sq_stdGaussian_eq_zero (pow_pos hu 2) hDu
+  exact eq_of_integral_norm_charFun_sub_sq_stdGaussian_eq_zero (by positivity) hDu
 
 end TauCeti
