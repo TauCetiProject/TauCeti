@@ -74,7 +74,8 @@ theorem IsReductive.integralPoints_eq_ker_torusValuation
     (hsplit : MultiplicativeType.SplitsOver E (Breve E) T) :
     𝒢.integralPoints = (torusValuation hsplit).ker := by
   have := hsplit.isCocomm
-  rw [h𝒢.integralPoints_eq_compactElements, compactElements_eq_ker_torusValuation hsplit]
+  rw [h𝒢.integralPoints_eq_generatedByCompactSubgroups,
+    generatedByCompactSubgroups_eq_ker_torusValuation hsplit]
 
 /-- **The rational points of an unramified torus.** Let `𝒢` be a reductive model over `𝒪[E]` of a
 torus `T` and let `π` be a uniformizer of `E`. Every `t ∈ T(E)` is the product of `ν(π)`, for a
