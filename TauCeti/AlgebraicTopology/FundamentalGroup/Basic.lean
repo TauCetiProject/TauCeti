@@ -333,6 +333,16 @@ namespace TauCeti
 variable {E X : Type*} [TopologicalSpace E] [TopologicalSpace X]
 variable {A : Type*} [TopologicalSpace A]
 
+/-- The induced homomorphism sends a loop in the fundamental groupoid to its image
+under the induced functor. -/
+@[simp]
+theorem _root_.ContinuousMap.fundamentalGroupMap_of {Y : Type*} [TopologicalSpace Y]
+    (f : C(X, Y)) (x : X) (p : FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk x) :
+    FundamentalGroup.map f x (.of p) =
+      End.of (X := FundamentalGroupoid.mk (f x)) ((FundamentalGroupoid.map f).map p) :=
+  End.ext ((FundamentalGroup.map_apply_asHom _ _ _).trans
+    (FundamentalGroupoid.map_map _ p).symm)
+
 /-- Mapping a loop class represented by a path is represented by mapping that path. -/
 theorem FundamentalGroup.map_fromPath {Y : Type*} [TopologicalSpace Y] (f : C(X, Y)) (base : X)
     (q : Path base base) :

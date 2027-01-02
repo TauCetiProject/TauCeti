@@ -196,6 +196,29 @@ theorem functor_ext (hU : ∀ x, ∃ i, U i ∈ 𝓝 x) {D : Type*} [Category D]
     -- `(map φ ⋙ F).map g` is by definition `F.map ((map φ).map g)`.
     exact CategoryTheory.Functor.congr_hom (h i) g
 
+/-- Choose a reference path class from a common basepoint to every point of a two-set
+cover by path-connected sets. Use paths in `B` throughout `B`, including on the overlap,
+and paths in `A` elsewhere. -/
+theorem exists_hom_of_union_eq_univ {A B : Set X} {x : X} (hxA : x ∈ A) (hxB : x ∈ B)
+    (hCover : A ∪ B = univ) (hA : IsPathConnected A) (hB : IsPathConnected B) :
+    ∃ τ : ∀ y : _root_.FundamentalGroupoid X, mk x ⟶ y,
+      (∀ y : B, ∃ p : mk (⟨x, hxB⟩ : B) ⟶ mk y,
+        τ (mk y.val) = (map (ContinuousMap.subtypeVal B)).map p) ∧
+      (∀ y : A, y.val ∉ B → ∃ p : mk (⟨x, hxA⟩ : A) ⟶ mk y,
+        τ (mk y.val) = (map (ContinuousMap.subtypeVal A)).map p) := by
+  classical
+  let : PathConnectedSpace A := isPathConnected_iff_pathConnectedSpace.mp hA
+  let : PathConnectedSpace B := isPathConnected_iff_pathConnectedSpace.mp hB
+  have ha (y : X) (hy : y ∉ B) : y ∈ A := by
+    have h : y ∈ A ∪ B := hCover ▸ mem_univ y
+    exact h.resolve_right hy
+  let p (y : A) := (nonempty_hom (mk ⟨x, hxA⟩) (mk y)).some
+  let q (y : B) := (nonempty_hom (mk ⟨x, hxB⟩) (mk y)).some
+  refine ⟨fun y ↦ if h : y.as ∈ B then (map (ContinuousMap.subtypeVal B)).map (q ⟨y.as, h⟩)
+    else (map (ContinuousMap.subtypeVal A)).map (p ⟨y.as, ha y.as h⟩), ?_, ?_⟩
+  · exact fun y ↦ ⟨q y, dite_eq_left y.property⟩
+  · exact fun y hy ↦ ⟨p y, dite_eq_right hy⟩
+
 /-! ### Pushing paths off simply connected sets -/
 
 section PushOff
