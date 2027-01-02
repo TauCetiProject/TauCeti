@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import Mathlib.CategoryTheory.Sites.SheafHom
+public import TauCeti.CategoryTheory.InvolutiveDual
 import Mathlib.Algebra.Category.Grp.Limits
 
 /-!
@@ -149,16 +150,14 @@ theorem preadditiveSheafHom_map_app_hom {F F' : (Sheaf J A)ᵒᵖ} (α : F ⟶ F
       (preadditivePresheafHom.map α.unop.hom.op).app G.obj :=
   (rfl)
 
-/-- The sheaf of types that underlies the internal Hom of sheaves is Mathlib's `sheafHom F G`. -/
-def preadditiveSheafHomCompForgetIso (F G : Sheaf J A) :
-    ((preadditiveSheafHom.obj (op F)).obj G).obj ⋙ forget AddCommGrpCat ≅ (sheafHom F G).obj :=
-  (sheafHom'Iso F G).symm
-
 -- This is not a simp lemma, because `simp` rewrites the type of its left side.
-/-- The comparison sends a morphism of restricted sheaves to that of restricted presheaves. -/
-theorem preadditiveSheafHomCompForgetIso_inv_app_apply (F G : Sheaf J A) (U : Cᵒᵖ)
+omit [Preadditive A] in
+/-- Mathlib's isomorphism from the presheaf of types underlying `sheafHom F G` to `presheafHom F G`,
+which underlies `preadditiveSheafHom`, sends a morphism of restricted sheaves to that of restricted
+presheaves. -/
+theorem sheafHom'Iso_hom_app_apply (F G : Sheaf J A) (U : Cᵒᵖ)
     (φ : (J.overPullback A U.unop).obj F ⟶ (J.overPullback A U.unop).obj G) :
-    (preadditiveSheafHomCompForgetIso F G).inv.app U φ = φ.hom :=
+    (sheafHom'Iso F G).hom.app U φ = φ.hom :=
   (rfl)
 
 instance (F : (Sheaf J A)ᵒᵖ) : (preadditiveSheafHom.obj F).Additive where
@@ -172,8 +171,8 @@ section Eval
 
 variable {F F' T : Cᵒᵖ ⥤ AddCommGrpCat.{max u v w}}
 
--- The four lemmas on `evalSection` are the steps of the two evaluation maps below: it is additive
--- and natural in the section and in the presheaf.
+-- The four lemmas on `evalSection` are the steps of the evaluation map of presheaves below: it is
+-- additive and natural in the section and in the presheaf.
 /-- Evaluation at a section `s` of `F` over `U`, as a local morphism from `𝓗om(F, T)` to `T`. -/
 private def evalSection (F T : Cᵒᵖ ⥤ AddCommGrpCat.{max u v w}) {U : C} (s : F.obj (op U)) :
     (Over.forget U).op ⋙ (preadditivePresheafHom.obj (op F)).obj T ⟶ (Over.forget U).op ⋙ T where
@@ -241,12 +240,10 @@ theorem preadditivePresheafHomEval_app_app_apply (F T : Cᵒᵖ ⥤ AddCommGrpCa
 transformation `F ⟶ 𝓗om(𝓗om(F, T), T)` of sheaves. -/
 def preadditiveSheafHomEval (T : Sheaf J AddCommGrpCat.{max u v w}) :
     𝟭 (Sheaf J AddCommGrpCat.{max u v w}) ⟶
-      (preadditiveSheafHom.flip.obj T).rightOp ⋙ preadditiveSheafHom.flip.obj T where
-  app F :=
-    ⟨{ app _ := AddCommGrpCat.ofHom (AddMonoidHom.mk' (evalSection F.obj T.obj) evalSection_add)
-       naturality _ _ f := AddCommGrpCat.hom_ext <| AddMonoidHom.ext (evalSection_map f.unop) }⟩
-  naturality _ _ α := Sheaf.hom_ext <| NatTrans.ext <| funext fun _ ↦ AddCommGrpCat.hom_ext <|
-    AddMonoidHom.ext (evalSection_app α.hom)
+      (preadditiveSheafHom.flip.obj T).rightOp ⋙ preadditiveSheafHom.flip.obj T :=
+  ObjectProperty.restrictDoubleDual (F := preadditivePresheafHom.flip.obj T.obj)
+    (Presheaf.IsSheaf J) (fun X _ ↦ T.property.preadditivePresheafHom X.unop)
+    (preadditivePresheafHomEval T.obj)
 
 /-- The value of the evaluation map of sheaves, as in `preadditivePresheafHomEval_app_app_apply`. -/
 theorem preadditiveSheafHomEval_app_hom_app_apply (F T : Sheaf J AddCommGrpCat.{max u v w})
@@ -254,6 +251,10 @@ theorem preadditiveSheafHomEval_app_hom_app_apply (F T : Sheaf J AddCommGrpCat.{
     (φ : (Over.forget V).op ⋙ F.obj ⟶ (Over.forget V).op ⋙ T.obj) :
     NatTrans.app (((preadditiveSheafHomEval T).app F).hom.app (op U) s) (op (Over.mk f)) φ =
       φ.app (op (Over.mk (𝟙 V))) (F.obj.map f.op s) :=
-  (rfl)
+  (ConcreteCategory.congr_hom (NatTrans.congr_app (ConcreteCategory.congr_hom (NatTrans.congr_app
+    (ObjectProperty.restrictDoubleDual_app_hom (F := preadditivePresheafHom.flip.obj T.obj)
+      (Presheaf.IsSheaf J) (fun X _ ↦ T.property.preadditivePresheafHom X.unop)
+      (preadditivePresheafHomEval T.obj) F) (op U)) s) (op (Over.mk f))) φ).trans
+    (preadditivePresheafHomEval_app_app_apply F.obj T.obj f s φ)
 
 end CategoryTheory

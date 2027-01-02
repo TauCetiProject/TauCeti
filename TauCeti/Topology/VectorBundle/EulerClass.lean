@@ -966,6 +966,15 @@ theorem eulerClass_def (n : ℕ) :
       TopCat.singularCohomologyMap (zeroSectionHom F E) n :=
   (rfl)
 
+variable {F E} in
+/-- The Euler class of a relative class transported to an equal degree is the transported Euler
+class. The Thom degree is the dimension of the model fibre, so this reads Euler classes of Thom
+classes in a numeric degree. -/
+theorem eulerClass_cast {m n : ℕ} (h : m = n) (u : (thomPair F E).singularCohomology R k M m) :
+    eulerClass R k M F E n (h ▸ u) = h ▸ eulerClass R k M F E m u := by
+  subst h
+  rfl
+
 /-- **Naturality of the Euler class.** A map of Thom pairs `φ : (E', E'₀) ⟶ (E, E₀)` which carries
 the zero section over a map of bases `f : B' ⟶ B` to the zero section intertwines the Euler
 classes. -/

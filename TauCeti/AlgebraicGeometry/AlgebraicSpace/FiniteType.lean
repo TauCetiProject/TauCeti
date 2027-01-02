@@ -187,6 +187,12 @@ instance locallyOfFiniteTypeSpace_isMultiplicative :
     (LocallyOfFiniteTypeSpace.inverseImage toPresheaf.{u}).IsMultiplicative :=
   etaleLocal_isMultiplicative _
 
+/-- If a composite `f ≫ g` of morphisms of algebraic spaces is locally of finite type, so is
+`f`. -/
+instance locallyOfFiniteTypeSpace_hasOfPostcompProperty_top :
+    (LocallyOfFiniteTypeSpace.inverseImage toPresheaf.{u}).HasOfPostcompProperty ⊤ :=
+  etaleLocal_hasOfPostcompProperty_top _
+
 end AlgSpace
 
 end TauCeti.AlgebraicGeometry.Spaces
