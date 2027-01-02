@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
@@ -359,16 +359,13 @@ theorem regularizedHGFunCoeff_pair_eq_sum_antidiagonal (a b c : ℂ) (n : ℕ) :
   rw [hC, ← h, mul_sum, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   refine sum_congr rfl fun m hm ↦ ?_
   have hmn : m ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hm)
-  have hΓ := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (c + m) (n - m)
-  rw [Nat.cast_sub hmn, show c + m + (n - m) = c + (n : ℂ) by ring] at hΓ
-  have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
-  have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr m.factorial_ne_zero
-  have hnm : ((n - m)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (n - m).factorial_ne_zero
-  rw [Nat.cast_choose ℂ hmn]
+  rw [regularizedHGFunCoeff_eq_mul_inv_prod_Gamma_add _ _ hmn]
   simp only [regularizedHGFunCoeff, Multiset.insert_eq_cons, Multiset.map_cons,
     Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton, Multiset.map_zero,
-    Multiset.prod_zero, div_eq_mul_inv, mul_inv, hΓ]
-  field_simp
+    Multiset.prod_zero, mul_inv, ← mul_assoc]
+  rw [mul_right_comm _ (Gamma (c + n))⁻¹ (n.choose m : ℂ),
+    Nat.inv_factorial_mul_choose (K := ℂ) n m (n - m) (Nat.add_sub_cancel' hmn)]
+  ring
 
 /-- The coefficients `C(m + i, m) 𝐅ₘ₊ᵢ` of `regularizedGaussHGFunSeries a b c` are
 `(a)ₘ (b)ₘ / m!` times the coefficients of `regularizedGaussHGFunSeries (a + m) (b + m) (c + m)`,
