@@ -13,18 +13,15 @@ import TauCeti.GroupTheory.GroupExtension.KernelMap.Range
 /-!
 # Change of field for a gerb with diagonalizable band
 
-`GroupExtension.exists_changeOfField` realizes the change of field by a factor set.
-For a compatible map of automorphism groups and an injection on units, the pullback of
-a gerb inducing the diagonalizable action embeds in the new gerb. Its image and the new
-band generate the extension and intersect in the image of the old band.
-
 `GroupExtension.IsChangeOfField` states what it means for a gerb to be obtained from another one
 by change of field. Such a gerb exists (`GroupExtension.exists_isChangeOfField`, if the old gerb
-induces the diagonalizable action and `φ` intertwines the automorphisms). Any two are isomorphic by
+induces the diagonalizable action and `φ` intertwines the automorphisms), and a factor set gives one
+(`GroupExtension.exists_changeOfField`). Any two are isomorphic by
 `GroupExtension.IsChangeOfField.equiv`, the only isomorphism compatible with the maps from the
 pullback. If `φ` is injective on units, the map from the pullback is injective
-(`GroupExtension.IsChangeOfField.injective`). Its image meets the new band in the image of the old
-band (`GroupExtension.IsChangeOfField.range_inl_inf_range`).
+(`GroupExtension.IsChangeOfField.injective`). Its image and the new band generate the new gerb
+(`GroupExtension.IsChangeOfField.range_inl_mul_range`) and meet in the image of the old band
+(`GroupExtension.IsChangeOfField.range_inl_inf_range`).
 
 ## References
 
@@ -44,48 +41,6 @@ universe u v
 variable {F K F' E : Type*} {K' : Type u} {X : Type v} [CommSemiring F] [CommSemiring K]
   [Algebra F K] [CommSemiring F'] [CommSemiring K'] [Algebra F' K'] [AddCommGroup X] [Group E]
   {E' E'' : Type*} [Group E'] [Group E'']
-
-/-- The factor set of the change of field, with the map from the pullback. -/
-private theorem exists_factorSet_map
-    (S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K))
-    (ρ : Representation ℤ (K ≃ₐ[F] K) X)
-    (q : (K' ≃ₐ[F'] K') →* (K ≃ₐ[F] K)) (φ : K →* K')
-    (hφ : ∀ σ a, φ (q σ a) = σ (φ a)) :
-    letI := MulAut.applyMulDistribMulAction (M := Multiplicative X →* Kˣ)
-    letI := MulAut.applyMulDistribMulAction (M := Multiplicative X →* K'ˣ)
-    letI := MulDistribMulAction.compHom (Multiplicative X →* Kˣ) ρ.diagonalizablePointsAction
-    letI := MulDistribMulAction.compHom (Multiplicative X →* K'ˣ)
-      (Representation.diagonalizablePointsAction (ρ.comp q))
-    let i : (Multiplicative X →* Kˣ) →* (Multiplicative X →* K'ˣ) :=
-      MonoidHom.compHom (Units.map φ)
-    S.InducesAction →
-    ∃ c : TauCeti.FactorSet (K' ≃ₐ[F'] K') (Multiplicative X →* K'ˣ),
-      ∃ j : S.pullbackSubgroup q →* c.Extension,
-        c.groupExtension.rightHom.comp j = (S.pullback q).rightHom ∧
-        j.comp (S.pullback q).inl = c.groupExtension.inl.comp i := by
-  intro i hS
-  let := MulAut.applyMulDistribMulAction (M := Multiplicative X →* Kˣ)
-  let := MulAut.applyMulDistribMulAction (M := Multiplicative X →* K'ˣ)
-  let := MulDistribMulAction.compHom (Multiplicative X →* Kˣ) ρ.diagonalizablePointsAction
-  let := MulDistribMulAction.compHom (Multiplicative X →* K'ˣ)
-    (Representation.diagonalizablePointsAction (ρ.comp q))
-  let := MulDistribMulAction.compHom (Multiplicative X →* Kˣ) q
-  let f : (Multiplicative X →* Kˣ) →*[(K' ≃ₐ[F'] K')] (Multiplicative X →* K'ˣ) :=
-    { toMonoidHom := i
-      map_smul' := fun σ t ↦ Representation.comp_diagonalizablePointsAction ρ (ρ.comp q)
-        φ (q σ) σ (hφ σ) (congrArg ρ (map_inv q σ).symm) t }
-  let s := normalizeSection (S.pullback q).surjInvRightHom
-  have hs : s 1 = 1 := normalizeSection_one _
-  have ha : (S.pullback q).InducesAction := hS.pullback q
-  let c := (factorSet s hs ha).map f
-  let j := toFactorSetMapHom s hs ha f
-  have hr : c.groupExtension.rightHom.comp j = (S.pullback q).rightHom := by
-    rw [TauCeti.FactorSet.groupExtension_rightHom]
-    exact rightHom_comp_toFactorSetMapHom s hs ha f
-  have hi : j.comp (S.pullback q).inl = c.groupExtension.inl.comp i := by
-    rw [TauCeti.FactorSet.groupExtension_inl]
-    exact toFactorSetMapHom_comp_inl s hs ha f
-  exact ⟨c, j, hr, hi⟩
 
 /-- `S'` is obtained from `S` by change of field along `q` and `φ`: the map `φ` intertwines the
 automorphisms along `q`, the map `j` from the pullback of `S` along `q` lies over the quotient and
@@ -128,6 +83,12 @@ theorem exists_inl_mul_eq (e : E') : ∃ d p, S'.inl d * j p = e :=
     rw [← MonoidHom.coe_comp, H.rightHom_comp]
     exact (S.pullback q).rightHom_surjective) e
 
+/-- The new gerb is the product of its band and the image of the pullback. -/
+theorem range_inl_mul_range : (S'.inl.range : Set E') * (j.range : Set E') = Set.univ :=
+  S'.range_inl_mul_range_eq_univ j (by
+    rw [H.rightHom_comp]
+    exact (S.pullback q).rightHom_surjective)
+
 /-- The map from the pullback into the new gerb is injective if `φ` is injective on units. -/
 theorem injective (hinj : Function.Injective (Units.map φ)) : Function.Injective j := by
   apply ((S.pullback q).kernelMap_injective_iff S' j H.rightHom_comp).mp
@@ -165,47 +126,40 @@ theorem eq_equiv (f : S'.Equiv S'') (hf : ∀ p, f (j p) = j' p) : f = H.equiv H
 
 end IsChangeOfField
 
-/-- Let the extension induce the action on diagonalizable points for the character
-representation `ρ`. Suppose `φ` is injective on units and intertwines the automorphisms
-along `q`. Then there is a factor set for the restricted character action and an embedding
-of the pullback over the quotient inducing postcomposition by `Units.map φ` on the band.
-The target is the product of its band and the image of this embedding. Their intersection
-is the image of the original band. -/
-theorem exists_changeOfField
-    (S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K))
+/-- **Existence of a change of field by a factor set.** Suppose `S` induces the action on
+diagonalizable points for the characters `ρ`, and `φ` intertwines the automorphisms along `q`.
+Then the extension of some factor set for the characters `ρ ∘ q` is obtained from `S` by change of
+field along `q` and `φ`. -/
+theorem exists_changeOfField (S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K))
     (ρ : Representation ℤ (K ≃ₐ[F] K) X)
     (q : (K' ≃ₐ[F'] K') →* (K ≃ₐ[F] K)) (φ : K →* K')
-    (hinj : Function.Injective (Units.map φ))
-    (hφ : ∀ σ a, φ (q σ a) = σ (φ a)) :
-    letI := MulAut.applyMulDistribMulAction (M := Multiplicative X →* Kˣ)
+    (hφ : ∀ σ a, φ (q σ a) = σ (φ a))
+    (hS : ∀ e d, S.conjAct e d = ρ.diagonalizablePointsAction (S.rightHom e) d) :
     letI := MulAut.applyMulDistribMulAction (M := Multiplicative X →* K'ˣ)
-    letI := MulDistribMulAction.compHom (Multiplicative X →* Kˣ) ρ.diagonalizablePointsAction
     letI := MulDistribMulAction.compHom (Multiplicative X →* K'ˣ)
       (Representation.diagonalizablePointsAction (ρ.comp q))
-    let i : (Multiplicative X →* Kˣ) →* (Multiplicative X →* K'ˣ) :=
-      MonoidHom.compHom (Units.map φ)
-    S.InducesAction →
-    ∃ c : TauCeti.FactorSet (K' ≃ₐ[F'] K') (Multiplicative X →* K'ˣ),
-      ∃ j : S.pullbackSubgroup q →* c.Extension,
-        c.groupExtension.rightHom.comp j = (S.pullback q).rightHom ∧
-        j.comp (S.pullback q).inl = c.groupExtension.inl.comp i ∧
-        Function.Injective j ∧
-        (c.groupExtension.inl.range : Set c.Extension) * (j.range : Set c.Extension)
-          = Set.univ ∧
-        c.groupExtension.inl.range ⊓ j.range = i.range.map c.groupExtension.inl := by
-  intro i hS
+    ∃ (c : TauCeti.FactorSet (K' ≃ₐ[F'] K') (Multiplicative X →* K'ˣ))
+      (j : S.pullbackSubgroup q →* c.Extension),
+        IsChangeOfField S ρ c.groupExtension q φ j := by
   let := MulAut.applyMulDistribMulAction (M := Multiplicative X →* Kˣ)
   let := MulAut.applyMulDistribMulAction (M := Multiplicative X →* K'ˣ)
   let := MulDistribMulAction.compHom (Multiplicative X →* Kˣ) ρ.diagonalizablePointsAction
   let := MulDistribMulAction.compHom (Multiplicative X →* K'ˣ)
     (Representation.diagonalizablePointsAction (ρ.comp q))
-  obtain ⟨c, j, hr, hi⟩ := exists_factorSet_map S ρ q φ hφ hS
-  have H : IsChangeOfField S ρ c.groupExtension q φ j :=
-    ⟨hφ, hr, hi, inducesAction_iff.1 c.inducesAction_groupExtension⟩
-  refine ⟨c, j, hr, hi, H.injective hinj, ?_, H.range_inl_inf_range⟩
-  apply c.groupExtension.range_inl_mul_range_eq_univ j
-  rw [hr]
-  exact (S.pullback q).rightHom_surjective
+  let := MulDistribMulAction.compHom (Multiplicative X →* Kˣ) q
+  have ha : (S.pullback q).InducesAction := (inducesAction_iff.2 hS).pullback q
+  let f : (Multiplicative X →* Kˣ) →*[(K' ≃ₐ[F'] K')] (Multiplicative X →* K'ˣ) :=
+    { toMonoidHom := MonoidHom.compHom (Units.map φ)
+      map_smul' := fun σ t ↦ Representation.comp_diagonalizablePointsAction ρ (ρ.comp q)
+        φ (q σ) σ (hφ σ) (congrArg ρ (map_inv q σ).symm) t }
+  let s := normalizeSection (S.pullback q).surjInvRightHom
+  have hs : s 1 = 1 := normalizeSection_one _
+  refine ⟨(factorSet s hs ha).map f, toFactorSetMapHom s hs ha f, hφ, ?_, ?_,
+    inducesAction_iff.1 (TauCeti.FactorSet.inducesAction_groupExtension _)⟩
+  · rw [TauCeti.FactorSet.groupExtension_rightHom]
+    exact rightHom_comp_toFactorSetMapHom s hs ha f
+  · rw [TauCeti.FactorSet.groupExtension_inl]
+    exact toFactorSetMapHom_comp_inl s hs ha f
 
 /-- **Existence of a change of field.** Suppose `S` induces the action on diagonalizable points for
 the characters `ρ`, and `φ` intertwines the automorphisms along `q`.
@@ -217,14 +171,11 @@ theorem exists_isChangeOfField (S : GroupExtension (Multiplicative X →* Kˣ) E
     (hS : ∀ e d, S.conjAct e d = ρ.diagonalizablePointsAction (S.rightHom e) d) :
     ∃ (E' : Type (max u v)) (_ : Group E')
       (S' : GroupExtension (Multiplicative X →* K'ˣ) E' (K' ≃ₐ[F'] K'))
-      (j : S.pullbackSubgroup q →* E'), IsChangeOfField S ρ S' q φ j := by
-  let := MulAut.applyMulDistribMulAction (M := Multiplicative X →* Kˣ)
-  let := MulAut.applyMulDistribMulAction (M := Multiplicative X →* K'ˣ)
-  let := MulDistribMulAction.compHom (Multiplicative X →* Kˣ) ρ.diagonalizablePointsAction
-  let := MulDistribMulAction.compHom (Multiplicative X →* K'ˣ)
+      (j : S.pullbackSubgroup q →* E'), IsChangeOfField S ρ S' q φ j :=
+  letI := MulAut.applyMulDistribMulAction (M := Multiplicative X →* K'ˣ)
+  letI := MulDistribMulAction.compHom (Multiplicative X →* K'ˣ)
     (Representation.diagonalizablePointsAction (ρ.comp q))
-  obtain ⟨c, j, hr, hi⟩ := exists_factorSet_map S ρ q φ hφ (inducesAction_iff.2 hS)
-  exact ⟨c.Extension, inferInstance, c.groupExtension, j, hφ, hr, hi,
-    inducesAction_iff.1 c.inducesAction_groupExtension⟩
+  have ⟨c, j, H⟩ := exists_changeOfField S ρ q φ hφ hS
+  ⟨c.Extension, inferInstance, c.groupExtension, j, H⟩
 
 end GroupExtension
