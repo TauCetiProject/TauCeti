@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.LpSeries
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Bochner
+public import TauCeti.Probability.Distributions.Steinhaus.InfinitePi
+import TauCeti.MeasureTheory.Function.Lp.Curry
 
 /-!
 # Steinhaus series of projection families
@@ -17,6 +19,10 @@ on the full randomized series. The upper estimate compares the random sum with
 the input, while the reverse estimate need only control the selected partial sum.
 This formulation accommodates estimates proved on a dense Fourier core.
 
+For a σ-finite spatial measure, the randomized series converges in `Lᵖ` on the product
+of the phase torus and the spatial measure space. The sharp shell and line
+Littlewood–Paley theorems use this formulation.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -25,8 +31,8 @@ This formulation accommodates estimates proved on a dense Fourier core.
 
 public section
 
-open MeasureTheory ContinuousLinearMap
-open scoped ENNReal NNReal
+open MeasureTheory ContinuousLinearMap Filter
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti.ProjectionFamily
 
@@ -88,5 +94,40 @@ theorem unconditional_and_exists_hasSum_of_steinhausMoment_bounds [CompleteSpace
   filter_upwards [ha i, Lp.coeFn_const (.ofReal p) ν (1 : ℝ)] with ω hω h1
   rw [hω, h1]
   simp
+
+/-- Let the ranges of a projection family on `Lᵖ` of a σ-finite measure space span a
+dense subspace. Two-sided finite Steinhaus estimates on a dense test set imply
+unconditional reconstruction and convergence of the randomized series in product
+`Lᵖ` with the same bounds. The phase at each index is the first character of its own
+circle, shared by every partial sum containing it. -/
+theorem unconditional_and_exists_steinhausSeries_of_bounds [CompleteSpace E]
+    {α U : Type*} [MeasurableSpace α] {μ : Measure α} [SigmaFinite μ]
+    [Fact (1 ≤ ENNReal.ofReal p)] (P : ProjectionFamily ι ℂ (Lp E (.ofReal p) μ))
+    (hd : Dense P.finiteSumsOfRanges) {u : U → Lp E (.ofReal p) μ} (hu : DenseRange u)
+    (h : ∀ {n : ℕ} (k : Fin n → ι), Function.Injective k → ∀ y,
+      steinhausMoment p (fun j ↦ P.component (k j) (u y)) ≤ A * ‖u y‖ ∧
+      ‖∑ j, P.component (k j) (u y)‖ ≤
+        B * steinhausMoment p (fun j ↦ P.component (k j) (u y))) :
+    let ν := Measure.infinitePi fun _ : ι ↦ (volume : Measure (AddCircle (1 : ℝ)))
+    P.Unconditional ∧ ∀ f, ∃ F : Lp E (.ofReal p) (ν.prod μ),
+      Tendsto (fun s : Finset ι ↦ eLpNorm (fun z ↦
+        (∑ i ∈ s, AddCircle.fourier (1 : ℤ) (z.1 i) • P.component i f z.2) - F z)
+          (.ofReal p) (ν.prod μ)) atTop (𝓝 0) ∧ ‖F‖ₑ ≤ A * ‖f‖ₑ ∧ ‖f‖ₑ ≤ B * ‖F‖ₑ := by
+  intro ν
+  have hr := independentPhases_infinitePi_addCircle (ι := ι)
+  have ha (i : ι) := (hr.memLp_comp i (f := fun z ↦ (z : ℂ)) (by fun_prop)
+    (ENNReal.ofReal p)).coeFn_toLp
+  obtain ⟨hP, hs⟩ := P.unconditional_and_exists_hasSum_of_steinhausMoment_bounds hr ha hd hu h
+  refine ⟨hP, fun f ↦ ?_⟩
+  obtain ⟨G, hG, h₁, h₂⟩ := hs f
+  refine ⟨(Lp.curryEquiv ℂ E ν μ ENNReal.ofReal_ne_top).symm G, ?_, ?_⟩
+  · simp only [AddCircle.fourier_one]
+    exact HasSum.tendsto_eLpNorm_sum_smul_prod (f := fun k ↦ P.component k f)
+      (r := fun i (ω : ι → AddCircle (1 : ℝ)) ↦ ((ω i).toCircle : ℂ))
+      hG ENNReal.ofReal_ne_top ha
+  · rw [LinearIsometryEquiv.eNorm_map]
+    simpa only [ENNReal.ofReal_mul A.coe_nonneg, ENNReal.ofReal_mul B.coe_nonneg,
+      ENNReal.ofReal_coe_nnreal, ofReal_norm] using
+      And.intro (ENNReal.ofReal_le_ofReal h₁) (ENNReal.ofReal_le_ofReal h₂)
 
 end TauCeti.ProjectionFamily

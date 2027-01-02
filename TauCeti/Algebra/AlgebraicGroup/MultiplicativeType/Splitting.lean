@@ -23,7 +23,9 @@ Galois intermediate field of an algebraic closure. Purely inseparable descent fi
 splitting over the separable closure. Finitely many character generators then give a finite
 separable splitting field, whose normal closure is Galois. Neither perfectness nor smoothness
 is required. The original coordinate Hopf algebra is recovered as the invariant group algebra
-of its characters over this splitting field.
+of its characters over this splitting field. In particular the group is split by every separably
+closed extension of the base field
+(`TauCeti.multiplicativeTypeCommHopfAlgProperty.span_groupLike_eq_top_of_isSepClosed`).
 
 All geometric characters are defined over any splitting field, so the absolute Galois automorphisms
 fixing it act trivially on them (`TauCeti.CommHopfAlgCat.smul_eq_self_of_split`).
@@ -81,6 +83,16 @@ theorem span_groupLike_separableClosure_eq_top
   exact (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv
     (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k
       (separableClosure k (AlgebraicClosure k)) H (AlgebraicClosure k)).toCoalgEquiv).mpr hspanΩ
+
+/-- **A group of multiplicative type is split by every separably closed extension**: if `K` is a
+separably closed field extension of `k`, then `K ⊗[k] H` is spanned by its group-like elements. -/
+theorem span_groupLike_eq_top_of_isSepClosed (hH : multiplicativeTypeCommHopfAlgProperty k H)
+    (K : Type*) [Field K] [Algebra k K] [IsSepClosed K] :
+    Submodule.span K (Set.range (_root_.GroupLike.val (R := K) (A := K ⊗[k] H))) = ⊤ := by
+  let φ : separableClosure k (AlgebraicClosure k) →ₐ[k] K := IsSepClosed.lift
+  let _ : Algebra (separableClosure k (AlgebraicClosure k)) K := φ.toAlgebra
+  have : IsScalarTower k (separableClosure k (AlgebraicClosure k)) K := .of_algHom φ
+  exact span_groupLike_eq_top_of_scalarTower hH.span_groupLike_separableClosure_eq_top
 
 /-- Every finite-type group of multiplicative type becomes diagonalizable over a finite
 Galois intermediate field of the algebraic closure, over an arbitrary base field. -/

@@ -39,6 +39,8 @@ complement.
   intertwining map.
 * `Subrepresentation.liftQ`: the map on the quotient induced by an intertwining map that vanishes on
   the subrepresentation. It is the only such map (`Subrepresentation.liftQ_unique`).
+* `Subrepresentation.comapMkQOrderIso`: the correspondence between the subrepresentations of the
+  quotient and those that contain the given subrepresentation.
 * `Subrepresentation.quotientEquivOfIsCompl`: the quotient by a subrepresentation is equivalent to
   any complementary subrepresentation.
 * `Representation.IntertwiningMap.equivOfSurjectiveOfKerEq`: two surjective intertwining maps with
@@ -48,6 +50,9 @@ complement.
 
 ## Main results
 
+* `Subrepresentation.ker_mkQ`: the kernel of the quotient map is the subrepresentation.
+* `Subrepresentation.isSimpleOrder_quotient_iff_isCoatom`: over any ring, the quotient has exactly
+  two subrepresentations if and only if the subrepresentation is a coatom.
 * `Subrepresentation.mkQ_comap_subtype_eq_zero_iff`: a vector of `T` has zero class in the
   subquotient `T ⧸ (S ⊓ T)` exactly when it lies in `S`.
 * `Subrepresentation.isSimpleOrder_quotient_comap_subtype_of_covBy`: if `T` covers `S`, then the
@@ -100,6 +105,59 @@ quotient map is the subrepresentation. -/
 theorem exact_subtype_mkQ (ρ' : Subrepresentation ρ) : Function.Exact ρ'.subtype ρ'.mkQ := by
   rw [coe_subtype, coe_mkQ]
   exact LinearMap.exact_subtype_mkQ ρ'.toSubmodule
+
+/-- The kernel of the quotient map by a subrepresentation is the subrepresentation. -/
+@[simp]
+theorem ker_mkQ (ρ' : Subrepresentation ρ) : ρ'.mkQ.ker = ρ' :=
+  SetLike.ext fun w ↦ (Representation.IntertwiningMap.mem_ker _ _ ρ'.mkQ w).trans <| by
+    rw [coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_toSubmodule]
+
+/-- **The correspondence theorem for subrepresentations**: taking inverse images is an order
+isomorphism from the subrepresentations of the quotient by `ρ'` to the subrepresentations that
+contain `ρ'`. This is the analogue of `Submodule.comapMkQRelIso`. -/
+def comapMkQOrderIso (ρ' : Subrepresentation ρ) :
+    Subrepresentation ρ'.quotient ≃o Set.Ici ρ' where
+  toFun T := ⟨T.comap ρ'.mkQ, fun w hw ↦ mem_comap.mpr <| by
+    rw [coe_mkQ, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).mpr hw]
+    exact T.toSubmodule.zero_mem⟩
+  invFun T :=
+    { toSubmodule := T.val.toSubmodule.map ρ'.toSubmodule.mkQ
+      apply_mem_toSubmodule := by
+        rintro g _ ⟨w, hw, rfl⟩
+        exact ⟨ρ g w, T.val.apply_mem_toSubmodule g hw, (ρ'.quotient_apply_mk g w).symm⟩ }
+  left_inv T := toSubmodule_injective <| by
+    simp only [toSubmodule_comap, toLinearMap_mkQ]
+    exact Submodule.map_comap_eq_of_surjective ρ'.toSubmodule.mkQ_surjective _
+  right_inv T := Subtype.ext <| toSubmodule_injective <| by
+    simp only [toSubmodule_comap, toLinearMap_mkQ, Submodule.comap_map_mkQ]
+    exact sup_eq_right.mpr T.property
+  map_rel_iff' {S T} := by
+    refine ⟨fun h ↦ ρ'.mkQ_surjective.forall.mpr fun w hw ↦ ?_, fun h ↦ comap_mono _ h⟩
+    exact mem_comap.mp (h (mem_comap.mpr hw))
+
+/-- The correspondence sends a subrepresentation of the quotient to its inverse image. -/
+@[simp]
+theorem coe_comapMkQOrderIso_apply (ρ' : Subrepresentation ρ)
+    (T : Subrepresentation ρ'.quotient) :
+    (ρ'.comapMkQOrderIso T : Subrepresentation ρ) = T.comap ρ'.mkQ :=
+  (rfl)
+
+/-- The class of a vector lies in the subrepresentation of the quotient that corresponds to `T`
+exactly when the vector lies in `T`. -/
+@[simp]
+theorem mk_mem_comapMkQOrderIso_symm_iff (ρ' : Subrepresentation ρ) (T : Set.Ici ρ') {w : W} :
+    (Submodule.Quotient.mk w : W ⧸ ρ'.toSubmodule) ∈ ρ'.comapMkQOrderIso.symm T ↔ w ∈ T.val := by
+  conv_rhs => rw [← ρ'.comapMkQOrderIso.apply_symm_apply T, coe_comapMkQOrderIso_apply, mem_comap,
+    coe_mkQ, Submodule.mkQ_apply]
+
+/-- **The quotient by a subrepresentation is simple exactly when the subrepresentation is maximal**,
+that is, a coatom of the lattice of subrepresentations. Over a field, the left side is
+`Representation.IsIrreducible σ.quotient` by definition. This is the counterpart for quotients of
+`Representation.isIrreducible_toRepresentation_of_isAtom`, and the analogue for representations of
+`isSimpleModule_iff_isCoatom`. -/
+theorem isSimpleOrder_quotient_iff_isCoatom {σ : Subrepresentation ρ} :
+    IsSimpleOrder (Subrepresentation σ.quotient) ↔ IsCoatom σ :=
+  σ.comapMkQOrderIso.isSimpleOrder_iff.trans Set.isSimpleOrder_Ici_iff_isCoatom
 
 section liftQ
 
