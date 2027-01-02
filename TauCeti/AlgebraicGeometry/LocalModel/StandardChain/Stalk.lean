@@ -79,7 +79,7 @@ variable [NeZero r] {a : Fin r → Fin h} {O : Type u} [CommRing O] {π : O}
 /-- **Local rings in quotient rank one.** After any base change to `K`, the stalk at
 every point is a localization of the block on `h` coordinates with parameter the image
 of `π` in `K`. -/
-theorem exists_stalk_algEquiv_of_isPullback_standardChainScheme_one
+theorem exists_algEquiv_stalk_localization_atPrime_of_isPullback_standardChainScheme_one
     [Algebra O K] {Y : Scheme.{u}} [Y.Over (Spec (.of K))]
     {f : Y ⟶ (standardChainScheme O π 1 a).left}
     (hY : IsPullback f (Y ↘ Spec (.of K)) (standardChainScheme O π 1 a).hom
@@ -113,15 +113,15 @@ theorem exists_stalk_algEquiv_of_isPullback_standardChainScheme_one
 /-- **Local equation of the special fibre.** Over a local base with `π` in the maximal ideal,
 the local rings of the rank-one quotient model's special fibre are localizations of
 `k[X₁, …, Xₕ] / (X₁ ⋯ Xₕ)` over the residue field `k`. -/
-theorem exists_stalk_algEquiv_specialFiber_standardChainScheme_one [IsLocalRing O]
-    (hπ : π ∈ maximalIdeal O) (ha : StrictMono a)
+theorem exists_algEquiv_stalk_localization_atPrime_specialFiber_standardChainScheme_one
+    [IsLocalRing O] (hπ : π ∈ maximalIdeal O) (ha : StrictMono a)
     (x : (specialFiber O (standardChainScheme O π 1 a).hom).left) :
     ∃ p : PrimeSpectrum (PolystableBlock (ResidueField O) (Fin h) 0),
       Nonempty (((specialFiber O (standardChainScheme O π 1 a).hom).left.presheaf.stalk x)
         ≃ₐ[ResidueField O] Localization.AtPrime p.asIdeal) := by
   have h : algebraMap O (ResidueField O) π = 0 := (residue_eq_zero_iff π).2 hπ
   rw [← h]
-  exact exists_stalk_algEquiv_of_isPullback_standardChainScheme_one
+  exact exists_algEquiv_stalk_localization_atPrime_of_isPullback_standardChainScheme_one
     (isPullback_specialFiber _ _) ha x
 
 end TauCeti.AlgebraicGeometry
