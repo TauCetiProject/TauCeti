@@ -8,11 +8,13 @@ module
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
 
 /-!
-# The norm bound for two-forms on pairs of vectors
+# Two-forms on pairs of vectors
 
 The operator norm bound `ContinuousAlternatingMap.le_opNorm` for a two-form `f`, written for a pair
 of vectors: `‖f ![v, w]‖ ≤ ‖f‖ * ‖v‖ * ‖w‖`
-(`ContinuousAlternatingMap.norm_apply_vecCons_two_le`).
+(`ContinuousAlternatingMap.norm_apply_vecCons_two_le`), and the continuity of the value of a
+continuous family of two-forms on two continuous vector fields
+(`ContinuousOn.continuousAlternatingMap_apply_vecCons_two`).
 -/
 
 public section
@@ -27,3 +29,12 @@ theorem norm_apply_vecCons_two_le {𝕜 E G : Type*} [NontriviallyNormedField �
   simpa [Fin.prod_univ_two, mul_assoc] using f.le_opNorm ![v, w]
 
 end ContinuousAlternatingMap
+
+/-- The value of a continuous family of two-forms on two continuous vector fields is
+continuous. -/
+theorem ContinuousOn.continuousAlternatingMap_apply_vecCons_two {𝕜 E G X : Type*}
+    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [TopologicalSpace X] {S : Set X}
+    {f : X → E [⋀^Fin 2]→L[𝕜] G} {v w : X → E} (hf : ContinuousOn f S) (hv : ContinuousOn v S)
+    (hw : ContinuousOn w S) : ContinuousOn (fun x ↦ f x ![v x, w x]) S :=
+  hf.eval (hv.matrixVecCons (hw.matrixVecCons continuousOn_const))

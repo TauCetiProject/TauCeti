@@ -20,6 +20,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.TwoForm
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Data.ENNReal.Inv
@@ -58,9 +59,10 @@ point of the support of the limit current stays bounded below.
 * *Tilting.* There are finitely many discs `u` near `V` with `u(a) = V(a)` whose tangent lines
   there span `F`: they are close to `V + (z - a) c` for `c = 0` and for small multiples `c` of the
   vectors of a basis.
-* *Positive forms.* A positive `(1,1)`-form is bounded by the sum of its values on the complex
-  lines through a spanning set of vectors. So the estimates for the tilted discs bound the mass of
-  `f` near `V(a)` by a constant times the integral of its distance to the positive forms.
+* *Positive forms.* A positive `(1,1)`-form is bounded by a constant times the sum of its values on
+  the complex lines through a spanning set of vectors. So the estimates for the tilted discs bound
+  the mass of `f` near `V(a)` by a constant times the integral of its distance to the positive
+  forms.
 
 ## Main results
 
@@ -186,14 +188,16 @@ private theorem surjective_complexLineSum_option {ι : Type*} [Fintype ι] {ξ :
     {j : F →L[ℝ] F} {t : ℝ}
     (h : Function.Surjective (complexLineSum (fun i ↦ t⁻¹ • (ξ (some i) - ξ none)) j)) :
     Function.Surjective (complexLineSum ξ j) := by
-  intro x
-  obtain ⟨w, rfl⟩ := h x
-  refine ⟨fun o ↦ o.elim (-∑ i, t⁻¹ * (w i).1, -∑ i, t⁻¹ * (w i).2)
-    fun i ↦ (t⁻¹ * (w i).1, t⁻¹ * (w i).2), ?_⟩
-  simp only [complexLineSum_apply, Fintype.sum_option, Option.elim_none, Option.elim_some, neg_smul,
-    Finset.sum_smul, map_smul, map_sub, smul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    smul_smul, mul_comm t⁻¹]
-  abel
+  rw [surjective_complexLineSum_iff] at h ⊢
+  have hξ (o) : ξ o ∈ Submodule.span ℝ (Set.range ξ ∪ Set.range fun i ↦ j (ξ i)) :=
+    Submodule.subset_span (.inl ⟨o, rfl⟩)
+  have hjξ (o) : j (ξ o) ∈ Submodule.span ℝ (Set.range ξ ∪ Set.range fun i ↦ j (ξ i)) :=
+    Submodule.subset_span (.inr ⟨o, rfl⟩)
+  refine eq_top_iff.2 (h.symm.le.trans (Submodule.span_le.2 ?_))
+  rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩)
+  · exact Submodule.smul_mem _ _ (Submodule.sub_mem _ (hξ _) (hξ _))
+  · simp only [map_smul, map_sub, SetLike.mem_coe]
+    exact Submodule.smul_mem _ _ (Submodule.sub_mem _ (hjξ _) (hjξ _))
 
 omit [FiniteDimensional ℂ F] in
 /-- The derivative of a disc close to `V + (z - a) c` at the point `a`. -/
@@ -318,12 +322,6 @@ end Discs
 section Average
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The value of a continuous two-form on continuous vector fields is continuous. -/
-private theorem continuousOn_apply_vecCons {X : Type*} [TopologicalSpace X] {S : Set X}
-    {f : X → F [⋀^Fin 2]→L[ℝ] ℝ} {v w : X → F} (hf : ContinuousOn f S) (hv : ContinuousOn v S)
-    (hw : ContinuousOn w S) : ContinuousOn (fun x ↦ f x ![v x, w x]) S :=
-  hf.eval (hv.matrixVecCons (hw.matrixVecCons continuousOn_const))
-
 /-- Close two-forms have close values on complex lines. -/
 private theorem apply_map_le_add_norm_sub {j : F →L[ℝ] F} (hj : ‖j‖ ≤ 2)
     (f p : F [⋀^Fin 2]→L[ℝ] ℝ) (v : F) :
@@ -365,7 +363,7 @@ private theorem IsCRDisc.continuousOn_apply {J : F → F →L[ℝ] F} {U : Set �
     {f : F → F [⋀^Fin 2]→L[ℝ] ℝ} (hf : ContinuousOn f S) :
     ContinuousOn (fun z ↦ f (u z) ![fderiv ℝ u z 1, fderiv ℝ u z Complex.I]) U := by
   have hDu : ContinuousOn (fderiv ℝ u) U := hu.contDiffOn.continuousOn_fderiv_of_isOpen hU le_rfl
-  exact continuousOn_apply_vecCons (hf.comp hu.contDiffOn.continuousOn huS)
+  exact (hf.comp hu.contDiffOn.continuousOn huS).continuousAlternatingMap_apply_vecCons_two
     (hDu.clm_apply continuousOn_const) (hDu.clm_apply continuousOn_const)
 
 /-- The measurable function `N` bounds the negative part of the two-form `f` on the complex lines of
@@ -490,9 +488,13 @@ private theorem lintegral_lintegral_comp_le_and_le {μ : Measure F} [μ.IsAddHaa
   · rw [mul_comm, ← setLIntegral_const, ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
     refine setLIntegral_mono' hWm fun z hzW ↦ (lintegral_mono_set ?_).trans (hz z hzW).2
     have hκ2' : (κ : ℝ) ≤ 2⁻¹ := by exact_mod_cast hκ2
-    refine (hA z hzW).trans ((closedBall_subset_closedBall (by nlinarith)).trans
-      (ApproximatesLinearOn.closedBall_subset_image_closedBall (𝕜 := ℝ) (κ := κ)
-        (fun c hc c' hc' ↦ hκu c hc c' hc' z hzW) hρ))
+    have happ : ApproximatesLinearOn (fun c ↦ u c z) ((1 : ℝ) • ContinuousLinearMap.id ℝ F)
+        (closedBall 0 ρ) (κ * ‖(1 : ℝ)‖₊) := by
+      rw [one_smul, nnNorm_one, mul_one]
+      exact fun c hc c' hc' ↦ hκu c hc c' hc' z hzW
+    have hs := ApproximatesLinearOn.surjOn_closedBall_of_smul_id hρ happ
+    rw [norm_one, mul_one] at hs
+    exact (hA z hzW).trans ((closedBall_subset_closedBall (by nlinarith)).trans hs)
 
 /-- If `G` is controlled by `N` and `Φ` on each disc of a family close to translates, then it is
 controlled by them on the ambient space. -/
@@ -589,8 +591,8 @@ private theorem measurable_indicator_apply {J : F → F →L[ℝ] F} {f : F → 
   classical
   rw [← piecewise_eq_indicator]
   exact ContinuousOn.measurable_piecewise (ENNReal.continuous_ofReal.comp_continuousOn
-    (continuousOn_apply_vecCons hf continuousOn_const (hJ.clm_apply continuousOn_const)))
-    continuousOn_const hA.measurableSet
+    (hf.continuousAlternatingMap_apply_vecCons_two continuousOn_const
+      (hJ.clm_apply continuousOn_const))) continuousOn_const hA.measurableSet
 
 variable [FiniteDimensional ℝ F]
 
@@ -676,7 +678,8 @@ private theorem exists_measurable_ofReal_neg_le {J : F → F →L[ℝ] F} {r : �
     have hc : ContinuousOn (fun y ↦ ENNReal.ofReal ((‖v‖ ^ 2)⁻¹ * -f y ![v, J y v]))
         (ball 0 r) :=
       ENNReal.continuous_ofReal.comp_continuousOn (continuousOn_const.mul
-        (continuousOn_apply_vecCons hf continuousOn_const (hJc.clm_apply continuousOn_const)).neg)
+        (hf.continuousAlternatingMap_apply_vecCons_two continuousOn_const
+          (hJc.clm_apply continuousOn_const)).neg)
     intro y c hc'
     by_cases hy : y ∈ ball (0 : F) r
     · simp only [g, indicator_of_mem hy] at hc'
@@ -770,8 +773,8 @@ private theorem setLIntegral_enorm_le_of_forall_line {F ι : Type*} [NormedAddCo
       ENNReal.ofReal (1 + C₀ * ∑ i, 2 * ‖ξ i‖ ^ 2)) * Z := by
   set K := ENNReal.ofReal (1 + C₀ * ∑ i, 2 * ‖ξ i‖ ^ 2)
   have hJm (i) : AEMeasurable (fun y ↦ ENNReal.ofReal (f y ![ξ i, J y (ξ i)])) (μ.restrict S) :=
-    (ENNReal.continuous_ofReal.comp_continuousOn (continuousOn_apply_vecCons hf continuousOn_const
-      (hJ.clm_apply continuousOn_const))).aemeasurable hS
+    (ENNReal.continuous_ofReal.comp_continuousOn (hf.continuousAlternatingMap_apply_vecCons_two
+      continuousOn_const (hJ.clm_apply continuousOn_const))).aemeasurable hS
   -- The multiple of the mass on the right of the estimate below is at most half of the mass.
   have hX : ENNReal.ofReal C₀ * (Fintype.card ι * ENNReal.ofReal η) ≤ 2⁻¹ := by
     rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hC₀]

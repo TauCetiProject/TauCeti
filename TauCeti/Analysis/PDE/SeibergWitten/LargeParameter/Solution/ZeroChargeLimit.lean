@@ -104,6 +104,12 @@ private theorem exists_vacuum_cutoff {δ : ℝ} (hδ : 0 < δ) :
     (gt_mem_nhds (by positivity)).mono fun s hs ↦ smoothStep_of_le_left hab.le hs.le,
     smoothStep_of_right_le hab (min_le_right _ _), fun s hs ↦ smoothStep_of_right_le hab hs⟩
 
+/-- A cutoff that is `1` from `min (δ ^ 2) 1` on is `1` near `x ^ 2` for `x > δ`. -/
+private theorem eventuallyEq_one_of_lt {δ : ℝ} (hδ : 0 < δ) {ψ : ℝ → ℝ}
+    (hψδ : ∀ s, min (δ ^ 2) 1 ≤ s → ψ s = 1) {x : ℝ} (hx : δ < x) : ψ =ᶠ[𝓝 (x ^ 2)] 1 :=
+  (lt_mem_nhds ((min_le_left _ _).trans_lt (pow_lt_pow_left₀ hx hδ.le two_ne_zero))).mono
+    fun s hs ↦ hψδ s hs.le
+
 attribute [local instance] finiteDimensional_of_finrank_four
 
 -- The Riemannian volume is defined for a continuous metric, which the smooth one is.
@@ -310,10 +316,8 @@ theorem dsupport_subset_of_mapClusterPt_of_tendsto_of_isLargeParameterSolution {
     refine (congrArg _ (funext fun x ↦ ?_)).trans (integralTopForm_zero oM)
     rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply']
     by_cases hx : x ∈ closure {x | ζ x ≠ 0}
-    · have hδx : min (δ ^ 2) 1 < ‖α n x‖ ^ 2 :=
-        (min_le_left _ _).trans_lt (pow_lt_pow_left₀ (hn x hx) hδ.le two_ne_zero)
-      rw [hLθ.cutoffCurrent_eq_zero (hα n) (norm_pos_iff.1 (hδ.trans (hn x hx)))
-        ((lt_mem_nhds hδx).mono fun s hs ↦ hψδ s hs.le)]
+    · rw [hLθ.cutoffCurrent_eq_zero (hα n) (norm_pos_iff.1 (hδ.trans (hn x hx)))
+        (eventuallyEq_one_of_lt hδ hψδ (hn x hx))]
       exact ContinuousAlternatingMap.pairedWedge_zero_left _ _ _
     · rw [show TestForm.formEquiv ζ x = 0 from TestForm.formEquiv_apply_eq_zero_iff.2
         (not_not.1 fun h ↦ hx (subset_closure h))]
@@ -371,21 +375,12 @@ theorem isSectionZeroChargeLimit_of_tendsto_of_isLargeParameterSolution {Λ : �
   obtain ⟨δ, hδ, hvac⟩ := exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution o
     hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hPadj hjo hω hΩω hPκ hL hν hΛ
   obtain ⟨ψ, hψ, hψm, hψI, hψ₀, hψ₁, hψδ⟩ := exists_vacuum_cutoff hδ
-  have hLθ (n : ι) := hL.addOneForm_smulRightOneForm (θ n)
-  borelize E
-  refine CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto hLθ hJL hα hψ hψ₀
-    (ν := (finBasis ℝ E).addHaar) (fun y φ hφ hφc hφs m ↦
-      oM.exists_tendsto_integral_mul_inChartAt (fun n ↦ ((isSmoothForm_def ∞ _).1
-        ((hLθ n).isSmoothForm_cutoffCurrent (hα n) hψ hψ₀)).continuous)
-        (fun ζ ↦ ⟨_, tendsto_formCurrent_cutoffCurrent o hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ
-          hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hψ hψm hψI hψ₁ hψ₀ hΛ hr h hα hαχ hT ζ⟩)
-        _ y hφ hφc hφs m) fun y hy ↦ ?_
-  -- A compact neighbourhood of `y` which misses `Z₀` is eventually in the vacuum.
-  obtain ⟨K, hKy, hKZ, hK⟩ := local_compact_nhds (Z₀.isClosed.isOpen_compl.mem_nhds hy)
-  refine ⟨K, hKy, ?_⟩
-  filter_upwards [hvac hr (.of_forall h) (.of_forall hαχ) hZ hlim K hK
-    (subset_compl_iff_disjoint_right.1 hKZ)] with n hn x hx
-  exact hψδ _ ((min_le_left _ _).trans (pow_le_pow_left₀ hδ.le (hn x hx).le 2))
+  exact CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto_formCurrent
+    (fun n ↦ hL.addOneForm_smulRightOneForm (θ n)) hJL hα hψ hψ₀ Z₀.isClosed
+    (fun K hK hKZ ↦ (hvac hr (.of_forall h) (.of_forall hαχ) hZ hlim K hK hKZ).mono
+      fun n hn y hy ↦ (eventuallyEq_one_of_lt hδ hψδ (hn y hy)).self_of_nhds)
+    (T := (2 * π) • T) (tendsto_formCurrent_cutoffCurrent o hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc
+      hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hψ hψm hψI hψ₁ hψ₀ hΛ hr h hα hαχ hT)
 
 /-- **The limit charges of large-parameter solutions are positive.** Take solutions with forcing
 bounded by `Λ` along a filter with `r → ∞`, and let `α` be the sections of the Hermitian line `L`
@@ -440,9 +435,7 @@ theorem limitSectionZeroCharge_pos_of_tendsto_of_isLargeParameterSolution {Λ : 
       hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hψ hψm hψI hψ₁ hψ₀ hΛ hr h hα hαχ hT)
     hσu hu hju hσ hcount hne ?_
   · filter_upwards [hvac hr (.of_forall h) (.of_forall hαχ) hZ' hlim K hK hKZ] with n hn y hy
-    have hδy : min (δ ^ 2) 1 < ‖α n y‖ ^ 2 :=
-      (min_le_left _ _).trans_lt (pow_lt_pow_left₀ (hn y hy) hδ.le two_ne_zero)
-    exact (lt_mem_nhds hδy).mono fun s hs ↦ hψδ s hs.le
+    exact eventuallyEq_one_of_lt hδ hψδ (hn y hy)
   · rw [Current.dsupport_smul_of_ne_zero (by positivity), hsupp]
 
 /-- **Limits of large-parameter solutions with their zero charges.** On a closed symplectic

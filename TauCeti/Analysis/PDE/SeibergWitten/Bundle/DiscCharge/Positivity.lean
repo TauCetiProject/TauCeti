@@ -14,9 +14,10 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Integral
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Limit
 import TauCeti.Geometry.Manifold.Current.Coefficients
-import TauCeti.Geometry.Manifold.ExtChartAt.SegmentHomotopy
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.AveragedPositivity
+import TauCeti.Topology.Homotopy.Affine
+import TauCeti.Topology.MetricSpace.Thickening
 import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
@@ -38,8 +39,8 @@ assumptions are two conditions satisfied by solutions of the equations:
 * the currents `∫ Θ_k ∧ ·` converge weakly to a current `T`, and `Z` is contained in its support.
 
 The zero charges of discs then have a limit (`TauCeti.IsSectionZeroChargeLimit`), by
-`CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto`: the limit charge of a
-disc `σ` is the eventual number of zeros of `α_k` on `σ`, counted with sign.
+`CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto_formCurrent`: the limit
+charge of a disc `σ` is the eventual number of zeros of `α_k` on `σ`, counted with sign.
 
 The first step is exact: for a disc `w` that maps the annulus `R ≤ |z| ≤ b` into the vacuum, the
 integral of `w^* Θ` over `|z| < R` is `2π` times the zero charge of `w` cut off at radius `b`
@@ -106,8 +107,8 @@ private theorem sectionZeroCharge_eq_of_forall_norm_le {E H M : Type*} [NormedAd
       V' (discRetraction b hb hb₁ z))) (by
     rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg t.property.1]
     exact (mul_le_of_le_one_left (norm_nonneg _) t.property.2).trans (hwV _ (hDb z)).2)
-  obtain ⟨F, hF⟩ := exists_homotopy_forall_apply_eq_extChartAt_symm hVc hwc
-    (fun z t ht ↦ (hseg ⟨t, ht⟩ z).1) hτ fun z ↦ by
+  obtain ⟨F, hF⟩ := (continuousOn_extChartAt_symm (I := I) y).exists_homotopy_forall_apply_eq
+    hVc hwc (fun z t ht ↦ (hseg ⟨t, ht⟩ z).1) hτ fun z ↦ by
       rw [hτ', Function.comp_apply, Function.comp_apply,
         (extChartAt I y).left_inv (hwV _ (hDb z)).1]
   refine β.sectionZeroCharge_eq_of_homotopy F ((isCompact_univ.prod
@@ -193,22 +194,6 @@ variable {ι : Type*} {l : Filter ι} {cov : ι → CovariantDerivative I ℂ V}
 
 include hL hJ hχ hχ₀ hZ hvac hT
 
-omit [MeasurableSpace M] [BorelSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- The zero charges of discs have a limit, since the cutoff currents converge in charts. -/
-private theorem isSectionZeroChargeLimit_of_tendsto_formCurrent :
-    IsSectionZeroChargeLimit l
-      (fun k ↦ ⟨fun x ↦ TotalSpace.mk' ℂ (E := V) x (α k x), (hα k).continuous⟩) Z := by
-  borelize E
-  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  refine isSectionZeroChargeLimit_of_tendsto hL hJ hα hχ hχ₀ (ν := Measure.addHaar)
-    (fun y φ hφ hφc hφs m ↦ o.exists_tendsto_integral_mul_inChartAt (fun k ↦
-      ((isSmoothForm_def ∞ _).1 ((hL k).isSmoothForm_cutoffCurrent (hα k) hχ hχ₀)).continuous)
-      (fun ζ ↦ ⟨_, hT ζ⟩) _ y hφ hφc hφs m) fun y hy ↦ ?_
-  obtain ⟨K, hK, hyK, hKZ⟩ := exists_compact_subset hZ.isOpen_compl hy
-  exact ⟨K, mem_interior_iff_mem_nhds.1 hyK, (hvac K hK (subset_compl_iff_disjoint_right.1
-    hKZ)).mono fun k hk x hx ↦ (hk x hx).self_of_nhds⟩
-
 include hjo hdef
 
 /-- **Small discs centred on the support have positive charge.** Let `u` be a `C¹` `j`-holomorphic
@@ -225,7 +210,8 @@ theorem exists_pos_forall_limitSectionZeroCharge_pos [l.NeBot] {u : ℂ → M} {
   obtain ⟨ρ₀, hρ₀, H⟩ := exists_forall_eventually_exists_isPseudoholomorphicOn_integral_pos hjo
     (fun k ↦ ((isSmoothForm_def ∞ _).1 ((hL k).isSmoothForm_cutoffCurrent (hα k) hχ
       hχ₀)).continuous) hdef hT hr hu hju hu₀
-  have hlim := isSectionZeroChargeLimit_of_tendsto_formCurrent hL hJ hα hχ hχ₀ hZ hvac hT
+  have hlim := isSectionZeroChargeLimit_of_tendsto_formCurrent hL hJ hα hχ hχ₀ hZ
+    (fun K hK hKZ ↦ (hvac K hK hKZ).mono fun k hk y hy ↦ (hk y hy).self_of_nhds) hT
   refine ⟨ρ₀, hρ₀, fun ρ hρ hρρ₀ τ hτ hτZ ↦ ?_⟩
   obtain ⟨hsrc, H⟩ := H ρ hρ hρρ₀
   -- Radii `s₀ < R < b < s < 1`, with the preimage of `Z` in the disc of radius `s₀`.
@@ -278,7 +264,8 @@ theorem limitSectionZeroCharge_pos_of_countable [l.NeBot] {σ : C(𝔻, M)} {u :
     (hne : (σ ⁻¹' Z).Nonempty) (hZT : Z ⊆ BundleTest.dsupport T) :
     0 < limitSectionZeroCharge l
       (fun k ↦ ⟨fun x ↦ TotalSpace.mk' ℂ (E := V) x (α k x), (hα k).continuous⟩) Z σ := by
-  refine (isSectionZeroChargeLimit_of_tendsto_formCurrent hL hJ hα hχ hχ₀ hZ hvac
+  refine (isSectionZeroChargeLimit_of_tendsto_formCurrent hL hJ hα hχ hχ₀ hZ
+    (fun K hK hKZ ↦ (hvac K hK hKZ).mono fun k hk y hy ↦ (hk y hy).self_of_nhds)
     hT).limitSectionZeroCharge_pos_of_countable hσ hcount hne fun a ha ↦ ?_
   have hr : 0 < 1 - ‖(a : ℂ)‖ := sub_pos.2 a.norm_lt_one
   have hball : ball (a : ℂ) (1 - ‖(a : ℂ)‖) ⊆ ball 0 1 := ball_subset_ball' (by simp)

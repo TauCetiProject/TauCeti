@@ -10,9 +10,10 @@ public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Foliation
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.Complex.UnitDisc.Subdisc
-import TauCeti.Geometry.Manifold.ExtChartAt.SegmentHomotopy
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.CountablePreimage
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
+import TauCeti.Topology.Homotopy.Affine
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Small pseudoholomorphic discs meet the support of a cohomology assignment finitely often
@@ -85,8 +86,8 @@ private theorem charge_eq_of_segment (hZc : IsClosed Z) {V u : ℂ → E} {ρ : 
   have hmem (z : 𝔻) : (z : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 z.norm_lt_one
   have hVc : Continuous fun z : 𝔻 ↦ V z := hV.comp_continuous continuous_coe hmem
   have huc : Continuous fun z : 𝔻 ↦ u z := hu.comp_continuous continuous_coe hmem
-  obtain ⟨F, hF⟩ := exists_homotopy_forall_apply_eq_extChartAt_symm hVc huc
-    (fun z t ht ↦ (hseg z (hmem z) t ht).1) hσ hτ
+  obtain ⟨F, hF⟩ := (continuousOn_extChartAt_symm (I := I) y).exists_homotopy_forall_apply_eq
+    hVc huc (fun z t ht ↦ (hseg z (hmem z) t ht).1) hσ hτ
   have hK := Complex.UnitDisc.isCompact_setOf_norm_le hρ
   have hτK : IsCompact (τ ⁻¹' Z) := hK.of_isClosed_subset (hZc.preimage τ.continuous)
     fun z hz ↦ (hseg z (hmem z) 1 (by simp)).2 (by

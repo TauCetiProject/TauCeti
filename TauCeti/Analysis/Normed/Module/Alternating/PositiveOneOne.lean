@@ -9,30 +9,34 @@ public import Mathlib.Analysis.Normed.Module.Alternating.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
 # Positive `(1,1)`-forms are controlled by spanning complex lines
 
-Let `j` be an endomorphism of a real normed space `F`, in the applications an almost complex
-structure. A two-form `p` is a positive `(1,1)`-form for `j`
-(`ContinuousAlternatingMap.IsPositiveOneOne`) if `p(j v, w) = -p(v, j w)` and `p(v, j v) ≥ 0`. No
-inner product is needed; for the cone of positive `(1,1)`-forms of an orthogonal almost complex
-structure of an inner product space see `TauCeti.AlmostComplexStructure.positiveCone`.
+Let `j` be an endomorphism of a real normed space `F`. A two-form `p` is a positive `(1,1)`-form
+for `j` (`ContinuousAlternatingMap.IsPositiveOneOne`) if `p(j v, w) = -p(v, j w)` and
+`p(v, j v) ≥ 0`. The definition makes sense for any endomorphism; the positive `(1,1)`-forms form a
+convex cone, stable under pullback by maps intertwining the endomorphisms. No inner product is
+needed. For an orthogonal almost complex structure of an inner product space, this is the cone
+`TauCeti.AlmostComplexStructure.positiveCone`
+(`TauCeti.AlmostComplexStructure.mem_positiveCone_iff_isPositiveOneOne`).
 
-By the Cauchy–Schwarz inequality for the form `(v, w) ↦ p(v, j w)`, a positive `(1,1)`-form is
-controlled by its values `p(ξ, j ξ)` on complex lines: if the lines through finitely many vectors
-`ξ i` span `F`, then `‖p‖ ≤ C ∑ i, p(ξ i, j (ξ i))`. The constant can be chosen uniformly for `j`
-close to a given `j₀`
+When `j` is an almost complex structure, `j² = -1`, the Cauchy–Schwarz inequality for the form
+`(v, w) ↦ p(v, j w)` shows that a positive `(1,1)`-form is controlled by its values `p(ξ, j ξ)` on
+complex lines: if the lines through finitely many vectors `ξ i` span `F`, then
+`‖p‖ ≤ C ∑ i, p(ξ i, j (ξ i))`. The constant can be chosen uniformly for almost complex
+structures `j` close to a given `j₀`
 (`TauCeti.exists_eventually_forall_norm_le_mul_sum_of_surjective_complexLineSum`).
 
 ## Main definitions
 
 * `ContinuousAlternatingMap.IsPositiveOneOne p j`: the two-form `p` is a positive `(1,1)`-form
   for `j`.
-* `TauCeti.complexLineSum ξ j`: the linear map `(a, b) ↦ ∑ i, (a i • ξ i + b i • j (ξ i))`, which is
-  onto when the complex lines through the `ξ i` span.
+* `TauCeti.complexLineSum ξ j`: the linear map `(a, b) ↦ ∑ i, (a i • ξ i + b i • j (ξ i))`, whose
+  range is the span of the complex lines through the `ξ i` (`TauCeti.range_complexLineSum`).
 
 ## References
 
@@ -79,6 +83,28 @@ theorem continuous_complexLineSum :
   simp only [complexLineSum_apply]
   fun_prop
 
+/-- The range of `TauCeti.complexLineSum ξ j` is the span of the vectors `ξ i` and `j (ξ i)`. -/
+theorem range_complexLineSum (ξ : ι → F) (j : F →L[ℝ] F) :
+    LinearMap.range (complexLineSum ξ j : (ι → ℝ × ℝ) →ₗ[ℝ] F) =
+      Submodule.span ℝ (Set.range ξ ∪ Set.range fun i ↦ j (ξ i)) := by
+  classical
+  refine le_antisymm ?_ (Submodule.span_le.2 ?_)
+  · rintro _ ⟨w, rfl⟩
+    rw [ContinuousLinearMap.coe_coe, complexLineSum_apply]
+    exact Submodule.sum_mem _ fun i _ ↦ Submodule.add_mem _
+      (Submodule.smul_mem _ _ (Submodule.subset_span (.inl ⟨i, rfl⟩)))
+      (Submodule.smul_mem _ _ (Submodule.subset_span (.inr ⟨i, rfl⟩)))
+  · rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩)
+    · exact ⟨Pi.single i (1, 0), by simp [Pi.single_apply, apply_ite, ite_smul]⟩
+    · exact ⟨Pi.single i (0, 1), by simp [Pi.single_apply, apply_ite, ite_smul]⟩
+
+/-- The map `TauCeti.complexLineSum ξ j` is onto if and only if the vectors `ξ i` and `j (ξ i)`
+span the space. -/
+theorem surjective_complexLineSum_iff {ξ : ι → F} {j : F →L[ℝ] F} :
+    Function.Surjective (complexLineSum ξ j) ↔
+      Submodule.span ℝ (Set.range ξ ∪ Set.range fun i ↦ j (ξ i)) = ⊤ := by
+  rw [← range_complexLineSum, LinearMap.range_eq_top, ContinuousLinearMap.coe_coe]
+
 end TauCeti
 
 /-! ### Positive forms on complex lines -/
@@ -87,7 +113,38 @@ namespace ContinuousAlternatingMap.IsPositiveOneOne
 
 open TauCeti
 
-variable {j : F →L[ℝ] F} {p : F [⋀^Fin 2]→L[ℝ] ℝ}
+variable {j : F →L[ℝ] F} {p q : F [⋀^Fin 2]→L[ℝ] ℝ}
+
+/-- The zero form is a positive `(1,1)`-form. -/
+theorem zero : (0 : F [⋀^Fin 2]→L[ℝ] ℝ).IsPositiveOneOne j :=
+  ⟨fun _ _ ↦ by simp, fun _ ↦ le_rfl⟩
+
+/-- The sum of two positive `(1,1)`-forms is a positive `(1,1)`-form. -/
+theorem add (hp : p.IsPositiveOneOne j) (hq : q.IsPositiveOneOne j) :
+    (p + q).IsPositiveOneOne j :=
+  ⟨fun v w ↦ by simp only [add_apply, hp.apply_map_left, hq.apply_map_left, neg_add],
+    fun v ↦ add_nonneg (hp.nonneg v) (hq.nonneg v)⟩
+
+/-- A nonnegative multiple of a positive `(1,1)`-form is a positive `(1,1)`-form. -/
+theorem smul (hp : p.IsPositiveOneOne j) {c : ℝ} (hc : 0 ≤ c) : (c • p).IsPositiveOneOne j :=
+  ⟨fun v w ↦ by simp only [smul_apply, hp.apply_map_left, smul_eq_mul, mul_neg],
+    fun v ↦ mul_nonneg hc (hp.nonneg v)⟩
+
+/-- A positive `(1,1)`-form is invariant under an almost complex structure `j`, `j² = -1`. -/
+theorem apply_map_map (hp : p.IsPositiveOneOne j) (hj : ∀ v, j (j v) = -v) (v w : F) :
+    p ![j v, j w] = p ![v, w] := by
+  rw [hp.apply_map_left, hj, p.apply_vecCons_neg_right, neg_neg]
+
+/-- The pullback of a positive `(1,1)`-form by a map intertwining the endomorphisms is a positive
+`(1,1)`-form. -/
+theorem compContinuousLinearMap {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {j' : F' →L[ℝ] F'} {L : F' →L[ℝ] F} (hp : p.IsPositiveOneOne j)
+    (hL : ∀ v, L (j' v) = j (L v)) : (p.compContinuousLinearMap L).IsPositiveOneOne j' := by
+  refine ⟨fun v w ↦ ?_, fun v ↦ ?_⟩
+  · rw [compContinuousLinearMap_apply_vecCons_two, compContinuousLinearMap_apply_vecCons_two, hL,
+      hL, hp.apply_map_left]
+  · rw [compContinuousLinearMap_apply_vecCons_two, hL]
+    exact hp.nonneg _
 
 /-- The Cauchy–Schwarz inequality for the form `(v, w) ↦ p(v, j w)` of a positive `(1,1)`-form,
 with the arithmetic mean of the two values. -/
@@ -102,8 +159,9 @@ theorem abs_apply_map_le (hp : p.IsPositiveOneOne j) (v w : F) :
   rw [abs_le]
   constructor <;> linarith
 
-/-- On combinations of the vectors `ξ i` and `j (ξ i)`, a positive `(1,1)`-form is bounded by the
-sum of its values on the complex lines through the `ξ i`. -/
+/-- On combinations of the vectors `ξ i` and `j (ξ i)`, for an almost complex structure `j`,
+`j² = -1`, a positive `(1,1)`-form is bounded by `4 n² ‖w‖ ‖w'‖ ∑ i, p(ξ i, j (ξ i))`, where `n`
+is the number of vectors and `w`, `w'` are the coefficients of the two arguments. -/
 theorem abs_apply_complexLineSum_le (hp : p.IsPositiveOneOne j) (hj : ∀ v, j (j v) = -v)
     (ξ : ι → F) (w w' : ι → ℝ × ℝ) :
     |p ![complexLineSum ξ j w, complexLineSum ξ j w']| ≤
@@ -112,8 +170,7 @@ theorem abs_apply_complexLineSum_le (hp : p.IsPositiveOneOne j) (hj : ∀ v, j (
   have hq (i) : p ![ξ i, j (ξ i)] ≤ Q :=
     Finset.single_le_sum (f := fun i ↦ p ![ξ i, j (ξ i)]) (fun i _ ↦ hp.nonneg _)
       (Finset.mem_univ i)
-  have hjq (v) : p ![j v, j (j v)] = p ![v, j v] := by
-    rw [hp.apply_map_left, hj, p.apply_vecCons_neg_right, neg_neg]
+  have hjq (v) : p ![j v, j (j v)] = p ![v, j v] := hp.apply_map_map hj v (j v)
   have b1 (i k) : |p ![ξ i, j (ξ k)]| ≤ Q :=
     (hp.abs_apply_map_le _ _).trans (by linarith [hq i, hq k])
   have b2 (i k) : |p ![ξ i, ξ k]| ≤ Q := by

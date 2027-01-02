@@ -13,31 +13,17 @@ import Mathlib.MeasureTheory.Function.Jacobian
 # Maps close to the identity
 
 Let `h` be a map on a set `s` that approximates the identity with constant `κ`, that is,
-`‖h x - h y - (x - y)‖ ≤ κ ‖x - y‖` for `x, y ∈ s` (`ApproximatesLinearOn h (.id 𝕜 E) s κ`).
-
-* If `s` is a closed ball `closedBall b ρ` of a Banach space, its image contains the closed ball of
-  radius `(1 - κ) ρ` about `h b` (`ApproximatesLinearOn.closedBall_subset_image_closedBall`).
-* On a finite-dimensional real space with a Haar measure, for every `m > 1` and all small `κ > 0`,
-  the map `h` changes integrals of nonnegative functions by a factor at most `m`
-  (`MeasureTheory.eventually_forall_approximatesLinearOn_id_lintegral_le`). No differentiability of
-  `h` is needed.
+`‖h x - h y - (x - y)‖ ≤ κ ‖x - y‖` for `x, y ∈ s` (`ApproximatesLinearOn h (.id ℝ E) s κ`).
+On a finite-dimensional real space with a Haar measure, for every `m > 1` and all small `κ > 0`,
+the map `h` changes integrals of nonnegative functions by a factor at most `m`
+(`MeasureTheory.eventually_forall_approximatesLinearOn_id_lintegral_le`). No differentiability of
+`h` is needed.
 -/
 
 public section
 
 open Filter Metric Set Topology
 open scoped ENNReal NNReal
-
-/-- A map approximating the identity with constant `κ` on a closed ball of radius `ρ` covers the
-closed ball of radius `(1 - κ) ρ` about the image of the centre. -/
-theorem ApproximatesLinearOn.closedBall_subset_image_closedBall {𝕜 E : Type*}
-    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
-    {h : E → E} {b : E} {ρ : ℝ} {κ : ℝ≥0}
-    (hh : ApproximatesLinearOn h (ContinuousLinearMap.id 𝕜 E) (closedBall b ρ) κ) (hρ : 0 ≤ ρ) :
-    closedBall (h b) ((1 - κ) * ρ) ⊆ h '' closedBall b ρ := by
-  have H := hh.surjOn_closedBall_of_nonlinearRightInverse
-    ⟨id, 1, fun y ↦ by simp, fun y ↦ rfl⟩ hρ subset_rfl
-  simpa [SurjOn] using H
 
 namespace MeasureTheory
 

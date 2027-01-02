@@ -46,13 +46,6 @@ open scoped ContDiff Manifold Real Topology Complex.UnitDisc
 
 noncomputable section
 
-/-- A section has no zero where a cutoff `χ` with `χ 0 = 0` takes the value `1` at its norm
-squared. -/
-theorem TauCeti.ne_zero_of_apply_norm_sq_eq_one {V : Type*} [SeminormedAddGroup V] {χ : ℝ → ℝ}
-    (hχ₀ : χ 0 = 0) {v : V} (hv : χ (‖v‖ ^ 2) = 1) : v ≠ 0 := by
-  rintro rfl
-  simp [hχ₀] at hv
-
 /-- The integral of a two-form over an open disc depends only on the disc near it, and is the
 integral over the closed disc. -/
 private theorem setIntegral_apply_mfderiv_ball_eq_closedBall {E H M : Type*} [NormedAddCommGroup E]
@@ -121,13 +114,12 @@ private theorem sectionZeroCharge_discRetraction_eq_degree
         min_eq_right h] using hRb.le
   · have hp : discRetraction b hb hb₁ (Complex.UnitDisc.mk _ hζ) = Complex.UnitDisc.mk _ hζ :=
       discRetraction_apply_of_norm_le (by simpa [abs_of_pos hR] using hRb.le)
-    have key (p : 𝔻) (h : p = Complex.UnitDisc.mk _ hζ) :
+    have key (p : 𝔻) (h : (p : ℂ) = (R : ℂ) * ζ) :
         frameCoord (J (G ((R : ℂ) * ζ))) (e ((R : ℂ) * ζ))
             (‖α (G ((R : ℂ) * ζ))‖⁻¹ • α (G ((R : ℂ) * ζ))) =
           frameCoord (J (G p)) (e p) (‖α (G p)‖⁻¹ • α (G p)) := by
-      subst h
-      rfl
-    exact (hd ζ).trans (key _ hp)
+      rw [h]
+    exact (hd ζ).trans (key _ ((congrArg _ hp).trans (Complex.UnitDisc.coe_mk _ hζ)))
 
 /-- **The integral of the cutoff current over a disc is the zero charge.** Let `w : ℂ → M` be a
 disc, smooth on the open disc of radius `s`, in the base of a Hermitian line whose complex structure

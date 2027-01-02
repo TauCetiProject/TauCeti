@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Current.Positive.ConeDefect
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Scaling
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.PositiveCone.Pullback
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Geometry.Manifold.Current.Coefficients
@@ -63,34 +64,6 @@ open scoped ContDiff ENNReal NNReal Manifold RealInnerProductSpace
 
 namespace TauCeti
 
-/-- Small rescalings of a `C¹` map vanishing at `0` are `C¹`-small on the unit disc. -/
-private theorem exists_pos_forall_rescale {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {V : ℂ → F} {r' : ℝ} (hr' : 0 < r') (hV : ContDiffOn ℝ 1 V (ball 0 r')) (hV0 : V 0 = 0)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ ρ₀ > 0, ρ₀ ≤ 1 ∧ ∀ ρ : ℝ, 0 < ρ → ρ ≤ ρ₀ → ∀ z ∈ ball (0 : ℂ) 1,
-      ρ • z ∈ ball (0 : ℂ) r' ∧ ‖V (ρ • z)‖ < ε ∧ ‖fderiv ℝ (fun z ↦ V (ρ • z)) z‖ ≤ ε := by
-  have h0 := isOpen_ball.mem_nhds (mem_ball_self hr' : (0 : ℂ) ∈ _)
-  have h1 : ∀ᶠ z in 𝓝 (0 : ℂ), ‖V z‖ < ε := by
-    have := (hV.continuousOn.continuousAt h0).norm
-    rw [ContinuousAt, hV0, norm_zero] at this
-    exact this.eventually_lt_const hε
-  have h2 : ∀ᶠ z in 𝓝 (0 : ℂ), ‖fderiv ℝ V z‖ < ‖fderiv ℝ V 0‖ + 1 :=
-    ((hV.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).continuousAt h0).norm
-      |>.eventually_lt_const (lt_add_one _)
-  obtain ⟨r, hr, h⟩ := Metric.eventually_nhds_iff_ball.1 ((h1.and h2).and h0)
-  set B := ‖fderiv ℝ V 0‖ + 1
-  have hB : 0 < B := by positivity
-  refine ⟨min 1 (min r (ε / B)), by positivity, min_le_left _ _, fun ρ hρ hρ₀ z hz ↦ ?_⟩
-  have hρr := hρ₀.trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hρε := (le_div_iff₀ hB).1 (hρ₀.trans ((min_le_right _ _).trans (min_le_right _ _)))
-  have hmem : ρ • z ∈ ball (0 : ℂ) r := by
-    rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hρ.le]
-    exact (mul_lt_of_lt_one_right hρ (mem_ball_zero_iff.1 hz)).trans_le hρr
-  obtain ⟨⟨h3, h4⟩, h5⟩ := h _ hmem
-  refine ⟨h5, h3, ?_⟩
-  rw [fderiv_comp_smul, norm_smul, Real.norm_of_nonneg hρ.le]
-  exact (by gcongr : ρ * ‖fderiv ℝ V (ρ • z)‖ ≤ ρ * B).trans hρε
-
 section Frame
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -127,6 +100,9 @@ private def pt (x : EuclideanSpace ℂ (Fin n)) : E := extChartAt I y y + A.Φ x
 
 private theorem pt_zero : A.pt 0 = extChartAt I y y := by simp [pt]
 
+private theorem apply_J'_pt (x v) : A.Φ (A.J' x v) = J.inChart y (A.pt x) (A.Φ v) :=
+  A.apply_J' x v
+
 private theorem continuous_pt : Continuous A.pt := continuous_const.add A.Φ.continuous
 
 private theorem hasFDerivAt_pt (x) : HasFDerivAt A.pt (A.Φ : _ →L[ℝ] E) x :=
@@ -136,6 +112,10 @@ private theorem hasFDerivAt_pt (x) : HasFDerivAt A.pt (A.Φ : _ →L[ℝ] E) x :
 private def ptDeriv (x : EuclideanSpace ℂ (Fin n)) :
     EuclideanSpace ℂ (Fin n) →L[ℝ] TangentSpace I ((extChartAt I y).symm (A.pt x)) :=
   (mfderiv 𝓘(ℝ, E) I (extChartAt I y).symm (A.pt x)) ∘L (A.Φ : _ →L[ℝ] E)
+
+private theorem ptDeriv_apply (x v : EuclideanSpace ℂ (Fin n)) :
+    A.ptDeriv x v = mfderiv 𝓘(ℝ, E) I (extChartAt I y).symm (A.pt x) (A.Φ v) :=
+  rfl
 
 /-- A two-form on `M` in the coordinates. -/
 private def readForm (Θ : RoughForm I M ℝ 2) (x : EuclideanSpace ℂ (Fin n)) :
@@ -148,7 +128,7 @@ omit [I.Boundaryless] in
 private theorem J'_J' {x : EuclideanSpace ℂ (Fin n)} (hx : A.pt x ∈ (extChartAt I y).target) (v) :
     A.J' x (A.J' x v) = -v :=
   A.Φ.injective <| by
-    rw [A.apply_J', A.apply_J', map_neg]
+    rw [A.apply_J'_pt, A.apply_J'_pt, map_neg]
     exact J.inChart_inChart y hx _
 
 private theorem readForm_eq (Θ : RoughForm I M ℝ 2) (x : EuclideanSpace ℂ (Fin n)) :
@@ -209,8 +189,8 @@ private theorem contDiffOn_readMap {u : ℂ → M} {S : Set ℂ} (hS : IsOpen S)
   rw [mul_one] at h2
   rw [hd.fderiv]
   apply A.Φ.injective
-  rw [map_add, A.apply_J', map_zero]
-  have h3 : extChartAt I y y + A.Φ (A.readMap u z) = extChartAt I y (u z) := A.pt_readMap u z
+  rw [map_add, A.apply_J'_pt, map_zero]
+  have h3 := A.pt_readMap u z
   have h4 := J.inChart_inChart y ((extChartAt I y).map_source (huS z hz))
     (fderiv ℝ (extChartAt I y ∘ u) z 1)
   have h5 (v : ℂ) : A.Φ (((A.Φ.symm : E →L[ℝ] EuclideanSpace ℂ (Fin n)) ∘L
@@ -242,9 +222,9 @@ private theorem isPseudoholomorphicOn_symm_comp [FiniteDimensional ℝ E]
     refine isPseudoholomorphicOn_iff.2 fun z hz ↦
       (isPseudoholomorphicAt_extChartAt_symm_comp J y (hd z hz).differentiableAt (hwS z hz)
         ?_).isPseudoholomorphicWithinAt
-    rw [(hd z hz).fderiv]
+    rw [(hd z hz).fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
     have := congrArg A.Φ (hCR z hz)
-    rw [map_add, A.apply_J', map_zero] at this
+    rw [map_add, A.apply_J'_pt, map_zero] at this
     exact this
   have h2 : ContMDiffOn 𝓘(ℝ, ℂ) I 1 (fun z ↦ (extChartAt I y).symm (A.pt (w z))) S :=
     (contMDiffOn_extChartAt_symm (n := 1) y).comp
@@ -314,8 +294,8 @@ private theorem exists_positive_enorm_sub_le (hjo : J.IsCompatibleOrientation o)
       simp only [J.almostComplexStructureAt_apply]
       exact hjo.inner_apply_apply _ v w) (L := A.ptDeriv x)
     (fun v ↦ by
-      simp only [ptDeriv, J.almostComplexStructureAt_apply]
-      exact (congrArg _ (A.apply_J' x v)).trans (J.mfderiv_extChartAt_symm_inChart_apply y hx _))
+      rw [J.almostComplexStructureAt_apply, A.ptDeriv_apply, A.ptDeriv_apply, A.apply_J'_pt]
+      exact J.mfderiv_extChartAt_symm_inChart_apply y hx _)
     (Θ ((extChartAt I y).symm (A.pt x)))
   refine ⟨p, hp₁, ?_⟩
   rw [RoughForm.coneDefect_eq_infDist_positiveCone
@@ -339,13 +319,12 @@ private theorem exists_pos_forall_ball {K : Set M} (hK : K ∈ 𝓝 y) :
   have hm := ((continuousOn_chartVolumeDensity_extChartAt_symm (I := I) y).continuousAt
     (extChartAt_target_mem_nhds y)).eventually (lt_mem_nhds (half_lt_self hpos))
   obtain ⟨r₀, hr₀, h⟩ := Metric.eventually_nhds_iff_ball.1 (hpt.eventually
-    ((show ∀ᶠ v in _, v ∈ (extChartAt I y).target from extChartAt_target_mem_nhds y).and
-      ((show ∀ᶠ v in _, (extChartAt I y).symm v ∈ K from extChartAt_preimage_mem_nhds hK).and
-        (hm.and hC))))
+    ((eventually_mem_set.2 (extChartAt_target_mem_nhds y)).and
+      ((eventually_mem_set.2 (extChartAt_preimage_mem_nhds hK)).and (hm.and hC))))
   refine ⟨r₀, hr₀, C * ‖(A.Φ : EuclideanSpace ℂ (Fin n) →L[ℝ] E)‖, _, half_pos hpos,
     fun x hx ↦ ?_⟩
   obtain ⟨h₁, h₂, h₃, h₄⟩ := h x hx
-  refine ⟨h₁, h₂, h₃.le,
+  refine ⟨h₁, mem_preimage.1 h₂, h₃.le,
     (ContinuousLinearMap.opNorm_comp_le (E := EuclideanSpace ℂ (Fin n)) (F := E)
       (G := TangentSpace I ((extChartAt I y).symm (A.pt x))) _ _).trans ?_⟩
   rw [mfderivWithin_univ] at h₄
@@ -537,8 +516,8 @@ public theorem exists_forall_eventually_exists_isPseudoholomorphicOn_integral_po
       (extChartAt_source_mem_nhds (I := I) y)))
   obtain ⟨hV, hVCR⟩ := A.contDiffOn_readMap isOpen_ball (hu.mono fun z hz ↦ (hur' hz).1)
     (hJu.mono fun z hz ↦ (hur' hz).1) fun z hz ↦ (hur' hz).2
-  obtain ⟨ρ₀, hρ₀, -, hρ⟩ := exists_pos_forall_rescale hr' hV (by simp [AdaptedFrame.readMap, hy])
-    (half_pos hr₂)
+  obtain ⟨ρ₀, hρ₀, -, hρ⟩ := exists_pos_forall_norm_comp_smul_lt hr' hV
+    (by simp [AdaptedFrame.readMap, hy]) (half_pos hr₂)
   refine ⟨ρ₀, hρ₀, fun ρ hρ0 hρρ₀ ↦ ?_⟩
   have hsc := hρ ρ hρ0 hρρ₀
   refine ⟨fun z hz ↦ hur' (hsc z hz).1, fun R s hR hRs hs δ hδ ↦ ?_⟩
