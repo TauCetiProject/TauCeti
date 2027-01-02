@@ -272,6 +272,12 @@ theorem dagger_hom_hom
     {M N : ObjectProperty.FullSubcategory (DaggerFrobeniusBimod (P := P) (Q := Q))} (f : M ⟶ N) :
     (dagger f).hom.hom = dagger f.hom.hom := (rfl)
 
+/-- The functor from dagger Frobenius bimodules to the ambient category preserves daggers. -/
+instance preservesDagger_ι_comp_forget :
+    (ObjectProperty.ι (DaggerFrobeniusBimod (P := P) (Q := Q)) ⋙
+      Bimod.forget P).PreservesDagger where
+  map_dagger f := dagger_hom_hom f
+
 /-- The dagger on dagger Frobenius bimodules is additive. -/
 instance [Preadditive C] [MonoidalPreadditive C] [DaggerPreadditive C] :
     DaggerPreadditive
