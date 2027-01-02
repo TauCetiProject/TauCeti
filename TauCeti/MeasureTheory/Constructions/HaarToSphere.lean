@@ -9,10 +9,17 @@ public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.FDeriv.Partial
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.BallRadius
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -110,11 +117,17 @@ Public formalization references:
 * `MeasureTheory.Measure.toSphere_singleton`: points are null in dimension at least two.
 * `ContinuousOn.hasDerivAt_setIntegral_ball`: the derivative in the radius of the integral of a
   continuous function over a ball is its integral over the sphere of that radius.
+* `TauCeti.hasDerivAt_setIntegral_ball_comp`: Reynolds transport on a ball of moving radius,
+  for an integrand `C¹` near the closed ball.
 * `ContDiff.hasDerivAt_integral_toSphere_add_smul`: the derivative in the radius of the integral
   of a `C¹` function over a sphere is the integral of its radial derivative.
 
 The antipodal-invariance and singleton lemmas are adapted from Giada Franz's local
-formalization of Hersch's balancing lemma.
+formalization of Hersch's balancing lemma. `TauCeti.hasDerivAt_setIntegral_ball_comp` is adapted
+from `PDE.Analysis.hasDerivAt_ballIntegral_moving` of PDEAtlas
+(https://github.com/lean-dojo/PDEAtlas), commit `3109340`,
+`PDE/Analysis/Calculus/MovingBall.lean`, Apache-2.0, and follows L. C. Evans, *Partial
+Differential Equations*, 2nd ed., App. C.4, Theorem 6.
 -/
 
 public section
@@ -963,6 +976,101 @@ theorem _root_.ContinuousOn.hasDerivAt_setIntegral_ball {F : Type*} [NormedAddCo
   refine (hg.integral_hasDerivAt_of_mem_Ioo hσ).congr_of_eventuallyEq ?_
   filter_upwards [isOpen_Ioo.mem_nhds hσ] with s hs
   exact heq s (Ioo_subset_Icc_self hs)
+
+/-- Reynolds transport on a ball of moving radius, for an integrand `C¹` on all of space-time. -/
+private theorem hasDerivAt_setIntegral_ball_comp_of_contDiff {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : ℝ → E → F} (hf : ContDiff ℝ 1 (Function.uncurry f))
+    (c : E) {ρ : ℝ → ℝ} {t ρ' : ℝ} (hρ : HasDerivAt ρ ρ' t) (hρt : 0 < ρ t) :
+    HasDerivAt (fun s ↦ ∫ x in ball c (ρ s), f s x ∂μ)
+      ((∫ x in ball c (ρ t), deriv (fun s ↦ f s x) t ∂μ) + ρ' • (ρ t ^ (finrank ℝ E - 1) •
+        ∫ θ : sphere (0 : E) 1, f t (c + ρ t • (θ : E)) ∂μ.toSphere)) t := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp [integral_of_not_completeSpace hF, hasDerivAt_const]
+  have hft : Continuous fun p : ℝ × E ↦ fderiv ℝ (fun τ ↦ f τ p.2) p.1 :=
+    (continuous_fderiv_slice_right (f := fun x τ ↦ f τ x)
+      (hf.comp (contDiff_snd.prodMk contDiff_fst))).comp continuous_swap
+  let Φ : ℝ → ℝ → F := fun s r ↦ ∫ x in ball c r, f s x ∂μ
+  let L₁ : ℝ → ℝ → ℝ →L[ℝ] F := fun s r ↦ ∫ x in ball c r, fderiv ℝ (fun τ ↦ f τ x) s ∂μ
+  let L₂ : ℝ → ℝ → ℝ →L[ℝ] F := fun s r ↦ ContinuousLinearMap.toSpanSingleton ℝ
+    (r ^ (finrank ℝ E - 1) • ∫ θ : sphere (0 : E) 1, f s (c + r • (θ : E)) ∂μ.toSphere)
+  -- The partial derivatives of `Φ` in time and radius, and their continuity at `(t, ρ t)`.
+  have h₁ : ∀ᶠ q in 𝓝 (t, ρ t), HasFDerivAt (Φ · q.2) (Function.uncurry L₁ q) q.1 :=
+    .of_forall fun q ↦ hasFDerivAt_integral_of_contDiffOn (u := univ) univ_mem
+      (isCompact_closedBall c q.2) measure_ball_lt_top.ne ball_subset_closedBall
+      (hf.contDiffOn (s := univ ×ˢ closedBall c q.2))
+  have h₂ : ∀ᶠ q in 𝓝 (t, ρ t), HasFDerivAt (Φ q.1 ·) (Function.uncurry L₂ q) q.2 := by
+    filter_upwards [continuous_snd.continuousAt.eventually (lt_mem_nhds hρt)] with q hq
+    have hq1 : Continuous (f q.1) := hf.continuous.uncurry_left q.1
+    exact ((hq1.continuousOn (s := closedBall c (q.2 + 1))).hasDerivAt_setIntegral_ball (μ := μ)
+      ⟨hq, by linarith⟩).hasFDerivAt
+  have hc₁ : ContinuousAt (Function.uncurry L₁) (t, ρ t) :=
+    (hft.comp (continuous_fst.fst.prodMk continuous_snd)).continuousAt_setIntegral_ball
+      (g := fun (q : ℝ × ℝ) x ↦ fderiv ℝ (fun τ ↦ f τ x) q.1)
+      (c := fun _ ↦ c) (r := Prod.snd)
+      continuousAt_const continuousAt_snd (Measure.addHaar_sphere_of_ne_zero μ c hρt.ne')
+  have hc₂ : ContinuousAt (Function.uncurry L₂) (t, ρ t) := by
+    have hspan : Continuous fun a : F ↦ ContinuousLinearMap.toSpanSingleton ℝ a :=
+      (ContinuousLinearMap.toSpanSingletonLIE ℝ F).continuous
+    refine (hspan.comp ((continuous_snd.pow _).smul ?_)).continuousAt
+    simpa only [Measure.restrict_univ] using continuous_parametric_integral_of_continuous
+      (μ := μ.toSphere) (f := fun (q : ℝ × ℝ) (θ : sphere (0 : E) 1) ↦ f q.1 (c + q.2 • (θ : E)))
+      (hf.continuous.comp (f := fun p : (ℝ × ℝ) × sphere (0 : E) 1 ↦
+        (p.1.1, c + p.1.2 • (p.2 : E))) (by fun_prop)) isCompact_univ
+  have h := (hasStrictFDerivAt_uncurry_coprod (f₁ := L₁) (f₂ := L₂) h₁ h₂ hc₁ hc₂).hasFDerivAt
+    |>.comp_hasDerivAt (f := fun s ↦ (s, ρ s)) t ((hasDerivAt_id' t).prodMk hρ)
+  refine h.congr_deriv ?_
+  simp only [ContinuousLinearMap.coprod_apply, L₁, L₂, Function.HasUncurry.uncurry, id_eq,
+    ContinuousLinearMap.toSpanSingleton_apply]
+  congr 1
+  have hint : IntegrableOn (fun x ↦ fderiv ℝ (fun τ ↦ f τ x) t) (ball c (ρ t)) μ :=
+    (hft.comp (continuous_const.prodMk continuous_id)).continuousOn.integrableOn_ball
+  rw [ContinuousLinearMap.integral_apply hint]
+  simp only [fderiv_eq_smul_deriv, one_smul]
+
+/-- **Reynolds transport on a ball of moving radius.** Let `f : ℝ → E → F` be `C¹` jointly in
+`(t, x)` at every point of `{t} × closedBall c (ρ t)`, and let the radius `ρ` have derivative `ρ'`
+at `t`, with `ρ t > 0`. Then `t ↦ ∫_{B(c, ρ t)} f t` has derivative
+`∫_{B(c, ρ t)} ∂ₜf t + ρ' • ρ(t) ^ (d - 1) • ∫_S f t (c + ρ(t) θ) dθ` at `t`, where `d` is the
+dimension of `E` and `S` the unit sphere with the surface measure `μ.toSphere`. -/
+theorem hasDerivAt_setIntegral_ball_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : ℝ → E → F} (c : E) {ρ : ℝ → ℝ} {t ρ' : ℝ}
+    (hf : ∀ x ∈ closedBall c (ρ t), ContDiffAt ℝ 1 (Function.uncurry f) (t, x))
+    (hρ : HasDerivAt ρ ρ' t) (hρt : 0 < ρ t) :
+    HasDerivAt (fun s ↦ ∫ x in ball c (ρ s), f s x ∂μ)
+      ((∫ x in ball c (ρ t), deriv (fun s ↦ f s x) t ∂μ) + ρ' • (ρ t ^ (finrank ℝ E - 1) •
+        ∫ θ : sphere (0 : E) 1, f t (c + ρ t • (θ : E)) ∂μ.toSphere)) t := by
+  -- Replace `f` by a globally `C¹` function agreeing with it near `{t} × closedBall c (ρ t)`.
+  have hK : IsCompact ({t} ×ˢ closedBall c (ρ t) : Set (ℝ × E)) :=
+    isCompact_singleton.prod (isCompact_closedBall c (ρ t))
+  obtain ⟨g, δ, hδ, hg, -, hgf⟩ := hK.exists_contDiff_hasCompactSupport_eqOn_thickening 1
+    (f := Function.uncurry f) fun p hp ↦ by
+      obtain ⟨t', x⟩ := p
+      obtain ⟨rfl, hx⟩ := hp
+      exact hf x hx
+  have hgf' (x : E) (hx : x ∈ closedBall c (ρ t)) : g =ᶠ[𝓝 (t, x)] Function.uncurry f :=
+    hgf.eventuallyEq_of_mem (isOpen_thickening.mem_nhds (self_subset_thickening hδ _ ⟨rfl, hx⟩))
+  have h := hasDerivAt_setIntegral_ball_comp_of_contDiff (μ := μ) (f := Function.curry g)
+    (by simpa using hg) c hρ hρt
+  have hd : ∫ x in ball c (ρ t), deriv (fun s ↦ Function.curry g s x) t ∂μ =
+      ∫ x in ball c (ρ t), deriv (fun s ↦ f s x) t ∂μ :=
+    setIntegral_congr_fun measurableSet_ball fun x hx ↦
+      (Filter.EventuallyEq.comp_tendsto (hgf' x (ball_subset_closedBall hx))
+        ((continuous_id.prodMk continuous_const).tendsto' t (t, x) rfl)).deriv_eq
+  have hS : ∫ θ : sphere (0 : E) 1, Function.curry g t (c + ρ t • (θ : E)) ∂μ.toSphere =
+      ∫ θ : sphere (0 : E) 1, f t (c + ρ t • (θ : E)) ∂μ.toSphere :=
+    integral_congr_ae (.of_forall fun θ ↦ (hgf' _ (sphere_subset_closedBall
+      (add_smul_mem_sphere_one hρt.le θ.property))).eq_of_nhds)
+  rw [hd, hS] at h
+  -- The two ball integrals agree for times near `t`.
+  refine h.congr_of_eventuallyEq ?_
+  filter_upwards [Metric.ball_mem_nhds t hδ,
+    hρ.continuousAt.eventually (gt_mem_nhds (lt_add_of_pos_right (ρ t) hδ))] with s hs hρs
+  refine setIntegral_congr_fun measurableSet_ball fun x hx ↦ (hgf (x := (s, x)) ?_).symm
+  have hx' : x ∈ thickening δ (closedBall c (ρ t)) := by
+    rw [thickening_closedBall hδ hρt.le, add_comm]; exact ball_subset_ball hρs.le hx
+  obtain ⟨y, hy, hxy⟩ := mem_thickening_iff.1 hx'
+  exact mem_thickening_iff.2 ⟨(t, y), ⟨rfl, hy⟩, by rw [Prod.dist_eq]; exact max_lt hs hxy⟩
 
 /-- **The radial derivative of sphere integrals.** For `u` of class `C¹`, the integral of `u` over
 the sphere of radius `r` about `c`, parametrized by the unit sphere with the surface measure
