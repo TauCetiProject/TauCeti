@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.Cardinal.Order
+import Mathlib.Basic.Finite.Prod
+import Mathlib.Data.Fintype.Powerset
 import Mathlib.Order.Antisymmetrization
 import Mathlib.Order.Prod.Lex.Basic
 
@@ -27,6 +29,9 @@ such as a height function, so that each face is enumerated increasingly in that 
 In the same way a preorder is refined to a partial order with the same pairs of comparable elements
 (`TauCeti.exists_partialOrder_equiv`): elements which are `≤` each other are ordered by their
 cardinals under `embeddingToCardinal`.
+
+If `ι` is finite, a map `c₀ : ι → β` with a given property has a refinement `c` with this property
+that is maximal: no strictly finer map has it (`TauCeti.exists_maximal_refinement`).
 -/
 
 public section
@@ -75,6 +80,20 @@ theorem strictMonoOn_refineLinearOrder {β γ : Type*} [LinearOrder γ] {o' : β
     letI := refineLinearOrder o'
     StrictMonoOn f s := fun a ha b hb hab =>
   refineLinearOrder_lt_of_lt o' (h a ha b hb ((refineLinearOrder_lt_iff_of_injOn o hs ha hb).1 hab))
+
+/-- **Maximal refinements.** Let `c₀` be a map with property `p` from a finite type to a type with a
+relation `<`. Among the maps `c` with property `p` that refine `c₀`, in the sense that `c₀ i < c₀ j`
+implies `c i < c j`, there is a maximal one: no refinement `c'` of `c` with `c' i < c' j` for some
+`i` and `j` with `¬ c i < c j` has property `p`. -/
+theorem exists_maximal_refinement {ι β : Type*} [Finite ι] [LT β] {p : (ι → β) → Prop} {c₀ : ι → β}
+    (h₀ : p c₀) :
+    ∃ c, p c ∧ (∀ i j, c₀ i < c₀ j → c i < c j) ∧
+      ∀ c', (∀ i j, c i < c j → c' i < c' j) → (∃ i j, ¬ c i < c j ∧ c' i < c' j) → ¬ p c' := by
+  obtain ⟨c, ⟨hc, hc₀⟩, hmax⟩ := exists_maximalFor_of_wellFoundedGT
+    (fun c ↦ p c ∧ ∀ i j, c₀ i < c₀ j → c i < c j) (fun c ↦ {x : ι × ι | c x.1 < c x.2})
+    ⟨c₀, h₀, fun _ _ ↦ id⟩
+  exact ⟨c, hc, hc₀, fun c' hcc' ⟨i, j, hij, hij'⟩ h ↦ hij <|
+    hmax ⟨h, fun i j h ↦ hcc' i j (hc₀ i j h)⟩ (fun x hx ↦ hcc' x.1 x.2 hx) (a := (i, j)) hij'⟩
 
 /-- **Breaking the ties of a preorder.** For every preorder `P` there is a partial order `P'` with a
 monotone bijection to `P` which has the same pairs of comparable elements, and hence the same

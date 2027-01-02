@@ -33,8 +33,9 @@ centre of the Levi subgroup contains an element that is strictly positive for al
 * `TauCeti.hasBasis_nhds_one_map_ker_map_quotientMk`: the neighbourhood basis.
 * `TauCeti.isOpen_map_ker_map_quotientMk`, `TauCeti.isCompact_map_ker_map_quotientMk`: these
   subgroups are open, and compact over a nonarchimedean local field.
-* `TauCeti.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by multiples of a
-  strictly antitone cocharacter contracts block unitriangular matrices.
+* `TauCeti.eventually_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by large
+  multiples of a cocharacter contracts the block unitriangular matrices of a ranking along which its
+  exponents strictly decrease.
 * `TauCeti.isStrictlyPositive_blockCocharacter`: strictly positive cocharacters.
 * `TauCeti.exists_mem_center_leviSubgroup_forall_isStrictlyPositive`: a strictly positive element in
   the centre of the Levi subgroup, for every ranking of the indices.
@@ -86,16 +87,19 @@ theorem isOpen_map_ker_map_quotientMk (r : ℕ) :
     (SetLike.coe_subset_coe.2 <| Subgroup.map_mono <|
       GeneralLinearGroup.ker_map_quotientMk_mono (Ideal.pow_le_pow_right r.le_succ))
 
-/-- Let `ϖ ≠ 0` lie in the maximal ideal and let `a` be strictly antitone on the values of `b`. Then
-conjugation by `ν_{n a}(ϖ)`, for some `n`, carries a given block unitriangular matrix into the
-principal congruence subgroup of level `𝓂[F] ^ r`. -/
-theorem exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker {b : I → β} {π : 𝒪[F]}
-    (hπ : π ∈ 𝓂[F]) {ϖ : Fˣ} (hϖ : (π : F) = ϖ) {a : β → ℤ}
-    (ha : StrictAntiOn a (Set.range b)) (r : ℕ) {u : GL I F}
-    (hu : u ∈ unitriangularSubgroup b F) :
-    ∃ n : ℕ, blockCocharacter b ϖ (n • a) * u * (blockCocharacter b ϖ (n • a))⁻¹ ∈
+omit [TopologicalSpace F] [IsValuativeTopology F] in
+/-- Let `ϖ ≠ 0` lie in the maximal ideal and let the exponents `a ∘ b` satisfy
+`a (b j) < a (b i)` whenever `lev i < lev j`. Then conjugation by `ν_{n a}(ϖ)`, for all large `n`,
+carries a given matrix that is block unitriangular for `lev` into the principal congruence subgroup
+of level `𝓂[F] ^ r`. -/
+theorem eventually_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker {α : Type*} {b : I → α}
+    {lev : I → β} {π : 𝒪[F]} (hπ : π ∈ 𝓂[F]) {ϖ : Fˣ} (hϖ : (π : F) = ϖ) {a : α → ℤ}
+    (ha : ∀ ⦃i j⦄, lev i < lev j → a (b j) < a (b i)) (r : ℕ) {u : GL I F}
+    (hu : u ∈ unitriangularSubgroup lev F) :
+    ∀ᶠ n : ℕ in atTop, blockCocharacter b ϖ (n • a) * u * (blockCocharacter b ϖ (n • a))⁻¹ ∈
       (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
         (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) := by
+  let := ValuativeRel.topologicalSpace F
   -- For large `n` all the products `ϖ ^ n * u i j` lie in the image of `𝓂[F] ^ r`.
   have hJ : algebraMap 𝒪[F] F '' ((𝓂[F] ^ r : Ideal 𝒪[F]) : Set 𝒪[F]) ∈ 𝓝 (0 : F) := by
     rw [Algebra.coe_algebraMap_ofSubsemiring]
@@ -111,14 +115,17 @@ theorem exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker {b : I → β} {π
     exact h hJ
   obtain ⟨n, hn⟩ := eventually_atTop.1 <|
     eventually_all.2 fun i : I ↦ eventually_all.2 fun j : I ↦ hev (u i j)
-  refine ⟨n, (mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup
-    (blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ _ hu)).2 fun i j hij ↦ ?_⟩
-  -- Conjugation multiplies the entry `u i j` by `ϖ ^ k` for some `k ≥ n`.
-  have hle := ha.natCast_le_nsmul_sub_nsmul n ⟨i, rfl⟩ ⟨j, rfl⟩ hij
-  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (n.cast_nonneg.trans hle)
+  filter_upwards [eventually_ge_atTop n] with l hl
+  refine (mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup
+    (blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ _ hu)).2 fun i j hij ↦ ?_
+  -- Conjugation multiplies the entry `u i j` by `ϖ ^ k` for some `k ≥ l`.
+  have hle : (l : ℤ) ≤ (l • a) (b i) - (l • a) (b j) := by
+    simp only [Pi.smul_apply, nsmul_eq_mul, ← mul_sub]
+    exact le_mul_of_one_le_right l.cast_nonneg (by have := ha hij; omega)
+  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (l.cast_nonneg.trans hle)
   rw [Units.val_mul, Units.val_mul, blockCocharacter_mul_mul_inv_apply, hk, zpow_natCast,
     Units.val_pow_eq_pow_val]
-  exact hn k (Int.ofNat_le.1 (hk ▸ hle)) i j
+  exact hn k (hl.trans (Int.ofNat_le.1 (hk ▸ hle))) i j
 
 /-- **Strictly positive elements of `GL_m(F)`.** Let `ϖ ≠ 0` lie in the maximal ideal, for instance
 a uniformizer, and let `a` be strictly antitone on the values of `b`. Then the block-central
@@ -133,7 +140,8 @@ theorem isStrictlyPositive_blockCocharacter {b : I → β} {π : 𝒪[F]}
   mem_positiveSubmonoid := blockCocharacter_mem_positiveSubmonoid
     ((Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ) ha.antitoneOn
   exists_pow_mul_mul_inv_mem u hu := by
-    obtain ⟨n, hn⟩ := exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker hπ hϖ ha r hu
+    obtain ⟨n, hn⟩ := (eventually_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker hπ hϖ
+      (fun i j hij ↦ ha ⟨i, rfl⟩ ⟨j, rfl⟩ hij) r hu).exists
     refine ⟨n, ?_⟩
     rw [Subgroup.subtype_apply, ← blockCocharacter_nsmul]
     exact ⟨hn, blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ _ hu⟩

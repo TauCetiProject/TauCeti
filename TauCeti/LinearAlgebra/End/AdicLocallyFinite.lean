@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.Module.Submodule.Finite
 public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.End.OrbitSpan
+import TauCeti.Algebra.Module.Submodule.IteratedMap
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 
 /-!
@@ -57,6 +58,11 @@ passes to submodules of a module killed by a power of `I`, and it is detected mo
 * `Module.End.IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute`: over a noetherian ring,
   two commuting endomorphisms which are locally finite for the zero ideal have a common finitely
   generated stable submodule around every finitely generated submodule.
+* `Module.End.exists_fg_forall_mem_invtSubmodule_of_pairwise_commute`: the same for finitely many
+  pairwise commuting endomorphisms.
+* `Module.End.IsLocallyFinite.exists_fg_mem_invtSubmodule_forall_commute`: the induction step, which
+  enlarges a finitely generated submodule to one stable under `T` without losing stability under
+  endomorphisms commuting with `T`.
 * `Module.End.isLocallyFinite_bot_of_forall_exists_aeval_apply_eq_zero`: an endomorphism of a
   vector space is locally finite for the zero ideal when every vector is killed by a nonzero
   polynomial in it.
@@ -183,6 +189,12 @@ theorem isLocallyFinite_zero : (0 : Module.End R M).IsLocallyFinite I :=
 @[simp]
 theorem isLocallyFinite_one : (1 : Module.End R M).IsLocallyFinite I :=
   fun _ v ↦ ⟨R ∙ v, fg_span_singleton v, fun _ ↦ by simp [mem_sup_left]⟩
+
+/-- A scalar is locally finite: the orbit of `v` lies in the line spanned by `v`. -/
+@[simp]
+theorem isLocallyFinite_algebraMap (r : R) : (algebraMap R (Module.End R M) r).IsLocallyFinite I :=
+  fun _ v ↦ ⟨R ∙ v, fg_span_singleton v, fun k ↦
+    mem_sup_left <| mem_span_singleton.2 ⟨r ^ k, by simp [← map_pow]⟩⟩
 
 /-! ### Stability -/
 
@@ -341,6 +353,41 @@ theorem isLocallyFinite_bot_iff [IsNoetherianRing R] :
   · obtain ⟨P, hPT, hP, hv⟩ := h v
     exact ⟨P, hP, hv, ((mem_invtSubmodule T).1 hPT).trans (comap_mono le_sup_left)⟩
 
+/-- Over a noetherian ring, let `T` be locally finite for the zero ideal. Then every finitely
+generated submodule lies in a finitely generated `T`-stable submodule that is also stable under
+every endomorphism which commutes with `T` and stabilizes the given submodule. -/
+theorem IsLocallyFinite.exists_fg_mem_invtSubmodule_forall_commute [IsNoetherianRing R]
+    (hT : T.IsLocallyFinite ⊥) {N : Submodule R M} (hN : N.FG) :
+    ∃ P ∈ T.invtSubmodule, P.FG ∧ N ≤ P ∧
+      ∀ S : Module.End R M, Commute S T → N ∈ S.invtSubmodule → P ∈ S.invtSubmodule := by
+  obtain ⟨P, hPT, hP, hNP⟩ := hT.exists_fg_mem_invtSubmodule hN
+  -- The span of the `T`-orbits of `N` has all the stability properties and lies in `P`.
+  refine ⟨⨆ i : ℕ, N.map (T ^ i), iSup_map_pow_mem_invtSubmodule T N,
+    hP.of_le ((iSup_map_pow_le_iff hPT).2 hNP),
+    le_sup_left.trans (N.sup_map_iSup_map_pow T).le, fun S hST hNS ↦ ?_⟩
+  rw [mem_invtSubmodule_iff_map_le] at hNS ⊢
+  rw [Submodule.map_iSup]
+  refine iSup_mono fun i ↦ ?_
+  rw [← Submodule.map_comp, ← mul_eq_comp, (hST.pow_right i).eq, mul_eq_comp, Submodule.map_comp]
+  exact Submodule.map_mono hNS
+
+/-- Over a noetherian ring, finitely many pairwise commuting endomorphisms which are locally finite
+for the zero ideal have a common finitely generated stable submodule around every finitely generated
+submodule. -/
+theorem exists_fg_forall_mem_invtSubmodule_of_pairwise_commute [IsNoetherianRing R]
+    {s : Set (Module.End R M)} (hs : s.Finite) (hcomm : s.Pairwise Commute)
+    (hfin : ∀ T ∈ s, T.IsLocallyFinite ⊥) {N : Submodule R M} (hN : N.FG) :
+    ∃ P : Submodule R M, P.FG ∧ N ≤ P ∧ ∀ T ∈ s, P ∈ T.invtSubmodule := by
+  induction s, hs using Set.Finite.induction_on with
+  | empty => exact ⟨N, hN, le_rfl, by simp⟩
+  | @insert T s hTs _ ih =>
+    obtain ⟨P, hP, hNP, hPs⟩ := ih (hcomm.mono (Set.subset_insert T s))
+      fun S hS ↦ hfin S (Set.mem_insert_of_mem T hS)
+    obtain ⟨Q, hQT, hQ, hPQ, hQs⟩ :=
+      (hfin T (Set.mem_insert T s)).exists_fg_mem_invtSubmodule_forall_commute hP
+    refine ⟨Q, hQ, hNP.trans hPQ, Set.forall_mem_insert.2 ⟨hQT, fun S hS ↦ hQs S ?_ (hPs S hS)⟩⟩
+    exact hcomm (Set.mem_insert_of_mem T hS) (Set.mem_insert T s) fun h ↦ hTs (h ▸ hS)
+
 /-- Over a noetherian ring, two commuting endomorphisms which are locally finite for the zero
 ideal map every finitely generated submodule into a finitely generated submodule stable under
 both. -/
@@ -349,21 +396,8 @@ theorem IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute [IsNoetherianRing
     (h₂ : T₂.IsLocallyFinite ⊥) {N : Submodule R M} (hN : N.FG) :
     ∃ P ∈ T₁.invtSubmodule, P ∈ T₂.invtSubmodule ∧ P.FG ∧ N ≤ P := by
   obtain ⟨P₁, hP₁T, hP₁, hNP₁⟩ := h₁.exists_fg_mem_invtSubmodule hN
-  obtain ⟨P₂, hP₂T, hP₂, hP₁P₂⟩ := h₂.exists_fg_mem_invtSubmodule hP₁
-  -- The span of the `T₂`-orbits of `P₁` is stable under both maps and lies in `P₂`.
-  have h0 : P₁.map (T₂ ^ 0) = P₁ := by rw [pow_zero, one_eq_id, Submodule.map_id]
-  refine ⟨⨆ i : ℕ, P₁.map (T₂ ^ i), ?_, ?_, ?_, hNP₁.trans (le_iSup_of_le 0 h0.ge)⟩
-  · refine (mem_invtSubmodule T₁).2 (iSup_le fun i ↦ ?_)
-    rintro _ ⟨x, hx, rfl⟩
-    rw [mem_comap, ← mul_apply_eq_comp, (h.pow_right i).eq, mul_apply_eq_comp]
-    exact mem_iSup_of_mem i (mem_map_of_mem ((mem_invtSubmodule T₁).1 hP₁T hx))
-  · refine (mem_invtSubmodule T₂).2 (iSup_le fun i ↦ ?_)
-    rintro _ ⟨x, hx, rfl⟩
-    rw [mem_comap, ← mul_apply_eq_comp, ← pow_succ']
-    exact mem_iSup_of_mem (i + 1) (mem_map_of_mem hx)
-  · have : IsNoetherian R P₂ := isNoetherian_of_fg_of_noetherian _ hP₂
-    exact FG.of_le_of_isNoetherian (T := P₂) (iSup_le fun i ↦ map_le_iff_le_comap.2
-      (hP₁P₂.trans (P₂.le_comap_pow_of_le_comap ((mem_invtSubmodule T₂).1 hP₂T) i)))
+  obtain ⟨P, hPT₂, hP, hP₁P, hPT₁⟩ := h₂.exists_fg_mem_invtSubmodule_forall_commute hP₁
+  exact ⟨P, hPT₁ T₁ h hP₁T, hPT₂, hP, hNP₁.trans hP₁P⟩
 
 /-- Every endomorphism of a module whose quotients `M ⧸ I ^ n • ⊤` are finitely generated is
 locally finite; for instance, when all these quotients are finite sets. -/

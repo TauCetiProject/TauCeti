@@ -38,8 +38,12 @@ product of the groups `GL {i // b i = a} R` is `TauCeti.BlockTriangularGroup.dia
 
 ## Main results
 
+* `TauCeti.coe_leviSubgroupMulEquiv_symm_apply_apply`: the entries of the block diagonal matrix with
+  given blocks. It is compatible with ring homomorphisms (`RingHom.map_leviSubgroupMulEquiv_symm`).
 * `TauCeti.leviProjection_inclusion`: the projection is the identity on the Levi subgroup.
 * `TauCeti.leviProjection_eq_one_iff`: the kernel is the block upper unitriangular subgroup.
+* `TauCeti.map_inclusion_leviProjection`: a homomorphism that is trivial on the block upper
+  unitriangular subgroup factors through the projection.
 * `TauCeti.leviProjection_mem_blockTriangularGroup_iff`,
   `TauCeti.leviProjection_mem_unitriangularSubgroup_iff`: for a finer ranking `b'`, a block
   triangular matrix lies in the parabolic subgroup of `b'`, or in its unipotent radical, exactly
@@ -144,6 +148,40 @@ theorem BlockTriangularGroup.leviDiagBlock_leviSubgroupMulEquiv_symm
     (g : ∀ a, GL {i // b i = a} R) (a : α) :
     leviDiagBlock ((leviSubgroupMulEquiv R b).symm g).property a = g a := by
   rw [← leviSubgroupMulEquiv_apply, MulEquiv.apply_symm_apply]
+
+/-- The entry `(i, j)` of the block diagonal matrix with the blocks `g a` is the corresponding entry
+of the block of `i` if `i` and `j` lie in the same block, and zero otherwise. -/
+theorem coe_leviSubgroupMulEquiv_symm_apply_apply (g : ∀ a, GL {i // b i = a} R) (i j : m) :
+    ((leviSubgroupMulEquiv R b).symm g : GL m R) i j =
+      if h : b j = b i then g (b i) ⟨i, rfl⟩ ⟨j, h⟩ else 0 := by
+  obtain ⟨C, rfl⟩ := (leviSubgroupMulEquiv R b).surjective g
+  rw [MulEquiv.symm_apply_apply]
+  split_ifs with h
+  · rw [leviSubgroupMulEquiv_apply, BlockTriangularGroup.leviDiagBlock_val_apply]
+  · exact (mem_leviSubgroup b).1 C.property i j (Ne.symm h)
+
+/-- The entrywise map of a ring homomorphism sends the block diagonal matrix with the blocks `g a`
+to the one with the images of these blocks. -/
+@[simp]
+theorem _root_.RingHom.map_leviSubgroupMulEquiv_symm {S : Type*} [CommRing S] (f : R →+* S)
+    (g : ∀ a, GL {i // b i = a} R) :
+    GeneralLinearGroup.map f ((leviSubgroupMulEquiv R b).symm g : GL m R) =
+      ((leviSubgroupMulEquiv S b).symm fun a ↦ GeneralLinearGroup.map f (g a) : GL m S) := by
+  ext i j
+  simp only [GeneralLinearGroup.map_apply, coe_leviSubgroupMulEquiv_symm_apply_apply, apply_dite f,
+    map_zero]
+
+/-- The block diagonal matrix whose blocks are the restrictions of an invertible diagonal matrix is
+that diagonal matrix. -/
+@[simp]
+theorem coe_leviSubgroupMulEquiv_symm_diagonal (d : m → Rˣ) :
+    ((leviSubgroupMulEquiv R b).symm fun _ ↦ GeneralLinearGroup.diagonal fun i ↦ d i : GL m R) =
+      GeneralLinearGroup.diagonal d := by
+  ext i j
+  rw [coe_leviSubgroupMulEquiv_symm_apply_apply]
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  · simp [hij]
 
 omit [DecidableEq α] in
 /-- Let `R` be a commutative ring over which, for each diagonal block, the transvections generate
@@ -285,6 +323,19 @@ theorem leviProjection_eq_one_iff (p : blockTriangularGroup R b) :
 theorem ker_leviProjection :
     (leviProjection b R).ker = (unitriangularSubgroup b R).subgroupOf (blockTriangularGroup R b) :=
   Subgroup.ext leviProjection_eq_one_iff
+
+/-- A homomorphism from the parabolic subgroup that is trivial on the block upper unitriangular
+subgroup takes the same value at a matrix and at its Levi projection. -/
+theorem map_inclusion_leviProjection {N : Type*} [Monoid N] {f : blockTriangularGroup R b →* N}
+    (hf : ∀ u : blockTriangularGroup R b, (u : GL m R) ∈ unitriangularSubgroup b R → f u = 1)
+    (p : blockTriangularGroup R b) :
+    f (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup (leviProjection b R p)) = f p := by
+  have h : leviProjection b R
+      ((Subgroup.inclusion leviSubgroup_le_blockTriangularGroup (leviProjection b R p))⁻¹ * p) =
+        1 := by
+    rw [map_mul, map_inv, leviProjection_inclusion, inv_mul_cancel]
+  conv_rhs => rw [← mul_inv_cancel_left (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
+    (leviProjection b R p)) p, map_mul, hf _ ((leviProjection_eq_one_iff _).1 h), mul_one]
 
 /-- **The Levi decomposition** `P = M N` of a standard parabolic subgroup of `GL m R`. -/
 theorem coe_blockTriangularGroup_eq_mul :

@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.InvariantFactor
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
@@ -40,6 +41,8 @@ which reads the exponents off the valuations of minors.
 
 * `TauCeti.exists_monotone_mem_doubleCoset_diagGL_zpow`: every `g ∈ GLₙ(K)` lies in the double
   coset of `diag(π^{a₀}, …, π^{aₙ₋₁})` for some monotone `a`.
+* `TauCeti.exists_antitone_eq_map_mul_diagGL_zpow_mul_map`: the same for `GL m K`, where `m` is any
+  finite linearly ordered index type, with decreasing exponents.
 * `TauCeti.eq_of_monotone_of_mem_doubleCoset_diagGL_zpow`: the monotone exponent vector is unique.
 * `TauCeti.existsUnique_monotone_mem_doubleCoset_diagGL_zpow`: the two together.
 * `TauCeti.exists_conj_diagGL_mem_conjAct`: for `g ∈ GLₙ(K)`, a single `k ∈ GLₙ(R)` conjugates
@@ -123,6 +126,24 @@ theorem exists_monotone_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
     simp [← mul_assoc]
   rw [hg, hmat, diagGL_zpow_add_const]
   simp only [mul_assoc, GeneralLinearGroup.scalar_commute]
+
+/-- **Existence in the Cartan decomposition of `GL m K`** for a finite linearly ordered index type
+`m`, with decreasing exponents: every `g` is `k · diag(π ^ a i) · k'` with `k` and `k'` in `GL m R`
+and `a` antitone. -/
+theorem exists_antitone_eq_map_mul_diagGL_zpow_mul_map {m : Type*} [Fintype m]
+    [LinearOrder m] [DecidableEq m] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (g : GL m K) :
+    ∃ a : m → ℤ, Antitone a ∧ ∃ k k' : GL m R, g = GeneralLinearGroup.map (algebraMap R K) k *
+      GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) *
+        GeneralLinearGroup.map (algebraMap R K) k' := by
+  let e : m ≃ Fin (Fintype.card m) :=
+    (Fintype.orderIsoFinOfCardEq m rfl).symm.toEquiv.trans Fin.revPerm
+  obtain ⟨a, ha, h⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ hπ
+    (GeneralLinearGroup.reindex K e g)
+  have h := GeneralLinearGroup.reindex_mem_doubleCoset_diagonal e.symm (algebraMap R K) h
+  rw [← GeneralLinearGroup.symm_reindex, MulEquiv.symm_apply_apply] at h
+  obtain ⟨_, ⟨k, rfl⟩, _, ⟨k', rfl⟩, h⟩ := DoubleCoset.mem_doubleCoset.1 h
+  exact ⟨a ∘ e, fun i j hij ↦ ha (Fin.rev_le_rev.2
+    ((Fintype.orderIsoFinOfCardEq m rfl).symm.monotone hij)), k, k', h⟩
 
 /-- Two diagonal elements `diag(π^a)` and `diag(π^b)` of `GLₙ(K)` with monotone exponents lie in the
 same `GLₙ(R)` double coset only if `a = b`. -/

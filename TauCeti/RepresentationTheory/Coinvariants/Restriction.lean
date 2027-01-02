@@ -52,6 +52,8 @@ restriction of `ρ` by a theorem.
   the restriction of `ρ` along `ψ` is that of the image of `N` for `ρ`.
 * `Representation.coinvariantsKer_comp_subtype_subgroupOf`: for `N ≤ P`, the coinvariant kernel of
   `N` is the same for `ρ` and for the restriction of `ρ` to `P`.
+* `Representation.coinvariantsKer_comp_subtype_map_subgroupOf`: for `N ≤ K ≤ H`, the coinvariant
+  kernel of `N` is the same for a representation of `H` and for its restriction to `K`.
 * `Representation.Coinvariants.mk_comp_subtype_subgroupOf_eq_iff`: so two vectors have the same
   class in the coinvariants of `N` for `ρ` and for the restriction of `ρ` to `P`.
 * `Representation.mem_coinvariantsKer_comp_subtype_iff_of_directed`: for a directed union `N` of
@@ -241,6 +243,25 @@ theorem coinvariantsKer_comp_subtype_subgroupOf {k G V : Type*} [CommRing k] [Gr
     Coinvariants.ker ((ρ.comp P.subtype).comp (N.subgroupOf P).subtype) =
       Coinvariants.ker (ρ.comp N.subtype) := by
   rw [coinvariantsKer_comp_comp_subtype, Subgroup.map_subgroupOf_eq_of_le h]
+
+/-- For subgroups `N ≤ K ≤ H`, the coinvariant kernel under `N` of a representation of `H` is that
+of its restriction to `K`, where `K` is viewed as the subgroup `K.subgroupOf H` of `H` and `N` as
+the image of `N.subgroupOf K` in it. -/
+theorem coinvariantsKer_comp_subtype_map_subgroupOf {k G V : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] {N K H : Subgroup G} (ρ : Representation k H V) (hNK : N ≤ K)
+    (hKH : K ≤ H) :
+    Coinvariants.ker ((ρ.comp (K.subgroupOf H).subtype).comp
+        ((N.subgroupOf K).map (Subgroup.subgroupOfEquivOfLe hKH).symm.toMonoidHom).subtype) =
+      Coinvariants.ker (ρ.comp (N.subgroupOf H).subtype) := by
+  have h : ((N.subgroupOf K).map (Subgroup.subgroupOfEquivOfLe hKH).symm.toMonoidHom).map
+      (K.subgroupOf H).subtype = N.subgroupOf H := by
+    rw [Subgroup.map_equiv_eq_comap_symm', MulEquiv.symm_symm]
+    ext x
+    simp only [Subgroup.mem_map, Subgroup.mem_comap, Subgroup.mem_subgroupOf]
+    refine ⟨?_, fun hx ↦ ⟨⟨x, hNK hx⟩, by simpa using hx, rfl⟩⟩
+    rintro ⟨y, hy, rfl⟩
+    simpa using hy
+  rw [coinvariantsKer_comp_comp_subtype, h]
 
 /-- For subgroups `N ≤ P`, two vectors have the same class in the coinvariants of `N`, viewed as the
 subgroup `N.subgroupOf P` of `P`, exactly if they have the same class in the coinvariants of the
