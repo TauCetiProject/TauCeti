@@ -74,6 +74,15 @@ end LeadingTerm
 
 /-! ### Rank zero -/
 
+open _root_.Complex in
+/-- The rank-zero sum with `C = 1/2` changes sign over the same value of `q`. -/
+example (D : NahmDatum ℝ (Fin 0)) (hC : D.C = 1 / 2) (τ : ℂ) :
+    analyticNahmSum D (τ + 1) = -analyticNahmSum D τ := by
+  simp only [analyticNahmSum_of_isEmpty, hC, ofReal_div, ofReal_one, ofReal_ofNat]
+  rw [mul_add, mul_one,
+    show 2 * (π : ℂ) * I * (1 / 2) = π * I by ring,
+    exp_add_pi_mul_I]
+
 /-- In rank zero a modular Nahm sum is constant: the bound at the cusps for `D` gives `C ≥ 0`, and
 the bound for the datum with constant `-C`, whose Nahm sum is the inverse, gives `C ≤ 0`. -/
 example {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] (D : NahmDatum ℝ (Fin 0))

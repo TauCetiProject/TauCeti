@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.Order.LeadingCoefficient
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
+import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import TauCeti.NumberTheory.NahmSeries.AnalyticSum.ResidueMajorant
 
 /-!
@@ -21,6 +22,11 @@ number of these points. So the Nahm sum has order `v` and leading coefficient `c
 general `v` is smaller than `C = Q(0)`: for `A = 2`, `B = -3`, `C = 5` in rank one the expansion
 starts with `2 q³`.
 
+For rational data, a denominator `d` of `Q` gives a period and a convergent Laurent
+expansion in `exp(2πiτ/d)`. The order in this parameter is `d v`. The expansion uses
+`TauCeti.UpperHalfPlane.laurentQExpansion` so that it can also be read in the cusp
+coordinate of a modular Nahm sum.
+
 ## Main definitions
 
 * `TauCeti.NahmDatum.minExponent`: the least value of `Q` on `ℕ^ι`.
@@ -32,11 +38,17 @@ starts with `2 q³`.
 * `TauCeti.tendsto_cexp_mul_analyticNahmSum_atImInfty`: the leading term at `i∞`.
 * `TauCeti.orderAtInfty_analyticNahmSum`, `TauCeti.leadingCoeffAtInfty_analyticNahmSum`: the order
   and the leading coefficient at `i∞`.
+* `TauCeti.order_laurentQExpansion_analyticNahmSum`: for any positive period `h`, the Laurent
+  order in the parameter of width `h` is `h v`.
+* `TauCeti.hasSum_laurentQExpansion_analyticNahmSum`: the Laurent–Puiseux expansion of a rational
+  Nahm sum converges throughout the upper half-plane.
 
 ## References
 
 * S. Garoufalidis, D. Zagier, *Asymptotics of Nahm sums at roots of unity*, Ramanujan J. 55 (2021),
-  §7; arXiv:1812.07690.
+  §§3 and 7; arXiv:1812.07690.
+* F. Calegari, S. Garoufalidis and D. Zagier, *Bloch groups, algebraic K-theory, units,
+  and Nahm's conjecture*, arXiv:1712.04887v3, §7.
 -/
 
 public section
@@ -224,5 +236,59 @@ theorem leadingCoeffAtInfty_analyticNahmSum (D : NahmDatum ℝ ι) :
   UpperHalfPlane.leadingCoeffAtInfty_eq_of_tendsto_cexp_mul
     (Nat.cast_ne_zero.2 (ncard_setOf_quadraticExponent_eq_minExponent_ne_zero D))
     (tendsto_cexp_mul_analyticNahmSum_atImInfty D)
+
+/-! ### The cusp of a periodic Nahm sum -/
+
+variable (D : NahmDatum ℝ ι)
+
+/-- Whenever a real Nahm sum has a positive period, it is meromorphic in that
+cusp coordinate at zero. -/
+theorem meromorphicAt_cuspFunction_analyticNahmSum {h : ℝ} (hh : 0 < h)
+    (hper : Function.Periodic ((fun τ : ℍ ↦ analyticNahmSum D τ) ∘ ofComplex) h) :
+    MeromorphicAt (cuspFunction h fun τ : ℍ ↦ analyticNahmSum D τ) 0 := by
+  have hθ := UpperHalfPlane.isTheta_exp_of_tendsto_cexp_mul
+    (Nat.cast_ne_zero.mpr (ncard_setOf_quadraticExponent_eq_minExponent_ne_zero D))
+    (tendsto_cexp_mul_analyticNahmSum_atImInfty D)
+  refine UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp hh hper
+    (.of_forall (mdifferentiable_analyticNahmSum D)) (C := -(2 * π * D.minExponent)) ?_
+  exact hθ.isBigO.congr_right (fun τ ↦ by rw [neg_mul, mul_right_comm])
+
+/-- The Laurent order scales with the period. In particular `h * min Q` is an
+integer whenever the sum has period `h > 0`. -/
+theorem order_laurentQExpansion_analyticNahmSum {h : ℝ} (hh : 0 < h)
+    (hper : Function.Periodic ((fun τ : ℍ ↦ analyticNahmSum D τ) ∘ ofComplex) h) :
+    ((UpperHalfPlane.laurentQExpansion h fun τ : ℍ ↦ analyticNahmSum D τ).order : ℝ) =
+      h * D.minExponent := by
+  have hmer := meromorphicAt_cuspFunction_analyticNahmSum D hh hper
+  have hne : (UpperHalfPlane.laurentQExpansion h fun τ : ℍ ↦ analyticNahmSum D τ) ≠ 0 := by
+    rw [← HahnSeries.leadingCoeff_ne_zero,
+      ← UpperHalfPlane.leadingCoeffAtInfty_eq_leadingCoeff_laurentQExpansion hh hper hmer,
+      leadingCoeffAtInfty_analyticNahmSum]
+    exact Nat.cast_ne_zero.mpr (ncard_setOf_quadraticExponent_eq_minExponent_ne_zero D)
+  have hord := (UpperHalfPlane.orderAtInfty_eq_coe_div_iff hh hper hmer).mpr
+    ((UpperHalfPlane.orderTop_laurentQExpansion hmer).symm.trans
+      (HahnSeries.order_eq_orderTop_of_ne_zero hne).symm)
+  rw [orderAtInfty_analyticNahmSum, EReal.coe_eq_coe_iff, eq_div_iff hh.ne'] at hord
+  exact hord.symm.trans (mul_comm _ _)
+
+/-! ### The finite cover for rational data -/
+
+variable (R : NahmDatum ℚ ι) {d : ℕ}
+
+/-- **Laurent–Puiseux expansion of a rational Nahm sum.** For every denominator
+`d` of `Q`, the Laurent expansion in `q_d = exp(2πiτ/d)` converges to the analytic sum
+on the entire upper half-plane. The exponent of `q` indexed by `j` is `j / d`, with
+the branch fixed by `τ`. -/
+theorem hasSum_laurentQExpansion_analyticNahmSum
+    (hd : IsQuadraticDenominator R.A R.B R.C d) (τ : ℍ) :
+    HasSum (fun j : ℤ ↦
+      (UpperHalfPlane.laurentQExpansion d fun z : ℍ ↦ analyticNahmSum R.toReal z).coeff j *
+        cexp (2 * π * I * j * τ / d)) (analyticNahmSum R.toReal τ) := by
+  have hd' : (0 : ℝ) < d := Nat.cast_pos.mpr hd.pos
+  have hper := periodic_analyticNahmSum_comp_ofComplex R hd
+  simpa only [Periodic.qParam_zpow, ofReal_natCast] using
+    UpperHalfPlane.hasSum_laurentQExpansion_of_mdifferentiable hd' hper
+      (mdifferentiable_analyticNahmSum R.toReal)
+      (meromorphicAt_cuspFunction_analyticNahmSum R.toReal hd' hper) τ
 
 end TauCeti

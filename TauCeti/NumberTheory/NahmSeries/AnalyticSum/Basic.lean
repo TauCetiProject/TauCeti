@@ -16,6 +16,7 @@ import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 import Mathlib.NumberTheory.ModularForms.JacobiTheta.TwoVariable
 import TauCeti.Algebra.Ring.QPochhammer.Order
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Bounds
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
@@ -53,6 +54,8 @@ the sum, and the sum of a block diagonal datum is the product of the sums of the
 * `TauCeti.summable_exp_neg_quadraticExponent`: for positive definite `A`, the Gaussian series
   `∑_{n ∈ ℕ^ι} e^{-Q(n)}` converges, whatever `B` and `C`.
 * `TauCeti.tendsto_quadraticExponent_cofinite_atTop`: `Q(n)` tends to infinity on `ℕ^ι`.
+* `TauCeti.periodic_nahmSummand`, `TauCeti.periodic_analyticNahmSum_comp_ofComplex`: for rational
+  data any denominator of the quadratic exponent is a period.
 * `TauCeti.summable_norm_nahmSummand`, `TauCeti.summable_nahmSummand`,
   `TauCeti.hasSum_nahmSummand`: the Nahm sum converges absolutely on the upper half-plane.
 * `TauCeti.exists_summable_forall_norm_nahmSummand_le_of_isCompact`: it converges normally on
@@ -146,6 +149,24 @@ theorem nahmSummand_def (D : NahmDatum ℝ ι) (n : ι → ℕ) (τ : ℂ) :
         ∏ i, qPochhammer (cexp (2 * π * I * τ)) (cexp (2 * π * I * τ)) (n i) :=
   (rfl)
 
+/-- Any denominator of the full quadratic exponent is a period of each summand.
+The translation acts on the constant term as well as on the other terms of the exponent. -/
+theorem periodic_nahmSummand (R : NahmDatum ℚ ι) {d : ℕ}
+    (hd : IsQuadraticDenominator R.A R.B R.C d) (n : ι → ℕ) :
+    Function.Periodic (nahmSummand R.toReal n) d := by
+  obtain ⟨k, hk⟩ := hd.exists_intCast_eq fun i ↦ (n i : ℤ)
+  have hQ := R.quadraticExponent_toReal fun i ↦ (n i : ℚ)
+  simp only [Function.comp_def, Int.cast_natCast, Rat.cast_natCast] at hQ hk
+  have hk' : ((quadraticExponent R.toReal.A R.toReal.B R.toReal.C
+      (fun i ↦ (n i : ℝ)) : ℝ) : ℂ) * d = k := by
+    rw [hQ, mul_comm]
+    exact_mod_cast congrArg (Rat.cast : ℚ → ℂ) hk.symm
+  intro τ
+  have hq : cexp (2 * π * I * (τ + d)) = cexp (2 * π * I * τ) := by
+    simpa only [Int.cast_natCast] using exp_two_pi_mul_I_mul_add_intCast τ (d : ℤ)
+  simp only [nahmSummand_def, hq, mul_assoc (2 * π * I)]
+  rw [mul_add _ τ, hk', exp_two_pi_mul_I_mul_add_intCast]
+
 /-- The analytic Nahm sum `f_{A,B,C}(τ) = ∑_{n ∈ ℕ^ι} e(Q(n) τ) / ∏ i, (q; q)_{n i}` of a real
 analytic Nahm datum, with `q = e(τ)`. It converges for `0 < im τ`
 (`TauCeti.hasSum_nahmSummand`), and is holomorphic there
@@ -156,6 +177,15 @@ noncomputable def analyticNahmSum (D : NahmDatum ℝ ι) (τ : ℂ) : ℂ :=
 theorem analyticNahmSum_def (D : NahmDatum ℝ ι) (τ : ℂ) :
     analyticNahmSum D τ = ∑' n : ι → ℕ, nahmSummand D n τ :=
   (rfl)
+
+/-- Periodicity in the upper half-plane coordinate of width `d`. -/
+theorem periodic_analyticNahmSum_comp_ofComplex (R : NahmDatum ℚ ι) {d : ℕ}
+    (hd : IsQuadraticDenominator R.A R.B R.C d) :
+    Function.Periodic ((fun τ : ℍ ↦ analyticNahmSum R.toReal τ) ∘ UpperHalfPlane.ofComplex) d := by
+  apply UpperHalfPlane.periodic_comp_ofComplex
+  intro τ
+  rw [UpperHalfPlane.coe_vadd, add_comm, ofReal_natCast, analyticNahmSum_def, analyticNahmSum_def]
+  exact tsum_congr fun n ↦ periodic_nahmSummand R hd n τ
 
 /-- The norm of the Nahm summand is `exp (-2π (im τ) Q(n)) / ∏ i, ‖(q; q)_{n i}‖`. -/
 theorem norm_nahmSummand (D : NahmDatum ℝ ι) (n : ι → ℕ) (τ : ℂ) :
