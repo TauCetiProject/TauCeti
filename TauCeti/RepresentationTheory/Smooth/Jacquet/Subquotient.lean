@@ -239,6 +239,7 @@ noncomputable def jacquetImageSubquotientEquiv (hK : Directed (· ≤ ·) K) (hN
     (ker_subquotientMap_eq e hK hN hA)).symm
 
 /-- The isomorphism sends the class of `[v]`, for `v` in `T`, to the class of `e [v]`. -/
+@[simp]
 theorem jacquetImageSubquotientEquiv_mk (hK : Directed (· ≤ ·) K) (hN : N = ⨆ i, K i)
     (hA : ∀ i, HasUnitProOrder A (K i)) (v : T.toSubmodule) :
     jacquetImageSubquotientEquiv N φ e hK hN hA (Submodule.Quotient.mk

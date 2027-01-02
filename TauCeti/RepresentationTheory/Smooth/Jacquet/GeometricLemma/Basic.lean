@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Filtration
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Subquotient
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
 
 /-!
 # The geometric lemma, for a semidirect product `Q = L ⋉ N`
@@ -55,6 +56,7 @@ The proof combines the Mackey filtration of the restriction to `Q`, the exactnes
   `TauCeti.SmoothRep.jacquetMackeyFiltration_zero`,
   `TauCeti.SmoothRep.jacquetMackeyFiltration_eq_top`: the filtration increases from `0` to the
   whole Jacquet module.
+* `TauCeti.SmoothRep.mem_jacquetMackeyFiltration_iff`: the members of `Fₙ`.
 * `TauCeti.SmoothRep.map_mem_jacquetMackeyFiltration`: the filtration is functorial in `σ`.
 * `TauCeti.SmoothRep.jacquetMackeyGradedEquiv_mk`: the isomorphisms on classes.
 * `TauCeti.SmoothRep.jacquetMackeyGradedEquiv_map`: naturality in `σ`.
@@ -123,6 +125,29 @@ def jacquetMackeyFiltration (n : ℕ) : Subrepresentation
   jacquetImage N ι (V := (resFunctor A (subgroupSubtype Q)).obj ((cIndFunctor.{u, v, w} A H).obj X))
     (X.obj.ρ.compactInductionMackeyFiltration Q s n)
 
+variable {N ι X s} in
+/-- The `n`-th step of the filtration consists of the classes of the vectors supported in the first
+`n` orbits. -/
+theorem mem_jacquetMackeyFiltration_iff {n : ℕ}
+    {x : ((cIndFunctor.{u, v, w} A H ⋙ resFunctor A (subgroupSubtype Q) ⋙
+      jacquetFunctor A N ι).obj X).obj} :
+    x ∈ jacquetMackeyFiltration.{u, v, v', w} N ι X s n ↔
+      ∃ f ∈ X.obj.ρ.compactInductionMackeyFiltration Q s n,
+        Coinvariants.mk (((resFunctor A (subgroupSubtype Q)).obj
+          ((cIndFunctor.{u, v, w} A H).obj X)).obj.ρ.comp N.subtype) f = x :=
+  mem_jacquetImage_iff
+
+variable {X s} in
+/-- The class of a vector supported in the first `n` orbits lies in the `n`-th step of the
+filtration. -/
+theorem mk_mem_jacquetMackeyFiltration {n : ℕ} {f : X.obj.ρ.compactInduction.toSubmodule}
+    (hf : f ∈ X.obj.ρ.compactInductionMackeyFiltration Q s n) :
+    (Coinvariants.mk (((resFunctor A (subgroupSubtype Q)).obj
+      ((cIndFunctor.{u, v, w} A H).obj X)).obj.ρ.comp N.subtype) f :
+        ((cIndFunctor.{u, v, w} A H ⋙ resFunctor A (subgroupSubtype Q) ⋙
+          jacquetFunctor A N ι).obj X).obj) ∈ jacquetMackeyFiltration.{u, v, v', w} N ι X s n :=
+  mem_jacquetMackeyFiltration_iff.2 ⟨f, hf, rfl⟩
+
 /-- The filtration is increasing, for any list of elements `sᵢ`. -/
 theorem monotone_jacquetMackeyFiltration :
     Monotone (jacquetMackeyFiltration.{u, v, v', w} N ι X s) :=
@@ -140,6 +165,21 @@ theorem jacquetMackeyFiltration_eq_top (hs : Surjective fun i ↦ DoubleCoset.mk
     (hn : k ≤ n) : jacquetMackeyFiltration.{u, v, v', w} N ι X s n = ⊤ :=
   (congrArg _ (compactInductionMackeyFiltration_eq_top hs hn)).trans (jacquetImage_top N ι)
 
+/-- A morphism `a` acts on the class of a vector `f` of the induced representation by applying `a`
+to the values of `f`. -/
+private theorem jacquetFunctor_map_cIndFunctor_map_mk {X Y : SmoothRep.{max v w} A H} (a : X ⟶ Y)
+    (f : X.obj.ρ.compactInduction.toSubmodule) :
+    ((cIndFunctor.{u, v, w} A H ⋙ resFunctor A (subgroupSubtype Q) ⋙
+      jacquetFunctor A N ι).map a).hom.hom (Coinvariants.mk (((resFunctor A (subgroupSubtype Q)).obj
+        ((cIndFunctor.{u, v, w} A H).obj X)).obj.ρ.comp N.subtype) f) =
+      Coinvariants.mk (((resFunctor A (subgroupSubtype Q)).obj
+        ((cIndFunctor.{u, v, w} A H).obj Y)).obj.ρ.comp N.subtype)
+          (compactInductionMap a.hom.hom f) :=
+  (jacquetFunctor_map_hom_hom_apply_mk N ι ((resFunctor A (subgroupSubtype Q)).map
+    ((cIndFunctor.{u, v, w} A H).map a)) f).trans <| congrArg (Coinvariants.mk _) <|
+      (resFunctor_map_hom_hom_apply (subgroupSubtype Q) ((cIndFunctor.{u, v, w} A H).map a) f).trans
+        (congrArg (fun k ↦ k f) (cIndFunctor_map_hom_hom.{u, v, w} a))
+
 /-- **The filtration is functorial**: the map of Jacquet modules given by a morphism `a : X → Y`
 sends each step of the filtration for `X` into the same step for `Y`. -/
 theorem map_mem_jacquetMackeyFiltration {X Y : SmoothRep.{max v w} A H} (a : X ⟶ Y) {n : ℕ}
@@ -148,11 +188,10 @@ theorem map_mem_jacquetMackeyFiltration {X Y : SmoothRep.{max v w} A H} (a : X �
     (hx : x ∈ jacquetMackeyFiltration.{u, v, v', w} N ι X s n) :
     ((cIndFunctor.{u, v, w} A H ⋙ resFunctor A (subgroupSubtype Q) ⋙
       jacquetFunctor A N ι).map a).hom.hom x ∈ jacquetMackeyFiltration.{u, v, v', w} N ι Y s n := by
-  obtain ⟨f, hf, rfl⟩ := mem_jacquetImage_iff.1 hx
-  exact mem_jacquetImage_iff.2
+  obtain ⟨f, hf, rfl⟩ := mem_jacquetMackeyFiltration_iff.1 hx
+  exact mem_jacquetMackeyFiltration_iff.2
     ⟨compactInductionMap a.hom.hom f, compactInductionMap_mem_compactInductionIn _ hf,
-      (jacquetFunctor_map_hom_hom_apply_mk N ι ((resFunctor A (subgroupSubtype Q)).map
-        ((cIndFunctor.{u, v, w} A H).map a)) f).symm⟩
+      (jacquetFunctor_map_cIndFunctor_map_mk N ι a f).symm⟩
 
 end Filtration
 
@@ -202,19 +241,27 @@ variable [NonarchimedeanGroup G] [LocallyCompactSpace G] [SigmaCompactSpace Q]
   {φ : Q →ₜ* L} {ι : L →ₜ* Q} (hι : ∀ l, φ (ι l) = l) (hN : N = (φ : Q →* L).ker)
   (hex : ∀ C : Set N, IsCompact C →
     ∃ U : CompactOpenSubgroup N, HasUnitProOrder A U.toSubgroup ∧ C ⊆ U)
-  {U₀ : CompactOpenSubgroup N} (h₀ : HasUnitProOrder A U₀.toSubgroup)
-  (hH : IsClosed (H : Set G)) {k : ℕ} {s : Fin k → G}
+  (U₀ : CompactOpenSubgroup N) (hH : IsClosed (H : Set G)) {k : ℕ} {s : Fin k → G}
   (hs : Injective fun i ↦ DoubleCoset.mk Q H (s i))
   (hopen : ∀ n, IsOpen (mackeyOrbitUnion H Q s n : Set (G ⧸ H)))
 
 variable (i : Fin k) (hdec : ∀ q ∈ (mackeySubgroup (s i) H Q).subgroupOf Q,
   ι (φ q) ∈ (mackeySubgroup (s i) H Q).subgroupOf Q)
 
-/-- The restriction to `Q` of the representation compactly induced from `X`. -/
+/-- The restriction to `Q` of the representation compactly induced from `X`.
+
+By definition of `cIndFunctor` (`TauCeti.SmoothRep.cIndFunctor_obj`) and `resFunctor`
+(`TauCeti.SmoothRep.resFunctor_obj_obj`) its representation is the restriction to `Q` of
+`X.obj.ρ.compactInduction.toRepresentation`, the representation that
+`Representation.compactInductionMackeyFiltration` filters. -/
 private abbrev cIndRes (X : SmoothRep.{max v w} A H) : SmoothRep.{max v w} A Q :=
   (resFunctor A (subgroupSubtype Q)).obj ((cIndFunctor.{u, v, w} A H).obj X)
 
-/-- The representation of `Q` on the vectors supported in the orbit of `s H`. -/
+/-- The representation of `Q` on the vectors supported in the orbit of `s H`.
+
+By definition of the two functors, and because `Subgroup.continuousMackeyToH` is exposed, its
+representation is `(X.obj.ρ.mackeyRep Q s).compactInduction.toRepresentation`, the target of
+`Representation.compactInductionMackeyGradedEquiv`. -/
 private abbrev cIndOrbit (Q : Subgroup G) (s : G) (X : SmoothRep.{max v w} A H) :
     SmoothRep.{max v w} A Q :=
   (cIndFunctor.{u, v, w} A ((mackeySubgroup s H Q).subgroupOf Q)).obj
@@ -233,8 +280,9 @@ private theorem cIndOrbit_map_apply (s : G) {X Y : SmoothRep.{max v w} A H} (a :
     (X := (resFunctor A (Subgroup.continuousMackeyToH H Q s)).obj Y) fun q ↦ ?_
   refine (compactInductionMap_apply_apply (a.hom.hom.res (mackeyToH s H Q)) f q).trans ?_
   rw [IntertwiningMap.coe_res]
-  exact (cIndFunctor_map_hom_hom_apply_val_val.{u, v, w}
-    ((resFunctor A (Subgroup.continuousMackeyToH H Q s)).map a) f q).symm
+  exact ((cIndFunctor_map_hom_hom_apply_val_val.{u, v, w}
+    ((resFunctor A (Subgroup.continuousMackeyToH H Q s)).map a) f q).trans
+      (resFunctor_map_hom_hom_apply (Subgroup.continuousMackeyToH H Q s) a _)).symm
 
 variable (N ι) in
 /-- The graded piece as a Jacquet module. -/
@@ -243,6 +291,8 @@ private def gradedEquivJacquet (X : SmoothRep.{max v v' w} A H) :
       (jacquetMackeyFiltration.{u, v, v', max v' w} N ι X s (i + 1)).subtype).quotient.Equiv
       ((jacquetFunctor A N ι).obj (cIndOrbit.{u, v, max v' w} Q (s i) X)).obj.ρ :=
   have := compactSpace_exhaustion (A := A) (N := N)
+  -- `compactInductionMackeyGradedEquiv` relates the representations that `cIndRes X` and
+  -- `cIndOrbit Q (s i) X` have by definition; see the docstrings of the two.
   jacquetImageSubquotientEquiv N ι (V := cIndRes.{u, v, max v' w} X)
     (W := cIndOrbit.{u, v, max v' w} Q (s i) X)
     (X.obj.ρ.compactInductionMackeyGradedEquiv hH hs hopen i) (directed_exhaustion hex)
@@ -254,10 +304,11 @@ private theorem gradedEquivJacquet_mk (X : SmoothRep.{max v v' w} A H)
     (f : (X.obj.ρ.compactInductionMackeyFiltration Q s (i + 1)).toSubmodule) :
     gradedEquivJacquet.{u, v, v', w} N ι hex hH hs hopen i X
       (Submodule.Quotient.mk ⟨Coinvariants.mk ((cIndRes.{u, v, max v' w} X).obj.ρ.comp N.subtype)
-        f.val, mk_mem_jacquetImage f.property⟩) =
+        f.val, mk_mem_jacquetMackeyFiltration.{u, v, v', max v' w} N ι f.property⟩) =
       Coinvariants.mk ((cIndOrbit.{u, v, max v' w} Q (s i) X).obj.ρ.comp N.subtype)
         (X.obj.ρ.compactInductionMackeyGradedEquiv hH hs hopen i (Submodule.Quotient.mk f)) :=
   have := compactSpace_exhaustion (A := A) (N := N)
+  -- as in `gradedEquivJacquet`, the two sides are equal to those of the lemma by definition
   jacquetImageSubquotientEquiv_mk (V := cIndRes.{u, v, max v' w} X)
     (W := cIndOrbit.{u, v, max v' w} Q (s i) X)
     (X.obj.ρ.compactInductionMackeyGradedEquiv hH hs hopen i) (directed_exhaustion hex)
@@ -273,14 +324,18 @@ private theorem gradedEquivJacquet_map {X Y : SmoothRep.{max v v' w} A H} (a : X
         ((resFunctor A (Subgroup.continuousMackeyToH H Q (s i))).map a))).hom.hom
         (gradedEquivJacquet.{u, v, v', w} N ι hex hH hs hopen i X (Submodule.Quotient.mk x)) := by
   obtain ⟨x, hx⟩ := x
-  obtain ⟨f, hf, rfl⟩ := mem_jacquetImage_iff.1 hx
-  have e : (⟨_, map_mem_jacquetMackeyFiltration N ι s a (mk_mem_jacquetImage hf)⟩ :
+  obtain ⟨f, hf, rfl⟩ := mem_jacquetMackeyFiltration_iff.1 hx
+  have e : (⟨_, map_mem_jacquetMackeyFiltration N ι s a
+      (mk_mem_jacquetMackeyFiltration.{u, v, v', max v' w} N ι hf)⟩ :
       (jacquetMackeyFiltration.{u, v, v', max v' w} N ι Y s (i + 1)).toSubmodule) =
       ⟨Coinvariants.mk ((cIndRes.{u, v, max v' w} Y).obj.ρ.comp N.subtype)
         (compactInductionMap a.hom.hom f),
-        mk_mem_jacquetImage (compactInductionMap_mem_compactInductionIn _ hf)⟩ :=
-    Subtype.ext (jacquetFunctor_map_hom_hom_apply_mk N ι ((resFunctor A (subgroupSubtype Q)).map
-        ((cIndFunctor.{u, v, max v' w} A H).map a)) f)
+        mk_mem_jacquetMackeyFiltration.{u, v, v', max v' w} N ι
+          (compactInductionMap_mem_compactInductionIn _ hf)⟩ :=
+    Subtype.ext (jacquetFunctor_map_cIndFunctor_map_mk.{u, v, v', max v' w} N ι a f)
+  -- The representations of `cIndRes` and `cIndOrbit` agree with those in the Mackey filtration by
+  -- definition, but not syntactically. So the equalities are composed with `Eq.trans` and
+  -- `congrArg`, and not rewritten.
   refine (congrArg (fun y ↦ gradedEquivJacquet.{u, v, v', w} N ι hex hH hs hopen i Y
     (Submodule.Quotient.mk y)) e).trans ?_
   refine (gradedEquivJacquet_mk.{u, v, v', w} hex hH hs hopen i Y
@@ -304,22 +359,26 @@ unions of their first `n` orbits on `G ⧸ H` are open. If `Q ∩ sᵢ H sᵢ⁻
 the `i`-th graded piece of the filtration `TauCeti.SmoothRep.jacquetMackeyFiltration` of
 `(c-Ind_H^G X)_N` is the value at `X` of `TauCeti.SmoothRep.orbitJacquetFunctor`.
 
-The isomorphism depends on `U₀` through the normalisation of a measure on a quotient of `N`. -/
+The isomorphism depends on `U₀` through the normalisation of a measure on a quotient of `N`. The
+pro-order of `U₀` is invertible because `N` is exhausted by subgroups with this property. -/
 def jacquetMackeyGradedEquiv (X : SmoothRep.{max v v' w} A H) :
     ((jacquetMackeyFiltration.{u, v, v', max v' w} N ι X s i).comap
       (jacquetMackeyFiltration.{u, v, v', max v' w} N ι X s (i + 1)).subtype).quotient.Equiv
-      ((orbitJacquetFunctor.{u, v, v', w} h₀ hH ι (s i)).obj X).obj.ρ :=
+      ((orbitJacquetFunctor.{u, v, v', w} (U₀.hasUnitProOrder_of_forall_isCompact hex) hH ι
+        (s i)).obj X).obj.ρ :=
   (gradedEquivJacquet.{u, v, v', w} N ι hex hH hs hopen i X).trans <|
   equivOfIso <| (SmoothRep.ι A L).mapIso <| (cIndFunctorJacquetIso.{u, v, v', w} hι hN hdec hex
-    ((isClosed_mackeySubgroup_subgroupOf Q hH (s i)).preimage continuous_subtypeVal) h₀).app
+    ((isClosed_mackeySubgroup_subgroupOf Q hH (s i)).preimage continuous_subtypeVal)
+      (U₀.hasUnitProOrder_of_forall_isCompact hex)).app
       ((resFunctor A (Subgroup.continuousMackeyToH H Q (s i))).obj X)
 
 /-- By definition, the isomorphism is the composite of `gradedEquivJacquet` and of
 `cIndFunctorJacquetIso`. -/
 private theorem jacquetMackeyGradedEquiv_apply (X : SmoothRep.{max v v' w} A H) (x) :
-    jacquetMackeyGradedEquiv.{u, v, v', w} hι hN hex h₀ hH hs hopen i hdec X x =
+    jacquetMackeyGradedEquiv.{u, v, v', w} hι hN hex U₀ hH hs hopen i hdec X x =
       ((cIndFunctorJacquetIso.{u, v, v', w} hι hN hdec hex
-        ((isClosed_mackeySubgroup_subgroupOf Q hH (s i)).preimage continuous_subtypeVal) h₀).hom.app
+        ((isClosed_mackeySubgroup_subgroupOf Q hH (s i)).preimage continuous_subtypeVal)
+          (U₀.hasUnitProOrder_of_forall_isCompact hex)).hom.app
           ((resFunctor A (Subgroup.continuousMackeyToH H Q (s i))).obj X)).hom.hom
         (gradedEquivJacquet.{u, v, v', w} N ι hex hH hs hopen i X x) :=
   rfl
@@ -334,10 +393,11 @@ theorem jacquetMackeyGradedEquiv_mk (X : SmoothRep.{max v v' w} A H)
     (x : (jacquetMackeyFiltration.{u, v, v', max v' w} N ι X s (i + 1)).toSubmodule)
     (hx : Coinvariants.mk (((resFunctor A (subgroupSubtype Q)).obj
         ((cIndFunctor.{u, v, max v' w} A H).obj X)).obj.ρ.comp N.subtype) f.val = x.val) :
-    jacquetMackeyGradedEquiv.{u, v, v', w} hι hN hex h₀ hH hs hopen i hdec X
+    jacquetMackeyGradedEquiv.{u, v, v', w} hι hN hex U₀ hH hs hopen i hdec X
       (Submodule.Quotient.mk x) =
       ((cIndFunctorJacquetIso.{u, v, v', w} hι hN hdec hex
-        ((isClosed_mackeySubgroup_subgroupOf Q hH (s i)).preimage continuous_subtypeVal) h₀).hom.app
+        ((isClosed_mackeySubgroup_subgroupOf Q hH (s i)).preimage continuous_subtypeVal)
+          (U₀.hasUnitProOrder_of_forall_isCompact hex)).hom.app
           ((resFunctor A (Subgroup.continuousMackeyToH H Q (s i))).obj X)).hom.hom
         (Coinvariants.mk (((cIndFunctor.{u, v, max v' w} A
           ((mackeySubgroup (s i) H Q).subgroupOf Q)).obj
@@ -346,7 +406,8 @@ theorem jacquetMackeyGradedEquiv_mk (X : SmoothRep.{max v v' w} A H)
   have h : gradedEquivJacquet.{u, v, v', w} N ι hex hH hs hopen i X (Submodule.Quotient.mk x) =
       Coinvariants.mk ((cIndOrbit.{u, v, max v' w} Q (s i) X).obj.ρ.comp N.subtype)
         (X.obj.ρ.compactInductionMackeyGradedEquiv hH hs hopen i (Submodule.Quotient.mk f)) := by
-    obtain rfl : ⟨_, mk_mem_jacquetImage f.property⟩ = x := Subtype.ext hx
+    obtain rfl : ⟨_, mk_mem_jacquetMackeyFiltration.{u, v, v', max v' w} N ι f.property⟩ = x :=
+      Subtype.ext hx
     exact gradedEquivJacquet_mk.{u, v, v', w} hex hH hs hopen i X f
   rw [jacquetMackeyGradedEquiv_apply, h]
 
@@ -354,17 +415,21 @@ theorem jacquetMackeyGradedEquiv_mk (X : SmoothRep.{max v v' w} A H)
 through the functor `TauCeti.SmoothRep.orbitJacquetFunctor`. -/
 theorem jacquetMackeyGradedEquiv_map {X Y : SmoothRep.{max v v' w} A H} (a : X ⟶ Y)
     (x : (jacquetMackeyFiltration.{u, v, v', max v' w} N ι X s (i + 1)).toSubmodule) :
-    jacquetMackeyGradedEquiv.{u, v, v', w} hι hN hex h₀ hH hs hopen i hdec Y
+    jacquetMackeyGradedEquiv.{u, v, v', w} hι hN hex U₀ hH hs hopen i hdec Y
       (Submodule.Quotient.mk ⟨_, map_mem_jacquetMackeyFiltration N ι s a x.property⟩) =
-      ((orbitJacquetFunctor.{u, v, v', w} h₀ hH ι (s i)).map a).hom.hom
-        (jacquetMackeyGradedEquiv.{u, v, v', w} hι hN hex h₀ hH hs hopen i hdec X
+      ((orbitJacquetFunctor.{u, v, v', w} (U₀.hasUnitProOrder_of_forall_isCompact hex) hH ι
+        (s i)).map a).hom.hom
+        (jacquetMackeyGradedEquiv.{u, v, v', w} hι hN hex U₀ hH hs hopen i hdec X
           (Submodule.Quotient.mk x)) := by
   rw [jacquetMackeyGradedEquiv_apply, jacquetMackeyGradedEquiv_apply, gradedEquivJacquet_map]
+  -- `orbitJacquetFunctor` is by definition the composite that is the target of
+  -- `cIndFunctorJacquetIso`
   exact congrArg (fun k ↦ k.hom.hom
     (gradedEquivJacquet.{u, v, v', w} N ι hex hH hs hopen i X (Submodule.Quotient.mk x)))
     ((cIndFunctorJacquetIso.{u, v, v', w} hι hN hdec hex
     ((isClosed_mackeySubgroup_subgroupOf Q hH (s i)).preimage continuous_subtypeVal)
-        h₀).hom.naturality ((resFunctor A (Subgroup.continuousMackeyToH H Q (s i))).map a))
+        (U₀.hasUnitProOrder_of_forall_isCompact hex)).hom.naturality
+          ((resFunctor A (Subgroup.continuousMackeyToH H Q (s i))).map a))
 
 end Graded
 

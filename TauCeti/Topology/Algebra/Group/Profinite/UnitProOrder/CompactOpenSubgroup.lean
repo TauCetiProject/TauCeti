@@ -8,23 +8,35 @@ module
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Group.Compact
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
-# Conjugates and traces of compact open subgroups of invertible pro-order
+# Compact open subgroups of invertible pro-order
 
 The images of a compact open subgroup of invertible pro-order under continuous automorphisms of the
 ambient group again have invertible pro-order. In particular this holds for its conjugates
 `g U g⁻¹`. The same is true of the trace on `H ⊓ N` of a compact open subgroup of a
 nonarchimedean subgroup `N`, if `H ⊓ N` is closed in `N`.
 
+If a group is the directed union of compact open subgroups of invertible pro-order, every compact
+subset lies in a compact open subgroup of invertible pro-order, and then every compact open subgroup
+has invertible pro-order. This applies to the unipotent radical of a parabolic subgroup.
+
 ## Main results
 
 * `TauCeti.HasUnitProOrder.smul_compactOpenSubgroup`: the image under a continuous automorphism.
 * `TauCeti.HasUnitProOrder.infTrace`: the trace on `H ⊓ N` of a compact open subgroup of `N`.
+* `TauCeti.exists_compactOpenSubgroup_hasUnitProOrder_superset`: compact subsets of a directed union
+  of compact open subgroups of invertible pro-order.
+* `TauCeti.CompactOpenSubgroup.hasUnitProOrder_of_forall_isCompact`: if compact subsets lie in
+  compact open subgroups of invertible pro-order, all compact open subgroups have invertible
+  pro-order.
 -/
 
 public section
+
+open Set
 
 namespace TauCeti
 
@@ -54,5 +66,42 @@ theorem HasUnitProOrder.infTrace {N H : Subgroup G} [NonarchimedeanGroup N]
   -- `toOpenSubgroup` and `toSubgroup` have the same underlying topological group, and so do the
   -- preimages of the two
   exact h.comap U.isCompact (.inclusion inf_le_right)
+
+/-- **Compact subsets of a directed union of compact open subgroups.** Let the subgroup `N` be the
+directed union of compact subgroups `K i` of invertible pro-order that are open in `N`, and let `Q`
+be a subgroup containing `N`. Every compact subset of `N`, regarded as a subgroup of `Q`, lies in a
+compact open subgroup of invertible pro-order. -/
+theorem exists_compactOpenSubgroup_hasUnitProOrder_superset {κ : Type*}
+    {K : κ → Subgroup G} (hK : Directed (· ≤ ·) K) {N Q : Subgroup G} (hNQ : N ≤ Q)
+    (hN : N = ⨆ i, K i) (hKo : ∀ i, IsOpen ((K i).subgroupOf N : Set N))
+    (hKc : ∀ i, IsCompact (K i : Set G)) (hKA : ∀ i, HasUnitProOrder A (K i))
+    {C : Set (N.subgroupOf Q)} (hC : IsCompact C) :
+    ∃ U : CompactOpenSubgroup (N.subgroupOf Q), HasUnitProOrder A U.toSubgroup ∧ C ⊆ U := by
+  rcases isEmpty_or_nonempty κ with _ | _
+  · obtain rfl : N = ⊥ := hN.trans (iSup_of_empty K)
+    have : Subsingleton ((⊥ : Subgroup G).subgroupOf Q) := by
+      rw [Subgroup.bot_subgroupOf]
+      infer_instance
+    exact ⟨⟨⊤, (toFinite _).isCompact⟩, hasUnitProOrder_of_subsingleton, fun _ _ ↦ trivial⟩
+  have hi : Topology.IsInducing fun x : N.subgroupOf Q ↦ ((x : Q) : G) :=
+    Topology.IsInducing.subtypeVal.comp .subtypeVal
+  obtain ⟨i, hCi⟩ := Subgroup.exists_subset_of_isCompact hK hN hKo (hC.image hi.continuous)
+    (image_subset_iff.2 fun x _ ↦ Subgroup.mem_subgroupOf.1 x.property)
+  have hKN : K i ≤ N := hN ▸ le_iSup K i
+  refine ⟨⟨⟨((K i).subgroupOf Q).subgroupOf (N.subgroupOf Q), (hKo i).preimage
+    (f := fun x : N.subgroupOf Q ↦ (⟨x, x.property⟩ : N)) (hi.continuous.subtype_mk _)⟩,
+    hi.isCompact_preimage' (hKc i) fun x hx ↦ ⟨⟨⟨x, hNQ (hKN hx)⟩, hKN hx⟩, rfl⟩⟩, ?_,
+    fun x hx ↦ Subgroup.mem_subgroupOf.2 (Subgroup.mem_subgroupOf.2 (hCi ⟨x, hx, rfl⟩))⟩
+  exact (Subgroup.hasUnitProOrder_subgroupOf_iff (Subgroup.comap_mono hKN)).2
+    ((Subgroup.hasUnitProOrder_subgroupOf_iff (hKN.trans hNQ)).2 (hKA i))
+
+/-- If every compact subset of `G` lies in a compact open subgroup of invertible pro-order, then
+every compact open subgroup of `G` has invertible pro-order. -/
+theorem CompactOpenSubgroup.hasUnitProOrder_of_forall_isCompact [SeparatelyContinuousMul G]
+    (U : CompactOpenSubgroup G) (h : ∀ C : Set G, IsCompact C →
+      ∃ V : CompactOpenSubgroup G, HasUnitProOrder A V.toSubgroup ∧ C ⊆ V) :
+    HasUnitProOrder A U.toSubgroup :=
+  let ⟨V, hV, hUV⟩ := h U U.isCompact
+  hV.mono_openSubgroup (H := U.toOpenSubgroup) V.isCompact hUV
 
 end TauCeti

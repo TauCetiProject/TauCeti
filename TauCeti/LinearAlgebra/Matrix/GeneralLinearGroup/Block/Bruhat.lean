@@ -30,8 +30,8 @@ the condition that the subgroup be decomposable.
 * `TauCeti.exists_mem_doubleCoset_blockTriangularGroup_permutationGL`: the decomposition.
 * `TauCeti.exists_doubleCosetMk_permutationGL_eq`: the same for the quotient of double cosets.
 * `TauCeti.finite_doubleCosetQuotient_blockTriangularGroup`: there are finitely many double cosets.
-* `TauCeti.leviProjection_conj_permutationGL_mem`: the intersection `P_b ∩ w P_c w⁻¹` is stable
-  under the Levi projection of `P_b`.
+* `TauCeti.permutationGL_inv_mul_leviProjection_mul_permutationGL_mem_blockTriangularGroup`: the
+  intersection `P_b ∩ w P_c w⁻¹` is stable under the Levi projection of `P_b`.
 
 ## References
 
@@ -108,8 +108,9 @@ instance finite_doubleCosetQuotient_blockTriangularGroup {k : Type*} [Field k] (
 for `b` and lies in `w P_c w⁻¹`, for a permutation matrix `w` and the group `P_c` of block
 triangular matrices for `c`, then the block diagonal part of `p` for `b` also lies in `w P_c w⁻¹`.
 -/
-theorem leviProjection_conj_permutationGL_mem {R : Type*} [CommRing R] {b : m → α} {c : m → β}
-    (w : Equiv.Perm m) {p : blockTriangularGroup R b}
+theorem permutationGL_inv_mul_leviProjection_mul_permutationGL_mem_blockTriangularGroup
+    {R : Type*} [CommRing R] {b : m → α} {c : m → β} (w : Equiv.Perm m)
+    {p : blockTriangularGroup R b}
     (hp : (permutationGL (k := R) w)⁻¹ * (p : GL m R) * permutationGL w ∈
       blockTriangularGroup R c) :
     (permutationGL (k := R) w)⁻¹ * (leviProjection b R p : GL m R) * permutationGL w ∈
