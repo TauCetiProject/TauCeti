@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.BaseChange
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.PrModule.Coprime
 public import TauCeti.RingTheory.Huber.BanachModule.ZeroAtInfty
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
 
 /-!
 # Completed-tensor base change of `(Pr)` modules, Fredholm series and Riesz projections
@@ -28,6 +29,11 @@ assumed.
   (`completedBaseChange_trans`), and transports `TauCeti.HasPr`, `IsPrCompact`, Fredholm series,
   Hasse derivatives, good zeros, coprime reverse-polynomial invertibility, operator-norm continuity,
   and Riesz projections (`IsRieszProjection.completedBaseChange`).
+* For a continuous idempotent `E` whose range is finite projective with its module topology, the
+  range of `E.completedBaseChange α α` is the algebraic scalar extension `S ⊗[R] range E`
+  (`ContinuousLinearMap.IsIdempotentElem.completedBaseChangeRangeEquiv`), compatibly with the
+  completed base change of every continuous map preserving `range E`. This is how finite spectral
+  summands, and the operators acting on them, are compared before and after base change.
 
 ## References
 
@@ -322,6 +328,89 @@ theorem completedBaseChange_self {R M₁ M₂ : Type*} [CommRing R] [Topological
     (congrArg u ((lid R M₁).apply_symm_apply x))
 
 end Algebraic
+
+section IdempotentRange
+
+open scoped TensorProduct
+
+variable {R S : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  [CommRing S] [UniformSpace S] [IsTopologicalRing S] [IsUniformAddGroup S]
+  [NonarchimedeanAddGroup S] [Algebra R S] [ContinuousSMul R S] [CompleteSpace S] [T0Space S]
+  {M N : Type*} [AddCommGroup M] [Module R M] [TopologicalSpace M]
+  [AddCommGroup N] [Module S N] [TopologicalSpace N]
+  {E : M →L[R] M}
+
+variable [IsModuleTopology R E.range] [Module.Finite R E.range] [Module.Projective R E.range]
+
+/-- The map `S ⊗[R] range E → N`, `s ⊗ v ↦ α (s ⊗ v)`, whose range is the range of the
+completed base change of `E`. -/
+private noncomputable def rangeBaseChangeMap (α : S ⊗̂[R] M ≃L[S] N) : S ⊗[R] E.range →ₗ[S] N :=
+  (α : S ⊗̂[R] M →ₗ[S] N) ∘ₗ (baseChange S E.range.subtypeL : S ⊗̂[R] E.range →ₗ[S] S ⊗̂[R] M) ∘ₗ
+    (finiteProjectiveBaseChangeEquiv R S E.range : S ⊗[R] E.range →ₗ[S] S ⊗̂[R] E.range)
+
+private theorem rangeBaseChangeMap_apply (α : S ⊗̂[R] M ≃L[S] N) (t : S ⊗[R] E.range) :
+    rangeBaseChangeMap α t =
+      α (baseChange S E.range.subtypeL (finiteProjectiveBaseChangeEquiv R S E.range t)) :=
+  (rfl)
+
+private theorem rangeBaseChangeMap_injective (hE : IsIdempotentElem E) (α : S ⊗̂[R] M ≃L[S] N) :
+    Function.Injective (rangeBaseChangeMap (E := E) α) := by
+  have hleft := baseChange_comp_eq_id_of_retract S (IsIdempotentElem.rangeRestrict_comp_subtypeL hE)
+  have hsub : Function.LeftInverse (baseChange S _) (baseChange S E.range.subtypeL) :=
+    fun x ↦ congr($hleft x)
+  exact α.injective.comp
+    (hsub.injective.comp (finiteProjectiveBaseChangeEquiv R S E.range).injective)
+
+private theorem range_rangeBaseChangeMap (hE : IsIdempotentElem E) (α : S ⊗̂[R] M ≃L[S] N) :
+    LinearMap.range (rangeBaseChangeMap (E := E) α) = (E.completedBaseChange α α).range := by
+  have hleft := baseChange_comp_eq_id_of_retract S (IsIdempotentElem.rangeRestrict_comp_subtypeL hE)
+  have hE' : baseChange S E =
+      (baseChange S E.range.subtypeL).comp (baseChange S E.rangeRestrict) := by
+    rw [← baseChange_comp, subtypeL_comp_codRestrict]
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨t, rfl⟩
+    refine ⟨rangeBaseChangeMap α t, ?_⟩
+    have hri := congr($hleft (finiteProjectiveBaseChangeEquiv R S E.range t))
+    simp only [comp_apply, id_apply] at hri
+    simp only [coe_coe, completedBaseChange_apply, rangeBaseChangeMap_apply,
+      ContinuousLinearEquiv.symm_apply_apply, hE', comp_apply, hri]
+  · rintro _ ⟨y, rfl⟩
+    refine ⟨(finiteProjectiveBaseChangeEquiv R S E.range).symm
+      (baseChange S E.rangeRestrict (α.symm y)), ?_⟩
+    simp [rangeBaseChangeMap_apply, hE']
+
+variable (S) in
+/-- **The completed base change of a finite projective idempotent summand.** Let `E` be a
+continuous idempotent on a topological `R`-module `M` whose range is a finite projective
+`R`-module carrying its module topology. Along a realisation `α : S ⊗̂_R M ≃L[S] N` of the
+completed scalar extension, the range of `E.completedBaseChange α α` is the algebraic scalar
+extension `S ⊗[R] range E`, through `s ⊗ v ↦ α (s ⊗ v)`
+(`ContinuousLinearMap.IsIdempotentElem.coe_completedBaseChangeRangeEquiv_tmul`). -/
+noncomputable def IsIdempotentElem.completedBaseChangeRangeEquiv (hE : IsIdempotentElem E)
+    (α : S ⊗̂[R] M ≃L[S] N) : S ⊗[R] E.range ≃ₗ[S] (E.completedBaseChange α α).range :=
+  (LinearEquiv.ofInjective _ (rangeBaseChangeMap_injective hE α)).trans
+    (LinearEquiv.ofEq _ _ (range_rangeBaseChangeMap hE α))
+
+@[simp]
+theorem IsIdempotentElem.coe_completedBaseChangeRangeEquiv_tmul (hE : IsIdempotentElem E)
+    (α : S ⊗̂[R] M ≃L[S] N) (s : S) (v : E.range) :
+    (IsIdempotentElem.completedBaseChangeRangeEquiv S hE α (s ⊗ₜ v) : N) = α (tmul R S M s v) := by
+  simp [completedBaseChangeRangeEquiv, rangeBaseChangeMap_apply]
+
+/-- The identification of the range of the completed base change of `E` with
+`S ⊗[R] range E` intertwines the completed base change of a continuous linear map `g` preserving
+`range E` with the algebraic base change of its restriction to `range E`. -/
+theorem IsIdempotentElem.coe_completedBaseChangeRangeEquiv_baseChange_restrict
+    (hE : IsIdempotentElem E) (α : S ⊗̂[R] M ≃L[S] N) {g : M →L[R] M}
+    (hg : ∀ x ∈ E.range, g x ∈ E.range) (t : S ⊗[R] E.range) :
+    (IsIdempotentElem.completedBaseChangeRangeEquiv S hE α
+        (((g : M →ₗ[R] M).restrict hg).baseChange S t) : N) =
+      g.completedBaseChange α α (IsIdempotentElem.completedBaseChangeRangeEquiv S hE α t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul s v => simp
+  | add x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
+
+end IdempotentRange
 
 section ModelComparison
 

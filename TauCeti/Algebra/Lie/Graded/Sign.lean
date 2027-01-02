@@ -86,6 +86,18 @@ theorem le_signSubalgebra (n : ι) :
   rw [signSubalgebra_toSubmodule]
   exact le_iSup (fun m : {m // SignType.sign (θ m) = SignType.sign (θ n)} => ℒ m) ⟨n, rfl⟩
 
+variable {ℒ θ} in
+/-- To prove a property closed under addition on a sign subalgebra, it is enough to prove it on the
+homogeneous pieces whose degree has that sign. -/
+@[elab_as_elim]
+theorem signSubalgebra_induction {s : SignType} {motive : ∀ x, x ∈ signSubalgebra ℒ θ s → Prop}
+    (mem : ∀ n (hn : SignType.sign (θ n) = s) x (hx : x ∈ ℒ n),
+      motive x (hn ▸ le_signSubalgebra ℒ θ n hx))
+    (zero : motive 0 (zero_mem _))
+    (add : ∀ x y hx hy, motive x hx → motive y hy → motive (x + y) (add_mem hx hy)) {x : L}
+    (hx : x ∈ signSubalgebra ℒ θ s) : motive x hx :=
+  supportedLieSubalgebra_induction (motive := motive) mem zero add hx
+
 /-- Taking images commutes with collecting homogeneous pieces by sign. -/
 theorem map_signSubalgebra {L' : Type*} [LieRing L'] [LieAlgebra R L']
     (ℳ : ι → Submodule R L') [SetLike.GradedBracket ℳ ℳ]

@@ -132,8 +132,7 @@ theorem parabolicModulusChar_eq_one_of_mem_unipotent (u : Aˣ) {p : parabolic K 
 theorem parabolicModulusChar_eq_one_of_unipotent_eq_bot (h : unipotent K l = ⊥) (u : Aˣ) :
     l.parabolicModulusChar u = 1 := by
   have : Subsingleton (unipotent K l) := by rw [h]; infer_instance
-  exact MonoidHom.ext fun p ↦ Subgroup.modulusChar_apply_eq_one _ _ _ u <| by
-    rw [Subgroup.conjModulus_apply, ContinuousAut.modulus_apply_eq_one_of_compactSpace]
+  exact Subgroup.modulusChar_eq_one_of_compactSpace _ _ _ u
 
 /-- **The modulus character of a dynamic parabolic subgroup is smooth**: its kernel is open. -/
 theorem isSmoothCharacter_parabolicModulusChar (u : Aˣ) :

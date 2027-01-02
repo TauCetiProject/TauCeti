@@ -36,8 +36,13 @@ subspace as soon as the basepoints are closed.
   `X n → Z` extends to the telescope exactly when it is compatible up to pointed homotopy.
 * `TauCeti.BasedTopologicalSpace.reducedTelescope.exists_homotopicRel_ι_comp`: if the `X n` are
   `T₁`, every based map from a compact space to the telescope factors, up to pointed homotopy,
-  through a stage `X n`. A compact subset lies in finitely many cylinders, and the first cylinder
-  can be pushed into the next one.
+  through a stage `X n`. A compact subset lies in finitely many cylinders
+  (`TauCeti.BasedTopologicalSpace.reducedTelescope.exists_subset_iUnion_range_cyl`), and the first
+  cylinder can be pushed into the next one.
+* `TauCeti.BasedTopologicalSpace.reducedTelescope.tailIncl`,
+  `TauCeti.BasedTopologicalSpace.reducedTelescope.tailProj`: the telescope of the sequence without
+  its first space is a retract of the telescope, and a pointed homotopy equivalence
+  (`TauCeti.BasedTopologicalSpace.reducedTelescope.homotopicRel_id_tailIncl_comp_tailProj`).
 
 ## References
 
@@ -328,9 +333,6 @@ theorem desc_cyl (n : ℕ) (p : (X n).carrier × I) :
     desc H h₁ h₀ (cyl X f n p) = H n p :=
   (rfl)
 
-theorem desc_ι (n : ℕ) (x : (X n).carrier) : desc H h₁ h₀ (ι X f n x) = H n (x, 0) := by
-  rw [ι_apply, desc_cyl]
-
 /-- Two based maps out of the telescope agree if they agree on the cylinders. -/
 @[ext]
 theorem hom_ext {g h : Hom (reducedTelescope X f) Z}
@@ -354,7 +356,8 @@ theorem exists_comp_ι_eq_iff (h : ∀ n, Hom (X n) Z) :
     refine ⟨desc (fun n ↦ (H n).some.toContinuousMap.comp .prodSwap) (fun n x ↦ by simp)
       fun n t ↦ ((H n).some.eq_fst t rfl).trans (h n).map_basepoint, fun n ↦
         DFunLike.ext _ _ fun x ↦ (Hom.comp_apply _ _ x).trans <|
-          (desc_ι _ _ _ n x).trans ((H n).some.apply_zero x)⟩
+          (congrArg _ (ι_apply X f n x)).trans <|
+            (desc_cyl _ _ _ n (x, 0)).trans ((H n).some.apply_zero x)⟩
 
 end Desc
 
@@ -369,7 +372,7 @@ instance [∀ n, PathConnectedSpace (X n).carrier] :
       (by fun_prop)
   exact (h z).symm.trans (h w)
 
-/-! ### Compact spaces map into a stage -/
+/-! ### Compact subsets -/
 
 /-- The union of the first stage and the first `N` cylinders. -/
 private def initialPart (N : ℕ) : Set (reducedTelescope X f).carrier :=
@@ -389,7 +392,6 @@ private theorem isCoherentWith_initialPart : IsCoherentWith (range (initialPart 
   exact fun k ↦ (hU _ (mem_range_self (k + 1))).preimage
     ((cyl X f k).continuous.subtype_mk fun p ↦ cyl_mem_initialPart X f k.lt_succ_self p)
 
-/-- A compact subset of the telescope lies in finitely many cylinders. -/
 private theorem exists_subset_initialPart [∀ n, T1Space (X n).carrier]
     {K : Set (reducedTelescope X f).carrier} (hK : IsCompact K) : ∃ N, K ⊆ initialPart X f N :=
   (isCoherentWith_initialPart X f).exists_subset_of_isCompact (monotone_initialPart X f)
@@ -397,10 +399,34 @@ private theorem exists_subset_initialPart [∀ n, T1Space (X n).carrier]
       have ⟨k, _, hp⟩ := exists_cyl_eq X f z
       mem_iUnion.2 ⟨k + 1, hp ▸ cyl_mem_initialPart X f k.lt_succ_self _⟩) hK
 
-/-- The inclusion of the telescope of the sequence which starts at `X 1`. -/
-private def tailIncl :
+/-- **Compact subsets lie in finitely many cylinders**, if the spaces of the sequence are `T₁`. -/
+theorem exists_subset_iUnion_range_cyl [∀ n, T1Space (X n).carrier]
+    {K : Set (reducedTelescope X f).carrier} (hK : IsCompact K) :
+    ∃ N, K ⊆ ⋃ k < N, range (cyl X f k) := by
+  obtain ⟨N, hN⟩ := exists_subset_initialPart X f hK
+  refine ⟨N + 1, hN.trans (union_subset ?_ ?_)⟩
+  · rintro _ ⟨x, rfl⟩
+    exact mem_iUnion₂.2 ⟨0, N.succ_pos, (x, 0), (ι_apply X f 0 x).symm⟩
+  · exact iUnion₂_subset fun k hk ↦ subset_iUnion₂_of_subset k (hk.trans N.lt_succ_self) subset_rfl
+
+/-! ### The telescope of the tail of the sequence -/
+
+/-- The inclusion of the telescope of the sequence which starts at `X 1`. It is a pointed homotopy
+equivalence, with homotopy inverse `TauCeti.BasedTopologicalSpace.reducedTelescope.tailProj`. -/
+def tailIncl :
     Hom (reducedTelescope (fun n ↦ X (n + 1)) fun n ↦ f (n + 1)) (reducedTelescope X f) :=
   desc (fun n ↦ cyl X f (n + 1)) (fun n ↦ cyl_one X f (n + 1)) fun n ↦ cyl_basepoint X f (n + 1)
+
+@[simp]
+theorem tailIncl_cyl (n : ℕ) (p : (X (n + 1)).carrier × I) :
+    tailIncl X f (cyl (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) n p) = cyl X f (n + 1) p := by
+  rw [tailIncl, desc_cyl]
+
+/-- The inclusion of the telescope of the tail restricts to the inclusions of the stages. -/
+theorem tailIncl_comp_ι (n : ℕ) :
+    (tailIncl X f).comp (ι (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) n) = ι X f (n + 1) :=
+  DFunLike.ext _ _ fun x ↦ (Hom.comp_apply _ _ x).trans <| by
+    rw [ι_apply, tailIncl_cyl, ι_apply]
 
 /-- The cylinders of the map which pushes the first cylinder to its end. -/
 private def tailProjCyl : ∀ n, C((X n).carrier × I,
@@ -409,8 +435,10 @@ private def tailProjCyl : ∀ n, C((X n).carrier × I,
       ((f 0).toContinuousMap.comp .fst)
   | n + 1 => cyl (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) n
 
-/-- The map which pushes the first cylinder to its end. -/
-private def tailProj :
+/-- The map to the telescope of the sequence which starts at `X 1` which pushes the first cylinder
+to its end: it sends `(x, t)` in the first cylinder to `f 0 x`, and is the identity on the
+others. -/
+def tailProj :
     Hom (reducedTelescope X f) (reducedTelescope (fun n ↦ X (n + 1)) fun n ↦ f (n + 1)) :=
   desc (tailProjCyl X f)
     (fun
@@ -422,22 +450,33 @@ private def tailProj :
           (ι (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) 0).map_basepoint
       | n + 1, t => cyl_basepoint (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) n t)
 
-private theorem tailProj_cyl_zero (p : (X 0).carrier × I) :
-    tailProj X f (cyl X f 0 p) = ι (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) 0 (f 0 p.1) := by
+/-- On the first cylinder `tailProj` is the projection to `X 0` followed by `f 0`. -/
+@[simp]
+theorem tailProj_cyl_zero (p : (X 0).carrier × I) :
+    tailProj X f (cyl X f 0 p) =
+      cyl (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) 0 (f 0 p.1, 0) := by
   rw [tailProj, desc_cyl]
   -- The definition of `tailProjCyl` on the first cylinder.
-  rfl
+  exact ι_apply (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) 0 (f 0 p.1)
 
-private theorem tailProj_cyl_succ (k : ℕ) (p : (X (k + 1)).carrier × I) :
+@[simp]
+theorem tailProj_cyl_succ (k : ℕ) (p : (X (k + 1)).carrier × I) :
     tailProj X f (cyl X f (k + 1) p) = cyl (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) k p := by
   rw [tailProj, desc_cyl, tailProjCyl]
+
+/-- The telescope of the tail is a retract of the telescope. -/
+@[simp]
+theorem tailProj_comp_tailIncl :
+    (tailProj X f).comp (tailIncl X f) =
+      Hom.id (reducedTelescope (fun n ↦ X (n + 1)) fun n ↦ f (n + 1)) :=
+  hom_ext fun n p ↦ by simp
 
 private theorem tailProj_mem_initialPart {N : ℕ} {z : (reducedTelescope X f).carrier}
     (hz : z ∈ initialPart X f (N + 1)) :
     tailProj X f z ∈ initialPart (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) N := by
   have h₀ (p) : tailProj X f (cyl X f 0 p) ∈
       initialPart (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) N :=
-    Or.inl ⟨f 0 p.1, (tailProj_cyl_zero X f p).symm⟩
+    Or.inl ⟨f 0 p.1, (ι_apply _ _ 0 _).trans (tailProj_cyl_zero X f p).symm⟩
   rcases hz with ⟨x, rfl⟩ | hz
   · rw [ι_apply]
     exact h₀ (x, 0)
@@ -463,8 +502,10 @@ private theorem pushCyl_basepoint (n : ℕ) (t s : I) :
     pushCyl X f n (((X n).basepoint, t), s) = (reducedTelescope X f).basepoint := by
   cases n <;> simp [pushCyl]
 
-/-- The map which pushes the first cylinder to its end is pointed homotopic to the identity. -/
-private theorem homotopicRel_id_tailIncl_comp_tailProj :
+/-- Pushing the first cylinder to its end is pointed homotopic to the identity. With
+`TauCeti.BasedTopologicalSpace.reducedTelescope.tailProj_comp_tailIncl` this makes the inclusion of
+the telescope of the tail a pointed homotopy equivalence. -/
+theorem homotopicRel_id_tailIncl_comp_tailProj :
     (ContinuousMap.id (reducedTelescope X f).carrier).HomotopicRel
       ((tailIncl X f).toContinuousMap.comp (tailProj X f).toContinuousMap)
       {(reducedTelescope X f).basepoint} := by
@@ -485,20 +526,22 @@ private theorem homotopicRel_id_tailIncl_comp_tailProj :
   · obtain ⟨n, p, rfl⟩ := exists_cyl_eq X f z
     rw [hG]
     cases n <;>
-      simp [pushCyl, tailProj, tailIncl, tailProjCyl, ι_apply, max_eq_right unitInterval.le_one']
+      simp [pushCyl, max_eq_right unitInterval.le_one']
+
+/-! ### Compact spaces map into a stage -/
 
 private theorem exists_homotopicRel_ι_comp_of_forall_mem (N : ℕ) :
     ∀ (X : ℕ → BasedTopologicalSpace.{u}) (f : ∀ n, Hom (X n) (X (n + 1)))
-      [∀ n, T1Space (X n).carrier] {K : BasedTopologicalSpace.{u}}
+      (_ : ∀ n, IsClosed ({(X n).basepoint} : Set (X n).carrier)) {K : BasedTopologicalSpace.{u}}
       (g : Hom K (reducedTelescope X f)) (_ : ∀ x, g x ∈ initialPart X f N),
       ∃ (n : ℕ) (g' : Hom K (X n)), g.toContinuousMap.HomotopicRel
         ((ι X f n).toContinuousMap.comp g'.toContinuousMap) {K.basepoint} := by
   induction N with
   | zero =>
-    intro X f _ K g hg
+    intro X f hX K g hg
     -- The first stage is a closed subspace, so `g` factors through it.
     choose g' hg' using fun x ↦ (by simpa [initialPart] using hg x : ∃ y, ι X f 0 y = g x)
-    have hι := isClosedEmbedding_ι X f (fun _ ↦ isClosed_singleton) 0
+    have hι := isClosedEmbedding_ι X f hX 0
     have hc : Continuous g' := hι.isInducing.continuous_iff.2 <| by
       simpa only [Function.comp_def, hg'] using map_continuous g
     refine ⟨0, ⟨⟨g', hc⟩, ι_injective X f 0 ?_⟩, ?_⟩
@@ -506,13 +549,28 @@ private theorem exists_homotopicRel_ι_comp_of_forall_mem (N : ℕ) :
     · convert ContinuousMap.HomotopicRel.refl _
       exact ContinuousMap.ext hg'
   | succ N ih =>
-    intro X f _ K g hg
-    obtain ⟨n, g', h⟩ := ih (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) ((tailProj X f).comp g)
-      fun x ↦ by simpa using tailProj_mem_initialPart X f (hg x)
-    refine ⟨n + 1, g', .trans ?_ (h.comp_continuousMap (tailIncl X f).toContinuousMap)⟩
+    intro X f hX K g hg
+    obtain ⟨n, g', h⟩ := ih (fun n ↦ X (n + 1)) (fun n ↦ f (n + 1)) (fun n ↦ hX (n + 1))
+      ((tailProj X f).comp g) fun x ↦ by simpa using tailProj_mem_initialPart X f (hg x)
+    have h' := h.comp_continuousMap (tailIncl X f).toContinuousMap
+    rw [← ContinuousMap.comp_assoc, ← Hom.toContinuousMap_comp (tailIncl X f) (ι _ _ n),
+      tailIncl_comp_ι] at h'
+    refine ⟨n + 1, g', .trans ?_ h'⟩
     simpa [ContinuousMap.comp_assoc] using
       ((homotopicRel_id_tailIncl_comp_tailProj X f).precomp g.toContinuousMap).mono
         (singleton_subset_iff.2 g.map_basepoint)
+
+/-- **Maps with compact image factor through a stage.** If the spaces of the sequence are `T₁`,
+every based map to the telescope whose image is compact is pointed homotopic to one which factors
+through the inclusion of a stage. -/
+theorem exists_homotopicRel_ι_comp_of_isCompact_range [∀ n, T1Space (X n).carrier]
+    {K : BasedTopologicalSpace.{u}} (g : Hom K (reducedTelescope X f))
+    (hg : IsCompact (range g)) :
+    ∃ (n : ℕ) (g' : Hom K (X n)), g.toContinuousMap.HomotopicRel
+      ((ι X f n).toContinuousMap.comp g'.toContinuousMap) {K.basepoint} :=
+  have ⟨N, hN⟩ := exists_subset_initialPart X f hg
+  exists_homotopicRel_ι_comp_of_forall_mem N X f (fun _ ↦ isClosed_singleton) g
+    fun x ↦ hN (mem_range_self x)
 
 /-- **Compact spaces map into a stage.** If the spaces of the sequence are `T₁`, every based map
 from a compact space to the telescope is pointed homotopic to one which factors through the
@@ -521,8 +579,7 @@ theorem exists_homotopicRel_ι_comp [∀ n, T1Space (X n).carrier] {K : BasedTop
     [CompactSpace K.carrier] (g : Hom K (reducedTelescope X f)) :
     ∃ (n : ℕ) (g' : Hom K (X n)), g.toContinuousMap.HomotopicRel
       ((ι X f n).toContinuousMap.comp g'.toContinuousMap) {K.basepoint} :=
-  have ⟨N, hN⟩ := exists_subset_initialPart X f (isCompact_range (map_continuous g))
-  exists_homotopicRel_ι_comp_of_forall_mem N X f g fun x ↦ hN (mem_range_self x)
+  exists_homotopicRel_ι_comp_of_isCompact_range X f g (isCompact_range (map_continuous g))
 
 end reducedTelescope
 

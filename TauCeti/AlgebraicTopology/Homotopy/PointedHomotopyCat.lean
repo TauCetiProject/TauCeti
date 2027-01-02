@@ -33,6 +33,8 @@ pointed homotopy category. It factors the fundamental-group functor
 * `TauCeti.BasedTopologicalSpace.homotopicRel`: pointed homotopy, as a congruence on based maps.
 * `TauCeti.PointedHomotopyCat`: the pointed homotopy category.
 * `TauCeti.PointedHomotopyCat.quotient`: the quotient functor from based spaces.
+* `TauCeti.PointedHomotopyCat.mkHom`: the class of a based map between the spaces underlying two
+  objects, with the rules for its composites.
 * `TauCeti.BasedTopologicalSpace.fundamentalGroupFunctor`: the fundamental group at the base
   point, as a functor on based spaces.
 * `TauCeti.PointedHomotopyCat.fundamentalGroupFunctor`: the induced functor on the pointed
@@ -162,6 +164,51 @@ theorem quotient_map_comp_eq_id_iff {X Y : BasedTopologicalSpace.{u}} (f : X ⟶
   rw [← quotient.map_comp, ← quotient.map_id, quotient_map_eq_iff,
     BasedTopologicalSpace.comp_eq_hom_comp, BasedTopologicalSpace.Hom.toContinuousMap_comp,
     BasedTopologicalSpace.id_eq_hom_id, BasedTopologicalSpace.Hom.toContinuousMap_id]
+
+section MkHom
+
+variable {K L M : PointedHomotopyCat.{u}}
+
+/-- The pointed homotopy class of a based map between the spaces underlying two objects of the
+pointed homotopy category. An object `K` is `quotient.obj K.as` only by eta for structures, so
+equations between classes of maps cannot be rewritten when they are stated with `quotient.map`; this
+definition and its lemmas contain all uses of that identification. -/
+def mkHom (f : K.as ⟶ L.as) : K ⟶ L :=
+  quotient.map f
+
+/-- The class `mkHom f` is the image of `f` under the quotient functor. -/
+theorem mkHom_def (f : K.as ⟶ L.as) : mkHom f = (quotient.map f : K ⟶ L) :=
+  (rfl)
+
+/-- Every morphism of the pointed homotopy category is the class of a based map. -/
+theorem exists_mkHom_eq (φ : K ⟶ L) : ∃ f, mkHom f = φ :=
+  quotient.map_surjective (X := K.as) (Y := L.as) φ
+
+/-- Two based maps have the same class exactly when they are pointed homotopic. -/
+theorem mkHom_eq_mkHom_iff {f g : K.as ⟶ L.as} :
+    mkHom f = mkHom g ↔
+      f.toContinuousMap.HomotopicRel g.toContinuousMap {K.as.basepoint} :=
+  quotient_map_eq_iff f g
+
+/-- The class of the identity is the identity. -/
+@[simp]
+theorem mkHom_id : mkHom (BasedTopologicalSpace.Hom.id K.as) = 𝟙 K :=
+  quotient.map_id K.as
+
+/-- The class of a composite is the composite of the classes. -/
+theorem mkHom_comp (f : K.as ⟶ L.as) (g : L.as ⟶ M.as) :
+    mkHom (K := K) (L := M) (f ≫ g) = mkHom f ≫ mkHom g :=
+  quotient.map_comp f g
+
+/-- The classes of `f` and `g` compose to the class of `h` exactly when `g ∘ f` is pointed homotopic
+to `h`. -/
+theorem mkHom_comp_mkHom_eq_iff {f : K.as ⟶ L.as} {g : L.as ⟶ M.as} {h : K.as ⟶ M.as} :
+    mkHom f ≫ mkHom g = mkHom h ↔ (g.toContinuousMap.comp f.toContinuousMap).HomotopicRel
+      h.toContinuousMap {K.as.basepoint} := by
+  rw [← mkHom_comp, mkHom_eq_mkHom_iff, BasedTopologicalSpace.comp_eq_hom_comp,
+    BasedTopologicalSpace.Hom.toContinuousMap_comp]
+
+end MkHom
 
 /-- **The fundamental group on the pointed homotopy category**, induced by the fundamental group of
 based spaces: pointed-homotopic maps induce the same homomorphism. -/

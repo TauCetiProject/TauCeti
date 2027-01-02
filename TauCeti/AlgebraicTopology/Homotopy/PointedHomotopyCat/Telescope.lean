@@ -40,30 +40,7 @@ open CategoryTheory Limits
 
 namespace TauCeti.PointedCWHomotopyCat
 
-open BasedTopologicalSpace
-
-section MkHom
-
-variable {K L M : PointedHomotopyCat.{u}}
-
-/-- The class of a based map between the spaces underlying two objects of the pointed homotopy
-category. An object `K` is `quotient.obj K.as` only by eta for structures, so equations between
-classes of maps cannot be rewritten when they are stated with `quotient.map`; this definition and
-the two lemmas below contain all uses of that identification. -/
-private def mkHom (f : K.as ⟶ L.as) : K ⟶ L :=
-  PointedHomotopyCat.quotient.map f
-
-private theorem exists_mkHom_eq (φ : K ⟶ L) : ∃ f, mkHom f = φ :=
-  PointedHomotopyCat.quotient.map_surjective (X := K.as) (Y := L.as) φ
-
-private theorem mkHom_comp_mkHom_eq_iff {f : K.as ⟶ L.as} {g : L.as ⟶ M.as} {h : K.as ⟶ M.as} :
-    mkHom f ≫ mkHom g = mkHom h ↔ (g.toContinuousMap.comp f.toContinuousMap).HomotopicRel
-      h.toContinuousMap {K.as.basepoint} := by
-  rw [← Hom.toContinuousMap_comp, ← comp_eq_hom_comp]
-  exact (Eq.congr_left (PointedHomotopyCat.quotient.map_comp f g)).symm.trans
-    (PointedHomotopyCat.quotient_map_eq_iff _ _)
-
-end MkHom
+open BasedTopologicalSpace PointedHomotopyCat
 
 variable (D : ℕ ⥤ PointedCWHomotopyCat.{u})
 
@@ -112,13 +89,13 @@ theorem telescopeι_hom_comp_telescopeCounit (n : ℕ) :
 
 private theorem map_hom_eq_mkHom (n : ℕ) :
     (D.map (homOfLE n.le_succ)).hom = mkHom (telescopeStep D n) :=
-  (quotient_map_telescopeStep D n).symm
+  (quotient_map_telescopeStep D n).symm.trans (mkHom_def _).symm
 
 private theorem telescopeι_hom_comp_telescopeCounit_eq_mkHom (n : ℕ) :
     (telescopeι D n).hom ≫ telescopeCounit D =
       mkHom (L := PointedHomotopyCat.quotient.obj (telescopeSpace D))
         (reducedTelescope.ι _ (telescopeStep D) n) :=
-  telescopeι_hom_comp_telescopeCounit D n
+  (telescopeι_hom_comp_telescopeCounit D n).trans (mkHom_def _).symm
 
 /-- Classes of maps from a pointed CW complex to the telescope are the same as classes of maps to
 the reduced mapping telescope. -/
