@@ -39,6 +39,8 @@ anti-automorphism `g ↦ θ(g)⁻¹` fixes the torus, as is needed for Gelfand's
 * `TauCeti.Pinning.IsChevalleyInvolution.scalarConjIso_eq_self`: the Chevalley involution of a
   stable pinning is stable.
 * `TauCeti.Pinning.IsChevalleyInvolution.mapIso_descend`,
+  `TauCeti.Pinning.IsChevalleyInvolution.baseChangeMap_descend_hom`,
+  `TauCeti.Pinning.IsChevalleyInvolution.baseChangeMap_descend_inv`,
   `TauCeti.Pinning.IsChevalleyInvolution.eq_descend_iff`,
   `TauCeti.Pinning.IsChevalleyInvolution.symm_descend` and
   `TauCeti.Pinning.IsChevalleyInvolution.mapDomain_descend`: the descended automorphism is
@@ -124,6 +126,18 @@ theorem mapIso_descend :
     (CommHopfAlgCat.baseChangeFunctor (K := L)).mapIso (hθ.descend hP) = θ :=
   CommHopfAlgCat.mapIso_galoisDescendIso _ _
 
+/-- The base change of the homomorphism of the descended involution. -/
+@[simp]
+theorem baseChangeMap_descend_hom :
+    CommHopfAlgCat.baseChangeMap (K := L) (hθ.descend hP).hom = θ.hom :=
+  CommHopfAlgCat.baseChangeMap_galoisDescendIso_hom _ _
+
+/-- The base change of the inverse of the descended involution. -/
+@[simp]
+theorem baseChangeMap_descend_inv :
+    CommHopfAlgCat.baseChangeMap (K := L) (hθ.descend hP).inv = θ.inv :=
+  CommHopfAlgCat.baseChangeMap_galoisDescendIso_inv _ _
+
 /-- The descended involution is the only automorphism of `G` whose base change is the Chevalley
 involution over `L`. -/
 theorem eq_descend_iff {η : H ≅ H} :
@@ -152,9 +166,7 @@ theorem mapDomain_descend {I : HopfIdeal k H}
   -- So `θ h - S h` vanishes on `T`, which can be checked over `L`.
   have hmem (h : H) : (hθ.descend hP).hom.hom h - HopfAlgebra.antipode k h ∈ I := by
     have hd : θ.hom.hom ((1 : L) ⊗ₜ[k] h) = 1 ⊗ₜ (hθ.descend hP).hom.hom h := by
-      conv_lhs => rw [← hθ.mapIso_descend hP]
-      rw [Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map,
-        CommHopfAlgCat.baseChangeMap_apply_tmul]
+      rw [← hθ.baseChangeMap_descend_hom hP, CommHopfAlgCat.baseChangeMap_apply_tmul]
     rw [← CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal_iff (K := L), ← hI,
       SplitMaximalTorus.mem_definingIdeal, TensorProduct.tmul_sub, map_sub, sub_eq_zero, ← hd, ht,
       TensorProduct.antipode_def, TensorProduct.AlgebraTensorModule.map_tmul,

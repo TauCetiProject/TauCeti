@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
@@ -306,8 +306,7 @@ theorem linearIndependent_of_isSl2Triple
   -- The matrix of the integers `α(h_β)` is invertible over `k`, so its columns are independent.
   have hrow : LinearIndependent k (Matrix.of fun α β ↦ (N α β : k)).row :=
     (linearIndependent_algebraMap_comp_iff (S := k)).mpr hli
-  have hcol := Matrix.linearIndependent_col_iff_isUnit.mpr
-    (Matrix.linearIndependent_row_iff_isUnit.mp hrow)
+  have hcol := Matrix.linearIndependent_col_iff_row.mpr hrow
   refine Fintype.linearIndependent_iff.mpr fun g hg ↦
     Fintype.linearIndependent_iff.mp hcol g <| funext fun α ↦ ?_
   -- Let the relation `hg` act on the root vector `x_α`.
