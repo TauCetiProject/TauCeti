@@ -24,7 +24,8 @@ This file gives the constructors and projections in these terms, as statements i
 ## Main definitions
 
 * `TauCeti.EquivariantObject.fiberObj`, `TauCeti.EquivariantObject.fiberIso`: the object of `F(d)`
-  and its isomorphisms, with `TauCeti.EquivariantObject.fiberIso_mul_hom`.
+  and its isomorphisms, with `TauCeti.EquivariantObject.fiberIso_mul_hom` and
+  `TauCeti.EquivariantObject.fiberIso_one_hom`.
 * `TauCeti.EquivariantObject.ofFiber`: the constructor from an object of `F(d)`.
 * `TauCeti.EquivariantObject.fiberHom`, `TauCeti.EquivariantObject.homOfFiber`: morphisms.
 
@@ -65,6 +66,12 @@ lemma fiberIso_mul_hom (A : EquivariantObject H (F.ActionFiber ρ)) (h h' : H) :
           (F.map (ρ h).asHom.toLoc).toFunctor.map (A.fiberIso h').hom ≫ (A.fiberIso h).hom :=
   (A.iso_tensor ⟨h⟩ ⟨h'⟩).trans <| congrArg (· ≫ _)
     (Pseudofunctor.actionFiber_actionAssocIso_hom ⟨h⟩ ⟨h'⟩ A.obj)
+
+/-- The isomorphism of an equivariant object of `F(d)` at the unit is the unit comparison of `F`. -/
+@[simp]
+lemma fiberIso_one_hom (A : EquivariantObject H (F.ActionFiber ρ)) :
+    (A.fiberIso 1).hom = (F.mapId' (ρ 1).asHom.toLoc (by simp)).hom.toNatTrans.app A.fiberObj :=
+  (congrArg Iso.hom A.iso_unit).trans (Pseudofunctor.actionFiber_actionUnitIso_hom A.obj)
 
 /-- An object `M` of `F(d)` with isomorphisms `F(ρ h) M ≅ M` that are compatible with products is an
 equivariant object. -/
@@ -114,7 +121,6 @@ lemma map_fiberHom_comp_fiberIso_hom (f : A ⟶ B) (h : H) :
 
 /-- A morphism of `F(d)` which commutes with the isomorphisms of two equivariant objects is a
 morphism of equivariant objects. -/
-@[expose]
 def homOfFiber (f : A.fiberObj ⟶ B.fiberObj)
     (hf : ∀ h, (F.map (ρ h).asHom.toLoc).toFunctor.map f ≫ (B.fiberIso h).hom =
       (A.fiberIso h).hom ≫ f) : A ⟶ B where
@@ -125,11 +131,7 @@ def homOfFiber (f : A.fiberObj ⟶ B.fiberObj)
 lemma fiberHom_homOfFiber (f : A.fiberObj ⟶ B.fiberObj)
     (hf : ∀ h, (F.map (ρ h).asHom.toLoc).toFunctor.map f ≫ (B.fiberIso h).hom =
       (A.fiberIso h).hom ≫ f) : fiberHom (homOfFiber f hf) = f :=
-  rfl
-
-/-- Morphisms of equivariant objects agree when the underlying morphisms of `F(d)` agree. -/
-lemma fiberHom_injective : Function.Injective (fiberHom : (A ⟶ B) → _) :=
-  fun _ _ h ↦ hom_ext h
+  (rfl)
 
 @[simp]
 lemma fiberHom_id (A : EquivariantObject H (F.ActionFiber ρ)) : fiberHom (𝟙 A) = 𝟙 A.fiberObj :=
@@ -140,9 +142,28 @@ lemma fiberHom_comp {E : EquivariantObject H (F.ActionFiber ρ)} (f : A ⟶ B) (
     fiberHom (f ≫ g) = fiberHom f ≫ fiberHom g :=
   rfl
 
+/-- The morphism of equivariant objects given by the identity of `F(d)` is the identity. -/
+@[simp]
+lemma homOfFiber_id (A : EquivariantObject H (F.ActionFiber ρ))
+    (h : ∀ h, (F.map (ρ h).asHom.toLoc).toFunctor.map (𝟙 A.fiberObj) ≫ (A.fiberIso h).hom =
+      (A.fiberIso h).hom ≫ 𝟙 A.fiberObj) : homOfFiber (𝟙 A.fiberObj) h = 𝟙 A :=
+  hom_ext (fiberHom_homOfFiber _ _)
+
+/-- The composite of two morphisms of equivariant objects given by morphisms of `F(d)` is given by
+the composite in `F(d)`. -/
+@[reassoc (attr := simp)]
+lemma homOfFiber_comp {E : EquivariantObject H (F.ActionFiber ρ)} (f : A.fiberObj ⟶ B.fiberObj)
+    (g : B.fiberObj ⟶ E.fiberObj)
+    (hf : ∀ h, (F.map (ρ h).asHom.toLoc).toFunctor.map f ≫ (B.fiberIso h).hom =
+      (A.fiberIso h).hom ≫ f)
+    (hg : ∀ h, (F.map (ρ h).asHom.toLoc).toFunctor.map g ≫ (E.fiberIso h).hom =
+      (B.fiberIso h).hom ≫ g) :
+    homOfFiber f hf ≫ homOfFiber g hg = homOfFiber (f ≫ g) fun h ↦ by
+      rw [CategoryTheory.Functor.map_comp, Category.assoc, hg, reassoc_of% hf h] :=
+  hom_ext (fiberHom_homOfFiber _ _).symm
+
 /-- An isomorphism of `F(d)` which commutes with the isomorphisms of two equivariant objects is an
 isomorphism of equivariant objects. -/
-@[expose]
 def isoOfFiber (e : A.fiberObj ≅ B.fiberObj)
     (he : ∀ h, (F.map (ρ h).asHom.toLoc).toFunctor.map e.hom ≫ (B.fiberIso h).hom =
       (A.fiberIso h).hom ≫ e.hom) : A ≅ B :=
@@ -152,12 +173,12 @@ def isoOfFiber (e : A.fiberObj ≅ B.fiberObj)
 lemma fiberHom_isoOfFiber_hom (e : A.fiberObj ≅ B.fiberObj)
     (he : ∀ h, (F.map (ρ h).asHom.toLoc).toFunctor.map e.hom ≫ (B.fiberIso h).hom =
       (A.fiberIso h).hom ≫ e.hom) : fiberHom (isoOfFiber e he).hom = e.hom :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma fiberHom_isoOfFiber_inv (e : A.fiberObj ≅ B.fiberObj)
     (he : ∀ h, (F.map (ρ h).asHom.toLoc).toFunctor.map e.hom ≫ (B.fiberIso h).hom =
       (A.fiberIso h).hom ≫ e.hom) : fiberHom (isoOfFiber e he).inv = e.inv :=
-  rfl
+  (rfl)
 
 end TauCeti.EquivariantObject

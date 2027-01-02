@@ -52,20 +52,6 @@ open CategoryTheory Bicategory Opposite Pseudofunctor.LocallyDiscreteOpToCat
 variable {C : Type u} [Category.{v} C] {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
   {H : Type w} [Monoid H] {X Y : C} {ρ : H →* End (op X)} {p : X ⟶ Y}
 
-namespace CategoryTheory
-
-/-- For a right action on `X`, acting by `h` and then by `h'` is acting by `h * h'`. -/
-@[reassoc]
-lemma End.unop_asHom_comp_unop_asHom (ρ : H →* End (op X)) (h h' : H) :
-    (ρ h).asHom.unop ≫ (ρ h').asHom.unop = (ρ (h * h')).asHom.unop := by
-  rw [map_mul, End.mul_asHom, unop_comp]
-
-/-- For a right action on `X`, the unit acts by the identity. -/
-lemma End.unop_asHom_map_one (ρ : H →* End (op X)) : (ρ 1).asHom.unop = 𝟙 X := by
-  rw [map_one, End.one_asHom, unop_id]
-
-end CategoryTheory
-
 namespace TauCeti.EquivariantObject
 
 variable (A : EquivariantObject H (F.ActionFiber ρ))
@@ -77,9 +63,16 @@ def translate (h : H) {T : C} (a b : T ⟶ X) (e : a ≫ (ρ h).asHom.unop = b) 
   pullHom (f₁ := (ρ h).asHom.unop) (f₂ := 𝟙 X) ((A.fiberIso h).hom ≫ (F.idIso A.fiberObj).inv) a b a
     e (Category.comp_id a)
 
+/-- The translation is the pullback along `a` of the isomorphism `h^* A ≅ A`, where `A` is
+identified with its pullback along the identity. -/
+lemma translate_def (h : H) {T : C} (a b : T ⟶ X) (e : a ≫ (ρ h).asHom.unop = b) :
+    A.translate h a b e = pullHom (f₁ := (ρ h).asHom.unop) (f₂ := 𝟙 X)
+      ((A.fiberIso h).hom ≫ (F.idIso A.fiberObj).inv) a b a e (Category.comp_id a) :=
+  (rfl)
+
 instance isIso_translate (h : H) {T : C} (a b : T ⟶ X) (e : a ≫ (ρ h).asHom.unop = b) :
     IsIso (A.translate h a b e) := by
-  unfold translate
+  rw [translate_def]
   have : IsIso ((A.fiberIso h).hom ≫ (F.idIso A.fiberObj).inv) := inferInstance
   infer_instance
 
@@ -88,7 +81,7 @@ identification of `A` with its pullback along the identity. -/
 lemma translate_id_comp_idIso_hom (h : H) :
     A.translate h (𝟙 X) (ρ h).asHom.unop (Category.id_comp _) ≫ (F.idIso A.fiberObj).hom =
       (A.fiberIso h).hom := by
-  rw [translate, pullHom_id]
+  rw [translate_def, pullHom_id]
   exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) (F.idIso _).inv_hom_id).trans
     (Category.comp_id _))
 
@@ -98,6 +91,7 @@ lemma pullHom_translate (h : H) {T : C} (a b : T ⟶ X) (e : a ≫ (ρ h).asHom.
     pullHom (A.translate h a b e) g b' a' hb ha =
       A.translate h a' b' (by rw [← ha, ← hb, ← e, Category.assoc]) := by
   subst ha
+  rw [translate_def, translate_def]
   exact pullHom_pullHom _ _ _ _ _ _ _
 
 /-- **The cocycle condition for translations.** Translation by `h * h'` from `c = a h h'` to `a` is
@@ -105,30 +99,29 @@ the composite of the translations from `c` to `b = a h` and from `b` to `a`. -/
 @[reassoc]
 lemma translate_mul (h h' : H) {T : C} (a b c : T ⟶ X) (e : a ≫ (ρ h).asHom.unop = b)
     (e' : b ≫ (ρ h').asHom.unop = c) :
-    A.translate (h * h') a c (by rw [← End.unop_asHom_comp_unop_asHom, reassoc_of% e, e']) =
+    A.translate (h * h') a c (by simp [reassoc_of% e, e']) =
       A.translate h' b c e' ≫ A.translate h a b e := by
   have key : (A.fiberIso (h * h')).hom ≫ (F.idIso A.fiberObj).inv =
-      A.translate h' (ρ h).asHom.unop (ρ (h * h')).asHom.unop
-          (End.unop_asHom_comp_unop_asHom ρ h h') ≫
+      A.translate h' (ρ h).asHom.unop (ρ (h * h')).asHom.unop (by simp) ≫
         (A.fiberIso h).hom ≫ (F.idIso A.fiberObj).inv := by
-    rw [translate, Pseudofunctor.pullHom_comp_idIso_inv, A.fiberIso_mul_hom]
+    rw [translate_def, Pseudofunctor.pullHom_comp_idIso_inv, A.fiberIso_mul_hom]
     simp only [Category.assoc]
     -- The two sides differ in `f.toLoc` against `f.unop.op.toLoc`, which are equal by definition.
     rfl
   have h₁ := Pseudofunctor.pullHom_comp (F := F) (f₂ := (ρ h).asHom.unop) (f₃ := 𝟙 X)
-    (A.translate h' (ρ h).asHom.unop (ρ (h * h')).asHom.unop
-      (End.unop_asHom_comp_unop_asHom ρ h h'))
+    (A.translate h' (ρ h).asHom.unop (ρ (h * h')).asHom.unop (by simp))
     ((A.fiberIso h).hom ≫ (F.idIso A.fiberObj).inv) a c b a
-    (by rw [← End.unop_asHom_comp_unop_asHom, reassoc_of% e, e']) e (Category.comp_id a)
+    (by simp [reassoc_of% e, e']) e (Category.comp_id a)
   rw [pullHom_translate _ _ _ _ _ _ b c e] at h₁
-  exact (congrArg (fun t ↦ pullHom (f₁ := (ρ (h * h')).asHom.unop) (f₂ := 𝟙 X) t a c a _ _)
-    key).trans h₁
+  rw [translate_def _ h a b e]
+  exact (A.translate_def _ _ _ _).trans <| (congrArg
+    (fun t ↦ pullHom (f₁ := (ρ (h * h')).asHom.unop) (f₂ := 𝟙 X) t a c a _ _) key).trans h₁
 
 /-- Translation by the unit is the identity. -/
+@[simp]
 lemma translate_one {T : C} (a : T ⟶ X) :
-    A.translate 1 a a (by rw [End.unop_asHom_map_one, Category.comp_id]) = 𝟙 _ := by
-  have h := A.translate_mul 1 1 a a a (by rw [End.unop_asHom_map_one, Category.comp_id])
-    (by rw [End.unop_asHom_map_one, Category.comp_id])
+    A.translate 1 a a (by simp) = 𝟙 _ := by
+  have h := A.translate_mul 1 1 a a a (by simp) (by simp)
   simp only [mul_one] at h
   exact (cancel_epi (A.translate 1 a a _)).1 (h.symm.trans (Category.comp_id _).symm)
 
@@ -147,7 +140,7 @@ lemma map_fiberHom_comp_translate {B : EquivariantObject H (F.ActionFiber ρ)} (
       ((congrArg (· ≫ _) (map_fiberHom_comp_fiberIso_hom f h)).trans ?_)
     rw [Category.assoc, Category.assoc]
     exact congrArg (_ ≫ ·) (F.idIso_inv_naturality (fiberHom f)).symm
-  rw [translate, translate, ← Pseudofunctor.pullHom_map (fiberHom f) (ρ h).asHom.unop a b e,
+  rw [translate_def, translate_def, ← Pseudofunctor.pullHom_map (fiberHom f) (ρ h).asHom.unop a b e,
     ← Pseudofunctor.pullHom_map (fiberHom f) (𝟙 X) a a (Category.comp_id a),
     ← Pseudofunctor.pullHom_comp, ← Pseudofunctor.pullHom_comp]
   exact congrArg (fun t ↦ pullHom t a b a e (Category.comp_id a)) key
@@ -163,19 +156,25 @@ variable (hp : ∀ h, (ρ h).asHom.unop ≫ p = p)
 namespace DescentData
 
 /-- The isomorphism `h^* M ≅ M` given by a descent datum `M` along an invariant morphism. -/
-@[expose]
 def invariantIso (D : F.DescentData (fun _ : PUnit.{1} ↦ p)) (h : H) :
     (F.map (ρ h).asHom.toLoc).toFunctor.obj (D.obj ⟨⟩) ≅ D.obj ⟨⟩ :=
   D.iso (i₁ := ⟨⟩) (i₂ := ⟨⟩) p (ρ h).asHom.unop (𝟙 X) (hp h) (Category.id_comp p) ≪≫
     F.idIso (D.obj ⟨⟩)
 
 /-- The isomorphism `invariantIso` at `h` is the transition morphism of the descent datum for the
-points `x h` and `x` of `X`. -/
+points `x h` and `x` of `X`, followed by the identification of `M` with its pullback along the
+identity. -/
+lemma invariantIso_hom (D : F.DescentData (fun _ : PUnit.{1} ↦ p)) (h : H) :
+    (D.invariantIso hp h).hom =
+      D.hom p (ρ h).asHom.unop (𝟙 X) (hp h) (Category.id_comp p) ≫ (F.idIso (D.obj ⟨⟩)).hom :=
+  (rfl)
+
+/-- The transition morphism of a descent datum for the points `x h` and `x` of `X`, in terms of
+`invariantIso`. -/
 lemma invariantIso_hom_comp_idIso_inv (D : F.DescentData (fun _ : PUnit.{1} ↦ p)) (h : H) :
     (D.invariantIso hp h).hom ≫ (F.idIso (D.obj ⟨⟩)).inv =
       D.hom p (ρ h).asHom.unop (𝟙 X) (hp h) (Category.id_comp p) :=
-  (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) (F.idIso _).hom_inv_id).trans <|
-    Category.comp_id _
+  (Iso.comp_inv_eq _).2 (D.invariantIso_hom hp h)
 
 /-- The isomorphisms `h^* M ≅ M` given by a descent datum are compatible with products. -/
 lemma invariantIso_mul_hom (D : F.DescentData (fun _ : PUnit.{1} ↦ p)) (h h' : H) :
@@ -186,7 +185,7 @@ lemma invariantIso_mul_hom (D : F.DescentData (fun _ : PUnit.{1} ↦ p)) (h h' :
             (D.invariantIso hp h).hom := by
   have key := D.pullHom_hom (ρ h).asHom.unop p p (hp h) (i₁ := ⟨⟩) (i₂ := ⟨⟩) (ρ h').asHom.unop
     (𝟙 X) (hp h') (Category.id_comp p) (ρ (h * h')).asHom.unop (ρ h).asHom.unop
-    (End.unop_asHom_comp_unop_asHom ρ h h') (Category.comp_id _)
+    (by simp) (Category.comp_id _)
   rw [← D.invariantIso_hom_comp_idIso_inv hp h', pullHom_comp_idIso_inv] at key
   rw [← cancel_mono (F.idIso (D.obj ⟨⟩)).inv, D.invariantIso_hom_comp_idIso_inv hp (h * h'),
     ← D.hom_comp p (ρ (h * h')).asHom.unop (ρ h).asHom.unop (𝟙 X) (hp _) (hp h)
@@ -215,6 +214,10 @@ def toEquivariantObject : F.DescentData (fun _ : PUnit.{1} ↦ p) ⥤
     EquivariantObject H (F.ActionFiber ρ) where
   obj D := .ofFiber (D.obj ⟨⟩) (D.invariantIso hp) (D.invariantIso_mul_hom hp)
   map f := EquivariantObject.homOfFiber (f.hom ⟨⟩) (map_hom_comp_invariantIso_hom hp f)
+  map_id _ := EquivariantObject.homOfFiber_id _ _
+  map_comp _ _ := by
+    symm
+    exact EquivariantObject.homOfFiber_comp _ _ _ _
 
 @[simp]
 lemma fiberObj_toEquivariantObject_obj (D : F.DescentData (fun _ : PUnit.{1} ↦ p)) :
@@ -229,19 +232,21 @@ lemma fiberIso_toEquivariantObject_obj (D : F.DescentData (fun _ : PUnit.{1} ↦
 @[simp]
 lemma fiberHom_toEquivariantObject_map {D D' : F.DescentData (fun _ : PUnit.{1} ↦ p)}
     (f : D ⟶ D') : EquivariantObject.fiberHom ((toEquivariantObject hp).map f) = f.hom ⟨⟩ :=
-  rfl
+  EquivariantObject.fiberHom_homOfFiber _ _
 
 /-- The translations of the equivariant object of a descent datum are its transition morphisms. -/
 lemma translate_toEquivariantObject_obj (D : F.DescentData (fun _ : PUnit.{1} ↦ p)) (h : H)
     {T : C} (a b : T ⟶ X) (e : a ≫ (ρ h).asHom.unop = b) (q : T ⟶ Y) (hb : b ≫ p = q)
     (ha : a ≫ p = q) :
     ((toEquivariantObject hp).obj D).translate h a b e = D.hom (i₁ := ⟨⟩) (i₂ := ⟨⟩) q b a hb ha :=
-  (congrArg (fun t ↦ pullHom t a b a e (Category.comp_id a))
-    (D.invariantIso_hom_comp_idIso_inv hp h)).trans <|
+  (EquivariantObject.translate_def _ _ _ _ _).trans <|
+    (congrArg (fun t ↦ pullHom t a b a e (Category.comp_id a))
+      (D.invariantIso_hom_comp_idIso_inv hp h)).trans <|
       D.pullHom_hom a p q ha _ _ (hp h) (Category.id_comp p) _ _ e (Category.comp_id a)
 
 instance : (toEquivariantObject (F := F) hp).Faithful where
-  map_injective h := hom_ext fun _ ↦ congrArg EquivariantObject.fiberHom h
+  map_injective {_ _ f g} h := hom_ext fun _ ↦ by
+    rw [← fiberHom_toEquivariantObject_map hp f, h, fiberHom_toEquivariantObject_map]
 
 end DescentData
 
@@ -251,6 +256,12 @@ objects over `X`. -/
 @[expose]
 def invariantPullback : F.obj (.mk (op Y)) ⥤ EquivariantObject H (F.ActionFiber ρ) :=
   F.toDescentData (fun _ : PUnit.{1} ↦ p) ⋙ DescentData.toEquivariantObject hp
+
+/-- Pullback along an invariant morphism is the functor to descent data followed by the functor from
+descent data to equivariant objects. -/
+lemma invariantPullback_eq_comp : invariantPullback F hp =
+    F.toDescentData (fun _ : PUnit.{1} ↦ p) ⋙ DescentData.toEquivariantObject hp :=
+  rfl
 
 /-- The object underlying `(invariantPullback F hp).obj M` is the pullback `p^* M`. -/
 @[simp]
@@ -267,7 +278,9 @@ lemma fiberIso_invariantPullback_obj_hom (M : F.obj (.mk (op Y))) (h : H) :
   have e : (F.mapComp' p.op.toLoc (𝟙 X).op.toLoc p.op.toLoc (by simp)).hom.toNatTrans.app M =
       (F.idIso ((F.map p.op.toLoc).toFunctor.obj M)).inv :=
     F.mapComp'_comp_id_hom_app _ _
-  refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) ?_).trans (Category.comp_id _))
+  refine (congrArg Iso.hom (DescentData.fiberIso_toEquivariantObject_obj hp _ h)).trans <|
+    (DescentData.invariantIso_hom hp _ h).trans <|
+      (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) ?_).trans (Category.comp_id _))
   exact (congrArg (· ≫ _) e).trans (Iso.inv_hom_id _)
 
 /-- The morphism underlying `(invariantPullback F hp).map f` is the pullback `p^* f`. -/
@@ -275,6 +288,6 @@ lemma fiberIso_invariantPullback_obj_hom (M : F.obj (.mk (op Y))) (h : H) :
 lemma fiberHom_invariantPullback_map {M N : F.obj (.mk (op Y))} (f : M ⟶ N) :
     EquivariantObject.fiberHom ((invariantPullback F hp).map f) =
       (F.map p.op.toLoc).toFunctor.map f :=
-  rfl
+  DescentData.fiberHom_toEquivariantObject_map hp _
 
 end CategoryTheory.Pseudofunctor

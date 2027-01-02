@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Endomorphism
+public import Mathlib.CategoryTheory.Sites.Grothendieck
+
+/-!
+# Torsors under a discrete group on a site
+
+Let a monoid `H` act on the right on an object `X` of a site `(C, J)`, by a homomorphism
+`ρ : H →* End (op X)`. We write `x ↦ x h` for the endomorphism `(ρ h).asHom.unop` of `X`. This file
+states when an invariant morphism `p : X ⟶ Y` is a torsor under `H`. The condition is stated for
+points `T ⟶ X`, so it needs neither pullbacks nor coproducts in `C`.
+
+The morphism `p` is a *pseudo-torsor* if two points with the same image in `Y` differ locally by an
+element of `H`, and different elements of `H` act differently on every point of a nonempty `T`. Here
+`T` counts as empty if it is covered by the empty family. A *torsor* is a pseudo-torsor which is a
+covering.
+
+Torsors under a sheaf of groups, as sheaves with an action, are `CategoryTheory.Sheaf.Torsor`.
+
+## Main definitions and results
+
+* `MonoidHom.translateSieve`: the sieve on which two points of `X` differ by an element of `H`.
+* `TauCeti.IsDiscretePseudoTorsor J ρ p` and `TauCeti.IsDiscreteTorsor J ρ p`: the conditions.
+* `TauCeti.IsDiscretePseudoTorsor.of_group`: a criterion for groups in terms of stabilisers.
+
+## References
+
+* [A. Vistoli, *Notes on Grothendieck topologies, fibered categories and descent
+  theory*][vistoli2004], §4.4.
+-/
+
+public section
+
+universe u v w
+
+open CategoryTheory Opposite
+
+variable {C : Type u} [Category.{v} C] {H : Type w} [Monoid H] {X Y : C}
+
+/-- For two points `a b : T ⟶ X`, the sieve of the `g : T' ⟶ T` after which `b = a h` for some
+element `h` of `H`. -/
+def MonoidHom.translateSieve (ρ : H →* End (op X)) {T : C} (a b : T ⟶ X) : Sieve T where
+  arrows _ g := ∃ h, (g ≫ a) ≫ (ρ h).asHom.unop = g ≫ b
+  downward_closed := by
+    rintro _ _ g ⟨h, hg⟩ k
+    exact ⟨h, by simp only [Category.assoc] at hg ⊢; rw [hg]⟩
+
+@[simp]
+lemma MonoidHom.translateSieve_apply (ρ : H →* End (op X)) {T T' : C} (a b : T ⟶ X)
+    (g : T' ⟶ T) :
+    ρ.translateSieve a b g ↔ ∃ h, (g ≫ a) ≫ (ρ h).asHom.unop = g ≫ b :=
+  .rfl
+
+namespace TauCeti
+
+/-- The morphism `p : X ⟶ Y` is a *pseudo-torsor* under the constant monoid `H`, which acts on the
+right on `X` by `ρ`: it is invariant, two points of `X` with the same image in `Y` differ locally by
+an element of `H`, and this element is unique unless the points are defined on an object covered by
+the empty family. -/
+structure IsDiscretePseudoTorsor (J : GrothendieckTopology C) (ρ : H →* End (op X)) (p : X ⟶ Y) :
+    Prop where
+  /-- The morphism `p` is invariant. -/
+  comp_eq (h : H) : (ρ h).asHom.unop ≫ p = p
+  /-- Two points of `X` with the same image in `Y` differ locally by an element of `H`. -/
+  translateSieve_mem {T : C} {a b : T ⟶ X} (hab : a ≫ p = b ≫ p) : ρ.translateSieve a b ∈ J T
+  /-- If two elements of `H` have the same value at a point `T ⟶ X`, then they are equal or `T` is
+  covered by the empty family. -/
+  bot_mem {T : C} (a : T ⟶ X) {h h' : H} (hne : h ≠ h')
+    (e : a ≫ (ρ h).asHom.unop = a ≫ (ρ h').asHom.unop) : ⊥ ∈ J T
+
+/-- The morphism `p : X ⟶ Y` is a *torsor* under the constant monoid `H`, which acts on the right on
+`X` by `ρ`: it is a pseudo-torsor and a covering.
+
+The definition makes sense for a monoid, and descent along a torsor holds in this generality. Only
+the criterion `TauCeti.IsDiscretePseudoTorsor.of_group` uses inverses. -/
+structure IsDiscreteTorsor (J : GrothendieckTopology C) (ρ : H →* End (op X)) (p : X ⟶ Y) : Prop
+    extends IsDiscretePseudoTorsor J ρ p where
+  /-- The morphism `p` is a covering. -/
+  ofArrows_mem : Sieve.ofArrows (fun _ : PUnit.{1} ↦ X) (fun _ ↦ p) ∈ J Y
+
+/-- For a group it suffices for the uniqueness in `IsDiscretePseudoTorsor` that an element `h ≠ 1`
+fixes no point `T ⟶ X`, unless `T` is covered by the empty family. -/
+lemma IsDiscretePseudoTorsor.of_group {G : Type w} [Group G] {ρ : G →* End (op X)} {p : X ⟶ Y}
+    {J : GrothendieckTopology C} (comp_eq : ∀ h, (ρ h).asHom.unop ≫ p = p)
+    (translateSieve_mem : ∀ {T : C} {a b : T ⟶ X}, a ≫ p = b ≫ p → ρ.translateSieve a b ∈ J T)
+    (bot_mem : ∀ {T : C} (a : T ⟶ X) {h : G}, h ≠ 1 → a ≫ (ρ h).asHom.unop = a → ⊥ ∈ J T) :
+    IsDiscretePseudoTorsor J ρ p where
+  comp_eq := comp_eq
+  translateSieve_mem := translateSieve_mem
+  bot_mem a h h' hne e := by
+    refine bot_mem a (h := h * h'⁻¹) (fun hh ↦ hne (mul_inv_eq_one.1 hh)) ?_
+    have key : (ρ (h * h'⁻¹)).asHom.unop = (ρ h).asHom.unop ≫ (ρ h'⁻¹).asHom.unop := by simp
+    rw [key, reassoc_of% e, ← unop_comp, ← End.mul_asHom, ← map_mul, mul_inv_cancel]
+    simp
+
+end TauCeti
