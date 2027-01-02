@@ -73,6 +73,21 @@ namespace Real
 
 variable {x : ℝ}
 
+/-- Bound the logarithm of a factorial from below using its last `S` factors.
+When `w ≤ S` the left side vanishes by natural subtraction. -/
+theorem slack_mul_log_le_log_factorial (w S : ℕ) :
+    (S : ℝ) * log ((w - S + 1 : ℕ) : ℝ) ≤ log (w.factorial : ℝ) := by
+  rcases le_total S w with h | h
+  · have hp : (w - S + 1) ^ S ≤ w.factorial := by
+      calc
+        _ ≤ (w - S).factorial * (w - S + 1) ^ S :=
+          Nat.le_mul_of_pos_left _ (Nat.factorial_pos _)
+        _ ≤ (w - S + S).factorial := Nat.factorial_mul_pow_le_factorial
+        _ = _ := by rw [Nat.sub_add_cancel h]
+    rw [← log_pow]
+    exact log_le_log (by positivity) (by exact_mod_cast hp)
+  · simpa [Nat.sub_eq_zero_of_le h] using log_natCast_nonneg w.factorial
+
 /-- Bound the increase of `log n!` by charging every new factor at most `log n`.
 For `n ≤ m` the natural subtraction vanishes, and this is monotonicity. -/
 theorem log_factorial_le_add_sub_mul_log (m n : ℕ) :
